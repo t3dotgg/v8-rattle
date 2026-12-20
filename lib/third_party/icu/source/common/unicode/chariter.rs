@@ -159,7 +159,7 @@ pub struct ForwardCharacterIterator {
 /// \code
 /// void random(CharacterIterator &it) {
 ///     // set to the third code point from the beginning
-///     it.move32(3, CharacterIterator::kStart);
+///     it.move32(3, CharacterIterator::Start);
 ///     // get a code point from here without moving the position
 ///     UChar32 c=it.current32();
 ///     // get the position
@@ -261,7 +261,7 @@ pub struct CharacterIterator {
     /// Base class text length field.
     /// Necessary this for correct getText() and hashCode().
     /// @stable ICU 2.0
-    pub textLength: i32,
+    pub text_length: i32,
     /// *
     /// Base class field for the current position.
     /// @stable ICU 2.0

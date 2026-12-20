@@ -4,185 +4,197 @@
 //
 // From src/execution/isolate-data-fields.h
 
-/// In kSystemPointerSize.
-pub const kFastCCallAlignmentPaddingCount: i32 = 5;
+/// In SYSTEM_POINTER_SIZE.
+pub const FAST_C_CALL_ALIGNMENT_PADDING_COUNT: i32 = 5;
 
-pub const kNumIsolateFieldIds: u8 = 87;
+pub const NUM_ISOLATE_FIELD_IDS: u8 = 87;
 
-pub type IsolateFieldId = u8;
-pub mod isolate_field_id {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IsolateFieldId {
     ///
-    pub const kCageBase: u8 = 0;
+    CageBase,
     ///
-    pub const kStackGuard: u8 = 1;
+    StackGuard,
     ///
-    pub const kIsMarkingFlag: u8 = 2;
+    IsMarkingFlag,
     ///
-    pub const kIsMarkingFlagPadding: u8 = 3;
+    IsMarkingFlagPadding,
     ///
-    pub const kIsSharedSpaceIsolateFlag: u8 = 4;
+    IsSharedSpaceIsolateFlag,
     ///
-    pub const kUsesSharedHeapFlag: u8 = 5;
+    UsesSharedHeapFlag,
     ///
-    pub const kExecutionMode: u8 = 6;
+    ExecutionMode,
     ///
-    pub const kStackIsIterable: u8 = 7;
+    StackIsIterable,
     ///
-    pub const kErrorMessageParam: u8 = 8;
+    ErrorMessageParam,
     ///
-    pub const kHasLazyClosures: u8 = 9;
+    HasLazyClosures,
     ///
-    pub const kTablesAlignmentPadding: u8 = 10;
+    TablesAlignmentPadding,
     ///
-    pub const kRegExpStaticResultOffsetsVector: u8 = 11;
+    RegExpStaticResultOffsetsVector,
     ///
-    pub const kBuiltinTier0EntryTable: u8 = 12;
+    BuiltinTier0EntryTable,
     ///
-    pub const kBuiltinsTier0Table: u8 = 13;
+    BuiltinsTier0Table,
     ///
-    pub const kNewAllocationInfo: u8 = 14;
+    NewAllocationInfo,
     ///
-    pub const kOldAllocationInfo: u8 = 15;
+    OldAllocationInfo,
     ///
-    pub const kLastYoungAllocation: u8 = 16;
+    LastYoungAllocation,
     ///
-    pub const kkFastCCallAlignmentPaddingOffset: u8 = 17;
+    kkFastCCallAlignmentPaddingOffset,
     ///
-    pub const kFastCCallCallerPC: u8 = 18;
+    FastCCallCallerPC,
     ///
-    pub const kFastCCallCallerFP: u8 = 19;
+    FastCCallCallerFP,
     ///
-    pub const kFastApiCallTarget: u8 = 20;
+    FastApiCallTarget,
     ///
-    pub const kLongTaskStatsCounter: u8 = 21;
+    LongTaskStatsCounter,
     ///
-    pub const kThreadLocalTop: u8 = 22;
+    ThreadLocalTop,
     ///
-    pub const kHandleScopeData: u8 = 23;
+    HandleScopeData,
     ///
-    pub const kHandleScopeImplementer: u8 = 24;
+    HandleScopeImplementer,
     ///
-    pub const kEmbedderData: u8 = 25;
+    EmbedderData,
     ///
-    pub const kExternalPointerTable: u8 = 26;
+    ExternalPointerTable,
     ///
-    pub const kSharedExternalPointerTable: u8 = 27;
+    SharedExternalPointerTable,
     ///
-    pub const kCppHeapPointerTable: u8 = 28;
+    CppHeapPointerTable,
     ///
-    pub const kTrustedCageBase: u8 = 29;
+    TrustedCageBase,
     ///
-    pub const kTrustedPointerTable: u8 = 30;
+    TrustedPointerTable,
     ///
-    pub const kSharedTrustedPointerTable: u8 = 31;
+    SharedTrustedPointerTable,
     ///
-    pub const kTrustedPointerPublishingScope: u8 = 32;
+    TrustedPointerPublishingScope,
     ///
-    pub const kJSDispatchTable: u8 = 33;
+    JSDispatchTable,
     ///
-    pub const kApiCallbackThunkArgument: u8 = 34;
+    ApiCallbackThunkArgument,
     ///
-    pub const kRegexpExecVectorArgument: u8 = 35;
+    RegexpExecVectorArgument,
     ///
-    pub const kContinuationPreservedEmbedderData: u8 = 36;
+    ContinuationPreservedEmbedderData,
     ///
-    pub const kCurrentMicrotaskQueue: u8 = 37;
+    CurrentMicrotaskQueue,
     ///
-    pub const kCurrentMicrotaskNativeContext: u8 = 38;
+    CurrentMicrotaskNativeContext,
     ///
-    pub const kAllocationSiteCache: u8 = 39;
+    AllocationSiteCache,
     ///
-    pub const kRootsTable: u8 = 40;
+    RootsTable,
     ///
-    pub const kExternalReferenceTable: u8 = 41;
+    ExternalReferenceTable,
     ///
-    pub const kBuiltinEntryTable: u8 = 42;
+    BuiltinEntryTable,
     ///
-    pub const kBuiltinTable: u8 = 43;
+    BuiltinTable,
     ///
-    pub const kActiveStack: u8 = 44;
+    ActiveStack,
     ///
-    pub const kActiveSuspender: u8 = 45;
+    ActiveSuspender,
     ///
-    pub const kDateCacheStamp: u8 = 46;
+    DateCacheStamp,
     ///
-    pub const kIsDateCacheUsed: u8 = 47;
+    IsDateCacheUsed,
     ///
-    pub const kDefaultLocaleMayRequireSpecialCaseMapping: u8 = 48;
+    DefaultLocaleMayRequireSpecialCaseMapping,
     ///
-    pub const kRawArgumentsPadding: u8 = 49;
+    RawArgumentsPadding,
     ///
-    pub const kRawArguments: u8 = 50;
+    RawArguments,
     ///
-    pub const kStressDeoptCount: u8 = 51;
+    StressDeoptCount,
     ///
-    pub const kCpuFeatures: u8 = 52;
+    CpuFeatures,
     ///
-    pub const kIsolateAddress: u8 = 53;
+    IsolateAddress,
     ///
-    pub const kContext: u8 = 54;
+    Context,
     ///
-    pub const kLastEnteredContext: u8 = 55;
+    LastEnteredContext,
     ///
-    pub const kException: u8 = 56;
+    Exception,
     ///
-    pub const kPendingMessage: u8 = 57;
+    PendingMessage,
     ///
-    pub const kTopmostScriptHavingContext: u8 = 58;
+    TopmostScriptHavingContext,
     ///
-    pub const kCEntryFP: u8 = 59;
+    CEntryFP,
     ///
-    pub const kHandler: u8 = 60;
+    Handler,
     ///
-    pub const kCFunction: u8 = 61;
+    CFunction,
     ///
-    pub const kPendingHandlerContext: u8 = 62;
+    PendingHandlerContext,
     ///
-    pub const kPendingHandlerEntrypoint: u8 = 63;
+    PendingHandlerEntrypoint,
     ///
-    pub const kPendingHandlerConstantPool: u8 = 64;
+    PendingHandlerConstantPool,
     ///
-    pub const kPendingHandlerFP: u8 = 65;
+    PendingHandlerFP,
     ///
-    pub const kPendingHandlerSP: u8 = 66;
+    PendingHandlerSP,
     ///
-    pub const kNumFramesAbovePendingHandler: u8 = 67;
+    NumFramesAbovePendingHandler,
     ///
-    pub const kIsOnCentralStackFlag: u8 = 68;
+    IsOnCentralStackFlag,
     ///
-    pub const kCentralStackSP: u8 = 69;
+    CentralStackSP,
     ///
-    pub const kCentralStackLimit: u8 = 70;
+    CentralStackLimit,
     ///
-    pub const kJSEntrySP: u8 = 71;
+    JSEntrySP,
     ///
-    pub const kHandleScopeLevel: u8 = 72;
+    HandleScopeLevel,
     ///
-    pub const kHandleScopeNext: u8 = 73;
+    HandleScopeNext,
     ///
-    pub const kHandleScopeLimit: u8 = 74;
+    HandleScopeLimit,
     ///
-    pub const kEnteredContextCount: u8 = 75;
+    EnteredContextCount,
     ///
-    pub const kEnteredContextCapacity: u8 = 76;
+    EnteredContextCapacity,
     ///
-    pub const kEnteredContextData: u8 = 77;
+    EnteredContextData,
     ///
-    pub const kNewAllocationInfoStart: u8 = 78;
+    NewAllocationInfoStart,
     ///
-    pub const kNewAllocationInfoTop: u8 = 79;
+    NewAllocationInfoTop,
     ///
-    pub const kNewAllocationInfoLimit: u8 = 80;
+    NewAllocationInfoLimit,
     ///
-    pub const kOldAllocationInfoStart: u8 = 81;
+    OldAllocationInfoStart,
     ///
-    pub const kOldAllocationInfoTop: u8 = 82;
+    OldAllocationInfoTop,
     ///
-    pub const kOldAllocationInfoLimit: u8 = 83;
+    OldAllocationInfoLimit,
     ///
-    pub const kJsLimit: u8 = 84;
+    JsLimit,
     ///
-    pub const kRealJsLimit: u8 = 85;
+    RealJsLimit,
     ///
-    pub const kNoHeapWriteInterruptRequest: u8 = 86;
+    NoHeapWriteInterruptRequest,
+}
+
+impl IsolateFieldId {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn isolate_field_id(number: u8) -> Self {
+        if !matches!(number, 0..=86) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }

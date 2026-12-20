@@ -1,8 +1,15 @@
+#[cfg(feature = "v8")]
 pub mod accounting_allocator;
+#[cfg(feature = "v8")]
 pub mod zone;
+#[cfg(feature = "v8")]
 pub mod zone_allocator;
+#[cfg(feature = "v8")]
 pub mod zone_compact_set;
 pub mod zone_containers;
+#[cfg(feature = "v8")]
 pub mod zone_list;
+#[cfg(feature = "v8")]
 pub mod zone_segment;
+#[cfg(feature = "v8")]
 pub mod zone_utils;

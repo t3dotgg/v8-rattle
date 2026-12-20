@@ -4,107 +4,119 @@
 //
 // From src/inspector/v8-regex.cc, src/inspector/v8-regex.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_container::Array;
-use crate::include::v8_context::{Context, Context_Scope};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
-use crate::include::v8_isolate::Isolate_AllowJavascriptExecutionScope;
+use crate::include::v8_isolate::AllowJavascriptExecutionScope;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_message::Message;
-use crate::include::v8_microtask_queue::MicrotasksScope;
+use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
 use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_primitive::{Int32, String_};
+use crate::include::v8_primitive::{Int32, String};
 use crate::include::v8_regexp::RegExp;
 use crate::include::v8_value::Value;
+use crate::src::base::macros::arraysize_2;
 use crate::src::debug::debug_interface::PostponeInterruptsScope;
 use crate::src::inspector::string_16::String16;
-use crate::src::inspector::string_util::{toProtocolString, toV8String, toV8StringInternalized};
+use crate::src::inspector::string_util::{to_protocol_string, to_v8_string, to_v8_string_internalized_str};
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct V8Regex {
+    pub m_inspector: *mut V8InspectorImpl,
+    pub m_regex: Global<RegExp>,
+    pub m_error_message: String16,
+}
+
 impl V8Regex {
-    pub unsafe fn ctor(
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        String16::destroy(&raw mut (*this).m_error_message);
+        Global::<RegExp>::destroy(&raw mut (*this).m_regex);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for V8Regex {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { V8Regex::destroy(this) }
+}
+
+impl V8Regex {
+    #[inline]
+    pub unsafe fn is_valid(this: *const Self) -> bool { !(*this).m_regex.base.base.is_empty() }
+
+    #[inline]
+    pub unsafe fn error_message(this: *const Self) -> *const String16 { &raw const (*this).m_error_message }
+
+    pub unsafe fn construct(
         this: *mut Self,
         inspector: *mut V8InspectorImpl,
         pattern: *const String16,
-        caseSensitive: bool,
+        case_sensitive: bool,
         multiline: bool,
     ) {
         (*this).m_inspector = inspector;
         (*this).m_regex = Global::<RegExp>::new();
-        String16::ctor(&raw mut (*this).m_errorMessage);
+        String16::construct(&raw mut (*this).m_error_message);
         let isolate = V8InspectorImpl::isolate((*this).m_inspector);
-        let _handleScope = rt::scoped(HandleScope::new(isolate));
+        let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut context = Local::<Context>::new();
-        if !MaybeLocal::<Context>::v8_ToLocal_T_const_756_2b9e9(
-            &V8InspectorImpl::regexContext((*this).m_inspector),
-            &raw mut context,
-        ) {
+        if !MaybeLocal::<Context>::to_local(&V8InspectorImpl::regex_context((*this).m_inspector), &raw mut context) {
             {
-                rt::temp!(t_1, String16);
-                String16::ctor_i8_ptr(t_1.p(), c"terminated".as_ptr());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_errorMessage, t_1.live());
+                rt::temp!(t, String16);
+                String16::construct_from_str(t.p(), c"terminated".as_ptr());
+                String16::assign_move(&raw mut (*this).m_error_message, t.live());
             }
             return;
         }
-        rt::local!(contextScope, Context_Scope);
-        Context_Scope::ctor(contextScope, context);
-        let _contextScope = rt::guard(contextScope);
-        rt::local!(tryCatch, TryCatch);
-        TryCatch::ctor(tryCatch, isolate);
-        let _tryCatch = rt::guard(tryCatch);
-        let mut flags = RegExp::kNone;
-        if !caseSensitive {
-            flags |= RegExp::kIgnoreCase;
+        rt::object!(context_scope = ContextScope::construct(context));
+        rt::object!(try_catch = TryCatch::construct(isolate));
+        let mut flags = RegExp::NONE;
+        if !case_sensitive {
+            flags |= RegExp::IGNORE_CASE;
         }
         if multiline {
-            flags |= RegExp::kMultiline;
+            flags |= RegExp::MULTILINE;
         }
         let mut regex = Local::<RegExp>::new();
         // Protect against reentrant debugger calls via interrupts.
-        rt::local!(no_interrupts, PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(no_interrupts, V8InspectorImpl::isolate((*this).m_inspector));
-        let _no_interrupts = rt::guard(no_interrupts);
-        rt::local!(allow_js, Isolate_AllowJavascriptExecutionScope);
-        Isolate_AllowJavascriptExecutionScope::ctor(allow_js, V8InspectorImpl::isolate((*this).m_inspector));
-        let _allow_js = rt::guard(allow_js);
-        if MaybeLocal::<RegExp>::v8_ToLocal_T_const_756_2b9e9(
-            &RegExp::New(context, toV8String(isolate, pattern), flags),
-            &raw mut regex,
-        ) {
-            PersistentBase::<RegExp>::v8_Reset_Isolate_ptr_T_465_379b9(
-                &raw mut (*this).m_regex.base,
-                isolate,
-                &raw const regex,
-            );
-        } else if TryCatch::HasCaught(tryCatch) {
+        rt::object!(no_interrupts = PostponeInterruptsScope::construct(V8InspectorImpl::isolate((*this).m_inspector)));
+        rt::object!(allow_js = AllowJavascriptExecutionScope::construct(V8InspectorImpl::isolate((*this).m_inspector)));
+        if MaybeLocal::<RegExp>::to_local(&RegExp::make(context, to_v8_string(isolate, pattern), flags), &raw mut regex)
+        {
+            PersistentBase::<RegExp>::reset_with_isolate(&raw mut (*this).m_regex.base, isolate, &raw const regex);
+        } else if TryCatch::has_caught(try_catch) {
             {
-                let mut t_3 = rt::room!(Local<Message>);
+                let mut t = rt::room!(Local<Message>);
                 rt::temp!(t_2, String16);
-                toProtocolString(
+                to_protocol_string(
                     t_2.p(),
                     isolate,
-                    Message::Get(Local::<Message>::op_arrow({
-                        t_3 = TryCatch::Message(tryCatch);
-                        &raw const t_3
+                    Message::get(Local::<Message>::arrow({
+                        t = TryCatch::message(try_catch);
+                        &raw const t
                     })),
                 );
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_errorMessage, t_2.live());
+                String16::assign_move(&raw mut (*this).m_error_message, t_2.live());
             }
         } else {
             {
-                rt::temp!(t_4, String16);
-                String16::ctor_i8_ptr(t_4.p(), c"Internal error".as_ptr());
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_errorMessage, t_4.live());
+                rt::temp!(t, String16);
+                String16::construct_from_str(t.p(), c"Internal error".as_ptr());
+                String16::assign_move(&raw mut (*this).m_error_message, t.live());
             }
         }
     }
 
-    pub unsafe fn match_(this: *const Self, string: *const String16, startFrom: i32, matchLength: *mut i32) -> i32 {
-        if !matchLength.is_null() {
-            *matchLength = 0;
+    pub unsafe fn match_(this: *const Self, string: *const String16, start_from: i32, match_length: *mut i32) -> i32 {
+        if !match_length.is_null() {
+            *match_length = 0;
         }
-        if (*this).m_regex.base.base.IsEmpty() || String16::isEmpty(string) {
+        if (*this).m_regex.base.base.is_empty() || String16::is_empty(string) {
             return -1;
         }
         // v8 strings are limited to int.
@@ -112,57 +124,44 @@ impl V8Regex {
             return -1;
         }
         let isolate = V8InspectorImpl::isolate((*this).m_inspector);
-        let _handleScope = rt::scoped(HandleScope::new(isolate));
+        let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut context = Local::<Context>::new();
-        if !MaybeLocal::<Context>::v8_ToLocal_T_const_756_2b9e9(
-            &V8InspectorImpl::regexContext((*this).m_inspector),
-            &raw mut context,
-        ) {
+        if !MaybeLocal::<Context>::to_local(&V8InspectorImpl::regex_context((*this).m_inspector), &raw mut context) {
             return -1;
         }
-        rt::local!(contextScope, Context_Scope);
-        Context_Scope::ctor(contextScope, context);
-        let _contextScope = rt::guard(contextScope);
-        rt::local!(microtasks, MicrotasksScope);
-        MicrotasksScope::ctor(microtasks, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasks = rt::guard(microtasks);
+        rt::object!(context_scope = ContextScope::construct(context));
+        rt::object!(microtasks = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
         // Protect against reentrant debugger calls via interrupts.
-        rt::local!(no_interrupts, PostponeInterruptsScope);
-        PostponeInterruptsScope::ctor(no_interrupts, V8InspectorImpl::isolate((*this).m_inspector));
-        let _no_interrupts = rt::guard(no_interrupts);
-        rt::local!(allow_js, Isolate_AllowJavascriptExecutionScope);
-        Isolate_AllowJavascriptExecutionScope::ctor(allow_js, V8InspectorImpl::isolate((*this).m_inspector));
-        let _allow_js = rt::guard(allow_js);
-        rt::local!(tryCatch, TryCatch);
-        TryCatch::ctor(tryCatch, isolate);
-        let _tryCatch = rt::guard(tryCatch);
-        let regex = PersistentBase::<RegExp>::Get(&raw const (*this).m_regex.base, isolate);
+        rt::object!(no_interrupts = PostponeInterruptsScope::construct(V8InspectorImpl::isolate((*this).m_inspector)));
+        rt::object!(allow_js = AllowJavascriptExecutionScope::construct(V8InspectorImpl::isolate((*this).m_inspector)));
+        rt::object!(try_catch = TryCatch::construct(isolate));
+        let regex = PersistentBase::<RegExp>::get(&raw const (*this).m_regex.base, isolate);
         let mut exec_ = Local::<Value>::new();
-        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::Get_Local_Context_Local_Value(
-                Local::<RegExp>::op_arrow(&raw const regex) as *mut Object,
+        if !MaybeLocal::<Value>::to_local(
+            &Object::get(
+                Local::<RegExp>::arrow(&raw const regex) as *mut Object,
                 context,
-                Local::<Value>::new_T_373::<String_>(toV8StringInternalized(isolate, c"exec".as_ptr())),
+                Local::<Value>::from_local(to_v8_string_internalized_str(isolate, c"exec".as_ptr())),
             ),
             &raw mut exec_,
         ) {
             return -1;
         }
         let mut argv: [Local<Value>; 1] = {
-            rt::temp!(t_1, String16);
-            String16::substring(t_1.p(), string, startFrom as usize, (2147483647u32 * 2 + 1) as usize);
-            [Local::<Value>::new_T_373::<String_>(toV8String(isolate, t_1.live()))]
+            rt::temp!(t, String16);
+            String16::substring(t.p(), string, start_from as usize, (2147483647u32 * 2 + 1) as usize);
+            [Local::<Value>::from_local(to_v8_string(isolate, t.live()))]
         };
-        let mut returnValue = Local::<Value>::new();
-        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Function::Call(
-                Local::<Function>::op_arrow(&exec_.v8_As_const_432_fa655::<Function>()),
+        let mut return_value = Local::<Value>::new();
+        if !MaybeLocal::<Value>::to_local(
+            &Function::call(
+                Local::<Function>::arrow(&exec_.as_function()),
                 context,
-                Local::<Value>::new_T_373::<RegExp>(regex),
-                rt::len(&raw const argv) as i32,
+                Local::<Value>::from_local_regexp(regex),
+                arraysize_2!(argv),
                 &raw mut argv as *mut Local<Value>,
             ),
-            &raw mut returnValue,
+            &raw mut return_value,
         ) {
             return -1;
         }
@@ -173,53 +172,31 @@ impl V8Regex {
         //
         // https://developer.mozilla.org/en-US/docs/JavaScript/Reference/Global_Objects/RegExp/exec
 
-        if !Value::IsArray(Local::<Value>::op_arrow(&raw const returnValue)) {
+        if !Value::is_array(Local::<Value>::arrow(&raw const return_value)) {
             return -1;
         }
-        let result = returnValue.v8_As_const_432_fa655::<Array>();
-        let mut matchOffset = Local::<Value>::new();
-        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::Get_Local_Context_Local_Value(
-                Local::<Array>::op_arrow(&raw const result) as *mut Object,
+        let result = return_value.as_array();
+        let mut match_offset = Local::<Value>::new();
+        if !MaybeLocal::<Value>::to_local(
+            &Object::get(
+                Local::<Array>::arrow(&raw const result) as *mut Object,
                 context,
-                Local::<Value>::new_T_373::<String_>(toV8StringInternalized(isolate, c"index".as_ptr())),
+                Local::<Value>::from_local(to_v8_string_internalized_str(isolate, c"index".as_ptr())),
             ),
-            &raw mut matchOffset,
+            &raw mut match_offset,
         ) {
             return -1;
         }
-        if !matchLength.is_null() {
+        if !match_length.is_null() {
             let mut match_ = Local::<Value>::new();
-            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                &Object::Get(Local::<Array>::op_arrow(&raw const result) as *mut Object, context, 0),
+            if !MaybeLocal::<Value>::to_local(
+                &Object::get_u32(Local::<Array>::arrow(&raw const result) as *mut Object, context, 0),
                 &raw mut match_,
             ) {
                 return -1;
             }
-            *matchLength = String_::Length(Local::<String_>::op_arrow(&match_.v8_As_const_432_fa655::<String_>()));
+            *match_length = String::length(Local::<String>::arrow(&match_.as_string()));
         }
-        Int32::Value(Local::<Int32>::op_arrow(&matchOffset.v8_As_const_432_fa655::<Int32>())).wrapping_add(startFrom)
+        Int32::value(Local::<Int32>::arrow(&match_offset.as_int32())).wrapping_add(start_from)
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V8Regex {
-    pub m_inspector: *mut V8InspectorImpl,
-    pub m_regex: Global<RegExp>,
-    pub m_errorMessage: String16,
-}
-
-impl V8Regex {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        String16::dtor(&raw mut (*this).m_errorMessage);
-        Global::<RegExp>::dtor(&raw mut (*this).m_regex);
-    }
-
-    #[inline]
-    pub unsafe fn isValid(this: *const Self) -> bool { !(*this).m_regex.base.base.IsEmpty() }
-
-    #[inline]
-    pub unsafe fn errorMessage(this: *const Self) -> *const String16 { &raw const (*this).m_errorMessage }
 }

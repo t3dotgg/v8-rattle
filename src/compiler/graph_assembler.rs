@@ -7,72 +7,66 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::include::v8_internal::kHeapObjectTag;
-use crate::lib::__functional::function::{
-    __Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_fn_d0930, __policy_storage, swap,
+use crate::experimental::redline::commands::selftest_selection;
+use crate::include::v8_internal::HEAP_OBJECT_TAG;
+use crate::lib::array::{Array0, Array0_2, array};
+use crate::lib::functional::{
+    Destroy_2, NewCopy_2, New_3, __policy_func, __policy_storage, function, function_2, function_6, swap,
 };
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr___optional_storage_base_function_fn_aa79f, __Cr_optional_15d95, __Cr_optional_function_fn_e5b47,
-};
-use crate::lib::__tree::{__Cr___tree_node_51565, __tree_const_iterator_u8_7503};
-use crate::lib::__utility::empty::__empty;
-use crate::lib::array::{__Cr_array_8103f, __Cr_array_92459, __Cr_array_b7f31};
-use crate::lib::set::set_u8;
+use crate::lib::memory::allocator;
+use crate::lib::optional::{NULLOPT, OptionalFn_20, OptionalStorageBaseFnFunction_21, optional};
+use crate::lib::set::SetElementsKind;
+use crate::lib::tree::TreeConstIteratorElementsKind;
+use crate::lib::utility::__empty;
 use crate::opaque::SharedFlagTag;
-use crate::src::base::bit_field::{BitField_bool_2_1, base_kShift_e82a8};
-use crate::src::base::container_utils::{
-    base_all_of_set_ElementsKind_Lambda_set_ElementsKind_ref_Lambda_ref_98_1a108,
-    base_all_of_set_ElementsKind_Lambda_set_ElementsKind_ref_Lambda_ref_98_71608,
-    base_all_of_set_ElementsKind_Lambda_set_ElementsKind_ref_Lambda_ref_98_bc39d,
-};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BitFieldBool2U32};
+use crate::src::base::container_utils::{Call, all_of};
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
+use crate::src::base::logging::{check, unreachable};
+use crate::src::base::small_vector::{Index, SmallVector};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation};
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tnode::{
-    BoolT, Int32T, PhiMachineRepresentationOf, PhiMachineRepresentationOf_UintPtrT, RawPtrT, SloppyTNode, TNode,
-    TNode_Number, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T, WordT,
+    BoolT, Int32T, PHI_MACHINE_REPRESENTATION_OF, PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, RawPtrT, SloppyTNode,
+    TNode, TNodeNumber, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T, WordT,
 };
-use crate::src::common::globals::{AllocationType, BranchHint, argv_mode, branch_hint, kSystemPointerSize, stub_call_mode};
+use crate::src::common::globals::{AllocationType, ArgvMode, BranchHint, SYSTEM_POINTER_SIZE, StubCallMode};
 use crate::src::compiler::access_builder::AccessBuilder;
-use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder, FrameState, branch_semantics};
+use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder, FrameState};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::graph_reducer::{Reducer, Reduction};
 use crate::src::compiler::heap_refs::{MapRef, ObjectRef};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::js_operator::JSOperatorBuilder;
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
+use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, Linkage};
 use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::machine_operator::{MachineOperatorBuilder, StoreRepresentation, TruncateKind, shift_kind};
+use crate::src::compiler::machine_operator::{MachineOperatorBuilder, ShiftKind, StoreRepresentation, TruncateKind};
 use crate::src::compiler::node::{Control, Effect, Node};
 use crate::src::compiler::node_observer::ObserveNodeManager;
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::operator::Operator;
+use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::compiler::operator::{Operator, OperatorProperty};
 use crate::src::compiler::simplified_operator::{
-    ElementAccess, FieldAccess, GrowFastElementsMode, SimplifiedOperatorBuilder, grow_fast_elements_mode,
+    ElementAccess, FieldAccess, GrowFastElementsMode, SimplifiedOperatorBuilder,
 };
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::compiler::use_info::UseInfo;
-use crate::src::compiler::write_barrier_kind::{kMapWriteBarrier, kNoWriteBarrier};
-use crate::src::copies::lib::__functional::function::swap_void;
-use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
+use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::copies::base::small_vector::INLINE_SIZE_4;
+use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::isolate_data_fields::{IsolateFieldId, isolate_field_id};
+use crate::src::execution::isolate_data_fields::IsolateFieldId;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::{
-    ElementsKind, ElementsKindToByteSize, ElementsKindToShiftSize, FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND,
-    IsDoubleElementsKind, IsRabGsabTypedArrayElementsKind,
+    ElementsKind, elements_kind_to_byte_size, elements_kind_to_shift_size, is_double_elements_kind,
+    is_rab_gsab_typed_array_elements_kind,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_number::HeapNumber;
@@ -81,113 +75,3108 @@ use crate::src::objects::hole::Hole;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
+use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSArrayBufferViewFlag, JSTypedArray};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Boolean, Null, Undefined};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
-use crate::src::objects::union::internal_Union_e13b5;
-use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
+use crate::src::objects::string::String;
+use crate::src::objects::union::Union;
+use crate::src::runtime::runtime::FunctionId;
 use crate::src::utils::utils::SetOncePointer;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
-// For TNode types.
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GraphAssemblerLabelType {
+    Deferred,
+    NonDeferred,
+    Loop,
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GraphAssembler_BlockInlineReduction {
-    pub gasm_: *mut GraphAssembler,
+pub struct GraphAssemblerHelper<const VAR_COUNT: usize> {
+    pub _empty: u8,
 }
 
-impl rt::Destroy for GraphAssembler_BlockInlineReduction {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GraphAssembler_BlockInlineReduction) {
-        GraphAssembler_BlockInlineReduction::dtor(this)
+impl GraphAssemblerHelper<0> {
+    #[inline]
+    pub unsafe fn init_node_array_0(reps: *const Array0<MachineRepresentation, 1>) -> Array0_2<*mut Node> {
+        Array0_2::<*mut Node> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData }
     }
 }
 
-impl GraphAssembler_BlockInlineReduction {
+impl<const VAR_COUNT: usize> GraphAssemblerHelper<VAR_COUNT> {
+    #[inline]
+    pub unsafe fn init_node_array(reps: *const array<MachineRepresentation, VAR_COUNT>) -> array<*mut Node, VAR_COUNT> {
+        array::<*mut Node, VAR_COUNT> { __elems: [std::ptr::null_mut::<Node>(); VAR_COUNT] }
+    }
+}
+
+pub trait InitNodeArray<T, U>: Sized {
+    unsafe fn init_node_array(reps: *const T) -> U;
+}
+
+impl InitNodeArray<Array0<MachineRepresentation, 1>, Array0_2<*mut Node>> for GraphAssemblerHelper<0> {
+    #[inline(always)]
+    unsafe fn init_node_array(reps: *const Array0<MachineRepresentation, 1>) -> Array0_2<*mut Node> {
+        GraphAssemblerHelper::<0>::init_node_array_0(reps)
+    }
+}
+
+impl<const VAR_COUNT: usize> InitNodeArray<array<MachineRepresentation, VAR_COUNT>, array<*mut Node, VAR_COUNT>>
+    for GraphAssemblerHelper<VAR_COUNT>
+{
+    #[inline(always)]
+    unsafe fn init_node_array(reps: *const array<MachineRepresentation, VAR_COUNT>) -> array<*mut Node, VAR_COUNT> {
+        GraphAssemblerHelper::<VAR_COUNT>::init_node_array(reps)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphAssemblerHelper4294967295 {
+    pub _empty: u8,
+}
+
+impl GraphAssemblerHelper4294967295 {
+    #[inline]
+    pub unsafe fn init_node_array(
+        ret: *mut SmallVector<*mut Node, 4>,
+        reps: *const SmallVector<MachineRepresentation, 4>,
+    ) {
+        <SmallVector<*mut Node, 4>>::construct_with_size::<{ INLINE_SIZE_4 }>(
+            ret,
+            <SmallVector<MachineRepresentation, 4>>::size(reps),
+            rt::zeroed!(allocator<*mut Node>),
+        );
+    }
+}
+
+/// Label with statically known count of incoming branches and phis.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphAssemblerLabel<
+    const VAR_COUNT: usize,
+    T = array<*mut Node, VAR_COUNT>,
+    U = array<MachineRepresentation, VAR_COUNT>,
+> {
+    pub is_bound: bool,
+    pub type_: GraphAssemblerLabelType,
+    pub loop_nesting_level: i32,
+    pub merged_count: usize,
+    pub effect: *mut Node,
+    pub control: *mut Node,
+    pub bindings: T,
+    pub representations: U,
+}
+
+pub type GraphAssemblerLabel0 = GraphAssemblerLabel<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>;
+
+pub type GraphAssemblerLabel4294967295 =
+    GraphAssemblerLabel<0xffffffff, SmallVector<*mut Node, 4>, SmallVector<MachineRepresentation, 4>>;
+
+impl GraphAssemblerLabel0 {
+    #[inline]
+    pub unsafe fn count_0(this: *mut Self) -> usize { (*this).representations.size() }
+}
+
+impl<const VAR_COUNT: usize> GraphAssemblerLabel<VAR_COUNT> {
+    #[inline]
+    pub unsafe fn count(this: *mut Self) -> usize { (*this).representations.size() }
+
+    #[inline]
+    pub unsafe fn phi_at<T: Copy>(this: *mut Self, index: usize) -> TNode<T> {
+        // TODO(jgruber): Investigate issues on ptr compression bots and enable.
+        // DCHECK(IsMachineRepresentationOf<T>(representations[index]));
+        TNode::unchecked_cast(Self::phi_at_2(this, index))
+    }
+}
+
+impl GraphAssemblerLabel4294967295 {
+    #[inline]
+    pub unsafe fn count_4294967295(this: *mut Self) -> usize {
+        <SmallVector<MachineRepresentation, 4>>::size(&raw const (*this).representations)
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        type_: GraphAssemblerLabelType,
+        loop_nesting_level: i32,
+        reps: *mut SmallVector<MachineRepresentation, 4>,
+    ) {
+        (*this).is_bound = false;
+        (*this).type_ = type_;
+        (*this).loop_nesting_level = loop_nesting_level;
+        (*this).merged_count = 0;
+        GraphAssemblerHelper4294967295::init_node_array(&raw mut (*this).bindings, reps);
+        <SmallVector<MachineRepresentation, 4>>::construct_move::<{ INLINE_SIZE_4 }, 4>(
+            &raw mut (*this).representations,
+            reps,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        <SmallVector<MachineRepresentation, 4>>::destroy(&raw mut (*this).representations);
+        <SmallVector<*mut Node, 4>>::destroy(&raw mut (*this).bindings);
+    }
+}
+
+impl<const VAR_COUNT: usize, T: Copy, U: Copy> GraphAssemblerLabel<VAR_COUNT, T, U> {
+    #[inline]
+    pub unsafe fn is_used(this: *const Self) -> bool { (*this).merged_count > 0 }
+
+    #[inline]
+    pub unsafe fn new(type_: GraphAssemblerLabelType, loop_nesting_level: i32, reps: U) -> Self
+    where
+        GraphAssemblerHelper<VAR_COUNT>: InitNodeArray<U, T>,
+    {
+        Self {
+            is_bound: false,
+            type_,
+            loop_nesting_level,
+            merged_count: 0,
+            effect: std::ptr::null_mut::<Node>(),
+            control: std::ptr::null_mut::<Node>(),
+            bindings: <GraphAssemblerHelper<VAR_COUNT> as InitNodeArray<U, T>>::init_node_array(&raw const reps),
+            representations: reps,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_bound(this: *mut Self) { (*this).is_bound = true; }
+
+    #[inline]
+    pub unsafe fn is_deferred(this: *const Self) -> bool { matches!((*this).type_, GraphAssemblerLabelType::Deferred) }
+
+    #[inline]
+    pub unsafe fn is_loop(this: *const Self) -> bool { matches!((*this).type_, GraphAssemblerLabelType::Loop) }
+
+    pub unsafe fn phi_at_2(this: *mut Self, index: usize) -> *mut Node
+    where
+        T: Index<*mut Node>,
+    {
+        *<T as Index<*mut Node>>::index(&raw mut (*this).bindings, index)
+    }
+}
+
+impl rt::Destroy for GraphAssemblerLabel4294967295 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut GraphAssemblerLabel4294967295) { GraphAssemblerLabel4294967295::destroy(this) }
+}
+
+pub trait Count: Sized {
+    unsafe fn count(this: *mut Self) -> usize;
+}
+
+impl Count for GraphAssemblerLabel0 {
+    #[inline(always)]
+    unsafe fn count(this: *mut Self) -> usize { GraphAssemblerLabel0::count_0(this) }
+}
+
+impl<const VAR_COUNT: usize> Count for GraphAssemblerLabel<VAR_COUNT> {
+    #[inline(always)]
+    unsafe fn count(this: *mut Self) -> usize { <GraphAssemblerLabel<VAR_COUNT>>::count(this) }
+}
+
+impl Count for GraphAssemblerLabel4294967295 {
+    #[inline(always)]
+    unsafe fn count(this: *mut Self) -> usize { GraphAssemblerLabel4294967295::count_4294967295(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphAssembler {
+    pub vptr: *const rt::Table,
+    pub temp_zone: *mut Zone,
+    pub mcgraph: *mut MachineGraph,
+    pub default_branch_semantics: BranchSemantics,
+    pub effect: *mut Node,
+    pub control: *mut Node,
+    /// {node_changed_callback} should be called when a node outside the
+    /// subgraph created by the graph assembler changes.
+    pub node_changed_callback: OptionalFn_20,
+    /// Inline reducers enable reductions to be performed to nodes as they are
+    /// added to the graph with the graph assembler.
+    pub inline_reducers: ZoneVector<*mut Reducer>,
+    pub inline_reductions_blocked: bool,
+    /// Track loop information in order to properly mark loop exits with
+    /// {loop_exit,loop_exit_effect,loop_exit_value} nodes. The outermost level has
+    /// a nesting level of 0. See also GraphAssembler::LoopScope.
+    pub loop_nesting_level: i32,
+    pub loop_headers: ZoneVector<*mut *mut Node>,
+    /// Feature configuration. As more features are added, this should be turned
+    /// into a bitfield.
+    pub mark_loop_exits: bool,
+}
+
+/// Updates machinery for creating {loop_exit,loop_exit_effect,loop_exit_value}
+/// nodes on loop exits (which are necessary for loop peeling).
+///
+/// All labels created while a LoopScope is live are considered to be inside
+/// the loop.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphAssemblerLoopScopeTagged {
+    pub internal_scope: LoopScopeInternalTagged,
+    pub gasm: *mut GraphAssembler,
+    pub loop_header_label: GraphAssemblerLabel<2>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphAssemblerLoopScope {
+    pub internal_scope: LoopScopeInternal,
+    pub gasm: *mut GraphAssembler,
+    pub loop_header_label: GraphAssemblerLabel<1>,
+}
+
+/// The internal scope is only here to increment the graph assembler's
+/// nesting level prior to `loop_header_label` creation below.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoopScopeInternalTagged {
+    pub previous_loop_nesting_level: i32,
+    pub gasm: *mut GraphAssembler,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoopScopeInternal {
+    pub previous_loop_nesting_level: i32,
+    pub gasm: *mut GraphAssembler,
+}
+
+impl LoopScopeInternalTagged {
     #[inline]
     pub unsafe fn new(gasm: *mut GraphAssembler) -> Self {
-        let this = Self { gasm_: gasm };
-        (*this.gasm_).inline_reductions_blocked_ = true;
+        let this = Self { previous_loop_nesting_level: (*gasm).loop_nesting_level, gasm };
+        (*gasm).loop_nesting_level = (*gasm).loop_nesting_level.wrapping_add(1);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { (*(*this).gasm_).inline_reductions_blocked_ = false; }
+    pub unsafe fn destroy(this: *mut Self) {
+        (*(*this).gasm).loop_nesting_level = (*(*this).gasm).loop_nesting_level.wrapping_sub(1);
+    }
+}
+
+impl LoopScopeInternal {
+    #[inline]
+    pub unsafe fn new(gasm: *mut GraphAssembler) -> Self {
+        let this = Self { previous_loop_nesting_level: (*gasm).loop_nesting_level, gasm };
+        (*gasm).loop_nesting_level = (*gasm).loop_nesting_level.wrapping_add(1);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*(*this).gasm).loop_nesting_level = (*(*this).gasm).loop_nesting_level.wrapping_sub(1);
+    }
+}
+
+impl GraphAssemblerLoopScopeTagged {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, gasm: *mut GraphAssembler) {
+        (*this).internal_scope = LoopScopeInternalTagged::new(gasm);
+        (*this).gasm = gasm;
+        GraphAssembler::make_loop_label_machine_representation(
+            &raw mut (*this).loop_header_label,
+            gasm,
+            MachineRepresentation::Tagged,
+            MachineRepresentation::Tagged,
+        );
+        // This feature may only be used if it has been enabled.
+        ZoneVector::<*mut *mut Node>::push_back_move(
+            &raw mut (*gasm).loop_headers,
+            &mut &raw mut (*this).loop_header_label.control,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        ZoneVector::<*mut *mut Node>::pop_back(&raw mut (*(*this).gasm).loop_headers);
+        LoopScopeInternalTagged::destroy(&raw mut (*this).internal_scope);
+    }
+
+    #[inline]
+    pub unsafe fn loop_header_label(this: *mut Self) -> *mut GraphAssemblerLabel<2> {
+        &raw mut (*this).loop_header_label
+    }
+}
+
+impl GraphAssemblerLoopScope {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, gasm: *mut GraphAssembler) {
+        (*this).internal_scope = LoopScopeInternal::new(gasm);
+        (*this).gasm = gasm;
+        GraphAssembler::make_loop_label(&raw mut (*this).loop_header_label, gasm, MachineRepresentation::Tagged);
+        // This feature may only be used if it has been enabled.
+        ZoneVector::<*mut *mut Node>::push_back_move(
+            &raw mut (*gasm).loop_headers,
+            &mut &raw mut (*this).loop_header_label.control,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        ZoneVector::<*mut *mut Node>::pop_back(&raw mut (*(*this).gasm).loop_headers);
+        LoopScopeInternal::destroy(&raw mut (*this).internal_scope);
+    }
+
+    #[inline]
+    pub unsafe fn loop_header_label(this: *mut Self) -> *mut GraphAssemblerLabel<1> {
+        &raw mut (*this).loop_header_label
+    }
+}
+
+impl rt::Destroy for GraphAssemblerLoopScopeTagged {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut GraphAssemblerLoopScopeTagged) { GraphAssemblerLoopScopeTagged::destroy(this) }
+}
+
+impl rt::Destroy for GraphAssemblerLoopScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut GraphAssemblerLoopScope) { GraphAssemblerLoopScope::destroy(this) }
+}
+
+/// Upon destruction, restores effect and control to the state at construction.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RestoreEffectControlScope {
+    pub gasm: *mut GraphAssembler,
+    pub effect: Effect,
+    pub control: Control,
+}
+
+impl RestoreEffectControlScope {
+    #[inline]
+    pub unsafe fn new(gasm: *mut GraphAssembler) -> Self {
+        Self { gasm, effect: GraphAssembler::effect(gasm), control: GraphAssembler::control(gasm) }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*(*this).gasm).effect = (*this).effect.base.to_node_ptr();
+        (*(*this).gasm).control = (*this).control.base.to_node_ptr();
+    }
+}
+
+impl rt::Destroy for RestoreEffectControlScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut RestoreEffectControlScope) { RestoreEffectControlScope::destroy(this) }
+}
+
+impl GraphAssembler {
+    #[inline]
+    pub unsafe fn simplified(this: *mut Self) -> *mut SimplifiedOperatorBuilder { unreachable!() }
+
+    /// Create label.
+    #[inline]
+    pub unsafe fn make_label_for(ret: *mut GraphAssemblerLabel0, this: *mut Self, type_: GraphAssemblerLabelType) {
+        let reps_array =
+            Array0::<MachineRepresentation, 1> { __elems: [__empty { _empty: 0 }; 1], _of: std::marker::PhantomData };
+        *ret = GraphAssemblerLabel0::new(type_, (*this).loop_nesting_level, reps_array);
+    }
+
+    #[inline]
+    pub unsafe fn make_label_for_machine_representation_machine_representation(
+        ret: *mut GraphAssemblerLabel<3>,
+        this: *mut Self,
+        type_: GraphAssemblerLabelType,
+        reps: MachineRepresentation,
+        reps_3: MachineRepresentation,
+        reps_4: MachineRepresentation,
+    ) {
+        let reps_array = array::<MachineRepresentation, 3> { __elems: [reps, reps_3, reps_4] };
+        *ret = <GraphAssemblerLabel<3>>::new(type_, (*this).loop_nesting_level, reps_array);
+    }
+
+    #[inline]
+    pub unsafe fn make_label_for_machine_representation_graph_assembler_label_type(
+        ret: *mut GraphAssemblerLabel<2>,
+        this: *mut Self,
+        type_: GraphAssemblerLabelType,
+        reps: MachineRepresentation,
+        reps_3: MachineRepresentation,
+    ) {
+        let reps_array = array::<MachineRepresentation, 2> { __elems: [reps, reps_3] };
+        *ret = <GraphAssemblerLabel<2>>::new(type_, (*this).loop_nesting_level, reps_array);
+    }
+
+    #[inline]
+    pub unsafe fn make_label_for_graph_assembler_label_type(
+        ret: *mut GraphAssemblerLabel<1>,
+        this: *mut Self,
+        type_: GraphAssemblerLabelType,
+        reps: MachineRepresentation,
+    ) {
+        let reps_array = array::<MachineRepresentation, 1> { __elems: [reps] };
+        *ret = <GraphAssemblerLabel<1>>::new(type_, (*this).loop_nesting_level, reps_array);
+    }
+
+    #[inline]
+    pub unsafe fn make_label_for_with_reps(
+        ret: *mut GraphAssemblerLabel4294967295,
+        this: *mut Self,
+        type_: GraphAssemblerLabelType,
+        reps: *mut SmallVector<MachineRepresentation, 4>,
+    ) {
+        {
+            rt::temp!(t, SmallVector<MachineRepresentation, 4>);
+            GraphAssemblerLabel4294967295::construct(ret, type_, (*this).loop_nesting_level, {
+                <SmallVector<MachineRepresentation, 4>>::construct_move::<{ INLINE_SIZE_4 }, 4>(t.p(), reps);
+                t.live()
+            });
+        }
+    }
+
+    /// Convenience wrapper for creating non-deferred labels.
+    #[inline]
+    pub unsafe fn make_label(ret: *mut GraphAssemblerLabel0, this: *mut Self) {
+        Self::make_label_for(ret, this, GraphAssemblerLabelType::NonDeferred);
+    }
+
+    #[inline]
+    pub unsafe fn make_label_machine_representation_small_vector(
+        ret: *mut GraphAssemblerLabel4294967295,
+        this: *mut Self,
+        reps: *mut SmallVector<MachineRepresentation, 4>,
+    ) {
+        {
+            rt::temp!(t, SmallVector<MachineRepresentation, 4>);
+            <SmallVector<MachineRepresentation, 4>>::construct_copy_machine_representation(t.p(), reps);
+            Self::make_label_for_with_reps(ret, this, GraphAssemblerLabelType::NonDeferred, t.live());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn make_label_machine_representation_machine_representation_machine_representation(
+        ret: *mut GraphAssemblerLabel<3>,
+        this: *mut Self,
+        reps: MachineRepresentation,
+        reps_2: MachineRepresentation,
+        reps_3: MachineRepresentation,
+    ) {
+        Self::make_label_for_machine_representation_machine_representation(
+            ret,
+            this,
+            GraphAssemblerLabelType::NonDeferred,
+            reps,
+            reps_2,
+            reps_3,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn make_label_machine_representation_machine_representation(
+        ret: *mut GraphAssemblerLabel<2>,
+        this: *mut Self,
+        reps: MachineRepresentation,
+        reps_2: MachineRepresentation,
+    ) {
+        Self::make_label_for_machine_representation_graph_assembler_label_type(
+            ret,
+            this,
+            GraphAssemblerLabelType::NonDeferred,
+            reps,
+            reps_2,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn make_label_machine_representation(
+        ret: *mut GraphAssemblerLabel<1>,
+        this: *mut Self,
+        reps: MachineRepresentation,
+    ) {
+        Self::make_label_for_graph_assembler_label_type(ret, this, GraphAssemblerLabelType::NonDeferred, reps);
+    }
+
+    /// Convenience wrapper for creating loop labels.
+    #[inline]
+    pub unsafe fn make_loop_label_machine_representation_machine_representation(
+        ret: *mut GraphAssemblerLabel<3>,
+        this: *mut Self,
+        reps: MachineRepresentation,
+        reps_2: MachineRepresentation,
+        reps_3: MachineRepresentation,
+    ) {
+        Self::make_label_for_machine_representation_machine_representation(
+            ret,
+            this,
+            GraphAssemblerLabelType::Loop,
+            reps,
+            reps_2,
+            reps_3,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn make_loop_label_machine_representation(
+        ret: *mut GraphAssemblerLabel<2>,
+        this: *mut Self,
+        reps: MachineRepresentation,
+        reps_2: MachineRepresentation,
+    ) {
+        Self::make_label_for_machine_representation_graph_assembler_label_type(
+            ret,
+            this,
+            GraphAssemblerLabelType::Loop,
+            reps,
+            reps_2,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn make_loop_label(ret: *mut GraphAssemblerLabel<1>, this: *mut Self, reps: MachineRepresentation) {
+        Self::make_label_for_graph_assembler_label_type(ret, this, GraphAssemblerLabelType::Loop, reps);
+    }
+
+    /// Convenience wrapper for creating deferred labels.
+    #[inline]
+    pub unsafe fn make_deferred_label(ret: *mut GraphAssemblerLabel0, this: *mut Self) {
+        Self::make_label_for(ret, this, GraphAssemblerLabelType::Deferred);
+    }
+
+    #[inline]
+    pub unsafe fn make_deferred_label_machine_representation(
+        ret: *mut GraphAssemblerLabel<1>,
+        this: *mut Self,
+        reps: MachineRepresentation,
+    ) {
+        Self::make_label_for_graph_assembler_label_type(ret, this, GraphAssemblerLabelType::Deferred, reps);
+    }
+
+    #[inline]
+    pub unsafe fn type_guard<T: Copy>(this: *mut Self, type_: Type, value: TNode<T>) -> TNode<T> {
+        TNode::<T>::unchecked_cast(Self::type_guard_node(this, type_, value.to_node_ptr()))
+    }
+
+    #[inline]
+    pub unsafe fn add_node<T: Copy>(this: *mut Self, node: *mut Node) -> TNode<T> {
+        TNode::<T>::unchecked_cast(Self::add_node_2(this, node))
+    }
+
+    pub unsafe fn merge_state<T: Copy>(this: *mut Self, label: *mut GraphAssemblerLabel<1>, vars: TNode<T>) {
+        let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
+        let merged_count = (*label).merged_count as i32;
+        let var_count = <GraphAssemblerLabel<1>>::count(label);
+        let mut var_array = array::<*mut Node, 1> { __elems: [vars.to_node_ptr()] };
+        let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
+        if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
+            // Mark this exit to enable loop peeling.
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_node_operator_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit(Self::common(this)),
+                    Self::control(this),
+                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers),
+                ),
+            );
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_control_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit_effect(Self::common(this)),
+                    Self::effect(this),
+                    Self::control(this),
+                ),
+            );
+            for i in 0..var_count {
+                *array::<*mut Node, 1>::index(&raw mut var_array, i) = Self::add_node_2(
+                    this,
+                    TFGraph::new_node_control_node(
+                        Self::graph(this),
+                        CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
+                        *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                        Self::control(this),
+                    ),
+                );
+            }
+        }
+        if <GraphAssemblerLabel<1>>::is_loop(label) {
+            if merged_count == 0 {
+                (*label).control = TFGraph::new_node_control_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
+                    Self::control(this),
+                    Self::control(this),
+                );
+                (*label).effect = TFGraph::new_node_effect_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                    Self::effect(this),
+                    Self::effect(this),
+                    (*label).control,
+                );
+                let terminate = TFGraph::new_node_node_operator_node(
+                    Self::graph(this),
+                    CommonOperatorBuilder::terminate(Self::common(this)),
+                    (*label).effect,
+                    (*label).control,
+                );
+                NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
+                for i in 0..var_count {
+                    *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i) =
+                        TFGraph::new_node_node_node_operator_3(
+                            Self::graph(this),
+                            CommonOperatorBuilder::phi(
+                                Self::common(this),
+                                *array::<MachineRepresentation, 1>::index_const(&raw const (*label).representations, i),
+                                2,
+                            ),
+                            *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                            *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                            (*label).control,
+                        );
+                }
+            } else {
+                Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
+                Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
+                for i in 0..var_count {
+                    Node::replace_input(
+                        *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i),
+                        1,
+                        *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                    );
+                    check!(!NodeProperties::is_typed(*array::<*mut Node, 1>::index(&raw mut var_array, i)));
+                }
+            }
+        } else if merged_count == 0 {
+            // Just set the control, effect and variables directly.
+            (*label).control = Self::control(this).base.to_node_ptr();
+            (*label).effect = Self::effect(this).base.to_node_ptr();
+            for i in 0..var_count {
+                *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i) =
+                    *array::<*mut Node, 1>::index(&raw mut var_array, i);
+            }
+        } else if merged_count == 1 {
+            // Create merge, effect phi and a phi for each variable.
+            (*label).control = TFGraph::new_node_control_node(
+                Self::graph(this),
+                CommonOperatorBuilder::merge(Self::common(this), 2),
+                (*label).control,
+                Self::control(this),
+            );
+            (*label).effect = TFGraph::new_node_effect_node_node(
+                Self::graph(this),
+                CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                (*label).effect,
+                Self::effect(this),
+                (*label).control,
+            );
+            for i in 0..var_count {
+                *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i) = TFGraph::new_node_node_node_operator_3(
+                    Self::graph(this),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::<MachineRepresentation, 1>::index_const(&raw const (*label).representations, i),
+                        2,
+                    ),
+                    *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i),
+                    *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                    (*label).control,
+                );
+            }
+        } else {
+            // Append to the merge, effect phi and phis.
+            Node::append_input(
+                (*label).control,
+                TFGraph::zone(Self::graph(this)),
+                Self::control(this).base.to_node_ptr(),
+            );
+            NodeProperties::change_op(
+                (*label).control,
+                CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
+            Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
+            NodeProperties::change_op(
+                (*label).effect,
+                CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            for i in 0..var_count {
+                Node::replace_input(
+                    *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i),
+                    merged_count,
+                    *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                );
+                Node::append_input(
+                    *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i),
+                    TFGraph::zone(Self::graph(this)),
+                    (*label).control,
+                );
+                NodeProperties::change_op(
+                    *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::<MachineRepresentation, 1>::index_const(&raw const (*label).representations, i),
+                        merged_count.wrapping_add(1),
+                    ),
+                );
+                if NodeProperties::is_typed(*array::<*mut Node, 1>::index(&raw mut (*label).bindings, i)) {
+                    check!(
+                        NodeProperties::is_typed(*array::<*mut Node, 1>::index(&raw mut var_array, i)),
+                        c"NodeProperties::IsTyped(var_array[i])"
+                    );
+                    let old_type =
+                        NodeProperties::get_type(*array::<*mut Node, 1>::index(&raw mut (*label).bindings, i));
+                    let new_type = Type::union_(
+                        old_type,
+                        NodeProperties::get_type(*array::<*mut Node, 1>::index(&raw mut var_array, i)),
+                        TFGraph::zone(Self::graph(this)),
+                    );
+                    NodeProperties::set_type(*array::<*mut Node, 1>::index(&raw mut (*label).bindings, i), new_type);
+                }
+            }
+        }
+        (*label).merged_count = (*label).merged_count.wrapping_add(1);
+    }
+
+    /// Basic control operations.
+    pub unsafe fn bind<const VAR_COUNT: usize, T: Copy, U: Copy>(
+        this: *mut Self,
+        label: *mut GraphAssemblerLabel<VAR_COUNT, T, U>,
+    ) where
+        GraphAssemblerLabel<VAR_COUNT, T, U>: Count,
+        T: Index<*mut Node>,
+    {
+        (*this).control = (*label).control;
+        (*this).effect = (*label).effect;
+        GraphAssemblerLabel::<VAR_COUNT, T, U>::set_bound(label);
+        if (*label).merged_count > 1 || GraphAssemblerLabel::<VAR_COUNT, T, U>::is_loop(label) {
+            Self::add_node_2(this, (*label).control);
+            Self::add_node_2(this, (*label).effect);
+            let mut i: usize = 0;
+            while i < <GraphAssemblerLabel<VAR_COUNT, T, U> as Count>::count(label) {
+                Self::add_node_2(this, *<T as Index<*mut Node>>::index(&raw mut (*label).bindings, i));
+                i += 1;
+            }
+        } else {
+            // If the basic block does not have a control node, insert a dummy
+            // Merge node, so that other passes have a control node to start from.
+            (*this).control = Self::add_node_2(
+                this,
+                TFGraph::new_node_operator_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::merge(Self::common(this), 1),
+                    Self::control(this),
+                ),
+            );
+        }
+    }
+
+    pub unsafe fn branch_with_hint<T: Copy>(
+        this: *mut Self,
+        condition: *mut Node,
+        if_true: *mut GraphAssemblerLabel<1>,
+        if_false: *mut GraphAssemblerLabel<1>,
+        hint: BranchHint,
+        vars: TNode<T>,
+    ) {
+        Self::branch_impl::<T>(this, (*this).default_branch_semantics, condition, if_true, if_false, hint, vars);
+    }
+
+    pub unsafe fn branch_impl<T: Copy>(
+        this: *mut Self,
+        semantics: BranchSemantics,
+        condition: *mut Node,
+        if_true: *mut GraphAssemblerLabel<1>,
+        if_false: *mut GraphAssemblerLabel<1>,
+        hint: BranchHint,
+        vars: TNode<T>,
+    ) {
+        let branch = TFGraph::new_node_control_node(
+            Self::graph(this),
+            CommonOperatorBuilder::branch(Self::common(this), hint, semantics),
+            condition,
+            Self::control(this),
+        );
+        (*this).control = TFGraph::new_node_operator_node(
+            Self::graph(this),
+            CommonOperatorBuilder::if_true(Self::common(this)),
+            branch,
+        );
+        Self::merge_state::<T>(this, if_true, vars);
+        (*this).control = TFGraph::new_node_operator_node(
+            Self::graph(this),
+            CommonOperatorBuilder::if_false(Self::common(this)),
+            branch,
+        );
+        Self::merge_state::<T>(this, if_false, vars);
+        (*this).control = std::ptr::null_mut::<Node>();
+        (*this).effect = std::ptr::null_mut::<Node>();
+    }
+
+    pub unsafe fn goto<Vars0: Copy>(this: *mut Self, label: *mut GraphAssemblerLabel<1>, vars: Vars0)
+    where
+        Self: MergeState<Vars0>,
+    {
+        <Self as MergeState<Vars0>>::merge_state(this, label, vars);
+        (*this).control = std::ptr::null_mut::<Node>();
+        (*this).effect = std::ptr::null_mut::<Node>();
+    }
+
+    // Control helpers.
+
+    /// {GotoIf(c, l, h)} is equivalent to {branch_with_hint(c, l, templ, h);
+    /// Bind(templ)}.
+    pub unsafe fn goto_if_with_hint<Vars0: Copy>(
+        this: *mut Self,
+        condition: *mut Node,
+        label: *mut GraphAssemblerLabel<1>,
+        hint: BranchHint,
+        vars: Vars0,
+    ) where
+        Self: MergeState<Vars0>,
+    {
+        let branch = TFGraph::new_node_control_node(
+            Self::graph(this),
+            CommonOperatorBuilder::branch(Self::common(this), hint, (*this).default_branch_semantics),
+            condition,
+            Self::control(this),
+        );
+        (*this).control = TFGraph::new_node_operator_node(
+            Self::graph(this),
+            CommonOperatorBuilder::if_true(Self::common(this)),
+            branch,
+        );
+        <Self as MergeState<Vars0>>::merge_state(this, label, vars);
+        (*this).control = Self::add_node_2(
+            this,
+            TFGraph::new_node_operator_node(
+                Self::graph(this),
+                CommonOperatorBuilder::if_false(Self::common(this)),
+                branch,
+            ),
+        );
+    }
+
+    /// {GotoIfNot(c, l, h)} is equivalent to {branch_with_hint(c, templ, l, h);
+    /// Bind(templ)}.
+    /// The branch hint refers to the expected outcome of the provided condition,
+    /// so {GotoIfNot(..., BranchHint::kTrue)} means "optimize for the case where
+    /// the branch is *not* taken".
+    pub unsafe fn goto_if_not_with_hint<Vars0: Copy>(
+        this: *mut Self,
+        condition: *mut Node,
+        label: *mut GraphAssemblerLabel<1>,
+        hint: BranchHint,
+        vars: Vars0,
+    ) where
+        Self: MergeState<Vars0>,
+    {
+        let branch = TFGraph::new_node_control_node(
+            Self::graph(this),
+            CommonOperatorBuilder::branch(Self::common(this), hint, (*this).default_branch_semantics),
+            condition,
+            Self::control(this),
+        );
+        (*this).control = TFGraph::new_node_operator_node(
+            Self::graph(this),
+            CommonOperatorBuilder::if_false(Self::common(this)),
+            branch,
+        );
+        <Self as MergeState<Vars0>>::merge_state(this, label, vars);
+        (*this).control = Self::add_node_2(
+            this,
+            TFGraph::new_node_operator_node(
+                Self::graph(this),
+                CommonOperatorBuilder::if_true(Self::common(this)),
+                branch,
+            ),
+        );
+    }
+
+    /// {GotoIf(c, l)} is equivalent to {Branch(c, l, templ);Bind(templ)}.
+    pub unsafe fn goto_if<Vars0: Copy>(
+        this: *mut Self,
+        condition: *mut Node,
+        label: *mut GraphAssemblerLabel<1>,
+        vars: Vars0,
+    ) where
+        Self: MergeState<Vars0>,
+    {
+        let hint: BranchHint =
+            if <GraphAssemblerLabel<1>>::is_deferred(label) { BranchHint::False } else { BranchHint::None };
+        Self::goto_if_with_hint::<Vars0>(this, condition, label, hint, vars);
+    }
+
+    /// {GotoIfNot(c, l)} is equivalent to {Branch(c, templ, l);Bind(templ)}.
+    pub unsafe fn goto_if_not<Vars0: Copy>(
+        this: *mut Self,
+        condition: *mut Node,
+        label: *mut GraphAssemblerLabel<1>,
+        vars: Vars0,
+    ) where
+        Self: MergeState<Vars0>,
+    {
+        let hint: BranchHint =
+            if <GraphAssemblerLabel<1>>::is_deferred(label) { BranchHint::True } else { BranchHint::None };
+        Self::goto_if_not_with_hint::<Vars0>(this, condition, label, hint, vars);
+    }
+
+    #[inline]
+    pub unsafe fn has_active_block(this: *const Self) -> bool {
+        // This is false if the current block has been terminated (e.g. by a Goto or
+        // Unreachable). In that case, a new label must be bound before we can
+        // continue emitting nodes.
+        !Self::control(this).base.to_node_ptr().is_null()
+    }
+
+    /// Updates current effect and control based on outputs of {node}.
+    #[inline(always)]
+    pub unsafe fn update_effect_control_with(this: *mut Self, node: *mut Node) {
+        if Operator::effect_output_count(Node::op(node)) > 0 {
+            (*this).effect = node;
+        }
+        if Operator::control_output_count(Node::op(node)) > 0 {
+            (*this).control = node;
+        }
+    }
+
+    #[inline]
+    pub unsafe fn control(this: *const Self) -> Control { Control::new((*this).control) }
+
+    #[inline]
+    pub unsafe fn effect(this: *const Self) -> Effect { Effect::new((*this).effect) }
+
+    #[inline]
+    pub unsafe fn mcgraph(this: *const Self) -> *mut MachineGraph { (*this).mcgraph }
+
+    #[inline]
+    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { MachineGraph::graph((*this).mcgraph) }
+
+    #[inline]
+    pub unsafe fn temp_zone(this: *const Self) -> *mut Zone { (*this).temp_zone }
+
+    #[inline]
+    pub unsafe fn common(this: *const Self) -> *mut CommonOperatorBuilder { MachineGraph::common(Self::mcgraph(this)) }
+
+    #[inline]
+    pub unsafe fn machine(this: *const Self) -> *mut MachineOperatorBuilder {
+        MachineGraph::machine(Self::mcgraph(this))
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphAssemblerVtable {
+    pub destroy: unsafe fn(*mut GraphAssembler),
+    pub delete: unsafe fn(*mut GraphAssembler),
+    pub simplified: unsafe fn(*mut GraphAssembler) -> *mut SimplifiedOperatorBuilder,
+}
+
+pub static GRAPH_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<GraphAssemblerVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: GraphAssemblerVtable {
+        destroy: GraphAssembler::destroy,
+        delete: |p0| unsafe {
+            GraphAssembler::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        simplified: GraphAssembler::simplified,
+    },
+},));
+
+impl GraphAssembler {
+    pub unsafe fn merge_state_graph_assembler_label(this: *mut Self, label: *mut GraphAssemblerLabel0) {
+        let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
+        let merged_count = (*label).merged_count as i32;
+        let var_count = GraphAssemblerLabel0::count_0(label);
+        let mut var_array =
+            Array0_2::<*mut Node> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+        let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
+        if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
+            // Mark this exit to enable loop peeling.
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_node_operator_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit(Self::common(this)),
+                    Self::control(this),
+                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers),
+                ),
+            );
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_control_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit_effect(Self::common(this)),
+                    Self::effect(this),
+                    Self::control(this),
+                ),
+            );
+            for i in 0..var_count {
+                *Array0_2::<*mut Node>::index(&raw mut var_array, i) = Self::add_node_2(
+                    this,
+                    TFGraph::new_node_control_node(
+                        Self::graph(this),
+                        CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
+                        *Array0_2::<*mut Node>::index(&raw mut var_array, i),
+                        Self::control(this),
+                    ),
+                );
+            }
+        }
+        if GraphAssemblerLabel0::is_loop(label) {
+            if merged_count == 0 {
+                (*label).control = TFGraph::new_node_control_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
+                    Self::control(this),
+                    Self::control(this),
+                );
+                (*label).effect = TFGraph::new_node_effect_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                    Self::effect(this),
+                    Self::effect(this),
+                    (*label).control,
+                );
+                let terminate = TFGraph::new_node_node_operator_node(
+                    Self::graph(this),
+                    CommonOperatorBuilder::terminate(Self::common(this)),
+                    (*label).effect,
+                    (*label).control,
+                );
+                NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
+                for i in 0..var_count {
+                    *Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i) =
+                        TFGraph::new_node_node_node_operator_3(
+                            Self::graph(this),
+                            CommonOperatorBuilder::phi(Self::common(this), *(*label).representations.index_const(i), 2),
+                            *Array0_2::<*mut Node>::index(&raw mut var_array, i),
+                            *Array0_2::<*mut Node>::index(&raw mut var_array, i),
+                            (*label).control,
+                        );
+                }
+            } else {
+                Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
+                Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
+                for i in 0..var_count {
+                    Node::replace_input(
+                        *Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i),
+                        1,
+                        *Array0_2::<*mut Node>::index(&raw mut var_array, i),
+                    );
+                    check!(!NodeProperties::is_typed(*Array0_2::<*mut Node>::index(&raw mut var_array, i)));
+                }
+            }
+        } else if merged_count == 0 {
+            // Just set the control, effect and variables directly.
+            (*label).control = Self::control(this).base.to_node_ptr();
+            (*label).effect = Self::effect(this).base.to_node_ptr();
+            for i in 0..var_count {
+                *Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i) =
+                    *Array0_2::<*mut Node>::index(&raw mut var_array, i);
+            }
+        } else if merged_count == 1 {
+            // Create merge, effect phi and a phi for each variable.
+            (*label).control = TFGraph::new_node_control_node(
+                Self::graph(this),
+                CommonOperatorBuilder::merge(Self::common(this), 2),
+                (*label).control,
+                Self::control(this),
+            );
+            (*label).effect = TFGraph::new_node_effect_node_node(
+                Self::graph(this),
+                CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                (*label).effect,
+                Self::effect(this),
+                (*label).control,
+            );
+            for i in 0..var_count {
+                *Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i) = TFGraph::new_node_node_node_operator_3(
+                    Self::graph(this),
+                    CommonOperatorBuilder::phi(Self::common(this), *(*label).representations.index_const(i), 2),
+                    *Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i),
+                    *Array0_2::<*mut Node>::index(&raw mut var_array, i),
+                    (*label).control,
+                );
+            }
+        } else {
+            // Append to the merge, effect phi and phis.
+            Node::append_input(
+                (*label).control,
+                TFGraph::zone(Self::graph(this)),
+                Self::control(this).base.to_node_ptr(),
+            );
+            NodeProperties::change_op(
+                (*label).control,
+                CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
+            Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
+            NodeProperties::change_op(
+                (*label).effect,
+                CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            for i in 0..var_count {
+                Node::replace_input(
+                    *Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i),
+                    merged_count,
+                    *Array0_2::<*mut Node>::index(&raw mut var_array, i),
+                );
+                Node::append_input(
+                    *Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i),
+                    TFGraph::zone(Self::graph(this)),
+                    (*label).control,
+                );
+                NodeProperties::change_op(
+                    *Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *(*label).representations.index_const(i),
+                        merged_count.wrapping_add(1),
+                    ),
+                );
+                if NodeProperties::is_typed(*Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i)) {
+                    check!(
+                        NodeProperties::is_typed(*Array0_2::<*mut Node>::index(&raw mut var_array, i)),
+                        c"NodeProperties::IsTyped(var_array[i])"
+                    );
+                    let old_type =
+                        NodeProperties::get_type(*Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i));
+                    let new_type = Type::union_(
+                        old_type,
+                        NodeProperties::get_type(*Array0_2::<*mut Node>::index(&raw mut var_array, i)),
+                        TFGraph::zone(Self::graph(this)),
+                    );
+                    NodeProperties::set_type(*Array0_2::<*mut Node>::index(&raw mut (*label).bindings, i), new_type);
+                }
+            }
+        }
+        (*label).merged_count = (*label).merged_count.wrapping_add(1);
+    }
+
+    pub unsafe fn merge_state_node_ptr_small_vector(
+        this: *mut Self,
+        label: *mut GraphAssemblerLabel4294967295,
+        vars: *mut SmallVector<*mut Node, 4>,
+    ) {
+        let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
+        let merged_count = (*label).merged_count as i32;
+        let var_count = GraphAssemblerLabel4294967295::count_4294967295(label);
+        rt::object!(
+            SmallVector<*mut Node, 4>,
+            var_array = <SmallVector<*mut Node, 4>>::construct_copy::<{ INLINE_SIZE_4 }>(vars)
+        );
+        let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
+        if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
+            // Mark this exit to enable loop peeling.
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_node_operator_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit(Self::common(this)),
+                    Self::control(this),
+                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers),
+                ),
+            );
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_control_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit_effect(Self::common(this)),
+                    Self::effect(this),
+                    Self::control(this),
+                ),
+            );
+            for i in 0..var_count {
+                *<SmallVector<*mut Node, 4>>::index(var_array, i) = Self::add_node_2(
+                    this,
+                    TFGraph::new_node_control_node(
+                        Self::graph(this),
+                        CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
+                        *<SmallVector<*mut Node, 4>>::index(var_array, i),
+                        Self::control(this),
+                    ),
+                );
+            }
+        }
+        if GraphAssemblerLabel4294967295::is_loop(label) {
+            if merged_count == 0 {
+                (*label).control = TFGraph::new_node_control_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
+                    Self::control(this),
+                    Self::control(this),
+                );
+                (*label).effect = TFGraph::new_node_effect_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                    Self::effect(this),
+                    Self::effect(this),
+                    (*label).control,
+                );
+                let terminate = TFGraph::new_node_node_operator_node(
+                    Self::graph(this),
+                    CommonOperatorBuilder::terminate(Self::common(this)),
+                    (*label).effect,
+                    (*label).control,
+                );
+                NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
+                for i in 0..var_count {
+                    *<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i) =
+                        TFGraph::new_node_node_node_operator_3(
+                            Self::graph(this),
+                            CommonOperatorBuilder::phi(
+                                Self::common(this),
+                                *<SmallVector<MachineRepresentation, 4>>::index_const(
+                                    &raw const (*label).representations,
+                                    i,
+                                ),
+                                2,
+                            ),
+                            *<SmallVector<*mut Node, 4>>::index(var_array, i),
+                            *<SmallVector<*mut Node, 4>>::index(var_array, i),
+                            (*label).control,
+                        );
+                }
+            } else {
+                Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
+                Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
+                for i in 0..var_count {
+                    Node::replace_input(
+                        *<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i),
+                        1,
+                        *<SmallVector<*mut Node, 4>>::index(var_array, i),
+                    );
+                    check!(!NodeProperties::is_typed(*<SmallVector<*mut Node, 4>>::index(var_array, i)));
+                }
+            }
+        } else if merged_count == 0 {
+            // Just set the control, effect and variables directly.
+            (*label).control = Self::control(this).base.to_node_ptr();
+            (*label).effect = Self::effect(this).base.to_node_ptr();
+            for i in 0..var_count {
+                *<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i) =
+                    *<SmallVector<*mut Node, 4>>::index(var_array, i);
+            }
+        } else if merged_count == 1 {
+            // Create merge, effect phi and a phi for each variable.
+            (*label).control = TFGraph::new_node_control_node(
+                Self::graph(this),
+                CommonOperatorBuilder::merge(Self::common(this), 2),
+                (*label).control,
+                Self::control(this),
+            );
+            (*label).effect = TFGraph::new_node_effect_node_node(
+                Self::graph(this),
+                CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                (*label).effect,
+                Self::effect(this),
+                (*label).control,
+            );
+            for i in 0..var_count {
+                *<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i) =
+                    TFGraph::new_node_node_node_operator_3(
+                        Self::graph(this),
+                        CommonOperatorBuilder::phi(
+                            Self::common(this),
+                            *<SmallVector<MachineRepresentation, 4>>::index_const(
+                                &raw const (*label).representations,
+                                i,
+                            ),
+                            2,
+                        ),
+                        *<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i),
+                        *<SmallVector<*mut Node, 4>>::index(var_array, i),
+                        (*label).control,
+                    );
+            }
+        } else {
+            // Append to the merge, effect phi and phis.
+            Node::append_input(
+                (*label).control,
+                TFGraph::zone(Self::graph(this)),
+                Self::control(this).base.to_node_ptr(),
+            );
+            NodeProperties::change_op(
+                (*label).control,
+                CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
+            Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
+            NodeProperties::change_op(
+                (*label).effect,
+                CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            for i in 0..var_count {
+                Node::replace_input(
+                    *<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i),
+                    merged_count,
+                    *<SmallVector<*mut Node, 4>>::index(var_array, i),
+                );
+                Node::append_input(
+                    *<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i),
+                    TFGraph::zone(Self::graph(this)),
+                    (*label).control,
+                );
+                NodeProperties::change_op(
+                    *<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *<SmallVector<MachineRepresentation, 4>>::index_const(&raw const (*label).representations, i),
+                        merged_count.wrapping_add(1),
+                    ),
+                );
+                if NodeProperties::is_typed(*<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i)) {
+                    check!(
+                        NodeProperties::is_typed(*<SmallVector<*mut Node, 4>>::index(var_array, i)),
+                        c"NodeProperties::IsTyped(var_array[i])"
+                    );
+                    let old_type =
+                        NodeProperties::get_type(*<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i));
+                    let new_type = Type::union_(
+                        old_type,
+                        NodeProperties::get_type(*<SmallVector<*mut Node, 4>>::index(var_array, i)),
+                        TFGraph::zone(Self::graph(this)),
+                    );
+                    NodeProperties::set_type(
+                        *<SmallVector<*mut Node, 4>>::index(&raw mut (*label).bindings, i),
+                        new_type,
+                    );
+                }
+            }
+        }
+        (*label).merged_count = (*label).merged_count.wrapping_add(1);
+    }
+}
+
+pub trait MergeState<Vars0>: Sized {
+    unsafe fn merge_state(this: *mut GraphAssembler, label: *mut GraphAssemblerLabel<1>, vars: Vars0);
+}
+
+impl GraphAssembler {
+    pub unsafe fn merge_state_number(
+        this: *mut Self,
+        label: *mut GraphAssemblerLabel<2>,
+        vars: TNodeNumber,
+        vars_3: TNode<Object>,
+    ) {
+        let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
+        let merged_count = (*label).merged_count as i32;
+        let var_count = <GraphAssemblerLabel<2>>::count(label);
+        let mut var_array = array::<*mut Node, 2> { __elems: [vars.to_node_ptr(), vars_3.to_node_ptr()] };
+        let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
+        if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
+            // Mark this exit to enable loop peeling.
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_node_operator_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit(Self::common(this)),
+                    Self::control(this),
+                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers),
+                ),
+            );
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_control_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit_effect(Self::common(this)),
+                    Self::effect(this),
+                    Self::control(this),
+                ),
+            );
+            for i in 0..var_count {
+                *array::<*mut Node, 2>::index(&raw mut var_array, i) = Self::add_node_2(
+                    this,
+                    TFGraph::new_node_control_node(
+                        Self::graph(this),
+                        CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
+                        *array::<*mut Node, 2>::index(&raw mut var_array, i),
+                        Self::control(this),
+                    ),
+                );
+            }
+        }
+        if <GraphAssemblerLabel<2>>::is_loop(label) {
+            if merged_count == 0 {
+                (*label).control = TFGraph::new_node_control_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
+                    Self::control(this),
+                    Self::control(this),
+                );
+                (*label).effect = TFGraph::new_node_effect_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                    Self::effect(this),
+                    Self::effect(this),
+                    (*label).control,
+                );
+                let terminate = TFGraph::new_node_node_operator_node(
+                    Self::graph(this),
+                    CommonOperatorBuilder::terminate(Self::common(this)),
+                    (*label).effect,
+                    (*label).control,
+                );
+                NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
+                for i in 0..var_count {
+                    *array::<*mut Node, 2>::index(&raw mut (*label).bindings, i) =
+                        TFGraph::new_node_node_node_operator_3(
+                            Self::graph(this),
+                            CommonOperatorBuilder::phi(
+                                Self::common(this),
+                                *array::<MachineRepresentation, 2>::index_const(&raw const (*label).representations, i),
+                                2,
+                            ),
+                            *array::<*mut Node, 2>::index(&raw mut var_array, i),
+                            *array::<*mut Node, 2>::index(&raw mut var_array, i),
+                            (*label).control,
+                        );
+                }
+            } else {
+                Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
+                Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
+                for i in 0..var_count {
+                    Node::replace_input(
+                        *array::<*mut Node, 2>::index(&raw mut (*label).bindings, i),
+                        1,
+                        *array::<*mut Node, 2>::index(&raw mut var_array, i),
+                    );
+                    check!(!NodeProperties::is_typed(*array::<*mut Node, 2>::index(&raw mut var_array, i)));
+                }
+            }
+        } else if merged_count == 0 {
+            // Just set the control, effect and variables directly.
+            (*label).control = Self::control(this).base.to_node_ptr();
+            (*label).effect = Self::effect(this).base.to_node_ptr();
+            for i in 0..var_count {
+                *array::<*mut Node, 2>::index(&raw mut (*label).bindings, i) =
+                    *array::<*mut Node, 2>::index(&raw mut var_array, i);
+            }
+        } else if merged_count == 1 {
+            // Create merge, effect phi and a phi for each variable.
+            (*label).control = TFGraph::new_node_control_node(
+                Self::graph(this),
+                CommonOperatorBuilder::merge(Self::common(this), 2),
+                (*label).control,
+                Self::control(this),
+            );
+            (*label).effect = TFGraph::new_node_effect_node_node(
+                Self::graph(this),
+                CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                (*label).effect,
+                Self::effect(this),
+                (*label).control,
+            );
+            for i in 0..var_count {
+                *array::<*mut Node, 2>::index(&raw mut (*label).bindings, i) = TFGraph::new_node_node_node_operator_3(
+                    Self::graph(this),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::<MachineRepresentation, 2>::index_const(&raw const (*label).representations, i),
+                        2,
+                    ),
+                    *array::<*mut Node, 2>::index(&raw mut (*label).bindings, i),
+                    *array::<*mut Node, 2>::index(&raw mut var_array, i),
+                    (*label).control,
+                );
+            }
+        } else {
+            // Append to the merge, effect phi and phis.
+            Node::append_input(
+                (*label).control,
+                TFGraph::zone(Self::graph(this)),
+                Self::control(this).base.to_node_ptr(),
+            );
+            NodeProperties::change_op(
+                (*label).control,
+                CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
+            Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
+            NodeProperties::change_op(
+                (*label).effect,
+                CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            for i in 0..var_count {
+                Node::replace_input(
+                    *array::<*mut Node, 2>::index(&raw mut (*label).bindings, i),
+                    merged_count,
+                    *array::<*mut Node, 2>::index(&raw mut var_array, i),
+                );
+                Node::append_input(
+                    *array::<*mut Node, 2>::index(&raw mut (*label).bindings, i),
+                    TFGraph::zone(Self::graph(this)),
+                    (*label).control,
+                );
+                NodeProperties::change_op(
+                    *array::<*mut Node, 2>::index(&raw mut (*label).bindings, i),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::<MachineRepresentation, 2>::index_const(&raw const (*label).representations, i),
+                        merged_count.wrapping_add(1),
+                    ),
+                );
+                if NodeProperties::is_typed(*array::<*mut Node, 2>::index(&raw mut (*label).bindings, i)) {
+                    check!(
+                        NodeProperties::is_typed(*array::<*mut Node, 2>::index(&raw mut var_array, i)),
+                        c"NodeProperties::IsTyped(var_array[i])"
+                    );
+                    let old_type =
+                        NodeProperties::get_type(*array::<*mut Node, 2>::index(&raw mut (*label).bindings, i));
+                    let new_type = Type::union_(
+                        old_type,
+                        NodeProperties::get_type(*array::<*mut Node, 2>::index(&raw mut var_array, i)),
+                        TFGraph::zone(Self::graph(this)),
+                    );
+                    NodeProperties::set_type(*array::<*mut Node, 2>::index(&raw mut (*label).bindings, i), new_type);
+                }
+            }
+        }
+        (*label).merged_count = (*label).merged_count.wrapping_add(1);
+    }
+
+    pub unsafe fn merge_state_node_ptr_node(
+        this: *mut Self,
+        label: *mut GraphAssemblerLabel<3>,
+        vars: *mut Node,
+        vars_3: *mut Node,
+        vars_4: *mut Node,
+    ) {
+        let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
+        let merged_count = (*label).merged_count as i32;
+        let var_count = <GraphAssemblerLabel<3>>::count(label);
+        let mut var_array = array::<*mut Node, 3> { __elems: [vars, vars_3, vars_4] };
+        let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
+        if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
+            // Mark this exit to enable loop peeling.
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_node_operator_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit(Self::common(this)),
+                    Self::control(this),
+                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers),
+                ),
+            );
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_control_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit_effect(Self::common(this)),
+                    Self::effect(this),
+                    Self::control(this),
+                ),
+            );
+            for i in 0..var_count {
+                *array::<*mut Node, 3>::index(&raw mut var_array, i) = Self::add_node_2(
+                    this,
+                    TFGraph::new_node_control_node(
+                        Self::graph(this),
+                        CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
+                        *array::<*mut Node, 3>::index(&raw mut var_array, i),
+                        Self::control(this),
+                    ),
+                );
+            }
+        }
+        if <GraphAssemblerLabel<3>>::is_loop(label) {
+            if merged_count == 0 {
+                (*label).control = TFGraph::new_node_control_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
+                    Self::control(this),
+                    Self::control(this),
+                );
+                (*label).effect = TFGraph::new_node_effect_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                    Self::effect(this),
+                    Self::effect(this),
+                    (*label).control,
+                );
+                let terminate = TFGraph::new_node_node_operator_node(
+                    Self::graph(this),
+                    CommonOperatorBuilder::terminate(Self::common(this)),
+                    (*label).effect,
+                    (*label).control,
+                );
+                NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
+                for i in 0..var_count {
+                    *array::<*mut Node, 3>::index(&raw mut (*label).bindings, i) =
+                        TFGraph::new_node_node_node_operator_3(
+                            Self::graph(this),
+                            CommonOperatorBuilder::phi(
+                                Self::common(this),
+                                *array::<MachineRepresentation, 3>::index_const(&raw const (*label).representations, i),
+                                2,
+                            ),
+                            *array::<*mut Node, 3>::index(&raw mut var_array, i),
+                            *array::<*mut Node, 3>::index(&raw mut var_array, i),
+                            (*label).control,
+                        );
+                }
+            } else {
+                Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
+                Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
+                for i in 0..var_count {
+                    Node::replace_input(
+                        *array::<*mut Node, 3>::index(&raw mut (*label).bindings, i),
+                        1,
+                        *array::<*mut Node, 3>::index(&raw mut var_array, i),
+                    );
+                    check!(!NodeProperties::is_typed(*array::<*mut Node, 3>::index(&raw mut var_array, i)));
+                }
+            }
+        } else if merged_count == 0 {
+            // Just set the control, effect and variables directly.
+            (*label).control = Self::control(this).base.to_node_ptr();
+            (*label).effect = Self::effect(this).base.to_node_ptr();
+            for i in 0..var_count {
+                *array::<*mut Node, 3>::index(&raw mut (*label).bindings, i) =
+                    *array::<*mut Node, 3>::index(&raw mut var_array, i);
+            }
+        } else if merged_count == 1 {
+            // Create merge, effect phi and a phi for each variable.
+            (*label).control = TFGraph::new_node_control_node(
+                Self::graph(this),
+                CommonOperatorBuilder::merge(Self::common(this), 2),
+                (*label).control,
+                Self::control(this),
+            );
+            (*label).effect = TFGraph::new_node_effect_node_node(
+                Self::graph(this),
+                CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                (*label).effect,
+                Self::effect(this),
+                (*label).control,
+            );
+            for i in 0..var_count {
+                *array::<*mut Node, 3>::index(&raw mut (*label).bindings, i) = TFGraph::new_node_node_node_operator_3(
+                    Self::graph(this),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::<MachineRepresentation, 3>::index_const(&raw const (*label).representations, i),
+                        2,
+                    ),
+                    *array::<*mut Node, 3>::index(&raw mut (*label).bindings, i),
+                    *array::<*mut Node, 3>::index(&raw mut var_array, i),
+                    (*label).control,
+                );
+            }
+        } else {
+            // Append to the merge, effect phi and phis.
+            Node::append_input(
+                (*label).control,
+                TFGraph::zone(Self::graph(this)),
+                Self::control(this).base.to_node_ptr(),
+            );
+            NodeProperties::change_op(
+                (*label).control,
+                CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
+            Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
+            NodeProperties::change_op(
+                (*label).effect,
+                CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            for i in 0..var_count {
+                Node::replace_input(
+                    *array::<*mut Node, 3>::index(&raw mut (*label).bindings, i),
+                    merged_count,
+                    *array::<*mut Node, 3>::index(&raw mut var_array, i),
+                );
+                Node::append_input(
+                    *array::<*mut Node, 3>::index(&raw mut (*label).bindings, i),
+                    TFGraph::zone(Self::graph(this)),
+                    (*label).control,
+                );
+                NodeProperties::change_op(
+                    *array::<*mut Node, 3>::index(&raw mut (*label).bindings, i),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::<MachineRepresentation, 3>::index_const(&raw const (*label).representations, i),
+                        merged_count.wrapping_add(1),
+                    ),
+                );
+                if NodeProperties::is_typed(*array::<*mut Node, 3>::index(&raw mut (*label).bindings, i)) {
+                    check!(
+                        NodeProperties::is_typed(*array::<*mut Node, 3>::index(&raw mut var_array, i)),
+                        c"NodeProperties::IsTyped(var_array[i])"
+                    );
+                    let old_type =
+                        NodeProperties::get_type(*array::<*mut Node, 3>::index(&raw mut (*label).bindings, i));
+                    let new_type = Type::union_(
+                        old_type,
+                        NodeProperties::get_type(*array::<*mut Node, 3>::index(&raw mut var_array, i)),
+                        TFGraph::zone(Self::graph(this)),
+                    );
+                    NodeProperties::set_type(*array::<*mut Node, 3>::index(&raw mut (*label).bindings, i), new_type);
+                }
+            }
+        }
+        (*label).merged_count = (*label).merged_count.wrapping_add(1);
+    }
+
+    pub unsafe fn merge_state_node_ptr_graph_assembler_label(
+        this: *mut Self,
+        label: *mut GraphAssemblerLabel<1>,
+        vars: *mut Node,
+    ) {
+        let _restore_effect_control_scope = rt::scoped(RestoreEffectControlScope::new(this));
+        let merged_count = (*label).merged_count as i32;
+        let var_count = <GraphAssemblerLabel<1>>::count(label);
+        let mut var_array = array::<*mut Node, 1> { __elems: [vars] };
+        let is_loop_exit = (*label).loop_nesting_level != (*this).loop_nesting_level;
+        if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
+            // Mark this exit to enable loop peeling.
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_node_operator_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit(Self::common(this)),
+                    Self::control(this),
+                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers),
+                ),
+            );
+            Self::add_node_2(
+                this,
+                TFGraph::new_node_control_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_exit_effect(Self::common(this)),
+                    Self::effect(this),
+                    Self::control(this),
+                ),
+            );
+            for i in 0..var_count {
+                *array::<*mut Node, 1>::index(&raw mut var_array, i) = Self::add_node_2(
+                    this,
+                    TFGraph::new_node_control_node(
+                        Self::graph(this),
+                        CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
+                        *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                        Self::control(this),
+                    ),
+                );
+            }
+        }
+        if <GraphAssemblerLabel<1>>::is_loop(label) {
+            if merged_count == 0 {
+                (*label).control = TFGraph::new_node_control_control(
+                    Self::graph(this),
+                    CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
+                    Self::control(this),
+                    Self::control(this),
+                );
+                (*label).effect = TFGraph::new_node_effect_effect(
+                    Self::graph(this),
+                    CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                    Self::effect(this),
+                    Self::effect(this),
+                    (*label).control,
+                );
+                let terminate = TFGraph::new_node_node_operator_node(
+                    Self::graph(this),
+                    CommonOperatorBuilder::terminate(Self::common(this)),
+                    (*label).effect,
+                    (*label).control,
+                );
+                NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
+                for i in 0..var_count {
+                    *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i) =
+                        TFGraph::new_node_node_node_operator_3(
+                            Self::graph(this),
+                            CommonOperatorBuilder::phi(
+                                Self::common(this),
+                                *array::<MachineRepresentation, 1>::index_const(&raw const (*label).representations, i),
+                                2,
+                            ),
+                            *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                            *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                            (*label).control,
+                        );
+                }
+            } else {
+                Node::replace_input((*label).control, 1, Self::control(this).base.to_node_ptr());
+                Node::replace_input((*label).effect, 1, Self::effect(this).base.to_node_ptr());
+                for i in 0..var_count {
+                    Node::replace_input(
+                        *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i),
+                        1,
+                        *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                    );
+                    check!(!NodeProperties::is_typed(*array::<*mut Node, 1>::index(&raw mut var_array, i)));
+                }
+            }
+        } else if merged_count == 0 {
+            // Just set the control, effect and variables directly.
+            (*label).control = Self::control(this).base.to_node_ptr();
+            (*label).effect = Self::effect(this).base.to_node_ptr();
+            for i in 0..var_count {
+                *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i) =
+                    *array::<*mut Node, 1>::index(&raw mut var_array, i);
+            }
+        } else if merged_count == 1 {
+            // Create merge, effect phi and a phi for each variable.
+            (*label).control = TFGraph::new_node_control_node(
+                Self::graph(this),
+                CommonOperatorBuilder::merge(Self::common(this), 2),
+                (*label).control,
+                Self::control(this),
+            );
+            (*label).effect = TFGraph::new_node_effect_node_node(
+                Self::graph(this),
+                CommonOperatorBuilder::effect_phi(Self::common(this), 2),
+                (*label).effect,
+                Self::effect(this),
+                (*label).control,
+            );
+            for i in 0..var_count {
+                *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i) = TFGraph::new_node_node_node_operator_3(
+                    Self::graph(this),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::<MachineRepresentation, 1>::index_const(&raw const (*label).representations, i),
+                        2,
+                    ),
+                    *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i),
+                    *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                    (*label).control,
+                );
+            }
+        } else {
+            // Append to the merge, effect phi and phis.
+            Node::append_input(
+                (*label).control,
+                TFGraph::zone(Self::graph(this)),
+                Self::control(this).base.to_node_ptr(),
+            );
+            NodeProperties::change_op(
+                (*label).control,
+                CommonOperatorBuilder::merge(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            Node::replace_input((*label).effect, merged_count, Self::effect(this).base.to_node_ptr());
+            Node::append_input((*label).effect, TFGraph::zone(Self::graph(this)), (*label).control);
+            NodeProperties::change_op(
+                (*label).effect,
+                CommonOperatorBuilder::effect_phi(Self::common(this), merged_count.wrapping_add(1)),
+            );
+            for i in 0..var_count {
+                Node::replace_input(
+                    *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i),
+                    merged_count,
+                    *array::<*mut Node, 1>::index(&raw mut var_array, i),
+                );
+                Node::append_input(
+                    *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i),
+                    TFGraph::zone(Self::graph(this)),
+                    (*label).control,
+                );
+                NodeProperties::change_op(
+                    *array::<*mut Node, 1>::index(&raw mut (*label).bindings, i),
+                    CommonOperatorBuilder::phi(
+                        Self::common(this),
+                        *array::<MachineRepresentation, 1>::index_const(&raw const (*label).representations, i),
+                        merged_count.wrapping_add(1),
+                    ),
+                );
+                if NodeProperties::is_typed(*array::<*mut Node, 1>::index(&raw mut (*label).bindings, i)) {
+                    check!(
+                        NodeProperties::is_typed(*array::<*mut Node, 1>::index(&raw mut var_array, i)),
+                        c"NodeProperties::IsTyped(var_array[i])"
+                    );
+                    let old_type =
+                        NodeProperties::get_type(*array::<*mut Node, 1>::index(&raw mut (*label).bindings, i));
+                    let new_type = Type::union_(
+                        old_type,
+                        NodeProperties::get_type(*array::<*mut Node, 1>::index(&raw mut var_array, i)),
+                        TFGraph::zone(Self::graph(this)),
+                    );
+                    NodeProperties::set_type(*array::<*mut Node, 1>::index(&raw mut (*label).bindings, i), new_type);
+                }
+            }
+        }
+        (*label).merged_count = (*label).merged_count.wrapping_add(1);
+    }
+}
+
+impl<T: Copy> MergeState<TNode<T>> for GraphAssembler {
+    #[inline(always)]
+    unsafe fn merge_state(this: *mut Self, label: *mut GraphAssemblerLabel<1>, vars: TNode<T>) {
+        GraphAssembler::merge_state::<T>(this, label, vars)
+    }
+}
+
+impl MergeState<*mut Node> for GraphAssembler {
+    #[inline(always)]
+    unsafe fn merge_state(this: *mut Self, label: *mut GraphAssemblerLabel<1>, vars: *mut Node) {
+        GraphAssembler::merge_state_node_ptr_graph_assembler_label(this, label, vars)
+    }
+}
+
+impl GraphAssembler {
+    /// Branch hints are inferred from if_true/if_false deferred states.
+    pub unsafe fn branch(
+        this: *mut Self,
+        condition: *mut Node,
+        if_true: *mut GraphAssemblerLabel0,
+        if_false: *mut GraphAssemblerLabel0,
+    ) {
+        let mut hint = BranchHint::None;
+        if GraphAssemblerLabel0::is_deferred(if_true) != GraphAssemblerLabel0::is_deferred(if_false) {
+            hint = if GraphAssemblerLabel0::is_deferred(if_false) { BranchHint::True } else { BranchHint::False };
+        }
+        Self::branch_impl_branch_semantics(this, (*this).default_branch_semantics, condition, if_true, if_false, hint);
+    }
+
+    pub unsafe fn branch_with_hint_node(
+        this: *mut Self,
+        condition: *mut Node,
+        if_true: *mut GraphAssemblerLabel0,
+        if_false: *mut GraphAssemblerLabel0,
+        hint: BranchHint,
+    ) {
+        Self::branch_impl_branch_semantics(this, (*this).default_branch_semantics, condition, if_true, if_false, hint);
+    }
+
+    pub unsafe fn machine_branch(
+        this: *mut Self,
+        condition: TNode<Word32T>,
+        if_true: *mut GraphAssemblerLabel0,
+        if_false: *mut GraphAssemblerLabel0,
+        hint: BranchHint,
+    ) {
+        Self::branch_impl_branch_semantics(
+            this,
+            BranchSemantics::Machine,
+            condition.to_node_ptr(),
+            if_true,
+            if_false,
+            hint,
+        );
+    }
+
+    pub unsafe fn branch_impl_branch_semantics(
+        this: *mut Self,
+        semantics: BranchSemantics,
+        condition: *mut Node,
+        if_true: *mut GraphAssemblerLabel0,
+        if_false: *mut GraphAssemblerLabel0,
+        hint: BranchHint,
+    ) {
+        let branch = TFGraph::new_node_control_node(
+            Self::graph(this),
+            CommonOperatorBuilder::branch(Self::common(this), hint, semantics),
+            condition,
+            Self::control(this),
+        );
+        (*this).control = TFGraph::new_node_operator_node(
+            Self::graph(this),
+            CommonOperatorBuilder::if_true(Self::common(this)),
+            branch,
+        );
+        Self::merge_state_graph_assembler_label(this, if_true);
+        (*this).control = TFGraph::new_node_operator_node(
+            Self::graph(this),
+            CommonOperatorBuilder::if_false(Self::common(this)),
+            branch,
+        );
+        Self::merge_state_graph_assembler_label(this, if_false);
+        (*this).control = std::ptr::null_mut::<Node>();
+        (*this).effect = std::ptr::null_mut::<Node>();
+    }
+
+    pub unsafe fn goto_graph_assembler_label(this: *mut Self, label: *mut GraphAssemblerLabel0) {
+        Self::merge_state_graph_assembler_label(this, label);
+        (*this).control = std::ptr::null_mut::<Node>();
+        (*this).effect = std::ptr::null_mut::<Node>();
+    }
+
+    pub unsafe fn goto_node_ptr_small_vector(
+        this: *mut Self,
+        label: *mut GraphAssemblerLabel4294967295,
+        vars: *mut SmallVector<*mut Node, 4>,
+    ) {
+        {
+            rt::temp!(t, SmallVector<*mut Node, 4>);
+            <SmallVector<*mut Node, 4>>::construct_copy::<{ INLINE_SIZE_4 }>(t.p(), vars);
+            Self::merge_state_node_ptr_small_vector(this, label, t.live());
+        }
+        (*this).control = std::ptr::null_mut::<Node>();
+        (*this).effect = std::ptr::null_mut::<Node>();
+    }
+
+    pub unsafe fn goto_number(
+        this: *mut Self,
+        label: *mut GraphAssemblerLabel<2>,
+        vars: TNodeNumber,
+        vars_3: TNode<Object>,
+    ) {
+        Self::merge_state_number(this, label, vars, vars_3);
+        (*this).control = std::ptr::null_mut::<Node>();
+        (*this).effect = std::ptr::null_mut::<Node>();
+    }
+
+    pub unsafe fn goto_node_ptr(
+        this: *mut Self,
+        label: *mut GraphAssemblerLabel<3>,
+        vars: *mut Node,
+        vars_3: *mut Node,
+        vars_4: *mut Node,
+    ) {
+        Self::merge_state_node_ptr_node(this, label, vars, vars_3, vars_4);
+        (*this).control = std::ptr::null_mut::<Node>();
+        (*this).effect = std::ptr::null_mut::<Node>();
+    }
+
+    pub unsafe fn goto_if_with_hint_branch_hint(
+        this: *mut Self,
+        condition: *mut Node,
+        label: *mut GraphAssemblerLabel0,
+        hint: BranchHint,
+    ) {
+        let branch = TFGraph::new_node_control_node(
+            Self::graph(this),
+            CommonOperatorBuilder::branch(Self::common(this), hint, (*this).default_branch_semantics),
+            condition,
+            Self::control(this),
+        );
+        (*this).control = TFGraph::new_node_operator_node(
+            Self::graph(this),
+            CommonOperatorBuilder::if_true(Self::common(this)),
+            branch,
+        );
+        Self::merge_state_graph_assembler_label(this, label);
+        (*this).control = Self::add_node_2(
+            this,
+            TFGraph::new_node_operator_node(
+                Self::graph(this),
+                CommonOperatorBuilder::if_false(Self::common(this)),
+                branch,
+            ),
+        );
+    }
+
+    pub unsafe fn goto_if_with_hint_graph_assembler_dynamic_label(
+        this: *mut Self,
+        condition: *mut Node,
+        label: *mut GraphAssemblerLabel4294967295,
+        hint: BranchHint,
+        vars: *mut SmallVector<*mut Node, 4>,
+    ) {
+        let branch = TFGraph::new_node_control_node(
+            Self::graph(this),
+            CommonOperatorBuilder::branch(Self::common(this), hint, (*this).default_branch_semantics),
+            condition,
+            Self::control(this),
+        );
+        (*this).control = TFGraph::new_node_operator_node(
+            Self::graph(this),
+            CommonOperatorBuilder::if_true(Self::common(this)),
+            branch,
+        );
+        {
+            rt::temp!(t, SmallVector<*mut Node, 4>);
+            <SmallVector<*mut Node, 4>>::construct_copy::<{ INLINE_SIZE_4 }>(t.p(), vars);
+            Self::merge_state_node_ptr_small_vector(this, label, t.live());
+        }
+        (*this).control = Self::add_node_2(
+            this,
+            TFGraph::new_node_operator_node(
+                Self::graph(this),
+                CommonOperatorBuilder::if_false(Self::common(this)),
+                branch,
+            ),
+        );
+    }
+
+    pub unsafe fn goto_if_with_hint_node(
+        this: *mut Self,
+        condition: *mut Node,
+        label: *mut GraphAssemblerLabel<3>,
+        hint: BranchHint,
+        vars: *mut Node,
+        vars_5: *mut Node,
+        vars_6: *mut Node,
+    ) {
+        let branch = TFGraph::new_node_control_node(
+            Self::graph(this),
+            CommonOperatorBuilder::branch(Self::common(this), hint, (*this).default_branch_semantics),
+            condition,
+            Self::control(this),
+        );
+        (*this).control = TFGraph::new_node_operator_node(
+            Self::graph(this),
+            CommonOperatorBuilder::if_true(Self::common(this)),
+            branch,
+        );
+        Self::merge_state_node_ptr_node(this, label, vars, vars_5, vars_6);
+        (*this).control = Self::add_node_2(
+            this,
+            TFGraph::new_node_operator_node(
+                Self::graph(this),
+                CommonOperatorBuilder::if_false(Self::common(this)),
+                branch,
+            ),
+        );
+    }
+
+    pub unsafe fn goto_if_not_with_hint_node(
+        this: *mut Self,
+        condition: *mut Node,
+        label: *mut GraphAssemblerLabel0,
+        hint: BranchHint,
+    ) {
+        let branch = TFGraph::new_node_control_node(
+            Self::graph(this),
+            CommonOperatorBuilder::branch(Self::common(this), hint, (*this).default_branch_semantics),
+            condition,
+            Self::control(this),
+        );
+        (*this).control = TFGraph::new_node_operator_node(
+            Self::graph(this),
+            CommonOperatorBuilder::if_false(Self::common(this)),
+            branch,
+        );
+        Self::merge_state_graph_assembler_label(this, label);
+        (*this).control = Self::add_node_2(
+            this,
+            TFGraph::new_node_operator_node(
+                Self::graph(this),
+                CommonOperatorBuilder::if_true(Self::common(this)),
+                branch,
+            ),
+        );
+    }
+
+    pub unsafe fn goto_if_2(this: *mut Self, condition: *mut Node, label: *mut GraphAssemblerLabel0) {
+        let hint: BranchHint =
+            if GraphAssemblerLabel0::is_deferred(label) { BranchHint::False } else { BranchHint::None };
+        Self::goto_if_with_hint_branch_hint(this, condition, label, hint);
+    }
+
+    pub unsafe fn goto_if_graph_assembler_dynamic_label(
+        this: *mut Self,
+        condition: *mut Node,
+        label: *mut GraphAssemblerLabel4294967295,
+        vars: *mut SmallVector<*mut Node, 4>,
+    ) {
+        let hint: BranchHint =
+            if GraphAssemblerLabel4294967295::is_deferred(label) { BranchHint::False } else { BranchHint::None };
+        {
+            rt::temp!(t, SmallVector<*mut Node, 4>);
+            <SmallVector<*mut Node, 4>>::construct_copy::<{ INLINE_SIZE_4 }>(t.p(), vars);
+            Self::goto_if_with_hint_graph_assembler_dynamic_label(this, condition, label, hint, t.live());
+        }
+    }
+
+    pub unsafe fn goto_if_node(
+        this: *mut Self,
+        condition: *mut Node,
+        label: *mut GraphAssemblerLabel<3>,
+        vars: *mut Node,
+        vars_4: *mut Node,
+        vars_5: *mut Node,
+    ) {
+        let hint: BranchHint =
+            if <GraphAssemblerLabel<3>>::is_deferred(label) { BranchHint::False } else { BranchHint::None };
+        Self::goto_if_with_hint_node(this, condition, label, hint, vars, vars_4, vars_5);
+    }
+
+    pub unsafe fn goto_if_not_node(this: *mut Self, condition: *mut Node, label: *mut GraphAssemblerLabel0) {
+        let hint: BranchHint =
+            if GraphAssemblerLabel0::is_deferred(label) { BranchHint::True } else { BranchHint::None };
+        Self::goto_if_not_with_hint_node(this, condition, label, hint);
+    }
+
+    pub unsafe fn call_object(
+        this: *mut Self,
+        call_descriptor: *const CallDescriptor,
+        first_arg: *mut Node,
+        args: TNode<Object>,
+        args_4: TNode<Object>,
+        args_5: TNode<Object>,
+        args_6: TNode<Object>,
+        args_7: TNode<Context>,
+    ) -> TNode<Object> {
+        let op = CommonOperatorBuilder::call(Self::common(this), call_descriptor);
+        Self::call_operator_object(this, op, first_arg, args, args_4, args_5, args_6, args_7)
+    }
+
+    pub unsafe fn call_node(
+        this: *mut Self,
+        call_descriptor: *const CallDescriptor,
+        first_arg: *mut Node,
+        args: *mut Node,
+    ) -> TNode<Object> {
+        let op = CommonOperatorBuilder::call(Self::common(this), call_descriptor);
+        Self::call_operator_node(this, op, first_arg, args)
+    }
+
+    pub unsafe fn call_operator_object(
+        this: *mut Self,
+        op: *const Operator,
+        first_arg: *mut Node,
+        args: TNode<Object>,
+        args_4: TNode<Object>,
+        args_5: TNode<Object>,
+        args_6: TNode<Object>,
+        args_7: TNode<Context>,
+    ) -> TNode<Object> {
+        let mut args_array: [*mut Node; 8] = [
+            first_arg,
+            args.to_node_ptr(),
+            args_4.to_node_ptr(),
+            args_5.to_node_ptr(),
+            args_6.to_node_ptr(),
+            args_7.to_node_ptr(),
+            Self::effect(this).base.to_node_ptr(),
+            Self::control(this).base.to_node_ptr(),
+        ];
+        let size = ((1usize + 5) as i32)
+            .wrapping_add(Operator::effect_input_count(op))
+            .wrapping_add(Operator::control_input_count(op));
+        Self::call_operator_i32(this, op, size, &raw mut args_array as *mut *mut Node)
+    }
+
+    pub unsafe fn call_operator_node(
+        this: *mut Self,
+        op: *const Operator,
+        first_arg: *mut Node,
+        args: *mut Node,
+    ) -> TNode<Object> {
+        let mut args_array: [*mut Node; 4] =
+            [first_arg, args, Self::effect(this).base.to_node_ptr(), Self::control(this).base.to_node_ptr()];
+        let size = ((1usize + 1) as i32)
+            .wrapping_add(Operator::effect_input_count(op))
+            .wrapping_add(Operator::control_input_count(op));
+        Self::call_operator_i32(this, op, size, &raw mut args_array as *mut *mut Node)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSGraphAssembler {
+    pub base: GraphAssembler,
+    pub broker: *mut JSHeapBroker,
+    pub jsgraph: *mut JSGraph,
+    pub to_number_operator: SetOncePointer<Operator>,
+    pub outermost_catch_scope: CatchScope,
+    pub outermost_handler: *mut Node,
+    pub catch_scope: *mut CatchScope,
+}
+
+impl JSGraphAssembler {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const JS_GRAPH_ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        CatchScope::destroy(&raw mut (*this).outermost_catch_scope);
+        GraphAssembler::destroy(this as *mut GraphAssembler);
+    }
+}
+
+/// A catch scope represents a single catch handler. The handler can be
+/// custom catch logic within the reduction itself; or a catch handler in the
+/// outside graph into which the reduction will be integrated (in this case
+/// the scope is called 'outermost').
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CatchScope {
+    pub gasm: *mut JSGraphAssembler,
+    pub parent: *mut CatchScope,
+    pub has_handler: bool,
+    pub if_exception_nodes: ZoneVector<*mut Node>,
+}
+
+impl CatchScope {
+    /// Only used to partially construct the outermost scope.
+    #[inline]
+    pub unsafe fn new(zone: *mut Zone) -> Self {
+        Self {
+            gasm: std::ptr::null_mut::<JSGraphAssembler>(),
+            parent: std::ptr::null_mut::<Self>(),
+            has_handler: false,
+            if_exception_nodes: ZoneVector::<*mut Node>::new(zone),
+        }
+    }
+
+    /// For all inner scopes.
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, gasm: *mut JSGraphAssembler) {
+        (*this).gasm = gasm;
+        (*this).parent = (*gasm).catch_scope;
+        (*this).has_handler = true;
+        (*this).if_exception_nodes = ZoneVector::<*mut Node>::new(zone);
+        (*(*this).gasm).catch_scope = this;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { (*(*this).gasm).catch_scope = (*this).parent; }
+
+    #[inline]
+    pub unsafe fn outermost(ret: *mut Self, zone: *mut Zone) { *ret = Self::new(zone); }
+
+    #[inline]
+    pub unsafe fn inner(ret: *mut Self, zone: *mut Zone, gasm: *mut JSGraphAssembler) {
+        Self::construct(ret, zone, gasm);
+    }
+
+    #[inline]
+    pub unsafe fn has_handler(this: *const Self) -> bool { (*this).has_handler }
+
+    /// Should only be used to initialize the outermost scope (inner scopes
+    /// always have a handler and are passed the gasm pointer at construction).
+    #[inline]
+    pub unsafe fn set_has_handler(this: *mut Self, v: bool) { (*this).has_handler = v; }
+
+    #[inline]
+    pub unsafe fn set_gasm(this: *mut Self, v: *mut JSGraphAssembler) { (*this).gasm = v; }
+
+    #[inline]
+    pub unsafe fn has_exceptional_control_flow(this: *const Self) -> bool {
+        !ZoneVector::<*mut Node>::empty(&raw const (*this).if_exception_nodes)
+    }
+
+    #[inline]
+    pub unsafe fn register_if_exception_node(this: *mut Self, if_exception: *mut Node) {
+        ZoneVector::<*mut Node>::push_back(&raw mut (*this).if_exception_nodes, &raw const if_exception);
+    }
+
+    #[inline]
+    pub unsafe fn merge_exceptional_paths(
+        this: *mut Self,
+        exception_out: *mut TNode<Object>,
+        effect_out: *mut Effect,
+        control_out: *mut Control,
+    ) {
+        let size = ZoneVector::<*mut Node>::size(&raw const (*this).if_exception_nodes) as i32;
+        if size == 1 {
+            // No merge needed.
+            let e = *ZoneVector::<*mut Node>::at(&raw mut (*this).if_exception_nodes, 0);
+            *exception_out = TNode::<Object>::unchecked_cast(e);
+            *effect_out = Effect::new(e);
+            *control_out = Control::new(e);
+        } else {
+            let merge = TFGraph::new_node_with_input_count(
+                GraphAssembler::graph((*this).gasm as *const GraphAssembler),
+                CommonOperatorBuilder::merge(GraphAssembler::common((*this).gasm as *const GraphAssembler), size),
+                size,
+                ZoneVector::<*mut Node>::data(&raw mut (*this).if_exception_nodes),
+                false,
+            );
+            // These phis additionally take {merge} as an input. Temporarily add
+            // it to the list.
+            ZoneVector::<*mut Node>::push_back(&raw mut (*this).if_exception_nodes, &raw const merge);
+            let size_with_merge = ZoneVector::<*mut Node>::size(&raw const (*this).if_exception_nodes) as i32;
+            let ephi = TFGraph::new_node_with_input_count(
+                GraphAssembler::graph((*this).gasm as *const GraphAssembler),
+                CommonOperatorBuilder::effect_phi(GraphAssembler::common((*this).gasm as *const GraphAssembler), size),
+                size_with_merge,
+                ZoneVector::<*mut Node>::data(&raw mut (*this).if_exception_nodes),
+                false,
+            );
+            let phi = TFGraph::new_node_with_input_count(
+                GraphAssembler::graph((*this).gasm as *const GraphAssembler),
+                CommonOperatorBuilder::phi(
+                    GraphAssembler::common((*this).gasm as *const GraphAssembler),
+                    MachineRepresentation::Tagged,
+                    size,
+                ),
+                size_with_merge,
+                ZoneVector::<*mut Node>::data(&raw mut (*this).if_exception_nodes),
+                false,
+            );
+            ZoneVector::<*mut Node>::pop_back(&raw mut (*this).if_exception_nodes);
+            *exception_out = TNode::<Object>::unchecked_cast(phi);
+            *effect_out = Effect::new(ephi);
+            *control_out = Control::new(merge);
+        }
+    }
+}
+
+impl rt::Destroy for CatchScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CatchScope) { CatchScope::destroy(this) }
+}
+
+/// TODO(jgruber): Currently IfBuilder0 and IfBuilder1 are implemented as
+/// separate classes. If, in the future, we encounter additional use cases that
+/// return more than 1 value, we should merge these back into a single variadic
+/// implementation.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IfBuilder0 {
+    pub gasm: *mut JSGraphAssembler,
+    pub cond: TNode<Boolean>,
+    pub negate_cond: bool,
+    pub initial_effect: Effect,
+    pub initial_control: Control,
+    pub hint: BranchHint,
+    pub then_body: function_6,
+    pub else_body: function_6,
+}
+
+impl IfBuilder0 {
+    #[inline]
+    pub unsafe fn new(gasm: *mut JSGraphAssembler, cond: TNode<Boolean>, negate_cond: bool) -> Self {
+        Self {
+            gasm,
+            cond,
+            negate_cond,
+            initial_effect: GraphAssembler::effect(gasm as *const GraphAssembler),
+            initial_control: GraphAssembler::control(gasm as *const GraphAssembler),
+            hint: BranchHint::None,
+            then_body: function_6::new(),
+            else_body: function_6::new(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn expect_true(this: *mut Self) -> *mut Self {
+        (*this).hint = BranchHint::True;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn expect_false(this: *mut Self) -> *mut Self {
+        (*this).hint = BranchHint::False;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn then(this: *mut Self, body: *const function_6) -> *mut Self {
+        function_6::assign(&raw mut (*this).then_body, body);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn else_(this: *mut Self, body: *const function_6) -> *mut Self {
+        function_6::assign(&raw mut (*this).else_body, body);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        {
+            // Ensure correct usage: effect/control must not have been modified while
+            // the IfBuilder0 instance is alive.
+            // Unlike IfBuilder1, this supports an empty then or else body. This is
+            // possible since the merge does not take any value inputs.
+            if (*this).negate_cond {
+                swap::<function_6>(&raw mut (*this).then_body, &raw mut (*this).else_body);
+            }
+            rt::local!(if_true, GraphAssemblerLabel0);
+            if matches!((*this).hint, BranchHint::False) {
+                GraphAssembler::make_deferred_label(if_true, (*this).gasm as *mut GraphAssembler);
+            } else {
+                GraphAssembler::make_label(if_true, (*this).gasm as *mut GraphAssembler);
+            }
+            rt::local!(if_false, GraphAssemblerLabel0);
+            if matches!((*this).hint, BranchHint::True) {
+                GraphAssembler::make_deferred_label(if_false, (*this).gasm as *mut GraphAssembler);
+            } else {
+                GraphAssembler::make_label(if_false, (*this).gasm as *mut GraphAssembler);
+            }
+            rt::local!(GraphAssemblerLabel0, merge = GraphAssembler::make_label((*this).gasm as *mut GraphAssembler));
+            if !matches!((*this).hint, BranchHint::None) {
+                GraphAssembler::branch_with_hint_node(
+                    (*this).gasm as *mut GraphAssembler,
+                    (*this).cond.to_node_ptr(),
+                    if_true,
+                    if_false,
+                    (*this).hint,
+                );
+            } else {
+                GraphAssembler::branch(
+                    (*this).gasm as *mut GraphAssembler,
+                    (*this).cond.to_node_ptr(),
+                    if_true,
+                    if_false,
+                );
+            }
+            GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+                (*this).gasm as *mut GraphAssembler,
+                if_true,
+            );
+            if function_6::to_bool(&raw const (*this).then_body) {
+                function_6::call(&raw const (*this).then_body);
+            }
+            if GraphAssembler::has_active_block((*this).gasm as *const GraphAssembler) {
+                GraphAssembler::goto_graph_assembler_label((*this).gasm as *mut GraphAssembler, merge);
+            }
+            GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+                (*this).gasm as *mut GraphAssembler,
+                if_false,
+            );
+            if function_6::to_bool(&raw const (*this).else_body) {
+                function_6::call(&raw const (*this).else_body);
+            }
+            if GraphAssembler::has_active_block((*this).gasm as *const GraphAssembler) {
+                GraphAssembler::goto_graph_assembler_label((*this).gasm as *mut GraphAssembler, merge);
+            }
+            GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+                (*this).gasm as *mut GraphAssembler,
+                merge,
+            );
+        }
+        function_6::destroy(&raw mut (*this).else_body);
+        function_6::destroy(&raw mut (*this).then_body);
+    }
+}
+
+impl rt::Destroy for IfBuilder0 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut IfBuilder0) { IfBuilder0::destroy(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSGraphAssemblerIfBuilder1<T, Cond> {
+    pub gasm: *mut JSGraphAssembler,
+    pub cond: TNode<Cond>,
+    pub negate_cond: bool,
+    pub hint: BranchHint,
+    pub then_body: function_2<TNode<T>>,
+    pub else_body: function_2<TNode<T>>,
+    pub _of: std::marker::PhantomData<(T, Cond)>,
+}
+
+impl<T: Copy, Cond: Copy> JSGraphAssemblerIfBuilder1<T, Cond> {
+    #[inline]
+    pub unsafe fn new(gasm: *mut JSGraphAssembler, cond: TNode<Cond>, negate_cond: bool) -> Self
+    where
+        __policy_func<unsafe fn(*const __policy_storage) -> TNode<T>>: New_3,
+    {
+        Self {
+            gasm,
+            cond,
+            negate_cond,
+            hint: BranchHint::None,
+            then_body: function_2::<TNode<T>>::new(),
+            else_body: function_2::<TNode<T>>::new(),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn expect_true(this: *mut Self) -> *mut Self {
+        (*this).hint = BranchHint::True;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn expect_false(this: *mut Self) -> *mut Self {
+        (*this).hint = BranchHint::False;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn then(this: *mut Self, body: *const function_2<TNode<T>>) -> *mut Self
+    where
+        function_2<TNode<T>>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage) -> TNode<T>>: NewCopy_2,
+    {
+        function_2::<TNode<T>>::assign(&raw mut (*this).then_body, body);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn else_(this: *mut Self, body: *const function_2<TNode<T>>) -> *mut Self
+    where
+        function_2<TNode<T>>: rt::Destroy,
+        __policy_func<unsafe fn(*const __policy_storage) -> TNode<T>>: NewCopy_2,
+    {
+        function_2::<TNode<T>>::assign(&raw mut (*this).else_body, body);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        __policy_func<unsafe fn(*const __policy_storage) -> TNode<T>>: Destroy_2,
+    {
+        function_2::<TNode<T>>::destroy(&raw mut (*this).else_body);
+        function_2::<TNode<T>>::destroy(&raw mut (*this).then_body);
+    }
+}
+
+impl<T: Copy> JSGraphAssemblerIfBuilder1<T, Word32T> {
+    #[inline]
+    pub unsafe fn value<const N: u8>(this: *mut Self) -> TNode<T> {
+        if (*this).negate_cond {
+            swap::<function_2<TNode<T>>>(&raw mut (*this).then_body, &raw mut (*this).else_body);
+        }
+        rt::local!(if_true, GraphAssemblerLabel0);
+        if matches!((*this).hint, BranchHint::False) {
+            GraphAssembler::make_deferred_label(if_true, (*this).gasm as *mut GraphAssembler);
+        } else {
+            GraphAssembler::make_label(if_true, (*this).gasm as *mut GraphAssembler);
+        }
+        rt::local!(if_false, GraphAssemblerLabel0);
+        if matches!((*this).hint, BranchHint::True) {
+            GraphAssembler::make_deferred_label(if_false, (*this).gasm as *mut GraphAssembler);
+        } else {
+            GraphAssembler::make_label(if_false, (*this).gasm as *mut GraphAssembler);
+        }
+        let mut merge = rt::room!(GraphAssemblerLabel<1>);
+        GraphAssembler::make_label_machine_representation(
+            &raw mut merge,
+            (*this).gasm as *mut GraphAssembler,
+            MachineRepresentation::machine_representation(N),
+        );
+        GraphAssembler::machine_branch(
+            (*this).gasm as *mut GraphAssembler,
+            (*this).cond,
+            if_true,
+            if_false,
+            (*this).hint,
+        );
+        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+            (*this).gasm as *mut GraphAssembler,
+            if_true,
+        );
+        let then_result = function_2::<TNode<T>>::call(&raw const (*this).then_body);
+        if GraphAssembler::has_active_block((*this).gasm as *const GraphAssembler) {
+            GraphAssembler::goto::<TNode<T>>((*this).gasm as *mut GraphAssembler, &raw mut merge, then_result);
+        }
+        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+            (*this).gasm as *mut GraphAssembler,
+            if_false,
+        );
+        let else_result = function_2::<TNode<T>>::call(&raw const (*this).else_body);
+        if GraphAssembler::has_active_block((*this).gasm as *const GraphAssembler) {
+            GraphAssembler::goto::<TNode<T>>((*this).gasm as *mut GraphAssembler, &raw mut merge, else_result);
+        }
+        GraphAssembler::bind::<1, array<*mut Node, 1>, array<MachineRepresentation, 1>>(
+            (*this).gasm as *mut GraphAssembler,
+            &raw mut merge,
+        );
+        <GraphAssemblerLabel<1>>::phi_at::<T>(&raw mut merge, 0)
+    }
+}
+
+impl<T: Copy> JSGraphAssemblerIfBuilder1<T, Boolean> {
+    #[inline]
+    pub unsafe fn value_2<const N: u8>(this: *mut Self) -> TNode<T> {
+        if (*this).negate_cond {
+            swap::<function_2<TNode<T>>>(&raw mut (*this).then_body, &raw mut (*this).else_body);
+        }
+        rt::local!(if_true, GraphAssemblerLabel0);
+        if matches!((*this).hint, BranchHint::False) {
+            GraphAssembler::make_deferred_label(if_true, (*this).gasm as *mut GraphAssembler);
+        } else {
+            GraphAssembler::make_label(if_true, (*this).gasm as *mut GraphAssembler);
+        }
+        rt::local!(if_false, GraphAssemblerLabel0);
+        if matches!((*this).hint, BranchHint::True) {
+            GraphAssembler::make_deferred_label(if_false, (*this).gasm as *mut GraphAssembler);
+        } else {
+            GraphAssembler::make_label(if_false, (*this).gasm as *mut GraphAssembler);
+        }
+        let mut merge = rt::room!(GraphAssemblerLabel<1>);
+        GraphAssembler::make_label_machine_representation(
+            &raw mut merge,
+            (*this).gasm as *mut GraphAssembler,
+            MachineRepresentation::machine_representation(N),
+        );
+        if !matches!((*this).hint, BranchHint::None) {
+            GraphAssembler::branch_with_hint_node(
+                (*this).gasm as *mut GraphAssembler,
+                (*this).cond.to_node_ptr(),
+                if_true,
+                if_false,
+                (*this).hint,
+            );
+        } else {
+            GraphAssembler::branch((*this).gasm as *mut GraphAssembler, (*this).cond.to_node_ptr(), if_true, if_false);
+        }
+        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+            (*this).gasm as *mut GraphAssembler,
+            if_true,
+        );
+        let then_result = function_2::<TNode<T>>::call(&raw const (*this).then_body);
+        if GraphAssembler::has_active_block((*this).gasm as *const GraphAssembler) {
+            GraphAssembler::goto::<TNode<T>>((*this).gasm as *mut GraphAssembler, &raw mut merge, then_result);
+        }
+        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+            (*this).gasm as *mut GraphAssembler,
+            if_false,
+        );
+        let else_result = function_2::<TNode<T>>::call(&raw const (*this).else_body);
+        if GraphAssembler::has_active_block((*this).gasm as *const GraphAssembler) {
+            GraphAssembler::goto::<TNode<T>>((*this).gasm as *mut GraphAssembler, &raw mut merge, else_result);
+        }
+        GraphAssembler::bind::<1, array<*mut Node, 1>, array<MachineRepresentation, 1>>(
+            (*this).gasm as *mut GraphAssembler,
+            &raw mut merge,
+        );
+        <GraphAssemblerLabel<1>>::phi_at::<T>(&raw mut merge, 0)
+    }
+}
+
+impl<T: Copy, Cond: Copy> rt::Destroy for JSGraphAssemblerIfBuilder1<T, Cond>
+where
+    __policy_func<unsafe fn(*const __policy_storage) -> TNode<T>>: Destroy_2,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JSGraphAssemblerIfBuilder1<T, Cond>) {
+        JSGraphAssemblerIfBuilder1::<T, Cond>::destroy(this)
+    }
+}
+
+impl JSGraphAssembler {
+    /// Constructs a JSGraphAssembler. If {schedule} is not null, the graph
+    /// assembler will maintain the schedule as it updates blocks.
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        broker: *mut JSHeapBroker,
+        jsgraph: *mut JSGraph,
+        zone: *mut Zone,
+        branch_semantics: BranchSemantics,
+        node_changed_callback: *mut OptionalFn_20,
+        mark_loop_exits: bool,
+    ) {
+        {
+            rt::temp!(t, OptionalFn_20);
+            OptionalFn_20::construct_copy_optional(t.p(), node_changed_callback);
+            GraphAssembler::construct(
+                this as *mut GraphAssembler,
+                jsgraph as *mut MachineGraph,
+                zone,
+                branch_semantics,
+                t.live(),
+                mark_loop_exits,
+            );
+        }
+        (*this).base.vptr = &raw const JS_GRAPH_ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).broker = broker;
+        (*this).jsgraph = jsgraph;
+        (*this).to_number_operator = <SetOncePointer<Operator>>::new();
+        CatchScope::outermost(&raw mut (*this).outermost_catch_scope, zone);
+        (*this).catch_scope = &raw mut (*this).outermost_catch_scope;
+        CatchScope::set_gasm(&raw mut (*this).outermost_catch_scope, this);
+    }
+
+    #[inline]
+    pub unsafe fn load_field<T: Copy>(
+        this: *mut Self,
+        access: *const FieldAccess,
+        object: TNode<HeapObject>,
+    ) -> TNode<T> {
+        // TODO(jgruber): Investigate issues on ptr compression bots and enable.
+        // DCHECK(IsMachineRepresentationOf<T>(
+        //     access.machine_type.representation()));
+        TNode::unchecked_cast(Self::load_field_node(this, access, object.to_node_ptr()))
+    }
+
+    #[inline]
+    pub unsafe fn enter_machine_graph<U: Copy, T: Copy>(
+        this: *mut Self,
+        input: TNode<U>,
+        use_info: UseInfo,
+    ) -> TNode<T> {
+        GraphAssembler::add_node::<T>(
+            this as *mut GraphAssembler,
+            TFGraph::new_node_operator_t_node::<U>(
+                GraphAssembler::graph(this as *const GraphAssembler),
+                CommonOperatorBuilder::enter_machine_graph(
+                    GraphAssembler::common(this as *const GraphAssembler),
+                    use_info,
+                ),
+                input,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn exit_machine_graph<U: Copy, T: Copy>(
+        this: *mut Self,
+        input: TNode<U>,
+        output_representation: MachineRepresentation,
+        output_type: Type,
+    ) -> TNode<T> {
+        GraphAssembler::add_node::<T>(
+            this as *mut GraphAssembler,
+            TFGraph::new_node_operator_t_node::<U>(
+                GraphAssembler::graph(this as *const GraphAssembler),
+                CommonOperatorBuilder::exit_machine_graph(
+                    GraphAssembler::common(this as *const GraphAssembler),
+                    output_representation,
+                    output_type,
+                ),
+                input,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn select_if<T: Copy>(
+        ret: *mut JSGraphAssemblerIfBuilder1<T, Boolean>,
+        this: *mut Self,
+        cond: TNode<Boolean>,
+    ) where
+        __policy_func<unsafe fn(*const __policy_storage) -> TNode<T>>: New_3,
+    {
+        *ret = JSGraphAssemblerIfBuilder1::<T, Boolean>::new(this, cond, false);
+    }
+
+    #[inline]
+    pub unsafe fn machine_select_if<T: Copy>(
+        ret: *mut JSGraphAssemblerIfBuilder1<T, Word32T>,
+        this: *mut Self,
+        cond: TNode<Word32T>,
+    ) where
+        __policy_func<unsafe fn(*const __policy_storage) -> TNode<T>>: New_3,
+    {
+        *ret = JSGraphAssemblerIfBuilder1::<T, Word32T>::new(this, cond, false);
+    }
+
+    #[inline]
+    pub unsafe fn load_element(
+        this: *mut Self,
+        access: *const ElementAccess,
+        object: TNode<HeapObject>,
+        index: TNodeNumber,
+    ) -> TNode<Object> {
+        // TODO(jgruber): Investigate issues on ptr compression bots and enable.
+        // DCHECK(IsMachineRepresentationOf<T>(
+        //     access.machine_type.representation()));
+        TNode::unchecked_cast(Self::load_element_node(this, access, object.to_node_ptr(), index.to_node_ptr()))
+    }
+
+    #[inline]
+    pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker }
+
+    #[inline]
+    pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph }
+
+    #[inline]
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { JSGraph::isolate(Self::jsgraph(this)) }
+
+    #[inline]
+    pub unsafe fn simplified(this: *mut Self) -> *mut SimplifiedOperatorBuilder {
+        JSGraph::simplified(Self::jsgraph(this))
+    }
+
+    #[inline]
+    pub unsafe fn javascript(this: *const Self) -> *mut JSOperatorBuilder { JSGraph::javascript(Self::jsgraph(this)) }
+
+    #[inline]
+    pub unsafe fn catch_scope(this: *const Self) -> *mut CatchScope { (*this).catch_scope }
+
+    #[inline]
+    pub unsafe fn outermost_handler(this: *const Self) -> *mut Node { (*this).outermost_handler }
+
+    /// TODO(jgruber): Currently, it's the responsibility of the developer to note
+    /// which operations may throw and appropriately wrap these in a call to
+    /// may_throw (see e.g. js_call3 and CallRuntime2). A more methodical approach
+    /// would be good.
+    #[inline]
+    pub unsafe fn may_throw(this: *mut Self, body: *const function_2<TNode<Object>>) -> TNode<Object> {
+        let result = function_2::<TNode<Object>>::call(body);
+        if CatchScope::has_handler(Self::catch_scope(this)) {
+            // The if_exception node is later merged into the outer graph.
+            // Note: AddNode is intentionally not called since effect and control
+            // should not be updated.
+            let if_exception = TFGraph::new_node_control_effect(
+                GraphAssembler::graph(this as *const GraphAssembler),
+                CommonOperatorBuilder::if_exception(GraphAssembler::common(this as *const GraphAssembler)),
+                GraphAssembler::effect(this as *const GraphAssembler),
+                GraphAssembler::control(this as *const GraphAssembler),
+            );
+            CatchScope::register_if_exception_node(Self::catch_scope(this), if_exception);
+            // Control resumes here.
+            GraphAssembler::add_node_2(
+                this as *mut GraphAssembler,
+                TFGraph::new_node_operator_control(
+                    GraphAssembler::graph(this as *const GraphAssembler),
+                    CommonOperatorBuilder::if_success(GraphAssembler::common(this as *const GraphAssembler)),
+                    GraphAssembler::control(this as *const GraphAssembler),
+                ),
+            );
+        }
+        result
+    }
+
+    #[inline]
+    pub unsafe fn if_(ret: *mut IfBuilder0, this: *mut Self, cond: TNode<Boolean>) {
+        *ret = IfBuilder0::new(this, cond, false);
+    }
+
+    #[inline]
+    pub unsafe fn if_not(ret: *mut IfBuilder0, this: *mut Self, cond: TNode<Boolean>) {
+        *ret = IfBuilder0::new(this, cond, true);
+    }
+
+    #[inline]
+    pub unsafe fn machine_select(
+        this: *mut Self,
+        cond: TNode<Word32T>,
+        true_value: TNode<UintPtrT>,
+        false_value: TNode<UintPtrT>,
+        hint: BranchHint,
+    ) -> TNode<UintPtrT> {
+        TNode::<UintPtrT>::unchecked_cast(GraphAssembler::add_node_2(
+            this as *mut GraphAssembler,
+            TFGraph::new_node_uint_ptr_t(
+                GraphAssembler::graph(this as *const GraphAssembler),
+                CommonOperatorBuilder::select(
+                    GraphAssembler::common(this as *const GraphAssembler),
+                    WordT::MACHINE_REPRESENTATION,
+                    hint,
+                    BranchSemantics::Machine,
+                ),
+                cond,
+                true_value,
+                false_value,
+            ),
+        ))
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSGraphAssemblerVtable {
+    pub destroy: unsafe fn(*mut JSGraphAssembler),
+    pub delete: unsafe fn(*mut JSGraphAssembler),
+    pub simplified: unsafe fn(*mut JSGraphAssembler) -> *mut SimplifiedOperatorBuilder,
+}
+
+impl rt::Destroy for JSGraphAssembler {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JSGraphAssembler) { JSGraphAssembler::destroy(this) }
+}
+
+pub static JS_GRAPH_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<JSGraphAssemblerVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSGraphAssemblerVtable {
+        destroy: JSGraphAssembler::destroy,
+        delete: |p0| unsafe {
+            JSGraphAssembler::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        simplified: JSGraphAssembler::simplified,
+    },
+},));
+
+pub type JSGraphAssemblerIfBuilder1Boolean = JSGraphAssemblerIfBuilder1<Union<Smi, HeapNumber>, Boolean>;
+
+pub type JSGraphAssemblerIfBuilder1Word32T = JSGraphAssemblerIfBuilder1<Union<Smi, HeapNumber>, Word32T>;
+
+// For TNode types.
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BlockInlineReduction {
+    pub gasm: *mut GraphAssembler,
+}
+
+impl BlockInlineReduction {
+    #[inline]
+    pub unsafe fn new(gasm: *mut GraphAssembler) -> Self {
+        let this = Self { gasm };
+        (*this.gasm).inline_reductions_blocked = true;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { (*(*this).gasm).inline_reductions_blocked = false; }
+}
+
+impl rt::Destroy for BlockInlineReduction {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut BlockInlineReduction) { BlockInlineReduction::destroy(this) }
 }
 
 impl GraphAssembler {
     /// Constructs a GraphAssembler. If {schedule} is not null, the graph assembler
     /// will maintain the schedule as it updates blocks.
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         mcgraph: *mut MachineGraph,
         zone: *mut Zone,
         default_branch_semantics: BranchSemantics,
-        node_changed_callback: *mut __Cr_optional_function_fn_e5b47,
+        node_changed_callback: *mut OptionalFn_20,
         mark_loop_exits: bool,
     ) {
-        (*this).vptr = &raw const GraphAssembler_VTABLE.0.0.slots as *const rt::Table;
-        (*this).temp_zone_ = zone;
-        (*this).mcgraph_ = mcgraph;
-        (*this).default_branch_semantics_ = default_branch_semantics;
-        (*this).effect_ = std::ptr::null_mut::<Node>();
-        (*this).control_ = std::ptr::null_mut::<Node>();
-        __Cr_optional_function_fn_e5b47::__Cr_ctor_optional_function_fn_ref_b60c3(
-            &raw mut (*this).node_changed_callback_,
-            node_changed_callback,
-        );
-        (*this).inline_reducers_ = ZoneVector::<*mut Reducer>::new(zone);
-        (*this).inline_reductions_blocked_ = false;
-        (*this).loop_nesting_level_ = 0;
-        (*this).loop_headers_ = ZoneVector::<*mut *mut Node>::new(zone);
-        (*this).mark_loop_exits_ = mark_loop_exits;
+        (*this).vptr = &raw const GRAPH_ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).temp_zone = zone;
+        (*this).mcgraph = mcgraph;
+        (*this).default_branch_semantics = default_branch_semantics;
+        (*this).effect = std::ptr::null_mut::<Node>();
+        (*this).control = std::ptr::null_mut::<Node>();
+        OptionalFn_20::construct_copy_optional(&raw mut (*this).node_changed_callback, node_changed_callback);
+        (*this).inline_reducers = ZoneVector::<*mut Reducer>::new(zone);
+        (*this).inline_reductions_blocked = false;
+        (*this).loop_nesting_level = 0;
+        (*this).loop_headers = ZoneVector::<*mut *mut Node>::new(zone);
+        (*this).mark_loop_exits = mark_loop_exits;
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).vptr = &raw const GraphAssembler_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_function_fn_e5b47::__Cr_dtor_f8e47(&raw mut (*this).node_changed_callback_);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const GRAPH_ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        OptionalFn_20::destroy(&raw mut (*this).node_changed_callback);
     }
 
     /// Value creation.
-    pub unsafe fn IntPtrConstant(this: *mut Self, value: isize) -> *mut Node {
-        Self::AddClonedNode(this, MachineGraph::IntPtrConstant(Self::mcgraph(this), value))
+    pub unsafe fn int_ptr_constant(this: *mut Self, value: isize) -> *mut Node {
+        Self::add_cloned_node(this, MachineGraph::int_ptr_constant(Self::mcgraph(this), value))
     }
 
-    pub unsafe fn UintPtrConstant(this: *mut Self, value: usize) -> TNode<UintPtrT> {
-        TNode::<UintPtrT>::UncheckedCast(MachineGraph::UintPtrConstant(Self::mcgraph(this), value))
+    pub unsafe fn uint_ptr_constant(this: *mut Self, value: usize) -> TNode<UintPtrT> {
+        TNode::unchecked_cast(MachineGraph::uint_ptr_constant(Self::mcgraph(this), value))
     }
 
-    pub unsafe fn Int32Constant(this: *mut Self, value: i32) -> *mut Node {
-        Self::AddClonedNode(this, MachineGraph::Int32Constant(Self::mcgraph(this), value))
+    pub unsafe fn int32_constant(this: *mut Self, value: i32) -> *mut Node {
+        Self::add_cloned_node(this, MachineGraph::int32_constant(Self::mcgraph(this), value))
     }
 
-    pub unsafe fn Uint32Constant(this: *mut Self, value: u32) -> TNode<Uint32T> {
-        TNode::<Uint32T>::UncheckedCast(MachineGraph::Uint32Constant(Self::mcgraph(this), value))
+    pub unsafe fn uint32_constant(this: *mut Self, value: u32) -> TNode<Uint32T> {
+        TNode::unchecked_cast(MachineGraph::uint32_constant(Self::mcgraph(this), value))
     }
 
-    pub unsafe fn Int64Constant(this: *mut Self, value: isize) -> *mut Node {
-        Self::AddClonedNode(this, MachineGraph::Int64Constant(Self::mcgraph(this), value))
+    pub unsafe fn int64_constant(this: *mut Self, value: isize) -> *mut Node {
+        Self::add_cloned_node(this, MachineGraph::int64_constant(Self::mcgraph(this), value))
     }
 
-    pub unsafe fn Uint64Constant(this: *mut Self, value: usize) -> *mut Node {
-        Self::AddClonedNode(this, MachineGraph::Uint64Constant(Self::mcgraph(this), value))
+    pub unsafe fn uint64_constant(this: *mut Self, value: usize) -> *mut Node {
+        Self::add_cloned_node(this, MachineGraph::uint64_constant(Self::mcgraph(this), value))
     }
 
-    pub unsafe fn UniqueIntPtrConstant(this: *mut Self, value: isize) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn unique_int_ptr_constant(this: *mut Self, value: isize) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode(
+            TFGraph::new_node_2(
                 Self::graph(this),
-                if MachineOperatorBuilder::Is64(Self::machine(this)) {
-                    CommonOperatorBuilder::Int64Constant(Self::common(this), value)
+                if MachineOperatorBuilder::is64(Self::machine(this)) {
+                    CommonOperatorBuilder::int64_constant(Self::common(this), value)
                 } else {
-                    CommonOperatorBuilder::Int32Constant(Self::common(this), value as i32)
+                    CommonOperatorBuilder::int32_constant(Self::common(this), value as i32)
                 },
             ),
         )
@@ -195,58 +3184,58 @@ impl GraphAssembler {
 }
 
 impl JSGraphAssembler {
-    pub unsafe fn SmiConstant(this: *mut Self, value: i32) -> TNode<Smi> {
-        TNode::<Smi>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn smi_constant(this: *mut Self, value: i32) -> TNode<Smi> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::SmiConstant(Self::jsgraph(this), value),
+            JSGraph::smi_constant(Self::jsgraph(this), value),
         ))
     }
 }
 
 impl GraphAssembler {
-    pub unsafe fn Float64Constant(this: *mut Self, value: f64) -> *mut Node {
-        Self::AddClonedNode(this, MachineGraph::Float64Constant(Self::mcgraph(this), value))
+    pub unsafe fn float64_constant(this: *mut Self, value: f64) -> *mut Node {
+        Self::add_cloned_node(this, MachineGraph::float64_constant(Self::mcgraph(this), value))
     }
 }
 
 impl JSGraphAssembler {
-    pub unsafe fn HeapConstant(this: *mut Self, object: Handle<HeapObject>) -> TNode<HeapObject> {
-        TNode::<HeapObject>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn heap_constant(this: *mut Self, object: Handle<HeapObject>) -> TNode<HeapObject> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), object),
+            JSGraph::heap_constant_no_hole(Self::jsgraph(this), object),
         ))
     }
 
-    pub unsafe fn Constant(this: *mut Self, ref_: ObjectRef) -> TNode<Object> {
-        TNode::<Object>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn constant(this: *mut Self, ref_: ObjectRef) -> TNode<Object> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), ref_, Self::broker(this)),
+            JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), ref_, Self::broker(this)),
         ))
     }
 
-    pub unsafe fn NumberConstant(this: *mut Self, value: f64) -> TNode_Number {
-        TNode_Number::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn number_constant(this: *mut Self, value: f64) -> TNodeNumber {
+        TNodeNumber::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::ConstantNoHole(Self::jsgraph(this), value),
+            JSGraph::constant_no_hole(Self::jsgraph(this), value),
         ))
     }
 }
 
 impl GraphAssembler {
-    pub unsafe fn ExternalConstant(this: *mut Self, ref_: ExternalReference) -> *mut Node {
-        Self::AddClonedNode(this, MachineGraph::ExternalConstant_ExternalReference(Self::mcgraph(this), ref_))
+    pub unsafe fn external_constant(this: *mut Self, ref_: ExternalReference) -> *mut Node {
+        Self::add_cloned_node(this, MachineGraph::external_constant(Self::mcgraph(this), ref_))
     }
 
-    pub unsafe fn IsolateField(this: *mut Self, id: IsolateFieldId) -> *mut Node {
-        Self::ExternalConstant(this, ExternalReference::Create_IsolateFieldId(id))
+    pub unsafe fn isolate_field(this: *mut Self, id: IsolateFieldId) -> *mut Node {
+        Self::external_constant(this, ExternalReference::create(id))
     }
 
-    pub unsafe fn Parameter(this: *mut Self, index: i32) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn parameter(this: *mut Self, index: i32) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                CommonOperatorBuilder::Parameter(Self::common(this), index, std::ptr::null::<i8>()),
+                CommonOperatorBuilder::parameter(Self::common(this), index, std::ptr::null::<i8>()),
                 TFGraph::start(Self::graph(this)),
             ),
         )
@@ -254,1488 +3243,1493 @@ impl GraphAssembler {
 }
 
 impl JSGraphAssembler {
-    pub unsafe fn CEntryStubConstant(this: *mut Self, result_size: i32) -> *mut Node {
-        GraphAssembler::AddClonedNode(
+    pub unsafe fn c_entry_stub_constant(this: *mut Self, result_size: i32) -> *mut Node {
+        GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::CEntryStubConstant(Self::jsgraph(this), result_size, argv_mode::kStack, false),
+            JSGraph::c_entry_stub_constant(Self::jsgraph(this), result_size, ArgvMode::Stack, false),
         )
     }
 }
 
 impl GraphAssembler {
-    pub unsafe fn LoadFramePointer(this: *mut Self) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn load_frame_pointer(this: *mut Self) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode(Self::graph(this), MachineOperatorBuilder::LoadFramePointer(Self::machine(this))),
+            TFGraph::new_node_2(Self::graph(this), MachineOperatorBuilder::load_frame_pointer(Self::machine(this))),
         )
     }
 
-    pub unsafe fn LoadRootRegister(this: *mut Self) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn load_root_register(this: *mut Self) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode(Self::graph(this), MachineOperatorBuilder::LoadRootRegister(Self::machine(this))),
+            TFGraph::new_node_2(Self::graph(this), MachineOperatorBuilder::load_root_register(Self::machine(this))),
         )
     }
 
-    pub unsafe fn LoadStackPointer(this: *mut Self) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn load_stack_pointer(this: *mut Self) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Effect(
+            TFGraph::new_node_operator_effect(
                 Self::graph(this),
-                MachineOperatorBuilder::LoadStackPointer(Self::machine(this)),
+                MachineOperatorBuilder::load_stack_pointer(Self::machine(this)),
                 Self::effect(this),
             ),
         )
     }
 
-    pub unsafe fn SetStackPointer(this: *mut Self, node: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn set_stack_pointer(this: *mut Self, node: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Effect(
+            TFGraph::new_node_effect_node_operator(
                 Self::graph(this),
-                MachineOperatorBuilder::SetStackPointer(Self::machine(this)),
+                MachineOperatorBuilder::set_stack_pointer(Self::machine(this)),
                 node,
                 Self::effect(this),
             ),
         )
     }
 
-    pub unsafe fn LoadHeapNumberValue(this: *mut Self, heap_number: *mut Node) -> *mut Node {
-        Self::Load_Node_ptr(
+    pub unsafe fn load_heap_number_value(this: *mut Self, heap_number: *mut Node) -> *mut Node {
+        Self::load(
             this,
             MachineType::Float64(),
             heap_number,
-            Self::IntPtrConstant(this, (offset_of!(HeapNumber, value_) - kHeapObjectTag as usize) as isize),
+            Self::int_ptr_constant(this, (offset_of!(HeapNumber, value) - HEAP_OBJECT_TAG as usize) as isize),
         )
     }
 }
 
 impl JSGraphAssembler {
-    pub unsafe fn AllocateInOldGenerationStubConstant(this: *mut Self) -> TNode<InstructionStream> {
-        TNode::<InstructionStream>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn allocate_in_old_generation_stub_constant(this: *mut Self) -> TNode<InstructionStream> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::AllocateInOldGenerationStubConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::allocate_in_old_generation_stub_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn AllocateInYoungGenerationStubConstant(this: *mut Self) -> TNode<InstructionStream> {
-        TNode::<InstructionStream>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn allocate_in_young_generation_stub_constant(this: *mut Self) -> TNode<InstructionStream> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::AllocateInYoungGenerationStubConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::allocate_in_young_generation_stub_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn BigIntMapConstant(this: *mut Self) -> TNode<Map> {
-        TNode::<Map>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn bigint_map_constant(this: *mut Self) -> TNode<Map> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::BigIntMapConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::bigint_map_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn BooleanMapConstant(this: *mut Self) -> TNode<Map> {
-        TNode::<Map>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn boolean_map_constant(this: *mut Self) -> TNode<Map> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::BooleanMapConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::boolean_map_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn ContextCellMapConstant(this: *mut Self) -> TNode<Map> {
-        TNode::<Map>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn context_cell_map_constant(this: *mut Self) -> TNode<Map> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::ContextCellMapConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::context_cell_map_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn EmptyStringConstant(this: *mut Self) -> TNode<String_> {
-        TNode::<String_>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn empty_string_constant(this: *mut Self) -> TNode<String> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::EmptyStringConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::empty_string_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn ExternalObjectMapConstant(this: *mut Self) -> TNode<Map> {
-        TNode::<Map>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn external_object_map_constant(this: *mut Self) -> TNode<Map> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::ExternalObjectMapConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::external_object_map_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn FalseConstant(this: *mut Self) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn false_constant(this: *mut Self) -> TNode<Boolean> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::false_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn FixedArrayMapConstant(this: *mut Self) -> TNode<Map> {
-        TNode::<Map>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn fixed_array_map_constant(this: *mut Self) -> TNode<Map> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::FixedArrayMapConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::fixed_array_map_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn FixedDoubleArrayMapConstant(this: *mut Self) -> TNode<Map> {
-        TNode::<Map>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn fixed_double_array_map_constant(this: *mut Self) -> TNode<Map> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::FixedDoubleArrayMapConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::fixed_double_array_map_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn HeapNumberMapConstant(this: *mut Self) -> TNode<Map> {
-        TNode::<Map>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn heap_number_map_constant(this: *mut Self) -> TNode<Map> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::HeapNumberMapConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::heap_number_map_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn MinusOneConstant(this: *mut Self) -> TNode_Number {
-        TNode_Number::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn minus_one_constant(this: *mut Self) -> TNodeNumber {
+        TNodeNumber::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::MinusOneConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::minus_one_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn NaNConstant(this: *mut Self) -> TNode_Number {
-        TNode_Number::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn nan_constant(this: *mut Self) -> TNodeNumber {
+        TNodeNumber::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::NaNConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::nan_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn NoContextConstant(this: *mut Self) -> TNode<Object> {
-        TNode::<Object>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn no_context_constant(this: *mut Self) -> TNode<Object> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::NoContextConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::no_context_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn NullConstant(this: *mut Self) -> TNode<Null> {
-        TNode::<Null>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn null_constant(this: *mut Self) -> TNode<Null> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::NullConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::null_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn OneConstant(this: *mut Self) -> TNode_Number {
-        TNode_Number::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn one_constant(this: *mut Self) -> TNodeNumber {
+        TNodeNumber::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::OneConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::one_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn PlainPrimitiveToNumberBuiltinConstant(this: *mut Self) -> TNode<InstructionStream> {
-        TNode::<InstructionStream>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn plain_primitive_to_number_builtin_constant(this: *mut Self) -> TNode<InstructionStream> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::PlainPrimitiveToNumberBuiltinConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::plain_primitive_to_number_builtin_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn TheHoleConstant(this: *mut Self) -> TNode<Hole> {
-        TNode::<Hole>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn the_hole_constant(this: *mut Self) -> TNode<Hole> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::TheHoleConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::the_hole_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn ToNumberBuiltinConstant(this: *mut Self) -> TNode<InstructionStream> {
-        TNode::<InstructionStream>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn to_number_builtin_constant(this: *mut Self) -> TNode<InstructionStream> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::ToNumberBuiltinConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::to_number_builtin_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn TrueConstant(this: *mut Self) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn true_constant(this: *mut Self) -> TNode<Boolean> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::TrueConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::true_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn UndefinedConstant(this: *mut Self) -> TNode<Undefined> {
-        TNode::<Undefined>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn undefined_constant(this: *mut Self) -> TNode<Undefined> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn WasmAllocateInOldGenerationStubConstant(this: *mut Self) -> TNode<InstructionStream> {
-        TNode::<InstructionStream>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn wasm_allocate_in_old_generation_stub_constant(this: *mut Self) -> TNode<InstructionStream> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::WasmAllocateInOldGenerationStubConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::wasm_allocate_in_old_generation_stub_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn WasmAllocateInYoungGenerationStubConstant(this: *mut Self) -> TNode<InstructionStream> {
-        TNode::<InstructionStream>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn wasm_allocate_in_young_generation_stub_constant(this: *mut Self) -> TNode<InstructionStream> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::WasmAllocateInYoungGenerationStubConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::wasm_allocate_in_young_generation_stub_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn WeakFixedArrayMapConstant(this: *mut Self) -> TNode<Map> {
-        TNode::<Map>::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn weak_fixed_array_map_constant(this: *mut Self) -> TNode<Map> {
+        TNode::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::WeakFixedArrayMapConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::weak_fixed_array_map_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn ZeroConstant(this: *mut Self) -> TNode_Number {
-        TNode_Number::UncheckedCast(GraphAssembler::AddClonedNode(
+    pub unsafe fn zero_constant(this: *mut Self) -> TNodeNumber {
+        TNodeNumber::unchecked_cast(GraphAssembler::add_cloned_node(
             this as *mut GraphAssembler,
-            JSGraph::ZeroConstant(Self::jsgraph(this)).to_Node_ptr(),
+            JSGraph::zero_constant(Self::jsgraph(this)).to_node_ptr(),
         ))
     }
 
-    pub unsafe fn IsAllocateInOldGenerationStub(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(
+    pub unsafe fn is_allocate_in_old_generation_stub(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(
                 this,
                 value,
-                TNode::<Object>::new_T::<InstructionStream>(Self::AllocateInOldGenerationStubConstant(this)),
+                TNode::<Object>::from_t_node_instruction_stream(Self::allocate_in_old_generation_stub_constant(this)),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsAllocateInYoungGenerationStub(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(
+    pub unsafe fn is_allocate_in_young_generation_stub(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(
                 this,
                 value,
-                TNode::<Object>::new_T::<InstructionStream>(Self::AllocateInYoungGenerationStubConstant(this)),
+                TNode::<Object>::from_t_node_instruction_stream(Self::allocate_in_young_generation_stub_constant(this)),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsBigIntMap(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Map>(Self::BigIntMapConstant(this)))
-                .to_Node_ptr(),
+    pub unsafe fn is_bigint_map(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_map(Self::bigint_map_constant(this)))
+                .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsBooleanMap(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Map>(Self::BooleanMapConstant(this)))
-                .to_Node_ptr(),
+    pub unsafe fn is_boolean_map(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_map(Self::boolean_map_constant(this)))
+                .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsContextCellMap(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Map>(Self::ContextCellMapConstant(this)))
-                .to_Node_ptr(),
+    pub unsafe fn is_context_cell_map(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_map(Self::context_cell_map_constant(this)))
+                .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsEmptyString(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<String_>(Self::EmptyStringConstant(this)))
-                .to_Node_ptr(),
+    pub unsafe fn is_empty_string(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_string(Self::empty_string_constant(this)))
+                .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsExternalObjectMap(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Map>(Self::ExternalObjectMapConstant(this)))
-                .to_Node_ptr(),
-        )
-    }
-
-    pub unsafe fn IsFalse(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Boolean>(Self::FalseConstant(this)))
-                .to_Node_ptr(),
-        )
-    }
-
-    pub unsafe fn IsFixedArrayMap(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Map>(Self::FixedArrayMapConstant(this)))
-                .to_Node_ptr(),
-        )
-    }
-
-    pub unsafe fn IsFixedDoubleArrayMap(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Map>(Self::FixedDoubleArrayMapConstant(this)))
-                .to_Node_ptr(),
-        )
-    }
-
-    pub unsafe fn IsHeapNumberMap(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Map>(Self::HeapNumberMapConstant(this)))
-                .to_Node_ptr(),
-        )
-    }
-
-    pub unsafe fn IsMinusOne(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(
+    pub unsafe fn is_external_object_map(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(
                 this,
                 value,
-                TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(Self::MinusOneConstant(this)),
+                TNode::<Object>::from_t_node_map(Self::external_object_map_constant(this)),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsNaN(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(
+    pub unsafe fn is_false(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_boolean(Self::false_constant(this)))
+                .to_node_ptr(),
+        )
+    }
+
+    pub unsafe fn is_fixed_array_map(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_map(Self::fixed_array_map_constant(this)))
+                .to_node_ptr(),
+        )
+    }
+
+    pub unsafe fn is_fixed_double_array_map(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(
                 this,
                 value,
-                TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(Self::NaNConstant(this)),
+                TNode::<Object>::from_t_node_map(Self::fixed_double_array_map_constant(this)),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsNoContext(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(Self::ReferenceEqual(this, value, Self::NoContextConstant(this)).to_Node_ptr())
-    }
-
-    pub unsafe fn IsNull(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Null>(Self::NullConstant(this))).to_Node_ptr(),
+    pub unsafe fn is_heap_number_map(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_map(Self::heap_number_map_constant(this)))
+                .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsOne(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(
+    pub unsafe fn is_minus_one(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_number(Self::minus_one_constant(this)))
+                .to_node_ptr(),
+        )
+    }
+
+    pub unsafe fn is_nan(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_number(Self::nan_constant(this)))
+                .to_node_ptr(),
+        )
+    }
+
+    pub unsafe fn is_no_context(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(Self::reference_equal(this, value, Self::no_context_constant(this)).to_node_ptr())
+    }
+
+    pub unsafe fn is_null(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_null(Self::null_constant(this)))
+                .to_node_ptr(),
+        )
+    }
+
+    pub unsafe fn is_one(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_number(Self::one_constant(this)))
+                .to_node_ptr(),
+        )
+    }
+
+    pub unsafe fn is_plain_primitive_to_number_builtin(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(
                 this,
                 value,
-                TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(Self::OneConstant(this)),
+                TNode::<Object>::from_t_node_instruction_stream(Self::plain_primitive_to_number_builtin_constant(this)),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsPlainPrimitiveToNumberBuiltin(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(
+    pub unsafe fn is_the_hole(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_hole(Self::the_hole_constant(this)))
+                .to_node_ptr(),
+        )
+    }
+
+    pub unsafe fn is_to_number_builtin(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(
                 this,
                 value,
-                TNode::<Object>::new_T::<InstructionStream>(Self::PlainPrimitiveToNumberBuiltinConstant(this)),
+                TNode::<Object>::from_t_node_instruction_stream(Self::to_number_builtin_constant(this)),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsTheHole(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Hole>(Self::TheHoleConstant(this)))
-                .to_Node_ptr(),
+    pub unsafe fn is_true(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_boolean(Self::true_constant(this)))
+                .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsToNumberBuiltin(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(
+    pub unsafe fn is_undefined(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_undefined(Self::undefined_constant(this)))
+                .to_node_ptr(),
+        )
+    }
+
+    pub unsafe fn is_wasm_allocate_in_old_generation_stub(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(
                 this,
                 value,
-                TNode::<Object>::new_T::<InstructionStream>(Self::ToNumberBuiltinConstant(this)),
+                TNode::<Object>::from_t_node_instruction_stream(Self::wasm_allocate_in_old_generation_stub_constant(
+                    this,
+                )),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsTrue(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Boolean>(Self::TrueConstant(this)))
-                .to_Node_ptr(),
-        )
-    }
-
-    pub unsafe fn IsUndefined(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Undefined>(Self::UndefinedConstant(this)))
-                .to_Node_ptr(),
-        )
-    }
-
-    pub unsafe fn IsWasmAllocateInOldGenerationStub(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(
+    pub unsafe fn is_wasm_allocate_in_young_generation_stub(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(
                 this,
                 value,
-                TNode::<Object>::new_T::<InstructionStream>(Self::WasmAllocateInOldGenerationStubConstant(this)),
+                TNode::<Object>::from_t_node_instruction_stream(Self::wasm_allocate_in_young_generation_stub_constant(
+                    this,
+                )),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsWasmAllocateInYoungGenerationStub(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(
+    pub unsafe fn is_weak_fixed_array_map(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(
                 this,
                 value,
-                TNode::<Object>::new_T::<InstructionStream>(Self::WasmAllocateInYoungGenerationStubConstant(this)),
+                TNode::<Object>::from_t_node_map(Self::weak_fixed_array_map_constant(this)),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         )
     }
 
-    pub unsafe fn IsWeakFixedArrayMap(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(this, value, TNode::<Object>::new_T::<Map>(Self::WeakFixedArrayMapConstant(this)))
-                .to_Node_ptr(),
-        )
-    }
-
-    pub unsafe fn IsZero(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        TNode::<Boolean>::UncheckedCast(
-            Self::ReferenceEqual(
-                this,
-                value,
-                TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(Self::ZeroConstant(this)),
-            )
-            .to_Node_ptr(),
+    pub unsafe fn is_zero(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        TNode::unchecked_cast(
+            Self::reference_equal(this, value, TNode::<Object>::from_t_node_number(Self::zero_constant(this)))
+                .to_node_ptr(),
         )
     }
 }
 
 impl GraphAssembler {
-    pub unsafe fn BitcastFloat32ToInt32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn bitcast_float32_to_int32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::BitcastFloat32ToInt32(Self::machine(this)),
+                MachineOperatorBuilder::bitcast_float32_to_int32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn BitcastFloat64ToInt64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn bitcast_float64_to_int64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::BitcastFloat64ToInt64(Self::machine(this)),
+                MachineOperatorBuilder::bitcast_float64_to_int64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn BitcastInt32ToFloat32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn bitcast_int32_to_float32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::BitcastInt32ToFloat32(Self::machine(this)),
+                MachineOperatorBuilder::bitcast_int32_to_float32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn BitcastInt64ToFloat64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn bitcast_int64_to_float64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::BitcastInt64ToFloat64(Self::machine(this)),
+                MachineOperatorBuilder::bitcast_int64_to_float64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn ChangeFloat32ToFloat64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn change_float32_to_float64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::ChangeFloat32ToFloat64(Self::machine(this)),
+                MachineOperatorBuilder::change_float32_to_float64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn ChangeFloat64ToInt32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn change_float64_to_int32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::ChangeFloat64ToInt32(Self::machine(this)),
+                MachineOperatorBuilder::change_float64_to_int32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn ChangeFloat64ToInt64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn change_float64_to_int64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::ChangeFloat64ToInt64(Self::machine(this)),
+                MachineOperatorBuilder::change_float64_to_int64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn ChangeFloat64ToUint32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn change_float64_to_uint32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::ChangeFloat64ToUint32(Self::machine(this)),
+                MachineOperatorBuilder::change_float64_to_uint32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn ChangeFloat64ToUint64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn change_float64_to_uint64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::ChangeFloat64ToUint64(Self::machine(this)),
+                MachineOperatorBuilder::change_float64_to_uint64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn ChangeInt32ToFloat64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn change_int32_to_float64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::ChangeInt32ToFloat64(Self::machine(this)),
+                MachineOperatorBuilder::change_int32_to_float64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn ChangeInt32ToInt64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn change_int32_to_int64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::ChangeInt32ToInt64(Self::machine(this)),
+                MachineOperatorBuilder::change_int32_to_int64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn ChangeInt64ToFloat64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn change_int64_to_float64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::ChangeInt64ToFloat64(Self::machine(this)),
+                MachineOperatorBuilder::change_int64_to_float64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn ChangeUint32ToFloat64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn change_uint32_to_float64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::ChangeUint32ToFloat64(Self::machine(this)),
+                MachineOperatorBuilder::change_uint32_to_float64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn ChangeUint32ToUint64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn change_uint32_to_uint64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::ChangeUint32ToUint64(Self::machine(this)),
+                MachineOperatorBuilder::change_uint32_to_uint64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn Float64Abs(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_abs(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64Abs(Self::machine(this)),
+                MachineOperatorBuilder::float64_abs(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn Float64ExtractHighWord32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_extract_high_word32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64ExtractHighWord32(Self::machine(this)),
+                MachineOperatorBuilder::float64_extract_high_word32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn Float64ExtractLowWord32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_extract_low_word32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64ExtractLowWord32(Self::machine(this)),
+                MachineOperatorBuilder::float64_extract_low_word32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn Float64SilenceNaN(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_silence_nan(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64SilenceNaN(Self::machine(this)),
+                MachineOperatorBuilder::float64_silence_nan(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn RoundFloat64ToInt32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn round_float64_to_int32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::RoundFloat64ToInt32(Self::machine(this)),
+                MachineOperatorBuilder::round_float64_to_int32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn RoundInt32ToFloat32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn round_int32_to_float32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::RoundInt32ToFloat32(Self::machine(this)),
+                MachineOperatorBuilder::round_int32_to_float32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn TruncateFloat64ToFloat32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn truncate_float64_to_float32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::TruncateFloat64ToFloat32(Self::machine(this)),
+                MachineOperatorBuilder::truncate_float64_to_float32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn TruncateFloat64ToWord32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn truncate_float64_to_word32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::TruncateFloat64ToWord32(Self::machine(this)),
+                MachineOperatorBuilder::truncate_float64_to_word32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn TruncateInt64ToInt32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn truncate_int64_to_int32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::TruncateInt64ToInt32(Self::machine(this)),
+                MachineOperatorBuilder::truncate_int64_to_int32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn TryTruncateFloat64ToInt32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn try_truncate_float64_to_int32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::TryTruncateFloat64ToInt32(Self::machine(this)),
+                MachineOperatorBuilder::try_truncate_float64_to_int32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn TryTruncateFloat64ToInt64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn try_truncate_float64_to_int64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::TryTruncateFloat64ToInt64(Self::machine(this)),
+                MachineOperatorBuilder::try_truncate_float64_to_int64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn TryTruncateFloat64ToUint32(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn try_truncate_float64_to_uint32(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::TryTruncateFloat64ToUint32(Self::machine(this)),
+                MachineOperatorBuilder::try_truncate_float64_to_uint32(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn TryTruncateFloat64ToUint64(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn try_truncate_float64_to_uint64(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::TryTruncateFloat64ToUint64(Self::machine(this)),
+                MachineOperatorBuilder::try_truncate_float64_to_uint64(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn Word32ReverseBytes(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word32_reverse_bytes(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Word32ReverseBytes(Self::machine(this)),
+                MachineOperatorBuilder::word32_reverse_bytes(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn Word64ReverseBytes(this: *mut Self, input: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word64_reverse_bytes(this: *mut Self, input: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Word64ReverseBytes(Self::machine(this)),
+                MachineOperatorBuilder::word64_reverse_bytes(Self::machine(this)),
                 input,
             ),
         )
     }
 
-    pub unsafe fn Float64Add(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_add(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64Add(Self::machine(this)),
+                MachineOperatorBuilder::float64_add(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Float64Div(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_div(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64Div(Self::machine(this)),
+                MachineOperatorBuilder::float64_div(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Float64Equal(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_equal(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64Equal(Self::machine(this)),
+                MachineOperatorBuilder::float64_equal(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Float64InsertHighWord32(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_insert_high_word32(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64InsertHighWord32(Self::machine(this)),
+                MachineOperatorBuilder::float64_insert_high_word32(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Float64InsertLowWord32(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_insert_low_word32(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64InsertLowWord32(Self::machine(this)),
+                MachineOperatorBuilder::float64_insert_low_word32(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Float64LessThan(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_less_than(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64LessThan(Self::machine(this)),
+                MachineOperatorBuilder::float64_less_than(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Float64LessThanOrEqual(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_less_than_or_equal(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64LessThanOrEqual(Self::machine(this)),
+                MachineOperatorBuilder::float64_less_than_or_equal(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Float64Max(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_max(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64Max(Self::machine(this)),
+                MachineOperatorBuilder::float64_max(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Float64Min(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_min(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64Min(Self::machine(this)),
+                MachineOperatorBuilder::float64_min(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Float64Mod(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_mod(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64Mod(Self::machine(this)),
+                MachineOperatorBuilder::float64_mod(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Float64Sub(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn float64_sub(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64Sub(Self::machine(this)),
+                MachineOperatorBuilder::float64_sub(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Int32Add(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int32_add(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int32Add(Self::machine(this)),
+                MachineOperatorBuilder::int32_add(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Int32LessThan(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int32_less_than(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int32LessThan(Self::machine(this)),
+                MachineOperatorBuilder::int32_less_than(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Int32LessThanOrEqual(
+    pub unsafe fn int32_less_than_or_equal(
         this: *mut Self,
         left: SloppyTNode<Int32T>,
         right: SloppyTNode<Int32T>,
     ) -> TNode<BoolT> {
-        Self::AddNode_534::<BoolT>(
+        Self::add_node::<BoolT>(
             this,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_1db1f::<Int32T>(
+            TFGraph::new_node_sloppy_t_node::<Int32T>(
                 Self::graph(this),
-                MachineOperatorBuilder::Int32LessThanOrEqual(Self::machine(this)),
+                MachineOperatorBuilder::int32_less_than_or_equal(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Int32Mul(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int32_mul(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int32Mul(Self::machine(this)),
+                MachineOperatorBuilder::int32_mul(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Int32Sub(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int32_sub(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int32Sub(Self::machine(this)),
+                MachineOperatorBuilder::int32_sub(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Int64Add(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int64_add(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int64Add(Self::machine(this)),
+                MachineOperatorBuilder::int64_add(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Int64Sub(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int64_sub(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int64Sub(Self::machine(this)),
+                MachineOperatorBuilder::int64_sub(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn IntAdd(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int_add(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::IntAdd(Self::machine(this)),
+                MachineOperatorBuilder::int_add(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn IntLessThan(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int_less_than(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::IntLessThan(Self::machine(this)),
+                MachineOperatorBuilder::int_less_than(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn IntMul(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int_mul(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::IntMul(Self::machine(this)),
+                MachineOperatorBuilder::int_mul(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn IntSub(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int_sub(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::IntSub(Self::machine(this)),
+                MachineOperatorBuilder::int_sub(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Uint32LessThan(
+    pub unsafe fn uint32_less_than(
         this: *mut Self,
         left: SloppyTNode<Uint32T>,
         right: SloppyTNode<Uint32T>,
     ) -> TNode<BoolT> {
-        Self::AddNode_534::<BoolT>(
+        Self::add_node::<BoolT>(
             this,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_1db1f::<Uint32T>(
+            TFGraph::new_node_sloppy_t_node::<Uint32T>(
                 Self::graph(this),
-                MachineOperatorBuilder::Uint32LessThan(Self::machine(this)),
+                MachineOperatorBuilder::uint32_less_than(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Uint32LessThanOrEqual(
+    pub unsafe fn uint32_less_than_or_equal(
         this: *mut Self,
         left: SloppyTNode<Uint32T>,
         right: SloppyTNode<Uint32T>,
     ) -> TNode<BoolT> {
-        Self::AddNode_534::<BoolT>(
+        Self::add_node::<BoolT>(
             this,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_1db1f::<Uint32T>(
+            TFGraph::new_node_sloppy_t_node::<Uint32T>(
                 Self::graph(this),
-                MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this)),
+                MachineOperatorBuilder::uint32_less_than_or_equal(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Uint64LessThan(
+    pub unsafe fn uint64_less_than(
         this: *mut Self,
         left: SloppyTNode<Uint64T>,
         right: SloppyTNode<Uint64T>,
     ) -> TNode<BoolT> {
-        Self::AddNode_534::<BoolT>(
+        Self::add_node::<BoolT>(
             this,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_1db1f::<Uint64T>(
+            TFGraph::new_node_sloppy_t_node::<Uint64T>(
                 Self::graph(this),
-                MachineOperatorBuilder::Uint64LessThan(Self::machine(this)),
+                MachineOperatorBuilder::uint64_less_than(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Uint64LessThanOrEqual(
+    pub unsafe fn uint64_less_than_or_equal(
         this: *mut Self,
         left: SloppyTNode<Uint64T>,
         right: SloppyTNode<Uint64T>,
     ) -> TNode<BoolT> {
-        Self::AddNode_534::<BoolT>(
+        Self::add_node::<BoolT>(
             this,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_1db1f::<Uint64T>(
+            TFGraph::new_node_sloppy_t_node::<Uint64T>(
                 Self::graph(this),
-                MachineOperatorBuilder::Uint64LessThanOrEqual(Self::machine(this)),
+                MachineOperatorBuilder::uint64_less_than_or_equal(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn UintLessThan(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn uint_less_than(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::UintLessThan(Self::machine(this)),
+                MachineOperatorBuilder::uint_less_than(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word32And(
+    pub unsafe fn word32_and(
         this: *mut Self,
         left: SloppyTNode<Word32T>,
         right: SloppyTNode<Word32T>,
     ) -> TNode<Word32T> {
-        Self::AddNode_534::<Word32T>(
+        Self::add_node::<Word32T>(
             this,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_1db1f::<Word32T>(
+            TFGraph::new_node_sloppy_t_node::<Word32T>(
                 Self::graph(this),
-                MachineOperatorBuilder::Word32And(Self::machine(this)),
+                MachineOperatorBuilder::word32_and(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word32Equal(
+    pub unsafe fn word32_equal(
         this: *mut Self,
         left: SloppyTNode<Word32T>,
         right: SloppyTNode<Word32T>,
     ) -> TNode<BoolT> {
-        Self::AddNode_534::<BoolT>(
+        Self::add_node::<BoolT>(
             this,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_1db1f::<Word32T>(
+            TFGraph::new_node_sloppy_t_node::<Word32T>(
                 Self::graph(this),
-                MachineOperatorBuilder::Word32Equal(Self::machine(this)),
+                MachineOperatorBuilder::word32_equal(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word32Or(this: *mut Self, left: SloppyTNode<Word32T>, right: SloppyTNode<Word32T>) -> TNode<Word32T> {
-        Self::AddNode_534::<Word32T>(
-            this,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_1db1f::<Word32T>(
-                Self::graph(this),
-                MachineOperatorBuilder::Word32Or(Self::machine(this)),
-                left,
-                right,
-            ),
-        )
-    }
-
-    pub unsafe fn Word32Sar(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
-                Self::graph(this),
-                MachineOperatorBuilder::Word32Sar(Self::machine(this)),
-                left,
-                right,
-            ),
-        )
-    }
-
-    pub unsafe fn Word32SarShiftOutZeros(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
-                Self::graph(this),
-                MachineOperatorBuilder::Word32SarShiftOutZeros(Self::machine(this)),
-                left,
-                right,
-            ),
-        )
-    }
-
-    pub unsafe fn Word32Shl(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
-                Self::graph(this),
-                MachineOperatorBuilder::Word32Shl(Self::machine(this)),
-                left,
-                right,
-            ),
-        )
-    }
-
-    pub unsafe fn Word32Shr(
+    pub unsafe fn word32_or(
         this: *mut Self,
         left: SloppyTNode<Word32T>,
         right: SloppyTNode<Word32T>,
     ) -> TNode<Word32T> {
-        Self::AddNode_534::<Word32T>(
+        Self::add_node::<Word32T>(
             this,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_1db1f::<Word32T>(
+            TFGraph::new_node_sloppy_t_node::<Word32T>(
                 Self::graph(this),
-                MachineOperatorBuilder::Word32Shr(Self::machine(this)),
+                MachineOperatorBuilder::word32_or(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word32Xor(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word32_sar(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Word32Xor(Self::machine(this)),
+                MachineOperatorBuilder::word32_sar(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word64And(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word32_sar_shift_out_zeros(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Word64And(Self::machine(this)),
+                MachineOperatorBuilder::word32_sar_shift_out_zeros(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word64Equal(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word32_shl(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Word64Equal(Self::machine(this)),
+                MachineOperatorBuilder::word32_shl(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word64Or(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word32_shr(
+        this: *mut Self,
+        left: SloppyTNode<Word32T>,
+        right: SloppyTNode<Word32T>,
+    ) -> TNode<Word32T> {
+        Self::add_node::<Word32T>(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_sloppy_t_node::<Word32T>(
                 Self::graph(this),
-                MachineOperatorBuilder::Word64Or(Self::machine(this)),
+                MachineOperatorBuilder::word32_shr(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word64Sar(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word32_xor(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Word64Sar(Self::machine(this)),
+                MachineOperatorBuilder::word32_xor(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word64SarShiftOutZeros(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word64_and(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Word64SarShiftOutZeros(Self::machine(this)),
+                MachineOperatorBuilder::word64_and(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word64Shl(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word64_equal(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Word64Shl(Self::machine(this)),
+                MachineOperatorBuilder::word64_equal(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word64Shr(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word64_or(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Word64Shr(Self::machine(this)),
+                MachineOperatorBuilder::word64_or(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn Word64Xor(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word64_sar(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Word64Xor(Self::machine(this)),
+                MachineOperatorBuilder::word64_sar(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn WordAnd(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word64_sar_shift_out_zeros(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::WordAnd(Self::machine(this)),
+                MachineOperatorBuilder::word64_sar_shift_out_zeros(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn WordEqual(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word64_shl(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::WordEqual(Self::machine(this)),
+                MachineOperatorBuilder::word64_shl(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn WordOr(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word64_shr(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::WordOr(Self::machine(this)),
+                MachineOperatorBuilder::word64_shr(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn WordSar(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word64_xor(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::WordSar(Self::machine(this), shift_kind::kNormal),
+                MachineOperatorBuilder::word64_xor(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn WordSarShiftOutZeros(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word_and(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::WordSarShiftOutZeros(Self::machine(this)),
+                MachineOperatorBuilder::word_and(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn WordShl(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word_equal(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::WordShl(Self::machine(this)),
+                MachineOperatorBuilder::word_equal(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn WordShr(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word_or(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::WordShr(Self::machine(this)),
+                MachineOperatorBuilder::word_or(Self::machine(this)),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn WordXor(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn word_sar(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::WordXor(Self::machine(this)),
+                MachineOperatorBuilder::word_sar(Self::machine(this), ShiftKind::Normal),
                 left,
                 right,
             ),
         )
     }
 
-    pub unsafe fn UintPtrLessThan(this: *mut Self, left: TNode<UintPtrT>, right: TNode<UintPtrT>) -> TNode<BoolT> {
-        if kSystemPointerSize == 8 {
-            Self::Uint64LessThan(
+    pub unsafe fn word_sar_shift_out_zeros(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
+            this,
+            TFGraph::new_node_node_operator_node(
+                Self::graph(this),
+                MachineOperatorBuilder::word_sar_shift_out_zeros(Self::machine(this)),
+                left,
+                right,
+            ),
+        )
+    }
+
+    pub unsafe fn word_shl(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
+            this,
+            TFGraph::new_node_node_operator_node(
+                Self::graph(this),
+                MachineOperatorBuilder::word_shl(Self::machine(this)),
+                left,
+                right,
+            ),
+        )
+    }
+
+    pub unsafe fn word_shr(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
+            this,
+            TFGraph::new_node_node_operator_node(
+                Self::graph(this),
+                MachineOperatorBuilder::word_shr(Self::machine(this)),
+                left,
+                right,
+            ),
+        )
+    }
+
+    pub unsafe fn word_xor(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
+            this,
+            TFGraph::new_node_node_operator_node(
+                Self::graph(this),
+                MachineOperatorBuilder::word_xor(Self::machine(this)),
+                left,
+                right,
+            ),
+        )
+    }
+
+    pub unsafe fn uint_ptr_less_than(this: *mut Self, left: TNode<UintPtrT>, right: TNode<UintPtrT>) -> TNode<BoolT> {
+        if SYSTEM_POINTER_SIZE == 8 {
+            Self::uint64_less_than(
                 this,
-                SloppyTNode::<Uint64T>::internal_new_T_456_79adf(TNode::<Uint64T>::UncheckedCast(left.to_Node_ptr())),
-                SloppyTNode::<Uint64T>::internal_new_T_456_79adf(TNode::<Uint64T>::UncheckedCast(right.to_Node_ptr())),
+                SloppyTNode::<Uint64T>::from_t_node(TNode::<Uint64T>::unchecked_cast(left.to_node_ptr())),
+                SloppyTNode::<Uint64T>::from_t_node(TNode::<Uint64T>::unchecked_cast(right.to_node_ptr())),
             )
         } else {
-            Self::Uint32LessThan(
+            Self::uint32_less_than(
                 this,
-                SloppyTNode::<Uint32T>::internal_new_T_456_79adf(TNode::<Uint32T>::UncheckedCast(left.to_Node_ptr())),
-                SloppyTNode::<Uint32T>::internal_new_T_456_79adf(TNode::<Uint32T>::UncheckedCast(right.to_Node_ptr())),
+                SloppyTNode::<Uint32T>::from_t_node(TNode::<Uint32T>::unchecked_cast(left.to_node_ptr())),
+                SloppyTNode::<Uint32T>::from_t_node(TNode::<Uint32T>::unchecked_cast(right.to_node_ptr())),
             )
         }
     }
 
-    pub unsafe fn UintPtrLessThanOrEqual(
+    pub unsafe fn uint_ptr_less_than_or_equal(
         this: *mut Self,
         left: TNode<UintPtrT>,
         right: TNode<UintPtrT>,
     ) -> TNode<BoolT> {
-        if kSystemPointerSize == 8 {
-            Self::Uint64LessThanOrEqual(
+        if SYSTEM_POINTER_SIZE == 8 {
+            Self::uint64_less_than_or_equal(
                 this,
-                SloppyTNode::<Uint64T>::internal_new_T_456_79adf(TNode::<Uint64T>::UncheckedCast(left.to_Node_ptr())),
-                SloppyTNode::<Uint64T>::internal_new_T_456_79adf(TNode::<Uint64T>::UncheckedCast(right.to_Node_ptr())),
+                SloppyTNode::<Uint64T>::from_t_node(TNode::<Uint64T>::unchecked_cast(left.to_node_ptr())),
+                SloppyTNode::<Uint64T>::from_t_node(TNode::<Uint64T>::unchecked_cast(right.to_node_ptr())),
             )
         } else {
-            Self::Uint32LessThanOrEqual(
+            Self::uint32_less_than_or_equal(
                 this,
-                SloppyTNode::<Uint32T>::internal_new_T_456_79adf(TNode::<Uint32T>::UncheckedCast(left.to_Node_ptr())),
-                SloppyTNode::<Uint32T>::internal_new_T_456_79adf(TNode::<Uint32T>::UncheckedCast(right.to_Node_ptr())),
+                SloppyTNode::<Uint32T>::from_t_node(TNode::<Uint32T>::unchecked_cast(left.to_node_ptr())),
+                SloppyTNode::<Uint32T>::from_t_node(TNode::<Uint32T>::unchecked_cast(right.to_node_ptr())),
             )
         }
     }
 
-    pub unsafe fn UintPtrAdd(this: *mut Self, left: TNode<UintPtrT>, right: TNode<UintPtrT>) -> TNode<UintPtrT> {
-        if kSystemPointerSize == 8 {
-            TNode::<UintPtrT>::UncheckedCast(Self::Int64Add(this, left.to_Node_ptr(), right.to_Node_ptr()))
+    pub unsafe fn uint_ptr_add(this: *mut Self, left: TNode<UintPtrT>, right: TNode<UintPtrT>) -> TNode<UintPtrT> {
+        if SYSTEM_POINTER_SIZE == 8 {
+            TNode::<UintPtrT>::unchecked_cast(Self::int64_add(this, left.to_node_ptr(), right.to_node_ptr()))
         } else {
-            TNode::<UintPtrT>::UncheckedCast(Self::Int32Add(this, left.to_Node_ptr(), right.to_Node_ptr()))
+            TNode::<UintPtrT>::unchecked_cast(Self::int32_add(this, left.to_node_ptr(), right.to_node_ptr()))
         }
     }
 
-    pub unsafe fn UintPtrSub(this: *mut Self, left: TNode<UintPtrT>, right: TNode<UintPtrT>) -> TNode<UintPtrT> {
-        if kSystemPointerSize == 8 {
-            TNode::<UintPtrT>::UncheckedCast(Self::Int64Sub(this, left.to_Node_ptr(), right.to_Node_ptr()))
+    pub unsafe fn uint_ptr_sub(this: *mut Self, left: TNode<UintPtrT>, right: TNode<UintPtrT>) -> TNode<UintPtrT> {
+        if SYSTEM_POINTER_SIZE == 8 {
+            TNode::<UintPtrT>::unchecked_cast(Self::int64_sub(this, left.to_node_ptr(), right.to_node_ptr()))
         } else {
-            TNode::<UintPtrT>::UncheckedCast(Self::Int32Sub(this, left.to_Node_ptr(), right.to_Node_ptr()))
+            TNode::<UintPtrT>::unchecked_cast(Self::int32_sub(this, left.to_node_ptr(), right.to_node_ptr()))
         }
     }
 
-    pub unsafe fn UintPtrDiv(this: *mut Self, left: TNode<UintPtrT>, right: TNode<UintPtrT>) -> TNode<UintPtrT> {
-        if kSystemPointerSize == 8 {
-            TNode::<UintPtrT>::UncheckedCast(Self::Uint64Div(this, left.to_Node_ptr(), right.to_Node_ptr()))
+    pub unsafe fn uint_ptr_div(this: *mut Self, left: TNode<UintPtrT>, right: TNode<UintPtrT>) -> TNode<UintPtrT> {
+        if SYSTEM_POINTER_SIZE == 8 {
+            TNode::<UintPtrT>::unchecked_cast(Self::uint64_div(this, left.to_node_ptr(), right.to_node_ptr()))
         } else {
-            TNode::<UintPtrT>::UncheckedCast(Self::Uint32Div(this, left.to_Node_ptr(), right.to_Node_ptr()))
+            TNode::<UintPtrT>::unchecked_cast(Self::uint32_div(this, left.to_node_ptr(), right.to_node_ptr()))
         }
     }
 
-    pub unsafe fn ChangeUint32ToUintPtr(this: *mut Self, value: SloppyTNode<Uint32T>) -> TNode<UintPtrT> {
-        if kSystemPointerSize == 8 {
-            TNode::<UintPtrT>::UncheckedCast(Self::ChangeUint32ToUint64(this, value.base.to_Node_ptr()))
+    pub unsafe fn change_uint32_to_uint_ptr(this: *mut Self, value: SloppyTNode<Uint32T>) -> TNode<UintPtrT> {
+        if SYSTEM_POINTER_SIZE == 8 {
+            TNode::<UintPtrT>::unchecked_cast(Self::change_uint32_to_uint64(this, value.base.to_node_ptr()))
         } else {
-            TNode::<UintPtrT>::UncheckedCast(value.base.to_Node_ptr())
+            TNode::<UintPtrT>::unchecked_cast(value.base.to_node_ptr())
         }
     }
 
-    pub unsafe fn Int32AddWithOverflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int32_add_with_overflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int32AddWithOverflow(Self::machine(this)),
+                MachineOperatorBuilder::int32_add_with_overflow(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1743,12 +4737,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Int32Div(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int32_div(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int32Div(Self::machine(this)),
+                MachineOperatorBuilder::int32_div(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1756,12 +4750,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Int32Mod(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int32_mod(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int32Mod(Self::machine(this)),
+                MachineOperatorBuilder::int32_mod(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1769,12 +4763,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Int32MulWithOverflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int32_mul_with_overflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int32MulWithOverflow(Self::machine(this)),
+                MachineOperatorBuilder::int32_mul_with_overflow(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1782,12 +4776,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Int32SubWithOverflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int32_sub_with_overflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int32SubWithOverflow(Self::machine(this)),
+                MachineOperatorBuilder::int32_sub_with_overflow(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1795,12 +4789,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Int64AddWithOverflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int64_add_with_overflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int64AddWithOverflow(Self::machine(this)),
+                MachineOperatorBuilder::int64_add_with_overflow(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1808,12 +4802,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Int64Div(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int64_div(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int64Div(Self::machine(this)),
+                MachineOperatorBuilder::int64_div(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1821,12 +4815,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Int64Mod(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int64_mod(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int64Mod(Self::machine(this)),
+                MachineOperatorBuilder::int64_mod(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1834,12 +4828,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Int64MulWithOverflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int64_mul_with_overflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int64MulWithOverflow(Self::machine(this)),
+                MachineOperatorBuilder::int64_mul_with_overflow(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1847,12 +4841,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Int64SubWithOverflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int64_sub_with_overflow(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Int64SubWithOverflow(Self::machine(this)),
+                MachineOperatorBuilder::int64_sub_with_overflow(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1860,12 +4854,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Uint32Div(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn uint32_div(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Uint32Div(Self::machine(this)),
+                MachineOperatorBuilder::uint32_div(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1873,12 +4867,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Uint32Mod(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn uint32_mod(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Uint32Mod(Self::machine(this)),
+                MachineOperatorBuilder::uint32_mod(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1886,12 +4880,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Uint64Div(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn uint64_div(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Uint64Div(Self::machine(this)),
+                MachineOperatorBuilder::uint64_div(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1899,12 +4893,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Uint64Mod(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn uint64_mod(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+            TFGraph::new_node_node_control_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Uint64Mod(Self::machine(this)),
+                MachineOperatorBuilder::uint64_mod(Self::machine(this)),
                 left,
                 right,
                 Self::control(this),
@@ -1912,85 +4906,83 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn IntPtrEqual(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::WordEqual(this, left, right)
+    pub unsafe fn int_ptr_equal(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::word_equal(this, left, right)
     }
 
-    pub unsafe fn TaggedEqual(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::Word32Equal(this, SloppyTNode::<Word32T>::new(left), SloppyTNode::<Word32T>::new(right)).to_Node_ptr()
+    pub unsafe fn tagged_equal(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::word32_equal(this, SloppyTNode::<Word32T>::new(left), SloppyTNode::<Word32T>::new(right)).to_node_ptr()
     }
 
-    pub unsafe fn SmiSub(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::ChangeUint32ToUint64(this, Self::Int32Sub(this, left, right))
+    pub unsafe fn smi_sub(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::change_uint32_to_uint64(this, Self::int32_sub(this, left, right))
     }
 
-    pub unsafe fn SmiLessThan(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
-        Self::Int32LessThan(this, left, right)
+    pub unsafe fn smi_less_than(this: *mut Self, left: *mut Node, right: *mut Node) -> *mut Node {
+        Self::int32_less_than(this, left, right)
     }
 
-    pub unsafe fn Float64RoundDown(this: *mut Self, value: *mut Node) -> *mut Node {
-        rt::check!(
-            MachineOperatorBuilder::Float64RoundDown(Self::machine(this)).IsSupported(),
-            V8_Fatal,
+    pub unsafe fn float64_round_down(this: *mut Self, value: *mut Node) -> *mut Node {
+        check!(
+            MachineOperatorBuilder::float64_round_down(Self::machine(this)).is_supported(),
             c"machine()->Float64RoundDown().IsSupported()"
         );
-        Self::AddNode(
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64RoundDown(Self::machine(this)).op(),
+                MachineOperatorBuilder::float64_round_down(Self::machine(this)).op(),
                 value,
             ),
         )
     }
 
-    pub unsafe fn Float64RoundTruncate(this: *mut Self, value: *mut Node) -> *mut Node {
-        rt::check!(
-            MachineOperatorBuilder::Float64RoundTruncate(Self::machine(this)).IsSupported(),
-            V8_Fatal,
+    pub unsafe fn float64_round_truncate(this: *mut Self, value: *mut Node) -> *mut Node {
+        check!(
+            MachineOperatorBuilder::float64_round_truncate(Self::machine(this)).is_supported(),
             c"machine()->Float64RoundTruncate().IsSupported()"
         );
-        Self::AddNode(
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::Float64RoundTruncate(Self::machine(this)).op(),
+                MachineOperatorBuilder::float64_round_truncate(Self::machine(this)).op(),
                 value,
             ),
         )
     }
 
-    pub unsafe fn TruncateFloat64ToInt64(this: *mut Self, value: *mut Node, kind: TruncateKind) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn truncate_float64_to_int64(this: *mut Self, value: *mut Node, kind: TruncateKind) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::TruncateFloat64ToInt64(Self::machine(this), kind),
+                MachineOperatorBuilder::truncate_float64_to_int64(Self::machine(this), kind),
                 value,
             ),
         )
     }
 
-    pub unsafe fn Projection(this: *mut Self, index: i32, value: *mut Node, ctrl: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn projection(this: *mut Self, index: i32, value: *mut Node, ctrl: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                CommonOperatorBuilder::Projection(Self::common(this), index as usize),
+                CommonOperatorBuilder::projection(Self::common(this), index as usize),
                 value,
-                if !ctrl.is_null() { ctrl } else { Self::control(this).base.to_Node_ptr() },
+                if !ctrl.is_null() { ctrl } else { Self::control(this).base.to_node_ptr() },
             ),
         )
     }
 }
 
 impl JSGraphAssembler {
-    pub unsafe fn Allocate(this: *mut Self, allocation: AllocationType, size: *mut Node) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn allocate(this: *mut Self, allocation: AllocationType, size: *mut Node) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::AllocateRaw(Self::simplified(this), Type::Any(), allocation),
+                SimplifiedOperatorBuilder::allocate_raw(Self::simplified(this), Type::any(), allocation),
                 size,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -1998,20 +4990,23 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn LoadMap(this: *mut Self, object: TNode<HeapObject>) -> TNode<Map> {
-        TNode::<Map>::UncheckedCast(Self::LoadField(
+    pub unsafe fn load_map(this: *mut Self, object: TNode<HeapObject>) -> TNode<Map> {
+        TNode::unchecked_cast(Self::load_field_node(
             this,
-            &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
-            object.to_Node_ptr(),
+            &AccessBuilder::for_map(
+                WriteBarrierKind::MapWriteBarrier,
+                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            ),
+            object.to_node_ptr(),
         ))
     }
 
-    pub unsafe fn LoadField(this: *mut Self, access: *const FieldAccess, object: *mut Node) -> *mut Node {
-        let value = GraphAssembler::AddNode(
+    pub unsafe fn load_field_node(this: *mut Self, access: *const FieldAccess, object: *mut Node) -> *mut Node {
+        let value = GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), access),
+                SimplifiedOperatorBuilder::load_field(Self::simplified(this), access),
                 object,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -2020,42 +5015,40 @@ impl JSGraphAssembler {
         value
     }
 
-    pub unsafe fn LoadElementsKind(this: *mut Self, map: TNode<Map>) -> TNode<Uint32T> {
-        let bit_field2 = Self::EnterMachineGraph::<Uint8T, Uint8T>(
+    pub unsafe fn load_elements_kind(this: *mut Self, map: TNode<Map>) -> TNode<Uint32T> {
+        let bit_field2 = Self::enter_machine_graph::<Uint8T, Uint8T>(
             this,
-            Self::LoadField_TNode_HeapObject::<Uint8T>(
+            Self::load_field::<Uint8T>(
                 this,
-                &AccessBuilder::ForMapBitField2(),
-                TNode::<HeapObject>::new_T::<Map>(map),
+                &AccessBuilder::for_map_bit_field2(),
+                TNode::<HeapObject>::from_t_node_map(map),
             ),
-            UseInfo::TruncatingWord32(),
+            UseInfo::truncating_word32(),
         );
-        TNode::<Uint32T>::UncheckedCast(
-            GraphAssembler::Word32Shr(
+        TNode::unchecked_cast(
+            GraphAssembler::word32_shr(
                 this as *mut GraphAssembler,
-                SloppyTNode::<Word32T>::internal_new_T_456_79adf(TNode::<Word32T>::UncheckedCast(
-                    bit_field2.to_Node_ptr(),
-                )),
-                SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<Uint32T>(GraphAssembler::Uint32Constant(
+                SloppyTNode::<Word32T>::from_t_node(TNode::<Word32T>::unchecked_cast(bit_field2.to_node_ptr())),
+                SloppyTNode::<Word32T>::from_t_node_2::<Uint32T>(GraphAssembler::uint32_constant(
                     this as *mut GraphAssembler,
-                    base_kShift_e82a8 as u32,
+                    BIT_FIELD_SHIFT_2 as u32,
                 )),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         )
     }
 
-    pub unsafe fn LoadElement(
+    pub unsafe fn load_element_node(
         this: *mut Self,
         access: *const ElementAccess,
         object: *mut Node,
         index: *mut Node,
     ) -> *mut Node {
-        let value = GraphAssembler::AddNode(
+        let value = GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::LoadElement(Self::simplified(this), access),
+                SimplifiedOperatorBuilder::load_element(Self::simplified(this), access),
                 object,
                 index,
                 GraphAssembler::effect(this as *const GraphAssembler),
@@ -2065,17 +5058,17 @@ impl JSGraphAssembler {
         value
     }
 
-    pub unsafe fn StoreField(
+    pub unsafe fn store_field(
         this: *mut Self,
         access: *const FieldAccess,
         object: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::StoreField(Self::simplified(this), access, true),
+                SimplifiedOperatorBuilder::store_field(Self::simplified(this), access, true),
                 object,
                 value,
                 GraphAssembler::effect(this as *const GraphAssembler),
@@ -2084,16 +5077,16 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn ClearPendingMessage(this: *mut Self) -> *mut Node {
+    pub unsafe fn clear_pending_message(this: *mut Self) -> *mut Node {
         let pending_message =
-            GraphAssembler::IsolateField(this as *mut GraphAssembler, isolate_field_id::kPendingMessage);
-        GraphAssembler::AddNode(
+            GraphAssembler::isolate_field(this as *mut GraphAssembler, IsolateFieldId::PendingMessage);
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_baf7(
+            TFGraph::new_node_hole(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::StoreMessage(Self::simplified(this)),
+                SimplifiedOperatorBuilder::store_message(Self::simplified(this)),
                 pending_message,
-                JSGraph::TheHoleConstant(Self::jsgraph(this)),
+                JSGraph::the_hole_constant(Self::jsgraph(this)),
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
             ),
@@ -2102,30 +5095,30 @@ impl JSGraphAssembler {
 }
 
 impl GraphAssembler {
-    pub unsafe fn LoadMap(this: *mut Self, object: *mut Node) -> TNode<Map> {
-        let map_word = Self::Load(
+    pub unsafe fn load_map(this: *mut Self, object: *mut Node) -> TNode<Map> {
+        let map_word = Self::load_i32(
             this,
             MachineType::TaggedPointer(),
             object,
-            offset_of!(HeapObject, map_) as i32 - kHeapObjectTag,
+            offset_of!(HeapObject, map) as i32 - HEAP_OBJECT_TAG,
         );
-        TNode::<Map>::UncheckedCast(map_word)
+        TNode::unchecked_cast(map_word)
     }
 }
 
 impl JSGraphAssembler {
-    pub unsafe fn StoreElement(
+    pub unsafe fn store_element(
         this: *mut Self,
         access: *const ElementAccess,
         object: *mut Node,
         index: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_8bc6(
+            TFGraph::new_node_node_node_effect_2(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::StoreElement(Self::simplified(this), access),
+                SimplifiedOperatorBuilder::store_element(Self::simplified(this), access),
                 object,
                 index,
                 value,
@@ -2135,19 +5128,19 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn TransitionAndStoreElement(
+    pub unsafe fn transition_and_store_element(
         this: *mut Self,
         double_map: MapRef,
         fast_map: MapRef,
         object: TNode<HeapObject>,
-        index: TNode_Number,
+        index: TNodeNumber,
         value: TNode<Object>,
     ) {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_TNode_Number_T_Effect_Control_70::<HeapObject, Object>(
+            TFGraph::new_node_number::<HeapObject, Object>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::TransitionAndStoreElement(Self::simplified(this), double_map, fast_map),
+                SimplifiedOperatorBuilder::transition_and_store_element(Self::simplified(this), double_map, fast_map),
                 object,
                 index,
                 value,
@@ -2157,163 +5150,160 @@ impl JSGraphAssembler {
         );
     }
 
-    pub unsafe fn StringLength(this: *mut Self, string: TNode<String_>) -> TNode_Number {
-        GraphAssembler::AddNode_534::<internal_Union_e13b5<Smi, HeapNumber>>(
+    pub unsafe fn string_length(this: *mut Self, string: TNode<String>) -> TNodeNumber {
+        GraphAssembler::add_node::<Union<Smi, HeapNumber>>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_70::<String_>(
+            TFGraph::new_node_operator_t_node::<String>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::StringLength(Self::simplified(this)),
+                SimplifiedOperatorBuilder::string_length(Self::simplified(this)),
                 string,
             ),
         )
     }
 
-    pub unsafe fn ReferenceEqual(this: *mut Self, lhs: TNode<Object>, rhs: TNode<Object>) -> TNode<Boolean> {
-        GraphAssembler::AddNode_534::<Boolean>(
+    pub unsafe fn reference_equal(this: *mut Self, lhs: TNode<Object>, rhs: TNode<Object>) -> TNode<Boolean> {
+        GraphAssembler::add_node::<Boolean>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<Object>(
+            TFGraph::new_node_t_node_operator::<Object>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+                SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn NumberEqual(this: *mut Self, lhs: TNode_Number, rhs: TNode_Number) -> TNode<Boolean> {
-        GraphAssembler::AddNode_534::<Boolean>(
+    pub unsafe fn number_equal(this: *mut Self, lhs: TNodeNumber, rhs: TNodeNumber) -> TNode<Boolean> {
+        GraphAssembler::add_node::<Boolean>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_operator::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_equal(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn NumberMin(this: *mut Self, lhs: TNode_Number, rhs: TNode_Number) -> TNode_Number {
-        GraphAssembler::AddNode_534::<internal_Union_e13b5<Smi, HeapNumber>>(
+    pub unsafe fn number_min(this: *mut Self, lhs: TNodeNumber, rhs: TNodeNumber) -> TNodeNumber {
+        GraphAssembler::add_node::<Union<Smi, HeapNumber>>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_operator::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberMin(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_min(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn NumberMax(this: *mut Self, lhs: TNode_Number, rhs: TNode_Number) -> TNode_Number {
-        GraphAssembler::AddNode_534::<internal_Union_e13b5<Smi, HeapNumber>>(
+    pub unsafe fn number_max(this: *mut Self, lhs: TNodeNumber, rhs: TNodeNumber) -> TNodeNumber {
+        GraphAssembler::add_node::<Union<Smi, HeapNumber>>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_operator::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberMax(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_max(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn NumberAdd(this: *mut Self, lhs: TNode_Number, rhs: TNode_Number) -> TNode_Number {
-        GraphAssembler::AddNode_534::<internal_Union_e13b5<Smi, HeapNumber>>(
+    pub unsafe fn number_add(this: *mut Self, lhs: TNodeNumber, rhs: TNodeNumber) -> TNodeNumber {
+        GraphAssembler::add_node::<Union<Smi, HeapNumber>>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_operator::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberAdd(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_add(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn NumberSubtract(this: *mut Self, lhs: TNode_Number, rhs: TNode_Number) -> TNode_Number {
-        GraphAssembler::AddNode_534::<internal_Union_e13b5<Smi, HeapNumber>>(
+    pub unsafe fn number_subtract(this: *mut Self, lhs: TNodeNumber, rhs: TNodeNumber) -> TNodeNumber {
+        GraphAssembler::add_node::<Union<Smi, HeapNumber>>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_operator::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberSubtract(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_subtract(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn NumberLessThan(this: *mut Self, lhs: TNode_Number, rhs: TNode_Number) -> TNode<Boolean> {
-        GraphAssembler::AddNode_534::<Boolean>(
+    pub unsafe fn number_less_than(this: *mut Self, lhs: TNodeNumber, rhs: TNodeNumber) -> TNode<Boolean> {
+        GraphAssembler::add_node::<Boolean>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_operator::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberLessThan(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_less_than(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn NumberLessThanOrEqual(this: *mut Self, lhs: TNode_Number, rhs: TNode_Number) -> TNode<Boolean> {
-        GraphAssembler::AddNode_534::<Boolean>(
+    pub unsafe fn number_less_than_or_equal(this: *mut Self, lhs: TNodeNumber, rhs: TNodeNumber) -> TNode<Boolean> {
+        GraphAssembler::add_node::<Boolean>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_operator::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberLessThanOrEqual(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_less_than_or_equal(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn NumberShiftRightLogical(this: *mut Self, lhs: TNode_Number, rhs: TNode_Number) -> TNode_Number {
-        GraphAssembler::AddNode_534::<internal_Union_e13b5<Smi, HeapNumber>>(
+    pub unsafe fn number_shift_right_logical(this: *mut Self, lhs: TNodeNumber, rhs: TNodeNumber) -> TNodeNumber {
+        GraphAssembler::add_node::<Union<Smi, HeapNumber>>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_operator::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberShiftRightLogical(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_shift_right_logical(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn NumberBitwiseAnd(this: *mut Self, lhs: TNode_Number, rhs: TNode_Number) -> TNode_Number {
-        GraphAssembler::AddNode_534::<internal_Union_e13b5<Smi, HeapNumber>>(
+    pub unsafe fn number_bitwise_and(this: *mut Self, lhs: TNodeNumber, rhs: TNodeNumber) -> TNodeNumber {
+        GraphAssembler::add_node::<Union<Smi, HeapNumber>>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_operator::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberBitwiseAnd(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_bitwise_and(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn NumberBitwiseOr(this: *mut Self, lhs: TNode_Number, rhs: TNode_Number) -> TNode_Number {
-        GraphAssembler::AddNode_534::<internal_Union_e13b5<Smi, HeapNumber>>(
+    pub unsafe fn number_bitwise_or(this: *mut Self, lhs: TNodeNumber, rhs: TNodeNumber) -> TNodeNumber {
+        GraphAssembler::add_node::<Union<Smi, HeapNumber>>(
             this as *mut GraphAssembler,
-            TFGraph::compiler_NewNode_Operator_ptr_T_T_70_92d01::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_operator::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberBitwiseOr(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_bitwise_or(Self::simplified(this)),
                 lhs,
                 rhs,
             ),
         )
     }
 
-    pub unsafe fn StringSubstring(
+    pub unsafe fn string_substring(
         this: *mut Self,
-        string: TNode<String_>,
-        from: TNode_Number,
-        to: TNode_Number,
-    ) -> TNode<String_> {
-        GraphAssembler::AddNode_534::<String_>(
+        string: TNode<String>,
+        from: TNodeNumber,
+        to: TNodeNumber,
+    ) -> TNode<String> {
+        GraphAssembler::add_node::<String>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_TNode_Number_T_Effect_Control_70::<
-                String_,
-                internal_Union_e13b5<Smi, HeapNumber>,
-            >(
+            TFGraph::new_node_number::<String, Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::StringSubstring(Self::simplified(this)),
+                SimplifiedOperatorBuilder::string_substring(Self::simplified(this)),
                 string,
                 from,
                 to,
@@ -2323,56 +5313,56 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn ObjectIsCallable(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        GraphAssembler::AddNode_534::<Boolean>(
+    pub unsafe fn object_is_callable(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        GraphAssembler::add_node::<Boolean>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_70::<Object>(
+            TFGraph::new_node_operator_t_node::<Object>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::ObjectIsCallable(Self::simplified(this)),
+                SimplifiedOperatorBuilder::object_is_callable(Self::simplified(this)),
                 value,
             ),
         )
     }
 
-    pub unsafe fn ObjectIsSmi(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        GraphAssembler::AddNode_534::<Boolean>(
+    pub unsafe fn object_is_smi(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        GraphAssembler::add_node::<Boolean>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_70::<Object>(
+            TFGraph::new_node_operator_t_node::<Object>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::ObjectIsSmi(Self::simplified(this)),
+                SimplifiedOperatorBuilder::object_is_smi(Self::simplified(this)),
                 value,
             ),
         )
     }
 
-    pub unsafe fn ObjectIsUndetectable(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        GraphAssembler::AddNode_534::<Boolean>(
+    pub unsafe fn object_is_undetectable(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        GraphAssembler::add_node::<Boolean>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_70::<Object>(
+            TFGraph::new_node_operator_t_node::<Object>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::ObjectIsUndetectable(Self::simplified(this)),
+                SimplifiedOperatorBuilder::object_is_undetectable(Self::simplified(this)),
                 value,
             ),
         )
     }
 
-    pub unsafe fn BooleanNot(this: *mut Self, cond: *mut Node) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn boolean_not(this: *mut Self, cond: *mut Node) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::BooleanNot(Self::simplified(this)),
+                SimplifiedOperatorBuilder::boolean_not(Self::simplified(this)),
                 cond,
             ),
         )
     }
 
-    pub unsafe fn CheckSmi(this: *mut Self, value: *mut Node, feedback: *const FeedbackSource) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn check_smi(this: *mut Self, value: *mut Node, feedback: *const FeedbackSource) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), feedback),
+                SimplifiedOperatorBuilder::check_smi(Self::simplified(this), feedback),
                 value,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -2380,16 +5370,16 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn CheckNumberFitsInt32(
+    pub unsafe fn check_number_fits_int32(
         this: *mut Self,
         value: *mut Node,
         feedback: *const FeedbackSource,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::CheckNumberFitsInt32(Self::simplified(this), feedback),
+                SimplifiedOperatorBuilder::check_number_fits_int32(Self::simplified(this), feedback),
                 value,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -2397,12 +5387,12 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn CheckNumber(this: *mut Self, value: *mut Node, feedback: *const FeedbackSource) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn check_number(this: *mut Self, value: *mut Node, feedback: *const FeedbackSource) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::CheckNumber(Self::simplified(this), feedback),
+                SimplifiedOperatorBuilder::check_number(Self::simplified(this), feedback),
                 value,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -2410,17 +5400,17 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn CheckIf(
+    pub unsafe fn check_if(
         this: *mut Self,
         cond: *mut Node,
         reason: DeoptimizeReason,
         feedback: *const FeedbackSource,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::CheckIf(Self::simplified(this), reason, feedback),
+                SimplifiedOperatorBuilder::check_if(Self::simplified(this), reason, feedback),
                 cond,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -2428,20 +5418,20 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn Assert(
+    pub unsafe fn assert(
         this: *mut Self,
         cond: *mut Node,
         condition_string: *const i8,
         file: *const i8,
         line: i32,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                CommonOperatorBuilder::Assert(
+                CommonOperatorBuilder::assert(
                     GraphAssembler::common(this as *const GraphAssembler),
-                    branch_semantics::kJS,
+                    BranchSemantics::JS,
                     condition_string,
                     file,
                     line,
@@ -2453,20 +5443,20 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn Assert_TNode_Word32T(
+    pub unsafe fn assert_word32_t(
         this: *mut Self,
         cond: TNode<Word32T>,
         condition_string: *const i8,
         file: *const i8,
         line: i32,
     ) {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_Effect_Control_70::<Word32T>(
+            TFGraph::new_node_effect_t_node_control::<Word32T>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                CommonOperatorBuilder::Assert(
+                CommonOperatorBuilder::assert(
                     GraphAssembler::common(this as *const GraphAssembler),
-                    branch_semantics::kMachine,
+                    BranchSemantics::Machine,
                     condition_string,
                     file,
                     line,
@@ -2478,80 +5468,80 @@ impl JSGraphAssembler {
         );
     }
 
-    pub unsafe fn DetachContextCell(
+    pub unsafe fn detach_context_cell(
         this: *mut Self,
         context: TNode<Object>,
         new_value: TNode<Object>,
         index: i32,
         frame_state: FrameState,
     ) {
-        GraphAssembler::AddNode_534::<Object>(
+        GraphAssembler::add_node::<Object>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_TNode_Object::<Object>(
+            TFGraph::new_node_t_node_object::<Object>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                JSOperatorBuilder::DetachContextCell(Self::javascript(this), index),
+                JSOperatorBuilder::detach_context_cell(Self::javascript(this), index),
                 context,
                 new_value,
-                Self::NoContextConstant(this),
-                frame_state.base.base.to_Node_ptr(),
+                Self::no_context_constant(this),
+                frame_state.base.base.to_node_ptr(),
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
             ),
         );
     }
 
-    pub unsafe fn NumberIsFloat64Hole(this: *mut Self, value: TNode_Number) -> TNode<Boolean> {
-        GraphAssembler::AddNode_534::<Boolean>(
+    pub unsafe fn number_is_float64_hole(this: *mut Self, value: TNodeNumber) -> TNode<Boolean> {
+        GraphAssembler::add_node::<Boolean>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_70::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_operator_t_node::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::NumberIsFloat64Hole(Self::simplified(this)),
+                SimplifiedOperatorBuilder::number_is_float64_hole(Self::simplified(this)),
                 value,
             ),
         )
     }
 
-    pub unsafe fn ToBoolean(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
-        GraphAssembler::AddNode_534::<Boolean>(
+    pub unsafe fn to_boolean(this: *mut Self, value: TNode<Object>) -> TNode<Boolean> {
+        GraphAssembler::add_node::<Boolean>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_70::<Object>(
+            TFGraph::new_node_operator_t_node::<Object>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::ToBoolean(Self::simplified(this)),
+                SimplifiedOperatorBuilder::to_boolean(Self::simplified(this)),
                 value,
             ),
         )
     }
 
-    pub unsafe fn ConvertTaggedHoleToUndefined(this: *mut Self, value: TNode<Object>) -> TNode<Object> {
-        GraphAssembler::AddNode_534::<Object>(
+    pub unsafe fn convert_tagged_hole_to_undefined(this: *mut Self, value: TNode<Object>) -> TNode<Object> {
+        GraphAssembler::add_node::<Object>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_70::<Object>(
+            TFGraph::new_node_operator_t_node::<Object>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::ConvertTaggedHoleToUndefined(Self::simplified(this)),
+                SimplifiedOperatorBuilder::convert_tagged_hole_to_undefined(Self::simplified(this)),
                 value,
             ),
         )
     }
 
-    pub unsafe fn MaybeGrowFastElements(
+    pub unsafe fn maybe_grow_fast_elements(
         this: *mut Self,
         kind: ElementsKind,
         feedback: *const FeedbackSource,
         array: TNode<JSArray>,
         elements: TNode<FixedArrayBase>,
-        index_needed: TNode_Number,
-        old_length: TNode_Number,
+        index_needed: TNodeNumber,
+        old_length: TNodeNumber,
     ) -> TNode<FixedArrayBase> {
-        let mode: GrowFastElementsMode = if IsDoubleElementsKind(kind) {
-            grow_fast_elements_mode::kDoubleElements
+        let mode: GrowFastElementsMode = if is_double_elements_kind(kind) {
+            GrowFastElementsMode::DoubleElements
         } else {
-            grow_fast_elements_mode::kSmiOrObjectElements
+            GrowFastElementsMode::SmiOrObjectElements
         };
-        GraphAssembler::AddNode_534::<FixedArrayBase>(
+        GraphAssembler::add_node::<FixedArrayBase>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_TNode_JSArray_b88b(
+            TFGraph::new_node_fixed_array_base(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::MaybeGrowFastElements(Self::simplified(this), mode, feedback),
+                SimplifiedOperatorBuilder::maybe_grow_fast_elements(Self::simplified(this), mode, feedback),
                 array,
                 elements,
                 index_needed,
@@ -2562,12 +5552,12 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn DoubleArrayMax(this: *mut Self, array: TNode<JSArray>) -> TNode<Object> {
-        GraphAssembler::AddNode_534::<Object>(
+    pub unsafe fn double_array_max(this: *mut Self, array: TNode<JSArray>) -> TNode<Object> {
+        GraphAssembler::add_node::<Object>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_Effect_Control_70::<JSArray>(
+            TFGraph::new_node_effect_t_node_control::<JSArray>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::DoubleArrayMax(Self::simplified(this)),
+                SimplifiedOperatorBuilder::double_array_max(Self::simplified(this)),
                 array,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -2575,12 +5565,12 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn DoubleArrayMin(this: *mut Self, array: TNode<JSArray>) -> TNode<Object> {
-        GraphAssembler::AddNode_534::<Object>(
+    pub unsafe fn double_array_min(this: *mut Self, array: TNode<JSArray>) -> TNode<Object> {
+        GraphAssembler::add_node::<Object>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_Effect_Control_70::<JSArray>(
+            TFGraph::new_node_effect_t_node_control::<JSArray>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::DoubleArrayMin(Self::simplified(this)),
+                SimplifiedOperatorBuilder::double_array_min(Self::simplified(this)),
                 array,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -2588,12 +5578,12 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn StringCharCodeAt(this: *mut Self, string: TNode<String_>, position: TNode_Number) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn string_char_code_at(this: *mut Self, string: TNode<String>, position: TNodeNumber) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_T_Effect_Control_70::<String_, internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_t_node_effect::<String, Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::StringCharCodeAt(Self::simplified(this)),
+                SimplifiedOperatorBuilder::string_char_code_at(Self::simplified(this)),
                 string,
                 position,
                 GraphAssembler::effect(this as *const GraphAssembler),
@@ -2602,12 +5592,12 @@ impl JSGraphAssembler {
         )
     }
 
-    pub unsafe fn StringFromSingleCharCode(this: *mut Self, code: TNode_Number) -> TNode<String_> {
-        GraphAssembler::AddNode_534::<String_>(
+    pub unsafe fn string_from_single_char_code(this: *mut Self, code: TNodeNumber) -> TNode<String> {
+        GraphAssembler::add_node::<String>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_70::<internal_Union_e13b5<Smi, HeapNumber>>(
+            TFGraph::new_node_operator_t_node::<Union<Smi, HeapNumber>>(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::StringFromSingleCharCode(Self::simplified(this)),
+                SimplifiedOperatorBuilder::string_from_single_char_code(Self::simplified(this)),
                 code,
             ),
         )
@@ -2617,193 +5607,184 @@ impl JSGraphAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBufferViewAccessBuilder {
-    pub assembler_: *mut JSGraphAssembler,
-    pub instance_type_: InstanceType,
-    pub candidates_: set_u8,
-}
-
-impl rt::Destroy for ArrayBufferViewAccessBuilder {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayBufferViewAccessBuilder) { ArrayBufferViewAccessBuilder::dtor(this) }
+    pub assembler: *mut JSGraphAssembler,
+    pub instance_type: InstanceType,
+    pub candidates: SetElementsKind,
 }
 
 impl ArrayBufferViewAccessBuilder {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { set_u8::__Cr_dtor_92975(&raw mut (*this).candidates_); }
+    pub unsafe fn destroy(this: *mut Self) { SetElementsKind::destroy_2(&raw mut (*this).candidates); }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         assembler: *mut JSGraphAssembler,
         instance_type: InstanceType,
-        candidates: *mut set_u8,
+        candidates: *mut SetElementsKind,
     ) {
-        (*this).assembler_ = assembler;
-        (*this).instance_type_ = instance_type;
-        set_u8::ctor_T(&raw mut (*this).candidates_, candidates);
+        (*this).assembler = assembler;
+        (*this).instance_type = instance_type;
+        SetElementsKind::construct_move(&raw mut (*this).candidates, candidates);
         // TODO(v8:11111): Optimize for JS_RAB_GSAB_DATA_VIEW_TYPE too.
     }
 
     #[inline]
     pub unsafe fn maybe_rab_gsab(this: *const Self) -> bool {
-        if set_u8::__Cr_empty_const_bcfa1(&raw const (*this).candidates_) {
+        if SetElementsKind::empty(&raw const (*this).candidates) {
             return true;
         }
-        !base_all_of_set_ElementsKind_Lambda_set_ElementsKind_ref_Lambda_ref_98_1a108(
-            &raw const (*this).candidates_,
-            &ArrayBufferViewAccessBuilder_maybe_rab_gsab_Lambda { _empty: 0 },
-        )
+        !all_of::<MaybeRabGsabClosure>(&raw const (*this).candidates, &MaybeRabGsabClosure { _empty: 0 })
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_maybe_rab_gsab_Lambda {
+pub struct MaybeRabGsabClosure {
     pub _empty: u8,
 }
 
-impl ArrayBufferViewAccessBuilder_maybe_rab_gsab_Lambda {
+impl MaybeRabGsabClosure {
     #[inline]
-    pub unsafe fn call_ElementsKind(this: *const Self, e: ElementsKind) -> bool { !IsRabGsabTypedArrayElementsKind(e) }
+    pub unsafe fn call(this: *const Self, e: ElementsKind) -> bool { !is_rab_gsab_typed_array_elements_kind(e) }
 }
 
 impl ArrayBufferViewAccessBuilder {
     #[inline]
-    pub unsafe fn TryComputeStaticElementShift(this: *mut Self) -> __Cr_optional_15d95<i32> {
-        if (*this).instance_type_ == instance_types::JS_DATA_VIEW_TYPE {
-            return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(0);
+    pub unsafe fn try_compute_static_element_shift(this: *mut Self) -> optional<i32> {
+        if (*this).instance_type == instance_types::JS_DATA_VIEW_TYPE {
+            return optional::from_v(0);
         }
-        if set_u8::__Cr_empty_const_bcfa1(&raw const (*this).candidates_) {
-            return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
+        if SetElementsKind::empty(&raw const (*this).candidates) {
+            return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        let shift = ElementsKindToShiftSize(*__tree_const_iterator_u8_7503::__Cr_op_deref_const_d92db(
-            &set_u8::__Cr_begin_23251::<__Cr___tree_node_51565<u8>>(&raw mut (*this).candidates_),
+        let shift = elements_kind_to_shift_size(*TreeConstIteratorElementsKind::deref::<ElementsKind>(
+            &SetElementsKind::begin_2(&raw mut (*this).candidates),
         ));
-        if !base_all_of_set_ElementsKind_Lambda_set_ElementsKind_ref_Lambda_ref_98_71608(
-            &raw const (*this).candidates_,
-            &ArrayBufferViewAccessBuilder_TryComputeStaticElementShift_Lambda { shift },
+        if !all_of::<TryComputeStaticElementShiftClosure>(
+            &raw const (*this).candidates,
+            &TryComputeStaticElementShiftClosure { shift },
         ) {
-            return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
+            return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(shift)
+        optional::from_v(shift)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_TryComputeStaticElementShift_Lambda {
+pub struct TryComputeStaticElementShiftClosure {
     pub shift: i32,
 }
 
-impl ArrayBufferViewAccessBuilder_TryComputeStaticElementShift_Lambda {
+impl TryComputeStaticElementShiftClosure {
     #[inline]
-    pub unsafe fn call_ElementsKind(this: *const Self, e: ElementsKind) -> bool {
-        ElementsKindToShiftSize(e) == (*this).shift
-    }
+    pub unsafe fn call(this: *const Self, e: ElementsKind) -> bool { elements_kind_to_shift_size(e) == (*this).shift }
 }
 
 impl ArrayBufferViewAccessBuilder {
     #[inline]
-    pub unsafe fn TryComputeStaticElementSize(this: *mut Self) -> __Cr_optional_15d95<i32> {
-        if (*this).instance_type_ == instance_types::JS_DATA_VIEW_TYPE {
-            return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(1);
+    pub unsafe fn try_compute_static_element_size(this: *mut Self) -> optional<i32> {
+        if (*this).instance_type == instance_types::JS_DATA_VIEW_TYPE {
+            return optional::from_v(1);
         }
-        if set_u8::__Cr_empty_const_bcfa1(&raw const (*this).candidates_) {
-            return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
+        if SetElementsKind::empty(&raw const (*this).candidates) {
+            return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        let size = ElementsKindToByteSize(*__tree_const_iterator_u8_7503::__Cr_op_deref_const_d92db(
-            &set_u8::__Cr_begin_23251::<__Cr___tree_node_51565<u8>>(&raw mut (*this).candidates_),
+        let size = elements_kind_to_byte_size(*TreeConstIteratorElementsKind::deref::<ElementsKind>(
+            &SetElementsKind::begin_2(&raw mut (*this).candidates),
         ));
-        if !base_all_of_set_ElementsKind_Lambda_set_ElementsKind_ref_Lambda_ref_98_bc39d(
-            &raw const (*this).candidates_,
-            &ArrayBufferViewAccessBuilder_TryComputeStaticElementSize_Lambda { size },
+        if !all_of::<TryComputeStaticElementSizeClosure>(
+            &raw const (*this).candidates,
+            &TryComputeStaticElementSizeClosure { size },
         ) {
-            return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
+            return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(size)
+        optional::from_v(size)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_TryComputeStaticElementSize_Lambda {
+pub struct TryComputeStaticElementSizeClosure {
     pub size: i32,
 }
 
-impl ArrayBufferViewAccessBuilder_TryComputeStaticElementSize_Lambda {
+impl TryComputeStaticElementSizeClosure {
     #[inline]
-    pub unsafe fn call_ElementsKind(this: *const Self, e: ElementsKind) -> bool {
-        ElementsKindToByteSize(e) == (*this).size
-    }
+    pub unsafe fn call(this: *const Self, e: ElementsKind) -> bool { elements_kind_to_byte_size(e) == (*this).size }
 }
 
 impl ArrayBufferViewAccessBuilder {
     #[inline]
-    pub unsafe fn BuildLength(
+    pub unsafe fn build_length(
         this: *mut Self,
         mut view: TNode<JSArrayBufferView>,
         mut context: TNode<Context>,
     ) -> TNode<UintPtrT> {
-        let a = (*this).assembler_;
+        let a = (*this).assembler;
         // Case 1: Normal (backed by AB/SAB) or non-length tracking backed by GSAB
         // (can't go oob once constructed)
-        let mut GsabFixedOrNormal =
-            ArrayBufferViewAccessBuilder_BuildLength_Lambda_629 { this_: this, view: &raw mut view, a };
+        let mut gsab_fixed_or_normal =
+            ArrayBufferViewAccessBuilderBuildLengthClosure { this_: this, view: &raw mut view, a };
         // If we statically know we cannot have rab/gsab backed, we can simply
         // load from the view.
         if !Self::maybe_rab_gsab(this) {
-            return ArrayBufferViewAccessBuilder_BuildLength_Lambda_629::call(&raw const GsabFixedOrNormal);
+            return ArrayBufferViewAccessBuilderBuildLengthClosure::call(&raw const gsab_fixed_or_normal);
         }
         // Otherwise, we need to generate the checks for the view's bitfield.
-        let bitfield = JSGraphAssembler::EnterMachineGraph::<Word32T, Word32T>(
+        let bitfield = JSGraphAssembler::enter_machine_graph::<Word32T, Word32T>(
             a,
-            JSGraphAssembler::LoadField_TNode_HeapObject::<Word32T>(
+            JSGraphAssembler::load_field::<Word32T>(
                 a,
-                &AccessBuilder::ForJSArrayBufferViewBitField(),
-                TNode::<HeapObject>::new_T::<JSArrayBufferView>(view),
+                &AccessBuilder::for_js_array_buffer_view_bit_field(),
+                TNode::<HeapObject>::from_t_node_js_array_buffer_view(view),
             ),
-            UseInfo::TruncatingWord32(),
+            UseInfo::truncating_word32(),
         );
-        let length_tracking_bit = GraphAssembler::Word32And(
+        let length_tracking_bit = GraphAssembler::word32_and(
             a as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_79adf(bitfield),
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<Uint32T>(GraphAssembler::Uint32Constant(
+            SloppyTNode::<Word32T>::from_t_node(bitfield),
+            SloppyTNode::<Word32T>::from_t_node_2::<Uint32T>(GraphAssembler::uint32_constant(
                 a as *mut GraphAssembler,
-                JSArrayBufferView::kIsLengthTracking,
+                JSArrayBufferViewFlag::IsLengthTracking as u32,
             )),
         );
-        let mut backed_by_rab_bit = GraphAssembler::Word32And(
+        let mut backed_by_rab_bit = GraphAssembler::word32_and(
             a as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_79adf(bitfield),
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<Uint32T>(GraphAssembler::Uint32Constant(
+            SloppyTNode::<Word32T>::from_t_node(bitfield),
+            SloppyTNode::<Word32T>::from_t_node_2::<Uint32T>(GraphAssembler::uint32_constant(
                 a as *mut GraphAssembler,
-                JSArrayBufferView::kIsBackedByRab,
+                JSArrayBufferViewFlag::IsBackedByRab as u32,
             )),
         );
         // Load the underlying buffer.
-        let mut buffer = JSGraphAssembler::LoadField_TNode_HeapObject::<HeapObject>(
+        let mut buffer = JSGraphAssembler::load_field::<HeapObject>(
             a,
-            &AccessBuilder::ForJSArrayBufferViewBuffer(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(view),
+            &AccessBuilder::for_js_array_buffer_view_buffer(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(view),
         );
         // Compute the element size.
-        let mut size_opt = Self::TryComputeStaticElementSize(this);
-        let mut element_size: TNode<Uint32T> = if size_opt.__Cr_to_bool_const_b2e93() {
-            GraphAssembler::Uint32Constant(
+        let mut size_opt = Self::try_compute_static_element_size(this);
+        let mut element_size: TNode<Uint32T> = if size_opt.to_bool() {
+            GraphAssembler::uint32_constant(
                 a as *mut GraphAssembler,
-                *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut size_opt) as u32,
+                *optional::<i32>::deref_mut(&raw mut size_opt) as u32,
             )
         } else {
-            let typed_array_map = JSGraphAssembler::LoadField_TNode_HeapObject::<Map>(
+            let typed_array_map = JSGraphAssembler::load_field::<Map>(
                 a,
-                &AccessBuilder::ForMap(kNoWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
-                TNode::<HeapObject>::new_T::<JSArrayBufferView>(view),
+                &AccessBuilder::for_map(
+                    WriteBarrierKind::NoWriteBarrier,
+                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                ),
+                TNode::<HeapObject>::from_t_node_js_array_buffer_view(view),
             );
-            let elements_kind = JSGraphAssembler::LoadElementsKind(a, typed_array_map);
-            JSGraphAssembler::LookupByteSizeForElementsKind(a, elements_kind)
+            let elements_kind = JSGraphAssembler::load_elements_kind(a, typed_array_map);
+            JSGraphAssembler::lookup_byte_size_for_elements_kind(a, elements_kind)
         };
         // 2) Fixed length backed by RAB (can go oob once constructed)
-        let mut RabFixed = ArrayBufferViewAccessBuilder_BuildLength_Lambda_678 {
+        let mut rab_fixed = ArrayBufferViewAccessBuilderBuildLengthClosure_2 {
             this_: this,
             view: &raw mut view,
             buffer: &raw mut buffer,
@@ -2811,7 +5792,7 @@ impl ArrayBufferViewAccessBuilder {
             element_size: &raw mut element_size,
         };
         // 3) Length-tracking backed by RAB (JSArrayBuffer stores the length)
-        let mut RabTracking = ArrayBufferViewAccessBuilder_BuildLength_Lambda_700 {
+        let mut rab_tracking = ArrayBufferViewAccessBuilderBuildLengthClosure_3 {
             this_: this,
             buffer: &raw mut buffer,
             view: &raw mut view,
@@ -2819,7 +5800,7 @@ impl ArrayBufferViewAccessBuilder {
             element_size: &raw mut element_size,
         };
         // 4) Length-tracking backed by GSAB (BackingStore stores the length)
-        let mut GsabTracking = ArrayBufferViewAccessBuilder_BuildLength_Lambda_724 {
+        let mut gsab_tracking = ArrayBufferViewAccessBuilderBuildLengthClosure_4 {
             a,
             buffer: &raw mut buffer,
             context: &raw mut context,
@@ -2828,83 +5809,86 @@ impl ArrayBufferViewAccessBuilder {
             element_size: &raw mut element_size,
         };
         {
-            rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-            rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), a, length_tracking_bit);
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<
-                { PhiMachineRepresentationOf_UintPtrT },
-            >(JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(t_1.live(), {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_f0f51(
-                        t_2.p(),
-                        ArrayBufferViewAccessBuilder_BuildLength_Lambda_752 {
-                            a,
-                            backed_by_rab_bit: &raw mut backed_by_rab_bit,
-                            RabTracking: &raw mut RabTracking,
-                            GsabTracking: &raw mut GsabTracking,
-                        },
-                    );
-                    t_2.live()
-                }),
-                {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_311f6(
-                        t_3.p(),
-                        ArrayBufferViewAccessBuilder_BuildLength_Lambda_758 {
-                            a,
-                            backed_by_rab_bit: &raw mut backed_by_rab_bit,
-                            RabFixed: &raw mut RabFixed,
-                            GsabFixedOrNormal: &raw mut GsabFixedOrNormal,
-                        },
-                    );
-                    t_3.live()
-                },
-            ))
+            rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+            rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+            rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+            JSGraphAssembler::machine_select_if::<UintPtrT>(t.p(), a, length_tracking_bit);
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::else_(
+                    JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_7>(
+                            t_2.p(),
+                            ArrayBufferViewAccessBuilderBuildLengthClosure_7 {
+                                a,
+                                backed_by_rab_bit: &raw mut backed_by_rab_bit,
+                                rab_tracking: &raw mut rab_tracking,
+                                gsab_tracking: &raw mut gsab_tracking,
+                            },
+                        );
+                        t_2.live()
+                    }),
+                    {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_8>(
+                            t_3.p(),
+                            ArrayBufferViewAccessBuilderBuildLengthClosure_8 {
+                                a,
+                                backed_by_rab_bit: &raw mut backed_by_rab_bit,
+                                rab_fixed: &raw mut rab_fixed,
+                                gsab_fixed_or_normal: &raw mut gsab_fixed_or_normal,
+                            },
+                        );
+                        t_3.live()
+                    },
+                ),
+            )
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_629 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure {
     pub this_: *mut ArrayBufferViewAccessBuilder,
     pub view: *mut TNode<JSArrayBufferView>,
     pub a: *mut JSGraphAssembler,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_629 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        let byte_length = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let byte_length = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteLength(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_length(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
-        let mut size_opt = ArrayBufferViewAccessBuilder::TryComputeStaticElementSize((*this).this_);
-        if size_opt.__Cr_to_bool_const_b2e93() {
-            GraphAssembler::UintPtrDiv(
+        let mut size_opt = ArrayBufferViewAccessBuilder::try_compute_static_element_size((*this).this_);
+        if size_opt.to_bool() {
+            GraphAssembler::uint_ptr_div(
                 (*this).a as *mut GraphAssembler,
                 byte_length,
-                GraphAssembler::UintPtrConstant(
+                GraphAssembler::uint_ptr_constant(
                     (*this).a as *mut GraphAssembler,
-                    *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut size_opt) as usize,
+                    *optional::<i32>::deref_mut(&raw mut size_opt) as usize,
                 ),
             )
         } else {
-            let typed_array_map = JSGraphAssembler::LoadField_TNode_HeapObject::<Map>(
+            let typed_array_map = JSGraphAssembler::load_field::<Map>(
                 (*this).a,
-                &AccessBuilder::ForMap(kNoWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
-                TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
+                &AccessBuilder::for_map(
+                    WriteBarrierKind::NoWriteBarrier,
+                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                ),
+                TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
             );
-            let elements_kind = JSGraphAssembler::LoadElementsKind((*this).a, typed_array_map);
-            let element_size = JSGraphAssembler::LookupByteSizeForElementsKind((*this).a, elements_kind);
-            GraphAssembler::UintPtrDiv(
+            let elements_kind = JSGraphAssembler::load_elements_kind((*this).a, typed_array_map);
+            let element_size = JSGraphAssembler::lookup_byte_size_for_elements_kind((*this).a, elements_kind);
+            GraphAssembler::uint_ptr_div(
                 (*this).a as *mut GraphAssembler,
                 byte_length,
-                GraphAssembler::ChangeUint32ToUintPtr(
+                GraphAssembler::change_uint32_to_uint_ptr(
                     (*this).a as *mut GraphAssembler,
-                    SloppyTNode::<Uint32T>::internal_new_T_456_79adf(element_size),
+                    SloppyTNode::<Uint32T>::from_t_node(element_size),
                 ),
             )
         }
@@ -2913,7 +5897,7 @@ impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_629 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_678 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_2 {
     pub this_: *mut ArrayBufferViewAccessBuilder,
     pub view: *mut TNode<JSArrayBufferView>,
     pub buffer: *mut TNode<HeapObject>,
@@ -2921,67 +5905,67 @@ pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_678 {
     pub element_size: *mut TNode<Uint32T>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_678 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        let mut unchecked_byte_length = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let mut unchecked_byte_length = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteLength(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_length(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
-        let underlying_byte_length = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let underlying_byte_length = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferByteLength(),
+            &AccessBuilder::for_js_array_buffer_byte_length(),
             *(*this).buffer,
-            &UseInfo::Word(),
+            &UseInfo::word(),
         );
-        let byte_offset = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let byte_offset = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteOffset(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_offset(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
         let byte_length: TNode<UintPtrT> = {
-            rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-            rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            JSGraphAssembler::MachineSelectIf_UintPtrT(
-                t_1.p(),
+            rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+            rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+            rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+            JSGraphAssembler::machine_select_if::<UintPtrT>(
+                t.p(),
                 (*this).a,
-                TNode::<Word32T>::new_T::<BoolT>(GraphAssembler::UintPtrLessThanOrEqual(
+                TNode::<Word32T>::from_t_node(GraphAssembler::uint_ptr_less_than_or_equal(
                     (*this).a as *mut GraphAssembler,
-                    GraphAssembler::UintPtrAdd((*this).a as *mut GraphAssembler, byte_offset, unchecked_byte_length),
+                    GraphAssembler::uint_ptr_add((*this).a as *mut GraphAssembler, byte_offset, unchecked_byte_length),
                     underlying_byte_length,
                 )),
             );
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<
-                { PhiMachineRepresentationOf_UintPtrT },
-            >(JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(t_1.live(), {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_8869d(
-                        t_2.p(),
-                        ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_693 {
-                            unchecked_byte_length: &raw mut unchecked_byte_length,
-                        },
-                    );
-                    t_2.live()
-                }),
-                {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_f1149(
-                        t_3.p(),
-                        ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_694 { a: (*this).a },
-                    );
-                    t_3.live()
-                },
-            ))
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::else_(
+                    JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_9>(
+                            t_2.p(),
+                            ArrayBufferViewAccessBuilderBuildLengthClosure_9 {
+                                unchecked_byte_length: &raw mut unchecked_byte_length,
+                            },
+                        );
+                        t_2.live()
+                    }),
+                    {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_10>(
+                            t_3.p(),
+                            ArrayBufferViewAccessBuilderBuildLengthClosure_10 { a: (*this).a },
+                        );
+                        t_3.live()
+                    },
+                ),
+            )
         };
-        GraphAssembler::UintPtrDiv(
+        GraphAssembler::uint_ptr_div(
             (*this).a as *mut GraphAssembler,
             byte_length,
-            GraphAssembler::ChangeUint32ToUintPtr(
+            GraphAssembler::change_uint32_to_uint_ptr(
                 (*this).a as *mut GraphAssembler,
-                SloppyTNode::<Uint32T>::internal_new_T_456_79adf(*(*this).element_size),
+                SloppyTNode::<Uint32T>::from_t_node(*(*this).element_size),
             ),
         )
     }
@@ -2989,31 +5973,31 @@ impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_678 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_693 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_9 {
     pub unchecked_byte_length: *mut TNode<UintPtrT>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_693 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_9 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> { *(*this).unchecked_byte_length }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_694 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_10 {
     pub a: *mut JSGraphAssembler,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_694 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_10 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        GraphAssembler::UintPtrConstant((*this).a as *mut GraphAssembler, 0)
+        GraphAssembler::uint_ptr_constant((*this).a as *mut GraphAssembler, 0)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_700 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_3 {
     pub this_: *mut ArrayBufferViewAccessBuilder,
     pub buffer: *mut TNode<HeapObject>,
     pub view: *mut TNode<JSArrayBufferView>,
@@ -3021,96 +6005,94 @@ pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_700 {
     pub element_size: *mut TNode<Uint32T>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_700 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        let mut byte_length = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let mut byte_length = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferByteLength(),
+            &AccessBuilder::for_js_array_buffer_byte_length(),
             *(*this).buffer,
-            &UseInfo::Word(),
+            &UseInfo::word(),
         );
-        let mut byte_offset = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let mut byte_offset = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteOffset(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_offset(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
         {
-            rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-            rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            JSGraphAssembler::MachineSelectIf_UintPtrT(
-                t_1.p(),
+            rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+            rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+            rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+            JSGraphAssembler::machine_select_if::<UintPtrT>(
+                t.p(),
                 (*this).a,
-                GraphAssembler::Word32And(
+                GraphAssembler::word32_and(
                     (*this).a as *mut GraphAssembler,
-                    SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::UintPtrLessThanOrEqual(
+                    SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint_ptr_less_than_or_equal(
                         (*this).a as *mut GraphAssembler,
                         byte_length,
-                        GraphAssembler::UintPtrConstant(
+                        GraphAssembler::uint_ptr_constant(
                             (*this).a as *mut GraphAssembler,
-                            JSArrayBuffer::kMaxByteLength,
+                            JSArrayBuffer::MAX_BYTE_LENGTH,
                         ),
                     )),
-                    SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::UintPtrLessThanOrEqual(
+                    SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint_ptr_less_than_or_equal(
                         (*this).a as *mut GraphAssembler,
                         byte_offset,
                         byte_length,
                     )),
                 ),
             );
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<
-                { PhiMachineRepresentationOf_UintPtrT },
-            >(JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::ExpectTrue(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                    JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(
-                        t_1.live(),
-                        {
-                            __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_f982b(
-                                t_2.p(),
-                                ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_713 {
-                                    a: (*this).a,
-                                    byte_length: &raw mut byte_length,
-                                    byte_offset: &raw mut byte_offset,
-                                    element_size: (*this).element_size,
-                                },
-                            );
-                            t_2.live()
-                        },
-                    ),
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::expect_true(JSGraphAssemblerIfBuilder1::<
+                    UintPtrT,
+                    Word32T,
+                >::else_(
+                    JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_5>(
+                            t_2.p(),
+                            ArrayBufferViewAccessBuilderBuildLengthClosure_5 {
+                                a: (*this).a,
+                                byte_length: &raw mut byte_length,
+                                byte_offset: &raw mut byte_offset,
+                                element_size: (*this).element_size,
+                            },
+                        );
+                        t_2.live()
+                    }),
                     {
-                        __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_244ec(
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_11>(
                             t_3.p(),
-                            ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_718 { a: (*this).a },
+                            ArrayBufferViewAccessBuilderBuildLengthClosure_11 { a: (*this).a },
                         );
                         t_3.live()
                     },
-                ),
-            ))
+                )),
+            )
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_713 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_5 {
     pub a: *mut JSGraphAssembler,
     pub byte_length: *mut TNode<UintPtrT>,
     pub byte_offset: *mut TNode<UintPtrT>,
     pub element_size: *mut TNode<Uint32T>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_713 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_5 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
         // length = floor((byte_length - byte_offset) / element_size)
-        GraphAssembler::UintPtrDiv(
+        GraphAssembler::uint_ptr_div(
             (*this).a as *mut GraphAssembler,
-            GraphAssembler::UintPtrSub((*this).a as *mut GraphAssembler, *(*this).byte_length, *(*this).byte_offset),
-            GraphAssembler::ChangeUint32ToUintPtr(
+            GraphAssembler::uint_ptr_sub((*this).a as *mut GraphAssembler, *(*this).byte_length, *(*this).byte_offset),
+            GraphAssembler::change_uint32_to_uint_ptr(
                 (*this).a as *mut GraphAssembler,
-                SloppyTNode::<Uint32T>::internal_new_T_456_79adf(*(*this).element_size),
+                SloppyTNode::<Uint32T>::from_t_node(*(*this).element_size),
             ),
         )
     }
@@ -3118,20 +6100,20 @@ impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_713 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_718 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_11 {
     pub a: *mut JSGraphAssembler,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_718 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_11 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        GraphAssembler::UintPtrConstant((*this).a as *mut GraphAssembler, 0)
+        GraphAssembler::uint_ptr_constant((*this).a as *mut GraphAssembler, 0)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_724 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_4 {
     pub a: *mut JSGraphAssembler,
     pub buffer: *mut TNode<HeapObject>,
     pub context: *mut TNode<Context>,
@@ -3140,110 +6122,105 @@ pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_724 {
     pub element_size: *mut TNode<Uint32T>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_724 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_4 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        let temp = TNode_Number::UncheckedCast(
-            GraphAssembler::TypeGuard_T::<Object>(
+        let temp = TNodeNumber::unchecked_cast(
+            GraphAssembler::type_guard::<Object>(
                 (*this).a as *mut GraphAssembler,
-                (*TypeCache::Get()).kJSArrayBufferViewByteLengthType,
-                JSGraphAssembler::JSCallRuntime1(
+                (*TypeCache::get()).js_array_buffer_view_byte_length_type,
+                JSGraphAssembler::js_call_runtime1(
                     (*this).a,
-                    Runtime::kGrowableSharedArrayBufferByteLength,
-                    TNode::<Object>::new_T::<HeapObject>(*(*this).buffer),
+                    FunctionId::GrowableSharedArrayBufferByteLength,
+                    TNode::<Object>::from_t_node_heap_object(*(*this).buffer),
                     *(*this).context,
-                    __Cr_optional_15d95::<FrameState>::__Cr_new_nullopt_t_7c9c5(nullopt),
-                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
+                    optional::<FrameState>::from_nullopt_t(NULLOPT),
+                    <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
                 ),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         );
-        let mut byte_length = JSGraphAssembler::EnterMachineGraph::<internal_Union_e13b5<Smi, HeapNumber>, UintPtrT>(
-            (*this).a,
-            temp,
-            UseInfo::Word(),
-        );
-        let mut byte_offset = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let mut byte_length =
+            JSGraphAssembler::enter_machine_graph::<Union<Smi, HeapNumber>, UintPtrT>((*this).a, temp, UseInfo::word());
+        let mut byte_offset = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteOffset(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_offset(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
         {
-            rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-            rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            JSGraphAssembler::MachineSelectIf_UintPtrT(
-                t_1.p(),
+            rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+            rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+            rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+            JSGraphAssembler::machine_select_if::<UintPtrT>(
+                t.p(),
                 (*this).a,
-                GraphAssembler::Word32And(
+                GraphAssembler::word32_and(
                     (*this).a as *mut GraphAssembler,
-                    SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::UintPtrLessThanOrEqual(
+                    SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint_ptr_less_than_or_equal(
                         (*this).a as *mut GraphAssembler,
                         byte_length,
-                        GraphAssembler::UintPtrConstant(
+                        GraphAssembler::uint_ptr_constant(
                             (*this).a as *mut GraphAssembler,
-                            JSArrayBuffer::kMaxByteLength,
+                            JSArrayBuffer::MAX_BYTE_LENGTH,
                         ),
                     )),
-                    SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::UintPtrLessThanOrEqual(
+                    SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint_ptr_less_than_or_equal(
                         (*this).a as *mut GraphAssembler,
                         byte_offset,
                         byte_length,
                     )),
                 ),
             );
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<
-                { PhiMachineRepresentationOf_UintPtrT },
-            >(JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::ExpectTrue(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                    JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(
-                        t_1.live(),
-                        {
-                            __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_1f5e1(
-                                t_2.p(),
-                                ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_741 {
-                                    a: (*this).a,
-                                    byte_length: &raw mut byte_length,
-                                    byte_offset: &raw mut byte_offset,
-                                    element_size: (*this).element_size,
-                                },
-                            );
-                            t_2.live()
-                        },
-                    ),
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::expect_true(JSGraphAssemblerIfBuilder1::<
+                    UintPtrT,
+                    Word32T,
+                >::else_(
+                    JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_6>(
+                            t_2.p(),
+                            ArrayBufferViewAccessBuilderBuildLengthClosure_6 {
+                                a: (*this).a,
+                                byte_length: &raw mut byte_length,
+                                byte_offset: &raw mut byte_offset,
+                                element_size: (*this).element_size,
+                            },
+                        );
+                        t_2.live()
+                    }),
                     {
-                        __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_3a19f(
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_12>(
                             t_3.p(),
-                            ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_746 { a: (*this).a },
+                            ArrayBufferViewAccessBuilderBuildLengthClosure_12 { a: (*this).a },
                         );
                         t_3.live()
                     },
-                ),
-            ))
+                )),
+            )
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_741 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_6 {
     pub a: *mut JSGraphAssembler,
     pub byte_length: *mut TNode<UintPtrT>,
     pub byte_offset: *mut TNode<UintPtrT>,
     pub element_size: *mut TNode<Uint32T>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_741 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_6 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
         // length = floor((byte_length - byte_offset) / element_size)
-        GraphAssembler::UintPtrDiv(
+        GraphAssembler::uint_ptr_div(
             (*this).a as *mut GraphAssembler,
-            GraphAssembler::UintPtrSub((*this).a as *mut GraphAssembler, *(*this).byte_length, *(*this).byte_offset),
-            GraphAssembler::ChangeUint32ToUintPtr(
+            GraphAssembler::uint_ptr_sub((*this).a as *mut GraphAssembler, *(*this).byte_length, *(*this).byte_offset),
+            GraphAssembler::change_uint32_to_uint_ptr(
                 (*this).a as *mut GraphAssembler,
-                SloppyTNode::<Uint32T>::internal_new_T_456_79adf(*(*this).element_size),
+                SloppyTNode::<Uint32T>::from_t_node(*(*this).element_size),
             ),
         )
     }
@@ -3251,46 +6228,46 @@ impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_741 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_746 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_12 {
     pub a: *mut JSGraphAssembler,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_call_Lambda_746 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_12 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        GraphAssembler::UintPtrConstant((*this).a as *mut GraphAssembler, 0)
+        GraphAssembler::uint_ptr_constant((*this).a as *mut GraphAssembler, 0)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_752 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_7 {
     pub a: *mut JSGraphAssembler,
     pub backed_by_rab_bit: *mut TNode<Word32T>,
-    pub RabTracking: *mut ArrayBufferViewAccessBuilder_BuildLength_Lambda_700,
-    pub GsabTracking: *mut ArrayBufferViewAccessBuilder_BuildLength_Lambda_724,
+    pub rab_tracking: *mut ArrayBufferViewAccessBuilderBuildLengthClosure_3,
+    pub gsab_tracking: *mut ArrayBufferViewAccessBuilderBuildLengthClosure_4,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_752 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_7 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-        rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-        rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-        JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), (*this).a, *(*this).backed_by_rab_bit);
-        JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<{ PhiMachineRepresentationOf_UintPtrT }>(
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(t_1.live(), {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_1278c(
+        rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+        rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+        rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+        JSGraphAssembler::machine_select_if::<UintPtrT>(t.p(), (*this).a, *(*this).backed_by_rab_bit);
+        JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::else_(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                    function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_3>(
                         t_2.p(),
-                        *(*this).RabTracking,
+                        *(*this).rab_tracking,
                     );
                     t_2.live()
                 }),
                 {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_d4622(
+                    function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_4>(
                         t_3.p(),
-                        *(*this).GsabTracking,
+                        *(*this).gsab_tracking,
                     );
                     t_3.live()
                 },
@@ -3301,33 +6278,33 @@ impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_752 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildLength_Lambda_758 {
+pub struct ArrayBufferViewAccessBuilderBuildLengthClosure_8 {
     pub a: *mut JSGraphAssembler,
     pub backed_by_rab_bit: *mut TNode<Word32T>,
-    pub RabFixed: *mut ArrayBufferViewAccessBuilder_BuildLength_Lambda_678,
-    pub GsabFixedOrNormal: *mut ArrayBufferViewAccessBuilder_BuildLength_Lambda_629,
+    pub rab_fixed: *mut ArrayBufferViewAccessBuilderBuildLengthClosure_2,
+    pub gsab_fixed_or_normal: *mut ArrayBufferViewAccessBuilderBuildLengthClosure,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_758 {
+impl ArrayBufferViewAccessBuilderBuildLengthClosure_8 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-        rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-        rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-        JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), (*this).a, *(*this).backed_by_rab_bit);
-        JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<{ PhiMachineRepresentationOf_UintPtrT }>(
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(t_1.live(), {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_a258e(
+        rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+        rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+        rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+        JSGraphAssembler::machine_select_if::<UintPtrT>(t.p(), (*this).a, *(*this).backed_by_rab_bit);
+        JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::else_(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                    function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure_2>(
                         t_2.p(),
-                        *(*this).RabFixed,
+                        *(*this).rab_fixed,
                     );
                     t_2.live()
                 }),
                 {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_81c6d(
+                    function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildLengthClosure>(
                         t_3.p(),
-                        *(*this).GsabFixedOrNormal,
+                        *(*this).gsab_fixed_or_normal,
                     );
                     t_3.live()
                 },
@@ -3338,542 +6315,538 @@ impl ArrayBufferViewAccessBuilder_BuildLength_Lambda_758 {
 
 impl ArrayBufferViewAccessBuilder {
     #[inline]
-    pub unsafe fn BuildByteLength(
+    pub unsafe fn build_byte_length(
         this: *mut Self,
         mut view: TNode<JSArrayBufferView>,
         mut context: TNode<Context>,
     ) -> TNode<UintPtrT> {
-        let a = (*this).assembler_;
+        let a = (*this).assembler;
         // Case 1: Normal (backed by AB/SAB) or non-length tracking backed by GSAB
         // (can't go oob once constructed)
-        let mut GsabFixedOrNormal =
-            ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_773 { this_: this, view: &raw mut view };
+        let mut gsab_fixed_or_normal =
+            ArrayBufferViewAccessBuilderBuildByteLengthClosure_8 { this_: this, view: &raw mut view };
         // If we statically know we cannot have rab/gsab backed, we can simply
         // use load from the view.
         if !Self::maybe_rab_gsab(this) {
-            return ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_773::call(&raw const GsabFixedOrNormal);
+            return ArrayBufferViewAccessBuilderBuildByteLengthClosure_8::call(&raw const gsab_fixed_or_normal);
         }
         // Otherwise, we need to generate the checks for the view's bitfield.
-        let bitfield = JSGraphAssembler::EnterMachineGraph::<Word32T, Word32T>(
+        let bitfield = JSGraphAssembler::enter_machine_graph::<Word32T, Word32T>(
             a,
-            JSGraphAssembler::LoadField_TNode_HeapObject::<Word32T>(
+            JSGraphAssembler::load_field::<Word32T>(
                 a,
-                &AccessBuilder::ForJSArrayBufferViewBitField(),
-                TNode::<HeapObject>::new_T::<JSArrayBufferView>(view),
+                &AccessBuilder::for_js_array_buffer_view_bit_field(),
+                TNode::<HeapObject>::from_t_node_js_array_buffer_view(view),
             ),
-            UseInfo::TruncatingWord32(),
+            UseInfo::truncating_word32(),
         );
-        let length_tracking_bit = GraphAssembler::Word32And(
+        let length_tracking_bit = GraphAssembler::word32_and(
             a as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_79adf(bitfield),
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<Uint32T>(GraphAssembler::Uint32Constant(
+            SloppyTNode::<Word32T>::from_t_node(bitfield),
+            SloppyTNode::<Word32T>::from_t_node_2::<Uint32T>(GraphAssembler::uint32_constant(
                 a as *mut GraphAssembler,
-                JSArrayBufferView::kIsLengthTracking,
+                JSArrayBufferViewFlag::IsLengthTracking as u32,
             )),
         );
-        let mut backed_by_rab_bit = GraphAssembler::Word32And(
+        let mut backed_by_rab_bit = GraphAssembler::word32_and(
             a as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_79adf(bitfield),
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<Uint32T>(GraphAssembler::Uint32Constant(
+            SloppyTNode::<Word32T>::from_t_node(bitfield),
+            SloppyTNode::<Word32T>::from_t_node_2::<Uint32T>(GraphAssembler::uint32_constant(
                 a as *mut GraphAssembler,
-                JSArrayBufferView::kIsBackedByRab,
+                JSArrayBufferViewFlag::IsBackedByRab as u32,
             )),
         );
         // Load the underlying buffer.
-        let mut buffer = JSGraphAssembler::LoadField_TNode_HeapObject::<HeapObject>(
+        let mut buffer = JSGraphAssembler::load_field::<HeapObject>(
             a,
-            &AccessBuilder::ForJSArrayBufferViewBuffer(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(view),
+            &AccessBuilder::for_js_array_buffer_view_buffer(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(view),
         );
         // Case 2: Fixed length backed by RAB (can go oob once constructed)
-        let mut RabFixed = ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_800 {
+        let mut rab_fixed = ArrayBufferViewAccessBuilderBuildByteLengthClosure {
             this_: this,
             view: &raw mut view,
             buffer: &raw mut buffer,
             a,
         };
-        let mut RoundDownToElementSize =
-            ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_819 { this_: this, a, view: &raw mut view };
+        let mut round_down_to_element_size =
+            ArrayBufferViewAccessBuilderBuildByteLengthClosure_13 { this_: this, a, view: &raw mut view };
         // Case 3: Length-tracking backed by RAB (JSArrayBuffer stores the length)
-        let mut RabTracking = ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_837 {
+        let mut rab_tracking = ArrayBufferViewAccessBuilderBuildByteLengthClosure_2 {
             this_: this,
             buffer: &raw mut buffer,
             view: &raw mut view,
             a,
-            RoundDownToElementSize: &raw mut RoundDownToElementSize,
+            round_down_to_element_size: &raw mut round_down_to_element_size,
         };
         // Case 4: Length-tracking backed by GSAB (BackingStore stores the length)
-        let mut GsabTracking = ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_860 {
+        let mut gsab_tracking = ArrayBufferViewAccessBuilderBuildByteLengthClosure_3 {
             a,
             buffer: &raw mut buffer,
             context: &raw mut context,
             this_: this,
             view: &raw mut view,
-            RoundDownToElementSize: &raw mut RoundDownToElementSize,
+            round_down_to_element_size: &raw mut round_down_to_element_size,
         };
         {
-            rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-            rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), a, length_tracking_bit);
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<
-                { PhiMachineRepresentationOf_UintPtrT },
-            >(JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(t_1.live(), {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_55538(
-                        t_2.p(),
-                        ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_887 {
-                            a,
-                            backed_by_rab_bit: &raw mut backed_by_rab_bit,
-                            RabTracking: &raw mut RabTracking,
-                            GsabTracking: &raw mut GsabTracking,
-                        },
-                    );
-                    t_2.live()
-                }),
-                {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_049d0(
-                        t_3.p(),
-                        ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_893 {
-                            a,
-                            backed_by_rab_bit: &raw mut backed_by_rab_bit,
-                            RabFixed: &raw mut RabFixed,
-                            GsabFixedOrNormal: &raw mut GsabFixedOrNormal,
-                        },
-                    );
-                    t_3.live()
-                },
-            ))
+            rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+            rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+            rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+            JSGraphAssembler::machine_select_if::<UintPtrT>(t.p(), a, length_tracking_bit);
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::else_(
+                    JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_6>(
+                            t_2.p(),
+                            ArrayBufferViewAccessBuilderBuildByteLengthClosure_6 {
+                                a,
+                                backed_by_rab_bit: &raw mut backed_by_rab_bit,
+                                rab_tracking: &raw mut rab_tracking,
+                                gsab_tracking: &raw mut gsab_tracking,
+                            },
+                        );
+                        t_2.live()
+                    }),
+                    {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_7>(
+                            t_3.p(),
+                            ArrayBufferViewAccessBuilderBuildByteLengthClosure_7 {
+                                a,
+                                backed_by_rab_bit: &raw mut backed_by_rab_bit,
+                                rab_fixed: &raw mut rab_fixed,
+                                gsab_fixed_or_normal: &raw mut gsab_fixed_or_normal,
+                            },
+                        );
+                        t_3.live()
+                    },
+                ),
+            )
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_773 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_8 {
     pub this_: *mut ArrayBufferViewAccessBuilder,
     pub view: *mut TNode<JSArrayBufferView>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_773 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_8 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteLength(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_length(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_800 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure {
     pub this_: *mut ArrayBufferViewAccessBuilder,
     pub view: *mut TNode<JSArrayBufferView>,
     pub buffer: *mut TNode<HeapObject>,
     pub a: *mut JSGraphAssembler,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_800 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        let mut unchecked_byte_length = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let mut unchecked_byte_length = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteLength(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_length(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
-        let underlying_byte_length = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let underlying_byte_length = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferByteLength(),
+            &AccessBuilder::for_js_array_buffer_byte_length(),
             *(*this).buffer,
-            &UseInfo::Word(),
+            &UseInfo::word(),
         );
-        let byte_offset = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let byte_offset = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteOffset(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_offset(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
         {
-            rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-            rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            JSGraphAssembler::MachineSelectIf_UintPtrT(
-                t_1.p(),
+            rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+            rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+            rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+            JSGraphAssembler::machine_select_if::<UintPtrT>(
+                t.p(),
                 (*this).a,
-                TNode::<Word32T>::new_T::<BoolT>(GraphAssembler::UintPtrLessThanOrEqual(
+                TNode::<Word32T>::from_t_node(GraphAssembler::uint_ptr_less_than_or_equal(
                     (*this).a as *mut GraphAssembler,
-                    GraphAssembler::UintPtrAdd((*this).a as *mut GraphAssembler, byte_offset, unchecked_byte_length),
+                    GraphAssembler::uint_ptr_add((*this).a as *mut GraphAssembler, byte_offset, unchecked_byte_length),
                     underlying_byte_length,
                 )),
             );
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<
-                { PhiMachineRepresentationOf_UintPtrT },
-            >(JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(t_1.live(), {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_c83e9(
-                        t_2.p(),
-                        ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_814 {
-                            unchecked_byte_length: &raw mut unchecked_byte_length,
-                        },
-                    );
-                    t_2.live()
-                }),
-                {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_f23eb(
-                        t_3.p(),
-                        ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_815 { a: (*this).a },
-                    );
-                    t_3.live()
-                },
-            ))
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::else_(
+                    JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_9>(
+                            t_2.p(),
+                            ArrayBufferViewAccessBuilderBuildByteLengthClosure_9 {
+                                unchecked_byte_length: &raw mut unchecked_byte_length,
+                            },
+                        );
+                        t_2.live()
+                    }),
+                    {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_10>(
+                            t_3.p(),
+                            ArrayBufferViewAccessBuilderBuildByteLengthClosure_10 { a: (*this).a },
+                        );
+                        t_3.live()
+                    },
+                ),
+            )
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_814 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_9 {
     pub unchecked_byte_length: *mut TNode<UintPtrT>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_814 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_9 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> { *(*this).unchecked_byte_length }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_815 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_10 {
     pub a: *mut JSGraphAssembler,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_815 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_10 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        GraphAssembler::UintPtrConstant((*this).a as *mut GraphAssembler, 0)
+        GraphAssembler::uint_ptr_constant((*this).a as *mut GraphAssembler, 0)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_819 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_13 {
     pub this_: *mut ArrayBufferViewAccessBuilder,
     pub a: *mut JSGraphAssembler,
     pub view: *mut TNode<JSArrayBufferView>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_819 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_13 {
     #[inline]
     pub unsafe fn call(this: *const Self, byte_size: TNode<UintPtrT>) -> TNode<UintPtrT> {
-        let mut shift_opt = ArrayBufferViewAccessBuilder::TryComputeStaticElementShift((*this).this_);
-        if shift_opt.__Cr_to_bool_const_b2e93() {
+        let mut shift_opt = ArrayBufferViewAccessBuilder::try_compute_static_element_shift((*this).this_);
+        if shift_opt.to_bool() {
             let all_bits: usize = usize::MAX;
-            if *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut shift_opt) == 0 {
+            if *optional::<i32>::deref_mut(&raw mut shift_opt) == 0 {
                 return byte_size;
             }
-            return TNode::<UintPtrT>::UncheckedCast(GraphAssembler::WordAnd(
+            return TNode::unchecked_cast(GraphAssembler::word_and(
                 (*this).a as *mut GraphAssembler,
-                byte_size.to_Node_ptr(),
-                GraphAssembler::UintPtrConstant(
+                byte_size.to_node_ptr(),
+                GraphAssembler::uint_ptr_constant(
                     (*this).a as *mut GraphAssembler,
-                    all_bits.wrapping_shl(*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut shift_opt) as u32),
+                    all_bits.wrapping_shl(*optional::<i32>::deref_mut(&raw mut shift_opt) as u32),
                 )
-                .to_Node_ptr(),
+                .to_node_ptr(),
             ));
         }
-        let typed_array_map = JSGraphAssembler::LoadField_TNode_HeapObject::<Map>(
+        let typed_array_map = JSGraphAssembler::load_field::<Map>(
             (*this).a,
-            &AccessBuilder::ForMap(kNoWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-        );
-        let elements_kind = JSGraphAssembler::LoadElementsKind((*this).a, typed_array_map);
-        let element_shift = JSGraphAssembler::LookupByteShiftForElementsKind((*this).a, elements_kind);
-        TNode::<UintPtrT>::UncheckedCast(GraphAssembler::WordShl(
-            (*this).a as *mut GraphAssembler,
-            GraphAssembler::WordShr(
-                (*this).a as *mut GraphAssembler,
-                byte_size.to_Node_ptr(),
-                element_shift.to_Node_ptr(),
+            &AccessBuilder::for_map(
+                WriteBarrierKind::NoWriteBarrier,
+                StrongAlias::<SharedFlagTag, bool>::from_move(false),
             ),
-            element_shift.to_Node_ptr(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+        );
+        let elements_kind = JSGraphAssembler::load_elements_kind((*this).a, typed_array_map);
+        let element_shift = JSGraphAssembler::lookup_byte_shift_for_elements_kind((*this).a, elements_kind);
+        TNode::unchecked_cast(GraphAssembler::word_shl(
+            (*this).a as *mut GraphAssembler,
+            GraphAssembler::word_shr(
+                (*this).a as *mut GraphAssembler,
+                byte_size.to_node_ptr(),
+                element_shift.to_node_ptr(),
+            ),
+            element_shift.to_node_ptr(),
         ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_837 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_2 {
     pub this_: *mut ArrayBufferViewAccessBuilder,
     pub buffer: *mut TNode<HeapObject>,
     pub view: *mut TNode<JSArrayBufferView>,
     pub a: *mut JSGraphAssembler,
-    pub RoundDownToElementSize: *mut ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_819,
+    pub round_down_to_element_size: *mut ArrayBufferViewAccessBuilderBuildByteLengthClosure_13,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_837 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        let mut byte_length = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let mut byte_length = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferByteLength(),
+            &AccessBuilder::for_js_array_buffer_byte_length(),
             *(*this).buffer,
-            &UseInfo::Word(),
+            &UseInfo::word(),
         );
-        let mut byte_offset = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let mut byte_offset = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteOffset(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_offset(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
         {
-            rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-            rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            JSGraphAssembler::MachineSelectIf_UintPtrT(
-                t_1.p(),
+            rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+            rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+            rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+            JSGraphAssembler::machine_select_if::<UintPtrT>(
+                t.p(),
                 (*this).a,
-                GraphAssembler::Word32And(
+                GraphAssembler::word32_and(
                     (*this).a as *mut GraphAssembler,
-                    SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::UintPtrLessThanOrEqual(
+                    SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint_ptr_less_than_or_equal(
                         (*this).a as *mut GraphAssembler,
                         byte_length,
-                        GraphAssembler::UintPtrConstant(
+                        GraphAssembler::uint_ptr_constant(
                             (*this).a as *mut GraphAssembler,
-                            JSArrayBuffer::kMaxByteLength,
+                            JSArrayBuffer::MAX_BYTE_LENGTH,
                         ),
                     )),
-                    SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::UintPtrLessThanOrEqual(
+                    SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint_ptr_less_than_or_equal(
                         (*this).a as *mut GraphAssembler,
                         byte_offset,
                         byte_length,
                     )),
                 ),
             );
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<
-                { PhiMachineRepresentationOf_UintPtrT },
-            >(JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::ExpectTrue(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                    JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(
-                        t_1.live(),
-                        {
-                            __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_54228(
-                                t_2.p(),
-                                ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_850 {
-                                    RoundDownToElementSize: (*this).RoundDownToElementSize,
-                                    a: (*this).a,
-                                    byte_length: &raw mut byte_length,
-                                    byte_offset: &raw mut byte_offset,
-                                },
-                            );
-                            t_2.live()
-                        },
-                    ),
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::expect_true(JSGraphAssemblerIfBuilder1::<
+                    UintPtrT,
+                    Word32T,
+                >::else_(
+                    JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_4>(
+                            t_2.p(),
+                            ArrayBufferViewAccessBuilderBuildByteLengthClosure_4 {
+                                round_down_to_element_size: (*this).round_down_to_element_size,
+                                a: (*this).a,
+                                byte_length: &raw mut byte_length,
+                                byte_offset: &raw mut byte_offset,
+                            },
+                        );
+                        t_2.live()
+                    }),
                     {
-                        __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_6952e(
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_11>(
                             t_3.p(),
-                            ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_854 { a: (*this).a },
+                            ArrayBufferViewAccessBuilderBuildByteLengthClosure_11 { a: (*this).a },
                         );
                         t_3.live()
                     },
-                ),
-            ))
+                )),
+            )
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_850 {
-    pub RoundDownToElementSize: *mut ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_819,
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_4 {
+    pub round_down_to_element_size: *mut ArrayBufferViewAccessBuilderBuildByteLengthClosure_13,
     pub a: *mut JSGraphAssembler,
     pub byte_length: *mut TNode<UintPtrT>,
     pub byte_offset: *mut TNode<UintPtrT>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_850 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_4 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_819::call(
-            (*this).RoundDownToElementSize,
-            GraphAssembler::UintPtrSub((*this).a as *mut GraphAssembler, *(*this).byte_length, *(*this).byte_offset),
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_13::call(
+            (*this).round_down_to_element_size,
+            GraphAssembler::uint_ptr_sub((*this).a as *mut GraphAssembler, *(*this).byte_length, *(*this).byte_offset),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_854 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_11 {
     pub a: *mut JSGraphAssembler,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_854 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_11 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        GraphAssembler::UintPtrConstant((*this).a as *mut GraphAssembler, 0)
+        GraphAssembler::uint_ptr_constant((*this).a as *mut GraphAssembler, 0)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_860 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_3 {
     pub a: *mut JSGraphAssembler,
     pub buffer: *mut TNode<HeapObject>,
     pub context: *mut TNode<Context>,
     pub this_: *mut ArrayBufferViewAccessBuilder,
     pub view: *mut TNode<JSArrayBufferView>,
-    pub RoundDownToElementSize: *mut ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_819,
+    pub round_down_to_element_size: *mut ArrayBufferViewAccessBuilderBuildByteLengthClosure_13,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_860 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        let temp = TNode_Number::UncheckedCast(
-            GraphAssembler::TypeGuard_T::<Object>(
+        let temp = TNodeNumber::unchecked_cast(
+            GraphAssembler::type_guard::<Object>(
                 (*this).a as *mut GraphAssembler,
-                (*TypeCache::Get()).kJSArrayBufferViewByteLengthType,
-                JSGraphAssembler::JSCallRuntime1(
+                (*TypeCache::get()).js_array_buffer_view_byte_length_type,
+                JSGraphAssembler::js_call_runtime1(
                     (*this).a,
-                    Runtime::kGrowableSharedArrayBufferByteLength,
-                    TNode::<Object>::new_T::<HeapObject>(*(*this).buffer),
+                    FunctionId::GrowableSharedArrayBufferByteLength,
+                    TNode::<Object>::from_t_node_heap_object(*(*this).buffer),
                     *(*this).context,
-                    __Cr_optional_15d95::<FrameState>::__Cr_new_nullopt_t_7c9c5(nullopt),
-                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
+                    optional::<FrameState>::from_nullopt_t(NULLOPT),
+                    <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
                 ),
             )
-            .to_Node_ptr(),
+            .to_node_ptr(),
         );
-        let mut byte_length = JSGraphAssembler::EnterMachineGraph::<internal_Union_e13b5<Smi, HeapNumber>, UintPtrT>(
-            (*this).a,
-            temp,
-            UseInfo::Word(),
-        );
-        let mut byte_offset = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let mut byte_length =
+            JSGraphAssembler::enter_machine_graph::<Union<Smi, HeapNumber>, UintPtrT>((*this).a, temp, UseInfo::word());
+        let mut byte_offset = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteOffset(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_offset(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
         {
-            rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-            rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-            JSGraphAssembler::MachineSelectIf_UintPtrT(
-                t_1.p(),
+            rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+            rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+            rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+            JSGraphAssembler::machine_select_if::<UintPtrT>(
+                t.p(),
                 (*this).a,
-                GraphAssembler::Word32And(
+                GraphAssembler::word32_and(
                     (*this).a as *mut GraphAssembler,
-                    SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::UintPtrLessThanOrEqual(
+                    SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint_ptr_less_than_or_equal(
                         (*this).a as *mut GraphAssembler,
                         byte_length,
-                        GraphAssembler::UintPtrConstant(
+                        GraphAssembler::uint_ptr_constant(
                             (*this).a as *mut GraphAssembler,
-                            JSArrayBuffer::kMaxByteLength,
+                            JSArrayBuffer::MAX_BYTE_LENGTH,
                         ),
                     )),
-                    SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::UintPtrLessThanOrEqual(
+                    SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint_ptr_less_than_or_equal(
                         (*this).a as *mut GraphAssembler,
                         byte_offset,
                         byte_length,
                     )),
                 ),
             );
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<
-                { PhiMachineRepresentationOf_UintPtrT },
-            >(JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::ExpectTrue(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                    JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(
-                        t_1.live(),
-                        {
-                            __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_e5daf(
-                                t_2.p(),
-                                ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_877 {
-                                    RoundDownToElementSize: (*this).RoundDownToElementSize,
-                                    a: (*this).a,
-                                    byte_length: &raw mut byte_length,
-                                    byte_offset: &raw mut byte_offset,
-                                },
-                            );
-                            t_2.live()
-                        },
-                    ),
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::expect_true(JSGraphAssemblerIfBuilder1::<
+                    UintPtrT,
+                    Word32T,
+                >::else_(
+                    JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_5>(
+                            t_2.p(),
+                            ArrayBufferViewAccessBuilderBuildByteLengthClosure_5 {
+                                round_down_to_element_size: (*this).round_down_to_element_size,
+                                a: (*this).a,
+                                byte_length: &raw mut byte_length,
+                                byte_offset: &raw mut byte_offset,
+                            },
+                        );
+                        t_2.live()
+                    }),
                     {
-                        __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_16620(
+                        function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_12>(
                             t_3.p(),
-                            ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_881 { a: (*this).a },
+                            ArrayBufferViewAccessBuilderBuildByteLengthClosure_12 { a: (*this).a },
                         );
                         t_3.live()
                     },
-                ),
-            ))
+                )),
+            )
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_877 {
-    pub RoundDownToElementSize: *mut ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_819,
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_5 {
+    pub round_down_to_element_size: *mut ArrayBufferViewAccessBuilderBuildByteLengthClosure_13,
     pub a: *mut JSGraphAssembler,
     pub byte_length: *mut TNode<UintPtrT>,
     pub byte_offset: *mut TNode<UintPtrT>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_877 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_5 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_819::call(
-            (*this).RoundDownToElementSize,
-            GraphAssembler::UintPtrSub((*this).a as *mut GraphAssembler, *(*this).byte_length, *(*this).byte_offset),
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_13::call(
+            (*this).round_down_to_element_size,
+            GraphAssembler::uint_ptr_sub((*this).a as *mut GraphAssembler, *(*this).byte_length, *(*this).byte_offset),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_881 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_12 {
     pub a: *mut JSGraphAssembler,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_call_Lambda_881 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_12 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        GraphAssembler::UintPtrConstant((*this).a as *mut GraphAssembler, 0)
+        GraphAssembler::uint_ptr_constant((*this).a as *mut GraphAssembler, 0)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_887 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_6 {
     pub a: *mut JSGraphAssembler,
     pub backed_by_rab_bit: *mut TNode<Word32T>,
-    pub RabTracking: *mut ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_837,
-    pub GsabTracking: *mut ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_860,
+    pub rab_tracking: *mut ArrayBufferViewAccessBuilderBuildByteLengthClosure_2,
+    pub gsab_tracking: *mut ArrayBufferViewAccessBuilderBuildByteLengthClosure_3,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_887 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_6 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-        rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-        rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-        JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), (*this).a, *(*this).backed_by_rab_bit);
-        JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<{ PhiMachineRepresentationOf_UintPtrT }>(
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(t_1.live(), {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_1ea46(
+        rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+        rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+        rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+        JSGraphAssembler::machine_select_if::<UintPtrT>(t.p(), (*this).a, *(*this).backed_by_rab_bit);
+        JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::else_(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                    function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_2>(
                         t_2.p(),
-                        *(*this).RabTracking,
+                        *(*this).rab_tracking,
                     );
                     t_2.live()
                 }),
                 {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_ae89f(
+                    function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_3>(
                         t_3.p(),
-                        *(*this).GsabTracking,
+                        *(*this).gsab_tracking,
                     );
                     t_3.live()
                 },
@@ -3884,33 +6857,33 @@ impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_887 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_893 {
+pub struct ArrayBufferViewAccessBuilderBuildByteLengthClosure_7 {
     pub a: *mut JSGraphAssembler,
     pub backed_by_rab_bit: *mut TNode<Word32T>,
-    pub RabFixed: *mut ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_800,
-    pub GsabFixedOrNormal: *mut ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_773,
+    pub rab_fixed: *mut ArrayBufferViewAccessBuilderBuildByteLengthClosure,
+    pub gsab_fixed_or_normal: *mut ArrayBufferViewAccessBuilderBuildByteLengthClosure_8,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_893 {
+impl ArrayBufferViewAccessBuilderBuildByteLengthClosure_7 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
-        rt::temp!(t_1, JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>);
-        rt::temp!(t_2, __Cr_function_7c2b3<TNode<UintPtrT>>);
-        rt::temp!(t_3, __Cr_function_7c2b3<TNode<UintPtrT>>);
-        JSGraphAssembler::MachineSelectIf_UintPtrT(t_1.p(), (*this).a, *(*this).backed_by_rab_bit);
-        JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Value_74523::<{ PhiMachineRepresentationOf_UintPtrT }>(
-            JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Else_function_fn_ref_544e9(
-                JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_Then_function_fn_ref_64c27(t_1.live(), {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_120aa(
+        rt::temp!(t, JSGraphAssemblerIfBuilder1<UintPtrT, Word32T>);
+        rt::temp!(t_2, function_2<TNode<UintPtrT>>);
+        rt::temp!(t_3, function_2<TNode<UintPtrT>>);
+        JSGraphAssembler::machine_select_if::<UintPtrT>(t.p(), (*this).a, *(*this).backed_by_rab_bit);
+        JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
+            JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::else_(
+                JSGraphAssemblerIfBuilder1::<UintPtrT, Word32T>::then(t.live(), {
+                    function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure>(
                         t_2.p(),
-                        *(*this).RabFixed,
+                        *(*this).rab_fixed,
                     );
                     t_2.live()
                 }),
                 {
-                    __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_ctor_Lambda_void_Lambda_647_a37a1(
+                    function_2::<TNode<UintPtrT>>::construct::<ArrayBufferViewAccessBuilderBuildByteLengthClosure_8>(
                         t_3.p(),
-                        *(*this).GsabFixedOrNormal,
+                        *(*this).gsab_fixed_or_normal,
                     );
                     t_3.live()
                 },
@@ -3921,57 +6894,57 @@ impl ArrayBufferViewAccessBuilder_BuildByteLength_Lambda_893 {
 
 impl ArrayBufferViewAccessBuilder {
     #[inline]
-    pub unsafe fn BuildDetachedOrOutOfBoundsCheck(
+    pub unsafe fn build_detached_or_out_of_bounds_check(
         this: *mut Self,
         mut view: TNode<JSArrayBufferView>,
     ) -> TNode<Word32T> {
-        let a = (*this).assembler_;
+        let a = (*this).assembler;
         // Load the underlying buffer and its bitfield.
-        let mut buffer = JSGraphAssembler::LoadField_TNode_HeapObject::<HeapObject>(
+        let mut buffer = JSGraphAssembler::load_field::<HeapObject>(
             a,
-            &AccessBuilder::ForJSArrayBufferViewBuffer(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(view),
+            &AccessBuilder::for_js_array_buffer_view_buffer(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(view),
         );
         // Mask the detached bit.
-        let mut detached_bit = JSGraphAssembler::ArrayBufferDetachedBit(a, buffer);
+        let mut detached_bit = JSGraphAssembler::array_buffer_detached_bit(a, buffer);
         // If we statically know we cannot have rab/gsab backed, we are done here.
         if !Self::maybe_rab_gsab(this) {
             return detached_bit;
         }
         // Otherwise, we need to generate the checks for the view's bitfield.
-        let bitfield = JSGraphAssembler::EnterMachineGraph::<Word32T, Word32T>(
+        let bitfield = JSGraphAssembler::enter_machine_graph::<Word32T, Word32T>(
             a,
-            JSGraphAssembler::LoadField_TNode_HeapObject::<Word32T>(
+            JSGraphAssembler::load_field::<Word32T>(
                 a,
-                &AccessBuilder::ForJSArrayBufferViewBitField(),
-                TNode::<HeapObject>::new_T::<JSArrayBufferView>(view),
+                &AccessBuilder::for_js_array_buffer_view_bit_field(),
+                TNode::<HeapObject>::from_t_node_js_array_buffer_view(view),
             ),
-            UseInfo::TruncatingWord32(),
+            UseInfo::truncating_word32(),
         );
-        let mut length_tracking_bit = GraphAssembler::Word32And(
+        let mut length_tracking_bit = GraphAssembler::word32_and(
             a as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_79adf(bitfield),
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<Uint32T>(GraphAssembler::Uint32Constant(
+            SloppyTNode::<Word32T>::from_t_node(bitfield),
+            SloppyTNode::<Word32T>::from_t_node_2::<Uint32T>(GraphAssembler::uint32_constant(
                 a as *mut GraphAssembler,
-                JSArrayBufferView::kIsLengthTracking,
+                JSArrayBufferViewFlag::IsLengthTracking as u32,
             )),
         );
-        let backed_by_rab_bit = GraphAssembler::Word32And(
+        let backed_by_rab_bit = GraphAssembler::word32_and(
             a as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_79adf(bitfield),
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<Uint32T>(GraphAssembler::Uint32Constant(
+            SloppyTNode::<Word32T>::from_t_node(bitfield),
+            SloppyTNode::<Word32T>::from_t_node_2::<Uint32T>(GraphAssembler::uint32_constant(
                 a as *mut GraphAssembler,
-                JSArrayBufferView::kIsBackedByRab,
+                JSArrayBufferViewFlag::IsBackedByRab as u32,
             )),
         );
-        let mut RabLengthTracking = ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_927 {
+        let mut rab_length_tracking = ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure {
             this_: this,
             view: &raw mut view,
             buffer: &raw mut buffer,
             a,
             detached_bit: &raw mut detached_bit,
         };
-        let mut RabFixed = ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_939 {
+        let mut rab_fixed = ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_2 {
             this_: this,
             view: &raw mut view,
             buffer: &raw mut buffer,
@@ -3980,28 +6953,32 @@ impl ArrayBufferViewAccessBuilder {
         };
         // Dispatch depending on rab/gsab and length tracking.
         {
-            rt::temp!(t_1, JSGraphAssembler_IfBuilder1<Word32T, Word32T>);
-            rt::temp!(t_2, __Cr_function_7c2b3<TNode<Word32T>>);
-            rt::temp!(t_3, __Cr_function_7c2b3<TNode<Word32T>>);
-            JSGraphAssembler::MachineSelectIf_Word32T(t_1.p(), a, backed_by_rab_bit);
-            JSGraphAssembler_IfBuilder1::<Word32T, Word32T>::compiler_Value_74523::<{ PhiMachineRepresentationOf }>(
-                JSGraphAssembler_IfBuilder1::<Word32T, Word32T>::compiler_Else_function_fn_ref_5da82(
-                    JSGraphAssembler_IfBuilder1::<Word32T, Word32T>::compiler_Then_function_fn_ref_b8e71(t_1.live(), {
-                        __Cr_function_7c2b3::<TNode<Word32T>>::__Cr_ctor_Lambda_void_Lambda_647_6128d(
+            rt::temp!(t, JSGraphAssemblerIfBuilder1<Word32T, Word32T>);
+            rt::temp!(t_2, function_2<TNode<Word32T>>);
+            rt::temp!(t_3, function_2<TNode<Word32T>>);
+            JSGraphAssembler::machine_select_if::<Word32T>(t.p(), a, backed_by_rab_bit);
+            JSGraphAssemblerIfBuilder1::<Word32T, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF as u8 }>(
+                JSGraphAssemblerIfBuilder1::<Word32T, Word32T>::else_(
+                    JSGraphAssemblerIfBuilder1::<Word32T, Word32T>::then(t.live(), {
+                        function_2::<TNode<Word32T>>::construct::<
+                            ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_3,
+                        >(
                             t_2.p(),
-                            ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_958 {
+                            ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_3 {
                                 a,
                                 length_tracking_bit: &raw mut length_tracking_bit,
-                                RabLengthTracking: &raw mut RabLengthTracking,
-                                RabFixed: &raw mut RabFixed,
+                                rab_length_tracking: &raw mut rab_length_tracking,
+                                rab_fixed: &raw mut rab_fixed,
                             },
                         );
                         t_2.live()
                     }),
                     {
-                        __Cr_function_7c2b3::<TNode<Word32T>>::__Cr_ctor_Lambda_void_Lambda_647_6f9a9(
+                        function_2::<TNode<Word32T>>::construct::<
+                            ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_4,
+                        >(
                             t_3.p(),
-                            ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_964 {
+                            ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_4 {
                                 detached_bit: &raw mut detached_bit,
                             },
                         );
@@ -4015,7 +6992,7 @@ impl ArrayBufferViewAccessBuilder {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_927 {
+pub struct ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure {
     pub this_: *mut ArrayBufferViewAccessBuilder,
     pub view: *mut TNode<JSArrayBufferView>,
     pub buffer: *mut TNode<HeapObject>,
@@ -4023,25 +7000,25 @@ pub struct ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_9
     pub detached_bit: *mut TNode<Word32T>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_927 {
+impl ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Word32T> {
-        let byte_offset = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let byte_offset = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteOffset(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_offset(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
-        let underlying_byte_length = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let underlying_byte_length = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferByteLength(),
+            &AccessBuilder::for_js_array_buffer_byte_length(),
             *(*this).buffer,
-            &UseInfo::Word(),
+            &UseInfo::word(),
         );
-        GraphAssembler::Word32Or(
+        GraphAssembler::word32_or(
             (*this).a as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_79adf(*(*this).detached_bit),
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::UintPtrLessThan(
+            SloppyTNode::<Word32T>::from_t_node(*(*this).detached_bit),
+            SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint_ptr_less_than(
                 (*this).a as *mut GraphAssembler,
                 underlying_byte_length,
                 byte_offset,
@@ -4052,7 +7029,7 @@ impl ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_927 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_939 {
+pub struct ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_2 {
     pub this_: *mut ArrayBufferViewAccessBuilder,
     pub view: *mut TNode<JSArrayBufferView>,
     pub buffer: *mut TNode<HeapObject>,
@@ -4060,34 +7037,34 @@ pub struct ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_9
     pub detached_bit: *mut TNode<Word32T>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_939 {
+impl ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Word32T> {
-        let unchecked_byte_length = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let unchecked_byte_length = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteLength(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_length(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
-        let byte_offset = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let byte_offset = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferViewByteOffset(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(*(*this).view),
-            &UseInfo::Word(),
+            &AccessBuilder::for_js_array_buffer_view_byte_offset(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(*(*this).view),
+            &UseInfo::word(),
         );
-        let underlying_byte_length = ArrayBufferViewAccessBuilder::MachineLoadField_UintPtrT(
+        let underlying_byte_length = ArrayBufferViewAccessBuilder::machine_load_field(
             (*this).this_,
-            &AccessBuilder::ForJSArrayBufferByteLength(),
+            &AccessBuilder::for_js_array_buffer_byte_length(),
             *(*this).buffer,
-            &UseInfo::Word(),
+            &UseInfo::word(),
         );
-        GraphAssembler::Word32Or(
+        GraphAssembler::word32_or(
             (*this).a as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_79adf(*(*this).detached_bit),
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::UintPtrLessThan(
+            SloppyTNode::<Word32T>::from_t_node(*(*this).detached_bit),
+            SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint_ptr_less_than(
                 (*this).a as *mut GraphAssembler,
                 underlying_byte_length,
-                GraphAssembler::UintPtrAdd((*this).a as *mut GraphAssembler, byte_offset, unchecked_byte_length),
+                GraphAssembler::uint_ptr_add((*this).a as *mut GraphAssembler, byte_offset, unchecked_byte_length),
             )),
         )
     }
@@ -4095,34 +7072,32 @@ impl ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_939 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_958 {
+pub struct ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_3 {
     pub a: *mut JSGraphAssembler,
     pub length_tracking_bit: *mut TNode<Word32T>,
-    pub RabLengthTracking: *mut ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_927,
-    pub RabFixed: *mut ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_939,
+    pub rab_length_tracking: *mut ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure,
+    pub rab_fixed: *mut ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_2,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_958 {
+impl ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Word32T> {
-        rt::temp!(t_1, JSGraphAssembler_IfBuilder1<Word32T, Word32T>);
-        rt::temp!(t_2, __Cr_function_7c2b3<TNode<Word32T>>);
-        rt::temp!(t_3, __Cr_function_7c2b3<TNode<Word32T>>);
-        JSGraphAssembler::MachineSelectIf_Word32T(t_1.p(), (*this).a, *(*this).length_tracking_bit);
-        JSGraphAssembler_IfBuilder1::<Word32T, Word32T>::compiler_Value_74523::<{ PhiMachineRepresentationOf }>(
-            JSGraphAssembler_IfBuilder1::<Word32T, Word32T>::compiler_Else_function_fn_ref_5da82(
-                JSGraphAssembler_IfBuilder1::<Word32T, Word32T>::compiler_Then_function_fn_ref_b8e71(t_1.live(), {
-                    __Cr_function_7c2b3::<TNode<Word32T>>::__Cr_ctor_Lambda_void_Lambda_647_f42bc(
-                        t_2.p(),
-                        *(*this).RabLengthTracking,
-                    );
+        rt::temp!(t, JSGraphAssemblerIfBuilder1<Word32T, Word32T>);
+        rt::temp!(t_2, function_2<TNode<Word32T>>);
+        rt::temp!(t_3, function_2<TNode<Word32T>>);
+        JSGraphAssembler::machine_select_if::<Word32T>(t.p(), (*this).a, *(*this).length_tracking_bit);
+        JSGraphAssemblerIfBuilder1::<Word32T, Word32T>::value::<{ PHI_MACHINE_REPRESENTATION_OF as u8 }>(
+            JSGraphAssemblerIfBuilder1::<Word32T, Word32T>::else_(
+                JSGraphAssemblerIfBuilder1::<Word32T, Word32T>::then(t.live(), {
+                    function_2::<TNode<Word32T>>::construct::<
+                        ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure,
+                    >(t_2.p(), *(*this).rab_length_tracking);
                     t_2.live()
                 }),
                 {
-                    __Cr_function_7c2b3::<TNode<Word32T>>::__Cr_ctor_Lambda_void_Lambda_647_3eb86(
-                        t_3.p(),
-                        *(*this).RabFixed,
-                    );
+                    function_2::<TNode<Word32T>>::construct::<
+                        ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_2,
+                    >(t_3.p(), *(*this).rab_fixed);
                     t_3.live()
                 },
             ),
@@ -4132,28 +7107,250 @@ impl ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_958 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_964 {
+pub struct ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_4 {
     pub detached_bit: *mut TNode<Word32T>,
 }
 
-impl ArrayBufferViewAccessBuilder_BuildDetachedOrOutOfBoundsCheck_Lambda_964 {
+impl ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_4 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Word32T> { *(*this).detached_bit }
 }
 
 impl ArrayBufferViewAccessBuilder {
     #[inline]
-    pub unsafe fn MachineLoadField_UintPtrT(
+    pub unsafe fn machine_load_field(
         this: *mut Self,
         access: *const FieldAccess,
         object: TNode<HeapObject>,
         use_info: *const UseInfo,
     ) -> TNode<UintPtrT> {
-        JSGraphAssembler::EnterMachineGraph::<UintPtrT, UintPtrT>(
-            (*this).assembler_,
-            JSGraphAssembler::LoadField_TNode_HeapObject::<UintPtrT>((*this).assembler_, access, object),
+        JSGraphAssembler::enter_machine_graph::<UintPtrT, UintPtrT>(
+            (*this).assembler,
+            JSGraphAssembler::load_field::<UintPtrT>((*this).assembler, access, object),
             *use_info,
         )
+    }
+}
+
+impl rt::Destroy for ArrayBufferViewAccessBuilder {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ArrayBufferViewAccessBuilder) { ArrayBufferViewAccessBuilder::destroy(this) }
+}
+
+impl Call<ElementsKind, bool, ElementsKind, 0, 0, 0> for MaybeRabGsabClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, e: ElementsKind) -> bool { MaybeRabGsabClosure::call(this, e) }
+}
+
+impl Call<ElementsKind, bool, ElementsKind, 0, 0, 0> for TryComputeStaticElementShiftClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, e: ElementsKind) -> bool { TryComputeStaticElementShiftClosure::call(this, e) }
+}
+
+impl Call<ElementsKind, bool, ElementsKind, 0, 0, 0> for TryComputeStaticElementSizeClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, e: ElementsKind) -> bool { TryComputeStaticElementSizeClosure::call(this, e) }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> { ArrayBufferViewAccessBuilderBuildLengthClosure::call(this) }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_2::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_9 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_9::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_10 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_10::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_3 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_3::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_5 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_5::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_11 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_11::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_4 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_4::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_6 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_6::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_12 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_12::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_7 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_7::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildLengthClosure_8 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildLengthClosure_8::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_8 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_8::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_9 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_9::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_10 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_10::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_2::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_4 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_4::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_11 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_11::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_3 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_3::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_5 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_5::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_12 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_12::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_6 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_6::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<UintPtrT>, 0> for ArrayBufferViewAccessBuilderBuildByteLengthClosure_7 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        ArrayBufferViewAccessBuilderBuildByteLengthClosure_7::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<Word32T>, 0>
+    for ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<Word32T> {
+        ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<Word32T>, 0>
+    for ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_2
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<Word32T> {
+        ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_2::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<Word32T>, 0>
+    for ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_3
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<Word32T> {
+        ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_3::call(this)
+    }
+}
+
+impl selftest_selection::Call<TNode<Word32T>, 0>
+    for ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_4
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<Word32T> {
+        ArrayBufferViewAccessBuilderBuildDetachedOrOutOfBoundsCheckClosure_4::call(this)
     }
 }
 
@@ -4163,57 +7360,57 @@ impl JSGraphAssembler {
     /// {elements_kinds_candidates} to allow the assembler to generate more
     /// efficient code. Pass an empty {elements_kinds_candidates} to generate code
     /// that is generic enough to handle all ElementsKinds.
-    pub unsafe fn ArrayBufferViewByteLength(
+    pub unsafe fn array_buffer_view_byte_length(
         this: *mut Self,
         array_buffer_view: TNode<JSArrayBufferView>,
         instance_type: InstanceType,
-        elements_kinds_candidates: *mut set_u8,
+        elements_kinds_candidates: *mut SetElementsKind,
         context: TNode<Context>,
-    ) -> TNode_Number {
+    ) -> TNodeNumber {
         rt::local!(builder, ArrayBufferViewAccessBuilder);
         {
-            rt::temp!(t_1, set_u8);
-            set_u8::ctor_T(t_1.p(), elements_kinds_candidates);
-            ArrayBufferViewAccessBuilder::ctor(builder, this, instance_type, t_1.live());
+            rt::temp!(t, SetElementsKind);
+            SetElementsKind::construct_move(t.p(), elements_kinds_candidates);
+            ArrayBufferViewAccessBuilder::construct(builder, this, instance_type, t.live());
         }
         let _builder = rt::guard(builder);
-        Self::ExitMachineGraph::<UintPtrT, internal_Union_e13b5<Smi, HeapNumber>>(
+        Self::exit_machine_graph::<UintPtrT, Union<Smi, HeapNumber>>(
             this,
-            ArrayBufferViewAccessBuilder::BuildByteLength(builder, array_buffer_view, context),
+            ArrayBufferViewAccessBuilder::build_byte_length(builder, array_buffer_view, context),
             MachineType::PointerRepresentation(),
-            (*TypeCache::Get()).kJSArrayBufferByteLengthType,
+            (*TypeCache::get()).js_array_buffer_byte_length_type,
         )
     }
 
     /// Load just the detached bit on a TypedArray or DataView. For the full
     /// detached and out-of-bounds check on TypedArrays, please use
-    /// CheckIfTypedArrayWasDetachedOrOutOfBounds.
-    pub unsafe fn ArrayBufferDetachedBit(this: *mut Self, buffer: TNode<HeapObject>) -> TNode<Word32T> {
-        let bitfield = Self::EnterMachineGraph::<Word32T, Word32T>(
+    /// check_if_typed_array_was_detached_or_out_of_bounds.
+    pub unsafe fn array_buffer_detached_bit(this: *mut Self, buffer: TNode<HeapObject>) -> TNode<Word32T> {
+        let bitfield = Self::enter_machine_graph::<Word32T, Word32T>(
             this,
-            Self::LoadField_TNode_HeapObject::<Word32T>(this, &AccessBuilder::ForJSArrayBufferBitField(), buffer),
-            UseInfo::TruncatingWord32(),
+            Self::load_field::<Word32T>(this, &AccessBuilder::for_js_array_buffer_bit_field(), buffer),
+            UseInfo::truncating_word32(),
         );
-        GraphAssembler::Word32And(
+        GraphAssembler::word32_and(
             this as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_79adf(bitfield),
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<Uint32T>(GraphAssembler::Uint32Constant(
+            SloppyTNode::<Word32T>::from_t_node(bitfield),
+            SloppyTNode::<Word32T>::from_t_node_2::<Uint32T>(GraphAssembler::uint32_constant(
                 this as *mut GraphAssembler,
-                BitField_bool_2_1::base_kMask_79836,
+                BitFieldBool2U32::MASK_BOOL,
             )),
         )
     }
 
-    pub unsafe fn ArrayBufferViewDetachedBit(
+    pub unsafe fn array_buffer_view_detached_bit(
         this: *mut Self,
         array_buffer_view: TNode<JSArrayBufferView>,
     ) -> TNode<Word32T> {
-        let buffer = Self::LoadField_TNode_HeapObject::<HeapObject>(
+        let buffer = Self::load_field::<HeapObject>(
             this,
-            &AccessBuilder::ForJSArrayBufferViewBuffer(),
-            TNode::<HeapObject>::new_T::<JSArrayBufferView>(array_buffer_view),
+            &AccessBuilder::for_js_array_buffer_view_buffer(),
+            TNode::<HeapObject>::from_t_node_js_array_buffer_view(array_buffer_view),
         );
-        Self::ArrayBufferDetachedBit(this, buffer)
+        Self::array_buffer_detached_bit(this, buffer)
     }
 
     /// Computes the length for a given {typed_array}. If the set of possible
@@ -4221,144 +7418,147 @@ impl JSGraphAssembler {
     /// allow the assembler to generate more efficient code. Pass an empty
     /// {elements_kinds_candidates} to generate code that is generic enough to
     /// handle all ElementsKinds.
-    pub unsafe fn TypedArrayLength(
+    pub unsafe fn typed_array_length(
         this: *mut Self,
         typed_array: TNode<JSTypedArray>,
-        elements_kinds_candidates: *mut set_u8,
+        elements_kinds_candidates: *mut SetElementsKind,
         context: TNode<Context>,
-    ) -> TNode_Number {
+    ) -> TNodeNumber {
         rt::local!(builder, ArrayBufferViewAccessBuilder);
         {
-            rt::temp!(t_1, set_u8);
-            set_u8::ctor_T(t_1.p(), elements_kinds_candidates);
-            ArrayBufferViewAccessBuilder::ctor(builder, this, instance_types::JS_TYPED_ARRAY_TYPE, t_1.live());
+            rt::temp!(t, SetElementsKind);
+            SetElementsKind::construct_move(t.p(), elements_kinds_candidates);
+            ArrayBufferViewAccessBuilder::construct(builder, this, instance_types::JS_TYPED_ARRAY_TYPE, t.live());
         }
         let _builder = rt::guard(builder);
-        Self::ExitMachineGraph::<UintPtrT, internal_Union_e13b5<Smi, HeapNumber>>(
+        Self::exit_machine_graph::<UintPtrT, Union<Smi, HeapNumber>>(
             this,
-            ArrayBufferViewAccessBuilder::BuildLength(
+            ArrayBufferViewAccessBuilder::build_length(
                 builder,
-                TNode::<JSArrayBufferView>::new_T::<JSTypedArray>(typed_array),
+                TNode::<JSArrayBufferView>::from_t_node_js_typed_array(typed_array),
                 context,
             ),
             MachineType::PointerRepresentation(),
-            (*TypeCache::Get()).kJSTypedArrayLengthType,
+            (*TypeCache::get()).js_typed_array_length_type,
         )
     }
 
     /// Performs the full detached check. This includes fixed-length RABs whos
     /// underlying buffer has been shrunk OOB.
-    pub unsafe fn CheckIfTypedArrayWasDetachedOrOutOfBounds(
+    pub unsafe fn check_if_typed_array_was_detached_or_out_of_bounds(
         this: *mut Self,
         typed_array: TNode<JSTypedArray>,
-        elements_kinds_candidates: *mut set_u8,
+        elements_kinds_candidates: *mut SetElementsKind,
         feedback: *const FeedbackSource,
     ) {
         rt::local!(builder, ArrayBufferViewAccessBuilder);
         {
-            rt::temp!(t_1, set_u8);
-            set_u8::ctor_T(t_1.p(), elements_kinds_candidates);
-            ArrayBufferViewAccessBuilder::ctor(builder, this, instance_types::JS_TYPED_ARRAY_TYPE, t_1.live());
+            rt::temp!(t, SetElementsKind);
+            SetElementsKind::construct_move(t.p(), elements_kinds_candidates);
+            ArrayBufferViewAccessBuilder::construct(builder, this, instance_types::JS_TYPED_ARRAY_TYPE, t.live());
         }
         let _builder = rt::guard(builder);
-        let detached_check = ArrayBufferViewAccessBuilder::BuildDetachedOrOutOfBoundsCheck(
+        let detached_check = ArrayBufferViewAccessBuilder::build_detached_or_out_of_bounds_check(
             builder,
-            TNode::<JSArrayBufferView>::new_T::<JSTypedArray>(typed_array),
+            TNode::<JSArrayBufferView>::from_t_node_js_typed_array(typed_array),
         );
-        let is_not_detached = Self::ExitMachineGraph::<BoolT, Boolean>(
+        let is_not_detached = Self::exit_machine_graph::<BoolT, Boolean>(
             this,
-            GraphAssembler::Word32Equal(
+            GraphAssembler::word32_equal(
                 this as *mut GraphAssembler,
-                SloppyTNode::<Word32T>::internal_new_T_456_79adf(detached_check),
-                SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<Uint32T>(GraphAssembler::Uint32Constant(
+                SloppyTNode::<Word32T>::from_t_node(detached_check),
+                SloppyTNode::<Word32T>::from_t_node_2::<Uint32T>(GraphAssembler::uint32_constant(
                     this as *mut GraphAssembler,
                     0,
                 )),
             ),
-            machine_representation::kBit,
-            Type::Boolean(),
+            MachineRepresentation::Bit,
+            Type::boolean(),
         );
-        Self::CheckIf(this, is_not_detached.to_Node_ptr(), deoptimize_reason::kArrayBufferWasDetached, feedback);
+        Self::check_if(this, is_not_detached.to_node_ptr(), DeoptimizeReason::ArrayBufferWasDetached, feedback);
     }
 
-    pub unsafe fn LookupByteShiftForElementsKind(this: *mut Self, elements_kind: TNode<Uint32T>) -> TNode<Uint32T> {
-        let mut index = GraphAssembler::ChangeUint32ToUintPtr(
+    pub unsafe fn lookup_byte_shift_for_elements_kind(
+        this: *mut Self,
+        elements_kind: TNode<Uint32T>,
+    ) -> TNode<Uint32T> {
+        let mut index = GraphAssembler::change_uint32_to_uint_ptr(
             this as *mut GraphAssembler,
-            SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Sub(
+            SloppyTNode::<Uint32T>::new(GraphAssembler::int32_sub(
                 this as *mut GraphAssembler,
-                elements_kind.to_Node_ptr(),
-                GraphAssembler::Uint32Constant(
+                elements_kind.to_node_ptr(),
+                GraphAssembler::uint32_constant(
                     this as *mut GraphAssembler,
-                    FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as u32,
+                    ElementsKind::FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as u32,
                 )
-                .to_Node_ptr(),
+                .to_node_ptr(),
             )),
         );
         // Make sure we don't read out of bounds in case the elements_kind value is
         // not trusted.
         let table_size: usize = 32;
-        index = TNode::<UintPtrT>::UncheckedCast(GraphAssembler::WordAnd(
+        index = TNode::<UintPtrT>::unchecked_cast(GraphAssembler::word_and(
             this as *mut GraphAssembler,
-            index.to_Node_ptr(),
-            GraphAssembler::UintPtrConstant(this as *mut GraphAssembler, table_size - 1).to_Node_ptr(),
+            index.to_node_ptr(),
+            GraphAssembler::uint_ptr_constant(this as *mut GraphAssembler, table_size - 1).to_node_ptr(),
         ));
-        let shift_table = TNode::<RawPtrT>::UncheckedCast(GraphAssembler::ExternalConstant(
+        let shift_table = TNode::<RawPtrT>::unchecked_cast(GraphAssembler::external_constant(
             this as *mut GraphAssembler,
             ExternalReference::typed_array_and_rab_gsab_typed_array_elements_kind_shifts(),
         ));
-        TNode::<Uint32T>::new_T::<Uint8T>(TNode::<Uint8T>::UncheckedCast(GraphAssembler::Load_Node_ptr(
+        TNode::from_t_node_uint8_t(TNode::<Uint8T>::unchecked_cast(GraphAssembler::load(
             this as *mut GraphAssembler,
             MachineType::Uint8(),
-            shift_table.to_Node_ptr(),
-            index.to_Node_ptr(),
+            shift_table.to_node_ptr(),
+            index.to_node_ptr(),
         )))
     }
 
-    pub unsafe fn LookupByteSizeForElementsKind(this: *mut Self, elements_kind: TNode<Uint32T>) -> TNode<Uint32T> {
-        let mut index = GraphAssembler::ChangeUint32ToUintPtr(
+    pub unsafe fn lookup_byte_size_for_elements_kind(this: *mut Self, elements_kind: TNode<Uint32T>) -> TNode<Uint32T> {
+        let mut index = GraphAssembler::change_uint32_to_uint_ptr(
             this as *mut GraphAssembler,
-            SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Sub(
+            SloppyTNode::<Uint32T>::new(GraphAssembler::int32_sub(
                 this as *mut GraphAssembler,
-                elements_kind.to_Node_ptr(),
-                GraphAssembler::Uint32Constant(
+                elements_kind.to_node_ptr(),
+                GraphAssembler::uint32_constant(
                     this as *mut GraphAssembler,
-                    FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as u32,
+                    ElementsKind::FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as u32,
                 )
-                .to_Node_ptr(),
+                .to_node_ptr(),
             )),
         );
         // Make sure we don't read out of bounds in case the elements_kind value is
         // not trusted.
         let table_size: usize = 32;
-        index = TNode::<UintPtrT>::UncheckedCast(GraphAssembler::WordAnd(
+        index = TNode::<UintPtrT>::unchecked_cast(GraphAssembler::word_and(
             this as *mut GraphAssembler,
-            index.to_Node_ptr(),
-            GraphAssembler::UintPtrConstant(this as *mut GraphAssembler, table_size - 1).to_Node_ptr(),
+            index.to_node_ptr(),
+            GraphAssembler::uint_ptr_constant(this as *mut GraphAssembler, table_size - 1).to_node_ptr(),
         ));
-        let size_table = TNode::<RawPtrT>::UncheckedCast(GraphAssembler::ExternalConstant(
+        let size_table = TNode::<RawPtrT>::unchecked_cast(GraphAssembler::external_constant(
             this as *mut GraphAssembler,
             ExternalReference::typed_array_and_rab_gsab_typed_array_elements_kind_sizes(),
         ));
-        TNode::<Uint32T>::new_T::<Uint8T>(TNode::<Uint8T>::UncheckedCast(GraphAssembler::Load_Node_ptr(
+        TNode::from_t_node_uint8_t(TNode::<Uint8T>::unchecked_cast(GraphAssembler::load(
             this as *mut GraphAssembler,
             MachineType::Uint8(),
-            size_table.to_Node_ptr(),
-            index.to_Node_ptr(),
+            size_table.to_node_ptr(),
+            index.to_node_ptr(),
         )))
     }
 
-    pub unsafe fn JSCallRuntime1(
+    pub unsafe fn js_call_runtime1(
         this: *mut Self,
-        mut function_id: Runtime_FunctionId,
+        mut function_id: FunctionId,
         mut arg0: TNode<Object>,
         mut context: TNode<Context>,
-        mut frame_state: __Cr_optional_15d95<FrameState>,
-        mut properties: Flags<u8>,
+        mut frame_state: optional<FrameState>,
+        mut properties: Flags<OperatorProperty, u8>,
     ) -> TNode<Object> {
-        rt::temp!(t_1, __Cr_function_7c2b3<TNode<Object>>);
-        __Cr_function_7c2b3::<TNode<Object>>::__Cr_ctor_Lambda_void_Lambda_647_0852a(
-            t_1.p(),
-            JSGraphAssembler_JSCallRuntime1_Lambda {
+        rt::temp!(t, function_2<TNode<Object>>);
+        function_2::<TNode<Object>>::construct::<JSCallRuntime1Closure>(
+            t.p(),
+            JSCallRuntime1Closure {
                 frame_state: &raw mut frame_state,
                 this_: this,
                 function_id: &raw mut function_id,
@@ -4367,30 +7567,30 @@ impl JSGraphAssembler {
                 context: &raw mut context,
             },
         );
-        Self::MayThrow(this, t_1.live())
+        Self::may_throw(this, t.live())
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSGraphAssembler_JSCallRuntime1_Lambda {
-    pub frame_state: *mut __Cr_optional_15d95<FrameState>,
+pub struct JSCallRuntime1Closure {
+    pub frame_state: *mut optional<FrameState>,
     pub this_: *mut JSGraphAssembler,
-    pub function_id: *mut Runtime_FunctionId,
-    pub properties: *mut Flags<u8>,
+    pub function_id: *mut FunctionId,
+    pub properties: *mut Flags<OperatorProperty, u8>,
     pub arg0: *mut TNode<Object>,
     pub context: *mut TNode<Context>,
 }
 
-impl JSGraphAssembler_JSCallRuntime1_Lambda {
+impl JSCallRuntime1Closure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Object> {
-        if (*(*this).frame_state).base.base.base.base.base.__Cr_has_value_const_bef97() {
-            GraphAssembler::AddNode_534::<Object>(
+        if (*(*this).frame_state).base.base.base.base.base.has_value() {
+            GraphAssembler::add_node::<Object>(
                 (*this).this_ as *mut GraphAssembler,
-                TFGraph::NewNode_TNode_Object_5ec1(
+                TFGraph::new_node_context(
                     GraphAssembler::graph((*this).this_ as *const GraphAssembler),
-                    JSOperatorBuilder::CallRuntime_usize(
+                    JSOperatorBuilder::call_runtime_with_arity(
                         JSGraphAssembler::javascript((*this).this_),
                         *(*this).function_id,
                         1,
@@ -4398,20 +7598,17 @@ impl JSGraphAssembler_JSCallRuntime1_Lambda {
                     ),
                     *(*this).arg0,
                     *(*this).context,
-                    (*__Cr_optional_15d95::<FrameState>::__Cr_op_deref_67575((*this).frame_state))
-                        .base
-                        .base
-                        .to_Node_ptr(),
+                    (*optional::<FrameState>::deref_mut((*this).frame_state)).base.base.to_node_ptr(),
                     GraphAssembler::effect((*this).this_ as *const GraphAssembler),
                     GraphAssembler::control((*this).this_ as *const GraphAssembler),
                 ),
             )
         } else {
-            GraphAssembler::AddNode_534::<Object>(
+            GraphAssembler::add_node::<Object>(
                 (*this).this_ as *mut GraphAssembler,
-                TFGraph::NewNode_Operator_ptr_T_T_Effect_Control_70::<Object, Context>(
+                TFGraph::new_node_t_node_effect::<Object, Context>(
                     GraphAssembler::graph((*this).this_ as *const GraphAssembler),
-                    JSOperatorBuilder::CallRuntime_usize(
+                    JSOperatorBuilder::call_runtime_with_arity(
                         JSGraphAssembler::javascript((*this).this_),
                         *(*this).function_id,
                         1,
@@ -4427,19 +7624,24 @@ impl JSGraphAssembler_JSCallRuntime1_Lambda {
     }
 }
 
+impl selftest_selection::Call<TNode<Object>, 0> for JSCallRuntime1Closure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<Object> { JSCallRuntime1Closure::call(this) }
+}
+
 impl JSGraphAssembler {
-    pub unsafe fn JSCallRuntime2(
+    pub unsafe fn js_call_runtime2(
         this: *mut Self,
-        mut function_id: Runtime_FunctionId,
+        mut function_id: FunctionId,
         mut arg0: TNode<Object>,
         mut arg1: TNode<Object>,
         mut context: TNode<Context>,
         mut frame_state: FrameState,
     ) -> TNode<Object> {
-        rt::temp!(t_1, __Cr_function_7c2b3<TNode<Object>>);
-        __Cr_function_7c2b3::<TNode<Object>>::__Cr_ctor_Lambda_void_Lambda_647_8c1e7(
-            t_1.p(),
-            JSGraphAssembler_JSCallRuntime2_Lambda {
+        rt::temp!(t, function_2<TNode<Object>>);
+        function_2::<TNode<Object>>::construct::<JSCallRuntime2Closure>(
+            t.p(),
+            JSCallRuntime2Closure {
                 this_: this,
                 function_id: &raw mut function_id,
                 arg0: &raw mut arg0,
@@ -4448,33 +7650,33 @@ impl JSGraphAssembler {
                 frame_state: &raw mut frame_state,
             },
         );
-        Self::MayThrow(this, t_1.live())
+        Self::may_throw(this, t.live())
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSGraphAssembler_JSCallRuntime2_Lambda {
+pub struct JSCallRuntime2Closure {
     pub this_: *mut JSGraphAssembler,
-    pub function_id: *mut Runtime_FunctionId,
+    pub function_id: *mut FunctionId,
     pub arg0: *mut TNode<Object>,
     pub arg1: *mut TNode<Object>,
     pub context: *mut TNode<Context>,
     pub frame_state: *mut FrameState,
 }
 
-impl JSGraphAssembler_JSCallRuntime2_Lambda {
+impl JSCallRuntime2Closure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Object> {
-        GraphAssembler::AddNode_534::<Object>(
+        GraphAssembler::add_node::<Object>(
             (*this).this_ as *mut GraphAssembler,
-            TFGraph::NewNode_TNode_Object_bfe4(
+            TFGraph::new_node_object_frame_state(
                 GraphAssembler::graph((*this).this_ as *const GraphAssembler),
-                JSOperatorBuilder::CallRuntime_usize(
+                JSOperatorBuilder::call_runtime_with_arity(
                     JSGraphAssembler::javascript((*this).this_),
                     *(*this).function_id,
                     2,
-                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
                 ),
                 *(*this).arg0,
                 *(*this).arg1,
@@ -4487,13 +7689,18 @@ impl JSGraphAssembler_JSCallRuntime2_Lambda {
     }
 }
 
+impl selftest_selection::Call<TNode<Object>, 0> for JSCallRuntime2Closure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> TNode<Object> { JSCallRuntime2Closure::call(this) }
+}
+
 impl GraphAssembler {
-    pub unsafe fn TypeGuard(this: *mut Self, type_: Type, value: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn type_guard_node(this: *mut Self, type_: Type, value: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 Self::graph(this),
-                CommonOperatorBuilder::TypeGuard(Self::common(this), type_),
+                CommonOperatorBuilder::type_guard(Self::common(this), type_),
                 value,
                 Self::effect(this),
                 Self::control(this),
@@ -4501,12 +7708,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Checkpoint(this: *mut Self, frame_state: FrameState) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn checkpoint(this: *mut Self, frame_state: FrameState) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_FrameState_Effect_Control(
+            TFGraph::new_node_effect_frame_state(
                 Self::graph(this),
-                CommonOperatorBuilder::Checkpoint(Self::common(this)),
+                CommonOperatorBuilder::checkpoint(Self::common(this)),
                 frame_state,
                 Self::effect(this),
                 Self::control(this),
@@ -4514,77 +7721,77 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn DebugBreak(this: *mut Self) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn debug_break(this: *mut Self) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Effect_Control(
+            TFGraph::new_node_control_effect(
                 Self::graph(this),
-                MachineOperatorBuilder::DebugBreak(Self::machine(this)),
+                MachineOperatorBuilder::debug_break(Self::machine(this)),
                 Self::effect(this),
                 Self::control(this),
             ),
         )
     }
 
-    pub unsafe fn Unreachable(this: *mut Self) -> *mut Node {
-        let result = Self::UnreachableWithoutConnectToEnd(this);
-        Self::ConnectUnreachableToEnd(this);
-        Self::InitializeEffectControl(this, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
+    pub unsafe fn unreachable(this: *mut Self) -> *mut Node {
+        let result = Self::unreachable_without_connect_to_end(this);
+        Self::connect_unreachable_to_end(this);
+        Self::initialize_effect_control(this, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
         result
     }
 
     /// This special variant doesn't connect the Unreachable node to end, and does
     /// not reset current effect/control. Intended only for special use-cases like
     /// lowering DeadValue.
-    pub unsafe fn UnreachableWithoutConnectToEnd(this: *mut Self) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn unreachable_without_connect_to_end(this: *mut Self) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Effect_Control(
+            TFGraph::new_node_control_effect(
                 Self::graph(this),
-                CommonOperatorBuilder::Unreachable(Self::common(this)),
+                CommonOperatorBuilder::unreachable(Self::common(this)),
                 Self::effect(this),
                 Self::control(this),
             ),
         )
     }
 
-    pub unsafe fn StackSlot(this: *mut Self, size: i32, alignment: i32, is_tagged: bool) -> TNode<RawPtrT> {
-        Self::AddNode_534::<RawPtrT>(
+    pub unsafe fn stack_slot(this: *mut Self, size: i32, alignment: i32, is_tagged: bool) -> TNode<RawPtrT> {
+        Self::add_node::<RawPtrT>(
             this,
-            TFGraph::NewNode(
+            TFGraph::new_node_2(
                 Self::graph(this),
-                MachineOperatorBuilder::StackSlot_i32(Self::machine(this), size, alignment, is_tagged),
+                MachineOperatorBuilder::stack_slot_i32(Self::machine(this), size, alignment, is_tagged),
             ),
         )
     }
 
-    pub unsafe fn AdaptLocalArgument(this: *mut Self, argument: *mut Node) -> *mut Node {
+    pub unsafe fn adapt_local_argument(this: *mut Self, argument: *mut Node) -> *mut Node {
         // With indirect locals, the argument has to be stored on the stack and the
         // slot address is passed.
         let stack_slot =
-            Self::StackSlot(this, size_of::<usize>() as i32, align_of::<usize>() as i32, true).to_Node_ptr();
-        Self::Store(
+            Self::stack_slot(this, size_of::<usize>() as i32, align_of::<usize>() as i32, true).to_node_ptr();
+        Self::store_i32(
             this,
-            StoreRepresentation::new(MachineType::PointerRepresentation(), kNoWriteBarrier),
+            StoreRepresentation::new(MachineType::PointerRepresentation(), WriteBarrierKind::NoWriteBarrier),
             stack_slot,
             0,
-            Self::BitcastTaggedToWord(this, argument),
+            Self::bitcast_tagged_to_word(this, argument),
         );
         stack_slot
     }
 
-    pub unsafe fn Store_Node_ptr(
+    pub unsafe fn store(
         this: *mut Self,
         rep: StoreRepresentation,
         object: *mut Node,
         offset: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        Self::AddNode(
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_8bc6(
+            TFGraph::new_node_node_node_effect_2(
                 Self::graph(this),
-                MachineOperatorBuilder::Store(Self::machine(this), rep),
+                MachineOperatorBuilder::store(Self::machine(this), rep),
                 object,
                 offset,
                 value,
@@ -4594,27 +7801,22 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Store(
+    pub unsafe fn store_i32(
         this: *mut Self,
         rep: StoreRepresentation,
         object: *mut Node,
         offset: i32,
         value: *mut Node,
     ) -> *mut Node {
-        Self::Store_Node_ptr(this, rep, object, Self::IntPtrConstant(this, offset as isize), value)
+        Self::store(this, rep, object, Self::int_ptr_constant(this, offset as isize), value)
     }
 
-    pub unsafe fn Load_Node_ptr(
-        this: *mut Self,
-        type_: MachineType,
-        object: *mut Node,
-        offset: *mut Node,
-    ) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn load(this: *mut Self, type_: MachineType, object: *mut Node, offset: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 Self::graph(this),
-                MachineOperatorBuilder::Load(Self::machine(this), type_),
+                MachineOperatorBuilder::load(Self::machine(this), type_),
                 object,
                 offset,
                 Self::effect(this),
@@ -4623,27 +7825,30 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Load(this: *mut Self, type_: MachineType, object: *mut Node, offset: i32) -> *mut Node {
-        Self::Load_Node_ptr(this, type_, object, Self::IntPtrConstant(this, offset as isize))
+    pub unsafe fn load_i32(this: *mut Self, type_: MachineType, object: *mut Node, offset: i32) -> *mut Node {
+        Self::load(this, type_, object, Self::int_ptr_constant(this, offset as isize))
     }
 
-    pub unsafe fn StoreUnaligned(
+    pub unsafe fn store_unaligned(
         this: *mut Self,
         rep: MachineRepresentation,
         object: *mut Node,
         offset: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        let op: *const Operator = if rep == machine_representation::kWord8
-            || MachineOperatorBuilder::UnalignedStoreSupported(Self::machine(this), rep)
+        let op: *const Operator = if matches!(rep, MachineRepresentation::Word8)
+            || MachineOperatorBuilder::unaligned_store_supported(Self::machine(this), rep)
         {
-            MachineOperatorBuilder::Store(Self::machine(this), StoreRepresentation::new(rep, kNoWriteBarrier))
+            MachineOperatorBuilder::store(
+                Self::machine(this),
+                StoreRepresentation::new(rep, WriteBarrierKind::NoWriteBarrier),
+            )
         } else {
-            MachineOperatorBuilder::UnalignedStore(Self::machine(this), rep)
+            MachineOperatorBuilder::unaligned_store(Self::machine(this), rep)
         };
-        Self::AddNode(
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_8bc6(
+            TFGraph::new_node_node_node_effect_2(
                 Self::graph(this),
                 op,
                 object,
@@ -4655,22 +7860,22 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn LoadUnaligned(
+    pub unsafe fn load_unaligned(
         this: *mut Self,
         type_: MachineType,
         object: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
-        let op: *const Operator = if type_.representation() == machine_representation::kWord8
-            || MachineOperatorBuilder::UnalignedLoadSupported(Self::machine(this), type_.representation())
+        let op: *const Operator = if matches!(type_.representation(), MachineRepresentation::Word8)
+            || MachineOperatorBuilder::unaligned_load_supported(Self::machine(this), type_.representation())
         {
-            MachineOperatorBuilder::Load(Self::machine(this), type_)
+            MachineOperatorBuilder::load(Self::machine(this), type_)
         } else {
-            MachineOperatorBuilder::UnalignedLoad(Self::machine(this), type_)
+            MachineOperatorBuilder::unaligned_load(Self::machine(this), type_)
         };
-        Self::AddNode(
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 Self::graph(this),
                 op,
                 object,
@@ -4681,18 +7886,18 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn TrappingStore(
+    pub unsafe fn trapping_store(
         this: *mut Self,
         rep: MachineRepresentation,
         object: *mut Node,
         offset: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        Self::AddNode(
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_8bc6(
+            TFGraph::new_node_node_node_effect_2(
                 Self::graph(this),
-                MachineOperatorBuilder::TrappingStore(Self::machine(this), rep),
+                MachineOperatorBuilder::trapping_store(Self::machine(this), rep),
                 object,
                 offset,
                 value,
@@ -4702,31 +7907,17 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn TrappingLoad(this: *mut Self, type_: MachineType, object: *mut Node, offset: *mut Node) -> *mut Node {
-        Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
-                Self::graph(this),
-                MachineOperatorBuilder::TrappingLoad(Self::machine(this), type_),
-                object,
-                offset,
-                Self::effect(this),
-                Self::control(this),
-            ),
-        )
-    }
-
-    pub unsafe fn LoadTrapOnNull(
+    pub unsafe fn trapping_load(
         this: *mut Self,
         type_: MachineType,
         object: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
-        Self::AddNode(
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 Self::graph(this),
-                MachineOperatorBuilder::LoadTrapOnNull(Self::machine(this), type_),
+                MachineOperatorBuilder::trapping_load(Self::machine(this), type_),
                 object,
                 offset,
                 Self::effect(this),
@@ -4735,18 +7926,37 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn StoreTrapOnNull(
+    pub unsafe fn load_trap_on_null(
+        this: *mut Self,
+        type_: MachineType,
+        object: *mut Node,
+        offset: *mut Node,
+    ) -> *mut Node {
+        Self::add_node_2(
+            this,
+            TFGraph::new_node_node_effect(
+                Self::graph(this),
+                MachineOperatorBuilder::load_trap_on_null(Self::machine(this), type_),
+                object,
+                offset,
+                Self::effect(this),
+                Self::control(this),
+            ),
+        )
+    }
+
+    pub unsafe fn store_trap_on_null(
         this: *mut Self,
         rep: StoreRepresentation,
         object: *mut Node,
         offset: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        Self::AddNode(
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_8bc6(
+            TFGraph::new_node_node_node_effect_2(
                 Self::graph(this),
-                MachineOperatorBuilder::StoreTrapOnNull(Self::machine(this), rep),
+                MachineOperatorBuilder::store_trap_on_null(Self::machine(this), rep),
                 object,
                 offset,
                 value,
@@ -4756,27 +7966,27 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Retain(this: *mut Self, buffer: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn retain(this: *mut Self, buffer: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Effect(
+            TFGraph::new_node_effect_node_operator(
                 Self::graph(this),
-                CommonOperatorBuilder::Retain(Self::common(this)),
+                CommonOperatorBuilder::retain(Self::common(this)),
                 buffer,
                 Self::effect(this),
             ),
         )
     }
 
-    pub unsafe fn IntPtrAdd(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int_ptr_add(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                if MachineOperatorBuilder::Is64(Self::machine(this)) {
-                    MachineOperatorBuilder::Int64Add(Self::machine(this))
+                if MachineOperatorBuilder::is64(Self::machine(this)) {
+                    MachineOperatorBuilder::int64_add(Self::machine(this))
                 } else {
-                    MachineOperatorBuilder::Int32Add(Self::machine(this))
+                    MachineOperatorBuilder::int32_add(Self::machine(this))
                 },
                 a,
                 b,
@@ -4784,15 +7994,15 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn IntPtrSub(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn int_ptr_sub(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                if MachineOperatorBuilder::Is64(Self::machine(this)) {
-                    MachineOperatorBuilder::Int64Sub(Self::machine(this))
+                if MachineOperatorBuilder::is64(Self::machine(this)) {
+                    MachineOperatorBuilder::int64_sub(Self::machine(this))
                 } else {
-                    MachineOperatorBuilder::Int32Sub(Self::machine(this))
+                    MachineOperatorBuilder::int32_sub(Self::machine(this))
                 },
                 a,
                 b,
@@ -4802,13 +8012,13 @@ impl GraphAssembler {
 }
 
 impl JSGraphAssembler {
-    pub unsafe fn PlainPrimitiveToNumber(this: *mut Self, value: TNode<Object>) -> TNode_Number {
-        GraphAssembler::AddNode_534::<internal_Union_e13b5<Smi, HeapNumber>>(
+    pub unsafe fn plain_primitive_to_number(this: *mut Self, value: TNode<Object>) -> TNodeNumber {
+        GraphAssembler::add_node::<Union<Smi, HeapNumber>>(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_12d6(
+            TFGraph::new_node_object(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                Self::PlainPrimitiveToNumberOperator(this),
-                Self::PlainPrimitiveToNumberBuiltinConstant(this),
+                Self::plain_primitive_to_number_operator(this),
+                Self::plain_primitive_to_number_builtin_constant(this),
                 value,
                 GraphAssembler::effect(this as *const GraphAssembler),
             ),
@@ -4817,36 +8027,23 @@ impl JSGraphAssembler {
 }
 
 impl GraphAssembler {
-    pub unsafe fn BitcastWordToTaggedSigned(this: *mut Self, value: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn bitcast_word_to_tagged_signed(this: *mut Self, value: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                MachineOperatorBuilder::BitcastWordToTaggedSigned(Self::machine(this)),
+                MachineOperatorBuilder::bitcast_word_to_tagged_signed(Self::machine(this)),
                 value,
             ),
         )
     }
 
-    pub unsafe fn BitcastWordToTagged(this: *mut Self, value: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn bitcast_word_to_tagged(this: *mut Self, value: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 Self::graph(this),
-                MachineOperatorBuilder::BitcastWordToTagged(Self::machine(this)),
-                value,
-                Self::effect(this),
-                Self::control(this),
-            ),
-        )
-    }
-
-    pub unsafe fn BitcastTaggedToWord(this: *mut Self, value: *mut Node) -> *mut Node {
-        Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
-                Self::graph(this),
-                MachineOperatorBuilder::BitcastTaggedToWord(Self::machine(this)),
+                MachineOperatorBuilder::bitcast_word_to_tagged(Self::machine(this)),
                 value,
                 Self::effect(this),
                 Self::control(this),
@@ -4854,23 +8051,12 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn BitcastTaggedToWordForTagAndSmiBits(this: *mut Self, value: *mut Node) -> *mut Node {
-        Self::AddNode(
+    pub unsafe fn bitcast_tagged_to_word(this: *mut Self, value: *mut Node) -> *mut Node {
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_effect_node_control(
                 Self::graph(this),
-                MachineOperatorBuilder::BitcastTaggedToWordForTagAndSmiBits(Self::machine(this)),
-                value,
-            ),
-        )
-    }
-
-    pub unsafe fn BitcastMaybeObjectToWord(this: *mut Self, value: *mut Node) -> *mut Node {
-        Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
-                Self::graph(this),
-                MachineOperatorBuilder::BitcastMaybeObjectToWord(Self::machine(this)),
+                MachineOperatorBuilder::bitcast_tagged_to_word(Self::machine(this)),
                 value,
                 Self::effect(this),
                 Self::control(this),
@@ -4878,18 +8064,42 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn DeoptimizeIf(
+    pub unsafe fn bitcast_tagged_to_word_for_tag_and_smi_bits(this: *mut Self, value: *mut Node) -> *mut Node {
+        Self::add_node_2(
+            this,
+            TFGraph::new_node_operator_node(
+                Self::graph(this),
+                MachineOperatorBuilder::bitcast_tagged_to_word_for_tag_and_smi_bits(Self::machine(this)),
+                value,
+            ),
+        )
+    }
+
+    pub unsafe fn bitcast_maybe_object_to_word(this: *mut Self, value: *mut Node) -> *mut Node {
+        Self::add_node_2(
+            this,
+            TFGraph::new_node_effect_node_control(
+                Self::graph(this),
+                MachineOperatorBuilder::bitcast_maybe_object_to_word(Self::machine(this)),
+                value,
+                Self::effect(this),
+                Self::control(this),
+            ),
+        )
+    }
+
+    pub unsafe fn deoptimize_if(
         this: *mut Self,
         reason: DeoptimizeReason,
         feedback: *const FeedbackSource,
         condition: *mut Node,
         frame_state: *mut Node,
     ) -> *mut Node {
-        Self::AddNode(
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 Self::graph(this),
-                CommonOperatorBuilder::DeoptimizeIf(Self::common(this), reason, feedback),
+                CommonOperatorBuilder::deoptimize_if(Self::common(this), reason, feedback),
                 condition,
                 frame_state,
                 Self::effect(this),
@@ -4898,18 +8108,18 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn DeoptimizeIfNot(
+    pub unsafe fn deoptimize_if_not(
         this: *mut Self,
         reason: DeoptimizeReason,
         feedback: *const FeedbackSource,
         condition: *mut Node,
         frame_state: *mut Node,
     ) -> *mut Node {
-        Self::AddNode(
+        Self::add_node_2(
             this,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 Self::graph(this),
-                CommonOperatorBuilder::DeoptimizeUnless(Self::common(this), reason, feedback),
+                CommonOperatorBuilder::deoptimize_unless(Self::common(this), reason, feedback),
                 condition,
                 frame_state,
                 Self::effect(this),
@@ -4918,3669 +8128,175 @@ impl GraphAssembler {
         )
     }
 
-    pub unsafe fn Call_CallDescriptor_ptr(
+    pub unsafe fn call_i32(
         this: *mut Self,
         call_descriptor: *const CallDescriptor,
         inputs_size: i32,
         inputs: *mut *mut Node,
     ) -> TNode<Object> {
-        Self::Call(this, CommonOperatorBuilder::Call(Self::common(this), call_descriptor), inputs_size, inputs)
+        Self::call_operator_i32(
+            this,
+            CommonOperatorBuilder::call(Self::common(this), call_descriptor),
+            inputs_size,
+            inputs,
+        )
     }
 
-    pub unsafe fn Call(
+    pub unsafe fn call_operator_i32(
         this: *mut Self,
         op: *const Operator,
         inputs_size: i32,
         inputs: *mut *mut Node,
     ) -> TNode<Object> {
-        Self::AddNode_534::<Object>(this, TFGraph::NewNode_i32(Self::graph(this), op, inputs_size, inputs, false))
+        Self::add_node::<Object>(
+            this,
+            TFGraph::new_node_with_input_count(Self::graph(this), op, inputs_size, inputs, false),
+        )
     }
 
-    pub unsafe fn TailCall(
+    pub unsafe fn tail_call(
         this: *mut Self,
         call_descriptor: *const CallDescriptor,
         inputs_size: i32,
         inputs: *mut *mut Node,
     ) {
-        let node = Self::AddNode(
+        let node = Self::add_node_2(
             this,
-            TFGraph::NewNode_i32(
+            TFGraph::new_node_with_input_count(
                 Self::graph(this),
-                CommonOperatorBuilder::TailCall(Self::common(this), call_descriptor),
+                CommonOperatorBuilder::tail_call(Self::common(this), call_descriptor),
                 inputs_size,
                 inputs,
                 false,
             ),
         );
-        // Unlike ConnectUnreachableToEnd, the TailCall node terminates a block; to
+        // Unlike connect_unreachable_to_end, the tail_call node terminates a block; to
         // keep it live, it *must* be connected to End (also in Turboprop schedules).
-        NodeProperties::MergeControlToEnd(Self::graph(this), Self::common(this), node);
+        NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), node);
         // Setting effect, control to nullptr effectively terminates the current block
         // by disallowing the addition of new nodes until a new label has been bound.
-        Self::InitializeEffectControl(this, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
+        Self::initialize_effect_control(this, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
     }
 
     /// Branch hints are inferred from if_true/if_false deferred states.
-    pub unsafe fn BranchWithCriticalSafetyCheck(
+    pub unsafe fn branch_with_critical_safety_check(
         this: *mut Self,
         condition: *mut Node,
-        if_true: *mut GraphAssemblerLabel_0,
-        if_false: *mut GraphAssemblerLabel_0,
+        if_true: *mut GraphAssemblerLabel0,
+        if_false: *mut GraphAssemblerLabel0,
     ) {
-        let mut hint = branch_hint::kNone;
-        if GraphAssemblerLabel_0::IsDeferred(if_true) != GraphAssemblerLabel_0::IsDeferred(if_false) {
-            hint = if GraphAssemblerLabel_0::IsDeferred(if_false) { branch_hint::kTrue } else { branch_hint::kFalse };
+        let mut hint = BranchHint::None;
+        if GraphAssemblerLabel0::is_deferred(if_true) != GraphAssemblerLabel0::is_deferred(if_false) {
+            hint = if GraphAssemblerLabel0::is_deferred(if_false) { BranchHint::True } else { BranchHint::False };
         }
-        Self::BranchImpl(this, (*this).default_branch_semantics_, condition, if_true, if_false, hint);
+        Self::branch_impl_branch_semantics(this, (*this).default_branch_semantics, condition, if_true, if_false, hint);
     }
 
-    pub unsafe fn RuntimeAbort(this: *mut Self, reason: AbortReason) {
-        // We used to insert a RuntimeAbort operation here, but that code was broken.
+    pub unsafe fn runtime_abort(this: *mut Self, reason: AbortReason) {
+        // We used to insert a runtime_abort operation here, but that code was broken.
         // As it's currently not much used (and about to be replaced by turboshaft),
-        // we now just insert a DebugBreak here.
-        Self::DebugBreak(this);
+        // we now just insert a debug_break here.
+        Self::debug_break(this);
     }
 
-    pub unsafe fn ConnectUnreachableToEnd(this: *mut Self) {
-        let throw_node = TFGraph::NewNode_Effect_Control(
+    pub unsafe fn connect_unreachable_to_end(this: *mut Self) {
+        let throw_node = TFGraph::new_node_control_effect(
             Self::graph(this),
-            CommonOperatorBuilder::Throw(Self::common(this)),
+            CommonOperatorBuilder::throw(Self::common(this)),
             Self::effect(this),
             Self::control(this),
         );
-        NodeProperties::MergeControlToEnd(Self::graph(this), Self::common(this), throw_node);
-        if __Cr___optional_storage_base_function_fn_aa79f::__Cr_has_value_const_c7ad7(
-            &raw const (*this).node_changed_callback_.base.base.base.base.base,
+        NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), throw_node);
+        if OptionalStorageBaseFnFunction_21::has_value_2(
+            &raw const (*this).node_changed_callback.base.base.base.base.base,
         ) {
-            __Cr_function_703b7::<*const __policy_storage, *mut Node>::__Cr_call_T_const_fdabb(
-                __Cr_optional_function_fn_e5b47::__Cr_op_deref_6c06b(&raw mut (*this).node_changed_callback_),
+            function::<*const __policy_storage, *mut Node>::call_3(
+                OptionalFn_20::deref_mut(&raw mut (*this).node_changed_callback),
                 TFGraph::end(Self::graph(this)),
             );
         }
-        (*this).control_ = MachineGraph::Dead(Self::mcgraph(this));
-        (*this).effect_ = (*this).control_;
+        (*this).control = MachineGraph::dead(Self::mcgraph(this));
+        (*this).effect = (*this).control;
     }
 
     #[inline(always)]
-    pub unsafe fn AddClonedNode(this: *mut Self, node: *mut Node) -> *mut Node {
-        Self::UpdateEffectControlWith(this, node);
+    pub unsafe fn add_cloned_node(this: *mut Self, node: *mut Node) -> *mut Node {
+        Self::update_effect_control_with(this, node);
         node
     }
 
     /// Adds {node} to the current position and updates assembler's current effect
     /// and control.
-    pub unsafe fn AddNode(this: *mut Self, node: *mut Node) -> *mut Node {
-        if !ZoneVector::<*mut Reducer>::empty(&raw const (*this).inline_reducers_)
-            && !(*this).inline_reductions_blocked_
+    pub unsafe fn add_node_2(this: *mut Self, node: *mut Node) -> *mut Node {
+        if !ZoneVector::<*mut Reducer>::empty(&raw const (*this).inline_reducers) && !(*this).inline_reductions_blocked
         {
             // Reducers may add new nodes to the graph using this graph assembler,
             // however they should never introduce nodes that need further reduction,
             // so block reduction
-            let _scope = rt::scoped(GraphAssembler_BlockInlineReduction::new(this));
+            let _scope = rt::scoped(BlockInlineReduction::new(this));
             let mut reduction = Reduction::new(std::ptr::null_mut::<Node>());
             for reducer in rt::values(
-                ZoneVector::<*mut Reducer>::begin(&raw mut (*this).inline_reducers_),
-                ZoneVector::<*mut Reducer>::end(&raw mut (*this).inline_reducers_),
+                ZoneVector::<*mut Reducer>::begin(&raw mut (*this).inline_reducers),
+                ZoneVector::<*mut Reducer>::end(&raw mut (*this).inline_reducers),
             ) {
-                reduction = Reducer::Reduce(reducer, node, std::ptr::null_mut::<ObserveNodeManager>());
-                if reduction.Changed() {
+                reduction = Reducer::reduce(reducer, node, std::ptr::null_mut::<ObserveNodeManager>());
+                if reduction.changed() {
                     break;
                 }
             }
-            if reduction.Changed() {
+            if reduction.changed() {
                 let replacement = reduction.replacement();
                 if replacement != node {
                     // Replace all uses of node and kill the node to make sure we don't
                     // leave dangling dead uses.
-                    NodeProperties::ReplaceUses(
+                    NodeProperties::replace_uses(
                         node,
                         replacement,
-                        Self::effect(this).base.to_Node_ptr(),
-                        Self::control(this).base.to_Node_ptr(),
+                        Self::effect(this).base.to_node_ptr(),
+                        Self::control(this).base.to_node_ptr(),
                         std::ptr::null_mut::<Node>(),
                     );
-                    Node::Kill(node);
+                    Node::kill(node);
                     return replacement;
                 }
             }
         }
-        if Node::opcode(node) == IrOpcode::kTerminate {
+        if matches!(Node::opcode(node), IrOpcodeValue::Terminate) {
             return node;
         }
-        Self::UpdateEffectControlWith(this, node);
+        Self::update_effect_control_with(this, node);
         node
     }
 
-    pub unsafe fn Reset(this: *mut Self) {
-        (*this).effect_ = std::ptr::null_mut::<Node>();
-        (*this).control_ = std::ptr::null_mut::<Node>();
+    pub unsafe fn reset(this: *mut Self) {
+        (*this).effect = std::ptr::null_mut::<Node>();
+        (*this).control = std::ptr::null_mut::<Node>();
     }
 
-    pub unsafe fn InitializeEffectControl(this: *mut Self, effect: *mut Node, control: *mut Node) {
-        (*this).effect_ = effect;
-        (*this).control_ = control;
+    pub unsafe fn initialize_effect_control(this: *mut Self, effect: *mut Node, control: *mut Node) {
+        (*this).effect = effect;
+        (*this).control = control;
     }
 }
 
 impl JSGraphAssembler {
-    pub unsafe fn PlainPrimitiveToNumberOperator(this: *mut Self) -> *const Operator {
-        if !(*this).to_number_operator_.internal_is_set_const_6db27() {
+    pub unsafe fn plain_primitive_to_number_operator(this: *mut Self) -> *const Operator {
+        if !(*this).to_number_operator.is_set() {
             let callable = Builtins::CallableFor(Self::isolate(this), builtin::PlainPrimitiveToNumber);
-            let flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags);
-            let call_descriptor = Linkage::GetStubCallDescriptor(
+            let flags = <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags);
+            let call_descriptor = Linkage::get_stub_call_descriptor(
                 TFGraph::zone(GraphAssembler::graph(this as *const GraphAssembler)),
                 &callable.descriptor(),
-                callable.descriptor().GetStackParameterCount(),
+                callable.descriptor().get_stack_parameter_count(),
                 flags,
-                <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
-                stub_call_mode::kCallCodeObject,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
+                StubCallMode::CallCodeObject,
             );
             <SetOncePointer<Operator>>::set(
-                &raw mut (*this).to_number_operator_,
-                CommonOperatorBuilder::Call(GraphAssembler::common(this as *const GraphAssembler), call_descriptor),
+                &raw mut (*this).to_number_operator,
+                CommonOperatorBuilder::call(GraphAssembler::common(this as *const GraphAssembler), call_descriptor),
             );
         }
-        (*this).to_number_operator_.get()
-    }
-}
-
-pub type GraphAssemblerLabelType = i32;
-pub mod graph_assembler_label_type {
-    pub const kDeferred: i32 = 0;
-    pub const kNonDeferred: i32 = 1;
-    pub const kLoop: i32 = 2;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphAssemblerHelper<const VarCount: usize> {
-    pub _empty: u8,
-}
-
-impl GraphAssemblerHelper<0> {
-    #[inline]
-    pub unsafe fn InitNodeArray_array_MachineRepresentation_0_ref(
-        reps: *const __Cr_array_8103f<u8, 1>,
-    ) -> __Cr_array_92459<*mut Node> {
-        __Cr_array_92459::<*mut Node> { __elems_: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData }
-    }
-}
-
-impl<const VarCount: usize> GraphAssemblerHelper<VarCount> {
-    #[inline]
-    pub unsafe fn InitNodeArray(
-        reps: *const __Cr_array_b7f31<MachineRepresentation, VarCount>,
-    ) -> __Cr_array_b7f31<*mut Node, VarCount> {
-        __Cr_array_b7f31::<*mut Node, VarCount> { __elems_: [std::ptr::null_mut::<Node>(); VarCount] }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphAssemblerHelper_4294967295 {
-    pub _empty: u8,
-}
-
-impl GraphAssemblerHelper_4294967295 {
-    #[inline]
-    pub unsafe fn InitNodeArray(
-        ret: *mut base_SmallVector_fb147<*mut Node, 4>,
-        reps: *const base_SmallVector_fb147<MachineRepresentation, 4>,
-    ) {
-        <base_SmallVector_fb147<*mut Node, 4>>::ctor_usize_T::<{ base_kInlineSize_b0ac7 }>(
-            ret,
-            <base_SmallVector_fb147<MachineRepresentation, 4>>::size(reps),
-            rt::zeroed!(allocator<*mut Node>),
-        );
-    }
-}
-
-/// Label with statically known count of incoming branches and phis.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphAssemblerLabel<const VarCount: usize, T, U> {
-    pub is_bound_: bool,
-    pub type_: GraphAssemblerLabelType,
-    pub loop_nesting_level_: i32,
-    pub merged_count_: usize,
-    pub effect_: *mut Node,
-    pub control_: *mut Node,
-    pub bindings_: T,
-    pub representations_: U,
-}
-
-pub type GraphAssemblerLabel_0 = GraphAssemblerLabel<0, __Cr_array_92459<*mut Node>, __Cr_array_8103f<u8, 1>>;
-
-pub type GraphAssemblerLabel_1 = GraphAssemblerLabel<1, __Cr_array_b7f31<*mut Node, 1>, __Cr_array_b7f31<u8, 1>>;
-
-pub type GraphAssemblerLabel_2 = GraphAssemblerLabel<2, __Cr_array_b7f31<*mut Node, 2>, __Cr_array_b7f31<u8, 2>>;
-
-pub type GraphAssemblerLabel_3 = GraphAssemblerLabel<3, __Cr_array_b7f31<*mut Node, 3>, __Cr_array_b7f31<u8, 3>>;
-
-pub type GraphAssemblerDynamicLabel = GraphAssemblerLabel<
-    0xffffffff,
-    base_SmallVector_fb147<*mut Node, 4>,
-    base_SmallVector_fb147<MachineRepresentation, 4>,
->;
-
-impl rt::Destroy for GraphAssemblerDynamicLabel {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GraphAssemblerDynamicLabel) { GraphAssemblerDynamicLabel::dtor(this) }
-}
-
-impl GraphAssemblerLabel_0 {
-    #[inline]
-    pub unsafe fn compiler_Count_01e38(this: *mut Self) -> usize { (*this).representations_.size() }
-
-    #[inline]
-    pub unsafe fn new_array_MachineRepresentation_0(
-        type_: GraphAssemblerLabelType,
-        loop_nesting_level: i32,
-        reps: __Cr_array_8103f<u8, 1>,
-    ) -> Self {
-        Self {
-            is_bound_: false,
-            type_,
-            loop_nesting_level_: loop_nesting_level,
-            merged_count_: 0,
-            effect_: std::ptr::null_mut::<Node>(),
-            control_: std::ptr::null_mut::<Node>(),
-            bindings_: GraphAssemblerHelper::<0>::InitNodeArray_array_MachineRepresentation_0_ref(&raw const reps),
-            representations_: reps,
-        }
-    }
-}
-
-impl<const VarCount: usize>
-    GraphAssemblerLabel<
-        VarCount,
-        __Cr_array_b7f31<*mut Node, VarCount>,
-        __Cr_array_b7f31<MachineRepresentation, VarCount>,
-    >
-{
-    #[inline]
-    pub unsafe fn compiler_Count_81c3f(this: *mut Self) -> usize { (*this).representations_.__Cr_size_const_2ee19() }
-
-    #[inline]
-    pub unsafe fn PhiAt_203<T: Copy>(this: *mut Self, index: usize) -> TNode<T> {
-        // TODO(jgruber): Investigate issues on ptr compression bots and enable.
-        // DCHECK(IsMachineRepresentationOf<T>(representations_[index]));
-        TNode::<T>::UncheckedCast(Self::compiler_PhiAt_usize_f98d5(this, index))
-    }
-
-    #[inline]
-    pub unsafe fn new(
-        type_: GraphAssemblerLabelType,
-        loop_nesting_level: i32,
-        reps: __Cr_array_b7f31<MachineRepresentation, VarCount>,
-    ) -> Self {
-        Self {
-            is_bound_: false,
-            type_,
-            loop_nesting_level_: loop_nesting_level,
-            merged_count_: 0,
-            effect_: std::ptr::null_mut::<Node>(),
-            control_: std::ptr::null_mut::<Node>(),
-            bindings_: GraphAssemblerHelper::<VarCount>::InitNodeArray(&raw const reps),
-            representations_: reps,
-        }
-    }
-
-    pub unsafe fn compiler_PhiAt_usize_f98d5(this: *mut Self, index: usize) -> *mut Node {
-        *__Cr_array_b7f31::<*mut Node, VarCount>::op_index(&raw mut (*this).bindings_, index)
-    }
-}
-
-impl GraphAssemblerDynamicLabel {
-    #[inline]
-    pub unsafe fn compiler_Count_bf54d(this: *mut Self) -> usize {
-        <base_SmallVector_fb147<MachineRepresentation, 4>>::size(&raw const (*this).representations_)
-    }
-
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        type_: GraphAssemblerLabelType,
-        loop_nesting_level: i32,
-        reps: *mut base_SmallVector_fb147<MachineRepresentation, 4>,
-    ) {
-        (*this).is_bound_ = false;
-        (*this).type_ = type_;
-        (*this).loop_nesting_level_ = loop_nesting_level;
-        (*this).merged_count_ = 0;
-        GraphAssemblerHelper_4294967295::InitNodeArray(&raw mut (*this).bindings_, reps);
-        <base_SmallVector_fb147<MachineRepresentation, 4>>::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }, 4>(
-            &raw mut (*this).representations_,
-            reps,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <base_SmallVector_fb147<MachineRepresentation, 4>>::base_dtor_3888b(&raw mut (*this).representations_);
-        <base_SmallVector_fb147<*mut Node, 4>>::base_dtor_3888b(&raw mut (*this).bindings_);
-    }
-
-    pub unsafe fn compiler_PhiAt_usize_97fde(this: *mut Self, index: usize) -> *mut Node {
-        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*this).bindings_, index)
-    }
-}
-
-impl<const VarCount: usize, T: Copy, U: Copy> GraphAssemblerLabel<VarCount, T, U> {
-    #[inline]
-    pub unsafe fn IsUsed(this: *const Self) -> bool { (*this).merged_count_ > 0 }
-
-    #[inline]
-    pub unsafe fn SetBound(this: *mut Self) { (*this).is_bound_ = true; }
-
-    #[inline]
-    pub unsafe fn IsDeferred(this: *const Self) -> bool { (*this).type_ == graph_assembler_label_type::kDeferred }
-
-    #[inline]
-    pub unsafe fn IsLoop(this: *const Self) -> bool { (*this).type_ == graph_assembler_label_type::kLoop }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphAssembler_vtable {
-    pub destroy: unsafe fn(*mut GraphAssembler),
-    pub delete: unsafe fn(*mut GraphAssembler),
-    pub simplified: unsafe fn(*mut GraphAssembler) -> *mut SimplifiedOperatorBuilder,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphAssembler {
-    pub vptr: *const rt::Table,
-    pub temp_zone_: *mut Zone,
-    pub mcgraph_: *mut MachineGraph,
-    pub default_branch_semantics_: BranchSemantics,
-    pub effect_: *mut Node,
-    pub control_: *mut Node,
-    /// {node_changed_callback_} should be called when a node outside the
-    /// subgraph created by the graph assembler changes.
-    pub node_changed_callback_: __Cr_optional_function_fn_e5b47,
-    /// Inline reducers enable reductions to be performed to nodes as they are
-    /// added to the graph with the graph assembler.
-    pub inline_reducers_: ZoneVector<*mut Reducer>,
-    pub inline_reductions_blocked_: bool,
-    /// Track loop information in order to properly mark loop exits with
-    /// {LoopExit,LoopExitEffect,LoopExitValue} nodes. The outermost level has
-    /// a nesting level of 0. See also GraphAssembler::LoopScope.
-    pub loop_nesting_level_: i32,
-    pub loop_headers_: ZoneVector<*mut *mut Node>,
-    /// Feature configuration. As more features are added, this should be turned
-    /// into a bitfield.
-    pub mark_loop_exits_: bool,
-}
-
-pub static GraphAssembler_VTABLE: rt::Const<(rt::VTable<GraphAssembler_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: GraphAssembler_vtable {
-        destroy: GraphAssembler::dtor,
-        delete: |p0| unsafe {
-            GraphAssembler::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        simplified: GraphAssembler::simplified,
-    },
-},));
-
-impl GraphAssembler {
-    #[inline]
-    pub unsafe fn simplified(this: *mut Self) -> *mut SimplifiedOperatorBuilder {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    /// Create label.
-    #[inline]
-    pub unsafe fn MakeLabelFor(ret: *mut GraphAssemblerLabel_0, this: *mut Self, type_: GraphAssemblerLabelType) {
-        let reps_array =
-            __Cr_array_8103f::<u8, 1> { __elems_: [__empty { _empty: 0 }; 1], _of: std::marker::PhantomData };
-        *ret = GraphAssemblerLabel_0::new_array_MachineRepresentation_0(type_, (*this).loop_nesting_level_, reps_array);
-    }
-
-    #[inline]
-    pub unsafe fn MakeLabelFor_fea7(
-        ret: *mut GraphAssemblerLabel_3,
-        this: *mut Self,
-        type_: GraphAssemblerLabelType,
-        reps: MachineRepresentation,
-        reps_3: MachineRepresentation,
-        reps_4: MachineRepresentation,
-    ) {
-        let reps_array = __Cr_array_b7f31::<u8, 3> { __elems_: [reps, reps_3, reps_4] };
-        *ret = GraphAssemblerLabel_3::new(type_, (*this).loop_nesting_level_, reps_array);
-    }
-
-    #[inline]
-    pub unsafe fn MakeLabelFor_1d24(
-        ret: *mut GraphAssemblerLabel_2,
-        this: *mut Self,
-        type_: GraphAssemblerLabelType,
-        reps: MachineRepresentation,
-        reps_3: MachineRepresentation,
-    ) {
-        let reps_array = __Cr_array_b7f31::<u8, 2> { __elems_: [reps, reps_3] };
-        *ret = GraphAssemblerLabel_2::new(type_, (*this).loop_nesting_level_, reps_array);
-    }
-
-    #[inline]
-    pub unsafe fn MakeLabelFor_MachineRepresentation(
-        ret: *mut GraphAssemblerLabel_1,
-        this: *mut Self,
-        type_: GraphAssemblerLabelType,
-        reps: MachineRepresentation,
-    ) {
-        let reps_array = __Cr_array_b7f31::<u8, 1> { __elems_: [reps] };
-        *ret = GraphAssemblerLabel_1::new(type_, (*this).loop_nesting_level_, reps_array);
-    }
-
-    #[inline]
-    pub unsafe fn MakeLabelFor_SmallVector_MachineRepresentation_4(
-        ret: *mut GraphAssemblerDynamicLabel,
-        this: *mut Self,
-        type_: GraphAssemblerLabelType,
-        reps: *mut base_SmallVector_fb147<MachineRepresentation, 4>,
-    ) {
-        {
-            rt::temp!(t_1, base_SmallVector_fb147<MachineRepresentation, 4>);
-            GraphAssemblerDynamicLabel::ctor(ret, type_, (*this).loop_nesting_level_, {
-                <base_SmallVector_fb147<MachineRepresentation, 4>>::base_ctor_T_d3893::<{ base_kInlineSize_b0ac7 }, 4>(
-                    t_1.p(),
-                    reps,
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    /// Convenience wrapper for creating non-deferred labels.
-    #[inline]
-    pub unsafe fn MakeLabel(ret: *mut GraphAssemblerLabel_0, this: *mut Self) {
-        Self::MakeLabelFor(ret, this, graph_assembler_label_type::kNonDeferred);
-    }
-
-    #[inline]
-    pub unsafe fn MakeLabel_e1a6(
-        ret: *mut GraphAssemblerDynamicLabel,
-        this: *mut Self,
-        reps: *mut base_SmallVector_fb147<MachineRepresentation, 4>,
-    ) {
-        {
-            rt::temp!(t_1, base_SmallVector_fb147<MachineRepresentation, 4>);
-            <base_SmallVector_fb147<MachineRepresentation, 4>>::ctor_SmallVector_MachineRepresentation_4_ref(
-                t_1.p(),
-                reps,
-            );
-            Self::MakeLabelFor_SmallVector_MachineRepresentation_4(
-                ret,
-                this,
-                graph_assembler_label_type::kNonDeferred,
-                t_1.live(),
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn MakeLabel_1c40(
-        ret: *mut GraphAssemblerLabel_3,
-        this: *mut Self,
-        reps: MachineRepresentation,
-        reps_2: MachineRepresentation,
-        reps_3: MachineRepresentation,
-    ) {
-        Self::MakeLabelFor_fea7(ret, this, graph_assembler_label_type::kNonDeferred, reps, reps_2, reps_3);
-    }
-
-    #[inline]
-    pub unsafe fn MakeLabel_6903(
-        ret: *mut GraphAssemblerLabel_2,
-        this: *mut Self,
-        reps: MachineRepresentation,
-        reps_2: MachineRepresentation,
-    ) {
-        Self::MakeLabelFor_1d24(ret, this, graph_assembler_label_type::kNonDeferred, reps, reps_2);
-    }
-
-    #[inline]
-    pub unsafe fn MakeLabel_MachineRepresentation(
-        ret: *mut GraphAssemblerLabel_1,
-        this: *mut Self,
-        reps: MachineRepresentation,
-    ) {
-        Self::MakeLabelFor_MachineRepresentation(ret, this, graph_assembler_label_type::kNonDeferred, reps);
-    }
-
-    /// Convenience wrapper for creating loop labels.
-    #[inline]
-    pub unsafe fn MakeLoopLabel_bda6(
-        ret: *mut GraphAssemblerLabel_3,
-        this: *mut Self,
-        reps: MachineRepresentation,
-        reps_2: MachineRepresentation,
-        reps_3: MachineRepresentation,
-    ) {
-        Self::MakeLabelFor_fea7(ret, this, graph_assembler_label_type::kLoop, reps, reps_2, reps_3);
-    }
-
-    #[inline]
-    pub unsafe fn MakeLoopLabel_e61e(
-        ret: *mut GraphAssemblerLabel_2,
-        this: *mut Self,
-        reps: MachineRepresentation,
-        reps_2: MachineRepresentation,
-    ) {
-        Self::MakeLabelFor_1d24(ret, this, graph_assembler_label_type::kLoop, reps, reps_2);
-    }
-
-    #[inline]
-    pub unsafe fn MakeLoopLabel_MachineRepresentation(
-        ret: *mut GraphAssemblerLabel_1,
-        this: *mut Self,
-        reps: MachineRepresentation,
-    ) {
-        Self::MakeLabelFor_MachineRepresentation(ret, this, graph_assembler_label_type::kLoop, reps);
-    }
-
-    /// Convenience wrapper for creating deferred labels.
-    #[inline]
-    pub unsafe fn MakeDeferredLabel(ret: *mut GraphAssemblerLabel_0, this: *mut Self) {
-        Self::MakeLabelFor(ret, this, graph_assembler_label_type::kDeferred);
-    }
-
-    #[inline]
-    pub unsafe fn MakeDeferredLabel_MachineRepresentation(
-        ret: *mut GraphAssemblerLabel_1,
-        this: *mut Self,
-        reps: MachineRepresentation,
-    ) {
-        Self::MakeLabelFor_MachineRepresentation(ret, this, graph_assembler_label_type::kDeferred, reps);
-    }
-
-    #[inline]
-    pub unsafe fn TypeGuard_T<T: Copy>(this: *mut Self, type_: Type, value: TNode<T>) -> TNode<T> {
-        TNode::<T>::UncheckedCast(Self::TypeGuard(this, type_, value.to_Node_ptr()))
-    }
-
-    #[inline]
-    pub unsafe fn AddNode_534<T: Copy>(this: *mut Self, node: *mut Node) -> TNode<T> {
-        TNode::<T>::UncheckedCast(Self::AddNode(this, node))
-    }
-
-    pub unsafe fn MergeState_GraphAssemblerLabel_1_ptr<T: Copy>(
-        this: *mut Self,
-        label: *mut GraphAssemblerLabel_1,
-        vars: TNode<T>,
-    ) {
-        let _restore_effect_control_scope = rt::scoped(GraphAssembler_RestoreEffectControlScope::new(this));
-        let merged_count = (*label).merged_count_ as i32;
-        let var_count = GraphAssemblerLabel_1::compiler_Count_81c3f(label);
-        let mut var_array = __Cr_array_b7f31::<*mut Node, 1> { __elems_: [vars.to_Node_ptr()] };
-        let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
-        if is_loop_exit {
-            // This feature may only be used if it has been enabled.
-            // Jumping from loops to loops not supported.
-            // Currently only the simple case of jumping one level is supported.
-            // Mark this exit to enable loop peeling.
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Control_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExit(Self::common(this)),
-                    Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers_),
-                ),
-            );
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Effect_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExitEffect(Self::common(this)),
-                    Self::effect(this),
-                    Self::control(this),
-                ),
-            );
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i) = Self::AddNode(
-                    this,
-                    TFGraph::NewNode_Node_ptr_Control(
-                        Self::graph(this),
-                        CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                        Self::control(this),
-                    ),
-                );
-            }
-        }
-        if GraphAssemblerLabel_1::IsLoop(label) {
-            if merged_count == 0 {
-                (*label).control_ = TFGraph::NewNode_Control_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Loop(Self::common(this), 2, &FeedbackSource::new()),
-                    Self::control(this),
-                    Self::control(this),
-                );
-                (*label).effect_ = TFGraph::NewNode_Effect_Effect_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                    Self::effect(this),
-                    Self::effect(this),
-                    (*label).control_,
-                );
-                let terminate = TFGraph::NewNode_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Terminate(Self::common(this)),
-                    (*label).effect_,
-                    (*label).control_,
-                );
-                NodeProperties::MergeControlToEnd(Self::graph(this), Self::common(this), terminate);
-                for i in 0..var_count {
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i) =
-                        TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            CommonOperatorBuilder::Phi(
-                                Self::common(this),
-                                *__Cr_array_b7f31::<u8, 1>::op_index_const(&raw const (*label).representations_, i),
-                                2,
-                            ),
-                            *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                            *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                            (*label).control_,
-                        );
-                }
-            } else {
-                Node::ReplaceInput((*label).control_, 1, Self::control(this).base.to_Node_ptr());
-                Node::ReplaceInput((*label).effect_, 1, Self::effect(this).base.to_Node_ptr());
-                for i in 0..var_count {
-                    Node::ReplaceInput(
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                        1,
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                    );
-                    // Unsupported.
-                    rt::check!(
-                        !NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i)),
-                        V8_Fatal,
-                        c"!NodeProperties::IsTyped(var_array[i])"
-                    );
-                }
-            }
-        } else if merged_count == 0 {
-            // Just set the control, effect and variables directly.
-            (*label).control_ = Self::control(this).base.to_Node_ptr();
-            (*label).effect_ = Self::effect(this).base.to_Node_ptr();
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i) =
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i);
-            }
-        } else if merged_count == 1 {
-            // Create merge, effect phi and a phi for each variable.
-            (*label).control_ = TFGraph::NewNode_Node_ptr_Control(
-                Self::graph(this),
-                CommonOperatorBuilder::Merge(Self::common(this), 2),
-                (*label).control_,
-                Self::control(this),
-            );
-            (*label).effect_ = TFGraph::NewNode_Node_ptr_Effect_Node_ptr(
-                Self::graph(this),
-                CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                (*label).effect_,
-                Self::effect(this),
-                (*label).control_,
-            );
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i) =
-                    TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        CommonOperatorBuilder::Phi(
-                            Self::common(this),
-                            *__Cr_array_b7f31::<u8, 1>::op_index_const(&raw const (*label).representations_, i),
-                            2,
-                        ),
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                        (*label).control_,
-                    );
-            }
-        } else {
-            // Append to the merge, effect phi and phis.
-            Node::AppendInput(
-                (*label).control_,
-                TFGraph::zone(Self::graph(this)),
-                Self::control(this).base.to_Node_ptr(),
-            );
-            NodeProperties::ChangeOp(
-                (*label).control_,
-                CommonOperatorBuilder::Merge(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            Node::ReplaceInput((*label).effect_, merged_count, Self::effect(this).base.to_Node_ptr());
-            Node::AppendInput((*label).effect_, TFGraph::zone(Self::graph(this)), (*label).control_);
-            NodeProperties::ChangeOp(
-                (*label).effect_,
-                CommonOperatorBuilder::EffectPhi(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            for i in 0..var_count {
-                Node::ReplaceInput(
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                    merged_count,
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                );
-                Node::AppendInput(
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                    TFGraph::zone(Self::graph(this)),
-                    (*label).control_,
-                );
-                NodeProperties::ChangeOp(
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                    CommonOperatorBuilder::Phi(
-                        Self::common(this),
-                        *__Cr_array_b7f31::<u8, 1>::op_index_const(&raw const (*label).representations_, i),
-                        merged_count.wrapping_add(1),
-                    ),
-                );
-                if NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i))
-                {
-                    rt::check!(
-                        NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i)),
-                        V8_Fatal,
-                        c"NodeProperties::IsTyped(var_array[i])"
-                    );
-                    let old_type = NodeProperties::GetType(*__Cr_array_b7f31::<*mut Node, 1>::op_index(
-                        &raw mut (*label).bindings_,
-                        i,
-                    ));
-                    let new_type = Type::Union(
-                        old_type,
-                        NodeProperties::GetType(*__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i)),
-                        TFGraph::zone(Self::graph(this)),
-                    );
-                    NodeProperties::SetType(
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                        new_type,
-                    );
-                }
-            }
-        }
-        (*label).merged_count_ = (*label).merged_count_.wrapping_add(1);
-    }
-
-    /// Basic control operations.
-    pub unsafe fn Bind<const VarCount: usize>(
-        this: *mut Self,
-        label: *mut GraphAssemblerLabel<
-            VarCount,
-            __Cr_array_b7f31<*mut Node, VarCount>,
-            __Cr_array_b7f31<MachineRepresentation, VarCount>,
-        >,
-    ) {
-        (*this).control_ = (*label).control_;
-        (*this).effect_ = (*label).effect_;
-        GraphAssemblerLabel::<
-            VarCount,
-            __Cr_array_b7f31<*mut Node, VarCount>,
-            __Cr_array_b7f31<MachineRepresentation, VarCount>,
-        >::SetBound(label);
-        if (*label).merged_count_ > 1
-            || GraphAssemblerLabel::<
-                VarCount,
-                __Cr_array_b7f31<*mut Node, VarCount>,
-                __Cr_array_b7f31<MachineRepresentation, VarCount>,
-            >::IsLoop(label)
-        {
-            Self::AddNode(this, (*label).control_);
-            Self::AddNode(this, (*label).effect_);
-            let mut i: usize = 0;
-            while i < GraphAssemblerLabel::<
-                VarCount,
-                __Cr_array_b7f31<*mut Node, VarCount>,
-                __Cr_array_b7f31<MachineRepresentation, VarCount>,
-            >::compiler_Count_81c3f(label)
-            {
-                Self::AddNode(this, *__Cr_array_b7f31::<*mut Node, VarCount>::op_index(&raw mut (*label).bindings_, i));
-                i += 1;
-            }
-        } else {
-            // If the basic block does not have a control node, insert a dummy
-            // Merge node, so that other passes have a control node to start from.
-            (*this).control_ = Self::AddNode(
-                this,
-                TFGraph::NewNode_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Merge(Self::common(this), 1),
-                    Self::control(this),
-                ),
-            );
-        }
-    }
-
-    pub unsafe fn BranchWithHint_GraphAssemblerLabel_1_ptr<T: Copy>(
-        this: *mut Self,
-        condition: *mut Node,
-        if_true: *mut GraphAssemblerLabel_1,
-        if_false: *mut GraphAssemblerLabel_1,
-        hint: BranchHint,
-        vars: TNode<T>,
-    ) {
-        Self::BranchImpl_GraphAssemblerLabel_1_ptr::<T>(
-            this,
-            (*this).default_branch_semantics_,
-            condition,
-            if_true,
-            if_false,
-            hint,
-            vars,
-        );
-    }
-
-    pub unsafe fn BranchImpl_GraphAssemblerLabel_1_ptr<T: Copy>(
-        this: *mut Self,
-        semantics: BranchSemantics,
-        condition: *mut Node,
-        if_true: *mut GraphAssemblerLabel_1,
-        if_false: *mut GraphAssemblerLabel_1,
-        hint: BranchHint,
-        vars: TNode<T>,
-    ) {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
-            Self::graph(this),
-            CommonOperatorBuilder::Branch(Self::common(this), hint, semantics),
-            condition,
-            Self::control(this),
-        );
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfTrue(Self::common(this)),
-            branch,
-        );
-        Self::MergeState_GraphAssemblerLabel_1_ptr::<T>(this, if_true, vars);
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfFalse(Self::common(this)),
-            branch,
-        );
-        Self::MergeState_GraphAssemblerLabel_1_ptr::<T>(this, if_false, vars);
-        (*this).control_ = std::ptr::null_mut::<Node>();
-        (*this).effect_ = std::ptr::null_mut::<Node>();
-    }
-
-    pub unsafe fn Goto_GraphAssemblerLabel_1_ptr<T: Copy>(
-        this: *mut Self,
-        label: *mut GraphAssemblerLabel_1,
-        vars: TNode<T>,
-    ) {
-        Self::MergeState_GraphAssemblerLabel_1_ptr::<T>(this, label, vars);
-        (*this).control_ = std::ptr::null_mut::<Node>();
-        (*this).effect_ = std::ptr::null_mut::<Node>();
-    }
-
-    // Control helpers.
-
-    /// {GotoIf(c, l, h)} is equivalent to {BranchWithHint(c, l, templ, h);
-    /// Bind(templ)}.
-    pub unsafe fn GotoIf_Node_ptr_GraphAssemblerLabel_1_ptr_BranchHint_T<T: Copy>(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_1,
-        hint: BranchHint,
-        vars: TNode<T>,
-    ) {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
-            Self::graph(this),
-            CommonOperatorBuilder::Branch(Self::common(this), hint, (*this).default_branch_semantics_),
-            condition,
-            Self::control(this),
-        );
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfTrue(Self::common(this)),
-            branch,
-        );
-        Self::MergeState_GraphAssemblerLabel_1_ptr::<T>(this, label, vars);
-        (*this).control_ = Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                Self::graph(this),
-                CommonOperatorBuilder::IfFalse(Self::common(this)),
-                branch,
-            ),
-        );
-    }
-
-    /// {GotoIfNot(c, l, h)} is equivalent to {BranchWithHint(c, templ, l, h);
-    /// Bind(templ)}.
-    /// The branch hint refers to the expected outcome of the provided condition,
-    /// so {GotoIfNot(..., BranchHint::kTrue)} means "optimize for the case where
-    /// the branch is *not* taken".
-    pub unsafe fn GotoIfNot_Node_ptr_GraphAssemblerLabel_1_ptr_BranchHint_T<T: Copy>(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_1,
-        hint: BranchHint,
-        vars: TNode<T>,
-    ) {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
-            Self::graph(this),
-            CommonOperatorBuilder::Branch(Self::common(this), hint, (*this).default_branch_semantics_),
-            condition,
-            Self::control(this),
-        );
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfFalse(Self::common(this)),
-            branch,
-        );
-        Self::MergeState_GraphAssemblerLabel_1_ptr::<T>(this, label, vars);
-        (*this).control_ = Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                Self::graph(this),
-                CommonOperatorBuilder::IfTrue(Self::common(this)),
-                branch,
-            ),
-        );
-    }
-
-    /// {GotoIf(c, l)} is equivalent to {Branch(c, l, templ);Bind(templ)}.
-    pub unsafe fn GotoIf_Node_ptr_GraphAssemblerLabel_1_ptr_T_920<T: Copy>(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_1,
-        vars: TNode<T>,
-    ) {
-        let hint: BranchHint =
-            if GraphAssemblerLabel_1::IsDeferred(label) { branch_hint::kFalse } else { branch_hint::kNone };
-        Self::GotoIf_Node_ptr_GraphAssemblerLabel_1_ptr_BranchHint_T::<T>(this, condition, label, hint, vars);
-    }
-
-    /// {GotoIfNot(c, l)} is equivalent to {Branch(c, templ, l);Bind(templ)}.
-    pub unsafe fn GotoIfNot_Node_ptr_GraphAssemblerLabel_1_ptr_T_929<T: Copy>(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_1,
-        vars: TNode<T>,
-    ) {
-        let hint: BranchHint =
-            if GraphAssemblerLabel_1::IsDeferred(label) { branch_hint::kTrue } else { branch_hint::kNone };
-        Self::GotoIfNot_Node_ptr_GraphAssemblerLabel_1_ptr_BranchHint_T::<T>(this, condition, label, hint, vars);
-    }
-
-    #[inline]
-    pub unsafe fn HasActiveBlock(this: *const Self) -> bool {
-        // This is false if the current block has been terminated (e.g. by a Goto or
-        // Unreachable). In that case, a new label must be bound before we can
-        // continue emitting nodes.
-        !Self::control(this).base.to_Node_ptr().is_null()
-    }
-
-    /// Updates current effect and control based on outputs of {node}.
-    #[inline(always)]
-    pub unsafe fn UpdateEffectControlWith(this: *mut Self, node: *mut Node) {
-        if Operator::EffectOutputCount(Node::op(node)) > 0 {
-            (*this).effect_ = node;
-        }
-        if Operator::ControlOutputCount(Node::op(node)) > 0 {
-            (*this).control_ = node;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn control(this: *const Self) -> Control { Control::new((*this).control_) }
-
-    #[inline]
-    pub unsafe fn effect(this: *const Self) -> Effect { Effect::new((*this).effect_) }
-
-    #[inline]
-    pub unsafe fn mcgraph(this: *const Self) -> *mut MachineGraph { (*this).mcgraph_ }
-
-    #[inline]
-    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { MachineGraph::graph((*this).mcgraph_) }
-
-    #[inline]
-    pub unsafe fn temp_zone(this: *const Self) -> *mut Zone { (*this).temp_zone_ }
-
-    #[inline]
-    pub unsafe fn common(this: *const Self) -> *mut CommonOperatorBuilder { MachineGraph::common(Self::mcgraph(this)) }
-
-    #[inline]
-    pub unsafe fn machine(this: *const Self) -> *mut MachineOperatorBuilder {
-        MachineGraph::machine(Self::mcgraph(this))
-    }
-}
-
-/// Updates machinery for creating {LoopExit,LoopExitEffect,LoopExitValue}
-/// nodes on loop exits (which are necessary for loop peeling).
-///
-/// All labels created while a LoopScope is live are considered to be inside
-/// the loop.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphAssembler_LoopScope_9_9 {
-    pub internal_scope_: GraphAssembler_LoopScope_9_9_LoopScopeInternal,
-    pub gasm_: *mut GraphAssembler,
-    pub loop_header_label_: GraphAssemblerLabel_2,
-}
-
-impl rt::Destroy for GraphAssembler_LoopScope_9_9 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GraphAssembler_LoopScope_9_9) { GraphAssembler_LoopScope_9_9::dtor(this) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphAssembler_LoopScope_9 {
-    pub internal_scope_: GraphAssembler_LoopScope_9_LoopScopeInternal,
-    pub gasm_: *mut GraphAssembler,
-    pub loop_header_label_: GraphAssemblerLabel_1,
-}
-
-impl rt::Destroy for GraphAssembler_LoopScope_9 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GraphAssembler_LoopScope_9) { GraphAssembler_LoopScope_9::dtor(this) }
-}
-
-/// The internal scope is only here to increment the graph assembler's
-/// nesting level prior to `loop_header_label` creation below.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphAssembler_LoopScope_9_9_LoopScopeInternal {
-    pub previous_loop_nesting_level_: i32,
-    pub gasm_: *mut GraphAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphAssembler_LoopScope_9_LoopScopeInternal {
-    pub previous_loop_nesting_level_: i32,
-    pub gasm_: *mut GraphAssembler,
-}
-
-impl GraphAssembler_LoopScope_9_9_LoopScopeInternal {
-    #[inline]
-    pub unsafe fn new(gasm: *mut GraphAssembler) -> Self {
-        let this = Self { previous_loop_nesting_level_: (*gasm).loop_nesting_level_, gasm_: gasm };
-        (*gasm).loop_nesting_level_ = (*gasm).loop_nesting_level_.wrapping_add(1);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*(*this).gasm_).loop_nesting_level_ = (*(*this).gasm_).loop_nesting_level_.wrapping_sub(1);
-    }
-}
-
-impl GraphAssembler_LoopScope_9_LoopScopeInternal {
-    #[inline]
-    pub unsafe fn new(gasm: *mut GraphAssembler) -> Self {
-        let this = Self { previous_loop_nesting_level_: (*gasm).loop_nesting_level_, gasm_: gasm };
-        (*gasm).loop_nesting_level_ = (*gasm).loop_nesting_level_.wrapping_add(1);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*(*this).gasm_).loop_nesting_level_ = (*(*this).gasm_).loop_nesting_level_.wrapping_sub(1);
-    }
-}
-
-impl GraphAssembler_LoopScope_9_9 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, gasm: *mut GraphAssembler) {
-        (*this).internal_scope_ = GraphAssembler_LoopScope_9_9_LoopScopeInternal::new(gasm);
-        (*this).gasm_ = gasm;
-        GraphAssembler::MakeLoopLabel_e61e(&raw mut (*this).loop_header_label_, gasm, 9, 9);
-        // This feature may only be used if it has been enabled.
-        ZoneVector::<*mut *mut Node>::internal_push_back_T_ed28d(
-            &raw mut (*gasm).loop_headers_,
-            &mut &raw mut (*this).loop_header_label_.control_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ZoneVector::<*mut *mut Node>::internal_pop_back_25ff7(&raw mut (*(*this).gasm_).loop_headers_);
-        GraphAssembler_LoopScope_9_9_LoopScopeInternal::dtor(&raw mut (*this).internal_scope_);
-    }
-
-    #[inline]
-    pub unsafe fn loop_header_label(this: *mut Self) -> *mut GraphAssemblerLabel_2 {
-        &raw mut (*this).loop_header_label_
-    }
-}
-
-impl GraphAssembler_LoopScope_9 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, gasm: *mut GraphAssembler) {
-        (*this).internal_scope_ = GraphAssembler_LoopScope_9_LoopScopeInternal::new(gasm);
-        (*this).gasm_ = gasm;
-        GraphAssembler::MakeLoopLabel_MachineRepresentation(&raw mut (*this).loop_header_label_, gasm, 9);
-        // This feature may only be used if it has been enabled.
-        ZoneVector::<*mut *mut Node>::internal_push_back_T_ed28d(
-            &raw mut (*gasm).loop_headers_,
-            &mut &raw mut (*this).loop_header_label_.control_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ZoneVector::<*mut *mut Node>::internal_pop_back_25ff7(&raw mut (*(*this).gasm_).loop_headers_);
-        GraphAssembler_LoopScope_9_LoopScopeInternal::dtor(&raw mut (*this).internal_scope_);
-    }
-
-    #[inline]
-    pub unsafe fn loop_header_label(this: *mut Self) -> *mut GraphAssemblerLabel_1 {
-        &raw mut (*this).loop_header_label_
-    }
-}
-
-/// Upon destruction, restores effect and control to the state at construction.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphAssembler_RestoreEffectControlScope {
-    pub gasm_: *mut GraphAssembler,
-    pub effect_: Effect,
-    pub control_: Control,
-}
-
-impl rt::Destroy for GraphAssembler_RestoreEffectControlScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GraphAssembler_RestoreEffectControlScope) {
-        GraphAssembler_RestoreEffectControlScope::dtor(this)
-    }
-}
-
-impl GraphAssembler_RestoreEffectControlScope {
-    #[inline]
-    pub unsafe fn new(gasm: *mut GraphAssembler) -> Self {
-        Self { gasm_: gasm, effect_: GraphAssembler::effect(gasm), control_: GraphAssembler::control(gasm) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*(*this).gasm_).effect_ = (*this).effect_.base.to_Node_ptr();
-        (*(*this).gasm_).control_ = (*this).control_.base.to_Node_ptr();
-    }
-}
-
-impl GraphAssembler {
-    pub unsafe fn MergeState(this: *mut Self, label: *mut GraphAssemblerLabel_0) {
-        let _restore_effect_control_scope = rt::scoped(GraphAssembler_RestoreEffectControlScope::new(this));
-        let merged_count = (*label).merged_count_ as i32;
-        let var_count = GraphAssemblerLabel_0::compiler_Count_01e38(label);
-        let mut var_array =
-            __Cr_array_92459::<*mut Node> { __elems_: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
-        let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
-        if is_loop_exit {
-            // This feature may only be used if it has been enabled.
-            // Jumping from loops to loops not supported.
-            // Currently only the simple case of jumping one level is supported.
-            // Mark this exit to enable loop peeling.
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Control_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExit(Self::common(this)),
-                    Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers_),
-                ),
-            );
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Effect_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExitEffect(Self::common(this)),
-                    Self::effect(this),
-                    Self::control(this),
-                ),
-            );
-            for i in 0..var_count {
-                *__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i) = Self::AddNode(
-                    this,
-                    TFGraph::NewNode_Node_ptr_Control(
-                        Self::graph(this),
-                        CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                        *__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i),
-                        Self::control(this),
-                    ),
-                );
-            }
-        }
-        if GraphAssemblerLabel_0::IsLoop(label) {
-            if merged_count == 0 {
-                (*label).control_ = TFGraph::NewNode_Control_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Loop(Self::common(this), 2, &FeedbackSource::new()),
-                    Self::control(this),
-                    Self::control(this),
-                );
-                (*label).effect_ = TFGraph::NewNode_Effect_Effect_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                    Self::effect(this),
-                    Self::effect(this),
-                    (*label).control_,
-                );
-                let terminate = TFGraph::NewNode_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Terminate(Self::common(this)),
-                    (*label).effect_,
-                    (*label).control_,
-                );
-                NodeProperties::MergeControlToEnd(Self::graph(this), Self::common(this), terminate);
-                for i in 0..var_count {
-                    *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i) =
-                        TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            CommonOperatorBuilder::Phi(
-                                Self::common(this),
-                                *(*label).representations_.op_index_const(i),
-                                2,
-                            ),
-                            *__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i),
-                            *__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i),
-                            (*label).control_,
-                        );
-                }
-            } else {
-                Node::ReplaceInput((*label).control_, 1, Self::control(this).base.to_Node_ptr());
-                Node::ReplaceInput((*label).effect_, 1, Self::effect(this).base.to_Node_ptr());
-                for i in 0..var_count {
-                    Node::ReplaceInput(
-                        *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i),
-                        1,
-                        *__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i),
-                    );
-                    // Unsupported.
-                    rt::check!(
-                        !NodeProperties::IsTyped(*__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i)),
-                        V8_Fatal,
-                        c"!NodeProperties::IsTyped(var_array[i])"
-                    );
-                }
-            }
-        } else if merged_count == 0 {
-            // Just set the control, effect and variables directly.
-            (*label).control_ = Self::control(this).base.to_Node_ptr();
-            (*label).effect_ = Self::effect(this).base.to_Node_ptr();
-            for i in 0..var_count {
-                *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i) =
-                    *__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i);
-            }
-        } else if merged_count == 1 {
-            // Create merge, effect phi and a phi for each variable.
-            (*label).control_ = TFGraph::NewNode_Node_ptr_Control(
-                Self::graph(this),
-                CommonOperatorBuilder::Merge(Self::common(this), 2),
-                (*label).control_,
-                Self::control(this),
-            );
-            (*label).effect_ = TFGraph::NewNode_Node_ptr_Effect_Node_ptr(
-                Self::graph(this),
-                CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                (*label).effect_,
-                Self::effect(this),
-                (*label).control_,
-            );
-            for i in 0..var_count {
-                *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i) =
-                    TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        CommonOperatorBuilder::Phi(Self::common(this), *(*label).representations_.op_index_const(i), 2),
-                        *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i),
-                        *__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i),
-                        (*label).control_,
-                    );
-            }
-        } else {
-            // Append to the merge, effect phi and phis.
-            Node::AppendInput(
-                (*label).control_,
-                TFGraph::zone(Self::graph(this)),
-                Self::control(this).base.to_Node_ptr(),
-            );
-            NodeProperties::ChangeOp(
-                (*label).control_,
-                CommonOperatorBuilder::Merge(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            Node::ReplaceInput((*label).effect_, merged_count, Self::effect(this).base.to_Node_ptr());
-            Node::AppendInput((*label).effect_, TFGraph::zone(Self::graph(this)), (*label).control_);
-            NodeProperties::ChangeOp(
-                (*label).effect_,
-                CommonOperatorBuilder::EffectPhi(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            for i in 0..var_count {
-                Node::ReplaceInput(
-                    *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i),
-                    merged_count,
-                    *__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i),
-                );
-                Node::AppendInput(
-                    *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i),
-                    TFGraph::zone(Self::graph(this)),
-                    (*label).control_,
-                );
-                NodeProperties::ChangeOp(
-                    *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i),
-                    CommonOperatorBuilder::Phi(
-                        Self::common(this),
-                        *(*label).representations_.op_index_const(i),
-                        merged_count.wrapping_add(1),
-                    ),
-                );
-                if NodeProperties::IsTyped(*__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i)) {
-                    rt::check!(
-                        NodeProperties::IsTyped(*__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i)),
-                        V8_Fatal,
-                        c"NodeProperties::IsTyped(var_array[i])"
-                    );
-                    let old_type = NodeProperties::GetType(*__Cr_array_92459::<*mut Node>::op_index(
-                        &raw mut (*label).bindings_,
-                        i,
-                    ));
-                    let new_type = Type::Union(
-                        old_type,
-                        NodeProperties::GetType(*__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i)),
-                        TFGraph::zone(Self::graph(this)),
-                    );
-                    NodeProperties::SetType(
-                        *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i),
-                        new_type,
-                    );
-                }
-            }
-        }
-        (*label).merged_count_ = (*label).merged_count_.wrapping_add(1);
-    }
-
-    pub unsafe fn MergeState_SmallVector_Node_ptr_4(
-        this: *mut Self,
-        label: *mut GraphAssemblerDynamicLabel,
-        vars: *mut base_SmallVector_fb147<*mut Node, 4>,
-    ) {
-        let _restore_effect_control_scope = rt::scoped(GraphAssembler_RestoreEffectControlScope::new(this));
-        let merged_count = (*label).merged_count_ as i32;
-        let var_count = GraphAssemblerDynamicLabel::compiler_Count_bf54d(label);
-        rt::local!(var_array, base_SmallVector_fb147<*mut Node, 4>);
-        <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(var_array, vars);
-        let _var_array = rt::guard(var_array);
-        let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
-        if is_loop_exit {
-            // This feature may only be used if it has been enabled.
-            // Jumping from loops to loops not supported.
-            // Currently only the simple case of jumping one level is supported.
-            // Mark this exit to enable loop peeling.
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Control_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExit(Self::common(this)),
-                    Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers_),
-                ),
-            );
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Effect_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExitEffect(Self::common(this)),
-                    Self::effect(this),
-                    Self::control(this),
-                ),
-            );
-            for i in 0..var_count {
-                *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i) = Self::AddNode(
-                    this,
-                    TFGraph::NewNode_Node_ptr_Control(
-                        Self::graph(this),
-                        CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
-                        Self::control(this),
-                    ),
-                );
-            }
-        }
-        if GraphAssemblerDynamicLabel::IsLoop(label) {
-            if merged_count == 0 {
-                (*label).control_ = TFGraph::NewNode_Control_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Loop(Self::common(this), 2, &FeedbackSource::new()),
-                    Self::control(this),
-                    Self::control(this),
-                );
-                (*label).effect_ = TFGraph::NewNode_Effect_Effect_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                    Self::effect(this),
-                    Self::effect(this),
-                    (*label).control_,
-                );
-                let terminate = TFGraph::NewNode_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Terminate(Self::common(this)),
-                    (*label).effect_,
-                    (*label).control_,
-                );
-                NodeProperties::MergeControlToEnd(Self::graph(this), Self::common(this), terminate);
-                for i in 0..var_count {
-                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i) =
-                        TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            CommonOperatorBuilder::Phi(
-                                Self::common(this),
-                                *<base_SmallVector_fb147<MachineRepresentation, 4>>::op_index_const(
-                                    &raw const (*label).representations_,
-                                    i,
-                                ),
-                                2,
-                            ),
-                            *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
-                            *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
-                            (*label).control_,
-                        );
-                }
-            } else {
-                Node::ReplaceInput((*label).control_, 1, Self::control(this).base.to_Node_ptr());
-                Node::ReplaceInput((*label).effect_, 1, Self::effect(this).base.to_Node_ptr());
-                for i in 0..var_count {
-                    Node::ReplaceInput(
-                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
-                        1,
-                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
-                    );
-                    // Unsupported.
-                    rt::check!(
-                        !NodeProperties::IsTyped(*<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i)),
-                        V8_Fatal,
-                        c"!NodeProperties::IsTyped(var_array[i])"
-                    );
-                }
-            }
-        } else if merged_count == 0 {
-            // Just set the control, effect and variables directly.
-            (*label).control_ = Self::control(this).base.to_Node_ptr();
-            (*label).effect_ = Self::effect(this).base.to_Node_ptr();
-            for i in 0..var_count {
-                *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i) =
-                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i);
-            }
-        } else if merged_count == 1 {
-            // Create merge, effect phi and a phi for each variable.
-            (*label).control_ = TFGraph::NewNode_Node_ptr_Control(
-                Self::graph(this),
-                CommonOperatorBuilder::Merge(Self::common(this), 2),
-                (*label).control_,
-                Self::control(this),
-            );
-            (*label).effect_ = TFGraph::NewNode_Node_ptr_Effect_Node_ptr(
-                Self::graph(this),
-                CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                (*label).effect_,
-                Self::effect(this),
-                (*label).control_,
-            );
-            for i in 0..var_count {
-                *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i) =
-                    TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        CommonOperatorBuilder::Phi(
-                            Self::common(this),
-                            *<base_SmallVector_fb147<MachineRepresentation, 4>>::op_index_const(
-                                &raw const (*label).representations_,
-                                i,
-                            ),
-                            2,
-                        ),
-                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
-                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
-                        (*label).control_,
-                    );
-            }
-        } else {
-            // Append to the merge, effect phi and phis.
-            Node::AppendInput(
-                (*label).control_,
-                TFGraph::zone(Self::graph(this)),
-                Self::control(this).base.to_Node_ptr(),
-            );
-            NodeProperties::ChangeOp(
-                (*label).control_,
-                CommonOperatorBuilder::Merge(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            Node::ReplaceInput((*label).effect_, merged_count, Self::effect(this).base.to_Node_ptr());
-            Node::AppendInput((*label).effect_, TFGraph::zone(Self::graph(this)), (*label).control_);
-            NodeProperties::ChangeOp(
-                (*label).effect_,
-                CommonOperatorBuilder::EffectPhi(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            for i in 0..var_count {
-                Node::ReplaceInput(
-                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
-                    merged_count,
-                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i),
-                );
-                Node::AppendInput(
-                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
-                    TFGraph::zone(Self::graph(this)),
-                    (*label).control_,
-                );
-                NodeProperties::ChangeOp(
-                    *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
-                    CommonOperatorBuilder::Phi(
-                        Self::common(this),
-                        *<base_SmallVector_fb147<MachineRepresentation, 4>>::op_index_const(
-                            &raw const (*label).representations_,
-                            i,
-                        ),
-                        merged_count.wrapping_add(1),
-                    ),
-                );
-                if NodeProperties::IsTyped(*<base_SmallVector_fb147<*mut Node, 4>>::op_index(
-                    &raw mut (*label).bindings_,
-                    i,
-                )) {
-                    rt::check!(
-                        NodeProperties::IsTyped(*<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i)),
-                        V8_Fatal,
-                        c"NodeProperties::IsTyped(var_array[i])"
-                    );
-                    let old_type = NodeProperties::GetType(*<base_SmallVector_fb147<*mut Node, 4>>::op_index(
-                        &raw mut (*label).bindings_,
-                        i,
-                    ));
-                    let new_type = Type::Union(
-                        old_type,
-                        NodeProperties::GetType(*<base_SmallVector_fb147<*mut Node, 4>>::op_index(var_array, i)),
-                        TFGraph::zone(Self::graph(this)),
-                    );
-                    NodeProperties::SetType(
-                        *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i),
-                        new_type,
-                    );
-                }
-            }
-        }
-        (*label).merged_count_ = (*label).merged_count_.wrapping_add(1);
-    }
-
-    pub unsafe fn MergeState_TNode_Number_TNode_Object(
-        this: *mut Self,
-        label: *mut GraphAssemblerLabel_2,
-        vars: TNode_Number,
-        vars_3: TNode<Object>,
-    ) {
-        let _restore_effect_control_scope = rt::scoped(GraphAssembler_RestoreEffectControlScope::new(this));
-        let merged_count = (*label).merged_count_ as i32;
-        let var_count = GraphAssemblerLabel_2::compiler_Count_81c3f(label);
-        let mut var_array = __Cr_array_b7f31::<*mut Node, 2> { __elems_: [vars.to_Node_ptr(), vars_3.to_Node_ptr()] };
-        let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
-        if is_loop_exit {
-            // This feature may only be used if it has been enabled.
-            // Jumping from loops to loops not supported.
-            // Currently only the simple case of jumping one level is supported.
-            // Mark this exit to enable loop peeling.
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Control_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExit(Self::common(this)),
-                    Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers_),
-                ),
-            );
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Effect_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExitEffect(Self::common(this)),
-                    Self::effect(this),
-                    Self::control(this),
-                ),
-            );
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i) = Self::AddNode(
-                    this,
-                    TFGraph::NewNode_Node_ptr_Control(
-                        Self::graph(this),
-                        CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                        *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i),
-                        Self::control(this),
-                    ),
-                );
-            }
-        }
-        if GraphAssemblerLabel_2::IsLoop(label) {
-            if merged_count == 0 {
-                (*label).control_ = TFGraph::NewNode_Control_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Loop(Self::common(this), 2, &FeedbackSource::new()),
-                    Self::control(this),
-                    Self::control(this),
-                );
-                (*label).effect_ = TFGraph::NewNode_Effect_Effect_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                    Self::effect(this),
-                    Self::effect(this),
-                    (*label).control_,
-                );
-                let terminate = TFGraph::NewNode_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Terminate(Self::common(this)),
-                    (*label).effect_,
-                    (*label).control_,
-                );
-                NodeProperties::MergeControlToEnd(Self::graph(this), Self::common(this), terminate);
-                for i in 0..var_count {
-                    *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut (*label).bindings_, i) =
-                        TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            CommonOperatorBuilder::Phi(
-                                Self::common(this),
-                                *__Cr_array_b7f31::<u8, 2>::op_index_const(&raw const (*label).representations_, i),
-                                2,
-                            ),
-                            *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i),
-                            *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i),
-                            (*label).control_,
-                        );
-                }
-            } else {
-                Node::ReplaceInput((*label).control_, 1, Self::control(this).base.to_Node_ptr());
-                Node::ReplaceInput((*label).effect_, 1, Self::effect(this).base.to_Node_ptr());
-                for i in 0..var_count {
-                    Node::ReplaceInput(
-                        *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut (*label).bindings_, i),
-                        1,
-                        *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i),
-                    );
-                    // Unsupported.
-                    rt::check!(
-                        !NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i)),
-                        V8_Fatal,
-                        c"!NodeProperties::IsTyped(var_array[i])"
-                    );
-                }
-            }
-        } else if merged_count == 0 {
-            // Just set the control, effect and variables directly.
-            (*label).control_ = Self::control(this).base.to_Node_ptr();
-            (*label).effect_ = Self::effect(this).base.to_Node_ptr();
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut (*label).bindings_, i) =
-                    *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i);
-            }
-        } else if merged_count == 1 {
-            // Create merge, effect phi and a phi for each variable.
-            (*label).control_ = TFGraph::NewNode_Node_ptr_Control(
-                Self::graph(this),
-                CommonOperatorBuilder::Merge(Self::common(this), 2),
-                (*label).control_,
-                Self::control(this),
-            );
-            (*label).effect_ = TFGraph::NewNode_Node_ptr_Effect_Node_ptr(
-                Self::graph(this),
-                CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                (*label).effect_,
-                Self::effect(this),
-                (*label).control_,
-            );
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut (*label).bindings_, i) =
-                    TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        CommonOperatorBuilder::Phi(
-                            Self::common(this),
-                            *__Cr_array_b7f31::<u8, 2>::op_index_const(&raw const (*label).representations_, i),
-                            2,
-                        ),
-                        *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut (*label).bindings_, i),
-                        *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i),
-                        (*label).control_,
-                    );
-            }
-        } else {
-            // Append to the merge, effect phi and phis.
-            Node::AppendInput(
-                (*label).control_,
-                TFGraph::zone(Self::graph(this)),
-                Self::control(this).base.to_Node_ptr(),
-            );
-            NodeProperties::ChangeOp(
-                (*label).control_,
-                CommonOperatorBuilder::Merge(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            Node::ReplaceInput((*label).effect_, merged_count, Self::effect(this).base.to_Node_ptr());
-            Node::AppendInput((*label).effect_, TFGraph::zone(Self::graph(this)), (*label).control_);
-            NodeProperties::ChangeOp(
-                (*label).effect_,
-                CommonOperatorBuilder::EffectPhi(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            for i in 0..var_count {
-                Node::ReplaceInput(
-                    *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut (*label).bindings_, i),
-                    merged_count,
-                    *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i),
-                );
-                Node::AppendInput(
-                    *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut (*label).bindings_, i),
-                    TFGraph::zone(Self::graph(this)),
-                    (*label).control_,
-                );
-                NodeProperties::ChangeOp(
-                    *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut (*label).bindings_, i),
-                    CommonOperatorBuilder::Phi(
-                        Self::common(this),
-                        *__Cr_array_b7f31::<u8, 2>::op_index_const(&raw const (*label).representations_, i),
-                        merged_count.wrapping_add(1),
-                    ),
-                );
-                if NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut (*label).bindings_, i))
-                {
-                    rt::check!(
-                        NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i)),
-                        V8_Fatal,
-                        c"NodeProperties::IsTyped(var_array[i])"
-                    );
-                    let old_type = NodeProperties::GetType(*__Cr_array_b7f31::<*mut Node, 2>::op_index(
-                        &raw mut (*label).bindings_,
-                        i,
-                    ));
-                    let new_type = Type::Union(
-                        old_type,
-                        NodeProperties::GetType(*__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i)),
-                        TFGraph::zone(Self::graph(this)),
-                    );
-                    NodeProperties::SetType(
-                        *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut (*label).bindings_, i),
-                        new_type,
-                    );
-                }
-            }
-        }
-        (*label).merged_count_ = (*label).merged_count_.wrapping_add(1);
-    }
-
-    pub unsafe fn MergeState_Node_ptr_Node_ptr_Node_ptr(
-        this: *mut Self,
-        label: *mut GraphAssemblerLabel_3,
-        vars: *mut Node,
-        vars_3: *mut Node,
-        vars_4: *mut Node,
-    ) {
-        let _restore_effect_control_scope = rt::scoped(GraphAssembler_RestoreEffectControlScope::new(this));
-        let merged_count = (*label).merged_count_ as i32;
-        let var_count = GraphAssemblerLabel_3::compiler_Count_81c3f(label);
-        let mut var_array = __Cr_array_b7f31::<*mut Node, 3> { __elems_: [vars, vars_3, vars_4] };
-        let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
-        if is_loop_exit {
-            // This feature may only be used if it has been enabled.
-            // Jumping from loops to loops not supported.
-            // Currently only the simple case of jumping one level is supported.
-            // Mark this exit to enable loop peeling.
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Control_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExit(Self::common(this)),
-                    Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers_),
-                ),
-            );
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Effect_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExitEffect(Self::common(this)),
-                    Self::effect(this),
-                    Self::control(this),
-                ),
-            );
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i) = Self::AddNode(
-                    this,
-                    TFGraph::NewNode_Node_ptr_Control(
-                        Self::graph(this),
-                        CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                        *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i),
-                        Self::control(this),
-                    ),
-                );
-            }
-        }
-        if GraphAssemblerLabel_3::IsLoop(label) {
-            if merged_count == 0 {
-                (*label).control_ = TFGraph::NewNode_Control_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Loop(Self::common(this), 2, &FeedbackSource::new()),
-                    Self::control(this),
-                    Self::control(this),
-                );
-                (*label).effect_ = TFGraph::NewNode_Effect_Effect_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                    Self::effect(this),
-                    Self::effect(this),
-                    (*label).control_,
-                );
-                let terminate = TFGraph::NewNode_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Terminate(Self::common(this)),
-                    (*label).effect_,
-                    (*label).control_,
-                );
-                NodeProperties::MergeControlToEnd(Self::graph(this), Self::common(this), terminate);
-                for i in 0..var_count {
-                    *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut (*label).bindings_, i) =
-                        TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            CommonOperatorBuilder::Phi(
-                                Self::common(this),
-                                *__Cr_array_b7f31::<u8, 3>::op_index_const(&raw const (*label).representations_, i),
-                                2,
-                            ),
-                            *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i),
-                            *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i),
-                            (*label).control_,
-                        );
-                }
-            } else {
-                Node::ReplaceInput((*label).control_, 1, Self::control(this).base.to_Node_ptr());
-                Node::ReplaceInput((*label).effect_, 1, Self::effect(this).base.to_Node_ptr());
-                for i in 0..var_count {
-                    Node::ReplaceInput(
-                        *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut (*label).bindings_, i),
-                        1,
-                        *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i),
-                    );
-                    // Unsupported.
-                    rt::check!(
-                        !NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i)),
-                        V8_Fatal,
-                        c"!NodeProperties::IsTyped(var_array[i])"
-                    );
-                }
-            }
-        } else if merged_count == 0 {
-            // Just set the control, effect and variables directly.
-            (*label).control_ = Self::control(this).base.to_Node_ptr();
-            (*label).effect_ = Self::effect(this).base.to_Node_ptr();
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut (*label).bindings_, i) =
-                    *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i);
-            }
-        } else if merged_count == 1 {
-            // Create merge, effect phi and a phi for each variable.
-            (*label).control_ = TFGraph::NewNode_Node_ptr_Control(
-                Self::graph(this),
-                CommonOperatorBuilder::Merge(Self::common(this), 2),
-                (*label).control_,
-                Self::control(this),
-            );
-            (*label).effect_ = TFGraph::NewNode_Node_ptr_Effect_Node_ptr(
-                Self::graph(this),
-                CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                (*label).effect_,
-                Self::effect(this),
-                (*label).control_,
-            );
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut (*label).bindings_, i) =
-                    TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        CommonOperatorBuilder::Phi(
-                            Self::common(this),
-                            *__Cr_array_b7f31::<u8, 3>::op_index_const(&raw const (*label).representations_, i),
-                            2,
-                        ),
-                        *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut (*label).bindings_, i),
-                        *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i),
-                        (*label).control_,
-                    );
-            }
-        } else {
-            // Append to the merge, effect phi and phis.
-            Node::AppendInput(
-                (*label).control_,
-                TFGraph::zone(Self::graph(this)),
-                Self::control(this).base.to_Node_ptr(),
-            );
-            NodeProperties::ChangeOp(
-                (*label).control_,
-                CommonOperatorBuilder::Merge(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            Node::ReplaceInput((*label).effect_, merged_count, Self::effect(this).base.to_Node_ptr());
-            Node::AppendInput((*label).effect_, TFGraph::zone(Self::graph(this)), (*label).control_);
-            NodeProperties::ChangeOp(
-                (*label).effect_,
-                CommonOperatorBuilder::EffectPhi(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            for i in 0..var_count {
-                Node::ReplaceInput(
-                    *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut (*label).bindings_, i),
-                    merged_count,
-                    *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i),
-                );
-                Node::AppendInput(
-                    *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut (*label).bindings_, i),
-                    TFGraph::zone(Self::graph(this)),
-                    (*label).control_,
-                );
-                NodeProperties::ChangeOp(
-                    *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut (*label).bindings_, i),
-                    CommonOperatorBuilder::Phi(
-                        Self::common(this),
-                        *__Cr_array_b7f31::<u8, 3>::op_index_const(&raw const (*label).representations_, i),
-                        merged_count.wrapping_add(1),
-                    ),
-                );
-                if NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut (*label).bindings_, i))
-                {
-                    rt::check!(
-                        NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i)),
-                        V8_Fatal,
-                        c"NodeProperties::IsTyped(var_array[i])"
-                    );
-                    let old_type = NodeProperties::GetType(*__Cr_array_b7f31::<*mut Node, 3>::op_index(
-                        &raw mut (*label).bindings_,
-                        i,
-                    ));
-                    let new_type = Type::Union(
-                        old_type,
-                        NodeProperties::GetType(*__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i)),
-                        TFGraph::zone(Self::graph(this)),
-                    );
-                    NodeProperties::SetType(
-                        *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut (*label).bindings_, i),
-                        new_type,
-                    );
-                }
-            }
-        }
-        (*label).merged_count_ = (*label).merged_count_.wrapping_add(1);
-    }
-
-    pub unsafe fn MergeState_Node_ptr(this: *mut Self, label: *mut GraphAssemblerLabel_1, vars: *mut Node) {
-        let _restore_effect_control_scope = rt::scoped(GraphAssembler_RestoreEffectControlScope::new(this));
-        let merged_count = (*label).merged_count_ as i32;
-        let var_count = GraphAssemblerLabel_1::compiler_Count_81c3f(label);
-        let mut var_array = __Cr_array_b7f31::<*mut Node, 1> { __elems_: [vars] };
-        let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
-        if is_loop_exit {
-            // This feature may only be used if it has been enabled.
-            // Jumping from loops to loops not supported.
-            // Currently only the simple case of jumping one level is supported.
-            // Mark this exit to enable loop peeling.
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Control_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExit(Self::common(this)),
-                    Self::control(this),
-                    **ZoneVector::<*mut *mut Node>::back(&raw mut (*this).loop_headers_),
-                ),
-            );
-            Self::AddNode(
-                this,
-                TFGraph::NewNode_Effect_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::LoopExitEffect(Self::common(this)),
-                    Self::effect(this),
-                    Self::control(this),
-                ),
-            );
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i) = Self::AddNode(
-                    this,
-                    TFGraph::NewNode_Node_ptr_Control(
-                        Self::graph(this),
-                        CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                        Self::control(this),
-                    ),
-                );
-            }
-        }
-        if GraphAssemblerLabel_1::IsLoop(label) {
-            if merged_count == 0 {
-                (*label).control_ = TFGraph::NewNode_Control_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Loop(Self::common(this), 2, &FeedbackSource::new()),
-                    Self::control(this),
-                    Self::control(this),
-                );
-                (*label).effect_ = TFGraph::NewNode_Effect_Effect_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                    Self::effect(this),
-                    Self::effect(this),
-                    (*label).control_,
-                );
-                let terminate = TFGraph::NewNode_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Terminate(Self::common(this)),
-                    (*label).effect_,
-                    (*label).control_,
-                );
-                NodeProperties::MergeControlToEnd(Self::graph(this), Self::common(this), terminate);
-                for i in 0..var_count {
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i) =
-                        TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            CommonOperatorBuilder::Phi(
-                                Self::common(this),
-                                *__Cr_array_b7f31::<u8, 1>::op_index_const(&raw const (*label).representations_, i),
-                                2,
-                            ),
-                            *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                            *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                            (*label).control_,
-                        );
-                }
-            } else {
-                Node::ReplaceInput((*label).control_, 1, Self::control(this).base.to_Node_ptr());
-                Node::ReplaceInput((*label).effect_, 1, Self::effect(this).base.to_Node_ptr());
-                for i in 0..var_count {
-                    Node::ReplaceInput(
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                        1,
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                    );
-                    // Unsupported.
-                    rt::check!(
-                        !NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i)),
-                        V8_Fatal,
-                        c"!NodeProperties::IsTyped(var_array[i])"
-                    );
-                }
-            }
-        } else if merged_count == 0 {
-            // Just set the control, effect and variables directly.
-            (*label).control_ = Self::control(this).base.to_Node_ptr();
-            (*label).effect_ = Self::effect(this).base.to_Node_ptr();
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i) =
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i);
-            }
-        } else if merged_count == 1 {
-            // Create merge, effect phi and a phi for each variable.
-            (*label).control_ = TFGraph::NewNode_Node_ptr_Control(
-                Self::graph(this),
-                CommonOperatorBuilder::Merge(Self::common(this), 2),
-                (*label).control_,
-                Self::control(this),
-            );
-            (*label).effect_ = TFGraph::NewNode_Node_ptr_Effect_Node_ptr(
-                Self::graph(this),
-                CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
-                (*label).effect_,
-                Self::effect(this),
-                (*label).control_,
-            );
-            for i in 0..var_count {
-                *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i) =
-                    TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        CommonOperatorBuilder::Phi(
-                            Self::common(this),
-                            *__Cr_array_b7f31::<u8, 1>::op_index_const(&raw const (*label).representations_, i),
-                            2,
-                        ),
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                        (*label).control_,
-                    );
-            }
-        } else {
-            // Append to the merge, effect phi and phis.
-            Node::AppendInput(
-                (*label).control_,
-                TFGraph::zone(Self::graph(this)),
-                Self::control(this).base.to_Node_ptr(),
-            );
-            NodeProperties::ChangeOp(
-                (*label).control_,
-                CommonOperatorBuilder::Merge(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            Node::ReplaceInput((*label).effect_, merged_count, Self::effect(this).base.to_Node_ptr());
-            Node::AppendInput((*label).effect_, TFGraph::zone(Self::graph(this)), (*label).control_);
-            NodeProperties::ChangeOp(
-                (*label).effect_,
-                CommonOperatorBuilder::EffectPhi(Self::common(this), merged_count.wrapping_add(1)),
-            );
-            for i in 0..var_count {
-                Node::ReplaceInput(
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                    merged_count,
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
-                );
-                Node::AppendInput(
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                    TFGraph::zone(Self::graph(this)),
-                    (*label).control_,
-                );
-                NodeProperties::ChangeOp(
-                    *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                    CommonOperatorBuilder::Phi(
-                        Self::common(this),
-                        *__Cr_array_b7f31::<u8, 1>::op_index_const(&raw const (*label).representations_, i),
-                        merged_count.wrapping_add(1),
-                    ),
-                );
-                if NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i))
-                {
-                    rt::check!(
-                        NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i)),
-                        V8_Fatal,
-                        c"NodeProperties::IsTyped(var_array[i])"
-                    );
-                    let old_type = NodeProperties::GetType(*__Cr_array_b7f31::<*mut Node, 1>::op_index(
-                        &raw mut (*label).bindings_,
-                        i,
-                    ));
-                    let new_type = Type::Union(
-                        old_type,
-                        NodeProperties::GetType(*__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i)),
-                        TFGraph::zone(Self::graph(this)),
-                    );
-                    NodeProperties::SetType(
-                        *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut (*label).bindings_, i),
-                        new_type,
-                    );
-                }
-            }
-        }
-        (*label).merged_count_ = (*label).merged_count_.wrapping_add(1);
-    }
-
-    pub unsafe fn Bind_0(this: *mut Self, label: *mut GraphAssemblerLabel_0) {
-        (*this).control_ = (*label).control_;
-        (*this).effect_ = (*label).effect_;
-        GraphAssemblerLabel_0::SetBound(label);
-        if (*label).merged_count_ > 1 || GraphAssemblerLabel_0::IsLoop(label) {
-            Self::AddNode(this, (*label).control_);
-            Self::AddNode(this, (*label).effect_);
-            let mut i: usize = 0;
-            while i < GraphAssemblerLabel_0::compiler_Count_01e38(label) {
-                Self::AddNode(this, *__Cr_array_92459::<*mut Node>::op_index(&raw mut (*label).bindings_, i));
-                i += 1;
-            }
-        } else {
-            // If the basic block does not have a control node, insert a dummy
-            // Merge node, so that other passes have a control node to start from.
-            (*this).control_ = Self::AddNode(
-                this,
-                TFGraph::NewNode_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Merge(Self::common(this), 1),
-                    Self::control(this),
-                ),
-            );
-        }
-    }
-
-    pub unsafe fn Bind_4294967295(this: *mut Self, label: *mut GraphAssemblerDynamicLabel) {
-        (*this).control_ = (*label).control_;
-        (*this).effect_ = (*label).effect_;
-        GraphAssemblerDynamicLabel::SetBound(label);
-        if (*label).merged_count_ > 1 || GraphAssemblerDynamicLabel::IsLoop(label) {
-            Self::AddNode(this, (*label).control_);
-            Self::AddNode(this, (*label).effect_);
-            let mut i: usize = 0;
-            while i < GraphAssemblerDynamicLabel::compiler_Count_bf54d(label) {
-                Self::AddNode(this, *<base_SmallVector_fb147<*mut Node, 4>>::op_index(&raw mut (*label).bindings_, i));
-                i += 1;
-            }
-        } else {
-            // If the basic block does not have a control node, insert a dummy
-            // Merge node, so that other passes have a control node to start from.
-            (*this).control_ = Self::AddNode(
-                this,
-                TFGraph::NewNode_Control(
-                    Self::graph(this),
-                    CommonOperatorBuilder::Merge(Self::common(this), 1),
-                    Self::control(this),
-                ),
-            );
-        }
-    }
-
-    /// Branch hints are inferred from if_true/if_false deferred states.
-    pub unsafe fn Branch(
-        this: *mut Self,
-        condition: *mut Node,
-        if_true: *mut GraphAssemblerLabel_0,
-        if_false: *mut GraphAssemblerLabel_0,
-    ) {
-        let mut hint = branch_hint::kNone;
-        if GraphAssemblerLabel_0::IsDeferred(if_true) != GraphAssemblerLabel_0::IsDeferred(if_false) {
-            hint = if GraphAssemblerLabel_0::IsDeferred(if_false) { branch_hint::kTrue } else { branch_hint::kFalse };
-        }
-        Self::BranchImpl(this, (*this).default_branch_semantics_, condition, if_true, if_false, hint);
-    }
-
-    pub unsafe fn BranchWithHint(
-        this: *mut Self,
-        condition: *mut Node,
-        if_true: *mut GraphAssemblerLabel_0,
-        if_false: *mut GraphAssemblerLabel_0,
-        hint: BranchHint,
-    ) {
-        Self::BranchImpl(this, (*this).default_branch_semantics_, condition, if_true, if_false, hint);
-    }
-
-    pub unsafe fn MachineBranch(
-        this: *mut Self,
-        condition: TNode<Word32T>,
-        if_true: *mut GraphAssemblerLabel_0,
-        if_false: *mut GraphAssemblerLabel_0,
-        hint: BranchHint,
-    ) {
-        Self::BranchImpl(this, branch_semantics::kMachine, condition.to_Node_ptr(), if_true, if_false, hint);
-    }
-
-    pub unsafe fn BranchImpl(
-        this: *mut Self,
-        semantics: BranchSemantics,
-        condition: *mut Node,
-        if_true: *mut GraphAssemblerLabel_0,
-        if_false: *mut GraphAssemblerLabel_0,
-        hint: BranchHint,
-    ) {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
-            Self::graph(this),
-            CommonOperatorBuilder::Branch(Self::common(this), hint, semantics),
-            condition,
-            Self::control(this),
-        );
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfTrue(Self::common(this)),
-            branch,
-        );
-        Self::MergeState(this, if_true);
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfFalse(Self::common(this)),
-            branch,
-        );
-        Self::MergeState(this, if_false);
-        (*this).control_ = std::ptr::null_mut::<Node>();
-        (*this).effect_ = std::ptr::null_mut::<Node>();
-    }
-
-    pub unsafe fn Goto(this: *mut Self, label: *mut GraphAssemblerLabel_0) {
-        Self::MergeState(this, label);
-        (*this).control_ = std::ptr::null_mut::<Node>();
-        (*this).effect_ = std::ptr::null_mut::<Node>();
-    }
-
-    pub unsafe fn Goto_SmallVector_Node_ptr_4(
-        this: *mut Self,
-        label: *mut GraphAssemblerDynamicLabel,
-        vars: *mut base_SmallVector_fb147<*mut Node, 4>,
-    ) {
-        {
-            rt::temp!(t_1, base_SmallVector_fb147<*mut Node, 4>);
-            <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_1.p(), vars);
-            Self::MergeState_SmallVector_Node_ptr_4(this, label, t_1.live());
-        }
-        (*this).control_ = std::ptr::null_mut::<Node>();
-        (*this).effect_ = std::ptr::null_mut::<Node>();
-    }
-
-    pub unsafe fn Goto_TNode_Number_TNode_Object(
-        this: *mut Self,
-        label: *mut GraphAssemblerLabel_2,
-        vars: TNode_Number,
-        vars_3: TNode<Object>,
-    ) {
-        Self::MergeState_TNode_Number_TNode_Object(this, label, vars, vars_3);
-        (*this).control_ = std::ptr::null_mut::<Node>();
-        (*this).effect_ = std::ptr::null_mut::<Node>();
-    }
-
-    pub unsafe fn Goto_Node_ptr_Node_ptr_Node_ptr(
-        this: *mut Self,
-        label: *mut GraphAssemblerLabel_3,
-        vars: *mut Node,
-        vars_3: *mut Node,
-        vars_4: *mut Node,
-    ) {
-        Self::MergeState_Node_ptr_Node_ptr_Node_ptr(this, label, vars, vars_3, vars_4);
-        (*this).control_ = std::ptr::null_mut::<Node>();
-        (*this).effect_ = std::ptr::null_mut::<Node>();
-    }
-
-    pub unsafe fn Goto_Node_ptr(this: *mut Self, label: *mut GraphAssemblerLabel_1, vars: *mut Node) {
-        Self::MergeState_Node_ptr(this, label, vars);
-        (*this).control_ = std::ptr::null_mut::<Node>();
-        (*this).effect_ = std::ptr::null_mut::<Node>();
-    }
-
-    pub unsafe fn GotoIf_BranchHint(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_0,
-        hint: BranchHint,
-    ) {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
-            Self::graph(this),
-            CommonOperatorBuilder::Branch(Self::common(this), hint, (*this).default_branch_semantics_),
-            condition,
-            Self::control(this),
-        );
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfTrue(Self::common(this)),
-            branch,
-        );
-        Self::MergeState(this, label);
-        (*this).control_ = Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                Self::graph(this),
-                CommonOperatorBuilder::IfFalse(Self::common(this)),
-                branch,
-            ),
-        );
-    }
-
-    pub unsafe fn GotoIf_SmallVector_Node_ptr_4_BranchHint(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerDynamicLabel,
-        hint: BranchHint,
-        vars: *mut base_SmallVector_fb147<*mut Node, 4>,
-    ) {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
-            Self::graph(this),
-            CommonOperatorBuilder::Branch(Self::common(this), hint, (*this).default_branch_semantics_),
-            condition,
-            Self::control(this),
-        );
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfTrue(Self::common(this)),
-            branch,
-        );
-        {
-            rt::temp!(t_1, base_SmallVector_fb147<*mut Node, 4>);
-            <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_1.p(), vars);
-            Self::MergeState_SmallVector_Node_ptr_4(this, label, t_1.live());
-        }
-        (*this).control_ = Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                Self::graph(this),
-                CommonOperatorBuilder::IfFalse(Self::common(this)),
-                branch,
-            ),
-        );
-    }
-
-    pub unsafe fn GotoIf_Node_ptr_Node_ptr_Node_ptr_BranchHint(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_3,
-        hint: BranchHint,
-        vars: *mut Node,
-        vars_5: *mut Node,
-        vars_6: *mut Node,
-    ) {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
-            Self::graph(this),
-            CommonOperatorBuilder::Branch(Self::common(this), hint, (*this).default_branch_semantics_),
-            condition,
-            Self::control(this),
-        );
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfTrue(Self::common(this)),
-            branch,
-        );
-        Self::MergeState_Node_ptr_Node_ptr_Node_ptr(this, label, vars, vars_5, vars_6);
-        (*this).control_ = Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                Self::graph(this),
-                CommonOperatorBuilder::IfFalse(Self::common(this)),
-                branch,
-            ),
-        );
-    }
-
-    pub unsafe fn GotoIf_Node_ptr_BranchHint(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_1,
-        hint: BranchHint,
-        vars: *mut Node,
-    ) {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
-            Self::graph(this),
-            CommonOperatorBuilder::Branch(Self::common(this), hint, (*this).default_branch_semantics_),
-            condition,
-            Self::control(this),
-        );
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfTrue(Self::common(this)),
-            branch,
-        );
-        Self::MergeState_Node_ptr(this, label, vars);
-        (*this).control_ = Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                Self::graph(this),
-                CommonOperatorBuilder::IfFalse(Self::common(this)),
-                branch,
-            ),
-        );
-    }
-
-    pub unsafe fn GotoIfNot_BranchHint(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_0,
-        hint: BranchHint,
-    ) {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
-            Self::graph(this),
-            CommonOperatorBuilder::Branch(Self::common(this), hint, (*this).default_branch_semantics_),
-            condition,
-            Self::control(this),
-        );
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfFalse(Self::common(this)),
-            branch,
-        );
-        Self::MergeState(this, label);
-        (*this).control_ = Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                Self::graph(this),
-                CommonOperatorBuilder::IfTrue(Self::common(this)),
-                branch,
-            ),
-        );
-    }
-
-    pub unsafe fn GotoIfNot_Node_ptr_BranchHint(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_1,
-        hint: BranchHint,
-        vars: *mut Node,
-    ) {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
-            Self::graph(this),
-            CommonOperatorBuilder::Branch(Self::common(this), hint, (*this).default_branch_semantics_),
-            condition,
-            Self::control(this),
-        );
-        (*this).control_ = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            Self::graph(this),
-            CommonOperatorBuilder::IfFalse(Self::common(this)),
-            branch,
-        );
-        Self::MergeState_Node_ptr(this, label, vars);
-        (*this).control_ = Self::AddNode(
-            this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                Self::graph(this),
-                CommonOperatorBuilder::IfTrue(Self::common(this)),
-                branch,
-            ),
-        );
-    }
-
-    pub unsafe fn GotoIf(this: *mut Self, condition: *mut Node, label: *mut GraphAssemblerLabel_0) {
-        let hint: BranchHint =
-            if GraphAssemblerLabel_0::IsDeferred(label) { branch_hint::kFalse } else { branch_hint::kNone };
-        Self::GotoIf_BranchHint(this, condition, label, hint);
-    }
-
-    pub unsafe fn GotoIf_SmallVector_Node_ptr_4(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerDynamicLabel,
-        vars: *mut base_SmallVector_fb147<*mut Node, 4>,
-    ) {
-        let hint: BranchHint =
-            if GraphAssemblerDynamicLabel::IsDeferred(label) { branch_hint::kFalse } else { branch_hint::kNone };
-        {
-            rt::temp!(t_1, base_SmallVector_fb147<*mut Node, 4>);
-            <base_SmallVector_fb147<*mut Node, 4>>::base_ctor_T_2eba1::<{ base_kInlineSize_b0ac7 }>(t_1.p(), vars);
-            Self::GotoIf_SmallVector_Node_ptr_4_BranchHint(this, condition, label, hint, t_1.live());
-        }
-    }
-
-    pub unsafe fn GotoIf_Node_ptr_Node_ptr_Node_ptr(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_3,
-        vars: *mut Node,
-        vars_4: *mut Node,
-        vars_5: *mut Node,
-    ) {
-        let hint: BranchHint =
-            if GraphAssemblerLabel_3::IsDeferred(label) { branch_hint::kFalse } else { branch_hint::kNone };
-        Self::GotoIf_Node_ptr_Node_ptr_Node_ptr_BranchHint(this, condition, label, hint, vars, vars_4, vars_5);
-    }
-
-    pub unsafe fn GotoIf_Node_ptr(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_1,
-        vars: *mut Node,
-    ) {
-        let hint: BranchHint =
-            if GraphAssemblerLabel_1::IsDeferred(label) { branch_hint::kFalse } else { branch_hint::kNone };
-        Self::GotoIf_Node_ptr_BranchHint(this, condition, label, hint, vars);
-    }
-
-    pub unsafe fn GotoIfNot(this: *mut Self, condition: *mut Node, label: *mut GraphAssemblerLabel_0) {
-        let hint: BranchHint =
-            if GraphAssemblerLabel_0::IsDeferred(label) { branch_hint::kTrue } else { branch_hint::kNone };
-        Self::GotoIfNot_BranchHint(this, condition, label, hint);
-    }
-
-    pub unsafe fn GotoIfNot_Node_ptr(
-        this: *mut Self,
-        condition: *mut Node,
-        label: *mut GraphAssemblerLabel_1,
-        vars: *mut Node,
-    ) {
-        let hint: BranchHint =
-            if GraphAssemblerLabel_1::IsDeferred(label) { branch_hint::kTrue } else { branch_hint::kNone };
-        Self::GotoIfNot_Node_ptr_BranchHint(this, condition, label, hint, vars);
-    }
-
-    pub unsafe fn Call_TNode_Object_c5a5(
-        this: *mut Self,
-        call_descriptor: *const CallDescriptor,
-        first_arg: *mut Node,
-        args: TNode<Object>,
-        args_4: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
-        args_7: TNode<Context>,
-    ) -> TNode<Object> {
-        let op = CommonOperatorBuilder::Call(Self::common(this), call_descriptor);
-        Self::Call_TNode_Object_4e69(this, op, first_arg, args, args_4, args_5, args_6, args_7)
-    }
-
-    pub unsafe fn Call_Node_ptr_CallDescriptor_ptr(
-        this: *mut Self,
-        call_descriptor: *const CallDescriptor,
-        first_arg: *mut Node,
-        args: *mut Node,
-    ) -> TNode<Object> {
-        let op = CommonOperatorBuilder::Call(Self::common(this), call_descriptor);
-        Self::Call_Node_ptr(this, op, first_arg, args)
-    }
-
-    pub unsafe fn Call_TNode_Object_4e69(
-        this: *mut Self,
-        op: *const Operator,
-        first_arg: *mut Node,
-        args: TNode<Object>,
-        args_4: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
-        args_7: TNode<Context>,
-    ) -> TNode<Object> {
-        let mut args_array: [*mut Node; 8] = [
-            first_arg,
-            args.to_Node_ptr(),
-            args_4.to_Node_ptr(),
-            args_5.to_Node_ptr(),
-            args_6.to_Node_ptr(),
-            args_7.to_Node_ptr(),
-            Self::effect(this).base.to_Node_ptr(),
-            Self::control(this).base.to_Node_ptr(),
-        ];
-        let size = ((1usize + 5) as i32)
-            .wrapping_add(Operator::EffectInputCount(op))
-            .wrapping_add(Operator::ControlInputCount(op));
-        Self::Call(this, op, size, &raw mut args_array as *mut *mut Node)
-    }
-
-    pub unsafe fn Call_Node_ptr(
-        this: *mut Self,
-        op: *const Operator,
-        first_arg: *mut Node,
-        args: *mut Node,
-    ) -> TNode<Object> {
-        let mut args_array: [*mut Node; 4] =
-            [first_arg, args, Self::effect(this).base.to_Node_ptr(), Self::control(this).base.to_Node_ptr()];
-        let size = ((1usize + 1) as i32)
-            .wrapping_add(Operator::EffectInputCount(op))
-            .wrapping_add(Operator::ControlInputCount(op));
-        Self::Call(this, op, size, &raw mut args_array as *mut *mut Node)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSGraphAssembler {
-    pub base: GraphAssembler,
-    pub broker_: *mut JSHeapBroker,
-    pub jsgraph_: *mut JSGraph,
-    pub to_number_operator_: SetOncePointer<Operator>,
-    pub outermost_catch_scope_: JSGraphAssembler_CatchScope,
-    pub outermost_handler_: *mut Node,
-    pub catch_scope_: *mut JSGraphAssembler_CatchScope,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSGraphAssembler_vtable {
-    pub destroy: unsafe fn(*mut JSGraphAssembler),
-    pub delete: unsafe fn(*mut JSGraphAssembler),
-    pub simplified: unsafe fn(*mut JSGraphAssembler) -> *mut SimplifiedOperatorBuilder,
-}
-
-impl rt::Destroy for JSGraphAssembler {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler) { JSGraphAssembler::dtor(this) }
-}
-
-pub static JSGraphAssembler_VTABLE: rt::Const<(rt::VTable<JSGraphAssembler_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSGraphAssembler_vtable {
-        destroy: JSGraphAssembler::dtor,
-        delete: |p0| unsafe {
-            JSGraphAssembler::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        simplified: JSGraphAssembler::simplified,
-    },
-},));
-
-impl JSGraphAssembler {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const JSGraphAssembler_VTABLE.0.0.slots as *const rt::Table;
-        JSGraphAssembler_CatchScope::dtor(&raw mut (*this).outermost_catch_scope_);
-        GraphAssembler::dtor(this as *mut GraphAssembler);
-    }
-
-    /// Constructs a JSGraphAssembler. If {schedule} is not null, the graph
-    /// assembler will maintain the schedule as it updates blocks.
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        broker: *mut JSHeapBroker,
-        jsgraph: *mut JSGraph,
-        zone: *mut Zone,
-        branch_semantics: BranchSemantics,
-        node_changed_callback: *mut __Cr_optional_function_fn_e5b47,
-        mark_loop_exits: bool,
-    ) {
-        {
-            rt::temp!(t_1, __Cr_optional_function_fn_e5b47);
-            __Cr_optional_function_fn_e5b47::__Cr_ctor_optional_function_fn_ref_b60c3(t_1.p(), node_changed_callback);
-            GraphAssembler::ctor(
-                this as *mut GraphAssembler,
-                jsgraph as *mut MachineGraph,
-                zone,
-                branch_semantics,
-                t_1.live(),
-                mark_loop_exits,
-            );
-        }
-        (*this).base.vptr = &raw const JSGraphAssembler_VTABLE.0.0.slots as *const rt::Table;
-        (*this).broker_ = broker;
-        (*this).jsgraph_ = jsgraph;
-        (*this).to_number_operator_ = <SetOncePointer<Operator>>::internal_new_1aefd();
-        JSGraphAssembler_CatchScope::Outermost(&raw mut (*this).outermost_catch_scope_, zone);
-        (*this).catch_scope_ = &raw mut (*this).outermost_catch_scope_;
-        JSGraphAssembler_CatchScope::set_gasm(&raw mut (*this).outermost_catch_scope_, this);
-    }
-
-    #[inline]
-    pub unsafe fn LoadField_TNode_HeapObject<T: Copy>(
-        this: *mut Self,
-        access: *const FieldAccess,
-        object: TNode<HeapObject>,
-    ) -> TNode<T> {
-        // TODO(jgruber): Investigate issues on ptr compression bots and enable.
-        // DCHECK(IsMachineRepresentationOf<T>(
-        //     access.machine_type.representation()));
-        TNode::<T>::UncheckedCast(Self::LoadField(this, access, object.to_Node_ptr()))
-    }
-
-    #[inline]
-    pub unsafe fn EnterMachineGraph<U: Copy, T: Copy>(this: *mut Self, input: TNode<U>, use_info: UseInfo) -> TNode<T> {
-        GraphAssembler::AddNode_534::<T>(
-            this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_70::<U>(
-                GraphAssembler::graph(this as *const GraphAssembler),
-                CommonOperatorBuilder::EnterMachineGraph(
-                    GraphAssembler::common(this as *const GraphAssembler),
-                    use_info,
-                ),
-                input,
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn ExitMachineGraph<U: Copy, T: Copy>(
-        this: *mut Self,
-        input: TNode<U>,
-        output_representation: MachineRepresentation,
-        output_type: Type,
-    ) -> TNode<T> {
-        GraphAssembler::AddNode_534::<T>(
-            this as *mut GraphAssembler,
-            TFGraph::NewNode_Operator_ptr_T_70::<U>(
-                GraphAssembler::graph(this as *const GraphAssembler),
-                CommonOperatorBuilder::ExitMachineGraph(
-                    GraphAssembler::common(this as *const GraphAssembler),
-                    output_representation,
-                    output_type,
-                ),
-                input,
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn LoadElement_Object(
-        this: *mut Self,
-        access: *const ElementAccess,
-        object: TNode<HeapObject>,
-        index: TNode_Number,
-    ) -> TNode<Object> {
-        // TODO(jgruber): Investigate issues on ptr compression bots and enable.
-        // DCHECK(IsMachineRepresentationOf<T>(
-        //     access.machine_type.representation()));
-        TNode::<Object>::UncheckedCast(Self::LoadElement(this, access, object.to_Node_ptr(), index.to_Node_ptr()))
-    }
-
-    #[inline]
-    pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker_ }
-
-    #[inline]
-    pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph_ }
-
-    #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { JSGraph::isolate(Self::jsgraph(this)) }
-
-    #[inline]
-    pub unsafe fn simplified(this: *mut Self) -> *mut SimplifiedOperatorBuilder {
-        JSGraph::simplified(Self::jsgraph(this))
-    }
-
-    #[inline]
-    pub unsafe fn javascript(this: *const Self) -> *mut JSOperatorBuilder { JSGraph::javascript(Self::jsgraph(this)) }
-}
-
-/// A catch scope represents a single catch handler. The handler can be
-/// custom catch logic within the reduction itself; or a catch handler in the
-/// outside graph into which the reduction will be integrated (in this case
-/// the scope is called 'outermost').
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSGraphAssembler_CatchScope {
-    pub gasm_: *mut JSGraphAssembler,
-    pub parent_: *mut JSGraphAssembler_CatchScope,
-    pub has_handler_: bool,
-    pub if_exception_nodes_: ZoneVector<*mut Node>,
-}
-
-impl rt::Destroy for JSGraphAssembler_CatchScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler_CatchScope) { JSGraphAssembler_CatchScope::dtor(this) }
-}
-
-impl JSGraphAssembler_CatchScope {
-    /// Only used to partially construct the outermost scope.
-    #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self {
-            gasm_: std::ptr::null_mut::<JSGraphAssembler>(),
-            parent_: std::ptr::null_mut::<Self>(),
-            has_handler_: false,
-            if_exception_nodes_: ZoneVector::<*mut Node>::new(zone),
-        }
-    }
-
-    /// For all inner scopes.
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, gasm: *mut JSGraphAssembler) {
-        (*this).gasm_ = gasm;
-        (*this).parent_ = (*gasm).catch_scope_;
-        (*this).has_handler_ = true;
-        (*this).if_exception_nodes_ = ZoneVector::<*mut Node>::new(zone);
-        (*(*this).gasm_).catch_scope_ = this;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { (*(*this).gasm_).catch_scope_ = (*this).parent_; }
-
-    #[inline]
-    pub unsafe fn Outermost(ret: *mut Self, zone: *mut Zone) { *ret = Self::new(zone); }
-
-    #[inline]
-    pub unsafe fn Inner(ret: *mut Self, zone: *mut Zone, gasm: *mut JSGraphAssembler) { Self::ctor(ret, zone, gasm); }
-
-    #[inline]
-    pub unsafe fn has_handler(this: *const Self) -> bool { (*this).has_handler_ }
-
-    /// Should only be used to initialize the outermost scope (inner scopes
-    /// always have a handler and are passed the gasm pointer at construction).
-    #[inline]
-    pub unsafe fn set_has_handler(this: *mut Self, v: bool) { (*this).has_handler_ = v; }
-
-    #[inline]
-    pub unsafe fn set_gasm(this: *mut Self, v: *mut JSGraphAssembler) { (*this).gasm_ = v; }
-
-    #[inline]
-    pub unsafe fn has_exceptional_control_flow(this: *const Self) -> bool {
-        !ZoneVector::<*mut Node>::empty(&raw const (*this).if_exception_nodes_)
-    }
-
-    #[inline]
-    pub unsafe fn RegisterIfExceptionNode(this: *mut Self, if_exception: *mut Node) {
-        ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(
-            &raw mut (*this).if_exception_nodes_,
-            &raw const if_exception,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn MergeExceptionalPaths(
-        this: *mut Self,
-        exception_out: *mut TNode<Object>,
-        effect_out: *mut Effect,
-        control_out: *mut Control,
-    ) {
-        let size = ZoneVector::<*mut Node>::size(&raw const (*this).if_exception_nodes_) as i32;
-        if size == 1 {
-            // No merge needed.
-            let e = *ZoneVector::<*mut Node>::at(&raw mut (*this).if_exception_nodes_, 0);
-            *exception_out = TNode::<Object>::UncheckedCast(e);
-            *effect_out = Effect::new(e);
-            *control_out = Control::new(e);
-        } else {
-            let merge = TFGraph::NewNode_i32(
-                GraphAssembler::graph((*this).gasm_ as *const GraphAssembler),
-                CommonOperatorBuilder::Merge(GraphAssembler::common((*this).gasm_ as *const GraphAssembler), size),
-                size,
-                ZoneVector::<*mut Node>::data(&raw mut (*this).if_exception_nodes_),
-                false,
-            );
-            // These phis additionally take {merge} as an input. Temporarily add
-            // it to the list.
-            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).if_exception_nodes_, &raw const merge);
-            let size_with_merge = ZoneVector::<*mut Node>::size(&raw const (*this).if_exception_nodes_) as i32;
-            let ephi = TFGraph::NewNode_i32(
-                GraphAssembler::graph((*this).gasm_ as *const GraphAssembler),
-                CommonOperatorBuilder::EffectPhi(GraphAssembler::common((*this).gasm_ as *const GraphAssembler), size),
-                size_with_merge,
-                ZoneVector::<*mut Node>::data(&raw mut (*this).if_exception_nodes_),
-                false,
-            );
-            let phi = TFGraph::NewNode_i32(
-                GraphAssembler::graph((*this).gasm_ as *const GraphAssembler),
-                CommonOperatorBuilder::Phi(
-                    GraphAssembler::common((*this).gasm_ as *const GraphAssembler),
-                    machine_representation::kTagged,
-                    size,
-                ),
-                size_with_merge,
-                ZoneVector::<*mut Node>::data(&raw mut (*this).if_exception_nodes_),
-                false,
-            );
-            ZoneVector::<*mut Node>::internal_pop_back_25ff7(&raw mut (*this).if_exception_nodes_);
-            *exception_out = TNode::<Object>::UncheckedCast(phi);
-            *effect_out = Effect::new(ephi);
-            *control_out = Control::new(merge);
-        }
-    }
-}
-
-impl JSGraphAssembler {
-    #[inline]
-    pub unsafe fn catch_scope(this: *const Self) -> *mut JSGraphAssembler_CatchScope { (*this).catch_scope_ }
-
-    #[inline]
-    pub unsafe fn outermost_handler(this: *const Self) -> *mut Node { (*this).outermost_handler_ }
-
-    /// TODO(jgruber): Currently, it's the responsibility of the developer to note
-    /// which operations may throw and appropriately wrap these in a call to
-    /// MayThrow (see e.g. JSCall3 and CallRuntime2). A more methodical approach
-    /// would be good.
-    #[inline]
-    pub unsafe fn MayThrow(this: *mut Self, body: *const __Cr_function_7c2b3<TNode<Object>>) -> TNode<Object> {
-        let result = __Cr_function_7c2b3::<TNode<Object>>::call(body);
-        if JSGraphAssembler_CatchScope::has_handler(Self::catch_scope(this)) {
-            // The IfException node is later merged into the outer graph.
-            // Note: AddNode is intentionally not called since effect and control
-            // should not be updated.
-            let if_exception = TFGraph::NewNode_Effect_Control(
-                GraphAssembler::graph(this as *const GraphAssembler),
-                CommonOperatorBuilder::IfException(GraphAssembler::common(this as *const GraphAssembler)),
-                GraphAssembler::effect(this as *const GraphAssembler),
-                GraphAssembler::control(this as *const GraphAssembler),
-            );
-            JSGraphAssembler_CatchScope::RegisterIfExceptionNode(Self::catch_scope(this), if_exception);
-            // Control resumes here.
-            GraphAssembler::AddNode(
-                this as *mut GraphAssembler,
-                TFGraph::NewNode_Control(
-                    GraphAssembler::graph(this as *const GraphAssembler),
-                    CommonOperatorBuilder::IfSuccess(GraphAssembler::common(this as *const GraphAssembler)),
-                    GraphAssembler::control(this as *const GraphAssembler),
-                ),
-            );
-        }
-        result
-    }
-}
-
-/// TODO(jgruber): Currently IfBuilder0 and IfBuilder1 are implemented as
-/// separate classes. If, in the future, we encounter additional use cases that
-/// return more than 1 value, we should merge these back into a single variadic
-/// implementation.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSGraphAssembler_IfBuilder0_Boolean {
-    pub gasm_: *mut JSGraphAssembler,
-    pub cond_: TNode<Boolean>,
-    pub negate_cond_: bool,
-    pub initial_effect_: Effect,
-    pub initial_control_: Control,
-    pub hint_: BranchHint,
-    pub then_body_: __Cr_function_fn_d0930,
-    pub else_body_: __Cr_function_fn_d0930,
-}
-
-impl rt::Destroy for JSGraphAssembler_IfBuilder0_Boolean {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler_IfBuilder0_Boolean) {
-        JSGraphAssembler_IfBuilder0_Boolean::dtor(this)
-    }
-}
-
-impl JSGraphAssembler_IfBuilder0_Boolean {
-    #[inline]
-    pub unsafe fn new(gasm: *mut JSGraphAssembler, cond: TNode<Boolean>, negate_cond: bool) -> Self {
-        Self {
-            gasm_: gasm,
-            cond_: cond,
-            negate_cond_: negate_cond,
-            initial_effect_: GraphAssembler::effect(gasm as *const GraphAssembler),
-            initial_control_: GraphAssembler::control(gasm as *const GraphAssembler),
-            hint_: branch_hint::kNone,
-            then_body_: __Cr_function_fn_d0930::new(),
-            else_body_: __Cr_function_fn_d0930::new(),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ExpectTrue(this: *mut Self) -> *mut Self {
-        (*this).hint_ = branch_hint::kTrue;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn ExpectFalse(this: *mut Self) -> *mut Self {
-        (*this).hint_ = branch_hint::kFalse;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn Then(this: *mut Self, body: *const __Cr_function_fn_d0930) -> *mut Self {
-        __Cr_function_fn_d0930::__Cr_op_assign_function_fn_ref_4f41a(&raw mut (*this).then_body_, body);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn Else(this: *mut Self, body: *const __Cr_function_fn_d0930) -> *mut Self {
-        __Cr_function_fn_d0930::__Cr_op_assign_function_fn_ref_4f41a(&raw mut (*this).else_body_, body);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        {
-            // Ensure correct usage: effect/control must not have been modified while
-            // the IfBuilder0 instance is alive.
-            // Unlike IfBuilder1, this supports an empty then or else body. This is
-            // possible since the merge does not take any value inputs.
-            if (*this).negate_cond_ {
-                swap_void(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
-            }
-            rt::local!(if_true, GraphAssemblerLabel_0);
-            if (*this).hint_ == branch_hint::kFalse {
-                GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
-            } else {
-                GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
-            }
-            rt::local!(if_false, GraphAssemblerLabel_0);
-            if (*this).hint_ == branch_hint::kTrue {
-                GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
-            } else {
-                GraphAssembler::MakeLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
-            }
-            rt::local!(merge, GraphAssemblerLabel_0);
-            GraphAssembler::MakeLabel(merge, (*this).gasm_ as *mut GraphAssembler);
-            if (*this).hint_ != branch_hint::kNone {
-                GraphAssembler::BranchWithHint(
-                    (*this).gasm_ as *mut GraphAssembler,
-                    (*this).cond_.to_Node_ptr(),
-                    if_true,
-                    if_false,
-                    (*this).hint_,
-                );
-            } else {
-                GraphAssembler::Branch(
-                    (*this).gasm_ as *mut GraphAssembler,
-                    (*this).cond_.to_Node_ptr(),
-                    if_true,
-                    if_false,
-                );
-            }
-            GraphAssembler::Bind_0((*this).gasm_ as *mut GraphAssembler, if_true);
-            if __Cr_function_fn_d0930::to_bool(&raw const (*this).then_body_) {
-                __Cr_function_fn_d0930::call(&raw const (*this).then_body_);
-            }
-            if GraphAssembler::HasActiveBlock((*this).gasm_ as *const GraphAssembler) {
-                GraphAssembler::Goto((*this).gasm_ as *mut GraphAssembler, merge);
-            }
-            GraphAssembler::Bind_0((*this).gasm_ as *mut GraphAssembler, if_false);
-            if __Cr_function_fn_d0930::to_bool(&raw const (*this).else_body_) {
-                __Cr_function_fn_d0930::call(&raw const (*this).else_body_);
-            }
-            if GraphAssembler::HasActiveBlock((*this).gasm_ as *const GraphAssembler) {
-                GraphAssembler::Goto((*this).gasm_ as *mut GraphAssembler, merge);
-            }
-            GraphAssembler::Bind_0((*this).gasm_ as *mut GraphAssembler, merge);
-        }
-        __Cr_function_fn_d0930::dtor(&raw mut (*this).else_body_);
-        __Cr_function_fn_d0930::dtor(&raw mut (*this).then_body_);
-    }
-}
-
-impl JSGraphAssembler {
-    #[inline]
-    pub unsafe fn If(ret: *mut JSGraphAssembler_IfBuilder0_Boolean, this: *mut Self, cond: TNode<Boolean>) {
-        *ret = JSGraphAssembler_IfBuilder0_Boolean::new(this, cond, false);
-    }
-
-    #[inline]
-    pub unsafe fn IfNot(ret: *mut JSGraphAssembler_IfBuilder0_Boolean, this: *mut Self, cond: TNode<Boolean>) {
-        *ret = JSGraphAssembler_IfBuilder0_Boolean::new(this, cond, true);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSGraphAssembler_IfBuilder1<T, Cond> {
-    pub gasm_: *mut JSGraphAssembler,
-    pub cond_: TNode<Cond>,
-    pub negate_cond_: bool,
-    pub hint_: BranchHint,
-    pub then_body_: __Cr_function_7c2b3<TNode<T>>,
-    pub else_body_: __Cr_function_7c2b3<TNode<T>>,
-    pub _of: std::marker::PhantomData<(T, Cond)>,
-}
-
-impl rt::Destroy for JSGraphAssembler_IfBuilder1<Boolean, Word32T> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler_IfBuilder1<Boolean, Word32T>) {
-        JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_dtor_d0769(this)
-    }
-}
-
-impl JSGraphAssembler_IfBuilder1<Boolean, Word32T> {
-    #[inline]
-    pub unsafe fn compiler_dtor_d0769(this: *mut Self) {
-        __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_dtor_1fddf(&raw mut (*this).else_body_);
-        __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_dtor_1fddf(&raw mut (*this).then_body_);
-    }
-
-    #[inline]
-    pub unsafe fn compiler_new_JSGraphAssembler_ptr_TNode_Word32T_bool_7b5e0(
-        gasm: *mut JSGraphAssembler,
-        cond: TNode<Word32T>,
-        negate_cond: bool,
-    ) -> Self {
-        Self {
-            gasm_: gasm,
-            cond_: cond,
-            negate_cond_: negate_cond,
-            hint_: branch_hint::kNone,
-            then_body_: __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_new_7d8fb(),
-            else_body_: __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_new_7d8fb(),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Then_function_fn_ref_22d94(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode<Boolean>>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_op_assign_function_fn_ref_72ba0(&raw mut (*this).then_body_, body);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Else_function_fn_ref_de61a(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode<Boolean>>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_op_assign_function_fn_ref_72ba0(&raw mut (*this).else_body_, body);
-        this
-    }
-}
-
-impl rt::Destroy for JSGraphAssembler_IfBuilder1<Object, Boolean> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler_IfBuilder1<Object, Boolean>) {
-        JSGraphAssembler_IfBuilder1::<Object, Boolean>::compiler_dtor_f5bc7(this)
-    }
-}
-
-impl<Cond: Copy> JSGraphAssembler_IfBuilder1<Object, Cond> {
-    #[inline]
-    pub unsafe fn compiler_dtor_f5bc7(this: *mut Self) {
-        __Cr_function_7c2b3::<TNode<Object>>::__Cr_dtor_25504(&raw mut (*this).else_body_);
-        __Cr_function_7c2b3::<TNode<Object>>::__Cr_dtor_25504(&raw mut (*this).then_body_);
-    }
-
-    #[inline]
-    pub unsafe fn compiler_new_JSGraphAssembler_ptr_T_bool_0fa75(
-        gasm: *mut JSGraphAssembler,
-        cond: TNode<Cond>,
-        negate_cond: bool,
-    ) -> Self {
-        Self {
-            gasm_: gasm,
-            cond_: cond,
-            negate_cond_: negate_cond,
-            hint_: branch_hint::kNone,
-            then_body_: __Cr_function_7c2b3::<TNode<Object>>::__Cr_new_e8f03(),
-            else_body_: __Cr_function_7c2b3::<TNode<Object>>::__Cr_new_e8f03(),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Then_function_fn_ref_c9da7(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode<Object>>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode<Object>>::__Cr_op_assign_function_fn_ref_63a95(&raw mut (*this).then_body_, body);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Else_function_fn_ref_dc19d(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode<Object>>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode<Object>>::__Cr_op_assign_function_fn_ref_63a95(&raw mut (*this).else_body_, body);
-        this
-    }
-}
-
-impl rt::Destroy for JSGraphAssembler_IfBuilder1<Object, Word32T> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler_IfBuilder1<Object, Word32T>) {
-        JSGraphAssembler_IfBuilder1::<Object, Word32T>::compiler_dtor_f5bc7(this)
-    }
-}
-
-impl rt::Destroy for JSGraphAssembler_IfBuilder1<String_, Boolean> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler_IfBuilder1<String_, Boolean>) {
-        JSGraphAssembler_IfBuilder1::<String_, Boolean>::compiler_dtor_ae26c(this)
-    }
-}
-
-impl JSGraphAssembler_IfBuilder1<String_, Boolean> {
-    #[inline]
-    pub unsafe fn compiler_dtor_ae26c(this: *mut Self) {
-        __Cr_function_7c2b3::<TNode<String_>>::__Cr_dtor_4a773(&raw mut (*this).else_body_);
-        __Cr_function_7c2b3::<TNode<String_>>::__Cr_dtor_4a773(&raw mut (*this).then_body_);
-    }
-
-    #[inline]
-    pub unsafe fn new_TNode_Boolean(gasm: *mut JSGraphAssembler, cond: TNode<Boolean>, negate_cond: bool) -> Self {
-        Self {
-            gasm_: gasm,
-            cond_: cond,
-            negate_cond_: negate_cond,
-            hint_: branch_hint::kNone,
-            then_body_: __Cr_function_7c2b3::<TNode<String_>>::__Cr_new_45e55(),
-            else_body_: __Cr_function_7c2b3::<TNode<String_>>::__Cr_new_45e55(),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Then_function_fn_ref_3bcb6(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode<String_>>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode<String_>>::__Cr_op_assign_function_fn_ref_d886f(&raw mut (*this).then_body_, body);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Else_function_fn_ref_684f9(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode<String_>>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode<String_>>::__Cr_op_assign_function_fn_ref_d886f(&raw mut (*this).else_body_, body);
-        this
-    }
-}
-
-impl rt::Destroy for JSGraphAssembler_IfBuilder1<UintPtrT, Word32T> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>) {
-        JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_dtor_4f0cd(this)
-    }
-}
-
-impl JSGraphAssembler_IfBuilder1<UintPtrT, Word32T> {
-    #[inline]
-    pub unsafe fn compiler_dtor_4f0cd(this: *mut Self) {
-        __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_dtor_c958f(&raw mut (*this).else_body_);
-        __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_dtor_c958f(&raw mut (*this).then_body_);
-    }
-
-    #[inline]
-    pub unsafe fn compiler_new_JSGraphAssembler_ptr_TNode_Word32T_bool_93cb1(
-        gasm: *mut JSGraphAssembler,
-        cond: TNode<Word32T>,
-        negate_cond: bool,
-    ) -> Self {
-        Self {
-            gasm_: gasm,
-            cond_: cond,
-            negate_cond_: negate_cond,
-            hint_: branch_hint::kNone,
-            then_body_: __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_new_9c4c8(),
-            else_body_: __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_new_9c4c8(),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Then_function_fn_ref_64c27(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode<UintPtrT>>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_op_assign_function_fn_ref_77008(&raw mut (*this).then_body_, body);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Else_function_fn_ref_544e9(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode<UintPtrT>>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode<UintPtrT>>::__Cr_op_assign_function_fn_ref_77008(&raw mut (*this).else_body_, body);
-        this
-    }
-}
-
-pub type JSGraphAssembler_IfBuilder1_Number_Boolean =
-    JSGraphAssembler_IfBuilder1<internal_Union_e13b5<Smi, HeapNumber>, Boolean>;
-
-impl rt::Destroy for JSGraphAssembler_IfBuilder1_Number_Boolean {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler_IfBuilder1_Number_Boolean) {
-        JSGraphAssembler_IfBuilder1_Number_Boolean::compiler_dtor_61493(this)
-    }
-}
-
-impl<Cond: Copy> JSGraphAssembler_IfBuilder1<internal_Union_e13b5<Smi, HeapNumber>, Cond> {
-    #[inline]
-    pub unsafe fn compiler_dtor_61493(this: *mut Self) {
-        __Cr_function_7c2b3::<TNode_Number>::__Cr_dtor_18b90(&raw mut (*this).else_body_);
-        __Cr_function_7c2b3::<TNode_Number>::__Cr_dtor_18b90(&raw mut (*this).then_body_);
-    }
-
-    #[inline]
-    pub unsafe fn compiler_new_JSGraphAssembler_ptr_T_bool_6471f(
-        gasm: *mut JSGraphAssembler,
-        cond: TNode<Cond>,
-        negate_cond: bool,
-    ) -> Self {
-        Self {
-            gasm_: gasm,
-            cond_: cond,
-            negate_cond_: negate_cond,
-            hint_: branch_hint::kNone,
-            then_body_: __Cr_function_7c2b3::<TNode_Number>::__Cr_new_7b1c3(),
-            else_body_: __Cr_function_7c2b3::<TNode_Number>::__Cr_new_7b1c3(),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Then_function_fn_ref_83e53(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode_Number>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode_Number>::__Cr_op_assign_function_fn_ref_4b3de(&raw mut (*this).then_body_, body);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Else_function_fn_ref_f138f(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode_Number>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode_Number>::__Cr_op_assign_function_fn_ref_4b3de(&raw mut (*this).else_body_, body);
-        this
-    }
-}
-
-pub type JSGraphAssembler_IfBuilder1_Number_Word32T =
-    JSGraphAssembler_IfBuilder1<internal_Union_e13b5<Smi, HeapNumber>, Word32T>;
-
-impl rt::Destroy for JSGraphAssembler_IfBuilder1_Number_Word32T {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler_IfBuilder1_Number_Word32T) {
-        JSGraphAssembler_IfBuilder1_Number_Word32T::compiler_dtor_61493(this)
-    }
-}
-
-impl rt::Destroy for JSGraphAssembler_IfBuilder1<Word32T, Word32T> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGraphAssembler_IfBuilder1<Word32T, Word32T>) {
-        JSGraphAssembler_IfBuilder1::<Word32T, Word32T>::compiler_dtor_2cc03(this)
-    }
-}
-
-impl JSGraphAssembler_IfBuilder1<Word32T, Word32T> {
-    #[inline]
-    pub unsafe fn compiler_dtor_2cc03(this: *mut Self) {
-        __Cr_function_7c2b3::<TNode<Word32T>>::__Cr_dtor_51add(&raw mut (*this).else_body_);
-        __Cr_function_7c2b3::<TNode<Word32T>>::__Cr_dtor_51add(&raw mut (*this).then_body_);
-    }
-
-    #[inline]
-    pub unsafe fn compiler_new_JSGraphAssembler_ptr_TNode_Word32T_bool_483b6(
-        gasm: *mut JSGraphAssembler,
-        cond: TNode<Word32T>,
-        negate_cond: bool,
-    ) -> Self {
-        Self {
-            gasm_: gasm,
-            cond_: cond,
-            negate_cond_: negate_cond,
-            hint_: branch_hint::kNone,
-            then_body_: __Cr_function_7c2b3::<TNode<Word32T>>::__Cr_new_e951e(),
-            else_body_: __Cr_function_7c2b3::<TNode<Word32T>>::__Cr_new_e951e(),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Then_function_fn_ref_b8e71(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode<Word32T>>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode<Word32T>>::__Cr_op_assign_function_fn_ref_79c80(&raw mut (*this).then_body_, body);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Else_function_fn_ref_5da82(
-        this: *mut Self,
-        body: *const __Cr_function_7c2b3<TNode<Word32T>>,
-    ) -> *mut Self {
-        __Cr_function_7c2b3::<TNode<Word32T>>::__Cr_op_assign_function_fn_ref_79c80(&raw mut (*this).else_body_, body);
-        this
-    }
-}
-
-impl<T: Copy, Cond: Copy> JSGraphAssembler_IfBuilder1<T, Cond> {
-    #[inline]
-    pub unsafe fn ExpectTrue(this: *mut Self) -> *mut Self {
-        (*this).hint_ = branch_hint::kTrue;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn ExpectFalse(this: *mut Self) -> *mut Self {
-        (*this).hint_ = branch_hint::kFalse;
-        this
-    }
-}
-
-impl<T: Copy> JSGraphAssembler_IfBuilder1<T, Word32T> {
-    #[inline]
-    pub unsafe fn compiler_Value_74523<const N: u8>(this: *mut Self) -> TNode<T> {
-        if (*this).negate_cond_ {
-            swap::<T>(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
-        }
-        rt::local!(if_true, GraphAssemblerLabel_0);
-        if (*this).hint_ == branch_hint::kFalse {
-            GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
-        } else {
-            GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
-        }
-        rt::local!(if_false, GraphAssemblerLabel_0);
-        if (*this).hint_ == branch_hint::kTrue {
-            GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
-        } else {
-            GraphAssembler::MakeLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
-        }
-        let mut merge = rt::room!(GraphAssemblerLabel_1);
-        GraphAssembler::MakeLabel_MachineRepresentation(&raw mut merge, (*this).gasm_ as *mut GraphAssembler, N);
-        GraphAssembler::MachineBranch(
-            (*this).gasm_ as *mut GraphAssembler,
-            (*this).cond_,
-            if_true,
-            if_false,
-            (*this).hint_,
-        );
-        GraphAssembler::Bind_0((*this).gasm_ as *mut GraphAssembler, if_true);
-        let then_result = __Cr_function_7c2b3::<TNode<T>>::call(&raw const (*this).then_body_);
-        if GraphAssembler::HasActiveBlock((*this).gasm_ as *const GraphAssembler) {
-            GraphAssembler::Goto_GraphAssemblerLabel_1_ptr::<T>(
-                (*this).gasm_ as *mut GraphAssembler,
-                &raw mut merge,
-                then_result,
-            );
-        }
-        GraphAssembler::Bind_0((*this).gasm_ as *mut GraphAssembler, if_false);
-        let else_result = __Cr_function_7c2b3::<TNode<T>>::call(&raw const (*this).else_body_);
-        if GraphAssembler::HasActiveBlock((*this).gasm_ as *const GraphAssembler) {
-            GraphAssembler::Goto_GraphAssemblerLabel_1_ptr::<T>(
-                (*this).gasm_ as *mut GraphAssembler,
-                &raw mut merge,
-                else_result,
-            );
-        }
-        GraphAssembler::Bind::<1>((*this).gasm_ as *mut GraphAssembler, &raw mut merge);
-        GraphAssemblerLabel_1::PhiAt_203::<T>(&raw mut merge, 0)
-    }
-}
-
-impl<T: Copy> JSGraphAssembler_IfBuilder1<T, Boolean> {
-    #[inline]
-    pub unsafe fn compiler_Value_7bb47<const N: u8>(this: *mut Self) -> TNode<T> {
-        if (*this).negate_cond_ {
-            swap::<T>(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
-        }
-        rt::local!(if_true, GraphAssemblerLabel_0);
-        if (*this).hint_ == branch_hint::kFalse {
-            GraphAssembler::MakeDeferredLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
-        } else {
-            GraphAssembler::MakeLabel(if_true, (*this).gasm_ as *mut GraphAssembler);
-        }
-        rt::local!(if_false, GraphAssemblerLabel_0);
-        if (*this).hint_ == branch_hint::kTrue {
-            GraphAssembler::MakeDeferredLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
-        } else {
-            GraphAssembler::MakeLabel(if_false, (*this).gasm_ as *mut GraphAssembler);
-        }
-        let mut merge = rt::room!(GraphAssemblerLabel_1);
-        GraphAssembler::MakeLabel_MachineRepresentation(&raw mut merge, (*this).gasm_ as *mut GraphAssembler, N);
-        if (*this).hint_ != branch_hint::kNone {
-            GraphAssembler::BranchWithHint(
-                (*this).gasm_ as *mut GraphAssembler,
-                (*this).cond_.to_Node_ptr(),
-                if_true,
-                if_false,
-                (*this).hint_,
-            );
-        } else {
-            GraphAssembler::Branch(
-                (*this).gasm_ as *mut GraphAssembler,
-                (*this).cond_.to_Node_ptr(),
-                if_true,
-                if_false,
-            );
-        }
-        GraphAssembler::Bind_0((*this).gasm_ as *mut GraphAssembler, if_true);
-        let then_result = __Cr_function_7c2b3::<TNode<T>>::call(&raw const (*this).then_body_);
-        if GraphAssembler::HasActiveBlock((*this).gasm_ as *const GraphAssembler) {
-            GraphAssembler::Goto_GraphAssemblerLabel_1_ptr::<T>(
-                (*this).gasm_ as *mut GraphAssembler,
-                &raw mut merge,
-                then_result,
-            );
-        }
-        GraphAssembler::Bind_0((*this).gasm_ as *mut GraphAssembler, if_false);
-        let else_result = __Cr_function_7c2b3::<TNode<T>>::call(&raw const (*this).else_body_);
-        if GraphAssembler::HasActiveBlock((*this).gasm_ as *const GraphAssembler) {
-            GraphAssembler::Goto_GraphAssemblerLabel_1_ptr::<T>(
-                (*this).gasm_ as *mut GraphAssembler,
-                &raw mut merge,
-                else_result,
-            );
-        }
-        GraphAssembler::Bind::<1>((*this).gasm_ as *mut GraphAssembler, &raw mut merge);
-        GraphAssemblerLabel_1::PhiAt_203::<T>(&raw mut merge, 0)
-    }
-}
-
-impl JSGraphAssembler {
-    #[inline]
-    pub unsafe fn SelectIf_Object(
-        ret: *mut JSGraphAssembler_IfBuilder1<Object, Boolean>,
-        this: *mut Self,
-        cond: TNode<Boolean>,
-    ) {
-        *ret = JSGraphAssembler_IfBuilder1::<Object, Boolean>::compiler_new_JSGraphAssembler_ptr_T_bool_0fa75(
-            this, cond, false,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn SelectIf_String_(
-        ret: *mut JSGraphAssembler_IfBuilder1<String_, Boolean>,
-        this: *mut Self,
-        cond: TNode<Boolean>,
-    ) {
-        *ret = JSGraphAssembler_IfBuilder1::<String_, Boolean>::new_TNode_Boolean(this, cond, false);
-    }
-
-    #[inline]
-    pub unsafe fn SelectIf_Number(
-        ret: *mut JSGraphAssembler_IfBuilder1_Number_Boolean,
-        this: *mut Self,
-        cond: TNode<Boolean>,
-    ) {
-        *ret = JSGraphAssembler_IfBuilder1_Number_Boolean::compiler_new_JSGraphAssembler_ptr_T_bool_6471f(
-            this, cond, false,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn MachineSelectIf_Boolean(
-        ret: *mut JSGraphAssembler_IfBuilder1<Boolean, Word32T>,
-        this: *mut Self,
-        cond: TNode<Word32T>,
-    ) {
-        *ret =
-            JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_new_JSGraphAssembler_ptr_TNode_Word32T_bool_7b5e0(
-                this, cond, false,
-            );
-    }
-
-    #[inline]
-    pub unsafe fn MachineSelectIf_Object(
-        ret: *mut JSGraphAssembler_IfBuilder1<Object, Word32T>,
-        this: *mut Self,
-        cond: TNode<Word32T>,
-    ) {
-        *ret = JSGraphAssembler_IfBuilder1::<Object, Word32T>::compiler_new_JSGraphAssembler_ptr_T_bool_0fa75(
-            this, cond, false,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn MachineSelectIf_UintPtrT(
-        ret: *mut JSGraphAssembler_IfBuilder1<UintPtrT, Word32T>,
-        this: *mut Self,
-        cond: TNode<Word32T>,
-    ) {
-        *ret = JSGraphAssembler_IfBuilder1::<UintPtrT, Word32T>::compiler_new_JSGraphAssembler_ptr_TNode_Word32T_bool_93cb1(this, cond, false);
-    }
-
-    #[inline]
-    pub unsafe fn MachineSelectIf_Number(
-        ret: *mut JSGraphAssembler_IfBuilder1_Number_Word32T,
-        this: *mut Self,
-        cond: TNode<Word32T>,
-    ) {
-        *ret = JSGraphAssembler_IfBuilder1_Number_Word32T::compiler_new_JSGraphAssembler_ptr_T_bool_6471f(
-            this, cond, false,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn MachineSelectIf_Word32T(
-        ret: *mut JSGraphAssembler_IfBuilder1<Word32T, Word32T>,
-        this: *mut Self,
-        cond: TNode<Word32T>,
-    ) {
-        *ret =
-            JSGraphAssembler_IfBuilder1::<Word32T, Word32T>::compiler_new_JSGraphAssembler_ptr_TNode_Word32T_bool_483b6(
-                this, cond, false,
-            );
-    }
-
-    #[inline]
-    pub unsafe fn MachineSelect_UintPtrT(
-        this: *mut Self,
-        cond: TNode<Word32T>,
-        true_value: TNode<UintPtrT>,
-        false_value: TNode<UintPtrT>,
-        hint: BranchHint,
-    ) -> TNode<UintPtrT> {
-        TNode::<UintPtrT>::UncheckedCast(GraphAssembler::AddNode(
-            this as *mut GraphAssembler,
-            TFGraph::NewNode_TNode_Word32T_92a2(
-                GraphAssembler::graph(this as *const GraphAssembler),
-                CommonOperatorBuilder::Select(
-                    GraphAssembler::common(this as *const GraphAssembler),
-                    WordT::kMachineRepresentation,
-                    hint,
-                    branch_semantics::kMachine,
-                ),
-                cond,
-                true_value,
-                false_value,
-            ),
-        ))
+        (*this).to_number_operator.get()
     }
 }

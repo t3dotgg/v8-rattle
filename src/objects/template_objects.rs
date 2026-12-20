@@ -5,39 +5,43 @@
 //
 // From src/objects/template-objects-inl.h, src/objects/template-objects.cc, src/objects/template-objects.h
 
-use crate::include::v8_source_location::SourceLocation;
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
-use crate::src::common::globals::{USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, kRelaxedLoad};
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::globals::{AllocationType, MinimumCapacity, RELAXED_LOAD};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle, Handle, internal_direct_handle_T_Isolate_ptr_140_6c2a3, internal_handle_T_Isolate_ptr_72_3c72b,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::casting::{
-    Cast_Smi_Object_Tagged, internal_Cast_T_SourceLocation_520_d1ea1,
-    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
+use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase_ArrayList_Object_HeapObject};
+use crate::src::objects::debug_objects::Construct;
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBaseArrayList};
 use crate::src::objects::hash_table::{
     EphemeronHashTable, EphemeronHashTableShape, HashTable, ObjectHashTableBase, ObjectHashTableShapeBase,
 };
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::js_array::{JSArray, TemplateLiteralObject};
 use crate::src::objects::js_objects::JSReceiver;
-use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball_predicates::{IsTheHole, IsUndefined_Tagged_HeapObject};
+use crate::src::objects::oddball_predicates::{is_the_hole_object, is_undefined};
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::roots::roots::ReadOnlyRoots;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TemplateObjectDescription {
+    pub base: Struct,
+    pub raw_strings: TaggedMember<FixedArray>,
+    pub cooked_strings: TaggedMember<FixedArray>,
+}
 
 impl TemplateObjectDescription {
     // Include the non-inl header before the rest of the headers.
@@ -45,87 +49,92 @@ impl TemplateObjectDescription {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         witness: *const AllocationWitness,
-        raw_strings: internal_Tagged_c3d49<FixedArray>,
-        cooked_strings: internal_Tagged_c3d49<FixedArray>,
+        raw_strings: Tagged<FixedArray>,
+        cooked_strings: Tagged<FixedArray>,
     ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).template_object_description_map());
-        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).raw_strings_,
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).template_object_description_map());
+        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
+            &raw mut (*this).raw_strings,
             witness,
             raw_strings,
         );
-        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).cooked_strings_,
+        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
+            &raw mut (*this).cooked_strings,
             witness,
             cooked_strings,
         );
     }
+}
 
-    #[inline]
-    pub unsafe fn raw_strings(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
-        (*this).raw_strings_.internal_load_const_2c95f()
-    }
-
-    #[inline]
-    pub unsafe fn cooked_strings(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
-        (*this).cooked_strings_.internal_load_const_2c95f()
+impl Construct<Tagged<FixedArray>, Tagged<FixedArray>> for TemplateObjectDescription {
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        raw_strings: Tagged<FixedArray>,
+        cooked_strings: Tagged<FixedArray>,
+    ) {
+        TemplateObjectDescription::construct(this, witness, raw_strings, cooked_strings)
     }
 }
 
-pub unsafe fn CachedTemplateMatches(
+impl TemplateObjectDescription {
+    #[inline]
+    pub unsafe fn raw_strings(this: *const Self) -> Tagged<FixedArray> { (*this).raw_strings.load() }
+
+    #[inline]
+    pub unsafe fn cooked_strings(this: *const Self) -> Tagged<FixedArray> { (*this).cooked_strings.load() }
+}
+
+pub unsafe fn cached_template_matches(
     isolate: *mut Isolate,
-    native_context: internal_Tagged_c3d49<NativeContext>,
-    entry: internal_Tagged_c3d49<JSArray>,
+    native_context: Tagged<NativeContext>,
+    entry: Tagged<JSArray>,
     function_literal_id: i32,
     slot_id: i32,
-    no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    no_gc: PerThreadAssertScopeEmpty<false>,
 ) -> bool {
     if Context::is_js_array_template_literal_object_map(
-        native_context.op_arrow() as *const Context,
-        HeapObject::map(entry.op_arrow() as *const HeapObject),
+        native_context.arrow() as *const Context,
+        HeapObject::map(entry.arrow() as *const HeapObject),
     ) {
-        let template_object = internal_Cast_T_SourceLocation_520_d1ea1::<JSArray, TemplateLiteralObject>(
-            entry,
-            SourceLocation::CurrentIfDebug(),
-        );
-        return TemplateLiteralObject::function_literal_id(template_object.op_arrow()) == function_literal_id
-            && TemplateLiteralObject::slot_id(template_object.op_arrow()) == slot_id;
+        let template_object =
+            cast::<Tagged<JSArray>, Tagged<TemplateLiteralObject>, TemplateLiteralObject, JSArray>(entry);
+        return TemplateLiteralObject::function_literal_id(template_object.arrow()) == function_literal_id
+            && TemplateLiteralObject::slot_id(template_object.arrow()) == slot_id;
     }
-    let entry_handle = DirectHandle::<JSArray>::internal_new_T_Isolate_ptr_439a9(entry, isolate);
-    let cached_function_literal_id = Cast_Smi_Object_Tagged(
-        JSReceiver::GetDataProperty_Isolate_ptr(
+    let entry_handle = DirectHandle::<JSArray>::with_object(entry, isolate);
+    let cached_function_literal_id = cast::<TaggedObject, TaggedSmi, Smi, Object>(
+        JSReceiver::get_data_property_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::new_T_669::<JSArray>(entry_handle),
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_template_literal_function_literal_id_symbol_5b798(Isolate::factory(
-                    isolate,
-                )
-                    as *mut FactoryBase<Factory>),
+            DirectHandle::<JSReceiver>::from_direct_handle_js_array(entry_handle),
+            DirectHandle::<Name>::from_handle_symbol(
+                FactoryBase::<Factory>::template_literal_function_literal_id_symbol::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                ),
             ),
-            StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
+            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
         )
-        .internal_op_deref_const_2e33d(),
-        SourceLocation::CurrentIfDebug(),
+        .deref_object(),
     );
     if cached_function_literal_id.value() != function_literal_id {
         return false;
     }
-    let cached_slot_id = Cast_Smi_Object_Tagged(
-        JSReceiver::GetDataProperty_Isolate_ptr(
+    let cached_slot_id = cast::<TaggedObject, TaggedSmi, Smi, Object>(
+        JSReceiver::get_data_property_isolate(
             isolate,
-            DirectHandle::<JSReceiver>::new_T_669::<JSArray>(entry_handle),
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_template_literal_slot_id_symbol_01492(
+            DirectHandle::<JSReceiver>::from_direct_handle_js_array(entry_handle),
+            DirectHandle::<Name>::from_handle_symbol(
+                FactoryBase::<Factory>::template_literal_slot_id_symbol::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ),
             ),
-            StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
+            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
         )
-        .internal_op_deref_const_2e33d(),
-        SourceLocation::CurrentIfDebug(),
+        .deref_object(),
     );
     if cached_slot_id.value() != slot_id {
         return false;
@@ -134,88 +143,77 @@ pub unsafe fn CachedTemplateMatches(
 }
 
 impl TemplateObjectDescription {
-    pub unsafe fn GetTemplateObject(
+    pub unsafe fn get_template_object(
         isolate: *mut Isolate,
         native_context: DirectHandle<NativeContext>,
         description: DirectHandle<Self>,
         shared_info: DirectHandle<SharedFunctionInfo>,
         slot_id: i32,
     ) -> DirectHandle<JSArray> {
-        let function_literal_id = SharedFunctionInfo::function_literal_id(
-            shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            kRelaxedLoad,
-        );
+        let function_literal_id =
+            SharedFunctionInfo::function_literal_id(shared_info.arrow().arrow().arrow(), RELAXED_LOAD);
         // Check the template weakmap to see if the template object already exists.
-        let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
-                SharedFunctionInfo::script(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        let script = DirectHandle::<Script>::with_object(
+            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+                shared_info.arrow().arrow().arrow(),
+            )),
             isolate,
         );
-        let hash = ObjectHashTableShapeBase::Hash(
-            ReadOnlyRoots::new_Isolate_ptr(isolate),
-            DirectHandle::<Object>::new_T_669::<Script>(script),
+        let hash = ObjectHashTableShapeBase::hash(
+            ReadOnlyRoots::from_isolate(isolate),
+            DirectHandle::<Object>::from_direct_handle_script(script),
         ) as i32;
         let mut maybe_cached_templates = MaybeDirectHandle::<ArrayList>::new();
-        if !IsUndefined_Tagged_HeapObject(Context::template_weakmap(
-            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
-        )) {
-            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        if !is_undefined(Context::template_weakmap(native_context.arrow().arrow().arrow() as *const Context)) {
+            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
             // The no_gc keeps this safe, and gcmole is confused because
-            // CachedTemplateMatches calls JSReceiver::GetDataProperty.
-            let mut template_weakmap = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<EphemeronHashTable>(
-                Context::template_weakmap(
-                    native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context
-                ),
-                SourceLocation::CurrentIfDebug(),
-            );
-            let cached_templates_lookup = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::internal_Lookup_DirectHandle_Object_i32_c339c(template_weakmap.op_arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>, DirectHandle::<Object>::new_T_669::<Script>(script), hash);
-            if !IsTheHole(cached_templates_lookup) {
-                let mut cached_templates = internal_Cast_Tagged_Object_SourceLocation_520_19179::<ArrayList>(
-                    cached_templates_lookup,
-                    SourceLocation::CurrentIfDebug(),
+            // cached_template_matches calls JSReceiver::get_data_property.
+            let mut template_weakmap =
+                cast::<TaggedHeapObject, Tagged<EphemeronHashTable>, EphemeronHashTable, HeapObject>(
+                    Context::template_weakmap(native_context.arrow().arrow().arrow() as *const Context),
                 );
-                maybe_cached_templates = MaybeDirectHandle::<ArrayList>::new_T_259::<ArrayList>(
-                    internal_direct_handle_T_Isolate_ptr_140_6c2a3::<ArrayList>(cached_templates, isolate),
+            let cached_templates_lookup =
+                ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::lookup_with_hash(
+                    template_weakmap.arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
+                    DirectHandle::<Object>::from_direct_handle_script(script),
+                    hash,
                 );
+            if !is_the_hole_object(cached_templates_lookup) {
+                let mut cached_templates =
+                    cast::<TaggedObject, Tagged<ArrayList>, ArrayList, Object>(cached_templates_lookup);
+                maybe_cached_templates =
+                    MaybeDirectHandle::<ArrayList>::from_direct_handle(direct_handle_tagged::<
+                        Tagged<ArrayList>,
+                        ArrayList,
+                    >(cached_templates, isolate));
                 // Linear search over the cached template array list for a template
                 // object matching the given function_literal_id + slot_id.
                 // TODO(leszeks): Consider keeping this list sorted for faster lookup.
-                let cached_templates_length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-                    &mut ArrayList::ulength(cached_templates.op_arrow()),
-                );
+                let cached_templates_length =
+                    *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ArrayList::ulength(cached_templates.arrow()));
                 for i in 0..cached_templates_length {
-                    let template_object = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSArray>(
-                        TaggedArrayBase_ArrayList_Object_HeapObject::internal_get_u32_const_0ad11(
-                            cached_templates.op_arrow() as *const TaggedArrayBase_ArrayList_Object_HeapObject,
-                            i,
-                        ),
-                        SourceLocation::CurrentIfDebug(),
+                    let template_object = cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(
+                        TaggedArrayBaseArrayList::get(cached_templates.arrow() as *const TaggedArrayBaseArrayList, i),
                     );
-                    if CachedTemplateMatches(
+                    if cached_template_matches(
                         isolate,
-                        native_context.internal_op_deref_const_6bcd5(),
+                        native_context.deref(),
                         template_object,
                         function_literal_id,
                         slot_id,
                         no_gc,
                     ) {
-                        return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSArray>(template_object, isolate);
+                        return direct_handle_tagged::<Tagged<JSArray>, JSArray>(template_object, isolate);
                     }
                 }
             }
         }
         // Create the raw object from the {raw_strings}.
-        let raw_strings = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-            Self::raw_strings(description.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            isolate,
-        );
-        let cooked_strings = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-            Self::cooked_strings(description.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            isolate,
-        );
-        let template_object = Factory::NewJSArrayForTemplateLiteralArray(
+        let raw_strings =
+            DirectHandle::<FixedArray>::with_object(Self::raw_strings(description.arrow().arrow().arrow()), isolate);
+        let cooked_strings =
+            DirectHandle::<FixedArray>::with_object(Self::cooked_strings(description.arrow().arrow().arrow()), isolate);
+        let template_object = Factory::new_js_array_for_template_literal_array(
             Isolate::factory(isolate),
             cooked_strings,
             raw_strings,
@@ -224,61 +222,56 @@ impl TemplateObjectDescription {
         );
         // Insert the template object into the cached template array list.
         let mut cached_templates = DirectHandle::<ArrayList>::new();
-        if !maybe_cached_templates.internal_ToHandle_T_const_282_87837(&raw mut cached_templates) {
-            cached_templates = FactoryBase::<Factory>::internal_NewArrayList_u32_AllocationType_e046a(
+        if !maybe_cached_templates.to_handle(&raw mut cached_templates) {
+            cached_templates = FactoryBase::<Factory>::new_array_list::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 1,
-                allocation_type::kYoung,
+                AllocationType::Young,
             );
         }
-        cached_templates = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_ae33a(
+        cached_templates = ArrayList::add_object(
             isolate,
             cached_templates,
-            DirectHandle::<Object>::new_T_669::<JSArray>(template_object),
-            allocation_type::kYoung,
+            DirectHandle::<Object>::from_direct_handle_js_array(template_object),
+            AllocationType::Young,
         );
         // Compare the cached_templates to the original maybe_cached_templates loaded
         // from the weakmap -- if it doesn't match, we need to update the weakmap.
         let mut old_cached_templates = DirectHandle::<ArrayList>::new();
-        if !maybe_cached_templates.internal_ToHandle_T_const_282_87837(&raw mut old_cached_templates)
-            || old_cached_templates
-                .internal_op_deref_const_6bcd5()
-                .base
-                .base
-                .op_ne::<1>(cached_templates.internal_op_deref_const_6bcd5().base.base)
+        if !maybe_cached_templates.to_handle(&raw mut old_cached_templates)
+            || old_cached_templates.deref().base.base.ne(cached_templates.deref().base.base)
         {
-            let maybe_template_weakmap = Context::template_weakmap(
-                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
-            );
-            let mut template_weakmap: Handle<EphemeronHashTable> = if IsUndefined_Tagged_HeapObject(
-                maybe_template_weakmap,
-            ) {
-                HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__b68e6(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY)
+            let maybe_template_weakmap =
+                Context::template_weakmap(native_context.arrow().arrow().arrow() as *const Context);
+            let mut template_weakmap: Handle<EphemeronHashTable> = if is_undefined(maybe_template_weakmap) {
+                HashTable::<EphemeronHashTable, EphemeronHashTableShape>::make(
+                    isolate,
+                    1,
+                    AllocationType::Young,
+                    MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+                )
             } else {
-                internal_handle_T_Isolate_ptr_72_3c72b::<EphemeronHashTable>(
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<EphemeronHashTable>(
+                handle::<Tagged<EphemeronHashTable>, EphemeronHashTable>(
+                    cast::<TaggedHeapObject, Tagged<EphemeronHashTable>, EphemeronHashTable, HeapObject>(
                         maybe_template_weakmap,
-                        SourceLocation::CurrentIfDebug(),
                     ),
                     isolate,
                 )
             };
-            template_weakmap = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::internal_Put_Isolate_ptr_Handle_EphemeronHashTable_DirectHan_6a0a2(isolate, template_weakmap, DirectHandle::<Object>::new_T_669::<Script>(script), DirectHandle::<Object>::new_T_669::<ArrayList>(cached_templates), hash);
+            template_weakmap = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::put_with_hash(
+                isolate,
+                template_weakmap,
+                DirectHandle::<Object>::from_direct_handle_script(script),
+                DirectHandle::<Object>::from_direct_handle_array_list(cached_templates),
+                hash,
+            );
             Context::set_template_weakmap(
-                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
-                template_weakmap.internal_op_deref_const_a21ff().base,
+                native_context.arrow().arrow().arrow() as *mut Context,
+                template_weakmap.deref().base,
             );
         }
         // Check that the list is in the appropriate location on the weakmap, and
         // that the appropriate entry is in the right location in this list.
         template_object
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TemplateObjectDescription {
-    pub base: Struct,
-    pub raw_strings_: TaggedMember<FixedArray>,
-    pub cooked_strings_: TaggedMember<FixedArray>,
 }

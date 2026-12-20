@@ -12,7 +12,7 @@
 use crate::imports::wmemchr;
 
 #[inline]
-pub unsafe fn __constexpr_wmemchr_i32_i32(__str: *mut i32, __value: i32, __count: usize) -> *mut i32 {
+pub unsafe fn __constexpr_wmemchr(__str: *mut i32, __value: i32, __count: usize) -> *mut i32 {
     let value_buffer: i32 = (&raw const __value).read_unaligned();
     wmemchr(__str, value_buffer, __count)
 }

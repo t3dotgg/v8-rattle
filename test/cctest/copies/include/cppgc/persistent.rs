@@ -11,118 +11,90 @@ use crate::include::cppgc::visitor::RootVisitor;
 use crate::include::v8_source_location::SourceLocation;
 use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
 
-/// The basic class from which all Persistent classes are generated.
-impl rt::Destroy for BasicPersistent<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BasicPersistent<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy>) {
-        BasicPersistent::<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy>::internal_dtor_5e6fd(this)
-    }
-}
-
-impl rt::Destroy for BasicPersistent<TestGarbagedCollectedData, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BasicPersistent<TestGarbagedCollectedData, StrongPersistentPolicy>) {
-        BasicPersistent::<TestGarbagedCollectedData, StrongPersistentPolicy>::internal_dtor_5e6fd(this)
-    }
-}
-
-impl rt::Destroy for BasicPersistent<TestGarbagedCollectedData, WeakPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BasicPersistent<TestGarbagedCollectedData, WeakPersistentPolicy>) {
-        BasicPersistent::<TestGarbagedCollectedData, WeakPersistentPolicy>::internal_dtor_04591(this)
-    }
-}
-
 impl BasicPersistent<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy> {
     /// Raw value constructors.
     #[inline]
-    pub unsafe fn internal_ctor_GCedWithCppHeapExternalJSRef_ptr_SourceLocation_9848e(
+    pub unsafe fn construct_g_ced_with_cpp_heap_external_js_ref(
         this: *mut Self,
         raw: *mut GCedWithCppHeapExternalJSRef,
         loc: SourceLocation,
     ) {
-        *(this as *mut PersistentBase) = PersistentBase::new_void_ptr(raw as *const rt::c_void);
-        (*this).base_KeepLocationPolicy = KeepLocationPolicy::new_SourceLocation(loc);
-        if !Self::IsValid(this) {
+        *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
+        (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
+        if !Self::is_valid(this) {
             return;
         }
-        PersistentBase::SetNode(
+        PersistentBase::set_node(
             this as *mut PersistentBase,
-            PersistentRegion::AllocateNode(
-                StrongPersistentPolicy::GetPersistentRegion(PersistentBase::GetValue(this as *const PersistentBase)),
+            PersistentRegion::allocate_node(
+                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 this as *mut rt::c_void,
-                Some(Self::internal_TraceAsRoot_RootVisitor_ref_void_ptr_08ee9),
+                Some(Self::trace_as_root_g_ced_with_cpp_heap_external_js_ref),
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn internal_TraceAsRoot_RootVisitor_ref_void_ptr_08ee9(
+    pub unsafe fn trace_as_root_g_ced_with_cpp_heap_external_js_ref(
         root_visitor: *mut RootVisitor,
         ptr: *const rt::c_void,
     ) {
-        RootVisitor::Trace_a112(root_visitor, ptr as *const Self);
+        RootVisitor::trace::<GCedWithCppHeapExternalJSRef>(root_visitor, ptr as *const Self);
     }
 }
 
 impl BasicPersistent<TestGarbagedCollectedData, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn internal_ctor_TestGarbagedCollectedData_ptr_SourceLocation_2cf96(
+    pub unsafe fn construct_test_garbaged_collected_data(
         this: *mut Self,
         raw: *mut TestGarbagedCollectedData,
         loc: SourceLocation,
     ) {
-        *(this as *mut PersistentBase) = PersistentBase::new_void_ptr(raw as *const rt::c_void);
-        (*this).base_KeepLocationPolicy = KeepLocationPolicy::new_SourceLocation(loc);
-        if !Self::IsValid(this) {
+        *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
+        (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
+        if !Self::is_valid(this) {
             return;
         }
-        PersistentBase::SetNode(
+        PersistentBase::set_node(
             this as *mut PersistentBase,
-            PersistentRegion::AllocateNode(
-                StrongPersistentPolicy::GetPersistentRegion(PersistentBase::GetValue(this as *const PersistentBase)),
+            PersistentRegion::allocate_node(
+                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 this as *mut rt::c_void,
-                Some(Self::internal_TraceAsRoot_RootVisitor_ref_void_ptr_25824),
+                Some(Self::trace_as_root_test_garbaged_collected_data),
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn internal_TraceAsRoot_RootVisitor_ref_void_ptr_25824(
-        root_visitor: *mut RootVisitor,
-        ptr: *const rt::c_void,
-    ) {
-        RootVisitor::Trace_f20e(root_visitor, ptr as *const Self);
+    pub unsafe fn trace_as_root_test_garbaged_collected_data(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+        RootVisitor::trace::<TestGarbagedCollectedData>(root_visitor, ptr as *const Self);
     }
 }
 
 impl BasicPersistent<TestGarbagedCollectedData, WeakPersistentPolicy> {
     #[inline]
-    pub unsafe fn internal_ctor_TestGarbagedCollectedData_ptr_SourceLocation_bb615(
+    pub unsafe fn construct_test_garbaged_collected_data(
         this: *mut Self,
         raw: *mut TestGarbagedCollectedData,
         loc: SourceLocation,
     ) {
-        *(this as *mut PersistentBase) = PersistentBase::new_void_ptr(raw as *const rt::c_void);
-        (*this).base_KeepLocationPolicy = KeepLocationPolicy::new_SourceLocation(loc);
-        if !Self::IsValid(this) {
+        *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
+        (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
+        if !Self::is_valid(this) {
             return;
         }
-        PersistentBase::SetNode(
+        PersistentBase::set_node(
             this as *mut PersistentBase,
-            PersistentRegion::AllocateNode(
-                WeakPersistentPolicy::GetPersistentRegion(PersistentBase::GetValue(this as *const PersistentBase)),
+            PersistentRegion::allocate_node(
+                WeakPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 this as *mut rt::c_void,
-                Some(Self::internal_TraceAsRoot_RootVisitor_ref_void_ptr_6c1b7),
+                Some(Self::trace_as_root_test_garbaged_collected_data),
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn internal_TraceAsRoot_RootVisitor_ref_void_ptr_6c1b7(
-        root_visitor: *mut RootVisitor,
-        ptr: *const rt::c_void,
-    ) {
-        RootVisitor::Trace_ea60(root_visitor, ptr as *const Self);
+    pub unsafe fn trace_as_root_test_garbaged_collected_data(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+        RootVisitor::trace_test_garbaged_collected_data(root_visitor, ptr as *const Self);
     }
 }

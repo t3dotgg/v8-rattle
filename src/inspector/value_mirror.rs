@@ -4,20 +4,20 @@
 //
 // From src/inspector/value-mirror.cc, src/inspector/value-mirror.h
 
+use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::gen_::src::inspector::protocol::Protocol;
 use crate::gen_::src::inspector::protocol::Protocol::{DictionaryValue, FundamentalValue, ListValue, StringValue};
 use crate::gen_::src::inspector::protocol::Runtime::{
-    DeepSerializedValue_TypeEnum_Object, EntryPreview, EntryPreview_EntryPreviewBuilder, ObjectPreview,
-    ObjectPreview_ObjectPreviewBuilder, PropertyPreview, PropertyPreview_PropertyPreviewBuilder,
-    PropertyPreview_TypeEnum_Accessor, RemoteObject, RemoteObject_RemoteObjectBuilder, RemoteObject_SubtypeEnum_Array,
-    RemoteObject_SubtypeEnum_Arraybuffer, RemoteObject_SubtypeEnum_Dataview, RemoteObject_SubtypeEnum_Date,
-    RemoteObject_SubtypeEnum_Deferredmodule, RemoteObject_SubtypeEnum_Error, RemoteObject_SubtypeEnum_Generator,
-    RemoteObject_SubtypeEnum_Iterator_, RemoteObject_SubtypeEnum_Map, RemoteObject_SubtypeEnum_Null,
-    RemoteObject_SubtypeEnum_Promise, RemoteObject_SubtypeEnum_Proxy, RemoteObject_SubtypeEnum_Regexp,
-    RemoteObject_SubtypeEnum_Set, RemoteObject_SubtypeEnum_Typedarray, RemoteObject_SubtypeEnum_Wasmvalue,
-    RemoteObject_SubtypeEnum_Weakmap, RemoteObject_SubtypeEnum_Weakset, RemoteObject_SubtypeEnum_Webassemblymemory,
-    RemoteObject_TypeEnum_Bigint, RemoteObject_TypeEnum_Boolean, RemoteObject_TypeEnum_Function,
-    RemoteObject_TypeEnum_Number, RemoteObject_TypeEnum_Object, RemoteObject_TypeEnum_String_,
-    RemoteObject_TypeEnum_Symbol, RemoteObject_TypeEnum_Undefined,
+    EntryPreview, EntryPreviewBuilder, ObjectPreview, ObjectPreviewBuilder, PropertyPreview, PropertyPreviewBuilder,
+    REMOTE_OBJECT_TYPE_ENUM_BIGINT, REMOTE_OBJECT_TYPE_ENUM_BOOLEAN, REMOTE_OBJECT_TYPE_ENUM_FUNCTION,
+    REMOTE_OBJECT_TYPE_ENUM_NUMBER, REMOTE_OBJECT_TYPE_ENUM_OBJECT, REMOTE_OBJECT_TYPE_ENUM_STRING,
+    REMOTE_OBJECT_TYPE_ENUM_SYMBOL, REMOTE_OBJECT_TYPE_ENUM_UNDEFINED, RemoteObject, RemoteObjectBuilder,
+    SUBTYPE_ENUM_ARRAY, SUBTYPE_ENUM_ARRAYBUFFER, SUBTYPE_ENUM_DATAVIEW, SUBTYPE_ENUM_DATE,
+    SUBTYPE_ENUM_DEFERREDMODULE, SUBTYPE_ENUM_ERROR, SUBTYPE_ENUM_GENERATOR, SUBTYPE_ENUM_ITERATOR, SUBTYPE_ENUM_MAP,
+    SUBTYPE_ENUM_NULL, SUBTYPE_ENUM_PROMISE, SUBTYPE_ENUM_PROXY, SUBTYPE_ENUM_REGEXP, SUBTYPE_ENUM_SET,
+    SUBTYPE_ENUM_TYPEDARRAY, SUBTYPE_ENUM_WASMVALUE, SUBTYPE_ENUM_WEAKMAP, SUBTYPE_ENUM_WEAKSET,
+    SUBTYPE_ENUM_WEBASSEMBLYMEMORY, TYPE_ENUM_ACCESSOR, TYPE_ENUM_OBJECT,
 };
 use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, ArrayBufferView, DataView, SharedArrayBuffer};
 use crate::include::v8_container::{Array, Map, Set};
@@ -28,461 +28,713 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_inspector::{
-    StringBuffer, StringBuffer_vtable, StringView, V8InspectorClient, V8InspectorClient_vtable,
+    StringBuffer, StringBufferVtable, StringView, V8InspectorClient, V8InspectorClientVtable,
 };
-use crate::include::v8_isolate::{Isolate, Isolate_DisallowJavascriptExecutionScope};
+use crate::include::v8_isolate::{DisallowJavascriptExecutionScope, Isolate, OnFailure};
 use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_microtask_queue::MicrotasksScope;
-use crate::include::v8_object::{DontDelete, DontEnum, Object, PropertyAttribute, ReadOnly, side_effect_type};
+use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
+use crate::include::v8_object::{DONT_DELETE, DONT_ENUM, Object, PropertyAttribute, READ_ONLY, SideEffectType};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_primitive::{BigInt, Boolean, Int32, Name, Number, Primitive, String_, Symbol, True, Uint32};
+use crate::include::v8_primitive::{BigInt, Boolean, Int32, Name, Number, Primitive, String, Symbol, Uint32, true_};
 use crate::include::v8_primitive_object::StringObject;
-use crate::include::v8_promise::Promise;
+use crate::include::v8_promise::{Promise, PromiseState};
 use crate::include::v8_proxy::Proxy;
 use crate::include::v8_regexp::RegExp;
 use crate::include::v8_script::UnboundScript;
-use crate::include::v8_template::constructor_behavior;
+use crate::include::v8_template::ConstructorBehavior;
 use crate::include::v8_typed_array::TypedArray;
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::WasmMemoryObject;
-use crate::lib::__iterator::wrap_iter::__Cr_op_eq_T_T_bc68b;
-use crate::lib::__math::traits::{isinf_f64, isnan_f64};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_RemoteObject_46b3c, make_unique_Local_Array_ref,
-    make_unique_Local_Object_ref_i8_array_ref_String16_ref_712,
-    make_unique_Local_Object_ref_i8_ptr_ref_String16_ref_712, make_unique_T_712,
-    make_unique_T_i8_ptr_ref_String16_ref_712, unique_ptr_1129, unique_ptr_DictionaryValue,
-    unique_ptr_FundamentalValue, unique_ptr_ListValue, unique_ptr_LocationMirror, unique_ptr_ObjectMirror,
-    unique_ptr_ObjectPreview, unique_ptr_PropertyPreview, unique_ptr_StringBuffer, unique_ptr_StringValue,
-    unique_ptr_Value, unique_ptr_ValueMirror, unique_ptr_vector_unique_ptr_EntryPreview,
+use crate::lib::iterator::eq_wrap_iter;
+use crate::lib::math::{isinf_f64, isnan_f64};
+use crate::lib::memory::{
+    UniquePtrDictionaryValue, UniquePtrEntryPreview, UniquePtrEntryPreviewUniquePtrVector, UniquePtrFundamentalValue,
+    UniquePtrListValue, UniquePtrLocationMirror, UniquePtrObjectMirror, UniquePtrObjectPreview,
+    UniquePtrPrimitiveValueMirror, UniquePtrPropertyIterator, UniquePtrPropertyPreview,
+    UniquePtrPropertyPreviewUniquePtrVector, UniquePtrRemoteObject_2, UniquePtrStringBuffer, UniquePtrStringValue,
+    UniquePtrValue, UniquePtrValueMirror, allocator, default_delete, make_unique, make_unique_with_args_array,
+    make_unique_with_args_local_ref, make_unique_with_args_object_i8, make_unique_with_args_object_str, shared_ptr,
 };
-use crate::lib::__optional::optional::{
-    __Cr_optional_695cf, __optional_move_base_String16_0, __optional_storage_base_String16,
-};
-use crate::lib::__vector::vector::{
-    vector_EntryMirror, vector_InternalPropertyMirror, vector_PrivatePropertyMirror, vector_PropertyMirror,
-    vector_String16, vector_unique_ptr_EntryPreview, vector_unique_ptr_PropertyPreview,
-};
+use crate::lib::optional::{OptionalMoveBaseString16, OptionalStorageBaseString16, optional_2};
 use crate::lib::string::basic_string;
-use crate::src::api::api::Function_kLineOffsetNotFound;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
-use crate::src::copies::lib::__algorithm::find::find_1e5c;
-use crate::src::copies::lib::__math::traits::signbit_void_f64;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_ObjectMirror_0, make_unique_ObjectMirror_0_String16_ref, make_unique_fe31,
+use crate::lib::vector::{
+    VectorEntryMirror, VectorEntryPreview, VectorInternalPropertyMirror, VectorPrivatePropertyMirror,
+    VectorPropertyMirror, VectorPropertyPreview, VectorString16Allocator,
+};
+use crate::src::api::api::LINE_OFFSET_NOT_FOUND;
+use crate::src::base::logging::{check, unreachable};
+use crate::src::base::macros::bit_cast;
+use crate::src::copies::lib::algorithm::find_string16;
+use crate::src::copies::lib::math::signbit_f64;
+use crate::src::copies::lib::memory::{
+    make_unique_object_mirror, make_unique_object_mirror_string16, make_unique_primitive_value_mirror,
 };
 use crate::src::debug::debug_interface::{
-    AccessorPair, GeneratorObject, GetBigIntDescription, GetDateDescription, GetFunctionDescription, GetInspector,
-    GetPrivateMembers, IsBuiltinOrApiFunction_Local_Function, PropertyDescriptor, PropertyIterator, Script,
-    SideEffectCheckScope, WasmValueObject, private_member_filter,
+    AccessorPair, GeneratorObject, PropertyDescriptor, PropertyIterator, Script, SideEffectCheckScope, WasmValueObject,
+    get_bigint_description, get_date_description, get_function_description, get_inspector, get_private_members,
+    is_builtin_or_api_function, private_member_filter,
 };
 use crate::src::debug::debug_property_iterator::DebugPropertyIterator;
 use crate::src::debug::interface_types::Location;
-use crate::src::inspector::inspected_context::{InspectedContext, V8InternalValueType, v8_internal_value_type};
-use crate::src::inspector::string_16::{String16, String16Builder, op_add};
+use crate::src::inspector::inspected_context::{InspectedContext, V8InternalValueType};
+use crate::src::inspector::string_16::{String16, String16Builder, add};
 use crate::src::inspector::string_util::{
-    toProtocolString, toProtocolStringTruncated, toProtocolStringWithTypeCheck, toString16, toV8String,
+    to_protocol_string, to_protocol_string_truncated, to_protocol_string_with_type_check, to_string16, to_v8_string,
 };
-use crate::src::inspector::v8_debugger::{V8Debugger, WrapOptions, wrap_mode};
+use crate::src::inspector::v8_debugger::{V8Debugger, WrapMode, WrapOptions};
 use crate::src::inspector::v8_deep_serializer::V8DeepSerializer;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 use crate::src::inspector::v8_serialization_duplicate_tracker::{ProtocolValueBudget, V8SerializationDuplicateTracker};
-use crate::src::inspector::v8_value_utils::createDataProperty;
+use crate::src::inspector::v8_value_utils::create_data_property_array;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 
-pub unsafe fn objectTooLargeError(ret: *mut DispatchResponse) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        <basic_string<i8>>::ctor_0(
-            t_1.p(),
-            c"Object is too large to be returned by value".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        DispatchResponse::ServerError(ret, t_1.live());
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PrivatePropertyMirror {
+    pub name: String16,
+    pub value: UniquePtrValueMirror,
+    pub getter: UniquePtrValueMirror,
+    pub setter: UniquePtrValueMirror,
+}
+
+impl PrivatePropertyMirror {
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        String16::construct_move(&raw mut (*this).name, &raw mut (*p1).name);
+        (*this).value = UniquePtrValueMirror::new_move(&raw mut (*p1).value);
+        (*this).getter = UniquePtrValueMirror::new_move(&raw mut (*p1).getter);
+        (*this).setter = UniquePtrValueMirror::new_move(&raw mut (*p1).setter);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).setter);
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).getter);
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).value);
+        String16::destroy(&raw mut (*this).name);
     }
 }
 
-pub unsafe fn arrayToProtocolValueImpl(
+impl ConstructCopy<*mut PrivatePropertyMirror, 0, (), (), (), (), (), (), (), (), (), (), 0> for PrivatePropertyMirror {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { PrivatePropertyMirror::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for PrivatePropertyMirror {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { PrivatePropertyMirror::destroy(this) }
+}
+
+impl rt::Destroy for PrivatePropertyMirror {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut PrivatePropertyMirror) { PrivatePropertyMirror::destroy(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InternalPropertyMirror {
+    pub name: String16,
+    pub value: UniquePtrValueMirror,
+}
+
+impl InternalPropertyMirror {
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        String16::construct_move(&raw mut (*this).name, &raw mut (*p1).name);
+        (*this).value = UniquePtrValueMirror::new_move(&raw mut (*p1).value);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).value);
+        String16::destroy(&raw mut (*this).name);
+    }
+}
+
+impl ConstructCopy<*mut InternalPropertyMirror, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for InternalPropertyMirror
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { InternalPropertyMirror::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for InternalPropertyMirror {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { InternalPropertyMirror::destroy(this) }
+}
+
+impl rt::Destroy for InternalPropertyMirror {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InternalPropertyMirror) { InternalPropertyMirror::destroy(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PropertyMirror {
+    pub name: String16,
+    pub writable: bool,
+    pub configurable: bool,
+    pub enumerable: bool,
+    pub is_own: bool,
+    pub is_index: bool,
+    pub is_synthetic: bool,
+    pub value: UniquePtrValueMirror,
+    pub getter: UniquePtrValueMirror,
+    pub setter: UniquePtrValueMirror,
+    pub symbol: UniquePtrValueMirror,
+    pub exception: UniquePtrValueMirror,
+}
+
+impl PropertyMirror {
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        String16::construct_move(&raw mut (*this).name, &raw mut (*p1).name);
+        (*this).writable = (*p1).writable;
+        (*this).configurable = (*p1).configurable;
+        (*this).enumerable = (*p1).enumerable;
+        (*this).is_own = (*p1).is_own;
+        (*this).is_index = (*p1).is_index;
+        (*this).is_synthetic = (*p1).is_synthetic;
+        (*this).value = UniquePtrValueMirror::new_move(&raw mut (*p1).value);
+        (*this).getter = UniquePtrValueMirror::new_move(&raw mut (*p1).getter);
+        (*this).setter = UniquePtrValueMirror::new_move(&raw mut (*p1).setter);
+        (*this).symbol = UniquePtrValueMirror::new_move(&raw mut (*p1).symbol);
+        (*this).exception = UniquePtrValueMirror::new_move(&raw mut (*p1).exception);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).exception);
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).symbol);
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).setter);
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).getter);
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).value);
+        String16::destroy(&raw mut (*this).name);
+    }
+}
+
+impl ConstructCopy<*mut PropertyMirror, 0, (), (), (), (), (), (), (), (), (), (), 0> for PropertyMirror {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { PropertyMirror::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for PropertyMirror {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { PropertyMirror::destroy(this) }
+}
+
+impl rt::Destroy for PropertyMirror {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut PropertyMirror) { PropertyMirror::destroy(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ValueMirror {
+    pub vptr: *const rt::Table,
+}
+
+impl ValueMirror {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { vptr: &raw const VALUE_MIRROR_VTABLE.0.0.slots as *const rt::Table } }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ValueMirrorPropertyAccumulator {
+    pub vptr: *const rt::Table,
+}
+
+impl ValueMirrorPropertyAccumulator {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ValueMirrorPropertyAccumulatorVtable {
+    pub destroy: unsafe fn(*mut ValueMirrorPropertyAccumulator),
+    pub delete: unsafe fn(*mut ValueMirrorPropertyAccumulator),
+    pub add: unsafe fn(*mut ValueMirrorPropertyAccumulator, *mut PropertyMirror) -> bool,
+}
+
+impl ValueMirror {
+    #[inline]
+    pub unsafe fn build_property_preview(
+        this: *const Self,
+        context: Local<Context>,
+        name: *const String16,
+        p3: *mut UniquePtrPropertyPreview,
+    ) {
+    }
+
+    #[inline]
+    pub unsafe fn build_object_preview(
+        this: *const Self,
+        context: Local<Context>,
+        generate_preview_for_table: bool,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
+        p5: *mut UniquePtrObjectPreview,
+    ) {
+    }
+
+    #[inline]
+    pub unsafe fn build_entry_preview(
+        this: *const Self,
+        context: Local<Context>,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
+        p4: *mut UniquePtrObjectPreview,
+    ) {
+    }
+}
+
+impl ValueMirrorPropertyAccumulator {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const VALUE_MIRROR_PROPERTY_ACCUMULATOR_VTABLE.0.0.slots as *const rt::Table }
+    }
+}
+
+pub static VALUE_MIRROR_PROPERTY_ACCUMULATOR_VTABLE: rt::Const<(rt::VTable<ValueMirrorPropertyAccumulatorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ValueMirrorPropertyAccumulatorVtable {
+            destroy: ValueMirrorPropertyAccumulator::destroy,
+            delete: |p0| unsafe {
+                ValueMirrorPropertyAccumulator::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            add: |p0, p1| rt::pure_virtual(),
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ValueMirrorVtable {
+    pub destroy: unsafe fn(*mut ValueMirror),
+    pub delete: unsafe fn(*mut ValueMirror),
+    pub build_remote_object:
+        unsafe fn(*mut DispatchResponse, *const ValueMirror, usize, *const WrapOptions, *mut UniquePtrRemoteObject_2),
+    pub build_property_preview: unsafe fn(*const ValueMirror, usize, *const String16, *mut UniquePtrPropertyPreview),
+    pub build_object_preview:
+        unsafe fn(*const ValueMirror, usize, bool, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub build_entry_preview: unsafe fn(*const ValueMirror, usize, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub v8_value: unsafe fn(*const ValueMirror, *mut Isolate) -> Local<Value>,
+    pub build_deep_serialized_value: unsafe fn(
+        *mut DispatchResponse,
+        *const ValueMirror,
+        usize,
+        i32,
+        usize,
+        *mut V8SerializationDuplicateTracker,
+        *mut UniquePtrDictionaryValue,
+    ),
+}
+
+pub static VALUE_MIRROR_VTABLE: rt::Const<(rt::VTable<ValueMirrorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ValueMirrorVtable {
+        destroy: ValueMirror::destroy,
+        delete: |p0| unsafe {
+            ValueMirror::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        build_remote_object: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        build_property_preview: |p0, p1, p2, p3| unsafe {
+            ValueMirror::build_property_preview(p0, rt::same_bytes(p1), p2, p3)
+        },
+        build_object_preview: |p0, p1, p2, p3, p4, p5| unsafe {
+            ValueMirror::build_object_preview(p0, rt::same_bytes(p1), p2, p3, p4, p5)
+        },
+        build_entry_preview: |p0, p1, p2, p3, p4| unsafe {
+            ValueMirror::build_entry_preview(p0, rt::same_bytes(p1), p2, p3, p4)
+        },
+        v8_value: |p0, p1| rt::pure_virtual(),
+        build_deep_serialized_value: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+    },
+},));
+
+pub const MAX_ARRAY_LENGTH: u32 = 10_000_000;
+
+pub const MAX_PROTOCOL_DEPTH: i32 = 1000;
+
+pub unsafe fn object_too_large_error(ret: *mut DispatchResponse) {
+    {
+        rt::temp!(t, basic_string<i8>);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"Object is too large to be returned by value".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        DispatchResponse::server_error(ret, t.live());
+    }
+}
+
+pub unsafe fn array_to_protocol_value_impl(
     ret: *mut DispatchResponse,
     context: Local<Context>,
     array: Local<Array>,
-    maxDepth: i32,
+    max_depth: i32,
     budget: *mut ProtocolValueBudget,
-    result: *mut unique_ptr_ListValue,
+    result: *mut UniquePtrListValue,
 ) {
-    let isolate = Isolate::GetCurrent();
+    let isolate = Isolate::get_current();
     let _handles = rt::scoped(HandleScope::new(isolate));
-    let mut inspectorArray = ListValue::create();
-    let _inspectorArray = rt::guard(&raw mut inspectorArray);
-    let length = Array::Length(Local::<Array>::op_arrow(&raw const array));
-    if length > kMaxArrayLength {
+    rt::scoped!(UniquePtrListValue, inspector_array = ListValue::create());
+    let length = Array::length(Local::<Array>::arrow(&raw const array));
+    if length > MAX_ARRAY_LENGTH {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(
-                t_1.p(),
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(
+                t.p(),
                 c"Array length exceeds maximum limit".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
-            DispatchResponse::ServerError(ret, t_1.live());
+            DispatchResponse::server_error(ret, t.live());
         }
         return;
     }
     // Take all the elements from the budget upfront, so that we fail early
     // (before serializing any of the elements) if they don't fit.
-    if !ProtocolValueBudget::takeValues(budget, length) {
-        objectTooLargeError(ret);
+    if !ProtocolValueBudget::take_values(budget, length) {
+        object_too_large_error(ret);
         return;
     }
-    ListValue::reserve(inspectorArray.op_arrow(), length as usize);
+    ListValue::reserve(inspector_array.arrow(), length as usize);
     for i in 0..length {
-        let _loopHandles = rt::scoped(HandleScope::new(isolate));
+        let _loop_handles = rt::scoped(HandleScope::new(isolate));
         let mut value = Local::<Value>::new();
-        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::Get(Local::<Array>::op_arrow(&raw const array) as *mut Object, context, i),
+        if !MaybeLocal::<Value>::to_local(
+            &Object::get_u32(Local::<Array>::arrow(&raw const array) as *mut Object, context, i),
             &raw mut value,
         ) {
-            DispatchResponse::InternalError(ret);
+            DispatchResponse::internal_error(ret);
             return;
         }
-        let mut element = unique_ptr_Value::new_157();
-        let _element = rt::guard(&raw mut element);
-        toProtocolValueImpl(ret, context, value, maxDepth.wrapping_sub(1), budget, &raw mut element);
+        rt::scoped!(UniquePtrValue, element = UniquePtrValue::new());
+        to_protocol_value_impl(ret, context, value, max_depth.wrapping_sub(1), budget, &raw mut element);
         let _response = rt::guard(ret);
-        if !DispatchResponse::IsSuccess(ret) {
+        if !DispatchResponse::is_success(ret) {
             core::mem::forget(_response);
             return;
         }
-        ListValue::pushValue(inspectorArray.op_arrow(), unique_ptr_Value::new(&raw mut element));
+        ListValue::push_value(inspector_array.arrow(), UniquePtrValue::new_move(&raw mut element));
     }
-    unique_ptr_ListValue::op_assign_unique_ptr_ListValue_ref(result, &raw mut inspectorArray);
-    DispatchResponse::Success(ret);
+    UniquePtrListValue::assign_move::<(), ()>(result, &raw mut inspector_array);
+    DispatchResponse::success(ret);
 }
 
-pub unsafe fn objectToProtocolValueImpl(
+pub unsafe fn object_to_protocol_value_impl(
     ret: *mut DispatchResponse,
     context: Local<Context>,
     object: Local<Object>,
-    maxDepth: i32,
+    max_depth: i32,
     budget: *mut ProtocolValueBudget,
-    result: *mut unique_ptr_DictionaryValue,
+    result: *mut UniquePtrDictionaryValue,
 ) {
-    let isolate = Isolate::GetCurrent();
+    let isolate = Isolate::get_current();
     let _handles = rt::scoped(HandleScope::new(isolate));
-    let mut jsonObject = DictionaryValue::create();
-    let _jsonObject = rt::guard(&raw mut jsonObject);
-    let mut propertyNames = Local::<Array>::new();
-    if !MaybeLocal::<Array>::v8_ToLocal_T_const_756_2b9e9(
-        &Object::GetOwnPropertyNames(Local::<Object>::op_arrow(&raw const object), context),
-        &raw mut propertyNames,
+    rt::scoped!(UniquePtrDictionaryValue, json_object = DictionaryValue::create());
+    let mut property_names = Local::<Array>::new();
+    if !MaybeLocal::<Array>::to_local(
+        &Object::get_own_property_names(Local::<Object>::arrow(&raw const object), context),
+        &raw mut property_names,
     ) {
-        DispatchResponse::InternalError(ret);
+        DispatchResponse::internal_error(ret);
         return;
     }
-    let length = Array::Length(Local::<Array>::op_arrow(&raw const propertyNames));
-    if !ProtocolValueBudget::takeValues(budget, length) {
-        objectTooLargeError(ret);
+    let length = Array::length(Local::<Array>::arrow(&raw const property_names));
+    if !ProtocolValueBudget::take_values(budget, length) {
+        object_too_large_error(ret);
         return;
     }
     for i in 0..length {
-        let _loopHandles = rt::scoped(HandleScope::new(isolate));
+        let _loop_handles = rt::scoped(HandleScope::new(isolate));
         let mut name = Local::<Value>::new();
-        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::Get(Local::<Array>::op_arrow(&raw const propertyNames) as *mut Object, context, i),
+        if !MaybeLocal::<Value>::to_local(
+            &Object::get_u32(Local::<Array>::arrow(&raw const property_names) as *mut Object, context, i),
             &raw mut name,
         ) {
-            DispatchResponse::InternalError(ret);
+            DispatchResponse::internal_error(ret);
             return;
         }
-        if Value::IsString(Local::<Value>::op_arrow(&raw const name)) {
-            let hasRealNamedProperty = Object::HasRealNamedProperty(
-                Local::<Object>::op_arrow(&raw const object),
+        if Value::is_string(Local::<Value>::arrow(&raw const name)) {
+            let has_real_named_property = Object::has_real_named_property(
+                Local::<Object>::arrow(&raw const object),
                 context,
-                Local::<Name>::new_T_373::<String_>(name.v8_As_const_432_fa655::<String_>()),
+                Local::<Name>::from_local(name.as_string()),
             );
             // Don't access properties with interceptors.
-            if hasRealNamedProperty.v8_IsNothing_const_179c1() {
-                DispatchResponse::InternalError(ret);
+            if has_real_named_property.is_nothing() {
+                DispatchResponse::internal_error(ret);
                 return;
             }
-            if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const hasRealNamedProperty) {
+            if !Maybe::<bool>::from_just(&raw const has_real_named_property) {
                 continue;
             }
         }
-        let mut propertyName = Local::<String_>::new();
-        if !MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
-            &Value::ToString(Local::<Value>::op_arrow(&raw const name), context),
-            &raw mut propertyName,
+        let mut property_name = Local::<String>::new();
+        if !MaybeLocal::<String>::to_local(
+            &Value::to_string(Local::<Value>::arrow(&raw const name), context),
+            &raw mut property_name,
         ) {
-            DispatchResponse::InternalError(ret);
+            DispatchResponse::internal_error(ret);
             return;
         }
         let mut property = Local::<Value>::new();
-        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&raw const object), context, name),
+        if !MaybeLocal::<Value>::to_local(
+            &Object::get(Local::<Object>::arrow(&raw const object), context, name),
             &raw mut property,
         ) {
-            DispatchResponse::InternalError(ret);
+            DispatchResponse::internal_error(ret);
             return;
         }
-        if Value::IsUndefined(Local::<Value>::op_arrow(&raw const property)) {
+        if Value::is_undefined(Local::<Value>::arrow(&raw const property)) {
             continue;
         }
-        if !ProtocolValueBudget::takeCharacters(budget, propertyName) {
-            objectTooLargeError(ret);
+        if !ProtocolValueBudget::take_characters(budget, property_name) {
+            object_too_large_error(ret);
             return;
         }
-        let mut propertyValue = unique_ptr_Value::new_157();
-        let _propertyValue = rt::guard(&raw mut propertyValue);
-        toProtocolValueImpl(ret, context, property, maxDepth.wrapping_sub(1), budget, &raw mut propertyValue);
+        rt::scoped!(UniquePtrValue, property_value = UniquePtrValue::new());
+        to_protocol_value_impl(ret, context, property, max_depth.wrapping_sub(1), budget, &raw mut property_value);
         let _response = rt::guard(ret);
-        if !DispatchResponse::IsSuccess(ret) {
+        if !DispatchResponse::is_success(ret) {
             core::mem::forget(_response);
             return;
         }
         {
-            rt::temp!(t_1, String16);
-            DictionaryValue::setValue(
-                jsonObject.op_arrow(),
+            rt::temp!(t, String16);
+            DictionaryValue::set_value(
+                json_object.arrow(),
                 {
-                    toProtocolString(t_1.p(), Isolate::GetCurrent(), propertyName);
-                    t_1.live()
+                    to_protocol_string(t.p(), Isolate::get_current(), property_name);
+                    t.live()
                 },
-                unique_ptr_Value::new(&raw mut propertyValue),
+                UniquePtrValue::new_move(&raw mut property_value),
             );
         }
     }
-    unique_ptr_DictionaryValue::op_assign_unique_ptr_DictionaryValue_ref(result, &raw mut jsonObject);
-    DispatchResponse::Success(ret);
+    UniquePtrDictionaryValue::assign_move::<(), ()>(result, &raw mut json_object);
+    DispatchResponse::success(ret);
 }
 
-pub unsafe fn toProtocolValue(doubleValue: f64) -> unique_ptr_FundamentalValue {
-    if doubleValue >= i32::MIN as f64
-        && doubleValue <= i32::MAX as f64
-        && base_bit_cast_T_144_2b5b3::<f64, isize>(&raw const doubleValue)
-            != base_bit_cast_T_144_2b5b3::<f64, isize>(&-0.0)
+pub unsafe fn to_protocol_value(double_value: f64) -> UniquePtrFundamentalValue {
+    if double_value >= i32::MIN as f64
+        && double_value <= i32::MAX as f64
+        && bit_cast::<f64, isize>(&raw const double_value) != bit_cast::<f64, isize>(&-0.0)
     {
-        let intValue: i32 = rt::f64_to_i32(doubleValue);
-        if intValue as f64 == doubleValue {
-            return FundamentalValue::create_i32(intValue);
+        let int_value: i32 = rt::f64_to_i32(double_value);
+        if int_value as f64 == double_value {
+            return FundamentalValue::create_i32(int_value);
         }
     }
-    FundamentalValue::create(doubleValue)
+    FundamentalValue::create_f64(double_value)
 }
 
-pub unsafe fn toProtocolValueImpl(
+pub unsafe fn to_protocol_value_impl(
     ret: *mut DispatchResponse,
     context: Local<Context>,
     value: Local<Value>,
-    maxDepth: i32,
+    max_depth: i32,
     budget: *mut ProtocolValueBudget,
-    result: *mut unique_ptr_Value,
+    result: *mut UniquePtrValue,
 ) {
-    if maxDepth <= 0 {
+    if max_depth <= 0 {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(
-                t_1.p(),
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(
+                t.p(),
                 c"Object reference chain is too long".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
-            DispatchResponse::ServerError(ret, t_1.live());
+            DispatchResponse::server_error(ret, t.live());
         }
         return;
     }
-    if Value::IsNull(Local::<Value>::op_arrow(&raw const value))
-        || Value::IsUndefined(Local::<Value>::op_arrow(&raw const value))
+    if Value::is_null(Local::<Value>::arrow(&raw const value))
+        || Value::is_undefined(Local::<Value>::arrow(&raw const value))
     {
-        unique_ptr_Value::op_assign_unique_ptr_Value_ref(
-            result,
-            &mut rt::scoped(crate::gen_::src::inspector::protocol::Protocol::Value::null()).0,
-        );
-        DispatchResponse::Success(ret);
+        UniquePtrValue::assign_move::<(), ()>(result, &mut rt::scoped(Protocol::Value::null()).0);
+        DispatchResponse::success(ret);
         return;
     }
-    if Value::IsBoolean(Local::<Value>::op_arrow(&raw const value)) {
-        unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<FundamentalValue>(
+    if Value::is_boolean(Local::<Value>::arrow(&raw const value)) {
+        UniquePtrValue::assign::<FundamentalValue, default_delete<FundamentalValue>>(
             result,
-            &mut rt::scoped(FundamentalValue::create_bool(Boolean::Value(Local::<Boolean>::op_arrow(
-                &value.v8_As_const_432_fa655::<Boolean>(),
-            ))))
-            .0,
+            &mut rt::scoped(FundamentalValue::create(Boolean::value(Local::<Boolean>::arrow(&value.as_boolean())))).0,
         );
-        DispatchResponse::Success(ret);
+        DispatchResponse::success(ret);
         return;
     }
-    if Value::IsNumber(Local::<Value>::op_arrow(&raw const value)) {
-        let doubleValue = Number::Value(Local::<Number>::op_arrow(&value.v8_As_const_432_fa655::<Number>()));
-        unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<FundamentalValue>(
+    if Value::is_number(Local::<Value>::arrow(&raw const value)) {
+        let double_value = Number::value(Local::<Number>::arrow(&value.as_number()));
+        UniquePtrValue::assign::<FundamentalValue, default_delete<FundamentalValue>>(
             result,
-            &mut rt::scoped(toProtocolValue(doubleValue)).0,
+            &mut rt::scoped(to_protocol_value(double_value)).0,
         );
-        DispatchResponse::Success(ret);
+        DispatchResponse::success(ret);
         return;
     }
-    if Value::IsString(Local::<Value>::op_arrow(&raw const value)) {
-        let string = value.v8_As_const_432_fa655::<String_>();
-        if !ProtocolValueBudget::takeCharacters(budget, string) {
-            objectTooLargeError(ret);
+    if Value::is_string(Local::<Value>::arrow(&raw const value)) {
+        let string = value.as_string();
+        if !ProtocolValueBudget::take_characters(budget, string) {
+            object_too_large_error(ret);
             return;
         }
         {
-            rt::temp!(t_2, String16);
-            rt::temp!(t_3, unique_ptr_StringValue);
-            toProtocolString(t_2.p(), Isolate::GetCurrent(), string);
-            *t_3.p() = StringValue::create_String16_ref(t_2.live());
-            unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<StringValue>(result, t_3.live());
+            rt::temp!(t, String16);
+            rt::temp!(t_2, UniquePtrStringValue);
+            to_protocol_string(t.p(), Isolate::get_current(), string);
+            *t_2.p() = StringValue::create(t.live());
+            UniquePtrValue::assign::<StringValue, default_delete<StringValue>>(result, t_2.live());
         }
-        DispatchResponse::Success(ret);
+        DispatchResponse::success(ret);
         return;
     }
-    if Value::IsArray(Local::<Value>::op_arrow(&raw const value)) {
-        let array = value.v8_As_const_432_fa655::<Array>();
-        let mut list_result = unique_ptr_ListValue::new_157();
-        let _list_result = rt::guard(&raw mut list_result);
-        arrayToProtocolValueImpl(ret, context, array, maxDepth, budget, &raw mut list_result);
+    if Value::is_array(Local::<Value>::arrow(&raw const value)) {
+        let array = value.as_array();
+        rt::scoped!(UniquePtrListValue, list_result = UniquePtrListValue::new());
+        array_to_protocol_value_impl(ret, context, array, max_depth, budget, &raw mut list_result);
         let _response = rt::guard(ret);
-        unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<ListValue>(result, &raw mut list_result);
+        UniquePtrValue::assign::<ListValue, default_delete<ListValue>>(result, &raw mut list_result);
         core::mem::forget(_response);
         return;
     }
-    if Value::IsObject(Local::<Value>::op_arrow(&raw const value)) {
-        let object = value.v8_As_const_432_fa655::<Object>();
-        let mut dict_result = unique_ptr_DictionaryValue::new_157();
-        let _dict_result = rt::guard(&raw mut dict_result);
-        objectToProtocolValueImpl(ret, context, object, maxDepth, budget, &raw mut dict_result);
-        let _response_2 = rt::guard(ret);
-        unique_ptr_Value::__Cr_op_assign_T_213_c1d4b::<DictionaryValue>(result, &raw mut dict_result);
-        core::mem::forget(_response_2);
+    if Value::is_object(Local::<Value>::arrow(&raw const value)) {
+        let object = value.as_();
+        rt::scoped!(UniquePtrDictionaryValue, dict_result = UniquePtrDictionaryValue::new());
+        object_to_protocol_value_impl(ret, context, object, max_depth, budget, &raw mut dict_result);
+        let _response = rt::guard(ret);
+        UniquePtrValue::assign::<DictionaryValue, default_delete<DictionaryValue>>(result, &raw mut dict_result);
+        core::mem::forget(_response);
         return;
     }
     {
-        rt::temp!(t_4, basic_string<i8>);
-        <basic_string<i8>>::ctor_0(
-            t_4.p(),
+        rt::temp!(t, basic_string<i8>);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
             c"Object couldn't be returned by value".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        DispatchResponse::ServerError(ret, t_4.live());
+        DispatchResponse::server_error(ret, t.live());
     }
 }
 
-pub unsafe fn arrayToProtocolValue(
+pub unsafe fn array_to_protocol_value(
     ret: *mut DispatchResponse,
     context: Local<Context>,
     array: Local<Array>,
-    maxDepth: i32,
-    result: *mut unique_ptr_ListValue,
+    max_depth: i32,
+    result: *mut UniquePtrListValue,
 ) {
     let mut budget = ProtocolValueBudget::new();
-    arrayToProtocolValueImpl(ret, context, array, maxDepth, &raw mut budget, result);
+    array_to_protocol_value_impl(ret, context, array, max_depth, &raw mut budget, result);
 }
 
-pub unsafe fn objectToProtocolValue(
+pub unsafe fn object_to_protocol_value(
     ret: *mut DispatchResponse,
     context: Local<Context>,
     object: Local<Object>,
-    maxDepth: i32,
-    result: *mut unique_ptr_DictionaryValue,
+    max_depth: i32,
+    result: *mut UniquePtrDictionaryValue,
 ) {
     let mut budget = ProtocolValueBudget::new();
-    objectToProtocolValueImpl(ret, context, object, maxDepth, &raw mut budget, result);
+    object_to_protocol_value_impl(ret, context, object, max_depth, &raw mut budget, result);
 }
 
-pub unsafe fn toProtocolValue_Local_Context_Local_Value_i32_ProtocolValueBudg(
+pub unsafe fn to_protocol_value_context_i32_protocol_value_budget(
     ret: *mut DispatchResponse,
     context: Local<Context>,
     value: Local<Value>,
-    maxDepth: i32,
+    max_depth: i32,
     budget: *mut ProtocolValueBudget,
-    result: *mut unique_ptr_Value,
+    result: *mut UniquePtrValue,
 ) {
-    toProtocolValueImpl(ret, context, value, maxDepth, budget, result);
+    to_protocol_value_impl(ret, context, value, max_depth, budget, result);
 }
 
-pub unsafe fn toProtocolValue_Local_Context_Local_Value_i32_unique_ptr_Value_(
+pub unsafe fn to_protocol_value_context_i32(
     ret: *mut DispatchResponse,
     context: Local<Context>,
     value: Local<Value>,
-    maxDepth: i32,
-    result: *mut unique_ptr_Value,
+    max_depth: i32,
+    result: *mut UniquePtrValue,
 ) {
     let mut budget = ProtocolValueBudget::new();
-    toProtocolValue_Local_Context_Local_Value_i32_ProtocolValueBudg(
-        ret,
-        context,
-        value,
-        maxDepth,
-        &raw mut budget,
-        result,
-    );
+    to_protocol_value_context_i32_protocol_value_budget(ret, context, value, max_depth, &raw mut budget, result);
 }
 
-pub unsafe fn toProtocolValue_Local_Context_Local_Value_unique_ptr_Value_ptr(
+pub unsafe fn to_protocol_value_context(
     ret: *mut DispatchResponse,
     context: Local<Context>,
     value: Local<Value>,
-    result: *mut unique_ptr_Value,
+    result: *mut UniquePtrValue,
 ) {
-    if Value::IsUndefined(Local::<Value>::op_arrow(&raw const value)) {
-        DispatchResponse::Success(ret);
+    if Value::is_undefined(Local::<Value>::arrow(&raw const value)) {
+        DispatchResponse::success(ret);
         return;
     }
-    toProtocolValue_Local_Context_Local_Value_i32_unique_ptr_Value_(ret, context, value, kMaxProtocolDepth, result);
+    to_protocol_value_context_i32(ret, context, value, MAX_PROTOCOL_DEPTH, result);
 }
 
 /// WebAssembly memory is organized in pages of size 64KiB.
-pub const kWasmPageSize: usize = 64 * 1024;
+pub const WASM_PAGE_SIZE: usize = 64 * 1024;
 
-pub unsafe fn clientFor(context: Local<Context>) -> *mut V8InspectorClient {
-    V8InspectorImpl::client(GetInspector(Isolate::GetCurrent()) as *mut V8InspectorImpl)
+pub unsafe fn client_for(context: Local<Context>) -> *mut V8InspectorClient {
+    V8InspectorImpl::client(get_inspector(Isolate::get_current()) as *mut V8InspectorImpl)
 }
 
-pub unsafe fn v8InternalValueTypeFrom(context: Local<Context>, value: Local<Value>) -> V8InternalValueType {
-    if !Value::IsObject(Local::<Value>::op_arrow(&raw const value)) {
-        return v8_internal_value_type::kNone;
+pub unsafe fn v8_internal_value_type_from(context: Local<Context>, value: Local<Value>) -> V8InternalValueType {
+    if !Value::is_object(Local::<Value>::arrow(&raw const value)) {
+        return V8InternalValueType::None;
     }
-    let inspector = GetInspector(Isolate::GetCurrent()) as *mut V8InspectorImpl;
-    let contextId = InspectedContext::contextId_Local_Context(context);
-    let mut inspectedContext = V8InspectorImpl::getContext(inspector, contextId);
-    let _inspectedContext = rt::guard(&raw mut inspectedContext);
-    if !inspectedContext.__Cr_to_bool_const_8afed() {
-        return v8_internal_value_type::kNone;
+    let inspector = get_inspector(Isolate::get_current()) as *mut V8InspectorImpl;
+    let context_id = InspectedContext::context_id_with_context(context);
+    rt::scoped!(shared_ptr<InspectedContext>, inspected_context = V8InspectorImpl::get_context(inspector, context_id));
+    if !inspected_context.to_bool() {
+        return V8InternalValueType::None;
     }
-    InspectedContext::getInternalType(inspectedContext.op_arrow(), value.v8_As_const_432_fa655::<Object>())
+    InspectedContext::get_internal_type(inspected_context.arrow(), value.as_())
 }
 
-pub type AbbreviateMode = u32;
-pub const kMiddle: AbbreviateMode = 0;
-pub const kEnd: AbbreviateMode = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AbbreviateMode {
+    Middle,
+    End,
+}
 
-pub unsafe fn abbreviateString(ret: *mut String16, value: *const String16, mode: AbbreviateMode) {
-    let maxLength: usize = 100;
-    if String16::length(value) <= maxLength {
-        String16::v8_inspector_ctor_String16_ref_58ce5(ret, value);
+pub unsafe fn abbreviate_string(ret: *mut String16, value: *const String16, mode: AbbreviateMode) {
+    let max_length: usize = 100;
+    if String16::length(value) <= max_length {
+        String16::construct_copy(ret, value);
         return;
     }
     let ellipsis: u16 = 0x2026;
-    if mode == kMiddle {
+    if matches!(mode, AbbreviateMode::Middle) {
         {
-            rt::temp!(t_1, String16);
+            rt::temp!(t, String16);
             rt::temp!(t_2, String16);
             rt::temp!(t_3, String16);
-            String16::substring(t_1.p(), value, 0, maxLength / 2);
-            String16::concat_String16_String16_String16(
+            String16::substring(t.p(), value, 0, max_length / 2);
+            String16::concat_string16(
                 ret,
-                t_1.live(),
+                t.live(),
                 {
-                    String16::v8_inspector_ctor_u16_ptr_usize_d7b1a(t_2.p(), &raw const ellipsis, 1);
+                    String16::construct_with_characters(t_2.p(), &raw const ellipsis, 1);
                     t_2.live()
                 },
                 {
                     String16::substring(
                         t_3.p(),
                         value,
-                        String16::length(value).wrapping_sub(maxLength / 2).wrapping_add(1),
+                        String16::length(value).wrapping_sub(max_length / 2).wrapping_add(1),
                         (2147483647u32 * 2 + 1) as usize,
                     );
                     t_3.live()
@@ -492,62 +744,62 @@ pub unsafe fn abbreviateString(ret: *mut String16, value: *const String16, mode:
         return;
     }
     {
-        rt::temp!(t_4, String16);
-        String16::substring(t_4.p(), value, 0, maxLength - 1);
-        String16::concat_String16_u16(ret, t_4.live(), ellipsis);
+        rt::temp!(t, String16);
+        String16::substring(t.p(), value, 0, max_length - 1);
+        String16::concat_u16(ret, t.live(), ellipsis);
     }
 }
 
-pub const kMaxConstructorNameLength: usize = 1000;
+pub const MAX_CONSTRUCTOR_NAME_LENGTH: usize = 1000;
 
-pub unsafe fn constructorNameForObject(ret: *mut String16, isolate: *mut Isolate, object: Local<Object>) {
-    toProtocolStringTruncated(
+pub unsafe fn constructor_name_for_object(ret: *mut String16, isolate: *mut Isolate, object: Local<Object>) {
+    to_protocol_string_truncated(
         ret,
         isolate,
-        Object::GetConstructorName(Local::<Object>::op_arrow(&raw const object)),
-        kMaxConstructorNameLength,
+        Object::get_constructor_name(Local::<Object>::arrow(&raw const object)),
+        MAX_CONSTRUCTOR_NAME_LENGTH,
     );
 }
 
-pub unsafe fn descriptionForSymbol(ret: *mut String16, context: Local<Context>, symbol: Local<Symbol>) {
-    let isolate = Isolate::GetCurrent();
+pub unsafe fn description_for_symbol(ret: *mut String16, context: Local<Context>, symbol: Local<Symbol>) {
+    let isolate = Isolate::get_current();
     {
-        rt::temp!(t_1, String16);
-        String16::concat_const_i8_ptr_3238(
+        rt::temp!(t, String16);
+        String16::concat::<*const i8, *const i8>(
             ret,
             c"Symbol(".as_ptr(),
             {
-                toProtocolStringWithTypeCheck(
-                    t_1.p(),
+                to_protocol_string_with_type_check(
+                    t.p(),
                     isolate,
-                    Symbol::Description(Local::<Symbol>::op_arrow(&raw const symbol), isolate),
+                    Symbol::description(Local::<Symbol>::arrow(&raw const symbol), isolate),
                 );
-                t_1.live()
+                t.live()
             },
             c")".as_ptr(),
         );
     }
 }
 
-pub unsafe fn descriptionForBigInt(ret: *mut String16, context: Local<Context>, value: Local<BigInt>) {
-    let isolate = Isolate::GetCurrent();
-    let description = GetBigIntDescription(isolate, value);
-    toProtocolString(ret, isolate, description);
+pub unsafe fn description_for_bigint(ret: *mut String16, context: Local<Context>, value: Local<BigInt>) {
+    let isolate = Isolate::get_current();
+    let description = get_bigint_description(isolate, value);
+    to_protocol_string(ret, isolate, description);
 }
 
-pub unsafe fn descriptionForPrimitiveType(ret: *mut String16, context: Local<Context>, value: Local<Value>) {
-    if Value::IsUndefined(Local::<Value>::op_arrow(&raw const value)) {
-        String16::ctor_i8_ptr(ret, *RemoteObject_TypeEnum_Undefined.p());
+pub unsafe fn description_for_primitive_type(ret: *mut String16, context: Local<Context>, value: Local<Value>) {
+    if Value::is_undefined(Local::<Value>::arrow(&raw const value)) {
+        String16::construct_from_str(ret, *REMOTE_OBJECT_TYPE_ENUM_UNDEFINED.p());
         return;
     }
-    if Value::IsNull(Local::<Value>::op_arrow(&raw const value)) {
-        String16::ctor_i8_ptr(ret, *RemoteObject_SubtypeEnum_Null.p());
+    if Value::is_null(Local::<Value>::arrow(&raw const value)) {
+        String16::construct_from_str(ret, *SUBTYPE_ENUM_NULL.p());
         return;
     }
-    if Value::IsBoolean(Local::<Value>::op_arrow(&raw const value)) {
-        String16::ctor_i8_ptr(
+    if Value::is_boolean(Local::<Value>::arrow(&raw const value)) {
+        String16::construct_from_str(
             ret,
-            if Boolean::Value(Local::<Boolean>::op_arrow(&value.v8_As_const_432_fa655::<Boolean>())) {
+            if Boolean::value(Local::<Boolean>::arrow(&value.as_boolean())) {
                 c"true".as_ptr()
             } else {
                 c"false".as_ptr()
@@ -555,139 +807,121 @@ pub unsafe fn descriptionForPrimitiveType(ret: *mut String16, context: Local<Con
         );
         return;
     }
-    if Value::IsString(Local::<Value>::op_arrow(&raw const value)) {
-        toProtocolString(ret, Isolate::GetCurrent(), value.v8_As_const_432_fa655::<String_>());
+    if Value::is_string(Local::<Value>::arrow(&raw const value)) {
+        to_protocol_string(ret, Isolate::get_current(), value.as_string());
         return;
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+    unreachable!()
 }
 
-pub unsafe fn descriptionForRegExp(ret: *mut String16, isolate: *mut Isolate, value: Local<RegExp>) {
-    rt::local!(description, String16Builder);
-    String16Builder::ctor(description);
-    let _description = rt::guard(description);
-    String16Builder::append(description, b'/' as i8);
+pub unsafe fn description_for_regexp(ret: *mut String16, isolate: *mut Isolate, value: Local<RegExp>) {
+    rt::object!(description = String16Builder::construct());
+    String16Builder::append_i8(description, b'/' as i8);
     {
-        rt::temp!(t_1, String16);
-        toProtocolString(t_1.p(), isolate, RegExp::GetSource(Local::<RegExp>::op_arrow(&raw const value)));
-        String16Builder::append_String16_ref(description, t_1.live());
+        rt::temp!(t, String16);
+        to_protocol_string(t.p(), isolate, RegExp::get_source(Local::<RegExp>::arrow(&raw const value)));
+        String16Builder::append(description, t.live());
     }
-    String16Builder::append(description, b'/' as i8);
-    let flags = RegExp::GetFlags(Local::<RegExp>::op_arrow(&raw const value));
-    if (flags & RegExp::kHasIndices) as i32 != 0 {
-        String16Builder::append(description, b'd' as i8);
+    String16Builder::append_i8(description, b'/' as i8);
+    let flags = RegExp::get_flags(Local::<RegExp>::arrow(&raw const value));
+    if (flags & RegExp::HAS_INDICES) as i32 != 0 {
+        String16Builder::append_i8(description, b'd' as i8);
     }
-    if (flags & RegExp::kGlobal) as i32 != 0 {
-        String16Builder::append(description, b'g' as i8);
+    if (flags & RegExp::GLOBAL) as i32 != 0 {
+        String16Builder::append_i8(description, b'g' as i8);
     }
-    if (flags & RegExp::kIgnoreCase) as i32 != 0 {
-        String16Builder::append(description, b'i' as i8);
+    if (flags & RegExp::IGNORE_CASE) as i32 != 0 {
+        String16Builder::append_i8(description, b'i' as i8);
     }
-    if (flags & RegExp::kLinear) as i32 != 0 {
-        String16Builder::append(description, b'l' as i8);
+    if (flags & RegExp::LINEAR) as i32 != 0 {
+        String16Builder::append_i8(description, b'l' as i8);
     }
-    if (flags & RegExp::kMultiline) as i32 != 0 {
-        String16Builder::append(description, b'm' as i8);
+    if (flags & RegExp::MULTILINE) as i32 != 0 {
+        String16Builder::append_i8(description, b'm' as i8);
     }
-    if (flags & RegExp::kDotAll) as i32 != 0 {
-        String16Builder::append(description, b's' as i8);
+    if (flags & RegExp::DOT_ALL) as i32 != 0 {
+        String16Builder::append_i8(description, b's' as i8);
     }
-    if (flags & RegExp::kUnicode) as i32 != 0 {
-        String16Builder::append(description, b'u' as i8);
+    if (flags & RegExp::UNICODE) as i32 != 0 {
+        String16Builder::append_i8(description, b'u' as i8);
     }
-    if (flags & RegExp::kUnicodeSets) as i32 != 0 {
-        String16Builder::append(description, b'v' as i8);
+    if (flags & RegExp::UNICODE_SETS) as i32 != 0 {
+        String16Builder::append_i8(description, b'v' as i8);
     }
-    if (flags & RegExp::kSticky) as i32 != 0 {
-        String16Builder::append(description, b'y' as i8);
+    if (flags & RegExp::STICKY) as i32 != 0 {
+        String16Builder::append_i8(description, b'y' as i8);
     }
-    String16Builder::toString(ret, description);
+    String16Builder::to_string(ret, description);
 }
 
-pub unsafe fn isBuiltinGetter(function: Local<Function>) -> bool { IsBuiltinOrApiFunction_Local_Function(function) }
+pub unsafe fn is_builtin_getter(function: Local<Function>) -> bool { is_builtin_or_api_function(function) }
 
-pub unsafe fn getErrorProperty(
+pub unsafe fn get_error_property(
     context: Local<Context>,
     object: Local<Object>,
-    name: Local<String_>,
+    name: Local<String>,
 ) -> MaybeLocal<Value> {
-    let isolate = Isolate::GetCurrent();
-    rt::local!(tryCatch, TryCatch);
-    TryCatch::ctor(tryCatch, isolate);
-    let _tryCatch = rt::guard(tryCatch);
-    rt::local!(microtasksScope, MicrotasksScope);
-    MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-    let _microtasksScope = rt::guard(microtasksScope);
+    let isolate = Isolate::get_current();
+    rt::object!(try_catch = TryCatch::construct(isolate));
+    rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
     let mut descriptor = Local::<Value>::new();
-    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-        &Object::GetOwnPropertyDescriptor(
-            Local::<Object>::op_arrow(&raw const object),
+    if !MaybeLocal::<Value>::to_local(
+        &Object::get_own_property_descriptor(
+            Local::<Object>::arrow(&raw const object),
             context,
-            Local::<Name>::new_T_373::<String_>(name),
+            Local::<Name>::from_local(name),
         ),
         &raw mut descriptor,
     ) {
-        return MaybeLocal::<Value>::new();
+        return MaybeLocal::new();
     }
-    if !Value::IsObject(Local::<Value>::op_arrow(&raw const descriptor)) {
-        return Object::Get_Local_Context_Local_Value(
-            Local::<Object>::op_arrow(&raw const object),
-            context,
-            Local::<Value>::new_T_373::<String_>(name),
-        );
+    if !Value::is_object(Local::<Value>::arrow(&raw const descriptor)) {
+        return Object::get(Local::<Object>::arrow(&raw const object), context, Local::<Value>::from_local(name));
     }
-    let descriptorObject = descriptor.v8_As_const_432_fa655::<Object>();
-    let hasGet: Maybe<bool> = {
-        rt::temp!(t_1, String16);
-        Object::HasOwnProperty_Local_Name(
-            Local::<Object>::op_arrow(&raw const descriptorObject),
+    let descriptor_object = descriptor.as_();
+    let has_get: Maybe<bool> = {
+        rt::temp!(t, String16);
+        Object::has_own_property(
+            Local::<Object>::arrow(&raw const descriptor_object),
             context,
-            Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
-                String16::ctor_i8_ptr(t_1.p(), c"get".as_ptr());
-                t_1.live()
+            Local::<Name>::from_local(to_v8_string(isolate, {
+                String16::construct_from_str(t.p(), c"get".as_ptr());
+                t.live()
             })),
         )
     };
-    if hasGet.v8_IsNothing_const_179c1() {
-        return MaybeLocal::<Value>::new();
+    if has_get.is_nothing() {
+        return MaybeLocal::new();
     }
-    if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const hasGet) {
-        return Object::Get_Local_Context_Local_Value(
-            Local::<Object>::op_arrow(&raw const object),
-            context,
-            Local::<Value>::new_T_373::<String_>(name),
-        );
+    if !Maybe::<bool>::from_just(&raw const has_get) {
+        return Object::get(Local::<Object>::arrow(&raw const object), context, Local::<Value>::from_local(name));
     }
-    if SideEffectCheckScope::IsActive(isolate) {
-        return MaybeLocal::<Value>::new();
+    if SideEffectCheckScope::is_active(isolate) {
+        return MaybeLocal::new();
     }
-    let mut getDescriptor = Local::<Value>::new();
+    let mut get_descriptor = Local::<Value>::new();
     if {
-        rt::temp!(t_2, String16);
-        !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::Get_Local_Context_Local_Value(
-                Local::<Object>::op_arrow(&raw const descriptorObject),
+        rt::temp!(t, String16);
+        !MaybeLocal::<Value>::to_local(
+            &Object::get(
+                Local::<Object>::arrow(&raw const descriptor_object),
                 context,
-                Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
-                    String16::ctor_i8_ptr(t_2.p(), c"get".as_ptr());
-                    t_2.live()
+                Local::<Value>::from_local(to_v8_string(isolate, {
+                    String16::construct_from_str(t.p(), c"get".as_ptr());
+                    t.live()
                 })),
             ),
-            &raw mut getDescriptor,
+            &raw mut get_descriptor,
         )
     } {
-        return MaybeLocal::<Value>::new();
+        return MaybeLocal::new();
     }
-    if !Value::IsFunction(Local::<Value>::op_arrow(&raw const getDescriptor))
-        || !isBuiltinGetter(getDescriptor.v8_As_const_432_fa655::<Function>())
+    if !Value::is_function(Local::<Value>::arrow(&raw const get_descriptor))
+        || !is_builtin_getter(get_descriptor.as_function())
     {
-        return MaybeLocal::<Value>::new();
+        return MaybeLocal::new();
     }
-    Object::Get_Local_Context_Local_Value(
-        Local::<Object>::op_arrow(&raw const object),
-        context,
-        Local::<Value>::new_T_373::<String_>(name),
-    )
+    Object::get(Local::<Object>::arrow(&raw const object), context, Local::<Value>::from_local(name))
 }
 
 /// Build a description from an exception using the following pattern:
@@ -696,219 +930,193 @@ pub unsafe fn getErrorProperty(
 ///     Error subclasses don't overwrite the "name" property.
 ///   * The rest is the content of the "stack" property but only with the actual
 ///     stack trace part.
-pub unsafe fn descriptionForError(ret: *mut String16, context: Local<Context>, object: Local<Object>) {
-    let isolate = Isolate::GetCurrent();
-    rt::local!(tryCatch, TryCatch);
-    TryCatch::ctor(tryCatch, isolate);
-    let _tryCatch = rt::guard(tryCatch);
-    rt::local!(name, String16);
-    constructorNameForObject(name, isolate, object);
-    let _name = rt::guard(name);
-    let mut nameValue = Local::<Value>::new();
+pub unsafe fn description_for_error(ret: *mut String16, context: Local<Context>, object: Local<Object>) {
+    let isolate = Isolate::get_current();
+    rt::object!(try_catch = TryCatch::construct(isolate));
+    rt::object!(String16, name = constructor_name_for_object(isolate, object));
+    let mut name_value = Local::<Value>::new();
     if {
-        rt::temp!(t_1, String16);
-        String16::ctor_i8_ptr(t_1.p(), c"name".as_ptr());
-        MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &getErrorProperty(context, object, toV8String(isolate, t_1.live())),
-            &raw mut nameValue,
-        ) && Value::IsString(Local::<Value>::op_arrow(&raw const nameValue))
+        rt::temp!(t, String16);
+        String16::construct_from_str(t.p(), c"name".as_ptr());
+        MaybeLocal::<Value>::to_local(
+            &get_error_property(context, object, to_v8_string(isolate, t.live())),
+            &raw mut name_value,
+        ) && Value::is_string(Local::<Value>::arrow(&raw const name_value))
     } {
-        let nameString = nameValue.v8_As_const_432_fa655::<String_>();
+        let name_string = name_value.as_string();
         if {
-            rt::temp!(t_2, String16);
-            String_::Length(Local::<String_>::op_arrow(&raw const nameString)) > 0
-                && !String_::StringEquals(
-                    Local::<String_>::op_arrow(&raw const nameString),
-                    toV8String(isolate, {
-                        String16::ctor_i8_ptr(t_2.p(), c"Error".as_ptr());
-                        t_2.live()
+            rt::temp!(t, String16);
+            String::length(Local::<String>::arrow(&raw const name_string)) > 0
+                && !String::string_equals(
+                    Local::<String>::arrow(&raw const name_string),
+                    to_v8_string(isolate, {
+                        String16::construct_from_str(t.p(), c"Error".as_ptr());
+                        t.live()
                     }),
                 )
         } {
             {
-                rt::temp!(t_3, String16);
-                toProtocolString(t_3.p(), isolate, nameString);
-                String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_3.live());
+                rt::temp!(t, String16);
+                to_protocol_string(t.p(), isolate, name_string);
+                String16::assign_move(name, t.live());
             }
         }
     }
-    if TryCatch::HasTerminated(tryCatch) {
-        String16::ctor(ret);
+    if TryCatch::has_terminated(try_catch) {
+        String16::construct(ret);
         return;
     }
-    let mut stack = __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_new_5e35f();
-    let _stack = rt::guard(&raw mut stack);
-    let mut stackValue = Local::<Value>::new();
+    rt::scoped!(optional_2<String16, OptionalMoveBaseString16>, stack = optional_2::<String16, OptionalMoveBaseString16>::new());
+    let mut stack_value = Local::<Value>::new();
     if {
-        rt::temp!(t_4, String16);
-        String16::ctor_i8_ptr(t_4.p(), c"stack".as_ptr());
-        MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &getErrorProperty(context, object, toV8String(isolate, t_4.live())),
-            &raw mut stackValue,
-        ) && Value::IsString(Local::<Value>::op_arrow(&raw const stackValue))
+        rt::temp!(t, String16);
+        String16::construct_from_str(t.p(), c"stack".as_ptr());
+        MaybeLocal::<Value>::to_local(
+            &get_error_property(context, object, to_v8_string(isolate, t.live())),
+            &raw mut stack_value,
+        ) && Value::is_string(Local::<Value>::arrow(&raw const stack_value))
     } {
-        rt::local!(stackString, String16);
-        toProtocolString(stackString, isolate, stackValue.v8_As_const_432_fa655::<String_>());
-        let _stackString = rt::guard(stackString);
+        rt::object!(String16, stack_string = to_protocol_string(isolate, stack_value.as_string()));
         let pos: usize = {
-            rt::temp!(t_5, String16);
-            String16::ctor_i8_ptr(t_5.p(), c"\n    at ".as_ptr());
-            String16::find_String16_ref(stackString, t_5.live(), 0)
+            rt::temp!(t, String16);
+            String16::construct_from_str(t.p(), c"\n    at ".as_ptr());
+            String16::find(stack_string, t.live(), 0)
         };
-        if pos != String16::kNotFound {
+        if pos != String16::NOT_FOUND {
             {
-                rt::temp!(t_6, String16);
-                String16::substring(t_6.p(), stackString, pos, (2147483647u32 * 2 + 1) as usize);
-                __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::op_assign_String16_0(
-                    &raw mut stack,
-                    t_6.live(),
-                );
+                rt::temp!(t, String16);
+                String16::substring(t.p(), stack_string, pos, (2147483647u32 * 2 + 1) as usize);
+                optional_2::<String16, OptionalMoveBaseString16>::assign_v::<*mut String16>(&raw mut stack, t.live());
             }
         }
     }
-    if TryCatch::HasTerminated(tryCatch) {
-        String16::ctor(ret);
+    if TryCatch::has_terminated(try_catch) {
+        String16::construct(ret);
         return;
     }
-    let mut message = __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_new_5e35f();
-    let _message = rt::guard(&raw mut message);
-    let mut messageValue = Local::<Value>::new();
+    rt::scoped!(optional_2<String16, OptionalMoveBaseString16>, message = optional_2::<String16, OptionalMoveBaseString16>::new());
+    let mut message_value = Local::<Value>::new();
     if {
-        rt::temp!(t_7, String16);
-        String16::ctor_i8_ptr(t_7.p(), c"message".as_ptr());
-        MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &getErrorProperty(context, object, toV8String(isolate, t_7.live())),
-            &raw mut messageValue,
-        ) && Value::IsString(Local::<Value>::op_arrow(&raw const messageValue))
+        rt::temp!(t, String16);
+        String16::construct_from_str(t.p(), c"message".as_ptr());
+        MaybeLocal::<Value>::to_local(
+            &get_error_property(context, object, to_v8_string(isolate, t.live())),
+            &raw mut message_value,
+        ) && Value::is_string(Local::<Value>::arrow(&raw const message_value))
     } {
-        rt::local!(msg, String16);
-        toProtocolStringWithTypeCheck(msg, isolate, messageValue);
-        let _msg = rt::guard(msg);
-        if !String16::isEmpty(msg) {
-            __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_assign_String16_ref_0_String16_ref_444_0b2b8(&raw mut message, msg);
+        rt::object!(String16, msg = to_protocol_string_with_type_check(isolate, message_value));
+        if !String16::is_empty(msg) {
+            optional_2::<String16, OptionalMoveBaseString16>::assign_v_ref_2(&raw mut message, msg);
         }
     }
-    if TryCatch::HasTerminated(tryCatch) {
-        String16::ctor(ret);
+    if TryCatch::has_terminated(try_catch) {
+        String16::construct(ret);
         return;
     }
-    String16::v8_inspector_ctor_String16_ref_58ce5(ret, name);
+    String16::construct_copy(ret, name);
     let _description = rt::guard(ret);
-    if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(&raw const message.base.base.base.base.base)
-        && String16::length(__Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_arrow_85e75(
-            &raw mut message,
-        )) > 0
+    if OptionalStorageBaseString16::has_value_2(&raw const message.base.base.base.base.base)
+        && String16::length(optional_2::<String16, OptionalMoveBaseString16>::arrow_mut_2(&raw mut message)) > 0
     {
         {
-            rt::temp!(t_8, String16);
-            op_add(
-                t_8.p(),
-                c": ".as_ptr(),
-                __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_deref_6c06b(&raw mut message),
-            );
-            String16::op_add_assign(ret, t_8.live());
+            rt::temp!(t, String16);
+            add(t.p(), c": ".as_ptr(), optional_2::<String16, OptionalMoveBaseString16>::deref_mut(&raw mut message));
+            String16::add_assign(ret, t.live());
         }
     }
-    if __optional_storage_base_String16::__Cr_has_value_const_c7ad7(&raw const stack.base.base.base.base.base)
-        && String16::length(__Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_arrow_85e75(
-            &raw mut stack,
-        )) > 0
+    if OptionalStorageBaseString16::has_value_2(&raw const stack.base.base.base.base.base)
+        && String16::length(optional_2::<String16, OptionalMoveBaseString16>::arrow_mut_2(&raw mut stack)) > 0
     {
-        String16::op_add_assign(
-            ret,
-            __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_deref_6c06b(&raw mut stack),
-        );
+        String16::add_assign(ret, optional_2::<String16, OptionalMoveBaseString16>::deref_mut(&raw mut stack));
     }
     core::mem::forget(_description);
 }
 
-pub unsafe fn descriptionForObject(ret: *mut String16, isolate: *mut Isolate, object: Local<Object>) {
-    constructorNameForObject(ret, isolate, object);
+pub unsafe fn description_for_object(ret: *mut String16, isolate: *mut Isolate, object: Local<Object>) {
+    constructor_name_for_object(ret, isolate, object);
 }
 
-pub unsafe fn descriptionForProxy(ret: *mut String16, isolate: *mut Isolate, proxy: Local<Proxy>) {
-    let target = Proxy::GetTarget(Local::<Proxy>::op_arrow(&raw const proxy));
-    if Value::IsObject(Local::<Value>::op_arrow(&raw const target)) {
+pub unsafe fn description_for_proxy(ret: *mut String16, isolate: *mut Isolate, proxy: Local<Proxy>) {
+    let target = Proxy::get_target(Local::<Proxy>::arrow(&raw const proxy));
+    if Value::is_object(Local::<Value>::arrow(&raw const target)) {
         {
-            rt::temp!(t_1, String16);
-            String16::concat_const_i8_ptr_3238(
+            rt::temp!(t, String16);
+            String16::concat::<*const i8, *const i8>(
                 ret,
                 c"Proxy(".as_ptr(),
                 {
-                    descriptionForObject(t_1.p(), isolate, target.v8_As_const_432_fa655::<Object>());
-                    t_1.live()
+                    description_for_object(t.p(), isolate, target.as_());
+                    t.live()
                 },
                 c")".as_ptr(),
             );
         }
         return;
     }
-    String16::ctor_i8_ptr(ret, c"Proxy".as_ptr());
+    String16::construct_from_str(ret, c"Proxy".as_ptr());
 }
 
-pub unsafe fn descriptionForDate(ret: *mut String16, context: Local<Context>, date: Local<Date>) {
-    let isolate = Isolate::GetCurrent();
-    let description = GetDateDescription(date);
-    toProtocolString(ret, isolate, description);
+pub unsafe fn description_for_date(ret: *mut String16, context: Local<Context>, date: Local<Date>) {
+    let isolate = Isolate::get_current();
+    let description = get_date_description(date);
+    to_protocol_string(ret, isolate, description);
 }
 
-pub unsafe fn descriptionForScopeList(ret: *mut String16, list: Local<Array>) {
+pub unsafe fn description_for_scope_list(ret: *mut String16, list: Local<Array>) {
     {
-        rt::temp!(t_1, String16);
-        String16::concat_const_i8_ptr_String16_i8(
+        rt::temp!(t, String16);
+        String16::concat::<*const i8, i8>(
             ret,
             c"Scopes[".as_ptr(),
             {
-                String16::fromInteger_usize(t_1.p(), Array::Length(Local::<Array>::op_arrow(&raw const list)) as usize);
-                t_1.live()
+                String16::from_integer_usize(t.p(), Array::length(Local::<Array>::arrow(&raw const list)) as usize);
+                t.live()
             },
             b']' as i8,
         );
     }
 }
 
-pub unsafe fn descriptionForScope(ret: *mut String16, context: Local<Context>, object: Local<Object>) {
-    let isolate = Isolate::GetCurrent();
+pub unsafe fn description_for_scope(ret: *mut String16, context: Local<Context>, object: Local<Object>) {
+    let isolate = Isolate::get_current();
     let mut value = Local::<Value>::new();
     if {
-        rt::temp!(t_1, String16);
-        !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::GetRealNamedProperty(
-                Local::<Object>::op_arrow(&raw const object),
+        rt::temp!(t, String16);
+        !MaybeLocal::<Value>::to_local(
+            &Object::get_real_named_property(
+                Local::<Object>::arrow(&raw const object),
                 context,
-                Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
-                    String16::ctor_i8_ptr(t_1.p(), c"description".as_ptr());
-                    t_1.live()
+                Local::<Name>::from_local(to_v8_string(isolate, {
+                    String16::construct_from_str(t.p(), c"description".as_ptr());
+                    t.live()
                 })),
             ),
             &raw mut value,
         )
     } {
-        String16::ctor(ret);
+        String16::construct(ret);
         return;
     }
-    toProtocolStringWithTypeCheck(ret, isolate, value);
+    to_protocol_string_with_type_check(ret, isolate, value);
 }
 
-pub unsafe fn descriptionForCollection(
+pub unsafe fn description_for_collection(
     ret: *mut String16,
     isolate: *mut Isolate,
     object: Local<Object>,
     length: usize,
 ) {
-    rt::local!(className, String16);
-    constructorNameForObject(className, isolate, object);
-    let _className = rt::guard(className);
+    rt::object!(String16, class_name = constructor_name_for_object(isolate, object));
     {
-        rt::temp!(t_1, String16);
+        rt::temp!(t, String16);
         rt::temp!(t_2, String16);
-        String16::v8_inspector_ctor_String16_ref_58ce5(t_1.p(), className);
-        String16::concat_String16_i8_String16_i8(
+        String16::construct_copy(t.p(), class_name);
+        String16::concat_i8(
             ret,
-            t_1.live(),
+            t.live(),
             b'(' as i8,
             {
-                String16::fromInteger_usize(t_2.p(), length);
+                String16::from_integer_usize(t_2.p(), length);
                 t_2.live()
             },
             b')' as i8,
@@ -916,62 +1124,58 @@ pub unsafe fn descriptionForCollection(
     }
 }
 
-pub unsafe fn descriptionForWasmValueObject(
+pub unsafe fn description_for_wasm_value_object(
     ret: *mut String16,
     context: Local<Context>,
     object: Local<WasmValueObject>,
 ) {
-    let isolate = Isolate::GetCurrent();
-    toProtocolString(ret, isolate, WasmValueObject::type_(Local::<WasmValueObject>::op_arrow(&raw const object)));
+    let isolate = Isolate::get_current();
+    to_protocol_string(ret, isolate, WasmValueObject::type_(Local::<WasmValueObject>::arrow(&raw const object)));
 }
 
-pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local<Context>, object: Local<Object>) {
-    let isolate = Isolate::GetCurrent();
+pub unsafe fn description_for_entry(ret: *mut String16, context: Local<Context>, object: Local<Object>) {
+    let isolate = Isolate::get_current();
     // Inspector clients can modify the "key" and "value" of entry wrappers, so
     // they might form a cycle, either directly or indirectly (e.g. via properties
     // of other objects). To avoid unbounded recursion between
     // descriptionForEntry() and ValueMirror::create(), break cycles by describing
     // already-active entry wrappers like regular objects instead.
-    let mut entry = *descriptionForEntry_activeEntries.p();
+    let mut entry = *ACTIVE_ENTRIES.p();
     while !entry.is_null() {
-        if Value::StrictEquals(
-            Local::<Object>::op_arrow(&raw const (*entry).object) as *const Value,
-            Local::<Value>::new_T_373::<Object>(object),
+        if Value::strict_equals(
+            Local::<Object>::arrow(&raw const (*entry).object) as *const Value,
+            Local::<Value>::from_local_object(object),
         ) {
-            descriptionForObject(ret, isolate, object);
+            description_for_object(ret, isolate, object);
             return;
         }
         entry = (*entry).previous;
     }
-    let currentEntry = descriptionForEntry_ActiveEntry { object, previous: *descriptionForEntry_activeEntries.p() };
-    *descriptionForEntry_activeEntries.p() = &raw const currentEntry;
-    rt::local!(key, String16);
-    String16::ctor(key);
-    let _key = rt::guard(key);
+    let current_entry = ActiveEntry { object, previous: *ACTIVE_ENTRIES.p() };
+    *ACTIVE_ENTRIES.p() = &raw const current_entry;
+    rt::object!(key = String16::construct());
     let mut tmp = Local::<Value>::new();
     if {
-        rt::temp!(t_1, String16);
-        MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::GetRealNamedProperty(
-                Local::<Object>::op_arrow(&raw const object),
+        rt::temp!(t, String16);
+        MaybeLocal::<Value>::to_local(
+            &Object::get_real_named_property(
+                Local::<Object>::arrow(&raw const object),
                 context,
-                Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
-                    String16::ctor_i8_ptr(t_1.p(), c"key".as_ptr());
-                    t_1.live()
+                Local::<Name>::from_local(to_v8_string(isolate, {
+                    String16::construct_from_str(t.p(), c"key".as_ptr());
+                    t.live()
                 })),
             ),
             &raw mut tmp,
         )
     } {
-        let mut wrapper = ValueMirror::create(context, tmp);
-        let _wrapper = rt::guard(&raw mut wrapper);
+        rt::scoped!(UniquePtrValueMirror, wrapper = ValueMirror::create(context, tmp));
         if wrapper.to_bool() {
-            let mut preview = unique_ptr_ObjectPreview::new_157();
-            let _preview = rt::guard(&raw mut preview);
+            rt::scoped!(UniquePtrObjectPreview, preview = UniquePtrObjectPreview::new());
             let mut limit: i32 = 5;
-            let this_2 = wrapper.op_arrow() as *const ValueMirror;
-            ((**(this_2 as *const *const ValueMirror_vtable)).buildEntryPreview)(
-                this_2,
+            let object_2 = wrapper.arrow() as *const ValueMirror;
+            ((**(object_2 as *const *const ValueMirrorVtable)).build_entry_preview)(
+                object_2,
                 rt::same_bytes(context),
                 &raw mut limit,
                 &raw mut limit,
@@ -979,36 +1183,36 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local<Context>, o
             );
             if preview.to_bool() {
                 {
-                    rt::temp!(t_4, String16);
-                    rt::temp!(t_3, String16);
-                    ObjectPreview::getDescription(t_3.p(), preview.op_arrow(), {
-                        String16::ctor(t_4.p());
-                        t_4.live()
+                    rt::temp!(t, String16);
+                    rt::temp!(t_2, String16);
+                    ObjectPreview::get_description(t_2.p(), preview.arrow(), {
+                        String16::construct(t.p());
+                        t.live()
                     });
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(key, t_3.live());
+                    String16::assign_move(key, t_2.live());
                 }
                 if {
-                    rt::temp!(t_5, String16);
-                    rt::temp!(t_6, String16);
-                    ObjectPreview::getType(t_5.p(), preview.op_arrow());
-                    String16::op_eq(t_5.live(), {
-                        String16::ctor_i8_ptr(t_6.p(), *RemoteObject_TypeEnum_String_.p());
-                        t_6.live()
+                    rt::temp!(t, String16);
+                    rt::temp!(t_2, String16);
+                    ObjectPreview::get_type(t.p(), preview.arrow());
+                    String16::eq(t.live(), {
+                        String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_STRING.p());
+                        t_2.live()
                     })
                 } {
                     {
-                        rt::temp!(t_8, String16);
-                        rt::temp!(t_7, String16);
-                        String16::concat_i8_String16_i8(
-                            t_7.p(),
+                        rt::temp!(t, String16);
+                        rt::temp!(t_2, String16);
+                        String16::concat::<i8, i8>(
+                            t_2.p(),
                             b'"' as i8,
                             {
-                                String16::v8_inspector_ctor_String16_ref_58ce5(t_8.p(), key);
-                                t_8.live()
+                                String16::construct_copy(t.p(), key);
+                                t.live()
                             },
                             b'"' as i8,
                         );
-                        String16::v8_inspector_op_assign_String16_ref_3cee2(key, t_7.live());
+                        String16::assign_move(key, t_2.live());
                     }
                 }
             }
@@ -1017,33 +1221,29 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local<Context>, o
     // Describing the key can terminate execution (e.g. when a side-effect check
     // fails). Don't call into V8 again in that case, since the next V8 API call
     // would clear the pending termination exception.
-    rt::local!(value, String16);
-    String16::ctor(value);
-    let _value = rt::guard(value);
+    rt::object!(value = String16::construct());
     if {
-        rt::temp!(t_9, String16);
-        !Isolate::IsExecutionTerminating(isolate)
-            && MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                &Object::GetRealNamedProperty(
-                    Local::<Object>::op_arrow(&raw const object),
+        rt::temp!(t, String16);
+        !Isolate::is_execution_terminating(isolate)
+            && MaybeLocal::<Value>::to_local(
+                &Object::get_real_named_property(
+                    Local::<Object>::arrow(&raw const object),
                     context,
-                    Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
-                        String16::ctor_i8_ptr(t_9.p(), c"value".as_ptr());
-                        t_9.live()
+                    Local::<Name>::from_local(to_v8_string(isolate, {
+                        String16::construct_from_str(t.p(), c"value".as_ptr());
+                        t.live()
                     })),
                 ),
                 &raw mut tmp,
             )
     } {
-        let mut wrapper = ValueMirror::create(context, tmp);
-        let _wrapper_2 = rt::guard(&raw mut wrapper);
+        rt::scoped!(UniquePtrValueMirror, wrapper = ValueMirror::create(context, tmp));
         if wrapper.to_bool() {
-            let mut preview = unique_ptr_ObjectPreview::new_157();
-            let _preview_2 = rt::guard(&raw mut preview);
+            rt::scoped!(UniquePtrObjectPreview, preview = UniquePtrObjectPreview::new());
             let mut limit: i32 = 5;
-            let this_10 = wrapper.op_arrow() as *const ValueMirror;
-            ((**(this_10 as *const *const ValueMirror_vtable)).buildEntryPreview)(
-                this_10,
+            let object_2 = wrapper.arrow() as *const ValueMirror;
+            ((**(object_2 as *const *const ValueMirrorVtable)).build_entry_preview)(
+                object_2,
                 rt::same_bytes(context),
                 &raw mut limit,
                 &raw mut limit,
@@ -1051,73 +1251,73 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local<Context>, o
             );
             if preview.to_bool() {
                 {
-                    rt::temp!(t_12, String16);
-                    rt::temp!(t_11, String16);
-                    ObjectPreview::getDescription(t_11.p(), preview.op_arrow(), {
-                        String16::ctor(t_12.p());
-                        t_12.live()
+                    rt::temp!(t, String16);
+                    rt::temp!(t_2, String16);
+                    ObjectPreview::get_description(t_2.p(), preview.arrow(), {
+                        String16::construct(t.p());
+                        t.live()
                     });
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_11.live());
+                    String16::assign_move(value, t_2.live());
                 }
                 if {
-                    rt::temp!(t_13, String16);
-                    rt::temp!(t_14, String16);
-                    ObjectPreview::getType(t_13.p(), preview.op_arrow());
-                    String16::op_eq(t_13.live(), {
-                        String16::ctor_i8_ptr(t_14.p(), *RemoteObject_TypeEnum_String_.p());
-                        t_14.live()
+                    rt::temp!(t, String16);
+                    rt::temp!(t_2, String16);
+                    ObjectPreview::get_type(t.p(), preview.arrow());
+                    String16::eq(t.live(), {
+                        String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_STRING.p());
+                        t_2.live()
                     })
                 } {
                     {
-                        rt::temp!(t_16, String16);
-                        rt::temp!(t_15, String16);
-                        String16::concat_i8_String16_i8(
-                            t_15.p(),
+                        rt::temp!(t, String16);
+                        rt::temp!(t_2, String16);
+                        String16::concat::<i8, i8>(
+                            t_2.p(),
                             b'"' as i8,
                             {
-                                String16::v8_inspector_ctor_String16_ref_58ce5(t_16.p(), value);
-                                t_16.live()
+                                String16::construct_copy(t.p(), value);
+                                t.live()
                             },
                             b'"' as i8,
                         );
-                        String16::v8_inspector_op_assign_String16_ref_3cee2(value, t_15.live());
+                        String16::assign_move(value, t_2.live());
                     }
                 }
             }
         }
     }
-    *descriptionForEntry_activeEntries.p() = currentEntry.previous;
+    *ACTIVE_ENTRIES.p() = current_entry.previous;
     {
-        rt::temp!(t_19, String16);
-        rt::temp!(t_20, String16);
-        rt::temp!(t_18, String16);
-        rt::temp!(t_17, String16);
-        rt::temp!(t_21, String16);
+        rt::temp!(t, String16);
+        rt::temp!(t_2, String16);
+        rt::temp!(t_3, String16);
+        rt::temp!(t_4, String16);
+        rt::temp!(t_5, String16);
         if String16::length(key) != 0 {
-            String16::op_add(
-                t_17.p(),
+            String16::add(
+                t_4.p(),
                 {
-                    String16::op_add(
-                        t_18.p(),
+                    String16::add(
+                        t_3.p(),
                         {
-                            op_add(t_19.p(), c"{".as_ptr(), key);
-                            t_19.live()
+                            add(t.p(), c"{".as_ptr(), key);
+                            t.live()
                         },
                         {
-                            String16::ctor_i8_ptr(t_20.p(), c" => ".as_ptr());
-                            t_20.live()
+                            String16::construct_from_str(t_2.p(), c" => ".as_ptr());
+                            t_2.live()
                         },
                     );
-                    t_18.live()
+                    t_3.live()
                 },
                 value,
             );
-            String16::op_add(ret, t_17.live(), {
-                String16::ctor_i8_ptr(t_21.p(), c"}".as_ptr());
-                t_21.live()
+            String16::add(ret, t_4.live(), {
+                String16::construct_from_str(t_5.p(), c"}".as_ptr());
+                t_5.live()
             });
         } else {
-            String16::v8_inspector_ctor_String16_ref_58ce5(ret, value);
+            String16::construct_copy(ret, value);
         }
     }
 }
@@ -1129,81 +1329,81 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local<Context>, o
 /// already-active entry wrappers like regular objects instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct descriptionForEntry_ActiveEntry {
+pub struct ActiveEntry {
     pub object: Local<Object>,
-    pub previous: *const descriptionForEntry_ActiveEntry,
+    pub previous: *const ActiveEntry,
 }
 
-rt::thread_local! { pub static descriptionForEntry_activeEntries: *const descriptionForEntry_ActiveEntry; }
+rt::thread_local! { pub static ACTIVE_ENTRIES: *const ActiveEntry; }
 
-pub unsafe fn descriptionForFunction(ret: *mut String16, value: Local<Function>) {
-    let isolate = Isolate::GetCurrent();
-    let description = GetFunctionDescription(value);
-    toProtocolString(ret, isolate, description);
+pub unsafe fn description_for_function(ret: *mut String16, value: Local<Function>) {
+    let isolate = Isolate::get_current();
+    let description = get_function_description(value);
+    to_protocol_string(ret, isolate, description);
 }
 
-pub unsafe fn descriptionForPrivateMethodList(ret: *mut String16, list: Local<Array>) {
+pub unsafe fn description_for_private_method_list(ret: *mut String16, list: Local<Array>) {
     {
-        rt::temp!(t_1, String16);
-        String16::concat_const_i8_ptr_String16_i8(
+        rt::temp!(t, String16);
+        String16::concat::<*const i8, i8>(
             ret,
             c"PrivateMethods[".as_ptr(),
             {
-                String16::fromInteger_usize(t_1.p(), Array::Length(Local::<Array>::op_arrow(&raw const list)) as usize);
-                t_1.live()
+                String16::from_integer_usize(t.p(), Array::length(Local::<Array>::arrow(&raw const list)) as usize);
+                t.live()
             },
             b']' as i8,
         );
     }
 }
 
-pub unsafe fn descriptionForPrivateMethod(ret: *mut String16, context: Local<Context>, object: Local<Object>) {
-    let isolate = Isolate::GetCurrent();
+pub unsafe fn description_for_private_method(ret: *mut String16, context: Local<Context>, object: Local<Object>) {
+    let isolate = Isolate::get_current();
     let mut value = Local::<Value>::new();
     if {
-        rt::temp!(t_1, String16);
-        !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::GetRealNamedProperty(
-                Local::<Object>::op_arrow(&raw const object),
+        rt::temp!(t, String16);
+        !MaybeLocal::<Value>::to_local(
+            &Object::get_real_named_property(
+                Local::<Object>::arrow(&raw const object),
                 context,
-                Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
-                    String16::ctor_i8_ptr(t_1.p(), c"value".as_ptr());
-                    t_1.live()
+                Local::<Name>::from_local(to_v8_string(isolate, {
+                    String16::construct_from_str(t.p(), c"value".as_ptr());
+                    t.live()
                 })),
             ),
             &raw mut value,
         )
     } {
-        String16::ctor(ret);
+        String16::construct(ret);
         return;
     }
-    if !Value::IsFunction(Local::<Value>::op_arrow(&raw const value)) {
-        String16::ctor(ret);
+    if !Value::is_function(Local::<Value>::arrow(&raw const value)) {
+        String16::construct(ret);
         return;
     }
-    descriptionForFunction(ret, value.v8_As_const_432_fa655::<Function>());
+    description_for_function(ret, value.as_function());
 }
 
-pub unsafe fn descriptionForNumber(ret: *mut String16, value: Local<Number>, unserializable: *mut bool) {
+pub unsafe fn description_for_number(ret: *mut String16, value: Local<Number>, unserializable: *mut bool) {
     *unserializable = true;
-    let rawValue = Number::Value(Local::<Number>::op_arrow(&raw const value));
-    if isnan_f64(rawValue) {
-        String16::ctor_i8_ptr(ret, c"NaN".as_ptr());
+    let raw_value = Number::value(Local::<Number>::arrow(&raw const value));
+    if isnan_f64(raw_value) {
+        String16::construct_from_str(ret, c"NaN".as_ptr());
         return;
     }
-    if rawValue == 0.0 && signbit_void_f64(rawValue) {
-        String16::ctor_i8_ptr(ret, c"-0".as_ptr());
+    if raw_value == 0.0 && signbit_f64(raw_value) {
+        String16::construct_from_str(ret, c"-0".as_ptr());
         return;
     }
-    if isinf_f64(rawValue) {
-        String16::ctor_i8_ptr(
+    if isinf_f64(raw_value) {
+        String16::construct_from_str(
             ret,
-            if signbit_void_f64(rawValue) { c"-Infinity".as_ptr() } else { c"Infinity".as_ptr() },
+            if signbit_f64(raw_value) { c"-Infinity".as_ptr() } else { c"Infinity".as_ptr() },
         );
         return;
     }
     *unserializable = false;
-    String16::fromDouble(ret, rawValue);
+    String16::from_double(ret, raw_value);
 }
 
 #[repr(C)]
@@ -1213,80 +1413,79 @@ pub struct ValueMirrorBase {
     pub m_value: Global<Value>,
 }
 
+impl ValueMirrorBase {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const VALUE_MIRROR_BASE_VTABLE.0.0.slots as *const rt::Table;
+        Global::<Value>::destroy(&raw mut (*this).m_value);
+        ValueMirror::destroy(this as *mut ValueMirror);
+    }
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, value: Local<Value>) -> Self {
+        let mut this = Self { base: ValueMirror::new(), m_value: Global::<Value>::with_isolate(isolate, value) };
+        this.base.vptr = &raw const VALUE_MIRROR_BASE_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn v8_value(this: *const Self, isolate: *mut Isolate) -> Local<Value> {
+        PersistentBase::<Value>::get(&raw const (*this).m_value.base, isolate)
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValueMirrorBase_vtable {
+pub struct ValueMirrorBaseVtable {
     pub destroy: unsafe fn(*mut ValueMirrorBase),
     pub delete: unsafe fn(*mut ValueMirrorBase),
-    pub buildRemoteObject: unsafe fn(
+    pub build_remote_object: unsafe fn(
         *mut DispatchResponse,
         *const ValueMirrorBase,
         usize,
         *const WrapOptions,
-        *mut __Cr_unique_ptr_RemoteObject_46b3c,
+        *mut UniquePtrRemoteObject_2,
     ),
-    pub buildPropertyPreview:
-        unsafe fn(*const ValueMirrorBase, usize, *const String16, *mut unique_ptr_PropertyPreview),
-    pub buildObjectPreview:
-        unsafe fn(*const ValueMirrorBase, usize, bool, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub buildEntryPreview: unsafe fn(*const ValueMirrorBase, usize, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub v8Value: unsafe fn(*const ValueMirrorBase, *mut Isolate) -> Local<Value>,
-    pub buildDeepSerializedValue: unsafe fn(
+    pub build_property_preview:
+        unsafe fn(*const ValueMirrorBase, usize, *const String16, *mut UniquePtrPropertyPreview),
+    pub build_object_preview:
+        unsafe fn(*const ValueMirrorBase, usize, bool, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub build_entry_preview: unsafe fn(*const ValueMirrorBase, usize, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub v8_value: unsafe fn(*const ValueMirrorBase, *mut Isolate) -> Local<Value>,
+    pub build_deep_serialized_value: unsafe fn(
         *mut DispatchResponse,
         *const ValueMirrorBase,
         usize,
         i32,
         usize,
         *mut V8SerializationDuplicateTracker,
-        *mut unique_ptr_DictionaryValue,
+        *mut UniquePtrDictionaryValue,
     ),
 }
 
-pub static ValueMirrorBase_VTABLE: rt::Const<(rt::VTable<ValueMirrorBase_vtable>,)> = rt::Const::new((rt::VTable {
+pub static VALUE_MIRROR_BASE_VTABLE: rt::Const<(rt::VTable<ValueMirrorBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValueMirrorBase_vtable {
-        destroy: ValueMirrorBase::dtor,
+    slots: ValueMirrorBaseVtable {
+        destroy: ValueMirrorBase::destroy,
         delete: |p0| unsafe {
-            ValueMirrorBase::dtor(p0);
+            ValueMirrorBase::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        buildRemoteObject: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-        buildPropertyPreview: |p0, p1, p2, p3| unsafe {
-            ValueMirror::buildPropertyPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3)
+        build_remote_object: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        build_property_preview: |p0, p1, p2, p3| unsafe {
+            ValueMirror::build_property_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3)
         },
-        buildObjectPreview: |p0, p1, p2, p3, p4, p5| unsafe {
-            ValueMirror::buildObjectPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
+        build_object_preview: |p0, p1, p2, p3, p4, p5| unsafe {
+            ValueMirror::build_object_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
         },
-        buildEntryPreview: |p0, p1, p2, p3, p4| unsafe {
-            ValueMirror::buildEntryPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4)
+        build_entry_preview: |p0, p1, p2, p3, p4| unsafe {
+            ValueMirror::build_entry_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4)
         },
-        v8Value: ValueMirrorBase::v8Value,
-        buildDeepSerializedValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+        v8_value: ValueMirrorBase::v8_value,
+        build_deep_serialized_value: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
     },
 },));
-
-impl ValueMirrorBase {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const ValueMirrorBase_VTABLE.0.0.slots as *const rt::Table;
-        Global::<Value>::dtor(&raw mut (*this).m_value);
-        ValueMirror::dtor(this as *mut ValueMirror);
-    }
-
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, value: Local<Value>) -> Self {
-        let mut this =
-            Self { base: ValueMirror::new(), m_value: Global::<Value>::new_Isolate_ptr_T_367(isolate, value) };
-        this.base.vptr = &raw const ValueMirrorBase_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn v8Value(this: *const Self, isolate: *mut Isolate) -> Local<Value> {
-        PersistentBase::<Value>::Get(&raw const (*this).m_value.base, isolate)
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1296,61 +1495,218 @@ pub struct PrimitiveValueMirror {
     pub m_subtype: String16,
 }
 
+impl PrimitiveValueMirror {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        String16::destroy(&raw mut (*this).m_subtype);
+        String16::destroy(&raw mut (*this).m_type);
+        ValueMirrorBase::destroy(this as *mut ValueMirrorBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, value: Local<Primitive>, type_: *const String16) {
+        *(this as *mut ValueMirrorBase) = ValueMirrorBase::new(isolate, Local::<Value>::from_local_primitive(value));
+        (*this).base.base.vptr = &raw const PRIMITIVE_VALUE_MIRROR_VTABLE.0.0.slots as *const rt::Table;
+        String16::construct_copy(&raw mut (*this).m_type, type_);
+        String16::construct(&raw mut (*this).m_subtype);
+    }
+
+    #[inline]
+    pub unsafe fn build_remote_object(
+        ret: *mut DispatchResponse,
+        this: *const Self,
+        context: Local<Context>,
+        wrap_options: *const WrapOptions,
+        result: *mut UniquePtrRemoteObject_2,
+    ) {
+        rt::scoped!(UniquePtrValue, protocol_value = UniquePtrValue::new());
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current());
+        {
+            rt::temp!(t, DispatchResponse);
+            to_protocol_value_context(t.p(), context, value, &raw mut protocol_value);
+            t.live();
+        }
+        UniquePtrRemoteObject_2::assign_move::<(), ()>(
+            result,
+            &mut rt::scoped(RemoteObjectBuilder::<2>::build(RemoteObjectBuilder::<2>::set_value(
+                RemoteObjectBuilder::<0>::set_type(
+                    &mut rt::scoped(RemoteObject::create()).0,
+                    &raw const (*this).m_type,
+                ),
+                UniquePtrValue::new_move(&raw mut protocol_value),
+            )))
+            .0,
+        );
+        if Value::is_null(Local::<Value>::arrow(&raw const value)) {
+            {
+                rt::temp!(t, String16);
+                RemoteObject::set_subtype((*result).arrow(), {
+                    String16::construct_from_str(t.p(), *SUBTYPE_ENUM_NULL.p());
+                    t.live()
+                });
+            }
+        }
+        DispatchResponse::success(ret);
+    }
+
+    #[inline]
+    pub unsafe fn build_entry_preview(
+        this: *const Self,
+        context: Local<Context>,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
+        preview: *mut UniquePtrObjectPreview,
+    ) {
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current());
+        {
+            rt::temp!(t, ObjectPreviewBuilder<0>);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_3, UniquePtrObjectPreview);
+            *t.p() = ObjectPreview::create();
+            *t_3.p() = ObjectPreviewBuilder::<14>::build(ObjectPreviewBuilder::<6>::set_properties(
+                ObjectPreviewBuilder::<2>::set_overflow(
+                    ObjectPreviewBuilder::<2>::set_description(
+                        ObjectPreviewBuilder::<0>::set_type(t.live(), &raw const (*this).m_type),
+                        {
+                            description_for_primitive_type(t_2.p(), context, value);
+                            t_2.live()
+                        },
+                    ),
+                    false,
+                ),
+                make_unique::<VectorPropertyPreview>(VectorPropertyPreview::new()),
+            ));
+            UniquePtrObjectPreview::assign_move::<(), ()>(preview, t_3.live());
+        }
+        if Value::is_null(Local::<Value>::arrow(&raw const value)) {
+            {
+                rt::temp!(t, String16);
+                ObjectPreview::set_subtype((*preview).arrow(), {
+                    String16::construct_from_str(t.p(), *SUBTYPE_ENUM_NULL.p());
+                    t.live()
+                });
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn build_property_preview(
+        this: *const Self,
+        context: Local<Context>,
+        name: *const String16,
+        preview: *mut UniquePtrPropertyPreview,
+    ) {
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current());
+        {
+            rt::temp!(t, PropertyPreviewBuilder<0>);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_3, String16);
+            rt::temp!(t_4, UniquePtrPropertyPreview);
+            *t.p() = PropertyPreview::create();
+            *t_4.p() = PropertyPreviewBuilder::<6>::build(PropertyPreviewBuilder::<2>::set_type(
+                PropertyPreviewBuilder::<2>::set_value(PropertyPreviewBuilder::<0>::set_name(t.live(), name), {
+                    abbreviate_string(
+                        t_3.p(),
+                        {
+                            description_for_primitive_type(t_2.p(), context, value);
+                            t_2.live()
+                        },
+                        AbbreviateMode::Middle,
+                    );
+                    t_3.live()
+                }),
+                &raw const (*this).m_type,
+            ));
+            UniquePtrPropertyPreview::assign_move::<(), ()>(preview, t_4.live());
+        }
+        if Value::is_null(Local::<Value>::arrow(&raw const value)) {
+            {
+                rt::temp!(t, String16);
+                PropertyPreview::set_subtype((*preview).arrow(), {
+                    String16::construct_from_str(t.p(), *SUBTYPE_ENUM_NULL.p());
+                    t.live()
+                });
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn build_deep_serialized_value(
+        ret: *mut DispatchResponse,
+        this: *const Self,
+        context: Local<Context>,
+        max_depth: i32,
+        additional_parameters: Local<Object>,
+        duplicate_tracker: *mut V8SerializationDuplicateTracker,
+        result: *mut UniquePtrDictionaryValue,
+    ) {
+        V8DeepSerializer::serialize_v8_value_value(
+            ret,
+            ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()),
+            context,
+            max_depth,
+            additional_parameters,
+            duplicate_tracker,
+            result,
+        );
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PrimitiveValueMirror_vtable {
+pub struct PrimitiveValueMirrorVtable {
     pub destroy: unsafe fn(*mut PrimitiveValueMirror),
     pub delete: unsafe fn(*mut PrimitiveValueMirror),
-    pub buildRemoteObject: unsafe fn(
+    pub build_remote_object: unsafe fn(
         *mut DispatchResponse,
         *const PrimitiveValueMirror,
         usize,
         *const WrapOptions,
-        *mut __Cr_unique_ptr_RemoteObject_46b3c,
+        *mut UniquePtrRemoteObject_2,
     ),
-    pub buildPropertyPreview:
-        unsafe fn(*const PrimitiveValueMirror, usize, *const String16, *mut unique_ptr_PropertyPreview),
-    pub buildObjectPreview:
-        unsafe fn(*const PrimitiveValueMirror, usize, bool, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub buildEntryPreview:
-        unsafe fn(*const PrimitiveValueMirror, usize, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub v8Value: unsafe fn(*const PrimitiveValueMirror, *mut Isolate) -> Local<Value>,
-    pub buildDeepSerializedValue: unsafe fn(
+    pub build_property_preview:
+        unsafe fn(*const PrimitiveValueMirror, usize, *const String16, *mut UniquePtrPropertyPreview),
+    pub build_object_preview:
+        unsafe fn(*const PrimitiveValueMirror, usize, bool, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub build_entry_preview:
+        unsafe fn(*const PrimitiveValueMirror, usize, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub v8_value: unsafe fn(*const PrimitiveValueMirror, *mut Isolate) -> Local<Value>,
+    pub build_deep_serialized_value: unsafe fn(
         *mut DispatchResponse,
         *const PrimitiveValueMirror,
         usize,
         i32,
         usize,
         *mut V8SerializationDuplicateTracker,
-        *mut unique_ptr_DictionaryValue,
+        *mut UniquePtrDictionaryValue,
     ),
 }
 
-pub static PrimitiveValueMirror_VTABLE: rt::Const<(rt::VTable<PrimitiveValueMirror_vtable>,)> =
+pub static PRIMITIVE_VALUE_MIRROR_VTABLE: rt::Const<(rt::VTable<PrimitiveValueMirrorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: PrimitiveValueMirror_vtable {
-            destroy: PrimitiveValueMirror::dtor,
+        slots: PrimitiveValueMirrorVtable {
+            destroy: PrimitiveValueMirror::destroy,
             delete: |p0| unsafe {
-                PrimitiveValueMirror::dtor(p0);
+                PrimitiveValueMirror::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            buildRemoteObject: |p0, p1, p2, p3, p4| unsafe {
-                PrimitiveValueMirror::buildRemoteObject(p0, p1, rt::same_bytes(p2), p3, p4)
+            build_remote_object: |p0, p1, p2, p3, p4| unsafe {
+                PrimitiveValueMirror::build_remote_object(p0, p1, rt::same_bytes(p2), p3, p4)
             },
-            buildPropertyPreview: |p0, p1, p2, p3| unsafe {
-                PrimitiveValueMirror::buildPropertyPreview(p0, rt::same_bytes(p1), p2, p3)
+            build_property_preview: |p0, p1, p2, p3| unsafe {
+                PrimitiveValueMirror::build_property_preview(p0, rt::same_bytes(p1), p2, p3)
             },
-            buildObjectPreview: |p0, p1, p2, p3, p4, p5| unsafe {
-                ValueMirror::buildObjectPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
+            build_object_preview: |p0, p1, p2, p3, p4, p5| unsafe {
+                ValueMirror::build_object_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
             },
-            buildEntryPreview: |p0, p1, p2, p3, p4| unsafe {
-                PrimitiveValueMirror::buildEntryPreview(p0, rt::same_bytes(p1), p2, p3, p4)
+            build_entry_preview: |p0, p1, p2, p3, p4| unsafe {
+                PrimitiveValueMirror::build_entry_preview(p0, rt::same_bytes(p1), p2, p3, p4)
             },
-            v8Value: |p0, p1| unsafe { ValueMirrorBase::v8Value(p0 as *const ValueMirrorBase, p1) },
-            buildDeepSerializedValue: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-                PrimitiveValueMirror::buildDeepSerializedValue(
+            v8_value: |p0, p1| unsafe { ValueMirrorBase::v8_value(p0 as *const ValueMirrorBase, p1) },
+            build_deep_serialized_value: |p0, p1, p2, p3, p4, p5, p6| unsafe {
+                PrimitiveValueMirror::build_deep_serialized_value(
                     p0,
                     p1,
                     rt::same_bytes(p2),
@@ -1363,391 +1719,201 @@ pub static PrimitiveValueMirror_VTABLE: rt::Const<(rt::VTable<PrimitiveValueMirr
         },
     },));
 
-impl PrimitiveValueMirror {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        String16::dtor(&raw mut (*this).m_subtype);
-        String16::dtor(&raw mut (*this).m_type);
-        ValueMirrorBase::dtor(this as *mut ValueMirrorBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, value: Local<Primitive>, type_: *const String16) {
-        *(this as *mut ValueMirrorBase) = ValueMirrorBase::new(isolate, Local::<Value>::new_T_373::<Primitive>(value));
-        (*this).base.base.vptr = &raw const PrimitiveValueMirror_VTABLE.0.0.slots as *const rt::Table;
-        String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut (*this).m_type, type_);
-        String16::ctor(&raw mut (*this).m_subtype);
-    }
-
-    #[inline]
-    pub unsafe fn buildRemoteObject(
-        ret: *mut DispatchResponse,
-        this: *const Self,
-        context: Local<Context>,
-        wrapOptions: *const WrapOptions,
-        result: *mut __Cr_unique_ptr_RemoteObject_46b3c,
-    ) {
-        let mut protocolValue = unique_ptr_Value::new_157();
-        let _protocolValue = rt::guard(&raw mut protocolValue);
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent());
-        {
-            rt::temp!(t_1, DispatchResponse);
-            toProtocolValue_Local_Context_Local_Value_unique_ptr_Value_ptr(
-                t_1.p(),
-                context,
-                value,
-                &raw mut protocolValue,
-            );
-            t_1.live();
-        }
-        __Cr_unique_ptr_RemoteObject_46b3c::op_assign_unique_ptr_RemoteObject_ref(
-            result,
-            &mut rt::scoped(RemoteObject_RemoteObjectBuilder::<2>::build(
-                RemoteObject_RemoteObjectBuilder::<2>::setValue(
-                    RemoteObject_RemoteObjectBuilder::<0>::setType(
-                        &mut rt::scoped(RemoteObject::create()).0,
-                        &raw const (*this).m_type,
-                    ),
-                    unique_ptr_Value::new(&raw mut protocolValue),
-                ),
-            ))
-            .0,
-        );
-        if Value::IsNull(Local::<Value>::op_arrow(&raw const value)) {
-            {
-                rt::temp!(t_2, String16);
-                RemoteObject::setSubtype((*result).op_arrow(), {
-                    String16::ctor_i8_ptr(t_2.p(), *RemoteObject_SubtypeEnum_Null.p());
-                    t_2.live()
-                });
-            }
-        }
-        DispatchResponse::Success(ret);
-    }
-
-    #[inline]
-    pub unsafe fn buildEntryPreview(
-        this: *const Self,
-        context: Local<Context>,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
-        preview: *mut unique_ptr_ObjectPreview,
-    ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent());
-        {
-            rt::temp!(t_2, ObjectPreview_ObjectPreviewBuilder<0>);
-            rt::temp!(t_1, String16);
-            rt::temp!(t_3, unique_ptr_ObjectPreview);
-            *t_2.p() = ObjectPreview::create();
-            *t_3.p() = ObjectPreview_ObjectPreviewBuilder::<14>::build(
-                ObjectPreview_ObjectPreviewBuilder::<6>::setProperties(
-                    ObjectPreview_ObjectPreviewBuilder::<2>::setOverflow(
-                        ObjectPreview_ObjectPreviewBuilder::<2>::setDescription(
-                            ObjectPreview_ObjectPreviewBuilder::<0>::setType(t_2.live(), &raw const (*this).m_type),
-                            {
-                                descriptionForPrimitiveType(t_1.p(), context, value);
-                                t_1.live()
-                            },
-                        ),
-                        false,
-                    ),
-                    make_unique_T_712::<vector_unique_ptr_PropertyPreview>(vector_unique_ptr_PropertyPreview::new()),
-                ),
-            );
-            unique_ptr_ObjectPreview::op_assign_unique_ptr_ObjectPreview_ref(preview, t_3.live());
-        }
-        if Value::IsNull(Local::<Value>::op_arrow(&raw const value)) {
-            {
-                rt::temp!(t_4, String16);
-                ObjectPreview::setSubtype((*preview).op_arrow(), {
-                    String16::ctor_i8_ptr(t_4.p(), *RemoteObject_SubtypeEnum_Null.p());
-                    t_4.live()
-                });
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn buildPropertyPreview(
-        this: *const Self,
-        context: Local<Context>,
-        name: *const String16,
-        preview: *mut unique_ptr_PropertyPreview,
-    ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent());
-        {
-            rt::temp!(t_3, PropertyPreview_PropertyPreviewBuilder<0>);
-            rt::temp!(t_2, String16);
-            rt::temp!(t_1, String16);
-            rt::temp!(t_4, unique_ptr_PropertyPreview);
-            *t_3.p() = PropertyPreview::create();
-            *t_4.p() = PropertyPreview_PropertyPreviewBuilder::<6>::build(
-                PropertyPreview_PropertyPreviewBuilder::<2>::setType(
-                    PropertyPreview_PropertyPreviewBuilder::<2>::setValue(
-                        PropertyPreview_PropertyPreviewBuilder::<0>::setName(t_3.live(), name),
-                        {
-                            abbreviateString(
-                                t_1.p(),
-                                {
-                                    descriptionForPrimitiveType(t_2.p(), context, value);
-                                    t_2.live()
-                                },
-                                kMiddle,
-                            );
-                            t_1.live()
-                        },
-                    ),
-                    &raw const (*this).m_type,
-                ),
-            );
-            unique_ptr_PropertyPreview::op_assign_unique_ptr_PropertyPreview_ref(preview, t_4.live());
-        }
-        if Value::IsNull(Local::<Value>::op_arrow(&raw const value)) {
-            {
-                rt::temp!(t_5, String16);
-                PropertyPreview::setSubtype((*preview).op_arrow(), {
-                    String16::ctor_i8_ptr(t_5.p(), *RemoteObject_SubtypeEnum_Null.p());
-                    t_5.live()
-                });
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn buildDeepSerializedValue(
-        ret: *mut DispatchResponse,
-        this: *const Self,
-        context: Local<Context>,
-        maxDepth: i32,
-        additionalParameters: Local<Object>,
-        duplicateTracker: *mut V8SerializationDuplicateTracker,
-        result: *mut unique_ptr_DictionaryValue,
-    ) {
-        V8DeepSerializer::serializeV8Value_Local_Value(
-            ret,
-            ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent()),
-            context,
-            maxDepth,
-            additionalParameters,
-            duplicateTracker,
-            result,
-        );
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NumberMirror {
     pub base: ValueMirrorBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NumberMirror_vtable {
-    pub destroy: unsafe fn(*mut NumberMirror),
-    pub delete: unsafe fn(*mut NumberMirror),
-    pub buildRemoteObject: unsafe fn(
-        *mut DispatchResponse,
-        *const NumberMirror,
-        usize,
-        *const WrapOptions,
-        *mut __Cr_unique_ptr_RemoteObject_46b3c,
-    ),
-    pub buildPropertyPreview: unsafe fn(*const NumberMirror, usize, *const String16, *mut unique_ptr_PropertyPreview),
-    pub buildObjectPreview:
-        unsafe fn(*const NumberMirror, usize, bool, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub buildEntryPreview: unsafe fn(*const NumberMirror, usize, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub v8Value: unsafe fn(*const NumberMirror, *mut Isolate) -> Local<Value>,
-    pub buildDeepSerializedValue: unsafe fn(
-        *mut DispatchResponse,
-        *const NumberMirror,
-        usize,
-        i32,
-        usize,
-        *mut V8SerializationDuplicateTracker,
-        *mut unique_ptr_DictionaryValue,
-    ),
-}
-
-pub static NumberMirror_VTABLE: rt::Const<(rt::VTable<NumberMirror_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: NumberMirror_vtable {
-        destroy: NumberMirror::dtor,
-        delete: |p0| unsafe {
-            NumberMirror::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        buildRemoteObject: |p0, p1, p2, p3, p4| unsafe {
-            NumberMirror::buildRemoteObject(p0, p1, rt::same_bytes(p2), p3, p4)
-        },
-        buildPropertyPreview: |p0, p1, p2, p3| unsafe {
-            NumberMirror::buildPropertyPreview(p0, rt::same_bytes(p1), p2, p3)
-        },
-        buildObjectPreview: |p0, p1, p2, p3, p4, p5| unsafe {
-            ValueMirror::buildObjectPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
-        },
-        buildEntryPreview: |p0, p1, p2, p3, p4| unsafe {
-            NumberMirror::buildEntryPreview(p0, rt::same_bytes(p1), p2, p3, p4)
-        },
-        v8Value: |p0, p1| unsafe { ValueMirrorBase::v8Value(p0 as *const ValueMirrorBase, p1) },
-        buildDeepSerializedValue: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-            NumberMirror::buildDeepSerializedValue(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
-        },
-    },
-},));
-
 impl NumberMirror {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ValueMirrorBase::dtor(this as *mut ValueMirrorBase); }
+    pub unsafe fn destroy(this: *mut Self) { ValueMirrorBase::destroy(this as *mut ValueMirrorBase); }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, value: Local<Number>) -> Self {
-        let mut this = Self { base: ValueMirrorBase::new(isolate, Local::<Value>::new_T_373::<Number>(value)) };
-        this.base.base.vptr = &raw const NumberMirror_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: ValueMirrorBase::new(isolate, Local::<Value>::from_local_number(value)) };
+        this.base.base.vptr = &raw const NUMBER_MIRROR_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn buildRemoteObject(
+    pub unsafe fn build_remote_object(
         ret: *mut DispatchResponse,
         this: *const Self,
         context: Local<Context>,
-        wrapOptions: *const WrapOptions,
-        result: *mut __Cr_unique_ptr_RemoteObject_46b3c,
+        wrap_options: *const WrapOptions,
+        result: *mut UniquePtrRemoteObject_2,
     ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<Number>();
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_number();
         let mut unserializable = false;
-        rt::local!(descriptionValue, String16);
-        descriptionForNumber(descriptionValue, value, &raw mut unserializable);
-        let _descriptionValue = rt::guard(descriptionValue);
+        rt::object!(String16, description_value = description_for_number(value, &raw mut unserializable));
         {
-            rt::temp!(t_2, RemoteObject_RemoteObjectBuilder<0>);
-            rt::temp!(t_1, String16);
-            rt::temp!(t_3, __Cr_unique_ptr_RemoteObject_46b3c);
-            *t_2.p() = RemoteObject::create();
-            *t_3.p() =
-                RemoteObject_RemoteObjectBuilder::<2>::build(RemoteObject_RemoteObjectBuilder::<2>::setDescription(
-                    RemoteObject_RemoteObjectBuilder::<0>::setType(t_2.live(), {
-                        String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Number.p());
-                        t_1.live()
-                    }),
-                    descriptionValue,
-                ));
-            __Cr_unique_ptr_RemoteObject_46b3c::op_assign_unique_ptr_RemoteObject_ref(result, t_3.live());
+            rt::temp!(t, RemoteObjectBuilder<0>);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_3, UniquePtrRemoteObject_2);
+            *t.p() = RemoteObject::create();
+            *t_3.p() = RemoteObjectBuilder::<2>::build(RemoteObjectBuilder::<2>::set_description(
+                RemoteObjectBuilder::<0>::set_type(t.live(), {
+                    String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_NUMBER.p());
+                    t_2.live()
+                }),
+                description_value,
+            ));
+            UniquePtrRemoteObject_2::assign_move::<(), ()>(result, t_3.live());
         }
         if unserializable {
-            RemoteObject::setUnserializableValue((*result).op_arrow(), descriptionValue);
+            RemoteObject::set_unserializable_value((*result).arrow(), description_value);
         } else {
-            RemoteObject::setValue(
-                (*result).op_arrow(),
-                unique_ptr_Value::__Cr_new_T_192_5224d::<FundamentalValue>(
-                    &mut rt::scoped(FundamentalValue::create(Number::Value(Local::<Number>::op_arrow(
+            RemoteObject::set_value(
+                (*result).arrow(),
+                UniquePtrValue::from_unique_ptr::<UniquePtrFundamentalValue, FundamentalValue>(
+                    &mut rt::scoped(FundamentalValue::create_f64(Number::value(Local::<Number>::arrow(
                         &raw const value,
                     ))))
                     .0,
                 ),
             );
         }
-        DispatchResponse::Success(ret);
+        DispatchResponse::success(ret);
     }
 
     #[inline]
-    pub unsafe fn buildPropertyPreview(
+    pub unsafe fn build_property_preview(
         this: *const Self,
         context: Local<Context>,
         name: *const String16,
-        result: *mut unique_ptr_PropertyPreview,
+        result: *mut UniquePtrPropertyPreview,
     ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<Number>();
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_number();
         let mut unserializable = false;
         {
-            rt::temp!(t_3, PropertyPreview_PropertyPreviewBuilder<0>);
-            rt::temp!(t_1, String16);
+            rt::temp!(t, PropertyPreviewBuilder<0>);
+            rt::temp!(t_3, String16);
             rt::temp!(t_2, String16);
-            rt::temp!(t_4, unique_ptr_PropertyPreview);
-            *t_3.p() = PropertyPreview::create();
-            *t_4.p() = PropertyPreview_PropertyPreviewBuilder::<6>::build(
-                PropertyPreview_PropertyPreviewBuilder::<6>::setValue(
-                    PropertyPreview_PropertyPreviewBuilder::<2>::setType(
-                        PropertyPreview_PropertyPreviewBuilder::<0>::setName(t_3.live(), name),
-                        {
-                            String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Number.p());
-                            t_1.live()
-                        },
-                    ),
-                    {
-                        descriptionForNumber(t_2.p(), value, &raw mut unserializable);
-                        t_2.live()
-                    },
-                ),
-            );
-            unique_ptr_PropertyPreview::op_assign_unique_ptr_PropertyPreview_ref(result, t_4.live());
+            rt::temp!(t_4, UniquePtrPropertyPreview);
+            *t.p() = PropertyPreview::create();
+            *t_4.p() = PropertyPreviewBuilder::<6>::build(PropertyPreviewBuilder::<6>::set_value(
+                PropertyPreviewBuilder::<2>::set_type(PropertyPreviewBuilder::<0>::set_name(t.live(), name), {
+                    String16::construct_from_str(t_3.p(), *REMOTE_OBJECT_TYPE_ENUM_NUMBER.p());
+                    t_3.live()
+                }),
+                {
+                    description_for_number(t_2.p(), value, &raw mut unserializable);
+                    t_2.live()
+                },
+            ));
+            UniquePtrPropertyPreview::assign_move::<(), ()>(result, t_4.live());
         }
     }
 
     #[inline]
-    pub unsafe fn buildEntryPreview(
+    pub unsafe fn build_entry_preview(
         this: *const Self,
         context: Local<Context>,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
-        preview: *mut unique_ptr_ObjectPreview,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
+        preview: *mut UniquePtrObjectPreview,
     ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<Number>();
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_number();
         let mut unserializable = false;
         {
-            rt::temp!(t_3, ObjectPreview_ObjectPreviewBuilder<0>);
-            rt::temp!(t_1, String16);
+            rt::temp!(t, ObjectPreviewBuilder<0>);
+            rt::temp!(t_3, String16);
             rt::temp!(t_2, String16);
-            rt::temp!(t_4, unique_ptr_ObjectPreview);
-            *t_3.p() = ObjectPreview::create();
-            *t_4.p() = ObjectPreview_ObjectPreviewBuilder::<14>::build(
-                ObjectPreview_ObjectPreviewBuilder::<6>::setProperties(
-                    ObjectPreview_ObjectPreviewBuilder::<2>::setOverflow(
-                        ObjectPreview_ObjectPreviewBuilder::<2>::setDescription(
-                            ObjectPreview_ObjectPreviewBuilder::<0>::setType(t_3.live(), {
-                                String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Number.p());
-                                t_1.live()
-                            }),
-                            {
-                                descriptionForNumber(t_2.p(), value, &raw mut unserializable);
-                                t_2.live()
-                            },
-                        ),
-                        false,
+            rt::temp!(t_4, UniquePtrObjectPreview);
+            *t.p() = ObjectPreview::create();
+            *t_4.p() = ObjectPreviewBuilder::<14>::build(ObjectPreviewBuilder::<6>::set_properties(
+                ObjectPreviewBuilder::<2>::set_overflow(
+                    ObjectPreviewBuilder::<2>::set_description(
+                        ObjectPreviewBuilder::<0>::set_type(t.live(), {
+                            String16::construct_from_str(t_3.p(), *REMOTE_OBJECT_TYPE_ENUM_NUMBER.p());
+                            t_3.live()
+                        }),
+                        {
+                            description_for_number(t_2.p(), value, &raw mut unserializable);
+                            t_2.live()
+                        },
                     ),
-                    make_unique_T_712::<vector_unique_ptr_PropertyPreview>(vector_unique_ptr_PropertyPreview::new()),
+                    false,
                 ),
-            );
-            unique_ptr_ObjectPreview::op_assign_unique_ptr_ObjectPreview_ref(preview, t_4.live());
+                make_unique::<VectorPropertyPreview>(VectorPropertyPreview::new()),
+            ));
+            UniquePtrObjectPreview::assign_move::<(), ()>(preview, t_4.live());
         }
     }
 
     #[inline]
-    pub unsafe fn buildDeepSerializedValue(
+    pub unsafe fn build_deep_serialized_value(
         ret: *mut DispatchResponse,
         this: *const Self,
         context: Local<Context>,
-        maxDepth: i32,
-        additionalParameters: Local<Object>,
-        duplicateTracker: *mut V8SerializationDuplicateTracker,
-        result: *mut unique_ptr_DictionaryValue,
+        max_depth: i32,
+        additional_parameters: Local<Object>,
+        duplicate_tracker: *mut V8SerializationDuplicateTracker,
+        result: *mut UniquePtrDictionaryValue,
     ) {
-        V8DeepSerializer::serializeV8Value_Local_Value(
+        V8DeepSerializer::serialize_v8_value_value(
             ret,
-            ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent()),
+            ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()),
             context,
-            maxDepth,
-            additionalParameters,
-            duplicateTracker,
+            max_depth,
+            additional_parameters,
+            duplicate_tracker,
             result,
         );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NumberMirrorVtable {
+    pub destroy: unsafe fn(*mut NumberMirror),
+    pub delete: unsafe fn(*mut NumberMirror),
+    pub build_remote_object:
+        unsafe fn(*mut DispatchResponse, *const NumberMirror, usize, *const WrapOptions, *mut UniquePtrRemoteObject_2),
+    pub build_property_preview: unsafe fn(*const NumberMirror, usize, *const String16, *mut UniquePtrPropertyPreview),
+    pub build_object_preview:
+        unsafe fn(*const NumberMirror, usize, bool, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub build_entry_preview: unsafe fn(*const NumberMirror, usize, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub v8_value: unsafe fn(*const NumberMirror, *mut Isolate) -> Local<Value>,
+    pub build_deep_serialized_value: unsafe fn(
+        *mut DispatchResponse,
+        *const NumberMirror,
+        usize,
+        i32,
+        usize,
+        *mut V8SerializationDuplicateTracker,
+        *mut UniquePtrDictionaryValue,
+    ),
+}
+
+pub static NUMBER_MIRROR_VTABLE: rt::Const<(rt::VTable<NumberMirrorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: NumberMirrorVtable {
+        destroy: NumberMirror::destroy,
+        delete: |p0| unsafe {
+            NumberMirror::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        build_remote_object: |p0, p1, p2, p3, p4| unsafe {
+            NumberMirror::build_remote_object(p0, p1, rt::same_bytes(p2), p3, p4)
+        },
+        build_property_preview: |p0, p1, p2, p3| unsafe {
+            NumberMirror::build_property_preview(p0, rt::same_bytes(p1), p2, p3)
+        },
+        build_object_preview: |p0, p1, p2, p3, p4, p5| unsafe {
+            ValueMirror::build_object_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
+        },
+        build_entry_preview: |p0, p1, p2, p3, p4| unsafe {
+            NumberMirror::build_entry_preview(p0, rt::same_bytes(p1), p2, p3, p4)
+        },
+        v8_value: |p0, p1| unsafe { ValueMirrorBase::v8_value(p0 as *const ValueMirrorBase, p1) },
+        build_deep_serialized_value: |p0, p1, p2, p3, p4, p5, p6| unsafe {
+            NumberMirror::build_deep_serialized_value(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
+        },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1755,220 +1921,202 @@ pub struct BigIntMirror {
     pub base: ValueMirrorBase,
 }
 
+impl BigIntMirror {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ValueMirrorBase::destroy(this as *mut ValueMirrorBase); }
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, value: Local<BigInt>) -> Self {
+        let mut this = Self { base: ValueMirrorBase::new(isolate, Local::<Value>::from_local_bigint(value)) };
+        this.base.base.vptr = &raw const BIGINT_MIRROR_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn build_remote_object(
+        ret: *mut DispatchResponse,
+        this: *const Self,
+        context: Local<Context>,
+        wrap_options: *const WrapOptions,
+        result: *mut UniquePtrRemoteObject_2,
+    ) {
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_bigint();
+        rt::object!(String16, description = description_for_bigint(context, value));
+        {
+            rt::temp!(t, RemoteObjectBuilder<0>);
+            rt::temp!(t_3, String16);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_4, UniquePtrRemoteObject_2);
+            *t.p() = RemoteObject::create();
+            *t_4.p() = RemoteObjectBuilder::<2>::build(RemoteObjectBuilder::<2>::set_description(
+                RemoteObjectBuilder::<2>::set_unserializable_value(
+                    RemoteObjectBuilder::<0>::set_type(t.live(), {
+                        String16::construct_from_str(t_3.p(), *REMOTE_OBJECT_TYPE_ENUM_BIGINT.p());
+                        t_3.live()
+                    }),
+                    description,
+                ),
+                {
+                    abbreviate_string(t_2.p(), description, AbbreviateMode::Middle);
+                    t_2.live()
+                },
+            ));
+            UniquePtrRemoteObject_2::assign_move::<(), ()>(result, t_4.live());
+        }
+        DispatchResponse::success(ret);
+    }
+
+    #[inline]
+    pub unsafe fn build_property_preview(
+        this: *const Self,
+        context: Local<Context>,
+        name: *const String16,
+        preview: *mut UniquePtrPropertyPreview,
+    ) {
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_bigint();
+        {
+            rt::temp!(t, PropertyPreviewBuilder<0>);
+            rt::temp!(t_4, String16);
+            rt::temp!(t_3, String16);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_5, UniquePtrPropertyPreview);
+            *t.p() = PropertyPreview::create();
+            *t_5.p() = PropertyPreviewBuilder::<6>::build(PropertyPreviewBuilder::<6>::set_value(
+                PropertyPreviewBuilder::<2>::set_type(PropertyPreviewBuilder::<0>::set_name(t.live(), name), {
+                    String16::construct_from_str(t_4.p(), *REMOTE_OBJECT_TYPE_ENUM_BIGINT.p());
+                    t_4.live()
+                }),
+                {
+                    abbreviate_string(
+                        t_2.p(),
+                        {
+                            description_for_bigint(t_3.p(), context, value);
+                            t_3.live()
+                        },
+                        AbbreviateMode::Middle,
+                    );
+                    t_2.live()
+                },
+            ));
+            UniquePtrPropertyPreview::assign_move::<(), ()>(preview, t_5.live());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn build_entry_preview(
+        this: *const Self,
+        context: Local<Context>,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
+        preview: *mut UniquePtrObjectPreview,
+    ) {
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_bigint();
+        {
+            rt::temp!(t, ObjectPreviewBuilder<0>);
+            rt::temp!(t_4, String16);
+            rt::temp!(t_3, String16);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_5, UniquePtrObjectPreview);
+            *t.p() = ObjectPreview::create();
+            *t_5.p() = ObjectPreviewBuilder::<14>::build(ObjectPreviewBuilder::<6>::set_properties(
+                ObjectPreviewBuilder::<2>::set_overflow(
+                    ObjectPreviewBuilder::<2>::set_description(
+                        ObjectPreviewBuilder::<0>::set_type(t.live(), {
+                            String16::construct_from_str(t_4.p(), *REMOTE_OBJECT_TYPE_ENUM_BIGINT.p());
+                            t_4.live()
+                        }),
+                        {
+                            abbreviate_string(
+                                t_2.p(),
+                                {
+                                    description_for_bigint(t_3.p(), context, value);
+                                    t_3.live()
+                                },
+                                AbbreviateMode::Middle,
+                            );
+                            t_2.live()
+                        },
+                    ),
+                    false,
+                ),
+                make_unique::<VectorPropertyPreview>(VectorPropertyPreview::new()),
+            ));
+            UniquePtrObjectPreview::assign_move::<(), ()>(preview, t_5.live());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn build_deep_serialized_value(
+        ret: *mut DispatchResponse,
+        this: *const Self,
+        context: Local<Context>,
+        max_depth: i32,
+        additional_parameters: Local<Object>,
+        duplicate_tracker: *mut V8SerializationDuplicateTracker,
+        result: *mut UniquePtrDictionaryValue,
+    ) {
+        V8DeepSerializer::serialize_v8_value_value(
+            ret,
+            ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()),
+            context,
+            max_depth,
+            additional_parameters,
+            duplicate_tracker,
+            result,
+        );
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BigIntMirror_vtable {
+pub struct BigIntMirrorVtable {
     pub destroy: unsafe fn(*mut BigIntMirror),
     pub delete: unsafe fn(*mut BigIntMirror),
-    pub buildRemoteObject: unsafe fn(
-        *mut DispatchResponse,
-        *const BigIntMirror,
-        usize,
-        *const WrapOptions,
-        *mut __Cr_unique_ptr_RemoteObject_46b3c,
-    ),
-    pub buildPropertyPreview: unsafe fn(*const BigIntMirror, usize, *const String16, *mut unique_ptr_PropertyPreview),
-    pub buildObjectPreview:
-        unsafe fn(*const BigIntMirror, usize, bool, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub buildEntryPreview: unsafe fn(*const BigIntMirror, usize, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub v8Value: unsafe fn(*const BigIntMirror, *mut Isolate) -> Local<Value>,
-    pub buildDeepSerializedValue: unsafe fn(
+    pub build_remote_object:
+        unsafe fn(*mut DispatchResponse, *const BigIntMirror, usize, *const WrapOptions, *mut UniquePtrRemoteObject_2),
+    pub build_property_preview: unsafe fn(*const BigIntMirror, usize, *const String16, *mut UniquePtrPropertyPreview),
+    pub build_object_preview:
+        unsafe fn(*const BigIntMirror, usize, bool, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub build_entry_preview: unsafe fn(*const BigIntMirror, usize, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub v8_value: unsafe fn(*const BigIntMirror, *mut Isolate) -> Local<Value>,
+    pub build_deep_serialized_value: unsafe fn(
         *mut DispatchResponse,
         *const BigIntMirror,
         usize,
         i32,
         usize,
         *mut V8SerializationDuplicateTracker,
-        *mut unique_ptr_DictionaryValue,
+        *mut UniquePtrDictionaryValue,
     ),
 }
 
-pub static BigIntMirror_VTABLE: rt::Const<(rt::VTable<BigIntMirror_vtable>,)> = rt::Const::new((rt::VTable {
+pub static BIGINT_MIRROR_VTABLE: rt::Const<(rt::VTable<BigIntMirrorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BigIntMirror_vtable {
-        destroy: BigIntMirror::dtor,
+    slots: BigIntMirrorVtable {
+        destroy: BigIntMirror::destroy,
         delete: |p0| unsafe {
-            BigIntMirror::dtor(p0);
+            BigIntMirror::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        buildRemoteObject: |p0, p1, p2, p3, p4| unsafe {
-            BigIntMirror::buildRemoteObject(p0, p1, rt::same_bytes(p2), p3, p4)
+        build_remote_object: |p0, p1, p2, p3, p4| unsafe {
+            BigIntMirror::build_remote_object(p0, p1, rt::same_bytes(p2), p3, p4)
         },
-        buildPropertyPreview: |p0, p1, p2, p3| unsafe {
-            BigIntMirror::buildPropertyPreview(p0, rt::same_bytes(p1), p2, p3)
+        build_property_preview: |p0, p1, p2, p3| unsafe {
+            BigIntMirror::build_property_preview(p0, rt::same_bytes(p1), p2, p3)
         },
-        buildObjectPreview: |p0, p1, p2, p3, p4, p5| unsafe {
-            ValueMirror::buildObjectPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
+        build_object_preview: |p0, p1, p2, p3, p4, p5| unsafe {
+            ValueMirror::build_object_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
         },
-        buildEntryPreview: |p0, p1, p2, p3, p4| unsafe {
-            BigIntMirror::buildEntryPreview(p0, rt::same_bytes(p1), p2, p3, p4)
+        build_entry_preview: |p0, p1, p2, p3, p4| unsafe {
+            BigIntMirror::build_entry_preview(p0, rt::same_bytes(p1), p2, p3, p4)
         },
-        v8Value: |p0, p1| unsafe { ValueMirrorBase::v8Value(p0 as *const ValueMirrorBase, p1) },
-        buildDeepSerializedValue: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-            BigIntMirror::buildDeepSerializedValue(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
+        v8_value: |p0, p1| unsafe { ValueMirrorBase::v8_value(p0 as *const ValueMirrorBase, p1) },
+        build_deep_serialized_value: |p0, p1, p2, p3, p4, p5, p6| unsafe {
+            BigIntMirror::build_deep_serialized_value(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
         },
     },
 },));
-
-impl BigIntMirror {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ValueMirrorBase::dtor(this as *mut ValueMirrorBase); }
-
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, value: Local<BigInt>) -> Self {
-        let mut this = Self { base: ValueMirrorBase::new(isolate, Local::<Value>::new_T_373::<BigInt>(value)) };
-        this.base.base.vptr = &raw const BigIntMirror_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn buildRemoteObject(
-        ret: *mut DispatchResponse,
-        this: *const Self,
-        context: Local<Context>,
-        wrapOptions: *const WrapOptions,
-        result: *mut __Cr_unique_ptr_RemoteObject_46b3c,
-    ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<BigInt>();
-        rt::local!(description, String16);
-        descriptionForBigInt(description, context, value);
-        let _description = rt::guard(description);
-        {
-            rt::temp!(t_3, RemoteObject_RemoteObjectBuilder<0>);
-            rt::temp!(t_1, String16);
-            rt::temp!(t_2, String16);
-            rt::temp!(t_4, __Cr_unique_ptr_RemoteObject_46b3c);
-            *t_3.p() = RemoteObject::create();
-            *t_4.p() =
-                RemoteObject_RemoteObjectBuilder::<2>::build(RemoteObject_RemoteObjectBuilder::<2>::setDescription(
-                    RemoteObject_RemoteObjectBuilder::<2>::setUnserializableValue(
-                        RemoteObject_RemoteObjectBuilder::<0>::setType(t_3.live(), {
-                            String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Bigint.p());
-                            t_1.live()
-                        }),
-                        description,
-                    ),
-                    {
-                        abbreviateString(t_2.p(), description, kMiddle);
-                        t_2.live()
-                    },
-                ));
-            __Cr_unique_ptr_RemoteObject_46b3c::op_assign_unique_ptr_RemoteObject_ref(result, t_4.live());
-        }
-        DispatchResponse::Success(ret);
-    }
-
-    #[inline]
-    pub unsafe fn buildPropertyPreview(
-        this: *const Self,
-        context: Local<Context>,
-        name: *const String16,
-        preview: *mut unique_ptr_PropertyPreview,
-    ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<BigInt>();
-        {
-            rt::temp!(t_4, PropertyPreview_PropertyPreviewBuilder<0>);
-            rt::temp!(t_1, String16);
-            rt::temp!(t_3, String16);
-            rt::temp!(t_2, String16);
-            rt::temp!(t_5, unique_ptr_PropertyPreview);
-            *t_4.p() = PropertyPreview::create();
-            *t_5.p() = PropertyPreview_PropertyPreviewBuilder::<6>::build(
-                PropertyPreview_PropertyPreviewBuilder::<6>::setValue(
-                    PropertyPreview_PropertyPreviewBuilder::<2>::setType(
-                        PropertyPreview_PropertyPreviewBuilder::<0>::setName(t_4.live(), name),
-                        {
-                            String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Bigint.p());
-                            t_1.live()
-                        },
-                    ),
-                    {
-                        abbreviateString(
-                            t_2.p(),
-                            {
-                                descriptionForBigInt(t_3.p(), context, value);
-                                t_3.live()
-                            },
-                            kMiddle,
-                        );
-                        t_2.live()
-                    },
-                ),
-            );
-            unique_ptr_PropertyPreview::op_assign_unique_ptr_PropertyPreview_ref(preview, t_5.live());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn buildEntryPreview(
-        this: *const Self,
-        context: Local<Context>,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
-        preview: *mut unique_ptr_ObjectPreview,
-    ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<BigInt>();
-        {
-            rt::temp!(t_4, ObjectPreview_ObjectPreviewBuilder<0>);
-            rt::temp!(t_1, String16);
-            rt::temp!(t_3, String16);
-            rt::temp!(t_2, String16);
-            rt::temp!(t_5, unique_ptr_ObjectPreview);
-            *t_4.p() = ObjectPreview::create();
-            *t_5.p() = ObjectPreview_ObjectPreviewBuilder::<14>::build(
-                ObjectPreview_ObjectPreviewBuilder::<6>::setProperties(
-                    ObjectPreview_ObjectPreviewBuilder::<2>::setOverflow(
-                        ObjectPreview_ObjectPreviewBuilder::<2>::setDescription(
-                            ObjectPreview_ObjectPreviewBuilder::<0>::setType(t_4.live(), {
-                                String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Bigint.p());
-                                t_1.live()
-                            }),
-                            {
-                                abbreviateString(
-                                    t_2.p(),
-                                    {
-                                        descriptionForBigInt(t_3.p(), context, value);
-                                        t_3.live()
-                                    },
-                                    kMiddle,
-                                );
-                                t_2.live()
-                            },
-                        ),
-                        false,
-                    ),
-                    make_unique_T_712::<vector_unique_ptr_PropertyPreview>(vector_unique_ptr_PropertyPreview::new()),
-                ),
-            );
-            unique_ptr_ObjectPreview::op_assign_unique_ptr_ObjectPreview_ref(preview, t_5.live());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn buildDeepSerializedValue(
-        ret: *mut DispatchResponse,
-        this: *const Self,
-        context: Local<Context>,
-        maxDepth: i32,
-        additionalParameters: Local<Object>,
-        duplicateTracker: *mut V8SerializationDuplicateTracker,
-        result: *mut unique_ptr_DictionaryValue,
-    ) {
-        V8DeepSerializer::serializeV8Value_Local_Value(
-            ret,
-            ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent()),
-            context,
-            maxDepth,
-            additionalParameters,
-            duplicateTracker,
-            result,
-        );
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1976,214 +2124,147 @@ pub struct SymbolMirror {
     pub base: ValueMirrorBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SymbolMirror_vtable {
-    pub destroy: unsafe fn(*mut SymbolMirror),
-    pub delete: unsafe fn(*mut SymbolMirror),
-    pub buildRemoteObject: unsafe fn(
-        *mut DispatchResponse,
-        *const SymbolMirror,
-        usize,
-        *const WrapOptions,
-        *mut __Cr_unique_ptr_RemoteObject_46b3c,
-    ),
-    pub buildPropertyPreview: unsafe fn(*const SymbolMirror, usize, *const String16, *mut unique_ptr_PropertyPreview),
-    pub buildObjectPreview:
-        unsafe fn(*const SymbolMirror, usize, bool, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub buildEntryPreview: unsafe fn(*const SymbolMirror, usize, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub v8Value: unsafe fn(*const SymbolMirror, *mut Isolate) -> Local<Value>,
-    pub buildDeepSerializedValue: unsafe fn(
-        *mut DispatchResponse,
-        *const SymbolMirror,
-        usize,
-        i32,
-        usize,
-        *mut V8SerializationDuplicateTracker,
-        *mut unique_ptr_DictionaryValue,
-    ),
-}
-
-pub static SymbolMirror_VTABLE: rt::Const<(rt::VTable<SymbolMirror_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SymbolMirror_vtable {
-        destroy: SymbolMirror::dtor,
-        delete: |p0| unsafe {
-            SymbolMirror::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        buildRemoteObject: |p0, p1, p2, p3, p4| unsafe {
-            SymbolMirror::buildRemoteObject(p0, p1, rt::same_bytes(p2), p3, p4)
-        },
-        buildPropertyPreview: |p0, p1, p2, p3| unsafe {
-            SymbolMirror::buildPropertyPreview(p0, rt::same_bytes(p1), p2, p3)
-        },
-        buildObjectPreview: |p0, p1, p2, p3, p4, p5| unsafe {
-            ValueMirror::buildObjectPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
-        },
-        buildEntryPreview: |p0, p1, p2, p3, p4| unsafe {
-            SymbolMirror::buildEntryPreview(p0, rt::same_bytes(p1), p2, p3, p4)
-        },
-        v8Value: |p0, p1| unsafe { ValueMirrorBase::v8Value(p0 as *const ValueMirrorBase, p1) },
-        buildDeepSerializedValue: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-            SymbolMirror::buildDeepSerializedValue(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
-        },
-    },
-},));
-
 impl SymbolMirror {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ValueMirrorBase::dtor(this as *mut ValueMirrorBase); }
+    pub unsafe fn destroy(this: *mut Self) { ValueMirrorBase::destroy(this as *mut ValueMirrorBase); }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, value: Local<Symbol>) -> Self {
-        let mut this = Self { base: ValueMirrorBase::new(isolate, Local::<Value>::new_T_373::<Symbol>(value)) };
-        this.base.base.vptr = &raw const SymbolMirror_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: ValueMirrorBase::new(isolate, Local::<Value>::from_local_symbol(value)) };
+        this.base.base.vptr = &raw const SYMBOL_MIRROR_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn buildRemoteObject(
+    pub unsafe fn build_remote_object(
         ret: *mut DispatchResponse,
         this: *const Self,
         context: Local<Context>,
-        wrapOptions: *const WrapOptions,
-        result: *mut __Cr_unique_ptr_RemoteObject_46b3c,
+        wrap_options: *const WrapOptions,
+        result: *mut UniquePtrRemoteObject_2,
     ) {
-        if (*wrapOptions).mode == wrap_mode::kJson {
+        if matches!((*wrap_options).mode, WrapMode::Json) {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(
-                    t_1.p(),
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(
+                    t.p(),
                     c"Object couldn't be returned by value".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
-                DispatchResponse::ServerError(ret, t_1.live());
+                DispatchResponse::server_error(ret, t.live());
             }
             return;
         }
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<Symbol>();
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_symbol();
         {
-            rt::temp!(t_4, RemoteObject_RemoteObjectBuilder<0>);
+            rt::temp!(t, RemoteObjectBuilder<0>);
             rt::temp!(t_2, String16);
             rt::temp!(t_3, String16);
-            rt::temp!(t_5, __Cr_unique_ptr_RemoteObject_46b3c);
-            *t_4.p() = RemoteObject::create();
-            *t_5.p() =
-                RemoteObject_RemoteObjectBuilder::<2>::build(RemoteObject_RemoteObjectBuilder::<2>::setDescription(
-                    RemoteObject_RemoteObjectBuilder::<0>::setType(t_4.live(), {
-                        String16::ctor_i8_ptr(t_2.p(), *RemoteObject_TypeEnum_Symbol.p());
-                        t_2.live()
-                    }),
-                    {
-                        descriptionForSymbol(t_3.p(), context, value);
-                        t_3.live()
-                    },
-                ));
-            __Cr_unique_ptr_RemoteObject_46b3c::op_assign_unique_ptr_RemoteObject_ref(result, t_5.live());
+            rt::temp!(t_4, UniquePtrRemoteObject_2);
+            *t.p() = RemoteObject::create();
+            *t_4.p() = RemoteObjectBuilder::<2>::build(RemoteObjectBuilder::<2>::set_description(
+                RemoteObjectBuilder::<0>::set_type(t.live(), {
+                    String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_SYMBOL.p());
+                    t_2.live()
+                }),
+                {
+                    description_for_symbol(t_3.p(), context, value);
+                    t_3.live()
+                },
+            ));
+            UniquePtrRemoteObject_2::assign_move::<(), ()>(result, t_4.live());
         }
-        DispatchResponse::Success(ret);
+        DispatchResponse::success(ret);
     }
 
     #[inline]
-    pub unsafe fn buildPropertyPreview(
+    pub unsafe fn build_property_preview(
         this: *const Self,
         context: Local<Context>,
         name: *const String16,
-        preview: *mut unique_ptr_PropertyPreview,
+        preview: *mut UniquePtrPropertyPreview,
     ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<Symbol>();
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_symbol();
         {
-            rt::temp!(t_4, PropertyPreview_PropertyPreviewBuilder<0>);
-            rt::temp!(t_1, String16);
+            rt::temp!(t, PropertyPreviewBuilder<0>);
+            rt::temp!(t_4, String16);
             rt::temp!(t_3, String16);
             rt::temp!(t_2, String16);
-            rt::temp!(t_5, unique_ptr_PropertyPreview);
-            *t_4.p() = PropertyPreview::create();
-            *t_5.p() = PropertyPreview_PropertyPreviewBuilder::<6>::build(
-                PropertyPreview_PropertyPreviewBuilder::<6>::setValue(
-                    PropertyPreview_PropertyPreviewBuilder::<2>::setType(
-                        PropertyPreview_PropertyPreviewBuilder::<0>::setName(t_4.live(), name),
+            rt::temp!(t_5, UniquePtrPropertyPreview);
+            *t.p() = PropertyPreview::create();
+            *t_5.p() = PropertyPreviewBuilder::<6>::build(PropertyPreviewBuilder::<6>::set_value(
+                PropertyPreviewBuilder::<2>::set_type(PropertyPreviewBuilder::<0>::set_name(t.live(), name), {
+                    String16::construct_from_str(t_4.p(), *REMOTE_OBJECT_TYPE_ENUM_SYMBOL.p());
+                    t_4.live()
+                }),
+                {
+                    abbreviate_string(
+                        t_2.p(),
                         {
-                            String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Symbol.p());
-                            t_1.live()
+                            description_for_symbol(t_3.p(), context, value);
+                            t_3.live()
                         },
-                    ),
-                    {
-                        abbreviateString(
-                            t_2.p(),
-                            {
-                                descriptionForSymbol(t_3.p(), context, value);
-                                t_3.live()
-                            },
-                            kEnd,
-                        );
-                        t_2.live()
-                    },
-                ),
-            );
-            unique_ptr_PropertyPreview::op_assign_unique_ptr_PropertyPreview_ref(preview, t_5.live());
+                        AbbreviateMode::End,
+                    );
+                    t_2.live()
+                },
+            ));
+            UniquePtrPropertyPreview::assign_move::<(), ()>(preview, t_5.live());
         }
     }
 
     #[inline]
-    pub unsafe fn buildEntryPreview(
+    pub unsafe fn build_entry_preview(
         this: *const Self,
         context: Local<Context>,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
-        preview: *mut unique_ptr_ObjectPreview,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
+        preview: *mut UniquePtrObjectPreview,
     ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<Symbol>();
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_symbol();
         {
-            rt::temp!(t_3, ObjectPreview_ObjectPreviewBuilder<0>);
-            rt::temp!(t_1, String16);
+            rt::temp!(t, ObjectPreviewBuilder<0>);
+            rt::temp!(t_3, String16);
             rt::temp!(t_2, String16);
-            rt::temp!(t_4, unique_ptr_ObjectPreview);
-            *t_3.p() = ObjectPreview::create();
-            *t_4.p() = ObjectPreview_ObjectPreviewBuilder::<14>::build(
-                ObjectPreview_ObjectPreviewBuilder::<6>::setProperties(
-                    ObjectPreview_ObjectPreviewBuilder::<2>::setOverflow(
-                        ObjectPreview_ObjectPreviewBuilder::<2>::setDescription(
-                            ObjectPreview_ObjectPreviewBuilder::<0>::setType(t_3.live(), {
-                                String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Symbol.p());
-                                t_1.live()
-                            }),
-                            {
-                                descriptionForSymbol(t_2.p(), context, value);
-                                t_2.live()
-                            },
-                        ),
-                        false,
+            rt::temp!(t_4, UniquePtrObjectPreview);
+            *t.p() = ObjectPreview::create();
+            *t_4.p() = ObjectPreviewBuilder::<14>::build(ObjectPreviewBuilder::<6>::set_properties(
+                ObjectPreviewBuilder::<2>::set_overflow(
+                    ObjectPreviewBuilder::<2>::set_description(
+                        ObjectPreviewBuilder::<0>::set_type(t.live(), {
+                            String16::construct_from_str(t_3.p(), *REMOTE_OBJECT_TYPE_ENUM_SYMBOL.p());
+                            t_3.live()
+                        }),
+                        {
+                            description_for_symbol(t_2.p(), context, value);
+                            t_2.live()
+                        },
                     ),
-                    make_unique_T_712::<vector_unique_ptr_PropertyPreview>(vector_unique_ptr_PropertyPreview::new()),
+                    false,
                 ),
-            );
-            unique_ptr_ObjectPreview::op_assign_unique_ptr_ObjectPreview_ref(preview, t_4.live());
+                make_unique::<VectorPropertyPreview>(VectorPropertyPreview::new()),
+            ));
+            UniquePtrObjectPreview::assign_move::<(), ()>(preview, t_4.live());
         }
     }
 
     #[inline]
-    pub unsafe fn buildDeepSerializedValue(
+    pub unsafe fn build_deep_serialized_value(
         ret: *mut DispatchResponse,
         this: *const Self,
         context: Local<Context>,
-        maxDepth: i32,
-        additionalParameters: Local<Object>,
-        duplicateTracker: *mut V8SerializationDuplicateTracker,
-        result: *mut unique_ptr_DictionaryValue,
+        max_depth: i32,
+        additional_parameters: Local<Object>,
+        duplicate_tracker: *mut V8SerializationDuplicateTracker,
+        result: *mut UniquePtrDictionaryValue,
     ) {
-        V8DeepSerializer::serializeV8Value_Local_Value(
+        V8DeepSerializer::serialize_v8_value_value(
             ret,
-            ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent()),
+            ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()),
             context,
-            maxDepth,
-            additionalParameters,
-            duplicateTracker,
+            max_depth,
+            additional_parameters,
+            duplicate_tracker,
             result,
         );
     }
@@ -2191,273 +2272,323 @@ impl SymbolMirror {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LocationMirror {
-    pub base: ValueMirrorBase,
-    pub m_scriptId: i32,
-    pub m_lineNumber: i32,
-    pub m_columnNumber: i32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocationMirror_vtable {
-    pub destroy: unsafe fn(*mut LocationMirror),
-    pub delete: unsafe fn(*mut LocationMirror),
-    pub buildRemoteObject: unsafe fn(
+pub struct SymbolMirrorVtable {
+    pub destroy: unsafe fn(*mut SymbolMirror),
+    pub delete: unsafe fn(*mut SymbolMirror),
+    pub build_remote_object:
+        unsafe fn(*mut DispatchResponse, *const SymbolMirror, usize, *const WrapOptions, *mut UniquePtrRemoteObject_2),
+    pub build_property_preview: unsafe fn(*const SymbolMirror, usize, *const String16, *mut UniquePtrPropertyPreview),
+    pub build_object_preview:
+        unsafe fn(*const SymbolMirror, usize, bool, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub build_entry_preview: unsafe fn(*const SymbolMirror, usize, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub v8_value: unsafe fn(*const SymbolMirror, *mut Isolate) -> Local<Value>,
+    pub build_deep_serialized_value: unsafe fn(
         *mut DispatchResponse,
-        *const LocationMirror,
-        usize,
-        *const WrapOptions,
-        *mut __Cr_unique_ptr_RemoteObject_46b3c,
-    ),
-    pub buildPropertyPreview: unsafe fn(*const LocationMirror, usize, *const String16, *mut unique_ptr_PropertyPreview),
-    pub buildObjectPreview:
-        unsafe fn(*const LocationMirror, usize, bool, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub buildEntryPreview: unsafe fn(*const LocationMirror, usize, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub v8Value: unsafe fn(*const LocationMirror, *mut Isolate) -> Local<Value>,
-    pub buildDeepSerializedValue: unsafe fn(
-        *mut DispatchResponse,
-        *const LocationMirror,
+        *const SymbolMirror,
         usize,
         i32,
         usize,
         *mut V8SerializationDuplicateTracker,
-        *mut unique_ptr_DictionaryValue,
+        *mut UniquePtrDictionaryValue,
     ),
 }
 
-pub static LocationMirror_VTABLE: rt::Const<(rt::VTable<LocationMirror_vtable>,)> = rt::Const::new((rt::VTable {
+pub static SYMBOL_MIRROR_VTABLE: rt::Const<(rt::VTable<SymbolMirrorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LocationMirror_vtable {
-        destroy: LocationMirror::dtor,
+    slots: SymbolMirrorVtable {
+        destroy: SymbolMirror::destroy,
         delete: |p0| unsafe {
-            LocationMirror::dtor(p0);
+            SymbolMirror::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        buildRemoteObject: |p0, p1, p2, p3, p4| unsafe {
-            LocationMirror::buildRemoteObject(p0, p1, rt::same_bytes(p2), p3, p4)
+        build_remote_object: |p0, p1, p2, p3, p4| unsafe {
+            SymbolMirror::build_remote_object(p0, p1, rt::same_bytes(p2), p3, p4)
         },
-        buildPropertyPreview: |p0, p1, p2, p3| unsafe {
-            ValueMirror::buildPropertyPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3)
+        build_property_preview: |p0, p1, p2, p3| unsafe {
+            SymbolMirror::build_property_preview(p0, rt::same_bytes(p1), p2, p3)
         },
-        buildObjectPreview: |p0, p1, p2, p3, p4, p5| unsafe {
-            ValueMirror::buildObjectPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
+        build_object_preview: |p0, p1, p2, p3, p4, p5| unsafe {
+            ValueMirror::build_object_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
         },
-        buildEntryPreview: |p0, p1, p2, p3, p4| unsafe {
-            ValueMirror::buildEntryPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4)
+        build_entry_preview: |p0, p1, p2, p3, p4| unsafe {
+            SymbolMirror::build_entry_preview(p0, rt::same_bytes(p1), p2, p3, p4)
         },
-        v8Value: |p0, p1| unsafe { ValueMirrorBase::v8Value(p0 as *const ValueMirrorBase, p1) },
-        buildDeepSerializedValue: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-            LocationMirror::buildDeepSerializedValue(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
+        v8_value: |p0, p1| unsafe { ValueMirrorBase::v8_value(p0 as *const ValueMirrorBase, p1) },
+        build_deep_serialized_value: |p0, p1, p2, p3, p4, p5, p6| unsafe {
+            SymbolMirror::build_deep_serialized_value(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
         },
     },
 },));
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LocationMirror {
+    pub base: ValueMirrorBase,
+    pub m_script_id: i32,
+    pub m_line_number: i32,
+    pub m_column_number: i32,
+}
+
 impl LocationMirror {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ValueMirrorBase::dtor(this as *mut ValueMirrorBase); }
+    pub unsafe fn destroy(this: *mut Self) { ValueMirrorBase::destroy(this as *mut ValueMirrorBase); }
 
     #[inline]
-    pub unsafe fn create(function: Local<Function>) -> unique_ptr_LocationMirror {
-        Self::create_Local_Object(
-            Local::<Object>::new_T_373::<Function>(function),
-            Function::ScriptId(Local::<Function>::op_arrow(&raw const function)),
-            Function::GetScriptLineNumber(Local::<Function>::op_arrow(&raw const function)),
-            Function::GetScriptColumnNumber(Local::<Function>::op_arrow(&raw const function)),
+    pub unsafe fn create(function: Local<Function>) -> UniquePtrLocationMirror {
+        Self::create_object(
+            Local::<Object>::from_local_function(function),
+            Function::script_id(Local::<Function>::arrow(&raw const function)),
+            Function::get_script_line_number(Local::<Function>::arrow(&raw const function)),
+            Function::get_script_column_number(Local::<Function>::arrow(&raw const function)),
         )
     }
 
     #[inline]
-    pub unsafe fn createForGenerator(value: Local<Object>) -> unique_ptr_LocationMirror {
-        let generatorObject = GeneratorObject::Cast(Local::<Value>::new_T_373::<Object>(value));
-        if !GeneratorObject::IsSuspended(Local::<GeneratorObject>::op_arrow(&raw const generatorObject)) {
-            return Self::create(GeneratorObject::Function(Local::<GeneratorObject>::op_arrow(
-                &raw const generatorObject,
+    pub unsafe fn create_for_generator(value: Local<Object>) -> UniquePtrLocationMirror {
+        let generator_object = GeneratorObject::cast(Local::<Value>::from_local_object(value));
+        if !GeneratorObject::is_suspended(Local::<GeneratorObject>::arrow(&raw const generator_object)) {
+            return Self::create(GeneratorObject::function(Local::<GeneratorObject>::arrow(
+                &raw const generator_object,
             )));
         }
         let mut script = Local::<Script>::new();
-        if !MaybeLocal::<Script>::v8_ToLocal_T_const_756_2b9e9(
-            &GeneratorObject::Script(Local::<GeneratorObject>::op_arrow(&raw const generatorObject)),
+        if !MaybeLocal::<Script>::to_local(
+            &GeneratorObject::script(Local::<GeneratorObject>::arrow(&raw const generator_object)),
             &raw mut script,
         ) {
-            return unique_ptr_LocationMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return UniquePtrLocationMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        let suspendedLocation =
-            GeneratorObject::SuspendedLocation(Local::<GeneratorObject>::op_arrow(&raw const generatorObject));
-        Self::create_Local_Object(
+        let suspended_location =
+            GeneratorObject::suspended_location(Local::<GeneratorObject>::arrow(&raw const generator_object));
+        Self::create_object(
             value,
-            Script::Id(Local::<Script>::op_arrow(&raw const script)),
-            Location::GetLineNumber(&raw const suspendedLocation),
-            Location::GetColumnNumber(&raw const suspendedLocation),
+            Script::id(Local::<Script>::arrow(&raw const script)),
+            Location::get_line_number(&raw const suspended_location),
+            Location::get_column_number(&raw const suspended_location),
         )
     }
 
     #[inline]
-    pub unsafe fn buildRemoteObject(
+    pub unsafe fn build_remote_object(
         ret: *mut DispatchResponse,
         this: *const Self,
         context: Local<Context>,
-        wrapOptions: *const WrapOptions,
-        result: *mut __Cr_unique_ptr_RemoteObject_46b3c,
+        wrap_options: *const WrapOptions,
+        result: *mut UniquePtrRemoteObject_2,
     ) {
-        let mut location = DictionaryValue::create();
-        let _location = rt::guard(&raw mut location);
+        rt::scoped!(UniquePtrDictionaryValue, location = DictionaryValue::create());
         {
-            rt::temp!(t_1, String16);
+            rt::temp!(t, String16);
             rt::temp!(t_2, String16);
-            DictionaryValue::setString(
-                location.op_arrow(),
+            DictionaryValue::set_string(
+                location.arrow(),
                 {
-                    String16::ctor_i8_ptr(t_1.p(), c"scriptId".as_ptr());
-                    t_1.live()
+                    String16::construct_from_str(t.p(), c"scriptId".as_ptr());
+                    t.live()
                 },
                 {
-                    String16::fromInteger(t_2.p(), (*this).m_scriptId);
+                    String16::from_integer(t_2.p(), (*this).m_script_id);
                     t_2.live()
                 },
             );
         }
         {
+            rt::temp!(t, String16);
+            DictionaryValue::set_integer(
+                location.arrow(),
+                {
+                    String16::construct_from_str(t.p(), c"lineNumber".as_ptr());
+                    t.live()
+                },
+                (*this).m_line_number,
+            );
+        }
+        {
+            rt::temp!(t, String16);
+            DictionaryValue::set_integer(
+                location.arrow(),
+                {
+                    String16::construct_from_str(t.p(), c"columnNumber".as_ptr());
+                    t.live()
+                },
+                (*this).m_column_number,
+            );
+        }
+        {
+            rt::temp!(t, RemoteObjectBuilder<0>);
+            rt::temp!(t_2, String16);
             rt::temp!(t_3, String16);
-            DictionaryValue::setInteger(
-                location.op_arrow(),
-                {
-                    String16::ctor_i8_ptr(t_3.p(), c"lineNumber".as_ptr());
-                    t_3.live()
-                },
-                (*this).m_lineNumber,
-            );
-        }
-        {
             rt::temp!(t_4, String16);
-            DictionaryValue::setInteger(
-                location.op_arrow(),
-                {
-                    String16::ctor_i8_ptr(t_4.p(), c"columnNumber".as_ptr());
-                    t_4.live()
-                },
-                (*this).m_columnNumber,
-            );
-        }
-        {
-            rt::temp!(t_8, RemoteObject_RemoteObjectBuilder<0>);
-            rt::temp!(t_5, String16);
-            rt::temp!(t_6, String16);
-            rt::temp!(t_7, String16);
-            rt::temp!(t_9, __Cr_unique_ptr_RemoteObject_46b3c);
-            *t_8.p() = RemoteObject::create();
-            *t_9.p() = RemoteObject_RemoteObjectBuilder::<2>::build(RemoteObject_RemoteObjectBuilder::<2>::setValue(
-                RemoteObject_RemoteObjectBuilder::<2>::setDescription(
-                    RemoteObject_RemoteObjectBuilder::<2>::setSubtype(
-                        RemoteObject_RemoteObjectBuilder::<0>::setType(t_8.live(), {
-                            String16::ctor_i8_ptr(t_5.p(), *RemoteObject_TypeEnum_Object.p());
-                            t_5.live()
+            rt::temp!(t_5, UniquePtrRemoteObject_2);
+            *t.p() = RemoteObject::create();
+            *t_5.p() = RemoteObjectBuilder::<2>::build(RemoteObjectBuilder::<2>::set_value(
+                RemoteObjectBuilder::<2>::set_description(
+                    RemoteObjectBuilder::<2>::set_subtype(
+                        RemoteObjectBuilder::<0>::set_type(t.live(), {
+                            String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_OBJECT.p());
+                            t_2.live()
                         }),
                         {
-                            String16::ctor_i8_ptr(t_6.p(), c"internal#location".as_ptr());
-                            t_6.live()
+                            String16::construct_from_str(t_3.p(), c"internal#location".as_ptr());
+                            t_3.live()
                         },
                     ),
                     {
-                        String16::ctor_i8_ptr(t_7.p(), c"Object".as_ptr());
-                        t_7.live()
+                        String16::construct_from_str(t_4.p(), c"Object".as_ptr());
+                        t_4.live()
                     },
                 ),
-                unique_ptr_Value::__Cr_new_T_192_5224d::<DictionaryValue>(&raw mut location),
+                UniquePtrValue::from_unique_ptr::<UniquePtrDictionaryValue, DictionaryValue>(&raw mut location),
             ));
-            __Cr_unique_ptr_RemoteObject_46b3c::op_assign_unique_ptr_RemoteObject_ref(result, t_9.live());
+            UniquePtrRemoteObject_2::assign_move::<(), ()>(result, t_5.live());
         }
-        DispatchResponse::Success(ret);
+        DispatchResponse::success(ret);
     }
 
     #[inline]
-    pub unsafe fn buildDeepSerializedValue(
+    pub unsafe fn build_deep_serialized_value(
         ret: *mut DispatchResponse,
         this: *const Self,
         context: Local<Context>,
-        maxDepth: i32,
-        additionalParameters: Local<Object>,
-        duplicateTracker: *mut V8SerializationDuplicateTracker,
-        result: *mut unique_ptr_DictionaryValue,
+        max_depth: i32,
+        additional_parameters: Local<Object>,
+        duplicate_tracker: *mut V8SerializationDuplicateTracker,
+        result: *mut UniquePtrDictionaryValue,
     ) {
-        let mut isKnown = false;
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent());
-        unique_ptr_DictionaryValue::op_assign_unique_ptr_DictionaryValue_ref(
+        let mut is_known = false;
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current());
+        UniquePtrDictionaryValue::assign_move::<(), ()>(
             result,
-            &mut rt::scoped(V8SerializationDuplicateTracker::LinkExistingOrCreate(
-                duplicateTracker,
+            &mut rt::scoped(V8SerializationDuplicateTracker::link_existing_or_create(
+                duplicate_tracker,
                 value,
-                &raw mut isKnown,
+                &raw mut is_known,
             ))
             .0,
         );
         // Fail serialization if duplicate tracker Map operations threw.
         if !(*result).to_bool() {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(
-                    t_1.p(),
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(
+                    t.p(),
                     c"exception during deep serialization".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
-                DispatchResponse::ServerError(ret, t_1.live());
+                DispatchResponse::server_error(ret, t.live());
             }
             return;
         }
-        if isKnown {
-            DispatchResponse::Success(ret);
+        if is_known {
+            DispatchResponse::success(ret);
             return;
         }
         {
+            rt::temp!(t, String16);
             rt::temp!(t_2, String16);
-            rt::temp!(t_3, String16);
-            DictionaryValue::setString(
-                (*result).op_arrow(),
+            DictionaryValue::set_string(
+                (*result).arrow(),
                 {
-                    String16::ctor_i8_ptr(t_2.p(), c"type".as_ptr());
-                    t_2.live()
+                    String16::construct_from_str(t.p(), c"type".as_ptr());
+                    t.live()
                 },
                 {
-                    String16::ctor_i8_ptr(t_3.p(), *DeepSerializedValue_TypeEnum_Object.p());
-                    t_3.live()
+                    String16::construct_from_str(t_2.p(), *TYPE_ENUM_OBJECT.p());
+                    t_2.live()
                 },
             );
         }
-        DispatchResponse::Success(ret);
+        DispatchResponse::success(ret);
     }
 
     #[inline]
-    pub unsafe fn create_Local_Object(
+    pub unsafe fn create_object(
         value: Local<Object>,
-        scriptId: i32,
-        lineNumber: i32,
-        columnNumber: i32,
-    ) -> unique_ptr_LocationMirror {
-        if scriptId == UnboundScript::kNoScriptId {
-            return unique_ptr_LocationMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        script_id: i32,
+        line_number: i32,
+        column_number: i32,
+    ) -> UniquePtrLocationMirror {
+        if script_id == UnboundScript::NO_SCRIPT_ID {
+            return UniquePtrLocationMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        if lineNumber == *Function_kLineOffsetNotFound.p() || columnNumber == *Function_kLineOffsetNotFound.p() {
-            return unique_ptr_LocationMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if line_number == *LINE_OFFSET_NOT_FOUND.p() || column_number == *LINE_OFFSET_NOT_FOUND.p() {
+            return UniquePtrLocationMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        unique_ptr_LocationMirror::new_165(rt::new_at(
+        UniquePtrLocationMirror::with_p(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
-            Self::new(value, scriptId, lineNumber, columnNumber),
+            Self::new(value, script_id, line_number, column_number),
         ))
     }
 
     #[inline]
-    pub unsafe fn new(value: Local<Object>, scriptId: i32, lineNumber: i32, columnNumber: i32) -> Self {
+    pub unsafe fn new(value: Local<Object>, script_id: i32, line_number: i32, column_number: i32) -> Self {
         let mut this = Self {
-            base: ValueMirrorBase::new(Isolate::GetCurrent(), Local::<Value>::new_T_373::<Object>(value)),
-            m_scriptId: scriptId,
-            m_lineNumber: lineNumber,
-            m_columnNumber: columnNumber,
+            base: ValueMirrorBase::new(Isolate::get_current(), Local::<Value>::from_local_object(value)),
+            m_script_id: script_id,
+            m_line_number: line_number,
+            m_column_number: column_number,
         };
-        this.base.base.vptr = &raw const LocationMirror_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = &raw const LOCATION_MIRROR_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LocationMirrorVtable {
+    pub destroy: unsafe fn(*mut LocationMirror),
+    pub delete: unsafe fn(*mut LocationMirror),
+    pub build_remote_object: unsafe fn(
+        *mut DispatchResponse,
+        *const LocationMirror,
+        usize,
+        *const WrapOptions,
+        *mut UniquePtrRemoteObject_2,
+    ),
+    pub build_property_preview: unsafe fn(*const LocationMirror, usize, *const String16, *mut UniquePtrPropertyPreview),
+    pub build_object_preview:
+        unsafe fn(*const LocationMirror, usize, bool, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub build_entry_preview: unsafe fn(*const LocationMirror, usize, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub v8_value: unsafe fn(*const LocationMirror, *mut Isolate) -> Local<Value>,
+    pub build_deep_serialized_value: unsafe fn(
+        *mut DispatchResponse,
+        *const LocationMirror,
+        usize,
+        i32,
+        usize,
+        *mut V8SerializationDuplicateTracker,
+        *mut UniquePtrDictionaryValue,
+    ),
+}
+
+pub static LOCATION_MIRROR_VTABLE: rt::Const<(rt::VTable<LocationMirrorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: LocationMirrorVtable {
+        destroy: LocationMirror::destroy,
+        delete: |p0| unsafe {
+            LocationMirror::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        build_remote_object: |p0, p1, p2, p3, p4| unsafe {
+            LocationMirror::build_remote_object(p0, p1, rt::same_bytes(p2), p3, p4)
+        },
+        build_property_preview: |p0, p1, p2, p3| unsafe {
+            ValueMirror::build_property_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3)
+        },
+        build_object_preview: |p0, p1, p2, p3, p4, p5| unsafe {
+            ValueMirror::build_object_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
+        },
+        build_entry_preview: |p0, p1, p2, p3, p4| unsafe {
+            ValueMirror::build_entry_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4)
+        },
+        v8_value: |p0, p1| unsafe { ValueMirrorBase::v8_value(p0 as *const ValueMirrorBase, p1) },
+        build_deep_serialized_value: |p0, p1, p2, p3, p4, p5, p6| unsafe {
+            LocationMirror::build_deep_serialized_value(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
+        },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2465,292 +2596,275 @@ pub struct FunctionMirror {
     pub base: ValueMirrorBase,
 }
 
+impl FunctionMirror {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ValueMirrorBase::destroy(this as *mut ValueMirrorBase); }
+
+    #[inline]
+    pub unsafe fn new(value: Local<Function>) -> Self {
+        let mut this =
+            Self { base: ValueMirrorBase::new(Isolate::get_current(), Local::<Value>::from_local_function(value)) };
+        this.base.base.vptr = &raw const FUNCTION_MIRROR_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn build_remote_object(
+        ret: *mut DispatchResponse,
+        this: *const Self,
+        context: Local<Context>,
+        wrap_options: *const WrapOptions,
+        result: *mut UniquePtrRemoteObject_2,
+    ) {
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_function();
+        // TODO(alph): drop this functionality.
+        if matches!((*wrap_options).mode, WrapMode::Json) {
+            rt::scoped!(UniquePtrValue, protocol_value = UniquePtrValue::new());
+            to_protocol_value_context(
+                ret,
+                context,
+                Local::<Value>::from_local_function(value),
+                &raw mut protocol_value,
+            );
+            let _response = rt::guard(ret);
+            if !DispatchResponse::is_success(ret) {
+                core::mem::forget(_response);
+                return;
+            }
+            {
+                rt::temp!(t, RemoteObjectBuilder<0>);
+                rt::temp!(t_2, String16);
+                rt::temp!(t_3, UniquePtrRemoteObject_2);
+                *t.p() = RemoteObject::create();
+                *t_3.p() = RemoteObjectBuilder::<2>::build(RemoteObjectBuilder::<2>::set_value(
+                    RemoteObjectBuilder::<0>::set_type(t.live(), {
+                        String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_FUNCTION.p());
+                        t_2.live()
+                    }),
+                    UniquePtrValue::new_move(&raw mut protocol_value),
+                ));
+                UniquePtrRemoteObject_2::assign_move::<(), ()>(result, t_3.live());
+            }
+        } else {
+            {
+                rt::temp!(t, RemoteObjectBuilder<0>);
+                rt::temp!(t_2, String16);
+                rt::temp!(t_3, String16);
+                rt::temp!(t_4, String16);
+                rt::temp!(t_5, UniquePtrRemoteObject_2);
+                *t.p() = RemoteObject::create();
+                *t_5.p() = RemoteObjectBuilder::<2>::build(RemoteObjectBuilder::<2>::set_description(
+                    RemoteObjectBuilder::<2>::set_class_name(
+                        RemoteObjectBuilder::<0>::set_type(t.live(), {
+                            String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_FUNCTION.p());
+                            t_2.live()
+                        }),
+                        {
+                            constructor_name_for_object(
+                                t_3.p(),
+                                Isolate::get_current(),
+                                Local::<Object>::from_local_function(value),
+                            );
+                            t_3.live()
+                        },
+                    ),
+                    {
+                        description_for_function(t_4.p(), value);
+                        t_4.live()
+                    },
+                ));
+                UniquePtrRemoteObject_2::assign_move::<(), ()>(result, t_5.live());
+            }
+        }
+        DispatchResponse::success(ret);
+    }
+
+    #[inline]
+    pub unsafe fn build_property_preview(
+        this: *const Self,
+        context: Local<Context>,
+        name: *const String16,
+        result: *mut UniquePtrPropertyPreview,
+    ) {
+        {
+            rt::temp!(t, PropertyPreviewBuilder<0>);
+            rt::temp!(t_3, String16);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_4, UniquePtrPropertyPreview);
+            *t.p() = PropertyPreview::create();
+            *t_4.p() = PropertyPreviewBuilder::<6>::build(PropertyPreviewBuilder::<6>::set_value(
+                PropertyPreviewBuilder::<2>::set_type(PropertyPreviewBuilder::<0>::set_name(t.live(), name), {
+                    String16::construct_from_str(t_3.p(), *REMOTE_OBJECT_TYPE_ENUM_FUNCTION.p());
+                    t_3.live()
+                }),
+                {
+                    String16::construct(t_2.p());
+                    t_2.live()
+                },
+            ));
+            UniquePtrPropertyPreview::assign_move::<(), ()>(result, t_4.live());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn build_entry_preview(
+        this: *const Self,
+        context: Local<Context>,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
+        preview: *mut UniquePtrObjectPreview,
+    ) {
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()).as_function();
+        {
+            rt::temp!(t, ObjectPreviewBuilder<0>);
+            rt::temp!(t_3, String16);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_4, UniquePtrObjectPreview);
+            *t.p() = ObjectPreview::create();
+            *t_4.p() = ObjectPreviewBuilder::<14>::build(ObjectPreviewBuilder::<6>::set_properties(
+                ObjectPreviewBuilder::<2>::set_overflow(
+                    ObjectPreviewBuilder::<2>::set_description(
+                        ObjectPreviewBuilder::<0>::set_type(t.live(), {
+                            String16::construct_from_str(t_3.p(), *REMOTE_OBJECT_TYPE_ENUM_FUNCTION.p());
+                            t_3.live()
+                        }),
+                        {
+                            description_for_function(t_2.p(), value);
+                            t_2.live()
+                        },
+                    ),
+                    false,
+                ),
+                make_unique::<VectorPropertyPreview>(VectorPropertyPreview::new()),
+            ));
+            UniquePtrObjectPreview::assign_move::<(), ()>(preview, t_4.live());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn build_deep_serialized_value(
+        ret: *mut DispatchResponse,
+        this: *const Self,
+        context: Local<Context>,
+        max_depth: i32,
+        additional_parameters: Local<Object>,
+        duplicate_tracker: *mut V8SerializationDuplicateTracker,
+        result: *mut UniquePtrDictionaryValue,
+    ) {
+        V8DeepSerializer::serialize_v8_value_value(
+            ret,
+            ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()),
+            context,
+            max_depth,
+            additional_parameters,
+            duplicate_tracker,
+            result,
+        );
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FunctionMirror_vtable {
+pub struct FunctionMirrorVtable {
     pub destroy: unsafe fn(*mut FunctionMirror),
     pub delete: unsafe fn(*mut FunctionMirror),
-    pub buildRemoteObject: unsafe fn(
+    pub build_remote_object: unsafe fn(
         *mut DispatchResponse,
         *const FunctionMirror,
         usize,
         *const WrapOptions,
-        *mut __Cr_unique_ptr_RemoteObject_46b3c,
+        *mut UniquePtrRemoteObject_2,
     ),
-    pub buildPropertyPreview: unsafe fn(*const FunctionMirror, usize, *const String16, *mut unique_ptr_PropertyPreview),
-    pub buildObjectPreview:
-        unsafe fn(*const FunctionMirror, usize, bool, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub buildEntryPreview: unsafe fn(*const FunctionMirror, usize, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub v8Value: unsafe fn(*const FunctionMirror, *mut Isolate) -> Local<Value>,
-    pub buildDeepSerializedValue: unsafe fn(
+    pub build_property_preview: unsafe fn(*const FunctionMirror, usize, *const String16, *mut UniquePtrPropertyPreview),
+    pub build_object_preview:
+        unsafe fn(*const FunctionMirror, usize, bool, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub build_entry_preview: unsafe fn(*const FunctionMirror, usize, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub v8_value: unsafe fn(*const FunctionMirror, *mut Isolate) -> Local<Value>,
+    pub build_deep_serialized_value: unsafe fn(
         *mut DispatchResponse,
         *const FunctionMirror,
         usize,
         i32,
         usize,
         *mut V8SerializationDuplicateTracker,
-        *mut unique_ptr_DictionaryValue,
+        *mut UniquePtrDictionaryValue,
     ),
 }
 
-pub static FunctionMirror_VTABLE: rt::Const<(rt::VTable<FunctionMirror_vtable>,)> = rt::Const::new((rt::VTable {
+pub static FUNCTION_MIRROR_VTABLE: rt::Const<(rt::VTable<FunctionMirrorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FunctionMirror_vtable {
-        destroy: FunctionMirror::dtor,
+    slots: FunctionMirrorVtable {
+        destroy: FunctionMirror::destroy,
         delete: |p0| unsafe {
-            FunctionMirror::dtor(p0);
+            FunctionMirror::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        buildRemoteObject: |p0, p1, p2, p3, p4| unsafe {
-            FunctionMirror::buildRemoteObject(p0, p1, rt::same_bytes(p2), p3, p4)
+        build_remote_object: |p0, p1, p2, p3, p4| unsafe {
+            FunctionMirror::build_remote_object(p0, p1, rt::same_bytes(p2), p3, p4)
         },
-        buildPropertyPreview: |p0, p1, p2, p3| unsafe {
-            FunctionMirror::buildPropertyPreview(p0, rt::same_bytes(p1), p2, p3)
+        build_property_preview: |p0, p1, p2, p3| unsafe {
+            FunctionMirror::build_property_preview(p0, rt::same_bytes(p1), p2, p3)
         },
-        buildObjectPreview: |p0, p1, p2, p3, p4, p5| unsafe {
-            ValueMirror::buildObjectPreview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
+        build_object_preview: |p0, p1, p2, p3, p4, p5| unsafe {
+            ValueMirror::build_object_preview(p0 as *const ValueMirror, rt::same_bytes(p1), p2, p3, p4, p5)
         },
-        buildEntryPreview: |p0, p1, p2, p3, p4| unsafe {
-            FunctionMirror::buildEntryPreview(p0, rt::same_bytes(p1), p2, p3, p4)
+        build_entry_preview: |p0, p1, p2, p3, p4| unsafe {
+            FunctionMirror::build_entry_preview(p0, rt::same_bytes(p1), p2, p3, p4)
         },
-        v8Value: |p0, p1| unsafe { ValueMirrorBase::v8Value(p0 as *const ValueMirrorBase, p1) },
-        buildDeepSerializedValue: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-            FunctionMirror::buildDeepSerializedValue(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
+        v8_value: |p0, p1| unsafe { ValueMirrorBase::v8_value(p0 as *const ValueMirrorBase, p1) },
+        build_deep_serialized_value: |p0, p1, p2, p3, p4, p5, p6| unsafe {
+            FunctionMirror::build_deep_serialized_value(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
         },
     },
 },));
 
-impl FunctionMirror {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ValueMirrorBase::dtor(this as *mut ValueMirrorBase); }
-
-    #[inline]
-    pub unsafe fn new(value: Local<Function>) -> Self {
-        let mut this =
-            Self { base: ValueMirrorBase::new(Isolate::GetCurrent(), Local::<Value>::new_T_373::<Function>(value)) };
-        this.base.base.vptr = &raw const FunctionMirror_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn buildRemoteObject(
-        ret: *mut DispatchResponse,
-        this: *const Self,
-        context: Local<Context>,
-        wrapOptions: *const WrapOptions,
-        result: *mut __Cr_unique_ptr_RemoteObject_46b3c,
-    ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<Function>();
-        // TODO(alph): drop this functionality.
-        if (*wrapOptions).mode == wrap_mode::kJson {
-            let mut protocolValue = unique_ptr_Value::new_157();
-            let _protocolValue = rt::guard(&raw mut protocolValue);
-            toProtocolValue_Local_Context_Local_Value_unique_ptr_Value_ptr(
-                ret,
-                context,
-                Local::<Value>::new_T_373::<Function>(value),
-                &raw mut protocolValue,
-            );
-            let _response = rt::guard(ret);
-            if !DispatchResponse::IsSuccess(ret) {
-                core::mem::forget(_response);
-                return;
-            }
-            {
-                rt::temp!(t_2, RemoteObject_RemoteObjectBuilder<0>);
-                rt::temp!(t_1, String16);
-                rt::temp!(t_3, __Cr_unique_ptr_RemoteObject_46b3c);
-                *t_2.p() = RemoteObject::create();
-                *t_3.p() =
-                    RemoteObject_RemoteObjectBuilder::<2>::build(RemoteObject_RemoteObjectBuilder::<2>::setValue(
-                        RemoteObject_RemoteObjectBuilder::<0>::setType(t_2.live(), {
-                            String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Function.p());
-                            t_1.live()
-                        }),
-                        unique_ptr_Value::new(&raw mut protocolValue),
-                    ));
-                __Cr_unique_ptr_RemoteObject_46b3c::op_assign_unique_ptr_RemoteObject_ref(result, t_3.live());
-            }
-        } else {
-            {
-                rt::temp!(t_7, RemoteObject_RemoteObjectBuilder<0>);
-                rt::temp!(t_4, String16);
-                rt::temp!(t_5, String16);
-                rt::temp!(t_6, String16);
-                rt::temp!(t_8, __Cr_unique_ptr_RemoteObject_46b3c);
-                *t_7.p() = RemoteObject::create();
-                *t_8.p() = RemoteObject_RemoteObjectBuilder::<2>::build(
-                    RemoteObject_RemoteObjectBuilder::<2>::setDescription(
-                        RemoteObject_RemoteObjectBuilder::<2>::setClassName(
-                            RemoteObject_RemoteObjectBuilder::<0>::setType(t_7.live(), {
-                                String16::ctor_i8_ptr(t_4.p(), *RemoteObject_TypeEnum_Function.p());
-                                t_4.live()
-                            }),
-                            {
-                                constructorNameForObject(
-                                    t_5.p(),
-                                    Isolate::GetCurrent(),
-                                    Local::<Object>::new_T_373::<Function>(value),
-                                );
-                                t_5.live()
-                            },
-                        ),
-                        {
-                            descriptionForFunction(t_6.p(), value);
-                            t_6.live()
-                        },
-                    ),
-                );
-                __Cr_unique_ptr_RemoteObject_46b3c::op_assign_unique_ptr_RemoteObject_ref(result, t_8.live());
-            }
-        }
-        DispatchResponse::Success(ret);
-    }
-
-    #[inline]
-    pub unsafe fn buildPropertyPreview(
-        this: *const Self,
-        context: Local<Context>,
-        name: *const String16,
-        result: *mut unique_ptr_PropertyPreview,
-    ) {
-        {
-            rt::temp!(t_3, PropertyPreview_PropertyPreviewBuilder<0>);
-            rt::temp!(t_1, String16);
-            rt::temp!(t_2, String16);
-            rt::temp!(t_4, unique_ptr_PropertyPreview);
-            *t_3.p() = PropertyPreview::create();
-            *t_4.p() = PropertyPreview_PropertyPreviewBuilder::<6>::build(
-                PropertyPreview_PropertyPreviewBuilder::<6>::setValue(
-                    PropertyPreview_PropertyPreviewBuilder::<2>::setType(
-                        PropertyPreview_PropertyPreviewBuilder::<0>::setName(t_3.live(), name),
-                        {
-                            String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Function.p());
-                            t_1.live()
-                        },
-                    ),
-                    {
-                        String16::ctor(t_2.p());
-                        t_2.live()
-                    },
-                ),
-            );
-            unique_ptr_PropertyPreview::op_assign_unique_ptr_PropertyPreview_ref(result, t_4.live());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn buildEntryPreview(
-        this: *const Self,
-        context: Local<Context>,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
-        preview: *mut unique_ptr_ObjectPreview,
-    ) {
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent())
-            .v8_As_const_432_fa655::<Function>();
-        {
-            rt::temp!(t_3, ObjectPreview_ObjectPreviewBuilder<0>);
-            rt::temp!(t_1, String16);
-            rt::temp!(t_2, String16);
-            rt::temp!(t_4, unique_ptr_ObjectPreview);
-            *t_3.p() = ObjectPreview::create();
-            *t_4.p() = ObjectPreview_ObjectPreviewBuilder::<14>::build(
-                ObjectPreview_ObjectPreviewBuilder::<6>::setProperties(
-                    ObjectPreview_ObjectPreviewBuilder::<2>::setOverflow(
-                        ObjectPreview_ObjectPreviewBuilder::<2>::setDescription(
-                            ObjectPreview_ObjectPreviewBuilder::<0>::setType(t_3.live(), {
-                                String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Function.p());
-                                t_1.live()
-                            }),
-                            {
-                                descriptionForFunction(t_2.p(), value);
-                                t_2.live()
-                            },
-                        ),
-                        false,
-                    ),
-                    make_unique_T_712::<vector_unique_ptr_PropertyPreview>(vector_unique_ptr_PropertyPreview::new()),
-                ),
-            );
-            unique_ptr_ObjectPreview::op_assign_unique_ptr_ObjectPreview_ref(preview, t_4.live());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn buildDeepSerializedValue(
-        ret: *mut DispatchResponse,
-        this: *const Self,
-        context: Local<Context>,
-        maxDepth: i32,
-        additionalParameters: Local<Object>,
-        duplicateTracker: *mut V8SerializationDuplicateTracker,
-        result: *mut unique_ptr_DictionaryValue,
-    ) {
-        V8DeepSerializer::serializeV8Value_Local_Value(
-            ret,
-            ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent()),
-            context,
-            maxDepth,
-            additionalParameters,
-            duplicateTracker,
-            result,
-        );
-    }
-}
-
-pub unsafe fn isArrayLike(context: Local<Context>, object: Local<Object>, length: *mut usize) -> bool {
-    if Value::IsArray(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-        *length = Array::Length(Local::<Array>::op_arrow(&object.v8_As_const_432_fa655::<Array>())) as usize;
+pub unsafe fn is_array_like(context: Local<Context>, object: Local<Object>, length: *mut usize) -> bool {
+    if Value::is_array(Local::<Object>::arrow(&raw const object) as *const Value) {
+        *length = Array::length(Local::<Array>::arrow(&object.as_array())) as usize;
         return true;
     }
-    if Value::IsArgumentsObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-        let isolate = Isolate::GetCurrent();
-        rt::local!(tryCatch, TryCatch);
-        TryCatch::ctor(tryCatch, isolate);
-        let _tryCatch = rt::guard(tryCatch);
-        rt::local!(microtasksScope, MicrotasksScope);
-        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(microtasksScope);
-        let mut lengthDescriptor = Local::<Value>::new();
+    if Value::is_arguments_object(Local::<Object>::arrow(&raw const object) as *const Value) {
+        let isolate = Isolate::get_current();
+        rt::object!(try_catch = TryCatch::construct(isolate));
+        rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
+        let mut length_descriptor = Local::<Value>::new();
         if {
-            rt::temp!(t_1, String16);
-            !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                &Object::GetOwnPropertyDescriptor(
-                    Local::<Object>::op_arrow(&raw const object),
+            rt::temp!(t, String16);
+            !MaybeLocal::<Value>::to_local(
+                &Object::get_own_property_descriptor(
+                    Local::<Object>::arrow(&raw const object),
                     context,
-                    Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
-                        String16::ctor_i8_ptr(t_1.p(), c"length".as_ptr());
-                        t_1.live()
+                    Local::<Name>::from_local(to_v8_string(isolate, {
+                        String16::construct_from_str(t.p(), c"length".as_ptr());
+                        t.live()
                     })),
                 ),
-                &raw mut lengthDescriptor,
+                &raw mut length_descriptor,
             )
         } {
             return false;
         }
-        let mut lengthValue = Local::<Value>::new();
+        let mut length_value = Local::<Value>::new();
         if {
-            rt::temp!(t_2, String16);
-            !Value::IsObject(Local::<Value>::op_arrow(&raw const lengthDescriptor))
-                || !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                    &Object::Get_Local_Context_Local_Value(
-                        Local::<Object>::op_arrow(&lengthDescriptor.v8_As_const_432_fa655::<Object>()),
+            rt::temp!(t, String16);
+            !Value::is_object(Local::<Value>::arrow(&raw const length_descriptor))
+                || !MaybeLocal::<Value>::to_local(
+                    &Object::get(
+                        Local::<Object>::arrow(&length_descriptor.as_()),
                         context,
-                        Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
-                            String16::ctor_i8_ptr(t_2.p(), c"value".as_ptr());
-                            t_2.live()
+                        Local::<Value>::from_local(to_v8_string(isolate, {
+                            String16::construct_from_str(t.p(), c"value".as_ptr());
+                            t.live()
                         })),
                     ),
-                    &raw mut lengthValue,
+                    &raw mut length_value,
                 )
-                || !Value::IsUint32(Local::<Value>::op_arrow(&raw const lengthValue))
+                || !Value::is_uint32(Local::<Value>::arrow(&raw const length_value))
         } {
             return false;
         }
-        *length = Uint32::Value(Local::<Uint32>::op_arrow(&lengthValue.v8_As_const_432_fa655::<Uint32>())) as usize;
+        *length = Uint32::value(Local::<Uint32>::arrow(&length_value.as_uint32())) as usize;
         return true;
     }
     false
@@ -2759,468 +2873,455 @@ pub unsafe fn isArrayLike(context: Local<Context>, object: Local<Object>, length
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EntryMirror {
-    pub key: unique_ptr_ValueMirror,
-    pub value: unique_ptr_ValueMirror,
-}
-
-impl rt::Destroy for EntryMirror {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut EntryMirror) { EntryMirror::dtor(this) }
+    pub key: UniquePtrValueMirror,
+    pub value: UniquePtrValueMirror,
 }
 
 impl EntryMirror {
     #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
         Self {
-            key: unique_ptr_ValueMirror::new(&raw mut (*p1).key),
-            value: unique_ptr_ValueMirror::new(&raw mut (*p1).value),
+            key: UniquePtrValueMirror::new_move(&raw mut (*p1).key),
+            value: UniquePtrValueMirror::new_move(&raw mut (*p1).value),
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).value);
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).key);
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).value);
+        UniquePtrValueMirror::destroy::<(), (), ()>(&raw mut (*this).key);
     }
+}
 
+impl New<*mut EntryMirror, false, (), (), (), false> for EntryMirror {
+    #[inline(always)]
+    unsafe fn new(p1: *mut Self) -> Self { EntryMirror::new_move(p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for EntryMirror {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { EntryMirror::destroy(this) }
+}
+
+impl EntryMirror {
     #[inline]
-    pub unsafe fn getEntries(
+    pub unsafe fn get_entries(
         context: Local<Context>,
         object: Local<Object>,
         limit: usize,
         overflow: *mut bool,
-        mirrors: *mut vector_EntryMirror,
+        mirrors: *mut VectorEntryMirror,
     ) -> bool {
-        let isolate = Isolate::GetCurrent();
-        let mut isKeyValue = false;
+        let isolate = Isolate::get_current();
+        let mut is_key_value = false;
         let mut entries = Local::<Array>::new();
-        if !MaybeLocal::<Array>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::PreviewEntries(Local::<Object>::op_arrow(&raw const object), &raw mut isKeyValue),
+        if !MaybeLocal::<Array>::to_local(
+            &Object::preview_entries(Local::<Object>::arrow(&raw const object), &raw mut is_key_value),
             &raw mut entries,
         ) {
             return false;
         }
         let mut i: u32 = 0;
-        while i < Array::Length(Local::<Array>::op_arrow(&raw const entries)) {
+        while i < Array::length(Local::<Array>::arrow(&raw const entries)) {
             'next: {
                 let mut tmp = Local::<Value>::new();
-                let mut keyMirror = unique_ptr_ValueMirror::new_157();
-                let _keyMirror = rt::guard(&raw mut keyMirror);
-                if isKeyValue
-                    && MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                        &Object::Get(Local::<Array>::op_arrow(&raw const entries) as *mut Object, context, i),
+                rt::scoped!(UniquePtrValueMirror, key_mirror = UniquePtrValueMirror::new());
+                if is_key_value
+                    && MaybeLocal::<Value>::to_local(
+                        &Object::get_u32(Local::<Array>::arrow(&raw const entries) as *mut Object, context, i),
                         &raw mut tmp,
                     )
                 {
-                    unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                        &raw mut keyMirror,
+                    UniquePtrValueMirror::assign_move::<(), ()>(
+                        &raw mut key_mirror,
                         &mut rt::scoped(ValueMirror::create(context, tmp)).0,
                     );
                     // Creating the mirror can run JavaScript, which might terminate
                     // execution. Don't call into V8 anymore in that case, since the next
                     // V8 API call would clear the pending termination exception.
-                    if Isolate::IsExecutionTerminating(isolate) {
+                    if Isolate::is_execution_terminating(isolate) {
                         return false;
                     }
                 }
-                let mut valueMirror = unique_ptr_ValueMirror::new_157();
-                let _valueMirror = rt::guard(&raw mut valueMirror);
-                if MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                    &Object::Get(
-                        Local::<Array>::op_arrow(&raw const entries) as *mut Object,
+                rt::scoped!(UniquePtrValueMirror, value_mirror = UniquePtrValueMirror::new());
+                if MaybeLocal::<Value>::to_local(
+                    &Object::get_u32(
+                        Local::<Array>::arrow(&raw const entries) as *mut Object,
                         context,
-                        if isKeyValue { i + 1 } else { i },
+                        if is_key_value { i + 1 } else { i },
                     ),
                     &raw mut tmp,
                 ) {
-                    unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                        &raw mut valueMirror,
+                    UniquePtrValueMirror::assign_move::<(), ()>(
+                        &raw mut value_mirror,
                         &mut rt::scoped(ValueMirror::create(context, tmp)).0,
                     );
-                    if Isolate::IsExecutionTerminating(isolate) {
+                    if Isolate::is_execution_terminating(isolate) {
                         return false;
                     }
                 }
-                if !valueMirror.to_bool() {
+                if !value_mirror.to_bool() {
                     break 'next;
                 }
-                if vector_EntryMirror::size(mirrors) == limit {
+                if VectorEntryMirror::size(mirrors) == limit {
                     *overflow = true;
                     return true;
                 }
-                vector_EntryMirror::emplace_back_EntryMirror(
+                VectorEntryMirror::emplace_back_move_2(
                     mirrors,
                     &mut rt::scoped(Self {
-                        key: unique_ptr_ValueMirror::new(&raw mut keyMirror),
-                        value: unique_ptr_ValueMirror::new(&raw mut valueMirror),
+                        key: UniquePtrValueMirror::new_move(&raw mut key_mirror),
+                        value: UniquePtrValueMirror::new_move(&raw mut value_mirror),
                     })
                     .0,
                 );
             }
-            i = i.wrapping_add(if isKeyValue { 2i32 } else { 1i32 } as u32);
+            i = i.wrapping_add(if is_key_value { 2i32 } else { 1i32 } as u32);
         }
-        !vector_EntryMirror::empty(mirrors)
+        !VectorEntryMirror::empty(mirrors)
     }
+}
+
+impl rt::Destroy for EntryMirror {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut EntryMirror) { EntryMirror::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreviewPropertyAccumulator {
-    pub base: ValueMirror_PropertyAccumulator,
+    pub base: ValueMirrorPropertyAccumulator,
     pub m_isolate: *mut Isolate,
-    pub m_blocklist: vector_String16,
-    pub m_skipIndex: i32,
-    pub m_nameLimit: *mut i32,
-    pub m_indexLimit: *mut i32,
+    pub m_blocklist: VectorString16Allocator,
+    pub m_skip_index: i32,
+    pub m_name_limit: *mut i32,
+    pub m_index_limit: *mut i32,
     pub m_overflow: *mut bool,
-    pub m_mirrors: *mut vector_PropertyMirror,
+    pub m_mirrors: *mut VectorPropertyMirror,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PreviewPropertyAccumulator_vtable {
-    pub destroy: unsafe fn(*mut PreviewPropertyAccumulator),
-    pub delete: unsafe fn(*mut PreviewPropertyAccumulator),
-    pub Add: unsafe fn(*mut PreviewPropertyAccumulator, *mut PropertyMirror) -> bool,
-}
-
-impl rt::Destroy for PreviewPropertyAccumulator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut PreviewPropertyAccumulator) { PreviewPropertyAccumulator::dtor(this) }
-}
-
-pub static PreviewPropertyAccumulator_VTABLE: rt::Const<(rt::VTable<PreviewPropertyAccumulator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: PreviewPropertyAccumulator_vtable {
-            destroy: PreviewPropertyAccumulator::dtor,
-            delete: |p0| unsafe {
-                PreviewPropertyAccumulator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Add: PreviewPropertyAccumulator::Add,
-        },
-    },));
 
 impl PreviewPropertyAccumulator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const PreviewPropertyAccumulator_VTABLE.0.0.slots as *const rt::Table;
-        vector_String16::__Cr_dtor_2ee67(&raw mut (*this).m_blocklist);
-        ValueMirror_PropertyAccumulator::dtor(this as *mut ValueMirror_PropertyAccumulator);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PREVIEW_PROPERTY_ACCUMULATOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorString16Allocator::destroy_2(&raw mut (*this).m_blocklist);
+        ValueMirrorPropertyAccumulator::destroy(this as *mut ValueMirrorPropertyAccumulator);
     }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
-        blocklist: *const vector_String16,
-        skipIndex: i32,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
+        blocklist: *const VectorString16Allocator,
+        skip_index: i32,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
         overflow: *mut bool,
-        mirrors: *mut vector_PropertyMirror,
+        mirrors: *mut VectorPropertyMirror,
     ) {
-        *(this as *mut ValueMirror_PropertyAccumulator) = ValueMirror_PropertyAccumulator::new();
-        (*this).base.vptr = &raw const PreviewPropertyAccumulator_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut ValueMirrorPropertyAccumulator) = ValueMirrorPropertyAccumulator::new();
+        (*this).base.vptr = &raw const PREVIEW_PROPERTY_ACCUMULATOR_VTABLE.0.0.slots as *const rt::Table;
         (*this).m_isolate = isolate;
-        vector_String16::ctor_vector_String16_ref(&raw mut (*this).m_blocklist, blocklist);
-        (*this).m_skipIndex = skipIndex;
-        (*this).m_nameLimit = nameLimit;
-        (*this).m_indexLimit = indexLimit;
+        VectorString16Allocator::construct_copy_vector_3(&raw mut (*this).m_blocklist, blocklist);
+        (*this).m_skip_index = skip_index;
+        (*this).m_name_limit = name_limit;
+        (*this).m_index_limit = index_limit;
         (*this).m_overflow = overflow;
         (*this).m_mirrors = mirrors;
     }
 
     #[inline]
-    pub unsafe fn Add(this: *mut Self, mirror: *mut PropertyMirror) -> bool {
+    pub unsafe fn add(this: *mut Self, mirror: *mut PropertyMirror) -> bool {
         if (*mirror).exception.to_bool() {
             return true;
         }
         if (!(*mirror).getter.to_bool()
-            || !Value::IsFunction(Local::<Value>::op_arrow(&{
-                let this_1 = (*mirror).getter.op_arrow() as *const ValueMirror;
-                ValueMirrorBase::v8Value(this_1 as *const ValueMirrorBase, (*this).m_isolate)
+            || !Value::is_function(Local::<Value>::arrow(&{
+                let object = (*mirror).getter.arrow() as *const ValueMirror;
+                ValueMirrorBase::v8_value(object as *const ValueMirrorBase, (*this).m_isolate)
             })))
             && !(*mirror).value.to_bool()
         {
             return true;
         }
-        if !(*mirror).isOwn && !(*mirror).isSynthetic {
+        if !(*mirror).is_own && !(*mirror).is_synthetic {
             return true;
         }
-        if !__Cr_op_eq_T_T_bc68b::<String16>(
-            find_1e5c(
-                vector_String16::begin(&raw mut (*this).m_blocklist),
-                vector_String16::end(&raw mut (*this).m_blocklist),
+        if !eq_wrap_iter::<String16>(
+            find_string16(
+                VectorString16Allocator::begin(&raw mut (*this).m_blocklist),
+                VectorString16Allocator::end(&raw mut (*this).m_blocklist),
                 &raw const (*mirror).name,
             ),
-            vector_String16::end(&raw mut (*this).m_blocklist),
+            VectorString16Allocator::end(&raw mut (*this).m_blocklist),
         ) {
             return true;
         }
-        if (*mirror).isIndex && (*this).m_skipIndex > 0 {
-            (*this).m_skipIndex = (*this).m_skipIndex.wrapping_sub(1);
-            if (*this).m_skipIndex > 0 {
+        if (*mirror).is_index && (*this).m_skip_index > 0 {
+            (*this).m_skip_index = (*this).m_skip_index.wrapping_sub(1);
+            if (*this).m_skip_index > 0 {
                 return true;
             }
         }
-        let limit: *mut i32 = if (*mirror).isIndex { (*this).m_indexLimit } else { (*this).m_nameLimit };
+        let limit: *mut i32 = if (*mirror).is_index { (*this).m_index_limit } else { (*this).m_name_limit };
         if *limit == 0 {
             *(*this).m_overflow = true;
             return false;
         }
         *limit = (*limit).wrapping_sub(1);
-        vector_PropertyMirror::push_back_PropertyMirror_ref((*this).m_mirrors, mirror);
+        VectorPropertyMirror::push_back_move_move_3((*this).m_mirrors, mirror);
         true
     }
 }
 
-pub unsafe fn getPropertiesForPreview(
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PreviewPropertyAccumulatorVtable {
+    pub destroy: unsafe fn(*mut PreviewPropertyAccumulator),
+    pub delete: unsafe fn(*mut PreviewPropertyAccumulator),
+    pub add: unsafe fn(*mut PreviewPropertyAccumulator, *mut PropertyMirror) -> bool,
+}
+
+impl rt::Destroy for PreviewPropertyAccumulator {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut PreviewPropertyAccumulator) { PreviewPropertyAccumulator::destroy(this) }
+}
+
+pub static PREVIEW_PROPERTY_ACCUMULATOR_VTABLE: rt::Const<(rt::VTable<PreviewPropertyAccumulatorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: PreviewPropertyAccumulatorVtable {
+            destroy: PreviewPropertyAccumulator::destroy,
+            delete: |p0| unsafe {
+                PreviewPropertyAccumulator::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            add: PreviewPropertyAccumulator::add,
+        },
+    },));
+
+pub unsafe fn get_properties_for_preview(
     context: Local<Context>,
     object: Local<Object>,
-    nameLimit: *mut i32,
-    indexLimit: *mut i32,
+    name_limit: *mut i32,
+    index_limit: *mut i32,
     overflow: *mut bool,
-    properties: *mut vector_PropertyMirror,
+    properties: *mut VectorPropertyMirror,
 ) -> bool {
-    let mut blocklist = vector_String16::new();
-    let _blocklist = rt::guard(&raw mut blocklist);
+    rt::scoped!(VectorString16Allocator, blocklist = VectorString16Allocator::new());
     let mut length: usize = 0;
-    if isArrayLike(context, object, &raw mut length)
-        || Value::IsStringObject(Local::<Object>::op_arrow(&raw const object) as *const Value)
+    if is_array_like(context, object, &raw mut length)
+        || Value::is_string_object(Local::<Object>::arrow(&raw const object) as *const Value)
     {
         {
-            rt::temp!(t_1, String16);
-            String16::ctor_i8_ptr(t_1.p(), c"length".as_ptr());
-            vector_String16::__Cr_push_back_String16_ref_72965(&raw mut blocklist, t_1.live());
+            rt::temp!(t, String16);
+            String16::construct_from_str(t.p(), c"length".as_ptr());
+            VectorString16Allocator::push_back_move_move_3(&raw mut blocklist, t.live());
         }
-    } else if WasmValueObject::IsWasmValueObject(Local::<Value>::new_T_373::<Object>(object)) {
+    } else if WasmValueObject::is_wasm_value_object(Local::<Value>::from_local_object(object)) {
         {
-            rt::temp!(t_2, String16);
-            String16::ctor_i8_ptr(t_2.p(), c"type".as_ptr());
-            vector_String16::__Cr_push_back_String16_ref_72965(&raw mut blocklist, t_2.live());
+            rt::temp!(t, String16);
+            String16::construct_from_str(t.p(), c"type".as_ptr());
+            VectorString16Allocator::push_back_move_move_3(&raw mut blocklist, t.live());
         }
     } else {
-        let this_3 = clientFor(context);
-        let mut clientSubtype: unique_ptr_StringBuffer = ((**(this_3 as *const *const V8InspectorClient_vtable))
-            .valueSubtype)(
-            this_3,
-            rt::same_bytes(Local::<Value>::new_T_373::<Object>(object)),
+        let object_2 = client_for(context);
+        rt::scoped!(
+            UniquePtrStringBuffer,
+            client_subtype = ((**(object_2 as *const *const V8InspectorClientVtable)).value_subtype)(
+                object_2,
+                rt::same_bytes(Local::<Value>::from_local_object(object))
+            )
         );
-        let _clientSubtype = rt::guard(&raw mut clientSubtype);
         if {
-            let mut t_7 = rt::room!(StringView);
-            rt::temp!(t_4, String16);
-            rt::temp!(t_6, String16);
-            clientSubtype.to_bool()
-                && String16::op_eq(
+            let mut t = rt::room!(StringView);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_3, String16);
+            client_subtype.to_bool()
+                && String16::eq(
                     {
-                        toString16(t_4.p(), {
-                            let this_5 = clientSubtype.op_arrow() as *const StringBuffer;
-                            t_7 = ((**(this_5 as *const *const StringBuffer_vtable)).string)(this_5);
-                            &raw const t_7
+                        to_string16(t_2.p(), {
+                            let object_3 = client_subtype.arrow() as *const StringBuffer;
+                            t = ((**(object_3 as *const *const StringBufferVtable)).string)(object_3);
+                            &raw const t
                         });
-                        t_4.live()
+                        t_2.live()
                     },
                     {
-                        String16::ctor_i8_ptr(t_6.p(), c"array".as_ptr());
-                        t_6.live()
+                        String16::construct_from_str(t_3.p(), c"array".as_ptr());
+                        t_3.live()
                     },
                 )
         } {
             {
-                rt::temp!(t_8, String16);
-                String16::ctor_i8_ptr(t_8.p(), c"length".as_ptr());
-                vector_String16::__Cr_push_back_String16_ref_72965(&raw mut blocklist, t_8.live());
+                rt::temp!(t, String16);
+                String16::construct_from_str(t.p(), c"length".as_ptr());
+                VectorString16Allocator::push_back_move_move_3(&raw mut blocklist, t.live());
             }
         }
     }
-    if Value::IsArrayBuffer(Local::<Object>::op_arrow(&raw const object) as *const Value)
-        || Value::IsSharedArrayBuffer(Local::<Object>::op_arrow(&raw const object) as *const Value)
+    if Value::is_array_buffer(Local::<Object>::arrow(&raw const object) as *const Value)
+        || Value::is_shared_array_buffer(Local::<Object>::arrow(&raw const object) as *const Value)
     {
         {
-            rt::temp!(t_9, String16);
-            String16::ctor_i8_ptr(t_9.p(), c"[[Int8Array]]".as_ptr());
-            vector_String16::__Cr_push_back_String16_ref_72965(&raw mut blocklist, t_9.live());
+            rt::temp!(t, String16);
+            String16::construct_from_str(t.p(), c"[[Int8Array]]".as_ptr());
+            VectorString16Allocator::push_back_move_move_3(&raw mut blocklist, t.live());
         }
         {
-            rt::temp!(t_10, String16);
-            String16::ctor_i8_ptr(t_10.p(), c"[[Uint8Array]]".as_ptr());
-            vector_String16::__Cr_push_back_String16_ref_72965(&raw mut blocklist, t_10.live());
+            rt::temp!(t, String16);
+            String16::construct_from_str(t.p(), c"[[Uint8Array]]".as_ptr());
+            VectorString16Allocator::push_back_move_move_3(&raw mut blocklist, t.live());
         }
         {
-            rt::temp!(t_11, String16);
-            String16::ctor_i8_ptr(t_11.p(), c"[[Int16Array]]".as_ptr());
-            vector_String16::__Cr_push_back_String16_ref_72965(&raw mut blocklist, t_11.live());
+            rt::temp!(t, String16);
+            String16::construct_from_str(t.p(), c"[[Int16Array]]".as_ptr());
+            VectorString16Allocator::push_back_move_move_3(&raw mut blocklist, t.live());
         }
         {
-            rt::temp!(t_12, String16);
-            String16::ctor_i8_ptr(t_12.p(), c"[[Int32Array]]".as_ptr());
-            vector_String16::__Cr_push_back_String16_ref_72965(&raw mut blocklist, t_12.live());
+            rt::temp!(t, String16);
+            String16::construct_from_str(t.p(), c"[[Int32Array]]".as_ptr());
+            VectorString16Allocator::push_back_move_move_3(&raw mut blocklist, t.live());
         }
     }
     {
-        rt::temp!(t_13, String16);
-        String16::ctor_i8_ptr(t_13.p(), c"constructor".as_ptr());
-        vector_String16::__Cr_push_back_String16_ref_72965(&raw mut blocklist, t_13.live());
+        rt::temp!(t, String16);
+        String16::construct_from_str(t.p(), c"constructor".as_ptr());
+        VectorString16Allocator::push_back_move_move_3(&raw mut blocklist, t.live());
     }
-    let skipIndex: i32 = if Value::IsStringObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-        String_::Length(Local::<String_>::op_arrow(&StringObject::ValueOf(Local::<StringObject>::op_arrow(
-            &object.v8_As_const_432_fa655::<StringObject>(),
+    let skip_index: i32 = if Value::is_string_object(Local::<Object>::arrow(&raw const object) as *const Value) {
+        String::length(Local::<String>::arrow(&StringObject::value_of(Local::<StringObject>::arrow(
+            &object.as_string_object(),
         ))))
         .wrapping_add(1)
     } else {
         -1
     };
-    rt::local!(accumulator, PreviewPropertyAccumulator);
-    PreviewPropertyAccumulator::ctor(
-        accumulator,
-        Isolate::GetCurrent(),
-        &raw const blocklist,
-        skipIndex,
-        nameLimit,
-        indexLimit,
-        overflow,
-        properties,
+    rt::object!(
+        accumulator = PreviewPropertyAccumulator::construct(
+            Isolate::get_current(),
+            &raw const blocklist,
+            skip_index,
+            name_limit,
+            index_limit,
+            overflow,
+            properties
+        )
     );
-    let _accumulator = rt::guard(accumulator);
-    ValueMirror::getProperties(
+    ValueMirror::get_properties(
         context,
         object,
         false,
         false,
         false,
-        accumulator as *mut ValueMirror_PropertyAccumulator,
+        accumulator as *mut ValueMirrorPropertyAccumulator,
     )
 }
 
-pub unsafe fn getInternalPropertiesForPreview(
+pub unsafe fn get_internal_properties_for_preview(
     context: Local<Context>,
     object: Local<Object>,
-    nameLimit: *mut i32,
+    name_limit: *mut i32,
     overflow: *mut bool,
-    properties: *mut vector_InternalPropertyMirror,
+    properties: *mut VectorInternalPropertyMirror,
 ) {
-    let mut mirrors = vector_InternalPropertyMirror::new();
-    let _mirrors = rt::guard(&raw mut mirrors);
-    ValueMirror::getInternalProperties(context, object, &raw mut mirrors);
-    let mut allowlist = vector_String16::new();
-    let _allowlist = rt::guard(&raw mut allowlist);
-    if Value::IsBooleanObject(Local::<Object>::op_arrow(&raw const object) as *const Value)
-        || Value::IsNumberObject(Local::<Object>::op_arrow(&raw const object) as *const Value)
-        || Value::IsStringObject(Local::<Object>::op_arrow(&raw const object) as *const Value)
-        || Value::IsSymbolObject(Local::<Object>::op_arrow(&raw const object) as *const Value)
-        || Value::IsBigIntObject(Local::<Object>::op_arrow(&raw const object) as *const Value)
+    rt::scoped!(VectorInternalPropertyMirror, mirrors = VectorInternalPropertyMirror::new());
+    ValueMirror::get_internal_properties(context, object, &raw mut mirrors);
+    rt::scoped!(VectorString16Allocator, allowlist = VectorString16Allocator::new());
+    if Value::is_boolean_object(Local::<Object>::arrow(&raw const object) as *const Value)
+        || Value::is_number_object(Local::<Object>::arrow(&raw const object) as *const Value)
+        || Value::is_string_object(Local::<Object>::arrow(&raw const object) as *const Value)
+        || Value::is_symbol_object(Local::<Object>::arrow(&raw const object) as *const Value)
+        || Value::is_bigint_object(Local::<Object>::arrow(&raw const object) as *const Value)
     {
-        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<19>(
-            &raw mut allowlist,
-            rt::literal(b"[[PrimitiveValue]]\0"),
-        );
-    } else if Value::IsPromise(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<17>(
-            &raw mut allowlist,
-            rt::literal(b"[[PromiseState]]\0"),
-        );
-        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<18>(
-            &raw mut allowlist,
-            rt::literal(b"[[PromiseResult]]\0"),
-        );
-    } else if Value::IsGeneratorObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<19>(
-            &raw mut allowlist,
-            rt::literal(b"[[GeneratorState]]\0"),
-        );
-    } else if Value::IsWeakRef(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<18>(
-            &raw mut allowlist,
-            rt::literal(b"[[WeakRefTarget]]\0"),
-        );
-    } else if Value::IsModuleNamespaceObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
+        VectorString16Allocator::emplace_back_i8_array::<19>(&raw mut allowlist, rt::literal(b"[[PrimitiveValue]]\0"));
+    } else if Value::is_promise(Local::<Object>::arrow(&raw const object) as *const Value) {
+        VectorString16Allocator::emplace_back_i8_array::<17>(&raw mut allowlist, rt::literal(b"[[PromiseState]]\0"));
+        VectorString16Allocator::emplace_back_i8_array::<18>(&raw mut allowlist, rt::literal(b"[[PromiseResult]]\0"));
+    } else if Value::is_generator_object(Local::<Object>::arrow(&raw const object) as *const Value) {
+        VectorString16Allocator::emplace_back_i8_array::<19>(&raw mut allowlist, rt::literal(b"[[GeneratorState]]\0"));
+    } else if Value::is_weak_ref(Local::<Object>::arrow(&raw const object) as *const Value) {
+        VectorString16Allocator::emplace_back_i8_array::<18>(&raw mut allowlist, rt::literal(b"[[WeakRefTarget]]\0"));
+    } else if Value::is_module_namespace_object(Local::<Object>::arrow(&raw const object) as *const Value) {
         // Having it in the preview lets the front-end tell an unevaluated namespace
         // from an evaluated one without a second round trip.
-        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<17>(
-            &raw mut allowlist,
-            rt::literal(b"[[ModuleStatus]]\0"),
-        );
+        VectorString16Allocator::emplace_back_i8_array::<17>(&raw mut allowlist, rt::literal(b"[[ModuleStatus]]\0"));
     }
     for mirror in rt::each(
-        vector_InternalPropertyMirror::begin(&raw mut mirrors).__i_,
-        vector_InternalPropertyMirror::end(&raw mut mirrors).__i_,
+        VectorInternalPropertyMirror::begin(&raw mut mirrors).__i,
+        VectorInternalPropertyMirror::end(&raw mut mirrors).__i,
     ) {
-        if __Cr_op_eq_T_T_bc68b::<String16>(
-            find_1e5c(
-                vector_String16::begin(&raw mut allowlist),
-                vector_String16::end(&raw mut allowlist),
+        if eq_wrap_iter::<String16>(
+            find_string16(
+                VectorString16Allocator::begin(&raw mut allowlist),
+                VectorString16Allocator::end(&raw mut allowlist),
                 &raw const (*mirror).name,
             ),
-            vector_String16::end(&raw mut allowlist),
+            VectorString16Allocator::end(&raw mut allowlist),
         ) {
             continue;
         }
-        if *nameLimit == 0 {
+        if *name_limit == 0 {
             *overflow = true;
             return;
         }
-        *nameLimit = (*nameLimit).wrapping_sub(1);
-        vector_InternalPropertyMirror::push_back_InternalPropertyMirror_ref(properties, mirror);
+        *name_limit = (*name_limit).wrapping_sub(1);
+        VectorInternalPropertyMirror::push_back_move_move_3(properties, mirror);
     }
 }
 
-pub unsafe fn getPrivatePropertiesForPreview(
+pub unsafe fn get_private_properties_for_preview(
     context: Local<Context>,
     object: Local<Object>,
-    nameLimit: *mut i32,
+    name_limit: *mut i32,
     overflow: *mut bool,
-    privateProperties: *mut vector_unique_ptr_PropertyPreview,
+    private_properties: *mut VectorPropertyPreview,
 ) {
-    rt::local!(mirrors, vector_PrivatePropertyMirror);
-    ValueMirror::getPrivateProperties(mirrors, context, object, /* accessPropertiesOnly */ false);
-    let _mirrors = rt::guard(mirrors);
+    rt::object!(
+        VectorPrivatePropertyMirror,
+        mirrors = ValueMirror::get_private_properties(context, object, /* accessPropertiesOnly */ false)
+    );
     for mirror in
-        rt::each(vector_PrivatePropertyMirror::begin(mirrors).__i_, vector_PrivatePropertyMirror::end(mirrors).__i_)
+        rt::each(VectorPrivatePropertyMirror::begin(mirrors).__i, VectorPrivatePropertyMirror::end(mirrors).__i)
     {
-        let mut propertyPreview = unique_ptr_PropertyPreview::new_157();
-        let _propertyPreview = rt::guard(&raw mut propertyPreview);
+        rt::scoped!(UniquePtrPropertyPreview, property_preview = UniquePtrPropertyPreview::new());
         if (*mirror).value.to_bool() {
-            let this_1 = (*mirror).value.op_arrow() as *const ValueMirror;
-            ((**(this_1 as *const *const ValueMirror_vtable)).buildPropertyPreview)(
-                this_1,
+            let object_2 = (*mirror).value.arrow() as *const ValueMirror;
+            ((**(object_2 as *const *const ValueMirrorVtable)).build_property_preview)(
+                object_2,
                 rt::same_bytes(context),
                 &raw const (*mirror).name,
-                &raw mut propertyPreview,
+                &raw mut property_preview,
             );
         } else {
             {
-                rt::temp!(t_3, PropertyPreview_PropertyPreviewBuilder<0>);
+                rt::temp!(t, PropertyPreviewBuilder<0>);
                 rt::temp!(t_2, String16);
-                rt::temp!(t_4, unique_ptr_PropertyPreview);
-                *t_3.p() = PropertyPreview::create();
-                *t_4.p() = PropertyPreview_PropertyPreviewBuilder::<6>::build(
-                    PropertyPreview_PropertyPreviewBuilder::<2>::setType(
-                        PropertyPreview_PropertyPreviewBuilder::<0>::setName(t_3.live(), &raw const (*mirror).name),
-                        {
-                            String16::ctor_i8_ptr(t_2.p(), *PropertyPreview_TypeEnum_Accessor.p());
-                            t_2.live()
-                        },
-                    ),
-                );
-                unique_ptr_PropertyPreview::op_assign_unique_ptr_PropertyPreview_ref(
-                    &raw mut propertyPreview,
-                    t_4.live(),
-                );
+                rt::temp!(t_3, UniquePtrPropertyPreview);
+                *t.p() = PropertyPreview::create();
+                *t_3.p() = PropertyPreviewBuilder::<6>::build(PropertyPreviewBuilder::<2>::set_type(
+                    PropertyPreviewBuilder::<0>::set_name(t.live(), &raw const (*mirror).name),
+                    {
+                        String16::construct_from_str(t_2.p(), *TYPE_ENUM_ACCESSOR.p());
+                        t_2.live()
+                    },
+                ));
+                UniquePtrPropertyPreview::assign_move::<(), ()>(&raw mut property_preview, t_3.live());
             }
         }
-        if !propertyPreview.to_bool() {
+        if !property_preview.to_bool() {
             continue;
         }
-        if *nameLimit == 0 {
+        if *name_limit == 0 {
             *overflow = true;
             return;
         }
-        *nameLimit = (*nameLimit).wrapping_sub(1);
-        vector_unique_ptr_PropertyPreview::__Cr_emplace_back_T_1091_e9251(privateProperties, &raw mut propertyPreview);
+        *name_limit = (*name_limit).wrapping_sub(1);
+        VectorPropertyPreview::emplace_back_13::<*mut UniquePtrPropertyPreview>(
+            private_properties,
+            &raw mut property_preview,
+        );
     }
 }
 
@@ -3229,868 +3330,789 @@ pub unsafe fn getPrivatePropertiesForPreview(
 pub struct ObjectMirror {
     pub base: ValueMirrorBase,
     pub m_description: String16,
-    pub m_hasSubtype: bool,
+    pub m_has_subtype: bool,
     pub m_subtype: String16,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectMirror_vtable {
-    pub destroy: unsafe fn(*mut ObjectMirror),
-    pub delete: unsafe fn(*mut ObjectMirror),
-    pub buildRemoteObject: unsafe fn(
-        *mut DispatchResponse,
-        *const ObjectMirror,
-        usize,
-        *const WrapOptions,
-        *mut __Cr_unique_ptr_RemoteObject_46b3c,
-    ),
-    pub buildPropertyPreview: unsafe fn(*const ObjectMirror, usize, *const String16, *mut unique_ptr_PropertyPreview),
-    pub buildObjectPreview:
-        unsafe fn(*const ObjectMirror, usize, bool, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub buildEntryPreview: unsafe fn(*const ObjectMirror, usize, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub v8Value: unsafe fn(*const ObjectMirror, *mut Isolate) -> Local<Value>,
-    pub buildDeepSerializedValue: unsafe fn(
-        *mut DispatchResponse,
-        *const ObjectMirror,
-        usize,
-        i32,
-        usize,
-        *mut V8SerializationDuplicateTracker,
-        *mut unique_ptr_DictionaryValue,
-    ),
-}
-
-pub static ObjectMirror_VTABLE: rt::Const<(rt::VTable<ObjectMirror_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ObjectMirror_vtable {
-        destroy: ObjectMirror::dtor,
-        delete: |p0| unsafe {
-            ObjectMirror::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        buildRemoteObject: |p0, p1, p2, p3, p4| unsafe {
-            ObjectMirror::buildRemoteObject(p0, p1, rt::same_bytes(p2), p3, p4)
-        },
-        buildPropertyPreview: |p0, p1, p2, p3| unsafe {
-            ObjectMirror::buildPropertyPreview(p0, rt::same_bytes(p1), p2, p3)
-        },
-        buildObjectPreview: |p0, p1, p2, p3, p4, p5| unsafe {
-            ObjectMirror::buildObjectPreview(p0, rt::same_bytes(p1), p2, p3, p4, p5)
-        },
-        buildEntryPreview: |p0, p1, p2, p3, p4| unsafe {
-            ObjectMirror::buildEntryPreview(p0, rt::same_bytes(p1), p2, p3, p4)
-        },
-        v8Value: |p0, p1| unsafe { ValueMirrorBase::v8Value(p0 as *const ValueMirrorBase, p1) },
-        buildDeepSerializedValue: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-            ObjectMirror::buildDeepSerializedValue(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
-        },
-    },
-},));
-
 impl ObjectMirror {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        String16::dtor(&raw mut (*this).m_subtype);
-        String16::dtor(&raw mut (*this).m_description);
-        ValueMirrorBase::dtor(this as *mut ValueMirrorBase);
+    pub unsafe fn destroy(this: *mut Self) {
+        String16::destroy(&raw mut (*this).m_subtype);
+        String16::destroy(&raw mut (*this).m_description);
+        ValueMirrorBase::destroy(this as *mut ValueMirrorBase);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: Local<Object>, description: *const String16) {
+    pub unsafe fn construct(this: *mut Self, value: Local<Object>, description: *const String16) {
         *(this as *mut ValueMirrorBase) =
-            ValueMirrorBase::new(Isolate::GetCurrent(), Local::<Value>::new_T_373::<Object>(value));
-        (*this).base.base.vptr = &raw const ObjectMirror_VTABLE.0.0.slots as *const rt::Table;
-        String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut (*this).m_description, description);
-        (*this).m_hasSubtype = false;
-        String16::ctor(&raw mut (*this).m_subtype);
+            ValueMirrorBase::new(Isolate::get_current(), Local::<Value>::from_local_object(value));
+        (*this).base.base.vptr = &raw const OBJECT_MIRROR_VTABLE.0.0.slots as *const rt::Table;
+        String16::construct_copy(&raw mut (*this).m_description, description);
+        (*this).m_has_subtype = false;
+        String16::construct(&raw mut (*this).m_subtype);
     }
 
     #[inline]
-    pub unsafe fn ctor_String16_ref(
+    pub unsafe fn construct_with_description(
         this: *mut Self,
         value: Local<Object>,
         subtype: *const String16,
         description: *const String16,
     ) {
         *(this as *mut ValueMirrorBase) =
-            ValueMirrorBase::new(Isolate::GetCurrent(), Local::<Value>::new_T_373::<Object>(value));
-        (*this).base.base.vptr = &raw const ObjectMirror_VTABLE.0.0.slots as *const rt::Table;
-        String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut (*this).m_description, description);
-        (*this).m_hasSubtype = true;
-        String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut (*this).m_subtype, subtype);
+            ValueMirrorBase::new(Isolate::get_current(), Local::<Value>::from_local_object(value));
+        (*this).base.base.vptr = &raw const OBJECT_MIRROR_VTABLE.0.0.slots as *const rt::Table;
+        String16::construct_copy(&raw mut (*this).m_description, description);
+        (*this).m_has_subtype = true;
+        String16::construct_copy(&raw mut (*this).m_subtype, subtype);
     }
 
     #[inline]
-    pub unsafe fn buildRemoteObject(
+    pub unsafe fn build_remote_object(
         ret: *mut DispatchResponse,
         this: *const Self,
         context: Local<Context>,
-        wrapOptions: *const WrapOptions,
-        result: *mut __Cr_unique_ptr_RemoteObject_46b3c,
+        wrap_options: *const WrapOptions,
+        result: *mut UniquePtrRemoteObject_2,
     ) {
-        let isolate = Isolate::GetCurrent();
-        if Isolate::IsExecutionTerminating(isolate) {
+        let isolate = Isolate::get_current();
+        if Isolate::is_execution_terminating(isolate) {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_1.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
-                DispatchResponse::ServerError(ret, t_1.live());
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(
+                    t.p(),
+                    c"Execution was terminated".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
+                DispatchResponse::server_error(ret, t.live());
             }
             return;
         }
-        let value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, isolate).v8_As_const_432_fa655::<Object>();
-        if (*wrapOptions).mode == wrap_mode::kJson {
-            let mut protocolValue = unique_ptr_Value::new_157();
-            let _protocolValue = rt::guard(&raw mut protocolValue);
-            toProtocolValue_Local_Context_Local_Value_unique_ptr_Value_ptr(
-                ret,
-                context,
-                Local::<Value>::new_T_373::<Object>(value),
-                &raw mut protocolValue,
-            );
+        let value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, isolate).as_();
+        if matches!((*wrap_options).mode, WrapMode::Json) {
+            rt::scoped!(UniquePtrValue, protocol_value = UniquePtrValue::new());
+            to_protocol_value_context(ret, context, Local::<Value>::from_local_object(value), &raw mut protocol_value);
             let _response = rt::guard(ret);
-            if !DispatchResponse::IsSuccess(ret) {
+            if !DispatchResponse::is_success(ret) {
                 core::mem::forget(_response);
                 return;
             }
             {
-                rt::temp!(t_3, RemoteObject_RemoteObjectBuilder<0>);
+                rt::temp!(t, RemoteObjectBuilder<0>);
                 rt::temp!(t_2, String16);
-                rt::temp!(t_4, __Cr_unique_ptr_RemoteObject_46b3c);
-                *t_3.p() = RemoteObject::create();
-                *t_4.p() =
-                    RemoteObject_RemoteObjectBuilder::<2>::build(RemoteObject_RemoteObjectBuilder::<2>::setValue(
-                        RemoteObject_RemoteObjectBuilder::<0>::setType(t_3.live(), {
-                            String16::ctor_i8_ptr(t_2.p(), *RemoteObject_TypeEnum_Object.p());
-                            t_2.live()
-                        }),
-                        unique_ptr_Value::new(&raw mut protocolValue),
-                    ));
-                __Cr_unique_ptr_RemoteObject_46b3c::op_assign_unique_ptr_RemoteObject_ref(result, t_4.live());
+                rt::temp!(t_3, UniquePtrRemoteObject_2);
+                *t.p() = RemoteObject::create();
+                *t_3.p() = RemoteObjectBuilder::<2>::build(RemoteObjectBuilder::<2>::set_value(
+                    RemoteObjectBuilder::<0>::set_type(t.live(), {
+                        String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_OBJECT.p());
+                        t_2.live()
+                    }),
+                    UniquePtrValue::new_move(&raw mut protocol_value),
+                ));
+                UniquePtrRemoteObject_2::assign_move::<(), ()>(result, t_3.live());
             }
         } else {
             {
-                rt::temp!(t_7, RemoteObject_RemoteObjectBuilder<0>);
-                rt::temp!(t_5, String16);
-                rt::temp!(t_6, String16);
-                rt::temp!(t_8, __Cr_unique_ptr_RemoteObject_46b3c);
-                *t_7.p() = RemoteObject::create();
-                *t_8.p() = RemoteObject_RemoteObjectBuilder::<2>::build(
-                    RemoteObject_RemoteObjectBuilder::<2>::setDescription(
-                        RemoteObject_RemoteObjectBuilder::<2>::setClassName(
-                            RemoteObject_RemoteObjectBuilder::<0>::setType(t_7.live(), {
-                                String16::ctor_i8_ptr(t_5.p(), *RemoteObject_TypeEnum_Object.p());
-                                t_5.live()
-                            }),
-                            {
-                                constructorNameForObject(t_6.p(), isolate, value);
-                                t_6.live()
-                            },
-                        ),
-                        &raw const (*this).m_description,
+                rt::temp!(t, RemoteObjectBuilder<0>);
+                rt::temp!(t_2, String16);
+                rt::temp!(t_3, String16);
+                rt::temp!(t_4, UniquePtrRemoteObject_2);
+                *t.p() = RemoteObject::create();
+                *t_4.p() = RemoteObjectBuilder::<2>::build(RemoteObjectBuilder::<2>::set_description(
+                    RemoteObjectBuilder::<2>::set_class_name(
+                        RemoteObjectBuilder::<0>::set_type(t.live(), {
+                            String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_OBJECT.p());
+                            t_2.live()
+                        }),
+                        {
+                            constructor_name_for_object(t_3.p(), isolate, value);
+                            t_3.live()
+                        },
                     ),
-                );
-                __Cr_unique_ptr_RemoteObject_46b3c::op_assign_unique_ptr_RemoteObject_ref(result, t_8.live());
+                    &raw const (*this).m_description,
+                ));
+                UniquePtrRemoteObject_2::assign_move::<(), ()>(result, t_4.live());
             }
-            if (*this).m_hasSubtype {
-                RemoteObject::setSubtype((*result).op_arrow(), &raw const (*this).m_subtype);
+            if (*this).m_has_subtype {
+                RemoteObject::set_subtype((*result).arrow(), &raw const (*this).m_subtype);
             }
-            if (*wrapOptions).mode == wrap_mode::kPreview {
-                let mut previewValue = unique_ptr_ObjectPreview::new_157();
-                let _previewValue = rt::guard(&raw mut previewValue);
-                let mut nameLimit: i32 = 5;
-                let mut indexLimit: i32 = 100;
-                Self::buildObjectPreview(
+            if matches!((*wrap_options).mode, WrapMode::Preview) {
+                rt::scoped!(UniquePtrObjectPreview, preview_value = UniquePtrObjectPreview::new());
+                let mut name_limit: i32 = 5;
+                let mut index_limit: i32 = 100;
+                Self::build_object_preview(
                     this,
                     context,
                     false,
-                    &raw mut nameLimit,
-                    &raw mut indexLimit,
-                    &raw mut previewValue,
+                    &raw mut name_limit,
+                    &raw mut index_limit,
+                    &raw mut preview_value,
                 );
-                if Isolate::IsExecutionTerminating(isolate) {
+                if Isolate::is_execution_terminating(isolate) {
                     {
-                        rt::temp!(t_9, basic_string<i8>);
-                        <basic_string<i8>>::ctor_0(
-                            t_9.p(),
+                        rt::temp!(t, basic_string<i8>);
+                        <basic_string<i8>>::construct_with_s(
+                            t.p(),
                             c"Execution was terminated".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         );
-                        DispatchResponse::ServerError(ret, t_9.live());
+                        DispatchResponse::server_error(ret, t.live());
                     }
                     return;
                 }
-                RemoteObject::setPreview((*result).op_arrow(), unique_ptr_ObjectPreview::new(&raw mut previewValue));
+                RemoteObject::set_preview((*result).arrow(), UniquePtrObjectPreview::new_move(&raw mut preview_value));
             }
         }
-        DispatchResponse::Success(ret);
+        DispatchResponse::success(ret);
     }
 
     #[inline]
-    pub unsafe fn buildObjectPreview(
+    pub unsafe fn build_object_preview(
         this: *const Self,
         context: Local<Context>,
-        generatePreviewForTable: bool,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
-        result: *mut unique_ptr_ObjectPreview,
+        generate_preview_for_table: bool,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
+        result: *mut UniquePtrObjectPreview,
     ) {
         // forEntry
-        Self::buildObjectPreviewInternal(this, context, false, generatePreviewForTable, nameLimit, indexLimit, result);
-    }
-
-    #[inline]
-    pub unsafe fn buildEntryPreview(
-        this: *const Self,
-        context: Local<Context>,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
-        result: *mut unique_ptr_ObjectPreview,
-    ) {
-        // forEntry
-        // generatePreviewForTable
-        Self::buildObjectPreviewInternal(this, context, true, false, nameLimit, indexLimit, result);
-    }
-
-    #[inline]
-    pub unsafe fn buildPropertyPreview(
-        this: *const Self,
-        context: Local<Context>,
-        name: *const String16,
-        result: *mut unique_ptr_PropertyPreview,
-    ) {
-        {
-            rt::temp!(t_4, PropertyPreview_PropertyPreviewBuilder<0>);
-            rt::temp!(t_1, String16);
-            rt::temp!(t_3, String16);
-            rt::temp!(t_2, String16);
-            rt::temp!(t_5, unique_ptr_PropertyPreview);
-            *t_4.p() = PropertyPreview::create();
-            *t_5.p() = PropertyPreview_PropertyPreviewBuilder::<6>::build(
-                PropertyPreview_PropertyPreviewBuilder::<6>::setValue(
-                    PropertyPreview_PropertyPreviewBuilder::<2>::setType(
-                        PropertyPreview_PropertyPreviewBuilder::<0>::setName(t_4.live(), name),
-                        {
-                            String16::ctor_i8_ptr(t_1.p(), *RemoteObject_TypeEnum_Object.p());
-                            t_1.live()
-                        },
-                    ),
-                    {
-                        abbreviateString(
-                            t_2.p(),
-                            &raw const (*this).m_description,
-                            if String16::op_eq(&raw const (*this).m_subtype, {
-                                String16::ctor_i8_ptr(t_3.p(), *RemoteObject_SubtypeEnum_Regexp.p());
-                                t_3.live()
-                            }) {
-                                kMiddle
-                            } else {
-                                kEnd
-                            },
-                        );
-                        t_2.live()
-                    },
-                ),
-            );
-            unique_ptr_PropertyPreview::op_assign_unique_ptr_PropertyPreview_ref(result, t_5.live());
-        }
-        if (*this).m_hasSubtype {
-            PropertyPreview::setSubtype((*result).op_arrow(), &raw const (*this).m_subtype);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn buildDeepSerializedValue(
-        ret: *mut DispatchResponse,
-        this: *const Self,
-        context: Local<Context>,
-        maxDepth: i32,
-        additionalParameters: Local<Object>,
-        duplicateTracker: *mut V8SerializationDuplicateTracker,
-        result: *mut unique_ptr_DictionaryValue,
-    ) {
-        V8DeepSerializer::serializeV8Value_Local_Value(
-            ret,
-            ValueMirrorBase::v8Value(this as *const ValueMirrorBase, Isolate::GetCurrent()),
+        Self::build_object_preview_internal(
+            this,
             context,
-            maxDepth,
-            additionalParameters,
-            duplicateTracker,
+            false,
+            generate_preview_for_table,
+            name_limit,
+            index_limit,
             result,
         );
     }
 
     #[inline]
-    pub unsafe fn buildObjectPreviewInternal(
+    pub unsafe fn build_entry_preview(
         this: *const Self,
         context: Local<Context>,
-        forEntry: bool,
-        generatePreviewForTable: bool,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
-        result: *mut unique_ptr_ObjectPreview,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
+        result: *mut UniquePtrObjectPreview,
+    ) {
+        // forEntry
+        // generatePreviewForTable
+        Self::build_object_preview_internal(this, context, true, false, name_limit, index_limit, result);
+    }
+
+    #[inline]
+    pub unsafe fn build_property_preview(
+        this: *const Self,
+        context: Local<Context>,
+        name: *const String16,
+        result: *mut UniquePtrPropertyPreview,
+    ) {
+        {
+            rt::temp!(t, PropertyPreviewBuilder<0>);
+            rt::temp!(t_4, String16);
+            rt::temp!(t_3, String16);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_5, UniquePtrPropertyPreview);
+            *t.p() = PropertyPreview::create();
+            *t_5.p() = PropertyPreviewBuilder::<6>::build(PropertyPreviewBuilder::<6>::set_value(
+                PropertyPreviewBuilder::<2>::set_type(PropertyPreviewBuilder::<0>::set_name(t.live(), name), {
+                    String16::construct_from_str(t_4.p(), *REMOTE_OBJECT_TYPE_ENUM_OBJECT.p());
+                    t_4.live()
+                }),
+                {
+                    abbreviate_string(
+                        t_2.p(),
+                        &raw const (*this).m_description,
+                        if String16::eq(&raw const (*this).m_subtype, {
+                            String16::construct_from_str(t_3.p(), *SUBTYPE_ENUM_REGEXP.p());
+                            t_3.live()
+                        }) {
+                            AbbreviateMode::Middle
+                        } else {
+                            AbbreviateMode::End
+                        },
+                    );
+                    t_2.live()
+                },
+            ));
+            UniquePtrPropertyPreview::assign_move::<(), ()>(result, t_5.live());
+        }
+        if (*this).m_has_subtype {
+            PropertyPreview::set_subtype((*result).arrow(), &raw const (*this).m_subtype);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn build_deep_serialized_value(
+        ret: *mut DispatchResponse,
+        this: *const Self,
+        context: Local<Context>,
+        max_depth: i32,
+        additional_parameters: Local<Object>,
+        duplicate_tracker: *mut V8SerializationDuplicateTracker,
+        result: *mut UniquePtrDictionaryValue,
+    ) {
+        V8DeepSerializer::serialize_v8_value_value(
+            ret,
+            ValueMirrorBase::v8_value(this as *const ValueMirrorBase, Isolate::get_current()),
+            context,
+            max_depth,
+            additional_parameters,
+            duplicate_tracker,
+            result,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn build_object_preview_internal(
+        this: *const Self,
+        context: Local<Context>,
+        for_entry: bool,
+        generate_preview_for_table: bool,
+        name_limit: *mut i32,
+        index_limit: *mut i32,
+        result: *mut UniquePtrObjectPreview,
     ) {
         // Building the preview can run JavaScript (e.g. getters on Error objects),
         // which might terminate execution. Don't call into V8 anymore in that case,
         // since the next V8 API call would clear the pending termination exception.
-        let isolate = Isolate::GetCurrent();
-        if Isolate::IsExecutionTerminating(isolate) {
+        let isolate = Isolate::get_current();
+        if Isolate::is_execution_terminating(isolate) {
             return;
         }
-        let mut properties =
-            make_unique_T_712::<vector_unique_ptr_PropertyPreview>(vector_unique_ptr_PropertyPreview::new());
-        let _properties = rt::guard(&raw mut properties);
-        let mut entriesPreview = unique_ptr_vector_unique_ptr_EntryPreview::new_157();
-        let _entriesPreview = rt::guard(&raw mut entriesPreview);
+        rt::scoped!(
+            UniquePtrPropertyPreviewUniquePtrVector,
+            properties = make_unique::<VectorPropertyPreview>(VectorPropertyPreview::new())
+        );
+        rt::scoped!(
+            UniquePtrEntryPreviewUniquePtrVector,
+            entries_preview = UniquePtrEntryPreviewUniquePtrVector::new()
+        );
         let mut overflow = false;
-        let mut value = ValueMirrorBase::v8Value(this as *const ValueMirrorBase, isolate);
-        while Value::IsProxy(Local::<Value>::op_arrow(&raw const value)) {
-            value = Proxy::GetTarget(Local::<Proxy>::op_arrow(&value.v8_As_const_432_fa655::<Proxy>()));
+        let mut value = ValueMirrorBase::v8_value(this as *const ValueMirrorBase, isolate);
+        while Value::is_proxy(Local::<Value>::arrow(&raw const value)) {
+            value = Proxy::get_target(Local::<Proxy>::arrow(&value.as_proxy()));
         }
-        if Value::IsObject(Local::<Value>::op_arrow(&raw const value))
-            && !Value::IsProxy(Local::<Value>::op_arrow(&raw const value))
+        if Value::is_object(Local::<Value>::arrow(&raw const value))
+            && !Value::is_proxy(Local::<Value>::arrow(&raw const value))
         {
-            let objectForPreview = value.v8_As_const_432_fa655::<Object>();
-            let mut internalProperties = vector_InternalPropertyMirror::new();
-            let _internalProperties = rt::guard(&raw mut internalProperties);
-            getInternalPropertiesForPreview(
+            let object_for_preview = value.as_();
+            rt::scoped!(VectorInternalPropertyMirror, internal_properties = VectorInternalPropertyMirror::new());
+            get_internal_properties_for_preview(
                 context,
-                objectForPreview,
-                nameLimit,
+                object_for_preview,
+                name_limit,
                 &raw mut overflow,
-                &raw mut internalProperties,
+                &raw mut internal_properties,
             );
-            if Isolate::IsExecutionTerminating(isolate) {
+            if Isolate::is_execution_terminating(isolate) {
                 return;
             }
             let mut i: usize = 0;
-            while i < vector_InternalPropertyMirror::size(&raw const internalProperties) {
+            while i < VectorInternalPropertyMirror::size(&raw const internal_properties) {
                 {
-                    let mut propertyPreview = unique_ptr_PropertyPreview::new_157();
-                    let _propertyPreview = rt::guard(&raw mut propertyPreview);
-                    let this_1 = (*vector_InternalPropertyMirror::op_index(&raw mut internalProperties, i))
-                        .value
-                        .op_arrow() as *const ValueMirror;
-                    ((**(this_1 as *const *const ValueMirror_vtable)).buildPropertyPreview)(
-                        this_1,
+                    rt::scoped!(UniquePtrPropertyPreview, property_preview = UniquePtrPropertyPreview::new());
+                    let object = (*VectorInternalPropertyMirror::index(&raw mut internal_properties, i)).value.arrow()
+                        as *const ValueMirror;
+                    ((**(object as *const *const ValueMirrorVtable)).build_property_preview)(
+                        object,
                         rt::same_bytes(context),
-                        &raw const (*vector_InternalPropertyMirror::op_index(&raw mut internalProperties, i)).name,
-                        &raw mut propertyPreview,
+                        &raw const (*VectorInternalPropertyMirror::index(&raw mut internal_properties, i)).name,
+                        &raw mut property_preview,
                     );
-                    if propertyPreview.to_bool() {
-                        vector_unique_ptr_PropertyPreview::__Cr_emplace_back_T_1091_e9251(
-                            properties.op_arrow(),
-                            &raw mut propertyPreview,
+                    if property_preview.to_bool() {
+                        VectorPropertyPreview::emplace_back_13::<*mut UniquePtrPropertyPreview>(
+                            properties.arrow(),
+                            &raw mut property_preview,
                         );
                     }
                 }
                 i += 1;
             }
-            getPrivatePropertiesForPreview(context, objectForPreview, nameLimit, &raw mut overflow, properties.get());
-            if Isolate::IsExecutionTerminating(isolate) {
+            get_private_properties_for_preview(
+                context,
+                object_for_preview,
+                name_limit,
+                &raw mut overflow,
+                properties.get(),
+            );
+            if Isolate::is_execution_terminating(isolate) {
                 return;
             }
-            let mut mirrors = vector_PropertyMirror::new();
-            let _mirrors = rt::guard(&raw mut mirrors);
-            if getPropertiesForPreview(
+            rt::scoped!(VectorPropertyMirror, mirrors = VectorPropertyMirror::new());
+            if get_properties_for_preview(
                 context,
-                objectForPreview,
-                nameLimit,
-                indexLimit,
+                object_for_preview,
+                name_limit,
+                index_limit,
                 &raw mut overflow,
                 &raw mut mirrors,
             ) {
                 let mut i: usize = 0;
-                while i < vector_PropertyMirror::size(&raw const mirrors) {
+                while i < VectorPropertyMirror::size(&raw const mirrors) {
                     {
-                        let mut preview = unique_ptr_PropertyPreview::new_157();
-                        let _preview = rt::guard(&raw mut preview);
-                        let mut valuePreview = unique_ptr_ObjectPreview::new_157();
-                        let _valuePreview = rt::guard(&raw mut valuePreview);
-                        if (*vector_PropertyMirror::op_index(&raw mut mirrors, i)).value.to_bool() {
-                            let this_2 = (*vector_PropertyMirror::op_index(&raw mut mirrors, i)).value.op_arrow()
-                                as *const ValueMirror;
-                            ((**(this_2 as *const *const ValueMirror_vtable)).buildPropertyPreview)(
-                                this_2,
+                        rt::scoped!(UniquePtrPropertyPreview, preview = UniquePtrPropertyPreview::new());
+                        rt::scoped!(UniquePtrObjectPreview, value_preview = UniquePtrObjectPreview::new());
+                        if (*VectorPropertyMirror::index(&raw mut mirrors, i)).value.to_bool() {
+                            let object =
+                                (*VectorPropertyMirror::index(&raw mut mirrors, i)).value.arrow() as *const ValueMirror;
+                            ((**(object as *const *const ValueMirrorVtable)).build_property_preview)(
+                                object,
                                 rt::same_bytes(context),
-                                &raw const (*vector_PropertyMirror::op_index(&raw mut mirrors, i)).name,
+                                &raw const (*VectorPropertyMirror::index(&raw mut mirrors, i)).name,
                                 &raw mut preview,
                             );
-                            if generatePreviewForTable {
-                                let mut tableLimit: i32 = 1000;
-                                let this_3 = (*vector_PropertyMirror::op_index(&raw mut mirrors, i)).value.op_arrow()
+                            if generate_preview_for_table {
+                                let mut table_limit: i32 = 1000;
+                                let object_2 = (*VectorPropertyMirror::index(&raw mut mirrors, i)).value.arrow()
                                     as *const ValueMirror;
-                                ((**(this_3 as *const *const ValueMirror_vtable)).buildObjectPreview)(
-                                    this_3,
+                                ((**(object_2 as *const *const ValueMirrorVtable)).build_object_preview)(
+                                    object_2,
                                     rt::same_bytes(context),
                                     false,
-                                    &raw mut tableLimit,
-                                    &raw mut tableLimit,
-                                    &raw mut valuePreview,
+                                    &raw mut table_limit,
+                                    &raw mut table_limit,
+                                    &raw mut value_preview,
                                 );
                             }
                         } else {
                             {
-                                rt::temp!(t_5, PropertyPreview_PropertyPreviewBuilder<0>);
-                                rt::temp!(t_4, String16);
-                                rt::temp!(t_6, unique_ptr_PropertyPreview);
-                                *t_5.p() = PropertyPreview::create();
-                                *t_6.p() = PropertyPreview_PropertyPreviewBuilder::<6>::build(
-                                    PropertyPreview_PropertyPreviewBuilder::<2>::setType(
-                                        PropertyPreview_PropertyPreviewBuilder::<0>::setName(
-                                            t_5.live(),
-                                            &raw const (*vector_PropertyMirror::op_index(&raw mut mirrors, i)).name,
-                                        ),
-                                        {
-                                            String16::ctor_i8_ptr(t_4.p(), *PropertyPreview_TypeEnum_Accessor.p());
-                                            t_4.live()
-                                        },
+                                rt::temp!(t, PropertyPreviewBuilder<0>);
+                                rt::temp!(t_2, String16);
+                                rt::temp!(t_3, UniquePtrPropertyPreview);
+                                *t.p() = PropertyPreview::create();
+                                *t_3.p() = PropertyPreviewBuilder::<6>::build(PropertyPreviewBuilder::<2>::set_type(
+                                    PropertyPreviewBuilder::<0>::set_name(
+                                        t.live(),
+                                        &raw const (*VectorPropertyMirror::index(&raw mut mirrors, i)).name,
                                     ),
-                                );
-                                unique_ptr_PropertyPreview::op_assign_unique_ptr_PropertyPreview_ref(
-                                    &raw mut preview,
-                                    t_6.live(),
-                                );
+                                    {
+                                        String16::construct_from_str(t_2.p(), *TYPE_ENUM_ACCESSOR.p());
+                                        t_2.live()
+                                    },
+                                ));
+                                UniquePtrPropertyPreview::assign_move::<(), ()>(&raw mut preview, t_3.live());
                             }
                         }
-                        if valuePreview.to_bool() {
-                            PropertyPreview::setValuePreview(
-                                preview.op_arrow(),
-                                unique_ptr_ObjectPreview::new(&raw mut valuePreview),
+                        if value_preview.to_bool() {
+                            PropertyPreview::set_value_preview(
+                                preview.arrow(),
+                                UniquePtrObjectPreview::new_move(&raw mut value_preview),
                             );
                         }
-                        vector_unique_ptr_PropertyPreview::__Cr_emplace_back_T_1091_e9251(
-                            properties.op_arrow(),
+                        VectorPropertyPreview::emplace_back_13::<*mut UniquePtrPropertyPreview>(
+                            properties.arrow(),
                             &raw mut preview,
                         );
                     }
                     i += 1;
                 }
             }
-            if Isolate::IsExecutionTerminating(isolate) {
+            if Isolate::is_execution_terminating(isolate) {
                 return;
             }
-            let mut entries = vector_EntryMirror::new();
-            let _entries = rt::guard(&raw mut entries);
-            if EntryMirror::getEntries(context, objectForPreview, 5, &raw mut overflow, &raw mut entries) {
-                if forEntry {
+            rt::scoped!(VectorEntryMirror, entries = VectorEntryMirror::new());
+            if EntryMirror::get_entries(context, object_for_preview, 5, &raw mut overflow, &raw mut entries) {
+                if for_entry {
                     overflow = true;
                 } else {
-                    unique_ptr_vector_unique_ptr_EntryPreview::op_assign_unique_ptr_vector_unique_ptr_EntryPreview_ref(
-                        &raw mut entriesPreview,
-                        &mut rt::scoped(make_unique_T_712::<vector_unique_ptr_EntryPreview>(
-                            vector_unique_ptr_EntryPreview::new(),
-                        ))
-                        .0,
+                    UniquePtrEntryPreviewUniquePtrVector::assign_move_vector_unique_ptr_move(
+                        &raw mut entries_preview,
+                        &mut rt::scoped(make_unique::<VectorEntryPreview>(VectorEntryPreview::new())).0,
                     );
                     for entry in rt::each(
-                        vector_EntryMirror::begin(&raw mut entries).__i_,
-                        vector_EntryMirror::end(&raw mut entries).__i_,
+                        VectorEntryMirror::begin(&raw mut entries).__i,
+                        VectorEntryMirror::end(&raw mut entries).__i,
                     ) {
-                        let mut valuePreview = unique_ptr_ObjectPreview::new_157();
-                        let _valuePreview_2 = rt::guard(&raw mut valuePreview);
-                        let this_7 = (*entry).value.op_arrow() as *const ValueMirror;
-                        ((**(this_7 as *const *const ValueMirror_vtable)).buildEntryPreview)(
-                            this_7,
+                        rt::scoped!(UniquePtrObjectPreview, value_preview = UniquePtrObjectPreview::new());
+                        let object = (*entry).value.arrow() as *const ValueMirror;
+                        ((**(object as *const *const ValueMirrorVtable)).build_entry_preview)(
+                            object,
                             rt::same_bytes(context),
-                            nameLimit,
-                            indexLimit,
-                            &raw mut valuePreview,
+                            name_limit,
+                            index_limit,
+                            &raw mut value_preview,
                         );
-                        if !valuePreview.to_bool() {
+                        if !value_preview.to_bool() {
                             continue;
                         }
-                        let mut keyPreview = unique_ptr_ObjectPreview::new_157();
-                        let _keyPreview = rt::guard(&raw mut keyPreview);
+                        rt::scoped!(UniquePtrObjectPreview, key_preview = UniquePtrObjectPreview::new());
                         if (*entry).key.to_bool() {
-                            let this_8 = (*entry).key.op_arrow() as *const ValueMirror;
-                            ((**(this_8 as *const *const ValueMirror_vtable)).buildEntryPreview)(
-                                this_8,
+                            let object_2 = (*entry).key.arrow() as *const ValueMirror;
+                            ((**(object_2 as *const *const ValueMirrorVtable)).build_entry_preview)(
+                                object_2,
                                 rt::same_bytes(context),
-                                nameLimit,
-                                indexLimit,
-                                &raw mut keyPreview,
+                                name_limit,
+                                index_limit,
+                                &raw mut key_preview,
                             );
-                            if !keyPreview.to_bool() {
+                            if !key_preview.to_bool() {
                                 continue;
                             }
                         }
-                        let mut entryPreview = EntryPreview_EntryPreviewBuilder::<2>::build(
-                            EntryPreview_EntryPreviewBuilder::<0>::setValue(
+                        rt::scoped!(
+                            UniquePtrEntryPreview,
+                            entry_preview = EntryPreviewBuilder::<2>::build(EntryPreviewBuilder::<0>::set_value(
                                 &mut rt::scoped(EntryPreview::create()).0,
-                                unique_ptr_ObjectPreview::new(&raw mut valuePreview),
-                            ),
+                                UniquePtrObjectPreview::new_move(&raw mut value_preview)
+                            ))
                         );
-                        let _entryPreview = rt::guard(&raw mut entryPreview);
-                        if keyPreview.to_bool() {
-                            EntryPreview::setKey(
-                                entryPreview.op_arrow(),
-                                unique_ptr_ObjectPreview::new(&raw mut keyPreview),
+                        if key_preview.to_bool() {
+                            EntryPreview::set_key(
+                                entry_preview.arrow(),
+                                UniquePtrObjectPreview::new_move(&raw mut key_preview),
                             );
                         }
-                        vector_unique_ptr_EntryPreview::__Cr_emplace_back_T_1091_e9251(
-                            entriesPreview.op_arrow(),
-                            &raw mut entryPreview,
+                        VectorEntryPreview::emplace_back_13::<*mut UniquePtrEntryPreview>(
+                            entries_preview.arrow(),
+                            &raw mut entry_preview,
                         );
                     }
                 }
             }
-            if Isolate::IsExecutionTerminating(isolate) {
+            if Isolate::is_execution_terminating(isolate) {
                 return;
             }
         }
         {
-            rt::temp!(t_10, ObjectPreview_ObjectPreviewBuilder<0>);
-            rt::temp!(t_9, String16);
-            rt::temp!(t_11, unique_ptr_ObjectPreview);
-            *t_10.p() = ObjectPreview::create();
-            *t_11.p() = ObjectPreview_ObjectPreviewBuilder::<14>::build(
-                ObjectPreview_ObjectPreviewBuilder::<6>::setProperties(
-                    ObjectPreview_ObjectPreviewBuilder::<2>::setOverflow(
-                        ObjectPreview_ObjectPreviewBuilder::<2>::setDescription(
-                            ObjectPreview_ObjectPreviewBuilder::<0>::setType(t_10.live(), {
-                                String16::ctor_i8_ptr(t_9.p(), *RemoteObject_TypeEnum_Object.p());
-                                t_9.live()
-                            }),
-                            &raw const (*this).m_description,
-                        ),
-                        overflow,
+            rt::temp!(t, ObjectPreviewBuilder<0>);
+            rt::temp!(t_2, String16);
+            rt::temp!(t_3, UniquePtrObjectPreview);
+            *t.p() = ObjectPreview::create();
+            *t_3.p() = ObjectPreviewBuilder::<14>::build(ObjectPreviewBuilder::<6>::set_properties(
+                ObjectPreviewBuilder::<2>::set_overflow(
+                    ObjectPreviewBuilder::<2>::set_description(
+                        ObjectPreviewBuilder::<0>::set_type(t.live(), {
+                            String16::construct_from_str(t_2.p(), *REMOTE_OBJECT_TYPE_ENUM_OBJECT.p());
+                            t_2.live()
+                        }),
+                        &raw const (*this).m_description,
                     ),
-                    unique_ptr_1129::new(&raw mut properties),
+                    overflow,
                 ),
-            );
-            unique_ptr_ObjectPreview::op_assign_unique_ptr_ObjectPreview_ref(result, t_11.live());
+                UniquePtrPropertyPreviewUniquePtrVector::new_move(&raw mut properties),
+            ));
+            UniquePtrObjectPreview::assign_move::<(), ()>(result, t_3.live());
         }
-        if (*this).m_hasSubtype {
-            ObjectPreview::setSubtype((*result).op_arrow(), &raw const (*this).m_subtype);
+        if (*this).m_has_subtype {
+            ObjectPreview::set_subtype((*result).arrow(), &raw const (*this).m_subtype);
         }
-        if entriesPreview.to_bool() {
-            ObjectPreview::setEntries(
-                (*result).op_arrow(),
-                unique_ptr_vector_unique_ptr_EntryPreview::new(&raw mut entriesPreview),
+        if entries_preview.to_bool() {
+            ObjectPreview::set_entries(
+                (*result).arrow(),
+                UniquePtrEntryPreviewUniquePtrVector::new_move(&raw mut entries_preview),
             );
         }
     }
 }
 
-pub unsafe fn nativeGetterCallback(info: *const FunctionCallbackInfo<Value>) {
-    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectMirrorVtable {
+    pub destroy: unsafe fn(*mut ObjectMirror),
+    pub delete: unsafe fn(*mut ObjectMirror),
+    pub build_remote_object:
+        unsafe fn(*mut DispatchResponse, *const ObjectMirror, usize, *const WrapOptions, *mut UniquePtrRemoteObject_2),
+    pub build_property_preview: unsafe fn(*const ObjectMirror, usize, *const String16, *mut UniquePtrPropertyPreview),
+    pub build_object_preview:
+        unsafe fn(*const ObjectMirror, usize, bool, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub build_entry_preview: unsafe fn(*const ObjectMirror, usize, *mut i32, *mut i32, *mut UniquePtrObjectPreview),
+    pub v8_value: unsafe fn(*const ObjectMirror, *mut Isolate) -> Local<Value>,
+    pub build_deep_serialized_value: unsafe fn(
+        *mut DispatchResponse,
+        *const ObjectMirror,
+        usize,
+        i32,
+        usize,
+        *mut V8SerializationDuplicateTracker,
+        *mut UniquePtrDictionaryValue,
+    ),
+}
+
+pub static OBJECT_MIRROR_VTABLE: rt::Const<(rt::VTable<ObjectMirrorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ObjectMirrorVtable {
+        destroy: ObjectMirror::destroy,
+        delete: |p0| unsafe {
+            ObjectMirror::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        build_remote_object: |p0, p1, p2, p3, p4| unsafe {
+            ObjectMirror::build_remote_object(p0, p1, rt::same_bytes(p2), p3, p4)
+        },
+        build_property_preview: |p0, p1, p2, p3| unsafe {
+            ObjectMirror::build_property_preview(p0, rt::same_bytes(p1), p2, p3)
+        },
+        build_object_preview: |p0, p1, p2, p3, p4, p5| unsafe {
+            ObjectMirror::build_object_preview(p0, rt::same_bytes(p1), p2, p3, p4, p5)
+        },
+        build_entry_preview: |p0, p1, p2, p3, p4| unsafe {
+            ObjectMirror::build_entry_preview(p0, rt::same_bytes(p1), p2, p3, p4)
+        },
+        v8_value: |p0, p1| unsafe { ValueMirrorBase::v8_value(p0 as *const ValueMirrorBase, p1) },
+        build_deep_serialized_value: |p0, p1, p2, p3, p4, p5, p6| unsafe {
+            ObjectMirror::build_deep_serialized_value(p0, p1, rt::same_bytes(p2), p3, rt::same_bytes(p4), p5, p6)
+        },
+    },
+},));
+
+pub unsafe fn native_getter_callback(info: *const FunctionCallbackInfo<Value>) {
+    let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
     let mut name = Local::<Value>::new();
     let mut object = Local::<Value>::new();
     {
-        rt::local!(throwJs, Isolate_DisallowJavascriptExecutionScope);
-        Isolate_DisallowJavascriptExecutionScope::ctor(
-            throwJs,
-            isolate,
-            Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
-        );
-        let _throwJs = rt::guard(throwJs);
-        let data = FunctionCallbackInfo::<Value>::DataV2::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info)
-        .v8_As_const_432_fa655::<Value>()
-        .v8_As_const_432_fa655::<Array>();
-        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::Get(Local::<Array>::op_arrow(&raw const data) as *mut Object, context, 0),
+        rt::object!(throw_js = DisallowJavascriptExecutionScope::construct(isolate, OnFailure::THROW_ON_FAILURE));
+        let data = FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_array();
+        if !MaybeLocal::<Value>::to_local(
+            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 0),
             &raw mut name,
         ) {
             return;
         }
-        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::Get(Local::<Array>::op_arrow(&raw const data) as *mut Object, context, 1),
+        if !MaybeLocal::<Value>::to_local(
+            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 1),
             &raw mut object,
-        ) || !Value::IsObject(Local::<Value>::op_arrow(&raw const object))
+        ) || !Value::is_object(Local::<Value>::arrow(&raw const object))
         {
             return;
         }
     }
     let mut value = Local::<Value>::new();
-    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-        &Object::Get_Local_Context_Local_Value(
-            Local::<Object>::op_arrow(&object.v8_As_const_432_fa655::<Object>()),
-            context,
-            name,
-        ),
+    if !MaybeLocal::<Value>::to_local(
+        &Object::get(Local::<Object>::arrow(&object.as_()), context, name),
         &raw mut value,
     ) {
         return;
     }
-    ReturnValue::<Value>::Set_T::<Value>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        value,
-    );
+    ReturnValue::<Value>::set_local::<Value>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), value);
 }
 
-pub unsafe fn createNativeGetter(
+pub unsafe fn create_native_getter(
     context: Local<Context>,
     object: Local<Value>,
     name: Local<Name>,
-) -> unique_ptr_ValueMirror {
-    let isolate = Isolate::GetCurrent();
-    rt::local!(tryCatch, TryCatch);
-    TryCatch::ctor(tryCatch, isolate);
-    let _tryCatch = rt::guard(tryCatch);
-    let data = Array::New(isolate, 2);
-    if createDataProperty(context, data, 0, Local::<Value>::new_T_373::<Name>(name)).v8_IsNothing_const_179c1() {
-        return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+) -> UniquePtrValueMirror {
+    let isolate = Isolate::get_current();
+    rt::object!(try_catch = TryCatch::construct(isolate));
+    let data = Array::make(isolate, 2);
+    if create_data_property_array(context, data, 0, Local::<Value>::from_local_name(name)).is_nothing() {
+        return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
-    if createDataProperty(context, data, 1, object).v8_IsNothing_const_179c1() {
-        return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+    if create_data_property_array(context, data, 1, object).is_nothing() {
+        return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
     let mut function = Local::<Function>::new();
-    if !MaybeLocal::<Function>::v8_ToLocal_T_const_756_2b9e9(
-        &Function::New(
+    if !MaybeLocal::<Function>::to_local(
+        &Function::make(
             context,
-            Some(nativeGetterCallback),
-            Local::<Data>::new_T_373::<Array>(data),
+            Some(native_getter_callback),
+            Local::<Data>::from_local_array(data),
             0,
-            constructor_behavior::kThrow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Throw,
+            SideEffectType::HasSideEffect,
         ),
         &raw mut function,
     ) {
-        return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
-    ValueMirror::create(context, Local::<Value>::new_T_373::<Function>(function))
+    ValueMirror::create(context, Local::<Value>::from_local_function(function))
 }
 
-pub unsafe fn nativeSetterCallback(info: *const FunctionCallbackInfo<Value>) {
-    if FunctionCallbackInfo::<Value>::Length(info) < 1 {
+pub unsafe fn native_setter_callback(info: *const FunctionCallbackInfo<Value>) {
+    if FunctionCallbackInfo::<Value>::length(info) < 1 {
         return;
     }
-    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
+    let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
     let mut name = Local::<Value>::new();
     let mut object = Local::<Value>::new();
     {
-        rt::local!(throwJs, Isolate_DisallowJavascriptExecutionScope);
-        Isolate_DisallowJavascriptExecutionScope::ctor(
-            throwJs,
-            isolate,
-            Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
-        );
-        let _throwJs = rt::guard(throwJs);
-        let data = FunctionCallbackInfo::<Value>::DataV2::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info)
-        .v8_As_const_432_fa655::<Value>()
-        .v8_As_const_432_fa655::<Array>();
-        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::Get(Local::<Array>::op_arrow(&raw const data) as *mut Object, context, 0),
+        rt::object!(throw_js = DisallowJavascriptExecutionScope::construct(isolate, OnFailure::THROW_ON_FAILURE));
+        let data = FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_array();
+        if !MaybeLocal::<Value>::to_local(
+            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 0),
             &raw mut name,
         ) {
             return;
         }
-        if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::Get(Local::<Array>::op_arrow(&raw const data) as *mut Object, context, 1),
+        if !MaybeLocal::<Value>::to_local(
+            &Object::get_u32(Local::<Array>::arrow(&raw const data) as *mut Object, context, 1),
             &raw mut object,
-        ) || !Value::IsObject(Local::<Value>::op_arrow(&raw const object))
+        ) || !Value::is_object(Local::<Value>::arrow(&raw const object))
         {
             return;
         }
     }
-    if !Object::Set_Local_Context_Local_Value_Local_Value(
-        Local::<Object>::op_arrow(&object.v8_As_const_432_fa655::<Object>()),
-        context,
-        name,
-        FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 0),
-    )
-    .v8_IsNothing_const_179c1()
+    if !Object::set(Local::<Object>::arrow(&object.as_()), context, name, FunctionCallbackInfo::<Value>::index(info, 0))
+        .is_nothing()
     {}
 }
 
-pub unsafe fn createNativeSetter(
+pub unsafe fn create_native_setter(
     context: Local<Context>,
     object: Local<Value>,
     name: Local<Name>,
-) -> unique_ptr_ValueMirror {
-    let isolate = Isolate::GetCurrent();
-    rt::local!(tryCatch, TryCatch);
-    TryCatch::ctor(tryCatch, isolate);
-    let _tryCatch = rt::guard(tryCatch);
-    let data = Array::New(isolate, 2);
-    if createDataProperty(context, data, 0, Local::<Value>::new_T_373::<Name>(name)).v8_IsNothing_const_179c1() {
-        return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+) -> UniquePtrValueMirror {
+    let isolate = Isolate::get_current();
+    rt::object!(try_catch = TryCatch::construct(isolate));
+    let data = Array::make(isolate, 2);
+    if create_data_property_array(context, data, 0, Local::<Value>::from_local_name(name)).is_nothing() {
+        return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
-    if createDataProperty(context, data, 1, object).v8_IsNothing_const_179c1() {
-        return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+    if create_data_property_array(context, data, 1, object).is_nothing() {
+        return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
     let mut function = Local::<Function>::new();
-    if !MaybeLocal::<Function>::v8_ToLocal_T_const_756_2b9e9(
-        &Function::New(
+    if !MaybeLocal::<Function>::to_local(
+        &Function::make(
             context,
-            Some(nativeSetterCallback),
-            Local::<Data>::new_T_373::<Array>(data),
+            Some(native_setter_callback),
+            Local::<Data>::from_local_array(data),
             1,
-            constructor_behavior::kThrow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Throw,
+            SideEffectType::HasSideEffect,
         ),
         &raw mut function,
     ) {
-        return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
-    ValueMirror::create(context, Local::<Value>::new_T_373::<Function>(function))
+    ValueMirror::create(context, Local::<Value>::from_local_function(function))
 }
 
-pub unsafe fn doesAttributeHaveObservableSideEffectOnGet(
+pub unsafe fn does_attribute_have_observable_side_effect_on_get(
     context: Local<Context>,
     object: Local<Object>,
     name: Local<Name>,
 ) -> bool {
     // TODO(dgozman): we should remove this, annotate more embedder properties as
     // side-effect free, and call all getters which do not produce side effects.
-    if !Value::IsString(Local::<Name>::op_arrow(&raw const name) as *const Value) {
+    if !Value::is_string(Local::<Name>::arrow(&raw const name) as *const Value) {
         return false;
     }
-    let isolate = Isolate::GetCurrent();
+    let isolate = Isolate::get_current();
     if {
-        rt::temp!(t_1, String16);
-        !String_::StringEquals(
-            Local::<String_>::op_arrow(&name.v8_As_const_432_fa655::<String_>()),
-            toV8String(isolate, {
-                String16::ctor_i8_ptr(t_1.p(), c"body".as_ptr());
-                t_1.live()
+        rt::temp!(t, String16);
+        !String::string_equals(
+            Local::<String>::arrow(&name.as_string()),
+            to_v8_string(isolate, {
+                String16::construct_from_str(t.p(), c"body".as_ptr());
+                t.live()
             }),
         )
     } {
         return false;
     }
-    rt::local!(tryCatch, TryCatch);
-    TryCatch::ctor(tryCatch, isolate);
-    let _tryCatch = rt::guard(tryCatch);
+    rt::object!(try_catch = TryCatch::construct(isolate));
     let mut request = Local::<Value>::new();
     if {
-        rt::temp!(t_2, String16);
-        MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::GetRealNamedProperty(
-                Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
+        rt::temp!(t, String16);
+        MaybeLocal::<Value>::to_local(
+            &Object::get_real_named_property(
+                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                 context,
-                Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
-                    String16::ctor_i8_ptr(t_2.p(), c"Request".as_ptr());
-                    t_2.live()
+                Local::<Name>::from_local(to_v8_string(isolate, {
+                    String16::construct_from_str(t.p(), c"Request".as_ptr());
+                    t.live()
                 })),
             ),
             &raw mut request,
         )
     } {
-        if Value::IsObject(Local::<Value>::op_arrow(&raw const request))
-            && Value::InstanceOf(
-                Local::<Object>::op_arrow(&raw const object) as *mut Value,
-                context,
-                request.v8_As_const_432_fa655::<Object>(),
-            )
-            .FromMaybe(&false)
+        if Value::is_object(Local::<Value>::arrow(&raw const request))
+            && Value::instance_of(Local::<Object>::arrow(&raw const object) as *mut Value, context, request.as_())
+                .from_maybe(&false)
         {
             return true;
         }
     }
-    if TryCatch::HasCaught(tryCatch) {
-        if TryCatch::HasTerminated(tryCatch) {
+    if TryCatch::has_caught(try_catch) {
+        if TryCatch::has_terminated(try_catch) {
             return true;
         }
-        TryCatch::Reset(tryCatch);
+        TryCatch::reset(try_catch);
     }
     let mut response = Local::<Value>::new();
     if {
-        rt::temp!(t_3, String16);
-        MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-            &Object::GetRealNamedProperty(
-                Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
+        rt::temp!(t, String16);
+        MaybeLocal::<Value>::to_local(
+            &Object::get_real_named_property(
+                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                 context,
-                Local::<Name>::new_T_373::<String_>(toV8String(isolate, {
-                    String16::ctor_i8_ptr(t_3.p(), c"Response".as_ptr());
-                    t_3.live()
+                Local::<Name>::from_local(to_v8_string(isolate, {
+                    String16::construct_from_str(t.p(), c"Response".as_ptr());
+                    t.live()
                 })),
             ),
             &raw mut response,
         )
     } {
-        if Value::IsObject(Local::<Value>::op_arrow(&raw const response))
-            && Value::InstanceOf(
-                Local::<Object>::op_arrow(&raw const object) as *mut Value,
-                context,
-                response.v8_As_const_432_fa655::<Object>(),
-            )
-            .FromMaybe(&false)
+        if Value::is_object(Local::<Value>::arrow(&raw const response))
+            && Value::instance_of(Local::<Object>::arrow(&raw const object) as *mut Value, context, response.as_())
+                .from_maybe(&false)
         {
             return true;
         }
     }
-    TryCatch::HasTerminated(tryCatch)
+    TryCatch::has_terminated(try_catch)
 }
 
 impl ValueMirror {
-    pub unsafe fn dtor(this: *mut Self) { (*this).vptr = &raw const ValueMirror_VTABLE.0.0.slots as *const rt::Table; }
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const VALUE_MIRROR_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-    pub unsafe fn getProperties(
+    pub unsafe fn get_properties(
         context: Local<Context>,
         mut object: Local<Object>,
-        ownProperties: bool,
-        accessorPropertiesOnly: bool,
-        nonIndexedPropertiesOnly: bool,
-        accumulator: *mut ValueMirror_PropertyAccumulator,
+        own_properties: bool,
+        accessor_properties_only: bool,
+        non_indexed_properties_only: bool,
+        accumulator: *mut ValueMirrorPropertyAccumulator,
     ) -> bool {
-        let isolate = Isolate::GetCurrent();
+        let isolate = Isolate::get_current();
         // Don't call into V8 when execution is terminating, since that would clear
         // the pending termination exception (and PropertyIterator::Create() would
         // fail without throwing).
-        if Isolate::IsExecutionTerminating(isolate) {
+        if Isolate::is_execution_terminating(isolate) {
             return false;
         }
-        rt::local!(tryCatch, TryCatch);
-        TryCatch::ctor(tryCatch, isolate);
-        let _tryCatch = rt::guard(tryCatch);
-        let mut set = Set::New(isolate);
-        rt::local!(microtasksScope, MicrotasksScope);
-        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(microtasksScope);
-        let internalType = v8InternalValueTypeFrom(context, Local::<Value>::new_T_373::<Object>(object));
-        if internalType == v8_internal_value_type::kScope {
+        rt::object!(try_catch = TryCatch::construct(isolate));
+        let mut set = Set::make(isolate);
+        rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
+        let internal_type = v8_internal_value_type_from(context, Local::<Value>::from_local_object(object));
+        if matches!(internal_type, V8InternalValueType::Scope) {
             let mut value = Local::<Value>::new();
             if {
-                rt::temp!(t_1, String16);
-                !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                    &Object::Get_Local_Context_Local_Value(
-                        Local::<Object>::op_arrow(&raw const object),
+                rt::temp!(t, String16);
+                !MaybeLocal::<Value>::to_local(
+                    &Object::get(
+                        Local::<Object>::arrow(&raw const object),
                         context,
-                        Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
-                            String16::ctor_i8_ptr(t_1.p(), c"object".as_ptr());
-                            t_1.live()
+                        Local::<Value>::from_local(to_v8_string(isolate, {
+                            String16::construct_from_str(t.p(), c"object".as_ptr());
+                            t.live()
                         })),
                     ),
                     &raw mut value,
-                ) || !Value::IsObject(Local::<Value>::op_arrow(&raw const value))
+                ) || !Value::is_object(Local::<Value>::arrow(&raw const value))
             } {
                 return false;
             } else {
-                object = value.v8_As_const_432_fa655::<Object>();
+                object = value.as_();
             }
         }
-        if internalType == v8_internal_value_type::kScopeList
-            || internalType == v8_internal_value_type::kPrivateMethodList
-        {
+        if matches!(internal_type, V8InternalValueType::ScopeList | V8InternalValueType::PrivateMethodList) {
             if {
-                rt::temp!(t_2, String16);
-                !MaybeLocal::<Set>::v8_ToLocal_T_const_756_2b9e9(
-                    &Set::Add(
-                        Local::<Set>::op_arrow(&raw const set),
+                rt::temp!(t, String16);
+                !MaybeLocal::<Set>::to_local(
+                    &Set::add(
+                        Local::<Set>::arrow(&raw const set),
                         context,
-                        Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
-                            String16::ctor_i8_ptr(t_2.p(), c"length".as_ptr());
-                            t_2.live()
+                        Local::<Value>::from_local(to_v8_string(isolate, {
+                            String16::construct_from_str(t.p(), c"length".as_ptr());
+                            t.live()
                         })),
                     ),
                     &raw mut set,
@@ -4099,202 +4121,190 @@ impl ValueMirror {
                 return false;
             }
         }
-        let mut iterator = PropertyIterator::Create(context, object, nonIndexedPropertiesOnly);
-        let _iterator = rt::guard(&raw mut iterator);
+        rt::scoped!(
+            UniquePtrPropertyIterator,
+            iterator = PropertyIterator::create(context, object, non_indexed_properties_only)
+        );
         if !iterator.to_bool() {
-            rt::check!(TryCatch::HasCaught(tryCatch), V8_Fatal, c"tryCatch.HasCaught()");
+            check!(TryCatch::has_caught(try_catch), c"tryCatch.HasCaught()");
             return false;
         }
         while !{
-            let this_3 = iterator.op_arrow() as *const PropertyIterator;
-            DebugPropertyIterator::Done(this_3 as *const DebugPropertyIterator)
+            let object_2 = iterator.arrow() as *const PropertyIterator;
+            DebugPropertyIterator::done(object_2 as *const DebugPropertyIterator)
         } {
-            let this_4 = iterator.op_arrow();
-            let isOwn: bool = DebugPropertyIterator::is_own(this_4 as *mut DebugPropertyIterator);
-            if !isOwn && ownProperties {
+            let object_2 = iterator.arrow();
+            let is_own: bool = DebugPropertyIterator::is_own(object_2 as *mut DebugPropertyIterator);
+            if !is_own && own_properties {
                 break;
             }
-            let this_5 = iterator.op_arrow() as *const PropertyIterator;
-            let v8Name: Local<Name> = DebugPropertyIterator::name(this_5 as *const DebugPropertyIterator);
+            let object_3 = iterator.arrow() as *const PropertyIterator;
+            let v8_name: Local<Name> = DebugPropertyIterator::name(object_3 as *const DebugPropertyIterator);
             let result =
-                Set::Has(Local::<Set>::op_arrow(&raw const set), context, Local::<Value>::new_T_373::<Name>(v8Name));
-            if result.v8_IsNothing_const_179c1() {
+                Set::has(Local::<Set>::arrow(&raw const set), context, Local::<Value>::from_local_name(v8_name));
+            if result.is_nothing() {
                 return false;
             }
-            if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result) {
-                let this_6 = iterator.op_arrow();
-                if !DebugPropertyIterator::Advance(this_6 as *mut DebugPropertyIterator).FromMaybe(&false) {
-                    rt::check!(TryCatch::HasCaught(tryCatch), V8_Fatal, c"tryCatch.HasCaught()");
+            if Maybe::<bool>::from_just(&raw const result) {
+                let object_4 = iterator.arrow();
+                if !DebugPropertyIterator::advance(object_4 as *mut DebugPropertyIterator).from_maybe(&false) {
+                    check!(TryCatch::has_caught(try_catch), c"tryCatch.HasCaught()");
                     return false;
                 }
                 continue;
             }
-            if !MaybeLocal::<Set>::v8_ToLocal_T_const_756_2b9e9(
-                &Set::Add(Local::<Set>::op_arrow(&raw const set), context, Local::<Value>::new_T_373::<Name>(v8Name)),
+            if !MaybeLocal::<Set>::to_local(
+                &Set::add(Local::<Set>::arrow(&raw const set), context, Local::<Value>::from_local_name(v8_name)),
                 &raw mut set,
             ) {
                 return false;
             }
-            rt::local!(name, String16);
-            String16::ctor(name);
-            let _name = rt::guard(name);
-            let mut symbolMirror = unique_ptr_ValueMirror::new_157();
-            let _symbolMirror = rt::guard(&raw mut symbolMirror);
-            if Value::IsString(Local::<Name>::op_arrow(&raw const v8Name) as *const Value) {
+            rt::object!(name = String16::construct());
+            rt::scoped!(UniquePtrValueMirror, symbol_mirror = UniquePtrValueMirror::new());
+            if Value::is_string(Local::<Name>::arrow(&raw const v8_name) as *const Value) {
                 {
-                    rt::temp!(t_7, String16);
-                    toProtocolString(t_7.p(), isolate, v8Name.v8_As_const_432_fa655::<String_>());
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_7.live());
+                    rt::temp!(t, String16);
+                    to_protocol_string(t.p(), isolate, v8_name.as_string());
+                    String16::assign_move(name, t.live());
                 }
             } else {
-                let symbol = v8Name.v8_As_const_432_fa655::<Symbol>();
+                let symbol = v8_name.as_symbol();
                 {
-                    rt::temp!(t_8, String16);
-                    descriptionForSymbol(t_8.p(), context, symbol);
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(name, t_8.live());
+                    rt::temp!(t, String16);
+                    description_for_symbol(t.p(), context, symbol);
+                    String16::assign_move(name, t.live());
                 }
-                unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                    &raw mut symbolMirror,
-                    &mut rt::scoped(Self::create(context, Local::<Value>::new_T_373::<Symbol>(symbol))).0,
+                UniquePtrValueMirror::assign_move::<(), ()>(
+                    &raw mut symbol_mirror,
+                    &mut rt::scoped(Self::create(context, Local::<Value>::from_local_symbol(symbol))).0,
                 );
             }
             let mut attributes: PropertyAttribute = 0;
-            let mut valueMirror = unique_ptr_ValueMirror::new_157();
-            let _valueMirror = rt::guard(&raw mut valueMirror);
-            let mut getterMirror = unique_ptr_ValueMirror::new_157();
-            let _getterMirror = rt::guard(&raw mut getterMirror);
-            let mut setterMirror = unique_ptr_ValueMirror::new_157();
-            let _setterMirror = rt::guard(&raw mut setterMirror);
-            let mut exceptionMirror = unique_ptr_ValueMirror::new_157();
-            let _exceptionMirror = rt::guard(&raw mut exceptionMirror);
+            rt::scoped!(UniquePtrValueMirror, value_mirror = UniquePtrValueMirror::new());
+            rt::scoped!(UniquePtrValueMirror, getter_mirror = UniquePtrValueMirror::new());
+            rt::scoped!(UniquePtrValueMirror, setter_mirror = UniquePtrValueMirror::new());
+            rt::scoped!(UniquePtrValueMirror, exception_mirror = UniquePtrValueMirror::new());
             let mut writable = false;
             let mut enumerable = false;
             let mut configurable = false;
-            let mut isAccessorProperty = false;
-            rt::local!(tryCatchAttributes, TryCatch);
-            TryCatch::ctor(tryCatchAttributes, isolate);
-            let _tryCatchAttributes = rt::guard(tryCatchAttributes);
-            let this_9 = iterator.op_arrow();
-            if !Maybe::<u32>::v8_To_T_const_78c1d(
-                &DebugPropertyIterator::attributes(this_9 as *mut DebugPropertyIterator),
+            let mut is_accessor_property = false;
+            rt::object!(try_catch_attributes = TryCatch::construct(isolate));
+            let object_4 = iterator.arrow();
+            if !Maybe::<u32>::to(
+                &DebugPropertyIterator::attributes(object_4 as *mut DebugPropertyIterator),
                 &raw mut attributes,
             ) {
-                unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                    &raw mut exceptionMirror,
-                    &mut rt::scoped(Self::create(context, TryCatch::Exception(tryCatchAttributes))).0,
+                UniquePtrValueMirror::assign_move::<(), ()>(
+                    &raw mut exception_mirror,
+                    &mut rt::scoped(Self::create(context, TryCatch::exception(try_catch_attributes))).0,
                 );
             } else {
-                let this_10 = iterator.op_arrow();
-                if DebugPropertyIterator::is_native_accessor(this_10 as *mut DebugPropertyIterator) {
-                    let this_11 = iterator.op_arrow();
-                    if DebugPropertyIterator::has_native_getter(this_11 as *mut DebugPropertyIterator) {
-                        unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                            &raw mut getterMirror,
-                            &mut rt::scoped(createNativeGetter(
+                let object_5 = iterator.arrow();
+                if DebugPropertyIterator::is_native_accessor(object_5 as *mut DebugPropertyIterator) {
+                    let object_6 = iterator.arrow();
+                    if DebugPropertyIterator::has_native_getter(object_6 as *mut DebugPropertyIterator) {
+                        UniquePtrValueMirror::assign_move::<(), ()>(
+                            &raw mut getter_mirror,
+                            &mut rt::scoped(create_native_getter(
                                 context,
-                                Local::<Value>::new_T_373::<Object>(object),
-                                v8Name,
+                                Local::<Value>::from_local_object(object),
+                                v8_name,
                             ))
                             .0,
                         );
                     }
-                    let this_12 = iterator.op_arrow();
-                    if DebugPropertyIterator::has_native_setter(this_12 as *mut DebugPropertyIterator) {
-                        unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                            &raw mut setterMirror,
-                            &mut rt::scoped(createNativeSetter(
+                    let object_7 = iterator.arrow();
+                    if DebugPropertyIterator::has_native_setter(object_7 as *mut DebugPropertyIterator) {
+                        UniquePtrValueMirror::assign_move::<(), ()>(
+                            &raw mut setter_mirror,
+                            &mut rt::scoped(create_native_setter(
                                 context,
-                                Local::<Value>::new_T_373::<Object>(object),
-                                v8Name,
+                                Local::<Value>::from_local_object(object),
+                                v8_name,
                             ))
                             .0,
                         );
                     }
-                    writable = (attributes & ReadOnly) as i32 == 0;
-                    enumerable = (attributes & DontEnum) as i32 == 0;
-                    configurable = (attributes & DontDelete) as i32 == 0;
-                    isAccessorProperty = getterMirror.to_bool() || setterMirror.to_bool();
+                    writable = (attributes & READ_ONLY) as i32 == 0;
+                    enumerable = (attributes & DONT_ENUM) as i32 == 0;
+                    configurable = (attributes & DONT_DELETE) as i32 == 0;
+                    is_accessor_property = getter_mirror.to_bool() || setter_mirror.to_bool();
                 } else {
-                    rt::local!(tryCatchDescriptor, TryCatch);
-                    TryCatch::ctor(tryCatchDescriptor, isolate);
-                    let _tryCatchDescriptor = rt::guard(tryCatchDescriptor);
+                    rt::object!(try_catch_descriptor = TryCatch::construct(isolate));
                     let mut descriptor = PropertyDescriptor::new();
-                    let this_13 = iterator.op_arrow();
-                    if !Maybe::<PropertyDescriptor>::v8_To_T_const_14235(
-                        &DebugPropertyIterator::descriptor(this_13 as *mut DebugPropertyIterator),
+                    let object_6 = iterator.arrow();
+                    if !Maybe::<PropertyDescriptor>::to_ptr_2(
+                        &DebugPropertyIterator::descriptor(object_6 as *mut DebugPropertyIterator),
                         &raw mut descriptor,
                     ) {
-                        unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                            &raw mut exceptionMirror,
-                            &mut rt::scoped(Self::create(context, TryCatch::Exception(tryCatchDescriptor))).0,
+                        UniquePtrValueMirror::assign_move::<(), ()>(
+                            &raw mut exception_mirror,
+                            &mut rt::scoped(Self::create(context, TryCatch::exception(try_catch_descriptor))).0,
                         );
                     } else {
                         writable = if descriptor.has_writable() { descriptor.writable() } else { false };
                         enumerable = if descriptor.has_enumerable() { descriptor.enumerable() } else { false };
                         configurable = if descriptor.has_configurable() { descriptor.configurable() } else { false };
-                        if !descriptor.value.base.base.IsEmpty() {
-                            unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                                &raw mut valueMirror,
+                        if !descriptor.value.base.base.is_empty() {
+                            UniquePtrValueMirror::assign_move::<(), ()>(
+                                &raw mut value_mirror,
                                 &mut rt::scoped(Self::create(context, descriptor.value)).0,
                             );
                         }
-                        let mut getterFunction = Local::<Function>::new();
-                        if !descriptor.get.base.base.IsEmpty() {
+                        let mut getter_function = Local::<Function>::new();
+                        if !descriptor.get.base.base.is_empty() {
                             let get = descriptor.get;
-                            unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                                &raw mut getterMirror,
+                            UniquePtrValueMirror::assign_move::<(), ()>(
+                                &raw mut getter_mirror,
                                 &mut rt::scoped(Self::create(context, get)).0,
                             );
-                            if Value::IsFunction(Local::<Value>::op_arrow(&raw const get)) {
-                                getterFunction = get.v8_As_const_432_fa655::<Function>();
+                            if Value::is_function(Local::<Value>::arrow(&raw const get)) {
+                                getter_function = get.as_function();
                             }
                         }
-                        if !descriptor.set.base.base.IsEmpty() {
-                            unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                                &raw mut setterMirror,
+                        if !descriptor.set.base.base.is_empty() {
+                            UniquePtrValueMirror::assign_move::<(), ()>(
+                                &raw mut setter_mirror,
                                 &mut rt::scoped(Self::create(context, descriptor.set)).0,
                             );
                         }
-                        isAccessorProperty = getterMirror.to_bool() || setterMirror.to_bool();
+                        is_accessor_property = getter_mirror.to_bool() || setter_mirror.to_bool();
                         if {
-                            rt::temp!(t_14, String16);
-                            String16::ctor_i8_ptr(t_14.p(), c"__proto__".as_ptr());
-                            String16::op_ne(name, t_14.live())
-                                && !getterFunction.base.base.IsEmpty()
-                                && isBuiltinGetter(getterFunction)
-                                && !doesAttributeHaveObservableSideEffectOnGet(context, object, v8Name)
+                            rt::temp!(t, String16);
+                            String16::construct_from_str(t.p(), c"__proto__".as_ptr());
+                            String16::ne(name, t.live())
+                                && !getter_function.base.base.is_empty()
+                                && is_builtin_getter(getter_function)
+                                && !does_attribute_have_observable_side_effect_on_get(context, object, v8_name)
                         } {
-                            rt::local!(tryCatchFunction, TryCatch);
-                            TryCatch::ctor(tryCatchFunction, isolate);
-                            let _tryCatchFunction = rt::guard(tryCatchFunction);
+                            rt::object!(try_catch_function = TryCatch::construct(isolate));
                             let mut value = Local::<Value>::new();
-                            if MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                                &Object::Get_Local_Context_Local_Value(
-                                    Local::<Object>::op_arrow(&raw const object),
+                            if MaybeLocal::<Value>::to_local(
+                                &Object::get(
+                                    Local::<Object>::arrow(&raw const object),
                                     context,
-                                    Local::<Value>::new_T_373::<Name>(v8Name),
+                                    Local::<Value>::from_local_name(v8_name),
                                 ),
                                 &raw mut value,
                             ) {
-                                if Value::IsPromise(Local::<Value>::op_arrow(&raw const value))
-                                    && Promise::State(Local::<Promise>::op_arrow(
-                                        &value.v8_As_const_432_fa655::<Promise>(),
-                                    )) == Promise::kRejected
+                                if Value::is_promise(Local::<Value>::arrow(&raw const value))
+                                    && matches!(
+                                        Promise::state(Local::<Promise>::arrow(&value.as_promise())),
+                                        PromiseState::Rejected
+                                    )
                                 {
-                                    Promise::MarkAsHandled(Local::<Promise>::op_arrow(
-                                        &value.v8_As_const_432_fa655::<Promise>(),
-                                    ));
+                                    Promise::mark_as_handled(Local::<Promise>::arrow(&value.as_promise()));
                                 } else {
-                                    unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                                        &raw mut valueMirror,
+                                    UniquePtrValueMirror::assign_move::<(), ()>(
+                                        &raw mut value_mirror,
                                         &mut rt::scoped(Self::create(context, value)).0,
                                     );
-                                    unique_ptr_ValueMirror::__Cr_op_assign_mutrtcvoid_17b9c(
-                                        &raw mut setterMirror,
+                                    UniquePtrValueMirror::assign_mutrtcvoid(
+                                        &raw mut setter_mirror,
                                         std::ptr::null_mut::<rt::c_void>(),
                                     );
-                                    unique_ptr_ValueMirror::__Cr_op_assign_mutrtcvoid_17b9c(
-                                        &raw mut getterMirror,
+                                    UniquePtrValueMirror::assign_mutrtcvoid(
+                                        &raw mut getter_mirror,
                                         std::ptr::null_mut::<rt::c_void>(),
                                     );
                                 }
@@ -4306,159 +4316,155 @@ impl ValueMirror {
             // Creating the mirrors can run JavaScript, which might terminate
             // execution. Don't call into V8 anymore in that case, since the next V8
             // API call would clear the pending termination exception.
-            if Isolate::IsExecutionTerminating(isolate) {
+            if Isolate::is_execution_terminating(isolate) {
                 return false;
             }
-            if accessorPropertiesOnly && !isAccessorProperty {
+            if accessor_properties_only && !is_accessor_property {
                 continue;
             }
             let mut mirror = rt::room!(PropertyMirror);
-            String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut mirror.name, name);
+            String16::construct_copy(&raw mut mirror.name, name);
             mirror.writable = writable;
             mirror.configurable = configurable;
             mirror.enumerable = enumerable;
-            mirror.isOwn = isOwn;
-            let this_15 = iterator.op_arrow();
-            mirror.isIndex = DebugPropertyIterator::is_array_index(this_15 as *mut DebugPropertyIterator);
-            mirror.isSynthetic = isAccessorProperty && valueMirror.to_bool();
-            mirror.value = unique_ptr_ValueMirror::new(&raw mut valueMirror);
-            mirror.getter = unique_ptr_ValueMirror::new(&raw mut getterMirror);
-            mirror.setter = unique_ptr_ValueMirror::new(&raw mut setterMirror);
-            mirror.symbol = unique_ptr_ValueMirror::new(&raw mut symbolMirror);
-            mirror.exception = unique_ptr_ValueMirror::new(&raw mut exceptionMirror);
+            mirror.is_own = is_own;
+            let object_5 = iterator.arrow();
+            mirror.is_index = DebugPropertyIterator::is_array_index(object_5 as *mut DebugPropertyIterator);
+            mirror.is_synthetic = is_accessor_property && value_mirror.to_bool();
+            mirror.value = UniquePtrValueMirror::new_move(&raw mut value_mirror);
+            mirror.getter = UniquePtrValueMirror::new_move(&raw mut getter_mirror);
+            mirror.setter = UniquePtrValueMirror::new_move(&raw mut setter_mirror);
+            mirror.symbol = UniquePtrValueMirror::new_move(&raw mut symbol_mirror);
+            mirror.exception = UniquePtrValueMirror::new_move(&raw mut exception_mirror);
             let _mirror = rt::guard(&raw mut mirror);
             if {
-                rt::temp!(t_16, PropertyMirror);
-                !((**(accumulator as *const *const ValueMirror_PropertyAccumulator_vtable)).Add)(accumulator, {
-                    PropertyMirror::ctor(t_16.p(), &raw mut mirror);
-                    t_16.live()
+                rt::temp!(t, PropertyMirror);
+                !((**(accumulator as *const *const ValueMirrorPropertyAccumulatorVtable)).add)(accumulator, {
+                    PropertyMirror::construct_move(t.p(), &raw mut mirror);
+                    t.live()
                 })
             } {
                 return true;
             }
-            let this_17 = iterator.op_arrow();
-            if !DebugPropertyIterator::Advance(this_17 as *mut DebugPropertyIterator).FromMaybe(&false) {
-                rt::check!(TryCatch::HasCaught(tryCatchAttributes), V8_Fatal, c"tryCatchAttributes.HasCaught()");
+            let object_6 = iterator.arrow();
+            if !DebugPropertyIterator::advance(object_6 as *mut DebugPropertyIterator).from_maybe(&false) {
+                check!(TryCatch::has_caught(try_catch_attributes), c"tryCatchAttributes.HasCaught()");
                 return false;
             }
         }
         true
     }
 
-    pub unsafe fn getInternalProperties(
+    pub unsafe fn get_internal_properties(
         context: Local<Context>,
         object: Local<Object>,
-        mirrors: *mut vector_InternalPropertyMirror,
+        mirrors: *mut VectorInternalPropertyMirror,
     ) {
-        let isolate = Isolate::GetCurrent();
-        if Isolate::IsExecutionTerminating(isolate) {
+        let isolate = Isolate::get_current();
+        if Isolate::is_execution_terminating(isolate) {
             return;
         }
-        rt::local!(microtasksScope, MicrotasksScope);
-        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(microtasksScope);
-        rt::local!(tryCatch, TryCatch);
-        TryCatch::ctor(tryCatch, isolate);
-        let _tryCatch = rt::guard(tryCatch);
-        if Value::IsFunction(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let function = object.v8_As_const_432_fa655::<Function>();
-            let mut location = LocationMirror::create(function);
-            let _location = rt::guard(&raw mut location);
+        rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
+        rt::object!(try_catch = TryCatch::construct(isolate));
+        if Value::is_function(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let function = object.as_function();
+            rt::scoped!(UniquePtrLocationMirror, location = LocationMirror::create(function));
             if location.to_bool() {
                 {
-                    rt::temp!(t_1, InternalPropertyMirror);
-                    let v_2 = t_1.p();
-                    String16::ctor_i8_ptr(&raw mut (*v_2).name, c"[[FunctionLocation]]".as_ptr());
-                    (*v_2).value = unique_ptr_ValueMirror::new_LocationMirror_3fff(&raw mut location);
-                    vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_1.live());
+                    rt::temp!(t, InternalPropertyMirror);
+                    let v = t.p();
+                    String16::construct_from_str(&raw mut (*v).name, c"[[FunctionLocation]]".as_ptr());
+                    (*v).value = UniquePtrValueMirror::from_unique_ptr_location_mirror(&raw mut location);
+                    VectorInternalPropertyMirror::emplace_back_5::<*mut InternalPropertyMirror>(mirrors, t.live());
                 }
             }
-            if Value::IsGeneratorFunction(Local::<Function>::op_arrow(&raw const function) as *const Value) {
+            if Value::is_generator_function(Local::<Function>::arrow(&raw const function) as *const Value) {
                 {
-                    rt::temp!(t_3, InternalPropertyMirror);
-                    let v_4 = t_3.p();
-                    String16::ctor_i8_ptr(&raw mut (*v_4).name, c"[[IsGenerator]]".as_ptr());
-                    (*v_4).value =
-                        Self::create(context, Local::<Value>::new_T_373::<Boolean>(True(Isolate::GetCurrent())));
-                    vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_3.live());
+                    rt::temp!(t, InternalPropertyMirror);
+                    let v = t.p();
+                    String16::construct_from_str(&raw mut (*v).name, c"[[IsGenerator]]".as_ptr());
+                    (*v).value =
+                        Self::create(context, Local::<Value>::from_local_boolean(true_(Isolate::get_current())));
+                    VectorInternalPropertyMirror::emplace_back_5::<*mut InternalPropertyMirror>(mirrors, t.live());
                 }
             }
         }
-        if Value::IsGeneratorObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let mut location = LocationMirror::createForGenerator(object);
-            let _location_2 = rt::guard(&raw mut location);
+        if Value::is_generator_object(Local::<Object>::arrow(&raw const object) as *const Value) {
+            rt::scoped!(UniquePtrLocationMirror, location = LocationMirror::create_for_generator(object));
             if location.to_bool() {
                 {
-                    rt::temp!(t_5, InternalPropertyMirror);
-                    let v_6 = t_5.p();
-                    String16::ctor_i8_ptr(&raw mut (*v_6).name, c"[[GeneratorLocation]]".as_ptr());
-                    (*v_6).value = unique_ptr_ValueMirror::new_LocationMirror_3fff(&raw mut location);
-                    vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_5.live());
+                    rt::temp!(t, InternalPropertyMirror);
+                    let v = t.p();
+                    String16::construct_from_str(&raw mut (*v).name, c"[[GeneratorLocation]]".as_ptr());
+                    (*v).value = UniquePtrValueMirror::from_unique_ptr_location_mirror(&raw mut location);
+                    VectorInternalPropertyMirror::emplace_back_5::<*mut InternalPropertyMirror>(mirrors, t.live());
                 }
             }
         }
-        if Isolate::IsExecutionTerminating(isolate) {
+        if Isolate::is_execution_terminating(isolate) {
             return;
         }
-        let debugger = V8InspectorImpl::debugger(GetInspector(isolate) as *mut V8InspectorImpl);
+        let debugger = V8InspectorImpl::debugger(get_inspector(isolate) as *mut V8InspectorImpl);
         let mut properties = Local::<Array>::new();
-        if MaybeLocal::<Array>::v8_ToLocal_T_const_756_2b9e9(
-            &V8Debugger::internalProperties(debugger, context, Local::<Value>::new_T_373::<Object>(object)),
+        if MaybeLocal::<Array>::to_local(
+            &V8Debugger::internal_properties(debugger, context, Local::<Value>::from_local_object(object)),
             &raw mut properties,
         ) {
-            if Isolate::IsExecutionTerminating(isolate) {
+            if Isolate::is_execution_terminating(isolate) {
                 return;
             }
             let mut i: u32 = 0;
-            while i < Array::Length(Local::<Array>::op_arrow(&raw const properties)) {
+            while i < Array::length(Local::<Array>::arrow(&raw const properties)) {
                 'next: {
-                    if Isolate::IsExecutionTerminating(isolate) {
+                    if Isolate::is_execution_terminating(isolate) {
                         return;
                     }
                     let mut name = Local::<Value>::new();
-                    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                        &Object::Get(Local::<Array>::op_arrow(&raw const properties) as *mut Object, context, i),
+                    if !MaybeLocal::<Value>::to_local(
+                        &Object::get_u32(Local::<Array>::arrow(&raw const properties) as *mut Object, context, i),
                         &raw mut name,
-                    ) || !Value::IsString(Local::<Value>::op_arrow(&raw const name))
+                    ) || !Value::is_string(Local::<Value>::arrow(&raw const name))
                     {
-                        TryCatch::Reset(tryCatch);
-                        if Isolate::IsExecutionTerminating(isolate) {
+                        TryCatch::reset(try_catch);
+                        if Isolate::is_execution_terminating(isolate) {
                             return;
                         }
                         break 'next;
                     }
-                    if Isolate::IsExecutionTerminating(isolate) {
+                    if Isolate::is_execution_terminating(isolate) {
                         return;
                     }
                     let mut value = Local::<Value>::new();
-                    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                        &Object::Get(Local::<Array>::op_arrow(&raw const properties) as *mut Object, context, i + 1),
+                    if !MaybeLocal::<Value>::to_local(
+                        &Object::get_u32(Local::<Array>::arrow(&raw const properties) as *mut Object, context, i + 1),
                         &raw mut value,
                     ) {
-                        TryCatch::Reset(tryCatch);
-                        if Isolate::IsExecutionTerminating(isolate) {
+                        TryCatch::reset(try_catch);
+                        if Isolate::is_execution_terminating(isolate) {
                             return;
                         }
                         break 'next;
                     }
-                    if Isolate::IsExecutionTerminating(isolate) {
+                    if Isolate::is_execution_terminating(isolate) {
                         return;
                     }
-                    let mut wrapper = Self::create(context, value);
-                    let _wrapper = rt::guard(&raw mut wrapper);
+                    rt::scoped!(UniquePtrValueMirror, wrapper = Self::create(context, value));
                     // Creating the mirror can run JavaScript, which might terminate
                     // execution. Don't call into V8 anymore in that case, since the next V8
                     // API call would clear the pending termination exception.
-                    if Isolate::IsExecutionTerminating(isolate) {
+                    if Isolate::is_execution_terminating(isolate) {
                         return;
                     }
                     if wrapper.to_bool() {
                         {
-                            rt::temp!(t_7, InternalPropertyMirror);
-                            let v_8 = t_7.p();
-                            toProtocolStringWithTypeCheck(&raw mut (*v_8).name, Isolate::GetCurrent(), name);
-                            (*v_8).value = unique_ptr_ValueMirror::new(&raw mut wrapper);
-                            vector_InternalPropertyMirror::emplace_back_InternalPropertyMirror(mirrors, t_7.live());
+                            rt::temp!(t, InternalPropertyMirror);
+                            let v = t.p();
+                            to_protocol_string_with_type_check(&raw mut (*v).name, Isolate::get_current(), name);
+                            (*v).value = UniquePtrValueMirror::new_move(&raw mut wrapper);
+                            VectorInternalPropertyMirror::emplace_back_5::<*mut InternalPropertyMirror>(
+                                mirrors,
+                                t.live(),
+                            );
                         }
                     }
                 }
@@ -4467,646 +4473,548 @@ impl ValueMirror {
         }
     }
 
-    pub unsafe fn getPrivateProperties(
-        ret: *mut vector_PrivatePropertyMirror,
+    pub unsafe fn get_private_properties(
+        ret: *mut VectorPrivatePropertyMirror,
         context: Local<Context>,
         object: Local<Object>,
-        accessorPropertiesOnly: bool,
+        accessor_properties_only: bool,
     ) {
-        let mut mirrors = vector_PrivatePropertyMirror::new();
-        let _mirrors = rt::guard(&raw mut mirrors);
-        let isolate = Isolate::GetCurrent();
-        if Isolate::IsExecutionTerminating(isolate) {
-            *ret = vector_PrivatePropertyMirror::__Cr_new_T_8c437(&raw mut mirrors);
+        rt::scoped!(VectorPrivatePropertyMirror, mirrors = VectorPrivatePropertyMirror::new());
+        let isolate = Isolate::get_current();
+        if Isolate::is_execution_terminating(isolate) {
+            *ret = VectorPrivatePropertyMirror::new_move(&raw mut mirrors);
             return;
         }
-        rt::local!(microtasksScope, MicrotasksScope);
-        MicrotasksScope::ctor(microtasksScope, context, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasksScope = rt::guard(microtasksScope);
-        rt::local!(tryCatch, TryCatch);
-        TryCatch::ctor(tryCatch, isolate);
-        let _tryCatch = rt::guard(tryCatch);
-        let mut names = LocalVector::<Value>::new(isolate);
-        let _names = rt::guard(&raw mut names);
-        let mut values = LocalVector::<Value>::new(isolate);
-        let _values = rt::guard(&raw mut values);
-        let filter = private_member_filter::kPrivateAccessors | private_member_filter::kPrivateFields;
-        if !GetPrivateMembers(context, object, filter, &raw mut names, &raw mut values) {
-            *ret = vector_PrivatePropertyMirror::__Cr_new_T_8c437(&raw mut mirrors);
+        rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
+        rt::object!(try_catch = TryCatch::construct(isolate));
+        rt::scoped!(LocalVector<Value>, names = LocalVector::<Value>::new(isolate));
+        rt::scoped!(LocalVector<Value>, values = LocalVector::<Value>::new(isolate));
+        let filter = private_member_filter::PRIVATE_ACCESSORS | private_member_filter::PRIVATE_FIELDS;
+        if !get_private_members(context, object, filter, &raw mut names, &raw mut values) {
+            *ret = VectorPrivatePropertyMirror::new_move(&raw mut mirrors);
             return;
         }
         let len = LocalVector::<Value>::size(&raw const values);
         for i in 0..len {
-            let name = *LocalVector::<Value>::op_index(&raw mut names, i);
-            let value = *LocalVector::<Value>::op_index(&raw mut values, i);
-            let mut valueMirror = unique_ptr_ValueMirror::new_157();
-            let _valueMirror = rt::guard(&raw mut valueMirror);
-            let mut getterMirror = unique_ptr_ValueMirror::new_157();
-            let _getterMirror = rt::guard(&raw mut getterMirror);
-            let mut setterMirror = unique_ptr_ValueMirror::new_157();
-            let _setterMirror = rt::guard(&raw mut setterMirror);
-            if AccessorPair::IsAccessorPair(value) {
-                let accessors = value.v8_As_const_432_fa655::<AccessorPair>();
-                let getter = AccessorPair::getter(Local::<AccessorPair>::op_arrow(&raw const accessors));
-                let setter = AccessorPair::setter(Local::<AccessorPair>::op_arrow(&raw const accessors));
-                if !Value::IsNull(Local::<Value>::op_arrow(&raw const getter)) {
-                    unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                        &raw mut getterMirror,
+            let name = *LocalVector::<Value>::index(&raw mut names, i);
+            let value = *LocalVector::<Value>::index(&raw mut values, i);
+            rt::scoped!(UniquePtrValueMirror, value_mirror = UniquePtrValueMirror::new());
+            rt::scoped!(UniquePtrValueMirror, getter_mirror = UniquePtrValueMirror::new());
+            rt::scoped!(UniquePtrValueMirror, setter_mirror = UniquePtrValueMirror::new());
+            if AccessorPair::is_accessor_pair(value) {
+                let accessors = value.as_accessor_pair();
+                let getter = AccessorPair::getter(Local::<AccessorPair>::arrow(&raw const accessors));
+                let setter = AccessorPair::setter(Local::<AccessorPair>::arrow(&raw const accessors));
+                if !Value::is_null(Local::<Value>::arrow(&raw const getter)) {
+                    UniquePtrValueMirror::assign_move::<(), ()>(
+                        &raw mut getter_mirror,
                         &mut rt::scoped(Self::create(context, getter)).0,
                     );
-                    if Isolate::IsExecutionTerminating(isolate) {
-                        *ret = vector_PrivatePropertyMirror::new();
+                    if Isolate::is_execution_terminating(isolate) {
+                        *ret = VectorPrivatePropertyMirror::new();
                         return;
                     }
                 }
-                if !Value::IsNull(Local::<Value>::op_arrow(&raw const setter)) {
-                    unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                        &raw mut setterMirror,
+                if !Value::is_null(Local::<Value>::arrow(&raw const setter)) {
+                    UniquePtrValueMirror::assign_move::<(), ()>(
+                        &raw mut setter_mirror,
                         &mut rt::scoped(Self::create(context, setter)).0,
                     );
-                    if Isolate::IsExecutionTerminating(isolate) {
-                        *ret = vector_PrivatePropertyMirror::new();
+                    if Isolate::is_execution_terminating(isolate) {
+                        *ret = VectorPrivatePropertyMirror::new();
                         return;
                     }
                 }
-            } else if accessorPropertiesOnly {
+            } else if accessor_properties_only {
                 continue;
             } else {
-                unique_ptr_ValueMirror::op_assign_unique_ptr_ValueMirror_ref(
-                    &raw mut valueMirror,
+                UniquePtrValueMirror::assign_move::<(), ()>(
+                    &raw mut value_mirror,
                     &mut rt::scoped(Self::create(context, value)).0,
                 );
-                if Isolate::IsExecutionTerminating(isolate) {
-                    *ret = vector_PrivatePropertyMirror::new();
+                if Isolate::is_execution_terminating(isolate) {
+                    *ret = VectorPrivatePropertyMirror::new();
                     return;
                 }
             }
             // Creating the mirrors can run JavaScript, which might terminate
             // execution. Don't call into V8 anymore in that case, since the next V8
             // API call would clear the pending termination exception.
-            if Isolate::IsExecutionTerminating(isolate) {
-                *ret = vector_PrivatePropertyMirror::new();
+            if Isolate::is_execution_terminating(isolate) {
+                *ret = VectorPrivatePropertyMirror::new();
                 return;
             }
             {
-                rt::temp!(t_1, PrivatePropertyMirror);
-                let v_2 = t_1.p();
-                toProtocolStringWithTypeCheck(&raw mut (*v_2).name, Isolate::GetCurrent(), name);
-                (*v_2).value = unique_ptr_ValueMirror::new(&raw mut valueMirror);
-                (*v_2).getter = unique_ptr_ValueMirror::new(&raw mut getterMirror);
-                (*v_2).setter = unique_ptr_ValueMirror::new(&raw mut setterMirror);
-                vector_PrivatePropertyMirror::emplace_back_PrivatePropertyMirror(&raw mut mirrors, t_1.live());
+                rt::temp!(t, PrivatePropertyMirror);
+                let v = t.p();
+                to_protocol_string_with_type_check(&raw mut (*v).name, Isolate::get_current(), name);
+                (*v).value = UniquePtrValueMirror::new_move(&raw mut value_mirror);
+                (*v).getter = UniquePtrValueMirror::new_move(&raw mut getter_mirror);
+                (*v).setter = UniquePtrValueMirror::new_move(&raw mut setter_mirror);
+                VectorPrivatePropertyMirror::emplace_back_5::<*mut PrivatePropertyMirror>(&raw mut mirrors, t.live());
             }
         }
-        *ret = vector_PrivatePropertyMirror::__Cr_new_T_8c437(&raw mut mirrors);
+        *ret = VectorPrivatePropertyMirror::new_move(&raw mut mirrors);
     }
 }
 
-pub unsafe fn clientMirror(
+pub unsafe fn client_mirror(
     context: Local<Context>,
     value: Local<Object>,
     subtype: *const String16,
-) -> unique_ptr_ValueMirror {
-    let this_1 = clientFor(context);
-    let mut descriptionForValueSubtype: unique_ptr_StringBuffer =
-        ((**(this_1 as *const *const V8InspectorClient_vtable)).descriptionForValueSubtype)(
-            this_1,
+) -> UniquePtrValueMirror {
+    let object = client_for(context);
+    rt::scoped!(
+        UniquePtrStringBuffer,
+        description_for_value_subtype = ((**(object as *const *const V8InspectorClientVtable))
+            .description_for_value_subtype)(
+            object,
             rt::same_bytes(context),
-            rt::same_bytes(Local::<Value>::new_T_373::<Object>(value)),
-        );
-    let _descriptionForValueSubtype = rt::guard(&raw mut descriptionForValueSubtype);
-    if descriptionForValueSubtype.to_bool() {
+            rt::same_bytes(Local::<Value>::from_local_object(value))
+        )
+    );
+    if description_for_value_subtype.to_bool() {
         return {
-            let mut t_5 = rt::room!(StringView);
+            let mut t = rt::room!(StringView);
             rt::temp!(t_2, String16);
-            rt::temp!(t_6, unique_ptr_ObjectMirror);
-            toString16(t_2.p(), {
-                let this_3 = descriptionForValueSubtype.op_arrow() as *const StringBuffer;
-                t_5 = ((**(this_3 as *const *const StringBuffer_vtable)).string)(this_3);
-                &raw const t_5
+            rt::temp!(t_3, UniquePtrObjectMirror);
+            to_string16(t_2.p(), {
+                let object_2 = description_for_value_subtype.arrow() as *const StringBuffer;
+                t = ((**(object_2 as *const *const StringBufferVtable)).string)(object_2);
+                &raw const t
             });
-            let p_4 = t_2.live();
-            *t_6.p() = make_unique_ObjectMirror_0_String16_ref(value, subtype, p_4);
-            unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_6.live())
+            let p = t_2.live();
+            *t_3.p() = make_unique_object_mirror_string16(value, subtype, p);
+            UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_3.live())
         };
     }
     if {
-        rt::temp!(t_7, String16);
-        String16::ctor_i8_ptr(t_7.p(), c"error".as_ptr());
-        String16::op_eq(subtype, t_7.live())
+        rt::temp!(t, String16);
+        String16::construct_from_str(t.p(), c"error".as_ptr());
+        String16::eq(subtype, t.live())
     } {
-        rt::local!(description, String16);
-        descriptionForError(description, context, value);
-        let _description = rt::guard(description);
-        let isolate = Isolate::GetCurrent();
-        if Isolate::IsExecutionTerminating(isolate) {
-            return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        rt::object!(String16, description = description_for_error(context, value));
+        let isolate = Isolate::get_current();
+        if Isolate::is_execution_terminating(isolate) {
+            return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(
-            &mut rt::scoped(make_unique_Local_Object_ref_i8_ptr_ref_String16_ref_712(
-                value,
-                *RemoteObject_SubtypeEnum_Error.p(),
-                description,
-            ))
-            .0,
+        return UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(
+            &mut rt::scoped(make_unique_with_args_object_str(value, *SUBTYPE_ENUM_ERROR.p(), description)).0,
         );
     }
     if {
-        rt::temp!(t_8, String16);
-        String16::ctor_i8_ptr(t_8.p(), c"array".as_ptr());
-        String16::op_eq(subtype, t_8.live())
-            && Value::IsObject(Local::<Object>::op_arrow(&raw const value) as *const Value)
+        rt::temp!(t, String16);
+        String16::construct_from_str(t.p(), c"array".as_ptr());
+        String16::eq(subtype, t.live()) && Value::is_object(Local::<Object>::arrow(&raw const value) as *const Value)
     } {
-        let isolate = Isolate::GetCurrent();
-        rt::local!(tryCatch, TryCatch);
-        TryCatch::ctor(tryCatch, isolate);
-        let _tryCatch = rt::guard(tryCatch);
-        let mut lengthValue = Local::<Value>::new();
+        let isolate = Isolate::get_current();
+        rt::object!(try_catch = TryCatch::construct(isolate));
+        let mut length_value = Local::<Value>::new();
         if {
-            rt::temp!(t_9, String16);
-            MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                &Object::Get_Local_Context_Local_Value(
-                    Local::<Object>::op_arrow(&raw const value),
+            rt::temp!(t, String16);
+            MaybeLocal::<Value>::to_local(
+                &Object::get(
+                    Local::<Object>::arrow(&raw const value),
                     context,
-                    Local::<Value>::new_T_373::<String_>(toV8String(isolate, {
-                        String16::ctor_i8_ptr(t_9.p(), c"length".as_ptr());
-                        t_9.live()
+                    Local::<Value>::from_local(to_v8_string(isolate, {
+                        String16::construct_from_str(t.p(), c"length".as_ptr());
+                        t.live()
                     })),
                 ),
-                &raw mut lengthValue,
+                &raw mut length_value,
             )
         } {
-            if Value::IsInt32(Local::<Value>::op_arrow(&raw const lengthValue)) {
+            if Value::is_int32(Local::<Value>::arrow(&raw const length_value)) {
                 return {
-                    let mut t_14 = rt::room!(Local<Int32>);
-                    rt::temp!(t_12, String16);
-                    rt::temp!(t_15, unique_ptr_ObjectMirror);
-                    descriptionForCollection(
-                        t_12.p(),
+                    let mut t = rt::room!(Local<Int32>);
+                    rt::temp!(t_2, String16);
+                    rt::temp!(t_3, UniquePtrObjectMirror);
+                    description_for_collection(
+                        t_2.p(),
                         isolate,
                         value,
-                        Int32::Value(Local::<Int32>::op_arrow({
-                            t_14 = lengthValue.v8_As_const_432_fa655::<Int32>();
-                            &raw const t_14
+                        Int32::value(Local::<Int32>::arrow({
+                            t = length_value.as_int32();
+                            &raw const t
                         })) as usize,
                     );
-                    let a_13 = t_12.live();
-                    *t_15.p() = make_unique_Local_Object_ref_i8_ptr_ref_String16_ref_712(
-                        value,
-                        *RemoteObject_SubtypeEnum_Array.p(),
-                        a_13,
-                    );
-                    unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_15.live())
+                    let a = t_2.live();
+                    *t_3.p() = make_unique_with_args_object_str(value, *SUBTYPE_ENUM_ARRAY.p(), a);
+                    UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_3.live())
                 };
             }
         }
-        if TryCatch::HasTerminated(tryCatch) || Isolate::IsExecutionTerminating(isolate) {
-            return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if TryCatch::has_terminated(try_catch) || Isolate::is_execution_terminating(isolate) {
+            return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
     }
     {
-        rt::temp!(t_16, String16);
-        rt::temp!(t_18, unique_ptr_ObjectMirror);
-        descriptionForObject(t_16.p(), Isolate::GetCurrent(), value);
-        let p_17 = t_16.live();
-        *t_18.p() = make_unique_ObjectMirror_0(value, p_17);
-        unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_18.live())
+        rt::temp!(t, String16);
+        rt::temp!(t_2, UniquePtrObjectMirror);
+        description_for_object(t.p(), Isolate::get_current(), value);
+        let p = t.live();
+        *t_2.p() = make_unique_object_mirror(value, p);
+        UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
     }
 }
 
 impl ValueMirror {
-    pub unsafe fn create(context: Local<Context>, value: Local<Value>) -> unique_ptr_ValueMirror {
-        let isolate = Isolate::GetCurrent();
-        if Value::IsNull(Local::<Value>::op_arrow(&raw const value)) {
-            return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<PrimitiveValueMirror>(
-                &mut rt::scoped(make_unique_fe31(
+    pub unsafe fn create(context: Local<Context>, value: Local<Value>) -> UniquePtrValueMirror {
+        let isolate = Isolate::get_current();
+        if Value::is_null(Local::<Value>::arrow(&raw const value)) {
+            return UniquePtrValueMirror::from_unique_ptr::<UniquePtrPrimitiveValueMirror, PrimitiveValueMirror>(
+                &mut rt::scoped(make_unique_primitive_value_mirror(
                     isolate,
-                    value.v8_As_const_432_fa655::<Primitive>(),
-                    *RemoteObject_TypeEnum_Object.p(),
+                    value.as_primitive(),
+                    *REMOTE_OBJECT_TYPE_ENUM_OBJECT.p(),
                 ))
                 .0,
             );
         }
-        if Value::IsBoolean(Local::<Value>::op_arrow(&raw const value)) {
-            return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<PrimitiveValueMirror>(
-                &mut rt::scoped(make_unique_fe31(
+        if Value::is_boolean(Local::<Value>::arrow(&raw const value)) {
+            return UniquePtrValueMirror::from_unique_ptr::<UniquePtrPrimitiveValueMirror, PrimitiveValueMirror>(
+                &mut rt::scoped(make_unique_primitive_value_mirror(
                     isolate,
-                    value.v8_As_const_432_fa655::<Primitive>(),
-                    *RemoteObject_TypeEnum_Boolean.p(),
+                    value.as_primitive(),
+                    *REMOTE_OBJECT_TYPE_ENUM_BOOLEAN.p(),
                 ))
                 .0,
             );
         }
-        if Value::IsNumber(Local::<Value>::op_arrow(&raw const value)) {
-            return unique_ptr_ValueMirror::new_NumberMirror_abc6(
-                &mut rt::scoped(make_unique_T_712::<NumberMirror>(NumberMirror::new(
-                    isolate,
-                    value.v8_As_const_432_fa655::<Number>(),
-                )))
-                .0,
+        if Value::is_number(Local::<Value>::arrow(&raw const value)) {
+            return UniquePtrValueMirror::from_unique_ptr_number_mirror(
+                &mut rt::scoped(make_unique::<NumberMirror>(NumberMirror::new(isolate, value.as_number()))).0,
             );
         }
-        if Value::IsString(Local::<Value>::op_arrow(&raw const value)) {
-            return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<PrimitiveValueMirror>(
-                &mut rt::scoped(make_unique_fe31(
+        if Value::is_string(Local::<Value>::arrow(&raw const value)) {
+            return UniquePtrValueMirror::from_unique_ptr::<UniquePtrPrimitiveValueMirror, PrimitiveValueMirror>(
+                &mut rt::scoped(make_unique_primitive_value_mirror(
                     isolate,
-                    value.v8_As_const_432_fa655::<Primitive>(),
-                    *RemoteObject_TypeEnum_String_.p(),
+                    value.as_primitive(),
+                    *REMOTE_OBJECT_TYPE_ENUM_STRING.p(),
                 ))
                 .0,
             );
         }
-        if Value::IsBigInt(Local::<Value>::op_arrow(&raw const value)) {
-            return unique_ptr_ValueMirror::new_BigIntMirror_92cf(
-                &mut rt::scoped(make_unique_T_712::<BigIntMirror>(BigIntMirror::new(
-                    isolate,
-                    value.v8_As_const_432_fa655::<BigInt>(),
-                )))
-                .0,
+        if Value::is_bigint(Local::<Value>::arrow(&raw const value)) {
+            return UniquePtrValueMirror::from_unique_ptr_bigint_mirror(
+                &mut rt::scoped(make_unique::<BigIntMirror>(BigIntMirror::new(isolate, value.as_bigint()))).0,
             );
         }
-        if Value::IsSymbol(Local::<Value>::op_arrow(&raw const value)) {
-            return unique_ptr_ValueMirror::new_SymbolMirror_6228(
-                &mut rt::scoped(make_unique_T_712::<SymbolMirror>(SymbolMirror::new(
-                    isolate,
-                    value.v8_As_const_432_fa655::<Symbol>(),
-                )))
-                .0,
+        if Value::is_symbol(Local::<Value>::arrow(&raw const value)) {
+            return UniquePtrValueMirror::from_unique_ptr_symbol_mirror(
+                &mut rt::scoped(make_unique::<SymbolMirror>(SymbolMirror::new(isolate, value.as_symbol()))).0,
             );
         }
-        if Value::IsUndefined(Local::<Value>::op_arrow(&raw const value)) {
-            return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<PrimitiveValueMirror>(
-                &mut rt::scoped(make_unique_fe31(
+        if Value::is_undefined(Local::<Value>::arrow(&raw const value)) {
+            return UniquePtrValueMirror::from_unique_ptr::<UniquePtrPrimitiveValueMirror, PrimitiveValueMirror>(
+                &mut rt::scoped(make_unique_primitive_value_mirror(
                     isolate,
-                    value.v8_As_const_432_fa655::<Primitive>(),
-                    *RemoteObject_TypeEnum_Undefined.p(),
+                    value.as_primitive(),
+                    *REMOTE_OBJECT_TYPE_ENUM_UNDEFINED.p(),
                 ))
                 .0,
             );
         }
-        if !Value::IsObject(Local::<Value>::op_arrow(&raw const value)) {
-            return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if !Value::is_object(Local::<Value>::arrow(&raw const value)) {
+            return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        let object = value.v8_As_const_432_fa655::<Object>();
-        let this_1 = clientFor(context);
-        let mut clientSubtype: unique_ptr_StringBuffer = ((**(this_1 as *const *const V8InspectorClient_vtable))
-            .valueSubtype)(
-            this_1,
-            rt::same_bytes(Local::<Value>::new_T_373::<Object>(object)),
+        let object = value.as_();
+        let object_2 = client_for(context);
+        rt::scoped!(
+            UniquePtrStringBuffer,
+            client_subtype = ((**(object_2 as *const *const V8InspectorClientVtable)).value_subtype)(
+                object_2,
+                rt::same_bytes(Local::<Value>::from_local_object(object))
+            )
         );
-        let _clientSubtype = rt::guard(&raw mut clientSubtype);
-        if clientSubtype.to_bool() {
+        if client_subtype.to_bool() {
             rt::local!(subtype, String16);
-            let this_2 = clientSubtype.op_arrow() as *const StringBuffer;
-            toString16(subtype, &((**(this_2 as *const *const StringBuffer_vtable)).string)(this_2));
+            let object_3 = client_subtype.arrow() as *const StringBuffer;
+            to_string16(subtype, &((**(object_3 as *const *const StringBufferVtable)).string)(object_3));
             let _subtype = rt::guard(subtype);
-            return clientMirror(context, object, subtype);
+            return client_mirror(context, object, subtype);
         }
-        if Value::IsDeferredModuleNamespaceObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
+        if Value::is_deferred_module_namespace_object(Local::<Object>::arrow(&raw const object) as *const Value) {
             return {
-                rt::temp!(t_5, String16);
-                rt::temp!(t_7, unique_ptr_ObjectMirror);
-                descriptionForObject(t_5.p(), isolate, object);
-                let a_6 = t_5.live();
-                *t_7.p() = make_unique_Local_Object_ref_i8_ptr_ref_String16_ref_712(
-                    object,
-                    *RemoteObject_SubtypeEnum_Deferredmodule.p(),
-                    a_6,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_7.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_object(t.p(), isolate, object);
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_object_str(object, *SUBTYPE_ENUM_DEFERREDMODULE.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsRegExp(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let regexp = object.v8_As_const_432_fa655::<RegExp>();
+        if Value::is_regexp(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let regexp = object.as_regexp();
             return {
-                rt::temp!(t_10, String16);
-                rt::temp!(t_12, unique_ptr_ObjectMirror);
-                descriptionForRegExp(t_10.p(), isolate, regexp);
-                let a_11 = t_10.live();
-                *t_12.p() = make_unique_T_i8_ptr_ref_String16_ref_712::<RegExp>(
-                    regexp,
-                    *RemoteObject_SubtypeEnum_Regexp.p(),
-                    a_11,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_12.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_regexp(t.p(), isolate, regexp);
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_local_ref::<RegExp>(regexp, *SUBTYPE_ENUM_REGEXP.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsProxy(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let proxy = object.v8_As_const_432_fa655::<Proxy>();
+        if Value::is_proxy(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let proxy = object.as_proxy();
             return {
-                rt::temp!(t_15, String16);
-                rt::temp!(t_17, unique_ptr_ObjectMirror);
-                descriptionForProxy(t_15.p(), isolate, proxy);
-                let a_16 = t_15.live();
-                *t_17.p() = make_unique_T_i8_ptr_ref_String16_ref_712::<Proxy>(
-                    proxy,
-                    *RemoteObject_SubtypeEnum_Proxy.p(),
-                    a_16,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_17.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_proxy(t.p(), isolate, proxy);
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_local_ref::<Proxy>(proxy, *SUBTYPE_ENUM_PROXY.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsFunction(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let function = object.v8_As_const_432_fa655::<Function>();
-            return unique_ptr_ValueMirror::new_FunctionMirror_9ee3(
-                &mut rt::scoped(make_unique_T_712::<FunctionMirror>(FunctionMirror::new(function))).0,
+        if Value::is_function(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let function = object.as_function();
+            return UniquePtrValueMirror::from_unique_ptr_function_mirror(
+                &mut rt::scoped(make_unique::<FunctionMirror>(FunctionMirror::new(function))).0,
             );
         }
-        if Value::IsDate(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let date = object.v8_As_const_432_fa655::<Date>();
+        if Value::is_date(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let date = object.as_date();
             return {
-                rt::temp!(t_20, String16);
-                rt::temp!(t_22, unique_ptr_ObjectMirror);
-                descriptionForDate(t_20.p(), context, date);
-                let a_21 = t_20.live();
-                *t_22.p() =
-                    make_unique_T_i8_ptr_ref_String16_ref_712::<Date>(date, *RemoteObject_SubtypeEnum_Date.p(), a_21);
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_22.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_date(t.p(), context, date);
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_local_ref::<Date>(date, *SUBTYPE_ENUM_DATE.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsPromise(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let promise = object.v8_As_const_432_fa655::<Promise>();
+        if Value::is_promise(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let promise = object.as_promise();
             return {
-                rt::temp!(t_25, String16);
-                rt::temp!(t_27, unique_ptr_ObjectMirror);
-                descriptionForObject(t_25.p(), isolate, Local::<Object>::new_T_373::<Promise>(promise));
-                let a_26 = t_25.live();
-                *t_27.p() = make_unique_T_i8_ptr_ref_String16_ref_712::<Promise>(
-                    promise,
-                    *RemoteObject_SubtypeEnum_Promise.p(),
-                    a_26,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_27.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_object(t.p(), isolate, Local::<Object>::from_local_promise(promise));
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_local_ref::<Promise>(promise, *SUBTYPE_ENUM_PROMISE.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsNativeError(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            rt::local!(description, String16);
-            descriptionForError(description, context, object);
-            let _description = rt::guard(description);
-            if Isolate::IsExecutionTerminating(isolate) {
-                return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if Value::is_native_error(Local::<Object>::arrow(&raw const object) as *const Value) {
+            rt::object!(String16, description = description_for_error(context, object));
+            if Isolate::is_execution_terminating(isolate) {
+                return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
-            return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(
-                &mut rt::scoped(make_unique_Local_Object_ref_i8_ptr_ref_String16_ref_712(
-                    object,
-                    *RemoteObject_SubtypeEnum_Error.p(),
-                    description,
-                ))
-                .0,
+            return UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(
+                &mut rt::scoped(make_unique_with_args_object_str(object, *SUBTYPE_ENUM_ERROR.p(), description)).0,
             );
         }
-        if Value::IsMap(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let map = object.v8_As_const_432_fa655::<Map>();
+        if Value::is_map(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let map = object.as_map();
             return {
-                rt::temp!(t_30, String16);
-                rt::temp!(t_32, unique_ptr_ObjectMirror);
-                descriptionForCollection(
-                    t_30.p(),
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_collection(
+                    t.p(),
                     isolate,
-                    Local::<Object>::new_T_373::<Map>(map),
-                    Map::Size(Local::<Map>::op_arrow(&raw const map)),
+                    Local::<Object>::from_local_map(map),
+                    Map::size(Local::<Map>::arrow(&raw const map)),
                 );
-                let a_31 = t_30.live();
-                *t_32.p() =
-                    make_unique_T_i8_ptr_ref_String16_ref_712::<Map>(map, *RemoteObject_SubtypeEnum_Map.p(), a_31);
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_32.live())
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_local_ref::<Map>(map, *SUBTYPE_ENUM_MAP.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsSet(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let set = object.v8_As_const_432_fa655::<Set>();
+        if Value::is_set(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let set = object.as_set();
             return {
-                rt::temp!(t_35, String16);
-                rt::temp!(t_37, unique_ptr_ObjectMirror);
-                descriptionForCollection(
-                    t_35.p(),
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_collection(
+                    t.p(),
                     isolate,
-                    Local::<Object>::new_T_373::<Set>(set),
-                    Set::Size(Local::<Set>::op_arrow(&raw const set)),
+                    Local::<Object>::from_local_set(set),
+                    Set::size(Local::<Set>::arrow(&raw const set)),
                 );
-                let a_36 = t_35.live();
-                *t_37.p() =
-                    make_unique_T_i8_ptr_ref_String16_ref_712::<Set>(set, *RemoteObject_SubtypeEnum_Set.p(), a_36);
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_37.live())
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_local_ref::<Set>(set, *SUBTYPE_ENUM_SET.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsWeakMap(Local::<Object>::op_arrow(&raw const object) as *const Value) {
+        if Value::is_weak_map(Local::<Object>::arrow(&raw const object) as *const Value) {
             return {
-                rt::temp!(t_40, String16);
-                rt::temp!(t_42, unique_ptr_ObjectMirror);
-                descriptionForObject(t_40.p(), isolate, object);
-                let a_41 = t_40.live();
-                *t_42.p() = make_unique_Local_Object_ref_i8_ptr_ref_String16_ref_712(
-                    object,
-                    *RemoteObject_SubtypeEnum_Weakmap.p(),
-                    a_41,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_42.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_object(t.p(), isolate, object);
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_object_str(object, *SUBTYPE_ENUM_WEAKMAP.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsWeakSet(Local::<Object>::op_arrow(&raw const object) as *const Value) {
+        if Value::is_weak_set(Local::<Object>::arrow(&raw const object) as *const Value) {
             return {
-                rt::temp!(t_45, String16);
-                rt::temp!(t_47, unique_ptr_ObjectMirror);
-                descriptionForObject(t_45.p(), isolate, object);
-                let a_46 = t_45.live();
-                *t_47.p() = make_unique_Local_Object_ref_i8_ptr_ref_String16_ref_712(
-                    object,
-                    *RemoteObject_SubtypeEnum_Weakset.p(),
-                    a_46,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_47.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_object(t.p(), isolate, object);
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_object_str(object, *SUBTYPE_ENUM_WEAKSET.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsMapIterator(Local::<Object>::op_arrow(&raw const object) as *const Value)
-            || Value::IsSetIterator(Local::<Object>::op_arrow(&raw const object) as *const Value)
+        if Value::is_map_iterator(Local::<Object>::arrow(&raw const object) as *const Value)
+            || Value::is_set_iterator(Local::<Object>::arrow(&raw const object) as *const Value)
         {
             return {
-                rt::temp!(t_50, String16);
-                rt::temp!(t_52, unique_ptr_ObjectMirror);
-                descriptionForObject(t_50.p(), isolate, object);
-                let a_51 = t_50.live();
-                *t_52.p() = make_unique_Local_Object_ref_i8_ptr_ref_String16_ref_712(
-                    object,
-                    *RemoteObject_SubtypeEnum_Iterator_.p(),
-                    a_51,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_52.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_object(t.p(), isolate, object);
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_object_str(object, *SUBTYPE_ENUM_ITERATOR.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsGeneratorObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
+        if Value::is_generator_object(Local::<Object>::arrow(&raw const object) as *const Value) {
             return {
-                rt::temp!(t_55, String16);
-                rt::temp!(t_57, unique_ptr_ObjectMirror);
-                descriptionForObject(t_55.p(), isolate, object);
-                let a_56 = t_55.live();
-                *t_57.p() = make_unique_Local_Object_ref_i8_ptr_ref_String16_ref_712(
-                    object,
-                    *RemoteObject_SubtypeEnum_Generator.p(),
-                    a_56,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_57.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_object(t.p(), isolate, object);
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_object_str(object, *SUBTYPE_ENUM_GENERATOR.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsTypedArray(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let array = object.v8_As_const_432_fa655::<TypedArray>();
+        if Value::is_typed_array(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let array = object.as_typed_array();
             return {
-                rt::temp!(t_60, String16);
-                rt::temp!(t_62, unique_ptr_ObjectMirror);
-                descriptionForCollection(
-                    t_60.p(),
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_collection(
+                    t.p(),
                     isolate,
-                    Local::<Object>::new_T_373::<TypedArray>(array),
-                    TypedArray::Length(Local::<TypedArray>::op_arrow(&raw const array)),
+                    Local::<Object>::from_local_typed_array(array),
+                    TypedArray::length(Local::<TypedArray>::arrow(&raw const array)),
                 );
-                let a_61 = t_60.live();
-                *t_62.p() = make_unique_T_i8_ptr_ref_String16_ref_712::<TypedArray>(
-                    array,
-                    *RemoteObject_SubtypeEnum_Typedarray.p(),
-                    a_61,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_62.live())
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_local_ref::<TypedArray>(array, *SUBTYPE_ENUM_TYPEDARRAY.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsArrayBuffer(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let buffer = object.v8_As_const_432_fa655::<ArrayBuffer>();
+        if Value::is_array_buffer(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let buffer = object.as_array_buffer();
             return {
-                rt::temp!(t_65, String16);
-                rt::temp!(t_67, unique_ptr_ObjectMirror);
-                descriptionForCollection(
-                    t_65.p(),
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_collection(
+                    t.p(),
                     isolate,
-                    Local::<Object>::new_T_373::<ArrayBuffer>(buffer),
-                    ArrayBufferBase::ByteLength(
-                        Local::<ArrayBuffer>::op_arrow(&raw const buffer) as *const ArrayBufferBase
+                    Local::<Object>::from_local_array_buffer(buffer),
+                    ArrayBufferBase::byte_length(
+                        Local::<ArrayBuffer>::arrow(&raw const buffer) as *const ArrayBufferBase
                     ),
                 );
-                let a_66 = t_65.live();
-                *t_67.p() = make_unique_T_i8_ptr_ref_String16_ref_712::<ArrayBuffer>(
-                    buffer,
-                    *RemoteObject_SubtypeEnum_Arraybuffer.p(),
-                    a_66,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_67.live())
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_local_ref::<ArrayBuffer>(buffer, *SUBTYPE_ENUM_ARRAYBUFFER.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsSharedArrayBuffer(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let buffer = object.v8_As_const_432_fa655::<SharedArrayBuffer>();
+        if Value::is_shared_array_buffer(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let buffer = object.as_shared_array_buffer();
             return {
-                rt::temp!(t_70, String16);
-                rt::temp!(t_72, unique_ptr_ObjectMirror);
-                descriptionForCollection(
-                    t_70.p(),
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_collection(
+                    t.p(),
                     isolate,
-                    Local::<Object>::new_T_373::<SharedArrayBuffer>(buffer),
-                    ArrayBufferBase::ByteLength(
-                        Local::<SharedArrayBuffer>::op_arrow(&raw const buffer) as *const ArrayBufferBase
+                    Local::<Object>::from_local_shared_array_buffer(buffer),
+                    ArrayBufferBase::byte_length(
+                        Local::<SharedArrayBuffer>::arrow(&raw const buffer) as *const ArrayBufferBase
                     ),
                 );
-                let a_71 = t_70.live();
-                *t_72.p() = make_unique_T_i8_ptr_ref_String16_ref_712::<SharedArrayBuffer>(
-                    buffer,
-                    *RemoteObject_SubtypeEnum_Arraybuffer.p(),
-                    a_71,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_72.live())
+                let a = t.live();
+                *t_2.p() =
+                    make_unique_with_args_local_ref::<SharedArrayBuffer>(buffer, *SUBTYPE_ENUM_ARRAYBUFFER.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsDataView(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let view = object.v8_As_const_432_fa655::<DataView>();
+        if Value::is_data_view(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let view = object.as_data_view();
             return {
-                rt::temp!(t_75, String16);
-                rt::temp!(t_77, unique_ptr_ObjectMirror);
-                descriptionForCollection(
-                    t_75.p(),
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_collection(
+                    t.p(),
                     isolate,
-                    Local::<Object>::new_T_373::<DataView>(view),
-                    ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const view) as *mut ArrayBufferView),
+                    Local::<Object>::from_local_data_view(view),
+                    ArrayBufferView::byte_length(Local::<DataView>::arrow(&raw const view) as *mut ArrayBufferView),
                 );
-                let a_76 = t_75.live();
-                *t_77.p() = make_unique_T_i8_ptr_ref_String16_ref_712::<DataView>(
-                    view,
-                    *RemoteObject_SubtypeEnum_Dataview.p(),
-                    a_76,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_77.live())
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_local_ref::<DataView>(view, *SUBTYPE_ENUM_DATAVIEW.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Value::IsWasmMemoryObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-            let memory = object.v8_As_const_432_fa655::<WasmMemoryObject>();
+        if Value::is_wasm_memory_object(Local::<Object>::arrow(&raw const object) as *const Value) {
+            let memory = object.as_wasm_memory_object();
             return {
-                let mut t_82 = rt::room!(Local<ArrayBufferBase>);
-                rt::temp!(t_80, String16);
-                rt::temp!(t_83, unique_ptr_ObjectMirror);
-                descriptionForCollection(
-                    t_80.p(),
+                let mut t = rt::room!(Local<ArrayBufferBase>);
+                rt::temp!(t_2, String16);
+                rt::temp!(t_3, UniquePtrObjectMirror);
+                description_for_collection(
+                    t_2.p(),
                     isolate,
-                    Local::<Object>::new_T_373::<WasmMemoryObject>(memory),
-                    ArrayBufferBase::ByteLength(Local::<ArrayBufferBase>::op_arrow({
-                        t_82 = WasmMemoryObject::GetBuffer(Local::<WasmMemoryObject>::op_arrow(&raw const memory));
-                        &raw const t_82
-                    })) / kWasmPageSize,
+                    Local::<Object>::from_local_wasm_memory_object(memory),
+                    ArrayBufferBase::byte_length(Local::<ArrayBufferBase>::arrow({
+                        t = WasmMemoryObject::get_buffer(Local::<WasmMemoryObject>::arrow(&raw const memory));
+                        &raw const t
+                    })) / WASM_PAGE_SIZE,
                 );
-                let a_81 = t_80.live();
-                *t_83.p() = make_unique_T_i8_ptr_ref_String16_ref_712::<WasmMemoryObject>(
-                    memory,
-                    *RemoteObject_SubtypeEnum_Webassemblymemory.p(),
-                    a_81,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_83.live())
+                let a = t_2.live();
+                *t_3.p() =
+                    make_unique_with_args_local_ref::<WasmMemoryObject>(memory, *SUBTYPE_ENUM_WEBASSEMBLYMEMORY.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_3.live())
             };
         }
-        if WasmValueObject::IsWasmValueObject(Local::<Value>::new_T_373::<Object>(object)) {
-            let value_object = object.v8_As_const_432_fa655::<WasmValueObject>();
+        if WasmValueObject::is_wasm_value_object(Local::<Value>::from_local_object(object)) {
+            let value_object = object.as_wasm_value_object();
             return {
-                rt::temp!(t_86, String16);
-                rt::temp!(t_88, unique_ptr_ObjectMirror);
-                descriptionForWasmValueObject(t_86.p(), context, value_object);
-                let a_87 = t_86.live();
-                *t_88.p() = make_unique_T_i8_ptr_ref_String16_ref_712::<WasmValueObject>(
-                    value_object,
-                    *RemoteObject_SubtypeEnum_Wasmvalue.p(),
-                    a_87,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_88.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_wasm_value_object(t.p(), context, value_object);
+                let a = t.live();
+                *t_2.p() =
+                    make_unique_with_args_local_ref::<WasmValueObject>(value_object, *SUBTYPE_ENUM_WASMVALUE.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if !Value::IsObject(Local::<Value>::op_arrow(&raw const value)) {
-            return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if !Value::is_object(Local::<Value>::arrow(&raw const value)) {
+            return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        let internalType = v8InternalValueTypeFrom(context, Local::<Value>::new_T_373::<Object>(object));
-        if internalType == v8_internal_value_type::kScopeList {
-            let array = value.v8_As_const_432_fa655::<Array>();
+        let internal_type = v8_internal_value_type_from(context, Local::<Value>::from_local_object(object));
+        if matches!(internal_type, V8InternalValueType::ScopeList) {
+            let array = value.as_array();
             return {
-                rt::temp!(t_91, String16);
-                rt::temp!(t_93, unique_ptr_ObjectMirror);
-                let a_90 = rt::literal(b"internal#scopeList\0");
-                descriptionForScopeList(t_91.p(), array);
-                let a_92 = t_91.live();
-                *t_93.p() = make_unique_Local_Array_ref::<19>(array, a_90, a_92);
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_93.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                let a = rt::literal(b"internal#scopeList\0");
+                description_for_scope_list(t.p(), array);
+                let a_2 = t.live();
+                *t_2.p() = make_unique_with_args_array::<19>(array, a, a_2);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if internalType == v8_internal_value_type::kPrivateMethodList {
-            let array = object.v8_As_const_432_fa655::<Array>();
+        if matches!(internal_type, V8InternalValueType::PrivateMethodList) {
+            let array = object.as_array();
             return {
-                rt::temp!(t_96, String16);
-                rt::temp!(t_98, unique_ptr_ObjectMirror);
-                let a_95 = rt::literal(b"internal#privateMethodList\0");
-                descriptionForPrivateMethodList(t_96.p(), array);
-                let a_97 = t_96.live();
-                *t_98.p() = make_unique_Local_Array_ref::<27>(array, a_95, a_97);
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_98.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                let a = rt::literal(b"internal#privateMethodList\0");
+                description_for_private_method_list(t.p(), array);
+                let a_2 = t.live();
+                *t_2.p() = make_unique_with_args_array::<27>(array, a, a_2);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if internalType == v8_internal_value_type::kEntry {
-            rt::local!(description, String16);
-            descriptionForEntry(description, context, object);
-            let _description_2 = rt::guard(description);
-            if Isolate::IsExecutionTerminating(isolate) {
-                return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if matches!(internal_type, V8InternalValueType::Entry) {
+            rt::object!(String16, description = description_for_entry(context, object));
+            if Isolate::is_execution_terminating(isolate) {
+                return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
-            return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(
-                &mut rt::scoped(make_unique_Local_Object_ref_i8_array_ref_String16_ref_712::<15>(
+            return UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(
+                &mut rt::scoped(make_unique_with_args_object_i8::<15>(
                     object,
                     rt::literal(b"internal#entry\0"),
                     description,
@@ -5114,15 +5022,13 @@ impl ValueMirror {
                 .0,
             );
         }
-        if internalType == v8_internal_value_type::kScope {
-            rt::local!(description, String16);
-            descriptionForScope(description, context, object);
-            let _description_3 = rt::guard(description);
-            if Isolate::IsExecutionTerminating(isolate) {
-                return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if matches!(internal_type, V8InternalValueType::Scope) {
+            rt::object!(String16, description = description_for_scope(context, object));
+            if Isolate::is_execution_terminating(isolate) {
+                return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
-            return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(
-                &mut rt::scoped(make_unique_Local_Object_ref_i8_array_ref_String16_ref_712::<15>(
+            return UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(
+                &mut rt::scoped(make_unique_with_args_object_i8::<15>(
                     object,
                     rt::literal(b"internal#scope\0"),
                     description,
@@ -5130,15 +5036,13 @@ impl ValueMirror {
                 .0,
             );
         }
-        if internalType == v8_internal_value_type::kPrivateMethod {
-            rt::local!(description, String16);
-            descriptionForPrivateMethod(description, context, object);
-            let _description_4 = rt::guard(description);
-            if Isolate::IsExecutionTerminating(isolate) {
-                return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if matches!(internal_type, V8InternalValueType::PrivateMethod) {
+            rt::object!(String16, description = description_for_private_method(context, object));
+            if Isolate::is_execution_terminating(isolate) {
+                return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
-            return unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(
-                &mut rt::scoped(make_unique_Local_Object_ref_i8_array_ref_String16_ref_712::<23>(
+            return UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(
+                &mut rt::scoped(make_unique_with_args_object_i8::<23>(
                     object,
                     rt::literal(b"internal#privateMethod\0"),
                     description,
@@ -5147,273 +5051,26 @@ impl ValueMirror {
             );
         }
         let mut length: usize = 0;
-        if isArrayLike(context, object, &raw mut length) {
+        if is_array_like(context, object, &raw mut length) {
             return {
-                rt::temp!(t_101, String16);
-                rt::temp!(t_103, unique_ptr_ObjectMirror);
-                descriptionForCollection(t_101.p(), isolate, object, length);
-                let a_102 = t_101.live();
-                *t_103.p() = make_unique_Local_Object_ref_i8_ptr_ref_String16_ref_712(
-                    object,
-                    *RemoteObject_SubtypeEnum_Array.p(),
-                    a_102,
-                );
-                unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_103.live())
+                rt::temp!(t, String16);
+                rt::temp!(t_2, UniquePtrObjectMirror);
+                description_for_collection(t.p(), isolate, object, length);
+                let a = t.live();
+                *t_2.p() = make_unique_with_args_object_str(object, *SUBTYPE_ENUM_ARRAY.p(), a);
+                UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
             };
         }
-        if Isolate::IsExecutionTerminating(isolate) {
-            return unique_ptr_ValueMirror::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if Isolate::is_execution_terminating(isolate) {
+            return UniquePtrValueMirror::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         {
-            rt::temp!(t_104, String16);
-            rt::temp!(t_106, unique_ptr_ObjectMirror);
-            descriptionForObject(t_104.p(), isolate, object);
-            let p_105 = t_104.live();
-            *t_106.p() = make_unique_ObjectMirror_0(object, p_105);
-            unique_ptr_ValueMirror::__Cr_new_T_192_5224d::<ObjectMirror>(t_106.live())
+            rt::temp!(t, String16);
+            rt::temp!(t_2, UniquePtrObjectMirror);
+            description_for_object(t.p(), isolate, object);
+            let p = t.live();
+            *t_2.p() = make_unique_object_mirror(object, p);
+            UniquePtrValueMirror::from_unique_ptr::<UniquePtrObjectMirror, ObjectMirror>(t_2.live())
         }
     }
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PrivatePropertyMirror {
-    pub name: String16,
-    pub value: unique_ptr_ValueMirror,
-    pub getter: unique_ptr_ValueMirror,
-    pub setter: unique_ptr_ValueMirror,
-}
-
-impl rt::Destroy for PrivatePropertyMirror {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut PrivatePropertyMirror) { PrivatePropertyMirror::dtor(this) }
-}
-
-impl PrivatePropertyMirror {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        String16::v8_inspector_ctor_String16_ref_63135(&raw mut (*this).name, &raw mut (*p1).name);
-        (*this).value = unique_ptr_ValueMirror::new(&raw mut (*p1).value);
-        (*this).getter = unique_ptr_ValueMirror::new(&raw mut (*p1).getter);
-        (*this).setter = unique_ptr_ValueMirror::new(&raw mut (*p1).setter);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).setter);
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).getter);
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).value);
-        String16::dtor(&raw mut (*this).name);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InternalPropertyMirror {
-    pub name: String16,
-    pub value: unique_ptr_ValueMirror,
-}
-
-impl rt::Destroy for InternalPropertyMirror {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InternalPropertyMirror) { InternalPropertyMirror::dtor(this) }
-}
-
-impl InternalPropertyMirror {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        String16::v8_inspector_ctor_String16_ref_63135(&raw mut (*this).name, &raw mut (*p1).name);
-        (*this).value = unique_ptr_ValueMirror::new(&raw mut (*p1).value);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).value);
-        String16::dtor(&raw mut (*this).name);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PropertyMirror {
-    pub name: String16,
-    pub writable: bool,
-    pub configurable: bool,
-    pub enumerable: bool,
-    pub isOwn: bool,
-    pub isIndex: bool,
-    pub isSynthetic: bool,
-    pub value: unique_ptr_ValueMirror,
-    pub getter: unique_ptr_ValueMirror,
-    pub setter: unique_ptr_ValueMirror,
-    pub symbol: unique_ptr_ValueMirror,
-    pub exception: unique_ptr_ValueMirror,
-}
-
-impl rt::Destroy for PropertyMirror {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut PropertyMirror) { PropertyMirror::dtor(this) }
-}
-
-impl PropertyMirror {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        String16::v8_inspector_ctor_String16_ref_63135(&raw mut (*this).name, &raw mut (*p1).name);
-        (*this).writable = (*p1).writable;
-        (*this).configurable = (*p1).configurable;
-        (*this).enumerable = (*p1).enumerable;
-        (*this).isOwn = (*p1).isOwn;
-        (*this).isIndex = (*p1).isIndex;
-        (*this).isSynthetic = (*p1).isSynthetic;
-        (*this).value = unique_ptr_ValueMirror::new(&raw mut (*p1).value);
-        (*this).getter = unique_ptr_ValueMirror::new(&raw mut (*p1).getter);
-        (*this).setter = unique_ptr_ValueMirror::new(&raw mut (*p1).setter);
-        (*this).symbol = unique_ptr_ValueMirror::new(&raw mut (*p1).symbol);
-        (*this).exception = unique_ptr_ValueMirror::new(&raw mut (*p1).exception);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).exception);
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).symbol);
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).setter);
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).getter);
-        unique_ptr_ValueMirror::__Cr_dtor_1ca31(&raw mut (*this).value);
-        String16::dtor(&raw mut (*this).name);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ValueMirror_vtable {
-    pub destroy: unsafe fn(*mut ValueMirror),
-    pub delete: unsafe fn(*mut ValueMirror),
-    pub buildRemoteObject: unsafe fn(
-        *mut DispatchResponse,
-        *const ValueMirror,
-        usize,
-        *const WrapOptions,
-        *mut __Cr_unique_ptr_RemoteObject_46b3c,
-    ),
-    pub buildPropertyPreview: unsafe fn(*const ValueMirror, usize, *const String16, *mut unique_ptr_PropertyPreview),
-    pub buildObjectPreview:
-        unsafe fn(*const ValueMirror, usize, bool, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub buildEntryPreview: unsafe fn(*const ValueMirror, usize, *mut i32, *mut i32, *mut unique_ptr_ObjectPreview),
-    pub v8Value: unsafe fn(*const ValueMirror, *mut Isolate) -> Local<Value>,
-    pub buildDeepSerializedValue: unsafe fn(
-        *mut DispatchResponse,
-        *const ValueMirror,
-        usize,
-        i32,
-        usize,
-        *mut V8SerializationDuplicateTracker,
-        *mut unique_ptr_DictionaryValue,
-    ),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ValueMirror {
-    pub vptr: *const rt::Table,
-}
-
-pub static ValueMirror_VTABLE: rt::Const<(rt::VTable<ValueMirror_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ValueMirror_vtable {
-        destroy: ValueMirror::dtor,
-        delete: |p0| unsafe {
-            ValueMirror::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        buildRemoteObject: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-        buildPropertyPreview: |p0, p1, p2, p3| unsafe {
-            ValueMirror::buildPropertyPreview(p0, rt::same_bytes(p1), p2, p3)
-        },
-        buildObjectPreview: |p0, p1, p2, p3, p4, p5| unsafe {
-            ValueMirror::buildObjectPreview(p0, rt::same_bytes(p1), p2, p3, p4, p5)
-        },
-        buildEntryPreview: |p0, p1, p2, p3, p4| unsafe {
-            ValueMirror::buildEntryPreview(p0, rt::same_bytes(p1), p2, p3, p4)
-        },
-        v8Value: |p0, p1| rt::pure_virtual(),
-        buildDeepSerializedValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-    },
-},));
-
-impl ValueMirror {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const ValueMirror_VTABLE.0.0.slots as *const rt::Table } }
-
-    #[inline]
-    pub unsafe fn buildPropertyPreview(
-        this: *const Self,
-        context: Local<Context>,
-        name: *const String16,
-        p3: *mut unique_ptr_PropertyPreview,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn buildObjectPreview(
-        this: *const Self,
-        context: Local<Context>,
-        generatePreviewForTable: bool,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
-        p5: *mut unique_ptr_ObjectPreview,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn buildEntryPreview(
-        this: *const Self,
-        context: Local<Context>,
-        nameLimit: *mut i32,
-        indexLimit: *mut i32,
-        p4: *mut unique_ptr_ObjectPreview,
-    ) {
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ValueMirror_PropertyAccumulator_vtable {
-    pub destroy: unsafe fn(*mut ValueMirror_PropertyAccumulator),
-    pub delete: unsafe fn(*mut ValueMirror_PropertyAccumulator),
-    pub Add: unsafe fn(*mut ValueMirror_PropertyAccumulator, *mut PropertyMirror) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ValueMirror_PropertyAccumulator {
-    pub vptr: *const rt::Table,
-}
-
-pub static ValueMirror_PropertyAccumulator_VTABLE: rt::Const<(rt::VTable<ValueMirror_PropertyAccumulator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ValueMirror_PropertyAccumulator_vtable {
-            destroy: ValueMirror_PropertyAccumulator::dtor,
-            delete: |p0| unsafe {
-                ValueMirror_PropertyAccumulator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Add: |p0, p1| rt::pure_virtual(),
-        },
-    },));
-
-impl ValueMirror_PropertyAccumulator {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const ValueMirror_PropertyAccumulator_VTABLE.0.0.slots as *const rt::Table }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-pub const kMaxArrayLength: u32 = 10_000_000;
-
-pub const kMaxProtocolDepth: i32 = 1000;

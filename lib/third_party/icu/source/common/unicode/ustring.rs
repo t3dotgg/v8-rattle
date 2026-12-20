@@ -17,10 +17,10 @@
 //
 // From third_party/icu/source/common/unicode/ustring.h
 
-use crate::imports::{u_strToLower_78, u_strToUpper_78};
+use crate::imports::{u_str_to_lower_78, u_str_to_upper_78};
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 
-pub unsafe fn u_strToUpper_78_plain(
+pub unsafe fn u_str_to_upper_78_plain(
     p0: *mut u16,
     p1: i32,
     p2: *const u16,
@@ -28,10 +28,10 @@ pub unsafe fn u_strToUpper_78_plain(
     p4: *const i8,
     p5: *mut UErrorCode,
 ) -> i32 {
-    u_strToUpper_78(p0, p1, p2, p3, p4, p5)
+    u_str_to_upper_78(p0, p1, p2, p3, p4, p5)
 }
 
-pub unsafe fn u_strToLower_78_plain(
+pub unsafe fn u_str_to_lower_78_plain(
     p0: *mut u16,
     p1: i32,
     p2: *const u16,
@@ -39,5 +39,5 @@ pub unsafe fn u_strToLower_78_plain(
     p4: *const i8,
     p5: *mut UErrorCode,
 ) -> i32 {
-    u_strToLower_78(p0, p1, p2, p3, p4, p5)
+    u_str_to_lower_78(p0, p1, p2, p3, p4, p5)
 }

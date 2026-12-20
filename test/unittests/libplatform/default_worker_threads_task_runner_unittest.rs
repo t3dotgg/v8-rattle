@@ -4,311 +4,266 @@
 //
 // From test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc
 
+use crate::experimental::redline::commands::roundtrip_command::Call;
 use crate::include::v8_platform::{Task, TaskRunner};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_93441, __atomic_base_f64_0, atomic_i32,
+use crate::lib::algorithm;
+use crate::lib::atomic::{AtomicBaseF64, AtomicBaseI32, AtomicBaseTrue, AtomicI32, MEMORY_ORDER_SEQ_CST, atomic_2};
+use crate::lib::functional::function_6;
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::memory::{
+    UniquePtrDefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest,
+    UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest,
+    UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test,
+    UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest,
+    UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest,
+    UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest, UniquePtrTask, UniquePtrTestTask_2, allocator,
+    make_unique, make_unique_with_args_test_task,
 };
-use crate::lib::__atomic::memory_order::memory_order_seq_cst;
-use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_9293_89293, __Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_1b34, unique_ptr_284e,
-    unique_ptr_5324, unique_ptr_6f70, unique_ptr_ba70,
-};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_i32;
 use crate::lib::source_location::source_location;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::VectorI32Allocator;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::platform::platform::thread_priority;
+use crate::src::base::platform::platform::ThreadPriority;
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::{TimeConstants, TimeDelta, TimeTicks};
 use crate::src::libplatform::default_worker_threads_task_runner::DefaultWorkerThreadsTaskRunner;
-use crate::test_::unittests::copies::lib::__algorithm::count::count___wrap_iter_i32_ptr_i32;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_006a1, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_0b554,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_105be, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_1c79f,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_26c93, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_370ab,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_53ab2, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_54444,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_5d5d7, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_697b3,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_70598, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_77463,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_789f7, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_8e11a,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9b213, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9dac3,
-    __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_cccb8, __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_ea3ff,
-};
 use crate::test_::unittests::copies::lib::source_location::{
-    __Cr_source_location___impl_value_1d23a, __Cr_source_location___impl_value_309ce,
-    __Cr_source_location___impl_value_493dc, __Cr_source_location___impl_value_5d897,
-    __Cr_source_location___impl_value_60063, __Cr_source_location___impl_value_60d2c,
-    __Cr_source_location___impl_value_67927, __Cr_source_location___impl_value_6e942,
-    __Cr_source_location___impl_value_94b95, __Cr_source_location___impl_value_98083,
-    __Cr_source_location___impl_value_99455, __Cr_source_location___impl_value_a3c6d,
-    __Cr_source_location___impl_value_aa68f, __Cr_source_location___impl_value_aeeca,
-    __Cr_source_location___impl_value_bf5b8, __Cr_source_location___impl_value_c0ff5,
-    __Cr_source_location___impl_value_c7e2b, __Cr_source_location___impl_value_ec0fd,
+    SOURCE_LOCATION_IMPL_149_VALUE, SOURCE_LOCATION_IMPL_220_VALUE, SOURCE_LOCATION_IMPL_221_VALUE,
+    SOURCE_LOCATION_IMPL_264_VALUE, SOURCE_LOCATION_IMPL_284_VALUE, SOURCE_LOCATION_IMPL_311_VALUE,
+    SOURCE_LOCATION_IMPL_349_VALUE, SOURCE_LOCATION_IMPL_351_VALUE, SOURCE_LOCATION_IMPL_386_VALUE,
+    SOURCE_LOCATION_IMPL_396_VALUE, SOURCE_LOCATION_IMPL_404_VALUE, SOURCE_LOCATION_IMPL_408_VALUE,
+    SOURCE_LOCATION_IMPL_418_VALUE, SOURCE_LOCATION_IMPL_440_VALUE, SOURCE_LOCATION_IMPL_49_VALUE,
+    SOURCE_LOCATION_IMPL_573_VALUE, SOURCE_LOCATION_IMPL_577_VALUE, SOURCE_LOCATION_IMPL_74_VALUE,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
+    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestTask {
     pub base: Task,
-    pub f_: __Cr_function_fn_d0930,
+    pub f: function_6,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestTask_vtable {
-    pub destroy: unsafe fn(*mut TestTask),
-    pub delete: unsafe fn(*mut TestTask),
-    pub Run: unsafe fn(*mut TestTask),
-}
-
-pub static TestTask_VTABLE: rt::Const<(rt::VTable<TestTask_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestTask_vtable {
-        destroy: TestTask::dtor,
-        delete: |p0| unsafe {
-            TestTask::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: TestTask::Run,
-    },
-},));
 
 impl TestTask {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const TestTask_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_function_fn_d0930::dtor(&raw mut (*this).f_);
-        Task::dtor(this as *mut Task);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const TEST_TASK_VTABLE.0.0.slots as *const rt::Table;
+        function_6::destroy(&raw mut (*this).f);
+        Task::destroy(this as *mut Task);
     }
 
     #[inline]
-    pub unsafe fn new(f: *mut __Cr_function_fn_d0930) -> Self {
-        let mut this = Self { base: Task::new(), f_: __Cr_function_fn_d0930::__Cr_new_function_fn_ref_12d81(f) };
-        this.base.vptr = &raw const TestTask_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new(f: *mut function_6) -> Self {
+        let mut this = Self { base: Task::new(), f: function_6::new_move(f) };
+        this.base.vptr = &raw const TEST_TASK_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) { __Cr_function_fn_d0930::call(&raw const (*this).f_); }
-}
-
-pub unsafe fn RealTime() -> f64 {
-    TimeTicks::Now().base.ToInternalValue() as f64 / TimeConstants::kMicrosecondsPerSecond as f64
+    pub unsafe fn run(this: *mut Self) { function_6::call(&raw const (*this).f); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test {
-    pub base: Test,
+pub struct TestTaskVtable {
+    pub destroy: unsafe fn(*mut TestTask),
+    pub delete: unsafe fn(*mut TestTask),
+    pub run: unsafe fn(*mut TestTask),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test),
-    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test),
-    pub SetUp: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test),
-    pub TearDown: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test),
-    pub TestBody: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static TEST_TASK_VTABLE: rt::Const<(rt::VTable<TestTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_vtable {
-        destroy: DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test::dtor,
+    slots: TestTaskVtable {
+        destroy: TestTask::destroy,
         delete: |p0| unsafe {
-            DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test::dtor(p0);
+            TestTask::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        run: TestTask::run,
     },
 },));
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+pub unsafe fn real_time() -> f64 {
+    TimeTicks::now().base.to_internal_value() as f64 / TimeConstants::MICROSECONDS_PER_SECOND as f64
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
-        DefaultWorkerThreadsTaskRunner::ctor(runner, 1, Some(RealTime), thread_priority::kDefault);
-        let _runner = rt::guard(runner);
-        let mut order = vector_i32::new();
-        let _order = rt::guard(&raw mut order);
-        rt::local!(semaphore, Semaphore);
-        Semaphore::ctor(semaphore, 0);
-        let _semaphore = rt::guard(semaphore);
-        let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_cccb8(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_41 { order: &raw mut order },
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest {
+    pub base: Test,
+}
+
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(runner = DefaultWorkerThreadsTaskRunner::construct(1, Some(real_time), ThreadPriority::Default));
+        rt::scoped!(VectorI32Allocator, order = VectorI32Allocator::new());
+        rt::object!(semaphore = Semaphore::construct(0));
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task1 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure,
+            >(&mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure {
+                order: &raw mut order
+            })
         );
-        let _task1 = rt::guard(&raw mut task1);
-        let mut task2 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_105be(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_43 { order: &raw mut order },
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task2 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_2,
+            >(&mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_2 {
+                order: &raw mut order
+            })
         );
-        let _task2 = rt::guard(&raw mut task2);
-        let mut task3 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_5d5d7(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_44 {
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task3 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_3,
+            >(&mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_3 {
                 order: &raw mut order,
-                semaphore,
-            },
+                semaphore
+            })
         );
-        let _task3 = rt::guard(&raw mut task3);
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task1),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_aeeca.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task1),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_349_VALUE.p() }),
         );
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task2),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bf5b8.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task2),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_74_VALUE.p() }),
         );
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task3),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a3c6d.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task3),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_577_VALUE.p() }),
         );
-        Semaphore::Wait(semaphore);
-        DefaultWorkerThreadsTaskRunner::Terminate(runner);
+        Semaphore::wait(semaphore);
+        DefaultWorkerThreadsTaskRunner::terminate(runner);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"3UL".as_ptr(),
                 c"order.size()".as_ptr(),
                 &3,
-                &vector_i32::size(&raw const order),
+                &VectorI32Allocator::size(&raw const order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         56,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"order[0]".as_ptr(),
                 &1,
-                vector_i32::op_index(&raw mut order, 0),
+                VectorI32Allocator::index(&raw mut order, 0),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         57,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"order[1]".as_ptr(),
                 &2,
-                vector_i32::op_index(&raw mut order, 1),
+                VectorI32Allocator::index(&raw mut order, 1),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         58,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"order[2]".as_ptr(),
                 &3,
-                vector_i32::op_index(&raw mut order, 2),
+                VectorI32Allocator::index(&raw mut order, 2),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         59,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -316,30 +271,29 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test {
     }
 }
 
-pub static DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_test_info_() {
-    *DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1b34);
-        <basic_string<i8>>::ctor_0(
-            t_1.p(),
+        rt::temp!(t_4, UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
             c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        make_and_register_test_info(
+            t.live(),
             c"PostTaskOrder".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -350,360 +304,410 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_te
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 34,
             ),
-            unique_ptr_1b34::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test>,
-                >(TestFactoryImpl::<
-                    DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test,
-                >::internal_new_40420());
+            UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest>>(TestFactoryImplVtable::<DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest>::new_default_worker_threads_task_runner_unittest_post_task_order_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure {
+    pub order: *mut VectorI32Allocator,
+}
+
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn call(this: *const Self) { VectorI32Allocator::push_back_move_move((*this).order, 1); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_41 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_2 {
+    pub order: *mut VectorI32Allocator,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_41 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self) { vector_i32::__Cr_push_back_T_780bf((*this).order, 1); }
+    pub unsafe fn call(this: *const Self) { VectorI32Allocator::push_back_move_move((*this).order, 2); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_43 {
-    pub order: *mut vector_i32,
-}
-
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_43 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) { vector_i32::__Cr_push_back_T_780bf((*this).order, 2); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_44 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_3 {
+    pub order: *mut VectorI32Allocator,
     pub semaphore: *mut Semaphore,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_TestBody_Lambda_44 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 3);
-        Semaphore::Signal((*this).semaphore);
+        VectorI32Allocator::push_back_move_move((*this).order, 3);
+        Semaphore::signal((*this).semaphore);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
-    pub base: Test,
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_TASK_ORDER_TEST_VTABLE.0.0.slots
+            as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test),
-    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test),
-    pub SetUp: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test),
-    pub TearDown: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test),
-    pub TestBody: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestVtable {
+    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest),
+    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest),
+    pub set_up: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest),
+    pub tear_down: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest),
+    pub test_body: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest),
+    pub setup:
+        unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_vtable>,
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_TASK_ORDER_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_vtable {
-        destroy: DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test::dtor,
+    slots: DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestVtable {
+        destroy: DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest::destroy,
         delete: |p0| unsafe {
-            DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test::dtor(p0);
+            DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_VTABLE.0.0.slots
-                as *const rt::Table;
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure::call(this)
     }
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
-        DefaultWorkerThreadsTaskRunner::ctor(runner, 4, Some(RealTime), thread_priority::kDefault);
-        let _runner = rt::guard(runner);
-        rt::local!(vector_lock, Mutex);
-        Mutex::ctor(vector_lock);
-        let _vector_lock = rt::guard(vector_lock);
-        let mut order = vector_i32::new();
-        let _order = rt::guard(&raw mut order);
-        let mut count = atomic_i32::__Cr_new_T_c444d(0);
-        let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_77463(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_69 {
-                vector_lock,
-                order: &raw mut order,
-                count: &raw mut count,
-            },
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_2::call(this)
+    }
+}
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_3 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderTestTestBodyClosure_3::call(this)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest {
+    pub base: Test,
+}
+
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(runner = DefaultWorkerThreadsTaskRunner::construct(4, Some(real_time), ThreadPriority::Default));
+        rt::object!(vector_lock = Mutex::construct());
+        rt::scoped!(VectorI32Allocator, order = VectorI32Allocator::new());
+        let mut count = AtomicI32::from_d(0);
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task1 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure,
+            >(
+                &mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure {
+                    vector_lock,
+                    order: &raw mut order,
+                    count: &raw mut count
+                }
+            )
         );
-        let _task1 = rt::guard(&raw mut task1);
-        let mut task2 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_0b554(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_74 {
-                vector_lock,
-                order: &raw mut order,
-                count: &raw mut count,
-            },
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task2 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_2,
+            >(
+                &mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_2 {
+                    vector_lock,
+                    order: &raw mut order,
+                    count: &raw mut count
+                }
+            )
         );
-        let _task2 = rt::guard(&raw mut task2);
-        let mut task3 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_26c93(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_79 {
-                vector_lock,
-                order: &raw mut order,
-                count: &raw mut count,
-            },
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task3 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_3,
+            >(
+                &mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_3 {
+                    vector_lock,
+                    order: &raw mut order,
+                    count: &raw mut count
+                }
+            )
         );
-        let _task3 = rt::guard(&raw mut task3);
-        let mut task4 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_697b3(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_84 {
-                vector_lock,
-                order: &raw mut order,
-                count: &raw mut count,
-            },
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task4 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_4,
+            >(
+                &mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_4 {
+                    vector_lock,
+                    order: &raw mut order,
+                    count: &raw mut count
+                }
+            )
         );
-        let _task4 = rt::guard(&raw mut task4);
-        let mut task5 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_006a1(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_89 {
-                vector_lock,
-                order: &raw mut order,
-                count: &raw mut count,
-            },
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task5 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_5,
+            >(
+                &mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_5 {
+                    vector_lock,
+                    order: &raw mut order,
+                    count: &raw mut count
+                }
+            )
         );
-        let _task5 = rt::guard(&raw mut task5);
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task1),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_94b95.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task1),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_440_VALUE.p() }),
         );
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task2),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c0ff5.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task2),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_351_VALUE.p() }),
         );
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task3),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_67927.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task3),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_264_VALUE.p() }),
         );
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task4),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ec0fd.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task4),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_404_VALUE.p() }),
         );
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task5),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_99455.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task5),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_220_VALUE.p() }),
         );
         // We can't observe any ordering when there are multiple worker threads. The
         // tasks are guaranteed to be dispatched to workers in the input order, but
         // the workers are different threads and can be scheduled arbitrarily. Just
         // check that all of the tasks were run once.
-        while <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const count.base.base) != 5 {}
-        DefaultWorkerThreadsTaskRunner::Terminate(runner);
+        while AtomicBaseI32::to_i32(&raw const count.base.base) != 5 {}
+        DefaultWorkerThreadsTaskRunner::terminate(runner);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"5UL".as_ptr(),
                 c"order.size()".as_ptr(),
                 &5,
-                &vector_i32::size(&raw const order),
+                &VectorI32Allocator::size(&raw const order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         109,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"std::count(order.begin(), order.end(), 1)".as_ptr(),
                 &1,
-                &count___wrap_iter_i32_ptr_i32(vector_i32::begin(&raw mut order), vector_i32::end(&raw mut order), &1),
+                &algorithm::count::<__wrap_iter<*mut i32>, *const i32>(
+                    VectorI32Allocator::begin(&raw mut order),
+                    VectorI32Allocator::end(&raw mut order),
+                    &1,
+                ),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         110,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"std::count(order.begin(), order.end(), 2)".as_ptr(),
                 &1,
-                &count___wrap_iter_i32_ptr_i32(vector_i32::begin(&raw mut order), vector_i32::end(&raw mut order), &2),
+                &algorithm::count::<__wrap_iter<*mut i32>, *const i32>(
+                    VectorI32Allocator::begin(&raw mut order),
+                    VectorI32Allocator::end(&raw mut order),
+                    &2,
+                ),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         111,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"std::count(order.begin(), order.end(), 3)".as_ptr(),
                 &1,
-                &count___wrap_iter_i32_ptr_i32(vector_i32::begin(&raw mut order), vector_i32::end(&raw mut order), &3),
+                &algorithm::count::<__wrap_iter<*mut i32>, *const i32>(
+                    VectorI32Allocator::begin(&raw mut order),
+                    VectorI32Allocator::end(&raw mut order),
+                    &3,
+                ),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         112,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"std::count(order.begin(), order.end(), 4)".as_ptr(),
                 &1,
-                &count___wrap_iter_i32_ptr_i32(vector_i32::begin(&raw mut order), vector_i32::end(&raw mut order), &4),
+                &algorithm::count::<__wrap_iter<*mut i32>, *const i32>(
+                    VectorI32Allocator::begin(&raw mut order),
+                    VectorI32Allocator::end(&raw mut order),
+                    &4,
+                ),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         113,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"std::count(order.begin(), order.end(), 5)".as_ptr(),
                 &1,
-                &count___wrap_iter_i32_ptr_i32(vector_i32::begin(&raw mut order), vector_i32::end(&raw mut order), &5),
+                &algorithm::count::<__wrap_iter<*mut i32>, *const i32>(
+                    VectorI32Allocator::begin(&raw mut order),
+                    VectorI32Allocator::end(&raw mut order),
+                    &5,
+                ),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         114,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -711,31 +715,31 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
     }
 }
 
-pub static DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_test_info_: rt::Late<
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_TASK_ORDER_MULTIPLE_WORKERS_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_test_info_() {
-    *DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_worker_threads_task_runner_unittest_post_task_order_multiple_workers_test_test_info() {
+    *DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_TASK_ORDER_MULTIPLE_WORKERS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ba70);
-        <basic_string<i8>>::ctor_0(
-            t_1.p(),
+        rt::temp!(t_4, UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
             c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        make_and_register_test_info(
+            t.live(),
             c"PostTaskOrderMultipleWorkers".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -746,129 +750,186 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultiple
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 62,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 62,
             ),
-            unique_ptr_ba70::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test>,
-                >(TestFactoryImpl::<
-                    DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test,
-                >::internal_new_48fe7());
+            UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest>>(TestFactoryImplVtable::<DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest>::new_default_worker_threads_task_runner_unittest_post_task_order_multiple_workers_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_69 {
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure {
     pub vector_lock: *mut Mutex,
-    pub order: *mut vector_i32,
-    pub count: *mut atomic_i32,
+    pub order: *mut VectorI32Allocator,
+    pub count: *mut AtomicI32,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_69 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).vector_lock));
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 1);
-        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
-            (*this).count as *mut __Cr___atomic_base_b8bb1<i32>,
-            0,
-        );
+        VectorI32Allocator::push_back_move_move((*this).order, 1);
+        AtomicBaseTrue::<i32>::post_inc((*this).count as *mut AtomicBaseTrue<i32>, 0);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_74 {
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_2 {
     pub vector_lock: *mut Mutex,
-    pub order: *mut vector_i32,
-    pub count: *mut atomic_i32,
+    pub order: *mut VectorI32Allocator,
+    pub count: *mut AtomicI32,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_74 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).vector_lock));
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 2);
-        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
-            (*this).count as *mut __Cr___atomic_base_b8bb1<i32>,
-            0,
-        );
+        VectorI32Allocator::push_back_move_move((*this).order, 2);
+        AtomicBaseTrue::<i32>::post_inc((*this).count as *mut AtomicBaseTrue<i32>, 0);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_79 {
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_3 {
     pub vector_lock: *mut Mutex,
-    pub order: *mut vector_i32,
-    pub count: *mut atomic_i32,
+    pub order: *mut VectorI32Allocator,
+    pub count: *mut AtomicI32,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_79 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).vector_lock));
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 3);
-        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
-            (*this).count as *mut __Cr___atomic_base_b8bb1<i32>,
-            0,
-        );
+        VectorI32Allocator::push_back_move_move((*this).order, 3);
+        AtomicBaseTrue::<i32>::post_inc((*this).count as *mut AtomicBaseTrue<i32>, 0);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_84 {
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_4 {
     pub vector_lock: *mut Mutex,
-    pub order: *mut vector_i32,
-    pub count: *mut atomic_i32,
+    pub order: *mut VectorI32Allocator,
+    pub count: *mut AtomicI32,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_84 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_4 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).vector_lock));
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 4);
-        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
-            (*this).count as *mut __Cr___atomic_base_b8bb1<i32>,
-            0,
-        );
+        VectorI32Allocator::push_back_move_move((*this).order, 4);
+        AtomicBaseTrue::<i32>::post_inc((*this).count as *mut AtomicBaseTrue<i32>, 0);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_89 {
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_5 {
     pub vector_lock: *mut Mutex,
-    pub order: *mut vector_i32,
-    pub count: *mut atomic_i32,
+    pub order: *mut VectorI32Allocator,
+    pub count: *mut AtomicI32,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_TestBody_Lambda_89 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_5 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).vector_lock));
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 5);
-        __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(
-            (*this).count as *mut __Cr___atomic_base_b8bb1<i32>,
-            0,
-        );
+        VectorI32Allocator::push_back_move_move((*this).order, 5);
+        AtomicBaseTrue::<i32>::post_inc((*this).count as *mut AtomicBaseTrue<i32>, 0);
+    }
+}
+
+impl DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_TASK_ORDER_MULTIPLE_WORKERS_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestVtable {
+    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest),
+    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest),
+    pub set_up: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest),
+    pub tear_down: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest),
+    pub test_body: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest),
+    pub setup: unsafe fn(
+        *mut DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_TASK_ORDER_MULTIPLE_WORKERS_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestVtable {
+        destroy: DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest::destroy,
+        delete: |p0| unsafe {
+            DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure::call(this)
+    }
+}
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_2::call(this)
+    }
+}
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_3 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_3::call(this)
+    }
+}
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_4 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_4::call(this)
+    }
+}
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_5 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostTaskOrderMultipleWorkersTestTestBodyClosure_5::call(this)
     }
 }
 
@@ -881,335 +942,299 @@ pub struct FakeClock {
 impl FakeClock {
     #[inline]
     pub unsafe fn time() -> f64 {
-        __atomic_base_f64_0::__Cr_load_memory_order_const_a0a8f(
-            FakeClock_time_.p() as *const __atomic_base_f64_0,
-            memory_order_seq_cst,
-        )
+        AtomicBaseF64::load(FAKE_CLOCK_TIME.p() as *const AtomicBaseF64, MEMORY_ORDER_SEQ_CST)
     }
 
     #[inline]
     pub unsafe fn set_time(time: f64) {
-        __atomic_base_f64_0::store(FakeClock_time_.p() as *mut __atomic_base_f64_0, time, memory_order_seq_cst);
+        AtomicBaseF64::store(FAKE_CLOCK_TIME.p() as *mut AtomicBaseF64, time, MEMORY_ORDER_SEQ_CST);
     }
 
     #[inline]
     pub unsafe fn set_time_and_wake_up_runner(time: f64, runner: *mut DefaultWorkerThreadsTaskRunner) {
-        __atomic_base_f64_0::store(FakeClock_time_.p() as *mut __atomic_base_f64_0, time, memory_order_seq_cst);
-        // PostTask will cause the condition variable WaitFor() call to be notified
-        // early, rather than waiting for the real amount of time. WaitFor() listens
+        AtomicBaseF64::store(FAKE_CLOCK_TIME.p() as *mut AtomicBaseF64, time, MEMORY_ORDER_SEQ_CST);
+        // post_task will cause the condition variable wait_for() call to be notified
+        // early, rather than waiting for the real amount of time. wait_for() listens
         // to the system clock and not our FakeClock.
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(
-                &mut rt::scoped(__Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_53ab2(
-                    &mut FakeClock_set_time_and_wake_up_runner_Lambda { _empty: 0 },
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(
+                &mut rt::scoped(make_unique_with_args_test_task::<SetTimeAndWakeUpRunnerClosure>(
+                    &mut SetTimeAndWakeUpRunnerClosure { _empty: 0 },
                 ))
                 .0,
             ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_aa68f.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_221_VALUE.p() }),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FakeClock_set_time_and_wake_up_runner_Lambda {
+pub struct SetTimeAndWakeUpRunnerClosure {
     pub _empty: u8,
 }
 
-pub static FakeClock_time_: rt::Global<__Cr_atomic_93441<f64>> = rt::Global::zeroed();
+pub static FAKE_CLOCK_TIME: rt::Global<atomic_2<f64>> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test {
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test),
-    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test),
-    pub SetUp: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test),
-    pub TearDown: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test),
-    pub TestBody: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_vtable {
-        destroy: DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test::dtor,
-        delete: |p0| unsafe {
-            DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_VTABLE.0.0.slots
-            as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest {
+    pub unsafe fn test_body(this: *mut Self) {
         FakeClock::set_time(0.0);
-        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
-        DefaultWorkerThreadsTaskRunner::ctor(runner, 1, Some(FakeClock::time), thread_priority::kDefault);
-        let _runner = rt::guard(runner);
-        let mut order = vector_i32::new();
-        let _order = rt::guard(&raw mut order);
-        rt::local!(task1_semaphore, Semaphore);
-        Semaphore::ctor(task1_semaphore, 0);
-        let _task1_semaphore = rt::guard(task1_semaphore);
-        rt::local!(task3_semaphore, Semaphore);
-        Semaphore::ctor(task3_semaphore, 0);
-        let _task3_semaphore = rt::guard(task3_semaphore);
-        let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9b213(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_144 {
-                order: &raw mut order,
-                task1_semaphore,
-            },
+        rt::object!(
+            runner = DefaultWorkerThreadsTaskRunner::construct(1, Some(FakeClock::time), ThreadPriority::Default)
         );
-        let _task1 = rt::guard(&raw mut task1);
-        let mut task2 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_789f7(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_149 {
+        rt::scoped!(VectorI32Allocator, order = VectorI32Allocator::new());
+        rt::object!(task1_semaphore = Semaphore::construct(0));
+        rt::object!(task3_semaphore = Semaphore::construct(0));
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task1 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure,
+            >(&mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure {
                 order: &raw mut order,
-            },
+                task1_semaphore
+            })
         );
-        let _task2 = rt::guard(&raw mut task2);
-        let mut task3 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_370ab(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_150 {
-                order: &raw mut order,
-                task3_semaphore,
-            },
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task2 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_2,
+            >(
+                &mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_2 {
+                    order: &raw mut order
+                }
+            )
         );
-        let _task3 = rt::guard(&raw mut task3);
-        TaskRunner::PostDelayedTask(
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task3 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_3,
+            >(
+                &mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_3 {
+                    order: &raw mut order,
+                    task3_semaphore
+                }
+            )
+        );
+        TaskRunner::post_delayed_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task1),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task1),
             1e02,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6e942.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_149_VALUE.p() }),
         );
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task2),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_493dc.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task2),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_418_VALUE.p() }),
         );
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task3),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c7e2b.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task3),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_408_VALUE.p() }),
         );
         FakeClock::set_time_and_wake_up_runner(99.0, runner);
-        Semaphore::Wait(task3_semaphore);
+        Semaphore::wait(task3_semaphore);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"2UL".as_ptr(),
                 c"order.size()".as_ptr(),
                 &2,
-                &vector_i32::size(&raw const order),
+                &VectorI32Allocator::size(&raw const order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         162,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"order[0]".as_ptr(),
                 &2,
-                vector_i32::op_index(&raw mut order, 0),
+                VectorI32Allocator::index(&raw mut order, 0),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         163,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"order[1]".as_ptr(),
                 &3,
-                vector_i32::op_index(&raw mut order, 1),
+                VectorI32Allocator::index(&raw mut order, 1),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         164,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         FakeClock::set_time_and_wake_up_runner(101.0, runner);
-        Semaphore::Wait(task1_semaphore);
-        DefaultWorkerThreadsTaskRunner::Terminate(runner);
+        Semaphore::wait(task1_semaphore);
+        DefaultWorkerThreadsTaskRunner::terminate(runner);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"3UL".as_ptr(),
                 c"order.size()".as_ptr(),
                 &3,
-                &vector_i32::size(&raw const order),
+                &VectorI32Allocator::size(&raw const order),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         170,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"order[0]".as_ptr(),
                 &2,
-                vector_i32::op_index(&raw mut order, 0),
+                VectorI32Allocator::index(&raw mut order, 0),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         171,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"order[1]".as_ptr(),
                 &3,
-                vector_i32::op_index(&raw mut order, 1),
+                VectorI32Allocator::index(&raw mut order, 1),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         172,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"order[2]".as_ptr(),
                 &1,
-                vector_i32::op_index(&raw mut order, 2),
+                VectorI32Allocator::index(&raw mut order, 2),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         173,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -1217,30 +1242,30 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test {
     }
 }
 
-pub static DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_DELAYED_TASK_ORDER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_test_info_() {
-    *DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_worker_threads_task_runner_unittest_post_delayed_task_order_test_test_info() {
+    *DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_DELAYED_TASK_ORDER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5324);
-        <basic_string<i8>>::ctor_0(
-            t_1.p(),
+        rt::temp!(t_4, UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
             c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        make_and_register_test_info(
+            t.live(),
             c"PostDelayedTaskOrder".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1251,429 +1276,451 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 136,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 136,
             ),
-            unique_ptr_5324::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test>,
-                >(TestFactoryImpl::<
-                    DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test,
-                >::internal_new_b076d());
+            UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest>>(TestFactoryImplVtable::<DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest>::new_default_worker_threads_task_runner_unittest_post_delayed_task_order_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_144 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure {
+    pub order: *mut VectorI32Allocator,
     pub task1_semaphore: *mut Semaphore,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_144 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 1);
-        Semaphore::Signal((*this).task1_semaphore);
+        VectorI32Allocator::push_back_move_move((*this).order, 1);
+        Semaphore::signal((*this).task1_semaphore);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_149 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_2 {
+    pub order: *mut VectorI32Allocator,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_149 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self) { vector_i32::__Cr_push_back_T_780bf((*this).order, 2); }
+    pub unsafe fn call(this: *const Self) { VectorI32Allocator::push_back_move_move((*this).order, 2); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_150 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_3 {
+    pub order: *mut VectorI32Allocator,
     pub task3_semaphore: *mut Semaphore,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_TestBody_Lambda_150 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 3);
-        Semaphore::Signal((*this).task3_semaphore);
+        VectorI32Allocator::push_back_move_move((*this).order, 3);
+        Semaphore::signal((*this).task3_semaphore);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test),
-    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test),
-    pub SetUp: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test),
-    pub TearDown: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test),
-    pub TestBody: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_vtable {
-        destroy: DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test::dtor,
-        delete: |p0| unsafe {
-            DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
         (*this).base.vptr =
-            &raw const DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_VTABLE.0.0.slots
+            &raw const DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_DELAYED_TASK_ORDER_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestVtable {
+    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest),
+    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest),
+    pub set_up: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest),
+    pub tear_down: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest),
+    pub test_body: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest),
+    pub setup: unsafe fn(
+        *mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_DELAYED_TASK_ORDER_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestVtable {
+        destroy: DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest::destroy,
+        delete: |p0| unsafe {
+            DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure::call(this)
+    }
+}
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_2::call(this)
+    }
+}
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_3 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrderTestTestBodyClosure_3::call(this)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test {
+    pub base: Test,
+}
+
+impl DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test {
+    pub unsafe fn test_body(this: *mut Self) {
         FakeClock::set_time(0.0);
-        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
-        DefaultWorkerThreadsTaskRunner::ctor(runner, 1, Some(FakeClock::time), thread_priority::kDefault);
-        let _runner = rt::guard(runner);
-        let mut order = vector_i32::new();
-        let _order = rt::guard(&raw mut order);
-        rt::local!(task1_semaphore, Semaphore);
-        Semaphore::ctor(task1_semaphore, 0);
-        let _task1_semaphore = rt::guard(task1_semaphore);
-        rt::local!(task2_semaphore, Semaphore);
-        Semaphore::ctor(task2_semaphore, 0);
-        let _task2_semaphore = rt::guard(task2_semaphore);
-        rt::local!(task3_semaphore, Semaphore);
-        Semaphore::ctor(task3_semaphore, 0);
-        let _task3_semaphore = rt::guard(task3_semaphore);
-        let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_9dac3(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_185 {
-                order: &raw mut order,
-                task1_semaphore,
-            },
+        rt::object!(
+            runner = DefaultWorkerThreadsTaskRunner::construct(1, Some(FakeClock::time), ThreadPriority::Default)
         );
-        let _task1 = rt::guard(&raw mut task1);
-        let mut task2 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_ea3ff(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_189 {
-                order: &raw mut order,
-                task2_semaphore,
-            },
+        rt::scoped!(VectorI32Allocator, order = VectorI32Allocator::new());
+        rt::object!(task1_semaphore = Semaphore::construct(0));
+        rt::object!(task2_semaphore = Semaphore::construct(0));
+        rt::object!(task3_semaphore = Semaphore::construct(0));
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task1 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure,
+            >(
+                &mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure {
+                    order: &raw mut order,
+                    task1_semaphore
+                }
+            )
         );
-        let _task2 = rt::guard(&raw mut task2);
-        let mut task3 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_54444(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_193 {
-                order: &raw mut order,
-                task3_semaphore,
-            },
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task2 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_2,
+            >(
+                &mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_2 {
+                    order: &raw mut order,
+                    task2_semaphore
+                }
+            )
         );
-        let _task3 = rt::guard(&raw mut task3);
-        TaskRunner::PostDelayedTask(
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task3 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_3,
+            >(
+                &mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_3 {
+                    order: &raw mut order,
+                    task3_semaphore
+                }
+            )
+        );
+        TaskRunner::post_delayed_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task1),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task1),
             5e02,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_98083.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_311_VALUE.p() }),
         );
-        TaskRunner::PostDelayedTask(
+        TaskRunner::post_delayed_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task2),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task2),
             1e02,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1d23a.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_396_VALUE.p() }),
         );
-        TaskRunner::PostDelayedTask(
+        TaskRunner::post_delayed_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task3),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task3),
             2e02,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5d897.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_49_VALUE.p() }),
         );
         FakeClock::set_time_and_wake_up_runner(101.0, runner);
-        Semaphore::Wait(task2_semaphore);
+        Semaphore::wait(task2_semaphore);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"1UL".as_ptr(),
                 c"order.size()".as_ptr(),
                 &1,
-                &vector_i32::size(&raw const order),
+                &VectorI32Allocator::size(&raw const order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         205,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"order[0]".as_ptr(),
                 &2,
-                vector_i32::op_index(&raw mut order, 0),
+                VectorI32Allocator::index(&raw mut order, 0),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         206,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         FakeClock::set_time_and_wake_up_runner(201.0, runner);
-        Semaphore::Wait(task3_semaphore);
+        Semaphore::wait(task3_semaphore);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"2UL".as_ptr(),
                 c"order.size()".as_ptr(),
                 &2,
-                &vector_i32::size(&raw const order),
+                &VectorI32Allocator::size(&raw const order),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         211,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"order[0]".as_ptr(),
                 &2,
-                vector_i32::op_index(&raw mut order, 0),
+                VectorI32Allocator::index(&raw mut order, 0),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         212,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"order[1]".as_ptr(),
                 &3,
-                vector_i32::op_index(&raw mut order, 1),
+                VectorI32Allocator::index(&raw mut order, 1),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         213,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         FakeClock::set_time_and_wake_up_runner(501.0, runner);
-        Semaphore::Wait(task1_semaphore);
-        DefaultWorkerThreadsTaskRunner::Terminate(runner);
+        Semaphore::wait(task1_semaphore);
+        DefaultWorkerThreadsTaskRunner::terminate(runner);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"3UL".as_ptr(),
                 c"order.size()".as_ptr(),
                 &3,
-                &vector_i32::size(&raw const order),
+                &VectorI32Allocator::size(&raw const order),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         219,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"order[0]".as_ptr(),
                 &2,
-                vector_i32::op_index(&raw mut order, 0),
+                VectorI32Allocator::index(&raw mut order, 0),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         220,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"order[1]".as_ptr(),
                 &3,
-                vector_i32::op_index(&raw mut order, 1),
+                VectorI32Allocator::index(&raw mut order, 1),
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         221,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"order[2]".as_ptr(),
                 &1,
-                vector_i32::op_index(&raw mut order, 2),
+                VectorI32Allocator::index(&raw mut order, 2),
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         222,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -1681,30 +1728,31 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test {
     }
 }
 
-pub static DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_DELAYED_TASK_ORDER2_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_test_info_() {
-    *DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_worker_threads_task_runner_unittest_post_delayed_task_order2_test_test_info() {
+    *DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_DELAYED_TASK_ORDER2_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6f70);
-        <basic_string<i8>>::ctor_0(
-            t_1.p(),
+        rt::temp!(t_4, UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
             c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        make_and_register_test_info(
+            t.live(),
             c"PostDelayedTaskOrder2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1715,424 +1763,445 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 176,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 176,
             ),
-            unique_ptr_6f70::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test>,
-                >(TestFactoryImpl::<
-                    DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test,
-                >::internal_new_3c5a6());
+            UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test>>(TestFactoryImplVtable::<DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test>::new_default_worker_threads_task_runner_unittest_post_delayed_task_order2_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_185 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure {
+    pub order: *mut VectorI32Allocator,
     pub task1_semaphore: *mut Semaphore,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_185 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 1);
-        Semaphore::Signal((*this).task1_semaphore);
+        VectorI32Allocator::push_back_move_move((*this).order, 1);
+        Semaphore::signal((*this).task1_semaphore);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_189 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_2 {
+    pub order: *mut VectorI32Allocator,
     pub task2_semaphore: *mut Semaphore,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_189 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 2);
-        Semaphore::Signal((*this).task2_semaphore);
+        VectorI32Allocator::push_back_move_move((*this).order, 2);
+        Semaphore::signal((*this).task2_semaphore);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_193 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_3 {
+    pub order: *mut VectorI32Allocator,
     pub task3_semaphore: *mut Semaphore,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_TestBody_Lambda_193 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 3);
-        Semaphore::Signal((*this).task3_semaphore);
+        VectorI32Allocator::push_back_move_move((*this).order, 3);
+        Semaphore::signal((*this).task3_semaphore);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
-    pub base: Test,
+impl DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_DELAYED_TASK_ORDER2_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test),
-    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test),
-    pub SetUp: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test),
-    pub TearDown: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test),
-    pub TestBody: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestVtable {
+    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test),
+    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test),
+    pub set_up: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test),
+    pub tear_down: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test),
+    pub test_body: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test),
+    pub setup: unsafe fn(
+        *mut DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_vtable>,
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_DELAYED_TASK_ORDER2_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_vtable {
-        destroy: DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test::dtor,
+    slots: DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestVtable {
+        destroy: DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test::destroy,
         delete: |p0| unsafe {
-            DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test::dtor(p0);
+            DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_VTABLE.0.0.slots
-            as *const rt::Table;
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure::call(this)
     }
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_2::call(this)
+    }
+}
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_3 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostDelayedTaskOrder2TestTestBodyClosure_3::call(this)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest {
+    pub base: Test,
+}
+
+impl DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest {
+    pub unsafe fn test_body(this: *mut Self) {
         FakeClock::set_time(0.0);
-        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
-        DefaultWorkerThreadsTaskRunner::ctor(runner, 1, Some(FakeClock::time), thread_priority::kDefault);
-        let _runner = rt::guard(runner);
-        let mut order = vector_i32::new();
-        let _order = rt::guard(&raw mut order);
-        rt::local!(task1_semaphore, Semaphore);
-        Semaphore::ctor(task1_semaphore, 0);
-        let _task1_semaphore = rt::guard(task1_semaphore);
-        rt::local!(task2_semaphore, Semaphore);
-        Semaphore::ctor(task2_semaphore, 0);
-        let _task2_semaphore = rt::guard(task2_semaphore);
-        rt::local!(task3_semaphore, Semaphore);
-        Semaphore::ctor(task3_semaphore, 0);
-        let _task3_semaphore = rt::guard(task3_semaphore);
-        let mut task1 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_8e11a(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_234 {
-                order: &raw mut order,
-                task1_semaphore,
-            },
+        rt::object!(
+            runner = DefaultWorkerThreadsTaskRunner::construct(1, Some(FakeClock::time), ThreadPriority::Default)
         );
-        let _task1 = rt::guard(&raw mut task1);
-        let mut task2 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_1c79f(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_238 {
+        rt::scoped!(VectorI32Allocator, order = VectorI32Allocator::new());
+        rt::object!(task1_semaphore = Semaphore::construct(0));
+        rt::object!(task2_semaphore = Semaphore::construct(0));
+        rt::object!(task3_semaphore = Semaphore::construct(0));
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task1 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure,
+            >(&mut DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure {
                 order: &raw mut order,
-                task2_semaphore,
-            },
+                task1_semaphore
+            })
         );
-        let _task2 = rt::guard(&raw mut task2);
-        let mut task3 = __Cr_make_unique_TestTask_Lambda_0_Lambda_ref_712_70598(
-            &mut DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_242 {
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task2 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_2,
+            >(&mut DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_2 {
                 order: &raw mut order,
-                task3_semaphore,
-            },
+                task2_semaphore
+            })
         );
-        let _task3 = rt::guard(&raw mut task3);
-        TaskRunner::PostTask(
+        rt::scoped!(
+            UniquePtrTestTask_2,
+            task3 = make_unique_with_args_test_task::<
+                DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_3,
+            >(&mut DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_3 {
+                order: &raw mut order,
+                task3_semaphore
+            })
+        );
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task1),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_309ce.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task1),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_386_VALUE.p() }),
         );
-        TaskRunner::PostDelayedTask(
+        TaskRunner::post_delayed_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task2),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task2),
             1e02,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_60d2c.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_573_VALUE.p() }),
         );
-        Semaphore::Wait(task1_semaphore);
+        Semaphore::wait(task1_semaphore);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"1UL".as_ptr(),
                 c"order.size()".as_ptr(),
                 &1,
-                &vector_i32::size(&raw const order),
+                &VectorI32Allocator::size(&raw const order),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         251,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"order[0]".as_ptr(),
                 &1,
-                vector_i32::op_index(&raw mut order, 0),
+                VectorI32Allocator::index(&raw mut order, 0),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         252,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        DefaultWorkerThreadsTaskRunner::Terminate(runner);
+        DefaultWorkerThreadsTaskRunner::terminate(runner);
         FakeClock::set_time_and_wake_up_runner(201.0, runner);
         // OK, we can't actually prove that this never executes. But wait a bit at
         // least.
-        let mut signalled = Semaphore::WaitFor(task2_semaphore, &TimeDelta::FromMilliseconds(100));
+        let mut signalled = Semaphore::wait_for(task2_semaphore, &TimeDelta::from_milliseconds(100));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(signalled),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(signalled),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, basic_string<i8>);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc"
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc"
                                 .as_ptr(),
-                            __size_: 79,
+                            __size: 79,
                             _of: std::marker::PhantomData,
                         },
                         260,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"signalled".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_10.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"1UL".as_ptr(),
                 c"order.size()".as_ptr(),
                 &1,
-                &vector_i32::size(&raw const order),
+                &VectorI32Allocator::size(&raw const order),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         261,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"order[0]".as_ptr(),
                 &1,
-                vector_i32::op_index(&raw mut order, 0),
+                VectorI32Allocator::index(&raw mut order, 0),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_16.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         262,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        TaskRunner::PostTask(
+        TaskRunner::post_task(
             runner as *mut TaskRunner,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<TestTask>(&raw mut task3),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_60063.p() }),
+            UniquePtrTask::from_unique_ptr::<UniquePtrTestTask_2, TestTask>(&raw mut task3),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_284_VALUE.p() }),
         );
-        signalled = Semaphore::WaitFor(task3_semaphore, &TimeDelta::FromMilliseconds(100));
+        signalled = Semaphore::wait_for(task3_semaphore, &TimeDelta::from_milliseconds(100));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(signalled),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(signalled),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc"
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc"
                                 .as_ptr(),
-                            __size_: 79,
+                            __size: 79,
                             _of: std::marker::PhantomData,
                         },
                         266,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"signalled".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_20.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"1UL".as_ptr(),
                 c"order.size()".as_ptr(),
                 &1,
-                &vector_i32::size(&raw const order),
+                &VectorI32Allocator::size(&raw const order),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_23.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         267,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_23.live(), a_22);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"order[0]".as_ptr(),
                 &1,
-                vector_i32::op_index(&raw mut order, 0),
+                VectorI32Allocator::index(&raw mut order, 0),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_24, Message);
-                    rt::temp!(t_26, AssertHelper);
-                    Message::ctor(t_24.p());
-                    let a_25 = t_24.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_26.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                         268,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_26.live(), a_25);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -2140,30 +2209,30 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
     }
 }
 
-pub static DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_AFTER_TERMINATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_test_info_() {
-    *DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_worker_threads_task_runner_unittest_post_after_terminate_test_test_info() {
+    *DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_AFTER_TERMINATE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_9293_89293);
-        <basic_string<i8>>::ctor_0(
-            t_1.p(),
+        rt::temp!(t_4, UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
             c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        make_and_register_test_info(
+            t.live(),
             c"PostAfterTerminate".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2174,193 +2243,220 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Te
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 225,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 225,
             ),
-            __Cr_unique_ptr_9293_89293::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test>,
-                >(TestFactoryImpl::<
-                    DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test,
-                >::internal_new_91014());
+            UniquePtrDefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest>,
+                >(TestFactoryImplVtable::<
+                    DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest,
+                >::new_default_worker_threads_task_runner_unittest_post_after_terminate_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_234 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure {
+    pub order: *mut VectorI32Allocator,
     pub task1_semaphore: *mut Semaphore,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_234 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 1);
-        Semaphore::Signal((*this).task1_semaphore);
+        VectorI32Allocator::push_back_move_move((*this).order, 1);
+        Semaphore::signal((*this).task1_semaphore);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_238 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_2 {
+    pub order: *mut VectorI32Allocator,
     pub task2_semaphore: *mut Semaphore,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_238 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 2);
-        Semaphore::Signal((*this).task2_semaphore);
+        VectorI32Allocator::push_back_move_move((*this).order, 2);
+        Semaphore::signal((*this).task2_semaphore);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_242 {
-    pub order: *mut vector_i32,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_3 {
+    pub order: *mut VectorI32Allocator,
     pub task3_semaphore: *mut Semaphore,
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_TestBody_Lambda_242 {
+impl DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        vector_i32::__Cr_push_back_T_780bf((*this).order, 3);
-        Semaphore::Signal((*this).task3_semaphore);
+        VectorI32Allocator::push_back_move_move((*this).order, 3);
+        Semaphore::signal((*this).task3_semaphore);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test {
-    pub base: Test,
+impl DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_AFTER_TERMINATE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test),
-    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test),
-    pub SetUp: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test),
-    pub TearDown: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test),
-    pub TestBody: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestVtable {
+    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest),
+    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest),
+    pub set_up: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest),
+    pub tear_down: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest),
+    pub test_body: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest),
+    pub setup: unsafe fn(
+        *mut DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_vtable>,
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_POST_AFTER_TERMINATE_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_vtable {
-        destroy: DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test::dtor,
+    slots: DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestVtable {
+        destroy: DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest::destroy,
         delete: |p0| unsafe {
-            DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test::dtor(p0);
+            DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_VTABLE.0.0.slots as *const rt::Table;
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure::call(this)
     }
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(runner, DefaultWorkerThreadsTaskRunner);
-        DefaultWorkerThreadsTaskRunner::ctor(runner, 1, Some(FakeClock::time), thread_priority::kDefault);
-        let _runner = rt::guard(runner);
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_2::call(this)
+    }
+}
+
+impl Call for DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_3 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        DefaultWorkerThreadsTaskRunnerUnittestPostAfterTerminateTestTestBodyClosure_3::call(this)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest {
+    pub base: Test,
+}
+
+impl DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            runner = DefaultWorkerThreadsTaskRunner::construct(1, Some(FakeClock::time), ThreadPriority::Default)
+        );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DefaultWorkerThreadsTaskRunner::IdleTasksEnabled(runner)),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(DefaultWorkerThreadsTaskRunner::idle_tasks_enabled(
+                        runner
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc"
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc"
                                 .as_ptr(),
-                            __size_: 79,
+                            __size: 79,
                             _of: std::marker::PhantomData,
                         },
                         274,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"runner.IdleTasksEnabled()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        DefaultWorkerThreadsTaskRunner::Terminate(runner);
+        DefaultWorkerThreadsTaskRunner::terminate(runner);
     }
 }
 
-pub static DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_NO_IDLE_TASKS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test_info_() {
-    *DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_worker_threads_task_runner_unittest_no_idle_tasks_test_test_info() {
+    *DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_NO_IDLE_TASKS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_284e);
-        <basic_string<i8>>::ctor_0(
-            t_1.p(),
+        rt::temp!(t_4, UniquePtrDefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
             c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        make_and_register_test_info(
+            t.live(),
             c"NoIdleTasks".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2371,26 +2467,61 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 271,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                 271,
             ),
-            unique_ptr_284e::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test>>(
-                    TestFactoryImpl::<DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test>::internal_new_6d337(),
-                );
+            UniquePtrDefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest>>(TestFactoryImplVtable::<DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest>::new_default_worker_threads_task_runner_unittest_no_idle_tasks_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test {
+impl DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_NO_IDLE_TASKS_TEST_VTABLE.0.0.slots
+            as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTestVtable {
+    pub destroy: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest),
+    pub delete: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest),
+    pub set_up: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest),
+    pub tear_down: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest),
+    pub test_body: unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest),
+    pub setup:
+        unsafe fn(*mut DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_UNITTEST_NO_IDLE_TASKS_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTestVtable {
+        destroy: DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest::destroy,
+        delete: |p0| unsafe {
+            DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultWorkerThreadsTaskRunnerUnittestNoIdleTasksTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

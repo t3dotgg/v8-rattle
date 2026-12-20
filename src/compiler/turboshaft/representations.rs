@@ -4,183 +4,139 @@
 //
 // From src/compiler/turboshaft/representations.cc, src/compiler/turboshaft/representations.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::v8_fast_api_calls::{
-    CFunctionInfo_Int64Representation, CTypeInfo, c_function_info_int64_representation, c_type_info_type,
-};
-use crate::lib::__compare::ordering::strong_ordering;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation};
-use crate::src::common::globals::{kSystemPointerSize, kSystemPointerSizeLog2, kTaggedSizeLog2};
-
-pub unsafe fn op_shl_MaybeRegisterRepresentation(os: *mut ostream, rep: MaybeRegisterRepresentation) -> *mut ostream {
-    match rep.to_Enum() {
-        0 => return op_shl_char_traits_i8_i8_ptr(os, c"Word32".as_ptr()),
-        1 => return op_shl_char_traits_i8_i8_ptr(os, c"Word64".as_ptr()),
-        2 => return op_shl_char_traits_i8_i8_ptr(os, c"Float32".as_ptr()),
-        3 => return op_shl_char_traits_i8_i8_ptr(os, c"Float64".as_ptr()),
-        4 => return op_shl_char_traits_i8_i8_ptr(os, c"Tagged".as_ptr()),
-        5 => return op_shl_char_traits_i8_i8_ptr(os, c"Compressed".as_ptr()),
-        6 => return op_shl_char_traits_i8_i8_ptr(os, c"Simd128".as_ptr()),
-        7 => return op_shl_char_traits_i8_i8_ptr(os, c"Simd256".as_ptr()),
-        8 => return op_shl_char_traits_i8_i8_ptr(os, c"None".as_ptr()),
-        _ => {}
-    }
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-pub unsafe fn op_shl(os: *mut ostream, rep: MemoryRepresentation) -> *mut ostream {
-    match rep.to_Enum() {
-        0 => return op_shl_char_traits_i8_i8_ptr(os, c"Int8".as_ptr()),
-        1 => return op_shl_char_traits_i8_i8_ptr(os, c"Uint8".as_ptr()),
-        2 => return op_shl_char_traits_i8_i8_ptr(os, c"Int16".as_ptr()),
-        3 => return op_shl_char_traits_i8_i8_ptr(os, c"Uint16".as_ptr()),
-        4 => return op_shl_char_traits_i8_i8_ptr(os, c"Int32".as_ptr()),
-        5 => return op_shl_char_traits_i8_i8_ptr(os, c"Uint32".as_ptr()),
-        6 => return op_shl_char_traits_i8_i8_ptr(os, c"Int64".as_ptr()),
-        7 => return op_shl_char_traits_i8_i8_ptr(os, c"Uint64".as_ptr()),
-        8 => return op_shl_char_traits_i8_i8_ptr(os, c"Float16".as_ptr()),
-        9 => return op_shl_char_traits_i8_i8_ptr(os, c"Float32".as_ptr()),
-        10 => return op_shl_char_traits_i8_i8_ptr(os, c"Float64".as_ptr()),
-        11 => return op_shl_char_traits_i8_i8_ptr(os, c"AnyTagged".as_ptr()),
-        12 => return op_shl_char_traits_i8_i8_ptr(os, c"TaggedPointer".as_ptr()),
-        13 => return op_shl_char_traits_i8_i8_ptr(os, c"TaggedSigned".as_ptr()),
-        14 => return op_shl_char_traits_i8_i8_ptr(os, c"AnyUncompressedTagged".as_ptr()),
-        15 => return op_shl_char_traits_i8_i8_ptr(os, c"UncompressedTaggedPointer".as_ptr()),
-        16 => return op_shl_char_traits_i8_i8_ptr(os, c"UncompressedTaggedSigned".as_ptr()),
-        17 => return op_shl_char_traits_i8_i8_ptr(os, c"ProtectedPointer".as_ptr()),
-        19 => return op_shl_char_traits_i8_i8_ptr(os, c"SandboxedPointer".as_ptr()),
-        18 => return op_shl_char_traits_i8_i8_ptr(os, c"TrustedPointer".as_ptr()),
-        20 => return op_shl_char_traits_i8_i8_ptr(os, c"Simd128".as_ptr()),
-        21 => return op_shl_char_traits_i8_i8_ptr(os, c"Simd256".as_ptr()),
-        _ => {}
-    }
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
+use crate::include::v8_fast_api_calls::{CTypeInfo, Int64Representation, c_type_info_type};
+use crate::lib::compare::strong_ordering;
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::src::base::address_region::PrintOpcode;
+use crate::src::base::hashing::HashValue;
+use crate::src::base::logging::unreachable;
+use crate::src::codegen::external_reference::Eq;
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
+use crate::src::common::globals::{SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_LOG2, TAGGED_SIZE_LOG2};
 
 /// Optional register representation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaybeRegisterRepresentation {
-    pub value_: MaybeRegisterRepresentation_Enum,
+    pub value: MaybeRegisterRepresentationEnum,
 }
 
-pub type MaybeRegisterRepresentation_Enum = u8;
+pub type MaybeRegisterRepresentationEnum = u8;
 pub mod maybe_register_representation_enum {
-    pub const kWord32: u8 = 0;
-    pub const kWord64: u8 = 1;
-    pub const kFloat32: u8 = 2;
-    pub const kFloat64: u8 = 3;
-    pub const kTagged: u8 = 4;
-    pub const kCompressed: u8 = 5;
-    pub const kSimd128: u8 = 6;
-    pub const kSimd256: u8 = 7;
+    pub const WORD32: u8 = 0;
+    pub const WORD64: u8 = 1;
+    pub const FLOAT32: u8 = 2;
+    pub const FLOAT64: u8 = 3;
+    pub const TAGGED: u8 = 4;
+    pub const COMPRESSED: u8 = 5;
+    pub const SIMD128: u8 = 6;
+    pub const SIMD256: u8 = 7;
     /// No register representation.
-    pub const kNone: u8 = 8;
+    pub const NONE: u8 = 8;
 }
 
 impl MaybeRegisterRepresentation {
     #[inline]
-    pub unsafe fn new_Enum(value: MaybeRegisterRepresentation_Enum) -> Self { Self { value_: value } }
+    pub unsafe fn with_value(value: MaybeRegisterRepresentationEnum) -> Self { Self { value } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: Self::kInvalid } }
+    pub unsafe fn new() -> Self { Self { value: Self::INVALID } }
 
     #[inline]
-    pub unsafe fn value(self) -> MaybeRegisterRepresentation_Enum { self.value_ }
+    pub unsafe fn value(self) -> MaybeRegisterRepresentationEnum { self.value }
 
     #[inline]
-    pub unsafe fn to_Enum(self) -> MaybeRegisterRepresentation_Enum { self.value() }
+    pub unsafe fn to_maybe_register_representation_enum(self) -> MaybeRegisterRepresentationEnum { self.value() }
 
     #[inline]
-    pub unsafe fn Word32() -> Self { Self::new_Enum(maybe_register_representation_enum::kWord32) }
+    pub unsafe fn word32() -> Self { Self::with_value(maybe_register_representation_enum::WORD32) }
 
     #[inline]
-    pub unsafe fn Word64() -> Self { Self::new_Enum(maybe_register_representation_enum::kWord64) }
+    pub unsafe fn word64() -> Self { Self::with_value(maybe_register_representation_enum::WORD64) }
 
     #[inline]
-    pub unsafe fn WordPtr() -> Self { Self::Word64() }
+    pub unsafe fn word_ptr() -> Self { Self::word64() }
 
     #[inline]
-    pub unsafe fn Float64() -> Self { Self::new_Enum(maybe_register_representation_enum::kFloat64) }
+    pub unsafe fn float64() -> Self { Self::with_value(maybe_register_representation_enum::FLOAT64) }
 
     #[inline]
-    pub unsafe fn Tagged() -> Self { Self::new_Enum(maybe_register_representation_enum::kTagged) }
+    pub unsafe fn tagged() -> Self { Self::with_value(maybe_register_representation_enum::TAGGED) }
 
     #[inline]
-    pub unsafe fn Simd128() -> Self { Self::new_Enum(maybe_register_representation_enum::kSimd128) }
+    pub unsafe fn simd128() -> Self { Self::with_value(maybe_register_representation_enum::SIMD128) }
 
     #[inline]
-    pub unsafe fn None_() -> Self { Self::new_Enum(maybe_register_representation_enum::kNone) }
+    pub unsafe fn none() -> Self { Self::with_value(maybe_register_representation_enum::NONE) }
 
     #[inline]
-    pub unsafe fn IsWord(self) -> bool {
-        match self.to_Enum() {
-            maybe_register_representation_enum::kWord32 | maybe_register_representation_enum::kWord64 => return true,
-            maybe_register_representation_enum::kFloat32
-            | maybe_register_representation_enum::kFloat64
-            | maybe_register_representation_enum::kTagged
-            | maybe_register_representation_enum::kCompressed
-            | maybe_register_representation_enum::kSimd128
-            | maybe_register_representation_enum::kSimd256
-            | maybe_register_representation_enum::kNone => return false,
+    pub unsafe fn is_word(self) -> bool {
+        match self.to_maybe_register_representation_enum() {
+            maybe_register_representation_enum::WORD32 | maybe_register_representation_enum::WORD64 => return true,
+            maybe_register_representation_enum::FLOAT32
+            | maybe_register_representation_enum::FLOAT64
+            | maybe_register_representation_enum::TAGGED
+            | maybe_register_representation_enum::COMPRESSED
+            | maybe_register_representation_enum::SIMD128
+            | maybe_register_representation_enum::SIMD256
+            | maybe_register_representation_enum::NONE => return false,
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn IsFloat(self) -> bool {
-        match self.to_Enum() {
-            maybe_register_representation_enum::kFloat32 | maybe_register_representation_enum::kFloat64 => return true,
-            maybe_register_representation_enum::kWord32
-            | maybe_register_representation_enum::kWord64
-            | maybe_register_representation_enum::kTagged
-            | maybe_register_representation_enum::kCompressed
-            | maybe_register_representation_enum::kSimd128
-            | maybe_register_representation_enum::kSimd256
-            | maybe_register_representation_enum::kNone => return false,
+    pub unsafe fn is_float(self) -> bool {
+        match self.to_maybe_register_representation_enum() {
+            maybe_register_representation_enum::FLOAT32 | maybe_register_representation_enum::FLOAT64 => return true,
+            maybe_register_representation_enum::WORD32
+            | maybe_register_representation_enum::WORD64
+            | maybe_register_representation_enum::TAGGED
+            | maybe_register_representation_enum::COMPRESSED
+            | maybe_register_representation_enum::SIMD128
+            | maybe_register_representation_enum::SIMD256
+            | maybe_register_representation_enum::NONE => return false,
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn MaxUnsignedValue(self) -> usize {
+    pub unsafe fn max_unsigned_value(self) -> usize {
         match self.value() {
             0 => return u32::MAX as usize,
             1 => return usize::MAX,
-            maybe_register_representation_enum::kFloat32
-            | maybe_register_representation_enum::kFloat64
-            | maybe_register_representation_enum::kTagged
-            | maybe_register_representation_enum::kCompressed
-            | maybe_register_representation_enum::kSimd128
-            | maybe_register_representation_enum::kSimd256
-            | maybe_register_representation_enum::kNone => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            maybe_register_representation_enum::FLOAT32
+            | maybe_register_representation_enum::FLOAT64
+            | maybe_register_representation_enum::TAGGED
+            | maybe_register_representation_enum::COMPRESSED
+            | maybe_register_representation_enum::SIMD128
+            | maybe_register_representation_enum::SIMD256
+            | maybe_register_representation_enum::NONE => {
+                unreachable!();
             }
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
     pub unsafe fn machine_representation(self) -> MachineRepresentation {
         match self.value() {
-            0 => return machine_representation::kWord32,
-            1 => return machine_representation::kWord64,
-            2 => return machine_representation::kFloat32,
-            3 => return machine_representation::kFloat64,
-            4 => return machine_representation::kTagged,
-            5 => return machine_representation::kCompressed,
-            6 => return machine_representation::kSimd128,
-            7 => return machine_representation::kSimd256,
+            0 => return MachineRepresentation::Word32,
+            1 => return MachineRepresentation::Word64,
+            2 => return MachineRepresentation::Float32,
+            3 => return MachineRepresentation::Float64,
+            4 => return MachineRepresentation::Tagged,
+            5 => return MachineRepresentation::Compressed,
+            6 => return MachineRepresentation::Simd128,
+            7 => return MachineRepresentation::Simd256,
             8 => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
@@ -190,19 +146,19 @@ impl MaybeRegisterRepresentation {
             1 => return 64,
             2 => return 32,
             3 => return 64,
-            4 => return kSystemPointerSize as u16,
-            5 => return kSystemPointerSize as u16,
+            4 => return SYSTEM_POINTER_SIZE as u16,
+            5 => return SYSTEM_POINTER_SIZE as u16,
             6 => return 128,
             7 => return 256,
             8 => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub const kInvalid: MaybeRegisterRepresentation_Enum = 255;
+    pub const INVALID: MaybeRegisterRepresentationEnum = 255;
 }
 
 #[repr(C)]
@@ -211,166 +167,159 @@ pub struct RegisterRepresentation {
     pub base: MaybeRegisterRepresentation,
 }
 
-pub type RegisterRepresentation_Enum = u8;
-pub mod register_representation_enum {
-    pub const kWord32: u8 = 0;
-    pub const kWord64: u8 = 1;
-    pub const kFloat32: u8 = 2;
-    pub const kFloat64: u8 = 3;
-    pub const kTagged: u8 = 4;
-    pub const kCompressed: u8 = 5;
-    pub const kSimd128: u8 = 6;
-    pub const kSimd256: u8 = 7;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RegisterRepresentationEnum {
+    Word32 = 0,
+    Word64 = 1,
+    Float32 = 2,
+    Float64 = 3,
+    Tagged = 4,
+    Compressed = 5,
+    Simd128 = 6,
+    Simd256 = 7,
+}
+
+impl RegisterRepresentationEnum {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn enum_(number: u8) -> Self {
+        if !matches!(number, 0..=7) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 impl RegisterRepresentation {
     #[inline]
-    pub unsafe fn new_Enum(value: RegisterRepresentation_Enum) -> Self {
-        Self { base: MaybeRegisterRepresentation::new_Enum(value) }
+    pub unsafe fn with_value(value: RegisterRepresentationEnum) -> Self {
+        Self { base: MaybeRegisterRepresentation::with_value(value as MaybeRegisterRepresentationEnum) }
     }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: MaybeRegisterRepresentation::new() } }
 
     #[inline]
-    pub unsafe fn new_MaybeRegisterRepresentation(rep: MaybeRegisterRepresentation) -> Self {
-        Self::new_Enum(rep.value())
+    pub unsafe fn with_rep(rep: MaybeRegisterRepresentation) -> Self {
+        Self::with_value(RegisterRepresentationEnum::enum_(rep.value()))
     }
 
     #[inline]
-    pub unsafe fn to_Enum(self) -> RegisterRepresentation_Enum { self.value() }
+    pub unsafe fn to_register_representation_enum(self) -> RegisterRepresentationEnum { self.value() }
 
     #[inline]
-    pub unsafe fn value(self) -> RegisterRepresentation_Enum { self.base.value() }
+    pub unsafe fn value(self) -> RegisterRepresentationEnum { RegisterRepresentationEnum::enum_(self.base.value()) }
 
     #[inline]
-    pub unsafe fn Word32() -> Self { Self::new_Enum(register_representation_enum::kWord32) }
+    pub unsafe fn word32() -> Self { Self::with_value(RegisterRepresentationEnum::Word32) }
 
     #[inline]
-    pub unsafe fn Word64() -> Self { Self::new_Enum(register_representation_enum::kWord64) }
+    pub unsafe fn word64() -> Self { Self::with_value(RegisterRepresentationEnum::Word64) }
 
     /// The equivalent of intptr_t/uintptr_t: An integral type with the same size
     /// as machine pointers.
     #[inline]
-    pub unsafe fn WordPtr() -> Self { Self::new_MaybeRegisterRepresentation(MaybeRegisterRepresentation::WordPtr()) }
+    pub unsafe fn word_ptr() -> Self { Self::with_rep(MaybeRegisterRepresentation::word_ptr()) }
 
     #[inline]
-    pub unsafe fn Float32() -> Self { Self::new_Enum(register_representation_enum::kFloat32) }
+    pub unsafe fn float32() -> Self { Self::with_value(RegisterRepresentationEnum::Float32) }
 
     #[inline]
-    pub unsafe fn Float64() -> Self { Self::new_Enum(register_representation_enum::kFloat64) }
+    pub unsafe fn float64() -> Self { Self::with_value(RegisterRepresentationEnum::Float64) }
 
     /// A tagged pointer stored in a register, in the case of pointer compression
     /// it is an uncompressed pointer or a Smi.
     #[inline]
-    pub unsafe fn Tagged() -> Self { Self::new_Enum(register_representation_enum::kTagged) }
+    pub unsafe fn tagged() -> Self { Self::with_value(RegisterRepresentationEnum::Tagged) }
 
     /// A compressed tagged pointer stored in a register, the upper 32bit are
     /// unspecified.
     #[inline]
-    pub unsafe fn Compressed() -> Self { Self::new_Enum(register_representation_enum::kCompressed) }
+    pub unsafe fn compressed() -> Self { Self::with_value(RegisterRepresentationEnum::Compressed) }
 
     #[inline]
-    pub unsafe fn Simd128() -> Self { Self::new_Enum(register_representation_enum::kSimd128) }
+    pub unsafe fn simd128() -> Self { Self::with_value(RegisterRepresentationEnum::Simd128) }
 
     #[inline]
-    pub unsafe fn Simd256() -> Self { Self::new_Enum(register_representation_enum::kSimd256) }
+    pub unsafe fn simd256() -> Self { Self::with_value(RegisterRepresentationEnum::Simd256) }
 
     #[inline]
-    pub unsafe fn FromMachineRepresentation(rep: MachineRepresentation) -> Self {
+    pub unsafe fn from_machine_representation(rep: MachineRepresentation) -> Self {
         match rep {
-            machine_representation::kBit
-            | machine_representation::kWord8
-            | machine_representation::kWord16
-            | machine_representation::kWord32 => return Self::Word32(),
-            machine_representation::kWord64 => return Self::Word64(),
-            machine_representation::kTaggedSigned
-            | machine_representation::kTaggedPointer
-            | machine_representation::kTagged
-            | machine_representation::kProtectedPointer => return Self::Tagged(),
-            machine_representation::kCompressedPointer | machine_representation::kCompressed => {
-                return Self::Compressed();
-            }
-            machine_representation::kFloat16 | machine_representation::kFloat32 => return Self::Float32(),
-            machine_representation::kFloat64 => return Self::Float64(),
-            machine_representation::kSimd128 => return Self::Simd128(),
-            machine_representation::kSimd256 => return Self::Simd256(),
-            machine_representation::kMapWord => {
+            MachineRepresentation::Bit
+            | MachineRepresentation::Word8
+            | MachineRepresentation::Word16
+            | MachineRepresentation::Word32 => Self::word32(),
+            MachineRepresentation::Word64 => Self::word64(),
+            MachineRepresentation::TaggedSigned
+            | MachineRepresentation::TaggedPointer
+            | MachineRepresentation::Tagged
+            | MachineRepresentation::ProtectedPointer => Self::tagged(),
+            MachineRepresentation::CompressedPointer | MachineRepresentation::Compressed => Self::compressed(),
+            MachineRepresentation::Float16 | MachineRepresentation::Float32 => Self::float32(),
+            MachineRepresentation::Float64 => Self::float64(),
+            MachineRepresentation::Simd128 => Self::simd128(),
+            MachineRepresentation::Simd256 => Self::simd256(),
+            MachineRepresentation::MapWord => {
                 // Turboshaft does not support map packing.
-                return Self::Tagged();
+                Self::tagged()
             }
-            machine_representation::kTrustedPointer | machine_representation::kSandboxedPointer => {
+            MachineRepresentation::TrustedPointer | MachineRepresentation::SandboxedPointer => {
                 // TODO(saelo/jkummerow): This is suspicious: after resolving the
                 // indirection, we have a Tagged pointer.
-                return Self::WordPtr();
+                Self::word_ptr()
             }
-            machine_representation::kNone | machine_representation::kFloat16RawBits => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
+            MachineRepresentation::None | MachineRepresentation::Float16RawBits => unreachable!(),
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     #[inline]
-    pub unsafe fn FromMachineType(type_: MachineType) -> Self {
-        Self::FromMachineRepresentation(type_.representation())
+    pub unsafe fn from_machine_type(type_: MachineType) -> Self {
+        Self::from_machine_representation(type_.representation())
     }
 
     #[inline]
-    pub unsafe fn FromCTypeInfo(t: CTypeInfo, int64_repr: CFunctionInfo_Int64Representation) -> Self {
-        if t.GetType() == c_type_info_type::kVoid || t.GetType() == c_type_info_type::kPointer {
-            Self::Tagged()
-        } else if t.GetType() == c_type_info_type::kInt64 || t.GetType() == c_type_info_type::kUint64 {
-            if int64_repr == c_function_info_int64_representation::kBigInt { Self::Word64() } else { Self::Float64() }
+    pub unsafe fn from_c_type_info(t: CTypeInfo, int64_repr: Int64Representation) -> Self {
+        if t.get_type() == c_type_info_type::VOID || t.get_type() == c_type_info_type::POINTER {
+            Self::tagged()
+        } else if t.get_type() == c_type_info_type::INT64 || t.get_type() == c_type_info_type::UINT64 {
+            if matches!(int64_repr, Int64Representation::BigInt) { Self::word64() } else { Self::float64() }
         } else {
-            Self::FromMachineType(MachineType::TypeForCType(t))
+            Self::from_machine_type(MachineType::TypeForCType(t))
         }
     }
 
     #[inline]
-    pub unsafe fn MapTaggedToWord(self) -> Self {
-        if self.value() == Self::Tagged().to_Enum() {
-            return Self::Word32();
+    pub unsafe fn map_tagged_to_word(self) -> Self {
+        if self.value() == Self::tagged().to_register_representation_enum() {
+            return Self::word32();
         }
         self
     }
 }
 
 #[inline(always)]
-pub unsafe fn op_eq_MaybeRegisterRepresentation(
-    a: MaybeRegisterRepresentation,
-    b: MaybeRegisterRepresentation,
-) -> bool {
-    a.value() == b.value()
-}
+pub unsafe fn eq(a: MaybeRegisterRepresentation, b: MaybeRegisterRepresentation) -> bool { a.value() == b.value() }
 
 #[inline(always)]
-pub unsafe fn op_ne_MaybeRegisterRepresentation(
-    a: MaybeRegisterRepresentation,
-    b: MaybeRegisterRepresentation,
-) -> bool {
-    a.value() != b.value()
-}
+pub unsafe fn ne(a: MaybeRegisterRepresentation, b: MaybeRegisterRepresentation) -> bool { a.value() != b.value() }
 
 #[inline(always)]
-pub unsafe fn op_cmp_MaybeRegisterRepresentation(
-    a: MaybeRegisterRepresentation,
-    b: MaybeRegisterRepresentation,
-) -> strong_ordering {
-    let l_1 = a.value() as i32;
-    let r_2 = b.value() as i32;
-    if l_1 < r_2 {
-        strong_ordering::less
-    } else if l_1 > r_2 {
-        strong_ordering::greater
+pub unsafe fn cmp(a: MaybeRegisterRepresentation, b: MaybeRegisterRepresentation) -> strong_ordering {
+    let l = a.value() as i32;
+    let r = b.value() as i32;
+    if l < r {
+        strong_ordering::LESS
+    } else if l > r {
+        strong_ordering::GREATER
     } else {
-        strong_ordering::equal
+        strong_ordering::EQUAL
     }
 }
 
 #[inline(always)]
-pub unsafe fn hash_value_MaybeRegisterRepresentation(rep: MaybeRegisterRepresentation) -> usize { rep.value() as usize }
+pub unsafe fn hash_value(rep: MaybeRegisterRepresentation) -> usize { rep.value() as usize }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -379,11 +328,11 @@ pub struct MultiSwitch<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub const max_value: usize = 8;
+pub const MAX_VALUE: usize = 8;
 
 impl MultiSwitch<FloatRepresentation> {
     #[inline]
-    pub unsafe fn encode_FloatRepresentation(rep: FloatRepresentation) -> usize {
+    pub unsafe fn encode(rep: FloatRepresentation) -> usize {
         let value = rep.value() as usize;
         value
     }
@@ -391,7 +340,7 @@ impl MultiSwitch<FloatRepresentation> {
 
 impl MultiSwitch<RegisterRepresentation> {
     #[inline]
-    pub unsafe fn encode_RegisterRepresentation(rep: RegisterRepresentation) -> usize {
+    pub unsafe fn encode(rep: RegisterRepresentation) -> usize {
         let value = rep.value() as usize;
         value
     }
@@ -405,63 +354,92 @@ impl MultiSwitch<WordRepresentation> {
     }
 }
 
+pub trait Encode<T>: Sized {
+    unsafe fn encode(rep: T) -> usize;
+}
+
+impl Encode<FloatRepresentation> for MultiSwitch<FloatRepresentation> {
+    #[inline(always)]
+    unsafe fn encode(rep: FloatRepresentation) -> usize { MultiSwitch::<FloatRepresentation>::encode(rep) }
+}
+
+impl Encode<RegisterRepresentation> for MultiSwitch<RegisterRepresentation> {
+    #[inline(always)]
+    unsafe fn encode(rep: RegisterRepresentation) -> usize { MultiSwitch::<RegisterRepresentation>::encode(rep) }
+}
+
+impl Encode<WordRepresentation> for MultiSwitch<WordRepresentation> {
+    #[inline(always)]
+    unsafe fn encode(rep: WordRepresentation) -> usize { MultiSwitch::<WordRepresentation>::encode(rep) }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WordRepresentation {
     pub base: RegisterRepresentation,
 }
 
-pub type WordRepresentation_Enum = u8;
-pub mod word_representation_enum {
-    pub const kWord32: u8 = 0;
-    pub const kWord64: u8 = 1;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WordRepresentationEnum {
+    Word32 = 0,
+    Word64 = 1,
+}
+
+impl WordRepresentationEnum {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn enum_(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 impl WordRepresentation {
     #[inline]
-    pub unsafe fn new_Enum(value: WordRepresentation_Enum) -> Self {
-        Self { base: RegisterRepresentation::new_Enum(value) }
+    pub unsafe fn with_value(value: WordRepresentationEnum) -> Self {
+        Self { base: RegisterRepresentation::with_value(RegisterRepresentationEnum::enum_(value as u8)) }
     }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: RegisterRepresentation::new() } }
 
     #[inline]
-    pub unsafe fn new_RegisterRepresentation(rep: RegisterRepresentation) -> Self { Self::new_Enum(rep.value()) }
-
-    #[inline]
-    pub unsafe fn Word32() -> Self { Self::new_Enum(word_representation_enum::kWord32) }
-
-    #[inline]
-    pub unsafe fn Word64() -> Self { Self::new_Enum(word_representation_enum::kWord64) }
-
-    #[inline]
-    pub unsafe fn WordPtr() -> Self { Self::new_RegisterRepresentation(RegisterRepresentation::WordPtr()) }
-
-    #[inline]
-    pub unsafe fn value(self) -> WordRepresentation_Enum { self.base.value() }
-
-    #[inline]
-    pub unsafe fn to_Enum(self) -> WordRepresentation_Enum { self.value() }
-
-    #[inline]
-    pub unsafe fn MaxUnsignedValue(self) -> usize {
-        match self.value() {
-            0 => return u32::MAX as usize,
-            1 => return usize::MAX,
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+    pub unsafe fn with_rep(rep: RegisterRepresentation) -> Self {
+        Self::with_value(WordRepresentationEnum::enum_(rep.value() as u8))
     }
 
     #[inline]
-    pub unsafe fn MinSignedValue(self) -> isize {
+    pub unsafe fn word32() -> Self { Self::with_value(WordRepresentationEnum::Word32) }
+
+    #[inline]
+    pub unsafe fn word64() -> Self { Self::with_value(WordRepresentationEnum::Word64) }
+
+    #[inline]
+    pub unsafe fn word_ptr() -> Self { Self::with_rep(RegisterRepresentation::word_ptr()) }
+
+    #[inline]
+    pub unsafe fn value(self) -> WordRepresentationEnum { WordRepresentationEnum::enum_(self.base.value() as u8) }
+
+    #[inline]
+    pub unsafe fn to_word_representation_enum(self) -> WordRepresentationEnum { self.value() }
+
+    #[inline]
+    pub unsafe fn max_unsigned_value(self) -> usize {
         match self.value() {
-            0 => return i32::MIN as isize,
-            1 => return isize::MIN,
-            _ => {}
+            WordRepresentationEnum::Word32 => u32::MAX as usize,
+            WordRepresentationEnum::Word64 => usize::MAX,
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn min_signed_value(self) -> isize {
+        match self.value() {
+            WordRepresentationEnum::Word32 => i32::MIN as isize,
+            WordRepresentationEnum::Word64 => isize::MIN,
+        }
     }
 }
 
@@ -471,149 +449,149 @@ pub struct FloatRepresentation {
     pub base: RegisterRepresentation,
 }
 
-pub type FloatRepresentation_Enum = u8;
+pub type FloatRepresentationEnum = u8;
 pub mod float_representation_enum {
-    pub const kFloat32: u8 = 2;
-    pub const kFloat64: u8 = 3;
+    pub const FLOAT32: u8 = 2;
+    pub const FLOAT64: u8 = 3;
 }
 
 impl FloatRepresentation {
     #[inline]
-    pub unsafe fn Float32() -> Self { Self::new(float_representation_enum::kFloat32) }
+    pub unsafe fn float32() -> Self { Self::new(float_representation_enum::FLOAT32) }
 
     #[inline]
-    pub unsafe fn Float64() -> Self { Self::new(float_representation_enum::kFloat64) }
+    pub unsafe fn float64() -> Self { Self::new(float_representation_enum::FLOAT64) }
 
     #[inline]
-    pub unsafe fn new(value: FloatRepresentation_Enum) -> Self {
-        Self { base: RegisterRepresentation::new_Enum(value) }
+    pub unsafe fn new(value: FloatRepresentationEnum) -> Self {
+        Self { base: RegisterRepresentation::with_value(RegisterRepresentationEnum::enum_(value)) }
     }
 
     #[inline]
-    pub unsafe fn value(self) -> FloatRepresentation_Enum { self.base.value() }
+    pub unsafe fn value(self) -> FloatRepresentationEnum { self.base.value() as FloatRepresentationEnum }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryRepresentation {
-    pub value_: MemoryRepresentation_Enum,
+    pub value: MemoryRepresentationEnum,
 }
 
-pub type MemoryRepresentation_Enum = u8;
+pub type MemoryRepresentationEnum = u8;
 pub mod memory_representation_enum {
-    pub const kInt8: u8 = 0;
-    pub const kUint8: u8 = 1;
-    pub const kInt16: u8 = 2;
-    pub const kUint16: u8 = 3;
-    pub const kInt32: u8 = 4;
-    pub const kUint32: u8 = 5;
-    pub const kInt64: u8 = 6;
-    pub const kUint64: u8 = 7;
-    pub const kFloat16: u8 = 8;
-    pub const kFloat32: u8 = 9;
-    pub const kFloat64: u8 = 10;
-    pub const kAnyTagged: u8 = 11;
-    pub const kTaggedPointer: u8 = 12;
-    pub const kTaggedSigned: u8 = 13;
-    pub const kAnyUncompressedTagged: u8 = 14;
-    pub const kUncompressedTaggedPointer: u8 = 15;
-    pub const kUncompressedTaggedSigned: u8 = 16;
-    pub const kProtectedPointer: u8 = 17;
-    pub const kTrustedPointer: u8 = 18;
-    pub const kSandboxedPointer: u8 = 19;
-    pub const kSimd128: u8 = 20;
-    pub const kSimd256: u8 = 21;
+    pub const INT8: u8 = 0;
+    pub const UINT8: u8 = 1;
+    pub const INT16: u8 = 2;
+    pub const UINT16: u8 = 3;
+    pub const INT32: u8 = 4;
+    pub const UINT32: u8 = 5;
+    pub const INT64: u8 = 6;
+    pub const UINT64: u8 = 7;
+    pub const FLOAT16: u8 = 8;
+    pub const FLOAT32: u8 = 9;
+    pub const FLOAT64: u8 = 10;
+    pub const ANY_TAGGED: u8 = 11;
+    pub const TAGGED_POINTER: u8 = 12;
+    pub const TAGGED_SIGNED: u8 = 13;
+    pub const ANY_UNCOMPRESSED_TAGGED: u8 = 14;
+    pub const UNCOMPRESSED_TAGGED_POINTER: u8 = 15;
+    pub const UNCOMPRESSED_TAGGED_SIGNED: u8 = 16;
+    pub const PROTECTED_POINTER: u8 = 17;
+    pub const TRUSTED_POINTER: u8 = 18;
+    pub const SANDBOXED_POINTER: u8 = 19;
+    pub const SIMD128: u8 = 20;
+    pub const SIMD256: u8 = 21;
 }
 
 impl MemoryRepresentation {
     #[inline]
-    pub unsafe fn new(value: MemoryRepresentation_Enum) -> Self { Self { value_: value } }
+    pub unsafe fn new(value: MemoryRepresentationEnum) -> Self { Self { value } }
 
     #[inline]
-    pub unsafe fn value(self) -> MemoryRepresentation_Enum { self.value_ }
+    pub unsafe fn value(self) -> MemoryRepresentationEnum { self.value }
 
     #[inline]
-    pub unsafe fn to_Enum(self) -> MemoryRepresentation_Enum { self.value() }
+    pub unsafe fn to_memory_representation_enum(self) -> MemoryRepresentationEnum { self.value() }
 
     #[inline]
-    pub unsafe fn Int8() -> Self { Self::new(memory_representation_enum::kInt8) }
+    pub unsafe fn int8() -> Self { Self::new(memory_representation_enum::INT8) }
 
     #[inline]
-    pub unsafe fn Uint8() -> Self { Self::new(memory_representation_enum::kUint8) }
+    pub unsafe fn uint8() -> Self { Self::new(memory_representation_enum::UINT8) }
 
     #[inline]
-    pub unsafe fn Int16() -> Self { Self::new(memory_representation_enum::kInt16) }
+    pub unsafe fn int16() -> Self { Self::new(memory_representation_enum::INT16) }
 
     #[inline]
-    pub unsafe fn Uint16() -> Self { Self::new(memory_representation_enum::kUint16) }
+    pub unsafe fn uint16() -> Self { Self::new(memory_representation_enum::UINT16) }
 
     #[inline]
-    pub unsafe fn Int32() -> Self { Self::new(memory_representation_enum::kInt32) }
+    pub unsafe fn int32() -> Self { Self::new(memory_representation_enum::INT32) }
 
     #[inline]
-    pub unsafe fn Uint32() -> Self { Self::new(memory_representation_enum::kUint32) }
+    pub unsafe fn uint32() -> Self { Self::new(memory_representation_enum::UINT32) }
 
     #[inline]
-    pub unsafe fn Int64() -> Self { Self::new(memory_representation_enum::kInt64) }
+    pub unsafe fn int64() -> Self { Self::new(memory_representation_enum::INT64) }
 
     #[inline]
-    pub unsafe fn Uint64() -> Self { Self::new(memory_representation_enum::kUint64) }
+    pub unsafe fn uint64() -> Self { Self::new(memory_representation_enum::UINT64) }
 
     #[inline]
-    pub unsafe fn UintPtr() -> Self { Self::Uint64() }
+    pub unsafe fn uint_ptr() -> Self { Self::uint64() }
 
     #[inline]
-    pub unsafe fn Float16() -> Self { Self::new(memory_representation_enum::kFloat16) }
+    pub unsafe fn float16() -> Self { Self::new(memory_representation_enum::FLOAT16) }
 
     #[inline]
-    pub unsafe fn Float32() -> Self { Self::new(memory_representation_enum::kFloat32) }
+    pub unsafe fn float32() -> Self { Self::new(memory_representation_enum::FLOAT32) }
 
     #[inline]
-    pub unsafe fn Float64() -> Self { Self::new(memory_representation_enum::kFloat64) }
+    pub unsafe fn float64() -> Self { Self::new(memory_representation_enum::FLOAT64) }
 
     #[inline]
-    pub unsafe fn AnyTagged() -> Self { Self::new(memory_representation_enum::kAnyTagged) }
+    pub unsafe fn any_tagged() -> Self { Self::new(memory_representation_enum::ANY_TAGGED) }
 
     #[inline]
-    pub unsafe fn TaggedPointer() -> Self { Self::new(memory_representation_enum::kTaggedPointer) }
+    pub unsafe fn tagged_pointer() -> Self { Self::new(memory_representation_enum::TAGGED_POINTER) }
 
     #[inline]
-    pub unsafe fn TaggedSigned() -> Self { Self::new(memory_representation_enum::kTaggedSigned) }
+    pub unsafe fn tagged_signed() -> Self { Self::new(memory_representation_enum::TAGGED_SIGNED) }
 
     #[inline]
-    pub unsafe fn AnyUncompressedTagged() -> Self { Self::new(memory_representation_enum::kAnyUncompressedTagged) }
+    pub unsafe fn any_uncompressed_tagged() -> Self { Self::new(memory_representation_enum::ANY_UNCOMPRESSED_TAGGED) }
 
     #[inline]
-    pub unsafe fn UncompressedTaggedPointer() -> Self {
-        Self::new(memory_representation_enum::kUncompressedTaggedPointer)
+    pub unsafe fn uncompressed_tagged_pointer() -> Self {
+        Self::new(memory_representation_enum::UNCOMPRESSED_TAGGED_POINTER)
     }
 
     #[inline]
-    pub unsafe fn ProtectedPointer() -> Self { Self::new(memory_representation_enum::kProtectedPointer) }
+    pub unsafe fn protected_pointer() -> Self { Self::new(memory_representation_enum::PROTECTED_POINTER) }
 
     #[inline]
-    pub unsafe fn TrustedPointer() -> Self { Self::new(memory_representation_enum::kTrustedPointer) }
+    pub unsafe fn trusted_pointer() -> Self { Self::new(memory_representation_enum::TRUSTED_POINTER) }
 
     #[inline]
-    pub unsafe fn SandboxedPointer() -> Self { Self::new(memory_representation_enum::kSandboxedPointer) }
+    pub unsafe fn sandboxed_pointer() -> Self { Self::new(memory_representation_enum::SANDBOXED_POINTER) }
 
     #[inline]
-    pub unsafe fn Simd128() -> Self { Self::new(memory_representation_enum::kSimd128) }
+    pub unsafe fn simd128() -> Self { Self::new(memory_representation_enum::SIMD128) }
 
     #[inline]
-    pub unsafe fn Simd256() -> Self { Self::new(memory_representation_enum::kSimd256) }
+    pub unsafe fn simd256() -> Self { Self::new(memory_representation_enum::SIMD256) }
 
     #[inline]
-    pub unsafe fn IsSigned(self) -> bool {
-        match self.to_Enum() {
+    pub unsafe fn is_signed(self) -> bool {
+        match self.to_memory_representation_enum() {
             0 | 2 | 4 | 6 => return true,
             1 | 3 | 5 | 7 => return false,
             8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     /// This predicate is used in particular to decide which load/store ops
@@ -621,64 +599,72 @@ impl MemoryRepresentation {
     /// while they resolve to tagged pointers, return {false} because they
     /// use incompatible compression schemes.
     #[inline]
-    pub unsafe fn IsCompressibleTagged(self) -> bool {
-        match self.to_Enum() {
+    pub unsafe fn is_compressible_tagged(self) -> bool {
+        match self.to_memory_representation_enum() {
             11 | 12 | 13 => return true,
             0 | 2 | 4 | 6 | 1 | 3 | 5 | 7 | 8 | 9 | 10 | 14 | 15 | 16 | 18 | 17 | 19 | 20 | 21 => return false,
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn ToRegisterRepresentation(self) -> RegisterRepresentation {
-        match self.to_Enum() {
-            0 | 1 | 2 | 3 | 4 | 5 => return RegisterRepresentation::Word32(),
-            6 | 7 => return RegisterRepresentation::Word64(),
-            8 | 9 => return RegisterRepresentation::Float32(),
-            10 => return RegisterRepresentation::Float64(),
-            11 | 12 | 13 | 14 | 15 | 16 | 18 | 17 => return RegisterRepresentation::Tagged(),
-            19 => return RegisterRepresentation::Word64(),
-            20 => return RegisterRepresentation::Simd128(),
-            21 => return RegisterRepresentation::Simd256(),
+    pub unsafe fn to_register_representation(self) -> RegisterRepresentation {
+        match self.to_memory_representation_enum() {
+            0 | 1 | 2 | 3 | 4 | 5 => return RegisterRepresentation::word32(),
+            6 | 7 => return RegisterRepresentation::word64(),
+            8 | 9 => return RegisterRepresentation::float32(),
+            10 => return RegisterRepresentation::float64(),
+            11 | 12 | 13 | 14 | 15 | 16 | 18 | 17 => return RegisterRepresentation::tagged(),
+            19 => return RegisterRepresentation::word64(),
+            20 => return RegisterRepresentation::simd128(),
+            21 => return RegisterRepresentation::simd256(),
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn FromRegisterRepresentation(repr: RegisterRepresentation, is_signed: bool) -> Self {
+    pub unsafe fn from_register_representation(repr: RegisterRepresentation, is_signed: bool) -> Self {
         match repr.value() {
-            0 => return if is_signed { Self::Int32() } else { Self::Uint32() },
-            1 => return if is_signed { Self::Int64() } else { Self::Uint64() },
-            2 => return Self::Float32(),
-            3 => return Self::Float64(),
-            4 => return Self::AnyTagged(),
-            6 => return Self::Simd128(),
-            7 => return Self::Simd256(),
-            5 => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            RegisterRepresentationEnum::Word32 => {
+                if is_signed {
+                    Self::int32()
+                } else {
+                    Self::uint32()
+                }
             }
-            _ => {}
+            RegisterRepresentationEnum::Word64 => {
+                if is_signed {
+                    Self::int64()
+                } else {
+                    Self::uint64()
+                }
+            }
+            RegisterRepresentationEnum::Float32 => Self::float32(),
+            RegisterRepresentationEnum::Float64 => Self::float64(),
+            RegisterRepresentationEnum::Tagged => Self::any_tagged(),
+            RegisterRepresentationEnum::Simd128 => Self::simd128(),
+            RegisterRepresentationEnum::Simd256 => Self::simd256(),
+            RegisterRepresentationEnum::Compressed => unreachable!(),
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     /// The required register representation for storing a value. When pointer
     /// compression is enabled, we only store the lower 32bit of a tagged value,
-    /// which we indicate as `RegisterRepresentation::Compressed()` here.
+    /// which we indicate as `RegisterRepresentation::compressed()` here.
     #[inline]
-    pub unsafe fn ToRegisterRepresentationForStore(self) -> RegisterRepresentation {
-        let mut result = self.ToRegisterRepresentation();
-        if op_eq_MaybeRegisterRepresentation(result.base, RegisterRepresentation::Tagged().base) {
-            result = RegisterRepresentation::Compressed();
+    pub unsafe fn to_register_representation_for_store(self) -> RegisterRepresentation {
+        let mut result = self.to_register_representation();
+        if eq(result.base, RegisterRepresentation::tagged().base) {
+            result = RegisterRepresentation::compressed();
         }
         result
     }
 
     #[inline]
-    pub unsafe fn ToMachineType(self) -> MachineType {
-        match self.to_Enum() {
+    pub unsafe fn to_machine_type(self) -> MachineType {
+        match self.to_memory_representation_enum() {
             0 => return MachineType::Int8(),
             1 => return MachineType::Uint8(),
             2 => return MachineType::Int16(),
@@ -703,112 +689,195 @@ impl MemoryRepresentation {
             21 => return MachineType::Simd256(),
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn FromMachineType(type_: MachineType) -> Self {
+    pub unsafe fn from_machine_type(type_: MachineType) -> Self {
         match type_.representation() {
-            machine_representation::kWord8 => return if type_.IsSigned() { Self::Int8() } else { Self::Uint8() },
-            machine_representation::kWord16 => return if type_.IsSigned() { Self::Int16() } else { Self::Uint16() },
-            machine_representation::kWord32 => return if type_.IsSigned() { Self::Int32() } else { Self::Uint32() },
-            machine_representation::kWord64 => return if type_.IsSigned() { Self::Int64() } else { Self::Uint64() },
-            machine_representation::kTaggedSigned => return Self::TaggedSigned(),
-            machine_representation::kTaggedPointer => return Self::TaggedPointer(),
-            machine_representation::kMapWord => {
+            MachineRepresentation::Word8 => {
+                if type_.IsSigned() {
+                    Self::int8()
+                } else {
+                    Self::uint8()
+                }
+            }
+            MachineRepresentation::Word16 => {
+                if type_.IsSigned() {
+                    Self::int16()
+                } else {
+                    Self::uint16()
+                }
+            }
+            MachineRepresentation::Word32 => {
+                if type_.IsSigned() {
+                    Self::int32()
+                } else {
+                    Self::uint32()
+                }
+            }
+            MachineRepresentation::Word64 => {
+                if type_.IsSigned() {
+                    Self::int64()
+                } else {
+                    Self::uint64()
+                }
+            }
+            MachineRepresentation::TaggedSigned => Self::tagged_signed(),
+            MachineRepresentation::TaggedPointer => Self::tagged_pointer(),
+            MachineRepresentation::MapWord => {
                 // Turboshaft does not support map packing.
-                return Self::TaggedPointer();
+                Self::tagged_pointer()
             }
-            machine_representation::kProtectedPointer => return Self::ProtectedPointer(),
-            machine_representation::kTrustedPointer => return Self::TrustedPointer(),
-            machine_representation::kTagged => return Self::AnyTagged(),
-            machine_representation::kFloat16 => return Self::Float16(),
-            machine_representation::kFloat32 => return Self::Float32(),
-            machine_representation::kFloat64 => return Self::Float64(),
-            machine_representation::kSandboxedPointer => return Self::SandboxedPointer(),
-            machine_representation::kSimd128 => return Self::Simd128(),
-            machine_representation::kSimd256 => return Self::Simd256(),
-            machine_representation::kNone
-            | machine_representation::kBit
-            | machine_representation::kCompressedPointer
-            | machine_representation::kCompressed
-            | machine_representation::kFloat16RawBits => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
+            MachineRepresentation::ProtectedPointer => Self::protected_pointer(),
+            MachineRepresentation::TrustedPointer => Self::trusted_pointer(),
+            MachineRepresentation::Tagged => Self::any_tagged(),
+            MachineRepresentation::Float16 => Self::float16(),
+            MachineRepresentation::Float32 => Self::float32(),
+            MachineRepresentation::Float64 => Self::float64(),
+            MachineRepresentation::SandboxedPointer => Self::sandboxed_pointer(),
+            MachineRepresentation::Simd128 => Self::simd128(),
+            MachineRepresentation::Simd256 => Self::simd256(),
+            MachineRepresentation::None
+            | MachineRepresentation::Bit
+            | MachineRepresentation::CompressedPointer
+            | MachineRepresentation::Compressed
+            | MachineRepresentation::Float16RawBits => unreachable!(),
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     #[inline]
-    pub unsafe fn FromMachineRepresentation(rep: MachineRepresentation) -> Self {
+    pub unsafe fn from_machine_representation(rep: MachineRepresentation) -> Self {
         match rep {
-            machine_representation::kWord8 => return Self::Uint8(),
-            machine_representation::kWord16 => return Self::Uint16(),
-            machine_representation::kWord32 => return Self::Uint32(),
-            machine_representation::kWord64 => return Self::Uint64(),
-            machine_representation::kTaggedSigned => return Self::TaggedSigned(),
-            machine_representation::kTaggedPointer => return Self::TaggedPointer(),
-            machine_representation::kTagged => return Self::AnyTagged(),
-            machine_representation::kFloat16 => return Self::Float16(),
-            machine_representation::kFloat32 => return Self::Float32(),
-            machine_representation::kFloat64 => return Self::Float64(),
-            machine_representation::kSandboxedPointer => return Self::SandboxedPointer(),
-            machine_representation::kSimd128 => return Self::Simd128(),
-            machine_representation::kSimd256 => return Self::Simd256(),
-            machine_representation::kNone
-            | machine_representation::kMapWord
-            | machine_representation::kBit
-            | machine_representation::kCompressedPointer
-            | machine_representation::kCompressed
-            | machine_representation::kProtectedPointer
-            | machine_representation::kTrustedPointer
-            | machine_representation::kFloat16RawBits => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
+            MachineRepresentation::Word8 => Self::uint8(),
+            MachineRepresentation::Word16 => Self::uint16(),
+            MachineRepresentation::Word32 => Self::uint32(),
+            MachineRepresentation::Word64 => Self::uint64(),
+            MachineRepresentation::TaggedSigned => Self::tagged_signed(),
+            MachineRepresentation::TaggedPointer => Self::tagged_pointer(),
+            MachineRepresentation::Tagged => Self::any_tagged(),
+            MachineRepresentation::Float16 => Self::float16(),
+            MachineRepresentation::Float32 => Self::float32(),
+            MachineRepresentation::Float64 => Self::float64(),
+            MachineRepresentation::SandboxedPointer => Self::sandboxed_pointer(),
+            MachineRepresentation::Simd128 => Self::simd128(),
+            MachineRepresentation::Simd256 => Self::simd256(),
+            MachineRepresentation::None
+            | MachineRepresentation::MapWord
+            | MachineRepresentation::Bit
+            | MachineRepresentation::CompressedPointer
+            | MachineRepresentation::Compressed
+            | MachineRepresentation::ProtectedPointer
+            | MachineRepresentation::TrustedPointer
+            | MachineRepresentation::Float16RawBits => unreachable!(),
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     #[inline]
-    pub unsafe fn SizeInBytes(self) -> u8 { 1i32.wrapping_shl(self.SizeInBytesLog2() as u32) as u8 }
+    pub unsafe fn size_in_bytes(self) -> u8 { 1i32.wrapping_shl(self.size_in_bytes_log2() as u32) as u8 }
 
     #[inline]
-    pub unsafe fn SizeInBytesLog2(self) -> u8 {
-        match self.to_Enum() {
+    pub unsafe fn size_in_bytes_log2(self) -> u8 {
+        match self.to_memory_representation_enum() {
             0 | 1 => return 0,
             2 | 3 | 8 => return 1,
             4 | 5 | 9 | 18 => return 2,
             6 | 7 | 10 | 19 => return 3,
-            11 | 12 | 13 | 17 => return kTaggedSizeLog2 as u8,
-            14 | 15 | 16 => return kSystemPointerSizeLog2 as u8,
+            11 | 12 | 13 | 17 => return TAGGED_SIZE_LOG2 as u8,
+            14 | 15 | 16 => return SYSTEM_POINTER_SIZE_LOG2 as u8,
             20 => return 4,
             21 => return 5,
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 }
 
 #[inline(always)]
-pub unsafe fn op_eq(a: MemoryRepresentation, b: MemoryRepresentation) -> bool { a.value() == b.value() }
+pub unsafe fn eq_memory_representation(a: MemoryRepresentation, b: MemoryRepresentation) -> bool {
+    a.value() == b.value()
+}
+
+impl Eq for MemoryRepresentation {
+    #[inline(always)]
+    unsafe fn eq(a: Self, b: Self) -> bool { eq_memory_representation(a, b) }
+}
 
 #[inline(always)]
-pub unsafe fn op_ne(a: MemoryRepresentation, b: MemoryRepresentation) -> bool { a.value() != b.value() }
+pub unsafe fn ne_memory_representation(a: MemoryRepresentation, b: MemoryRepresentation) -> bool {
+    a.value() != b.value()
+}
 
 #[inline(always)]
-pub unsafe fn op_cmp(a: MemoryRepresentation, b: MemoryRepresentation) -> strong_ordering {
-    let l_1 = a.value() as i32;
-    let r_2 = b.value() as i32;
-    if l_1 < r_2 {
-        strong_ordering::less
-    } else if l_1 > r_2 {
-        strong_ordering::greater
+pub unsafe fn cmp_memory_representation(a: MemoryRepresentation, b: MemoryRepresentation) -> strong_ordering {
+    let l = a.value() as i32;
+    let r = b.value() as i32;
+    if l < r {
+        strong_ordering::LESS
+    } else if l > r {
+        strong_ordering::GREATER
     } else {
-        strong_ordering::equal
+        strong_ordering::EQUAL
     }
 }
 
 #[inline(always)]
-pub unsafe fn hash_value(rep: MemoryRepresentation) -> usize { rep.value() as usize }
+pub unsafe fn hash_value_memory_representation(rep: MemoryRepresentation) -> usize { rep.value() as usize }
+
+impl HashValue for MemoryRepresentation {
+    #[inline(always)]
+    unsafe fn hash_value(rep: Self) -> usize { hash_value_memory_representation(rep) }
+}
+
+pub unsafe fn print_maybe_register_representation(
+    os: *mut basic_ostream,
+    rep: MaybeRegisterRepresentation,
+) -> *mut basic_ostream {
+    match rep.to_maybe_register_representation_enum() {
+        0 => return print_str(os, c"Word32".as_ptr()),
+        1 => return print_str(os, c"Word64".as_ptr()),
+        2 => return print_str(os, c"Float32".as_ptr()),
+        3 => return print_str(os, c"Float64".as_ptr()),
+        4 => return print_str(os, c"Tagged".as_ptr()),
+        5 => return print_str(os, c"Compressed".as_ptr()),
+        6 => return print_str(os, c"Simd128".as_ptr()),
+        7 => return print_str(os, c"Simd256".as_ptr()),
+        8 => return print_str(os, c"None".as_ptr()),
+        _ => {}
+    }
+    unreachable!()
+}
+
+pub unsafe fn print_memory_representation(os: *mut basic_ostream, rep: MemoryRepresentation) -> *mut basic_ostream {
+    match rep.to_memory_representation_enum() {
+        0 => return print_str(os, c"Int8".as_ptr()),
+        1 => return print_str(os, c"Uint8".as_ptr()),
+        2 => return print_str(os, c"Int16".as_ptr()),
+        3 => return print_str(os, c"Uint16".as_ptr()),
+        4 => return print_str(os, c"Int32".as_ptr()),
+        5 => return print_str(os, c"Uint32".as_ptr()),
+        6 => return print_str(os, c"Int64".as_ptr()),
+        7 => return print_str(os, c"Uint64".as_ptr()),
+        8 => return print_str(os, c"Float16".as_ptr()),
+        9 => return print_str(os, c"Float32".as_ptr()),
+        10 => return print_str(os, c"Float64".as_ptr()),
+        11 => return print_str(os, c"AnyTagged".as_ptr()),
+        12 => return print_str(os, c"TaggedPointer".as_ptr()),
+        13 => return print_str(os, c"TaggedSigned".as_ptr()),
+        14 => return print_str(os, c"AnyUncompressedTagged".as_ptr()),
+        15 => return print_str(os, c"UncompressedTaggedPointer".as_ptr()),
+        16 => return print_str(os, c"UncompressedTaggedSigned".as_ptr()),
+        17 => return print_str(os, c"ProtectedPointer".as_ptr()),
+        19 => return print_str(os, c"SandboxedPointer".as_ptr()),
+        18 => return print_str(os, c"TrustedPointer".as_ptr()),
+        20 => return print_str(os, c"Simd128".as_ptr()),
+        21 => return print_str(os, c"Simd256".as_ptr()),
+        _ => {}
+    }
+    unreachable!()
+}
+
+impl PrintOpcode<MemoryRepresentation> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, rep: MemoryRepresentation) -> Self { print_memory_representation(os, rep) }
+}

@@ -4,159 +4,19 @@
 //
 // From src/heap/heap-layout-inl.h, src/heap/heap-layout.cc, src/heap/heap-layout.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::{NEW_LO_SPACE, NEW_SPACE, kRelaxedLoad};
+use crate::src::base::logging::check;
+use crate::src::common::globals::{AllocationSpace, RELAXED_LOAD};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::marking::{MarkBit, MarkingBitmap};
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::mutable_page::MutablePage;
-use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
+use crate::src::objects::casting::{CastTraits, cast};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map_word::MapWord;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object};
-use crate::src::objects::tagged_impl::TaggedImpl;
-
-impl HeapLayout {
-    // Include the non-inl header before the rest of the headers.
-
-    /// Returns whether `object` is part of a read-only space.
-    #[inline(always)]
-    pub unsafe fn InReadOnlySpace(object: Tagged_HeapObject) -> bool {
-        MemoryChunk::InReadOnlySpace(MemoryChunk::FromHeapObject_HeapObject(object))
-    }
-
-    #[inline(always)]
-    pub unsafe fn InYoungGeneration_MemoryChunk_ptr(chunk: *const MemoryChunk, object: Tagged_HeapObject) -> bool {
-        let in_young_generation = (*chunk).InYoungGeneration();
-        in_young_generation
-    }
-
-    #[inline(always)]
-    pub unsafe fn InYoungGeneration(object: Tagged_Object) -> bool {
-        if object.base.internal_IsSmi_const_be119() {
-            return false;
-        }
-        Self::InYoungGeneration_Tagged_HeapObject(Cast_HeapObject_Object_Tagged(
-            object,
-            SourceLocation::CurrentIfDebug(),
-        ))
-    }
-
-    #[inline(always)]
-    pub unsafe fn InYoungGeneration_Tagged_MaybeObject(object: Tagged_MaybeObject) -> bool {
-        let mut heap_object = Tagged_HeapObject::new();
-        object.base.GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
-            &raw mut heap_object,
-        ) && Self::InYoungGeneration_Tagged_HeapObject(heap_object)
-    }
-
-    #[inline(always)]
-    pub unsafe fn InYoungGeneration_Tagged_HeapObject(object: Tagged_HeapObject) -> bool {
-        Self::InYoungGeneration_MemoryChunk_ptr(MemoryChunk::FromHeapObject_HeapObject(object), object)
-    }
-
-    /// Returns whether `object` is in a writable shared space. The is agnostic to
-    /// how the shared space itself is managed.
-    #[inline(always)]
-    pub unsafe fn InWritableSharedSpace(object: Tagged_HeapObject) -> bool {
-        MemoryChunk::InWritableSharedSpace(MemoryChunk::FromHeapObject_HeapObject(object))
-    }
-
-    /// Returns whether `object` is in a shared space.
-    #[inline(always)]
-    pub unsafe fn InAnySharedSpace(object: Tagged_HeapObject) -> bool {
-        if Self::InReadOnlySpace(object) {
-            return true;
-        }
-        Self::InWritableSharedSpace(object)
-    }
-
-    /// Returns whether `object` is allocated in a large space which could be
-    /// either young or old generation large space.
-    #[inline(always)]
-    pub unsafe fn InAnyLargeSpace(object: Tagged_HeapObject) -> bool {
-        MemoryChunk::IsLargePage(MemoryChunk::FromHeapObject_HeapObject(object))
-    }
-}
-
-impl TrustedHeapLayout {
-    /// Returns whether `object` is in code space. Note that there's various kinds
-    /// of different code spaces (regular, external, large object) which are all
-    /// covered by this check.
-    #[inline(always)]
-    pub unsafe fn InCodeSpace(object: Tagged_HeapObject) -> bool {
-        BasePage::is_executable(MemoryChunk::MetadataNoIsolateCheck(MemoryChunk::FromHeapObject_HeapObject(object)))
-    }
-
-    /// Returns whether `object` is allocated in trusted space. See
-    /// src/sandbox/GLOSSARY.md for details.
-    #[inline(always)]
-    pub unsafe fn InTrustedSpace(object: Tagged_HeapObject) -> bool {
-        BasePage::is_trusted(MemoryChunk::MetadataNoIsolateCheck(MemoryChunk::FromHeapObject_HeapObject(object)))
-    }
-
-    /// Returns whether `object` is allocated on a black page (during
-    /// incremental/concurrent marking).
-    #[inline(always)]
-    pub unsafe fn InBlackAllocatedPage(object: Tagged_HeapObject) -> bool {
-        BasePage::is_black_allocated(MemoryChunk::Metadata(MemoryChunk::FromHeapObject_HeapObject(object)))
-    }
-
-    /// Returns whether `object` is in the young generation.
-    #[inline(always)]
-    pub unsafe fn InYoungGeneration(object: Tagged_HeapObject) -> bool {
-        let owner_identity = BasePage::owner_identity(BasePage::FromHeapObject(object));
-        owner_identity == NEW_SPACE || owner_identity == NEW_LO_SPACE
-    }
-}
-
-impl HeapLayout {
-    /// TODO(333906585): Due to cyclic dependency, we cannot pull in marking-inl.h
-    /// here. Fix it and make the call inlined.
-    ///
-    /// static
-    pub unsafe fn InYoungGenerationForStickyMarkbits(chunk: *const MemoryChunk, object: Tagged_HeapObject) -> bool {
-        rt::check!(FlagValues::sticky_mark_bits.value(), V8_Fatal, c"v8_flags.sticky_mark_bits.value()");
-        !(*chunk).IsOnlyOldOrMajorMarkingOn()
-            && !MarkBit::Get_0(&MarkingBitmap::MarkBitFromAddress(Isolate::Current(), object.address()))
-    }
-}
-
-impl TrustedHeapLayout {
-    pub unsafe fn InYoungGenerationForStickyMarkbits(object: Tagged_HeapObject) -> bool {
-        rt::check!(FlagValues::sticky_mark_bits.value(), V8_Fatal, c"v8_flags.sticky_mark_bits.value()");
-        let isolate = Isolate::Current();
-        let page = MutablePage::FromHeapObject(isolate, object);
-        !MutablePage::IsOnlyOldOrMajorMarkingOn(page)
-            && !MarkBit::Get_0(&MarkingBitmap::MarkBitFromAddress_Isolate_ptr_MarkingBitmap_ptr_usize(
-                isolate,
-                MutablePage::marking_bitmap(page),
-                object.address(),
-            ))
-    }
-}
-
-impl HeapLayout {
-    pub unsafe fn CheckYoungGenerationConsistency(chunk: *const MemoryChunk) {}
-
-    pub unsafe fn IsSelfForwarded(object: Tagged_HeapObject) -> bool {
-        Self::IsSelfForwarded_MapWord(object, HeapObject::map_word_RelaxedLoadTag(object.op_arrow(), kRelaxedLoad))
-    }
-
-    pub unsafe fn IsSelfForwarded_MapWord(object: Tagged_HeapObject, map_word: MapWord) -> bool {
-        map_word.op_eq(MapWord::FromForwardingAddress(object, object))
-    }
-
-    pub unsafe fn IsForwardedPointerTo(src: Tagged_HeapObject, dest: Tagged_HeapObject) -> bool {
-        HeapObject::map_word_RelaxedLoadTag(src.op_arrow(), kRelaxedLoad)
-            .ToForwardingAddress(src)
-            .base
-            .op_eq::<1>(dest.base)
-    }
-}
+use crate::src::objects::objects::Object;
+use crate::src::objects::tagged::{ReadOnly, TaggedHeapObject, TaggedMaybeObject, TaggedObject};
 
 /// Checks for heap layouts. The checks generally use Heap infrastructure (heap,
 /// space, page, mark bits, etc) and do not rely on instance types.
@@ -172,4 +32,164 @@ pub struct HeapLayout {
 #[derive(Clone, Copy)]
 pub struct TrustedHeapLayout {
     pub _empty: u8,
+}
+
+impl HeapLayout {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Returns whether `object` is part of a read-only space.
+    #[inline(always)]
+    pub unsafe fn in_read_only_space(object: TaggedHeapObject) -> bool {
+        MemoryChunk::in_read_only_space(MemoryChunk::from_heap_object_heap_object(object))
+    }
+}
+
+impl<T: Copy> CastTraits<ReadOnly<T>> {
+    #[inline]
+    pub unsafe fn allow_from_heap_object<U: Copy>(value: TaggedHeapObject) -> bool
+    where
+        U: AllowFrom<TaggedHeapObject, ()>,
+    {
+        HeapLayout::in_read_only_space(value) && <U as AllowFrom<TaggedHeapObject, ()>>::allow_from(value)
+    }
+}
+
+pub trait AllowFrom<T, U>: Sized {
+    unsafe fn allow_from(value: T) -> bool;
+}
+
+impl<T: Copy, U: Copy> AllowFrom<TaggedHeapObject, U> for CastTraits<ReadOnly<T>>
+where
+    U: AllowFrom<TaggedHeapObject, ()>,
+{
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool {
+        CastTraits::<ReadOnly<T>>::allow_from_heap_object::<U>(value)
+    }
+}
+
+impl HeapLayout {
+    #[inline(always)]
+    pub unsafe fn in_young_generation_memory_chunk(chunk: *const MemoryChunk, object: TaggedHeapObject) -> bool {
+        let in_young_generation = (*chunk).in_young_generation();
+        in_young_generation
+    }
+
+    #[inline(always)]
+    pub unsafe fn in_young_generation(object: TaggedObject) -> bool {
+        if object.base.is_smi() {
+            return false;
+        }
+        Self::in_young_generation_heap_object(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object))
+    }
+
+    #[inline(always)]
+    pub unsafe fn in_young_generation_maybe_object(object: TaggedMaybeObject) -> bool {
+        let mut heap_object = TaggedHeapObject::new();
+        object.base.get_heap_object_with_result(&raw mut heap_object)
+            && Self::in_young_generation_heap_object(heap_object)
+    }
+
+    #[inline(always)]
+    pub unsafe fn in_young_generation_heap_object(object: TaggedHeapObject) -> bool {
+        Self::in_young_generation_memory_chunk(MemoryChunk::from_heap_object_heap_object(object), object)
+    }
+
+    /// Returns whether `object` is in a writable shared space. The is agnostic to
+    /// how the shared space itself is managed.
+    #[inline(always)]
+    pub unsafe fn in_writable_shared_space(object: TaggedHeapObject) -> bool {
+        MemoryChunk::in_writable_shared_space(MemoryChunk::from_heap_object_heap_object(object))
+    }
+
+    /// Returns whether `object` is in a shared space.
+    #[inline(always)]
+    pub unsafe fn in_any_shared_space(object: TaggedHeapObject) -> bool {
+        if Self::in_read_only_space(object) {
+            return true;
+        }
+        Self::in_writable_shared_space(object)
+    }
+
+    /// Returns whether `object` is allocated in a large space which could be
+    /// either young or old generation large space.
+    #[inline(always)]
+    pub unsafe fn in_any_large_space(object: TaggedHeapObject) -> bool {
+        MemoryChunk::is_large_page(MemoryChunk::from_heap_object_heap_object(object))
+    }
+}
+
+impl TrustedHeapLayout {
+    /// Returns whether `object` is in code space. Note that there's various kinds
+    /// of different code spaces (regular, external, large object) which are all
+    /// covered by this check.
+    #[inline(always)]
+    pub unsafe fn in_code_space(object: TaggedHeapObject) -> bool {
+        BasePage::is_executable(MemoryChunk::metadata_no_isolate_check(MemoryChunk::from_heap_object_heap_object(
+            object,
+        )))
+    }
+
+    /// Returns whether `object` is allocated in trusted space. See
+    /// src/sandbox/GLOSSARY.md for details.
+    #[inline(always)]
+    pub unsafe fn in_trusted_space(object: TaggedHeapObject) -> bool {
+        BasePage::is_trusted(MemoryChunk::metadata_no_isolate_check(MemoryChunk::from_heap_object_heap_object(object)))
+    }
+
+    /// Returns whether `object` is allocated on a black page (during
+    /// incremental/concurrent marking).
+    #[inline(always)]
+    pub unsafe fn in_black_allocated_page(object: TaggedHeapObject) -> bool {
+        BasePage::is_black_allocated(MemoryChunk::metadata(MemoryChunk::from_heap_object_heap_object(object)))
+    }
+
+    /// Returns whether `object` is in the young generation.
+    #[inline(always)]
+    pub unsafe fn in_young_generation(object: TaggedHeapObject) -> bool {
+        let owner_identity = BasePage::owner_identity(BasePage::from_heap_object(object));
+        matches!(owner_identity, AllocationSpace::NEW_SPACE | AllocationSpace::NEW_LO_SPACE)
+    }
+}
+
+impl HeapLayout {
+    /// TODO(333906585): Due to cyclic dependency, we cannot pull in marking-inl.h
+    /// here. Fix it and make the call inlined.
+    ///
+    /// static
+    pub unsafe fn in_young_generation_for_sticky_markbits(chunk: *const MemoryChunk, object: TaggedHeapObject) -> bool {
+        check!(FlagValues::STICKY_MARK_BITS.value(), c"v8_flags.sticky_mark_bits.value()");
+        !(*chunk).is_only_old_or_major_marking_on()
+            && !MarkBit::get_atomic(&MarkingBitmap::mark_bit_from_address_isolate(Isolate::Current(), object.address()))
+    }
+}
+
+impl TrustedHeapLayout {
+    pub unsafe fn in_young_generation_for_sticky_markbits(object: TaggedHeapObject) -> bool {
+        check!(FlagValues::STICKY_MARK_BITS.value(), c"v8_flags.sticky_mark_bits.value()");
+        let isolate = Isolate::Current();
+        let page = MutablePage::from_heap_object(isolate, object);
+        !MutablePage::is_only_old_or_major_marking_on(page)
+            && !MarkBit::get_atomic(&MarkingBitmap::mark_bit_from_address_isolate_marking_bitmap(
+                isolate,
+                MutablePage::marking_bitmap(page),
+                object.address(),
+            ))
+    }
+}
+
+impl HeapLayout {
+    pub unsafe fn check_young_generation_consistency(chunk: *const MemoryChunk) {}
+
+    pub unsafe fn is_self_forwarded(object: TaggedHeapObject) -> bool {
+        Self::is_self_forwarded_with_map_word(object, HeapObject::map_word(object.arrow(), RELAXED_LOAD))
+    }
+
+    pub unsafe fn is_self_forwarded_with_map_word(object: TaggedHeapObject, map_word: MapWord) -> bool {
+        map_word.eq(MapWord::from_forwarding_address(object, object))
+    }
+
+    pub unsafe fn is_forwarded_pointer_to(src: TaggedHeapObject, dest: TaggedHeapObject) -> bool {
+        HeapObject::map_word(src.arrow(), RELAXED_LOAD).to_forwarding_address(src).base.eq(dest.base)
+    }
 }

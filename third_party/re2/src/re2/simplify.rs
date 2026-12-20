@@ -4,23 +4,22 @@
 //
 // From third_party/re2/src/re2/simplify.cc
 
-use crate::imports::{ctor_i8_ptr_i32_ErrorTag, ctor_i8_ptr_i32_LogSeverity, op_shl};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::imports::{construct_with_file_and_error_tag, construct_with_file_and_severity, shl};
+use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
+use crate::lib::absl::log::internal::log_message::LogMessage;
+use crate::lib::absl::log::internal::voidify::Voidify;
+use crate::lib::algorithm::all_of_2;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::test_::unittests::copies::lib::__algorithm::all_of::all_of_Regexp_ptr_ptr_fn;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::regexp::{
-    CharClass, CharClassBuilder, Regexp, RegexpOp, RegexpStatus, Regexp_ParseFlags, kRegexpAlternate, kRegexpAnyByte,
-    kRegexpAnyChar, kRegexpBeginLine, kRegexpBeginText, kRegexpCapture, kRegexpCharClass, kRegexpConcat,
-    kRegexpEmptyMatch, kRegexpEndLine, kRegexpEndText, kRegexpHaveMatch, kRegexpInternalError, kRegexpLiteral,
-    kRegexpLiteralString, kRegexpNoMatch, kRegexpNoWordBoundary, kRegexpPlus, kRegexpQuest, kRegexpRepeat, kRegexpStar,
-    kRegexpWordBoundary, op_and,
+    CharClass, CharClassBuilder, ParseFlags, REGEXP_ALTERNATE, REGEXP_ANY_BYTE, REGEXP_ANY_CHAR, REGEXP_BEGIN_LINE,
+    REGEXP_BEGIN_TEXT, REGEXP_CAPTURE, REGEXP_CHAR_CLASS, REGEXP_CONCAT, REGEXP_EMPTY_MATCH, REGEXP_END_LINE,
+    REGEXP_END_TEXT, REGEXP_HAVE_MATCH, REGEXP_LITERAL, REGEXP_LITERAL_STRING, REGEXP_NO_MATCH,
+    REGEXP_NO_WORD_BOUNDARY, REGEXP_PLUS, REGEXP_QUEST, REGEXP_REPEAT, REGEXP_STAR, REGEXP_WORD_BOUNDARY, Regexp,
+    RegexpOp, RegexpStatus, RegexpStatusCode, bitand,
 };
-use crate::third_party::re2::src::re2::walker::Regexp_Walker;
+use crate::third_party::re2::src::re2::walker::RegexpWalker;
 
 impl Regexp {
     // Rewrite POSIX and other features in re
@@ -33,102 +32,102 @@ impl Regexp {
     /// Parses the regexp src and then simplifies it and sets *dst to the
     /// string representation of the simplified form.  Returns true on success.
     /// Returns false and sets *error (if error != NULL) on error.
-    pub unsafe fn SimplifyRegexp(
-        src: basic_string_view<i8, char_traits_i8>,
-        flags: Regexp_ParseFlags,
+    pub unsafe fn simplify_regexp(
+        src: basic_string_view<i8, CharTraitsI8>,
+        flags: ParseFlags,
         dst: *mut basic_string<i8>,
         status: *mut RegexpStatus,
     ) -> bool {
-        let re = Self::Parse(src, flags, status);
+        let re = Self::parse(src, flags, status);
         if re.is_null() {
             return false;
         }
-        let sre = Self::Simplify(re);
-        Self::Decref(re);
+        let sre = Self::simplify(re);
+        Self::decref(re);
         if sre.is_null() {
             if !status.is_null() {
-                RegexpStatus::set_code(status, kRegexpInternalError);
+                RegexpStatus::set_code(status, RegexpStatusCode::RegexpInternalError);
                 RegexpStatus::set_error_arg(status, src);
             }
             return false;
         }
         {
-            rt::temp!(t_1, basic_string<i8>);
-            Self::ToString(t_1.p(), sre);
-            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(dst, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            Self::to_string(t.p(), sre);
+            <basic_string<i8>>::assign_move(dst, t.live());
         }
-        Self::Decref(sre);
+        Self::decref(sre);
         true
     }
 
     /// Computes whether Regexp is already simple.
-    /// Assuming the simple_ flags on the children are accurate,
+    /// Assuming the simple flags on the children are accurate,
     /// is this Regexp* simple?
-    pub unsafe fn ComputeSimple(this: *mut Self) -> bool {
+    pub unsafe fn compute_simple(this: *mut Self) -> bool {
         let mut subs = std::ptr::null_mut::<*mut Self>();
-        match (*this).op_ as RegexpOp {
-            kRegexpNoMatch
-            | kRegexpEmptyMatch
-            | kRegexpLiteral
-            | kRegexpLiteralString
-            | kRegexpBeginLine
-            | kRegexpEndLine
-            | kRegexpBeginText
-            | kRegexpWordBoundary
-            | kRegexpNoWordBoundary
-            | kRegexpEndText
-            | kRegexpAnyChar
-            | kRegexpAnyByte
-            | kRegexpHaveMatch => return true,
-            kRegexpConcat | kRegexpAlternate => {
+        match (*this).op as RegexpOp {
+            REGEXP_NO_MATCH
+            | REGEXP_EMPTY_MATCH
+            | REGEXP_LITERAL
+            | REGEXP_LITERAL_STRING
+            | REGEXP_BEGIN_LINE
+            | REGEXP_END_LINE
+            | REGEXP_BEGIN_TEXT
+            | REGEXP_WORD_BOUNDARY
+            | REGEXP_NO_WORD_BOUNDARY
+            | REGEXP_END_TEXT
+            | REGEXP_ANY_CHAR
+            | REGEXP_ANY_BYTE
+            | REGEXP_HAVE_MATCH => return true,
+            REGEXP_CONCAT | REGEXP_ALTERNATE => {
                 // These are simple as long as the subpieces are simple.
                 subs = Self::sub(this);
-                for i in 0..(*this).nsub_ as i32 {
+                for i in 0..(*this).nsub as i32 {
                     if !Self::simple(*subs.offset(i as isize)) {
                         return false;
                     }
                 }
                 return true;
             }
-            kRegexpCharClass => {
+            REGEXP_CHAR_CLASS => {
                 // Simple as long as the char class is not empty, not full.
-                if !(*this).ccb_.is_null() {
-                    return !CharClassBuilder::empty((*this).ccb_) && !CharClassBuilder::full((*this).ccb_);
+                if !(*this).ccb.is_null() {
+                    return !CharClassBuilder::empty((*this).ccb) && !CharClassBuilder::full((*this).ccb);
                 }
-                return !CharClass::empty((*this).cc_) && !CharClass::full((*this).cc_);
+                return !CharClass::empty((*this).cc) && !CharClass::full((*this).cc);
             }
-            kRegexpCapture => {
+            REGEXP_CAPTURE => {
                 subs = Self::sub(this);
                 return Self::simple(*subs.add(0));
             }
-            kRegexpStar | kRegexpPlus | kRegexpQuest => {
+            REGEXP_STAR | REGEXP_PLUS | REGEXP_QUEST => {
                 subs = Self::sub(this);
                 if !Self::simple(*subs.add(0)) {
                     return false;
                 }
-                match (**subs.add(0)).op_ as RegexpOp {
-                    kRegexpStar | kRegexpPlus | kRegexpQuest | kRegexpEmptyMatch | kRegexpNoMatch => return false,
+                match (**subs.add(0)).op as RegexpOp {
+                    REGEXP_STAR | REGEXP_PLUS | REGEXP_QUEST | REGEXP_EMPTY_MATCH | REGEXP_NO_MATCH => return false,
                     _ => {}
                 }
                 return true;
             }
-            kRegexpRepeat => return false,
+            REGEXP_REPEAT => return false,
             _ => {}
         }
         {
-            rt::temp!(t_1, LogMessage);
-            ctor_i8_ptr_i32_LogSeverity(
-                t_1.p(),
+            rt::temp!(t, LogMessage);
+            construct_with_file_and_severity(
+                t.p(),
                 c"../../third_party/re2/src/re2/simplify.cc".as_ptr(),
                 100,
-                kLogDebugFatal,
+                LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl(
-                LogMessage::op_shl_i8_array_ref::<36>(
-                    LogMessage::InternalStream(t_1.live()),
+            rt::zeroed!(Voidify).and(LogMessage::shl(
+                LogMessage::shl_i8::<36>(
+                    LogMessage::internal_stream(t.live()),
                     rt::literal(b"Case not handled in ComputeSimple: \0"),
                 ),
-                (*this).op_,
+                (*this).op,
             ));
         }
         false
@@ -139,120 +138,120 @@ impl Regexp {
 /// Coalesces runs of star/plus/quest/repeat of the same literal along with any
 /// occurrences of that literal into repeats of that literal. It also works for
 /// char classes, any char and any byte.
-/// PostVisit creates the coalesced result, which should then be simplified.
+/// post_visit creates the coalesced result, which should then be simplified.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoalesceWalker {
-    pub base: Regexp_Walker<*mut Regexp>,
+    pub base: RegexpWalker<*mut Regexp>,
+}
+
+impl CoalesceWalker {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        RegexpWalker::<*mut Regexp>::destroy(this as *mut RegexpWalker<*mut Regexp>);
+    }
+
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base: rt::room!(RegexpWalker<*mut Regexp>) };
+        RegexpWalker::<*mut Regexp>::construct(&raw mut this as *mut RegexpWalker<*mut Regexp>);
+        this.base.vptr = &raw const COALESCE_WALKER_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CoalesceWalker_vtable {
+pub struct CoalesceWalkerVtable {
     pub destroy: unsafe fn(*mut CoalesceWalker),
     pub delete: unsafe fn(*mut CoalesceWalker),
-    pub PreVisit: unsafe fn(*mut CoalesceWalker, *mut Regexp, *mut Regexp, *mut bool) -> *mut Regexp,
-    pub PostVisit:
+    pub pre_visit: unsafe fn(*mut CoalesceWalker, *mut Regexp, *mut Regexp, *mut bool) -> *mut Regexp,
+    pub post_visit:
         unsafe fn(*mut CoalesceWalker, *mut Regexp, *mut Regexp, *mut Regexp, *mut *mut Regexp, i32) -> *mut Regexp,
-    pub Copy_: unsafe fn(*mut CoalesceWalker, *mut Regexp) -> *mut Regexp,
-    pub ShortVisit: unsafe fn(*mut CoalesceWalker, *mut Regexp, *mut Regexp) -> *mut Regexp,
+    pub copy: unsafe fn(*mut CoalesceWalker, *mut Regexp) -> *mut Regexp,
+    pub short_visit: unsafe fn(*mut CoalesceWalker, *mut Regexp, *mut Regexp) -> *mut Regexp,
 }
 
 impl rt::Destroy for CoalesceWalker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CoalesceWalker) { CoalesceWalker::dtor(this) }
+    unsafe fn destroy(this: *mut CoalesceWalker) { CoalesceWalker::destroy(this) }
 }
 
-pub static CoalesceWalker_VTABLE: rt::Const<(rt::VTable<CoalesceWalker_vtable>,)> = rt::Const::new((rt::VTable {
+pub static COALESCE_WALKER_VTABLE: rt::Const<(rt::VTable<CoalesceWalkerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CoalesceWalker_vtable {
-        destroy: CoalesceWalker::dtor,
+    slots: CoalesceWalkerVtable {
+        destroy: CoalesceWalker::destroy,
         delete: |p0| unsafe {
-            CoalesceWalker::dtor(p0);
+            CoalesceWalker::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        PreVisit: |p0, p1, p2, p3| unsafe {
-            Regexp_Walker::<*mut Regexp>::PreVisit_Regexp_ptr(p0 as *mut Regexp_Walker<*mut Regexp>, p1, p2, p3)
+        pre_visit: |p0, p1, p2, p3| unsafe {
+            RegexpWalker::<*mut Regexp>::pre_visit(p0 as *mut RegexpWalker<*mut Regexp>, p1, p2, p3)
         },
-        PostVisit: CoalesceWalker::PostVisit,
-        Copy_: CoalesceWalker::Copy_,
-        ShortVisit: CoalesceWalker::ShortVisit,
+        post_visit: CoalesceWalker::post_visit,
+        copy: CoalesceWalker::copy,
+        short_visit: CoalesceWalker::short_visit,
     },
 },));
 
-impl CoalesceWalker {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Regexp_Walker::<*mut Regexp>::re2_dtor_74ae8(this as *mut Regexp_Walker<*mut Regexp>);
-    }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: rt::room!(Regexp_Walker<*mut Regexp>) };
-        Regexp_Walker::<*mut Regexp>::re2_ctor_79bff(&raw mut this as *mut Regexp_Walker<*mut Regexp>);
-        this.base.vptr = &raw const CoalesceWalker_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
 /// Walker subclass used by Simplify.
 /// The simplify walk is purely post-recursive: given the simplified children,
-/// PostVisit creates the simplified result.
+/// post_visit creates the simplified result.
 /// The child_args are simplified Regexp*s.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifyWalker {
-    pub base: Regexp_Walker<*mut Regexp>,
+    pub base: RegexpWalker<*mut Regexp>,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimplifyWalker_vtable {
-    pub destroy: unsafe fn(*mut SimplifyWalker),
-    pub delete: unsafe fn(*mut SimplifyWalker),
-    pub PreVisit: unsafe fn(*mut SimplifyWalker, *mut Regexp, *mut Regexp, *mut bool) -> *mut Regexp,
-    pub PostVisit:
-        unsafe fn(*mut SimplifyWalker, *mut Regexp, *mut Regexp, *mut Regexp, *mut *mut Regexp, i32) -> *mut Regexp,
-    pub Copy_: unsafe fn(*mut SimplifyWalker, *mut Regexp) -> *mut Regexp,
-    pub ShortVisit: unsafe fn(*mut SimplifyWalker, *mut Regexp, *mut Regexp) -> *mut Regexp,
-}
-
-impl rt::Destroy for SimplifyWalker {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SimplifyWalker) { SimplifyWalker::dtor(this) }
-}
-
-pub static SimplifyWalker_VTABLE: rt::Const<(rt::VTable<SimplifyWalker_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SimplifyWalker_vtable {
-        destroy: SimplifyWalker::dtor,
-        delete: |p0| unsafe {
-            SimplifyWalker::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        PreVisit: SimplifyWalker::PreVisit,
-        PostVisit: SimplifyWalker::PostVisit,
-        Copy_: SimplifyWalker::Copy_,
-        ShortVisit: SimplifyWalker::ShortVisit,
-    },
-},));
 
 impl SimplifyWalker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Regexp_Walker::<*mut Regexp>::re2_dtor_74ae8(this as *mut Regexp_Walker<*mut Regexp>);
+    pub unsafe fn destroy(this: *mut Self) {
+        RegexpWalker::<*mut Regexp>::destroy(this as *mut RegexpWalker<*mut Regexp>);
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: rt::room!(Regexp_Walker<*mut Regexp>) };
-        Regexp_Walker::<*mut Regexp>::re2_ctor_79bff(&raw mut this as *mut Regexp_Walker<*mut Regexp>);
-        this.base.vptr = &raw const SimplifyWalker_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: rt::room!(RegexpWalker<*mut Regexp>) };
+        RegexpWalker::<*mut Regexp>::construct(&raw mut this as *mut RegexpWalker<*mut Regexp>);
+        this.base.vptr = &raw const SIMPLIFY_WALKER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SimplifyWalkerVtable {
+    pub destroy: unsafe fn(*mut SimplifyWalker),
+    pub delete: unsafe fn(*mut SimplifyWalker),
+    pub pre_visit: unsafe fn(*mut SimplifyWalker, *mut Regexp, *mut Regexp, *mut bool) -> *mut Regexp,
+    pub post_visit:
+        unsafe fn(*mut SimplifyWalker, *mut Regexp, *mut Regexp, *mut Regexp, *mut *mut Regexp, i32) -> *mut Regexp,
+    pub copy: unsafe fn(*mut SimplifyWalker, *mut Regexp) -> *mut Regexp,
+    pub short_visit: unsafe fn(*mut SimplifyWalker, *mut Regexp, *mut Regexp) -> *mut Regexp,
+}
+
+impl rt::Destroy for SimplifyWalker {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SimplifyWalker) { SimplifyWalker::destroy(this) }
+}
+
+pub static SIMPLIFY_WALKER_VTABLE: rt::Const<(rt::VTable<SimplifyWalkerVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SimplifyWalkerVtable {
+        destroy: SimplifyWalker::destroy,
+        delete: |p0| unsafe {
+            SimplifyWalker::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        pre_visit: SimplifyWalker::pre_visit,
+        post_visit: SimplifyWalker::post_visit,
+        copy: SimplifyWalker::copy,
+        short_visit: SimplifyWalker::short_visit,
+    },
+},));
 
 impl Regexp {
     // Simplifies a regular expression, returning a new regexp.
@@ -262,46 +261,44 @@ impl Regexp {
     // captures exactly the same subexpressions (with the same indices)
     // as the original.
     // Does not edit current object.
-    // Caller must Decref() return value when done with it.
+    // Caller must decref() return value when done with it.
 
     /// Returns a _new_ simplified version of the current regexp.
     /// Does not edit the current regexp.
-    /// Caller must release return value with re->Decref().
+    /// Caller must release return value with re->decref().
     /// Simplified means that counted repetition has been rewritten
     /// into simpler terms and all Perl/POSIX features have been
     /// removed.  The result will capture exactly the same
     /// subexpressions the original did, unless formatted with ToString.
-    pub unsafe fn Simplify(this: *mut Self) -> *mut Self {
-        let mut cw = CoalesceWalker::new();
-        let _cw = rt::guard(&raw mut cw);
-        let cre = Regexp_Walker::<*mut Self>::Walk_Regexp_ptr(&raw mut cw.base, this, std::ptr::null_mut::<Self>());
+    pub unsafe fn simplify(this: *mut Self) -> *mut Self {
+        rt::scoped!(CoalesceWalker, cw = CoalesceWalker::new());
+        let cre = RegexpWalker::<*mut Self>::walk(&raw mut cw.base, this, std::ptr::null_mut::<Self>());
         if cre.is_null() {
             return std::ptr::null_mut::<Self>();
         }
-        if Regexp_Walker::<*mut Self>::stopped_early(&raw mut cw.base) {
-            Self::Decref(cre);
+        if RegexpWalker::<*mut Self>::stopped_early(&raw mut cw.base) {
+            Self::decref(cre);
             return std::ptr::null_mut::<Self>();
         }
-        let mut sw = SimplifyWalker::new();
-        let _sw = rt::guard(&raw mut sw);
-        let sre = Regexp_Walker::<*mut Self>::Walk_Regexp_ptr(&raw mut sw.base, cre, std::ptr::null_mut::<Self>());
-        Self::Decref(cre);
+        rt::scoped!(SimplifyWalker, sw = SimplifyWalker::new());
+        let sre = RegexpWalker::<*mut Self>::walk(&raw mut sw.base, cre, std::ptr::null_mut::<Self>());
+        Self::decref(cre);
         if sre.is_null() {
             return std::ptr::null_mut::<Self>();
         }
-        if Regexp_Walker::<*mut Self>::stopped_early(&raw mut sw.base) {
-            Self::Decref(sre);
+        if RegexpWalker::<*mut Self>::stopped_early(&raw mut sw.base) {
+            Self::decref(sre);
             return std::ptr::null_mut::<Self>();
         }
         sre
     }
 }
 
-/// Utility function for PostVisit implementations that compares re->sub() with
+/// Utility function for post_visit implementations that compares re->sub() with
 /// child_args to determine whether any child_args changed. In the common case,
-/// where nothing changed, calls Decref() for all child_args and returns false,
-/// so PostVisit must return re->Incref(). Otherwise, returns true.
-pub unsafe fn ChildArgsChanged(re: *mut Regexp, child_args: *mut *mut Regexp) -> bool {
+/// where nothing changed, calls decref() for all child_args and returns false,
+/// so post_visit must return re->incref(). Otherwise, returns true.
+pub unsafe fn child_args_changed(re: *mut Regexp, child_args: *mut *mut Regexp) -> bool {
     for i in 0..Regexp::nsub(re) {
         let sub = *Regexp::sub(re).offset(i as isize);
         let newsub = *child_args.offset(i as isize);
@@ -312,35 +309,35 @@ pub unsafe fn ChildArgsChanged(re: *mut Regexp, child_args: *mut *mut Regexp) ->
     let mut i: i32 = 0;
     while i < Regexp::nsub(re) {
         let newsub = *child_args.offset(i as isize);
-        Regexp::Decref(newsub);
+        Regexp::decref(newsub);
         i += 1;
     }
     false
 }
 
 impl CoalesceWalker {
-    pub unsafe fn Copy_(this: *mut Self, re: *mut Regexp) -> *mut Regexp { Regexp::Incref(re) }
+    pub unsafe fn copy(this: *mut Self, re: *mut Regexp) -> *mut Regexp { Regexp::incref(re) }
 
-    pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, parent_arg: *mut Regexp) -> *mut Regexp {
-        // Should never be called: we use Walk(), not WalkExponential().
+    pub unsafe fn short_visit(this: *mut Self, re: *mut Regexp, parent_arg: *mut Regexp) -> *mut Regexp {
+        // Should never be called: we use walk(), not walk_exponential().
 
         {
-            rt::temp!(t_1, LogMessage);
-            ctor_i8_ptr_i32_LogSeverity(
-                t_1.p(),
+            rt::temp!(t, LogMessage);
+            construct_with_file_and_severity(
+                t.p(),
                 c"../../third_party/re2/src/re2/simplify.cc".as_ptr(),
                 228,
-                kLogDebugFatal,
+                LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<34>(
-                LogMessage::InternalStream(t_1.live()),
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<34>(
+                LogMessage::internal_stream(t.live()),
                 rt::literal(b"CoalesceWalker::ShortVisit called\0"),
             ));
         }
-        Regexp::Incref(re)
+        Regexp::incref(re)
     }
 
-    pub unsafe fn PostVisit(
+    pub unsafe fn post_visit(
         this: *mut Self,
         re: *mut Regexp,
         parent_arg: *mut Regexp,
@@ -349,16 +346,16 @@ impl CoalesceWalker {
         nchild_args: i32,
     ) -> *mut Regexp {
         if Regexp::nsub(re) == 0 {
-            return Regexp::Incref(re);
+            return Regexp::incref(re);
         }
-        if Regexp::op(re) != kRegexpConcat {
-            if !ChildArgsChanged(re, child_args) {
-                return Regexp::Incref(re);
+        if Regexp::op(re) != REGEXP_CONCAT {
+            if !child_args_changed(re, child_args) {
+                return Regexp::incref(re);
             }
             // Something changed. Build a new op.
             let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-            Regexp::ctor(nre, Regexp::op(re), Regexp::parse_flags(re));
-            Regexp::AllocSub(nre, Regexp::nsub(re));
+            Regexp::construct(nre, Regexp::op(re), Regexp::parse_flags(re));
+            Regexp::alloc_sub(nre, Regexp::nsub(re));
             let nre_subs = Regexp::sub(nre);
             let mut i: i32 = 0;
             while i < Regexp::nsub(re) {
@@ -366,11 +363,11 @@ impl CoalesceWalker {
                 i += 1;
             }
             // Repeats and Captures have additional data that must be copied.
-            if Regexp::op(re) == kRegexpRepeat {
-                *(*nre).min_() = Regexp::min(re);
-                *(*nre).max_() = Regexp::max(re);
-            } else if Regexp::op(re) == kRegexpCapture {
-                *(*nre).cap_() = Regexp::cap(re);
+            if Regexp::op(re) == REGEXP_REPEAT {
+                *(*nre).min_value() = Regexp::min(re);
+                *(*nre).max_value() = Regexp::max(re);
+            } else if Regexp::op(re) == REGEXP_CAPTURE {
+                *(*nre).cap_value() = Regexp::cap(re);
             }
             return nre;
         }
@@ -378,7 +375,7 @@ impl CoalesceWalker {
         let mut i: i32 = 0;
         while i < Regexp::nsub(re) {
             if i + 1 < Regexp::nsub(re)
-                && Self::CanCoalesce(*child_args.offset(i as isize), *child_args.offset((i + 1) as isize))
+                && Self::can_coalesce(*child_args.offset(i as isize), *child_args.offset((i + 1) as isize))
             {
                 can_coalesce = true;
                 break;
@@ -386,13 +383,13 @@ impl CoalesceWalker {
             i += 1;
         }
         if !can_coalesce {
-            if !ChildArgsChanged(re, child_args) {
-                return Regexp::Incref(re);
+            if !child_args_changed(re, child_args) {
+                return Regexp::incref(re);
             }
             // Something changed. Build a new op.
             let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-            Regexp::ctor(nre, Regexp::op(re), Regexp::parse_flags(re));
-            Regexp::AllocSub(nre, Regexp::nsub(re));
+            Regexp::construct(nre, Regexp::op(re), Regexp::parse_flags(re));
+            Regexp::alloc_sub(nre, Regexp::nsub(re));
             let nre_subs = Regexp::sub(nre);
             let mut i: i32 = 0;
             while i < Regexp::nsub(re) {
@@ -404,30 +401,30 @@ impl CoalesceWalker {
         let mut i: i32 = 0;
         while i < Regexp::nsub(re) {
             if i + 1 < Regexp::nsub(re)
-                && Self::CanCoalesce(*child_args.offset(i as isize), *child_args.offset((i + 1) as isize))
+                && Self::can_coalesce(*child_args.offset(i as isize), *child_args.offset((i + 1) as isize))
             {
-                Self::DoCoalesce(child_args.offset(i as isize), child_args.offset((i + 1) as isize));
+                Self::do_coalesce(child_args.offset(i as isize), child_args.offset((i + 1) as isize));
             }
             i += 1;
         }
-        // Determine how many empty matches were left by DoCoalesce.
+        // Determine how many empty matches were left by do_coalesce.
         let mut n: i32 = 0;
         for i in n..Regexp::nsub(re) {
-            if Regexp::op(*child_args.offset(i as isize)) == kRegexpEmptyMatch {
+            if Regexp::op(*child_args.offset(i as isize)) == REGEXP_EMPTY_MATCH {
                 n = n.wrapping_add(1);
             }
         }
         // Build a new op.
         let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-        Regexp::ctor(nre, Regexp::op(re), Regexp::parse_flags(re));
-        Regexp::AllocSub(nre, Regexp::nsub(re).wrapping_sub(n));
+        Regexp::construct(nre, Regexp::op(re), Regexp::parse_flags(re));
+        Regexp::alloc_sub(nre, Regexp::nsub(re).wrapping_sub(n));
         let nre_subs = Regexp::sub(nre);
         let mut i: i32 = 0;
         let mut j: i32 = 0;
         while i < Regexp::nsub(re) {
             'next: {
-                if Regexp::op(*child_args.offset(i as isize)) == kRegexpEmptyMatch {
-                    Regexp::Decref(*child_args.offset(i as isize));
+                if Regexp::op(*child_args.offset(i as isize)) == REGEXP_EMPTY_MATCH {
+                    Regexp::decref(*child_args.offset(i as isize));
                     break 'next;
                 }
                 *nre_subs.offset(j as isize) = *child_args.offset(i as isize);
@@ -443,42 +440,42 @@ impl CoalesceWalker {
 
     /// Returns true if r1 and r2 can be coalesced. In particular, ensures that
     /// the parse flags are consistent. (They will not be checked again later.)
-    pub unsafe fn CanCoalesce(r1: *mut Regexp, r2: *mut Regexp) -> bool {
+    pub unsafe fn can_coalesce(r1: *mut Regexp, r2: *mut Regexp) -> bool {
         // r1 must be a star/plus/quest/repeat of a literal, char class, any char or
         // any byte.
-        if (Regexp::op(r1) == kRegexpStar
-            || Regexp::op(r1) == kRegexpPlus
-            || Regexp::op(r1) == kRegexpQuest
-            || Regexp::op(r1) == kRegexpRepeat)
-            && (Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpLiteral
-                || Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpCharClass
-                || Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpAnyChar
-                || Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpAnyByte)
+        if (Regexp::op(r1) == REGEXP_STAR
+            || Regexp::op(r1) == REGEXP_PLUS
+            || Regexp::op(r1) == REGEXP_QUEST
+            || Regexp::op(r1) == REGEXP_REPEAT)
+            && (Regexp::op(*Regexp::sub(r1).add(0)) == REGEXP_LITERAL
+                || Regexp::op(*Regexp::sub(r1).add(0)) == REGEXP_CHAR_CLASS
+                || Regexp::op(*Regexp::sub(r1).add(0)) == REGEXP_ANY_CHAR
+                || Regexp::op(*Regexp::sub(r1).add(0)) == REGEXP_ANY_BYTE)
         {
             // r2 must be a star/plus/quest/repeat of the same literal, char class,
             // any char or any byte.
             // The parse flags must be consistent.
-            if (Regexp::op(r2) == kRegexpStar
-                || Regexp::op(r2) == kRegexpPlus
-                || Regexp::op(r2) == kRegexpQuest
-                || Regexp::op(r2) == kRegexpRepeat)
-                && Regexp::Equal(*Regexp::sub(r1).add(0), *Regexp::sub(r2).add(0))
-                && op_and(Regexp::parse_flags(r1), Regexp::NonGreedy)
-                    == op_and(Regexp::parse_flags(r2), Regexp::NonGreedy)
+            if (Regexp::op(r2) == REGEXP_STAR
+                || Regexp::op(r2) == REGEXP_PLUS
+                || Regexp::op(r2) == REGEXP_QUEST
+                || Regexp::op(r2) == REGEXP_REPEAT)
+                && Regexp::equal(*Regexp::sub(r1).add(0), *Regexp::sub(r2).add(0))
+                && bitand(Regexp::parse_flags(r1), Regexp::NON_GREEDY)
+                    == bitand(Regexp::parse_flags(r2), Regexp::NON_GREEDY)
             {
                 return true;
             }
             // ... OR an occurrence of that literal, char class, any char or any byte
-            if Regexp::Equal(*Regexp::sub(r1).add(0), r2) {
+            if Regexp::equal(*Regexp::sub(r1).add(0), r2) {
                 return true;
             }
             // ... OR a literal string that begins with that literal.
             // The parse flags must be consistent.
-            if Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpLiteral
-                && Regexp::op(r2) == kRegexpLiteralString
+            if Regexp::op(*Regexp::sub(r1).add(0)) == REGEXP_LITERAL
+                && Regexp::op(r2) == REGEXP_LITERAL_STRING
                 && *Regexp::runes(r2).add(0) == Regexp::rune(*Regexp::sub(r1).add(0))
-                && op_and(Regexp::parse_flags(*Regexp::sub(r1).add(0)), Regexp::FoldCase)
-                    == op_and(Regexp::parse_flags(r2), Regexp::FoldCase)
+                && bitand(Regexp::parse_flags(*Regexp::sub(r1).add(0)), Regexp::FOLD_CASE)
+                    == bitand(Regexp::parse_flags(r2), Regexp::FOLD_CASE)
             {
                 return true;
             }
@@ -490,41 +487,41 @@ impl CoalesceWalker {
     /// will be empty match and the coalesced op. In other cases, where part of a
     /// literal string was removed to be coalesced, the array elements afterwards
     /// will be the coalesced op and the remainder of the literal string.
-    pub unsafe fn DoCoalesce(r1ptr: *mut *mut Regexp, r2ptr: *mut *mut Regexp) {
+    pub unsafe fn do_coalesce(r1ptr: *mut *mut Regexp, r2ptr: *mut *mut Regexp) {
         let mut jump: i32 = 0;
         let r1 = *r1ptr;
         let r2 = *r2ptr;
-        let nre = Regexp::Repeat(Regexp::Incref(*Regexp::sub(r1).add(0)), Regexp::parse_flags(r1), 0, 0);
+        let nre = Regexp::repeat(Regexp::incref(*Regexp::sub(r1).add(0)), Regexp::parse_flags(r1), 0, 0);
         match Regexp::op(r1) {
-            kRegexpStar => {
-                *(*nre).min_() = 0;
-                *(*nre).max_() = -1;
+            REGEXP_STAR => {
+                *(*nre).min_value() = 0;
+                *(*nre).max_value() = -1;
             }
-            kRegexpPlus => {
-                *(*nre).min_() = 1;
-                *(*nre).max_() = -1;
+            REGEXP_PLUS => {
+                *(*nre).min_value() = 1;
+                *(*nre).max_value() = -1;
             }
-            kRegexpQuest => {
-                *(*nre).min_() = 0;
-                *(*nre).max_() = 1;
+            REGEXP_QUEST => {
+                *(*nre).min_value() = 0;
+                *(*nre).max_value() = 1;
             }
-            kRegexpRepeat => {
-                *(*nre).min_() = Regexp::min(r1);
-                *(*nre).max_() = Regexp::max(r1);
+            REGEXP_REPEAT => {
+                *(*nre).min_value() = Regexp::min(r1);
+                *(*nre).max_value() = Regexp::max(r1);
             }
             _ => {
-                Regexp::Decref(nre);
+                Regexp::decref(nre);
                 {
-                    rt::temp!(t_1, LogMessage);
-                    ctor_i8_ptr_i32_LogSeverity(
-                        t_1.p(),
+                    rt::temp!(t, LogMessage);
+                    construct_with_file_and_severity(
+                        t.p(),
                         c"../../third_party/re2/src/re2/simplify.cc".as_ptr(),
                         378,
-                        kLogDebugFatal,
+                        LOG_DEBUG_FATAL,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
-                        LogMessage::op_shl_i8_array_ref::<32>(
-                            LogMessage::InternalStream(t_1.live()),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_v(
+                        LogMessage::shl_i8::<32>(
+                            LogMessage::internal_stream(t.live()),
                             rt::literal(b"DoCoalesce failed: r1->op() is \0"),
                         ),
                         &Regexp::op(r1),
@@ -535,103 +532,103 @@ impl CoalesceWalker {
         }
         'switch: {
             jump = match Regexp::op(r2) {
-                kRegexpStar => 1,
-                kRegexpPlus => 2,
-                kRegexpQuest => 3,
-                kRegexpRepeat => 4,
-                kRegexpLiteral => 5,
-                kRegexpCharClass => 6,
-                kRegexpAnyChar => 7,
-                kRegexpAnyByte => 8,
-                kRegexpLiteralString => 9,
+                REGEXP_STAR => 1,
+                REGEXP_PLUS => 2,
+                REGEXP_QUEST => 3,
+                REGEXP_REPEAT => 4,
+                REGEXP_LITERAL => 5,
+                REGEXP_CHAR_CLASS => 6,
+                REGEXP_ANY_CHAR => 7,
+                REGEXP_ANY_BYTE => 8,
+                REGEXP_LITERAL_STRING => 9,
                 _ => 10,
             };
-            let mut at_2: usize = 1001;
+            let mut at: usize = 1001;
             match jump {
                 1 => {
                     jump = 0;
                 }
                 2 => {
                     jump = 0;
-                    at_2 = 1003;
+                    at = 1003;
                 }
                 3 => {
                     jump = 0;
-                    at_2 = 1006;
+                    at = 1006;
                 }
                 4 => {
                     jump = 0;
-                    at_2 = 1008;
+                    at = 1008;
                 }
                 5 => {
                     jump = 0;
-                    at_2 = 1011;
+                    at = 1011;
                 }
                 6 => {
                     jump = 0;
-                    at_2 = 1011;
+                    at = 1011;
                 }
                 7 => {
                     jump = 0;
-                    at_2 = 1011;
+                    at = 1011;
                 }
                 8 => {
                     jump = 0;
-                    at_2 = 1011;
+                    at = 1011;
                 }
                 9 => {
                     jump = 0;
-                    at_2 = 1017;
+                    at = 1017;
                 }
                 10 => {
                     jump = 0;
-                    at_2 = 1018;
+                    at = 1018;
                 }
                 _ => {}
             }
             loop {
-                match at_2 {
+                match at {
                     1001 => {
-                        *(*nre).max_() = -1;
-                        at_2 = 1 /* LeaveEmpty */;
+                        *(*nre).max_value() = -1;
+                        at = 1 /* LeaveEmpty */;
                     }
                     1003 => {
-                        let p_3 = (*nre).min_();
-                        *p_3 = (*p_3).wrapping_add(1);
-                        *(*nre).max_() = -1;
-                        at_2 = 1 /* LeaveEmpty */;
+                        let p = (*nre).min_value();
+                        *p = (*p).wrapping_add(1);
+                        *(*nre).max_value() = -1;
+                        at = 1 /* LeaveEmpty */;
                     }
                     1006 => {
                         if Regexp::max(nre) != -1 {
-                            let p_4 = (*nre).max_();
-                            *p_4 = (*p_4).wrapping_add(1);
+                            let p = (*nre).max_value();
+                            *p = (*p).wrapping_add(1);
                         }
-                        at_2 = 1 /* LeaveEmpty */;
+                        at = 1 /* LeaveEmpty */;
                     }
                     1008 => {
-                        let p_5 = (*nre).min_();
-                        *p_5 = (*p_5).wrapping_add(Regexp::min(r2));
+                        let p = (*nre).min_value();
+                        *p = (*p).wrapping_add(Regexp::min(r2));
                         if Regexp::max(r2) == -1 {
-                            *(*nre).max_() = -1;
+                            *(*nre).max_value() = -1;
                         } else if Regexp::max(nre) != -1 {
-                            let p_6 = (*nre).max_();
-                            *p_6 = (*p_6).wrapping_add(Regexp::max(r2));
+                            let p_2 = (*nre).max_value();
+                            *p_2 = (*p_2).wrapping_add(Regexp::max(r2));
                         }
-                        at_2 = 1 /* LeaveEmpty */;
+                        at = 1 /* LeaveEmpty */;
                     }
                     1011 => {
-                        let p_7 = (*nre).min_();
-                        *p_7 = (*p_7).wrapping_add(1);
+                        let p = (*nre).min_value();
+                        *p = (*p).wrapping_add(1);
                         if Regexp::max(nre) != -1 {
-                            let p_8 = (*nre).max_();
-                            *p_8 = (*p_8).wrapping_add(1);
+                            let p_2 = (*nre).max_value();
+                            *p_2 = (*p_2).wrapping_add(1);
                         }
-                        at_2 = 1 /* LeaveEmpty */;
+                        at = 1 /* LeaveEmpty */;
                     }
                     1 /* LeaveEmpty */ => {
-                        let p_9 = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-                        Regexp::ctor(p_9, kRegexpEmptyMatch, Regexp::NoParseFlags);
-                        *r1ptr = p_9;
+                        let p = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+                        Regexp::construct(p, REGEXP_EMPTY_MATCH, Regexp::NO_PARSE_FLAGS);
+                        *r1ptr = p;
                         *r2ptr = nre;
                         break 'switch;
                     }
@@ -643,68 +640,68 @@ impl CoalesceWalker {
                         while n < Regexp::nrunes(r2) && *Regexp::runes(r2).offset(n as isize) == r {
                             n = n.wrapping_add(1);
                         }
-                        let p_10 = (*nre).min_();
-                        *p_10 = (*p_10).wrapping_add(n);
+                        let p = (*nre).min_value();
+                        *p = (*p).wrapping_add(n);
                         if Regexp::max(nre) != -1 {
-                            let p_11 = (*nre).max_();
-                            *p_11 = (*p_11).wrapping_add(n);
+                            let p_2 = (*nre).max_value();
+                            *p_2 = (*p_2).wrapping_add(n);
                         }
                         if n == Regexp::nrunes(r2) {
-                            at_2 = 1 /* LeaveEmpty */;
+                            at = 1 /* LeaveEmpty */;
                             continue;
                         }
                         *r1ptr = nre;
-                        *r2ptr = Regexp::LiteralString(Regexp::runes(r2).offset(n as isize), Regexp::nrunes(r2).wrapping_sub(n), Regexp::parse_flags(r2));
+                        *r2ptr = Regexp::literal_string(Regexp::runes(r2).offset(n as isize), Regexp::nrunes(r2).wrapping_sub(n), Regexp::parse_flags(r2));
                         break 'switch;
                     }
                     _ => {
-                        Regexp::Decref(nre);
+                        Regexp::decref(nre);
                         {
-                            rt::temp!(t_12, LogMessage);
-                            ctor_i8_ptr_i32_LogSeverity(t_12.p(), c"../../third_party/re2/src/re2/simplify.cc".as_ptr(), 439, kLogDebugFatal);
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(LogMessage::op_shl_i8_array_ref::<32>(LogMessage::InternalStream(t_12.live()), rt::literal(b"DoCoalesce failed: r2->op() is \0")), &Regexp::op(r2)));
+                            rt::temp!(t, LogMessage);
+                            construct_with_file_and_severity(t.p(), c"../../third_party/re2/src/re2/simplify.cc".as_ptr(), 439, LOG_DEBUG_FATAL);
+                            rt::zeroed!(Voidify).and(LogMessage::shl_v(LogMessage::shl_i8::<32>(LogMessage::internal_stream(t.live()), rt::literal(b"DoCoalesce failed: r2->op() is \0")), &Regexp::op(r2)));
                         }
                         return;
                     }
                 }
             }
         }
-        Regexp::Decref(r1);
-        Regexp::Decref(r2);
+        Regexp::decref(r1);
+        Regexp::decref(r2);
     }
 }
 
 impl SimplifyWalker {
-    pub unsafe fn Copy_(this: *mut Self, re: *mut Regexp) -> *mut Regexp { Regexp::Incref(re) }
+    pub unsafe fn copy(this: *mut Self, re: *mut Regexp) -> *mut Regexp { Regexp::incref(re) }
 
-    pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, parent_arg: *mut Regexp) -> *mut Regexp {
-        // Should never be called: we use Walk(), not WalkExponential().
+    pub unsafe fn short_visit(this: *mut Self, re: *mut Regexp, parent_arg: *mut Regexp) -> *mut Regexp {
+        // Should never be called: we use walk(), not walk_exponential().
 
         {
-            rt::temp!(t_1, LogMessage);
-            ctor_i8_ptr_i32_LogSeverity(
-                t_1.p(),
+            rt::temp!(t, LogMessage);
+            construct_with_file_and_severity(
+                t.p(),
                 c"../../third_party/re2/src/re2/simplify.cc".as_ptr(),
                 454,
-                kLogDebugFatal,
+                LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<34>(
-                LogMessage::InternalStream(t_1.live()),
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<34>(
+                LogMessage::internal_stream(t.live()),
                 rt::literal(b"SimplifyWalker::ShortVisit called\0"),
             ));
         }
-        Regexp::Incref(re)
+        Regexp::incref(re)
     }
 
-    pub unsafe fn PreVisit(this: *mut Self, re: *mut Regexp, parent_arg: *mut Regexp, stop: *mut bool) -> *mut Regexp {
+    pub unsafe fn pre_visit(this: *mut Self, re: *mut Regexp, parent_arg: *mut Regexp, stop: *mut bool) -> *mut Regexp {
         if Regexp::simple(re) {
             *stop = true;
-            return Regexp::Incref(re);
+            return Regexp::incref(re);
         }
         std::ptr::null_mut::<Regexp>()
     }
 
-    pub unsafe fn PostVisit(
+    pub unsafe fn post_visit(
         this: *mut Self,
         re: *mut Regexp,
         parent_arg: *mut Regexp,
@@ -713,111 +710,112 @@ impl SimplifyWalker {
         nchild_args: i32,
     ) -> *mut Regexp {
         match Regexp::op(re) {
-            kRegexpNoMatch
-            | kRegexpEmptyMatch
-            | kRegexpLiteral
-            | kRegexpLiteralString
-            | kRegexpBeginLine
-            | kRegexpEndLine
-            | kRegexpBeginText
-            | kRegexpWordBoundary
-            | kRegexpNoWordBoundary
-            | kRegexpEndText
-            | kRegexpAnyChar
-            | kRegexpAnyByte
-            | kRegexpHaveMatch => {
+            REGEXP_NO_MATCH
+            | REGEXP_EMPTY_MATCH
+            | REGEXP_LITERAL
+            | REGEXP_LITERAL_STRING
+            | REGEXP_BEGIN_LINE
+            | REGEXP_END_LINE
+            | REGEXP_BEGIN_TEXT
+            | REGEXP_WORD_BOUNDARY
+            | REGEXP_NO_WORD_BOUNDARY
+            | REGEXP_END_TEXT
+            | REGEXP_ANY_CHAR
+            | REGEXP_ANY_BYTE
+            | REGEXP_HAVE_MATCH => {
                 // All these are always simple.
-                (*re).simple_ = true as u8;
-                return Regexp::Incref(re);
+                (*re).simple = true as u8;
+                return Regexp::incref(re);
             }
-            kRegexpConcat | kRegexpAlternate => {
+            REGEXP_CONCAT | REGEXP_ALTERNATE => {
                 // These are simple as long as the subpieces are simple.
-                if !ChildArgsChanged(re, child_args) {
-                    (*re).simple_ = true as u8;
-                    return Regexp::Incref(re);
+                if !child_args_changed(re, child_args) {
+                    (*re).simple = true as u8;
+                    return Regexp::incref(re);
                 }
                 let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-                Regexp::ctor(nre, Regexp::op(re), Regexp::parse_flags(re));
-                Regexp::AllocSub(nre, Regexp::nsub(re));
+                Regexp::construct(nre, Regexp::op(re), Regexp::parse_flags(re));
+                Regexp::alloc_sub(nre, Regexp::nsub(re));
                 let nre_subs = Regexp::sub(nre);
                 let mut i: i32 = 0;
                 while i < Regexp::nsub(re) {
                     *nre_subs.offset(i as isize) = *child_args.offset(i as isize);
                     i += 1;
                 }
-                (*nre).simple_ = true as u8;
+                (*nre).simple = true as u8;
                 return nre;
             }
-            kRegexpCapture => {
+            REGEXP_CAPTURE => {
                 let newsub = *child_args.add(0);
                 if newsub == *Regexp::sub(re).add(0) {
-                    Regexp::Decref(newsub);
-                    (*re).simple_ = true as u8;
-                    return Regexp::Incref(re);
+                    Regexp::decref(newsub);
+                    (*re).simple = true as u8;
+                    return Regexp::incref(re);
                 }
                 let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-                Regexp::ctor(nre, kRegexpCapture, Regexp::parse_flags(re));
-                Regexp::AllocSub(nre, 1);
+                Regexp::construct(nre, REGEXP_CAPTURE, Regexp::parse_flags(re));
+                Regexp::alloc_sub(nre, 1);
                 *Regexp::sub(nre).add(0) = newsub;
-                *(*nre).cap_() = Regexp::cap(re);
-                (*nre).simple_ = true as u8;
+                *(*nre).cap_value() = Regexp::cap(re);
+                (*nre).simple = true as u8;
                 return nre;
             }
-            kRegexpStar | kRegexpPlus | kRegexpQuest => {
+            REGEXP_STAR | REGEXP_PLUS | REGEXP_QUEST => {
                 let newsub = *child_args.add(0);
                 // Special case: repeat the empty string as much as
                 // you want, but it's still the empty string.
-                if Regexp::op(newsub) == kRegexpEmptyMatch {
+                if Regexp::op(newsub) == REGEXP_EMPTY_MATCH {
                     return newsub;
                 }
                 // These are simple as long as the subpiece is simple.
                 if newsub == *Regexp::sub(re).add(0) {
-                    Regexp::Decref(newsub);
-                    (*re).simple_ = true as u8;
-                    return Regexp::Incref(re);
+                    Regexp::decref(newsub);
+                    (*re).simple = true as u8;
+                    return Regexp::incref(re);
                 }
                 // These are also idempotent if flags are constant.
                 if Regexp::op(re) == Regexp::op(newsub) && Regexp::parse_flags(re) == Regexp::parse_flags(newsub) {
                     return newsub;
                 }
                 let nre = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-                Regexp::ctor(nre, Regexp::op(re), Regexp::parse_flags(re));
-                Regexp::AllocSub(nre, 1);
+                Regexp::construct(nre, Regexp::op(re), Regexp::parse_flags(re));
+                Regexp::alloc_sub(nre, 1);
                 *Regexp::sub(nre).add(0) = newsub;
-                (*nre).simple_ = true as u8;
+                (*nre).simple = true as u8;
                 return nre;
             }
-            kRegexpRepeat => {
+            REGEXP_REPEAT => {
                 let newsub = *child_args.add(0);
                 // Special case: repeat the empty string as much as
                 // you want, but it's still the empty string.
-                if Regexp::op(newsub) == kRegexpEmptyMatch {
+                if Regexp::op(newsub) == REGEXP_EMPTY_MATCH {
                     return newsub;
                 }
-                let nre = Self::SimplifyRepeat(newsub, *(*re).min_(), *(*re).max_(), Regexp::parse_flags(re));
-                Regexp::Decref(newsub);
-                (*nre).simple_ = true as u8;
+                let nre =
+                    Self::simplify_repeat(newsub, *(*re).min_value(), *(*re).max_value(), Regexp::parse_flags(re));
+                Regexp::decref(newsub);
+                (*nre).simple = true as u8;
                 return nre;
             }
-            kRegexpCharClass => {
-                let nre = Self::SimplifyCharClass(re);
-                (*nre).simple_ = true as u8;
+            REGEXP_CHAR_CLASS => {
+                let nre = Self::simplify_char_class(re);
+                (*nre).simple = true as u8;
                 return nre;
             }
             _ => {}
         }
         {
-            rt::temp!(t_4, LogMessage);
-            ctor_i8_ptr_i32_ErrorTag(t_4.p(), c"../../third_party/re2/src/re2/simplify.cc".as_ptr(), 570);
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
-                LogMessage::op_shl_i8_array_ref::<28>(
-                    LogMessage::InternalStream(t_4.live()),
+            rt::temp!(t, LogMessage);
+            construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/simplify.cc".as_ptr(), 570);
+            rt::zeroed!(Voidify).and(LogMessage::shl_v(
+                LogMessage::shl_i8::<28>(
+                    LogMessage::internal_stream(t.live()),
                     rt::literal(b"Simplify case not handled: \0"),
                 ),
                 &Regexp::op(re),
             ));
         }
-        Regexp::Incref(re)
+        Regexp::incref(re)
     }
 
     // These functions are declared inside SimplifyWalker so that
@@ -827,10 +825,10 @@ impl SimplifyWalker {
     /// Caller must Decref return value when done with it.
     /// Creates a concatenation of two Regexp, consuming refs to re1 and re2.
     /// Returns a new Regexp, handing the ref to the caller.
-    pub unsafe fn Concat2(re1: *mut Regexp, re2: *mut Regexp, parse_flags: Regexp_ParseFlags) -> *mut Regexp {
+    pub unsafe fn concat2(re1: *mut Regexp, re2: *mut Regexp, parse_flags: ParseFlags) -> *mut Regexp {
         let re = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-        Regexp::ctor(re, kRegexpConcat, parse_flags);
-        Regexp::AllocSub(re, 2);
+        Regexp::construct(re, REGEXP_CONCAT, parse_flags);
+        Regexp::alloc_sub(re, 2);
         let subs = Regexp::sub(re);
         *subs.add(0) = re1;
         *subs.add(1) = re2;
@@ -839,13 +837,13 @@ impl SimplifyWalker {
 }
 
 /// Returns true if re is an empty-width op.
-pub unsafe fn IsEmptyOp(re: *mut Regexp) -> bool {
-    Regexp::op(re) == kRegexpBeginLine
-        || Regexp::op(re) == kRegexpEndLine
-        || Regexp::op(re) == kRegexpWordBoundary
-        || Regexp::op(re) == kRegexpNoWordBoundary
-        || Regexp::op(re) == kRegexpBeginText
-        || Regexp::op(re) == kRegexpEndText
+pub unsafe fn is_empty_op(re: *mut Regexp) -> bool {
+    Regexp::op(re) == REGEXP_BEGIN_LINE
+        || Regexp::op(re) == REGEXP_END_LINE
+        || Regexp::op(re) == REGEXP_WORD_BOUNDARY
+        || Regexp::op(re) == REGEXP_NO_WORD_BOUNDARY
+        || Regexp::op(re) == REGEXP_BEGIN_TEXT
+        || Regexp::op(re) == REGEXP_END_TEXT
 }
 
 impl SimplifyWalker {
@@ -858,15 +856,15 @@ impl SimplifyWalker {
     /// The result will *not* necessarily have the right capturing parens
     /// if you call ToString() and re-parse it: (x){2} becomes (x)(x),
     /// but in the Regexp* representation, both (x) are marked as $1.
-    pub unsafe fn SimplifyRepeat(re: *mut Regexp, mut min: i32, mut max: i32, f: Regexp_ParseFlags) -> *mut Regexp {
+    pub unsafe fn simplify_repeat(re: *mut Regexp, mut min: i32, mut max: i32, f: ParseFlags) -> *mut Regexp {
         // For an empty-width op OR a concatenation or alternation of empty-width
         // ops, cap the repetition count at 1.
-        if IsEmptyOp(re)
-            || ((Regexp::op(re) == kRegexpConcat || Regexp::op(re) == kRegexpAlternate)
-                && all_of_Regexp_ptr_ptr_fn(
+        if is_empty_op(re)
+            || ((Regexp::op(re) == REGEXP_CONCAT || Regexp::op(re) == REGEXP_ALTERNATE)
+                && all_of_2::<*mut *mut Regexp, Option<unsafe fn(*mut Regexp) -> bool>>(
                     Regexp::sub(re),
                     Regexp::sub(re).offset(Regexp::nsub(re) as isize),
-                    Some(IsEmptyOp),
+                    Some(is_empty_op),
                 ))
         {
             min = min.min(1);
@@ -876,30 +874,29 @@ impl SimplifyWalker {
         if max == -1 {
             // Special case: x{0,} is x*
             if min == 0 {
-                return Regexp::Star(Regexp::Incref(re), f);
+                return Regexp::star(Regexp::incref(re), f);
             }
             // Special case: x{1,} is x+
             if min == 1 {
-                return Regexp::Plus(Regexp::Incref(re), f);
+                return Regexp::plus(Regexp::incref(re), f);
             }
             // General case: x{4,} is xxxx+
-            let mut nre_subs = PODArray::<*mut Regexp>::re2_new_i32_9ff9b(min);
-            let _nre_subs = rt::guard(&raw mut nre_subs);
+            rt::scoped!(PODArray<*mut Regexp>, nre_subs = PODArray::<*mut Regexp>::with_len(min));
             for i in 0..min.wrapping_sub(1) {
-                *nre_subs.op_index(i) = Regexp::Incref(re);
+                *nre_subs.index(i) = Regexp::incref(re);
             }
-            *nre_subs.op_index(min.wrapping_sub(1)) = Regexp::Plus(Regexp::Incref(re), f);
-            return Regexp::Concat(nre_subs.data(), min, f);
+            *nre_subs.index(min.wrapping_sub(1)) = Regexp::plus(Regexp::incref(re), f);
+            return Regexp::concat(nre_subs.data(), min, f);
         }
         // Special case: (x){0} matches only empty string.
         if min == 0 && max == 0 {
-            let p_1 = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-            Regexp::ctor(p_1, kRegexpEmptyMatch, f);
-            return p_1;
+            let p = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+            Regexp::construct(p, REGEXP_EMPTY_MATCH, f);
+            return p;
         }
         // Special case: x{1} is just x.
         if min == 1 && max == 1 {
-            return Regexp::Incref(re);
+            return Regexp::incref(re);
         }
         // General case: x{n,m} means n copies of x and m copies of x?.
         // The machine will do less work if we nest the final m copies,
@@ -908,49 +905,48 @@ impl SimplifyWalker {
         // Build leading prefix: xx.  Capturing only on the last one.
         let mut nre: *mut Regexp = std::ptr::null_mut::<Regexp>();
         if min > 0 {
-            let mut nre_subs = PODArray::<*mut Regexp>::re2_new_i32_9ff9b(min);
-            let _nre_subs_2 = rt::guard(&raw mut nre_subs);
+            rt::scoped!(PODArray<*mut Regexp>, nre_subs = PODArray::<*mut Regexp>::with_len(min));
             for i in 0..min {
-                *nre_subs.op_index(i) = Regexp::Incref(re);
+                *nre_subs.index(i) = Regexp::incref(re);
             }
-            nre = Regexp::Concat(nre_subs.data(), min, f);
+            nre = Regexp::concat(nre_subs.data(), min, f);
         }
         // Build and attach suffix: (x(x(x)?)?)?
         if max > min {
-            let mut suf = Regexp::Quest(Regexp::Incref(re), f);
+            let mut suf = Regexp::quest(Regexp::incref(re), f);
             for _ in min.wrapping_add(1)..max {
-                suf = Regexp::Quest(Self::Concat2(Regexp::Incref(re), suf, f), f);
+                suf = Regexp::quest(Self::concat2(Regexp::incref(re), suf, f), f);
             }
             if nre.is_null() {
                 nre = suf;
             } else {
-                nre = Self::Concat2(nre, suf, f);
+                nre = Self::concat2(nre, suf, f);
             }
         }
         if nre.is_null() {
             // Some degenerate case, like min > max, or min < max < 0.
             // This shouldn't happen, because the parser rejects such regexps.
             {
-                rt::temp!(t_2, LogMessage);
-                rt::temp!(t_3, basic_string<i8>);
-                ctor_i8_ptr_i32_LogSeverity(
-                    t_2.p(),
+                rt::temp!(t, LogMessage);
+                rt::temp!(t_2, basic_string<i8>);
+                construct_with_file_and_severity(
+                    t.p(),
                     c"../../third_party/re2/src/re2/simplify.cc".as_ptr(),
                     667,
-                    kLogDebugFatal,
+                    LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
-                    LogMessage::op_shl_i8_array_ref::<6>(
-                        LogMessage::op_shl_i32(
-                            LogMessage::op_shl_i8_array_ref::<6>(
-                                op_shl(
-                                    LogMessage::op_shl_i8_array_ref::<21>(
-                                        LogMessage::InternalStream(t_2.live()),
+                rt::zeroed!(Voidify).and(LogMessage::shl_i32(
+                    LogMessage::shl_i8::<6>(
+                        LogMessage::shl_i32(
+                            LogMessage::shl_i8::<6>(
+                                shl(
+                                    LogMessage::shl_i8::<21>(
+                                        LogMessage::internal_stream(t.live()),
                                         rt::literal(b"Malformed repeat of \0"),
                                     ),
                                     {
-                                        Regexp::ToString(t_3.p(), re);
-                                        t_3.live()
+                                        Regexp::to_string(t_2.p(), re);
+                                        t_2.live()
                                     },
                                 ),
                                 rt::literal(b" min \0"),
@@ -962,9 +958,9 @@ impl SimplifyWalker {
                     max,
                 ));
             }
-            let p_4 = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-            Regexp::ctor(p_4, kRegexpNoMatch, f);
-            return p_4;
+            let p = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+            Regexp::construct(p, REGEXP_NO_MATCH, f);
+            return p;
         }
         nre
     }
@@ -974,19 +970,19 @@ impl SimplifyWalker {
     /// Caller must Decref return value when done with it.
     /// Simplifies a character class.
     /// Caller must Decref return value when done with it.
-    pub unsafe fn SimplifyCharClass(re: *mut Regexp) -> *mut Regexp {
+    pub unsafe fn simplify_char_class(re: *mut Regexp) -> *mut Regexp {
         let cc = Regexp::cc(re);
         // Special cases
         if CharClass::empty(cc) {
-            let p_1 = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-            Regexp::ctor(p_1, kRegexpNoMatch, Regexp::parse_flags(re));
-            return p_1;
+            let p = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+            Regexp::construct(p, REGEXP_NO_MATCH, Regexp::parse_flags(re));
+            return p;
         }
         if CharClass::full(cc) {
-            let p_2 = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
-            Regexp::ctor(p_2, kRegexpAnyChar, Regexp::parse_flags(re));
-            return p_2;
+            let p = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+            Regexp::construct(p, REGEXP_ANY_CHAR, Regexp::parse_flags(re));
+            return p;
         }
-        Regexp::Incref(re)
+        Regexp::incref(re)
     }
 }

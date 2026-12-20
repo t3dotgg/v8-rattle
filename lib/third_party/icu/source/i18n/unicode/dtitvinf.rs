@@ -142,28 +142,28 @@ pub struct DateIntervalInfo {
     pub base: UObject,
     /// data members
     /// fallback interval pattern
-    pub fFallbackIntervalPattern: UnicodeString,
+    pub f_fallback_interval_pattern: UnicodeString,
     /// default order
-    pub fFirstDateInPtnIsLaterDate: i8,
-    /// HashMap<UnicodeString, UnicodeString[kIPI_MAX_INDEX]>
+    pub f_first_date_in_ptn_is_later_date: i8,
+    /// HashMap<UnicodeString, UnicodeString[IPI_MAX_INDEX]>
     /// HashMap( skeleton, pattern[largest_different_field] )
-    pub fIntervalPatterns: *mut Hashtable,
+    pub f_interval_patterns: *mut Hashtable,
 }
 
 /// *
 /// Following is for saving the interval patterns.
 /// We only support interval patterns on
 /// ERA, YEAR, MONTH, DAY, AM_PM, HOUR, MINUTE, SECOND and MILLISECOND.
-pub type DateIntervalInfo_IntervalPatternIndex = u32;
+pub type IntervalPatternIndex = u32;
 impl DateIntervalInfo {
-    pub const kIPI_ERA: DateIntervalInfo_IntervalPatternIndex = 0;
-    pub const kIPI_YEAR: DateIntervalInfo_IntervalPatternIndex = 1;
-    pub const kIPI_MONTH: DateIntervalInfo_IntervalPatternIndex = 2;
-    pub const kIPI_DATE: DateIntervalInfo_IntervalPatternIndex = 3;
-    pub const kIPI_AM_PM: DateIntervalInfo_IntervalPatternIndex = 4;
-    pub const kIPI_HOUR: DateIntervalInfo_IntervalPatternIndex = 5;
-    pub const kIPI_MINUTE: DateIntervalInfo_IntervalPatternIndex = 6;
-    pub const kIPI_SECOND: DateIntervalInfo_IntervalPatternIndex = 7;
-    pub const kIPI_MILLISECOND: DateIntervalInfo_IntervalPatternIndex = 8;
-    pub const kIPI_MAX_INDEX: DateIntervalInfo_IntervalPatternIndex = 9;
+    pub const IPI_ERA: IntervalPatternIndex = 0;
+    pub const IPI_YEAR: IntervalPatternIndex = 1;
+    pub const IPI_MONTH: IntervalPatternIndex = 2;
+    pub const IPI_DATE: IntervalPatternIndex = 3;
+    pub const IPI_AM_PM: IntervalPatternIndex = 4;
+    pub const IPI_HOUR: IntervalPatternIndex = 5;
+    pub const IPI_MINUTE: IntervalPatternIndex = 6;
+    pub const IPI_SECOND: IntervalPatternIndex = 7;
+    pub const IPI_MILLISECOND: IntervalPatternIndex = 8;
+    pub const IPI_MAX_INDEX: IntervalPatternIndex = 9;
 }

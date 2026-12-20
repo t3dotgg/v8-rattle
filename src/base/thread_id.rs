@@ -4,19 +4,54 @@
 //
 // From src/base/thread-id.cc, src/base/thread-id.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_i32};
-use crate::lib::__atomic::memory_order::memory_order_seq_cst;
-use crate::lib::__atomic::support::__cxx_atomic_impl;
-use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
-use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal};
+use crate::lib::atomic::{
+    AtomicBaseI32, AtomicBaseTrue, AtomicI32, CxxAtomicImplI32, MEMORY_ORDER_SEQ_CST, __cxx_atomic_base_impl,
+};
+use crate::src::base::logging::check_le_2;
 
-rt::thread_local! { pub static thread_id: i32; }
+/// Platform-independent, unique thread identifier.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ThreadId {
+    pub id: i32,
+}
 
-pub static next_thread_id: rt::Global<atomic_i32> = rt::Global::new(atomic_i32 {
-    base: __Cr___atomic_base_b8bb1::<i32> {
-        base: __Cr___atomic_base_65f19::<i32, __Cr___cxx_atomic_base_impl_4cd1b<i32>> {
-            __a_: __cxx_atomic_impl::<i32, __Cr___cxx_atomic_base_impl_4cd1b<i32>> {
-                base: __Cr___cxx_atomic_base_impl_4cd1b::<i32> { __a_value: 1 },
+impl ThreadId {
+    /// Returns ThreadId for current thread.
+    #[inline]
+    pub unsafe fn current() -> Self { Self::new(Self::get_current_thread_id()) }
+
+    /// Returns invalid ThreadId (guaranteed not to be equal to any thread).
+    #[inline]
+    pub unsafe fn invalid() -> Self { Self::new(Self::INVALID_ID) }
+
+    #[inline]
+    pub unsafe fn eq(self, other: Self) -> bool { self.id == other.id }
+
+    #[inline]
+    pub unsafe fn ne(self, other: Self) -> bool { self.id != other.id }
+
+    /// Checks whether this ThreadId refers to any thread.
+    #[inline]
+    pub unsafe fn is_valid(self) -> bool { self.id != Self::INVALID_ID }
+
+    /// Converts ThreadId to an integer representation.
+    #[inline]
+    pub unsafe fn to_integer(self) -> i32 { self.id }
+
+    pub const INVALID_ID: i32 = -1;
+
+    #[inline]
+    pub unsafe fn new(id: i32) -> Self { Self { id } }
+}
+
+rt::thread_local! { pub static THREAD_ID: i32; }
+
+pub static NEXT_THREAD_ID: rt::Global<AtomicI32> = rt::Global::new(AtomicI32 {
+    base: AtomicBaseTrue::<i32> {
+        base: AtomicBaseI32 {
+            __a: CxxAtomicImplI32 {
+                base: __cxx_atomic_base_impl::<i32> { __a_value: 1 },
                 _of: std::marker::PhantomData,
             },
             _of: std::marker::PhantomData,
@@ -26,56 +61,19 @@ pub static next_thread_id: rt::Global<atomic_i32> = rt::Global::new(atomic_i32 {
 });
 
 impl ThreadId {
-    pub unsafe fn TryGetCurrent() -> Self {
-        if *thread_id.p() == 0 { Self::Invalid() } else { Self::new(*thread_id.p()) }
+    pub unsafe fn try_get_current() -> Self {
+        if *THREAD_ID.p() == 0 { Self::invalid() } else { Self::new(*THREAD_ID.p()) }
     }
 
-    pub unsafe fn GetCurrentThreadId() -> i32 {
-        if *thread_id.p() == 0 {
-            *thread_id.p() = __Cr___atomic_base_b8bb1::<i32>::fetch_add(
-                next_thread_id.p() as *mut __Cr___atomic_base_b8bb1<i32>,
+    pub unsafe fn get_current_thread_id() -> i32 {
+        if *THREAD_ID.p() == 0 {
+            *THREAD_ID.p() = AtomicBaseTrue::<i32>::fetch_add(
+                NEXT_THREAD_ID.p() as *mut AtomicBaseTrue<i32>,
                 1,
-                memory_order_seq_cst,
+                MEMORY_ORDER_SEQ_CST,
             );
-            let _cmp = CmpLEImpl_i32_i32(1, *thread_id.p());
-            rt::check!(_cmp, V8_Fatal, c"1 <= thread_id");
+            check_le_2!(1, *THREAD_ID.p(), c"1 <= thread_id");
         }
-        *thread_id.p()
+        *THREAD_ID.p()
     }
-}
-
-/// Platform-independent, unique thread identifier.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadId {
-    pub id_: i32,
-}
-
-impl ThreadId {
-    /// Returns ThreadId for current thread.
-    #[inline]
-    pub unsafe fn Current() -> Self { Self::new(Self::GetCurrentThreadId()) }
-
-    /// Returns invalid ThreadId (guaranteed not to be equal to any thread).
-    #[inline]
-    pub unsafe fn Invalid() -> Self { Self::new(Self::kInvalidId) }
-
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.id_ == other.id_ }
-
-    #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { self.id_ != other.id_ }
-
-    /// Checks whether this ThreadId refers to any thread.
-    #[inline]
-    pub unsafe fn IsValid(self) -> bool { self.id_ != Self::kInvalidId }
-
-    /// Converts ThreadId to an integer representation.
-    #[inline]
-    pub unsafe fn ToInteger(self) -> i32 { self.id_ }
-
-    pub const kInvalidId: i32 = -1;
-
-    #[inline]
-    pub unsafe fn new(id: i32) -> Self { Self { id_: id } }
 }

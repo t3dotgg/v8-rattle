@@ -8,10 +8,10 @@
 
 /// Rounds up x to a multiple of y.
 #[inline]
-pub unsafe fn RoundUp(x: i32, y: i32) -> i32 { x.wrapping_add(y).wrapping_sub(1) & y.wrapping_neg() }
+pub unsafe fn round_up(x: i32, y: i32) -> i32 { x.wrapping_add(y).wrapping_sub(1) & y.wrapping_neg() }
 
 #[inline]
-pub unsafe fn CountTrailingZeros(value: u32) -> i32 { value.trailing_zeros() as i32 }
+pub unsafe fn count_trailing_zeros(value: u32) -> i32 { value.trailing_zeros() as i32 }
 
 #[inline]
-pub unsafe fn IsPowerOfTwo(value: i32) -> bool { value > 0 && (value & (value - 1)) == 0 }
+pub unsafe fn is_power_of_two(value: i32) -> bool { value > 0 && (value & (value - 1)) == 0 }

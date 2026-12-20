@@ -4,672 +4,621 @@
 //
 // From src/compiler/backend/x64/instruction-scheduler-x64.cc
 
-use crate::lib::__utility::pair::pair;
-use crate::lib::array::__Cr_to_array_T_584_998ed;
-use crate::src::base::logging::V8_Fatal;
+use crate::lib::array::to_array_6;
+use crate::lib::utility::pair;
+use crate::src::base::logging::unreachable;
 use crate::src::compiler::backend::instruction::{Instruction, InstructionOperand};
-use crate::src::compiler::backend::instruction_codes::{
-    kAVXFloat32Add, kAVXFloat32Cmp, kAVXFloat32Div, kAVXFloat32Mul, kAVXFloat32Sub, kAVXFloat64Add, kAVXFloat64Cmp,
-    kAVXFloat64Div, kAVXFloat64Mul, kAVXFloat64Sub, kArchAbortCSADcheck, kArchAtomicStoreSkippedWriteBarrier,
-    kArchAtomicStoreWithWriteBarrier, kArchBinarySearchSwitch, kArchCallBuiltinPointer, kArchCallCFunction,
-    kArchCallCodeObject, kArchCallJSFunction, kArchCallWasmFunction, kArchCallWasmFunctionIndirect, kArchComment,
-    kArchDebugBreak, kArchDeoptimize, kArchFramePointer, kArchJmp, kArchLoadTrustedPointer, kArchNop,
-    kArchParentFramePointer, kArchPause, kArchPrepareCallCFunction, kArchPrepareTailCall, kArchRestoreCallerRegisters,
-    kArchRet, kArchRootPointer, kArchSaveCallerRegisters, kArchSetStackPointer, kArchStackCheckOffset,
-    kArchStackPointer, kArchStackPointerGreaterThan, kArchStackSlot, kArchStoreSkippedWriteBarrier,
-    kArchStoreTrustedSkippedWriteBarrier, kArchStoreTrustedWithWriteBarrier, kArchStoreWithWriteBarrier,
-    kArchTableSwitch, kArchTailCallAddress, kArchTailCallCodeObject, kArchTailCallWasm, kArchTailCallWasmIndirect,
-    kArchTrap, kArchTruncateDoubleToI, kAtomicAddInt16, kAtomicAddInt8, kAtomicAddUint16, kAtomicAddUint8,
-    kAtomicAddWord32, kAtomicAndInt16, kAtomicAndInt8, kAtomicAndUint16, kAtomicAndUint8, kAtomicAndWord32,
-    kAtomicCompareExchangeInt16, kAtomicCompareExchangeInt8, kAtomicCompareExchangeUint16, kAtomicCompareExchangeUint8,
-    kAtomicCompareExchangeWithWriteBarrier, kAtomicCompareExchangeWord32, kAtomicExchangeInt16, kAtomicExchangeInt8,
-    kAtomicExchangeUint16, kAtomicExchangeUint8, kAtomicExchangeWithWriteBarrier, kAtomicExchangeWord32,
-    kAtomicLoadInt16, kAtomicLoadInt8, kAtomicLoadUint16, kAtomicLoadUint8, kAtomicLoadWord32, kAtomicOrInt16,
-    kAtomicOrInt8, kAtomicOrUint16, kAtomicOrUint8, kAtomicOrWord32, kAtomicStoreWord16, kAtomicStoreWord32,
-    kAtomicStoreWord8, kAtomicSubInt16, kAtomicSubInt8, kAtomicSubUint16, kAtomicSubUint8, kAtomicSubWord32,
-    kAtomicXorInt16, kAtomicXorInt8, kAtomicXorUint16, kAtomicXorUint8, kAtomicXorWord32, kIeee754Float64Acos,
-    kIeee754Float64Acosh, kIeee754Float64Asin, kIeee754Float64Asinh, kIeee754Float64Atan, kIeee754Float64Atan2,
-    kIeee754Float64Atanh, kIeee754Float64Cbrt, kIeee754Float64Cos, kIeee754Float64Cosh, kIeee754Float64Exp,
-    kIeee754Float64Expm1, kIeee754Float64Log, kIeee754Float64Log10, kIeee754Float64Log1p, kIeee754Float64Log2,
-    kIeee754Float64Pow, kIeee754Float64Sin, kIeee754Float64Sinh, kIeee754Float64Tan, kIeee754Float64Tanh, kMode_None,
-    kSSEFloat16RawBitsToFloat64, kSSEFloat32Add, kSSEFloat32Cmp, kSSEFloat32Div, kSSEFloat32Max, kSSEFloat32Min,
-    kSSEFloat32Mul, kSSEFloat32Round, kSSEFloat32Sqrt, kSSEFloat32Sub, kSSEFloat32ToFloat64, kSSEFloat32ToInt32,
-    kSSEFloat32ToInt64, kSSEFloat32ToUint32, kSSEFloat32ToUint64, kSSEFloat64Add, kSSEFloat64Cmp, kSSEFloat64Div,
-    kSSEFloat64ExtractHighWord32, kSSEFloat64ExtractLowWord32, kSSEFloat64InsertHighWord32, kSSEFloat64InsertLowWord32,
-    kSSEFloat64LoadLowWord32, kSSEFloat64Max, kSSEFloat64Min, kSSEFloat64Mod, kSSEFloat64Mul, kSSEFloat64Round,
-    kSSEFloat64SilenceNaN, kSSEFloat64Sqrt, kSSEFloat64Sub, kSSEFloat64ToFloat16RawBits, kSSEFloat64ToFloat32,
-    kSSEFloat64ToInt32, kSSEFloat64ToInt64, kSSEFloat64ToUint32, kSSEFloat64ToUint64, kSSEInt32ToFloat32,
-    kSSEInt32ToFloat64, kSSEInt64ToFloat32, kSSEInt64ToFloat64, kSSEUint32ToFloat32, kSSEUint32ToFloat64,
-    kSSEUint64ToFloat32, kSSEUint64ToFloat64, kX64Add, kX64Add128, kX64Add32, kX64Add64_3, kX64And, kX64And32,
-    kX64BitcastDL, kX64BitcastFI, kX64BitcastIF, kX64BitcastLD, kX64Blendvpd, kX64Blendvps, kX64Bswap, kX64Bswap32,
-    kX64Cmp, kX64Cmp16, kX64Cmp32, kX64Cmp8, kX64Cvttpd2dq, kX64Cvttps2dq, kX64Dec32, kX64ExtractF128,
-    kX64F16x8DemoteF32x4Zero, kX64F16x8DemoteF64x2Zero, kX64F16x8Qfma, kX64F16x8Qfms, kX64F16x8Round,
-    kX64F16x8SConvertI16x8, kX64F16x8UConvertI16x8, kX64F32x4DemoteF64x2Zero, kX64F32x4PromoteLowF16x8, kX64F32x4Qfma,
-    kX64F32x4Qfms, kX64F32x4Round, kX64F32x4SConvertI32x4, kX64F32x4UConvertI32x4, kX64F32x8Pmax, kX64F32x8Pmin,
-    kX64F32x8Qfma, kX64F32x8Qfms, kX64F32x8Round, kX64F32x8SConvertI32x8, kX64F32x8UConvertI32x8,
-    kX64F64x2ConvertLowI32x4S, kX64F64x2ConvertLowI32x4U, kX64F64x2PromoteLowF32x4, kX64F64x2Qfma, kX64F64x2Qfms,
-    kX64F64x2Round, kX64F64x4Pmax, kX64F64x4Pmin, kX64F64x4Qfma, kX64F64x4Qfms, kX64FAbs, kX64FAdd, kX64FDiv, kX64FEq,
-    kX64FExtractLane, kX64FLe, kX64FLt, kX64FMax, kX64FMin, kX64FMul, kX64FNe, kX64FNeg, kX64FReplaceLane, kX64FSplat,
-    kX64FSqrt, kX64FSub, kX64Float32Abs, kX64Float32Neg, kX64Float64Abs, kX64Float64Neg, kX64I16x16DotI8x32I7x32S,
-    kX64I16x16ExtAddPairwiseI8x32S, kX64I16x16ExtAddPairwiseI8x32U, kX64I16x16ExtMulI8x16S, kX64I16x16ExtMulI8x16U,
-    kX64I16x16SConvertI32x8, kX64I16x16SConvertI8x16, kX64I16x16UConvertI32x8, kX64I16x16UConvertI8x16,
-    kX64I16x8DotI8x16I7x16S, kX64I16x8ExtAddPairwiseI8x16S, kX64I16x8ExtAddPairwiseI8x16U, kX64I16x8ExtMulHighI8x16S,
-    kX64I16x8ExtMulHighI8x16U, kX64I16x8ExtMulLowI8x16S, kX64I16x8ExtMulLowI8x16U, kX64I16x8Q15MulRSatS,
-    kX64I16x8RelaxedQ15MulRS, kX64I16x8SConvertF16x8, kX64I16x8SConvertI32x4, kX64I16x8SConvertI8x16High,
-    kX64I16x8SConvertI8x16Low, kX64I16x8UConvertF16x8, kX64I16x8UConvertI32x4, kX64I16x8UConvertI8x16High,
-    kX64I16x8UConvertI8x16Low, kX64I32X4ShiftZeroExtendI8x16, kX64I32x4DotI16x8S, kX64I32x4DotI8x16I7x16AddS,
-    kX64I32x4ExtAddPairwiseI16x8S, kX64I32x4ExtAddPairwiseI16x8U, kX64I32x4ExtMulHighI16x8S, kX64I32x4ExtMulHighI16x8U,
-    kX64I32x4ExtMulLowI16x8S, kX64I32x4ExtMulLowI16x8U, kX64I32x4SConvertF32x4, kX64I32x4SConvertI16x8High,
-    kX64I32x4SConvertI16x8Low, kX64I32x4TruncF32x4U, kX64I32x4TruncF64x2UZero, kX64I32x4TruncSatF64x2SZero,
-    kX64I32x4TruncSatF64x2UZero, kX64I32x4UConvertF32x4, kX64I32x4UConvertI16x8High, kX64I32x4UConvertI16x8Low,
-    kX64I32x8DotI16x16S, kX64I32x8DotI8x32I7x32AddS, kX64I32x8ExtAddPairwiseI16x16S, kX64I32x8ExtAddPairwiseI16x16U,
-    kX64I32x8ExtMulI16x8S, kX64I32x8ExtMulI16x8U, kX64I32x8SConvertF32x8, kX64I32x8SConvertI16x8, kX64I32x8TruncF32x8U,
-    kX64I32x8UConvertF32x8, kX64I32x8UConvertI16x8, kX64I64x2ExtMulHighI32x4S, kX64I64x2ExtMulHighI32x4U,
-    kX64I64x2ExtMulLowI32x4S, kX64I64x2ExtMulLowI32x4U, kX64I64x2SConvertI32x4High, kX64I64x2SConvertI32x4Low,
-    kX64I64x2UConvertI32x4High, kX64I64x2UConvertI32x4Low, kX64I64x4ExtMulI32x4S, kX64I64x4ExtMulI32x4U,
-    kX64I64x4SConvertI32x4, kX64I64x4UConvertI32x4, kX64I8x16Popcnt, kX64I8x16SConvertI16x8, kX64I8x16Shuffle,
-    kX64I8x16Swizzle, kX64I8x16UConvertI16x8, kX64I8x32SConvertI16x16, kX64I8x32UConvertI16x16, kX64IAbs, kX64IAdd,
-    kX64IAddSatS, kX64IAddSatU, kX64IAllTrue, kX64IBitMask, kX64IEq, kX64IExtractLane, kX64IExtractLaneS, kX64IGeS,
-    kX64IGeU, kX64IGtS, kX64IGtU, kX64IMaxS, kX64IMaxU, kX64IMinS, kX64IMinU, kX64IMul, kX64INe, kX64INeg,
-    kX64IRoundingAverageU, kX64IShl, kX64IShrS, kX64IShrU, kX64ISplat, kX64ISub, kX64ISubSatS, kX64ISubSatU, kX64Idiv,
-    kX64Idiv32, kX64Imul, kX64Imul32, kX64ImulHigh32, kX64ImulWide, kX64Inc32, kX64InsertI128, kX64LFence, kX64Lea,
-    kX64Lea32, kX64Lzcnt, kX64Lzcnt32, kX64MFence, kX64Maxpd, kX64Maxph, kX64Maxps, kX64Minpd, kX64Minph, kX64Minps,
-    kX64Movb, kX64Movdqu, kX64Movdqu256, kX64Movl, kX64Movq, kX64MovqCompressTagged, kX64MovqDecodeSandboxedPointer,
-    kX64MovqDecompressProtected, kX64MovqDecompressTagged, kX64MovqDecompressTaggedSigned,
-    kX64MovqEncodeSandboxedPointer, kX64MovqStoreTrustedPointer, kX64Movsd, kX64Movsh, kX64Movss, kX64Movsxbl,
-    kX64Movsxbq, kX64Movsxlq, kX64Movsxwl, kX64Movsxwq, kX64Movw, kX64Movzxbl, kX64Movzxbq, kX64Movzxwl, kX64Movzxwq,
-    kX64Neg, kX64Neg32, kX64Not, kX64Not32, kX64Or, kX64Or32, kX64Pblendvb, kX64Peek, kX64Pextrb, kX64Pextrw,
-    kX64Pinsrb, kX64Pinsrd, kX64Pinsrq, kX64Pinsrw, kX64Poke, kX64Popcnt, kX64Popcnt32, kX64Push, kX64Rol, kX64Rol32,
-    kX64Ror, kX64Ror32, kX64S128Const, kX64S128Load16Splat, kX64S128Load16x4S, kX64S128Load16x4U, kX64S128Load32Splat,
-    kX64S128Load32x2S, kX64S128Load32x2U, kX64S128Load64Splat, kX64S128Load8Splat, kX64S128Load8x8S, kX64S128Load8x8U,
-    kX64S128Store32Lane, kX64S128Store64Lane, kX64S16x8Blend, kX64S16x8Dup, kX64S16x8HalfShuffle1,
-    kX64S16x8HalfShuffle2, kX64S16x8UnpackHigh, kX64S16x8UnpackLow, kX64S16x8UnzipHigh, kX64S16x8UnzipLow,
-    kX64S256Const, kX64S256Load16Splat, kX64S256Load16x8S, kX64S256Load16x8U, kX64S256Load32Splat, kX64S256Load32x4S,
-    kX64S256Load32x4U, kX64S256Load64Splat, kX64S256Load8Splat, kX64S256Load8x16S, kX64S256Load8x16U, kX64S256Load8x8U,
-    kX64S32x4Rotate, kX64S32x4Shuffle, kX64S32x4Swizzle, kX64S32x4UnpackHigh, kX64S32x4UnpackLow, kX64S32x8UnpackHigh,
-    kX64S32x8UnpackLow, kX64S64x2UnpackHigh, kX64S64x2UnpackLow, kX64S8x16Alignr, kX64S8x16Dup, kX64S8x16TransposeHigh,
-    kX64S8x16TransposeLow, kX64S8x16UnpackHigh, kX64S8x16UnpackLow, kX64S8x16UnzipHigh, kX64S8x16UnzipLow,
-    kX64S8x2Reverse, kX64S8x4Reverse, kX64S8x8Reverse, kX64SAllOnes, kX64SAnd, kX64SAndNot, kX64SNot, kX64SOr,
-    kX64SSelect, kX64SXor, kX64SZero, kX64Sar, kX64Sar32, kX64Shl, kX64Shl32, kX64Shr, kX64Shr32, kX64Shufps, kX64Sub,
-    kX64Sub128, kX64Sub32, kX64Test, kX64Test16, kX64Test32, kX64Test8, kX64TraceInstruction, kX64Tzcnt, kX64Tzcnt32,
-    kX64Udiv, kX64Udiv32, kX64UmulHigh32, kX64UmulWide, kX64V128AnyTrue, kX64Vpshufd, kX64Word64AtomicAddUint64,
-    kX64Word64AtomicAndUint64, kX64Word64AtomicCompareExchangeUint64, kX64Word64AtomicExchangeUint64,
-    kX64Word64AtomicOrUint64, kX64Word64AtomicStoreWord64, kX64Word64AtomicSubUint64, kX64Word64AtomicXorUint64,
-    kX64Xor, kX64Xor32,
-};
+use crate::src::compiler::backend::instruction_codes::{AddressingMode, ArchOpcode};
 use crate::src::compiler::backend::instruction_scheduler::{
-    ArchInstResource, InstructionScheduler, ResourceAllocation, arch_inst_resource, kHasSideEffect, kIsLoadOperation,
-    kMayNeedDeoptOrTrapCheck, kNoOpcodeFlags,
+    ArchInstResource, ArchOpcodeFlags, InstructionScheduler, ResourceAllocation,
 };
 
 impl InstructionScheduler {
-    pub unsafe fn SchedulerSupported() -> bool { true }
+    pub unsafe fn scheduler_supported() -> bool { true }
 
-    pub unsafe fn GetResourceTable() -> ResourceAllocation {
-        let units = __Cr_to_array_T_584_998ed::<pair<ArchInstResource, i8>>(&mut [
-            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kFetch, 1),
-            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kIntSingle, 1),
-            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kIntMulti, 1),
-            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kFP, 1),
-            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kLoad, 1),
-            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kStore, 1),
+    pub unsafe fn get_resource_table() -> ResourceAllocation {
+        let units = to_array_6::<*mut [pair<ArchInstResource, i8>; 6], pair<ArchInstResource, i8>>(&mut [
+            pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::Fetch, 1),
+            pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::IntSingle, 1),
+            pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::IntMulti, 1),
+            pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::FP, 1),
+            pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::Load, 1),
+            pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::Store, 1),
         ]);
         {
-            rt::local!(v_1, ResourceAllocation);
-            ResourceAllocation::ctor(v_1, units);
-            *v_1
+            rt::local!(v = ResourceAllocation::construct(units));
+            *v
         }
     }
 
-    pub unsafe fn GetInstructionResource(instr: *const Instruction) -> ArchInstResource {
-        arch_inst_resource::kIntSingle
+    pub unsafe fn get_instruction_resource(instr: *const Instruction) -> ArchInstResource {
+        ArchInstResource::IntSingle
     }
 
-    pub unsafe fn GetTargetInstructionFlags(this: *const Self, instr: *const Instruction) -> i32 {
+    pub unsafe fn get_target_instruction_flags(this: *const Self, instr: *const Instruction) -> i32 {
         match Instruction::arch_opcode(instr) {
-            kX64TraceInstruction => return kHasSideEffect as i32,
-            kX64Add
-            | kX64Add32
-            | kX64Add128
-            | kX64Add64_3
-            | kX64Sub128
-            | kX64And
-            | kX64And32
-            | kX64Cmp
-            | kX64Cmp32
-            | kX64Cmp16
-            | kX64Cmp8
-            | kX64Test
-            | kX64Test32
-            | kX64Test16
-            | kX64Test8
-            | kX64Or
-            | kX64Or32
-            | kX64Xor
-            | kX64Xor32
-            | kX64Sub
-            | kX64Sub32
-            | kX64Imul
-            | kX64ImulWide
-            | kX64UmulWide
-            | kX64Imul32
-            | kX64ImulHigh32
-            | kX64UmulHigh32
-            | kX64Not
-            | kX64Not32
-            | kX64Neg
-            | kX64Neg32
-            | kX64Shl
-            | kX64Shl32
-            | kX64Shr
-            | kX64Shr32
-            | kX64Sar
-            | kX64Sar32
-            | kX64Rol
-            | kX64Rol32
-            | kX64Ror
-            | kX64Ror32
-            | kX64Lzcnt
-            | kX64Lzcnt32
-            | kX64Tzcnt
-            | kX64Tzcnt32
-            | kX64Popcnt
-            | kX64Popcnt32
-            | kX64Bswap
-            | kX64Bswap32
-            | kSSEFloat32Cmp
-            | kSSEFloat32Add
-            | kSSEFloat32Sub
-            | kSSEFloat32Mul
-            | kSSEFloat32Div
-            | kSSEFloat32Sqrt
-            | kSSEFloat32Round
-            | kSSEFloat32ToFloat64
-            | kSSEFloat64Cmp
-            | kSSEFloat64Add
-            | kSSEFloat64Sub
-            | kSSEFloat64Mul
-            | kSSEFloat64Div
-            | kSSEFloat64Mod
-            | kSSEFloat64Sqrt
-            | kSSEFloat64Round
-            | kSSEFloat32Max
-            | kSSEFloat64Max
-            | kSSEFloat32Min
-            | kSSEFloat64Min
-            | kSSEFloat64ToFloat32
-            | kSSEFloat64ToFloat16RawBits
-            | kSSEFloat16RawBitsToFloat64
-            | kSSEFloat32ToInt32
-            | kSSEFloat32ToUint32
-            | kSSEFloat64ToInt32
-            | kSSEFloat64ToUint32
-            | kSSEFloat64ToInt64
-            | kSSEFloat32ToInt64
-            | kSSEFloat64ToUint64
-            | kSSEFloat32ToUint64
-            | kSSEInt32ToFloat64
-            | kSSEInt32ToFloat32
-            | kSSEInt64ToFloat32
-            | kSSEInt64ToFloat64
-            | kSSEUint64ToFloat32
-            | kSSEUint64ToFloat64
-            | kSSEUint32ToFloat64
-            | kSSEUint32ToFloat32
-            | kSSEFloat64ExtractLowWord32
-            | kSSEFloat64ExtractHighWord32
-            | kSSEFloat64InsertLowWord32
-            | kSSEFloat64InsertHighWord32
-            | kSSEFloat64LoadLowWord32
-            | kSSEFloat64SilenceNaN
-            | kAVXFloat32Cmp
-            | kAVXFloat32Add
-            | kAVXFloat32Sub
-            | kAVXFloat32Mul
-            | kAVXFloat32Div
-            | kAVXFloat64Cmp
-            | kAVXFloat64Add
-            | kAVXFloat64Sub
-            | kAVXFloat64Mul
-            | kAVXFloat64Div
-            | kX64Float64Abs
-            | kX64Float64Neg
-            | kX64Float32Abs
-            | kX64Float32Neg
-            | kX64BitcastFI
-            | kX64BitcastDL
-            | kX64BitcastIF
-            | kX64BitcastLD
-            | kX64Lea32
-            | kX64Lea
-            | kX64Dec32
-            | kX64Inc32
-            | kX64Pinsrb
-            | kX64Pinsrw
-            | kX64Pinsrd
-            | kX64Pinsrq
-            | kX64Cvttps2dq
-            | kX64Cvttpd2dq
-            | kX64I32x4TruncF64x2UZero
-            | kX64I32x4TruncF32x4U
-            | kX64I32x8TruncF32x8U
-            | kX64FSplat
-            | kX64FExtractLane
-            | kX64FReplaceLane
-            | kX64FAbs
-            | kX64FNeg
-            | kX64FSqrt
-            | kX64FAdd
-            | kX64FSub
-            | kX64FMul
-            | kX64FDiv
-            | kX64FMin
-            | kX64FMax
-            | kX64FEq
-            | kX64FNe
-            | kX64FLt
-            | kX64FLe
-            | kX64F64x2Qfma
-            | kX64F64x2Qfms
-            | kX64F64x4Qfma
-            | kX64F64x4Qfms
-            | kX64Minpd
-            | kX64Maxpd
-            | kX64F32x8Pmin
-            | kX64F32x8Pmax
-            | kX64F64x4Pmin
-            | kX64F64x4Pmax
-            | kX64F64x2Round
-            | kX64F64x2ConvertLowI32x4S
-            | kX64F64x2ConvertLowI32x4U
-            | kX64F64x2PromoteLowF32x4
-            | kX64F32x4SConvertI32x4
-            | kX64F32x8SConvertI32x8
-            | kX64F32x4UConvertI32x4
-            | kX64F32x8UConvertI32x8
-            | kX64F32x4Qfma
-            | kX64F32x4Qfms
-            | kX64F32x8Qfma
-            | kX64F32x8Qfms
-            | kX64Minps
-            | kX64Maxps
-            | kX64F32x4Round
-            | kX64F32x8Round
-            | kX64F32x4DemoteF64x2Zero
-            | kX64F16x8Round
-            | kX64I16x8SConvertF16x8
-            | kX64I16x8UConvertF16x8
-            | kX64F16x8SConvertI16x8
-            | kX64F16x8UConvertI16x8
-            | kX64F16x8DemoteF32x4Zero
-            | kX64F16x8DemoteF64x2Zero
-            | kX64F32x4PromoteLowF16x8
-            | kX64F16x8Qfma
-            | kX64F16x8Qfms
-            | kX64Minph
-            | kX64Maxph
-            | kX64ISplat
-            | kX64IExtractLane
-            | kX64IAbs
-            | kX64INeg
-            | kX64IBitMask
-            | kX64IShl
-            | kX64IShrS
-            | kX64IAdd
-            | kX64ISub
-            | kX64IMul
-            | kX64IEq
-            | kX64IGtS
-            | kX64IGeS
-            | kX64INe
-            | kX64IShrU
-            | kX64I64x2ExtMulLowI32x4S
-            | kX64I64x2ExtMulHighI32x4S
-            | kX64I64x4ExtMulI32x4S
-            | kX64I64x2ExtMulLowI32x4U
-            | kX64I64x2ExtMulHighI32x4U
-            | kX64I64x4ExtMulI32x4U
-            | kX64I64x2SConvertI32x4Low
-            | kX64I64x2SConvertI32x4High
-            | kX64I64x4SConvertI32x4
-            | kX64I64x2UConvertI32x4Low
-            | kX64I64x2UConvertI32x4High
-            | kX64I64x4UConvertI32x4
-            | kX64I32x4SConvertF32x4
-            | kX64I32x8SConvertF32x8
-            | kX64I32x4SConvertI16x8Low
-            | kX64I32x4SConvertI16x8High
-            | kX64I32x8SConvertI16x8
-            | kX64IMinS
-            | kX64IMaxS
-            | kX64I32x4UConvertF32x4
-            | kX64I32x8UConvertF32x8
-            | kX64I32x4UConvertI16x8Low
-            | kX64I32x4UConvertI16x8High
-            | kX64I32x8UConvertI16x8
-            | kX64IMinU
-            | kX64IMaxU
-            | kX64IGtU
-            | kX64IGeU
-            | kX64I32x4DotI16x8S
-            | kX64I32x8DotI16x16S
-            | kX64I32x4DotI8x16I7x16AddS
-            | kX64I32x8DotI8x32I7x32AddS
-            | kX64I32x4ExtMulLowI16x8S
-            | kX64I32x4ExtMulHighI16x8S
-            | kX64I32x8ExtMulI16x8S
-            | kX64I32x4ExtMulLowI16x8U
-            | kX64I32x4ExtMulHighI16x8U
-            | kX64I32x8ExtMulI16x8U
-            | kX64I32x4ExtAddPairwiseI16x8S
-            | kX64I32x8ExtAddPairwiseI16x16S
-            | kX64I32x4ExtAddPairwiseI16x8U
-            | kX64I32x8ExtAddPairwiseI16x16U
-            | kX64I32x4TruncSatF64x2SZero
-            | kX64I32x4TruncSatF64x2UZero
-            | kX64I32X4ShiftZeroExtendI8x16
-            | kX64IExtractLaneS
-            | kX64I16x8SConvertI8x16Low
-            | kX64I16x8SConvertI8x16High
-            | kX64I16x16SConvertI8x16
-            | kX64I16x8SConvertI32x4
-            | kX64I16x16SConvertI32x8
-            | kX64IAddSatS
-            | kX64ISubSatS
-            | kX64I16x8UConvertI8x16Low
-            | kX64I16x8UConvertI8x16High
-            | kX64I16x16UConvertI8x16
-            | kX64I16x8UConvertI32x4
-            | kX64I16x16UConvertI32x8
-            | kX64IAddSatU
-            | kX64ISubSatU
-            | kX64IRoundingAverageU
-            | kX64I16x8ExtMulLowI8x16S
-            | kX64I16x8ExtMulHighI8x16S
-            | kX64I16x16ExtMulI8x16S
-            | kX64I16x8ExtMulLowI8x16U
-            | kX64I16x8ExtMulHighI8x16U
-            | kX64I16x16ExtMulI8x16U
-            | kX64I16x8ExtAddPairwiseI8x16S
-            | kX64I16x16ExtAddPairwiseI8x32S
-            | kX64I16x8ExtAddPairwiseI8x16U
-            | kX64I16x16ExtAddPairwiseI8x32U
-            | kX64I16x8Q15MulRSatS
-            | kX64I16x8RelaxedQ15MulRS
-            | kX64I16x8DotI8x16I7x16S
-            | kX64I16x16DotI8x32I7x32S
-            | kX64I8x16SConvertI16x8
-            | kX64I8x32SConvertI16x16
-            | kX64I8x16UConvertI16x8
-            | kX64I8x32UConvertI16x16
-            | kX64SAnd
-            | kX64SOr
-            | kX64SXor
-            | kX64SNot
-            | kX64SSelect
-            | kX64S128Const
-            | kX64S256Const
-            | kX64SZero
-            | kX64SAllOnes
-            | kX64SAndNot
-            | kX64IAllTrue
-            | kX64I8x16Swizzle
-            | kX64Vpshufd
-            | kX64I8x16Shuffle
-            | kX64I8x16Popcnt
-            | kX64Shufps
-            | kX64S32x4Rotate
-            | kX64S32x4Swizzle
-            | kX64S32x4Shuffle
-            | kX64S16x8Blend
-            | kX64S16x8HalfShuffle1
-            | kX64S16x8HalfShuffle2
-            | kX64S8x16Alignr
-            | kX64S16x8Dup
-            | kX64S8x16Dup
-            | kX64S16x8UnzipHigh
-            | kX64S16x8UnzipLow
-            | kX64S8x16UnzipHigh
-            | kX64S8x16UnzipLow
-            | kX64S64x2UnpackHigh
-            | kX64S32x4UnpackHigh
-            | kX64S16x8UnpackHigh
-            | kX64S8x16UnpackHigh
-            | kX64S32x8UnpackHigh
-            | kX64S64x2UnpackLow
-            | kX64S32x4UnpackLow
-            | kX64S16x8UnpackLow
-            | kX64S8x16UnpackLow
-            | kX64S32x8UnpackLow
-            | kX64S8x16TransposeLow
-            | kX64S8x16TransposeHigh
-            | kX64S8x8Reverse
-            | kX64S8x4Reverse
-            | kX64S8x2Reverse
-            | kX64V128AnyTrue
-            | kX64Blendvpd
-            | kX64Blendvps
-            | kX64Pblendvb
-            | kX64ExtractF128
-            | kX64InsertI128 => {
-                return if Instruction::addressing_mode(instr) == kMode_None {
-                    kNoOpcodeFlags as i32
+            ArchOpcode::X64TraceInstruction => ArchOpcodeFlags::HasSideEffect as i32,
+            ArchOpcode::X64Add
+            | ArchOpcode::X64Add32
+            | ArchOpcode::X64Add128
+            | ArchOpcode::X64Add64_3
+            | ArchOpcode::X64Sub128
+            | ArchOpcode::X64And
+            | ArchOpcode::X64And32
+            | ArchOpcode::X64Cmp
+            | ArchOpcode::X64Cmp32
+            | ArchOpcode::X64Cmp16
+            | ArchOpcode::X64Cmp8
+            | ArchOpcode::X64Test
+            | ArchOpcode::X64Test32
+            | ArchOpcode::X64Test16
+            | ArchOpcode::X64Test8
+            | ArchOpcode::X64Or
+            | ArchOpcode::X64Or32
+            | ArchOpcode::X64Xor
+            | ArchOpcode::X64Xor32
+            | ArchOpcode::X64Sub
+            | ArchOpcode::X64Sub32
+            | ArchOpcode::X64Imul
+            | ArchOpcode::X64ImulWide
+            | ArchOpcode::X64UmulWide
+            | ArchOpcode::X64Imul32
+            | ArchOpcode::X64ImulHigh32
+            | ArchOpcode::X64UmulHigh32
+            | ArchOpcode::X64Not
+            | ArchOpcode::X64Not32
+            | ArchOpcode::X64Neg
+            | ArchOpcode::X64Neg32
+            | ArchOpcode::X64Shl
+            | ArchOpcode::X64Shl32
+            | ArchOpcode::X64Shr
+            | ArchOpcode::X64Shr32
+            | ArchOpcode::X64Sar
+            | ArchOpcode::X64Sar32
+            | ArchOpcode::X64Rol
+            | ArchOpcode::X64Rol32
+            | ArchOpcode::X64Ror
+            | ArchOpcode::X64Ror32
+            | ArchOpcode::X64Lzcnt
+            | ArchOpcode::X64Lzcnt32
+            | ArchOpcode::X64Tzcnt
+            | ArchOpcode::X64Tzcnt32
+            | ArchOpcode::X64Popcnt
+            | ArchOpcode::X64Popcnt32
+            | ArchOpcode::X64Bswap
+            | ArchOpcode::X64Bswap32
+            | ArchOpcode::SSEFloat32Cmp
+            | ArchOpcode::SSEFloat32Add
+            | ArchOpcode::SSEFloat32Sub
+            | ArchOpcode::SSEFloat32Mul
+            | ArchOpcode::SSEFloat32Div
+            | ArchOpcode::SSEFloat32Sqrt
+            | ArchOpcode::SSEFloat32Round
+            | ArchOpcode::SSEFloat32ToFloat64
+            | ArchOpcode::SSEFloat64Cmp
+            | ArchOpcode::SSEFloat64Add
+            | ArchOpcode::SSEFloat64Sub
+            | ArchOpcode::SSEFloat64Mul
+            | ArchOpcode::SSEFloat64Div
+            | ArchOpcode::SSEFloat64Mod
+            | ArchOpcode::SSEFloat64Sqrt
+            | ArchOpcode::SSEFloat64Round
+            | ArchOpcode::SSEFloat32Max
+            | ArchOpcode::SSEFloat64Max
+            | ArchOpcode::SSEFloat32Min
+            | ArchOpcode::SSEFloat64Min
+            | ArchOpcode::SSEFloat64ToFloat32
+            | ArchOpcode::SSEFloat64ToFloat16RawBits
+            | ArchOpcode::SSEFloat16RawBitsToFloat64
+            | ArchOpcode::SSEFloat32ToInt32
+            | ArchOpcode::SSEFloat32ToUint32
+            | ArchOpcode::SSEFloat64ToInt32
+            | ArchOpcode::SSEFloat64ToUint32
+            | ArchOpcode::SSEFloat64ToInt64
+            | ArchOpcode::SSEFloat32ToInt64
+            | ArchOpcode::SSEFloat64ToUint64
+            | ArchOpcode::SSEFloat32ToUint64
+            | ArchOpcode::SSEInt32ToFloat64
+            | ArchOpcode::SSEInt32ToFloat32
+            | ArchOpcode::SSEInt64ToFloat32
+            | ArchOpcode::SSEInt64ToFloat64
+            | ArchOpcode::SSEUint64ToFloat32
+            | ArchOpcode::SSEUint64ToFloat64
+            | ArchOpcode::SSEUint32ToFloat64
+            | ArchOpcode::SSEUint32ToFloat32
+            | ArchOpcode::SSEFloat64ExtractLowWord32
+            | ArchOpcode::SSEFloat64ExtractHighWord32
+            | ArchOpcode::SSEFloat64InsertLowWord32
+            | ArchOpcode::SSEFloat64InsertHighWord32
+            | ArchOpcode::SSEFloat64LoadLowWord32
+            | ArchOpcode::SSEFloat64SilenceNaN
+            | ArchOpcode::AVXFloat32Cmp
+            | ArchOpcode::AVXFloat32Add
+            | ArchOpcode::AVXFloat32Sub
+            | ArchOpcode::AVXFloat32Mul
+            | ArchOpcode::AVXFloat32Div
+            | ArchOpcode::AVXFloat64Cmp
+            | ArchOpcode::AVXFloat64Add
+            | ArchOpcode::AVXFloat64Sub
+            | ArchOpcode::AVXFloat64Mul
+            | ArchOpcode::AVXFloat64Div
+            | ArchOpcode::X64Float64Abs
+            | ArchOpcode::X64Float64Neg
+            | ArchOpcode::X64Float32Abs
+            | ArchOpcode::X64Float32Neg
+            | ArchOpcode::X64BitcastFI
+            | ArchOpcode::X64BitcastDL
+            | ArchOpcode::X64BitcastIF
+            | ArchOpcode::X64BitcastLD
+            | ArchOpcode::X64Lea32
+            | ArchOpcode::X64Lea
+            | ArchOpcode::X64Dec32
+            | ArchOpcode::X64Inc32
+            | ArchOpcode::X64Pinsrb
+            | ArchOpcode::X64Pinsrw
+            | ArchOpcode::X64Pinsrd
+            | ArchOpcode::X64Pinsrq
+            | ArchOpcode::X64Cvttps2dq
+            | ArchOpcode::X64Cvttpd2dq
+            | ArchOpcode::X64I32x4TruncF64x2UZero
+            | ArchOpcode::X64I32x4TruncF32x4U
+            | ArchOpcode::X64I32x8TruncF32x8U
+            | ArchOpcode::X64FSplat
+            | ArchOpcode::X64FExtractLane
+            | ArchOpcode::X64FReplaceLane
+            | ArchOpcode::X64FAbs
+            | ArchOpcode::X64FNeg
+            | ArchOpcode::X64FSqrt
+            | ArchOpcode::X64FAdd
+            | ArchOpcode::X64FSub
+            | ArchOpcode::X64FMul
+            | ArchOpcode::X64FDiv
+            | ArchOpcode::X64FMin
+            | ArchOpcode::X64FMax
+            | ArchOpcode::X64FEq
+            | ArchOpcode::X64FNe
+            | ArchOpcode::X64FLt
+            | ArchOpcode::X64FLe
+            | ArchOpcode::X64F64x2Qfma
+            | ArchOpcode::X64F64x2Qfms
+            | ArchOpcode::X64F64x4Qfma
+            | ArchOpcode::X64F64x4Qfms
+            | ArchOpcode::X64Minpd
+            | ArchOpcode::X64Maxpd
+            | ArchOpcode::X64F32x8Pmin
+            | ArchOpcode::X64F32x8Pmax
+            | ArchOpcode::X64F64x4Pmin
+            | ArchOpcode::X64F64x4Pmax
+            | ArchOpcode::X64F64x2Round
+            | ArchOpcode::X64F64x2ConvertLowI32x4S
+            | ArchOpcode::X64F64x2ConvertLowI32x4U
+            | ArchOpcode::X64F64x2PromoteLowF32x4
+            | ArchOpcode::X64F32x4SConvertI32x4
+            | ArchOpcode::X64F32x8SConvertI32x8
+            | ArchOpcode::X64F32x4UConvertI32x4
+            | ArchOpcode::X64F32x8UConvertI32x8
+            | ArchOpcode::X64F32x4Qfma
+            | ArchOpcode::X64F32x4Qfms
+            | ArchOpcode::X64F32x8Qfma
+            | ArchOpcode::X64F32x8Qfms
+            | ArchOpcode::X64Minps
+            | ArchOpcode::X64Maxps
+            | ArchOpcode::X64F32x4Round
+            | ArchOpcode::X64F32x8Round
+            | ArchOpcode::X64F32x4DemoteF64x2Zero
+            | ArchOpcode::X64F16x8Round
+            | ArchOpcode::X64I16x8SConvertF16x8
+            | ArchOpcode::X64I16x8UConvertF16x8
+            | ArchOpcode::X64F16x8SConvertI16x8
+            | ArchOpcode::X64F16x8UConvertI16x8
+            | ArchOpcode::X64F16x8DemoteF32x4Zero
+            | ArchOpcode::X64F16x8DemoteF64x2Zero
+            | ArchOpcode::X64F32x4PromoteLowF16x8
+            | ArchOpcode::X64F16x8Qfma
+            | ArchOpcode::X64F16x8Qfms
+            | ArchOpcode::X64Minph
+            | ArchOpcode::X64Maxph
+            | ArchOpcode::X64ISplat
+            | ArchOpcode::X64IExtractLane
+            | ArchOpcode::X64IAbs
+            | ArchOpcode::X64INeg
+            | ArchOpcode::X64IBitMask
+            | ArchOpcode::X64IShl
+            | ArchOpcode::X64IShrS
+            | ArchOpcode::X64IAdd
+            | ArchOpcode::X64ISub
+            | ArchOpcode::X64IMul
+            | ArchOpcode::X64IEq
+            | ArchOpcode::X64IGtS
+            | ArchOpcode::X64IGeS
+            | ArchOpcode::X64INe
+            | ArchOpcode::X64IShrU
+            | ArchOpcode::X64I64x2ExtMulLowI32x4S
+            | ArchOpcode::X64I64x2ExtMulHighI32x4S
+            | ArchOpcode::X64I64x4ExtMulI32x4S
+            | ArchOpcode::X64I64x2ExtMulLowI32x4U
+            | ArchOpcode::X64I64x2ExtMulHighI32x4U
+            | ArchOpcode::X64I64x4ExtMulI32x4U
+            | ArchOpcode::X64I64x2SConvertI32x4Low
+            | ArchOpcode::X64I64x2SConvertI32x4High
+            | ArchOpcode::X64I64x4SConvertI32x4
+            | ArchOpcode::X64I64x2UConvertI32x4Low
+            | ArchOpcode::X64I64x2UConvertI32x4High
+            | ArchOpcode::X64I64x4UConvertI32x4
+            | ArchOpcode::X64I32x4SConvertF32x4
+            | ArchOpcode::X64I32x8SConvertF32x8
+            | ArchOpcode::X64I32x4SConvertI16x8Low
+            | ArchOpcode::X64I32x4SConvertI16x8High
+            | ArchOpcode::X64I32x8SConvertI16x8
+            | ArchOpcode::X64IMinS
+            | ArchOpcode::X64IMaxS
+            | ArchOpcode::X64I32x4UConvertF32x4
+            | ArchOpcode::X64I32x8UConvertF32x8
+            | ArchOpcode::X64I32x4UConvertI16x8Low
+            | ArchOpcode::X64I32x4UConvertI16x8High
+            | ArchOpcode::X64I32x8UConvertI16x8
+            | ArchOpcode::X64IMinU
+            | ArchOpcode::X64IMaxU
+            | ArchOpcode::X64IGtU
+            | ArchOpcode::X64IGeU
+            | ArchOpcode::X64I32x4DotI16x8S
+            | ArchOpcode::X64I32x8DotI16x16S
+            | ArchOpcode::X64I32x4DotI8x16I7x16AddS
+            | ArchOpcode::X64I32x8DotI8x32I7x32AddS
+            | ArchOpcode::X64I32x4ExtMulLowI16x8S
+            | ArchOpcode::X64I32x4ExtMulHighI16x8S
+            | ArchOpcode::X64I32x8ExtMulI16x8S
+            | ArchOpcode::X64I32x4ExtMulLowI16x8U
+            | ArchOpcode::X64I32x4ExtMulHighI16x8U
+            | ArchOpcode::X64I32x8ExtMulI16x8U
+            | ArchOpcode::X64I32x4ExtAddPairwiseI16x8S
+            | ArchOpcode::X64I32x8ExtAddPairwiseI16x16S
+            | ArchOpcode::X64I32x4ExtAddPairwiseI16x8U
+            | ArchOpcode::X64I32x8ExtAddPairwiseI16x16U
+            | ArchOpcode::X64I32x4TruncSatF64x2SZero
+            | ArchOpcode::X64I32x4TruncSatF64x2UZero
+            | ArchOpcode::X64I32X4ShiftZeroExtendI8x16
+            | ArchOpcode::X64IExtractLaneS
+            | ArchOpcode::X64I16x8SConvertI8x16Low
+            | ArchOpcode::X64I16x8SConvertI8x16High
+            | ArchOpcode::X64I16x16SConvertI8x16
+            | ArchOpcode::X64I16x8SConvertI32x4
+            | ArchOpcode::X64I16x16SConvertI32x8
+            | ArchOpcode::X64IAddSatS
+            | ArchOpcode::X64ISubSatS
+            | ArchOpcode::X64I16x8UConvertI8x16Low
+            | ArchOpcode::X64I16x8UConvertI8x16High
+            | ArchOpcode::X64I16x16UConvertI8x16
+            | ArchOpcode::X64I16x8UConvertI32x4
+            | ArchOpcode::X64I16x16UConvertI32x8
+            | ArchOpcode::X64IAddSatU
+            | ArchOpcode::X64ISubSatU
+            | ArchOpcode::X64IRoundingAverageU
+            | ArchOpcode::X64I16x8ExtMulLowI8x16S
+            | ArchOpcode::X64I16x8ExtMulHighI8x16S
+            | ArchOpcode::X64I16x16ExtMulI8x16S
+            | ArchOpcode::X64I16x8ExtMulLowI8x16U
+            | ArchOpcode::X64I16x8ExtMulHighI8x16U
+            | ArchOpcode::X64I16x16ExtMulI8x16U
+            | ArchOpcode::X64I16x8ExtAddPairwiseI8x16S
+            | ArchOpcode::X64I16x16ExtAddPairwiseI8x32S
+            | ArchOpcode::X64I16x8ExtAddPairwiseI8x16U
+            | ArchOpcode::X64I16x16ExtAddPairwiseI8x32U
+            | ArchOpcode::X64I16x8Q15MulRSatS
+            | ArchOpcode::X64I16x8RelaxedQ15MulRS
+            | ArchOpcode::X64I16x8DotI8x16I7x16S
+            | ArchOpcode::X64I16x16DotI8x32I7x32S
+            | ArchOpcode::X64I8x16SConvertI16x8
+            | ArchOpcode::X64I8x32SConvertI16x16
+            | ArchOpcode::X64I8x16UConvertI16x8
+            | ArchOpcode::X64I8x32UConvertI16x16
+            | ArchOpcode::X64SAnd
+            | ArchOpcode::X64SOr
+            | ArchOpcode::X64SXor
+            | ArchOpcode::X64SNot
+            | ArchOpcode::X64SSelect
+            | ArchOpcode::X64S128Const
+            | ArchOpcode::X64S256Const
+            | ArchOpcode::X64SZero
+            | ArchOpcode::X64SAllOnes
+            | ArchOpcode::X64SAndNot
+            | ArchOpcode::X64IAllTrue
+            | ArchOpcode::X64I8x16Swizzle
+            | ArchOpcode::X64Vpshufd
+            | ArchOpcode::X64I8x16Shuffle
+            | ArchOpcode::X64I8x16Popcnt
+            | ArchOpcode::X64Shufps
+            | ArchOpcode::X64S32x4Rotate
+            | ArchOpcode::X64S32x4Swizzle
+            | ArchOpcode::X64S32x4Shuffle
+            | ArchOpcode::X64S16x8Blend
+            | ArchOpcode::X64S16x8HalfShuffle1
+            | ArchOpcode::X64S16x8HalfShuffle2
+            | ArchOpcode::X64S8x16Alignr
+            | ArchOpcode::X64S16x8Dup
+            | ArchOpcode::X64S8x16Dup
+            | ArchOpcode::X64S16x8UnzipHigh
+            | ArchOpcode::X64S16x8UnzipLow
+            | ArchOpcode::X64S8x16UnzipHigh
+            | ArchOpcode::X64S8x16UnzipLow
+            | ArchOpcode::X64S64x2UnpackHigh
+            | ArchOpcode::X64S32x4UnpackHigh
+            | ArchOpcode::X64S16x8UnpackHigh
+            | ArchOpcode::X64S8x16UnpackHigh
+            | ArchOpcode::X64S32x8UnpackHigh
+            | ArchOpcode::X64S64x2UnpackLow
+            | ArchOpcode::X64S32x4UnpackLow
+            | ArchOpcode::X64S16x8UnpackLow
+            | ArchOpcode::X64S8x16UnpackLow
+            | ArchOpcode::X64S32x8UnpackLow
+            | ArchOpcode::X64S8x16TransposeLow
+            | ArchOpcode::X64S8x16TransposeHigh
+            | ArchOpcode::X64S8x8Reverse
+            | ArchOpcode::X64S8x4Reverse
+            | ArchOpcode::X64S8x2Reverse
+            | ArchOpcode::X64V128AnyTrue
+            | ArchOpcode::X64Blendvpd
+            | ArchOpcode::X64Blendvps
+            | ArchOpcode::X64Pblendvb
+            | ArchOpcode::X64ExtractF128
+            | ArchOpcode::X64InsertI128 => {
+                if matches!(Instruction::addressing_mode(instr), AddressingMode::Mode_None) {
+                    ArchOpcodeFlags::NoOpcodeFlags as i32
                 } else {
-                    kIsLoadOperation as i32 | kHasSideEffect as i32
-                };
-            }
-            kX64Idiv | kX64Idiv32 | kX64Udiv | kX64Udiv32 => {
-                return if Instruction::addressing_mode(instr) == kMode_None {
-                    kMayNeedDeoptOrTrapCheck as i32
-                } else {
-                    kMayNeedDeoptOrTrapCheck as i32 | kIsLoadOperation as i32 | kHasSideEffect as i32
-                };
-            }
-            kX64Movsxbl | kX64Movzxbl | kX64Movsxbq | kX64Movzxbq | kX64Movsxwl | kX64Movzxwl | kX64Movsxwq
-            | kX64Movzxwq | kX64Movsxlq => {
-                return if InstructionOperand::IsRegister(Instruction::InputAt_const(instr, 0)) {
-                    kNoOpcodeFlags
-                } else {
-                    kIsLoadOperation
-                } as i32;
-            }
-            kX64Movb | kX64Movw | kX64S128Store32Lane | kX64S128Store64Lane => return kHasSideEffect as i32,
-            kX64Pextrb | kX64Pextrw | kX64Movl => {
-                if Instruction::HasOutput(instr) {
-                    return if InstructionOperand::IsRegister(Instruction::InputAt_const(instr, 0)) {
-                        kNoOpcodeFlags
-                    } else {
-                        kIsLoadOperation
-                    } as i32;
-                } else {
-                    return kHasSideEffect as i32;
+                    ArchOpcodeFlags::IsLoadOperation as i32 | ArchOpcodeFlags::HasSideEffect as i32
                 }
             }
-            kX64MovqDecompressTaggedSigned
-            | kX64MovqDecompressTagged
-            | kX64MovqDecompressProtected
-            | kX64MovqCompressTagged
-            | kX64MovqStoreTrustedPointer
-            | kX64MovqDecodeSandboxedPointer
-            | kX64MovqEncodeSandboxedPointer
-            | kX64Movq
-            | kX64Movsd
-            | kX64Movss
-            | kX64Movsh
-            | kX64Movdqu
-            | kX64Movdqu256
-            | kX64S128Load8Splat
-            | kX64S256Load8Splat
-            | kX64S128Load16Splat
-            | kX64S256Load16Splat
-            | kX64S128Load32Splat
-            | kX64S256Load32Splat
-            | kX64S128Load64Splat
-            | kX64S256Load64Splat
-            | kX64S128Load8x8S
-            | kX64S128Load8x8U
-            | kX64S128Load16x4S
-            | kX64S128Load16x4U
-            | kX64S128Load32x2S
-            | kX64S128Load32x2U
-            | kX64S256Load8x16S
-            | kX64S256Load8x16U
-            | kX64S256Load8x8U
-            | kX64S256Load16x8S
-            | kX64S256Load16x8U
-            | kX64S256Load32x4S
-            | kX64S256Load32x4U => {
-                return if Instruction::HasOutput(instr) { kIsLoadOperation } else { kHasSideEffect } as i32;
+            ArchOpcode::X64Idiv | ArchOpcode::X64Idiv32 | ArchOpcode::X64Udiv | ArchOpcode::X64Udiv32 => {
+                if matches!(Instruction::addressing_mode(instr), AddressingMode::Mode_None) {
+                    ArchOpcodeFlags::MayNeedDeoptOrTrapCheck as i32
+                } else {
+                    ArchOpcodeFlags::MayNeedDeoptOrTrapCheck as i32
+                        | ArchOpcodeFlags::IsLoadOperation as i32
+                        | ArchOpcodeFlags::HasSideEffect as i32
+                }
             }
-            kX64Peek => return kIsLoadOperation as i32,
-            kX64Push | kX64Poke => return kHasSideEffect as i32,
-            kX64MFence | kX64LFence => return kHasSideEffect as i32,
-            kX64Word64AtomicStoreWord64
-            | kX64Word64AtomicAddUint64
-            | kX64Word64AtomicSubUint64
-            | kX64Word64AtomicAndUint64
-            | kX64Word64AtomicOrUint64
-            | kX64Word64AtomicXorUint64
-            | kX64Word64AtomicExchangeUint64
-            | kX64Word64AtomicCompareExchangeUint64 => return kHasSideEffect as i32,
-            kArchTailCallCodeObject
-            | kArchTailCallAddress
-            | kArchTailCallWasm
-            | kArchTailCallWasmIndirect
-            | kArchCallCodeObject
-            | kArchCallJSFunction
-            | kArchCallWasmFunction
-            | kArchCallWasmFunctionIndirect
-            | kArchCallCFunction
-            | kArchCallBuiltinPointer
-            | kArchPrepareCallCFunction
-            | kArchSaveCallerRegisters
-            | kArchRestoreCallerRegisters
-            | kArchPrepareTailCall
-            | kArchJmp
-            | kArchBinarySearchSwitch
-            | kArchTableSwitch
-            | kArchNop
-            | kArchPause
-            | kArchAbortCSADcheck
-            | kArchDebugBreak
-            | kArchComment
-            | kArchDeoptimize
-            | kArchTrap
-            | kArchRet
-            | kArchFramePointer
-            | kArchRootPointer
-            | kArchStackPointer
-            | kArchSetStackPointer
-            | kArchParentFramePointer
-            | kArchTruncateDoubleToI
-            | kArchStackSlot
-            | kArchStackPointerGreaterThan
-            | kArchStackCheckOffset
-            | kIeee754Float64Acos
-            | kIeee754Float64Acosh
-            | kIeee754Float64Asin
-            | kIeee754Float64Asinh
-            | kIeee754Float64Atan
-            | kIeee754Float64Atanh
-            | kIeee754Float64Atan2
-            | kIeee754Float64Cbrt
-            | kIeee754Float64Cos
-            | kIeee754Float64Cosh
-            | kIeee754Float64Exp
-            | kIeee754Float64Expm1
-            | kIeee754Float64Log
-            | kIeee754Float64Log1p
-            | kIeee754Float64Log10
-            | kIeee754Float64Log2
-            | kIeee754Float64Pow
-            | kIeee754Float64Sin
-            | kIeee754Float64Sinh
-            | kIeee754Float64Tan
-            | kIeee754Float64Tanh
-            | kAtomicExchangeInt8
-            | kAtomicExchangeUint8
-            | kAtomicExchangeInt16
-            | kAtomicExchangeUint16
-            | kAtomicExchangeWord32
-            | kAtomicExchangeWithWriteBarrier
-            | kAtomicCompareExchangeInt8
-            | kAtomicCompareExchangeUint8
-            | kAtomicCompareExchangeInt16
-            | kAtomicCompareExchangeUint16
-            | kAtomicCompareExchangeWord32
-            | kAtomicCompareExchangeWithWriteBarrier
-            | kAtomicAddInt8
-            | kAtomicAddUint8
-            | kAtomicAddInt16
-            | kAtomicAddUint16
-            | kAtomicAddWord32
-            | kAtomicSubInt8
-            | kAtomicSubUint8
-            | kAtomicSubInt16
-            | kAtomicSubUint16
-            | kAtomicSubWord32
-            | kAtomicAndInt8
-            | kAtomicAndUint8
-            | kAtomicAndInt16
-            | kAtomicAndUint16
-            | kAtomicAndWord32
-            | kAtomicOrInt8
-            | kAtomicOrUint8
-            | kAtomicOrInt16
-            | kAtomicOrUint16
-            | kAtomicOrWord32
-            | kAtomicXorInt8
-            | kAtomicXorUint8
-            | kAtomicXorInt16
-            | kAtomicXorUint16
-            | kAtomicXorWord32
-            | kArchStoreWithWriteBarrier
-            | kArchAtomicStoreWithWriteBarrier
-            | kArchStoreTrustedWithWriteBarrier
-            | kArchStoreSkippedWriteBarrier
-            | kArchAtomicStoreSkippedWriteBarrier
-            | kArchStoreTrustedSkippedWriteBarrier
-            | kAtomicLoadInt8
-            | kAtomicLoadUint8
-            | kAtomicLoadInt16
-            | kAtomicLoadUint16
-            | kAtomicLoadWord32
-            | kAtomicStoreWord8
-            | kAtomicStoreWord16
-            | kAtomicStoreWord32
-            | kArchLoadTrustedPointer => {
+            ArchOpcode::X64Movsxbl
+            | ArchOpcode::X64Movzxbl
+            | ArchOpcode::X64Movsxbq
+            | ArchOpcode::X64Movzxbq
+            | ArchOpcode::X64Movsxwl
+            | ArchOpcode::X64Movzxwl
+            | ArchOpcode::X64Movsxwq
+            | ArchOpcode::X64Movzxwq
+            | ArchOpcode::X64Movsxlq => {
+                (if InstructionOperand::is_register(Instruction::input_at(instr, 0)) {
+                    ArchOpcodeFlags::NoOpcodeFlags
+                } else {
+                    ArchOpcodeFlags::IsLoadOperation
+                }) as i32
+            }
+            ArchOpcode::X64Movb
+            | ArchOpcode::X64Movw
+            | ArchOpcode::X64S128Store32Lane
+            | ArchOpcode::X64S128Store64Lane => ArchOpcodeFlags::HasSideEffect as i32,
+            ArchOpcode::X64Pextrb | ArchOpcode::X64Pextrw | ArchOpcode::X64Movl => {
+                if Instruction::has_output(instr) {
+                    (if InstructionOperand::is_register(Instruction::input_at(instr, 0)) {
+                        ArchOpcodeFlags::NoOpcodeFlags
+                    } else {
+                        ArchOpcodeFlags::IsLoadOperation
+                    }) as i32
+                } else {
+                    ArchOpcodeFlags::HasSideEffect as i32
+                }
+            }
+            ArchOpcode::X64MovqDecompressTaggedSigned
+            | ArchOpcode::X64MovqDecompressTagged
+            | ArchOpcode::X64MovqDecompressProtected
+            | ArchOpcode::X64MovqCompressTagged
+            | ArchOpcode::X64MovqStoreTrustedPointer
+            | ArchOpcode::X64MovqDecodeSandboxedPointer
+            | ArchOpcode::X64MovqEncodeSandboxedPointer
+            | ArchOpcode::X64Movq
+            | ArchOpcode::X64Movsd
+            | ArchOpcode::X64Movss
+            | ArchOpcode::X64Movsh
+            | ArchOpcode::X64Movdqu
+            | ArchOpcode::X64Movdqu256
+            | ArchOpcode::X64S128Load8Splat
+            | ArchOpcode::X64S256Load8Splat
+            | ArchOpcode::X64S128Load16Splat
+            | ArchOpcode::X64S256Load16Splat
+            | ArchOpcode::X64S128Load32Splat
+            | ArchOpcode::X64S256Load32Splat
+            | ArchOpcode::X64S128Load64Splat
+            | ArchOpcode::X64S256Load64Splat
+            | ArchOpcode::X64S128Load8x8S
+            | ArchOpcode::X64S128Load8x8U
+            | ArchOpcode::X64S128Load16x4S
+            | ArchOpcode::X64S128Load16x4U
+            | ArchOpcode::X64S128Load32x2S
+            | ArchOpcode::X64S128Load32x2U
+            | ArchOpcode::X64S256Load8x16S
+            | ArchOpcode::X64S256Load8x16U
+            | ArchOpcode::X64S256Load8x8U
+            | ArchOpcode::X64S256Load16x8S
+            | ArchOpcode::X64S256Load16x8U
+            | ArchOpcode::X64S256Load32x4S
+            | ArchOpcode::X64S256Load32x4U => {
+                (if Instruction::has_output(instr) {
+                    ArchOpcodeFlags::IsLoadOperation
+                } else {
+                    ArchOpcodeFlags::HasSideEffect
+                }) as i32
+            }
+            ArchOpcode::X64Peek => ArchOpcodeFlags::IsLoadOperation as i32,
+            ArchOpcode::X64Push | ArchOpcode::X64Poke => ArchOpcodeFlags::HasSideEffect as i32,
+            ArchOpcode::X64MFence | ArchOpcode::X64LFence => ArchOpcodeFlags::HasSideEffect as i32,
+            ArchOpcode::X64Word64AtomicStoreWord64
+            | ArchOpcode::X64Word64AtomicAddUint64
+            | ArchOpcode::X64Word64AtomicSubUint64
+            | ArchOpcode::X64Word64AtomicAndUint64
+            | ArchOpcode::X64Word64AtomicOrUint64
+            | ArchOpcode::X64Word64AtomicXorUint64
+            | ArchOpcode::X64Word64AtomicExchangeUint64
+            | ArchOpcode::X64Word64AtomicCompareExchangeUint64 => ArchOpcodeFlags::HasSideEffect as i32,
+            ArchOpcode::ArchTailCallCodeObject
+            | ArchOpcode::ArchTailCallAddress
+            | ArchOpcode::ArchTailCallWasm
+            | ArchOpcode::ArchTailCallWasmIndirect
+            | ArchOpcode::ArchCallCodeObject
+            | ArchOpcode::ArchCallJSFunction
+            | ArchOpcode::ArchCallWasmFunction
+            | ArchOpcode::ArchCallWasmFunctionIndirect
+            | ArchOpcode::ArchCallCFunction
+            | ArchOpcode::ArchCallBuiltinPointer
+            | ArchOpcode::ArchPrepareCallCFunction
+            | ArchOpcode::ArchSaveCallerRegisters
+            | ArchOpcode::ArchRestoreCallerRegisters
+            | ArchOpcode::ArchPrepareTailCall
+            | ArchOpcode::ArchJmp
+            | ArchOpcode::ArchBinarySearchSwitch
+            | ArchOpcode::ArchTableSwitch
+            | ArchOpcode::ArchNop
+            | ArchOpcode::ArchPause
+            | ArchOpcode::ArchAbortCSADcheck
+            | ArchOpcode::ArchDebugBreak
+            | ArchOpcode::ArchComment
+            | ArchOpcode::ArchDeoptimize
+            | ArchOpcode::ArchTrap
+            | ArchOpcode::ArchRet
+            | ArchOpcode::ArchFramePointer
+            | ArchOpcode::ArchRootPointer
+            | ArchOpcode::ArchStackPointer
+            | ArchOpcode::ArchSetStackPointer
+            | ArchOpcode::ArchParentFramePointer
+            | ArchOpcode::ArchTruncateDoubleToI
+            | ArchOpcode::ArchStackSlot
+            | ArchOpcode::ArchStackPointerGreaterThan
+            | ArchOpcode::ArchStackCheckOffset
+            | ArchOpcode::Ieee754Float64Acos
+            | ArchOpcode::Ieee754Float64Acosh
+            | ArchOpcode::Ieee754Float64Asin
+            | ArchOpcode::Ieee754Float64Asinh
+            | ArchOpcode::Ieee754Float64Atan
+            | ArchOpcode::Ieee754Float64Atanh
+            | ArchOpcode::Ieee754Float64Atan2
+            | ArchOpcode::Ieee754Float64Cbrt
+            | ArchOpcode::Ieee754Float64Cos
+            | ArchOpcode::Ieee754Float64Cosh
+            | ArchOpcode::Ieee754Float64Exp
+            | ArchOpcode::Ieee754Float64Expm1
+            | ArchOpcode::Ieee754Float64Log
+            | ArchOpcode::Ieee754Float64Log1p
+            | ArchOpcode::Ieee754Float64Log10
+            | ArchOpcode::Ieee754Float64Log2
+            | ArchOpcode::Ieee754Float64Pow
+            | ArchOpcode::Ieee754Float64Sin
+            | ArchOpcode::Ieee754Float64Sinh
+            | ArchOpcode::Ieee754Float64Tan
+            | ArchOpcode::Ieee754Float64Tanh
+            | ArchOpcode::AtomicExchangeInt8
+            | ArchOpcode::AtomicExchangeUint8
+            | ArchOpcode::AtomicExchangeInt16
+            | ArchOpcode::AtomicExchangeUint16
+            | ArchOpcode::AtomicExchangeWord32
+            | ArchOpcode::AtomicExchangeWithWriteBarrier
+            | ArchOpcode::AtomicCompareExchangeInt8
+            | ArchOpcode::AtomicCompareExchangeUint8
+            | ArchOpcode::AtomicCompareExchangeInt16
+            | ArchOpcode::AtomicCompareExchangeUint16
+            | ArchOpcode::AtomicCompareExchangeWord32
+            | ArchOpcode::AtomicCompareExchangeWithWriteBarrier
+            | ArchOpcode::AtomicAddInt8
+            | ArchOpcode::AtomicAddUint8
+            | ArchOpcode::AtomicAddInt16
+            | ArchOpcode::AtomicAddUint16
+            | ArchOpcode::AtomicAddWord32
+            | ArchOpcode::AtomicSubInt8
+            | ArchOpcode::AtomicSubUint8
+            | ArchOpcode::AtomicSubInt16
+            | ArchOpcode::AtomicSubUint16
+            | ArchOpcode::AtomicSubWord32
+            | ArchOpcode::AtomicAndInt8
+            | ArchOpcode::AtomicAndUint8
+            | ArchOpcode::AtomicAndInt16
+            | ArchOpcode::AtomicAndUint16
+            | ArchOpcode::AtomicAndWord32
+            | ArchOpcode::AtomicOrInt8
+            | ArchOpcode::AtomicOrUint8
+            | ArchOpcode::AtomicOrInt16
+            | ArchOpcode::AtomicOrUint16
+            | ArchOpcode::AtomicOrWord32
+            | ArchOpcode::AtomicXorInt8
+            | ArchOpcode::AtomicXorUint8
+            | ArchOpcode::AtomicXorInt16
+            | ArchOpcode::AtomicXorUint16
+            | ArchOpcode::AtomicXorWord32
+            | ArchOpcode::ArchStoreWithWriteBarrier
+            | ArchOpcode::ArchAtomicStoreWithWriteBarrier
+            | ArchOpcode::ArchStoreTrustedWithWriteBarrier
+            | ArchOpcode::ArchStoreSkippedWriteBarrier
+            | ArchOpcode::ArchAtomicStoreSkippedWriteBarrier
+            | ArchOpcode::ArchStoreTrustedSkippedWriteBarrier
+            | ArchOpcode::AtomicLoadInt8
+            | ArchOpcode::AtomicLoadUint8
+            | ArchOpcode::AtomicLoadInt16
+            | ArchOpcode::AtomicLoadUint16
+            | ArchOpcode::AtomicLoadWord32
+            | ArchOpcode::AtomicStoreWord8
+            | ArchOpcode::AtomicStoreWord16
+            | ArchOpcode::AtomicStoreWord32
+            | ArchOpcode::ArchLoadTrustedPointer => {
                 // Already covered in architecture independent code.
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!()
             }
-            _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn GetInstructionLatency(instr: *const Instruction) -> i32 {
+    pub unsafe fn get_instruction_latency(instr: *const Instruction) -> i32 {
         // Basic latency modeling for x64 instructions. They have been determined
         // in an empirical way.
         match Instruction::arch_opcode(instr) {
-            kSSEFloat64Mul => 5,
-            kX64Imul | kX64ImulWide | kX64UmulWide | kX64Imul32 | kX64ImulHigh32 | kX64UmulHigh32 | kX64Float32Abs
-            | kX64Float32Neg | kX64Float64Abs | kX64Float64Neg | kSSEFloat32Cmp | kSSEFloat32Add | kSSEFloat32Sub
-            | kSSEFloat64Cmp | kSSEFloat64Add | kSSEFloat64Sub | kSSEFloat64Max | kSSEFloat64Min => 3,
-            kSSEFloat32Mul | kSSEFloat32ToFloat64 | kSSEFloat64ToFloat32 | kSSEFloat32Round | kSSEFloat64Round
-            | kSSEFloat32ToInt32 | kSSEFloat32ToUint32 | kSSEFloat64ToInt32 | kSSEFloat64ToUint32 => 4,
-            kX64Idiv => 49,
-            kX64Idiv32 => 35,
-            kX64Udiv => 38,
-            kX64Udiv32 => 26,
-            kSSEFloat32Div | kSSEFloat64Div | kSSEFloat32Sqrt | kSSEFloat64Sqrt => 13,
-            kSSEFloat32ToInt64
-            | kSSEFloat64ToInt64
-            | kSSEFloat32ToUint64
-            | kSSEFloat64ToUint64
-            | kSSEFloat64ToFloat16RawBits
-            | kSSEFloat16RawBitsToFloat64 => 10,
-            kSSEFloat64Mod => 50,
-            kArchTruncateDoubleToI => 6,
+            ArchOpcode::SSEFloat64Mul => 5,
+            ArchOpcode::X64Imul
+            | ArchOpcode::X64ImulWide
+            | ArchOpcode::X64UmulWide
+            | ArchOpcode::X64Imul32
+            | ArchOpcode::X64ImulHigh32
+            | ArchOpcode::X64UmulHigh32
+            | ArchOpcode::X64Float32Abs
+            | ArchOpcode::X64Float32Neg
+            | ArchOpcode::X64Float64Abs
+            | ArchOpcode::X64Float64Neg
+            | ArchOpcode::SSEFloat32Cmp
+            | ArchOpcode::SSEFloat32Add
+            | ArchOpcode::SSEFloat32Sub
+            | ArchOpcode::SSEFloat64Cmp
+            | ArchOpcode::SSEFloat64Add
+            | ArchOpcode::SSEFloat64Sub
+            | ArchOpcode::SSEFloat64Max
+            | ArchOpcode::SSEFloat64Min => 3,
+            ArchOpcode::SSEFloat32Mul
+            | ArchOpcode::SSEFloat32ToFloat64
+            | ArchOpcode::SSEFloat64ToFloat32
+            | ArchOpcode::SSEFloat32Round
+            | ArchOpcode::SSEFloat64Round
+            | ArchOpcode::SSEFloat32ToInt32
+            | ArchOpcode::SSEFloat32ToUint32
+            | ArchOpcode::SSEFloat64ToInt32
+            | ArchOpcode::SSEFloat64ToUint32 => 4,
+            ArchOpcode::X64Idiv => 49,
+            ArchOpcode::X64Idiv32 => 35,
+            ArchOpcode::X64Udiv => 38,
+            ArchOpcode::X64Udiv32 => 26,
+            ArchOpcode::SSEFloat32Div
+            | ArchOpcode::SSEFloat64Div
+            | ArchOpcode::SSEFloat32Sqrt
+            | ArchOpcode::SSEFloat64Sqrt => 13,
+            ArchOpcode::SSEFloat32ToInt64
+            | ArchOpcode::SSEFloat64ToInt64
+            | ArchOpcode::SSEFloat32ToUint64
+            | ArchOpcode::SSEFloat64ToUint64
+            | ArchOpcode::SSEFloat64ToFloat16RawBits
+            | ArchOpcode::SSEFloat16RawBitsToFloat64 => 10,
+            ArchOpcode::SSEFloat64Mod => 50,
+            ArchOpcode::ArchTruncateDoubleToI => 6,
             _ => 1,
         }
     }

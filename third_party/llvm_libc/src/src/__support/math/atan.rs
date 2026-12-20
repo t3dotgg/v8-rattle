@@ -9,15 +9,13 @@
 // From third_party/llvm-libc/src/src/__support/math/atan.h
 
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage,
+    FPBitsF64, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
-    div_f64, exact_add_1_f64, exact_mult_f64_27,
-};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{div, exact_add_fast2_sum, exact_mult};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
 use crate::third_party::llvm_libc::src::src::__support::math::atan_utils::{ATAN_I, atan_eval};
-use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
+use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
 // To compute atan(x), we divided it into the following cases:
@@ -52,13 +50,14 @@ use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
 #[inline]
 pub unsafe fn atan(x: f64) -> f64 {
-    let PI_OVER_2 = NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 };
-    let MPI_OVER_2 = NumberPair_f64 { lo: -6.123233995736766e-17, hi: -1.5707963267948966 };
-    let mut xbits = FPBits_f64::new_f64_0(x);
+    let pi_over_2 = NumberPair { lo: 6.123233995736766e-17, hi: 1.5707963267948966 };
+    let mpi_over_2 = NumberPair { lo: -6.123233995736766e-17, hi: -1.5707963267948966 };
+    let mut xbits = FPBitsF64::new(x);
     let x_sign = xbits.base.is_neg();
     xbits = xbits.base.abs();
     let x_abs = xbits.base.uintval();
-    let x_exp = (x_abs >> FPLayout_2::FRACTION_LEN) as i32 - FPStorage::<2, usize>::internal_EXP_BIAS_a0991;
+    let x_exp = (x_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as i32
+        - FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS;
     // |x| < 1.
     if x_exp < 0 {
         if x_exp < -26 {
@@ -68,28 +67,28 @@ pub unsafe fn atan(x: f64) -> f64 {
             // |x| < 2^-26
             return multiply_add(-5.551115123125783e-17, x, x);
         }
-        let x_d = FPBits_f64::get_val(&raw const xbits);
+        let x_d = FPBitsF64::get_val(&raw const xbits);
         // k = 2^-6 * round(2^6 * |x|)
         let mut k = nearest_integer(64.0 * x_d);
         let idx: u32 = rt::f64_to_u32(k);
         k *= 0.015625;
         // numerator = |x| - k
-        let mut num = NumberPair_f64::new();
-        let mut den = NumberPair_f64::new();
+        let mut num = NumberPair::new();
+        let mut den = NumberPair::new();
         num.lo = 0.0;
         num.hi = x_d - k;
         // denominator = 1 - k * |x|
         den.hi = multiply_add(x_d, k, 1.0);
-        let prod = exact_mult_f64_27(x_d, k);
+        let prod = exact_mult(x_d, k);
         // Using Dekker's 2SUM algorithm to compute the lower part.
         den.lo = 1.0 - den.hi + prod.hi + prod.lo;
         // x_r = (|x| - k) / (1 + k * |x|)
-        let x_r = div_f64(num, den);
+        let x_r = div(num, den);
         // Approximating atan(x_r) using Taylor polynomial.
         let p = atan_eval(x_r);
-        let c0 = exact_add_1_f64((*(ATAN_I.p() as *const NumberPair_f64).offset(idx as isize)).hi, p.hi);
-        let c1 = c0.lo + ((*(ATAN_I.p() as *const NumberPair_f64).offset(idx as isize)).lo + p.lo);
-        let r = *(atan_IS_NEG.p() as *const f64).offset(x_sign as isize) * (c0.hi + c1);
+        let c0 = exact_add_fast2_sum((*(ATAN_I.p() as *const NumberPair).offset(idx as isize)).hi, p.hi);
+        let c1 = c0.lo + ((*(ATAN_I.p() as *const NumberPair).offset(idx as isize)).lo + p.lo);
+        let r = *(IS_NEG.p() as *const f64).offset(x_sign as isize) * (c0.hi + c1);
         return r;
     }
     // |x| >= 2^53 or x is NaN.
@@ -97,7 +96,7 @@ pub unsafe fn atan(x: f64) -> f64 {
         // x is nan
         if xbits.base.base.is_nan() {
             if xbits.base.base.is_signaling_nan() {
-                return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
+                return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
             }
             return x;
         }
@@ -105,37 +104,36 @@ pub unsafe fn atan(x: f64) -> f64 {
         // atan(x) ~ sign(x) * pi/2.
         if x_exp >= 53 {
             return multiply_add(
-                *(atan_IS_NEG.p() as *const f64).offset(x_sign as isize),
-                PI_OVER_2.hi,
-                *(atan_IS_NEG.p() as *const f64).offset(x_sign as isize) * PI_OVER_2.lo,
+                *(IS_NEG.p() as *const f64).offset(x_sign as isize),
+                pi_over_2.hi,
+                *(IS_NEG.p() as *const f64).offset(x_sign as isize) * pi_over_2.lo,
             );
         }
     }
-    let x_d = FPBits_f64::get_val(&raw const xbits);
+    let x_d = FPBitsF64::get_val(&raw const xbits);
     let y: f64 = 1.0 / x_d;
     // k = 2^-6 * round(2^6 / |x|)
     let mut k = nearest_integer(64.0 * y);
     let idx: u32 = rt::f64_to_u32(k);
     k *= 0.015625;
     // denominator = |x| + k
-    let mut den = exact_add_1_f64(x_d, k);
+    let mut den = exact_add_fast2_sum(x_d, k);
     // numerator = 1 - k * |x|
-    let mut num = NumberPair_f64::new();
+    let mut num = NumberPair::new();
     num.hi = multiply_add(-x_d, k, 1.0);
-    let prod = exact_mult_f64_27(x_d, k);
+    let prod = exact_mult(x_d, k);
     // Using Dekker's 2SUM algorithm to compute the lower part.
     num.lo = 1.0 - num.hi - prod.hi - prod.lo;
     // x_r = (1/|x| - k) / (1 - k/|x|)
     //     = (1 - k * |x|) / (|x| - k)
-    let x_r = div_f64(num, den);
+    let x_r = div(num, den);
     // Approximating atan(x_r) using Taylor polynomial.
     let p = atan_eval(x_r);
-    let c0 = exact_add_1_f64(MPI_OVER_2.hi, (*(ATAN_I.p() as *const NumberPair_f64).offset(idx as isize)).hi);
-    let c1 = exact_add_1_f64(c0.hi, p.hi);
-    let c2 =
-        c1.lo + (c0.lo + p.lo) + ((*(ATAN_I.p() as *const NumberPair_f64).offset(idx as isize)).lo + MPI_OVER_2.lo);
-    let r = *(atan_IS_NEG.p() as *const f64).offset(!x_sign as isize) * (c1.hi + c2);
+    let c0 = exact_add_fast2_sum(mpi_over_2.hi, (*(ATAN_I.p() as *const NumberPair).offset(idx as isize)).hi);
+    let c1 = exact_add_fast2_sum(c0.hi, p.hi);
+    let c2 = c1.lo + (c0.lo + p.lo) + ((*(ATAN_I.p() as *const NumberPair).offset(idx as isize)).lo + mpi_over_2.lo);
+    let r = *(IS_NEG.p() as *const f64).offset(!x_sign as isize) * (c1.hi + c2);
     r
 }
 
-pub static atan_IS_NEG: rt::Const<[f64; 2]> = rt::Const::new([1.0, -1.0]);
+pub static IS_NEG: rt::Const<[f64; 2]> = rt::Const::new([1.0, -1.0]);

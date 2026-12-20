@@ -4,15 +4,15 @@
 //
 // From src/objects/tagged-index.h
 
-use crate::include::v8_internal::{kSmiTag, kSmiTagSize};
-use crate::src::objects::tagged::Tagged_TaggedIndex;
+use crate::include::v8_internal::{SMI_TAG, SMI_TAG_SIZE};
+use crate::src::objects::tagged::TaggedTaggedIndex;
 
 // Has to be the last include (doesn't have include guards):
 
 /// TaggedIndex represents integer values that can be stored in 31 bits.
-/// The on 32-bit architectures ptr_ value has the following format:
+/// The on 32-bit architectures ptr value has the following format:
 ///   [31 bit signed int] 0
-/// The on 64-bit architectures ptr_ value has the following format:
+/// The on 64-bit architectures ptr value has the following format:
 ///   [32 bits of sign-extended lower part][31 bit signed int] 0
 /// Thus, on 32-bit architectures TaggedIndex is exactly the same as Smi but
 /// on 64-bit architectures TaggedIndex differs from Smi in the following
@@ -32,12 +32,12 @@ use crate::src::objects::tagged::Tagged_TaggedIndex;
 pub struct TaggedIndex {
     pub _empty: u8,
 }
-const _: () = assert!(kSmiTagSize == 1);
+const _: () = assert!(SMI_TAG_SIZE == 1);
 
 impl TaggedIndex {
     /// Convert a value to a TaggedIndex object.
     #[inline]
-    pub unsafe fn FromIntptr(value: isize) -> Tagged_TaggedIndex {
-        Tagged_TaggedIndex::new(((value as usize) << kSmiTagSize) | kSmiTag as usize)
+    pub unsafe fn from_intptr(value: isize) -> TaggedTaggedIndex {
+        TaggedTaggedIndex::new(((value as usize) << SMI_TAG_SIZE) | SMI_TAG as usize)
     }
 }

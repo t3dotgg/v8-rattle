@@ -6,42 +6,45 @@
 // From src/codegen/code-factory.cc, src/codegen/code-factory.h
 
 use crate::builtin_definitions::builtin;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::callable::Callable;
-use crate::src::common::globals::{
-    ArgvMode, ConvertReceiverMode, EVAL_SCOPE, FUNCTION_SCOPE, ScopeType, TypeofMode, argv_mode, convert_receiver_mode,
-};
+use crate::src::common::globals::{ArgvMode, ConvertReceiverMode, ScopeType, TypeofMode};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::code::Code;
-use crate::src::objects::elements_kind::{
-    ElementsKind, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, HOLEY_SMI_ELEMENTS, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS,
-    PACKED_SMI_ELEMENTS,
-};
+use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::type_hints::StringAddFlags;
 
+/// For array_no_argument_constructor and array_single_argument_constructor.
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AllocationSiteOverrideMode {
+    DONT_OVERRIDE,
+    DISABLE_ALLOCATION_SITES,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CodeFactory {
+    pub _empty: u8,
+}
+
 impl CodeFactory {
-    /// CEntry has var-args semantics (all the arguments are passed on the
+    /// c_entry has var-args semantics (all the arguments are passed on the
     /// stack and the arguments count is passed via register) which currently
     /// can't be expressed in CallInterfaceDescriptor. Therefore only the code
     /// is exported here.
-    pub unsafe fn RuntimeCEntry(
+    pub unsafe fn runtime_c_entry(
         isolate: *mut Isolate,
         result_size: i32,
         switch_to_central_stack: bool,
     ) -> DirectHandle<Code> {
-        DirectHandle::<Code>::internal_new_T_674_f08ef(Self::CEntry(
-            isolate,
-            result_size,
-            argv_mode::kStack,
-            false,
-            switch_to_central_stack,
-        ))
+        DirectHandle::from_handle(Self::c_entry(isolate, result_size, ArgvMode::Stack, false, switch_to_central_stack))
     }
 
-    pub unsafe fn CEntry(
+    pub unsafe fn c_entry(
         isolate: *mut Isolate,
         result_size: i32,
         argv_mode: ArgvMode,
@@ -53,210 +56,195 @@ impl CodeFactory {
     }
 
     /// Initial states for ICs.
-    pub unsafe fn LoadGlobalIC(isolate: *mut Isolate, typeof_mode: TypeofMode) -> Callable {
+    pub unsafe fn load_global_ic(isolate: *mut Isolate, typeof_mode: TypeofMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::LoadGlobalIC(typeof_mode))
     }
 
-    pub unsafe fn LoadGlobalICInOptimizedCode(isolate: *mut Isolate, typeof_mode: TypeofMode) -> Callable {
+    pub unsafe fn load_global_ic_in_optimized_code(isolate: *mut Isolate, typeof_mode: TypeofMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::LoadGlobalICInOptimizedCode(typeof_mode))
     }
 
-    pub unsafe fn DefineNamedOwnIC(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn define_named_own_ic(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::DefineNamedOwnICTrampoline)
     }
 
-    pub unsafe fn DefineNamedOwnICInOptimizedCode(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn define_named_own_ic_in_optimized_code(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::DefineNamedOwnIC)
     }
 
-    pub unsafe fn DefineNamedOwnInLiteralIC(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn define_named_own_in_literal_ic(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::DefineNamedOwnInLiteralICTrampoline)
     }
 
-    pub unsafe fn DefineNamedOwnInLiteralICInOptimizedCode(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn define_named_own_in_literal_ic_in_optimized_code(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::DefineNamedOwnInLiteralIC)
     }
 
-    pub unsafe fn StringAdd(isolate: *mut Isolate, flags: StringAddFlags) -> Callable {
+    pub unsafe fn string_add(isolate: *mut Isolate, flags: StringAddFlags) -> Callable {
         Builtins::CallableFor(isolate, Builtins::StringAdd(flags))
     }
 
-    pub unsafe fn FastNewFunctionContext(isolate: *mut Isolate, scope_type: ScopeType) -> Callable {
+    pub unsafe fn fast_new_function_context(isolate: *mut Isolate, scope_type: ScopeType) -> Callable {
         match scope_type {
-            EVAL_SCOPE => Builtins::CallableFor(isolate, builtin::FastNewFunctionContextEval),
-            FUNCTION_SCOPE => Builtins::CallableFor(isolate, builtin::FastNewFunctionContextFunction),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            ScopeType::EVAL_SCOPE => Builtins::CallableFor(isolate, builtin::FastNewFunctionContextEval),
+            ScopeType::FUNCTION_SCOPE => Builtins::CallableFor(isolate, builtin::FastNewFunctionContextFunction),
+            _ => unreachable!(),
         }
     }
 
-    pub unsafe fn Call(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
+    pub unsafe fn call(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::Call(mode))
     }
 
     /// TODO(ishell): not used, remove.
-    pub unsafe fn Call_WithFeedback(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
+    pub unsafe fn call_with_feedback(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
         match mode {
-            convert_receiver_mode::kNullOrUndefined => {
-                return Builtins::CallableFor(isolate, builtin::Call_ReceiverIsNullOrUndefined_WithFeedback);
+            ConvertReceiverMode::NullOrUndefined => {
+                Builtins::CallableFor(isolate, builtin::Call_ReceiverIsNullOrUndefined_WithFeedback)
             }
-            convert_receiver_mode::kNotNullOrUndefined => {
-                return Builtins::CallableFor(isolate, builtin::Call_ReceiverIsNotNullOrUndefined_WithFeedback);
+            ConvertReceiverMode::NotNullOrUndefined => {
+                Builtins::CallableFor(isolate, builtin::Call_ReceiverIsNotNullOrUndefined_WithFeedback)
             }
-            convert_receiver_mode::kAny => {
-                return Builtins::CallableFor(isolate, builtin::Call_ReceiverIsAny_WithFeedback);
-            }
-            _ => {}
+            ConvertReceiverMode::Any => Builtins::CallableFor(isolate, builtin::Call_ReceiverIsAny_WithFeedback),
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn CallWithArrayLike(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn call_with_array_like(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallWithArrayLike)
     }
 
-    pub unsafe fn CallWithSpread(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn call_with_spread(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallWithSpread)
     }
 
-    pub unsafe fn CallFunction(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
+    pub unsafe fn call_function(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::CallFunction(mode))
     }
 
-    pub unsafe fn CallForwardVarargs(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn call_forward_varargs(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallForwardVarargs)
     }
 
-    pub unsafe fn CallFunctionForwardVarargs(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn call_function_forward_varargs(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallFunctionForwardVarargs)
     }
 
-    pub unsafe fn Construct(isolate: *mut Isolate) -> Callable { Builtins::CallableFor(isolate, builtin::Construct) }
+    pub unsafe fn construct(isolate: *mut Isolate) -> Callable { Builtins::CallableFor(isolate, builtin::Construct) }
 
-    pub unsafe fn ConstructWithSpread(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn construct_with_spread(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::ConstructWithSpread)
     }
 
-    pub unsafe fn ConstructForwardVarargs(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn construct_forward_varargs(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::ConstructForwardVarargs)
     }
 
-    pub unsafe fn ConstructFunctionForwardVarargs(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn construct_function_forward_varargs(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::ConstructFunctionForwardVarargs)
     }
 
-    pub unsafe fn ArrayNoArgumentConstructor(
+    pub unsafe fn array_no_argument_constructor(
         isolate: *mut Isolate,
         kind: ElementsKind,
         override_mode: AllocationSiteOverrideMode,
     ) -> Callable {
-        if override_mode == DONT_OVERRIDE && AllocationSite::ShouldTrack(kind) {
+        if matches!(override_mode, AllocationSiteOverrideMode::DONT_OVERRIDE) && AllocationSite::should_track(kind) {
             match kind {
-                PACKED_SMI_ELEMENTS => {
+                ElementsKind::PACKED_SMI_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_PackedSmi_DontOverride)
                 }
-                HOLEY_SMI_ELEMENTS => {
+                ElementsKind::HOLEY_SMI_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_HoleySmi_DontOverride)
                 }
-                PACKED_ELEMENTS => {
+                ElementsKind::PACKED_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_Packed_DontOverride)
                 }
-                PACKED_DOUBLE_ELEMENTS => {
+                ElementsKind::PACKED_DOUBLE_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_PackedDouble_DontOverride)
                 }
-                HOLEY_DOUBLE_ELEMENTS => {
+                ElementsKind::HOLEY_DOUBLE_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_HoleyDouble_DontOverride)
                 }
-                _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                _ => unreachable!(),
             }
         } else {
             match kind {
-                PACKED_SMI_ELEMENTS => {
+                ElementsKind::PACKED_SMI_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_PackedSmi_DisableAllocationSites)
                 }
-                HOLEY_SMI_ELEMENTS => {
+                ElementsKind::HOLEY_SMI_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_HoleySmi_DisableAllocationSites)
                 }
-                PACKED_ELEMENTS => {
+                ElementsKind::PACKED_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_Packed_DisableAllocationSites)
                 }
-                HOLEY_ELEMENTS => {
+                ElementsKind::HOLEY_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_Holey_DisableAllocationSites)
                 }
-                PACKED_DOUBLE_ELEMENTS => Builtins::CallableFor(
+                ElementsKind::PACKED_DOUBLE_ELEMENTS => Builtins::CallableFor(
                     isolate,
                     builtin::ArrayNoArgumentConstructor_PackedDouble_DisableAllocationSites,
                 ),
-                HOLEY_DOUBLE_ELEMENTS => Builtins::CallableFor(
+                ElementsKind::HOLEY_DOUBLE_ELEMENTS => Builtins::CallableFor(
                     isolate,
                     builtin::ArrayNoArgumentConstructor_HoleyDouble_DisableAllocationSites,
                 ),
-                _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                _ => unreachable!(),
             }
         }
     }
 
-    pub unsafe fn ArraySingleArgumentConstructor(
+    pub unsafe fn array_single_argument_constructor(
         isolate: *mut Isolate,
         kind: ElementsKind,
         override_mode: AllocationSiteOverrideMode,
     ) -> Callable {
-        if override_mode == DONT_OVERRIDE && AllocationSite::ShouldTrack(kind) {
+        if matches!(override_mode, AllocationSiteOverrideMode::DONT_OVERRIDE) && AllocationSite::should_track(kind) {
             match kind {
-                PACKED_SMI_ELEMENTS => {
+                ElementsKind::PACKED_SMI_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArraySingleArgumentConstructor_PackedSmi_DontOverride)
                 }
-                HOLEY_SMI_ELEMENTS => {
+                ElementsKind::HOLEY_SMI_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArraySingleArgumentConstructor_HoleySmi_DontOverride)
                 }
-                PACKED_ELEMENTS => {
+                ElementsKind::PACKED_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArraySingleArgumentConstructor_Packed_DontOverride)
                 }
-                PACKED_DOUBLE_ELEMENTS => {
+                ElementsKind::PACKED_DOUBLE_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArraySingleArgumentConstructor_PackedDouble_DontOverride)
                 }
-                HOLEY_DOUBLE_ELEMENTS => {
+                ElementsKind::HOLEY_DOUBLE_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArraySingleArgumentConstructor_HoleyDouble_DontOverride)
                 }
-                _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                _ => unreachable!(),
             }
         } else {
             match kind {
-                PACKED_SMI_ELEMENTS => Builtins::CallableFor(
+                ElementsKind::PACKED_SMI_ELEMENTS => Builtins::CallableFor(
                     isolate,
                     builtin::ArraySingleArgumentConstructor_PackedSmi_DisableAllocationSites,
                 ),
-                HOLEY_SMI_ELEMENTS => Builtins::CallableFor(
+                ElementsKind::HOLEY_SMI_ELEMENTS => Builtins::CallableFor(
                     isolate,
                     builtin::ArraySingleArgumentConstructor_HoleySmi_DisableAllocationSites,
                 ),
-                PACKED_ELEMENTS => Builtins::CallableFor(
+                ElementsKind::PACKED_ELEMENTS => Builtins::CallableFor(
                     isolate,
                     builtin::ArraySingleArgumentConstructor_Packed_DisableAllocationSites,
                 ),
-                HOLEY_ELEMENTS => {
+                ElementsKind::HOLEY_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArraySingleArgumentConstructor_Holey_DisableAllocationSites)
                 }
-                PACKED_DOUBLE_ELEMENTS => Builtins::CallableFor(
+                ElementsKind::PACKED_DOUBLE_ELEMENTS => Builtins::CallableFor(
                     isolate,
                     builtin::ArraySingleArgumentConstructor_PackedDouble_DisableAllocationSites,
                 ),
-                HOLEY_DOUBLE_ELEMENTS => Builtins::CallableFor(
+                ElementsKind::HOLEY_DOUBLE_ELEMENTS => Builtins::CallableFor(
                     isolate,
                     builtin::ArraySingleArgumentConstructor_HoleyDouble_DisableAllocationSites,
                 ),
-                _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+                _ => unreachable!(),
             }
         }
     }
-}
-
-/// For ArrayNoArgumentConstructor and ArraySingleArgumentConstructor.
-pub type AllocationSiteOverrideMode = u32;
-pub const DONT_OVERRIDE: AllocationSiteOverrideMode = 0;
-pub const DISABLE_ALLOCATION_SITES: AllocationSiteOverrideMode = 1;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CodeFactory {
-    pub _empty: u8,
 }

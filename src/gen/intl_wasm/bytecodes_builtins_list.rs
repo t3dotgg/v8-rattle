@@ -1,14 +1,14 @@
 // From src/gen/intl-wasm/bytecodes-builtins-list.h
 
-pub const kNumberOfBytecodeHandlers: i32 = 202;
+pub const NUMBER_OF_BYTECODE_HANDLERS: i32 = 202;
 
-pub const kNumberOfWideBytecodeHandlers: i32 = 162;
+pub const NUMBER_OF_WIDE_BYTECODE_HANDLERS: i32 = 162;
 
-pub const kIllegalBytecodeHandlerEncoding: u8 = 255;
+pub const ILLEGAL_BYTECODE_HANDLER_ENCODING: u8 = 255;
 
 /// Mapping from Bytecode to a dense form with all the illegal
 /// wide Bytecodes removed. Used to index into the builtins table.
-pub static kWideBytecodeToBuiltinsMapping: rt::Const<[u8; 217]> = rt::Const::new([
+pub static WIDE_BYTECODE_TO_BUILTINS_MAPPING: rt::Const<[u8; 217]> = rt::Const::new([
     255, 255, 255, 255, 255, 0, 1, 2, 3, 4, 5, 6, 255, 7, 255, 255, 255, 255, 255, 255, 8, 9, 10, 11, 12, 13, 14, 15,
     16, 17, 18, 19, 255, 255, 255, 255, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39,
     40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68,

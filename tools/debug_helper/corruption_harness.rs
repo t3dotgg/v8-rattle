@@ -5,309 +5,249 @@
 // From tools/debug_helper/corruption-harness.cc
 
 use crate::instance_types;
-use crate::copies::lib::__ostream::basic_ostream::{flush_i8_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::istream::basic_istream;
 use crate::imports::{abort, cerr, stderr};
-use crate::include::libplatform::libplatform::{idle_task_support, in_process_stack_dumping, priority_mode};
-use crate::include::v8_array_buffer::{ArrayBuffer_Allocator, ArrayBuffer_Allocator_vtable};
-use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_script;
+use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, PriorityMode};
+use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferAllocatorVtable};
+use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_initialization::V8;
-use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_Scope};
+use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_object::{Object, side_effect_type};
-use crate::include::v8_primitive::{String_, String__Utf8Value, new_string_type};
+use crate::include::v8_object::{Object, SideEffectType};
+use crate::include::v8_primitive::{NewStringType, String, Utf8Value};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{ObjectTemplate, constructor_behavior};
+use crate::include::v8_template::{ConstructorBehavior, ObjectTemplate};
 use crate::include::v8_value::Value;
-use crate::lib::__iterator::istreambuf_iterator::istreambuf_iterator_i8;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_TracingController_f7ec3;
-use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::lib::fstream::ifstream;
+use crate::lib::fstream::basic_ifstream;
 use crate::lib::ios::ios_base;
-use crate::lib::istream::istream;
+use crate::lib::iterator::istreambuf_iterator;
+use crate::lib::memory::{UniquePtrPlatform, UniquePtrTracingController, allocator};
+use crate::lib::ostream::{basic_ostream, flush, print_str};
 use crate::lib::string::basic_string;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::libplatform::default_platform::NewDefaultPlatform;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
-};
-use crate::src::objects::heap_object::{HeapObject, IsScript_Tagged_HeapObject};
+use crate::src::base::logging::v8_fatal;
+use crate::src::copies::lib::ostream::endl;
+use crate::src::libplatform::default_platform::new_default_platform;
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::{HeapObject, is_script_heap_object};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::map::Map;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
 use rt::offset_of;
 
-pub const kBogusTaggedValue: u32 = 1515870811;
+pub const BOGUS_TAGGED_VALUE: u32 = 1515870811;
 
-pub unsafe fn ReportException(isolate: *mut Isolate, try_catch: *mut TryCatch) {
-    let message = TryCatch::Message(try_catch);
-    rt::local!(message_str, String__Utf8Value);
-    String__Utf8Value::ctor(
-        message_str,
-        isolate,
-        Local::<Value>::new_T_373::<String_>(Message::Get(Local::<Message>::op_arrow(&raw const message))),
+pub unsafe fn report_exception(isolate: *mut Isolate, try_catch: *mut TryCatch) {
+    let message = TryCatch::message(try_catch);
+    rt::object!(
+        message_str = Utf8Value::construct(
+            isolate,
+            Local::<Value>::from_local(Message::get(Local::<Message>::arrow(&raw const message)))
+        )
     );
-    let _message_str = rt::guard(message_str);
-    ostream::__Cr_op_shl_fn_54236(
-        op_shl_char_traits_i8_i8_ptr(cerr.p(), String__Utf8Value::op_deref(message_str)),
-        Some(endl_i8_char_traits_i8),
-    );
-    Message::PrintCurrentStackTrace(isolate, cerr.p(), None);
-    ostream::__Cr_op_shl_fn_54236(cerr.p(), Some(flush_i8_char_traits_i8));
+    basic_ostream::shl(print_str(cerr.p(), Utf8Value::deref(message_str)), Some(endl));
+    Message::print_current_stack_trace(isolate, cerr.p(), None);
+    basic_ostream::shl(cerr.p(), Some(flush));
 }
 
-pub unsafe fn ReadFile(path: *const i8, contents: *mut basic_string<i8>) -> bool {
-    rt::local!(input, ifstream);
-    ifstream::ctor(input, path, ios_base::binary);
-    let _input = rt::guard(input);
-    if !ifstream::is_open(input) {
+pub unsafe fn read_file(path: *const i8, contents: *mut basic_string<i8>) -> bool {
+    rt::object!(input = basic_ifstream::construct_with_s(path, ios_base::BINARY));
+    if !basic_ifstream::is_open(input) {
         return false;
     }
     {
-        rt::temp!(t_1, basic_string<i8>);
-        <basic_string<i8>>::ctor_istreambuf_iterator_i8_0(
-            t_1.p(),
-            istreambuf_iterator_i8::new_istream_ref(input as *mut istream),
-            istreambuf_iterator_i8::new(),
+        rt::temp!(t, basic_string<i8>);
+        <basic_string<i8>>::construct_with_first_i8_2(
+            t.p(),
+            istreambuf_iterator::from_istream(input as *mut basic_istream),
+            istreambuf_iterator::new(),
             rt::zeroed!(allocator<i8>),
         );
-        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(contents, t_1.live());
+        <basic_string<i8>>::assign_move(contents, t.live());
     }
     true
 }
 
-pub unsafe fn CorruptScriptSourceAndAbort(info: *const FunctionCallbackInfo<Value>) {
-    if !Value::IsFunction(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info, 0)))
-    {
-        Isolate::ThrowException(
-            FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info),
-            Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<38, 38>(
-                FunctionCallbackInfo::<Value>::GetIsolate::<
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                >(info),
+pub unsafe fn corrupt_script_source_and_abort(info: *const FunctionCallbackInfo<Value>) {
+    if !Value::is_function(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+        Isolate::throw_exception(
+            FunctionCallbackInfo::<Value>::get_isolate(info),
+            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<38, 38>(
+                FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"The first argument must be a function\0"),
-                new_string_type::kNormal,
+                NewStringType::Normal,
             )),
         );
         return;
     }
-    let func_arg = FunctionCallbackInfo::<Value>::op_index::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info, 0)
-    .v8_As_const_432_fa655::<Function>();
-    let target_function = internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSFunction>(
-        Utils::OpenDirectHandle_Function_ptr(Local::<Function>::op_deref(&raw const func_arg), false)
-            .internal_op_deref_const_6bcd5(),
-        SourceLocation::CurrentIfDebug(),
+    let func_arg = FunctionCallbackInfo::<Value>::index(info, 0).as_function();
+    let target_function = cast::<Tagged<JSReceiver>, Tagged<JSFunction>, JSFunction, JSReceiver>(
+        Utils::open_direct_handle_function(Local::<Function>::deref(&raw const func_arg)).deref(),
     );
-    let shared = JSFunction::shared(target_function.op_arrow());
+    let shared = JSFunction::shared(target_function.arrow());
     {
         rt::check!(
-            IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow())),
-            V8_Fatal,
+            is_script_heap_object(SharedFunctionInfo::script(shared.arrow())),
+            v8_fatal,
             c"i::IsScript(shared->script())"
         );
     }
-    let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
-        SharedFunctionInfo::script(shared.op_arrow()),
-        SourceLocation::CurrentIfDebug(),
-    );
-    HeapObject::Relaxed_WriteField_u32(
-        script.op_arrow() as *mut HeapObject,
-        offset_of!(Script, source_),
-        kBogusTaggedValue,
+    let script =
+        cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(shared.arrow()));
+    HeapObject::relaxed_write_field_u32(
+        script.arrow() as *mut HeapObject,
+        offset_of!(Script, source),
+        BOGUS_TAGGED_VALUE,
     );
     abort()
 }
 
-pub unsafe fn CorruptSFIAndAbort(info: *const FunctionCallbackInfo<Value>) {
-    if !Value::IsFunction(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info, 0)))
-    {
-        Isolate::ThrowException(
-            FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info),
-            Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<38, 38>(
-                FunctionCallbackInfo::<Value>::GetIsolate::<
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                >(info),
+pub unsafe fn corrupt_sfi_and_abort(info: *const FunctionCallbackInfo<Value>) {
+    if !Value::is_function(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+        Isolate::throw_exception(
+            FunctionCallbackInfo::<Value>::get_isolate(info),
+            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<38, 38>(
+                FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"The first argument must be a function\0"),
-                new_string_type::kNormal,
+                NewStringType::Normal,
             )),
         );
         return;
     }
-    let func_arg = FunctionCallbackInfo::<Value>::op_index::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info, 0)
-    .v8_As_const_432_fa655::<Function>();
-    let target_function = internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSFunction>(
-        Utils::OpenDirectHandle_Function_ptr(Local::<Function>::op_deref(&raw const func_arg), false)
-            .internal_op_deref_const_6bcd5(),
-        SourceLocation::CurrentIfDebug(),
+    let func_arg = FunctionCallbackInfo::<Value>::index(info, 0).as_function();
+    let target_function = cast::<Tagged<JSReceiver>, Tagged<JSFunction>, JSFunction, JSReceiver>(
+        Utils::open_direct_handle_function(Local::<Function>::deref(&raw const func_arg)).deref(),
     );
-    HeapObject::Relaxed_WriteField_u32(
-        target_function.op_arrow() as *mut HeapObject,
-        offset_of!(JSFunction, shared_function_info_),
-        kBogusTaggedValue,
+    HeapObject::relaxed_write_field_u32(
+        target_function.arrow() as *mut HeapObject,
+        offset_of!(JSFunction, shared_function_info),
+        BOGUS_TAGGED_VALUE,
     );
     abort()
 }
 
-pub unsafe fn CorruptObjectMapAndAbort(info: *const FunctionCallbackInfo<Value>) {
-    if !Value::IsObject(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info, 0)))
-    {
-        Isolate::ThrowException(
-            FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info),
-            Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<37, 37>(
-                FunctionCallbackInfo::<Value>::GetIsolate::<
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                >(info),
+pub unsafe fn corrupt_object_map_and_abort(info: *const FunctionCallbackInfo<Value>) {
+    if !Value::is_object(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+        Isolate::throw_exception(
+            FunctionCallbackInfo::<Value>::get_isolate(info),
+            Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<37, 37>(
+                FunctionCallbackInfo::<Value>::get_isolate(info),
                 rt::literal(b"The first argument must be an object\0"),
-                new_string_type::kNormal,
+                NewStringType::Normal,
             )),
         );
         return;
     }
-    let obj_arg = FunctionCallbackInfo::<Value>::op_index::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info, 0)
-    .v8_As_const_432_fa655::<Object>();
-    let target_object = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const obj_arg), false)
-        .internal_op_deref_const_6bcd5();
-    let kInvalidInstanceType = instance_types::LAST_TYPE.wrapping_add(1);
-    HeapObject::WriteField::<u16>(
-        target_object.op_arrow() as *const HeapObject,
-        offset_of!(Map, instance_type_),
-        kInvalidInstanceType,
+    let obj_arg = FunctionCallbackInfo::<Value>::index(info, 0).as_();
+    let target_object = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj_arg)).deref();
+    let invalid_instance_type = instance_types::LAST_TYPE.wrapping_add(1);
+    HeapObject::write_field::<u16>(
+        target_object.arrow() as *const HeapObject,
+        offset_of!(Map, instance_type),
+        invalid_instance_type,
     );
     // Point the object's Map slot at the object itself, so reading the Map
-    // reads back the object, whose Map::instance_type_ slot we corrupted above.
+    // reads back the object, whose Map::instance_type slot we corrupted above.
     // A plain truncating cast yields the compressed low 32 bits with pointer
     // compression and the full pointer without it, which is what the Map slot
     // stores in each build.
     let corrupted = target_object.base.base.ptr() as u32;
-    HeapObject::Relaxed_WriteField_u32(
-        target_object.op_arrow() as *mut HeapObject,
-        offset_of!(HeapObject, map_),
+    HeapObject::relaxed_write_field_u32(
+        target_object.arrow() as *mut HeapObject,
+        offset_of!(HeapObject, map),
         corrupted,
     );
     abort()
 }
 
-pub unsafe fn InstallFunction(
+pub unsafe fn install_function(
     isolate: *mut Isolate,
     context: Local<Context>,
     name: *const i8,
     callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
 ) {
-    let function = MaybeLocal::<Function>::ToLocalChecked(&mut Function::New(
+    let function = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
         context,
         callback,
         Local::<Data>::new(),
         0,
-        constructor_behavior::kAllow,
-        side_effect_type::kHasSideEffect,
+        ConstructorBehavior::Allow,
+        SideEffectType::HasSideEffect,
     ));
     let function_name =
-        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
-    Object::Set_Local_Context_Local_Value_Local_Value(
-        Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
+        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, name, NewStringType::Normal, -1));
+    Object::set(
+        Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
         context,
-        Local::<Value>::new_T_373::<String_>(function_name),
-        Local::<Value>::new_T_373::<Function>(function),
+        Local::<Value>::from_local(function_name),
+        Local::<Value>::from_local_function(function),
     )
-    .Check();
+    .check();
 }
 
-pub unsafe fn InstallHelpers(isolate: *mut Isolate, context: Local<Context>) {
-    InstallFunction(isolate, context, c"corruptScriptSourceAndAbort".as_ptr(), Some(CorruptScriptSourceAndAbort));
-    InstallFunction(isolate, context, c"corruptSFIAndAbort".as_ptr(), Some(CorruptSFIAndAbort));
-    InstallFunction(isolate, context, c"corruptObjectMapAndAbort".as_ptr(), Some(CorruptObjectMapAndAbort));
+pub unsafe fn install_helpers(isolate: *mut Isolate, context: Local<Context>) {
+    install_function(isolate, context, c"corruptScriptSourceAndAbort".as_ptr(), Some(corrupt_script_source_and_abort));
+    install_function(isolate, context, c"corruptSFIAndAbort".as_ptr(), Some(corrupt_sfi_and_abort));
+    install_function(isolate, context, c"corruptObjectMapAndAbort".as_ptr(), Some(corrupt_object_map_and_abort));
 }
 
-pub unsafe fn RunScript(isolate: *mut Isolate, context: Local<Context>, script_path: *const i8) -> bool {
-    rt::local!(source_text, basic_string<i8>);
-    <basic_string<i8>>::ctor(source_text);
-    let _source_text = rt::guard(source_text);
-    if !ReadFile(script_path, source_text) {
+pub unsafe fn run_script(isolate: *mut Isolate, context: Local<Context>, script_path: *const i8) -> bool {
+    rt::object!(basic_string<i8>, source_text = <basic_string<i8>>::construct());
+    if !read_file(script_path, source_text) {
         rt::fprintf(*stderr.p(), c"corruption_harness: failed to read script file\n".as_ptr(), rt::va!());
         return false;
     }
-    rt::local!(try_catch, TryCatch);
-    TryCatch::ctor(try_catch, isolate);
-    let _try_catch = rt::guard(try_catch);
-    let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+    rt::object!(try_catch = TryCatch::construct(isolate));
+    let source = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
         isolate,
-        <basic_string<i8>>::__Cr_c_str_const_e0295(source_text),
-        new_string_type::kNormal,
-        <basic_string<i8>>::__Cr_size_const_a6eef(source_text) as i32,
+        <basic_string<i8>>::c_str(source_text),
+        NewStringType::Normal,
+        <basic_string<i8>>::size(source_text) as i32,
     ));
-    let resource_name = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+    let resource_name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
         isolate,
         script_path,
-        new_string_type::kNormal,
+        NewStringType::Normal,
         -1,
     ));
-    rt::local!(origin, ScriptOrigin);
-    ScriptOrigin::ctor(
-        origin,
-        Local::<Value>::new_T_373::<String_>(resource_name),
-        0,
-        0,
-        false,
-        -1,
-        Local::<Value>::new(),
-        false,
-        false,
-        false,
-        Local::<Data>::new(),
+    rt::local!(
+        origin = ScriptOrigin::construct(
+            Local::<Value>::from_local(resource_name),
+            0,
+            0,
+            false,
+            -1,
+            Local::<Value>::new(),
+            false,
+            false,
+            false,
+            Local::<Data>::new()
+        )
     );
-    let mut script = Local::<crate::include::v8_script::Script>::new();
-    if !MaybeLocal::<crate::include::v8_script::Script>::v8_ToLocal_T_const_756_2b9e9(
-        &crate::include::v8_script::Script::Compile(context, source, origin),
-        &raw mut script,
-    ) {
-        ReportException(isolate, try_catch);
+    let mut script = Local::<v8_script::Script>::new();
+    if !MaybeLocal::<v8_script::Script>::to_local(&v8_script::Script::compile(context, source, origin), &raw mut script)
+    {
+        report_exception(isolate, try_catch);
         return false;
     }
     let mut result = Local::<Value>::new();
-    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-        &crate::include::v8_script::Script::Run(
-            Local::<crate::include::v8_script::Script>::op_arrow(&raw const script),
-            context,
-        ),
+    if !MaybeLocal::<Value>::to_local(
+        &v8_script::Script::run(Local::<v8_script::Script>::arrow(&raw const script), context),
         &raw mut result,
     ) {
-        ReportException(isolate, try_catch);
+        report_exception(isolate, try_catch);
         return false;
     }
     true
@@ -331,31 +271,31 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         return 1;
     }
     options.script_path = *argv.add(1);
-    if !V8::InitializeICUDefaultLocation(*argv.add(0), std::ptr::null::<i8>()) {
+    if !V8::initialize_icu_default_location(*argv.add(0), std::ptr::null::<i8>()) {
         rt::fprintf(*stderr.p(), c"Failed to initialize ICU\n".as_ptr(), rt::va!());
         return 1;
     }
-    V8::InitializeExternalStartupData(*argv.add(0));
-    let mut platform = NewDefaultPlatform(
-        0,
-        idle_task_support::kDisabled,
-        in_process_stack_dumping::kDisabled,
-        __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-        priority_mode::kDontApply,
+    V8::initialize_external_startup_data(*argv.add(0));
+    rt::scoped!(
+        UniquePtrPlatform,
+        platform = new_default_platform(
+            0,
+            IdleTaskSupport::Disabled,
+            InProcessStackDumping::Disabled,
+            UniquePtrTracingController::new(),
+            PriorityMode::DontApply
+        )
     );
-    let _platform = rt::guard(&raw mut platform);
-    V8::InitializePlatform(platform.get());
-    V8::Initialize();
-    rt::local!(create_params, Isolate_CreateParams);
-    Isolate_CreateParams::ctor(create_params);
-    let _create_params = rt::guard(create_params);
-    (*create_params).array_buffer_allocator = ArrayBuffer_Allocator::NewDefaultAllocator();
-    let isolate = Isolate::New(create_params);
+    V8::initialize_platform(platform.get());
+    V8::initialize();
+    rt::object!(create_params = CreateParams::construct());
+    (*create_params).array_buffer_allocator = ArrayBufferAllocator::new_default_allocator();
+    let isolate = Isolate::make(create_params);
     let mut exit_code: i32 = 0;
     {
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let context = Context::New(
+        let context = Context::make(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -365,19 +305,17 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, context);
-        let _context_scope = rt::guard(context_scope);
-        InstallHelpers(isolate, context);
-        if !RunScript(isolate, context, options.script_path) {
+        rt::object!(context_scope = ContextScope::construct(context));
+        install_helpers(isolate, context);
+        if !run_script(isolate, context, options.script_path) {
             exit_code = 1;
         }
     }
-    Isolate::Dispose(isolate);
-    V8::Dispose();
-    V8::DisposePlatform();
+    Isolate::dispose(isolate);
+    V8::dispose();
+    V8::dispose_platform();
     if !(*create_params).array_buffer_allocator.is_null() {
-        ((**((*create_params).array_buffer_allocator as *const *const ArrayBuffer_Allocator_vtable)).delete)(
+        ((**((*create_params).array_buffer_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
             (*create_params).array_buffer_allocator,
         );
     }

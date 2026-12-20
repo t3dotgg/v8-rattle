@@ -31,28 +31,27 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/compressed_tuple.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__utility::in_place::{in_place, in_place_t};
-use crate::lib::__utility::pair::pair_const_u32_SmallVector_u8_8;
-use crate::third_party::abseil_cpp::absl::container::internal::btree::{
-    btree_node_c0b6, key_compare_adapter_less_u32_u32_checked_compare,
-};
+use crate::lib::memory::allocator;
+use crate::lib::utility::{IN_PLACE, PairU32ConstU8, in_place_t};
+use crate::third_party::abseil_cpp::absl::container::internal::btree::{btree_node, checked_compare};
 use crate::third_party::abseil_cpp::absl::container::internal::compressed_tuple::{
-    CompressedTupleImpl_8018, Storage_95a0, Storage_a4fe, Storage_checked_compare_37fb,
+    CompressedTupleImplU32, StorageU32MapParamsImplBtreeNodePtrCheckedCompare, StorageU32MapParamsImplBtreeNodePtrU32,
+    StorageU32PairAllocator,
 };
 
-impl CompressedTupleImpl_8018 {
+impl CompressedTupleImplU32 {
     #[inline]
-    pub unsafe fn new_c34d(
+    pub unsafe fn new_checked_compare(
         p1: in_place_t,
-        args: key_compare_adapter_less_u32_u32_checked_compare,
-        args_3: allocator<pair_const_u32_SmallVector_u8_8>,
-        args_4: *mut btree_node_c0b6,
+        args: checked_compare,
+        args_3: allocator<PairU32ConstU8>,
+        args_4: *mut btree_node,
     ) -> Self {
-        let mut this = Self { base: rt::room!(Storage_a4fe), _of: std::marker::PhantomData };
-        _ = Storage_checked_compare_37fb::new(in_place, args);
-        _ = Storage_95a0::new(in_place, args_3);
-        *(&raw mut this as *mut Storage_a4fe) = Storage_a4fe::new(in_place, args_4);
+        let mut this = Self { base: rt::room!(StorageU32MapParamsImplBtreeNodePtrU32), _of: std::marker::PhantomData };
+        _ = StorageU32MapParamsImplBtreeNodePtrCheckedCompare::new(IN_PLACE, args);
+        _ = StorageU32PairAllocator::new(IN_PLACE, args_3);
+        *(&raw mut this as *mut StorageU32MapParamsImplBtreeNodePtrU32) =
+            StorageU32MapParamsImplBtreeNodePtrU32::new(IN_PLACE, args_4);
         this
     }
 }
@@ -75,35 +74,35 @@ impl CompressedTupleImpl_8018 {
 /// https://en.cppreference.com/w/cpp/language/ebo
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CompressedTuple_checked_compare_acec {
-    pub base: CompressedTupleImpl_8018,
+pub struct CompressedTupleU32 {
+    pub base: CompressedTupleImplU32,
 }
 
-impl CompressedTuple_checked_compare_acec {
+impl CompressedTupleU32 {
     #[inline]
-    pub unsafe fn new_03f2(
-        first: key_compare_adapter_less_u32_u32_checked_compare,
-        base: allocator<pair_const_u32_SmallVector_u8_8>,
-        base_3: *mut btree_node_c0b6,
-    ) -> Self {
-        Self { base: CompressedTupleImpl_8018::new_c34d(in_place, first, base, base_3) }
+    pub unsafe fn new(first: checked_compare, base: allocator<PairU32ConstU8>, base_3: *mut btree_node) -> Self {
+        Self { base: CompressedTupleImplU32::new_checked_compare(IN_PLACE, first, base, base_3) }
     }
 
     #[inline]
-    pub unsafe fn get_1(this: *mut Self) -> *mut allocator<pair_const_u32_SmallVector_u8_8> {
-        Storage_95a0::get(this as *mut Storage_95a0)
+    pub unsafe fn get_1(this: *mut Self) -> *mut allocator<PairU32ConstU8> {
+        StorageU32PairAllocator::get_mut(this as *mut StorageU32PairAllocator)
     }
 
     #[inline]
-    pub unsafe fn get_2(this: *mut Self) -> *mut *mut btree_node_c0b6 { Storage_a4fe::get(&raw mut (*this).base.base) }
-
-    #[inline]
-    pub unsafe fn get_0(this: *const Self) -> *const key_compare_adapter_less_u32_u32_checked_compare {
-        Storage_checked_compare_37fb::get_const(this as *const Storage_checked_compare_37fb)
+    pub unsafe fn get_2(this: *mut Self) -> *mut *mut btree_node {
+        StorageU32MapParamsImplBtreeNodePtrU32::get_mut(&raw mut (*this).base.base)
     }
 
     #[inline]
-    pub unsafe fn get_2_const(this: *const Self) -> *const *mut btree_node_c0b6 {
-        Storage_a4fe::get_const(&raw const (*this).base.base)
+    pub unsafe fn get_const_0(this: *const Self) -> *const checked_compare {
+        StorageU32MapParamsImplBtreeNodePtrCheckedCompare::get(
+            this as *const StorageU32MapParamsImplBtreeNodePtrCheckedCompare,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn get_const_2(this: *const Self) -> *const *mut btree_node {
+        StorageU32MapParamsImplBtreeNodePtrU32::get(&raw const (*this).base.base)
     }
 }

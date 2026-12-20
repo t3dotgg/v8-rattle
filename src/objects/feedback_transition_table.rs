@@ -5,12 +5,12 @@
 // From src/objects/feedback-transition-table.cc
 
 use crate::src::common::globals::{
-    BinaryOperationFeedback, BinaryOperationFeedback_FeedbackEncodeTable, BinaryOperationFeedback_TransitionMap,
-    CompareOperationFeedback, CompareOperationFeedback_FeedbackEncodeTable, CompareOperationFeedback_TransitionMap,
+    BinaryOperationFeedback, BinaryOperationFeedbackFeedbackEncodeTable, BinaryOperationFeedbackTransitionMap,
+    CompareOperationFeedback, CompareOperationFeedbackFeedbackEncodeTable, CompareOperationFeedbackTransitionMap,
 };
 
-pub static CompareOperationFeedback_kTransitionMap: rt::Const<CompareOperationFeedback_TransitionMap> =
-    rt::Const::new(CompareOperationFeedback_TransitionMap {
+pub static TRANSITION_MAP: rt::Const<CompareOperationFeedbackTransitionMap> =
+    rt::Const::new(CompareOperationFeedbackTransitionMap {
         map: [
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
             [1, 1, 3, 3, 6, 6, 6, 7, 10, 10, 10, 16, 16, 16, 16, 16, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -59,8 +59,8 @@ pub static CompareOperationFeedback_kTransitionMap: rt::Const<CompareOperationFe
         ],
     });
 
-pub static CompareOperationFeedback_kFeedbackEncodeTable: rt::Const<CompareOperationFeedback_FeedbackEncodeTable> =
-    rt::Const::new(CompareOperationFeedback_FeedbackEncodeTable {
+pub static FEEDBACK_ENCODE_TABLE: rt::Const<CompareOperationFeedbackFeedbackEncodeTable> =
+    rt::Const::new(CompareOperationFeedbackFeedbackEncodeTable {
         lut: [
             0, 4, 5, 5, 1, 6, 6, 6, 2, 7, 7, 7, 3, 7, 7, 7, 8, 16, 16, 16, 10, 16, 16, 16, 10, 16, 16, 16, 10, 16, 16,
             16, 9, 16, 16, 16, 10, 16, 16, 16, 10, 16, 16, 16, 10, 16, 16, 16, 9, 16, 16, 16, 10, 16, 16, 16, 10, 16,
@@ -106,17 +106,17 @@ pub static CompareOperationFeedback_kFeedbackEncodeTable: rt::Const<CompareOpera
 impl CompareOperationFeedback {
     // clang-format on
 
-    pub unsafe fn GetTransitionMapAddress() -> usize {
-        &raw const (*CompareOperationFeedback_kTransitionMap.p()).map as *const [u8; 32] as usize
+    pub unsafe fn get_transition_map_address() -> usize {
+        &raw const (*TRANSITION_MAP.p()).map as *const [u8; 32] as usize
     }
 
-    pub unsafe fn GetFeedbackEncodeTableAddress() -> usize {
-        &raw const (*CompareOperationFeedback_kFeedbackEncodeTable.p()).lut as *const u8 as usize
+    pub unsafe fn get_feedback_encode_table_address() -> usize {
+        &raw const (*FEEDBACK_ENCODE_TABLE.p()).lut as *const u8 as usize
     }
 }
 
-pub static BinaryOperationFeedback_kTransitionMap: rt::Const<BinaryOperationFeedback_TransitionMap> =
-    rt::Const::new(BinaryOperationFeedback_TransitionMap {
+pub static BINARY_OPERATION_FEEDBACK_TRANSITION_MAP: rt::Const<BinaryOperationFeedbackTransitionMap> =
+    rt::Const::new(BinaryOperationFeedbackTransitionMap {
         map: [
             [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 0],
             [1, 1, 2, 3, 4, 5, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0],
@@ -133,8 +133,8 @@ pub static BinaryOperationFeedback_kTransitionMap: rt::Const<BinaryOperationFeed
         ],
     });
 
-pub static BinaryOperationFeedback_kFeedbackEncodeTable: rt::Const<BinaryOperationFeedback_FeedbackEncodeTable> =
-    rt::Const::new(BinaryOperationFeedback_FeedbackEncodeTable {
+pub static BINARY_OPERATION_FEEDBACK_FEEDBACK_ENCODE_TABLE: rt::Const<BinaryOperationFeedbackFeedbackEncodeTable> =
+    rt::Const::new(BinaryOperationFeedbackFeedbackEncodeTable {
         lut: [
             0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 11, 11,
             11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11,
@@ -161,11 +161,11 @@ pub static BinaryOperationFeedback_kFeedbackEncodeTable: rt::Const<BinaryOperati
 impl BinaryOperationFeedback {
     // clang-format on
 
-    pub unsafe fn GetTransitionMapAddress() -> usize {
-        &raw const (*BinaryOperationFeedback_kTransitionMap.p()).map as *const [u8; 16] as usize
+    pub unsafe fn get_transition_map_address() -> usize {
+        &raw const (*BINARY_OPERATION_FEEDBACK_TRANSITION_MAP.p()).map as *const [u8; 16] as usize
     }
 
-    pub unsafe fn GetFeedbackEncodeTableAddress() -> usize {
-        &raw const (*BinaryOperationFeedback_kFeedbackEncodeTable.p()).lut as *const u8 as usize
+    pub unsafe fn get_feedback_encode_table_address() -> usize {
+        &raw const (*BINARY_OPERATION_FEEDBACK_FEEDBACK_ENCODE_TABLE.p()).lut as *const u8 as usize
     }
 }

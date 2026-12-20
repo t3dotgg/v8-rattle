@@ -5,45 +5,45 @@
 // From src/torque/ls/torque-language-server.cc
 
 use crate::imports::strcmp;
-use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__vector::vector::{vector_SourceId, vector_string};
+use crate::lib::functional::{__policy_storage, function};
+use crate::lib::memory::allocator;
 use crate::lib::string::basic_string;
-use crate::src::base::contextual::ContextualVariable_Scope;
+use crate::lib::vector::{VectorSourceId, VectorStringAllocator};
+use crate::src::base::contextual::ContextualVariableScope;
 use crate::src::torque::ls::globals::{Logger, TorqueFileList};
 use crate::src::torque::ls::json::JsonValue;
-use crate::src::torque::ls::message_handler::{DiagnosticsFiles, HandleMessage, ReadMessage, WriteMessage};
+use crate::src::torque::ls::message_handler::{DiagnosticsFiles, handle_message, read_message, write_message};
 use crate::src::torque::server_data::LanguageServerData;
 use crate::src::torque::source_positions::SourceFileMap;
 
-pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
-    rt::local!(log_scope, ContextualVariable_Scope<Logger, Logger>);
-    ContextualVariable_Scope::<Logger, Logger>::base_ctor_39_7217f(log_scope);
+pub unsafe fn wrapped_main(argc: i32, argv: *mut *const i8) -> i32 {
+    rt::local!(log_scope, ContextualVariableScope<Logger, Logger>);
+    ContextualVariableScope::<Logger, Logger>::construct_2(log_scope);
     let _log_scope = rt::guard(log_scope);
-    rt::local!(files_scope, ContextualVariable_Scope<TorqueFileList, vector_string>);
-    ContextualVariable_Scope::<TorqueFileList, vector_string>::base_ctor_39_5b4ca(files_scope);
+    rt::local!(files_scope, ContextualVariableScope<TorqueFileList, VectorStringAllocator>);
+    ContextualVariableScope::<TorqueFileList, VectorStringAllocator>::construct_4(files_scope);
     let _files_scope = rt::guard(files_scope);
-    rt::local!(server_data_scope, ContextualVariable_Scope<LanguageServerData, LanguageServerData>);
-    ContextualVariable_Scope::<LanguageServerData, LanguageServerData>::base_ctor_39_f6370(server_data_scope);
+    rt::local!(server_data_scope, ContextualVariableScope<LanguageServerData, LanguageServerData>);
+    ContextualVariableScope::<LanguageServerData, LanguageServerData>::construct_3(server_data_scope);
     let _server_data_scope = rt::guard(server_data_scope);
-    rt::local!(source_file_map_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
-    ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_i8_array_ref(
+    rt::local!(source_file_map_scope, ContextualVariableScope<SourceFileMap, SourceFileMap>);
+    ContextualVariableScope::<SourceFileMap, SourceFileMap>::construct_from_i8(
         source_file_map_scope,
         rt::EMPTY.as_ptr() as *const [i8; 1],
     );
     let _source_file_map_scope = rt::guard(source_file_map_scope);
-    rt::local!(diagnostics_files_scope, ContextualVariable_Scope<DiagnosticsFiles, vector_SourceId>);
-    ContextualVariable_Scope::<DiagnosticsFiles, vector_SourceId>::base_ctor_39_a7155(diagnostics_files_scope);
+    rt::local!(diagnostics_files_scope, ContextualVariableScope<DiagnosticsFiles, VectorSourceId>);
+    ContextualVariableScope::<DiagnosticsFiles, VectorSourceId>::construct_4(diagnostics_files_scope);
     let _diagnostics_files_scope = rt::guard(diagnostics_files_scope);
     let mut i: i32 = 1;
     while i < argc {
         if strcmp(c"-l".as_ptr(), *argv.offset(i as isize)) == 0 {
             i += 1;
             {
-                rt::temp!(t_1, basic_string<i8>);
-                Logger::Enable({
-                    <basic_string<i8>>::ctor_0(t_1.p(), *argv.offset(i as isize), rt::zeroed!(allocator<i8>));
-                    t_1.live()
+                rt::temp!(t, basic_string<i8>);
+                Logger::enable({
+                    <basic_string<i8>>::construct_with_s(t.p(), *argv.offset(i as isize), rt::zeroed!(allocator<i8>));
+                    t.live()
                 });
             }
             break;
@@ -52,30 +52,30 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
     }
     loop {
         rt::local!(message, JsonValue);
-        ReadMessage(message);
+        read_message(message);
         let _message = rt::guard(message);
         // TODO(szuend): We should probably offload the actual message handling
         //               (even the parsing) to a background thread, so we can
         //               keep receiving messages. We might also receive
         //               $/cancelRequests or contet updates, that require restarts.
         {
-            rt::temp!(t_2, JsonValue);
-            rt::temp!(t_3, __Cr_function_703b7<*const __policy_storage, *mut JsonValue>);
-            HandleMessage(
+            rt::temp!(t, JsonValue);
+            rt::temp!(t_2, function<*const __policy_storage, *mut JsonValue>);
+            handle_message(
                 {
-                    JsonValue::ctor_JsonValue_ref(t_2.p(), message);
-                    t_2.live()
+                    JsonValue::construct_move(t.p(), message);
+                    t.live()
                 },
                 {
-                    __Cr_function_703b7::<*const __policy_storage, *mut JsonValue>::__Cr_ctor_fn_void_fn_647_1b380(
-                        t_3.p(),
-                        Some(WriteMessage),
-                    );
-                    t_3.live()
+                    function::<*const __policy_storage, *mut JsonValue>::construct_2::<
+                        Option<unsafe fn(*mut JsonValue)>,
+                        Option<unsafe fn(*mut JsonValue)>,
+                    >(t_2.p(), Some(write_message));
+                    t_2.live()
                 },
             );
         }
     }
 }
 
-pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 { WrappedMain(argc, argv) }
+pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 { wrapped_main(argc, argv) }

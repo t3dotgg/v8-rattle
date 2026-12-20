@@ -12,24 +12,7 @@ pub struct StaticString {
 
 impl StaticString {
     #[inline]
-    pub unsafe fn new_const_i8_ptr(p1: *const i8) -> Self { Self { _empty: 0 } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Track {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadTrack {
-    pub _empty: u8,
-}
-
-impl ThreadTrack {
-    #[inline]
-    pub unsafe fn Current() -> Self { rt::zeroed!(Self) }
+    pub unsafe fn new(p1: *const i8) -> Self { Self { _empty: 0 } }
 }
 
 #[repr(C)]
@@ -40,12 +23,10 @@ pub struct NamedTrack {
 
 impl NamedTrack {
     #[inline]
-    pub unsafe fn new<T: Copy>(name: T, id: usize, parent: Track) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new<T: Copy>(name: T) -> Self { Self { _empty: 0 } }
 
     #[inline]
-    pub unsafe fn FromPointer_const_i8_ptr(name: *const i8, ptr: *const rt::c_void, parent: Track) -> Self {
-        rt::zeroed!(Self)
-    }
+    pub unsafe fn from_pointer(name: *const i8, ptr: *const rt::c_void) -> Self { rt::zeroed!(Self) }
 
     #[inline]
     pub unsafe fn disable_sibling_merge(this: *mut Self) -> Self { *this }

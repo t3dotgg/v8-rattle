@@ -7,8 +7,15 @@
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_field::TaggedMember;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSShadowRealm {
+    pub base: JSObject,
+    pub native_context: TaggedMember<NativeContext>,
+}
 
 impl JSShadowRealm {
     // Include the non-inl header before the rest of the headers.
@@ -16,28 +23,15 @@ impl JSShadowRealm {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext> {
-        (*this).native_context_.internal_load_const_2c95f()
-    }
+    pub unsafe fn native_context(this: *const Self) -> Tagged<NativeContext> { (*this).native_context.load() }
 
     #[inline]
-    pub unsafe fn set_native_context(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<NativeContext>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<NativeContext>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).native_context_,
+    pub unsafe fn set_native_context(this: *mut Self, value: Tagged<NativeContext>, mode: WriteBarrierMode) {
+        <TaggedMember<NativeContext>>::store(
+            &raw mut (*this).native_context,
             &raw mut (*this).base.base.base,
             value,
             mode,
         );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSShadowRealm {
-    pub base: JSObject,
-    pub native_context_: TaggedMember<NativeContext>,
 }

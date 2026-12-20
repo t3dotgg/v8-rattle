@@ -9,34 +9,23 @@
 //
 // From third_party/libc++/src/include/unordered_set
 
-use crate::experimental::redline::fast::ast::Identifier;
-use crate::lib::__hash_table::__hash_table_fb29;
 use crate::lib::unordered_set::{
-    unordered_set_Statement_ptr, unordered_set_const_Identifier_ptr, unordered_set_vector_Statement_ptr_ptr,
+    UnorderedSetIdentifier, UnorderedSetStatementPtrEqualTo, UnorderedSetStatementPtrVectorPtrEqualTo,
 };
 
-impl rt::Destroy for unordered_set_const_Identifier_ptr {
+impl rt::Destroy for UnorderedSetIdentifier {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unordered_set_const_Identifier_ptr) {
-        unordered_set_const_Identifier_ptr::__Cr_dtor_eee2f(this)
-    }
+    unsafe fn destroy(this: *mut UnorderedSetIdentifier) { UnorderedSetIdentifier::destroy(this) }
 }
 
-impl rt::Destroy for unordered_set_Statement_ptr {
+impl rt::Destroy for UnorderedSetStatementPtrEqualTo {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unordered_set_Statement_ptr) { unordered_set_Statement_ptr::__Cr_dtor_eee2f(this) }
+    unsafe fn destroy(this: *mut UnorderedSetStatementPtrEqualTo) { UnorderedSetStatementPtrEqualTo::destroy(this) }
 }
 
-impl rt::Destroy for unordered_set_vector_Statement_ptr_ptr {
+impl rt::Destroy for UnorderedSetStatementPtrVectorPtrEqualTo {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unordered_set_vector_Statement_ptr_ptr) {
-        unordered_set_vector_Statement_ptr_ptr::__Cr_dtor_eee2f(this)
-    }
-}
-
-impl unordered_set_const_Identifier_ptr {
-    #[inline]
-    pub unsafe fn count_Identifier_ptr_ref(this: *const Self, __k: *const *const Identifier) -> usize {
-        __hash_table_fb29::__count_unique_const_Identifier_ptr(&raw const (*this).__table_, __k)
+    unsafe fn destroy(this: *mut UnorderedSetStatementPtrVectorPtrEqualTo) {
+        UnorderedSetStatementPtrVectorPtrEqualTo::destroy(this)
     }
 }

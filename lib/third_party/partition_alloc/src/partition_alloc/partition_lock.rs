@@ -9,5 +9,5 @@ use crate::lib::third_party::partition_alloc::src::partition_alloc::spinning_mut
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Lock {
-    pub lock_: SpinningMutex,
+    pub lock: SpinningMutex,
 }

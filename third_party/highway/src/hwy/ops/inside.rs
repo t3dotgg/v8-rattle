@@ -15,15 +15,18 @@
 //
 // From third_party/highway/src/hwy/ops/inside-inl.h
 
-use crate::third_party::highway::src::hwy::base::{LimitsMax_u16, LimitsMax_u8, SizeTag, TypeTag};
+use crate::third_party::highway::src::hwy::base::{SizeTag, limits_max_u16, limits_max_u8, type_tag};
 use crate::third_party::highway::src::hwy::ops::shared::Simd;
-use crate::third_party::highway::src::hwy::ops::x86_128::{
-    And, BitCast, Set_Simd_u16_8_0, Set_Simd_u32_4_0, ShiftRight_16_4, ShiftRight_8_8, Vec128,
-};
+use crate::third_party::highway::src::hwy::ops::x86_128::{ShiftRight, Vec128, and, bit_cast, set_u16, set_u32};
+
+pub trait PromoteEvenTo<const TO_LANE_SIZE: usize, T, const N: usize, U, const M: usize, D, V>: Sized {
+    unsafe fn promote_even_to(p1: SizeTag<0>, p2: SizeTag<TO_LANE_SIZE>, p3: SizeTag<0>, d_to: D, v: V)
+    -> Vec128<T, N>;
+}
 
 /// Unsigned to unsigned PromoteEvenTo/PromoteOddTo
 #[inline(always)]
-pub unsafe fn PromoteEvenTo_2_Simd_u16_8_0_Vec128_u8_16(
+pub unsafe fn promote_even_to_unsigned_tag_2(
     p1: SizeTag<0>,
     p2: SizeTag<2>,
     p3: SizeTag<0>,
@@ -35,11 +38,11 @@ pub unsafe fn PromoteEvenTo_2_Simd_u16_8_0_Vec128_u8_16(
 
     // Simply need to zero out the upper bits of each lane of the bitcasted
     // vector.
-    And::<u16, 8>(BitCast::<u16, 8, u8, 16>(d_to, v), Set_Simd_u16_8_0(d_to, LimitsMax_u8() as u16))
+    and::<u16, 8>(bit_cast::<u16, 8, u8, 16>(d_to, v), set_u16(d_to, limits_max_u8() as u16))
 }
 
 #[inline(always)]
-pub unsafe fn PromoteEvenTo_4_Simd_u32_4_0_Vec128_u16_8(
+pub unsafe fn promote_even_to_unsigned_tag_4(
     p1: SizeTag<0>,
     p2: SizeTag<4>,
     p3: SizeTag<0>,
@@ -51,59 +54,86 @@ pub unsafe fn PromoteEvenTo_4_Simd_u32_4_0_Vec128_u16_8(
 
     // Simply need to zero out the upper bits of each lane of the bitcasted
     // vector.
-    And::<u32, 4>(BitCast::<u32, 4, u16, 8>(d_to, v), Set_Simd_u32_4_0(d_to, LimitsMax_u16() as u32))
+    and::<u32, 4>(bit_cast::<u32, 4, u16, 8>(d_to, v), set_u32(d_to, limits_max_u16() as u32))
+}
+
+impl PromoteEvenTo<2, u16, 8, u8, 16, Simd<u16, 8>, Vec128<u8, 16>> for SizeTag<0> {
+    #[inline(always)]
+    unsafe fn promote_even_to(
+        p1: Self,
+        p2: SizeTag<2>,
+        p3: Self,
+        d_to: Simd<u16, 8>,
+        v: Vec128<u8, 16>,
+    ) -> Vec128<u16, 8> {
+        promote_even_to_unsigned_tag_2(p1, p2, p3, d_to, v)
+    }
+}
+
+impl PromoteEvenTo<4, u32, 4, u16, 8, Simd<u32, 4>, Vec128<u16, 8>> for SizeTag<0> {
+    #[inline(always)]
+    unsafe fn promote_even_to(
+        p1: Self,
+        p2: SizeTag<4>,
+        p3: Self,
+        d_to: Simd<u32, 4>,
+        v: Vec128<u16, 8>,
+    ) -> Vec128<u32, 4> {
+        promote_even_to_unsigned_tag_4(p1, p2, p3, d_to, v)
+    }
 }
 
 #[inline(always)]
-pub unsafe fn PromoteOddTo_2_Simd_u16_8_0_Vec128_u8_16(
+pub unsafe fn promote_odd_to_unsigned_tag<
+    const TO_LANE_SIZE: usize,
+    T: Copy,
+    const N: usize,
+    U: Copy,
+    const M: usize,
+    const K: i32,
+>(
     p1: SizeTag<0>,
-    p2: SizeTag<2>,
+    p2: SizeTag<TO_LANE_SIZE>,
     p3: SizeTag<0>,
-    d_to: Simd<u16, 8>,
-    v: Vec128<u8, 16>,
-) -> Vec128<u16, 8> {
+    d_to: Simd<T, N>,
+    v: Vec128<U, M>,
+) -> Vec128<T, N>
+where
+    Vec128<T, N>: ShiftRight<K>,
+{
     // On little-endian targets, need to shift each lane of the bitcasted vector
     // right by kToLaneSize * 4 bits to get the bits of the odd source lanes into
     // the lower kToLaneSize * 4 bits of the result.
 
     // The right shift below will zero out the upper kToLaneSize * 4 bits of the
     // result.
-    ShiftRight_8_8(BitCast::<u16, 8, u8, 16>(d_to, v))
+    <Vec128<T, N> as ShiftRight<K>>::shift_right(bit_cast::<T, N, U, M>(d_to, v))
 }
 
 #[inline(always)]
-pub unsafe fn PromoteOddTo_4_Simd_u32_4_0_Vec128_u16_8(
-    p1: SizeTag<0>,
-    p2: SizeTag<4>,
-    p3: SizeTag<0>,
-    d_to: Simd<u32, 4>,
-    v: Vec128<u16, 8>,
-) -> Vec128<u32, 4> {
-    // On little-endian targets, need to shift each lane of the bitcasted vector
-    // right by kToLaneSize * 4 bits to get the bits of the odd source lanes into
-    // the lower kToLaneSize * 4 bits of the result.
-
-    // The right shift below will zero out the upper kToLaneSize * 4 bits of the
-    // result.
-    ShiftRight_16_4(BitCast::<u32, 4, u16, 8>(d_to, v))
+pub unsafe fn promote_even_to<T: Copy, const N: usize, U: Copy, const M: usize, const K: usize>(
+    d: Simd<T, N>,
+    v: Vec128<U, M>,
+) -> Vec128<T, N>
+where
+    SizeTag<0>: PromoteEvenTo<K, T, N, U, M, Simd<T, N>, Vec128<U, M>>,
+{
+    <SizeTag<0> as PromoteEvenTo<K, T, N, U, M, Simd<T, N>, Vec128<U, M>>>::promote_even_to(
+        type_tag::<0>(),
+        rt::zeroed::<SizeTag<K>>(),
+        type_tag::<0>(),
+        d,
+        v,
+    )
 }
 
 #[inline(always)]
-pub unsafe fn PromoteEvenTo_Simd_u32_4_0_c84d(d: Simd<u32, 4>, v: Vec128<u16, 8>) -> Vec128<u32, 4> {
-    PromoteEvenTo_4_Simd_u32_4_0_Vec128_u16_8(TypeTag::<0>(), rt::zeroed!(SizeTag<4>), TypeTag::<0>(), d, v)
-}
-
-#[inline(always)]
-pub unsafe fn PromoteEvenTo_Simd_u16_8_0_3f27(d: Simd<u16, 8>, v: Vec128<u8, 16>) -> Vec128<u16, 8> {
-    PromoteEvenTo_2_Simd_u16_8_0_Vec128_u8_16(TypeTag::<0>(), rt::zeroed!(SizeTag<2>), TypeTag::<0>(), d, v)
-}
-
-#[inline(always)]
-pub unsafe fn PromoteOddTo_Simd_u32_4_0_5dd1(d: Simd<u32, 4>, v: Vec128<u16, 8>) -> Vec128<u32, 4> {
-    PromoteOddTo_4_Simd_u32_4_0_Vec128_u16_8(TypeTag::<0>(), rt::zeroed!(SizeTag<4>), TypeTag::<0>(), d, v)
-}
-
-#[inline(always)]
-pub unsafe fn PromoteOddTo_Simd_u16_8_0_8043(d: Simd<u16, 8>, v: Vec128<u8, 16>) -> Vec128<u16, 8> {
-    PromoteOddTo_2_Simd_u16_8_0_Vec128_u8_16(TypeTag::<0>(), rt::zeroed!(SizeTag<2>), TypeTag::<0>(), d, v)
+pub unsafe fn promote_odd_to<T: Copy, const N: usize, U: Copy, const M: usize, const K: usize, const L: i32>(
+    d: Simd<T, N>,
+    v: Vec128<U, M>,
+) -> Vec128<T, N>
+where
+    Vec128<T, N>: ShiftRight<L>,
+{
+    promote_odd_to_unsigned_tag::<K, T, N, U, M, L>(type_tag::<0>(), rt::zeroed::<SizeTag<K>>(), type_tag::<0>(), d, v)
 }

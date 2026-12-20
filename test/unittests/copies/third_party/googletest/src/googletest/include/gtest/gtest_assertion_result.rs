@@ -31,17 +31,16 @@
 
 use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
 use crate::include::cppgc::persistent::BasicPersistent;
-use crate::lib::__bit_reference::__bit_reference;
-use crate::lib::__memory::unique_ptr::unique_ptr_string;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__vector::vector_bool::vector_bool;
+use crate::lib::bit_reference::__bit_reference;
+use crate::lib::memory::UniquePtrStringBasicString;
+use crate::lib::optional::optional;
 use crate::opaque::HasGuardRegionsTag;
-use crate::src::base::flags::Flags;
+use crate::src::base::flags::FlagsFooEnum;
 use crate::src::base::platform::platform_linux::MemoryRegion;
 use crate::src::base::strong_alias::StrongAlias;
+use crate::src::copies::lib::vector::VectorBoolAllocator;
 use crate::src::flags::flags::FlagValue;
-use crate::src::objects::swiss_hash_table_helpers::{BitMask, BitMask_usize_8_3};
-use crate::src::torque::source_positions::SourcePosition;
+use crate::src::objects::swiss_hash_table_helpers::{BitMask, BitMaskUsize};
 use crate::test_::unittests::heap::cppgc::member_unittest::GCedWithMembers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 
@@ -54,81 +53,72 @@ impl AssertionResult {
     /// the argument is implicitly convertible to AssertionResult. In that case
     /// we want AssertionResult's copy constructor to be used.
     #[inline]
-    pub unsafe fn new___bit_reference_vector_bool_1_0(success: __bit_reference<vector_bool>) -> Self {
-        Self { success_: success.to_bool(), message_: unique_ptr_string::new_157() }
+    pub unsafe fn from_bool_vector___bit_reference(success: __bit_reference<VectorBoolAllocator>) -> Self {
+        Self { success: success.to_bool(), message: UniquePtrStringBasicString::new() }
     }
 
     #[inline]
-    pub unsafe fn new_optional_MemoryRegion_ref_0(success: *mut __Cr_optional_15d95<MemoryRegion>) -> Self {
+    pub unsafe fn from_memory_region(success: *mut optional<MemoryRegion>) -> Self {
+        Self { success: optional::<MemoryRegion>::to_bool_3(success), message: UniquePtrStringBasicString::new() }
+    }
+
+    #[inline]
+    pub unsafe fn from_foo_enum(success: FlagsFooEnum) -> Self {
+        Self { success: success.to_u32() != 0, message: UniquePtrStringBasicString::new() }
+    }
+
+    #[inline]
+    pub unsafe fn from_has_guard_regions(success: *mut StrongAlias<HasGuardRegionsTag, bool>) -> Self {
         Self {
-            success_: __Cr_optional_15d95::<MemoryRegion>::__Cr_to_bool_const_58295(success),
-            message_: unique_ptr_string::new_157(),
+            success: *StrongAlias::<HasGuardRegionsTag, bool>::to_bool(success),
+            message: UniquePtrStringBasicString::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn new_optional_SourcePosition_0(success: *mut __Cr_optional_15d95<SourcePosition>) -> Self {
-        Self {
-            success_: __Cr_optional_15d95::<SourcePosition>::__Cr_to_bool_const_7821f(success),
-            message_: unique_ptr_string::new_157(),
-        }
+    pub unsafe fn from_bool_flag_value_ref(success: FlagValue<bool>) -> Self {
+        Self { success: success.to_bool(), message: UniquePtrStringBasicString::new() }
     }
 
     #[inline]
-    pub unsafe fn new_Flags_Enum_u32_0(success: Flags<u32>) -> Self {
-        Self { success_: success.to_u32() != 0, message_: unique_ptr_string::new_157() }
+    pub unsafe fn from_u32(success: BitMask<u32, 16>) -> Self {
+        Self { success: success.to_bool(), message: UniquePtrStringBasicString::new() }
     }
 
     #[inline]
-    pub unsafe fn new_HasGuardRegions_0(success: *mut StrongAlias<HasGuardRegionsTag, bool>) -> Self {
-        Self {
-            success_: *StrongAlias::<HasGuardRegionsTag, bool>::to_bool_ref(success),
-            message_: unique_ptr_string::new_157(),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_FlagValue_bool_ref_0(success: FlagValue<bool>) -> Self {
-        Self { success_: success.to_bool(), message_: unique_ptr_string::new_157() }
-    }
-
-    #[inline]
-    pub unsafe fn new_BitMask_u32_16_0(success: BitMask<u32, 16>) -> Self {
-        Self { success_: success.swiss_table_to_bool_const_34caa(), message_: unique_ptr_string::new_157() }
-    }
-
-    #[inline]
-    pub unsafe fn new_BitMask_usize_8_3_0(success: BitMask_usize_8_3) -> Self {
-        Self { success_: success.swiss_table_to_bool_const_ef0c3(), message_: unique_ptr_string::new_157() }
+    pub unsafe fn from_usize(success: BitMaskUsize) -> Self {
+        Self { success: success.to_bool(), message: UniquePtrStringBasicString::new() }
     }
 
     /// Similar to the mutable overload, but for cases where mutability is
     /// unnecessary or problematic (e.g., bitfields).
     #[inline]
-    pub unsafe fn new_a365(success: *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>) -> Self {
+    pub unsafe fn from_g_ced_with_members(
+        success: *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>,
+    ) -> Self {
         Self {
-            success_: BasicPersistent::<GCedWithMembers, WeakPersistentPolicy>::internal_to_bool_const_b12c8(success),
-            message_: unique_ptr_string::new_157(),
+            success: BasicPersistent::<GCedWithMembers, WeakPersistentPolicy>::to_bool_g_ced_with_members(success),
+            message: UniquePtrStringBasicString::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn new_i32_0(success: i32) -> Self {
-        Self { success_: success != 0, message_: unique_ptr_string::new_157() }
+    pub unsafe fn from_i32(success: i32) -> Self {
+        Self { success: success != 0, message: UniquePtrStringBasicString::new() }
     }
 
     #[inline]
-    pub unsafe fn new_i8_0(success: i8) -> Self {
-        Self { success_: success != 0, message_: unique_ptr_string::new_157() }
+    pub unsafe fn from_i8(success: i8) -> Self {
+        Self { success: success != 0, message: UniquePtrStringBasicString::new() }
     }
 
     #[inline]
-    pub unsafe fn new_usize_0(success: usize) -> Self {
-        Self { success_: success != 0, message_: unique_ptr_string::new_157() }
+    pub unsafe fn from_usize_2(success: usize) -> Self {
+        Self { success: success != 0, message: UniquePtrStringBasicString::new() }
     }
 
     #[inline]
-    pub unsafe fn new_FlagValue_bool_0(success: FlagValue<bool>) -> Self {
-        Self { success_: success.to_bool(), message_: unique_ptr_string::new_157() }
+    pub unsafe fn from_bool_flag_value(success: FlagValue<bool>) -> Self {
+        Self { success: success.to_bool(), message: UniquePtrStringBasicString::new() }
     }
 }

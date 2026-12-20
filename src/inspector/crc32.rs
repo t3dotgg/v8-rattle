@@ -4,7 +4,7 @@
 //
 // From src/inspector/crc32.cc
 
-use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::macros::bit_cast;
 use crate::src::inspector::string_16::String16;
 
 /// Generated from the polynomial 0xedb88320 using the following script:
@@ -14,7 +14,7 @@ use crate::src::inspector::string_16::String16;
 ///     l = 0 if c & 1 else 0xedb88320
 ///     c = (c >> 1) ^ l
 ///   print("0x%x" % (c))
-pub static kCrcTable: rt::Global<[u32; 256]> = rt::Global::new([
+pub static CRC_TABLE: rt::Global<[u32; 256]> = rt::Global::new([
     0, 0x77073096, 0xee0e612c, 0x990951ba, 0x76dc419, 0x706af48f, 0xe963a535, 0x9e6495a3, 0xedb8832, 0x79dcb8a4,
     0xe0d5e91e, 0x97d2d988, 0x9b64c2b, 0x7eb17cbd, 0xe7b82d07, 0x90bf1d91, 0x1db71064, 0x6ab020f2, 0xf3b97148,
     0x84be41de, 0x1adad47d, 0x6ddde4eb, 0xf4d4b551, 0x83d385c7, 0x136c9856, 0x646ba8c0, 0xfd62f97a, 0x8a65c9ec,
@@ -46,13 +46,13 @@ pub static kCrcTable: rt::Global<[u32; 256]> = rt::Global::new([
     0xc30c8ea1, 0x5a05df1b, 0x2d02ef8d,
 ]);
 
-pub unsafe fn computeCrc32(text: *const String16) -> i32 {
+pub unsafe fn compute_crc32(text: *const String16) -> i32 {
     let bytes = String16::characters16(text) as *const u8;
-    let byteLength: usize = size_of::<u16>().wrapping_mul(String16::length(text));
+    let byte_length: usize = size_of::<u16>().wrapping_mul(String16::length(text));
     let mut checksum: u32 = 0;
-    for i in 0..byteLength {
+    for i in 0..byte_length {
         let index = (checksum ^ *bytes.add(i) as u32) & 0xff;
-        checksum = (checksum >> 8) ^ *(kCrcTable.p() as *mut u32).offset(index as isize);
+        checksum = (checksum >> 8) ^ *(CRC_TABLE.p() as *mut u32).offset(index as isize);
     }
-    base_bit_cast_T_144_2b5b3::<u32, i32>(&raw const checksum)
+    bit_cast::<u32, i32>(&raw const checksum)
 }

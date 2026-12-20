@@ -26,8 +26,8 @@
 
 pub type BucketDistribution = u8;
 pub mod bucket_distribution {
-    pub const kNeutral: u8 = 0;
-    pub const kDenser: u8 = 1;
+    pub const NEUTRAL: u8 = 0;
+    pub const DENSER: u8 = 1;
 }
 
 #[repr(C)]
@@ -40,12 +40,12 @@ impl BucketIndexLookup {
     /// 8 buckets per order (for the higher orders).
     /// Note: this is not what is used by neutral distribution, but the maximum
     /// amount of buckets per order. For neutral distribution, only 4 are used.
-    pub const kNumBucketsPerOrderBits: usize = 3;
+    pub const NUM_BUCKETS_PER_ORDER_BITS: usize = 3;
 
     /// The largest bucketed order is 20, storing nearly 1 MiB (983040 bytes
     /// precisely).
-    pub const kMaxBucketedOrder: usize = 20;
+    pub const MAX_BUCKETED_ORDER: usize = 20;
 
-    pub const kMaxBucketSize: usize =
-        (1 << Self::kMaxBucketedOrder) - (1 << (Self::kMaxBucketedOrder - Self::kNumBucketsPerOrderBits - 1));
+    pub const MAX_BUCKET_SIZE: usize =
+        (1 << Self::MAX_BUCKETED_ORDER) - (1 << (Self::MAX_BUCKETED_ORDER - Self::NUM_BUCKETS_PER_ORDER_BITS - 1));
 }

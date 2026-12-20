@@ -9,18 +9,17 @@ use crate::include::v8_function::Function;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_primitive::{String_, new_string_type};
-use crate::include::v8_script::{Script, ScriptCompiler, ScriptCompiler_CompilationDetails};
-use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_primitive::{NewStringType, String};
+use crate::include::v8_script::{CompilationDetails, NoCacheReason, Script, ScriptCompiler};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_0030, unique_ptr_5b8b, unique_ptr_7dc2, unique_ptr_b6e2, unique_ptr_bbc5,
-    unique_ptr_ed8e,
+use crate::lib::array::array;
+use crate::lib::memory::{
+    UniquePtrLinkageTestTestFPLinkageStubCallTest, UniquePtrLinkageTestTestLinkageCreateTest,
+    UniquePtrLinkageTestTestLinkageJSCallTest, UniquePtrLinkageTestTestLinkageJSFunctionIncomingTest,
+    UniquePtrLinkageTestTestLinkageRuntimeCallTest, UniquePtrLinkageTestTestLinkageStubCallTest, allocator,
+    make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::flags::Flags;
@@ -29,56 +28,58 @@ use crate::src::codegen::compiler::Compiler;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::codegen::script_details::ScriptDetails;
-use crate::src::codegen::x64::register_x64::kReturnRegister0;
-use crate::src::common::globals::{NOT_NATIVES_CODE, allocation_type, stub_call_mode};
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
-use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::operator::Operator;
+use crate::src::codegen::x64::register_x64::RETURN_REGISTER0;
+use crate::src::common::globals::{AllocationType, NativesFlag, StubCallMode};
+use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, Linkage};
+use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::compiler::operator::{Operator, OperatorProperty};
+use crate::src::execution::isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::heap::factory::{Factory, Factory_JSFunctionBuilder};
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
-use crate::src::objects::code_kind::code_kind;
-use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::heap::factory::{Factory, JSFunctionBuilder};
+use crate::src::objects::casting::cast;
+use crate::src::objects::code_kind::CodeKind;
+use crate::src::objects::contexts::Context;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContextAndZone;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_native_context_and_zone;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin,
-    WithInternalIsolateMixin, WithIsolateMixin,
+    WithInternalIsolateMixinTestWithContext, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
-    internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr_mutrtcvoid_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
-pub unsafe fn CompileRun(isolate: *mut Isolate, source: *const i8) -> Local<Value> {
-    let context = Isolate::GetCurrentContext(isolate);
-    let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+pub unsafe fn compile_run(isolate: *mut Isolate, source: *const i8) -> Local<Value> {
+    let context = Isolate::get_current_context(isolate);
+    let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
         context,
-        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, source, new_string_type::kNormal, -1)),
+        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)),
         std::ptr::null_mut::<ScriptOrigin>(),
     ));
-    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const script), context))
+    MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&raw const script), context))
 }
 
-pub static dummy_operator: rt::Global<Operator> = rt::Global::zeroed();
+pub static DUMMY_OPERATOR: rt::Global<Operator> = rt::Global::zeroed();
 
 pub unsafe fn start_dummy_operator() {
-    Operator::ctor(
-        dummy_operator.p(),
-        IrOpcode::kParameter as u16,
-        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
+    Operator::construct(
+        DUMMY_OPERATOR.p(),
+        IrOpcodeValue::Parameter as u16,
+        <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
         c"dummy".as_ptr(),
         0,
         0,
@@ -90,117 +91,72 @@ pub unsafe fn start_dummy_operator() {
 }
 
 /// So we can get a real JS function.
-pub unsafe fn Compile(
-    isolate: *mut crate::src::execution::isolate::Isolate,
-    source: basic_string_view<i8, char_traits_i8>,
+pub unsafe fn compile(
+    isolate: *mut isolate::Isolate,
+    source: basic_string_view<i8, CharTraitsI8>,
 ) -> Handle<JSFunction> {
-    let source_code = Factory::NewStringFromUtf8(
-        crate::src::execution::isolate::Isolate::factory(isolate),
-        source,
-        allocation_type::kYoung,
-    )
-    .ToHandleChecked();
-    let mut compilation_details = ScriptCompiler_CompilationDetails::new();
-    let shared = Compiler::GetSharedFunctionInfoForScript(
+    let source_code = Factory::new_string_from_utf8(isolate::Isolate::factory(isolate), source, AllocationType::Young)
+        .to_handle_checked();
+    let mut compilation_details = CompilationDetails::new();
+    let shared = Compiler::get_shared_function_info_for_script(
         isolate,
         source_code,
         &ScriptDetails::new(),
-        ScriptCompiler::kNoCompileOptions,
-        ScriptCompiler::kNoCacheNoReason,
-        NOT_NATIVES_CODE,
+        ScriptCompiler::NO_COMPILE_OPTIONS,
+        NoCacheReason::NoCacheNoReason,
+        NativesFlag::NOT_NATIVES_CODE,
         &raw mut compilation_details,
     )
-    .ToHandleChecked();
+    .to_handle_checked();
     {
-        rt::local!(t_1, Factory_JSFunctionBuilder);
-        Factory_JSFunctionBuilder::ctor(
-            t_1,
-            isolate,
-            shared,
-            DirectHandle::<Context>::internal_new_T_674_84c5b::<NativeContext>(
-                crate::src::execution::isolate::Isolate::native_context(isolate),
-            ),
+        rt::local!(
+            t = JSFunctionBuilder::construct(
+                isolate,
+                shared,
+                DirectHandle::<Context>::from_handle_native_context(isolate::Isolate::native_context(isolate))
+            )
         );
-        Factory_JSFunctionBuilder::Build(t_1)
+        JSFunctionBuilder::build(t)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LinkageTest_TestLinkageCreate_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct LinkageTestTestLinkageCreateTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LinkageTest_TestLinkageCreate_Test_vtable {
-    pub destroy: unsafe fn(*mut LinkageTest_TestLinkageCreate_Test),
-    pub delete: unsafe fn(*mut LinkageTest_TestLinkageCreate_Test),
-    pub SetUp: unsafe fn(*mut LinkageTest_TestLinkageCreate_Test),
-    pub TearDown: unsafe fn(*mut LinkageTest_TestLinkageCreate_Test),
-    pub TestBody: unsafe fn(*mut LinkageTest_TestLinkageCreate_Test),
-    pub Setup: unsafe fn(*mut LinkageTest_TestLinkageCreate_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LinkageTest_TestLinkageCreate_Test_VTABLE: rt::Const<(
-    rt::VTable<LinkageTest_TestLinkageCreate_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: LinkageTest_TestLinkageCreate_Test_vtable {
-        destroy: LinkageTest_TestLinkageCreate_Test::dtor,
-        delete: |p0| unsafe {
-            LinkageTest_TestLinkageCreate_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LinkageTest_TestLinkageCreate_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl LinkageTest_TestLinkageCreate_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const LinkageTest_TestLinkageCreate_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let function = Compile(
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            ),
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"a + b".as_ptr(),
-                __size_: 5,
+impl LinkageTestTestLinkageCreateTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let function = compile(
+            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"a + b".as_ptr(),
+                __size: 5,
                 _of: std::marker::PhantomData,
             },
         );
-        let shared = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
-            JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()),
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            ),
+        let shared = Handle::<SharedFunctionInfo>::with_object(
+            JSFunction::shared(function.arrow().arrow()),
+            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
         );
-        rt::local!(info, OptimizedCompilationInfo);
-        OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
-            info,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            ),
-            shared,
-            function,
-            code_kind::TURBOFAN_JS,
+        rt::object!(
+            info = OptimizedCompilationInfo::construct_with_zone(
+                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                ),
+                WithInternalIsolateMixinTestWithContext::isolate(
+                    this as *const WithInternalIsolateMixinTestWithContext
+                ),
+                shared,
+                function,
+                CodeKind::TURBOFAN_JS
+            )
         );
-        let _info = rt::guard(info);
-        let call_descriptor = Linkage::ComputeIncoming(OptimizedCompilationInfo::zone(info), info);
+        let call_descriptor = Linkage::compute_incoming(OptimizedCompilationInfo::zone(info), info);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823::<CallDescriptor>(
+            cmp_helper_ne_ptr_mutrtcvoid_2::<CallDescriptor>(
                 &raw mut gtest_ar,
                 c"call_descriptor".as_ptr(),
                 c"nullptr".as_ptr(),
@@ -210,18 +166,18 @@ impl LinkageTest_TestLinkageCreate_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         73,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -229,25 +185,25 @@ impl LinkageTest_TestLinkageCreate_Test {
     }
 }
 
-pub static LinkageTest_TestLinkageCreate_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LinkageTest_TestLinkageCreate_Test_test_info_() {
-    *LinkageTest_TestLinkageCreate_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7dc2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLinkageTestTestLinkageCreateTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TestLinkageCreate".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -258,119 +214,111 @@ pub unsafe fn start_LinkageTest_TestLinkageCreate_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 67,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 67,
             ),
-            unique_ptr_7dc2::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LinkageTest_TestLinkageCreate_Test>>(TestFactoryImpl::<
-                    LinkageTest_TestLinkageCreate_Test,
-                >::internal_new_6c990(
-                ));
+            UniquePtrLinkageTestTestLinkageCreateTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LinkageTestTestLinkageCreateTest>>(TestFactoryImplVtable::<LinkageTestTestLinkageCreateTest>::new_linkage_test_test_linkage_create_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LinkageTest_TestLinkageCreate_Test {
+impl LinkageTestTestLinkageCreateTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const LINKAGE_TEST_TEST_LINKAGE_CREATE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LinkageTest_TestLinkageJSFunctionIncoming_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct LinkageTestTestLinkageCreateTestVtable {
+    pub destroy: unsafe fn(*mut LinkageTestTestLinkageCreateTest),
+    pub delete: unsafe fn(*mut LinkageTestTestLinkageCreateTest),
+    pub set_up: unsafe fn(*mut LinkageTestTestLinkageCreateTest),
+    pub tear_down: unsafe fn(*mut LinkageTestTestLinkageCreateTest),
+    pub test_body: unsafe fn(*mut LinkageTestTestLinkageCreateTest),
+    pub setup: unsafe fn(*mut LinkageTestTestLinkageCreateTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LinkageTest_TestLinkageJSFunctionIncoming_Test_vtable {
-    pub destroy: unsafe fn(*mut LinkageTest_TestLinkageJSFunctionIncoming_Test),
-    pub delete: unsafe fn(*mut LinkageTest_TestLinkageJSFunctionIncoming_Test),
-    pub SetUp: unsafe fn(*mut LinkageTest_TestLinkageJSFunctionIncoming_Test),
-    pub TearDown: unsafe fn(*mut LinkageTest_TestLinkageJSFunctionIncoming_Test),
-    pub TestBody: unsafe fn(*mut LinkageTest_TestLinkageJSFunctionIncoming_Test),
-    pub Setup:
-        unsafe fn(*mut LinkageTest_TestLinkageJSFunctionIncoming_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LinkageTest_TestLinkageJSFunctionIncoming_Test_VTABLE: rt::Const<(
-    rt::VTable<LinkageTest_TestLinkageJSFunctionIncoming_Test_vtable>,
+pub static LINKAGE_TEST_TEST_LINKAGE_CREATE_TEST_VTABLE: rt::Const<(
+    rt::VTable<LinkageTestTestLinkageCreateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LinkageTest_TestLinkageJSFunctionIncoming_Test_vtable {
-        destroy: LinkageTest_TestLinkageJSFunctionIncoming_Test::dtor,
+    slots: LinkageTestTestLinkageCreateTestVtable {
+        destroy: LinkageTestTestLinkageCreateTest::destroy,
         delete: |p0| unsafe {
-            LinkageTest_TestLinkageJSFunctionIncoming_Test::dtor(p0);
+            LinkageTestTestLinkageCreateTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LinkageTest_TestLinkageJSFunctionIncoming_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LinkageTestTestLinkageCreateTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const LinkageTest_TestLinkageJSFunctionIncoming_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LinkageTestTestLinkageJSFunctionIncomingTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl LinkageTestTestLinkageJSFunctionIncomingTest {
+    pub unsafe fn test_body(this: *mut Self) {
         for index in 0..4usize {
-            let source = *__Cr_array_b7f31::<*const i8, 4>::op_index_const(
-                LinkageTest_TestLinkageJSFunctionIncoming_Test_TestBody_sources.p(),
-                index,
+            let source = *array::<*const i8, 4>::index_const(TEST_BODY_SOURCES.p(), index);
+            let function = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(
+                Utils::open_handle_function(Local::<Function>::deref(&Local::<Function>::cast(compile_run(
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    ),
+                    source,
+                )))),
             );
-            let function = internal_Cast_T_SourceLocation_520_d4b93::<JSReceiver, JSFunction>(
-                Utils::OpenHandle_Function_ptr(
-                    Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(CompileRun(
-                        <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-                        ),
-                        source,
-                    ))),
-                    false,
+            let shared = Handle::<SharedFunctionInfo>::with_object(
+                JSFunction::shared(function.arrow().arrow()),
+                WithInternalIsolateMixinTestWithContext::isolate(
+                    this as *const WithInternalIsolateMixinTestWithContext,
                 ),
-                SourceLocation::CurrentIfDebug(),
             );
-            let shared = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
-                JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()),
-                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
+            rt::object!(
+                info = OptimizedCompilationInfo::construct_with_zone(
+                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                    ),
+                    WithInternalIsolateMixinTestWithContext::isolate(
+                        this as *const WithInternalIsolateMixinTestWithContext
+                    ),
+                    shared,
+                    function,
+                    CodeKind::TURBOFAN_JS
+                )
             );
-            rt::local!(info, OptimizedCompilationInfo);
-            OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
-                info,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
-                shared,
-                function,
-                code_kind::TURBOFAN_JS,
-            );
-            let _info = rt::guard(info);
-            let call_descriptor = Linkage::ComputeIncoming(OptimizedCompilationInfo::zone(info), info);
+            let call_descriptor = Linkage::compute_incoming(OptimizedCompilationInfo::zone(info), info);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823::<CallDescriptor>(
+                cmp_helper_ne_ptr_mutrtcvoid_2::<CallDescriptor>(
                     &raw mut gtest_ar,
                     c"call_descriptor".as_ptr(),
                     c"nullptr".as_ptr(),
@@ -380,137 +328,141 @@ impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_3.p(),
-                            TestPartResult::kFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::FatalFailure,
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             87,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                     return;
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_i32_i32(
+                EqHelper::compare::<i32, i32>(
                     &raw mut gtest_ar,
                     c"static_cast<int>(1 + index)".as_ptr(),
                     c"static_cast<int>(call_descriptor->JSParameterCount())".as_ptr(),
                     &((1 + index) as i32),
-                    &(CallDescriptor::JSParameterCount(call_descriptor) as i32),
+                    &(CallDescriptor::js_parameter_count(call_descriptor) as i32),
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_4, Message);
-                        rt::temp!(t_6, AssertHelper);
-                        Message::ctor(t_4.p());
-                        let a_5 = t_4.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_6.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             90,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_6.live(), a_5);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_i32_i32(
+                EqHelper::compare::<i32, i32>(
                     &raw mut gtest_ar,
                     c"1".as_ptr(),
                     c"static_cast<int>(call_descriptor->ReturnCount())".as_ptr(),
                     &1,
-                    &(CallDescriptor::ReturnCount(call_descriptor) as i32),
+                    &(CallDescriptor::return_count(call_descriptor) as i32),
                 );
-                let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_7, Message);
-                        rt::temp!(t_9, AssertHelper);
-                        Message::ctor(t_7.p());
-                        let a_8 = t_7.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_9.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             91,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_9.live(), a_8);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_Property_Flags_Property_u8(
+                EqHelper::compare::<OperatorProperty, Flags<OperatorProperty, u8>>(
                     &raw mut gtest_ar,
                     c"Operator::kNoProperties".as_ptr(),
                     c"call_descriptor->properties()".as_ptr(),
-                    &Operator::kNoProperties,
+                    &OperatorProperty::NoProperties,
                     &CallDescriptor::properties(call_descriptor),
                 );
-                let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_10, Message);
-                        rt::temp!(t_12, AssertHelper);
-                        Message::ctor(t_10.p());
-                        let a_11 = t_10.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_12.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             92,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_12.live(), a_11);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(CallDescriptor::IsJSFunctionCall(call_descriptor)),
-                    expected_result: true,
-                };
-                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(CallDescriptor::is_js_function_call(
+                            call_descriptor
+                        )),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_13, Message);
-                        rt::temp!(t_16, basic_string<i8>);
-                        rt::temp!(t_15, AssertHelper);
-                        Message::ctor(t_13.p());
-                        let a_14 = t_13.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_15.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                                __size_: 49,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                                __size: 49,
                                 _of: std::marker::PhantomData,
                             },
                             93,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_16.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"call_descriptor->IsJSFunctionCall()".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_16.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_15.live(), a_14);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
@@ -518,25 +470,25 @@ impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
     }
 }
 
-pub static LinkageTest_TestLinkageJSFunctionIncoming_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LINKAGE_TEST_TEST_LINKAGE_JS_FUNCTION_INCOMING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LinkageTest_TestLinkageJSFunctionIncoming_Test_test_info_() {
-    *LinkageTest_TestLinkageJSFunctionIncoming_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_linkage_test_test_linkage_js_function_incoming_test_test_info() {
+    *LINKAGE_TEST_TEST_LINKAGE_JS_FUNCTION_INCOMING_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bbc5);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLinkageTestTestLinkageJSFunctionIncomingTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TestLinkageJSFunctionIncoming".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -547,129 +499,127 @@ pub unsafe fn start_LinkageTest_TestLinkageJSFunctionIncoming_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 76,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 76,
             ),
-            unique_ptr_bbc5::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LinkageTest_TestLinkageJSFunctionIncoming_Test>>(
-                    TestFactoryImpl::<LinkageTest_TestLinkageJSFunctionIncoming_Test>::internal_new_cfa51(),
-                );
+            UniquePtrLinkageTestTestLinkageJSFunctionIncomingTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LinkageTestTestLinkageJSFunctionIncomingTest>>(TestFactoryImplVtable::<LinkageTestTestLinkageJSFunctionIncomingTest>::new_linkage_test_test_linkage_js_function_incoming_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LinkageTest_TestLinkageJSFunctionIncoming_Test {
+pub static TEST_BODY_SOURCES: rt::Const<array<*const i8, 4>> = rt::Const::new(array::<*const i8, 4> {
+    __elems: [
+        c"(function() { })".as_ptr(),
+        c"(function(a) { })".as_ptr(),
+        c"(function(a,b) { })".as_ptr(),
+        c"(function(a,b,c) { })".as_ptr(),
+    ],
+});
+
+impl LinkageTestTestLinkageJSFunctionIncomingTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const LINKAGE_TEST_TEST_LINKAGE_JS_FUNCTION_INCOMING_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
-pub static LinkageTest_TestLinkageJSFunctionIncoming_Test_TestBody_sources: rt::Const<__Cr_array_b7f31<*const i8, 4>> =
-    rt::Const::new(__Cr_array_b7f31::<*const i8, 4> {
-        __elems_: [
-            c"(function() { })".as_ptr(),
-            c"(function(a) { })".as_ptr(),
-            c"(function(a,b) { })".as_ptr(),
-            c"(function(a,b,c) { })".as_ptr(),
-        ],
-    });
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LinkageTest_TestLinkageJSCall_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct LinkageTestTestLinkageJSFunctionIncomingTestVtable {
+    pub destroy: unsafe fn(*mut LinkageTestTestLinkageJSFunctionIncomingTest),
+    pub delete: unsafe fn(*mut LinkageTestTestLinkageJSFunctionIncomingTest),
+    pub set_up: unsafe fn(*mut LinkageTestTestLinkageJSFunctionIncomingTest),
+    pub tear_down: unsafe fn(*mut LinkageTestTestLinkageJSFunctionIncomingTest),
+    pub test_body: unsafe fn(*mut LinkageTestTestLinkageJSFunctionIncomingTest),
+    pub setup: unsafe fn(*mut LinkageTestTestLinkageJSFunctionIncomingTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LinkageTest_TestLinkageJSCall_Test_vtable {
-    pub destroy: unsafe fn(*mut LinkageTest_TestLinkageJSCall_Test),
-    pub delete: unsafe fn(*mut LinkageTest_TestLinkageJSCall_Test),
-    pub SetUp: unsafe fn(*mut LinkageTest_TestLinkageJSCall_Test),
-    pub TearDown: unsafe fn(*mut LinkageTest_TestLinkageJSCall_Test),
-    pub TestBody: unsafe fn(*mut LinkageTest_TestLinkageJSCall_Test),
-    pub Setup: unsafe fn(*mut LinkageTest_TestLinkageJSCall_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LinkageTest_TestLinkageJSCall_Test_VTABLE: rt::Const<(
-    rt::VTable<LinkageTest_TestLinkageJSCall_Test_vtable>,
+pub static LINKAGE_TEST_TEST_LINKAGE_JS_FUNCTION_INCOMING_TEST_VTABLE: rt::Const<(
+    rt::VTable<LinkageTestTestLinkageJSFunctionIncomingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LinkageTest_TestLinkageJSCall_Test_vtable {
-        destroy: LinkageTest_TestLinkageJSCall_Test::dtor,
+    slots: LinkageTestTestLinkageJSFunctionIncomingTestVtable {
+        destroy: LinkageTestTestLinkageJSFunctionIncomingTest::destroy,
         delete: |p0| unsafe {
-            LinkageTest_TestLinkageJSCall_Test::dtor(p0);
+            LinkageTestTestLinkageJSFunctionIncomingTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LinkageTest_TestLinkageJSCall_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LinkageTestTestLinkageJSFunctionIncomingTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LinkageTest_TestLinkageJSCall_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const LinkageTest_TestLinkageJSCall_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LinkageTestTestLinkageJSCallTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let function = Compile(
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            ),
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"a + c".as_ptr(),
-                __size_: 5,
+impl LinkageTestTestLinkageJSCallTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let function = compile(
+            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"a + c".as_ptr(),
+                __size: 5,
                 _of: std::marker::PhantomData,
             },
         );
-        let shared = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
-            JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()),
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            ),
+        let shared = Handle::<SharedFunctionInfo>::with_object(
+            JSFunction::shared(function.arrow().arrow()),
+            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
         );
-        rt::local!(info, OptimizedCompilationInfo);
-        OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
-            info,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            ),
-            shared,
-            function,
-            code_kind::TURBOFAN_JS,
+        rt::object!(
+            info = OptimizedCompilationInfo::construct_with_zone(
+                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                ),
+                WithInternalIsolateMixinTestWithContext::isolate(
+                    this as *const WithInternalIsolateMixinTestWithContext
+                ),
+                shared,
+                function,
+                CodeKind::TURBOFAN_JS
+            )
         );
-        let _info = rt::guard(info);
         // Test parameter counts from 0 to 10
         for param_count in rt::values(
-            __Cr_array_b7f31::<i32, 11>::begin_const(LinkageTest_TestLinkageJSCall_Test_TestBody_param_counts.p()).__i_,
-            __Cr_array_b7f31::<i32, 11>::end_const(LinkageTest_TestLinkageJSCall_Test_TestBody_param_counts.p()).__i_,
+            array::<i32, 11>::begin_const(PARAM_COUNTS.p()).__i,
+            array::<i32, 11>::end_const(PARAM_COUNTS.p()).__i,
         ) {
-            let call_descriptor = Linkage::GetJSCallDescriptor(
+            let call_descriptor = Linkage::get_js_call_descriptor(
                 OptimizedCompilationInfo::zone(info),
                 false,
                 param_count,
-                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823::<CallDescriptor>(
+                cmp_helper_ne_ptr_mutrtcvoid_2::<CallDescriptor>(
                     &raw mut gtest_ar,
                     c"call_descriptor".as_ptr(),
                     c"nullptr".as_ptr(),
@@ -679,137 +629,141 @@ impl LinkageTest_TestLinkageJSCall_Test {
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_3.p(),
-                            TestPartResult::kFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::FatalFailure,
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             109,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                     return;
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_i32_i32(
+                EqHelper::compare::<i32, i32>(
                     &raw mut gtest_ar,
                     c"param_count".as_ptr(),
                     c"static_cast<int>(call_descriptor->JSParameterCount())".as_ptr(),
                     &raw const param_count,
-                    &(CallDescriptor::JSParameterCount(call_descriptor) as i32),
+                    &(CallDescriptor::js_parameter_count(call_descriptor) as i32),
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_4, Message);
-                        rt::temp!(t_6, AssertHelper);
-                        Message::ctor(t_4.p());
-                        let a_5 = t_4.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_6.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             111,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_6.live(), a_5);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_i32_i32(
+                EqHelper::compare::<i32, i32>(
                     &raw mut gtest_ar,
                     c"1".as_ptr(),
                     c"static_cast<int>(call_descriptor->ReturnCount())".as_ptr(),
                     &1,
-                    &(CallDescriptor::ReturnCount(call_descriptor) as i32),
+                    &(CallDescriptor::return_count(call_descriptor) as i32),
                 );
-                let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_7, Message);
-                        rt::temp!(t_9, AssertHelper);
-                        Message::ctor(t_7.p());
-                        let a_8 = t_7.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_9.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             112,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_9.live(), a_8);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_Property_Flags_Property_u8(
+                EqHelper::compare::<OperatorProperty, Flags<OperatorProperty, u8>>(
                     &raw mut gtest_ar,
                     c"Operator::kNoProperties".as_ptr(),
                     c"call_descriptor->properties()".as_ptr(),
-                    &Operator::kNoProperties,
+                    &OperatorProperty::NoProperties,
                     &CallDescriptor::properties(call_descriptor),
                 );
-                let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_10, Message);
-                        rt::temp!(t_12, AssertHelper);
-                        Message::ctor(t_10.p());
-                        let a_11 = t_10.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_12.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             113,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_12.live(), a_11);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(CallDescriptor::IsJSFunctionCall(call_descriptor)),
-                    expected_result: true,
-                };
-                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(CallDescriptor::is_js_function_call(
+                            call_descriptor
+                        )),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_13, Message);
-                        rt::temp!(t_16, basic_string<i8>);
-                        rt::temp!(t_15, AssertHelper);
-                        Message::ctor(t_13.p());
-                        let a_14 = t_13.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_15.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                                __size_: 49,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                                __size: 49,
                                 _of: std::marker::PhantomData,
                             },
                             114,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_16.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"call_descriptor->IsJSFunctionCall()".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_16.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_15.live(), a_14);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
@@ -817,25 +771,25 @@ impl LinkageTest_TestLinkageJSCall_Test {
     }
 }
 
-pub static LinkageTest_TestLinkageJSCall_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LINKAGE_TEST_TEST_LINKAGE_JS_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LinkageTest_TestLinkageJSCall_Test_test_info_() {
-    *LinkageTest_TestLinkageJSCall_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_linkage_test_test_linkage_js_call_test_test_info() {
+    *LINKAGE_TEST_TEST_LINKAGE_JS_CALL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b6e2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLinkageTestTestLinkageJSCallTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TestLinkageJSCall".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -846,218 +800,215 @@ pub unsafe fn start_LinkageTest_TestLinkageJSCall_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 97,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 97,
             ),
-            unique_ptr_b6e2::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LinkageTest_TestLinkageJSCall_Test>>(TestFactoryImpl::<
-                    LinkageTest_TestLinkageJSCall_Test,
-                >::internal_new_7fa7a(
-                ));
+            UniquePtrLinkageTestTestLinkageJSCallTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LinkageTestTestLinkageJSCallTest>>(TestFactoryImplVtable::<LinkageTestTestLinkageJSCallTest>::new_linkage_test_test_linkage_js_call_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LinkageTest_TestLinkageJSCall_Test {
+/// Test parameter counts from 0 to 10
+pub static PARAM_COUNTS: rt::Const<array<i32, 11>> =
+    rt::Const::new(array::<i32, 11> { __elems: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+
+impl LinkageTestTestLinkageJSCallTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const LINKAGE_TEST_TEST_LINKAGE_JS_CALL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
-/// Test parameter counts from 0 to 10
-pub static LinkageTest_TestLinkageJSCall_Test_TestBody_param_counts: rt::Const<__Cr_array_b7f31<i32, 11>> =
-    rt::Const::new(__Cr_array_b7f31::<i32, 11> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LinkageTest_TestLinkageRuntimeCall_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct LinkageTestTestLinkageJSCallTestVtable {
+    pub destroy: unsafe fn(*mut LinkageTestTestLinkageJSCallTest),
+    pub delete: unsafe fn(*mut LinkageTestTestLinkageJSCallTest),
+    pub set_up: unsafe fn(*mut LinkageTestTestLinkageJSCallTest),
+    pub tear_down: unsafe fn(*mut LinkageTestTestLinkageJSCallTest),
+    pub test_body: unsafe fn(*mut LinkageTestTestLinkageJSCallTest),
+    pub setup: unsafe fn(*mut LinkageTestTestLinkageJSCallTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LinkageTest_TestLinkageRuntimeCall_Test_vtable {
-    pub destroy: unsafe fn(*mut LinkageTest_TestLinkageRuntimeCall_Test),
-    pub delete: unsafe fn(*mut LinkageTest_TestLinkageRuntimeCall_Test),
-    pub SetUp: unsafe fn(*mut LinkageTest_TestLinkageRuntimeCall_Test),
-    pub TearDown: unsafe fn(*mut LinkageTest_TestLinkageRuntimeCall_Test),
-    pub TestBody: unsafe fn(*mut LinkageTest_TestLinkageRuntimeCall_Test),
-    pub Setup: unsafe fn(*mut LinkageTest_TestLinkageRuntimeCall_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LinkageTest_TestLinkageRuntimeCall_Test_VTABLE: rt::Const<(
-    rt::VTable<LinkageTest_TestLinkageRuntimeCall_Test_vtable>,
+pub static LINKAGE_TEST_TEST_LINKAGE_JS_CALL_TEST_VTABLE: rt::Const<(
+    rt::VTable<LinkageTestTestLinkageJSCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LinkageTest_TestLinkageRuntimeCall_Test_vtable {
-        destroy: LinkageTest_TestLinkageRuntimeCall_Test::dtor,
+    slots: LinkageTestTestLinkageJSCallTestVtable {
+        destroy: LinkageTestTestLinkageJSCallTest::destroy,
         delete: |p0| unsafe {
-            LinkageTest_TestLinkageRuntimeCall_Test::dtor(p0);
+            LinkageTestTestLinkageJSCallTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LinkageTest_TestLinkageRuntimeCall_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LinkageTestTestLinkageJSCallTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LinkageTest_TestLinkageRuntimeCall_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const LinkageTest_TestLinkageRuntimeCall_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LinkageTestTestLinkageRuntimeCallTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl LinkageTestTestLinkageRuntimeCallTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // TODO(titzer): test linkage creation for outgoing runtime calls.
     }
 }
 
-pub static LinkageTest_TestLinkageRuntimeCall_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LINKAGE_TEST_TEST_LINKAGE_RUNTIME_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LinkageTest_TestLinkageRuntimeCall_Test_test_info_() {
-    *LinkageTest_TestLinkageRuntimeCall_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_0030);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"TestLinkageRuntimeCall".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        118,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithNativeContextAndZone(),
-                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+pub unsafe fn start_linkage_test_test_linkage_runtime_call_test_test_info() {
+    *LINKAGE_TEST_TEST_LINKAGE_RUNTIME_CALL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrLinkageTestTestLinkageRuntimeCallTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"TestLinkageRuntimeCall".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     118,
-                ),
-                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                    118,
-                ),
-                unique_ptr_0030::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LinkageTest_TestLinkageRuntimeCall_Test>>(
-                        TestFactoryImpl::<LinkageTest_TestLinkageRuntimeCall_Test>::internal_new_5bedc(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                118,
+            ),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                118,
+            ),
+            UniquePtrLinkageTestTestLinkageRuntimeCallTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LinkageTestTestLinkageRuntimeCallTest>>(TestFactoryImplVtable::<LinkageTestTestLinkageRuntimeCallTest>::new_linkage_test_test_linkage_runtime_call_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl LinkageTest_TestLinkageRuntimeCall_Test {
+impl LinkageTestTestLinkageRuntimeCallTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const LINKAGE_TEST_TEST_LINKAGE_RUNTIME_CALL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LinkageTest_TestLinkageStubCall_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct LinkageTestTestLinkageRuntimeCallTestVtable {
+    pub destroy: unsafe fn(*mut LinkageTestTestLinkageRuntimeCallTest),
+    pub delete: unsafe fn(*mut LinkageTestTestLinkageRuntimeCallTest),
+    pub set_up: unsafe fn(*mut LinkageTestTestLinkageRuntimeCallTest),
+    pub tear_down: unsafe fn(*mut LinkageTestTestLinkageRuntimeCallTest),
+    pub test_body: unsafe fn(*mut LinkageTestTestLinkageRuntimeCallTest),
+    pub setup: unsafe fn(*mut LinkageTestTestLinkageRuntimeCallTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LinkageTest_TestLinkageStubCall_Test_vtable {
-    pub destroy: unsafe fn(*mut LinkageTest_TestLinkageStubCall_Test),
-    pub delete: unsafe fn(*mut LinkageTest_TestLinkageStubCall_Test),
-    pub SetUp: unsafe fn(*mut LinkageTest_TestLinkageStubCall_Test),
-    pub TearDown: unsafe fn(*mut LinkageTest_TestLinkageStubCall_Test),
-    pub TestBody: unsafe fn(*mut LinkageTest_TestLinkageStubCall_Test),
-    pub Setup: unsafe fn(*mut LinkageTest_TestLinkageStubCall_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LinkageTest_TestLinkageStubCall_Test_VTABLE: rt::Const<(
-    rt::VTable<LinkageTest_TestLinkageStubCall_Test_vtable>,
+pub static LINKAGE_TEST_TEST_LINKAGE_RUNTIME_CALL_TEST_VTABLE: rt::Const<(
+    rt::VTable<LinkageTestTestLinkageRuntimeCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LinkageTest_TestLinkageStubCall_Test_vtable {
-        destroy: LinkageTest_TestLinkageStubCall_Test::dtor,
+    slots: LinkageTestTestLinkageRuntimeCallTestVtable {
+        destroy: LinkageTestTestLinkageRuntimeCallTest::destroy,
         delete: |p0| unsafe {
-            LinkageTest_TestLinkageStubCall_Test::dtor(p0);
+            LinkageTestTestLinkageRuntimeCallTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LinkageTest_TestLinkageStubCall_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LinkageTestTestLinkageRuntimeCallTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LinkageTest_TestLinkageStubCall_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const LinkageTest_TestLinkageStubCall_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LinkageTestTestLinkageStubCallTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl LinkageTestTestLinkageStubCallTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // TODO(bbudge) Add tests for FP registers.
-        let isolate_ptr = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, crate::src::execution::isolate::Isolate::allocator(isolate_ptr), c"TestBody".as_ptr());
-        let _zone = rt::guard(zone);
+        let isolate_ptr =
+            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext);
+        rt::object!(zone = Zone::construct(isolate::Isolate::allocator(isolate_ptr), c"TestBody".as_ptr()));
         let callable = Builtins::CallableFor(isolate_ptr, builtin::ToNumber);
-        rt::local!(info, OptimizedCompilationInfo);
-        OptimizedCompilationInfo::ctor(
-            info,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"test".as_ptr(),
-                __size_: 4,
-                _of: std::marker::PhantomData,
-            },
-            zone,
-            code_kind::FOR_TESTING,
-            builtin::NoBuiltinId,
+        rt::object!(
+            info = OptimizedCompilationInfo::construct(
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"test".as_ptr(),
+                    __size: 4,
+                    _of: std::marker::PhantomData
+                },
+                zone,
+                CodeKind::FOR_TESTING,
+                builtin::NoBuiltinId
+            )
         );
-        let _info = rt::guard(info);
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &callable.descriptor(),
             0,
-            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823::<CallDescriptor>(
+            cmp_helper_ne_ptr_mutrtcvoid_2::<CallDescriptor>(
                 &raw mut gtest_ar,
                 c"call_descriptor".as_ptr(),
                 c"nullptr".as_ptr(),
@@ -1067,191 +1018,193 @@ impl LinkageTest_TestLinkageStubCall_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         131,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"static_cast<int>(call_descriptor->ParameterSlotCount())".as_ptr(),
                 &0,
-                &(CallDescriptor::ParameterSlotCount(call_descriptor) as i32),
+                &(CallDescriptor::parameter_slot_count(call_descriptor) as i32),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         132,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"static_cast<int>(call_descriptor->ReturnCount())".as_ptr(),
                 &1,
-                &(CallDescriptor::ReturnCount(call_descriptor) as i32),
+                &(CallDescriptor::return_count(call_descriptor) as i32),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         133,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Property_Flags_Property_u8(
+            EqHelper::compare::<OperatorProperty, Flags<OperatorProperty, u8>>(
                 &raw mut gtest_ar,
                 c"Operator::kNoProperties".as_ptr(),
                 c"call_descriptor->properties()".as_ptr(),
-                &Operator::kNoProperties,
+                &OperatorProperty::NoProperties,
                 &CallDescriptor::properties(call_descriptor),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         134,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(CallDescriptor::IsJSFunctionCall(call_descriptor)),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CallDescriptor::is_js_function_call(call_descriptor)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                            __size_: 49,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                            __size: 49,
                             _of: std::marker::PhantomData,
                         },
                         135,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"call_descriptor->IsJSFunctionCall()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_MachineType_MachineType(
+            EqHelper::compare::<MachineType, MachineType>(
                 &raw mut gtest_ar,
                 c"call_descriptor->GetParameterType(0)".as_ptr(),
                 c"MachineType::AnyTagged()".as_ptr(),
-                &CallDescriptor::GetParameterType(call_descriptor, 0),
+                &CallDescriptor::get_parameter_type(call_descriptor, 0),
                 &MachineType::AnyTagged(),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         137,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_MachineType_MachineType(
+            EqHelper::compare::<MachineType, MachineType>(
                 &raw mut gtest_ar,
                 c"call_descriptor->GetReturnType(0)".as_ptr(),
                 c"MachineType::AnyTagged()".as_ptr(),
-                &CallDescriptor::GetReturnType(call_descriptor, 0),
+                &CallDescriptor::get_return_type(call_descriptor, 0),
                 &MachineType::AnyTagged(),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_22.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         138,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_22.live(), a_21);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -1259,25 +1212,25 @@ impl LinkageTest_TestLinkageStubCall_Test {
     }
 }
 
-pub static LinkageTest_TestLinkageStubCall_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LINKAGE_TEST_TEST_LINKAGE_STUB_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LinkageTest_TestLinkageStubCall_Test_test_info_() {
-    *LinkageTest_TestLinkageStubCall_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_linkage_test_test_linkage_stub_call_test_test_info() {
+    *LINKAGE_TEST_TEST_LINKAGE_STUB_CALL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5b8b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLinkageTestTestLinkageStubCallTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TestLinkageStubCall".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1288,110 +1241,105 @@ pub unsafe fn start_LinkageTest_TestLinkageStubCall_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 122,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                 122,
             ),
-            unique_ptr_5b8b::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<LinkageTest_TestLinkageStubCall_Test>>(TestFactoryImpl::<
-                        LinkageTest_TestLinkageStubCall_Test,
-                    >::internal_new_1c049(
-                    ));
+            UniquePtrLinkageTestTestLinkageStubCallTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LinkageTestTestLinkageStubCallTest>>(TestFactoryImplVtable::<LinkageTestTestLinkageStubCallTest>::new_linkage_test_test_linkage_stub_call_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LinkageTest_TestLinkageStubCall_Test {
+impl LinkageTestTestLinkageStubCallTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const LINKAGE_TEST_TEST_LINKAGE_STUB_CALL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LinkageTest_TestFPLinkageStubCall_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct LinkageTestTestLinkageStubCallTestVtable {
+    pub destroy: unsafe fn(*mut LinkageTestTestLinkageStubCallTest),
+    pub delete: unsafe fn(*mut LinkageTestTestLinkageStubCallTest),
+    pub set_up: unsafe fn(*mut LinkageTestTestLinkageStubCallTest),
+    pub tear_down: unsafe fn(*mut LinkageTestTestLinkageStubCallTest),
+    pub test_body: unsafe fn(*mut LinkageTestTestLinkageStubCallTest),
+    pub setup: unsafe fn(*mut LinkageTestTestLinkageStubCallTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LinkageTest_TestFPLinkageStubCall_Test_vtable {
-    pub destroy: unsafe fn(*mut LinkageTest_TestFPLinkageStubCall_Test),
-    pub delete: unsafe fn(*mut LinkageTest_TestFPLinkageStubCall_Test),
-    pub SetUp: unsafe fn(*mut LinkageTest_TestFPLinkageStubCall_Test),
-    pub TearDown: unsafe fn(*mut LinkageTest_TestFPLinkageStubCall_Test),
-    pub TestBody: unsafe fn(*mut LinkageTest_TestFPLinkageStubCall_Test),
-    pub Setup: unsafe fn(*mut LinkageTest_TestFPLinkageStubCall_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LinkageTest_TestFPLinkageStubCall_Test_VTABLE: rt::Const<(
-    rt::VTable<LinkageTest_TestFPLinkageStubCall_Test_vtable>,
+pub static LINKAGE_TEST_TEST_LINKAGE_STUB_CALL_TEST_VTABLE: rt::Const<(
+    rt::VTable<LinkageTestTestLinkageStubCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LinkageTest_TestFPLinkageStubCall_Test_vtable {
-        destroy: LinkageTest_TestFPLinkageStubCall_Test::dtor,
+    slots: LinkageTestTestLinkageStubCallTestVtable {
+        destroy: LinkageTestTestLinkageStubCallTest::destroy,
         delete: |p0| unsafe {
-            LinkageTest_TestFPLinkageStubCall_Test::dtor(p0);
+            LinkageTestTestLinkageStubCallTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LinkageTest_TestFPLinkageStubCall_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LinkageTestTestLinkageStubCallTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LinkageTest_TestFPLinkageStubCall_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const LinkageTest_TestFPLinkageStubCall_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LinkageTestTestFPLinkageStubCallTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate_ptr = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, crate::src::execution::isolate::Isolate::allocator(isolate_ptr), c"TestBody".as_ptr());
-        let _zone = rt::guard(zone);
+impl LinkageTestTestFPLinkageStubCallTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate_ptr =
+            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext);
+        rt::object!(zone = Zone::construct(isolate::Isolate::allocator(isolate_ptr), c"TestBody".as_ptr()));
         let callable = Builtins::CallableFor(isolate_ptr, builtin::WasmFloat64ToNumber);
-        rt::local!(info, OptimizedCompilationInfo);
-        OptimizedCompilationInfo::ctor(
-            info,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"test".as_ptr(),
-                __size_: 4,
-                _of: std::marker::PhantomData,
-            },
-            zone,
-            code_kind::FOR_TESTING,
-            builtin::NoBuiltinId,
+        rt::object!(
+            info = OptimizedCompilationInfo::construct(
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"test".as_ptr(),
+                    __size: 4,
+                    _of: std::marker::PhantomData
+                },
+                zone,
+                CodeKind::FOR_TESTING,
+                builtin::NoBuiltinId
+            )
         );
-        let _info = rt::guard(info);
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &callable.descriptor(),
             0,
-            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823::<CallDescriptor>(
+            cmp_helper_ne_ptr_mutrtcvoid_2::<CallDescriptor>(
                 &raw mut gtest_ar,
                 c"call_descriptor".as_ptr(),
                 c"nullptr".as_ptr(),
@@ -1401,381 +1349,424 @@ impl LinkageTest_TestFPLinkageStubCall_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         152,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"static_cast<int>(call_descriptor->ParameterSlotCount())".as_ptr(),
                 &0,
-                &(CallDescriptor::ParameterSlotCount(call_descriptor) as i32),
+                &(CallDescriptor::parameter_slot_count(call_descriptor) as i32),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         153,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"static_cast<int>(call_descriptor->ParameterCount())".as_ptr(),
                 &1,
-                &(CallDescriptor::ParameterCount(call_descriptor) as i32),
+                &(CallDescriptor::parameter_count(call_descriptor) as i32),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         154,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"static_cast<int>(call_descriptor->ReturnCount())".as_ptr(),
                 &1,
-                &(CallDescriptor::ReturnCount(call_descriptor) as i32),
+                &(CallDescriptor::return_count(call_descriptor) as i32),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         155,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Property_Flags_Property_u8(
+            EqHelper::compare::<OperatorProperty, Flags<OperatorProperty, u8>>(
                 &raw mut gtest_ar,
                 c"Operator::kNoProperties".as_ptr(),
                 c"call_descriptor->properties()".as_ptr(),
-                &Operator::kNoProperties,
+                &OperatorProperty::NoProperties,
                 &CallDescriptor::properties(call_descriptor),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         156,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(CallDescriptor::IsJSFunctionCall(call_descriptor)),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CallDescriptor::is_js_function_call(call_descriptor)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_19, basic_string<i8>);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                            __size_: 49,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                            __size: 49,
                             _of: std::marker::PhantomData,
                         },
                         157,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_19.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"call_descriptor->IsJSFunctionCall()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_19.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_MachineType_MachineType(
+            EqHelper::compare::<MachineType, MachineType>(
                 &raw mut gtest_ar,
                 c"call_descriptor->GetInputType(1)".as_ptr(),
                 c"MachineType::Float64()".as_ptr(),
-                &CallDescriptor::GetInputType(call_descriptor, 1),
+                &CallDescriptor::get_input_type(call_descriptor, 1),
                 &MachineType::Float64(),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_22.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         159,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_22.live(), a_21);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    CallDescriptor::GetInputLocation(call_descriptor, 1).IsRegister(),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        CallDescriptor::get_input_location(call_descriptor, 1).is_register()
+                    ),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_23, Message);
-                    rt::temp!(t_26, basic_string<i8>);
-                    rt::temp!(t_25, AssertHelper);
-                    Message::ctor(t_23.p());
-                    let a_24 = t_23.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_25.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                            __size_: 49,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                            __size: 49,
                             _of: std::marker::PhantomData,
                         },
                         160,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_26.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"call_descriptor->GetInputLocation(1).IsRegister()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_26.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_25.live(), a_24);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_MachineType_MachineType(
+            EqHelper::compare::<MachineType, MachineType>(
                 &raw mut gtest_ar,
                 c"call_descriptor->GetReturnType(0)".as_ptr(),
                 c"MachineType::AnyTagged()".as_ptr(),
-                &CallDescriptor::GetReturnType(call_descriptor, 0),
+                &CallDescriptor::get_return_type(call_descriptor, 0),
                 &MachineType::AnyTagged(),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_27, Message);
-                    rt::temp!(t_29, AssertHelper);
-                    Message::ctor(t_27.p());
-                    let a_28 = t_27.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_29.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         161,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_29.live(), a_28);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    CallDescriptor::GetReturnLocation(call_descriptor, 0).IsRegister(),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        CallDescriptor::get_return_location(call_descriptor, 0).is_register()
+                    ),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_30, Message);
-                    rt::temp!(t_33, basic_string<i8>);
-                    rt::temp!(t_32, AssertHelper);
-                    Message::ctor(t_30.p());
-                    let a_31 = t_30.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_32.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                            __size_: 49,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                            __size: 49,
                             _of: std::marker::PhantomData,
                         },
                         162,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_33.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"call_descriptor->GetReturnLocation(0).IsRegister()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_33.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_32.live(), a_31);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i32_i8_i8_ptr_i8_ptr_i32_ref_i8_ref_1415_128fc(
+            EqHelper::compare_i32(
                 &raw mut gtest_ar,
                 c"call_descriptor->GetReturnLocation(0).GetLocation()".as_ptr(),
                 c"kReturnRegister0.code()".as_ptr(),
-                &CallDescriptor::GetReturnLocation(call_descriptor, 0).GetLocation(),
-                &kReturnRegister0.base.code(),
+                &CallDescriptor::get_return_location(call_descriptor, 0).get_location(),
+                &RETURN_REGISTER0.base.code(),
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
                         164,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static LinkageTest_TestFPLinkageStubCall_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LINKAGE_TEST_TEST_FP_LINKAGE_STUB_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LinkageTest_TestFPLinkageStubCall_Test_test_info_() {
-    *LinkageTest_TestFPLinkageStubCall_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_ed8e);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"TestFPLinkageStubCall".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        143,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithNativeContextAndZone(),
-                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+pub unsafe fn start_linkage_test_test_fp_linkage_stub_call_test_test_info() {
+    *LINKAGE_TEST_TEST_FP_LINKAGE_STUB_CALL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrLinkageTestTestFPLinkageStubCallTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LinkageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"TestFPLinkageStubCall".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     143,
-                ),
-                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
-                    143,
-                ),
-                unique_ptr_ed8e::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LinkageTest_TestFPLinkageStubCall_Test>>(
-                        TestFactoryImpl::<LinkageTest_TestFPLinkageStubCall_Test>::internal_new_3e235(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                143,
+            ),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/linkage-unittest.cc".as_ptr(),
+                143,
+            ),
+            UniquePtrLinkageTestTestFPLinkageStubCallTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LinkageTestTestFPLinkageStubCallTest>>(TestFactoryImplVtable::<LinkageTestTestFPLinkageStubCallTest>::new_linkage_test_test_fp_linkage_stub_call_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl LinkageTest_TestFPLinkageStubCall_Test {
+impl LinkageTestTestFPLinkageStubCallTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const LINKAGE_TEST_TEST_FP_LINKAGE_STUB_CALL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LinkageTestTestFPLinkageStubCallTestVtable {
+    pub destroy: unsafe fn(*mut LinkageTestTestFPLinkageStubCallTest),
+    pub delete: unsafe fn(*mut LinkageTestTestFPLinkageStubCallTest),
+    pub set_up: unsafe fn(*mut LinkageTestTestFPLinkageStubCallTest),
+    pub tear_down: unsafe fn(*mut LinkageTestTestFPLinkageStubCallTest),
+    pub test_body: unsafe fn(*mut LinkageTestTestFPLinkageStubCallTest),
+    pub setup: unsafe fn(*mut LinkageTestTestFPLinkageStubCallTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static LINKAGE_TEST_TEST_FP_LINKAGE_STUB_CALL_TEST_VTABLE: rt::Const<(
+    rt::VTable<LinkageTestTestFPLinkageStubCallTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: LinkageTestTestFPLinkageStubCallTestVtable {
+        destroy: LinkageTestTestFPLinkageStubCallTest::destroy,
+        delete: |p0| unsafe {
+            LinkageTestTestFPLinkageStubCallTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LinkageTestTestFPLinkageStubCallTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

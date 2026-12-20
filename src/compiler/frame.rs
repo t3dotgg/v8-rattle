@@ -6,84 +6,10 @@
 // From src/compiler/frame.cc, src/compiler/frame.h
 
 use crate::src::codegen::aligned_slot_allocator::AlignedSlotAllocator;
-use crate::src::common::globals::{kElidedFrameSlots, kSystemPointerSize};
-use crate::src::execution::frame_constants::{CommonFrameConstants, FrameSlotToFPOffset};
+use crate::src::common::globals::{ELIDED_FRAME_SLOTS, SYSTEM_POINTER_SIZE};
+use crate::src::execution::frame_constants::{CommonFrameConstants, frame_slot_to_fp_offset};
 use crate::src::utils::bit_vector::{BitVector, GrowableBitVector};
 use crate::src::zone::zone::Zone;
-
-impl Frame {
-    pub unsafe fn ctor(this: *mut Self, fixed_frame_size_in_slots: i32, zone: *mut Zone) {
-        (*this).fixed_slot_count_ = fixed_frame_size_in_slots;
-        (*this).spill_slot_count_ = 0;
-        (*this).return_slot_count_ = 0;
-        (*this).slot_allocator_ = AlignedSlotAllocator::new();
-        (*this).allocated_registers_ = std::ptr::null_mut::<BitVector>();
-        (*this).allocated_double_registers_ = std::ptr::null_mut::<BitVector>();
-        (*this).zone_ = zone;
-        GrowableBitVector::ctor(&raw mut (*this).tagged_slots_bits_);
-        (*this).invalidates_sp_ = false;
-        AlignedSlotAllocator::AllocateUnaligned(&raw mut (*this).slot_allocator_, fixed_frame_size_in_slots);
-    }
-
-    pub unsafe fn AlignFrame(this: *mut Self, alignment: i32) {
-        // In the calculations below we assume that alignment is a power of 2.
-        let alignment_in_slots = AlignedSlotAllocator::NumSlotsForWidth(alignment);
-        // We have to align return slots separately, because they are claimed
-        // separately on the stack.
-        let mask = alignment_in_slots.wrapping_sub(1);
-        let return_delta = alignment_in_slots.wrapping_sub((*this).return_slot_count_ & mask);
-        if return_delta != alignment_in_slots {
-            (*this).return_slot_count_ = (*this).return_slot_count_.wrapping_add(return_delta);
-        }
-        let delta = alignment_in_slots.wrapping_sub((*this).slot_allocator_.Size() & mask);
-        if delta != alignment_in_slots {
-            AlignedSlotAllocator::Align(&raw mut (*this).slot_allocator_, alignment_in_slots);
-            if (*this).spill_slot_count_ != 0 {
-                (*this).spill_slot_count_ = (*this).spill_slot_count_.wrapping_add(delta);
-            }
-        }
-    }
-}
-
-impl FrameAccessState {
-    pub unsafe fn MarkHasFrame(this: *mut Self, state: bool) {
-        (*this).has_frame_ = state;
-        Self::SetFrameAccessToDefault(this);
-    }
-
-    pub unsafe fn SetFrameAccessToDefault(this: *mut Self) {
-        if Self::has_frame(this) {
-            Self::SetFrameAccessToFP(this);
-        } else {
-            Self::SetFrameAccessToSP(this);
-        }
-    }
-
-    /// Get the frame offset for a given spill slot. The location depends on the
-    /// calling convention and the specific frame layout, and may thus be
-    /// architecture-specific. Negative spill slots indicate arguments on the
-    /// caller's frame.
-    pub unsafe fn GetFrameOffset(this: *const Self, spill_slot: i32) -> FrameOffset {
-        let frame_offset = FrameSlotToFPOffset(spill_slot);
-        if Self::access_frame_with_fp(this) && spill_slot < Frame::GetTotalFrameSlotCount((*this).frame_) {
-            FrameOffset::FromFramePointer(frame_offset)
-        } else {
-            // Either there is no frame (or we are accessing relative to SP), or this is
-            // a temporary stack slot pushed below the frame (e.g., by GapResolver).
-            // Temporary stack slots must always be addressed relative to SP because SP
-            // may have been dynamically adjusted (e.g., aligned by PrepareCallCFunction
-            // or switched by SetStackPointer), in which case FP-relative addressing
-            // would not reach the pushed slot.
-            let sp_offset = frame_offset.wrapping_add(Self::GetSPToFPOffset(this));
-            FrameOffset::FromStackPointer(sp_offset)
-        }
-    }
-
-    pub unsafe fn GetSPSlotCount(this: *const Self) -> i32 {
-        (if Self::has_frame(this) { Frame::GetTotalFrameSlotCount((*this).frame_) } else { kElidedFrameSlots })
-            .wrapping_add(Self::sp_delta(this))
-    }
-}
 
 /// Collects the spill slot and other frame slot requirements for a compiled
 /// function. Frames are usually populated by the register allocator and are used
@@ -111,7 +37,7 @@ impl FrameAccessState {
 ///
 /// The frame region immediately below the fixed header contains spill slots
 /// starting at slot 4 for JSFunctions.  The callee-saved frame region below that
-/// starts at 4+spill_slot_count_.  Callee stack slots correspond to
+/// starts at 4+spill_slot_count.  Callee stack slots correspond to
 /// parameters that are accessible through negative slot ids.
 ///
 /// Every slot of a caller or callee frame is accessible by the register
@@ -160,104 +86,104 @@ impl FrameAccessState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Frame {
-    pub fixed_slot_count_: i32,
-    pub spill_slot_count_: i32,
+    pub fixed_slot_count: i32,
+    pub spill_slot_count: i32,
     /// Account for return slots separately. Conceptually, they follow all
     /// allocated spill slots.
-    pub return_slot_count_: i32,
-    pub slot_allocator_: AlignedSlotAllocator,
-    pub allocated_registers_: *mut BitVector,
-    pub allocated_double_registers_: *mut BitVector,
-    pub zone_: *mut Zone,
-    pub tagged_slots_bits_: GrowableBitVector,
-    pub invalidates_sp_: bool,
+    pub return_slot_count: i32,
+    pub slot_allocator: AlignedSlotAllocator,
+    pub allocated_registers: *mut BitVector,
+    pub allocated_double_registers: *mut BitVector,
+    pub zone: *mut Zone,
+    pub tagged_slots_bits: GrowableBitVector,
+    pub invalidates_sp: bool,
 }
 
 impl Frame {
     #[inline]
-    pub unsafe fn GetTotalFrameSlotCount(this: *const Self) -> i32 {
-        (*this).slot_allocator_.Size().wrapping_add((*this).return_slot_count_)
+    pub unsafe fn get_total_frame_slot_count(this: *const Self) -> i32 {
+        (*this).slot_allocator.size().wrapping_add((*this).return_slot_count)
     }
 
     #[inline]
-    pub unsafe fn GetFixedSlotCount(this: *const Self) -> i32 { (*this).fixed_slot_count_ }
+    pub unsafe fn get_fixed_slot_count(this: *const Self) -> i32 { (*this).fixed_slot_count }
 
     #[inline]
-    pub unsafe fn GetSpillSlotCount(this: *const Self) -> i32 { (*this).spill_slot_count_ }
+    pub unsafe fn get_spill_slot_count(this: *const Self) -> i32 { (*this).spill_slot_count }
 
     #[inline]
-    pub unsafe fn GetReturnSlotCount(this: *const Self) -> i32 { (*this).return_slot_count_ }
+    pub unsafe fn get_return_slot_count(this: *const Self) -> i32 { (*this).return_slot_count }
 
     #[inline]
-    pub unsafe fn SetAllocatedRegisters(this: *mut Self, regs: *mut BitVector) { (*this).allocated_registers_ = regs; }
+    pub unsafe fn set_allocated_registers(this: *mut Self, regs: *mut BitVector) { (*this).allocated_registers = regs; }
 
     #[inline]
-    pub unsafe fn SetAllocatedDoubleRegisters(this: *mut Self, regs: *mut BitVector) {
-        (*this).allocated_double_registers_ = regs;
+    pub unsafe fn set_allocated_double_registers(this: *mut Self, regs: *mut BitVector) {
+        (*this).allocated_double_registers = regs;
     }
 
     #[inline]
-    pub unsafe fn DidAllocateDoubleRegisters(this: *const Self) -> bool {
-        !BitVector::IsEmpty((*this).allocated_double_registers_)
+    pub unsafe fn did_allocate_double_registers(this: *const Self) -> bool {
+        !BitVector::is_empty((*this).allocated_double_registers)
     }
 
     #[inline]
-    pub unsafe fn AlignSavedCalleeRegisterSlots(this: *mut Self, alignment: i32) {
-        let alignment_in_slots = AlignedSlotAllocator::NumSlotsForWidth(alignment);
-        let padding = AlignedSlotAllocator::Align(&raw mut (*this).slot_allocator_, alignment_in_slots);
-        (*this).spill_slot_count_ = (*this).spill_slot_count_.wrapping_add(padding);
+    pub unsafe fn align_saved_callee_register_slots(this: *mut Self, alignment: i32) {
+        let alignment_in_slots = AlignedSlotAllocator::num_slots_for_width(alignment);
+        let padding = AlignedSlotAllocator::align(&raw mut (*this).slot_allocator, alignment_in_slots);
+        (*this).spill_slot_count = (*this).spill_slot_count.wrapping_add(padding);
     }
 
     #[inline]
-    pub unsafe fn AllocateSavedCalleeRegisterSlots(this: *mut Self, count: i32) {
-        AlignedSlotAllocator::AllocateUnaligned(&raw mut (*this).slot_allocator_, count);
+    pub unsafe fn allocate_saved_callee_register_slots(this: *mut Self, count: i32) {
+        AlignedSlotAllocator::allocate_unaligned(&raw mut (*this).slot_allocator, count);
     }
 
     #[inline]
-    pub unsafe fn AllocateSpillSlot(this: *mut Self, width: i32, alignment: i32, is_tagged: bool) -> i32 {
+    pub unsafe fn allocate_spill_slot(this: *mut Self, width: i32, alignment: i32, is_tagged: bool) -> i32 {
         // Never allocate spill slots after the callee-saved slots are defined.
-        let actual_width = width.max(AlignedSlotAllocator::kSlotSize);
-        let actual_alignment = alignment.max(AlignedSlotAllocator::kSlotSize);
-        let slots = AlignedSlotAllocator::NumSlotsForWidth(actual_width);
-        let old_end = (*this).slot_allocator_.Size();
+        let actual_width = width.max(AlignedSlotAllocator::SLOT_SIZE);
+        let actual_alignment = alignment.max(AlignedSlotAllocator::SLOT_SIZE);
+        let slots = AlignedSlotAllocator::num_slots_for_width(actual_width);
+        let old_end = (*this).slot_allocator.size();
         let slot: i32 = if actual_width == actual_alignment {
             // Simple allocation, alignment equal to width.
-            AlignedSlotAllocator::Allocate(&raw mut (*this).slot_allocator_, slots)
+            AlignedSlotAllocator::allocate(&raw mut (*this).slot_allocator, slots)
         } else {
             // Complex allocation, alignment different from width.
-            if actual_alignment > AlignedSlotAllocator::kSlotSize {
+            if actual_alignment > AlignedSlotAllocator::SLOT_SIZE {
                 // Alignment required.
-                let alignment_in_slots = AlignedSlotAllocator::NumSlotsForWidth(actual_alignment);
-                AlignedSlotAllocator::Align(&raw mut (*this).slot_allocator_, alignment_in_slots);
+                let alignment_in_slots = AlignedSlotAllocator::num_slots_for_width(actual_alignment);
+                AlignedSlotAllocator::align(&raw mut (*this).slot_allocator, alignment_in_slots);
             }
-            AlignedSlotAllocator::AllocateUnaligned(&raw mut (*this).slot_allocator_, slots)
+            AlignedSlotAllocator::allocate_unaligned(&raw mut (*this).slot_allocator, slots)
         };
-        let end = (*this).slot_allocator_.Size();
-        (*this).spill_slot_count_ = (*this).spill_slot_count_.wrapping_add(end.wrapping_sub(old_end));
+        let end = (*this).slot_allocator.size();
+        (*this).spill_slot_count = (*this).spill_slot_count.wrapping_add(end.wrapping_sub(old_end));
         let result_slot = slot.wrapping_add(slots).wrapping_sub(1);
         if is_tagged {
-            GrowableBitVector::Add(&raw mut (*this).tagged_slots_bits_, result_slot, (*this).zone_);
+            GrowableBitVector::add(&raw mut (*this).tagged_slots_bits, result_slot, (*this).zone);
         }
         result_slot
     }
 
     #[inline]
-    pub unsafe fn EnsureReturnSlots(this: *mut Self, count: i32) {
-        (*this).return_slot_count_ = (*this).return_slot_count_.max(count);
+    pub unsafe fn ensure_return_slots(this: *mut Self, count: i32) {
+        (*this).return_slot_count = (*this).return_slot_count.max(count);
     }
 
     #[inline]
-    pub unsafe fn ReserveSpillSlots(this: *mut Self, slot_count: usize) -> i32 {
-        (*this).spill_slot_count_ = (*this).spill_slot_count_.wrapping_add(slot_count as i32);
-        AlignedSlotAllocator::AllocateUnaligned(&raw mut (*this).slot_allocator_, slot_count as i32);
-        (*this).slot_allocator_.Size().wrapping_sub(1)
+    pub unsafe fn reserve_spill_slots(this: *mut Self, slot_count: usize) -> i32 {
+        (*this).spill_slot_count = (*this).spill_slot_count.wrapping_add(slot_count as i32);
+        AlignedSlotAllocator::allocate_unaligned(&raw mut (*this).slot_allocator, slot_count as i32);
+        (*this).slot_allocator.size().wrapping_sub(1)
     }
 
     #[inline]
-    pub unsafe fn tagged_slots(this: *const Self) -> *const GrowableBitVector { &raw const (*this).tagged_slots_bits_ }
+    pub unsafe fn tagged_slots(this: *const Self) -> *const GrowableBitVector { &raw const (*this).tagged_slots_bits }
 
     #[inline]
-    pub unsafe fn set_invalidates_sp(this: *mut Self) { (*this).invalidates_sp_ = true; }
+    pub unsafe fn set_invalidates_sp(this: *mut Self) { (*this).invalidates_sp = true; }
 }
 
 /// Represents an offset from either the stack pointer or frame pointer.
@@ -265,28 +191,28 @@ impl Frame {
 #[derive(Clone, Copy)]
 pub struct FrameOffset {
     /// Encodes SP or FP in the low order bit.
-    pub offset_: i32,
+    pub offset: i32,
 }
 
 impl FrameOffset {
     #[inline]
-    pub unsafe fn from_stack_pointer(this: *mut Self) -> bool { ((*this).offset_ & 1) == Self::kFromSp }
+    pub unsafe fn from_stack_pointer(this: *mut Self) -> bool { ((*this).offset & 1) == Self::FROM_SP }
 
     #[inline]
-    pub unsafe fn offset(this: *mut Self) -> i32 { (*this).offset_ & !1 }
+    pub unsafe fn offset(this: *mut Self) -> i32 { (*this).offset & !1 }
 
     #[inline]
-    pub unsafe fn FromStackPointer(offset: i32) -> Self { Self::new(offset | Self::kFromSp) }
+    pub unsafe fn from_stack_pointer_with_offset(offset: i32) -> Self { Self::new(offset | Self::FROM_SP) }
 
     #[inline]
-    pub unsafe fn FromFramePointer(offset: i32) -> Self { Self::new(offset | Self::kFromFp) }
+    pub unsafe fn from_frame_pointer(offset: i32) -> Self { Self::new(offset | Self::FROM_FP) }
 
     #[inline]
-    pub unsafe fn new(offset: i32) -> Self { Self { offset_: offset } }
+    pub unsafe fn new(offset: i32) -> Self { Self { offset } }
 
-    pub const kFromSp: i32 = 1;
+    pub const FROM_SP: i32 = 1;
 
-    pub const kFromFp: i32 = 0;
+    pub const FROM_FP: i32 = 0;
 }
 
 /// Encapsulates the mutable state maintained during code generation about the
@@ -294,56 +220,133 @@ impl FrameOffset {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameAccessState {
-    pub frame_: *const Frame,
-    pub access_frame_with_fp_: bool,
-    pub sp_delta_: i32,
-    pub has_frame_: bool,
+    pub frame: *const Frame,
+    pub access_frame_with_fp: bool,
+    pub sp_delta: i32,
+    pub has_frame: bool,
 }
 
 impl FrameAccessState {
     #[inline]
     pub unsafe fn new(frame: *const Frame) -> Self {
-        Self { frame_: frame, access_frame_with_fp_: false, sp_delta_: 0, has_frame_: false }
+        Self { frame, access_frame_with_fp: false, sp_delta: 0, has_frame: false }
     }
 
     #[inline]
-    pub unsafe fn frame(this: *const Self) -> *const Frame { (*this).frame_ }
+    pub unsafe fn frame(this: *const Self) -> *const Frame { (*this).frame }
 
     #[inline]
-    pub unsafe fn sp_delta(this: *const Self) -> i32 { (*this).sp_delta_ }
+    pub unsafe fn sp_delta(this: *const Self) -> i32 { (*this).sp_delta }
 
     #[inline]
-    pub unsafe fn ClearSPDelta(this: *mut Self) { (*this).sp_delta_ = 0; }
+    pub unsafe fn clear_sp_delta(this: *mut Self) { (*this).sp_delta = 0; }
 
     #[inline]
-    pub unsafe fn IncreaseSPDelta(this: *mut Self, amount: i32) {
-        (*this).sp_delta_ = (*this).sp_delta_.wrapping_add(amount);
+    pub unsafe fn increase_sp_delta(this: *mut Self, amount: i32) {
+        (*this).sp_delta = (*this).sp_delta.wrapping_add(amount);
     }
 
     #[inline]
-    pub unsafe fn access_frame_with_fp(this: *const Self) -> bool { (*this).access_frame_with_fp_ }
+    pub unsafe fn access_frame_with_fp(this: *const Self) -> bool { (*this).access_frame_with_fp }
 
     /// Regardless of how we access slots on the stack - using sp or fp - do we
     /// have a frame, at the current stage in code generation.
     #[inline]
-    pub unsafe fn has_frame(this: *const Self) -> bool { (*this).has_frame_ }
+    pub unsafe fn has_frame(this: *const Self) -> bool { (*this).has_frame }
 
     #[inline]
-    pub unsafe fn SetFrameAccessToFP(this: *mut Self) { (*this).access_frame_with_fp_ = true; }
+    pub unsafe fn set_frame_access_to_fp(this: *mut Self) { (*this).access_frame_with_fp = true; }
 
     #[inline]
-    pub unsafe fn SetFrameAccessToSP(this: *mut Self) { (*this).access_frame_with_fp_ = false; }
+    pub unsafe fn set_frame_access_to_sp(this: *mut Self) { (*this).access_frame_with_fp = false; }
 
     #[inline]
-    pub unsafe fn GetSPToFPSlotCount(this: *const Self) -> i32 {
-        let frame_slot_count: i32 =
-            (if Self::has_frame(this) { Frame::GetTotalFrameSlotCount(Self::frame(this)) } else { kElidedFrameSlots })
-                .wrapping_sub(CommonFrameConstants::kFixedSlotCountAboveFp);
+    pub unsafe fn get_sp_to_fp_slot_count(this: *const Self) -> i32 {
+        let frame_slot_count: i32 = (if Self::has_frame(this) {
+            Frame::get_total_frame_slot_count(Self::frame(this))
+        } else {
+            ELIDED_FRAME_SLOTS
+        })
+        .wrapping_sub(CommonFrameConstants::FIXED_SLOT_COUNT_ABOVE_FP);
         frame_slot_count.wrapping_add(Self::sp_delta(this))
     }
 
     #[inline]
-    pub unsafe fn GetSPToFPOffset(this: *const Self) -> i32 {
-        Self::GetSPToFPSlotCount(this).wrapping_mul(kSystemPointerSize)
+    pub unsafe fn get_sp_to_fp_offset(this: *const Self) -> i32 {
+        Self::get_sp_to_fp_slot_count(this).wrapping_mul(SYSTEM_POINTER_SIZE)
+    }
+}
+
+impl Frame {
+    pub unsafe fn construct(this: *mut Self, fixed_frame_size_in_slots: i32, zone: *mut Zone) {
+        (*this).fixed_slot_count = fixed_frame_size_in_slots;
+        (*this).spill_slot_count = 0;
+        (*this).return_slot_count = 0;
+        (*this).slot_allocator = AlignedSlotAllocator::new();
+        (*this).allocated_registers = std::ptr::null_mut::<BitVector>();
+        (*this).allocated_double_registers = std::ptr::null_mut::<BitVector>();
+        (*this).zone = zone;
+        GrowableBitVector::construct(&raw mut (*this).tagged_slots_bits);
+        (*this).invalidates_sp = false;
+        AlignedSlotAllocator::allocate_unaligned(&raw mut (*this).slot_allocator, fixed_frame_size_in_slots);
+    }
+
+    pub unsafe fn align_frame(this: *mut Self, alignment: i32) {
+        // In the calculations below we assume that alignment is a power of 2.
+        let alignment_in_slots = AlignedSlotAllocator::num_slots_for_width(alignment);
+        // We have to align return slots separately, because they are claimed
+        // separately on the stack.
+        let mask = alignment_in_slots.wrapping_sub(1);
+        let return_delta = alignment_in_slots.wrapping_sub((*this).return_slot_count & mask);
+        if return_delta != alignment_in_slots {
+            (*this).return_slot_count = (*this).return_slot_count.wrapping_add(return_delta);
+        }
+        let delta = alignment_in_slots.wrapping_sub((*this).slot_allocator.size() & mask);
+        if delta != alignment_in_slots {
+            AlignedSlotAllocator::align(&raw mut (*this).slot_allocator, alignment_in_slots);
+            if (*this).spill_slot_count != 0 {
+                (*this).spill_slot_count = (*this).spill_slot_count.wrapping_add(delta);
+            }
+        }
+    }
+}
+
+impl FrameAccessState {
+    pub unsafe fn mark_has_frame(this: *mut Self, state: bool) {
+        (*this).has_frame = state;
+        Self::set_frame_access_to_default(this);
+    }
+
+    pub unsafe fn set_frame_access_to_default(this: *mut Self) {
+        if Self::has_frame(this) {
+            Self::set_frame_access_to_fp(this);
+        } else {
+            Self::set_frame_access_to_sp(this);
+        }
+    }
+
+    /// Get the frame offset for a given spill slot. The location depends on the
+    /// calling convention and the specific frame layout, and may thus be
+    /// architecture-specific. Negative spill slots indicate arguments on the
+    /// caller's frame.
+    pub unsafe fn get_frame_offset(this: *const Self, spill_slot: i32) -> FrameOffset {
+        let frame_offset = frame_slot_to_fp_offset(spill_slot);
+        if Self::access_frame_with_fp(this) && spill_slot < Frame::get_total_frame_slot_count((*this).frame) {
+            FrameOffset::from_frame_pointer(frame_offset)
+        } else {
+            // Either there is no frame (or we are accessing relative to SP), or this is
+            // a temporary stack slot pushed below the frame (e.g., by GapResolver).
+            // Temporary stack slots must always be addressed relative to SP because SP
+            // may have been dynamically adjusted (e.g., aligned by prepare_call_c_function
+            // or switched by set_stack_pointer), in which case FP-relative addressing
+            // would not reach the pushed slot.
+            let sp_offset = frame_offset.wrapping_add(Self::get_sp_to_fp_offset(this));
+            FrameOffset::from_stack_pointer_with_offset(sp_offset)
+        }
+    }
+
+    pub unsafe fn get_sp_slot_count(this: *const Self) -> i32 {
+        (if Self::has_frame(this) { Frame::get_total_frame_slot_count((*this).frame) } else { ELIDED_FRAME_SLOTS })
+            .wrapping_add(Self::sp_delta(this))
     }
 }

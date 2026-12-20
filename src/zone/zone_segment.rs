@@ -6,49 +6,47 @@
 
 use crate::src::zone::zone::Zone;
 
-impl Segment {
-    /// Zap the contents of the segment (but not the header).
-    pub unsafe fn ZapContents(this: *mut Self) {}
-
-    /// Zaps the header and makes the segment unusable this way.
-    pub unsafe fn ZapHeader(this: *mut Self) {}
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Segment {
-    pub zone_: *mut Zone,
-    pub next_: *mut Segment,
-    pub size_: usize,
+    pub zone: *mut Zone,
+    pub next: *mut Segment,
+    pub size: usize,
 }
 
 impl Segment {
     #[inline]
-    pub unsafe fn set_zone(this: *mut Self, zone: *mut Zone) { (*this).zone_ = zone; }
+    pub unsafe fn set_zone(this: *mut Self, zone: *mut Zone) { (*this).zone = zone; }
 
     #[inline]
-    pub unsafe fn next(this: *const Self) -> *mut Self { (*this).next_ }
+    pub unsafe fn next(this: *const Self) -> *mut Self { (*this).next }
 
     #[inline]
-    pub unsafe fn set_next(this: *mut Self, next: *mut Self) { (*this).next_ = next; }
+    pub unsafe fn set_next(this: *mut Self, next: *mut Self) { (*this).next = next; }
 
     /// {total_size} returns the allocated size including the bookkeeping bytes of
     /// the {Segment}.
     #[inline]
-    pub unsafe fn total_size(this: *const Self) -> usize { (*this).size_ }
+    pub unsafe fn total_size(this: *const Self) -> usize { (*this).size }
 
     #[inline]
     pub unsafe fn start(this: *const Self) -> usize { Self::address(this, size_of::<Self>()) }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> usize { Self::address(this, (*this).size_) }
+    pub unsafe fn end(this: *const Self) -> usize { Self::address(this, (*this).size) }
 
     #[inline]
     pub unsafe fn new(size: usize) -> Self {
-        Self { zone_: std::ptr::null_mut::<Zone>(), next_: std::ptr::null_mut::<Self>(), size_: size }
+        Self { zone: std::ptr::null_mut::<Zone>(), next: std::ptr::null_mut::<Self>(), size }
     }
 
     /// Computes the address of the nth byte in this segment.
     #[inline]
     pub unsafe fn address(this: *const Self, n: usize) -> usize { (this as usize).wrapping_add(n) }
+
+    /// Zap the contents of the segment (but not the header).
+    pub unsafe fn zap_contents(this: *mut Self) {}
+
+    /// Zaps the header and makes the segment unusable this way.
+    pub unsafe fn zap_header(this: *mut Self) {}
 }

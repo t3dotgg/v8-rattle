@@ -1,11 +1,13 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Provider.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Provider.hpp
 
-use crate::imports::{temporal_rs_Provider_destroy, temporal_rs_Provider_empty, temporal_rs_Provider_new_zoneinfo64};
-use crate::lib::__memory::unique_ptr::unique_ptr_Provider;
-use crate::lib::__variant::monostate::monostate;
-use crate::lib::span::__Cr_span_af3c9;
+use crate::opaque;
+use crate::imports::{temporal_rs_provider_destroy, temporal_rs_provider_empty, temporal_rs_provider_new_zoneinfo64};
+use crate::lib::memory::UniquePtrProvider;
+use crate::lib::span::span;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatU32View,
-Err_, Ok_, result_unique_ptr_Provider_monostate};
+Err, Ok, ResultProvider};
+use crate::lib::variant::monostate;
+use crate::src::objects::string_forwarding_table::OperatorDelete;
 
 /// *
 /// A time zone data provider
@@ -17,8 +19,8 @@ pub struct Provider {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_Provider_new_zoneinfo64_result {
-    pub ok: *mut crate::opaque::Provider,
+pub struct TemporalRsProviderNewZoneinfo64Result {
+    pub ok: *mut opaque::Provider,
     pub is_ok: bool,
 }
 
@@ -28,21 +30,18 @@ impl Provider {
     ///
     /// This failing to construct is not a Temporal error, so it just returns ()
     #[inline]
-    pub unsafe fn new_zoneinfo64(
-        ret: *mut result_unique_ptr_Provider_monostate,
-        data: __Cr_span_af3c9<u32, *const u32>,
-    ) {
-        let result = temporal_rs_Provider_new_zoneinfo64(DiplomatU32View { data: data.data(), len: data.size() });
+    pub unsafe fn new_zoneinfo64(ret: *mut ResultProvider, data: span<u32, *const u32>) {
+        let result = temporal_rs_provider_new_zoneinfo64(DiplomatU32View { data: data.data(), len: data.size() });
         *ret = {
             if result.is_ok {
-                result_unique_ptr_Provider_monostate::new_Ok__unique_ptr_Provider_ref(
-                    &mut rt::scoped(Ok_::<unique_ptr_Provider>::diplomat_new_T_45ef5(
-                        &mut rt::scoped(unique_ptr_Provider::new_165(Self::FromFFI(result.ok))).0,
+                ResultProvider::new(
+                    &mut rt::scoped(Ok::<UniquePtrProvider>::new(
+                        &mut rt::scoped(UniquePtrProvider::with_p(Self::from_ffi(result.ok))).0,
                     ))
                     .0,
                 )
             } else {
-                result_unique_ptr_Provider_monostate::new_Err__monostate_ref(rt::zeroed!(Err_<monostate>))
+                ResultProvider::from_err_provider(rt::zeroed!(Err<monostate>))
             }
         };
     }
@@ -50,17 +49,22 @@ impl Provider {
     /// *
     /// Fallback type in case construction does not work.
     #[inline]
-    pub unsafe fn empty() -> unique_ptr_Provider {
-        let result = temporal_rs_Provider_empty();
-        unique_ptr_Provider::new_165(Self::FromFFI(result))
+    pub unsafe fn empty() -> UniquePtrProvider {
+        let result = temporal_rs_provider_empty();
+        UniquePtrProvider::with_p(Self::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn AsFFI(this: *const Self) -> *const crate::opaque::Provider { this as *const crate::opaque::Provider }
+    pub unsafe fn as_ffi(this: *const Self) -> *const opaque::Provider { this as *const opaque::Provider }
 
     #[inline]
-    pub unsafe fn FromFFI(ptr: *mut crate::opaque::Provider) -> *mut Self { ptr as *mut Self }
+    pub unsafe fn from_ffi(ptr: *mut opaque::Provider) -> *mut Self { ptr as *mut Self }
 
     #[inline]
-    pub unsafe fn op_delete(ptr: *mut rt::c_void) { temporal_rs_Provider_destroy(ptr as *mut crate::opaque::Provider); }
+    pub unsafe fn operator_delete(ptr: *mut rt::c_void) { temporal_rs_provider_destroy(ptr as *mut opaque::Provider); }
+}
+
+impl OperatorDelete for Provider {
+    #[inline(always)]
+    unsafe fn operator_delete(ptr: *mut rt::c_void) { Provider::operator_delete(ptr) }
 }

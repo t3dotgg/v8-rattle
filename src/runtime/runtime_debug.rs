@@ -5,72 +5,63 @@
 // From src/runtime/runtime-debug.cc
 
 use crate::instance_types;
-use crate::include::v8_callbacks::kNoGCCallbackFlags;
-use crate::include::v8_maybe::v8_Just_T_148_b0ff5;
-use crate::include::v8_promise::Promise;
-use crate::include::v8_snapshot::snapshot_creator_function_code_handling;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::unique_ptr::unique_ptr_Coverage;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{
-    vector_CoverageBlock, vector_CoverageFunction, vector_CoverageScript, vector_WasmFunction,
-};
+use crate::include::v8_isolate;
+use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
+use crate::include::v8_maybe::just_move;
+use crate::include::v8_promise::PromiseState;
+use crate::include::v8_snapshot::FunctionCodeHandling;
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::memory::{UniquePtrCoverage, shared_ptr};
+use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::tuple_const_i8_ptr_a2e1;
+use crate::lib::tuple::TupleExternalArrayType;
+use crate::lib::vector::{VectorCoverageBlock, VectorCoverageFunction, VectorCoverageScript, VectorWasmFunction};
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::flags::{Flags, FlagsFooEnum};
+use crate::src::base::logging::{check, unreachable};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::base_VectorOf_T_256_260ef;
-use crate::src::builtins::builtins_iterator::IterableForEach_1_Lambda_Lambda_Lambda;
+use crate::src::base::vector::vector_of_array_ref;
+use crate::src::builtins::builtins_iterator::iterable_for_each_allow_js_execution;
+use crate::src::builtins::builtins_math::{Call, Call_2};
 use crate::src::common::globals::{
-    AllocationHint, ShouldThrow, allocation_type, garbage_collection_reason, kExternalInt16Array, kExternalInt32Array,
-    kExternalInt8Array, kExternalUint8Array, kStartAtReceiver, kThrowOnError, new_js_object_type, store_origin,
+    AllocationHint, AllocationType, ArgumentsType, EXTERNAL_INT16_ARRAY, EXTERNAL_INT32_ARRAY, EXTERNAL_INT8_ARRAY,
+    EXTERNAL_UINT8_ARRAY, GarbageCollectionReason, NewJSObjectType, ShouldThrow, StoreOrigin, WhereToStart,
 };
-use crate::src::debug::debug::{Debug, DebugScope, ReturnValueScope, StepInto, kIgnoreIfTopFrameBlackboxed};
+use crate::src::debug::debug::{Debug, DebugScope, ExceptionBreakType, IgnoreBreakMode, ReturnValueScope, StepAction};
 use crate::src::debug::debug_coverage::{Coverage, CoverageBlock, CoverageScript};
-use crate::src::debug::debug_interface::BreakRightNow;
+use crate::src::debug::debug_interface::{BreakReason, break_right_now};
 use crate::src::debug::debug_scopes::ScopeIterator;
 use crate::src::debug::debug_wasm_objects::{
-    AddWasmInstanceObjectInternalProperties, AddWasmModuleObjectInternalProperties,
-    AddWasmTableObjectInternalProperties,
+    add_wasm_instance_object_internal_properties, add_wasm_module_object_internal_properties,
+    add_wasm_table_object_internal_properties,
 };
-use crate::src::debug::interface_types::coverage_mode;
+use crate::src::debug::interface_types::CoverageMode;
 use crate::src::execution::arguments::Arguments;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::frames::{InterpretedFrame, JavaScriptFrame, JavaScriptStackFrameIterator, StackFrame};
-use crate::src::execution::isolate::{DisableEmbeddedBlobRefcounting, FreeCurrentEmbeddedBlob, Isolate};
-use crate::src::execution::stack_guard::{StackGuard, stack_guard_interrupt_level};
-use crate::src::handles::handles::{
-    DirectHandle, Handle, HandleScope, direct_handle_Object, direct_handle_Smi,
-    internal_direct_handle_T_Isolate_ptr_140_5390d, internal_direct_handle_T_Isolate_ptr_140_6c2a3,
-    internal_direct_handle_T_Isolate_ptr_140_b792d, internal_handle_T_Isolate_ptr_72_3c72b,
-};
+use crate::src::execution::isolate::{Isolate, disable_embedded_blob_refcounting, free_current_embedded_blob};
+use crate::src::execution::stack_guard::{InterruptLevel, StackGuard};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::{Heap, gc_flag};
-use crate::src::interpreter::bytecodes::{Bytecodes, bytecode};
-use crate::src::numbers::conversions::{NumberToInt32, NumberToUint32};
+use crate::src::heap::heap::{GCFlag, Heap};
+use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
+use crate::src::numbers::conversions::{number_to_int32, number_to_uint32};
 use crate::src::objects::backing_store::BackingStore;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_7b03b,
-    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
-use crate::src::objects::debug_objects::DebugInfo;
-use crate::src::objects::elements_kind::{PACKED_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND};
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase, WeakFixedArray, kDefaultMode};
+use crate::src::objects::casting::cast;
+use crate::src::objects::debug_objects::ExecutionMode;
+use crate::src::objects::elements_kind::ElementsKind;
+use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, FixedArray, TaggedArrayBase, WeakFixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
-    HeapObject, IsJSArrayBuffer, IsJSBoundFunction, IsJSDeferredModuleNamespace, IsJSFunction, IsJSGeneratorObject,
-    IsJSGlobalProxy, IsJSMapIterator, IsJSObject, IsJSPrimitiveWrapper, IsJSPromise, IsJSPromise_Tagged_HeapObject,
-    IsJSProxy, IsJSSetIterator, IsJSWeakRef, IsWasmInstanceObject, IsWasmModuleObject, IsWasmTableObject,
+    HeapObject, is_js_array_buffer, is_js_bound_function, is_js_deferred_module_namespace, is_js_function,
+    is_js_generator_object, is_js_global_proxy, is_js_map_iterator, is_js_object, is_js_primitive_wrapper,
+    is_js_promise, is_js_promise_heap_object, is_js_proxy, is_js_set_iterator, is_js_weak_ref, is_wasm_instance_object,
+    is_wasm_module_object, is_wasm_table_object,
 };
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSTypedArray};
@@ -82,97 +73,100 @@ use crate::src::objects::js_objects::{JSObject, JSPrimitiveWrapper, JSReceiver};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::js_proxy::JSProxy;
 use crate::src::objects::js_weak_refs::JSWeakRef;
-use crate::src::objects::managed::CppGCManaged_Ptr;
+use crate::src::objects::managed::CppGCManagedPtr;
 use crate::src::objects::map::Map;
-use crate::src::objects::module::{JSDeferredModuleNamespace, JSModuleNamespace, Module};
+use crate::src::objects::module::{JSDeferredModuleNamespace, JSModuleNamespace, Module, ModuleStatus};
 use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::object_predicates::IsNumber;
+use crate::src::objects::object_predicates::is_number;
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::{Boolean, Null, True, Undefined};
-use crate::src::objects::oddball_predicates::{IsExceptionHole, IsNull, IsNullOrUndefined, IsUndefined};
-use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet};
-use crate::src::objects::property_details::NONE;
-use crate::src::objects::prototype::PrototypeIterator;
-use crate::src::objects::script::{
-    Script, Script_Iterator_, Script_OffsetFlag, Script_PositionInfo, script_offset_flag, script_type,
+use crate::src::objects::oddball::{Boolean, Null, Undefined};
+use crate::src::objects::oddball_predicates::{
+    is_exception_hole_object, is_null_object, is_null_or_undefined, is_undefined_object,
 };
+use crate::src::objects::ordered_hash_table::{
+    GetEmpty, HashTableStartIndex, NumberOfBuckets, NumberOfDeletedElements, NumberOfElements, OrderedHashMap,
+    OrderedHashSet, OrderedHashTable,
+};
+use crate::src::objects::property_details::NONE;
+use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
+use crate::src::objects::script::{OffsetFlag, Script, ScriptIterator, ScriptPositionInfo, ScriptType};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{MakeWeak, Tagged_MaybeObject, Tagged_Object};
+use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::tagged::{
+    Tagged, TaggedJSPrototype, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedSmiUnionFixedArray, TaggedStringUnion,
+    TaggedUnion, make_weak,
+};
 use crate::src::objects::union::{
-    JSAny, JSCallable, MaybeObject, Union_Smi_HeapNumber_66d4, Union_Symbol_JSReceiver_Undefined, internal_Union_e13b5,
+    Union, UnionHeapNumberBigInt, UnionHeapNumberSourceTextModule, UnionHeapObject, UnionJSFunctionJSBoundFunction,
+    UnionJSReceiver,
 };
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
-use crate::src::runtime::runtime_utils::{MakePair, ObjectPair};
+use crate::src::runtime::runtime_utils::{ObjectPair, make_pair};
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
-use crate::src::snapshot::snapshot::{CreateSnapshotDataBlobInternal, Snapshot};
-use crate::src::utils::utils::PrintF;
+use crate::src::snapshot::snapshot::{Snapshot, create_snapshot_data_blob_internal};
+use crate::src::utils::utils::print_f;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject, WasmTableObject};
 
-pub unsafe fn Runtime_IterableForEach(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_IterableForEach(args, isolate).base.ptr()
+pub unsafe fn runtime_iterable_for_each(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_iterable_for_each_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_IterableForEach(args: Arguments<0>, mut isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_iterable_for_each_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    mut isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let iterable = args.at::<Object>(0);
     let mut callback = args.at::<JSReceiver>(1);
-    let int_visitor =
-        __RT_impl_Runtime_IterableForEach_Lambda_43 { isolate: &raw mut isolate, callback: &raw mut callback };
-    let double_visitor =
-        __RT_impl_Runtime_IterableForEach_Lambda_52 { isolate: &raw mut isolate, callback: &raw mut callback };
+    let int_visitor = RuntimeIterableForEachImplClosure_3 { isolate: &raw mut isolate, callback: &raw mut callback };
+    let double_visitor = RuntimeIterableForEachImplClosure { isolate: &raw mut isolate, callback: &raw mut callback };
     let generic_visitor =
-        __RT_impl_Runtime_IterableForEach_Lambda_61 { isolate: &raw mut isolate, callback: &raw mut callback };
-    if IterableForEach_1_Lambda_Lambda_Lambda(
+        RuntimeIterableForEachImplClosure_2 { isolate: &raw mut isolate, callback: &raw mut callback };
+    if iterable_for_each_allow_js_execution(
         isolate,
-        DirectHandle::<Object>::internal_new_T_674_f08ef(iterable),
+        DirectHandle::<Object>::from_handle(iterable),
         int_visitor,
         double_visitor,
         generic_visitor,
         std::ptr::null_mut::<usize>(),
-        __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt),
+        optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
     )
     .is_null()
     {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __RT_impl_Runtime_IterableForEach_Lambda_43 {
+pub struct RuntimeIterableForEachImplClosure_3 {
     pub isolate: *mut *mut Isolate,
     pub callback: *mut Handle<JSReceiver>,
 }
 
-impl __RT_impl_Runtime_IterableForEach_Lambda_43 {
+impl RuntimeIterableForEachImplClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self, val: i32) -> bool {
         let _loop_scope = rt::scoped(HandleScope::new(*(*this).isolate));
-        let mut argv: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::internal_new_T_674_84c5b::<
-            internal_Union_e13b5<Smi, HeapNumber>,
-        >(FactoryBase::<Factory>::NewNumberFromInt_0(
-            Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>,
-            val,
-        ))];
-        !Execution::Call(
+        let mut argv: [DirectHandle<Object>; 1] =
+            [DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
+                Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>,
+                val,
+            ))];
+        !Execution::call(
             *(*this).isolate,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSReceiver>(*(*this).callback),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-                FactoryBase::<Factory>::internal_undefined_value_cd139(
-                    Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut argv)
-                .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+            DirectHandle::<Object>::from_handle_js_receiver(*(*this).callback),
+            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                *(*this).isolate,
+            )
+                as *mut FactoryBase<Factory>)),
+            vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut argv).to_object_direct_handle_vector(),
         )
         .base
         .is_null()
@@ -181,31 +175,28 @@ impl __RT_impl_Runtime_IterableForEach_Lambda_43 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __RT_impl_Runtime_IterableForEach_Lambda_52 {
+pub struct RuntimeIterableForEachImplClosure {
     pub isolate: *mut *mut Isolate,
     pub callback: *mut Handle<JSReceiver>,
 }
 
-impl __RT_impl_Runtime_IterableForEach_Lambda_52 {
+impl RuntimeIterableForEachImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, val: f64) -> bool {
         let _loop_scope = rt::scoped(HandleScope::new(*(*this).isolate));
-        let mut argv: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::internal_new_T_674_84c5b::<
-            internal_Union_e13b5<Smi, HeapNumber>,
-        >(FactoryBase::<Factory>::NewNumber::<0>(
-            Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>,
-            val,
-        ))];
-        !Execution::Call(
+        let mut argv: [DirectHandle<Object>; 1] =
+            [DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
+                Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>,
+                val,
+            ))];
+        !Execution::call(
             *(*this).isolate,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSReceiver>(*(*this).callback),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-                FactoryBase::<Factory>::internal_undefined_value_cd139(
-                    Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut argv)
-                .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+            DirectHandle::<Object>::from_handle_js_receiver(*(*this).callback),
+            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                *(*this).isolate,
+            )
+                as *mut FactoryBase<Factory>)),
+            vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut argv).to_object_direct_handle_vector(),
         )
         .base
         .is_null()
@@ -214,62 +205,72 @@ impl __RT_impl_Runtime_IterableForEach_Lambda_52 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __RT_impl_Runtime_IterableForEach_Lambda_61 {
+pub struct RuntimeIterableForEachImplClosure_2 {
     pub isolate: *mut *mut Isolate,
     pub callback: *mut Handle<JSReceiver>,
 }
 
-impl __RT_impl_Runtime_IterableForEach_Lambda_61 {
+impl RuntimeIterableForEachImplClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, val: DirectHandle<Object>) -> bool {
         let _loop_scope = rt::scoped(HandleScope::new(*(*this).isolate));
         let mut argv: [DirectHandle<Object>; 1] = [val];
-        !Execution::Call(
+        !Execution::call(
             *(*this).isolate,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSReceiver>(*(*this).callback),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-                FactoryBase::<Factory>::internal_undefined_value_cd139(
-                    Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut argv)
-                .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+            DirectHandle::<Object>::from_handle_js_receiver(*(*this).callback),
+            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                *(*this).isolate,
+            )
+                as *mut FactoryBase<Factory>)),
+            vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut argv).to_object_direct_handle_vector(),
         )
         .base
         .is_null()
     }
 }
 
-pub unsafe fn Runtime_DebugBreakOnBytecode(
+impl Call for RuntimeIterableForEachImplClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, val: f64) -> bool { RuntimeIterableForEachImplClosure::call(this, val) }
+}
+
+impl Call_2 for RuntimeIterableForEachImplClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, val: DirectHandle<Object>) -> bool {
+        RuntimeIterableForEachImplClosure_2::call(this, val)
+    }
+}
+
+pub unsafe fn runtime_debug_break_on_bytecode(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> ObjectPair {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugBreakOnBytecode(args, isolate)
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_break_on_bytecode_impl(args, isolate)
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugBreakOnBytecode(args: Arguments<0>, isolate: *mut Isolate) -> ObjectPair {
-    let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
+pub unsafe fn runtime_debug_break_on_bytecode_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> ObjectPair {
+    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Return value can be changed by debugger. Last set value will be used as
     // return value.
-    rt::local!(result_scope, ReturnValueScope);
-    ReturnValueScope::ctor(result_scope, Isolate::debug(isolate));
-    let _result_scope = rt::guard(result_scope);
-    Debug::set_return_value(Isolate::debug(isolate), value.internal_op_deref_const_1a7e3());
+    rt::object!(result_scope = ReturnValueScope::construct(Isolate::debug(isolate)));
+    Debug::set_return_value(Isolate::debug(isolate), value.deref_object());
     // Get the top-most JavaScript frame.
-    rt::local!(it, JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(it, isolate);
-    if Isolate::debug_execution_mode(isolate) == DebugInfo::kBreakpoints {
-        Debug::Break(
+    rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
+    if matches!(Isolate::debug_execution_mode(isolate), ExecutionMode::Breakpoints) {
+        Debug::break_(
             Isolate::debug(isolate),
             JavaScriptStackFrameIterator::frame(it),
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSFunction>(
+            direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(
                 {
-                    let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
-                    JavaScriptFrame::function(this_1)
+                    let object = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
+                    JavaScriptFrame::function(object)
                 },
                 isolate,
             ),
@@ -277,779 +278,626 @@ pub unsafe fn __RT_impl_Runtime_DebugBreakOnBytecode(args: Arguments<0>, isolate
     }
     // If the user requested to restart a frame, there is no need
     // to get the return value or check the bytecode for side-effects.
-    if Debug::IsRestartFrameScheduled(Isolate::debug(isolate)) {
-        let exception = Isolate::TerminateExecution(isolate);
-        return MakePair(
-            exception,
-            Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(bytecode::kIllegal as i32).base),
-        );
+    if Debug::is_restart_frame_scheduled(Isolate::debug(isolate)) {
+        let exception = Isolate::terminate_execution(isolate);
+        return make_pair(exception, TaggedObject::from_tagged_impl(Smi::from_int(Bytecode::Illegal as i32).base));
     }
     // Return the handler from the original bytecode array.
     let interpreted_frame = JavaScriptStackFrameIterator::frame(it) as *mut InterpretedFrame;
-    if Isolate::debug_execution_mode(isolate) == DebugInfo::kSideEffects {
+    if matches!(Isolate::debug_execution_mode(isolate), ExecutionMode::SideEffects) {
         let side_effect_check_failed =
-            !Debug::PerformSideEffectCheckAtBytecode(Isolate::debug(isolate), interpreted_frame);
+            !Debug::perform_side_effect_check_at_bytecode(Isolate::debug(isolate), interpreted_frame);
         if side_effect_check_failed {
-            return MakePair(
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-                ),
-                Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(bytecode::kIllegal as i32).base),
+            return make_pair(
+                TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base),
+                TaggedObject::from_tagged_impl(Smi::from_int(Bytecode::Illegal as i32).base),
             );
         }
     }
-    let interrupt_object =
-        StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect);
-    if IsExceptionHole(interrupt_object) {
-        return MakePair(
+    let interrupt_object = StackGuard::handle_interrupts(Isolate::stack_guard(isolate), InterruptLevel::AnyEffect);
+    if is_exception_hole_object(interrupt_object) {
+        return make_pair(
             interrupt_object,
-            Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(bytecode::kIllegal as i32).base),
+            TaggedObject::from_tagged_impl(Smi::from_int(Bytecode::Illegal as i32).base),
         );
     }
     // Make sure to only access these objects after the side effect check and
     // interrupt handling, as both can allocate or modify debugger state.
-    let bytecode_array = InterpretedFrame::GetOriginalBytecodeArray(interpreted_frame);
-    let bytecode_offset: i32 = InterpretedFrame::GetBytecodeOffset(interpreted_frame);
-    let bytecode = Bytecodes::FromByte(BytecodeArray::get(bytecode_array.op_arrow(), bytecode_offset));
-    if Bytecodes::Returns(bytecode) {
+    let bytecode_array = InterpretedFrame::get_original_bytecode_array(interpreted_frame);
+    let bytecode_offset: i32 = InterpretedFrame::get_bytecode_offset(interpreted_frame);
+    let bytecode = Bytecodes::from_byte(BytecodeArray::get(bytecode_array.arrow(), bytecode_offset));
+    if Bytecodes::returns(bytecode) {
         // If we are returning (or suspending), reset the bytecode array on the
         // interpreted stack frame to the non-debug variant so that the interpreter
         // entry trampoline sees the return/suspend bytecode rather than the
         // DebugBreak.
-        InterpretedFrame::PatchBytecodeArray(interpreted_frame, bytecode_array);
+        InterpretedFrame::patch_bytecode_array(interpreted_frame, bytecode_array);
     }
-    MakePair(
+    make_pair(
         Debug::return_value(Isolate::debug(isolate)),
-        Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(bytecode as i32).base),
+        TaggedObject::from_tagged_impl(Smi::from_int(bytecode as i32).base),
     )
 }
 
-pub unsafe fn Runtime_DebugBreakAtEntry(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugBreakAtEntry(args, isolate).base.ptr()
+pub unsafe fn runtime_debug_break_at_entry(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_break_at_entry_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugBreakAtEntry(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_debug_break_at_entry_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(0));
+    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     // Get the top-most JavaScript frame. This is the debug target function.
-    rt::local!(it, JavaScriptStackFrameIterator);
-    JavaScriptStackFrameIterator::ctor(it, isolate);
+    rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
     // Check whether the next JS frame is closer than the last API entry.
     // if yes, then the call to the debug target came from JavaScript. Otherwise,
     // the call to the debug target came from API. Do not break for the latter.
-    JavaScriptStackFrameIterator::Advance(it);
+    JavaScriptStackFrameIterator::advance(it);
     if !JavaScriptStackFrameIterator::done(it)
         && StackFrame::fp(JavaScriptStackFrameIterator::frame(it) as *const StackFrame)
-            < (*Isolate::thread_local_top(isolate)).last_api_entry_
+            < (*Isolate::thread_local_top(isolate)).last_api_entry
     {
-        Debug::Break(Isolate::debug(isolate), JavaScriptStackFrameIterator::frame(it), function);
-        if Debug::IsRestartFrameScheduled(Isolate::debug(isolate)) {
-            return Isolate::TerminateExecution(isolate);
+        Debug::break_(Isolate::debug(isolate), JavaScriptStackFrameIterator::frame(it), function);
+        if Debug::is_restart_frame_scheduled(Isolate::debug(isolate)) {
+            return Isolate::terminate_execution(isolate);
         }
     }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        SharedFunctionInfo::GetCode(
-            JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-            isolate,
-        )
-        .base
-        .base,
+    TaggedObject::from_tagged_impl(
+        SharedFunctionInfo::get_code(JSFunction::shared(function.arrow().arrow().arrow()).arrow(), isolate).base.base,
     )
 }
 
-pub unsafe fn Runtime_HandleDebuggerStatement(
+pub unsafe fn runtime_handle_debugger_statement(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_HandleDebuggerStatement(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_handle_debugger_statement_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_HandleDebuggerStatement(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_handle_debugger_statement_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     if Debug::break_points_active(Isolate::debug(isolate)) {
-        Debug::HandleDebugBreak(
+        Debug::handle_debug_break(
             Isolate::debug(isolate),
-            kIgnoreIfTopFrameBlackboxed,
-            EnumSet::<u8, i32> { bits_: 32, _of: std::marker::PhantomData },
+            IgnoreBreakMode::IgnoreIfTopFrameBlackboxed,
+            EnumSet::<BreakReason, i32> { bits: 32, _of: std::marker::PhantomData },
         );
-        if Debug::IsRestartFrameScheduled(Isolate::debug(isolate)) {
-            return Isolate::TerminateExecution(isolate);
+        if Debug::is_restart_frame_scheduled(Isolate::debug(isolate)) {
+            return Isolate::terminate_execution(isolate);
         }
     }
-    StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect)
+    StackGuard::handle_interrupts(Isolate::stack_guard(isolate), InterruptLevel::AnyEffect)
 }
 
-pub unsafe fn Runtime_ScheduleBreak(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ScheduleBreak(args, isolate).base.ptr()
+pub unsafe fn runtime_schedule_break(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_schedule_break_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ScheduleBreak(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    Isolate::RequestInterrupt(
+pub unsafe fn runtime_schedule_break_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    Isolate::request_interrupt(
         isolate,
-        __RT_impl_Runtime_ScheduleBreak_Lambda::to_fn(&__RT_impl_Runtime_ScheduleBreak_Lambda { _empty: 0 }),
+        RuntimeScheduleBreakImplClosure::to_fn(&RuntimeScheduleBreakImplClosure { _empty: 0 }),
         std::ptr::null_mut::<rt::c_void>(),
     );
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __RT_impl_Runtime_ScheduleBreak_Lambda {
+pub struct RuntimeScheduleBreakImplClosure {
     pub _empty: u8,
 }
 
-impl __RT_impl_Runtime_ScheduleBreak_Lambda {
+impl RuntimeScheduleBreakImplClosure {
     #[inline]
-    pub unsafe fn __invoke(isolate: *mut crate::include::v8_isolate::Isolate, p2: *mut rt::c_void) {
+    pub unsafe fn __invoke(isolate: *mut v8_isolate::Isolate, p2: *mut rt::c_void) {
         Self::call(std::ptr::null::<Self>(), isolate, p2);
     }
 
     #[inline]
-    pub unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut crate::include::v8_isolate::Isolate, *mut rt::c_void)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut crate::include::v8_isolate::Isolate, p2: *mut rt::c_void) {
-        BreakRightNow(isolate, EnumSet::<u8, i32> { bits_: 128, _of: std::marker::PhantomData });
+    pub unsafe fn call(this: *const Self, isolate: *mut v8_isolate::Isolate, p2: *mut rt::c_void) {
+        break_right_now(isolate, EnumSet::<BreakReason, i32> { bits: 128, _of: std::marker::PhantomData });
     }
 }
 
-pub unsafe fn AddIteratorInternalProperties_JSMapIterator(
+pub unsafe fn add_iterator_internal_properties<IteratorType: Copy, T: Copy, const N: i32, const M: i32, const K: i32>(
     isolate: *mut Isolate,
     mut result: DirectHandle<ArrayList>,
-    iterator: DirectHandle<JSMapIterator>,
-) -> DirectHandle<ArrayList> {
-    let kind: *const i8 = match Map::instance_type(
-        HeapObject::map(iterator.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject).op_arrow(),
-    ) {
-        instance_types::JS_MAP_KEY_ITERATOR_TYPE => c"keys".as_ptr(),
-        instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE | instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
-            c"entries".as_ptr()
-        }
-        instance_types::JS_MAP_VALUE_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => c"values".as_ptr(),
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-    };
-    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    iterator: DirectHandle<IteratorType>,
+) -> DirectHandle<ArrayList>
+where
+    OrderedHashTable<T, N>: NumberOfDeletedElements + HashTableStartIndex + NumberOfElements + NumberOfBuckets,
+    T: GetEmpty,
+{
+    let kind: *const i8 =
+        match Map::instance_type(HeapObject::map(iterator.arrow().arrow().arrow() as *const HeapObject).arrow()) {
+            instance_types::JS_MAP_KEY_ITERATOR_TYPE => c"keys".as_ptr(),
+            instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE | instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
+                c"entries".as_ptr()
+            }
+            instance_types::JS_MAP_VALUE_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => {
+                c"values".as_ptr()
+            }
+            _ => unreachable!(),
+        };
+    result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"[[IteratorHasMore]]".as_ptr(),
-                allocation_type::kYoung,
+        DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"[[IteratorHasMore]]".as_ptr(),
+            AllocationType::Young,
+        )),
+        DirectHandle::<Object>::from_handle_boolean(FactoryBase::<Factory>::to_boolean(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            OrderedHashTableIterator::<IteratorType, T>::has_more::<N, M, K>(
+                iterator.arrow().arrow().arrow() as *mut OrderedHashTableIterator<IteratorType, T>
             ),
-        ),
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<Boolean>(
-            FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                OrderedHashTableIterator::<JSMapIterator, OrderedHashMap>::internal_HasMore_ca3ce(
-                    iterator.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut OrderedHashTableIterator<JSMapIterator, OrderedHashMap>,
-                ),
-            ),
-        ),
-        allocation_type::kYoung,
+        )),
+        AllocationType::Young,
     );
-    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"[[IteratorIndex]]".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        ),
-        direct_handle_Object(
-            JSCollectionIterator::index(
-                iterator.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSCollectionIterator
-            ),
+        DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"[[IteratorIndex]]".as_ptr(),
+            AllocationType::Young,
+        )),
+        direct_handle_tagged::<TaggedObject, Object>(
+            JSCollectionIterator::index(iterator.arrow().arrow().arrow() as *const JSCollectionIterator),
             isolate,
         ),
-        allocation_type::kYoung,
+        AllocationType::Young,
     );
-    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"[[IteratorKind]]".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        ),
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                kind,
-                allocation_type::kYoung,
-            ),
-        ),
-        allocation_type::kYoung,
-    );
-    result
-}
-
-pub unsafe fn AddIteratorInternalProperties_JSSetIterator(
-    isolate: *mut Isolate,
-    mut result: DirectHandle<ArrayList>,
-    iterator: DirectHandle<JSSetIterator>,
-) -> DirectHandle<ArrayList> {
-    let kind: *const i8 = match Map::instance_type(
-        HeapObject::map(iterator.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject).op_arrow(),
-    ) {
-        instance_types::JS_MAP_KEY_ITERATOR_TYPE => c"keys".as_ptr(),
-        instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE | instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
-            c"entries".as_ptr()
-        }
-        instance_types::JS_MAP_VALUE_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => c"values".as_ptr(),
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-    };
-    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
-        isolate,
-        result,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"[[IteratorHasMore]]".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        ),
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<Boolean>(
-            FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                OrderedHashTableIterator::<JSSetIterator, OrderedHashSet>::internal_HasMore_6730f(
-                    iterator.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut OrderedHashTableIterator<JSSetIterator, OrderedHashSet>,
-                ),
-            ),
-        ),
-        allocation_type::kYoung,
-    );
-    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
-        isolate,
-        result,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"[[IteratorIndex]]".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        ),
-        direct_handle_Object(
-            JSCollectionIterator::index(
-                iterator.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSCollectionIterator
-            ),
-            isolate,
-        ),
-        allocation_type::kYoung,
-    );
-    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
-        isolate,
-        result,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"[[IteratorKind]]".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        ),
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                kind,
-                allocation_type::kYoung,
-            ),
-        ),
-        allocation_type::kYoung,
+        DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"[[IteratorKind]]".as_ptr(),
+            AllocationType::Young,
+        )),
+        DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            kind,
+            AllocationType::Young,
+        )),
+        AllocationType::Young,
     );
     result
 }
 
 impl Runtime {
-    pub unsafe fn GetInternalProperties(isolate: *mut Isolate, object: DirectHandle<Object>) -> MaybeHandle<JSArray> {
-        let mut result = ArrayList::New_Isolate(isolate, (8i32 * 2) as u32, allocation_type::kYoung);
-        if IsJSObject(object.internal_op_deref_const_1a7e3()) {
-            rt::local!(iter, PrototypeIterator);
-            PrototypeIterator::ctor_DirectHandle_JSReceiver(
-                iter,
-                isolate,
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(internal_Cast_T_SourceLocation_520_cef79::<
-                    Object,
-                    JSObject,
-                >(
-                    object, SourceLocation::CurrentIfDebug()
-                )),
-                kStartAtReceiver,
-                PrototypeIterator::END_AT_NULL,
+    pub unsafe fn get_internal_properties(isolate: *mut Isolate, object: DirectHandle<Object>) -> MaybeHandle<JSArray> {
+        let mut result = ArrayList::make_isolate(isolate, (8i32 * 2) as u32, AllocationType::Young);
+        if is_js_object(object.deref_object()) {
+            rt::local!(
+                iter = PrototypeIterator::construct(
+                    isolate,
+                    DirectHandle::<JSReceiver>::from_direct_handle_js_object(cast::<
+                        DirectHandle<Object>,
+                        DirectHandle<JSObject>,
+                        JSObject,
+                        Object,
+                    >(object)),
+                    WhereToStart::StartAtReceiver,
+                    WhereToEnd::END_AT_NULL
+                )
             );
-            if PrototypeIterator::HasAccess(iter) {
-                PrototypeIterator::Advance(iter);
-                let mut prototype = DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<JSReceiver, Null>>(
-                    PrototypeIterator::GetCurrent_PrototypeIterator_ref::<internal_Union_e13b5<JSReceiver, Null>>(iter),
+            if PrototypeIterator::has_access(iter) {
+                PrototypeIterator::advance(iter);
+                let mut prototype = DirectHandle::<Object>::from_direct_handle_js_prototype(
+                    PrototypeIterator::get_current_with_iterator::<Union<JSReceiver, Null>>(iter),
                 );
-                if !PrototypeIterator::IsAtEnd(iter)
-                    && PrototypeIterator::HasAccess(iter)
-                    && IsJSGlobalProxy(object.internal_op_deref_const_1a7e3())
+                if !PrototypeIterator::is_at_end(iter)
+                    && PrototypeIterator::has_access(iter)
+                    && is_js_global_proxy(object.deref_object())
                 {
                     // Skip JSGlobalObject as the [[Prototype]].
-                    PrototypeIterator::Advance(iter);
-                    prototype = DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<JSReceiver, Null>>(
-                        PrototypeIterator::GetCurrent_PrototypeIterator_ref::<internal_Union_e13b5<JSReceiver, Null>>(
-                            iter,
-                        ),
+                    PrototypeIterator::advance(iter);
+                    prototype = DirectHandle::<Object>::from_direct_handle_js_prototype(
+                        PrototypeIterator::get_current_with_iterator::<Union<JSReceiver, Null>>(iter),
                     );
                 }
-                if !IsNull(prototype.internal_op_deref_const_1a7e3()) {
-                    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+                if !is_null_object(prototype.deref_object()) {
+                    result = ArrayList::add_object_object(
                         isolate,
                         result,
-                        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                            Factory::NewStringFromStaticChars::<14>(
-                                Isolate::factory(isolate),
-                                rt::literal(b"[[Prototype]]\0"),
-                                allocation_type::kYoung,
-                            ),
-                        ),
+                        DirectHandle::<Object>::from_handle_string(Factory::new_string_from_static_chars::<14>(
+                            Isolate::factory(isolate),
+                            rt::literal(b"[[Prototype]]\0"),
+                            AllocationType::Young,
+                        )),
                         prototype,
-                        allocation_type::kYoung,
+                        AllocationType::Young,
                     );
                 }
             }
         }
-        if IsJSBoundFunction(object.internal_op_deref_const_1a7e3()) {
-            let function = internal_Cast_T_SourceLocation_520_cef79::<Object, JSBoundFunction>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+        if is_js_bound_function(object.deref_object()) {
+            let function = cast::<DirectHandle<Object>, DirectHandle<JSBoundFunction>, JSBoundFunction, Object>(object);
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[TargetFunction]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<JSCallable>(internal_direct_handle_T_Isolate_ptr_140_b792d::<
-                    JSCallable,
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[TargetFunction]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_direct_handle_js_callable(direct_handle_tagged::<
+                    TaggedUnion<UnionJSFunctionJSBoundFunction>,
+                    UnionJSFunctionJSBoundFunction,
                 >(
-                    JSBoundFunction::bound_target_function(
-                        function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    ),
+                    JSBoundFunction::bound_target_function(function.arrow().arrow().arrow()),
                     isolate,
                 )),
-                allocation_type::kYoung,
+                AllocationType::Young,
             );
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[BoundThis]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<Union_Smi_HeapNumber_66d4>(
-                    internal_direct_handle_T_Isolate_ptr_140_5390d::<Union_Smi_HeapNumber_66d4>(
-                        JSBoundFunction::bound_this(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                        isolate,
-                    ),
-                ),
-                allocation_type::kYoung,
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[BoundThis]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_direct_handle_smi_union_3(direct_handle_tagged::<
+                    TaggedUnion<UnionHeapNumberSourceTextModule, TaggedObject>,
+                    UnionHeapNumberSourceTextModule,
+                >(
+                    JSBoundFunction::bound_this(function.arrow().arrow().arrow()),
+                    isolate,
+                )),
+                AllocationType::Young,
             );
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[BoundArgs]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<JSArray>(Factory::NewJSArrayWithElements(
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[BoundArgs]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_handle_js_array(Factory::new_js_array_with_elements(
                     Isolate::factory(isolate),
-                    DirectHandle::<FixedArrayBase>::internal_new_T_674_84c5b::<FixedArray>(Factory::CopyFixedArray(
+                    DirectHandle::<FixedArrayBase>::from_handle_fixed_array(Factory::copy_fixed_array(
                         Isolate::factory(isolate),
-                        internal_handle_T_Isolate_ptr_72_3c72b::<FixedArray>(
-                            JSBoundFunction::bound_arguments(
-                                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                            ),
+                        handle::<Tagged<FixedArray>, FixedArray>(
+                            JSBoundFunction::bound_arguments(function.arrow().arrow().arrow()),
                             isolate,
                         ),
                     )),
-                    TERMINAL_FAST_ELEMENTS_KIND,
-                    allocation_type::kYoung,
+                    ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
+                    AllocationType::Young,
                 )),
-                allocation_type::kYoung,
+                AllocationType::Young,
             );
-        } else if IsJSMapIterator(object.internal_op_deref_const_1a7e3()) {
-            let iterator = internal_Cast_T_SourceLocation_520_cef79::<Object, JSMapIterator>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            result = AddIteratorInternalProperties_JSMapIterator(isolate, result, iterator);
-        } else if IsJSSetIterator(object.internal_op_deref_const_1a7e3()) {
-            let iterator = internal_Cast_T_SourceLocation_520_cef79::<Object, JSSetIterator>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            result = AddIteratorInternalProperties_JSSetIterator(isolate, result, iterator);
-        } else if IsJSGeneratorObject(object.internal_op_deref_const_1a7e3()) {
-            let generator = internal_Cast_T_SourceLocation_520_cef79::<Object, JSGeneratorObject>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
+        } else if is_js_map_iterator(object.deref_object()) {
+            let iterator = cast::<DirectHandle<Object>, DirectHandle<JSMapIterator>, JSMapIterator, Object>(object);
+            result = add_iterator_internal_properties::<
+                JSMapIterator,
+                OrderedHashMap,
+                2,
+                { OrderedHashMap::PREFIX_SIZE },
+                { OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE },
+            >(isolate, result, iterator);
+        } else if is_js_set_iterator(object.deref_object()) {
+            let iterator = cast::<DirectHandle<Object>, DirectHandle<JSSetIterator>, JSSetIterator, Object>(object);
+            result = add_iterator_internal_properties::<
+                JSSetIterator,
+                OrderedHashSet,
+                1,
+                { OrderedHashSet::PREFIX_SIZE },
+                { OrderedHashTable::<OrderedHashSet, 1>::ENTRY_SIZE },
+            >(isolate, result, iterator);
+        } else if is_js_generator_object(object.deref_object()) {
+            let generator =
+                cast::<DirectHandle<Object>, DirectHandle<JSGeneratorObject>, JSGeneratorObject, Object>(object);
             let mut status: *const i8 = c"suspended".as_ptr();
-            if JSGeneratorObject::is_closed(generator.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            if JSGeneratorObject::is_closed(generator.arrow().arrow().arrow()) {
                 status = c"closed".as_ptr();
-            } else if JSGeneratorObject::is_executing(generator.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            } else if JSGeneratorObject::is_executing(generator.arrow().arrow().arrow()) {
                 status = c"running".as_ptr();
             }
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[GeneratorState]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        status,
-                        allocation_type::kYoung,
-                    ),
-                ),
-                allocation_type::kYoung,
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[GeneratorState]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    status,
+                    AllocationType::Young,
+                )),
+                AllocationType::Young,
             );
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[GeneratorFunction]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<JSFunction>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[GeneratorFunction]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_direct_handle_js_function(direct_handle_tagged::<
+                    Tagged<JSFunction>,
                     JSFunction,
                 >(
-                    JSGeneratorObject::function(generator.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                    JSGeneratorObject::function(generator.arrow().arrow().arrow()),
                     isolate,
                 )),
-                allocation_type::kYoung,
+                AllocationType::Young,
             );
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[GeneratorReceiver]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<JSAny>(internal_direct_handle_T_Isolate_ptr_140_5390d::<JSAny>(
-                    JSGeneratorObject::receiver(generator.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[GeneratorReceiver]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
+                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+                    UnionHeapNumberBigInt,
+                >(
+                    JSGeneratorObject::receiver(generator.arrow().arrow().arrow()),
                     isolate,
                 )),
-                allocation_type::kYoung,
+                AllocationType::Young,
             );
-        } else if IsJSPromise(object.internal_op_deref_const_1a7e3()) {
-            let promise =
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSPromise>(object, SourceLocation::CurrentIfDebug());
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+        } else if is_js_promise(object.deref_object()) {
+            let promise = cast::<DirectHandle<Object>, DirectHandle<JSPromise>, JSPromise, Object>(object);
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[PromiseState]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        JSPromise::Status(JSPromise::status(
-                            promise.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        )),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                allocation_type::kYoung,
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[PromiseState]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    JSPromise::status_with_status(JSPromise::status(promise.arrow().arrow().arrow())),
+                    AllocationType::Young,
+                )),
+                AllocationType::Young,
             );
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[PromiseResult]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                if matches!(JSPromise::status(promise.arrow().arrow().arrow()), PromiseState::Pending) {
+                    DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[PromiseResult]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                if JSPromise::status(promise.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == Promise::kPending
-                {
-                    DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-                        FactoryBase::<Factory>::internal_undefined_value_cd139(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ),
-                    )
+                    ))
                 } else {
-                    direct_handle_Object(
-                        JSPromise::result(promise.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                    direct_handle_tagged::<TaggedObject, Object>(
+                        JSPromise::result(promise.arrow().arrow().arrow()),
                         isolate,
                     )
                 },
-                allocation_type::kYoung,
+                AllocationType::Young,
             );
-        } else if IsJSProxy(object.internal_op_deref_const_1a7e3()) {
-            let js_proxy =
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSProxy>(object, SourceLocation::CurrentIfDebug());
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+        } else if is_js_proxy(object.deref_object()) {
+            let js_proxy = cast::<DirectHandle<Object>, DirectHandle<JSProxy>, JSProxy, Object>(object);
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[Handler]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<JSReceiver, Null>>(
-                    internal_direct_handle_T_Isolate_ptr_140_b792d::<internal_Union_e13b5<JSReceiver, Null>>(
-                        JSProxy::handler(js_proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                        isolate,
-                    ),
-                ),
-                allocation_type::kYoung,
-            );
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
-                isolate,
-                result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[Target]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<JSReceiver, Null>>(
-                    internal_direct_handle_T_Isolate_ptr_140_b792d::<internal_Union_e13b5<JSReceiver, Null>>(
-                        JSProxy::target(js_proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                        isolate,
-                    ),
-                ),
-                allocation_type::kYoung,
-            );
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
-                isolate,
-                result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[IsRevoked]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<Boolean>(
-                    FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        JSProxy::IsRevoked(js_proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    ),
-                ),
-                allocation_type::kYoung,
-            );
-        } else if IsJSPrimitiveWrapper(object.internal_op_deref_const_1a7e3()) {
-            let js_value = internal_Cast_T_SourceLocation_520_cef79::<Object, JSPrimitiveWrapper>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
-                isolate,
-                result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[PrimitiveValue]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<JSAny>(internal_direct_handle_T_Isolate_ptr_140_5390d::<JSAny>(
-                    JSPrimitiveWrapper::value(js_value.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[Handler]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_direct_handle_js_prototype(direct_handle_tagged::<
+                    TaggedJSPrototype,
+                    Union<JSReceiver, Null>,
+                >(
+                    JSProxy::handler(js_proxy.arrow().arrow().arrow()),
                     isolate,
                 )),
-                allocation_type::kYoung,
+                AllocationType::Young,
             );
-        } else if IsJSWeakRef(object.internal_op_deref_const_1a7e3()) {
-            let js_weak_ref =
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSWeakRef>(object, SourceLocation::CurrentIfDebug());
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[WeakRefTarget]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<Union_Symbol_JSReceiver_Undefined>(
-                    internal_direct_handle_T_Isolate_ptr_140_b792d::<Union_Symbol_JSReceiver_Undefined>(
-                        JSWeakRef::target(js_weak_ref.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                        isolate,
-                    ),
-                ),
-                allocation_type::kYoung,
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[Target]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_direct_handle_js_prototype(direct_handle_tagged::<
+                    TaggedJSPrototype,
+                    Union<JSReceiver, Null>,
+                >(
+                    JSProxy::target(js_proxy.arrow().arrow().arrow()),
+                    isolate,
+                )),
+                AllocationType::Young,
             );
-        } else if IsJSDeferredModuleNamespace(object.internal_op_deref_const_1a7e3()) {
-            let ns = internal_Cast_T_SourceLocation_520_cef79::<Object, JSDeferredModuleNamespace>(
-                object,
-                SourceLocation::CurrentIfDebug(),
+            result = ArrayList::add_object_object(
+                isolate,
+                result,
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[IsRevoked]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_handle_boolean(FactoryBase::<Factory>::to_boolean(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    JSProxy::is_revoked(js_proxy.arrow().arrow().arrow()),
+                )),
+                AllocationType::Young,
             );
-            let mut status: *const i8 = std::ptr::null::<i8>();
-            match Module::status(
-                JSModuleNamespace::module(
-                    ns.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSModuleNamespace
-                )
-                .op_arrow(),
+        } else if is_js_primitive_wrapper(object.deref_object()) {
+            let js_value =
+                cast::<DirectHandle<Object>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, Object>(object);
+            result = ArrayList::add_object_object(
+                isolate,
+                result,
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[PrimitiveValue]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
+                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+                    UnionHeapNumberBigInt,
+                >(
+                    JSPrimitiveWrapper::value(js_value.arrow().arrow().arrow()),
+                    isolate,
+                )),
+                AllocationType::Young,
+            );
+        } else if is_js_weak_ref(object.deref_object()) {
+            let js_weak_ref = cast::<DirectHandle<Object>, DirectHandle<JSWeakRef>, JSWeakRef, Object>(object);
+            result = ArrayList::add_object_object(
+                isolate,
+                result,
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[WeakRefTarget]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_direct_handle_symbol_union(direct_handle_tagged::<
+                    TaggedUnion<UnionJSReceiver>,
+                    UnionJSReceiver,
+                >(
+                    JSWeakRef::target(js_weak_ref.arrow().arrow().arrow()),
+                    isolate,
+                )),
+                AllocationType::Young,
+            );
+        } else if is_js_deferred_module_namespace(object.deref_object()) {
+            let ns = cast::<
+                DirectHandle<Object>,
+                DirectHandle<JSDeferredModuleNamespace>,
+                JSDeferredModuleNamespace,
+                Object,
+            >(object);
+            let mut status: *const i8 = match Module::status(
+                JSModuleNamespace::module(ns.arrow().arrow().arrow() as *const JSModuleNamespace).arrow(),
             ) {
-                Module::kUnlinked => {
-                    status = c"unlinked".as_ptr();
-                }
-                Module::kPreLinking | Module::kLinking => {
-                    status = c"linking".as_ptr();
-                }
-                Module::kLinked => {
-                    status = c"linked".as_ptr();
-                }
-                Module::kEvaluating => {
-                    status = c"evaluating".as_ptr();
-                }
-                Module::kEvaluatingAsync => {
-                    status = c"evaluating-async".as_ptr();
-                }
-                Module::kEvaluated => {
-                    status = c"evaluated".as_ptr();
-                }
-                Module::kEvaluatedError => {
-                    status = c"errored".as_ptr();
-                }
-                _ => {}
-            }
-            result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+                ModuleStatus::Unlinked => c"unlinked".as_ptr(),
+                ModuleStatus::PreLinking | ModuleStatus::Linking => c"linking".as_ptr(),
+                ModuleStatus::Linked => c"linked".as_ptr(),
+                ModuleStatus::Evaluating => c"evaluating".as_ptr(),
+                ModuleStatus::EvaluatingAsync => c"evaluating-async".as_ptr(),
+                ModuleStatus::Evaluated => c"evaluated".as_ptr(),
+                ModuleStatus::EvaluatedError => c"errored".as_ptr(),
+            };
+            result = ArrayList::add_object_object(
                 isolate,
                 result,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"[[ModuleStatus]]".as_ptr(),
-                        allocation_type::kYoung,
-                    ),
-                ),
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        status,
-                        allocation_type::kYoung,
-                    ),
-                ),
-                allocation_type::kYoung,
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    c"[[ModuleStatus]]".as_ptr(),
+                    AllocationType::Young,
+                )),
+                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    status,
+                    AllocationType::Young,
+                )),
+                AllocationType::Young,
             );
-        } else if IsJSArrayBuffer(object.internal_op_deref_const_1a7e3()) {
-            let js_array_buffer = internal_Cast_T_SourceLocation_520_cef79::<Object, JSArrayBuffer>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            if JSArrayBuffer::was_detached(js_array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+        } else if is_js_array_buffer(object.deref_object()) {
+            let js_array_buffer =
+                cast::<DirectHandle<Object>, DirectHandle<JSArrayBuffer>, JSArrayBuffer, Object>(object);
+            if JSArrayBuffer::was_detached(js_array_buffer.arrow().arrow().arrow()) {
                 // Mark a detached JSArrayBuffer and such and don't even try to
                 // create views for it, since the TypedArray constructors will
-                // throw a TypeError when the underlying buffer is detached.
-                result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+                // throw a type_error when the underlying buffer is detached.
+                result = ArrayList::add_object_object(
                     isolate,
                     result,
-                    DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            c"[[IsDetached]]".as_ptr(),
-                            allocation_type::kYoung,
-                        ),
-                    ),
-                    DirectHandle::<Object>::internal_new_T_674_84c5b::<True>(
-                        FactoryBase::<Factory>::internal_true_value_175bd(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ),
-                    ),
-                    allocation_type::kYoung,
+                    DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        c"[[IsDetached]]".as_ptr(),
+                        AllocationType::Young,
+                    )),
+                    DirectHandle::<Object>::from_handle_true(FactoryBase::<Factory>::true_value(Isolate::factory(
+                        isolate,
+                    )
+                        as *mut FactoryBase<Factory>)),
+                    AllocationType::Young,
                 );
             } else {
-                let byte_length =
-                    JSArrayBuffer::byte_length(js_array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-                const { assert!(JSTypedArray::kMaxByteLength == JSArrayBuffer::kMaxByteLength) };
+                let byte_length = JSArrayBuffer::byte_length(js_array_buffer.arrow().arrow().arrow());
+                const { assert!(JSTypedArray::MAX_BYTE_LENGTH == JSArrayBuffer::MAX_BYTE_LENGTH) };
                 {
-                    let mut t_1 = rt::room!([tuple_const_i8_ptr_a2e1; 4]);
-                    *(&raw mut t_1 as *mut tuple_const_i8_ptr_a2e1) =
-                        tuple_const_i8_ptr_a2e1::new_i8_array_ref_ExternalArrayType_ref_i32_ref_617::<14>(
+                    let mut t = rt::room!([TupleExternalArrayType; 4]);
+                    *(&raw mut t as *mut TupleExternalArrayType) =
+                        TupleExternalArrayType::with_u_external_array_type::<14>(
                             rt::literal(b"[[Int8Array]]\0"),
-                            kExternalInt8Array,
+                            EXTERNAL_INT8_ARRAY,
                             1,
                         );
-                    *(&raw mut t_1 as *mut tuple_const_i8_ptr_a2e1).add(1) =
-                        tuple_const_i8_ptr_a2e1::new_i8_array_ref_ExternalArrayType_ref_i32_ref_617::<15>(
+                    *(&raw mut t as *mut TupleExternalArrayType).add(1) =
+                        TupleExternalArrayType::with_u_external_array_type::<15>(
                             rt::literal(b"[[Uint8Array]]\0"),
-                            kExternalUint8Array,
+                            EXTERNAL_UINT8_ARRAY,
                             1,
                         );
-                    *(&raw mut t_1 as *mut tuple_const_i8_ptr_a2e1).add(2) =
-                        tuple_const_i8_ptr_a2e1::new_i8_array_ref_ExternalArrayType_ref_i32_ref_617::<15>(
+                    *(&raw mut t as *mut TupleExternalArrayType).add(2) =
+                        TupleExternalArrayType::with_u_external_array_type::<15>(
                             rt::literal(b"[[Int16Array]]\0"),
-                            kExternalInt16Array,
+                            EXTERNAL_INT16_ARRAY,
                             2,
                         );
-                    *(&raw mut t_1 as *mut tuple_const_i8_ptr_a2e1).add(3) =
-                        tuple_const_i8_ptr_a2e1::new_i8_array_ref_ExternalArrayType_ref_i32_ref_617::<15>(
+                    *(&raw mut t as *mut TupleExternalArrayType).add(3) =
+                        TupleExternalArrayType::with_u_external_array_type::<15>(
                             rt::literal(b"[[Int32Array]]\0"),
-                            kExternalInt32Array,
+                            EXTERNAL_INT32_ARRAY,
                             4,
                         );
-                    let range_1 = initializer_list::<tuple_const_i8_ptr_a2e1> {
-                        __begin_: &raw mut t_1 as *const tuple_const_i8_ptr_a2e1,
-                        __size_: 4,
+                    let range = initializer_list::<TupleExternalArrayType> {
+                        __begin: &raw mut t as *const TupleExternalArrayType,
+                        __size: 4,
                     };
-                    for at_1 in rt::each(range_1.begin(), range_1.end()) {
-                        let (name, type_, elem_size) = (*at_1).parts_caf83();
+                    for at_1 in rt::each(range.begin(), range.end()) {
+                        let (name, type_, elem_size) = (*at_1).parts();
                         if rt::rem(byte_length, elem_size) != 0 {
                             continue;
                         }
                         let length: usize = rt::div(byte_length, elem_size);
-                        result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+                        result = ArrayList::add_object_object(
                             isolate,
                             result,
-                            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                            DirectHandle::<Object>::from_handle_string(
+                                FactoryBase::<Factory>::new_string_from_ascii_checked(
                                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                                     name,
-                                    allocation_type::kYoung,
+                                    AllocationType::Young,
                                 ),
                             ),
-                            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSTypedArray>(Factory::NewJSTypedArray(
+                            DirectHandle::<Object>::from_handle_js_typed_array(Factory::new_js_typed_array(
                                 Isolate::factory(isolate),
                                 type_,
                                 js_array_buffer,
@@ -1057,223 +905,202 @@ impl Runtime {
                                 length,
                                 false,
                             )),
-                            allocation_type::kYoung,
+                            AllocationType::Young,
                         );
                     }
                 }
-                result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+                result = ArrayList::add_object_object(
                     isolate,
                     result,
-                    DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            c"[[ArrayBufferByteLength]]".as_ptr(),
-                            allocation_type::kYoung,
-                        ),
-                    ),
-                    DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<Smi, HeapNumber>>(
-                        FactoryBase::<Factory>::NewNumberFromSize_0(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            byte_length,
-                        ),
-                    ),
-                    allocation_type::kYoung,
+                    DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        c"[[ArrayBufferByteLength]]".as_ptr(),
+                        AllocationType::Young,
+                    )),
+                    DirectHandle::<Object>::from_direct_handle_number(FactoryBase::<Factory>::new_number_from_size(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        byte_length,
+                    )),
+                    AllocationType::Young,
                 );
-                let mut backing_store = JSArrayBuffer::GetBackingStore(
-                    js_array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                rt::scoped!(
+                    shared_ptr<BackingStore>,
+                    backing_store = JSArrayBuffer::get_backing_store(js_array_buffer.arrow().arrow().arrow())
                 );
-                let _backing_store = rt::guard(&raw mut backing_store);
-                let array_buffer_data: DirectHandle<Object> = if backing_store.__Cr_to_bool_const_8afed() {
-                    DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-                        FactoryBase::<Factory>::NewNumberFromUint::<0>(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            BackingStore::id(backing_store.op_arrow()),
-                        ),
-                    )
+                let array_buffer_data: DirectHandle<Object> = if backing_store.to_bool() {
+                    DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
+                        Isolate,
+                        { AllocationType::Young as u8 },
+                    >(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        BackingStore::id(backing_store.arrow()),
+                    ))
                 } else {
-                    DirectHandle::<Object>::internal_new_T_674_84c5b::<Null>(
-                        FactoryBase::<Factory>::internal_null_value_df4cf(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ),
+                    DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(Isolate::factory(
+                        isolate,
                     )
+                        as *mut FactoryBase<Factory>))
                 };
-                result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+                result = ArrayList::add_object_object(
                     isolate,
                     result,
-                    DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            c"[[ArrayBufferData]]".as_ptr(),
-                            allocation_type::kYoung,
-                        ),
-                    ),
+                    DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        c"[[ArrayBufferData]]".as_ptr(),
+                        AllocationType::Young,
+                    )),
                     array_buffer_data,
-                    allocation_type::kYoung,
+                    AllocationType::Young,
                 );
-                let memory_symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(
-                    FactoryBase::<Factory>::internal_array_buffer_wasm_memory_symbol_5cf2d(
+                let memory_symbol =
+                    DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::array_buffer_wasm_memory_symbol::<
+                        Isolate,
+                    >(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                );
-                let memory_object =
-                    DirectHandle::<Object>::internal_new_T_674_f08ef(JSReceiver::GetDataProperty_Isolate_ptr(
-                        isolate,
-                        DirectHandle::<JSReceiver>::new_T_669::<JSArrayBuffer>(js_array_buffer),
-                        DirectHandle::<Name>::new_T_669::<Symbol>(memory_symbol),
-                        StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
                     ));
-                if !IsUndefined(memory_object.internal_op_deref_const_1a7e3()) {
-                    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+                let memory_object = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
+                    isolate,
+                    DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer(js_array_buffer),
+                    DirectHandle::<Name>::from_direct_handle_symbol(memory_symbol),
+                    StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                ));
+                if !is_undefined_object(memory_object.deref_object()) {
+                    result = ArrayList::add_object_object(
                         isolate,
                         result,
-                        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        DirectHandle::<Object>::from_handle_string(
+                            FactoryBase::<Factory>::new_string_from_ascii_checked(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                                 c"[[WebAssemblyMemory]]".as_ptr(),
-                                allocation_type::kYoung,
+                                AllocationType::Young,
                             ),
                         ),
                         memory_object,
-                        allocation_type::kYoung,
+                        AllocationType::Young,
                     );
                 }
             }
-        } else if IsWasmInstanceObject(object.internal_op_deref_const_1a7e3()) {
-            result = AddWasmInstanceObjectInternalProperties(
+        } else if is_wasm_instance_object(object.deref_object()) {
+            result = add_wasm_instance_object_internal_properties(
                 isolate,
                 result,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, WasmInstanceObject>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<DirectHandle<Object>, DirectHandle<WasmInstanceObject>, WasmInstanceObject, Object>(object),
             );
-        } else if IsWasmModuleObject(object.internal_op_deref_const_1a7e3()) {
-            result = AddWasmModuleObjectInternalProperties(
+        } else if is_wasm_module_object(object.deref_object()) {
+            result = add_wasm_module_object_internal_properties(
                 isolate,
                 result,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, WasmModuleObject>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<DirectHandle<Object>, DirectHandle<WasmModuleObject>, WasmModuleObject, Object>(object),
             );
-        } else if IsWasmTableObject(object.internal_op_deref_const_1a7e3()) {
-            result = AddWasmTableObjectInternalProperties(
+        } else if is_wasm_table_object(object.deref_object()) {
+            result = add_wasm_table_object_internal_properties(
                 isolate,
                 result,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, WasmTableObject>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<DirectHandle<Object>, DirectHandle<WasmTableObject>, WasmTableObject, Object>(object),
             );
         }
-        MaybeHandle::<JSArray>::new_T_39::<JSArray>(Factory::NewJSArrayWithElements(
+        MaybeHandle::from_handle::<JSArray>(Factory::new_js_array_with_elements(
             Isolate::factory(isolate),
-            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(ArrayList::ToFixedArray(
+            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(ArrayList::to_fixed_array(
                 isolate,
                 result,
-                allocation_type::kYoung,
+                AllocationType::Young,
             )),
-            PACKED_ELEMENTS,
-            allocation_type::kYoung,
+            ElementsKind::PACKED_ELEMENTS,
+            AllocationType::Young,
         ))
     }
 }
 
-pub unsafe fn Runtime_GetGeneratorScopeCount(
+pub unsafe fn runtime_get_generator_scope_count(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_GetGeneratorScopeCount(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_get_generator_scope_count_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_GetGeneratorScopeCount(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_get_generator_scope_count_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSGeneratorObject(args.op_index(0)) {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
+    if !is_js_generator_object(args.index(0)) {
+        return TaggedObject::from_tagged_impl(Smi::zero().base);
     }
     // Check arguments.
     let gen_ = args.at::<JSGeneratorObject>(0);
     // Only inspect suspended generator scopes.
-    if !JSGeneratorObject::is_suspended(gen_.internal_op_arrow_const_e867b().op_arrow()) {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
+    if !JSGeneratorObject::is_suspended(gen_.arrow().arrow()) {
+        return TaggedObject::from_tagged_impl(Smi::zero().base);
     }
     // Count the visible scopes.
     let mut n: i32 = 0;
     {
-        rt::local!(it, ScopeIterator);
-        ScopeIterator::ctor_Handle_JSGeneratorObject(it, isolate, gen_);
-        let _it = rt::guard(it);
-        while !ScopeIterator::Done(it) {
+        rt::object!(it = ScopeIterator::construct_with_generator(isolate, gen_));
+        while !ScopeIterator::done(it) {
             n = n.wrapping_add(1);
-            ScopeIterator::Next(it);
+            ScopeIterator::next(it);
         }
     }
-    Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(n).base)
+    TaggedObject::from_tagged_impl(Smi::from_int(n).base)
 }
 
-pub unsafe fn Runtime_GetGeneratorScopeDetails(
+pub unsafe fn runtime_get_generator_scope_details(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_GetGeneratorScopeDetails(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_get_generator_scope_details_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_GetGeneratorScopeDetails(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_get_generator_scope_details_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSGeneratorObject(args.op_index(0)) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
-        );
+    if !is_js_generator_object(args.index(0)) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     // Check arguments.
     let gen_ = args.at::<JSGeneratorObject>(0);
-    let index = NumberToInt32(args.op_index(1));
+    let index = number_to_int32(args.index(1));
     // Only inspect suspended generator scopes.
-    if !JSGeneratorObject::is_suspended(gen_.internal_op_arrow_const_e867b().op_arrow()) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
-        );
+    if !JSGeneratorObject::is_suspended(gen_.arrow().arrow()) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     // Find the requested scope.
     let mut n: i32 = 0;
-    rt::local!(it, ScopeIterator);
-    ScopeIterator::ctor_Handle_JSGeneratorObject(it, isolate, gen_);
-    let _it = rt::guard(it);
-    while !ScopeIterator::Done(it) && n < index {
+    rt::object!(it = ScopeIterator::construct_with_generator(isolate, gen_));
+    while !ScopeIterator::done(it) && n < index {
         n += 1;
-        ScopeIterator::Next(it);
+        ScopeIterator::next(it);
     }
-    if ScopeIterator::Done(it) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
-        );
+    if ScopeIterator::done(it) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        ScopeIterator::MaterializeScopeDetails(it).internal_op_deref_const_6bcd5().base.base,
-    )
+    TaggedObject::from_tagged_impl(ScopeIterator::materialize_scope_details(it).deref().base.base)
 }
 
-pub unsafe fn SetScopeVariableValue(
+pub unsafe fn set_scope_variable_value(
     it: *mut ScopeIterator,
     index: i32,
-    variable_name: Handle<String_>,
+    variable_name: Handle<String>,
     new_value: DirectHandle<Object>,
 ) -> bool {
     let mut n: i32 = 0;
-    while !ScopeIterator::Done(it) && n < index {
+    while !ScopeIterator::done(it) && n < index {
         n += 1;
-        ScopeIterator::Next(it);
+        ScopeIterator::next(it);
     }
-    if ScopeIterator::Done(it) {
+    if ScopeIterator::done(it) {
         return false;
     }
-    ScopeIterator::SetVariableValue(it, variable_name, new_value)
+    ScopeIterator::set_variable_value(it, variable_name, new_value)
 }
 
 /// Change variable value in closure or local scope
@@ -1283,7 +1110,7 @@ pub unsafe fn SetScopeVariableValue(
 /// args[3]: object: new value
 ///
 /// Return true if success and false otherwise
-pub unsafe fn Runtime_SetGeneratorScopeVariableValue(
+pub unsafe fn runtime_set_generator_scope_variable_value(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
@@ -1295,63 +1122,59 @@ pub unsafe fn Runtime_SetGeneratorScopeVariableValue(
     // args[3]: object: new value
     //
     // Return true if success and false otherwise
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_SetGeneratorScopeVariableValue(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_set_generator_scope_variable_value_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_SetGeneratorScopeVariableValue(
-    args: Arguments<0>,
+pub unsafe fn runtime_set_generator_scope_variable_value_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let gen_ = args.at::<JSGeneratorObject>(0);
-    let index = NumberToInt32(args.op_index(1));
-    let variable_name = args.at::<String_>(2);
-    let new_value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
-    rt::local!(it, ScopeIterator);
-    ScopeIterator::ctor_Handle_JSGeneratorObject(it, isolate, gen_);
-    let _it = rt::guard(it);
-    let res = SetScopeVariableValue(it, index, variable_name, new_value);
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).boolean_value(res).base.base.base)
+    let index = number_to_int32(args.index(1));
+    let variable_name = args.at::<String>(2);
+    let new_value = DirectHandle::<Object>::from_handle(args.at::<Object>(3));
+    rt::object!(it = ScopeIterator::construct_with_generator(isolate, gen_));
+    let res = set_scope_variable_value(it, index, variable_name, new_value);
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).boolean_value(res).base.base.base)
 }
 
-pub unsafe fn Runtime_GetBreakLocations(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_GetBreakLocations(args, isolate).base.ptr()
+pub unsafe fn runtime_get_break_locations(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_get_break_locations_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_GetBreakLocations(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_get_break_locations_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::check!(Debug::is_active(Isolate::debug(isolate)), V8_Fatal, c"isolate->debug()->is_active()");
-    let fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(0));
-    let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
-        JSFunction::shared(fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        isolate,
-    );
+    check!(Debug::is_active(Isolate::debug(isolate)), c"isolate->debug()->is_active()");
+    let fun = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let shared =
+        DirectHandle::<SharedFunctionInfo>::with_object(JSFunction::shared(fun.arrow().arrow().arrow()), isolate);
     // Find the number of break points
-    let break_locations = Debug::GetSourceBreakLocations(isolate, shared);
-    if IsUndefined(break_locations.internal_op_deref_const_1a7e3()) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
-        );
+    let break_locations = Debug::get_source_break_locations(isolate, shared);
+    if is_undefined_object(break_locations.deref_object()) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     // Return array as JS array
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewJSArrayWithElements(
+    TaggedObject::from_tagged_impl(
+        Factory::new_js_array_with_elements(
             Isolate::factory(isolate),
-            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(internal_Cast_T_SourceLocation_520_cef79::<
-                Object,
+            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(cast::<
+                DirectHandle<Object>,
+                DirectHandle<FixedArray>,
                 FixedArray,
-            >(
-                break_locations,
-                SourceLocation::CurrentIfDebug(),
-            )),
-            TERMINAL_FAST_ELEMENTS_KIND,
-            allocation_type::kYoung,
+                Object,
+            >(break_locations)),
+            ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
+            AllocationType::Young,
         )
-        .internal_op_deref_const_a21ff()
+        .deref()
         .base
         .base,
     )
@@ -1359,159 +1182,160 @@ pub unsafe fn __RT_impl_Runtime_GetBreakLocations(args: Arguments<0>, isolate: *
 
 /// Returns the state of break on exceptions
 /// args[0]: boolean indicating uncaught exceptions
-pub unsafe fn Runtime_IsBreakOnException(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+pub unsafe fn runtime_is_break_on_exception(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Returns the state of break on exceptions
     // args[0]: boolean indicating uncaught exceptions
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_IsBreakOnException(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_is_break_on_exception_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_IsBreakOnException(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_is_break_on_exception_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let type_arg = NumberToUint32(args.op_index(0));
-    let type_ = type_arg;
-    let result = Debug::IsBreakOnException(Isolate::debug(isolate), type_);
-    Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(result as i32).base)
+    let type_arg = number_to_uint32(args.index(0));
+    let type_ = ExceptionBreakType::exception_break_type(type_arg);
+    let result = Debug::is_break_on_exception(Isolate::debug(isolate), type_);
+    TaggedObject::from_tagged_impl(Smi::from_int(result as i32).base)
 }
 
-/// Clear all stepping set by PrepareStep.
-pub unsafe fn Runtime_ClearStepping(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    // Clear all stepping set by PrepareStep.
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ClearStepping(args, isolate).base.ptr()
+/// Clear all stepping set by prepare_step.
+pub unsafe fn runtime_clear_stepping(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Clear all stepping set by prepare_step.
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_clear_stepping_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ClearStepping(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_clear_stepping_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::check!(Debug::is_active(Isolate::debug(isolate)), V8_Fatal, c"isolate->debug()->is_active()");
-    Debug::ClearStepping(Isolate::debug(isolate));
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    check!(Debug::is_active(Isolate::debug(isolate)), c"isolate->debug()->is_active()");
+    Debug::clear_stepping(Isolate::debug(isolate));
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_DebugGetLoadedScriptIds(
+pub unsafe fn runtime_debug_get_loaded_script_ids(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugGetLoadedScriptIds(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_get_loaded_script_ids_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugGetLoadedScriptIds(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_debug_get_loaded_script_ids_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let instances: DirectHandle<FixedArray> = {
-        rt::local!(debug_scope, DebugScope);
-        DebugScope::ctor(debug_scope, Isolate::debug(isolate));
-        let _debug_scope = rt::guard(debug_scope);
+        rt::object!(debug_scope = DebugScope::construct(Isolate::debug(isolate)));
         // Fill the script objects.
-        Debug::GetLoadedScripts(Isolate::debug(isolate))
+        Debug::get_loaded_scripts(Isolate::debug(isolate))
     };
     // Convert the script objects to proper JS objects.
-    let instances_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-        instances.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    let instances_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        instances.arrow().arrow().arrow() as *const FixedArrayBase,
     ));
     for i in 0..instances_len {
-        let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Script>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    instances.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        let script = DirectHandle::<Script>::with_object(
+            cast::<TaggedObject, Tagged<Script>, Script, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                instances.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                i,
+            )),
             isolate,
         );
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            instances.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        <TaggedArrayBase<FixedArray, Object>>::set(
+            instances.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
-            Smi::FromInt(Script::id(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())),
+            Smi::from_int(Script::id(script.arrow().arrow().arrow())),
         );
     }
     // Return result as a JS array.
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewJSArrayWithElements(
+    TaggedObject::from_tagged_impl(
+        Factory::new_js_array_with_elements(
             Isolate::factory(isolate),
-            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(instances),
-            TERMINAL_FAST_ELEMENTS_KIND,
-            allocation_type::kYoung,
+            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(instances),
+            ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
+            AllocationType::Young,
         )
-        .internal_op_deref_const_a21ff()
+        .deref()
         .base
         .base,
     )
 }
 
-pub unsafe fn Runtime_FunctionGetInferredName(
+pub unsafe fn runtime_function_get_inferred_name(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_FunctionGetInferredName(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_function_get_inferred_name_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_FunctionGetInferredName(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let f = args.op_index(0);
-    if IsJSFunction(f) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
+pub unsafe fn runtime_function_get_inferred_name_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let f = args.index(0);
+    if is_js_function(f) {
+        return TaggedObject::from_tagged_impl(
             SharedFunctionInfo::inferred_name(
-                JSFunction::shared(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
-                        f,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
-                )
-                .op_arrow(),
+                JSFunction::shared(cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(f).arrow()).arrow(),
             )
             .base
             .base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).empty_string().base.base.base)
 }
 
 /// Performs a GC.
 /// Presently, it only does a full GC.
-pub unsafe fn Runtime_CollectGarbage(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+pub unsafe fn runtime_collect_garbage(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Performs a GC.
     // Presently, it only does a full GC.
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_CollectGarbage(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_collect_garbage_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_CollectGarbage(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    Heap::PreciseCollectAllGarbage(
+pub unsafe fn runtime_collect_garbage_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    Heap::precise_collect_all_garbage(
         Isolate::heap(isolate),
-        <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
-        garbage_collection_reason::kRuntime,
-        kNoGCCallbackFlags,
+        <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+        GarbageCollectionReason::Runtime,
+        NO_GC_CALLBACK_FLAGS,
     );
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn ScriptLinePosition(isolate: *mut Isolate, script: DirectHandle<Script>, int_line: i32) -> i32 {
+pub unsafe fn script_line_position(isolate: *mut Isolate, script: DirectHandle<Script>, int_line: i32) -> i32 {
     if int_line < 0 {
         return -1;
     }
     let line = int_line as u32;
-    if Script::type_(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == script_type::kWasm {
+    if matches!(Script::type_(script.arrow().arrow().arrow()), ScriptType::Wasm) {
         // Wasm positions are relative to the start of the module.
         return 0;
     }
-    Script::InitLineEnds(isolate, script);
-    let line_ends_array = internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<Smi, FixedArray>, FixedArray>(
-        Script::line_ends(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        SourceLocation::CurrentIfDebug(),
+    Script::init_line_ends(isolate, script);
+    let line_ends_array = cast::<TaggedSmiUnionFixedArray, Tagged<FixedArray>, FixedArray, Union<Smi, FixedArray>>(
+        Script::line_ends(script.arrow().arrow().arrow()),
     );
-    let line_count = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-        line_ends_array.op_arrow() as *const FixedArrayBase,
+    let line_count = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        line_ends_array.arrow() as *const FixedArrayBase,
     ));
     if line == 0 {
         return 0;
@@ -1520,14 +1344,14 @@ pub unsafe fn ScriptLinePosition(isolate: *mut Isolate, script: DirectHandle<Scr
     if line > line_count {
         return -1;
     }
-    Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-        line_ends_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+    Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+        line_ends_array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
         line - 1,
     ))
     .wrapping_add(1)
 }
 
-pub unsafe fn ScriptLinePositionWithOffset(
+pub unsafe fn script_line_position_with_offset(
     isolate: *mut Isolate,
     script: DirectHandle<Script>,
     line: i32,
@@ -1537,107 +1361,111 @@ pub unsafe fn ScriptLinePositionWithOffset(
         return -1;
     }
     if line == 0 || offset == 0 {
-        return ScriptLinePosition(isolate, script, line).wrapping_add(offset);
+        return script_line_position(isolate, script, line).wrapping_add(offset);
     }
-    let mut info = Script_PositionInfo::new();
-    if !Script::GetPositionInfo_DirectHandle_Script(script, offset, &raw mut info, script_offset_flag::kNoOffset) {
+    let mut info = ScriptPositionInfo::new();
+    if !Script::get_position_info_script(script, offset, &raw mut info, OffsetFlag::NoOffset) {
         return -1;
     }
     let total_line = info.line.wrapping_add(line);
-    ScriptLinePosition(isolate, script, total_line)
+    script_line_position(isolate, script, total_line)
 }
 
-pub unsafe fn GetJSPositionInfo(
+pub unsafe fn get_js_position_info(
     script: DirectHandle<Script>,
     position: i32,
-    offset_flag: Script_OffsetFlag,
+    offset_flag: OffsetFlag,
     isolate: *mut Isolate,
 ) -> DirectHandle<Object> {
-    let mut info = Script_PositionInfo::new();
-    if !Script::GetPositionInfo_DirectHandle_Script(script, position, &raw mut info, offset_flag) {
-        return DirectHandle::<Object>::internal_new_T_674_84c5b::<Null>(
-            FactoryBase::<Factory>::internal_null_value_df4cf(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        );
+    let mut info = ScriptPositionInfo::new();
+    if !Script::get_position_info_script(script, position, &raw mut info, offset_flag) {
+        return DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ));
     }
-    let is_wasm_script =
-        Script::type_(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == script_type::kWasm;
-    let sourceText = DirectHandle::<String_>::internal_new_T_674_f08ef(if is_wasm_script {
-        Handle::<String_>::new_T_172::<InternalizedString>(FactoryBase::<Factory>::internal_empty_string_2ea47(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ))
+    let is_wasm_script = matches!(Script::type_(script.arrow().arrow().arrow()), ScriptType::Wasm);
+    let source_text = DirectHandle::<String>::from_handle(if is_wasm_script {
+        Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>))
     } else {
-        Factory::NewSubString_String__Handle(
+        Factory::new_sub_string_handle(
             Isolate::factory(isolate),
-            internal_handle_T_Isolate_ptr_72_3c72b::<String_>(
-                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
-                    Script::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
-                ),
+            handle::<Tagged<String>, String>(
+                cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(Script::source(
+                    script.arrow().arrow().arrow(),
+                )),
                 isolate,
             ),
             info.line_start as u32,
             info.line_end as u32,
         )
     });
-    let jsinfo = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+    let jsinfo = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
         Isolate::factory(isolate),
-        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
-        allocation_type::kYoung,
-        new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+        DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+        AllocationType::Young,
+        NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     ));
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
         jsinfo,
-        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_script_string_09231(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        ),
-        DirectHandle::<Object>::new_T_669::<Script>(script),
+        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::script_string_2::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
+        DirectHandle::<Object>::from_direct_handle_script(script),
         NONE,
     );
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
         jsinfo,
-        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_position_string_afb88(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        ),
-        DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(position), isolate)),
+        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::position_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
+        DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            Smi::from_int(position),
+            isolate,
+        )),
         NONE,
     );
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
         jsinfo,
-        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_line_string_952cb(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        ),
-        DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(info.line), isolate)),
+        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::line_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
+        DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            Smi::from_int(info.line),
+            isolate,
+        )),
         NONE,
     );
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
         jsinfo,
-        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_column_string_be5c6(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        ),
-        DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(info.column), isolate)),
+        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::column_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
+        DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            Smi::from_int(info.column),
+            isolate,
+        )),
         NONE,
     );
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
         jsinfo,
-        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_sourceText_string_10a13(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        ),
-        DirectHandle::<Object>::new_T_669::<String_>(sourceText),
+        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::source_text_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
+        DirectHandle::<Object>::from_direct_handle(source_text),
         NONE,
     );
-    DirectHandle::<Object>::new_T_669::<JSObject>(jsinfo)
+    DirectHandle::from_direct_handle_js_object(jsinfo)
 }
 
-pub unsafe fn ScriptLocationFromLine(
+pub unsafe fn script_location_from_line(
     isolate: *mut Isolate,
     script: DirectHandle<Script>,
     opt_line: DirectHandle<Object>,
@@ -1648,244 +1476,240 @@ pub unsafe fn ScriptLocationFromLine(
     // additionally subtracting corresponding offsets.
 
     let mut line: i32 = 0;
-    if !IsNullOrUndefined(opt_line.internal_op_deref_const_1a7e3()) {
-        rt::check!(IsNumber(opt_line.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*opt_line)");
-        line = NumberToInt32(opt_line.internal_op_deref_const_1a7e3())
-            .wrapping_sub(Script::line_offset(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()));
+    if !is_null_or_undefined(opt_line.deref_object()) {
+        check!(is_number(opt_line.deref_object()), c"IsNumber(*opt_line)");
+        line =
+            number_to_int32(opt_line.deref_object()).wrapping_sub(Script::line_offset(script.arrow().arrow().arrow()));
     }
     let mut column: i32 = 0;
-    if !IsNullOrUndefined(opt_column.internal_op_deref_const_1a7e3()) {
-        rt::check!(IsNumber(opt_column.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*opt_column)");
-        column = NumberToInt32(opt_column.internal_op_deref_const_1a7e3());
+    if !is_null_or_undefined(opt_column.deref_object()) {
+        check!(is_number(opt_column.deref_object()), c"IsNumber(*opt_column)");
+        column = number_to_int32(opt_column.deref_object());
         if line == 0 {
-            column = column
-                .wrapping_sub(Script::column_offset(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()));
+            column = column.wrapping_sub(Script::column_offset(script.arrow().arrow().arrow()));
         }
     }
-    let line_position = ScriptLinePositionWithOffset(isolate, script, line, offset);
+    let line_position = script_line_position_with_offset(isolate, script, line, offset);
     if line_position < 0 || column < 0 {
-        return DirectHandle::<Object>::internal_new_T_674_84c5b::<Null>(
-            FactoryBase::<Factory>::internal_null_value_df4cf(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        );
+        return DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ));
     }
-    GetJSPositionInfo(script, line_position.wrapping_add(column), script_offset_flag::kNoOffset, isolate)
+    get_js_position_info(script, line_position.wrapping_add(column), OffsetFlag::NoOffset, isolate)
 }
 
 /// Slow traversal over all scripts on the heap.
-pub unsafe fn GetScriptById(isolate: *mut Isolate, needle: i32, result: *mut DirectHandle<Script>) -> bool {
-    rt::local!(iterator, Script_Iterator_);
-    Script_Iterator_::ctor(iterator, isolate);
-    let mut script = Script_Iterator_::Next(iterator);
+pub unsafe fn get_script_by_id(isolate: *mut Isolate, needle: i32, result: *mut DirectHandle<Script>) -> bool {
+    rt::local!(iterator = ScriptIterator::construct(isolate));
+    let mut script = ScriptIterator::next(iterator);
     while !script.base.is_null() {
-        if Script::id(script.op_arrow()) == needle {
-            *result = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Script>(script, isolate);
+        if Script::id(script.arrow()) == needle {
+            *result = direct_handle_tagged::<Tagged<Script>, Script>(script, isolate);
             return true;
         }
-        script = Script_Iterator_::Next(iterator);
+        script = ScriptIterator::next(iterator);
     }
     false
 }
 
 /// TODO(5530): Rename once conflicting function has been deleted.
-pub unsafe fn Runtime_ScriptLocationFromLine2(
+pub unsafe fn runtime_script_location_from_line2(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
     // TODO(5530): Rename once conflicting function has been deleted.
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ScriptLocationFromLine2(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_script_location_from_line2_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ScriptLocationFromLine2(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_script_location_from_line2_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let scriptid = NumberToInt32(args.op_index(0));
-    let opt_line = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
-    let opt_column = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-    let offset = NumberToInt32(args.op_index(3));
+    let scriptid = number_to_int32(args.index(0));
+    let opt_line = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    let opt_column = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
+    let offset = number_to_int32(args.index(3));
     let mut script = DirectHandle::<Script>::new();
-    rt::check!(
-        GetScriptById(isolate, scriptid, &raw mut script),
-        V8_Fatal,
-        c"GetScriptById(isolate, scriptid, &script)"
-    );
-    ScriptLocationFromLine(isolate, script, opt_line, opt_column, offset).internal_op_deref_const_1a7e3()
+    check!(get_script_by_id(isolate, scriptid, &raw mut script), c"GetScriptById(isolate, scriptid, &script)");
+    script_location_from_line(isolate, script, opt_line, opt_column, offset).deref_object()
 }
 
 /// On function call, depending on circumstances, prepare for stepping in,
 /// or perform a side effect check.
-pub unsafe fn Runtime_DebugOnFunctionCall(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+pub unsafe fn runtime_debug_on_function_call(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
     // On function call, depending on circumstances, prepare for stepping in,
     // or perform a side effect check.
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugOnFunctionCall(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_on_function_call_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugOnFunctionCall(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_debug_on_function_call_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let fun = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(0));
-    let receiver = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
+    let fun = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let receiver = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     if Debug::needs_check_on_function_call(Isolate::debug(isolate)) {
         // Ensure that the callee will perform debug check on function call too.
-        let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::shared(fun.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            isolate,
-        );
-        Debug::DeoptimizeFunction(Isolate::debug(isolate), shared);
-        if Isolate::debug_execution_mode(isolate) == DebugInfo::kSideEffects {
+        let shared =
+            DirectHandle::<SharedFunctionInfo>::with_object(JSFunction::shared(fun.arrow().arrow().arrow()), isolate);
+        Debug::deoptimize_function(Isolate::debug(isolate), shared);
+        if matches!(Isolate::debug_execution_mode(isolate), ExecutionMode::SideEffects) {
             // Side-effect free evaluation always runs with breaks disabled, so
             // there is no need to prepare stepping, even if stepping or a pause on
             // the next function call was requested before the evaluation started.
-            if !Debug::PerformSideEffectCheck(Isolate::debug(isolate), fun, receiver) {
-                return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-                );
+            if !Debug::perform_side_effect_check(Isolate::debug(isolate), fun, receiver) {
+                return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
             }
-        } else if Debug::last_step_action(Isolate::debug(isolate)) >= StepInto
+        } else if Debug::last_step_action(Isolate::debug(isolate)) as i32 >= StepAction::StepInto as i32
             || Debug::step_over_enters_functions(Isolate::debug(isolate))
             || Debug::break_on_next_function_call(Isolate::debug(isolate))
         {
-            Debug::PrepareStepIn(Isolate::debug(isolate), fun);
+            Debug::prepare_step_in(Isolate::debug(isolate), fun);
         }
     }
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 /// Set one shot breakpoints for the suspended generator object.
-pub unsafe fn Runtime_DebugPrepareStepInSuspendedGenerator(
+pub unsafe fn runtime_debug_prepare_step_in_suspended_generator(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
     // Set one shot breakpoints for the suspended generator object.
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugPrepareStepInSuspendedGenerator(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_prepare_step_in_suspended_generator_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugPrepareStepInSuspendedGenerator(
-    args: Arguments<0>,
+pub unsafe fn runtime_debug_prepare_step_in_suspended_generator_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Debug::PrepareStepInSuspendedGenerator(Isolate::debug(isolate));
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    Debug::prepare_step_in_suspended_generator(Isolate::debug(isolate));
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn MakeRangeObject(isolate: *mut Isolate, range: *const CoverageBlock) -> DirectHandle<JSObject> {
+pub unsafe fn make_range_object(isolate: *mut Isolate, range: *const CoverageBlock) -> DirectHandle<JSObject> {
     let factory = Isolate::factory(isolate);
-    let start_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
+    let start_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         factory,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"start".as_ptr(),
-            __size_: 5,
-            _of: std::marker::PhantomData,
-        },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"start".as_ptr(), __size: 5, _of: std::marker::PhantomData },
     ));
-    let end_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
+    let end_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         factory,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"end".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"end".as_ptr(), __size: 3, _of: std::marker::PhantomData },
     ));
-    let count_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
+    let count_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         factory,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"count".as_ptr(),
-            __size_: 5,
-            _of: std::marker::PhantomData,
-        },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"count".as_ptr(), __size: 5, _of: std::marker::PhantomData },
     ));
-    let range_obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectWithNullProto(factory));
-    JSObject::AddProperty_DirectHandle_Name(
+    let range_obj = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(factory));
+    JSObject::add_property(
         isolate,
         range_obj,
-        DirectHandle::<Name>::new_T_669::<String_>(start_string),
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-            FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, (*range).start),
-        ),
+        DirectHandle::<Name>::from_direct_handle(start_string),
+        DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
+            factory as *mut FactoryBase<Factory>,
+            (*range).start,
+        )),
         NONE,
     );
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
         range_obj,
-        DirectHandle::<Name>::new_T_669::<String_>(end_string),
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-            FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, (*range).end),
-        ),
+        DirectHandle::<Name>::from_direct_handle(end_string),
+        DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
+            factory as *mut FactoryBase<Factory>,
+            (*range).end,
+        )),
         NONE,
     );
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
         range_obj,
-        DirectHandle::<Name>::new_T_669::<String_>(count_string),
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-            FactoryBase::<Factory>::NewNumberFromUint::<0>(factory as *mut FactoryBase<Factory>, (*range).count),
-        ),
+        DirectHandle::<Name>::from_direct_handle(count_string),
+        DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
+            Isolate,
+            { AllocationType::Young as u8 },
+        >(factory as *mut FactoryBase<Factory>, (*range).count)),
         NONE,
     );
     range_obj
 }
 
-pub unsafe fn Runtime_DebugCollectCoverage(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugCollectCoverage(args, isolate).base.ptr()
+pub unsafe fn runtime_debug_collect_coverage(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_collect_coverage_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugCollectCoverage(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_debug_collect_coverage_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Collect coverage data.
-    let mut coverage = unique_ptr_Coverage::new_157();
-    let _coverage = rt::guard(&raw mut coverage);
+    rt::scoped!(UniquePtrCoverage, coverage = UniquePtrCoverage::new());
     if Isolate::is_best_effort_code_coverage(isolate) {
-        unique_ptr_Coverage::op_assign_unique_ptr_Coverage_ref(
+        UniquePtrCoverage::assign_move_unique_ptr_move(
             &raw mut coverage,
-            &mut rt::scoped(Coverage::CollectBestEffort(isolate)).0,
+            &mut rt::scoped(Coverage::collect_best_effort(isolate)).0,
         );
     } else {
-        unique_ptr_Coverage::op_assign_unique_ptr_Coverage_ref(
+        UniquePtrCoverage::assign_move_unique_ptr_move(
             &raw mut coverage,
-            &mut rt::scoped(Coverage::CollectPrecise(isolate)).0,
+            &mut rt::scoped(Coverage::collect_precise(isolate)).0,
         );
     }
     let factory = Isolate::factory(isolate);
     // Turn the returned data structure into JavaScript.
     // Create an array of scripts.
-    let num_scripts = vector_CoverageScript::size(coverage.op_arrow() as *const vector_CoverageScript) as i32;
+    let num_scripts = VectorCoverageScript::size(coverage.arrow() as *const VectorCoverageScript) as i32;
     // Prepare property keys.
-    let scripts_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            factory as *mut FactoryBase<Factory>,
-            num_scripts as u32,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ),
-    );
-    let script_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-        FactoryBase::<Factory>::internal_script_string_09231(factory as *mut FactoryBase<Factory>),
+    let scripts_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        factory as *mut FactoryBase<Factory>,
+        num_scripts as u32,
+        AllocationType::Young,
+        AllocationHint::new(),
+    ));
+    let script_string = DirectHandle::<String>::from_handle_internalized_string(
+        FactoryBase::<Factory>::script_string_2::<Isolate>(factory as *mut FactoryBase<Factory>),
     );
     for i in 0..num_scripts {
-        let script_data =
-            vector_CoverageScript::__Cr_at_usize_ca7ed(coverage.op_arrow() as *mut vector_CoverageScript, i as usize)
-                as *const CoverageScript;
+        let script_data = VectorCoverageScript::at(coverage.arrow() as *mut VectorCoverageScript, i as usize)
+            as *const CoverageScript;
         let _inner_scope = rt::scoped(HandleScope::new(isolate));
-        let mut ranges = vector_CoverageBlock::new();
-        let _ranges = rt::guard(&raw mut ranges);
-        let num_functions = vector_CoverageFunction::size(&raw const (*script_data).functions) as i32;
+        rt::scoped!(VectorCoverageBlock, ranges = VectorCoverageBlock::new());
+        let num_functions = VectorCoverageFunction::size(&raw const (*script_data).functions) as i32;
         for j in 0..num_functions {
-            let function_data =
-                vector_CoverageFunction::op_index_const(&raw const (*script_data).functions, j as usize);
-            vector_CoverageBlock::emplace_back_i32_ref_i32_ref_u32_ref_1091(
+            let function_data = VectorCoverageFunction::index_const(&raw const (*script_data).functions, j as usize);
+            VectorCoverageBlock::emplace_back_21::<i32, i32, u32>(
                 &raw mut ranges,
                 (*function_data).start,
                 (*function_data).end,
                 (*function_data).count,
             );
             let mut k: usize = 0;
-            while k < vector_CoverageBlock::size(&raw const (*function_data).blocks) {
-                let block_data = vector_CoverageBlock::op_index_const(&raw const (*function_data).blocks, k);
-                vector_CoverageBlock::emplace_back_i32_ref_i32_ref_u32_ref_1091(
+            while k < VectorCoverageBlock::size(&raw const (*function_data).blocks) {
+                let block_data = VectorCoverageBlock::index_const(&raw const (*function_data).blocks, k);
+                VectorCoverageBlock::emplace_back_21::<i32, i32, u32>(
                     &raw mut ranges,
                     (*block_data).start,
                     (*block_data).end,
@@ -1894,105 +1718,99 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectCoverage(args: Arguments<0>, isolate
                 k += 1;
             }
         }
-        let num_ranges = vector_CoverageBlock::size(&raw const ranges) as i32;
-        let ranges_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                factory as *mut FactoryBase<Factory>,
-                num_ranges as u32,
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            ),
-        );
+        let num_ranges = VectorCoverageBlock::size(&raw const ranges) as i32;
+        let ranges_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            factory as *mut FactoryBase<Factory>,
+            num_ranges as u32,
+            AllocationType::Young,
+            AllocationHint::new(),
+        ));
         for j in 0..num_ranges {
-            let range_object = MakeRangeObject(isolate, vector_CoverageBlock::op_index(&raw mut ranges, j as usize));
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                ranges_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase<FixedArray, Object>,
+            let range_object = make_range_object(isolate, VectorCoverageBlock::index(&raw mut ranges, j as usize));
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                ranges_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 j as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(range_object.internal_op_deref_const_6bcd5().base.base),
-                kDefaultMode,
+                TaggedObject::from_tagged_impl(range_object.deref().base.base),
+                DEFAULT_MODE,
             );
         }
-        let script_obj = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArrayWithElements(
+        let script_obj = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_with_elements(
             factory,
-            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(ranges_array),
-            PACKED_ELEMENTS,
-            allocation_type::kYoung,
+            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(ranges_array),
+            ElementsKind::PACKED_ELEMENTS,
+            AllocationType::Young,
         ));
-        JSObject::AddProperty_DirectHandle_Name(
+        JSObject::add_property(
             isolate,
-            DirectHandle::<JSObject>::new_T_669::<JSArray>(script_obj),
-            DirectHandle::<Name>::new_T_669::<String_>(script_string),
-            DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<String_, Undefined>>(
-                internal_direct_handle_T_Isolate_ptr_140_b792d::<internal_Union_e13b5<String_, Undefined>>(
-                    Script::source((*script_data).script.internal_op_arrow_const_e867b().op_arrow()),
-                    isolate,
-                ),
-            ),
+            DirectHandle::<JSObject>::from_direct_handle_js_array(script_obj),
+            DirectHandle::<Name>::from_direct_handle(script_string),
+            DirectHandle::<Object>::from_direct_handle_string(direct_handle_tagged::<
+                TaggedStringUnion,
+                Union<String, Undefined>,
+            >(
+                Script::source((*script_data).script.arrow().arrow()),
+                isolate,
+            )),
             NONE,
         );
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            scripts_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase<FixedArray, Object>,
+        <TaggedArrayBase<FixedArray, Object>>::set_value(
+            scripts_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i as u32,
-            Tagged_Object::new_TaggedImpl_1_usize(script_obj.internal_op_deref_const_6bcd5().base.base),
-            kDefaultMode,
+            TaggedObject::from_tagged_impl(script_obj.deref().base.base),
+            DEFAULT_MODE,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewJSArrayWithElements(
+    TaggedObject::from_tagged_impl(
+        Factory::new_js_array_with_elements(
             factory,
-            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(scripts_array),
-            PACKED_ELEMENTS,
-            allocation_type::kYoung,
+            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(scripts_array),
+            ElementsKind::PACKED_ELEMENTS,
+            AllocationType::Young,
         )
-        .internal_op_deref_const_a21ff()
+        .deref()
         .base
         .base,
     )
 }
 
-pub unsafe fn Runtime_DebugCollectWasmCoverage(
+pub unsafe fn runtime_debug_collect_wasm_coverage(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugCollectWasmCoverage(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_collect_wasm_coverage_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugCollectWasmCoverage(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_debug_collect_wasm_coverage_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Collect Wasm coverage data.
-    let mut coverage = Coverage::CollectWasmData(isolate);
-    let _coverage = rt::guard(&raw mut coverage);
+    rt::scoped!(UniquePtrCoverage, coverage = Coverage::collect_wasm_data(isolate));
     let factory = Isolate::factory(isolate);
     // Turn the returned data structure into JavaScript.
     // Create an array of scripts.
-    let num_scripts = vector_CoverageScript::size(coverage.op_arrow() as *const vector_CoverageScript) as i32;
-    let scripts_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            factory as *mut FactoryBase<Factory>,
-            num_scripts as u32,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ),
-    );
+    let num_scripts = VectorCoverageScript::size(coverage.arrow() as *const VectorCoverageScript) as i32;
+    let scripts_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        factory as *mut FactoryBase<Factory>,
+        num_scripts as u32,
+        AllocationType::Young,
+        AllocationHint::new(),
+    ));
     for i in 0..num_scripts {
         let _inner_scope = rt::scoped(HandleScope::new(isolate));
-        let script_data =
-            vector_CoverageScript::__Cr_at_usize_ca7ed(coverage.op_arrow() as *mut vector_CoverageScript, i as usize)
-                as *const CoverageScript;
+        let script_data = VectorCoverageScript::at(coverage.arrow() as *mut VectorCoverageScript, i as usize)
+            as *const CoverageScript;
         let script = (*script_data).script;
-        let mut native_module = Script::wasm_native_module(script.internal_op_arrow_const_e867b().op_arrow());
-        let _native_module = rt::guard(&raw mut native_module);
-        let module = NativeModule::module(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
-        let mut ranges = vector_CoverageBlock::new();
-        let _ranges = rt::guard(&raw mut ranges);
-        let num_functions = vector_CoverageFunction::size(&raw const (*script_data).functions) as i32;
+        rt::scoped!(CppGCManagedPtr<NativeModule>, native_module = Script::wasm_native_module(script.arrow().arrow()));
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        rt::scoped!(VectorCoverageBlock, ranges = VectorCoverageBlock::new());
+        let num_functions = VectorCoverageFunction::size(&raw const (*script_data).functions) as i32;
         let code_start = if num_functions > 0 {
-            (*vector_WasmFunction::op_index_const(
+            (*VectorWasmFunction::index_const(
                 &raw const (*module).functions,
                 (*module).num_imported_functions as usize,
             ))
@@ -2004,15 +1822,14 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectWasmCoverage(args: Arguments<0>, iso
         for j in 0..num_functions {
             let function_index = ((*module).num_imported_functions as i32).wrapping_add(j);
             let function_start_offset =
-                (*vector_WasmFunction::op_index_const(&raw const (*module).functions, function_index as usize))
+                (*VectorWasmFunction::index_const(&raw const (*module).functions, function_index as usize))
                     .code
                     .offset();
-            let function_data =
-                vector_CoverageFunction::op_index_const(&raw const (*script_data).functions, j as usize);
+            let function_data = VectorCoverageFunction::index_const(&raw const (*script_data).functions, j as usize);
             let mut k: usize = 0;
-            while k < vector_CoverageBlock::size(&raw const (*function_data).blocks) {
-                let block_data = vector_CoverageBlock::op_index_const(&raw const (*function_data).blocks, k);
-                vector_CoverageBlock::emplace_back_u32_u32_u32_ref(
+            while k < VectorCoverageBlock::size(&raw const (*function_data).blocks) {
+                let block_data = VectorCoverageBlock::index_const(&raw const (*function_data).blocks, k);
+                VectorCoverageBlock::emplace_back_22::<u32, u32, u32, u32, u32, *const u32>(
                     &raw mut ranges,
                     function_start_offset.wrapping_sub(code_start as u32).wrapping_add((*block_data).start as u32),
                     function_start_offset.wrapping_sub(code_start as u32).wrapping_add((*block_data).end as u32),
@@ -2021,270 +1838,248 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectWasmCoverage(args: Arguments<0>, iso
                 k += 1;
             }
         }
-        let num_ranges = vector_CoverageBlock::size(&raw const ranges) as i32;
-        let ranges_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                factory as *mut FactoryBase<Factory>,
-                num_ranges as u32,
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            ),
-        );
+        let num_ranges = VectorCoverageBlock::size(&raw const ranges) as i32;
+        let ranges_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            factory as *mut FactoryBase<Factory>,
+            num_ranges as u32,
+            AllocationType::Young,
+            AllocationHint::new(),
+        ));
         for j in 0..num_ranges {
-            let range_object = MakeRangeObject(isolate, vector_CoverageBlock::op_index(&raw mut ranges, j as usize));
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                ranges_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase<FixedArray, Object>,
+            let range_object = make_range_object(isolate, VectorCoverageBlock::index(&raw mut ranges, j as usize));
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                ranges_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 j as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(range_object.internal_op_deref_const_6bcd5().base.base),
-                kDefaultMode,
+                TaggedObject::from_tagged_impl(range_object.deref().base.base),
+                DEFAULT_MODE,
             );
         }
-        let ranges_obj = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArrayWithElements(
+        let ranges_obj = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_with_elements(
             factory,
-            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(ranges_array),
-            PACKED_ELEMENTS,
-            allocation_type::kYoung,
+            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(ranges_array),
+            ElementsKind::PACKED_ELEMENTS,
+            AllocationType::Young,
         ));
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            scripts_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase<FixedArray, Object>,
+        <TaggedArrayBase<FixedArray, Object>>::set_value(
+            scripts_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i as u32,
-            Tagged_Object::new_TaggedImpl_1_usize(ranges_obj.internal_op_deref_const_6bcd5().base.base),
-            kDefaultMode,
+            TaggedObject::from_tagged_impl(ranges_obj.deref().base.base),
+            DEFAULT_MODE,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewJSArrayWithElements(
+    TaggedObject::from_tagged_impl(
+        Factory::new_js_array_with_elements(
             factory,
-            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(scripts_array),
-            PACKED_ELEMENTS,
-            allocation_type::kYoung,
+            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(scripts_array),
+            ElementsKind::PACKED_ELEMENTS,
+            AllocationType::Young,
         )
-        .internal_op_deref_const_a21ff()
+        .deref()
         .base
         .base,
     )
 }
 
-pub unsafe fn Runtime_DebugTogglePreciseCoverage(
+pub unsafe fn runtime_debug_toggle_precise_coverage(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugTogglePreciseCoverage(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_toggle_precise_coverage_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugTogglePreciseCoverage(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let enable = Boolean::ToBool(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Boolean>(
-            args.op_index(0),
-            SourceLocation::CurrentIfDebug(),
-        )
-        .op_arrow(),
-        isolate,
-    );
-    Coverage::SelectMode(isolate, if enable { coverage_mode::kPreciseCount } else { coverage_mode::kBestEffort });
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+pub unsafe fn runtime_debug_toggle_precise_coverage_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let enable =
+        Boolean::to_bool(cast::<TaggedObject, Tagged<Boolean>, Boolean, Object>(args.index(0)).arrow(), isolate);
+    Coverage::select_mode(isolate, if enable { CoverageMode::PreciseCount } else { CoverageMode::BestEffort });
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_DebugToggleBlockCoverage(
+pub unsafe fn runtime_debug_toggle_block_coverage(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugToggleBlockCoverage(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_toggle_block_coverage_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugToggleBlockCoverage(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let enable = Boolean::ToBool(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Boolean>(
-            args.op_index(0),
-            SourceLocation::CurrentIfDebug(),
-        )
-        .op_arrow(),
-        isolate,
-    );
-    Coverage::SelectMode(isolate, if enable { coverage_mode::kBlockCount } else { coverage_mode::kBestEffort });
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+pub unsafe fn runtime_debug_toggle_block_coverage_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let enable =
+        Boolean::to_bool(cast::<TaggedObject, Tagged<Boolean>, Boolean, Object>(args.index(0)).arrow(), isolate);
+    Coverage::select_mode(isolate, if enable { CoverageMode::BlockCount } else { CoverageMode::BestEffort });
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_IncBlockCounter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_IncBlockCounter(args, isolate).base.ptr()
+pub unsafe fn runtime_inc_block_counter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_inc_block_counter_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_IncBlockCounter(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    // Never called. See the IncBlockCounter builtin instead.
-    rt::fatal!(V8_Fatal, c"unreachable code")
+pub unsafe fn runtime_inc_block_counter_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    // Never called. See the inc_block_counter builtin instead.
+    unreachable!()
 }
 
-pub unsafe fn Runtime_DebugAsyncFunctionSuspended(
+pub unsafe fn runtime_debug_async_function_suspended(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugAsyncFunctionSuspended(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_async_function_suspended_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugAsyncFunctionSuspended(
-    args: Arguments<0>,
+pub unsafe fn runtime_debug_async_function_suspended_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let promise = DirectHandle::<JSPromise>::internal_new_T_674_f08ef(args.at::<JSPromise>(0));
-    let outer_promise = DirectHandle::<JSPromise>::internal_new_T_674_f08ef(args.at::<JSPromise>(1));
-    let reject_handler = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(2));
-    let generator = DirectHandle::<JSGeneratorObject>::internal_new_T_674_f08ef(args.at::<JSGeneratorObject>(3));
+    let promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(0));
+    let outer_promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(1));
+    let reject_handler = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(2));
+    let generator = DirectHandle::<JSGeneratorObject>::from_handle(args.at::<JSGeneratorObject>(3));
     // Allocate the throwaway promise and fire the appropriate init
     // hook for the throwaway promise (passing the {promise} as its
     // parent).
-    let throwaway = DirectHandle::<JSPromise>::internal_new_T_674_f08ef(Factory::NewJSPromiseWithoutHook(
-        Isolate::factory(isolate),
-    ));
-    let kSkipFrameCount: i32 = 1;
-    Isolate::OnAsyncFunctionSuspended(isolate, throwaway, promise, kSkipFrameCount);
+    let throwaway =
+        DirectHandle::<JSPromise>::from_handle(Factory::new_js_promise_without_hook(Isolate::factory(isolate)));
+    let skip_frame_count: i32 = 1;
+    Isolate::on_async_function_suspended(isolate, throwaway, promise, skip_frame_count);
     // The Promise will be thrown away and not handled, but it
     // shouldn't trigger unhandled reject events as its work is done
-    JSPromise::set_has_handler(throwaway.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+    JSPromise::set_has_handler(throwaway.arrow().arrow().arrow(), true);
     // Enable proper debug support for promises.
     if Debug::is_active(Isolate::debug(isolate)) {
-        Object::SetProperty_Isolate_ptr(
+        Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSFunction>(reject_handler),
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_promise_forwarding_handler_symbol_3ab2a(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<True>(
-                FactoryBase::<Factory>::internal_true_value_175bd(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            store_origin::kMaybeKeyed,
-            v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError),
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_function(reject_handler),
+            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::promise_forwarding_handler_symbol::<
+                Isolate,
+            >(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )),
+            DirectHandle::<Object>::from_handle_true(FactoryBase::<Factory>::true_value(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )),
+            StoreOrigin::MaybeKeyed,
+            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
         )
-        .Check();
+        .check();
         // Mark the dependency to {outer_promise} in case the {throwaway}
         // Promise is found on the Promise stack
-        Object::SetProperty_Isolate_ptr(
+        Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSPromise>(throwaway),
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_promise_handled_by_symbol_0eee2(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            DirectHandle::<Object>::new_T_669::<JSPromise>(outer_promise),
-            store_origin::kMaybeKeyed,
-            v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError),
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_promise(throwaway),
+            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::promise_handled_by_symbol::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            DirectHandle::<Object>::from_direct_handle_js_promise(outer_promise),
+            StoreOrigin::MaybeKeyed,
+            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
         )
-        .Check();
-        let awaited_by_holder = DirectHandle::<WeakFixedArray>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewWeakFixedArray_u32_AllocationType_84294(
+        .check();
+        let awaited_by_holder =
+            DirectHandle::<WeakFixedArray>::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 1,
-                allocation_type::kYoung,
-            ),
-        );
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            awaited_by_holder.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
+                AllocationType::Young,
+            ));
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+            awaited_by_holder.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
             0,
-            Tagged_MaybeObject::internal_new_T_674_249b7::<JSGeneratorObject>(MakeWeak::<JSGeneratorObject>(
-                generator.internal_op_deref_const_6bcd5(),
-            )),
-            kDefaultMode,
+            TaggedMaybeObject::from_tagged_weak::<JSGeneratorObject>(make_weak::<JSGeneratorObject>(generator.deref())),
+            DEFAULT_MODE,
         );
-        Object::SetProperty_Isolate_ptr(
+        Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSPromise>(promise),
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_promise_awaited_by_symbol_16c22(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            DirectHandle::<Object>::new_T_669::<WeakFixedArray>(awaited_by_holder),
-            store_origin::kMaybeKeyed,
-            v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError),
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_promise(promise),
+            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::promise_awaited_by_symbol::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            DirectHandle::<Object>::from_direct_handle_weak_fixed_array(awaited_by_holder),
+            StoreOrigin::MaybeKeyed,
+            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
         )
-        .Check();
+        .check();
     }
-    Tagged_Object::new_TaggedImpl_1_usize(throwaway.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(throwaway.deref().base.base)
 }
 
-pub unsafe fn Runtime_DebugPromiseThen(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DebugPromiseThen(args, isolate).base.ptr()
+pub unsafe fn runtime_debug_promise_then(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_debug_promise_then_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DebugPromiseThen(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_debug_promise_then_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let promise = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(0));
-    if IsJSPromise_Tagged_HeapObject(promise.internal_op_deref_const_6bcd5().base) {
-        Isolate::OnPromiseThen(
+    let promise = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
+    if is_js_promise_heap_object(promise.deref().base) {
+        Isolate::on_promise_then(
             isolate,
-            internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSPromise>(
-                promise,
-                SourceLocation::CurrentIfDebug(),
-            ),
+            cast::<DirectHandle<JSReceiver>, DirectHandle<JSPromise>, JSPromise, JSReceiver>(promise),
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(promise.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(promise.deref().base.base)
 }
 
-pub unsafe fn Runtime_ProfileCreateSnapshotDataBlob(
+pub unsafe fn runtime_profile_create_snapshot_data_blob(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ProfileCreateSnapshotDataBlob(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_profile_create_snapshot_data_blob_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ProfileCreateSnapshotDataBlob(
-    args: Arguments<0>,
+pub unsafe fn runtime_profile_create_snapshot_data_blob_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Used only by the test/memory/Memory.json benchmark. This creates a snapshot
     // blob and outputs various statistics around it.
 
-    DisableEmbeddedBlobRefcounting();
+    disable_embedded_blob_refcounting();
     // We use this flag to tell the serializer not to finalize/seal RO space -
     // this already happened after deserializing the main Isolate.
-    let blob = CreateSnapshotDataBlobInternal(
-        snapshot_creator_function_code_handling::kClear,
-        *__RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kNoEmbeddedSource.p(),
-        __RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kSerializerFlags,
-    );
+    let blob =
+        create_snapshot_data_blob_internal(FunctionCodeHandling::Clear, *NO_EMBEDDED_SOURCE.p(), SERIALIZER_FLAGS);
     if !(blob.data as *mut i8).is_null() {
         rt::operator_delete(blob.data as *mut rt::c_void);
     }
     // Track the embedded blob size as well.
-    let d = EmbeddedData::FromBlob_Isolate_ptr(isolate);
-    PrintF(
+    let d = EmbeddedData::from_blob_with_isolate(isolate);
+    print_f(
         c"Embedded blob is %d bytes\n".as_ptr(),
         rt::va!(EmbeddedData::code_size(&raw const d).wrapping_add(EmbeddedData::data_size(&raw const d)) as i32),
     );
-    FreeCurrentEmbeddedBlob();
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    free_current_embedded_blob();
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub static __RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kNoEmbeddedSource: rt::Const<*mut i8> =
-    rt::Const::new(std::ptr::null_mut::<i8>());
+pub static NO_EMBEDDED_SOURCE: rt::Const<*mut i8> = rt::Const::new(std::ptr::null_mut::<i8>());
 
 /// We use this flag to tell the serializer not to finalize/seal RO space -
 /// this already happened after deserializing the main Isolate.
-pub const __RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kSerializerFlags: Flags<u32> =
-    Flags::<u32, u32> { mask_: Snapshot::kAllowActiveIsolateForTesting, _of: std::marker::PhantomData };
+pub const SERIALIZER_FLAGS: FlagsFooEnum =
+    FlagsFooEnum { mask: Snapshot::ALLOW_ACTIVE_ISOLATE_FOR_TESTING, _of: std::marker::PhantomData };

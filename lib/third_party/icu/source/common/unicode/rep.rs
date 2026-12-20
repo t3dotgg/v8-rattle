@@ -17,7 +17,7 @@
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 #[cfg(feature = "v8")]
-use crate::imports::Replaceable_VTABLE;
+use crate::imports::replaceable_vtable;
 
 /// *
 /// <code>Replaceable</code> is an abstract base class representing a
@@ -75,7 +75,7 @@ impl Replaceable {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: UObject::new() };
-        this.base.vptr = (Replaceable_VTABLE.p() as *const usize).add(2) as *const rt::Table;
+        this.base.vptr = (replaceable_vtable.p() as *const usize).add(2) as *const rt::Table;
         this
     }
 }

@@ -34,16 +34,16 @@
 //
 // From third_party/abseil-cpp/absl/container/inlined_vector.h
 
-use crate::imports::ThrowStdLengthError;
-use crate::lib::__iterator::distance::__Cr_distance_T_T_73_8171f;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::arg::FormatArgImpl;
-use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector_FormatArgImpl_4;
+use crate::imports::throw_std_length_error;
+use crate::lib::absl::strings::internal::str_format::arg::FormatArgImpl;
+use crate::lib::iterator::distance;
+use crate::lib::memory::allocator;
+use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVectorFormatArgImpl;
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
-    IteratorValueAdapter_7d5f, Storage_FormatArgImpl_4_d87f,
+    IteratorValueAdapterFormatArgImpl, StorageFormatArgImpl,
 };
 
-impl InlinedVector_FormatArgImpl_4 {
+impl InlinedVectorFormatArgImpl {
     /// Creates an inlined vector with elements constructed from the provided
     /// forward iterator range [`first`, `last`).
     ///
@@ -51,26 +51,17 @@ impl InlinedVector_FormatArgImpl_4 {
     /// this constructor with two integral arguments and a call to the above
     /// `InlinedVector(size_type, const_reference)` constructor.
     #[inline]
-    pub unsafe fn ctor_const_FormatArgImpl_ptr_0(
+    pub unsafe fn construct_with_first(
         this: *mut Self,
         first: *const FormatArgImpl,
         last: *const FormatArgImpl,
         allocator: allocator<FormatArgImpl>,
     ) {
-        (*this).storage_ = Storage_FormatArgImpl_4_d87f::new_T(allocator);
-        let s = __Cr_distance_T_T_73_8171f::<FormatArgImpl>(first, last) as usize;
+        (*this).storage = StorageFormatArgImpl::with_allocator(allocator);
+        let s = distance::<*const FormatArgImpl>(first, last) as usize;
         if s > Self::max_size(this) {
-            ThrowStdLengthError(c"InlinedVector::InlinedVector failed length check".as_ptr());
+            throw_std_length_error(c"InlinedVector::InlinedVector failed length check".as_ptr());
         }
-        Storage_FormatArgImpl_4_d87f::Initialize_e110(
-            &raw mut (*this).storage_,
-            IteratorValueAdapter_7d5f::new(first),
-            s,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn absl_dtor_9d215(this: *mut Self) {
-        Storage_FormatArgImpl_4_d87f::inlined_vector_internal_dtor_7d47e(&raw mut (*this).storage_);
+        StorageFormatArgImpl::initialize(&raw mut (*this).storage, IteratorValueAdapterFormatArgImpl::new(first), s);
     }
 }

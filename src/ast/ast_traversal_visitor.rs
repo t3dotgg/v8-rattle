@@ -5,25 +5,25 @@
 // From src/ast/ast-traversal-visitor.h
 
 use crate::src::ast::ast::{
-    ArrayLiteral, Assignment, AstNode, AstVisitor, AutoAccessorGetterBody, AutoAccessorInfo, AutoAccessorSetterBody,
-    Await, BinaryOperation, Block, BreakStatement, Call, CallBase, CallNew, CallRuntime, CaseClause, ClassLiteral,
-    ClassLiteralProperty, ClassLiteralStaticElement, CompareOperation, CompoundAssignment, Conditional,
-    ConditionalChain, ContinueStatement, CountOperation, DebuggerStatement, Declaration, DoWhileStatement,
-    EmptyParentheses, Expression, ExpressionStatement, ForEachStatement, ForInStatement, ForOfStatement, ForStatement,
-    FunctionDeclaration, FunctionLiteral, GetTemplateObject, IfStatement, ImportCallExpression,
-    InitializeClassMembersStatement, InitializeClassStaticElementsStatement, Literal, NaryOperation,
-    NativeFunctionLiteral, ObjectLiteral, ObjectLiteralProperty, OptionalChain, Property, RegExpLiteral,
-    ReturnStatement, SloppyBlockFunctionStatement, Spread, Statement, SuperCallForwardArgs, SuperCallReference,
-    SuperPropertyReference, SwitchStatement, TemplateLiteral, ThisExpression, Throw, TryCatchStatement,
-    TryFinallyStatement, UnaryOperation, VariableDeclaration, VariableProxy, WhileStatement, WithStatement, Yield,
-    YieldStar,
+    ArrayLiteral, Assignment, AstNode, AstNodeNodeType, AstVisitor, AutoAccessorGetterBody, AutoAccessorInfo,
+    AutoAccessorSetterBody, Await, BinaryOperation, Block, BreakStatement, Call, CallBase, CallNew, CallRuntime,
+    CaseClause, ClassLiteral, ClassLiteralProperty, ClassLiteralStaticElement, ClassLiteralStaticElementKind,
+    CompareOperation, CompoundAssignment, Conditional, ConditionalChain, ContinueStatement, CountOperation,
+    DebuggerStatement, Declaration, DoWhileStatement, EmptyParentheses, Expression, ExpressionStatement,
+    ForEachStatement, ForInStatement, ForOfStatement, ForStatement, FunctionDeclaration, FunctionLiteral,
+    GetTemplateObject, IfStatement, ImportCallExpression, InitializeClassMembersStatement,
+    InitializeClassStaticElementsStatement, Literal, NaryOperation, NativeFunctionLiteral, ObjectLiteral,
+    ObjectLiteralProperty, OptionalChain, Property, RegExpLiteral, ReturnStatement, SloppyBlockFunctionStatement,
+    Spread, Statement, SuperCallForwardArgs, SuperCallReference, SuperPropertyReference, SwitchStatement,
+    TemplateLiteral, ThisExpression, Throw, TryCatchStatement, TryFinallyStatement, UnaryOperation,
+    VariableDeclaration, VariableProxy, WhileStatement, WithStatement, Yield, YieldStar,
 };
 use crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer;
 use crate::src::ast::scopes::{DeclarationScope, Scope};
 use crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
-use crate::src::utils::utils::GetCurrentStackPosition;
+use crate::src::base::logging::{check_with_msg, v8_fatal};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
+use crate::src::utils::utils::get_current_stack_position;
 use crate::src::zone::zone_list::ZoneList;
 
 // ----------------------------------------------------------------------------
@@ -33,693 +33,661 @@ use crate::src::zone::zone_list::ZoneList;
 // Sub-class should parametrize AstTraversalVisitor with itself, e.g.:
 //   class SpecificVisitor : public AstTraversalVisitor<SpecificVisitor> { ... }
 //
-// It invokes VisitNode on each AST node, before proceeding with its subtrees.
-// It invokes VisitExpression (after VisitNode) on each AST node that is an
+// It invokes visit_node on each AST node, before proceeding with its subtrees.
+// It invokes visit_expression (after visit_node) on each AST node that is an
 // expression, before proceeding with its subtrees.
 // It proceeds with the subtrees only if these two methods return true.
-// Sub-classes may override VisitNode and VisitExpressions, whose implementation
+// Sub-classes may override visit_node and visit_expressions, whose implementation
 // is dummy here.  Or they may override the specific Visit* methods.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AstTraversalVisitor<Subclass> {
-    pub stack_limit_: usize,
-    pub stack_overflow_: bool,
-    pub root_: *mut AstNode,
-    pub depth_: i32,
+    pub stack_limit: usize,
+    pub stack_overflow: bool,
+    pub root: *mut AstNode,
+    pub depth: i32,
     pub _of: std::marker::PhantomData<Subclass>,
 }
 
 impl<Subclass: Copy> AstTraversalVisitor<Subclass> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         // This is a guard against forgotten handling of stack overflows,
-        // the visitor must call ClearStackOverflow() if it was handled.
-        rt::check!(!Self::HasStackOverflow(this), V8_Fatal, c"Unhandled stack overflow");
+        // the visitor must call clear_stack_overflow() if it was handled.
+        check_with_msg!(!Self::has_stack_overflow(this), c"Unhandled stack overflow");
     }
 
     #[inline]
-    pub unsafe fn VisitExpression(this: *mut Self, node: *mut Expression) -> bool { true }
+    pub unsafe fn visit_expression(this: *mut Self, node: *mut Expression) -> bool { true }
 
     #[inline]
-    pub unsafe fn CheckStackOverflow(this: *mut Self) -> bool {
-        if (*this).stack_overflow_ {
+    pub unsafe fn check_stack_overflow(this: *mut Self) -> bool {
+        if (*this).stack_overflow {
             return true;
         }
-        if GetCurrentStackPosition() < (*this).stack_limit_ {
-            (*this).stack_overflow_ = true;
+        if get_current_stack_position() < (*this).stack_limit {
+            (*this).stack_overflow = true;
             return true;
         }
         false
     }
 
     #[inline]
-    pub unsafe fn HasStackOverflow(this: *const Self) -> bool { (*this).stack_overflow_ }
+    pub unsafe fn has_stack_overflow(this: *const Self) -> bool { (*this).stack_overflow }
 
     #[inline]
-    pub unsafe fn InitializeAstVisitor(this: *mut Self, stack_limit: usize) {
-        (*this).stack_limit_ = stack_limit;
-        (*this).stack_overflow_ = false;
+    pub unsafe fn initialize_ast_visitor(this: *mut Self, stack_limit: usize) {
+        (*this).stack_limit = stack_limit;
+        (*this).stack_overflow = false;
+    }
+
+    #[inline]
+    pub unsafe fn visit(this: *mut Self, node: *mut AstNode)
+    where
+        Self: VisitNoStackOverflowCheck,
+    {
+        if Self::check_stack_overflow(this) {
+            return;
+        }
+        <Self as VisitNoStackOverflowCheck>::visit_no_stack_overflow_check(this, node);
     }
 
     pub unsafe fn new(stack_limit: usize, root: *mut AstNode) -> Self {
-        let mut this =
-            Self { stack_limit_: 0, stack_overflow_: false, root_: root, depth_: 0, _of: std::marker::PhantomData };
-        Self::InitializeAstVisitor(&raw mut this, stack_limit);
+        let mut this = Self { stack_limit: 0, stack_overflow: false, root, depth: 0, _of: std::marker::PhantomData };
+        Self::initialize_ast_visitor(&raw mut this, stack_limit);
         this
-    }
-}
-
-impl AstTraversalVisitor<SourceRangeAstVisitor> {
-    #[inline]
-    pub unsafe fn Run(this: *mut Self) { Self::internal_Visit_AstNode_ptr_18ed1(this, (*this).root_); }
-
-    #[inline]
-    pub unsafe fn internal_Visit_AstNode_ptr_18ed1(this: *mut Self, node: *mut AstNode) {
-        if Self::CheckStackOverflow(this) {
-            return;
-        }
-        Self::internal_VisitNoStackOverflowCheck_AstNode_ptr_8ed1a(this, node);
-    }
-
-    #[inline]
-    pub unsafe fn internal_VisitNoStackOverflowCheck_AstNode_ptr_8ed1a(this: *mut Self, node: *mut AstNode) {
-        match (*node).node_type() {
-            AstNode::kVariableDeclaration => {
-                Self::VisitVariableDeclaration(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut VariableDeclaration,
-                );
-            }
-            AstNode::kFunctionDeclaration => {
-                Self::internal_VisitFunctionDeclaration_FunctionDeclaration_ptr_c1c47(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut FunctionDeclaration,
-                );
-            }
-            AstNode::kDoWhileStatement => {
-                Self::internal_VisitDoWhileStatement_DoWhileStatement_ptr_a13fc(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut DoWhileStatement,
-                );
-            }
-            AstNode::kWhileStatement => {
-                Self::internal_VisitWhileStatement_WhileStatement_ptr_da861(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut WhileStatement,
-                );
-            }
-            AstNode::kForStatement => {
-                Self::internal_VisitForStatement_ForStatement_ptr_6eccd(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ForStatement,
-                );
-            }
-            AstNode::kForInStatement => {
-                Self::internal_VisitForInStatement_ForInStatement_ptr_d767d(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ForInStatement,
-                );
-            }
-            AstNode::kForOfStatement => {
-                Self::internal_VisitForOfStatement_ForOfStatement_ptr_808fc(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ForOfStatement,
-                );
-            }
-            AstNode::kBlock => {
-                SourceRangeAstVisitor::VisitBlock(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-                    node as *mut Block,
-                );
-            }
-            AstNode::kSwitchStatement => {
-                SourceRangeAstVisitor::VisitSwitchStatement(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-                    node as *mut SwitchStatement,
-                );
-            }
-            AstNode::kExpressionStatement => {
-                Self::internal_VisitExpressionStatement_ExpressionStatement_ptr_8823f(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ExpressionStatement,
-                );
-            }
-            AstNode::kEmptyStatement => {}
-            AstNode::kSloppyBlockFunctionStatement => {
-                Self::internal_VisitSloppyBlockFunctionStatement_SloppyBlockFunctionStatement_ptr_560f2(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut SloppyBlockFunctionStatement,
-                );
-            }
-            AstNode::kIfStatement => {
-                Self::internal_VisitIfStatement_IfStatement_ptr_1f437(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut IfStatement,
-                );
-            }
-            AstNode::kContinueStatement => {
-                Self::VisitContinueStatement(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ContinueStatement,
-                );
-            }
-            AstNode::kBreakStatement => {
-                Self::VisitBreakStatement(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut BreakStatement,
-                );
-            }
-            AstNode::kReturnStatement => {
-                Self::internal_VisitReturnStatement_ReturnStatement_ptr_cd4bf(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ReturnStatement,
-                );
-            }
-            AstNode::kWithStatement => {
-                Self::internal_VisitWithStatement_WithStatement_ptr_2c705(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut WithStatement,
-                );
-            }
-            AstNode::kTryCatchStatement => {
-                SourceRangeAstVisitor::VisitTryCatchStatement(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-                    node as *mut TryCatchStatement,
-                );
-            }
-            AstNode::kTryFinallyStatement => {
-                SourceRangeAstVisitor::VisitTryFinallyStatement(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-                    node as *mut TryFinallyStatement,
-                );
-            }
-            AstNode::kDebuggerStatement => {
-                Self::VisitDebuggerStatement(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut DebuggerStatement,
-                );
-            }
-            AstNode::kInitializeClassMembersStatement => {
-                Self::internal_VisitInitializeClassMembersStatement_InitializeClassMembersStatement_ptr_c4d09(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut InitializeClassMembersStatement,
-                );
-            }
-            AstNode::kInitializeClassStaticElementsStatement => {
-                Self::internal_VisitInitializeClassStaticElementsStatement_InitializeClassStaticElementsStatement_ptr_980c1(AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self, node as *mut InitializeClassStaticElementsStatement);
-            }
-            AstNode::kAutoAccessorGetterBody => {
-                Self::VisitAutoAccessorGetterBody(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut AutoAccessorGetterBody,
-                );
-            }
-            AstNode::kAutoAccessorSetterBody => {
-                Self::VisitAutoAccessorSetterBody(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut AutoAccessorSetterBody,
-                );
-            }
-            AstNode::kRegExpLiteral => {
-                Self::VisitRegExpLiteral(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut RegExpLiteral,
-                );
-            }
-            AstNode::kObjectLiteral => {
-                Self::internal_VisitObjectLiteral_ObjectLiteral_ptr_5d7ed(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ObjectLiteral,
-                );
-            }
-            AstNode::kArrayLiteral => {
-                Self::internal_VisitArrayLiteral_ArrayLiteral_ptr_8ecc7(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ArrayLiteral,
-                );
-            }
-            AstNode::kAssignment => {
-                Self::internal_VisitAssignment_Assignment_ptr_3c906(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut Assignment,
-                );
-            }
-            AstNode::kAwait => {
-                Self::internal_VisitAwait_Await_ptr_df423(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut Await,
-                );
-            }
-            AstNode::kBinaryOperation => {
-                Self::internal_VisitBinaryOperation_BinaryOperation_ptr_c2082(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut BinaryOperation,
-                );
-            }
-            AstNode::kNaryOperation => {
-                Self::internal_VisitNaryOperation_NaryOperation_ptr_41bba(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut NaryOperation,
-                );
-            }
-            AstNode::kCall => {
-                Self::internal_VisitCall_Call_ptr_dee1b(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut Call,
-                );
-            }
-            AstNode::kSuperCallForwardArgs => {
-                Self::internal_VisitSuperCallForwardArgs_SuperCallForwardArgs_ptr_74545(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut SuperCallForwardArgs,
-                );
-            }
-            AstNode::kCallNew => {
-                Self::internal_VisitCallNew_CallNew_ptr_7603b(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut CallNew,
-                );
-            }
-            AstNode::kCallRuntime => {
-                Self::internal_VisitCallRuntime_CallRuntime_ptr_f68a7(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut CallRuntime,
-                );
-            }
-            AstNode::kClassLiteral => {
-                Self::VisitClassLiteral(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ClassLiteral,
-                );
-            }
-            AstNode::kCompareOperation => {
-                Self::internal_VisitCompareOperation_CompareOperation_ptr_bbda3(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut CompareOperation,
-                );
-            }
-            AstNode::kCompoundAssignment => {
-                Self::internal_VisitCompoundAssignment_CompoundAssignment_ptr_b5e4c(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut CompoundAssignment,
-                );
-            }
-            AstNode::kConditionalChain => {
-                Self::internal_VisitConditionalChain_ConditionalChain_ptr_90621(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ConditionalChain,
-                );
-            }
-            AstNode::kConditional => {
-                Self::internal_VisitConditional_Conditional_ptr_1bd56(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut Conditional,
-                );
-            }
-            AstNode::kCountOperation => {
-                Self::internal_VisitCountOperation_CountOperation_ptr_04d6e(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut CountOperation,
-                );
-            }
-            AstNode::kEmptyParentheses => {
-                Self::VisitEmptyParentheses(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut EmptyParentheses,
-                );
-            }
-            AstNode::kFunctionLiteral => {
-                SourceRangeAstVisitor::VisitFunctionLiteral(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-                    node as *mut FunctionLiteral,
-                );
-            }
-            AstNode::kGetTemplateObject => {
-                Self::VisitGetTemplateObject(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut GetTemplateObject,
-                );
-            }
-            AstNode::kImportCallExpression => {
-                Self::internal_VisitImportCallExpression_ImportCallExpression_ptr_04a6d(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ImportCallExpression,
-                );
-            }
-            AstNode::kLiteral => {
-                Self::VisitLiteral(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut Literal,
-                );
-            }
-            AstNode::kNativeFunctionLiteral => {
-                Self::VisitNativeFunctionLiteral(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut NativeFunctionLiteral,
-                );
-            }
-            AstNode::kOptionalChain => {
-                Self::internal_VisitOptionalChain_OptionalChain_ptr_57b9b(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut OptionalChain,
-                );
-            }
-            AstNode::kProperty => {
-                Self::internal_VisitProperty_Property_ptr_47546(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut Property,
-                );
-            }
-            AstNode::kSpread => {
-                Self::internal_VisitSpread_Spread_ptr_c6697(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut Spread,
-                );
-            }
-            AstNode::kSuperCallReference => {
-                Self::internal_VisitSuperCallReference_SuperCallReference_ptr_8ab28(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut SuperCallReference,
-                );
-            }
-            AstNode::kSuperPropertyReference => {
-                Self::VisitSuperPropertyReference(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut SuperPropertyReference,
-                );
-            }
-            AstNode::kTemplateLiteral => {
-                Self::internal_VisitTemplateLiteral_TemplateLiteral_ptr_86b21(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut TemplateLiteral,
-                );
-            }
-            AstNode::kThisExpression => {
-                Self::VisitThisExpression(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut ThisExpression,
-                );
-            }
-            AstNode::kThrow => {
-                Self::internal_VisitThrow_Throw_ptr_8b694(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut Throw,
-                );
-            }
-            AstNode::kUnaryOperation => {
-                Self::internal_VisitUnaryOperation_UnaryOperation_ptr_9e64f(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut UnaryOperation,
-                );
-            }
-            AstNode::kVariableProxy => {
-                Self::VisitVariableProxy(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut VariableProxy,
-                );
-            }
-            AstNode::kYield => {
-                Self::internal_VisitYield_Yield_ptr_943d8(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut Yield,
-                );
-            }
-            AstNode::kYieldStar => {
-                Self::internal_VisitYieldStar_YieldStar_ptr_e48be(
-                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
-                        as *mut Self,
-                    node as *mut YieldStar,
-                );
-            }
-            AstNode::kFailureExpression => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
-        }
     }
 
     /// Iteration left-to-right.
-    pub unsafe fn internal_VisitDeclarations_ThreadedListBase_Declaration_EmptyBase_ptr_8257e(
-        this: *mut Self,
-        decls: *mut ThreadedListBase<Declaration>,
-    ) {
-        let mut begin_1 = <ThreadedListBase<Declaration>>::base_begin_1acd5(decls);
-        let end_1 = <ThreadedListBase<Declaration>>::end(decls);
-        while !begin_1.op_eq(end_1) {
-            let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
-                AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
+    pub unsafe fn visit_declarations(this: *mut Self, decls: *mut ThreadedListBase<Declaration>)
+    where
+        Self: VisitNoStackOverflowCheck,
+    {
+        let mut begin = <ThreadedListBase<Declaration>>::begin(decls);
+        let end = <ThreadedListBase<Declaration>>::end(decls);
+        while !begin.eq(end) {
+            let decl = *<ThreadedListBaseIterator<Declaration>>::deref(&raw mut begin);
+            Self::visit(
+                AstVisitor::<Subclass>::impl_(this as *mut AstVisitor<Subclass>) as *mut Self,
                 decl as *mut AstNode,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
-            <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_1);
+            <ThreadedListBaseIterator<Declaration>>::inc(&raw mut begin);
         }
     }
 
-    pub unsafe fn internal_VisitStatements_ZoneList_Statement_ptr_ptr_3da20(
-        this: *mut Self,
-        stmts: *const ZoneList<*mut Statement>,
-    ) {
+    pub unsafe fn visit_statements(this: *mut Self, stmts: *const ZoneList<*mut Statement>)
+    where
+        Self: VisitNoStackOverflowCheck,
+    {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Statement>::length(stmts) {
             let stmt = *ZoneList::<*mut Statement>::at(stmts, i);
-            Self::internal_Visit_AstNode_ptr_18ed1(
-                AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
+            Self::visit(
+                AstVisitor::<Subclass>::impl_(this as *mut AstVisitor<Subclass>) as *mut Self,
                 stmt as *mut AstNode,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn VisitVariableDeclaration(this: *mut Self, decl: *mut VariableDeclaration) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*decl).base.base,
-        ) {}
+    pub unsafe fn visit_compound_assignment(this: *mut Self, expr: *mut CompoundAssignment)
+    where
+        Self: VisitAssignment,
+    {
+        <Self as VisitAssignment>::visit_assignment(this, expr as *mut Assignment);
+    }
+}
+
+impl AstTraversalVisitor<SourceRangeAstVisitor> {
+    #[inline]
+    pub unsafe fn run(this: *mut Self) { Self::visit(this, (*this).root); }
+
+    #[inline]
+    pub unsafe fn visit_no_stack_overflow_check(this: *mut Self, node: *mut AstNode) {
+        match (*node).node_type() {
+            AstNodeNodeType::VariableDeclaration => {
+                Self::visit_variable_declaration(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut VariableDeclaration,
+                );
+            }
+            AstNodeNodeType::FunctionDeclaration => {
+                Self::visit_function_declaration(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut FunctionDeclaration,
+                );
+            }
+            AstNodeNodeType::DoWhileStatement => {
+                Self::visit_do_while_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut DoWhileStatement,
+                );
+            }
+            AstNodeNodeType::WhileStatement => {
+                Self::visit_while_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut WhileStatement,
+                );
+            }
+            AstNodeNodeType::ForStatement => {
+                Self::visit_for_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ForStatement,
+                );
+            }
+            AstNodeNodeType::ForInStatement => {
+                Self::visit_for_in_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ForInStatement,
+                );
+            }
+            AstNodeNodeType::ForOfStatement => {
+                Self::visit_for_of_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ForOfStatement,
+                );
+            }
+            AstNodeNodeType::Block => {
+                SourceRangeAstVisitor::visit_block(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
+                    node as *mut Block,
+                );
+            }
+            AstNodeNodeType::SwitchStatement => {
+                SourceRangeAstVisitor::visit_switch_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
+                    node as *mut SwitchStatement,
+                );
+            }
+            AstNodeNodeType::ExpressionStatement => {
+                Self::visit_expression_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ExpressionStatement,
+                );
+            }
+            AstNodeNodeType::EmptyStatement => {}
+            AstNodeNodeType::SloppyBlockFunctionStatement => {
+                Self::visit_sloppy_block_function_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut SloppyBlockFunctionStatement,
+                );
+            }
+            AstNodeNodeType::IfStatement => {
+                Self::visit_if_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut IfStatement,
+                );
+            }
+            AstNodeNodeType::ContinueStatement => {
+                Self::visit_continue_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ContinueStatement,
+                );
+            }
+            AstNodeNodeType::BreakStatement => {
+                Self::visit_break_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut BreakStatement,
+                );
+            }
+            AstNodeNodeType::ReturnStatement => {
+                Self::visit_return_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ReturnStatement,
+                );
+            }
+            AstNodeNodeType::WithStatement => {
+                Self::visit_with_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut WithStatement,
+                );
+            }
+            AstNodeNodeType::TryCatchStatement => {
+                SourceRangeAstVisitor::visit_try_catch_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
+                    node as *mut TryCatchStatement,
+                );
+            }
+            AstNodeNodeType::TryFinallyStatement => {
+                SourceRangeAstVisitor::visit_try_finally_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
+                    node as *mut TryFinallyStatement,
+                );
+            }
+            AstNodeNodeType::DebuggerStatement => {
+                Self::visit_debugger_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut DebuggerStatement,
+                );
+            }
+            AstNodeNodeType::InitializeClassMembersStatement => {
+                Self::visit_initialize_class_members_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut InitializeClassMembersStatement,
+                );
+            }
+            AstNodeNodeType::InitializeClassStaticElementsStatement => {
+                Self::visit_initialize_class_static_elements_statement(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut InitializeClassStaticElementsStatement,
+                );
+            }
+            AstNodeNodeType::AutoAccessorGetterBody => {
+                Self::visit_auto_accessor_getter_body(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut AutoAccessorGetterBody,
+                );
+            }
+            AstNodeNodeType::AutoAccessorSetterBody => {
+                Self::visit_auto_accessor_setter_body(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut AutoAccessorSetterBody,
+                );
+            }
+            AstNodeNodeType::RegExpLiteral => {
+                Self::visit_regexp_literal(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut RegExpLiteral,
+                );
+            }
+            AstNodeNodeType::ObjectLiteral => {
+                Self::visit_object_literal(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ObjectLiteral,
+                );
+            }
+            AstNodeNodeType::ArrayLiteral => {
+                Self::visit_array_literal(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ArrayLiteral,
+                );
+            }
+            AstNodeNodeType::Assignment => {
+                Self::visit_assignment(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut Assignment,
+                );
+            }
+            AstNodeNodeType::Await => {
+                Self::visit_await(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut Await,
+                );
+            }
+            AstNodeNodeType::BinaryOperation => {
+                Self::visit_binary_operation(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut BinaryOperation,
+                );
+            }
+            AstNodeNodeType::NaryOperation => {
+                Self::visit_nary_operation(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut NaryOperation,
+                );
+            }
+            AstNodeNodeType::Call => {
+                Self::visit_call(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut Call,
+                );
+            }
+            AstNodeNodeType::SuperCallForwardArgs => {
+                Self::visit_super_call_forward_args(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut SuperCallForwardArgs,
+                );
+            }
+            AstNodeNodeType::CallNew => {
+                Self::visit_call_new(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut CallNew,
+                );
+            }
+            AstNodeNodeType::CallRuntime => {
+                Self::visit_call_runtime(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut CallRuntime,
+                );
+            }
+            AstNodeNodeType::ClassLiteral => {
+                Self::visit_class_literal(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ClassLiteral,
+                );
+            }
+            AstNodeNodeType::CompareOperation => {
+                Self::visit_compare_operation(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut CompareOperation,
+                );
+            }
+            AstNodeNodeType::CompoundAssignment => {
+                Self::visit_compound_assignment(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut CompoundAssignment,
+                );
+            }
+            AstNodeNodeType::ConditionalChain => {
+                Self::visit_conditional_chain(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ConditionalChain,
+                );
+            }
+            AstNodeNodeType::Conditional => {
+                Self::visit_conditional(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut Conditional,
+                );
+            }
+            AstNodeNodeType::CountOperation => {
+                Self::visit_count_operation(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut CountOperation,
+                );
+            }
+            AstNodeNodeType::EmptyParentheses => {
+                Self::visit_empty_parentheses(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut EmptyParentheses,
+                );
+            }
+            AstNodeNodeType::FunctionLiteral => {
+                SourceRangeAstVisitor::visit_function_literal(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
+                    node as *mut FunctionLiteral,
+                );
+            }
+            AstNodeNodeType::GetTemplateObject => {
+                Self::visit_get_template_object(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut GetTemplateObject,
+                );
+            }
+            AstNodeNodeType::ImportCallExpression => {
+                Self::visit_import_call_expression(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ImportCallExpression,
+                );
+            }
+            AstNodeNodeType::Literal => {
+                Self::visit_literal(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut Literal,
+                );
+            }
+            AstNodeNodeType::NativeFunctionLiteral => {
+                Self::visit_native_function_literal(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut NativeFunctionLiteral,
+                );
+            }
+            AstNodeNodeType::OptionalChain => {
+                Self::visit_optional_chain(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut OptionalChain,
+                );
+            }
+            AstNodeNodeType::Property => {
+                Self::visit_property(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut Property,
+                );
+            }
+            AstNodeNodeType::Spread => {
+                Self::visit_spread(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut Spread,
+                );
+            }
+            AstNodeNodeType::SuperCallReference => {
+                Self::visit_super_call_reference(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut SuperCallReference,
+                );
+            }
+            AstNodeNodeType::SuperPropertyReference => {
+                Self::visit_super_property_reference(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut SuperPropertyReference,
+                );
+            }
+            AstNodeNodeType::TemplateLiteral => {
+                Self::visit_template_literal(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut TemplateLiteral,
+                );
+            }
+            AstNodeNodeType::ThisExpression => {
+                Self::visit_this_expression(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut ThisExpression,
+                );
+            }
+            AstNodeNodeType::Throw => {
+                Self::visit_throw(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut Throw,
+                );
+            }
+            AstNodeNodeType::UnaryOperation => {
+                Self::visit_unary_operation(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut UnaryOperation,
+                );
+            }
+            AstNodeNodeType::VariableProxy => {
+                Self::visit_variable_proxy(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut VariableProxy,
+                );
+            }
+            AstNodeNodeType::Yield => {
+                Self::visit_yield(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut Yield,
+                );
+            }
+            AstNodeNodeType::YieldStar => {
+                Self::visit_yield_star(
+                    AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
+                        as *mut Self,
+                    node as *mut YieldStar,
+                );
+            }
+            AstNodeNodeType::FailureExpression => {
+                rt::fatal!(v8_fatal, c"unreachable code");
+            }
+        }
     }
 
-    pub unsafe fn internal_VisitFunctionDeclaration_FunctionDeclaration_ptr_c1c47(
-        this: *mut Self,
-        decl: *mut FunctionDeclaration,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*decl).base.base,
-        ) {
-            return;
-        }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_variable_declaration(this: *mut Self, decl: *mut VariableDeclaration) {
+        process_node!(this, &raw mut (*decl).base.base);
+    }
+
+    pub unsafe fn visit_function_declaration(this: *mut Self, decl: *mut FunctionDeclaration) {
+        process_node!(this, &raw mut (*decl).base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             FunctionDeclaration::fun(decl) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitBlock_Block_ptr_955a8(this: *mut Self, stmt: *mut Block) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
+    }
+
+    pub unsafe fn visit_block(this: *mut Self, stmt: *mut Block) {
+        process_node!(this, &raw mut (*stmt).base.base.base);
         if !Block::scope(stmt).is_null() {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_VisitDeclarations_ThreadedListBase_Declaration_EmptyBase_ptr_8257e(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit_declarations(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 Scope::declarations(Block::scope(stmt)),
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
-        Self::internal_VisitStatements_ZoneList_Statement_ptr_ptr_3da20(
+        Self::visit_statements(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             Block::statements(stmt),
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitExpressionStatement_ExpressionStatement_ptr_8823f(
-        this: *mut Self,
-        stmt: *mut ExpressionStatement,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    }
+
+    pub unsafe fn visit_expression_statement(this: *mut Self, stmt: *mut ExpressionStatement) {
+        process_node!(this, &raw mut (*stmt).base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             (*stmt).expression() as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitSloppyBlockFunctionStatement_SloppyBlockFunctionStatement_ptr_560f2(
-        this: *mut Self,
-        stmt: *mut SloppyBlockFunctionStatement,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    }
+
+    pub unsafe fn visit_sloppy_block_function_statement(this: *mut Self, stmt: *mut SloppyBlockFunctionStatement) {
+        process_node!(this, &raw mut (*stmt).base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             SloppyBlockFunctionStatement::statement(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitIfStatement_IfStatement_ptr_1f437(this: *mut Self, stmt: *mut IfStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    }
+
+    pub unsafe fn visit_if_statement(this: *mut Self, stmt: *mut IfStatement) {
+        process_node!(this, &raw mut (*stmt).base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             IfStatement::condition(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             IfStatement::then_statement(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             IfStatement::else_statement(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn VisitContinueStatement(this: *mut Self, stmt: *mut ContinueStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base,
-        ) {}
-    }
-
-    pub unsafe fn VisitBreakStatement(this: *mut Self, stmt: *mut BreakStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base,
-        ) {}
-    }
-
-    pub unsafe fn internal_VisitReturnStatement_ReturnStatement_ptr_cd4bf(this: *mut Self, stmt: *mut ReturnStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    }
+
+    pub unsafe fn visit_continue_statement(this: *mut Self, stmt: *mut ContinueStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base);
+    }
+
+    pub unsafe fn visit_break_statement(this: *mut Self, stmt: *mut BreakStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base);
+    }
+
+    pub unsafe fn visit_return_statement(this: *mut Self, stmt: *mut ReturnStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             ReturnStatement::expression(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitWithStatement_WithStatement_ptr_2c705(this: *mut Self, stmt: *mut WithStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    }
+
+    pub unsafe fn visit_with_statement(this: *mut Self, stmt: *mut WithStatement) {
+        process_node!(this, &raw mut (*stmt).base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             WithStatement::expression(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             WithStatement::statement(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitSwitchStatement_SwitchStatement_ptr_5653b(this: *mut Self, stmt: *mut SwitchStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    }
+
+    pub unsafe fn visit_switch_statement(this: *mut Self, stmt: *mut SwitchStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             SwitchStatement::tag(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
         let clauses = SwitchStatement::cases(stmt);
@@ -728,964 +696,596 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             let clause = *ZoneList::<*mut CaseClause>::at(clauses, i);
             if !CaseClause::is_default(clause) {
                 let label = CaseClause::label(clause);
-                Self::internal_Visit_AstNode_ptr_18ed1(
+                Self::visit(
                     AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                         as *mut Self,
                     label as *mut AstNode,
                 );
-                if Self::HasStackOverflow(this) {
+                if Self::has_stack_overflow(this) {
                     return;
                 }
             }
             let stmts = CaseClause::statements(clause) as *const ZoneList<*mut Statement>;
-            Self::internal_VisitStatements_ZoneList_Statement_ptr_ptr_3da20(
+            Self::visit_statements(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 stmts,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitDoWhileStatement_DoWhileStatement_ptr_a13fc(
-        this: *mut Self,
-        stmt: *mut DoWhileStatement,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base.base,
-        ) {
-            return;
-        }
-        Self::internal_Visit_AstNode_ptr_18ed1(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            (*stmt).base.body() as *mut AstNode,
-        );
-        if Self::HasStackOverflow(this) {
-            return;
-        }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_do_while_statement(this: *mut Self, stmt: *mut DoWhileStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base.base);
+        recurse!(this, stmt);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             DoWhileStatement::cond(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitWhileStatement_WhileStatement_ptr_da861(this: *mut Self, stmt: *mut WhileStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    }
+
+    pub unsafe fn visit_while_statement(this: *mut Self, stmt: *mut WhileStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             WhileStatement::cond(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            (*stmt).base.body() as *mut AstNode,
-        );
-        if Self::HasStackOverflow(this) {}
+        recurse!(this, stmt);
     }
 
-    pub unsafe fn internal_VisitForStatement_ForStatement_ptr_6eccd(this: *mut Self, stmt: *mut ForStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base.base,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_for_statement(this: *mut Self, stmt: *mut ForStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base.base);
         if !ForStatement::init(stmt).is_null() {
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 ForStatement::init(stmt) as *mut AstNode,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
         if !ForStatement::cond(stmt).is_null() {
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 ForStatement::cond(stmt) as *mut AstNode,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
         if !ForStatement::next(stmt).is_null() {
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 ForStatement::next(stmt) as *mut AstNode,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            (*stmt).base.body() as *mut AstNode,
-        );
-        if Self::HasStackOverflow(this) {}
+        recurse!(this, stmt);
     }
 
-    pub unsafe fn internal_VisitForInStatement_ForInStatement_ptr_d767d(this: *mut Self, stmt: *mut ForInStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base.base.base,
-        ) {
-            return;
-        }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_for_in_statement(this: *mut Self, stmt: *mut ForInStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base.base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             ForEachStatement::each(stmt as *const ForEachStatement) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             ForEachStatement::subject(stmt as *const ForEachStatement) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             (*stmt).base.base.body() as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitForOfStatement_ForOfStatement_ptr_808fc(this: *mut Self, stmt: *mut ForOfStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    }
+
+    pub unsafe fn visit_for_of_statement(this: *mut Self, stmt: *mut ForOfStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base.base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             ForEachStatement::each(stmt as *const ForEachStatement) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             ForEachStatement::subject(stmt as *const ForEachStatement) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             (*stmt).base.base.body() as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitTryCatchStatement_TryCatchStatement_ptr_ca129(
-        this: *mut Self,
-        stmt: *mut TryCatchStatement,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    }
+
+    pub unsafe fn visit_try_catch_statement(this: *mut Self, stmt: *mut TryCatchStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             &raw mut (*(*stmt).base.try_block()).base.base.base,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             &raw mut (*TryCatchStatement::catch_block(stmt)).base.base.base,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitTryFinallyStatement_TryFinallyStatement_ptr_79edb(
-        this: *mut Self,
-        stmt: *mut TryFinallyStatement,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    }
+
+    pub unsafe fn visit_try_finally_statement(this: *mut Self, stmt: *mut TryFinallyStatement) {
+        process_node!(this, &raw mut (*stmt).base.base.base);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             &raw mut (*(*stmt).base.try_block()).base.base.base,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             &raw mut (*TryFinallyStatement::finally_block(stmt)).base.base.base,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn VisitDebuggerStatement(this: *mut Self, stmt: *mut DebuggerStatement) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base,
-        ) {}
-    }
-
-    pub unsafe fn internal_VisitFunctionLiteral_FunctionLiteral_ptr_91fa7(this: *mut Self, expr: *mut FunctionLiteral) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            expr as *mut AstNode,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
+    }
+
+    pub unsafe fn visit_debugger_statement(this: *mut Self, stmt: *mut DebuggerStatement) {
+        process_node!(this, &raw mut (*stmt).base.base);
+    }
+
+    pub unsafe fn visit_function_literal(this: *mut Self, expr: *mut FunctionLiteral) {
+        process_expression!(this, expr as *mut AstNode, expr as *mut Expression);
         let scope = FunctionLiteral::scope(expr);
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_VisitDeclarations_ThreadedListBase_Declaration_EmptyBase_ptr_8257e(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit_declarations(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             Scope::declarations(scope as *mut Scope),
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         // A lazily parsed function literal won't have a body.
         if DeclarationScope::was_lazily_parsed(FunctionLiteral::scope(expr)) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_VisitStatements_ZoneList_Statement_ptr_ptr_3da20(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit_statements(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             FunctionLiteral::body(expr),
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn VisitNativeFunctionLiteral(this: *mut Self, expr: *mut NativeFunctionLiteral) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {}
+    pub unsafe fn visit_native_function_literal(this: *mut Self, expr: *mut NativeFunctionLiteral) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
     }
 
-    pub unsafe fn internal_VisitConditionalChain_ConditionalChain_ptr_90621(
-        this: *mut Self,
-        expr: *mut ConditionalChain,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_conditional_chain(this: *mut Self, expr: *mut ConditionalChain) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
         let mut i: usize = 0;
         while i < ConditionalChain::conditional_chain_length(expr) {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 ConditionalChain::condition_at(expr, i) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 ConditionalChain::then_expression_at(expr, i) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
             i += 1;
         }
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             ConditionalChain::else_expression(expr) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitConditional_Conditional_ptr_1bd56(this: *mut Self, expr: *mut Conditional) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_conditional(this: *mut Self, expr: *mut Conditional) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             Conditional::condition(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             Conditional::then_expression(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             Conditional::else_expression(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn VisitVariableProxy(this: *mut Self, expr: *mut VariableProxy) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {}
+    pub unsafe fn visit_variable_proxy(this: *mut Self, expr: *mut VariableProxy) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
     }
 
-    pub unsafe fn VisitLiteral(this: *mut Self, expr: *mut Literal) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {}
+    pub unsafe fn visit_literal(this: *mut Self, expr: *mut Literal) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
     }
 
-    pub unsafe fn VisitRegExpLiteral(this: *mut Self, expr: *mut RegExpLiteral) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {}
+    pub unsafe fn visit_regexp_literal(this: *mut Self, expr: *mut RegExpLiteral) {
+        process_expression!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
     }
 
-    pub unsafe fn internal_VisitObjectLiteral_ObjectLiteral_ptr_5d7ed(this: *mut Self, expr: *mut ObjectLiteral) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_object_literal(this: *mut Self, expr: *mut ObjectLiteral) {
+        process_expression!(this, &raw mut (*expr).base.base.base.base, &raw mut (*expr).base.base.base);
         let props = ObjectLiteral::properties(expr) as *const ZoneList<*mut ObjectLiteralProperty>;
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ObjectLiteralProperty>::length(props) {
             let prop = *ZoneList::<*mut ObjectLiteralProperty>::at(props, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 (*prop).base.key() as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
-                AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-                (*prop).base.value() as *mut AstNode,
-            );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
-                return;
-            }
+            recurse_expression_3!(this, prop);
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitArrayLiteral_ArrayLiteral_ptr_8ecc7(this: *mut Self, expr: *mut ArrayLiteral) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_array_literal(this: *mut Self, expr: *mut ArrayLiteral) {
+        process_expression!(this, &raw mut (*expr).base.base.base.base, &raw mut (*expr).base.base.base);
         let values = ArrayLiteral::values(expr);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Expression>::length(values) {
             let value = *ZoneList::<*mut Expression>::at(values, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 value as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitAssignment_Assignment_ptr_3c906(this: *mut Self, expr: *mut Assignment) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_assignment(this: *mut Self, expr: *mut Assignment) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             Assignment::target(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             Assignment::value(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitCompoundAssignment_CompoundAssignment_ptr_b5e4c(
-        this: *mut Self,
-        expr: *mut CompoundAssignment,
-    ) {
-        Self::internal_VisitAssignment_Assignment_ptr_3c906(this, expr as *mut Assignment);
+    pub unsafe fn visit_yield(this: *mut Self, expr: *mut Yield) {
+        process_expression!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
+        recurse_expression_2!(this, expr);
     }
 
-    pub unsafe fn internal_VisitYield_Yield_ptr_943d8(this: *mut Self, expr: *mut Yield) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            (*expr).base.expression() as *mut AstNode,
-        );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+    pub unsafe fn visit_yield_star(this: *mut Self, expr: *mut YieldStar) {
+        process_expression!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
+        recurse_expression_2!(this, expr);
     }
 
-    pub unsafe fn internal_VisitYieldStar_YieldStar_ptr_e48be(this: *mut Self, expr: *mut YieldStar) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            (*expr).base.expression() as *mut AstNode,
-        );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+    pub unsafe fn visit_await(this: *mut Self, expr: *mut Await) {
+        process_expression!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
+        recurse_expression_2!(this, expr);
     }
 
-    pub unsafe fn internal_VisitAwait_Await_ptr_df423(this: *mut Self, expr: *mut Await) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            (*expr).base.expression() as *mut AstNode,
-        );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitThrow_Throw_ptr_8b694(this: *mut Self, expr: *mut Throw) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_throw(this: *mut Self, expr: *mut Throw) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             (*expr).exception() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitOptionalChain_OptionalChain_ptr_57b9b(this: *mut Self, expr: *mut OptionalChain) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_optional_chain(this: *mut Self, expr: *mut OptionalChain) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             (*expr).expression() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitProperty_Property_ptr_47546(this: *mut Self, expr: *mut Property) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_property(this: *mut Self, expr: *mut Property) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             Property::obj(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             Property::key(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitCall_Call_ptr_dee1b(this: *mut Self, expr: *mut Call) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_call(this: *mut Self, expr: *mut Call) {
+        process_expression!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             CallBase::expression(expr as *const CallBase) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         let args = CallBase::arguments(expr as *const CallBase);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Expression>::length(args) {
             let arg = *ZoneList::<*mut Expression>::at(args, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
-                AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-                arg as *mut AstNode,
-            );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
-                return;
-            }
+            recurse_expression!(this, arg);
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitCallNew_CallNew_ptr_7603b(this: *mut Self, expr: *mut CallNew) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_call_new(this: *mut Self, expr: *mut CallNew) {
+        process_expression!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             CallBase::expression(expr as *const CallBase) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         let args = CallBase::arguments(expr as *const CallBase);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Expression>::length(args) {
             let arg = *ZoneList::<*mut Expression>::at(args, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
-                AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-                arg as *mut AstNode,
-            );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
-                return;
-            }
+            recurse_expression!(this, arg);
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitCallRuntime_CallRuntime_ptr_f68a7(this: *mut Self, expr: *mut CallRuntime) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_call_runtime(this: *mut Self, expr: *mut CallRuntime) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
         let args = CallRuntime::arguments(expr);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Expression>::length(args) {
             let arg = *ZoneList::<*mut Expression>::at(args, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
-                AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-                arg as *mut AstNode,
-            );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
-                return;
-            }
+            recurse_expression!(this, arg);
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitUnaryOperation_UnaryOperation_ptr_9e64f(this: *mut Self, expr: *mut UnaryOperation) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_unary_operation(this: *mut Self, expr: *mut UnaryOperation) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             (*expr).expression() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitCountOperation_CountOperation_ptr_04d6e(this: *mut Self, expr: *mut CountOperation) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_count_operation(this: *mut Self, expr: *mut CountOperation) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             (*expr).expression() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitBinaryOperation_BinaryOperation_ptr_c2082(this: *mut Self, expr: *mut BinaryOperation) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_binary_operation(this: *mut Self, expr: *mut BinaryOperation) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             BinaryOperation::left(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             BinaryOperation::right(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitNaryOperation_NaryOperation_ptr_41bba(this: *mut Self, expr: *mut NaryOperation) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_nary_operation(this: *mut Self, expr: *mut NaryOperation) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             NaryOperation::first(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         let mut i: usize = 0;
         while i < NaryOperation::subsequent_length(expr) {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 NaryOperation::subsequent(expr, i) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitCompareOperation_CompareOperation_ptr_bbda3(
-        this: *mut Self,
-        expr: *mut CompareOperation,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_compare_operation(this: *mut Self, expr: *mut CompareOperation) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             CompareOperation::left(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             CompareOperation::right(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn VisitThisExpression(this: *mut Self, expr: *mut ThisExpression) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {}
+    pub unsafe fn visit_this_expression(this: *mut Self, expr: *mut ThisExpression) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
     }
 
-    pub unsafe fn VisitClassLiteral(this: *mut Self, expr: *mut ClassLiteral) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            expr as *mut AstNode,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_class_literal(this: *mut Self, expr: *mut ClassLiteral) {
+        process_expression!(this, expr as *mut AstNode, expr as *mut Expression);
         if !ClassLiteral::extends(expr).is_null() {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 ClassLiteral::extends(expr) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             ClassLiteral::constructor(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         if !ClassLiteral::static_initializer(expr).is_null() {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 ClassLiteral::static_initializer(expr) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
         if !ClassLiteral::instance_members_initializer_function(expr).is_null() {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 ClassLiteral::instance_members_initializer_function(expr) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
@@ -1693,95 +1293,74 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralProperty>::length(private_members) {
             let prop = *ZoneList::<*mut ClassLiteralProperty>::at(private_members, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
-                AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-                (*prop).base.value() as *mut AstNode,
-            );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
-                return;
-            }
+            recurse_expression_3!(this, prop);
             i += 1;
         }
         let props = ClassLiteral::public_members(expr);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralProperty>::length(props) {
             let prop = *ZoneList::<*mut ClassLiteralProperty>::at(props, i);
-            if !(*(*prop).base.key()).base.IsLiteral() {
-                (*this).depth_ = (*this).depth_.wrapping_add(1);
-                Self::internal_Visit_AstNode_ptr_18ed1(
+            if !(*(*prop).base.key()).base.is_literal() {
+                (*this).depth = (*this).depth.wrapping_add(1);
+                Self::visit(
                     AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                         as *mut Self,
                     (*prop).base.key() as *mut AstNode,
                 );
-                (*this).depth_ = (*this).depth_.wrapping_sub(1);
-                if Self::HasStackOverflow(this) {
+                (*this).depth = (*this).depth.wrapping_sub(1);
+                if Self::has_stack_overflow(this) {
                     return;
                 }
             }
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
-                AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-                (*prop).base.value() as *mut AstNode,
-            );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
-                return;
-            }
+            recurse_expression_3!(this, prop);
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitInitializeClassMembersStatement_InitializeClassMembersStatement_ptr_c4d09(
+    pub unsafe fn visit_initialize_class_members_statement(
         this: *mut Self,
         stmt: *mut InitializeClassMembersStatement,
     ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base,
-        ) {
-            return;
-        }
+        process_node!(this, &raw mut (*stmt).base.base);
         let props = (*stmt).fields();
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralProperty>::length(props) {
             let prop = *ZoneList::<*mut ClassLiteralProperty>::at(props, i);
-            if !(*(*prop).base.key()).base.IsLiteral() {
-                Self::internal_Visit_AstNode_ptr_18ed1(
+            if !(*(*prop).base.key()).base.is_literal() {
+                Self::visit(
                     AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                         as *mut Self,
                     (*prop).base.key() as *mut AstNode,
                 );
-                if Self::HasStackOverflow(this) {
+                if Self::has_stack_overflow(this) {
                     return;
                 }
             }
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 (*prop).base.value() as *mut AstNode,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
             if ClassLiteralProperty::is_auto_accessor(prop) {
                 // The generated getter and setter are created after the
                 // ClassLiteralProperty value is created, so we visit them in
                 // the same order.
-                Self::internal_Visit_AstNode_ptr_18ed1(
+                Self::visit(
                     AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                         as *mut Self,
                     AutoAccessorInfo::generated_getter(ClassLiteralProperty::auto_accessor_info(prop)) as *mut AstNode,
                 );
-                if Self::HasStackOverflow(this) {
+                if Self::has_stack_overflow(this) {
                     return;
                 }
-                Self::internal_Visit_AstNode_ptr_18ed1(
+                Self::visit(
                     AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                         as *mut Self,
                     AutoAccessorInfo::generated_setter(ClassLiteralProperty::auto_accessor_info(prop)) as *mut AstNode,
                 );
-                if Self::HasStackOverflow(this) {
+                if Self::has_stack_overflow(this) {
                     return;
                 }
             }
@@ -1789,882 +1368,698 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
         }
     }
 
-    pub unsafe fn internal_VisitInitializeClassStaticElementsStatement_InitializeClassStaticElementsStatement_ptr_980c1(
+    pub unsafe fn visit_initialize_class_static_elements_statement(
         this: *mut Self,
         stmt: *mut InitializeClassStaticElementsStatement,
     ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base,
-        ) {
-            return;
-        }
+        process_node!(this, &raw mut (*stmt).base.base);
         let elements = (*stmt).elements();
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralStaticElement>::length(elements) {
             let element = *ZoneList::<*mut ClassLiteralStaticElement>::at(elements, i);
             match (*element).kind() {
-                ClassLiteralStaticElement::PROPERTY => {
+                ClassLiteralStaticElementKind::PROPERTY => {
                     let prop = (*element).property();
-                    if !(*(*prop).base.key()).base.IsLiteral() {
-                        Self::internal_Visit_AstNode_ptr_18ed1(
+                    if !(*(*prop).base.key()).base.is_literal() {
+                        Self::visit(
                             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                                 as *mut Self,
                             (*prop).base.key() as *mut AstNode,
                         );
-                        if Self::HasStackOverflow(this) {
+                        if Self::has_stack_overflow(this) {
                             return;
                         }
                     }
-                    Self::internal_Visit_AstNode_ptr_18ed1(
+                    Self::visit(
                         AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                             as *mut Self,
                         (*prop).base.value() as *mut AstNode,
                     );
-                    if Self::HasStackOverflow(this) {
+                    if Self::has_stack_overflow(this) {
                         return;
                     }
                     if ClassLiteralProperty::is_auto_accessor(prop) {
                         // The generated getter and setter are created after the
                         // ClassLiteralProperty value is created, so we visit them in
                         // the same order.
-                        Self::internal_Visit_AstNode_ptr_18ed1(
+                        Self::visit(
                             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                                 as *mut Self,
                             AutoAccessorInfo::generated_getter(ClassLiteralProperty::auto_accessor_info(prop))
                                 as *mut AstNode,
                         );
-                        if Self::HasStackOverflow(this) {
+                        if Self::has_stack_overflow(this) {
                             return;
                         }
-                        Self::internal_Visit_AstNode_ptr_18ed1(
+                        Self::visit(
                             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                                 as *mut Self,
                             AutoAccessorInfo::generated_setter(ClassLiteralProperty::auto_accessor_info(prop))
                                 as *mut AstNode,
                         );
-                        if Self::HasStackOverflow(this) {
+                        if Self::has_stack_overflow(this) {
                             return;
                         }
                     }
                 }
-                ClassLiteralStaticElement::STATIC_BLOCK => {
-                    Self::internal_Visit_AstNode_ptr_18ed1(
+                ClassLiteralStaticElementKind::STATIC_BLOCK => {
+                    Self::visit(
                         AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                             as *mut Self,
                         &raw mut (*(*element).static_block()).base.base.base,
                     );
-                    if Self::HasStackOverflow(this) {
+                    if Self::has_stack_overflow(this) {
                         return;
                     }
                 }
-                _ => {}
             }
             i += 1;
         }
     }
 
-    pub unsafe fn VisitAutoAccessorGetterBody(this: *mut Self, stmt: *mut AutoAccessorGetterBody) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base,
-        ) {}
+    pub unsafe fn visit_auto_accessor_getter_body(this: *mut Self, stmt: *mut AutoAccessorGetterBody) {
+        process_node!(this, &raw mut (*stmt).base.base);
     }
 
-    pub unsafe fn VisitAutoAccessorSetterBody(this: *mut Self, stmt: *mut AutoAccessorSetterBody) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*stmt).base.base,
-        ) {}
+    pub unsafe fn visit_auto_accessor_setter_body(this: *mut Self, stmt: *mut AutoAccessorSetterBody) {
+        process_node!(this, &raw mut (*stmt).base.base);
     }
 
-    pub unsafe fn internal_VisitSpread_Spread_ptr_c6697(this: *mut Self, expr: *mut Spread) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_spread(this: *mut Self, expr: *mut Spread) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             Spread::expression(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn VisitEmptyParentheses(this: *mut Self, expr: *mut EmptyParentheses) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {}
+    pub unsafe fn visit_empty_parentheses(this: *mut Self, expr: *mut EmptyParentheses) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
     }
 
-    pub unsafe fn VisitGetTemplateObject(this: *mut Self, expr: *mut GetTemplateObject) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {}
+    pub unsafe fn visit_get_template_object(this: *mut Self, expr: *mut GetTemplateObject) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
     }
 
-    pub unsafe fn internal_VisitTemplateLiteral_TemplateLiteral_ptr_86b21(this: *mut Self, expr: *mut TemplateLiteral) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        let range_1 = TemplateLiteral::substitutions(expr);
-        for sub in rt::values(
-            ZoneList::<*mut Expression>::begin_const(range_1),
-            ZoneList::<*mut Expression>::end_const(range_1),
-        ) {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_template_literal(this: *mut Self, expr: *mut TemplateLiteral) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        let range = TemplateLiteral::substitutions(expr);
+        for sub in
+            rt::values(ZoneList::<*mut Expression>::begin_const(range), ZoneList::<*mut Expression>::end_const(range))
+        {
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 sub as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
     }
 
-    pub unsafe fn internal_VisitImportCallExpression_ImportCallExpression_ptr_04a6d(
-        this: *mut Self,
-        expr: *mut ImportCallExpression,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_import_call_expression(this: *mut Self, expr: *mut ImportCallExpression) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             ImportCallExpression::specifier(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         if !ImportCallExpression::import_options(expr).is_null() {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_18ed1(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 ImportCallExpression::import_options(expr) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {}
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
+                return;
+            }
         }
     }
 
-    pub unsafe fn VisitSuperPropertyReference(this: *mut Self, expr: *mut SuperPropertyReference) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {}
+    pub unsafe fn visit_super_property_reference(this: *mut Self, expr: *mut SuperPropertyReference) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
     }
 
-    pub unsafe fn internal_VisitSuperCallReference_SuperCallReference_ptr_8ab28(
-        this: *mut Self,
-        expr: *mut SuperCallReference,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::VisitVariableProxy(
+    pub unsafe fn visit_super_call_reference(this: *mut Self, expr: *mut SuperCallReference) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit_variable_proxy(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             SuperCallReference::new_target_var(expr),
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::VisitVariableProxy(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit_variable_proxy(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             SuperCallReference::this_function_var(expr),
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitSuperCallForwardArgs_SuperCallForwardArgs_ptr_74545(
-        this: *mut Self,
-        expr: *mut SuperCallForwardArgs,
-    ) {
-        if !SourceRangeAstVisitor::VisitNode(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>),
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_18ed1(
+    pub unsafe fn visit_super_call_forward_args(this: *mut Self, expr: *mut SuperCallForwardArgs) {
+        process_expression!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
             &raw mut (*(*expr).expression()).base.base,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 }
 
 impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
     #[inline]
-    pub unsafe fn VisitNode(this: *mut Self, node: *mut AstNode) -> bool { true }
+    pub unsafe fn visit_node(this: *mut Self, node: *mut AstNode) -> bool { true }
 
     #[inline]
-    pub unsafe fn ClearStackOverflow(this: *mut Self) { (*this).stack_overflow_ = false; }
+    pub unsafe fn clear_stack_overflow(this: *mut Self) { (*this).stack_overflow = false; }
 
     #[inline]
-    pub unsafe fn internal_Visit_AstNode_ptr_3db46(this: *mut Self, node: *mut AstNode) {
-        if Self::CheckStackOverflow(this) {
-            return;
-        }
-        Self::internal_VisitNoStackOverflowCheck_AstNode_ptr_c4cda(this, node);
-    }
-
-    #[inline]
-    pub unsafe fn internal_VisitNoStackOverflowCheck_AstNode_ptr_c4cda(this: *mut Self, node: *mut AstNode) {
+    pub unsafe fn visit_no_stack_overflow_check(this: *mut Self, node: *mut AstNode) {
         match (*node).node_type() {
-            AstNode::kVariableDeclaration => {}
-            AstNode::kFunctionDeclaration => {
-                Self::internal_VisitFunctionDeclaration_FunctionDeclaration_ptr_6bde2(
+            AstNodeNodeType::VariableDeclaration => {}
+            AstNodeNodeType::FunctionDeclaration => {
+                Self::visit_function_declaration(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut FunctionDeclaration,
                 );
             }
-            AstNode::kDoWhileStatement => {
-                Self::internal_VisitDoWhileStatement_DoWhileStatement_ptr_3d9b2(
+            AstNodeNodeType::DoWhileStatement => {
+                Self::visit_do_while_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut DoWhileStatement,
                 );
             }
-            AstNode::kWhileStatement => {
-                Self::internal_VisitWhileStatement_WhileStatement_ptr_033e8(
+            AstNodeNodeType::WhileStatement => {
+                Self::visit_while_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut WhileStatement,
                 );
             }
-            AstNode::kForStatement => {
-                Self::internal_VisitForStatement_ForStatement_ptr_585ca(
+            AstNodeNodeType::ForStatement => {
+                Self::visit_for_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut ForStatement,
                 );
             }
-            AstNode::kForInStatement => {
-                Self::internal_VisitForInStatement_ForInStatement_ptr_3b1c7(
+            AstNodeNodeType::ForInStatement => {
+                Self::visit_for_in_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut ForInStatement,
                 );
             }
-            AstNode::kForOfStatement => {
-                Self::internal_VisitForOfStatement_ForOfStatement_ptr_a3bcb(
+            AstNodeNodeType::ForOfStatement => {
+                Self::visit_for_of_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut ForOfStatement,
                 );
             }
-            AstNode::kBlock => {
-                Self::internal_VisitBlock_Block_ptr_936a3(
+            AstNodeNodeType::Block => {
+                Self::visit_block(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut Block,
                 );
             }
-            AstNode::kSwitchStatement => {
-                Self::internal_VisitSwitchStatement_SwitchStatement_ptr_e27ca(
+            AstNodeNodeType::SwitchStatement => {
+                Self::visit_switch_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut SwitchStatement,
                 );
             }
-            AstNode::kExpressionStatement => {
-                Self::internal_VisitExpressionStatement_ExpressionStatement_ptr_29292(
+            AstNodeNodeType::ExpressionStatement => {
+                Self::visit_expression_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut ExpressionStatement,
                 );
             }
-            AstNode::kEmptyStatement => {}
-            AstNode::kSloppyBlockFunctionStatement => {
-                Self::internal_VisitSloppyBlockFunctionStatement_SloppyBlockFunctionStatement_ptr_2d64d(
+            AstNodeNodeType::EmptyStatement => {}
+            AstNodeNodeType::SloppyBlockFunctionStatement => {
+                Self::visit_sloppy_block_function_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut SloppyBlockFunctionStatement,
                 );
             }
-            AstNode::kIfStatement => {
-                Self::internal_VisitIfStatement_IfStatement_ptr_0e58f(
+            AstNodeNodeType::IfStatement => {
+                Self::visit_if_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut IfStatement,
                 );
             }
-            AstNode::kContinueStatement => {}
-            AstNode::kBreakStatement => {}
-            AstNode::kReturnStatement => {
-                Self::internal_VisitReturnStatement_ReturnStatement_ptr_00b54(
+            AstNodeNodeType::ContinueStatement => {}
+            AstNodeNodeType::BreakStatement => {}
+            AstNodeNodeType::ReturnStatement => {
+                Self::visit_return_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut ReturnStatement,
                 );
             }
-            AstNode::kWithStatement => {
-                Self::internal_VisitWithStatement_WithStatement_ptr_3ed67(
+            AstNodeNodeType::WithStatement => {
+                Self::visit_with_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut WithStatement,
                 );
             }
-            AstNode::kTryCatchStatement => {
-                Self::internal_VisitTryCatchStatement_TryCatchStatement_ptr_d6e04(
+            AstNodeNodeType::TryCatchStatement => {
+                Self::visit_try_catch_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut TryCatchStatement,
                 );
             }
-            AstNode::kTryFinallyStatement => {
-                Self::internal_VisitTryFinallyStatement_TryFinallyStatement_ptr_19a06(
+            AstNodeNodeType::TryFinallyStatement => {
+                Self::visit_try_finally_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut TryFinallyStatement,
                 );
             }
-            AstNode::kDebuggerStatement => {}
-            AstNode::kInitializeClassMembersStatement => {
-                Self::internal_VisitInitializeClassMembersStatement_InitializeClassMembersStatement_ptr_a6f19(
+            AstNodeNodeType::DebuggerStatement => {}
+            AstNodeNodeType::InitializeClassMembersStatement => {
+                Self::visit_initialize_class_members_statement(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut InitializeClassMembersStatement,
                 );
             }
-            AstNode::kInitializeClassStaticElementsStatement => {
-                Self::internal_VisitInitializeClassStaticElementsStatement_InitializeClassStaticElementsStatement_ptr_8ff8b(AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>) as *mut Self, node as *mut InitializeClassStaticElementsStatement);
+            AstNodeNodeType::InitializeClassStaticElementsStatement => {
+                Self::visit_initialize_class_static_elements_statement(
+                    AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
+                        this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
+                    ) as *mut Self,
+                    node as *mut InitializeClassStaticElementsStatement,
+                );
             }
-            AstNode::kAutoAccessorGetterBody => {}
-            AstNode::kAutoAccessorSetterBody => {}
-            AstNode::kRegExpLiteral => {}
-            AstNode::kObjectLiteral => {
-                Self::internal_VisitObjectLiteral_ObjectLiteral_ptr_fcb1e(
+            AstNodeNodeType::AutoAccessorGetterBody => {}
+            AstNodeNodeType::AutoAccessorSetterBody => {}
+            AstNodeNodeType::RegExpLiteral => {}
+            AstNodeNodeType::ObjectLiteral => {
+                Self::visit_object_literal(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut ObjectLiteral,
                 );
             }
-            AstNode::kArrayLiteral => {
-                Self::internal_VisitArrayLiteral_ArrayLiteral_ptr_05d13(
+            AstNodeNodeType::ArrayLiteral => {
+                Self::visit_array_literal(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut ArrayLiteral,
                 );
             }
-            AstNode::kAssignment => {
-                Self::internal_VisitAssignment_Assignment_ptr_3db20(
+            AstNodeNodeType::Assignment => {
+                Self::visit_assignment(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut Assignment,
                 );
             }
-            AstNode::kAwait => {
-                Self::internal_VisitAwait_Await_ptr_6fca2(
+            AstNodeNodeType::Await => {
+                Self::visit_await(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut Await,
                 );
             }
-            AstNode::kBinaryOperation => {
-                Self::internal_VisitBinaryOperation_BinaryOperation_ptr_b2208(
+            AstNodeNodeType::BinaryOperation => {
+                Self::visit_binary_operation(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut BinaryOperation,
                 );
             }
-            AstNode::kNaryOperation => {
-                Self::internal_VisitNaryOperation_NaryOperation_ptr_7e7ed(
+            AstNodeNodeType::NaryOperation => {
+                Self::visit_nary_operation(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut NaryOperation,
                 );
             }
-            AstNode::kCall => {
-                AstFunctionLiteralIdReindexer::VisitCall(
+            AstNodeNodeType::Call => {
+                AstFunctionLiteralIdReindexer::visit_call(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ),
                     node as *mut Call,
                 );
             }
-            AstNode::kSuperCallForwardArgs => {
-                Self::internal_VisitSuperCallForwardArgs_SuperCallForwardArgs_ptr_c1e46(
+            AstNodeNodeType::SuperCallForwardArgs => {
+                Self::visit_super_call_forward_args(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut SuperCallForwardArgs,
                 );
             }
-            AstNode::kCallNew => {
-                Self::internal_VisitCallNew_CallNew_ptr_63b2e(
+            AstNodeNodeType::CallNew => {
+                Self::visit_call_new(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut CallNew,
                 );
             }
-            AstNode::kCallRuntime => {
-                Self::internal_VisitCallRuntime_CallRuntime_ptr_6b413(
+            AstNodeNodeType::CallRuntime => {
+                Self::visit_call_runtime(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut CallRuntime,
                 );
             }
-            AstNode::kClassLiteral => {
-                AstFunctionLiteralIdReindexer::VisitClassLiteral(
+            AstNodeNodeType::ClassLiteral => {
+                AstFunctionLiteralIdReindexer::visit_class_literal(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ),
                     node as *mut ClassLiteral,
                 );
             }
-            AstNode::kCompareOperation => {
-                Self::internal_VisitCompareOperation_CompareOperation_ptr_ab8f4(
+            AstNodeNodeType::CompareOperation => {
+                Self::visit_compare_operation(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut CompareOperation,
                 );
             }
-            AstNode::kCompoundAssignment => {
-                Self::internal_VisitCompoundAssignment_CompoundAssignment_ptr_e6efb(
+            AstNodeNodeType::CompoundAssignment => {
+                Self::visit_compound_assignment(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut CompoundAssignment,
                 );
             }
-            AstNode::kConditionalChain => {
-                Self::internal_VisitConditionalChain_ConditionalChain_ptr_d79aa(
+            AstNodeNodeType::ConditionalChain => {
+                Self::visit_conditional_chain(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut ConditionalChain,
                 );
             }
-            AstNode::kConditional => {
-                Self::internal_VisitConditional_Conditional_ptr_b08bb(
+            AstNodeNodeType::Conditional => {
+                Self::visit_conditional(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut Conditional,
                 );
             }
-            AstNode::kCountOperation => {
-                Self::internal_VisitCountOperation_CountOperation_ptr_97a96(
+            AstNodeNodeType::CountOperation => {
+                Self::visit_count_operation(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut CountOperation,
                 );
             }
-            AstNode::kEmptyParentheses => {}
-            AstNode::kFunctionLiteral => {
-                AstFunctionLiteralIdReindexer::VisitFunctionLiteral(
+            AstNodeNodeType::EmptyParentheses => {}
+            AstNodeNodeType::FunctionLiteral => {
+                AstFunctionLiteralIdReindexer::visit_function_literal(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ),
                     node as *mut FunctionLiteral,
                 );
             }
-            AstNode::kGetTemplateObject => {}
-            AstNode::kImportCallExpression => {
-                Self::internal_VisitImportCallExpression_ImportCallExpression_ptr_5134f(
+            AstNodeNodeType::GetTemplateObject => {}
+            AstNodeNodeType::ImportCallExpression => {
+                Self::visit_import_call_expression(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut ImportCallExpression,
                 );
             }
-            AstNode::kLiteral => {}
-            AstNode::kNativeFunctionLiteral => {}
-            AstNode::kOptionalChain => {
-                Self::internal_VisitOptionalChain_OptionalChain_ptr_da86d(
+            AstNodeNodeType::Literal => {}
+            AstNodeNodeType::NativeFunctionLiteral => {}
+            AstNodeNodeType::OptionalChain => {
+                Self::visit_optional_chain(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut OptionalChain,
                 );
             }
-            AstNode::kProperty => {
-                Self::internal_VisitProperty_Property_ptr_d98b7(
+            AstNodeNodeType::Property => {
+                Self::visit_property(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut Property,
                 );
             }
-            AstNode::kSpread => {
-                Self::internal_VisitSpread_Spread_ptr_87ddf(
+            AstNodeNodeType::Spread => {
+                Self::visit_spread(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut Spread,
                 );
             }
-            AstNode::kSuperCallReference => {
-                Self::internal_VisitSuperCallReference_SuperCallReference_ptr_f2906(
+            AstNodeNodeType::SuperCallReference => {
+                Self::visit_super_call_reference(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut SuperCallReference,
                 );
             }
-            AstNode::kSuperPropertyReference => {}
-            AstNode::kTemplateLiteral => {
-                Self::internal_VisitTemplateLiteral_TemplateLiteral_ptr_e68d7(
+            AstNodeNodeType::SuperPropertyReference => {}
+            AstNodeNodeType::TemplateLiteral => {
+                Self::visit_template_literal(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut TemplateLiteral,
                 );
             }
-            AstNode::kThisExpression => {}
-            AstNode::kThrow => {
-                Self::internal_VisitThrow_Throw_ptr_6084b(
+            AstNodeNodeType::ThisExpression => {}
+            AstNodeNodeType::Throw => {
+                Self::visit_throw(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut Throw,
                 );
             }
-            AstNode::kUnaryOperation => {
-                Self::internal_VisitUnaryOperation_UnaryOperation_ptr_7385e(
+            AstNodeNodeType::UnaryOperation => {
+                Self::visit_unary_operation(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut UnaryOperation,
                 );
             }
-            AstNode::kVariableProxy => {}
-            AstNode::kYield => {
-                Self::internal_VisitYield_Yield_ptr_c2454(
+            AstNodeNodeType::VariableProxy => {}
+            AstNodeNodeType::Yield => {
+                Self::visit_yield(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut Yield,
                 );
             }
-            AstNode::kYieldStar => {
-                Self::internal_VisitYieldStar_YieldStar_ptr_ccdfd(
+            AstNodeNodeType::YieldStar => {
+                Self::visit_yield_star(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     node as *mut YieldStar,
                 );
             }
-            AstNode::kFailureExpression => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            AstNodeNodeType::FailureExpression => {
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
-            _ => {}
         }
     }
 
-    pub unsafe fn internal_VisitDeclarations_ThreadedListBase_Declaration_EmptyBase_ptr_fe1b7(
-        this: *mut Self,
-        decls: *mut ThreadedListBase<Declaration>,
-    ) {
-        let mut begin_1 = <ThreadedListBase<Declaration>>::base_begin_1acd5(decls);
-        let end_1 = <ThreadedListBase<Declaration>>::end(decls);
-        while !begin_1.op_eq(end_1) {
-            let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_1);
-            Self::internal_Visit_AstNode_ptr_3db46(
-                AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
-                    this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
-                ) as *mut Self,
-                decl as *mut AstNode,
-            );
-            if Self::HasStackOverflow(this) {
-                return;
-            }
-            <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_1);
-        }
-    }
-
-    pub unsafe fn internal_VisitStatements_ZoneList_Statement_ptr_ptr_49eb2(
-        this: *mut Self,
-        stmts: *const ZoneList<*mut Statement>,
-    ) {
-        let mut i: i32 = 0;
-        while i < ZoneList::<*mut Statement>::length(stmts) {
-            let stmt = *ZoneList::<*mut Statement>::at(stmts, i);
-            Self::internal_Visit_AstNode_ptr_3db46(
-                AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
-                    this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
-                ) as *mut Self,
-                stmt as *mut AstNode,
-            );
-            if Self::HasStackOverflow(this) {
-                return;
-            }
-            i += 1;
-        }
-    }
-
-    pub unsafe fn internal_VisitFunctionDeclaration_FunctionDeclaration_ptr_6bde2(
-        this: *mut Self,
-        decl: *mut FunctionDeclaration,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*decl).base.base,
-        ) {
-            return;
-        }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_function_declaration(this: *mut Self, decl: *mut FunctionDeclaration) {
+        process_node_2!(this, &raw mut (*decl).base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             FunctionDeclaration::fun(decl) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitBlock_Block_ptr_936a3(this: *mut Self, stmt: *mut Block) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
+    }
+
+    pub unsafe fn visit_block(this: *mut Self, stmt: *mut Block) {
+        process_node_2!(this, &raw mut (*stmt).base.base.base);
         if !Block::scope(stmt).is_null() {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_VisitDeclarations_ThreadedListBase_Declaration_EmptyBase_ptr_fe1b7(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit_declarations(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 Scope::declarations(Block::scope(stmt)),
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
-        Self::internal_VisitStatements_ZoneList_Statement_ptr_ptr_49eb2(
+        Self::visit_statements(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             Block::statements(stmt),
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitExpressionStatement_ExpressionStatement_ptr_29292(
-        this: *mut Self,
-        stmt: *mut ExpressionStatement,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_expression_statement(this: *mut Self, stmt: *mut ExpressionStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*stmt).expression() as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitSloppyBlockFunctionStatement_SloppyBlockFunctionStatement_ptr_2d64d(
-        this: *mut Self,
-        stmt: *mut SloppyBlockFunctionStatement,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_sloppy_block_function_statement(this: *mut Self, stmt: *mut SloppyBlockFunctionStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             SloppyBlockFunctionStatement::statement(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitIfStatement_IfStatement_ptr_0e58f(this: *mut Self, stmt: *mut IfStatement) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_if_statement(this: *mut Self, stmt: *mut IfStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             IfStatement::condition(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             IfStatement::then_statement(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             IfStatement::else_statement(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitReturnStatement_ReturnStatement_ptr_00b54(this: *mut Self, stmt: *mut ReturnStatement) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_return_statement(this: *mut Self, stmt: *mut ReturnStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             ReturnStatement::expression(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitWithStatement_WithStatement_ptr_3ed67(this: *mut Self, stmt: *mut WithStatement) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_with_statement(this: *mut Self, stmt: *mut WithStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             WithStatement::expression(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             WithStatement::statement(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitSwitchStatement_SwitchStatement_ptr_e27ca(this: *mut Self, stmt: *mut SwitchStatement) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_switch_statement(this: *mut Self, stmt: *mut SwitchStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             SwitchStatement::tag(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
         let clauses = SwitchStatement::cases(stmt);
@@ -2673,1008 +2068,690 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             let clause = *ZoneList::<*mut CaseClause>::at(clauses, i);
             if !CaseClause::is_default(clause) {
                 let label = CaseClause::label(clause);
-                Self::internal_Visit_AstNode_ptr_3db46(
+                Self::visit(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     label as *mut AstNode,
                 );
-                if Self::HasStackOverflow(this) {
+                if Self::has_stack_overflow(this) {
                     return;
                 }
             }
             let stmts = CaseClause::statements(clause) as *const ZoneList<*mut Statement>;
-            Self::internal_VisitStatements_ZoneList_Statement_ptr_ptr_49eb2(
+            Self::visit_statements(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 stmts,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitDoWhileStatement_DoWhileStatement_ptr_3d9b2(
-        this: *mut Self,
-        stmt: *mut DoWhileStatement,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base.base.base,
-        ) {
-            return;
-        }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_do_while_statement(this: *mut Self, stmt: *mut DoWhileStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base.base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*stmt).base.body() as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             DoWhileStatement::cond(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitWhileStatement_WhileStatement_ptr_033e8(this: *mut Self, stmt: *mut WhileStatement) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_while_statement(this: *mut Self, stmt: *mut WhileStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base.base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             WhileStatement::cond(stmt) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*stmt).base.body() as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitForStatement_ForStatement_ptr_585ca(this: *mut Self, stmt: *mut ForStatement) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
+    }
+
+    pub unsafe fn visit_for_statement(this: *mut Self, stmt: *mut ForStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base.base.base);
         if !ForStatement::init(stmt).is_null() {
-            Self::internal_Visit_AstNode_ptr_3db46(
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 ForStatement::init(stmt) as *mut AstNode,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
         if !ForStatement::cond(stmt).is_null() {
-            Self::internal_Visit_AstNode_ptr_3db46(
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 ForStatement::cond(stmt) as *mut AstNode,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
         if !ForStatement::next(stmt).is_null() {
-            Self::internal_Visit_AstNode_ptr_3db46(
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 ForStatement::next(stmt) as *mut AstNode,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*stmt).base.body() as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitForInStatement_ForInStatement_ptr_3b1c7(this: *mut Self, stmt: *mut ForInStatement) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base.base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_for_in_statement(this: *mut Self, stmt: *mut ForInStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base.base.base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             ForEachStatement::each(stmt as *const ForEachStatement) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             ForEachStatement::subject(stmt as *const ForEachStatement) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*stmt).base.base.body() as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitForOfStatement_ForOfStatement_ptr_a3bcb(this: *mut Self, stmt: *mut ForOfStatement) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base.base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_for_of_statement(this: *mut Self, stmt: *mut ForOfStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base.base.base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             ForEachStatement::each(stmt as *const ForEachStatement) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             ForEachStatement::subject(stmt as *const ForEachStatement) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*stmt).base.base.body() as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitTryCatchStatement_TryCatchStatement_ptr_d6e04(
-        this: *mut Self,
-        stmt: *mut TryCatchStatement,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_try_catch_statement(this: *mut Self, stmt: *mut TryCatchStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             &raw mut (*(*stmt).base.try_block()).base.base.base,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             &raw mut (*TryCatchStatement::catch_block(stmt)).base.base.base,
         );
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitTryFinallyStatement_TryFinallyStatement_ptr_19a06(
-        this: *mut Self,
-        stmt: *mut TryFinallyStatement,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base.base,
-        ) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_try_finally_statement(this: *mut Self, stmt: *mut TryFinallyStatement) {
+        process_node_2!(this, &raw mut (*stmt).base.base.base);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             &raw mut (*(*stmt).base.try_block()).base.base.base,
         );
-        if Self::HasStackOverflow(this) {
+        if Self::has_stack_overflow(this) {
             return;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             &raw mut (*TryFinallyStatement::finally_block(stmt)).base.base.base,
         );
-        if Self::HasStackOverflow(this) {}
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitFunctionLiteral_FunctionLiteral_ptr_fa202(this: *mut Self, expr: *mut FunctionLiteral) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut AstNode,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_function_literal(this: *mut Self, expr: *mut FunctionLiteral) {
+        process_expression_2!(this, expr as *mut AstNode, expr as *mut Expression);
         let scope = FunctionLiteral::scope(expr);
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_VisitDeclarations_ThreadedListBase_Declaration_EmptyBase_ptr_fe1b7(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit_declarations(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             Scope::declarations(scope as *mut Scope),
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         // A lazily parsed function literal won't have a body.
         if DeclarationScope::was_lazily_parsed(FunctionLiteral::scope(expr)) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_VisitStatements_ZoneList_Statement_ptr_ptr_49eb2(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit_statements(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             FunctionLiteral::body(expr),
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitConditionalChain_ConditionalChain_ptr_d79aa(
-        this: *mut Self,
-        expr: *mut ConditionalChain,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_conditional_chain(this: *mut Self, expr: *mut ConditionalChain) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
         let mut i: usize = 0;
         while i < ConditionalChain::conditional_chain_length(expr) {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 ConditionalChain::condition_at(expr, i) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 ConditionalChain::then_expression_at(expr, i) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
             i += 1;
         }
-        Self::internal_Visit_AstNode_ptr_3db46(
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             ConditionalChain::else_expression(expr) as *mut AstNode,
         );
-        if Self::HasStackOverflow(this) {}
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitConditional_Conditional_ptr_b08bb(this: *mut Self, expr: *mut Conditional) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_conditional(this: *mut Self, expr: *mut Conditional) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             Conditional::condition(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             Conditional::then_expression(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             Conditional::else_expression(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitObjectLiteral_ObjectLiteral_ptr_fcb1e(this: *mut Self, expr: *mut ObjectLiteral) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_object_literal(this: *mut Self, expr: *mut ObjectLiteral) {
+        process_expression_2!(this, &raw mut (*expr).base.base.base.base, &raw mut (*expr).base.base.base);
         let props = ObjectLiteral::properties(expr) as *const ZoneList<*mut ObjectLiteralProperty>;
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ObjectLiteralProperty>::length(props) {
             let prop = *ZoneList::<*mut ObjectLiteralProperty>::at(props, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 (*prop).base.key() as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 (*prop).base.value() as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitArrayLiteral_ArrayLiteral_ptr_05d13(this: *mut Self, expr: *mut ArrayLiteral) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_array_literal(this: *mut Self, expr: *mut ArrayLiteral) {
+        process_expression_2!(this, &raw mut (*expr).base.base.base.base, &raw mut (*expr).base.base.base);
         let values = ArrayLiteral::values(expr);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Expression>::length(values) {
             let value = *ZoneList::<*mut Expression>::at(values, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 value as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitAssignment_Assignment_ptr_3db20(this: *mut Self, expr: *mut Assignment) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_assignment(this: *mut Self, expr: *mut Assignment) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             Assignment::target(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             Assignment::value(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
-    }
-
-    pub unsafe fn internal_VisitCompoundAssignment_CompoundAssignment_ptr_e6efb(
-        this: *mut Self,
-        expr: *mut CompoundAssignment,
-    ) {
-        Self::internal_VisitAssignment_Assignment_ptr_3db20(this, expr as *mut Assignment);
-    }
-
-    pub unsafe fn internal_VisitYield_Yield_ptr_c2454(this: *mut Self, expr: *mut Yield) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base.base,
-        ) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    }
+
+    pub unsafe fn visit_yield(this: *mut Self, expr: *mut Yield) {
+        process_expression_2!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*expr).base.expression() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitYieldStar_YieldStar_ptr_ccdfd(this: *mut Self, expr: *mut YieldStar) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_yield_star(this: *mut Self, expr: *mut YieldStar) {
+        process_expression_2!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*expr).base.expression() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitAwait_Await_ptr_6fca2(this: *mut Self, expr: *mut Await) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_await(this: *mut Self, expr: *mut Await) {
+        process_expression_2!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*expr).base.expression() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitThrow_Throw_ptr_6084b(this: *mut Self, expr: *mut Throw) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_throw(this: *mut Self, expr: *mut Throw) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*expr).exception() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitOptionalChain_OptionalChain_ptr_da86d(this: *mut Self, expr: *mut OptionalChain) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_optional_chain(this: *mut Self, expr: *mut OptionalChain) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*expr).expression() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitProperty_Property_ptr_d98b7(this: *mut Self, expr: *mut Property) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_property(this: *mut Self, expr: *mut Property) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             Property::obj(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             Property::key(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitCall_Call_ptr_58089(this: *mut Self, expr: *mut Call) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_call(this: *mut Self, expr: *mut Call) {
+        process_expression_2!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             CallBase::expression(expr as *const CallBase) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         let args = CallBase::arguments(expr as *const CallBase);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Expression>::length(args) {
             let arg = *ZoneList::<*mut Expression>::at(args, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
-                AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
-                    this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
-                ) as *mut Self,
-                arg as *mut AstNode,
-            );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
-                return;
-            }
+            recurse_expression_4!(this, arg);
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitCallNew_CallNew_ptr_63b2e(this: *mut Self, expr: *mut CallNew) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_call_new(this: *mut Self, expr: *mut CallNew) {
+        process_expression_2!(this, &raw mut (*expr).base.base.base, &raw mut (*expr).base.base);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             CallBase::expression(expr as *const CallBase) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         let args = CallBase::arguments(expr as *const CallBase);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Expression>::length(args) {
             let arg = *ZoneList::<*mut Expression>::at(args, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
-                AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
-                    this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
-                ) as *mut Self,
-                arg as *mut AstNode,
-            );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
-                return;
-            }
+            recurse_expression_4!(this, arg);
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitCallRuntime_CallRuntime_ptr_6b413(this: *mut Self, expr: *mut CallRuntime) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
+    pub unsafe fn visit_call_runtime(this: *mut Self, expr: *mut CallRuntime) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
         let args = CallRuntime::arguments(expr);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut Expression>::length(args) {
             let arg = *ZoneList::<*mut Expression>::at(args, i);
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
-                AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
-                    this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
-                ) as *mut Self,
-                arg as *mut AstNode,
-            );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
-                return;
-            }
+            recurse_expression_4!(this, arg);
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitUnaryOperation_UnaryOperation_ptr_7385e(this: *mut Self, expr: *mut UnaryOperation) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_unary_operation(this: *mut Self, expr: *mut UnaryOperation) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*expr).expression() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitCountOperation_CountOperation_ptr_97a96(this: *mut Self, expr: *mut CountOperation) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_count_operation(this: *mut Self, expr: *mut CountOperation) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             (*expr).expression() as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitBinaryOperation_BinaryOperation_ptr_b2208(this: *mut Self, expr: *mut BinaryOperation) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_binary_operation(this: *mut Self, expr: *mut BinaryOperation) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             BinaryOperation::left(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             BinaryOperation::right(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitNaryOperation_NaryOperation_ptr_7e7ed(this: *mut Self, expr: *mut NaryOperation) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_nary_operation(this: *mut Self, expr: *mut NaryOperation) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             NaryOperation::first(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         let mut i: usize = 0;
         while i < NaryOperation::subsequent_length(expr) {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 NaryOperation::subsequent(expr, i) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitCompareOperation_CompareOperation_ptr_ab8f4(
-        this: *mut Self,
-        expr: *mut CompareOperation,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_compare_operation(this: *mut Self, expr: *mut CompareOperation) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             CompareOperation::left(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             CompareOperation::right(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitInitializeClassMembersStatement_InitializeClassMembersStatement_ptr_a6f19(
+    pub unsafe fn visit_initialize_class_members_statement(
         this: *mut Self,
         stmt: *mut InitializeClassMembersStatement,
     ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base,
-        ) {
-            return;
-        }
+        process_node_2!(this, &raw mut (*stmt).base.base);
         let props = (*stmt).fields();
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralProperty>::length(props) {
             let prop = *ZoneList::<*mut ClassLiteralProperty>::at(props, i);
-            if !(*(*prop).base.key()).base.IsLiteral() {
-                Self::internal_Visit_AstNode_ptr_3db46(
+            if !(*(*prop).base.key()).base.is_literal() {
+                Self::visit(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     (*prop).base.key() as *mut AstNode,
                 );
-                if Self::HasStackOverflow(this) {
+                if Self::has_stack_overflow(this) {
                     return;
                 }
             }
-            Self::internal_Visit_AstNode_ptr_3db46(
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 (*prop).base.value() as *mut AstNode,
             );
-            if Self::HasStackOverflow(this) {
+            if Self::has_stack_overflow(this) {
                 return;
             }
             if ClassLiteralProperty::is_auto_accessor(prop) {
                 // The generated getter and setter are created after the
                 // ClassLiteralProperty value is created, so we visit them in
                 // the same order.
-                Self::internal_Visit_AstNode_ptr_3db46(
+                Self::visit(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     AutoAccessorInfo::generated_getter(ClassLiteralProperty::auto_accessor_info(prop)) as *mut AstNode,
                 );
-                if Self::HasStackOverflow(this) {
+                if Self::has_stack_overflow(this) {
                     return;
                 }
-                Self::internal_Visit_AstNode_ptr_3db46(
+                Self::visit(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                     ) as *mut Self,
                     AutoAccessorInfo::generated_setter(ClassLiteralProperty::auto_accessor_info(prop)) as *mut AstNode,
                 );
-                if Self::HasStackOverflow(this) {
+                if Self::has_stack_overflow(this) {
                     return;
                 }
             }
@@ -3682,240 +2759,402 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
         }
     }
 
-    pub unsafe fn internal_VisitInitializeClassStaticElementsStatement_InitializeClassStaticElementsStatement_ptr_8ff8b(
+    pub unsafe fn visit_initialize_class_static_elements_statement(
         this: *mut Self,
         stmt: *mut InitializeClassStaticElementsStatement,
     ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*stmt).base.base,
-        ) {
-            return;
-        }
+        process_node_2!(this, &raw mut (*stmt).base.base);
         let elements = (*stmt).elements();
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralStaticElement>::length(elements) {
             let element = *ZoneList::<*mut ClassLiteralStaticElement>::at(elements, i);
             match (*element).kind() {
-                ClassLiteralStaticElement::PROPERTY => {
+                ClassLiteralStaticElementKind::PROPERTY => {
                     let prop = (*element).property();
-                    if !(*(*prop).base.key()).base.IsLiteral() {
-                        Self::internal_Visit_AstNode_ptr_3db46(
+                    if !(*(*prop).base.key()).base.is_literal() {
+                        Self::visit(
                             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                                 this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                             ) as *mut Self,
                             (*prop).base.key() as *mut AstNode,
                         );
-                        if Self::HasStackOverflow(this) {
+                        if Self::has_stack_overflow(this) {
                             return;
                         }
                     }
-                    Self::internal_Visit_AstNode_ptr_3db46(
+                    Self::visit(
                         AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                             this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                         ) as *mut Self,
                         (*prop).base.value() as *mut AstNode,
                     );
-                    if Self::HasStackOverflow(this) {
+                    if Self::has_stack_overflow(this) {
                         return;
                     }
                     if ClassLiteralProperty::is_auto_accessor(prop) {
                         // The generated getter and setter are created after the
                         // ClassLiteralProperty value is created, so we visit them in
                         // the same order.
-                        Self::internal_Visit_AstNode_ptr_3db46(
+                        Self::visit(
                             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                                 this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                             ) as *mut Self,
                             AutoAccessorInfo::generated_getter(ClassLiteralProperty::auto_accessor_info(prop))
                                 as *mut AstNode,
                         );
-                        if Self::HasStackOverflow(this) {
+                        if Self::has_stack_overflow(this) {
                             return;
                         }
-                        Self::internal_Visit_AstNode_ptr_3db46(
+                        Self::visit(
                             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                                 this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                             ) as *mut Self,
                             AutoAccessorInfo::generated_setter(ClassLiteralProperty::auto_accessor_info(prop))
                                 as *mut AstNode,
                         );
-                        if Self::HasStackOverflow(this) {
+                        if Self::has_stack_overflow(this) {
                             return;
                         }
                     }
                 }
-                ClassLiteralStaticElement::STATIC_BLOCK => {
-                    Self::internal_Visit_AstNode_ptr_3db46(
+                ClassLiteralStaticElementKind::STATIC_BLOCK => {
+                    Self::visit(
                         AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                             this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                         ) as *mut Self,
                         &raw mut (*(*element).static_block()).base.base.base,
                     );
-                    if Self::HasStackOverflow(this) {
+                    if Self::has_stack_overflow(this) {
                         return;
                     }
                 }
-                _ => {}
             }
             i += 1;
         }
     }
 
-    pub unsafe fn internal_VisitSpread_Spread_ptr_87ddf(this: *mut Self, expr: *mut Spread) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_spread(this: *mut Self, expr: *mut Spread) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             Spread::expression(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
     }
 
-    pub unsafe fn internal_VisitTemplateLiteral_TemplateLiteral_ptr_e68d7(this: *mut Self, expr: *mut TemplateLiteral) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        let range_1 = TemplateLiteral::substitutions(expr);
-        for sub in rt::values(
-            ZoneList::<*mut Expression>::begin_const(range_1),
-            ZoneList::<*mut Expression>::end_const(range_1),
-        ) {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_template_literal(this: *mut Self, expr: *mut TemplateLiteral) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        let range = TemplateLiteral::substitutions(expr);
+        for sub in
+            rt::values(ZoneList::<*mut Expression>::begin_const(range), ZoneList::<*mut Expression>::end_const(range))
+        {
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 sub as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
                 return;
             }
         }
     }
 
-    pub unsafe fn internal_VisitImportCallExpression_ImportCallExpression_ptr_5134f(
-        this: *mut Self,
-        expr: *mut ImportCallExpression,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_import_call_expression(this: *mut Self, expr: *mut ImportCallExpression) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             ImportCallExpression::specifier(expr) as *mut AstNode,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
         if !ImportCallExpression::import_options(expr).is_null() {
-            (*this).depth_ = (*this).depth_.wrapping_add(1);
-            Self::internal_Visit_AstNode_ptr_3db46(
+            (*this).depth = (*this).depth.wrapping_add(1);
+            Self::visit(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
                 ) as *mut Self,
                 ImportCallExpression::import_options(expr) as *mut AstNode,
             );
-            (*this).depth_ = (*this).depth_.wrapping_sub(1);
-            if Self::HasStackOverflow(this) {}
+            (*this).depth = (*this).depth.wrapping_sub(1);
+            if Self::has_stack_overflow(this) {
+                return;
+            }
         }
     }
 
-    pub unsafe fn internal_VisitSuperCallReference_SuperCallReference_ptr_f2906(
-        this: *mut Self,
-        expr: *mut SuperCallReference,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
+    pub unsafe fn visit_super_call_reference(this: *mut Self, expr: *mut SuperCallReference) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
+        (*this).depth = (*this).depth.wrapping_add(1);
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
             return;
         }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
     }
 
-    pub unsafe fn internal_VisitSuperCallForwardArgs_SuperCallForwardArgs_ptr_c1e46(
-        this: *mut Self,
-        expr: *mut SuperCallForwardArgs,
-    ) {
-        if !Self::VisitNode(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            &raw mut (*expr).base.base,
-        ) {
-            return;
-        }
-        if !Self::VisitExpression(
-            AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
-                as *mut Self,
-            expr as *mut Expression,
-        ) {
-            return;
-        }
-        (*this).depth_ = (*this).depth_.wrapping_add(1);
-        Self::internal_Visit_AstNode_ptr_3db46(
+    pub unsafe fn visit_super_call_forward_args(this: *mut Self, expr: *mut SuperCallForwardArgs) {
+        process_expression_2!(this, &raw mut (*expr).base.base, expr as *mut Expression);
+        (*this).depth = (*this).depth.wrapping_add(1);
+        Self::visit(
             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(this as *mut AstVisitor<AstFunctionLiteralIdReindexer>)
                 as *mut Self,
             &raw mut (*(*expr).expression()).base.base,
         );
-        (*this).depth_ = (*this).depth_.wrapping_sub(1);
-        if Self::HasStackOverflow(this) {}
+        (*this).depth = (*this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow(this) {
+            return;
+        }
+    }
+}
+
+pub trait VisitNoStackOverflowCheck: Sized {
+    unsafe fn visit_no_stack_overflow_check(this: *mut Self, node: *mut AstNode);
+}
+
+impl VisitNoStackOverflowCheck for AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
+    #[inline(always)]
+    unsafe fn visit_no_stack_overflow_check(this: *mut Self, node: *mut AstNode) {
+        AstTraversalVisitor::<AstFunctionLiteralIdReindexer>::visit_no_stack_overflow_check(this, node)
+    }
+}
+
+impl VisitNoStackOverflowCheck for AstTraversalVisitor<SourceRangeAstVisitor> {
+    #[inline(always)]
+    unsafe fn visit_no_stack_overflow_check(this: *mut Self, node: *mut AstNode) {
+        AstTraversalVisitor::<SourceRangeAstVisitor>::visit_no_stack_overflow_check(this, node)
+    }
+}
+
+macro_rules! process_node {
+    ($this:expr, $node:expr) => {
+        if !crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor::visit_node(
+            crate::src::ast::ast::AstVisitor::<crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor>::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor,
+                    >,
+            ),
+            $node,
+        ) {
+            return;
+        }
+    };
+}
+pub(crate) use process_node;
+
+macro_rules! process_node_2 {
+    ($this:expr, $node:expr) => {
+        if !crate::src::ast::ast_traversal_visitor::AstTraversalVisitor::<
+            crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer,
+        >::visit_node(
+            crate::src::ast::ast::AstVisitor::<
+                crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer,
+            >::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer,
+                    >,
+            ) as *mut Self,
+            $node,
+        ) {
+            return;
+        }
+    };
+}
+pub(crate) use process_node_2;
+
+macro_rules! process_expression {
+    ($this:expr, $node:expr, $node_2:expr) => {
+        if !crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor::visit_node(
+            crate::src::ast::ast::AstVisitor::<crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor>::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor,
+                    >,
+            ),
+            $node,
+        ) {
+            return;
+        }
+        if !Self::visit_expression(
+            crate::src::ast::ast::AstVisitor::<crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor>::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor,
+                    >,
+            ) as *mut Self,
+            $node_2,
+        ) {
+            return;
+        }
+    };
+}
+pub(crate) use process_expression;
+
+macro_rules! process_expression_2 {
+    ($this:expr, $node:expr, $node_2:expr) => {
+        if !crate::src::ast::ast_traversal_visitor::AstTraversalVisitor::<
+            crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer,
+        >::visit_node(
+            crate::src::ast::ast::AstVisitor::<
+                crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer,
+            >::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer,
+                    >,
+            ) as *mut Self,
+            $node,
+        ) {
+            return;
+        }
+        if !Self::visit_expression(
+            crate::src::ast::ast::AstVisitor::<
+                crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer,
+            >::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer,
+                    >,
+            ) as *mut Self,
+            $node_2,
+        ) {
+            return;
+        }
+    };
+}
+pub(crate) use process_expression_2;
+
+macro_rules! recurse {
+    ($this:expr, $stmt:expr) => {
+        Self::visit(
+            crate::src::ast::ast::AstVisitor::<crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor>::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor,
+                    >,
+            ) as *mut Self,
+            (*$stmt).base.body() as *mut crate::src::ast::ast::AstNode,
+        );
+        if Self::has_stack_overflow($this) {
+            return;
+        }
+    };
+}
+pub(crate) use recurse;
+
+macro_rules! recurse_expression {
+    ($this:expr, $arg:expr) => {
+        (*$this).depth = (*$this).depth.wrapping_add(1);
+        Self::visit(
+            crate::src::ast::ast::AstVisitor::<crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor>::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor,
+                    >,
+            ) as *mut Self,
+            $arg as *mut crate::src::ast::ast::AstNode,
+        );
+        (*$this).depth = (*$this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow($this) {
+            return;
+        }
+    };
+}
+pub(crate) use recurse_expression;
+
+macro_rules! recurse_expression_2 {
+    ($this:expr, $expr:expr) => {
+        (*$this).depth = (*$this).depth.wrapping_add(1);
+        Self::visit(
+            crate::src::ast::ast::AstVisitor::<crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor>::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor,
+                    >,
+            ) as *mut Self,
+            (*$expr).base.expression() as *mut crate::src::ast::ast::AstNode,
+        );
+        (*$this).depth = (*$this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow($this) {
+            return;
+        }
+    };
+}
+pub(crate) use recurse_expression_2;
+
+macro_rules! recurse_expression_3 {
+    ($this:expr, $prop:expr) => {
+        (*$this).depth = (*$this).depth.wrapping_add(1);
+        Self::visit(
+            crate::src::ast::ast::AstVisitor::<crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor>::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor,
+                    >,
+            ) as *mut Self,
+            (*$prop).base.value() as *mut crate::src::ast::ast::AstNode,
+        );
+        (*$this).depth = (*$this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow($this) {
+            return;
+        }
+    };
+}
+pub(crate) use recurse_expression_3;
+
+macro_rules! recurse_expression_4 {
+    ($this:expr, $arg:expr) => {
+        (*$this).depth = (*$this).depth.wrapping_add(1);
+        Self::visit(
+            crate::src::ast::ast::AstVisitor::<
+                crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer,
+            >::impl_(
+                $this
+                    as *mut crate::src::ast::ast::AstVisitor<
+                        crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdReindexer,
+                    >,
+            ) as *mut Self,
+            $arg as *mut crate::src::ast::ast::AstNode,
+        );
+        (*$this).depth = (*$this).depth.wrapping_sub(1);
+        if Self::has_stack_overflow($this) {
+            return;
+        }
+    };
+}
+pub(crate) use recurse_expression_4;
+
+pub trait VisitAssignment: Sized {
+    unsafe fn visit_assignment(this: *mut Self, expr: *mut Assignment);
+}
+
+impl VisitAssignment for AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
+    #[inline(always)]
+    unsafe fn visit_assignment(this: *mut Self, expr: *mut Assignment) {
+        AstTraversalVisitor::<AstFunctionLiteralIdReindexer>::visit_assignment(this, expr)
+    }
+}
+
+impl VisitAssignment for AstTraversalVisitor<SourceRangeAstVisitor> {
+    #[inline(always)]
+    unsafe fn visit_assignment(this: *mut Self, expr: *mut Assignment) {
+        AstTraversalVisitor::<SourceRangeAstVisitor>::visit_assignment(this, expr)
     }
 }

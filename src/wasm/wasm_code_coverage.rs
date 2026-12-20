@@ -4,20 +4,16 @@
 //
 // From src/wasm/wasm-code-coverage.h
 
-use crate::lib::__memory::unique_ptr::unique_ptr_WasmFunctionCoverageData;
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::fast::scope::New;
+use crate::lib::memory::UniquePtrWasmFunctionCoverageData;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_const_WasmCodeRange};
-use crate::src::base::vector::{VectorOf_4b45, VectorOf_UniqueArray_u32_ref, base_Vector_02473, base_Vector_d161b};
-use crate::src::copies::lib::__memory::unique_ptr::make_unique_WasmFunctionCoverageData_0;
-use crate::src::wasm::baseline::liftoff_compiler::LiftoffCompiler_EmitCoverageInstrumentationIfReachable_Lambda;
-use crate::src::wasm::decoder::Decoder_NoValidationTag;
-use crate::src::wasm::function_body_decoder_impl::{
-    ValueBase_NoValidationTag, WasmFullDecoder, WasmFullDecoder_NoValidationTag_LiftoffCompiler,
-    WasmFullDecoder_NoValidationTag_cbac, wasm_ControlBase_e00a7,
-};
-use crate::src::wasm::turboshaft_graph_interface::{
-    TurboshaftGraphBuildingInterface_EmitCoverageInstrumentationIfReachable_Lambda, Value,
-};
+use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
+use crate::src::base::vector::{ConstVector, Vector, vector_of_2};
+use crate::src::copies::lib::memory::make_unique_wasm_function_coverage_data;
+use crate::src::wasm::baseline::liftoff_compiler::Call_5;
+use crate::src::wasm::decoder::NoValidationTag;
+use crate::src::wasm::function_body_decoder_impl::{ControlBase, DecodingMode, WasmFullDecoderVtable};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 
 /// Represents a range of code byte offsets in the form [start, end], inclusive
@@ -33,55 +29,69 @@ pub struct WasmCodeRange {
 
 impl WasmCodeRange {
     #[inline]
-    pub unsafe fn new() -> Self { Self { start: Self::kNoCodePosition, end: Self::kNoCodePosition } }
+    pub unsafe fn new() -> Self { Self { start: Self::NO_CODE_POSITION, end: Self::NO_CODE_POSITION } }
 
     #[inline]
-    pub unsafe fn new_i32(start: i32, end: i32) -> Self { Self { start, end } }
+    pub unsafe fn with_start(start: i32, end: i32) -> Self { Self { start, end } }
 
-    pub const kNoCodePosition: i32 = -1;
+    pub const NO_CODE_POSITION: i32 = -1;
+}
+
+impl New for WasmCodeRange {
+    #[inline(always)]
+    unsafe fn new() -> Self { WasmCodeRange::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmFunctionCoverageData {
-    pub code_ranges_: UniqueArray<WasmCodeRange, *const WasmCodeRange>,
-    pub counts_: UniqueArray<u32>,
+    pub code_ranges: UniqueArray<WasmCodeRange, *const WasmCodeRange>,
+    pub counts: UniqueArray<u32>,
 }
 
 impl WasmFunctionCoverageData {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <UniqueArray<u32>>::base_dtor_4cf7b(&raw mut (*this).counts_);
-        UniqueArray::<WasmCodeRange, *const WasmCodeRange>::base_dtor_e54b7(&raw mut (*this).code_ranges_);
+    pub unsafe fn destroy(this: *mut Self) {
+        <UniqueArray<u32>>::destroy(&raw mut (*this).counts);
+        UniqueArray::<WasmCodeRange, *const WasmCodeRange>::destroy(&raw mut (*this).code_ranges);
     }
+}
 
+impl Destroy<(), (), (), 0, 0, 0> for WasmFunctionCoverageData {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { WasmFunctionCoverageData::destroy(this) }
+}
+
+impl WasmFunctionCoverageData {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, code_ranges: base_Vector_d161b<WasmCodeRange>) {
-        (*this).code_ranges_ = UniqueArray::<WasmCodeRange, *const WasmCodeRange>::base_new_b2129();
-        (*this).counts_ = <UniqueArray<u32>>::base_new_491a7();
+    pub unsafe fn construct(this: *mut Self, code_ranges: ConstVector<WasmCodeRange>) {
+        (*this).code_ranges = UniqueArray::<WasmCodeRange, *const WasmCodeRange>::new();
+        (*this).counts = <UniqueArray<u32>>::new();
         {
-            rt::temp!(t_1, UniqueArray<u32>);
-            <UniqueArray<u32>>::base_New_usize_ecb4d(t_1.p(), code_ranges.size());
-            <UniqueArray<u32>>::base_op_assign_T_85_a9415(&raw mut (*this).counts_, t_1.live());
+            rt::temp!(t, UniqueArray<u32>);
+            <UniqueArray<u32>>::make(t.p(), code_ranges.size());
+            <UniqueArray<u32>>::assign(&raw mut (*this).counts, t.live());
         }
         {
-            rt::temp!(t_2, UniqueArray<WasmCodeRange>);
-            UniqueCopyOf_Vector_const_WasmCodeRange(t_2.p(), code_ranges);
-            UniqueArray::<WasmCodeRange, *const WasmCodeRange>::base_op_assign_T_85_ede2f(
-                &raw mut (*this).code_ranges_,
-                t_2.live(),
-            );
+            rt::temp!(t, UniqueArray<WasmCodeRange>);
+            unique_copy_of::<WasmCodeRange, ConstVector<WasmCodeRange>, ConstVector<WasmCodeRange>>(t.p(), code_ranges);
+            UniqueArray::<WasmCodeRange, *const WasmCodeRange>::assign_2(&raw mut (*this).code_ranges, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn code_ranges(this: *const Self) -> base_Vector_d161b<WasmCodeRange> {
-        VectorOf_4b45(&raw const (*this).code_ranges_)
+    pub unsafe fn code_ranges(this: *const Self) -> ConstVector<WasmCodeRange> {
+        vector_of_2::<
+            *const UniqueArray<WasmCodeRange, *const WasmCodeRange>,
+            ConstVector<WasmCodeRange>,
+            *const WasmCodeRange,
+            UniqueArray<WasmCodeRange, *const WasmCodeRange>,
+        >(&raw const (*this).code_ranges)
     }
 
     #[inline]
-    pub unsafe fn counters(this: *const Self) -> base_Vector_02473<u32> {
-        VectorOf_UniqueArray_u32_ref(&raw const (*this).counts_)
+    pub unsafe fn counters(this: *const Self) -> Vector<u32> {
+        vector_of_2::<*const UniqueArray<u32>, Vector<u32>, *mut u32, UniqueArray<u32>>(&raw const (*this).counts)
     }
 }
 
@@ -90,62 +100,66 @@ impl WasmFunctionCoverageData {
 pub struct WasmModuleCoverageData {
     /// There is a single WasmModuleCoverageData per NativeModule, that can be
     /// accessed concurrently from multiple Isolates.
-    pub mutex_: Mutex,
-    pub function_data_: UniqueArray<unique_ptr_WasmFunctionCoverageData>,
+    pub mutex: Mutex,
+    pub function_data: UniqueArray<UniquePtrWasmFunctionCoverageData>,
 }
 
 impl WasmModuleCoverageData {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_dtor_aa88d(&raw mut (*this).function_data_);
-        Mutex::dtor(&raw mut (*this).mutex_);
+    pub unsafe fn destroy(this: *mut Self) {
+        <UniqueArray<UniquePtrWasmFunctionCoverageData>>::destroy_2(&raw mut (*this).function_data);
+        Mutex::destroy(&raw mut (*this).mutex);
     }
+}
 
+impl Destroy<(), (), (), 0, 0, 0> for WasmModuleCoverageData {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { WasmModuleCoverageData::destroy(this) }
+}
+
+impl WasmModuleCoverageData {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, declared_function_count: u32) {
-        Mutex::ctor(&raw mut (*this).mutex_);
-        (*this).function_data_ = <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_new_491a7();
+    pub unsafe fn construct(this: *mut Self, declared_function_count: u32) {
+        Mutex::construct(&raw mut (*this).mutex);
+        (*this).function_data = <UniqueArray<UniquePtrWasmFunctionCoverageData>>::new();
         {
-            rt::temp!(t_1, UniqueArray<unique_ptr_WasmFunctionCoverageData>);
-            <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_New_usize_ba98b(
-                t_1.p(),
+            rt::temp!(t, UniqueArray<UniquePtrWasmFunctionCoverageData>);
+            <UniqueArray<UniquePtrWasmFunctionCoverageData>>::make_wasm_function_coverage_data(
+                t.p(),
                 declared_function_count as usize,
             );
-            <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_op_assign_T_85_e5aff(
-                &raw mut (*this).function_data_,
-                t_1.live(),
-            );
+            <UniqueArray<UniquePtrWasmFunctionCoverageData>>::assign_3(&raw mut (*this).function_data, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn InstallCoverageData(
+    pub unsafe fn install_coverage_data(
         this: *mut Self,
         declared_function_index: i32,
-        code_ranges: base_Vector_d161b<WasmCodeRange>,
+        code_ranges: ConstVector<WasmCodeRange>,
     ) -> *mut WasmFunctionCoverageData {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        if !(*<UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_op_index_usize_const_a2667(
-            &raw const (*this).function_data_,
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        if !(*<UniqueArray<UniquePtrWasmFunctionCoverageData>>::index_3(
+            &raw const (*this).function_data,
             declared_function_index as usize,
         ))
         .to_bool()
         {
             {
-                rt::temp!(t_2, unique_ptr_WasmFunctionCoverageData);
-                *t_2.p() = make_unique_WasmFunctionCoverageData_0(code_ranges);
-                let a_1 = t_2.live();
-                unique_ptr_WasmFunctionCoverageData::op_assign_unique_ptr_WasmFunctionCoverageData_ref(
-                    <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_op_index_usize_const_a2667(
-                        &raw const (*this).function_data_,
+                rt::temp!(t, UniquePtrWasmFunctionCoverageData);
+                *t.p() = make_unique_wasm_function_coverage_data(code_ranges);
+                let a = t.live();
+                UniquePtrWasmFunctionCoverageData::assign_move_unique_ptr_move(
+                    <UniqueArray<UniquePtrWasmFunctionCoverageData>>::index_3(
+                        &raw const (*this).function_data,
                         declared_function_index as usize,
                     ),
-                    a_1,
+                    a,
                 );
             }
         }
-        (*<UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_op_index_usize_const_a2667(
-            &raw const (*this).function_data_,
+        (*<UniqueArray<UniquePtrWasmFunctionCoverageData>>::index_3(
+            &raw const (*this).function_data,
             declared_function_index as usize,
         ))
         .get()
@@ -153,17 +167,17 @@ impl WasmModuleCoverageData {
 
     #[inline]
     pub unsafe fn function_count(this: *const Self) -> usize {
-        <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::size(&raw const (*this).function_data_)
+        <UniqueArray<UniquePtrWasmFunctionCoverageData>>::size(&raw const (*this).function_data)
     }
 
     #[inline]
-    pub unsafe fn GetFunctionCoverageData(this: *const Self, function_index: usize) -> *mut WasmFunctionCoverageData {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex_));
-        (*<UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_op_index_usize_const_a2667(
-            &raw const (*this).function_data_,
-            function_index,
-        ))
-        .get()
+    pub unsafe fn get_function_coverage_data(
+        this: *const Self,
+        function_index: usize,
+    ) -> *mut WasmFunctionCoverageData {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        (*<UniqueArray<UniquePtrWasmFunctionCoverageData>>::index_3(&raw const (*this).function_data, function_index))
+            .get()
     }
 }
 
@@ -174,103 +188,76 @@ pub struct WasmCoverageInstrumentation<FullDecoder> {
     /// current function. Note that the NativeModule can be deleted during the
     /// compilation, but these code ranges are kept alive via a shared_ptr in the
     /// CompilationEnv.
-    pub coverage_code_ranges_: base_Vector_d161b<WasmCodeRange>,
+    pub coverage_code_ranges: ConstVector<WasmCodeRange>,
     /// Points to the current WasmCodeRange during compilation, it's used to decide
     /// whether we are in a new basic block and we need to emit coverage
     /// instrumentation.
-    pub coverage_current_code_range_: *const WasmCodeRange,
+    pub coverage_current_code_range: *const WasmCodeRange,
     /// Points to the start of an array of uint32_t counters that represent the
     /// coverage count for each basic block in the function. We emit
     /// instrumentation code to increase the counter with {emit_inc_i32_at}.
-    pub coverage_count_array_addr_: usize,
+    pub coverage_count_array_addr: usize,
     pub _of: std::marker::PhantomData<FullDecoder>,
 }
 
-impl<T: Copy, U: Copy, V: Copy> WasmCoverageInstrumentation<WasmFullDecoder<Decoder_NoValidationTag, T, 0, U, V>> {
+impl<T: Copy, U: Copy, V: Copy>
+    WasmCoverageInstrumentation<WasmFullDecoderVtable<NoValidationTag, T, { DecodingMode::FunctionBody as u32 }, U, V>>
+{
     #[inline]
     pub unsafe fn new(coverage_data: *mut WasmFunctionCoverageData) -> Self {
         let mut this = Self {
-            coverage_code_ranges_: base_Vector_d161b::<WasmCodeRange>::new(),
-            coverage_current_code_range_: std::ptr::null::<WasmCodeRange>(),
-            coverage_count_array_addr_: 0,
+            coverage_code_ranges: ConstVector::<WasmCodeRange>::new(),
+            coverage_current_code_range: std::ptr::null::<WasmCodeRange>(),
+            coverage_count_array_addr: 0,
             _of: std::marker::PhantomData,
         };
-        this.coverage_code_ranges_ = WasmFunctionCoverageData::code_ranges(coverage_data);
-        this.coverage_current_code_range_ = this.coverage_code_ranges_.begin();
-        this.coverage_count_array_addr_ = WasmFunctionCoverageData::counters(coverage_data).data() as usize;
+        this.coverage_code_ranges = WasmFunctionCoverageData::code_ranges(coverage_data);
+        this.coverage_current_code_range = this.coverage_code_ranges.begin();
+        this.coverage_count_array_addr = WasmFunctionCoverageData::counters(coverage_data).data() as usize;
         this
     }
-}
 
-impl WasmCoverageInstrumentation<WasmFullDecoder_NoValidationTag_LiftoffCompiler> {
     #[inline]
-    pub unsafe fn EmitCoverageInstrumentationIfReachable_Lambda_WasmFullDecoder_NoValidationTag_LiftoffCompiler_ptr(
+    pub unsafe fn emit_coverage_instrumentation_if_reachable<EmitCoverageIncFunc: Copy>(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler,
+        decoder: *mut WasmFullDecoderVtable<NoValidationTag, T, { DecodingMode::FunctionBody as u32 }, U, V>,
         opcode: WasmOpcode,
-        emit_coverage_inc: LiftoffCompiler_EmitCoverageInstrumentationIfReachable_Lambda,
-    ) {
-        if !wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::reachable(
-            WasmFullDecoder_NoValidationTag_LiftoffCompiler::control_at(decoder, 0)
-                as *const wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
-        ) {
-            return;
-        }
-        if (*this).coverage_current_code_range_ == (*this).coverage_code_ranges_.end() {
-            return;
-        }
-        while (*(*this).coverage_current_code_range_).end
-            < WasmFullDecoder_NoValidationTag_LiftoffCompiler::position(decoder)
+        emit_coverage_inc: EmitCoverageIncFunc,
+    ) where
+        EmitCoverageIncFunc: Call_5,
+    {
+        if !ControlBase::<U>::reachable(WasmFullDecoderVtable::<
+            NoValidationTag,
+            T,
+            { DecodingMode::FunctionBody as u32 },
+            U,
+            V,
+        >::control_at(decoder, 0) as *const ControlBase<U>)
         {
-            (*this).coverage_current_code_range_ = (*this).coverage_current_code_range_.add(1);
+            return;
         }
-        if (*(*this).coverage_current_code_range_).start
-            <= WasmFullDecoder_NoValidationTag_LiftoffCompiler::position(decoder)
+        if (*this).coverage_current_code_range == (*this).coverage_code_ranges.end() {
+            return;
+        }
+        while (*(*this).coverage_current_code_range).end
+            < WasmFullDecoderVtable::<NoValidationTag, T, { DecodingMode::FunctionBody as u32 }, U, V>::position(
+                decoder,
+            )
+        {
+            (*this).coverage_current_code_range = (*this).coverage_current_code_range.add(1);
+        }
+        if (*(*this).coverage_current_code_range).start
+            <= WasmFullDecoderVtable::<NoValidationTag, T, { DecodingMode::FunctionBody as u32 }, U, V>::position(
+                decoder,
+            )
         {
             // Emit code coverage instrumentation.
-            let counter_addr = (*this).coverage_count_array_addr_.wrapping_add(
-                (rt::ptr_diff((*this).coverage_current_code_range_, (*this).coverage_code_ranges_.begin()) as usize)
+            let counter_addr = (*this).coverage_count_array_addr.wrapping_add(
+                (rt::ptr_diff((*this).coverage_current_code_range, (*this).coverage_code_ranges.begin()) as usize)
                     .wrapping_mul(size_of::<u32>()),
             );
-            LiftoffCompiler_EmitCoverageInstrumentationIfReachable_Lambda::call(
-                &raw const emit_coverage_inc,
-                counter_addr,
-            );
-            (*this).coverage_current_code_range_ = (*this).coverage_current_code_range_.add(1);
-        }
-    }
-}
-
-impl WasmCoverageInstrumentation<WasmFullDecoder_NoValidationTag_cbac> {
-    #[inline]
-    pub unsafe fn EmitCoverageInstrumentationIfReachable_Lambda(
-        this: *mut Self,
-        decoder: *mut WasmFullDecoder_NoValidationTag_cbac,
-        opcode: WasmOpcode,
-        emit_coverage_inc: TurboshaftGraphBuildingInterface_EmitCoverageInstrumentationIfReachable_Lambda,
-    ) {
-        if !wasm_ControlBase_e00a7::<Value>::reachable(
-            WasmFullDecoder_NoValidationTag_cbac::control_at(decoder, 0) as *const wasm_ControlBase_e00a7<Value>
-        ) {
-            return;
-        }
-        if (*this).coverage_current_code_range_ == (*this).coverage_code_ranges_.end() {
-            return;
-        }
-        while (*(*this).coverage_current_code_range_).end < WasmFullDecoder_NoValidationTag_cbac::position(decoder) {
-            (*this).coverage_current_code_range_ = (*this).coverage_current_code_range_.add(1);
-        }
-        if (*(*this).coverage_current_code_range_).start <= WasmFullDecoder_NoValidationTag_cbac::position(decoder) {
-            // Emit code coverage instrumentation.
-            let counter_addr = (*this).coverage_count_array_addr_.wrapping_add(
-                (rt::ptr_diff((*this).coverage_current_code_range_, (*this).coverage_code_ranges_.begin()) as usize)
-                    .wrapping_mul(size_of::<u32>()),
-            );
-            TurboshaftGraphBuildingInterface_EmitCoverageInstrumentationIfReachable_Lambda::call(
-                &raw const emit_coverage_inc,
-                counter_addr,
-            );
-            (*this).coverage_current_code_range_ = (*this).coverage_current_code_range_.add(1);
+            <EmitCoverageIncFunc as Call_5>::call(&raw const emit_coverage_inc, counter_addr);
+            (*this).coverage_current_code_range = (*this).coverage_current_code_range.add(1);
         }
     }
 }

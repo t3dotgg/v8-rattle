@@ -4,10 +4,10 @@
 //
 // From include/cppgc/member.h
 
-use crate::include::cppgc::member::BasicMember_Rope_0d43;
+use crate::include::cppgc::member::BasicMemberRope;
 use crate::samples::cppgc::hello_world::Rope;
 
-impl BasicMember_Rope_0d43 {
+impl BasicMemberRope {
     #[inline(always)]
-    pub unsafe fn op_deref(this: *const Self) -> *mut Rope { Self::internal_Get_const_8bca7(this) }
+    pub unsafe fn deref(this: *const Self) -> *mut Rope { Self::get(this) }
 }

@@ -148,43 +148,40 @@ pub struct SnapshotCreator {
     pub impl_: *mut SnapshotCreatorImpl,
 }
 
-impl rt::Destroy for SnapshotCreator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SnapshotCreator) { SnapshotCreator::dtor(this) }
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FunctionCodeHandling {
+    Clear,
+    Keep,
 }
 
-pub type SnapshotCreator_FunctionCodeHandling = i32;
-pub mod snapshot_creator_function_code_handling {
-    pub const kClear: i32 = 0;
-    pub const kKeep: i32 = 1;
+impl rt::Destroy for SnapshotCreator {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SnapshotCreator) { SnapshotCreator::destroy(this) }
 }
 
 impl SnapshotCreator {
     /// *
     /// Attach arbitrary V8::Data to the context snapshot, which can be retrieved
-    /// via Context::GetDataFromSnapshotOnce after deserialization. This data does
+    /// via Context::get_data_from_snapshot_once after deserialization. This data does
     /// not survive when a new snapshot is created from an existing snapshot.
     /// \returns the index for retrieval.
     #[inline(always)]
-    pub unsafe fn AddData_Local_Context_T_291<T: Copy>(
-        this: *mut Self,
-        context: Local<Context>,
-        object: Local<T>,
-    ) -> usize {
-        Self::AddData_Local_Context_usize(
+    pub unsafe fn add_data_context<T: Copy>(this: *mut Self, context: Local<Context>, object: Local<T>) -> usize {
+        Self::add_data_context_usize(
             this,
             context,
-            ValueHelper::ValueAsAddress::<T>(Local::<T>::op_deref(&raw const object)),
+            ValueHelper::value_as_address::<T>(Local::<T>::deref(&raw const object)),
         )
     }
 
     /// *
     /// Attach arbitrary V8::Data to the isolate snapshot, which can be retrieved
-    /// via Isolate::GetDataFromSnapshotOnce after deserialization. This data does
+    /// via Isolate::get_data_from_snapshot_once after deserialization. This data does
     /// not survive when a new snapshot is created from an existing snapshot.
     /// \returns the index for retrieval.
     #[inline(always)]
-    pub unsafe fn AddData_T<T: Copy>(this: *mut Self, object: Local<T>) -> usize {
-        Self::AddData(this, ValueHelper::ValueAsAddress::<T>(Local::<T>::op_deref(&raw const object)))
+    pub unsafe fn add_data<T: Copy>(this: *mut Self, object: Local<T>) -> usize {
+        Self::add_data_usize(this, ValueHelper::value_as_address::<T>(Local::<T>::deref(&raw const object)))
     }
 }

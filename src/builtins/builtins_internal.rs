@@ -4,60 +4,57 @@
 //
 // From src/builtins/builtins-internal.cc
 
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::fatal;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
-use crate::src::common::message_template::message_template;
-use crate::src::execution::isolate::Isolate;
+use crate::src::common::message_template::MessageTemplate;
+use crate::src::execution::isolate::{Isolate, throw_new_error_return_failure_2};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::HandleScope;
 use crate::src::heap::factory::Factory;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::tagged::TaggedObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl CppBuiltin {
     pub unsafe fn Illegal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_Illegal(args, isolate).base.ptr()
+        builtin_impl_illegal(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn Builtin_Impl_Illegal(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_illegal(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     // Make it distinguishable from other UNREACHABLE() calls for convenience.
-    rt::fatal!(V8_Fatal, c"Called Illegal builtin")
+    fatal!(c"Called Illegal builtin")
 }
 
 impl CppBuiltin {
     pub unsafe fn IllegalInvocationThrower(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_IllegalInvocationThrower(args, isolate).base.ptr()
+        builtin_impl_illegal_invocation_thrower(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn Builtin_Impl_IllegalInvocationThrower(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_illegal_invocation_thrower(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate), message_template::kIllegalInvocation)
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::IllegalInvocation).deref().base.base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
 impl CppBuiltin {
     pub unsafe fn EmptyFunction(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_EmptyFunction(args, isolate).base.ptr()
+        builtin_impl_empty_function(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn Builtin_Impl_EmptyFunction(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+pub unsafe fn builtin_impl_empty_function(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 impl CppBuiltin {
@@ -69,54 +66,41 @@ impl CppBuiltin {
         // CPP macro becomes the source of truth for the builtin's formal parameter
         // count.
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_EmptyFunction1(args, isolate).base.ptr()
+        builtin_impl_empty_function1(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn Builtin_Impl_EmptyFunction1(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+pub unsafe fn builtin_impl_empty_function1(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Builtin_Impl_UnsupportedThrower(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_unsupported_thrower(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewError(Isolate::factory(isolate), message_template::kUnsupported)
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
+        TaggedObject::from_tagged_impl(
+            Factory::new_error(Isolate::factory(isolate), MessageTemplate::Unsupported).deref().base.base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
 impl CppBuiltin {
     pub unsafe fn UnsupportedThrower(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_UnsupportedThrower(args, isolate).base.ptr()
+        builtin_impl_unsupported_thrower(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn Builtin_Impl_StrictPoisonPillThrower(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_strict_poison_pill_thrower(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate), message_template::kStrictPoisonPill)
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    )
+    throw_new_error_return_failure_2!(isolate);
 }
 
 impl CppBuiltin {
     pub unsafe fn StrictPoisonPillThrower(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_StrictPoisonPillThrower(args, isolate).base.ptr()
+        builtin_impl_strict_poison_pill_thrower(args, isolate).base.ptr()
     }
 }

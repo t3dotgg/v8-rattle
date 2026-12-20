@@ -30,12 +30,12 @@
 //
 // From third_party/icu/source/common/unicode/locid.h
 
-use crate::imports::{getUnicodeKeywordValue, toLanguageTag};
+use crate::imports::{get_unicode_keyword_value, to_language_tag};
 use crate::lib::string::basic_string;
-use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByteSink_string;
+use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByteSink;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPiece;
-use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_FAILURE};
+use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, u_failure};
 
 impl Locale {
     /// *
@@ -48,16 +48,15 @@ impl Locale {
     /// @return        the BCP47 language tag for this Locale.
     /// @stable ICU 63
     #[inline]
-    pub unsafe fn toLanguageTag_string(ret: *mut basic_string<i8>, this: *const Self, status: *mut UErrorCode) {
-        if U_FAILURE(*status) != 0 {
-            <basic_string<i8>>::ctor(ret);
+    pub unsafe fn to_language_tag(ret: *mut basic_string<i8>, this: *const Self, status: *mut UErrorCode) {
+        if u_failure(*status) != 0 {
+            <basic_string<i8>>::construct(ret);
             return;
         }
-        <basic_string<i8>>::ctor(ret);
+        <basic_string<i8>>::construct(ret);
         let _result = rt::guard(ret);
-        let mut sink = StringByteSink_string::new(ret);
-        let _sink = rt::guard(&raw mut sink);
-        toLanguageTag(this, &raw mut sink.base, status);
+        rt::scoped!(StringByteSink, sink = StringByteSink::new(ret));
+        to_language_tag(this, &raw mut sink.base, status);
         core::mem::forget(_result);
     }
 
@@ -74,21 +73,20 @@ impl Locale {
     /// @return             the keyword value.
     /// @stable ICU 63
     #[inline]
-    pub unsafe fn getUnicodeKeywordValue_string(
+    pub unsafe fn get_unicode_keyword_value(
         ret: *mut basic_string<i8>,
         this: *const Self,
-        keywordName: StringPiece,
+        keyword_name: StringPiece,
         status: *mut UErrorCode,
     ) {
-        if U_FAILURE(*status) != 0 {
-            <basic_string<i8>>::ctor(ret);
+        if u_failure(*status) != 0 {
+            <basic_string<i8>>::construct(ret);
             return;
         }
-        <basic_string<i8>>::ctor(ret);
+        <basic_string<i8>>::construct(ret);
         let _result = rt::guard(ret);
-        let mut sink = StringByteSink_string::new(ret);
-        let _sink = rt::guard(&raw mut sink);
-        getUnicodeKeywordValue(this, keywordName, &raw mut sink.base, status);
+        rt::scoped!(StringByteSink, sink = StringByteSink::new(ret));
+        get_unicode_keyword_value(this, keyword_name, &raw mut sink.base, status);
         core::mem::forget(_result);
     }
 }

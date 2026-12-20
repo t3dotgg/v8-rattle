@@ -5,49 +5,67 @@
 // From src/compiler/property-access-builder.cc, src/compiler/property-access-builder.h
 
 use crate::instance_types;
-use crate::include::v8_internal::kExternalPointerNullTag;
-use crate::lib::__algorithm::find_if::find_if_const_MapRef_ptr_Lambda;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::experimental::redline::commands::minimize_command::Call;
+use crate::include::v8_internal::EXTERNAL_POINTER_NULL_TAG;
+use crate::lib::algorithm::find_if_2;
+use crate::lib::optional::optional;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation};
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::access_info::PropertyAccessInfo;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::globals::kTaggedBase;
+use crate::src::compiler::globals::BaseTaggedness;
 use crate::src::compiler::heap_refs::{
-    HeapObjectRef, JSFunctionRef, JSObjectRef, MapRef, NameRef, NativeContextRef, ObjectRef, OptionalRef,
-    OptionalRef_ArrowOperatorHelper,
+    ArrowOperatorHelper, HeapObjectRef, JSFunctionRef, JSObjectRef, MapRef, NameRef, NativeContextRef, ObjectRef,
+    OptionalRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::{Control, Effect, Node};
-use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher_Handle_HeapObject_25};
-use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::simplified_operator::{FieldAccess, SimplifiedOperatorBuilder, check_maps_flag};
+use crate::src::compiler::node_matchers::{HeapObjectMatcherImpl, ValueMatcherHeapObject};
+use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::compiler::simplified_operator::{CheckMapsFlag, FieldAccess, SimplifiedOperatorBuilder};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kMapWriteBarrier, kPointerWriteBarrier};
-use crate::src::deoptimizer::deoptimize_reason::deoptimize_reason;
+use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::maybe_handles::MaybeHandle;
-use crate::src::objects::elements_kind::{
-    FAST_STRING_WRAPPER_ELEMENTS, IsRabGsabTypedArrayElementsKind, SLOW_STRING_WRAPPER_ELEMENTS,
-};
+use crate::src::objects::elements_kind::{ElementsKind, is_rab_gsab_typed_array_elements_kind};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
-use crate::src::objects::property_details::{Representation, property_kind};
-use crate::src::sandbox::trusted_pointer_tag::kTrustedPointerNullTag;
+use crate::src::objects::property_details::{PropertyKind, Representation, RepresentationKind};
+use crate::src::sandbox::trusted_pointer_tag::TRUSTED_POINTER_NULL_TAG;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::ZoneVector;
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PropertyAccessBuilder {
+    pub jsgraph: *mut JSGraph,
+    pub broker: *mut JSHeapBroker,
+}
+
 impl PropertyAccessBuilder {
+    #[inline]
+    pub unsafe fn new(jsgraph: *mut JSGraph, broker: *mut JSHeapBroker) -> Self { Self { jsgraph, broker } }
+
+    #[inline]
+    pub unsafe fn jsgraph(self) -> *mut JSGraph { self.jsgraph }
+
+    #[inline]
+    pub unsafe fn broker(self) -> *mut JSHeapBroker { self.broker }
+
+    #[inline]
+    pub unsafe fn dependencies(self) -> *mut CompilationDependencies { JSHeapBroker::dependencies(self.broker) }
+
     pub unsafe fn graph(this: *const Self) -> *mut TFGraph {
         MachineGraph::graph((*this).jsgraph() as *const MachineGraph)
     }
@@ -63,41 +81,47 @@ impl PropertyAccessBuilder {
     }
 }
 
-pub unsafe fn HasOnlyStringMaps(broker: *mut JSHeapBroker, maps: *const ZoneVector<MapRef>) -> bool {
+pub unsafe fn has_only_string_maps(broker: *mut JSHeapBroker, maps: *const ZoneVector<MapRef>) -> bool {
     for map in rt::values(ZoneVector::<MapRef>::begin_const(maps), ZoneVector::<MapRef>::end_const(maps)) {
-        if !MapRef::IsStringMap(&raw const map) {
+        if !MapRef::is_string_map(&raw const map) {
             return false;
         }
     }
     true
 }
 
-pub unsafe fn HasOnlyStringWrapperMaps(broker: *mut JSHeapBroker, maps: *const ZoneVector<MapRef>) -> bool {
+pub unsafe fn has_only_string_wrapper_maps(broker: *mut JSHeapBroker, maps: *const ZoneVector<MapRef>) -> bool {
     for map in rt::values(ZoneVector::<MapRef>::begin_const(maps), ZoneVector::<MapRef>::end_const(maps)) {
-        if !MapRef::IsJSPrimitiveWrapperMap(&raw const map) {
+        if !MapRef::is_js_primitive_wrapper_map(&raw const map) {
             return false;
         }
         let elements_kind = MapRef::elements_kind(&raw const map);
-        if elements_kind != FAST_STRING_WRAPPER_ELEMENTS && elements_kind != SLOW_STRING_WRAPPER_ELEMENTS {
+        if !matches!(
+            elements_kind,
+            ElementsKind::FAST_STRING_WRAPPER_ELEMENTS | ElementsKind::SLOW_STRING_WRAPPER_ELEMENTS
+        ) {
             return false;
         }
     }
     true
 }
 
-pub unsafe fn HasOnlyNonResizableTypedArrayMaps(broker: *mut JSHeapBroker, maps: *const ZoneVector<MapRef>) -> bool {
+pub unsafe fn has_only_non_resizable_typed_array_maps(
+    broker: *mut JSHeapBroker,
+    maps: *const ZoneVector<MapRef>,
+) -> bool {
     for map in rt::values(ZoneVector::<MapRef>::begin_const(maps), ZoneVector::<MapRef>::end_const(maps)) {
-        if !MapRef::IsJSTypedArrayMap(&raw const map) {
+        if !MapRef::is_js_typed_array_map(&raw const map) {
             return false;
         }
-        if IsRabGsabTypedArrayElementsKind(MapRef::elements_kind(&raw const map)) {
+        if is_rab_gsab_typed_array_elements_kind(MapRef::elements_kind(&raw const map)) {
             return false;
         }
     }
     true
 }
 
-pub unsafe fn HasOnlyNumberMaps(broker: *mut JSHeapBroker, maps: *const ZoneVector<MapRef>) -> bool {
+pub unsafe fn has_only_number_maps(broker: *mut JSHeapBroker, maps: *const ZoneVector<MapRef>) -> bool {
     for map in rt::values(ZoneVector::<MapRef>::begin_const(maps), ZoneVector::<MapRef>::end_const(maps)) {
         if MapRef::instance_type(&raw const map) != instance_types::HEAP_NUMBER_TYPE {
             return false;
@@ -109,7 +133,7 @@ pub unsafe fn HasOnlyNumberMaps(broker: *mut JSHeapBroker, maps: *const ZoneVect
 impl PropertyAccessBuilder {
     /// Builds the appropriate string check if the maps are only string
     /// maps.
-    pub unsafe fn TryBuildStringCheck(
+    pub unsafe fn try_build_string_check(
         this: *mut Self,
         broker: *mut JSHeapBroker,
         maps: *const ZoneVector<MapRef>,
@@ -117,14 +141,14 @@ impl PropertyAccessBuilder {
         effect: *mut Effect,
         control: Control,
     ) -> bool {
-        if HasOnlyStringMaps(broker, maps) {
+        if has_only_string_maps(broker, maps) {
             // Monormorphic string access (ignoring the fact that there are multiple
             // String maps).
-            *receiver = Effect::op_assign(
+            *receiver = Effect::assign(
                 effect,
-                TFGraph::NewNode_Node_ptr_Effect_Control(
+                TFGraph::new_node_effect_node_control(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::CheckString(Self::simplified(this), &FeedbackSource::new()),
+                    SimplifiedOperatorBuilder::check_string(Self::simplified(this), &FeedbackSource::new()),
                     *receiver,
                     *effect,
                     control,
@@ -136,7 +160,7 @@ impl PropertyAccessBuilder {
     }
 
     /// Builds a number check if all maps are number maps.
-    pub unsafe fn TryBuildNumberCheck(
+    pub unsafe fn try_build_number_check(
         this: *mut Self,
         broker: *mut JSHeapBroker,
         maps: *const ZoneVector<MapRef>,
@@ -144,13 +168,13 @@ impl PropertyAccessBuilder {
         effect: *mut Effect,
         control: Control,
     ) -> bool {
-        if HasOnlyNumberMaps(broker, maps) {
+        if has_only_number_maps(broker, maps) {
             // Monomorphic number access (we also deal with Smis here).
-            *receiver = Effect::op_assign(
+            *receiver = Effect::assign(
                 effect,
-                TFGraph::NewNode_Node_ptr_Effect_Control(
+                TFGraph::new_node_effect_node_control(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::CheckNumber(Self::simplified(this), &FeedbackSource::new()),
+                    SimplifiedOperatorBuilder::check_number(Self::simplified(this), &FeedbackSource::new()),
                     *receiver,
                     *effect,
                     control,
@@ -161,7 +185,7 @@ impl PropertyAccessBuilder {
         false
     }
 
-    pub unsafe fn BuildCheckMaps(
+    pub unsafe fn build_check_maps(
         this: *mut Self,
         object: *mut Node,
         effect: *mut Effect,
@@ -169,14 +193,14 @@ impl PropertyAccessBuilder {
         maps: *const ZoneVector<MapRef>,
         has_deprecated_map_without_migration_target: bool,
     ) {
-        let m = HeapObjectMatcher::new(object);
-        if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const m.base) {
+        let m = HeapObjectMatcherImpl::new(object);
+        if ValueMatcherHeapObject::has_resolved_value(&raw const m.base) {
             let object_map =
-                HeapObjectRef::map(&HeapObjectMatcher::Ref(&raw const m, (*this).broker()), (*this).broker());
+                HeapObjectRef::map(&HeapObjectMatcherImpl::ref_(&raw const m, (*this).broker()), (*this).broker());
             if MapRef::is_stable(&raw const object_map) {
                 for map in rt::values(ZoneVector::<MapRef>::begin_const(maps), ZoneVector::<MapRef>::end_const(maps)) {
                     if ObjectRef::equals(&raw const map.base.base, object_map.base.base) {
-                        CompilationDependencies::DependOnStableMap((*this).dependencies(), object_map);
+                        CompilationDependencies::depend_on_stable_map((*this).dependencies(), object_map);
                         return;
                     }
                 }
@@ -190,17 +214,17 @@ impl PropertyAccessBuilder {
                 has_migration_target = true;
             }
         }
-        let mut flags = <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone);
+        let mut flags = <Flags<CheckMapsFlag, u8>>::from_flag_check_maps_flag(CheckMapsFlag::None);
         if has_migration_target {
-            flags = <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kTryMigrateInstance);
+            flags = <Flags<CheckMapsFlag, u8>>::from_flag_check_maps_flag(CheckMapsFlag::TryMigrateInstance);
         } else if has_deprecated_map_without_migration_target {
-            flags = <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kTryMigrateInstanceAndDeopt);
+            flags = <Flags<CheckMapsFlag, u8>>::from_flag_check_maps_flag(CheckMapsFlag::TryMigrateInstanceAndDeopt);
         }
-        Effect::op_assign(
+        Effect::assign(
             effect,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 Self::graph(this),
-                SimplifiedOperatorBuilder::CheckMaps(Self::simplified(this), flags, map_set, &FeedbackSource::new()),
+                SimplifiedOperatorBuilder::check_maps(Self::simplified(this), flags, map_set, &FeedbackSource::new()),
                 object,
                 *effect,
                 control,
@@ -208,33 +232,36 @@ impl PropertyAccessBuilder {
         );
     }
 
-    pub unsafe fn BuildCheckValue(
+    pub unsafe fn build_check_value(
         this: *mut Self,
         receiver: *mut Node,
         effect: *mut Effect,
         control: Control,
         value: ObjectRef,
     ) -> *mut Node {
-        if ObjectRef::IsHeapObject(&raw const value) {
-            let m = HeapObjectMatcher::new(receiver);
-            if HeapObjectMatcher::Is(&raw const m, &HeapObjectRef::object(&ObjectRef::AsHeapObject(&raw const value))) {
+        if ObjectRef::is_heap_object(&raw const value) {
+            let m = HeapObjectMatcherImpl::new(receiver);
+            if HeapObjectMatcherImpl::is(
+                &raw const m,
+                &HeapObjectRef::object(&ObjectRef::as_heap_object(&raw const value)),
+            ) {
                 return receiver;
             }
         }
-        let expected = JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph(), value, (*this).broker());
-        let check = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let expected = JSGraph::constant_no_hole_object_ref((*this).jsgraph(), value, (*this).broker());
+        let check = TFGraph::new_node_node_operator_node(
             Self::graph(this),
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             receiver,
             expected,
         );
-        Effect::op_assign(
+        Effect::assign(
             effect,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 Self::graph(this),
-                SimplifiedOperatorBuilder::CheckIf(
+                SimplifiedOperatorBuilder::check_if(
                     Self::simplified(this),
-                    deoptimize_reason::kWrongValue,
+                    DeoptimizeReason::WrongValue,
                     &FeedbackSource::new(),
                 ),
                 check,
@@ -245,18 +272,18 @@ impl PropertyAccessBuilder {
         expected
     }
 
-    pub unsafe fn BuildCheckSmi(
+    pub unsafe fn build_check_smi(
         this: *mut Self,
         value: *mut Node,
         effect: *mut Effect,
         control: Control,
         feedback_source: FeedbackSource,
     ) -> *mut Node {
-        let smi_value = Effect::op_assign(
+        let smi_value = Effect::assign(
             effect,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 Self::graph(this),
-                SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), &raw const feedback_source),
+                SimplifiedOperatorBuilder::check_smi(Self::simplified(this), &raw const feedback_source),
                 value,
                 *effect,
                 control,
@@ -265,18 +292,18 @@ impl PropertyAccessBuilder {
         smi_value
     }
 
-    pub unsafe fn BuildCheckNumber(
+    pub unsafe fn build_check_number(
         this: *mut Self,
         value: *mut Node,
         effect: *mut Effect,
         control: Control,
         feedback_source: FeedbackSource,
     ) -> *mut Node {
-        let number = Effect::op_assign(
+        let number = Effect::assign(
             effect,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 Self::graph(this),
-                SimplifiedOperatorBuilder::CheckNumber(Self::simplified(this), &raw const feedback_source),
+                SimplifiedOperatorBuilder::check_number(Self::simplified(this), &raw const feedback_source),
                 value,
                 *effect,
                 control,
@@ -285,18 +312,18 @@ impl PropertyAccessBuilder {
         number
     }
 
-    pub unsafe fn BuildCheckNumberFitsInt32(
+    pub unsafe fn build_check_number_fits_int32(
         this: *mut Self,
         value: *mut Node,
         effect: *mut Effect,
         control: Control,
         feedback_source: FeedbackSource,
     ) -> *mut Node {
-        let number = Effect::op_assign(
+        let number = Effect::assign(
             effect,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 Self::graph(this),
-                SimplifiedOperatorBuilder::CheckNumberFitsInt32(Self::simplified(this), &raw const feedback_source),
+                SimplifiedOperatorBuilder::check_number_fits_int32(Self::simplified(this), &raw const feedback_source),
                 value,
                 *effect,
                 control,
@@ -307,96 +334,91 @@ impl PropertyAccessBuilder {
 
     /// Returns a node with the holder for the property access described by
     /// {access_info}.
-    pub unsafe fn ResolveHolder(
+    pub unsafe fn resolve_holder(
         this: *mut Self,
         access_info: *const PropertyAccessInfo,
         lookup_start_object: *mut Node,
     ) -> *mut Node {
         let holder = PropertyAccessInfo::holder(access_info);
         if holder.has_value() {
-            return JSGraph::ConstantNoHole_ObjectRef(
+            return JSGraph::constant_no_hole_object_ref(
                 (*this).jsgraph(),
-                holder.compiler_value_const_7dc3a().base.base.base,
+                holder.value().base.base.base,
                 (*this).broker(),
             );
         }
         lookup_start_object
     }
 
-    pub unsafe fn ConvertRepresentation(representation: Representation) -> MachineRepresentation {
+    pub unsafe fn convert_representation(representation: Representation) -> MachineRepresentation {
         match representation.kind() {
-            Representation::kSmi => machine_representation::kTaggedSigned,
-            Representation::kDouble => machine_representation::kFloat64,
-            Representation::kHeapObject => machine_representation::kTaggedPointer,
-            Representation::kTagged => machine_representation::kTagged,
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            RepresentationKind::Smi => MachineRepresentation::TaggedSigned,
+            RepresentationKind::Double => MachineRepresentation::Float64,
+            RepresentationKind::HeapObject => MachineRepresentation::TaggedPointer,
+            RepresentationKind::Tagged => MachineRepresentation::Tagged,
+            _ => unreachable!(),
         }
     }
 
     /// Tries to load a constant value from a prototype object in dictionary mode
     /// and constant-folds it. Returns {} if the constant couldn't be safely
     /// retrieved.
-    pub unsafe fn FoldLoadDictPrototypeConstant(
+    pub unsafe fn fold_load_dict_prototype_constant(
         this: *mut Self,
         access_info: *const PropertyAccessInfo,
-    ) -> __Cr_optional_15d95<*mut Node> {
+    ) -> optional<*mut Node> {
         let index = PropertyAccessInfo::dictionary_index(access_info);
-        let value = JSObjectRef::GetOwnDictionaryProperty(
-            OptionalRef_ArrowOperatorHelper::<JSObjectRef>::op_arrow(
-                &mut PropertyAccessInfo::holder(access_info).compiler_op_arrow_const_649d4(),
-            ),
+        let value = JSObjectRef::get_own_dictionary_property(
+            ArrowOperatorHelper::<JSObjectRef>::arrow(&mut PropertyAccessInfo::holder(access_info).arrow()),
             (*this).broker(),
             index,
             (*this).dependencies(),
         );
         if !value.to_bool() {
-            return __Cr_optional_15d95::<*mut Node>::__Cr_new_192e9();
+            return optional::new_4();
         }
-        let range_1 = PropertyAccessInfo::lookup_start_object_maps(access_info);
-        for mut map in rt::values(ZoneVector::<MapRef>::begin_const(range_1), ZoneVector::<MapRef>::end_const(range_1))
-        {
-            // Non-JSReceivers that passed AccessInfoFactory::ComputePropertyAccessInfo
+        let range = PropertyAccessInfo::lookup_start_object_maps(access_info);
+        for mut map in rt::values(ZoneVector::<MapRef>::begin_const(range), ZoneVector::<MapRef>::end_const(range)) {
+            // Non-JSReceivers that passed AccessInfoFactory::compute_property_access_info
             // must have different lookup start map.
-            if !MapRef::IsJSReceiverMap(&raw const map) {
+            if !MapRef::is_js_receiver_map(&raw const map) {
                 // Perform the implicit ToObject for primitives here.
                 // Implemented according to ES6 section 7.3.2 GetV (V, P).
-                let constructor = NativeContextRef::GetConstructorFunction(
+                let constructor = NativeContextRef::get_constructor_function(
                     &JSHeapBroker::target_native_context((*this).broker()),
                     (*this).broker(),
                     map,
                 );
                 if !constructor.has_value() {
-                    return __Cr_optional_15d95::<*mut Node>::__Cr_new_192e9();
+                    return optional::new_4();
                 }
                 map = JSFunctionRef::initial_map(
-                    OptionalRef_ArrowOperatorHelper::<JSFunctionRef>::op_arrow(
-                        &mut constructor.compiler_op_arrow_const_4d239(),
-                    ),
+                    ArrowOperatorHelper::<JSFunctionRef>::arrow(&mut constructor.arrow()),
                     (*this).broker(),
                 );
             }
-            CompilationDependencies::DependOnConstantInDictionaryPrototypeChain(
+            CompilationDependencies::depend_on_constant_in_dictionary_prototype_chain(
                 (*this).dependencies(),
                 map,
                 PropertyAccessInfo::name(access_info),
-                value.compiler_value_const_89a8a(),
-                property_kind::kData,
+                value.value_object_ref(),
+                PropertyKind::Data,
             );
         }
-        __Cr_optional_15d95::<*mut Node>::__Cr_new_T_389_124fd(JSGraph::ConstantNoHole_ObjectRef(
+        optional::from_v(JSGraph::constant_no_hole_object_ref(
             (*this).jsgraph(),
-            value.compiler_value_const_89a8a(),
+            value.value_object_ref(),
             (*this).broker(),
         ))
     }
 
-    pub unsafe fn TryFoldLoadConstantDataField(
+    pub unsafe fn try_fold_load_constant_data_field(
         this: *mut Self,
         name: NameRef,
         access_info: *const PropertyAccessInfo,
         mut lookup_start_object: *mut Node,
     ) -> *mut Node {
-        if !PropertyAccessInfo::IsFastDataConstant(access_info) {
+        if !PropertyAccessInfo::is_fast_data_constant(access_info) {
             return std::ptr::null_mut::<Node>();
         }
         // First, determine if we have a constant holder to load from.
@@ -404,67 +426,58 @@ impl PropertyAccessBuilder {
         // If {access_info} has a holder, just use it.
         if !holder.has_value() {
             // Otherwise, try to match the {lookup_start_object} as a constant.
-            if Node::opcode(lookup_start_object) == IrOpcode::kCheckString
-                || Node::opcode(lookup_start_object) == IrOpcode::kCheckStringOrStringWrapper
+            if matches!(Node::opcode(lookup_start_object), IrOpcodeValue::CheckString)
+                || matches!(Node::opcode(lookup_start_object), IrOpcodeValue::CheckStringOrStringWrapper)
             {
                 // Bypassing Check inputs in order to allow constant folding.
-                lookup_start_object = Node::InputAt(lookup_start_object, 0);
+                lookup_start_object = Node::input_at(lookup_start_object, 0);
             }
-            let m = HeapObjectMatcher::new(lookup_start_object);
-            if !ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const m.base)
-                || !ObjectRef::IsJSObject(&HeapObjectMatcher::Ref(&raw const m, (*this).broker()).base)
+            let m = HeapObjectMatcherImpl::new(lookup_start_object);
+            if !ValueMatcherHeapObject::has_resolved_value(&raw const m.base)
+                || !ObjectRef::is_js_object(&HeapObjectMatcherImpl::ref_(&raw const m, (*this).broker()).base)
             {
                 return std::ptr::null_mut::<Node>();
             }
             // Let us make sure the actual map of the constant lookup_start_object is
             // among the maps in {access_info}.
             let mut lookup_start_object_map =
-                HeapObjectRef::map(&HeapObjectMatcher::Ref(&raw const m, (*this).broker()), (*this).broker());
-            if find_if_const_MapRef_ptr_Lambda(
+                HeapObjectRef::map(&HeapObjectMatcherImpl::ref_(&raw const m, (*this).broker()), (*this).broker());
+            if find_if_2::<MapRef, TryFoldLoadConstantDataFieldClosure>(
                 ZoneVector::<MapRef>::begin_const(PropertyAccessInfo::lookup_start_object_maps(access_info)),
                 ZoneVector::<MapRef>::end_const(PropertyAccessInfo::lookup_start_object_maps(access_info)),
-                PropertyAccessBuilder_TryFoldLoadConstantDataField_Lambda {
-                    lookup_start_object_map: &raw mut lookup_start_object_map,
-                },
+                TryFoldLoadConstantDataFieldClosure { lookup_start_object_map: &raw mut lookup_start_object_map },
             ) == ZoneVector::<MapRef>::end_const(PropertyAccessInfo::lookup_start_object_maps(access_info))
             {
                 // The map of the lookup_start_object is not in the feedback, let us bail
                 // out.
                 return std::ptr::null_mut::<Node>();
             }
-            holder = OptionalRef::<JSObjectRef>::new_JSObjectRef(ObjectRef::AsJSObject(
-                &HeapObjectMatcher::Ref(&raw const m, (*this).broker()).base,
+            holder = OptionalRef::<JSObjectRef>::from_ref_js_object_ref(ObjectRef::as_js_object(
+                &HeapObjectMatcherImpl::ref_(&raw const m, (*this).broker()).base,
             ));
         }
-        if PropertyAccessInfo::field_representation(access_info).IsDouble() {
-            let mut value = JSObjectRef::GetOwnFastConstantDoubleProperty(
-                OptionalRef_ArrowOperatorHelper::<JSObjectRef>::op_arrow(&mut holder.compiler_op_arrow_const_649d4()),
+        if PropertyAccessInfo::field_representation(access_info).is_double() {
+            let mut value = JSObjectRef::get_own_fast_constant_double_property(
+                ArrowOperatorHelper::<JSObjectRef>::arrow(&mut holder.arrow()),
                 (*this).broker(),
                 PropertyAccessInfo::field_index(access_info),
                 (*this).dependencies(),
             );
-            return if value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                JSGraph::ConstantNoHole_Float64(
-                    (*this).jsgraph(),
-                    *__Cr_optional_15d95::<Float64>::__Cr_op_deref_67575(&raw mut value),
-                )
+            return if value.base.base.base.base.base.has_value() {
+                JSGraph::constant_no_hole_float64((*this).jsgraph(), *optional::<Float64>::deref_mut(&raw mut value))
             } else {
                 std::ptr::null_mut::<Node>()
             };
         }
-        let mut value = JSObjectRef::GetOwnFastConstantDataProperty(
-            OptionalRef_ArrowOperatorHelper::<JSObjectRef>::op_arrow(&mut holder.compiler_op_arrow_const_649d4()),
+        let mut value = JSObjectRef::get_own_fast_constant_data_property(
+            ArrowOperatorHelper::<JSObjectRef>::arrow(&mut holder.arrow()),
             (*this).broker(),
             PropertyAccessInfo::field_representation(access_info),
             PropertyAccessInfo::field_index(access_info),
             (*this).dependencies(),
         );
         if value.has_value() {
-            JSGraph::ConstantNoHole_ObjectRef(
-                (*this).jsgraph(),
-                value.compiler_op_deref_const_636c6(),
-                (*this).broker(),
-            )
+            JSGraph::constant_no_hole_object_ref((*this).jsgraph(), value.deref_object_ref(), (*this).broker())
         } else {
             std::ptr::null_mut::<Node>()
         }
@@ -473,19 +486,24 @@ impl PropertyAccessBuilder {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PropertyAccessBuilder_TryFoldLoadConstantDataField_Lambda {
+pub struct TryFoldLoadConstantDataFieldClosure {
     pub lookup_start_object_map: *mut MapRef,
 }
 
-impl PropertyAccessBuilder_TryFoldLoadConstantDataField_Lambda {
+impl TryFoldLoadConstantDataFieldClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
         ObjectRef::equals(&raw const map.base.base, (*(*this).lookup_start_object_map).base.base)
     }
 }
 
+impl Call<MapRef, bool, 0, (), 0> for TryFoldLoadConstantDataFieldClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, map: MapRef) -> bool { TryFoldLoadConstantDataFieldClosure::call(this, map) }
+}
+
 impl PropertyAccessBuilder {
-    pub unsafe fn BuildLoadDataField_Node_ptr(
+    pub unsafe fn build_load_data_field_node(
         this: *mut Self,
         name: NameRef,
         holder: *mut Node,
@@ -497,12 +515,12 @@ impl PropertyAccessBuilder {
         let mut storage = holder;
         if !is_inobject {
             {
-                let mut t_1 = rt::room!(FieldAccess);
-                *effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                let mut t = rt::room!(FieldAccess);
+                *effect = TFGraph::new_node_node_node_operator_3(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_1 = AccessBuilder::ForJSObjectPropertiesOrHashKnownPointer();
-                        &raw const t_1
+                    SimplifiedOperatorBuilder::load_field(Self::simplified(this), {
+                        t = AccessBuilder::for_js_object_properties_or_hash_known_pointer();
+                        &raw const t
                     }),
                     storage,
                     *effect,
@@ -511,30 +529,30 @@ impl PropertyAccessBuilder {
                 storage = *effect;
             }
         }
-        if (*field_access).machine_type.representation() == machine_representation::kFloat64 {
+        if matches!((*field_access).machine_type.representation(), MachineRepresentation::Float64) {
             if (*this).dependencies().is_null() {
-                rt::local!(storage_access, FieldAccess);
-                FieldAccess::ctor(
-                    storage_access,
-                    kTaggedBase,
-                    (*field_access).offset,
-                    MaybeHandle::<Name>::new_T_39::<Name>(NameRef::object(&raw const name)),
-                    OptionalRef::<MapRef>::new(),
-                    Type::Any(),
-                    MachineType::AnyTagged(),
-                    kPointerWriteBarrier,
-                    c"BuildLoadDataField".as_ptr(),
-                    (*field_access).const_field_info,
-                    false,
-                    kExternalPointerNullTag,
-                    kTrustedPointerNullTag,
-                    false,
-                    false,
-                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+                rt::local!(
+                    storage_access = FieldAccess::construct(
+                        BaseTaggedness::TaggedBase,
+                        (*field_access).offset,
+                        MaybeHandle::<Name>::from_handle::<Name>(NameRef::object(&raw const name)),
+                        OptionalRef::<MapRef>::new(),
+                        Type::any(),
+                        MachineType::AnyTagged(),
+                        WriteBarrierKind::PointerWriteBarrier,
+                        c"BuildLoadDataField".as_ptr(),
+                        (*field_access).const_field_info,
+                        false,
+                        EXTERNAL_POINTER_NULL_TAG,
+                        TRUSTED_POINTER_NULL_TAG,
+                        false,
+                        false,
+                        StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                    )
                 );
-                *effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                *effect = TFGraph::new_node_node_node_operator_3(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), storage_access),
+                    SimplifiedOperatorBuilder::load_field(Self::simplified(this), storage_access),
                     storage,
                     *effect,
                     *control,
@@ -545,24 +563,24 @@ impl PropertyAccessBuilder {
                 // no longer a heap number without map transitions. If we haven't taken
                 // a dependency on field representation, we should verify the loaded
                 // value is a heap number.
-                *effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                *effect = TFGraph::new_node_node_node_operator_3(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::CheckHeapObject(Self::simplified(this)),
+                    SimplifiedOperatorBuilder::check_heap_object(Self::simplified(this)),
                     storage,
                     *effect,
                     *control,
                 );
                 storage = *effect;
                 let map: *mut Node = {
-                    let mut t_2 = rt::room!(FieldAccess);
-                    *effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    let mut t = rt::room!(FieldAccess);
+                    *effect = TFGraph::new_node_node_node_operator_3(
                         Self::graph(this),
-                        SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                            t_2 = AccessBuilder::ForMap(
-                                kMapWriteBarrier,
-                                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+                        SimplifiedOperatorBuilder::load_field(Self::simplified(this), {
+                            t = AccessBuilder::for_map(
+                                WriteBarrierKind::MapWriteBarrier,
+                                StrongAlias::<SharedFlagTag, bool>::from_move(false),
                             );
-                            &raw const t_2
+                            &raw const t
                         }),
                         storage,
                         *effect,
@@ -570,17 +588,17 @@ impl PropertyAccessBuilder {
                     );
                     *effect
                 };
-                let is_heap_number = TFGraph::NewNode_Operator_ptr_Node_ptr_T_70::<Map>(
+                let is_heap_number = TFGraph::new_node::<Map>(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+                    SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
                     map,
-                    JSGraph::HeapNumberMapConstant((*this).jsgraph()),
+                    JSGraph::heap_number_map_constant((*this).jsgraph()),
                 );
-                *effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                *effect = TFGraph::new_node_node_node_operator_3(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::CheckIf(
+                    SimplifiedOperatorBuilder::check_if(
                         Self::simplified(this),
-                        deoptimize_reason::kNotAHeapNumber,
+                        DeoptimizeReason::NotAHeapNumber,
                         &FeedbackSource::new(),
                     ),
                     is_heap_number,
@@ -588,41 +606,41 @@ impl PropertyAccessBuilder {
                     *control,
                 );
             } else {
-                rt::local!(storage_access, FieldAccess);
-                FieldAccess::ctor(
-                    storage_access,
-                    kTaggedBase,
-                    (*field_access).offset,
-                    MaybeHandle::<Name>::new_T_39::<Name>(NameRef::object(&raw const name)),
-                    OptionalRef::<MapRef>::new(),
-                    Type::OtherInternal(),
-                    MachineType::TaggedPointer(),
-                    kPointerWriteBarrier,
-                    c"BuildLoadDataField".as_ptr(),
-                    (*field_access).const_field_info,
-                    false,
-                    kExternalPointerNullTag,
-                    kTrustedPointerNullTag,
-                    false,
-                    false,
-                    StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+                rt::local!(
+                    storage_access = FieldAccess::construct(
+                        BaseTaggedness::TaggedBase,
+                        (*field_access).offset,
+                        MaybeHandle::<Name>::from_handle::<Name>(NameRef::object(&raw const name)),
+                        OptionalRef::<MapRef>::new(),
+                        Type::other_internal(),
+                        MachineType::TaggedPointer(),
+                        WriteBarrierKind::PointerWriteBarrier,
+                        c"BuildLoadDataField".as_ptr(),
+                        (*field_access).const_field_info,
+                        false,
+                        EXTERNAL_POINTER_NULL_TAG,
+                        TRUSTED_POINTER_NULL_TAG,
+                        false,
+                        false,
+                        StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                    )
                 );
-                *effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                *effect = TFGraph::new_node_node_node_operator_3(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), storage_access),
+                    SimplifiedOperatorBuilder::load_field(Self::simplified(this), storage_access),
                     storage,
                     *effect,
                     *control,
                 );
                 storage = *effect;
             }
-            let mut value_field_access = AccessBuilder::ForHeapNumberValue();
+            let mut value_field_access = AccessBuilder::for_heap_number_value();
             value_field_access.const_field_info = (*field_access).const_field_info;
-            FieldAccess::op_assign(field_access, &raw const value_field_access);
+            FieldAccess::assign(field_access, &raw const value_field_access);
         }
-        *effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        *effect = TFGraph::new_node_node_node_operator_3(
             Self::graph(this),
-            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), field_access),
+            SimplifiedOperatorBuilder::load_field(Self::simplified(this), field_access),
             storage,
             *effect,
             *control,
@@ -633,7 +651,7 @@ impl PropertyAccessBuilder {
 
     /// Builds the actual load for data-field and data-constant-field
     /// properties (without heap-object or map checks).
-    pub unsafe fn BuildLoadDataField(
+    pub unsafe fn build_load_data_field(
         this: *mut Self,
         name: NameRef,
         access_info: *const PropertyAccessInfo,
@@ -641,51 +659,47 @@ impl PropertyAccessBuilder {
         effect: *mut *mut Node,
         control: *mut *mut Node,
     ) -> *mut Node {
-        let value = Self::TryFoldLoadConstantDataField(this, name, access_info, lookup_start_object);
+        let value = Self::try_fold_load_constant_data_field(this, name, access_info, lookup_start_object);
         if !value.is_null() {
             return value;
         }
-        let field_representation = Self::ConvertRepresentation(PropertyAccessInfo::field_representation(access_info));
-        let storage = Self::ResolveHolder(this, access_info, lookup_start_object);
-        rt::local!(field_access, FieldAccess);
-        FieldAccess::ctor(
-            field_access,
-            kTaggedBase,
-            PropertyAccessInfo::field_index(access_info).offset(),
-            MaybeHandle::<Name>::new_T_39::<Name>(NameRef::object(&raw const name)),
-            OptionalRef::<MapRef>::new(),
-            PropertyAccessInfo::field_type(access_info),
-            MachineType::TypeForRepresentation(field_representation, true),
-            kFullWriteBarrier,
-            c"BuildLoadDataField".as_ptr(),
-            PropertyAccessInfo::GetConstFieldInfo(access_info),
-            false,
-            kExternalPointerNullTag,
-            kTrustedPointerNullTag,
-            false,
-            false,
-            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+        let field_representation = Self::convert_representation(PropertyAccessInfo::field_representation(access_info));
+        let storage = Self::resolve_holder(this, access_info, lookup_start_object);
+        rt::local!(
+            field_access = FieldAccess::construct(
+                BaseTaggedness::TaggedBase,
+                PropertyAccessInfo::field_index(access_info).offset(),
+                MaybeHandle::<Name>::from_handle::<Name>(NameRef::object(&raw const name)),
+                OptionalRef::<MapRef>::new(),
+                PropertyAccessInfo::field_type(access_info),
+                MachineType::TypeForRepresentation(field_representation, true),
+                WriteBarrierKind::FullWriteBarrier,
+                c"BuildLoadDataField".as_ptr(),
+                PropertyAccessInfo::get_const_field_info(access_info),
+                false,
+                EXTERNAL_POINTER_NULL_TAG,
+                TRUSTED_POINTER_NULL_TAG,
+                false,
+                false,
+                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+            )
         );
-        if field_representation == machine_representation::kTaggedPointer
-            || field_representation == machine_representation::kCompressedPointer
-        {
+        if matches!(
+            field_representation,
+            MachineRepresentation::TaggedPointer | MachineRepresentation::CompressedPointer
+        ) {
             // Remember the map of the field value, if its map is stable. This is
             // used by the LoadElimination to eliminate map checks on the result.
             let field_map = PropertyAccessInfo::field_map(access_info);
             if field_map.has_value() {
-                if MapRef::is_stable(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(
-                    &mut field_map.compiler_op_arrow_const_e229c(),
-                )) {
-                    CompilationDependencies::DependOnStableMap(
-                        (*this).dependencies(),
-                        field_map.compiler_value_const_c8d05(),
-                    );
+                if MapRef::is_stable(ArrowOperatorHelper::<MapRef>::arrow(&mut field_map.arrow())) {
+                    CompilationDependencies::depend_on_stable_map((*this).dependencies(), field_map.value());
                     (*field_access).map = field_map;
-                    (*field_access).type_ = Type::For(field_map.compiler_op_deref_const_071cb(), (*this).broker());
+                    (*field_access).type_ = Type::for_(field_map.deref(), (*this).broker());
                 }
             }
         }
-        Self::BuildLoadDataField_Node_ptr(
+        Self::build_load_data_field_node(
             this,
             name,
             storage,
@@ -697,7 +711,7 @@ impl PropertyAccessBuilder {
     }
 
     /// Builds the actual load for dictionary field properties.
-    pub unsafe fn BuildLoadDictionaryField(
+    pub unsafe fn build_load_dictionary_field(
         this: *mut Self,
         name: NameRef,
         access_info: *const PropertyAccessInfo,
@@ -709,9 +723,9 @@ impl PropertyAccessBuilder {
         context: *mut Node,
         frame_state: *mut Node,
     ) -> *mut Node {
-        let value = TFGraph::NewNode_Node_ptr_8d33(
+        let value = TFGraph::new_node_node_node_node_14(
             Self::graph(this),
-            SimplifiedOperatorBuilder::LoadDictionaryField(
+            SimplifiedOperatorBuilder::load_dictionary_field(
                 Self::simplified(this),
                 PropertyAccessInfo::dictionary_index(access_info),
                 name,
@@ -729,27 +743,4 @@ impl PropertyAccessBuilder {
         *control = value;
         value
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PropertyAccessBuilder {
-    pub jsgraph_: *mut JSGraph,
-    pub broker_: *mut JSHeapBroker,
-}
-
-impl PropertyAccessBuilder {
-    #[inline]
-    pub unsafe fn new(jsgraph: *mut JSGraph, broker: *mut JSHeapBroker) -> Self {
-        Self { jsgraph_: jsgraph, broker_: broker }
-    }
-
-    #[inline]
-    pub unsafe fn jsgraph(self) -> *mut JSGraph { self.jsgraph_ }
-
-    #[inline]
-    pub unsafe fn broker(self) -> *mut JSHeapBroker { self.broker_ }
-
-    #[inline]
-    pub unsafe fn dependencies(self) -> *mut CompilationDependencies { JSHeapBroker::dependencies(self.broker_) }
 }

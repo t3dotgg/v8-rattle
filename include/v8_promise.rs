@@ -20,73 +20,84 @@ pub struct Promise {
 /// *
 /// State of the promise. Each value corresponds to one of the possible values
 /// of the [[PromiseState]] field.
-pub type Promise_PromiseState = u32;
-impl Promise {
-    pub const kPending: Promise_PromiseState = 0;
-    pub const kFulfilled: Promise_PromiseState = 1;
-    pub const kRejected: Promise_PromiseState = 2;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PromiseState {
+    Pending,
+    Fulfilled,
+    Rejected,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Promise_Resolver {
+pub struct PromiseResolver {
     pub _empty: u8,
 }
 
-impl Promise {
-    pub const kEmbedderFieldCount: i32 = 0;
+impl PromiseState {
+    #[inline(always)]
+    pub const fn promise_state(number: u32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
-/// *
-/// PromiseHook with type kInit is called when a new promise is
-/// created. When a new promise is created as part of the chain in the
-/// case of Promise.then or in the intermediate promises created by
-/// Promise.{race, all}/AsyncFunctionAwait, we pass the parent promise
-/// otherwise we pass undefined.
-///
-/// PromiseHook with type kResolve is called at the beginning of
-/// resolve or reject function defined by CreateResolvingFunctions.
-///
-/// PromiseHook with type kBefore is called at the beginning of the
-/// PromiseReactionJob.
-///
-/// PromiseHook with type kAfter is called right at the end of the
-/// PromiseReactionJob.
-pub type PromiseHookType = i32;
-pub mod promise_hook_type {
-    pub const kInit: i32 = 0;
-    pub const kResolve: i32 = 1;
-    pub const kBefore: i32 = 2;
-    pub const kAfter: i32 = 3;
+impl Promise {
+    pub const EMBEDDER_FIELD_COUNT: i32 = 0;
+}
+
+impl PromiseHookType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn promise_hook_type(number: i32) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PromiseHookType {
+    Init,
+    Resolve,
+    Before,
+    After,
 }
 
 /// --- Promise Reject Callback ---
-pub type PromiseRejectEvent = u32;
-pub const kPromiseRejectWithNoHandler: PromiseRejectEvent = 0;
-pub const kPromiseHandlerAddedAfterReject: PromiseRejectEvent = 1;
-pub const kDeprecatedPromiseRejectAfterResolved: PromiseRejectEvent = 2;
-pub const kDeprecatedPromiseResolveAfterResolved: PromiseRejectEvent = 3;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PromiseRejectEvent {
+    PromiseRejectWithNoHandler = 0,
+    PromiseHandlerAddedAfterReject = 1,
+    DeprecatedPromiseRejectAfterResolved = 2,
+    DeprecatedPromiseResolveAfterResolved = 3,
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PromiseRejectMessage {
-    pub promise_: Local<Promise>,
-    pub event_: PromiseRejectEvent,
-    pub value_: Local<Value>,
+    pub promise: Local<Promise>,
+    pub event: PromiseRejectEvent,
+    pub value: Local<Value>,
 }
 
 impl PromiseRejectMessage {
     #[inline]
     pub unsafe fn new(promise: Local<Promise>, event: PromiseRejectEvent, value: Local<Value>) -> Self {
-        Self { promise_: promise, event_: event, value_: value }
+        Self { promise, event, value }
     }
 
     #[inline(always)]
-    pub unsafe fn GetPromise(this: *const Self) -> Local<Promise> { (*this).promise_ }
+    pub unsafe fn get_promise(this: *const Self) -> Local<Promise> { (*this).promise }
 
     #[inline(always)]
-    pub unsafe fn GetEvent(this: *const Self) -> PromiseRejectEvent { (*this).event_ }
+    pub unsafe fn get_event(this: *const Self) -> PromiseRejectEvent { (*this).event }
 
     #[inline(always)]
-    pub unsafe fn GetValue(this: *const Self) -> Local<Value> { (*this).value_ }
+    pub unsafe fn get_value(this: *const Self) -> Local<Value> { (*this).value }
 }

@@ -6,47 +6,11 @@
 
 use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
 use crate::gen_::src::inspector::protocol::Schema::{Backend, Frontend};
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_vector_unique_ptr_Domain};
-use crate::lib::__vector::vector::__Cr_vector_unique_ptr_Domain_d7375;
+use crate::lib::memory::{UniquePtrDomainUniquePtrVector, make_unique};
+use crate::lib::vector::VectorDomain_2;
 use crate::src::inspector::v8_inspector_session_impl::V8InspectorSessionImpl;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::FrontendChannel;
-
-impl V8SchemaAgentImpl {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        session: *mut V8InspectorSessionImpl,
-        frontendChannel: *mut FrontendChannel,
-        state: *mut DictionaryValue,
-    ) {
-        *(this as *mut Backend) = Backend::new();
-        (*this).base.vptr = &raw const V8SchemaAgentImpl_VTABLE.0.0.slots as *const rt::Table;
-        (*this).m_session = session;
-        (*this).m_frontend = Frontend::new(frontendChannel);
-    }
-
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const V8SchemaAgentImpl_VTABLE.0.0.slots as *const rt::Table;
-        Backend::dtor(this as *mut Backend);
-    }
-
-    pub unsafe fn getDomains(
-        ret: *mut DispatchResponse,
-        this: *mut Self,
-        result: *mut unique_ptr_vector_unique_ptr_Domain,
-    ) {
-        {
-            rt::temp!(t_1, __Cr_vector_unique_ptr_Domain_d7375);
-            rt::temp!(t_2, unique_ptr_vector_unique_ptr_Domain);
-            V8InspectorSessionImpl::supportedDomainsImpl(t_1.p(), (*this).m_session);
-            *t_2.p() = make_unique_T_712::<__Cr_vector_unique_ptr_Domain_d7375>(
-                __Cr_vector_unique_ptr_Domain_d7375::__Cr_new_T_8c437(t_1.live()),
-            );
-            unique_ptr_vector_unique_ptr_Domain::op_assign_unique_ptr_vector_unique_ptr_Domain_ref(result, t_2.live());
-        }
-        DispatchResponse::Success(ret);
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -58,24 +22,58 @@ pub struct V8SchemaAgentImpl {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct V8SchemaAgentImpl_vtable {
+pub struct V8SchemaAgentImplVtable {
     pub destroy: unsafe fn(*mut V8SchemaAgentImpl),
     pub delete: unsafe fn(*mut V8SchemaAgentImpl),
-    pub getDomains: unsafe fn(*mut DispatchResponse, *mut V8SchemaAgentImpl, *mut unique_ptr_vector_unique_ptr_Domain),
+    pub get_domains: unsafe fn(*mut DispatchResponse, *mut V8SchemaAgentImpl, *mut UniquePtrDomainUniquePtrVector),
     pub disable: unsafe fn(*mut DispatchResponse, *mut V8SchemaAgentImpl),
 }
 
-pub static V8SchemaAgentImpl_VTABLE: rt::Const<(rt::VTable<V8SchemaAgentImpl_vtable>,)> =
+pub static V8_SCHEMA_AGENT_IMPL_VTABLE: rt::Const<(rt::VTable<V8SchemaAgentImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: V8SchemaAgentImpl_vtable {
-            destroy: V8SchemaAgentImpl::dtor,
+        slots: V8SchemaAgentImplVtable {
+            destroy: V8SchemaAgentImpl::destroy,
             delete: |p0| unsafe {
-                V8SchemaAgentImpl::dtor(p0);
+                V8SchemaAgentImpl::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            getDomains: V8SchemaAgentImpl::getDomains,
+            get_domains: V8SchemaAgentImpl::get_domains,
             disable: |p0, p1| unsafe { Backend::disable(p0, p1 as *mut Backend) },
         },
     },));
+
+impl V8SchemaAgentImpl {
+    pub unsafe fn construct(
+        this: *mut Self,
+        session: *mut V8InspectorSessionImpl,
+        frontend_channel: *mut FrontendChannel,
+        state: *mut DictionaryValue,
+    ) {
+        *(this as *mut Backend) = Backend::new();
+        (*this).base.vptr = &raw const V8_SCHEMA_AGENT_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).m_session = session;
+        (*this).m_frontend = Frontend::new(frontend_channel);
+    }
+
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const V8_SCHEMA_AGENT_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        Backend::destroy(this as *mut Backend);
+    }
+
+    pub unsafe fn get_domains(
+        ret: *mut DispatchResponse,
+        this: *mut Self,
+        result: *mut UniquePtrDomainUniquePtrVector,
+    ) {
+        {
+            rt::temp!(t, VectorDomain_2);
+            rt::temp!(t_2, UniquePtrDomainUniquePtrVector);
+            V8InspectorSessionImpl::supported_domains_impl(t.p(), (*this).m_session);
+            *t_2.p() = make_unique::<VectorDomain_2>(VectorDomain_2::new_move(t.live()));
+            UniquePtrDomainUniquePtrVector::assign_move_vector_unique_ptr_move(result, t_2.live());
+        }
+        DispatchResponse::success(ret);
+    }
+}

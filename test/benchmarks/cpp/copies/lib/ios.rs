@@ -9,9 +9,9 @@
 //
 // From third_party/libc++/src/include/ios
 
-use crate::lib::ios::{ios, ios_base};
+use crate::lib::ios::{basic_ios, ios_base};
 
-impl ios {
+impl basic_ios {
     #[inline]
     pub unsafe fn bad(this: *const Self) -> bool { ios_base::bad(this as *const ios_base) }
 }

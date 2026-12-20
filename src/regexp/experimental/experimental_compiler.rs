@@ -4,144 +4,98 @@
 //
 // From src/regexp/experimental/experimental-compiler.cc, src/regexp/experimental/experimental-compiler.h
 
-use crate::lib::__optional::optional::optional_ZoneMap_i32_i32;
-use crate::lib::__tree::__tree_iterator_730f;
-use crate::lib::list::{list_BFEntry_ZoneAllocator_BFEntry, list_Lookaround_ptr_fa1f};
-use crate::lib::map::{__map_iterator, map_i32_i32_less_i32_9142};
-use crate::src::base::flags::{Flags, base_op_and_T_T_701e5};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::kMaxInt;
-use crate::src::flags::flags::v8_flags;
-use crate::src::regexp::experimental::experimental_bytecode::{Instruction, Instruction_Opcode};
+use crate::lib::list::{ListBFEntry, ListLookaround};
+use crate::lib::map::{MapI32I32PairZoneAllocator, __map_iterator};
+use crate::lib::optional::OptionalI32ZoneMap;
+use crate::lib::tree::TreeIteratorI32I32ValueType;
+use crate::src::base::flags::{FlagsPropertyHandlerFlags, bitand_2};
+use crate::src::base::logging::unreachable;
+use crate::src::common::globals::MAX_INT;
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::regexp::experimental::experimental_bytecode::{Instruction, InstructionOpcode};
 use crate::src::regexp::regexp_ast::{
-    Alternative, Assertion, Assertion_Type, Atom, BackReference, Capture, CharacterRange, ClassRanges,
-    ClassSetExpression, ClassSetOperand, Disjunction, Empty, Group, Interval, Lookaround, Lookaround_Type, Quantifier,
-    StackLimiter, Text, TextElement, Tree, Tree_vtable, Visitor,
+    Alternative, Assertion, AssertionType, Atom, BackReference, Capture, CharacterRange, ClassRanges,
+    ClassSetExpression, ClassSetOperand, Disjunction, Empty, Group, Interval, Lookaround, LookaroundType, Quantifier,
+    QuantifierType, StackLimiter, Text, TextElement, Tree, TreeVtable, Visitor,
 };
-use crate::src::regexp::regexp_flags::{IsGlobal, IsSticky};
+use crate::src::regexp::regexp_flags::{Flag, is_global, is_sticky};
 use crate::src::regexp::regexp_nodes::Node;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneLinkedList, internal_ZoneMap_10317};
+use crate::src::zone::zone_containers::{ZoneLinkedList, ZoneMapLess};
 use crate::src::zone::zone_list::ZoneList;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExperimentalCompiler {
+    pub _empty: u8,
+}
 
 /// TODO(mbid, v8:10765): Currently the experimental engine doesn't support
 /// UTF-16, but this shouldn't be too hard to implement.
-pub const kMaxSupportedCodepoint: u32 = 0xFFFF;
+pub const MAX_SUPPORTED_CODEPOINT: u32 = 0xFFFF;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CanBeHandledVisitor {
     pub base: Visitor,
-    /// See comment in `VisitQuantifier`:
-    pub replication_factor_: i32,
-    pub result_: bool,
-    pub flags_: Flags<i32>,
+    /// See comment in `visit_quantifier`:
+    pub replication_factor: i32,
+    pub result: bool,
+    pub flags: FlagsPropertyHandlerFlags,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CanBeHandledVisitor_vtable {
-    pub destroy: unsafe fn(*mut CanBeHandledVisitor),
-    pub delete: unsafe fn(*mut CanBeHandledVisitor),
-    pub VisitDisjunction: unsafe fn(*mut CanBeHandledVisitor, *mut Disjunction, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitAlternative: unsafe fn(*mut CanBeHandledVisitor, *mut Alternative, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitAssertion: unsafe fn(*mut CanBeHandledVisitor, *mut Assertion, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitClassRanges: unsafe fn(*mut CanBeHandledVisitor, *mut ClassRanges, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitClassSetOperand:
-        unsafe fn(*mut CanBeHandledVisitor, *mut ClassSetOperand, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitClassSetExpression:
-        unsafe fn(*mut CanBeHandledVisitor, *mut ClassSetExpression, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitAtom: unsafe fn(*mut CanBeHandledVisitor, *mut Atom, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitQuantifier: unsafe fn(*mut CanBeHandledVisitor, *mut Quantifier, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitCapture: unsafe fn(*mut CanBeHandledVisitor, *mut Capture, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitGroup: unsafe fn(*mut CanBeHandledVisitor, *mut Group, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitLookaround: unsafe fn(*mut CanBeHandledVisitor, *mut Lookaround, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitBackReference: unsafe fn(*mut CanBeHandledVisitor, *mut BackReference, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitEmpty: unsafe fn(*mut CanBeHandledVisitor, *mut Empty, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitText: unsafe fn(*mut CanBeHandledVisitor, *mut Text, *mut rt::c_void) -> *mut rt::c_void,
-}
-
-pub static CanBeHandledVisitor_VTABLE: rt::Const<(rt::VTable<CanBeHandledVisitor_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CanBeHandledVisitor_vtable {
-            destroy: CanBeHandledVisitor::dtor,
-            delete: |p0| unsafe {
-                CanBeHandledVisitor::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            VisitDisjunction: CanBeHandledVisitor::VisitDisjunction,
-            VisitAlternative: CanBeHandledVisitor::VisitAlternative,
-            VisitAssertion: CanBeHandledVisitor::VisitAssertion,
-            VisitClassRanges: CanBeHandledVisitor::VisitClassRanges,
-            VisitClassSetOperand: CanBeHandledVisitor::VisitClassSetOperand,
-            VisitClassSetExpression: CanBeHandledVisitor::VisitClassSetExpression,
-            VisitAtom: CanBeHandledVisitor::VisitAtom,
-            VisitQuantifier: CanBeHandledVisitor::VisitQuantifier,
-            VisitCapture: CanBeHandledVisitor::VisitCapture,
-            VisitGroup: CanBeHandledVisitor::VisitGroup,
-            VisitLookaround: CanBeHandledVisitor::VisitLookaround,
-            VisitBackReference: CanBeHandledVisitor::VisitBackReference,
-            VisitEmpty: CanBeHandledVisitor::VisitEmpty,
-            VisitText: CanBeHandledVisitor::VisitText,
-        },
-    },));
 
 impl CanBeHandledVisitor {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Visitor::dtor(this as *mut Visitor); }
+    pub unsafe fn destroy(this: *mut Self) { Visitor::destroy(this as *mut Visitor); }
 
-    // Visitor to implement `ExperimentalRegExp::CanBeHandled`.
+    // Visitor to implement `ExperimentalRegExp::can_be_handled`.
 
     #[inline]
-    pub unsafe fn Check(tree: *mut Tree, flags: Flags<i32>, capture_count: i32) -> bool {
-        if !Self::AreSuitableFlags(flags) {
+    pub unsafe fn check(tree: *mut Tree, flags: FlagsPropertyHandlerFlags, capture_count: i32) -> bool {
+        if !Self::are_suitable_flags(flags) {
             return false;
         }
         let mut visitor = Self::new(flags);
-        ((**(tree as *const *const Tree_vtable)).Accept)(
+        ((**(tree as *const *const TreeVtable)).accept)(
             tree,
             &raw mut visitor as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
-        visitor.result_
+        visitor.result
     }
 
     #[inline]
-    pub unsafe fn new(flags: Flags<i32>) -> Self {
-        let mut this = Self { base: Visitor::new(), replication_factor_: 1, result_: true, flags_: flags };
-        this.base.vptr = &raw const CanBeHandledVisitor_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new(flags: FlagsPropertyHandlerFlags) -> Self {
+        let mut this = Self { base: Visitor::new(), replication_factor: 1, result: true, flags };
+        this.base.vptr = &raw const CAN_BE_HANDLED_VISITOR_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn AreSuitableFlags(flags: Flags<i32>) -> bool {
+    pub unsafe fn are_suitable_flags(flags: FlagsPropertyHandlerFlags) -> bool {
         // TODO(mbid, v8:10765): We should be able to support all flags in the
         // future.
         // We support Unicode iff kUnicode is among the supported flags.
-        base_op_and_T_T_701e5(flags, CanBeHandledVisitor_AreSuitableFlags_kAllowedFlags.base_op_not_const_c5b67())
-            .to_i32()
-            == 0
+        bitand_2::<Flag>(flags, ALLOWED_FLAGS.bitnot_3()).to_i32() == 0
     }
 }
 
 /// TODO(mbid, v8:10765): We should be able to support all flags in the
 /// future.
-pub const CanBeHandledVisitor_AreSuitableFlags_kAllowedFlags: Flags<i32> =
-    Flags::<i32, i32> { mask_: 109, _of: std::marker::PhantomData };
+pub const ALLOWED_FLAGS: FlagsPropertyHandlerFlags =
+    FlagsPropertyHandlerFlags { mask: 109, _of: std::marker::PhantomData };
 
 impl CanBeHandledVisitor {
     #[inline]
-    pub unsafe fn VisitDisjunction(this: *mut Self, node: *mut Disjunction, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let range_1 = Disjunction::alternatives(node);
-        for alt in rt::values(ZoneList::<*mut Tree>::begin(range_1), ZoneList::<*mut Tree>::end(range_1)) {
-            ((**(alt as *const *const Tree_vtable)).Accept)(
+    pub unsafe fn visit_disjunction(this: *mut Self, node: *mut Disjunction, p2: *mut rt::c_void) -> *mut rt::c_void {
+        let range = Disjunction::alternatives(node);
+        for alt in rt::values(ZoneList::<*mut Tree>::begin(range), ZoneList::<*mut Tree>::end(range)) {
+            ((**(alt as *const *const TreeVtable)).accept)(
                 alt,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
-            if !(*this).result_ {
+            if !(*this).result {
                 return std::ptr::null_mut::<rt::c_void>();
             }
         }
@@ -149,15 +103,15 @@ impl CanBeHandledVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitAlternative(this: *mut Self, node: *mut Alternative, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let range_1 = Alternative::nodes(node);
-        for child in rt::values(ZoneList::<*mut Tree>::begin(range_1), ZoneList::<*mut Tree>::end(range_1)) {
-            ((**(child as *const *const Tree_vtable)).Accept)(
+    pub unsafe fn visit_alternative(this: *mut Self, node: *mut Alternative, p2: *mut rt::c_void) -> *mut rt::c_void {
+        let range = Alternative::nodes(node);
+        for child in rt::values(ZoneList::<*mut Tree>::begin(range), ZoneList::<*mut Tree>::end(range)) {
+            ((**(child as *const *const TreeVtable)).accept)(
                 child,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
-            if !(*this).result_ {
+            if !(*this).result {
                 return std::ptr::null_mut::<rt::c_void>();
             }
         }
@@ -165,51 +119,51 @@ impl CanBeHandledVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitClassRanges(this: *mut Self, node: *mut ClassRanges, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_class_ranges(this: *mut Self, node: *mut ClassRanges, p2: *mut rt::c_void) -> *mut rt::c_void {
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitClassSetOperand(
+    pub unsafe fn visit_class_set_operand(
         this: *mut Self,
         node: *mut ClassSetOperand,
         p2: *mut rt::c_void,
     ) -> *mut rt::c_void {
-        (*this).result_ = !ClassSetOperand::has_strings(node);
+        (*this).result = !ClassSetOperand::has_strings(node);
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitClassSetExpression(
+    pub unsafe fn visit_class_set_expression(
         this: *mut Self,
         node: *mut ClassSetExpression,
         p2: *mut rt::c_void,
     ) -> *mut rt::c_void {
-        (*this).result_ = false;
+        (*this).result = false;
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitAssertion(this: *mut Self, node: *mut Assertion, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_assertion(this: *mut Self, node: *mut Assertion, p2: *mut rt::c_void) -> *mut rt::c_void {
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitAtom(this: *mut Self, node: *mut Atom, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_atom(this: *mut Self, node: *mut Atom, p2: *mut rt::c_void) -> *mut rt::c_void {
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitText(this: *mut Self, node: *mut Text, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let range_1 = Text::elements(node);
-        for el in rt::each(ZoneList::<TextElement>::begin(range_1), ZoneList::<TextElement>::end(range_1)) {
-            let this_1 = (*el).tree();
-            ((**(this_1 as *const *const Tree_vtable)).Accept)(
-                this_1,
+    pub unsafe fn visit_text(this: *mut Self, node: *mut Text, p2: *mut rt::c_void) -> *mut rt::c_void {
+        let range = Text::elements(node);
+        for el in rt::each(ZoneList::<TextElement>::begin(range), ZoneList::<TextElement>::end(range)) {
+            let object = (*el).tree();
+            ((**(object as *const *const TreeVtable)).accept)(
+                object,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
-            if !(*this).result_ {
+            if !(*this).result {
                 return std::ptr::null_mut::<rt::c_void>();
             }
         }
@@ -217,28 +171,27 @@ impl CanBeHandledVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitQuantifier(this: *mut Self, node: *mut Quantifier, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_quantifier(this: *mut Self, node: *mut Quantifier, p2: *mut rt::c_void) -> *mut rt::c_void {
         // Finite but large values of `min()` and `max()` are bad for the
         // breadth-first engine because finite (optional) repetition is dealt with
         // by replicating the bytecode of the body of the quantifier.  The number
         // of replications grows exponentially in how deeply quantifiers are nested.
-        // `replication_factor_` keeps track of how often the current node will
+        // `replication_factor` keeps track of how often the current node will
         // have to be replicated in the generated bytecode, and we don't allow this
         // to exceed some small value.
         // First we rule out values for min and max that are too big even before
-        // taking into account the ambient replication_factor_.  This also guards
-        // against overflows in `local_replication` or `replication_factor_`.
-        if Quantifier::min(node) > CanBeHandledVisitor_VisitQuantifier_kMaxReplicationFactor
-            || (Quantifier::max(node) != Tree::kInfinity
-                && Quantifier::max(node) > CanBeHandledVisitor_VisitQuantifier_kMaxReplicationFactor)
+        // taking into account the ambient replication_factor.  This also guards
+        // against overflows in `local_replication` or `replication_factor`.
+        if Quantifier::min(node) > MAX_REPLICATION_FACTOR
+            || (Quantifier::max(node) != Tree::INFINITY && Quantifier::max(node) > MAX_REPLICATION_FACTOR)
         {
-            (*this).result_ = false;
+            (*this).result = false;
             return std::ptr::null_mut::<rt::c_void>();
         }
         // Save the current replication factor so that it can be restored if we
-        // return with `result_ == true`.
-        let before_replication_factor = (*this).replication_factor_;
-        let local_replication: i32 = if Quantifier::max(node) == Tree::kInfinity {
+        // return with `result == true`.
+        let before_replication_factor = (*this).replication_factor;
+        let local_replication: i32 = if Quantifier::max(node) == Tree::INFINITY {
             if Quantifier::min(node) > 0 && Quantifier::min_match(node) > 0 {
                 // Quantifier can be reduced to a non nullable plus.
                 Quantifier::min(node).max(1)
@@ -248,28 +201,27 @@ impl CanBeHandledVisitor {
         } else {
             Quantifier::max(node)
         };
-        (*this).replication_factor_ = (*this).replication_factor_.wrapping_mul(local_replication);
-        if (*this).replication_factor_ > CanBeHandledVisitor_VisitQuantifier_kMaxReplicationFactor {
-            (*this).result_ = false;
+        (*this).replication_factor = (*this).replication_factor.wrapping_mul(local_replication);
+        if (*this).replication_factor > MAX_REPLICATION_FACTOR {
+            (*this).result = false;
             return std::ptr::null_mut::<rt::c_void>();
         }
         match Quantifier::quantifier_type(node) {
-            Quantifier::GREEDY | Quantifier::NON_GREEDY => {}
-            Quantifier::POSSESSIVE => {
+            QuantifierType::GREEDY | QuantifierType::NON_GREEDY => {}
+            QuantifierType::POSSESSIVE => {
                 // TODO(mbid, v8:10765): It's not clear to me whether this can be
                 // supported in breadth-first mode. Re2 doesn't support it.
-                (*this).result_ = false;
+                (*this).result = false;
                 return std::ptr::null_mut::<rt::c_void>();
             }
-            _ => {}
         }
-        let this_1 = Quantifier::body(node);
-        ((**(this_1 as *const *const Tree_vtable)).Accept)(
-            this_1,
+        let object = Quantifier::body(node);
+        ((**(object as *const *const TreeVtable)).accept)(
+            object,
             this as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
-        (*this).replication_factor_ = before_replication_factor;
+        (*this).replication_factor = before_replication_factor;
         std::ptr::null_mut::<rt::c_void>()
     }
 }
@@ -278,17 +230,17 @@ impl CanBeHandledVisitor {
 /// breadth-first engine because finite (optional) repetition is dealt with
 /// by replicating the bytecode of the body of the quantifier.  The number
 /// of replications grows exponentially in how deeply quantifiers are nested.
-/// `replication_factor_` keeps track of how often the current node will
+/// `replication_factor` keeps track of how often the current node will
 /// have to be replicated in the generated bytecode, and we don't allow this
 /// to exceed some small value.
-pub const CanBeHandledVisitor_VisitQuantifier_kMaxReplicationFactor: i32 = 16;
+pub const MAX_REPLICATION_FACTOR: i32 = 16;
 
 impl CanBeHandledVisitor {
     #[inline]
-    pub unsafe fn VisitCapture(this: *mut Self, node: *mut Capture, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let this_1 = Capture::body(node);
-        ((**(this_1 as *const *const Tree_vtable)).Accept)(
-            this_1,
+    pub unsafe fn visit_capture(this: *mut Self, node: *mut Capture, p2: *mut rt::c_void) -> *mut rt::c_void {
+        let object = Capture::body(node);
+        ((**(object as *const *const TreeVtable)).accept)(
+            object,
             this as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
@@ -296,8 +248,8 @@ impl CanBeHandledVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitGroup(this: *mut Self, node: *mut Group, p2: *mut rt::c_void) -> *mut rt::c_void {
-        if Self::flags(this).op_ne(Group::flags(node)) {
+    pub unsafe fn visit_group(this: *mut Self, node: *mut Group, p2: *mut rt::c_void) -> *mut rt::c_void {
+        if Self::flags(this).ne(Group::flags(node)) {
             // Flags that aren't supported by the experimental engine at all, are not
             // supported via modifiers either.
             // TODO(pthier): Currently the only flag supported in modifiers and in
@@ -305,14 +257,14 @@ impl CanBeHandledVisitor {
             // parser. If more flags are supported either by the experimental engine
             // or in modifiers we need to add general support for modifiers to the
             // experimental engine.
-            if !Self::AreSuitableFlags(Group::flags(node)) {
-                (*this).result_ = false;
+            if !Self::are_suitable_flags(Group::flags(node)) {
+                (*this).result = false;
                 return std::ptr::null_mut::<rt::c_void>();
             }
         }
-        let this_2 = Group::body(node);
-        ((**(this_2 as *const *const Tree_vtable)).Accept)(
-            this_2,
+        let object = Group::body(node);
+        ((**(object as *const *const TreeVtable)).accept)(
+            object,
             this as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
@@ -320,22 +272,22 @@ impl CanBeHandledVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitLookaround(this: *mut Self, node: *mut Lookaround, p2: *mut rt::c_void) -> *mut rt::c_void {
-        if IsGlobal(Self::flags(this)) || IsSticky(Self::flags(this)) {
-            (*this).result_ = false;
+    pub unsafe fn visit_lookaround(this: *mut Self, node: *mut Lookaround, p2: *mut rt::c_void) -> *mut rt::c_void {
+        if is_global(Self::flags(this)) || is_sticky(Self::flags(this)) {
+            (*this).result = false;
             return std::ptr::null_mut::<rt::c_void>();
         }
         // If `experimental_regexp_engine_capture_group_opt` is false, reject all
         // lookaheads or capturing lookbehinds.
-        if !(*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool()
-            && (Lookaround::type_(node) == Lookaround::LOOKAHEAD || Lookaround::capture_count(node) > 0)
+        if !(*V8_FLAGS.p()).experimental_regexp_engine_capture_group_opt.to_bool()
+            && (matches!(Lookaround::type_(node), LookaroundType::LOOKAHEAD) || Lookaround::capture_count(node) > 0)
         {
-            (*this).result_ = false;
+            (*this).result = false;
             return std::ptr::null_mut::<rt::c_void>();
         }
-        let this_1 = Lookaround::body(node);
-        ((**(this_1 as *const *const Tree_vtable)).Accept)(
-            this_1,
+        let object = Lookaround::body(node);
+        ((**(object as *const *const TreeVtable)).accept)(
+            object,
             this as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
@@ -343,24 +295,75 @@ impl CanBeHandledVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitBackReference(
+    pub unsafe fn visit_back_reference(
         this: *mut Self,
         node: *mut BackReference,
         p2: *mut rt::c_void,
     ) -> *mut rt::c_void {
         // This can't be implemented without backtracking.
-        (*this).result_ = false;
+        (*this).result = false;
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitEmpty(this: *mut Self, node: *mut Empty, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_empty(this: *mut Self, node: *mut Empty, p2: *mut rt::c_void) -> *mut rt::c_void {
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<i32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> FlagsPropertyHandlerFlags { (*this).flags }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CanBeHandledVisitorVtable {
+    pub destroy: unsafe fn(*mut CanBeHandledVisitor),
+    pub delete: unsafe fn(*mut CanBeHandledVisitor),
+    pub visit_disjunction: unsafe fn(*mut CanBeHandledVisitor, *mut Disjunction, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_alternative: unsafe fn(*mut CanBeHandledVisitor, *mut Alternative, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_assertion: unsafe fn(*mut CanBeHandledVisitor, *mut Assertion, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_class_ranges: unsafe fn(*mut CanBeHandledVisitor, *mut ClassRanges, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_class_set_operand:
+        unsafe fn(*mut CanBeHandledVisitor, *mut ClassSetOperand, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_class_set_expression:
+        unsafe fn(*mut CanBeHandledVisitor, *mut ClassSetExpression, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_atom: unsafe fn(*mut CanBeHandledVisitor, *mut Atom, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_quantifier: unsafe fn(*mut CanBeHandledVisitor, *mut Quantifier, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_capture: unsafe fn(*mut CanBeHandledVisitor, *mut Capture, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_group: unsafe fn(*mut CanBeHandledVisitor, *mut Group, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_lookaround: unsafe fn(*mut CanBeHandledVisitor, *mut Lookaround, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_back_reference:
+        unsafe fn(*mut CanBeHandledVisitor, *mut BackReference, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_empty: unsafe fn(*mut CanBeHandledVisitor, *mut Empty, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_text: unsafe fn(*mut CanBeHandledVisitor, *mut Text, *mut rt::c_void) -> *mut rt::c_void,
+}
+
+pub static CAN_BE_HANDLED_VISITOR_VTABLE: rt::Const<(rt::VTable<CanBeHandledVisitorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: CanBeHandledVisitorVtable {
+            destroy: CanBeHandledVisitor::destroy,
+            delete: |p0| unsafe {
+                CanBeHandledVisitor::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            visit_disjunction: CanBeHandledVisitor::visit_disjunction,
+            visit_alternative: CanBeHandledVisitor::visit_alternative,
+            visit_assertion: CanBeHandledVisitor::visit_assertion,
+            visit_class_ranges: CanBeHandledVisitor::visit_class_ranges,
+            visit_class_set_operand: CanBeHandledVisitor::visit_class_set_operand,
+            visit_class_set_expression: CanBeHandledVisitor::visit_class_set_expression,
+            visit_atom: CanBeHandledVisitor::visit_atom,
+            visit_quantifier: CanBeHandledVisitor::visit_quantifier,
+            visit_capture: CanBeHandledVisitor::visit_capture,
+            visit_group: CanBeHandledVisitor::visit_group,
+            visit_lookaround: CanBeHandledVisitor::visit_lookaround,
+            visit_back_reference: CanBeHandledVisitor::visit_back_reference,
+            visit_empty: CanBeHandledVisitor::visit_empty,
+            visit_text: CanBeHandledVisitor::visit_text,
+        },
+    },));
 
 impl ExperimentalCompiler {
     /// Checks whether a given Tree can be compiled into an experimental
@@ -368,8 +371,8 @@ impl ExperimentalCompiler {
     /// but see the definition.
     /// TODO(mbid,v8:10765): Currently more things are not handled, e.g. some
     /// quantifiers and unicode.
-    pub unsafe fn CanBeHandled(tree: *mut Tree, flags: Flags<i32>, capture_count: i32) -> bool {
-        CanBeHandledVisitor::Check(tree, flags, capture_count)
+    pub unsafe fn can_be_handled(tree: *mut Tree, flags: FlagsPropertyHandlerFlags, capture_count: i32) -> bool {
+        CanBeHandledVisitor::check(tree, flags, capture_count)
     }
 }
 
@@ -380,253 +383,199 @@ impl ExperimentalCompiler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Label {
-    /// UNBOUND implies unbound_patch_list_begin_.
-    /// BOUND implies bound_index_.
-    pub state_: Label_Enum,
-    pub unbound_patch_list_begin_: i32,
+    /// UNBOUND implies unbound_patch_list_begin.
+    /// BOUND implies bound_index.
+    pub state: LabelEnum,
+    pub unbound_patch_list_begin: i32,
 }
 
 impl Label {
     #[inline(always)]
-    pub unsafe fn bound_index_(&self) -> *mut i32 { &raw const self.unbound_patch_list_begin_ as *mut i32 }
+    pub unsafe fn bound_index(&self) -> *mut i32 { &raw const self.unbound_patch_list_begin as *mut i32 }
 }
 
+/// UNBOUND implies unbound_patch_list_begin.
+/// BOUND implies bound_index.
+pub type LabelEnum = u32;
 impl Label {
+    pub const UNBOUND: LabelEnum = 0;
+    pub const BOUND: LabelEnum = 1;
+
     #[inline]
-    pub unsafe fn new() -> Self { Self { state_: Self::UNBOUND, unbound_patch_list_begin_: -1 } }
-}
-
-/// UNBOUND implies unbound_patch_list_begin_.
-/// BOUND implies bound_index_.
-pub type Label_Enum = u32;
-impl Label {
-    pub const UNBOUND: Label_Enum = 0;
-    pub const BOUND: Label_Enum = 1;
+    pub unsafe fn new() -> Self { Self { state: Self::UNBOUND, unbound_patch_list_begin: -1 } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeAssembler {
-    pub zone_: *mut Zone,
-    pub code_: ZoneList<Instruction>,
+    pub zone: *mut Zone,
+    pub code: ZoneList<Instruction>,
 }
 
 impl BytecodeAssembler {
-    /// TODO(mbid,v8:10765): Use some upper bound for code_ capacity computed from
+    /// TODO(mbid,v8:10765): Use some upper bound for code capacity computed from
     /// the `tree` size we're going to compile?
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { zone_: zone, code_: ZoneList::<Instruction>::internal_new_i32_Zone_ptr_73e29(0, zone) }
+    pub unsafe fn new(zone: *mut Zone) -> Self { Self { zone, code: ZoneList::<Instruction>::new(0, zone) } }
+
+    #[inline]
+    pub unsafe fn into_code(ret: *mut ZoneList<Instruction>, this: *mut Self) {
+        ZoneList::<Instruction>::construct_move(ret, &raw mut (*this).code);
     }
 
     #[inline]
-    pub unsafe fn IntoCode(ret: *mut ZoneList<Instruction>, this: *mut Self) {
-        ZoneList::<Instruction>::ctor(ret, &raw mut (*this).code_);
+    pub unsafe fn accept(this: *mut Self) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::accept(), (*this).zone);
     }
 
     #[inline]
-    pub unsafe fn Accept(this: *mut Self) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::Accept(),
-            (*this).zone_,
+    pub unsafe fn assertion(this: *mut Self, t: AssertionType) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::assertion(t), (*this).zone);
+    }
+
+    #[inline]
+    pub unsafe fn clear_register(this: *mut Self, register_index: i32) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::clear_register(register_index), (*this).zone);
+    }
+
+    #[inline]
+    pub unsafe fn consume_range(this: *mut Self, from: u16, to: u16) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::consume_range(from, to), (*this).zone);
+    }
+
+    #[inline]
+    pub unsafe fn consume_any_char(this: *mut Self) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::consume_any_char(), (*this).zone);
+    }
+
+    #[inline]
+    pub unsafe fn range_count(this: *mut Self, num_ranges: i32) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::range_count(num_ranges), (*this).zone);
+    }
+
+    #[inline]
+    pub unsafe fn fork(this: *mut Self, target: *mut Label) {
+        Self::labelled_instr_impl(this, InstructionOpcode::FORK, target);
+    }
+
+    #[inline]
+    pub unsafe fn jmp(this: *mut Self, target: *mut Label) {
+        Self::labelled_instr_impl(this, InstructionOpcode::JMP, target);
+    }
+
+    #[inline]
+    pub unsafe fn set_register_to_cp(this: *mut Self, register_index: i32) {
+        ZoneList::<Instruction>::add(
+            &raw mut (*this).code,
+            &Instruction::set_register_to_cp(register_index),
+            (*this).zone,
         );
     }
 
     #[inline]
-    pub unsafe fn Assertion(this: *mut Self, t: Assertion_Type) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::Assertion(t),
-            (*this).zone_,
+    pub unsafe fn begin_loop(this: *mut Self) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::begin_loop(), (*this).zone);
+    }
+
+    #[inline]
+    pub unsafe fn end_loop(this: *mut Self) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::end_loop(), (*this).zone);
+    }
+
+    #[inline]
+    pub unsafe fn start_lookaround(this: *mut Self, lookaround_index: i32, is_positive: bool, type_: LookaroundType) {
+        ZoneList::<Instruction>::add(
+            &raw mut (*this).code,
+            &Instruction::start_lookaround(lookaround_index, is_positive, type_),
+            (*this).zone,
         );
     }
 
     #[inline]
-    pub unsafe fn ClearRegister(this: *mut Self, register_index: i32) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::ClearRegister(register_index),
-            (*this).zone_,
+    pub unsafe fn end_lookaround(this: *mut Self) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::end_lookaround(), (*this).zone);
+    }
+
+    #[inline]
+    pub unsafe fn write_lookaround_table(this: *mut Self, index: i32) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::write_look_table(index), (*this).zone);
+    }
+
+    #[inline]
+    pub unsafe fn read_lookaround_table(this: *mut Self, index: i32, is_positive: bool, type_: LookaroundType) {
+        ZoneList::<Instruction>::add(
+            &raw mut (*this).code,
+            &Instruction::read_look_table(index, is_positive, type_),
+            (*this).zone,
         );
     }
 
     #[inline]
-    pub unsafe fn ConsumeRange(this: *mut Self, from: u16, to: u16) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::ConsumeRange(from, to),
-            (*this).zone_,
+    pub unsafe fn set_quantifier_to_clock(this: *mut Self, quantifier_id: i32) {
+        ZoneList::<Instruction>::add(
+            &raw mut (*this).code,
+            &Instruction::set_quantifier_to_clock(quantifier_id),
+            (*this).zone,
         );
     }
 
     #[inline]
-    pub unsafe fn ConsumeAnyChar(this: *mut Self) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::ConsumeAnyChar(),
-            (*this).zone_,
+    pub unsafe fn filter_quantifier(this: *mut Self, quantifier_id: i32) {
+        ZoneList::<Instruction>::add(
+            &raw mut (*this).code,
+            &Instruction::filter_quantifier(quantifier_id),
+            (*this).zone,
         );
     }
 
     #[inline]
-    pub unsafe fn RangeCount(this: *mut Self, num_ranges: i32) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::RangeCount(num_ranges),
-            (*this).zone_,
+    pub unsafe fn filter_group(this: *mut Self, group_id: i32) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::filter_group(group_id), (*this).zone);
+    }
+
+    #[inline]
+    pub unsafe fn filter_lookaround(this: *mut Self, lookaround_id: i32) {
+        ZoneList::<Instruction>::add(
+            &raw mut (*this).code,
+            &Instruction::filter_lookaround(lookaround_id),
+            (*this).zone,
         );
     }
 
     #[inline]
-    pub unsafe fn Fork(this: *mut Self, target: *mut Label) {
-        Self::LabelledInstrImpl(this, Instruction::FORK, target);
+    pub unsafe fn filter_child(this: *mut Self, target: *mut Label) {
+        Self::labelled_instr_impl(this, InstructionOpcode::FILTER_CHILD, target);
     }
 
     #[inline]
-    pub unsafe fn Jmp(this: *mut Self, target: *mut Label) { Self::LabelledInstrImpl(this, Instruction::JMP, target); }
-
-    #[inline]
-    pub unsafe fn SetRegisterToCp(this: *mut Self, register_index: i32) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::SetRegisterToCp(register_index),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn BeginLoop(this: *mut Self) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::BeginLoop(),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn EndLoop(this: *mut Self) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::EndLoop(),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn StartLookaround(this: *mut Self, lookaround_index: i32, is_positive: bool, type_: Lookaround_Type) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::StartLookaround(lookaround_index, is_positive, type_),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn EndLookaround(this: *mut Self) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::EndLookaround(),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn WriteLookaroundTable(this: *mut Self, index: i32) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::WriteLookTable(index),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ReadLookaroundTable(this: *mut Self, index: i32, is_positive: bool, type_: Lookaround_Type) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::ReadLookTable(index, is_positive, type_),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn SetQuantifierToClock(this: *mut Self, quantifier_id: i32) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::SetQuantifierToClock(quantifier_id),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn FilterQuantifier(this: *mut Self, quantifier_id: i32) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::FilterQuantifier(quantifier_id),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn FilterGroup(this: *mut Self, group_id: i32) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::FilterGroup(group_id),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn FilterLookaround(this: *mut Self, lookaround_id: i32) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::FilterLookaround(lookaround_id),
-            (*this).zone_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn FilterChild(this: *mut Self, target: *mut Label) {
-        Self::LabelledInstrImpl(this, Instruction::FILTER_CHILD, target);
-    }
-
-    #[inline]
-    pub unsafe fn Bind(this: *mut Self, target: *mut Label) {
-        let index = ZoneList::<Instruction>::length(&raw const (*this).code_);
-        while (*target).unbound_patch_list_begin_ != -1 {
-            let inst = ZoneList::<Instruction>::op_index(&raw const (*this).code_, (*target).unbound_patch_list_begin_);
-            (*target).unbound_patch_list_begin_ = *(*inst).payload.pc();
+    pub unsafe fn bind(this: *mut Self, target: *mut Label) {
+        let index = ZoneList::<Instruction>::length(&raw const (*this).code);
+        while (*target).unbound_patch_list_begin != -1 {
+            let inst = ZoneList::<Instruction>::index(&raw const (*this).code, (*target).unbound_patch_list_begin);
+            (*target).unbound_patch_list_begin = *(*inst).payload.pc();
             *(*inst).payload.pc() = index;
         }
-        (*target).state_ = Label::BOUND;
-        *(*target).bound_index_() = index;
+        (*target).state = Label::BOUND;
+        *(*target).bound_index() = index;
     }
 
     #[inline]
-    pub unsafe fn Fail(this: *mut Self) {
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &Instruction::Fail(),
-            (*this).zone_,
-        );
+    pub unsafe fn fail(this: *mut Self) {
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &Instruction::fail(), (*this).zone);
     }
 
     #[inline]
-    pub unsafe fn LabelledInstrImpl(this: *mut Self, op: Instruction_Opcode, target: *mut Label) {
+    pub unsafe fn labelled_instr_impl(this: *mut Self, op: InstructionOpcode, target: *mut Label) {
         let mut result = rt::room!(Instruction);
         result.opcode = op;
-        if (*target).state_ == Label::BOUND {
-            *result.payload.pc() = *(*target).bound_index_();
+        if (*target).state == Label::BOUND {
+            *result.payload.pc() = *(*target).bound_index();
         } else {
-            let new_list_begin = ZoneList::<Instruction>::length(&raw const (*this).code_);
-            *result.payload.pc() = (*target).unbound_patch_list_begin_;
-            (*target).unbound_patch_list_begin_ = new_list_begin;
+            let new_list_begin = ZoneList::<Instruction>::length(&raw const (*this).code);
+            *result.payload.pc() = (*target).unbound_patch_list_begin;
+            (*target).unbound_patch_list_begin = new_list_begin;
         }
-        ZoneList::<Instruction>::internal_Add_T_Zone_ptr_a1ac3(
-            &raw mut (*this).code_,
-            &raw const result,
-            (*this).zone_,
-        );
+        ZoneList::<Instruction>::add(&raw mut (*this).code, &raw const result, (*this).zone);
     }
 }
 
@@ -634,94 +583,47 @@ impl BytecodeAssembler {
 #[derive(Clone, Copy)]
 pub struct FilterGroupsCompileVisitor {
     pub base: Visitor,
-    pub zone_: *mut Zone,
-    pub assembler_: *mut BytecodeAssembler,
-    pub nodes_: ZoneLinkedList<FilterGroupsCompileVisitor_BFEntry>,
-    /// Whether we can compile a node or we should add it to `nodes_`. This is
+    pub zone: *mut Zone,
+    pub assembler: *mut BytecodeAssembler,
+    pub nodes: ZoneLinkedList<BFEntry>,
+    /// Whether we can compile a node or we should add it to `nodes`. This is
     /// set to true after popping an element from the queue, and false after
     /// having compiled one.
-    pub can_compile_node_: bool,
-    pub quantifier_id_remapping_: *const internal_ZoneMap_10317<i32, i32>,
+    pub can_compile_node: bool,
+    pub quantifier_id_remapping: *const ZoneMapLess<i32, i32>,
     /// The lookarounds ids are remapped to be contiguous. This may not already be
     /// the case, since parts of the AST may be optimized out during parsing.
-    pub lookaround_id_remapping_: *const internal_ZoneMap_10317<i32, i32>,
+    pub lookaround_id_remapping: *const ZoneMapLess<i32, i32>,
+}
+
+impl FilterGroupsCompileVisitor {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        ZoneLinkedList::<BFEntry>::destroy_bf_entry(&raw mut (*this).nodes);
+        Visitor::destroy(this as *mut Visitor);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FilterGroupsCompileVisitor_vtable {
-    pub destroy: unsafe fn(*mut FilterGroupsCompileVisitor),
-    pub delete: unsafe fn(*mut FilterGroupsCompileVisitor),
-    pub VisitDisjunction:
-        unsafe fn(*mut FilterGroupsCompileVisitor, *mut Disjunction, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitAlternative:
-        unsafe fn(*mut FilterGroupsCompileVisitor, *mut Alternative, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitAssertion: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Assertion, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitClassRanges:
-        unsafe fn(*mut FilterGroupsCompileVisitor, *mut ClassRanges, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitClassSetOperand:
-        unsafe fn(*mut FilterGroupsCompileVisitor, *mut ClassSetOperand, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitClassSetExpression:
-        unsafe fn(*mut FilterGroupsCompileVisitor, *mut ClassSetExpression, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitAtom: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Atom, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitQuantifier:
-        unsafe fn(*mut FilterGroupsCompileVisitor, *mut Quantifier, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitCapture: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Capture, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitGroup: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Group, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitLookaround:
-        unsafe fn(*mut FilterGroupsCompileVisitor, *mut Lookaround, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitBackReference:
-        unsafe fn(*mut FilterGroupsCompileVisitor, *mut BackReference, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitEmpty: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Empty, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitText: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Text, *mut rt::c_void) -> *mut rt::c_void,
+pub struct BFEntry {
+    pub label: Label,
+    pub node: *mut Tree,
 }
 
-impl rt::Destroy for FilterGroupsCompileVisitor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut FilterGroupsCompileVisitor) { FilterGroupsCompileVisitor::dtor(this) }
+impl BFEntry {
+    #[inline]
+    pub unsafe fn new(node: *mut Tree) -> Self { Self { label: Label::new(), node } }
 }
-
-pub static FilterGroupsCompileVisitor_VTABLE: rt::Const<(rt::VTable<FilterGroupsCompileVisitor_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: FilterGroupsCompileVisitor_vtable {
-            destroy: FilterGroupsCompileVisitor::dtor,
-            delete: |p0| unsafe {
-                FilterGroupsCompileVisitor::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            VisitDisjunction: FilterGroupsCompileVisitor::VisitDisjunction,
-            VisitAlternative: FilterGroupsCompileVisitor::VisitAlternative,
-            VisitAssertion: FilterGroupsCompileVisitor::VisitAssertion,
-            VisitClassRanges: FilterGroupsCompileVisitor::VisitClassRanges,
-            VisitClassSetOperand: FilterGroupsCompileVisitor::VisitClassSetOperand,
-            VisitClassSetExpression: FilterGroupsCompileVisitor::VisitClassSetExpression,
-            VisitAtom: FilterGroupsCompileVisitor::VisitAtom,
-            VisitQuantifier: FilterGroupsCompileVisitor::VisitQuantifier,
-            VisitCapture: FilterGroupsCompileVisitor::VisitCapture,
-            VisitGroup: FilterGroupsCompileVisitor::VisitGroup,
-            VisitLookaround: FilterGroupsCompileVisitor::VisitLookaround,
-            VisitBackReference: FilterGroupsCompileVisitor::VisitBackReference,
-            VisitEmpty: FilterGroupsCompileVisitor::VisitEmpty,
-            VisitText: FilterGroupsCompileVisitor::VisitText,
-        },
-    },));
 
 impl FilterGroupsCompileVisitor {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ZoneLinkedList::<FilterGroupsCompileVisitor_BFEntry>::internal_dtor_75485(&raw mut (*this).nodes_);
-        Visitor::dtor(this as *mut Visitor);
-    }
-
-    #[inline]
-    pub unsafe fn CompileFilter(
+    pub unsafe fn compile_filter(
         zone: *mut Zone,
         tree: *mut Tree,
         assembler: *mut BytecodeAssembler,
-        quantifier_id_remapping: *const internal_ZoneMap_10317<i32, i32>,
-        lookaround_id_remapping: *const internal_ZoneMap_10317<i32, i32>,
+        quantifier_id_remapping: *const ZoneMapLess<i32, i32>,
+        lookaround_id_remapping: *const ZoneMapLess<i32, i32>,
     ) {
         // To filter out groups that were not matched in the last iteration of a
         // quantifier, the regexp's AST is compiled using a special sets of
@@ -736,50 +638,48 @@ impl FilterGroupsCompileVisitor {
         // The regexp's AST is traversed in breadth-first mode, compiling one node
         // at a time, while saving its children in a queue.
 
-        rt::local!(visitor, Self);
-        Self::ctor(visitor, assembler, zone, quantifier_id_remapping, lookaround_id_remapping);
-        let _visitor = rt::guard(visitor);
-        ((**(tree as *const *const Tree_vtable)).Accept)(
+        rt::object!(visitor = Self::construct(assembler, zone, quantifier_id_remapping, lookaround_id_remapping));
+        ((**(tree as *const *const TreeVtable)).accept)(
             tree,
             visitor as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
-        while !list_BFEntry_ZoneAllocator_BFEntry::empty(&raw const (*visitor).nodes_.base) {
-            let entry = list_BFEntry_ZoneAllocator_BFEntry::front(&raw mut (*visitor).nodes_.base);
-            BytecodeAssembler::Bind((*visitor).assembler_, &raw mut (*entry).label);
-            (*visitor).can_compile_node_ = true;
-            ((**((*entry).node as *const *const Tree_vtable)).Accept)(
+        while !ListBFEntry::empty(&raw const (*visitor).nodes.base) {
+            let entry = ListBFEntry::front(&raw mut (*visitor).nodes.base);
+            BytecodeAssembler::bind((*visitor).assembler, &raw mut (*entry).label);
+            (*visitor).can_compile_node = true;
+            ((**((*entry).node as *const *const TreeVtable)).accept)(
                 (*entry).node,
                 visitor as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
-            list_BFEntry_ZoneAllocator_BFEntry::__Cr_pop_front_e4837(&raw mut (*visitor).nodes_.base);
+            ListBFEntry::pop_front(&raw mut (*visitor).nodes.base);
         }
     }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         assembler: *mut BytecodeAssembler,
         zone: *mut Zone,
-        quantifier_id_remapping: *const internal_ZoneMap_10317<i32, i32>,
-        lookaround_id_remapping: *const internal_ZoneMap_10317<i32, i32>,
+        quantifier_id_remapping: *const ZoneMapLess<i32, i32>,
+        lookaround_id_remapping: *const ZoneMapLess<i32, i32>,
     ) {
         *(this as *mut Visitor) = Visitor::new();
-        (*this).base.vptr = &raw const FilterGroupsCompileVisitor_VTABLE.0.0.slots as *const rt::Table;
-        (*this).zone_ = zone;
-        (*this).assembler_ = assembler;
-        ZoneLinkedList::<FilterGroupsCompileVisitor_BFEntry>::ctor(&raw mut (*this).nodes_, (*this).zone_);
-        (*this).can_compile_node_ = false;
-        (*this).quantifier_id_remapping_ = quantifier_id_remapping;
-        (*this).lookaround_id_remapping_ = lookaround_id_remapping;
+        (*this).base.vptr = &raw const FILTER_GROUPS_COMPILE_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).zone = zone;
+        (*this).assembler = assembler;
+        ZoneLinkedList::<BFEntry>::construct(&raw mut (*this).nodes, (*this).zone);
+        (*this).can_compile_node = false;
+        (*this).quantifier_id_remapping = quantifier_id_remapping;
+        (*this).lookaround_id_remapping = lookaround_id_remapping;
     }
 
     #[inline]
-    pub unsafe fn VisitDisjunction(this: *mut Self, node: *mut Disjunction, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let range_1 = Disjunction::alternatives(node);
-        for alt in rt::values(ZoneList::<*mut Tree>::begin(range_1), ZoneList::<*mut Tree>::end(range_1)) {
-            ((**(alt as *const *const Tree_vtable)).Accept)(
+    pub unsafe fn visit_disjunction(this: *mut Self, node: *mut Disjunction, p2: *mut rt::c_void) -> *mut rt::c_void {
+        let range = Disjunction::alternatives(node);
+        for alt in rt::values(ZoneList::<*mut Tree>::begin(range), ZoneList::<*mut Tree>::end(range)) {
+            ((**(alt as *const *const TreeVtable)).accept)(
                 alt,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
@@ -789,10 +689,10 @@ impl FilterGroupsCompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitAlternative(this: *mut Self, node: *mut Alternative, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let range_1 = Alternative::nodes(node);
-        for alt in rt::values(ZoneList::<*mut Tree>::begin(range_1), ZoneList::<*mut Tree>::end(range_1)) {
-            ((**(alt as *const *const Tree_vtable)).Accept)(
+    pub unsafe fn visit_alternative(this: *mut Self, node: *mut Alternative, p2: *mut rt::c_void) -> *mut rt::c_void {
+        let range = Alternative::nodes(node);
+        for alt in rt::values(ZoneList::<*mut Tree>::begin(range), ZoneList::<*mut Tree>::end(range)) {
+            ((**(alt as *const *const TreeVtable)).accept)(
                 alt,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
@@ -802,12 +702,12 @@ impl FilterGroupsCompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitClassRanges(this: *mut Self, node: *mut ClassRanges, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_class_ranges(this: *mut Self, node: *mut ClassRanges, p2: *mut rt::c_void) -> *mut rt::c_void {
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitClassSetOperand(
+    pub unsafe fn visit_class_set_operand(
         this: *mut Self,
         node: *mut ClassSetOperand,
         p2: *mut rt::c_void,
@@ -816,7 +716,7 @@ impl FilterGroupsCompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitClassSetExpression(
+    pub unsafe fn visit_class_set_expression(
         this: *mut Self,
         node: *mut ClassSetExpression,
         p2: *mut rt::c_void,
@@ -825,81 +725,84 @@ impl FilterGroupsCompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitAssertion(this: *mut Self, node: *mut Assertion, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_assertion(this: *mut Self, node: *mut Assertion, p2: *mut rt::c_void) -> *mut rt::c_void {
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitAtom(this: *mut Self, node: *mut Atom, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_atom(this: *mut Self, node: *mut Atom, p2: *mut rt::c_void) -> *mut rt::c_void {
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitText(this: *mut Self, node: *mut Text, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_text(this: *mut Self, node: *mut Text, p2: *mut rt::c_void) -> *mut rt::c_void {
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitQuantifier(this: *mut Self, mut node: *mut Quantifier, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_quantifier(this: *mut Self, mut node: *mut Quantifier, p2: *mut rt::c_void) -> *mut rt::c_void {
         if Quantifier::max(node) == 0 {
             return std::ptr::null_mut::<rt::c_void>();
         }
-        if (*this).can_compile_node_ {
-            BytecodeAssembler::FilterQuantifier(
-                (*this).assembler_,
-                *map_i32_i32_less_i32_9142::at(
-                    (*this).quantifier_id_remapping_ as *const map_i32_i32_less_i32_9142,
+        if (*this).can_compile_node {
+            BytecodeAssembler::filter_quantifier(
+                (*this).assembler,
+                *MapI32I32PairZoneAllocator::at(
+                    (*this).quantifier_id_remapping as *const MapI32I32PairZoneAllocator,
                     &Quantifier::index(node),
                 ),
             );
-            (*this).can_compile_node_ = false;
-            let this_1 = Quantifier::body(node);
-            ((**(this_1 as *const *const Tree_vtable)).Accept)(
-                this_1,
+            (*this).can_compile_node = false;
+            let object = Quantifier::body(node);
+            ((**(object as *const *const TreeVtable)).accept)(
+                object,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
         } else {
             // TODO(v8:10765): Handle stack overflow instead of passing unlimited max
             // depth here and below.
-            if Quantifier::CaptureRegisters(node, &mut StackLimiter::new(kMaxInt)).is_empty() {
+            if Quantifier::capture_registers(node, &mut StackLimiter::new(MAX_INT)).is_empty() {
                 return std::ptr::null_mut::<rt::c_void>();
             }
-            list_BFEntry_ZoneAllocator_BFEntry::emplace_back::<Quantifier>(&raw mut (*this).nodes_.base, &raw mut node);
-            BytecodeAssembler::FilterChild(
-                (*this).assembler_,
-                &raw mut (*list_BFEntry_ZoneAllocator_BFEntry::back(&raw mut (*this).nodes_.base)).label,
+            ListBFEntry::emplace_back::<*mut Quantifier, *mut *mut Quantifier>(
+                &raw mut (*this).nodes.base,
+                &raw mut node,
+            );
+            BytecodeAssembler::filter_child(
+                (*this).assembler,
+                &raw mut (*ListBFEntry::back(&raw mut (*this).nodes.base)).label,
             );
         }
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitCapture(this: *mut Self, mut node: *mut Capture, p2: *mut rt::c_void) -> *mut rt::c_void {
-        if (*this).can_compile_node_ {
-            BytecodeAssembler::FilterGroup((*this).assembler_, Capture::index(node));
-            (*this).can_compile_node_ = false;
-            let this_1 = Capture::body(node);
-            ((**(this_1 as *const *const Tree_vtable)).Accept)(
-                this_1,
+    pub unsafe fn visit_capture(this: *mut Self, mut node: *mut Capture, p2: *mut rt::c_void) -> *mut rt::c_void {
+        if (*this).can_compile_node {
+            BytecodeAssembler::filter_group((*this).assembler, Capture::index(node));
+            (*this).can_compile_node = false;
+            let object = Capture::body(node);
+            ((**(object as *const *const TreeVtable)).accept)(
+                object,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
         } else {
-            list_BFEntry_ZoneAllocator_BFEntry::emplace_back::<Capture>(&raw mut (*this).nodes_.base, &raw mut node);
-            BytecodeAssembler::FilterChild(
-                (*this).assembler_,
-                &raw mut (*list_BFEntry_ZoneAllocator_BFEntry::back(&raw mut (*this).nodes_.base)).label,
+            ListBFEntry::emplace_back::<*mut Capture, *mut *mut Capture>(&raw mut (*this).nodes.base, &raw mut node);
+            BytecodeAssembler::filter_child(
+                (*this).assembler,
+                &raw mut (*ListBFEntry::back(&raw mut (*this).nodes.base)).label,
             );
         }
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitGroup(this: *mut Self, node: *mut Group, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let this_1 = Group::body(node);
-        ((**(this_1 as *const *const Tree_vtable)).Accept)(
-            this_1,
+    pub unsafe fn visit_group(this: *mut Self, node: *mut Group, p2: *mut rt::c_void) -> *mut rt::c_void {
+        let object = Group::body(node);
+        ((**(object as *const *const TreeVtable)).accept)(
+            object,
             this as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
@@ -907,37 +810,40 @@ impl FilterGroupsCompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitLookaround(this: *mut Self, mut node: *mut Lookaround, p2: *mut rt::c_void) -> *mut rt::c_void {
-        if (*this).can_compile_node_ {
-            BytecodeAssembler::FilterLookaround(
-                (*this).assembler_,
-                *map_i32_i32_less_i32_9142::at(
-                    (*this).lookaround_id_remapping_ as *const map_i32_i32_less_i32_9142,
+    pub unsafe fn visit_lookaround(this: *mut Self, mut node: *mut Lookaround, p2: *mut rt::c_void) -> *mut rt::c_void {
+        if (*this).can_compile_node {
+            BytecodeAssembler::filter_lookaround(
+                (*this).assembler,
+                *MapI32I32PairZoneAllocator::at(
+                    (*this).lookaround_id_remapping as *const MapI32I32PairZoneAllocator,
                     &Lookaround::index(node),
                 ),
             );
-            (*this).can_compile_node_ = false;
-            let this_1 = Lookaround::body(node);
-            ((**(this_1 as *const *const Tree_vtable)).Accept)(
-                this_1,
+            (*this).can_compile_node = false;
+            let object = Lookaround::body(node);
+            ((**(object as *const *const TreeVtable)).accept)(
+                object,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
         } else {
-            if Lookaround::CaptureRegisters(node, &mut StackLimiter::new(kMaxInt)).is_empty() {
+            if Lookaround::capture_registers(node, &mut StackLimiter::new(MAX_INT)).is_empty() {
                 return std::ptr::null_mut::<rt::c_void>();
             }
-            list_BFEntry_ZoneAllocator_BFEntry::emplace_back::<Lookaround>(&raw mut (*this).nodes_.base, &raw mut node);
-            BytecodeAssembler::FilterChild(
-                (*this).assembler_,
-                &raw mut (*list_BFEntry_ZoneAllocator_BFEntry::back(&raw mut (*this).nodes_.base)).label,
+            ListBFEntry::emplace_back::<*mut Lookaround, *mut *mut Lookaround>(
+                &raw mut (*this).nodes.base,
+                &raw mut node,
+            );
+            BytecodeAssembler::filter_child(
+                (*this).assembler,
+                &raw mut (*ListBFEntry::back(&raw mut (*this).nodes.base)).label,
             );
         }
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitBackReference(
+    pub unsafe fn visit_back_reference(
         this: *mut Self,
         node: *mut BackReference,
         p2: *mut rt::c_void,
@@ -946,133 +852,132 @@ impl FilterGroupsCompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitEmpty(this: *mut Self, node: *mut Empty, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_empty(this: *mut Self, node: *mut Empty, p2: *mut rt::c_void) -> *mut rt::c_void {
         std::ptr::null_mut::<rt::c_void>()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FilterGroupsCompileVisitor_BFEntry {
-    pub label: Label,
-    pub node: *mut Tree,
+pub struct FilterGroupsCompileVisitorVtable {
+    pub destroy: unsafe fn(*mut FilterGroupsCompileVisitor),
+    pub delete: unsafe fn(*mut FilterGroupsCompileVisitor),
+    pub visit_disjunction:
+        unsafe fn(*mut FilterGroupsCompileVisitor, *mut Disjunction, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_alternative:
+        unsafe fn(*mut FilterGroupsCompileVisitor, *mut Alternative, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_assertion: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Assertion, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_class_ranges:
+        unsafe fn(*mut FilterGroupsCompileVisitor, *mut ClassRanges, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_class_set_operand:
+        unsafe fn(*mut FilterGroupsCompileVisitor, *mut ClassSetOperand, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_class_set_expression:
+        unsafe fn(*mut FilterGroupsCompileVisitor, *mut ClassSetExpression, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_atom: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Atom, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_quantifier:
+        unsafe fn(*mut FilterGroupsCompileVisitor, *mut Quantifier, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_capture: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Capture, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_group: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Group, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_lookaround:
+        unsafe fn(*mut FilterGroupsCompileVisitor, *mut Lookaround, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_back_reference:
+        unsafe fn(*mut FilterGroupsCompileVisitor, *mut BackReference, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_empty: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Empty, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_text: unsafe fn(*mut FilterGroupsCompileVisitor, *mut Text, *mut rt::c_void) -> *mut rt::c_void,
 }
 
-impl FilterGroupsCompileVisitor_BFEntry {
-    #[inline]
-    pub unsafe fn new(node: *mut Tree) -> Self { Self { label: Label::new(), node } }
+impl rt::Destroy for FilterGroupsCompileVisitor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut FilterGroupsCompileVisitor) { FilterGroupsCompileVisitor::destroy(this) }
 }
+
+pub static FILTER_GROUPS_COMPILE_VISITOR_VTABLE: rt::Const<(rt::VTable<FilterGroupsCompileVisitorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: FilterGroupsCompileVisitorVtable {
+            destroy: FilterGroupsCompileVisitor::destroy,
+            delete: |p0| unsafe {
+                FilterGroupsCompileVisitor::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            visit_disjunction: FilterGroupsCompileVisitor::visit_disjunction,
+            visit_alternative: FilterGroupsCompileVisitor::visit_alternative,
+            visit_assertion: FilterGroupsCompileVisitor::visit_assertion,
+            visit_class_ranges: FilterGroupsCompileVisitor::visit_class_ranges,
+            visit_class_set_operand: FilterGroupsCompileVisitor::visit_class_set_operand,
+            visit_class_set_expression: FilterGroupsCompileVisitor::visit_class_set_expression,
+            visit_atom: FilterGroupsCompileVisitor::visit_atom,
+            visit_quantifier: FilterGroupsCompileVisitor::visit_quantifier,
+            visit_capture: FilterGroupsCompileVisitor::visit_capture,
+            visit_group: FilterGroupsCompileVisitor::visit_group,
+            visit_lookaround: FilterGroupsCompileVisitor::visit_lookaround,
+            visit_back_reference: FilterGroupsCompileVisitor::visit_back_reference,
+            visit_empty: FilterGroupsCompileVisitor::visit_empty,
+            visit_text: FilterGroupsCompileVisitor::visit_text,
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompileVisitor {
     pub base: Visitor,
-    pub zone_: *mut Zone,
+    pub zone: *mut Zone,
     /// Stores the AST of the lookbehinds encountered in a queue. They are compiled
     /// after the main expression, in breadth-first order.
-    pub lookarounds_: ZoneLinkedList<*mut Lookaround>,
-    pub quantifier_id_remapping_: optional_ZoneMap_i32_i32,
-    pub lookaround_id_remapping_: internal_ZoneMap_10317<i32, i32>,
-    pub assembler_: BytecodeAssembler,
-    pub reverse_: bool,
+    pub lookarounds: ZoneLinkedList<*mut Lookaround>,
+    pub quantifier_id_remapping: OptionalI32ZoneMap,
+    pub lookaround_id_remapping: ZoneMapLess<i32, i32>,
+    pub assembler: BytecodeAssembler,
+    pub reverse: bool,
     /// Do not produce `SET_REGISTER_TO_CP` instructions. Used when compiling
     /// the lookarounds' matching automata, since the capture results will be never
     /// be used.
-    pub ignore_captures_: bool,
+    pub ignore_captures: bool,
     /// Indicates whether the encountered lookarounds should be pushed into the
     /// queue. Set when compiling the lookarounds' capturing automata, as the
     /// children lookarounds where already pushed while compiling the matching
     /// automata.
-    pub ignore_lookarounds_: bool,
+    pub ignore_lookarounds: bool,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CompileVisitor_vtable {
-    pub destroy: unsafe fn(*mut CompileVisitor),
-    pub delete: unsafe fn(*mut CompileVisitor),
-    pub VisitDisjunction: unsafe fn(*mut CompileVisitor, *mut Disjunction, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitAlternative: unsafe fn(*mut CompileVisitor, *mut Alternative, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitAssertion: unsafe fn(*mut CompileVisitor, *mut Assertion, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitClassRanges: unsafe fn(*mut CompileVisitor, *mut ClassRanges, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitClassSetOperand: unsafe fn(*mut CompileVisitor, *mut ClassSetOperand, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitClassSetExpression:
-        unsafe fn(*mut CompileVisitor, *mut ClassSetExpression, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitAtom: unsafe fn(*mut CompileVisitor, *mut Atom, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitQuantifier: unsafe fn(*mut CompileVisitor, *mut Quantifier, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitCapture: unsafe fn(*mut CompileVisitor, *mut Capture, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitGroup: unsafe fn(*mut CompileVisitor, *mut Group, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitLookaround: unsafe fn(*mut CompileVisitor, *mut Lookaround, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitBackReference: unsafe fn(*mut CompileVisitor, *mut BackReference, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitEmpty: unsafe fn(*mut CompileVisitor, *mut Empty, *mut rt::c_void) -> *mut rt::c_void,
-    pub VisitText: unsafe fn(*mut CompileVisitor, *mut Text, *mut rt::c_void) -> *mut rt::c_void,
-}
-
-impl rt::Destroy for CompileVisitor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CompileVisitor) { CompileVisitor::dtor(this) }
-}
-
-pub static CompileVisitor_VTABLE: rt::Const<(rt::VTable<CompileVisitor_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CompileVisitor_vtable {
-        destroy: CompileVisitor::dtor,
-        delete: |p0| unsafe {
-            CompileVisitor::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        VisitDisjunction: CompileVisitor::VisitDisjunction,
-        VisitAlternative: CompileVisitor::VisitAlternative,
-        VisitAssertion: CompileVisitor::VisitAssertion,
-        VisitClassRanges: CompileVisitor::VisitClassRanges,
-        VisitClassSetOperand: CompileVisitor::VisitClassSetOperand,
-        VisitClassSetExpression: CompileVisitor::VisitClassSetExpression,
-        VisitAtom: CompileVisitor::VisitAtom,
-        VisitQuantifier: CompileVisitor::VisitQuantifier,
-        VisitCapture: CompileVisitor::VisitCapture,
-        VisitGroup: CompileVisitor::VisitGroup,
-        VisitLookaround: CompileVisitor::VisitLookaround,
-        VisitBackReference: CompileVisitor::VisitBackReference,
-        VisitEmpty: CompileVisitor::VisitEmpty,
-        VisitText: CompileVisitor::VisitText,
-    },
-},));
 
 impl CompileVisitor {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const CompileVisitor_VTABLE.0.0.slots as *const rt::Table;
-        internal_ZoneMap_10317::<i32, i32>::dtor(&raw mut (*this).lookaround_id_remapping_);
-        optional_ZoneMap_i32_i32::__Cr_dtor_a61c0(&raw mut (*this).quantifier_id_remapping_);
-        ZoneLinkedList::<*mut Lookaround>::internal_dtor_69a63(&raw mut (*this).lookarounds_);
-        Visitor::dtor(this as *mut Visitor);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const COMPILE_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        ZoneMapLess::<i32, i32>::destroy(&raw mut (*this).lookaround_id_remapping);
+        OptionalI32ZoneMap::destroy(&raw mut (*this).quantifier_id_remapping);
+        ZoneLinkedList::<*mut Lookaround>::destroy(&raw mut (*this).lookarounds);
+        Visitor::destroy(this as *mut Visitor);
     }
 
     #[inline]
-    pub unsafe fn Compile(ret: *mut ZoneList<Instruction>, tree: *mut Tree, flags: Flags<i32>, zone: *mut Zone) {
-        rt::local!(compiler, Self);
-        Self::ctor(compiler, zone);
-        let _compiler = rt::guard(compiler);
-        if !IsSticky(flags)
-            && !((**(tree as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(tree, Node::kRecursionBudget)
+    pub unsafe fn compile(
+        ret: *mut ZoneList<Instruction>,
+        tree: *mut Tree,
+        flags: FlagsPropertyHandlerFlags,
+        zone: *mut Zone,
+    ) {
+        rt::object!(compiler = Self::construct(zone));
+        if !is_sticky(flags)
+            && !((**(tree as *const *const TreeVtable)).is_certainly_anchored_at_start)(tree, Node::RECURSION_BUDGET)
         {
             // The match is not anchored, i.e. may start at any input position, so we
             // emit a preamble corresponding to /.*?/.  This skips an arbitrary
             // prefix in the input non-greedily.
-            Self::local_CompileNonGreedyStar_Lambda_Lambda_ref_865_9c59d(
+            Self::compile_non_greedy_star::<CompileVisitorCompileClosure>(
                 compiler,
-                &mut CompileVisitor_Compile_Lambda { compiler },
+                &mut CompileVisitorCompileClosure { compiler },
             );
         }
-        BytecodeAssembler::SetRegisterToCp(&raw mut (*compiler).assembler_, 0);
-        ((**(tree as *const *const Tree_vtable)).Accept)(
+        BytecodeAssembler::set_register_to_cp(&raw mut (*compiler).assembler, 0);
+        ((**(tree as *const *const TreeVtable)).accept)(
             tree,
             compiler as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
-        BytecodeAssembler::SetRegisterToCp(&raw mut (*compiler).assembler_, 1);
-        BytecodeAssembler::Accept(&raw mut (*compiler).assembler_);
+        BytecodeAssembler::set_register_to_cp(&raw mut (*compiler).assembler, 1);
+        BytecodeAssembler::accept(&raw mut (*compiler).assembler);
         // Each lookaround is compiled as two different bytecode sections: a
         // reverse, captureless automaton and a capturing one. The indexes are
         // remapped to avoid holes in the lookaround table, which would occur when
@@ -1103,130 +1008,127 @@ impl CompileVisitor {
         // implementation for the global flag may store the active lookbehind
         // threads in the regexp to resume the execution of the lookbehinds
         // automata.
-        while !list_Lookaround_ptr_fa1f::empty(&raw const (*compiler).lookarounds_.base) {
-            let node = *list_Lookaround_ptr_fa1f::front(&raw mut (*compiler).lookarounds_.base);
-            Self::CompileLookaround(compiler, node);
-            list_Lookaround_ptr_fa1f::__Cr_pop_front_9736a(&raw mut (*compiler).lookarounds_.base);
+        while !ListLookaround::empty(&raw const (*compiler).lookarounds.base) {
+            let node = *ListLookaround::front(&raw mut (*compiler).lookarounds.base);
+            Self::compile_lookaround(compiler, node);
+            ListLookaround::pop_front(&raw mut (*compiler).lookarounds.base);
         }
-        if (*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool() {
-            FilterGroupsCompileVisitor::CompileFilter(
+        if (*V8_FLAGS.p()).experimental_regexp_engine_capture_group_opt.to_bool() {
+            FilterGroupsCompileVisitor::compile_filter(
                 zone,
                 tree,
-                &raw mut (*compiler).assembler_,
-                optional_ZoneMap_i32_i32::__Cr_value_cdb01(&raw mut (*compiler).quantifier_id_remapping_),
-                &raw const (*compiler).lookaround_id_remapping_,
+                &raw mut (*compiler).assembler,
+                OptionalI32ZoneMap::value_mut(&raw mut (*compiler).quantifier_id_remapping),
+                &raw const (*compiler).lookaround_id_remapping,
             );
         }
-        BytecodeAssembler::IntoCode(ret, &raw mut (*compiler).assembler_);
+        BytecodeAssembler::into_code(ret, &raw mut (*compiler).assembler);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CompileVisitor_Compile_Lambda {
+pub struct CompileVisitorCompileClosure {
     pub compiler: *mut CompileVisitor,
 }
 
-impl CompileVisitor_Compile_Lambda {
+impl CompileVisitorCompileClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        BytecodeAssembler::ConsumeAnyChar(&raw mut (*(*this).compiler).assembler_);
+        BytecodeAssembler::consume_any_char(&raw mut (*(*this).compiler).assembler);
     }
 }
 
 impl CompileVisitor {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
         *(this as *mut Visitor) = Visitor::new();
-        (*this).base.vptr = &raw const CompileVisitor_VTABLE.0.0.slots as *const rt::Table;
-        (*this).zone_ = zone;
-        ZoneLinkedList::<*mut Lookaround>::ctor(&raw mut (*this).lookarounds_, zone);
-        optional_ZoneMap_i32_i32::ctor_optional_ZoneMap_i32_i32_ref(
-            &raw mut (*this).quantifier_id_remapping_,
-            &mut rt::scoped(optional_ZoneMap_i32_i32::__Cr_new_5e35f()).0,
+        (*this).base.vptr = &raw const COMPILE_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).zone = zone;
+        ZoneLinkedList::<*mut Lookaround>::construct(&raw mut (*this).lookarounds, zone);
+        OptionalI32ZoneMap::construct_move_optional_move(
+            &raw mut (*this).quantifier_id_remapping,
+            &mut rt::scoped(OptionalI32ZoneMap::new()).0,
         );
-        internal_ZoneMap_10317::<i32, i32>::ctor(&raw mut (*this).lookaround_id_remapping_, zone);
-        (*this).assembler_ = BytecodeAssembler::new(zone);
-        (*this).reverse_ = false;
-        (*this).ignore_captures_ = false;
-        (*this).ignore_lookarounds_ = false;
-        if (*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool() {
-            optional_ZoneMap_i32_i32::__Cr_emplace_Zone_ptr_ref_0_Zone_ptr_ref_467_aaea3(
-                &raw mut (*this).quantifier_id_remapping_,
-                &raw mut (*this).zone_,
-            );
+        ZoneMapLess::<i32, i32>::construct(&raw mut (*this).lookaround_id_remapping, zone);
+        (*this).assembler = BytecodeAssembler::new(zone);
+        (*this).reverse = false;
+        (*this).ignore_captures = false;
+        (*this).ignore_lookarounds = false;
+        if (*V8_FLAGS.p()).experimental_regexp_engine_capture_group_opt.to_bool() {
+            OptionalI32ZoneMap::emplace_zone(&raw mut (*this).quantifier_id_remapping, &raw mut (*this).zone);
         }
     }
 
     /// Generate all the instructions to match and capture a lookaround.
     #[inline]
-    pub unsafe fn CompileLookaround(this: *mut Self, lookaround: *mut Lookaround) {
+    pub unsafe fn compile_lookaround(this: *mut Self, lookaround: *mut Lookaround) {
         // Generate the first section, reversed in the case of a lookahead.
-        BytecodeAssembler::StartLookaround(
-            &raw mut (*this).assembler_,
-            Self::RemapLookaround(this, Lookaround::index(lookaround)),
+        BytecodeAssembler::start_lookaround(
+            &raw mut (*this).assembler,
+            Self::remap_lookaround(this, Lookaround::index(lookaround)),
             Lookaround::is_positive(lookaround),
             Lookaround::type_(lookaround),
         );
         // If the lookaround is not anchored, we add a /.*?/ at its start, such
         // that the resulting automaton will run over the whole input.
-        if (Lookaround::type_(lookaround) == Lookaround::LOOKAHEAD
+        if (matches!(Lookaround::type_(lookaround), LookaroundType::LOOKAHEAD)
             && !{
-                let this_1 = Lookaround::body(lookaround);
-                ((**(this_1 as *const *const Tree_vtable)).IsCertainlyAnchoredAtEnd)(this_1, Node::kRecursionBudget)
+                let object = Lookaround::body(lookaround);
+                ((**(object as *const *const TreeVtable)).is_certainly_anchored_at_end)(object, Node::RECURSION_BUDGET)
             })
-            || (Lookaround::type_(lookaround) == Lookaround::LOOKBEHIND
+            || (matches!(Lookaround::type_(lookaround), LookaroundType::LOOKBEHIND)
                 && !{
-                    let this_2 = Lookaround::body(lookaround);
-                    ((**(this_2 as *const *const Tree_vtable)).IsCertainlyAnchoredAtStart)(
-                        this_2,
-                        Node::kRecursionBudget,
+                    let object = Lookaround::body(lookaround);
+                    ((**(object as *const *const TreeVtable)).is_certainly_anchored_at_start)(
+                        object,
+                        Node::RECURSION_BUDGET,
                     )
                 })
         {
-            Self::local_CompileNonGreedyStar_Lambda_Lambda_ref_865_c70b5(
+            Self::compile_non_greedy_star::<CompileLookaroundClosure>(
                 this,
-                &mut CompileVisitor_CompileLookaround_Lambda { this_: this },
+                &mut CompileLookaroundClosure { this_: this },
             );
         }
-        (*this).reverse_ = Lookaround::type_(lookaround) == Lookaround::LOOKAHEAD;
-        (*this).ignore_captures_ = true;
-        let this_3 = Lookaround::body(lookaround);
-        ((**(this_3 as *const *const Tree_vtable)).Accept)(
-            this_3,
+        (*this).reverse = matches!(Lookaround::type_(lookaround), LookaroundType::LOOKAHEAD);
+        (*this).ignore_captures = true;
+        let object = Lookaround::body(lookaround);
+        ((**(object as *const *const TreeVtable)).accept)(
+            object,
             this as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
-        (*this).ignore_captures_ = false;
-        BytecodeAssembler::WriteLookaroundTable(
-            &raw mut (*this).assembler_,
-            Self::RemapLookaround(this, Lookaround::index(lookaround)),
+        (*this).ignore_captures = false;
+        BytecodeAssembler::write_lookaround_table(
+            &raw mut (*this).assembler,
+            Self::remap_lookaround(this, Lookaround::index(lookaround)),
         );
         // Generate the second sections, reversed in the case of a lookbehind.
         if Lookaround::capture_count(lookaround) > 0 && Lookaround::is_positive(lookaround) {
-            (*this).reverse_ = Lookaround::type_(lookaround) == Lookaround::LOOKBEHIND;
-            (*this).ignore_lookarounds_ = true;
-            let this_4 = Lookaround::body(lookaround);
-            ((**(this_4 as *const *const Tree_vtable)).Accept)(
-                this_4,
+            (*this).reverse = matches!(Lookaround::type_(lookaround), LookaroundType::LOOKBEHIND);
+            (*this).ignore_lookarounds = true;
+            let object_2 = Lookaround::body(lookaround);
+            ((**(object_2 as *const *const TreeVtable)).accept)(
+                object_2,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
-            (*this).ignore_lookarounds_ = false;
+            (*this).ignore_lookarounds = false;
         }
-        BytecodeAssembler::EndLookaround(&raw mut (*this).assembler_);
+        BytecodeAssembler::end_lookaround(&raw mut (*this).assembler);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CompileVisitor_CompileLookaround_Lambda {
+pub struct CompileLookaroundClosure {
     pub this_: *mut CompileVisitor,
 }
 
-impl CompileVisitor_CompileLookaround_Lambda {
+impl CompileLookaroundClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) { BytecodeAssembler::ConsumeAnyChar(&raw mut (*(*this).this_).assembler_); }
+    pub unsafe fn call(this: *const Self) { BytecodeAssembler::consume_any_char(&raw mut (*(*this).this_).assembler); }
 }
 
 impl CompileVisitor {
@@ -1235,11 +1137,7 @@ impl CompileVisitor {
     /// ..., alt_num - 1` and should build code corresponding to the ith
     /// alternative.
     #[inline]
-    pub unsafe fn CompileDisjunction_Lambda(
-        this: *mut Self,
-        alt_num: i32,
-        gen_alt: *mut CompileVisitor_VisitDisjunction_Lambda,
-    ) {
+    pub unsafe fn compile_disjunction(this: *mut Self, alt_num: i32, gen_alt: *mut VisitDisjunctionClosure) {
         // An alternative a1 | ... | an is compiled into
         //
         //     FORK tail1
@@ -1264,30 +1162,30 @@ impl CompileVisitor {
 
         if alt_num == 0 {
             // The empty disjunction.  This can never match.
-            BytecodeAssembler::Fail(&raw mut (*this).assembler_);
+            BytecodeAssembler::fail(&raw mut (*this).assembler);
             return;
         }
         let mut end = Label::new();
         let mut i: i32 = 0;
         while i != alt_num.wrapping_sub(1) {
             let mut tail = Label::new();
-            BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut tail);
-            CompileVisitor_VisitDisjunction_Lambda::call(gen_alt, i);
-            BytecodeAssembler::Jmp(&raw mut (*this).assembler_, &raw mut end);
-            BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut tail);
+            BytecodeAssembler::fork(&raw mut (*this).assembler, &raw mut tail);
+            VisitDisjunctionClosure::call(gen_alt, i);
+            BytecodeAssembler::jmp(&raw mut (*this).assembler, &raw mut end);
+            BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut tail);
             i = i.wrapping_add(1);
         }
-        CompileVisitor_VisitDisjunction_Lambda::call(gen_alt, alt_num.wrapping_sub(1));
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut end);
+        VisitDisjunctionClosure::call(gen_alt, alt_num.wrapping_sub(1));
+        BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut end);
     }
 
     #[inline]
-    pub unsafe fn VisitDisjunction(this: *mut Self, node: *mut Disjunction, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_disjunction(this: *mut Self, node: *mut Disjunction, p2: *mut rt::c_void) -> *mut rt::c_void {
         let alts = Disjunction::alternatives(node);
-        Self::CompileDisjunction_Lambda(
+        Self::compile_disjunction(
             this,
             ZoneList::<*mut Tree>::length(alts),
-            &mut CompileVisitor_VisitDisjunction_Lambda { alts, this_: this },
+            &mut VisitDisjunctionClosure { alts, this_: this },
         );
         std::ptr::null_mut::<rt::c_void>()
     }
@@ -1295,17 +1193,17 @@ impl CompileVisitor {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CompileVisitor_VisitDisjunction_Lambda {
+pub struct VisitDisjunctionClosure {
     pub alts: *mut ZoneList<*mut Tree>,
     pub this_: *mut CompileVisitor,
 }
 
-impl CompileVisitor_VisitDisjunction_Lambda {
+impl VisitDisjunctionClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, i: i32) {
-        let this_1 = *ZoneList::<*mut Tree>::op_index((*this).alts, i);
-        ((**(this_1 as *const *const Tree_vtable)).Accept)(
-            this_1,
+        let object = *ZoneList::<*mut Tree>::index((*this).alts, i);
+        ((**(object as *const *const TreeVtable)).accept)(
+            object,
             (*this).this_ as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
@@ -1314,23 +1212,23 @@ impl CompileVisitor_VisitDisjunction_Lambda {
 
 impl CompileVisitor {
     #[inline]
-    pub unsafe fn VisitAlternative(this: *mut Self, node: *mut Alternative, p2: *mut rt::c_void) -> *mut rt::c_void {
-        if (*this).reverse_ {
+    pub unsafe fn visit_alternative(this: *mut Self, node: *mut Alternative, p2: *mut rt::c_void) -> *mut rt::c_void {
+        if (*this).reverse {
             let children = Alternative::nodes(node);
             let mut i = ZoneList::<*mut Tree>::length(children).wrapping_sub(1);
             while i >= 0 {
-                let this_1 = *ZoneList::<*mut Tree>::at(children, i);
-                ((**(this_1 as *const *const Tree_vtable)).Accept)(
-                    this_1,
+                let object = *ZoneList::<*mut Tree>::at(children, i);
+                ((**(object as *const *const TreeVtable)).accept)(
+                    object,
                     this as *mut Visitor,
                     std::ptr::null_mut::<rt::c_void>(),
                 );
                 i -= 1;
             }
         } else {
-            let range_1 = Alternative::nodes(node);
-            for child in rt::values(ZoneList::<*mut Tree>::begin(range_1), ZoneList::<*mut Tree>::end(range_1)) {
-                ((**(child as *const *const Tree_vtable)).Accept)(
+            let range = Alternative::nodes(node);
+            for child in rt::values(ZoneList::<*mut Tree>::begin(range), ZoneList::<*mut Tree>::end(range)) {
+                ((**(child as *const *const TreeVtable)).accept)(
                     child,
                     this as *mut Visitor,
                     std::ptr::null_mut::<rt::c_void>(),
@@ -1341,111 +1239,111 @@ impl CompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitAssertion(this: *mut Self, node: *mut Assertion, p2: *mut rt::c_void) -> *mut rt::c_void {
-        BytecodeAssembler::Assertion(&raw mut (*this).assembler_, Assertion::assertion_type(node));
+    pub unsafe fn visit_assertion(this: *mut Self, node: *mut Assertion, p2: *mut rt::c_void) -> *mut rt::c_void {
+        BytecodeAssembler::assertion(&raw mut (*this).assembler, Assertion::assertion_type(node));
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn CompileCharacterRanges(this: *mut Self, mut ranges: *mut ZoneList<CharacterRange>, negated: bool) {
+    pub unsafe fn compile_character_ranges(this: *mut Self, mut ranges: *mut ZoneList<CharacterRange>, negated: bool) {
         // A character class is compiled as disjoint character ranges.
         // A single range is represented by a single `CONSUME_RANGE` instruction.
         // Disjoint ranges are represented by a `RANGE_COUNT` instruction followed
         // by `CONSUME_RANGE` instructions.
-        CharacterRange::Canonicalize(ranges);
+        CharacterRange::canonicalize(ranges);
         if negated {
-            // The complement of a disjoint, non-adjacent (i.e. `Canonicalize`d)
+            // The complement of a disjoint, non-adjacent (i.e. `canonicalize`d)
             // union of k intervals is a union of at most k + 1 intervals.
-            let negated_ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
-                (*this).zone_,
-                ZoneList::<CharacterRange>::internal_new_i32_Zone_ptr_73e29(
+            let negated_ranges = Zone::make::<ZoneList<CharacterRange>>(
+                (*this).zone,
+                ZoneList::<CharacterRange>::new(
                     ZoneList::<CharacterRange>::length(ranges).wrapping_add(1),
-                    (*this).zone_,
+                    (*this).zone,
                 ),
             );
-            CharacterRange::Negate(ranges, negated_ranges, (*this).zone_);
+            CharacterRange::negate(ranges, negated_ranges, (*this).zone);
             ranges = negated_ranges;
         }
         if ZoneList::<CharacterRange>::length(ranges) == 0 {
-            BytecodeAssembler::Fail(&raw mut (*this).assembler_);
+            BytecodeAssembler::fail(&raw mut (*this).assembler);
             return;
         }
         if ZoneList::<CharacterRange>::length(ranges) > 1 {
             // In the case of a multiple ranges, we need a RANGE_COUNT instruction.
-            BytecodeAssembler::RangeCount(&raw mut (*this).assembler_, ZoneList::<CharacterRange>::length(ranges));
+            BytecodeAssembler::range_count(&raw mut (*this).assembler, ZoneList::<CharacterRange>::length(ranges));
         }
         let mut i: i32 = 0;
         while i < ZoneList::<CharacterRange>::length(ranges) {
             // We don't support utf16 for now, so only ranges that can be specified
             // by (complements of) ranges with base::uc16 bounds.
-            const { assert!(kMaxSupportedCodepoint <= u16::MAX as u32) };
-            let from = (*ZoneList::<CharacterRange>::op_index(ranges, i)).from();
-            let to = (*ZoneList::<CharacterRange>::op_index(ranges, i)).to();
+            const { assert!(MAX_SUPPORTED_CODEPOINT <= u16::MAX as u32) };
+            let from = (*ZoneList::<CharacterRange>::index(ranges, i)).from();
+            let to = (*ZoneList::<CharacterRange>::index(ranges, i)).to();
             // Special case for [^\x00-\uFFFF]: This will create a from value outside
             // the supported codepoint range even in non-unicode mode. Since we can't
             // match any character for this pattern in non-unicode mode, we fail.
-            if from > kMaxSupportedCodepoint && to > kMaxSupportedCodepoint {
-                BytecodeAssembler::Fail(&raw mut (*this).assembler_);
+            if from > MAX_SUPPORTED_CODEPOINT && to > MAX_SUPPORTED_CODEPOINT {
+                BytecodeAssembler::fail(&raw mut (*this).assembler);
                 return;
             }
             let from_uc16 = from as u16;
-            let to_uc16 = to.min(kMaxSupportedCodepoint) as u16;
-            BytecodeAssembler::ConsumeRange(&raw mut (*this).assembler_, from_uc16, to_uc16);
+            let to_uc16 = to.min(MAX_SUPPORTED_CODEPOINT) as u16;
+            BytecodeAssembler::consume_range(&raw mut (*this).assembler, from_uc16, to_uc16);
             i += 1;
         }
     }
 
     #[inline]
-    pub unsafe fn VisitClassRanges(this: *mut Self, node: *mut ClassRanges, p2: *mut rt::c_void) -> *mut rt::c_void {
-        Self::CompileCharacterRanges(this, ClassRanges::ranges(node, (*this).zone_), ClassRanges::is_negated(node));
+    pub unsafe fn visit_class_ranges(this: *mut Self, node: *mut ClassRanges, p2: *mut rt::c_void) -> *mut rt::c_void {
+        Self::compile_character_ranges(this, ClassRanges::ranges(node, (*this).zone), ClassRanges::is_negated(node));
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitClassSetOperand(
+    pub unsafe fn visit_class_set_operand(
         this: *mut Self,
         node: *mut ClassSetOperand,
         p2: *mut rt::c_void,
     ) -> *mut rt::c_void {
         // TODO(v8:11935): Support strings.
-        Self::CompileCharacterRanges(this, ClassSetOperand::ranges(node), false);
+        Self::compile_character_ranges(this, ClassSetOperand::ranges(node), false);
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitClassSetExpression(
+    pub unsafe fn visit_class_set_expression(
         this: *mut Self,
         node: *mut ClassSetExpression,
         p2: *mut rt::c_void,
     ) -> *mut rt::c_void {
         // TODO(v8:11935): Add support.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn VisitAtom(this: *mut Self, node: *mut Atom, p2: *mut rt::c_void) -> *mut rt::c_void {
-        if (*this).reverse_ {
+    pub unsafe fn visit_atom(this: *mut Self, node: *mut Atom, p2: *mut rt::c_void) -> *mut rt::c_void {
+        if (*this).reverse {
             let data = Atom::data(node);
             let mut i = data.length().wrapping_sub(1);
             while i >= 0 {
-                BytecodeAssembler::ConsumeRange(
-                    &raw mut (*this).assembler_,
+                BytecodeAssembler::consume_range(
+                    &raw mut (*this).assembler,
                     *data.at(i as usize),
                     *data.at(i as usize),
                 );
                 i -= 1;
             }
         } else {
-            let range_1 = Atom::data(node);
-            for c in rt::values(range_1.begin(), range_1.end()) {
-                BytecodeAssembler::ConsumeRange(&raw mut (*this).assembler_, c, c);
+            let range = Atom::data(node);
+            for c in rt::values(range.begin(), range.end()) {
+                BytecodeAssembler::consume_range(&raw mut (*this).assembler, c, c);
             }
         }
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn ClearRegisters(this: *mut Self, indices: Interval) {
+    pub unsafe fn clear_registers(this: *mut Self, indices: Interval) {
         if indices.is_empty() {
             return;
         }
@@ -1454,14 +1352,14 @@ impl CompileVisitor {
             // It suffices to clear the register containing the `begin` of a capture
             // because this indicates that the capture is undefined, regardless of
             // the value in the `end` register.
-            BytecodeAssembler::ClearRegister(&raw mut (*this).assembler_, i);
+            BytecodeAssembler::clear_register(&raw mut (*this).assembler, i);
             i = i.wrapping_add(2);
         }
     }
 
     /// Emit bytecode corresponding to /<emit_body>*/.
     #[inline]
-    pub unsafe fn CompileGreedyStar_Lambda_ref(this: *mut Self, emit_body: *mut CompileVisitor_VisitQuantifier_Lambda) {
+    pub unsafe fn compile_greedy_star(this: *mut Self, emit_body: *mut VisitQuantifierClosure) {
         // This is compiled into
         //
         //   begin:
@@ -1477,21 +1375,21 @@ impl CompileVisitor {
         // thread that spawned it.
         let mut begin = Label::new();
         let mut end = Label::new();
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut begin);
-        BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut end);
-        BytecodeAssembler::BeginLoop(&raw mut (*this).assembler_);
-        CompileVisitor_VisitQuantifier_Lambda::call(emit_body);
-        BytecodeAssembler::EndLoop(&raw mut (*this).assembler_);
-        BytecodeAssembler::Jmp(&raw mut (*this).assembler_, &raw mut begin);
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut end);
+        BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut begin);
+        BytecodeAssembler::fork(&raw mut (*this).assembler, &raw mut end);
+        BytecodeAssembler::begin_loop(&raw mut (*this).assembler);
+        VisitQuantifierClosure::call(emit_body);
+        BytecodeAssembler::end_loop(&raw mut (*this).assembler);
+        BytecodeAssembler::jmp(&raw mut (*this).assembler, &raw mut begin);
+        BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut end);
     }
 
     /// Emit bytecode corresponding to /<emit_body>*?/.
     #[inline]
-    pub unsafe fn CompileNonGreedyStar_Lambda_ref(
-        this: *mut Self,
-        emit_body: *mut CompileVisitor_VisitQuantifier_Lambda,
-    ) {
+    pub unsafe fn compile_non_greedy_star<T: Copy>(this: *mut Self, emit_body: *mut T)
+    where
+        T: Call,
+    {
         // This is compiled into
         //
         //     FORK body
@@ -1506,79 +1404,21 @@ impl CompileVisitor {
 
         let mut body = Label::new();
         let mut end = Label::new();
-        BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut body);
-        BytecodeAssembler::Jmp(&raw mut (*this).assembler_, &raw mut end);
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut body);
-        BytecodeAssembler::BeginLoop(&raw mut (*this).assembler_);
-        CompileVisitor_VisitQuantifier_Lambda::call(emit_body);
-        BytecodeAssembler::EndLoop(&raw mut (*this).assembler_);
-        BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut body);
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut end);
-    }
-
-    #[inline]
-    pub unsafe fn local_CompileNonGreedyStar_Lambda_Lambda_ref_865_9c59d(
-        this: *mut Self,
-        emit_body: *mut CompileVisitor_Compile_Lambda,
-    ) {
-        // This is compiled into
-        //
-        //     FORK body
-        //     JMP end
-        //   body:
-        //     BEGIN_LOOP
-        //     <body>
-        //     END_LOOP
-        //     FORK body
-        //   end:
-        //     ...
-
-        let mut body = Label::new();
-        let mut end = Label::new();
-        BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut body);
-        BytecodeAssembler::Jmp(&raw mut (*this).assembler_, &raw mut end);
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut body);
-        BytecodeAssembler::BeginLoop(&raw mut (*this).assembler_);
-        CompileVisitor_Compile_Lambda::call(emit_body);
-        BytecodeAssembler::EndLoop(&raw mut (*this).assembler_);
-        BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut body);
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut end);
-    }
-
-    #[inline]
-    pub unsafe fn local_CompileNonGreedyStar_Lambda_Lambda_ref_865_c70b5(
-        this: *mut Self,
-        emit_body: *mut CompileVisitor_CompileLookaround_Lambda,
-    ) {
-        // This is compiled into
-        //
-        //     FORK body
-        //     JMP end
-        //   body:
-        //     BEGIN_LOOP
-        //     <body>
-        //     END_LOOP
-        //     FORK body
-        //   end:
-        //     ...
-
-        let mut body = Label::new();
-        let mut end = Label::new();
-        BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut body);
-        BytecodeAssembler::Jmp(&raw mut (*this).assembler_, &raw mut end);
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut body);
-        BytecodeAssembler::BeginLoop(&raw mut (*this).assembler_);
-        CompileVisitor_CompileLookaround_Lambda::call(emit_body);
-        BytecodeAssembler::EndLoop(&raw mut (*this).assembler_);
-        BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut body);
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut end);
+        BytecodeAssembler::fork(&raw mut (*this).assembler, &raw mut body);
+        BytecodeAssembler::jmp(&raw mut (*this).assembler, &raw mut end);
+        BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut body);
+        BytecodeAssembler::begin_loop(&raw mut (*this).assembler);
+        <T as Call>::call(emit_body);
+        BytecodeAssembler::end_loop(&raw mut (*this).assembler);
+        BytecodeAssembler::fork(&raw mut (*this).assembler, &raw mut body);
+        BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut end);
     }
 
     /// Emit bytecode corresponding to /<emit_body>{0, max_repetition_num}/.
     #[inline]
-    pub unsafe fn CompileGreedyRepetition_Lambda_ref(
+    pub unsafe fn compile_greedy_repetition(
         this: *mut Self,
-        emit_body: *mut CompileVisitor_VisitQuantifier_Lambda,
+        emit_body: *mut VisitQuantifierClosure,
         max_repetition_num: i32,
     ) {
         // This is compiled into
@@ -1604,20 +1444,20 @@ impl CompileVisitor {
         let mut end = Label::new();
         let mut i: i32 = 0;
         while i != max_repetition_num {
-            BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut end);
-            BytecodeAssembler::BeginLoop(&raw mut (*this).assembler_);
-            CompileVisitor_VisitQuantifier_Lambda::call(emit_body);
-            BytecodeAssembler::EndLoop(&raw mut (*this).assembler_);
+            BytecodeAssembler::fork(&raw mut (*this).assembler, &raw mut end);
+            BytecodeAssembler::begin_loop(&raw mut (*this).assembler);
+            VisitQuantifierClosure::call(emit_body);
+            BytecodeAssembler::end_loop(&raw mut (*this).assembler);
             i = i.wrapping_add(1);
         }
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut end);
+        BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut end);
     }
 
     /// Emit bytecode corresponding to /<emit_body>{0, max_repetition_num}?/.
     #[inline]
-    pub unsafe fn CompileNonGreedyRepetition_Lambda_ref(
+    pub unsafe fn compile_non_greedy_repetition(
         this: *mut Self,
-        emit_body: *mut CompileVisitor_VisitQuantifier_Lambda,
+        emit_body: *mut VisitQuantifierClosure,
         max_repetition_num: i32,
     ) {
         // This is compiled into
@@ -1651,15 +1491,15 @@ impl CompileVisitor {
         let mut i: i32 = 0;
         while i != max_repetition_num {
             let mut body = Label::new();
-            BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut body);
-            BytecodeAssembler::Jmp(&raw mut (*this).assembler_, &raw mut end);
-            BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut body);
-            BytecodeAssembler::BeginLoop(&raw mut (*this).assembler_);
-            CompileVisitor_VisitQuantifier_Lambda::call(emit_body);
-            BytecodeAssembler::EndLoop(&raw mut (*this).assembler_);
+            BytecodeAssembler::fork(&raw mut (*this).assembler, &raw mut body);
+            BytecodeAssembler::jmp(&raw mut (*this).assembler, &raw mut end);
+            BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut body);
+            BytecodeAssembler::begin_loop(&raw mut (*this).assembler);
+            VisitQuantifierClosure::call(emit_body);
+            BytecodeAssembler::end_loop(&raw mut (*this).assembler);
             i = i.wrapping_add(1);
         }
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut end);
+        BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut end);
     }
 
     // In the general case, the first repetition of <body>+ is different
@@ -1679,10 +1519,7 @@ impl CompileVisitor {
     /// Emit bytecode corresponding to /<emit_body>+/, with <emit_body> not
     /// nullable.
     #[inline]
-    pub unsafe fn CompileNonNullableGreedyPlus_Lambda_ref(
-        this: *mut Self,
-        emit_body: *mut CompileVisitor_VisitQuantifier_Lambda,
-    ) {
+    pub unsafe fn compile_non_nullable_greedy_plus(this: *mut Self, emit_body: *mut VisitQuantifierClosure) {
         // This is compiled into
         //
         //   begin:
@@ -1694,20 +1531,17 @@ impl CompileVisitor {
         //     ...
         let mut begin = Label::new();
         let mut end = Label::new();
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut begin);
-        CompileVisitor_VisitQuantifier_Lambda::call(emit_body);
-        BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut end);
-        BytecodeAssembler::Jmp(&raw mut (*this).assembler_, &raw mut begin);
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut end);
+        BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut begin);
+        VisitQuantifierClosure::call(emit_body);
+        BytecodeAssembler::fork(&raw mut (*this).assembler, &raw mut end);
+        BytecodeAssembler::jmp(&raw mut (*this).assembler, &raw mut begin);
+        BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut end);
     }
 
     /// Emit bytecode corresponding to /<emit_body>+?/, with <emit_body> not
     /// nullable.
     #[inline]
-    pub unsafe fn CompileNonNullableNonGreedyPlus_Lambda_ref(
-        this: *mut Self,
-        emit_body: *mut CompileVisitor_VisitQuantifier_Lambda,
-    ) {
+    pub unsafe fn compile_non_nullable_non_greedy_plus(this: *mut Self, emit_body: *mut VisitQuantifierClosure) {
         // This is compiled into
         //
         //   begin:
@@ -1716,17 +1550,17 @@ impl CompileVisitor {
         //     FORK begin
         //     ...
         let mut begin = Label::new();
-        BytecodeAssembler::Bind(&raw mut (*this).assembler_, &raw mut begin);
-        CompileVisitor_VisitQuantifier_Lambda::call(emit_body);
-        BytecodeAssembler::Fork(&raw mut (*this).assembler_, &raw mut begin);
+        BytecodeAssembler::bind(&raw mut (*this).assembler, &raw mut begin);
+        VisitQuantifierClosure::call(emit_body);
+        BytecodeAssembler::fork(&raw mut (*this).assembler, &raw mut begin);
     }
 
     #[inline]
-    pub unsafe fn VisitQuantifier(this: *mut Self, mut node: *mut Quantifier, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_quantifier(this: *mut Self, mut node: *mut Quantifier, p2: *mut rt::c_void) -> *mut rt::c_void {
         // If the quantifier must match nothing, we do not produce its body, but
         // still need the `SET_QUANTIFIER_TO_CLOCK` for the Nfa to be able to
         // correctly determine the number of quantifiers.
-        if (*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool() && Quantifier::max(node) == 0 {
+        if (*V8_FLAGS.p()).experimental_regexp_engine_capture_group_opt.to_bool() && Quantifier::max(node) == 0 {
             return std::ptr::null_mut::<rt::c_void>();
         }
         // Emit the body, but clear registers occurring in body first.
@@ -1737,16 +1571,13 @@ impl CompileVisitor {
         // clear registers in the first node->min() repetitions.
         // Later, and if node->min() == 0, we don't have to clear registers before
         // the first optional repetition.
-        let this_1 = Quantifier::body(node);
+        let object = Quantifier::body(node);
         let mut body_registers: Interval =
-            ((**(this_1 as *const *const Tree_vtable)).CaptureRegisters)(this_1, &mut StackLimiter::new(kMaxInt));
-        let mut emit_body = CompileVisitor_VisitQuantifier_Lambda {
-            this_: this,
-            node: &raw mut node,
-            body_registers: &raw mut body_registers,
-        };
+            ((**(object as *const *const TreeVtable)).capture_registers)(object, &mut StackLimiter::new(MAX_INT));
+        let mut emit_body =
+            VisitQuantifierClosure { this_: this, node: &raw mut node, body_registers: &raw mut body_registers };
         let can_be_reduced_to_non_nullable_plus =
-            Quantifier::min(node) > 0 && Quantifier::max(node) == Tree::kInfinity && Quantifier::min_match(node) > 0;
+            Quantifier::min(node) > 0 && Quantifier::max(node) == Tree::INFINITY && Quantifier::min_match(node) > 0;
         if can_be_reduced_to_non_nullable_plus {
             // Compile <body>+ with an optimization allowing linear sized bytecode in
             // the case of nested pluses. Repetitions with infinite upperbound like
@@ -1757,24 +1588,23 @@ impl CompileVisitor {
             // that the last repetition, compiled later, can be reused in a loop.
             let mut i: i32 = 0;
             while i < Quantifier::min(node).wrapping_sub(1) {
-                CompileVisitor_VisitQuantifier_Lambda::call(&raw const emit_body);
+                VisitQuantifierClosure::call(&raw const emit_body);
                 i += 1;
             }
             // Compile the optional repetitions, using an optimized plus when
             // possible.
             match Quantifier::quantifier_type(node) {
-                Quantifier::POSSESSIVE => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
+                QuantifierType::POSSESSIVE => {
+                    unreachable!();
                 }
-                Quantifier::GREEDY => {
+                QuantifierType::GREEDY => {
                     // Compile both last mandatory repetition and optional ones.
-                    Self::CompileNonNullableGreedyPlus_Lambda_ref(this, &raw mut emit_body);
+                    Self::compile_non_nullable_greedy_plus(this, &raw mut emit_body);
                 }
-                Quantifier::NON_GREEDY => {
+                QuantifierType::NON_GREEDY => {
                     // Compile both last mandatory repetition and optional ones.
-                    Self::CompileNonNullableNonGreedyPlus_Lambda_ref(this, &raw mut emit_body);
+                    Self::compile_non_nullable_non_greedy_plus(this, &raw mut emit_body);
                 }
-                _ => {}
             }
         } else {
             // Compile <body>+ into <body><body>*, and <body>{n,}, with n != 0, into
@@ -1783,37 +1613,36 @@ impl CompileVisitor {
             // Compile the first `min()` repetitions.
             let mut i: i32 = 0;
             while i < Quantifier::min(node) {
-                CompileVisitor_VisitQuantifier_Lambda::call(&raw const emit_body);
+                VisitQuantifierClosure::call(&raw const emit_body);
                 i += 1;
             }
             // Compile the optional repetitions, using stars or repetitions.
             match Quantifier::quantifier_type(node) {
-                Quantifier::POSSESSIVE => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
+                QuantifierType::POSSESSIVE => {
+                    unreachable!();
                 }
-                Quantifier::GREEDY => {
-                    if Quantifier::max(node) == Tree::kInfinity {
-                        Self::CompileGreedyStar_Lambda_ref(this, &raw mut emit_body);
+                QuantifierType::GREEDY => {
+                    if Quantifier::max(node) == Tree::INFINITY {
+                        Self::compile_greedy_star(this, &raw mut emit_body);
                     } else {
-                        Self::CompileGreedyRepetition_Lambda_ref(
+                        Self::compile_greedy_repetition(
                             this,
                             &raw mut emit_body,
                             Quantifier::max(node).wrapping_sub(Quantifier::min(node)),
                         );
                     }
                 }
-                Quantifier::NON_GREEDY => {
-                    if Quantifier::max(node) == Tree::kInfinity {
-                        Self::CompileNonGreedyStar_Lambda_ref(this, &raw mut emit_body);
+                QuantifierType::NON_GREEDY => {
+                    if Quantifier::max(node) == Tree::INFINITY {
+                        Self::compile_non_greedy_star::<VisitQuantifierClosure>(this, &raw mut emit_body);
                     } else {
-                        Self::CompileNonGreedyRepetition_Lambda_ref(
+                        Self::compile_non_greedy_repetition(
                             this,
                             &raw mut emit_body,
                             Quantifier::max(node).wrapping_sub(Quantifier::min(node)),
                         );
                     }
                 }
-                _ => {}
             }
         }
         std::ptr::null_mut::<rt::c_void>()
@@ -1822,26 +1651,26 @@ impl CompileVisitor {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CompileVisitor_VisitQuantifier_Lambda {
+pub struct VisitQuantifierClosure {
     pub this_: *mut CompileVisitor,
     pub node: *mut *mut Quantifier,
     pub body_registers: *mut Interval,
 }
 
-impl CompileVisitor_VisitQuantifier_Lambda {
+impl VisitQuantifierClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        if (*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool() {
-            BytecodeAssembler::SetQuantifierToClock(
-                &raw mut (*(*this).this_).assembler_,
-                CompileVisitor::RemapQuantifier((*this).this_, Quantifier::index(*(*this).node)),
+        if (*V8_FLAGS.p()).experimental_regexp_engine_capture_group_opt.to_bool() {
+            BytecodeAssembler::set_quantifier_to_clock(
+                &raw mut (*(*this).this_).assembler,
+                CompileVisitor::remap_quantifier((*this).this_, Quantifier::index(*(*this).node)),
             );
         } else {
-            CompileVisitor::ClearRegisters((*this).this_, *(*this).body_registers);
+            CompileVisitor::clear_registers((*this).this_, *(*this).body_registers);
         }
-        let this_1 = Quantifier::body(*(*this).node);
-        ((**(this_1 as *const *const Tree_vtable)).Accept)(
-            this_1,
+        let object = Quantifier::body(*(*this).node);
+        ((**(object as *const *const TreeVtable)).accept)(
+            object,
             (*this).this_ as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
@@ -1850,42 +1679,42 @@ impl CompileVisitor_VisitQuantifier_Lambda {
 
 impl CompileVisitor {
     #[inline]
-    pub unsafe fn VisitCapture(this: *mut Self, node: *mut Capture, p2: *mut rt::c_void) -> *mut rt::c_void {
-        if (*this).ignore_captures_ {
+    pub unsafe fn visit_capture(this: *mut Self, node: *mut Capture, p2: *mut rt::c_void) -> *mut rt::c_void {
+        if (*this).ignore_captures {
             // Skips the `SET_REGISTER_TO_CP` instructions.
-            let this_1 = Capture::body(node);
-            ((**(this_1 as *const *const Tree_vtable)).Accept)(
-                this_1,
+            let object = Capture::body(node);
+            ((**(object as *const *const TreeVtable)).accept)(
+                object,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
         } else {
             let index = Capture::index(node);
-            let start_register = Capture::StartRegister(index);
-            let end_register = Capture::EndRegister(index);
-            BytecodeAssembler::SetRegisterToCp(
-                &raw mut (*this).assembler_,
-                if (*this).reverse_ { end_register } else { start_register },
+            let start_register = Capture::start_register(index);
+            let end_register = Capture::end_register(index);
+            BytecodeAssembler::set_register_to_cp(
+                &raw mut (*this).assembler,
+                if (*this).reverse { end_register } else { start_register },
             );
-            let this_2 = Capture::body(node);
-            ((**(this_2 as *const *const Tree_vtable)).Accept)(
-                this_2,
+            let object = Capture::body(node);
+            ((**(object as *const *const TreeVtable)).accept)(
+                object,
                 this as *mut Visitor,
                 std::ptr::null_mut::<rt::c_void>(),
             );
-            BytecodeAssembler::SetRegisterToCp(
-                &raw mut (*this).assembler_,
-                if (*this).reverse_ { start_register } else { end_register },
+            BytecodeAssembler::set_register_to_cp(
+                &raw mut (*this).assembler,
+                if (*this).reverse { start_register } else { end_register },
             );
         }
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitGroup(this: *mut Self, node: *mut Group, p2: *mut rt::c_void) -> *mut rt::c_void {
-        let this_1 = Group::body(node);
-        ((**(this_1 as *const *const Tree_vtable)).Accept)(
-            this_1,
+    pub unsafe fn visit_group(this: *mut Self, node: *mut Group, p2: *mut rt::c_void) -> *mut rt::c_void {
+        let object = Group::body(node);
+        ((**(object as *const *const TreeVtable)).accept)(
+            object,
             this as *mut Visitor,
             std::ptr::null_mut::<rt::c_void>(),
         );
@@ -1893,54 +1722,54 @@ impl CompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitLookaround(this: *mut Self, node: *mut Lookaround, p2: *mut rt::c_void) -> *mut rt::c_void {
-        BytecodeAssembler::ReadLookaroundTable(
-            &raw mut (*this).assembler_,
-            Self::RemapLookaround(this, Lookaround::index(node)),
+    pub unsafe fn visit_lookaround(this: *mut Self, node: *mut Lookaround, p2: *mut rt::c_void) -> *mut rt::c_void {
+        BytecodeAssembler::read_lookaround_table(
+            &raw mut (*this).assembler,
+            Self::remap_lookaround(this, Lookaround::index(node)),
             Lookaround::is_positive(node),
             Lookaround::type_(node),
         );
         // Add the lookbehind to the queue of lookbehinds to be compiled.
-        if !(*this).ignore_lookarounds_ {
-            list_Lookaround_ptr_fa1f::push_back_Lookaround_ptr_ref(&raw mut (*this).lookarounds_.base, &raw const node);
+        if !(*this).ignore_lookarounds {
+            ListLookaround::push_back(&raw mut (*this).lookarounds.base, &raw const node);
         }
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitBackReference(
+    pub unsafe fn visit_back_reference(
         this: *mut Self,
         node: *mut BackReference,
         p2: *mut rt::c_void,
     ) -> *mut rt::c_void {
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn VisitEmpty(this: *mut Self, node: *mut Empty, p2: *mut rt::c_void) -> *mut rt::c_void {
+    pub unsafe fn visit_empty(this: *mut Self, node: *mut Empty, p2: *mut rt::c_void) -> *mut rt::c_void {
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn VisitText(this: *mut Self, node: *mut Text, p2: *mut rt::c_void) -> *mut rt::c_void {
-        if (*this).reverse_ {
+    pub unsafe fn visit_text(this: *mut Self, node: *mut Text, p2: *mut rt::c_void) -> *mut rt::c_void {
+        if (*this).reverse {
             let elements = Text::elements(node);
             let mut i = ZoneList::<TextElement>::length(elements).wrapping_sub(1);
             while i >= 0 {
-                let this_1 = (*ZoneList::<TextElement>::at(elements, i)).tree();
-                ((**(this_1 as *const *const Tree_vtable)).Accept)(
-                    this_1,
+                let object = (*ZoneList::<TextElement>::at(elements, i)).tree();
+                ((**(object as *const *const TreeVtable)).accept)(
+                    object,
                     this as *mut Visitor,
                     std::ptr::null_mut::<rt::c_void>(),
                 );
                 i -= 1;
             }
         } else {
-            let range_1 = Text::elements(node);
-            for text_el in rt::each(ZoneList::<TextElement>::begin(range_1), ZoneList::<TextElement>::end(range_1)) {
-                let this_2 = (*text_el).tree();
-                ((**(this_2 as *const *const Tree_vtable)).Accept)(
-                    this_2,
+            let range = Text::elements(node);
+            for text_el in rt::each(ZoneList::<TextElement>::begin(range), ZoneList::<TextElement>::end(range)) {
+                let object = (*text_el).tree();
+                ((**(object as *const *const TreeVtable)).accept)(
+                    object,
                     this as *mut Visitor,
                     std::ptr::null_mut::<rt::c_void>(),
                 );
@@ -1950,13 +1779,13 @@ impl CompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn RemapQuantifier(this: *mut Self, id: i32) -> i32 {
-        let map = optional_ZoneMap_i32_i32::__Cr_value_cdb01(&raw mut (*this).quantifier_id_remapping_);
-        (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
-            &map_i32_i32_less_i32_9142::try_emplace_i32(
-                map as *mut map_i32_i32_less_i32_9142,
+    pub unsafe fn remap_quantifier(this: *mut Self, id: i32) -> i32 {
+        let map = OptionalI32ZoneMap::value_mut(&raw mut (*this).quantifier_id_remapping);
+        (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(
+            &MapI32I32PairZoneAllocator::try_emplace::<i32, (), ()>(
+                map as *mut MapI32I32PairZoneAllocator,
                 &raw const id,
-                &mut (map_i32_i32_less_i32_9142::size(map as *const map_i32_i32_less_i32_9142) as i32),
+                &mut (MapI32I32PairZoneAllocator::size(map as *const MapI32I32PairZoneAllocator) as i32),
             )
             .first,
         ))
@@ -1964,12 +1793,12 @@ impl CompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn RemapLookaround(this: *mut Self, id: i32) -> i32 {
-        (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(
-            &map_i32_i32_less_i32_9142::try_emplace_i32(
-                &raw mut (*this).lookaround_id_remapping_.base,
+    pub unsafe fn remap_lookaround(this: *mut Self, id: i32) -> i32 {
+        (*__map_iterator::<TreeIteratorI32I32ValueType>::arrow(
+            &MapI32I32PairZoneAllocator::try_emplace::<i32, (), ()>(
+                &raw mut (*this).lookaround_id_remapping.base,
                 &raw const id,
-                &mut (map_i32_i32_less_i32_9142::size(&raw const (*this).lookaround_id_remapping_.base) as i32),
+                &mut (MapI32I32PairZoneAllocator::size(&raw const (*this).lookaround_id_remapping.base) as i32),
             )
             .first,
         ))
@@ -1977,17 +1806,89 @@ impl CompileVisitor {
     }
 }
 
-impl ExperimentalCompiler {
-    /// Compile regexp into a bytecode program.  The regexp must be handlable by
-    /// the experimental engine; see`CanBeHandled`.  The program is returned as a
-    /// ZoneList backed by the same Zone that is used in the Tree argument.
-    pub unsafe fn Compile(ret: *mut ZoneList<Instruction>, tree: *mut Tree, flags: Flags<i32>, zone: *mut Zone) {
-        CompileVisitor::Compile(ret, tree, flags, zone);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExperimentalCompiler {
-    pub _empty: u8,
+pub struct CompileVisitorVtable {
+    pub destroy: unsafe fn(*mut CompileVisitor),
+    pub delete: unsafe fn(*mut CompileVisitor),
+    pub visit_disjunction: unsafe fn(*mut CompileVisitor, *mut Disjunction, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_alternative: unsafe fn(*mut CompileVisitor, *mut Alternative, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_assertion: unsafe fn(*mut CompileVisitor, *mut Assertion, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_class_ranges: unsafe fn(*mut CompileVisitor, *mut ClassRanges, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_class_set_operand:
+        unsafe fn(*mut CompileVisitor, *mut ClassSetOperand, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_class_set_expression:
+        unsafe fn(*mut CompileVisitor, *mut ClassSetExpression, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_atom: unsafe fn(*mut CompileVisitor, *mut Atom, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_quantifier: unsafe fn(*mut CompileVisitor, *mut Quantifier, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_capture: unsafe fn(*mut CompileVisitor, *mut Capture, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_group: unsafe fn(*mut CompileVisitor, *mut Group, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_lookaround: unsafe fn(*mut CompileVisitor, *mut Lookaround, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_back_reference: unsafe fn(*mut CompileVisitor, *mut BackReference, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_empty: unsafe fn(*mut CompileVisitor, *mut Empty, *mut rt::c_void) -> *mut rt::c_void,
+    pub visit_text: unsafe fn(*mut CompileVisitor, *mut Text, *mut rt::c_void) -> *mut rt::c_void,
+}
+
+impl rt::Destroy for CompileVisitor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CompileVisitor) { CompileVisitor::destroy(this) }
+}
+
+pub static COMPILE_VISITOR_VTABLE: rt::Const<(rt::VTable<CompileVisitorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CompileVisitorVtable {
+        destroy: CompileVisitor::destroy,
+        delete: |p0| unsafe {
+            CompileVisitor::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        visit_disjunction: CompileVisitor::visit_disjunction,
+        visit_alternative: CompileVisitor::visit_alternative,
+        visit_assertion: CompileVisitor::visit_assertion,
+        visit_class_ranges: CompileVisitor::visit_class_ranges,
+        visit_class_set_operand: CompileVisitor::visit_class_set_operand,
+        visit_class_set_expression: CompileVisitor::visit_class_set_expression,
+        visit_atom: CompileVisitor::visit_atom,
+        visit_quantifier: CompileVisitor::visit_quantifier,
+        visit_capture: CompileVisitor::visit_capture,
+        visit_group: CompileVisitor::visit_group,
+        visit_lookaround: CompileVisitor::visit_lookaround,
+        visit_back_reference: CompileVisitor::visit_back_reference,
+        visit_empty: CompileVisitor::visit_empty,
+        visit_text: CompileVisitor::visit_text,
+    },
+},));
+
+pub trait Call: Sized {
+    unsafe fn call(this: *const Self);
+}
+
+impl Call for CompileVisitorCompileClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { CompileVisitorCompileClosure::call(this) }
+}
+
+impl Call for CompileLookaroundClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { CompileLookaroundClosure::call(this) }
+}
+
+impl Call for VisitQuantifierClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { VisitQuantifierClosure::call(this) }
+}
+
+impl ExperimentalCompiler {
+    /// Compile regexp into a bytecode program.  The regexp must be handlable by
+    /// the experimental engine; see`can_be_handled`.  The program is returned as a
+    /// ZoneList backed by the same Zone that is used in the Tree argument.
+    pub unsafe fn compile(
+        ret: *mut ZoneList<Instruction>,
+        tree: *mut Tree,
+        flags: FlagsPropertyHandlerFlags,
+        zone: *mut Zone,
+    ) {
+        CompileVisitor::compile(ret, tree, flags, zone);
+    }
 }

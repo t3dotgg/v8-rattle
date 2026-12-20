@@ -5,116 +5,87 @@
 // From src/compiler/turboshaft/fast-hash.h
 
 use crate::include::v8_internal::TagRange;
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::integer_sequence::{
-    __Cr_integer_sequence_092f5, __Cr_integer_sequence_67d9b, __Cr_integer_sequence_6d1a1, __Cr_integer_sequence_9525d,
-    __Cr_integer_sequence_b4991, __Cr_integer_sequence_b668b, integer_sequence_usize_0,
-};
-use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::array::array;
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::optional::optional;
 use crate::lib::tuple::{
-    __Cr_get_T_1094_2d401, __Cr_get_tuple_Kind_FloatRepresentation_ref_1094_8a647,
-    __Cr_get_tuple_Kind_FloatRepresentation_ref_1094_bbfff, __Cr_get_tuple_Kind_Kind_ref_1094_5c3b7,
-    __Cr_get_tuple_Kind_Kind_ref_1094_82bab, __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1094_2e8b7,
-    __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1094_c7cdb, __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_bc3b3,
-    __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_d1ff1, __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_f604d,
-    __Cr_get_tuple_Kind_WordRepresentation_ref_1094_18307, __Cr_get_tuple_Kind_WordRepresentation_ref_1094_da9d5,
-    __Cr_get_tuple_Kind_i32_ref_1094_7adef, __Cr_get_tuple_Kind_i32_ref_1094_ca7c3,
-    __Cr_get_tuple_Kind_u8_ref_1094_cc069, __Cr_get_tuple_Kind_u8_ref_1094_ed567,
-    __Cr_get_tuple_UntaggedKind_InputAssumptions_ref_1094_90cd7,
-    __Cr_get_tuple_UntaggedKind_InputAssumptions_ref_1094_b5deb, __Cr_tuple_39ed7, __Cr_tuple_Kind_Kind_86261,
-    __Cr_tuple_Kind_Kind_a4ecc, __Cr_tuple_ae173, tuple_01ab, tuple_0317, tuple_28dc, tuple_3f4e, tuple_71b1,
-    tuple_919a, tuple_AllocationType_c697, tuple_BinOp_5d39, tuple_BinOp_ValueType_f902, tuple_BinOp_b903,
-    tuple_Block_ptr_3aa7, tuple_Block_ptr_Block_ptr_BranchHint, tuple_Block_ptr_bool, tuple_CheckForNull_SharedFlag,
-    tuple_Conversion_LazyDeoptOnThrow, tuple_CreateArgumentsType_i32, tuple_JSPrimitiveKind_240d,
-    tuple_JSPrimitiveKind_FeedbackSource, tuple_JSPrimitiveKind_e58c, tuple_Kind_2c52, tuple_Kind_3350,
-    tuple_Kind_587f, tuple_Kind_5b85, tuple_Kind_AllocationType, tuple_Kind_Assumption_ca6c,
-    tuple_Kind_FloatRepresentation, tuple_Kind_InputAssumptions, tuple_Kind_LazyDeoptOnThrow,
-    tuple_Kind_RegisterRepresentation, tuple_Kind_TransformKind_i32, tuple_Kind_TrustedPointerTagRange_i32,
-    tuple_Kind_WordRepresentation, tuple_Kind_array_u8_16, tuple_Kind_b784, tuple_Kind_d70f, tuple_Kind_i32,
-    tuple_Kind_u8, tuple_Kind_u8_u8, tuple_LazyDeoptOnThrow, tuple_Mode_Kind_LaneKind_u8_i32, tuple_NameRef_98d9,
-    tuple_NumericKind_FloatRepresentation, tuple_OpEffects_bool, tuple_RegisterRepresentation_Type_bool,
-    tuple_SharedFlag_bool, tuple_UntaggedKind_InputAssumptions, tuple_ValueType_TrapId, tuple_ValueType_e5b7,
-    tuple_Vector_Case_Block_ptr_BranchHint, tuple_a1a0, tuple_bool_TrapId, tuple_c060, tuple_d707, tuple_dd07,
-    tuple_fbcc, tuple_i32_5ef2, tuple_i32_i32_bool, tuple_u16_RegisterRepresentation, tuple_usize_NameRef_d430,
+    TupleBlock, TupleBlockEffectHandler, TupleBlockSwitchOpCase, TupleBoolArrayType, TupleBoolSharedFlag,
+    TupleCheckForMinusZeroMode, TupleCheckMapsFlags, TupleI32Bool, TupleInputInterpretation, TupleLazyDeoptOnThrow,
+    TupleLazyDeoptOnThrowGenericBinopOpKind, TupleLazyDeoptOnThrowGenericUnopOpKind,
+    TupleLazyDeoptOnThrowObjectConversion, TupleLazyDeoptOnThrowStringToCaseIntlOpKind, TupleLoadOpKind,
+    TupleMapMaybeHandle, TupleMemoryRepresentationAtomicMemoryOrder, TupleMemoryRepresentationI32,
+    TupleModuleTypeIndexBool, TupleModuleTypeIndexCheckForNull, TupleNameRef, TupleRegisterRepresentationBinOp,
+    TupleRegisterRepresentationFastApiCallParameters, TupleRegisterRepresentationI32,
+    TupleSharedFlagStrongAliasCheckForNull, TupleSharedFlagStrongAliasValueTypeAtomicMemoryOrder, TupleStructTypePtr,
+    TupleTransformKind, TupleTransformKind_2, TupleTrustedPointerTagRange, TupleType, TupleUntaggedKind,
+    TupleValueType, TupleWeakHomomorphicFixedArrayRefBool, TupleWordRepresentation, get_t, get_t_0_2, get_t_0_4,
+    get_t_0_8, get_t_0_i32, get_t_0_tuple, get_t_0_tuple_2, get_t_1, get_t_1_3, get_t_1_7, get_t_1_i32, get_t_1_tuple,
+    get_t_1_tuple_2, get_t_2_2, get_t_2_4, get_t_2_8, get_t_2_i32, get_t_2_tuple, get_t_3, get_t_3_2, get_t_3_tuple,
+    get_t_3_tuple_2, get_t_4, get_t_4_i32, get_t_4_tuple, get_t_5, get_t_5_tuple_2, get_t_6_i32, tuple, tuple_2,
+    tuple_3, tuple_4, tuple_5,
+};
+use crate::lib::utility::{
+    IntegerSequence0, IntegerSequence0_2, IntegerSequence0_2_2, IntegerSequenceUsize, integer_sequence,
+    integer_sequence_2, integer_sequence_3,
 };
 use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
+use crate::src::base::flags;
 use crate::src::base::flags::Flags;
-use crate::src::base::hashing::{hash, hash_V_Word32};
+use crate::src::base::hashing::{HashValue, HashValue_2, HashWord32, hash};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
+use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
-use crate::src::common::globals::BranchHint;
+use crate::src::codegen::bailout_reason::AbortReason;
+use crate::src::common::globals::{
+    AllocationAlignment, AllocationType, BranchHint, ConvertReceiverMode, CreateArgumentsType,
+};
+use crate::src::compiler::common_operator;
 use crate::src::compiler::common_operator::TrapId;
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::globals::{CheckForMinusZeroMode, MemoryAccessKind};
+use crate::src::compiler::globals::{CheckForMinusZeroMode, MemoryAccessKind, StackCheckKind};
 use crate::src::compiler::heap_refs::{MapRef, NameRef, WeakHomomorphicFixedArrayRef};
-use crate::src::compiler::linkage::CallDescriptor_Kind;
-use crate::src::compiler::simplified_operator::{ElementsTransition, ElementsTransitionWithMultipleSources};
+use crate::src::compiler::linkage::{CallDescriptorFlag, CallDescriptorKind};
+use crate::src::compiler::simplified_operator::{CheckMapsFlag, GrowFastElementsMode};
 use crate::src::compiler::turboshaft::graph::Block;
-use crate::src::compiler::turboshaft::index::{
-    BlockIndex, OpIndex, V, WordWithBits, fast_hash_BlockIndex, fast_hash_OpIndex,
-};
+use crate::src::compiler::turboshaft::index::{BlockIndex, FastHashBlockIndex, FastHashOpIndex, OpIndex, V, WordWithBits};
 use crate::src::compiler::turboshaft::operations::{
-    ArraySetOp_Kind, AtomicRMWOp_BinOp, ChangeOp_Assumption, ChangeOp_Kind,
-    ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind, ConvertJSPrimitiveToUntaggedOrDeoptOp_UntaggedKind,
-    ConvertOp_Kind, ConvertUntaggedToJSPrimitiveOp_InputInterpretation, ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
-    ConvertWordToSmiOrDeoptOp_InputInterpretation, EffectHandler, FastApiCallParameters, LoadOp_Kind, OpEffects,
-    Opcode, Simd128LaneMemoryOp_LaneKind, Simd128LaneMemoryOp_Mode, Simd128LoadPairDeinterleaveOp_Kind,
-    Simd128ReplaceLaneOp_Kind, Simd128ShuffleOp_Kind, StructSetOp_Kind, SwitchOp_Case, TSCallDescriptor,
-    TaggedBitcastOp_Kind, TransitionAndStoreArrayElementOp_Kind, TryChangeOp_Kind, WordBinopDeoptOnOverflowOp_Kind,
-    fast_hash_Case, fast_hash_EffectHandler, fast_hash_TSCallDescriptor,
+    ArgumentsLengthOpKind, ArraySetOpKind, AtomicRMWOpBinOp, AtomicWord32PairOpKind, BigIntBinopOpKind,
+    BigIntComparisonOpKind, BigIntUnaryOpKind, Call, ChangeOpAssumption, ChangeOpKind, ChangeOrDeoptOpKind,
+    ComparisonOpKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions, ConvertJSPrimitiveToUntaggedOpUntaggedKind,
+    ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
+    ConvertOpKind, ConvertUntaggedToJSPrimitiveOpInputInterpretation, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
+    ConvertWordToSmiOrDeoptOpInputInterpretation, DoubleArrayMinMaxOpKind, EffectHandler, FastApiCallParameters,
+    FastHashEffectHandler, FastHashSwitchOpCase, FastHashTSCallDescriptor, FindOrderedHashEntryOpKind,
+    FloatBinopOpKind, FloatUnaryOpKind, FrameConstantOpKind, GenericBinopOpKind, GenericUnopOpKind, JSStackCheckOpKind,
+    LaneKind, LoadOpKind, NewArrayOpKind, NumericKind, ObjectIsOpInputAssumptions, ObjectIsOpKind, OpEffects, Opcode,
+    OverflowCheckedBinopOpKind, OverflowCheckedUnaryOpKind, SameValueOpMode, SelectOpImplementation, ShiftOpKind,
+    Simd128BinopOpKind, Simd128ExtractLaneOpKind, Simd128LaneMemoryOpMode, Simd128LoadPairDeinterleaveOpKind,
+    Simd128LoadTransformOpTransformKind, Simd128ReduceOpKind, Simd128ReplaceLaneOpKind, Simd128ShiftOpKind,
+    Simd128ShuffleOpKind, Simd128SplatOpKind, Simd128TernaryOpKind, Simd128TestOpKind, Simd128UnaryOpKind,
+    Simd256BinopOpKind, Simd256LoadTransformOpTransformKind, Simd256ShiftOpKind, Simd256SplatOpKind,
+    Simd256TernaryOpKind, Simd256UnaryOpKind, Simd256UnpackOpKind, StringAtOpKind, StringComparisonOpKind,
+    StringToCaseIntlOpKind, StructSetOpKind, SwitchOpCase, TSCallDescriptor, TaggedBitcastOpKind,
+    TransitionAndStoreArrayElementOpKind, TruncateJSPrimitiveToUntaggedOpInputAssumptions,
+    TruncateJSPrimitiveToUntaggedOpUntaggedKind, TryChangeOpKind, Word32PairBinopOpKind, Word64AddSub128BinopOpKind,
+    Word64MulWideOpKind, WordBinopDeoptOnOverflowOpKind, WordBinopOpKind, WordUnaryOpKind,
 };
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MemoryRepresentation, RegisterRepresentation, WordRepresentation,
 };
-use crate::src::compiler::turboshaft::types::{Type, fast_hash_Type};
-use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeCheckConfig};
+use crate::src::compiler::turboshaft::types::{FastHashType, Type};
+use crate::src::compiler::wasm_compiler_definitions::CheckForNull;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
-use crate::src::copies::lib::__utility::integer_sequence::{
-    integer_sequence_usize_0_1_2_3_4_5, integer_sequence_usize_0_1_2_3_4_5_6_7,
-};
 use crate::src::copies::lib::tuple::{
-    get_0_07b0, get_0_326d, get_0_44dc, get_0_466e, get_0_6155, get_0_6bef, get_0_6d15, get_0_6fcf, get_0_84ef,
-    get_0_AllocationType_3bb9, get_0_BinOp_09d5, get_0_BinOp_9090, get_0_BinOp_df3b, get_0_Block_ptr_2738,
-    get_0_Block_ptr_Block_ptr_BranchHint_1094, get_0_Block_ptr_bool_1094, get_0_CheckForNull_SharedFlag,
-    get_0_Conversion_LazyDeoptOnThrow_1094, get_0_CreateArgumentsType_i32_1094,
-    get_0_JSPrimitiveKind_FeedbackSource_1094, get_0_Kind_0fec, get_0_Kind_361a, get_0_Kind_71c8, get_0_Kind_835b,
-    get_0_Kind_AllocationType_1094, get_0_Kind_InputAssumptions_1094, get_0_Kind_RegisterRepresentation_1094,
-    get_0_Kind_ae92, get_0_Kind_array_u8_16_1094, get_0_Kind_c91d, get_0_Kind_e405, get_0_Kind_e9a5,
-    get_0_Kind_u8_u8_1094, get_0_Mode_Kind_LaneKind_u8_i32_1094, get_0_NameRef_d128, get_0_NumericKind_d096,
-    get_0_OpEffects_bool, get_0_SharedFlag_bool_1094, get_0_ValueType_TrapId, get_0_ValueType_e6aa,
-    get_0_Vector_Case_7d0f, get_0_b177, get_0_bool_TrapId, get_0_c727, get_0_dc54, get_0_de85, get_0_ea36,
-    get_0_i32_b11c, get_0_i32_i32_bool_1094, get_0_u16_RegisterRepresentation_1094, get_0_usize_NameRef_6f16,
-    get_1_08fb, get_1_1a04, get_1_262f, get_1_5f99, get_1_702b, get_1_8777, get_1_8fe3, get_1_9c24,
-    get_1_AllocationType_5131, get_1_BinOp_8d76, get_1_BinOp_c06d, get_1_BinOp_c2c1, get_1_Block_ptr_93c3,
-    get_1_Block_ptr_Block_ptr_BranchHint_1094, get_1_Block_ptr_bool_1094, get_1_CheckForNull_SharedFlag,
-    get_1_Conversion_LazyDeoptOnThrow_1094, get_1_CreateArgumentsType_i32_1094,
-    get_1_JSPrimitiveKind_FeedbackSource_1094, get_1_Kind_19db, get_1_Kind_8518, get_1_Kind_8c7b, get_1_Kind_9d93,
-    get_1_Kind_AllocationType_1094, get_1_Kind_InputAssumptions_1094, get_1_Kind_RegisterRepresentation_1094,
-    get_1_Kind_a792, get_1_Kind_array_u8_16_1094, get_1_Kind_cace, get_1_Kind_cad4, get_1_Kind_f3e3,
-    get_1_Kind_u8_u8_1094, get_1_Mode_Kind_LaneKind_u8_i32_1094, get_1_NameRef_8a72, get_1_NumericKind_3fa5,
-    get_1_OpEffects_bool, get_1_SharedFlag_bool_1094, get_1_ValueType_2306, get_1_ValueType_TrapId,
-    get_1_Vector_Case_e207, get_1_b558, get_1_bbca, get_1_bool_TrapId, get_1_cffb, get_1_db98, get_1_e0cd, get_1_f9fc,
-    get_1_i32_e4fa, get_1_i32_i32_bool_1094, get_1_u16_RegisterRepresentation_1094, get_1_usize_NameRef_da92,
-    get_2_20fd, get_2_2960, get_2_3636, get_2_3828, get_2_3ebe, get_2_4ba6, get_2_9324, get_2_95ed, get_2_BinOp_17c1,
-    get_2_BinOp_8cd7, get_2_BinOp_be68, get_2_Block_ptr_5076, get_2_Block_ptr_Block_ptr_BranchHint_1094,
-    get_2_Kind_26ce, get_2_Kind_4d93, get_2_Kind_4e05, get_2_Kind_7823, get_2_Kind_b5cd, get_2_Kind_c932,
-    get_2_Kind_cc4b, get_2_Kind_e693, get_2_Kind_u8_u8_1094, get_2_Mode_Kind_LaneKind_u8_i32_1094, get_2_NameRef_e327,
-    get_2_ValueType_576a, get_2_Vector_Case_6247, get_2_b143, get_2_c2a7, get_2_d7e5, get_2_i32_746a,
-    get_2_i32_i32_bool_1094, get_2_usize_NameRef_0a77, get_3_2ccd, get_3_3592, get_3_88a2, get_3_9c36,
-    get_3_BinOp_2b1d, get_3_BinOp_396f, get_3_BinOp_f278, get_3_Kind_1bcf, get_3_Kind_3fee, get_3_Kind_6c9b,
-    get_3_Kind_7f01, get_3_Mode_Kind_LaneKind_u8_i32_1094, get_3_NameRef_a056, get_3_ValueType_351d, get_3_bb41,
-    get_3_usize_NameRef_95e8, get_4_BinOp_5d70, get_4_BinOp_ab34, get_4_Kind_732c, get_4_Kind_efd2,
-    get_4_Mode_Kind_LaneKind_u8_i32_1094, get_4_NameRef_211a, get_4_ValueType_114d, get_4_cd13, get_4_f5dd,
-    get_4_usize_NameRef_298c, get_5_0213, get_5_BinOp_2904, get_5_Kind_0f77, get_5_d9d6, get_6_Kind_b8a2, get_6_fc88,
-    get_7_Kind_d8fe,
+    get_t_0_load_op_kind, get_t_1_load_op_kind, get_t_2_load_op_kind, get_t_3_load_op_kind, get_t_4_load_op_kind,
+    get_t_5_load_op_kind, get_t_6_load_op_kind, get_t_7_load_op_kind,
 };
+use crate::src::copies::lib::utility::{IntegerSequenceUsize1, IntegerSequenceUsize1_6_5};
 use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::Object_Conversion;
+use crate::src::objects::objects::ObjectConversion;
 use crate::src::roots::roots::RootIndex;
 use crate::src::sandbox::code_entrypoint_tag::CodeEntrypointTag;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
@@ -131,252 +102,613 @@ use crate::src::zone::zone_compact_set::ZoneCompactSet;
 pub unsafe fn fast_hash_combine() -> usize { 0 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize(acc: usize, value: usize) -> usize {
+pub unsafe fn fast_hash_combine_with_acc(acc: usize, value: usize) -> usize {
     17usize.wrapping_mul(acc).wrapping_add(value)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_fast_hash_0e7e9<T> {
+pub struct fast_hash<T> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type fast_hash_SharedFlag = turboshaft_fast_hash_0e7e9<StrongAlias<SharedFlagTag, bool>>;
+pub type FastHashCallDescriptorFlag = fast_hash<Flags<CallDescriptorFlag, u32>>;
 
-pub type fast_hash_LazyDeoptOnThrow = turboshaft_fast_hash_0e7e9<StrongAlias<LazyDeoptOnThrowTag, bool>>;
+pub type FastHashCheckMapsFlags = fast_hash<Flags<CheckMapsFlag, u8>>;
 
-pub type fast_hash_V_Word32 = turboshaft_fast_hash_0e7e9<V<WordWithBits<32>>>;
+pub type FastHashSharedFlag = fast_hash<StrongAlias<SharedFlagTag, bool>>;
 
-impl turboshaft_fast_hash_0e7e9<bool> {
+pub type FastHashLazyDeoptOnThrow = fast_hash<StrongAlias<LazyDeoptOnThrowTag, bool>>;
+
+pub type FastHashWord32 = fast_hash<V<WordWithBits<32>>>;
+
+impl<T: Copy> fast_hash<T> {
     #[inline]
-    pub unsafe fn call_bool_ref(self, v: bool) -> usize { rt::zeroed!(hash<bool>).call_bool_ref(v) }
+    pub unsafe fn call(self, v: T) -> usize
+    where
+        T: HashValue,
+    {
+        rt::zeroed::<hash<T>>().call(v)
+    }
 
     #[inline]
-    pub unsafe fn call_CheckForNull_ref(self, v: CheckForNull) -> usize { v as usize }
+    pub unsafe fn call_2<U: Copy>(self, v: T) -> usize
+    where
+        T: HashValue_2<U>,
+    {
+        rt::zeroed::<hash<T>>().call_2::<U>(v)
+    }
 
     #[inline]
-    pub unsafe fn turboshaft_call_Kind_ref_const_ab0b1(self, v: ArraySetOp_Kind) -> usize { v as usize }
+    pub unsafe fn call_6(self, v: *const T) -> usize
+    where
+        T: common_operator::HashValue_2,
+    {
+        rt::zeroed::<hash<T>>().call_6(v)
+    }
 
     #[inline]
-    pub unsafe fn call_Mode_ref(self, v: Simd128LaneMemoryOp_Mode) -> usize { v as usize }
+    pub unsafe fn call_7(self, v: *const T) -> usize
+    where
+        *const T: common_operator::HashValue,
+    {
+        rt::zeroed::<hash<T>>().call_4(v)
+    }
+
+    #[inline]
+    pub unsafe fn call_8(self, v: *const T) -> usize { rt::zeroed::<hash<T>>().call_7(v) }
 }
 
-impl<T: Copy> turboshaft_fast_hash_0e7e9<*const T> {
+impl fast_hash<i32> {
     #[inline]
-    pub unsafe fn turboshaft_call_T_const_c0fcb(self, v: *const T) -> usize {
-        rt::zeroed::<hash<*const T>>().base_call_T_const_3fd89(v)
+    pub unsafe fn call_i32(self, v: i32) -> usize { rt::zeroed!(hash<i32>).call_i32(v) }
+
+    #[inline]
+    pub unsafe fn call_trap_id(self, v: TrapId) -> usize { v as usize }
+}
+
+impl fast_hash<u8> {
+    #[inline]
+    pub unsafe fn call_u8(self, v: u8) -> usize { rt::zeroed!(hash<u8>).call_u8(v) }
+
+    #[inline]
+    pub unsafe fn call_atomic_memory_order(self, v: AtomicMemoryOrder) -> usize { v as usize }
+}
+
+impl<T: Copy, U: Copy> fast_hash<Flags<T, U>> {
+    #[inline]
+    pub unsafe fn call_3(self, v: Flags<T, U>) -> usize
+    where
+        Flags<T, U>: flags::HashValue,
+    {
+        rt::zeroed::<hash<Flags<T, U>>>().call_5(v)
     }
 }
 
-impl turboshaft_fast_hash_0e7e9<i32> {
+impl<T: Copy> fast_hash<StrongAlias<T, bool>> {
     #[inline]
-    pub unsafe fn call_i32_ref(self, v: i32) -> usize { rt::zeroed!(hash<i32>).call_i32_ref(v) }
-}
-
-impl turboshaft_fast_hash_0e7e9<u8> {
-    #[inline]
-    pub unsafe fn call_u8_ref(self, v: u8) -> usize { rt::zeroed!(hash<u8>).call_u8_ref(v) }
-}
-
-impl turboshaft_fast_hash_0e7e9<u32> {
-    #[inline]
-    pub unsafe fn call_u32_ref(self, v: u32) -> usize { rt::zeroed!(hash<u32>).call_u32_ref(v) }
-}
-
-impl turboshaft_fast_hash_0e7e9<usize> {
-    #[inline]
-    pub unsafe fn call_usize_ref(self, v: usize) -> usize { rt::zeroed!(hash<usize>).call_usize_ref(v) }
-
-    #[inline]
-    pub unsafe fn call_CodeEntrypointTag_ref(self, v: CodeEntrypointTag) -> usize { v }
-}
-
-impl turboshaft_fast_hash_0e7e9<u16> {
-    #[inline]
-    pub unsafe fn call_u16_ref(self, v: u16) -> usize { rt::zeroed!(hash<u16>).call_u16_ref(v) }
-}
-
-impl turboshaft_fast_hash_0e7e9<Flags<u32>> {
-    #[inline]
-    pub unsafe fn call_Flags_Flag_u32_ref(self, v: Flags<u32>) -> usize {
-        rt::zeroed!(hash<Flags<u32>>).call_Flags_Flag_u32_ref(v)
+    pub unsafe fn call_4(self, v: *const StrongAlias<T, bool>) -> usize {
+        rt::zeroed::<hash<StrongAlias<T, bool>>>().call_3::<T, bool>(v)
     }
 }
 
-impl turboshaft_fast_hash_0e7e9<Flags<u8>> {
+impl fast_hash<AbortReason> {
     #[inline]
-    pub unsafe fn call_CheckMapsFlags_ref(self, v: Flags<u8>) -> usize {
-        rt::zeroed!(hash<Flags<u8>>).base_call_T_const_0829b(v)
+    pub unsafe fn call_abort_reason(self, v: AbortReason) -> usize { v as usize }
+}
+
+impl fast_hash<AllocationAlignment> {
+    #[inline]
+    pub unsafe fn call_allocation_alignment(self, v: AllocationAlignment) -> usize { v as usize }
+}
+
+impl fast_hash<AllocationType> {
+    #[inline]
+    pub unsafe fn call_allocation_type(self, v: AllocationType) -> usize { v as usize }
+}
+
+impl fast_hash<BranchHint> {
+    #[inline]
+    pub unsafe fn call_branch_hint(self, v: BranchHint) -> usize { v as usize }
+}
+
+impl fast_hash<usize> {
+    #[inline]
+    pub unsafe fn call_code_entrypoint_tag(self, v: CodeEntrypointTag) -> usize { v }
+}
+
+impl fast_hash<ConvertReceiverMode> {
+    #[inline]
+    pub unsafe fn call_convert_receiver_mode(self, v: ConvertReceiverMode) -> usize { v as usize }
+}
+
+impl fast_hash<CreateArgumentsType> {
+    #[inline]
+    pub unsafe fn call_create_arguments_type(self, v: CreateArgumentsType) -> usize { v as usize }
+}
+
+impl fast_hash<ElementsKind> {
+    #[inline]
+    pub unsafe fn call_elements_kind(self, v: ElementsKind) -> usize { v as usize }
+}
+
+impl fast_hash<u32> {
+    #[inline]
+    pub unsafe fn call_5(self, v: u32) -> usize { v as usize }
+}
+
+impl fast_hash<ObjectConversion> {
+    #[inline]
+    pub unsafe fn call_object_conversion(self, v: ObjectConversion) -> usize { v as usize }
+}
+
+impl fast_hash<RootIndex> {
+    #[inline]
+    pub unsafe fn call_root_index(self, v: RootIndex) -> usize { v as usize }
+}
+
+impl fast_hash<u16> {
+    #[inline]
+    pub unsafe fn call_trusted_pointer_tag(self, v: TrustedPointerTag) -> usize { v as usize }
+}
+
+impl fast_hash<CallDescriptorKind> {
+    #[inline]
+    pub unsafe fn call_call_descriptor_kind(self, v: CallDescriptorKind) -> usize { v as usize }
+}
+
+impl fast_hash<CheckForMinusZeroMode> {
+    #[inline]
+    pub unsafe fn call_check_for_minus_zero_mode(self, v: CheckForMinusZeroMode) -> usize { v as usize }
+}
+
+impl fast_hash<CheckForNull> {
+    #[inline]
+    pub unsafe fn call_check_for_null(self, v: CheckForNull) -> usize { v as usize }
+}
+
+impl fast_hash<GrowFastElementsMode> {
+    #[inline]
+    pub unsafe fn call_grow_fast_elements_mode(self, v: GrowFastElementsMode) -> usize { v as usize }
+}
+
+impl fast_hash<MemoryAccessKind> {
+    #[inline]
+    pub unsafe fn call_memory_access_kind(self, v: MemoryAccessKind) -> usize { v as usize }
+}
+
+impl fast_hash<StackCheckKind> {
+    #[inline]
+    pub unsafe fn call_stack_check_kind(self, v: StackCheckKind) -> usize { v as usize }
+}
+
+impl fast_hash<WriteBarrierKind> {
+    #[inline]
+    pub unsafe fn call_write_barrier_kind(self, v: WriteBarrierKind) -> usize { v as usize }
+}
+
+impl fast_hash<ArgumentsLengthOpKind> {
+    #[inline]
+    pub unsafe fn call_arguments_length_op_kind(self, v: ArgumentsLengthOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<ArraySetOpKind> {
+    #[inline]
+    pub unsafe fn call_array_set_op_kind(self, v: ArraySetOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<AtomicRMWOpBinOp> {
+    #[inline]
+    pub unsafe fn call_bin_op(self, v: AtomicRMWOpBinOp) -> usize { v as usize }
+}
+
+impl fast_hash<AtomicWord32PairOpKind> {
+    #[inline]
+    pub unsafe fn call_atomic_word32_pair_op_kind(self, v: AtomicWord32PairOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<BigIntBinopOpKind> {
+    #[inline]
+    pub unsafe fn call_bigint_binop_op_kind(self, v: BigIntBinopOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<BigIntComparisonOpKind> {
+    #[inline]
+    pub unsafe fn call_bigint_comparison_op_kind(self, v: BigIntComparisonOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<BigIntUnaryOpKind> {
+    #[inline]
+    pub unsafe fn call_bigint_unary_op_kind(self, v: BigIntUnaryOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<ChangeOpAssumption> {
+    #[inline]
+    pub unsafe fn call_change_op_assumption(self, v: ChangeOpAssumption) -> usize { v as usize }
+}
+
+impl fast_hash<ChangeOpKind> {
+    #[inline]
+    pub unsafe fn call_change_op_kind(self, v: ChangeOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<ChangeOrDeoptOpKind> {
+    #[inline]
+    pub unsafe fn call_change_or_deopt_op_kind(self, v: ChangeOrDeoptOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<ComparisonOpKind> {
+    #[inline]
+    pub unsafe fn call_comparison_op_kind(self, v: ComparisonOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<ConvertJSPrimitiveToUntaggedOpInputAssumptions> {
+    #[inline]
+    pub unsafe fn call_input_assumptions(self, v: ConvertJSPrimitiveToUntaggedOpInputAssumptions) -> usize {
+        v as usize
     }
 }
 
-impl<T: Copy> turboshaft_fast_hash_0e7e9<StrongAlias<T, bool>> {
+impl fast_hash<ConvertJSPrimitiveToUntaggedOpUntaggedKind> {
     #[inline]
-    pub unsafe fn turboshaft_call_T_const_a120b(self, v: *const StrongAlias<T, bool>) -> usize {
-        rt::zeroed::<hash<StrongAlias<T, bool>>>().base_call_T_const_b084d(v)
+    pub unsafe fn call_untagged_kind(self, v: ConvertJSPrimitiveToUntaggedOpUntaggedKind) -> usize { v as usize }
+}
+
+impl fast_hash<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind> {
+    #[inline]
+    pub unsafe fn call_js_primitive_kind(self, v: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind) -> usize {
+        v as usize
     }
 }
 
-impl turboshaft_fast_hash_0e7e9<u8> {
+impl fast_hash<ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind> {
     #[inline]
-    pub unsafe fn turboshaft_call_T_const_820f9(self, v: u8) -> usize { v as usize }
+    pub unsafe fn call_untagged_kind(self, v: ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind) -> usize { v as usize }
 }
 
-impl turboshaft_fast_hash_0e7e9<BytecodeOffset> {
+impl fast_hash<ConvertOpKind> {
     #[inline]
-    pub unsafe fn call_BytecodeOffset_ref(self, v: BytecodeOffset) -> usize {
-        rt::zeroed!(hash<BytecodeOffset>).call_BytecodeOffset_ref(v)
+    pub unsafe fn call_convert_op_kind(self, v: ConvertOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<ConvertUntaggedToJSPrimitiveOpInputInterpretation> {
+    #[inline]
+    pub unsafe fn call_input_interpretation(self, v: ConvertUntaggedToJSPrimitiveOpInputInterpretation) -> usize {
+        v as usize
     }
 }
 
-impl turboshaft_fast_hash_0e7e9<u32> {
+impl fast_hash<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind> {
     #[inline]
-    pub unsafe fn turboshaft_call_T_const_b6171(self, v: u32) -> usize { v as usize }
+    pub unsafe fn call_js_primitive_kind(self, v: ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind) -> usize { v as usize }
 }
 
-impl turboshaft_fast_hash_0e7e9<i32> {
+impl fast_hash<ConvertWordToSmiOrDeoptOpInputInterpretation> {
     #[inline]
-    pub unsafe fn turboshaft_call_T_const_e6855(self, v: i32) -> usize { v as usize }
-}
-
-impl turboshaft_fast_hash_0e7e9<u16> {
-    #[inline]
-    pub unsafe fn turboshaft_call_T_const_498d9(self, v: u16) -> usize { v as usize }
-}
-
-impl turboshaft_fast_hash_0e7e9<TagRange> {
-    #[inline]
-    pub unsafe fn turboshaft_call_T_const_cfe97(self, v: TagRange) -> usize {
-        rt::zeroed!(hash<TagRange>).base_call_T_const_11a49(v)
+    pub unsafe fn call_input_interpretation(self, v: ConvertWordToSmiOrDeoptOpInputInterpretation) -> usize {
+        v as usize
     }
 }
 
-impl turboshaft_fast_hash_0e7e9<ZoneCompactSet<MapRef>> {
+impl fast_hash<DoubleArrayMinMaxOpKind> {
     #[inline]
-    pub unsafe fn call_ZoneCompactSet_MapRef_ref(self, v: ZoneCompactSet<MapRef>) -> usize {
-        rt::zeroed!(hash<ZoneCompactSet<MapRef>>).call_ZoneCompactSet_MapRef_ref(v)
+    pub unsafe fn call_double_array_min_max_op_kind(self, v: DoubleArrayMinMaxOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<FindOrderedHashEntryOpKind> {
+    #[inline]
+    pub unsafe fn call_find_ordered_hash_entry_op_kind(self, v: FindOrderedHashEntryOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<FloatBinopOpKind> {
+    #[inline]
+    pub unsafe fn call_float_binop_op_kind(self, v: FloatBinopOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<FloatRepresentation> {
+    #[inline]
+    pub unsafe fn call_float_representation(self, v: FloatRepresentation) -> usize {
+        rt::zeroed!(hash<FloatRepresentation>).call_float_representation(v)
     }
 }
 
-impl turboshaft_fast_hash_0e7e9<ElementsTransition> {
+impl fast_hash<FloatUnaryOpKind> {
     #[inline]
-    pub unsafe fn call_ElementsTransition_ref(self, v: *const ElementsTransition) -> usize {
-        rt::zeroed!(hash<ElementsTransition>).call_ElementsTransition_ref(v)
+    pub unsafe fn call_float_unary_op_kind(self, v: FloatUnaryOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<FrameConstantOpKind> {
+    #[inline]
+    pub unsafe fn call_frame_constant_op_kind(self, v: FrameConstantOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<GenericBinopOpKind> {
+    #[inline]
+    pub unsafe fn call_generic_binop_op_kind(self, v: GenericBinopOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<GenericUnopOpKind> {
+    #[inline]
+    pub unsafe fn call_generic_unop_op_kind(self, v: GenericUnopOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<JSStackCheckOpKind> {
+    #[inline]
+    pub unsafe fn call_js_stack_check_op_kind(self, v: JSStackCheckOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<NewArrayOpKind> {
+    #[inline]
+    pub unsafe fn call_new_array_op_kind(self, v: NewArrayOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<NumericKind> {
+    #[inline]
+    pub unsafe fn call_numeric_kind(self, v: NumericKind) -> usize { v as usize }
+}
+
+impl fast_hash<ObjectIsOpInputAssumptions> {
+    #[inline]
+    pub unsafe fn call_input_assumptions(self, v: ObjectIsOpInputAssumptions) -> usize { v as usize }
+}
+
+impl fast_hash<ObjectIsOpKind> {
+    #[inline]
+    pub unsafe fn call_object_is_op_kind(self, v: ObjectIsOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Opcode> {
+    #[inline]
+    pub unsafe fn call_opcode(self, v: Opcode) -> usize { v as usize }
+}
+
+impl fast_hash<OverflowCheckedBinopOpKind> {
+    #[inline]
+    pub unsafe fn call_overflow_checked_binop_op_kind(self, v: OverflowCheckedBinopOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<OverflowCheckedUnaryOpKind> {
+    #[inline]
+    pub unsafe fn call_overflow_checked_unary_op_kind(self, v: OverflowCheckedUnaryOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<RegisterRepresentation> {
+    #[inline]
+    pub unsafe fn call_register_representation(self, v: RegisterRepresentation) -> usize {
+        rt::zeroed!(hash<RegisterRepresentation>).call_register_representation(v)
     }
 }
 
-impl turboshaft_fast_hash_0e7e9<ElementsTransitionWithMultipleSources> {
+impl fast_hash<SameValueOpMode> {
     #[inline]
-    pub unsafe fn call_ElementsTransitionWithMultipleSources_ref(
+    pub unsafe fn call_same_value_op_mode(self, v: SameValueOpMode) -> usize { v as usize }
+}
+
+impl fast_hash<SelectOpImplementation> {
+    #[inline]
+    pub unsafe fn call_select_op_implementation(self, v: SelectOpImplementation) -> usize { v as usize }
+}
+
+impl fast_hash<ShiftOpKind> {
+    #[inline]
+    pub unsafe fn call_shift_op_kind(self, v: ShiftOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128BinopOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_binop_op_kind(self, v: Simd128BinopOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128ExtractLaneOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_extract_lane_op_kind(self, v: Simd128ExtractLaneOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<LaneKind> {
+    #[inline]
+    pub unsafe fn call_lane_kind(self, v: LaneKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128LaneMemoryOpMode> {
+    #[inline]
+    pub unsafe fn call_simd128_lane_memory_op_mode(self, v: Simd128LaneMemoryOpMode) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128LoadPairDeinterleaveOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_load_pair_deinterleave_op_kind(self, v: Simd128LoadPairDeinterleaveOpKind) -> usize {
+        v as usize
+    }
+}
+
+impl fast_hash<Simd128LoadTransformOpTransformKind> {
+    #[inline]
+    pub unsafe fn call_transform_kind(self, v: Simd128LoadTransformOpTransformKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128ReduceOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_reduce_op_kind(self, v: Simd128ReduceOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128ReplaceLaneOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_replace_lane_op_kind(self, v: Simd128ReplaceLaneOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128ShiftOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_shift_op_kind(self, v: Simd128ShiftOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128ShuffleOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_shuffle_op_kind(self, v: Simd128ShuffleOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128SplatOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_splat_op_kind(self, v: Simd128SplatOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128TernaryOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_ternary_op_kind(self, v: Simd128TernaryOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128TestOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_test_op_kind(self, v: Simd128TestOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd128UnaryOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_unary_op_kind(self, v: Simd128UnaryOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd256BinopOpKind> {
+    #[inline]
+    pub unsafe fn call_simd256_binop_op_kind(self, v: Simd256BinopOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd256LoadTransformOpTransformKind> {
+    #[inline]
+    pub unsafe fn call_transform_kind(self, v: Simd256LoadTransformOpTransformKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd256ShiftOpKind> {
+    #[inline]
+    pub unsafe fn call_simd256_shift_op_kind(self, v: Simd256ShiftOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd256SplatOpKind> {
+    #[inline]
+    pub unsafe fn call_simd256_splat_op_kind(self, v: Simd256SplatOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd256TernaryOpKind> {
+    #[inline]
+    pub unsafe fn call_simd256_ternary_op_kind(self, v: Simd256TernaryOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd256UnaryOpKind> {
+    #[inline]
+    pub unsafe fn call_simd256_unary_op_kind(self, v: Simd256UnaryOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Simd256UnpackOpKind> {
+    #[inline]
+    pub unsafe fn call_simd256_unpack_op_kind(self, v: Simd256UnpackOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<StringAtOpKind> {
+    #[inline]
+    pub unsafe fn call_string_at_op_kind(self, v: StringAtOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<StringComparisonOpKind> {
+    #[inline]
+    pub unsafe fn call_string_comparison_op_kind(self, v: StringComparisonOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<StringToCaseIntlOpKind> {
+    #[inline]
+    pub unsafe fn call_string_to_case_intl_op_kind(self, v: StringToCaseIntlOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<StructSetOpKind> {
+    #[inline]
+    pub unsafe fn call_struct_set_op_kind(self, v: StructSetOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<TaggedBitcastOpKind> {
+    #[inline]
+    pub unsafe fn call_tagged_bitcast_op_kind(self, v: TaggedBitcastOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<TransitionAndStoreArrayElementOpKind> {
+    #[inline]
+    pub unsafe fn call_transition_and_store_array_element_op_kind(
         self,
-        v: *const ElementsTransitionWithMultipleSources,
+        v: TransitionAndStoreArrayElementOpKind,
     ) -> usize {
-        rt::zeroed!(hash<ElementsTransitionWithMultipleSources>).call_ElementsTransitionWithMultipleSources_ref(v)
+        v as usize
     }
 }
 
-impl turboshaft_fast_hash_0e7e9<FeedbackSource> {
+impl fast_hash<TruncateJSPrimitiveToUntaggedOpInputAssumptions> {
     #[inline]
-    pub unsafe fn call_FeedbackSource_ref(self, v: *const FeedbackSource) -> usize {
-        rt::zeroed!(hash<FeedbackSource>).call_FeedbackSource_ref(v)
+    pub unsafe fn call_input_assumptions(self, v: TruncateJSPrimitiveToUntaggedOpInputAssumptions) -> usize {
+        v as usize
     }
 }
 
-impl<T: Copy> turboshaft_fast_hash_0e7e9<T> {
+impl fast_hash<TruncateJSPrimitiveToUntaggedOpUntaggedKind> {
     #[inline]
-    pub unsafe fn turboshaft_call_T_const_dffb1(self, v: *const T) -> usize {
-        rt::zeroed::<hash<T>>().base_call_T_const_21f4f(v)
+    pub unsafe fn call_untagged_kind(self, v: TruncateJSPrimitiveToUntaggedOpUntaggedKind) -> usize { v as usize }
+}
+
+impl fast_hash<TryChangeOpKind> {
+    #[inline]
+    pub unsafe fn call_try_change_op_kind(self, v: TryChangeOpKind) -> usize { v as usize }
+}
+
+impl FastHashWord32 {
+    #[inline]
+    pub unsafe fn call_word32(self, v: V<WordWithBits<32>>) -> usize { rt::zeroed!(HashWord32).call_word32(v) }
+}
+
+impl fast_hash<Word32PairBinopOpKind> {
+    #[inline]
+    pub unsafe fn call_word32_pair_binop_op_kind(self, v: Word32PairBinopOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Word64AddSub128BinopOpKind> {
+    #[inline]
+    pub unsafe fn call_word64_add_sub128_binop_op_kind(self, v: Word64AddSub128BinopOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<Word64MulWideOpKind> {
+    #[inline]
+    pub unsafe fn call_word64_mul_wide_op_kind(self, v: Word64MulWideOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<WordBinopDeoptOnOverflowOpKind> {
+    #[inline]
+    pub unsafe fn call_word_binop_deopt_on_overflow_op_kind(self, v: WordBinopDeoptOnOverflowOpKind) -> usize {
+        v as usize
     }
 }
 
-impl turboshaft_fast_hash_0e7e9<WasmTypeCheckConfig> {
+impl fast_hash<WordBinopOpKind> {
     #[inline]
-    pub unsafe fn call_WasmTypeCheckConfig_ref(self, v: *const WasmTypeCheckConfig) -> usize {
-        rt::zeroed!(hash<WasmTypeCheckConfig>).call_WasmTypeCheckConfig_ref(v)
+    pub unsafe fn call_word_binop_op_kind(self, v: WordBinopOpKind) -> usize { v as usize }
+}
+
+impl fast_hash<WordRepresentation> {
+    #[inline]
+    pub unsafe fn call_word_representation(self, v: WordRepresentation) -> usize {
+        rt::zeroed!(hash<WordRepresentation>).call_word_representation(v)
     }
 }
 
-impl turboshaft_fast_hash_0e7e9<*mut Block> {
+impl fast_hash<WordUnaryOpKind> {
     #[inline]
-    pub unsafe fn call_Block_ptr_ref(self, v: *mut Block) -> usize {
-        rt::zeroed!(hash<*mut Block>).base_call_T_const_2e019(v)
-    }
-}
-
-impl turboshaft_fast_hash_0e7e9<FloatRepresentation> {
-    #[inline]
-    pub unsafe fn call_FloatRepresentation_ref(self, v: FloatRepresentation) -> usize {
-        rt::zeroed!(hash<FloatRepresentation>).call_FloatRepresentation_ref(v)
-    }
-}
-
-impl turboshaft_fast_hash_0e7e9<LoadOp_Kind> {
-    #[inline]
-    pub unsafe fn turboshaft_call_Kind_ref_const_0bab7(self, v: LoadOp_Kind) -> usize {
-        rt::zeroed!(hash<LoadOp_Kind>).call_Kind_ref(v)
-    }
-}
-
-impl turboshaft_fast_hash_0e7e9<MemoryRepresentation> {
-    #[inline]
-    pub unsafe fn call_MemoryRepresentation_ref(self, v: MemoryRepresentation) -> usize {
-        rt::zeroed!(hash<MemoryRepresentation>).call_MemoryRepresentation_ref(v)
-    }
-}
-
-impl turboshaft_fast_hash_0e7e9<OpEffects> {
-    #[inline]
-    pub unsafe fn call_OpEffects_ref(self, v: OpEffects) -> usize { rt::zeroed!(hash<OpEffects>).call_OpEffects_ref(v) }
-}
-
-impl turboshaft_fast_hash_0e7e9<RegisterRepresentation> {
-    #[inline]
-    pub unsafe fn call_RegisterRepresentation_ref(self, v: RegisterRepresentation) -> usize {
-        rt::zeroed!(hash<RegisterRepresentation>).call_RegisterRepresentation_ref(v)
-    }
-}
-
-impl fast_hash_V_Word32 {
-    #[inline]
-    pub unsafe fn call_V_Word32_ref(self, v: V<WordWithBits<32>>) -> usize {
-        rt::zeroed!(hash_V_Word32).call_V_Word32_ref(v)
-    }
-}
-
-impl turboshaft_fast_hash_0e7e9<WordRepresentation> {
-    #[inline]
-    pub unsafe fn call_WordRepresentation_ref(self, v: WordRepresentation) -> usize {
-        rt::zeroed!(hash<WordRepresentation>).call_WordRepresentation_ref(v)
-    }
-}
-
-impl turboshaft_fast_hash_0e7e9<ModuleTypeIndex> {
-    #[inline]
-    pub unsafe fn call_ModuleTypeIndex_ref(self, v: ModuleTypeIndex) -> usize {
-        rt::zeroed!(hash<ModuleTypeIndex>).call_ModuleTypeIndex_ref(v)
-    }
-}
-
-impl turboshaft_fast_hash_0e7e9<ValueType> {
-    #[inline]
-    pub unsafe fn call_ValueType_ref(self, v: ValueType) -> usize { rt::zeroed!(hash<ValueType>).call_ValueType_ref(v) }
+    pub unsafe fn call_word_unary_op_kind(self, v: WordUnaryOpKind) -> usize { v as usize }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct fast_hash_optional_AtomicMemoryOrder {
+pub struct FastHashAtomicMemoryOrder {
     pub _empty: u8,
 }
 
-impl fast_hash_optional_AtomicMemoryOrder {
+impl FastHashAtomicMemoryOrder {
     #[inline]
-    pub unsafe fn call(self, v: *const __Cr_optional_15d95<u8>) -> usize {
-        if (*v).base.base.base.base.base.__Cr_has_value_const_bef97() {
-            (rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>)
-                .turboshaft_call_T_const_820f9(*__Cr_optional_15d95::<u8>::__Cr_op_deref_const_d5249(v))
-                << 1)
-                .wrapping_add(1)
+    pub unsafe fn call(self, v: *const optional<u8>) -> usize {
+        if (*v).base.base.base.base.base.has_value() {
+            (rt::zeroed!(fast_hash<u8>).call_atomic_memory_order(*optional::<u8>::deref(v)) << 1).wrapping_add(1)
         } else {
             0
         }
@@ -385,3669 +717,3640 @@ impl fast_hash_optional_AtomicMemoryOrder {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_fast_hash_fb89b<T> {
+pub struct FastHashTuple<T> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type fast_hash_tuple_Handle_FeedbackCell = turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<Handle<FeedbackCell>>>;
+pub type FastHashBool = FastHashTuple<tuple_2<bool, TrapId>>;
 
-pub type fast_hash_tuple_ZoneCompactSet_MapRef = turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<ZoneCompactSet<MapRef>>>;
+pub type FastHashTSCallDescriptorPtrTuple = FastHashTuple<tuple_2<*const TSCallDescriptor, OpEffects>>;
 
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_ae173> {
+pub type FastHashStructType = FastHashTuple<tuple_2<*const StructType, ModuleTypeIndex>>;
+
+pub type FastHashU16 = FastHashTuple<tuple_2<u16, RegisterRepresentation>>;
+
+pub type FastHashAllocationType = FastHashTuple<tuple_2<AllocationType, AllocationAlignment>>;
+
+pub type FastHashCreateArgumentsType = FastHashTuple<tuple_2<CreateArgumentsType, i32>>;
+
+pub type FastHashFeedbackCellHandleTuple = FastHashTuple<tuple<Handle<FeedbackCell>>>;
+
+pub type FastHashMapRef = FastHashTuple<tuple<ZoneCompactSet<MapRef>>>;
+
+pub type FastHashGrowFastElementsMode = FastHashTuple<tuple_2<GrowFastElementsMode, FeedbackSource>>;
+
+pub type FastHashArgumentsLengthOpKind = FastHashTuple<tuple_2<ArgumentsLengthOpKind, i32>>;
+
+pub type FastHashAtomicWord32PairOpKind = FastHashTuple<tuple_2<AtomicWord32PairOpKind, i32>>;
+
+pub type FastHashBlock = FastHashTuple<tuple_2<*mut Block, bool>>;
+
+pub type FastHashComparisonOpKind = FastHashTuple<tuple_2<ComparisonOpKind, RegisterRepresentation>>;
+
+pub type FastHashUntaggedKind =
+    FastHashTuple<tuple_2<ConvertJSPrimitiveToUntaggedOpUntaggedKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions>>;
+
+pub type FastHashJSPrimitiveKind =
+    FastHashTuple<tuple_2<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, FeedbackSource>>;
+
+pub type FastHashConvertOpKind = FastHashTuple<tuple_2<ConvertOpKind, ConvertOpKind>>;
+
+pub type FastHashFloatBinopOpKind = FastHashTuple<tuple_2<FloatBinopOpKind, FloatRepresentation>>;
+
+pub type FastHashFloatUnaryOpKind = FastHashTuple<tuple_2<FloatUnaryOpKind, FloatRepresentation>>;
+
+pub type FastHashLoadOpKind = FastHashTuple<tuple_2<LoadOpKind, Simd128LoadPairDeinterleaveOpKind>>;
+
+pub type FastHashNewArrayOpKind = FastHashTuple<tuple_2<NewArrayOpKind, AllocationType>>;
+
+pub type FastHashNumericKind = FastHashTuple<tuple_2<NumericKind, FloatRepresentation>>;
+
+pub type FastHashObjectIsOpKind = FastHashTuple<tuple_2<ObjectIsOpKind, ObjectIsOpInputAssumptions>>;
+
+pub type FastHashOpEffects = FastHashTuple<tuple_2<OpEffects, bool>>;
+
+pub type FastHashOverflowCheckedBinopOpKind = FastHashTuple<tuple_2<OverflowCheckedBinopOpKind, WordRepresentation>>;
+
+pub type FastHashOverflowCheckedUnaryOpKind = FastHashTuple<tuple_2<OverflowCheckedUnaryOpKind, WordRepresentation>>;
+
+pub type FastHashShiftOpKind = FastHashTuple<tuple_2<ShiftOpKind, WordRepresentation>>;
+
+pub type FastHashSimd128ExtractLaneOpKind = FastHashTuple<tuple_2<Simd128ExtractLaneOpKind, u8>>;
+
+pub type FastHashSimd128ReplaceLaneOpKind = FastHashTuple<tuple_2<Simd128ReplaceLaneOpKind, u8>>;
+
+pub type FastHashUntaggedKind_2 = FastHashTuple<
+    tuple_2<TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToUntaggedOpInputAssumptions>,
+>;
+
+pub type FastHashWordBinopOpKind = FastHashTuple<tuple_2<WordBinopOpKind, WordRepresentation>>;
+
+pub type FastHashWordUnaryOpKind = FastHashTuple<tuple_2<WordUnaryOpKind, WordRepresentation>>;
+
+pub type FastHashValueType = FastHashTuple<tuple_2<ValueType, TrapId>>;
+
+impl FastHashTuple<tuple_5> {
     #[inline]
-    pub unsafe fn call_tuple_ref(self, v: __Cr_tuple_ae173) -> usize {
-        self.impl__tuple_ref(v, rt::zeroed!(__Cr_integer_sequence_b4991<usize>))
+    pub unsafe fn call_tuple_5(self, v: tuple_5) -> usize {
+        self.impl_usize_integer_sequence_tuple_3(v, rt::zeroed!(integer_sequence<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__tuple_ref(self, v: __Cr_tuple_ae173, p2: __Cr_integer_sequence_b4991<usize>) -> usize {
+    pub unsafe fn impl_usize_integer_sequence_tuple_3(self, v: tuple_5, p2: integer_sequence<usize>) -> usize {
         fast_hash_combine()
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_bool_TrapId> {
+impl FastHashBool {
     #[inline]
-    pub unsafe fn call_tuple_bool_TrapId_ref(self, v: *const tuple_bool_TrapId) -> usize {
-        self.impl__0_1_tuple_bool_TrapId_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_bool(self, v: *const tuple_2<bool, TrapId>) -> usize {
+        self.impl_bool(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_bool_TrapId_ref(
+    pub unsafe fn impl_bool(self, v: *const tuple_2<bool, TrapId>, p2: IntegerSequence0<usize>) -> usize {
+        fast_hash_combine_with_v_bool_trap_id(*get_t_0_tuple_2::<bool, TrapId>(v), *get_t_1_tuple_2::<bool, TrapId>(v))
+    }
+}
+
+impl<T: Copy> FastHashTuple<tuple<T>> {
+    #[inline]
+    pub unsafe fn call_tuple(self, v: *const tuple<T>) -> usize
+    where
+        T: HashValue,
+    {
+        self.impl__2(v, rt::zeroed!(IntegerSequenceUsize))
+    }
+
+    #[inline]
+    pub unsafe fn call_tuple_2<U: Copy>(self, v: *const tuple<T>) -> usize
+    where
+        T: HashValue_2<U>,
+    {
+        self.impl__3::<U>(v, rt::zeroed!(IntegerSequenceUsize))
+    }
+
+    #[inline]
+    pub unsafe fn call(self, v: *const tuple<T>) -> usize
+    where
+        T: FastHashCombine<T>,
+    {
+        self.impl_(v, rt::zeroed!(IntegerSequenceUsize))
+    }
+
+    #[inline]
+    pub unsafe fn call_tuple_3(self, v: *const tuple<T>) -> usize
+    where
+        *const T: FastHashCombine<T>,
+    {
+        self.impl__4(v, rt::zeroed!(IntegerSequenceUsize))
+    }
+
+    #[inline]
+    pub unsafe fn call_tuple_6(self, v: *const tuple<T>) -> usize
+    where
+        T: common_operator::HashValue_2,
+    {
+        self.impl__6(v, rt::zeroed!(IntegerSequenceUsize))
+    }
+
+    #[inline]
+    pub unsafe fn call_tuple_7(self, v: *const tuple<T>) -> usize
+    where
+        *const T: common_operator::HashValue,
+    {
+        self.impl__7(v, rt::zeroed!(IntegerSequenceUsize))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl__2(self, v: *const tuple<T>, p2: IntegerSequenceUsize) -> usize
+    where
+        T: HashValue,
+    {
+        fast_hash_combine_with_v::<T>(*get_t::<T>(v))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl__3<U: Copy>(self, v: *const tuple<T>, p2: IntegerSequenceUsize) -> usize
+    where
+        T: HashValue_2<U>,
+    {
+        fast_hash_combine_with_v_2::<T, U>(*get_t::<T>(v))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_(self, v: *const tuple<T>, p2: IntegerSequenceUsize) -> usize
+    where
+        T: FastHashCombine<T>,
+    {
+        <T as FastHashCombine<T>>::fast_hash_combine(*get_t::<T>(v))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl__4(self, v: *const tuple<T>, p2: IntegerSequenceUsize) -> usize
+    where
+        *const T: FastHashCombine<T>,
+    {
+        <*const T as FastHashCombine<T>>::fast_hash_combine(get_t::<T>(v))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl__6(self, v: *const tuple<T>, p2: IntegerSequenceUsize) -> usize
+    where
+        T: common_operator::HashValue_2,
+    {
+        fast_hash_combine_with_v_4::<T>(get_t::<T>(v))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl__7(self, v: *const tuple<T>, p2: IntegerSequenceUsize) -> usize
+    where
+        *const T: common_operator::HashValue,
+    {
+        fast_hash_combine_with_v_5::<T>(get_t::<T>(v))
+    }
+}
+
+impl FastHashTuple<TupleRegisterRepresentationFastApiCallParameters> {
+    #[inline]
+    pub unsafe fn call_fast_api_call_parameters(
         self,
-        v: *const tuple_bool_TrapId,
-        p2: __Cr_integer_sequence_9525d<usize>,
+        v: *const TupleRegisterRepresentationFastApiCallParameters,
     ) -> usize {
-        fast_hash_combine_bool_TrapId(*get_0_bool_TrapId(v), *get_1_bool_TrapId(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<bool>> {
-    #[inline]
-    pub unsafe fn call_tuple_bool_ref(self, v: *const __Cr_tuple_39ed7<bool>) -> usize {
-        self.impl__0_tuple_bool_ref(v, rt::zeroed!(integer_sequence_usize_0))
+        self.impl_register_representation(v, rt::zeroed!(integer_sequence_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_tuple_bool_ref(
+    pub unsafe fn impl_register_representation(
         self,
-        v: *const __Cr_tuple_39ed7<bool>,
-        p2: integer_sequence_usize_0,
+        v: *const TupleRegisterRepresentationFastApiCallParameters,
+        p2: integer_sequence_2<usize>,
     ) -> usize {
-        fast_hash_combine_bool(*__Cr_get_T_1094_2d401::<bool>(v))
-    }
-}
-
-impl<T: Copy> turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<*const T>> {
-    #[inline]
-    pub unsafe fn turboshaft_call_T_const_e8377(self, v: *const __Cr_tuple_39ed7<*const T>) -> usize {
-        self.turboshaft_impl__T_integer_sequence_usize_0_const_64_6a415(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn turboshaft_impl__T_integer_sequence_usize_0_const_64_6a415(
-        self,
-        v: *const __Cr_tuple_39ed7<*const T>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        turboshaft_fast_hash_combine_T_71_668eb::<T>(*__Cr_get_T_1094_2d401::<*const T>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_919a> {
-    #[inline]
-    pub unsafe fn call_tuple_919a_ref(self, v: *const tuple_919a) -> usize {
-        self.impl__0_1_2_tuple_919a_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_919a_ref(
-        self,
-        v: *const tuple_919a,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_50fc(*get_0_44dc(v), *get_1_5f99(v), get_2_b143(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_0317> {
-    #[inline]
-    pub unsafe fn call_tuple_0317_ref(self, v: *const tuple_0317) -> usize {
-        self.impl__0_1(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1(self, v: *const tuple_0317, p2: __Cr_integer_sequence_9525d<usize>) -> usize {
-        fast_hash_combine_f8e1(*get_0_dc54(v), *get_1_db98(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_c060> {
-    #[inline]
-    pub unsafe fn call_tuple_c060_ref(self, v: *const tuple_c060) -> usize {
-        self.impl__0_1_2_3(v, rt::zeroed!(__Cr_integer_sequence_6d1a1<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_3(self, v: *const tuple_c060, p2: __Cr_integer_sequence_6d1a1<usize>) -> usize {
-        fast_hash_combine_a3ad(*get_0_84ef(v), *get_1_9c24(v), get_2_2960(v), get_3_9c36(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_3f4e> {
-    #[inline]
-    pub unsafe fn call_tuple_3f4e_ref(self, v: *const tuple_3f4e) -> usize {
-        self.impl__0_1_2_3_4_5(v, rt::zeroed!(integer_sequence_usize_0_1_2_3_4_5))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_4_5(self, v: *const tuple_3f4e, p2: integer_sequence_usize_0_1_2_3_4_5) -> usize {
-        fast_hash_combine_cb02(
-            get_0_de85(v),
-            get_1_f9fc(v),
-            *get_2_c2a7(v),
-            *get_3_88a2(v),
-            *get_4_f5dd(v),
-            get_5_0213(v),
+        fast_hash_combine_with_v_fast_api_call_parameters_ptr(
+            *get_t_0_2::<*const FastApiCallParameters, RegisterRepresentation, StrongAlias<LazyDeoptOnThrowTag, bool>>(
+                v,
+            ),
+            *get_t_1::<*const FastApiCallParameters, RegisterRepresentation, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+            get_t_2_2::<*const FastApiCallParameters, RegisterRepresentation, StrongAlias<LazyDeoptOnThrowTag, bool>>(
+                v,
+            ),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_a1a0> {
+impl<T: Copy, U: Copy> FastHashTuple<tuple_2<T, U>> {
     #[inline]
-    pub unsafe fn call_tuple_a1a0_ref(self, v: *const tuple_a1a0) -> usize {
-        self.impl__0_1_2_3_4_5_6(v, rt::zeroed!(__Cr_integer_sequence_67d9b<usize>))
+    pub unsafe fn call_ptr_tuple<V: Copy>(self, v: *const tuple_2<T, U>) -> usize
+    where
+        U: HashValue,
+        T: HashValue_2<V>,
+    {
+        self.impl_usize_integer_sequence_ptr_tuple::<V>(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline]
+    pub unsafe fn call_tuple_4(self, v: *const tuple_2<T, U>) -> usize
+    where
+        U: FastHashCombine<U>,
+        T: HashValue,
+    {
+        self.impl_usize_integer_sequence_tuple(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline]
+    pub unsafe fn call_tuple_8(self, v: *const tuple_2<T, U>) -> usize
+    where
+        *const T: FastHashCombine_3<U>,
+    {
+        self.impl_usize_integer_sequence_tuple_2(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_4_5_6(self, v: *const tuple_a1a0, p2: __Cr_integer_sequence_67d9b<usize>) -> usize {
-        fast_hash_combine_bf26(
-            get_0_6d15(v),
-            get_1_702b(v),
-            *get_2_95ed(v),
-            *get_3_2ccd(v),
-            get_4_cd13(v),
-            *get_5_d9d6(v),
-            *get_6_fc88(v),
+    pub unsafe fn impl_usize_integer_sequence_ptr_tuple<V: Copy>(
+        self,
+        v: *const tuple_2<T, U>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize
+    where
+        U: HashValue,
+        T: HashValue_2<V>,
+    {
+        fast_hash_combine_with_v_ptr::<T, U, V>(*get_t_0_tuple_2::<T, U>(v), *get_t_1_tuple_2::<T, U>(v))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_usize_integer_sequence_tuple(self, v: *const tuple_2<T, U>, p2: IntegerSequence0<usize>) -> usize
+    where
+        U: FastHashCombine<U>,
+        T: HashValue,
+    {
+        fast_hash_combine_with_v_10::<T, U, U>(*get_t_0_tuple_2::<T, U>(v), *get_t_1_tuple_2::<T, U>(v))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_usize_integer_sequence_tuple_2(
+        self,
+        v: *const tuple_2<T, U>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize
+    where
+        *const T: FastHashCombine_3<U>,
+    {
+        <*const T as FastHashCombine_3<U>>::fast_hash_combine(get_t_0_tuple_2::<T, U>(v), get_t_1_tuple_2::<T, U>(v))
+    }
+}
+
+impl FastHashTuple<TupleBoolArrayType> {
+    #[inline]
+    pub unsafe fn call_array_type(self, v: *const TupleBoolArrayType) -> usize {
+        self.impl_array_type(v, rt::zeroed!(IntegerSequence0_2<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_array_type(self, v: *const TupleBoolArrayType, p2: IntegerSequence0_2<usize>) -> usize {
+        fast_hash_combine_with_v_array_type_ptr(
+            *get_t_0_tuple::<*const ArrayType, bool, optional<u8>, StrongAlias<SharedFlagTag, bool>>(v),
+            *get_t_1_tuple::<*const ArrayType, bool, optional<u8>, StrongAlias<SharedFlagTag, bool>>(v),
+            get_t_2_tuple::<*const ArrayType, bool, optional<u8>, StrongAlias<SharedFlagTag, bool>>(v),
+            get_t_3::<*const ArrayType, bool, optional<u8>, StrongAlias<SharedFlagTag, bool>>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_d707> {
+impl FastHashTuple<TupleModuleTypeIndexBool> {
     #[inline]
-    pub unsafe fn call_tuple_d707_ref(self, v: *const tuple_d707) -> usize {
-        self.impl__0_1_tuple_d707_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_struct_type(self, v: *const TupleModuleTypeIndexBool) -> usize {
+        self.impl_struct_type(v, rt::zeroed!(IntegerSequenceUsize1))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_d707_ref(
-        self,
-        v: *const tuple_d707,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_7fcf(*get_0_ea36(v), *get_1_bbca(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_i32_i32_bool> {
-    #[inline]
-    pub unsafe fn call_tuple_i32_i32_bool_ref(self, v: *const tuple_i32_i32_bool) -> usize {
-        self.impl__0_1_2_tuple_i32_i32_bool_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_i32_i32_bool_ref(
-        self,
-        v: *const tuple_i32_i32_bool,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_i32_i32_bool(
-            get_0_i32_i32_bool_1094(v),
-            *get_1_i32_i32_bool_1094(v),
-            *get_2_i32_i32_bool_1094(v),
+    pub unsafe fn impl_struct_type(self, v: *const TupleModuleTypeIndexBool, p2: IntegerSequenceUsize1) -> usize {
+        fast_hash_combine_with_v_7::<
+            *const StructType,
+            *const ModuleTypeIndex,
+            i32,
+            bool,
+            CheckForNull,
+            *const optional<u8>,
+            ModuleTypeIndex,
+            bool,
+            optional<u8>,
+            ModuleTypeIndex,
+            StructType,
+        >(
+            get_t_0_4::<*const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>>(v),
+            get_t_1_3::<*const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>>(v),
+            *get_t_2_4::<*const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>>(v),
+            *get_t_3_2::<*const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>>(v),
+            *get_t_4_tuple::<*const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>>(v),
+            get_t_5::<*const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_i32_5ef2> {
+impl FastHashTuple<TupleModuleTypeIndexCheckForNull> {
     #[inline]
-    pub unsafe fn call_tuple_i32_5ef2_ref(self, v: *const tuple_i32_5ef2) -> usize {
-        self.impl__0_1_2_tuple_i32_5ef2_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
+    pub unsafe fn call_struct_type(self, v: *const TupleModuleTypeIndexCheckForNull) -> usize {
+        self.impl_6(v, rt::zeroed!(IntegerSequence0_2_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_i32_5ef2_ref(
-        self,
-        v: *const tuple_i32_5ef2,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_i32_5754(get_0_i32_b11c(v), get_1_i32_e4fa(v), *get_2_i32_746a(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<i32>> {
-    #[inline]
-    pub unsafe fn call_tuple_i32_ref(self, v: *const __Cr_tuple_39ed7<i32>) -> usize {
-        self.impl__0_tuple_i32_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline]
-    pub unsafe fn call_tuple_TrapId_ref(self, v: *const __Cr_tuple_39ed7<i32>) -> usize {
-        self.impl__0_tuple_TrapId_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_i32_ref(self, v: *const __Cr_tuple_39ed7<i32>, p2: integer_sequence_usize_0) -> usize {
-        fast_hash_combine_i32(*__Cr_get_T_1094_2d401::<i32>(v))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_TrapId_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<i32>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        fast_hash_combine_TrapId(*__Cr_get_T_1094_2d401::<TrapId>(v))
-    }
-}
-
-impl<const N: usize> turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<__Cr_array_b7f31<u8, N>>> {
-    #[inline]
-    pub unsafe fn turboshaft_call_T_const_c9d3d(self, v: *const __Cr_tuple_39ed7<__Cr_array_b7f31<u8, N>>) -> usize {
-        self.turboshaft_impl__T_integer_sequence_usize_0_const_64_41621(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn turboshaft_impl__T_integer_sequence_usize_0_const_64_41621(
-        self,
-        v: *const __Cr_tuple_39ed7<__Cr_array_b7f31<u8, N>>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        turboshaft_fast_hash_combine_T_71_7c6d7::<N>(__Cr_get_T_1094_2d401::<__Cr_array_b7f31<u8, N>>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<u8>> {
-    #[inline]
-    pub unsafe fn call_tuple_u8_ref(self, v: *const __Cr_tuple_39ed7<u8>) -> usize {
-        self.impl__0(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0(self, v: *const __Cr_tuple_39ed7<u8>, p2: integer_sequence_usize_0) -> usize {
-        fast_hash_combine_u8(*__Cr_get_T_1094_2d401::<u8>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<u32>> {
-    #[inline]
-    pub unsafe fn call_tuple_u32_ref(self, v: *const __Cr_tuple_39ed7<u32>) -> usize {
-        self.impl__0_tuple_u32_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_u32_ref(self, v: *const __Cr_tuple_39ed7<u32>, p2: integer_sequence_usize_0) -> usize {
-        fast_hash_combine_u32(*__Cr_get_T_1094_2d401::<u32>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_usize_NameRef_d430> {
-    #[inline]
-    pub unsafe fn call_tuple_usize_NameRef_d430_ref(self, v: *const tuple_usize_NameRef_d430) -> usize {
-        self.impl__0_1_2_3_4_tuple_usize_NameRef_d430_ref(v, rt::zeroed!(__Cr_integer_sequence_092f5<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_4_tuple_usize_NameRef_d430_ref(
-        self,
-        v: *const tuple_usize_NameRef_d430,
-        p2: __Cr_integer_sequence_092f5<usize>,
-    ) -> usize {
-        fast_hash_combine_usize_NameRef_b85b(
-            get_0_usize_NameRef_6f16(v),
-            get_1_usize_NameRef_da92(v),
-            get_2_usize_NameRef_0a77(v),
-            *get_3_usize_NameRef_95e8(v),
-            get_4_usize_NameRef_298c(v),
+    pub unsafe fn impl_6(self, v: *const TupleModuleTypeIndexCheckForNull, p2: IntegerSequence0_2_2<usize>) -> usize {
+        fast_hash_combine_with_v_struct_type_ptr_i32(
+            get_t_0_i32::<
+                *const StructType,
+                ModuleTypeIndex,
+                CheckForNull,
+                optional<u8>,
+                WriteBarrierKind,
+                StructSetOpKind,
+            >(v),
+            get_t_1_i32::<
+                *const StructType,
+                ModuleTypeIndex,
+                CheckForNull,
+                optional<u8>,
+                WriteBarrierKind,
+                StructSetOpKind,
+            >(v),
+            *get_t_2_i32::<
+                *const StructType,
+                ModuleTypeIndex,
+                CheckForNull,
+                optional<u8>,
+                WriteBarrierKind,
+                StructSetOpKind,
+            >(v),
+            *get_t_3_tuple::<
+                *const StructType,
+                ModuleTypeIndex,
+                CheckForNull,
+                optional<u8>,
+                WriteBarrierKind,
+                StructSetOpKind,
+            >(v),
+            get_t_4_i32::<
+                *const StructType,
+                ModuleTypeIndex,
+                CheckForNull,
+                optional<u8>,
+                WriteBarrierKind,
+                StructSetOpKind,
+            >(v),
+            *get_t_5_tuple_2::<
+                *const StructType,
+                ModuleTypeIndex,
+                CheckForNull,
+                optional<u8>,
+                WriteBarrierKind,
+                StructSetOpKind,
+            >(v),
+            *get_t_6_i32::<
+                *const StructType,
+                ModuleTypeIndex,
+                CheckForNull,
+                optional<u8>,
+                WriteBarrierKind,
+                StructSetOpKind,
+            >(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<usize>> {
+impl FastHashStructType {
     #[inline]
-    pub unsafe fn call_tuple_usize_ref(self, v: *const __Cr_tuple_39ed7<usize>) -> usize {
-        self.impl__0_tuple_usize_ref(v, rt::zeroed!(integer_sequence_usize_0))
+    pub unsafe fn call_struct_type(self, v: *const tuple_2<*const StructType, ModuleTypeIndex>) -> usize {
+        self.impl_struct_type(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_tuple_usize_ref(
+    pub unsafe fn impl_struct_type(
         self,
-        v: *const __Cr_tuple_39ed7<usize>,
-        p2: integer_sequence_usize_0,
+        v: *const tuple_2<*const StructType, ModuleTypeIndex>,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        *__Cr_get_T_1094_2d401::<usize>(v)
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_u16_RegisterRepresentation> {
-    #[inline]
-    pub unsafe fn call_tuple_u16_RegisterRepresentation_ref(self, v: *const tuple_u16_RegisterRepresentation) -> usize {
-        self.impl__0_1_tuple_u16_RegisterRepresentation_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_u16_RegisterRepresentation_ref(
-        self,
-        v: *const tuple_u16_RegisterRepresentation,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_u16_RegisterRepresentation(
-            *get_0_u16_RegisterRepresentation_1094(v),
-            *get_1_u16_RegisterRepresentation_1094(v),
+        fast_hash_combine_with_v_struct_type_ptr_struct_type(
+            *get_t_0_tuple_2::<*const StructType, ModuleTypeIndex>(v),
+            *get_t_1_tuple_2::<*const StructType, ModuleTypeIndex>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_SharedFlag_bool> {
+impl FastHashTuple<TupleI32Bool> {
     #[inline]
-    pub unsafe fn call_tuple_SharedFlag_bool_ref(self, v: *const tuple_SharedFlag_bool) -> usize {
-        self.impl__0_1_tuple_SharedFlag_bool_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_i32(self, v: *const TupleI32Bool) -> usize {
+        self.impl_i32(v, rt::zeroed!(integer_sequence_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_SharedFlag_bool_ref(
-        self,
-        v: *const tuple_SharedFlag_bool,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_SharedFlag_bool(get_0_SharedFlag_bool_1094(v), *get_1_SharedFlag_bool_1094(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_LazyDeoptOnThrow> {
-    #[inline]
-    pub unsafe fn call_tuple_LazyDeoptOnThrow_ref(self, v: *const tuple_LazyDeoptOnThrow) -> usize {
-        self.impl__0_tuple_LazyDeoptOnThrow_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_LazyDeoptOnThrow_ref(
-        self,
-        v: *const tuple_LazyDeoptOnThrow,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        turboshaft_fast_hash_combine_T_71_8109b::<LazyDeoptOnThrowTag>(__Cr_get_T_1094_2d401::<
-            StrongAlias<LazyDeoptOnThrowTag, bool>,
-        >(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Vector_Case_Block_ptr_BranchHint> {
-    #[inline]
-    pub unsafe fn call_tuple_Vector_Case_Block_ptr_BranchHint_ref(
-        self,
-        v: *const tuple_Vector_Case_Block_ptr_BranchHint,
-    ) -> usize {
-        self.impl__0_1_2_tuple_Vector_Case_Block_ptr_BranchHint_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_Vector_Case_Block_ptr_BranchHint_ref(
-        self,
-        v: *const tuple_Vector_Case_Block_ptr_BranchHint,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_Vector_Case_Block_ptr_BranchHint(
-            get_0_Vector_Case_7d0f(v),
-            *get_1_Vector_Case_e207(v),
-            *get_2_Vector_Case_6247(v),
+    pub unsafe fn impl_i32(self, v: *const TupleI32Bool, p2: integer_sequence_2<usize>) -> usize {
+        fast_hash_combine_with_v_i32_i32_bool(
+            get_t_0_2::<i32, i32, bool>(v),
+            *get_t_1::<i32, i32, bool>(v),
+            *get_t_2_2::<i32, i32, bool>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<u8>> {
+impl FastHashTuple<TupleRegisterRepresentationI32> {
     #[inline]
-    pub unsafe fn turboshaft_call_T_const_32345(self, v: *const __Cr_tuple_39ed7<u8>) -> usize {
-        self.turboshaft_impl__T_integer_sequence_usize_0_const_64_1d867(v, rt::zeroed!(integer_sequence_usize_0))
+    pub unsafe fn call_i32(self, v: *const TupleRegisterRepresentationI32) -> usize {
+        self.impl_register_representation(v, rt::zeroed!(integer_sequence_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn turboshaft_impl__T_integer_sequence_usize_0_const_64_1d867(
+    pub unsafe fn impl_register_representation(
         self,
-        v: *const __Cr_tuple_39ed7<u8>,
-        p2: integer_sequence_usize_0,
+        v: *const TupleRegisterRepresentationI32,
+        p2: integer_sequence_2<usize>,
     ) -> usize {
-        turboshaft_fast_hash_combine_T_71_efc47(*__Cr_get_T_1094_2d401::<u8>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_AllocationType_c697> {
-    #[inline]
-    pub unsafe fn call_tuple_AllocationType_c697_ref(self, v: *const tuple_AllocationType_c697) -> usize {
-        self.impl__0_1_tuple_AllocationType_c697_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_AllocationType_c697_ref(
-        self,
-        v: *const tuple_AllocationType_c697,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_T_T_71(*get_0_AllocationType_3bb9(v), *get_1_AllocationType_5131(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<u32>> {
-    #[inline]
-    pub unsafe fn turboshaft_call_T_const_c0faf(self, v: *const __Cr_tuple_39ed7<u32>) -> usize {
-        self.turboshaft_impl__T_integer_sequence_usize_0_const_64_8a2c1(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn turboshaft_impl__T_integer_sequence_usize_0_const_64_8a2c1(
-        self,
-        v: *const __Cr_tuple_39ed7<u32>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        turboshaft_fast_hash_combine_T_71_8402d(*__Cr_get_T_1094_2d401::<u32>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_CreateArgumentsType_i32> {
-    #[inline]
-    pub unsafe fn call_tuple_CreateArgumentsType_i32_ref(self, v: *const tuple_CreateArgumentsType_i32) -> usize {
-        self.impl__0_1_tuple_CreateArgumentsType_i32_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_CreateArgumentsType_i32_ref(
-        self,
-        v: *const tuple_CreateArgumentsType_i32,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_T_i32_ref_71(get_0_CreateArgumentsType_i32_1094(v), *get_1_CreateArgumentsType_i32_1094(v))
-    }
-}
-
-impl fast_hash_tuple_Handle_FeedbackCell {
-    #[inline]
-    pub unsafe fn call_tuple_Handle_FeedbackCell_ref(self, v: *const __Cr_tuple_39ed7<Handle<FeedbackCell>>) -> usize {
-        self.impl__0_tuple_Handle_FeedbackCell_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_Handle_FeedbackCell_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<Handle<FeedbackCell>>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        fast_hash_combine_Handle_FeedbackCell(*__Cr_get_T_1094_2d401::<Handle<FeedbackCell>>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Conversion_LazyDeoptOnThrow> {
-    #[inline]
-    pub unsafe fn call_tuple_Conversion_LazyDeoptOnThrow_ref(
-        self,
-        v: *const tuple_Conversion_LazyDeoptOnThrow,
-    ) -> usize {
-        self.impl__0_1_tuple_Conversion_LazyDeoptOnThrow_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_Conversion_LazyDeoptOnThrow_ref(
-        self,
-        v: *const tuple_Conversion_LazyDeoptOnThrow,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_Conversion_LazyDeoptOnThrow(
-            *get_0_Conversion_LazyDeoptOnThrow_1094(v),
-            get_1_Conversion_LazyDeoptOnThrow_1094(v),
+        fast_hash_combine_with_v_i32_register_representation(
+            get_t_0_2::<i32, RegisterRepresentation, *const i8>(v),
+            get_t_1::<i32, RegisterRepresentation, *const i8>(v),
+            *get_t_2_2::<i32, RegisterRepresentation, *const i8>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<u16>> {
+impl FastHashTuple<TupleNameRef> {
     #[inline]
-    pub unsafe fn call_tuple_RootIndex_ref(self, v: *const __Cr_tuple_39ed7<u16>) -> usize {
-        self.impl__0_tuple_RootIndex_ref(v, rt::zeroed!(integer_sequence_usize_0))
+    pub unsafe fn call_usize(self, v: *const TupleNameRef) -> usize {
+        self.impl_tuple_2(v, rt::zeroed!(integer_sequence_3<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_tuple_RootIndex_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<u16>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        turboshaft_fast_hash_combine_T_71_48689(*__Cr_get_T_1094_2d401::<RootIndex>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<TagRange>> {
-    #[inline]
-    pub unsafe fn call_tuple_ExternalPointerTagRange_ref(self, v: *const __Cr_tuple_39ed7<TagRange>) -> usize {
-        self.impl__0_tuple_ExternalPointerTagRange_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_ExternalPointerTagRange_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<TagRange>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        fast_hash_combine_ExternalPointerTagRange(*__Cr_get_T_1094_2d401::<TagRange>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_28dc> {
-    #[inline]
-    pub unsafe fn call_tuple_28dc_ref(self, v: *const tuple_28dc) -> usize {
-        self.impl__0_1_2_tuple_28dc_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_28dc_ref(
-        self,
-        v: *const tuple_28dc,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_38ec(get_0_326d(v), get_1_cffb(v), get_2_3636(v))
-    }
-}
-
-impl fast_hash_tuple_ZoneCompactSet_MapRef {
-    #[inline]
-    pub unsafe fn call_tuple_ZoneCompactSet_MapRef_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<ZoneCompactSet<MapRef>>,
-    ) -> usize {
-        self.impl__0_tuple_ZoneCompactSet_MapRef_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_ZoneCompactSet_MapRef_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<ZoneCompactSet<MapRef>>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        fast_hash_combine_ZoneCompactSet_MapRef(*__Cr_get_T_1094_2d401::<ZoneCompactSet<MapRef>>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_CheckForNull_SharedFlag> {
-    #[inline]
-    pub unsafe fn call_tuple_CheckForNull_SharedFlag_ref(self, v: *const tuple_CheckForNull_SharedFlag) -> usize {
-        self.impl__0_1_tuple_CheckForNull_SharedFlag_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_CheckForNull_SharedFlag_ref(
-        self,
-        v: *const tuple_CheckForNull_SharedFlag,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_CheckForNull_SharedFlag(*get_0_CheckForNull_SharedFlag(v), get_1_CheckForNull_SharedFlag(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<ElementsTransition>> {
-    #[inline]
-    pub unsafe fn call_tuple_ElementsTransition_ref(self, v: *const __Cr_tuple_39ed7<ElementsTransition>) -> usize {
-        self.impl__0_tuple_ElementsTransition_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_ElementsTransition_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<ElementsTransition>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        fast_hash_combine_ElementsTransition(__Cr_get_T_1094_2d401::<ElementsTransition>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<ElementsTransitionWithMultipleSources>> {
-    #[inline]
-    pub unsafe fn call_tuple_0ef5_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<ElementsTransitionWithMultipleSources>,
-    ) -> usize {
-        self.impl__0_tuple_0ef5_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_0ef5_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<ElementsTransitionWithMultipleSources>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        fast_hash_combine_88ea(__Cr_get_T_1094_2d401::<ElementsTransitionWithMultipleSources>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<FeedbackSource>> {
-    #[inline]
-    pub unsafe fn call_tuple_FeedbackSource_ref(self, v: *const __Cr_tuple_39ed7<FeedbackSource>) -> usize {
-        self.impl__0_tuple_FeedbackSource_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_FeedbackSource_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<FeedbackSource>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        fast_hash_combine_FeedbackSource(__Cr_get_T_1094_2d401::<FeedbackSource>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_71b1> {
-    #[inline]
-    pub unsafe fn call_tuple_71b1_ref(self, v: *const tuple_71b1) -> usize {
-        self.impl__0_1_tuple_71b1_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_71b1_ref(
-        self,
-        v: *const tuple_71b1,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_T_FeedbackSource_ref_71(get_0_07b0(v), get_1_1a04(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_NameRef_98d9> {
-    #[inline]
-    pub unsafe fn call_tuple_NameRef_98d9_ref(self, v: *const tuple_NameRef_98d9) -> usize {
-        self.impl__0_1_2_3_4_tuple_NameRef_98d9_ref(v, rt::zeroed!(__Cr_integer_sequence_092f5<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_4_tuple_NameRef_98d9_ref(
-        self,
-        v: *const tuple_NameRef_98d9,
-        p2: __Cr_integer_sequence_092f5<usize>,
-    ) -> usize {
-        fast_hash_combine_NameRef_c876(
-            get_0_NameRef_d128(v),
-            get_1_NameRef_8a72(v),
-            get_2_NameRef_e327(v),
-            get_3_NameRef_a056(v),
-            get_4_NameRef_211a(v),
+    pub unsafe fn impl_tuple_2(self, v: *const TupleNameRef, p2: integer_sequence_3<usize>) -> usize {
+        fast_hash_combine_with_v_usize_bool(
+            get_t_0_8::<usize, NameRef, FeedbackSource, bool, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+            get_t_1_7::<usize, NameRef, FeedbackSource, bool, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+            get_t_2_8::<usize, NameRef, FeedbackSource, bool, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+            *get_t_3_tuple_2::<usize, NameRef, FeedbackSource, bool, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+            get_t_4::<usize, NameRef, FeedbackSource, bool, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<WasmTypeCheckConfig>> {
+impl FastHashTuple<tuple<usize>> {
     #[inline]
-    pub unsafe fn call_tuple_WasmTypeCheckConfig_ref(self, v: *const __Cr_tuple_39ed7<WasmTypeCheckConfig>) -> usize {
-        self.impl__0_tuple_WasmTypeCheckConfig_ref(v, rt::zeroed!(integer_sequence_usize_0))
+    pub unsafe fn call_usize(self, v: *const tuple<usize>) -> usize {
+        self.impl_usize(v, rt::zeroed!(IntegerSequenceUsize))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_tuple_WasmTypeCheckConfig_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<WasmTypeCheckConfig>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        fast_hash_combine_WasmTypeCheckConfig(__Cr_get_T_1094_2d401::<WasmTypeCheckConfig>(v))
-    }
+    pub unsafe fn impl_usize(self, v: *const tuple<usize>, p2: IntegerSequenceUsize) -> usize { *get_t::<usize>(v) }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Kind_i32> {
+impl FastHashTuple<TupleBoolSharedFlag> {
     #[inline]
-    pub unsafe fn call_tuple_Kind_i32_ref(self, v: *const tuple_Kind_i32) -> usize {
-        self.impl__tuple_Kind_i32_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_shared_flag(self, v: *const TupleBoolSharedFlag) -> usize {
+        self.impl_shared_flag_tag(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__tuple_Kind_i32_ref(
-        self,
-        v: *const tuple_Kind_i32,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_T_i32_ref_71(
-            __Cr_get_tuple_Kind_i32_ref_1094_7adef(v),
-            *__Cr_get_tuple_Kind_i32_ref_1094_ca7c3(v),
+    pub unsafe fn impl_shared_flag_tag(self, v: *const TupleBoolSharedFlag, p2: IntegerSequence0<usize>) -> usize {
+        fast_hash_combine_with_v_shared_flag_strong_alias_bool(
+            get_t_0_tuple_2::<StrongAlias<SharedFlagTag, bool>, bool>(v),
+            *get_t_1_tuple_2::<StrongAlias<SharedFlagTag, bool>, bool>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_BinOp_b903> {
+impl FastHashTuple<TupleBlockSwitchOpCase> {
     #[inline]
-    pub unsafe fn call_tuple_BinOp_b903_ref(self, v: *const tuple_BinOp_b903) -> usize {
-        self.impl__0_1_2_3_4_5_tuple_BinOp_b903_ref(v, rt::zeroed!(integer_sequence_usize_0_1_2_3_4_5))
+    pub unsafe fn call_switch_op_case(self, v: *const TupleBlockSwitchOpCase) -> usize {
+        self.impl_block(v, rt::zeroed!(integer_sequence_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_4_5_tuple_BinOp_b903_ref(
-        self,
-        v: *const tuple_BinOp_b903,
-        p2: integer_sequence_usize_0_1_2_3_4_5,
-    ) -> usize {
-        fast_hash_combine_BinOp_f331(
-            get_0_BinOp_09d5(v),
-            get_1_BinOp_8d76(v),
-            get_2_BinOp_17c1(v),
-            *get_3_BinOp_396f(v),
-            *get_4_BinOp_5d70(v),
-            *get_5_BinOp_2904(v),
+    pub unsafe fn impl_block(self, v: *const TupleBlockSwitchOpCase, p2: integer_sequence_2<usize>) -> usize {
+        fast_hash_combine_with_v_switch_op_case_vector(
+            get_t_0_2::<Vector<SwitchOpCase>, *mut Block, BranchHint>(v),
+            *get_t_1::<Vector<SwitchOpCase>, *mut Block, BranchHint>(v),
+            *get_t_2_2::<Vector<SwitchOpCase>, *mut Block, BranchHint>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_BinOp_5d39> {
+impl FastHashAllocationType {
     #[inline]
-    pub unsafe fn call_tuple_BinOp_5d39_ref(self, v: *const tuple_BinOp_5d39) -> usize {
-        self.impl__0_1_2_3_4_tuple_BinOp_5d39_ref(v, rt::zeroed!(__Cr_integer_sequence_092f5<usize>))
+    pub unsafe fn call_allocation_type(self, v: *const tuple_2<AllocationType, AllocationAlignment>) -> usize {
+        self.impl_allocation_type(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_4_tuple_BinOp_5d39_ref(
+    pub unsafe fn impl_allocation_type(
         self,
-        v: *const tuple_BinOp_5d39,
-        p2: __Cr_integer_sequence_092f5<usize>,
+        v: *const tuple_2<AllocationType, AllocationAlignment>,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        fast_hash_combine_BinOp_6478(
-            *get_0_BinOp_df3b(v),
-            *get_1_BinOp_c06d(v),
-            *get_2_BinOp_be68(v),
-            *get_3_BinOp_2b1d(v),
-            *get_4_BinOp_ab34(v),
+        fast_hash_combine_with_v_allocation_type_allocation_alignment(
+            *get_t_0_tuple_2::<AllocationType, AllocationAlignment>(v),
+            *get_t_1_tuple_2::<AllocationType, AllocationAlignment>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_BinOp_ValueType_f902> {
+impl FastHashTuple<tuple<u8>> {
     #[inline]
-    pub unsafe fn call_tuple_BinOp_ValueType_f902_ref(self, v: *const tuple_BinOp_ValueType_f902) -> usize {
-        self.impl__0_1_2_3_tuple_BinOp_ValueType_f902_ref(v, rt::zeroed!(__Cr_integer_sequence_6d1a1<usize>))
+    pub unsafe fn call_atomic_memory_order(self, v: *const tuple<u8>) -> usize {
+        self.impl_atomic_memory_order(v, rt::zeroed!(IntegerSequenceUsize))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_tuple_BinOp_ValueType_f902_ref(
+    pub unsafe fn impl_atomic_memory_order(self, v: *const tuple<u8>, p2: IntegerSequenceUsize) -> usize {
+        fast_hash_combine_with_v_atomic_memory_order(*get_t::<AtomicMemoryOrder>(v))
+    }
+}
+
+impl FastHashCreateArgumentsType {
+    #[inline]
+    pub unsafe fn call_create_arguments_type(self, v: *const tuple_2<CreateArgumentsType, i32>) -> usize {
+        self.impl_create_arguments_type(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_create_arguments_type(
         self,
-        v: *const tuple_BinOp_ValueType_f902,
-        p2: __Cr_integer_sequence_6d1a1<usize>,
+        v: *const tuple_2<CreateArgumentsType, i32>,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        fast_hash_combine_BinOp_ValueType_982c(
-            *get_0_BinOp_9090(v),
-            *get_1_BinOp_c2c1(v),
-            get_2_BinOp_8cd7(v),
-            *get_3_BinOp_f278(v),
+        fast_hash_combine_with_v_create_arguments_type(
+            get_t_0_tuple_2::<CreateArgumentsType, i32>(v),
+            *get_t_1_tuple_2::<CreateArgumentsType, i32>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Block_ptr_bool> {
+impl FastHashTuple<tuple<u32>> {
     #[inline]
-    pub unsafe fn call_tuple_Block_ptr_bool_ref(self, v: *const tuple_Block_ptr_bool) -> usize {
-        self.impl__0_1_tuple_Block_ptr_bool_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_tuple_5(self, v: *const tuple<u32>) -> usize {
+        self.impl__5(v, rt::zeroed!(IntegerSequenceUsize))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_Block_ptr_bool_ref(
-        self,
-        v: *const tuple_Block_ptr_bool,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_Block_ptr_bool(*get_0_Block_ptr_bool_1094(v), *get_1_Block_ptr_bool_1094(v))
+    pub unsafe fn impl__5(self, v: *const tuple<u32>, p2: IntegerSequenceUsize) -> usize {
+        fast_hash_combine_with_v_3(*get_t::<u32>(v))
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Block_ptr_3aa7> {
+impl FastHashTuple<TupleLazyDeoptOnThrowObjectConversion> {
     #[inline]
-    pub unsafe fn call_tuple_Block_ptr_3aa7_ref(self, v: *const tuple_Block_ptr_3aa7) -> usize {
-        self.impl__0_1_2_tuple_Block_ptr_3aa7_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
+    pub unsafe fn call_object_conversion(self, v: *const TupleLazyDeoptOnThrowObjectConversion) -> usize {
+        self.impl_lazy_deopt_on_throw_tag(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_Block_ptr_3aa7_ref(
+    pub unsafe fn impl_lazy_deopt_on_throw_tag(
         self,
-        v: *const tuple_Block_ptr_3aa7,
-        p2: __Cr_integer_sequence_b668b<usize>,
+        v: *const TupleLazyDeoptOnThrowObjectConversion,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        fast_hash_combine_Block_ptr_96e1(get_0_Block_ptr_2738(v), get_1_Block_ptr_93c3(v), *get_2_Block_ptr_5076(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Block_ptr_Block_ptr_BranchHint> {
-    #[inline]
-    pub unsafe fn call_tuple_Block_ptr_Block_ptr_BranchHint_ref(
-        self,
-        v: *const tuple_Block_ptr_Block_ptr_BranchHint,
-    ) -> usize {
-        self.impl__0_1_2_tuple_Block_ptr_Block_ptr_BranchHint_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_Block_ptr_Block_ptr_BranchHint_ref(
-        self,
-        v: *const tuple_Block_ptr_Block_ptr_BranchHint,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_Block_ptr_Block_ptr_BranchHint(
-            get_0_Block_ptr_Block_ptr_BranchHint_1094(v),
-            *get_1_Block_ptr_Block_ptr_BranchHint_1094(v),
-            *get_2_Block_ptr_Block_ptr_BranchHint_1094(v),
+        fast_hash_combine_with_v_object_conversion(
+            *get_t_0_tuple_2::<ObjectConversion, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+            get_t_1_tuple_2::<ObjectConversion, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Kind_Assumption_ca6c> {
+impl FastHashTuple<TupleCheckMapsFlags> {
     #[inline]
-    pub unsafe fn call_tuple_Kind_Assumption_ca6c_ref(self, v: *const tuple_Kind_Assumption_ca6c) -> usize {
-        self.impl__0_1_2_3_tuple_Kind_Assumption_ca6c_ref(v, rt::zeroed!(__Cr_integer_sequence_6d1a1<usize>))
+    pub unsafe fn call_map_ref(self, v: *const TupleCheckMapsFlags) -> usize {
+        self.impl_check_maps_flags(v, rt::zeroed!(integer_sequence_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_tuple_Kind_Assumption_ca6c_ref(
-        self,
-        v: *const tuple_Kind_Assumption_ca6c,
-        p2: __Cr_integer_sequence_6d1a1<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_Assumption_4877(
-            *get_0_Kind_c91d(v),
-            *get_1_Kind_cace(v),
-            *get_2_Kind_cc4b(v),
-            *get_3_Kind_7f01(v),
+    pub unsafe fn impl_check_maps_flags(self, v: *const TupleCheckMapsFlags, p2: integer_sequence_2<usize>) -> usize {
+        fast_hash_combine_with_v_map_ref_zone_compact_set(
+            get_t_0_2::<ZoneCompactSet<MapRef>, Flags<CheckMapsFlag, u8>, FeedbackSource>(v),
+            get_t_1::<ZoneCompactSet<MapRef>, Flags<CheckMapsFlag, u8>, FeedbackSource>(v),
+            get_t_2_2::<ZoneCompactSet<MapRef>, Flags<CheckMapsFlag, u8>, FeedbackSource>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Kind_587f> {
+impl FastHashTuple<TupleSharedFlagStrongAliasCheckForNull> {
     #[inline]
-    pub unsafe fn call_tuple_Kind_587f_ref(self, v: *const tuple_Kind_587f) -> usize {
-        self.impl__0_1_2_tuple_Kind_587f_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
+    pub unsafe fn call_check_for_null(self, v: *const TupleSharedFlagStrongAliasCheckForNull) -> usize {
+        self.impl_shared_flag_tag(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_Kind_587f_ref(
+    pub unsafe fn impl_shared_flag_tag(
         self,
-        v: *const tuple_Kind_587f,
-        p2: __Cr_integer_sequence_b668b<usize>,
+        v: *const TupleSharedFlagStrongAliasCheckForNull,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        fast_hash_combine_T_CheckForMinusZeroMode_ref_FeedbackSource_ref_(
-            get_0_Kind_71c8(v),
-            get_1_Kind_8c7b(v),
-            get_2_Kind_e693(v),
+        fast_hash_combine_with_v_check_for_null_2::<StrongAlias<SharedFlagTag, bool>>(
+            *get_t_0_tuple_2::<CheckForNull, StrongAlias<SharedFlagTag, bool>>(v),
+            get_t_1_tuple_2::<CheckForNull, StrongAlias<SharedFlagTag, bool>>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Kind_RegisterRepresentation> {
+impl FastHashTuple<TupleWeakHomomorphicFixedArrayRefBool> {
     #[inline]
-    pub unsafe fn call_tuple_Kind_RegisterRepresentation_ref(
-        self,
-        v: *const tuple_Kind_RegisterRepresentation,
-    ) -> usize {
-        self.impl__0_1_tuple_Kind_RegisterRepresentation_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_name_ref(self, v: *const TupleWeakHomomorphicFixedArrayRefBool) -> usize {
+        self.impl_tuple_2(v, rt::zeroed!(integer_sequence_3<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_Kind_RegisterRepresentation_ref(
+    pub unsafe fn impl_tuple_2(
         self,
-        v: *const tuple_Kind_RegisterRepresentation,
-        p2: __Cr_integer_sequence_9525d<usize>,
+        v: *const TupleWeakHomomorphicFixedArrayRefBool,
+        p2: integer_sequence_3<usize>,
     ) -> usize {
-        fast_hash_combine_T_RegisterRepresentation_ref_71(
-            *get_0_Kind_RegisterRepresentation_1094(v),
-            *get_1_Kind_RegisterRepresentation_1094(v),
+        fast_hash_combine_with_v_name_ref_weak_homomorphic_fixed_array_ref(
+            get_t_0_8::<NameRef, WeakHomomorphicFixedArrayRef, i32, bool, FeedbackSource>(v),
+            get_t_1_7::<NameRef, WeakHomomorphicFixedArrayRef, i32, bool, FeedbackSource>(v),
+            get_t_2_8::<NameRef, WeakHomomorphicFixedArrayRef, i32, bool, FeedbackSource>(v),
+            get_t_3_tuple_2::<NameRef, WeakHomomorphicFixedArrayRef, i32, bool, FeedbackSource>(v),
+            get_t_4::<NameRef, WeakHomomorphicFixedArrayRef, i32, bool, FeedbackSource>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_UntaggedKind_InputAssumptions> {
+impl FastHashTuple<tuple<i32>> {
     #[inline]
-    pub unsafe fn call_tuple_UntaggedKind_InputAssumptions_ref(
-        self,
-        v: *const tuple_UntaggedKind_InputAssumptions,
-    ) -> usize {
-        self.impl__tuple_UntaggedKind_InputAssumptions_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_trap_id(self, v: *const tuple<i32>) -> usize {
+        self.impl_trap_id(v, rt::zeroed!(IntegerSequenceUsize))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__tuple_UntaggedKind_InputAssumptions_ref(
+    pub unsafe fn impl_trap_id(self, v: *const tuple<i32>, p2: IntegerSequenceUsize) -> usize {
+        fast_hash_combine_with_v_trap_id(*get_t::<TrapId>(v))
+    }
+}
+
+impl FastHashArgumentsLengthOpKind {
+    #[inline]
+    pub unsafe fn call_arguments_length_op_kind(self, v: *const tuple_2<ArgumentsLengthOpKind, i32>) -> usize {
+        self.impl_arguments_length_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_arguments_length_op_kind(
         self,
-        v: *const tuple_UntaggedKind_InputAssumptions,
-        p2: __Cr_integer_sequence_9525d<usize>,
+        v: *const tuple_2<ArgumentsLengthOpKind, i32>,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        fast_hash_combine_T_T_71(
-            *__Cr_get_tuple_UntaggedKind_InputAssumptions_ref_1094_b5deb(v),
-            *__Cr_get_tuple_UntaggedKind_InputAssumptions_ref_1094_90cd7(v),
+        fast_hash_combine_with_v_arguments_length_op_kind(
+            get_t_0_tuple_2::<ArgumentsLengthOpKind, i32>(v),
+            *get_t_1_tuple_2::<ArgumentsLengthOpKind, i32>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_JSPrimitiveKind_FeedbackSource> {
+impl FastHashTuple<TupleStructTypePtr> {
     #[inline]
-    pub unsafe fn call_tuple_JSPrimitiveKind_FeedbackSource_ref(
-        self,
-        v: *const tuple_JSPrimitiveKind_FeedbackSource,
-    ) -> usize {
-        self.impl__0_1_tuple_JSPrimitiveKind_FeedbackSource_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_bin_op(self, v: *const TupleStructTypePtr) -> usize {
+        self.impl_bin_op_tuple(v, rt::zeroed!(IntegerSequenceUsize1))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_JSPrimitiveKind_FeedbackSource_ref(
-        self,
-        v: *const tuple_JSPrimitiveKind_FeedbackSource,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_T_FeedbackSource_ref_71(
-            get_0_JSPrimitiveKind_FeedbackSource_1094(v),
-            get_1_JSPrimitiveKind_FeedbackSource_1094(v),
+    pub unsafe fn impl_bin_op_tuple(self, v: *const TupleStructTypePtr, p2: IntegerSequenceUsize1) -> usize {
+        fast_hash_combine_with_v_bin_op_struct_type(
+            get_t_0_4::<AtomicRMWOpBinOp, *const StructType, ModuleTypeIndex, i32, CheckForNull, AtomicMemoryOrder>(v),
+            get_t_1_3::<AtomicRMWOpBinOp, *const StructType, ModuleTypeIndex, i32, CheckForNull, AtomicMemoryOrder>(v),
+            get_t_2_4::<AtomicRMWOpBinOp, *const StructType, ModuleTypeIndex, i32, CheckForNull, AtomicMemoryOrder>(v),
+            *get_t_3_2::<AtomicRMWOpBinOp, *const StructType, ModuleTypeIndex, i32, CheckForNull, AtomicMemoryOrder>(v),
+            *get_t_4_tuple::<AtomicRMWOpBinOp, *const StructType, ModuleTypeIndex, i32, CheckForNull, AtomicMemoryOrder>(
+                v,
+            ),
+            *get_t_5::<AtomicRMWOpBinOp, *const StructType, ModuleTypeIndex, i32, CheckForNull, AtomicMemoryOrder>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_JSPrimitiveKind_240d> {
+impl FastHashTuple<TupleRegisterRepresentationBinOp> {
     #[inline]
-    pub unsafe fn call_tuple_JSPrimitiveKind_240d_ref(self, v: *const tuple_JSPrimitiveKind_240d) -> usize {
-        self.impl__0_1_2_3_tuple_JSPrimitiveKind_240d_ref(v, rt::zeroed!(__Cr_integer_sequence_6d1a1<usize>))
+    pub unsafe fn call_bin_op(self, v: *const TupleRegisterRepresentationBinOp) -> usize {
+        self.impl_tuple_2(v, rt::zeroed!(integer_sequence_3<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_tuple_JSPrimitiveKind_240d_ref(
+    pub unsafe fn impl_tuple_2(
         self,
-        v: *const tuple_JSPrimitiveKind_240d,
-        p2: __Cr_integer_sequence_6d1a1<usize>,
+        v: *const TupleRegisterRepresentationBinOp,
+        p2: integer_sequence_3<usize>,
     ) -> usize {
-        fast_hash_combine_JSPrimitiveKind_0076(get_0_c727(v), get_1_8fe3(v), get_2_d7e5(v), get_3_3592(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_Kind_Kind_a4ecc> {
-    #[inline]
-    pub unsafe fn turboshaft_call_tuple_Kind_Kind_ref_const_cb3f2(self, v: *const __Cr_tuple_Kind_Kind_a4ecc) -> usize {
-        self.turboshaft_impl__0_1_tuple_Kind_Kind_ref_integer_sequence_usize_0_1__5bbe4(
-            v,
-            rt::zeroed!(__Cr_integer_sequence_9525d<usize>),
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn turboshaft_impl__0_1_tuple_Kind_Kind_ref_integer_sequence_usize_0_1__5bbe4(
-        self,
-        v: *const __Cr_tuple_Kind_Kind_a4ecc,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_T_T_71(
-            *__Cr_get_tuple_Kind_Kind_ref_1094_82bab::<ConvertOp_Kind>(v),
-            *__Cr_get_tuple_Kind_Kind_ref_1094_5c3b7::<ConvertOp_Kind>(v),
-        )
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_JSPrimitiveKind_e58c> {
-    #[inline]
-    pub unsafe fn call_tuple_JSPrimitiveKind_e58c_ref(self, v: *const tuple_JSPrimitiveKind_e58c) -> usize {
-        self.impl__0_1_2_3_tuple_JSPrimitiveKind_e58c_ref(v, rt::zeroed!(__Cr_integer_sequence_6d1a1<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_tuple_JSPrimitiveKind_e58c_ref(
-        self,
-        v: *const tuple_JSPrimitiveKind_e58c,
-        p2: __Cr_integer_sequence_6d1a1<usize>,
-    ) -> usize {
-        fast_hash_combine_JSPrimitiveKind_c0fa(*get_0_6bef(v), *get_1_262f(v), *get_2_4ba6(v), *get_3_bb41(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Kind_FloatRepresentation> {
-    #[inline]
-    pub unsafe fn call_tuple_Kind_FloatRepresentation_ref(self, v: *const tuple_Kind_FloatRepresentation) -> usize {
-        self.impl__tuple_Kind_FloatRepresentation_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__tuple_Kind_FloatRepresentation_ref(
-        self,
-        v: *const tuple_Kind_FloatRepresentation,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_T_FloatRepresentation_ref_71(
-            *__Cr_get_tuple_Kind_FloatRepresentation_ref_1094_8a647(v),
-            *__Cr_get_tuple_Kind_FloatRepresentation_ref_1094_bbfff(v),
+        fast_hash_combine_with_v_bin_op_register_representation(
+            *get_t_0_8::<
+                AtomicRMWOpBinOp,
+                RegisterRepresentation,
+                MemoryRepresentation,
+                MemoryAccessKind,
+                RegisterRepresentation,
+            >(v),
+            *get_t_1_7::<
+                AtomicRMWOpBinOp,
+                RegisterRepresentation,
+                MemoryRepresentation,
+                MemoryAccessKind,
+                RegisterRepresentation,
+            >(v),
+            *get_t_2_8::<
+                AtomicRMWOpBinOp,
+                RegisterRepresentation,
+                MemoryRepresentation,
+                MemoryAccessKind,
+                RegisterRepresentation,
+            >(v),
+            *get_t_3_tuple_2::<
+                AtomicRMWOpBinOp,
+                RegisterRepresentation,
+                MemoryRepresentation,
+                MemoryAccessKind,
+                RegisterRepresentation,
+            >(v),
+            *get_t_4::<
+                AtomicRMWOpBinOp,
+                RegisterRepresentation,
+                MemoryRepresentation,
+                MemoryAccessKind,
+                RegisterRepresentation,
+            >(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Kind_LazyDeoptOnThrow> {
+impl FastHashTuple<TupleValueType> {
     #[inline]
-    pub unsafe fn call_tuple_Kind_LazyDeoptOnThrow_ref(self, v: *const tuple_Kind_LazyDeoptOnThrow) -> usize {
-        self.impl__tuple_Kind_LazyDeoptOnThrow_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_bin_op(self, v: *const TupleValueType) -> usize {
+        self.impl_bin_op(v, rt::zeroed!(IntegerSequence0_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__tuple_Kind_LazyDeoptOnThrow_ref(
-        self,
-        v: *const tuple_Kind_LazyDeoptOnThrow,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_ref_LazyDeoptOnThrow_ref_71(
-            *__Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1094_2e8b7(v),
-            __Cr_get_tuple_Kind_LazyDeoptOnThrow_ref_1094_c7cdb(v),
+    pub unsafe fn impl_bin_op(self, v: *const TupleValueType, p2: IntegerSequence0_2<usize>) -> usize {
+        fast_hash_combine_with_v_bin_op_value_type(
+            *get_t_0_tuple::<AtomicRMWOpBinOp, ValueType, StrongAlias<SharedFlagTag, bool>, AtomicMemoryOrder>(v),
+            *get_t_1_tuple::<AtomicRMWOpBinOp, ValueType, StrongAlias<SharedFlagTag, bool>, AtomicMemoryOrder>(v),
+            get_t_2_tuple::<AtomicRMWOpBinOp, ValueType, StrongAlias<SharedFlagTag, bool>, AtomicMemoryOrder>(v),
+            *get_t_3::<AtomicRMWOpBinOp, ValueType, StrongAlias<SharedFlagTag, bool>, AtomicMemoryOrder>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Kind_TrustedPointerTagRange_i32> {
+impl FastHashAtomicWord32PairOpKind {
     #[inline]
-    pub unsafe fn call_tuple_Kind_TrustedPointerTagRange_i32_ref(
-        self,
-        v: *const tuple_Kind_TrustedPointerTagRange_i32,
-    ) -> usize {
-        self.impl__0_1_2_tuple_Kind_TrustedPointerTagRange_i32_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
+    pub unsafe fn call_atomic_word32_pair_op_kind(self, v: *const tuple_2<AtomicWord32PairOpKind, i32>) -> usize {
+        self.impl_atomic_word32_pair_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_Kind_TrustedPointerTagRange_i32_ref(
+    pub unsafe fn impl_atomic_word32_pair_op_kind(
         self,
-        v: *const tuple_Kind_TrustedPointerTagRange_i32,
-        p2: __Cr_integer_sequence_b668b<usize>,
+        v: *const tuple_2<AtomicWord32PairOpKind, i32>,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        fast_hash_combine_Kind_TrustedPointerTagRange_i32(get_0_Kind_e405(v), get_1_Kind_f3e3(v), *get_2_Kind_4d93(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Kind_2c52> {
-    #[inline]
-    pub unsafe fn call_tuple_Kind_2c52_ref(self, v: *const tuple_Kind_2c52) -> usize {
-        self.impl__0_1_2_3_4_5_6_7(v, rt::zeroed!(integer_sequence_usize_0_1_2_3_4_5_6_7))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_4_5_6_7(
-        self,
-        v: *const tuple_Kind_2c52,
-        p2: integer_sequence_usize_0_1_2_3_4_5_6_7,
-    ) -> usize {
-        fast_hash_combine_Kind_5d75(
-            get_0_Kind_ae92(v),
-            get_1_Kind_a792(v),
-            get_2_Kind_b5cd(v),
-            get_3_Kind_6c9b(v),
-            *get_4_Kind_efd2(v),
-            *get_5_Kind_0f77(v),
-            *get_6_Kind_b8a2(v),
-            *get_7_Kind_d8fe(v),
+        fast_hash_combine_with_v_atomic_word32_pair_op_kind(
+            get_t_0_tuple_2::<AtomicWord32PairOpKind, i32>(v),
+            *get_t_1_tuple_2::<AtomicWord32PairOpKind, i32>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Kind_d70f> {
+impl FastHashTuple<TupleBlockEffectHandler> {
     #[inline]
-    pub unsafe fn call_tuple_Kind_d70f_ref(self, v: *const tuple_Kind_d70f) -> usize {
-        self.impl__0_1_2_3_4(v, rt::zeroed!(__Cr_integer_sequence_092f5<usize>))
+    pub unsafe fn call_block(self, v: *const TupleBlockEffectHandler) -> usize {
+        self.impl_block(v, rt::zeroed!(integer_sequence_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_4(self, v: *const tuple_Kind_d70f, p2: __Cr_integer_sequence_092f5<usize>) -> usize {
-        fast_hash_combine_Kind_3b93(
-            get_0_Kind_361a(v),
-            get_1_Kind_8518(v),
-            get_2_Kind_4e05(v),
-            *get_3_Kind_3fee(v),
-            *get_4_Kind_732c(v),
+    pub unsafe fn impl_block(self, v: *const TupleBlockEffectHandler, p2: integer_sequence_2<usize>) -> usize {
+        fast_hash_combine_with_v_block_ptr_effect_handler(
+            get_t_0_2::<*mut Block, *mut Block, Vector<EffectHandler>>(v),
+            get_t_1::<*mut Block, *mut Block, Vector<EffectHandler>>(v),
+            *get_t_2_2::<*mut Block, *mut Block, Vector<EffectHandler>>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_Kind_Kind_86261> {
+impl FastHashTuple<TupleBlock> {
     #[inline]
-    pub unsafe fn turboshaft_call_tuple_Kind_Kind_ref_const_2cdad(self, v: *const __Cr_tuple_Kind_Kind_86261) -> usize {
-        self.turboshaft_impl__0_1_tuple_Kind_Kind_ref_integer_sequence_usize_0_1__ddbb2(
-            v,
-            rt::zeroed!(__Cr_integer_sequence_9525d<usize>),
-        )
+    pub unsafe fn call_block(self, v: *const TupleBlock) -> usize {
+        self.impl_block(v, rt::zeroed!(integer_sequence_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn turboshaft_impl__0_1_tuple_Kind_Kind_ref_integer_sequence_usize_0_1__ddbb2(
-        self,
-        v: *const __Cr_tuple_Kind_Kind_86261,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_Kind(
-            *__Cr_get_tuple_Kind_Kind_ref_1094_82bab::<LoadOp_Kind>(v),
-            *__Cr_get_tuple_Kind_Kind_ref_1094_5c3b7::<LoadOp_Kind>(v),
+    pub unsafe fn impl_block(self, v: *const TupleBlock, p2: integer_sequence_2<usize>) -> usize {
+        fast_hash_combine_with_v_block_ptr_branch_hint(
+            get_t_0_2::<*mut Block, *mut Block, BranchHint>(v),
+            *get_t_1::<*mut Block, *mut Block, BranchHint>(v),
+            *get_t_2_2::<*mut Block, *mut Block, BranchHint>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Kind_TransformKind_i32> {
+impl<T: Copy, U: Copy, V: Copy, W: Copy> FastHashTuple<tuple_4<T, U, V, W>> {
     #[inline]
-    pub unsafe fn call_tuple_Kind_TransformKind_i32_ref(self, v: *const tuple_Kind_TransformKind_i32) -> usize {
-        self.impl__tuple_Kind_TransformKind_i32_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
+    pub unsafe fn call_tuple_9(self, v: *const tuple_4<T, U, V, W>) -> usize
+    where
+        T: FastHashCombine_7<U, V, W>,
+    {
+        self.impl_3(v, rt::zeroed!(IntegerSequence0_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__tuple_Kind_TransformKind_i32_ref(
-        self,
-        v: *const tuple_Kind_TransformKind_i32,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_ref_TransformKind_ref_i32_ref_71(
-            __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_d1ff1(v),
-            __Cr_get_tuple_Kind_TransformKind_i32_ref_1094_bc3b3(v),
-            *__Cr_get_tuple_Kind_TransformKind_i32_ref_1094_f604d(v),
+    pub unsafe fn impl_3(self, v: *const tuple_4<T, U, V, W>, p2: IntegerSequence0_2<usize>) -> usize
+    where
+        T: FastHashCombine_7<U, V, W>,
+    {
+        <T as FastHashCombine_7<U, V, W>>::fast_hash_combine(
+            *get_t_0_tuple::<T, U, V, W>(v),
+            *get_t_1_tuple::<T, U, V, W>(v),
+            *get_t_2_tuple::<T, U, V, W>(v),
+            *get_t_3::<T, U, V, W>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Kind_AllocationType> {
+impl FastHashTuple<TupleCheckForMinusZeroMode> {
     #[inline]
-    pub unsafe fn call_tuple_Kind_AllocationType_ref(self, v: *const tuple_Kind_AllocationType) -> usize {
-        self.impl__0_1_tuple_Kind_AllocationType_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_change_or_deopt_op_kind(self, v: *const TupleCheckForMinusZeroMode) -> usize {
+        self.impl_check_for_minus_zero_mode(v, rt::zeroed!(integer_sequence_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_Kind_AllocationType_ref(
+    pub unsafe fn impl_check_for_minus_zero_mode(
         self,
-        v: *const tuple_Kind_AllocationType,
-        p2: __Cr_integer_sequence_9525d<usize>,
+        v: *const TupleCheckForMinusZeroMode,
+        p2: integer_sequence_2<usize>,
     ) -> usize {
-        fast_hash_combine_T_T_71(*get_0_Kind_AllocationType_1094(v), *get_1_Kind_AllocationType_1094(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_NumericKind_FloatRepresentation> {
-    #[inline]
-    pub unsafe fn call_tuple_NumericKind_FloatRepresentation_ref(
-        self,
-        v: *const tuple_NumericKind_FloatRepresentation,
-    ) -> usize {
-        self.impl__0_1_tuple_NumericKind_FloatRepresentation_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_NumericKind_FloatRepresentation_ref(
-        self,
-        v: *const tuple_NumericKind_FloatRepresentation,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_T_FloatRepresentation_ref_71(*get_0_NumericKind_d096(v), *get_1_NumericKind_3fa5(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Kind_InputAssumptions> {
-    #[inline]
-    pub unsafe fn call_tuple_Kind_InputAssumptions_ref(self, v: *const tuple_Kind_InputAssumptions) -> usize {
-        self.impl__0_1_tuple_Kind_InputAssumptions_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_Kind_InputAssumptions_ref(
-        self,
-        v: *const tuple_Kind_InputAssumptions,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_T_T_71(*get_0_Kind_InputAssumptions_1094(v), *get_1_Kind_InputAssumptions_1094(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_OpEffects_bool> {
-    #[inline]
-    pub unsafe fn call_tuple_OpEffects_bool_ref(self, v: *const tuple_OpEffects_bool) -> usize {
-        self.impl__0_1_tuple_OpEffects_bool_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_OpEffects_bool_ref(
-        self,
-        v: *const tuple_OpEffects_bool,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_OpEffects_bool(*get_0_OpEffects_bool(v), *get_1_OpEffects_bool(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Kind_WordRepresentation> {
-    #[inline]
-    pub unsafe fn call_tuple_Kind_WordRepresentation_ref(self, v: *const tuple_Kind_WordRepresentation) -> usize {
-        self.impl__tuple_Kind_WordRepresentation_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__tuple_Kind_WordRepresentation_ref(
-        self,
-        v: *const tuple_Kind_WordRepresentation,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_ref_WordRepresentation_ref_71(
-            *__Cr_get_tuple_Kind_WordRepresentation_ref_1094_da9d5(v),
-            *__Cr_get_tuple_Kind_WordRepresentation_ref_1094_18307(v),
+        fast_hash_combine_with_v_change_or_deopt_op_kind(
+            get_t_0_2::<ChangeOrDeoptOpKind, CheckForMinusZeroMode, FeedbackSource>(v),
+            get_t_1::<ChangeOrDeoptOpKind, CheckForMinusZeroMode, FeedbackSource>(v),
+            get_t_2_2::<ChangeOrDeoptOpKind, CheckForMinusZeroMode, FeedbackSource>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_01ab> {
+impl FastHashComparisonOpKind {
     #[inline]
-    pub unsafe fn call_tuple_01ab_ref(self, v: *const tuple_01ab) -> usize {
-        self.impl__0_1_2(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
+    pub unsafe fn call_comparison_op_kind(self, v: *const tuple_2<ComparisonOpKind, RegisterRepresentation>) -> usize {
+        self.impl_comparison_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2(self, v: *const tuple_01ab, p2: __Cr_integer_sequence_b668b<usize>) -> usize {
-        fast_hash_combine_RegisterRepresentation_ref(*get_0_466e(v), *get_1_b558(v), *get_2_9324(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_dd07> {
-    #[inline]
-    pub unsafe fn call_tuple_dd07_ref(self, v: *const tuple_dd07) -> usize {
-        self.impl__0_1_2_tuple_dd07_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_dd07_ref(
+    pub unsafe fn impl_comparison_op_kind(
         self,
-        v: *const tuple_dd07,
-        p2: __Cr_integer_sequence_b668b<usize>,
+        v: *const tuple_2<ComparisonOpKind, RegisterRepresentation>,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        fast_hash_combine_b665(get_0_b177(v), get_1_08fb(v), get_2_20fd(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_fbcc> {
-    #[inline]
-    pub unsafe fn call_tuple_fbcc_ref(self, v: *const tuple_fbcc) -> usize {
-        self.impl__0_1_2_tuple_fbcc_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_fbcc_ref(
-        self,
-        v: *const tuple_fbcc,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_ac73(*get_0_6155(v), *get_1_e0cd(v), *get_2_3828(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_RegisterRepresentation_Type_bool> {
-    #[inline]
-    pub unsafe fn call_tuple_RegisterRepresentation_Type_bool_ref(
-        self,
-        v: *const tuple_RegisterRepresentation_Type_bool,
-    ) -> usize {
-        self.impl__0_1_2_tuple_RegisterRepresentation_Type_bool_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_RegisterRepresentation_Type_bool_ref(
-        self,
-        v: *const tuple_RegisterRepresentation_Type_bool,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_RegisterRepresentation_Type_bool(*get_0_6fcf(v), get_1_8777(v), *get_2_3ebe(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<RegisterRepresentation>> {
-    #[inline]
-    pub unsafe fn call_tuple_RegisterRepresentation_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<RegisterRepresentation>,
-    ) -> usize {
-        self.impl__0_tuple_RegisterRepresentation_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_RegisterRepresentation_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<RegisterRepresentation>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        fast_hash_combine_RegisterRepresentation(*__Cr_get_T_1094_2d401::<RegisterRepresentation>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Kind_u8> {
-    #[inline]
-    pub unsafe fn call_tuple_Kind_u8_ref(self, v: *const tuple_Kind_u8) -> usize {
-        self.impl__tuple_Kind_u8_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__tuple_Kind_u8_ref(
-        self,
-        v: *const tuple_Kind_u8,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_ref_u8_ref_71(
-            *__Cr_get_tuple_Kind_u8_ref_1094_cc069(v),
-            *__Cr_get_tuple_Kind_u8_ref_1094_ed567(v),
+        fast_hash_combine_with_v_comparison_op_kind(
+            *get_t_0_tuple_2::<ComparisonOpKind, RegisterRepresentation>(v),
+            *get_t_1_tuple_2::<ComparisonOpKind, RegisterRepresentation>(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Mode_Kind_LaneKind_u8_i32> {
+impl FastHashUntaggedKind {
     #[inline]
-    pub unsafe fn call_tuple_Mode_Kind_LaneKind_u8_i32_ref(self, v: *const tuple_Mode_Kind_LaneKind_u8_i32) -> usize {
-        self.impl__0_1_2_3_4_tuple_Mode_Kind_LaneKind_u8_i32_ref(v, rt::zeroed!(__Cr_integer_sequence_092f5<usize>))
+    pub unsafe fn call_untagged_kind(
+        self,
+        v: *const tuple_2<ConvertJSPrimitiveToUntaggedOpUntaggedKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions>,
+    ) -> usize {
+        self.impl_untagged_kind(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_4_tuple_Mode_Kind_LaneKind_u8_i32_ref(
+    pub unsafe fn impl_untagged_kind(
         self,
-        v: *const tuple_Mode_Kind_LaneKind_u8_i32,
-        p2: __Cr_integer_sequence_092f5<usize>,
+        v: *const tuple_2<ConvertJSPrimitiveToUntaggedOpUntaggedKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions>,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        fast_hash_combine_Mode_Kind_LaneKind_u8_i32(
-            get_0_Mode_Kind_LaneKind_u8_i32_1094(v),
-            get_1_Mode_Kind_LaneKind_u8_i32_1094(v),
-            get_2_Mode_Kind_LaneKind_u8_i32_1094(v),
-            get_3_Mode_Kind_LaneKind_u8_i32_1094(v),
-            *get_4_Mode_Kind_LaneKind_u8_i32_1094(v),
+        fast_hash_combine_with_v_untagged_kind_input_assumptions(
+            *get_t_0_tuple_2::<
+                ConvertJSPrimitiveToUntaggedOpUntaggedKind,
+                ConvertJSPrimitiveToUntaggedOpInputAssumptions,
+            >(v),
+            *get_t_1_tuple_2::<
+                ConvertJSPrimitiveToUntaggedOpUntaggedKind,
+                ConvertJSPrimitiveToUntaggedOpInputAssumptions,
+            >(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_Kind_u8_u8> {
+impl FastHashTuple<TupleUntaggedKind> {
     #[inline]
-    pub unsafe fn call_tuple_Kind_u8_u8_ref(self, v: *const tuple_Kind_u8_u8) -> usize {
-        self.impl__0_1_2_tuple_Kind_u8_u8_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
+    pub unsafe fn call_js_primitive_kind(self, v: *const TupleUntaggedKind) -> usize {
+        self.impl_js_primitive_kind(v, rt::zeroed!(IntegerSequence0_2<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_Kind_u8_u8_ref(
-        self,
-        v: *const tuple_Kind_u8_u8,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_u8_u8(*get_0_Kind_u8_u8_1094(v), *get_1_Kind_u8_u8_1094(v), *get_2_Kind_u8_u8_1094(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Kind_array_u8_16> {
-    #[inline]
-    pub unsafe fn call_tuple_Kind_array_u8_16_ref(self, v: *const tuple_Kind_array_u8_16) -> usize {
-        self.impl__0_1_tuple_Kind_array_u8_16_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_Kind_array_u8_16_ref(
-        self,
-        v: *const tuple_Kind_array_u8_16,
-        p2: __Cr_integer_sequence_9525d<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_array_u8_16(get_0_Kind_array_u8_16_1094(v), get_1_Kind_array_u8_16_1094(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Kind_b784> {
-    #[inline]
-    pub unsafe fn call_tuple_Kind_b784_ref(self, v: *const tuple_Kind_b784) -> usize {
-        self.impl__0_1_2_tuple_Kind_b784_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_Kind_b784_ref(
-        self,
-        v: *const tuple_Kind_b784,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_5492(get_0_Kind_835b(v), get_1_Kind_9d93(v), *get_2_Kind_7823(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Kind_3350> {
-    #[inline]
-    pub unsafe fn call_tuple_Kind_3350_ref(self, v: *const tuple_Kind_3350) -> usize {
-        self.impl__0_1_2_tuple_Kind_3350_ref(v, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_tuple_Kind_3350_ref(
-        self,
-        v: *const tuple_Kind_3350,
-        p2: __Cr_integer_sequence_b668b<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_681c(*get_0_Kind_e9a5(v), *get_1_Kind_cad4(v), *get_2_Kind_c932(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_Kind_5b85> {
-    #[inline]
-    pub unsafe fn call_tuple_Kind_5b85_ref(self, v: *const tuple_Kind_5b85) -> usize {
-        self.impl__0_1_2_3_tuple_Kind_5b85_ref(v, rt::zeroed!(__Cr_integer_sequence_6d1a1<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_tuple_Kind_5b85_ref(
-        self,
-        v: *const tuple_Kind_5b85,
-        p2: __Cr_integer_sequence_6d1a1<usize>,
-    ) -> usize {
-        fast_hash_combine_Kind_c5ef(get_0_Kind_0fec(v), get_1_Kind_19db(v), get_2_Kind_26ce(v), *get_3_Kind_1bcf(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<ModuleTypeIndex>> {
-    #[inline]
-    pub unsafe fn call_tuple_ModuleTypeIndex_ref(self, v: *const __Cr_tuple_39ed7<ModuleTypeIndex>) -> usize {
-        self.impl__0_tuple_ModuleTypeIndex_ref(v, rt::zeroed!(integer_sequence_usize_0))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_tuple_ModuleTypeIndex_ref(
-        self,
-        v: *const __Cr_tuple_39ed7<ModuleTypeIndex>,
-        p2: integer_sequence_usize_0,
-    ) -> usize {
-        fast_hash_combine_ModuleTypeIndex(*__Cr_get_T_1094_2d401::<ModuleTypeIndex>(v))
-    }
-}
-
-impl turboshaft_fast_hash_fb89b<tuple_ValueType_e5b7> {
-    #[inline]
-    pub unsafe fn call_tuple_ValueType_e5b7_ref(self, v: *const tuple_ValueType_e5b7) -> usize {
-        self.impl__0_1_2_3_4_tuple_ValueType_e5b7_ref(v, rt::zeroed!(__Cr_integer_sequence_092f5<usize>))
-    }
-
-    #[inline(always)]
-    pub unsafe fn impl__0_1_2_3_4_tuple_ValueType_e5b7_ref(
-        self,
-        v: *const tuple_ValueType_e5b7,
-        p2: __Cr_integer_sequence_092f5<usize>,
-    ) -> usize {
-        fast_hash_combine_ValueType_b9c8(
-            *get_0_ValueType_e6aa(v),
-            get_1_ValueType_2306(v),
-            get_2_ValueType_576a(v),
-            *get_3_ValueType_351d(v),
-            *get_4_ValueType_114d(v),
+    pub unsafe fn impl_js_primitive_kind(self, v: *const TupleUntaggedKind, p2: IntegerSequence0_2<usize>) -> usize {
+        fast_hash_combine_with_v_js_primitive_kind_untagged_kind(
+            get_t_0_tuple::<
+                ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+                ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
+                CheckForMinusZeroMode,
+                FeedbackSource,
+            >(v),
+            get_t_1_tuple::<
+                ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+                ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
+                CheckForMinusZeroMode,
+                FeedbackSource,
+            >(v),
+            get_t_2_tuple::<
+                ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+                ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
+                CheckForMinusZeroMode,
+                FeedbackSource,
+            >(v),
+            get_t_3::<
+                ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+                ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
+                CheckForMinusZeroMode,
+                FeedbackSource,
+            >(v),
         )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<tuple_ValueType_TrapId> {
+impl FastHashConvertOpKind {
     #[inline]
-    pub unsafe fn call_tuple_ValueType_TrapId_ref(self, v: *const tuple_ValueType_TrapId) -> usize {
-        self.impl__0_1_tuple_ValueType_TrapId_ref(v, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
+    pub unsafe fn call_convert_op_kind(self, v: *const tuple_2<ConvertOpKind, ConvertOpKind>) -> usize {
+        self.impl_convert_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_1_tuple_ValueType_TrapId_ref(
+    pub unsafe fn impl_convert_op_kind(
         self,
-        v: *const tuple_ValueType_TrapId,
-        p2: __Cr_integer_sequence_9525d<usize>,
+        v: *const tuple_2<ConvertOpKind, ConvertOpKind>,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        fast_hash_combine_ValueType_TrapId(*get_0_ValueType_TrapId(v), *get_1_ValueType_TrapId(v))
+        fast_hash_combine_with_v_convert_op_kind_convert_op_kind(
+            *get_t_0_tuple_2::<ConvertOpKind, ConvertOpKind>(v),
+            *get_t_1_tuple_2::<ConvertOpKind, ConvertOpKind>(v),
+        )
     }
 }
 
-impl turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<ValueType>> {
+impl FastHashFloatBinopOpKind {
     #[inline]
-    pub unsafe fn call_tuple_ValueType_ref(self, v: *const __Cr_tuple_39ed7<ValueType>) -> usize {
-        self.impl__0_tuple_ValueType_ref(v, rt::zeroed!(integer_sequence_usize_0))
+    pub unsafe fn call_float_binop_op_kind(self, v: *const tuple_2<FloatBinopOpKind, FloatRepresentation>) -> usize {
+        self.impl_float_binop_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
     }
 
     #[inline(always)]
-    pub unsafe fn impl__0_tuple_ValueType_ref(
+    pub unsafe fn impl_float_binop_op_kind(
         self,
-        v: *const __Cr_tuple_39ed7<ValueType>,
-        p2: integer_sequence_usize_0,
+        v: *const tuple_2<FloatBinopOpKind, FloatRepresentation>,
+        p2: IntegerSequence0<usize>,
     ) -> usize {
-        fast_hash_combine_ValueType(*__Cr_get_T_1094_2d401::<ValueType>(v))
+        fast_hash_combine_with_v_float_binop_op_kind(
+            *get_t_0_tuple_2::<FloatBinopOpKind, FloatRepresentation>(v),
+            *get_t_1_tuple_2::<FloatBinopOpKind, FloatRepresentation>(v),
+        )
+    }
+}
+
+impl FastHashFloatUnaryOpKind {
+    #[inline]
+    pub unsafe fn call_float_unary_op_kind(self, v: *const tuple_2<FloatUnaryOpKind, FloatRepresentation>) -> usize {
+        self.impl_float_unary_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_float_unary_op_kind(
+        self,
+        v: *const tuple_2<FloatUnaryOpKind, FloatRepresentation>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_float_unary_op_kind(
+            *get_t_0_tuple_2::<FloatUnaryOpKind, FloatRepresentation>(v),
+            *get_t_1_tuple_2::<FloatUnaryOpKind, FloatRepresentation>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleLazyDeoptOnThrowGenericBinopOpKind> {
+    #[inline]
+    pub unsafe fn call_generic_binop_op_kind(self, v: *const TupleLazyDeoptOnThrowGenericBinopOpKind) -> usize {
+        self.impl_lazy_deopt_on_throw_tag(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_lazy_deopt_on_throw_tag(
+        self,
+        v: *const TupleLazyDeoptOnThrowGenericBinopOpKind,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_generic_binop_op_kind(
+            *get_t_0_tuple_2::<GenericBinopOpKind, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+            get_t_1_tuple_2::<GenericBinopOpKind, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleLazyDeoptOnThrowGenericUnopOpKind> {
+    #[inline]
+    pub unsafe fn call_generic_unop_op_kind(self, v: *const TupleLazyDeoptOnThrowGenericUnopOpKind) -> usize {
+        self.impl_lazy_deopt_on_throw_tag(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_lazy_deopt_on_throw_tag(
+        self,
+        v: *const TupleLazyDeoptOnThrowGenericUnopOpKind,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_generic_unop_op_kind(
+            *get_t_0_tuple_2::<GenericUnopOpKind, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+            get_t_1_tuple_2::<GenericUnopOpKind, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleTrustedPointerTagRange> {
+    #[inline]
+    pub unsafe fn call_load_op_kind(self, v: *const TupleTrustedPointerTagRange) -> usize {
+        self.impl_trusted_pointer_tag_range(v, rt::zeroed!(integer_sequence_2<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_trusted_pointer_tag_range(
+        self,
+        v: *const TupleTrustedPointerTagRange,
+        p2: integer_sequence_2<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_load_op_kind_trusted_pointer_tag_range(
+            get_t_0_2::<LoadOpKind, TagRange, i32>(v),
+            get_t_1::<LoadOpKind, TagRange, i32>(v),
+            *get_t_2_2::<LoadOpKind, TagRange, i32>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleMemoryRepresentationAtomicMemoryOrder> {
+    #[inline]
+    pub unsafe fn call_load_op_kind(self, v: *const TupleMemoryRepresentationAtomicMemoryOrder) -> usize {
+        self.impl_6(v, rt::zeroed!(IntegerSequenceUsize1_6_5))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_6(
+        self,
+        v: *const TupleMemoryRepresentationAtomicMemoryOrder,
+        p2: IntegerSequenceUsize1_6_5,
+    ) -> usize {
+        fast_hash_combine_with_v_load_op_kind_memory_representation(
+            get_t_0_load_op_kind(v),
+            get_t_1_load_op_kind(v),
+            get_t_2_load_op_kind(v),
+            get_t_3_load_op_kind(v),
+            *get_t_4_load_op_kind(v),
+            *get_t_5_load_op_kind(v),
+            *get_t_6_load_op_kind(v),
+            *get_t_7_load_op_kind(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleMemoryRepresentationI32> {
+    #[inline]
+    pub unsafe fn call_load_op_kind(self, v: *const TupleMemoryRepresentationI32) -> usize {
+        self.impl_tuple_2(v, rt::zeroed!(integer_sequence_3<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_tuple_2(self, v: *const TupleMemoryRepresentationI32, p2: integer_sequence_3<usize>) -> usize {
+        fast_hash_combine_with_v_9::<LoadOpKind, MemoryRepresentation, RegisterRepresentation, i32, u8>(
+            get_t_0_8::<LoadOpKind, MemoryRepresentation, RegisterRepresentation, i32, u8>(v),
+            get_t_1_7::<LoadOpKind, MemoryRepresentation, RegisterRepresentation, i32, u8>(v),
+            get_t_2_8::<LoadOpKind, MemoryRepresentation, RegisterRepresentation, i32, u8>(v),
+            *get_t_3_tuple_2::<LoadOpKind, MemoryRepresentation, RegisterRepresentation, i32, u8>(v),
+            *get_t_4::<LoadOpKind, MemoryRepresentation, RegisterRepresentation, i32, u8>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleTransformKind> {
+    #[inline]
+    pub unsafe fn call_load_op_kind(self, v: *const TupleTransformKind) -> usize {
+        self.impl_transform_kind(v, rt::zeroed!(integer_sequence_2<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_transform_kind(self, v: *const TupleTransformKind, p2: integer_sequence_2<usize>) -> usize {
+        fast_hash_combine_with_v_load_op_kind_transform_kind(
+            get_t_0_2::<LoadOpKind, Simd128LoadTransformOpTransformKind, i32>(v),
+            get_t_1::<LoadOpKind, Simd128LoadTransformOpTransformKind, i32>(v),
+            *get_t_2_2::<LoadOpKind, Simd128LoadTransformOpTransformKind, i32>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleTransformKind_2> {
+    #[inline]
+    pub unsafe fn call_load_op_kind(self, v: *const TupleTransformKind_2) -> usize {
+        self.impl_transform_kind(v, rt::zeroed!(integer_sequence_2<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_transform_kind(self, v: *const TupleTransformKind_2, p2: integer_sequence_2<usize>) -> usize {
+        fast_hash_combine_with_v_load_op_kind_transform_kind_2(
+            get_t_0_2::<LoadOpKind, Simd256LoadTransformOpTransformKind, i32>(v),
+            get_t_1::<LoadOpKind, Simd256LoadTransformOpTransformKind, i32>(v),
+            *get_t_2_2::<LoadOpKind, Simd256LoadTransformOpTransformKind, i32>(v),
+        )
+    }
+}
+
+impl FastHashNewArrayOpKind {
+    #[inline]
+    pub unsafe fn call_new_array_op_kind(self, v: *const tuple_2<NewArrayOpKind, AllocationType>) -> usize {
+        self.impl_new_array_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_new_array_op_kind(
+        self,
+        v: *const tuple_2<NewArrayOpKind, AllocationType>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_new_array_op_kind(
+            *get_t_0_tuple_2::<NewArrayOpKind, AllocationType>(v),
+            *get_t_1_tuple_2::<NewArrayOpKind, AllocationType>(v),
+        )
+    }
+}
+
+impl FastHashNumericKind {
+    #[inline]
+    pub unsafe fn call_numeric_kind(self, v: *const tuple_2<NumericKind, FloatRepresentation>) -> usize {
+        self.impl_numeric_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_numeric_kind(
+        self,
+        v: *const tuple_2<NumericKind, FloatRepresentation>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_numeric_kind(
+            *get_t_0_tuple_2::<NumericKind, FloatRepresentation>(v),
+            *get_t_1_tuple_2::<NumericKind, FloatRepresentation>(v),
+        )
+    }
+}
+
+impl FastHashObjectIsOpKind {
+    #[inline]
+    pub unsafe fn call_object_is_op_kind(self, v: *const tuple_2<ObjectIsOpKind, ObjectIsOpInputAssumptions>) -> usize {
+        self.impl_object_is_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_object_is_op_kind(
+        self,
+        v: *const tuple_2<ObjectIsOpKind, ObjectIsOpInputAssumptions>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_object_is_op_kind(
+            *get_t_0_tuple_2::<ObjectIsOpKind, ObjectIsOpInputAssumptions>(v),
+            *get_t_1_tuple_2::<ObjectIsOpKind, ObjectIsOpInputAssumptions>(v),
+        )
+    }
+}
+
+impl FastHashOpEffects {
+    #[inline]
+    pub unsafe fn call_op_effects(self, v: *const tuple_2<OpEffects, bool>) -> usize {
+        self.impl_op_effects(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_op_effects(self, v: *const tuple_2<OpEffects, bool>, p2: IntegerSequence0<usize>) -> usize {
+        fast_hash_combine_with_v_op_effects(
+            *get_t_0_tuple_2::<OpEffects, bool>(v),
+            *get_t_1_tuple_2::<OpEffects, bool>(v),
+        )
+    }
+}
+
+impl FastHashOverflowCheckedBinopOpKind {
+    #[inline]
+    pub unsafe fn call_overflow_checked_binop_op_kind(
+        self,
+        v: *const tuple_2<OverflowCheckedBinopOpKind, WordRepresentation>,
+    ) -> usize {
+        self.impl_overflow_checked_binop_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_overflow_checked_binop_op_kind(
+        self,
+        v: *const tuple_2<OverflowCheckedBinopOpKind, WordRepresentation>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_overflow_checked_binop_op_kind(
+            *get_t_0_tuple_2::<OverflowCheckedBinopOpKind, WordRepresentation>(v),
+            *get_t_1_tuple_2::<OverflowCheckedBinopOpKind, WordRepresentation>(v),
+        )
+    }
+}
+
+impl FastHashOverflowCheckedUnaryOpKind {
+    #[inline]
+    pub unsafe fn call_overflow_checked_unary_op_kind(
+        self,
+        v: *const tuple_2<OverflowCheckedUnaryOpKind, WordRepresentation>,
+    ) -> usize {
+        self.impl_overflow_checked_unary_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_overflow_checked_unary_op_kind(
+        self,
+        v: *const tuple_2<OverflowCheckedUnaryOpKind, WordRepresentation>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_overflow_checked_unary_op_kind(
+            *get_t_0_tuple_2::<OverflowCheckedUnaryOpKind, WordRepresentation>(v),
+            *get_t_1_tuple_2::<OverflowCheckedUnaryOpKind, WordRepresentation>(v),
+        )
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy> FastHashTuple<tuple_3<T, U, V>> {
+    #[inline]
+    pub unsafe fn call_tuple_10(self, v: *const tuple_3<T, U, V>) -> usize
+    where
+        T: FastHashCombine_4<U, V>,
+    {
+        self.impl_tuple(v, rt::zeroed!(integer_sequence_2<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_tuple(self, v: *const tuple_3<T, U, V>, p2: integer_sequence_2<usize>) -> usize
+    where
+        T: FastHashCombine_4<U, V>,
+    {
+        <T as FastHashCombine_4<U, V>>::fast_hash_combine(
+            *get_t_0_2::<T, U, V>(v),
+            *get_t_1::<T, U, V>(v),
+            *get_t_2_2::<T, U, V>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleInputInterpretation> {
+    #[inline]
+    pub unsafe fn call_register_representation(self, v: *const TupleInputInterpretation) -> usize {
+        self.impl_input_interpretation(v, rt::zeroed!(integer_sequence_2<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_input_interpretation(
+        self,
+        v: *const TupleInputInterpretation,
+        p2: integer_sequence_2<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_register_representation_feedback_source(
+            get_t_0_2::<RegisterRepresentation, ConvertWordToSmiOrDeoptOpInputInterpretation, FeedbackSource>(v),
+            get_t_1::<RegisterRepresentation, ConvertWordToSmiOrDeoptOpInputInterpretation, FeedbackSource>(v),
+            get_t_2_2::<RegisterRepresentation, ConvertWordToSmiOrDeoptOpInputInterpretation, FeedbackSource>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleType> {
+    #[inline]
+    pub unsafe fn call_register_representation(self, v: *const TupleType) -> usize {
+        self.impl_type(v, rt::zeroed!(integer_sequence_2<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_type(self, v: *const TupleType, p2: integer_sequence_2<usize>) -> usize {
+        fast_hash_combine_with_v_register_representation_bool(
+            *get_t_0_2::<RegisterRepresentation, Type, bool>(v),
+            get_t_1::<RegisterRepresentation, Type, bool>(v),
+            *get_t_2_2::<RegisterRepresentation, Type, bool>(v),
+        )
+    }
+}
+
+impl FastHashShiftOpKind {
+    #[inline]
+    pub unsafe fn call_shift_op_kind(self, v: *const tuple_2<ShiftOpKind, WordRepresentation>) -> usize {
+        self.impl_shift_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_shift_op_kind(
+        self,
+        v: *const tuple_2<ShiftOpKind, WordRepresentation>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_shift_op_kind(
+            *get_t_0_tuple_2::<ShiftOpKind, WordRepresentation>(v),
+            *get_t_1_tuple_2::<ShiftOpKind, WordRepresentation>(v),
+        )
+    }
+}
+
+impl FastHashSimd128ExtractLaneOpKind {
+    #[inline]
+    pub unsafe fn call_simd128_extract_lane_op_kind(self, v: *const tuple_2<Simd128ExtractLaneOpKind, u8>) -> usize {
+        self.impl_simd128_extract_lane_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_simd128_extract_lane_op_kind(
+        self,
+        v: *const tuple_2<Simd128ExtractLaneOpKind, u8>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_simd128_extract_lane_op_kind(
+            *get_t_0_tuple_2::<Simd128ExtractLaneOpKind, u8>(v),
+            *get_t_1_tuple_2::<Simd128ExtractLaneOpKind, u8>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleLoadOpKind> {
+    #[inline]
+    pub unsafe fn call_simd128_lane_memory_op_mode(self, v: *const TupleLoadOpKind) -> usize {
+        self.impl_tuple_2(v, rt::zeroed!(integer_sequence_3<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_tuple_2(self, v: *const TupleLoadOpKind, p2: integer_sequence_3<usize>) -> usize {
+        fast_hash_combine_with_v_simd128_lane_memory_op_mode(
+            get_t_0_8::<Simd128LaneMemoryOpMode, LoadOpKind, LaneKind, u8, i32>(v),
+            get_t_1_7::<Simd128LaneMemoryOpMode, LoadOpKind, LaneKind, u8, i32>(v),
+            get_t_2_8::<Simd128LaneMemoryOpMode, LoadOpKind, LaneKind, u8, i32>(v),
+            get_t_3_tuple_2::<Simd128LaneMemoryOpMode, LoadOpKind, LaneKind, u8, i32>(v),
+            *get_t_4::<Simd128LaneMemoryOpMode, LoadOpKind, LaneKind, u8, i32>(v),
+        )
+    }
+}
+
+impl FastHashSimd128ReplaceLaneOpKind {
+    #[inline]
+    pub unsafe fn call_simd128_replace_lane_op_kind(self, v: *const tuple_2<Simd128ReplaceLaneOpKind, u8>) -> usize {
+        self.impl_simd128_replace_lane_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_simd128_replace_lane_op_kind(
+        self,
+        v: *const tuple_2<Simd128ReplaceLaneOpKind, u8>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_simd128_replace_lane_op_kind_simd128_replace_lane_op_kind(
+            *get_t_0_tuple_2::<Simd128ReplaceLaneOpKind, u8>(v),
+            *get_t_1_tuple_2::<Simd128ReplaceLaneOpKind, u8>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleLazyDeoptOnThrowStringToCaseIntlOpKind> {
+    #[inline]
+    pub unsafe fn call_string_to_case_intl_op_kind(
+        self,
+        v: *const TupleLazyDeoptOnThrowStringToCaseIntlOpKind,
+    ) -> usize {
+        self.impl_lazy_deopt_on_throw_tag(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_lazy_deopt_on_throw_tag(
+        self,
+        v: *const TupleLazyDeoptOnThrowStringToCaseIntlOpKind,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_string_to_case_intl_op_kind(
+            *get_t_0_tuple_2::<StringToCaseIntlOpKind, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+            get_t_1_tuple_2::<StringToCaseIntlOpKind, StrongAlias<LazyDeoptOnThrowTag, bool>>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleMapMaybeHandle> {
+    #[inline]
+    pub unsafe fn call_transition_and_store_array_element_op_kind(self, v: *const TupleMapMaybeHandle) -> usize {
+        self.impl_map(v, rt::zeroed!(integer_sequence_2<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_map(self, v: *const TupleMapMaybeHandle, p2: integer_sequence_2<usize>) -> usize {
+        fast_hash_combine_with_v_transition_and_store_array_element_op_kind(
+            get_t_0_2::<TransitionAndStoreArrayElementOpKind, MaybeHandle<Map>, MaybeHandle<Map>>(v),
+            get_t_1::<TransitionAndStoreArrayElementOpKind, MaybeHandle<Map>, MaybeHandle<Map>>(v),
+            *get_t_2_2::<TransitionAndStoreArrayElementOpKind, MaybeHandle<Map>, MaybeHandle<Map>>(v),
+        )
+    }
+}
+
+impl FastHashUntaggedKind_2 {
+    #[inline]
+    pub unsafe fn call_untagged_kind(
+        self,
+        v: *const tuple_2<TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToUntaggedOpInputAssumptions>,
+    ) -> usize {
+        self.impl_untagged_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_untagged_kind(
+        self,
+        v: *const tuple_2<TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToUntaggedOpInputAssumptions>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_untagged_kind_input_assumptions_2(
+            *get_t_0_tuple_2::<
+                TruncateJSPrimitiveToUntaggedOpUntaggedKind,
+                TruncateJSPrimitiveToUntaggedOpInputAssumptions,
+            >(v),
+            *get_t_1_tuple_2::<
+                TruncateJSPrimitiveToUntaggedOpUntaggedKind,
+                TruncateJSPrimitiveToUntaggedOpInputAssumptions,
+            >(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleWordRepresentation> {
+    #[inline]
+    pub unsafe fn call_word_binop_deopt_on_overflow_op_kind(self, v: *const TupleWordRepresentation) -> usize {
+        self.impl_word_binop_deopt_on_overflow_op_kind(v, rt::zeroed!(IntegerSequence0_2<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_word_binop_deopt_on_overflow_op_kind(
+        self,
+        v: *const TupleWordRepresentation,
+        p2: IntegerSequence0_2<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_word_binop_deopt_on_overflow_op_kind(
+            get_t_0_tuple::<WordBinopDeoptOnOverflowOpKind, WordRepresentation, FeedbackSource, CheckForMinusZeroMode>(
+                v,
+            ),
+            get_t_1_tuple::<WordBinopDeoptOnOverflowOpKind, WordRepresentation, FeedbackSource, CheckForMinusZeroMode>(
+                v,
+            ),
+            get_t_2_tuple::<WordBinopDeoptOnOverflowOpKind, WordRepresentation, FeedbackSource, CheckForMinusZeroMode>(
+                v,
+            ),
+            *get_t_3::<WordBinopDeoptOnOverflowOpKind, WordRepresentation, FeedbackSource, CheckForMinusZeroMode>(v),
+        )
+    }
+}
+
+impl FastHashWordBinopOpKind {
+    #[inline]
+    pub unsafe fn call_word_binop_op_kind(self, v: *const tuple_2<WordBinopOpKind, WordRepresentation>) -> usize {
+        self.impl_word_binop_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_word_binop_op_kind(
+        self,
+        v: *const tuple_2<WordBinopOpKind, WordRepresentation>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_word_binop_op_kind(
+            *get_t_0_tuple_2::<WordBinopOpKind, WordRepresentation>(v),
+            *get_t_1_tuple_2::<WordBinopOpKind, WordRepresentation>(v),
+        )
+    }
+}
+
+impl FastHashWordUnaryOpKind {
+    #[inline]
+    pub unsafe fn call_word_unary_op_kind(self, v: *const tuple_2<WordUnaryOpKind, WordRepresentation>) -> usize {
+        self.impl_word_unary_op_kind(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_word_unary_op_kind(
+        self,
+        v: *const tuple_2<WordUnaryOpKind, WordRepresentation>,
+        p2: IntegerSequence0<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_word_unary_op_kind(
+            *get_t_0_tuple_2::<WordUnaryOpKind, WordRepresentation>(v),
+            *get_t_1_tuple_2::<WordUnaryOpKind, WordRepresentation>(v),
+        )
+    }
+}
+
+impl FastHashTuple<TupleSharedFlagStrongAliasValueTypeAtomicMemoryOrder> {
+    #[inline]
+    pub unsafe fn call_value_type(self, v: *const TupleSharedFlagStrongAliasValueTypeAtomicMemoryOrder) -> usize {
+        self.impl_tuple_2(v, rt::zeroed!(integer_sequence_3<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_tuple_2(
+        self,
+        v: *const TupleSharedFlagStrongAliasValueTypeAtomicMemoryOrder,
+        p2: integer_sequence_3<usize>,
+    ) -> usize {
+        fast_hash_combine_with_v_value_type_atomic_memory_order_optional(
+            *get_t_0_8::<ValueType, StrongAlias<SharedFlagTag, bool>, optional<u8>, WriteBarrierKind, ArraySetOpKind>(
+                v,
+            ),
+            get_t_1_7::<ValueType, StrongAlias<SharedFlagTag, bool>, optional<u8>, WriteBarrierKind, ArraySetOpKind>(v),
+            get_t_2_8::<ValueType, StrongAlias<SharedFlagTag, bool>, optional<u8>, WriteBarrierKind, ArraySetOpKind>(v),
+            *get_t_3_tuple_2::<
+                ValueType,
+                StrongAlias<SharedFlagTag, bool>,
+                optional<u8>,
+                WriteBarrierKind,
+                ArraySetOpKind,
+            >(v),
+            *get_t_4::<ValueType, StrongAlias<SharedFlagTag, bool>, optional<u8>, WriteBarrierKind, ArraySetOpKind>(v),
+        )
+    }
+}
+
+impl FastHashValueType {
+    #[inline]
+    pub unsafe fn call_value_type(self, v: *const tuple_2<ValueType, TrapId>) -> usize {
+        self.impl_value_type(v, rt::zeroed!(IntegerSequence0<usize>))
+    }
+
+    #[inline(always)]
+    pub unsafe fn impl_value_type(self, v: *const tuple_2<ValueType, TrapId>, p2: IntegerSequence0<usize>) -> usize {
+        fast_hash_combine_with_v_value_type_value_type(
+            *get_t_0_tuple_2::<ValueType, TrapId>(v),
+            *get_t_1_tuple_2::<ValueType, TrapId>(v),
+        )
     }
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_bool_737c(
+pub unsafe fn fast_hash_combine_with_v_bool_atomic_memory_order(
     v: bool,
-    vs: *const __Cr_optional_15d95<u8>,
+    vs: *const optional<u8>,
     vs_3: *const StrongAlias<SharedFlagTag, bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_023d(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_bool_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_atomic_memory_order_optional_shared_flag(vs, vs_3),
+        rt::zeroed!(fast_hash<bool>).call(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_bool_LazyDeoptOnThrow(
+pub unsafe fn fast_hash_combine_with_v_10<T: Copy, U: Copy, Ts0: Copy>(v: T, vs: U) -> usize
+where
+    U: FastHashCombine<Ts0>,
+    T: HashValue,
+{
+    fast_hash_combine_with_acc(<U as FastHashCombine<Ts0>>::fast_hash_combine(vs), rt::zeroed::<fast_hash<T>>().call(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_bool_bytecode_offset(v: *const bool, vs: BytecodeOffset) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v::<BytecodeOffset>(vs), rt::zeroed!(fast_hash<bool>).call(*v))
+}
+
+pub trait FastHashCombine_8<Ts0, T, Ts1>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: Ts0, vs_3: T) -> usize;
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_bool_check_for_null(
     v: bool,
-    vs: *const StrongAlias<LazyDeoptOnThrowTag, bool>,
+    vs: CheckForNull,
+    vs_3: *const optional<u8>,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_8109b::<LazyDeoptOnThrowTag>(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_bool_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_check_for_null_2::<optional<u8>>(vs, vs_3),
+        rt::zeroed!(fast_hash<bool>).call(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_bool_BytecodeOffset(v: *const bool, vs: BytecodeOffset) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_BytecodeOffset(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_bool_ref(*v),
-    )
+pub unsafe fn fast_hash_combine_with_v_bool_feedback_source(v: *const bool, vs: *const FeedbackSource) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v_5::<FeedbackSource>(vs), rt::zeroed!(fast_hash<bool>).call(*v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_bool_TrustedPointerTag(v: bool, vs: TrustedPointerTag) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_48689(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_bool_ref(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_bool_trap_id(v: bool, vs: TrapId) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v_trap_id(vs), rt::zeroed!(fast_hash<bool>).call(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_bool_7433(v: bool, vs: CheckForNull, vs_3: *const __Cr_optional_15d95<u8>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_CheckForNull_6837(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_bool_ref(v),
-    )
+pub unsafe fn fast_hash_combine_with_v<T: Copy>(v: T) -> usize
+where
+    T: HashValue,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<fast_hash<T>>().call(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_bool_FeedbackSource(v: *const bool, vs: *const FeedbackSource) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_FeedbackSource(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_bool_ref(*v),
-    )
+pub unsafe fn fast_hash_combine_with_v_2<T: Copy, U: Copy>(v: T) -> usize
+where
+    T: HashValue_2<U>,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<fast_hash<T>>().call_2::<U>(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_bool_TrapId(v: bool, vs: TrapId) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_TrapId(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_bool_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_bool(v: bool) -> usize {
-    fast_hash_combine_usize(fast_hash_combine(), rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_bool_ref(v))
-}
-
-#[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_T_71_668eb<T: Copy>(v: *const T) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed::<turboshaft_fast_hash_0e7e9<*const T>>().turboshaft_call_T_const_c0fcb(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_50fc(
+pub unsafe fn fast_hash_combine_with_v_fast_api_call_parameters_ptr(
     v: *const FastApiCallParameters,
     vs: RegisterRepresentation,
     vs_3: *const StrongAlias<LazyDeoptOnThrowTag, bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_0caa(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*const FastApiCallParameters>).turboshaft_call_T_const_c0fcb(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation_register_representation::<
+            *const StrongAlias<LazyDeoptOnThrowTag, bool>,
+            StrongAlias<LazyDeoptOnThrowTag, bool>,
+        >(vs, vs_3),
+        rt::zeroed!(fast_hash<*const FastApiCallParameters>).call_2::<FastApiCallParameters>(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_f8e1(v: *const TSCallDescriptor, vs: OpEffects) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_OpEffects(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*const TSCallDescriptor>).turboshaft_call_T_const_c0fcb(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_ptr<T: Copy, Ts0: Copy, U: Copy>(v: T, vs: Ts0) -> usize
+where
+    Ts0: HashValue,
+    T: HashValue_2<U>,
+{
+    fast_hash_combine_with_acc(fast_hash_combine_with_v::<Ts0>(vs), rt::zeroed::<fast_hash<T>>().call_2::<U>(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_a3ad(
+pub unsafe fn fast_hash_combine_with_v_array_type_ptr(
     v: *const ArrayType,
     vs: bool,
-    vs_3: *const __Cr_optional_15d95<u8>,
+    vs_3: *const optional<u8>,
     vs_4: *const StrongAlias<SharedFlagTag, bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bool_737c(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*const ArrayType>).turboshaft_call_T_const_c0fcb(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_bool_atomic_memory_order(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<*const ArrayType>).call_2::<ArrayType>(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_cb02(
-    v: *const *const StructType,
-    vs: *const ModuleTypeIndex,
-    vs_3: i32,
-    vs_4: bool,
-    vs_5: CheckForNull,
-    vs_6: *const __Cr_optional_15d95<u8>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ModuleTypeIndex_5b9a(vs, vs_3, vs_4, vs_5, vs_6),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*const StructType>).turboshaft_call_T_const_c0fcb(*v),
+pub unsafe fn fast_hash_combine_with_v_7<
+    T: Copy,
+    U: Copy,
+    Ts1: Copy,
+    V: Copy,
+    Ts3: Copy,
+    W: Copy,
+    Ts0: Copy,
+    Ts2: Copy,
+    Ts4: Copy,
+    X: Copy,
+    Y: Copy,
+>(
+    v: *const T,
+    vs: U,
+    vs_3: Ts1,
+    vs_4: V,
+    vs_5: Ts3,
+    vs_6: W,
+) -> usize
+where
+    U: FastHashCombine_11<Ts1, V, Ts3, W, Ts0, Ts1, Ts2, Ts4, X>,
+    T: HashValue_2<Y>,
+{
+    fast_hash_combine_with_acc(
+        <U as FastHashCombine_11<Ts1, V, Ts3, W, Ts0, Ts1, Ts2, Ts4, X>>::fast_hash_combine(vs, vs_3, vs_4, vs_5, vs_6),
+        rt::zeroed::<fast_hash<T>>().call_2::<Y>(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_bf26(
+pub unsafe fn fast_hash_combine_with_v_struct_type_ptr_i32(
     v: *const *const StructType,
     vs: *const ModuleTypeIndex,
     vs_3: i32,
     vs_4: CheckForNull,
-    vs_5: *const __Cr_optional_15d95<u8>,
+    vs_5: *const optional<u8>,
     vs_6: WriteBarrierKind,
-    vs_7: StructSetOp_Kind,
+    vs_7: StructSetOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ModuleTypeIndex_c568(vs, vs_3, vs_4, vs_5, vs_6, vs_7),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*const StructType>).turboshaft_call_T_const_c0fcb(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_7::<
+            ModuleTypeIndex,
+            i32,
+            CheckForNull,
+            *const optional<u8>,
+            WriteBarrierKind,
+            StructSetOpKind,
+            i32,
+            optional<u8>,
+            StructSetOpKind,
+            (),
+            ModuleTypeIndex,
+        >(vs, vs_3, vs_4, vs_5, vs_6, vs_7),
+        rt::zeroed!(fast_hash<*const StructType>).call_2::<StructType>(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_e272(
-    v: *const *const StructType,
-    vs: *const ModuleTypeIndex,
-    vs_3: i32,
+pub unsafe fn fast_hash_combine_with_v_check_for_null<
+    T: Copy,
+    U: Copy,
+    Ts1: Copy,
+    V: Copy,
+    Ts0: Copy,
+    Ts3: Copy,
+    W: Copy,
+>(
+    v: *const T,
+    vs: U,
+    vs_3: Ts1,
     vs_4: CheckForNull,
-    vs_5: AtomicMemoryOrder,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ModuleTypeIndex_086d(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*const StructType>).turboshaft_call_T_const_c0fcb(*v),
+    vs_5: V,
+) -> usize
+where
+    U: FastHashCombine_9<Ts1, CheckForNull, V, Ts0, Ts3>,
+    T: HashValue_2<W>,
+{
+    fast_hash_combine_with_acc(
+        <U as FastHashCombine_9<Ts1, CheckForNull, V, Ts0, Ts3>>::fast_hash_combine(vs, vs_3, vs_4, vs_5),
+        rt::zeroed::<fast_hash<T>>().call_2::<W>(*v),
+    )
+}
+
+pub trait FastHashCombine_11<T, U, Ts2, V, T_2, Ts0, Ts1, Ts3, W>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: T, vs_3: U, vs_4: Ts2, vs_5: V) -> usize;
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_struct_type_ptr_struct_type(v: *const StructType, vs: ModuleTypeIndex) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_2::<ModuleTypeIndex, ModuleTypeIndex>(vs),
+        rt::zeroed!(fast_hash<*const StructType>).call_2::<StructType>(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_7fcf(v: *const StructType, vs: ModuleTypeIndex) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ModuleTypeIndex(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*const StructType>).turboshaft_call_T_const_c0fcb(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_i32_bool_9975(
+pub unsafe fn fast_hash_combine_with_v_i32<Ts0: Copy, Ts1: Copy, T: Copy, Ts2: Copy>(
     v: i32,
-    vs: bool,
-    vs_3: CheckForNull,
-    vs_4: *const __Cr_optional_15d95<u8>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bool_7433(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(v),
+    vs: Ts0,
+    vs_3: Ts1,
+    vs_4: T,
+) -> usize
+where
+    Ts0: FastHashCombine_8<Ts1, T, Ts2>,
+{
+    fast_hash_combine_with_acc(
+        <Ts0 as FastHashCombine_8<Ts1, T, Ts2>>::fast_hash_combine(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<i32>).call_i32(v),
     )
 }
 
+pub trait FastHashCombine_9<Ts0, Ts1, T, T_2, Ts2>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: Ts0, vs_3: Ts1, vs_4: T) -> usize;
+}
+
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_bool_FeedbackSource(
+pub unsafe fn fast_hash_combine_with_v_i32_bool_feedback_source(
     v: *const i32,
     vs: *const bool,
     vs_3: *const FeedbackSource,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bool_FeedbackSource(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_bool_feedback_source(vs, vs_3),
+        rt::zeroed!(fast_hash<i32>).call_i32(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_bool(v: i32, vs: bool) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_bool(vs), rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(v))
+pub unsafe fn fast_hash_combine_with_v_i32_bool_i32(v: i32, vs: bool) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v::<bool>(vs), rt::zeroed!(fast_hash<i32>).call_i32(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_i32_bool(v: *const i32, vs: i32, vs_3: bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32_bool(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(*v),
+pub unsafe fn fast_hash_combine_with_v_i32_i32_bool(v: *const i32, vs: i32, vs_3: bool) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_bool_i32(vs, vs_3),
+        rt::zeroed!(fast_hash<i32>).call_i32(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_u8_bool_TrustedPointerTag(
-    v: i32,
-    vs: u8,
-    vs_3: bool,
-    vs_4: TrustedPointerTag,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_u8_bool_TrustedPointerTag(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_i32_u8(v: i32, vs: u8) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v_u8(vs), rt::zeroed!(fast_hash<i32>).call_i32(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_u8(v: i32, vs: u8) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_u8(vs), rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(v))
+pub unsafe fn fast_hash_combine_with_v_i32_usize(v: i32, vs: usize) -> usize {
+    fast_hash_combine_with_acc(vs, rt::zeroed!(fast_hash<i32>).call_i32(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_usize(v: i32, vs: usize) -> usize {
-    fast_hash_combine_usize(vs, rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(v))
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_i32_CheckForNull_7ab3(
+pub unsafe fn fast_hash_combine_with_v_i32_check_for_null_atomic_memory_order_optional(
     v: i32,
     vs: CheckForNull,
-    vs_3: *const __Cr_optional_15d95<u8>,
+    vs_3: *const optional<u8>,
     vs_4: WriteBarrierKind,
-    vs_5: StructSetOp_Kind,
+    vs_5: StructSetOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_CheckForNull_30c6(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_check_for_null_atomic_memory_order_optional(vs, vs_3, vs_4, vs_5),
+        rt::zeroed!(fast_hash<i32>).call_i32(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_CheckForNull_e7c1(v: i32, vs: CheckForNull, vs_3: AtomicMemoryOrder) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_CheckForNull_AtomicMemoryOrder(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(v),
+pub unsafe fn fast_hash_combine_with_v_i32_check_for_null_atomic_memory_order(
+    v: i32,
+    vs: CheckForNull,
+    vs_3: AtomicMemoryOrder,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_check_for_null_atomic_memory_order(vs, vs_3),
+        rt::zeroed!(fast_hash<i32>).call_i32(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_Block_ptr(v: *const i32, vs: *mut Block) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Block_ptr(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(*v),
+pub unsafe fn fast_hash_combine_with_v_i32_block(v: *const i32, vs: *mut Block) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_2::<*mut Block, Block>(vs),
+        rt::zeroed!(fast_hash<i32>).call_i32(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_BlockIndex_BranchHint(v: i32, vs: BlockIndex, vs_3: BranchHint) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_BlockIndex_BranchHint(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(v),
+pub unsafe fn fast_hash_combine_with_v_i32_block_index(v: i32, vs: BlockIndex, vs_3: BranchHint) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_index_branch_hint(vs, vs_3),
+        rt::zeroed!(fast_hash<i32>).call_i32(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_5754(v: *const i32, vs: *const RegisterRepresentation, vs_3: *const i8) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_5297(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(*v),
+pub unsafe fn fast_hash_combine_with_v_i32_register_representation(
+    v: *const i32,
+    vs: *const RegisterRepresentation,
+    vs_3: *const i8,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation_register_representation_str(vs, vs_3),
+        rt::zeroed!(fast_hash<i32>).call_i32(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_i32_ModuleTypeIndex_u8_bool(
+pub unsafe fn fast_hash_combine_with_v_i32_module_type_index(
     v: i32,
     vs: ModuleTypeIndex,
     vs_3: u8,
     vs_4: bool,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ModuleTypeIndex_u8_bool(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_module_type_index_u8(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<i32>).call_i32(v),
     )
 }
 
-#[inline(always)]
-pub unsafe fn fast_hash_combine_i32(v: i32) -> usize {
-    fast_hash_combine_usize(fast_hash_combine(), rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).call_i32_ref(v))
+pub trait FastHashCombine<T>: Sized {
+    unsafe fn fast_hash_combine(v: Self) -> usize;
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_T_71_7c6d7<const N: usize>(v: *const __Cr_array_b7f31<u8, N>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed::<turboshaft_fast_hash_a0b11<__Cr_array_b7f31<u8, N>>>().call(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_i32_i32(v: i32) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<i32>).call_i32(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_d216(
-    v: *const __Cr_optional_15d95<u8>,
+pub unsafe fn fast_hash_combine_with_v_u8_array<const N: usize>(v: *const array<u8, N>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashU8<array<u8, N>>>().call(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_atomic_memory_order_optional_i32(
+    v: *const optional<u8>,
     vs: i32,
     vs_3: u8,
     vs_4: bool,
     vs_5: TrustedPointerTag,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32_u8_bool_TrustedPointerTag(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(fast_hash_optional_AtomicMemoryOrder).call(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32::<u8, bool, TrustedPointerTag, TrustedPointerTag>(vs, vs_3, vs_4, vs_5),
+        rt::zeroed!(FastHashAtomicMemoryOrder).call(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_023d(
-    v: *const __Cr_optional_15d95<u8>,
+pub unsafe fn fast_hash_combine_with_v_atomic_memory_order_optional_shared_flag(
+    v: *const optional<u8>,
     vs: *const StrongAlias<SharedFlagTag, bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_8109b::<SharedFlagTag>(vs),
-        rt::zeroed!(fast_hash_optional_AtomicMemoryOrder).call(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_strong_alias::<SharedFlagTag>(vs),
+        rt::zeroed!(FastHashAtomicMemoryOrder).call(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_967e(
-    v: *const __Cr_optional_15d95<u8>,
+pub unsafe fn fast_hash_combine_with_v_atomic_memory_order_optional_write_barrier_kind<Ts1: Copy>(
+    v: *const optional<u8>,
     vs: WriteBarrierKind,
-    vs_3: ArraySetOp_Kind,
+    vs_3: Ts1,
+) -> usize
+where
+    Ts1: FastHashCombine_10,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_write_barrier_kind::<Ts1>(vs, vs_3),
+        rt::zeroed!(FastHashAtomicMemoryOrder).call(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_atomic_memory_order_optional_atomic_memory_order(
+    v: *const optional<u8>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_WriteBarrierKind_Kind(vs, vs_3),
-        rt::zeroed!(fast_hash_optional_AtomicMemoryOrder).call(v),
-    )
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashAtomicMemoryOrder).call(v))
+}
+
+pub trait FastHashCombine_2<T>: Sized {
+    unsafe fn fast_hash_combine(v: Self) -> usize;
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_1f55(
-    v: *const __Cr_optional_15d95<u8>,
-    vs: WriteBarrierKind,
-    vs_3: StructSetOp_Kind,
+pub unsafe fn fast_hash_combine_with_v_tuple_12(v: tuple_5) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<tuple_5>).call_tuple_5(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_bool_tuple(v: *const tuple_2<bool, TrapId>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashBool).call_bool(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_tuple<T: Copy>(v: *const tuple<T>) -> usize
+where
+    T: HashValue,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple<T>>>().call_tuple(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_tuple_2<T: Copy, U: Copy>(v: *const tuple<T>) -> usize
+where
+    T: HashValue_2<U>,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple<T>>>().call_tuple_2::<U>(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_fast_api_call_parameters_ptr_tuple(
+    v: *const TupleRegisterRepresentationFastApiCallParameters,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_T_T_71(vs, vs_3),
-        rt::zeroed!(fast_hash_optional_AtomicMemoryOrder).call(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_optional_AtomicMemoryOrder(v: *const __Cr_optional_15d95<u8>) -> usize {
-    fast_hash_combine_usize(fast_hash_combine(), rt::zeroed!(fast_hash_optional_AtomicMemoryOrder).call(v))
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple(v: __Cr_tuple_ae173) -> usize {
-    fast_hash_combine_usize(
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_ae173>).call_tuple_ref(v),
+        rt::zeroed!(FastHashTuple<TupleRegisterRepresentationFastApiCallParameters>).call_fast_api_call_parameters(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_bool_TrapId(v: *const tuple_bool_TrapId) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_ptr_tuple<T: Copy, U: Copy, V: Copy>(v: *const tuple_2<T, U>) -> usize
+where
+    U: HashValue,
+    T: HashValue_2<V>,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple_2<T, U>>>().call_ptr_tuple::<V>(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_array_type_ptr_tuple(v: *const TupleBoolArrayType) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<TupleBoolArrayType>).call_array_type(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_struct_type_ptr_tuple(v: *const TupleModuleTypeIndexBool) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_bool_TrapId>).call_tuple_bool_TrapId_ref(v),
+        rt::zeroed!(FastHashTuple<TupleModuleTypeIndexBool>).call_struct_type(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_bool(v: *const __Cr_tuple_39ed7<bool>) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_struct_type_ptr_tuple_2(v: *const TupleModuleTypeIndexCheckForNull) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<bool>>).call_tuple_bool_ref(v),
+        rt::zeroed!(FastHashTuple<TupleModuleTypeIndexCheckForNull>).call_struct_type(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_T_71_0b825<T: Copy>(v: *const __Cr_tuple_39ed7<*const T>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed::<turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<*const T>>>().turboshaft_call_T_const_e8377(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_0d75(v: *const tuple_919a) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_919a>).call_tuple_919a_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_18f6(v: *const tuple_0317) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_0317>).call_tuple_0317_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_17b5(v: *const tuple_c060) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_c060>).call_tuple_c060_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_b29f(v: *const tuple_3f4e) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_3f4e>).call_tuple_3f4e_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_2a53(v: *const tuple_a1a0) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_a1a0>).call_tuple_a1a0_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_ec0d(v: *const tuple_d707) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_d707>).call_tuple_d707_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_i32_i32_bool(v: *const tuple_i32_i32_bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_i32_i32_bool>).call_tuple_i32_i32_bool_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_aadd(v: *const tuple_i32_5ef2) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_i32_5ef2>).call_tuple_i32_5ef2_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_i32(v: *const __Cr_tuple_39ed7<i32>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<i32>>).call_tuple_i32_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_T_71_34bdf<const N: usize>(
-    v: *const __Cr_tuple_39ed7<__Cr_array_b7f31<u8, N>>,
+pub unsafe fn fast_hash_combine_with_v_struct_type_ptr_tuple_3(
+    v: *const tuple_2<*const StructType, ModuleTypeIndex>,
 ) -> usize {
-    fast_hash_combine_usize(
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashStructType).call_struct_type(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_i32_tuple(v: *const TupleI32Bool) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<TupleI32Bool>).call_i32(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_i32_tuple_2(v: *const TupleRegisterRepresentationI32) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed::<turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<__Cr_array_b7f31<u8, N>>>>()
-            .turboshaft_call_T_const_c9d3d(v),
+        rt::zeroed!(FastHashTuple<TupleRegisterRepresentationI32>).call_i32(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_u8(v: *const __Cr_tuple_39ed7<u8>) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_tuple_3<T: Copy>(v: *const tuple<T>) -> usize
+where
+    T: FastHashCombine<T>,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple<T>>>().call(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_tuple_4<T: Copy>(v: *const tuple<T>) -> usize
+where
+    *const T: FastHashCombine<T>,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple<T>>>().call_tuple_3(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_usize_tuple(v: *const TupleNameRef) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<TupleNameRef>).call_usize(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_usize_tuple_2(v: *const tuple<usize>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<tuple<usize>>).call_usize(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_tuple_5<T: Copy, U: Copy>(v: *const tuple_2<T, U>) -> usize
+where
+    U: FastHashCombine<U>,
+    T: HashValue,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple_2<T, U>>>().call_tuple_4(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_shared_flag_tuple(v: *const TupleBoolSharedFlag) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<TupleBoolSharedFlag>).call_shared_flag(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_switch_op_case_vector_tuple(v: *const TupleBlockSwitchOpCase) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<u8>>).call_tuple_u8_ref(v),
+        rt::zeroed!(FastHashTuple<TupleBlockSwitchOpCase>).call_switch_op_case(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_u32(v: *const __Cr_tuple_39ed7<u32>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<u32>>).call_tuple_u32_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_c7be(v: *const tuple_usize_NameRef_d430) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_usize_NameRef_d430>).call_tuple_usize_NameRef_d430_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_usize(v: *const __Cr_tuple_39ed7<usize>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<usize>>).call_tuple_usize_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_u16_RegisterRepresentation(v: *const tuple_u16_RegisterRepresentation) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_u16_RegisterRepresentation>)
-            .call_tuple_u16_RegisterRepresentation_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_SharedFlag_bool(v: *const tuple_SharedFlag_bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_SharedFlag_bool>).call_tuple_SharedFlag_bool_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_LazyDeoptOnThrow(v: *const tuple_LazyDeoptOnThrow) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_LazyDeoptOnThrow>).call_tuple_LazyDeoptOnThrow_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_6c1c(v: *const tuple_Vector_Case_Block_ptr_BranchHint) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Vector_Case_Block_ptr_BranchHint>)
-            .call_tuple_Vector_Case_Block_ptr_BranchHint_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_T_71_d6241(v: *const __Cr_tuple_39ed7<u8>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<u8>>).turboshaft_call_T_const_32345(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_5ba0(v: *const tuple_AllocationType_c697) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_AllocationType_c697>).call_tuple_AllocationType_c697_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_T_71_2d631(v: *const __Cr_tuple_39ed7<u32>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<u32>>).turboshaft_call_T_const_c0faf(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_CreateArgumentsType_i32(v: *const tuple_CreateArgumentsType_i32) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_CreateArgumentsType_i32>)
-            .call_tuple_CreateArgumentsType_i32_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Handle_FeedbackCell(v: *const __Cr_tuple_39ed7<Handle<FeedbackCell>>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(fast_hash_tuple_Handle_FeedbackCell).call_tuple_Handle_FeedbackCell_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_ff8d(v: *const tuple_Conversion_LazyDeoptOnThrow) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Conversion_LazyDeoptOnThrow>)
-            .call_tuple_Conversion_LazyDeoptOnThrow_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_RootIndex(v: *const __Cr_tuple_39ed7<u16>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<u16>>).call_tuple_RootIndex_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_ExternalPointerTagRange(v: *const __Cr_tuple_39ed7<TagRange>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<TagRange>>).call_tuple_ExternalPointerTagRange_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_f82e(v: *const tuple_28dc) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_28dc>).call_tuple_28dc_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_ZoneCompactSet_MapRef(
-    v: *const __Cr_tuple_39ed7<ZoneCompactSet<MapRef>>,
+pub unsafe fn fast_hash_combine_with_v_allocation_type_tuple(
+    v: *const tuple_2<AllocationType, AllocationAlignment>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(fast_hash_tuple_ZoneCompactSet_MapRef).call_tuple_ZoneCompactSet_MapRef_ref(v),
-    )
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashAllocationType).call_allocation_type(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_CheckForNull_SharedFlag(v: *const tuple_CheckForNull_SharedFlag) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_CheckForNull_SharedFlag>)
-            .call_tuple_CheckForNull_SharedFlag_ref(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_atomic_memory_order_tuple(v: *const tuple<u8>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<tuple<u8>>).call_atomic_memory_order(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_ElementsTransition(v: *const __Cr_tuple_39ed7<ElementsTransition>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<ElementsTransition>>)
-            .call_tuple_ElementsTransition_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_80bf(v: *const __Cr_tuple_39ed7<ElementsTransitionWithMultipleSources>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<ElementsTransitionWithMultipleSources>>)
-            .call_tuple_0ef5_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_FeedbackSource(v: *const __Cr_tuple_39ed7<FeedbackSource>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<FeedbackSource>>).call_tuple_FeedbackSource_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_8d40(v: *const tuple_71b1) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_71b1>).call_tuple_71b1_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_adb7(v: *const tuple_NameRef_98d9) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_NameRef_98d9>).call_tuple_NameRef_98d9_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_TrapId(v: *const __Cr_tuple_39ed7<i32>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<i32>>).call_tuple_TrapId_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_WasmTypeCheckConfig(v: *const __Cr_tuple_39ed7<WasmTypeCheckConfig>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<WasmTypeCheckConfig>>)
-            .call_tuple_WasmTypeCheckConfig_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Kind_i32_ref(v: *const tuple_Kind_i32) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_i32>).call_tuple_Kind_i32_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_0ca3(v: *const tuple_BinOp_b903) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_BinOp_b903>).call_tuple_BinOp_b903_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_80b6(v: *const tuple_BinOp_5d39) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_BinOp_5d39>).call_tuple_BinOp_5d39_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_007b(v: *const tuple_BinOp_ValueType_f902) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_BinOp_ValueType_f902>).call_tuple_BinOp_ValueType_f902_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Block_ptr_bool(v: *const tuple_Block_ptr_bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Block_ptr_bool>).call_tuple_Block_ptr_bool_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_b9a5(v: *const tuple_Block_ptr_3aa7) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Block_ptr_3aa7>).call_tuple_Block_ptr_3aa7_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_45c3(v: *const tuple_Block_ptr_Block_ptr_BranchHint) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Block_ptr_Block_ptr_BranchHint>)
-            .call_tuple_Block_ptr_Block_ptr_BranchHint_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_49d8(v: *const tuple_Kind_Assumption_ca6c) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_Assumption_ca6c>).call_tuple_Kind_Assumption_ca6c_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_20f6(v: *const tuple_Kind_587f) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_587f>).call_tuple_Kind_587f_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_5cf0(v: *const tuple_Kind_RegisterRepresentation) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_RegisterRepresentation>)
-            .call_tuple_Kind_RegisterRepresentation_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_UntaggedKind_InputAssumptions_ref(
-    v: *const tuple_UntaggedKind_InputAssumptions,
+pub unsafe fn fast_hash_combine_with_v_create_arguments_type_tuple(
+    v: *const tuple_2<CreateArgumentsType, i32>,
 ) -> usize {
-    fast_hash_combine_usize(
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_UntaggedKind_InputAssumptions>)
-            .call_tuple_UntaggedKind_InputAssumptions_ref(v),
+        rt::zeroed!(FastHashCreateArgumentsType).call_create_arguments_type(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_6943(v: *const tuple_JSPrimitiveKind_FeedbackSource) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_JSPrimitiveKind_FeedbackSource>)
-            .call_tuple_JSPrimitiveKind_FeedbackSource_ref(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_tuple_6(v: *const tuple<u32>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<tuple<u32>>).call_tuple_5(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_e685(v: *const tuple_JSPrimitiveKind_240d) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_JSPrimitiveKind_240d>).call_tuple_JSPrimitiveKind_240d_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_tuple_Kind_Kind_tuple_Kind_Kind_ref_71_17255(
-    v: *const __Cr_tuple_Kind_Kind_a4ecc,
+pub unsafe fn fast_hash_combine_with_v_object_conversion_tuple(
+    v: *const TupleLazyDeoptOnThrowObjectConversion,
 ) -> usize {
-    fast_hash_combine_usize(
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_Kind_Kind_a4ecc>)
-            .turboshaft_call_tuple_Kind_Kind_ref_const_cb3f2(v),
+        rt::zeroed!(FastHashTuple<TupleLazyDeoptOnThrowObjectConversion>).call_object_conversion(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_263f(v: *const tuple_JSPrimitiveKind_e58c) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_map_ref_zone_compact_set_tuple(v: *const TupleCheckMapsFlags) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<TupleCheckMapsFlags>).call_map_ref(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_check_for_null_tuple(v: *const TupleSharedFlagStrongAliasCheckForNull) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_JSPrimitiveKind_e58c>).call_tuple_JSPrimitiveKind_e58c_ref(v),
+        rt::zeroed!(FastHashTuple<TupleSharedFlagStrongAliasCheckForNull>).call_check_for_null(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Kind_FloatRepresentation_ref(v: *const tuple_Kind_FloatRepresentation) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_tuple_7<T: Copy>(v: *const tuple<T>) -> usize
+where
+    T: common_operator::HashValue_2,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple<T>>>().call_tuple_6(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_tuple_8<T: Copy>(v: *const tuple<T>) -> usize
+where
+    *const T: common_operator::HashValue,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple<T>>>().call_tuple_7(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_tuple_9<T: Copy, U: Copy>(v: *const tuple_2<T, U>) -> usize
+where
+    *const T: FastHashCombine_3<U>,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple_2<T, U>>>().call_tuple_8(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_name_ref_tuple(v: *const TupleWeakHomomorphicFixedArrayRefBool) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_FloatRepresentation>)
-            .call_tuple_Kind_FloatRepresentation_ref(v),
+        rt::zeroed!(FastHashTuple<TupleWeakHomomorphicFixedArrayRefBool>).call_name_ref(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Kind_LazyDeoptOnThrow_ref(v: *const tuple_Kind_LazyDeoptOnThrow) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_LazyDeoptOnThrow>).call_tuple_Kind_LazyDeoptOnThrow_ref(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_trap_id_tuple(v: *const tuple<i32>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<tuple<i32>>).call_trap_id(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_0879(v: *const tuple_Kind_TrustedPointerTagRange_i32) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_TrustedPointerTagRange_i32>)
-            .call_tuple_Kind_TrustedPointerTagRange_i32_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_9c88(v: *const tuple_Kind_2c52) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_2c52>).call_tuple_Kind_2c52_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_d96c(v: *const tuple_Kind_d70f) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_d70f>).call_tuple_Kind_d70f_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_tuple_Kind_Kind_tuple_Kind_Kind_ref_71_a578e(
-    v: *const __Cr_tuple_Kind_Kind_86261,
+pub unsafe fn fast_hash_combine_with_v_arguments_length_op_kind_tuple(
+    v: *const tuple_2<ArgumentsLengthOpKind, i32>,
 ) -> usize {
-    fast_hash_combine_usize(
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_Kind_Kind_86261>)
-            .turboshaft_call_tuple_Kind_Kind_ref_const_2cdad(v),
+        rt::zeroed!(FastHashArgumentsLengthOpKind).call_arguments_length_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Kind_TransformKind_i32_ref(v: *const tuple_Kind_TransformKind_i32) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_bin_op_tuple(v: *const TupleStructTypePtr) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<TupleStructTypePtr>).call_bin_op(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_bin_op_tuple_2(v: *const TupleRegisterRepresentationBinOp) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_TransformKind_i32>).call_tuple_Kind_TransformKind_i32_ref(v),
+        rt::zeroed!(FastHashTuple<TupleRegisterRepresentationBinOp>).call_bin_op(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Kind_AllocationType(v: *const tuple_Kind_AllocationType) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_AllocationType>).call_tuple_Kind_AllocationType_ref(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_bin_op_tuple_3(v: *const TupleValueType) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<TupleValueType>).call_bin_op(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_00e6(v: *const tuple_NumericKind_FloatRepresentation) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_NumericKind_FloatRepresentation>)
-            .call_tuple_NumericKind_FloatRepresentation_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Kind_InputAssumptions(v: *const tuple_Kind_InputAssumptions) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_InputAssumptions>).call_tuple_Kind_InputAssumptions_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_OpEffects_bool(v: *const tuple_OpEffects_bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_OpEffects_bool>).call_tuple_OpEffects_bool_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Kind_WordRepresentation_ref(v: *const tuple_Kind_WordRepresentation) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_WordRepresentation>)
-            .call_tuple_Kind_WordRepresentation_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_c71e(v: *const tuple_01ab) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_01ab>).call_tuple_01ab_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_6d4b(v: *const tuple_dd07) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_dd07>).call_tuple_dd07_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_77ae(v: *const tuple_fbcc) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_fbcc>).call_tuple_fbcc_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_dcfe(v: *const tuple_RegisterRepresentation_Type_bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_RegisterRepresentation_Type_bool>)
-            .call_tuple_RegisterRepresentation_Type_bool_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_RegisterRepresentation(
-    v: *const __Cr_tuple_39ed7<RegisterRepresentation>,
+pub unsafe fn fast_hash_combine_with_v_atomic_word32_pair_op_kind_tuple(
+    v: *const tuple_2<AtomicWord32PairOpKind, i32>,
 ) -> usize {
-    fast_hash_combine_usize(
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<RegisterRepresentation>>)
-            .call_tuple_RegisterRepresentation_ref(v),
+        rt::zeroed!(FastHashAtomicWord32PairOpKind).call_atomic_word32_pair_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Kind_u8_ref(v: *const tuple_Kind_u8) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_block_ptr_tuple(v: *const TupleBlockEffectHandler) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<TupleBlockEffectHandler>).call_block(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_block_ptr_tuple_2(v: *const TupleBlock) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<TupleBlock>).call_block(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_tuple_10<T: Copy, U: Copy, V: Copy, W: Copy>(
+    v: *const tuple_4<T, U, V, W>,
+) -> usize
+where
+    T: FastHashCombine_7<U, V, W>,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple_4<T, U, V, W>>>().call_tuple_9(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_change_or_deopt_op_kind_tuple(v: *const TupleCheckForMinusZeroMode) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_u8>).call_tuple_Kind_u8_ref(v),
+        rt::zeroed!(FastHashTuple<TupleCheckForMinusZeroMode>).call_change_or_deopt_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Mode_Kind_LaneKind_u8_i32(v: *const tuple_Mode_Kind_LaneKind_u8_i32) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_comparison_op_kind_tuple(
+    v: *const tuple_2<ComparisonOpKind, RegisterRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashComparisonOpKind).call_comparison_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_untagged_kind_tuple(
+    v: *const tuple_2<ConvertJSPrimitiveToUntaggedOpUntaggedKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashUntaggedKind).call_untagged_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_js_primitive_kind_tuple(v: *const TupleUntaggedKind) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Mode_Kind_LaneKind_u8_i32>)
-            .call_tuple_Mode_Kind_LaneKind_u8_i32_ref(v),
+        rt::zeroed!(FastHashTuple<TupleUntaggedKind>).call_js_primitive_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Kind_u8_u8(v: *const tuple_Kind_u8_u8) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_convert_op_kind_tuple(v: *const tuple_2<ConvertOpKind, ConvertOpKind>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashConvertOpKind).call_convert_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_float_binop_op_kind_tuple(
+    v: *const tuple_2<FloatBinopOpKind, FloatRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashFloatBinopOpKind).call_float_binop_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_float_unary_op_kind_tuple(
+    v: *const tuple_2<FloatUnaryOpKind, FloatRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashFloatUnaryOpKind).call_float_unary_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_generic_binop_op_kind_tuple(
+    v: *const TupleLazyDeoptOnThrowGenericBinopOpKind,
+) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_u8_u8>).call_tuple_Kind_u8_u8_ref(v),
+        rt::zeroed!(FastHashTuple<TupleLazyDeoptOnThrowGenericBinopOpKind>).call_generic_binop_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_Kind_array_u8_16(v: *const tuple_Kind_array_u8_16) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_generic_unop_op_kind_tuple(
+    v: *const TupleLazyDeoptOnThrowGenericUnopOpKind,
+) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_array_u8_16>).call_tuple_Kind_array_u8_16_ref(v),
+        rt::zeroed!(FastHashTuple<TupleLazyDeoptOnThrowGenericUnopOpKind>).call_generic_unop_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_313f(v: *const tuple_Kind_b784) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_load_op_kind_tuple(v: *const TupleTrustedPointerTagRange) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_b784>).call_tuple_Kind_b784_ref(v),
+        rt::zeroed!(FastHashTuple<TupleTrustedPointerTagRange>).call_load_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_b0a5(v: *const tuple_Kind_3350) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_load_op_kind_tuple_2(
+    v: *const TupleMemoryRepresentationAtomicMemoryOrder,
+) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_3350>).call_tuple_Kind_3350_ref(v),
+        rt::zeroed!(FastHashTuple<TupleMemoryRepresentationAtomicMemoryOrder>).call_load_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_e237(v: *const tuple_Kind_5b85) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_load_op_kind_tuple_3(v: *const TupleMemoryRepresentationI32) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_Kind_5b85>).call_tuple_Kind_5b85_ref(v),
+        rt::zeroed!(FastHashTuple<TupleMemoryRepresentationI32>).call_load_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_ModuleTypeIndex(v: *const __Cr_tuple_39ed7<ModuleTypeIndex>) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_load_op_kind_tuple_4(v: *const TupleTransformKind) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashTuple<TupleTransformKind>).call_load_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_load_op_kind_tuple_5(v: *const TupleTransformKind_2) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<ModuleTypeIndex>>).call_tuple_ModuleTypeIndex_ref(v),
+        rt::zeroed!(FastHashTuple<TupleTransformKind_2>).call_load_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_68a6(v: *const tuple_ValueType_e5b7) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_new_array_op_kind_tuple(
+    v: *const tuple_2<NewArrayOpKind, AllocationType>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashNewArrayOpKind).call_new_array_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_numeric_kind_tuple(
+    v: *const tuple_2<NumericKind, FloatRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashNumericKind).call_numeric_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_object_is_op_kind_tuple(
+    v: *const tuple_2<ObjectIsOpKind, ObjectIsOpInputAssumptions>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashObjectIsOpKind).call_object_is_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_effects_tuple(v: *const tuple_2<OpEffects, bool>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashOpEffects).call_op_effects(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_overflow_checked_binop_op_kind_tuple(
+    v: *const tuple_2<OverflowCheckedBinopOpKind, WordRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_ValueType_e5b7>).call_tuple_ValueType_e5b7_ref(v),
+        rt::zeroed!(FastHashOverflowCheckedBinopOpKind).call_overflow_checked_binop_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_ValueType_TrapId(v: *const tuple_ValueType_TrapId) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_overflow_checked_unary_op_kind_tuple(
+    v: *const tuple_2<OverflowCheckedUnaryOpKind, WordRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<tuple_ValueType_TrapId>).call_tuple_ValueType_TrapId_ref(v),
+        rt::zeroed!(FastHashOverflowCheckedUnaryOpKind).call_overflow_checked_unary_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_tuple_ValueType(v: *const __Cr_tuple_39ed7<ValueType>) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_tuple_11<T: Copy, U: Copy, V: Copy>(v: *const tuple_3<T, U, V>) -> usize
+where
+    T: FastHashCombine_4<U, V>,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<FastHashTuple<tuple_3<T, U, V>>>().call_tuple_10(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_register_representation_tuple(v: *const TupleInputInterpretation) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_fb89b<__Cr_tuple_39ed7<ValueType>>).call_tuple_ValueType_ref(v),
+        rt::zeroed!(FastHashTuple<TupleInputInterpretation>).call_register_representation(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_u8_bool_TrustedPointerTag(v: u8, vs: bool, vs_3: TrustedPointerTag) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bool_TrustedPointerTag(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).call_u8_ref(v),
+pub unsafe fn fast_hash_combine_with_v_register_representation_tuple_2(v: *const TupleType) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(FastHashTuple<TupleType>).call_register_representation(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_u8_bool(v: u8, vs: bool) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_bool(vs), rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).call_u8_ref(v))
+pub unsafe fn fast_hash_combine_with_v_shift_op_kind_tuple(
+    v: *const tuple_2<ShiftOpKind, WordRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashShiftOpKind).call_shift_op_kind(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_u8_i32(v: *const u8, vs: i32) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_i32(vs), rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).call_u8_ref(*v))
+pub unsafe fn fast_hash_combine_with_v_simd128_extract_lane_op_kind_tuple(
+    v: *const tuple_2<Simd128ExtractLaneOpKind, u8>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(FastHashSimd128ExtractLaneOpKind).call_simd128_extract_lane_op_kind(v),
+    )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_u8_u8(v: u8, vs: u8) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_u8(vs), rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).call_u8_ref(v))
+pub unsafe fn fast_hash_combine_with_v_simd128_lane_memory_op_mode_tuple(v: *const TupleLoadOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(FastHashTuple<TupleLoadOpKind>).call_simd128_lane_memory_op_mode(v),
+    )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_u8(v: u8) -> usize {
-    fast_hash_combine_usize(fast_hash_combine(), rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).call_u8_ref(v))
+pub unsafe fn fast_hash_combine_with_v_simd128_replace_lane_op_kind_tuple(
+    v: *const tuple_2<Simd128ReplaceLaneOpKind, u8>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(FastHashSimd128ReplaceLaneOpKind).call_simd128_replace_lane_op_kind(v),
+    )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_u32(v: u32) -> usize {
-    fast_hash_combine_usize(fast_hash_combine(), rt::zeroed!(turboshaft_fast_hash_0e7e9<u32>).call_u32_ref(v))
+pub unsafe fn fast_hash_combine_with_v_string_to_case_intl_op_kind_tuple(
+    v: *const TupleLazyDeoptOnThrowStringToCaseIntlOpKind,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(FastHashTuple<TupleLazyDeoptOnThrowStringToCaseIntlOpKind>).call_string_to_case_intl_op_kind(v),
+    )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_i32_BlockIndex_BranchHint(
+pub unsafe fn fast_hash_combine_with_v_transition_and_store_array_element_op_kind_tuple(
+    v: *const TupleMapMaybeHandle,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(FastHashTuple<TupleMapMaybeHandle>).call_transition_and_store_array_element_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_untagged_kind_tuple_2(
+    v: *const tuple_2<TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToUntaggedOpInputAssumptions>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashUntaggedKind_2).call_untagged_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_word_binop_deopt_on_overflow_op_kind_tuple(
+    v: *const TupleWordRepresentation,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(FastHashTuple<TupleWordRepresentation>).call_word_binop_deopt_on_overflow_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_word_binop_op_kind_tuple(
+    v: *const tuple_2<WordBinopOpKind, WordRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashWordBinopOpKind).call_word_binop_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_word_unary_op_kind_tuple(
+    v: *const tuple_2<WordUnaryOpKind, WordRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashWordUnaryOpKind).call_word_unary_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_value_type_tuple(
+    v: *const TupleSharedFlagStrongAliasValueTypeAtomicMemoryOrder,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(FastHashTuple<TupleSharedFlagStrongAliasValueTypeAtomicMemoryOrder>).call_value_type(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_value_type_tuple_2(v: *const tuple_2<ValueType, TrapId>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashValueType).call_value_type(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_u8_u8_bool(v: u8, vs: bool, vs_3: TrustedPointerTag) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_10::<bool, TrustedPointerTag, TrustedPointerTag>(vs, vs_3),
+        rt::zeroed!(fast_hash<u8>).call_u8(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_u8_bool(v: u8, vs: bool) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v::<bool>(vs), rt::zeroed!(fast_hash<u8>).call_u8(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_u8_i32(v: *const u8, vs: i32) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v_i32_i32(vs), rt::zeroed!(fast_hash<u8>).call_u8(*v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_u8_u8_u8(v: u8, vs: u8) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v_u8(vs), rt::zeroed!(fast_hash<u8>).call_u8(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_u8(v: u8) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<u8>).call_u8(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_usize_branch_hint(
     v: *const usize,
     vs: i32,
     vs_3: BlockIndex,
     vs_4: BranchHint,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32_BlockIndex_BranchHint(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_block_index(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<usize>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_u8(v: usize, vs: u8) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_u8(vs), rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(v))
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_usize_usize_819d(
-    v: *const usize,
-    vs: *const usize,
-    vs_3: *const usize,
-    vs_4: *const usize,
-    vs_5: *const usize,
-    vs_6: usize,
-    vs_7: Flags<u32>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_usize_usize_120c(vs, vs_3, vs_4, vs_5, vs_6, vs_7),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(*v),
+pub unsafe fn fast_hash_combine_with_v_8<
+    T: Copy,
+    Ts0: Copy,
+    Ts1: Copy,
+    U: Copy,
+    V: Copy,
+    Ts4: Copy,
+    Ts5: Copy,
+    Ts2: Copy,
+    Ts3: Copy,
+>(
+    v: *const T,
+    vs: *const Ts0,
+    vs_3: *const Ts1,
+    vs_4: U,
+    vs_5: V,
+    vs_6: Ts4,
+    vs_7: Ts5,
+) -> usize
+where
+    *const Ts0: FastHashCombine_14<Ts1, U, V, Ts4, Ts5, Ts2, Ts3>,
+    T: HashValue,
+{
+    fast_hash_combine_with_acc(
+        <*const Ts0 as FastHashCombine_14<Ts1, U, V, Ts4, Ts5, Ts2, Ts3>>::fast_hash_combine(
+            vs, vs_3, vs_4, vs_5, vs_6, vs_7,
+        ),
+        rt::zeroed::<fast_hash<T>>().call(*v),
     )
 }
 
+pub trait FastHashCombine_14<Ts0, T, U, Ts3, Ts4, Ts1, Ts2>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: *const Ts0, vs_3: T, vs_4: U, vs_5: Ts3, vs_6: Ts4) -> usize;
+}
+
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_usize_120c(
+pub unsafe fn fast_hash_combine_with_v_usize_usize_usize(
     v: *const usize,
     vs: *const usize,
     vs_3: *const usize,
     vs_4: *const usize,
     vs_5: usize,
-    vs_6: Flags<u32>,
+    vs_6: Flags<CallDescriptorFlag, u32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_usize_usize_54c0(vs, vs_3, vs_4, vs_5, vs_6),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_9::<usize, usize, usize, usize, Flags<CallDescriptorFlag, u32>>(
+            vs, vs_3, vs_4, vs_5, vs_6,
+        ),
+        rt::zeroed!(fast_hash<usize>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_usize_54c0(
-    v: *const usize,
-    vs: *const usize,
-    vs_3: *const usize,
-    vs_4: usize,
-    vs_5: Flags<u32>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_usize_usize_usize_Flags_Flag_u32(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(*v),
+pub unsafe fn fast_hash_combine_with_v_9<T: Copy, Ts0: Copy, Ts1: Copy, Ts2: Copy, Ts3: Copy>(
+    v: *const T,
+    vs: *const Ts0,
+    vs_3: *const Ts1,
+    vs_4: Ts2,
+    vs_5: Ts3,
+) -> usize
+where
+    *const Ts0: FastHashCombine_12<Ts1, Ts2, Ts3>,
+    T: HashValue,
+{
+    fast_hash_combine_with_acc(
+        <*const Ts0 as FastHashCombine_12<Ts1, Ts2, Ts3>>::fast_hash_combine(vs, vs_3, vs_4, vs_5),
+        rt::zeroed::<fast_hash<T>>().call(*v),
     )
 }
 
+pub trait FastHashCombine_12<Ts0, Ts1, Ts2>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: *const Ts0, vs_3: Ts1, vs_4: Ts2) -> usize;
+}
+
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_usize_usize_Flags_Flag_u32(
+pub unsafe fn fast_hash_combine_with_v_usize_call_descriptor_flag(
     v: *const usize,
     vs: *const usize,
     vs_3: usize,
-    vs_4: Flags<u32>,
+    vs_4: Flags<CallDescriptorFlag, u32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_usize_usize_Flags_Flag_u32(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_usize_usize_call_descriptor_flag(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<usize>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_usize_Flags_Flag_u32(v: *const usize, vs: usize, vs_3: Flags<u32>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_usize_Flags_Flag_u32(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(*v),
+pub unsafe fn fast_hash_combine_with_v_usize_usize_call_descriptor_flag(
+    v: *const usize,
+    vs: usize,
+    vs_3: Flags<CallDescriptorFlag, u32>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_10::<usize, Flags<CallDescriptorFlag, u32>, Flags<CallDescriptorFlag, u32>>(vs, vs_3),
+        rt::zeroed!(fast_hash<usize>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_Flags_Flag_u32(v: usize, vs: Flags<u32>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Flags_Flag_u32(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_usize_NameRef_b85b(
+pub unsafe fn fast_hash_combine_with_v_usize_bool(
     v: *const usize,
     vs: *const NameRef,
     vs_3: *const FeedbackSource,
     vs_4: bool,
     vs_5: *const StrongAlias<LazyDeoptOnThrowTag, bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_NameRef_fc04(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_name_ref_feedback_source(vs, vs_3, vs_4, vs_5),
+        rt::zeroed!(fast_hash<usize>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_EffectHandler(v: usize, vs: *const EffectHandler) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_EffectHandler(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(v),
+pub unsafe fn fast_hash_combine_with_v_usize_effect_handler(v: usize, vs: *const EffectHandler) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_6::<*const EffectHandler, FastHashEffectHandler>(vs),
+        rt::zeroed!(fast_hash<usize>).call(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_OpIndex(v: usize, vs: OpIndex) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_OpIndex(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(v),
+pub unsafe fn fast_hash_combine_with_v_usize_switch_op_case(v: *const usize, vs: SwitchOpCase) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_6::<SwitchOpCase, FastHashSwitchOpCase>(vs),
+        rt::zeroed!(fast_hash<usize>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_usize_Case(v: *const usize, vs: SwitchOp_Case) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Case(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(*v),
-    )
+pub unsafe fn fast_hash_combine_with_v_call_descriptor_flag(v: Flags<CallDescriptorFlag, u32>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashCallDescriptorFlag).call_3(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_u16_RegisterRepresentation(v: u16, vs: RegisterRepresentation) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_RegisterRepresentation(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u16>).call_u16_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Flags_Flag_u32(v: Flags<u32>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<Flags<u32>>).call_Flags_Flag_u32_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_CheckMapsFlags_FeedbackSource(v: *const Flags<u8>, vs: *const FeedbackSource) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_FeedbackSource(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<Flags<u8>>).call_CheckMapsFlags_ref(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_SharedFlag_bool(v: *const StrongAlias<SharedFlagTag, bool>, vs: bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bool(vs),
-        rt::zeroed!(fast_hash_SharedFlag).turboshaft_call_T_const_a120b(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_SharedFlag_0379(
-    v: *const StrongAlias<SharedFlagTag, bool>,
-    vs: *const __Cr_optional_15d95<u8>,
-    vs_3: WriteBarrierKind,
-    vs_4: ArraySetOp_Kind,
+pub unsafe fn fast_hash_combine_with_v_check_maps_flags(
+    v: *const Flags<CheckMapsFlag, u8>,
+    vs: *const FeedbackSource,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_967e(vs, vs_3, vs_4),
-        rt::zeroed!(fast_hash_SharedFlag).turboshaft_call_T_const_a120b(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_5::<FeedbackSource>(vs),
+        rt::zeroed!(FastHashCheckMapsFlags).call_3(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_SharedFlag_AtomicMemoryOrder(
+pub unsafe fn fast_hash_combine_with_v_shared_flag_strong_alias_bool(
+    v: *const StrongAlias<SharedFlagTag, bool>,
+    vs: bool,
+) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v::<bool>(vs), rt::zeroed!(FastHashSharedFlag).call_4(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_shared_flag_strong_alias_atomic_memory_order_optional(
+    v: *const StrongAlias<SharedFlagTag, bool>,
+    vs: *const optional<u8>,
+    vs_3: WriteBarrierKind,
+    vs_4: ArraySetOpKind,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_atomic_memory_order_optional_write_barrier_kind::<ArraySetOpKind>(vs, vs_3, vs_4),
+        rt::zeroed!(FastHashSharedFlag).call_4(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_shared_flag_strong_alias_atomic_memory_order(
     v: *const StrongAlias<SharedFlagTag, bool>,
     vs: AtomicMemoryOrder,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_efc47(vs),
-        rt::zeroed!(fast_hash_SharedFlag).turboshaft_call_T_const_a120b(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_atomic_memory_order(vs),
+        rt::zeroed!(FastHashSharedFlag).call_4(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_T_71_8109b<T: Copy>(v: *const StrongAlias<T, bool>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed::<turboshaft_fast_hash_0e7e9<StrongAlias<T, bool>>>().turboshaft_call_T_const_a120b(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_strong_alias<T: Copy>(v: *const StrongAlias<T, bool>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<fast_hash<StrongAlias<T, bool>>>().call_4(v))
+}
+
+pub trait FastHashCombine_5<T, Ts1, Ts0>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: T, vs_3: Ts1) -> usize;
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_241f(
-    v: *const base_Vector_d161b<OpIndex>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_bool(
+    v: *const ConstVector<OpIndex>,
     vs: *const bool,
     vs_3: BytecodeOffset,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bool_BytecodeOffset(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_bool_bytecode_offset(vs, vs_3),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_tuple(
-    v: base_Vector_d161b<OpIndex>,
-    vs: __Cr_tuple_ae173,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector<T: Copy, Ts0: Copy>(v: ConstVector<OpIndex>, vs: T) -> usize
+where
+    T: FastHashCombine_2<Ts0>,
+{
+    fast_hash_combine_with_acc(
+        <T as FastHashCombine_2<Ts0>>::fast_hash_combine(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+pub trait FastHashCombine_6<T, T_2, Ts0>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: T) -> usize;
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_bool_tuple(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<bool, TrapId>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_bool_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_a7ce(v: base_Vector_d161b<OpIndex>, vs: *const tuple_bool_TrapId) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_bool_TrapId(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_tuple_bool(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<bool>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_bool_tuple_2(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple<bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_bool(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_tuple::<bool>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Vector_const_OpIndex_ref_T_71_6f89f<T: Copy>(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<*const T>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_tuple<T: Copy>(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple<*const T>,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_0b825::<T>(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_tuple_2::<*const T, T>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_04ff(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_919a) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_0d75(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_2b5c(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_0317) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_18f6(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_45bc(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_c060) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_17b5(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_ed32(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_3f4e) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_b29f(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_ac52(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_a1a0) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_2a53(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_dfe1(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_d707) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ec0d(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_9702(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_i32_i32_bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_i32_i32_bool(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_35b9(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_i32_5ef2) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_aadd(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_tuple_i32(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<i32>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_fast_api_call_parameters(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleRegisterRepresentationFastApiCallParameters,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_i32(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_fast_api_call_parameters_ptr_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Vector_const_OpIndex_ref_T_71_28849<const N: usize>(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<__Cr_array_b7f31<u8, N>>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_ptr_tuple<T: Copy, U: Copy, V: Copy>(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple_2<T, U>,
+) -> usize
+where
+    U: HashValue,
+    T: HashValue_2<V>,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_ptr_tuple::<T, U, V>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_array_type(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleBoolArrayType,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_34bdf::<N>(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_array_type_ptr_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_tuple_u8(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<u8>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_tuple_2<Ts0: Copy>(
+    v: *const ConstVector<OpIndex>,
+    vs: *const Ts0,
+) -> usize
+where
+    *const Ts0: FastHashCombine_2<Ts0>,
+{
+    fast_hash_combine_with_acc(
+        <*const Ts0 as FastHashCombine_2<Ts0>>::fast_hash_combine(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_struct_type(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple_2<*const StructType, ModuleTypeIndex>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_u8(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_struct_type_ptr_tuple_3(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_tuple_u32(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<u32>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_i32(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleI32Bool,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_u32(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_4253(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const tuple_usize_NameRef_d430,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_i32_2(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleRegisterRepresentationI32,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_c7be(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_tuple_2(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_tuple_usize(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<usize>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_u8<const N: usize>(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple<array<u8, N>>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_usize(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_tuple_4::<array<u8, N>>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ff6b(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const tuple_u16_RegisterRepresentation,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_u32_tuple(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple<u32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_u16_RegisterRepresentation(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_tuple::<u32>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_b44f(v: base_Vector_d161b<OpIndex>, vs: *const tuple_SharedFlag_bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_SharedFlag_bool(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_c113(v: base_Vector_d161b<OpIndex>, vs: *const tuple_LazyDeoptOnThrow) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_LazyDeoptOnThrow(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_7da3(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Vector_Case_Block_ptr_BranchHint,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_usize_tuple(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple<usize>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_6c1c(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_usize_tuple_2(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Vector_const_OpIndex_ref_T_71_8e8dd(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<u8>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_shared_flag(
+    v: ConstVector<OpIndex>,
+    vs: *const TupleBoolSharedFlag,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_d6241(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_shared_flag_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_32dc(v: base_Vector_d161b<OpIndex>, vs: *const tuple_AllocationType_c697) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_5ba0(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Vector_const_OpIndex_ref_T_71_56577(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<u32>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_lazy_deopt_on_throw(
+    v: ConstVector<OpIndex>,
+    vs: *const TupleLazyDeoptOnThrow,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_2d631(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_tuple_4::<StrongAlias<LazyDeoptOnThrowTag, bool>>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_29d0(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const tuple_CreateArgumentsType_i32,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_switch_op_case(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleBlockSwitchOpCase,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_CreateArgumentsType_i32(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_switch_op_case_vector_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_8d80(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<Handle<FeedbackCell>>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_allocation_type(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<AllocationType, AllocationAlignment>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Handle_FeedbackCell(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_allocation_type_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_a903(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Conversion_LazyDeoptOnThrow,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_atomic_memory_order(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple<u8>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ff8d(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_atomic_memory_order_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_8154(v: base_Vector_d161b<OpIndex>, vs: *const __Cr_tuple_39ed7<u16>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_RootIndex(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_aee1(v: base_Vector_d161b<OpIndex>, vs: *const __Cr_tuple_39ed7<TagRange>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_ExternalPointerTagRange(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_b9c8(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_28dc) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_f82e(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_2f3c(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<ZoneCompactSet<MapRef>>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_create_arguments_type(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple_2<CreateArgumentsType, i32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_ZoneCompactSet_MapRef(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_create_arguments_type_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_f5df(v: base_Vector_d161b<OpIndex>, vs: *const tuple_CheckForNull_SharedFlag) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_CheckForNull_SharedFlag(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_b0c9(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<ElementsTransition>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_tuple_3(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple<u32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_ElementsTransition(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_tuple_6(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_a838(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<ElementsTransitionWithMultipleSources>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_object_conversion(
+    v: ConstVector<OpIndex>,
+    vs: *const TupleLazyDeoptOnThrowObjectConversion,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_80bf(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_object_conversion_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_f84f(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<FeedbackSource>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_tuple_4<T: Copy, U: Copy>(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple<T>,
+) -> usize
+where
+    T: HashValue_2<U>,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_tuple_2::<T, U>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_map_ref(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleCheckMapsFlags,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_FeedbackSource(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_map_ref_zone_compact_set_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_275c(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_71b1) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_8d40(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_ff17(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_NameRef_98d9) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_adb7(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_56f0(v: base_Vector_d161b<OpIndex>, vs: *const __Cr_tuple_39ed7<i32>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_TrapId(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_c6bd(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<WasmTypeCheckConfig>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_check_for_null(
+    v: ConstVector<OpIndex>,
+    vs: *const TupleSharedFlagStrongAliasCheckForNull,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_WasmTypeCheckConfig(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_check_for_null_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_i32_ref_71(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Kind_i32,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_tuple_5<T: Copy>(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple<T>,
+) -> usize
+where
+    T: common_operator::HashValue_2,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_tuple_7::<T>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_tuple_6<T: Copy>(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple<T>,
+) -> usize
+where
+    *const T: common_operator::HashValue,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_tuple_8::<T>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_tuple_7<T: Copy, U: Copy>(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple_2<T, U>,
+) -> usize
+where
+    *const T: FastHashCombine_3<U>,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_tuple_9::<T, U>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_trap_id(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple<i32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Kind_i32_ref(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_trap_id_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_7d4a(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_BinOp_b903) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_0ca3(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_b360(v: base_Vector_d161b<OpIndex>, vs: *const tuple_BinOp_5d39) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_80b6(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_41be(v: base_Vector_d161b<OpIndex>, vs: *const tuple_BinOp_ValueType_f902) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_007b(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_6865(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_Block_ptr_bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Block_ptr_bool(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_f197(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_Block_ptr_3aa7) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_b9a5(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_0823(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Block_ptr_Block_ptr_BranchHint,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_arguments_length_op_kind(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple_2<ArgumentsLengthOpKind, i32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_45c3(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_arguments_length_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_338a(v: base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_Assumption_ca6c) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_49d8(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_36be(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_587f) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_20f6(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_27cb(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Kind_RegisterRepresentation,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_bin_op(
+    v: ConstVector<OpIndex>,
+    vs: *const TupleValueType,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_5cf0(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_bin_op_tuple_3(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_ref_tuple_UntaggedKind_Inp(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const tuple_UntaggedKind_InputAssumptions,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_atomic_word32_pair_op_kind(
+    v: *const ConstVector<OpIndex>,
+    vs: *const tuple_2<AtomicWord32PairOpKind, i32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_UntaggedKind_InputAssumptions_ref(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_atomic_word32_pair_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_70c8(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const tuple_JSPrimitiveKind_FeedbackSource,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_block(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleBlockEffectHandler,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_6943(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_ptr_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_edb8(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const tuple_JSPrimitiveKind_240d,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_block_2(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleBlock,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_e685(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_ptr_tuple_2(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_a926(v: base_Vector_d161b<OpIndex>, vs: *const __Cr_tuple_Kind_Kind_a4ecc) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_tuple_Kind_Kind_tuple_Kind_Kind_ref_71_17255(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_6951(v: base_Vector_d161b<OpIndex>, vs: *const tuple_JSPrimitiveKind_e58c) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_263f(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_FloatRepres(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Kind_FloatRepresentation,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_change_or_deopt_op_kind(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleCheckForMinusZeroMode,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Kind_FloatRepresentation_ref(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_change_or_deopt_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_LazyDeoptOn(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Kind_LazyDeoptOnThrow,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_comparison_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<ComparisonOpKind, RegisterRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Kind_LazyDeoptOnThrow_ref(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_comparison_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_9ba9(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Kind_TrustedPointerTagRange_i32,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_untagged_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<ConvertJSPrimitiveToUntaggedOpUntaggedKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_0879(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_untagged_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ae90(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_2c52) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_9c88(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_9cb5(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_d70f) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_d96c(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_08a1(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_Kind_Kind_86261,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_js_primitive_kind(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleUntaggedKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_tuple_Kind_Kind_tuple_Kind_Kind_ref_71_a578e(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_js_primitive_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_TransformKi(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Kind_TransformKind_i32,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_convert_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<ConvertOpKind, ConvertOpKind>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Kind_TransformKind_i32_ref(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_convert_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_d37d(v: base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_AllocationType) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Kind_AllocationType(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_913f(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const tuple_NumericKind_FloatRepresentation,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_float_binop_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<FloatBinopOpKind, FloatRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_00e6(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_float_binop_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_dcae(v: base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_InputAssumptions) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Kind_InputAssumptions(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_6410(v: base_Vector_d161b<OpIndex>, vs: *const tuple_OpEffects_bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_OpEffects_bool(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_WordReprese(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Kind_WordRepresentation,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_float_unary_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<FloatUnaryOpKind, FloatRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Kind_WordRepresentation_ref(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_float_unary_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_c6bf(v: base_Vector_d161b<OpIndex>, vs: *const tuple_01ab) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_c71e(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_bbd7(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_dd07) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_6d4b(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_37c3(v: base_Vector_d161b<OpIndex>, vs: *const tuple_fbcc) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_77ae(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_3857(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const tuple_RegisterRepresentation_Type_bool,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_generic_binop_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const TupleLazyDeoptOnThrowGenericBinopOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_dcfe(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_generic_binop_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_1d98(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<RegisterRepresentation>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_generic_unop_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const TupleLazyDeoptOnThrowGenericUnopOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_RegisterRepresentation(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_generic_unop_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_u8_ref_71(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Kind_u8,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_load_op_kind(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleTrustedPointerTagRange,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Kind_u8_ref(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_load_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_428a(
-    v: *const base_Vector_d161b<OpIndex>,
-    vs: *const tuple_Mode_Kind_LaneKind_u8_i32,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_load_op_kind_2(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleTransformKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Mode_Kind_LaneKind_u8_i32(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_load_op_kind_tuple_4(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_3b92(v: base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_u8_u8) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Kind_u8_u8(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_a4cf(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_array_u8_16) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_Kind_array_u8_16(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_7956(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_b784) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_313f(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_bfdc(v: base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_3350) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_b0a5(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_b6ff(v: *const base_Vector_d161b<OpIndex>, vs: *const tuple_Kind_5b85) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_e237(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_f646(
-    v: base_Vector_d161b<OpIndex>,
-    vs: *const __Cr_tuple_39ed7<ModuleTypeIndex>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_load_op_kind_3(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleTransformKind_2,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_ModuleTypeIndex(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_load_op_kind_tuple_5(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_c9a1(v: base_Vector_d161b<OpIndex>, vs: *const tuple_ValueType_e5b7) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_68a6(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_new_array_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<NewArrayOpKind, AllocationType>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_new_array_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_fced(v: base_Vector_d161b<OpIndex>, vs: *const tuple_ValueType_TrapId) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_ValueType_TrapId(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_numeric_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<NumericKind, FloatRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_numeric_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_d78f(v: base_Vector_d161b<OpIndex>, vs: *const __Cr_tuple_39ed7<ValueType>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_tuple_ValueType(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_object_is_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<ObjectIsOpKind, ObjectIsOpInputAssumptions>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_object_is_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_u32(v: *const base_Vector_d161b<OpIndex>, vs: u32) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_u32(vs),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_op_effects(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<OpEffects, bool>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_effects_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex_usize(v: base_Vector_d161b<OpIndex>, vs: usize) -> usize {
-    fast_hash_combine_usize(
-        vs,
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_overflow_checked_binop_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<OverflowCheckedBinopOpKind, WordRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_overflow_checked_binop_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_7183(v: base_Vector_d161b<OpIndex>, vs: BlockIndex, vs_3: bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_BlockIndex_bool(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_overflow_checked_unary_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<OverflowCheckedUnaryOpKind, WordRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_overflow_checked_unary_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_0ce3(v: base_Vector_d161b<OpIndex>, vs: BlockIndex, vs_3: BranchHint) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_BlockIndex_BranchHint(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_register_representation(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleInputInterpretation,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_8778(
-    v: *const base_Vector_d161b<OpIndex>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_register_representation_2(
+    v: ConstVector<OpIndex>,
+    vs: *const TupleType,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation_tuple_2(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_shift_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<ShiftOpKind, WordRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_shift_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_simd128_extract_lane_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<Simd128ExtractLaneOpKind, u8>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_simd128_extract_lane_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_simd128_replace_lane_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<Simd128ReplaceLaneOpKind, u8>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_simd128_replace_lane_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_string_to_case_intl_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const TupleLazyDeoptOnThrowStringToCaseIntlOpKind,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_string_to_case_intl_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_transition_and_store_array_element_op_kind(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleMapMaybeHandle,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_transition_and_store_array_element_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_untagged_kind_2(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToUntaggedOpInputAssumptions>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_untagged_kind_tuple_2(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_word_binop_deopt_on_overflow_op_kind(
+    v: *const ConstVector<OpIndex>,
+    vs: *const TupleWordRepresentation,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_word_binop_deopt_on_overflow_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_word_binop_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<WordBinopOpKind, WordRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_word_binop_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_word_unary_op_kind(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<WordUnaryOpKind, WordRepresentation>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_word_unary_op_kind_tuple(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_value_type(
+    v: ConstVector<OpIndex>,
+    vs: *const tuple_2<ValueType, TrapId>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_value_type_tuple_2(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_u32(v: *const ConstVector<OpIndex>, vs: u32) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v::<u32>(vs),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_usize(v: ConstVector<OpIndex>, vs: usize) -> usize {
+    fast_hash_combine_with_acc(vs, rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_block_index_bool(
+    v: ConstVector<OpIndex>,
+    vs: BlockIndex,
+    vs_3: bool,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_index_bool(vs, vs_3),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_block_index_branch_hint(
+    v: ConstVector<OpIndex>,
+    vs: BlockIndex,
+    vs_3: BranchHint,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_index_branch_hint(vs, vs_3),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
+    )
+}
+
+pub trait FastHashCombine_13<T, Ts2>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: T, vs_3: T, vs_4: Ts2) -> usize;
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_block_index_block_index(
+    v: *const ConstVector<OpIndex>,
     vs: *const BlockIndex,
     vs_3: *const BlockIndex,
-    vs_4: base_Vector_02473<EffectHandler>,
+    vs_4: Vector<EffectHandler>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_BlockIndex_9ce8(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_index_block_index_effect_handler(vs, vs_3, vs_4),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_aa54(
-    v: base_Vector_d161b<OpIndex>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_block_index_block_index_2(
+    v: ConstVector<OpIndex>,
     vs: BlockIndex,
     vs_3: BlockIndex,
     vs_4: BranchHint,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_BlockIndex_BlockIndex_BranchHint(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_index_block_index_branch_hint(vs, vs_3, vs_4),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_af7c(
-    v: *const base_Vector_d161b<OpIndex>,
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_ts_call_descriptor(
+    v: *const ConstVector<OpIndex>,
     vs: *const TSCallDescriptor,
     vs_3: OpEffects,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_TSCallDescriptor_OpEffects(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_ts_call_descriptor(vs, vs_3),
+        rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_const_OpIndex(v: base_Vector_d161b<OpIndex>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>>).call_Vector_const_OpIndex(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_op_index_vector_op_index(v: ConstVector<OpIndex>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashVector<ConstVector<OpIndex>>).call_op_index(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_EffectHandler(v: base_Vector_02473<EffectHandler>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_02473<EffectHandler>>).call_Vector_EffectHandler(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_effect_handler(v: Vector<EffectHandler>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashVector<Vector<EffectHandler>>).call(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Vector_Case_Block_ptr_BranchHint(
-    v: *const base_Vector_02473<SwitchOp_Case>,
+pub unsafe fn fast_hash_combine_with_v_switch_op_case_vector(
+    v: *const Vector<SwitchOpCase>,
     vs: *mut Block,
     vs_3: BranchHint,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Block_ptr_BranchHint(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_03d61<base_Vector_02473<SwitchOp_Case>>).call(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_ptr_block(vs, vs_3),
+        rt::zeroed!(FastHashVector<Vector<SwitchOpCase>>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_T_71_efc47(v: u8) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_abort_reason(v: AbortReason) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<AbortReason>).call_abort_reason(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_allocation_alignment(v: AllocationAlignment) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+        rt::zeroed!(fast_hash<AllocationAlignment>).call_allocation_alignment(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_T_T_71(v: u8, vs: u8) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_efc47(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+pub unsafe fn fast_hash_combine_with_v_allocation_type_allocation_alignment(
+    v: AllocationType,
+    vs: AllocationAlignment,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_allocation_alignment(vs),
+        rt::zeroed!(fast_hash<AllocationType>).call_allocation_type(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_BytecodeOffset(v: BytecodeOffset) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<BytecodeOffset>).call_BytecodeOffset_ref(v),
+pub unsafe fn fast_hash_combine_with_v_allocation_type_allocation_type(v: AllocationType) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<AllocationType>).call_allocation_type(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_atomic_memory_order(v: AtomicMemoryOrder) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<u8>).call_atomic_memory_order(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_branch_hint_select_op_implementation(
+    v: BranchHint,
+    vs: SelectOpImplementation,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_select_op_implementation(vs),
+        rt::zeroed!(fast_hash<BranchHint>).call_branch_hint(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_5c6b(
+pub unsafe fn fast_hash_combine_with_v_branch_hint_branch_hint(v: BranchHint) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<BranchHint>).call_branch_hint(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_code_entrypoint_tag(
     v: *const CodeEntrypointTag,
     vs: *const usize,
     vs_3: *const usize,
@@ -4055,106 +4358,113 @@ pub unsafe fn fast_hash_combine_5c6b(
     vs_5: *const usize,
     vs_6: *const usize,
     vs_7: usize,
-    vs_8: Flags<u32>,
+    vs_8: Flags<CallDescriptorFlag, u32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_usize_usize_819d(vs, vs_3, vs_4, vs_5, vs_6, vs_7, vs_8),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_CodeEntrypointTag_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_8::<
+            usize,
+            usize,
+            usize,
+            *const usize,
+            *const usize,
+            usize,
+            Flags<CallDescriptorFlag, u32>,
+            usize,
+            usize,
+        >(vs, vs_3, vs_4, vs_5, vs_6, vs_7, vs_8),
+        rt::zeroed!(fast_hash<usize>).call_code_entrypoint_tag(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_T_71_8402d(v: u32) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_convert_receiver_mode(v: ConvertReceiverMode) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u32>).turboshaft_call_T_const_b6171(v),
+        rt::zeroed!(fast_hash<ConvertReceiverMode>).call_convert_receiver_mode(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_T_i32_ref_71(v: *const u8, vs: i32) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+pub unsafe fn fast_hash_combine_with_v_create_arguments_type(v: *const CreateArgumentsType, vs: i32) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_i32(vs),
+        rt::zeroed!(fast_hash<CreateArgumentsType>).call_create_arguments_type(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Handle_FeedbackCell(v: Handle<FeedbackCell>) -> usize {
-    fast_hash_combine_usize(fast_hash_combine(), rt::zeroed!(fast_hash_Handle_FeedbackCell).call(v))
+pub unsafe fn fast_hash_combine_with_v_elements_kind(v: ElementsKind) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<ElementsKind>).call_elements_kind(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_MaybeHandle_Map_MaybeHandle_Map(
-    v: *const MaybeHandle<Map>,
-    vs: MaybeHandle<Map>,
-) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_MaybeHandle_Map(vs), rt::zeroed!(fast_hash_MaybeHandle_Map).call(*v))
+pub unsafe fn fast_hash_combine_with_v_3(v: u32) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<u32>).call_5(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_MaybeHandle_Map(v: MaybeHandle<Map>) -> usize {
-    fast_hash_combine_usize(fast_hash_combine(), rt::zeroed!(fast_hash_MaybeHandle_Map).call(v))
+pub unsafe fn fast_hash_combine_with_v_feedback_cell(v: Handle<FeedbackCell>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashFeedbackCellHandle).call(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Conversion_LazyDeoptOnThrow(
-    v: Object_Conversion,
+pub unsafe fn fast_hash_combine_with_v_map_map(v: *const MaybeHandle<Map>, vs: MaybeHandle<Map>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v_map(vs), rt::zeroed!(FastHashMap).call(*v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_map(v: MaybeHandle<Map>) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashMap).call(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_object_conversion(
+    v: ObjectConversion,
     vs: *const StrongAlias<LazyDeoptOnThrowTag, bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_8109b::<LazyDeoptOnThrowTag>(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).turboshaft_call_T_const_e6855(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_strong_alias::<LazyDeoptOnThrowTag>(vs),
+        rt::zeroed!(fast_hash<ObjectConversion>).call_object_conversion(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_T_71_48689(v: u16) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u16>).turboshaft_call_T_const_498d9(v),
+pub unsafe fn fast_hash_combine_with_v_root_index(v: RootIndex) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<RootIndex>).call_root_index(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_11<T: Copy, Ts0: Copy, U: Copy>(v: *const T, vs: Ts0) -> usize
+where
+    Ts0: FastHashCombine<Ts0>,
+    T: HashValue_2<U>,
+{
+    fast_hash_combine_with_acc(
+        <Ts0 as FastHashCombine<Ts0>>::fast_hash_combine(vs),
+        rt::zeroed::<fast_hash<T>>().call_2::<U>(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ExternalPointerTagRange(v: TagRange) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<TagRange>).turboshaft_call_T_const_cfe97(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_trusted_pointer_tag(v: TrustedPointerTag) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<u16>).call_trusted_pointer_tag(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_TrustedPointerTagRange_i32(v: *const TagRange, vs: i32) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<TagRange>).turboshaft_call_T_const_cfe97(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_38ec(
+pub unsafe fn fast_hash_combine_with_v_map_ref_zone_compact_set(
     v: *const ZoneCompactSet<MapRef>,
-    vs: *const Flags<u8>,
+    vs: *const Flags<CheckMapsFlag, u8>,
     vs_3: *const FeedbackSource,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_CheckMapsFlags_FeedbackSource(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ZoneCompactSet<MapRef>>).call_ZoneCompactSet_MapRef_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_check_maps_flags(vs, vs_3),
+        rt::zeroed!(fast_hash<ZoneCompactSet<MapRef>>).call_2::<MapRef>(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ZoneCompactSet_MapRef(v: ZoneCompactSet<MapRef>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ZoneCompactSet<MapRef>>).call_ZoneCompactSet_MapRef_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_b74b(
-    v: *const CallDescriptor_Kind,
+pub unsafe fn fast_hash_combine_with_v_call_descriptor_kind(
+    v: *const CallDescriptorKind,
     vs: *const CodeEntrypointTag,
     vs_3: *const usize,
     vs_4: *const usize,
@@ -4162,2190 +4472,2920 @@ pub unsafe fn fast_hash_combine_Kind_b74b(
     vs_6: *const usize,
     vs_7: *const usize,
     vs_8: usize,
-    vs_9: Flags<u32>,
+    vs_9: Flags<CallDescriptorFlag, u32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_5c6b(vs, vs_3, vs_4, vs_5, vs_6, vs_7, vs_8, vs_9),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u32>).turboshaft_call_T_const_b6171(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_code_entrypoint_tag(vs, vs_3, vs_4, vs_5, vs_6, vs_7, vs_8, vs_9),
+        rt::zeroed!(fast_hash<CallDescriptorKind>).call_call_descriptor_kind(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_T_FeedbackSource_ref_71(v: *const u8, vs: *const FeedbackSource) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_FeedbackSource(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+pub unsafe fn fast_hash_combine_with_v_check_for_minus_zero_mode_feedback_source(
+    v: *const CheckForMinusZeroMode,
+    vs: *const FeedbackSource,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_5::<FeedbackSource>(vs),
+        rt::zeroed!(fast_hash<CheckForMinusZeroMode>).call_check_for_minus_zero_mode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_CheckForNull_30c6(
+pub unsafe fn fast_hash_combine_with_v_check_for_minus_zero_mode_check_for_minus_zero_mode(
+    v: CheckForMinusZeroMode,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<CheckForMinusZeroMode>).call_check_for_minus_zero_mode(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_check_for_null_atomic_memory_order_optional(
     v: CheckForNull,
-    vs: *const __Cr_optional_15d95<u8>,
+    vs: *const optional<u8>,
     vs_3: WriteBarrierKind,
-    vs_4: StructSetOp_Kind,
+    vs_4: StructSetOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_1f55(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_CheckForNull_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_atomic_memory_order_optional_write_barrier_kind::<StructSetOpKind>(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<CheckForNull>).call_check_for_null(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_CheckForNull_6837(v: CheckForNull, vs: *const __Cr_optional_15d95<u8>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_optional_AtomicMemoryOrder(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_CheckForNull_ref(v),
+pub unsafe fn fast_hash_combine_with_v_check_for_null_2<Ts0: Copy>(v: CheckForNull, vs: *const Ts0) -> usize
+where
+    *const Ts0: FastHashCombine<Ts0>,
+{
+    fast_hash_combine_with_acc(
+        <*const Ts0 as FastHashCombine<Ts0>>::fast_hash_combine(vs),
+        rt::zeroed!(fast_hash<CheckForNull>).call_check_for_null(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_CheckForNull_SharedFlag(
+pub unsafe fn fast_hash_combine_with_v_check_for_null_atomic_memory_order(
     v: CheckForNull,
-    vs: *const StrongAlias<SharedFlagTag, bool>,
+    vs: AtomicMemoryOrder,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_8109b::<SharedFlagTag>(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_CheckForNull_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_atomic_memory_order(vs),
+        rt::zeroed!(fast_hash<CheckForNull>).call_check_for_null(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_CheckForNull_AtomicMemoryOrder(v: CheckForNull, vs: AtomicMemoryOrder) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_efc47(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_CheckForNull_ref(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_4<T: Copy>(v: *const T) -> usize
+where
+    T: common_operator::HashValue_2,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<fast_hash<T>>().call_6(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ElementsTransition(v: *const ElementsTransition) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ElementsTransition>).call_ElementsTransition_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_88ea(v: *const ElementsTransitionWithMultipleSources) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ElementsTransitionWithMultipleSources>)
-            .call_ElementsTransitionWithMultipleSources_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_FeedbackSource_d386(
+pub unsafe fn fast_hash_combine_with_v_feedback_source_bool(
     v: *const FeedbackSource,
     vs: bool,
     vs_3: *const StrongAlias<LazyDeoptOnThrowTag, bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bool_LazyDeoptOnThrow(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<FeedbackSource>).call_FeedbackSource_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_10::<
+            bool,
+            *const StrongAlias<LazyDeoptOnThrowTag, bool>,
+            StrongAlias<LazyDeoptOnThrowTag, bool>,
+        >(vs, vs_3),
+        rt::zeroed!(fast_hash<FeedbackSource>).call_7(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_FeedbackSource_b604(v: *const FeedbackSource, vs: CheckForMinusZeroMode) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_efc47(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<FeedbackSource>).call_FeedbackSource_ref(v),
+pub unsafe fn fast_hash_combine_with_v_feedback_source_check_for_minus_zero_mode(
+    v: *const FeedbackSource,
+    vs: CheckForMinusZeroMode,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_check_for_minus_zero_mode_check_for_minus_zero_mode(vs),
+        rt::zeroed!(fast_hash<FeedbackSource>).call_7(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_FeedbackSource(v: *const FeedbackSource) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<FeedbackSource>).call_FeedbackSource_ref(v),
+pub unsafe fn fast_hash_combine_with_v_5<T: Copy>(v: *const T) -> usize
+where
+    *const T: common_operator::HashValue,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed::<fast_hash<T>>().call_7(v))
+}
+
+pub trait FastHashCombine_3<Ts0>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: *const Ts0) -> usize;
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_grow_fast_elements_mode(
+    v: *const GrowFastElementsMode,
+    vs: *const FeedbackSource,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_5::<FeedbackSource>(vs),
+        rt::zeroed!(fast_hash<GrowFastElementsMode>).call_grow_fast_elements_mode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_T_RegisterRepresentation_ref_71(v: u8, vs: RegisterRepresentation) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_RegisterRepresentation(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+pub unsafe fn fast_hash_combine_with_v_memory_access_kind(v: MemoryAccessKind, vs: RegisterRepresentation) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation(vs),
+        rt::zeroed!(fast_hash<MemoryAccessKind>).call_memory_access_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_NameRef_fc04(
+pub unsafe fn fast_hash_combine_with_v_name_ref_feedback_source(
     v: *const NameRef,
     vs: *const FeedbackSource,
     vs_3: bool,
     vs_4: *const StrongAlias<LazyDeoptOnThrowTag, bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_FeedbackSource_d386(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<NameRef>).turboshaft_call_T_const_dffb1(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_feedback_source_bool(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<NameRef>).call_8(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_NameRef_c876(
+pub unsafe fn fast_hash_combine_with_v_name_ref_weak_homomorphic_fixed_array_ref(
     v: *const NameRef,
     vs: *const WeakHomomorphicFixedArrayRef,
     vs_3: *const i32,
     vs_4: *const bool,
     vs_5: *const FeedbackSource,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_0e88(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<NameRef>).turboshaft_call_T_const_dffb1(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_weak_homomorphic_fixed_array_ref(vs, vs_3, vs_4, vs_5),
+        rt::zeroed!(fast_hash<NameRef>).call_8(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_TrapId(v: TrapId) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<i32>).turboshaft_call_T_const_e6855(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_stack_check_kind(v: StackCheckKind) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<StackCheckKind>).call_stack_check_kind(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_WasmTypeCheckConfig(v: *const WasmTypeCheckConfig) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<WasmTypeCheckConfig>).call_WasmTypeCheckConfig_ref(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_trap_id(v: TrapId) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<i32>).call_trap_id(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_0e88(
+pub unsafe fn fast_hash_combine_with_v_weak_homomorphic_fixed_array_ref(
     v: *const WeakHomomorphicFixedArrayRef,
     vs: *const i32,
     vs_3: *const bool,
     vs_4: *const FeedbackSource,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32_bool_FeedbackSource(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<WeakHomomorphicFixedArrayRef>).turboshaft_call_T_const_dffb1(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_bool_feedback_source(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<WeakHomomorphicFixedArrayRef>).call_8(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_WriteBarrierKind_7e26(
+pub unsafe fn fast_hash_combine_with_v_write_barrier_kind_atomic_memory_order(
     v: *const WriteBarrierKind,
-    vs: *const __Cr_optional_15d95<u8>,
+    vs: *const optional<u8>,
     vs_3: i32,
     vs_4: u8,
     vs_5: bool,
     vs_6: TrustedPointerTag,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_d216(vs, vs_3, vs_4, vs_5, vs_6),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_atomic_memory_order_optional_i32(vs, vs_3, vs_4, vs_5, vs_6),
+        rt::zeroed!(fast_hash<WriteBarrierKind>).call_write_barrier_kind(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_WriteBarrierKind_Kind(v: WriteBarrierKind, vs: ArraySetOp_Kind) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Kind(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+pub unsafe fn fast_hash_combine_with_v_write_barrier_kind<Ts0: Copy>(v: WriteBarrierKind, vs: Ts0) -> usize
+where
+    Ts0: FastHashCombine_10,
+{
+    fast_hash_combine_with_acc(
+        <Ts0 as FastHashCombine_10>::fast_hash_combine(vs),
+        rt::zeroed!(fast_hash<WriteBarrierKind>).call_write_barrier_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind(v: ArraySetOp_Kind) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).turboshaft_call_Kind_ref_const_ab0b1(v),
+pub unsafe fn fast_hash_combine_with_v_arguments_length_op_kind(v: *const ArgumentsLengthOpKind, vs: i32) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_i32(vs),
+        rt::zeroed!(fast_hash<ArgumentsLengthOpKind>).call_arguments_length_op_kind(*v),
     )
 }
 
+pub trait FastHashCombine_10: Sized {
+    unsafe fn fast_hash_combine(v: Self) -> usize;
+}
+
 #[inline(always)]
-pub unsafe fn fast_hash_combine_BinOp_f331(
-    v: *const AtomicRMWOp_BinOp,
+pub unsafe fn fast_hash_combine_with_v_array_set_op_kind(v: ArraySetOpKind) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<ArraySetOpKind>).call_array_set_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_bin_op_struct_type(
+    v: *const AtomicRMWOpBinOp,
     vs: *const *const StructType,
     vs_3: *const ModuleTypeIndex,
     vs_4: i32,
     vs_5: CheckForNull,
     vs_6: AtomicMemoryOrder,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_e272(vs, vs_3, vs_4, vs_5, vs_6),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_check_for_null::<
+            *const StructType,
+            *const ModuleTypeIndex,
+            i32,
+            AtomicMemoryOrder,
+            ModuleTypeIndex,
+            AtomicMemoryOrder,
+            StructType,
+        >(vs, vs_3, vs_4, vs_5, vs_6),
+        rt::zeroed!(fast_hash<AtomicRMWOpBinOp>).call_bin_op(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_BinOp_6478(
-    v: AtomicRMWOp_BinOp,
+pub unsafe fn fast_hash_combine_with_v_bin_op_register_representation(
+    v: AtomicRMWOpBinOp,
     vs: RegisterRepresentation,
     vs_3: MemoryRepresentation,
     vs_4: MemoryAccessKind,
     vs_5: RegisterRepresentation,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_aefc(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation_memory_access_kind(vs, vs_3, vs_4, vs_5),
+        rt::zeroed!(fast_hash<AtomicRMWOpBinOp>).call_bin_op(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_BinOp_ValueType_982c(
-    v: AtomicRMWOp_BinOp,
+pub unsafe fn fast_hash_combine_with_v_bin_op_value_type(
+    v: AtomicRMWOpBinOp,
     vs: ValueType,
     vs_3: *const StrongAlias<SharedFlagTag, bool>,
     vs_4: AtomicMemoryOrder,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ValueType_f751(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_value_type_atomic_memory_order(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<AtomicRMWOpBinOp>).call_bin_op(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Block_ptr_bool(v: *mut Block, vs: bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bool(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*mut Block>).call_Block_ptr_ref(v),
+pub unsafe fn fast_hash_combine_with_v_atomic_word32_pair_op_kind(v: *const AtomicWord32PairOpKind, vs: i32) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_i32(vs),
+        rt::zeroed!(fast_hash<AtomicWord32PairOpKind>).call_atomic_word32_pair_op_kind(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Block_ptr_Vector_EffectHandler(
-    v: *const *mut Block,
-    vs: base_Vector_02473<EffectHandler>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_EffectHandler(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*mut Block>).call_Block_ptr_ref(*v),
+pub unsafe fn fast_hash_combine_with_v_bigint_binop_op_kind(v: BigIntBinopOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<BigIntBinopOpKind>).call_bigint_binop_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Block_ptr_BranchHint(v: *mut Block, vs: BranchHint) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_efc47(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*mut Block>).call_Block_ptr_ref(v),
+pub unsafe fn fast_hash_combine_with_v_bigint_comparison_op_kind(v: BigIntComparisonOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<BigIntComparisonOpKind>).call_bigint_comparison_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Block_ptr_96e1(
+pub unsafe fn fast_hash_combine_with_v_bigint_unary_op_kind(v: BigIntUnaryOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<BigIntUnaryOpKind>).call_bigint_unary_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_block_ptr_block(v: *mut Block, vs: BranchHint) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_branch_hint_branch_hint(vs),
+        rt::zeroed!(fast_hash<*mut Block>).call_2::<Block>(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_block_ptr_effect_handler(
     v: *const *mut Block,
     vs: *const *mut Block,
-    vs_3: base_Vector_02473<EffectHandler>,
+    vs_3: Vector<EffectHandler>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Block_ptr_Vector_EffectHandler(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*mut Block>).call_Block_ptr_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_11::<*mut Block, Vector<EffectHandler>, Block>(vs, vs_3),
+        rt::zeroed!(fast_hash<*mut Block>).call_2::<Block>(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Block_ptr_Block_ptr_BranchHint(
+pub unsafe fn fast_hash_combine_with_v_block_ptr_branch_hint(
     v: *const *mut Block,
     vs: *mut Block,
     vs_3: BranchHint,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Block_ptr_BranchHint(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*mut Block>).call_Block_ptr_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_ptr_block(vs, vs_3),
+        rt::zeroed!(fast_hash<*mut Block>).call_2::<Block>(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Block_ptr(v: *mut Block) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<*mut Block>).call_Block_ptr_ref(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_block_index_bool(v: BlockIndex, vs: bool) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v::<bool>(vs), rt::zeroed!(FastHashBlockIndex).call(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_BlockIndex_bool(v: BlockIndex, vs: bool) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_bool(vs), rt::zeroed!(fast_hash_BlockIndex).call(v))
+pub unsafe fn fast_hash_combine_with_v_block_index_usize(v: BlockIndex, vs: usize) -> usize {
+    fast_hash_combine_with_acc(vs, rt::zeroed!(FastHashBlockIndex).call(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_BlockIndex_usize(v: BlockIndex, vs: usize) -> usize {
-    fast_hash_combine_usize(vs, rt::zeroed!(fast_hash_BlockIndex).call(v))
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_BlockIndex_Vector_EffectHandler(
+pub unsafe fn fast_hash_combine_with_v_block_index_effect_handler(
     v: *const BlockIndex,
-    vs: base_Vector_02473<EffectHandler>,
+    vs: Vector<EffectHandler>,
 ) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_Vector_EffectHandler(vs), rt::zeroed!(fast_hash_BlockIndex).call(*v))
+    fast_hash_combine_with_acc(fast_hash_combine_with_v_effect_handler(vs), rt::zeroed!(FastHashBlockIndex).call(*v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_BlockIndex_BranchHint(v: BlockIndex, vs: BranchHint) -> usize {
-    fast_hash_combine_usize(turboshaft_fast_hash_combine_T_71_efc47(vs), rt::zeroed!(fast_hash_BlockIndex).call(v))
+pub unsafe fn fast_hash_combine_with_v_block_index_branch_hint(v: BlockIndex, vs: BranchHint) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_branch_hint_branch_hint(vs),
+        rt::zeroed!(FastHashBlockIndex).call(v),
+    )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_BlockIndex_9ce8(
+pub unsafe fn fast_hash_combine_with_v_block_index_block_index_effect_handler(
     v: *const BlockIndex,
     vs: *const BlockIndex,
-    vs_3: base_Vector_02473<EffectHandler>,
+    vs_3: Vector<EffectHandler>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_BlockIndex_Vector_EffectHandler(vs, vs_3),
-        rt::zeroed!(fast_hash_BlockIndex).call(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_index_effect_handler(vs, vs_3),
+        rt::zeroed!(FastHashBlockIndex).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_BlockIndex_BlockIndex_BranchHint(
+pub unsafe fn fast_hash_combine_with_v_block_index_block_index_branch_hint(
     v: BlockIndex,
     vs: BlockIndex,
     vs_3: BranchHint,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_BlockIndex_BranchHint(vs, vs_3),
-        rt::zeroed!(fast_hash_BlockIndex).call(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_block_index_branch_hint(vs, vs_3),
+        rt::zeroed!(FastHashBlockIndex).call(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Assumption_f02d(
-    v: ChangeOp_Assumption,
+pub unsafe fn fast_hash_combine_with_v_change_op_assumption(
+    v: ChangeOpAssumption,
     vs: RegisterRepresentation,
     vs_3: RegisterRepresentation,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_7192(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation_register_representation::<
+            RegisterRepresentation,
+            RegisterRepresentation,
+        >(vs, vs_3),
+        rt::zeroed!(fast_hash<ChangeOpAssumption>).call_change_op_assumption(v),
     )
 }
 
+pub trait FastHashCombine_7<Ts0, Ts1, Ts2>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: Ts0, vs_3: Ts1, vs_4: Ts2) -> usize;
+}
+
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_Assumption_4877(
-    v: ChangeOp_Kind,
-    vs: ChangeOp_Assumption,
+pub unsafe fn fast_hash_combine_with_v_change_op_kind(
+    v: ChangeOpKind,
+    vs: ChangeOpAssumption,
     vs_3: RegisterRepresentation,
     vs_4: RegisterRepresentation,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Assumption_f02d(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_change_op_assumption(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<ChangeOpKind>).call_change_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_T_CheckForMinusZeroMode_ref_FeedbackSource_ref_(
-    v: *const u8,
+pub unsafe fn fast_hash_combine_with_v_change_or_deopt_op_kind(
+    v: *const ChangeOrDeoptOpKind,
     vs: *const CheckForMinusZeroMode,
     vs_3: *const FeedbackSource,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_T_FeedbackSource_ref_71(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_check_for_minus_zero_mode_feedback_source(vs, vs_3),
+        rt::zeroed!(fast_hash<ChangeOrDeoptOpKind>).call_change_or_deopt_op_kind(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_JSPrimitiveKind_0076(
-    v: *const ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
-    vs: *const ConvertJSPrimitiveToUntaggedOrDeoptOp_UntaggedKind,
+pub unsafe fn fast_hash_combine_with_v_comparison_op_kind(v: ComparisonOpKind, vs: RegisterRepresentation) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation(vs),
+        rt::zeroed!(fast_hash<ComparisonOpKind>).call_comparison_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_input_assumptions(v: ConvertJSPrimitiveToUntaggedOpInputAssumptions) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<ConvertJSPrimitiveToUntaggedOpInputAssumptions>).call_input_assumptions(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_untagged_kind_input_assumptions(
+    v: ConvertJSPrimitiveToUntaggedOpUntaggedKind,
+    vs: ConvertJSPrimitiveToUntaggedOpInputAssumptions,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_input_assumptions(vs),
+        rt::zeroed!(fast_hash<ConvertJSPrimitiveToUntaggedOpUntaggedKind>).call_untagged_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_js_primitive_kind_feedback_source(
+    v: *const ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+    vs: *const FeedbackSource,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_5::<FeedbackSource>(vs),
+        rt::zeroed!(fast_hash<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind>).call_js_primitive_kind(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_js_primitive_kind_untagged_kind(
+    v: *const ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+    vs: *const ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
     vs_3: *const CheckForMinusZeroMode,
     vs_4: *const FeedbackSource,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_T_CheckForMinusZeroMode_ref_FeedbackSource_ref_(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_untagged_kind_check_for_minus_zero_mode(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind>).call_js_primitive_kind(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_JSPrimitiveKind_c0fa(
-    v: ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
+pub unsafe fn fast_hash_combine_with_v_untagged_kind_check_for_minus_zero_mode(
+    v: *const ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
+    vs: *const CheckForMinusZeroMode,
+    vs_3: *const FeedbackSource,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_check_for_minus_zero_mode_feedback_source(vs, vs_3),
+        rt::zeroed!(fast_hash<ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind>).call_untagged_kind(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_convert_op_kind_convert_op_kind(v: ConvertOpKind, vs: ConvertOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_convert_op_kind(vs),
+        rt::zeroed!(fast_hash<ConvertOpKind>).call_convert_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_convert_op_kind(v: ConvertOpKind) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<ConvertOpKind>).call_convert_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_input_interpretation_check_for_minus_zero_mode(
+    v: ConvertUntaggedToJSPrimitiveOpInputInterpretation,
+    vs: CheckForMinusZeroMode,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_check_for_minus_zero_mode_check_for_minus_zero_mode(vs),
+        rt::zeroed!(fast_hash<ConvertUntaggedToJSPrimitiveOpInputInterpretation>).call_input_interpretation(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_js_primitive_kind_register_representation(
+    v: ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
     vs: RegisterRepresentation,
-    vs_3: ConvertUntaggedToJSPrimitiveOp_InputInterpretation,
+    vs_3: ConvertUntaggedToJSPrimitiveOpInputInterpretation,
     vs_4: CheckForMinusZeroMode,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_RegisterRepresentation_ref(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation_check_for_minus_zero_mode(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>).call_js_primitive_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_EffectHandler(v: *const EffectHandler) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_input_interpretation_feedback_source(
+    v: *const ConvertWordToSmiOrDeoptOpInputInterpretation,
+    vs: *const FeedbackSource,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_5::<FeedbackSource>(vs),
+        rt::zeroed!(fast_hash<ConvertWordToSmiOrDeoptOpInputInterpretation>).call_input_interpretation(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_double_array_min_max_op_kind(v: DoubleArrayMinMaxOpKind) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        fast_hash_EffectHandler::call(&mut rt::zeroed!(fast_hash_EffectHandler), v),
+        rt::zeroed!(fast_hash<DoubleArrayMinMaxOpKind>).call_double_array_min_max_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_T_FloatRepresentation_ref_71(v: u8, vs: FloatRepresentation) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_FloatRepresentation(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
-    )
+pub unsafe fn fast_hash_combine_with_v_6<T: Copy, U: Copy>(v: T) -> usize
+where
+    U: Call<T>,
+{
+    fast_hash_combine_with_acc(fast_hash_combine(), <U as Call<T>>::call(&mut rt::zeroed::<U>(), v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_9faa(v: FloatRepresentation, vs: WordRepresentation) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_WordRepresentation(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<FloatRepresentation>).call_FloatRepresentation_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_FloatRepresentation(v: FloatRepresentation) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_find_ordered_hash_entry_op_kind(v: FindOrderedHashEntryOpKind) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<FloatRepresentation>).call_FloatRepresentation_ref(v),
+        rt::zeroed!(fast_hash<FindOrderedHashEntryOpKind>).call_find_ordered_hash_entry_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_ref_LazyDeoptOnThrow_ref_71(
-    v: u8,
+pub unsafe fn fast_hash_combine_with_v_float_binop_op_kind(v: FloatBinopOpKind, vs: FloatRepresentation) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_float_representation_float_representation(vs),
+        rt::zeroed!(fast_hash<FloatBinopOpKind>).call_float_binop_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_float_representation_word_representation(
+    v: FloatRepresentation,
+    vs: WordRepresentation,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_word_representation_word_representation(vs),
+        rt::zeroed!(fast_hash<FloatRepresentation>).call_float_representation(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_float_representation_float_representation(v: FloatRepresentation) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<FloatRepresentation>).call_float_representation(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_float_unary_op_kind(v: FloatUnaryOpKind, vs: FloatRepresentation) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_float_representation_float_representation(vs),
+        rt::zeroed!(fast_hash<FloatUnaryOpKind>).call_float_unary_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_frame_constant_op_kind(v: FrameConstantOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<FrameConstantOpKind>).call_frame_constant_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_generic_binop_op_kind(
+    v: GenericBinopOpKind,
     vs: *const StrongAlias<LazyDeoptOnThrowTag, bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_8109b::<LazyDeoptOnThrowTag>(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_strong_alias::<LazyDeoptOnThrowTag>(vs),
+        rt::zeroed!(fast_hash<GenericBinopOpKind>).call_generic_binop_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_TrustedPointerTagRange_i32(
-    v: *const LoadOp_Kind,
+pub unsafe fn fast_hash_combine_with_v_generic_unop_op_kind(
+    v: GenericUnopOpKind,
+    vs: *const StrongAlias<LazyDeoptOnThrowTag, bool>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_strong_alias::<LazyDeoptOnThrowTag>(vs),
+        rt::zeroed!(fast_hash<GenericUnopOpKind>).call_generic_unop_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_js_stack_check_op_kind(v: JSStackCheckOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<JSStackCheckOpKind>).call_js_stack_check_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_load_op_kind_trusted_pointer_tag_range(
+    v: *const LoadOpKind,
     vs: *const TagRange,
     vs_3: i32,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_TrustedPointerTagRange_i32(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<LoadOp_Kind>).turboshaft_call_Kind_ref_const_0bab7(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_11::<TagRange, i32, TagRange>(vs, vs_3),
+        rt::zeroed!(fast_hash<LoadOpKind>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_5d75(
-    v: *const LoadOp_Kind,
+pub unsafe fn fast_hash_combine_with_v_load_op_kind_memory_representation(
+    v: *const LoadOpKind,
     vs: *const MemoryRepresentation,
     vs_3: *const WriteBarrierKind,
-    vs_4: *const __Cr_optional_15d95<u8>,
+    vs_4: *const optional<u8>,
     vs_5: i32,
     vs_6: u8,
     vs_7: bool,
     vs_8: TrustedPointerTag,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_f0d5(vs, vs_3, vs_4, vs_5, vs_6, vs_7, vs_8),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<LoadOp_Kind>).turboshaft_call_Kind_ref_const_0bab7(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_8::<
+            MemoryRepresentation,
+            WriteBarrierKind,
+            optional<u8>,
+            i32,
+            u8,
+            bool,
+            TrustedPointerTag,
+            i32,
+            u8,
+        >(vs, vs_3, vs_4, vs_5, vs_6, vs_7, vs_8),
+        rt::zeroed!(fast_hash<LoadOpKind>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_3b93(
-    v: *const LoadOp_Kind,
-    vs: *const MemoryRepresentation,
-    vs_3: *const RegisterRepresentation,
-    vs_4: i32,
-    vs_5: u8,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_beb9(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<LoadOp_Kind>).turboshaft_call_Kind_ref_const_0bab7(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_LaneKind_u8_i32(
-    v: *const LoadOp_Kind,
-    vs: *const Simd128LaneMemoryOp_LaneKind,
+pub unsafe fn fast_hash_combine_with_v_load_op_kind_lane_kind(
+    v: *const LoadOpKind,
+    vs: *const LaneKind,
     vs_3: *const u8,
     vs_4: i32,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_LaneKind_u8_i32(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<LoadOp_Kind>).turboshaft_call_Kind_ref_const_0bab7(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_lane_kind(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<LoadOpKind>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_Kind(v: LoadOp_Kind, vs: Simd128LoadPairDeinterleaveOp_Kind) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_efc47(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<LoadOp_Kind>).turboshaft_call_Kind_ref_const_0bab7(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_ref_TransformKind_ref_i32_ref_71(
-    v: *const LoadOp_Kind,
-    vs: *const u8,
+pub unsafe fn fast_hash_combine_with_v_load_op_kind_transform_kind(
+    v: *const LoadOpKind,
+    vs: *const Simd128LoadTransformOpTransformKind,
     vs_3: i32,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_T_i32_ref_71(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<LoadOp_Kind>).turboshaft_call_Kind_ref_const_0bab7(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_transform_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<LoadOpKind>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_2f3a(
+pub unsafe fn fast_hash_combine_with_v_load_op_kind_transform_kind_2(
+    v: *const LoadOpKind,
+    vs: *const Simd256LoadTransformOpTransformKind,
+    vs_3: i32,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_transform_kind_2(vs, vs_3),
+        rt::zeroed!(fast_hash<LoadOpKind>).call(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_memory_representation_memory_access_kind(
     v: MemoryRepresentation,
     vs: MemoryAccessKind,
     vs_3: RegisterRepresentation,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_T_RegisterRepresentation_ref_71(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<MemoryRepresentation>).call_MemoryRepresentation_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_memory_access_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<MemoryRepresentation>).call(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_f0d5(
-    v: *const MemoryRepresentation,
-    vs: *const WriteBarrierKind,
-    vs_3: *const __Cr_optional_15d95<u8>,
-    vs_4: i32,
-    vs_5: u8,
-    vs_6: bool,
-    vs_7: TrustedPointerTag,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_WriteBarrierKind_7e26(vs, vs_3, vs_4, vs_5, vs_6, vs_7),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<MemoryRepresentation>).call_MemoryRepresentation_ref(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_beb9(
+pub unsafe fn fast_hash_combine_with_v_memory_representation_register_representation(
     v: *const MemoryRepresentation,
     vs: *const RegisterRepresentation,
     vs_3: i32,
     vs_4: u8,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_RegisterRepresentation_i32_u8(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<MemoryRepresentation>).call_MemoryRepresentation_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation_u8(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<MemoryRepresentation>).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_OpEffects_bool(v: OpEffects, vs: bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bool(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<OpEffects>).call_OpEffects_ref(v),
+pub unsafe fn fast_hash_combine_with_v_new_array_op_kind(v: NewArrayOpKind, vs: AllocationType) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_allocation_type_allocation_type(vs),
+        rt::zeroed!(fast_hash<NewArrayOpKind>).call_new_array_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_OpEffects(v: OpEffects) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_numeric_kind(v: NumericKind, vs: FloatRepresentation) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_float_representation_float_representation(vs),
+        rt::zeroed!(fast_hash<NumericKind>).call_numeric_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_input_assumptions_2(v: ObjectIsOpInputAssumptions) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<OpEffects>).call_OpEffects_ref(v),
+        rt::zeroed!(fast_hash<ObjectIsOpInputAssumptions>).call_input_assumptions(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_OpIndex_i32_81e0(
+pub unsafe fn fast_hash_combine_with_v_object_is_op_kind(v: ObjectIsOpKind, vs: ObjectIsOpInputAssumptions) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_input_assumptions_2(vs),
+        rt::zeroed!(fast_hash<ObjectIsOpKind>).call_object_is_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_effects(v: OpEffects, vs: bool) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v::<bool>(vs), rt::zeroed!(fast_hash<OpEffects>).call(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_op_index_i32(
     v: *const OpIndex,
     vs: i32,
     vs_3: ModuleTypeIndex,
     vs_4: u8,
     vs_5: bool,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32_ModuleTypeIndex_u8_bool(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(fast_hash_OpIndex).call(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_module_type_index(vs, vs_3, vs_4, vs_5),
+        rt::zeroed!(FastHashOpIndex).call(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_OpIndex(v: OpIndex) -> usize {
-    fast_hash_combine_usize(fast_hash_combine(), rt::zeroed!(fast_hash_OpIndex).call(v))
+pub unsafe fn fast_hash_combine_with_v_op_index_op_index(v: OpIndex) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(FastHashOpIndex).call(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_62d7(
+pub unsafe fn fast_hash_combine_with_v_opcode_op_index<T: Copy, U: Copy, Ts2: Copy, Ts1: Copy>(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const bool,
-    vs_4: BytecodeOffset,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_241f(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_83cd(
-    v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: __Cr_tuple_ae173,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_tuple(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_35db(
-    v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_bool_TrapId,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_a7ce(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_a05f(
-    v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<bool>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_tuple_bool(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_T_71_2beb9<T: Copy>(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<*const T>,
-) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_Vector_const_OpIndex_ref_T_71_6f89f::<T>(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_73fc(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_919a,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_04ff(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_879f(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_0317,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_2b5c(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_5beb(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_c060,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_45bc(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_18f8(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_3f4e,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ed32(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_559f(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_a1a0,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ac52(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_3c7f(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_d707,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_dfe1(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_f939(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_i32_i32_bool,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_9702(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_f03d(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_i32_5ef2,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_35b9(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_56d2(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<i32>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_tuple_i32(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_T_71_f76a7<const N: usize>(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<__Cr_array_b7f31<u8, N>>,
-) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_Vector_const_OpIndex_ref_T_71_28849::<N>(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_339a(
-    v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<u8>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_tuple_u8(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_cd11(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<u32>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_tuple_u32(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_8d91(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_usize_NameRef_d430,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_4253(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_1123(
-    v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<usize>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_tuple_usize(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_3f88(
-    v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_u16_RegisterRepresentation,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ff6b(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_f8f1(
-    v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_SharedFlag_bool,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_b44f(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_6e70(
-    v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_LazyDeoptOnThrow,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_c113(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    vs: T,
+    vs_3: U,
+    vs_4: Ts2,
+) -> usize
+where
+    T: FastHashCombine_5<U, Ts2, Ts1>,
+{
+    fast_hash_combine_with_acc(
+        <T as FastHashCombine_5<U, Ts2, Ts1>>::fast_hash_combine(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_f4e4(
+pub unsafe fn fast_hash_combine_with_v_opcode_2<T: Copy, U: Copy, Ts0: Copy, Ts1: Copy>(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Vector_Case_Block_ptr_BranchHint,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_7da3(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    vs: T,
+    vs_3: U,
+) -> usize
+where
+    T: FastHashCombine_6<U, Ts0, Ts1>,
+{
+    fast_hash_combine_with_acc(
+        <T as FastHashCombine_6<U, Ts0, Ts1>>::fast_hash_combine(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_T_71_1b38f(
+pub unsafe fn fast_hash_combine_with_v_opcode_bool(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<u8>,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<bool, TrapId>,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_Vector_const_OpIndex_ref_T_71_8e8dd(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_bool_tuple(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_3fc3(
+pub unsafe fn fast_hash_combine_with_v_opcode_bool_2(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_AllocationType_c697,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple<bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_32dc(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_bool_tuple_2(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_T_71_3d527(
+pub unsafe fn fast_hash_combine_with_v_opcode_tuple<T: Copy>(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<u32>,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple<*const T>,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_Vector_const_OpIndex_ref_T_71_56577(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_tuple::<T>(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_d109(
+pub unsafe fn fast_hash_combine_with_v_opcode_fast_api_call_parameters(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_CreateArgumentsType_i32,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleRegisterRepresentationFastApiCallParameters,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_29d0(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_fast_api_call_parameters(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_022b(
+pub unsafe fn fast_hash_combine_with_v_opcode_ptr_tuple<T: Copy, U: Copy, V: Copy>(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<Handle<FeedbackCell>>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_8d80(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple_2<T, U>,
+) -> usize
+where
+    U: HashValue,
+    T: HashValue_2<V>,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_ptr_tuple::<T, U, V>(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_9329(
+pub unsafe fn fast_hash_combine_with_v_opcode_array_type(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Conversion_LazyDeoptOnThrow,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleBoolArrayType,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_a903(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_array_type(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_fa51(
+pub unsafe fn fast_hash_combine_with_v_opcode_struct_type(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<u16>,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple_2<*const StructType, ModuleTypeIndex>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_8154(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_struct_type(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_6ecc(
+pub unsafe fn fast_hash_combine_with_v_opcode_i32(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<TagRange>,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleI32Bool,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_aee1(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_i32(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_34cc(
+pub unsafe fn fast_hash_combine_with_v_opcode_i32_2(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_28dc,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleRegisterRepresentationI32,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_b9c8(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_i32_2(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_7351(
+pub unsafe fn fast_hash_combine_with_v_opcode_u8<const N: usize>(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<ZoneCompactSet<MapRef>>,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple<array<u8, N>>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_2f3c(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_u8::<N>(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_c3cb(
+pub unsafe fn fast_hash_combine_with_v_opcode_u32(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_CheckForNull_SharedFlag,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple<u32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_f5df(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_u32_tuple(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_5805(
+pub unsafe fn fast_hash_combine_with_v_opcode_usize_tuple(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<ElementsTransition>,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple<usize>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_b0c9(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_usize_tuple(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_3455(
+pub unsafe fn fast_hash_combine_with_v_opcode_shared_flag(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<ElementsTransitionWithMultipleSources>,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const TupleBoolSharedFlag,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_a838(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_shared_flag(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_5d5a(
+pub unsafe fn fast_hash_combine_with_v_opcode_lazy_deopt_on_throw(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<FeedbackSource>,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const TupleLazyDeoptOnThrow,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_f84f(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_lazy_deopt_on_throw(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_b67e(
+pub unsafe fn fast_hash_combine_with_v_opcode_switch_op_case(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_71b1,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleBlockSwitchOpCase,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_275c(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_switch_op_case(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_f1ef(
+pub unsafe fn fast_hash_combine_with_v_opcode_allocation_type(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_NameRef_98d9,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<AllocationType, AllocationAlignment>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ff17(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_allocation_type(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_0c40(
+pub unsafe fn fast_hash_combine_with_v_opcode_atomic_memory_order(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<i32>,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple<u8>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_56f0(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_atomic_memory_order(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_695d(
+pub unsafe fn fast_hash_combine_with_v_opcode_create_arguments_type(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<WasmTypeCheckConfig>,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple_2<CreateArgumentsType, i32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_c6bd(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_create_arguments_type(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_tuple_Kind__e8d35(
+pub unsafe fn fast_hash_combine_with_v_opcode_tuple_2(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_i32,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple<u32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_i32_ref_71(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_tuple_3(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_f2d0(
+pub unsafe fn fast_hash_combine_with_v_opcode_object_conversion(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_BinOp_b903,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const TupleLazyDeoptOnThrowObjectConversion,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_7d4a(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_object_conversion(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_8e23(
+pub unsafe fn fast_hash_combine_with_v_opcode_tuple_3<T: Copy, U: Copy>(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_BinOp_5d39,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_b360(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple<T>,
+) -> usize
+where
+    T: HashValue_2<U>,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_tuple_4::<T, U>(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_0186(
+pub unsafe fn fast_hash_combine_with_v_opcode_map_ref(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_BinOp_ValueType_f902,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleCheckMapsFlags,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_41be(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_map_ref(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_914f(
+pub unsafe fn fast_hash_combine_with_v_opcode_check_for_null(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Block_ptr_bool,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const TupleSharedFlagStrongAliasCheckForNull,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_6865(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_check_for_null(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_761e(
+pub unsafe fn fast_hash_combine_with_v_opcode_tuple_4<T: Copy>(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Block_ptr_3aa7,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_f197(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple<T>,
+) -> usize
+where
+    T: common_operator::HashValue_2,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_tuple_5::<T>(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_05c1(
+pub unsafe fn fast_hash_combine_with_v_opcode_tuple_5<T: Copy>(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Block_ptr_Block_ptr_BranchHint,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_0823(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple<T>,
+) -> usize
+where
+    *const T: common_operator::HashValue,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_tuple_6::<T>(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_29d1(
+pub unsafe fn fast_hash_combine_with_v_opcode_tuple_6<T: Copy, U: Copy>(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_Assumption_ca6c,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_338a(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple_2<T, U>,
+) -> usize
+where
+    *const T: FastHashCombine_3<U>,
+{
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_tuple_7::<T, U>(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_85f4(
+pub unsafe fn fast_hash_combine_with_v_opcode_trap_id(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_587f,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple<i32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_36be(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_trap_id(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_43e5(
+pub unsafe fn fast_hash_combine_with_v_opcode_arguments_length_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_RegisterRepresentation,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple_2<ArgumentsLengthOpKind, i32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_27cb(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_arguments_length_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_tuple_Untag(
+pub unsafe fn fast_hash_combine_with_v_opcode_bin_op(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_UntaggedKind_InputAssumptions,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const TupleValueType,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_ref_tuple_UntaggedKind_Inp(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_bin_op(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_79c2(
+pub unsafe fn fast_hash_combine_with_v_opcode_atomic_word32_pair_op_kind(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_JSPrimitiveKind_FeedbackSource,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const tuple_2<AtomicWord32PairOpKind, i32>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_70c8(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_atomic_word32_pair_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_92da(
+pub unsafe fn fast_hash_combine_with_v_opcode_block(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_JSPrimitiveKind_240d,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleBlockEffectHandler,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_edb8(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_block(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_d0d7(
+pub unsafe fn fast_hash_combine_with_v_opcode_block_2(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_Kind_Kind_a4ecc,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleBlock,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_a926(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_block_2(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_1c15(
+pub unsafe fn fast_hash_combine_with_v_opcode_change_or_deopt_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_JSPrimitiveKind_e58c,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleCheckForMinusZeroMode,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_6951(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_change_or_deopt_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_tuple_Kind__b6221(
+pub unsafe fn fast_hash_combine_with_v_opcode_comparison_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_FloatRepresentation,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<ComparisonOpKind, RegisterRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_FloatRepres(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_comparison_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_tuple_Kind__03043(
+pub unsafe fn fast_hash_combine_with_v_opcode_untagged_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_LazyDeoptOnThrow,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<ConvertJSPrimitiveToUntaggedOpUntaggedKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_LazyDeoptOn(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_untagged_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_ab3b(
+pub unsafe fn fast_hash_combine_with_v_opcode_js_primitive_kind(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_TrustedPointerTagRange_i32,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleUntaggedKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_9ba9(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_js_primitive_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_37bf(
+pub unsafe fn fast_hash_combine_with_v_opcode_convert_op_kind(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_2c52,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<ConvertOpKind, ConvertOpKind>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_ae90(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_convert_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_262c(
+pub unsafe fn fast_hash_combine_with_v_opcode_float_binop_op_kind(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_d70f,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<FloatBinopOpKind, FloatRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_9cb5(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_float_binop_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_05fb(
+pub unsafe fn fast_hash_combine_with_v_opcode_float_unary_op_kind(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_Kind_Kind_86261,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<FloatUnaryOpKind, FloatRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_08a1(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_float_unary_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_tuple_Kind__26005(
+pub unsafe fn fast_hash_combine_with_v_opcode_generic_binop_op_kind(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_TransformKind_i32,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const TupleLazyDeoptOnThrowGenericBinopOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_TransformKi(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_generic_binop_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_7da5(
+pub unsafe fn fast_hash_combine_with_v_opcode_generic_unop_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_AllocationType,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const TupleLazyDeoptOnThrowGenericUnopOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_d37d(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_generic_unop_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_c776(
+pub unsafe fn fast_hash_combine_with_v_opcode_load_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_NumericKind_FloatRepresentation,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleTrustedPointerTagRange,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_913f(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_load_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_c1b8(
+pub unsafe fn fast_hash_combine_with_v_opcode_load_op_kind_2(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_InputAssumptions,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleTransformKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_dcae(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_load_op_kind_2(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_1727(
+pub unsafe fn fast_hash_combine_with_v_opcode_load_op_kind_3(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_OpEffects_bool,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleTransformKind_2,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_6410(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_load_op_kind_3(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_tuple_Kind__0e3b1(
+pub unsafe fn fast_hash_combine_with_v_opcode_new_array_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_WordRepresentation,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<NewArrayOpKind, AllocationType>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_WordReprese(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_new_array_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_dbce(
+pub unsafe fn fast_hash_combine_with_v_opcode_numeric_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_01ab,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<NumericKind, FloatRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_c6bf(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_numeric_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_862b(
+pub unsafe fn fast_hash_combine_with_v_opcode_object_is_op_kind(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_dd07,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<ObjectIsOpKind, ObjectIsOpInputAssumptions>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bbd7(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_object_is_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_561c(
+pub unsafe fn fast_hash_combine_with_v_opcode_op_effects(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_fbcc,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<OpEffects, bool>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_37c3(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_op_effects(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_2f5d(
+pub unsafe fn fast_hash_combine_with_v_opcode_overflow_checked_binop_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_RegisterRepresentation_Type_bool,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<OverflowCheckedBinopOpKind, WordRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_3857(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_overflow_checked_binop_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_2432(
+pub unsafe fn fast_hash_combine_with_v_opcode_overflow_checked_unary_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<RegisterRepresentation>,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<OverflowCheckedUnaryOpKind, WordRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_1d98(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_overflow_checked_unary_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn turboshaft_fast_hash_combine_Opcode_ref_Vector_const_OpIndex_ref_tuple_Kind__f51c1(
+pub unsafe fn fast_hash_combine_with_v_opcode_register_representation(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_u8,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleInputInterpretation,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_ref_tuple_Kind_u8_ref_71(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_register_representation(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_3072(
+pub unsafe fn fast_hash_combine_with_v_opcode_register_representation_2(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Mode_Kind_LaneKind_u8_i32,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const TupleType,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_428a(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_register_representation_2(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_1156(
+pub unsafe fn fast_hash_combine_with_v_opcode_shift_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_u8_u8,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<ShiftOpKind, WordRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_3b92(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_shift_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_5425(
+pub unsafe fn fast_hash_combine_with_v_opcode_simd128_extract_lane_op_kind(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_array_u8_16,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<Simd128ExtractLaneOpKind, u8>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_a4cf(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_simd128_extract_lane_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_c1a9(
+pub unsafe fn fast_hash_combine_with_v_opcode_simd128_replace_lane_op_kind(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_b784,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<Simd128ReplaceLaneOpKind, u8>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_7956(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_simd128_replace_lane_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_74e9(
+pub unsafe fn fast_hash_combine_with_v_opcode_string_to_case_intl_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_3350,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const TupleLazyDeoptOnThrowStringToCaseIntlOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_bfdc(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_string_to_case_intl_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_e2bb(
+pub unsafe fn fast_hash_combine_with_v_opcode_transition_and_store_array_element_op_kind(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_Kind_5b85,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleMapMaybeHandle,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_b6ff(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_transition_and_store_array_element_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_9850(
+pub unsafe fn fast_hash_combine_with_v_opcode_untagged_kind_2(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<ModuleTypeIndex>,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToUntaggedOpInputAssumptions>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_f646(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_untagged_kind_2(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_bb41(
+pub unsafe fn fast_hash_combine_with_v_opcode_word_binop_deopt_on_overflow_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_ValueType_e5b7,
+    vs: *const ConstVector<OpIndex>,
+    vs_3: *const TupleWordRepresentation,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_c9a1(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_word_binop_deopt_on_overflow_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_1ace(
+pub unsafe fn fast_hash_combine_with_v_opcode_word_binop_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const tuple_ValueType_TrapId,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<WordBinopOpKind, WordRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_fced(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_word_binop_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_9b5f(
+pub unsafe fn fast_hash_combine_with_v_opcode_word_unary_op_kind(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: *const __Cr_tuple_39ed7<ValueType>,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<WordUnaryOpKind, WordRepresentation>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_d78f(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_word_unary_op_kind(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_Vector_const_OpIndex_u32(
+pub unsafe fn fast_hash_combine_with_v_opcode_value_type(
     v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: u32,
+    vs: ConstVector<OpIndex>,
+    vs_3: *const tuple_2<ValueType, TrapId>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_u32(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_value_type(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_e972(v: *const Opcode, vs: base_Vector_d161b<OpIndex>, vs_3: usize) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex_usize(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+pub unsafe fn fast_hash_combine_with_v_opcode_usize(v: *const Opcode, vs: ConstVector<OpIndex>, vs_3: usize) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_usize(vs, vs_3),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_fc42(
+pub unsafe fn fast_hash_combine_with_v_opcode_opcode<T: Copy, U: Copy, Ts3: Copy>(
     v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: BlockIndex,
-    vs_4: bool,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_7183(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    vs: T,
+    vs_3: U,
+    vs_4: U,
+    vs_5: Ts3,
+) -> usize
+where
+    T: FastHashCombine_13<U, Ts3>,
+{
+    fast_hash_combine_with_acc(
+        <T as FastHashCombine_13<U, Ts3>>::fast_hash_combine(vs, vs_3, vs_4, vs_5),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_9729(
-    v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: BlockIndex,
-    vs_4: BranchHint,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_0ce3(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+pub unsafe fn fast_hash_combine_with_v_opcode(v: *const Opcode, vs: ConstVector<OpIndex>) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_op_index_vector_op_index(vs),
+        rt::zeroed!(fast_hash<Opcode>).call_opcode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_f805(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const BlockIndex,
-    vs_4: *const BlockIndex,
-    vs_5: base_Vector_02473<EffectHandler>,
+pub unsafe fn fast_hash_combine_with_v_overflow_checked_binop_op_kind(
+    v: OverflowCheckedBinopOpKind,
+    vs: WordRepresentation,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_8778(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_word_representation_word_representation(vs),
+        rt::zeroed!(fast_hash<OverflowCheckedBinopOpKind>).call_overflow_checked_binop_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_3ed2(
-    v: *const Opcode,
-    vs: base_Vector_d161b<OpIndex>,
-    vs_3: BlockIndex,
-    vs_4: BlockIndex,
-    vs_5: BranchHint,
+pub unsafe fn fast_hash_combine_with_v_overflow_checked_unary_op_kind(
+    v: OverflowCheckedUnaryOpKind,
+    vs: WordRepresentation,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_aa54(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_word_representation_word_representation(vs),
+        rt::zeroed!(fast_hash<OverflowCheckedUnaryOpKind>).call_overflow_checked_unary_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_a496(
-    v: *const Opcode,
-    vs: *const base_Vector_d161b<OpIndex>,
-    vs_3: *const TSCallDescriptor,
-    vs_4: OpEffects,
+pub unsafe fn fast_hash_combine_with_v_register_representation_register_representation_str(
+    v: *const RegisterRepresentation,
+    vs: *const i8,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_af7c(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_Vector_const_OpIndex(v: *const Opcode, vs: base_Vector_d161b<OpIndex>) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Vector_const_OpIndex(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Opcode_V_Word32_bool(v: *const Opcode, vs: V<WordWithBits<32>>, vs_3: bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_V_Word32_bool(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_ref_WordRepresentation_ref_71(v: u8, vs: WordRepresentation) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_WordRepresentation(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_5297(v: *const RegisterRepresentation, vs: *const i8) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_668eb::<i8>(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_2::<*const i8, i8>(vs),
+        rt::zeroed!(fast_hash<RegisterRepresentation>).call_register_representation(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_RegisterRepresentation_i32_u8(
+pub unsafe fn fast_hash_combine_with_v_register_representation_u8(
     v: *const RegisterRepresentation,
     vs: i32,
     vs_3: u8,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32_u8(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_u8(vs, vs_3),
+        rt::zeroed!(fast_hash<RegisterRepresentation>).call_register_representation(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_0caa(
+pub unsafe fn fast_hash_combine_with_v_register_representation_register_representation<T: Copy, Ts0: Copy>(
     v: RegisterRepresentation,
-    vs: *const StrongAlias<LazyDeoptOnThrowTag, bool>,
+    vs: T,
+) -> usize
+where
+    T: FastHashCombine<Ts0>,
+{
+    fast_hash_combine_with_acc(
+        <T as FastHashCombine<Ts0>>::fast_hash_combine(vs),
+        rt::zeroed!(fast_hash<RegisterRepresentation>).call_register_representation(v),
+    )
+}
+
+pub trait FastHashCombine_4<Ts0, Ts1>: Sized {
+    unsafe fn fast_hash_combine(v: Self, vs: Ts0, vs_3: Ts1) -> usize;
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_register_representation_select_op_implementation(
+    v: RegisterRepresentation,
+    vs: BranchHint,
+    vs_3: SelectOpImplementation,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_8109b::<LazyDeoptOnThrowTag>(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_branch_hint_select_op_implementation(vs, vs_3),
+        rt::zeroed!(fast_hash<RegisterRepresentation>).call_register_representation(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_RegisterRepresentation_ref(v: RegisterRepresentation, vs: u8, vs_3: u8) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_T_T_71(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(v),
+pub unsafe fn fast_hash_combine_with_v_register_representation_check_for_minus_zero_mode(
+    v: RegisterRepresentation,
+    vs: ConvertUntaggedToJSPrimitiveOpInputInterpretation,
+    vs_3: CheckForMinusZeroMode,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_input_interpretation_check_for_minus_zero_mode(vs, vs_3),
+        rt::zeroed!(fast_hash<RegisterRepresentation>).call_register_representation(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_b665(
+pub unsafe fn fast_hash_combine_with_v_register_representation_feedback_source(
     v: *const RegisterRepresentation,
-    vs: *const ConvertWordToSmiOrDeoptOp_InputInterpretation,
+    vs: *const ConvertWordToSmiOrDeoptOpInputInterpretation,
     vs_3: *const FeedbackSource,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_T_FeedbackSource_ref_71(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_input_interpretation_feedback_source(vs, vs_3),
+        rt::zeroed!(fast_hash<RegisterRepresentation>).call_register_representation(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_aefc(
+pub unsafe fn fast_hash_combine_with_v_register_representation_memory_access_kind(
     v: RegisterRepresentation,
     vs: MemoryRepresentation,
     vs_3: MemoryAccessKind,
     vs_4: RegisterRepresentation,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_2f3a(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_memory_representation_memory_access_kind(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<RegisterRepresentation>).call_register_representation(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ac73(
+pub unsafe fn fast_hash_combine_with_v_register_representation_tagged_bitcast_op_kind(
     v: RegisterRepresentation,
     vs: RegisterRepresentation,
-    vs_3: TaggedBitcastOp_Kind,
+    vs_3: TaggedBitcastOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_RegisterRepresentation_Kind(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_register_representation_register_representation::<
+            TaggedBitcastOpKind,
+            TaggedBitcastOpKind,
+        >(vs, vs_3),
+        rt::zeroed!(fast_hash<RegisterRepresentation>).call_register_representation(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_7192(v: RegisterRepresentation, vs: RegisterRepresentation) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_RegisterRepresentation(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_RegisterRepresentation_Kind(
-    v: RegisterRepresentation,
-    vs: TaggedBitcastOp_Kind,
-) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_efc47(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_RegisterRepresentation_Type_bool(
+pub unsafe fn fast_hash_combine_with_v_register_representation_bool(
     v: RegisterRepresentation,
     vs: *const Type,
     vs_3: bool,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Type_bool(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_type(vs, vs_3),
+        rt::zeroed!(fast_hash<RegisterRepresentation>).call_register_representation(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_RegisterRepresentation(v: RegisterRepresentation) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_register_representation(v: RegisterRepresentation) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<RegisterRepresentation>).call_RegisterRepresentation_ref(v),
+        rt::zeroed!(fast_hash<RegisterRepresentation>).call_register_representation(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_ref_u8_ref_71(v: u8, vs: u8) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_u8(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+pub unsafe fn fast_hash_combine_with_v_same_value_op_mode(v: SameValueOpMode) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<SameValueOpMode>).call_same_value_op_mode(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_select_op_implementation(v: SelectOpImplementation) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<SelectOpImplementation>).call_select_op_implementation(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_LaneKind_u8_i32(
-    v: *const Simd128LaneMemoryOp_LaneKind,
-    vs: *const u8,
-    vs_3: i32,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_u8_i32(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+pub unsafe fn fast_hash_combine_with_v_shift_op_kind(v: ShiftOpKind, vs: WordRepresentation) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_word_representation_word_representation(vs),
+        rt::zeroed!(fast_hash<ShiftOpKind>).call_shift_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Mode_Kind_LaneKind_u8_i32(
-    v: *const Simd128LaneMemoryOp_Mode,
-    vs: *const LoadOp_Kind,
-    vs_3: *const Simd128LaneMemoryOp_LaneKind,
+pub unsafe fn fast_hash_combine_with_v_simd128_binop_op_kind(v: Simd128BinopOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd128BinopOpKind>).call_simd128_binop_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd128_extract_lane_op_kind(v: Simd128ExtractLaneOpKind, vs: u8) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_u8(vs),
+        rt::zeroed!(fast_hash<Simd128ExtractLaneOpKind>).call_simd128_extract_lane_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_lane_kind(v: *const LaneKind, vs: *const u8, vs_3: i32) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_u8_i32(vs, vs_3),
+        rt::zeroed!(fast_hash<LaneKind>).call_lane_kind(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd128_lane_memory_op_mode(
+    v: *const Simd128LaneMemoryOpMode,
+    vs: *const LoadOpKind,
+    vs_3: *const LaneKind,
     vs_4: *const u8,
     vs_5: i32,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_Kind_LaneKind_u8_i32(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<bool>).call_Mode_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_load_op_kind_lane_kind(vs, vs_3, vs_4, vs_5),
+        rt::zeroed!(fast_hash<Simd128LaneMemoryOpMode>).call_simd128_lane_memory_op_mode(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_u8_u8(v: Simd128ReplaceLaneOp_Kind, vs: u8, vs_3: u8) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_u8_u8(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_array_u8_16(
-    v: *const Simd128ShuffleOp_Kind,
-    vs: *const __Cr_array_b7f31<u8, 16>,
+pub unsafe fn fast_hash_combine_with_v_simd128_load_pair_deinterleave_op_kind(
+    v: Simd128LoadPairDeinterleaveOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        turboshaft_fast_hash_combine_T_71_7c6d7::<16>(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd128LoadPairDeinterleaveOpKind>).call_simd128_load_pair_deinterleave_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Case(v: SwitchOp_Case) -> usize {
-    fast_hash_combine_usize(fast_hash_combine(), fast_hash_Case::call(&mut rt::zeroed!(fast_hash_Case), v))
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_TSCallDescriptor_OpEffects(v: *const TSCallDescriptor, vs: OpEffects) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_OpEffects(vs),
-        fast_hash_TSCallDescriptor::call(&mut rt::zeroed!(fast_hash_TSCallDescriptor), v),
+pub unsafe fn fast_hash_combine_with_v_transform_kind(v: *const Simd128LoadTransformOpTransformKind, vs: i32) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_i32(vs),
+        rt::zeroed!(fast_hash<Simd128LoadTransformOpTransformKind>).call_transform_kind(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_5492(
-    v: *const TransitionAndStoreArrayElementOp_Kind,
+pub unsafe fn fast_hash_combine_with_v_simd128_reduce_op_kind(v: Simd128ReduceOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd128ReduceOpKind>).call_simd128_reduce_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd128_replace_lane_op_kind_u8(
+    v: Simd128ReplaceLaneOpKind,
+    vs: u8,
+    vs_3: u8,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_u8_u8_u8(vs, vs_3),
+        rt::zeroed!(fast_hash<Simd128ReplaceLaneOpKind>).call_simd128_replace_lane_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd128_replace_lane_op_kind_simd128_replace_lane_op_kind(
+    v: Simd128ReplaceLaneOpKind,
+    vs: u8,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_u8(vs),
+        rt::zeroed!(fast_hash<Simd128ReplaceLaneOpKind>).call_simd128_replace_lane_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd128_shift_op_kind(v: Simd128ShiftOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd128ShiftOpKind>).call_simd128_shift_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd128_shuffle_op_kind(
+    v: *const Simd128ShuffleOpKind,
+    vs: *const array<u8, 16>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_u8_array::<16>(vs),
+        rt::zeroed!(fast_hash<Simd128ShuffleOpKind>).call_simd128_shuffle_op_kind(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd128_splat_op_kind(v: Simd128SplatOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd128SplatOpKind>).call_simd128_splat_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd128_ternary_op_kind(v: Simd128TernaryOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd128TernaryOpKind>).call_simd128_ternary_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd128_test_op_kind(v: Simd128TestOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd128TestOpKind>).call_simd128_test_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd128_unary_op_kind(v: Simd128UnaryOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd128UnaryOpKind>).call_simd128_unary_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd256_binop_op_kind(v: Simd256BinopOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd256BinopOpKind>).call_simd256_binop_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_transform_kind_2(
+    v: *const Simd256LoadTransformOpTransformKind,
+    vs: i32,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_i32(vs),
+        rt::zeroed!(fast_hash<Simd256LoadTransformOpTransformKind>).call_transform_kind(*v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd256_shift_op_kind(v: Simd256ShiftOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd256ShiftOpKind>).call_simd256_shift_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd256_splat_op_kind(v: Simd256SplatOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd256SplatOpKind>).call_simd256_splat_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd256_ternary_op_kind(v: Simd256TernaryOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd256TernaryOpKind>).call_simd256_ternary_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd256_unary_op_kind(v: Simd256UnaryOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd256UnaryOpKind>).call_simd256_unary_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_simd256_unpack_op_kind(v: Simd256UnpackOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Simd256UnpackOpKind>).call_simd256_unpack_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_string_at_op_kind(v: StringAtOpKind) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<StringAtOpKind>).call_string_at_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_string_comparison_op_kind(v: StringComparisonOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<StringComparisonOpKind>).call_string_comparison_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_string_to_case_intl_op_kind(
+    v: StringToCaseIntlOpKind,
+    vs: *const StrongAlias<LazyDeoptOnThrowTag, bool>,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_strong_alias::<LazyDeoptOnThrowTag>(vs),
+        rt::zeroed!(fast_hash<StringToCaseIntlOpKind>).call_string_to_case_intl_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_struct_set_op_kind(v: StructSetOpKind) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine(), rt::zeroed!(fast_hash<StructSetOpKind>).call_struct_set_op_kind(v))
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_ts_call_descriptor(v: *const TSCallDescriptor, vs: OpEffects) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v::<OpEffects>(vs),
+        FastHashTSCallDescriptor::call(&mut rt::zeroed!(FastHashTSCallDescriptor), v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_tagged_bitcast_op_kind(v: TaggedBitcastOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<TaggedBitcastOpKind>).call_tagged_bitcast_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_transition_and_store_array_element_op_kind(
+    v: *const TransitionAndStoreArrayElementOpKind,
     vs: *const MaybeHandle<Map>,
     vs_3: MaybeHandle<Map>,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_MaybeHandle_Map_MaybeHandle_Map(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_map_map(vs, vs_3),
+        rt::zeroed!(fast_hash<TransitionAndStoreArrayElementOpKind>)
+            .call_transition_and_store_array_element_op_kind(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_681c(
-    v: TryChangeOp_Kind,
+pub unsafe fn fast_hash_combine_with_v_input_assumptions_3(
+    v: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<TruncateJSPrimitiveToUntaggedOpInputAssumptions>).call_input_assumptions(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_untagged_kind_input_assumptions_2(
+    v: TruncateJSPrimitiveToUntaggedOpUntaggedKind,
+    vs: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
+) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_input_assumptions_3(vs),
+        rt::zeroed!(fast_hash<TruncateJSPrimitiveToUntaggedOpUntaggedKind>).call_untagged_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_try_change_op_kind(
+    v: TryChangeOpKind,
     vs: FloatRepresentation,
     vs_3: WordRepresentation,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_9faa(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_float_representation_word_representation(vs, vs_3),
+        rt::zeroed!(fast_hash<TryChangeOpKind>).call_try_change_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Type_bool(v: *const Type, vs: bool) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_bool(vs), rt::zeroed!(fast_hash_Type).call(v))
+pub unsafe fn fast_hash_combine_with_v_type(v: *const Type, vs: bool) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v::<bool>(vs), rt::zeroed!(FastHashType).call(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_V_Word32_bool(v: V<WordWithBits<32>>, vs: bool) -> usize {
-    fast_hash_combine_usize(fast_hash_combine_bool(vs), rt::zeroed!(fast_hash_V_Word32).call_V_Word32_ref(v))
+pub unsafe fn fast_hash_combine_with_v_word32(v: V<WordWithBits<32>>, vs: bool) -> usize {
+    fast_hash_combine_with_acc(fast_hash_combine_with_v::<bool>(vs), rt::zeroed!(FastHashWord32).call_word32(v))
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_Kind_c5ef(
-    v: *const WordBinopDeoptOnOverflowOp_Kind,
+pub unsafe fn fast_hash_combine_with_v_word32_pair_binop_op_kind(v: Word32PairBinopOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Word32PairBinopOpKind>).call_word32_pair_binop_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_word64_add_sub128_binop_op_kind(v: Word64AddSub128BinopOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Word64AddSub128BinopOpKind>).call_word64_add_sub128_binop_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_word64_mul_wide_op_kind(v: Word64MulWideOpKind) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine(),
+        rt::zeroed!(fast_hash<Word64MulWideOpKind>).call_word64_mul_wide_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_word_binop_deopt_on_overflow_op_kind(
+    v: *const WordBinopDeoptOnOverflowOpKind,
     vs: *const WordRepresentation,
     vs_3: *const FeedbackSource,
     vs_4: CheckForMinusZeroMode,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_7abd(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<u8>).turboshaft_call_T_const_820f9(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_word_representation_feedback_source(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<WordBinopDeoptOnOverflowOpKind>).call_word_binop_deopt_on_overflow_op_kind(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_7abd(
+pub unsafe fn fast_hash_combine_with_v_word_binop_op_kind(v: WordBinopOpKind, vs: WordRepresentation) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_word_representation_word_representation(vs),
+        rt::zeroed!(fast_hash<WordBinopOpKind>).call_word_binop_op_kind(v),
+    )
+}
+
+#[inline(always)]
+pub unsafe fn fast_hash_combine_with_v_word_representation_feedback_source(
     v: *const WordRepresentation,
     vs: *const FeedbackSource,
     vs_3: CheckForMinusZeroMode,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_FeedbackSource_b604(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<WordRepresentation>).call_WordRepresentation_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_feedback_source_check_for_minus_zero_mode(vs, vs_3),
+        rt::zeroed!(fast_hash<WordRepresentation>).call_word_representation(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_WordRepresentation(v: WordRepresentation) -> usize {
-    fast_hash_combine_usize(
+pub unsafe fn fast_hash_combine_with_v_word_representation_word_representation(v: WordRepresentation) -> usize {
+    fast_hash_combine_with_acc(
         fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<WordRepresentation>).call_WordRepresentation_ref(v),
+        rt::zeroed!(fast_hash<WordRepresentation>).call_word_representation(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ModuleTypeIndex_5b9a(
-    v: *const ModuleTypeIndex,
-    vs: i32,
-    vs_3: bool,
-    vs_4: CheckForNull,
-    vs_5: *const __Cr_optional_15d95<u8>,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32_bool_9975(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ModuleTypeIndex>).call_ModuleTypeIndex_ref(*v),
+pub unsafe fn fast_hash_combine_with_v_word_unary_op_kind(v: WordUnaryOpKind, vs: WordRepresentation) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_word_representation_word_representation(vs),
+        rt::zeroed!(fast_hash<WordUnaryOpKind>).call_word_unary_op_kind(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ModuleTypeIndex_c568(
-    v: *const ModuleTypeIndex,
-    vs: i32,
-    vs_3: CheckForNull,
-    vs_4: *const __Cr_optional_15d95<u8>,
-    vs_5: WriteBarrierKind,
-    vs_6: StructSetOp_Kind,
-) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32_CheckForNull_7ab3(vs, vs_3, vs_4, vs_5, vs_6),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ModuleTypeIndex>).call_ModuleTypeIndex_ref(*v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_ModuleTypeIndex_086d(
+pub unsafe fn fast_hash_combine_with_v_module_type_index_i32(
     v: *const ModuleTypeIndex,
     vs: i32,
     vs_3: CheckForNull,
     vs_4: AtomicMemoryOrder,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_i32_CheckForNull_e7c1(vs, vs_3, vs_4),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ModuleTypeIndex>).call_ModuleTypeIndex_ref(*v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_i32_check_for_null_atomic_memory_order(vs, vs_3, vs_4),
+        rt::zeroed!(fast_hash<ModuleTypeIndex>).call_2::<ModuleTypeIndex>(*v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ModuleTypeIndex_u8_bool(v: ModuleTypeIndex, vs: u8, vs_3: bool) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_u8_bool(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ModuleTypeIndex>).call_ModuleTypeIndex_ref(v),
+pub unsafe fn fast_hash_combine_with_v_module_type_index_u8(v: ModuleTypeIndex, vs: u8, vs_3: bool) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_u8_bool(vs, vs_3),
+        rt::zeroed!(fast_hash<ModuleTypeIndex>).call_2::<ModuleTypeIndex>(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ModuleTypeIndex(v: ModuleTypeIndex) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ModuleTypeIndex>).call_ModuleTypeIndex_ref(v),
-    )
-}
-
-#[inline(always)]
-pub unsafe fn fast_hash_combine_ValueType_b9c8(
+pub unsafe fn fast_hash_combine_with_v_value_type_atomic_memory_order_optional(
     v: ValueType,
     vs: *const StrongAlias<SharedFlagTag, bool>,
-    vs_3: *const __Cr_optional_15d95<u8>,
+    vs_3: *const optional<u8>,
     vs_4: WriteBarrierKind,
-    vs_5: ArraySetOp_Kind,
+    vs_5: ArraySetOpKind,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_SharedFlag_0379(vs, vs_3, vs_4, vs_5),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ValueType>).call_ValueType_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_shared_flag_strong_alias_atomic_memory_order_optional(vs, vs_3, vs_4, vs_5),
+        rt::zeroed!(fast_hash<ValueType>).call_2::<ValueType>(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ValueType_f751(
+pub unsafe fn fast_hash_combine_with_v_value_type_atomic_memory_order(
     v: ValueType,
     vs: *const StrongAlias<SharedFlagTag, bool>,
     vs_3: AtomicMemoryOrder,
 ) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_SharedFlag_AtomicMemoryOrder(vs, vs_3),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ValueType>).call_ValueType_ref(v),
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_shared_flag_strong_alias_atomic_memory_order(vs, vs_3),
+        rt::zeroed!(fast_hash<ValueType>).call_2::<ValueType>(v),
     )
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_combine_ValueType_TrapId(v: ValueType, vs: TrapId) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine_TrapId(vs),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ValueType>).call_ValueType_ref(v),
+pub unsafe fn fast_hash_combine_with_v_value_type_value_type(v: ValueType, vs: TrapId) -> usize {
+    fast_hash_combine_with_acc(
+        fast_hash_combine_with_v_trap_id(vs),
+        rt::zeroed!(fast_hash<ValueType>).call_2::<ValueType>(v),
     )
 }
 
-#[inline(always)]
-pub unsafe fn fast_hash_combine_ValueType(v: ValueType) -> usize {
-    fast_hash_combine_usize(
-        fast_hash_combine(),
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<ValueType>).call_ValueType_ref(v),
-    )
+impl FastHashCombine_8<CheckForNull, *const optional<u8>, optional<u8>> for bool {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: CheckForNull, vs_3: *const optional<u8>) -> usize {
+        fast_hash_combine_with_v_bool_check_for_null(v, vs, vs_3)
+    }
+}
+
+impl<U: Copy, Ts1: Copy, V: Copy, T: Copy, Ts0: Copy, Ts3: Copy, W: Copy>
+    FastHashCombine_11<U, Ts1, CheckForNull, V, T, Ts0, Ts1, Ts3, W> for *const T
+where
+    U: FastHashCombine_9<Ts1, CheckForNull, V, Ts0, Ts3>,
+    T: HashValue_2<W>,
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: U, vs_3: Ts1, vs_4: CheckForNull, vs_5: V) -> usize {
+        fast_hash_combine_with_v_check_for_null::<T, U, Ts1, V, Ts0, Ts3, W>(v, vs, vs_3, vs_4, vs_5)
+    }
+}
+
+impl<Ts0: Copy, Ts1: Copy, T: Copy, Ts2: Copy> FastHashCombine_9<Ts0, Ts1, T, i32, Ts2> for i32
+where
+    Ts0: FastHashCombine_8<Ts1, T, Ts2>,
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: Ts0, vs_3: Ts1, vs_4: T) -> usize {
+        fast_hash_combine_with_v_i32::<Ts0, Ts1, T, Ts2>(v, vs, vs_3, vs_4)
+    }
+}
+
+impl
+    FastHashCombine_11<
+        CheckForNull,
+        *const optional<u8>,
+        WriteBarrierKind,
+        StructSetOpKind,
+        i32,
+        CheckForNull,
+        optional<u8>,
+        StructSetOpKind,
+        (),
+    > for i32
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(
+        v: Self,
+        vs: CheckForNull,
+        vs_3: *const optional<u8>,
+        vs_4: WriteBarrierKind,
+        vs_5: StructSetOpKind,
+    ) -> usize {
+        fast_hash_combine_with_v_i32_check_for_null_atomic_memory_order_optional(v, vs, vs_3, vs_4, vs_5)
+    }
+}
+
+impl FastHashCombine<i32> for i32 {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_i32_i32(v) }
+}
+
+impl<const N: usize> FastHashCombine<array<u8, N>> for *const array<u8, N> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_u8_array::<N>(v) }
+}
+
+impl FastHashCombine<optional<u8>> for *const optional<u8> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize {
+        fast_hash_combine_with_v_atomic_memory_order_optional_atomic_memory_order(v)
+    }
+}
+
+impl FastHashCombine_2<tuple_5> for tuple_5 {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_tuple_12(v) }
+}
+
+impl FastHashCombine_2<TupleModuleTypeIndexBool> for *const TupleModuleTypeIndexBool {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_struct_type_ptr_tuple(v) }
+}
+
+impl FastHashCombine_2<TupleModuleTypeIndexCheckForNull> for *const TupleModuleTypeIndexCheckForNull {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_struct_type_ptr_tuple_2(v) }
+}
+
+impl<T: Copy> FastHashCombine_2<tuple<T>> for *const tuple<T>
+where
+    T: FastHashCombine<T>,
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_tuple_3::<T>(v) }
+}
+
+impl FastHashCombine_2<TupleNameRef> for *const TupleNameRef {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_usize_tuple(v) }
+}
+
+impl<T: Copy, U: Copy> FastHashCombine_2<tuple_2<T, U>> for *const tuple_2<T, U>
+where
+    U: FastHashCombine<U>,
+    T: HashValue,
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_tuple_5::<T, U>(v) }
+}
+
+impl FastHashCombine_2<TupleWeakHomomorphicFixedArrayRefBool> for *const TupleWeakHomomorphicFixedArrayRefBool {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_name_ref_tuple(v) }
+}
+
+impl FastHashCombine_2<TupleStructTypePtr> for *const TupleStructTypePtr {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_bin_op_tuple(v) }
+}
+
+impl FastHashCombine_2<TupleRegisterRepresentationBinOp> for *const TupleRegisterRepresentationBinOp {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_bin_op_tuple_2(v) }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy> FastHashCombine_2<tuple_4<T, U, V, W>> for *const tuple_4<T, U, V, W>
+where
+    T: FastHashCombine_7<U, V, W>,
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_tuple_10::<T, U, V, W>(v) }
+}
+
+impl FastHashCombine_2<TupleMemoryRepresentationAtomicMemoryOrder>
+    for *const TupleMemoryRepresentationAtomicMemoryOrder
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_load_op_kind_tuple_2(v) }
+}
+
+impl FastHashCombine_2<TupleMemoryRepresentationI32> for *const TupleMemoryRepresentationI32 {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_load_op_kind_tuple_3(v) }
+}
+
+impl<T: Copy, U: Copy, V: Copy> FastHashCombine_2<tuple_3<T, U, V>> for *const tuple_3<T, U, V>
+where
+    T: FastHashCombine_4<U, V>,
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_tuple_11::<T, U, V>(v) }
+}
+
+impl FastHashCombine_2<TupleLoadOpKind> for *const TupleLoadOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd128_lane_memory_op_mode_tuple(v) }
+}
+
+impl FastHashCombine_2<TupleSharedFlagStrongAliasValueTypeAtomicMemoryOrder>
+    for *const TupleSharedFlagStrongAliasValueTypeAtomicMemoryOrder
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_value_type_tuple(v) }
+}
+
+impl FastHashCombine_8<bool, TrustedPointerTag, TrustedPointerTag> for u8 {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: bool, vs_3: TrustedPointerTag) -> usize {
+        fast_hash_combine_with_v_u8_u8_bool(v, vs, vs_3)
+    }
+}
+
+impl FastHashCombine<u8> for u8 {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_u8(v) }
+}
+
+impl FastHashCombine_14<usize, *const usize, *const usize, usize, Flags<CallDescriptorFlag, u32>, usize, usize>
+    for *const usize
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(
+        v: Self,
+        vs: Self,
+        vs_3: Self,
+        vs_4: Self,
+        vs_5: usize,
+        vs_6: Flags<CallDescriptorFlag, u32>,
+    ) -> usize {
+        fast_hash_combine_with_v_usize_usize_usize(v, vs, vs_3, vs_4, vs_5, vs_6)
+    }
+}
+
+impl FastHashCombine_12<usize, usize, Flags<CallDescriptorFlag, u32>> for *const usize {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: Self, vs_3: usize, vs_4: Flags<CallDescriptorFlag, u32>) -> usize {
+        fast_hash_combine_with_v_usize_call_descriptor_flag(v, vs, vs_3, vs_4)
+    }
+}
+
+impl FastHashCombine<Flags<CallDescriptorFlag, u32>> for Flags<CallDescriptorFlag, u32> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_call_descriptor_flag(v) }
+}
+
+impl<T: Copy> FastHashCombine<StrongAlias<T, bool>> for *const StrongAlias<T, bool> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_strong_alias::<T>(v) }
+}
+
+impl FastHashCombine_5<*const bool, BytecodeOffset, bool> for *const ConstVector<OpIndex> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: *const bool, vs_3: BytecodeOffset) -> usize {
+        fast_hash_combine_with_v_op_index_vector_bool(v, vs, vs_3)
+    }
+}
+
+impl<T: Copy, Ts0: Copy> FastHashCombine_6<T, ConstVector<OpIndex>, Ts0> for ConstVector<OpIndex>
+where
+    T: FastHashCombine_2<Ts0>,
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: T) -> usize { fast_hash_combine_with_v_op_index_vector::<T, Ts0>(v, vs) }
+}
+
+impl<Ts0: Copy> FastHashCombine_6<*const Ts0, ConstVector<OpIndex>, Ts0> for *const ConstVector<OpIndex>
+where
+    *const Ts0: FastHashCombine_2<Ts0>,
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: *const Ts0) -> usize {
+        fast_hash_combine_with_v_op_index_vector_tuple_2::<Ts0>(v, vs)
+    }
+}
+
+impl FastHashCombine_6<u32, ConstVector<OpIndex>, u32> for *const ConstVector<OpIndex> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: u32) -> usize { fast_hash_combine_with_v_op_index_vector_u32(v, vs) }
+}
+
+impl FastHashCombine_5<BlockIndex, bool, BlockIndex> for ConstVector<OpIndex> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: BlockIndex, vs_3: bool) -> usize {
+        fast_hash_combine_with_v_op_index_vector_block_index_bool(v, vs, vs_3)
+    }
+}
+
+impl FastHashCombine_5<BlockIndex, BranchHint, BlockIndex> for ConstVector<OpIndex> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: BlockIndex, vs_3: BranchHint) -> usize {
+        fast_hash_combine_with_v_op_index_vector_block_index_branch_hint(v, vs, vs_3)
+    }
+}
+
+impl FastHashCombine_13<*const BlockIndex, Vector<EffectHandler>> for *const ConstVector<OpIndex> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(
+        v: Self,
+        vs: *const BlockIndex,
+        vs_3: *const BlockIndex,
+        vs_4: Vector<EffectHandler>,
+    ) -> usize {
+        fast_hash_combine_with_v_op_index_vector_block_index_block_index(v, vs, vs_3, vs_4)
+    }
+}
+
+impl FastHashCombine_13<BlockIndex, BranchHint> for ConstVector<OpIndex> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: BlockIndex, vs_3: BlockIndex, vs_4: BranchHint) -> usize {
+        fast_hash_combine_with_v_op_index_vector_block_index_block_index_2(v, vs, vs_3, vs_4)
+    }
+}
+
+impl FastHashCombine_5<*const TSCallDescriptor, OpEffects, TSCallDescriptor> for *const ConstVector<OpIndex> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: *const TSCallDescriptor, vs_3: OpEffects) -> usize {
+        fast_hash_combine_with_v_op_index_vector_ts_call_descriptor(v, vs, vs_3)
+    }
+}
+
+impl FastHashCombine<Vector<EffectHandler>> for Vector<EffectHandler> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_effect_handler(v) }
+}
+
+impl FastHashCombine<AbortReason> for AbortReason {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_abort_reason(v) }
+}
+
+impl FastHashCombine<ConvertReceiverMode> for ConvertReceiverMode {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_convert_receiver_mode(v) }
+}
+
+impl FastHashCombine<ElementsKind> for ElementsKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_elements_kind(v) }
+}
+
+impl FastHashCombine<Handle<FeedbackCell>> for Handle<FeedbackCell> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_feedback_cell(v) }
+}
+
+impl FastHashCombine<RootIndex> for RootIndex {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_root_index(v) }
+}
+
+impl FastHashCombine<TrustedPointerTag> for TrustedPointerTag {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_trusted_pointer_tag(v) }
+}
+
+impl FastHashCombine_3<FeedbackSource> for *const GrowFastElementsMode {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: *const FeedbackSource) -> usize {
+        fast_hash_combine_with_v_grow_fast_elements_mode(v, vs)
+    }
+}
+
+impl FastHashCombine<StackCheckKind> for StackCheckKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_stack_check_kind(v) }
+}
+
+impl FastHashCombine_14<optional<u8>, i32, u8, bool, TrustedPointerTag, i32, u8> for *const WriteBarrierKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(
+        v: Self,
+        vs: *const optional<u8>,
+        vs_3: i32,
+        vs_4: u8,
+        vs_5: bool,
+        vs_6: TrustedPointerTag,
+    ) -> usize {
+        fast_hash_combine_with_v_write_barrier_kind_atomic_memory_order(v, vs, vs_3, vs_4, vs_5, vs_6)
+    }
+}
+
+impl FastHashCombine_10 for ArraySetOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_array_set_op_kind(v) }
+}
+
+impl FastHashCombine<BigIntBinopOpKind> for BigIntBinopOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_bigint_binop_op_kind(v) }
+}
+
+impl FastHashCombine<BigIntComparisonOpKind> for BigIntComparisonOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_bigint_comparison_op_kind(v) }
+}
+
+impl FastHashCombine<BigIntUnaryOpKind> for BigIntUnaryOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_bigint_unary_op_kind(v) }
+}
+
+impl FastHashCombine_7<ChangeOpAssumption, RegisterRepresentation, RegisterRepresentation> for ChangeOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(
+        v: Self,
+        vs: ChangeOpAssumption,
+        vs_3: RegisterRepresentation,
+        vs_4: RegisterRepresentation,
+    ) -> usize {
+        fast_hash_combine_with_v_change_op_kind(v, vs, vs_3, vs_4)
+    }
+}
+
+impl FastHashCombine_3<FeedbackSource> for *const ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: *const FeedbackSource) -> usize {
+        fast_hash_combine_with_v_js_primitive_kind_feedback_source(v, vs)
+    }
+}
+
+impl FastHashCombine_7<RegisterRepresentation, ConvertUntaggedToJSPrimitiveOpInputInterpretation, CheckForMinusZeroMode>
+    for ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(
+        v: Self,
+        vs: RegisterRepresentation,
+        vs_3: ConvertUntaggedToJSPrimitiveOpInputInterpretation,
+        vs_4: CheckForMinusZeroMode,
+    ) -> usize {
+        fast_hash_combine_with_v_js_primitive_kind_register_representation(v, vs, vs_3, vs_4)
+    }
+}
+
+impl FastHashCombine<DoubleArrayMinMaxOpKind> for DoubleArrayMinMaxOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_double_array_min_max_op_kind(v) }
+}
+
+impl FastHashCombine<FindOrderedHashEntryOpKind> for FindOrderedHashEntryOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_find_ordered_hash_entry_op_kind(v) }
+}
+
+impl FastHashCombine<FrameConstantOpKind> for FrameConstantOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_frame_constant_op_kind(v) }
+}
+
+impl FastHashCombine<JSStackCheckOpKind> for JSStackCheckOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_js_stack_check_op_kind(v) }
+}
+
+impl FastHashCombine_12<RegisterRepresentation, i32, u8> for *const MemoryRepresentation {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: *const RegisterRepresentation, vs_3: i32, vs_4: u8) -> usize {
+        fast_hash_combine_with_v_memory_representation_register_representation(v, vs, vs_3, vs_4)
+    }
+}
+
+impl FastHashCombine<OpIndex> for OpIndex {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_op_index_op_index(v) }
+}
+
+impl FastHashCombine_4<BranchHint, SelectOpImplementation> for RegisterRepresentation {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: BranchHint, vs_3: SelectOpImplementation) -> usize {
+        fast_hash_combine_with_v_register_representation_select_op_implementation(v, vs, vs_3)
+    }
+}
+
+impl FastHashCombine_4<RegisterRepresentation, TaggedBitcastOpKind> for RegisterRepresentation {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: Self, vs_3: TaggedBitcastOpKind) -> usize {
+        fast_hash_combine_with_v_register_representation_tagged_bitcast_op_kind(v, vs, vs_3)
+    }
+}
+
+impl FastHashCombine<RegisterRepresentation> for RegisterRepresentation {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_register_representation(v) }
+}
+
+impl FastHashCombine<SameValueOpMode> for SameValueOpMode {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_same_value_op_mode(v) }
+}
+
+impl FastHashCombine<Simd128BinopOpKind> for Simd128BinopOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd128_binop_op_kind(v) }
+}
+
+impl FastHashCombine<Simd128LoadPairDeinterleaveOpKind> for Simd128LoadPairDeinterleaveOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd128_load_pair_deinterleave_op_kind(v) }
+}
+
+impl FastHashCombine<Simd128ReduceOpKind> for Simd128ReduceOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd128_reduce_op_kind(v) }
+}
+
+impl FastHashCombine_4<u8, u8> for Simd128ReplaceLaneOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: u8, vs_3: u8) -> usize {
+        fast_hash_combine_with_v_simd128_replace_lane_op_kind_u8(v, vs, vs_3)
+    }
+}
+
+impl FastHashCombine<Simd128ShiftOpKind> for Simd128ShiftOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd128_shift_op_kind(v) }
+}
+
+impl FastHashCombine_3<array<u8, 16>> for *const Simd128ShuffleOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: *const array<u8, 16>) -> usize {
+        fast_hash_combine_with_v_simd128_shuffle_op_kind(v, vs)
+    }
+}
+
+impl FastHashCombine<Simd128SplatOpKind> for Simd128SplatOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd128_splat_op_kind(v) }
+}
+
+impl FastHashCombine<Simd128TernaryOpKind> for Simd128TernaryOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd128_ternary_op_kind(v) }
+}
+
+impl FastHashCombine<Simd128TestOpKind> for Simd128TestOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd128_test_op_kind(v) }
+}
+
+impl FastHashCombine<Simd128UnaryOpKind> for Simd128UnaryOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd128_unary_op_kind(v) }
+}
+
+impl FastHashCombine<Simd256BinopOpKind> for Simd256BinopOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd256_binop_op_kind(v) }
+}
+
+impl FastHashCombine<Simd256ShiftOpKind> for Simd256ShiftOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd256_shift_op_kind(v) }
+}
+
+impl FastHashCombine<Simd256SplatOpKind> for Simd256SplatOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd256_splat_op_kind(v) }
+}
+
+impl FastHashCombine<Simd256TernaryOpKind> for Simd256TernaryOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd256_ternary_op_kind(v) }
+}
+
+impl FastHashCombine<Simd256UnaryOpKind> for Simd256UnaryOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd256_unary_op_kind(v) }
+}
+
+impl FastHashCombine<Simd256UnpackOpKind> for Simd256UnpackOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_simd256_unpack_op_kind(v) }
+}
+
+impl FastHashCombine<StringAtOpKind> for StringAtOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_string_at_op_kind(v) }
+}
+
+impl FastHashCombine<StringComparisonOpKind> for StringComparisonOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_string_comparison_op_kind(v) }
+}
+
+impl FastHashCombine_10 for StructSetOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_struct_set_op_kind(v) }
+}
+
+impl FastHashCombine<TaggedBitcastOpKind> for TaggedBitcastOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_tagged_bitcast_op_kind(v) }
+}
+
+impl FastHashCombine_4<FloatRepresentation, WordRepresentation> for TryChangeOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: FloatRepresentation, vs_3: WordRepresentation) -> usize {
+        fast_hash_combine_with_v_try_change_op_kind(v, vs, vs_3)
+    }
+}
+
+impl FastHashCombine_6<bool, V<WordWithBits<32>>, bool> for V<WordWithBits<32>> {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: bool) -> usize { fast_hash_combine_with_v_word32(v, vs) }
+}
+
+impl FastHashCombine<Word32PairBinopOpKind> for Word32PairBinopOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_word32_pair_binop_op_kind(v) }
+}
+
+impl FastHashCombine<Word64AddSub128BinopOpKind> for Word64AddSub128BinopOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_word64_add_sub128_binop_op_kind(v) }
+}
+
+impl FastHashCombine<Word64MulWideOpKind> for Word64MulWideOpKind {
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self) -> usize { fast_hash_combine_with_v_word64_mul_wide_op_kind(v) }
+}
+
+impl FastHashCombine_9<i32, CheckForNull, AtomicMemoryOrder, ModuleTypeIndex, AtomicMemoryOrder>
+    for *const ModuleTypeIndex
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(v: Self, vs: i32, vs_3: CheckForNull, vs_4: AtomicMemoryOrder) -> usize {
+        fast_hash_combine_with_v_module_type_index_i32(v, vs, vs_3, vs_4)
+    }
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_range_const_OpIndex_ptr(mut first: *const OpIndex, last: *const OpIndex) -> usize {
+pub unsafe fn fast_hash_range_op_index(mut first: *const OpIndex, last: *const OpIndex) -> usize {
     let mut acc: usize = 0;
     while first != last {
-        acc = fast_hash_combine_usize_OpIndex(acc, *first);
+        acc = fast_hash_combine_with_v_10::<usize, OpIndex, OpIndex>(acc, *first);
         first = first.add(1);
     }
     acc
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_range___wrap_iter_const_u8_ptr(
-    mut first: __wrap_iter<*const u8>,
-    last: __wrap_iter<*const u8>,
-) -> usize {
+pub unsafe fn fast_hash_range_str(mut first: __wrap_iter<*const u8>, last: __wrap_iter<*const u8>) -> usize {
     let mut acc: usize = 0;
-    while !__Cr_op_eq_T_T_1f82b::<u8>(first, last) {
-        acc = fast_hash_combine_usize_u8(acc, *first.op_deref());
-        __wrap_iter::<*const u8>::__Cr_op_inc_9f5ff(&raw mut first);
+    while !eq_wrap_iter_wrap_iter::<u8>(first, last) {
+        acc = fast_hash_combine_with_v_10::<usize, u8, u8>(acc, *first.deref());
+        __wrap_iter::<*const u8>::inc(&raw mut first);
     }
     acc
 }
 
+pub trait FastHashRange: Sized {
+    unsafe fn fast_hash_range(first: Self, last: Self) -> usize;
+}
+
 #[inline(always)]
-pub unsafe fn fast_hash_range_EffectHandler_ptr(mut first: *mut EffectHandler, last: *mut EffectHandler) -> usize {
+pub unsafe fn fast_hash_range_effect_handler(mut first: *mut EffectHandler, last: *mut EffectHandler) -> usize {
     let mut acc: usize = 0;
     while first != last {
-        acc = fast_hash_combine_usize_EffectHandler(acc, first);
+        acc = fast_hash_combine_with_v_usize_effect_handler(acc, first);
         first = first.add(1);
     }
     acc
 }
 
 #[inline(always)]
-pub unsafe fn fast_hash_range_Case_ptr(mut first: *mut SwitchOp_Case, last: *mut SwitchOp_Case) -> usize {
+pub unsafe fn fast_hash_range_switch_op_case(mut first: *mut SwitchOpCase, last: *mut SwitchOpCase) -> usize {
     let mut acc: usize = 0;
     while first != last {
-        acc = fast_hash_combine_usize_Case(&raw const acc, *first);
+        acc = fast_hash_combine_with_v_usize_switch_op_case(&raw const acc, *first);
         first = first.add(1);
     }
     acc
+}
+
+impl FastHashRange for *mut EffectHandler {
+    #[inline(always)]
+    unsafe fn fast_hash_range(first: Self, last: Self) -> usize { fast_hash_range_effect_handler(first, last) }
+}
+
+impl FastHashRange for *mut SwitchOpCase {
+    #[inline(always)]
+    unsafe fn fast_hash_range(first: Self, last: Self) -> usize { fast_hash_range_switch_op_case(first, last) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_fast_hash_03d61<T> {
+pub struct FastHashVector<T> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl turboshaft_fast_hash_03d61<base_Vector_d161b<OpIndex>> {
+impl FastHashVector<ConstVector<OpIndex>> {
     #[inline(always)]
-    pub unsafe fn call_Vector_const_OpIndex(self, v: base_Vector_d161b<OpIndex>) -> usize {
-        fast_hash_range_const_OpIndex_ptr(v.begin(), v.end())
-    }
+    pub unsafe fn call_op_index(self, v: ConstVector<OpIndex>) -> usize { fast_hash_range_op_index(v.begin(), v.end()) }
 }
 
-impl turboshaft_fast_hash_03d61<base_Vector_02473<EffectHandler>> {
+impl<T: Copy> FastHashVector<Vector<T>> {
     #[inline(always)]
-    pub unsafe fn call_Vector_EffectHandler(self, v: base_Vector_02473<EffectHandler>) -> usize {
-        fast_hash_range_EffectHandler_ptr(v.begin(), v.end())
-    }
-}
-
-impl turboshaft_fast_hash_03d61<base_Vector_02473<SwitchOp_Case>> {
-    #[inline(always)]
-    pub unsafe fn call(self, v: base_Vector_02473<SwitchOp_Case>) -> usize {
-        fast_hash_range_Case_ptr(v.begin(), v.end())
+    pub unsafe fn call(self, v: Vector<T>) -> usize
+    where
+        *mut T: FastHashRange,
+    {
+        <*mut T as FastHashRange>::fast_hash_range(v.begin(), v.end())
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct fast_hash_Handle_FeedbackCell {
+pub struct FastHashFeedbackCellHandle {
     pub _empty: u8,
 }
 
-impl fast_hash_Handle_FeedbackCell {
+impl FastHashFeedbackCellHandle {
     #[inline(always)]
-    pub unsafe fn call(self, v: Handle<FeedbackCell>) -> usize {
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(v.base.address())
-    }
+    pub unsafe fn call(self, v: Handle<FeedbackCell>) -> usize { rt::zeroed!(fast_hash<usize>).call(v.base.address()) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct fast_hash_MaybeHandle_Map {
+pub struct FastHashMap {
     pub _empty: u8,
 }
 
-impl fast_hash_MaybeHandle_Map {
+impl FastHashMap {
     #[inline(always)]
-    pub unsafe fn call(self, v: MaybeHandle<Map>) -> usize {
-        rt::zeroed!(turboshaft_fast_hash_0e7e9<usize>).call_usize_ref(v.base.address())
-    }
+    pub unsafe fn call(self, v: MaybeHandle<Map>) -> usize { rt::zeroed!(fast_hash<usize>).call(v.base.address()) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_fast_hash_a0b11<T> {
+pub struct FastHashU8<T> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type fast_hash_array_u8_16 = turboshaft_fast_hash_a0b11<__Cr_array_b7f31<u8, 16>>;
+pub type FastHashU8_16 = FastHashU8<array<u8, 16>>;
 
-pub type fast_hash_array_u8_32 = turboshaft_fast_hash_a0b11<__Cr_array_b7f31<u8, 32>>;
+pub type FastHashU8_32 = FastHashU8<array<u8, 32>>;
 
-impl<const N: usize> turboshaft_fast_hash_a0b11<__Cr_array_b7f31<u8, N>> {
+impl<const N: usize> FastHashU8<array<u8, N>> {
     #[inline(always)]
-    pub unsafe fn call(self, v: *const __Cr_array_b7f31<u8, N>) -> usize {
-        fast_hash_range___wrap_iter_const_u8_ptr(
-            __Cr_array_b7f31::<u8, N>::begin_const(v),
-            __Cr_array_b7f31::<u8, N>::end_const(v),
-        )
+    pub unsafe fn call(self, v: *const array<u8, N>) -> usize {
+        fast_hash_range_str(array::<u8, N>::begin_const(v), array::<u8, N>::end_const(v))
     }
 }

@@ -7,68 +7,61 @@
 
 use crate::instance_types;
 use crate::include::v8_internal::Internals;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__algorithm::min::min_i32;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_65f19, __Cr_atomic_d82f7, __atomic_base_Bits1_0, __atomic_base_Bits3_0, __atomic_base_BitsEx_0,
-    __atomic_base_u16_0, atomic_u16, atomic_u8,
+use crate::lib::algorithm::min;
+use crate::lib::atomic::{
+    AtomicBaseBitsEx, AtomicBaseMapBits1, AtomicBaseMapBits3, AtomicBaseU16, AtomicBaseWaitState, AtomicU16, AtomicU8,
+    MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, atomic,
 };
-use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
-use crate::lib::__functional::function::__Cr_function_fn_4630d;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::functional::function_107;
+use crate::lib::optional::optional;
+use crate::lib::span::span;
 use crate::lib::string::basic_string;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bit_field::{
-    BitField_ElementsKind_2_6_u8, BitField_bool_0_1_u8, BitField_bool_1_1_u8, BitField_bool_20_1, BitField_bool_21_1,
-    BitField_bool_22_1, BitField_bool_23_1, BitField_bool_24_1, BitField_bool_25_1, BitField_bool_26_1,
-    BitField_bool_27_1, BitField_bool_28_1, BitField_bool_2_1_u8, BitField_bool_3_1_u8, BitField_bool_4_1_u8,
-    BitField_bool_5_1_u8, BitField_bool_6_1_u8, BitField_i32_0_10, BitField_i32_10_10, BitField_i32_29_3,
-    BitField_u8_3_5_u8, EscapeKindField, base_kMask_06b60, base_kShift_148a0, base_kShift_185f4, base_kShift_195f7,
-    base_kShift_1b599, base_kShift_26d4c, base_kShift_39a91, base_kShift_41d33, base_kShift_445f6, base_kShift_5b854,
-    base_kShift_65137, base_kShift_a1b38, base_kShift_aba77, base_kShift_ac8b2, base_kShift_c1c55, base_kShift_caed2,
-    base_kShift_e82a8, base_kShift_f0bc7, base_kShift_f2d60, base_kSize_e7461,
+    BIT_FIELD_MASK_29, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_20,
+    BIT_FIELD_SHIFT_21, BIT_FIELD_SHIFT_22, BIT_FIELD_SHIFT_23, BIT_FIELD_SHIFT_24, BIT_FIELD_SHIFT_25,
+    BIT_FIELD_SHIFT_26, BIT_FIELD_SHIFT_27, BIT_FIELD_SHIFT_28, BIT_FIELD_SHIFT_29, BIT_FIELD_SHIFT_3,
+    BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5, BIT_FIELD_SHIFT_6, BIT_FIELD_SIZE_10, BitFieldBool0U8, BitFieldBool1U8,
+    BitFieldBool20, BitFieldBool21, BitFieldBool22, BitFieldBool23, BitFieldBool24, BitFieldBool25, BitFieldBool26,
+    BitFieldBool27, BitFieldBool28, BitFieldBool2U8, BitFieldBool3U8, BitFieldBool4U8, BitFieldBool5U8,
+    BitFieldBool6U8, BitFieldElementsKind2, BitFieldExtendedMapKind, BitFieldI32_0_10, BitFieldI32_10_10,
+    BitFieldI32_29, BitFieldU8_3,
 };
-use crate::src::base::flags::Flags;
+use crate::src::base::flags::FlagsFooEnum;
 use crate::src::base::hashing::Hasher;
-use crate::src::base::logging::{CmpLEImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::base::numerics::safe_conversions::checked_cast_u8_CheckOnFailure_i32;
+use crate::src::base::logging::{
+    check, check_eq, check_implies, check_le_2, check_le_3, check_lt, cmp_lt_impl, cmp_lt_impl_lhs, fatal, unreachable,
+    v8_fatal,
+};
+use crate::src::base::numerics::safe_conversions::checked_cast_u8_i32;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::{
-    AllowJSObjectModification, DisallowDeoptimization, internal_PerThreadAssertScopeEmpty_a2f5d,
-};
+use crate::src::builtins::builtins_array_gen::Call;
+use crate::src::common::assert_scope::{AllowJSObjectModification, DisallowDeoptimization, PerThreadAssertScopeEmpty};
 use crate::src::common::globals::{
-    AcquireLoadTag, ConcurrencyMode, ExtendedMapKind, IsConcurrent, RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag,
-    StoreOrigin, allocation_type, concurrency_mode, extended_map_kind, kAcquireLoad, kMaxUInt8, kRelaxedLoad,
-    kRelaxedStore, kReleaseStore, kTaggedSize, kTaggedSizeLog2, store_origin,
+    ACQUIRE_LOAD, AcquireLoadTag, AllocationType, ConcurrencyMode, ExtendedMapKind, HeapObjectReferenceType, MAX_UINT8,
+    RELAXED_LOAD, RELAXED_STORE, RELEASE_STORE, RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag, StoreOrigin,
+    TAGGED_SIZE, TAGGED_SIZE_LOG2, is_concurrent,
 };
-use crate::src::copies::base::logging::{
-    CmpEQImpl_5af9, CmpGEImpl_InstanceType_InstanceType, CmpLEImpl_u32_i32, CmpLEImpl_u32_u32, CmpLTImpl_u32_i32,
-};
-use crate::src::copies::base::macros::IsAligned_i32_i32;
+use crate::src::copies::base::logging::{cmp_eq_impl_object, cmp_ge_impl_instance_type, cmp_le_impl_u32_2};
+use crate::src::copies::base::macros::is_aligned_i32_i32;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValues, v8_flags};
+use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandle_JSPrototype, Handle, Handle_Union_Smi_Cell, direct_handle_Object, handle_Smi,
-    internal_direct_handle_T_Isolate_ptr_140_6c2a3, internal_handle_T_Isolate_ptr_72_3c72b,
+    DirectHandle, DirectHandleNullJSPrototype, Handle, HandleCell, direct_handle_tagged, handle,
 };
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, MaybeObjectDirectHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::heap_layout::AllowFrom;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::init::bootstrapper::Bootstrapper;
-use crate::src::logging::log::V8FileLogger;
+use crate::src::logging::log::{V8FileLogger, log};
+use crate::src::objects::{allocation_site, objects};
+use crate::src::objects::api_callbacks::New;
 use crate::src::objects::arguments::SloppyArgumentsElements;
 use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::casting::{
-    Cast_FieldType_HeapObject_Tagged, Cast_HeapObject_Object_Tagged, Is_Map_Union_DependentCode_Map, TryCast_2ccd,
-    TryCast_HeapObject_Object_Tagged, UncheckedCast_543, internal_Cast_T_SourceLocation_520_31341,
-    internal_Cast_T_SourceLocation_520_64479, internal_Cast_T_SourceLocation_520_7b03b,
-    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
-    internal_Cast_T_SourceLocation_520_f4e11, internal_Cast_Tagged_HeapObject_SourceLocation_520_4cb01,
-    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-    internal_UncheckedCast_T_244_a746d, internal_UncheckedCast_Tagged_HeapObject_244_c5a15,
-    internal_UncheckedCast_Tagged_HeapObject_244_eea31,
+    cast, is_union_tagged, try_cast, unchecked_cast_2, unchecked_cast_heap_object, unchecked_cast_ptr,
 };
 use crate::src::objects::cell::Cell;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
@@ -77,124 +70,665 @@ use crate::src::objects::dependent_code::DependentCode;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::NumberDictionary;
 use crate::src::objects::elements_kind::{
-    DICTIONARY_ELEMENTS, ElementsKind, FAST_SLOPPY_ARGUMENTS_ELEMENTS, FAST_STRING_WRAPPER_ELEMENTS,
-    GetNextTransitionElementsKind, HOLEY_ELEMENTS, HOLEY_FROZEN_ELEMENTS, HOLEY_NONEXTENSIBLE_ELEMENTS,
-    HOLEY_SEALED_ELEMENTS, IsAnyNonextensibleElementsKind, IsDictionaryElementsKind, IsFastElementsKind,
-    IsFastPackedElementsKind, IsFrozenElementsKind, IsMoreGeneralElementsKindTransition, IsNonextensibleElementsKind,
-    IsSealedElementsKind, IsSloppyArgumentsElementsKind, IsSlowArgumentsElementsKind, IsStringWrapperElementsKind,
-    IsTerminalElementsKind, IsTransitionElementsKind, IsTransitionableFastElementsKind, IsTypedArrayElementsKind,
-    IsTypedArrayOrRabGsabTypedArrayElementsKind, IsWasmArrayElementsKind, PACKED_ELEMENTS, PACKED_FROZEN_ELEMENTS,
-    PACKED_NONEXTENSIBLE_ELEMENTS, PACKED_SEALED_ELEMENTS, SLOW_SLOPPY_ARGUMENTS_ELEMENTS,
-    SLOW_STRING_WRAPPER_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND, kElementsKindCount,
+    ELEMENTS_KIND_COUNT, ElementsKind, get_next_transition_elements_kind, is_any_nonextensible_elements_kind,
+    is_dictionary_elements_kind, is_fast_elements_kind, is_fast_packed_elements_kind, is_frozen_elements_kind,
+    is_more_general_elements_kind_transition, is_nonextensible_elements_kind, is_sealed_elements_kind,
+    is_sloppy_arguments_elements_kind, is_slow_arguments_elements_kind, is_string_wrapper_elements_kind,
+    is_terminal_elements_kind, is_transition_elements_kind, is_transitionable_fast_elements_kind,
+    is_typed_array_elements_kind, is_typed_array_or_rab_gsab_typed_array_elements_kind, is_wasm_array_elements_kind,
 };
-use crate::src::objects::field_type::{FieldType, IsAny, IsClass};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakFixedArray, kDefaultMode};
+use crate::src::objects::field_type::{FieldType, is_any, is_class};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, TaggedArrayBase, WeakFixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::heap_object::{
-    HeapObject, IsAccessorPair, IsDependentCode, IsMap, IsMap_Tagged_HeapObject, IsNativeContext, IsPrototypeInfo,
-    IsWeakFixedArray_Tagged_HeapObject, op_eq_TaggedImpl_1_usize,
+    CastTraitsMap, HeapObject, eq_tagged_impl, is_accessor_pair, is_dependent_code, is_map, is_map_heap_object,
+    is_native_context, is_prototype_info, is_weak_fixed_array_heap_object,
 };
 use crate::src::objects::instance_type::{
-    InstanceType, IsAnyWasmObjectMap, IsJSApiObject_InstanceType, IsJSObjectMap, IsJSObject_InstanceType,
-    IsJSReceiverMap, IsMaybeReadOnlyJSObject_InstanceType, IsShortcutCandidate, kConsStringTag, kExternalStringTag,
-    kOneByteStringTag, kSeqStringTag, kSlicedStringTag, kStringEncodingMask, kStringRepresentationMask, kThinStringTag,
+    InstanceType, STRING_ENCODING_MASK, STRING_REPRESENTATION_MASK, is_any_wasm_object_map, is_js_api_object,
+    is_js_object, is_js_object_map, is_js_receiver_map, is_maybe_read_only_js_object, is_shortcut_candidate,
+    kConsStringTag, kExternalStringTag, kOneByteStringTag, kSeqStringTag, kSlicedStringTag, kThinStringTag,
 };
-use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
+use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_interceptor_map::JSInterceptorMap;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::literal_objects::PrototypeSharedClosureInfo;
 use crate::src::objects::map_updater::MapUpdater;
-use crate::src::objects::maybe_object::kClearedWeakValue;
+use crate::src::objects::maybe_object::CLEARED_WEAK_VALUE;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::object_predicates::{
-    IsAnyObjectThatCanBeTrackedAsPrototype, IsJSObjectThatCanBeTrackedAsPrototype_Tagged_HeapObject,
+    is_any_object_that_can_be_tracked_as_prototype, is_js_object_that_can_be_tracked_as_prototype_heap_object,
 };
 use crate::src::objects::objects::{
-    ACCESSOR_GETTER, ACCESSOR_SETTER, CLEAR_INOBJECT_PROPERTIES, INSERT_TRANSITION, IsCustomElementsReceiverMap,
-    IsSpecialReceiverMap, KEEP_INOBJECT_PROPERTIES, OMIT_TRANSITION, Object, PROPERTY_TRANSITION, PROTOTYPE_TRANSITION,
-    PropertyNormalizationMode, SIMPLE_PROPERTY_TRANSITION, SKIP_WRITE_BARRIER, SPECIAL_TRANSITION, TransitionFlag,
-    TransitionKindFlag, UPDATE_WRITE_BARRIER, WriteBarrierMode,
+    AccessorComponent, Object, PropertyNormalizationMode, TransitionFlag, TransitionKindFlag, WriteBarrierMode,
+    is_custom_elements_receiver_map, is_special_receiver_map,
 };
 use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::{
-    IsNull, IsNull_Tagged_HeapObject, IsUndefined, IsUndefined_Tagged_HeapObject, IsUninitializedHole,
+    is_null, is_null_object, is_undefined, is_undefined_object, is_uninitialized_hole_object,
 };
 use crate::src::objects::property::Descriptor;
 use crate::src::objects::property_details::{
-    ENUMERABLE_STRINGS, FROZEN, FieldStorageLocation, IsGeneralizableTo_PropertyConstness, ONLY_ENUMERABLE,
-    PropertyAttributes, PropertyConstness, PropertyDetails, Representation, SEALED, kDescriptorIndexBitCount,
-    kInvalidEnumCacheSentinel, kMaxNumberOfDescriptors, property_constness, property_kind, property_location,
+    DESCRIPTOR_INDEX_BIT_COUNT, ENUMERABLE_STRINGS, FROZEN, FieldStorageLocation, INVALID_ENUM_CACHE_SENTINEL,
+    MAX_NUMBER_OF_DESCRIPTORS, ONLY_ENUMERABLE, PropertyAttributes, PropertyConstness, PropertyDetails, PropertyKind,
+    PropertyLocation, Representation, SEALED, is_generalizable_to_property_constness,
 };
-use crate::src::objects::prototype::PrototypeIterator;
+use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::AccessorPair;
 use crate::src::objects::tagged::{
-    MakeWeak, Tagged_9f24, Tagged_ClearedWeakValue, Tagged_HeapObject, Tagged_JSPrototype, Tagged_MaybeObject,
-    Tagged_Object, Tagged_Smi, Tagged_Union_DependentCode_Map, Tagged_Union_DescriptorArray_WasmStruct,
-    Tagged_Union_Smi_Cell, Tagged_faf3, internal_Tagged_351e1, internal_Tagged_c3d49,
+    Tagged, TaggedClearedWeakValue, TaggedDependentCode, TaggedDescriptorArrayUnion, TaggedHeapObject,
+    TaggedJSPrototype, TaggedMaybeObject, TaggedObject, TaggedPrototypeSharedClosureInfo, TaggedSmi,
+    TaggedSmiUnionCell, TaggedSmiUnionMapTransitionArray, TaggedUnion, make_weak,
 };
 use crate::src::objects::tagged_field::{
-    TaggedMember, TaggedMember_JSPrototype, TaggedMember_Union_DependentCode_Map,
-    TaggedMember_Union_DescriptorArray_WasmStruct, TaggedMember_Union_Smi_Cell,
+    TaggedMember, TaggedMemberDependentCode, TaggedMemberDescriptorArray, TaggedMemberJSPrototype, TaggedMemberSmiCell,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::transitions::TransitionsAccessor;
-use crate::src::objects::union::{MaybeObject, Union_Smi_4234, Union_Smi_Map_Weak_Map_07c1, internal_Union_e13b5};
-use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
-use crate::src::utils::memcopy::CopyTagged;
+use crate::src::objects::union::{Union, UnionHeapObject, UnionMapTransitionArray, UnionPrototypeInfoSmi};
+use crate::src::roots::roots::{ReadOnlyRoots, get_read_only_roots};
+use crate::src::utils::memcopy::copy_tagged;
 use crate::src::wasm::wasm_objects::{WasmCustomMap, WasmStruct, WasmTypeInfo};
 use rt::offset_of;
+
+/// Objects with the same visitor id are processed in the same way by
+/// the heap visitors. The visitor ids for data only objects must precede
+/// other visitor ids. We rely on DataOnlyVisitorIdCount for quick check
+/// of whether an object contains only data or may contain pointers.
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum VisitorId {
+    VisitBigInt,
+    VisitCoverageInfo,
+    VisitFeedbackMetadata,
+    VisitFiller,
+    VisitHeapNumber,
+    VisitHashSeedWrapper,
+    VisitUninitializedHeapNumber,
+    VisitHole,
+    VisitSeqOneByteString,
+    VisitSeqTwoByteString,
+    VisitTurbofanBitsetType,
+    VisitTurbofanOtherNumberConstantType,
+    VisitTurbofanRangeType,
+    VisitTurboshaftFloat64RangeType,
+    VisitTurboshaftFloat64SetType,
+    VisitTurboshaftWord32RangeType,
+    VisitTurboshaftWord32SetType,
+    VisitTurboshaftWord64RangeType,
+    VisitTurboshaftWord64SetType,
+    VisitWasmNull,
+    DataOnlyVisitorIdCount,
+    VisitAccessorInfo,
+    VisitAllocationSite,
+    VisitBytecodeWrapper,
+    VisitCallSiteInfo,
+    VisitCell,
+    VisitCodeWrapper,
+    VisitConsString,
+    VisitContext,
+    VisitContextCell,
+    VisitCppHeapExternalObject,
+    VisitCppGCManagedBase,
+    VisitDataHandler,
+    VisitDescriptorArray,
+    VisitDoubleStringCache,
+    VisitEmbedderDataArray,
+    VisitEphemeronHashTable,
+    VisitExternalString,
+    VisitFeedbackCell,
+    VisitFeedbackVector,
+    VisitForeign,
+    VisitFreeSpace,
+    VisitFunctionTemplateInfo,
+    VisitInterceptorInfo,
+    VisitJSApiObject,
+    VisitJSArrayBuffer,
+    VisitJSDataViewOrRabGsabDataView,
+    VisitJSDate,
+    VisitJSExternalObject,
+    VisitJSFinalizationRegistry,
+    VisitJSFunction,
+    VisitJSGlobalProxy,
+    VisitJSObject,
+    VisitJSObjectFast,
+    VisitJSProxy,
+    VisitJSRegExp,
+    VisitJSTypedArray,
+    VisitJSWeakCollection,
+    VisitJSWeakRef,
+    VisitMap,
+    VisitMegaDomHandler,
+    VisitNativeContext,
+    VisitOddball,
+    VisitOnHeapBasicBlockProfilerData,
+    VisitPreparseData,
+    VisitPropertyArray,
+    VisitPropertyCell,
+    VisitPrototypeInfo,
+    VisitPrototypeSharedClosureInfo,
+    VisitRegExpBoilerplateDescription,
+    VisitRegExpDataWrapper,
+    VisitScopeInfo,
+    VisitSharedFunctionInfo,
+    VisitShortcutCandidate,
+    VisitSlicedString,
+    VisitSmallOrderedHashMap,
+    VisitSmallOrderedHashSet,
+    VisitSmallOrderedNameDictionary,
+    VisitSortState,
+    VisitSourceTextModule,
+    VisitStruct,
+    VisitSwissNameDictionary,
+    VisitSymbol,
+    VisitTurbofanHeapConstantType,
+    VisitTurbofanUnionType,
+    VisitSyntheticModule,
+    VisitThinString,
+    VisitTransitionArray,
+    VisitWasmArray,
+    VisitWasmCustomMap,
+    VisitWasmFuncRef,
+    VisitWasmGlobalObject,
+    VisitWasmInstanceObject,
+    VisitWasmMemoryObject,
+    VisitWasmResumeData,
+    VisitWasmStruct,
+    VisitWasmSuspendingObject,
+    VisitWasmContinuationObject,
+    VisitWasmFastApiCallData,
+    VisitWasmStackObject,
+    VisitWasmStringViewIter,
+    VisitWasmTableObject,
+    VisitWasmTagObject,
+    VisitWasmTypeInfo,
+    VisitWeakCell,
+    VisitArrayList,
+    VisitByteArray,
+    VisitClosureFeedbackCellArray,
+    VisitFixedArray,
+    VisitFixedDoubleArray,
+    VisitObjectBoilerplateDescription,
+    VisitRegExpMatchInfo,
+    VisitScriptContextTable,
+    VisitSloppyArgumentsElements,
+    VisitWeakArrayList,
+    VisitWeakFixedArray,
+    VisitWeakHomomorphicFixedArray,
+    VisitBytecodeArray,
+    VisitCode,
+    VisitDebugInfo,
+    VisitInstructionStream,
+    VisitInterpreterData,
+    VisitUncompiledDataWithPreparseData,
+    VisitUncompiledDataWithoutPreparseData,
+    VisitUncompiledDataWithPreparseDataAndJob,
+    VisitUncompiledDataWithoutPreparseDataWithJob,
+    VisitSharedFunctionInfoWrapper,
+    VisitProtectedFixedArray,
+    VisitProtectedWeakFixedArray,
+    VisitTrustedByteArray,
+    VisitTrustedFixedArray,
+    VisitTrustedForeign,
+    VisitTrustedWeakFixedArray,
+    VisitAtomRegExpData,
+    VisitIrRegExpData,
+    VisitRegExpData,
+    VisitWasmImportData,
+    VisitWasmCapiFunctionData,
+    VisitWasmDispatchTable,
+    VisitWasmDispatchTableForImports,
+    VisitWasmExportedFunctionData,
+    VisitWasmInternalFunction,
+    VisitWasmTrustedInstanceData,
+    VisitWasmSuspenderObject,
+    VisitorIdCount,
+}
+
+impl VisitorId {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn visitor_id(number: u32) -> Self {
+        if !matches!(number, 0..=144) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ObjectFields {
+    DataOnly,
+    MaybePointers,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Map {
+    pub base: HeapObject,
+    pub instance_size_in_words: AtomicU8,
+    pub inobject_properties_start_or_constructor_function_index: AtomicU8,
+    pub used_or_unused_instance_size_in_words: AtomicU8,
+    pub visitor_id: AtomicU8,
+    pub instance_type: AtomicU16,
+    pub bit_field: atomic<MapBits1, AtomicBaseMapBits1>,
+    pub bit_field2: MapBits2,
+    pub bit_field3: atomic<MapBits3, AtomicBaseMapBits3>,
+    pub prototype: TaggedMemberJSPrototype,
+    pub constructor_or_back_pointer_or_native_context: TaggedMember<Object>,
+    pub instance_descriptors: TaggedMemberDescriptorArray,
+    pub dependent_code: TaggedMemberDependentCode,
+    pub prototype_validity_cell: TaggedMemberSmiCell,
+    pub transitions_or_prototype_info: TaggedMember<UnionMapTransitionArray>,
+}
+// Ensure that Torque-defined bit widths for |bit_field3| are as expected.
+const _: () = assert!(BIT_FIELD_SIZE_10 == DESCRIPTOR_INDEX_BIT_COUNT);
+const _: () = assert!(BitFieldI32_10_10::MAX >= MAX_NUMBER_OF_DESCRIPTORS as u32);
+const _: () = assert!(Map::SLACK_TRACKING_COUNTER_START as u32 <= BitFieldI32_29::MAX);
+
+///
+/// Bit positions for |bit_field|. The order must match MapBits1 in
+/// map.tq.
+///
+/// The compilers test is_callable | is_undetectable (typeof checks) and
+/// has_named_interceptor | is_access_check_needed (special receiver checks)
+/// as one mask each. Keeping the bits of each pair adjacent makes those masks
+/// contiguous, so they encode as arm64 logical immediates.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapBits1 {
+    pub base: BitFieldGroup<MapBits1, u8>,
+}
+
+///
+/// Bit field 2.
+///
+/// Bit positions for |bit_field2|.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapBits2 {
+    pub base: BitFieldGroup<MapBits2, u8>,
+}
+
+impl MapBits2 {
+    #[inline]
+    pub unsafe fn elements_kind(self) -> ElementsKind { self.base.get::<ElementsKind, 2, 6, 0, 0, 0, 0>() }
+
+    #[inline]
+    pub unsafe fn with_elements_kind(self, value: ElementsKind) -> Self {
+        self.base.with::<ElementsKind, 2, 6, 0, 0, { BitFieldElementsKind2::MASK_ELEMENTS_KIND }, 0, 0>(value)
+    }
+}
+
+///
+/// Bit field 3.
+///
+/// Bit positions for |bit_field3|.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapBits3 {
+    pub base: BitFieldGroup<MapBits3, u32>,
+}
+
+impl MapBits3 {
+    #[inline]
+    pub unsafe fn enum_length(self) -> i32 {
+        self.base.get::<i32, 0, 10, { BitFieldI32_0_10::MASK_I32 }, { BIT_FIELD_SHIFT_0 }, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_enum_length(self, value: i32) -> Self {
+        self.base
+            .with_i32::<0, 10, { BitFieldI32_0_10::MASK_I32 }, { BitFieldI32_0_10::MAX }, { BIT_FIELD_SHIFT_0 }>(value)
+    }
+
+    #[inline]
+    pub unsafe fn number_of_own_descriptors(self) -> i32 {
+        self.base.get::<i32, 10, 10, { BitFieldI32_10_10::MASK_I32 }, { BIT_FIELD_SHIFT_10 }, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_number_of_own_descriptors(self, value: i32) -> Self {
+        self.base
+            .with_i32::<10, 10, { BitFieldI32_10_10::MASK_I32 }, { BitFieldI32_10_10::MAX }, { BIT_FIELD_SHIFT_10 }>(
+                value,
+            )
+    }
+
+    #[inline]
+    pub unsafe fn is_dictionary_map(self) -> bool {
+        self.base.get::<bool, 21, 1, { BitFieldBool21::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_is_dictionary_map(self, value: bool) -> Self {
+        self.base.with::<bool, 21, 1, { BitFieldBool21::MASK_BOOL }, { BIT_FIELD_SHIFT_21 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_owns_descriptors(self, value: bool) -> Self {
+        self.base.with::<bool, 22, 1, { BitFieldBool22::MASK_BOOL }, { BIT_FIELD_SHIFT_22 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_is_in_retained_map_list(self, value: bool) -> Self {
+        self.base.with::<bool, 23, 1, { BitFieldBool23::MASK_BOOL }, { BIT_FIELD_SHIFT_23 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_is_deprecated(self, value: bool) -> Self {
+        self.base.with::<bool, 24, 1, { BitFieldBool24::MASK_BOOL }, { BIT_FIELD_SHIFT_24 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn is_unstable(self) -> bool { self.base.get::<bool, 25, 1, { BitFieldBool25::MASK_BOOL }, 0, 0, 0>() }
+
+    #[inline]
+    pub unsafe fn with_is_unstable(self, value: bool) -> Self {
+        self.base.with::<bool, 25, 1, { BitFieldBool25::MASK_BOOL }, { BIT_FIELD_SHIFT_25 }, 0, 0, 0>(value)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FieldCounts {
+    pub mutable_count: i32,
+    pub const_count: i32,
+}
+
+impl FieldCounts {
+    #[inline]
+    pub unsafe fn new(mutable_count: i32, const_count: i32) -> Self { Self { mutable_count, const_count } }
+}
+
+impl Map {
+    /// Index of the constructor function in the native context (primitives only),
+    /// or the special sentinel value to indicate that there is no object wrapper
+    /// for the primitive (i.e. in case of null or undefined).
+    pub const NO_CONSTRUCTOR_FUNCTION_INDEX: i32 = 0;
+
+    /// Instance type.
+    /// Inline definition here to avoid a circular dependency in map-inl.h
+    /// with instance-types-inl.h
+    #[inline]
+    pub unsafe fn instance_type(this: *const Self) -> InstanceType {
+        // TODO(solanes, v8:7790, v8:11353, v8:11945): Make this and the setter
+        // non-atomic when TSAN sees the map's store synchronization.
+        AtomicBaseU16::load(&raw const (*this).instance_type.base.base, MEMORY_ORDER_RELAXED)
+    }
+}
+
+impl MapBits1 {
+    #[inline]
+    pub unsafe fn new(p1: u8) -> Self { Self { base: BitFieldGroup::<Self, u8>::from_value(p1) } }
+}
+
+impl MapBits2 {
+    #[inline]
+    pub unsafe fn from_u8(p1: u8) -> Self { Self { base: BitFieldGroup::<Self, u8>::from_value(p1) } }
+
+    #[inline]
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u8>::new_2() } }
+}
+
+impl MapBits3 {
+    #[inline]
+    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+
+    #[inline]
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
+}
+
+impl Map {
+    pub const SLACK_TRACKING_COUNTER_START: i32 = 7;
+
+    pub const SLACK_TRACKING_COUNTER_END: i32 = 1;
+
+    pub const NO_SLACK_TRACKING: i32 = 0;
+
+    // Inobject slack tracking is the way to reclaim unused inobject space.
+    //
+    // The instance size is initially determined by adding some slack to
+    // expected_nof_properties (to allow for a few extra properties added
+    // after the constructor). There is no guarantee that the extra space
+    // will not be wasted.
+    //
+    // Here is the algorithm to reclaim the unused inobject space:
+    // - Detect the first constructor call for this JSFunction.
+    //   When it happens enter the "in progress" state: initialize construction
+    //   counter in the initial_map.
+    // - While the tracking is in progress initialize unused properties of a new
+    //   object with one_pointer_filler_map instead of undefined_value (the "used"
+    //   part is initialized with undefined_value as usual). This way they can
+    //   be resized quickly and safely.
+    // - Once enough objects have been created  compute the 'slack'
+    //   (traverse the map transition tree starting from the
+    //   initial_map and find the lowest value of unused_property_fields).
+    // - Traverse the transition tree again and decrease the instance size
+    //   of every map. Existing objects will resize automatically (they are
+    //   filled with one_pointer_filler_map). All further allocations will
+    //   use the adjusted instance size.
+    // - SharedFunctionInfo's expected_nof_properties left unmodified since
+    //   allocations made using different closures could actually create different
+    //   kind of objects (see prototype inheritance pattern).
+    //
+    //  Important: inobject slack tracking is not attempted during the snapshot
+    //  creation.
+
+    pub const GENEROUS_ALLOCATION_COUNT: i32 =
+        Self::SLACK_TRACKING_COUNTER_START - Self::SLACK_TRACKING_COUNTER_END + 1;
+
+    /// Invalid state for prototype validity cell. Everything else is considered
+    /// as valid state.
+    pub const PROTOTYPE_CHAIN_INVALID: TaggedClearedWeakValue = CLEARED_WEAK_VALUE;
+
+    /// This sentinel is used in IC data handlers instead of actual validity cell
+    /// when there's nothing to guard against (when direct prototype is null or
+    /// Proxy).
+    pub const NO_VALIDITY_CELL_SENTINEL: TaggedSmi =
+        TaggedSmi { base: TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize> { ptr: 0 } };
+
+    #[inline]
+    pub unsafe fn normalize_elements_kind(
+        isolate: *mut Isolate,
+        map: DirectHandle<Self>,
+        new_elements_kind: ElementsKind,
+        new_prototype: DirectHandleNullJSPrototype,
+        mode: PropertyNormalizationMode,
+        use_cache: bool,
+        reason: *const i8,
+    ) -> Handle<Self> {
+        Self::normalize_instance_type_bool(
+            isolate,
+            map,
+            Self::instance_type(map.arrow().arrow().arrow()),
+            new_elements_kind,
+            new_prototype,
+            mode,
+            use_cache,
+            reason,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn normalize_instance_type(
+        isolate: *mut Isolate,
+        map: DirectHandle<Self>,
+        new_instance_type: InstanceType,
+        new_elements_kind: ElementsKind,
+        new_prototype: DirectHandleNullJSPrototype,
+        mode: PropertyNormalizationMode,
+        reason: *const i8,
+    ) -> Handle<Self> {
+        let use_cache = true;
+        Self::normalize_instance_type_bool(
+            isolate,
+            map,
+            new_instance_type,
+            new_elements_kind,
+            new_prototype,
+            mode,
+            use_cache,
+            reason,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn object_fields_from(visitor_id: VisitorId) -> ObjectFields {
+        if (visitor_id as i32) < VisitorId::DataOnlyVisitorIdCount as i32 {
+            ObjectFields::DataOnly
+        } else {
+            ObjectFields::MaybePointers
+        }
+    }
+}
+
+impl New<u8> for MapBits1 {
+    #[inline(always)]
+    unsafe fn new(p1: u8) -> Self { MapBits1::new(p1) }
+}
+
+impl New<u8> for MapBits2 {
+    #[inline(always)]
+    unsafe fn new(p1: u8) -> Self { MapBits2::from_u8(p1) }
+}
+
+impl New<u32> for MapBits3 {
+    #[inline(always)]
+    unsafe fn new(p1: u32) -> Self { MapBits3::from_u32(p1) }
+}
+
+impl Map {
+    pub const SIZE: i32 = size_of::<Self>() as i32;
+}
+
+const _: () = assert!(offset_of!(Map, instance_type) == Internals::MAP_INSTANCE_TYPE_OFFSET as usize);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExtendedMap {
+    pub map_bytes: [u8; 4],
+    pub instance_size_in_words: AtomicU8,
+    pub inobject_properties_start_or_constructor_function_index: AtomicU8,
+    pub used_or_unused_instance_size_in_words: AtomicU8,
+    pub visitor_id: AtomicU8,
+    pub instance_type_bytes: [u8; 2],
+    pub bit_field: atomic<MapBits1, AtomicBaseMapBits1>,
+    pub bit_field2: MapBits2,
+    pub bit_field3_bytes: [u8; 4],
+    pub prototype_bytes: [u8; 4],
+    pub constructor_or_back_pointer_or_native_context_bytes: [u8; 4],
+    pub instance_descriptors_bytes: [u8; 4],
+    pub dependent_code_bytes: [u8; 4],
+    pub prototype_validity_cell_bytes: [u8; 4],
+    pub transitions_or_prototype_info_bytes: [u8; 4],
+    pub bit_field_ex: atomic<BitsEx, AtomicBaseBitsEx>,
+}
+
+/// Bit positions for |bit_field_ex|.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BitsEx {
+    pub base: BitFieldGroup<BitsEx, u8>,
+}
+
+impl BitsEx {
+    #[inline]
+    pub unsafe fn map_kind(self) -> ExtendedMapKind { self.base.get::<ExtendedMapKind, 0, 3, 0, 0, 0, 0>() }
+
+    #[inline]
+    pub unsafe fn with_map_kind(self, value: ExtendedMapKind) -> Self {
+        self.base.with::<ExtendedMapKind, 0, 3, 0, 0, { BitFieldExtendedMapKind::MASK_EXTENDED_MAP_KIND }, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn map_size_in_words(self) -> u8 { self.base.get::<u8, 3, 5, 0, 0, 0, 0>() }
+
+    #[inline]
+    pub unsafe fn with_map_size_in_words(self, value: u8) -> Self {
+        self.base.with::<u8, 3, 5, 0, 0, { BitFieldU8_3::MASK_U8 }, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn from_u8(p1: u8) -> Self { Self { base: BitFieldGroup::<Self, u8>::from_value(p1) } }
+
+    #[inline]
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u8>::new_2() } }
+}
+
+impl New<u8> for BitsEx {
+    #[inline(always)]
+    unsafe fn new(p1: u8) -> Self { BitsEx::from_u8(p1) }
+}
+
+impl ExtendedMap {
+    /// Defined out-of-line because offsetof / sizeof on ExtendedMap cannot appear
+    /// inside ExtendedMap's own class body.
+    pub const MINIMUM_SIZE: i32 = 44;
+
+    pub const START_OF_STRONG_EXTENDED_FIELDS_OFFSET: i32 = Self::MINIMUM_SIZE;
+}
+
+/// The cache for maps used by normalized (dictionary mode) objects.
+/// Such maps do not have property descriptors, so a typical program
+/// needs very limited number of distinct normalized maps.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NormalizedMapCache {
+    pub base: WeakFixedArray,
+}
+
+impl NormalizedMapCache {
+    pub const ENTRIES: u32 = 64;
+}
 
 impl Map {
     // Include the non-inl header before the rest of the headers.
 
     // Has to be the last include (doesn't have include guards):
 
-    // `instance_descriptors_` is a TaggedMember<UnionOf<DescriptorArray,
+    // `instance_descriptors` is a TaggedMember<UnionOf<DescriptorArray,
     // WasmStruct>> on Wasm builds; the `instance_descriptors` and
     // `custom_descriptor` accessors are deliberately overlapping narrower views
     // of that single slot, dispatched on instance type by the caller.
 
     /// [instance descriptors]: describes the object.
     #[inline]
-    pub unsafe fn instance_descriptors(this: *const Self) -> internal_Tagged_c3d49<DescriptorArray> {
-        let value =
-            internal_Cast_T_SourceLocation_520_31341::<
-                internal_Union_e13b5<DescriptorArray, WasmStruct>,
-                DescriptorArray,
-            >((*this).instance_descriptors_.internal_load_const_f543d(), SourceLocation::CurrentIfDebug());
+    pub unsafe fn instance_descriptors(this: *const Self) -> Tagged<DescriptorArray> {
+        let value = cast::<
+            TaggedDescriptorArrayUnion,
+            Tagged<DescriptorArray>,
+            DescriptorArray,
+            Union<DescriptorArray, WasmStruct>,
+        >((*this).instance_descriptors.load_2());
         // Fetching the instance descriptors of a Wasm map is safe as long as
         // that's the empty descriptor array (and not a Custom Descriptor).
         value
     }
 
     #[inline]
-    pub unsafe fn set_custom_descriptor(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<WasmStruct>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Union_DescriptorArray_WasmStruct::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).instance_descriptors_,
+    pub unsafe fn set_custom_descriptor(this: *mut Self, value: Tagged<WasmStruct>, mode: WriteBarrierMode) {
+        TaggedMemberDescriptorArray::store_heap_object_ptr(
+            &raw mut (*this).instance_descriptors,
             this as *mut HeapObject,
-            Tagged_Union_DescriptorArray_WasmStruct::internal_new_T_674_418ab::<WasmStruct>(value),
+            TaggedDescriptorArrayUnion::from_tagged::<WasmStruct>(value),
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn instance_descriptors_AcquireLoadTag(
+    pub unsafe fn instance_descriptors_with_acquire_load_tag(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<DescriptorArray> {
-        internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<DescriptorArray, WasmStruct>, DescriptorArray>(
-            TaggedMember_Union_DescriptorArray_WasmStruct::internal_Acquire_Load_const_f16c1(
-                &raw const (*this).instance_descriptors_,
+    ) -> Tagged<DescriptorArray> {
+        cast::<TaggedDescriptorArrayUnion, Tagged<DescriptorArray>, DescriptorArray, Union<DescriptorArray, WasmStruct>>(
+            TaggedMemberDescriptorArray::acquire_load::<TaggedDescriptorArrayUnion>(
+                &raw const (*this).instance_descriptors,
             ),
-            SourceLocation::CurrentIfDebug(),
         )
     }
 
@@ -202,34 +736,38 @@ impl Map {
     #[inline]
     pub unsafe fn set_instance_descriptors(
         this: *mut Self,
-        value: internal_Tagged_c3d49<DescriptorArray>,
+        value: Tagged<DescriptorArray>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Union_DescriptorArray_WasmStruct::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_3a5b3(
-            &raw mut (*this).instance_descriptors_,
+        TaggedMemberDescriptorArray::release_store::<TaggedDescriptorArrayUnion>(
+            &raw mut (*this).instance_descriptors,
             this as *mut HeapObject,
-            Tagged_Union_DescriptorArray_WasmStruct::internal_new_T_674_418ab::<DescriptorArray>(value),
+            TaggedDescriptorArrayUnion::from_tagged::<DescriptorArray>(value),
             mode,
         );
     }
 
     /// `raw_transitions` is a reinterpret-load of the shared
-    /// `transitions_or_prototype_info_` slot. The returned value may be any
+    /// `transitions_or_prototype_info` slot. The returned value may be any
     /// member of the full field union (transitions or prototype info);
     /// consumers dispatch on the runtime type (see
-    /// TransitionsAccessor::GetEncoding). The `prototype_info` accessors are
+    /// TransitionsAccessor::get_encoding). The `prototype_info` accessors are
     /// a separate narrower view restricted by is_prototype_map() /
-    /// IsAnyWasmObjectMap() DCHECKs at the call site.
+    /// is_any_wasm_object_map() DCHECKs at the call site.
     #[inline]
-    pub unsafe fn raw_transitions(this: *const Self) -> Tagged_9f24 {
-        (*this).transitions_or_prototype_info_.internal_load_const_02703()
+    pub unsafe fn raw_transitions(this: *const Self) -> TaggedSmiUnionMapTransitionArray {
+        (*this).transitions_or_prototype_info.load_4()
     }
 
     #[inline]
-    pub unsafe fn set_raw_transitions(this: *mut Self, value: Tagged_9f24, mode: WriteBarrierMode) {
-        <TaggedMember<Union_Smi_Map_Weak_Map_07c1>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
-            &raw mut (*this).transitions_or_prototype_info_,
+    pub unsafe fn set_raw_transitions(
+        this: *mut Self,
+        value: TaggedSmiUnionMapTransitionArray,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<UnionMapTransitionArray>>::store_heap_object_ptr_3(
+            &raw mut (*this).transitions_or_prototype_info,
             this as *mut HeapObject,
             value,
             mode,
@@ -237,21 +775,24 @@ impl Map {
     }
 
     #[inline]
-    pub unsafe fn raw_transitions_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> Tagged_9f24 {
-        <TaggedMember<Union_Smi_Map_Weak_Map_07c1>>::internal_Acquire_Load_const_2e5d3(
-            &raw const (*this).transitions_or_prototype_info_,
+    pub unsafe fn raw_transitions_with_acquire_load_tag(
+        this: *const Self,
+        p1: AcquireLoadTag,
+    ) -> TaggedSmiUnionMapTransitionArray {
+        <TaggedMember<UnionMapTransitionArray>>::acquire_load::<TaggedSmiUnionMapTransitionArray>(
+            &raw const (*this).transitions_or_prototype_info,
         )
     }
 
     #[inline]
-    pub unsafe fn set_raw_transitions_ReleaseStoreTag(
+    pub unsafe fn set_raw_transitions_release_store_tag(
         this: *mut Self,
-        value: Tagged_9f24,
+        value: TaggedSmiUnionMapTransitionArray,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union_Smi_Map_Weak_Map_07c1>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
-            &raw mut (*this).transitions_or_prototype_info_,
+        <TaggedMember<UnionMapTransitionArray>>::release_store::<TaggedSmiUnionMapTransitionArray>(
+            &raw mut (*this).transitions_or_prototype_info,
             this as *mut HeapObject,
             value,
             mode,
@@ -260,13 +801,13 @@ impl Map {
 
     /// [prototype]: implicit prototype object.
     #[inline]
-    pub unsafe fn prototype(this: *const Self) -> Tagged_JSPrototype { (*this).prototype_.internal_load_const_f543d() }
+    pub unsafe fn prototype(this: *const Self) -> TaggedJSPrototype { (*this).prototype.load_2() }
 
     /// [prototype]: implicit prototype object.
     #[inline]
-    pub unsafe fn set_prototype(this: *mut Self, value: Tagged_JSPrototype, mode: WriteBarrierMode) {
-        TaggedMember_JSPrototype::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).prototype_,
+    pub unsafe fn set_prototype(this: *mut Self, value: TaggedJSPrototype, mode: WriteBarrierMode) {
+        TaggedMemberJSPrototype::store_heap_object_ptr(
+            &raw mut (*this).prototype,
             this as *mut HeapObject,
             value,
             mode,
@@ -276,37 +817,41 @@ impl Map {
     /// [prototype_info]: Per-prototype metadata. Aliased with transitions
     /// (which prototype maps don't have).
     #[inline]
-    pub unsafe fn prototype_info(this: *const Self) -> internal_Tagged_351e1<Union_Smi_4234, Tagged_Object> {
-        internal_Cast_T_SourceLocation_520_f4e11::<Union_Smi_Map_Weak_Map_07c1, Union_Smi_4234>(
-            (*this).transitions_or_prototype_info_.internal_load_const_02703(),
-            SourceLocation::CurrentIfDebug(),
-        )
+    pub unsafe fn prototype_info(this: *const Self) -> TaggedUnion<UnionPrototypeInfoSmi, TaggedObject> {
+        cast::<
+            TaggedSmiUnionMapTransitionArray,
+            TaggedUnion<UnionPrototypeInfoSmi, TaggedObject>,
+            UnionPrototypeInfoSmi,
+            UnionMapTransitionArray,
+        >((*this).transitions_or_prototype_info.load_4())
     }
 
     #[inline]
-    pub unsafe fn prototype_info_AcquireLoadTag(
+    pub unsafe fn prototype_info_with_acquire_load_tag(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_351e1<Union_Smi_4234, Tagged_Object> {
-        internal_Cast_T_SourceLocation_520_f4e11::<Union_Smi_Map_Weak_Map_07c1, Union_Smi_4234>(
-            <TaggedMember<Union_Smi_Map_Weak_Map_07c1>>::internal_Acquire_Load_const_2e5d3(
-                &raw const (*this).transitions_or_prototype_info_,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        )
+    ) -> TaggedUnion<UnionPrototypeInfoSmi, TaggedObject> {
+        cast::<
+            TaggedSmiUnionMapTransitionArray,
+            TaggedUnion<UnionPrototypeInfoSmi, TaggedObject>,
+            UnionPrototypeInfoSmi,
+            UnionMapTransitionArray,
+        >(<TaggedMember<UnionMapTransitionArray>>::acquire_load::<TaggedSmiUnionMapTransitionArray>(
+            &raw const (*this).transitions_or_prototype_info,
+        ))
     }
 
     #[inline]
     pub unsafe fn set_prototype_info(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_Smi_4234, Tagged_Object>,
+        value: TaggedUnion<UnionPrototypeInfoSmi, TaggedObject>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union_Smi_Map_Weak_Map_07c1>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
-            &raw mut (*this).transitions_or_prototype_info_,
+        <TaggedMember<UnionMapTransitionArray>>::release_store::<TaggedSmiUnionMapTransitionArray>(
+            &raw mut (*this).transitions_or_prototype_info,
             this as *mut HeapObject,
-            Tagged_9f24::internal_new_T_674_1eea9::<Union_Smi_4234>(value),
+            TaggedSmiUnionMapTransitionArray::from_tagged_union_2::<UnionPrototypeInfoSmi>(value),
             mode,
         );
     }
@@ -315,45 +860,42 @@ impl Map {
     #[inline]
     pub unsafe fn init_prototype_and_constructor_or_back_pointer(this: *mut Self, roots: ReadOnlyRoots) {
         let null = roots.null_value().base.base;
-        <TaggedMember<Object>>::store_Tagged_Object(
-            &raw mut (*this).constructor_or_back_pointer_or_native_context_,
+        <TaggedMember<Object>>::store_object(
+            &raw mut (*this).constructor_or_back_pointer_or_native_context,
             this as *mut HeapObject,
-            Tagged_Object::new_TaggedImpl_1_usize(null.base),
-            SKIP_WRITE_BARRIER,
+            TaggedObject::from_tagged_impl(null.base),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        TaggedMember_JSPrototype::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).prototype_,
+        TaggedMemberJSPrototype::store_heap_object_ptr(
+            &raw mut (*this).prototype,
             this as *mut HeapObject,
-            internal_Cast_Tagged_HeapObject_SourceLocation_520_4cb01::<internal_Union_e13b5<JSReceiver, Null>>(
-                null,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            SKIP_WRITE_BARRIER,
+            cast::<TaggedHeapObject, TaggedJSPrototype, Union<JSReceiver, Null>, HeapObject>(null),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
 
     /// As above, but safe to call during early RO-heap bootstrapping
-    /// where GetReadOnlyRoots (used by Cast's IsNull) is not yet usable.
+    /// where get_read_only_roots (used by Cast's IsNull) is not yet usable.
     #[inline]
     pub unsafe fn init_prototype_and_constructor_or_back_pointer_during_bootstrap(
         this: *mut Self,
         roots: ReadOnlyRoots,
     ) {
         let null = roots.null_value().base.base;
-        <TaggedMember<Object>>::store_Tagged_Object(
-            &raw mut (*this).constructor_or_back_pointer_or_native_context_,
+        <TaggedMember<Object>>::store_object(
+            &raw mut (*this).constructor_or_back_pointer_or_native_context,
             this as *mut HeapObject,
-            Tagged_Object::new_TaggedImpl_1_usize(null.base),
-            SKIP_WRITE_BARRIER,
+            TaggedObject::from_tagged_impl(null.base),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         // UncheckedCast because Cast<JSPrototype>'s IsNull check goes through
-        // GetReadOnlyRoots() which is not yet usable during early RO-heap
+        // get_read_only_roots() which is not yet usable during early RO-heap
         // initialization.
-        TaggedMember_JSPrototype::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).prototype_,
+        TaggedMemberJSPrototype::store_heap_object_ptr(
+            &raw mut (*this).prototype,
             this as *mut HeapObject,
-            internal_UncheckedCast_Tagged_HeapObject_244_c5a15::<internal_Union_e13b5<JSReceiver, Null>>(null),
-            SKIP_WRITE_BARRIER,
+            unchecked_cast_heap_object::<TaggedJSPrototype>(null),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
 
@@ -369,9 +911,7 @@ impl Map {
         // Concurrent access to |is_extended_map| is explicitly allowlisted here.
         // It is never modified after the map is setup but it's being read by concurrent
         // marker when pointer compression is enabled.
-        Self::relaxed_bit_field(this)
-            .base
-            .internal_get_const_64_cda1d::<6, { BitField_bool_6_1_u8::base_kMask_a2c89 }>()
+        Self::relaxed_bit_field(this).base.get::<bool, 6, 1, 0, 0, { BitFieldBool6U8::MASK_BOOL }, 0>()
     }
 
     #[inline]
@@ -380,7 +920,12 @@ impl Map {
         // Concurrent access to |is_extended_map| is explicitly allowlisted here.
         // It is never modified after the map is setup but it's being read by concurrent
         // marker when pointer compression is enabled.
-        Self::set_relaxed_bit_field(this, Self::relaxed_bit_field(this).base.internal_with_bool_const_70_79957::<6, { BitField_bool_6_1_u8::base_kMask_a2c89 }, { base_kShift_1b599 }>(value));
+        Self::set_relaxed_bit_field(
+            this,
+            Self::relaxed_bit_field(this)
+                .base
+                .with::<bool, 6, 1, 0, { BIT_FIELD_SHIFT_6 }, { BitFieldBool6U8::MASK_BOOL }, 0, 0>(value),
+        );
     }
 
     /// Tells whether the instance has a [[Call]] internal method.
@@ -393,9 +938,7 @@ impl Map {
         // These are fine to be written as non-atomic since we don't have data races.
         // However, they have to be read atomically from the background since the
         // |bit_field| as a whole can mutate when using the above setters.
-        Self::relaxed_bit_field(this)
-            .base
-            .internal_get_const_64_cda1d::<0, { BitField_bool_0_1_u8::base_kMask_b9260 }>()
+        Self::relaxed_bit_field(this).base.get::<bool, 0, 1, 0, 0, { BitFieldBool0U8::MASK_BOOL }, 0>()
     }
 
     #[inline]
@@ -403,33 +946,44 @@ impl Map {
         // These are fine to be written as non-atomic since we don't have data races.
         // However, they have to be read atomically from the background since the
         // |bit_field| as a whole can mutate when using the above setters.
-        Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<0, { BitField_bool_0_1_u8::base_kMask_b9260 }, { base_kShift_185f4 }>(value));
+        Self::set_bit_field(
+            this,
+            Self::bit_field(this)
+                .base
+                .with::<bool, 0, 1, 0, { BIT_FIELD_SHIFT_0 }, { BitFieldBool0U8::MASK_BOOL }, 0, 0>(value),
+        );
     }
 
     /// Records and queries whether the instance has a named interceptor.
     #[inline]
     pub unsafe fn has_named_interceptor(this: *const Self) -> bool {
-        Self::relaxed_bit_field(this)
-            .base
-            .internal_get_const_64_cda1d::<2, { BitField_bool_2_1_u8::base_kMask_4746c }>()
+        Self::relaxed_bit_field(this).base.get::<bool, 2, 1, 0, 0, { BitFieldBool2U8::MASK_BOOL }, 0>()
     }
 
     #[inline]
     pub unsafe fn set_has_named_interceptor(this: *mut Self, value: bool) {
-        Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<2, { BitField_bool_2_1_u8::base_kMask_4746c }, { base_kShift_e82a8 }>(value));
+        Self::set_bit_field(
+            this,
+            Self::bit_field(this)
+                .base
+                .with::<bool, 2, 1, 0, { BIT_FIELD_SHIFT_2 }, { BitFieldBool2U8::MASK_BOOL }, 0, 0>(value),
+        );
     }
 
     /// Records and queries whether the instance has an indexed interceptor.
     #[inline]
     pub unsafe fn has_indexed_interceptor(this: *const Self) -> bool {
-        Self::relaxed_bit_field(this)
-            .base
-            .internal_get_const_64_cda1d::<4, { BitField_bool_4_1_u8::base_kMask_59d4d }>()
+        Self::relaxed_bit_field(this).base.get::<bool, 4, 1, 0, 0, { BitFieldBool4U8::MASK_BOOL }, 0>()
     }
 
     #[inline]
     pub unsafe fn set_has_indexed_interceptor(this: *mut Self, value: bool) {
-        Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<4, { BitField_bool_4_1_u8::base_kMask_59d4d }, { base_kShift_148a0 }>(value));
+        Self::set_bit_field(
+            this,
+            Self::bit_field(this)
+                .base
+                .with::<bool, 4, 1, 0, { BIT_FIELD_SHIFT_4 }, { BitFieldBool4U8::MASK_BOOL }, 0, 0>(value),
+        );
     }
 
     /// Tells whether the instance is undetectable.
@@ -440,234 +994,286 @@ impl Map {
     /// See https://bugzilla.mozilla.org/show_bug.cgi?id=248549.
     #[inline]
     pub unsafe fn is_undetectable(this: *const Self) -> bool {
-        Self::relaxed_bit_field(this)
-            .base
-            .internal_get_const_64_cda1d::<1, { BitField_bool_1_1_u8::base_kMask_66d35 }>()
+        Self::relaxed_bit_field(this).base.get::<bool, 1, 1, 0, 0, { BitFieldBool1U8::MASK_BOOL }, 0>()
     }
 
     #[inline]
     pub unsafe fn set_is_undetectable(this: *mut Self, value: bool) {
-        Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<1, { BitField_bool_1_1_u8::base_kMask_66d35 }, { base_kShift_41d33 }>(value));
+        Self::set_bit_field(
+            this,
+            Self::bit_field(this)
+                .base
+                .with::<bool, 1, 1, 0, { BIT_FIELD_SHIFT_1 }, { BitFieldBool1U8::MASK_BOOL }, 0, 0>(value),
+        );
     }
 
     /// Tells whether the instance needs security checks when accessing its
     /// properties.
     #[inline]
     pub unsafe fn is_access_check_needed(this: *const Self) -> bool {
-        Self::relaxed_bit_field(this)
-            .base
-            .internal_get_const_64_cda1d::<3, { BitField_bool_3_1_u8::base_kMask_3f4ff }>()
+        Self::relaxed_bit_field(this).base.get::<bool, 3, 1, 0, 0, { BitFieldBool3U8::MASK_BOOL }, 0>()
     }
 
     #[inline]
     pub unsafe fn set_is_access_check_needed(this: *mut Self, value: bool) {
-        Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<3, { BitField_bool_3_1_u8::base_kMask_3f4ff }, { base_kShift_26d4c }>(value));
+        Self::set_bit_field(
+            this,
+            Self::bit_field(this)
+                .base
+                .with::<bool, 3, 1, 0, { BIT_FIELD_SHIFT_3 }, { BitFieldBool3U8::MASK_BOOL }, 0, 0>(value),
+        );
     }
 
     /// Tells whether the instance has a [[Construct]] internal method.
     /// This property is implemented according to ES6, section 7.2.4.
     #[inline]
     pub unsafe fn is_constructor(this: *const Self) -> bool {
-        Self::relaxed_bit_field(this)
-            .base
-            .internal_get_const_64_cda1d::<5, { BitField_bool_5_1_u8::base_kMask_a00a7 }>()
+        Self::relaxed_bit_field(this).base.get::<bool, 5, 1, 0, 0, { BitFieldBool5U8::MASK_BOOL }, 0>()
     }
 
     #[inline]
     pub unsafe fn set_is_constructor(this: *mut Self, value: bool) {
-        Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<5, { BitField_bool_5_1_u8::base_kMask_a00a7 }, { base_kShift_aba77 }>(value));
+        Self::set_bit_field(
+            this,
+            Self::bit_field(this)
+                .base
+                .with::<bool, 5, 1, 0, { BIT_FIELD_SHIFT_5 }, { BitFieldBool5U8::MASK_BOOL }, 0, 0>(value),
+        );
     }
 
     /// |bit_field2| fields.
     #[inline]
     pub unsafe fn new_target_is_base(this: *const Self) -> bool {
         // |bit_field2| fields.
-        Self::bit_field2(this).base.internal_get_const_64_cda1d::<0, { BitField_bool_0_1_u8::base_kMask_b9260 }>()
+        Self::bit_field2(this).base.get::<bool, 0, 1, 0, 0, { BitFieldBool0U8::MASK_BOOL }, 0>()
     }
 
     #[inline]
     pub unsafe fn set_new_target_is_base(this: *mut Self, value: bool) {
         // |bit_field2| fields.
-        Self::set_bit_field2(this, Self::bit_field2(this).base.internal_with_bool_const_70_34e11::<0, { BitField_bool_0_1_u8::base_kMask_b9260 }, { base_kShift_185f4 }>(value));
+        Self::set_bit_field2(
+            this,
+            Self::bit_field2(this)
+                .base
+                .with::<bool, 0, 1, 0, { BIT_FIELD_SHIFT_0 }, { BitFieldBool0U8::MASK_BOOL }, 0, 0>(value),
+        );
     }
 
     #[inline]
     pub unsafe fn is_immutable_proto(this: *const Self) -> bool {
-        Self::bit_field2(this).base.internal_get_const_64_cda1d::<1, { BitField_bool_1_1_u8::base_kMask_66d35 }>()
+        Self::bit_field2(this).base.get::<bool, 1, 1, 0, 0, { BitFieldBool1U8::MASK_BOOL }, 0>()
     }
 
     #[inline]
     pub unsafe fn set_is_immutable_proto(this: *mut Self, value: bool) {
-        Self::set_bit_field2(this, Self::bit_field2(this).base.internal_with_bool_const_70_34e11::<1, { BitField_bool_1_1_u8::base_kMask_66d35 }, { base_kShift_41d33 }>(value));
+        Self::set_bit_field2(
+            this,
+            Self::bit_field2(this)
+                .base
+                .with::<bool, 1, 1, 0, { BIT_FIELD_SHIFT_1 }, { BitFieldBool1U8::MASK_BOOL }, 0, 0>(value),
+        );
     }
 
     /// |bit_field3| fields.
     #[inline]
     pub unsafe fn owns_descriptors(this: *const Self) -> bool {
         // |bit_field3| fields.
-        Self::relaxed_bit_field3(this)
-            .base
-            .internal_get_const_64_fa84f::<22, { BitField_bool_22_1::base_kMask_ff123 }>()
+        Self::relaxed_bit_field3(this).base.get::<bool, 22, 1, { BitFieldBool22::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_owns_descriptors(this: *mut Self, value: bool) {
         // |bit_field3| fields.
-        Self::set_relaxed_bit_field3(this, Self::relaxed_bit_field3(this).base.internal_with_bool_const_70_e36f9::<22, { BitField_bool_22_1::base_kMask_ff123 }, { base_kShift_a1b38 }>(value));
+        Self::set_relaxed_bit_field3(
+            this,
+            Self::relaxed_bit_field3(this)
+                .base
+                .with::<bool, 22, 1, { BitFieldBool22::MASK_BOOL }, { BIT_FIELD_SHIFT_22 }, 0, 0, 0>(value),
+        );
     }
 
     #[inline]
     pub unsafe fn is_deprecated(this: *const Self) -> bool {
-        Self::release_acquire_bit_field3(this)
-            .base
-            .internal_get_const_64_fa84f::<24, { BitField_bool_24_1::base_kMask_19afd }>()
+        Self::release_acquire_bit_field3(this).base.get::<bool, 24, 1, { BitFieldBool24::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_is_deprecated(this: *mut Self, value: bool) {
-        Self::set_release_acquire_bit_field3(this, Self::release_acquire_bit_field3(this).base.internal_with_bool_const_70_e36f9::<24, { BitField_bool_24_1::base_kMask_19afd }, { base_kShift_caed2 }>(value));
+        Self::set_release_acquire_bit_field3(
+            this,
+            Self::release_acquire_bit_field3(this)
+                .base
+                .with::<bool, 24, 1, { BitFieldBool24::MASK_BOOL }, { BIT_FIELD_SHIFT_24 }, 0, 0, 0>(value),
+        );
     }
 
     /// Whether the instance has been added to the retained map list by
-    /// Heap::AddRetainedMap.
+    /// Heap::add_retained_map.
     #[inline]
     pub unsafe fn is_in_retained_map_list(this: *const Self) -> bool {
-        Self::relaxed_bit_field3(this)
-            .base
-            .internal_get_const_64_fa84f::<23, { BitField_bool_23_1::base_kMask_d28f5 }>()
+        Self::relaxed_bit_field3(this).base.get::<bool, 23, 1, { BitFieldBool23::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_is_in_retained_map_list(this: *mut Self, value: bool) {
-        Self::set_relaxed_bit_field3(this, Self::relaxed_bit_field3(this).base.internal_with_bool_const_70_e36f9::<23, { BitField_bool_23_1::base_kMask_d28f5 }, { base_kShift_ac8b2 }>(value));
+        Self::set_relaxed_bit_field3(
+            this,
+            Self::relaxed_bit_field3(this)
+                .base
+                .with::<bool, 23, 1, { BitFieldBool23::MASK_BOOL }, { BIT_FIELD_SHIFT_23 }, 0, 0, 0>(value),
+        );
     }
 
     #[inline]
     pub unsafe fn is_prototype_map(this: *const Self) -> bool {
-        Self::release_acquire_bit_field3(this)
-            .base
-            .internal_get_const_64_fa84f::<20, { BitField_bool_20_1::base_kMask_411ae }>()
+        Self::release_acquire_bit_field3(this).base.get::<bool, 20, 1, { BitFieldBool20::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_is_prototype_map(this: *mut Self, value: bool) {
-        Self::set_release_acquire_bit_field3(this, Self::release_acquire_bit_field3(this).base.internal_with_bool_const_70_e36f9::<20, { BitField_bool_20_1::base_kMask_411ae }, { base_kShift_195f7 }>(value));
+        Self::set_release_acquire_bit_field3(
+            this,
+            Self::release_acquire_bit_field3(this)
+                .base
+                .with::<bool, 20, 1, { BitFieldBool20::MASK_BOOL }, { BIT_FIELD_SHIFT_20 }, 0, 0, 0>(value),
+        );
     }
 
     #[inline]
     pub unsafe fn is_migration_target(this: *const Self) -> bool {
-        Self::relaxed_bit_field3(this)
-            .base
-            .internal_get_const_64_fa84f::<26, { BitField_bool_26_1::base_kMask_f0dde }>()
+        Self::relaxed_bit_field3(this).base.get::<bool, 26, 1, { BitFieldBool26::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_is_migration_target(this: *mut Self, value: bool) {
-        Self::set_relaxed_bit_field3(this, Self::relaxed_bit_field3(this).base.internal_with_bool_const_70_e36f9::<26, { BitField_bool_26_1::base_kMask_f0dde }, { base_kShift_39a91 }>(value));
+        Self::set_relaxed_bit_field3(
+            this,
+            Self::relaxed_bit_field3(this)
+                .base
+                .with::<bool, 26, 1, { BitFieldBool26::MASK_BOOL }, { BIT_FIELD_SHIFT_26 }, 0, 0, 0>(value),
+        );
     }
 
     #[inline]
     pub unsafe fn is_extensible(this: *const Self) -> bool {
-        Self::relaxed_bit_field3(this)
-            .base
-            .internal_get_const_64_fa84f::<27, { BitField_bool_27_1::base_kMask_d522e }>()
+        Self::relaxed_bit_field3(this).base.get::<bool, 27, 1, { BitFieldBool27::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_is_extensible(this: *mut Self, value: bool) {
-        Self::set_bit_field3(this, Self::bit_field3(this).base.internal_with_bool_const_70_e36f9::<27, { BitField_bool_27_1::base_kMask_d522e }, { base_kShift_5b854 }>(value));
+        Self::set_bit_field3(
+            this,
+            Self::bit_field3(this)
+                .base
+                .with::<bool, 27, 1, { BitFieldBool27::MASK_BOOL }, { BIT_FIELD_SHIFT_27 }, 0, 0, 0>(value),
+        );
     }
 
     /// Tells whether the instance with this map may have properties for
     /// interesting symbols on it.
-    /// An "interesting symbol" is one for which Name::IsInteresting()
+    /// An "interesting symbol" is one for which Name::is_interesting()
     /// returns true, i.e. a well-known symbol like @@toStringTag.
     #[inline]
     pub unsafe fn may_have_interesting_properties(this: *const Self) -> bool {
-        Self::bit_field3(this).base.internal_get_const_64_fa84f::<28, { BitField_bool_28_1::base_kMask_687a3 }>()
+        Self::bit_field3(this).base.get::<bool, 28, 1, { BitFieldBool28::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_may_have_interesting_properties(this: *mut Self, value: bool) {
-        Self::set_bit_field3(this, Self::bit_field3(this).base.internal_with_bool_const_70_e36f9::<28, { BitField_bool_28_1::base_kMask_687a3 }, { base_kShift_c1c55 }>(value));
+        Self::set_bit_field3(
+            this,
+            Self::bit_field3(this)
+                .base
+                .with::<bool, 28, 1, { BitFieldBool28::MASK_BOOL }, { BIT_FIELD_SHIFT_28 }, 0, 0, 0>(value),
+        );
     }
 
     /// This counter is used for in-object slack tracking.
     /// The in-object slack tracking is considered enabled when the counter is
     /// non zero. The counter only has a valid count for initial maps. For
-    /// transitioned maps only kNoSlackTracking has a meaning, namely that inobject
+    /// transitioned maps only NO_SLACK_TRACKING has a meaning, namely that inobject
     /// slack tracking already finished for the transition tree. Any other value
     /// indicates that either inobject slack tracking is still in progress, or that
     /// the map isn't part of the transition tree anymore.
     #[inline]
     pub unsafe fn construction_counter(this: *const Self) -> i32 {
-        Self::relaxed_bit_field3(this)
-            .base
-            .internal_get_const_64_83e79::<29, 3, { base_kMask_06b60 }, { base_kShift_445f6 }>()
+        Self::relaxed_bit_field3(this).base.get::<i32, 29, 3, { BIT_FIELD_MASK_29 }, { BIT_FIELD_SHIFT_29 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_construction_counter(this: *mut Self, value: i32) {
-        Self::set_relaxed_bit_field3(this, Self::relaxed_bit_field3(this).base.internal_with_i32_const_70_21abf::<29, 3, { base_kMask_06b60 }, { BitField_i32_29_3::base_kMax_8de4b }, { base_kShift_445f6 }>(value));
+        Self::set_relaxed_bit_field3(
+            this,
+            Self::relaxed_bit_field3(this)
+                .base
+                .with_i32::<29, 3, { BIT_FIELD_MASK_29 }, { BitFieldI32_29::MAX }, { BIT_FIELD_SHIFT_29 }>(value),
+        );
     }
 }
 
 #[inline]
-pub unsafe fn IsMetaMap(map: internal_Tagged_c3d49<Map>) -> bool {
-    HeapObject::map(map.op_arrow() as *const HeapObject).base.base.op_eq::<1>(map.base.base)
+pub unsafe fn is_meta_map(map: Tagged<Map>) -> bool {
+    HeapObject::map(map.arrow() as *const HeapObject).base.base.eq(map.base.base)
 }
 
 #[inline(always)]
-pub unsafe fn IsMetaMap_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    if !IsMap_Tagged_HeapObject(obj) {
+pub unsafe fn is_meta_map_heap_object(obj: TaggedHeapObject) -> bool {
+    if !is_map_heap_object(obj) {
         return false;
     }
-    IsMetaMap(internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Map>(obj))
+    is_meta_map(unchecked_cast_heap_object::<Tagged<Map>>(obj))
 }
 
 #[inline]
-pub unsafe fn IsMetaMap_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsMetaMap_Tagged_HeapObject(Tagged_HeapObject::new_HeapObject_ptr(obj))
+pub unsafe fn is_meta_map_heap_object_ptr(obj: *const HeapObject) -> bool {
+    is_meta_map_heap_object(TaggedHeapObject::from_heap_object(obj))
 }
 
 #[inline]
-pub unsafe fn IsExtendedMap(map: internal_Tagged_c3d49<Map>) -> bool { Map::is_extended_map(map.op_arrow()) }
+pub unsafe fn is_extended_map(map: Tagged<Map>) -> bool { Map::is_extended_map(map.arrow()) }
 
 #[inline(always)]
-pub unsafe fn IsExtendedMap_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    if !IsMap_Tagged_HeapObject(obj) {
+pub unsafe fn is_extended_map_heap_object(obj: TaggedHeapObject) -> bool {
+    if !is_map_heap_object(obj) {
         return false;
     }
-    IsExtendedMap(internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Map>(obj))
+    is_extended_map(unchecked_cast_heap_object::<Tagged<Map>>(obj))
 }
 
 #[inline]
-pub unsafe fn IsJSInterceptorMap(map: internal_Tagged_c3d49<Map>) -> bool {
-    IsExtendedMap(map)
-        && ExtendedMap::map_kind(internal_UncheckedCast_T_244_a746d::<Map, ExtendedMap>(map).op_arrow())
-            == extended_map_kind::kJSInterceptorMap
+pub unsafe fn is_js_interceptor_map(map: Tagged<Map>) -> bool {
+    is_extended_map(map)
+        && matches!(
+            ExtendedMap::map_kind(unchecked_cast_2::<Map, Tagged<ExtendedMap>>(map).arrow()),
+            ExtendedMapKind::JSInterceptorMap
+        )
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CastTraits_ExtendedMap {
+pub struct CastTraitsExtendedMap {
     pub _empty: u8,
 }
 
-impl CastTraits_ExtendedMap {
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsExtendedMap {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsExtendedMap::allow_from(value) }
+}
+
+impl CastTraitsExtendedMap {
     #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_HeapObject) -> bool { IsExtendedMap_Tagged_HeapObject(value) }
+    pub unsafe fn allow_from(value: TaggedHeapObject) -> bool { is_extended_map_heap_object(value) }
 }
 
 impl Map {
     /// Returns true if the |field_type| is the most general one for
     /// given |representation|.
     #[inline]
-    pub unsafe fn IsMostGeneralFieldType(
+    pub unsafe fn is_most_general_field_type(
         representation: Representation,
-        field_type: internal_Tagged_c3d49<FieldType, Tagged_Object>,
+        field_type: Tagged<FieldType, TaggedObject>,
     ) -> bool {
-        !representation.IsHeapObject() || IsAny(field_type)
+        !representation.is_heap_object() || is_any(field_type)
     }
 
     /// Returns true if objects with given instance type are allowed to have
@@ -677,28 +1283,28 @@ impl Map {
     /// performed by stubs or optimized code can't properly generalize such
     /// fields.
     #[inline]
-    pub unsafe fn CanHaveFastTransitionableElementsKind_InstanceType(instance_type: InstanceType) -> bool {
+    pub unsafe fn can_have_fast_transitionable_elements_kind_with_instance_type(instance_type: InstanceType) -> bool {
         instance_type == instance_types::JS_ARRAY_TYPE
             || instance_type == instance_types::JS_PRIMITIVE_WRAPPER_TYPE
             || instance_type == instance_types::JS_ARGUMENTS_OBJECT_TYPE
     }
 
     #[inline]
-    pub unsafe fn CanHaveFastTransitionableElementsKind(this: *const Self) -> bool {
-        Self::CanHaveFastTransitionableElementsKind_InstanceType(Self::instance_type(this))
+    pub unsafe fn can_have_fast_transitionable_elements_kind(this: *const Self) -> bool {
+        Self::can_have_fast_transitionable_elements_kind_with_instance_type(Self::instance_type(this))
     }
 
     /// Weakly checks whether a map is detached from all transition trees. If this
     /// returns true, the map is guaranteed to be detached. If it returns false,
     /// there is no guarantee it is attached.
     #[inline]
-    pub unsafe fn IsDetached(this: *const Self, isolate: *mut Isolate) -> bool {
+    pub unsafe fn is_detached(this: *const Self, isolate: *mut Isolate) -> bool {
         if Self::is_prototype_map(this) {
             return true;
         }
         Self::instance_type(this) == instance_types::JS_OBJECT_TYPE
-            && Self::NumberOfOwnDescriptors(this) > 0
-            && IsUndefined_Tagged_HeapObject(Self::GetBackPointer(this))
+            && Self::number_of_own_descriptors(this) > 0
+            && is_undefined(Self::get_back_pointer(this))
     }
 
     /// Generalizes representation and field_type if objects with given
@@ -709,38 +1315,38 @@ impl Map {
     /// fields with representation "Tagged" back to "Smi" or "HeapObject" or
     /// fields with HeapObject representation and "Any" type back to "Class" type.
     #[inline]
-    pub unsafe fn GeneralizeIfCanHaveTransitionableFastElementsKind(
+    pub unsafe fn generalize_if_can_have_transitionable_fast_elements_kind(
         isolate: *mut Isolate,
         instance_type: InstanceType,
         representation: *mut Representation,
         field_type: *mut DirectHandle<FieldType>,
     ) {
-        if Self::CanHaveFastTransitionableElementsKind_InstanceType(instance_type) {
+        if Self::can_have_fast_transitionable_elements_kind_with_instance_type(instance_type) {
             // We don't support propagation of field generalization through elements
             // kind transitions because they are inserted into the transition tree
             // before field transitions. In order to avoid complexity of handling
             // such a case we ensure that all maps with transitionable elements kinds
             // have the most general field representation and type.
-            *field_type = FieldType::Any_Isolate_ptr(isolate);
-            *representation = Representation::Tagged();
+            *field_type = FieldType::any_with_isolate(isolate);
+            *representation = Representation::tagged();
         }
     }
 
     #[inline]
-    pub unsafe fn Normalize(
+    pub unsafe fn normalize(
         isolate: *mut Isolate,
         fast_map: DirectHandle<Self>,
         mode: PropertyNormalizationMode,
         reason: *const i8,
     ) -> Handle<Self> {
-        let kUseCache = true;
-        Self::Normalize_ElementsKind(
+        let use_cache = true;
+        Self::normalize_elements_kind(
             isolate,
             fast_map,
-            Self::elements_kind(fast_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            DirectHandle_JSPrototype::new(),
+            Self::elements_kind(fast_map.arrow().arrow().arrow()),
+            DirectHandleNullJSPrototype::new(),
             mode,
-            kUseCache,
+            use_cache,
             reason,
         )
     }
@@ -749,61 +1355,63 @@ impl Map {
     /// transitions to avoid an explosion in the number of maps for objects used as
     /// dictionaries.
     #[inline]
-    pub unsafe fn TooManyFastProperties(this: *const Self, store_origin: StoreOrigin) -> bool {
-        if Self::UnusedPropertyFields(this) != 0 {
+    pub unsafe fn too_many_fast_properties(this: *const Self, store_origin: StoreOrigin) -> bool {
+        if Self::unused_property_fields(this) != 0 {
             return false;
         }
-        if store_origin != store_origin::kMaybeKeyed {
+        if !matches!(store_origin, StoreOrigin::MaybeKeyed) {
             return false;
         }
         if Self::is_prototype_map(this) {
             return false;
         }
-        let limit = (*v8_flags.p()).fast_properties_soft_limit.value().max(Self::GetInObjectProperties(this));
-        let external =
-            Self::NumberOfFields(this, concurrency_mode::kSynchronous).wrapping_sub(Self::GetInObjectProperties(this));
+        let limit = (*V8_FLAGS.p()).fast_properties_soft_limit.value().max(Self::get_in_object_properties(this));
+        let external = Self::number_of_fields(this, ConcurrencyMode::Synchronous)
+            .wrapping_sub(Self::get_in_object_properties(this));
         external > limit
     }
 
     #[inline]
-    pub unsafe fn GetLastDescriptorDetails(this: *const Self) -> PropertyDetails {
-        DescriptorArray::GetDetails(Self::instance_descriptors(this).op_arrow(), Self::LastAdded(this))
+    pub unsafe fn get_last_descriptor_details(this: *const Self) -> PropertyDetails {
+        DescriptorArray::get_details(Self::instance_descriptors(this).arrow(), Self::last_added(this))
     }
 
     #[inline]
-    pub unsafe fn LastAdded(this: *const Self) -> InternalIndex {
-        let number_of_own_descriptors = Self::NumberOfOwnDescriptors(this);
+    pub unsafe fn last_added(this: *const Self) -> InternalIndex {
+        let number_of_own_descriptors = Self::number_of_own_descriptors(this);
         InternalIndex::new(number_of_own_descriptors.wrapping_sub(1) as usize)
     }
 
     /// TODO(375937549): Convert to uint32_t.
     #[inline]
-    pub unsafe fn NumberOfOwnDescriptors(this: *const Self) -> i32 {
+    pub unsafe fn number_of_own_descriptors(this: *const Self) -> i32 {
         Self::release_acquire_bit_field3(this).number_of_own_descriptors()
     }
 
     #[inline]
-    pub unsafe fn SetNumberOfOwnDescriptors(this: *mut Self, number: i32) {
-        let _cmp = CmpLEImpl_u32_u32(number as u32, kMaxNumberOfDescriptors as u32);
-        rt::check!(_cmp, V8_Fatal, c"static_cast<unsigned>(number) <= static_cast<unsigned>(kMaxNumberOfDescriptors)");
+    pub unsafe fn set_number_of_own_descriptors(this: *mut Self, number: i32) {
+        check_le_3!(
+            number as u32,
+            MAX_NUMBER_OF_DESCRIPTORS as u32,
+            c"static_cast<unsigned>(number) <= static_cast<unsigned>(kMaxNumberOfDescriptors)"
+        );
         Self::set_release_acquire_bit_field3(this, Self::bit_field3(this).with_number_of_own_descriptors(number));
     }
 
     #[inline]
-    pub unsafe fn IterateOwnDescriptors(this: *const Self) -> InternalIndex_Range {
-        InternalIndex_Range::new(Self::NumberOfOwnDescriptors(this) as usize)
+    pub unsafe fn iterate_own_descriptors(this: *const Self) -> InternalIndexRange {
+        InternalIndexRange::new(Self::number_of_own_descriptors(this) as usize)
     }
 
     #[inline]
-    pub unsafe fn EnumLength(this: *const Self) -> i32 { Self::bit_field3(this).enum_length() }
+    pub unsafe fn enum_length(this: *const Self) -> i32 { Self::bit_field3(this).enum_length() }
 
     #[inline]
-    pub unsafe fn SetEnumLength(this: *mut Self, length: i32) {
-        if length != kInvalidEnumCacheSentinel {
-            let _cmp = CmpLEImpl_u32_u32(length as u32, kMaxNumberOfDescriptors as u32);
-            rt::check!(
-                _cmp,
-                V8_Fatal,
+    pub unsafe fn set_enum_length(this: *mut Self, length: i32) {
+        if length != INVALID_ENUM_CACHE_SENTINEL {
+            check_le_3!(
+                length as u32,
+                MAX_NUMBER_OF_DESCRIPTORS as u32,
                 c"static_cast<unsigned>(length) <= static_cast<unsigned>(kMaxNumberOfDescriptors)"
             );
         }
@@ -811,116 +1419,107 @@ impl Map {
     }
 
     #[inline]
-    pub unsafe fn GetInitialElements(this: *const Self) -> internal_Tagged_c3d49<FixedArrayBase> {
-        let mut result = <internal_Tagged_c3d49<FixedArrayBase>>::new();
+    pub unsafe fn get_initial_elements(this: *const Self) -> Tagged<FixedArrayBase> {
+        let mut result = <Tagged<FixedArrayBase>>::new();
         if Self::has_fast_elements(this)
             || Self::has_fast_string_wrapper_elements(this)
             || Self::has_any_nonextensible_elements(this)
         {
-            <internal_Tagged_c3d49<FixedArrayBase>>::internal_op_assign_T_758_6858d::<FixedArray>(
-                &raw mut result,
-                GetReadOnlyRoots().empty_fixed_array(),
-            );
+            <Tagged<FixedArrayBase>>::assign_fixed_array(&raw mut result, get_read_only_roots().empty_fixed_array());
         } else if Self::has_typed_array_or_rab_gsab_typed_array_elements(this) {
-            <internal_Tagged_c3d49<FixedArrayBase>>::internal_op_assign_T_758_6858d::<ByteArray>(
-                &raw mut result,
-                GetReadOnlyRoots().empty_byte_array(),
-            );
+            <Tagged<FixedArrayBase>>::assign_byte_array(&raw mut result, get_read_only_roots().empty_byte_array());
         } else if Self::has_dictionary_elements(this) {
-            <internal_Tagged_c3d49<FixedArrayBase>>::internal_op_assign_T_758_6858d::<NumberDictionary>(
+            <Tagged<FixedArrayBase>>::assign_number_dictionary(
                 &raw mut result,
-                GetReadOnlyRoots().empty_slow_element_dictionary(),
+                get_read_only_roots().empty_slow_element_dictionary(),
             );
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
         result
     }
 
     #[inline]
     pub unsafe fn visitor_id(this: *const Self) -> VisitorId {
-        <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).visitor_id_.base.base,
-            memory_order_relaxed,
-        ) as VisitorId
+        VisitorId::visitor_id(
+            AtomicBaseWaitState::load(&raw const (*this).visitor_id.base.base, MEMORY_ORDER_RELAXED) as u32
+        )
     }
 
     #[inline]
     pub unsafe fn set_visitor_id(this: *mut Self, id: VisitorId) {
-        let _cmp = CmpLTImpl_u32_i32(id, 256);
-        rt::check!(_cmp, V8_Fatal, c"static_cast<unsigned>(id) < 256");
-        <__Cr___atomic_base_65f19<u8>>::store(&raw mut (*this).visitor_id_.base.base, id as u8, memory_order_relaxed);
+        let _cmp = cmp_lt_impl_lhs::<u32>(id as u32, 256);
+        rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(id) < 256");
+        AtomicBaseWaitState::store(&raw mut (*this).visitor_id.base.base, id as u8, MEMORY_ORDER_RELAXED);
     }
 
-    /// Size in words or kVariableSizeSentinel if instances do not have
+    /// Size in words or VARIABLE_SIZE_SENTINEL if instances do not have
     /// a fixed size.
     #[inline]
     pub unsafe fn instance_size_in_words(this: *const Self) -> i32 {
-        <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).instance_size_in_words_.base.base,
-            memory_order_relaxed,
-        ) as i32
+        AtomicBaseWaitState::load(&raw const (*this).instance_size_in_words.base.base, MEMORY_ORDER_RELAXED) as i32
     }
 
     #[inline]
-    pub unsafe fn instance_size_in_words_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> i32 {
-        <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).instance_size_in_words_.base.base,
-            memory_order_acquire,
-        ) as i32
+    pub unsafe fn instance_size_in_words_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> i32 {
+        AtomicBaseWaitState::load(&raw const (*this).instance_size_in_words.base.base, MEMORY_ORDER_ACQUIRE) as i32
     }
 
-    /// Size in words or kVariableSizeSentinel if instances do not have
+    /// Size in words or VARIABLE_SIZE_SENTINEL if instances do not have
     /// a fixed size.
     #[inline]
     pub unsafe fn set_instance_size_in_words(this: *mut Self, value: i32) {
-        <__Cr___atomic_base_65f19<u8>>::store(
-            &raw mut (*this).instance_size_in_words_.base.base,
+        AtomicBaseWaitState::store(
+            &raw mut (*this).instance_size_in_words.base.base,
             value as u8,
-            memory_order_relaxed,
+            MEMORY_ORDER_RELAXED,
         );
     }
 
     #[inline]
-    pub unsafe fn set_instance_size_in_words_ReleaseStoreTag(this: *mut Self, value: i32, p2: ReleaseStoreTag) {
-        <__Cr___atomic_base_65f19<u8>>::store(
-            &raw mut (*this).instance_size_in_words_.base.base,
+    pub unsafe fn set_instance_size_in_words_with_release_store_tag(this: *mut Self, value: i32, p2: ReleaseStoreTag) {
+        AtomicBaseWaitState::store(
+            &raw mut (*this).instance_size_in_words.base.base,
             value as u8,
-            memory_order_release,
+            MEMORY_ORDER_RELEASE,
         );
     }
 
     /// Instance size.
-    /// Size in bytes or kVariableSizeSentinel if instances do not have
+    /// Size in bytes or VARIABLE_SIZE_SENTINEL if instances do not have
     /// a fixed size.
     #[inline]
-    pub unsafe fn instance_size(this: *const Self) -> i32 { Self::instance_size_in_words(this) << kTaggedSizeLog2 }
+    pub unsafe fn instance_size(this: *const Self) -> i32 { Self::instance_size_in_words(this) << TAGGED_SIZE_LOG2 }
 
     #[inline]
-    pub unsafe fn instance_size_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> i32 {
-        Self::instance_size_in_words_AcquireLoadTag(this, tag) << kTaggedSizeLog2
+    pub unsafe fn instance_size_with_tag(this: *const Self, tag: AcquireLoadTag) -> i32 {
+        Self::instance_size_in_words_with_acquire_load_tag(this, tag) << TAGGED_SIZE_LOG2
     }
 
     #[inline(always)]
-    pub unsafe fn InstanceSizeInWordsFromBytes(size_in_bytes: i32) -> i32 {
-        rt::check!(IsAligned_i32_i32(size_in_bytes, kTaggedSize), V8_Fatal, c"IsAligned(size_in_bytes, kTaggedSize)");
-        let size_in_words = size_in_bytes >> kTaggedSizeLog2;
-        let _cmp = CmpLEImpl_u32_i32(size_in_words as u32, kMaxUInt8);
-        rt::check!(_cmp, V8_Fatal, c"static_cast<unsigned>(size_in_words) <= kMaxUInt8");
+    pub unsafe fn instance_size_in_words_from_bytes(size_in_bytes: i32) -> i32 {
+        check!(is_aligned_i32_i32(size_in_bytes, TAGGED_SIZE), c"IsAligned(size_in_bytes, kTaggedSize)");
+        let size_in_words = size_in_bytes >> TAGGED_SIZE_LOG2;
+        let _cmp = cmp_le_impl_u32_2(size_in_words as u32, MAX_UINT8);
+        rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(size_in_words) <= kMaxUInt8");
         size_in_words
     }
 
     /// Instance size.
-    /// Size in bytes or kVariableSizeSentinel if instances do not have
+    /// Size in bytes or VARIABLE_SIZE_SENTINEL if instances do not have
     /// a fixed size.
     #[inline]
     pub unsafe fn set_instance_size(this: *mut Self, size_in_bytes: i32) {
-        Self::set_instance_size_in_words(this, Self::InstanceSizeInWordsFromBytes(size_in_bytes));
+        Self::set_instance_size_in_words(this, Self::instance_size_in_words_from_bytes(size_in_bytes));
     }
 
     #[inline]
-    pub unsafe fn set_instance_size_ReleaseStoreTag(this: *mut Self, size_in_bytes: i32, tag: ReleaseStoreTag) {
-        Self::set_instance_size_in_words_ReleaseStoreTag(this, Self::InstanceSizeInWordsFromBytes(size_in_bytes), tag);
+    pub unsafe fn set_instance_size_with_tag(this: *mut Self, size_in_bytes: i32, tag: ReleaseStoreTag) {
+        Self::set_instance_size_in_words_with_release_store_tag(
+            this,
+            Self::instance_size_in_words_from_bytes(size_in_bytes),
+            tag,
+        );
     }
 
     /// [inobject_properties_start_or_constructor_function_index]:
@@ -930,9 +1529,9 @@ impl Map {
     pub unsafe fn inobject_properties_start_or_constructor_function_index(this: *const Self) -> u8 {
         // TODO(solanes, v8:7790, v8:11353): Make this and the setter non-atomic
         // when TSAN sees the map's store synchronization.
-        <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).inobject_properties_start_or_constructor_function_index_.base.base,
-            memory_order_relaxed,
+        AtomicBaseWaitState::load(
+            &raw const (*this).inobject_properties_start_or_constructor_function_index.base.base,
+            MEMORY_ORDER_RELAXED,
         )
     }
 
@@ -941,44 +1540,44 @@ impl Map {
     /// JSObject maps, or the constructor function index in case of primitive maps.
     #[inline]
     pub unsafe fn set_inobject_properties_start_or_constructor_function_index(this: *mut Self, value: u8) {
-        <__Cr___atomic_base_65f19<u8>>::store(
-            &raw mut (*this).inobject_properties_start_or_constructor_function_index_.base.base,
+        AtomicBaseWaitState::store(
+            &raw mut (*this).inobject_properties_start_or_constructor_function_index.base.base,
             value,
-            memory_order_relaxed,
+            MEMORY_ORDER_RELAXED,
         );
     }
 
     /// Get/set the in-object property area start offset in words in the object.
     #[inline]
-    pub unsafe fn GetInObjectPropertiesStartInWords(this: *const Self) -> u8 {
+    pub unsafe fn get_in_object_properties_start_in_words(this: *const Self) -> u8 {
         Self::inobject_properties_start_or_constructor_function_index(this)
     }
 
     #[inline]
-    pub unsafe fn SetInObjectPropertiesStartInWords(this: *mut Self, value: u8) {
-        rt::check!(IsJSObjectMap(<internal_Tagged_c3d49<Self>>::new_T(this)), V8_Fatal, c"IsJSObjectMap(this)");
+    pub unsafe fn set_in_object_properties_start_in_words(this: *mut Self, value: u8) {
+        check!(is_js_object_map(<Tagged<Self>>::from_ptr(this)), c"IsJSObjectMap(this)");
         Self::set_inobject_properties_start_or_constructor_function_index(this, value);
     }
 
     #[inline]
-    pub unsafe fn SetInObjectPropertiesStartInWords_i32(this: *mut Self, value: i32) {
-        Self::SetInObjectPropertiesStartInWords(this, checked_cast_u8_CheckOnFailure_i32(value));
+    pub unsafe fn set_in_object_properties_start_in_words_i32(this: *mut Self, value: i32) {
+        Self::set_in_object_properties_start_in_words(this, checked_cast_u8_i32(value));
     }
 
     #[inline]
-    pub unsafe fn HasOutOfObjectProperties(this: *const Self) -> bool {
-        let ret_ = Self::used_or_unused_instance_size_in_words(this) < JSObject::kFieldsAdded;
+    pub unsafe fn has_out_of_object_properties(this: *const Self) -> bool {
+        let ret_ = Self::used_or_unused_instance_size_in_words(this) < JSObject::FIELDS_ADDED;
         ret_
     }
 
     /// Count of properties allocated in the object (JSObject only).
     #[inline]
-    pub unsafe fn GetInObjectProperties(this: *const Self) -> i32 {
-        Self::instance_size_in_words(this).wrapping_sub(Self::GetInObjectPropertiesStartInWords(this) as i32)
+    pub unsafe fn get_in_object_properties(this: *const Self) -> i32 {
+        Self::instance_size_in_words(this).wrapping_sub(Self::get_in_object_properties_start_in_words(this) as i32)
     }
 
     #[inline]
-    pub unsafe fn GetConstructorFunctionIndex(this: *const Self) -> i32 {
+    pub unsafe fn get_constructor_function_index(this: *const Self) -> i32 {
         // We allow WasmNull here so builtins can produce error messages when
         // called from Wasm, without having to special-case WasmNull at every
         // caller of such a builtin.
@@ -986,40 +1585,40 @@ impl Map {
     }
 
     #[inline]
-    pub unsafe fn SetConstructorFunctionIndex(this: *mut Self, value: i32) {
-        rt::check!(IsPrimitiveMap(<internal_Tagged_c3d49<Self>>::new_T(this)), V8_Fatal, c"IsPrimitiveMap(this)");
+    pub unsafe fn set_constructor_function_index(this: *mut Self, value: i32) {
+        check!(is_primitive_map(<Tagged<Self>>::from_ptr(this)), c"IsPrimitiveMap(this)");
         Self::set_inobject_properties_start_or_constructor_function_index(this, value as u8);
     }
 
     #[inline]
-    pub unsafe fn GetInObjectPropertyOffset(this: *const Self, index: i32) -> i32 {
-        (Self::GetInObjectPropertiesStartInWords(this) as i32).wrapping_add(index).wrapping_mul(kTaggedSize)
+    pub unsafe fn get_in_object_property_offset(this: *const Self, index: i32) -> i32 {
+        (Self::get_in_object_properties_start_in_words(this) as i32).wrapping_add(index).wrapping_mul(TAGGED_SIZE)
     }
 
     #[inline]
     pub unsafe fn set_instance_type(this: *mut Self, value: InstanceType) {
-        __atomic_base_u16_0::store(&raw mut (*this).instance_type_.base.base, value, memory_order_relaxed);
+        AtomicBaseU16::store(&raw mut (*this).instance_type.base.base, value, MEMORY_ORDER_RELAXED);
     }
 
     /// Size of this map object.
     #[inline]
-    pub unsafe fn AllocatedSize(this: *const Self) -> i32 {
+    pub unsafe fn allocated_size(this: *const Self) -> i32 {
         if Self::is_extended_map(this) {
             // This is an extended map, figure out its size from the extended map kind.
-            let self_ = UncheckedCast_543::<Self, ExtendedMap>(this);
-            return ExtendedMap::map_size(self_.op_arrow());
+            let self_ = unchecked_cast_ptr::<Self, ExtendedMap, Tagged<Self>>(this);
+            return ExtendedMap::map_size(self_.arrow());
         }
         // This is either a meta map or a regular map. Currently they have the same
         // size.
-        Self::kSize
+        Self::SIZE
     }
 
     /// Tells how many unused property fields (in-object or out-of object) are
     /// available in the instance (only used for JSObject in fast mode).
     #[inline]
-    pub unsafe fn UnusedPropertyFields(this: *const Self) -> i32 {
+    pub unsafe fn unused_property_fields(this: *const Self) -> i32 {
         let value = Self::used_or_unused_instance_size_in_words(this);
-        let unused: i32 = if value >= JSObject::kFieldsAdded {
+        let unused: i32 = if value >= JSObject::FIELDS_ADDED {
             Self::instance_size_in_words(this).wrapping_sub(value)
         } else {
             // For out of object properties "used_or_unused_instance_size_in_words"
@@ -1031,12 +1630,12 @@ impl Map {
 
     /// Tells how many unused in-object property words are present.
     #[inline]
-    pub unsafe fn UnusedInObjectProperties(this: *const Self) -> i32 {
-        // Like Map::UnusedPropertyFields(), but returns 0 for out of object
+    pub unsafe fn unused_in_object_properties(this: *const Self) -> i32 {
+        // Like Map::unused_property_fields(), but returns 0 for out of object
         // properties.
 
         let value = Self::used_or_unused_instance_size_in_words(this);
-        if value >= JSObject::kFieldsAdded {
+        if value >= JSObject::FIELDS_ADDED {
             return Self::instance_size_in_words(this).wrapping_sub(value);
         }
         0
@@ -1044,42 +1643,42 @@ impl Map {
 
     /// This byte encodes either the instance size without the in-object slack or
     /// the slack size in properties backing store.
-    /// Let H be JSObject::kHeaderSize / kTaggedSize.
+    /// Let H be JSObject::HEADER_SIZE / TAGGED_SIZE.
     /// If value >= H then:
     ///     - all field properties are stored in the object.
     ///     - there is no property array.
-    ///     - value * kTaggedSize is the actual object size without the slack.
+    ///     - value * TAGGED_SIZE is the actual object size without the slack.
     /// Otherwise:
     ///     - there is no slack in the object.
     ///     - the property array has value slack slots.
-    /// Note that this encoding requires that H = JSObject::kFieldsAdded.
+    /// Note that this encoding requires that H = JSObject::FIELDS_ADDED.
     #[inline]
     pub unsafe fn used_or_unused_instance_size_in_words(this: *const Self) -> i32 {
-        <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).used_or_unused_instance_size_in_words_.base.base,
-            memory_order_relaxed,
+        AtomicBaseWaitState::load(
+            &raw const (*this).used_or_unused_instance_size_in_words.base.base,
+            MEMORY_ORDER_RELAXED,
         ) as i32
     }
 
     /// This byte encodes either the instance size without the in-object slack or
     /// the slack size in properties backing store.
-    /// Let H be JSObject::kHeaderSize / kTaggedSize.
+    /// Let H be JSObject::HEADER_SIZE / TAGGED_SIZE.
     /// If value >= H then:
     ///     - all field properties are stored in the object.
     ///     - there is no property array.
-    ///     - value * kTaggedSize is the actual object size without the slack.
+    ///     - value * TAGGED_SIZE is the actual object size without the slack.
     /// Otherwise:
     ///     - there is no slack in the object.
     ///     - the property array has value slack slots.
-    /// Note that this encoding requires that H = JSObject::kFieldsAdded.
+    /// Note that this encoding requires that H = JSObject::FIELDS_ADDED.
     #[inline]
     pub unsafe fn set_used_or_unused_instance_size_in_words(this: *mut Self, value: i32) {
-        let _cmp = CmpLEImpl_u32_i32(value as u32, 255);
-        rt::check!(_cmp, V8_Fatal, c"static_cast<unsigned>(value) <= 255");
-        <__Cr___atomic_base_65f19<u8>>::store(
-            &raw mut (*this).used_or_unused_instance_size_in_words_.base.base,
+        let _cmp = cmp_le_impl_u32_2(value as u32, 255);
+        rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(value) <= 255");
+        AtomicBaseWaitState::store(
+            &raw mut (*this).used_or_unused_instance_size_in_words.base.base,
             value as u8,
-            memory_order_relaxed,
+            MEMORY_ORDER_RELAXED,
         );
     }
 
@@ -1087,108 +1686,95 @@ impl Map {
     /// (only used for JSObject in fast mode, for the other kinds of objects it
     /// is equal to the instance size).
     #[inline]
-    pub unsafe fn UsedInstanceSize(this: *const Self) -> i32 {
+    pub unsafe fn used_instance_size(this: *const Self) -> i32 {
         let words = Self::used_or_unused_instance_size_in_words(this);
-        if words < JSObject::kFieldsAdded {
+        if words < JSObject::FIELDS_ADDED {
             // All in-object properties are used and the words is tracking the slack
             // in the property array.
             return Self::instance_size(this);
         }
-        words.wrapping_mul(kTaggedSize)
+        words.wrapping_mul(TAGGED_SIZE)
     }
 
     /// Updates the counters tracking unused fields in the object.
     #[inline]
-    pub unsafe fn SetInObjectUnusedPropertyFields(this: *mut Self, value: i32) {
-        const { assert!(JSObject::kFieldsAdded == JSObject::kHeaderSize / kTaggedSize) };
-        if !IsJSObjectMap(<internal_Tagged_c3d49<Self>>::new_T(this)) {
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, value);
-            rt::check!(_cmp, V8_Fatal, c"0 == value");
+    pub unsafe fn set_in_object_unused_property_fields(this: *mut Self, value: i32) {
+        const { assert!(JSObject::FIELDS_ADDED == JSObject::HEADER_SIZE / TAGGED_SIZE) };
+        if !is_js_object_map(<Tagged<Self>>::from_ptr(this)) {
+            check_eq!(0, value, c"0 == value");
             Self::set_used_or_unused_instance_size_in_words(this, 0);
             return;
         }
-        let _cmp = CmpLEImpl_i32_i32(0, value);
-        rt::check!(_cmp, V8_Fatal, c"0 <= value");
-        let used_inobject_properties = Self::GetInObjectProperties(this).wrapping_sub(value);
+        check_le_2!(0, value, c"0 <= value");
+        let used_inobject_properties = Self::get_in_object_properties(this).wrapping_sub(value);
         Self::set_used_or_unused_instance_size_in_words(
             this,
-            Self::GetInObjectPropertyOffset(this, used_inobject_properties) / kTaggedSize,
+            Self::get_in_object_property_offset(this, used_inobject_properties) / TAGGED_SIZE,
         );
     }
 
     /// Updates the counters tracking unused fields in the property array.
     #[inline]
-    pub unsafe fn SetOutOfObjectUnusedPropertyFields(this: *mut Self, value: i32) {
-        const { assert!(JSObject::kFieldsAdded == JSObject::kHeaderSize / kTaggedSize) };
-        let _cmp = CmpLTImpl_u32_i32(value as u32, JSObject::kFieldsAdded);
-        rt::check!(_cmp, V8_Fatal, c"static_cast<unsigned>(value) < JSObject::kFieldsAdded");
+    pub unsafe fn set_out_of_object_unused_property_fields(this: *mut Self, value: i32) {
+        const { assert!(JSObject::FIELDS_ADDED == JSObject::HEADER_SIZE / TAGGED_SIZE) };
+        let _cmp = cmp_lt_impl_lhs::<u32>(value as u32, JSObject::FIELDS_ADDED);
+        rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(value) < JSObject::kFieldsAdded");
         // For out of object properties "used_instance_size_in_words" byte encodes
         // the slack in the property array.
         Self::set_used_or_unused_instance_size_in_words(this, value);
     }
 
     #[inline]
-    pub unsafe fn CopyUnusedPropertyFields(this: *mut Self, map: internal_Tagged_c3d49<Self>) {
-        Self::set_used_or_unused_instance_size_in_words(
-            this,
-            Self::used_or_unused_instance_size_in_words(map.op_arrow()),
-        );
+    pub unsafe fn copy_unused_property_fields(this: *mut Self, map: Tagged<Self>) {
+        Self::set_used_or_unused_instance_size_in_words(this, Self::used_or_unused_instance_size_in_words(map.arrow()));
     }
 
     #[inline]
-    pub unsafe fn AccountAddedPropertyField(this: *mut Self) {
+    pub unsafe fn account_added_property_field(this: *mut Self) {
         // Update used instance size and unused property fields number.
-        const { assert!(JSObject::kFieldsAdded == JSObject::kHeaderSize / kTaggedSize) };
+        const { assert!(JSObject::FIELDS_ADDED == JSObject::HEADER_SIZE / TAGGED_SIZE) };
         let value = Self::used_or_unused_instance_size_in_words(this);
-        if value >= JSObject::kFieldsAdded {
+        if value >= JSObject::FIELDS_ADDED {
             if value == Self::instance_size_in_words(this) {
-                Self::AccountAddedOutOfObjectPropertyField(this, 0);
+                Self::account_added_out_of_object_property_field(this, 0);
             } else {
                 // The property is added in-object, so simply increment the counter.
                 Self::set_used_or_unused_instance_size_in_words(this, value.wrapping_add(1));
             }
         } else {
-            Self::AccountAddedOutOfObjectPropertyField(this, value);
+            Self::account_added_out_of_object_property_field(this, value);
         }
     }
 
     #[inline]
-    pub unsafe fn AccountAddedOutOfObjectPropertyField(this: *mut Self, mut unused_in_property_array: i32) {
+    pub unsafe fn account_added_out_of_object_property_field(this: *mut Self, mut unused_in_property_array: i32) {
         unused_in_property_array = unused_in_property_array.wrapping_sub(1);
         if unused_in_property_array < 0 {
-            unused_in_property_array += JSObject::kFieldsAdded;
+            unused_in_property_array += JSObject::FIELDS_ADDED;
         }
-        let _cmp = CmpLTImpl_u32_i32(unused_in_property_array as u32, JSObject::kFieldsAdded);
-        rt::check!(_cmp, V8_Fatal, c"static_cast<unsigned>(unused_in_property_array) < JSObject::kFieldsAdded");
+        let _cmp = cmp_lt_impl_lhs::<u32>(unused_in_property_array as u32, JSObject::FIELDS_ADDED);
+        rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(unused_in_property_array) < JSObject::kFieldsAdded");
         Self::set_used_or_unused_instance_size_in_words(this, unused_in_property_array);
     }
 
     /// Maps for Wasm objects can use certain fields for other purposes.
     #[inline]
-    pub unsafe fn WasmByte1(this: *const Self) -> u8 {
+    pub unsafe fn wasm_byte1(this: *const Self) -> u8 {
         Self::inobject_properties_start_or_constructor_function_index(this)
     }
 
     #[inline]
-    pub unsafe fn WasmByte2(this: *const Self) -> u8 { Self::used_or_unused_instance_size_in_words(this) as u8 }
+    pub unsafe fn wasm_byte2(this: *const Self) -> u8 { Self::used_or_unused_instance_size_in_words(this) as u8 }
 
     #[inline]
-    pub unsafe fn SetWasmByte1(this: *mut Self, value: u8) {
-        rt::check!(
-            IsAnyWasmObjectMap(<internal_Tagged_c3d49<Self>>::new_T(this)),
-            V8_Fatal,
-            c"IsAnyWasmObjectMap(this)"
-        );
+    pub unsafe fn set_wasm_byte1(this: *mut Self, value: u8) {
+        check!(is_any_wasm_object_map(<Tagged<Self>>::from_ptr(this)), c"IsAnyWasmObjectMap(this)");
         Self::set_inobject_properties_start_or_constructor_function_index(this, value);
     }
 
     #[inline]
-    pub unsafe fn SetWasmByte2(this: *mut Self, value: u8) {
-        rt::check!(
-            IsAnyWasmObjectMap(<internal_Tagged_c3d49<Self>>::new_T(this)),
-            V8_Fatal,
-            c"IsAnyWasmObjectMap(this)"
-        );
+    pub unsafe fn set_wasm_byte2(this: *mut Self, value: u8) {
+        check!(is_any_wasm_object_map(<Tagged<Self>>::from_ptr(this)), c"IsAnyWasmObjectMap(this)");
         Self::set_used_or_unused_instance_size_in_words(this, value as i32);
     }
 
@@ -1199,7 +1785,7 @@ impl Map {
     /// non-atomically. This is done to have wider TSAN coverage on the cases where
     /// it's possible.
     #[inline]
-    pub unsafe fn bit_field(this: *const Self) -> Map_Bits1 {
+    pub unsafe fn bit_field(this: *const Self) -> MapBits1 {
         // TODO(solanes, v8:7790, v8:11353): Make this non-atomic when TSAN sees the
         // map's store synchronization.
         Self::relaxed_bit_field(this)
@@ -1212,7 +1798,7 @@ impl Map {
     /// non-atomically. This is done to have wider TSAN coverage on the cases where
     /// it's possible.
     #[inline]
-    pub unsafe fn set_bit_field(this: *mut Self, value: Map_Bits1) {
+    pub unsafe fn set_bit_field(this: *mut Self, value: MapBits1) {
         // TODO(solanes, v8:7790, v8:11353): Make this non-atomic when TSAN sees the
         // map's store synchronization.
         Self::set_relaxed_bit_field(this, value);
@@ -1220,30 +1806,27 @@ impl Map {
 
     /// Atomic accessors, used for allowlisting legitimate concurrent accesses.
     #[inline]
-    pub unsafe fn relaxed_bit_field(this: *const Self) -> Map_Bits1 {
-        __atomic_base_Bits1_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).bit_field_.base,
-            memory_order_relaxed,
-        )
+    pub unsafe fn relaxed_bit_field(this: *const Self) -> MapBits1 {
+        AtomicBaseMapBits1::load(&raw const (*this).bit_field.base, MEMORY_ORDER_RELAXED)
     }
 
     /// Atomic accessors, used for allowlisting legitimate concurrent accesses.
     #[inline]
-    pub unsafe fn set_relaxed_bit_field(this: *mut Self, value: Map_Bits1) {
-        __atomic_base_Bits1_0::store(&raw mut (*this).bit_field_.base, value, memory_order_relaxed);
+    pub unsafe fn set_relaxed_bit_field(this: *mut Self, value: MapBits1) {
+        AtomicBaseMapBits1::store(&raw mut (*this).bit_field.base, value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
-    pub unsafe fn bit_field2(this: *const Self) -> Map_Bits2 { (*this).bit_field2_ }
+    pub unsafe fn bit_field2(this: *const Self) -> MapBits2 { (*this).bit_field2 }
 
     #[inline]
-    pub unsafe fn set_bit_field2(this: *mut Self, value: Map_Bits2) { (*this).bit_field2_ = value; }
+    pub unsafe fn set_bit_field2(this: *mut Self, value: MapBits2) { (*this).bit_field2 = value; }
 
     /// {bit_field3} calls the relaxed accessors if concurrent marking is on, or
     /// performs the read/write non-atomically if it's off. This is done to have
     /// wider TSAN coverage on the cases where it's possible.
     #[inline]
-    pub unsafe fn bit_field3(this: *const Self) -> Map_Bits3 {
+    pub unsafe fn bit_field3(this: *const Self) -> MapBits3 {
         // TODO(solanes, v8:7790, v8:11353): Make this and the setter non-atomic
         // when TSAN sees the map's store synchronization.
         Self::relaxed_bit_field3(this)
@@ -1253,36 +1836,30 @@ impl Map {
     /// performs the read/write non-atomically if it's off. This is done to have
     /// wider TSAN coverage on the cases where it's possible.
     #[inline]
-    pub unsafe fn set_bit_field3(this: *mut Self, value: Map_Bits3) {
+    pub unsafe fn set_bit_field3(this: *mut Self, value: MapBits3) {
         // TODO(solanes, v8:7790, v8:11353): Make this non-atomic when TSAN sees the
         // map's store synchronization.
         Self::set_relaxed_bit_field3(this, value);
     }
 
     #[inline]
-    pub unsafe fn relaxed_bit_field3(this: *const Self) -> Map_Bits3 {
-        __atomic_base_Bits3_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).bit_field3_.base,
-            memory_order_relaxed,
-        )
+    pub unsafe fn relaxed_bit_field3(this: *const Self) -> MapBits3 {
+        AtomicBaseMapBits3::load(&raw const (*this).bit_field3.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
-    pub unsafe fn set_relaxed_bit_field3(this: *mut Self, value: Map_Bits3) {
-        __atomic_base_Bits3_0::store(&raw mut (*this).bit_field3_.base, value, memory_order_relaxed);
+    pub unsafe fn set_relaxed_bit_field3(this: *mut Self, value: MapBits3) {
+        AtomicBaseMapBits3::store(&raw mut (*this).bit_field3.base, value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
-    pub unsafe fn release_acquire_bit_field3(this: *const Self) -> Map_Bits3 {
-        __atomic_base_Bits3_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).bit_field3_.base,
-            memory_order_acquire,
-        )
+    pub unsafe fn release_acquire_bit_field3(this: *const Self) -> MapBits3 {
+        AtomicBaseMapBits3::load(&raw const (*this).bit_field3.base, MEMORY_ORDER_ACQUIRE)
     }
 
     #[inline]
-    pub unsafe fn set_release_acquire_bit_field3(this: *mut Self, value: Map_Bits3) {
-        __atomic_base_Bits3_0::store(&raw mut (*this).bit_field3_.base, value, memory_order_release);
+    pub unsafe fn set_release_acquire_bit_field3(this: *mut Self, value: MapBits3) {
+        AtomicBaseMapBits3::store(&raw mut (*this).bit_field3.base, value, MEMORY_ORDER_RELEASE);
     }
 
     #[inline]
@@ -1296,49 +1873,74 @@ impl Map {
             return false;
         }
         PrototypeInfo::should_be_fast_map(
-            internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_4234, PrototypeInfo>(
-                Self::prototype_info(this),
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
+            cast::<
+                TaggedUnion<UnionPrototypeInfoSmi, TaggedObject>,
+                Tagged<PrototypeInfo>,
+                PrototypeInfo,
+                UnionPrototypeInfoSmi,
+            >(Self::prototype_info(this))
+            .arrow(),
         )
     }
 
     #[inline]
-    pub unsafe fn has_prototype_info(this: *const Self) -> bool { IsPrototypeInfo(Self::prototype_info(this).base) }
+    pub unsafe fn has_prototype_info(this: *const Self) -> bool { is_prototype_info(Self::prototype_info(this).base) }
 
     #[inline]
-    pub unsafe fn TryGetPrototypeInfo(this: *const Self, result: *mut internal_Tagged_c3d49<PrototypeInfo>) -> bool {
+    pub unsafe fn try_get_prototype_info(this: *const Self, result: *mut Tagged<PrototypeInfo>) -> bool {
         let maybe_proto_info = Self::prototype_info(this).base;
-        if !IsPrototypeInfo(maybe_proto_info) {
+        if !is_prototype_info(maybe_proto_info) {
             return false;
         }
-        *result = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PrototypeInfo>(
-            maybe_proto_info,
-            SourceLocation::CurrentIfDebug(),
-        );
+        *result = cast::<TaggedObject, Tagged<PrototypeInfo>, PrototypeInfo, Object>(maybe_proto_info);
         true
     }
 
     #[inline]
-    pub unsafe fn TryGetPrototypeSharedClosureInfo(
+    pub unsafe fn try_get_prototype_shared_closure_info(
         this: *const Self,
-        result: *mut internal_Tagged_c3d49<PrototypeSharedClosureInfo>,
+        result: *mut Tagged<PrototypeSharedClosureInfo>,
     ) -> bool {
         if !Self::is_prototype_map(this) {
             return false;
         }
-        let mut proto_info = <internal_Tagged_c3d49<PrototypeInfo>>::new();
-        if Self::TryGetPrototypeInfo(this, &raw mut proto_info) {
-            let maybe_proto_shared_closure_info = Tagged_Object::new_TaggedImpl_1_usize(
-                PrototypeInfo::prototype_shared_closure_info(proto_info.op_arrow()).base.base,
+        let mut proto_info = <Tagged<PrototypeInfo>>::new();
+        if Self::try_get_prototype_info(this, &raw mut proto_info) {
+            let maybe_proto_shared_closure_info = TaggedObject::from_tagged_impl(
+                PrototypeInfo::prototype_shared_closure_info(proto_info.arrow()).base.base,
             );
-            if TryCast_2ccd(maybe_proto_shared_closure_info, result) {
+            if try_cast::<
+                TaggedObject,
+                Tagged<PrototypeSharedClosureInfo>,
+                PrototypeSharedClosureInfo,
+                Object,
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                false,
+            >(maybe_proto_shared_closure_info, result)
+            {
                 return true;
             }
         } else {
             let maybe_proto_shared_closure_info = Self::prototype_info(this).base;
-            if TryCast_2ccd(maybe_proto_shared_closure_info, result) {
+            if try_cast::<
+                TaggedObject,
+                Tagged<PrototypeSharedClosureInfo>,
+                PrototypeSharedClosureInfo,
+                Object,
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                false,
+            >(maybe_proto_shared_closure_info, result)
+            {
                 return true;
             }
         }
@@ -1346,61 +1948,57 @@ impl Map {
     }
 
     #[inline]
-    pub unsafe fn SetPrototypeSharedClosureInfo(
+    pub unsafe fn set_prototype_shared_closure_info(
         this: *mut Self,
-        closure_infos: internal_Tagged_c3d49<PrototypeSharedClosureInfo>,
+        closure_infos: Tagged<PrototypeSharedClosureInfo>,
     ) {
-        let mut proto_info = <internal_Tagged_c3d49<PrototypeInfo>>::new();
-        if Self::TryGetPrototypeInfo(this, &raw mut proto_info) {
+        let mut proto_info = <Tagged<PrototypeInfo>>::new();
+        if Self::try_get_prototype_info(this, &raw mut proto_info) {
             PrototypeInfo::set_prototype_shared_closure_info(
-                proto_info.op_arrow(),
-                Tagged_faf3::internal_new_T_674_418ab::<PrototypeSharedClosureInfo>(closure_infos),
-                UPDATE_WRITE_BARRIER,
+                proto_info.arrow(),
+                TaggedPrototypeSharedClosureInfo::from_tagged::<PrototypeSharedClosureInfo>(closure_infos),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
             Self::set_prototype_info(
                 this,
-                internal_Tagged_351e1::<Union_Smi_4234, Tagged_Object>::internal_new_T_674_97d97::<
-                    PrototypeSharedClosureInfo,
-                >(closure_infos),
-                kReleaseStore,
-                UPDATE_WRITE_BARRIER,
+                TaggedUnion::<UnionPrototypeInfoSmi, TaggedObject>::from_tagged::<PrototypeSharedClosureInfo>(
+                    closure_infos,
+                ),
+                RELEASE_STORE,
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
     }
 
     #[inline]
-    pub unsafe fn TryGetValidityCellHolderMap(
-        map: internal_Tagged_c3d49<Self>,
+    pub unsafe fn try_get_validity_cell_holder_map(
+        map: Tagged<Self>,
         isolate: *mut Isolate,
-        out_validity_cell_holder_map: *mut internal_Tagged_c3d49<Self>,
+        out_validity_cell_holder_map: *mut Tagged<Self>,
     ) -> bool {
-        if Self::is_prototype_map(map.op_arrow()) {
+        if Self::is_prototype_map(map.arrow()) {
             // For prototype maps we can use their validity cell for guarding changes.
             *out_validity_cell_holder_map = map;
             return true;
         }
         // For non-prototype maps we use prototype's map's validity cell.
-        let maybe_prototype = Tagged_Object::new_TaggedImpl_1_usize(
-            Self::prototype(Self::GetPrototypeChainRootMap(map.op_arrow(), isolate).op_arrow()).base.base,
+        let maybe_prototype = TaggedObject::from_tagged_impl(
+            Self::prototype(Self::get_prototype_chain_root_map(map.arrow(), isolate).arrow()).base.base,
         );
-        if !IsAnyObjectThatCanBeTrackedAsPrototype(maybe_prototype) {
+        if !is_any_object_that_can_be_tracked_as_prototype(maybe_prototype) {
             return false;
         }
-        *out_validity_cell_holder_map = HeapObject::map(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSReceiver>(
-                maybe_prototype,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow() as *const HeapObject,
-        );
+        *out_validity_cell_holder_map =
+            HeapObject::map(cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(maybe_prototype).arrow()
+                as *const HeapObject);
         true
     }
 
     #[inline]
     pub unsafe fn set_elements_kind(this: *mut Self, elements_kind: ElementsKind) {
-        let _cmp = CmpLTImpl_i32_i32(elements_kind as i32, kElementsKindCount);
-        rt::check!(_cmp, V8_Fatal, c"static_cast<int>(elements_kind) < kElementsKindCount");
+        let _cmp = cmp_lt_impl(elements_kind as i32, ELEMENTS_KIND_COUNT);
+        rt::check!(_cmp, v8_fatal, c"static_cast<int>(elements_kind) < kElementsKindCount");
         Self::set_bit_field2(this, Self::bit_field2(this).with_elements_kind(elements_kind));
     }
 
@@ -1408,58 +2006,58 @@ impl Map {
     pub unsafe fn elements_kind(this: *const Self) -> ElementsKind { Self::bit_field2(this).elements_kind() }
 
     #[inline]
-    pub unsafe fn has_fast_elements(this: *const Self) -> bool { IsFastElementsKind(Self::elements_kind(this)) }
+    pub unsafe fn has_fast_elements(this: *const Self) -> bool { is_fast_elements_kind(Self::elements_kind(this)) }
 
     #[inline]
     pub unsafe fn has_fast_packed_elements(this: *const Self) -> bool {
-        IsFastPackedElementsKind(Self::elements_kind(this))
+        is_fast_packed_elements_kind(Self::elements_kind(this))
     }
 
     #[inline]
     pub unsafe fn has_sloppy_arguments_elements(this: *const Self) -> bool {
-        IsSloppyArgumentsElementsKind(Self::elements_kind(this))
+        is_sloppy_arguments_elements_kind(Self::elements_kind(this))
     }
 
     #[inline]
     pub unsafe fn has_fast_string_wrapper_elements(this: *const Self) -> bool {
-        Self::elements_kind(this) == FAST_STRING_WRAPPER_ELEMENTS
+        matches!(Self::elements_kind(this), ElementsKind::FAST_STRING_WRAPPER_ELEMENTS)
     }
 
     #[inline]
     pub unsafe fn has_typed_array_or_rab_gsab_typed_array_elements(this: *const Self) -> bool {
-        IsTypedArrayOrRabGsabTypedArrayElementsKind(Self::elements_kind(this))
+        is_typed_array_or_rab_gsab_typed_array_elements_kind(Self::elements_kind(this))
     }
 
     #[inline]
     pub unsafe fn has_any_typed_array_or_wasm_array_elements(this: *const Self) -> bool {
         let kind = Self::elements_kind(this);
         // V8_ENABLE_WEBASSEMBLY
-        IsTypedArrayOrRabGsabTypedArrayElementsKind(kind) || IsWasmArrayElementsKind(kind)
+        is_typed_array_or_rab_gsab_typed_array_elements_kind(kind) || is_wasm_array_elements_kind(kind)
     }
 
     #[inline]
     pub unsafe fn has_dictionary_elements(this: *const Self) -> bool {
-        IsDictionaryElementsKind(Self::elements_kind(this))
+        is_dictionary_elements_kind(Self::elements_kind(this))
     }
 
     #[inline]
     pub unsafe fn has_any_nonextensible_elements(this: *const Self) -> bool {
-        IsAnyNonextensibleElementsKind(Self::elements_kind(this))
+        is_any_nonextensible_elements_kind(Self::elements_kind(this))
     }
 
     #[inline]
     pub unsafe fn has_nonextensible_elements(this: *const Self) -> bool {
-        IsNonextensibleElementsKind(Self::elements_kind(this))
+        is_nonextensible_elements_kind(Self::elements_kind(this))
     }
 
     #[inline]
-    pub unsafe fn has_sealed_elements(this: *const Self) -> bool { IsSealedElementsKind(Self::elements_kind(this)) }
+    pub unsafe fn has_sealed_elements(this: *const Self) -> bool { is_sealed_elements_kind(Self::elements_kind(this)) }
 
     #[inline]
-    pub unsafe fn has_frozen_elements(this: *const Self) -> bool { IsFrozenElementsKind(Self::elements_kind(this)) }
+    pub unsafe fn has_frozen_elements(this: *const Self) -> bool { is_frozen_elements_kind(Self::elements_kind(this)) }
 
     /// Tells whether the map is used for JSObjects in dictionary mode (ie
-    /// normalized objects, ie objects for which HasFastProperties returns false).
+    /// normalized objects, ie objects for which has_fast_properties returns false).
     /// A map can never be used for both dictionary mode and fast mode JSObjects.
     /// False by default and for HeapObjects that are not JSObjects.
     #[inline]
@@ -1468,7 +2066,7 @@ impl Map {
     }
 
     /// Tells whether the map is used for JSObjects in dictionary mode (ie
-    /// normalized objects, ie objects for which HasFastProperties returns false).
+    /// normalized objects, ie objects for which has_fast_properties returns false).
     /// A map can never be used for both dictionary mode and fast mode JSObjects.
     /// False by default and for HeapObjects that are not JSObjects.
     #[inline]
@@ -1483,23 +2081,25 @@ impl Map {
     pub unsafe fn is_stable(this: *const Self) -> bool { !Self::release_acquire_bit_field3(this).is_unstable() }
 
     #[inline]
-    pub unsafe fn CanBeDeprecated(this: *const Self) -> bool {
-        let mut range_1 = Self::IterateOwnDescriptors(this);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let details = DescriptorArray::GetDetails(
-                Self::instance_descriptors_AcquireLoadTag(this, kAcquireLoad).op_arrow(),
+    pub unsafe fn can_be_deprecated(this: *const Self) -> bool {
+        let mut range = Self::iterate_own_descriptors(this);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            let i = InternalIndex::deref(&raw mut begin);
+            let details = DescriptorArray::get_details(
+                Self::instance_descriptors_with_acquire_load_tag(this, ACQUIRE_LOAD).arrow(),
                 i,
             );
-            if details.representation().MightCauseMapDeprecation() {
+            if details.representation().might_cause_map_deprecation() {
                 return true;
             }
-            if details.kind() == property_kind::kData && details.location() == property_location::kDescriptor {
+            if matches!(details.kind(), PropertyKind::Data)
+                && matches!(details.location(), PropertyLocation::Descriptor)
+            {
                 return true;
             }
-            InternalIndex::op_inc(&raw mut begin_1);
+            InternalIndex::inc(&raw mut begin);
         }
         false
     }
@@ -1508,124 +2108,126 @@ impl Map {
     /// This includes adding transitions to the leaf map or changing
     /// the descriptor array.
     #[inline]
-    pub unsafe fn NotifyLeafMapLayoutChange(this: *mut Self, isolate: *mut Isolate) {
+    pub unsafe fn notify_leaf_map_layout_change(this: *mut Self, isolate: *mut Isolate) {
         if Self::is_stable(this) {
             Self::mark_unstable(this);
-            DependentCode::DeoptimizeDependencyGroups_Map(
+            DependentCode::deoptimize_dependency_groups_tagged::<Self>(
                 isolate,
-                <internal_Tagged_c3d49<Self>>::new_T(this),
-                <Flags<u32>>::base_new_T_a7beb(DependentCode::kPrototypeCheckGroup),
+                <Tagged<Self>>::from_ptr(this),
+                FlagsFooEnum::from_flag(DependentCode::PROTOTYPE_CHECK_GROUP),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn CanTransition(this: *const Self) -> bool {
+    pub unsafe fn can_transition(this: *const Self) -> bool {
         // Only JSObject and subtypes have map transitions and back pointers.
         let type_ = Self::instance_type(this);
         // JSExternalObjects are non-extensible and thus the map is allocated in
         // read only sapce.
-        IsJSObject_InstanceType(type_) && !IsMaybeReadOnlyJSObject_InstanceType(type_)
+        is_js_object(type_) && !is_maybe_read_only_js_object(type_)
     }
 }
 
 #[inline]
-pub unsafe fn IsBooleanMap(map: internal_Tagged_c3d49<Map>) -> bool {
-    map.base.base.op_eq::<1>(GetReadOnlyRoots().boolean_map().base.base.base)
+pub unsafe fn is_boolean_map(map: Tagged<Map>) -> bool {
+    map.base.base.eq(get_read_only_roots().boolean_map().base.base.base)
 }
 
 #[inline]
-pub unsafe fn IsNullOrUndefinedMap(map: internal_Tagged_c3d49<Map>) -> bool {
-    let roots = GetReadOnlyRoots();
-    map.base.base.op_eq::<1>(roots.null_map().base.base.base)
-        || map.base.base.op_eq::<1>(roots.undefined_map().base.base.base)
+pub unsafe fn is_null_or_undefined_map(map: Tagged<Map>) -> bool {
+    let roots = get_read_only_roots();
+    map.base.base.eq(roots.null_map().base.base.base) || map.base.base.eq(roots.undefined_map().base.base.base)
 }
 
 #[inline]
-pub unsafe fn IsPrimitiveMap(map: internal_Tagged_c3d49<Map>) -> bool {
-    Map::instance_type(map.op_arrow()) <= instance_types::LAST_PRIMITIVE_HEAP_OBJECT_TYPE
+pub unsafe fn is_primitive_map(map: Tagged<Map>) -> bool {
+    Map::instance_type(map.arrow()) <= instance_types::LAST_PRIMITIVE_HEAP_OBJECT_TYPE
 }
 
 #[inline(always)]
-pub unsafe fn IsPrimitive(obj: Tagged_Object) -> bool {
-    if obj.base.internal_IsSmi_const_be119() {
+pub unsafe fn is_primitive(obj: TaggedObject) -> bool {
+    if obj.base.is_smi() {
         return true;
     }
-    IsPrimitiveMap(HeapObject::map(Cast_HeapObject_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow()))
+    is_primitive_map(HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj).arrow()))
 }
 
 impl Map {
     #[inline]
-    pub unsafe fn UpdateDescriptors(
+    pub unsafe fn update_descriptors(
         this: *mut Self,
-        descriptors: internal_Tagged_c3d49<DescriptorArray>,
+        descriptors: Tagged<DescriptorArray>,
         number_of_own_descriptors: i32,
     ) {
-        Self::SetInstanceDescriptors(this, descriptors, number_of_own_descriptors, UPDATE_WRITE_BARRIER);
-    }
-
-    #[inline]
-    pub unsafe fn InitializeDescriptors(this: *mut Self, descriptors: internal_Tagged_c3d49<DescriptorArray>) {
-        Self::SetInstanceDescriptors(
+        Self::set_instance_descriptors_i32(
             this,
             descriptors,
-            DescriptorArray::number_of_descriptors(descriptors.op_arrow()) as i32,
-            UPDATE_WRITE_BARRIER,
+            number_of_own_descriptors,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn AppendDescriptor(this: *mut Self, isolate: *mut Isolate, desc: *mut Descriptor) {
+    pub unsafe fn initialize_descriptors(this: *mut Self, descriptors: Tagged<DescriptorArray>) {
+        Self::set_instance_descriptors_i32(
+            this,
+            descriptors,
+            DescriptorArray::number_of_descriptors(descriptors.arrow()) as i32,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn append_descriptor(this: *mut Self, isolate: *mut Isolate, desc: *mut Descriptor) {
         let descriptors = Self::instance_descriptors(this);
-        let number_of_own_descriptors = Self::NumberOfOwnDescriptors(this);
+        let number_of_own_descriptors = Self::number_of_own_descriptors(this);
         // The following two operations need to happen before the marking write
         // barrier.
-        DescriptorArray::Append(descriptors.op_arrow(), desc);
-        Self::SetNumberOfOwnDescriptors(this, number_of_own_descriptors.wrapping_add(1));
+        DescriptorArray::append(descriptors.arrow(), desc);
+        Self::set_number_of_own_descriptors(this, number_of_own_descriptors.wrapping_add(1));
         // Properly mark the map if the {desc} is an "interesting symbol".
-        if Name::IsInteresting(Descriptor::GetKey(desc).op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate)
-        {
+        if Name::is_interesting(Descriptor::get_key(desc).arrow().arrow().arrow(), isolate) {
             Self::set_may_have_interesting_properties(this, true);
         }
-        let details = Descriptor::GetDetails(desc);
-        if details.location() == property_location::kField {
-            Self::AccountAddedPropertyField(this);
+        let details = Descriptor::get_details(desc);
+        if matches!(details.location(), PropertyLocation::Field) {
+            Self::account_added_property_field(this);
         }
     }
 
-    /// This is the replacement for IsMap() which avoids reading the instance type
+    /// This is the replacement for is_map() which avoids reading the instance type
     /// but compares the object's map against given meta_map, so it can be used
     /// concurrently without acquire load.
     #[inline(always)]
-    pub unsafe fn ConcurrentIsHeapObjectWithMap(object: Tagged_Object, meta_map: internal_Tagged_c3d49<Self>) -> bool {
-        if !HeapObject::IsHeapObject_Object(object) {
+    pub unsafe fn concurrent_is_heap_object_with_map(object: TaggedObject, meta_map: Tagged<Self>) -> bool {
+        if !HeapObject::is_heap_object_object(object) {
             return false;
         }
-        let heap_object = Cast_HeapObject_Object_Tagged(object, SourceLocation::CurrentIfDebug());
-        HeapObject::map(heap_object.op_arrow()).base.base.op_eq::<1>(meta_map.base.base)
+        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object);
+        HeapObject::map(heap_object.arrow()).base.base.eq(meta_map.base.base)
     }
 
     /// [back pointer]: points back to the parent map from which a transition
     /// leads to this map. The field overlaps with the constructor (see above).
     #[inline]
-    pub unsafe fn GetBackPointer(this: *const Self) -> Tagged_HeapObject {
-        let mut back_pointer = <internal_Tagged_c3d49<Self>>::new();
-        if Self::TryGetBackPointer(this, &raw mut back_pointer) {
+    pub unsafe fn get_back_pointer(this: *const Self) -> TaggedHeapObject {
+        let mut back_pointer = <Tagged<Self>>::new();
+        if Self::try_get_back_pointer(this, &raw mut back_pointer) {
             return back_pointer.base;
         }
-        GetReadOnlyRoots().undefined_value().base.base
+        get_read_only_roots().undefined_value().base.base
     }
 
     #[inline]
-    pub unsafe fn TryGetBackPointer(this: *const Self, back_pointer: *mut internal_Tagged_c3d49<Self>) -> bool {
-        let object = Self::constructor_or_back_pointer_RelaxedLoadTag(this, kRelaxedLoad);
+    pub unsafe fn try_get_back_pointer(this: *const Self, back_pointer: *mut Tagged<Self>) -> bool {
+        let object = Self::constructor_or_back_pointer_with_relaxed_load_tag(this, RELAXED_LOAD);
         // We don't expect maps from another native context in the transition tree,
         // so just compare object's map against current map's meta map.
         let meta_map = HeapObject::map(this as *const HeapObject);
-        if Self::ConcurrentIsHeapObjectWithMap(object, meta_map) {
+        if Self::concurrent_is_heap_object_with_map(object, meta_map) {
             // Sanity check - only contextful maps can transition.
-            *back_pointer =
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(object, SourceLocation::CurrentIfDebug());
+            *back_pointer = cast::<TaggedObject, Tagged<Self>, Self, Object>(object);
             return true;
         }
         // If it was a map that'd mean that there are maps from different native
@@ -1634,68 +2236,57 @@ impl Map {
     }
 
     #[inline]
-    pub unsafe fn SetBackPointer(this: *mut Self, value: Tagged_HeapObject, mode: WriteBarrierMode) {
-        let _cmp =
-            CmpGEImpl_InstanceType_InstanceType(Self::instance_type(this), instance_types::FIRST_JS_RECEIVER_TYPE);
-        rt::check!(_cmp, V8_Fatal, c"instance_type() >= FIRST_JS_RECEIVER_TYPE");
-        rt::check!(IsMap_Tagged_HeapObject(value), V8_Fatal, c"IsMap(value)");
-        rt::check!(
-            IsUndefined_Tagged_HeapObject(Self::GetBackPointer(this)),
-            V8_Fatal,
-            c"IsUndefined(GetBackPointer())"
-        );
-        let _cmp = CmpEQImpl_5af9(
-            Self::GetConstructorRaw(
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Self>(
-                    value,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            ),
+    pub unsafe fn set_back_pointer(this: *mut Self, value: TaggedHeapObject, mode: WriteBarrierMode) {
+        let _cmp = cmp_ge_impl_instance_type(Self::instance_type(this), instance_types::FIRST_JS_RECEIVER_TYPE);
+        rt::check!(_cmp, v8_fatal, c"instance_type() >= FIRST_JS_RECEIVER_TYPE");
+        check!(is_map_heap_object(value), c"IsMap(value)");
+        check!(is_undefined(Self::get_back_pointer(this)), c"IsUndefined(GetBackPointer())");
+        let _cmp = cmp_eq_impl_object(
+            Self::get_constructor_raw(cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(value).arrow()),
             Self::constructor_or_back_pointer(this),
         );
-        rt::check!(_cmp, V8_Fatal, c"Cast<Map>(value)->GetConstructorRaw() == constructor_or_back_pointer()");
-        Self::set_constructor_or_back_pointer(this, Tagged_Object::new_TaggedImpl_1_usize(value.base), mode);
+        rt::check!(_cmp, v8_fatal, c"Cast<Map>(value)->GetConstructorRaw() == constructor_or_back_pointer()");
+        Self::set_constructor_or_back_pointer(this, TaggedObject::from_tagged_impl(value.base), mode);
     }
 
     #[inline]
-    pub unsafe fn ElementsTransitionMap(
+    pub unsafe fn elements_transition_map(
         this: *mut Self,
         isolate: *mut Isolate,
         cmode: ConcurrencyMode,
-    ) -> internal_Tagged_c3d49<Self> {
-        TransitionsAccessor::SearchSpecial(
-            &mut TransitionsAccessor::new(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), IsConcurrent(cmode)),
-            <internal_Tagged_c3d49<Symbol>>::internal_new_T_768_ad19d::<Symbol>(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).elements_transition_symbol(),
-            ),
+    ) -> Tagged<Self> {
+        TransitionsAccessor::search_special(
+            &mut TransitionsAccessor::new(isolate, <Tagged<Self>>::from_ptr(this), is_concurrent(cmode)),
+            <Tagged<Symbol>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).elements_transition_symbol()),
         )
     }
 
     /// [dependent code]: list of optimized codes that weakly embed this map.
     #[inline]
-    pub unsafe fn dependent_code(this: *const Self) -> internal_Tagged_c3d49<DependentCode> {
-        let value =
-            Tagged_Object::new_TaggedImpl_1_usize((*this).dependent_code_.internal_load_const_f543d().base.base);
-        if !IsDependentCode(value) {
-            return DependentCode::empty_dependent_code(&GetReadOnlyRoots());
+    pub unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> {
+        let value = TaggedObject::from_tagged_impl((*this).dependent_code.load_2().base.base);
+        if !is_dependent_code(value) {
+            return DependentCode::empty_dependent_code(&get_read_only_roots());
         }
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<DependentCode>(value, SourceLocation::CurrentIfDebug())
+        cast::<TaggedObject, Tagged<DependentCode>, DependentCode, Object>(value)
     }
+}
 
+impl allocation_site::DependentCode for Map {
+    #[inline(always)]
+    unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> { Map::dependent_code(this) }
+}
+
+impl Map {
     /// [dependent code]: list of optimized codes that weakly embed this map.
     #[inline]
-    pub unsafe fn set_dependent_code(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<DependentCode>,
-        mode: WriteBarrierMode,
-    ) {
+    pub unsafe fn set_dependent_code(this: *mut Self, value: Tagged<DependentCode>, mode: WriteBarrierMode) {
         // Only the Factory may call this for Wasm object maps, when default-
         // initializing them. Use the WB mode as a sentinel for that situation.
-        TaggedMember_Union_DependentCode_Map::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).dependent_code_,
+        TaggedMemberDependentCode::store_heap_object_ptr(
+            &raw mut (*this).dependent_code,
             this as *mut HeapObject,
-            Tagged_Union_DependentCode_Map::internal_new_T_674_418ab::<DependentCode>(value),
+            TaggedDependentCode::from_tagged::<DependentCode>(value),
             mode,
         );
     }
@@ -1705,17 +2296,16 @@ impl Map {
     /// (i.e. the canonical RTT for their static type) here, for fast access
     /// from type checks in generated code.
     #[inline]
-    pub unsafe fn immediate_supertype_map(this: *const Self) -> internal_Tagged_c3d49<Self> {
-        // dependent_code_ slot is reused for the supertype map on Wasm maps.
-        internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<DependentCode, Self>, Self>(
-            (*this).dependent_code_.internal_load_const_f543d(),
-            SourceLocation::CurrentIfDebug(),
-        )
+    pub unsafe fn immediate_supertype_map(this: *const Self) -> Tagged<Self> {
+        // dependent_code slot is reused for the supertype map on Wasm maps.
+        cast::<TaggedDependentCode, Tagged<Self>, Self, Union<DependentCode, Self>>((*this).dependent_code.load_2())
     }
 
     #[inline]
     pub unsafe fn has_immediate_supertype_map(this: *const Self) -> bool {
-        Is_Map_Union_DependentCode_Map((*this).dependent_code_.internal_load_const_f543d())
+        is_union_tagged::<Union<DependentCode, Self>, TaggedHeapObject, Self, CastTraitsMap, ()>(
+            (*this).dependent_code.load_2(),
+        )
     }
 
     /// [immediate_supertype_map]: overlaid onto the "dependent_code" field,
@@ -1723,15 +2313,11 @@ impl Map {
     /// (i.e. the canonical RTT for their static type) here, for fast access
     /// from type checks in generated code.
     #[inline]
-    pub unsafe fn set_immediate_supertype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Self>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Union_DependentCode_Map::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).dependent_code_,
+    pub unsafe fn set_immediate_supertype_map(this: *mut Self, value: Tagged<Self>, mode: WriteBarrierMode) {
+        TaggedMemberDependentCode::store_heap_object_ptr(
+            &raw mut (*this).dependent_code,
             this as *mut HeapObject,
-            Tagged_Union_DependentCode_Map::internal_new_T_674_418ab::<Self>(value),
+            TaggedDependentCode::from_tagged::<Self>(value),
             mode,
         );
     }
@@ -1749,8 +2335,8 @@ impl Map {
     /// field contains the validity cell which guards modifications of this map's
     /// prototype.
     #[inline]
-    pub unsafe fn prototype_validity_cell(this: *const Self, p1: RelaxedLoadTag) -> Tagged_Union_Smi_Cell {
-        TaggedMember_Union_Smi_Cell::internal_Relaxed_Load_const_9bd37(&raw const (*this).prototype_validity_cell_)
+    pub unsafe fn prototype_validity_cell(this: *const Self, p1: RelaxedLoadTag) -> TaggedSmiUnionCell {
+        TaggedMemberSmiCell::relaxed_load::<TaggedSmiUnionCell>(&raw const (*this).prototype_validity_cell)
     }
 
     /// [prototype_validity_cell]: Cell containing the validity bit for prototype
@@ -1768,12 +2354,12 @@ impl Map {
     #[inline]
     pub unsafe fn set_prototype_validity_cell(
         this: *mut Self,
-        value: Tagged_Union_Smi_Cell,
+        value: TaggedSmiUnionCell,
         p2: RelaxedStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Union_Smi_Cell::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_b1fd5(
-            &raw mut (*this).prototype_validity_cell_,
+        TaggedMemberSmiCell::relaxed_store::<TaggedSmiUnionCell>(
+            &raw mut (*this).prototype_validity_cell,
             this as *mut HeapObject,
             value,
             mode,
@@ -1790,8 +2376,8 @@ impl Map {
     /// The field also overlaps with the native context pointer for context maps,
     /// and with the Wasm type info for WebAssembly object maps.
     #[inline]
-    pub unsafe fn constructor_or_back_pointer(this: *const Self) -> Tagged_Object {
-        let value = (*this).constructor_or_back_pointer_or_native_context_.internal_load_const_8fdac();
+    pub unsafe fn constructor_or_back_pointer(this: *const Self) -> TaggedObject {
+        let value = (*this).constructor_or_back_pointer_or_native_context.load_object();
         value
     }
 
@@ -1805,9 +2391,9 @@ impl Map {
     /// The field also overlaps with the native context pointer for context maps,
     /// and with the Wasm type info for WebAssembly object maps.
     #[inline]
-    pub unsafe fn set_constructor_or_back_pointer(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::store_Tagged_Object(
-            &raw mut (*this).constructor_or_back_pointer_or_native_context_,
+    pub unsafe fn set_constructor_or_back_pointer(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
+        <TaggedMember<Object>>::store_object(
+            &raw mut (*this).constructor_or_back_pointer_or_native_context,
             this as *mut HeapObject,
             value,
             mode,
@@ -1815,67 +2401,60 @@ impl Map {
     }
 
     #[inline]
-    pub unsafe fn constructor_or_back_pointer_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> Tagged_Object {
-        let value = <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
-            &raw const (*this).constructor_or_back_pointer_or_native_context_,
+    pub unsafe fn constructor_or_back_pointer_with_relaxed_load_tag(
+        this: *const Self,
+        p1: RelaxedLoadTag,
+    ) -> TaggedObject {
+        let value = <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
+            &raw const (*this).constructor_or_back_pointer_or_native_context,
         );
         value
     }
 
     #[inline]
-    pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext> {
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<NativeContext>(
-            (*this).constructor_or_back_pointer_or_native_context_.internal_load_const_8fdac(),
-            SourceLocation::CurrentIfDebug(),
+    pub unsafe fn native_context(this: *const Self) -> Tagged<NativeContext> {
+        cast::<TaggedObject, Tagged<NativeContext>, NativeContext, Object>(
+            (*this).constructor_or_back_pointer_or_native_context.load_object(),
         )
     }
 
     #[inline]
-    pub unsafe fn set_native_context(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<NativeContext>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<Object>>::store_Tagged_Object(
-            &raw mut (*this).constructor_or_back_pointer_or_native_context_,
+    pub unsafe fn set_native_context(this: *mut Self, value: Tagged<NativeContext>, mode: WriteBarrierMode) {
+        <TaggedMember<Object>>::store_object(
+            &raw mut (*this).constructor_or_back_pointer_or_native_context,
             this as *mut HeapObject,
-            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            TaggedObject::from_tagged_impl(value.base.base),
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn native_context_or_null(this: *const Self) -> Tagged_Object {
-        let value = (*this).constructor_or_back_pointer_or_native_context_.internal_load_const_8fdac();
+    pub unsafe fn native_context_or_null(this: *const Self) -> TaggedObject {
+        let value = (*this).constructor_or_back_pointer_or_native_context.load_object();
         value
     }
 
     /// Unlike native_context_or_null() this getter allows the value to be
     /// equal to Smi::uninitialized_deserialization_value().
     #[inline]
-    pub unsafe fn raw_native_context_or_null(this: *const Self) -> Tagged_Object {
-        let value = (*this).constructor_or_back_pointer_or_native_context_.internal_load_const_8fdac();
+    pub unsafe fn raw_native_context_or_null(this: *const Self) -> TaggedObject {
+        let value = (*this).constructor_or_back_pointer_or_native_context.load_object();
         value
     }
 
     #[inline]
-    pub unsafe fn wasm_type_info(this: *const Self) -> internal_Tagged_c3d49<WasmTypeInfo> {
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmTypeInfo>(
-            (*this).constructor_or_back_pointer_or_native_context_.internal_load_const_8fdac(),
-            SourceLocation::CurrentIfDebug(),
+    pub unsafe fn wasm_type_info(this: *const Self) -> Tagged<WasmTypeInfo> {
+        cast::<TaggedObject, Tagged<WasmTypeInfo>, WasmTypeInfo, Object>(
+            (*this).constructor_or_back_pointer_or_native_context.load_object(),
         )
     }
 
     #[inline]
-    pub unsafe fn set_wasm_type_info(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<WasmTypeInfo>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<Object>>::store_Tagged_Object(
-            &raw mut (*this).constructor_or_back_pointer_or_native_context_,
+    pub unsafe fn set_wasm_type_info(this: *mut Self, value: Tagged<WasmTypeInfo>, mode: WriteBarrierMode) {
+        <TaggedMember<Object>>::store_object(
+            &raw mut (*this).constructor_or_back_pointer_or_native_context,
             this as *mut HeapObject,
-            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            TaggedObject::from_tagged_impl(value.base.base),
             mode,
         );
     }
@@ -1883,49 +2462,39 @@ impl Map {
     /// Returns true if prototype validity cell value represents "valid" prototype
     /// chain state.
     #[inline]
-    pub unsafe fn IsPrototypeValidityCellValid(this: *const Self) -> bool {
-        let validity_cell = Self::prototype_validity_cell(this, kRelaxedLoad).base;
-        if validity_cell.base.op_eq::<1>(Self::kNoValidityCellSentinel.base) {
+    pub unsafe fn is_prototype_validity_cell_valid(this: *const Self) -> bool {
+        let validity_cell = Self::prototype_validity_cell(this, RELAXED_LOAD).base;
+        if validity_cell.base.eq(Self::NO_VALIDITY_CELL_SENTINEL.base) {
             // Smi validity cells should always be considered valid.
             return true;
         }
-        Cell::maybe_value(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Cell>(
-                validity_cell,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
-        )
-        .base
-        .op_ne::<0>(Self::kPrototypeChainInvalid.base)
+        Cell::maybe_value(cast::<TaggedObject, Tagged<Cell>, Cell, Object>(validity_cell).arrow())
+            .base
+            .ne(Self::PROTOTYPE_CHAIN_INVALID.base)
     }
 
     #[inline]
-    pub unsafe fn BelongsToSameNativeContextAs(this: *const Self, context: internal_Tagged_c3d49<Context>) -> bool {
+    pub unsafe fn belongs_to_same_native_context_as(this: *const Self, context: Tagged<Context>) -> bool {
         let context_meta_map =
-            HeapObject::map(HeapObject::map(context.op_arrow() as *const HeapObject).op_arrow() as *const HeapObject);
+            HeapObject::map(HeapObject::map(context.arrow() as *const HeapObject).arrow() as *const HeapObject);
         let this_meta_map = HeapObject::map(this as *const HeapObject);
-        this_meta_map.base.base.op_eq::<1>(context_meta_map.base.base)
+        this_meta_map.base.base.eq(context_meta_map.base.base)
     }
 
     /// Gets |constructor_or_back_pointer| field value from the root map.
     /// The result might be null, JSFunction, FunctionTemplateInfo or a Tuple2
     /// for JSFunctions with non-instance prototypes.
     #[inline]
-    pub unsafe fn GetConstructorRaw(this: *const Self) -> Tagged_Object {
+    pub unsafe fn get_constructor_raw(this: *const Self) -> TaggedObject {
         let mut maybe_constructor = Self::constructor_or_back_pointer(this);
         // Follow any back pointers.
         // We don't expect maps from another native context in the transition tree,
         // so just compare object's map against current map's meta map.
         let meta_map = HeapObject::map(this as *const HeapObject);
-        while Self::ConcurrentIsHeapObjectWithMap(maybe_constructor, meta_map) {
+        while Self::concurrent_is_heap_object_with_map(maybe_constructor, meta_map) {
             // Sanity check - only contextful maps can transition.
             maybe_constructor = Self::constructor_or_back_pointer(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(
-                    maybe_constructor,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
+                cast::<TaggedObject, Tagged<Self>, Self, Object>(maybe_constructor).arrow(),
             );
         }
         // If it was a map that'd mean that there are maps from different native
@@ -1936,55 +2505,54 @@ impl Map {
     /// Gets constructor value from the root map.
     /// The result returned might be null, JSFunction or FunctionTemplateInfo.
     #[inline]
-    pub unsafe fn GetConstructor(this: *const Self) -> Tagged_Object { Self::GetConstructorRaw(this) }
+    pub unsafe fn get_constructor(this: *const Self) -> TaggedObject { Self::get_constructor_raw(this) }
 
     #[inline]
-    pub unsafe fn SetConstructor(this: *mut Self, constructor: Tagged_Object, mode: WriteBarrierMode) {
+    pub unsafe fn set_constructor(this: *mut Self, constructor: TaggedObject, mode: WriteBarrierMode) {
         // Never overwrite a back pointer with a constructor.
-        rt::check!(!IsMap(Self::constructor_or_back_pointer(this)), V8_Fatal, c"!IsMap(constructor_or_back_pointer())");
+        check!(!is_map(Self::constructor_or_back_pointer(this)), c"!IsMap(constructor_or_back_pointer())");
         Self::set_constructor_or_back_pointer(this, constructor, mode);
     }
 
     #[inline]
-    pub unsafe fn CopyInitialMap(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
-        Self::CopyInitialMap_i32(
+    pub unsafe fn copy_initial_map(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
+        Self::copy_initial_map_with_instance_size(
             isolate,
             map,
-            Self::instance_size(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            Self::GetInObjectProperties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            Self::UnusedPropertyFields(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            Self::instance_size(map.arrow().arrow().arrow()),
+            Self::get_in_object_properties(map.arrow().arrow().arrow()),
+            Self::unused_property_fields(map.arrow().arrow().arrow()),
         )
     }
 
     /// True if the object constructions countdown counter is a range
-    /// [kSlackTrackingCounterEnd, kSlackTrackingCounterStart].
+    /// [SLACK_TRACKING_COUNTER_END, SLACK_TRACKING_COUNTER_START].
     #[inline]
-    pub unsafe fn IsInobjectSlackTrackingInProgress(this: *const Self) -> bool {
-        Self::construction_counter(this) != Self::kNoSlackTracking
+    pub unsafe fn is_inobject_slack_tracking_in_progress(this: *const Self) -> bool {
+        Self::construction_counter(this) != Self::NO_SLACK_TRACKING
     }
 
     /// Does the tracking step.
     #[inline]
-    pub unsafe fn InobjectSlackTrackingStep(this: *mut Self, isolate: *mut Isolate) {
+    pub unsafe fn inobject_slack_tracking_step(this: *mut Self, isolate: *mut Isolate) {
         // Slack tracking should only be performed on an initial map.
-        if !Self::IsInobjectSlackTrackingInProgress(this) {
+        if !Self::is_inobject_slack_tracking_in_progress(this) {
             return;
         }
         let counter = Self::construction_counter(this);
-        if counter == Self::kSlackTrackingCounterEnd {
+        if counter == Self::SLACK_TRACKING_COUNTER_END {
             // The last decrement must happen under the map_updater_access mutex,
             // together with the instance size changes.
-            MapUpdater::CompleteInobjectSlackTracking(isolate, <internal_Tagged_c3d49<Self>>::new_T(this));
+            MapUpdater::complete_inobject_slack_tracking(isolate, <Tagged<Self>>::from_ptr(this));
         } else {
             Self::set_construction_counter(this, counter.wrapping_sub(1));
         }
     }
 
     #[inline]
-    pub unsafe fn SlackForArraySize(old_size: i32, size_limit: i32) -> i32 {
+    pub unsafe fn slack_for_array_size(old_size: i32, size_limit: i32) -> i32 {
         let max_slack = size_limit.wrapping_sub(old_size);
-        let _cmp = CmpLEImpl_i32_i32(0, max_slack);
-        rt::check!(_cmp, V8_Fatal, c"0 <= max_slack");
+        check_le_2!(0, max_slack, c"0 <= max_slack");
         if old_size < 4 {
             return 1;
         }
@@ -1992,43 +2560,38 @@ impl Map {
     }
 
     #[inline]
-    pub unsafe fn InstanceSizeFromSlack(this: *const Self, slack: i32) -> i32 {
-        Self::instance_size(this).wrapping_sub(slack.wrapping_mul(kTaggedSize))
+    pub unsafe fn instance_size_from_slack(this: *const Self, slack: i32) -> i32 {
+        Self::instance_size(this).wrapping_sub(slack.wrapping_mul(TAGGED_SIZE))
     }
 }
 
 #[inline]
-pub unsafe fn ExtendedMapSizeForKind(kind: ExtendedMapKind) -> i32 {
+pub unsafe fn extended_map_size_for_kind(kind: ExtendedMapKind) -> i32 {
     match kind {
-        extended_map_kind::kJSInterceptorMap => return size_of::<JSInterceptorMap>() as i32,
-        _ => {}
+        ExtendedMapKind::JSInterceptorMap => size_of::<JSInterceptorMap>() as i32,
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
 impl ExtendedMap {
     #[inline]
-    pub unsafe fn relaxed_bit_field_ex(this: *const Self) -> ExtendedMap_BitsEx {
-        __atomic_base_BitsEx_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).bit_field_ex_.base,
-            memory_order_relaxed,
-        )
+    pub unsafe fn relaxed_bit_field_ex(this: *const Self) -> BitsEx {
+        AtomicBaseBitsEx::load(&raw const (*this).bit_field_ex.base, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
-    pub unsafe fn set_relaxed_bit_field_ex(this: *mut Self, value: ExtendedMap_BitsEx) {
-        __atomic_base_BitsEx_0::store(&raw mut (*this).bit_field_ex_.base, value, memory_order_relaxed);
+    pub unsafe fn set_relaxed_bit_field_ex(this: *mut Self, value: BitsEx) {
+        AtomicBaseBitsEx::store(&raw mut (*this).bit_field_ex.base, value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
-    pub unsafe fn bit_field_ex(this: *const Self) -> ExtendedMap_BitsEx {
+    pub unsafe fn bit_field_ex(this: *const Self) -> BitsEx {
         // TODO(solanes, v8:7790, v8:11353): Make this non-atomic when TSAN sees the
         // map's store synchronization.
         Self::relaxed_bit_field_ex(this)
     }
 
     #[inline]
-    pub unsafe fn set_bit_field_ex(this: *mut Self, value: ExtendedMap_BitsEx) {
+    pub unsafe fn set_bit_field_ex(this: *mut Self, value: BitsEx) {
         // TODO(solanes, v8:7790, v8:11353): Make this non-atomic when TSAN sees the
         // map's store synchronization.
         Self::set_relaxed_bit_field_ex(this, value);
@@ -2041,49 +2604,43 @@ impl ExtendedMap {
     pub unsafe fn map_size_in_words(this: *const Self) -> u8 { Self::relaxed_bit_field_ex(this).map_size_in_words() }
 
     #[inline]
-    pub unsafe fn map_size(this: *const Self) -> i32 { (Self::map_size_in_words(this) as i32) << kTaggedSizeLog2 }
+    pub unsafe fn map_size(this: *const Self) -> i32 { (Self::map_size_in_words(this) as i32) << TAGGED_SIZE_LOG2 }
 
     #[inline]
     pub unsafe fn set_map_kind_and_size(this: *mut Self, kind: ExtendedMapKind, size_in_bytes: i32) {
-        let size_in_words = size_in_bytes >> kTaggedSizeLog2;
-        let _cmp = CmpLEImpl_u32_i32(size_in_words as u32, kMaxUInt8);
-        rt::check!(_cmp, V8_Fatal, c"static_cast<unsigned>(size_in_words) <= kMaxUInt8");
+        let size_in_words = size_in_bytes >> TAGGED_SIZE_LOG2;
+        let _cmp = cmp_le_impl_u32_2(size_in_words as u32, MAX_UINT8);
+        rt::check!(_cmp, v8_fatal, c"static_cast<unsigned>(size_in_words) <= kMaxUInt8");
         Self::set_relaxed_bit_field_ex(
             this,
-            ExtendedMap_BitsEx::new().with_map_kind(kind).with_map_size_in_words(size_in_words as u8),
+            BitsEx::new().with_map_kind(kind).with_map_size_in_words(size_in_words as u8),
         );
     }
 }
 
 impl NormalizedMapCache {
     #[inline]
-    pub unsafe fn GetIndex(
-        isolate: *mut Isolate,
-        map: internal_Tagged_c3d49<Map>,
-        prototype: Tagged_HeapObject,
-    ) -> i32 {
-        (Map::Hash(map.op_arrow(), isolate, prototype) as u32 % Self::kEntries) as i32
+    pub unsafe fn get_index(isolate: *mut Isolate, map: Tagged<Map>, prototype: TaggedHeapObject) -> i32 {
+        (Map::hash(map.arrow(), isolate, prototype) as u32 % Self::ENTRIES) as i32
     }
 }
 
 #[inline(always)]
-pub unsafe fn IsNormalizedMapCache(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsNormalizedMapCache_Tagged_HeapObject(ho)
+pub unsafe fn is_normalized_map_cache(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_normalized_map_cache_heap_object(ho)
 }
 
 #[inline(always)]
-pub unsafe fn IsNormalizedMapCache_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    if !IsWeakFixedArray_Tagged_HeapObject(obj) {
+pub unsafe fn is_normalized_map_cache_heap_object(obj: TaggedHeapObject) -> bool {
+    if !is_weak_fixed_array_heap_object(obj) {
         return false;
     }
-    if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WeakFixedArray>(
-            obj,
-            SourceLocation::CurrentIfDebug(),
-        )
-        .op_arrow() as *const FixedArrayBase,
-    )) != NormalizedMapCache::kEntries
+    if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        cast::<TaggedHeapObject, Tagged<WeakFixedArray>, WeakFixedArray, HeapObject>(obj).arrow()
+            as *const FixedArrayBase,
+    )) != NormalizedMapCache::ENTRIES
     {
         return false;
     }
@@ -2092,76 +2649,72 @@ pub unsafe fn IsNormalizedMapCache_Tagged_HeapObject(obj: Tagged_HeapObject) -> 
 
 impl Map {
     /// Return the map of the root of object's prototype chain.
-    pub unsafe fn GetPrototypeChainRootMap(this: *const Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<Self> {
-        if IsJSReceiverMap(<internal_Tagged_c3d49<Self>>::new_T(this)) {
-            return <internal_Tagged_c3d49<Self>>::new_T(this);
+    pub unsafe fn get_prototype_chain_root_map(this: *const Self, isolate: *mut Isolate) -> Tagged<Self> {
+        if is_js_receiver_map(<Tagged<Self>>::from_ptr(this)) {
+            return <Tagged<Self>>::from_ptr(this);
         }
-        let constructor_function_index = Self::GetConstructorFunctionIndex(this);
-        if constructor_function_index != Self::kNoConstructorFunctionIndex {
-            let native_context = <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
-                Context::native_context(Isolate::context(isolate).op_arrow()),
+        let constructor_function_index = Self::get_constructor_function_index(this);
+        if constructor_function_index != Self::NO_CONSTRUCTOR_FUNCTION_INDEX {
+            let native_context = <Tagged<Context>>::from_tagged::<NativeContext>(Context::native_context(
+                Isolate::context(isolate).arrow(),
+            ));
+            let constructor_function = cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(
+                Context::get_no_cell(native_context.arrow(), constructor_function_index),
             );
-            let constructor_function = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
-                Context::GetNoCell(native_context.op_arrow(), constructor_function_index),
-                SourceLocation::CurrentIfDebug(),
-            );
-            return JSFunction::initial_map(constructor_function.op_arrow());
+            return JSFunction::initial_map(constructor_function.arrow());
         }
-        HeapObject::map(ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.op_arrow() as *const HeapObject)
+        HeapObject::map(ReadOnlyRoots::from_isolate(isolate).null_value().base.arrow() as *const HeapObject)
     }
 
-    pub unsafe fn GetConstructorFunction(
-        map: internal_Tagged_c3d49<Self>,
-        native_context: internal_Tagged_c3d49<Context>,
-    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<JSFunction>> {
-        if IsPrimitiveMap(map) {
-            let constructor_function_index = Self::GetConstructorFunctionIndex(map.op_arrow());
-            if constructor_function_index != Self::kNoConstructorFunctionIndex {
-                return __Cr_optional_15d95::<internal_Tagged_c3d49<JSFunction>>::__Cr_new_T_389_124fd(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
-                        Context::GetNoCell(native_context.op_arrow(), constructor_function_index),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                );
+    pub unsafe fn get_constructor_function(
+        map: Tagged<Self>,
+        native_context: Tagged<Context>,
+    ) -> optional<Tagged<JSFunction>> {
+        if is_primitive_map(map) {
+            let constructor_function_index = Self::get_constructor_function_index(map.arrow());
+            if constructor_function_index != Self::NO_CONSTRUCTOR_FUNCTION_INDEX {
+                return optional::from_v(cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(
+                    Context::get_no_cell(native_context.arrow(), constructor_function_index),
+                ));
             }
         }
-        __Cr_optional_15d95::<internal_Tagged_c3d49<JSFunction>>::__Cr_new_0c043()
+        optional::new()
     }
 
     /// LINT.IfChange(get_visitor_id)
-    pub unsafe fn GetVisitorId(map: internal_Tagged_c3d49<Self>) -> VisitorId {
-        const { assert!(kVisitorIdCount as i32 <= 256) };
-        let instance_type = Self::instance_type(map.op_arrow()) as i32;
+    pub unsafe fn get_visitor_id(map: Tagged<Self>) -> VisitorId {
+        const { assert!(VisitorId::VisitorIdCount as i32 <= 256) };
+        let instance_type = Self::instance_type(map.arrow()) as i32;
         if instance_type < instance_types::FIRST_NONSTRING_TYPE as i32 {
-            match instance_type as u32 & kStringRepresentationMask {
+            match instance_type as u32 & STRING_REPRESENTATION_MASK {
                 kSeqStringTag => {
-                    if (instance_type as u32 & kStringEncodingMask) == kOneByteStringTag {
-                        return kVisitSeqOneByteString;
+                    if (instance_type as u32 & STRING_ENCODING_MASK) == kOneByteStringTag {
+                        return VisitorId::VisitSeqOneByteString;
                     } else {
-                        return kVisitSeqTwoByteString;
+                        return VisitorId::VisitSeqTwoByteString;
                     }
                 }
                 kConsStringTag => {
-                    if IsShortcutCandidate(instance_type) {
-                        return kVisitShortcutCandidate;
+                    if is_shortcut_candidate(instance_type) {
+                        return VisitorId::VisitShortcutCandidate;
                     } else {
-                        return kVisitConsString;
+                        return VisitorId::VisitConsString;
                     }
                 }
-                kSlicedStringTag => return kVisitSlicedString,
-                kExternalStringTag => return kVisitExternalString,
-                kThinStringTag => return kVisitThinString,
+                kSlicedStringTag => return VisitorId::VisitSlicedString,
+                kExternalStringTag => return VisitorId::VisitExternalString,
+                kThinStringTag => return VisitorId::VisitThinString,
                 _ => {}
             }
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
-        if IsJSApiObject_InstanceType(Self::instance_type(map.op_arrow())) {
-            return kVisitJSApiObject;
+        if is_js_api_object(Self::instance_type(map.arrow())) {
+            return VisitorId::VisitJSApiObject;
         }
         match instance_type as InstanceType {
-            instance_types::FILLER_TYPE => return kVisitFiller,
-            instance_types::FREE_SPACE_TYPE => return kVisitFreeSpace,
-            instance_types::EMBEDDER_DATA_ARRAY_TYPE => return kVisitEmbedderDataArray,
+            instance_types::FILLER_TYPE => return VisitorId::VisitFiller,
+            instance_types::FREE_SPACE_TYPE => return VisitorId::VisitFreeSpace,
+            instance_types::EMBEDDER_DATA_ARRAY_TYPE => return VisitorId::VisitEmbedderDataArray,
             instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE
             | instance_types::REGISTERED_SYMBOL_TABLE_TYPE
             | instance_types::HASH_TABLE_TYPE
@@ -2172,7 +2725,7 @@ impl Map {
             | instance_types::SIMPLE_NAME_DICTIONARY_TYPE
             | instance_types::GLOBAL_DICTIONARY_TYPE
             | instance_types::NUMBER_DICTIONARY_TYPE
-            | instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => return kVisitFixedArray,
+            | instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => return VisitorId::VisitFixedArray,
             instance_types::AWAIT_CONTEXT_TYPE
             | instance_types::BLOCK_CONTEXT_TYPE
             | instance_types::CATCH_CONTEXT_TYPE
@@ -2181,51 +2734,57 @@ impl Map {
             | instance_types::FUNCTION_CONTEXT_TYPE
             | instance_types::MODULE_CONTEXT_TYPE
             | instance_types::SCRIPT_CONTEXT_TYPE
-            | instance_types::WITH_CONTEXT_TYPE => return kVisitContext,
-            instance_types::NATIVE_CONTEXT_TYPE => return kVisitNativeContext,
-            instance_types::CONTEXT_CELL_TYPE => return kVisitContextCell,
-            instance_types::EPHEMERON_HASH_TABLE_TYPE => return kVisitEphemeronHashTable,
-            instance_types::PROPERTY_ARRAY_TYPE => return kVisitPropertyArray,
-            instance_types::SCOPE_INFO_TYPE => return kVisitScopeInfo,
-            instance_types::DESCRIPTOR_ARRAY_TYPE => return kVisitDescriptorArray,
-            instance_types::FEEDBACK_CELL_TYPE => return kVisitFeedbackCell,
-            instance_types::FEEDBACK_METADATA_TYPE => return kVisitFeedbackMetadata,
-            instance_types::FEEDBACK_VECTOR_TYPE => return kVisitFeedbackVector,
-            instance_types::ODDBALL_TYPE => return kVisitOddball,
-            instance_types::HOLE_TYPE => return kVisitHole,
-            instance_types::MAP_TYPE => return kVisitMap,
-            instance_types::CELL_TYPE => return kVisitCell,
-            instance_types::PROPERTY_CELL_TYPE => return kVisitPropertyCell,
-            instance_types::MEGA_DOM_HANDLER_TYPE => return kVisitMegaDomHandler,
-            instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => return kVisitOnHeapBasicBlockProfilerData,
-            instance_types::SORT_STATE_TYPE => return kVisitSortState,
-            instance_types::WASM_FAST_API_CALL_DATA_TYPE => return kVisitWasmFastApiCallData,
-            instance_types::WASM_STRING_VIEW_ITER_TYPE => return kVisitWasmStringViewIter,
-            instance_types::TURBOFAN_BITSET_TYPE_TYPE => return kVisitTurbofanBitsetType,
-            instance_types::TURBOFAN_UNION_TYPE_TYPE => return kVisitTurbofanUnionType,
-            instance_types::TURBOFAN_RANGE_TYPE_TYPE => return kVisitTurbofanRangeType,
-            instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => return kVisitTurbofanHeapConstantType,
-            instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => return kVisitTurbofanOtherNumberConstantType,
-            instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => return kVisitTurboshaftWord32RangeType,
-            instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE => return kVisitTurboshaftWord32SetType,
-            instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => return kVisitTurboshaftWord64RangeType,
-            instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE => return kVisitTurboshaftWord64SetType,
-            instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => return kVisitTurboshaftFloat64RangeType,
-            instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => return kVisitTurboshaftFloat64SetType,
-            instance_types::TRANSITION_ARRAY_TYPE => return kVisitTransitionArray,
-            instance_types::JS_WEAK_MAP_TYPE | instance_types::JS_WEAK_SET_TYPE => return kVisitJSWeakCollection,
-            instance_types::ACCESSOR_INFO_TYPE => return kVisitAccessorInfo,
-            instance_types::INTERCEPTOR_INFO_TYPE => return kVisitInterceptorInfo,
-            instance_types::FUNCTION_TEMPLATE_INFO_TYPE => return kVisitFunctionTemplateInfo,
+            | instance_types::WITH_CONTEXT_TYPE => return VisitorId::VisitContext,
+            instance_types::NATIVE_CONTEXT_TYPE => return VisitorId::VisitNativeContext,
+            instance_types::CONTEXT_CELL_TYPE => return VisitorId::VisitContextCell,
+            instance_types::EPHEMERON_HASH_TABLE_TYPE => return VisitorId::VisitEphemeronHashTable,
+            instance_types::PROPERTY_ARRAY_TYPE => return VisitorId::VisitPropertyArray,
+            instance_types::SCOPE_INFO_TYPE => return VisitorId::VisitScopeInfo,
+            instance_types::DESCRIPTOR_ARRAY_TYPE => return VisitorId::VisitDescriptorArray,
+            instance_types::FEEDBACK_CELL_TYPE => return VisitorId::VisitFeedbackCell,
+            instance_types::FEEDBACK_METADATA_TYPE => return VisitorId::VisitFeedbackMetadata,
+            instance_types::FEEDBACK_VECTOR_TYPE => return VisitorId::VisitFeedbackVector,
+            instance_types::ODDBALL_TYPE => return VisitorId::VisitOddball,
+            instance_types::HOLE_TYPE => return VisitorId::VisitHole,
+            instance_types::MAP_TYPE => return VisitorId::VisitMap,
+            instance_types::CELL_TYPE => return VisitorId::VisitCell,
+            instance_types::PROPERTY_CELL_TYPE => return VisitorId::VisitPropertyCell,
+            instance_types::MEGA_DOM_HANDLER_TYPE => return VisitorId::VisitMegaDomHandler,
+            instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
+                return VisitorId::VisitOnHeapBasicBlockProfilerData;
+            }
+            instance_types::SORT_STATE_TYPE => return VisitorId::VisitSortState,
+            instance_types::WASM_FAST_API_CALL_DATA_TYPE => return VisitorId::VisitWasmFastApiCallData,
+            instance_types::WASM_STRING_VIEW_ITER_TYPE => return VisitorId::VisitWasmStringViewIter,
+            instance_types::TURBOFAN_BITSET_TYPE_TYPE => return VisitorId::VisitTurbofanBitsetType,
+            instance_types::TURBOFAN_UNION_TYPE_TYPE => return VisitorId::VisitTurbofanUnionType,
+            instance_types::TURBOFAN_RANGE_TYPE_TYPE => return VisitorId::VisitTurbofanRangeType,
+            instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => return VisitorId::VisitTurbofanHeapConstantType,
+            instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
+                return VisitorId::VisitTurbofanOtherNumberConstantType;
+            }
+            instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => return VisitorId::VisitTurboshaftWord32RangeType,
+            instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE => return VisitorId::VisitTurboshaftWord32SetType,
+            instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => return VisitorId::VisitTurboshaftWord64RangeType,
+            instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE => return VisitorId::VisitTurboshaftWord64SetType,
+            instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => return VisitorId::VisitTurboshaftFloat64RangeType,
+            instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => return VisitorId::VisitTurboshaftFloat64SetType,
+            instance_types::TRANSITION_ARRAY_TYPE => return VisitorId::VisitTransitionArray,
+            instance_types::JS_WEAK_MAP_TYPE | instance_types::JS_WEAK_SET_TYPE => {
+                return VisitorId::VisitJSWeakCollection;
+            }
+            instance_types::ACCESSOR_INFO_TYPE => return VisitorId::VisitAccessorInfo,
+            instance_types::INTERCEPTOR_INFO_TYPE => return VisitorId::VisitInterceptorInfo,
+            instance_types::FUNCTION_TEMPLATE_INFO_TYPE => return VisitorId::VisitFunctionTemplateInfo,
             instance_types::OBJECT_TEMPLATE_INFO_TYPE | instance_types::DICTIONARY_TEMPLATE_INFO_TYPE => {
-                return kVisitStruct;
+                return VisitorId::VisitStruct;
             }
-            instance_types::SYMBOL_TYPE => return kVisitSymbol,
-            instance_types::JS_ARRAY_BUFFER_TYPE => return kVisitJSArrayBuffer,
+            instance_types::SYMBOL_TYPE => return VisitorId::VisitSymbol,
+            instance_types::JS_ARRAY_BUFFER_TYPE => return VisitorId::VisitJSArrayBuffer,
             instance_types::JS_DATA_VIEW_TYPE | instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE => {
-                return kVisitJSDataViewOrRabGsabDataView;
+                return VisitorId::VisitJSDataViewOrRabGsabDataView;
             }
-            instance_types::JS_EXTERNAL_OBJECT_TYPE => return kVisitJSExternalObject,
+            instance_types::JS_EXTERNAL_OBJECT_TYPE => return VisitorId::VisitJSExternalObject,
             instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE
             | instance_types::JS_FUNCTION_TYPE
             | instance_types::JS_CLASS_CONSTRUCTOR_TYPE
@@ -2243,22 +2802,22 @@ impl Map {
             | instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE
             | instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE
             | instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE
-            | instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => return kVisitJSFunction,
-            instance_types::JS_TYPED_ARRAY_TYPE => return kVisitJSTypedArray,
-            instance_types::JS_DETACHED_TYPED_ARRAY_TYPE => return kVisitJSTypedArray,
-            instance_types::DOUBLE_STRING_CACHE_TYPE => return kVisitDoubleStringCache,
-            instance_types::SMALL_ORDERED_HASH_MAP_TYPE => return kVisitSmallOrderedHashMap,
-            instance_types::SMALL_ORDERED_HASH_SET_TYPE => return kVisitSmallOrderedHashSet,
-            instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => return kVisitSmallOrderedNameDictionary,
-            instance_types::SWISS_NAME_DICTIONARY_TYPE => return kVisitSwissNameDictionary,
-            instance_types::SHARED_FUNCTION_INFO_TYPE => return kVisitSharedFunctionInfo,
-            instance_types::PREPARSE_DATA_TYPE => return kVisitPreparseData,
-            instance_types::COVERAGE_INFO_TYPE => return kVisitCoverageInfo,
+            | instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => return VisitorId::VisitJSFunction,
+            instance_types::JS_TYPED_ARRAY_TYPE => return VisitorId::VisitJSTypedArray,
+            instance_types::JS_DETACHED_TYPED_ARRAY_TYPE => return VisitorId::VisitJSTypedArray,
+            instance_types::DOUBLE_STRING_CACHE_TYPE => return VisitorId::VisitDoubleStringCache,
+            instance_types::SMALL_ORDERED_HASH_MAP_TYPE => return VisitorId::VisitSmallOrderedHashMap,
+            instance_types::SMALL_ORDERED_HASH_SET_TYPE => return VisitorId::VisitSmallOrderedHashSet,
+            instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => return VisitorId::VisitSmallOrderedNameDictionary,
+            instance_types::SWISS_NAME_DICTIONARY_TYPE => return VisitorId::VisitSwissNameDictionary,
+            instance_types::SHARED_FUNCTION_INFO_TYPE => return VisitorId::VisitSharedFunctionInfo,
+            instance_types::PREPARSE_DATA_TYPE => return VisitorId::VisitPreparseData,
+            instance_types::COVERAGE_INFO_TYPE => return VisitorId::VisitCoverageInfo,
             // Objects that may have embedder fields but otherwise are just a regular
             // JSObject.
             instance_types::JS_PROMISE_TYPE => {
-                let has_raw_data_fields = JSObject::GetEmbedderFieldCount_Tagged_Map(map) > 0;
-                return if has_raw_data_fields { kVisitJSObject } else { kVisitJSObjectFast };
+                let has_raw_data_fields = JSObject::get_embedder_field_count_with_map(map) > 0;
+                return if has_raw_data_fields { VisitorId::VisitJSObject } else { VisitorId::VisitJSObjectFast };
             }
             // Objects that are guaranteed to not have any embedder fields and just
             // behave like regular JSObject.
@@ -2335,31 +2894,34 @@ impl Map {
             | instance_types::WASM_VALUE_OBJECT_TYPE
             | instance_types::JS_BOUND_FUNCTION_TYPE
             | instance_types::JS_WRAPPED_FUNCTION_TYPE => {
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, JSObject::GetEmbedderFieldCount_Tagged_Map(map));
-                rt::check!(_cmp, V8_Fatal, c"0 == JSObject::GetEmbedderFieldCount(map)");
-                return kVisitJSObjectFast;
+                check_eq!(
+                    0,
+                    JSObject::get_embedder_field_count_with_map(map),
+                    c"0 == JSObject::GetEmbedderFieldCount(map)"
+                );
+                return VisitorId::VisitJSObjectFast;
             }
-            instance_types::JS_REG_EXP_TYPE => return kVisitJSRegExp,
+            instance_types::JS_REG_EXP_TYPE => return VisitorId::VisitJSRegExp,
             // Objects that are used as API wrapper objects and can have embedder
             // fields. Note that there's more of these kinds (e.g. JS_ARRAY_BUFFER_TYPE)
             // but they have their own visitor id for other reasons
-            instance_types::JS_GLOBAL_PROXY_TYPE => return kVisitJSGlobalProxy,
+            instance_types::JS_GLOBAL_PROXY_TYPE => return VisitorId::VisitJSGlobalProxy,
             instance_types::JS_API_OBJECT_TYPE
             | instance_types::JS_GLOBAL_OBJECT_TYPE
-            | instance_types::JS_SPECIAL_API_OBJECT_TYPE => return kVisitJSApiObject,
-            instance_types::CPP_GCMANAGED_BASE_TYPE => return kVisitCppGCManagedBase,
-            instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE => return kVisitCppHeapExternalObject,
-            instance_types::JS_DATE_TYPE => return kVisitJSDate,
-            instance_types::JS_WEAK_REF_TYPE => return kVisitJSWeakRef,
-            instance_types::JS_PROXY_TYPE => return kVisitJSProxy,
-            instance_types::WEAK_CELL_TYPE => return kVisitWeakCell,
-            instance_types::JS_FINALIZATION_REGISTRY_TYPE => return kVisitJSFinalizationRegistry,
-            instance_types::HEAP_NUMBER_TYPE => return kVisitHeapNumber,
-            instance_types::HASH_SEED_WRAPPER_TYPE => return kVisitHashSeedWrapper,
-            instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => return kVisitUninitializedHeapNumber,
-            instance_types::FOREIGN_TYPE => return kVisitForeign,
-            instance_types::BIGINT_TYPE => return kVisitBigInt,
-            instance_types::ALLOCATION_SITE_TYPE => return kVisitAllocationSite,
+            | instance_types::JS_SPECIAL_API_OBJECT_TYPE => return VisitorId::VisitJSApiObject,
+            instance_types::CPP_GCMANAGED_BASE_TYPE => return VisitorId::VisitCppGCManagedBase,
+            instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE => return VisitorId::VisitCppHeapExternalObject,
+            instance_types::JS_DATE_TYPE => return VisitorId::VisitJSDate,
+            instance_types::JS_WEAK_REF_TYPE => return VisitorId::VisitJSWeakRef,
+            instance_types::JS_PROXY_TYPE => return VisitorId::VisitJSProxy,
+            instance_types::WEAK_CELL_TYPE => return VisitorId::VisitWeakCell,
+            instance_types::JS_FINALIZATION_REGISTRY_TYPE => return VisitorId::VisitJSFinalizationRegistry,
+            instance_types::HEAP_NUMBER_TYPE => return VisitorId::VisitHeapNumber,
+            instance_types::HASH_SEED_WRAPPER_TYPE => return VisitorId::VisitHashSeedWrapper,
+            instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => return VisitorId::VisitUninitializedHeapNumber,
+            instance_types::FOREIGN_TYPE => return VisitorId::VisitForeign,
+            instance_types::BIGINT_TYPE => return VisitorId::VisitBigInt,
+            instance_types::ALLOCATION_SITE_TYPE => return VisitorId::VisitAllocationSite,
             // Here we list all structs explicitly on purpose. This forces new structs
             // to choose a VisitorId explicitly.
             instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE
@@ -2393,112 +2955,114 @@ impl Map {
             | instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE
             | instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE
             | instance_types::TUPLE2_TYPE
-            | instance_types::WASM_EXCEPTION_TAG_TYPE => return kVisitStruct,
-            instance_types::PROTOTYPE_INFO_TYPE => return kVisitPrototypeInfo,
-            instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => return kVisitPrototypeSharedClosureInfo,
-            instance_types::CALL_SITE_INFO_TYPE => return kVisitCallSiteInfo,
-            instance_types::BYTECODE_WRAPPER_TYPE => return kVisitBytecodeWrapper,
-            instance_types::CODE_WRAPPER_TYPE => return kVisitCodeWrapper,
-            instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => return kVisitRegExpBoilerplateDescription,
-            instance_types::REG_EXP_DATA_WRAPPER_TYPE => return kVisitRegExpDataWrapper,
-            instance_types::LOAD_HANDLER_TYPE | instance_types::STORE_HANDLER_TYPE => return kVisitDataHandler,
-            instance_types::SOURCE_TEXT_MODULE_TYPE => return kVisitSourceTextModule,
-            instance_types::SYNTHETIC_MODULE_TYPE => return kVisitSyntheticModule,
-            instance_types::WASM_ARRAY_TYPE => return kVisitWasmArray,
-            instance_types::WASM_CUSTOM_MAP_TYPE => return kVisitWasmCustomMap,
-            instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE => return kVisitJSObject,
-            instance_types::WASM_FUNC_REF_TYPE => return kVisitWasmFuncRef,
-            instance_types::WASM_GLOBAL_OBJECT_TYPE => return kVisitWasmGlobalObject,
-            instance_types::WASM_INSTANCE_OBJECT_TYPE => return kVisitWasmInstanceObject,
-            instance_types::WASM_MEMORY_OBJECT_TYPE => return kVisitWasmMemoryObject,
-            instance_types::WASM_NULL_TYPE => return kVisitWasmNull,
-            instance_types::WASM_RESUME_DATA_TYPE => return kVisitWasmResumeData,
-            instance_types::WASM_STRUCT_TYPE => return kVisitWasmStruct,
-            instance_types::WASM_CONTINUATION_OBJECT_TYPE => return kVisitWasmContinuationObject,
-            instance_types::WASM_STACK_OBJECT_TYPE => return kVisitWasmStackObject,
-            instance_types::WASM_SUSPENDING_OBJECT_TYPE => return kVisitWasmSuspendingObject,
-            instance_types::WASM_TABLE_OBJECT_TYPE => return kVisitWasmTableObject,
-            instance_types::WASM_TAG_OBJECT_TYPE => return kVisitWasmTagObject,
-            instance_types::WASM_TYPE_INFO_TYPE => return kVisitWasmTypeInfo,
-            instance_types::ARRAY_LIST_TYPE => return kVisitArrayList,
-            instance_types::BYTE_ARRAY_TYPE => return kVisitByteArray,
-            instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => return kVisitClosureFeedbackCellArray,
-            instance_types::FIXED_ARRAY_TYPE => return kVisitFixedArray,
-            instance_types::FIXED_DOUBLE_ARRAY_TYPE => return kVisitFixedDoubleArray,
-            instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => return kVisitObjectBoilerplateDescription,
-            instance_types::REG_EXP_MATCH_INFO_TYPE => return kVisitRegExpMatchInfo,
-            instance_types::SCRIPT_CONTEXT_TABLE_TYPE => return kVisitScriptContextTable,
-            instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => return kVisitSloppyArgumentsElements,
-            instance_types::WEAK_ARRAY_LIST_TYPE => return kVisitWeakArrayList,
-            instance_types::WEAK_FIXED_ARRAY_TYPE => return kVisitWeakFixedArray,
-            instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => return kVisitWeakHomomorphicFixedArray,
-            instance_types::BYTECODE_ARRAY_TYPE => return kVisitBytecodeArray,
-            instance_types::CODE_TYPE => return kVisitCode,
-            instance_types::DEBUG_INFO_TYPE => return kVisitDebugInfo,
-            instance_types::INSTRUCTION_STREAM_TYPE => return kVisitInstructionStream,
-            instance_types::INTERPRETER_DATA_TYPE => return kVisitInterpreterData,
-            instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => return kVisitUncompiledDataWithPreparseData,
+            | instance_types::WASM_EXCEPTION_TAG_TYPE => return VisitorId::VisitStruct,
+            instance_types::PROTOTYPE_INFO_TYPE => return VisitorId::VisitPrototypeInfo,
+            instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => return VisitorId::VisitPrototypeSharedClosureInfo,
+            instance_types::CALL_SITE_INFO_TYPE => return VisitorId::VisitCallSiteInfo,
+            instance_types::BYTECODE_WRAPPER_TYPE => return VisitorId::VisitBytecodeWrapper,
+            instance_types::CODE_WRAPPER_TYPE => return VisitorId::VisitCodeWrapper,
+            instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
+                return VisitorId::VisitRegExpBoilerplateDescription;
+            }
+            instance_types::REG_EXP_DATA_WRAPPER_TYPE => return VisitorId::VisitRegExpDataWrapper,
+            instance_types::LOAD_HANDLER_TYPE | instance_types::STORE_HANDLER_TYPE => {
+                return VisitorId::VisitDataHandler;
+            }
+            instance_types::SOURCE_TEXT_MODULE_TYPE => return VisitorId::VisitSourceTextModule,
+            instance_types::SYNTHETIC_MODULE_TYPE => return VisitorId::VisitSyntheticModule,
+            instance_types::WASM_ARRAY_TYPE => return VisitorId::VisitWasmArray,
+            instance_types::WASM_CUSTOM_MAP_TYPE => return VisitorId::VisitWasmCustomMap,
+            instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE => return VisitorId::VisitJSObject,
+            instance_types::WASM_FUNC_REF_TYPE => return VisitorId::VisitWasmFuncRef,
+            instance_types::WASM_GLOBAL_OBJECT_TYPE => return VisitorId::VisitWasmGlobalObject,
+            instance_types::WASM_INSTANCE_OBJECT_TYPE => return VisitorId::VisitWasmInstanceObject,
+            instance_types::WASM_MEMORY_OBJECT_TYPE => return VisitorId::VisitWasmMemoryObject,
+            instance_types::WASM_NULL_TYPE => return VisitorId::VisitWasmNull,
+            instance_types::WASM_RESUME_DATA_TYPE => return VisitorId::VisitWasmResumeData,
+            instance_types::WASM_STRUCT_TYPE => return VisitorId::VisitWasmStruct,
+            instance_types::WASM_CONTINUATION_OBJECT_TYPE => return VisitorId::VisitWasmContinuationObject,
+            instance_types::WASM_STACK_OBJECT_TYPE => return VisitorId::VisitWasmStackObject,
+            instance_types::WASM_SUSPENDING_OBJECT_TYPE => return VisitorId::VisitWasmSuspendingObject,
+            instance_types::WASM_TABLE_OBJECT_TYPE => return VisitorId::VisitWasmTableObject,
+            instance_types::WASM_TAG_OBJECT_TYPE => return VisitorId::VisitWasmTagObject,
+            instance_types::WASM_TYPE_INFO_TYPE => return VisitorId::VisitWasmTypeInfo,
+            instance_types::ARRAY_LIST_TYPE => return VisitorId::VisitArrayList,
+            instance_types::BYTE_ARRAY_TYPE => return VisitorId::VisitByteArray,
+            instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => return VisitorId::VisitClosureFeedbackCellArray,
+            instance_types::FIXED_ARRAY_TYPE => return VisitorId::VisitFixedArray,
+            instance_types::FIXED_DOUBLE_ARRAY_TYPE => return VisitorId::VisitFixedDoubleArray,
+            instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => return VisitorId::VisitObjectBoilerplateDescription,
+            instance_types::REG_EXP_MATCH_INFO_TYPE => return VisitorId::VisitRegExpMatchInfo,
+            instance_types::SCRIPT_CONTEXT_TABLE_TYPE => return VisitorId::VisitScriptContextTable,
+            instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => return VisitorId::VisitSloppyArgumentsElements,
+            instance_types::WEAK_ARRAY_LIST_TYPE => return VisitorId::VisitWeakArrayList,
+            instance_types::WEAK_FIXED_ARRAY_TYPE => return VisitorId::VisitWeakFixedArray,
+            instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => return VisitorId::VisitWeakHomomorphicFixedArray,
+            instance_types::BYTECODE_ARRAY_TYPE => return VisitorId::VisitBytecodeArray,
+            instance_types::CODE_TYPE => return VisitorId::VisitCode,
+            instance_types::DEBUG_INFO_TYPE => return VisitorId::VisitDebugInfo,
+            instance_types::INSTRUCTION_STREAM_TYPE => return VisitorId::VisitInstructionStream,
+            instance_types::INTERPRETER_DATA_TYPE => return VisitorId::VisitInterpreterData,
+            instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
+                return VisitorId::VisitUncompiledDataWithPreparseData;
+            }
             instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
-                return kVisitUncompiledDataWithoutPreparseData;
+                return VisitorId::VisitUncompiledDataWithoutPreparseData;
             }
             instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
-                return kVisitUncompiledDataWithPreparseDataAndJob;
+                return VisitorId::VisitUncompiledDataWithPreparseDataAndJob;
             }
             instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
-                return kVisitUncompiledDataWithoutPreparseDataWithJob;
+                return VisitorId::VisitUncompiledDataWithoutPreparseDataWithJob;
             }
-            instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE => return kVisitSharedFunctionInfoWrapper,
-            instance_types::PROTECTED_FIXED_ARRAY_TYPE => return kVisitProtectedFixedArray,
-            instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => return kVisitProtectedWeakFixedArray,
-            instance_types::TRUSTED_BYTE_ARRAY_TYPE => return kVisitTrustedByteArray,
-            instance_types::TRUSTED_FIXED_ARRAY_TYPE => return kVisitTrustedFixedArray,
-            instance_types::TRUSTED_FOREIGN_TYPE => return kVisitTrustedForeign,
-            instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => return kVisitTrustedWeakFixedArray,
-            instance_types::ATOM_REG_EXP_DATA_TYPE => return kVisitAtomRegExpData,
-            instance_types::IR_REG_EXP_DATA_TYPE => return kVisitIrRegExpData,
-            instance_types::REG_EXP_DATA_TYPE => return kVisitRegExpData,
-            instance_types::WASM_IMPORT_DATA_TYPE => return kVisitWasmImportData,
-            instance_types::WASM_CAPI_FUNCTION_DATA_TYPE => return kVisitWasmCapiFunctionData,
-            instance_types::WASM_DISPATCH_TABLE_TYPE => return kVisitWasmDispatchTable,
-            instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => return kVisitWasmDispatchTableForImports,
-            instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE => return kVisitWasmExportedFunctionData,
-            instance_types::WASM_INTERNAL_FUNCTION_TYPE => return kVisitWasmInternalFunction,
-            instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => return kVisitWasmTrustedInstanceData,
-            instance_types::WASM_SUSPENDER_OBJECT_TYPE => return kVisitWasmSuspenderObject,
+            instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE => return VisitorId::VisitSharedFunctionInfoWrapper,
+            instance_types::PROTECTED_FIXED_ARRAY_TYPE => return VisitorId::VisitProtectedFixedArray,
+            instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => return VisitorId::VisitProtectedWeakFixedArray,
+            instance_types::TRUSTED_BYTE_ARRAY_TYPE => return VisitorId::VisitTrustedByteArray,
+            instance_types::TRUSTED_FIXED_ARRAY_TYPE => return VisitorId::VisitTrustedFixedArray,
+            instance_types::TRUSTED_FOREIGN_TYPE => return VisitorId::VisitTrustedForeign,
+            instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => return VisitorId::VisitTrustedWeakFixedArray,
+            instance_types::ATOM_REG_EXP_DATA_TYPE => return VisitorId::VisitAtomRegExpData,
+            instance_types::IR_REG_EXP_DATA_TYPE => return VisitorId::VisitIrRegExpData,
+            instance_types::REG_EXP_DATA_TYPE => return VisitorId::VisitRegExpData,
+            instance_types::WASM_IMPORT_DATA_TYPE => return VisitorId::VisitWasmImportData,
+            instance_types::WASM_CAPI_FUNCTION_DATA_TYPE => return VisitorId::VisitWasmCapiFunctionData,
+            instance_types::WASM_DISPATCH_TABLE_TYPE => return VisitorId::VisitWasmDispatchTable,
+            instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => return VisitorId::VisitWasmDispatchTableForImports,
+            instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE => return VisitorId::VisitWasmExportedFunctionData,
+            instance_types::WASM_INTERNAL_FUNCTION_TYPE => return VisitorId::VisitWasmInternalFunction,
+            instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => return VisitorId::VisitWasmTrustedInstanceData,
+            instance_types::WASM_SUSPENDER_OBJECT_TYPE => return VisitorId::VisitWasmSuspenderObject,
             _ => {}
         }
-        rt::local!(name, basic_string<i8>);
-        crate::src::objects::objects::ToString(name, Self::instance_type(map.op_arrow()));
-        let _name = rt::guard(name);
-        V8_Fatal(
+        rt::object!(basic_string<i8>, name = objects::to_string(Self::instance_type(map.arrow())));
+        fatal!(
             c"Instance type %s (code %d) not mapped to VisitorId.".as_ptr(),
-            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(name), instance_type),
+            <basic_string<i8>>::c_str(name),
+            instance_type
         )
     }
 
     // LINT.ThenChange()
 
-    pub unsafe fn WrapFieldType(type_: DirectHandle<FieldType>) -> MaybeObjectDirectHandle {
-        if IsClass(type_.internal_op_deref_const_1055b()) {
-            return MaybeObjectDirectHandle::Weak(DirectHandle::<Object>::new_T_669::<Self>(
-                FieldType::AsClass_DirectHandle_FieldType(type_),
+    pub unsafe fn wrap_field_type(type_: DirectHandle<FieldType>) -> MaybeObjectDirectHandle {
+        if is_class(type_.deref_field_type()) {
+            return MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_direct_handle_map(
+                FieldType::as_class_direct_handle(type_),
             ));
         }
-        MaybeObjectDirectHandle::new_DirectHandle_Object(DirectHandle::<Object>::new_T_669::<FieldType>(type_))
+        MaybeObjectDirectHandle::with_object(DirectHandle::<Object>::from_direct_handle_field_type(type_))
     }
 
-    pub unsafe fn UnwrapFieldType(wrapped_type: Tagged_MaybeObject) -> internal_Tagged_c3d49<FieldType, Tagged_Object> {
-        let mut heap_object = Tagged_HeapObject::new();
-        if wrapped_type
-            .base
-            .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-        {
-            return Cast_FieldType_HeapObject_Tagged(heap_object, SourceLocation::CurrentIfDebug());
+    pub unsafe fn unwrap_field_type(wrapped_type: TaggedMaybeObject) -> Tagged<FieldType, TaggedObject> {
+        let mut heap_object = TaggedHeapObject::new();
+        if wrapped_type.base.get_heap_object_if_weak(&raw mut heap_object) {
+            return cast::<TaggedHeapObject, Tagged<FieldType, TaggedObject>, FieldType, HeapObject>(heap_object);
         }
-        internal_Cast_T_SourceLocation_520_64479::<HeapObject>(wrapped_type, SourceLocation::CurrentIfDebug())
+        cast::<TaggedMaybeObject, Tagged<FieldType, TaggedObject>, FieldType, UnionHeapObject>(wrapped_type)
     }
 
-    pub unsafe fn CopyWithField(
+    pub unsafe fn copy_with_field(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         name: DirectHandle<Name>,
@@ -2509,40 +3073,30 @@ impl Map {
         flag: TransitionFlag,
     ) -> MaybeHandle<Self> {
         // Ensure the descriptor array does not get too big.
-        if Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            >= kMaxNumberOfDescriptors
-        {
-            return MaybeHandle::<Self>::new();
+        if Self::number_of_own_descriptors(map.arrow().arrow().arrow()) >= MAX_NUMBER_OF_DESCRIPTORS {
+            return MaybeHandle::new();
         }
         // Compute the new offset for new field.
-        let offset = Self::NextFreeFieldStorageLocation(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        if Self::instance_type(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            == instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE
-        {
-            constness = property_constness::kMutable;
-            representation = Representation::Tagged();
-            type_ = FieldType::Any_Isolate_ptr(isolate);
+        let offset = Self::next_free_field_storage_location(map.arrow().arrow().arrow());
+        if Self::instance_type(map.arrow().arrow().arrow()) == instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE {
+            constness = PropertyConstness::Mutable;
+            representation = Representation::tagged();
+            type_ = FieldType::any_with_isolate(isolate);
         } else {
-            Self::GeneralizeIfCanHaveTransitionableFastElementsKind(
+            Self::generalize_if_can_have_transitionable_fast_elements_kind(
                 isolate,
-                Self::instance_type(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                Self::instance_type(map.arrow().arrow().arrow()),
                 &raw mut representation,
                 &raw mut type_,
             );
         }
-        let wrapped_type = Self::WrapFieldType(type_);
-        let mut d = Descriptor::DataField_DirectHandle_Name_FieldStorageLocation_Property(
-            name,
-            offset,
-            attributes,
-            constness,
-            representation,
-            &raw const wrapped_type,
-        );
-        MaybeHandle::<Self>::new_T_39::<Self>(Self::CopyAddDescriptor(isolate, map, &raw mut d, flag))
+        let wrapped_type = Self::wrap_field_type(type_);
+        let mut d =
+            Descriptor::data_field(name, offset, attributes, constness, representation, &raw const wrapped_type);
+        MaybeHandle::from_handle::<Self>(Self::copy_add_descriptor(isolate, map, &raw mut d, flag))
     }
 
-    pub unsafe fn CopyWithConstant(
+    pub unsafe fn copy_with_constant(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         name: DirectHandle<Name>,
@@ -2551,27 +3105,21 @@ impl Map {
         flag: TransitionFlag,
     ) -> MaybeHandle<Self> {
         // Ensure the descriptor array does not get too big.
-        if Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            >= kMaxNumberOfDescriptors
-        {
-            return MaybeHandle::<Self>::new();
+        if Self::number_of_own_descriptors(map.arrow().arrow().arrow()) >= MAX_NUMBER_OF_DESCRIPTORS {
+            return MaybeHandle::new();
         }
-        let representation = Object::OptimalRepresentation(constant.internal_op_deref_const_1a7e3());
-        let type_ = Object::OptimalType(constant.internal_op_deref_const_1a7e3(), isolate, representation);
-        Self::CopyWithField(isolate, map, name, type_, attributes, property_constness::kConst, representation, flag)
+        let representation = Object::optimal_representation(constant.deref_object());
+        let type_ = Object::optimal_type(constant.deref_object(), isolate, representation);
+        Self::copy_with_field(isolate, map, name, type_, attributes, PropertyConstness::Const, representation, flag)
     }
 
-    /// TODO(ishell): candidate with JSObject::MigrateToMap().
-    pub unsafe fn InstancesNeedRewriting(
-        this: *const Self,
-        target: internal_Tagged_c3d49<Self>,
-        cmode: ConcurrencyMode,
-    ) -> bool {
-        let target_number_of_fields = Self::NumberOfFields(target.op_arrow(), cmode);
-        let target_inobject = Self::GetInObjectProperties(target.op_arrow());
-        let target_unused = Self::UnusedPropertyFields(target.op_arrow());
+    /// TODO(ishell): candidate with JSObject::migrate_to_map().
+    pub unsafe fn instances_need_rewriting(this: *const Self, target: Tagged<Self>, cmode: ConcurrencyMode) -> bool {
+        let target_number_of_fields = Self::number_of_fields(target.arrow(), cmode);
+        let target_inobject = Self::get_in_object_properties(target.arrow());
+        let target_unused = Self::unused_property_fields(target.arrow());
         let mut old_number_of_fields: i32 = 0;
-        Self::InstancesNeedRewriting_i32(
+        Self::instances_need_rewriting_i32(
             this,
             target,
             target_number_of_fields,
@@ -2582,9 +3130,9 @@ impl Map {
         )
     }
 
-    pub unsafe fn InstancesNeedRewriting_i32(
+    pub unsafe fn instances_need_rewriting_i32(
         this: *const Self,
-        target: internal_Tagged_c3d49<Self>,
+        target: Tagged<Self>,
         target_number_of_fields: i32,
         target_inobject: i32,
         target_unused: i32,
@@ -2592,36 +3140,36 @@ impl Map {
         cmode: ConcurrencyMode,
     ) -> bool {
         // If fields were added (or removed), rewrite the instance.
-        *old_number_of_fields = Self::NumberOfFields(this, cmode);
+        *old_number_of_fields = Self::number_of_fields(this, cmode);
         if target_number_of_fields != *old_number_of_fields {
             return true;
         }
         // If smi descriptors were replaced by double descriptors, rewrite.
-        let old_desc: internal_Tagged_c3d49<DescriptorArray> = if IsConcurrent(cmode) {
-            Self::instance_descriptors_AcquireLoadTag(this, kAcquireLoad)
+        let old_desc: Tagged<DescriptorArray> = if is_concurrent(cmode) {
+            Self::instance_descriptors_with_acquire_load_tag(this, ACQUIRE_LOAD)
         } else {
             Self::instance_descriptors(this)
         };
-        let new_desc: internal_Tagged_c3d49<DescriptorArray> = if IsConcurrent(cmode) {
-            Self::instance_descriptors_AcquireLoadTag(target.op_arrow(), kAcquireLoad)
+        let new_desc: Tagged<DescriptorArray> = if is_concurrent(cmode) {
+            Self::instance_descriptors_with_acquire_load_tag(target.arrow(), ACQUIRE_LOAD)
         } else {
-            Self::instance_descriptors(target.op_arrow())
+            Self::instance_descriptors(target.arrow())
         };
-        let mut range_1 = Self::IterateOwnDescriptors(this);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            if DescriptorArray::GetDetails(new_desc.op_arrow(), i).representation().IsDouble()
-                != DescriptorArray::GetDetails(old_desc.op_arrow(), i).representation().IsDouble()
+        let mut range = Self::iterate_own_descriptors(this);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            let i = InternalIndex::deref(&raw mut begin);
+            if DescriptorArray::get_details(new_desc.arrow(), i).representation().is_double()
+                != DescriptorArray::get_details(old_desc.arrow(), i).representation().is_double()
             {
                 return true;
             }
-            InternalIndex::op_inc(&raw mut begin_1);
+            InternalIndex::inc(&raw mut begin);
         }
         // If no fields were added, and no inobject properties were removed, setting
         // the map is sufficient.
-        if target_inobject == Self::GetInObjectProperties(this) {
+        if target_inobject == Self::get_in_object_properties(this) {
             return false;
         }
         // In-object slack tracking may have reduced the object size of the new map.
@@ -2634,136 +3182,122 @@ impl Map {
         true
     }
 
-    pub unsafe fn NumberOfFields(this: *const Self, cmode: ConcurrencyMode) -> i32 {
-        let descriptors: internal_Tagged_c3d49<DescriptorArray> = if IsConcurrent(cmode) {
-            Self::instance_descriptors_AcquireLoadTag(this, kAcquireLoad)
+    pub unsafe fn number_of_fields(this: *const Self, cmode: ConcurrencyMode) -> i32 {
+        let descriptors: Tagged<DescriptorArray> = if is_concurrent(cmode) {
+            Self::instance_descriptors_with_acquire_load_tag(this, ACQUIRE_LOAD)
         } else {
             Self::instance_descriptors(this)
         };
         let mut result: i32 = 0;
-        let mut range_1 = Self::IterateOwnDescriptors(this);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            if DescriptorArray::GetDetails(descriptors.op_arrow(), i).location() == property_location::kField {
+        let mut range = Self::iterate_own_descriptors(this);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            let i = InternalIndex::deref(&raw mut begin);
+            if matches!(DescriptorArray::get_details(descriptors.arrow(), i).location(), PropertyLocation::Field) {
                 result = result.wrapping_add(1);
             }
-            InternalIndex::op_inc(&raw mut begin_1);
+            InternalIndex::inc(&raw mut begin);
         }
         result
     }
 
-    pub unsafe fn GetFieldCounts(this: *const Self) -> Map_FieldCounts {
+    pub unsafe fn get_field_counts(this: *const Self) -> FieldCounts {
         let descriptors = Self::instance_descriptors(this);
         let mut mutable_count: i32 = 0;
         let mut const_count: i32 = 0;
-        let mut range_1 = Self::IterateOwnDescriptors(this);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let details = DescriptorArray::GetDetails(descriptors.op_arrow(), i);
-            if details.location() == property_location::kField {
+        let mut range = Self::iterate_own_descriptors(this);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            let i = InternalIndex::deref(&raw mut begin);
+            let details = DescriptorArray::get_details(descriptors.arrow(), i);
+            if matches!(details.location(), PropertyLocation::Field) {
                 match details.constness() {
-                    property_constness::kMutable => {
+                    PropertyConstness::Mutable => {
                         mutable_count = mutable_count.wrapping_add(1);
                     }
-                    property_constness::kConst => {
+                    PropertyConstness::Const => {
                         const_count = const_count.wrapping_add(1);
                     }
-                    _ => {}
                 }
             }
-            InternalIndex::op_inc(&raw mut begin_1);
+            InternalIndex::inc(&raw mut begin);
         }
-        Map_FieldCounts::new(mutable_count, const_count)
+        FieldCounts::new(mutable_count, const_count)
     }
 
-    pub unsafe fn DeprecateTransitionTree(this: *mut Self, isolate: *mut Isolate) {
-        rt::check!(
-            AllowJSObjectModification::IsAllowed(isolate),
-            V8_Fatal,
-            c"AllowJSObjectModification::IsAllowed(isolate)"
-        );
-        Self::DeprecateTransitionTreeImpl(this, isolate);
+    pub unsafe fn deprecate_transition_tree(this: *mut Self, isolate: *mut Isolate) {
+        check!(AllowJSObjectModification::is_allowed(isolate), c"AllowJSObjectModification::IsAllowed(isolate)");
+        Self::deprecate_transition_tree_impl(this, isolate);
     }
 
-    pub unsafe fn DeprecateTransitionTreeImpl(this: *mut Self, mut isolate: *mut Isolate) {
+    pub unsafe fn deprecate_transition_tree_impl(this: *mut Self, mut isolate: *mut Isolate) {
         if Self::is_deprecated(this) {
             return;
         }
-        let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let mut transitions = TransitionsAccessor::new(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), false);
-        TransitionsAccessor::ForEachTransition_Lambda_mutrtcvoid(
+        let mut no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut transitions = TransitionsAccessor::new(isolate, <Tagged<Self>>::from_ptr(this), false);
+        TransitionsAccessor::for_each_transition_deprecate_transition_tree_impl_closure(
             &raw mut transitions,
             &raw mut no_gc,
-            Map_DeprecateTransitionTreeImpl_Lambda { isolate: &raw mut isolate },
+            DeprecateTransitionTreeImplClosure { isolate: &raw mut isolate },
             std::ptr::null_mut::<rt::c_void>(),
         );
         Self::set_is_deprecated(this, true);
-        if (*v8_flags.p()).log_maps.to_bool() {
-            if (*v8_flags.p()).log.to_bool() {
-                V8FileLogger::MapEvent_DisallowGarbageCollection_ref(
+        if (*V8_FLAGS.p()).log_maps.to_bool() {
+            if (*V8_FLAGS.p()).log.to_bool() {
+                V8FileLogger::map_event_disallow_garbage_collection(
                     Isolate::v8_file_logger(isolate),
                     &raw mut no_gc,
                     c"Deprecate".as_ptr(),
-                    <internal_Tagged_c3d49<Self>>::new_T(this),
-                    <internal_Tagged_c3d49<Self>>::new(),
+                    <Tagged<Self>>::from_ptr(this),
+                    <Tagged<Self>>::new(),
                     std::ptr::null::<i8>(),
-                    Tagged_HeapObject::new(),
+                    TaggedHeapObject::new(),
                 );
             }
         }
-        DependentCode::DeoptimizeDependencyGroups_Map(
+        DependentCode::deoptimize_dependency_groups_tagged::<Self>(
             isolate,
-            <internal_Tagged_c3d49<Self>>::new_T(this),
-            <Flags<u32>>::base_new_T_a7beb(DependentCode::kTransitionGroup),
+            <Tagged<Self>>::from_ptr(this),
+            FlagsFooEnum::from_flag(DependentCode::TRANSITION_GROUP),
         );
-        Self::NotifyLeafMapLayoutChange(this, isolate);
+        Self::notify_leaf_map_layout_change(this, isolate);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Map_DeprecateTransitionTreeImpl_Lambda {
+pub struct DeprecateTransitionTreeImplClosure {
     pub isolate: *mut *mut Isolate,
 }
 
-impl Map_DeprecateTransitionTreeImpl_Lambda {
+impl DeprecateTransitionTreeImplClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, map: internal_Tagged_c3d49<Map>) {
-        Map::DeprecateTransitionTreeImpl(map.op_arrow(), *(*this).isolate);
+    pub unsafe fn call(this: *const Self, map: Tagged<Map>) {
+        Map::deprecate_transition_tree_impl(map.arrow(), *(*this).isolate);
     }
 }
 
 impl Map {
     /// Installs |new_descriptors| over the current instance_descriptors to ensure
     /// proper sharing of descriptor arrays.
-    pub unsafe fn ReplaceDescriptors(
+    pub unsafe fn replace_descriptors(
         this: *mut Self,
         isolate: *mut Isolate,
-        new_descriptors: internal_Tagged_c3d49<DescriptorArray>,
+        new_descriptors: Tagged<DescriptorArray>,
     ) {
-        rt::check!(
-            AllowJSObjectModification::IsAllowed(isolate),
-            V8_Fatal,
-            c"AllowJSObjectModification::IsAllowed(isolate)"
-        );
+        check!(AllowJSObjectModification::is_allowed(isolate), c"AllowJSObjectModification::IsAllowed(isolate)");
         // Don't overwrite the empty descriptor array, initial map's descriptors, or
         // special transition map's descriptors (such as an elements kind transition
         // or integrity level transition).
-        let nof = Self::NumberOfOwnDescriptors(this);
-        let back_pointer = Tagged_Object::new_TaggedImpl_1_usize(Self::GetBackPointer(this).base);
+        let nof = Self::number_of_own_descriptors(this);
+        let back_pointer = TaggedObject::from_tagged_impl(Self::get_back_pointer(this).base);
         if nof == 0
-            || IsUndefined(back_pointer)
-            || Self::NumberOfOwnDescriptors(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(
-                    back_pointer,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            ) == nof
+            || is_undefined_object(back_pointer)
+            || Self::number_of_own_descriptors(cast::<TaggedObject, Tagged<Self>, Self, Object>(back_pointer).arrow())
+                == nof
         {
             return;
         }
@@ -2771,43 +3305,43 @@ impl Map {
         // Replace descriptors by new_descriptors in all maps that share it. The old
         // descriptors will not be trimmed in the mark-compactor, we need to mark
         // all its elements.
-        let mut current = <internal_Tagged_c3d49<Self>>::new_T(this);
-        while Self::instance_descriptors(current.op_arrow()).base.base.op_eq::<1>(to_replace.base.base) {
-            let mut next = <internal_Tagged_c3d49<Self>>::new();
-            if !Self::TryGetBackPointer(current.op_arrow(), &raw mut next) {
+        let mut current = <Tagged<Self>>::from_ptr(this);
+        while Self::instance_descriptors(current.arrow()).base.base.eq(to_replace.base.base) {
+            let mut next = <Tagged<Self>>::new();
+            if !Self::try_get_back_pointer(current.arrow(), &raw mut next) {
                 // Stop overwriting at initial map.
                 break;
             }
-            Self::SetEnumLength(current.op_arrow(), kInvalidEnumCacheSentinel);
-            Self::UpdateDescriptors(
-                current.op_arrow(),
+            Self::set_enum_length(current.arrow(), INVALID_ENUM_CACHE_SENTINEL);
+            Self::update_descriptors(
+                current.arrow(),
                 new_descriptors,
-                Self::NumberOfOwnDescriptors(current.op_arrow()),
+                Self::number_of_own_descriptors(current.arrow()),
             );
             current = next;
         }
         Self::set_owns_descriptors(this, false);
     }
 
-    pub unsafe fn FindRootMap(this: *const Self) -> internal_Tagged_c3d49<Self> {
-        let mut result = <internal_Tagged_c3d49<Self>>::new_T(this);
+    pub unsafe fn find_root_map(this: *const Self) -> Tagged<Self> {
+        let mut result = <Tagged<Self>>::from_ptr(this);
         loop {
-            let mut parent = <internal_Tagged_c3d49<Self>>::new();
-            if !Self::TryGetBackPointer(result.op_arrow(), &raw mut parent) {
+            let mut parent = <Tagged<Self>>::new();
+            if !Self::try_get_back_pointer(result.arrow(), &raw mut parent) {
                 return result;
             }
             result = parent;
         }
     }
 
-    pub unsafe fn FindFieldOwner(this: *const Self, descriptor: InternalIndex) -> internal_Tagged_c3d49<Self> {
-        let mut result = <internal_Tagged_c3d49<Self>>::new_T(this);
+    pub unsafe fn find_field_owner(this: *const Self, descriptor: InternalIndex) -> Tagged<Self> {
+        let mut result = <Tagged<Self>>::from_ptr(this);
         loop {
-            let mut parent = <internal_Tagged_c3d49<Self>>::new();
-            if !Self::TryGetBackPointer(result.op_arrow(), &raw mut parent) {
+            let mut parent = <Tagged<Self>>::new();
+            if !Self::try_get_back_pointer(result.arrow(), &raw mut parent) {
                 break;
             }
-            if Self::NumberOfOwnDescriptors(parent.op_arrow()) <= descriptor.as_int() {
+            if Self::number_of_own_descriptors(parent.arrow()) <= descriptor.as_int() {
                 break;
             }
             result = parent;
@@ -2816,56 +3350,45 @@ impl Map {
     }
 }
 
-pub unsafe fn SearchMigrationTarget(
-    isolate: *mut Isolate,
-    old_map: internal_Tagged_c3d49<Map>,
-) -> internal_Tagged_c3d49<Map> {
+pub unsafe fn search_migration_target(isolate: *mut Isolate, old_map: Tagged<Map>) -> Tagged<Map> {
     let mut target = old_map;
     loop {
-        target = TransitionsAccessor::GetMigrationTarget(&mut TransitionsAccessor::new(isolate, target, false));
-        if !(!target.base.is_null() && Map::is_deprecated(target.op_arrow())) {
+        target = TransitionsAccessor::get_migration_target(&mut TransitionsAccessor::new(isolate, target, false));
+        if !(!target.base.is_null() && Map::is_deprecated(target.arrow())) {
             break;
         }
     }
     if target.base.is_null() {
-        return <internal_Tagged_c3d49<Map>>::new();
+        return <Tagged<Map>>::new();
     }
     target
 }
 
 impl Map {
-    pub unsafe fn TryUpdate(isolate: *mut Isolate, old_map: Handle<Self>) -> MaybeHandle<Self> {
-        rt::local!(no_deoptimization, DisallowDeoptimization);
-        DisallowDeoptimization::ctor_Isolate_ptr(no_deoptimization, isolate);
-        let _no_deoptimization = rt::guard(no_deoptimization);
-        if !Self::is_deprecated(old_map.internal_op_arrow_const_e867b().op_arrow()) {
-            return MaybeHandle::<Self>::new_T_39::<Self>(old_map);
+    pub unsafe fn try_update(isolate: *mut Isolate, old_map: Handle<Self>) -> MaybeHandle<Self> {
+        rt::object!(no_deoptimization = DisallowDeoptimization::construct_with_isolate(isolate));
+        if !Self::is_deprecated(old_map.arrow().arrow()) {
+            return MaybeHandle::from_handle::<Self>(old_map);
         }
-        if FlagValues::fast_map_update.to_bool() {
-            let target_map = SearchMigrationTarget(isolate, old_map.internal_op_deref_const_a21ff());
+        if FlagValues::FAST_MAP_UPDATE.to_bool() {
+            let target_map = search_migration_target(isolate, old_map.deref());
             if !target_map.base.is_null() {
-                return MaybeHandle::<Self>::new_T_39::<Self>(internal_handle_T_Isolate_ptr_72_3c72b::<Self>(
-                    target_map, isolate,
-                ));
+                return MaybeHandle::from_handle::<Self>(handle::<Tagged<Self>, Self>(target_map, isolate));
             }
         }
-        let mut new_map = MapUpdater::TryUpdateNoLock(
-            isolate,
-            old_map.internal_op_deref_const_a21ff(),
-            concurrency_mode::kSynchronous,
-        );
-        if !new_map.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            return MaybeHandle::<Self>::new();
+        let mut new_map = MapUpdater::try_update_no_lock(isolate, old_map.deref(), ConcurrencyMode::Synchronous);
+        if !new_map.base.base.base.base.base.has_value() {
+            return MaybeHandle::new();
         }
-        if FlagValues::fast_map_update.to_bool() {
-            TransitionsAccessor::SetMigrationTarget(
+        if FlagValues::FAST_MAP_UPDATE.to_bool() {
+            TransitionsAccessor::set_migration_target(
                 isolate,
-                DirectHandle::<Self>::internal_new_T_674_f08ef(old_map),
-                *__Cr_optional_15d95::<internal_Tagged_c3d49<Self>>::__Cr_op_deref_67575(&raw mut new_map),
+                DirectHandle::<Self>::from_handle(old_map),
+                *optional::<Tagged<Self>>::deref_mut(&raw mut new_map),
             );
         }
-        MaybeHandle::<Self>::new_T_39::<Self>(internal_handle_T_Isolate_ptr_72_3c72b::<Self>(
-            *__Cr_optional_15d95::<internal_Tagged_c3d49<Self>>::__Cr_op_deref_67575(&raw mut new_map),
+        MaybeHandle::from_handle::<Self>(handle::<Tagged<Self>, Self>(
+            *optional::<Tagged<Self>>::deref_mut(&raw mut new_map),
             isolate,
         ))
     }
@@ -2875,119 +3398,106 @@ impl Map {
     /// proper elements kind and therefore elements kinds transitions are not
     /// taken by this function. Returns |nullptr| if matching transition map is
     /// not found.
-    pub unsafe fn TryReplayPropertyTransitions(
+    pub unsafe fn try_replay_property_transitions(
         this: *mut Self,
         isolate: *mut Isolate,
-        old_map: internal_Tagged_c3d49<Self>,
+        old_map: Tagged<Self>,
         cmode: ConcurrencyMode,
-    ) -> internal_Tagged_c3d49<Self> {
-        let root_nof = Self::NumberOfOwnDescriptors(this);
-        let old_nof = Self::NumberOfOwnDescriptors(old_map.op_arrow());
+    ) -> Tagged<Self> {
+        let root_nof = Self::number_of_own_descriptors(this);
+        let old_nof = Self::number_of_own_descriptors(old_map.arrow());
         // TODO(jgruber,chromium:1239009): The main thread should use non-atomic
         // reads, but this currently leads to odd behavior (see the linked bug).
         // Investigate and fix this properly. Also below and in called functions.
-        let old_descriptors = Self::instance_descriptors_AcquireLoadTag(old_map.op_arrow(), kAcquireLoad);
-        let mut new_map = <internal_Tagged_c3d49<Self>>::new_T(this);
-        let mut range_1 = InternalIndex_Range::new_usize(root_nof as usize, old_nof as usize);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let old_details = DescriptorArray::GetDetails(old_descriptors.op_arrow(), i);
-            let transition = TransitionsAccessor::SearchTransition(
-                &mut TransitionsAccessor::new(isolate, new_map, IsConcurrent(cmode)),
-                DescriptorArray::GetKey(old_descriptors.op_arrow(), i),
+        let old_descriptors = Self::instance_descriptors_with_acquire_load_tag(old_map.arrow(), ACQUIRE_LOAD);
+        let mut new_map = <Tagged<Self>>::from_ptr(this);
+        let mut range = InternalIndexRange::with_max(root_nof as usize, old_nof as usize);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            let i = InternalIndex::deref(&raw mut begin);
+            let old_details = DescriptorArray::get_details(old_descriptors.arrow(), i);
+            let transition = TransitionsAccessor::search_transition(
+                &mut TransitionsAccessor::new(isolate, new_map, is_concurrent(cmode)),
+                DescriptorArray::get_key(old_descriptors.arrow(), i),
                 old_details.kind(),
                 old_details.attributes(),
             );
             if transition.base.is_null() {
-                return <internal_Tagged_c3d49<Self>>::new();
+                return <Tagged<Self>>::new();
             }
             new_map = transition;
-            let new_descriptors = Self::instance_descriptors_AcquireLoadTag(new_map.op_arrow(), kAcquireLoad);
-            let new_details = DescriptorArray::GetDetails(new_descriptors.op_arrow(), i);
-            if !IsGeneralizableTo_PropertyConstness(old_details.constness(), new_details.constness()) {
-                return <internal_Tagged_c3d49<Self>>::new();
+            let new_descriptors = Self::instance_descriptors_with_acquire_load_tag(new_map.arrow(), ACQUIRE_LOAD);
+            let new_details = DescriptorArray::get_details(new_descriptors.arrow(), i);
+            if !is_generalizable_to_property_constness(old_details.constness(), new_details.constness()) {
+                return <Tagged<Self>>::new();
             }
             if !Representation::fits_into(&old_details.representation(), new_details.representation()) {
-                return <internal_Tagged_c3d49<Self>>::new();
+                return <Tagged<Self>>::new();
             }
-            if new_details.location() == property_location::kField {
-                if new_details.kind() == property_kind::kData {
-                    let new_type = DescriptorArray::GetFieldType(new_descriptors.op_arrow(), i);
-                    let old_type = DescriptorArray::GetFieldType(old_descriptors.op_arrow(), i);
-                    if !FieldType::NowIs(old_type, new_type) {
-                        return <internal_Tagged_c3d49<Self>>::new();
+            if matches!(new_details.location(), PropertyLocation::Field) {
+                if matches!(new_details.kind(), PropertyKind::Data) {
+                    let new_type = DescriptorArray::get_field_type(new_descriptors.arrow(), i);
+                    let old_type = DescriptorArray::get_field_type(old_descriptors.arrow(), i);
+                    if !FieldType::now_is(old_type, new_type) {
+                        return <Tagged<Self>>::new();
                     }
                 } else {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
+                    unreachable!();
                 }
-            } else if old_details.location() == property_location::kField
-                || DescriptorArray::GetStrongValue(old_descriptors.op_arrow(), i)
+            } else if matches!(old_details.location(), PropertyLocation::Field)
+                || DescriptorArray::get_strong_value(old_descriptors.arrow(), i)
                     .base
-                    .op_ne::<1>(DescriptorArray::GetStrongValue(new_descriptors.op_arrow(), i).base)
+                    .ne(DescriptorArray::get_strong_value(new_descriptors.arrow(), i).base)
             {
-                return <internal_Tagged_c3d49<Self>>::new();
+                return <Tagged<Self>>::new();
             }
-            InternalIndex::op_inc(&raw mut begin_1);
+            InternalIndex::inc(&raw mut begin);
         }
-        if Self::NumberOfOwnDescriptors(new_map.op_arrow()) != old_nof {
-            return <internal_Tagged_c3d49<Self>>::new();
+        if Self::number_of_own_descriptors(new_map.arrow()) != old_nof {
+            return <Tagged<Self>>::new();
         }
         new_map
     }
 
-    pub unsafe fn Update(isolate: *mut Isolate, map: DirectHandle<Self>) -> DirectHandle<Self> {
-        if !Self::is_deprecated(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+    pub unsafe fn update(isolate: *mut Isolate, map: DirectHandle<Self>) -> DirectHandle<Self> {
+        if !Self::is_deprecated(map.arrow().arrow().arrow()) {
             return map;
         }
-        if FlagValues::fast_map_update.to_bool() {
-            let target_map = SearchMigrationTarget(isolate, map.internal_op_deref_const_6bcd5());
+        if FlagValues::FAST_MAP_UPDATE.to_bool() {
+            let target_map = search_migration_target(isolate, map.deref());
             if !target_map.base.is_null() {
-                return DirectHandle::<Self>::internal_new_T_Isolate_ptr_439a9(target_map, isolate);
+                return DirectHandle::with_object(target_map, isolate);
             }
         }
         {
-            rt::local!(t_1, MapUpdater);
-            MapUpdater::ctor(t_1, isolate, map);
-            DirectHandle::<Self>::internal_new_T_674_f08ef(MapUpdater::Update(t_1))
+            rt::local!(t = MapUpdater::construct(isolate, map));
+            DirectHandle::<Self>::from_handle(MapUpdater::update(t))
         }
     }
 
-    pub unsafe fn EnsureDescriptorSlack(isolate: *mut Isolate, map: DirectHandle<Self>, slack: i32) {
-        rt::check!(
-            AllowJSObjectModification::IsAllowed(isolate),
-            V8_Fatal,
-            c"AllowJSObjectModification::IsAllowed(isolate)"
-        );
+    pub unsafe fn ensure_descriptor_slack(isolate: *mut Isolate, map: DirectHandle<Self>, slack: i32) {
+        check!(AllowJSObjectModification::is_allowed(isolate), c"AllowJSObjectModification::IsAllowed(isolate)");
         // Only supports adding slack to owned descriptors.
-        rt::check!(
-            Self::owns_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"map->owns_descriptors()"
-        );
-        let descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
-            Self::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check!(Self::owns_descriptors(map.arrow().arrow().arrow()), c"map->owns_descriptors()");
+        let descriptors = DirectHandle::<DescriptorArray>::with_object(
+            Self::instance_descriptors(map.arrow().arrow().arrow()),
             isolate,
         );
-        let old_size = Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        if slack
-            <= DescriptorArray::number_of_slack_descriptors(
-                descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32
-        {
+        let old_size = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
+        if slack <= DescriptorArray::number_of_slack_descriptors(descriptors.arrow().arrow().arrow()) as i32 {
             return;
         }
         // Since this map owns the descriptor array and we are going to replace the
         // old descriptor array with a new one, we can reuse the previous lookup
         // table and remove it from the old descriptor array.
         let new_descriptors =
-            DescriptorArray::CopyUpTo(isolate, descriptors, old_size, slack, /* replace_source= */ true);
+            DescriptorArray::copy_up_to(isolate, descriptors, old_size, slack, /* replace_source= */ true);
         if old_size == 0 {
-            Self::UpdateDescriptors(
-                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                new_descriptors.internal_op_deref_const_6bcd5(),
-                Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            Self::update_descriptors(
+                map.arrow().arrow().arrow(),
+                new_descriptors.deref(),
+                Self::number_of_own_descriptors(map.arrow().arrow().arrow()),
             );
             return;
         }
@@ -2996,178 +3506,160 @@ impl Map {
         // on a cache always being available once it is set. If the map has more
         // enumerated descriptors than available in the original cache, the cache
         // will be lazily replaced by the extended cache when needed.
-        DescriptorArray::CopyEnumCacheFrom(
-            new_descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            descriptors.internal_op_deref_const_6bcd5(),
-        );
+        DescriptorArray::copy_enum_cache_from(new_descriptors.arrow().arrow().arrow(), descriptors.deref());
         // Update the descriptors from {map} (inclusive) until the initial map
         // (exclusive). In the case that {map} is the initial map, update it.
-        Self::UpdateDescriptors(
-            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            new_descriptors.internal_op_deref_const_6bcd5(),
-            Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        Self::update_descriptors(
+            map.arrow().arrow().arrow(),
+            new_descriptors.deref(),
+            Self::number_of_own_descriptors(map.arrow().arrow().arrow()),
         );
-        let mut next = Tagged_Object::new_TaggedImpl_1_usize(
-            Self::GetBackPointer(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        );
-        if IsUndefined(next) {
+        let mut next = TaggedObject::from_tagged_impl(Self::get_back_pointer(map.arrow().arrow().arrow()).base);
+        if is_undefined_object(next) {
             return;
         }
-        let mut current =
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(next, SourceLocation::CurrentIfDebug());
-        while Self::instance_descriptors(current.op_arrow())
-            .base
-            .base
-            .op_eq::<1>(descriptors.internal_op_deref_const_6bcd5().base.base)
-        {
-            Tagged_Object::op_assign(&raw mut next, Self::GetBackPointer(current.op_arrow()).base);
+        let mut current = cast::<TaggedObject, Tagged<Self>, Self, Object>(next);
+        while Self::instance_descriptors(current.arrow()).base.base.eq(descriptors.deref().base.base) {
+            TaggedObject::assign(&raw mut next, Self::get_back_pointer(current.arrow()).base);
             // Initial maps and special transition maps never share their descriptors
             // with child property transitions, so {current} must be a property
             // transition map and cannot be an initial map or a special transition map.
-            rt::check!(!IsUndefined(next), V8_Fatal, c"!IsUndefined(next)");
-            Self::UpdateDescriptors(
-                current.op_arrow(),
-                new_descriptors.internal_op_deref_const_6bcd5(),
-                Self::NumberOfOwnDescriptors(current.op_arrow()),
+            check!(!is_undefined_object(next), c"!IsUndefined(next)");
+            Self::update_descriptors(
+                current.arrow(),
+                new_descriptors.deref(),
+                Self::number_of_own_descriptors(current.arrow()),
             );
-            current =
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(next, SourceLocation::CurrentIfDebug());
+            current = cast::<TaggedObject, Tagged<Self>, Self, Object>(next);
         }
     }
 
     /// Returns the map to be used for instances when the given {prototype} is
     /// passed to an Object.create call. Might transition the given {prototype}.
-    pub unsafe fn GetObjectCreateMap(isolate: *mut Isolate, prototype: DirectHandle_JSPrototype) -> DirectHandle<Self> {
-        let mut map = DirectHandle::<Self>::internal_new_T_Isolate_ptr_439a9(
+    pub unsafe fn get_object_create_map(
+        isolate: *mut Isolate,
+        prototype: DirectHandleNullJSPrototype,
+    ) -> DirectHandle<Self> {
+        let mut map = DirectHandle::<Self>::with_object(
             JSFunction::initial_map(
-                Context::object_function(
-                    Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *const Context
-                )
-                .op_arrow(),
+                Context::object_function(Isolate::native_context(isolate).arrow().arrow() as *const Context).arrow(),
             ),
             isolate,
         );
-        if Self::prototype(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            .base
-            .base
-            .op_eq::<1>(prototype.internal_op_deref_const_5a375().base.base)
-        {
+        if Self::prototype(map.arrow().arrow().arrow()).base.base.eq(prototype.deref_2().base.base) {
             return map;
         }
-        if IsNull_Tagged_HeapObject(prototype.internal_op_deref_const_5a375().base) {
-            return DirectHandle::<Self>::internal_new_T_674_f08ef(Isolate::slow_object_with_null_prototype_map(
-                isolate,
-            ));
+        if is_null(prototype.deref_2().base) {
+            return DirectHandle::from_handle(Isolate::slow_object_with_null_prototype_map(isolate));
         }
-        if IsJSObjectThatCanBeTrackedAsPrototype_Tagged_HeapObject(prototype.internal_op_deref_const_5a375().base) {
-            let js_prototype = internal_Cast_T_SourceLocation_520_cef79::<
-                internal_Union_e13b5<JSReceiver, Null>,
-                JSObject,
-            >(prototype, SourceLocation::CurrentIfDebug());
-            if !Self::is_prototype_map(HeapObject::map(js_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject).op_arrow()) {
-                JSObject::OptimizeAsPrototype(js_prototype, true);
+        if is_js_object_that_can_be_tracked_as_prototype_heap_object(prototype.deref_2().base) {
+            let js_prototype =
+                cast::<DirectHandleNullJSPrototype, DirectHandle<JSObject>, JSObject, Union<JSReceiver, Null>>(
+                    prototype,
+                );
+            if !Self::is_prototype_map(
+                HeapObject::map(js_prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
+            ) {
+                JSObject::optimize_as_prototype(js_prototype, true);
             }
-            if Self::BelongsToSameNativeContextAs(HeapObject::map(js_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject).op_arrow(), Isolate::context(isolate)) {
-                let info = Self::GetOrCreatePrototypeInfo_DirectHandle_JSReceiver(DirectHandle::<JSReceiver>::new_T_669::<JSObject>(js_prototype), isolate);
+            if Self::belongs_to_same_native_context_as(
+                HeapObject::map(js_prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
+                Isolate::context(isolate),
+            ) {
+                let info = Self::get_or_create_prototype_info(
+                    DirectHandle::<JSReceiver>::from_direct_handle_js_object(js_prototype),
+                    isolate,
+                );
                 // TODO(verwaest): Use inobject slack tracking for this map.
-                let mut map_obj = Tagged_HeapObject::new();
-                if PrototypeInfo::ObjectCreateMap_Tagged_Context(info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), Isolate::context(isolate)).base.GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut map_obj) {
-                    map = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Self>(map_obj, SourceLocation::CurrentIfDebug()), isolate);
+                let mut map_obj = TaggedHeapObject::new();
+                if PrototypeInfo::object_create_map(info.arrow().arrow().arrow(), Isolate::context(isolate))
+                    .base
+                    .get_heap_object_if_weak(&raw mut map_obj)
+                {
+                    map = direct_handle_tagged::<Tagged<Self>, Self>(
+                        cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(map_obj),
+                        isolate,
+                    );
                 } else {
-                    map = DirectHandle::<Self>::internal_new_T_674_f08ef(Self::CopyInitialMap(isolate, map));
-                    Self::SetPrototype(isolate, map, prototype, true);
-                    PrototypeInfo::SetObjectCreateMap(info, map, isolate);
+                    map = DirectHandle::<Self>::from_handle(Self::copy_initial_map(isolate, map));
+                    Self::set_prototype_isolate(isolate, map, prototype, true);
+                    PrototypeInfo::set_object_create_map(info, map, isolate);
                 }
                 return map;
             }
         }
-        DirectHandle::<Self>::internal_new_T_674_f08ef(Self::TransitionRootMapToPrototypeForNewObject(
-            isolate, map, prototype,
-        ))
+        DirectHandle::from_handle(Self::transition_root_map_to_prototype_for_new_object(isolate, map, prototype))
     }
 
     /// Returns the map to be used for instances when the given {prototype} is
     /// passed to Reflect.construct or proxy constructors.
-    pub unsafe fn GetDerivedMap(
+    pub unsafe fn get_derived_map(
         isolate: *mut Isolate,
         from: DirectHandle<Self>,
         prototype: DirectHandle<JSReceiver>,
     ) -> Handle<Self> {
-        if IsJSObjectThatCanBeTrackedAsPrototype_Tagged_HeapObject(prototype.internal_op_deref_const_6bcd5().base) {
-            let js_prototype = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-                prototype,
-                SourceLocation::CurrentIfDebug(),
-            );
-            if !Self::is_prototype_map(HeapObject::map(js_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject).op_arrow()) {
-                JSObject::OptimizeAsPrototype(js_prototype, true);
+        if is_js_object_that_can_be_tracked_as_prototype_heap_object(prototype.deref().base) {
+            let js_prototype =
+                cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(prototype);
+            if !Self::is_prototype_map(
+                HeapObject::map(js_prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
+            ) {
+                JSObject::optimize_as_prototype(js_prototype, true);
             }
-            let info = Self::GetOrCreatePrototypeInfo_DirectHandle_JSReceiver(
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(js_prototype),
+            let info = Self::get_or_create_prototype_info(
+                DirectHandle::<JSReceiver>::from_direct_handle_js_object(js_prototype),
                 isolate,
             );
-            let mut map_obj = Tagged_HeapObject::new();
+            let mut map_obj = TaggedHeapObject::new();
             let map: Handle<Self>;
-            if PrototypeInfo::GetDerivedMap(info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), from)
+            if PrototypeInfo::get_derived_map(info.arrow().arrow().arrow(), from)
                 .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut map_obj)
+                .get_heap_object_if_weak(&raw mut map_obj)
             {
-                map = internal_handle_T_Isolate_ptr_72_3c72b::<Self>(
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Self>(
-                        map_obj,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                map = handle::<Tagged<Self>, Self>(
+                    cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(map_obj),
                     isolate,
                 );
             } else {
-                map = Self::CopyInitialMap(isolate, from);
-                Self::set_new_target_is_base(map.internal_op_arrow_const_e867b().op_arrow(), false);
-                if Self::prototype(map.internal_op_arrow_const_e867b().op_arrow())
-                    .base
-                    .base
-                    .op_ne::<1>(prototype.internal_op_deref_const_6bcd5().base.base)
-                {
-                    Self::SetPrototype(
+                map = Self::copy_initial_map(isolate, from);
+                Self::set_new_target_is_base(map.arrow().arrow(), false);
+                if Self::prototype(map.arrow().arrow()).base.base.ne(prototype.deref().base.base) {
+                    Self::set_prototype_isolate(
                         isolate,
-                        DirectHandle::<Self>::internal_new_T_674_f08ef(map),
-                        DirectHandle_JSPrototype::new_T_669::<JSReceiver>(prototype),
+                        DirectHandle::<Self>::from_handle(map),
+                        DirectHandleNullJSPrototype::from_direct_handle_js_receiver(prototype),
                         true,
                     );
                 }
-                PrototypeInfo::AddDerivedMap(info, DirectHandle::<Self>::internal_new_T_674_f08ef(map), isolate);
+                PrototypeInfo::add_derived_map(info, DirectHandle::<Self>::from_handle(map), isolate);
             }
             return map;
         }
-        if Self::prototype(from.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            .base
-            .base
-            .op_eq::<1>(prototype.internal_op_deref_const_6bcd5().base.base)
-        {
-            return internal_handle_T_Isolate_ptr_72_3c72b::<Self>(from.internal_op_deref_const_6bcd5(), isolate);
+        if Self::prototype(from.arrow().arrow().arrow()).base.base.eq(prototype.deref().base.base) {
+            return handle::<Tagged<Self>, Self>(from.deref(), isolate);
         }
         // The TransitionToPrototype map will not have new_target_is_base reset. But
         // we don't need it to for proxies.
-        Self::TransitionRootMapToPrototypeForNewObject(
+        Self::transition_root_map_to_prototype_for_new_object(
             isolate,
             from,
-            DirectHandle_JSPrototype::new_T_669::<JSReceiver>(prototype),
+            DirectHandleNullJSPrototype::from_direct_handle_js_receiver(prototype),
         )
     }
 }
 
-pub unsafe fn ContainsMap(maps: __Cr_span_af3c9<DirectHandle<Map>>, map: internal_Tagged_c3d49<Map>) -> bool {
-    for current in rt::values(maps.begin().__i_, maps.__Cr_end_const_0c91f().__i_) {
-        if !current.is_null() && current.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(map.base.base) {
+pub unsafe fn contains_map(maps: span<DirectHandle<Map>>, map: Tagged<Map>) -> bool {
+    for current in rt::values(maps.begin().__i, maps.end_2().__i) {
+        if !current.is_null() && current.deref().base.base.eq(map.base.base) {
             return true;
         }
     }
     false
 }
 
-pub unsafe fn HasElementsKind(maps: __Cr_span_af3c9<DirectHandle<Map>>, elements_kind: ElementsKind) -> bool {
-    for current in rt::values(maps.begin().__i_, maps.__Cr_end_const_0c91f().__i_) {
-        if !current.is_null()
-            && Map::elements_kind(current.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == elements_kind
-        {
+pub unsafe fn has_elements_kind(maps: span<DirectHandle<Map>>, elements_kind: ElementsKind) -> bool {
+    for current in rt::values(maps.begin().__i, maps.end_2().__i) {
+        if !current.is_null() && Map::elements_kind(current.arrow().arrow().arrow()) == elements_kind {
             return true;
         }
     }
@@ -3175,76 +3667,76 @@ pub unsafe fn HasElementsKind(maps: __Cr_span_af3c9<DirectHandle<Map>>, elements
 }
 
 impl Map {
-    pub unsafe fn FindElementsKindTransitionedMap(
+    pub unsafe fn find_elements_kind_transitioned_map(
         this: *mut Self,
         isolate: *mut Isolate,
-        candidates: __Cr_span_af3c9<DirectHandle<Self>>,
+        candidates: span<DirectHandle<Self>>,
         cmode: ConcurrencyMode,
-    ) -> internal_Tagged_c3d49<Self> {
-        if Self::IsDetached(this, isolate) {
-            return <internal_Tagged_c3d49<Self>>::new();
+    ) -> Tagged<Self> {
+        if Self::is_detached(this, isolate) {
+            return <Tagged<Self>>::new();
         }
         let kind = Self::elements_kind(this);
-        let mut is_packed = IsFastPackedElementsKind(kind);
-        let mut transition = <internal_Tagged_c3d49<Self>>::new();
-        if IsTransitionableFastElementsKind(kind) {
+        let mut is_packed = is_fast_packed_elements_kind(kind);
+        let mut transition = <Tagged<Self>>::new();
+        if is_transitionable_fast_elements_kind(kind) {
             // Check the state of the root map.
-            let mut root_map = Self::FindRootMap(this);
-            if !Self::EquivalentToForElementsKindTransition(this, root_map, cmode) {
-                return <internal_Tagged_c3d49<Self>>::new();
+            let mut root_map = Self::find_root_map(this);
+            if !Self::equivalent_to_for_elements_kind_transition(this, root_map, cmode) {
+                return <Tagged<Self>>::new();
             }
-            root_map = Self::LookupElementsTransitionMap(root_map.op_arrow(), isolate, kind, cmode);
+            root_map = Self::lookup_elements_transition_map(root_map.arrow(), isolate, kind, cmode);
             // Starting from the next existing elements kind transition try to
             // replay the property transitions that does not involve instance rewriting
             // (ElementsTransitionAndStoreStub does not support that).
-            root_map = Self::ElementsTransitionMap(root_map.op_arrow(), isolate, cmode);
-            while !root_map.base.is_null() && Self::has_fast_elements(root_map.op_arrow()) {
+            root_map = Self::elements_transition_map(root_map.arrow(), isolate, cmode);
+            while !root_map.base.is_null() && Self::has_fast_elements(root_map.arrow()) {
                 'next: {
                     // If root_map's elements kind doesn't match any of the elements kind in
                     // the candidates there is no need to do any additional work.
-                    if !HasElementsKind(candidates, Self::elements_kind(root_map.op_arrow())) {
+                    if !has_elements_kind(candidates, Self::elements_kind(root_map.arrow())) {
                         break 'next;
                     }
-                    let current = Self::TryReplayPropertyTransitions(
-                        root_map.op_arrow(),
+                    let current = Self::try_replay_property_transitions(
+                        root_map.arrow(),
                         isolate,
-                        <internal_Tagged_c3d49<Self>>::new_T(this),
+                        <Tagged<Self>>::from_ptr(this),
                         cmode,
                     );
                     if current.base.is_null() {
                         break 'next;
                     }
-                    if Self::InstancesNeedRewriting(this, current, cmode) {
+                    if Self::instances_need_rewriting(this, current, cmode) {
                         break 'next;
                     }
-                    let current_is_packed = IsFastPackedElementsKind(Self::elements_kind(current.op_arrow()));
-                    if ContainsMap(candidates, current) && (is_packed || !current_is_packed) {
+                    let current_is_packed = is_fast_packed_elements_kind(Self::elements_kind(current.arrow()));
+                    if contains_map(candidates, current) && (is_packed || !current_is_packed) {
                         transition = current;
                         is_packed = is_packed && current_is_packed;
                     }
                 }
-                root_map = Self::ElementsTransitionMap(root_map.op_arrow(), isolate, cmode);
+                root_map = Self::elements_transition_map(root_map.arrow(), isolate, cmode);
             }
         }
         transition
     }
 }
 
-pub unsafe fn FindClosestElementsTransition(
+pub unsafe fn find_closest_elements_transition(
     isolate: *mut Isolate,
-    map: internal_Tagged_c3d49<Map>,
+    map: Tagged<Map>,
     to_kind: ElementsKind,
     cmode: ConcurrencyMode,
-) -> internal_Tagged_c3d49<Map> {
+) -> Tagged<Map> {
     // Ensure we are requested to search elements kind transition "near the root".
     let mut current_map = map;
-    let mut kind = Map::elements_kind(map.op_arrow());
+    let mut kind = Map::elements_kind(map.arrow());
     while kind != to_kind {
-        let next_map = Map::ElementsTransitionMap(current_map.op_arrow(), isolate, cmode);
+        let next_map = Map::elements_transition_map(current_map.arrow(), isolate, cmode);
         if next_map.base.is_null() {
             return current_map;
         }
-        kind = Map::elements_kind(next_map.op_arrow());
+        kind = Map::elements_kind(next_map.arrow());
         current_map = next_map;
     }
     current_map
@@ -3253,40 +3745,38 @@ pub unsafe fn FindClosestElementsTransition(
 impl Map {
     /// Returns the map that this (root) map transitions to if its elements_kind
     /// is changed to |elements_kind|, or |nullptr| if no such map is cached yet.
-    pub unsafe fn LookupElementsTransitionMap(
+    pub unsafe fn lookup_elements_transition_map(
         this: *mut Self,
         isolate: *mut Isolate,
         to_kind: ElementsKind,
         cmode: ConcurrencyMode,
-    ) -> internal_Tagged_c3d49<Self> {
-        let to_map = FindClosestElementsTransition(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), to_kind, cmode);
-        if Self::elements_kind(to_map.op_arrow()) == to_kind {
+    ) -> Tagged<Self> {
+        let to_map = find_closest_elements_transition(isolate, <Tagged<Self>>::from_ptr(this), to_kind, cmode);
+        if Self::elements_kind(to_map.arrow()) == to_kind {
             return to_map;
         }
-        <internal_Tagged_c3d49<Self>>::new()
+        <Tagged<Self>>::new()
     }
 
     /// Returns true if this map belongs to the initial Array.prototype or
     /// Object.prototype of any native context (i.e. objects guarded by the
     /// isolate-wide "no elements" protector).
-    pub unsafe fn IsMapInArrayPrototypeChain(this: *const Self, isolate: *mut Isolate) -> bool {
+    pub unsafe fn is_map_in_array_prototype_chain(this: *const Self, isolate: *mut Isolate) -> bool {
         let type_ = Self::instance_type(this);
         if type_ == instance_types::JS_OBJECT_PROTOTYPE_TYPE {
             return true;
         }
         if type_ == instance_types::JS_ARRAY_TYPE {
-            // Keep in sync with Isolate::IsInCreationContext.
+            // Keep in sync with Isolate::is_in_creation_context.
             let metamap = HeapObject::map(this as *const HeapObject);
             // Filter out native-context independent objects.
-            if metamap.base.base.op_eq::<1>(ReadOnlyRoots::new_Isolate_ptr(isolate).meta_map().base.base.base) {
+            if metamap.base.base.eq(ReadOnlyRoots::from_isolate(isolate).meta_map().base.base.base) {
                 return false;
             }
-            let native_context = Self::native_context(metamap.op_arrow());
-            return op_eq_TaggedImpl_1_usize(
-                HeapObject::map(
-                    Context::initial_array_prototype(native_context.op_arrow() as *const Context).op_arrow()
-                        as *const HeapObject,
-                )
+            let native_context = Self::native_context(metamap.arrow());
+            return eq_tagged_impl(
+                HeapObject::map(Context::initial_array_prototype(native_context.arrow() as *const Context).arrow()
+                    as *const HeapObject)
                 .base
                 .base,
                 this as *const HeapObject,
@@ -3297,198 +3787,173 @@ impl Map {
 
     /// Returns a new map with all transitions dropped from the given map and
     /// the ElementsKind set.
-    pub unsafe fn TransitionElementsTo(
+    pub unsafe fn transition_elements_to(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         to_kind: ElementsKind,
     ) -> DirectHandle<Self> {
-        let from_kind = Self::elements_kind(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        let from_kind = Self::elements_kind(map.arrow().arrow().arrow());
         if from_kind == to_kind {
             return map;
         }
         // We should never be trying to go backwards in the elements kind manifold.
-        let native_context = <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
-            Context::native_context(Isolate::context(isolate).op_arrow()),
-        );
-        if from_kind == FAST_SLOPPY_ARGUMENTS_ELEMENTS {
-            if map
-                .internal_op_deref_const_6bcd5()
-                .base
-                .base
-                .op_eq::<1>(Context::fast_aliased_arguments_map(native_context.op_arrow()).base.base)
-            {
-                return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(
-                    Context::slow_aliased_arguments_map(native_context.op_arrow()),
+        let native_context =
+            <Tagged<Context>>::from_tagged::<NativeContext>(Context::native_context(Isolate::context(isolate).arrow()));
+        if matches!(from_kind, ElementsKind::FAST_SLOPPY_ARGUMENTS_ELEMENTS) {
+            if map.deref().base.base.eq(Context::fast_aliased_arguments_map(native_context.arrow()).base.base) {
+                return direct_handle_tagged::<Tagged<Self>, Self>(
+                    Context::slow_aliased_arguments_map(native_context.arrow()),
                     isolate,
                 );
             }
-        } else if from_kind == SLOW_SLOPPY_ARGUMENTS_ELEMENTS {
-            if map
-                .internal_op_deref_const_6bcd5()
-                .base
-                .base
-                .op_eq::<1>(Context::slow_aliased_arguments_map(native_context.op_arrow()).base.base)
-            {
-                return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(
-                    Context::fast_aliased_arguments_map(native_context.op_arrow()),
+        } else if matches!(from_kind, ElementsKind::SLOW_SLOPPY_ARGUMENTS_ELEMENTS) {
+            if map.deref().base.base.eq(Context::slow_aliased_arguments_map(native_context.arrow()).base.base) {
+                return direct_handle_tagged::<Tagged<Self>, Self>(
+                    Context::fast_aliased_arguments_map(native_context.arrow()),
                     isolate,
                 );
             }
-        } else if IsFastElementsKind(from_kind) && IsFastElementsKind(to_kind) {
+        } else if is_fast_elements_kind(from_kind) && is_fast_elements_kind(to_kind) {
             // Reuse map transitions for JSArrays.
-            if Context::GetInitialJSArrayMap(native_context.op_arrow(), from_kind)
-                .base
-                .base
-                .op_eq::<1>(map.internal_op_deref_const_6bcd5().base.base)
+            if Context::get_initial_js_array_map(native_context.arrow(), from_kind).base.base.eq(map.deref().base.base)
             {
                 let maybe_transitioned_map =
-                    Context::GetNoCell(native_context.op_arrow(), Context::ArrayMapIndex(to_kind));
-                if IsMap(maybe_transitioned_map) {
-                    return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(
-                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(
-                            maybe_transitioned_map,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
+                    Context::get_no_cell(native_context.arrow(), Context::array_map_index(to_kind));
+                if is_map(maybe_transitioned_map) {
+                    return direct_handle_tagged::<Tagged<Self>, Self>(
+                        cast::<TaggedObject, Tagged<Self>, Self, Object>(maybe_transitioned_map),
                         isolate,
                     );
                 }
             }
         }
-        let mut allow_store_transition = IsTransitionElementsKind(from_kind);
+        let mut allow_store_transition = is_transition_elements_kind(from_kind);
         // Only store fast element maps in ascending generality.
-        if IsFastElementsKind(to_kind) {
+        if is_fast_elements_kind(to_kind) {
             allow_store_transition = allow_store_transition
-                && IsTransitionableFastElementsKind(from_kind)
-                && IsMoreGeneralElementsKindTransition(from_kind, to_kind);
+                && is_transitionable_fast_elements_kind(from_kind)
+                && is_more_general_elements_kind_transition(from_kind, to_kind);
         }
         if !allow_store_transition {
-            return DirectHandle::<Self>::internal_new_T_674_f08ef(Self::CopyAsElementsKind(
+            return DirectHandle::from_handle(Self::copy_as_elements_kind(
                 isolate,
                 map,
                 to_kind,
-                OMIT_TRANSITION,
+                TransitionFlag::OMIT_TRANSITION,
             ));
         }
         {
-            rt::local!(t_1, MapUpdater);
-            MapUpdater::ctor(t_1, isolate, map);
-            MapUpdater::ReconfigureElementsKind(t_1, to_kind)
+            rt::local!(t = MapUpdater::construct(isolate, map));
+            MapUpdater::reconfigure_elements_kind(t, to_kind)
         }
     }
 }
 
-pub unsafe fn AddMissingElementsTransitions(
+pub unsafe fn add_missing_elements_transitions(
     isolate: *mut Isolate,
     map: Handle<Map>,
     to_kind: ElementsKind,
 ) -> Handle<Map> {
     let mut current_map = map;
-    let mut kind = Map::elements_kind(map.internal_op_arrow_const_e867b().op_arrow());
-    let flag: TransitionFlag;
-    if Map::IsDetached(map.internal_op_arrow_const_e867b().op_arrow(), isolate) {
-        flag = OMIT_TRANSITION;
+    let mut kind = Map::elements_kind(map.arrow().arrow());
+    let mut flag = TransitionFlag::INSERT_TRANSITION;
+    if Map::is_detached(map.arrow().arrow(), isolate) {
+        flag = TransitionFlag::OMIT_TRANSITION;
     } else {
-        flag = INSERT_TRANSITION;
-        if IsFastElementsKind(kind) {
-            while kind != to_kind && !IsTerminalElementsKind(kind) {
-                kind = GetNextTransitionElementsKind(kind);
-                current_map = Map::CopyAsElementsKind(
-                    isolate,
-                    DirectHandle::<Map>::internal_new_T_674_f08ef(current_map),
-                    kind,
-                    flag,
-                );
+        flag = TransitionFlag::INSERT_TRANSITION;
+        if is_fast_elements_kind(kind) {
+            while kind != to_kind && !is_terminal_elements_kind(kind) {
+                kind = get_next_transition_elements_kind(kind);
+                current_map =
+                    Map::copy_as_elements_kind(isolate, DirectHandle::<Map>::from_handle(current_map), kind, flag);
             }
         }
     }
     // In case we are exiting the fast elements kind system, just add the map in
     // the end.
     if kind != to_kind {
-        current_map =
-            Map::CopyAsElementsKind(isolate, DirectHandle::<Map>::internal_new_T_674_f08ef(current_map), to_kind, flag);
+        current_map = Map::copy_as_elements_kind(isolate, DirectHandle::<Map>::from_handle(current_map), to_kind, flag);
     }
     current_map
 }
 
 impl Map {
-    pub unsafe fn TryAsElementsKind(
+    pub unsafe fn try_as_elements_kind(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         kind: ElementsKind,
         cmode: ConcurrencyMode,
-    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<Self>> {
-        let closest_map = FindClosestElementsTransition(isolate, map.internal_op_deref_const_6bcd5(), kind, cmode);
-        if Self::elements_kind(closest_map.op_arrow()) != kind {
-            return __Cr_optional_15d95::<internal_Tagged_c3d49<Self>>::__Cr_new_0c043();
+    ) -> optional<Tagged<Self>> {
+        let closest_map = find_closest_elements_transition(isolate, map.deref(), kind, cmode);
+        if Self::elements_kind(closest_map.arrow()) != kind {
+            return optional::new();
         }
-        __Cr_optional_15d95::<internal_Tagged_c3d49<Self>>::__Cr_new_T_389_124fd(closest_map)
+        optional::from_v(closest_map)
     }
 
-    pub unsafe fn AsElementsKind(isolate: *mut Isolate, map: DirectHandle<Self>, kind: ElementsKind) -> Handle<Self> {
-        let closest_map = Handle::<Self>::internal_new_T_Isolate_ptr_8d6f3(
-            FindClosestElementsTransition(
-                isolate,
-                map.internal_op_deref_const_6bcd5(),
-                kind,
-                concurrency_mode::kSynchronous,
-            ),
+    pub unsafe fn as_elements_kind(isolate: *mut Isolate, map: DirectHandle<Self>, kind: ElementsKind) -> Handle<Self> {
+        let closest_map = Handle::<Self>::with_object(
+            find_closest_elements_transition(isolate, map.deref(), kind, ConcurrencyMode::Synchronous),
             isolate,
         );
-        if Self::elements_kind(closest_map.internal_op_arrow_const_e867b().op_arrow()) == kind {
+        if Self::elements_kind(closest_map.arrow().arrow()) == kind {
             return closest_map;
         }
-        AddMissingElementsTransitions(isolate, closest_map, kind)
+        add_missing_elements_transitions(isolate, closest_map, kind)
     }
 
     /// Returns the number of enumerable properties.
-    pub unsafe fn NumberOfEnumerableProperties(this: *const Self) -> i32 {
+    pub unsafe fn number_of_enumerable_properties(this: *const Self) -> i32 {
         let mut result: i32 = 0;
-        let descs = Self::instance_descriptors_AcquireLoadTag(this, kAcquireLoad);
-        let mut range_1 = Self::IterateOwnDescriptors(this);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            if (DescriptorArray::GetDetails(descs.op_arrow(), i).attributes() & ONLY_ENUMERABLE) == 0
-                && !Object::FilterKey(
-                    Tagged_Object::new_TaggedImpl_1_usize(DescriptorArray::GetKey(descs.op_arrow(), i).base.base),
+        let descs = Self::instance_descriptors_with_acquire_load_tag(this, ACQUIRE_LOAD);
+        let mut range = Self::iterate_own_descriptors(this);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            let i = InternalIndex::deref(&raw mut begin);
+            if (DescriptorArray::get_details(descs.arrow(), i).attributes() & ONLY_ENUMERABLE) == 0
+                && !Object::filter_key(
+                    TaggedObject::from_tagged_impl(DescriptorArray::get_key(descs.arrow(), i).base.base),
                     ENUMERABLE_STRINGS,
                 )
             {
                 result = result.wrapping_add(1);
             }
-            InternalIndex::op_inc(&raw mut begin_1);
+            InternalIndex::inc(&raw mut begin);
         }
         result
     }
 
     /// Returns the next free property offset (only valid for FAST MODE).
-    pub unsafe fn NextFreeFieldStorageLocation(this: *const Self) -> FieldStorageLocation {
-        let number_of_own_descriptors = Self::NumberOfOwnDescriptors(this);
-        let descs = Self::instance_descriptors_AcquireLoadTag(this, kAcquireLoad);
+    pub unsafe fn next_free_field_storage_location(this: *const Self) -> FieldStorageLocation {
+        let number_of_own_descriptors = Self::number_of_own_descriptors(this);
+        let descs = Self::instance_descriptors_with_acquire_load_tag(this, ACQUIRE_LOAD);
         // Search properties backwards to find the last field.
         let mut i = number_of_own_descriptors.wrapping_sub(1);
         while i >= 0 {
-            let details = DescriptorArray::GetDetails(descs.op_arrow(), InternalIndex::new(i as usize));
-            if details.location() == property_location::kField {
+            let details = DescriptorArray::get_details(descs.arrow(), InternalIndex::new(i as usize));
+            if matches!(details.location(), PropertyLocation::Field) {
                 return details
                     .storage_location()
-                    .Next(Self::instance_size_in_words(this), details.field_width_in_words());
+                    .next(Self::instance_size_in_words(this), details.field_width_in_words());
             }
             i -= 1;
         }
         // We didn't find a field, so this must be the first field in the object.
-        FieldStorageLocation::First(Self::GetInObjectPropertiesStartInWords(this), Self::instance_size_in_words(this))
+        FieldStorageLocation::first(
+            Self::get_in_object_properties_start_in_words(this),
+            Self::instance_size_in_words(this),
+        )
     }
 
     /// Checks whether all properties are stored either in the map or on the object
     /// (inobject, properties, or elements backing store), requiring no special
     /// checks.
-    pub unsafe fn OnlyHasSimpleProperties(this: *const Self) -> bool {
+    pub unsafe fn only_has_simple_properties(this: *const Self) -> bool {
         // Wrapped string elements aren't explicitly stored in the elements backing
         // store, but are loaded indirectly from the underlying string.
-        !IsStringWrapperElementsKind(Self::elements_kind(this))
-            && !IsSpecialReceiverMap(<internal_Tagged_c3d49<Self>>::new_T(this))
+        !is_string_wrapper_elements_kind(Self::elements_kind(this))
+            && !is_special_receiver_map(<Tagged<Self>>::from_ptr(this))
             && !Self::is_dictionary_map(this)
     }
 
@@ -3496,268 +3961,254 @@ impl Map {
     /// in the prototype chain. It could be a Proxy, a string wrapper,
     /// an object with DICTIONARY_ELEMENTS potentially containing read-only
     /// elements or an object with any frozen elements, or a slow arguments object.
-    pub unsafe fn ShouldCheckForReadOnlyElementsInPrototypeChain(this: *mut Self, isolate: *mut Isolate) -> bool {
+    pub unsafe fn should_check_for_read_only_elements_in_prototype_chain(
+        this: *mut Self,
+        isolate: *mut Isolate,
+    ) -> bool {
         // If this map has TypedArray elements kind, we won't look at the prototype
         // chain, so we can return early.
-        if IsTypedArrayElementsKind(Self::elements_kind(this)) {
+        if is_typed_array_elements_kind(Self::elements_kind(this)) {
             return false;
         }
-        let mut iter =
-            PrototypeIterator::new(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), PrototypeIterator::END_AT_NULL);
-        while !PrototypeIterator::IsAtEnd(&raw const iter) {
+        let mut iter = PrototypeIterator::new(isolate, <Tagged<Self>>::from_ptr(this), WhereToEnd::END_AT_NULL);
+        while !PrototypeIterator::is_at_end(&raw const iter) {
             // Be conservative, don't look into any JSReceivers that may have custom
             // elements. For example, into JSProxies, String wrappers (which have have
             // non-configurable, non-writable elements), API objects, etc.
-            if IsCustomElementsReceiverMap(HeapObject::map(
-                PrototypeIterator::GetCurrent_JSPrototype(&raw const iter).base.op_arrow(),
+            if is_custom_elements_receiver_map(HeapObject::map(
+                PrototypeIterator::get_current::<TaggedJSPrototype, Union<JSReceiver, Null>>(&raw const iter)
+                    .base
+                    .arrow(),
             )) {
                 return true;
             }
-            let current = PrototypeIterator::GetCurrent::<JSObject>(&raw const iter);
-            let elements_kind = JSObject::GetElementsKind(current.op_arrow());
+            let current = PrototypeIterator::get_current::<Tagged<JSObject>, JSObject>(&raw const iter);
+            let elements_kind = JSObject::get_elements_kind(current.arrow());
             // If this prototype has TypedArray elements kind, we won't look any further
             // in the prototype chain, so we can return early.
-            if IsTypedArrayElementsKind(elements_kind) {
+            if is_typed_array_elements_kind(elements_kind) {
                 return false;
             }
-            if IsFrozenElementsKind(elements_kind) {
+            if is_frozen_elements_kind(elements_kind) {
                 return true;
             }
-            if IsDictionaryElementsKind(elements_kind)
-                && NumberDictionary::requires_slow_elements(JSObject::element_dictionary(current.op_arrow()).op_arrow())
+            if is_dictionary_elements_kind(elements_kind)
+                && NumberDictionary::requires_slow_elements(JSObject::element_dictionary(current.arrow()).arrow())
             {
                 return true;
             }
-            if IsSlowArgumentsElementsKind(elements_kind) {
-                let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
-                    JSObject::elements(current.op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let arguments = Tagged_Object::new_TaggedImpl_1_usize(
-                    SloppyArgumentsElements::arguments(elements.op_arrow()).base.base,
-                );
+            if is_slow_arguments_elements_kind(elements_kind) {
+                let elements = cast::<
+                    Tagged<FixedArrayBase>,
+                    Tagged<SloppyArgumentsElements>,
+                    SloppyArgumentsElements,
+                    FixedArrayBase,
+                >(JSObject::elements(current.arrow()));
+                let arguments =
+                    TaggedObject::from_tagged_impl(SloppyArgumentsElements::arguments(elements.arrow()).base.base);
                 if NumberDictionary::requires_slow_elements(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<NumberDictionary>(
-                        arguments,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
+                    cast::<TaggedObject, Tagged<NumberDictionary>, NumberDictionary, Object>(arguments).arrow(),
                 ) {
                     return true;
                 }
             }
-            PrototypeIterator::Advance(&raw mut iter);
+            PrototypeIterator::advance(&raw mut iter);
         }
         false
     }
 
-    pub unsafe fn RawCopy(
+    pub unsafe fn raw_copy(
         isolate: *mut Isolate,
         src_handle: DirectHandle<Self>,
         instance_size: i32,
         inobject_properties: i32,
     ) -> Handle<Self> {
-        let map_size = Self::AllocatedSize(src_handle.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let result = Factory::NewMap(
+        let map_size = Self::allocated_size(src_handle.arrow().arrow().arrow());
+        let result = Factory::new_map(
             Isolate::factory(isolate),
-            DirectHandle::<HeapObject>::new_T_669::<Self>(src_handle),
+            DirectHandle::<HeapObject>::from_direct_handle_map(src_handle),
             map_size,
-            Self::instance_type(src_handle.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            Self::instance_type(src_handle.arrow().arrow().arrow()),
             instance_size,
-            TERMINAL_FAST_ELEMENTS_KIND,
+            ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             inobject_properties,
-            allocation_type::kMap,
+            AllocationType::Map,
         );
         // We have to set the bitfields before any potential GCs could happen because
         // heap verification might fail otherwise.
-        let src = src_handle.internal_op_deref_const_6bcd5();
-        let raw = result.internal_op_deref_const_a21ff();
+        let src = src_handle.deref();
+        let raw = result.deref();
         Self::set_constructor_or_back_pointer(
-            raw.op_arrow(),
-            Self::GetConstructorRaw(src.op_arrow()),
-            UPDATE_WRITE_BARRIER,
+            raw.arrow(),
+            Self::get_constructor_raw(src.arrow()),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Self::set_bit_field(raw.op_arrow(), Self::bit_field(src.op_arrow()));
-        Self::set_bit_field2(raw.op_arrow(), Self::bit_field2(src.op_arrow()));
-        let mut bits3 = Self::bit_field3(src.op_arrow())
+        Self::set_bit_field(raw.arrow(), Self::bit_field(src.arrow()));
+        Self::set_bit_field2(raw.arrow(), Self::bit_field2(src.arrow()));
+        let mut bits3 = Self::bit_field3(src.arrow())
             .with_owns_descriptors(true)
             .with_number_of_own_descriptors(0)
-            .with_enum_length(kInvalidEnumCacheSentinel)
+            .with_enum_length(INVALID_ENUM_CACHE_SENTINEL)
             .with_is_deprecated(false)
             .with_is_in_retained_map_list(false);
         if !bits3.is_dictionary_map() {
             bits3 = bits3.with_is_unstable(false);
         }
         // Same as bit_field comment above.
-        Self::set_bit_field3(raw.op_arrow(), bits3);
-        if (*v8_flags.p()).proto_assign_seq_lazy_func_opt.to_bool() {
-            let mut infos = <internal_Tagged_c3d49<PrototypeSharedClosureInfo>>::new();
-            if Self::TryGetPrototypeSharedClosureInfo(
-                src_handle.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                &raw mut infos,
-            ) {
-                Self::SetPrototypeSharedClosureInfo(raw.op_arrow(), infos);
+        Self::set_bit_field3(raw.arrow(), bits3);
+        if (*V8_FLAGS.p()).proto_assign_seq_lazy_func_opt.to_bool() {
+            let mut infos = <Tagged<PrototypeSharedClosureInfo>>::new();
+            if Self::try_get_prototype_shared_closure_info(src_handle.arrow().arrow().arrow(), &raw mut infos) {
+                Self::set_prototype_shared_closure_info(raw.arrow(), infos);
             }
         }
-        if Self::is_extended_map(raw.op_arrow()) {
-            let src_addr = HeapObject::address(src.op_arrow() as *const HeapObject).wrapping_add(Self::kSize as usize);
-            let raw_addr = HeapObject::address(raw.op_arrow() as *const HeapObject).wrapping_add(Self::kSize as usize);
-            let mut count = map_size.wrapping_sub(Self::kSize) / kTaggedSize;
-            // Copy bit_field_ex_ along with other raw bitfields and padding
-            // (within one kTaggedSize), followed by other tagged fields.
-            CopyTagged(raw_addr, src_addr, count as u32);
+        if Self::is_extended_map(raw.arrow()) {
+            let src_addr = HeapObject::address(src.arrow() as *const HeapObject).wrapping_add(Self::SIZE as usize);
+            let raw_addr = HeapObject::address(raw.arrow() as *const HeapObject).wrapping_add(Self::SIZE as usize);
+            let mut count = map_size.wrapping_sub(Self::SIZE) / TAGGED_SIZE;
+            // Copy bit_field_ex along with other raw bitfields and padding
+            // (within one TAGGED_SIZE), followed by other tagged fields.
+            copy_tagged(raw_addr, src_addr, count as u32);
             count = count.wrapping_sub(1);
             if count != 0 {
                 // Trigger write barrier for the remaining tagged fields.
-                let slot = CompressedObjectSlot::new(raw_addr.wrapping_add(kTaggedSize as usize));
-                WriteBarrier::ForRange_CompressedObjectSlot(
+                let slot = CompressedObjectSlot::new(raw_addr.wrapping_add(TAGGED_SIZE as usize));
+                WriteBarrier::for_range::<CompressedObjectSlot>(
                     Isolate::heap(isolate),
                     raw.base,
                     slot,
-                    slot.base.internal_op_add_u32_const_c2153(count as u32),
+                    slot.base.add(count as u32),
                 );
             }
         }
-        let prototype = DirectHandle_JSPrototype::internal_new_T_Isolate_ptr_8f423(
-            Self::prototype(src_handle.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        let prototype = DirectHandleNullJSPrototype::with_object_tagged(
+            Self::prototype(src_handle.arrow().arrow().arrow()),
             isolate,
         );
-        Self::SetPrototype(isolate, DirectHandle::<Self>::internal_new_T_674_f08ef(result), prototype, true);
+        Self::set_prototype_isolate(isolate, DirectHandle::<Self>::from_handle(result), prototype, true);
         result
     }
 
-    pub unsafe fn internal_Normalize_Isolate_ptr_DirectHandle_Map_InstanceType_Eleme_e465b(
+    pub unsafe fn normalize_instance_type_bool(
         isolate: *mut Isolate,
         fast_map: DirectHandle<Self>,
         new_instance_type: InstanceType,
         new_elements_kind: ElementsKind,
-        new_prototype: DirectHandle_JSPrototype,
+        new_prototype: DirectHandleNullJSPrototype,
         mode: PropertyNormalizationMode,
         mut use_cache: bool,
         reason: *const i8,
     ) -> Handle<Self> {
-        let meta_map =
-            HeapObject::map(fast_map.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
-        if Self::is_prototype_map(fast_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+        let meta_map = HeapObject::map(fast_map.arrow().arrow().arrow() as *const HeapObject);
+        if Self::is_prototype_map(fast_map.arrow().arrow().arrow()) {
             use_cache = false;
         }
-        if Self::instance_type(fast_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) != new_instance_type {
+        if Self::instance_type(fast_map.arrow().arrow().arrow()) != new_instance_type {
             use_cache = false;
         }
         let mut cache = DirectHandle::<NormalizedMapCache>::new();
         if use_cache {
-            let maybe_native_context = Self::native_context_or_null(meta_map.op_arrow());
+            let maybe_native_context = Self::native_context_or_null(meta_map.arrow());
             let normalized_map_cache = Context::normalized_map_cache(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<NativeContext>(
-                    maybe_native_context,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow() as *const Context,
+                cast::<TaggedObject, Tagged<NativeContext>, NativeContext, Object>(maybe_native_context).arrow()
+                    as *const Context,
             );
-            use_cache = !IsUndefined(normalized_map_cache);
+            use_cache = !is_undefined_object(normalized_map_cache);
             if use_cache {
-                cache = internal_Cast_T_SourceLocation_520_cef79::<Object, NormalizedMapCache>(
-                    direct_handle_Object(normalized_map_cache, isolate),
-                    SourceLocation::CurrentIfDebug(),
+                cache = cast::<DirectHandle<Object>, DirectHandle<NormalizedMapCache>, NormalizedMapCache, Object>(
+                    direct_handle_tagged::<TaggedObject, Object>(normalized_map_cache, isolate),
                 );
             }
         }
         let mut new_map = Handle::<Self>::new();
         if use_cache
-            && NormalizedMapCache::Get(
-                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            && NormalizedMapCache::get(
+                cache.arrow().arrow().arrow(),
                 isolate,
                 fast_map,
                 new_elements_kind,
                 (if new_prototype.is_null() {
-                    Self::prototype(fast_map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                    Self::prototype(fast_map.arrow().arrow().arrow())
                 } else {
-                    new_prototype.internal_op_deref_const_5a375()
+                    new_prototype.deref_2()
                 })
                 .base,
                 mode,
             )
-            .internal_ToHandle_T_const_64_1503d(&raw mut new_map)
+            .to_handle(&raw mut new_map)
         {
-            if (*v8_flags.p()).log_maps.to_bool() {
-                if (*v8_flags.p()).log.to_bool() {
-                    V8FileLogger::MapEvent(
+            if (*V8_FLAGS.p()).log_maps.to_bool() {
+                if (*V8_FLAGS.p()).log.to_bool() {
+                    V8FileLogger::map_event(
                         Isolate::v8_file_logger(isolate),
                         c"NormalizeCached".as_ptr(),
                         fast_map,
-                        DirectHandle::<Self>::internal_new_T_674_f08ef(new_map),
+                        DirectHandle::<Self>::from_handle(new_map),
                         reason,
                         DirectHandle::<HeapObject>::new(),
                     );
                 }
             }
         } else {
-            new_map = Self::CopyNormalized(isolate, fast_map, mode);
-            Self::set_instance_type(new_map.internal_op_arrow_const_e867b().op_arrow(), new_instance_type);
-            Self::set_elements_kind(new_map.internal_op_arrow_const_e867b().op_arrow(), new_elements_kind);
+            new_map = Self::copy_normalized(isolate, fast_map, mode);
+            Self::set_instance_type(new_map.arrow().arrow(), new_instance_type);
+            Self::set_elements_kind(new_map.arrow().arrow(), new_elements_kind);
             if !new_prototype.is_null() {
-                Self::SetPrototype(
-                    isolate,
-                    DirectHandle::<Self>::internal_new_T_674_f08ef(new_map),
-                    new_prototype,
-                    true,
-                );
+                Self::set_prototype_isolate(isolate, DirectHandle::<Self>::from_handle(new_map), new_prototype, true);
             }
             if use_cache {
-                NormalizedMapCache::Set(
-                    cache.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                NormalizedMapCache::set(
+                    cache.arrow().arrow().arrow(),
                     isolate,
                     fast_map,
-                    DirectHandle::<Self>::internal_new_T_674_f08ef(new_map),
+                    DirectHandle::<Self>::from_handle(new_map),
                 );
             }
-            if (*v8_flags.p()).log_maps.to_bool() {
-                if (*v8_flags.p()).log.to_bool() {
-                    V8FileLogger::MapEvent(
+            if (*V8_FLAGS.p()).log_maps.to_bool() {
+                if (*V8_FLAGS.p()).log.to_bool() {
+                    V8FileLogger::map_event(
                         Isolate::v8_file_logger(isolate),
                         c"Normalize".as_ptr(),
                         fast_map,
-                        DirectHandle::<Self>::internal_new_T_674_f08ef(new_map),
+                        DirectHandle::<Self>::from_handle(new_map),
                         reason,
                         DirectHandle::<HeapObject>::new(),
                     );
                 }
             }
         }
-        Self::NotifyLeafMapLayoutChange(fast_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate);
+        Self::notify_leaf_map_layout_change(fast_map.arrow().arrow().arrow(), isolate);
         new_map
     }
 
-    pub unsafe fn CopyNormalized(
+    pub unsafe fn copy_normalized(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         mode: PropertyNormalizationMode,
     ) -> Handle<Self> {
-        let mut new_instance_size = Self::instance_size(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        if mode == CLEAR_INOBJECT_PROPERTIES {
-            new_instance_size = new_instance_size.wrapping_sub(
-                Self::GetInObjectProperties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                    .wrapping_mul(kTaggedSize),
-            );
+        let mut new_instance_size = Self::instance_size(map.arrow().arrow().arrow());
+        if matches!(mode, PropertyNormalizationMode::CLEAR_INOBJECT_PROPERTIES) {
+            new_instance_size = new_instance_size
+                .wrapping_sub(Self::get_in_object_properties(map.arrow().arrow().arrow()).wrapping_mul(TAGGED_SIZE));
         }
-        let result = Self::RawCopy(
+        let result = Self::raw_copy(
             isolate,
             map,
             new_instance_size,
-            if mode == CLEAR_INOBJECT_PROPERTIES {
+            if matches!(mode, PropertyNormalizationMode::CLEAR_INOBJECT_PROPERTIES) {
                 0
             } else {
-                Self::GetInObjectProperties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                Self::get_in_object_properties(map.arrow().arrow().arrow())
             },
         );
-        let raw = result.internal_op_deref_const_a21ff();
+        let raw = result.deref();
         // Clear the unused_property_fields explicitly as this field should not
         // be accessed for normalized maps.
-        Self::SetInObjectUnusedPropertyFields(raw.op_arrow(), 0);
-        Self::set_is_dictionary_map(raw.op_arrow(), true);
-        Self::set_is_migration_target(raw.op_arrow(), false);
-        Self::set_may_have_interesting_properties(raw.op_arrow(), true);
-        Self::set_construction_counter(raw.op_arrow(), Self::kNoSlackTracking);
+        Self::set_in_object_unused_property_fields(raw.arrow(), 0);
+        Self::set_is_dictionary_map(raw.arrow(), true);
+        Self::set_is_migration_target(raw.arrow(), false);
+        Self::set_may_have_interesting_properties(raw.arrow(), true);
+        Self::set_construction_counter(raw.arrow(), Self::NO_SLACK_TRACKING);
         result
     }
 
@@ -3766,132 +4217,109 @@ impl Map {
     // for the global object and its prototype chain, and excluding it saves
     // memory on the map transition tree.
 
-    pub unsafe fn TransitionToImmutableProto(isolate: *mut Isolate, map: DirectHandle<Self>) -> DirectHandle<Self> {
-        let new_map = DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Copy_(
+    pub unsafe fn transition_to_immutable_proto(isolate: *mut Isolate, map: DirectHandle<Self>) -> DirectHandle<Self> {
+        let new_map = DirectHandle::<Self>::from_handle(Self::copy(
             isolate,
             map,
             c"ImmutablePrototype".as_ptr(),
-            SPECIAL_TRANSITION,
+            TransitionKindFlag::SPECIAL_TRANSITION,
         ));
-        Self::set_is_immutable_proto(new_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+        Self::set_is_immutable_proto(new_map.arrow().arrow().arrow(), true);
         new_map
     }
 
-    pub unsafe fn CopyInitialMapNormalized(
+    pub unsafe fn copy_initial_map_normalized(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         mode: PropertyNormalizationMode,
     ) -> DirectHandle<Self> {
-        DirectHandle::<Self>::internal_new_T_674_f08ef(Self::CopyNormalized(isolate, map, mode))
+        DirectHandle::from_handle(Self::copy_normalized(isolate, map, mode))
     }
 
-    pub unsafe fn CopyInitialMap_i32(
+    pub unsafe fn copy_initial_map_with_instance_size(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         instance_size: i32,
         inobject_properties: i32,
         unused_property_fields: i32,
     ) -> Handle<Self> {
-        let result = Self::RawCopy(isolate, map, instance_size, inobject_properties);
+        let result = Self::raw_copy(isolate, map, instance_size, inobject_properties);
         // Please note instance_type and instance_size are set when allocated.
-        Self::SetInObjectUnusedPropertyFields(
-            result.internal_op_arrow_const_e867b().op_arrow(),
-            unused_property_fields,
-        );
-        let number_of_own_descriptors =
-            Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        Self::set_in_object_unused_property_fields(result.arrow().arrow(), unused_property_fields);
+        let number_of_own_descriptors = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
         if number_of_own_descriptors > 0 {
             // The copy will use the same descriptors array without ownership.
-            let descriptors = Self::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-            Self::set_owns_descriptors(result.internal_op_arrow_const_e867b().op_arrow(), false);
-            Self::UpdateDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors,
-                number_of_own_descriptors,
-            );
+            let descriptors = Self::instance_descriptors(map.arrow().arrow().arrow());
+            Self::set_owns_descriptors(result.arrow().arrow(), false);
+            Self::update_descriptors(result.arrow().arrow(), descriptors, number_of_own_descriptors);
         }
         result
     }
 
-    pub unsafe fn CopyDropDescriptors(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
-        let result = Self::RawCopy(
+    pub unsafe fn copy_drop_descriptors(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
+        let result = Self::raw_copy(
             isolate,
             map,
-            Self::instance_size(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            if IsJSObjectMap(map.internal_op_deref_const_6bcd5()) {
-                Self::GetInObjectProperties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            } else {
-                0
-            },
+            Self::instance_size(map.arrow().arrow().arrow()),
+            if is_js_object_map(map.deref()) { Self::get_in_object_properties(map.arrow().arrow().arrow()) } else { 0 },
         );
         // Please note instance_type and instance_size are set when allocated.
-        if IsJSObjectMap(map.internal_op_deref_const_6bcd5()) {
-            Self::CopyUnusedPropertyFields(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                map.internal_op_deref_const_6bcd5(),
-            );
+        if is_js_object_map(map.deref()) {
+            Self::copy_unused_property_fields(result.arrow().arrow(), map.deref());
         }
-        Self::NotifyLeafMapLayoutChange(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate);
+        Self::notify_leaf_map_layout_change(map.arrow().arrow().arrow(), isolate);
         result
     }
 
-    pub unsafe fn ShareDescriptor(
+    pub unsafe fn share_descriptor(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         mut descriptors: DirectHandle<DescriptorArray>,
         descriptor: *mut Descriptor,
     ) -> Handle<Self> {
         // Sanity check. This path is only to be taken if the map owns its descriptor
-        // array, implying that its NumberOfOwnDescriptors equals the number of
+        // array, implying that its number_of_own_descriptors equals the number of
         // descriptors in the descriptor array.
-        let result = Self::CopyDropDescriptors(isolate, map);
-        let name = Descriptor::GetKey(descriptor);
+        let result = Self::copy_drop_descriptors(isolate, map);
+        let name = Descriptor::get_key(descriptor);
         // Properly mark the {result} if the {name} is an "interesting symbol".
-        if Name::IsInteresting(name.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate) {
-            Self::set_may_have_interesting_properties(result.internal_op_arrow_const_e867b().op_arrow(), true);
+        if Name::is_interesting(name.arrow().arrow().arrow(), isolate) {
+            Self::set_may_have_interesting_properties(result.arrow().arrow(), true);
         }
         // Ensure there's space for the new descriptor in the shared descriptor array.
-        if DescriptorArray::number_of_slack_descriptors(
-            descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        ) == 0
-        {
-            let old_size = DescriptorArray::number_of_descriptors(
-                descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32;
+        if DescriptorArray::number_of_slack_descriptors(descriptors.arrow().arrow().arrow()) == 0 {
+            let old_size = DescriptorArray::number_of_descriptors(descriptors.arrow().arrow().arrow()) as i32;
             if old_size == 0 {
-                descriptors = DirectHandle::<DescriptorArray>::internal_new_T_674_f08ef(
-                    DescriptorArray::Allocate_Isolate(isolate, 0, 1, allocation_type::kYoung),
+                descriptors = DirectHandle::<DescriptorArray>::from_handle(
+                    DescriptorArray::allocate::<Isolate, Factory>(isolate, 0, 1, AllocationType::Young),
                 );
             } else {
-                let slack = Self::SlackForArraySize(old_size, kMaxNumberOfDescriptors);
-                Self::EnsureDescriptorSlack(isolate, map, slack);
-                descriptors = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<DescriptorArray>(
-                    Self::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                let slack = Self::slack_for_array_size(old_size, MAX_NUMBER_OF_DESCRIPTORS);
+                Self::ensure_descriptor_slack(isolate, map, slack);
+                descriptors = direct_handle_tagged::<Tagged<DescriptorArray>, DescriptorArray>(
+                    Self::instance_descriptors(map.arrow().arrow().arrow()),
                     isolate,
                 );
             }
         }
-        DescriptorArray::Append(descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(), descriptor);
-        Self::InitializeDescriptors(
-            result.internal_op_arrow_const_e867b().op_arrow(),
-            descriptors.internal_op_deref_const_6bcd5(),
-        );
+        DescriptorArray::append(descriptors.arrow().arrow().arrow(), descriptor);
+        Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         // Account for the field before publishing the transition.
-        if Descriptor::GetDetails(descriptor).location() == property_location::kField {
-            Self::AccountAddedPropertyField(result.internal_op_arrow_const_e867b().op_arrow());
+        if matches!(Descriptor::get_details(descriptor).location(), PropertyLocation::Field) {
+            Self::account_added_property_field(result.arrow().arrow());
         }
-        Self::ConnectTransition(
+        Self::connect_transition(
             isolate,
             map,
-            DirectHandle::<Self>::internal_new_T_674_f08ef(result),
+            DirectHandle::<Self>::from_handle(result),
             name,
-            SIMPLE_PROPERTY_TRANSITION,
+            TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION,
             false,
         );
         result
     }
 
-    pub unsafe fn ConnectTransition(
+    pub unsafe fn connect_transition(
         isolate: *mut Isolate,
         parent: DirectHandle<Self>,
         child: DirectHandle<Self>,
@@ -3899,50 +4327,44 @@ impl Map {
         transition_kind: TransitionKindFlag,
         force_connect: bool,
     ) {
-        rt::check!(
-            AllowJSObjectModification::IsAllowed(isolate),
-            V8_Fatal,
-            c"AllowJSObjectModification::IsAllowed(isolate)"
-        );
-        if !IsUndefined_Tagged_HeapObject(Self::GetBackPointer(
-            parent.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        )) {
-            Self::set_owns_descriptors(parent.op_arrow().internal_op_arrow_const_e867b().op_arrow(), false);
-        } else if !Self::IsDetached(parent.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate) {
+        check!(AllowJSObjectModification::is_allowed(isolate), c"AllowJSObjectModification::IsAllowed(isolate)");
+        if !is_undefined(Self::get_back_pointer(parent.arrow().arrow().arrow())) {
+            Self::set_owns_descriptors(parent.arrow().arrow().arrow(), false);
+        } else if !Self::is_detached(parent.arrow().arrow().arrow(), isolate) {
             // |parent| is initial map and it must not contain descriptors in the
             // descriptors array that do not belong to the map.
         }
-        if Self::IsDetached(parent.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate) && !force_connect {
-            if (*v8_flags.p()).log_maps.to_bool() {
-                if (*v8_flags.p()).log.to_bool() {
-                    V8FileLogger::MapEvent(
+        if Self::is_detached(parent.arrow().arrow().arrow(), isolate) && !force_connect {
+            if (*V8_FLAGS.p()).log_maps.to_bool() {
+                if (*V8_FLAGS.p()).log.to_bool() {
+                    V8FileLogger::map_event(
                         Isolate::v8_file_logger(isolate),
                         c"Transition".as_ptr(),
                         parent,
                         child,
                         c"prototype".as_ptr(),
-                        DirectHandle::<HeapObject>::new_T_669::<Name>(name),
+                        DirectHandle::<HeapObject>::from_direct_handle_name(name),
                     );
                 }
             }
         } else {
-            TransitionsAccessor::Insert(isolate, parent, name, child, transition_kind);
-            if (*v8_flags.p()).log_maps.to_bool() {
-                if (*v8_flags.p()).log.to_bool() {
-                    V8FileLogger::MapEvent(
+            TransitionsAccessor::insert(isolate, parent, name, child, transition_kind);
+            if (*V8_FLAGS.p()).log_maps.to_bool() {
+                if (*V8_FLAGS.p()).log.to_bool() {
+                    V8FileLogger::map_event(
                         Isolate::v8_file_logger(isolate),
                         c"Transition".as_ptr(),
                         parent,
                         child,
                         rt::EMPTY.as_ptr(),
-                        DirectHandle::<HeapObject>::new_T_669::<Name>(name),
+                        DirectHandle::<HeapObject>::from_direct_handle_name(name),
                     );
                 }
             }
         }
     }
 
-    pub unsafe fn CopyReplaceDescriptors(
+    pub unsafe fn copy_replace_descriptors(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         descriptors: DirectHandle<DescriptorArray>,
@@ -3951,15 +4373,15 @@ impl Map {
         reason: *const i8,
         transition_kind: TransitionKindFlag,
     ) -> Handle<Self> {
-        // Special transitions need to pass an InitMap function to initialize the map
+        // Special transitions need to pass an init_map function to initialize the map
         // before inserting it into the transition tree.
-        rt::check!(flag != INSERT_TRANSITION || (transition_kind == PROPERTY_TRANSITION || transition_kind == SIMPLE_PROPERTY_TRANSITION), V8_Fatal, c"flag == INSERT_TRANSITION implies transition_kind == PROPERTY_TRANSITION || transition_kind == SIMPLE_PROPERTY_TRANSITION");
-        Self::internal_CopyReplaceDescriptors_Lambda_Isolate_ptr_DirectHandle_Map_DirectHandle_Descr_3add9(
+        check_implies!(matches!(flag, TransitionFlag::INSERT_TRANSITION), matches!(transition_kind, TransitionKindFlag::PROPERTY_TRANSITION | TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION), c"flag == INSERT_TRANSITION implies transition_kind == PROPERTY_TRANSITION || transition_kind == SIMPLE_PROPERTY_TRANSITION");
+        Self::copy_replace_descriptors_init_map_copy_replace_descriptors_closure(
             isolate,
             map,
             descriptors,
             flag,
-            &Map_CopyReplaceDescriptors_Lambda { _empty: 0 },
+            &CopyReplaceDescriptorsClosure { _empty: 0 },
             maybe_name,
             reason,
             transition_kind,
@@ -3969,256 +4391,184 @@ impl Map {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Map_CopyReplaceDescriptors_Lambda {
+pub struct CopyReplaceDescriptorsClosure {
     pub _empty: u8,
 }
 
 impl Map {
-    pub unsafe fn internal_CopyReplaceDescriptors_Lambda_Isolate_ptr_DirectHandle_Map_DirectHandle_Descr_3add9(
+    pub unsafe fn copy_replace_descriptors_init_map_copy_replace_descriptors_closure(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         descriptors: DirectHandle<DescriptorArray>,
         flag: TransitionFlag,
-        InitMap: *const Map_CopyReplaceDescriptors_Lambda,
+        init_map: *const CopyReplaceDescriptorsClosure,
         maybe_name: MaybeDirectHandle<Name>,
         reason: *const i8,
         transition_kind: TransitionKindFlag,
     ) -> Handle<Self> {
-        let result = Self::CopyDropDescriptors(isolate, map);
+        let result = Self::copy_drop_descriptors(isolate, map);
         let mut is_connected = false;
         // Properly mark the {result} if the {name} is an "interesting symbol".
         let mut name = DirectHandle::<Name>::new();
-        if maybe_name.internal_ToHandle_T_const_282_87837(&raw mut name)
-            && Name::IsInteresting(name.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate)
-        {
-            Self::set_may_have_interesting_properties(result.internal_op_arrow_const_e867b().op_arrow(), true);
+        if maybe_name.to_handle(&raw mut name) && Name::is_interesting(name.arrow().arrow().arrow(), isolate) {
+            Self::set_may_have_interesting_properties(result.arrow().arrow(), true);
         }
         let mut insert_transition = false;
-        if Self::is_prototype_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
-        } else if flag == INSERT_TRANSITION && TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
+        if Self::is_prototype_map(map.arrow().arrow().arrow()) {
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
+        } else if matches!(flag, TransitionFlag::INSERT_TRANSITION)
+            && TransitionsAccessor::can_have_more_transitions(isolate, map)
+        {
             insert_transition = true;
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
             is_connected = true;
-        } else if transition_kind == PROTOTYPE_TRANSITION || Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) {
+        } else if matches!(transition_kind, TransitionKindFlag::PROTOTYPE_TRANSITION)
+            || Bootstrapper::is_active(Isolate::bootstrapper(isolate))
+        {
             // Prototype transitions are always between root maps. UpdatePrototype
             // uses the MapUpdater and instance migration. Thus, field generalization
             // is allowed to happen lazily.
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         } else {
-            DescriptorArray::GeneralizeAllFields(descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
+            DescriptorArray::generalize_all_fields(descriptors.arrow().arrow().arrow());
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         }
         if insert_transition {
-            Self::ConnectTransition(
+            Self::connect_transition(
                 isolate,
                 map,
-                DirectHandle::<Self>::internal_new_T_674_f08ef(result),
+                DirectHandle::<Self>::from_handle(result),
                 name,
                 transition_kind,
                 false,
             );
         }
-        if (*v8_flags.p()).log_maps.to_bool() && !is_connected {
-            if (*v8_flags.p()).log.to_bool() {
-                V8FileLogger::MapEvent(
-                    Isolate::v8_file_logger(isolate),
-                    c"ReplaceDescriptors".as_ptr(),
-                    map,
-                    DirectHandle::<Self>::internal_new_T_674_f08ef(result),
-                    reason,
-                    if maybe_name.is_null() {
-                        DirectHandle::<HeapObject>::new()
-                    } else {
-                        DirectHandle::<HeapObject>::new_T_669::<Name>(name)
-                    },
-                );
-            }
+        if (*V8_FLAGS.p()).log_maps.to_bool() && !is_connected {
+            log!(isolate, map, result, reason, maybe_name, name);
         }
         result
     }
 
-    pub unsafe fn internal_CopyReplaceDescriptors_Lambda_Isolate_ptr_DirectHandle_Map_DirectHandle_Descr_de611(
+    pub unsafe fn copy_replace_descriptors_init_map_copy_for_prevent_extensions_closure(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         descriptors: DirectHandle<DescriptorArray>,
         flag: TransitionFlag,
-        InitMap: *const Map_CopyForPreventExtensions_Lambda,
+        init_map: *const CopyForPreventExtensionsClosure,
         maybe_name: MaybeDirectHandle<Name>,
         reason: *const i8,
         transition_kind: TransitionKindFlag,
     ) -> Handle<Self> {
-        let result = Self::CopyDropDescriptors(isolate, map);
+        let result = Self::copy_drop_descriptors(isolate, map);
         let mut is_connected = false;
         // Properly mark the {result} if the {name} is an "interesting symbol".
         let mut name = DirectHandle::<Name>::new();
-        if maybe_name.internal_ToHandle_T_const_282_87837(&raw mut name)
-            && Name::IsInteresting(name.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate)
-        {
-            Self::set_may_have_interesting_properties(result.internal_op_arrow_const_e867b().op_arrow(), true);
+        if maybe_name.to_handle(&raw mut name) && Name::is_interesting(name.arrow().arrow().arrow(), isolate) {
+            Self::set_may_have_interesting_properties(result.arrow().arrow(), true);
         }
         let mut insert_transition = false;
-        if Self::is_prototype_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
-        } else if flag == INSERT_TRANSITION && TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
+        if Self::is_prototype_map(map.arrow().arrow().arrow()) {
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
+        } else if matches!(flag, TransitionFlag::INSERT_TRANSITION)
+            && TransitionsAccessor::can_have_more_transitions(isolate, map)
+        {
             insert_transition = true;
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
             is_connected = true;
-        } else if transition_kind == PROTOTYPE_TRANSITION || Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) {
+        } else if matches!(transition_kind, TransitionKindFlag::PROTOTYPE_TRANSITION)
+            || Bootstrapper::is_active(Isolate::bootstrapper(isolate))
+        {
             // Prototype transitions are always between root maps. UpdatePrototype
             // uses the MapUpdater and instance migration. Thus, field generalization
             // is allowed to happen lazily.
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         } else {
-            DescriptorArray::GeneralizeAllFields(descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
+            DescriptorArray::generalize_all_fields(descriptors.arrow().arrow().arrow());
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         }
-        Map_CopyForPreventExtensions_Lambda::call(InitMap, result);
+        CopyForPreventExtensionsClosure::call(init_map, result);
         if insert_transition {
-            Self::ConnectTransition(
+            Self::connect_transition(
                 isolate,
                 map,
-                DirectHandle::<Self>::internal_new_T_674_f08ef(result),
+                DirectHandle::<Self>::from_handle(result),
                 name,
                 transition_kind,
                 false,
             );
         }
-        if (*v8_flags.p()).log_maps.to_bool() && !is_connected {
-            if (*v8_flags.p()).log.to_bool() {
-                V8FileLogger::MapEvent(
-                    Isolate::v8_file_logger(isolate),
-                    c"ReplaceDescriptors".as_ptr(),
-                    map,
-                    DirectHandle::<Self>::internal_new_T_674_f08ef(result),
-                    reason,
-                    if maybe_name.is_null() {
-                        DirectHandle::<HeapObject>::new()
-                    } else {
-                        DirectHandle::<HeapObject>::new_T_669::<Name>(name)
-                    },
-                );
-            }
+        if (*V8_FLAGS.p()).log_maps.to_bool() && !is_connected {
+            log!(isolate, map, result, reason, maybe_name, name);
         }
         result
     }
 
-    pub unsafe fn internal_CopyReplaceDescriptors_Lambda_Isolate_ptr_DirectHandle_Map_DirectHandle_Descr_e766d(
+    pub unsafe fn copy_replace_descriptors_init_map_copy_add_descriptor_closure(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         descriptors: DirectHandle<DescriptorArray>,
         flag: TransitionFlag,
-        InitMap: *const Map_CopyAddDescriptor_Lambda,
+        init_map: *const CopyAddDescriptorClosure,
         maybe_name: MaybeDirectHandle<Name>,
         reason: *const i8,
         transition_kind: TransitionKindFlag,
     ) -> Handle<Self> {
-        let result = Self::CopyDropDescriptors(isolate, map);
+        let result = Self::copy_drop_descriptors(isolate, map);
         let mut is_connected = false;
         // Properly mark the {result} if the {name} is an "interesting symbol".
         let mut name = DirectHandle::<Name>::new();
-        if maybe_name.internal_ToHandle_T_const_282_87837(&raw mut name)
-            && Name::IsInteresting(name.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate)
-        {
-            Self::set_may_have_interesting_properties(result.internal_op_arrow_const_e867b().op_arrow(), true);
+        if maybe_name.to_handle(&raw mut name) && Name::is_interesting(name.arrow().arrow().arrow(), isolate) {
+            Self::set_may_have_interesting_properties(result.arrow().arrow(), true);
         }
         let mut insert_transition = false;
-        if Self::is_prototype_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
-        } else if flag == INSERT_TRANSITION && TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
+        if Self::is_prototype_map(map.arrow().arrow().arrow()) {
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
+        } else if matches!(flag, TransitionFlag::INSERT_TRANSITION)
+            && TransitionsAccessor::can_have_more_transitions(isolate, map)
+        {
             insert_transition = true;
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
             is_connected = true;
-        } else if transition_kind == PROTOTYPE_TRANSITION || Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) {
+        } else if matches!(transition_kind, TransitionKindFlag::PROTOTYPE_TRANSITION)
+            || Bootstrapper::is_active(Isolate::bootstrapper(isolate))
+        {
             // Prototype transitions are always between root maps. UpdatePrototype
             // uses the MapUpdater and instance migration. Thus, field generalization
             // is allowed to happen lazily.
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         } else {
-            DescriptorArray::GeneralizeAllFields(descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-            Self::InitializeDescriptors(
-                result.internal_op_arrow_const_e867b().op_arrow(),
-                descriptors.internal_op_deref_const_6bcd5(),
-            );
+            DescriptorArray::generalize_all_fields(descriptors.arrow().arrow().arrow());
+            Self::initialize_descriptors(result.arrow().arrow(), descriptors.deref());
         }
-        Map_CopyAddDescriptor_Lambda::call(InitMap, DirectHandle::<Self>::internal_new_T_674_f08ef(result));
+        CopyAddDescriptorClosure::call(init_map, DirectHandle::<Self>::from_handle(result));
         if insert_transition {
-            Self::ConnectTransition(
+            Self::connect_transition(
                 isolate,
                 map,
-                DirectHandle::<Self>::internal_new_T_674_f08ef(result),
+                DirectHandle::<Self>::from_handle(result),
                 name,
                 transition_kind,
                 false,
             );
         }
-        if (*v8_flags.p()).log_maps.to_bool() && !is_connected {
-            if (*v8_flags.p()).log.to_bool() {
-                V8FileLogger::MapEvent(
-                    Isolate::v8_file_logger(isolate),
-                    c"ReplaceDescriptors".as_ptr(),
-                    map,
-                    DirectHandle::<Self>::internal_new_T_674_f08ef(result),
-                    reason,
-                    if maybe_name.is_null() {
-                        DirectHandle::<HeapObject>::new()
-                    } else {
-                        DirectHandle::<HeapObject>::new_T_669::<Name>(name)
-                    },
-                );
-            }
+        if (*V8_FLAGS.p()).log_maps.to_bool() && !is_connected {
+            log!(isolate, map, result, reason, maybe_name, name);
         }
         result
     }
 
     /// Creates transition tree starting from |split_map| and adding all descriptors
-    /// starting from descriptor with index |split_map|.NumberOfOwnDescriptors().
+    /// starting from descriptor with index |split_map|.number_of_own_descriptors().
     /// The way how it is done is tricky because of GC and special descriptors
     /// marking logic.
-    pub unsafe fn AddMissingTransitions(
+    pub unsafe fn add_missing_transitions(
         isolate: *mut Isolate,
         split_map: DirectHandle<Self>,
         descriptors: DirectHandle<DescriptorArray>,
     ) -> Handle<Self> {
-        let split_nof = Self::NumberOfOwnDescriptors(split_map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let nof_descriptors =
-            DescriptorArray::number_of_descriptors(descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                as i32;
-        let _cmp = CmpLTImpl_i32_i32(split_nof, nof_descriptors);
-        rt::check!(_cmp, V8_Fatal, c"split_nof < nof_descriptors");
+        let split_nof = Self::number_of_own_descriptors(split_map.arrow().arrow().arrow());
+        let nof_descriptors = DescriptorArray::number_of_descriptors(descriptors.arrow().arrow().arrow()) as i32;
+        check_lt!(split_nof, nof_descriptors, c"split_nof < nof_descriptors");
         // Start with creating last map which will own full descriptors array.
         // This is necessary to guarantee that GC will mark the whole descriptor
         // array if any of the allocations happening below fail.
@@ -4228,37 +4578,34 @@ impl Map {
         // Also the last map might have interesting symbols, we temporarily set
         // the flag and clear it right before the descriptors are installed. This
         // makes heap verification happy and ensures the flag ends up accurate.
-        let last_map = Self::CopyDropDescriptors(isolate, split_map);
-        Self::SetInObjectUnusedPropertyFields(last_map.internal_op_arrow_const_e867b().op_arrow(), 0);
-        Self::InitializeDescriptors(
-            last_map.internal_op_arrow_const_e867b().op_arrow(),
-            descriptors.internal_op_deref_const_6bcd5(),
-        );
-        Self::set_may_have_interesting_properties(last_map.internal_op_arrow_const_e867b().op_arrow(), true);
+        let last_map = Self::copy_drop_descriptors(isolate, split_map);
+        Self::set_in_object_unused_property_fields(last_map.arrow().arrow(), 0);
+        Self::initialize_descriptors(last_map.arrow().arrow(), descriptors.deref());
+        Self::set_may_have_interesting_properties(last_map.arrow().arrow(), true);
         // During creation of intermediate maps we violate descriptors sharing
         // invariant since the last map is not yet connected to the transition tree
         // we create here. But it is safe because GC never trims map's descriptors
         // if there are no dead transitions from that map and this is exactly the
         // case for all the intermediate maps we create here.
         let mut map = split_map;
-        let mut range_1 = InternalIndex_Range::new_usize(split_nof as usize, (nof_descriptors - 1) as usize);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let new_map = DirectHandle::<Self>::internal_new_T_674_f08ef(Self::CopyDropDescriptors(isolate, map));
+        let mut range = InternalIndexRange::with_max(split_nof as usize, (nof_descriptors - 1) as usize);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            let i = InternalIndex::deref(&raw mut begin);
+            let new_map = DirectHandle::<Self>::from_handle(Self::copy_drop_descriptors(isolate, map));
             // Force connection of these maps to prevent split_map being a root map to
             // be treated as detached.
-            Self::InstallDescriptors(isolate, map, new_map, i, descriptors, /* force_connect */ true);
+            Self::install_descriptors(isolate, map, new_map, i, descriptors, /* force_connect */ true);
             map = new_map;
-            InternalIndex::op_inc(&raw mut begin_1);
+            InternalIndex::inc(&raw mut begin);
         }
-        Self::NotifyLeafMapLayoutChange(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate);
-        Self::set_may_have_interesting_properties(last_map.internal_op_arrow_const_e867b().op_arrow(), false);
-        Self::InstallDescriptors(
+        Self::notify_leaf_map_layout_change(map.arrow().arrow().arrow(), isolate);
+        Self::set_may_have_interesting_properties(last_map.arrow().arrow(), false);
+        Self::install_descriptors(
             isolate,
             map,
-            DirectHandle::<Self>::internal_new_T_674_f08ef(last_map),
+            DirectHandle::<Self>::from_handle(last_map),
             InternalIndex::new((nof_descriptors - 1) as usize),
             descriptors,
             false,
@@ -4268,7 +4615,7 @@ impl Map {
 
     /// Since this method is used to rewrite an existing transition tree, it can
     /// always insert transitions without checking.
-    pub unsafe fn InstallDescriptors(
+    pub unsafe fn install_descriptors(
         isolate: *mut Isolate,
         parent: DirectHandle<Self>,
         child: DirectHandle<Self>,
@@ -4276,74 +4623,68 @@ impl Map {
         descriptors: DirectHandle<DescriptorArray>,
         force_connect: bool,
     ) {
-        Self::SetInstanceDescriptors(
-            child.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            descriptors.internal_op_deref_const_6bcd5(),
+        Self::set_instance_descriptors_i32(
+            child.arrow().arrow().arrow(),
+            descriptors.deref(),
             new_descriptor.as_int().wrapping_add(1),
-            UPDATE_WRITE_BARRIER,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Self::CopyUnusedPropertyFields(
-            child.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            parent.internal_op_deref_const_6bcd5(),
-        );
-        let details = DescriptorArray::GetDetails(
-            descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            new_descriptor,
-        );
-        if details.location() == property_location::kField {
-            Self::AccountAddedPropertyField(child.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        Self::copy_unused_property_fields(child.arrow().arrow().arrow(), parent.deref());
+        let details = DescriptorArray::get_details(descriptors.arrow().arrow().arrow(), new_descriptor);
+        if matches!(details.location(), PropertyLocation::Field) {
+            Self::account_added_property_field(child.arrow().arrow().arrow());
         }
-        let name = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
-            DescriptorArray::GetKey(descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(), new_descriptor),
+        let name = DirectHandle::<Name>::with_object(
+            DescriptorArray::get_key(descriptors.arrow().arrow().arrow(), new_descriptor),
             isolate,
         );
-        if Self::may_have_interesting_properties(parent.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            || Name::IsInteresting(name.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate)
+        if Self::may_have_interesting_properties(parent.arrow().arrow().arrow())
+            || Name::is_interesting(name.arrow().arrow().arrow(), isolate)
         {
-            Self::set_may_have_interesting_properties(
-                child.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                true,
-            );
+            Self::set_may_have_interesting_properties(child.arrow().arrow().arrow(), true);
         }
-        Self::ConnectTransition(isolate, parent, child, name, SIMPLE_PROPERTY_TRANSITION, force_connect);
+        Self::connect_transition(
+            isolate,
+            parent,
+            child,
+            name,
+            TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION,
+            force_connect,
+        );
     }
 
-    pub unsafe fn AsDetachedTypedArray(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
+    pub unsafe fn as_detached_typed_array(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
+        let roots = ReadOnlyRoots::from_isolate(isolate);
         let mut new_map = Handle::<Self>::new();
-        if !TransitionsAccessor::SearchSpecial_Isolate_ptr(
+        if !TransitionsAccessor::search_special_isolate(
             isolate,
             map,
-            <internal_Tagged_c3d49<Symbol>>::internal_new_T_768_ad19d::<Symbol>(roots.detached_symbol()),
+            <Tagged<Symbol>>::from_tagged_read_only(roots.detached_symbol()),
         )
-        .internal_ToHandle_T_const_64_1503d(&raw mut new_map)
+        .to_handle(&raw mut new_map)
         {
-            new_map = Self::Copy_(isolate, map, c"detached TypedArray".as_ptr(), SPECIAL_TRANSITION);
-            Self::set_instance_type(
-                new_map.internal_op_arrow_const_e867b().op_arrow(),
-                instance_types::JS_DETACHED_TYPED_ARRAY_TYPE,
-            );
-            if TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
-                let name = DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                    FactoryBase::<Factory>::internal_detached_symbol_92270(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                );
-                Self::ConnectTransition(
+            new_map = Self::copy(isolate, map, c"detached TypedArray".as_ptr(), TransitionKindFlag::SPECIAL_TRANSITION);
+            Self::set_instance_type(new_map.arrow().arrow(), instance_types::JS_DETACHED_TYPED_ARRAY_TYPE);
+            if TransitionsAccessor::can_have_more_transitions(isolate, map) {
+                let name =
+                    DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::detached_symbol::<Isolate>(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    ));
+                Self::connect_transition(
                     isolate,
                     map,
-                    DirectHandle::<Self>::internal_new_T_674_f08ef(new_map),
+                    DirectHandle::<Self>::from_handle(new_map),
                     name,
-                    SPECIAL_TRANSITION,
+                    TransitionKindFlag::SPECIAL_TRANSITION,
                     false,
                 );
             }
-            Self::NotifyLeafMapLayoutChange(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate);
+            Self::notify_leaf_map_layout_change(map.arrow().arrow().arrow(), isolate);
         }
         new_map
     }
 
-    pub unsafe fn CopyAsElementsKind(
+    pub unsafe fn copy_as_elements_kind(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         kind: ElementsKind,
@@ -4351,108 +4692,102 @@ impl Map {
     ) -> Handle<Self> {
         // Only certain objects are allowed to have non-terminal fast transitional
         // elements kinds.
-        let mut maybe_elements_transition_map = <internal_Tagged_c3d49<Self>>::new();
-        if flag == INSERT_TRANSITION {
+        let mut maybe_elements_transition_map = <Tagged<Self>>::new();
+        if matches!(flag, TransitionFlag::INSERT_TRANSITION) {
             // Ensure we are requested to add elements kind transition "near the root".
-            maybe_elements_transition_map = Self::ElementsTransitionMap(
-                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                isolate,
-                concurrency_mode::kSynchronous,
-            );
+            maybe_elements_transition_map =
+                Self::elements_transition_map(map.arrow().arrow().arrow(), isolate, ConcurrencyMode::Synchronous);
         }
-        let insert_transition = flag == INSERT_TRANSITION
-            && TransitionsAccessor::CanHaveMoreTransitions(isolate, map)
+        let insert_transition = matches!(flag, TransitionFlag::INSERT_TRANSITION)
+            && TransitionsAccessor::can_have_more_transitions(isolate, map)
             && maybe_elements_transition_map.base.is_null();
         if insert_transition {
-            let new_map = Self::CopyForElementsTransition(isolate, map);
-            Self::set_elements_kind(new_map.internal_op_arrow_const_e867b().op_arrow(), kind);
-            let name = DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_elements_transition_symbol_eefed(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            );
-            Self::ConnectTransition(
+            let new_map = Self::copy_for_elements_transition(isolate, map);
+            Self::set_elements_kind(new_map.arrow().arrow(), kind);
+            let name = DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::elements_transition_symbol::<
+                Isolate,
+            >(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ));
+            Self::connect_transition(
                 isolate,
                 map,
-                DirectHandle::<Self>::internal_new_T_674_f08ef(new_map),
+                DirectHandle::<Self>::from_handle(new_map),
                 name,
-                SPECIAL_TRANSITION,
+                TransitionKindFlag::SPECIAL_TRANSITION,
                 false,
             );
             return new_map;
         }
         // Create a new free-floating map only if we are not allowed to store it.
-        let new_map = Self::Copy_(isolate, map, c"CopyAsElementsKind".as_ptr(), SPECIAL_TRANSITION);
-        Self::set_elements_kind(new_map.internal_op_arrow_const_e867b().op_arrow(), kind);
+        let new_map = Self::copy(isolate, map, c"CopyAsElementsKind".as_ptr(), TransitionKindFlag::SPECIAL_TRANSITION);
+        Self::set_elements_kind(new_map.arrow().arrow(), kind);
         new_map
     }
 
     /// Returns a copy of the map, prepared for inserting into the transition
     /// tree (if the |map| owns descriptors then the new one will share
     /// descriptors with |map|).
-    pub unsafe fn CopyForElementsTransition(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
-        let new_map = Self::CopyDropDescriptors(isolate, map);
-        if Self::owns_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+    pub unsafe fn copy_for_elements_transition(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
+        let new_map = Self::copy_drop_descriptors(isolate, map);
+        if Self::owns_descriptors(map.arrow().arrow().arrow()) {
             // In case the map owned its own descriptors, share the descriptors and
             // transfer ownership to the new map.
             // The properties did not change, so reuse descriptors.
-            Self::set_owns_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), false);
-            Self::InitializeDescriptors(
-                new_map.internal_op_arrow_const_e867b().op_arrow(),
-                Self::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            Self::set_owns_descriptors(map.arrow().arrow().arrow(), false);
+            Self::initialize_descriptors(
+                new_map.arrow().arrow(),
+                Self::instance_descriptors(map.arrow().arrow().arrow()),
             );
         } else {
             // In case the map did not own its own descriptors, a split is forced by
             // copying the map; creating a new descriptor array cell.
-            let descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
-                Self::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            let descriptors = DirectHandle::<DescriptorArray>::with_object(
+                Self::instance_descriptors(map.arrow().arrow().arrow()),
                 isolate,
             );
-            let number_of_own_descriptors =
-                Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-            let new_descriptors = DescriptorArray::CopyUpTo(isolate, descriptors, number_of_own_descriptors, 0, false);
-            Self::InitializeDescriptors(
-                new_map.internal_op_arrow_const_e867b().op_arrow(),
-                new_descriptors.internal_op_deref_const_6bcd5(),
-            );
+            let number_of_own_descriptors = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
+            let new_descriptors =
+                DescriptorArray::copy_up_to(isolate, descriptors, number_of_own_descriptors, 0, false);
+            Self::initialize_descriptors(new_map.arrow().arrow(), new_descriptors.deref());
         }
         new_map
     }
 
     /// Returns a copy of the map, prepared for inserting into the transition
     /// tree as a prototype transition.
-    pub unsafe fn CopyForPrototypeTransition(
+    pub unsafe fn copy_for_prototype_transition(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
-        prototype: DirectHandle_JSPrototype,
+        prototype: DirectHandleNullJSPrototype,
     ) -> Handle<Self> {
         // For simplicity we always copy descriptors although it would be possible to
         // share them in some situations.
-        let new_map = Self::Copy_(isolate, map, c"TransitionToPrototype".as_ptr(), PROTOTYPE_TRANSITION);
-        Self::SetPrototype(isolate, DirectHandle::<Self>::internal_new_T_674_f08ef(new_map), prototype, true);
+        let new_map =
+            Self::copy(isolate, map, c"TransitionToPrototype".as_ptr(), TransitionKindFlag::PROTOTYPE_TRANSITION);
+        Self::set_prototype_isolate(isolate, DirectHandle::<Self>::from_handle(new_map), prototype, true);
         new_map
     }
 
     /// Returns a copy of the map, with all transitions dropped from the
     /// instance descriptors.
-    pub unsafe fn Copy_(
+    pub unsafe fn copy(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         reason: *const i8,
         kind: TransitionKindFlag,
     ) -> Handle<Self> {
-        let descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
-            Self::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        let descriptors = DirectHandle::<DescriptorArray>::with_object(
+            Self::instance_descriptors(map.arrow().arrow().arrow()),
             isolate,
         );
-        let number_of_own_descriptors =
-            Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let new_descriptors = DescriptorArray::CopyUpTo(isolate, descriptors, number_of_own_descriptors, 0, false);
-        let res = Self::CopyReplaceDescriptors(
+        let number_of_own_descriptors = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
+        let new_descriptors = DescriptorArray::copy_up_to(isolate, descriptors, number_of_own_descriptors, 0, false);
+        let res = Self::copy_replace_descriptors(
             isolate,
             map,
             new_descriptors,
-            OMIT_TRANSITION,
+            TransitionFlag::OMIT_TRANSITION,
             MaybeDirectHandle::<Name>::new(),
             reason,
             kind,
@@ -4460,33 +4795,33 @@ impl Map {
         res
     }
 
-    pub unsafe fn Create(isolate: *mut Isolate, mut inobject_properties: i32) -> Handle<Self> {
-        let copy_handle = Self::Copy_(
+    pub unsafe fn create(isolate: *mut Isolate, mut inobject_properties: i32) -> Handle<Self> {
+        let copy_handle = Self::copy(
             isolate,
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(
-                JSFunction::initial_map(Isolate::object_function(isolate).internal_op_arrow_const_e867b().op_arrow()),
+            direct_handle_tagged::<Tagged<Self>, Self>(
+                JSFunction::initial_map(Isolate::object_function(isolate).arrow().arrow()),
                 isolate,
             ),
             c"MapCreate".as_ptr(),
-            SPECIAL_TRANSITION,
+            TransitionKindFlag::SPECIAL_TRANSITION,
         );
-        let copy = copy_handle.internal_op_deref_const_a21ff();
+        let copy = copy_handle.deref();
         // Check that we do not overflow the instance size when adding the extra
         // inobject properties. If the instance size overflows, we allocate as many
         // properties as we can as inobject properties.
-        if inobject_properties > JSObject::kMaxInObjectProperties {
-            inobject_properties = JSObject::kMaxInObjectProperties;
+        if inobject_properties > JSObject::MAX_IN_OBJECT_PROPERTIES {
+            inobject_properties = JSObject::MAX_IN_OBJECT_PROPERTIES;
         }
-        let new_instance_size = JSObject::kHeaderSize.wrapping_add(kTaggedSize.wrapping_mul(inobject_properties));
+        let new_instance_size = JSObject::HEADER_SIZE.wrapping_add(TAGGED_SIZE.wrapping_mul(inobject_properties));
         // Adjust the map with the extra inobject properties.
-        Self::set_instance_size(copy.op_arrow(), new_instance_size);
-        Self::SetInObjectPropertiesStartInWords_i32(copy.op_arrow(), JSObject::kHeaderSize / kTaggedSize);
-        Self::SetInObjectUnusedPropertyFields(copy.op_arrow(), inobject_properties);
-        Self::set_visitor_id(copy.op_arrow(), Self::GetVisitorId(copy));
+        Self::set_instance_size(copy.arrow(), new_instance_size);
+        Self::set_in_object_properties_start_in_words_i32(copy.arrow(), JSObject::HEADER_SIZE / TAGGED_SIZE);
+        Self::set_in_object_unused_property_fields(copy.arrow(), inobject_properties);
+        Self::set_visitor_id(copy.arrow(), Self::get_visitor_id(copy));
         copy_handle
     }
 
-    pub unsafe fn CopyForPreventExtensions(
+    pub unsafe fn copy_for_prevent_extensions(
         isolate: *mut Isolate,
         mut map: DirectHandle<Self>,
         mut attrs_to_add: PropertyAttributes,
@@ -4494,11 +4829,11 @@ impl Map {
         reason: *const i8,
         mut old_map_is_dictionary_elements_kind: bool,
     ) -> Handle<Self> {
-        let num_descriptors = Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let new_desc = DescriptorArray::CopyUpToAddAttributes(
+        let num_descriptors = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
+        let new_desc = DescriptorArray::copy_up_to_add_attributes(
             isolate,
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<DescriptorArray>(
-                Self::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            direct_handle_tagged::<Tagged<DescriptorArray>, DescriptorArray>(
+                Self::instance_descriptors(map.arrow().arrow().arrow()),
                 isolate,
             ),
             num_descriptors,
@@ -4506,118 +4841,123 @@ impl Map {
             0,
             false,
         );
-        let InitMap = Map_CopyForPreventExtensions_Lambda {
+        let init_map = CopyForPreventExtensionsClosure {
             map: &raw mut map,
             old_map_is_dictionary_elements_kind: &raw mut old_map_is_dictionary_elements_kind,
             attrs_to_add: &raw mut attrs_to_add,
         };
         // Do not track transitions during bootstrapping.
-        let flag: TransitionFlag =
-            if Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) { OMIT_TRANSITION } else { INSERT_TRANSITION };
-        Self::internal_CopyReplaceDescriptors_Lambda_Isolate_ptr_DirectHandle_Map_DirectHandle_Descr_de611(
+        let flag: TransitionFlag = if Bootstrapper::is_active(Isolate::bootstrapper(isolate)) {
+            TransitionFlag::OMIT_TRANSITION
+        } else {
+            TransitionFlag::INSERT_TRANSITION
+        };
+        Self::copy_replace_descriptors_init_map_copy_for_prevent_extensions_closure(
             isolate,
             map,
             new_desc,
             flag,
-            &raw const InitMap,
-            MaybeDirectHandle::<Name>::new_T_259::<Symbol>(transition_marker),
+            &raw const init_map,
+            MaybeDirectHandle::<Name>::from_direct_handle_symbol(transition_marker),
             reason,
-            SPECIAL_TRANSITION,
+            TransitionKindFlag::SPECIAL_TRANSITION,
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Map_CopyForPreventExtensions_Lambda {
+pub struct CopyForPreventExtensionsClosure {
     pub map: *mut DirectHandle<Map>,
     pub old_map_is_dictionary_elements_kind: *mut bool,
     pub attrs_to_add: *mut PropertyAttributes,
 }
 
-impl Map_CopyForPreventExtensions_Lambda {
+impl CopyForPreventExtensionsClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, new_map: Handle<Map>) {
-        Map::set_is_extensible(new_map.internal_op_arrow_const_e867b().op_arrow(), false);
-        if !IsTypedArrayOrRabGsabTypedArrayElementsKind(Map::elements_kind(
-            (*(*this).map).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        Map::set_is_extensible(new_map.arrow().arrow(), false);
+        if !is_typed_array_or_rab_gsab_typed_array_elements_kind(Map::elements_kind(
+            (*(*this).map).arrow().arrow().arrow(),
         )) {
-            let mut new_kind: ElementsKind = if IsStringWrapperElementsKind(Map::elements_kind(
-                (*(*this).map).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            )) {
-                SLOW_STRING_WRAPPER_ELEMENTS
-            } else {
-                DICTIONARY_ELEMENTS
-            };
+            let mut new_kind: ElementsKind =
+                if is_string_wrapper_elements_kind(Map::elements_kind((*(*this).map).arrow().arrow().arrow())) {
+                    ElementsKind::SLOW_STRING_WRAPPER_ELEMENTS
+                } else {
+                    ElementsKind::DICTIONARY_ELEMENTS
+                };
             if !*(*this).old_map_is_dictionary_elements_kind {
-                match Map::elements_kind((*(*this).map).op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-                    PACKED_ELEMENTS => {
+                match Map::elements_kind((*(*this).map).arrow().arrow().arrow()) {
+                    ElementsKind::PACKED_ELEMENTS => {
                         if *(*this).attrs_to_add == SEALED {
-                            new_kind = PACKED_SEALED_ELEMENTS;
+                            new_kind = ElementsKind::PACKED_SEALED_ELEMENTS;
                         } else if *(*this).attrs_to_add == FROZEN {
-                            new_kind = PACKED_FROZEN_ELEMENTS;
+                            new_kind = ElementsKind::PACKED_FROZEN_ELEMENTS;
                         } else {
-                            new_kind = PACKED_NONEXTENSIBLE_ELEMENTS;
+                            new_kind = ElementsKind::PACKED_NONEXTENSIBLE_ELEMENTS;
                         }
                     }
-                    PACKED_NONEXTENSIBLE_ELEMENTS => {
+                    ElementsKind::PACKED_NONEXTENSIBLE_ELEMENTS => {
                         if *(*this).attrs_to_add == SEALED {
-                            new_kind = PACKED_SEALED_ELEMENTS;
+                            new_kind = ElementsKind::PACKED_SEALED_ELEMENTS;
                         } else if *(*this).attrs_to_add == FROZEN {
-                            new_kind = PACKED_FROZEN_ELEMENTS;
+                            new_kind = ElementsKind::PACKED_FROZEN_ELEMENTS;
                         }
                     }
-                    PACKED_SEALED_ELEMENTS => {
+                    ElementsKind::PACKED_SEALED_ELEMENTS => {
                         if *(*this).attrs_to_add == FROZEN {
-                            new_kind = PACKED_FROZEN_ELEMENTS;
+                            new_kind = ElementsKind::PACKED_FROZEN_ELEMENTS;
                         }
                     }
-                    HOLEY_ELEMENTS => {
+                    ElementsKind::HOLEY_ELEMENTS => {
                         if *(*this).attrs_to_add == SEALED {
-                            new_kind = HOLEY_SEALED_ELEMENTS;
+                            new_kind = ElementsKind::HOLEY_SEALED_ELEMENTS;
                         } else if *(*this).attrs_to_add == FROZEN {
-                            new_kind = HOLEY_FROZEN_ELEMENTS;
+                            new_kind = ElementsKind::HOLEY_FROZEN_ELEMENTS;
                         } else {
-                            new_kind = HOLEY_NONEXTENSIBLE_ELEMENTS;
+                            new_kind = ElementsKind::HOLEY_NONEXTENSIBLE_ELEMENTS;
                         }
                     }
-                    HOLEY_NONEXTENSIBLE_ELEMENTS => {
+                    ElementsKind::HOLEY_NONEXTENSIBLE_ELEMENTS => {
                         if *(*this).attrs_to_add == SEALED {
-                            new_kind = HOLEY_SEALED_ELEMENTS;
+                            new_kind = ElementsKind::HOLEY_SEALED_ELEMENTS;
                         } else if *(*this).attrs_to_add == FROZEN {
-                            new_kind = HOLEY_FROZEN_ELEMENTS;
+                            new_kind = ElementsKind::HOLEY_FROZEN_ELEMENTS;
                         }
                     }
-                    HOLEY_SEALED_ELEMENTS => {
+                    ElementsKind::HOLEY_SEALED_ELEMENTS => {
                         if *(*this).attrs_to_add == FROZEN {
-                            new_kind = HOLEY_FROZEN_ELEMENTS;
+                            new_kind = ElementsKind::HOLEY_FROZEN_ELEMENTS;
                         }
                     }
                     _ => {}
                 }
             }
-            Map::set_elements_kind(new_map.internal_op_arrow_const_e867b().op_arrow(), new_kind);
+            Map::set_elements_kind(new_map.arrow().arrow(), new_kind);
         }
     }
 }
 
-pub unsafe fn CanHoldValue(
-    descriptors: internal_Tagged_c3d49<DescriptorArray>,
+pub unsafe fn can_hold_value(
+    descriptors: Tagged<DescriptorArray>,
     descriptor: InternalIndex,
     constness: PropertyConstness,
-    value: Tagged_Object,
+    value: TaggedObject,
 ) -> bool {
-    let details = DescriptorArray::GetDetails(descriptors.op_arrow(), descriptor);
-    if details.location() == property_location::kField {
-        if details.kind() == property_kind::kData {
-            if !IsGeneralizableTo_PropertyConstness(constness, details.constness()) {
+    let details = DescriptorArray::get_details(descriptors.arrow(), descriptor);
+    if matches!(details.location(), PropertyLocation::Field) {
+        if matches!(details.kind(), PropertyKind::Data) {
+            if !is_generalizable_to_property_constness(constness, details.constness()) {
                 return false;
             }
-            if IsUninitializedHole(value) {
+            if is_uninitialized_hole_object(value) {
                 return true;
             }
-            Object::FitsRepresentation(value, details.representation(), true)
-                && FieldType::NowContains(DescriptorArray::GetFieldType(descriptors.op_arrow(), descriptor), value)
+            Object::fits_representation(value, details.representation(), true)
+                && FieldType::now_contains_tagged(
+                    DescriptorArray::get_field_type(descriptors.arrow(), descriptor),
+                    value,
+                )
         } else {
             false
         }
@@ -4626,31 +4966,28 @@ pub unsafe fn CanHoldValue(
     }
 }
 
-pub unsafe fn UpdateDescriptorForValue(
+pub unsafe fn update_descriptor_for_value(
     isolate: *mut Isolate,
     map: DirectHandle<Map>,
     descriptor: InternalIndex,
     constness: PropertyConstness,
     value: DirectHandle<Object>,
 ) -> DirectHandle<Map> {
-    if CanHoldValue(
-        Map::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+    if can_hold_value(
+        Map::instance_descriptors(map.arrow().arrow().arrow()),
         descriptor,
         constness,
-        value.internal_op_deref_const_1a7e3(),
+        value.deref_object(),
     ) {
         return map;
     }
-    let attributes = DescriptorArray::GetDetails(
-        Map::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-        descriptor,
-    )
-    .attributes();
-    let representation = Object::OptimalRepresentation(value.internal_op_deref_const_1a7e3());
-    let type_ = Object::OptimalType(value.internal_op_deref_const_1a7e3(), isolate, representation);
-    rt::local!(mu, MapUpdater);
-    MapUpdater::ctor(mu, isolate, map);
-    DirectHandle::<Map>::internal_new_T_674_f08ef(MapUpdater::ReconfigureToDataField(
+    let attributes =
+        DescriptorArray::get_details(Map::instance_descriptors(map.arrow().arrow().arrow()).arrow(), descriptor)
+            .attributes();
+    let representation = Object::optimal_representation(value.deref_object());
+    let type_ = Object::optimal_type(value.deref_object(), isolate, representation);
+    rt::local!(mu = MapUpdater::construct(isolate, map));
+    DirectHandle::from_handle(MapUpdater::reconfigure_to_data_field(
         mu,
         descriptor,
         attributes,
@@ -4661,7 +4998,7 @@ pub unsafe fn UpdateDescriptorForValue(
 }
 
 impl Map {
-    pub unsafe fn PrepareForDataProperty(
+    pub unsafe fn prepare_for_data_property(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         descriptor: InternalIndex,
@@ -4670,10 +5007,10 @@ impl Map {
     ) -> DirectHandle<Self> {
         // The map should already be fully updated before storing the property.
         // Dictionaries can store any property value.
-        UpdateDescriptorForValue(isolate, map, descriptor, constness, value)
+        update_descriptor_for_value(isolate, map, descriptor, constness, value)
     }
 
-    pub unsafe fn TransitionToDataProperty(
+    pub unsafe fn transition_to_data_property(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         name: DirectHandle<Name>,
@@ -4682,37 +5019,31 @@ impl Map {
         constness: PropertyConstness,
         store_origin: StoreOrigin,
     ) -> DirectHandle<Self> {
-        rt::check!(
-            !Self::is_deprecated(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!map->is_deprecated()"
-        );
-        let maybe_transition = TransitionsAccessor::SearchTransition_Isolate_ptr(
-            isolate,
-            map,
-            name.internal_op_deref_const_6bcd5(),
-            property_kind::kData,
-            attributes,
-        );
+        check!(!Self::is_deprecated(map.arrow().arrow().arrow()), c"!map->is_deprecated()");
+        let maybe_transition =
+            TransitionsAccessor::search_transition_isolate(isolate, map, name.deref(), PropertyKind::Data, attributes);
         let mut transition = Handle::<Self>::new();
-        if maybe_transition.internal_ToHandle_T_const_64_1503d(&raw mut transition) {
-            let descriptor = Self::LastAdded(transition.internal_op_arrow_const_e867b().op_arrow());
-            return UpdateDescriptorForValue(
+        if maybe_transition.to_handle(&raw mut transition) {
+            let descriptor = Self::last_added(transition.arrow().arrow());
+            return update_descriptor_for_value(
                 isolate,
-                DirectHandle::<Self>::internal_new_T_674_f08ef(transition),
+                DirectHandle::<Self>::from_handle(transition),
                 descriptor,
                 constness,
                 value,
             );
         }
         // Do not track transitions during bootstrapping.
-        let flag: TransitionFlag =
-            if Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) { OMIT_TRANSITION } else { INSERT_TRANSITION };
+        let flag: TransitionFlag = if Bootstrapper::is_active(Isolate::bootstrapper(isolate)) {
+            TransitionFlag::OMIT_TRANSITION
+        } else {
+            TransitionFlag::INSERT_TRANSITION
+        };
         let mut maybe_map = MaybeDirectHandle::<Self>::new();
-        if !Self::TooManyFastProperties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), store_origin) {
-            let representation = Object::OptimalRepresentation(value.internal_op_deref_const_1a7e3());
-            let type_ = Object::OptimalType(value.internal_op_deref_const_1a7e3(), isolate, representation);
-            maybe_map = MaybeDirectHandle::<Self>::internal_new_T_271_1b3f5(Self::CopyWithField(
+        if !Self::too_many_fast_properties(map.arrow().arrow().arrow(), store_origin) {
+            let representation = Object::optimal_representation(value.deref_object());
+            let type_ = Object::optimal_type(value.deref_object(), isolate, representation);
+            maybe_map = MaybeDirectHandle::<Self>::from_maybe_handle(Self::copy_with_field(
                 isolate,
                 map,
                 name,
@@ -4724,19 +5055,19 @@ impl Map {
             ));
         }
         let mut result = DirectHandle::<Self>::new();
-        if !maybe_map.internal_ToHandle_T_const_282_87837(&raw mut result) {
+        if !maybe_map.to_handle(&raw mut result) {
             let reason: *const i8 = c"TooManyFastProperties".as_ptr();
-            return DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Normalize(
+            return DirectHandle::from_handle(Self::normalize(
                 isolate,
                 map,
-                CLEAR_INOBJECT_PROPERTIES,
+                PropertyNormalizationMode::CLEAR_INOBJECT_PROPERTIES,
                 reason,
             ));
         }
         result
     }
 
-    pub unsafe fn TransitionToAccessorProperty(
+    pub unsafe fn transition_to_accessor_property(
         isolate: *mut Isolate,
         mut map: DirectHandle<Self>,
         name: DirectHandle<Name>,
@@ -4747,52 +5078,43 @@ impl Map {
     ) -> DirectHandle<Self> {
         // At least one of the accessors needs to be a new value.
         // Migrate to the newest map before transitioning to the new property.
-        map = Self::Update(isolate, map);
+        map = Self::update(isolate, map);
         // Dictionary maps can always have additional data properties.
-        if Self::is_dictionary_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+        if Self::is_dictionary_map(map.arrow().arrow().arrow()) {
             return map;
         }
-        let mode: PropertyNormalizationMode =
-            if Self::is_prototype_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-                KEEP_INOBJECT_PROPERTIES
-            } else {
-                CLEAR_INOBJECT_PROPERTIES
-            };
+        let mode: PropertyNormalizationMode = if Self::is_prototype_map(map.arrow().arrow().arrow()) {
+            PropertyNormalizationMode::KEEP_INOBJECT_PROPERTIES
+        } else {
+            PropertyNormalizationMode::CLEAR_INOBJECT_PROPERTIES
+        };
         let maybe_transition =
-            MaybeDirectHandle::<Self>::internal_new_T_271_1b3f5(TransitionsAccessor::SearchTransition_Isolate_ptr(
+            MaybeDirectHandle::<Self>::from_maybe_handle(TransitionsAccessor::search_transition_isolate(
                 isolate,
                 map,
-                name.internal_op_deref_const_6bcd5(),
-                property_kind::kAccessor,
+                name.deref(),
+                PropertyKind::Accessor,
                 attributes,
             ));
         let mut transition = DirectHandle::<Self>::new();
-        if maybe_transition.internal_ToHandle_T_const_282_87837(&raw mut transition) {
-            let descriptors =
-                Self::instance_descriptors(transition.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-            let last_descriptor = Self::LastAdded(transition.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-            let maybe_pair = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                DescriptorArray::GetStrongValue(descriptors.op_arrow(), last_descriptor),
+        if maybe_transition.to_handle(&raw mut transition) {
+            let descriptors = Self::instance_descriptors(transition.arrow().arrow().arrow());
+            let last_descriptor = Self::last_added(transition.arrow().arrow().arrow());
+            let maybe_pair = DirectHandle::<Object>::with_object_object(
+                DescriptorArray::get_strong_value(descriptors.arrow(), last_descriptor),
                 isolate,
             );
-            if !IsAccessorPair(maybe_pair.internal_op_deref_const_1a7e3()) {
-                return DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Normalize(
+            if !is_accessor_pair(maybe_pair.deref_object()) {
+                return DirectHandle::from_handle(Self::normalize(
                     isolate,
                     map,
                     mode,
                     c"TransitionToAccessorFromNonPair".as_ptr(),
                 ));
             }
-            let pair = internal_Cast_T_SourceLocation_520_cef79::<Object, AccessorPair>(
-                maybe_pair,
-                SourceLocation::CurrentIfDebug(),
-            );
-            if !AccessorPair::Equals(
-                pair.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                getter.internal_op_deref_const_1a7e3(),
-                setter.internal_op_deref_const_1a7e3(),
-            ) {
-                return DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Normalize(
+            let pair = cast::<DirectHandle<Object>, DirectHandle<AccessorPair>, AccessorPair, Object>(maybe_pair);
+            if !AccessorPair::equals(pair.arrow().arrow().arrow(), getter.deref_object(), setter.deref_object()) {
+                return DirectHandle::from_handle(Self::normalize(
                     isolate,
                     map,
                     mode,
@@ -4801,19 +5123,19 @@ impl Map {
             }
             return transition;
         }
-        let old_descriptors = Self::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        let old_descriptors = Self::instance_descriptors(map.arrow().arrow().arrow());
         let pair: DirectHandle<AccessorPair> = if descriptor.is_found() {
-            if descriptor.op_ne(Self::LastAdded(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())) {
-                return DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Normalize(
+            if descriptor.ne(Self::last_added(map.arrow().arrow().arrow())) {
+                return DirectHandle::from_handle(Self::normalize(
                     isolate,
                     map,
                     mode,
                     c"AccessorsOverwritingNonLast".as_ptr(),
                 ));
             }
-            let old_details = DescriptorArray::GetDetails(old_descriptors.op_arrow(), descriptor);
-            if old_details.kind() != property_kind::kAccessor {
-                return DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Normalize(
+            let old_details = DescriptorArray::get_details(old_descriptors.arrow(), descriptor);
+            if !matches!(old_details.kind(), PropertyKind::Accessor) {
+                return DirectHandle::from_handle(Self::normalize(
                     isolate,
                     map,
                     mode,
@@ -4821,199 +5143,179 @@ impl Map {
                 ));
             }
             if old_details.attributes() != attributes {
-                return DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Normalize(
+                return DirectHandle::from_handle(Self::normalize(
                     isolate,
                     map,
                     mode,
                     c"AccessorsWithAttributes".as_ptr(),
                 ));
             }
-            let maybe_pair = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                DescriptorArray::GetStrongValue(old_descriptors.op_arrow(), descriptor),
+            let maybe_pair = DirectHandle::<Object>::with_object_object(
+                DescriptorArray::get_strong_value(old_descriptors.arrow(), descriptor),
                 isolate,
             );
-            if !IsAccessorPair(maybe_pair.internal_op_deref_const_1a7e3()) {
-                return DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Normalize(
+            if !is_accessor_pair(maybe_pair.deref_object()) {
+                return DirectHandle::from_handle(Self::normalize(
                     isolate,
                     map,
                     mode,
                     c"AccessorsOverwritingNonPair".as_ptr(),
                 ));
             }
-            let current_pair = internal_Cast_T_SourceLocation_520_cef79::<Object, AccessorPair>(
-                maybe_pair,
-                SourceLocation::CurrentIfDebug(),
-            );
-            if AccessorPair::Equals(
-                current_pair.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                getter.internal_op_deref_const_1a7e3(),
-                setter.internal_op_deref_const_1a7e3(),
-            ) {
+            let current_pair =
+                cast::<DirectHandle<Object>, DirectHandle<AccessorPair>, AccessorPair, Object>(maybe_pair);
+            if AccessorPair::equals(current_pair.arrow().arrow().arrow(), getter.deref_object(), setter.deref_object())
+            {
                 return map;
             }
             let mut overwriting_accessor = false;
-            if !IsNull(getter.internal_op_deref_const_1a7e3())
-                && !IsNull(AccessorPair::get(
-                    current_pair.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    ACCESSOR_GETTER,
+            if !is_null_object(getter.deref_object())
+                && !is_null_object(AccessorPair::get(
+                    current_pair.arrow().arrow().arrow(),
+                    AccessorComponent::ACCESSOR_GETTER,
                 ))
-                && AccessorPair::get(
-                    current_pair.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    ACCESSOR_GETTER,
-                )
-                .base
-                .op_ne::<1>(getter.internal_op_deref_const_1a7e3().base)
+                && AccessorPair::get(current_pair.arrow().arrow().arrow(), AccessorComponent::ACCESSOR_GETTER)
+                    .base
+                    .ne(getter.deref_object().base)
             {
                 overwriting_accessor = true;
             }
-            if !IsNull(setter.internal_op_deref_const_1a7e3())
-                && !IsNull(AccessorPair::get(
-                    current_pair.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    ACCESSOR_SETTER,
+            if !is_null_object(setter.deref_object())
+                && !is_null_object(AccessorPair::get(
+                    current_pair.arrow().arrow().arrow(),
+                    AccessorComponent::ACCESSOR_SETTER,
                 ))
-                && AccessorPair::get(
-                    current_pair.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    ACCESSOR_SETTER,
-                )
-                .base
-                .op_ne::<1>(setter.internal_op_deref_const_1a7e3().base)
+                && AccessorPair::get(current_pair.arrow().arrow().arrow(), AccessorComponent::ACCESSOR_SETTER)
+                    .base
+                    .ne(setter.deref_object().base)
             {
                 overwriting_accessor = true;
             }
             if overwriting_accessor {
-                return DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Normalize(
+                return DirectHandle::from_handle(Self::normalize(
                     isolate,
                     map,
                     mode,
                     c"AccessorsOverwritingAccessors".as_ptr(),
                 ));
             }
-            AccessorPair::Copy_(
+            AccessorPair::copy(
                 isolate,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, AccessorPair>(
-                    maybe_pair,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<DirectHandle<Object>, DirectHandle<AccessorPair>, AccessorPair, Object>(maybe_pair),
             )
-        } else if Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            >= kMaxNumberOfDescriptors
-            || Self::TooManyFastProperties(
-                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                store_origin::kNamed,
-            )
+        } else if Self::number_of_own_descriptors(map.arrow().arrow().arrow()) >= MAX_NUMBER_OF_DESCRIPTORS
+            || Self::too_many_fast_properties(map.arrow().arrow().arrow(), StoreOrigin::Named)
         {
-            return DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Normalize(
+            return DirectHandle::<Self>::from_handle(Self::normalize(
                 isolate,
                 map,
-                CLEAR_INOBJECT_PROPERTIES,
+                PropertyNormalizationMode::CLEAR_INOBJECT_PROPERTIES,
                 c"TooManyAccessors".as_ptr(),
             ));
         } else {
-            DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewAccessorPair_f605e(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
+            DirectHandle::<AccessorPair>::from_handle(FactoryBase::<Factory>::new_accessor_pair(Isolate::factory(
+                isolate,
             )
+                as *mut FactoryBase<Factory>))
         };
-        AccessorPair::SetComponents(
-            pair.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            getter.internal_op_deref_const_1a7e3(),
-            setter.internal_op_deref_const_1a7e3(),
-        );
+        AccessorPair::set_components(pair.arrow().arrow().arrow(), getter.deref_object(), setter.deref_object());
         // Do not track transitions during bootstrapping.
-        let flag: TransitionFlag =
-            if Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) { OMIT_TRANSITION } else { INSERT_TRANSITION };
-        let mut d =
-            Descriptor::AccessorConstant(name, DirectHandle::<Object>::new_T_669::<AccessorPair>(pair), attributes);
-        DirectHandle::<Self>::internal_new_T_674_f08ef(Self::CopyInsertDescriptor(isolate, map, &raw mut d, flag))
+        let flag: TransitionFlag = if Bootstrapper::is_active(Isolate::bootstrapper(isolate)) {
+            TransitionFlag::OMIT_TRANSITION
+        } else {
+            TransitionFlag::INSERT_TRANSITION
+        };
+        let mut d = Descriptor::accessor_constant(
+            name,
+            DirectHandle::<Object>::from_direct_handle_accessor_pair(pair),
+            attributes,
+        );
+        DirectHandle::from_handle(Self::copy_insert_descriptor(isolate, map, &raw mut d, flag))
     }
 
-    pub unsafe fn CopyAddDescriptor(
+    pub unsafe fn copy_add_descriptor(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         mut descriptor: *mut Descriptor,
         flag: TransitionFlag,
     ) -> Handle<Self> {
-        let descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
-            Self::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        let descriptors = DirectHandle::<DescriptorArray>::with_object(
+            Self::instance_descriptors(map.arrow().arrow().arrow()),
             isolate,
         );
-        let nof = Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        let nof = Self::number_of_own_descriptors(map.arrow().arrow().arrow());
         // Share descriptors only if map owns descriptors and is not an initial map
         // or a special transition (such as an elements kind transition or integrity
         // level transition).
-        if flag == INSERT_TRANSITION
-            && Self::owns_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            && !IsUndefined_Tagged_HeapObject(Self::GetBackPointer(
-                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ))
-            && Self::NumberOfOwnDescriptors(
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Self>(
-                    Self::GetBackPointer(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
+        if matches!(flag, TransitionFlag::INSERT_TRANSITION)
+            && Self::owns_descriptors(map.arrow().arrow().arrow())
+            && !is_undefined(Self::get_back_pointer(map.arrow().arrow().arrow()))
+            && Self::number_of_own_descriptors(
+                cast::<TaggedHeapObject, Tagged<Self>, Self, HeapObject>(Self::get_back_pointer(
+                    map.arrow().arrow().arrow(),
+                ))
+                .arrow(),
             ) != nof
-            && TransitionsAccessor::CanHaveMoreTransitions(isolate, map)
+            && TransitionsAccessor::can_have_more_transitions(isolate, map)
         {
-            return Self::ShareDescriptor(isolate, map, descriptors, descriptor);
+            return Self::share_descriptor(isolate, map, descriptors, descriptor);
         }
-        let new_descriptors = DescriptorArray::CopyUpTo(isolate, descriptors, nof, 1, false);
-        DescriptorArray::Append(new_descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(), descriptor);
-        let InitMap = Map_CopyAddDescriptor_Lambda { descriptor: &raw mut descriptor };
-        Self::internal_CopyReplaceDescriptors_Lambda_Isolate_ptr_DirectHandle_Map_DirectHandle_Descr_e766d(
+        let new_descriptors = DescriptorArray::copy_up_to(isolate, descriptors, nof, 1, false);
+        DescriptorArray::append(new_descriptors.arrow().arrow().arrow(), descriptor);
+        let init_map = CopyAddDescriptorClosure { descriptor: &raw mut descriptor };
+        Self::copy_replace_descriptors_init_map_copy_add_descriptor_closure(
             isolate,
             map,
             new_descriptors,
             flag,
-            &raw const InitMap,
-            MaybeDirectHandle::<Name>::new_T_259::<Name>(Descriptor::GetKey(descriptor)),
+            &raw const init_map,
+            MaybeDirectHandle::<Name>::from_direct_handle(Descriptor::get_key(descriptor)),
             c"CopyAddDescriptor".as_ptr(),
-            SIMPLE_PROPERTY_TRANSITION,
+            TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION,
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Map_CopyAddDescriptor_Lambda {
+pub struct CopyAddDescriptorClosure {
     pub descriptor: *mut *mut Descriptor,
 }
 
-impl Map_CopyAddDescriptor_Lambda {
+impl CopyAddDescriptorClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, new_map: DirectHandle<Map>) {
-        if Descriptor::GetDetails(*(*this).descriptor).location() == property_location::kField {
-            Map::AccountAddedPropertyField(new_map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        if matches!(Descriptor::get_details(*(*this).descriptor).location(), PropertyLocation::Field) {
+            Map::account_added_property_field(new_map.arrow().arrow().arrow());
         }
     }
 }
 
 impl Map {
-    pub unsafe fn CopyInsertDescriptor(
+    pub unsafe fn copy_insert_descriptor(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         descriptor: *mut Descriptor,
         flag: TransitionFlag,
     ) -> Handle<Self> {
-        let old_descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
-            Self::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        let old_descriptors = DirectHandle::<DescriptorArray>::with_object(
+            Self::instance_descriptors(map.arrow().arrow().arrow()),
             isolate,
         );
         // We replace the key if it is already present.
-        let index = DescriptorArray::SearchWithCache(
-            old_descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        let index = DescriptorArray::search_with_cache(
+            old_descriptors.arrow().arrow().arrow(),
             isolate,
-            Descriptor::GetKey(descriptor).internal_op_deref_const_6bcd5(),
-            map.internal_op_deref_const_6bcd5(),
+            Descriptor::get_key(descriptor).deref(),
+            map.deref(),
         );
         if index.is_found() {
-            return Self::CopyReplaceDescriptor(isolate, map, old_descriptors, descriptor, index, flag);
+            return Self::copy_replace_descriptor(isolate, map, old_descriptors, descriptor, index, flag);
         }
-        Self::CopyAddDescriptor(isolate, map, descriptor, flag)
+        Self::copy_add_descriptor(isolate, map, descriptor, flag)
     }
 
-    pub unsafe fn CopyReplaceDescriptor(
+    pub unsafe fn copy_replace_descriptor(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
         descriptors: DirectHandle<DescriptorArray>,
@@ -5021,36 +5323,30 @@ impl Map {
         insertion_index: InternalIndex,
         flag: TransitionFlag,
     ) -> Handle<Self> {
-        let key = Descriptor::GetKey(descriptor);
+        let key = Descriptor::get_key(descriptor);
         // This function does not support replacing property fields as
         // that would break property field counters.
-        let new_descriptors = DescriptorArray::CopyUpTo(
+        let new_descriptors = DescriptorArray::copy_up_to(
             isolate,
             descriptors,
-            Self::NumberOfOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            Self::number_of_own_descriptors(map.arrow().arrow().arrow()),
             0,
             false,
         );
-        DescriptorArray::Replace(
-            new_descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            insertion_index,
-            descriptor,
-        );
+        DescriptorArray::replace(new_descriptors.arrow().arrow().arrow(), insertion_index, descriptor);
         let simple_flag: TransitionKindFlag = if insertion_index.as_int()
-            == DescriptorArray::number_of_descriptors(descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                as i32
-                - 1
+            == DescriptorArray::number_of_descriptors(descriptors.arrow().arrow().arrow()) as i32 - 1
         {
-            SIMPLE_PROPERTY_TRANSITION
+            TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION
         } else {
-            PROPERTY_TRANSITION
+            TransitionKindFlag::PROPERTY_TRANSITION
         };
-        Self::CopyReplaceDescriptors(
+        Self::copy_replace_descriptors(
             isolate,
             map,
             new_descriptors,
             flag,
-            MaybeDirectHandle::<Name>::new_T_259::<Name>(key),
+            MaybeDirectHandle::<Name>::from_direct_handle(key),
             c"CopyReplaceDescriptor".as_ptr(),
             simple_flag,
         )
@@ -5060,21 +5356,18 @@ impl Map {
     /// prototype value should be either the Map's prototype or another prototype
     /// in case the hash is supposed to be computed for a copy of this map with a
     /// changed prototype value.
-    pub unsafe fn Hash(this: *mut Self, isolate: *mut Isolate, prototype: Tagged_HeapObject) -> i32 {
+    pub unsafe fn hash(this: *mut Self, isolate: *mut Isolate, prototype: TaggedHeapObject) -> i32 {
         // Hash the prototype, instance type and bit_field2, mixing their bits before
         // NormalizedMapCache reduces the hash to a cache index.
 
-        let prototype_hash: i32 = if IsNull_Tagged_HeapObject(prototype) {
+        let prototype_hash: i32 = if is_null(prototype) {
             // No identity hash for null, so just pick a random number.
             1
         } else {
-            let receiver = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSReceiver>(
-                prototype,
-                SourceLocation::CurrentIfDebug(),
-            );
-            JSReceiver::GetOrCreateIdentityHash(receiver.op_arrow(), isolate).value()
+            let receiver = cast::<TaggedHeapObject, Tagged<JSReceiver>, JSReceiver, HeapObject>(prototype);
+            JSReceiver::get_or_create_identity_hash(receiver.arrow(), isolate).value()
         };
-        let hash = Hasher::Combine_i32_i32_i32(
+        let hash = Hasher::combine_i32_i32_i32_2(
             prototype_hash,
             &(Self::bit_field2(this).base.to_u8() as i32),
             &(Self::instance_type(this) as i32),
@@ -5083,67 +5376,58 @@ impl Map {
     }
 }
 
-pub unsafe fn CheckEquivalentModuloProto(
-    first: internal_Tagged_c3d49<Map>,
-    second: internal_Tagged_c3d49<Map>,
-) -> bool {
-    Map::GetConstructorRaw(first.op_arrow()).base.op_eq::<1>(Map::GetConstructorRaw(second.op_arrow()).base)
-        && Map::instance_type(first.op_arrow()) == Map::instance_type(second.op_arrow())
-        && Map::bit_field(first.op_arrow()).base.to_u8() == Map::bit_field(second.op_arrow()).base.to_u8()
-        && Map::is_extensible(first.op_arrow()) == Map::is_extensible(second.op_arrow())
-        && Map::new_target_is_base(first.op_arrow()) == Map::new_target_is_base(second.op_arrow())
+pub unsafe fn check_equivalent_modulo_proto(first: Tagged<Map>, second: Tagged<Map>) -> bool {
+    Map::get_constructor_raw(first.arrow()).base.eq(Map::get_constructor_raw(second.arrow()).base)
+        && Map::instance_type(first.arrow()) == Map::instance_type(second.arrow())
+        && Map::bit_field(first.arrow()).base.to_u8() == Map::bit_field(second.arrow()).base.to_u8()
+        && Map::is_extensible(first.arrow()) == Map::is_extensible(second.arrow())
+        && Map::new_target_is_base(first.arrow()) == Map::new_target_is_base(second.arrow())
 }
 
 impl Map {
-    pub unsafe fn EquivalentToForTransition(
+    pub unsafe fn equivalent_to_for_transition(
         this: *const Self,
-        other: internal_Tagged_c3d49<Self>,
+        other: Tagged<Self>,
         cmode: ConcurrencyMode,
         new_prototype: DirectHandle<HeapObject>,
-        mut new_instance_type: __Cr_optional_15d95<u16>,
+        mut new_instance_type: optional<u16>,
     ) -> bool {
-        let _cmp = CmpEQImpl_5af9(Self::GetConstructor(this), Self::GetConstructor(other.op_arrow()));
-        rt::check!(_cmp, V8_Fatal, c"GetConstructor() == other->GetConstructor()");
-        if new_instance_type.__Cr_to_bool_const_b2e93() {
-            if *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut new_instance_type)
-                != Self::instance_type(other.op_arrow())
-            {
+        let _cmp = cmp_eq_impl_object(Self::get_constructor(this), Self::get_constructor(other.arrow()));
+        rt::check!(_cmp, v8_fatal, c"GetConstructor() == other->GetConstructor()");
+        if new_instance_type.to_bool() {
+            if *optional::<u16>::deref_mut(&raw mut new_instance_type) != Self::instance_type(other.arrow()) {
                 return false;
             }
-        } else if Self::instance_type(this) != Self::instance_type(other.op_arrow()) {
+        } else if Self::instance_type(this) != Self::instance_type(other.arrow()) {
             return false;
         }
-        if Self::bit_field(this).base.to_u8() != Self::bit_field(other.op_arrow()).base.to_u8() {
+        if Self::bit_field(this).base.to_u8() != Self::bit_field(other.arrow()).base.to_u8() {
             return false;
         }
         if new_prototype.is_null() {
-            if Self::prototype(this).base.base.op_ne::<1>(Self::prototype(other.op_arrow()).base.base) {
+            if Self::prototype(this).base.base.ne(Self::prototype(other.arrow()).base.base) {
                 return false;
             }
-        } else if new_prototype
-            .internal_op_deref_const_e170f()
-            .base
-            .op_ne::<1>(Self::prototype(other.op_arrow()).base.base)
-        {
+        } else if new_prototype.deref_heap_object().base.ne(Self::prototype(other.arrow()).base.base) {
             return false;
         }
-        if Self::new_target_is_base(this) != Self::new_target_is_base(other.op_arrow()) {
+        if Self::new_target_is_base(this) != Self::new_target_is_base(other.arrow()) {
             return false;
         }
         true
     }
 
-    pub unsafe fn EquivalentToForElementsKindTransition(
+    pub unsafe fn equivalent_to_for_elements_kind_transition(
         this: *const Self,
-        other: internal_Tagged_c3d49<Self>,
+        other: Tagged<Self>,
         cmode: ConcurrencyMode,
     ) -> bool {
-        if !Self::EquivalentToForTransition(
+        if !Self::equivalent_to_for_transition(
             this,
             other,
             cmode,
             DirectHandle::<HeapObject>::new(),
-            __Cr_optional_15d95::<u16>::__Cr_new_35b25(),
+            optional::<u16>::new_2(),
         ) {
             return false;
         }
@@ -5155,154 +5439,151 @@ impl Map {
     /// CLEAR_INOBJECT_PROPERTIES, |other| is treated as if it had exactly zero
     /// inobject properties. The "shared" flags of both this map and |other| are
     /// ignored.
-    pub unsafe fn EquivalentToForNormalization(
+    pub unsafe fn equivalent_to_for_normalization(
         this: *const Self,
-        other: internal_Tagged_c3d49<Self>,
+        other: Tagged<Self>,
         elements_kind: ElementsKind,
-        other_prototype: Tagged_HeapObject,
+        other_prototype: TaggedHeapObject,
         mode: PropertyNormalizationMode,
     ) -> bool {
-        let properties: i32 =
-            if mode == CLEAR_INOBJECT_PROPERTIES { 0 } else { Self::GetInObjectProperties(other.op_arrow()) };
+        let properties: i32 = if matches!(mode, PropertyNormalizationMode::CLEAR_INOBJECT_PROPERTIES) {
+            0
+        } else {
+            Self::get_in_object_properties(other.arrow())
+        };
         // Make sure the elements_kind bits are in bit_field2.
-        let adjusted_other_bit_field2 = Self::bit_field2(other.op_arrow()).with_elements_kind(elements_kind);
-        CheckEquivalentModuloProto(<internal_Tagged_c3d49<Self>>::new_T(this), other)
-            && Self::prototype(this).base.base.op_eq::<1>(other_prototype.base)
+        let adjusted_other_bit_field2 = Self::bit_field2(other.arrow()).with_elements_kind(elements_kind);
+        check_equivalent_modulo_proto(<Tagged<Self>>::from_ptr(this), other)
+            && Self::prototype(this).base.base.eq(other_prototype.base)
             && Self::bit_field2(this).base.to_u8() == adjusted_other_bit_field2.base.to_u8()
-            && Self::GetInObjectProperties(this) == properties
-            && JSObject::GetEmbedderFieldCount_Tagged_Map(<internal_Tagged_c3d49<Self>>::new_T(this))
-                == JSObject::GetEmbedderFieldCount_Tagged_Map(other)
+            && Self::get_in_object_properties(this) == properties
+            && JSObject::get_embedder_field_count_with_map(<Tagged<Self>>::from_ptr(this))
+                == JSObject::get_embedder_field_count_with_map(other)
     }
 
     /// Computes inobject slack for the transition tree starting at this initial
     /// map.
-    pub unsafe fn ComputeMinObjectSlack(this: *mut Self, isolate: *mut Isolate) -> i32 {
+    pub unsafe fn compute_min_object_slack(this: *mut Self, isolate: *mut Isolate) -> i32 {
         // Has to be an initial map.
-        let mut slack = Self::UnusedPropertyFields(this);
-        let mut transitions = TransitionsAccessor::new(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), false);
-        rt::local!(callback, __Cr_function_fn_4630d);
-        __Cr_function_fn_4630d::__Cr_ctor_Lambda_void_Lambda_647_078bc(
-            callback,
-            Map_ComputeMinObjectSlack_Lambda { slack: &raw mut slack },
+        let mut slack = Self::unused_property_fields(this);
+        let mut transitions = TransitionsAccessor::new(isolate, <Tagged<Self>>::from_ptr(this), false);
+        rt::object!(
+            function_107,
+            callback = function_107::construct::<ComputeMinObjectSlackClosure>(ComputeMinObjectSlackClosure {
+                slack: &raw mut slack
+            })
         );
-        let _callback = rt::guard(callback);
-        TransitionsAccessor::TraverseTransitionTree(&raw mut transitions, callback);
+        TransitionsAccessor::traverse_transition_tree(&raw mut transitions, callback);
         slack
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Map_ComputeMinObjectSlack_Lambda {
+pub struct ComputeMinObjectSlackClosure {
     pub slack: *mut i32,
 }
 
-impl Map_ComputeMinObjectSlack_Lambda {
+impl ComputeMinObjectSlackClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, map: internal_Tagged_c3d49<Map>) {
-        *(*this).slack = *min_i32((*this).slack, &Map::UnusedPropertyFields(map.op_arrow()));
+    pub unsafe fn call(this: *const Self, map: Tagged<Map>) {
+        *(*this).slack = *min::<i32>((*this).slack, &Map::unused_property_fields(map.arrow()));
     }
 }
 
+impl Call<Tagged<Map>, ()> for ComputeMinObjectSlackClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, map: Tagged<Map>) { ComputeMinObjectSlackClosure::call(this, map) }
+}
+
 impl Map {
-    pub unsafe fn SetInstanceDescriptors(
+    pub unsafe fn set_instance_descriptors_i32(
         this: *mut Self,
-        descriptors: internal_Tagged_c3d49<DescriptorArray>,
+        descriptors: Tagged<DescriptorArray>,
         number_of_own_descriptors: i32,
         barrier_mode: WriteBarrierMode,
     ) {
-        Self::set_instance_descriptors(this, descriptors, kReleaseStore, barrier_mode);
-        Self::SetNumberOfOwnDescriptors(this, number_of_own_descriptors);
+        Self::set_instance_descriptors(this, descriptors, RELEASE_STORE, barrier_mode);
+        Self::set_number_of_own_descriptors(this, number_of_own_descriptors);
     }
 
     /// PrototypeInfo is created lazily using this helper (which installs it on
     /// the given prototype's map).
-    pub unsafe fn GetOrCreatePrototypeInfo_DirectHandle_JSReceiver(
+    pub unsafe fn get_or_create_prototype_info(
         prototype: DirectHandle<JSReceiver>,
         isolate: *mut Isolate,
     ) -> DirectHandle<PrototypeInfo> {
-        let mut prototype_info = <internal_Tagged_c3d49<PrototypeInfo>>::new();
-        if Self::TryGetPrototypeInfo(
-            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                .op_arrow(),
+        let mut prototype_info = <Tagged<PrototypeInfo>>::new();
+        if Self::try_get_prototype_info(
+            HeapObject::map(prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
             &raw mut prototype_info,
         ) {
-            return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<PrototypeInfo>(prototype_info, isolate);
+            return direct_handle_tagged::<Tagged<PrototypeInfo>, PrototypeInfo>(prototype_info, isolate);
         }
-        let proto_info = Factory::NewPrototypeInfo(Isolate::factory(isolate));
-        if (*v8_flags.p()).proto_assign_seq_lazy_func_opt.to_bool() {
-            let mut closure_infos = <internal_Tagged_c3d49<PrototypeSharedClosureInfo>>::new();
-            if Self::TryGetPrototypeSharedClosureInfo(
-                HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
+        let proto_info = Factory::new_prototype_info(Isolate::factory(isolate));
+        if (*V8_FLAGS.p()).proto_assign_seq_lazy_func_opt.to_bool() {
+            let mut closure_infos = <Tagged<PrototypeSharedClosureInfo>>::new();
+            if Self::try_get_prototype_shared_closure_info(
+                HeapObject::map(prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
                 &raw mut closure_infos,
             ) {
                 PrototypeInfo::set_prototype_shared_closure_info(
-                    proto_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    Tagged_faf3::internal_new_T_674_418ab::<PrototypeSharedClosureInfo>(closure_infos),
-                    UPDATE_WRITE_BARRIER,
+                    proto_info.arrow().arrow().arrow(),
+                    TaggedPrototypeSharedClosureInfo::from_tagged::<PrototypeSharedClosureInfo>(closure_infos),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
         }
         Self::set_prototype_info(
-            HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                .op_arrow(),
-            internal_Tagged_351e1::<Union_Smi_4234, Tagged_Object>::internal_new_T_674_97d97::<PrototypeInfo>(
-                proto_info.internal_op_deref_const_6bcd5(),
-            ),
-            kReleaseStore,
-            UPDATE_WRITE_BARRIER,
+            HeapObject::map(prototype.arrow().arrow().arrow() as *const HeapObject).arrow(),
+            TaggedUnion::<UnionPrototypeInfoSmi, TaggedObject>::from_tagged::<PrototypeInfo>(proto_info.deref()),
+            RELEASE_STORE,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         proto_info
     }
 
-    pub unsafe fn GetOrCreatePrototypeInfo(
+    pub unsafe fn get_or_create_prototype_info_map(
         prototype_map: DirectHandle<Self>,
         isolate: *mut Isolate,
     ) -> DirectHandle<PrototypeInfo> {
-        let maybe_proto_info =
-            Self::prototype_info(prototype_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base;
-        if IsPrototypeInfo(maybe_proto_info) {
-            return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<PrototypeInfo>(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<PrototypeInfo>(
-                    maybe_proto_info,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+        let maybe_proto_info = Self::prototype_info(prototype_map.arrow().arrow().arrow()).base;
+        if is_prototype_info(maybe_proto_info) {
+            return direct_handle_tagged::<Tagged<PrototypeInfo>, PrototypeInfo>(
+                cast::<TaggedObject, Tagged<PrototypeInfo>, PrototypeInfo, Object>(maybe_proto_info),
                 isolate,
             );
         }
-        let proto_info = Factory::NewPrototypeInfo(Isolate::factory(isolate));
-        if (*v8_flags.p()).proto_assign_seq_lazy_func_opt.to_bool() {
-            let mut closure_infos = <internal_Tagged_c3d49<PrototypeSharedClosureInfo>>::new();
-            if Self::TryGetPrototypeSharedClosureInfo(
-                prototype_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        let proto_info = Factory::new_prototype_info(Isolate::factory(isolate));
+        if (*V8_FLAGS.p()).proto_assign_seq_lazy_func_opt.to_bool() {
+            let mut closure_infos = <Tagged<PrototypeSharedClosureInfo>>::new();
+            if Self::try_get_prototype_shared_closure_info(
+                prototype_map.arrow().arrow().arrow(),
                 &raw mut closure_infos,
             ) {
                 PrototypeInfo::set_prototype_shared_closure_info(
-                    proto_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    Tagged_faf3::internal_new_T_674_418ab::<PrototypeSharedClosureInfo>(closure_infos),
-                    UPDATE_WRITE_BARRIER,
+                    proto_info.arrow().arrow().arrow(),
+                    TaggedPrototypeSharedClosureInfo::from_tagged::<PrototypeSharedClosureInfo>(closure_infos),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
         }
         Self::set_prototype_info(
-            prototype_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_351e1::<Union_Smi_4234, Tagged_Object>::internal_new_T_674_97d97::<PrototypeInfo>(
-                proto_info.internal_op_deref_const_6bcd5(),
-            ),
-            kReleaseStore,
-            UPDATE_WRITE_BARRIER,
+            prototype_map.arrow().arrow().arrow(),
+            TaggedUnion::<UnionPrototypeInfoSmi, TaggedObject>::from_tagged::<PrototypeInfo>(proto_info.deref()),
+            RELEASE_STORE,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         proto_info
     }
 
-    pub unsafe fn SetShouldBeFastPrototypeMap(map: DirectHandle<Self>, value: bool, isolate: *mut Isolate) {
-        if value == false && !Self::has_prototype_info(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+    pub unsafe fn set_should_be_fast_prototype_map(map: DirectHandle<Self>, value: bool, isolate: *mut Isolate) {
+        if value == false && !Self::has_prototype_info(map.arrow().arrow().arrow()) {
             // "False" is the implicit default value, so there's nothing to do.
             return;
         }
         PrototypeInfo::set_should_be_fast_map(
-            Self::GetOrCreatePrototypeInfo(map, isolate).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            Self::get_or_create_prototype_info_map(map, isolate).arrow().arrow().arrow(),
             value,
         );
     }
@@ -5312,64 +5593,53 @@ impl Map {
     /// object are currently valid. The cell will be invalidated and replaced when
     /// the prototype chain changes. When there's nothing to guard (for example,
     /// when direct prototype is null or Proxy) this function returns Smi
-    /// |kNoValidityCellSentinel| value.
+    /// |NO_VALIDITY_CELL_SENTINEL| value.
     /// If |out_prototype_info| is provided then the function sets it to
     /// the PrototypeInfo object that corresponds to validity cell's owner.
-    pub unsafe fn GetOrCreatePrototypeChainValidityCell(
+    pub unsafe fn get_or_create_prototype_chain_validity_cell(
         map: DirectHandle<Self>,
         isolate: *mut Isolate,
         out_prototype_info: *mut DirectHandle<PrototypeInfo>,
-    ) -> Handle_Union_Smi_Cell {
-        let mut holder_map = <internal_Tagged_c3d49<Self>>::new();
-        if !Self::TryGetValidityCellHolderMap(map.internal_op_deref_const_6bcd5(), isolate, &raw mut holder_map) {
+    ) -> HandleCell {
+        let mut holder_map = <Tagged<Self>>::new();
+        if !Self::try_get_validity_cell_holder_map(map.deref(), isolate, &raw mut holder_map) {
             // Prototype value is not a JSObject.
-            return Handle_Union_Smi_Cell::new_T_172::<Smi>(handle_Smi(Self::kNoValidityCellSentinel, isolate));
+            return HandleCell::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Self::NO_VALIDITY_CELL_SENTINEL, isolate));
         }
-        let validity_cell_holder_map = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(holder_map, isolate);
+        let validity_cell_holder_map = direct_handle_tagged::<Tagged<Self>, Self>(holder_map, isolate);
         // Ensure the prototype is registered with its own prototypes so its cell
         // will be invalidated when necessary.
-        JSObject::LazyRegisterPrototypeUser(validity_cell_holder_map, isolate);
+        JSObject::lazy_register_prototype_user(validity_cell_holder_map, isolate);
         if !out_prototype_info.is_null() {
-            *out_prototype_info = Self::GetOrCreatePrototypeInfo(validity_cell_holder_map, isolate);
+            *out_prototype_info = Self::get_or_create_prototype_info_map(validity_cell_holder_map, isolate);
         }
-        let maybe_cell = Self::prototype_validity_cell(
-            validity_cell_holder_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            kRelaxedLoad,
-        )
-        .base;
+        let maybe_cell =
+            Self::prototype_validity_cell(validity_cell_holder_map.arrow().arrow().arrow(), RELAXED_LOAD).base;
         // Return existing cell if it's still valid.
-        if maybe_cell.base.op_ne::<1>(Self::kNoValidityCellSentinel.base) {
-            let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Cell>(
-                maybe_cell,
-                SourceLocation::CurrentIfDebug(),
-            );
-            if Cell::maybe_value(cell.op_arrow()).base.op_ne::<0>(Self::kPrototypeChainInvalid.base) {
-                return Handle_Union_Smi_Cell::new_T_172::<Cell>(internal_handle_T_Isolate_ptr_72_3c72b::<Cell>(
-                    cell, isolate,
-                ));
+        if maybe_cell.base.ne(Self::NO_VALIDITY_CELL_SENTINEL.base) {
+            let cell = cast::<TaggedObject, Tagged<Cell>, Cell, Object>(maybe_cell);
+            if Cell::maybe_value(cell.arrow()).base.ne(Self::PROTOTYPE_CHAIN_INVALID.base) {
+                return HandleCell::from_handle::<Cell>(handle::<Tagged<Cell>, Cell>(cell, isolate));
             }
         }
         // Otherwise create a new cell.
-        let cell = Factory::NewCell(Isolate::factory(isolate));
+        let cell = Factory::new_cell(Isolate::factory(isolate));
         'once: {
-            let meta_map = HeapObject::map(
-                validity_cell_holder_map.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
-            );
-            if !IsMetaMap(meta_map) {
+            let meta_map = HeapObject::map(validity_cell_holder_map.arrow().arrow().arrow() as *const HeapObject);
+            if !is_meta_map(meta_map) {
                 Cell::set_maybe_value(
-                    cell.internal_op_arrow_const_e867b().op_arrow(),
-                    Tagged_MaybeObject::internal_new_T_674_249b7::<NativeContext>(MakeWeak::<NativeContext>(
+                    cell.arrow().arrow(),
+                    TaggedMaybeObject::from_tagged_weak::<NativeContext>(make_weak::<NativeContext>(
                         WasmCustomMap::native_context_for_wrapper(
-                            internal_Cast_T_SourceLocation_520_cef79::<Self, WasmCustomMap>(
+                            cast::<DirectHandle<Self>, DirectHandle<WasmCustomMap>, WasmCustomMap, Self>(
                                 validity_cell_holder_map,
-                                SourceLocation::CurrentIfDebug(),
                             )
-                            .op_arrow()
-                            .internal_op_arrow_const_e867b()
-                            .op_arrow(),
+                            .arrow()
+                            .arrow()
+                            .arrow(),
                         ),
                     )),
-                    UPDATE_WRITE_BARRIER,
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 break 'once;
             }
@@ -5380,889 +5650,328 @@ impl Map {
             // weak reference when there's a real context, store Null directly
             // otherwise.
             // TODO(jgruber): The RO path produces an effectively immortal cell.
-            // Consider returning kNoValidityCellSentinel earlier for RO-meta-map
+            // Consider returning NO_VALIDITY_CELL_SENTINEL earlier for RO-meta-map
             // holders instead of creating a cell at all.
-            let maybe_context = Self::raw_native_context_or_null(meta_map.op_arrow());
-            if IsNativeContext(maybe_context) {
+            let maybe_context = Self::raw_native_context_or_null(meta_map.arrow());
+            if is_native_context(maybe_context) {
                 Cell::set_maybe_value(
-                    cell.internal_op_arrow_const_e867b().op_arrow(),
-                    Tagged_MaybeObject::internal_new_T_674_249b7::<NativeContext>(MakeWeak::<NativeContext>(
-                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<NativeContext>(
-                            maybe_context,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
-                    )),
-                    UPDATE_WRITE_BARRIER,
+                    cell.arrow().arrow(),
+                    TaggedMaybeObject::from_tagged_weak::<NativeContext>(make_weak::<NativeContext>(cast::<
+                        TaggedObject,
+                        Tagged<NativeContext>,
+                        NativeContext,
+                        Object,
+                    >(
+                        maybe_context
+                    ))),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             } else {
                 Cell::set_maybe_value(
-                    cell.internal_op_arrow_const_e867b().op_arrow(),
-                    Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(maybe_context),
-                    UPDATE_WRITE_BARRIER,
+                    cell.arrow().arrow(),
+                    TaggedMaybeObject::from_tagged_object(maybe_context),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
         }
         Self::set_prototype_validity_cell(
-            validity_cell_holder_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            Tagged_Union_Smi_Cell::internal_new_T_674_97d97::<Cell>(cell.internal_op_deref_const_a21ff()),
-            kRelaxedStore,
-            UPDATE_WRITE_BARRIER,
+            validity_cell_holder_map.arrow().arrow().arrow(),
+            TaggedSmiUnionCell::from_tagged::<Cell>(cell.deref()),
+            RELAXED_STORE,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Handle_Union_Smi_Cell::new_T_172::<Cell>(cell)
+        HandleCell::from_handle::<Cell>(cell)
     }
 
-    pub unsafe fn SetPrototype(
+    pub unsafe fn set_prototype_isolate(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
-        prototype: DirectHandle_JSPrototype,
+        prototype: DirectHandleNullJSPrototype,
         enable_prototype_setup_mode: bool,
     ) {
-        if IsJSObjectThatCanBeTrackedAsPrototype_Tagged_HeapObject(prototype.internal_op_deref_const_5a375().base) {
-            let prototype_jsobj = internal_Cast_T_SourceLocation_520_cef79::<
-                internal_Union_e13b5<JSReceiver, Null>,
-                JSObject,
-            >(prototype, SourceLocation::CurrentIfDebug());
-            JSObject::OptimizeAsPrototype(prototype_jsobj, enable_prototype_setup_mode);
+        if is_js_object_that_can_be_tracked_as_prototype_heap_object(prototype.deref_2().base) {
+            let prototype_jsobj =
+                cast::<DirectHandleNullJSPrototype, DirectHandle<JSObject>, JSObject, Union<JSReceiver, Null>>(
+                    prototype,
+                );
+            JSObject::optimize_as_prototype(prototype_jsobj, enable_prototype_setup_mode);
         }
-        if IsJSInterceptorMap(map.internal_op_deref_const_6bcd5())
-            && Self::prototype(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .base
-                .base
-                .op_ne::<1>(prototype.internal_op_deref_const_5a375().base.base)
+        if is_js_interceptor_map(map.deref())
+            && Self::prototype(map.arrow().arrow().arrow()).base.base.ne(prototype.deref_2().base.base)
         {
             JSInterceptorMap::set_fast_case_validity_cell(
-                internal_Cast_T_SourceLocation_520_d1ea1::<Self, JSInterceptorMap>(
-                    map.internal_op_deref_const_6bcd5(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                <internal_Tagged_c3d49<Cell>>::internal_new_T_768_ad19d::<Cell>(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate).invalid_prototype_validity_cell(),
+                cast::<Tagged<Self>, Tagged<JSInterceptorMap>, JSInterceptorMap, Self>(map.deref()).arrow(),
+                <Tagged<Cell>>::from_tagged_read_only(
+                    ReadOnlyRoots::from_isolate(isolate).invalid_prototype_validity_cell(),
                 ),
-                UPDATE_WRITE_BARRIER,
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
-        let wb_mode: WriteBarrierMode = if IsNull_Tagged_HeapObject(prototype.internal_op_deref_const_5a375().base) {
-            SKIP_WRITE_BARRIER
+        let wb_mode: WriteBarrierMode = if is_null(prototype.deref_2().base) {
+            WriteBarrierMode::SKIP_WRITE_BARRIER
         } else {
-            UPDATE_WRITE_BARRIER
+            WriteBarrierMode::UPDATE_WRITE_BARRIER
         };
-        Self::set_prototype(
-            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            prototype.internal_op_deref_const_5a375(),
-            wb_mode,
-        );
+        Self::set_prototype(map.arrow().arrow().arrow(), prototype.deref_2(), wb_mode);
     }
 
     /// Starts the tracking by initializing object constructions countdown counter.
-    pub unsafe fn StartInobjectSlackTracking(this: *mut Self) {
-        if Self::UnusedPropertyFields(this) == 0 {
+    pub unsafe fn start_inobject_slack_tracking(this: *mut Self) {
+        if Self::unused_property_fields(this) == 0 {
             return;
         }
-        Self::set_construction_counter(this, Self::kSlackTrackingCounterStart);
+        Self::set_construction_counter(this, Self::SLACK_TRACKING_COUNTER_START);
     }
 
-    pub unsafe fn TransitionRootMapToPrototypeForNewObject(
+    pub unsafe fn transition_root_map_to_prototype_for_new_object(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
-        prototype: DirectHandle_JSPrototype,
+        prototype: DirectHandleNullJSPrototype,
     ) -> Handle<Self> {
-        let new_map = Self::TransitionToUpdatePrototype(isolate, map, prototype);
-        if Self::GetBackPointer(new_map.internal_op_arrow_const_e867b().op_arrow())
-            .base
-            .op_ne::<1>(map.internal_op_deref_const_6bcd5().base.base)
-            && Self::IsInobjectSlackTrackingInProgress(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+        let new_map = Self::transition_to_update_prototype(isolate, map, prototype);
+        if Self::get_back_pointer(new_map.arrow().arrow()).base.ne(map.deref().base.base)
+            && Self::is_inobject_slack_tracking_in_progress(map.arrow().arrow().arrow())
         {
             // Advance the construction count on the base map to keep it in sync with
             // the transitioned map.
-            Self::InobjectSlackTrackingStep(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate);
+            Self::inobject_slack_tracking_step(map.arrow().arrow().arrow(), isolate);
         }
         new_map
     }
 
-    pub unsafe fn TransitionToUpdatePrototype(
+    pub unsafe fn transition_to_update_prototype(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
-        prototype: DirectHandle_JSPrototype,
+        prototype: DirectHandleNullJSPrototype,
     ) -> Handle<Self> {
-        let mut maybe_map = TransitionsAccessor::GetPrototypeTransition_Isolate_ptr(
+        let mut maybe_map = TransitionsAccessor::get_prototype_transition_isolate(
             isolate,
-            map.internal_op_deref_const_6bcd5(),
-            Tagged_Object::new_TaggedImpl_1_usize(prototype.internal_op_deref_const_5a375().base.base),
+            map.deref(),
+            TaggedObject::from_tagged_impl(prototype.deref_2().base.base),
         );
         let new_map: Handle<Self>;
-        if maybe_map.__Cr_to_bool_const_b2e93() {
-            new_map = internal_handle_T_Isolate_ptr_72_3c72b::<Self>(
-                *__Cr_optional_15d95::<internal_Tagged_c3d49<Self>>::__Cr_op_deref_67575(&raw mut maybe_map),
-                isolate,
-            );
+        if maybe_map.to_bool() {
+            new_map = handle::<Tagged<Self>, Self>(*optional::<Tagged<Self>>::deref_mut(&raw mut maybe_map), isolate);
         } else {
-            new_map = Self::CopyForPrototypeTransition(isolate, map, prototype);
-            if !Self::IsDetached(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate) {
-                TransitionsAccessor::PutPrototypeTransition(
+            new_map = Self::copy_for_prototype_transition(isolate, map, prototype);
+            if !Self::is_detached(map.arrow().arrow().arrow(), isolate) {
+                TransitionsAccessor::put_prototype_transition(
                     isolate,
                     map,
-                    DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<JSReceiver, Null>>(prototype),
-                    DirectHandle::<Self>::internal_new_T_674_f08ef(new_map),
+                    DirectHandle::<Object>::from_direct_handle_js_prototype(prototype),
+                    DirectHandle::<Self>::from_handle(new_map),
                 );
             }
         }
-        rt::check!(!Self::IsInobjectSlackTrackingInProgress(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) || Self::construction_counter(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) <= Self::construction_counter(new_map.internal_op_arrow_const_e867b().op_arrow()), V8_Fatal, c"map->IsInobjectSlackTrackingInProgress() implies map->construction_counter() <= new_map->construction_counter()");
+        check_implies!(Self::is_inobject_slack_tracking_in_progress(map.arrow().arrow().arrow()), Self::construction_counter(map.arrow().arrow().arrow()) <= Self::construction_counter(new_map.arrow().arrow()), c"map->IsInobjectSlackTrackingInProgress() implies map->construction_counter() <= new_map->construction_counter()");
         new_map
     }
 }
 
 impl NormalizedMapCache {
-    pub unsafe fn New(isolate: *mut Isolate) -> DirectHandle<Self> {
-        let array = DirectHandle::<WeakFixedArray>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewWeakFixedArray_u32_AllocationType_84294(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                Self::kEntries,
-                allocation_type::kOld,
-            ),
-        );
-        internal_Cast_T_SourceLocation_520_cef79::<WeakFixedArray, Self>(array, SourceLocation::CurrentIfDebug())
+    pub unsafe fn make(isolate: *mut Isolate) -> DirectHandle<Self> {
+        let array = DirectHandle::<WeakFixedArray>::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            Self::ENTRIES,
+            AllocationType::Old,
+        ));
+        cast::<DirectHandle<WeakFixedArray>, DirectHandle<Self>, Self, WeakFixedArray>(array)
     }
 
-    pub unsafe fn Get(
+    pub unsafe fn get(
         this: *mut Self,
         isolate: *mut Isolate,
         fast_map: DirectHandle<Map>,
         elements_kind: ElementsKind,
-        prototype: Tagged_HeapObject,
+        prototype: TaggedHeapObject,
         mode: PropertyNormalizationMode,
     ) -> MaybeHandle<Map> {
-        let value = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-            this as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            Self::GetIndex(isolate, fast_map.internal_op_deref_const_6bcd5(), prototype) as u32,
+        let value = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+            this as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::get_index(isolate, fast_map.deref(), prototype) as u32,
         );
-        let mut heap_object = Tagged_HeapObject::new();
-        if !value
-            .base
-            .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-        {
-            return MaybeHandle::<Map>::new();
+        let mut heap_object = TaggedHeapObject::new();
+        if !value.base.get_heap_object_if_weak(&raw mut heap_object) {
+            return MaybeHandle::new();
         }
-        let normalized_map = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-            heap_object,
-            SourceLocation::CurrentIfDebug(),
-        );
-        rt::check!(Map::is_dictionary_map(normalized_map.op_arrow()), V8_Fatal, c"normalized_map->is_dictionary_map()");
-        if !Map::EquivalentToForNormalization(
-            normalized_map.op_arrow(),
-            fast_map.internal_op_deref_const_6bcd5(),
+        let normalized_map = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(heap_object);
+        check!(Map::is_dictionary_map(normalized_map.arrow()), c"normalized_map->is_dictionary_map()");
+        if !Map::equivalent_to_for_normalization(
+            normalized_map.arrow(),
+            fast_map.deref(),
             elements_kind,
             prototype,
             mode,
         ) {
-            return MaybeHandle::<Map>::new();
+            return MaybeHandle::new();
         }
-        MaybeHandle::<Map>::new_T_39::<Map>(internal_handle_T_Isolate_ptr_72_3c72b::<Map>(normalized_map, isolate))
+        MaybeHandle::from_handle::<Map>(handle::<Tagged<Map>, Map>(normalized_map, isolate))
     }
 
-    pub unsafe fn Set(
+    pub unsafe fn set(
         this: *mut Self,
         isolate: *mut Isolate,
         fast_map: DirectHandle<Map>,
         normalized_map: DirectHandle<Map>,
     ) {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            this as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            Self::GetIndex(
-                isolate,
-                fast_map.internal_op_deref_const_6bcd5(),
-                Map::prototype(normalized_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-            ) as u32,
-            Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                normalized_map.internal_op_deref_const_6bcd5(),
-            )),
-            kDefaultMode,
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+            this as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::get_index(isolate, fast_map.deref(), Map::prototype(normalized_map.arrow().arrow().arrow()).base)
+                as u32,
+            TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(normalized_map.deref())),
+            DEFAULT_MODE,
         );
     }
 }
 
-pub unsafe fn ToString(visitor_id: VisitorId) -> *const i8 {
+pub unsafe fn to_string(visitor_id: VisitorId) -> *const i8 {
     match visitor_id {
-        kVisitBigInt => return c"BigInt".as_ptr(),
-        kVisitCoverageInfo => return c"CoverageInfo".as_ptr(),
-        kVisitFeedbackMetadata => return c"FeedbackMetadata".as_ptr(),
-        kVisitFiller => return c"Filler".as_ptr(),
-        kVisitHeapNumber => return c"HeapNumber".as_ptr(),
-        kVisitHashSeedWrapper => return c"HashSeedWrapper".as_ptr(),
-        kVisitUninitializedHeapNumber => return c"UninitializedHeapNumber".as_ptr(),
-        kVisitHole => return c"Hole".as_ptr(),
-        kVisitSeqOneByteString => return c"SeqOneByteString".as_ptr(),
-        kVisitSeqTwoByteString => return c"SeqTwoByteString".as_ptr(),
-        kVisitTurbofanBitsetType => return c"TurbofanBitsetType".as_ptr(),
-        kVisitTurbofanOtherNumberConstantType => return c"TurbofanOtherNumberConstantType".as_ptr(),
-        kVisitTurbofanRangeType => return c"TurbofanRangeType".as_ptr(),
-        kVisitTurboshaftFloat64RangeType => return c"TurboshaftFloat64RangeType".as_ptr(),
-        kVisitTurboshaftFloat64SetType => return c"TurboshaftFloat64SetType".as_ptr(),
-        kVisitTurboshaftWord32RangeType => return c"TurboshaftWord32RangeType".as_ptr(),
-        kVisitTurboshaftWord32SetType => return c"TurboshaftWord32SetType".as_ptr(),
-        kVisitTurboshaftWord64RangeType => return c"TurboshaftWord64RangeType".as_ptr(),
-        kVisitTurboshaftWord64SetType => return c"TurboshaftWord64SetType".as_ptr(),
-        kVisitWasmNull => return c"WasmNull".as_ptr(),
-        kVisitAccessorInfo => return c"AccessorInfo".as_ptr(),
-        kVisitAllocationSite => return c"AllocationSite".as_ptr(),
-        kVisitBytecodeWrapper => return c"BytecodeWrapper".as_ptr(),
-        kVisitCallSiteInfo => return c"CallSiteInfo".as_ptr(),
-        kVisitCell => return c"Cell".as_ptr(),
-        kVisitCodeWrapper => return c"CodeWrapper".as_ptr(),
-        kVisitConsString => return c"ConsString".as_ptr(),
-        kVisitContext => return c"Context".as_ptr(),
-        kVisitContextCell => return c"ContextCell".as_ptr(),
-        kVisitCppHeapExternalObject => return c"CppHeapExternalObject".as_ptr(),
-        kVisitCppGCManagedBase => return c"CppGCManagedBase".as_ptr(),
-        kVisitDataHandler => return c"DataHandler".as_ptr(),
-        kVisitDescriptorArray => return c"DescriptorArray".as_ptr(),
-        kVisitDoubleStringCache => return c"DoubleStringCache".as_ptr(),
-        kVisitEmbedderDataArray => return c"EmbedderDataArray".as_ptr(),
-        kVisitEphemeronHashTable => return c"EphemeronHashTable".as_ptr(),
-        kVisitExternalString => return c"ExternalString".as_ptr(),
-        kVisitFeedbackCell => return c"FeedbackCell".as_ptr(),
-        kVisitFeedbackVector => return c"FeedbackVector".as_ptr(),
-        kVisitForeign => return c"Foreign".as_ptr(),
-        kVisitFreeSpace => return c"FreeSpace".as_ptr(),
-        kVisitFunctionTemplateInfo => return c"FunctionTemplateInfo".as_ptr(),
-        kVisitInterceptorInfo => return c"InterceptorInfo".as_ptr(),
-        kVisitJSApiObject => return c"JSApiObject".as_ptr(),
-        kVisitJSArrayBuffer => return c"JSArrayBuffer".as_ptr(),
-        kVisitJSDataViewOrRabGsabDataView => return c"JSDataViewOrRabGsabDataView".as_ptr(),
-        kVisitJSDate => return c"JSDate".as_ptr(),
-        kVisitJSExternalObject => return c"JSExternalObject".as_ptr(),
-        kVisitJSFinalizationRegistry => return c"JSFinalizationRegistry".as_ptr(),
-        kVisitJSFunction => return c"JSFunction".as_ptr(),
-        kVisitJSGlobalProxy => return c"JSGlobalProxy".as_ptr(),
-        kVisitJSObject => return c"JSObject".as_ptr(),
-        kVisitJSObjectFast => return c"JSObjectFast".as_ptr(),
-        kVisitJSProxy => return c"JSProxy".as_ptr(),
-        kVisitJSRegExp => return c"JSRegExp".as_ptr(),
-        kVisitJSTypedArray => return c"JSTypedArray".as_ptr(),
-        kVisitJSWeakCollection => return c"JSWeakCollection".as_ptr(),
-        kVisitJSWeakRef => return c"JSWeakRef".as_ptr(),
-        kVisitMap => return c"Map".as_ptr(),
-        kVisitMegaDomHandler => return c"MegaDomHandler".as_ptr(),
-        kVisitNativeContext => return c"NativeContext".as_ptr(),
-        kVisitOddball => return c"Oddball".as_ptr(),
-        kVisitOnHeapBasicBlockProfilerData => return c"OnHeapBasicBlockProfilerData".as_ptr(),
-        kVisitPreparseData => return c"PreparseData".as_ptr(),
-        kVisitPropertyArray => return c"PropertyArray".as_ptr(),
-        kVisitPropertyCell => return c"PropertyCell".as_ptr(),
-        kVisitPrototypeInfo => return c"PrototypeInfo".as_ptr(),
-        kVisitPrototypeSharedClosureInfo => return c"PrototypeSharedClosureInfo".as_ptr(),
-        kVisitRegExpBoilerplateDescription => return c"RegExpBoilerplateDescription".as_ptr(),
-        kVisitRegExpDataWrapper => return c"RegExpDataWrapper".as_ptr(),
-        kVisitScopeInfo => return c"ScopeInfo".as_ptr(),
-        kVisitSharedFunctionInfo => return c"SharedFunctionInfo".as_ptr(),
-        kVisitShortcutCandidate => return c"ShortcutCandidate".as_ptr(),
-        kVisitSlicedString => return c"SlicedString".as_ptr(),
-        kVisitSmallOrderedHashMap => return c"SmallOrderedHashMap".as_ptr(),
-        kVisitSmallOrderedHashSet => return c"SmallOrderedHashSet".as_ptr(),
-        kVisitSmallOrderedNameDictionary => return c"SmallOrderedNameDictionary".as_ptr(),
-        kVisitSortState => return c"SortState".as_ptr(),
-        kVisitSourceTextModule => return c"SourceTextModule".as_ptr(),
-        kVisitStruct => return c"Struct".as_ptr(),
-        kVisitSwissNameDictionary => return c"SwissNameDictionary".as_ptr(),
-        kVisitSymbol => return c"Symbol".as_ptr(),
-        kVisitTurbofanHeapConstantType => return c"TurbofanHeapConstantType".as_ptr(),
-        kVisitTurbofanUnionType => return c"TurbofanUnionType".as_ptr(),
-        kVisitSyntheticModule => return c"SyntheticModule".as_ptr(),
-        kVisitThinString => return c"ThinString".as_ptr(),
-        kVisitTransitionArray => return c"TransitionArray".as_ptr(),
-        kVisitWasmArray => return c"WasmArray".as_ptr(),
-        kVisitWasmCustomMap => return c"WasmCustomMap".as_ptr(),
-        kVisitWasmFuncRef => return c"WasmFuncRef".as_ptr(),
-        kVisitWasmGlobalObject => return c"WasmGlobalObject".as_ptr(),
-        kVisitWasmInstanceObject => return c"WasmInstanceObject".as_ptr(),
-        kVisitWasmMemoryObject => return c"WasmMemoryObject".as_ptr(),
-        kVisitWasmResumeData => return c"WasmResumeData".as_ptr(),
-        kVisitWasmStruct => return c"WasmStruct".as_ptr(),
-        kVisitWasmSuspendingObject => return c"WasmSuspendingObject".as_ptr(),
-        kVisitWasmContinuationObject => return c"WasmContinuationObject".as_ptr(),
-        kVisitWasmFastApiCallData => return c"WasmFastApiCallData".as_ptr(),
-        kVisitWasmStackObject => return c"WasmStackObject".as_ptr(),
-        kVisitWasmStringViewIter => return c"WasmStringViewIter".as_ptr(),
-        kVisitWasmTableObject => return c"WasmTableObject".as_ptr(),
-        kVisitWasmTagObject => return c"WasmTagObject".as_ptr(),
-        kVisitWasmTypeInfo => return c"WasmTypeInfo".as_ptr(),
-        kVisitWeakCell => return c"WeakCell".as_ptr(),
-        kVisitArrayList => return c"ArrayList".as_ptr(),
-        kVisitByteArray => return c"ByteArray".as_ptr(),
-        kVisitClosureFeedbackCellArray => return c"ClosureFeedbackCellArray".as_ptr(),
-        kVisitFixedArray => return c"FixedArray".as_ptr(),
-        kVisitFixedDoubleArray => return c"FixedDoubleArray".as_ptr(),
-        kVisitObjectBoilerplateDescription => return c"ObjectBoilerplateDescription".as_ptr(),
-        kVisitRegExpMatchInfo => return c"RegExpMatchInfo".as_ptr(),
-        kVisitScriptContextTable => return c"ScriptContextTable".as_ptr(),
-        kVisitSloppyArgumentsElements => return c"SloppyArgumentsElements".as_ptr(),
-        kVisitWeakArrayList => return c"WeakArrayList".as_ptr(),
-        kVisitWeakFixedArray => return c"WeakFixedArray".as_ptr(),
-        kVisitWeakHomomorphicFixedArray => return c"WeakHomomorphicFixedArray".as_ptr(),
-        kVisitBytecodeArray => return c"BytecodeArray".as_ptr(),
-        kVisitCode => return c"Code".as_ptr(),
-        kVisitDebugInfo => return c"DebugInfo".as_ptr(),
-        kVisitInstructionStream => return c"InstructionStream".as_ptr(),
-        kVisitInterpreterData => return c"InterpreterData".as_ptr(),
-        kVisitUncompiledDataWithPreparseData => return c"UncompiledDataWithPreparseData".as_ptr(),
-        kVisitUncompiledDataWithoutPreparseData => return c"UncompiledDataWithoutPreparseData".as_ptr(),
-        kVisitUncompiledDataWithPreparseDataAndJob => return c"UncompiledDataWithPreparseDataAndJob".as_ptr(),
-        kVisitUncompiledDataWithoutPreparseDataWithJob => return c"UncompiledDataWithoutPreparseDataWithJob".as_ptr(),
-        kVisitSharedFunctionInfoWrapper => return c"SharedFunctionInfoWrapper".as_ptr(),
-        kVisitProtectedFixedArray => return c"ProtectedFixedArray".as_ptr(),
-        kVisitProtectedWeakFixedArray => return c"ProtectedWeakFixedArray".as_ptr(),
-        kVisitTrustedByteArray => return c"TrustedByteArray".as_ptr(),
-        kVisitTrustedFixedArray => return c"TrustedFixedArray".as_ptr(),
-        kVisitTrustedForeign => return c"TrustedForeign".as_ptr(),
-        kVisitTrustedWeakFixedArray => return c"TrustedWeakFixedArray".as_ptr(),
-        kVisitAtomRegExpData => return c"AtomRegExpData".as_ptr(),
-        kVisitIrRegExpData => return c"IrRegExpData".as_ptr(),
-        kVisitRegExpData => return c"RegExpData".as_ptr(),
-        kVisitWasmImportData => return c"WasmImportData".as_ptr(),
-        kVisitWasmCapiFunctionData => return c"WasmCapiFunctionData".as_ptr(),
-        kVisitWasmDispatchTable => return c"WasmDispatchTable".as_ptr(),
-        kVisitWasmDispatchTableForImports => return c"WasmDispatchTableForImports".as_ptr(),
-        kVisitWasmExportedFunctionData => return c"WasmExportedFunctionData".as_ptr(),
-        kVisitWasmInternalFunction => return c"WasmInternalFunction".as_ptr(),
-        kVisitWasmTrustedInstanceData => return c"WasmTrustedInstanceData".as_ptr(),
-        kVisitWasmSuspenderObject => return c"WasmSuspenderObject".as_ptr(),
-        kDataOnlyVisitorIdCount => return c"DataOnlyVisitorIdCount".as_ptr(),
-        kVisitorIdCount => return c"VisitorIdCount".as_ptr(),
-        _ => {}
-    }
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-/// Objects with the same visitor id are processed in the same way by
-/// the heap visitors. The visitor ids for data only objects must precede
-/// other visitor ids. We rely on kDataOnlyVisitorIdCount for quick check
-/// of whether an object contains only data or may contain pointers.
-pub type VisitorId = u32;
-pub const kVisitBigInt: VisitorId = 0;
-pub const kVisitCoverageInfo: VisitorId = 1;
-pub const kVisitFeedbackMetadata: VisitorId = 2;
-pub const kVisitFiller: VisitorId = 3;
-pub const kVisitHeapNumber: VisitorId = 4;
-pub const kVisitHashSeedWrapper: VisitorId = 5;
-pub const kVisitUninitializedHeapNumber: VisitorId = 6;
-pub const kVisitHole: VisitorId = 7;
-pub const kVisitSeqOneByteString: VisitorId = 8;
-pub const kVisitSeqTwoByteString: VisitorId = 9;
-pub const kVisitTurbofanBitsetType: VisitorId = 10;
-pub const kVisitTurbofanOtherNumberConstantType: VisitorId = 11;
-pub const kVisitTurbofanRangeType: VisitorId = 12;
-pub const kVisitTurboshaftFloat64RangeType: VisitorId = 13;
-pub const kVisitTurboshaftFloat64SetType: VisitorId = 14;
-pub const kVisitTurboshaftWord32RangeType: VisitorId = 15;
-pub const kVisitTurboshaftWord32SetType: VisitorId = 16;
-pub const kVisitTurboshaftWord64RangeType: VisitorId = 17;
-pub const kVisitTurboshaftWord64SetType: VisitorId = 18;
-pub const kVisitWasmNull: VisitorId = 19;
-pub const kDataOnlyVisitorIdCount: VisitorId = 20;
-pub const kVisitAccessorInfo: VisitorId = 21;
-pub const kVisitAllocationSite: VisitorId = 22;
-pub const kVisitBytecodeWrapper: VisitorId = 23;
-pub const kVisitCallSiteInfo: VisitorId = 24;
-pub const kVisitCell: VisitorId = 25;
-pub const kVisitCodeWrapper: VisitorId = 26;
-pub const kVisitConsString: VisitorId = 27;
-pub const kVisitContext: VisitorId = 28;
-pub const kVisitContextCell: VisitorId = 29;
-pub const kVisitCppHeapExternalObject: VisitorId = 30;
-pub const kVisitCppGCManagedBase: VisitorId = 31;
-pub const kVisitDataHandler: VisitorId = 32;
-pub const kVisitDescriptorArray: VisitorId = 33;
-pub const kVisitDoubleStringCache: VisitorId = 34;
-pub const kVisitEmbedderDataArray: VisitorId = 35;
-pub const kVisitEphemeronHashTable: VisitorId = 36;
-pub const kVisitExternalString: VisitorId = 37;
-pub const kVisitFeedbackCell: VisitorId = 38;
-pub const kVisitFeedbackVector: VisitorId = 39;
-pub const kVisitForeign: VisitorId = 40;
-pub const kVisitFreeSpace: VisitorId = 41;
-pub const kVisitFunctionTemplateInfo: VisitorId = 42;
-pub const kVisitInterceptorInfo: VisitorId = 43;
-pub const kVisitJSApiObject: VisitorId = 44;
-pub const kVisitJSArrayBuffer: VisitorId = 45;
-pub const kVisitJSDataViewOrRabGsabDataView: VisitorId = 46;
-pub const kVisitJSDate: VisitorId = 47;
-pub const kVisitJSExternalObject: VisitorId = 48;
-pub const kVisitJSFinalizationRegistry: VisitorId = 49;
-pub const kVisitJSFunction: VisitorId = 50;
-pub const kVisitJSGlobalProxy: VisitorId = 51;
-pub const kVisitJSObject: VisitorId = 52;
-pub const kVisitJSObjectFast: VisitorId = 53;
-pub const kVisitJSProxy: VisitorId = 54;
-pub const kVisitJSRegExp: VisitorId = 55;
-pub const kVisitJSTypedArray: VisitorId = 56;
-pub const kVisitJSWeakCollection: VisitorId = 57;
-pub const kVisitJSWeakRef: VisitorId = 58;
-pub const kVisitMap: VisitorId = 59;
-pub const kVisitMegaDomHandler: VisitorId = 60;
-pub const kVisitNativeContext: VisitorId = 61;
-pub const kVisitOddball: VisitorId = 62;
-pub const kVisitOnHeapBasicBlockProfilerData: VisitorId = 63;
-pub const kVisitPreparseData: VisitorId = 64;
-pub const kVisitPropertyArray: VisitorId = 65;
-pub const kVisitPropertyCell: VisitorId = 66;
-pub const kVisitPrototypeInfo: VisitorId = 67;
-pub const kVisitPrototypeSharedClosureInfo: VisitorId = 68;
-pub const kVisitRegExpBoilerplateDescription: VisitorId = 69;
-pub const kVisitRegExpDataWrapper: VisitorId = 70;
-pub const kVisitScopeInfo: VisitorId = 71;
-pub const kVisitSharedFunctionInfo: VisitorId = 72;
-pub const kVisitShortcutCandidate: VisitorId = 73;
-pub const kVisitSlicedString: VisitorId = 74;
-pub const kVisitSmallOrderedHashMap: VisitorId = 75;
-pub const kVisitSmallOrderedHashSet: VisitorId = 76;
-pub const kVisitSmallOrderedNameDictionary: VisitorId = 77;
-pub const kVisitSortState: VisitorId = 78;
-pub const kVisitSourceTextModule: VisitorId = 79;
-pub const kVisitStruct: VisitorId = 80;
-pub const kVisitSwissNameDictionary: VisitorId = 81;
-pub const kVisitSymbol: VisitorId = 82;
-pub const kVisitTurbofanHeapConstantType: VisitorId = 83;
-pub const kVisitTurbofanUnionType: VisitorId = 84;
-pub const kVisitSyntheticModule: VisitorId = 85;
-pub const kVisitThinString: VisitorId = 86;
-pub const kVisitTransitionArray: VisitorId = 87;
-pub const kVisitWasmArray: VisitorId = 88;
-pub const kVisitWasmCustomMap: VisitorId = 89;
-pub const kVisitWasmFuncRef: VisitorId = 90;
-pub const kVisitWasmGlobalObject: VisitorId = 91;
-pub const kVisitWasmInstanceObject: VisitorId = 92;
-pub const kVisitWasmMemoryObject: VisitorId = 93;
-pub const kVisitWasmResumeData: VisitorId = 94;
-pub const kVisitWasmStruct: VisitorId = 95;
-pub const kVisitWasmSuspendingObject: VisitorId = 96;
-pub const kVisitWasmContinuationObject: VisitorId = 97;
-pub const kVisitWasmFastApiCallData: VisitorId = 98;
-pub const kVisitWasmStackObject: VisitorId = 99;
-pub const kVisitWasmStringViewIter: VisitorId = 100;
-pub const kVisitWasmTableObject: VisitorId = 101;
-pub const kVisitWasmTagObject: VisitorId = 102;
-pub const kVisitWasmTypeInfo: VisitorId = 103;
-pub const kVisitWeakCell: VisitorId = 104;
-pub const kVisitArrayList: VisitorId = 105;
-pub const kVisitByteArray: VisitorId = 106;
-pub const kVisitClosureFeedbackCellArray: VisitorId = 107;
-pub const kVisitFixedArray: VisitorId = 108;
-pub const kVisitFixedDoubleArray: VisitorId = 109;
-pub const kVisitObjectBoilerplateDescription: VisitorId = 110;
-pub const kVisitRegExpMatchInfo: VisitorId = 111;
-pub const kVisitScriptContextTable: VisitorId = 112;
-pub const kVisitSloppyArgumentsElements: VisitorId = 113;
-pub const kVisitWeakArrayList: VisitorId = 114;
-pub const kVisitWeakFixedArray: VisitorId = 115;
-pub const kVisitWeakHomomorphicFixedArray: VisitorId = 116;
-pub const kVisitBytecodeArray: VisitorId = 117;
-pub const kVisitCode: VisitorId = 118;
-pub const kVisitDebugInfo: VisitorId = 119;
-pub const kVisitInstructionStream: VisitorId = 120;
-pub const kVisitInterpreterData: VisitorId = 121;
-pub const kVisitUncompiledDataWithPreparseData: VisitorId = 122;
-pub const kVisitUncompiledDataWithoutPreparseData: VisitorId = 123;
-pub const kVisitUncompiledDataWithPreparseDataAndJob: VisitorId = 124;
-pub const kVisitUncompiledDataWithoutPreparseDataWithJob: VisitorId = 125;
-pub const kVisitSharedFunctionInfoWrapper: VisitorId = 126;
-pub const kVisitProtectedFixedArray: VisitorId = 127;
-pub const kVisitProtectedWeakFixedArray: VisitorId = 128;
-pub const kVisitTrustedByteArray: VisitorId = 129;
-pub const kVisitTrustedFixedArray: VisitorId = 130;
-pub const kVisitTrustedForeign: VisitorId = 131;
-pub const kVisitTrustedWeakFixedArray: VisitorId = 132;
-pub const kVisitAtomRegExpData: VisitorId = 133;
-pub const kVisitIrRegExpData: VisitorId = 134;
-pub const kVisitRegExpData: VisitorId = 135;
-pub const kVisitWasmImportData: VisitorId = 136;
-pub const kVisitWasmCapiFunctionData: VisitorId = 137;
-pub const kVisitWasmDispatchTable: VisitorId = 138;
-pub const kVisitWasmDispatchTableForImports: VisitorId = 139;
-pub const kVisitWasmExportedFunctionData: VisitorId = 140;
-pub const kVisitWasmInternalFunction: VisitorId = 141;
-pub const kVisitWasmTrustedInstanceData: VisitorId = 142;
-pub const kVisitWasmSuspenderObject: VisitorId = 143;
-pub const kVisitorIdCount: VisitorId = 144;
-
-pub type ObjectFields = i32;
-pub mod object_fields {
-    pub const kDataOnly: i32 = 0;
-    pub const kMaybePointers: i32 = 1;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Map {
-    pub base: HeapObject,
-    pub instance_size_in_words_: atomic_u8,
-    pub inobject_properties_start_or_constructor_function_index_: atomic_u8,
-    pub used_or_unused_instance_size_in_words_: atomic_u8,
-    pub visitor_id_: atomic_u8,
-    pub instance_type_: atomic_u16,
-    pub bit_field_: __Cr_atomic_d82f7<Map_Bits1, __atomic_base_Bits1_0>,
-    pub bit_field2_: Map_Bits2,
-    pub bit_field3_: __Cr_atomic_d82f7<Map_Bits3, __atomic_base_Bits3_0>,
-    pub prototype_: TaggedMember_JSPrototype,
-    pub constructor_or_back_pointer_or_native_context_: TaggedMember<Object>,
-    pub instance_descriptors_: TaggedMember_Union_DescriptorArray_WasmStruct,
-    pub dependent_code_: TaggedMember_Union_DependentCode_Map,
-    pub prototype_validity_cell_: TaggedMember_Union_Smi_Cell,
-    pub transitions_or_prototype_info_: TaggedMember<Union_Smi_Map_Weak_Map_07c1>,
-}
-// Ensure that Torque-defined bit widths for |bit_field3| are as expected.
-const _: () = assert!(base_kSize_e7461 == kDescriptorIndexBitCount);
-const _: () = assert!(BitField_i32_10_10::base_kMax_e17b1 >= kMaxNumberOfDescriptors as u32);
-const _: () = assert!(Map::kSlackTrackingCounterStart as u32 <= BitField_i32_29_3::base_kMax_8de4b);
-
-impl Map {
-    /// Index of the constructor function in the native context (primitives only),
-    /// or the special sentinel value to indicate that there is no object wrapper
-    /// for the primitive (i.e. in case of null or undefined).
-    pub const kNoConstructorFunctionIndex: i32 = 0;
-
-    /// Instance type.
-    /// Inline definition here to avoid a circular dependency in map-inl.h
-    /// with instance-types-inl.h
-    #[inline]
-    pub unsafe fn instance_type(this: *const Self) -> InstanceType {
-        // TODO(solanes, v8:7790, v8:11353, v8:11945): Make this and the setter
-        // non-atomic when TSAN sees the map's store synchronization.
-        __atomic_base_u16_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).instance_type_.base.base,
-            memory_order_relaxed,
-        )
-    }
-}
-
-///
-/// Bit positions for |bit_field|. The order must match MapBits1 in
-/// map.tq.
-///
-/// The compilers test is_callable | is_undetectable (typeof checks) and
-/// has_named_interceptor | is_access_check_needed (special receiver checks)
-/// as one mask each. Keeping the bits of each pair adjacent makes those masks
-/// contiguous, so they encode as arm64 logical immediates.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Map_Bits1 {
-    pub base: BitFieldGroup<Map_Bits1, u8>,
-}
-
-impl Map_Bits1 {
-    #[inline]
-    pub unsafe fn new(p1: u8) -> Self { Self { base: BitFieldGroup::<Self, u8>::new_T(p1) } }
-}
-
-///
-/// Bit field 2.
-///
-/// Bit positions for |bit_field2|.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Map_Bits2 {
-    pub base: BitFieldGroup<Map_Bits2, u8>,
-}
-
-impl Map_Bits2 {
-    #[inline]
-    pub unsafe fn new_u8(p1: u8) -> Self { Self { base: BitFieldGroup::<Self, u8>::new_T(p1) } }
-
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u8>::internal_new_d5d25() } }
-
-    #[inline]
-    pub unsafe fn elements_kind(self) -> ElementsKind {
-        self.base.internal_get_const_64_a224f::<2, 6, { BitField_ElementsKind_2_6_u8::base_kMask_02778 }, { base_kShift_e82a8 }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_elements_kind(self, value: ElementsKind) -> Self {
-        self.base.with_BitField_ElementsKind_2_6_u8(value)
-    }
-}
-
-///
-/// Bit field 3.
-///
-/// Bit positions for |bit_field3|.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Map_Bits3 {
-    pub base: BitFieldGroup<Map_Bits3, u32>,
-}
-
-impl Map_Bits3 {
-    #[inline]
-    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
-
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::internal_new_19a1f() } }
-
-    #[inline]
-    pub unsafe fn enum_length(self) -> i32 {
-        self.base.internal_get_const_64_83e79::<0, 10, { BitField_i32_0_10::base_kMask_8d526 }, { base_kShift_185f4 }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_enum_length(self, value: i32) -> Self {
-        self.base.internal_with_i32_const_70_21abf::<0, 10, { BitField_i32_0_10::base_kMask_8d526 }, { BitField_i32_0_10::base_kMax_acc10 }, { base_kShift_185f4 }>(value)
-    }
-
-    #[inline]
-    pub unsafe fn number_of_own_descriptors(self) -> i32 {
-        self.base
-            .internal_get_const_64_83e79::<10, 10, { BitField_i32_10_10::base_kMask_c0ddb }, { base_kShift_f0bc7 }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_number_of_own_descriptors(self, value: i32) -> Self {
-        self.base.internal_with_i32_const_70_21abf::<10, 10, { BitField_i32_10_10::base_kMask_c0ddb }, { BitField_i32_10_10::base_kMax_e17b1 }, { base_kShift_f0bc7 }>(value)
-    }
-
-    #[inline]
-    pub unsafe fn is_dictionary_map(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<21, { BitField_bool_21_1::base_kMask_2f521 }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_is_dictionary_map(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_e36f9::<21, { BitField_bool_21_1::base_kMask_2f521 }, { base_kShift_f2d60 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_owns_descriptors(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_e36f9::<22, { BitField_bool_22_1::base_kMask_ff123 }, { base_kShift_a1b38 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_is_in_retained_map_list(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_e36f9::<23, { BitField_bool_23_1::base_kMask_d28f5 }, { base_kShift_ac8b2 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_is_deprecated(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_e36f9::<24, { BitField_bool_24_1::base_kMask_19afd }, { base_kShift_caed2 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn is_unstable(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<25, { BitField_bool_25_1::base_kMask_c768b }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_is_unstable(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_e36f9::<25, { BitField_bool_25_1::base_kMask_c768b }, { base_kShift_65137 }>(
-                value,
-            )
-    }
-}
-
-impl Map {
-    pub const kSlackTrackingCounterStart: i32 = 7;
-
-    pub const kSlackTrackingCounterEnd: i32 = 1;
-
-    pub const kNoSlackTracking: i32 = 0;
-
-    // Inobject slack tracking is the way to reclaim unused inobject space.
-    //
-    // The instance size is initially determined by adding some slack to
-    // expected_nof_properties (to allow for a few extra properties added
-    // after the constructor). There is no guarantee that the extra space
-    // will not be wasted.
-    //
-    // Here is the algorithm to reclaim the unused inobject space:
-    // - Detect the first constructor call for this JSFunction.
-    //   When it happens enter the "in progress" state: initialize construction
-    //   counter in the initial_map.
-    // - While the tracking is in progress initialize unused properties of a new
-    //   object with one_pointer_filler_map instead of undefined_value (the "used"
-    //   part is initialized with undefined_value as usual). This way they can
-    //   be resized quickly and safely.
-    // - Once enough objects have been created  compute the 'slack'
-    //   (traverse the map transition tree starting from the
-    //   initial_map and find the lowest value of unused_property_fields).
-    // - Traverse the transition tree again and decrease the instance size
-    //   of every map. Existing objects will resize automatically (they are
-    //   filled with one_pointer_filler_map). All further allocations will
-    //   use the adjusted instance size.
-    // - SharedFunctionInfo's expected_nof_properties left unmodified since
-    //   allocations made using different closures could actually create different
-    //   kind of objects (see prototype inheritance pattern).
-    //
-    //  Important: inobject slack tracking is not attempted during the snapshot
-    //  creation.
-
-    pub const kGenerousAllocationCount: i32 = Self::kSlackTrackingCounterStart - Self::kSlackTrackingCounterEnd + 1;
-
-    /// Invalid state for prototype validity cell. Everything else is considered
-    /// as valid state.
-    pub const kPrototypeChainInvalid: Tagged_ClearedWeakValue = kClearedWeakValue;
-
-    /// This sentinel is used in IC data handlers instead of actual validity cell
-    /// when there's nothing to guard against (when direct prototype is null or
-    /// Proxy).
-    pub const kNoValidityCellSentinel: Tagged_Smi = Tagged_Smi { base: TaggedImpl::<1, usize> { ptr_: 0 } };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Map_FieldCounts {
-    pub mutable_count_: i32,
-    pub const_count_: i32,
-}
-
-impl Map_FieldCounts {
-    #[inline]
-    pub unsafe fn new(mutable_count: i32, const_count: i32) -> Self {
-        Self { mutable_count_: mutable_count, const_count_: const_count }
-    }
-}
-
-impl Map {
-    #[inline]
-    pub unsafe fn Normalize_ElementsKind(
-        isolate: *mut Isolate,
-        map: DirectHandle<Self>,
-        new_elements_kind: ElementsKind,
-        new_prototype: DirectHandle_JSPrototype,
-        mode: PropertyNormalizationMode,
-        use_cache: bool,
-        reason: *const i8,
-    ) -> Handle<Self> {
-        Self::internal_Normalize_Isolate_ptr_DirectHandle_Map_InstanceType_Eleme_e465b(
-            isolate,
-            map,
-            Self::instance_type(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            new_elements_kind,
-            new_prototype,
-            mode,
-            use_cache,
-            reason,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Normalize_Isolate_ptr_DirectHandle_Map_InstanceType_Eleme_95b99(
-        isolate: *mut Isolate,
-        map: DirectHandle<Self>,
-        new_instance_type: InstanceType,
-        new_elements_kind: ElementsKind,
-        new_prototype: DirectHandle_JSPrototype,
-        mode: PropertyNormalizationMode,
-        reason: *const i8,
-    ) -> Handle<Self> {
-        let kUseCache = true;
-        Self::internal_Normalize_Isolate_ptr_DirectHandle_Map_InstanceType_Eleme_e465b(
-            isolate,
-            map,
-            new_instance_type,
-            new_elements_kind,
-            new_prototype,
-            mode,
-            kUseCache,
-            reason,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn ObjectFieldsFrom(visitor_id: VisitorId) -> ObjectFields {
-        if (visitor_id as i32) < kDataOnlyVisitorIdCount as i32 {
-            object_fields::kDataOnly
-        } else {
-            object_fields::kMaybePointers
+        VisitorId::VisitBigInt => c"BigInt".as_ptr(),
+        VisitorId::VisitCoverageInfo => c"CoverageInfo".as_ptr(),
+        VisitorId::VisitFeedbackMetadata => c"FeedbackMetadata".as_ptr(),
+        VisitorId::VisitFiller => c"Filler".as_ptr(),
+        VisitorId::VisitHeapNumber => c"HeapNumber".as_ptr(),
+        VisitorId::VisitHashSeedWrapper => c"HashSeedWrapper".as_ptr(),
+        VisitorId::VisitUninitializedHeapNumber => c"UninitializedHeapNumber".as_ptr(),
+        VisitorId::VisitHole => c"Hole".as_ptr(),
+        VisitorId::VisitSeqOneByteString => c"SeqOneByteString".as_ptr(),
+        VisitorId::VisitSeqTwoByteString => c"SeqTwoByteString".as_ptr(),
+        VisitorId::VisitTurbofanBitsetType => c"TurbofanBitsetType".as_ptr(),
+        VisitorId::VisitTurbofanOtherNumberConstantType => c"TurbofanOtherNumberConstantType".as_ptr(),
+        VisitorId::VisitTurbofanRangeType => c"TurbofanRangeType".as_ptr(),
+        VisitorId::VisitTurboshaftFloat64RangeType => c"TurboshaftFloat64RangeType".as_ptr(),
+        VisitorId::VisitTurboshaftFloat64SetType => c"TurboshaftFloat64SetType".as_ptr(),
+        VisitorId::VisitTurboshaftWord32RangeType => c"TurboshaftWord32RangeType".as_ptr(),
+        VisitorId::VisitTurboshaftWord32SetType => c"TurboshaftWord32SetType".as_ptr(),
+        VisitorId::VisitTurboshaftWord64RangeType => c"TurboshaftWord64RangeType".as_ptr(),
+        VisitorId::VisitTurboshaftWord64SetType => c"TurboshaftWord64SetType".as_ptr(),
+        VisitorId::VisitWasmNull => c"WasmNull".as_ptr(),
+        VisitorId::VisitAccessorInfo => c"AccessorInfo".as_ptr(),
+        VisitorId::VisitAllocationSite => c"AllocationSite".as_ptr(),
+        VisitorId::VisitBytecodeWrapper => c"BytecodeWrapper".as_ptr(),
+        VisitorId::VisitCallSiteInfo => c"CallSiteInfo".as_ptr(),
+        VisitorId::VisitCell => c"Cell".as_ptr(),
+        VisitorId::VisitCodeWrapper => c"CodeWrapper".as_ptr(),
+        VisitorId::VisitConsString => c"ConsString".as_ptr(),
+        VisitorId::VisitContext => c"Context".as_ptr(),
+        VisitorId::VisitContextCell => c"ContextCell".as_ptr(),
+        VisitorId::VisitCppHeapExternalObject => c"CppHeapExternalObject".as_ptr(),
+        VisitorId::VisitCppGCManagedBase => c"CppGCManagedBase".as_ptr(),
+        VisitorId::VisitDataHandler => c"DataHandler".as_ptr(),
+        VisitorId::VisitDescriptorArray => c"DescriptorArray".as_ptr(),
+        VisitorId::VisitDoubleStringCache => c"DoubleStringCache".as_ptr(),
+        VisitorId::VisitEmbedderDataArray => c"EmbedderDataArray".as_ptr(),
+        VisitorId::VisitEphemeronHashTable => c"EphemeronHashTable".as_ptr(),
+        VisitorId::VisitExternalString => c"ExternalString".as_ptr(),
+        VisitorId::VisitFeedbackCell => c"FeedbackCell".as_ptr(),
+        VisitorId::VisitFeedbackVector => c"FeedbackVector".as_ptr(),
+        VisitorId::VisitForeign => c"Foreign".as_ptr(),
+        VisitorId::VisitFreeSpace => c"FreeSpace".as_ptr(),
+        VisitorId::VisitFunctionTemplateInfo => c"FunctionTemplateInfo".as_ptr(),
+        VisitorId::VisitInterceptorInfo => c"InterceptorInfo".as_ptr(),
+        VisitorId::VisitJSApiObject => c"JSApiObject".as_ptr(),
+        VisitorId::VisitJSArrayBuffer => c"JSArrayBuffer".as_ptr(),
+        VisitorId::VisitJSDataViewOrRabGsabDataView => c"JSDataViewOrRabGsabDataView".as_ptr(),
+        VisitorId::VisitJSDate => c"JSDate".as_ptr(),
+        VisitorId::VisitJSExternalObject => c"JSExternalObject".as_ptr(),
+        VisitorId::VisitJSFinalizationRegistry => c"JSFinalizationRegistry".as_ptr(),
+        VisitorId::VisitJSFunction => c"JSFunction".as_ptr(),
+        VisitorId::VisitJSGlobalProxy => c"JSGlobalProxy".as_ptr(),
+        VisitorId::VisitJSObject => c"JSObject".as_ptr(),
+        VisitorId::VisitJSObjectFast => c"JSObjectFast".as_ptr(),
+        VisitorId::VisitJSProxy => c"JSProxy".as_ptr(),
+        VisitorId::VisitJSRegExp => c"JSRegExp".as_ptr(),
+        VisitorId::VisitJSTypedArray => c"JSTypedArray".as_ptr(),
+        VisitorId::VisitJSWeakCollection => c"JSWeakCollection".as_ptr(),
+        VisitorId::VisitJSWeakRef => c"JSWeakRef".as_ptr(),
+        VisitorId::VisitMap => c"Map".as_ptr(),
+        VisitorId::VisitMegaDomHandler => c"MegaDomHandler".as_ptr(),
+        VisitorId::VisitNativeContext => c"NativeContext".as_ptr(),
+        VisitorId::VisitOddball => c"Oddball".as_ptr(),
+        VisitorId::VisitOnHeapBasicBlockProfilerData => c"OnHeapBasicBlockProfilerData".as_ptr(),
+        VisitorId::VisitPreparseData => c"PreparseData".as_ptr(),
+        VisitorId::VisitPropertyArray => c"PropertyArray".as_ptr(),
+        VisitorId::VisitPropertyCell => c"PropertyCell".as_ptr(),
+        VisitorId::VisitPrototypeInfo => c"PrototypeInfo".as_ptr(),
+        VisitorId::VisitPrototypeSharedClosureInfo => c"PrototypeSharedClosureInfo".as_ptr(),
+        VisitorId::VisitRegExpBoilerplateDescription => c"RegExpBoilerplateDescription".as_ptr(),
+        VisitorId::VisitRegExpDataWrapper => c"RegExpDataWrapper".as_ptr(),
+        VisitorId::VisitScopeInfo => c"ScopeInfo".as_ptr(),
+        VisitorId::VisitSharedFunctionInfo => c"SharedFunctionInfo".as_ptr(),
+        VisitorId::VisitShortcutCandidate => c"ShortcutCandidate".as_ptr(),
+        VisitorId::VisitSlicedString => c"SlicedString".as_ptr(),
+        VisitorId::VisitSmallOrderedHashMap => c"SmallOrderedHashMap".as_ptr(),
+        VisitorId::VisitSmallOrderedHashSet => c"SmallOrderedHashSet".as_ptr(),
+        VisitorId::VisitSmallOrderedNameDictionary => c"SmallOrderedNameDictionary".as_ptr(),
+        VisitorId::VisitSortState => c"SortState".as_ptr(),
+        VisitorId::VisitSourceTextModule => c"SourceTextModule".as_ptr(),
+        VisitorId::VisitStruct => c"Struct".as_ptr(),
+        VisitorId::VisitSwissNameDictionary => c"SwissNameDictionary".as_ptr(),
+        VisitorId::VisitSymbol => c"Symbol".as_ptr(),
+        VisitorId::VisitTurbofanHeapConstantType => c"TurbofanHeapConstantType".as_ptr(),
+        VisitorId::VisitTurbofanUnionType => c"TurbofanUnionType".as_ptr(),
+        VisitorId::VisitSyntheticModule => c"SyntheticModule".as_ptr(),
+        VisitorId::VisitThinString => c"ThinString".as_ptr(),
+        VisitorId::VisitTransitionArray => c"TransitionArray".as_ptr(),
+        VisitorId::VisitWasmArray => c"WasmArray".as_ptr(),
+        VisitorId::VisitWasmCustomMap => c"WasmCustomMap".as_ptr(),
+        VisitorId::VisitWasmFuncRef => c"WasmFuncRef".as_ptr(),
+        VisitorId::VisitWasmGlobalObject => c"WasmGlobalObject".as_ptr(),
+        VisitorId::VisitWasmInstanceObject => c"WasmInstanceObject".as_ptr(),
+        VisitorId::VisitWasmMemoryObject => c"WasmMemoryObject".as_ptr(),
+        VisitorId::VisitWasmResumeData => c"WasmResumeData".as_ptr(),
+        VisitorId::VisitWasmStruct => c"WasmStruct".as_ptr(),
+        VisitorId::VisitWasmSuspendingObject => c"WasmSuspendingObject".as_ptr(),
+        VisitorId::VisitWasmContinuationObject => c"WasmContinuationObject".as_ptr(),
+        VisitorId::VisitWasmFastApiCallData => c"WasmFastApiCallData".as_ptr(),
+        VisitorId::VisitWasmStackObject => c"WasmStackObject".as_ptr(),
+        VisitorId::VisitWasmStringViewIter => c"WasmStringViewIter".as_ptr(),
+        VisitorId::VisitWasmTableObject => c"WasmTableObject".as_ptr(),
+        VisitorId::VisitWasmTagObject => c"WasmTagObject".as_ptr(),
+        VisitorId::VisitWasmTypeInfo => c"WasmTypeInfo".as_ptr(),
+        VisitorId::VisitWeakCell => c"WeakCell".as_ptr(),
+        VisitorId::VisitArrayList => c"ArrayList".as_ptr(),
+        VisitorId::VisitByteArray => c"ByteArray".as_ptr(),
+        VisitorId::VisitClosureFeedbackCellArray => c"ClosureFeedbackCellArray".as_ptr(),
+        VisitorId::VisitFixedArray => c"FixedArray".as_ptr(),
+        VisitorId::VisitFixedDoubleArray => c"FixedDoubleArray".as_ptr(),
+        VisitorId::VisitObjectBoilerplateDescription => c"ObjectBoilerplateDescription".as_ptr(),
+        VisitorId::VisitRegExpMatchInfo => c"RegExpMatchInfo".as_ptr(),
+        VisitorId::VisitScriptContextTable => c"ScriptContextTable".as_ptr(),
+        VisitorId::VisitSloppyArgumentsElements => c"SloppyArgumentsElements".as_ptr(),
+        VisitorId::VisitWeakArrayList => c"WeakArrayList".as_ptr(),
+        VisitorId::VisitWeakFixedArray => c"WeakFixedArray".as_ptr(),
+        VisitorId::VisitWeakHomomorphicFixedArray => c"WeakHomomorphicFixedArray".as_ptr(),
+        VisitorId::VisitBytecodeArray => c"BytecodeArray".as_ptr(),
+        VisitorId::VisitCode => c"Code".as_ptr(),
+        VisitorId::VisitDebugInfo => c"DebugInfo".as_ptr(),
+        VisitorId::VisitInstructionStream => c"InstructionStream".as_ptr(),
+        VisitorId::VisitInterpreterData => c"InterpreterData".as_ptr(),
+        VisitorId::VisitUncompiledDataWithPreparseData => c"UncompiledDataWithPreparseData".as_ptr(),
+        VisitorId::VisitUncompiledDataWithoutPreparseData => c"UncompiledDataWithoutPreparseData".as_ptr(),
+        VisitorId::VisitUncompiledDataWithPreparseDataAndJob => c"UncompiledDataWithPreparseDataAndJob".as_ptr(),
+        VisitorId::VisitUncompiledDataWithoutPreparseDataWithJob => {
+            c"UncompiledDataWithoutPreparseDataWithJob".as_ptr()
         }
+        VisitorId::VisitSharedFunctionInfoWrapper => c"SharedFunctionInfoWrapper".as_ptr(),
+        VisitorId::VisitProtectedFixedArray => c"ProtectedFixedArray".as_ptr(),
+        VisitorId::VisitProtectedWeakFixedArray => c"ProtectedWeakFixedArray".as_ptr(),
+        VisitorId::VisitTrustedByteArray => c"TrustedByteArray".as_ptr(),
+        VisitorId::VisitTrustedFixedArray => c"TrustedFixedArray".as_ptr(),
+        VisitorId::VisitTrustedForeign => c"TrustedForeign".as_ptr(),
+        VisitorId::VisitTrustedWeakFixedArray => c"TrustedWeakFixedArray".as_ptr(),
+        VisitorId::VisitAtomRegExpData => c"AtomRegExpData".as_ptr(),
+        VisitorId::VisitIrRegExpData => c"IrRegExpData".as_ptr(),
+        VisitorId::VisitRegExpData => c"RegExpData".as_ptr(),
+        VisitorId::VisitWasmImportData => c"WasmImportData".as_ptr(),
+        VisitorId::VisitWasmCapiFunctionData => c"WasmCapiFunctionData".as_ptr(),
+        VisitorId::VisitWasmDispatchTable => c"WasmDispatchTable".as_ptr(),
+        VisitorId::VisitWasmDispatchTableForImports => c"WasmDispatchTableForImports".as_ptr(),
+        VisitorId::VisitWasmExportedFunctionData => c"WasmExportedFunctionData".as_ptr(),
+        VisitorId::VisitWasmInternalFunction => c"WasmInternalFunction".as_ptr(),
+        VisitorId::VisitWasmTrustedInstanceData => c"WasmTrustedInstanceData".as_ptr(),
+        VisitorId::VisitWasmSuspenderObject => c"WasmSuspenderObject".as_ptr(),
+        VisitorId::DataOnlyVisitorIdCount => c"DataOnlyVisitorIdCount".as_ptr(),
+        VisitorId::VisitorIdCount => c"VisitorIdCount".as_ptr(),
     }
-
-    pub const kSize: i32 = size_of::<Self>() as i32;
-}
-
-const _: () = assert!(offset_of!(Map, instance_type_) == Internals::kMapInstanceTypeOffset as usize);
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExtendedMap {
-    pub map__bytes: [u8; 4],
-    pub instance_size_in_words_: atomic_u8,
-    pub inobject_properties_start_or_constructor_function_index_: atomic_u8,
-    pub used_or_unused_instance_size_in_words_: atomic_u8,
-    pub visitor_id_: atomic_u8,
-    pub instance_type__bytes: [u8; 2],
-    pub bit_field_: __Cr_atomic_d82f7<Map_Bits1, __atomic_base_Bits1_0>,
-    pub bit_field2_: Map_Bits2,
-    pub bit_field3__bytes: [u8; 4],
-    pub prototype__bytes: [u8; 4],
-    pub constructor_or_back_pointer_or_native_context__bytes: [u8; 4],
-    pub instance_descriptors__bytes: [u8; 4],
-    pub dependent_code__bytes: [u8; 4],
-    pub prototype_validity_cell__bytes: [u8; 4],
-    pub transitions_or_prototype_info__bytes: [u8; 4],
-    pub bit_field_ex_: __Cr_atomic_d82f7<ExtendedMap_BitsEx, __atomic_base_BitsEx_0>,
-}
-
-/// Bit positions for |bit_field_ex|.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExtendedMap_BitsEx {
-    pub base: BitFieldGroup<ExtendedMap_BitsEx, u8>,
-}
-
-impl ExtendedMap_BitsEx {
-    #[inline]
-    pub unsafe fn new_u8(p1: u8) -> Self { Self { base: BitFieldGroup::<Self, u8>::new_T(p1) } }
-
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u8>::internal_new_d5d25() } }
-
-    #[inline]
-    pub unsafe fn map_kind(self) -> ExtendedMapKind {
-        self.base.internal_get_const_64_a224f::<0, 3, { EscapeKindField::base_kMask_38102 }, { base_kShift_185f4 }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_map_kind(self, value: ExtendedMapKind) -> Self {
-        self.base.with_BitField_ExtendedMapKind_0_3_u8(value)
-    }
-
-    #[inline]
-    pub unsafe fn map_size_in_words(self) -> u8 {
-        self.base.internal_get_const_64_a224f::<3, 5, { BitField_u8_3_5_u8::base_kMask_aaad7 }, { base_kShift_26d4c }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_map_size_in_words(self, value: u8) -> Self { self.base.with_BitField_u8_3_5_u8(value) }
-}
-
-impl ExtendedMap {
-    /// Defined out-of-line because offsetof / sizeof on ExtendedMap cannot appear
-    /// inside ExtendedMap's own class body.
-    pub const kMinimumSize: i32 = 44;
-
-    pub const kStartOfStrongExtendedFieldsOffset: i32 = Self::kMinimumSize;
-}
-
-/// The cache for maps used by normalized (dictionary mode) objects.
-/// Such maps do not have property descriptors, so a typical program
-/// needs very limited number of distinct normalized maps.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NormalizedMapCache {
-    pub base: WeakFixedArray,
-}
-
-impl NormalizedMapCache {
-    pub const kEntries: u32 = 64;
 }

@@ -4,536 +4,18 @@
 //
 // From src/execution/protectors-inl.h, src/execution/protectors.cc, src/execution/protectors.h
 
-use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_isolate::UseCounterFeature;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::factory::Factory;
-use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
-use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
+use crate::src::objects::casting::cast;
+use crate::src::objects::object_predicates::is_smi_object;
+use crate::src::objects::objects::Object;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::smi::Smi;
-use crate::src::roots::roots::root_index;
-use crate::src::utils::utils::PrintF;
-
-impl Protectors {
-    #[inline]
-    pub unsafe fn IsArrayBufferDetachingIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kArrayBufferDetachingProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsArrayBufferMutableIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kArrayBufferMutableProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsArrayIteratorLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kArrayIteratorProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsArraySpeciesLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kArraySpeciesProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsIsConcatSpreadableLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kIsConcatSpreadableProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsMapIteratorLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kMapIteratorProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsMegaDOMIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kMegaDOMProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsNoDateTimeConfigurationChangeIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kNoDateTimeConfigurationChangeProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsNoElementsIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kNoElementsProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsNoProfilingIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kNoProfilingProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsNoUndetectableObjectsIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kNoUndetectableObjectsProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsNumberStringNotRegexpLikeIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kNumberStringNotRegexpLikeProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsPromiseHookIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kPromiseHookProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsPromiseResolveLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kPromiseResolveProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsPromiseSpeciesLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kPromiseSpeciesProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsPromiseThenLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kPromiseThenProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsRegExpSpeciesLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kRegExpSpeciesProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsSetIteratorLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kSetIteratorProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsStringIteratorLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kStringIteratorProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsStringLengthOverflowLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kStringLengthProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsStringWrapperToPrimitiveIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kStringWrapperToPrimitiveProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-
-    #[inline]
-    pub unsafe fn IsTypedArraySpeciesLookupChainIntact(isolate: *mut Isolate) -> bool {
-        let cell = internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
-            Isolate::root(isolate, root_index::kTypedArraySpeciesProtector),
-            SourceLocation::CurrentIfDebug(),
-        );
-        IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow()))
-            && Smi::ToInt(PropertyCell::value(cell.op_arrow())) == Self::kProtectorValid
-    }
-}
-
-pub unsafe fn TraceProtectorInvalidation(protector_name: *const i8) {
-    // TODO(jgruber): Remove the PrintF once tracing can output to stdout.
-    PrintF(c"Invalidating protector cell %s\n".as_ptr(), rt::va!(protector_name));
-}
-
-impl Protectors {
-    pub unsafe fn InvalidateArrayBufferDetaching(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"ArrayBufferDetaching".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedArrayBufferDetachingProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::array_buffer_detaching_protector(Isolate::factory(isolate))
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateArrayBufferMutable(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"ArrayBufferMutable".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedArrayBufferMutableProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::array_buffer_mutable_protector(Isolate::factory(isolate))
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateArrayIteratorLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"ArrayIteratorLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedArrayIteratorLookupChainProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::array_iterator_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateArraySpeciesLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"ArraySpeciesLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedArraySpeciesLookupChainProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::array_species_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateIsConcatSpreadableLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"IsConcatSpreadableLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedIsConcatSpreadableLookupChainProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::is_concat_spreadable_protector(Isolate::factory(isolate))
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateMapIteratorLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"MapIteratorLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedMapIteratorLookupChainProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::map_iterator_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateMegaDOM(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"MegaDOM".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedMegaDOMProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::mega_dom_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateNoDateTimeConfigurationChange(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"NoDateTimeConfigurationChange".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedNoDateTimeConfigurationChangeProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::no_date_time_configuration_change_protector(Isolate::factory(isolate))
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateNoElements(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"NoElements".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedNoElementsProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::no_elements_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateNoProfiling(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"NoProfiling".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedNoProfilingProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::no_profiling_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateNoUndetectableObjects(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"NoUndetectableObjects".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedNoUndetectableObjectsProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::no_undetectable_objects_protector(Isolate::factory(isolate))
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateNumberStringNotRegexpLike(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"NumberStringNotRegexpLike".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedNumberStringNotRegexpLikeProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::number_string_not_regexp_like_protector(Isolate::factory(isolate))
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidatePromiseHook(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"PromiseHook".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedPromiseHookProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::promise_hook_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidatePromiseResolveLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"PromiseResolveLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedPromiseResolveLookupChainProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::promise_resolve_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidatePromiseSpeciesLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"PromiseSpeciesLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedPromiseSpeciesLookupChainProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::promise_species_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidatePromiseThenLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"PromiseThenLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedPromiseThenLookupChainProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::promise_then_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateRegExpSpeciesLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"RegExpSpeciesLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedRegExpSpeciesLookupChainProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::regexp_species_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateSetIteratorLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"SetIteratorLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kInvalidatedSetIteratorLookupChainProtector);
-        PropertyCell::InvalidateProtector(
-            Factory::set_iterator_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateStringIteratorLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"StringIteratorLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedStringIteratorLookupChainProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::string_iterator_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateStringLengthOverflowLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"StringLengthOverflowLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedStringLengthOverflowLookupChainProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::string_length_protector(Isolate::factory(isolate)).internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateStringWrapperToPrimitive(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"StringWrapperToPrimitive".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedStringWrapperToPrimitiveProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::string_wrapper_to_primitive_protector(Isolate::factory(isolate))
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
-            isolate,
-        );
-    }
-
-    pub unsafe fn InvalidateTypedArraySpeciesLookupChain(isolate: *mut Isolate) {
-        if (*v8_flags.p()).trace_protector_invalidation.to_bool() {
-            TraceProtectorInvalidation(c"TypedArraySpeciesLookupChain".as_ptr());
-        }
-        Isolate::CountUsage(
-            isolate,
-            crate::include::v8_isolate::Isolate::kInvalidatedTypedArraySpeciesLookupChainProtector,
-        );
-        PropertyCell::InvalidateProtector(
-            Factory::typed_array_species_protector(Isolate::factory(isolate))
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
-            isolate,
-        );
-    }
-}
+use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::roots::roots::RootIndex;
+use crate::src::utils::utils::print_f;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -542,7 +24,476 @@ pub struct Protectors {
 }
 
 impl Protectors {
-    pub const kProtectorValid: i32 = 1;
+    pub const PROTECTOR_VALID: i32 = 1;
 
-    pub const kProtectorInvalid: i32 = 0;
+    pub const PROTECTOR_INVALID: i32 = 0;
+
+    #[inline]
+    pub unsafe fn is_array_buffer_detaching_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::ArrayBufferDetachingProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_array_buffer_mutable_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::ArrayBufferMutableProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_array_iterator_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::ArrayIteratorProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_array_species_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::ArraySpeciesProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_is_concat_spreadable_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::IsConcatSpreadableProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_map_iterator_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::MapIteratorProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_mega_dom_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::MegaDOMProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_no_date_time_configuration_change_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::NoDateTimeConfigurationChangeProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_no_elements_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::NoElementsProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_no_profiling_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::NoProfilingProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_no_undetectable_objects_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::NoUndetectableObjectsProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_number_string_not_regexp_like_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::NumberStringNotRegexpLikeProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_promise_hook_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::PromiseHookProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_promise_resolve_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::PromiseResolveProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_promise_species_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::PromiseSpeciesProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_promise_then_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::PromiseThenProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_regexp_species_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::RegExpSpeciesProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_set_iterator_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::SetIteratorProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_string_iterator_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::StringIteratorProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_string_length_overflow_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::StringLengthProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_string_wrapper_to_primitive_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::StringWrapperToPrimitiveProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+
+    #[inline]
+    pub unsafe fn is_typed_array_species_lookup_chain_intact(isolate: *mut Isolate) -> bool {
+        let cell = cast::<TaggedObject, Tagged<PropertyCell>, PropertyCell, Object>(Isolate::root(
+            isolate,
+            RootIndex::TypedArraySpeciesProtector,
+        ));
+        is_smi_object(PropertyCell::value(cell.arrow()))
+            && Smi::to_int(PropertyCell::value(cell.arrow())) == Self::PROTECTOR_VALID
+    }
+}
+
+pub unsafe fn trace_protector_invalidation(protector_name: *const i8) {
+    // TODO(jgruber): Remove the print_f once tracing can output to stdout.
+    print_f(c"Invalidating protector cell %s\n".as_ptr(), rt::va!(protector_name));
+}
+
+impl Protectors {
+    pub unsafe fn invalidate_array_buffer_detaching(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"ArrayBufferDetaching".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArrayBufferDetachingProtector);
+        PropertyCell::invalidate_protector(
+            Factory::array_buffer_detaching_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_array_buffer_mutable(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"ArrayBufferMutable".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArrayBufferMutableProtector);
+        PropertyCell::invalidate_protector(
+            Factory::array_buffer_mutable_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_array_iterator_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"ArrayIteratorLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArrayIteratorLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::array_iterator_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_array_species_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"ArraySpeciesLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArraySpeciesLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::array_species_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_is_concat_spreadable_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"IsConcatSpreadableLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedIsConcatSpreadableLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::is_concat_spreadable_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_map_iterator_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"MapIteratorLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedMapIteratorLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::map_iterator_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_mega_dom(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"MegaDOM".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedMegaDOMProtector);
+        PropertyCell::invalidate_protector(
+            Factory::mega_dom_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_no_date_time_configuration_change(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"NoDateTimeConfigurationChange".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoDateTimeConfigurationChangeProtector);
+        PropertyCell::invalidate_protector(
+            Factory::no_date_time_configuration_change_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_no_elements(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"NoElements".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoElementsProtector);
+        PropertyCell::invalidate_protector(
+            Factory::no_elements_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_no_profiling(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"NoProfiling".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoProfilingProtector);
+        PropertyCell::invalidate_protector(
+            Factory::no_profiling_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_no_undetectable_objects(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"NoUndetectableObjects".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoUndetectableObjectsProtector);
+        PropertyCell::invalidate_protector(
+            Factory::no_undetectable_objects_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_number_string_not_regexp_like(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"NumberStringNotRegexpLike".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNumberStringNotRegexpLikeProtector);
+        PropertyCell::invalidate_protector(
+            Factory::number_string_not_regexp_like_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_promise_hook(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"PromiseHook".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseHookProtector);
+        PropertyCell::invalidate_protector(
+            Factory::promise_hook_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_promise_resolve_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"PromiseResolveLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseResolveLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::promise_resolve_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_promise_species_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"PromiseSpeciesLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseSpeciesLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::promise_species_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_promise_then_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"PromiseThenLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseThenLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::promise_then_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_regexp_species_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"RegExpSpeciesLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedRegExpSpeciesLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::regexp_species_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_set_iterator_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"SetIteratorLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedSetIteratorLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::set_iterator_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_string_iterator_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"StringIteratorLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedStringIteratorLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::string_iterator_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_string_length_overflow_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"StringLengthOverflowLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedStringLengthOverflowLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::string_length_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_string_wrapper_to_primitive(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"StringWrapperToPrimitive".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedStringWrapperToPrimitiveProtector);
+        PropertyCell::invalidate_protector(
+            Factory::string_wrapper_to_primitive_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
+
+    pub unsafe fn invalidate_typed_array_species_lookup_chain(isolate: *mut Isolate) {
+        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+            trace_protector_invalidation(c"TypedArraySpeciesLookupChain".as_ptr());
+        }
+        Isolate::count_usage(isolate, UseCounterFeature::InvalidatedTypedArraySpeciesLookupChainProtector);
+        PropertyCell::invalidate_protector(
+            Factory::typed_array_species_protector(Isolate::factory(isolate)).arrow().arrow(),
+            isolate,
+        );
+    }
 }

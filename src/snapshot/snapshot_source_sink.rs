@@ -5,27 +5,183 @@
 //
 // From src/snapshot/snapshot-source-sink.cc, src/snapshot/snapshot-source-sink.h
 
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__vector::vector::vector_JsType;
-use crate::src::base::atomicops::{Relaxed_Store_i32, Relaxed_Store_isize};
-use crate::src::base::logging::{CmpLEImpl_usize_usize, V8_Fatal};
-use crate::src::base::vector::base_Vector_d161b;
-use crate::src::copies::base::logging::CmpLTImpl_u32_usize;
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::vector::VectorWasmType;
+use crate::src::base::atomicops::{relaxed_store_i32, relaxed_store_isize};
+use crate::src::base::logging::{check_le, v8_fatal};
+use crate::src::base::vector::ConstVector;
+use crate::src::copies::base::logging::cmp_lt_impl_lhs_usize;
+
+/// *
+/// Source to read snapshot and builtins files from.
+///
+/// Note: Memory ownership remains with callee.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SnapshotByteSource {
+    pub data: *const u8,
+    pub length: usize,
+    pub position: usize,
+}
+
+impl SnapshotByteSource {
+    #[inline]
+    pub unsafe fn new(payload: ConstVector<u8>) -> Self {
+        Self { data: payload.begin(), length: payload.length() as usize, position: 0 }
+    }
+
+    #[inline]
+    pub unsafe fn reset(this: *mut Self, payload: ConstVector<u8>) {
+        (*this).data = payload.begin();
+        (*this).length = payload.length() as usize;
+        (*this).position = 0;
+    }
+
+    #[inline]
+    pub unsafe fn has_more(this: *mut Self) -> bool { (*this).position < (*this).length }
+
+    #[inline]
+    pub unsafe fn get(this: *mut Self) -> u8 {
+        *(*this).data.add({
+            let v = (*this).position;
+            (*this).position = v.wrapping_add(1);
+            v
+        })
+    }
+
+    #[inline]
+    pub unsafe fn peek(this: *const Self) -> u8 { *(*this).data.add((*this).position) }
+
+    #[inline]
+    pub unsafe fn advance(this: *mut Self, by: i32) { (*this).position = (*this).position.wrapping_add(by as usize); }
+
+    #[inline]
+    pub unsafe fn copy_raw(this: *mut Self, to: *mut rt::c_void, number_of_bytes: usize) {
+        rt::memcpy(to, (*this).data.add((*this).position) as *const rt::c_void, number_of_bytes);
+        (*this).position = (*this).position.wrapping_add(number_of_bytes);
+    }
+
+    #[inline]
+    pub unsafe fn copy_slots(this: *mut Self, dest: *mut usize, number_of_slots: u32) {
+        let start = dest as *mut isize;
+        let end = start.offset(number_of_slots as isize);
+        let mut p = start;
+        while p < end {
+            let val: isize = ((*this).data.add((*this).position) as *const isize).read_unaligned();
+            relaxed_store_isize(p, val);
+            p = p.add(1);
+            (*this).position = (*this).position.wrapping_add(size_of::<isize>());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn copy_slots_u32(this: *mut Self, dest: *mut u32, number_of_slots: u32) {
+        let start = dest as *mut i32;
+        let end = start.offset(number_of_slots as isize);
+        let mut p = start;
+        while p < end {
+            let val: i32 = ((*this).data.add((*this).position) as *const i32).read_unaligned();
+            relaxed_store_i32(p, val);
+            p = p.add(1);
+            (*this).position = (*this).position.wrapping_add(size_of::<i32>());
+        }
+    }
+
+    /// Decode a uint30 with run-length encoding. Must have been encoded with
+    /// put_uint30.
+    #[inline]
+    pub unsafe fn get_uint30(this: *mut Self) -> u32 {
+        // This way of decoding variable-length encoded integers does not
+        // suffer from branch mispredictions.
+        let mut answer = *(*this).data.add((*this).position) as u32;
+        answer |= (*(*this).data.add((*this).position.wrapping_add(1)) as u32) << 8;
+        answer |= (*(*this).data.add((*this).position.wrapping_add(2)) as u32) << 16;
+        answer |= (*(*this).data.add((*this).position.wrapping_add(3)) as u32) << 24;
+        let bytes = ((answer & 3) + 1) as i32;
+        Self::advance(this, bytes);
+        let mut mask: u32 = 0xffffffff;
+        mask = mask.wrapping_shr((32 - (bytes << 3)) as u32);
+        answer &= mask;
+        answer >>= 2;
+        answer
+    }
+
+    #[inline]
+    pub unsafe fn get_uint32(this: *mut Self) -> u32 {
+        let mut integer: u32 = 0;
+        Self::copy_raw(this, &raw mut integer as *mut rt::c_void, size_of::<u32>());
+        integer
+    }
+
+    #[inline]
+    pub unsafe fn position(this: *const Self) -> usize { (*this).position }
+
+    #[inline]
+    pub unsafe fn data(this: *const Self) -> *const u8 { (*this).data }
+
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
+}
+
+/// *
+/// Sink to write snapshot files to.
+///
+/// Users must implement actual storage or i/o.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SnapshotByteSink {
+    pub data: VectorWasmType,
+}
 
 impl SnapshotByteSink {
-    pub unsafe fn PutN(this: *mut Self, number_of_bytes: usize, v: u8, description: *const i8) {
-        vector_JsType::insert___wrap_iter_const_u8_ptr_usize_u8_ref(
-            &raw mut (*this).data_,
-            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).data_)),
+    #[inline]
+    pub unsafe fn new() -> Self { Self { data: VectorWasmType::new() } }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { VectorWasmType::destroy(&raw mut (*this).data); }
+
+    #[inline]
+    pub unsafe fn put(this: *mut Self, b: u8, description: *const i8) {
+        VectorWasmType::push_back_3(&raw mut (*this).data, b);
+    }
+
+    #[inline]
+    pub unsafe fn put_uint32(this: *mut Self, mut integer: u32, description: *const i8) {
+        Self::put_raw(this, &raw mut integer as *const u8, size_of::<u32>(), description);
+    }
+
+    #[inline]
+    pub unsafe fn position(this: *const Self) -> usize { VectorWasmType::size(&raw const (*this).data) }
+
+    #[inline]
+    pub unsafe fn data(this: *const Self) -> *const VectorWasmType { &raw const (*this).data }
+
+    #[inline]
+    pub unsafe fn mutable_data(this: *mut Self) -> *mut u8 { VectorWasmType::data(&raw mut (*this).data) }
+
+    #[inline]
+    pub unsafe fn resize(this: *mut Self, size: usize) { VectorWasmType::resize_usize_4(&raw mut (*this).data, size); }
+}
+
+impl rt::Destroy for SnapshotByteSink {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SnapshotByteSink) { SnapshotByteSink::destroy(this) }
+}
+
+impl SnapshotByteSink {
+    pub unsafe fn put_n(this: *mut Self, number_of_bytes: usize, v: u8, description: *const i8) {
+        VectorWasmType::insert_str_usize(
+            &raw mut (*this).data,
+            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut (*this).data)),
             number_of_bytes,
             &raw const v,
         );
     }
 
-    /// Append a uint30 with run-length encoding. Must be decoded with GetUint30.
-    pub unsafe fn PutUint30(this: *mut Self, mut integer: u32, description: *const i8) {
-        let _cmp = CmpLTImpl_u32_usize(integer, 1 << 30);
-        rt::check!(_cmp, V8_Fatal, c"integer < 1UL << 30");
+    /// Append a uint30 with run-length encoding. Must be decoded with get_uint30.
+    pub unsafe fn put_uint30(this: *mut Self, mut integer: u32, description: *const i8) {
+        let _cmp = cmp_lt_impl_lhs_usize(integer, 1 << 30);
+        rt::check!(_cmp, v8_fatal, c"integer < 1UL << 30");
         integer <<= 2;
         let mut bytes: i32 = 1;
         if integer > 0xFF {
@@ -38,203 +194,44 @@ impl SnapshotByteSink {
             bytes = 4;
         }
         integer |= bytes.wrapping_sub(1) as u32;
-        Self::Put(this, (integer & 0xFF) as u8, c"IntPart1".as_ptr());
+        Self::put(this, (integer & 0xFF) as u8, c"IntPart1".as_ptr());
         if bytes > 1 {
-            Self::Put(this, ((integer >> 8) & 0xFF) as u8, c"IntPart2".as_ptr());
+            Self::put(this, ((integer >> 8) & 0xFF) as u8, c"IntPart2".as_ptr());
         }
         if bytes > 2 {
-            Self::Put(this, ((integer >> 16) & 0xFF) as u8, c"IntPart3".as_ptr());
+            Self::put(this, ((integer >> 16) & 0xFF) as u8, c"IntPart3".as_ptr());
         }
         if bytes > 3 {
-            Self::Put(this, ((integer >> 24) & 0xFF) as u8, c"IntPart4".as_ptr());
+            Self::put(this, ((integer >> 24) & 0xFF) as u8, c"IntPart4".as_ptr());
         }
     }
 
-    pub unsafe fn PutRaw(this: *mut Self, data: *const u8, number_of_bytes: usize, description: *const i8) {
-        vector_JsType::insert_const_u8_ptr_0(
-            &raw mut (*this).data_,
-            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).data_)),
+    pub unsafe fn put_raw(this: *mut Self, data: *const u8, number_of_bytes: usize, description: *const i8) {
+        VectorWasmType::insert_with_last_str_u8_2(
+            &raw mut (*this).data,
+            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut (*this).data)),
             data,
             data.add(number_of_bytes),
         );
     }
 
-    pub unsafe fn Append(this: *mut Self, other: *const Self) {
-        vector_JsType::insert___wrap_iter_const_u8_ptr_0(
-            &raw mut (*this).data_,
-            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).data_)),
-            vector_JsType::begin_const(&raw const (*other).data_),
-            vector_JsType::end_const(&raw const (*other).data_),
+    pub unsafe fn append(this: *mut Self, other: *const Self) {
+        VectorWasmType::insert_with_last_str___wrap_iter_2(
+            &raw mut (*this).data,
+            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut (*this).data)),
+            VectorWasmType::begin_const(&raw const (*other).data),
+            VectorWasmType::end_const(&raw const (*other).data),
         );
     }
 }
 
 impl SnapshotByteSource {
     /// Returns length.
-    pub unsafe fn GetBlob(this: *mut Self, data: *mut *const u8) -> i32 {
-        let size = Self::GetUint30(this) as i32;
-        let _cmp = CmpLEImpl_usize_usize((*this).position_.wrapping_add(size as usize), (*this).length_);
-        rt::check!(_cmp, V8_Fatal, c"position_ + size <= length_");
-        *data = (*this).data_.add((*this).position_);
-        Self::Advance(this, size);
+    pub unsafe fn get_blob(this: *mut Self, data: *mut *const u8) -> i32 {
+        let size = Self::get_uint30(this) as i32;
+        check_le!((*this).position.wrapping_add(size as usize), (*this).length, c"position_ + size <= length_");
+        *data = (*this).data.add((*this).position);
+        Self::advance(this, size);
         size
-    }
-}
-
-/// *
-/// Source to read snapshot and builtins files from.
-///
-/// Note: Memory ownership remains with callee.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshotByteSource {
-    pub data_: *const u8,
-    pub length_: usize,
-    pub position_: usize,
-}
-
-impl SnapshotByteSource {
-    #[inline]
-    pub unsafe fn new(payload: base_Vector_d161b<u8>) -> Self {
-        Self { data_: payload.begin(), length_: payload.length() as usize, position_: 0 }
-    }
-
-    #[inline]
-    pub unsafe fn Reset(this: *mut Self, payload: base_Vector_d161b<u8>) {
-        (*this).data_ = payload.begin();
-        (*this).length_ = payload.length() as usize;
-        (*this).position_ = 0;
-    }
-
-    #[inline]
-    pub unsafe fn HasMore(this: *mut Self) -> bool { (*this).position_ < (*this).length_ }
-
-    #[inline]
-    pub unsafe fn Get(this: *mut Self) -> u8 {
-        *(*this).data_.add({
-            let v_1 = (*this).position_;
-            (*this).position_ = v_1.wrapping_add(1);
-            v_1
-        })
-    }
-
-    #[inline]
-    pub unsafe fn Peek(this: *const Self) -> u8 { *(*this).data_.add((*this).position_) }
-
-    #[inline]
-    pub unsafe fn Advance(this: *mut Self, by: i32) { (*this).position_ = (*this).position_.wrapping_add(by as usize); }
-
-    #[inline]
-    pub unsafe fn CopyRaw(this: *mut Self, to: *mut rt::c_void, number_of_bytes: usize) {
-        rt::memcpy(to, (*this).data_.add((*this).position_) as *const rt::c_void, number_of_bytes);
-        (*this).position_ = (*this).position_.wrapping_add(number_of_bytes);
-    }
-
-    #[inline]
-    pub unsafe fn CopySlots_usize_ptr(this: *mut Self, dest: *mut usize, number_of_slots: u32) {
-        let start = dest as *mut isize;
-        let end = start.offset(number_of_slots as isize);
-        let mut p = start;
-        while p < end {
-            let val: isize = ((*this).data_.add((*this).position_) as *const isize).read_unaligned();
-            Relaxed_Store_isize(p, val);
-            p = p.add(1);
-            (*this).position_ = (*this).position_.wrapping_add(size_of::<isize>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn CopySlots(this: *mut Self, dest: *mut u32, number_of_slots: u32) {
-        let start = dest as *mut i32;
-        let end = start.offset(number_of_slots as isize);
-        let mut p = start;
-        while p < end {
-            let val: i32 = ((*this).data_.add((*this).position_) as *const i32).read_unaligned();
-            Relaxed_Store_i32(p, val);
-            p = p.add(1);
-            (*this).position_ = (*this).position_.wrapping_add(size_of::<i32>());
-        }
-    }
-
-    /// Decode a uint30 with run-length encoding. Must have been encoded with
-    /// PutUint30.
-    #[inline]
-    pub unsafe fn GetUint30(this: *mut Self) -> u32 {
-        // This way of decoding variable-length encoded integers does not
-        // suffer from branch mispredictions.
-        let mut answer = *(*this).data_.add((*this).position_) as u32;
-        answer |= (*(*this).data_.add((*this).position_.wrapping_add(1)) as u32) << 8;
-        answer |= (*(*this).data_.add((*this).position_.wrapping_add(2)) as u32) << 16;
-        answer |= (*(*this).data_.add((*this).position_.wrapping_add(3)) as u32) << 24;
-        let bytes = ((answer & 3) + 1) as i32;
-        Self::Advance(this, bytes);
-        let mut mask: u32 = 0xffffffff;
-        mask = mask.wrapping_shr((32 - (bytes << 3)) as u32);
-        answer &= mask;
-        answer >>= 2;
-        answer
-    }
-
-    #[inline]
-    pub unsafe fn GetUint32(this: *mut Self) -> u32 {
-        let mut integer: u32 = 0;
-        Self::CopyRaw(this, &raw mut integer as *mut rt::c_void, size_of::<u32>());
-        integer
-    }
-
-    #[inline]
-    pub unsafe fn position(this: *const Self) -> usize { (*this).position_ }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u8 { (*this).data_ }
-
-    #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
-}
-
-/// *
-/// Sink to write snapshot files to.
-///
-/// Users must implement actual storage or i/o.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshotByteSink {
-    pub data_: vector_JsType,
-}
-
-impl rt::Destroy for SnapshotByteSink {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SnapshotByteSink) { SnapshotByteSink::dtor(this) }
-}
-
-impl SnapshotByteSink {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { data_: vector_JsType::new() } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_JsType::__Cr_dtor_6810b(&raw mut (*this).data_); }
-
-    #[inline]
-    pub unsafe fn Put(this: *mut Self, b: u8, description: *const i8) {
-        vector_JsType::__Cr_push_back_T_6a5d9(&raw mut (*this).data_, b);
-    }
-
-    #[inline]
-    pub unsafe fn PutUint32(this: *mut Self, mut integer: u32, description: *const i8) {
-        Self::PutRaw(this, &raw mut integer as *const u8, size_of::<u32>(), description);
-    }
-
-    #[inline]
-    pub unsafe fn Position(this: *const Self) -> usize { vector_JsType::size(&raw const (*this).data_) }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const vector_JsType { &raw const (*this).data_ }
-
-    #[inline]
-    pub unsafe fn MutableData(this: *mut Self) -> *mut u8 { vector_JsType::data(&raw mut (*this).data_) }
-
-    #[inline]
-    pub unsafe fn Resize(this: *mut Self, size: usize) {
-        vector_JsType::__Cr_resize_usize_cfbe3(&raw mut (*this).data_, size);
     }
 }

@@ -4,15 +4,20 @@
 //
 // From src/objects/tagged-field-inl.h
 
-use crate::src::objects::tagged::{Tagged_ClearedWeakValue, Tagged_MaybeObject};
+use crate::src::common::globals::HeapObjectReferenceType;
+use crate::src::objects::tagged::{TaggedClearedWeakValue, TaggedMaybeObject};
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::MaybeObject;
+use crate::src::objects::union::UnionHeapObject;
 
-impl TaggedMember<MaybeObject> {
+impl TaggedMember<UnionHeapObject> {
     #[inline]
-    pub unsafe fn ctor_Tagged_ClearedWeakValue(this: *mut Self, value: Tagged_ClearedWeakValue) {
-        *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();
-        Self::internal_store_no_write_barrier_T_c0591(this, Tagged_MaybeObject::new_Tagged_ClearedWeakValue(value));
+    pub unsafe fn construct_from_cleared_weak_value(this: *mut Self, value: TaggedClearedWeakValue) {
+        *(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>) =
+            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::new();
+        Self::store_no_write_barrier::<TaggedMaybeObject>(
+            this,
+            TaggedMaybeObject::from_tagged_cleared_weak_value(value),
+        );
     }
 }

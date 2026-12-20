@@ -20,7 +20,7 @@
 //
 // From third_party/icu/source/i18n/unicode/datefmt.h
 
-use crate::lib::third_party::icu::source::common::unicode::enumset::EnumSet_UDateFormatBooleanAttribute_0_4;
+use crate::lib::third_party::icu::source::common::unicode::enumset::EnumSet;
 use crate::lib::third_party::icu::source::common::unicode::parsepos::ParsePosition;
 use crate::lib::third_party::icu::source::common::unicode::udisplaycontext::{UDisplayContext, UDisplayContextType};
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
@@ -138,26 +138,74 @@ pub struct DateFormat {
     /// to implement date/time formatting. Subclasses should generally initialize
     /// this to the default calendar for the locale associated with this DateFormat.
     /// @stable ICU 2.4
-    pub fCalendar: *mut Calendar,
+    pub f_calendar: *mut Calendar,
     /// *
     /// The number formatter that DateFormat uses to format numbers in dates and
     /// times. Subclasses should generally initialize this to the default number
     /// format for the locale associated with this DateFormat.
     /// @stable ICU 2.4
-    pub fNumberFormat: *mut NumberFormat,
+    pub f_number_format: *mut NumberFormat,
     /// *
     /// enum set of active boolean attributes for this instance
-    pub fBoolFlags: EnumSet_UDateFormatBooleanAttribute_0_4,
-    pub fCapitalizationContext: UDisplayContext,
+    pub f_bool_flags: EnumSet,
+    pub f_capitalization_context: UDisplayContext,
+}
+
+/// *
+/// Constants for various style patterns. These reflect the order of items in
+/// the DateTimePatterns resource. There are 4 time patterns, 4 date patterns,
+/// the default date-time pattern, and 4 date-time patterns. Each block of 4 values
+/// in the resource occurs in the order full, long, medium, short.
+/// @stable ICU 2.4
+pub type EStyle = i32;
+impl DateFormat {
+    pub const NONE: EStyle = -1;
+    pub const FULL: EStyle = 0;
+    pub const LONG: EStyle = 1;
+    pub const MEDIUM: EStyle = 2;
+    pub const SHORT: EStyle = 3;
+    pub const DATE_OFFSET: EStyle = Self::SHORT + 1;
+    // kFull   + DATE_OFFSET = 4
+    // kLong   + DATE_OFFSET = 5
+    // kMedium + DATE_OFFSET = 6
+    // kShort  + DATE_OFFSET = 7
+
+    pub const DATE_TIME: EStyle = 8;
+    // Default DateTime
+
+    pub const DATE_TIME_OFFSET: EStyle = Self::DATE_TIME + 1;
+    // kFull   + DATE_TIME_OFFSET = 9
+    // kLong   + DATE_TIME_OFFSET = 10
+    // kMedium + DATE_TIME_OFFSET = 11
+    // kShort  + DATE_TIME_OFFSET = 12
+
+    /// relative dates
+    pub const RELATIVE: EStyle = 1 << 7;
+    pub const FULL_RELATIVE: EStyle = Self::FULL | Self::RELATIVE;
+    pub const LONG_RELATIVE: EStyle = Self::LONG | Self::RELATIVE;
+    pub const MEDIUM_RELATIVE: EStyle = Self::MEDIUM | Self::RELATIVE;
+    pub const SHORT_RELATIVE: EStyle = Self::SHORT | Self::RELATIVE;
+    pub const DEFAULT: EStyle = Self::MEDIUM;
+    /// *
+    /// These constants are provided for backwards compatibility only.
+    /// Please use the C++ style constants defined above.
+    pub const FULL_2: EStyle = Self::FULL;
+    pub const LONG_2: EStyle = Self::LONG;
+    pub const MEDIUM_2: EStyle = Self::MEDIUM;
+    pub const SHORT_2: EStyle = Self::SHORT;
+    pub const DEFAULT_2: EStyle = Self::DEFAULT;
+    pub const DATE_OFFSET_2: EStyle = Self::DATE_OFFSET;
+    pub const NONE_2: EStyle = Self::NONE;
+    pub const DATE_TIME_2: EStyle = Self::DATE_TIME;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DateFormat_vtable {
+pub struct DateFormatVtable {
     pub destroy: unsafe extern "C" fn(*mut DateFormat),
     pub delete: unsafe extern "C" fn(*mut DateFormat),
-    pub getDynamicClassID: unsafe extern "C" fn(*const DateFormat) -> *mut rt::c_void,
-    pub op_eq: unsafe extern "C" fn(*const DateFormat, *const Format) -> bool,
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const DateFormat) -> *mut rt::c_void,
+    pub eq: unsafe extern "C" fn(*const DateFormat, *const Format) -> bool,
     pub clone: unsafe extern "C" fn(*const DateFormat) -> *mut DateFormat,
     pub format: unsafe extern "C" fn(
         *const DateFormat,
@@ -173,7 +221,7 @@ pub struct DateFormat_vtable {
         *mut FieldPositionIterator,
         *mut UErrorCode,
     ) -> *mut UnicodeString,
-    pub parseObject:
+    pub parse_object:
         unsafe extern "C" fn(*const DateFormat, *const UnicodeString, *mut Formattable, *mut ParsePosition),
     pub format_3: unsafe extern "C" fn(
         *const DateFormat,
@@ -190,71 +238,23 @@ pub struct DateFormat_vtable {
     ) -> *mut UnicodeString,
     pub parse: unsafe extern "C" fn(*const DateFormat, *const UnicodeString, *mut UErrorCode) -> f64,
     pub parse_2: unsafe extern "C" fn(*const DateFormat, *const UnicodeString, *mut Calendar, *mut ParsePosition),
-    pub isLenient: unsafe extern "C" fn(*const DateFormat) -> i8,
-    pub setLenient: unsafe extern "C" fn(*mut DateFormat, i8),
-    pub isCalendarLenient: unsafe extern "C" fn(*const DateFormat) -> i8,
-    pub setCalendarLenient: unsafe extern "C" fn(*mut DateFormat, i8),
-    pub getCalendar: unsafe extern "C" fn(*const DateFormat) -> *const Calendar,
-    pub adoptCalendar: unsafe extern "C" fn(*mut DateFormat, *mut Calendar),
-    pub setCalendar: unsafe extern "C" fn(*mut DateFormat, *const Calendar),
-    pub getNumberFormat: unsafe extern "C" fn(*const DateFormat) -> *const NumberFormat,
-    pub adoptNumberFormat: unsafe extern "C" fn(*mut DateFormat, *mut NumberFormat),
-    pub setNumberFormat: unsafe extern "C" fn(*mut DateFormat, *const NumberFormat),
-    pub getTimeZone: unsafe extern "C" fn(*const DateFormat) -> *const TimeZone,
-    pub adoptTimeZone: unsafe extern "C" fn(*mut DateFormat, *mut TimeZone),
-    pub setTimeZone: unsafe extern "C" fn(*mut DateFormat, *const TimeZone),
-    pub setContext: unsafe extern "C" fn(*mut DateFormat, UDisplayContext, *mut UErrorCode),
-    pub getContext: unsafe extern "C" fn(*const DateFormat, UDisplayContextType, *mut UErrorCode) -> UDisplayContext,
-    pub setBooleanAttribute:
+    pub is_lenient: unsafe extern "C" fn(*const DateFormat) -> i8,
+    pub set_lenient: unsafe extern "C" fn(*mut DateFormat, i8),
+    pub is_calendar_lenient: unsafe extern "C" fn(*const DateFormat) -> i8,
+    pub set_calendar_lenient: unsafe extern "C" fn(*mut DateFormat, i8),
+    pub get_calendar: unsafe extern "C" fn(*const DateFormat) -> *const Calendar,
+    pub adopt_calendar: unsafe extern "C" fn(*mut DateFormat, *mut Calendar),
+    pub set_calendar: unsafe extern "C" fn(*mut DateFormat, *const Calendar),
+    pub get_number_format: unsafe extern "C" fn(*const DateFormat) -> *const NumberFormat,
+    pub adopt_number_format: unsafe extern "C" fn(*mut DateFormat, *mut NumberFormat),
+    pub set_number_format: unsafe extern "C" fn(*mut DateFormat, *const NumberFormat),
+    pub get_time_zone: unsafe extern "C" fn(*const DateFormat) -> *const TimeZone,
+    pub adopt_time_zone: unsafe extern "C" fn(*mut DateFormat, *mut TimeZone),
+    pub set_time_zone: unsafe extern "C" fn(*mut DateFormat, *const TimeZone),
+    pub set_context: unsafe extern "C" fn(*mut DateFormat, UDisplayContext, *mut UErrorCode),
+    pub get_context: unsafe extern "C" fn(*const DateFormat, UDisplayContextType, *mut UErrorCode) -> UDisplayContext,
+    pub set_boolean_attribute:
         unsafe extern "C" fn(*mut DateFormat, UDateFormatBooleanAttribute, i8, *mut UErrorCode) -> *mut DateFormat,
-    pub getBooleanAttribute:
+    pub get_boolean_attribute:
         unsafe extern "C" fn(*const DateFormat, UDateFormatBooleanAttribute, *mut UErrorCode) -> i8,
-}
-
-/// *
-/// Constants for various style patterns. These reflect the order of items in
-/// the DateTimePatterns resource. There are 4 time patterns, 4 date patterns,
-/// the default date-time pattern, and 4 date-time patterns. Each block of 4 values
-/// in the resource occurs in the order full, long, medium, short.
-/// @stable ICU 2.4
-pub type DateFormat_EStyle = i32;
-impl DateFormat {
-    pub const kNone: DateFormat_EStyle = -1;
-    pub const kFull: DateFormat_EStyle = 0;
-    pub const kLong: DateFormat_EStyle = 1;
-    pub const kMedium: DateFormat_EStyle = 2;
-    pub const kShort: DateFormat_EStyle = 3;
-    pub const kDateOffset: DateFormat_EStyle = Self::kShort + 1;
-    // kFull   + kDateOffset = 4
-    // kLong   + kDateOffset = 5
-    // kMedium + kDateOffset = 6
-    // kShort  + kDateOffset = 7
-
-    pub const kDateTime: DateFormat_EStyle = 8;
-    // Default DateTime
-
-    pub const kDateTimeOffset: DateFormat_EStyle = Self::kDateTime + 1;
-    // kFull   + kDateTimeOffset = 9
-    // kLong   + kDateTimeOffset = 10
-    // kMedium + kDateTimeOffset = 11
-    // kShort  + kDateTimeOffset = 12
-
-    /// relative dates
-    pub const kRelative: DateFormat_EStyle = 1 << 7;
-    pub const kFullRelative: DateFormat_EStyle = Self::kFull | Self::kRelative;
-    pub const kLongRelative: DateFormat_EStyle = Self::kLong | Self::kRelative;
-    pub const kMediumRelative: DateFormat_EStyle = Self::kMedium | Self::kRelative;
-    pub const kShortRelative: DateFormat_EStyle = Self::kShort | Self::kRelative;
-    pub const kDefault: DateFormat_EStyle = Self::kMedium;
-    /// *
-    /// These constants are provided for backwards compatibility only.
-    /// Please use the C++ style constants defined above.
-    pub const FULL: DateFormat_EStyle = Self::kFull;
-    pub const LONG: DateFormat_EStyle = Self::kLong;
-    pub const MEDIUM: DateFormat_EStyle = Self::kMedium;
-    pub const SHORT: DateFormat_EStyle = Self::kShort;
-    pub const DEFAULT: DateFormat_EStyle = Self::kDefault;
-    pub const DATE_OFFSET: DateFormat_EStyle = Self::kDateOffset;
-    pub const NONE: DateFormat_EStyle = Self::kNone;
-    pub const DATE_TIME: DateFormat_EStyle = Self::kDateTime;
 }

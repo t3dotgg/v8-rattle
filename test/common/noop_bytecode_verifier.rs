@@ -18,7 +18,7 @@ pub struct NoOpBytecodeVerifier {
 
 impl NoOpBytecodeVerifier {
     #[inline]
-    pub unsafe fn Verify(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>) {
-        BytecodeArray::MarkVerified(bytecode.internal_op_arrow_const_e867b().op_arrow(), isolate);
+    pub unsafe fn verify(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>) {
+        BytecodeArray::mark_verified(bytecode.arrow().arrow(), isolate);
     }
 }

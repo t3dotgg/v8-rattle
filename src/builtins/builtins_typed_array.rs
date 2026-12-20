@@ -5,58 +5,60 @@
 // From src/builtins/builtins-typed-array.cc
 
 use crate::imports::{
-    atomic_base64_to_binary_safe, atomic_base64_to_binary_safe_u16_ptr, atomic_binary_to_base64,
-    base64_length_from_binary, base64_to_binary_safe, base64_to_binary_safe_u16_ptr, binary_to_base64,
-    maximal_binary_length_from_base64, maximal_binary_length_from_base64_u16_ptr,
+    atomic_base64_to_binary_safe, atomic_base64_to_binary_safe_u16, atomic_binary_to_base64, base64_length_from_binary,
+    base64_to_binary_safe, base64_to_binary_safe_u16, binary_to_base64, maximal_binary_length_from_base64,
+    maximal_binary_length_from_base64_u16,
 };
 use crate::include::v8_array_buffer::ArrayBufferBase;
-use crate::include::v8_maybe::{
-    Maybe, Maybe_ce25, Nothing_3cc5, v8_Just_T_140_d378b, v8_Just_T_148_b0ff5, v8_Nothing_135_11e2f,
-};
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
-use crate::lib::__memory::unique_ptr::{make_unique_usize, unique_ptr_i8_array};
-use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
-use crate::lib::__vector::vector::{vector_a11f, vector_c426};
+use crate::include::v8_isolate::UseCounterFeature;
+use crate::include::v8_maybe::{Maybe, MaybeBase64Options, just, just_move, nothing, nothing_2};
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::memory::{UniquePtrI8Array, make_unique_with_n};
 use crate::lib::third_party::simdutf::simdutf::{
-    BASE64_EXTRA_BITS, BASE64_INPUT_REMAINDER, INVALID_BASE64_CHARACTER, OUTPUT_BUFFER_TOO_SMALL, SUCCESS,
-    base64_default, base64_default_no_padding, base64_options, base64_url, base64_url_with_padding, error_code,
-    last_chunk_handling_options, loose, result, stop_before_partial, strict,
+    BASE64_DEFAULT, BASE64_DEFAULT_NO_PADDING, BASE64_EXTRA_BITS, BASE64_INPUT_REMAINDER, BASE64_URL,
+    BASE64_URL_WITH_PADDING, INVALID_BASE64_CHARACTER, LOOSE, OUTPUT_BUFFER_TOO_SMALL, STOP_BEFORE_PARTIAL, STRICT,
+    SUCCESS, base64_options, error_code, last_chunk_handling_options, result,
 };
-use crate::lib::tuple::{tuple_const_i8_ptr_0dbc, tuple_const_i8_ptr_601b};
+use crate::lib::tuple::TupleUsizeStr;
+use crate::lib::utility::{make_pair, pair};
+use crate::lib::vector::VectorStrTupleAllocatorUsize;
 use crate::opaque::{InitializedFlagTag, SharedFlagTag};
-use crate::src::base::atomicops::Relaxed_Memmove;
-use crate::src::base::logging::{CmpLEImpl_usize_usize, V8_Fatal};
+use crate::src::base::atomicops::relaxed_memmove;
+use crate::src::base::logging::{cmp_le_impl_usize, unreachable, v8_fatal};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
-use crate::src::common::globals::{AllocationHint, allocation_type, kExternalUint8Array, typed_array_access_mode};
-use crate::src::common::message_template::{MessageTemplate, message_template};
-use crate::src::execution::isolate::Isolate;
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::globals::{AllocationHint, AllocationType, EXTERNAL_UINT8_ARRAY, TypedArrayAccessMode};
+use crate::src::common::message_template::MessageTemplate;
+use crate::src::execution::isolate::{
+    Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_2,
+    assign_return_failure_on_exception_3, assign_return_failure_on_exception_4, maybe_return,
+    throw_new_error_return_failure,
+};
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle, DirectHandle_Number, HandleScope, handle_Smi};
+use crate::src::handles::handles::{DirectHandle, DirectHandleHeapNumber, Handle, HandleScope, handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bigint::BigInt;
-use crate::src::objects::casting::{internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93};
-use crate::src::objects::elements::{ElementsAccessor, ElementsAccessor_vtable};
-use crate::src::objects::elements_kind::IsBigIntTypedArrayElementsKind;
-use crate::src::objects::heap_object::{IsJSTypedArray, IsString};
+use crate::src::objects::casting::cast;
+use crate::src::objects::elements::{ElementsAccessor, ElementsAccessorVtable};
+use crate::src::objects::elements_kind::is_bigint_typed_array_elements_kind;
+use crate::src::objects::heap_object::{is_js_typed_array, is_string};
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray, Uint8JSTypedArray};
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::objects::{IsUint8JSTypedArray, IsUint8JSTypedArray_Tagged_HeapObject, Object};
-use crate::src::objects::oddball_predicates::IsUndefined;
-use crate::src::objects::option_utils::GetOptionsObject;
-use crate::src::objects::simd::{ArrayBufferFromHex_const_u16, ArrayBufferFromHex_const_u8, Uint8ArrayToHex};
+use crate::src::objects::objects::{Object, is_uint8_js_typed_array, is_uint8_js_typed_array_heap_object};
+use crate::src::objects::oddball_predicates::is_undefined_object;
+use crate::src::objects::option_utils::get_options_object;
+use crate::src::objects::simd::{array_buffer_from_hex_u16, array_buffer_from_hex_u8, uint8_array_to_hex};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, SeqOneByteString, String_, String__FlatContent};
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::union::JSAny;
+use crate::src::objects::string::{FlatContent, SeqOneByteString, String};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
+use crate::src::objects::union::UnionHeapNumberBigInt;
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::src::utils::utils::{CompareCharsEqual_u16_i8, CompareCharsEqual_u8_i8};
+use crate::src::utils::utils::compare_chars_equal_i8;
 
 // -----------------------------------------------------------------------------
 // ES6 section 22.2 TypedArray Objects
@@ -65,23 +67,23 @@ use crate::src::utils::utils::{CompareCharsEqual_u16_i8, CompareCharsEqual_u8_i8
 // ES6 section 22.2 TypedArray Objects
 
 /// ES6 section 22.2.3.1 get %TypedArray%.prototype.buffer
-pub unsafe fn Builtin_Impl_TypedArrayPrototypeBuffer(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_typed_array_prototype_buffer(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSTypedArray(args.receiver().internal_op_deref_const_fd519().base) {
-        return Isolate::Throw(
+    if !is_js_typed_array(args.receiver().deref_3().base) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_and_args_js_any(
                     Isolate::factory(isolate),
-                    message_template::kIncompatibleMethodReceiver,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::IncompatibleMethodReceiver,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"get %TypedArray%.prototype.buffer".as_ptr(),
-                        allocation_type::kYoung,
+                        AllocationType::Young,
                     ),
                     args.receiver(),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -89,16 +91,10 @@ pub unsafe fn Builtin_Impl_TypedArrayPrototypeBuffer(args: BuiltinArguments, iso
             false,
         );
     }
-    let typed_array = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSTypedArray>(
+    let typed_array = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTypedArray>, JSTypedArray, UnionHeapNumberBigInt>(
         args.receiver(),
-        SourceLocation::CurrentIfDebug(),
     );
-    Tagged_Object::new_TaggedImpl_1_usize(
-        JSTypedArray::GetBuffer(typed_array.internal_op_arrow_const_e867b().op_arrow(), isolate)
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-    )
+    TaggedObject::from_tagged_impl(JSTypedArray::get_buffer(typed_array.arrow().arrow(), isolate).deref().base.base)
 }
 
 impl CppBuiltin {
@@ -108,11 +104,11 @@ impl CppBuiltin {
 
         // ES6 section 22.2.3.1 get %TypedArray%.prototype.buffer
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_TypedArrayPrototypeBuffer(args, isolate).base.ptr()
+        builtin_impl_typed_array_prototype_buffer(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn CapRelativeIndex(relative: f64, minimum: isize, maximum: isize) -> isize {
+pub unsafe fn cap_relative_index(relative: f64, minimum: isize, maximum: isize) -> isize {
     rt::f64_to_isize(if relative < 0.0 {
         rt::max(relative + maximum as f64, minimum as f64)
     } else {
@@ -121,119 +117,82 @@ pub unsafe fn CapRelativeIndex(relative: f64, minimum: isize, maximum: isize) ->
 }
 
 /// https://tc39.es/ecma262/#sec-%typedarray%.prototype.copywithin
-pub unsafe fn Builtin_Impl_TypedArrayPrototypeCopyWithin(
+pub unsafe fn builtin_impl_typed_array_prototype_copy_within(
     args: BuiltinArguments,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut array = DirectHandle::<JSTypedArray>::new();
     let method_name: *const i8 = c"%TypedArray%.prototype.copyWithin".as_ptr();
-    if !JSTypedArray::Validate(
-        isolate,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
-        method_name,
-        typed_array_access_mode::kWrite,
-    )
-    .internal_To_T_const_289_0bbc7(&raw mut array)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    let len = JSTypedArray::GetLength(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as isize;
+    assign_return_failure_on_exception!(
+        &raw mut array,
+        JSTypedArray::validate(
+            isolate,
+            DirectHandle::<Object>::from_handle_js_any(args.receiver()),
+            method_name,
+            TypedArrayAccessMode::Write
+        ),
+        isolate
+    );
+    let len = JSTypedArray::get_length(array.arrow().arrow().arrow()) as isize;
     let mut to: isize = 0;
     let mut from: isize = 0;
     let mut final_ = len;
     if args.length() > 1 {
         let mut num = 0.0f64;
-        if !Maybe::<f64>::v8_To_T_const_78c1d(
-            &Object::IntegerValue_Object_Handle(isolate, args.at::<Object>(1)),
+        assign_return_failure_on_exception_4!(
             &raw mut num,
-        ) {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
-        to = CapRelativeIndex(num, 0, len);
+            Object::integer_value_handle(isolate, args.at::<Object>(1)),
+            isolate
+        );
+        to = cap_relative_index(num, 0, len);
         if args.length() > 2 {
-            if !Maybe::<f64>::v8_To_T_const_78c1d(
-                &Object::IntegerValue_Object_Handle(isolate, args.at::<Object>(2)),
+            assign_return_failure_on_exception_4!(
                 &raw mut num,
-            ) {
-                return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-                );
-            }
-            from = CapRelativeIndex(num, 0, len);
-            let end = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3));
-            if !IsUndefined(end.internal_op_deref_const_1a7e3()) {
-                if !Maybe::<f64>::v8_To_T_const_78c1d(
-                    &Object::IntegerValue_Object_DirectHandle(isolate, end),
+                Object::integer_value_handle(isolate, args.at::<Object>(2)),
+                isolate
+            );
+            from = cap_relative_index(num, 0, len);
+            let end = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 3));
+            if !is_undefined_object(end.deref_object()) {
+                assign_return_failure_on_exception_4!(
                     &raw mut num,
-                ) {
-                    return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-                    );
-                }
-                final_ = CapRelativeIndex(num, 0, len);
+                    Object::integer_value_direct_handle(isolate, end),
+                    isolate
+                );
+                final_ = cap_relative_index(num, 0, len);
             }
         }
     }
     let mut count = final_.wrapping_sub(from).min(len.wrapping_sub(to));
     if count <= 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(array.internal_op_deref_const_6bcd5().base.base);
+        return TaggedObject::from_tagged_impl(array.deref().base.base);
     }
     // TypedArray buffer may have been transferred/detached during parameter
     // processing above.
-    if JSArrayBufferView::WasDetached(
-        array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-    ) {
-        return Isolate::Throw(
-            isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate),
-                    message_template::kTypedArrayDetachedErrorOperation,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        method_name,
-                        allocation_type::kYoung,
-                    ),
-                )
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
+    if JSArrayBufferView::was_detached(array.arrow().arrow().arrow() as *const JSArrayBufferView) {
+        throw_new_error_return_failure!(isolate, method_name);
     }
-    if JSArrayBufferView::is_backed_by_rab(
-        array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-    ) {
+    if JSArrayBufferView::is_backed_by_rab(array.arrow().arrow().arrow() as *const JSArrayBufferView) {
         let mut out_of_bounds = false;
-        let new_len = JSTypedArray::GetLengthOrOutOfBounds(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            &raw mut out_of_bounds,
-        ) as isize;
+        let new_len =
+            JSTypedArray::get_length_or_out_of_bounds(array.arrow().arrow().arrow(), &raw mut out_of_bounds) as isize;
         if out_of_bounds {
-            let message = message_template::kTypedArrayOOBErrorOperation;
-            let operation = DirectHandle::<String_>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    method_name,
-                    allocation_type::kYoung,
-                ),
-            );
-            return Isolate::Throw(
+            let message = MessageTemplate::TypedArrayOOBErrorOperation;
+            let operation = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                method_name,
+                AllocationType::Young,
+            ));
+            return Isolate::throw(
                 isolate,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
+                TaggedObject::from_tagged_impl(
+                    Factory::new_type_error_with_args::<DirectHandle<String>, String>(
                         Isolate::factory(isolate),
                         message,
                         operation,
                     )
-                    .internal_op_deref_const_a21ff()
+                    .deref()
                     .base
                     .base,
                 ),
@@ -251,33 +210,30 @@ pub unsafe fn Builtin_Impl_TypedArrayPrototypeCopyWithin(
             }
             count = final_.wrapping_sub(from).min(new_len.wrapping_sub(to));
             if count <= 0 {
-                return Tagged_Object::new_TaggedImpl_1_usize(array.internal_op_deref_const_6bcd5().base.base);
+                return TaggedObject::from_tagged_impl(array.deref().base.base);
             }
         }
     }
     // Ensure processed indexes are within array bounds
-    let element_size = JSTypedArray::element_size(array.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+    let element_size = JSTypedArray::element_size(array.arrow().arrow().arrow());
     // To prevent `to` and `from` making it out of the guard region by changing
     // element size after capping, it suffices to check that the current element
     // size using the original length is still within the max byte length.
     // As, both `to` and `from` were already capped based on the original length.
-    let _cmp = CmpLEImpl_usize_usize(element_size.wrapping_mul(len as usize), ArrayBufferBase::kMaxByteLength);
-    rt::check!(_cmp, V8_Fatal, c"element_size * len <= ArrayBuffer::kMaxByteLength");
+    let _cmp = cmp_le_impl_usize(element_size.wrapping_mul(len as usize), ArrayBufferBase::MAX_BYTE_LENGTH);
+    rt::check!(_cmp, v8_fatal, c"element_size * len <= ArrayBuffer::kMaxByteLength");
     to = to.wrapping_mul(element_size as isize);
     from = from.wrapping_mul(element_size as isize);
     count = count.wrapping_mul(element_size as isize);
-    let data = JSTypedArray::DataPtr(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8;
-    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_shared(
-        JSArrayBufferView::buffer(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-        )
-        .op_arrow(),
+    let data = JSTypedArray::data_ptr(array.arrow().arrow().arrow()) as *mut u8;
+    if *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+        JSArrayBufferView::buffer(array.arrow().arrow().arrow() as *const JSArrayBufferView).arrow(),
     )) {
-        Relaxed_Memmove(data.offset(to) as *mut i8, data.offset(from) as *const i8, count as usize);
+        relaxed_memmove(data.offset(to) as *mut i8, data.offset(from) as *const i8, count as usize);
     } else {
         rt::memmove(data.offset(to) as *mut rt::c_void, data.offset(from) as *const rt::c_void, count as usize);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(array.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(array.deref().base.base)
 }
 
 impl CppBuiltin {
@@ -288,137 +244,100 @@ impl CppBuiltin {
     ) -> usize {
         // https://tc39.es/ecma262/#sec-%typedarray%.prototype.copywithin
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_TypedArrayPrototypeCopyWithin(args, isolate).base.ptr()
+        builtin_impl_typed_array_prototype_copy_within(args, isolate).base.ptr()
     }
 }
 
 /// https://tc39.es/ecma262/#sec-%typedarray%.prototype.fill
-pub unsafe fn Builtin_Impl_TypedArrayPrototypeFill(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_typed_array_prototype_fill(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let O be the this value.
     // 2. Let taRecord be ? ValidateTypedArray(O, seq-cst).
     let mut array = DirectHandle::<JSTypedArray>::new();
     let method_name: *const i8 = c"%TypedArray%.prototype.fill".as_ptr();
-    if !JSTypedArray::Validate(
-        isolate,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
-        method_name,
-        typed_array_access_mode::kWrite,
-    )
-    .internal_To_T_const_289_0bbc7(&raw mut array)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    let kind =
-        JSObject::GetElementsKind(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
+    assign_return_failure_on_exception!(
+        &raw mut array,
+        JSTypedArray::validate(
+            isolate,
+            DirectHandle::<Object>::from_handle_js_any(args.receiver()),
+            method_name,
+            TypedArrayAccessMode::Write
+        ),
+        isolate
+    );
+    let kind = JSObject::get_elements_kind(array.arrow().arrow().arrow() as *const JSObject);
     // 3. Let len be TypedArrayLength(taRecord).
-    let len = JSTypedArray::GetLength(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as isize;
-    let mut obj_value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    if IsBigIntTypedArrayElementsKind(kind) {
+    let len = JSTypedArray::get_length(array.arrow().arrow().arrow()) as isize;
+    let mut obj_value = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    if is_bigint_typed_array_elements_kind(kind) {
         // 4. If O.[[ContentType]] is bigint, set value to ? ToBigInt(value).
-        if !BigInt::FromObject_DirectHandle(isolate, obj_value)
-            .internal_To_T_const_289_76f8d::<Object>(&raw mut obj_value)
-        {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
+        assign_return_failure_on_exception_3!(
+            &raw mut obj_value,
+            BigInt::from_object_direct_handle(isolate, obj_value),
+            isolate
+        );
     } else {
         // 5. Otherwise, set value to ? ToNumber(value).
-        if !Object::ToNumber_Object_DirectHandle(isolate, obj_value)
-            .internal_To_T_const_289_76f8d::<Object>(&raw mut obj_value)
-        {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
+        assign_return_failure_on_exception_3!(
+            &raw mut obj_value,
+            Object::to_number_object_direct_handle(isolate, obj_value),
+            isolate
+        );
     }
     let mut start: isize = 0;
     let mut end = len;
     if args.length() > 2 {
         // 6. Let relativeStart be ? ToIntegerOrInfinity(start).
-        let mut num = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
+        let mut num = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2));
         let mut double_num = 0.0f64;
-        if !Maybe::<f64>::v8_To_T_const_78c1d(
-            &Object::IntegerValue_Object_DirectHandle(isolate, num),
+        assign_return_failure_on_exception_4!(
             &raw mut double_num,
-        ) {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
+            Object::integer_value_direct_handle(isolate, num),
+            isolate
+        );
         // 7. If relativeStart = -∞, let startIndex be 0.
         // 8. Else if relativeStart < 0, let startIndex be max(len + relativeStart,
         //    0).
         // 9. Else, let startIndex be min(relativeStart, len).
-        start = CapRelativeIndex(double_num, 0, len);
+        start = cap_relative_index(double_num, 0, len);
         // 10. If end is undefined, let relativeEnd be len; else let relativeEnd be
         //     ? ToIntegerOrInfinity(end).
-        num = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3));
-        if !IsUndefined(num.internal_op_deref_const_1a7e3()) {
+        num = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 3));
+        if !is_undefined_object(num.deref_object()) {
             // 11. If relativeEnd = -∞, let endIndex be 0.
             // 12. Else if relativeEnd < 0, let endIndex be max(len + relativeEnd, 0).
             // 13. Else, let endIndex be min(relativeEnd, len).
-            if !Maybe::<f64>::v8_To_T_const_78c1d(
-                &Object::IntegerValue_Object_DirectHandle(isolate, num),
+            assign_return_failure_on_exception_4!(
                 &raw mut double_num,
-            ) {
-                return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-                );
-            }
-            end = CapRelativeIndex(double_num, 0, len);
+                Object::integer_value_direct_handle(isolate, num),
+                isolate
+            );
+            end = cap_relative_index(double_num, 0, len);
         }
     }
     // 14. Set taRecord to MakeTypedArrayWithBufferWitnessRecord(O, seq-cst).
     // 15. If IsTypedArrayOutOfBounds(taRecord) is true, throw a TypeError
     // exception.
-    if JSArrayBufferView::WasDetached(
-        array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-    ) {
-        return Isolate::Throw(
-            isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate),
-                    message_template::kTypedArrayDetachedErrorOperation,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        method_name,
-                        allocation_type::kYoung,
-                    ),
-                )
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
+    if JSArrayBufferView::was_detached(array.arrow().arrow().arrow() as *const JSArrayBufferView) {
+        throw_new_error_return_failure!(isolate, method_name);
     }
-    if JSArrayBufferView::IsVariableLength(
-        array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-    ) {
-        if JSTypedArray::IsOutOfBounds(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            let message = message_template::kTypedArrayOOBErrorOperation;
-            let operation = DirectHandle::<String_>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    method_name,
-                    allocation_type::kYoung,
-                ),
-            );
-            return Isolate::Throw(
+    if JSArrayBufferView::is_variable_length(array.arrow().arrow().arrow() as *const JSArrayBufferView) {
+        if JSTypedArray::is_out_of_bounds(array.arrow().arrow().arrow()) {
+            let message = MessageTemplate::TypedArrayOOBErrorOperation;
+            let operation = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                method_name,
+                AllocationType::Young,
+            ));
+            return Isolate::throw(
                 isolate,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
+                TaggedObject::from_tagged_impl(
+                    Factory::new_type_error_with_args::<DirectHandle<String>, String>(
                         Isolate::factory(isolate),
                         message,
                         operation,
                     )
-                    .internal_op_deref_const_a21ff()
+                    .deref()
                     .base
                     .base,
                 ),
@@ -428,11 +347,11 @@ pub unsafe fn Builtin_Impl_TypedArrayPrototypeFill(args: BuiltinArguments, isola
         }
         // 16. Set len to TypedArrayLength(taRecord).
         // 17. Set endIndex to min(endIndex, len).
-        end = end.min(JSTypedArray::GetLength(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as isize);
+        end = end.min(JSTypedArray::get_length(array.arrow().arrow().arrow()) as isize);
     }
     let count = end.wrapping_sub(start);
     if count <= 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(array.internal_op_deref_const_6bcd5().base.base);
+        return TaggedObject::from_tagged_impl(array.deref().base.base);
     }
     // Ensure processed indexes are within array bounds
     // 19. Repeat, while k < endIndex,
@@ -441,95 +360,85 @@ pub unsafe fn Builtin_Impl_TypedArrayPrototypeFill(args: BuiltinArguments, isola
     //   c. Set k to k + 1.
     // 20. Return O.
     let mut result = DirectHandle::<Object>::new();
-    let this_1 = ElementsAccessor::ForKind(kind);
-    if !((**(this_1 as *const *const ElementsAccessor_vtable)).Fill)(
-        this_1,
+    let object = ElementsAccessor::for_kind(kind);
+    if !((**(object as *const *const ElementsAccessorVtable)).fill)(
+        object,
         isolate,
-        rt::same_bytes(DirectHandle::<JSObject>::new_T_669::<JSTypedArray>(array)),
+        rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array)),
         rt::same_bytes(obj_value),
         start as usize,
         end as usize,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result)
+    .to(&raw mut result)
     {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    result.internal_op_deref_const_1a7e3()
+    return result.deref_object();
 }
 
 impl CppBuiltin {
     pub unsafe fn TypedArrayPrototypeFill(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/ecma262/#sec-%typedarray%.prototype.fill
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_TypedArrayPrototypeFill(args, isolate).base.ptr()
+        builtin_impl_typed_array_prototype_fill(args, isolate).base.ptr()
     }
 }
 
 /// https://tc39.es/ecma262/#sec-%typedarray%.prototype.includes
-pub unsafe fn Builtin_Impl_TypedArrayPrototypeIncludes(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_typed_array_prototype_includes(
+    args: BuiltinArguments,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut array = DirectHandle::<JSTypedArray>::new();
     let method_name: *const i8 = c"%TypedArray%.prototype.includes".as_ptr();
-    if !JSTypedArray::Validate(
-        isolate,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
-        method_name,
-        typed_array_access_mode::kRead,
-    )
-    .internal_To_T_const_289_0bbc7(&raw mut array)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
+    assign_return_failure_on_exception!(
+        &raw mut array,
+        JSTypedArray::validate(
+            isolate,
+            DirectHandle::<Object>::from_handle_js_any(args.receiver()),
+            method_name,
+            TypedArrayAccessMode::Read
+        ),
+        isolate
+    );
     if args.length() < 2 {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).false_value().base.base.base);
     }
-    let len = JSTypedArray::GetLength(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as isize;
+    let len = JSTypedArray::get_length(array.arrow().arrow().arrow()) as isize;
     if len == 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).false_value().base.base.base);
     }
     let mut index: isize = 0;
     if args.length() > 2 {
         let mut num = 0.0f64;
-        if !Maybe::<f64>::v8_To_T_const_78c1d(
-            &Object::IntegerValue_Object_Handle(isolate, args.at::<Object>(2)),
+        assign_return_failure_on_exception_4!(
             &raw mut num,
-        ) {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
-        index = CapRelativeIndex(num, 0, len);
+            Object::integer_value_handle(isolate, args.at::<Object>(2)),
+            isolate
+        );
+        index = cap_relative_index(num, 0, len);
     }
-    let search_element = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let elements =
-        JSObject::GetElementsAccessor(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
-    let result: Maybe<bool> = ((**(elements as *const *const ElementsAccessor_vtable)).IncludesValue)(
+    let search_element = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    let elements = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
+    let result: Maybe<bool> = ((**(elements as *const *const ElementsAccessorVtable)).includes_value)(
         elements,
         isolate,
-        rt::same_bytes(DirectHandle::<JSObject>::new_T_669::<JSTypedArray>(array)),
+        rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array)),
         rt::same_bytes(search_element),
         index as usize,
         len as usize,
     );
-    if result.v8_IsEmpty_const_ccf13() {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+    maybe_return!(
+        result,
+        TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
+    );
+    TaggedObject::from_tagged_impl(
+        FactoryBase::<Factory>::to_boolean(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result),
+            Maybe::<bool>::from_just(&raw const result),
         )
-        .internal_op_deref_const_a21ff()
+        .deref()
         .base
         .base,
     )
@@ -543,76 +452,69 @@ impl CppBuiltin {
     ) -> usize {
         // https://tc39.es/ecma262/#sec-%typedarray%.prototype.includes
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_TypedArrayPrototypeIncludes(args, isolate).base.ptr()
+        builtin_impl_typed_array_prototype_includes(args, isolate).base.ptr()
     }
 }
 
 /// https://tc39.es/ecma262/#sec-%typedarray%.prototype.indexof
-pub unsafe fn Builtin_Impl_TypedArrayPrototypeIndexOf(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_typed_array_prototype_index_of(
+    args: BuiltinArguments,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut array = DirectHandle::<JSTypedArray>::new();
     let method_name: *const i8 = c"%TypedArray%.prototype.indexOf".as_ptr();
-    if !JSTypedArray::Validate(
-        isolate,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
-        method_name,
-        typed_array_access_mode::kRead,
-    )
-    .internal_To_T_const_289_0bbc7(&raw mut array)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    let len = JSTypedArray::GetLength(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as isize;
+    assign_return_failure_on_exception!(
+        &raw mut array,
+        JSTypedArray::validate(
+            isolate,
+            DirectHandle::<Object>::from_handle_js_any(args.receiver()),
+            method_name,
+            TypedArrayAccessMode::Read
+        ),
+        isolate
+    );
+    let len = JSTypedArray::get_length(array.arrow().arrow().arrow()) as isize;
     if len == 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base);
+        return TaggedObject::from_tagged_impl(Smi::from_int(-1).base);
     }
     let mut index: isize = 0;
     if args.length() > 2 {
         let mut num = 0.0f64;
-        if !Maybe::<f64>::v8_To_T_const_78c1d(
-            &Object::IntegerValue_Object_Handle(isolate, args.at::<Object>(2)),
+        assign_return_failure_on_exception_4!(
             &raw mut num,
-        ) {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
-        index = CapRelativeIndex(num, 0, len);
+            Object::integer_value_handle(isolate, args.at::<Object>(2)),
+            isolate
+        );
+        index = cap_relative_index(num, 0, len);
     }
-    if JSArrayBufferView::WasDetached(
-        array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-    ) {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base);
+    if JSArrayBufferView::was_detached(array.arrow().arrow().arrow() as *const JSArrayBufferView) {
+        return TaggedObject::from_tagged_impl(Smi::from_int(-1).base);
     }
-    if JSArrayBufferView::IsVariableLength(
-        array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-    ) && JSTypedArray::IsOutOfBounds(array.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+    if JSArrayBufferView::is_variable_length(array.arrow().arrow().arrow() as *const JSArrayBufferView)
+        && JSTypedArray::is_out_of_bounds(array.arrow().arrow().arrow())
     {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base);
+        return TaggedObject::from_tagged_impl(Smi::from_int(-1).base);
     }
-    let search_element = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let elements =
-        JSObject::GetElementsAccessor(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
-    let result: Maybe<isize> = ((**(elements as *const *const ElementsAccessor_vtable)).IndexOfValue)(
+    let search_element = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    let elements = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
+    let result: Maybe<isize> = ((**(elements as *const *const ElementsAccessorVtable)).index_of_value)(
         elements,
         isolate,
-        rt::same_bytes(DirectHandle::<JSObject>::new_T_669::<JSTypedArray>(array)),
+        rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array)),
         rt::same_bytes(search_element),
         index as usize,
         len as usize,
     );
-    if result.v8_IsEmpty_const_ccf13() {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    FactoryBase::<Factory>::NewNumberFromInt64_0(
+    maybe_return!(
+        result,
+        TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
+    );
+    FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        Maybe::<isize>::v8_FromJust_const_fc48b(&raw const result),
+        Maybe::<isize>::from_just(&raw const result),
     )
-    .internal_op_deref_const_8c205()
+    .deref_3()
     .base
 }
 
@@ -624,82 +526,72 @@ impl CppBuiltin {
     ) -> usize {
         // https://tc39.es/ecma262/#sec-%typedarray%.prototype.indexof
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_TypedArrayPrototypeIndexOf(args, isolate).base.ptr()
+        builtin_impl_typed_array_prototype_index_of(args, isolate).base.ptr()
     }
 }
 
 /// https://tc39.es/ecma262/#sec-%typedarray%.prototype.lastindexof
-pub unsafe fn Builtin_Impl_TypedArrayPrototypeLastIndexOf(
+pub unsafe fn builtin_impl_typed_array_prototype_last_index_of(
     args: BuiltinArguments,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut array = DirectHandle::<JSTypedArray>::new();
     let method_name: *const i8 = c"%TypedArray%.prototype.lastIndexOf".as_ptr();
-    if !JSTypedArray::Validate(
-        isolate,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
-        method_name,
-        typed_array_access_mode::kRead,
-    )
-    .internal_To_T_const_289_0bbc7(&raw mut array)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    let len = JSTypedArray::GetLength(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as isize;
+    assign_return_failure_on_exception!(
+        &raw mut array,
+        JSTypedArray::validate(
+            isolate,
+            DirectHandle::<Object>::from_handle_js_any(args.receiver()),
+            method_name,
+            TypedArrayAccessMode::Read
+        ),
+        isolate
+    );
+    let len = JSTypedArray::get_length(array.arrow().arrow().arrow()) as isize;
     if len == 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base);
+        return TaggedObject::from_tagged_impl(Smi::from_int(-1).base);
     }
     let mut index = len.wrapping_sub(1);
     if args.length() > 2 {
         let mut num = 0.0f64;
-        if !Maybe::<f64>::v8_To_T_const_78c1d(
-            &Object::IntegerValue_Object_Handle(isolate, args.at::<Object>(2)),
+        assign_return_failure_on_exception_4!(
             &raw mut num,
-        ) {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
+            Object::integer_value_handle(isolate, args.at::<Object>(2)),
+            isolate
+        );
         // Set a negative value (-1) for returning -1 if num is negative and
         // len + num is still negative. Upper bound is len - 1.
-        index = CapRelativeIndex(num, -1, len).min(len.wrapping_sub(1));
+        index = cap_relative_index(num, -1, len).min(len.wrapping_sub(1));
     }
     if index < 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base);
+        return TaggedObject::from_tagged_impl(Smi::from_int(-1).base);
     }
-    if JSArrayBufferView::WasDetached(
-        array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-    ) {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base);
+    if JSArrayBufferView::was_detached(array.arrow().arrow().arrow() as *const JSArrayBufferView) {
+        return TaggedObject::from_tagged_impl(Smi::from_int(-1).base);
     }
-    if JSArrayBufferView::IsVariableLength(
-        array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-    ) && JSTypedArray::IsOutOfBounds(array.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+    if JSArrayBufferView::is_variable_length(array.arrow().arrow().arrow() as *const JSArrayBufferView)
+        && JSTypedArray::is_out_of_bounds(array.arrow().arrow().arrow())
     {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(-1).base);
+        return TaggedObject::from_tagged_impl(Smi::from_int(-1).base);
     }
-    let search_element = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let elements =
-        JSObject::GetElementsAccessor(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
-    let result: Maybe<isize> = ((**(elements as *const *const ElementsAccessor_vtable)).LastIndexOfValue)(
+    let search_element = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    let elements = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
+    let result: Maybe<isize> = ((**(elements as *const *const ElementsAccessorVtable)).last_index_of_value)(
         elements,
-        rt::same_bytes(DirectHandle::<JSObject>::new_T_669::<JSTypedArray>(array)),
+        rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array)),
         rt::same_bytes(search_element),
         index as usize,
     );
-    if result.v8_IsEmpty_const_ccf13() {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    FactoryBase::<Factory>::NewNumberFromInt64_0(
+    maybe_return!(
+        result,
+        TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
+    );
+    FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        Maybe::<isize>::v8_FromJust_const_fc48b(&raw const result),
+        Maybe::<isize>::from_just(&raw const result),
     )
-    .internal_op_deref_const_8c205()
+    .deref_3()
     .base
 }
 
@@ -711,36 +603,34 @@ impl CppBuiltin {
     ) -> usize {
         // https://tc39.es/ecma262/#sec-%typedarray%.prototype.lastindexof
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_TypedArrayPrototypeLastIndexOf(args, isolate).base.ptr()
+        builtin_impl_typed_array_prototype_last_index_of(args, isolate).base.ptr()
     }
 }
 
 /// https://tc39.es/ecma262/#sec-%typedarray%.prototype.reverse
-pub unsafe fn Builtin_Impl_TypedArrayPrototypeReverse(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_typed_array_prototype_reverse(
+    args: BuiltinArguments,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut array = DirectHandle::<JSTypedArray>::new();
     let method_name: *const i8 = c"%TypedArray%.prototype.reverse".as_ptr();
-    if !JSTypedArray::Validate(
-        isolate,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
-        method_name,
-        typed_array_access_mode::kWrite,
-    )
-    .internal_To_T_const_289_0bbc7(&raw mut array)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    let elements =
-        JSObject::GetElementsAccessor(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
-    ((**(elements as *const *const ElementsAccessor_vtable)).Reverse)(
-        elements,
-        rt::same_bytes(<internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSTypedArray>(
-            array.internal_op_deref_const_6bcd5(),
-        )),
+    assign_return_failure_on_exception!(
+        &raw mut array,
+        JSTypedArray::validate(
+            isolate,
+            DirectHandle::<Object>::from_handle_js_any(args.receiver()),
+            method_name,
+            TypedArrayAccessMode::Write
+        ),
+        isolate
     );
-    Tagged_Object::new_TaggedImpl_1_usize(array.internal_op_deref_const_6bcd5().base.base)
+    let elements = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
+    ((**(elements as *const *const ElementsAccessorVtable)).reverse)(
+        elements,
+        rt::same_bytes(<Tagged<JSObject>>::from_tagged::<JSTypedArray>(array.deref())),
+    );
+    TaggedObject::from_tagged_impl(array.deref().base.base)
 }
 
 impl CppBuiltin {
@@ -751,316 +641,221 @@ impl CppBuiltin {
     ) -> usize {
         // https://tc39.es/ecma262/#sec-%typedarray%.prototype.reverse
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_TypedArrayPrototypeReverse(args, isolate).base.ptr()
+        builtin_impl_typed_array_prototype_reverse(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn SimdutfBase64OptionsVector(ret: *mut vector_c426) {
-    vector_c426::__Cr_ctor_T_05a4d(
+pub unsafe fn simdutf_base64_options_vector(ret: *mut VectorStrTupleAllocatorUsize) {
+    VectorStrTupleAllocatorUsize::construct_from_initializer_list_initializer_list_4(
         ret,
-        initializer_list::<tuple_const_i8_ptr_601b> {
-            __begin_: &[
-                tuple_const_i8_ptr_601b::new_i8_array_ref_i32_ref_base64_options_ref_617::<7>(
-                    rt::literal(b"base64\0"),
-                    6,
-                    base64_default,
-                ),
-                tuple_const_i8_ptr_601b::new_i8_array_ref_i32_ref_base64_options_ref_617::<10>(
-                    rt::literal(b"base64url\0"),
-                    9,
-                    base64_url,
-                ),
-            ] as *const [tuple_const_i8_ptr_601b; 2] as *const tuple_const_i8_ptr_601b,
-            __size_: 2,
+        initializer_list::<TupleUsizeStr> {
+            __begin: &[
+                TupleUsizeStr::with_u_i32_move::<7>(rt::literal(b"base64\0"), 6, BASE64_DEFAULT),
+                TupleUsizeStr::with_u_i32_move::<10>(rt::literal(b"base64url\0"), 9, BASE64_URL),
+            ] as *const [TupleUsizeStr; 2] as *const TupleUsizeStr,
+            __size: 2,
         },
     );
 }
 
-pub unsafe fn SimdutfLastChunkHandlingOptionsVector(ret: *mut vector_a11f) {
-    vector_a11f::__Cr_ctor_T_05a4d(
+pub unsafe fn simdutf_last_chunk_handling_options_vector(ret: *mut VectorStrTupleAllocatorUsize) {
+    VectorStrTupleAllocatorUsize::construct_from_initializer_list_initializer_list_4(
         ret,
-        initializer_list::<tuple_const_i8_ptr_0dbc> {
-            __begin_: &[
-                tuple_const_i8_ptr_0dbc::new_i8_array_ref_i32_ref_last_chunk_handling_option::<6>(
-                    rt::literal(b"loose\0"),
-                    5,
-                    loose,
-                ),
-                tuple_const_i8_ptr_0dbc::new_i8_array_ref_i32_ref_last_chunk_handling_option::<7>(
-                    rt::literal(b"strict\0"),
-                    6,
-                    strict,
-                ),
-                tuple_const_i8_ptr_0dbc::new_i8_array_ref_i32_ref_last_chunk_handling_option::<20>(
-                    rt::literal(b"stop-before-partial\0"),
-                    19,
-                    stop_before_partial,
-                ),
-            ] as *const [tuple_const_i8_ptr_0dbc; 3] as *const tuple_const_i8_ptr_0dbc,
-            __size_: 3,
+        initializer_list::<TupleUsizeStr> {
+            __begin: &[
+                TupleUsizeStr::with_u_i32_move::<6>(rt::literal(b"loose\0"), 5, LOOSE),
+                TupleUsizeStr::with_u_i32_move::<7>(rt::literal(b"strict\0"), 6, STRICT),
+                TupleUsizeStr::with_u_i32_move::<20>(rt::literal(b"stop-before-partial\0"), 19, STOP_BEFORE_PARTIAL),
+            ] as *const [TupleUsizeStr; 3] as *const TupleUsizeStr,
+            __size: 3,
         },
     );
 }
 
-pub unsafe fn MapOptionToEnum_base64_options(
+pub unsafe fn map_option_to_enum(
     isolate: *mut Isolate,
-    mut option_string: DirectHandle<String_>,
-    allowed_options: *const vector_c426,
+    mut option_string: DirectHandle<String>,
+    allowed_options: *const VectorStrTupleAllocatorUsize,
 ) -> Maybe<usize> {
-    option_string = String_::Flatten_String__DirectHandle(isolate, option_string, allocation_type::kYoung);
+    option_string = String::flatten_isolate_string_direct_handle(isolate, option_string, AllocationType::Young);
     {
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let mut option_content = rt::room!(String__FlatContent);
-        String_::GetFlatContent(
-            &raw mut option_content,
-            option_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            &raw const no_gc,
-        );
-        if String__FlatContent::IsOneByte(&raw const option_content) {
-            let option_string_to_compare = String__FlatContent::ToOneByteVector(&raw const option_content).data();
-            let length = String__FlatContent::ToOneByteVector(&raw const option_content).size();
-            let mut begin_1 = vector_c426::begin_const(allowed_options);
-            let end_1 = vector_c426::end_const(allowed_options);
-            while !__Cr_op_eq_T_T_1f82b::<tuple_const_i8_ptr_601b>(begin_1, end_1) {
-                let parts = begin_1.op_deref();
-                let str_val = &raw const (*parts).__base_.base___tuple_leaf_0_const_i8_ptr_0.__value_;
-                let str_size = &raw const (*parts).__base_.base___tuple_leaf_1_usize_0.__value_;
-                let enum_val = &raw const (*parts).__base_.base___tuple_leaf_2_base64_options_0.__value_;
-                if *str_size == length && CompareCharsEqual_u8_i8(option_string_to_compare, *str_val, *str_size) {
-                    return v8_Just_T_140_d378b::<base64_options>(*enum_val);
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut option_content = rt::room!(FlatContent);
+        String::get_flat_content(&raw mut option_content, option_string.arrow().arrow().arrow(), &raw const no_gc);
+        if FlatContent::is_one_byte(&raw const option_content) {
+            let option_string_to_compare = FlatContent::to_one_byte_vector(&raw const option_content).data();
+            let length = FlatContent::to_one_byte_vector(&raw const option_content).size();
+            let mut begin = VectorStrTupleAllocatorUsize::begin_const(allowed_options);
+            let end = VectorStrTupleAllocatorUsize::end_const(allowed_options);
+            while !eq_wrap_iter_wrap_iter::<TupleUsizeStr>(begin, end) {
+                let parts = begin.deref();
+                let str_val = &raw const (*parts).__base.base___tuple_leaf.__value;
+                let str_size = &raw const (*parts).__base.base___tuple_leaf_.__value;
+                let enum_val = &raw const (*parts).__base.base___tuple_leaf__.__value;
+                if *str_size == length && compare_chars_equal_i8::<u8>(option_string_to_compare, *str_val, *str_size) {
+                    return just::<usize>(*enum_val);
                 }
-                __wrap_iter::<*const tuple_const_i8_ptr_601b>::__Cr_op_inc_9f5ff(&raw mut begin_1);
+                __wrap_iter::<*const TupleUsizeStr>::inc(&raw mut begin);
             }
         } else {
-            let option_string_to_compare = String__FlatContent::ToUC16Vector(&raw const option_content).data();
-            let length = String__FlatContent::ToUC16Vector(&raw const option_content).size();
-            let mut begin_2 = vector_c426::begin_const(allowed_options);
-            let end_2 = vector_c426::end_const(allowed_options);
-            while !__Cr_op_eq_T_T_1f82b::<tuple_const_i8_ptr_601b>(begin_2, end_2) {
-                let parts_2 = begin_2.op_deref();
-                let str_val = &raw const (*parts_2).__base_.base___tuple_leaf_0_const_i8_ptr_0.__value_;
-                let str_size = &raw const (*parts_2).__base_.base___tuple_leaf_1_usize_0.__value_;
-                let enum_val = &raw const (*parts_2).__base_.base___tuple_leaf_2_base64_options_0.__value_;
-                if *str_size == length && CompareCharsEqual_u16_i8(option_string_to_compare, *str_val, *str_size) {
-                    return v8_Just_T_140_d378b::<base64_options>(*enum_val);
+            let option_string_to_compare = FlatContent::to_uc16_vector(&raw const option_content).data();
+            let length = FlatContent::to_uc16_vector(&raw const option_content).size();
+            let mut begin = VectorStrTupleAllocatorUsize::begin_const(allowed_options);
+            let end = VectorStrTupleAllocatorUsize::end_const(allowed_options);
+            while !eq_wrap_iter_wrap_iter::<TupleUsizeStr>(begin, end) {
+                let parts = begin.deref();
+                let str_val = &raw const (*parts).__base.base___tuple_leaf.__value;
+                let str_size = &raw const (*parts).__base.base___tuple_leaf_.__value;
+                let enum_val = &raw const (*parts).__base.base___tuple_leaf__.__value;
+                if *str_size == length && compare_chars_equal_i8::<u16>(option_string_to_compare, *str_val, *str_size) {
+                    return just::<usize>(*enum_val);
                 }
-                __wrap_iter::<*const tuple_const_i8_ptr_601b>::__Cr_op_inc_9f5ff(&raw mut begin_2);
+                __wrap_iter::<*const TupleUsizeStr>::inc(&raw mut begin);
             }
         }
     }
-    Isolate::Throw(
+    Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error_with_args::<DirectHandle<String>, String>(
                 Isolate::factory(isolate),
-                message_template::kInvalidOption,
+                MessageTemplate::InvalidOption,
                 option_string,
             )
-            .internal_op_deref_const_a21ff()
+            .deref()
             .base
             .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
     );
-    v8_Nothing_135_11e2f()
+    nothing_2()
 }
 
-pub unsafe fn MapOptionToEnum_last_chunk_handling_options(
-    isolate: *mut Isolate,
-    mut option_string: DirectHandle<String_>,
-    allowed_options: *const vector_a11f,
-) -> Maybe<usize> {
-    option_string = String_::Flatten_String__DirectHandle(isolate, option_string, allocation_type::kYoung);
-    {
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let mut option_content = rt::room!(String__FlatContent);
-        String_::GetFlatContent(
-            &raw mut option_content,
-            option_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            &raw const no_gc,
-        );
-        if String__FlatContent::IsOneByte(&raw const option_content) {
-            let option_string_to_compare = String__FlatContent::ToOneByteVector(&raw const option_content).data();
-            let length = String__FlatContent::ToOneByteVector(&raw const option_content).size();
-            let mut begin_1 = vector_a11f::begin_const(allowed_options);
-            let end_1 = vector_a11f::end_const(allowed_options);
-            while !__Cr_op_eq_T_T_1f82b::<tuple_const_i8_ptr_0dbc>(begin_1, end_1) {
-                let parts = begin_1.op_deref();
-                let str_val = &raw const (*parts).__base_.base___tuple_leaf_0_const_i8_ptr_0.__value_;
-                let str_size = &raw const (*parts).__base_.base___tuple_leaf_1_usize_0.__value_;
-                let enum_val = &raw const (*parts).__base_.base___tuple_leaf_2_last_chunk_handling_options_0.__value_;
-                if *str_size == length && CompareCharsEqual_u8_i8(option_string_to_compare, *str_val, *str_size) {
-                    return v8_Just_T_140_d378b::<last_chunk_handling_options>(*enum_val);
-                }
-                __wrap_iter::<*const tuple_const_i8_ptr_0dbc>::__Cr_op_inc_9f5ff(&raw mut begin_1);
-            }
-        } else {
-            let option_string_to_compare = String__FlatContent::ToUC16Vector(&raw const option_content).data();
-            let length = String__FlatContent::ToUC16Vector(&raw const option_content).size();
-            let mut begin_2 = vector_a11f::begin_const(allowed_options);
-            let end_2 = vector_a11f::end_const(allowed_options);
-            while !__Cr_op_eq_T_T_1f82b::<tuple_const_i8_ptr_0dbc>(begin_2, end_2) {
-                let parts_2 = begin_2.op_deref();
-                let str_val = &raw const (*parts_2).__base_.base___tuple_leaf_0_const_i8_ptr_0.__value_;
-                let str_size = &raw const (*parts_2).__base_.base___tuple_leaf_1_usize_0.__value_;
-                let enum_val = &raw const (*parts_2).__base_.base___tuple_leaf_2_last_chunk_handling_options_0.__value_;
-                if *str_size == length && CompareCharsEqual_u16_i8(option_string_to_compare, *str_val, *str_size) {
-                    return v8_Just_T_140_d378b::<last_chunk_handling_options>(*enum_val);
-                }
-                __wrap_iter::<*const tuple_const_i8_ptr_0dbc>::__Cr_op_inc_9f5ff(&raw mut begin_2);
-            }
-        }
-    }
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                Isolate::factory(isolate),
-                message_template::kInvalidOption,
-                option_string,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    v8_Nothing_135_11e2f()
-}
-
-pub unsafe fn HandleOptionsBag(isolate: *mut Isolate, options: DirectHandle<Object>) -> Maybe_ce25 {
+pub unsafe fn handle_options_bag(isolate: *mut Isolate, options: DirectHandle<Object>) -> MaybeBase64Options {
     let mut alphabet: base64_options = 0;
     let mut last_chunk_handling: last_chunk_handling_options = 0;
     // 1. Let alphabet be ? Get(opts, "alphabet").
     let mut opt_alphabet = DirectHandle::<Object>::new();
-    if !JSObject::ReadFromOptionsBag(
+    if !JSObject::read_from_options_bag(
         options,
-        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_alphabet_string_11d1e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        ),
+        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::alphabet_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
         isolate,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut opt_alphabet)
+    .to(&raw mut opt_alphabet)
     {
-        return Nothing_3cc5();
+        return nothing::<pair<usize, usize>>();
     }
     // 2. If alphabet is undefined, set alphabet to "base64".
-    if IsUndefined(opt_alphabet.internal_op_deref_const_1a7e3()) {
-        alphabet = base64_default;
-    } else if !IsString(opt_alphabet.internal_op_deref_const_1a7e3()) {
-        Isolate::Throw(
+    if is_undefined_object(opt_alphabet.deref_object()) {
+        alphabet = BASE64_DEFAULT;
+    } else if !is_string(opt_alphabet.deref_object()) {
+        Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_object(
                     Isolate::factory(isolate),
-                    message_template::kInvalidOption,
+                    MessageTemplate::InvalidOption,
                     opt_alphabet,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Nothing_3cc5();
+        return nothing::<pair<usize, usize>>();
     } else {
         // 3. If alphabet is neither "base64" nor "base64url", throw a TypeError
         //    exception.
-        let alphabet_string =
-            internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(opt_alphabet, SourceLocation::CurrentIfDebug());
+        let alphabet_string = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(opt_alphabet);
         if {
-            rt::temp!(t_1, vector_c426);
-            SimdutfBase64OptionsVector(t_1.p());
-            !Maybe::<usize>::v8_To_T_const_78c1d(
-                &MapOptionToEnum_base64_options(isolate, alphabet_string, t_1.live()),
-                &raw mut alphabet,
-            )
+            rt::temp!(t, VectorStrTupleAllocatorUsize);
+            simdutf_base64_options_vector(t.p());
+            !Maybe::<usize>::to(&map_option_to_enum(isolate, alphabet_string, t.live()), &raw mut alphabet)
         } {
-            return Nothing_3cc5();
+            return nothing::<pair<usize, usize>>();
         }
     }
     // 4. Let lastChunkHandling be ? Get(opts, "lastChunkHandling").
     let mut opt_last_chunk_handling = DirectHandle::<Object>::new();
-    if !JSObject::ReadFromOptionsBag(
+    if !JSObject::read_from_options_bag(
         options,
-        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_last_chunk_handling_string_cb7a6(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        ),
+        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::last_chunk_handling_string::<
+            Isolate,
+        >(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        )),
         isolate,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut opt_last_chunk_handling)
+    .to(&raw mut opt_last_chunk_handling)
     {
-        return Nothing_3cc5();
+        return nothing::<pair<usize, usize>>();
     }
     // 5. If lastChunkHandling is undefined, set lastChunkHandling to "loose".
-    if IsUndefined(opt_last_chunk_handling.internal_op_deref_const_1a7e3()) {
-        last_chunk_handling = loose;
-    } else if !IsString(opt_last_chunk_handling.internal_op_deref_const_1a7e3()) {
-        Isolate::Throw(
+    if is_undefined_object(opt_last_chunk_handling.deref_object()) {
+        last_chunk_handling = LOOSE;
+    } else if !is_string(opt_last_chunk_handling.deref_object()) {
+        Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_object(
                     Isolate::factory(isolate),
-                    message_template::kInvalidOption,
+                    MessageTemplate::InvalidOption,
                     opt_last_chunk_handling,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return Nothing_3cc5();
+        return nothing::<pair<usize, usize>>();
     } else {
         // 6. If lastChunkHandling is not one of "loose", "strict", or
-        //     "stop-before-partial", throw a TypeError exception.
-        let last_chunk_handling_string = internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(
-            opt_last_chunk_handling,
-            SourceLocation::CurrentIfDebug(),
-        );
+        //     "stop-before-partial", throw a type_error exception.
+        let last_chunk_handling_string =
+            cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(opt_last_chunk_handling);
         if {
-            rt::temp!(t_2, vector_a11f);
-            SimdutfLastChunkHandlingOptionsVector(t_2.p());
-            !Maybe::<usize>::v8_To_T_const_78c1d(
-                &MapOptionToEnum_last_chunk_handling_options(isolate, last_chunk_handling_string, t_2.live()),
+            rt::temp!(t, VectorStrTupleAllocatorUsize);
+            simdutf_last_chunk_handling_options_vector(t.p());
+            !Maybe::<usize>::to(
+                &map_option_to_enum(isolate, last_chunk_handling_string, t.live()),
                 &raw mut last_chunk_handling,
             )
         } {
-            return Nothing_3cc5();
+            return nothing::<pair<usize, usize>>();
         }
     }
-    v8_Just_T_148_b0ff5::<pair<usize, usize>>(
-        __Cr_make_pair_T_T_525_9be21::<base64_options, last_chunk_handling_options>(alphabet, last_chunk_handling),
-    )
+    just_move::<pair<usize, usize>>(make_pair::<base64_options, last_chunk_handling_options>(
+        alphabet,
+        last_chunk_handling,
+    ))
 }
 
-pub unsafe fn ToMessageTemplate(error: error_code) -> MessageTemplate {
+pub unsafe fn to_message_template(error: error_code) -> MessageTemplate {
     match error {
-        INVALID_BASE64_CHARACTER => message_template::kInvalidBase64Character,
-        BASE64_INPUT_REMAINDER => message_template::kBase64InputRemainder,
-        BASE64_EXTRA_BITS => message_template::kBase64ExtraBits,
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        INVALID_BASE64_CHARACTER => MessageTemplate::InvalidBase64Character,
+        BASE64_INPUT_REMAINDER => MessageTemplate::Base64InputRemainder,
+        BASE64_EXTRA_BITS => MessageTemplate::Base64ExtraBits,
+        _ => unreachable!(),
     }
 }
 
-pub unsafe fn ArrayBufferFromBase64_const_i8_ptr(
+pub unsafe fn array_buffer_from_base64_str(
     input_vector: *const i8,
     input_length: usize,
     alphabet: base64_options,
     last_chunk_handling: last_chunk_handling_options,
     simd_result: *mut result,
     output_length: *mut usize,
-) -> unique_ptr_i8_array {
+) -> UniquePtrI8Array {
     *output_length = maximal_binary_length_from_base64(input_vector, input_length);
-    let mut output = make_unique_usize::<i8>(*output_length);
+    let mut output = make_unique_with_n::<i8>(*output_length);
     let _output = rt::guard(&raw mut output);
     *simd_result = base64_to_binary_safe(
         input_vector,
@@ -1075,18 +870,18 @@ pub unsafe fn ArrayBufferFromBase64_const_i8_ptr(
     output
 }
 
-pub unsafe fn ArrayBufferFromBase64_const_u16_ptr(
+pub unsafe fn array_buffer_from_base64_u16(
     input_vector: *const u16,
     input_length: usize,
     alphabet: base64_options,
     last_chunk_handling: last_chunk_handling_options,
     simd_result: *mut result,
     output_length: *mut usize,
-) -> unique_ptr_i8_array {
-    *output_length = maximal_binary_length_from_base64_u16_ptr(input_vector, input_length);
-    let mut output = make_unique_usize::<i8>(*output_length);
+) -> UniquePtrI8Array {
+    *output_length = maximal_binary_length_from_base64_u16(input_vector, input_length);
+    let mut output = make_unique_with_n::<i8>(*output_length);
     let _output = rt::guard(&raw mut output);
-    *simd_result = base64_to_binary_safe_u16_ptr(
+    *simd_result = base64_to_binary_safe_u16(
         input_vector,
         input_length,
         output.get(),
@@ -1099,7 +894,7 @@ pub unsafe fn ArrayBufferFromBase64_const_u16_ptr(
     output
 }
 
-pub unsafe fn ArrayBufferSetFromBase64_const_i8_ptr(
+pub unsafe fn array_buffer_set_from_base64_str(
     input_vector: *const i8,
     input_length: usize,
     array_length: usize,
@@ -1109,16 +904,13 @@ pub unsafe fn ArrayBufferSetFromBase64_const_i8_ptr(
     output_length: *mut usize,
 ) -> result {
     *output_length = array_length;
-    let simd_result: result = if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_shared(
-        JSArrayBufferView::buffer(
-            typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-        )
-        .op_arrow(),
+    let simd_result: result = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+        JSArrayBufferView::buffer(typed_array.arrow().arrow().arrow() as *const JSArrayBufferView).arrow(),
     )) {
         atomic_base64_to_binary_safe(
             input_vector,
             input_length,
-            JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i8,
+            JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as *mut i8,
             output_length,
             alphabet,
             last_chunk_handling,
@@ -1128,7 +920,7 @@ pub unsafe fn ArrayBufferSetFromBase64_const_i8_ptr(
         base64_to_binary_safe(
             input_vector,
             input_length,
-            JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i8,
+            JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as *mut i8,
             output_length,
             alphabet,
             last_chunk_handling,
@@ -1138,7 +930,7 @@ pub unsafe fn ArrayBufferSetFromBase64_const_i8_ptr(
     simd_result
 }
 
-pub unsafe fn ArrayBufferSetFromBase64_const_u16_ptr(
+pub unsafe fn array_buffer_set_from_base64_u16(
     input_vector: *const u16,
     input_length: usize,
     array_length: usize,
@@ -1148,26 +940,23 @@ pub unsafe fn ArrayBufferSetFromBase64_const_u16_ptr(
     output_length: *mut usize,
 ) -> result {
     *output_length = array_length;
-    let simd_result: result = if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_shared(
-        JSArrayBufferView::buffer(
-            typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-        )
-        .op_arrow(),
+    let simd_result: result = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+        JSArrayBufferView::buffer(typed_array.arrow().arrow().arrow() as *const JSArrayBufferView).arrow(),
     )) {
-        atomic_base64_to_binary_safe_u16_ptr(
+        atomic_base64_to_binary_safe_u16(
             input_vector,
             input_length,
-            JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i8,
+            JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as *mut i8,
             output_length,
             alphabet,
             last_chunk_handling,
             /* decode_up_to_bad_char */ true,
         )
     } else {
-        base64_to_binary_safe_u16_ptr(
+        base64_to_binary_safe_u16(
             input_vector,
             input_length,
-            JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i8,
+            JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as *mut i8,
             output_length,
             alphabet,
             last_chunk_handling,
@@ -1178,73 +967,48 @@ pub unsafe fn ArrayBufferSetFromBase64_const_u16_ptr(
 }
 
 /// https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.frombase64
-pub unsafe fn Builtin_Impl_Uint8ArrayFromBase64(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_uint8_array_from_base64(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kUint8ArrayToFromBase64AndHex);
+    Isolate::count_usage(isolate, UseCounterFeature::Uint8ArrayToFromBase64AndHex);
     // 1. If string is not a String, throw a TypeError exception.
-    let input = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    if !IsString(input.internal_op_deref_const_1a7e3()) {
-        return Isolate::Throw(
-            isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                    Isolate::factory(isolate),
-                    message_template::kArgumentIsNonString,
-                    FactoryBase::<Factory>::internal_input_string_e9aa9(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                )
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
+    let input = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    if !is_string(input.deref_object()) {
+        throw_new_error_return_failure!(isolate);
     }
-    let input_string = String_::Flatten_String__DirectHandle(
+    let input_string = String::flatten_isolate_string_direct_handle(
         isolate,
-        internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(input, SourceLocation::CurrentIfDebug()),
-        allocation_type::kYoung,
+        cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(input),
+        AllocationType::Young,
     );
     // 2. Let opts be ? GetOptionsObject(options).
-    let input_options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
+    let input_options = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2));
     let mut options = DirectHandle::<Object>::new();
-    if !GetOptionsObject(isolate, input_options, Builtin_Impl_Uint8ArrayFromBase64_method_name.p() as *const i8)
-        .internal_To_T_const_289_76f8d::<Object>(&raw mut options)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    // Steps 3-8 handled in HandleOptionsBag
-    let mut options_pair = pair::<usize, usize>::__Cr_new_134_cc165();
-    if !Maybe_ce25::To_pair_base64_options_1346_ptr(&HandleOptionsBag(isolate, options), &raw mut options_pair) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+    assign_return_failure_on_exception_3!(
+        &raw mut options,
+        get_options_object(isolate, input_options, METHOD_NAME.p() as *const i8),
+        isolate
+    );
+    // Steps 3-8 handled in handle_options_bag
+    let mut options_pair = pair::<usize, usize>::new_check_pair_construction_2();
+    if !MaybeBase64Options::to_ptr(&handle_options_bag(isolate, options), &raw mut options_pair) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // 9. Let result be ? FromBase64(string, alphabet, lastChunkHandling).
     let mut output_length: usize = 0;
     let mut simd_result = result::new();
     let mut buffer = DirectHandle::<JSArrayBuffer>::new();
-    let mut output = unique_ptr_i8_array::__Cr_new_435_2f58f();
-    let _output = rt::guard(&raw mut output);
+    rt::scoped!(UniquePtrI8Array, output = UniquePtrI8Array::new());
     let input_length: usize;
     {
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let mut input_content = rt::room!(String__FlatContent);
-        String_::GetFlatContent(
-            &raw mut input_content,
-            input_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            &raw const no_gc,
-        );
-        if String__FlatContent::IsOneByte(&raw const input_content) {
-            let input_vector = String__FlatContent::ToOneByteVector(&raw const input_content).data();
-            input_length = String__FlatContent::ToOneByteVector(&raw const input_content).size();
-            unique_ptr_i8_array::__Cr_op_assign_T_2ad63(
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut input_content = rt::room!(FlatContent);
+        String::get_flat_content(&raw mut input_content, input_string.arrow().arrow().arrow(), &raw const no_gc);
+        if FlatContent::is_one_byte(&raw const input_content) {
+            let input_vector = FlatContent::to_one_byte_vector(&raw const input_content).data();
+            input_length = FlatContent::to_one_byte_vector(&raw const input_content).size();
+            UniquePtrI8Array::assign_move(
                 &raw mut output,
-                &mut rt::scoped(ArrayBufferFromBase64_const_i8_ptr(
+                &mut rt::scoped(array_buffer_from_base64_str(
                     input_vector as *const i8,
                     input_length,
                     options_pair.first,
@@ -1255,11 +1019,11 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromBase64(args: BuiltinArguments, isolate:
                 .0,
             );
         } else {
-            let input_vector = String__FlatContent::ToUC16Vector(&raw const input_content).data();
-            input_length = String__FlatContent::ToUC16Vector(&raw const input_content).size();
-            unique_ptr_i8_array::__Cr_op_assign_T_2ad63(
+            let input_vector = FlatContent::to_uc16_vector(&raw const input_content).data();
+            input_length = FlatContent::to_uc16_vector(&raw const input_content).size();
+            UniquePtrI8Array::assign_move(
                 &raw mut output,
-                &mut rt::scoped(ArrayBufferFromBase64_const_u16_ptr(
+                &mut rt::scoped(array_buffer_from_base64_u16(
                     input_vector,
                     input_length,
                     options_pair.first,
@@ -1272,26 +1036,26 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromBase64(args: BuiltinArguments, isolate:
         }
     }
     let result_buffer =
-        MaybeDirectHandle::<JSArrayBuffer>::internal_new_T_271_1b3f5(Factory::NewJSArrayBufferAndBackingStore(
+        MaybeDirectHandle::<JSArrayBuffer>::from_maybe_handle(Factory::new_js_array_buffer_and_backing_store(
             Isolate::factory(isolate),
             output_length,
-            StrongAlias::<InitializedFlagTag, bool>::base_new_T_68e01(false),
-            allocation_type::kYoung,
+            StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+            AllocationType::Young,
         ));
-    if !result_buffer.internal_ToHandle_T_const_282_87837(&raw mut buffer) {
-        return Isolate::Throw(
+    if !result_buffer.to_handle(&raw mut buffer) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_range_error_with_args_string(
                     Isolate::factory(isolate),
-                    message_template::kOutOfMemory,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::OutOfMemory,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        Builtin_Impl_Uint8ArrayFromBase64_method_name.p() as *const i8,
-                        allocation_type::kYoung,
+                        METHOD_NAME.p() as *const i8,
+                        AllocationType::Young,
                     ),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -1300,18 +1064,18 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromBase64(args: BuiltinArguments, isolate:
         );
     }
     rt::memcpy(
-        JSArrayBuffer::backing_store(buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        JSArrayBuffer::backing_store(buffer.arrow().arrow().arrow()),
         output.get() as *const rt::c_void,
         output_length,
     );
     // 10. If result.[[Error]] is not none, then
     //    a. Throw result.[[Error]].
     if simd_result.error != SUCCESS {
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewSyntaxError(Isolate::factory(isolate), ToMessageTemplate(simd_result.error))
-                    .internal_op_deref_const_a21ff()
+            TaggedObject::from_tagged_impl(
+                Factory::new_syntax_error(Isolate::factory(isolate), to_message_template(simd_result.error))
+                    .deref()
                     .base
                     .base,
             ),
@@ -1326,65 +1090,62 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromBase64(args: BuiltinArguments, isolate:
     //     ta.[[ViewedArrayBuffer]].[[ArrayBufferData]] to the value at the
     //     corresponding index of result.[[Bytes]].
     // 14. Return ta.
-    let result_typed_array = DirectHandle::<JSTypedArray>::internal_new_T_674_f08ef(Factory::NewJSTypedArray(
+    let result_typed_array = DirectHandle::<JSTypedArray>::from_handle(Factory::new_js_typed_array(
         Isolate::factory(isolate),
-        kExternalUint8Array,
+        EXTERNAL_UINT8_ARRAY,
         buffer,
         0,
         output_length,
         false,
     ));
-    Tagged_Object::new_TaggedImpl_1_usize(result_typed_array.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(result_typed_array.deref().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn Uint8ArrayFromBase64(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.frombase64
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_Uint8ArrayFromBase64(args, isolate).base.ptr()
+        builtin_impl_uint8_array_from_base64(args, isolate).base.ptr()
     }
 }
 
-pub static Builtin_Impl_Uint8ArrayFromBase64_method_name: rt::Const<[i8; 22]> =
-    rt::Const::new(rt::chars(b"Uint8Array.fromBase64"));
+pub static METHOD_NAME: rt::Const<[i8; 22]> = rt::Const::new(rt::chars(b"Uint8Array.fromBase64"));
 
 /// https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.prototype.setfrombase64
-pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(
+pub unsafe fn builtin_impl_uint8_array_prototype_set_from_base64(
     args: BuiltinArguments,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kUint8ArrayToFromBase64AndHex);
+    Isolate::count_usage(isolate, UseCounterFeature::Uint8ArrayToFromBase64AndHex);
     // 1. Let into be the this value.
     // 2. Perform ? ValidateUint8Array(into, write).
     let mut uint8array = DirectHandle::<JSTypedArray>::new();
-    if !JSTypedArray::Validate(
-        isolate,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
-        Builtin_Impl_Uint8ArrayPrototypeSetFromBase64_method_name.p() as *const i8,
-        typed_array_access_mode::kWrite,
-    )
-    .internal_To_T_const_289_0bbc7(&raw mut uint8array)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    if !IsUint8JSTypedArray_Tagged_HeapObject(uint8array.internal_op_deref_const_6bcd5().base) {
-        return Isolate::Throw(
+    assign_return_failure_on_exception!(
+        &raw mut uint8array,
+        JSTypedArray::validate(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_12479::<String_, JSTypedArray>(
+            DirectHandle::<Object>::from_handle_js_any(args.receiver()),
+            BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_SET_FROM_BASE64_METHOD_NAME.p() as *const i8,
+            TypedArrayAccessMode::Write
+        ),
+        isolate
+    );
+    if !is_uint8_js_typed_array_heap_object(uint8array.deref().base) {
+        return Isolate::throw(
+            isolate,
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_and_args_string::<DirectHandle<JSTypedArray>, JSTypedArray>(
                     Isolate::factory(isolate),
-                    message_template::kIncompatibleMethodReceiver,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::IncompatibleMethodReceiver,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        Builtin_Impl_Uint8ArrayPrototypeSetFromBase64_method_name.p() as *const i8,
-                        allocation_type::kYoung,
+                        BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_SET_FROM_BASE64_METHOD_NAME.p() as *const i8,
+                        AllocationType::Young,
                     ),
                     uint8array,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -1393,79 +1154,54 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(
         );
     }
     // 3. If string is not a String, throw a TypeError exception.
-    let input = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    if !IsString(input.internal_op_deref_const_1a7e3()) {
-        return Isolate::Throw(
-            isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                    Isolate::factory(isolate),
-                    message_template::kArgumentIsNonString,
-                    FactoryBase::<Factory>::internal_input_string_e9aa9(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                )
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
+    let input = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    if !is_string(input.deref_object()) {
+        throw_new_error_return_failure!(isolate);
     }
-    let input_string = String_::Flatten_String__DirectHandle(
+    let input_string = String::flatten_isolate_string_direct_handle(
         isolate,
-        internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(input, SourceLocation::CurrentIfDebug()),
-        allocation_type::kYoung,
+        cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(input),
+        AllocationType::Young,
     );
     // 4. Let opts be ? GetOptionsObject(options).
-    let input_options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
+    let input_options = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2));
     let mut options = DirectHandle::<Object>::new();
-    if !GetOptionsObject(
-        isolate,
-        input_options,
-        Builtin_Impl_Uint8ArrayPrototypeSetFromBase64_method_name.p() as *const i8,
-    )
-    .internal_To_T_const_289_76f8d::<Object>(&raw mut options)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    // Steps 5-10 handled in HandleOptionsBag
-    let mut options_pair = pair::<usize, usize>::__Cr_new_134_cc165();
-    if !Maybe_ce25::To_pair_base64_options_1346_ptr(&HandleOptionsBag(isolate, options), &raw mut options_pair) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+    assign_return_failure_on_exception_3!(
+        &raw mut options,
+        get_options_object(
+            isolate,
+            input_options,
+            BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_SET_FROM_BASE64_METHOD_NAME.p() as *const i8
+        ),
+        isolate
+    );
+    // Steps 5-10 handled in handle_options_bag
+    let mut options_pair = pair::<usize, usize>::new_check_pair_construction_2();
+    if !MaybeBase64Options::to_ptr(&handle_options_bag(isolate, options), &raw mut options_pair) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // 11. Let taRecord be MakeTypedArrayWithBufferWitnessRecord(into, seq-cst).
     // 12. If IsTypedArrayOutOfBounds(taRecord) is true, throw a TypeError
     //     exception.
     // 13. Let byteLength be TypedArrayLength(taRecord).
     let mut out_of_bounds = false;
-    let array_length = JSTypedArray::GetLengthOrOutOfBounds(
-        uint8array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        &raw mut out_of_bounds,
-    );
-    if out_of_bounds
-        || JSArrayBufferView::WasDetached(
-            uint8array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-        )
+    let array_length =
+        JSTypedArray::get_length_or_out_of_bounds(uint8array.arrow().arrow().arrow(), &raw mut out_of_bounds);
+    if out_of_bounds || JSArrayBufferView::was_detached(uint8array.arrow().arrow().arrow() as *const JSArrayBufferView)
     {
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_string(
                     Isolate::factory(isolate),
-                    message_template::kTypedArrayValidateErrorOperation,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::TypedArrayValidateErrorOperation,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        Builtin_Impl_Uint8ArrayPrototypeSetFromBase64_method_name.p() as *const i8,
-                        allocation_type::kYoung,
+                        BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_SET_FROM_BASE64_METHOD_NAME.p() as *const i8,
+                        AllocationType::Young,
                     ),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -1476,13 +1212,13 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(
     // If the receiver has length of 0, we should return early
     // with 0 bytes read and 0 bytes write.
     if array_length == 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewJSUint8ArraySetFromResult(
+        return TaggedObject::from_tagged_impl(
+            Factory::new_js_uint8_array_set_from_result(
                 Isolate::factory(isolate),
-                DirectHandle_Number::internal_new_T_674_84c5b::<Smi>(handle_Smi(Smi::zero(), isolate)),
-                DirectHandle_Number::internal_new_T_674_84c5b::<Smi>(handle_Smi(Smi::zero(), isolate)),
+                DirectHandleHeapNumber::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
+                DirectHandleHeapNumber::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
             )
-            .internal_op_deref_const_6bcd5()
+            .deref()
             .base
             .base,
         );
@@ -1497,17 +1233,13 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(
     let input_length: usize;
     let simd_result: result;
     {
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let mut input_content = rt::room!(String__FlatContent);
-        String_::GetFlatContent(
-            &raw mut input_content,
-            input_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            &raw const no_gc,
-        );
-        if String__FlatContent::IsOneByte(&raw const input_content) {
-            let input_vector = String__FlatContent::ToOneByteVector(&raw const input_content).data();
-            input_length = String__FlatContent::ToOneByteVector(&raw const input_content).size();
-            simd_result = ArrayBufferSetFromBase64_const_i8_ptr(
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut input_content = rt::room!(FlatContent);
+        String::get_flat_content(&raw mut input_content, input_string.arrow().arrow().arrow(), &raw const no_gc);
+        if FlatContent::is_one_byte(&raw const input_content) {
+            let input_vector = FlatContent::to_one_byte_vector(&raw const input_content).data();
+            input_length = FlatContent::to_one_byte_vector(&raw const input_content).size();
+            simd_result = array_buffer_set_from_base64_str(
                 input_vector as *const i8,
                 input_length,
                 array_length,
@@ -1517,9 +1249,9 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(
                 &raw mut output_length,
             );
         } else {
-            let input_vector = String__FlatContent::ToUC16Vector(&raw const input_content).data();
-            input_length = String__FlatContent::ToUC16Vector(&raw const input_content).size();
-            simd_result = ArrayBufferSetFromBase64_const_u16_ptr(
+            let input_vector = FlatContent::to_uc16_vector(&raw const input_content).data();
+            input_length = FlatContent::to_uc16_vector(&raw const input_content).size();
+            simd_result = array_buffer_set_from_base64_u16(
                 input_vector,
                 input_length,
                 array_length,
@@ -1532,7 +1264,7 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(
     }
     // 18. Assert: written ≤ byteLength.
     // 19. Perform SetUint8ArrayBytes(into, bytes).
-    // already done in ArrayBufferSetFromBase64.
+    // already done in array_buffer_set_from_base64.
 
     // 20. If result.[[Error]] is not none, then
     //    a. Throw result.[[Error]].
@@ -1540,11 +1272,11 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(
     // case, the result has written in typed array to the available length and
     // we should not throw here.
     if simd_result.error != SUCCESS && simd_result.error != OUTPUT_BUFFER_TOO_SMALL {
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewSyntaxError(Isolate::factory(isolate), ToMessageTemplate(simd_result.error))
-                    .internal_op_deref_const_a21ff()
+            TaggedObject::from_tagged_impl(
+                Factory::new_syntax_error(Isolate::factory(isolate), to_message_template(simd_result.error))
+                    .deref()
                     .base
                     .base,
             ),
@@ -1558,19 +1290,19 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(
     // 23. Perform ! CreateDataPropertyOrThrow(resultObject, "written",
     //     𝔽(written)).
     // 24. Return resultObject.
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewJSUint8ArraySetFromResult(
+    TaggedObject::from_tagged_impl(
+        Factory::new_js_uint8_array_set_from_result(
             Isolate::factory(isolate),
-            FactoryBase::<Factory>::NewNumberFromSize_0(
+            FactoryBase::<Factory>::new_number_from_size(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 simd_result.count,
             ),
-            FactoryBase::<Factory>::NewNumberFromSize_0(
+            FactoryBase::<Factory>::new_number_from_size(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 output_length,
             ),
         )
-        .internal_op_deref_const_6bcd5()
+        .deref()
         .base
         .base,
     )
@@ -1584,34 +1316,37 @@ impl CppBuiltin {
     ) -> usize {
         // https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.prototype.setfrombase64
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_Uint8ArrayPrototypeSetFromBase64(args, isolate).base.ptr()
+        builtin_impl_uint8_array_prototype_set_from_base64(args, isolate).base.ptr()
     }
 }
 
-pub static Builtin_Impl_Uint8ArrayPrototypeSetFromBase64_method_name: rt::Const<[i8; 35]> =
+pub static BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_SET_FROM_BASE64_METHOD_NAME: rt::Const<[i8; 35]> =
     rt::Const::new(rt::chars(b"Uint8Array.prototype.setFromBase64"));
 
 /// https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.prototype.tobase64
-pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToBase64(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_uint8_array_prototype_to_base64(
+    args: BuiltinArguments,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kUint8ArrayToFromBase64AndHex);
+    Isolate::count_usage(isolate, UseCounterFeature::Uint8ArrayToFromBase64AndHex);
     // 1. Let O be the this value.
     // 2. Perform ? ValidateUint8Array(O).
-    if !IsUint8JSTypedArray(args.receiver().internal_op_deref_const_fd519().base) {
-        return Isolate::Throw(
+    if !is_uint8_js_typed_array(args.receiver().deref_3().base) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_and_args_js_any(
                     Isolate::factory(isolate),
-                    message_template::kIncompatibleMethodReceiver,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::IncompatibleMethodReceiver,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        Builtin_Impl_Uint8ArrayPrototypeToBase64_method_name.p() as *const i8,
-                        allocation_type::kYoung,
+                        BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_TO_BASE64_METHOD_NAME.p() as *const i8,
+                        AllocationType::Young,
                     ),
                     args.receiver(),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -1619,51 +1354,51 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToBase64(args: BuiltinArguments, i
             false,
         );
     }
-    let uint8array = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, Uint8JSTypedArray>(
-        args.receiver(),
-        SourceLocation::CurrentIfDebug(),
-    );
-    // 3. Let opts be ? GetOptionsObject(options).
-    let input_options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let mut options = DirectHandle::<Object>::new();
-    if !GetOptionsObject(isolate, input_options, Builtin_Impl_Uint8ArrayPrototypeToBase64_method_name.p() as *const i8)
-        .internal_To_T_const_289_76f8d::<Object>(&raw mut options)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
+    let uint8array =
+        cast::<Handle<UnionHeapNumberBigInt>, Handle<Uint8JSTypedArray>, Uint8JSTypedArray, UnionHeapNumberBigInt>(
+            args.receiver(),
         );
-    }
+    // 3. Let opts be ? GetOptionsObject(options).
+    let input_options = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    let mut options = DirectHandle::<Object>::new();
+    assign_return_failure_on_exception_3!(
+        &raw mut options,
+        get_options_object(
+            isolate,
+            input_options,
+            BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_TO_BASE64_METHOD_NAME.p() as *const i8
+        ),
+        isolate
+    );
     // 4. Let alphabet be ? Get(opts, "alphabet").
     let mut opt_alphabet = DirectHandle::<Object>::new();
-    if !JSObject::ReadFromOptionsBag(
-        options,
-        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_alphabet_string_11d1e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+    assign_return_failure_on_exception!(
+        &raw mut opt_alphabet,
+        JSObject::read_from_options_bag(
+            options,
+            DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::<Factory>::alphabet_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                )
             ),
+            isolate
         ),
-        isolate,
-    )
-    .internal_To_T_const_289_0bbc7(&raw mut opt_alphabet)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
+        isolate
+    );
     // 5. If alphabet is undefined, set alphabet to "base64".
     let mut alphabet: base64_options = 0;
-    if IsUndefined(opt_alphabet.internal_op_deref_const_1a7e3()) {
-        alphabet = base64_default;
-    } else if !IsString(opt_alphabet.internal_op_deref_const_1a7e3()) {
-        return Isolate::Throw(
+    if is_undefined_object(opt_alphabet.deref_object()) {
+        alphabet = BASE64_DEFAULT;
+    } else if !is_string(opt_alphabet.deref_object()) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_object(
                     Isolate::factory(isolate),
-                    message_template::kInvalidOption,
+                    MessageTemplate::InvalidOption,
                     opt_alphabet,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -1673,67 +1408,53 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToBase64(args: BuiltinArguments, i
     } else {
         // 6. If alphabet is neither "base64" nor "base64url", throw a TypeError
         // exception.
-        let alphabet_string =
-            internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(opt_alphabet, SourceLocation::CurrentIfDebug());
+        let alphabet_string = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(opt_alphabet);
         if {
-            rt::temp!(t_1, vector_c426);
-            SimdutfBase64OptionsVector(t_1.p());
-            !Maybe::<usize>::v8_To_T_const_78c1d(
-                &MapOptionToEnum_base64_options(isolate, alphabet_string, t_1.live()),
-                &raw mut alphabet,
-            )
+            rt::temp!(t, VectorStrTupleAllocatorUsize);
+            simdutf_base64_options_vector(t.p());
+            !Maybe::<usize>::to(&map_option_to_enum(isolate, alphabet_string, t.live()), &raw mut alphabet)
         } {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
+            return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
     }
     // 7. Let omitPadding be ToBoolean(? Get(opts, "omitPadding")).
     let mut omit_padding_object = DirectHandle::<Object>::new();
     let mut omit_padding = false;
-    if !JSObject::ReadFromOptionsBag(
-        options,
-        DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+    assign_return_failure_on_exception!(
+        &raw mut omit_padding_object,
+        JSObject::read_from_options_bag(
+            options,
+            DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 c"omitPadding".as_ptr(),
-                allocation_type::kYoung,
-            ),
+                AllocationType::Young
+            )),
+            isolate
         ),
-        isolate,
-    )
-    .internal_To_T_const_289_0bbc7(&raw mut omit_padding_object)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    if Object::BooleanValue::<Isolate>(omit_padding_object.internal_op_deref_const_1a7e3(), isolate) {
+        isolate
+    );
+    if Object::boolean_value::<Isolate>(omit_padding_object.deref_object(), isolate) {
         omit_padding = true;
     }
     let mut out_of_bounds = false;
-    let length = JSTypedArray::GetLengthOrOutOfBounds(
-        uint8array.internal_op_arrow_const_e867b().op_arrow() as *const JSTypedArray,
+    let length = JSTypedArray::get_length_or_out_of_bounds(
+        uint8array.arrow().arrow() as *const JSTypedArray,
         &raw mut out_of_bounds,
     );
-    if out_of_bounds
-        || JSArrayBufferView::WasDetached(
-            uint8array.internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-        )
-    {
-        return Isolate::Throw(
+    if out_of_bounds || JSArrayBufferView::was_detached(uint8array.arrow().arrow() as *const JSArrayBufferView) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_string(
                     Isolate::factory(isolate),
-                    message_template::kTypedArrayValidateErrorOperation,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::TypedArrayValidateErrorOperation,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        Builtin_Impl_Uint8ArrayPrototypeToBase64_method_name.p() as *const i8,
-                        allocation_type::kYoung,
+                        BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_TO_BASE64_METHOD_NAME.p() as *const i8,
+                        AllocationType::Young,
                     ),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -1741,18 +1462,18 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToBase64(args: BuiltinArguments, i
             false,
         );
     }
-    if alphabet == base64_default && omit_padding == true {
-        alphabet = base64_default_no_padding;
-    } else if alphabet == base64_url && omit_padding == false {
-        alphabet = base64_url_with_padding;
+    if alphabet == BASE64_DEFAULT && omit_padding == true {
+        alphabet = BASE64_DEFAULT_NO_PADDING;
+    } else if alphabet == BASE64_URL && omit_padding == false {
+        alphabet = BASE64_URL_WITH_PADDING;
     }
     let output_length = base64_length_from_binary(length, alphabet);
-    if output_length > String_::kMaxLength as usize {
-        return Isolate::Throw(
+    if output_length > String::MAX_LENGTH as usize {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate), message_template::kInvalidStringLength)
-                    .internal_op_deref_const_a21ff()
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::InvalidStringLength)
+                    .deref()
                     .base
                     .base,
             ),
@@ -1761,27 +1482,25 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToBase64(args: BuiltinArguments, i
         );
     }
     if output_length == 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
-                .internal_op_deref_const_a21ff()
+        return TaggedObject::from_tagged_impl(
+            FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+                .deref()
                 .base
                 .base,
         );
     }
     let mut output = DirectHandle::<SeqOneByteString>::new();
-    if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        output_length as u32,
-        allocation_type::kYoung,
-        AllocationHint::new(),
-    )
-    .internal_To_T_const_85_50569(&raw mut output)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+    assign_return_failure_on_exception_2!(
+        &raw mut output,
+        FactoryBase::<Factory>::new_raw_one_byte_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            output_length as u32,
+            AllocationType::Young,
+            AllocationHint::new()
+        ),
+        isolate
+    );
+    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
     // 8. Let toEncode be ? GetUint8ArrayBytes(O).
     // 9. If alphabet is "base64", then
     //    a. Let outAscii be the sequence of code points which results from
@@ -1796,30 +1515,27 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToBase64(args: BuiltinArguments, i
     //    is false.
     // 11. Return CodePointsToString(outAscii).
 
-    let simd_result_size: usize = if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_shared(
-        JSArrayBufferView::buffer(uint8array.internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView)
-            .op_arrow(),
+    let simd_result_size: usize = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+        JSArrayBufferView::buffer(uint8array.arrow().arrow() as *const JSArrayBufferView).arrow(),
     )) {
         atomic_binary_to_base64(
-            JSTypedArray::DataPtr(uint8array.internal_op_arrow_const_e867b().op_arrow() as *mut JSTypedArray)
-                as *const i8,
+            JSTypedArray::data_ptr(uint8array.arrow().arrow() as *mut JSTypedArray) as *const i8,
             length,
-            SeqOneByteString::GetChars(output.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc) as *mut i8,
+            SeqOneByteString::get_chars(output.arrow().arrow().arrow(), no_gc) as *mut i8,
             alphabet,
         )
     } else {
         binary_to_base64(
-            JSTypedArray::DataPtr(uint8array.internal_op_arrow_const_e867b().op_arrow() as *mut JSTypedArray)
-                as *const i8,
+            JSTypedArray::data_ptr(uint8array.arrow().arrow() as *mut JSTypedArray) as *const i8,
             length,
-            SeqOneByteString::GetChars(output.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc) as *mut i8,
+            SeqOneByteString::get_chars(output.arrow().arrow().arrow(), no_gc) as *mut i8,
             alphabet,
         )
     };
     // output_length is the correct length of the output, with padding or
     // without padding, so we do not need to modify the output based on
     // padding here.
-    Tagged_Object::new_TaggedImpl_1_usize(output.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(output.deref().base.base)
 }
 
 impl CppBuiltin {
@@ -1830,55 +1546,39 @@ impl CppBuiltin {
     ) -> usize {
         // https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.prototype.tobase64
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_Uint8ArrayPrototypeToBase64(args, isolate).base.ptr()
+        builtin_impl_uint8_array_prototype_to_base64(args, isolate).base.ptr()
     }
 }
 
-pub static Builtin_Impl_Uint8ArrayPrototypeToBase64_method_name: rt::Const<[i8; 30]> =
+pub static BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_TO_BASE64_METHOD_NAME: rt::Const<[i8; 30]> =
     rt::Const::new(rt::chars(b"Uint8Array.prototype.toBase64"));
 
 /// https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.fromhex
-pub unsafe fn Builtin_Impl_Uint8ArrayFromHex(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_uint8_array_from_hex(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kUint8ArrayToFromBase64AndHex);
+    Isolate::count_usage(isolate, UseCounterFeature::Uint8ArrayToFromBase64AndHex);
     // 1. If string is not a String, throw a TypeError exception.
-    let input = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    if !IsString(input.internal_op_deref_const_1a7e3()) {
-        return Isolate::Throw(
-            isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                    Isolate::factory(isolate),
-                    message_template::kArgumentIsNonString,
-                    FactoryBase::<Factory>::internal_input_string_e9aa9(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                )
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
+    let input = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    if !is_string(input.deref_object()) {
+        throw_new_error_return_failure!(isolate);
     }
-    let input_string = String_::Flatten_String__DirectHandle(
+    let input_string = String::flatten_isolate_string_direct_handle(
         isolate,
-        internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(input, SourceLocation::CurrentIfDebug()),
-        allocation_type::kYoung,
+        cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(input),
+        AllocationType::Young,
     );
     // 2. Let result be FromHex(string).
     // 3. If result.[[Error]] is not none, then
     //  a. Throw result.[[Error]].
     // 4. Let resultLength be the length of result.[[Bytes]].
     let mut buffer = DirectHandle::<JSArrayBuffer>::new();
-    let input_length = String_::length(input_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as usize;
+    let input_length = String::length(input_string.arrow().arrow().arrow()) as usize;
     if input_length % 2 != 0 {
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewSyntaxError(Isolate::factory(isolate), message_template::kInvalidHexString)
-                    .internal_op_deref_const_a21ff()
+            TaggedObject::from_tagged_impl(
+                Factory::new_syntax_error(Isolate::factory(isolate), MessageTemplate::InvalidHexString)
+                    .deref()
                     .base
                     .base,
             ),
@@ -1888,26 +1588,26 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromHex(args: BuiltinArguments, isolate: *m
     }
     let output_length = input_length / 2;
     let result_buffer =
-        MaybeDirectHandle::<JSArrayBuffer>::internal_new_T_271_1b3f5(Factory::NewJSArrayBufferAndBackingStore(
+        MaybeDirectHandle::<JSArrayBuffer>::from_maybe_handle(Factory::new_js_array_buffer_and_backing_store(
             Isolate::factory(isolate),
             output_length,
-            StrongAlias::<InitializedFlagTag, bool>::base_new_T_68e01(false),
-            allocation_type::kYoung,
+            StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+            AllocationType::Young,
         ));
-    if !result_buffer.internal_ToHandle_T_const_282_87837(&raw mut buffer) {
-        return Isolate::Throw(
+    if !result_buffer.to_handle(&raw mut buffer) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_range_error_with_args_string(
                     Isolate::factory(isolate),
-                    message_template::kOutOfMemory,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::OutOfMemory,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        Builtin_Impl_Uint8ArrayFromHex_method_name.p() as *const i8,
-                        allocation_type::kYoung,
+                        BUILTIN_IMPL_UINT8_ARRAY_FROM_HEX_METHOD_NAME.p() as *const i8,
+                        AllocationType::Young,
                     ),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -1916,37 +1616,33 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromHex(args: BuiltinArguments, isolate: *m
         );
     }
     let result: bool = {
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let mut input_content = rt::room!(String__FlatContent);
-        String_::GetFlatContent(
-            &raw mut input_content,
-            input_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            &raw const no_gc,
-        );
-        if String__FlatContent::IsOneByte(&raw const input_content) {
-            let input_vector = String__FlatContent::ToOneByteVector(&raw const input_content);
-            ArrayBufferFromHex_const_u8(
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut input_content = rt::room!(FlatContent);
+        String::get_flat_content(&raw mut input_content, input_string.arrow().arrow().arrow(), &raw const no_gc);
+        if FlatContent::is_one_byte(&raw const input_content) {
+            let input_vector = FlatContent::to_one_byte_vector(&raw const input_content);
+            array_buffer_from_hex_u8(
                 &raw const input_vector,
-                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                JSArrayBuffer::backing_store(buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8,
+                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                JSArrayBuffer::backing_store(buffer.arrow().arrow().arrow()) as *mut u8,
                 output_length,
             )
         } else {
-            let input_vector = String__FlatContent::ToUC16Vector(&raw const input_content);
-            ArrayBufferFromHex_const_u16(
+            let input_vector = FlatContent::to_uc16_vector(&raw const input_content);
+            array_buffer_from_hex_u16(
                 &raw const input_vector,
-                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                JSArrayBuffer::backing_store(buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8,
+                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                JSArrayBuffer::backing_store(buffer.arrow().arrow().arrow()) as *mut u8,
                 output_length,
             )
         }
     };
     if !result {
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewSyntaxError(Isolate::factory(isolate), message_template::kInvalidHexString)
-                    .internal_op_deref_const_a21ff()
+            TaggedObject::from_tagged_impl(
+                Factory::new_syntax_error(Isolate::factory(isolate), MessageTemplate::InvalidHexString)
+                    .deref()
                     .base
                     .base,
             ),
@@ -1960,65 +1656,63 @@ pub unsafe fn Builtin_Impl_Uint8ArrayFromHex(args: BuiltinArguments, isolate: *m
     //  ta.[[ViewedArrayBuffer]].[[ArrayBufferData]] to the value at the
     //  corresponding index of result.[[Bytes]].
     // 7. Return ta.
-    let result_typed_array = DirectHandle::<JSTypedArray>::internal_new_T_674_f08ef(Factory::NewJSTypedArray(
+    let result_typed_array = DirectHandle::<JSTypedArray>::from_handle(Factory::new_js_typed_array(
         Isolate::factory(isolate),
-        kExternalUint8Array,
+        EXTERNAL_UINT8_ARRAY,
         buffer,
         0,
         output_length,
         false,
     ));
-    Tagged_Object::new_TaggedImpl_1_usize(result_typed_array.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(result_typed_array.deref().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn Uint8ArrayFromHex(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.fromhex
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_Uint8ArrayFromHex(args, isolate).base.ptr()
+        builtin_impl_uint8_array_from_hex(args, isolate).base.ptr()
     }
 }
 
-pub static Builtin_Impl_Uint8ArrayFromHex_method_name: rt::Const<[i8; 19]> =
+pub static BUILTIN_IMPL_UINT8_ARRAY_FROM_HEX_METHOD_NAME: rt::Const<[i8; 19]> =
     rt::Const::new(rt::chars(b"Uint8Array.fromHex"));
 
 /// https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.prototype.setfromhex
-pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromHex(
+pub unsafe fn builtin_impl_uint8_array_prototype_set_from_hex(
     args: BuiltinArguments,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kUint8ArrayToFromBase64AndHex);
+    Isolate::count_usage(isolate, UseCounterFeature::Uint8ArrayToFromBase64AndHex);
     // 1. Let into be the this value.
     // 2. Perform ? ValidateUint8Array(into, write).
     let mut uint8array = DirectHandle::<JSTypedArray>::new();
-    if !JSTypedArray::Validate(
-        isolate,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
-        Builtin_Impl_Uint8ArrayPrototypeSetFromHex_method_name.p() as *const i8,
-        typed_array_access_mode::kWrite,
-    )
-    .internal_To_T_const_289_0bbc7(&raw mut uint8array)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    if !IsUint8JSTypedArray_Tagged_HeapObject(uint8array.internal_op_deref_const_6bcd5().base) {
-        return Isolate::Throw(
+    assign_return_failure_on_exception!(
+        &raw mut uint8array,
+        JSTypedArray::validate(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_12479::<String_, JSTypedArray>(
+            DirectHandle::<Object>::from_handle_js_any(args.receiver()),
+            BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_SET_FROM_HEX_METHOD_NAME.p() as *const i8,
+            TypedArrayAccessMode::Write
+        ),
+        isolate
+    );
+    if !is_uint8_js_typed_array_heap_object(uint8array.deref().base) {
+        return Isolate::throw(
+            isolate,
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_and_args_string::<DirectHandle<JSTypedArray>, JSTypedArray>(
                     Isolate::factory(isolate),
-                    message_template::kIncompatibleMethodReceiver,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::IncompatibleMethodReceiver,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        Builtin_Impl_Uint8ArrayPrototypeSetFromHex_method_name.p() as *const i8,
-                        allocation_type::kYoung,
+                        BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_SET_FROM_HEX_METHOD_NAME.p() as *const i8,
+                        AllocationType::Young,
                     ),
                     uint8array,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -2027,58 +1721,37 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromHex(
         );
     }
     // 3. If string is not a String, throw a TypeError exception.
-    let input = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    if !IsString(input.internal_op_deref_const_1a7e3()) {
-        return Isolate::Throw(
-            isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                    Isolate::factory(isolate),
-                    message_template::kArgumentIsNonString,
-                    FactoryBase::<Factory>::internal_input_string_e9aa9(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                )
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
+    let input = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    if !is_string(input.deref_object()) {
+        throw_new_error_return_failure!(isolate);
     }
-    let input_string = String_::Flatten_String__DirectHandle(
+    let input_string = String::flatten_isolate_string_direct_handle(
         isolate,
-        internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(input, SourceLocation::CurrentIfDebug()),
-        allocation_type::kYoung,
+        cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(input),
+        AllocationType::Young,
     );
     // 4. Let taRecord be MakeTypedArrayWithBufferWitnessRecord(into, seq-cst).
     // 5. If IsTypedArrayOutOfBounds(taRecord) is true, throw a TypeError
     // exception.
     // 6. Let byteLength be TypedArrayLength(taRecord).
     let mut out_of_bounds = false;
-    let array_length = JSTypedArray::GetLengthOrOutOfBounds(
-        uint8array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        &raw mut out_of_bounds,
-    );
-    if out_of_bounds
-        || JSArrayBufferView::WasDetached(
-            uint8array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-        )
+    let array_length =
+        JSTypedArray::get_length_or_out_of_bounds(uint8array.arrow().arrow().arrow(), &raw mut out_of_bounds);
+    if out_of_bounds || JSArrayBufferView::was_detached(uint8array.arrow().arrow().arrow() as *const JSArrayBufferView)
     {
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_string(
                     Isolate::factory(isolate),
-                    message_template::kTypedArrayValidateErrorOperation,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::TypedArrayValidateErrorOperation,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        Builtin_Impl_Uint8ArrayPrototypeSetFromHex_method_name.p() as *const i8,
-                        allocation_type::kYoung,
+                        BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_SET_FROM_HEX_METHOD_NAME.p() as *const i8,
+                        AllocationType::Young,
                     ),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -2086,13 +1759,13 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromHex(
             false,
         );
     }
-    let input_length = String_::length(input_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as usize;
+    let input_length = String::length(input_string.arrow().arrow().arrow()) as usize;
     if input_length % 2 != 0 {
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewSyntaxError(Isolate::factory(isolate), message_template::kInvalidHexString)
-                    .internal_op_deref_const_a21ff()
+            TaggedObject::from_tagged_impl(
+                Factory::new_syntax_error(Isolate::factory(isolate), MessageTemplate::InvalidHexString)
+                    .deref()
                     .base
                     .base,
             ),
@@ -2103,13 +1776,13 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromHex(
     // If the receiver has length of 0, we should return early
     // with 0 bytes read and 0 bytes write.
     if array_length == 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewJSUint8ArraySetFromResult(
+        return TaggedObject::from_tagged_impl(
+            Factory::new_js_uint8_array_set_from_result(
                 Isolate::factory(isolate),
-                DirectHandle_Number::internal_new_T_674_84c5b::<Smi>(handle_Smi(Smi::zero(), isolate)),
-                DirectHandle_Number::internal_new_T_674_84c5b::<Smi>(handle_Smi(Smi::zero(), isolate)),
+                DirectHandleHeapNumber::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
+                DirectHandleHeapNumber::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
             )
-            .internal_op_deref_const_6bcd5()
+            .deref()
             .base
             .base,
         );
@@ -2123,49 +1796,40 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromHex(
     // into cannot have been detached or shrunk.
     // 11. Assert: written ≤ byteLength.
     // 12. Perform SetUint8ArrayBytes(into, bytes).
-    let result: bool =
-        {
-            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-            let mut input_content = rt::room!(String__FlatContent);
-            String_::GetFlatContent(
-                &raw mut input_content,
-                input_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                &raw const no_gc,
-            );
-            if String__FlatContent::IsOneByte(&raw const input_content) {
-                let input_vector = String__FlatContent::ToOneByteVector(&raw const input_content);
-                ArrayBufferFromHex_const_u8(
-                    &raw const input_vector,
-                    JSArrayBuffer::is_shared(
-                        JSArrayBufferView::buffer(uint8array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const JSArrayBufferView)
-                        .op_arrow(),
-                    ),
-                    JSTypedArray::DataPtr(uint8array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8,
-                    output_length,
-                )
-            } else {
-                let input_vector = String__FlatContent::ToUC16Vector(&raw const input_content);
-                ArrayBufferFromHex_const_u16(
-                    &raw const input_vector,
-                    JSArrayBuffer::is_shared(
-                        JSArrayBufferView::buffer(uint8array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const JSArrayBufferView)
-                        .op_arrow(),
-                    ),
-                    JSTypedArray::DataPtr(uint8array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8,
-                    output_length,
-                )
-            }
-        };
+    let result: bool = {
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut input_content = rt::room!(FlatContent);
+        String::get_flat_content(&raw mut input_content, input_string.arrow().arrow().arrow(), &raw const no_gc);
+        if FlatContent::is_one_byte(&raw const input_content) {
+            let input_vector = FlatContent::to_one_byte_vector(&raw const input_content);
+            array_buffer_from_hex_u8(
+                &raw const input_vector,
+                JSArrayBuffer::is_shared(
+                    JSArrayBufferView::buffer(uint8array.arrow().arrow().arrow() as *const JSArrayBufferView).arrow(),
+                ),
+                JSTypedArray::data_ptr(uint8array.arrow().arrow().arrow()) as *mut u8,
+                output_length,
+            )
+        } else {
+            let input_vector = FlatContent::to_uc16_vector(&raw const input_content);
+            array_buffer_from_hex_u16(
+                &raw const input_vector,
+                JSArrayBuffer::is_shared(
+                    JSArrayBufferView::buffer(uint8array.arrow().arrow().arrow() as *const JSArrayBufferView).arrow(),
+                ),
+                JSTypedArray::data_ptr(uint8array.arrow().arrow().arrow()) as *mut u8,
+                output_length,
+            )
+        }
+    };
     // 13. If result.[[Error]] is not none, then
     //     a. Throw result.[[Error]].
     if !result {
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewSyntaxError(Isolate::factory(isolate), message_template::kInvalidHexString)
-                    .internal_op_deref_const_a21ff()
+            TaggedObject::from_tagged_impl(
+                Factory::new_syntax_error(Isolate::factory(isolate), MessageTemplate::InvalidHexString)
+                    .deref()
                     .base
                     .base,
             ),
@@ -2179,19 +1843,19 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeSetFromHex(
     // 16. Perform ! CreateDataPropertyOrThrow(resultObject, "written",
     // 𝔽(written)).
     // 17. Return resultObject.
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewJSUint8ArraySetFromResult(
+    TaggedObject::from_tagged_impl(
+        Factory::new_js_uint8_array_set_from_result(
             Isolate::factory(isolate),
-            FactoryBase::<Factory>::NewNumberFromSize_0(
+            FactoryBase::<Factory>::new_number_from_size(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 output_length.wrapping_mul(2),
             ),
-            FactoryBase::<Factory>::NewNumberFromSize_0(
+            FactoryBase::<Factory>::new_number_from_size(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 output_length,
             ),
         )
-        .internal_op_deref_const_6bcd5()
+        .deref()
         .base
         .base,
     )
@@ -2205,34 +1869,34 @@ impl CppBuiltin {
     ) -> usize {
         // https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.prototype.setfromhex
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_Uint8ArrayPrototypeSetFromHex(args, isolate).base.ptr()
+        builtin_impl_uint8_array_prototype_set_from_hex(args, isolate).base.ptr()
     }
 }
 
-pub static Builtin_Impl_Uint8ArrayPrototypeSetFromHex_method_name: rt::Const<[i8; 32]> =
+pub static BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_SET_FROM_HEX_METHOD_NAME: rt::Const<[i8; 32]> =
     rt::Const::new(rt::chars(b"Uint8Array.prototype.setFromHex"));
 
 /// https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.prototype.tohex
-pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToHex(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn builtin_impl_uint8_array_prototype_to_hex(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kUint8ArrayToFromBase64AndHex);
+    Isolate::count_usage(isolate, UseCounterFeature::Uint8ArrayToFromBase64AndHex);
     //  1. Let O be the this value.
     //  2. Perform ? ValidateUint8Array(O).
-    if !IsUint8JSTypedArray(args.receiver().internal_op_deref_const_fd519().base) {
-        return Isolate::Throw(
+    if !is_uint8_js_typed_array(args.receiver().deref_3().base) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_and_args_js_any(
                     Isolate::factory(isolate),
-                    message_template::kIncompatibleMethodReceiver,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::IncompatibleMethodReceiver,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        Builtin_Impl_Uint8ArrayPrototypeToHex_method_name.p() as *const i8,
-                        allocation_type::kYoung,
+                        BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_TO_HEX_METHOD_NAME.p() as *const i8,
+                        AllocationType::Young,
                     ),
                     args.receiver(),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -2240,34 +1904,30 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToHex(args: BuiltinArguments, isol
             false,
         );
     }
-    let uint8array = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, Uint8JSTypedArray>(
-        args.receiver(),
-        SourceLocation::CurrentIfDebug(),
-    );
+    let uint8array =
+        cast::<Handle<UnionHeapNumberBigInt>, Handle<Uint8JSTypedArray>, Uint8JSTypedArray, UnionHeapNumberBigInt>(
+            args.receiver(),
+        );
     //  3. Let toEncode be ? GetUint8ArrayBytes(O).
     let mut out_of_bounds = false;
-    let length = JSTypedArray::GetLengthOrOutOfBounds(
-        uint8array.internal_op_arrow_const_e867b().op_arrow() as *const JSTypedArray,
+    let length = JSTypedArray::get_length_or_out_of_bounds(
+        uint8array.arrow().arrow() as *const JSTypedArray,
         &raw mut out_of_bounds,
     );
-    if out_of_bounds
-        || JSArrayBufferView::WasDetached(
-            uint8array.internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
-        )
-    {
-        return Isolate::Throw(
+    if out_of_bounds || JSArrayBufferView::was_detached(uint8array.arrow().arrow() as *const JSArrayBufferView) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_string(
                     Isolate::factory(isolate),
-                    message_template::kTypedArrayValidateErrorOperation,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::TypedArrayValidateErrorOperation,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        Builtin_Impl_Uint8ArrayPrototypeToHex_method_name.p() as *const i8,
-                        allocation_type::kYoung,
+                        BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_TO_HEX_METHOD_NAME.p() as *const i8,
+                        AllocationType::Young,
                     ),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -2275,12 +1935,12 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToHex(args: BuiltinArguments, isol
             false,
         );
     }
-    if length > (String_::kMaxLength / 2) as usize {
-        return Isolate::Throw(
+    if length > (String::MAX_LENGTH / 2) as usize {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate), message_template::kInvalidStringLength)
-                    .internal_op_deref_const_a21ff()
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::InvalidStringLength)
+                    .deref()
                     .base
                     .base,
             ),
@@ -2289,42 +1949,47 @@ pub unsafe fn Builtin_Impl_Uint8ArrayPrototypeToHex(args: BuiltinArguments, isol
         );
     }
     if length == 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
-                .internal_op_deref_const_a21ff()
+        return TaggedObject::from_tagged_impl(
+            FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+                .deref()
                 .base
                 .base,
         );
     }
     //   4. Let out be the empty String.
     let mut output = DirectHandle::<SeqOneByteString>::new();
-    if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        (length as u32).wrapping_mul(2),
-        allocation_type::kYoung,
-        AllocationHint::new(),
-    )
-    .internal_To_T_const_85_50569(&raw mut output)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
+    assign_return_failure_on_exception_2!(
+        &raw mut output,
+        FactoryBase::<Factory>::new_raw_one_byte_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            (length as u32).wrapping_mul(2),
+            AllocationType::Young,
+            AllocationHint::new()
+        ),
+        isolate
+    );
     //  5. For each byte byte of toEncode, do
     //    a. Let hex be Number::toString(𝔽(byte), 16).
     //    b. Set hex to StringPad(hex, 2, "0", start).
     //    c. Set out to the string-concatenation of out and hex.
     //  6. Return out.
-    Uint8ArrayToHex(JSTypedArray::DataPtr(uint8array.internal_op_arrow_const_e867b().op_arrow() as *mut JSTypedArray) as *const i8, length, JSArrayBuffer::is_shared(JSArrayBufferView::buffer(uint8array.internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView).op_arrow()), output)
+    uint8_array_to_hex(
+        JSTypedArray::data_ptr(uint8array.arrow().arrow() as *mut JSTypedArray) as *const i8,
+        length,
+        JSArrayBuffer::is_shared(
+            JSArrayBufferView::buffer(uint8array.arrow().arrow() as *const JSArrayBufferView).arrow(),
+        ),
+        output,
+    )
 }
 
 impl CppBuiltin {
     pub unsafe fn Uint8ArrayPrototypeToHex(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/proposal-arraybuffer-base64/spec/#sec-uint8array.prototype.tohex
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_Uint8ArrayPrototypeToHex(args, isolate).base.ptr()
+        builtin_impl_uint8_array_prototype_to_hex(args, isolate).base.ptr()
     }
 }
 
-pub static Builtin_Impl_Uint8ArrayPrototypeToHex_method_name: rt::Const<[i8; 27]> =
+pub static BUILTIN_IMPL_UINT8_ARRAY_PROTOTYPE_TO_HEX_METHOD_NAME: rt::Const<[i8; 27]> =
     rt::Const::new(rt::chars(b"Uint8Array.prototype.toHex"));

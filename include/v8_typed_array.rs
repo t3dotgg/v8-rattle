@@ -5,7 +5,7 @@
 // From include/v8-typed-array.h
 
 use crate::include::v8_array_buffer::ArrayBufferBase;
-use crate::include::v8_internal::kMaxSafeBufferSizeForSandbox;
+use crate::include::v8_internal::MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX;
 use crate::include::v8_value::Value;
 
 /// *
@@ -16,15 +16,15 @@ use crate::include::v8_value::Value;
 pub struct TypedArray {
     pub _empty: u8,
 }
-const _: () = assert!(TypedArray::kMaxByteLength <= kMaxSafeBufferSizeForSandbox);
+const _: () = assert!(TypedArray::MAX_BYTE_LENGTH <= MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX);
 
 impl TypedArray {
     /// The largest supported typed array byte size. Each subclass defines a
     /// type-specific kMaxLength for the maximum length that can be passed to New.
-    pub const kMaxByteLength: usize = ArrayBufferBase::kMaxByteLength;
+    pub const MAX_BYTE_LENGTH: usize = ArrayBufferBase::MAX_BYTE_LENGTH;
 
     #[inline(always)]
-    pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
 /// *
@@ -37,7 +37,7 @@ pub struct Uint8Array {
 
 impl Uint8Array {
     /// The largest Uint8Array size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<u8>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<u8>();
 }
 
 /// *
@@ -50,7 +50,7 @@ pub struct Uint8ClampedArray {
 
 impl Uint8ClampedArray {
     /// The largest Uint8ClampedArray size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<u8>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<u8>();
 }
 
 /// *
@@ -63,7 +63,7 @@ pub struct Int8Array {
 
 impl Int8Array {
     /// The largest Int8Array size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<i8>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<i8>();
 }
 
 /// *
@@ -76,7 +76,7 @@ pub struct Uint16Array {
 
 impl Uint16Array {
     /// The largest Uint16Array size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<u16>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<u16>();
 }
 
 /// *
@@ -89,7 +89,7 @@ pub struct Int16Array {
 
 impl Int16Array {
     /// The largest Int16Array size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<i16>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<i16>();
 }
 
 /// *
@@ -102,7 +102,7 @@ pub struct Uint32Array {
 
 impl Uint32Array {
     /// The largest Uint32Array size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<u32>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<u32>();
 }
 
 /// *
@@ -115,7 +115,7 @@ pub struct Int32Array {
 
 impl Int32Array {
     /// The largest Int32Array size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<i32>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<i32>();
 }
 
 /// *
@@ -127,7 +127,7 @@ pub struct Float16Array {
 }
 
 impl Float16Array {
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<u16>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<u16>();
 }
 
 /// *
@@ -140,7 +140,7 @@ pub struct Float32Array {
 
 impl Float32Array {
     /// The largest Float32Array size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<f32>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<f32>();
 }
 
 /// *
@@ -153,7 +153,7 @@ pub struct Float64Array {
 
 impl Float64Array {
     /// The largest Float64Array size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<f64>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<f64>();
 }
 
 /// *
@@ -166,7 +166,7 @@ pub struct BigInt64Array {
 
 impl BigInt64Array {
     /// The largest BigInt64Array size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<isize>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<isize>();
 }
 
 /// *
@@ -179,5 +179,5 @@ pub struct BigUint64Array {
 
 impl BigUint64Array {
     /// The largest BigUint64Array size that can be constructed using New.
-    pub const kMaxLength: usize = TypedArray::kMaxByteLength / size_of::<usize>();
+    pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<usize>();
 }

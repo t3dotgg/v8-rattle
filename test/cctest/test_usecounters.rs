@@ -5,81 +5,71 @@
 // From test/cctest/test-usecounters.cc
 
 use crate::include::v8_context::ExtensionConfiguration;
-use crate::include::v8_isolate::{Isolate, Isolate_UseCounterFeature};
+use crate::include::v8_isolate::{Isolate, UseCounterFeature};
 use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::src::base::logging::{CmpGTImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
-use crate::src::flags::flags::{FlagValue, v8_flags};
-use crate::test_::cctest::cctest::{CcTest, CompileRun, LocalContext};
+use crate::src::base::logging::{check_eq, check_gt, check_lt, check_ne};
+use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+use crate::test_::cctest::cctest::{CcTest, LocalContext, compile_run_str};
 
-pub static global_use_counts: rt::Global<*mut i32> = rt::Global::new(std::ptr::null_mut::<i32>());
+pub static GLOBAL_USE_COUNTS: rt::Global<*mut i32> = rt::Global::new(std::ptr::null_mut::<i32>());
 
-pub unsafe fn MockUseCounterCallback(isolate: *mut Isolate, feature: Isolate_UseCounterFeature) {
-    let p_1 = (*global_use_counts.p()).offset(feature as isize);
-    *p_1 = (*p_1).wrapping_add(1);
+pub unsafe fn mock_use_counter_callback(isolate: *mut Isolate, feature: UseCounterFeature) {
+    let p = (*GLOBAL_USE_COUNTS.p()).offset(feature as isize);
+    *p = (*p).wrapping_add(1);
 }
 
-pub unsafe fn TestAssigmentExpressionLHSIsCall() {
+pub unsafe fn mock_use_counter_callback_plain(p0: *mut Isolate, p1: u32) {
+    mock_use_counter_callback(p0, UseCounterFeature::use_counter_feature(p1))
+}
+
+pub unsafe fn test_assigment_expression_lhsis_call() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-        [0; Isolate::kUseCounterFeatureCount as usize];
-    *global_use_counts.p() = &raw mut use_counts as *mut i32;
-    Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
+    let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+        [0; UseCounterFeature::UseCounterFeatureCount as usize];
+    *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+    Isolate::set_use_counter_callback(CcTest::isolate(), Some(mock_use_counter_callback_plain));
     // AssignmentExpressions whose LHS is not a call do not increment counters
-    CompileRun(c"function f(){ a = 0; a()[b] = 0; }".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[36]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[37]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
-    CompileRun(c"function f(){ ++a; ++a()[b]; }".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[36]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[37]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
-    CompileRun(c"function f(){ 'use strict'; a = 0; a()[b] = 0; }".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[36]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[37]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
-    CompileRun(c"function f(){ 'use strict'; ++a; ++a()[b]; }".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[36]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[37]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
+    compile_run_str(c"function f(){ a = 0; a()[b] = 0; }".as_ptr());
+    check_eq!(0, use_counts[36], c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
+    check_eq!(0, use_counts[37], c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
+    compile_run_str(c"function f(){ ++a; ++a()[b]; }".as_ptr());
+    check_eq!(0, use_counts[36], c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
+    check_eq!(0, use_counts[37], c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
+    compile_run_str(c"function f(){ 'use strict'; a = 0; a()[b] = 0; }".as_ptr());
+    check_eq!(0, use_counts[36], c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
+    check_eq!(0, use_counts[37], c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
+    compile_run_str(c"function f(){ 'use strict'; ++a; ++a()[b]; }".as_ptr());
+    check_eq!(0, use_counts[36], c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
+    check_eq!(0, use_counts[37], c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
     // AssignmentExpressions whose LHS is a call increment the sloppy counter.
-    CompileRun(c"function f(){ a() = 0; }".as_ptr());
-    let _cmp = CmpNEImpl_i32_i32(0, use_counts[36]);
-    rt::check!(_cmp, V8_Fatal, c"0 != use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[37]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
+    compile_run_str(c"function f(){ a() = 0; }".as_ptr());
+    check_ne!(0, use_counts[36], c"0 != use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
+    check_eq!(0, use_counts[37], c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
     use_counts[36] = 0;
     // UpdateExpressions whose LHS is a call increment the sloppy counter.
-    CompileRun(c"function f(){ ++a(); }".as_ptr());
-    let _cmp = CmpNEImpl_i32_i32(0, use_counts[36]);
-    rt::check!(_cmp, V8_Fatal, c"0 != use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[37]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
+    compile_run_str(c"function f(){ ++a(); }".as_ptr());
+    check_ne!(0, use_counts[36], c"0 != use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]");
+    check_eq!(0, use_counts[37], c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]");
     use_counts[36] = 0;
-    *global_use_counts.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
-pub static register_test_AssigmentExpressionLHSIsCall: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_ASSIGMENT_EXPRESSION_LHSIS_CALL: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_AssigmentExpressionLHSIsCall() {
-    CcTest::ctor(
-        register_test_AssigmentExpressionLHSIsCall.p(),
-        Some(TestAssigmentExpressionLHSIsCall),
+pub unsafe fn start_register_test_assigment_expression_lhsis_call() {
+    CcTest::construct(
+        REGISTER_TEST_ASSIGMENT_EXPRESSION_LHSIS_CALL.p(),
+        Some(test_assigment_expression_lhsis_call),
         c"../../test/cctest/test-usecounters.cc".as_ptr(),
         c"AssigmentExpressionLHSIsCall".as_ptr(),
         true,
@@ -87,43 +77,38 @@ pub unsafe fn start_register_test_AssigmentExpressionLHSIsCall() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_AssigmentExpressionLHSIsCall.p());
+    rt::at_exit!(REGISTER_TEST_ASSIGMENT_EXPRESSION_LHSIS_CALL.p());
 }
 
-pub unsafe fn TestRegExpMatchIsTrueishOnNonJSRegExp() {
+pub unsafe fn test_regexp_match_is_trueish_on_non_js_regexp() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-        [0; Isolate::kUseCounterFeatureCount as usize];
-    *global_use_counts.p() = &raw mut use_counts as *mut i32;
-    Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
-    CompileRun(c"new RegExp(/./); new RegExp('');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[72]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatchIsTrueishOnNonJSRegExp]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[73]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatchIsFalseishOnJSRegExp]");
-    CompileRun(c"let p = { [Symbol.match]: true }; new RegExp(p);".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[72]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kRegExpMatchIsTrueishOnNonJSRegExp]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[73]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatchIsFalseishOnJSRegExp]");
-    *global_use_counts.p() = std::ptr::null_mut::<i32>();
+    let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+        [0; UseCounterFeature::UseCounterFeatureCount as usize];
+    *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+    Isolate::set_use_counter_callback(CcTest::isolate(), Some(mock_use_counter_callback_plain));
+    compile_run_str(c"new RegExp(/./); new RegExp('');".as_ptr());
+    check_eq!(0, use_counts[72], c"0 == use_counts[v8::Isolate::kRegExpMatchIsTrueishOnNonJSRegExp]");
+    check_eq!(0, use_counts[73], c"0 == use_counts[v8::Isolate::kRegExpMatchIsFalseishOnJSRegExp]");
+    compile_run_str(c"let p = { [Symbol.match]: true }; new RegExp(p);".as_ptr());
+    check_eq!(1, use_counts[72], c"1 == use_counts[v8::Isolate::kRegExpMatchIsTrueishOnNonJSRegExp]");
+    check_eq!(0, use_counts[73], c"0 == use_counts[v8::Isolate::kRegExpMatchIsFalseishOnJSRegExp]");
+    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
-pub static register_test_RegExpMatchIsTrueishOnNonJSRegExp: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_REGEXP_MATCH_IS_TRUEISH_ON_NON_JS_REGEXP: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_RegExpMatchIsTrueishOnNonJSRegExp() {
-    CcTest::ctor(
-        register_test_RegExpMatchIsTrueishOnNonJSRegExp.p(),
-        Some(TestRegExpMatchIsTrueishOnNonJSRegExp),
+pub unsafe fn start_register_test_regexp_match_is_trueish_on_non_js_regexp() {
+    CcTest::construct(
+        REGISTER_TEST_REGEXP_MATCH_IS_TRUEISH_ON_NON_JS_REGEXP.p(),
+        Some(test_regexp_match_is_trueish_on_non_js_regexp),
         c"../../test/cctest/test-usecounters.cc".as_ptr(),
         c"RegExpMatchIsTrueishOnNonJSRegExp".as_ptr(),
         true,
@@ -131,43 +116,38 @@ pub unsafe fn start_register_test_RegExpMatchIsTrueishOnNonJSRegExp() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_RegExpMatchIsTrueishOnNonJSRegExp.p());
+    rt::at_exit!(REGISTER_TEST_REGEXP_MATCH_IS_TRUEISH_ON_NON_JS_REGEXP.p());
 }
 
-pub unsafe fn TestRegExpMatchIsFalseishOnJSRegExp() {
+pub unsafe fn test_regexp_match_is_falseish_on_js_regexp() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-        [0; Isolate::kUseCounterFeatureCount as usize];
-    *global_use_counts.p() = &raw mut use_counts as *mut i32;
-    Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
-    CompileRun(c"new RegExp(/./); new RegExp('');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[72]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatchIsTrueishOnNonJSRegExp]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[73]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatchIsFalseishOnJSRegExp]");
-    CompileRun(c"let p = /./; p[Symbol.match] = false; new RegExp(p);".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[72]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatchIsTrueishOnNonJSRegExp]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[73]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kRegExpMatchIsFalseishOnJSRegExp]");
-    *global_use_counts.p() = std::ptr::null_mut::<i32>();
+    let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+        [0; UseCounterFeature::UseCounterFeatureCount as usize];
+    *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+    Isolate::set_use_counter_callback(CcTest::isolate(), Some(mock_use_counter_callback_plain));
+    compile_run_str(c"new RegExp(/./); new RegExp('');".as_ptr());
+    check_eq!(0, use_counts[72], c"0 == use_counts[v8::Isolate::kRegExpMatchIsTrueishOnNonJSRegExp]");
+    check_eq!(0, use_counts[73], c"0 == use_counts[v8::Isolate::kRegExpMatchIsFalseishOnJSRegExp]");
+    compile_run_str(c"let p = /./; p[Symbol.match] = false; new RegExp(p);".as_ptr());
+    check_eq!(0, use_counts[72], c"0 == use_counts[v8::Isolate::kRegExpMatchIsTrueishOnNonJSRegExp]");
+    check_eq!(1, use_counts[73], c"1 == use_counts[v8::Isolate::kRegExpMatchIsFalseishOnJSRegExp]");
+    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
-pub static register_test_RegExpMatchIsFalseishOnJSRegExp: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_REGEXP_MATCH_IS_FALSEISH_ON_JS_REGEXP: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_RegExpMatchIsFalseishOnJSRegExp() {
-    CcTest::ctor(
-        register_test_RegExpMatchIsFalseishOnJSRegExp.p(),
-        Some(TestRegExpMatchIsFalseishOnJSRegExp),
+pub unsafe fn start_register_test_regexp_match_is_falseish_on_js_regexp() {
+    CcTest::construct(
+        REGISTER_TEST_REGEXP_MATCH_IS_FALSEISH_ON_JS_REGEXP.p(),
+        Some(test_regexp_match_is_falseish_on_js_regexp),
         c"../../test/cctest/test-usecounters.cc".as_ptr(),
         c"RegExpMatchIsFalseishOnJSRegExp".as_ptr(),
         true,
@@ -175,42 +155,38 @@ pub unsafe fn start_register_test_RegExpMatchIsFalseishOnJSRegExp() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_RegExpMatchIsFalseishOnJSRegExp.p());
+    rt::at_exit!(REGISTER_TEST_REGEXP_MATCH_IS_FALSEISH_ON_JS_REGEXP.p());
 }
 
-pub unsafe fn TestObjectPrototypeHasElements() {
+pub unsafe fn test_object_prototype_has_elements() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-        [0; Isolate::kUseCounterFeatureCount as usize];
-    *global_use_counts.p() = &raw mut use_counts as *mut i32;
-    Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
-    CompileRun(c"var o = {}; o[1] = 2;".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[84]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kObjectPrototypeHasElements]");
-    CompileRun(c"var o = {}; var p = {}; o.__proto__ = p; p[1] = 2;".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[84]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kObjectPrototypeHasElements]");
-    CompileRun(c"Object.prototype[0] = 2;".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[84]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kObjectPrototypeHasElements]");
-    *global_use_counts.p() = std::ptr::null_mut::<i32>();
+    let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+        [0; UseCounterFeature::UseCounterFeatureCount as usize];
+    *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+    Isolate::set_use_counter_callback(CcTest::isolate(), Some(mock_use_counter_callback_plain));
+    compile_run_str(c"var o = {}; o[1] = 2;".as_ptr());
+    check_eq!(0, use_counts[84], c"0 == use_counts[v8::Isolate::kObjectPrototypeHasElements]");
+    compile_run_str(c"var o = {}; var p = {}; o.__proto__ = p; p[1] = 2;".as_ptr());
+    check_eq!(0, use_counts[84], c"0 == use_counts[v8::Isolate::kObjectPrototypeHasElements]");
+    compile_run_str(c"Object.prototype[0] = 2;".as_ptr());
+    check_eq!(1, use_counts[84], c"1 == use_counts[v8::Isolate::kObjectPrototypeHasElements]");
+    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
-pub static register_test_ObjectPrototypeHasElements: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_OBJECT_PROTOTYPE_HAS_ELEMENTS: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_ObjectPrototypeHasElements() {
-    CcTest::ctor(
-        register_test_ObjectPrototypeHasElements.p(),
-        Some(TestObjectPrototypeHasElements),
+pub unsafe fn start_register_test_object_prototype_has_elements() {
+    CcTest::construct(
+        REGISTER_TEST_OBJECT_PROTOTYPE_HAS_ELEMENTS.p(),
+        Some(test_object_prototype_has_elements),
         c"../../test/cctest/test-usecounters.cc".as_ptr(),
         c"ObjectPrototypeHasElements".as_ptr(),
         true,
@@ -218,61 +194,54 @@ pub unsafe fn start_register_test_ObjectPrototypeHasElements() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_ObjectPrototypeHasElements.p());
+    rt::at_exit!(REGISTER_TEST_OBJECT_PROTOTYPE_HAS_ELEMENTS.p());
 }
 
-pub unsafe fn TestHoleyArrayReadthrough() {
+pub unsafe fn test_holey_array_readthrough() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-        [0; Isolate::kUseCounterFeatureCount as usize];
-    *global_use_counts.p() = &raw mut use_counts as *mut i32;
-    Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
+    let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+        [0; UseCounterFeature::UseCounterFeatureCount as usize];
+    *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+    Isolate::set_use_counter_callback(CcTest::isolate(), Some(mock_use_counter_callback_plain));
     // No readthrough: own property.
-    CompileRun(c"var x = [1]; x[0];".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[185]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
+    compile_run_str(c"var x = [1]; x[0];".as_ptr());
+    check_eq!(0, use_counts[185], c"0 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
     // Readthrough: hole in array, value on prototype.
-    CompileRun(c"var x = [,1]; x.__proto__ = [2]; x[0];".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[185]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
+    compile_run_str(c"var x = [,1]; x.__proto__ = [2]; x[0];".as_ptr());
+    check_eq!(1, use_counts[185], c"1 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
     use_counts[185] = 0;
     // Readthrough: hole in array, no value on Object.prototype.
-    CompileRun(c"var x = [,1]; x[0];".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[185]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
+    compile_run_str(c"var x = [,1]; x[0];".as_ptr());
+    check_eq!(0, use_counts[185], c"0 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
     use_counts[185] = 0;
     // Readthrough: hole in array, value on Object.prototype.
-    CompileRun(c"var x = [,1]; Object.prototype[0] = 3; x[0];".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[185]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
+    compile_run_str(c"var x = [,1]; Object.prototype[0] = 3; x[0];".as_ptr());
+    check_eq!(1, use_counts[185], c"1 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
     use_counts[185] = 0;
     // Readthrough: named property
-    CompileRun(c"var x = []; Object.prototype.a = 3; x.a;".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[185]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
+    compile_run_str(c"var x = []; Object.prototype.a = 3; x.a;".as_ptr());
+    check_eq!(0, use_counts[185], c"0 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
     use_counts[185] = 0;
     // No readthrough: not a JSArray.
-    CompileRun(c"var x = {length: 1}; x.__proto__ = [4]; x[0];".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[185]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
-    *global_use_counts.p() = std::ptr::null_mut::<i32>();
+    compile_run_str(c"var x = {length: 1}; x.__proto__ = [4]; x[0];".as_ptr());
+    check_eq!(0, use_counts[185], c"0 == use_counts[v8::Isolate::kHoleyArrayReadthrough]");
+    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
-pub static register_test_HoleyArrayReadthrough: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_HOLEY_ARRAY_READTHROUGH: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_HoleyArrayReadthrough() {
-    CcTest::ctor(
-        register_test_HoleyArrayReadthrough.p(),
-        Some(TestHoleyArrayReadthrough),
+pub unsafe fn start_register_test_holey_array_readthrough() {
+    CcTest::construct(
+        REGISTER_TEST_HOLEY_ARRAY_READTHROUGH.p(),
+        Some(test_holey_array_readthrough),
         c"../../test/cctest/test-usecounters.cc".as_ptr(),
         c"HoleyArrayReadthrough".as_ptr(),
         true,
@@ -280,42 +249,38 @@ pub unsafe fn start_register_test_HoleyArrayReadthrough() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_HoleyArrayReadthrough.p());
+    rt::at_exit!(REGISTER_TEST_HOLEY_ARRAY_READTHROUGH.p());
 }
 
-pub unsafe fn TestArrayPrototypeHasElements() {
+pub unsafe fn test_array_prototype_has_elements() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-        [0; Isolate::kUseCounterFeatureCount as usize];
-    *global_use_counts.p() = &raw mut use_counts as *mut i32;
-    Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
-    CompileRun(c"var a = []; a[1] = 2;".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[83]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kArrayPrototypeHasElements]");
-    CompileRun(c"var a = []; var p = []; a.__proto__ = p; p[1] = 2;".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[83]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kArrayPrototypeHasElements]");
-    CompileRun(c"Array.prototype[1] = 2;".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[83]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kArrayPrototypeHasElements]");
-    *global_use_counts.p() = std::ptr::null_mut::<i32>();
+    let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+        [0; UseCounterFeature::UseCounterFeatureCount as usize];
+    *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+    Isolate::set_use_counter_callback(CcTest::isolate(), Some(mock_use_counter_callback_plain));
+    compile_run_str(c"var a = []; a[1] = 2;".as_ptr());
+    check_eq!(0, use_counts[83], c"0 == use_counts[v8::Isolate::kArrayPrototypeHasElements]");
+    compile_run_str(c"var a = []; var p = []; a.__proto__ = p; p[1] = 2;".as_ptr());
+    check_eq!(0, use_counts[83], c"0 == use_counts[v8::Isolate::kArrayPrototypeHasElements]");
+    compile_run_str(c"Array.prototype[1] = 2;".as_ptr());
+    check_eq!(1, use_counts[83], c"1 == use_counts[v8::Isolate::kArrayPrototypeHasElements]");
+    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
-pub static register_test_ArrayPrototypeHasElements: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_ARRAY_PROTOTYPE_HAS_ELEMENTS: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_ArrayPrototypeHasElements() {
-    CcTest::ctor(
-        register_test_ArrayPrototypeHasElements.p(),
-        Some(TestArrayPrototypeHasElements),
+pub unsafe fn start_register_test_array_prototype_has_elements() {
+    CcTest::construct(
+        REGISTER_TEST_ARRAY_PROTOTYPE_HAS_ELEMENTS.p(),
+        Some(test_array_prototype_has_elements),
         c"../../test/cctest/test-usecounters.cc".as_ptr(),
         c"ArrayPrototypeHasElements".as_ptr(),
         true,
@@ -323,71 +288,58 @@ pub unsafe fn start_register_test_ArrayPrototypeHasElements() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_ArrayPrototypeHasElements.p());
+    rt::at_exit!(REGISTER_TEST_ARRAY_PROTOTYPE_HAS_ELEMENTS.p());
 }
 
-pub unsafe fn TestRegExpMatchAllUseCounters() {
+pub unsafe fn test_regexp_match_all_use_counters() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-        [0; Isolate::kUseCounterFeatureCount as usize];
-    *global_use_counts.p() = &raw mut use_counts as *mut i32;
-    Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
+    let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+        [0; UseCounterFeature::UseCounterFeatureCount as usize];
+    *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+    Isolate::set_use_counter_callback(CcTest::isolate(), Some(mock_use_counter_callback_plain));
     // Normal RegExp matchAll: neither counter is triggered.
-    CompileRun(c"/a/g[Symbol.matchAll]('a');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[189]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[188]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
+    compile_run_str(c"/a/g[Symbol.matchAll]('a');".as_ptr());
+    check_eq!(0, use_counts[189], c"0 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
+    check_eq!(0, use_counts[188], c"0 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
     // Object without custom species:
-    CompileRun(
+    compile_run_str(
         c"const re0 = { flags: 'g', constructor: RegExp };RegExp.prototype[Symbol.matchAll].call(re0, 'a');".as_ptr(),
     );
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[189]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[188]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
+    check_eq!(0, use_counts[189], c"0 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
+    check_eq!(0, use_counts[188], c"0 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
     // Custom species returning a global RegExp:
-    CompileRun(c"function CustomSpecies(pattern, flags) { return new RegExp(pattern, flags); }const re1 = { flags: 'g', constructor: { [Symbol.species]: CustomSpecies } };RegExp.prototype[Symbol.matchAll].call(re1, 'a');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[189]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[188]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
+    compile_run_str(c"function CustomSpecies(pattern, flags) { return new RegExp(pattern, flags); }const re1 = { flags: 'g', constructor: { [Symbol.species]: CustomSpecies } };RegExp.prototype[Symbol.matchAll].call(re1, 'a');".as_ptr());
+    check_eq!(1, use_counts[189], c"1 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
+    check_eq!(0, use_counts[188], c"0 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
     // Custom species returning a non-global RegExp:
-    CompileRun(c"function NonGlobalSpecies() { return /(?:)/; }const re2 = { flags: 'g', constructor: { [Symbol.species]: NonGlobalSpecies } };RegExp.prototype[Symbol.matchAll].call(re2, 'a');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, use_counts[189]);
-    rt::check!(_cmp, V8_Fatal, c"2 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[188]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
+    compile_run_str(c"function NonGlobalSpecies() { return /(?:)/; }const re2 = { flags: 'g', constructor: { [Symbol.species]: NonGlobalSpecies } };RegExp.prototype[Symbol.matchAll].call(re2, 'a');".as_ptr());
+    check_eq!(2, use_counts[189], c"2 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
+    check_eq!(1, use_counts[188], c"1 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
     // Custom species returning global RegExp with mismatched unicode flag:
-    CompileRun(c"function NonUnicodeSpecies() { return /a/g; }const re3 = { flags: 'gu', constructor: { [Symbol.species]: NonUnicodeSpecies } };RegExp.prototype[Symbol.matchAll].call(re3, 'a');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(3, use_counts[189]);
-    rt::check!(_cmp, V8_Fatal, c"3 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, use_counts[188]);
-    rt::check!(_cmp, V8_Fatal, c"2 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
+    compile_run_str(c"function NonUnicodeSpecies() { return /a/g; }const re3 = { flags: 'gu', constructor: { [Symbol.species]: NonUnicodeSpecies } };RegExp.prototype[Symbol.matchAll].call(re3, 'a');".as_ptr());
+    check_eq!(3, use_counts[189], c"3 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
+    check_eq!(2, use_counts[188], c"2 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
     // Custom species returning global RegExp when receiver is non-global:
-    CompileRun(c"function GlobalSpecies() { return /a/g; }const re4 = { flags: '', constructor: { [Symbol.species]: GlobalSpecies } };RegExp.prototype[Symbol.matchAll].call(re4, 'a');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(4, use_counts[189]);
-    rt::check!(_cmp, V8_Fatal, c"4 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(3, use_counts[188]);
-    rt::check!(_cmp, V8_Fatal, c"3 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
-    *global_use_counts.p() = std::ptr::null_mut::<i32>();
+    compile_run_str(c"function GlobalSpecies() { return /a/g; }const re4 = { flags: '', constructor: { [Symbol.species]: GlobalSpecies } };RegExp.prototype[Symbol.matchAll].call(re4, 'a');".as_ptr());
+    check_eq!(4, use_counts[189], c"4 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
+    check_eq!(3, use_counts[188], c"3 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
+    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
-pub static register_test_RegExpMatchAllUseCounters: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_REGEXP_MATCH_ALL_USE_COUNTERS: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_RegExpMatchAllUseCounters() {
-    CcTest::ctor(
-        register_test_RegExpMatchAllUseCounters.p(),
-        Some(TestRegExpMatchAllUseCounters),
+pub unsafe fn start_register_test_regexp_match_all_use_counters() {
+    CcTest::construct(
+        REGISTER_TEST_REGEXP_MATCH_ALL_USE_COUNTERS.p(),
+        Some(test_regexp_match_all_use_counters),
         c"../../test/cctest/test-usecounters.cc".as_ptr(),
         c"RegExpMatchAllUseCounters".as_ptr(),
         true,
@@ -395,57 +347,48 @@ pub unsafe fn start_register_test_RegExpMatchAllUseCounters() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_RegExpMatchAllUseCounters.p());
+    rt::at_exit!(REGISTER_TEST_REGEXP_MATCH_ALL_USE_COUNTERS.p());
 }
 
-pub unsafe fn TestRegExpSplitUseCounters() {
+pub unsafe fn test_regexp_split_use_counters() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-        [0; Isolate::kUseCounterFeatureCount as usize];
-    *global_use_counts.p() = &raw mut use_counts as *mut i32;
-    Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
+    let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+        [0; UseCounterFeature::UseCounterFeatureCount as usize];
+    *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+    Isolate::set_use_counter_callback(CcTest::isolate(), Some(mock_use_counter_callback_plain));
     // Normal RegExp split: neither counter is triggered.
-    CompileRun(c"/a/[Symbol.split]('a-a');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[189]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[188]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
+    compile_run_str(c"/a/[Symbol.split]('a-a');".as_ptr());
+    check_eq!(0, use_counts[189], c"0 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
+    check_eq!(0, use_counts[188], c"0 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
     // Custom species returning a sticky RegExp:
-    CompileRun(c"function CustomSpecies(pattern, flags) { return new RegExp(pattern, flags); }const re1 = { flags: '', constructor: { [Symbol.species]: CustomSpecies } };RegExp.prototype[Symbol.split].call(re1, 'a-a');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[189]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[188]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
+    compile_run_str(c"function CustomSpecies(pattern, flags) { return new RegExp(pattern, flags); }const re1 = { flags: '', constructor: { [Symbol.species]: CustomSpecies } };RegExp.prototype[Symbol.split].call(re1, 'a-a');".as_ptr());
+    check_eq!(1, use_counts[189], c"1 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
+    check_eq!(0, use_counts[188], c"0 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
     // Custom species returning a non-sticky RegExp:
-    CompileRun(c"function NonStickySpecies() { return /a/; }const re2 = { flags: '', constructor: { [Symbol.species]: NonStickySpecies } };RegExp.prototype[Symbol.split].call(re2, 'a-a');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, use_counts[189]);
-    rt::check!(_cmp, V8_Fatal, c"2 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[188]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
+    compile_run_str(c"function NonStickySpecies() { return /a/; }const re2 = { flags: '', constructor: { [Symbol.species]: NonStickySpecies } };RegExp.prototype[Symbol.split].call(re2, 'a-a');".as_ptr());
+    check_eq!(2, use_counts[189], c"2 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
+    check_eq!(1, use_counts[188], c"1 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
     // Custom species returning sticky RegExp with mismatched unicode flag:
-    CompileRun(c"function NonUnicodeSplitSpecies() { return /a/y; }const re3 = { flags: 'u', constructor: { [Symbol.species]: NonUnicodeSplitSpecies } };RegExp.prototype[Symbol.split].call(re3, 'a-a');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(3, use_counts[189]);
-    rt::check!(_cmp, V8_Fatal, c"3 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, use_counts[188]);
-    rt::check!(_cmp, V8_Fatal, c"2 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
-    *global_use_counts.p() = std::ptr::null_mut::<i32>();
+    compile_run_str(c"function NonUnicodeSplitSpecies() { return /a/y; }const re3 = { flags: 'u', constructor: { [Symbol.species]: NonUnicodeSplitSpecies } };RegExp.prototype[Symbol.split].call(re3, 'a-a');".as_ptr());
+    check_eq!(3, use_counts[189], c"3 == use_counts[v8::Isolate::kRegExpCustomSpecies]");
+    check_eq!(2, use_counts[188], c"2 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]");
+    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
-pub static register_test_RegExpSplitUseCounters: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_REGEXP_SPLIT_USE_COUNTERS: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_RegExpSplitUseCounters() {
-    CcTest::ctor(
-        register_test_RegExpSplitUseCounters.p(),
-        Some(TestRegExpSplitUseCounters),
+pub unsafe fn start_register_test_regexp_split_use_counters() {
+    CcTest::construct(
+        REGISTER_TEST_REGEXP_SPLIT_USE_COUNTERS.p(),
+        Some(test_regexp_split_use_counters),
         c"../../test/cctest/test-usecounters.cc".as_ptr(),
         c"RegExpSplitUseCounters".as_ptr(),
         true,
@@ -453,60 +396,52 @@ pub unsafe fn start_register_test_RegExpSplitUseCounters() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_RegExpSplitUseCounters.p());
+    rt::at_exit!(REGISTER_TEST_REGEXP_SPLIT_USE_COUNTERS.p());
 }
 
-pub unsafe fn TestBigInt() {
+pub unsafe fn test_bigint() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-        [0; Isolate::kUseCounterFeatureCount as usize];
-    *global_use_counts.p() = &raw mut use_counts as *mut i32;
-    Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
-    CompileRun(c"1 + 2; '123'; new Int32Array(1); new Float64Array(1);".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[191]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kBigInt]");
-    CompileRun(c"123n;".as_ptr());
-    let _cmp = CmpLTImpl_i32_i32(0, use_counts[191]);
-    rt::check!(_cmp, V8_Fatal, c"0 < use_counts[v8::Isolate::kBigInt]");
+    let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+        [0; UseCounterFeature::UseCounterFeatureCount as usize];
+    *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+    Isolate::set_use_counter_callback(CcTest::isolate(), Some(mock_use_counter_callback_plain));
+    compile_run_str(c"1 + 2; '123'; new Int32Array(1); new Float64Array(1);".as_ptr());
+    check_eq!(0, use_counts[191], c"0 == use_counts[v8::Isolate::kBigInt]");
+    compile_run_str(c"123n;".as_ptr());
+    check_lt!(0, use_counts[191], c"0 < use_counts[v8::Isolate::kBigInt]");
     use_counts[191] = 0;
-    CompileRun(c"function f() { return 456n; } f();".as_ptr());
-    let _cmp = CmpLTImpl_i32_i32(0, use_counts[191]);
-    rt::check!(_cmp, V8_Fatal, c"0 < use_counts[v8::Isolate::kBigInt]");
+    compile_run_str(c"function f() { return 456n; } f();".as_ptr());
+    check_lt!(0, use_counts[191], c"0 < use_counts[v8::Isolate::kBigInt]");
     use_counts[191] = 0;
-    CompileRun(c"BigInt(123);".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[191]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kBigInt]");
+    compile_run_str(c"BigInt(123);".as_ptr());
+    check_eq!(1, use_counts[191], c"1 == use_counts[v8::Isolate::kBigInt]");
     use_counts[191] = 0;
-    CompileRun(c"BigInt('456');".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[191]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kBigInt]");
+    compile_run_str(c"BigInt('456');".as_ptr());
+    check_eq!(1, use_counts[191], c"1 == use_counts[v8::Isolate::kBigInt]");
     use_counts[191] = 0;
-    CompileRun(c"new BigInt64Array(1);".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[191]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kBigInt]");
+    compile_run_str(c"new BigInt64Array(1);".as_ptr());
+    check_eq!(1, use_counts[191], c"1 == use_counts[v8::Isolate::kBigInt]");
     use_counts[191] = 0;
-    CompileRun(c"new BigUint64Array(1);".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, use_counts[191]);
-    rt::check!(_cmp, V8_Fatal, c"1 == use_counts[v8::Isolate::kBigInt]");
+    compile_run_str(c"new BigUint64Array(1);".as_ptr());
+    check_eq!(1, use_counts[191], c"1 == use_counts[v8::Isolate::kBigInt]");
     use_counts[191] = 0;
-    *global_use_counts.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
-pub static register_test_BigInt: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_BIGINT: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_BigInt() {
-    CcTest::ctor(
-        register_test_BigInt.p(),
-        Some(TestBigInt),
+pub unsafe fn start_register_test_bigint() {
+    CcTest::construct(
+        REGISTER_TEST_BIGINT.p(),
+        Some(test_bigint),
         c"../../test/cctest/test-usecounters.cc".as_ptr(),
         c"BigInt".as_ptr(),
         true,
@@ -514,122 +449,97 @@ pub unsafe fn start_register_test_BigInt() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_BigInt.p());
+    rt::at_exit!(REGISTER_TEST_BIGINT.p());
 }
 
-pub unsafe fn TestExtendingNonExtensibleWithPrivate() {
+pub unsafe fn test_extending_non_extensible_with_private() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-        [0; Isolate::kUseCounterFeatureCount as usize];
-    *global_use_counts.p() = &raw mut use_counts as *mut i32;
-    Isolate::SetUseCounterCallback(CcTest::isolate(), Some(MockUseCounterCallback));
+    let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+        [0; UseCounterFeature::UseCounterFeatureCount as usize];
+    *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+    Isolate::set_use_counter_callback(CcTest::isolate(), Some(mock_use_counter_callback_plain));
     // When flag is disabled, extending non-extensible objects with private fields
-    // increments kExtendingNonExtensibleWithPrivate. Extending a proxy with an
-    // isExtensible trap increments kExtendingNonExtensibleWithPrivateProxyTrap.
-    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).js_nonextensible_applies_to_private, false);
-    CompileRun(c"class Base { constructor(o) { return o; } }\nclass SubField extends Base { #x = 1; constructor(o) { super(o); } }\nclass SubMethod extends Base {\n  #m() {}\n  constructor(o) { const fn = () => super(o); fn(); }\n}\nnew SubField({});\nnew SubMethod({});\n".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[157]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[192]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
-    CompileRun(c"new SubField(Object.preventExtensions({}));\n".as_ptr());
-    let _cmp = CmpGTImpl_i32_i32(use_counts[157], 0);
-    rt::check!(_cmp, V8_Fatal, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate] > 0");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[192]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
+    // increments ExtendingNonExtensibleWithPrivate. Extending a proxy with an
+    // isExtensible trap increments ExtendingNonExtensibleWithPrivateProxyTrap.
+    FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).js_nonextensible_applies_to_private, false);
+    compile_run_str(c"class Base { constructor(o) { return o; } }\nclass SubField extends Base { #x = 1; constructor(o) { super(o); } }\nclass SubMethod extends Base {\n  #m() {}\n  constructor(o) { const fn = () => super(o); fn(); }\n}\nnew SubField({});\nnew SubMethod({});\n".as_ptr());
+    check_eq!(0, use_counts[157], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
+    check_eq!(0, use_counts[192], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
+    compile_run_str(c"new SubField(Object.preventExtensions({}));\n".as_ptr());
+    check_gt!(use_counts[157], 0, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate] > 0");
+    check_eq!(0, use_counts[192], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
     use_counts[157] = 0;
-    CompileRun(c"new SubField(new Proxy({}, {}));\n".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[157]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[192]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
-    CompileRun(c"new SubField(new Proxy({}, { isExtensible() { return true; } }));\n".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[157]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
-    let _cmp = CmpGTImpl_i32_i32(use_counts[192], 0);
-    rt::check!(_cmp, V8_Fatal, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap] > 0");
+    compile_run_str(c"new SubField(new Proxy({}, {}));\n".as_ptr());
+    check_eq!(0, use_counts[157], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
+    check_eq!(0, use_counts[192], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
+    compile_run_str(c"new SubField(new Proxy({}, { isExtensible() { return true; } }));\n".as_ptr());
+    check_eq!(0, use_counts[157], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
+    check_gt!(use_counts[192], 0, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap] > 0");
     use_counts[192] = 0;
     // Handler with an accessor must not trigger the accessor getter.
-    CompileRun(c"new SubField(new Proxy({}, { get isExtensible() { throw new Error(); } }));\n".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[157]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[192]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
-    CompileRun(c"new SubMethod(Object.preventExtensions({}));\n".as_ptr());
-    let _cmp = CmpGTImpl_i32_i32(use_counts[157], 0);
-    rt::check!(_cmp, V8_Fatal, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate] > 0");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[192]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
+    compile_run_str(c"new SubField(new Proxy({}, { get isExtensible() { throw new Error(); } }));\n".as_ptr());
+    check_eq!(0, use_counts[157], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
+    check_eq!(0, use_counts[192], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
+    compile_run_str(c"new SubMethod(Object.preventExtensions({}));\n".as_ptr());
+    check_gt!(use_counts[157], 0, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate] > 0");
+    check_eq!(0, use_counts[192], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
     use_counts[157] = 0;
-    CompileRun(c"new SubMethod(new Proxy({}, {}));\n".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[157]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[192]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
-    CompileRun(c"new SubMethod(new Proxy({}, { isExtensible() { return true; } }));\n".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[157]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
-    let _cmp = CmpGTImpl_i32_i32(use_counts[192], 0);
-    rt::check!(_cmp, V8_Fatal, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap] > 0");
+    compile_run_str(c"new SubMethod(new Proxy({}, {}));\n".as_ptr());
+    check_eq!(0, use_counts[157], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
+    check_eq!(0, use_counts[192], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
+    compile_run_str(c"new SubMethod(new Proxy({}, { isExtensible() { return true; } }));\n".as_ptr());
+    check_eq!(0, use_counts[157], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
+    check_gt!(use_counts[192], 0, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap] > 0");
     use_counts[192] = 0;
     // When flag is enabled, attempting to extend non-extensible objects with
-    // private fields also increments kExtendingNonExtensibleWithPrivate, and
+    // private fields also increments ExtendingNonExtensibleWithPrivate, and
     // proxies with an isExtensible trap increment
-    // kExtendingNonExtensibleWithPrivateProxyTrap.
-    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).js_nonextensible_applies_to_private, true);
-    CompileRun(c"class Base2 { constructor(o) { return o; } }\nclass SubField2 extends Base2 { #x = 1; constructor(o) { super(o); } }\nclass SubMethod2 extends Base2 {\n  #m() {}\n  constructor(o) { const fn = () => super(o); fn(); }\n}\n".as_ptr());
-    CompileRun(c"try { new SubField2(Object.preventExtensions({})); } catch (e) {}\n".as_ptr());
-    let _cmp = CmpGTImpl_i32_i32(use_counts[157], 0);
-    rt::check!(_cmp, V8_Fatal, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate] > 0");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[192]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
+    // ExtendingNonExtensibleWithPrivateProxyTrap.
+    FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).js_nonextensible_applies_to_private, true);
+    compile_run_str(c"class Base2 { constructor(o) { return o; } }\nclass SubField2 extends Base2 { #x = 1; constructor(o) { super(o); } }\nclass SubMethod2 extends Base2 {\n  #m() {}\n  constructor(o) { const fn = () => super(o); fn(); }\n}\n".as_ptr());
+    compile_run_str(c"try { new SubField2(Object.preventExtensions({})); } catch (e) {}\n".as_ptr());
+    check_gt!(use_counts[157], 0, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate] > 0");
+    check_eq!(0, use_counts[192], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
     use_counts[157] = 0;
-    CompileRun(c"try { new SubField2(new Proxy({}, {})); } catch (e) {}\n".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[157]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[192]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
-    CompileRun(c"try { new SubField2(new Proxy({}, { isExtensible() { return true; } })); } catch (e) {}\n".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[157]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
-    let _cmp = CmpGTImpl_i32_i32(use_counts[192], 0);
-    rt::check!(_cmp, V8_Fatal, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap] > 0");
+    compile_run_str(c"try { new SubField2(new Proxy({}, {})); } catch (e) {}\n".as_ptr());
+    check_eq!(0, use_counts[157], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
+    check_eq!(0, use_counts[192], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
+    compile_run_str(
+        c"try { new SubField2(new Proxy({}, { isExtensible() { return true; } })); } catch (e) {}\n".as_ptr(),
+    );
+    check_eq!(0, use_counts[157], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
+    check_gt!(use_counts[192], 0, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap] > 0");
     use_counts[192] = 0;
-    CompileRun(c"try { new SubMethod2(Object.preventExtensions({})); } catch (e) {}\n".as_ptr());
-    let _cmp = CmpGTImpl_i32_i32(use_counts[157], 0);
-    rt::check!(_cmp, V8_Fatal, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate] > 0");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[192]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
+    compile_run_str(c"try { new SubMethod2(Object.preventExtensions({})); } catch (e) {}\n".as_ptr());
+    check_gt!(use_counts[157], 0, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate] > 0");
+    check_eq!(0, use_counts[192], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
     use_counts[157] = 0;
-    CompileRun(c"try { new SubMethod2(new Proxy({}, {})); } catch (e) {}\n".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[157]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[192]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
-    CompileRun(c"try { new SubMethod2(new Proxy({}, { isExtensible() { return true; } })); } catch (e) {}\n".as_ptr());
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[157]);
-    rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
-    let _cmp = CmpGTImpl_i32_i32(use_counts[192], 0);
-    rt::check!(_cmp, V8_Fatal, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap] > 0");
+    compile_run_str(c"try { new SubMethod2(new Proxy({}, {})); } catch (e) {}\n".as_ptr());
+    check_eq!(0, use_counts[157], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
+    check_eq!(0, use_counts[192], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap]");
+    compile_run_str(
+        c"try { new SubMethod2(new Proxy({}, { isExtensible() { return true; } })); } catch (e) {}\n".as_ptr(),
+    );
+    check_eq!(0, use_counts[157], c"0 == use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivate]");
+    check_gt!(use_counts[192], 0, c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap] > 0");
     use_counts[192] = 0;
-    *global_use_counts.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
 }
 
-pub static register_test_ExtendingNonExtensibleWithPrivate: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_EXTENDING_NON_EXTENSIBLE_WITH_PRIVATE: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_ExtendingNonExtensibleWithPrivate() {
-    CcTest::ctor(
-        register_test_ExtendingNonExtensibleWithPrivate.p(),
-        Some(TestExtendingNonExtensibleWithPrivate),
+pub unsafe fn start_register_test_extending_non_extensible_with_private() {
+    CcTest::construct(
+        REGISTER_TEST_EXTENDING_NON_EXTENSIBLE_WITH_PRIVATE.p(),
+        Some(test_extending_non_extensible_with_private),
         c"../../test/cctest/test-usecounters.cc".as_ptr(),
         c"ExtendingNonExtensibleWithPrivate".as_ptr(),
         true,
@@ -637,5 +547,5 @@ pub unsafe fn start_register_test_ExtendingNonExtensibleWithPrivate() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_ExtendingNonExtensibleWithPrivate.p());
+    rt::at_exit!(REGISTER_TEST_EXTENDING_NON_EXTENSIBLE_WITH_PRIVATE.p());
 }

@@ -4,7 +4,7 @@
 //
 // From src/runtime/runtime-utils.h
 
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::tagged::TaggedObject;
 
 // A mechanism to return a pair of Object pointers in registers (if possible).
 // How this is achieved is calling convention-dependent.
@@ -23,7 +23,7 @@ pub struct ObjectPair {
 }
 
 #[inline]
-pub unsafe fn MakePair(x: Tagged_Object, y: Tagged_Object) -> ObjectPair {
+pub unsafe fn make_pair(x: TaggedObject, y: TaggedObject) -> ObjectPair {
     let result = ObjectPair { x: x.base.ptr(), y: y.base.ptr() };
     // Pointers x and y returned in rax and rdx, in AMD-x64-abi.
     // In Win64 they are assigned to a hidden first argument.

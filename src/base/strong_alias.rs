@@ -7,9 +7,10 @@
 //
 // From src/base/strong-alias.h
 
-use crate::copies::lib::__ostream::basic_ostream::ostream;
-use crate::lib::__functional::hash::__Cr___hash_impl_caa6d;
+use crate::lib::functional::__hash_impl;
+use crate::lib::ostream::basic_ostream;
 use crate::opaque::{HexAddressTag, JSDispatchHandleAliasTag};
+use crate::src::base::hashing::HashValue_4;
 
 // Slightly adapted for inclusion in V8.
 // Copyright 2024 the V8 project authors. All rights reserved.
@@ -72,79 +73,105 @@ use crate::opaque::{HexAddressTag, JSDispatchHandleAliasTag};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongAlias<TagType, UnderlyingType> {
-    pub value_: UnderlyingType,
+    pub value: UnderlyingType,
     pub _of: std::marker::PhantomData<TagType>,
 }
 
 impl<TagType: Copy, UnderlyingType: Copy> StrongAlias<TagType, UnderlyingType> {
     #[inline]
-    pub unsafe fn base_new_T_feac3(v: UnderlyingType) -> Self { Self { value_: v, _of: std::marker::PhantomData } }
+    pub unsafe fn new(v: UnderlyingType) -> Self { Self { value: v, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn base_new_T_68e01(v: UnderlyingType) -> Self { Self { value_: v, _of: std::marker::PhantomData } }
+    pub unsafe fn from_move(v: UnderlyingType) -> Self { Self { value: v, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn base_value_bcff7(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value_ }
+    pub unsafe fn value(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value }
 
     #[inline]
-    pub unsafe fn value_const(this: *const Self) -> *const UnderlyingType { &raw const (*this).value_ }
+    pub unsafe fn value_const(this: *const Self) -> *const UnderlyingType { &raw const (*this).value }
 
     #[inline]
-    pub unsafe fn base_value_c69e5(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value_ }
+    pub unsafe fn value_2(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value }
 }
 
 impl StrongAlias<JSDispatchHandleAliasTag, u32> {
     #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut u32 { &raw mut (*this).value_ }
+    pub unsafe fn deref(this: *mut Self) -> *mut u32 { &raw mut (*this).value }
 }
 
 impl StrongAlias<HexAddressTag, usize> {
     #[inline]
-    pub unsafe fn op_deref_const(this: *const Self) -> *const usize { &raw const (*this).value_ }
+    pub unsafe fn deref_const(this: *const Self) -> *const usize { &raw const (*this).value }
 }
 
 impl<TagType: Copy> StrongAlias<TagType, bool> {
     #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
+    pub unsafe fn to_bool(this: *const Self) -> *const bool { &raw const (*this).value }
 }
 
 #[inline]
-pub unsafe fn base_op_eq_T_T_b5b25<TagType: Copy>(
-    lhs: StrongAlias<TagType, bool>,
-    rhs: StrongAlias<TagType, bool>,
-) -> bool {
-    lhs.value_ == rhs.value_
+pub unsafe fn eq<TagType: Copy>(lhs: StrongAlias<TagType, bool>, rhs: StrongAlias<TagType, bool>) -> bool {
+    lhs.value == rhs.value
 }
 
 #[inline]
-pub unsafe fn base_op_eq_T_T_53011<TagType: Copy>(
-    lhs: StrongAlias<TagType, u32>,
-    rhs: StrongAlias<TagType, u32>,
-) -> bool {
-    lhs.value_ == rhs.value_
+pub unsafe fn eq_2<TagType: Copy>(lhs: StrongAlias<TagType, u32>, rhs: StrongAlias<TagType, u32>) -> bool {
+    lhs.value == rhs.value
+}
+
+pub trait Eq<TagType, UnderlyingType>: Sized {
+    unsafe fn eq(lhs: Self, rhs: Self) -> bool;
+}
+
+impl<TagType: Copy> Eq<TagType, bool> for StrongAlias<TagType, bool> {
+    #[inline(always)]
+    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq::<TagType>(lhs, rhs) }
+}
+
+impl<TagType: Copy> Eq<TagType, u32> for StrongAlias<TagType, u32> {
+    #[inline(always)]
+    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_2::<TagType>(lhs, rhs) }
 }
 
 /// Stream operator for convenience, streams the UnderlyingType.
-pub unsafe fn op_shl<TagType: Copy>(stream: *mut ostream, alias: *const StrongAlias<TagType, u32>) -> *mut ostream {
-    ostream::op_shl_u32(stream, *StrongAlias::<TagType, u32>::value_const(alias))
+pub unsafe fn print_gc_epoch<TagType: Copy>(
+    stream: *mut basic_ostream,
+    alias: *const StrongAlias<TagType, u32>,
+) -> *mut basic_ostream {
+    basic_ostream::shl_u32(stream, *StrongAlias::<TagType, u32>::value_const(alias))
+}
+
+pub trait PrintGcEpoch<T, TagType, UnderlyingType>: Sized {
+    unsafe fn print_gc_epoch(stream: *mut basic_ostream, alias: *const T) -> *mut basic_ostream;
+}
+
+impl<TagType: Copy> PrintGcEpoch<StrongAlias<TagType, u32>, TagType, u32> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_gc_epoch(stream: Self, alias: *const StrongAlias<TagType, u32>) -> Self {
+        print_gc_epoch::<TagType>(stream, alias)
+    }
 }
 
 #[inline(always)]
 pub unsafe fn hash_value<TagType: Copy>(v: *const StrongAlias<TagType, bool>) -> usize {
-    __Cr___hash_impl_caa6d::<bool> { _empty: 0, _of: std::marker::PhantomData }
-        .call_bool(*StrongAlias::<TagType, bool>::value_const(v))
+    __hash_impl::<bool> { _empty: 0, _of: std::marker::PhantomData }.call(*StrongAlias::<TagType, bool>::value_const(v))
+}
+
+impl<TagType: Copy> HashValue_4<TagType, bool> for *const StrongAlias<TagType, bool> {
+    #[inline(always)]
+    unsafe fn hash_value(v: Self) -> usize { hash_value::<TagType>(v) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct hash_JSDispatchHandle {
+pub struct HashJSDispatchHandle {
     pub _empty: u8,
 }
 
-impl hash_JSDispatchHandle {
+impl HashJSDispatchHandle {
     #[inline]
     pub unsafe fn call(self, id: *const StrongAlias<JSDispatchHandleAliasTag, u32>) -> usize {
-        __Cr___hash_impl_caa6d::<u32> { _empty: 0, _of: std::marker::PhantomData }
-            .call_u32(*StrongAlias::<JSDispatchHandleAliasTag, u32>::value_const(id))
+        __hash_impl::<u32> { _empty: 0, _of: std::marker::PhantomData }
+            .call(*StrongAlias::<JSDispatchHandleAliasTag, u32>::value_const(id))
     }
 }

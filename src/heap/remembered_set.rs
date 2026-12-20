@@ -4,411 +4,35 @@
 //
 // From src/heap/remembered-set-inl.h, src/heap/remembered-set.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::memory::Memory;
-use crate::src::codegen::reloc_info::{FLUSH_ICACHE_IF_NEEDED, RelocInfo, WritableRelocInfo};
+use crate::lib::memory::UniquePtrTypedSlots;
+use crate::src::base::logging::unreachable;
+use crate::src::base::memory::memory;
+use crate::src::codegen::reloc_info::{ICacheFlushMode, RelocInfo, RelocInfoMode, WritableRelocInfo};
 use crate::src::common::code_memory_access::WritableJitAllocation;
+use crate::src::common::globals::{AccessMode, HeapObjectReferenceType};
 use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::heap::{mark_compact, mutable_page};
 use crate::src::heap::base::basic_slot_set::{
-    BasicSlotSet, BasicSlotSet_EmptyBucketMode, KEEP_SLOT, REMOVE_SLOT, SlotCallbackResult,
+    BasicSlotSet, BasicSlotSetAccessMode, BasicSlotSetBucket, ClearCellBits, EmptyBucketMode, Insert, LoadCell,
+    SlotCallbackResult,
 };
-use crate::src::heap::base::worklist::Worklist_Local;
+use crate::src::heap::base::worklist::WorklistLocal;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::mark_compact::{
-    MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018,
-    MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2044,
-    MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069,
-    MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5617,
-    MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5632,
-    MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5649,
-    MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda,
-    RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5424,
-    RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5430,
-    RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda,
-    RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda_call_Lambda,
-    RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda,
-    RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287,
-    RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300,
-    RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda,
-    RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377,
-    RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391,
-};
+use crate::src::heap::mark_compact::{Call, Call_3};
 use crate::src::heap::memory_chunk::MemoryChunk;
-use crate::src::heap::minor_mark_sweep::{
-    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_Lambda,
-    YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda,
-};
-use crate::src::heap::mutable_page::MutablePage;
-use crate::src::heap::scavenger::{
-    Scavenger_ScavengePage_Lambda_2481, Scavenger_ScavengePage_Lambda_2502, Scavenger_ScavengePage_Lambda_2538,
-    Scavenger_ScavengePage_Lambda_2550,
-};
+use crate::src::heap::mutable_page::{MutablePage, RememberedSetType};
+use crate::src::heap::scavenger::Call_2;
 use crate::src::heap::slot_set::{
-    PossiblyEmptyBuckets, SlotSet, SlotType, TypedSlotSet, TypedSlotSet_vtable, TypedSlots, slot_type,
+    IterationMode, PossiblyEmptyBuckets, SlotSet, SlotType, TypedSlotSet, TypedSlotSetVtable, TypedSlots,
 };
-use crate::src::heap::young_generation_marking_visitor::YoungGenerationMarkingVisitor;
-use crate::src::objects::casting::{Cast_HeapObject_HeapObject_Tagged, Cast_HeapObject_Object_Tagged};
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
+use crate::src::objects::objects::Object;
 use crate::src::objects::slots::{FullHeapObjectSlot, FullMaybeObjectSlot};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
+use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::heap_unittest::GetRememberedSetSize_Lambda;
-
-impl UpdateTypedSlotHelper {
-    // Include the non-inl header before the rest of the headers.
-
-    /// Updates a typed slot using an untyped slot callback where |addr| depending
-    /// on slot type represents either address for respective RelocInfo or address
-    /// of the uncompressed constant pool entry.
-    /// The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
-    pub unsafe fn internal_UpdateTypedSlot_Lambda_WritableJitAllocation_ref_Heap_ptr_SlotType_usi_0c0c3(
-        jit_allocation: *mut WritableJitAllocation,
-        heap: *mut Heap,
-        slot_type: SlotType,
-        addr: usize,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5424,
-    ) -> SlotCallbackResult {
-        match slot_type {
-            slot_type::kCodeEntry => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::CODE_TARGET);
-                return Self::internal_UpdateCodeTarget_Lambda_WritableRelocInfo_ptr_Lambda_335_cca78(
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kConstPoolCodeEntry => {
-                return Self::internal_UpdateCodeEntry_Lambda_usize_Lambda_319_f65b8(addr, callback);
-            }
-            slot_type::kEmbeddedObjectCompressed => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::COMPRESSED_EMBEDDED_OBJECT);
-                return Self::internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_f27f3(
-                    heap,
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kEmbeddedObjectFull => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::FULL_EMBEDDED_OBJECT);
-                return Self::internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_f27f3(
-                    heap,
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kConstPoolEmbeddedObjectCompressed => {
-                let old_target = Cast_HeapObject_Object_Tagged(
-                    Tagged_Object::new_usize(
-                        V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(*Memory::<u32>(
-                            addr,
-                        )),
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut new_target = old_target;
-                let result = RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5424::call(
-                    &raw const callback,
-                    FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-                );
-                if new_target.base.op_ne::<1>(old_target.base) {
-                    WritableJitAllocation::WriteValue::<u32>(
-                        jit_allocation,
-                        addr,
-                        V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(new_target.base.ptr()),
-                    );
-                }
-                return result;
-            }
-            slot_type::kConstPoolEmbeddedObjectFull => {
-                let old_target = Cast_HeapObject_Object_Tagged(
-                    Tagged_Object::new_usize(*Memory::<usize>(addr)),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut new_target = old_target;
-                let result = RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5424::call(
-                    &raw const callback,
-                    FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-                );
-                if new_target.base.op_ne::<1>(old_target.base) {
-                    WritableJitAllocation::WriteValue::<usize>(jit_allocation, addr, new_target.base.ptr());
-                }
-                return result;
-            }
-            slot_type::kCleared => {}
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    pub unsafe fn internal_UpdateTypedSlot_Lambda_WritableJitAllocation_ref_Heap_ptr_SlotType_usi_e1781(
-        jit_allocation: *mut WritableJitAllocation,
-        heap: *mut Heap,
-        slot_type: SlotType,
-        addr: usize,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda_call_Lambda,
-    ) -> SlotCallbackResult {
-        match slot_type {
-            slot_type::kCodeEntry => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::CODE_TARGET);
-                return Self::internal_UpdateCodeTarget_Lambda_WritableRelocInfo_ptr_Lambda_335_e50a3(
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kConstPoolCodeEntry => {
-                return Self::internal_UpdateCodeEntry_Lambda_usize_Lambda_319_de6df(addr, callback);
-            }
-            slot_type::kEmbeddedObjectCompressed => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::COMPRESSED_EMBEDDED_OBJECT);
-                return Self::internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_5c673(
-                    heap,
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kEmbeddedObjectFull => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::FULL_EMBEDDED_OBJECT);
-                return Self::internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_5c673(
-                    heap,
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kConstPoolEmbeddedObjectCompressed => {
-                let old_target = Cast_HeapObject_Object_Tagged(
-                    Tagged_Object::new_usize(
-                        V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(*Memory::<u32>(
-                            addr,
-                        )),
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut new_target = old_target;
-                let result = RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda_call_Lambda::call(
-                    &raw const callback,
-                    FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-                );
-                if new_target.base.op_ne::<1>(old_target.base) {
-                    WritableJitAllocation::WriteValue::<u32>(
-                        jit_allocation,
-                        addr,
-                        V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(new_target.base.ptr()),
-                    );
-                }
-                return result;
-            }
-            slot_type::kConstPoolEmbeddedObjectFull => {
-                let old_target = Cast_HeapObject_Object_Tagged(
-                    Tagged_Object::new_usize(*Memory::<usize>(addr)),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut new_target = old_target;
-                let result = RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda_call_Lambda::call(
-                    &raw const callback,
-                    FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-                );
-                if new_target.base.op_ne::<1>(old_target.base) {
-                    WritableJitAllocation::WriteValue::<usize>(jit_allocation, addr, new_target.base.ptr());
-                }
-                return result;
-            }
-            slot_type::kCleared => {}
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    pub unsafe fn internal_UpdateTypedSlot_Lambda_WritableJitAllocation_ref_Heap_ptr_SlotType_usi_c04a2(
-        jit_allocation: *mut WritableJitAllocation,
-        heap: *mut Heap,
-        slot_type: SlotType,
-        addr: usize,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda,
-    ) -> SlotCallbackResult {
-        match slot_type {
-            slot_type::kCodeEntry => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::CODE_TARGET);
-                return Self::internal_UpdateCodeTarget_Lambda_WritableRelocInfo_ptr_Lambda_335_f75ed(
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kConstPoolCodeEntry => {
-                return Self::internal_UpdateCodeEntry_Lambda_usize_Lambda_319_7ca46(addr, callback);
-            }
-            slot_type::kEmbeddedObjectCompressed => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::COMPRESSED_EMBEDDED_OBJECT);
-                return Self::internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_0672d(
-                    heap,
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kEmbeddedObjectFull => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::FULL_EMBEDDED_OBJECT);
-                return Self::internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_0672d(
-                    heap,
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kConstPoolEmbeddedObjectCompressed => {
-                let old_target = Cast_HeapObject_Object_Tagged(
-                    Tagged_Object::new_usize(
-                        V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(*Memory::<u32>(
-                            addr,
-                        )),
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut new_target = old_target;
-                let result = MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda::call(
-                    &raw const callback,
-                    FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-                );
-                if new_target.base.op_ne::<1>(old_target.base) {
-                    WritableJitAllocation::WriteValue::<u32>(
-                        jit_allocation,
-                        addr,
-                        V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(new_target.base.ptr()),
-                    );
-                }
-                return result;
-            }
-            slot_type::kConstPoolEmbeddedObjectFull => {
-                let old_target = Cast_HeapObject_Object_Tagged(
-                    Tagged_Object::new_usize(*Memory::<usize>(addr)),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut new_target = old_target;
-                let result = MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda::call(
-                    &raw const callback,
-                    FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-                );
-                if new_target.base.op_ne::<1>(old_target.base) {
-                    WritableJitAllocation::WriteValue::<usize>(jit_allocation, addr, new_target.base.ptr());
-                }
-                return result;
-            }
-            slot_type::kCleared => {}
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    pub unsafe fn internal_UpdateTypedSlot_Lambda_WritableJitAllocation_ref_Heap_ptr_SlotType_usi_3f2ec(
-        jit_allocation: *mut WritableJitAllocation,
-        heap: *mut Heap,
-        slot_type: SlotType,
-        addr: usize,
-        callback: Scavenger_ScavengePage_Lambda_2538,
-    ) -> SlotCallbackResult {
-        match slot_type {
-            slot_type::kCodeEntry => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::CODE_TARGET);
-                return Self::internal_UpdateCodeTarget_Lambda_WritableRelocInfo_ptr_Lambda_335_94756(
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kConstPoolCodeEntry => {
-                return Self::internal_UpdateCodeEntry_Lambda_usize_Lambda_319_663af(addr, callback);
-            }
-            slot_type::kEmbeddedObjectCompressed => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::COMPRESSED_EMBEDDED_OBJECT);
-                return Self::internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_68900(
-                    heap,
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kEmbeddedObjectFull => {
-                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfo::FULL_EMBEDDED_OBJECT);
-                return Self::internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_68900(
-                    heap,
-                    &raw mut rinfo,
-                    callback,
-                );
-            }
-            slot_type::kConstPoolEmbeddedObjectCompressed => {
-                let old_target = Cast_HeapObject_Object_Tagged(
-                    Tagged_Object::new_usize(
-                        V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(*Memory::<u32>(
-                            addr,
-                        )),
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut new_target = old_target;
-                let result = Scavenger_ScavengePage_Lambda_2538::call(
-                    &raw const callback,
-                    FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-                );
-                if new_target.base.op_ne::<1>(old_target.base) {
-                    WritableJitAllocation::WriteValue::<u32>(
-                        jit_allocation,
-                        addr,
-                        V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(new_target.base.ptr()),
-                    );
-                }
-                return result;
-            }
-            slot_type::kConstPoolEmbeddedObjectFull => {
-                let old_target = Cast_HeapObject_Object_Tagged(
-                    Tagged_Object::new_usize(*Memory::<usize>(addr)),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut new_target = old_target;
-                let result = Scavenger_ScavengePage_Lambda_2538::call(
-                    &raw const callback,
-                    FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-                );
-                if new_target.base.op_ne::<1>(old_target.base) {
-                    WritableJitAllocation::WriteValue::<usize>(jit_allocation, addr, new_target.base.ptr());
-                }
-                return result;
-            }
-            slot_type::kCleared => {}
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    /// Returns the HeapObject referenced by the given typed slot entry.
-    #[inline]
-    pub unsafe fn GetTargetObject(heap: *mut Heap, slot_type: SlotType, addr: usize) -> Tagged_HeapObject {
-        match slot_type {
-            slot_type::kCodeEntry => {
-                let mut rinfo = RelocInfo::new(addr, RelocInfo::CODE_TARGET);
-                return InstructionStream::FromTargetAddress(RelocInfo::target_address(&raw mut rinfo)).base;
-            }
-            slot_type::kConstPoolCodeEntry => return InstructionStream::FromEntryAddress(addr).base,
-            slot_type::kEmbeddedObjectCompressed => {
-                let mut rinfo = RelocInfo::new(addr, RelocInfo::COMPRESSED_EMBEDDED_OBJECT);
-                return RelocInfo::target_object(&raw mut rinfo);
-            }
-            slot_type::kEmbeddedObjectFull => {
-                let mut rinfo = RelocInfo::new(addr, RelocInfo::FULL_EMBEDDED_OBJECT);
-                return RelocInfo::target_object(&raw mut rinfo);
-            }
-            slot_type::kConstPoolEmbeddedObjectCompressed => {
-                let full =
-                    V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(*Memory::<u32>(addr));
-                return Cast_HeapObject_Object_Tagged(Tagged_Object::new_usize(full), SourceLocation::CurrentIfDebug());
-            }
-            slot_type::kConstPoolEmbeddedObjectFull => {
-                let slot = FullHeapObjectSlot::new(addr);
-                return slot.op_deref().base.GetHeapObjectAssumeStrong_Isolate_ptr(Heap::isolate(heap));
-            }
-            slot_type::kCleared => {}
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -420,337 +44,55 @@ impl RememberedSetOperations {
     /// Given a page and a slot in that page, this function adds the slot to the
     /// remembered set.
     #[inline]
-    pub unsafe fn Insert_0(slot_set: *mut SlotSet, slot_offset: usize) {
-        BasicSlotSet::<4>::Insert::<{ BasicSlotSet::<4>::base_kBitsPerBucketLog2_ab72a }>(
-            slot_set as *mut BasicSlotSet<4>,
-            slot_offset,
-        );
+    pub unsafe fn insert<const N: u8, const M: i32>(slot_set: *mut SlotSet, slot_offset: usize)
+    where
+        BasicSlotSet<4>: Insert<N, M>,
+    {
+        <BasicSlotSet<4> as Insert<N, M>>::insert(slot_set as *mut BasicSlotSet<4>, slot_offset);
     }
 
     #[inline]
-    pub unsafe fn Insert_1(slot_set: *mut SlotSet, slot_offset: usize) {
-        BasicSlotSet::<4>::Insert_1(slot_set as *mut BasicSlotSet<4>, slot_offset);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_cd8df(
+    pub unsafe fn iterate<Callback: Copy, const ACCESS_MODE: i32, const N: u8>(
         slot_set: *mut SlotSet,
         chunk: *const MutablePage,
-        callback: MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
+        callback: Callback,
+        mode: EmptyBucketMode,
+    ) -> i32
+    where
+        BasicSlotSetBucket<4>: LoadCell<N> + ClearCellBits<N>,
+        Callback: Call,
+    {
         let mut slots: i32 = 0;
         if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_1b10c(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
+            slots = slots.wrapping_add(SlotSet::iterate::<Callback, ACCESS_MODE, N>(
+                slot_set,
+                BasePage::chunk_address(chunk as *const BasePage),
+                0,
+                MutablePage::buckets_in_slot_set(chunk),
+                callback,
+                mode,
+            ) as i32);
         }
         slots
     }
 
     #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_f45fb(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_f2753(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_eb929<const N: u32>(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<N>,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots =
-                slots.wrapping_add(SlotSet::internal_Iterate_usize_usize_usize_Lambda_EmptyBucketMode_154_ba69f::<N>(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32);
-        }
-        slots
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_95c61<const N: u32>(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: GetRememberedSetSize_Lambda<N>,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots =
-                slots.wrapping_add(SlotSet::internal_Iterate_usize_usize_usize_Lambda_EmptyBucketMode_154_09f0b::<N>(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32);
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_30a94(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_7531d(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_db096(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_ec90e(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_42d76(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_6cb54(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_ecb70(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_c5885(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_1a6ea(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_7c281(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_bc776(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5617,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_7a3b0(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_2d083(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5632,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_cc07b(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_1_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_a51c4(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda<
-            YoungGenerationMarkingVisitor<0>,
-        >,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_1_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_d0c94(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_1_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_d9baa(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda<
-            YoungGenerationMarkingVisitor<1>,
-        >,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            slots = slots.wrapping_add(
-                SlotSet::internal_Iterate_1_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_bafb7(
-                    slot_set,
-                    BasePage::ChunkAddress(chunk as *const BasePage),
-                    0,
-                    MutablePage::BucketsInSlotSet(chunk),
-                    callback,
-                    mode,
-                ) as i32,
-            );
-        }
-        slots
-    }
-
-    #[inline]
-    pub unsafe fn RemoveRange(
+    pub unsafe fn remove_range(
         slot_set: *mut SlotSet,
         page: *mut MutablePage,
         start: usize,
         end: usize,
-        mode: BasicSlotSet_EmptyBucketMode,
+        mode: EmptyBucketMode,
     ) {
         if !slot_set.is_null() {
-            let chunk = BasePage::Chunk(page as *mut BasePage);
-            let start_offset = MemoryChunk::Offset(chunk, start);
-            let end_offset = MemoryChunk::OffsetMaybeOutOfRange(chunk, end);
-            BasicSlotSet::<4>::RemoveRange::<
-                { BasicSlotSet::<4>::base_kBitsPerBucket_b945e },
-                { BasicSlotSet::<4>::base_kBitsPerBucketLog2_ab72a },
+            let chunk = BasePage::chunk(page as *mut BasePage);
+            let start_offset = MemoryChunk::offset(chunk, start);
+            let end_offset = MemoryChunk::offset_maybe_out_of_range(chunk, end);
+            BasicSlotSet::<4>::remove_range::<
+                { BasicSlotSet::<4>::BITS_PER_BUCKET },
+                { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 },
             >(
-                slot_set as *mut BasicSlotSet<4>, start_offset, end_offset, MutablePage::BucketsInSlotSet(page), mode
+                slot_set as *mut BasicSlotSet<4>, start_offset, end_offset, MutablePage::buckets_in_slot_set(page), mode
             );
         }
     }
@@ -758,61 +100,52 @@ impl RememberedSetOperations {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RememberedSet<const TYPE_: u32> {
+pub struct RememberedSet<const TYPE: u32> {
     pub _empty: u8,
 }
 
-impl<const TYPE_: u32> RememberedSet<TYPE_> {
+impl<const TYPE: u32> RememberedSet<TYPE> {
     /// Given a page and a slot in that page, this function adds the slot to the
     /// remembered set.
     #[inline]
-    pub unsafe fn internal_Insert_MutablePage_ptr_usize_95_e484f<const N: usize>(
+    pub unsafe fn insert<const ACCESS_MODE: i32, const N: usize, const M: u8, const K: i32>(
         page: *mut MutablePage,
         slot_offset: usize,
-    ) {
-        let mut slot_set = MutablePage::internal_slot_set_127_3b083::<N>(page);
+    ) where
+        MutablePage: mutable_page::SlotSet<TYPE, ACCESS_MODE, N>,
+        BasicSlotSet<4>: Insert<M, K>,
+    {
+        let mut slot_set = <MutablePage as mutable_page::SlotSet<TYPE, ACCESS_MODE, N>>::slot_set(page);
         if slot_set.is_null() {
-            slot_set = MutablePage::AllocateSlotSet(page, TYPE_);
+            slot_set = MutablePage::allocate_slot_set(page, RememberedSetType::remembered_set_type(TYPE));
         }
-        RememberedSetOperations::Insert_0(slot_set, slot_offset);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Insert_MutablePage_ptr_usize_95_beedb<const N: usize>(
-        page: *mut MutablePage,
-        slot_offset: usize,
-    ) {
-        let mut slot_set = MutablePage::internal_slot_set_127_f66e7::<N>(page);
-        if slot_set.is_null() {
-            slot_set = MutablePage::AllocateSlotSet(page, TYPE_);
-        }
-        RememberedSetOperations::Insert_1(slot_set, slot_offset);
+        RememberedSetOperations::insert::<M, K>(slot_set, slot_offset);
     }
 
     /// Given a page and a slot set, this function merges the slot set to the set
     /// of the page. |other_slot_set| should not be used after calling this method.
     #[inline]
-    pub unsafe fn MergeAndDelete<const N: usize>(chunk: *mut MutablePage, other_slot_set: *mut SlotSet) {
-        let slot_set = MutablePage::internal_slot_set_127_f66e7::<N>(chunk);
+    pub unsafe fn merge_and_delete<const N: usize>(chunk: *mut MutablePage, other_slot_set: *mut SlotSet) {
+        let slot_set = MutablePage::slot_set_non_atomic::<N>(chunk);
         if slot_set.is_null() {
             MutablePage::set_slot_set::<N>(chunk, other_slot_set);
             return;
         }
-        SlotSet::Merge(slot_set, other_slot_set, MutablePage::BucketsInSlotSet(chunk));
-        BasicSlotSet::<4>::Delete(other_slot_set as *mut BasicSlotSet<4>);
+        SlotSet::merge(slot_set, other_slot_set, MutablePage::buckets_in_slot_set(chunk));
+        BasicSlotSet::<4>::delete(other_slot_set as *mut BasicSlotSet<4>);
     }
 
     /// Given a page and a range of slots in that page, this function removes the
     /// slots from the remembered set.
     #[inline]
-    pub unsafe fn RemoveRange<const N: usize>(
+    pub unsafe fn remove_range<const N: usize>(
         chunk: *mut MutablePage,
         start: usize,
         end: usize,
-        mode: BasicSlotSet_EmptyBucketMode,
+        mode: EmptyBucketMode,
     ) {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<N>(chunk);
-        RememberedSetOperations::RemoveRange(slot_set, chunk, start, end, mode);
+        let slot_set = MutablePage::slot_set::<N>(chunk);
+        RememberedSetOperations::remove_range(slot_set, chunk, start, end, mode);
     }
 
     /// Iterates and filters the remembered set in the given memory chunk with
@@ -822,90 +155,73 @@ impl<const TYPE_: u32> RememberedSet<TYPE_> {
     /// Notice that |mode| can only be of FREE* or PREFREE* if there are no other
     /// threads concurrently inserting slots.
     #[inline]
-    pub unsafe fn internal_Iterate_MutablePage_ptr_Lambda_EmptyBucketMode_194_772d9<const N: usize>(
+    pub unsafe fn iterate<Callback: Copy, const N: usize>(
         chunk: *mut MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<TYPE_>,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<N>(chunk);
-        Self::internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_8f5ff(slot_set, chunk, callback, mode)
+        callback: Callback,
+        mode: EmptyBucketMode,
+    ) -> i32
+    where
+        Callback: Call,
+    {
+        let slot_set = MutablePage::slot_set::<N>(chunk);
+        Self::iterate_slot_set::<Callback, { AccessMode::ATOMIC as i32 }, { BasicSlotSetAccessMode::ATOMIC as u8 }>(
+            slot_set, chunk, callback, mode,
+        )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn internal_Iterate_MutablePage_ptr_Lambda_EmptyBucketMode_194_da879<const N: usize>(
+    pub unsafe fn iterate_slot_set<Callback: Copy, const ACCESS_MODE: i32, const N: u8>(
+        slot_set: *mut SlotSet,
+        chunk: *const MutablePage,
+        callback: Callback,
+        mode: EmptyBucketMode,
+    ) -> i32
+    where
+        BasicSlotSetBucket<4>: LoadCell<N> + ClearCellBits<N>,
+        Callback: Call,
+    {
+        RememberedSetOperations::iterate::<Callback, ACCESS_MODE, N>(slot_set, chunk, callback, mode)
+    }
+
+    #[inline]
+    pub unsafe fn iterate_and_track_empty_buckets<Callback: Copy, const N: usize>(
         chunk: *mut MutablePage,
-        callback: GetRememberedSetSize_Lambda<TYPE_>,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<N>(chunk);
-        Self::internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_18a69(slot_set, chunk, callback, mode)
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_8f5ff(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<TYPE_>,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_eb929::<TYPE_>(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_18a69(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: GetRememberedSetSize_Lambda<TYPE_>,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_95c61::<TYPE_>(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_7ed51(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda<
-            YoungGenerationMarkingVisitor<0>,
-        >,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_1_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_a51c4(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_99ce3(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkUntypedPointers_Lambda<
-            YoungGenerationMarkingVisitor<1>,
-        >,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_1_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_d9baa(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn CheckPossiblyEmptyBuckets<const N: usize>(chunk: *mut MutablePage) -> bool {
-        let slot_set = MutablePage::internal_slot_set_127_f66e7::<N>(chunk);
-        if !slot_set.is_null()
-            && SlotSet::CheckPossiblyEmptyBuckets(
+        callback: Callback,
+        empty_chunks: *mut WorklistLocal<*mut MutablePage, 64>,
+    ) -> i32
+    where
+        Callback: Call_2,
+    {
+        let slot_set = MutablePage::slot_set::<N>(chunk);
+        let mut slots: i32 = 0;
+        if !slot_set.is_null() {
+            let possibly_empty_buckets = MutablePage::possibly_empty_buckets(chunk);
+            slots = slots.wrapping_add(SlotSet::iterate_and_track_empty_buckets::<Callback>(
                 slot_set,
-                MutablePage::BucketsInSlotSet(chunk),
+                BasePage::chunk_address(chunk as *const BasePage),
+                0,
+                MutablePage::buckets_in_slot_set(chunk),
+                callback,
+                possibly_empty_buckets,
+            ) as i32);
+            if !PossiblyEmptyBuckets::is_empty(possibly_empty_buckets) {
+                WorklistLocal::<*mut MutablePage, 64>::push(empty_chunks, chunk);
+            }
+        }
+        slots
+    }
+
+    #[inline]
+    pub unsafe fn check_possibly_empty_buckets<const N: usize>(chunk: *mut MutablePage) -> bool {
+        let slot_set = MutablePage::slot_set_non_atomic::<N>(chunk);
+        if !slot_set.is_null()
+            && SlotSet::check_possibly_empty_buckets(
+                slot_set,
+                MutablePage::buckets_in_slot_set(chunk),
                 MutablePage::possibly_empty_buckets(chunk),
             )
         {
-            MutablePage::ReleaseSlotSet(chunk, TYPE_);
+            MutablePage::release_slot_set(chunk, RememberedSetType::remembered_set_type(TYPE));
             return true;
         }
         false
@@ -914,489 +230,110 @@ impl<const TYPE_: u32> RememberedSet<TYPE_> {
     /// Given a page and a typed slot in that page, this function adds the slot
     /// to the remembered set.
     #[inline]
-    pub unsafe fn InsertTyped<const N: usize>(memory_chunk: *mut MutablePage, slot_type: SlotType, offset: u32) {
-        let mut slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<N>(memory_chunk);
+    pub unsafe fn insert_typed<const N: usize>(memory_chunk: *mut MutablePage, slot_type: SlotType, offset: u32) {
+        let mut slot_set = MutablePage::typed_slot_set::<N>(memory_chunk);
         if slot_set.is_null() {
-            slot_set = MutablePage::AllocateTypedSlotSet(memory_chunk, TYPE_);
+            slot_set = MutablePage::allocate_typed_slot_set(memory_chunk, RememberedSetType::remembered_set_type(TYPE));
         }
-        TypedSlots::Insert(slot_set as *mut TypedSlots, slot_type, offset);
+        TypedSlots::insert(slot_set as *mut TypedSlots, slot_type, offset);
     }
 
     /// Given a page and a range of typed slots in that page, this function removes
     /// the slots from the remembered set.
     #[inline]
-    pub unsafe fn RemoveRangeTyped<const N: usize>(page: *mut MutablePage, start: usize, end: usize) {
-        let slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<N>(page);
+    pub unsafe fn remove_range_typed<const N: usize>(page: *mut MutablePage, start: usize, end: usize) {
+        let slot_set = MutablePage::typed_slot_set::<N>(page);
         if !slot_set.is_null() {
-            TypedSlotSet::Iterate::<TYPE_>(
+            TypedSlotSet::iterate::<RemoveRangeTypedClosure<TYPE>>(
                 slot_set,
-                RememberedSet_RemoveRangeTyped_Lambda::<TYPE_> { start, end },
-                TypedSlotSet::FREE_EMPTY_CHUNKS,
+                RemoveRangeTypedClosure::<TYPE> { start, end },
+                IterationMode::FREE_EMPTY_CHUNKS,
             );
         }
-    }
-}
-
-impl RememberedSet<0> {
-    /// Given a page and a slot set, this function merges the slot set to the set
-    /// of the page. |other_slot_set| should not be used after calling this method.
-    #[inline]
-    pub unsafe fn MergeAndDeleteTyped(chunk: *mut MutablePage, other_typed_slot_set: *mut TypedSlotSet) {
-        let typed_slot_set = MutablePage::internal_typed_slot_set_140_3eb7b::<0>(chunk);
-        if typed_slot_set.is_null() {
-            MutablePage::set_typed_slot_set_0_1(chunk, other_typed_slot_set);
-            return;
-        }
-        TypedSlots::Merge(typed_slot_set as *mut TypedSlots, other_typed_slot_set as *mut TypedSlots);
-        if !other_typed_slot_set.is_null() {
-            ((**(other_typed_slot_set as *const *const TypedSlotSet_vtable)).delete)(other_typed_slot_set);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn DeleteTyped(other_typed_slot_set: *mut TypedSlotSet) {
-        if !other_typed_slot_set.is_null() {
-            ((**(other_typed_slot_set as *const *const TypedSlotSet_vtable)).delete)(other_typed_slot_set);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateAndTrackEmptyBuckets_Lambda_MutablePage_ptr_Lambda_Local_ptr_208_9a23a(
-        chunk: *mut MutablePage,
-        callback: Scavenger_ScavengePage_Lambda_2481,
-        empty_chunks: *mut Worklist_Local<*mut MutablePage, 64>,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<0>(chunk);
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            let possibly_empty_buckets = MutablePage::possibly_empty_buckets(chunk);
-            slots = slots.wrapping_add(SlotSet::internal_IterateAndTrackEmptyBuckets_Lambda_usize_usize_usize_Lambda_PossiblyEmptyBuckets_p_90c34(slot_set, BasePage::ChunkAddress(chunk as *const BasePage), 0, MutablePage::BucketsInSlotSet(chunk), callback, possibly_empty_buckets) as i32);
-            if !PossiblyEmptyBuckets::IsEmpty(possibly_empty_buckets) {
-                Worklist_Local::<*mut MutablePage, 64>::Push(empty_chunks, chunk);
-            }
-        }
-        slots
     }
 
     /// Iterates and filters typed pointers in the given memory chunk with the
     /// given callback. The callback should take (SlotType slot_type, Address addr)
     /// and return SlotCallbackResult.
     #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_MutablePage_ptr_Lambda_274_dcdcc(
-        chunk: *mut MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5430,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<0>(chunk);
+    pub unsafe fn iterate_typed<Callback: Copy, const N: usize>(chunk: *mut MutablePage, callback: Callback) -> i32
+    where
+        Callback: mark_compact::Call_2,
+    {
+        let slot_set = MutablePage::typed_slot_set::<N>(chunk);
         if slot_set.is_null() {
             return 0;
         }
-        Self::internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_07ec6(slot_set, callback)
+        Self::iterate_typed_typed_slot_set::<Callback>(slot_set, callback)
     }
 
     #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_MutablePage_ptr_Lambda_274_47fae(
-        chunk: *mut MutablePage,
-        callback: Scavenger_ScavengePage_Lambda_2502,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<0>(chunk);
-        if slot_set.is_null() {
-            return 0;
-        }
-        Self::internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_24145(slot_set, callback)
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_07ec6(
-        slot_set: *mut TypedSlotSet,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5430,
-    ) -> i32 {
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_ed9d3(
-            slot_set,
-            callback,
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_d7e83(
-        slot_set: *mut TypedSlotSet,
-        callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_Lambda<
-            YoungGenerationMarkingVisitor<1>,
-        >,
-    ) -> i32 {
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_82403(
-            slot_set,
-            callback,
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_575a6(
-        slot_set: *mut TypedSlotSet,
-        callback: YoungGenerationRememberedSetsMarkingWorklist_MarkingItem_MarkTypedPointers_Lambda<
-            YoungGenerationMarkingVisitor<0>,
-        >,
-    ) -> i32 {
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_f5463(
-            slot_set,
-            callback,
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_24145(
-        slot_set: *mut TypedSlotSet,
-        callback: Scavenger_ScavengePage_Lambda_2502,
-    ) -> i32 {
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_6b792(
-            slot_set,
-            callback,
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
-        )
+    pub unsafe fn iterate_typed_typed_slot_set<Callback: Copy>(slot_set: *mut TypedSlotSet, callback: Callback) -> i32
+    where
+        Callback: mark_compact::Call_2,
+    {
+        TypedSlotSet::iterate::<Callback>(slot_set, callback, IterationMode::KEEP_EMPTY_CHUNKS)
     }
 }
 
-impl RememberedSet<2> {
+impl RememberedSet<{ RememberedSetType::OLD_TO_NEW as u32 }> {
+    /// Given a page and a slot set, this function merges the slot set to the set
+    /// of the page. |other_slot_set| should not be used after calling this method.
     #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_e946a(
-        chunk: *mut MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<2>(chunk);
-        Self::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_2c6f1(
-            slot_set, chunk, callback, mode,
-        )
+    pub unsafe fn merge_and_delete_typed(chunk: *mut MutablePage, other_typed_slot_set: *mut TypedSlotSet) {
+        let typed_slot_set = MutablePage::typed_slot_set_non_atomic::<0>(chunk);
+        if typed_slot_set.is_null() {
+            MutablePage::set_typed_slot_set(chunk, other_typed_slot_set);
+            return;
+        }
+        TypedSlots::merge(typed_slot_set as *mut TypedSlots, other_typed_slot_set as *mut TypedSlots);
+        if !other_typed_slot_set.is_null() {
+            ((**(other_typed_slot_set as *const *const TypedSlotSetVtable)).delete)(other_typed_slot_set);
+        }
     }
 
     #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_41619(
-        chunk: *mut MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<2>(chunk);
-        Self::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_4f7d6(
-            slot_set, chunk, callback, mode,
-        )
+    pub unsafe fn delete_typed(other_typed_slot_set: *mut TypedSlotSet) {
+        if !other_typed_slot_set.is_null() {
+            ((**(other_typed_slot_set as *const *const TypedSlotSetVtable)).delete)(other_typed_slot_set);
+        }
     }
+}
 
+impl RememberedSet<{ RememberedSetType::OLD_TO_OLD as u32 }> {
     #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_2c6f1(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5287,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_30a94(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_4f7d6(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToOldPointers_Lambda_5300,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_db096(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn MergeTyped(page: *mut MutablePage, mut other: unique_ptr_TypedSlots) {
+    pub unsafe fn merge_typed(page: *mut MutablePage, mut other: UniquePtrTypedSlots) {
         let _other = rt::guard(&raw mut other);
-        let mut slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<2>(page);
+        let mut slot_set = MutablePage::typed_slot_set::<2>(page);
         if slot_set.is_null() {
-            slot_set = MutablePage::AllocateTypedSlotSet(page, 2);
+            slot_set = MutablePage::allocate_typed_slot_set(page, RememberedSetType::OLD_TO_OLD);
         }
-        TypedSlots::Merge(slot_set as *mut TypedSlots, other.get());
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_MutablePage_ptr_Lambda_274_17e37(
-        chunk: *mut MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<2>(chunk);
-        if slot_set.is_null() {
-            return 0;
-        }
-        Self::internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_ef96d(slot_set, callback)
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_ef96d(
-        slot_set: *mut TypedSlotSet,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda,
-    ) -> i32 {
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_2aae8(
-            slot_set,
-            callback,
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
-        )
-    }
-}
-
-impl RememberedSet<3> {
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_f1778(
-        chunk: *mut MutablePage,
-        callback: MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<3>(chunk);
-        Self::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_3fe12(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_3ea18(
-        chunk: *mut MutablePage,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5617,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<3>(chunk);
-        Self::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_1f78f(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_3fe12(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2018,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_cd8df(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_1f78f(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5617,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_bc776(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_MutablePage_ptr_Lambda_274_adc50(
-        chunk: *mut MutablePage,
-        callback: MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2044,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<3>(chunk);
-        if slot_set.is_null() {
-            return 0;
-        }
-        Self::internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_15ca5(slot_set, callback)
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_MutablePage_ptr_Lambda_274_94390(
-        chunk: *mut MutablePage,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5649,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<3>(chunk);
-        if slot_set.is_null() {
-            return 0;
-        }
-        Self::internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_0ad09(slot_set, callback)
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_15ca5(
-        slot_set: *mut TypedSlotSet,
-        callback: MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2044,
-    ) -> i32 {
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_db5e0(
-            slot_set,
-            callback,
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_IterateTyped_Lambda_TypedSlotSet_ptr_Lambda_281_0ad09(
-        slot_set: *mut TypedSlotSet,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5649,
-    ) -> i32 {
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_a0d59(
-            slot_set,
-            callback,
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
-        )
-    }
-}
-
-impl RememberedSet<4> {
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_d2408(
-        chunk: *mut MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<4>(chunk);
-        Self::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_35669(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_35669(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToCodePointers_Lambda,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_42d76(
-            slot_set, chunk, callback, mode,
-        )
-    }
-}
-
-impl RememberedSet<6> {
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_118e0(
-        chunk: *mut MutablePage,
-        callback: MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<6>(chunk);
-        Self::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_553bb(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_9b616(
-        chunk: *mut MutablePage,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5632,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<6>(chunk);
-        Self::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_4d0da(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_553bb(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_f45fb(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_4d0da(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_5632,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_2d083(
-            slot_set, chunk, callback, mode,
-        )
-    }
-}
-
-impl RememberedSet<5> {
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_f9538(
-        chunk: *mut MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<5>(chunk);
-        Self::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_2e407(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_d15b2(
-        chunk: *mut MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<5>(chunk);
-        Self::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_cbf59(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_2e407(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5377,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_ecb70(
-            slot_set, chunk, callback, mode,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_cbf59(
-        slot_set: *mut SlotSet,
-        chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedTrustedToTrustedPointers_Lambda_5391,
-        mode: BasicSlotSet_EmptyBucketMode,
-    ) -> i32 {
-        RememberedSetOperations::internal_Iterate_0_Lambda_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_1a6ea(
-            slot_set, chunk, callback, mode,
-        )
-    }
-}
-
-impl RememberedSet<1> {
-    #[inline]
-    pub unsafe fn internal_IterateAndTrackEmptyBuckets_Lambda_MutablePage_ptr_Lambda_Local_ptr_208_0c9b8(
-        chunk: *mut MutablePage,
-        callback: Scavenger_ScavengePage_Lambda_2550,
-        empty_chunks: *mut Worklist_Local<*mut MutablePage, 64>,
-    ) -> i32 {
-        let slot_set = MutablePage::internal_slot_set_127_3b083::<1>(chunk);
-        let mut slots: i32 = 0;
-        if !slot_set.is_null() {
-            let possibly_empty_buckets = MutablePage::possibly_empty_buckets(chunk);
-            slots = slots.wrapping_add(SlotSet::internal_IterateAndTrackEmptyBuckets_Lambda_usize_usize_usize_Lambda_PossiblyEmptyBuckets_p_8f02e(slot_set, BasePage::ChunkAddress(chunk as *const BasePage), 0, MutablePage::BucketsInSlotSet(chunk), callback, possibly_empty_buckets) as i32);
-            if !PossiblyEmptyBuckets::IsEmpty(possibly_empty_buckets) {
-                Worklist_Local::<*mut MutablePage, 64>::Push(empty_chunks, chunk);
-            }
-        }
-        slots
+        TypedSlots::merge(slot_set as *mut TypedSlots, other.get());
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RememberedSet_RemoveRangeTyped_Lambda<const TYPE_: u32> {
+pub struct RemoveRangeTypedClosure<const TYPE: u32> {
     pub start: usize,
     pub end: usize,
 }
 
-impl<const TYPE_: u32> RememberedSet_RemoveRangeTyped_Lambda<TYPE_> {
+impl<const TYPE: u32> RemoveRangeTypedClosure<TYPE> {
     #[inline]
     pub unsafe fn call(this: *const Self, slot_type: SlotType, slot_addr: usize) -> SlotCallbackResult {
-        if (*this).start <= slot_addr && slot_addr < (*this).end { REMOVE_SLOT } else { KEEP_SLOT }
+        if (*this).start <= slot_addr && slot_addr < (*this).end {
+            SlotCallbackResult::REMOVE_SLOT
+        } else {
+            SlotCallbackResult::KEEP_SLOT
+        }
+    }
+}
+
+impl<const TYPE: u32> mark_compact::Call_2 for RemoveRangeTypedClosure<TYPE> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, slot_type: SlotType, slot_addr: usize) -> SlotCallbackResult {
+        RemoveRangeTypedClosure::<TYPE>::call(this, slot_type, slot_addr)
     }
 }
 
@@ -1410,69 +347,18 @@ impl UpdateTypedSlotHelper {
     /// Updates a code entry slot using an untyped slot callback.
     /// The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
     #[inline]
-    pub unsafe fn internal_UpdateCodeEntry_Lambda_usize_Lambda_319_f65b8(
-        entry_address: usize,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5424,
-    ) -> SlotCallbackResult {
-        let mut code = InstructionStream::FromEntryAddress(entry_address);
+    pub unsafe fn update_code_entry<Callback: Copy>(entry_address: usize, callback: Callback) -> SlotCallbackResult
+    where
+        Callback: Call_3,
+    {
+        let mut code = InstructionStream::from_entry_address(entry_address);
         let old_code = code;
-        let result = RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5424::call(
+        let result = <Callback as Call_3>::call(
             &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut code.base.base),
+            FullMaybeObjectSlot::from_tagged_impl(&raw mut code.base.base),
         );
-        if code.base.base.op_ne::<1>(old_code.base.base) {
-            *Memory::<usize>(entry_address) = InstructionStream::instruction_start(code.op_arrow());
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn internal_UpdateCodeEntry_Lambda_usize_Lambda_319_de6df(
-        entry_address: usize,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda_call_Lambda,
-    ) -> SlotCallbackResult {
-        let mut code = InstructionStream::FromEntryAddress(entry_address);
-        let old_code = code;
-        let result = RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda_call_Lambda::call(
-            &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut code.base.base),
-        );
-        if code.base.base.op_ne::<1>(old_code.base.base) {
-            *Memory::<usize>(entry_address) = InstructionStream::instruction_start(code.op_arrow());
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn internal_UpdateCodeEntry_Lambda_usize_Lambda_319_7ca46(
-        entry_address: usize,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda,
-    ) -> SlotCallbackResult {
-        let mut code = InstructionStream::FromEntryAddress(entry_address);
-        let old_code = code;
-        let result = MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda::call(
-            &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut code.base.base),
-        );
-        if code.base.base.op_ne::<1>(old_code.base.base) {
-            *Memory::<usize>(entry_address) = InstructionStream::instruction_start(code.op_arrow());
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn internal_UpdateCodeEntry_Lambda_usize_Lambda_319_663af(
-        entry_address: usize,
-        callback: Scavenger_ScavengePage_Lambda_2538,
-    ) -> SlotCallbackResult {
-        let mut code = InstructionStream::FromEntryAddress(entry_address);
-        let old_code = code;
-        let result = Scavenger_ScavengePage_Lambda_2538::call(
-            &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut code.base.base),
-        );
-        if code.base.base.op_ne::<1>(old_code.base.base) {
-            *Memory::<usize>(entry_address) = InstructionStream::instruction_start(code.op_arrow());
+        if code.base.base.ne(old_code.base.base) {
+            *memory::<usize>(entry_address) = InstructionStream::instruction_start(code.arrow());
         }
         result
     }
@@ -1480,84 +366,24 @@ impl UpdateTypedSlotHelper {
     /// Updates a code target slot using an untyped slot callback.
     /// The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
     #[inline]
-    pub unsafe fn internal_UpdateCodeTarget_Lambda_WritableRelocInfo_ptr_Lambda_335_cca78(
+    pub unsafe fn update_code_target<Callback: Copy>(
         rinfo: *mut WritableRelocInfo,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5424,
-    ) -> SlotCallbackResult {
-        let old_target = InstructionStream::FromTargetAddress(RelocInfo::target_address(rinfo as *mut RelocInfo));
+        callback: Callback,
+    ) -> SlotCallbackResult
+    where
+        Callback: Call_3,
+    {
+        let old_target = InstructionStream::from_target_address(RelocInfo::target_address(rinfo as *mut RelocInfo));
         let mut new_target = old_target;
-        let result = RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5424::call(
+        let result = <Callback as Call_3>::call(
             &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target.base.base),
+            FullMaybeObjectSlot::from_tagged_impl(&raw mut new_target.base.base),
         );
-        if new_target.base.base.op_ne::<1>(old_target.base.base) {
+        if new_target.base.base.ne(old_target.base.base) {
             WritableRelocInfo::set_target_address(
                 rinfo,
-                InstructionStream::instruction_start(new_target.op_arrow()),
-                FLUSH_ICACHE_IF_NEEDED,
-            );
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn internal_UpdateCodeTarget_Lambda_WritableRelocInfo_ptr_Lambda_335_e50a3(
-        rinfo: *mut WritableRelocInfo,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda_call_Lambda,
-    ) -> SlotCallbackResult {
-        let old_target = InstructionStream::FromTargetAddress(RelocInfo::target_address(rinfo as *mut RelocInfo));
-        let mut new_target = old_target;
-        let result = RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda_call_Lambda::call(
-            &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target.base.base),
-        );
-        if new_target.base.base.op_ne::<1>(old_target.base.base) {
-            WritableRelocInfo::set_target_address(
-                rinfo,
-                InstructionStream::instruction_start(new_target.op_arrow()),
-                FLUSH_ICACHE_IF_NEEDED,
-            );
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn internal_UpdateCodeTarget_Lambda_WritableRelocInfo_ptr_Lambda_335_f75ed(
-        rinfo: *mut WritableRelocInfo,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda,
-    ) -> SlotCallbackResult {
-        let old_target = InstructionStream::FromTargetAddress(RelocInfo::target_address(rinfo as *mut RelocInfo));
-        let mut new_target = old_target;
-        let result = MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda::call(
-            &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target.base.base),
-        );
-        if new_target.base.base.op_ne::<1>(old_target.base.base) {
-            WritableRelocInfo::set_target_address(
-                rinfo,
-                InstructionStream::instruction_start(new_target.op_arrow()),
-                FLUSH_ICACHE_IF_NEEDED,
-            );
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn internal_UpdateCodeTarget_Lambda_WritableRelocInfo_ptr_Lambda_335_94756(
-        rinfo: *mut WritableRelocInfo,
-        callback: Scavenger_ScavengePage_Lambda_2538,
-    ) -> SlotCallbackResult {
-        let old_target = InstructionStream::FromTargetAddress(RelocInfo::target_address(rinfo as *mut RelocInfo));
-        let mut new_target = old_target;
-        let result = Scavenger_ScavengePage_Lambda_2538::call(
-            &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target.base.base),
-        );
-        if new_target.base.base.op_ne::<1>(old_target.base.base) {
-            WritableRelocInfo::set_target_address(
-                rinfo,
-                InstructionStream::instruction_start(new_target.op_arrow()),
-                FLUSH_ICACHE_IF_NEEDED,
+                InstructionStream::instruction_start(new_target.arrow()),
+                ICacheFlushMode::FLUSH_ICACHE_IF_NEEDED,
             );
         }
         result
@@ -1566,90 +392,130 @@ impl UpdateTypedSlotHelper {
     /// Updates an embedded pointer slot using an untyped slot callback.
     /// The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
     #[inline]
-    pub unsafe fn internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_f27f3(
+    pub unsafe fn update_embedded_pointer<Callback: Copy>(
         heap: *mut Heap,
         rinfo: *mut WritableRelocInfo,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5424,
-    ) -> SlotCallbackResult {
+        callback: Callback,
+    ) -> SlotCallbackResult
+    where
+        Callback: Call_3,
+    {
         let old_target = RelocInfo::target_object(rinfo as *mut RelocInfo);
         let mut new_target = old_target;
-        let result = RememberedSetUpdatingItem_UpdateTypedOldToNewPointers_Lambda_5424::call(
+        let result = <Callback as Call_3>::call(
             &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
+            FullMaybeObjectSlot::from_tagged_impl(
+                &raw mut new_target as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
+            ),
         );
-        if new_target.base.op_ne::<1>(old_target.base) {
+        if new_target.base.ne(old_target.base) {
             WritableRelocInfo::set_target_object(
                 rinfo,
-                Cast_HeapObject_HeapObject_Tagged(new_target, SourceLocation::CurrentIfDebug()),
-                FLUSH_ICACHE_IF_NEEDED,
+                cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(new_target),
+                ICacheFlushMode::FLUSH_ICACHE_IF_NEEDED,
             );
         }
         result
     }
 
-    #[inline]
-    pub unsafe fn internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_5c673(
+    // Include the non-inl header before the rest of the headers.
+
+    /// Updates a typed slot using an untyped slot callback where |addr| depending
+    /// on slot type represents either address for respective RelocInfo or address
+    /// of the uncompressed constant pool entry.
+    /// The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
+    pub unsafe fn update_typed_slot<Callback: Copy>(
+        jit_allocation: *mut WritableJitAllocation,
         heap: *mut Heap,
-        rinfo: *mut WritableRelocInfo,
-        callback: RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda_call_Lambda,
-    ) -> SlotCallbackResult {
-        let old_target = RelocInfo::target_object(rinfo as *mut RelocInfo);
-        let mut new_target = old_target;
-        let result = RememberedSetUpdatingItem_UpdateTypedOldToOldPointers_Lambda_call_Lambda::call(
-            &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-        );
-        if new_target.base.op_ne::<1>(old_target.base) {
-            WritableRelocInfo::set_target_object(
-                rinfo,
-                Cast_HeapObject_HeapObject_Tagged(new_target, SourceLocation::CurrentIfDebug()),
-                FLUSH_ICACHE_IF_NEEDED,
-            );
+        slot_type: SlotType,
+        addr: usize,
+        callback: Callback,
+    ) -> SlotCallbackResult
+    where
+        Callback: Call_3,
+    {
+        match slot_type {
+            SlotType::CodeEntry => {
+                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfoMode::CODE_TARGET);
+                return Self::update_code_target::<Callback>(&raw mut rinfo, callback);
+            }
+            SlotType::ConstPoolCodeEntry => return Self::update_code_entry::<Callback>(addr, callback),
+            SlotType::EmbeddedObjectCompressed => {
+                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfoMode::COMPRESSED_EMBEDDED_OBJECT);
+                return Self::update_embedded_pointer::<Callback>(heap, &raw mut rinfo, callback);
+            }
+            SlotType::EmbeddedObjectFull => {
+                let mut rinfo = WritableRelocInfo::new(jit_allocation, addr, RelocInfoMode::FULL_EMBEDDED_OBJECT);
+                return Self::update_embedded_pointer::<Callback>(heap, &raw mut rinfo, callback);
+            }
+            SlotType::ConstPoolEmbeddedObjectCompressed => {
+                let old_target = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
+                    V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(*memory::<u32>(addr)),
+                ));
+                let mut new_target = old_target;
+                let result = <Callback as Call_3>::call(
+                    &raw const callback,
+                    FullMaybeObjectSlot::from_tagged_impl(
+                        &raw mut new_target as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
+                    ),
+                );
+                if new_target.base.ne(old_target.base) {
+                    WritableJitAllocation::write_value::<u32>(
+                        jit_allocation,
+                        addr,
+                        V8HeapCompressionSchemeImpl::<MainCage>::compress_object(new_target.base.ptr()),
+                    );
+                }
+                return result;
+            }
+            SlotType::ConstPoolEmbeddedObjectFull => {
+                let old_target = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
+                    *memory::<usize>(addr),
+                ));
+                let mut new_target = old_target;
+                let result = <Callback as Call_3>::call(
+                    &raw const callback,
+                    FullMaybeObjectSlot::from_tagged_impl(
+                        &raw mut new_target as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
+                    ),
+                );
+                if new_target.base.ne(old_target.base) {
+                    WritableJitAllocation::write_value::<usize>(jit_allocation, addr, new_target.base.ptr());
+                }
+                return result;
+            }
+            SlotType::Cleared => {}
         }
-        result
+        unreachable!()
     }
 
+    /// Returns the HeapObject referenced by the given typed slot entry.
     #[inline]
-    pub unsafe fn internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_0672d(
-        heap: *mut Heap,
-        rinfo: *mut WritableRelocInfo,
-        callback: MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda,
-    ) -> SlotCallbackResult {
-        let old_target = RelocInfo::target_object(rinfo as *mut RelocInfo);
-        let mut new_target = old_target;
-        let result = MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda::call(
-            &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-        );
-        if new_target.base.op_ne::<1>(old_target.base) {
-            WritableRelocInfo::set_target_object(
-                rinfo,
-                Cast_HeapObject_HeapObject_Tagged(new_target, SourceLocation::CurrentIfDebug()),
-                FLUSH_ICACHE_IF_NEEDED,
-            );
+    pub unsafe fn get_target_object(heap: *mut Heap, slot_type: SlotType, addr: usize) -> TaggedHeapObject {
+        match slot_type {
+            SlotType::CodeEntry => {
+                let mut rinfo = RelocInfo::new(addr, RelocInfoMode::CODE_TARGET);
+                return InstructionStream::from_target_address(RelocInfo::target_address(&raw mut rinfo)).base;
+            }
+            SlotType::ConstPoolCodeEntry => return InstructionStream::from_entry_address(addr).base,
+            SlotType::EmbeddedObjectCompressed => {
+                let mut rinfo = RelocInfo::new(addr, RelocInfoMode::COMPRESSED_EMBEDDED_OBJECT);
+                return RelocInfo::target_object(&raw mut rinfo);
+            }
+            SlotType::EmbeddedObjectFull => {
+                let mut rinfo = RelocInfo::new(addr, RelocInfoMode::FULL_EMBEDDED_OBJECT);
+                return RelocInfo::target_object(&raw mut rinfo);
+            }
+            SlotType::ConstPoolEmbeddedObjectCompressed => {
+                let full = V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(*memory::<u32>(addr));
+                return cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(full));
+            }
+            SlotType::ConstPoolEmbeddedObjectFull => {
+                let slot = FullHeapObjectSlot::new(addr);
+                return slot.deref().base.get_heap_object_assume_strong_with_isolate(Heap::isolate(heap));
+            }
+            SlotType::Cleared => {}
         }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_68900(
-        heap: *mut Heap,
-        rinfo: *mut WritableRelocInfo,
-        callback: Scavenger_ScavengePage_Lambda_2538,
-    ) -> SlotCallbackResult {
-        let old_target = RelocInfo::target_object(rinfo as *mut RelocInfo);
-        let mut new_target = old_target;
-        let result = Scavenger_ScavengePage_Lambda_2538::call(
-            &raw const callback,
-            FullMaybeObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut new_target as *mut TaggedImpl<1, usize>),
-        );
-        if new_target.base.op_ne::<1>(old_target.base) {
-            WritableRelocInfo::set_target_object(
-                rinfo,
-                Cast_HeapObject_HeapObject_Tagged(new_target, SourceLocation::CurrentIfDebug()),
-                FLUSH_ICACHE_IF_NEEDED,
-            );
-        }
-        result
+        unreachable!()
     }
 }

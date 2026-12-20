@@ -5,83 +5,77 @@
 //
 // From third_party/inspector_protocol/crdtp/span.cc, third_party/inspector_protocol/crdtp/span.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__vector::vector::__Cr_vector_a38e9;
-use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::memory::allocator;
+use crate::lib::span::span;
 use crate::lib::string::basic_string;
+use crate::lib::vector::vector;
 
-/// Less than / equality comparison functions for sorting / searching for byte
-/// spans.
-pub unsafe fn SpanLessThan_span_const_u8(x: __Cr_span_af3c9<u8, *const u8>, y: __Cr_span_af3c9<u8, *const u8>) -> bool {
-    let min_size = x.size().min(y.size());
-    let r: i32 = if min_size == 0 {
-        0
-    } else {
-        rt::memcmp(x.data() as *const rt::c_void, y.data() as *const rt::c_void, min_size)
-    };
-    r < 0 || (r == 0 && x.size() < y.size())
-}
-
-pub unsafe fn SpanEquals_span_const_u8(x: __Cr_span_af3c9<u8, *const u8>, y: __Cr_span_af3c9<u8, *const u8>) -> bool {
-    let len = x.size();
-    if len != y.size() {
-        return false;
-    }
-    x.data() == y.data()
-        || len == 0
-        || rt::memcmp(x.data() as *const rt::c_void, y.data() as *const rt::c_void, len) == 0
-}
-
-/// Less than / equality comparison functions for sorting / searching for byte
-/// spans.
-pub unsafe fn SpanLessThan(x: __Cr_span_af3c9<i8, *const i8>, y: __Cr_span_af3c9<i8, *const i8>) -> bool {
-    let min_size = x.size().min(y.size());
-    let r: i32 = if min_size == 0 {
-        0
-    } else {
-        rt::memcmp(x.data() as *const rt::c_void, y.data() as *const rt::c_void, min_size)
-    };
-    r < 0 || (r == 0 && x.size() < y.size())
-}
-
-pub unsafe fn SpanEquals(x: __Cr_span_af3c9<i8, *const i8>, y: __Cr_span_af3c9<i8, *const i8>) -> bool {
-    let len = x.size();
-    if len != y.size() {
-        return false;
-    }
-    x.data() == y.data()
-        || len == 0
-        || rt::memcmp(x.data() as *const rt::c_void, y.data() as *const rt::c_void, len) == 0
+#[inline]
+pub unsafe fn make_span<const N: usize>(str_: *const [i8; N]) -> span<i8, *const i8> {
+    span::<i8, *const i8>::with_first(str_ as *const i8, N - 1)
 }
 
 #[inline]
-pub unsafe fn MakeSpan<const N: usize>(str_: *const [i8; N]) -> __Cr_span_af3c9<i8, *const i8> {
-    __Cr_span_af3c9::<i8, *const i8>::__Cr_new_T_usize_439_c8865(str_ as *const i8, N - 1)
-}
-
-#[inline]
-pub unsafe fn SpanFrom(str_: *const i8) -> __Cr_span_af3c9<u8, *const u8> {
+pub unsafe fn span_from(str_: *const i8) -> span<u8, *const u8> {
     if !str_.is_null() {
-        __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(str_ as *const u8, rt::strlen(str_))
+        span::<u8, *const u8>::with_first(str_ as *const u8, rt::strlen(str_))
     } else {
-        __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d()
+        span::<u8, *const u8>::new()
     }
 }
 
 #[inline]
-pub unsafe fn SpanFrom_string_ref(v: *const basic_string<i8>) -> __Cr_span_af3c9<u8, *const u8> {
-    __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
-        <basic_string<i8>>::__Cr_data_const_40dc9(v) as *const u8,
-        <basic_string<i8>>::__Cr_size_const_a6eef(v),
-    )
+pub unsafe fn span_from_string(v: *const basic_string<i8>) -> span<u8, *const u8> {
+    span::<u8, *const u8>::with_first(<basic_string<i8>>::data(v) as *const u8, <basic_string<i8>>::size(v))
 }
 
-/// This SpanFrom routine works for std::vector<uint8_t> and
+/// This span_from routine works for std::vector<uint8_t> and
 /// std::vector<uint16_t>, but also for base::span<const uint8_t> in Chromium.
 #[inline]
-pub unsafe fn SpanFrom_T<T: Copy>(v: *const __Cr_vector_a38e9<T, allocator<T>>) -> __Cr_span_af3c9<T, *const T> {
-    __Cr_span_af3c9::<T, *const T>::__Cr_new_T_usize_439_c8865(
-        __Cr_vector_a38e9::<T, allocator<T>>::data_const(v),
-        __Cr_vector_a38e9::<T, allocator<T>>::size(v),
-    )
+pub unsafe fn span_from_vector<T: Copy>(v: *const vector<T, allocator<T>>) -> span<T, *const T> {
+    span::<T, *const T>::with_first(vector::<T, allocator<T>>::data_const(v), vector::<T, allocator<T>>::size(v))
+}
+
+/// Less than / equality comparison functions for sorting / searching for byte
+/// spans.
+pub unsafe fn span_less_than(x: span<u8, *const u8>, y: span<u8, *const u8>) -> bool {
+    let min_size = x.size().min(y.size());
+    let r: i32 = if min_size == 0 {
+        0
+    } else {
+        rt::memcmp(x.data() as *const rt::c_void, y.data() as *const rt::c_void, min_size)
+    };
+    r < 0 || (r == 0 && x.size() < y.size())
+}
+
+pub unsafe fn span_equals(x: span<u8, *const u8>, y: span<u8, *const u8>) -> bool {
+    let len = x.size();
+    if len != y.size() {
+        return false;
+    }
+    x.data() == y.data()
+        || len == 0
+        || rt::memcmp(x.data() as *const rt::c_void, y.data() as *const rt::c_void, len) == 0
+}
+
+/// Less than / equality comparison functions for sorting / searching for byte
+/// spans.
+pub unsafe fn span_less_than_i8(x: span<i8, *const i8>, y: span<i8, *const i8>) -> bool {
+    let min_size = x.size().min(y.size());
+    let r: i32 = if min_size == 0 {
+        0
+    } else {
+        rt::memcmp(x.data() as *const rt::c_void, y.data() as *const rt::c_void, min_size)
+    };
+    r < 0 || (r == 0 && x.size() < y.size())
+}
+
+pub unsafe fn span_equals_i8(x: span<i8, *const i8>, y: span<i8, *const i8>) -> bool {
+    let len = x.size();
+    if len != y.size() {
+        return false;
+    }
+    x.data() == y.data()
+        || len == 0
+        || rt::memcmp(x.data() as *const rt::c_void, y.data() as *const rt::c_void, len) == 0
 }

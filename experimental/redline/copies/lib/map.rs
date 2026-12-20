@@ -9,179 +9,85 @@
 //
 // From third_party/libc++/src/include/map
 
-use crate::experimental::redline::engine::fuzzer::Fuzzer_SignatureInfo;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{
-    __tree_6f32, __tree_8156, __tree_9077, __tree_b6eb, __tree_bf3c, __tree_c2e5, __tree_iterator_380e,
-    __tree_iterator_60b0, __tree_iterator_7a8e, __tree_iterator_a2c5, __tree_iterator_a6a2, __tree_iterator_af2b,
-};
-use crate::lib::__utility::lazy_synth_three_way_comparator::{
-    __eager_compare_result, __lazy_synth_three_way_comparator_less_string_view_string_view,
-};
-use crate::lib::__utility::pair::pair_const_string_view_i32;
-use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
-use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_Hit};
 use crate::lib::map::{
-    __lazy_synth_three_way_comparator_3d94, __map_iterator, __map_value_compare_const_string_3438,
-    map_const_string_const_string_less, map_string_map_string_usize, map_string_usize, map_string_vector_Hit,
-    map_string_view_i32, map_usize_SignatureInfo, map_usize_vector_usize,
+    MapHit, MapI32StringView, MapStringBasicStringConst, MapStringMapUsize, MapUsizeVector,
+    MapValueCompareI8CharTraitsStringBasicStringConst, __map_const_iterator,
 };
+use crate::lib::memory::{AllocatorStringViewValueTypeTreeNode, UniquePtrStringValueTypeTreeNodeStringBasicString};
 use crate::lib::string::basic_string;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
+use crate::lib::tree::{
+    TreeConstIteratorStringValueTypeStringBasicStringConst, TreeHit, TreeIteratorStringBasicStringConst,
+    TreeNodeUsizeVector, TreeStringBasicStringConst, TreeStringMapUsize, __tree_node,
+};
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_2, tuple_5};
+use crate::lib::utility::{
+    PIECEWISE_CONSTRUCT_STATIC, PairStringBasicStringConstStringBasicStringConst, piecewise_construct_t,
+};
+use crate::opaque::ValueTypeStringBasicStringConst;
 
-impl __map_value_compare_const_string_3438 {
+impl MapValueCompareI8CharTraitsStringBasicStringConst {
     #[inline]
-    pub unsafe fn op_assign___map_value_compare_string_d2b3_ref(this: *mut Self, p1: *mut Self) -> *mut Self { this }
+    pub unsafe fn assign_move_string(this: *mut Self, p1: *mut Self) -> *mut Self { this }
 }
 
-impl __lazy_synth_three_way_comparator_3d94 {
+impl MapStringMapUsize {
     #[inline]
-    pub unsafe fn call_string_view_ref_pair_const_string_view_i32_ref_(
+    pub unsafe fn destroy_string(this: *mut Self) { TreeStringMapUsize::destroy_string(&raw mut (*this).__tree); }
+}
+
+impl MapHit {
+    #[inline]
+    pub unsafe fn destroy_hit(this: *mut Self) { TreeHit::destroy_hit(&raw mut (*this).__tree); }
+}
+
+impl MapStringBasicStringConst {
+    #[inline]
+    pub unsafe fn begin_const_string(
         this: *const Self,
-        __lhs: basic_string_view<i8, char_traits_i8>,
-        __rhs: *const pair_const_string_view_i32,
-    ) -> __eager_compare_result {
-        __lazy_synth_three_way_comparator_less_string_view_string_view::call_string_view_ref_string_view_ref(
-            __lhs,
-            (*__rhs).first,
+    ) -> __map_const_iterator<TreeConstIteratorStringValueTypeStringBasicStringConst> {
+        __map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::from___value_type(
+            TreeStringBasicStringConst::begin_const::<
+                __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
+            >(&raw const (*this).__tree),
         )
     }
+
+    pub unsafe fn index_move_string(this: *mut Self, __k: *mut basic_string<i8>) -> *mut basic_string<i8> {
+        &raw mut (*TreeIteratorStringBasicStringConst::arrow(
+            &TreeStringBasicStringConst::__emplace_unique_piecewise_construct_t_tuple_3::<
+                *const piecewise_construct_t,
+                *mut basic_string<i8>,
+                *mut tuple_5,
+                __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
+                tuple_5,
+                UniquePtrStringValueTypeTreeNodeStringBasicString,
+                (),
+                (),
+            >(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple::<*mut basic_string<i8>>(__k),
+                &mut forward_as_tuple_2(),
+            )
+            .first,
+        ))
+        .second
+    }
 }
 
-impl rt::Destroy for map_string_vector_Hit {
+impl rt::Destroy for MapHit {
     #[inline(always)]
-    unsafe fn destroy(this: *mut map_string_vector_Hit) { map_string_vector_Hit::__Cr_dtor_b8220(this) }
+    unsafe fn destroy(this: *mut MapHit) { MapHit::destroy_hit(this) }
 }
 
-impl rt::Destroy for map_string_view_i32 {
+impl rt::Destroy for MapI32StringView {
     #[inline(always)]
-    unsafe fn destroy(this: *mut map_string_view_i32) { map_string_view_i32::__Cr_dtor_d75ed(this) }
+    unsafe fn destroy(this: *mut MapI32StringView) {
+        MapI32StringView::destroy_4::<AllocatorStringViewValueTypeTreeNode>(this)
+    }
 }
 
-impl rt::Destroy for map_usize_vector_usize {
+impl rt::Destroy for MapUsizeVector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut map_usize_vector_usize) { map_usize_vector_usize::__Cr_dtor_9490b(this) }
-}
-
-impl map_const_string_const_string_less {
-    #[inline]
-    pub unsafe fn op_assign_map_string_string_less_ref(this: *mut Self, __m: *mut Self) -> *mut Self {
-        __tree_9077::op_assign___tree_3152_ref(&raw mut (*this).__tree_, &raw mut (*__m).__tree_);
-        this
-    }
-
-    pub unsafe fn __Cr_op_index_string_ref_be01f(this: *mut Self, __k: *mut basic_string<i8>) -> *mut basic_string<i8> {
-        &raw mut (*__tree_iterator_af2b::__Cr_op_arrow_const_e5f95(
-            &__tree_9077::__emplace_unique_e49c(
-                &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
-}
-
-impl map_string_map_string_usize {
-    #[inline]
-    pub unsafe fn __Cr_dtor_108ff(this: *mut Self) { __tree_8156::__Cr_dtor_02a4f(&raw mut (*this).__tree_); }
-
-    pub unsafe fn __Cr_op_index_string_ref_7b9c0(
-        this: *mut Self,
-        __k: *const basic_string<i8>,
-    ) -> *mut map_string_usize {
-        &raw mut (*__tree_iterator_380e::__Cr_op_arrow_const_e5f95(
-            &__tree_8156::__emplace_unique_6ea8(
-                &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
-}
-
-impl map_string_vector_Hit {
-    #[inline]
-    pub unsafe fn __Cr_dtor_b8220(this: *mut Self) { __tree_6f32::__Cr_dtor_556cb(&raw mut (*this).__tree_); }
-
-    pub unsafe fn __Cr_op_index_string_ref_9e5be(this: *mut Self, __k: *const basic_string<i8>) -> *mut vector_Hit {
-        &raw mut (*__tree_iterator_60b0::__Cr_op_arrow_const_e5f95(
-            &__tree_6f32::__emplace_unique_900a(
-                &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
-}
-
-impl map_usize_SignatureInfo {
-    #[inline]
-    pub unsafe fn __Cr_dtor_47d7c(this: *mut Self) { __tree_c2e5::__Cr_dtor_46204(&raw mut (*this).__tree_); }
-
-    pub unsafe fn __Cr_op_index_usize_ref_abd97(this: *mut Self, __k: *const usize) -> *mut Fuzzer_SignatureInfo {
-        &raw mut (*__tree_iterator_7a8e::__Cr_op_arrow_const_e5f95(
-            &__tree_c2e5::__emplace_unique_64b3(
-                &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const usize>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
-}
-
-impl map_string_view_i32 {
-    #[inline]
-    pub unsafe fn find_string_view_ref(
-        this: *mut Self,
-        __k: *const basic_string_view<i8, char_traits_i8>,
-    ) -> __map_iterator<__tree_iterator_a6a2> {
-        __map_iterator::<__tree_iterator_a6a2>::new_T(__tree_b6eb::find_string_view(&raw mut (*this).__tree_, __k))
-    }
-
-    pub unsafe fn op_index_string_view_ref(
-        this: *mut Self,
-        __k: *const basic_string_view<i8, char_traits_i8>,
-    ) -> *mut i32 {
-        &raw mut (*__tree_iterator_a6a2::__Cr_op_arrow_const_e5f95(
-            &__tree_b6eb::__emplace_unique_21c2(
-                &raw mut (*this).__tree_,
-                piecewise_construct,
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string_view<i8, char_traits_i8>>(__k),
-                forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
-}
-
-impl map_usize_vector_usize {
-    pub unsafe fn __Cr_op_index_usize_ref_faf33(
-        this: *mut Self,
-        __k: *mut usize,
-    ) -> *mut vector_ElementOfImplCorpusType {
-        &raw mut (*__tree_iterator_a2c5::__Cr_op_arrow_const_e5f95(
-            &__tree_bf3c::__emplace_unique_1627(
-                &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut usize>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
+    unsafe fn destroy(this: *mut MapUsizeVector) { MapUsizeVector::destroy::<TreeNodeUsizeVector, ()>(this) }
 }

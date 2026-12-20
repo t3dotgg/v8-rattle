@@ -8,474 +8,387 @@
 // From src/base/numerics/safe_conversions.h
 
 use crate::src::base::numerics::safe_conversions_impl::{
-    CheckOnFailure, DstRangeRelationToSrcRange_f32_numeric_limits_f64,
-    DstRangeRelationToSrcRange_f64_numeric_limits_f64, DstRangeRelationToSrcRange_i16_numeric_limits_f64,
-    DstRangeRelationToSrcRange_i32_numeric_limits_i32, DstRangeRelationToSrcRange_i32_numeric_limits_isize,
-    DstRangeRelationToSrcRange_i8_numeric_limits_f64, DstRangeRelationToSrcRange_isize_numeric_limits_f32,
-    DstRangeRelationToSrcRange_isize_numeric_limits_usize, DstRangeRelationToSrcRange_u16_numeric_limits_f64,
-    DstRangeRelationToSrcRange_u32_numeric_limits_i32, DstRangeRelationToSrcRange_u32_numeric_limits_usize,
-    DstRangeRelationToSrcRange_u8_numeric_limits_f64, DstRangeRelationToSrcRange_u8_numeric_limits_isize,
-    DstRangeRelationToSrcRange_u8_numeric_limits_usize, DstRangeRelationToSrcRange_usize_numeric_limits_f32,
-    DstRangeRelationToSrcRange_usize_numeric_limits_i32, IsValueNegative_i32, RangeCheck, as_unsigned_i32_u32,
-    as_unsigned_isize_usize, internal_CommonMaxOrMin_bool_691_27dd5, internal_DstRangeRelationToSrcRange_f64_329_5ce6f,
-    internal_DstRangeRelationToSrcRange_f64_329_6a133, internal_DstRangeRelationToSrcRange_f64_329_a54e1,
-    internal_DstRangeRelationToSrcRange_f64_329_e96b9, internal_DstRangeRelationToSrcRange_i32_329_69f27,
-    internal_DstRangeRelationToSrcRange_i32_329_8f089, internal_DstRangeRelationToSrcRange_u32_329_5ac71,
-    internal_DstRangeRelationToSrcRange_u32_329_658eb, internal_DstRangeRelationToSrcRange_usize_329_14695,
-    internal_DstRangeRelationToSrcRange_usize_329_bf669, internal_kIsMaxInRangeForNumericType_ce41c,
-    kCommonMax_i32_u16, kCommonMax_i32_u32, kCommonMax_i32_u8, kCommonMax_i32_usize, kCommonMax_isize_u8,
-    kCommonMax_u8_i32, kCommonMin_u8_i32, kIsMinInRangeForNumericType,
+    COMMON_MAX_I32, COMMON_MAX_U16, COMMON_MAX_U32_I32, COMMON_MAX_U8_I32, COMMON_MAX_U8_ISIZE, COMMON_MAX_USIZE,
+    COMMON_MIN_U8, Check, CheckOnFailure, DstRangeRelationToSrcRangeImpl, DstRangeRelationToSrcRangeImplSigned,
+    DstRangeRelationToSrcRangeImplUnsigned, DstRangeRelationToSrcRangeImplUnsignedUsize,
+    DstRangeRelationToSrcRangeImpl_2, IS_MAX_IN_RANGE_FOR_NUMERIC_TYPE_2, IS_MIN_IN_RANGE_FOR_NUMERIC_TYPE,
+    IntegerRepresentation, RangeCheck, as_unsigned_i32, as_unsigned_isize, common_max_or_min_u8,
+    dst_range_relation_to_src_range, is_value_negative_i32,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::src::base::numerics::safe_conversions;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::src::base::numerics::safe_conversions::{
+    checked_cast_i32_f32, checked_cast_i32_f64, checked_cast_u32_f32, checked_cast_u32_f64,
+    saturated_cast_impl_i16_i32, saturated_cast_impl_i16_isize, saturated_cast_impl_i8, saturated_cast_impl_u16,
+    saturated_cast_impl_u32,
 };
 
 /// The following special case a few specific integer conversions where we can
 /// eke out better performance than range checking.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_IsValueInRangeFastOp_6658b<Dst, Src> {
+pub struct IsValueInRangeFastOp<Dst, Src> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Dst, Src)>,
 }
 
-pub const internal_is_supported_2bdda: bool = false;
+pub const IS_SUPPORTED: bool = false;
 
-impl<Dst: Copy, Src: Copy> internal_IsValueInRangeFastOp_6658b<Dst, Src> {
+impl<Dst: Copy, Src: Copy> IsValueInRangeFastOp<Dst, Src> {
     #[inline]
-    pub unsafe fn Do(p1: Src) -> bool {
+    pub unsafe fn do_(p1: Src) -> bool {
         // Force a compile failure if instantiated.
-        CheckOnFailure::HandleFailure::<bool>()
+        CheckOnFailure::handle_failure::<bool>()
     }
+}
+
+pub trait Do_2<Src, const N: i32>: Sized {
+    unsafe fn do_(p1: Src) -> bool;
+}
+
+impl<Src: Copy, Dst: Copy> Do_2<Src, 0> for IsValueInRangeFastOp<Dst, Src> {
+    #[inline(always)]
+    unsafe fn do_(p1: Src) -> bool { IsValueInRangeFastOp::<Dst, Src>::do_(p1) }
 }
 
 /// Signed to signed range comparison.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_IsValueInRangeFastOp_a74c5<Dst, Src> {
+pub struct IsValueInRangeFastOp_3<Dst, Src> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Dst, Src)>,
 }
 
-pub const internal_is_supported_2abb5: bool = true;
+pub const IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED: bool = true;
 
-impl internal_IsValueInRangeFastOp_a74c5<i32, isize> {
+impl IsValueInRangeFastOp_3<i32, isize> {
     #[inline]
-    pub unsafe fn internal_Do_isize_dc23c(value: isize) -> bool {
+    pub unsafe fn do_(value: isize) -> bool {
         // Just downcast to the smaller type, sign extend it back to the original
         // type, and then see if it matches the original value.
         value == value as i32 as isize
     }
 }
 
+impl Do_2<isize, 0> for IsValueInRangeFastOp_3<i32, isize> {
+    #[inline(always)]
+    unsafe fn do_(value: isize) -> bool { IsValueInRangeFastOp_3::<i32, isize>::do_(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl Do_2<i32, 0> for IsValueInRangeFastOp_3<i16, i32> {
+    #[inline(always)]
+    unsafe fn do_(value: i32) -> bool { IsValueInRangeFastOp_3::<i16, i32>::do_(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl Do_2<isize, 0> for IsValueInRangeFastOp_3<i16, isize> {
+    #[inline(always)]
+    unsafe fn do_(value: isize) -> bool { IsValueInRangeFastOp_3::<i16, isize>::do_(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl Do_2<i16, 0> for IsValueInRangeFastOp_3<i8, i16> {
+    #[inline(always)]
+    unsafe fn do_(value: i16) -> bool { IsValueInRangeFastOp_3::<i8, i16>::do_(value) }
+}
+
 /// Signed to unsigned range comparison.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_IsValueInRangeFastOp_376b3<Dst, Src> {
+pub struct IsValueInRangeFastOp_2<Dst, Src> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Dst, Src)>,
 }
 
-pub const internal_is_supported_ed883: bool = true;
+pub const IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2: bool = true;
 
-impl<Dst: Copy> internal_IsValueInRangeFastOp_376b3<Dst, i32> {
+impl<Dst: Copy> IsValueInRangeFastOp_2<Dst, i32> {
     #[inline]
-    pub unsafe fn Do_i32<const N: i32>(value: i32) -> bool {
+    pub unsafe fn do_<const N: i32>(value: i32) -> bool {
         // We cast a signed as unsigned to overflow negative values to the top,
         // then compare against whichever maximum is smaller, as our upper bound.
-        as_unsigned_i32_u32(value) <= as_unsigned_i32_u32(N)
+        as_unsigned_i32(value) <= as_unsigned_i32(N)
     }
 }
 
-impl internal_IsValueInRangeFastOp_376b3<u8, isize> {
+impl IsValueInRangeFastOp_2<u8, isize> {
     #[inline]
-    pub unsafe fn Do_isize(value: isize) -> bool {
+    pub unsafe fn do_isize(value: isize) -> bool {
         // We cast a signed as unsigned to overflow negative values to the top,
         // then compare against whichever maximum is smaller, as our upper bound.
-        as_unsigned_isize_usize(value) <= as_unsigned_isize_usize(kCommonMax_isize_u8)
+        as_unsigned_isize(value) <= as_unsigned_isize(COMMON_MAX_U8_ISIZE)
     }
+}
+
+impl<Dst: Copy, const N: i32> Do_2<i32, N> for IsValueInRangeFastOp_2<Dst, i32> {
+    #[inline(always)]
+    unsafe fn do_(value: i32) -> bool { IsValueInRangeFastOp_2::<Dst, i32>::do_::<N>(value) }
+}
+
+impl Do_2<isize, 0> for IsValueInRangeFastOp_2<u8, isize> {
+    #[inline(always)]
+    unsafe fn do_(value: isize) -> bool { IsValueInRangeFastOp_2::<u8, isize>::do_isize(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl Do_2<i16, 0> for IsValueInRangeFastOp_2<u8, i16> {
+    #[inline(always)]
+    unsafe fn do_(value: i16) -> bool { IsValueInRangeFastOp_2::<u8, i16>::do_i16(value) }
 }
 
 /// Convenience function that returns true if the supplied value is in range
 /// for the destination type.
 #[inline]
-pub unsafe fn IsValueInRangeForNumericType_f64_f64(value: f64) -> bool {
+pub unsafe fn is_value_in_range_for_numeric_type<Src: Copy, const N: bool, T: Copy, const M: i32, U: Copy>(
+    value: Src,
+) -> bool
+where
+    T: Do_2<Src, M>,
+    U: Check<Src>,
+{
     let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<f64, f64>::Do(underlying_value)
+    if N {
+        <T as Do_2<Src, M>>::do_(underlying_value)
     } else {
-        DstRangeRelationToSrcRange_f64_numeric_limits_f64(underlying_value).IsValid()
+        dst_range_relation_to_src_range::<Src, U>(underlying_value).is_valid()
     }
 }
 
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_f32_f64(value: f64) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<f32, f64>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_f32_numeric_limits_f64(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_i32_f64(value: f64) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<i32, f64>::Do(underlying_value)
-    } else {
-        internal_DstRangeRelationToSrcRange_f64_329_6a133(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_i32_i32(value: i32) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<i32, i32>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_i32_numeric_limits_i32(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_i32_isize(value: isize) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2abb5 {
-        internal_IsValueInRangeFastOp_a74c5::<i32, isize>::internal_Do_isize_dc23c(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_i32_numeric_limits_isize(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_i32_u32(value: u32) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<i32, u32>::Do(underlying_value)
-    } else {
-        internal_DstRangeRelationToSrcRange_u32_329_5ac71(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_i32_usize(value: usize) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<i32, usize>::Do(underlying_value)
-    } else {
-        internal_DstRangeRelationToSrcRange_usize_329_bf669(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_isize_f64(value: f64) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<isize, f64>::Do(underlying_value)
-    } else {
-        internal_DstRangeRelationToSrcRange_f64_329_e96b9(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_isize_f32(value: f32) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<isize, f32>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_isize_numeric_limits_f32(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_isize_usize(value: usize) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<isize, usize>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_isize_numeric_limits_usize(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_i16_f64(value: f64) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<i16, f64>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_i16_numeric_limits_f64(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_i8_f64(value: f64) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<i8, f64>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_i8_numeric_limits_f64(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_u8_f64(value: f64) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<u8, f64>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_u8_numeric_limits_f64(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_u8_i32(value: i32) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_ed883 {
-        internal_IsValueInRangeFastOp_376b3::<u8, i32>::Do_i32::<{ kCommonMax_i32_u8 }>(underlying_value)
-    } else {
-        internal_DstRangeRelationToSrcRange_i32_329_8f089(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_u8_isize(value: isize) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_ed883 {
-        internal_IsValueInRangeFastOp_376b3::<u8, isize>::Do_isize(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_u8_numeric_limits_isize(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_u8_usize(value: usize) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<u8, usize>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_u8_numeric_limits_usize(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_u32_f64(value: f64) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<u32, f64>::Do(underlying_value)
-    } else {
-        internal_DstRangeRelationToSrcRange_f64_329_5ce6f(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_u32_i32(value: i32) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_ed883 {
-        internal_IsValueInRangeFastOp_376b3::<u32, i32>::Do_i32::<{ kCommonMax_i32_u32 }>(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_u32_numeric_limits_i32(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_u32_u32(value: u32) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<u32, u32>::Do(underlying_value)
-    } else {
-        internal_DstRangeRelationToSrcRange_u32_329_658eb(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_u32_usize(value: usize) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<u32, usize>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_u32_numeric_limits_usize(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_usize_f64(value: f64) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<usize, f64>::Do(underlying_value)
-    } else {
-        internal_DstRangeRelationToSrcRange_f64_329_a54e1(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_usize_f32(value: f32) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<usize, f32>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_usize_numeric_limits_f32(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_usize_i32(value: i32) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_ed883 {
-        internal_IsValueInRangeFastOp_376b3::<usize, i32>::Do_i32::<{ kCommonMax_i32_usize }>(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_usize_numeric_limits_i32(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_usize_usize(value: usize) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<usize, usize>::Do(underlying_value)
-    } else {
-        internal_DstRangeRelationToSrcRange_usize_329_14695(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType_u16_f64(value: f64) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_2bdda {
-        internal_IsValueInRangeFastOp_6658b::<u16, f64>::Do(underlying_value)
-    } else {
-        DstRangeRelationToSrcRange_u16_numeric_limits_f64(underlying_value).IsValid()
-    }
-}
-
-#[inline]
-pub unsafe fn IsValueInRangeForNumericType(value: i32) -> bool {
-    let underlying_value = value;
-    if internal_is_supported_ed883 {
-        internal_IsValueInRangeFastOp_376b3::<u16, i32>::Do_i32::<{ kCommonMax_i32_u16 }>(underlying_value)
-    } else {
-        internal_DstRangeRelationToSrcRange_i32_329_69f27(underlying_value).IsValid()
-    }
+pub trait CheckedCast<Dst>: Sized {
+    unsafe fn checked_cast(value: Self) -> Dst;
 }
 
 /// checked_cast<> is analogous to static_cast<> for numeric types,
 /// except that it CHECKs that the specified numeric conversion will not
 /// overflow or underflow. NaN source will always trigger a CHECK.
 #[inline]
-pub unsafe fn checked_cast_i32_CheckOnFailure_i32(value: i32) -> i32 {
+pub unsafe fn checked_cast_i32_i32(value: i32) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_i32_i32(value) {
+    if is_value_in_range_for_numeric_type::<
+        i32,
+        { IS_SUPPORTED },
+        IsValueInRangeFastOp<i32, i32>,
+        0,
+        DstRangeRelationToSrcRangeImpl_2<i32, { IntegerRepresentation::Signed as i32 }>,
+    >(value)
+    {
         return value;
     }
-    CheckOnFailure::HandleFailure::<i32>()
+    CheckOnFailure::handle_failure::<i32>()
 }
 
 #[inline]
-pub unsafe fn checked_cast_i32_CheckOnFailure_isize(value: isize) -> i32 {
+pub unsafe fn checked_cast_i32_isize(value: isize) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_i32_isize(value) {
+    if is_value_in_range_for_numeric_type::<
+        isize,
+        { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED },
+        IsValueInRangeFastOp_3<i32, isize>,
+        0,
+        DstRangeRelationToSrcRangeImpl<i32, isize>,
+    >(value)
+    {
         return value as i32;
     }
-    CheckOnFailure::HandleFailure::<i32>()
+    CheckOnFailure::handle_failure::<i32>()
 }
 
 #[inline]
-pub unsafe fn checked_cast_i32_CheckOnFailure_u32(value: u32) -> i32 {
+pub unsafe fn checked_cast_i32_u32(value: u32) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_i32_u32(value) {
+    if is_value_in_range_for_numeric_type::<
+        u32,
+        { IS_SUPPORTED },
+        IsValueInRangeFastOp<i32, u32>,
+        0,
+        DstRangeRelationToSrcRangeImplSigned<i32, u32>,
+    >(value)
+    {
         return value as i32;
     }
-    CheckOnFailure::HandleFailure::<i32>()
+    CheckOnFailure::handle_failure::<i32>()
 }
 
 #[inline]
-pub unsafe fn checked_cast_i32_CheckOnFailure_usize(value: usize) -> i32 {
+pub unsafe fn checked_cast_i32_usize(value: usize) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_i32_usize(value) {
+    if is_value_in_range_for_numeric_type::<
+        usize,
+        { IS_SUPPORTED },
+        IsValueInRangeFastOp<i32, usize>,
+        0,
+        DstRangeRelationToSrcRangeImplSigned<i32, usize>,
+    >(value)
+    {
         return value as i32;
     }
-    CheckOnFailure::HandleFailure::<i32>()
+    CheckOnFailure::handle_failure::<i32>()
 }
 
 #[inline]
-pub unsafe fn checked_cast_isize_CheckOnFailure_usize(value: usize) -> isize {
+pub unsafe fn checked_cast_isize(value: usize) -> isize {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_isize_usize(value) {
+    if is_value_in_range_for_numeric_type::<
+        usize,
+        { IS_SUPPORTED },
+        IsValueInRangeFastOp<isize, usize>,
+        0,
+        DstRangeRelationToSrcRangeImplSigned<isize, usize>,
+    >(value)
+    {
         return value as isize;
     }
-    CheckOnFailure::HandleFailure::<isize>()
+    CheckOnFailure::handle_failure::<isize>()
 }
 
 #[inline]
-pub unsafe fn checked_cast_u8_CheckOnFailure_i32(value: i32) -> u8 {
+pub unsafe fn checked_cast_u8_i32(value: i32) -> u8 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_u8_i32(value) {
+    if is_value_in_range_for_numeric_type::<
+        i32,
+        { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
+        IsValueInRangeFastOp_2<u8, i32>,
+        { COMMON_MAX_U8_I32 },
+        DstRangeRelationToSrcRangeImplUnsigned<u8, i32>,
+    >(value)
+    {
         return value as u8;
     }
-    CheckOnFailure::HandleFailure::<u8>()
+    CheckOnFailure::handle_failure::<u8>()
 }
 
 #[inline]
-pub unsafe fn checked_cast_u8_CheckOnFailure_isize(value: isize) -> u8 {
+pub unsafe fn checked_cast_u8_isize(value: isize) -> u8 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_u8_isize(value) {
+    if is_value_in_range_for_numeric_type::<
+        isize,
+        { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
+        IsValueInRangeFastOp_2<u8, isize>,
+        0,
+        DstRangeRelationToSrcRangeImplUnsigned<u8, isize>,
+    >(value)
+    {
         return value as u8;
     }
-    CheckOnFailure::HandleFailure::<u8>()
+    CheckOnFailure::handle_failure::<u8>()
 }
 
 #[inline]
-pub unsafe fn checked_cast_u8_CheckOnFailure_usize(value: usize) -> u8 {
+pub unsafe fn checked_cast_u8_usize(value: usize) -> u8 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_u8_usize(value) {
+    if is_value_in_range_for_numeric_type::<
+        usize,
+        { IS_SUPPORTED },
+        IsValueInRangeFastOp<u8, usize>,
+        0,
+        DstRangeRelationToSrcRangeImplUnsignedUsize<u8>,
+    >(value)
+    {
         return value as u8;
     }
-    CheckOnFailure::HandleFailure::<u8>()
+    CheckOnFailure::handle_failure::<u8>()
 }
 
 #[inline]
-pub unsafe fn checked_cast_u32_CheckOnFailure_i32(value: i32) -> u32 {
+pub unsafe fn checked_cast_u32_i32(value: i32) -> u32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_u32_i32(value) {
+    if is_value_in_range_for_numeric_type::<
+        i32,
+        { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
+        IsValueInRangeFastOp_2<u32, i32>,
+        { COMMON_MAX_U32_I32 },
+        DstRangeRelationToSrcRangeImplUnsigned<u32, i32>,
+    >(value)
+    {
         return value as u32;
     }
-    CheckOnFailure::HandleFailure::<u32>()
+    CheckOnFailure::handle_failure::<u32>()
 }
 
 #[inline]
-pub unsafe fn checked_cast_u32_CheckOnFailure_usize(value: usize) -> u32 {
+pub unsafe fn checked_cast_u32_usize(value: usize) -> u32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_u32_usize(value) {
+    if is_value_in_range_for_numeric_type::<
+        usize,
+        { IS_SUPPORTED },
+        IsValueInRangeFastOp<u32, usize>,
+        0,
+        DstRangeRelationToSrcRangeImplUnsignedUsize<u32>,
+    >(value)
+    {
         return value as u32;
     }
-    CheckOnFailure::HandleFailure::<u32>()
+    CheckOnFailure::handle_failure::<u32>()
 }
 
 #[inline]
-pub unsafe fn checked_cast_usize_CheckOnFailure_i32(value: i32) -> usize {
+pub unsafe fn checked_cast_usize(value: i32) -> usize {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType_usize_i32(value) {
+    if is_value_in_range_for_numeric_type::<
+        i32,
+        { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
+        IsValueInRangeFastOp_2<usize, i32>,
+        { COMMON_MAX_USIZE },
+        DstRangeRelationToSrcRangeImplUnsigned<usize, i32>,
+    >(value)
+    {
         return value as usize;
     }
-    CheckOnFailure::HandleFailure::<usize>()
+    CheckOnFailure::handle_failure::<usize>()
 }
 
 #[inline]
 pub unsafe fn checked_cast(value: i32) -> u16 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
-    if IsValueInRangeForNumericType(value) {
+    if is_value_in_range_for_numeric_type::<
+        i32,
+        { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
+        IsValueInRangeFastOp_2<u16, i32>,
+        { COMMON_MAX_U16 },
+        DstRangeRelationToSrcRangeImplUnsigned<u16, i32>,
+    >(value)
+    {
         return value as u16;
     }
-    CheckOnFailure::HandleFailure::<u16>()
+    CheckOnFailure::handle_failure::<u16>()
+}
+
+#[cfg(feature = "unittests")]
+impl CheckedCast<i32> for f64 {
+    #[inline(always)]
+    unsafe fn checked_cast(value: Self) -> i32 { checked_cast_i32_f64(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl CheckedCast<i32> for f32 {
+    #[inline(always)]
+    unsafe fn checked_cast(value: Self) -> i32 { checked_cast_i32_f32(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl CheckedCast<u32> for f64 {
+    #[inline(always)]
+    unsafe fn checked_cast(value: Self) -> u32 { checked_cast_u32_f64(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl CheckedCast<u32> for f32 {
+    #[inline(always)]
+    unsafe fn checked_cast(value: Self) -> u32 { checked_cast_u32_f32(value) }
 }
 
 /// Default boundaries for integral/float: max/infinity, lowest/-infinity, 0/NaN.
@@ -490,184 +403,295 @@ pub struct SaturationDefaultLimits<T> {
 
 impl SaturationDefaultLimits<i32> {
     #[inline]
-    pub unsafe fn internal_NaN_db58c() -> i32 { 0 }
+    pub unsafe fn nan() -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn internal_Overflow_3939a() -> i32 { i32::MAX }
+    pub unsafe fn overflow() -> i32 { i32::MAX }
 
     #[inline]
-    pub unsafe fn internal_Underflow_b28fb() -> i32 { i32::MIN }
+    pub unsafe fn underflow() -> i32 { i32::MIN }
 }
 
 impl SaturationDefaultLimits<isize> {
     #[inline]
-    pub unsafe fn internal_NaN_bd504() -> isize { 0 }
+    pub unsafe fn nan() -> isize { 0 }
 
     #[inline]
-    pub unsafe fn internal_Overflow_4722f() -> isize { isize::MAX }
+    pub unsafe fn overflow() -> isize { isize::MAX }
 
     #[inline]
-    pub unsafe fn internal_Underflow_a3296() -> isize { isize::MIN }
+    pub unsafe fn underflow() -> isize { isize::MIN }
 }
 
 impl SaturationDefaultLimits<usize> {
     #[inline]
-    pub unsafe fn internal_NaN_a726c() -> usize { 0 }
+    pub unsafe fn nan() -> usize { 0 }
 
     #[inline]
-    pub unsafe fn internal_Overflow_3e481() -> usize { usize::MAX }
+    pub unsafe fn overflow() -> usize { usize::MAX }
 
     #[inline]
-    pub unsafe fn internal_Underflow_5e000() -> usize { usize::MIN }
+    pub unsafe fn underflow() -> usize { usize::MIN }
 }
 
 impl SaturationDefaultLimits<u8> {
     #[inline]
-    pub unsafe fn internal_Overflow_b7f3b() -> u8 { u8::MAX }
+    pub unsafe fn overflow() -> u8 { u8::MAX }
 
     #[inline]
-    pub unsafe fn internal_Underflow_d8f7a() -> u8 { u8::MIN }
+    pub unsafe fn underflow() -> u8 { u8::MIN }
 }
 
 impl SaturationDefaultLimits<u32> {
     #[inline]
-    pub unsafe fn internal_Overflow_bb64e() -> u32 { u32::MAX }
+    pub unsafe fn overflow() -> u32 { u32::MAX }
 
     #[inline]
-    pub unsafe fn internal_Underflow_a7ad3() -> u32 { u32::MIN }
+    pub unsafe fn underflow() -> u32 { u32::MIN }
+}
+
+pub trait Overflow<T>: Sized {
+    unsafe fn overflow() -> T;
+}
+
+impl Overflow<u32> for SaturationDefaultLimits<u32> {
+    #[inline(always)]
+    unsafe fn overflow() -> u32 { SaturationDefaultLimits::<u32>::overflow() }
+}
+
+impl Overflow<usize> for SaturationDefaultLimits<usize> {
+    #[inline(always)]
+    unsafe fn overflow() -> usize { SaturationDefaultLimits::<usize>::overflow() }
+}
+
+pub trait Underflow<T>: Sized {
+    unsafe fn underflow() -> T;
+}
+
+impl Underflow<u32> for SaturationDefaultLimits<u32> {
+    #[inline(always)]
+    unsafe fn underflow() -> u32 { SaturationDefaultLimits::<u32>::underflow() }
+}
+
+impl Underflow<usize> for SaturationDefaultLimits<usize> {
+    #[inline(always)]
+    unsafe fn underflow() -> usize { SaturationDefaultLimits::<usize>::underflow() }
+}
+
+pub trait SaturatedCastImpl<Dst>: Sized {
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> Dst;
 }
 
 #[inline]
-pub unsafe fn saturated_cast_impl_i32_SaturationDefaultLimits_f64(value: f64, constraint: RangeCheck) -> i32 {
+pub unsafe fn saturated_cast_impl_i32_f64(value: f64, constraint: RangeCheck) -> i32 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     // Skip this check for integral Src, which cannot be NaN.
-    if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() {
+    if !constraint.is_overflow_flag_set() {
+        if !constraint.is_underflow_flag_set() {
             rt::f64_to_i32(value)
         } else {
-            SaturationDefaultLimits::<i32>::internal_Underflow_b28fb()
+            SaturationDefaultLimits::<i32>::underflow()
         }
-    } else if !constraint.IsUnderflowFlagSet() {
-        SaturationDefaultLimits::<i32>::internal_Overflow_3939a()
+    } else if !constraint.is_underflow_flag_set() {
+        SaturationDefaultLimits::<i32>::overflow()
     } else {
-        SaturationDefaultLimits::<i32>::internal_NaN_db58c()
+        SaturationDefaultLimits::<i32>::nan()
     }
 }
 
 #[inline]
-pub unsafe fn saturated_cast_impl_i32_SaturationDefaultLimits_u32(value: u32, constraint: RangeCheck) -> i32 {
+pub unsafe fn saturated_cast_impl_i32_u32(value: u32, constraint: RangeCheck) -> i32 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     // Skip this check for integral Src, which cannot be NaN.
-    if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() {
-            value as i32
-        } else {
-            SaturationDefaultLimits::<i32>::internal_Underflow_b28fb()
-        }
+    if !constraint.is_overflow_flag_set() {
+        if !constraint.is_underflow_flag_set() { value as i32 } else { SaturationDefaultLimits::<i32>::underflow() }
     } else {
-        SaturationDefaultLimits::<i32>::internal_Overflow_3939a()
+        SaturationDefaultLimits::<i32>::overflow()
     }
 }
 
 #[inline]
-pub unsafe fn saturated_cast_impl_i32_7dab(value: usize, constraint: RangeCheck) -> i32 {
+pub unsafe fn saturated_cast_impl_i32_usize(value: usize, constraint: RangeCheck) -> i32 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     // Skip this check for integral Src, which cannot be NaN.
-    if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() {
-            value as i32
-        } else {
-            SaturationDefaultLimits::<i32>::internal_Underflow_b28fb()
-        }
+    if !constraint.is_overflow_flag_set() {
+        if !constraint.is_underflow_flag_set() { value as i32 } else { SaturationDefaultLimits::<i32>::underflow() }
     } else {
-        SaturationDefaultLimits::<i32>::internal_Overflow_3939a()
+        SaturationDefaultLimits::<i32>::overflow()
     }
 }
 
 #[inline]
-pub unsafe fn saturated_cast_impl_isize_561b(value: f64, constraint: RangeCheck) -> isize {
+pub unsafe fn saturated_cast_impl_isize(value: f64, constraint: RangeCheck) -> isize {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     // Skip this check for integral Src, which cannot be NaN.
-    if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() {
+    if !constraint.is_overflow_flag_set() {
+        if !constraint.is_underflow_flag_set() {
             rt::f64_to_isize(value)
         } else {
-            SaturationDefaultLimits::<isize>::internal_Underflow_a3296()
+            SaturationDefaultLimits::<isize>::underflow()
         }
-    } else if !constraint.IsUnderflowFlagSet() {
-        SaturationDefaultLimits::<isize>::internal_Overflow_4722f()
+    } else if !constraint.is_underflow_flag_set() {
+        SaturationDefaultLimits::<isize>::overflow()
     } else {
-        SaturationDefaultLimits::<isize>::internal_NaN_bd504()
+        SaturationDefaultLimits::<isize>::nan()
     }
 }
 
 #[inline]
-pub unsafe fn saturated_cast_impl_u8_SaturationDefaultLimits_i32(value: i32, constraint: RangeCheck) -> u8 {
+pub unsafe fn saturated_cast_impl_u8(value: i32, constraint: RangeCheck) -> u8 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     // Skip this check for integral Src, which cannot be NaN.
-    if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() {
-            value as u8
-        } else {
-            SaturationDefaultLimits::<u8>::internal_Underflow_d8f7a()
-        }
+    if !constraint.is_overflow_flag_set() {
+        if !constraint.is_underflow_flag_set() { value as u8 } else { SaturationDefaultLimits::<u8>::underflow() }
     } else {
-        SaturationDefaultLimits::<u8>::internal_Overflow_b7f3b()
+        SaturationDefaultLimits::<u8>::overflow()
     }
 }
 
 #[inline]
-pub unsafe fn saturated_cast_impl_u32_SaturationDefaultLimits_u32(value: u32, constraint: RangeCheck) -> u32 {
+pub unsafe fn saturated_cast_impl<Dst: Copy>(value: Dst, constraint: RangeCheck) -> Dst
+where
+    SaturationDefaultLimits<Dst>: Underflow<Dst> + Overflow<Dst>,
+{
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     // Skip this check for integral Src, which cannot be NaN.
-    if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() {
+    if !constraint.is_overflow_flag_set() {
+        if !constraint.is_underflow_flag_set() {
             value
         } else {
-            SaturationDefaultLimits::<u32>::internal_Underflow_a7ad3()
+            <SaturationDefaultLimits<Dst> as Underflow<Dst>>::underflow()
         }
     } else {
-        SaturationDefaultLimits::<u32>::internal_Overflow_bb64e()
+        <SaturationDefaultLimits<Dst> as Overflow<Dst>>::overflow()
     }
 }
 
 #[inline]
-pub unsafe fn saturated_cast_impl_usize_bab2(value: f64, constraint: RangeCheck) -> usize {
+pub unsafe fn saturated_cast_impl_usize(value: f64, constraint: RangeCheck) -> usize {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
     // Skip this check for integral Src, which cannot be NaN.
-    if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() {
+    if !constraint.is_overflow_flag_set() {
+        if !constraint.is_underflow_flag_set() {
             rt::f64_to_usize(value)
         } else {
-            SaturationDefaultLimits::<usize>::internal_Underflow_5e000()
+            SaturationDefaultLimits::<usize>::underflow()
         }
-    } else if !constraint.IsUnderflowFlagSet() {
-        SaturationDefaultLimits::<usize>::internal_Overflow_3e481()
+    } else if !constraint.is_underflow_flag_set() {
+        SaturationDefaultLimits::<usize>::overflow()
     } else {
-        SaturationDefaultLimits::<usize>::internal_NaN_a726c()
+        SaturationDefaultLimits::<usize>::nan()
     }
 }
 
-#[inline]
-pub unsafe fn saturated_cast_impl_usize_4776(value: usize, constraint: RangeCheck) -> usize {
-    // For some reason clang generates much better code when the branch is
-    // structured exactly this way, rather than a sequence of checks.
-    // Skip this check for integral Src, which cannot be NaN.
-    if !constraint.IsOverflowFlagSet() {
-        if !constraint.IsUnderflowFlagSet() {
-            value
-        } else {
-            SaturationDefaultLimits::<usize>::internal_Underflow_5e000()
-        }
-    } else {
-        SaturationDefaultLimits::<usize>::internal_Overflow_3e481()
+impl SaturatedCastImpl<i32> for f64 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i32 {
+        saturated_cast_impl_i32_f64(value, constraint)
+    }
+}
+
+impl SaturatedCastImpl<i32> for u32 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i32 {
+        saturated_cast_impl_i32_u32(value, constraint)
+    }
+}
+
+impl SaturatedCastImpl<i32> for usize {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i32 {
+        saturated_cast_impl_i32_usize(value, constraint)
+    }
+}
+
+impl SaturatedCastImpl<isize> for f64 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> isize {
+        saturated_cast_impl_isize(value, constraint)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SaturatedCastImpl<i16> for i32 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i16 {
+        saturated_cast_impl_i16_i32(value, constraint)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SaturatedCastImpl<i16> for isize {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i16 {
+        saturated_cast_impl_i16_isize(value, constraint)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SaturatedCastImpl<i8> for i16 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> i8 {
+        saturated_cast_impl_i8(value, constraint)
+    }
+}
+
+impl SaturatedCastImpl<u8> for i32 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> u8 {
+        saturated_cast_impl_u8(value, constraint)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SaturatedCastImpl<u8> for i16 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> u8 {
+        safe_conversions::saturated_cast_impl_u8(value, constraint)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SaturatedCastImpl<u32> for f64 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> u32 {
+        saturated_cast_impl_u32(value, constraint)
+    }
+}
+
+impl SaturatedCastImpl<u32> for u32 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> Self {
+        saturated_cast_impl::<u32>(value, constraint)
+    }
+}
+
+impl SaturatedCastImpl<usize> for usize {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> Self {
+        saturated_cast_impl::<usize>(value, constraint)
+    }
+}
+
+impl SaturatedCastImpl<usize> for f64 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> usize {
+        saturated_cast_impl_usize(value, constraint)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SaturatedCastImpl<u16> for i32 {
+    #[inline(always)]
+    unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> u16 {
+        saturated_cast_impl_u16(value, constraint)
     }
 }
 
@@ -676,100 +700,199 @@ pub unsafe fn saturated_cast_impl_usize_4776(value: usize, constraint: RangeChec
 /// Arm, we can use the optimized saturation instructions.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_SaturateFastOp_10ebf<Dst> {
+pub struct SaturateFastOpF64<Dst> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Dst>,
 }
 
-pub const internal_is_supported_64d47: bool = false;
+pub const SATURATE_FAST_OP_IS_SUPPORTED: bool = false;
 
-impl<Dst: Copy> internal_SaturateFastOp_10ebf<Dst> {
+impl<Dst: Copy> SaturateFastOpF64<Dst> {
     #[inline]
-    pub unsafe fn Do(p1: f64) -> Dst {
+    pub unsafe fn do_(p1: f64) -> Dst {
         // Force a compile failure if instantiated.
-        CheckOnFailure::HandleFailure::<Dst>()
+        CheckOnFailure::handle_failure::<Dst>()
     }
+}
+
+pub trait Do<Src, Dst>: Sized {
+    unsafe fn do_(p1: Src) -> Dst;
+}
+
+impl<Dst: Copy> Do<f64, Dst> for SaturateFastOpF64<Dst> {
+    #[inline(always)]
+    unsafe fn do_(p1: f64) -> Dst { SaturateFastOpF64::<Dst>::do_(p1) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_SaturateFastOp_baa83<Dst, Src> {
+pub struct SaturateFastOp<Dst, Src> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Dst, Src)>,
 }
 
-pub const internal_is_supported_5ed1e: bool = true;
+pub const SATURATE_FAST_OP_IS_SUPPORTED_2: bool = true;
 
-impl internal_SaturateFastOp_baa83<i32, u32> {
+impl SaturateFastOp<i32, u32> {
     #[inline]
-    pub unsafe fn internal_Do_u32_65a10(value: u32) -> i32 {
+    pub unsafe fn do_(value: u32) -> i32 {
         // The exact order of the following is structured to hit the correct
         // optimization heuristics across compilers. Do not change without
         // checking the emitted code.
         let saturated: i32 = i32::MAX;
-        if IsValueInRangeForNumericType_i32_u32(value) {
+        if is_value_in_range_for_numeric_type::<
+            u32,
+            { IS_SUPPORTED },
+            IsValueInRangeFastOp<i32, u32>,
+            0,
+            DstRangeRelationToSrcRangeImplSigned<i32, u32>,
+        >(value)
+        {
             return value as i32;
         }
         saturated
     }
 }
 
-impl internal_SaturateFastOp_baa83<i32, usize> {
+impl SaturateFastOp<i32, usize> {
     #[inline]
-    pub unsafe fn internal_Do_usize_2951f(value: usize) -> i32 {
+    pub unsafe fn do_(value: usize) -> i32 {
         // The exact order of the following is structured to hit the correct
         // optimization heuristics across compilers. Do not change without
         // checking the emitted code.
         let saturated: i32 = i32::MAX;
-        if IsValueInRangeForNumericType_i32_usize(value) {
+        if is_value_in_range_for_numeric_type::<
+            usize,
+            { IS_SUPPORTED },
+            IsValueInRangeFastOp<i32, usize>,
+            0,
+            DstRangeRelationToSrcRangeImplSigned<i32, usize>,
+        >(value)
+        {
             return value as i32;
         }
         saturated
     }
 }
 
-impl internal_SaturateFastOp_baa83<u8, i32> {
+impl SaturateFastOp<u8, i32> {
     #[inline]
-    pub unsafe fn internal_Do_i32_ea801(value: i32) -> u8 {
+    pub unsafe fn do_(value: i32) -> u8 {
         // The exact order of the following is structured to hit the correct
         // optimization heuristics across compilers. Do not change without
         // checking the emitted code.
-        let saturated = internal_CommonMaxOrMin_bool_691_27dd5::<{ kCommonMin_u8_i32 }, { kCommonMax_u8_i32 }>(
-            internal_kIsMaxInRangeForNumericType_ce41c || (!kIsMinInRangeForNumericType && IsValueNegative_i32(value)),
+        let saturated = common_max_or_min_u8::<{ COMMON_MIN_U8 }, { COMMON_MAX_I32 }>(
+            IS_MAX_IN_RANGE_FOR_NUMERIC_TYPE_2 || (!IS_MIN_IN_RANGE_FOR_NUMERIC_TYPE && is_value_negative_i32(value)),
         );
-        if IsValueInRangeForNumericType_u8_i32(value) {
+        if is_value_in_range_for_numeric_type::<
+            i32,
+            { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
+            IsValueInRangeFastOp_2<u8, i32>,
+            { COMMON_MAX_U8_I32 },
+            DstRangeRelationToSrcRangeImplUnsigned<u8, i32>,
+        >(value)
+        {
             return value as u8;
         }
         saturated
     }
 }
 
-impl internal_SaturateFastOp_baa83<u32, u32> {
+impl SaturateFastOp<u32, u32> {
     #[inline]
-    pub unsafe fn internal_Do_u32_8b8f8(value: u32) -> u32 {
+    pub unsafe fn do_(value: u32) -> u32 {
         // The exact order of the following is structured to hit the correct
         // optimization heuristics across compilers. Do not change without
         // checking the emitted code.
         let saturated: u32 = 0;
-        if IsValueInRangeForNumericType_u32_u32(value) {
+        if is_value_in_range_for_numeric_type::<
+            u32,
+            { IS_SUPPORTED },
+            IsValueInRangeFastOp<u32, u32>,
+            0,
+            DstRangeRelationToSrcRangeImpl_2<u32, { IntegerRepresentation::Unsigned as i32 }>,
+        >(value)
+        {
             return value;
         }
         saturated
     }
 }
 
-impl internal_SaturateFastOp_baa83<usize, usize> {
+impl SaturateFastOp<usize, usize> {
     #[inline]
-    pub unsafe fn internal_Do_usize_0489e(value: usize) -> usize {
+    pub unsafe fn do_(value: usize) -> usize {
         // The exact order of the following is structured to hit the correct
         // optimization heuristics across compilers. Do not change without
         // checking the emitted code.
         let saturated: usize = 0;
-        if IsValueInRangeForNumericType_usize_usize(value) {
+        if is_value_in_range_for_numeric_type::<
+            usize,
+            { IS_SUPPORTED },
+            IsValueInRangeFastOp<usize, usize>,
+            0,
+            DstRangeRelationToSrcRangeImpl_2<usize, { IntegerRepresentation::Unsigned as i32 }>,
+        >(value)
+        {
             return value;
         }
         saturated
     }
+}
+
+impl Do<u32, i32> for SaturateFastOp<i32, u32> {
+    #[inline(always)]
+    unsafe fn do_(value: u32) -> i32 { SaturateFastOp::<i32, u32>::do_(value) }
+}
+
+impl Do<usize, i32> for SaturateFastOp<i32, usize> {
+    #[inline(always)]
+    unsafe fn do_(value: usize) -> i32 { SaturateFastOp::<i32, usize>::do_(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl Do<i32, i16> for SaturateFastOp<i16, i32> {
+    #[inline(always)]
+    unsafe fn do_(value: i32) -> i16 { SaturateFastOp::<i16, i32>::do_(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl Do<isize, i16> for SaturateFastOp<i16, isize> {
+    #[inline(always)]
+    unsafe fn do_(value: isize) -> i16 { SaturateFastOp::<i16, isize>::do_(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl Do<i16, i8> for SaturateFastOp<i8, i16> {
+    #[inline(always)]
+    unsafe fn do_(value: i16) -> i8 { SaturateFastOp::<i8, i16>::do_(value) }
+}
+
+impl Do<i32, u8> for SaturateFastOp<u8, i32> {
+    #[inline(always)]
+    unsafe fn do_(value: i32) -> u8 { SaturateFastOp::<u8, i32>::do_(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl Do<i16, u8> for SaturateFastOp<u8, i16> {
+    #[inline(always)]
+    unsafe fn do_(value: i16) -> u8 { SaturateFastOp::<u8, i16>::do_(value) }
+}
+
+impl Do<u32, u32> for SaturateFastOp<u32, u32> {
+    #[inline(always)]
+    unsafe fn do_(value: u32) -> u32 { SaturateFastOp::<u32, u32>::do_(value) }
+}
+
+impl Do<usize, usize> for SaturateFastOp<usize, usize> {
+    #[inline(always)]
+    unsafe fn do_(value: usize) -> usize { SaturateFastOp::<usize, usize>::do_(value) }
+}
+
+#[cfg(feature = "unittests")]
+impl Do<i32, u16> for SaturateFastOp<u16, i32> {
+    #[inline(always)]
+    unsafe fn do_(value: i32) -> u16 { SaturateFastOp::<u16, i32>::do_(value) }
 }
 
 /// saturated_cast<> is analogous to static_cast<> for numeric types, except
@@ -777,132 +900,89 @@ impl internal_SaturateFastOp_baa83<usize, usize> {
 /// overflow or underflow, and NaN assignment to an integral will return 0.
 /// All boundary condition behaviors can be overridden with a custom handler.
 #[inline]
-pub unsafe fn saturated_cast_i32_SaturationDefaultLimits_f64(value: f64) -> i32 {
+pub unsafe fn saturated_cast<Src: Copy, Dst: Copy, const N: bool, T: Copy, U: Copy>(value: Src) -> Dst
+where
+    T: Do<Src, Dst>,
+    Src: SaturatedCastImpl<Dst>,
+    U: Check<Src>,
+{
     let underlying_value = value;
-    if internal_is_supported_64d47 {
-        internal_SaturateFastOp_10ebf::<i32>::Do(underlying_value)
+    if N {
+        <T as Do<Src, Dst>>::do_(underlying_value)
     } else {
-        saturated_cast_impl_i32_SaturationDefaultLimits_f64(
+        <Src as SaturatedCastImpl<Dst>>::saturated_cast_impl(
             underlying_value,
-            internal_DstRangeRelationToSrcRange_f64_329_6a133(underlying_value),
+            dst_range_relation_to_src_range::<Src, U>(underlying_value),
         )
     }
 }
 
-#[inline]
-pub unsafe fn saturated_cast_i32_SaturationDefaultLimits_u32(value: u32) -> i32 {
-    let underlying_value = value;
-    if internal_is_supported_5ed1e {
-        internal_SaturateFastOp_baa83::<i32, u32>::internal_Do_u32_65a10(underlying_value)
-    } else {
-        saturated_cast_impl_i32_SaturationDefaultLimits_u32(
-            underlying_value,
-            internal_DstRangeRelationToSrcRange_u32_329_5ac71(underlying_value),
-        )
-    }
-}
-
-#[inline]
-pub unsafe fn saturated_cast_i32_1c89(value: usize) -> i32 {
-    let underlying_value = value;
-    if internal_is_supported_5ed1e {
-        internal_SaturateFastOp_baa83::<i32, usize>::internal_Do_usize_2951f(underlying_value)
-    } else {
-        saturated_cast_impl_i32_7dab(
-            underlying_value,
-            internal_DstRangeRelationToSrcRange_usize_329_bf669(underlying_value),
-        )
-    }
-}
-
-#[inline]
-pub unsafe fn saturated_cast_isize_0f68(value: f64) -> isize {
-    let underlying_value = value;
-    if internal_is_supported_64d47 {
-        internal_SaturateFastOp_10ebf::<isize>::Do(underlying_value)
-    } else {
-        saturated_cast_impl_isize_561b(
-            underlying_value,
-            internal_DstRangeRelationToSrcRange_f64_329_e96b9(underlying_value),
-        )
-    }
-}
-
-#[inline]
-pub unsafe fn saturated_cast_u8_SaturationDefaultLimits_i32(value: i32) -> u8 {
-    let underlying_value = value;
-    if internal_is_supported_5ed1e {
-        internal_SaturateFastOp_baa83::<u8, i32>::internal_Do_i32_ea801(underlying_value)
-    } else {
-        saturated_cast_impl_u8_SaturationDefaultLimits_i32(
-            underlying_value,
-            internal_DstRangeRelationToSrcRange_i32_329_8f089(underlying_value),
-        )
-    }
-}
-
-#[inline]
-pub unsafe fn saturated_cast_u32_SaturationDefaultLimits_u32(value: u32) -> u32 {
-    let underlying_value = value;
-    if internal_is_supported_5ed1e {
-        internal_SaturateFastOp_baa83::<u32, u32>::internal_Do_u32_8b8f8(underlying_value)
-    } else {
-        saturated_cast_impl_u32_SaturationDefaultLimits_u32(
-            underlying_value,
-            internal_DstRangeRelationToSrcRange_u32_329_658eb(underlying_value),
-        )
-    }
-}
-
-#[inline]
-pub unsafe fn saturated_cast_usize_9ae6(value: f64) -> usize {
-    let underlying_value = value;
-    if internal_is_supported_64d47 {
-        internal_SaturateFastOp_10ebf::<usize>::Do(underlying_value)
-    } else {
-        saturated_cast_impl_usize_bab2(
-            underlying_value,
-            internal_DstRangeRelationToSrcRange_f64_329_a54e1(underlying_value),
-        )
-    }
-}
-
-#[inline]
-pub unsafe fn saturated_cast_usize_eab3(value: usize) -> usize {
-    let underlying_value = value;
-    if internal_is_supported_5ed1e {
-        internal_SaturateFastOp_baa83::<usize, usize>::internal_Do_usize_0489e(underlying_value)
-    } else {
-        saturated_cast_impl_usize_4776(
-            underlying_value,
-            internal_DstRangeRelationToSrcRange_usize_329_14695(underlying_value),
-        )
-    }
+pub trait StrictCast_2: Sized {
+    unsafe fn strict_cast(value: Self) -> f64;
 }
 
 /// strict_cast<> is analogous to static_cast<> for numeric types, except that
 /// it will cause a compile failure if the destination type is not large enough
 /// to contain any value in the source type. It performs no runtime checking.
 #[inline]
-pub unsafe fn strict_cast_f64_f64_f64(value: f64) -> f64 { value }
+pub unsafe fn strict_cast_f64(value: f64) -> f64 { value }
 
 #[inline]
-pub unsafe fn strict_cast_f64_f32_f32(value: f32) -> f64 { value as f64 }
+pub unsafe fn strict_cast_f32(value: f32) -> f64 { value as f64 }
 
 #[inline]
-pub unsafe fn strict_cast_f64_u32_u32(value: u32) -> f64 { value as f64 }
+pub unsafe fn strict_cast_u32(value: u32) -> f64 { value as f64 }
+
+pub trait StrictCast: Sized {
+    unsafe fn strict_cast(value: Self) -> i32;
+}
 
 #[inline]
-pub unsafe fn strict_cast_i32_i16_i16(value: i16) -> i32 { value as i32 }
+pub unsafe fn strict_cast_i16(value: i16) -> i32 { value as i32 }
 
 #[inline]
-pub unsafe fn strict_cast_i32_i8_i8(value: i8) -> i32 { value as i32 }
+pub unsafe fn strict_cast_i8(value: i8) -> i32 { value as i32 }
 
 #[inline]
-pub unsafe fn strict_cast_i32_u8_u8(value: u8) -> i32 { value as i32 }
+pub unsafe fn strict_cast_u8(value: u8) -> i32 { value as i32 }
 
 #[inline]
-pub unsafe fn strict_cast_i32_u16_u16(value: u16) -> i32 { value as i32 }
+pub unsafe fn strict_cast_u16(value: u16) -> i32 { value as i32 }
+
+impl StrictCast_2 for f64 {
+    #[inline(always)]
+    unsafe fn strict_cast(value: Self) -> Self { strict_cast_f64(value) }
+}
+
+impl StrictCast_2 for f32 {
+    #[inline(always)]
+    unsafe fn strict_cast(value: Self) -> f64 { strict_cast_f32(value) }
+}
+
+impl StrictCast_2 for u32 {
+    #[inline(always)]
+    unsafe fn strict_cast(value: Self) -> f64 { strict_cast_u32(value) }
+}
+
+impl StrictCast for i16 {
+    #[inline(always)]
+    unsafe fn strict_cast(value: Self) -> i32 { strict_cast_i16(value) }
+}
+
+impl StrictCast for i8 {
+    #[inline(always)]
+    unsafe fn strict_cast(value: Self) -> i32 { strict_cast_i8(value) }
+}
+
+impl StrictCast for u8 {
+    #[inline(always)]
+    unsafe fn strict_cast(value: Self) -> i32 { strict_cast_u8(value) }
+}
+
+impl StrictCast for u16 {
+    #[inline(always)]
+    unsafe fn strict_cast(value: Self) -> i32 { strict_cast_u16(value) }
+}
 
 /// StrictNumeric implements compile time range checking between numeric types by
 /// wrapping assignment operations in a strict_cast. This class is intended to be
@@ -917,14 +997,14 @@ pub unsafe fn strict_cast_i32_u16_u16(value: u16) -> i32 { value as i32 }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrictNumeric<T> {
-    pub value_: T,
+    pub value: T,
 }
 
 impl<T: Copy> StrictNumeric<T> {
     /// This is not an explicit constructor because we implicitly upgrade regular
     /// numerics to StrictNumerics to make them easier to use.
     #[inline]
-    pub unsafe fn new(value: T) -> Self { Self { value_: value } }
+    pub unsafe fn new(value: T) -> Self { Self { value } }
 }
 
 impl StrictNumeric<i32> {
@@ -933,24 +1013,24 @@ impl StrictNumeric<i32> {
     /// The solution may be to change the destination type you're assigning to,
     /// and use one large enough to represent the source.
     /// If you're assigning from a CheckedNumeric<> class, you may be able to use
-    /// the AssignIfValid() member function, specify a narrower destination type to
-    /// the member value functions (e.g. val.template ValueOrDie<Dst>()), use one
+    /// the assign_if_valid() member function, specify a narrower destination type to
+    /// the member value functions (e.g. val.template value_or_die<Dst>()), use one
     /// of the value helper functions (e.g. ValueOrDieForType<Dst>(val)).
-    /// If you've encountered an _ambiguous overload_ you can use a static_cast<>
+    /// If you've encountered an _ambiguous overload you can use a static_cast<>
     /// to explicitly cast the result to the destination type.
     /// If none of that works, you may be better served with the checked_cast<> or
     /// saturated_cast<> template functions for your particular use case.
     #[inline]
-    pub unsafe fn to_i32_i32(self) -> i32 {
+    pub unsafe fn to_i32(self) -> i32 {
         // NOLINT(runtime/explicit)
-        self.value_
+        self.value
     }
 }
 
 impl StrictNumeric<usize> {
     #[inline]
-    pub unsafe fn to_usize_usize(self) -> usize {
+    pub unsafe fn to_usize(self) -> usize {
         // NOLINT(runtime/explicit)
-        self.value_
+        self.value
     }
 }

@@ -4,7 +4,7 @@
 //
 // From src/trap-handler/trap-handler-internal.h
 
-use crate::src::trap_handler::handler_shared::TrapHandlerGuard_is_active_;
+use crate::src::trap_handler::handler_shared::IS_ACTIVE;
 use crate::src::trap_handler::trap_handler::TrappingInstructionData;
 
 // This file should not be included (even transitively) by files outside of
@@ -29,31 +29,26 @@ pub struct TrapHandlerGuard {
     pub _empty: u8,
 }
 
-impl rt::Destroy for TrapHandlerGuard {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TrapHandlerGuard) { TrapHandlerGuard::dtor(this) }
-}
-
 impl TrapHandlerGuard {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self { _empty: 0 };
-        if *TrapHandlerGuard_is_active_.p() {
-            TrapHandlerGuard_new_Lambda::call(&TrapHandlerGuard_new_Lambda { _empty: 0 });
+        if !!*IS_ACTIVE.p() {
+            TrapHandlerGuardClosure::call(&TrapHandlerGuardClosure { _empty: 0 });
             rt::unreachable();
         }
-        *TrapHandlerGuard_is_active_.p() = true;
+        *IS_ACTIVE.p() = true;
         this
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TrapHandlerGuard_new_Lambda {
+pub struct TrapHandlerGuardClosure {
     pub _empty: u8,
 }
 
-impl TrapHandlerGuard_new_Lambda {
+impl TrapHandlerGuardClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         rt::debug_break();
@@ -63,10 +58,15 @@ impl TrapHandlerGuard_new_Lambda {
 
 impl TrapHandlerGuard {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { *TrapHandlerGuard_is_active_.p() = false; }
+    pub unsafe fn destroy(this: *mut Self) { *IS_ACTIVE.p() = false; }
 
     #[inline]
-    pub unsafe fn IsActiveOnCurrentThread() -> bool { *TrapHandlerGuard_is_active_.p() }
+    pub unsafe fn is_active_on_current_thread() -> bool { *IS_ACTIVE.p() }
+}
+
+impl rt::Destroy for TrapHandlerGuard {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TrapHandlerGuard) { TrapHandlerGuard::destroy(this) }
 }
 
 /// This describes a chunk of code that the trap handler will be able to handle
@@ -91,7 +91,7 @@ pub struct MetadataLock {
 
 impl rt::Destroy for MetadataLock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MetadataLock) { MetadataLock::dtor(this) }
+    unsafe fn destroy(this: *mut MetadataLock) { MetadataLock::destroy(this) }
 }
 
 /// To enable constant time registration of handler data, we keep a free list of
@@ -133,7 +133,7 @@ pub struct SandboxRecordsLock {
 
 impl rt::Destroy for SandboxRecordsLock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SandboxRecordsLock) { SandboxRecordsLock::dtor(this) }
+    unsafe fn destroy(this: *mut SandboxRecordsLock) { SandboxRecordsLock::destroy(this) }
 }
 
 #[repr(C)]
@@ -144,5 +144,5 @@ pub struct CoveredMemoryRecordsLock {
 
 impl rt::Destroy for CoveredMemoryRecordsLock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CoveredMemoryRecordsLock) { CoveredMemoryRecordsLock::dtor(this) }
+    unsafe fn destroy(this: *mut CoveredMemoryRecordsLock) { CoveredMemoryRecordsLock::destroy(this) }
 }

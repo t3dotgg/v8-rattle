@@ -4,164 +4,126 @@
 //
 // From test/unittests/base/platform/time-unittest.cc
 
-use crate::lib::__compare::ordering::{
-    _CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4,
-    __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143,
+use crate::lib::compare::{CmpUnspecifiedParam, gt_strong_ordering_2, le_2};
+use crate::lib::memory::{
+    UniquePtrElapsedTimerStartStopArgsTest, UniquePtrElapsedTimerStartStopTest, UniquePtrThreadTicksThreadNowTest,
+    UniquePtrTimeDeltaDISABLEDOverflowsTest, UniquePtrTimeDeltaFromAndInTest, UniquePtrTimeDeltaMaxConversionsTest,
+    UniquePtrTimeDeltaNumericOperatorsTest, UniquePtrTimeDeltaZeroMinMaxTest, UniquePtrTimeJsTimeTest,
+    UniquePtrTimeMaxConversionsTest, UniquePtrTimeMaxTest, UniquePtrTimeNowResolutionTest,
+    UniquePtrTimeTicksIsMonotonicTest, UniquePtrTimeTicksNowResolutionTest, UniquePtrTimeTimespecTest,
+    UniquePtrTimeTimevalTest, allocator, make_unique,
 };
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_ff42_cff42, make_unique_T_712, unique_ptr_09aa, unique_ptr_1552, unique_ptr_1d01, unique_ptr_2665,
-    unique_ptr_3400, unique_ptr_3a9a, unique_ptr_64b7, unique_ptr_8024, unique_ptr_TestFactoryImpl_Time_JsTime_Test,
-    unique_ptr_TestFactoryImpl_Time_Max_Test, unique_ptr_b033, unique_ptr_b425, unique_ptr_cc6b, unique_ptr_e6a2,
-    unique_ptr_f0e2,
-};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
-use crate::src::base::platform::time::{ThreadTicks, Time, TimeBase, TimeDelta, TimeTicks, op_add, op_add_TimeTicks_ref};
+use crate::src::base::platform::time::{ThreadTicks, Time, TimeBase, TimeDelta, TimeTicks, add, add_time_ticks};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperGE_TimeDelta_TimeDelta, CmpHelperGE_TimeTicks_TimeTicks, CmpHelperGE_isize_i32,
-    CmpHelperGT_ThreadTicks_ThreadTicks, CmpHelperGT_TimeDelta_TimeDelta, CmpHelperGT_Time_Time, CmpHelperGT_isize_i32,
-    CmpHelperLE_TimeDelta_TimeDelta, CmpHelperLE_i32_i32, CmpHelperLT_TimeDelta_TimeDelta,
-    CmpHelperNE_TimeDelta_TimeDelta, CmpHelperNE_isize_isize,
+    cmp_helper_ge_isize, cmp_helper_ge_time_delta, cmp_helper_ge_time_ticks, cmp_helper_gt_isize_i32,
+    cmp_helper_gt_thread_ticks, cmp_helper_gt_time, cmp_helper_gt_time_delta, cmp_helper_le_i32_i32,
+    cmp_helper_le_time_delta, cmp_helper_lt_time_delta, cmp_helper_ne_isize, cmp_helper_ne_time_delta,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, CmpHelperFloatingPointEQ_f64, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq, expect_true_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
+    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TimeDelta_ZeroMinMax_Test {
+pub struct TimeDeltaZeroMinMaxTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimeDelta_ZeroMinMax_Test_vtable {
-    pub destroy: unsafe fn(*mut TimeDelta_ZeroMinMax_Test),
-    pub delete: unsafe fn(*mut TimeDelta_ZeroMinMax_Test),
-    pub SetUp: unsafe fn(*mut TimeDelta_ZeroMinMax_Test),
-    pub TearDown: unsafe fn(*mut TimeDelta_ZeroMinMax_Test),
-    pub TestBody: unsafe fn(*mut TimeDelta_ZeroMinMax_Test),
-    pub Setup: unsafe fn(*mut TimeDelta_ZeroMinMax_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TimeDelta_ZeroMinMax_Test_VTABLE: rt::Const<(rt::VTable<TimeDelta_ZeroMinMax_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TimeDelta_ZeroMinMax_Test_vtable {
-            destroy: TimeDelta_ZeroMinMax_Test::dtor,
-            delete: |p0| unsafe {
-                TimeDelta_ZeroMinMax_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: TimeDelta_ZeroMinMax_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl TimeDelta_ZeroMinMax_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kMax = TimeDelta { delta_: isize::MAX };
+impl TimeDeltaZeroMinMaxTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let max = TimeDelta { delta: isize::MAX };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGT_TimeDelta_TimeDelta(
+            cmp_helper_gt_time_delta(
                 &raw mut gtest_ar,
                 c"kMax".as_ptr(),
                 c"TimeDelta::FromDays(100 * 365)".as_ptr(),
-                &raw const kMax,
-                &TimeDelta::FromDays(100 * 365),
+                &raw const max,
+                &TimeDelta::from_days(100 * 365),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         34,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let kMin = TimeDelta { delta_: isize::MIN };
+        let min = TimeDelta { delta: isize::MIN };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLT_TimeDelta_TimeDelta(
+            cmp_helper_lt_time_delta(
                 &raw mut gtest_ar,
                 c"kMin".as_ptr(),
                 c"TimeDelta::FromDays(-100 * 365)".as_ptr(),
-                &raw const kMin,
-                &TimeDelta::FromDays(-100 * 365),
+                &raw const min,
+                &TimeDelta::from_days(-100 * 365),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         40,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TimeDelta_ZeroMinMax_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static TimeDelta_ZeroMinMax_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_TimeDelta_ZeroMinMax_Test_test_info_() {
-    *TimeDelta_ZeroMinMax_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2665);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeDeltaZeroMinMaxTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ZeroMinMax".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -172,349 +134,350 @@ pub unsafe fn start_TimeDelta_ZeroMinMax_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 27,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 27,
             ),
-            unique_ptr_2665::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeDelta_ZeroMinMax_Test>>(TestFactoryImpl::<
-                    TimeDelta_ZeroMinMax_Test,
-                >::internal_new_00592(
-                ));
+            UniquePtrTimeDeltaZeroMinMaxTest::release({
+                *t_4.p() =
+                    make_unique::<TestFactoryImplVtable<TimeDeltaZeroMinMaxTest>>(TestFactoryImplVtable::<
+                        TimeDeltaZeroMinMaxTest,
+                    >::new_time_delta_zero_min_max_test(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl TimeDelta_ZeroMinMax_Test {
+impl TimeDeltaZeroMinMaxTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_DELTA_ZERO_MIN_MAX_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TimeDelta_MaxConversions_Test {
-    pub base: Test,
+pub struct TimeDeltaZeroMinMaxTestVtable {
+    pub destroy: unsafe fn(*mut TimeDeltaZeroMinMaxTest),
+    pub delete: unsafe fn(*mut TimeDeltaZeroMinMaxTest),
+    pub set_up: unsafe fn(*mut TimeDeltaZeroMinMaxTest),
+    pub tear_down: unsafe fn(*mut TimeDeltaZeroMinMaxTest),
+    pub test_body: unsafe fn(*mut TimeDeltaZeroMinMaxTest),
+    pub setup: unsafe fn(*mut TimeDeltaZeroMinMaxTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimeDelta_MaxConversions_Test_vtable {
-    pub destroy: unsafe fn(*mut TimeDelta_MaxConversions_Test),
-    pub delete: unsafe fn(*mut TimeDelta_MaxConversions_Test),
-    pub SetUp: unsafe fn(*mut TimeDelta_MaxConversions_Test),
-    pub TearDown: unsafe fn(*mut TimeDelta_MaxConversions_Test),
-    pub TestBody: unsafe fn(*mut TimeDelta_MaxConversions_Test),
-    pub Setup: unsafe fn(*mut TimeDelta_MaxConversions_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TimeDelta_MaxConversions_Test_VTABLE: rt::Const<(rt::VTable<TimeDelta_MaxConversions_Test_vtable>,)> =
+pub static TIME_DELTA_ZERO_MIN_MAX_TEST_VTABLE: rt::Const<(rt::VTable<TimeDeltaZeroMinMaxTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TimeDelta_MaxConversions_Test_vtable {
-            destroy: TimeDelta_MaxConversions_Test::dtor,
+        slots: TimeDeltaZeroMinMaxTestVtable {
+            destroy: TimeDeltaZeroMinMaxTest::destroy,
             delete: |p0| unsafe {
-                TimeDelta_MaxConversions_Test::dtor(p0);
+                TimeDeltaZeroMinMaxTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: TimeDelta_MaxConversions_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TimeDeltaZeroMinMaxTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl TimeDelta_MaxConversions_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeDeltaMaxConversionsTest {
+    pub base: Test,
+}
+
+impl TimeDeltaMaxConversionsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // static_assert also confirms constexpr works as intended.
-        let kMax = TimeDelta { delta_: isize::MAX };
+        let max = TimeDelta { delta: isize::MAX };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"kMax.InDays()".as_ptr(),
                 c"std::numeric_limits<int>::max()".as_ptr(),
-                &TimeDelta::InDays(&raw const kMax),
+                &TimeDelta::in_days(&raw const max),
                 &i32::MAX,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         47,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"kMax.InHours()".as_ptr(),
                 c"std::numeric_limits<int>::max()".as_ptr(),
-                &TimeDelta::InHours(&raw const kMax),
+                &TimeDelta::in_hours(&raw const max),
                 &i32::MAX,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         48,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"kMax.InMinutes()".as_ptr(),
                 c"std::numeric_limits<int>::max()".as_ptr(),
-                &TimeDelta::InMinutes(&raw const kMax),
+                &TimeDelta::in_minutes(&raw const max),
                 &i32::MAX,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_f64_f64(
+            EqHelper::compare::<f64, f64>(
                 &raw mut gtest_ar,
                 c"kMax.InSecondsF()".as_ptr(),
                 c"std::numeric_limits<double>::infinity()".as_ptr(),
-                &TimeDelta::InSecondsF(&raw const kMax),
+                &TimeDelta::in_seconds_f(&raw const max),
                 &f64::INFINITY,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"kMax.InSeconds()".as_ptr(),
                 c"std::numeric_limits<int64_t>::max()".as_ptr(),
-                TimeDelta::InSeconds(&raw const kMax),
+                TimeDelta::in_seconds(&raw const max),
                 isize::MAX,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_f64_f64(
+            EqHelper::compare::<f64, f64>(
                 &raw mut gtest_ar,
                 c"kMax.InMillisecondsF()".as_ptr(),
                 c"std::numeric_limits<double>::infinity()".as_ptr(),
-                &TimeDelta::InMillisecondsF(&raw const kMax),
+                &TimeDelta::in_milliseconds_f(&raw const max),
                 &f64::INFINITY,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"kMax.InMilliseconds()".as_ptr(),
                 c"std::numeric_limits<int64_t>::max()".as_ptr(),
-                TimeDelta::InMilliseconds(&raw const kMax),
+                TimeDelta::in_milliseconds(&raw const max),
                 isize::MAX,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"kMax.InMillisecondsRoundedUp()".as_ptr(),
                 c"std::numeric_limits<int64_t>::max()".as_ptr(),
-                TimeDelta::InMillisecondsRoundedUp(&raw const kMax),
+                TimeDelta::in_milliseconds_rounded_up(&raw const max),
                 isize::MAX,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         55,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // TODO(v8-team): Import overflow support from Chromium's base.
 
-        // EXPECT_TRUE(TimeDelta::FromDays(std::numeric_limits<int>::max()).IsMax());
+        // EXPECT_TRUE(TimeDelta::from_days(std::numeric_limits<int>::max()).is_max());
 
         // EXPECT_TRUE(
-        //     TimeDelta::FromHours(std::numeric_limits<int>::max()).IsMax());
+        //     TimeDelta::from_hours(std::numeric_limits<int>::max()).is_max());
 
         // EXPECT_TRUE(
-        //     TimeDelta::FromMinutes(std::numeric_limits<int>::max()).IsMax());
+        //     TimeDelta::from_minutes(std::numeric_limits<int>::max()).is_max());
 
         // constexpr int64_t max_int = std::numeric_limits<int64_t>::max();
         // constexpr int64_t min_int = std::numeric_limits<int64_t>::min();
 
         // EXPECT_TRUE(
-        //     TimeDelta::FromSeconds(max_int / Time::kMicrosecondsPerSecond + 1)
-        //         .IsMax());
+        //     TimeDelta::from_seconds(max_int / Time::MICROSECONDS_PER_SECOND + 1)
+        //         .is_max());
 
-        // EXPECT_TRUE(TimeDelta::FromMilliseconds(
-        //                 max_int / Time::kMillisecondsPerSecond + 1)
-        //                 .IsMax());
+        // EXPECT_TRUE(TimeDelta::from_milliseconds(
+        //                 max_int / Time::MILLISECONDS_PER_SECOND + 1)
+        //                 .is_max());
 
-        // EXPECT_TRUE(TimeDelta::FromMicroseconds(max_int).IsMax());
-
-        // EXPECT_TRUE(
-        //     TimeDelta::FromSeconds(min_int / Time::kMicrosecondsPerSecond - 1)
-        //         .IsMin());
-
-        // EXPECT_TRUE(TimeDelta::FromMilliseconds(
-        //                 min_int / Time::kMillisecondsPerSecond - 1)
-        //                 .IsMin());
-
-        // EXPECT_TRUE(TimeDelta::FromMicroseconds(min_int).IsMin());
+        // EXPECT_TRUE(TimeDelta::from_microseconds(max_int).is_max());
 
         // EXPECT_TRUE(
-        //     TimeDelta::FromMicroseconds(std::numeric_limits<int64_t>::min())
-        //         .IsMin());
-    }
+        //     TimeDelta::from_seconds(min_int / Time::MICROSECONDS_PER_SECOND - 1)
+        //         .is_min());
 
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TimeDelta_MaxConversions_Test_VTABLE.0.0.slots as *const rt::Table;
+        // EXPECT_TRUE(TimeDelta::from_milliseconds(
+        //                 min_int / Time::MILLISECONDS_PER_SECOND - 1)
+        //                 .is_min());
+
+        // EXPECT_TRUE(TimeDelta::from_microseconds(min_int).is_min());
+
+        // EXPECT_TRUE(
+        //     TimeDelta::from_microseconds(std::numeric_limits<int64_t>::min())
+        //         .is_min());
     }
 }
 
-pub static TimeDelta_MaxConversions_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_DELTA_MAX_CONVERSIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_TimeDelta_MaxConversions_Test_test_info_() {
-    *TimeDelta_MaxConversions_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_delta_max_conversions_test_test_info() {
+    *TIME_DELTA_MAX_CONVERSIONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3a9a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeDeltaMaxConversionsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"MaxConversions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -525,421 +488,420 @@ pub unsafe fn start_TimeDelta_MaxConversions_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 44,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 44,
             ),
-            unique_ptr_3a9a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeDelta_MaxConversions_Test>>(TestFactoryImpl::<
-                    TimeDelta_MaxConversions_Test,
-                >::internal_new_93a51(
-                ));
+            UniquePtrTimeDeltaMaxConversionsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeDeltaMaxConversionsTest>>(
+                    TestFactoryImplVtable::<TimeDeltaMaxConversionsTest>::new_time_delta_max_conversions_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl TimeDelta_MaxConversions_Test {
+impl TimeDeltaMaxConversionsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_DELTA_MAX_CONVERSIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TimeDelta_NumericOperators_Test {
-    pub base: Test,
+pub struct TimeDeltaMaxConversionsTestVtable {
+    pub destroy: unsafe fn(*mut TimeDeltaMaxConversionsTest),
+    pub delete: unsafe fn(*mut TimeDeltaMaxConversionsTest),
+    pub set_up: unsafe fn(*mut TimeDeltaMaxConversionsTest),
+    pub tear_down: unsafe fn(*mut TimeDeltaMaxConversionsTest),
+    pub test_body: unsafe fn(*mut TimeDeltaMaxConversionsTest),
+    pub setup: unsafe fn(*mut TimeDeltaMaxConversionsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimeDelta_NumericOperators_Test_vtable {
-    pub destroy: unsafe fn(*mut TimeDelta_NumericOperators_Test),
-    pub delete: unsafe fn(*mut TimeDelta_NumericOperators_Test),
-    pub SetUp: unsafe fn(*mut TimeDelta_NumericOperators_Test),
-    pub TearDown: unsafe fn(*mut TimeDelta_NumericOperators_Test),
-    pub TestBody: unsafe fn(*mut TimeDelta_NumericOperators_Test),
-    pub Setup: unsafe fn(*mut TimeDelta_NumericOperators_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TimeDelta_NumericOperators_Test_VTABLE: rt::Const<(rt::VTable<TimeDelta_NumericOperators_Test_vtable>,)> =
+pub static TIME_DELTA_MAX_CONVERSIONS_TEST_VTABLE: rt::Const<(rt::VTable<TimeDeltaMaxConversionsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TimeDelta_NumericOperators_Test_vtable {
-            destroy: TimeDelta_NumericOperators_Test::dtor,
+        slots: TimeDeltaMaxConversionsTestVtable {
+            destroy: TimeDeltaMaxConversionsTest::destroy,
             delete: |p0| unsafe {
-                TimeDelta_NumericOperators_Test::dtor(p0);
+                TimeDeltaMaxConversionsTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: TimeDelta_NumericOperators_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TimeDeltaMaxConversionsTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl TimeDelta_NumericOperators_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeDeltaNumericOperatorsTest {
+    pub base: Test,
+}
+
+impl TimeDeltaNumericOperatorsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let i: i32 = 2;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) * i)".as_ptr(),
-                &TimeDelta::FromMilliseconds(2000),
-                &TimeDelta::FromMilliseconds(1000).op_mul(i as isize),
+                &TimeDelta::from_milliseconds(2000),
+                &TimeDelta::from_milliseconds(1000).mul(i as isize),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         98,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) / i)".as_ptr(),
-                &TimeDelta::FromMilliseconds(500),
-                &TimeDelta::FromMilliseconds(1000).op_div(i as isize),
+                &TimeDelta::from_milliseconds(500),
+                &TimeDelta::from_milliseconds(1000).div(i as isize),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) *= i)".as_ptr(),
-                &TimeDelta::FromMilliseconds(2000),
-                TimeDelta::op_mul_assign(&mut TimeDelta::FromMilliseconds(1000), i as isize),
+                &TimeDelta::from_milliseconds(2000),
+                TimeDelta::mul_assign(&mut TimeDelta::from_milliseconds(1000), i as isize),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) /= i)".as_ptr(),
-                &TimeDelta::FromMilliseconds(500),
-                TimeDelta::op_div_assign(&mut TimeDelta::FromMilliseconds(1000), i as isize),
+                &TimeDelta::from_milliseconds(500),
+                TimeDelta::div_assign(&mut TimeDelta::from_milliseconds(1000), i as isize),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let i64_: isize = 2;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) * i64)".as_ptr(),
-                &TimeDelta::FromMilliseconds(2000),
-                &TimeDelta::FromMilliseconds(1000).op_mul(i64_),
+                &TimeDelta::from_milliseconds(2000),
+                &TimeDelta::from_milliseconds(1000).mul(i64_),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) / i64)".as_ptr(),
-                &TimeDelta::FromMilliseconds(500),
-                &TimeDelta::FromMilliseconds(1000).op_div(i64_),
+                &TimeDelta::from_milliseconds(500),
+                &TimeDelta::from_milliseconds(1000).div(i64_),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         110,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) *= i64)".as_ptr(),
-                &TimeDelta::FromMilliseconds(2000),
-                TimeDelta::op_mul_assign(&mut TimeDelta::FromMilliseconds(1000), i64_),
+                &TimeDelta::from_milliseconds(2000),
+                TimeDelta::mul_assign(&mut TimeDelta::from_milliseconds(1000), i64_),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         112,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) /= i64)".as_ptr(),
-                &TimeDelta::FromMilliseconds(500),
-                TimeDelta::op_div_assign(&mut TimeDelta::FromMilliseconds(1000), i64_),
+                &TimeDelta::from_milliseconds(500),
+                TimeDelta::div_assign(&mut TimeDelta::from_milliseconds(1000), i64_),
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         114,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) * 2)".as_ptr(),
-                &TimeDelta::FromMilliseconds(2000),
-                &TimeDelta::FromMilliseconds(1000).op_mul(2),
+                &TimeDelta::from_milliseconds(2000),
+                &TimeDelta::from_milliseconds(1000).mul(2),
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         117,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) / 2)".as_ptr(),
-                &TimeDelta::FromMilliseconds(500),
-                &TimeDelta::FromMilliseconds(1000).op_div(2),
+                &TimeDelta::from_milliseconds(500),
+                &TimeDelta::from_milliseconds(1000).div(2),
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         119,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) *= 2)".as_ptr(),
-                &TimeDelta::FromMilliseconds(2000),
-                TimeDelta::op_mul_assign(&mut TimeDelta::FromMilliseconds(1000), 2),
+                &TimeDelta::from_milliseconds(2000),
+                TimeDelta::mul_assign(&mut TimeDelta::from_milliseconds(1000), 2),
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         121,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) /= 2)".as_ptr(),
-                &TimeDelta::FromMilliseconds(500),
-                TimeDelta::op_div_assign(&mut TimeDelta::FromMilliseconds(1000), 2),
+                &TimeDelta::from_milliseconds(500),
+                TimeDelta::div_assign(&mut TimeDelta::from_milliseconds(1000), 2),
             );
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         123,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TimeDelta_NumericOperators_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static TimeDelta_NumericOperators_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_DELTA_NUMERIC_OPERATORS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_TimeDelta_NumericOperators_Test_test_info_() {
-    *TimeDelta_NumericOperators_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_delta_numeric_operators_test_test_info() {
+    *TIME_DELTA_NUMERIC_OPERATORS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f0e2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeDeltaNumericOperatorsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NumericOperators".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -950,76 +912,80 @@ pub unsafe fn start_TimeDelta_NumericOperators_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 95,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 95,
             ),
-            unique_ptr_f0e2::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeDelta_NumericOperators_Test>>(TestFactoryImpl::<
-                    TimeDelta_NumericOperators_Test,
-                >::internal_new_0b9ac(
-                ));
+            UniquePtrTimeDeltaNumericOperatorsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeDeltaNumericOperatorsTest>>(
+                    TestFactoryImplVtable::<TimeDeltaNumericOperatorsTest>::new_time_delta_numeric_operators_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl TimeDelta_NumericOperators_Test {
+impl TimeDeltaNumericOperatorsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_DELTA_NUMERIC_OPERATORS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeDeltaNumericOperatorsTestVtable {
+    pub destroy: unsafe fn(*mut TimeDeltaNumericOperatorsTest),
+    pub delete: unsafe fn(*mut TimeDeltaNumericOperatorsTest),
+    pub set_up: unsafe fn(*mut TimeDeltaNumericOperatorsTest),
+    pub tear_down: unsafe fn(*mut TimeDeltaNumericOperatorsTest),
+    pub test_body: unsafe fn(*mut TimeDeltaNumericOperatorsTest),
+    pub setup: unsafe fn(*mut TimeDeltaNumericOperatorsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TIME_DELTA_NUMERIC_OPERATORS_TEST_VTABLE: rt::Const<(rt::VTable<TimeDeltaNumericOperatorsTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TimeDeltaNumericOperatorsTestVtable {
+            destroy: TimeDeltaNumericOperatorsTest::destroy,
+            delete: |p0| unsafe {
+                TimeDeltaNumericOperatorsTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TimeDeltaNumericOperatorsTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
 /// TODO(v8-team): Import support for overflow from Chromium's base.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TimeDelta_DISABLED_Overflows_Test {
+pub struct TimeDeltaDISABLEDOverflowsTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimeDelta_DISABLED_Overflows_Test_vtable {
-    pub destroy: unsafe fn(*mut TimeDelta_DISABLED_Overflows_Test),
-    pub delete: unsafe fn(*mut TimeDelta_DISABLED_Overflows_Test),
-    pub SetUp: unsafe fn(*mut TimeDelta_DISABLED_Overflows_Test),
-    pub TearDown: unsafe fn(*mut TimeDelta_DISABLED_Overflows_Test),
-    pub TestBody: unsafe fn(*mut TimeDelta_DISABLED_Overflows_Test),
-    pub Setup: unsafe fn(*mut TimeDelta_DISABLED_Overflows_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TimeDelta_DISABLED_Overflows_Test_VTABLE: rt::Const<
-    (rt::VTable<TimeDelta_DISABLED_Overflows_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TimeDelta_DISABLED_Overflows_Test_vtable {
-        destroy: TimeDelta_DISABLED_Overflows_Test::dtor,
-        delete: |p0| unsafe {
-            TimeDelta_DISABLED_Overflows_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: TimeDelta_DISABLED_Overflows_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl TimeDelta_DISABLED_Overflows_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl TimeDeltaDISABLEDOverflowsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Some sanity checks. static_assert's used were possible to verify constexpr
         // evaluation at the same time.
-        let large_delta = TimeDelta::Max().op_sub(TimeDelta::FromMilliseconds(1));
-        let large_negative = large_delta.op_neg();
+        let large_delta = TimeDelta::max().sub(TimeDelta::from_milliseconds(1));
+        let large_negative = large_delta.neg();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGT_TimeDelta_TimeDelta(
+            cmp_helper_gt_time_delta(
                 &raw mut gtest_ar,
                 c"TimeDelta()".as_ptr(),
                 c"large_negative".as_ptr(),
@@ -1029,809 +995,832 @@ impl TimeDelta_DISABLED_Overflows_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_4.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         137,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(large_delta.IsMax()),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(large_delta.is_max()),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         138,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"large_delta.IsMax()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(large_negative.op_neg().IsMin()),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(large_negative.neg().is_min()),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         139,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(-large_negative).IsMin()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_12.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        let kOneSecond = TimeDelta::FromSeconds(1);
+        let one_second = TimeDelta::from_seconds(1);
         // Test +, -, * and / operators.
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(large_delta.op_add(kOneSecond).IsMax()),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(large_delta.add(one_second).is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         143,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(large_delta + kOneSecond).IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(large_negative.op_add(kOneSecond.op_neg()).IsMin()),
-                expected_result: true,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(large_negative.add(one_second.neg()).is_min()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         144,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(large_negative + (-kOneSecond)).IsMin()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_20.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(large_negative.op_sub(kOneSecond).IsMin()),
-                expected_result: true,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(large_negative.sub(one_second).is_min()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_24, basic_string<i8>);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         145,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_24.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(large_negative - kOneSecond).IsMin()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_24.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_23.live(), a_22);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(large_delta.op_sub(kOneSecond.op_neg()).IsMax()),
-                expected_result: true,
-            };
-            let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(large_delta.sub(one_second.neg()).is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, basic_string<i8>);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         146,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_28.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(large_delta - (-kOneSecond)).IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_28.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(large_delta.op_mul(2).IsMax()),
-                expected_result: true,
-            };
-            let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(large_delta.mul(2).is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_32, basic_string<i8>);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_31.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         147,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_32.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(large_delta * 2).IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_32.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_31.live(), a_30);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(large_delta.op_mul(-2).IsMin()),
-                expected_result: true,
-            };
-            let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(large_delta.mul(-2).is_min()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_33, Message);
-                    rt::temp!(t_36, basic_string<i8>);
-                    rt::temp!(t_35, AssertHelper);
-                    Message::ctor(t_33.p());
-                    let a_34 = t_33.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_35.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         148,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_36.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(large_delta * -2).IsMin()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_36.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_35.live(), a_34);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         // Test +=, -=, *= and /= operators.
         let mut delta = large_delta;
-        TimeDelta::op_add_assign(&raw mut delta, kOneSecond);
+        TimeDelta::add_assign(&raw mut delta, one_second);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(delta.IsMax()),
-                expected_result: true,
-            };
-            let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(delta.is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_40, basic_string<i8>);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         153,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_40.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"delta.IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_40.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         delta = large_negative;
-        TimeDelta::op_add_assign(&raw mut delta, kOneSecond.op_neg());
+        TimeDelta::add_assign(&raw mut delta, one_second.neg());
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(delta.IsMin()),
-                expected_result: true,
-            };
-            let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(delta.is_min()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_41, Message);
-                    rt::temp!(t_44, basic_string<i8>);
-                    rt::temp!(t_43, AssertHelper);
-                    Message::ctor(t_41.p());
-                    let a_42 = t_41.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_43.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         156,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_44.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(delta).IsMin()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_44.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_43.live(), a_42);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         delta = large_negative;
-        TimeDelta::op_sub_assign(&raw mut delta, kOneSecond);
+        TimeDelta::sub_assign(&raw mut delta, one_second);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(delta.IsMin()),
-                expected_result: true,
-            };
-            let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(delta.is_min()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_45, Message);
-                    rt::temp!(t_48, basic_string<i8>);
-                    rt::temp!(t_47, AssertHelper);
-                    Message::ctor(t_45.p());
-                    let a_46 = t_45.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_47.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         160,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_48.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(delta).IsMin()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_48.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_47.live(), a_46);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         delta = large_delta;
-        TimeDelta::op_sub_assign(&raw mut delta, kOneSecond.op_neg());
+        TimeDelta::sub_assign(&raw mut delta, one_second.neg());
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(delta.IsMax()),
-                expected_result: true,
-            };
-            let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(delta.is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_49, Message);
-                    rt::temp!(t_52, basic_string<i8>);
-                    rt::temp!(t_51, AssertHelper);
-                    Message::ctor(t_49.p());
-                    let a_50 = t_49.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_51.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         163,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_52.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"delta.IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_52.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_51.live(), a_50);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         delta = large_delta;
-        TimeDelta::op_mul_assign(&raw mut delta, 2);
+        TimeDelta::mul_assign(&raw mut delta, 2);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(delta.IsMax()),
-                expected_result: true,
-            };
-            let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(delta.is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_53, Message);
-                    rt::temp!(t_56, basic_string<i8>);
-                    rt::temp!(t_55, AssertHelper);
-                    Message::ctor(t_53.p());
-                    let a_54 = t_53.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_55.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         167,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_56.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"delta.IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_56.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_55.live(), a_54);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         // Test operations with Time and TimeTicks.
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_add(large_delta, Time::Now()).base.IsMax()),
-                expected_result: true,
-            };
-            let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(add(large_delta, Time::now()).base.is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_59, Message);
-                    rt::temp!(t_62, basic_string<i8>);
-                    rt::temp!(t_61, AssertHelper);
-                    Message::ctor(t_59.p());
-                    let a_60 = t_59.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_61.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         170,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_62.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(large_delta + Time::Now()).IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_62.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_61.live(), a_60);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_add_TimeTicks_ref(large_delta, TimeTicks::Now()).base.IsMax(),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        add_time_ticks(large_delta, TimeTicks::now()).base.is_max()
+                    ),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_65, Message);
-                    rt::temp!(t_68, basic_string<i8>);
-                    rt::temp!(t_67, AssertHelper);
-                    Message::ctor(t_65.p());
-                    let a_66 = t_65.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_67.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         171,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_68.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(large_delta + TimeTicks::Now()).IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_68.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_67.live(), a_66);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    Time::Now().base.time_internal_op_add_TimeDelta_const_a10ed(large_delta).base.IsMax(),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Time::now().base.add(large_delta).base.is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_69, Message);
-                    rt::temp!(t_72, basic_string<i8>);
-                    rt::temp!(t_71, AssertHelper);
-                    Message::ctor(t_69.p());
-                    let a_70 = t_69.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_71.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         172,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_72.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(Time::Now() + large_delta).IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_72.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_71.live(), a_70);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    TimeTicks::Now().base.time_internal_op_add_TimeDelta_const_e8bf3(large_delta).base.IsMax(),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__17 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(TimeTicks::now().base.add(large_delta).base.is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_73, Message);
-                    rt::temp!(t_76, basic_string<i8>);
-                    rt::temp!(t_75, AssertHelper);
-                    Message::ctor(t_73.p());
-                    let a_74 = t_73.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_75.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         173,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_76.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"(TimeTicks::Now() + large_delta).IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_76.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_75.live(), a_74);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        let time_now = Time::Now();
+        let time_now = Time::now();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"kOneSecond".as_ptr(),
                 c"(time_now + kOneSecond) - time_now".as_ptr(),
-                &raw const kOneSecond,
-                &time_now.base.time_internal_op_add_TimeDelta_const_a10ed(kOneSecond).base.op_sub(time_now),
+                &raw const one_second,
+                &time_now.base.add(one_second).base.sub(time_now),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_77, Message);
-                    rt::temp!(t_79, AssertHelper);
-                    Message::ctor(t_77.p());
-                    let a_78 = t_77.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_79.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         176,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_79.live(), a_78);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"-kOneSecond".as_ptr(),
                 c"(time_now - kOneSecond) - time_now".as_ptr(),
-                &kOneSecond.op_neg(),
-                &time_now.base.time_internal_op_sub_TimeDelta_const_ee9ac(kOneSecond).base.op_sub(time_now),
+                &one_second.neg(),
+                &time_now.base.sub_time_delta(one_second).base.sub(time_now),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_80, Message);
-                    rt::temp!(t_82, AssertHelper);
-                    Message::ctor(t_80.p());
-                    let a_81 = t_80.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_82.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         177,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_82.live(), a_81);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let ticks_now = TimeTicks::Now();
+        let ticks_now = TimeTicks::now();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"-kOneSecond".as_ptr(),
                 c"(ticks_now - kOneSecond) - ticks_now".as_ptr(),
-                &kOneSecond.op_neg(),
-                &ticks_now.base.time_internal_op_sub_TimeDelta_const_5745c(kOneSecond).base.op_sub_TimeTicks(ticks_now),
+                &one_second.neg(),
+                &ticks_now.base.sub_time_delta(one_second).base.sub(ticks_now),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_83, Message);
-                    rt::temp!(t_85, AssertHelper);
-                    Message::ctor(t_83.p());
-                    let a_84 = t_83.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_85.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         180,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_85.live(), a_84);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"kOneSecond".as_ptr(),
                 c"(ticks_now + kOneSecond) - ticks_now".as_ptr(),
-                &raw const kOneSecond,
-                &ticks_now.base.time_internal_op_add_TimeDelta_const_e8bf3(kOneSecond).base.op_sub_TimeTicks(ticks_now),
+                &raw const one_second,
+                &ticks_now.base.add(one_second).base.sub(ticks_now),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_86, Message);
-                    rt::temp!(t_88, AssertHelper);
-                    Message::ctor(t_86.p());
-                    let a_87 = t_86.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_88.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         181,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_88.live(), a_87);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TimeDelta_DISABLED_Overflows_Test_VTABLE.0.0.slots as *const rt::Table;
-        // TODO(v8-team): Import support for overflow from Chromium's base.
-    }
 }
 
-pub static TimeDelta_DISABLED_Overflows_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_DELTA_DISABLED_OVERFLOWS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_TimeDelta_DISABLED_Overflows_Test_test_info_() {
-    *TimeDelta_DISABLED_Overflows_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_delta_disabled_overflows_test_test_info() {
+    *TIME_DELTA_DISABLED_OVERFLOWS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e6a2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeDeltaDISABLEDOverflowsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DISABLED_Overflows".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1842,446 +1831,446 @@ pub unsafe fn start_TimeDelta_DISABLED_Overflows_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 127,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 127,
             ),
-            unique_ptr_e6a2::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeDelta_DISABLED_Overflows_Test>>(TestFactoryImpl::<
-                    TimeDelta_DISABLED_Overflows_Test,
-                >::internal_new_af65d(
-                ));
+            UniquePtrTimeDeltaDISABLEDOverflowsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeDeltaDISABLEDOverflowsTest>>(
+                    TestFactoryImplVtable::<TimeDeltaDISABLEDOverflowsTest>::new_time_delta_disabled_overflows_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl TimeDelta_DISABLED_Overflows_Test {
+impl TimeDeltaDISABLEDOverflowsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_DELTA_DISABLED_OVERFLOWS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(v8-team): Import support for overflow from Chromium's base.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TimeDelta_FromAndIn_Test {
-    pub base: Test,
+pub struct TimeDeltaDISABLEDOverflowsTestVtable {
+    pub destroy: unsafe fn(*mut TimeDeltaDISABLEDOverflowsTest),
+    pub delete: unsafe fn(*mut TimeDeltaDISABLEDOverflowsTest),
+    pub set_up: unsafe fn(*mut TimeDeltaDISABLEDOverflowsTest),
+    pub tear_down: unsafe fn(*mut TimeDeltaDISABLEDOverflowsTest),
+    pub test_body: unsafe fn(*mut TimeDeltaDISABLEDOverflowsTest),
+    pub setup: unsafe fn(*mut TimeDeltaDISABLEDOverflowsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimeDelta_FromAndIn_Test_vtable {
-    pub destroy: unsafe fn(*mut TimeDelta_FromAndIn_Test),
-    pub delete: unsafe fn(*mut TimeDelta_FromAndIn_Test),
-    pub SetUp: unsafe fn(*mut TimeDelta_FromAndIn_Test),
-    pub TearDown: unsafe fn(*mut TimeDelta_FromAndIn_Test),
-    pub TestBody: unsafe fn(*mut TimeDelta_FromAndIn_Test),
-    pub Setup: unsafe fn(*mut TimeDelta_FromAndIn_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TimeDelta_FromAndIn_Test_VTABLE: rt::Const<(rt::VTable<TimeDelta_FromAndIn_Test_vtable>,)> =
+pub static TIME_DELTA_DISABLED_OVERFLOWS_TEST_VTABLE: rt::Const<(rt::VTable<TimeDeltaDISABLEDOverflowsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TimeDelta_FromAndIn_Test_vtable {
-            destroy: TimeDelta_FromAndIn_Test::dtor,
+        slots: TimeDeltaDISABLEDOverflowsTestVtable {
+            destroy: TimeDeltaDISABLEDOverflowsTest::destroy,
             delete: |p0| unsafe {
-                TimeDelta_FromAndIn_Test::dtor(p0);
+                TimeDeltaDISABLEDOverflowsTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: TimeDelta_FromAndIn_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TimeDeltaDISABLEDOverflowsTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl TimeDelta_FromAndIn_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeDeltaFromAndInTest {
+    pub base: Test,
+}
+
+impl TimeDeltaFromAndInTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromDays(2)".as_ptr(),
                 c"TimeDelta::FromHours(48)".as_ptr(),
-                &TimeDelta::FromDays(2),
-                &TimeDelta::FromHours(48),
+                &TimeDelta::from_days(2),
+                &TimeDelta::from_hours(48),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         185,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromHours(3)".as_ptr(),
                 c"TimeDelta::FromMinutes(180)".as_ptr(),
-                &TimeDelta::FromHours(3),
-                &TimeDelta::FromMinutes(180),
+                &TimeDelta::from_hours(3),
+                &TimeDelta::from_minutes(180),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         186,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMinutes(2)".as_ptr(),
                 c"TimeDelta::FromSeconds(120)".as_ptr(),
-                &TimeDelta::FromMinutes(2),
-                &TimeDelta::FromSeconds(120),
+                &TimeDelta::from_minutes(2),
+                &TimeDelta::from_seconds(120),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         187,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromSeconds(2)".as_ptr(),
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
-                &TimeDelta::FromSeconds(2),
-                &TimeDelta::FromMilliseconds(2000),
+                &TimeDelta::from_seconds(2),
+                &TimeDelta::from_milliseconds(2000),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         188,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_TimeDelta_TimeDelta(
+            EqHelper::compare::<TimeDelta, TimeDelta>(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2)".as_ptr(),
                 c"TimeDelta::FromMicroseconds(2000)".as_ptr(),
-                &TimeDelta::FromMilliseconds(2),
-                &TimeDelta::FromMicroseconds(2000),
+                &TimeDelta::from_milliseconds(2),
+                &TimeDelta::from_microseconds(2000),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         189,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"static_cast<int>(13)".as_ptr(),
                 c"TimeDelta::FromDays(13).InDays()".as_ptr(),
                 &13,
-                &TimeDelta::InDays(&TimeDelta::FromDays(13)),
+                &TimeDelta::in_days(&TimeDelta::from_days(13)),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         190,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"static_cast<int>(13)".as_ptr(),
                 c"TimeDelta::FromHours(13).InHours()".as_ptr(),
                 &13,
-                &TimeDelta::InHours(&TimeDelta::FromHours(13)),
+                &TimeDelta::in_hours(&TimeDelta::from_hours(13)),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         191,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"static_cast<int>(13)".as_ptr(),
                 c"TimeDelta::FromMinutes(13).InMinutes()".as_ptr(),
                 &13,
-                &TimeDelta::InMinutes(&TimeDelta::FromMinutes(13)),
+                &TimeDelta::in_minutes(&TimeDelta::from_minutes(13)),
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         192,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"static_cast<int64_t>(13)".as_ptr(),
                 c"TimeDelta::FromSeconds(13).InSeconds()".as_ptr(),
                 13,
-                TimeDelta::InSeconds(&TimeDelta::FromSeconds(13)),
+                TimeDelta::in_seconds(&TimeDelta::from_seconds(13)),
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         193,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperFloatingPointEQ_f64(
+            cmp_helper_floating_point_eq(
                 &raw mut gtest_ar,
                 c"13.0".as_ptr(),
                 c"TimeDelta::FromSeconds(13).InSecondsF()".as_ptr(),
                 13.0,
-                TimeDelta::InSecondsF(&TimeDelta::FromSeconds(13)),
+                TimeDelta::in_seconds_f(&TimeDelta::from_seconds(13)),
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         194,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"static_cast<int64_t>(13)".as_ptr(),
                 c"TimeDelta::FromMilliseconds(13).InMilliseconds()".as_ptr(),
                 13,
-                TimeDelta::InMilliseconds(&TimeDelta::FromMilliseconds(13)),
+                TimeDelta::in_milliseconds(&TimeDelta::from_milliseconds(13)),
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         196,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperFloatingPointEQ_f64(
+            cmp_helper_floating_point_eq(
                 &raw mut gtest_ar,
                 c"13.0".as_ptr(),
                 c"TimeDelta::FromMilliseconds(13).InMillisecondsF()".as_ptr(),
                 13.0,
-                TimeDelta::InMillisecondsF(&TimeDelta::FromMilliseconds(13)),
+                TimeDelta::in_milliseconds_f(&TimeDelta::from_milliseconds(13)),
             );
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         197,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"static_cast<int64_t>(13)".as_ptr(),
                 c"TimeDelta::FromMicroseconds(13).InMicroseconds()".as_ptr(),
                 13,
-                TimeDelta::InMicroseconds(&TimeDelta::FromMicroseconds(13)),
+                TimeDelta::in_microseconds(&TimeDelta::from_microseconds(13)),
             );
-            let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         199,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TimeDelta_FromAndIn_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static TimeDelta_FromAndIn_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_DELTA_FROM_AND_IN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_TimeDelta_FromAndIn_Test_test_info_() {
-    *TimeDelta_FromAndIn_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_delta_from_and_in_test_test_info() {
+    *TIME_DELTA_FROM_AND_IN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1d01);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeDeltaFromAndInTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FromAndIn".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2292,207 +2281,211 @@ pub unsafe fn start_TimeDelta_FromAndIn_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 184,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 184,
             ),
-            unique_ptr_1d01::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeDelta_FromAndIn_Test>>(TestFactoryImpl::<
-                    TimeDelta_FromAndIn_Test,
-                >::internal_new_cbb46(
-                ));
+            UniquePtrTimeDeltaFromAndInTest::release({
+                *t_4.p() =
+                    make_unique::<TestFactoryImplVtable<TimeDeltaFromAndInTest>>(TestFactoryImplVtable::<
+                        TimeDeltaFromAndInTest,
+                    >::new_time_delta_from_and_in_test(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl TimeDelta_FromAndIn_Test {
+impl TimeDeltaFromAndInTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_DELTA_FROM_AND_IN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Time_Max_Test {
+pub struct TimeDeltaFromAndInTestVtable {
+    pub destroy: unsafe fn(*mut TimeDeltaFromAndInTest),
+    pub delete: unsafe fn(*mut TimeDeltaFromAndInTest),
+    pub set_up: unsafe fn(*mut TimeDeltaFromAndInTest),
+    pub tear_down: unsafe fn(*mut TimeDeltaFromAndInTest),
+    pub test_body: unsafe fn(*mut TimeDeltaFromAndInTest),
+    pub setup: unsafe fn(*mut TimeDeltaFromAndInTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TIME_DELTA_FROM_AND_IN_TEST_VTABLE: rt::Const<(rt::VTable<TimeDeltaFromAndInTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TimeDeltaFromAndInTestVtable {
+            destroy: TimeDeltaFromAndInTest::destroy,
+            delete: |p0| unsafe {
+                TimeDeltaFromAndInTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TimeDeltaFromAndInTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeMaxTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Time_Max_Test_vtable {
-    pub destroy: unsafe fn(*mut Time_Max_Test),
-    pub delete: unsafe fn(*mut Time_Max_Test),
-    pub SetUp: unsafe fn(*mut Time_Max_Test),
-    pub TearDown: unsafe fn(*mut Time_Max_Test),
-    pub TestBody: unsafe fn(*mut Time_Max_Test),
-    pub Setup: unsafe fn(*mut Time_Max_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static Time_Max_Test_VTABLE: rt::Const<(rt::VTable<Time_Max_Test_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Time_Max_Test_vtable {
-        destroy: Time_Max_Test::dtor,
-        delete: |p0| unsafe {
-            Time_Max_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: Time_Max_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl Time_Max_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let max = TimeBase::<Time>::Max();
+impl TimeMaxTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let max = TimeBase::<Time>::max();
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(max.base.IsMax()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(max.base.is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         215,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"max.IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"max".as_ptr(),
                 c"Time::Max()".as_ptr(),
                 &raw const max,
-                &TimeBase::<Time>::Max(),
+                &TimeBase::<Time>::max(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         216,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGT_Time_Time(
+            cmp_helper_gt_time(
                 &raw mut gtest_ar,
                 c"max".as_ptr(),
                 c"Time::Now()".as_ptr(),
                 &raw const max,
-                &Time::Now(),
+                &Time::now(),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         217,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGT_Time_Time(&raw mut gtest_ar, c"max".as_ptr(), c"Time()".as_ptr(), &raw const max, &Time::new());
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            cmp_helper_gt_time(&raw mut gtest_ar, c"max".as_ptr(), c"Time()".as_ptr(), &raw const max, &Time::new());
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         218,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const Time_Max_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static Time_Max_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_MAX_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_Time_Max_Test_test_info_() {
-    *Time_Max_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_max_test_test_info() {
+    *TIME_MAX_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_TestFactoryImpl_Time_Max_Test);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeMaxTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Max".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2503,18 +2496,18 @@ pub unsafe fn start_Time_Max_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 213,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 213,
             ),
-            unique_ptr_TestFactoryImpl_Time_Max_Test::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_Max_Test>>(
-                    TestFactoryImpl::<Time_Max_Test>::internal_new_77100(),
+            UniquePtrTimeMaxTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeMaxTest>>(
+                    TestFactoryImplVtable::<TimeMaxTest>::new_time_max_test(),
                 );
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -2522,103 +2515,102 @@ pub unsafe fn start_Time_Max_Test_test_info_() {
     };
 }
 
-impl Time_Max_Test {
+impl TimeMaxTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_MAX_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Time_MaxConversions_Test {
+pub struct TimeMaxTestVtable {
+    pub destroy: unsafe fn(*mut TimeMaxTest),
+    pub delete: unsafe fn(*mut TimeMaxTest),
+    pub set_up: unsafe fn(*mut TimeMaxTest),
+    pub tear_down: unsafe fn(*mut TimeMaxTest),
+    pub test_body: unsafe fn(*mut TimeMaxTest),
+    pub setup: unsafe fn(*mut TimeMaxTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TIME_MAX_TEST_VTABLE: rt::Const<(rt::VTable<TimeMaxTestVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TimeMaxTestVtable {
+        destroy: TimeMaxTest::destroy,
+        delete: |p0| unsafe {
+            TimeMaxTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: TimeMaxTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeMaxConversionsTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Time_MaxConversions_Test_vtable {
-    pub destroy: unsafe fn(*mut Time_MaxConversions_Test),
-    pub delete: unsafe fn(*mut Time_MaxConversions_Test),
-    pub SetUp: unsafe fn(*mut Time_MaxConversions_Test),
-    pub TearDown: unsafe fn(*mut Time_MaxConversions_Test),
-    pub TestBody: unsafe fn(*mut Time_MaxConversions_Test),
-    pub Setup: unsafe fn(*mut Time_MaxConversions_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static Time_MaxConversions_Test_VTABLE: rt::Const<(rt::VTable<Time_MaxConversions_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Time_MaxConversions_Test_vtable {
-            destroy: Time_MaxConversions_Test::dtor,
-            delete: |p0| unsafe {
-                Time_MaxConversions_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: Time_MaxConversions_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl Time_MaxConversions_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let t = TimeBase::<Time>::Max();
+impl TimeMaxConversionsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let t = TimeBase::<Time>::max();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"std::numeric_limits<int64_t>::max()".as_ptr(),
                 c"t.ToInternalValue()".as_ptr(),
                 isize::MAX,
-                t.base.ToInternalValue(),
+                t.base.to_internal_value(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
+                    rt::temp!(t_2, Message);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
+                    Message::construct(t_2.p());
+                    let a = t_2.live() as *const Message;
+                    AssertHelper::construct(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         223,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const Time_MaxConversions_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static Time_MaxConversions_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_MAX_CONVERSIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_Time_MaxConversions_Test_test_info_() {
-    *Time_MaxConversions_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_max_conversions_test_test_info() {
+    *TIME_MAX_CONVERSIONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_64b7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeMaxConversionsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"MaxConversions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2629,19 +2621,19 @@ pub unsafe fn start_Time_MaxConversions_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 221,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 221,
             ),
-            unique_ptr_64b7::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_MaxConversions_Test>>(TestFactoryImpl::<
-                    Time_MaxConversions_Test,
-                >::internal_new_63ec6(
+            UniquePtrTimeMaxConversionsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeMaxConversionsTest>>(TestFactoryImplVtable::<
+                    TimeMaxConversionsTest,
+                >::new_time_max_conversions_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -2649,102 +2641,103 @@ pub unsafe fn start_Time_MaxConversions_Test_test_info_() {
     };
 }
 
-impl Time_MaxConversions_Test {
+impl TimeMaxConversionsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_MAX_CONVERSIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Time_JsTime_Test {
+pub struct TimeMaxConversionsTestVtable {
+    pub destroy: unsafe fn(*mut TimeMaxConversionsTest),
+    pub delete: unsafe fn(*mut TimeMaxConversionsTest),
+    pub set_up: unsafe fn(*mut TimeMaxConversionsTest),
+    pub tear_down: unsafe fn(*mut TimeMaxConversionsTest),
+    pub test_body: unsafe fn(*mut TimeMaxConversionsTest),
+    pub setup: unsafe fn(*mut TimeMaxConversionsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TIME_MAX_CONVERSIONS_TEST_VTABLE: rt::Const<(rt::VTable<TimeMaxConversionsTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TimeMaxConversionsTestVtable {
+            destroy: TimeMaxConversionsTest::destroy,
+            delete: |p0| unsafe {
+                TimeMaxConversionsTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TimeMaxConversionsTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeJsTimeTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Time_JsTime_Test_vtable {
-    pub destroy: unsafe fn(*mut Time_JsTime_Test),
-    pub delete: unsafe fn(*mut Time_JsTime_Test),
-    pub SetUp: unsafe fn(*mut Time_JsTime_Test),
-    pub TearDown: unsafe fn(*mut Time_JsTime_Test),
-    pub TestBody: unsafe fn(*mut Time_JsTime_Test),
-    pub Setup: unsafe fn(*mut Time_JsTime_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static Time_JsTime_Test_VTABLE: rt::Const<(rt::VTable<Time_JsTime_Test_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Time_JsTime_Test_vtable {
-        destroy: Time_JsTime_Test::dtor,
-        delete: |p0| unsafe {
-            Time_JsTime_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: Time_JsTime_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl Time_JsTime_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let t = Time::FromJsTime(700000.3);
+impl TimeJsTimeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let t = Time::from_js_time(700000.3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperFloatingPointEQ_f64(
+            cmp_helper_floating_point_eq(
                 &raw mut gtest_ar,
                 c"700000.3".as_ptr(),
                 c"t.ToJsTime()".as_ptr(),
                 700000.3,
-                Time::ToJsTime(&raw const t),
+                Time::to_js_time(&raw const t),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
+                    rt::temp!(t_2, Message);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
+                    Message::construct(t_2.p());
+                    let a = t_2.live() as *const Message;
+                    AssertHelper::construct(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         257,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const Time_JsTime_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static Time_JsTime_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_JS_TIME_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_Time_JsTime_Test_test_info_() {
-    *Time_JsTime_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_js_time_test_test_info() {
+    *TIME_JS_TIME_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_TestFactoryImpl_Time_JsTime_Test);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeJsTimeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JsTime".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2755,18 +2748,18 @@ pub unsafe fn start_Time_JsTime_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 255,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 255,
             ),
-            unique_ptr_TestFactoryImpl_Time_JsTime_Test::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_JsTime_Test>>(
-                    TestFactoryImpl::<Time_JsTime_Test>::internal_new_670be(),
+            UniquePtrTimeJsTimeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeJsTimeTest>>(
+                    TestFactoryImplVtable::<TimeJsTimeTest>::new_time_js_time_test(),
                 );
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -2774,289 +2767,254 @@ pub unsafe fn start_Time_JsTime_Test_test_info_() {
     };
 }
 
-impl Time_JsTime_Test {
+impl TimeJsTimeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_JS_TIME_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Time_Timespec_Test {
+pub struct TimeJsTimeTestVtable {
+    pub destroy: unsafe fn(*mut TimeJsTimeTest),
+    pub delete: unsafe fn(*mut TimeJsTimeTest),
+    pub set_up: unsafe fn(*mut TimeJsTimeTest),
+    pub tear_down: unsafe fn(*mut TimeJsTimeTest),
+    pub test_body: unsafe fn(*mut TimeJsTimeTest),
+    pub setup: unsafe fn(*mut TimeJsTimeTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TIME_JS_TIME_TEST_VTABLE: rt::Const<(rt::VTable<TimeJsTimeTestVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TimeJsTimeTestVtable {
+        destroy: TimeJsTimeTest::destroy,
+        delete: |p0| unsafe {
+            TimeJsTimeTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: TimeJsTimeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeTimespecTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Time_Timespec_Test_vtable {
-    pub destroy: unsafe fn(*mut Time_Timespec_Test),
-    pub delete: unsafe fn(*mut Time_Timespec_Test),
-    pub SetUp: unsafe fn(*mut Time_Timespec_Test),
-    pub TearDown: unsafe fn(*mut Time_Timespec_Test),
-    pub TestBody: unsafe fn(*mut Time_Timespec_Test),
-    pub Setup: unsafe fn(*mut Time_Timespec_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static Time_Timespec_Test_VTABLE: rt::Const<(rt::VTable<Time_Timespec_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Time_Timespec_Test_vtable {
-            destroy: Time_Timespec_Test::dtor,
-            delete: |p0| unsafe {
-                Time_Timespec_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: Time_Timespec_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl Time_Timespec_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl TimeTimespecTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let null = Time::new();
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(null.base.IsNull()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
-                            _of: std::marker::PhantomData,
-                        },
-                        264,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"null.IsNull()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
+        expect_true_2!(null.base.is_null(), c"../../test/unittests/base/platform/time-unittest.cc", c"null.IsNull()");
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"null".as_ptr(),
                 c"Time::FromTimespec(null.ToTimespec())".as_ptr(),
                 &raw const null,
-                &Time::FromTimespec(Time::ToTimespec(&raw const null)),
+                &Time::from_timespec(Time::to_timespec(&raw const null)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         265,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let now = Time::Now();
+        let now = Time::now();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"now".as_ptr(),
                 c"Time::FromTimespec(now.ToTimespec())".as_ptr(),
                 &raw const now,
-                &Time::FromTimespec(Time::ToTimespec(&raw const now)),
+                &Time::from_timespec(Time::to_timespec(&raw const now)),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         267,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let now_sys = Time::NowFromSystemTime();
+        let now_sys = Time::now_from_system_time();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"now_sys".as_ptr(),
                 c"Time::FromTimespec(now_sys.ToTimespec())".as_ptr(),
                 &raw const now_sys,
-                &Time::FromTimespec(Time::ToTimespec(&raw const now_sys)),
+                &Time::from_timespec(Time::to_timespec(&raw const now_sys)),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         269,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let unix_epoch = Time::UnixEpoch();
+        let unix_epoch = Time::unix_epoch();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"unix_epoch".as_ptr(),
                 c"Time::FromTimespec(unix_epoch.ToTimespec())".as_ptr(),
                 &raw const unix_epoch,
-                &Time::FromTimespec(Time::ToTimespec(&raw const unix_epoch)),
+                &Time::from_timespec(Time::to_timespec(&raw const unix_epoch)),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_16.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         271,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let max = TimeBase::<Time>::Max();
+        let max = TimeBase::<Time>::max();
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(max.base.IsMax()),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(max.base.is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         273,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"max.IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_20.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"max".as_ptr(),
                 c"Time::FromTimespec(max.ToTimespec())".as_ptr(),
                 &raw const max,
-                &Time::FromTimespec(Time::ToTimespec(&raw const max)),
+                &Time::from_timespec(Time::to_timespec(&raw const max)),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         274,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_23.live(), a_22);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const Time_Timespec_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static Time_Timespec_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_TIMESPEC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_Time_Timespec_Test_test_info_() {
-    *Time_Timespec_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_timespec_test_test_info() {
+    *TIME_TIMESPEC_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1552);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeTimespecTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Timespec".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3067,19 +3025,19 @@ pub unsafe fn start_Time_Timespec_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 262,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 262,
             ),
-            unique_ptr_1552::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_Timespec_Test>>(TestFactoryImpl::<
-                    Time_Timespec_Test,
-                >::internal_new_4e700(
+            UniquePtrTimeTimespecTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeTimespecTest>>(TestFactoryImplVtable::<
+                    TimeTimespecTest,
+                >::new_time_timespec_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -3087,289 +3045,292 @@ pub unsafe fn start_Time_Timespec_Test_test_info_() {
     };
 }
 
-impl Time_Timespec_Test {
+impl TimeTimespecTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_TIMESPEC_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Time_Timeval_Test {
+pub struct TimeTimespecTestVtable {
+    pub destroy: unsafe fn(*mut TimeTimespecTest),
+    pub delete: unsafe fn(*mut TimeTimespecTest),
+    pub set_up: unsafe fn(*mut TimeTimespecTest),
+    pub tear_down: unsafe fn(*mut TimeTimespecTest),
+    pub test_body: unsafe fn(*mut TimeTimespecTest),
+    pub setup: unsafe fn(*mut TimeTimespecTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TIME_TIMESPEC_TEST_VTABLE: rt::Const<(rt::VTable<TimeTimespecTestVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TimeTimespecTestVtable {
+        destroy: TimeTimespecTest::destroy,
+        delete: |p0| unsafe {
+            TimeTimespecTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: TimeTimespecTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeTimevalTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Time_Timeval_Test_vtable {
-    pub destroy: unsafe fn(*mut Time_Timeval_Test),
-    pub delete: unsafe fn(*mut Time_Timeval_Test),
-    pub SetUp: unsafe fn(*mut Time_Timeval_Test),
-    pub TearDown: unsafe fn(*mut Time_Timeval_Test),
-    pub TestBody: unsafe fn(*mut Time_Timeval_Test),
-    pub Setup: unsafe fn(*mut Time_Timeval_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static Time_Timeval_Test_VTABLE: rt::Const<(rt::VTable<Time_Timeval_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Time_Timeval_Test_vtable {
-            destroy: Time_Timeval_Test::dtor,
-            delete: |p0| unsafe {
-                Time_Timeval_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: Time_Timeval_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl Time_Timeval_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl TimeTimevalTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let null = Time::new();
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(null.base.IsNull()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(null.base.is_null()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         280,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"null.IsNull()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"null".as_ptr(),
                 c"Time::FromTimeval(null.ToTimeval())".as_ptr(),
                 &raw const null,
-                &Time::FromTimeval(Time::ToTimeval(&raw const null)),
+                &Time::from_timeval(Time::to_timeval(&raw const null)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         281,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let now = Time::Now();
+        let now = Time::now();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"now".as_ptr(),
                 c"Time::FromTimeval(now.ToTimeval())".as_ptr(),
                 &raw const now,
-                &Time::FromTimeval(Time::ToTimeval(&raw const now)),
+                &Time::from_timeval(Time::to_timeval(&raw const now)),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         283,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let now_sys = Time::NowFromSystemTime();
+        let now_sys = Time::now_from_system_time();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"now_sys".as_ptr(),
                 c"Time::FromTimeval(now_sys.ToTimeval())".as_ptr(),
                 &raw const now_sys,
-                &Time::FromTimeval(Time::ToTimeval(&raw const now_sys)),
+                &Time::from_timeval(Time::to_timeval(&raw const now_sys)),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         285,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let unix_epoch = Time::UnixEpoch();
+        let unix_epoch = Time::unix_epoch();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"unix_epoch".as_ptr(),
                 c"Time::FromTimeval(unix_epoch.ToTimeval())".as_ptr(),
                 &raw const unix_epoch,
-                &Time::FromTimeval(Time::ToTimeval(&raw const unix_epoch)),
+                &Time::from_timeval(Time::to_timeval(&raw const unix_epoch)),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_16.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         287,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let max = TimeBase::<Time>::Max();
+        let max = TimeBase::<Time>::max();
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(max.base.IsMax()),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(max.base.is_max()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         289,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"max.IsMax()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_20.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Time_Time(
+            EqHelper::compare::<Time, Time>(
                 &raw mut gtest_ar,
                 c"max".as_ptr(),
                 c"Time::FromTimeval(max.ToTimeval())".as_ptr(),
                 &raw const max,
-                &Time::FromTimeval(Time::ToTimeval(&raw const max)),
+                &Time::from_timeval(Time::to_timeval(&raw const max)),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         290,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_23.live(), a_22);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const Time_Timeval_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static Time_Timeval_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_TIMEVAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_Time_Timeval_Test_test_info_() {
-    *Time_Timeval_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_timeval_test_test_info() {
+    *TIME_TIMEVAL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b033);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeTimevalTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Timeval".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3380,31 +3341,65 @@ pub unsafe fn start_Time_Timeval_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 278,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 278,
             ),
-            unique_ptr_b033::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_Timeval_Test>>(
-                    TestFactoryImpl::<Time_Timeval_Test>::internal_new_f20c1(),
-                );
+            UniquePtrTimeTimevalTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeTimevalTest>>(TestFactoryImplVtable::<
+                    TimeTimevalTest,
+                >::new_time_timeval_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl Time_Timeval_Test {
+impl TimeTimevalTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_TIMEVAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
-pub unsafe fn ResolutionTest_Time(Now: Option<unsafe fn() -> Time>, target_granularity: TimeDelta) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeTimevalTestVtable {
+    pub destroy: unsafe fn(*mut TimeTimevalTest),
+    pub delete: unsafe fn(*mut TimeTimevalTest),
+    pub set_up: unsafe fn(*mut TimeTimevalTest),
+    pub tear_down: unsafe fn(*mut TimeTimevalTest),
+    pub test_body: unsafe fn(*mut TimeTimevalTest),
+    pub setup: unsafe fn(*mut TimeTimevalTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TIME_TIMEVAL_TEST_VTABLE: rt::Const<(rt::VTable<TimeTimevalTestVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TimeTimevalTestVtable {
+        destroy: TimeTimevalTest::destroy,
+        delete: |p0| unsafe {
+            TimeTimevalTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: TimeTimevalTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub unsafe fn resolution_test_time(now: Option<unsafe fn() -> Time>, target_granularity: TimeDelta) {
     // We're trying to measure that intervals increment in a VERY small amount
     // of time -- according to the specified target granularity. Unfortunately,
     // if we happen to have a context switch in the middle of our test, the
@@ -3412,89 +3407,84 @@ pub unsafe fn ResolutionTest_Time(Now: Option<unsafe fn() -> Time>, target_granu
     // several times. As long as we're able to detect the fine-granularity
     // timers at least once, then the test has succeeded.
     let mut timer = ElapsedTimer::new();
-    ElapsedTimer::Start(&raw mut timer);
+    ElapsedTimer::start(&raw mut timer);
     let mut delta = TimeDelta::new();
     loop {
-        let start: Time = rt::known(Now)();
-        let mut now = start;
+        let start: Time = rt::known(now)();
+        let mut now_2 = start;
         // Loop until we can detect that the clock has changed. Non-HighRes timers
         // will increment in chunks, i.e. 15ms. By spinning until we see a clock
         // change, we detect the minimum time between measurements.
         loop {
-            now = rt::known(Now)();
-            delta = now.base.op_sub(start);
-            if !__Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
-                now.base.op_cmp(start.base),
-                _CmpUnspecifiedParam { _empty: 0 },
-            ) {
+            now_2 = rt::known(now)();
+            delta = now_2.base.sub(start);
+            if !le_2(now_2.base.cmp(start.base), CmpUnspecifiedParam { _empty: 0 }) {
                 break;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_isize_isize(
+            cmp_helper_ne_isize(
                 &raw mut gtest_ar,
                 c"static_cast<int64_t>(0)".as_ptr(),
                 c"delta.InMicroseconds()".as_ptr(),
                 &0,
-                &TimeDelta::InMicroseconds(&raw const delta),
+                &TimeDelta::in_microseconds(&raw const delta),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         337,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        if !(__Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
-            delta.op_cmp(target_granularity),
-            _CmpUnspecifiedParam { _empty: 0 },
-        ) && !ElapsedTimer::HasExpired(&raw const timer, ResolutionTest_kExpirationTimeout))
+        if !(gt_strong_ordering_2(delta.cmp(target_granularity), CmpUnspecifiedParam { _empty: 0 })
+            && !ElapsedTimer::has_expired(&raw const timer, EXPIRATION_TIMEOUT))
         {
             break;
         }
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        CmpHelperLE_TimeDelta_TimeDelta(
+        cmp_helper_le_time_delta(
             &raw mut gtest_ar,
             c"delta".as_ptr(),
             c"target_granularity".as_ptr(),
             &raw const delta,
             &raw const target_granularity,
         );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     339,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_6.live(), a_5);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
 }
 
-pub unsafe fn ResolutionTest_TimeTicks(Now: Option<unsafe fn() -> TimeTicks>, target_granularity: TimeDelta) {
+pub unsafe fn resolution_test_time_ticks(now: Option<unsafe fn() -> TimeTicks>, target_granularity: TimeDelta) {
     // We're trying to measure that intervals increment in a VERY small amount
     // of time -- according to the specified target granularity. Unfortunately,
     // if we happen to have a context switch in the middle of our test, the
@@ -3502,83 +3492,78 @@ pub unsafe fn ResolutionTest_TimeTicks(Now: Option<unsafe fn() -> TimeTicks>, ta
     // several times. As long as we're able to detect the fine-granularity
     // timers at least once, then the test has succeeded.
     let mut timer = ElapsedTimer::new();
-    ElapsedTimer::Start(&raw mut timer);
+    ElapsedTimer::start(&raw mut timer);
     let mut delta = TimeDelta::new();
     loop {
-        let start: TimeTicks = rt::known(Now)();
-        let mut now = start;
+        let start: TimeTicks = rt::known(now)();
+        let mut now_2 = start;
         // Loop until we can detect that the clock has changed. Non-HighRes timers
         // will increment in chunks, i.e. 15ms. By spinning until we see a clock
         // change, we detect the minimum time between measurements.
         loop {
-            now = rt::known(Now)();
-            delta = now.base.op_sub_TimeTicks(start);
-            if !__Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143(
-                now.base.op_cmp(start.base),
-                _CmpUnspecifiedParam { _empty: 0 },
-            ) {
+            now_2 = rt::known(now)();
+            delta = now_2.base.sub(start);
+            if !le_2(now_2.base.cmp(start.base), CmpUnspecifiedParam { _empty: 0 }) {
                 break;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_isize_isize(
+            cmp_helper_ne_isize(
                 &raw mut gtest_ar,
                 c"static_cast<int64_t>(0)".as_ptr(),
                 c"delta.InMicroseconds()".as_ptr(),
                 &0,
-                &TimeDelta::InMicroseconds(&raw const delta),
+                &TimeDelta::in_microseconds(&raw const delta),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         337,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        if !(__Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
-            delta.op_cmp(target_granularity),
-            _CmpUnspecifiedParam { _empty: 0 },
-        ) && !ElapsedTimer::HasExpired(&raw const timer, ResolutionTest_kExpirationTimeout))
+        if !(gt_strong_ordering_2(delta.cmp(target_granularity), CmpUnspecifiedParam { _empty: 0 })
+            && !ElapsedTimer::has_expired(&raw const timer, EXPIRATION_TIMEOUT))
         {
             break;
         }
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        CmpHelperLE_TimeDelta_TimeDelta(
+        cmp_helper_le_time_delta(
             &raw mut gtest_ar,
             c"delta".as_ptr(),
             c"target_granularity".as_ptr(),
             &raw const delta,
             &raw const target_granularity,
         );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     339,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_6.live(), a_5);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
@@ -3590,74 +3575,40 @@ pub unsafe fn ResolutionTest_TimeTicks(Now: Option<unsafe fn() -> TimeTicks>, ta
 /// context switch could easily exceed our limit. So, we iterate on this
 /// several times. As long as we're able to detect the fine-granularity
 /// timers at least once, then the test has succeeded.
-pub const ResolutionTest_kExpirationTimeout: TimeDelta = TimeDelta { delta_: 1000000 };
+pub const EXPIRATION_TIMEOUT: TimeDelta = TimeDelta { delta: 1000000 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Time_NowResolution_Test {
+pub struct TimeNowResolutionTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Time_NowResolution_Test_vtable {
-    pub destroy: unsafe fn(*mut Time_NowResolution_Test),
-    pub delete: unsafe fn(*mut Time_NowResolution_Test),
-    pub SetUp: unsafe fn(*mut Time_NowResolution_Test),
-    pub TearDown: unsafe fn(*mut Time_NowResolution_Test),
-    pub TestBody: unsafe fn(*mut Time_NowResolution_Test),
-    pub Setup: unsafe fn(*mut Time_NowResolution_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static Time_NowResolution_Test_VTABLE: rt::Const<(rt::VTable<Time_NowResolution_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Time_NowResolution_Test_vtable {
-            destroy: Time_NowResolution_Test::dtor,
-            delete: |p0| unsafe {
-                Time_NowResolution_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: Time_NowResolution_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl Time_NowResolution_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        // We assume that Time::Now() has at least 16ms resolution.
-        ResolutionTest_Time(Some(Time::Now), Time_NowResolution_Test_TestBody_kTargetGranularity);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const Time_NowResolution_Test_VTABLE.0.0.slots as *const rt::Table;
+impl TimeNowResolutionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        // We assume that Time::now() has at least 16ms resolution.
+        resolution_test_time(Some(Time::now), TARGET_GRANULARITY);
     }
 }
 
-pub static Time_NowResolution_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_NOW_RESOLUTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_Time_NowResolution_Test_test_info_() {
-    *Time_NowResolution_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_now_resolution_test_test_info() {
+    *TIME_NOW_RESOLUTION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_cc6b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeNowResolutionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NowResolution".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3668,19 +3619,19 @@ pub unsafe fn start_Time_NowResolution_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 345,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 345,
             ),
-            unique_ptr_cc6b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Time_NowResolution_Test>>(TestFactoryImpl::<
-                    Time_NowResolution_Test,
-                >::internal_new_d9afc(
+            UniquePtrTimeNowResolutionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeNowResolutionTest>>(TestFactoryImplVtable::<
+                    TimeNowResolutionTest,
+                >::new_time_now_resolution_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -3688,87 +3639,87 @@ pub unsafe fn start_Time_NowResolution_Test_test_info_() {
     };
 }
 
-impl Time_NowResolution_Test {
+/// We assume that Time::now() has at least 16ms resolution.
+pub const TARGET_GRANULARITY: TimeDelta = TimeDelta { delta: 16000 };
+
+impl TimeNowResolutionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_NOW_RESOLUTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-/// We assume that Time::Now() has at least 16ms resolution.
-pub const Time_NowResolution_Test_TestBody_kTargetGranularity: TimeDelta = TimeDelta { delta_: 16000 };
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimeTicks_NowResolution_Test {
-    pub base: Test,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TimeTicks_NowResolution_Test_vtable {
-    pub destroy: unsafe fn(*mut TimeTicks_NowResolution_Test),
-    pub delete: unsafe fn(*mut TimeTicks_NowResolution_Test),
-    pub SetUp: unsafe fn(*mut TimeTicks_NowResolution_Test),
-    pub TearDown: unsafe fn(*mut TimeTicks_NowResolution_Test),
-    pub TestBody: unsafe fn(*mut TimeTicks_NowResolution_Test),
-    pub Setup: unsafe fn(*mut TimeTicks_NowResolution_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct TimeNowResolutionTestVtable {
+    pub destroy: unsafe fn(*mut TimeNowResolutionTest),
+    pub delete: unsafe fn(*mut TimeNowResolutionTest),
+    pub set_up: unsafe fn(*mut TimeNowResolutionTest),
+    pub tear_down: unsafe fn(*mut TimeNowResolutionTest),
+    pub test_body: unsafe fn(*mut TimeNowResolutionTest),
+    pub setup: unsafe fn(*mut TimeNowResolutionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static TimeTicks_NowResolution_Test_VTABLE: rt::Const<(rt::VTable<TimeTicks_NowResolution_Test_vtable>,)> =
+pub static TIME_NOW_RESOLUTION_TEST_VTABLE: rt::Const<(rt::VTable<TimeNowResolutionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TimeTicks_NowResolution_Test_vtable {
-            destroy: TimeTicks_NowResolution_Test::dtor,
+        slots: TimeNowResolutionTestVtable {
+            destroy: TimeNowResolutionTest::destroy,
             delete: |p0| unsafe {
-                TimeTicks_NowResolution_Test::dtor(p0);
+                TimeNowResolutionTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: TimeTicks_NowResolution_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TimeNowResolutionTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl TimeTicks_NowResolution_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        // TimeTicks::Now() is documented as having "no worse than one microsecond"
-        // resolution. Unless !TimeTicks::IsHighResolution() in which case the clock
-        // could be as coarse as ~15.6ms.
-        let kTargetGranularity: TimeDelta = if TimeTicks::IsHighResolution() {
-            TimeDelta::FromMicroseconds(1)
-        } else {
-            TimeDelta::FromMilliseconds(16)
-        };
-        ResolutionTest_TimeTicks(Some(TimeTicks::Now), kTargetGranularity);
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeTicksNowResolutionTest {
+    pub base: Test,
+}
 
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TimeTicks_NowResolution_Test_VTABLE.0.0.slots as *const rt::Table;
+impl TimeTicksNowResolutionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        // TimeTicks::now() is documented as having "no worse than one microsecond"
+        // resolution. Unless !TimeTicks::is_high_resolution() in which case the clock
+        // could be as coarse as ~15.6ms.
+        let target_granularity: TimeDelta = if TimeTicks::is_high_resolution() {
+            TimeDelta::from_microseconds(1)
+        } else {
+            TimeDelta::from_milliseconds(16)
+        };
+        resolution_test_time_ticks(Some(TimeTicks::now), target_granularity);
     }
 }
 
-pub static TimeTicks_NowResolution_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_TICKS_NOW_RESOLUTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_TimeTicks_NowResolution_Test_test_info_() {
-    *TimeTicks_NowResolution_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_time_ticks_now_resolution_test_test_info() {
+    *TIME_TICKS_NOW_RESOLUTION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_09aa);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTimeTicksNowResolutionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NowResolution".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3779,75 +3730,80 @@ pub unsafe fn start_TimeTicks_NowResolution_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 352,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 352,
             ),
-            unique_ptr_09aa::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeTicks_NowResolution_Test>>(TestFactoryImpl::<
-                    TimeTicks_NowResolution_Test,
-                >::internal_new_c4909(
-                ));
+            UniquePtrTimeTicksNowResolutionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeTicksNowResolutionTest>>(
+                    TestFactoryImplVtable::<TimeTicksNowResolutionTest>::new_time_ticks_now_resolution_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl TimeTicks_NowResolution_Test {
+impl TimeTicksNowResolutionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_TICKS_NOW_RESOLUTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TimeTicks_IsMonotonic_Test {
-    pub base: Test,
+pub struct TimeTicksNowResolutionTestVtable {
+    pub destroy: unsafe fn(*mut TimeTicksNowResolutionTest),
+    pub delete: unsafe fn(*mut TimeTicksNowResolutionTest),
+    pub set_up: unsafe fn(*mut TimeTicksNowResolutionTest),
+    pub tear_down: unsafe fn(*mut TimeTicksNowResolutionTest),
+    pub test_body: unsafe fn(*mut TimeTicksNowResolutionTest),
+    pub setup: unsafe fn(*mut TimeTicksNowResolutionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimeTicks_IsMonotonic_Test_vtable {
-    pub destroy: unsafe fn(*mut TimeTicks_IsMonotonic_Test),
-    pub delete: unsafe fn(*mut TimeTicks_IsMonotonic_Test),
-    pub SetUp: unsafe fn(*mut TimeTicks_IsMonotonic_Test),
-    pub TearDown: unsafe fn(*mut TimeTicks_IsMonotonic_Test),
-    pub TestBody: unsafe fn(*mut TimeTicks_IsMonotonic_Test),
-    pub Setup: unsafe fn(*mut TimeTicks_IsMonotonic_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TimeTicks_IsMonotonic_Test_VTABLE: rt::Const<(rt::VTable<TimeTicks_IsMonotonic_Test_vtable>,)> =
+pub static TIME_TICKS_NOW_RESOLUTION_TEST_VTABLE: rt::Const<(rt::VTable<TimeTicksNowResolutionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TimeTicks_IsMonotonic_Test_vtable {
-            destroy: TimeTicks_IsMonotonic_Test::dtor,
+        slots: TimeTicksNowResolutionTestVtable {
+            destroy: TimeTicksNowResolutionTest::destroy,
             delete: |p0| unsafe {
-                TimeTicks_IsMonotonic_Test::dtor(p0);
+                TimeTicksNowResolutionTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: TimeTicks_IsMonotonic_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TimeTicksNowResolutionTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl TimeTicks_IsMonotonic_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeTicksIsMonotonicTest {
+    pub base: Test,
+}
+
+impl TimeTicksIsMonotonicTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut previous_ticks = TimeTicks::new();
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        while !ElapsedTimer::HasExpired(&raw const timer, TimeDelta::FromMilliseconds(100)) {
-            let ticks = TimeTicks::Now();
+        ElapsedTimer::start(&raw mut timer);
+        while !ElapsedTimer::has_expired(&raw const timer, TimeDelta::from_milliseconds(100)) {
+            let ticks = TimeTicks::now();
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_TimeTicks_TimeTicks(
+                cmp_helper_ge_time_ticks(
                     &raw mut gtest_ar,
                     c"ticks".as_ptr(),
                     c"previous_ticks".as_ptr(),
@@ -3857,172 +3813,166 @@ impl TimeTicks_IsMonotonic_Test {
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_3.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             368,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_isize_i32(
+                cmp_helper_ge_isize(
                     &raw mut gtest_ar,
                     c"(ticks - previous_ticks).InMicroseconds()".as_ptr(),
                     c"0".as_ptr(),
-                    &TimeDelta::InMicroseconds(&ticks.base.op_sub_TimeTicks(previous_ticks)),
+                    &TimeDelta::in_microseconds(&ticks.base.sub(previous_ticks)),
                     &0,
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_4, Message);
-                        rt::temp!(t_6, AssertHelper);
-                        Message::ctor(t_4.p());
-                        let a_5 = t_4.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_6.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             369,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_6.live(), a_5);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             previous_ticks = ticks;
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TimeTicks_IsMonotonic_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static TimeTicks_IsMonotonic_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TIME_TICKS_IS_MONOTONIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_TimeTicks_IsMonotonic_Test_test_info_() {
-    *TimeTicks_IsMonotonic_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8024);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IsMonotonic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+pub unsafe fn start_time_ticks_is_monotonic_test_test_info() {
+    *TIME_TICKS_IS_MONOTONIC_TEST_TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrTimeTicksIsMonotonicTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"IsMonotonic".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        362,
+                    );
+                    t_2.live()
+                },
+                get_test_type_id(),
+                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     362,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                362,
-            ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                362,
-            ),
-            unique_ptr_8024::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TimeTicks_IsMonotonic_Test>>(TestFactoryImpl::<
-                    TimeTicks_IsMonotonic_Test,
-                >::internal_new_1eb91(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    362,
+                ),
+                UniquePtrTimeTicksIsMonotonicTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<TimeTicksIsMonotonicTest>>(
+                        TestFactoryImplVtable::<TimeTicksIsMonotonicTest>::new_time_ticks_is_monotonic_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
-impl TimeTicks_IsMonotonic_Test {
+impl TimeTicksIsMonotonicTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub unsafe fn Sleep(wait_time: TimeDelta) {
-    let mut waiter = ElapsedTimer::new();
-    ElapsedTimer::Start(&raw mut waiter);
-    while !ElapsedTimer::HasExpired(&raw const waiter, wait_time) {
-        OS::Sleep(TimeDelta::FromMilliseconds(1));
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TIME_TICKS_IS_MONOTONIC_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ElapsedTimer_StartStop_Test {
-    pub base: Test,
+pub struct TimeTicksIsMonotonicTestVtable {
+    pub destroy: unsafe fn(*mut TimeTicksIsMonotonicTest),
+    pub delete: unsafe fn(*mut TimeTicksIsMonotonicTest),
+    pub set_up: unsafe fn(*mut TimeTicksIsMonotonicTest),
+    pub tear_down: unsafe fn(*mut TimeTicksIsMonotonicTest),
+    pub test_body: unsafe fn(*mut TimeTicksIsMonotonicTest),
+    pub setup: unsafe fn(*mut TimeTicksIsMonotonicTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ElapsedTimer_StartStop_Test_vtable {
-    pub destroy: unsafe fn(*mut ElapsedTimer_StartStop_Test),
-    pub delete: unsafe fn(*mut ElapsedTimer_StartStop_Test),
-    pub SetUp: unsafe fn(*mut ElapsedTimer_StartStop_Test),
-    pub TearDown: unsafe fn(*mut ElapsedTimer_StartStop_Test),
-    pub TestBody: unsafe fn(*mut ElapsedTimer_StartStop_Test),
-    pub Setup: unsafe fn(*mut ElapsedTimer_StartStop_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ElapsedTimer_StartStop_Test_VTABLE: rt::Const<(rt::VTable<ElapsedTimer_StartStop_Test_vtable>,)> =
+pub static TIME_TICKS_IS_MONOTONIC_TEST_VTABLE: rt::Const<(rt::VTable<TimeTicksIsMonotonicTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ElapsedTimer_StartStop_Test_vtable {
-            destroy: ElapsedTimer_StartStop_Test::dtor,
+        slots: TimeTicksIsMonotonicTestVtable {
+            destroy: TimeTicksIsMonotonicTest::destroy,
             delete: |p0| unsafe {
-                ElapsedTimer_StartStop_Test::dtor(p0);
+                TimeTicksIsMonotonicTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: ElapsedTimer_StartStop_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TimeTicksIsMonotonicTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl ElapsedTimer_StartStop_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const ElapsedTimer_StartStop_Test_VTABLE.0.0.slots as *const rt::Table;
+pub unsafe fn sleep(wait_time: TimeDelta) {
+    let mut waiter = ElapsedTimer::new();
+    ElapsedTimer::start(&raw mut waiter);
+    while !ElapsedTimer::has_expired(&raw const waiter, wait_time) {
+        OS::sleep(TimeDelta::from_milliseconds(1));
     }
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let wait_time = TimeDelta::FromMilliseconds(100);
-        let noise = TimeDelta::FromMilliseconds(200);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ElapsedTimerStartStopTest {
+    pub base: Test,
+}
+
+impl ElapsedTimerStartStopTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let wait_time = TimeDelta::from_milliseconds(100);
+        let noise = TimeDelta::from_milliseconds(200);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        Sleep(wait_time);
-        let mut delta = ElapsedTimer::Elapsed(&raw const timer);
+        ElapsedTimer::start(&raw mut timer);
+        sleep(wait_time);
+        let mut delta = ElapsedTimer::elapsed(&raw const timer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_TimeDelta_TimeDelta(
+            cmp_helper_ge_time_delta(
                 &raw mut gtest_ar,
                 c"delta".as_ptr(),
                 c"wait_time".as_ptr(),
@@ -4032,278 +3982,278 @@ impl ElapsedTimer_StartStop_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         396,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLT_TimeDelta_TimeDelta(
+            cmp_helper_lt_time_delta(
                 &raw mut gtest_ar,
                 c"delta".as_ptr(),
                 c"wait_time + noise".as_ptr(),
                 &raw const delta,
-                &wait_time.op_add(noise),
+                &wait_time.add(noise),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         397,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        ElapsedTimer::Pause(&raw mut timer);
-        Sleep(wait_time);
-        ElapsedTimer::Resume(&raw mut timer);
-        delta = ElapsedTimer::Elapsed(&raw const timer);
-        ElapsedTimer::Pause(&raw mut timer);
+        ElapsedTimer::pause(&raw mut timer);
+        sleep(wait_time);
+        ElapsedTimer::resume(&raw mut timer);
+        delta = ElapsedTimer::elapsed(&raw const timer);
+        ElapsedTimer::pause(&raw mut timer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_TimeDelta_TimeDelta(
+            cmp_helper_ge_time_delta(
                 &raw mut gtest_ar,
                 c"delta".as_ptr(),
                 c"wait_time".as_ptr(),
                 &raw const delta,
                 &raw const wait_time,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         410,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLT_TimeDelta_TimeDelta(
+            cmp_helper_lt_time_delta(
                 &raw mut gtest_ar,
                 c"delta".as_ptr(),
                 c"wait_time + noise".as_ptr(),
                 &raw const delta,
-                &wait_time.op_add(noise),
+                &wait_time.add(noise),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         411,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        Sleep(wait_time);
-        ElapsedTimer::Resume(&raw mut timer);
-        delta = ElapsedTimer::Elapsed(&raw const timer);
+        sleep(wait_time);
+        ElapsedTimer::resume(&raw mut timer);
+        delta = ElapsedTimer::elapsed(&raw const timer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_TimeDelta_TimeDelta(
+            cmp_helper_ge_time_delta(
                 &raw mut gtest_ar,
                 c"delta".as_ptr(),
                 c"wait_time".as_ptr(),
                 &raw const delta,
                 &raw const wait_time,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         418,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLT_TimeDelta_TimeDelta(
+            cmp_helper_lt_time_delta(
                 &raw mut gtest_ar,
                 c"delta".as_ptr(),
                 c"wait_time + noise".as_ptr(),
                 &raw const delta,
-                &wait_time.op_add(noise),
+                &wait_time.add(noise),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         419,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
     }
 }
 
-pub static ElapsedTimer_StartStop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ELAPSED_TIMER_START_STOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ElapsedTimer_StartStop_Test_test_info_() {
-    *ElapsedTimer_StartStop_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b425);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"StartStop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+pub unsafe fn start_elapsed_timer_start_stop_test_test_info() {
+    *ELAPSED_TIMER_START_STOP_TEST_TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrElapsedTimerStartStopTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"StartStop".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        384,
+                    );
+                    t_2.live()
+                },
+                get_test_type_id(),
+                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     384,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                384,
-            ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                384,
-            ),
-            unique_ptr_b425::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ElapsedTimer_StartStop_Test>>(TestFactoryImpl::<
-                    ElapsedTimer_StartStop_Test,
-                >::internal_new_a295d(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    384,
+                ),
+                UniquePtrElapsedTimerStartStopTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<ElapsedTimerStartStopTest>>(
+                        TestFactoryImplVtable::<ElapsedTimerStartStopTest>::new_elapsed_timer_start_stop_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
-impl ElapsedTimer_StartStop_Test {
+impl ElapsedTimerStartStopTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const ELAPSED_TIMER_START_STOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ElapsedTimer_StartStopArgs_Test {
-    pub base: Test,
+pub struct ElapsedTimerStartStopTestVtable {
+    pub destroy: unsafe fn(*mut ElapsedTimerStartStopTest),
+    pub delete: unsafe fn(*mut ElapsedTimerStartStopTest),
+    pub set_up: unsafe fn(*mut ElapsedTimerStartStopTest),
+    pub tear_down: unsafe fn(*mut ElapsedTimerStartStopTest),
+    pub test_body: unsafe fn(*mut ElapsedTimerStartStopTest),
+    pub setup: unsafe fn(*mut ElapsedTimerStartStopTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ElapsedTimer_StartStopArgs_Test_vtable {
-    pub destroy: unsafe fn(*mut ElapsedTimer_StartStopArgs_Test),
-    pub delete: unsafe fn(*mut ElapsedTimer_StartStopArgs_Test),
-    pub SetUp: unsafe fn(*mut ElapsedTimer_StartStopArgs_Test),
-    pub TearDown: unsafe fn(*mut ElapsedTimer_StartStopArgs_Test),
-    pub TestBody: unsafe fn(*mut ElapsedTimer_StartStopArgs_Test),
-    pub Setup: unsafe fn(*mut ElapsedTimer_StartStopArgs_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ElapsedTimer_StartStopArgs_Test_VTABLE: rt::Const<(rt::VTable<ElapsedTimer_StartStopArgs_Test_vtable>,)> =
+pub static ELAPSED_TIMER_START_STOP_TEST_VTABLE: rt::Const<(rt::VTable<ElapsedTimerStartStopTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ElapsedTimer_StartStopArgs_Test_vtable {
-            destroy: ElapsedTimer_StartStopArgs_Test::dtor,
+        slots: ElapsedTimerStartStopTestVtable {
+            destroy: ElapsedTimerStartStopTest::destroy,
             delete: |p0| unsafe {
-                ElapsedTimer_StartStopArgs_Test::dtor(p0);
+                ElapsedTimerStartStopTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: ElapsedTimer_StartStopArgs_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: ElapsedTimerStartStopTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl ElapsedTimer_StartStopArgs_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const ElapsedTimer_StartStopArgs_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ElapsedTimerStartStopArgsTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let wait_time = TimeDelta::FromMilliseconds(100);
+impl ElapsedTimerStartStopArgsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let wait_time = TimeDelta::from_milliseconds(100);
         let mut timer1 = ElapsedTimer::new();
         let mut timer2 = ElapsedTimer::new();
-        let mut now = TimeTicks::Now();
-        ElapsedTimer::Start_TimeTicks(&raw mut timer1, now);
-        ElapsedTimer::Start_TimeTicks(&raw mut timer2, now);
-        Sleep(wait_time);
-        now = TimeTicks::Now();
-        let mut delta1 = timer1.Elapsed_TimeTicks(now);
-        Sleep(wait_time);
-        let mut delta2 = timer2.Elapsed_TimeTicks(now);
+        let mut now = TimeTicks::now();
+        ElapsedTimer::start_with_now(&raw mut timer1, now);
+        ElapsedTimer::start_with_now(&raw mut timer2, now);
+        sleep(wait_time);
+        now = TimeTicks::now();
+        let mut delta1 = timer1.elapsed_with_now(now);
+        sleep(wait_time);
+        let mut delta2 = timer2.elapsed_with_now(now);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_TimeDelta_TimeDelta(
+            cmp_helper_ge_time_delta(
                 &raw mut gtest_ar,
                 c"delta1".as_ptr(),
                 c"delta2".as_ptr(),
@@ -4313,220 +4263,220 @@ impl ElapsedTimer_StartStopArgs_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         445,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        Sleep(wait_time);
+        sleep(wait_time);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_TimeDelta_TimeDelta(
+            cmp_helper_ne_time_delta(
                 &raw mut gtest_ar,
                 c"delta1".as_ptr(),
                 c"timer2.Elapsed()".as_ptr(),
                 &raw const delta1,
-                &ElapsedTimer::Elapsed(&raw const timer2),
+                &ElapsedTimer::elapsed(&raw const timer2),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         447,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let now2 = TimeTicks::Now();
+        let now2 = TimeTicks::now();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_TimeDelta_TimeDelta(
+            cmp_helper_ne_time_delta(
                 &raw mut gtest_ar,
                 c"timer1.Elapsed(now)".as_ptr(),
                 c"timer1.Elapsed(now2)".as_ptr(),
-                &timer1.Elapsed_TimeTicks(now),
-                &timer1.Elapsed_TimeTicks(now2),
+                &timer1.elapsed_with_now(now),
+                &timer1.elapsed_with_now(now2),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         450,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_TimeDelta_TimeDelta(
+            cmp_helper_ne_time_delta(
                 &raw mut gtest_ar,
                 c"delta1".as_ptr(),
                 c"timer1.Elapsed(now2)".as_ptr(),
                 &raw const delta1,
-                &timer1.Elapsed_TimeTicks(now2),
+                &timer1.elapsed_with_now(now2),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         451,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_TimeDelta_TimeDelta(
+            cmp_helper_ne_time_delta(
                 &raw mut gtest_ar,
                 c"delta2".as_ptr(),
                 c"timer2.Elapsed(now2)".as_ptr(),
                 &raw const delta2,
-                &timer2.Elapsed_TimeTicks(now2),
+                &timer2.elapsed_with_now(now2),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         452,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_TimeDelta_TimeDelta(
+            cmp_helper_ge_time_delta(
                 &raw mut gtest_ar,
                 c"timer1.Elapsed(now2)".as_ptr(),
                 c"timer2.Elapsed(now2)".as_ptr(),
-                &timer1.Elapsed_TimeTicks(now2),
-                &timer2.Elapsed_TimeTicks(now2),
+                &timer1.elapsed_with_now(now2),
+                &timer2.elapsed_with_now(now2),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         453,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        now = TimeTicks::Now();
-        ElapsedTimer::Pause_TimeTicks(&raw mut timer1, now);
-        ElapsedTimer::Pause_TimeTicks(&raw mut timer2, now);
-        Sleep(wait_time);
-        now = TimeTicks::Now();
-        ElapsedTimer::Resume_TimeTicks(&raw mut timer1, now);
-        Sleep(wait_time);
-        ElapsedTimer::Resume_TimeTicks(&raw mut timer2, now);
-        delta1 = timer1.Elapsed_TimeTicks(now);
-        Sleep(wait_time);
-        delta2 = timer2.Elapsed_TimeTicks(now);
+        now = TimeTicks::now();
+        ElapsedTimer::pause_with_now(&raw mut timer1, now);
+        ElapsedTimer::pause_with_now(&raw mut timer2, now);
+        sleep(wait_time);
+        now = TimeTicks::now();
+        ElapsedTimer::resume_with_now(&raw mut timer1, now);
+        sleep(wait_time);
+        ElapsedTimer::resume_with_now(&raw mut timer2, now);
+        delta1 = timer1.elapsed_with_now(now);
+        sleep(wait_time);
+        delta2 = timer2.elapsed_with_now(now);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_TimeDelta_TimeDelta(
+            cmp_helper_ge_time_delta(
                 &raw mut gtest_ar,
                 c"delta1".as_ptr(),
                 c"delta2".as_ptr(),
                 &raw const delta1,
                 &raw const delta2,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                         476,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        ElapsedTimer::Stop(&raw mut timer1);
-        ElapsedTimer::Stop(&raw mut timer2);
+        ElapsedTimer::stop(&raw mut timer1);
+        ElapsedTimer::stop(&raw mut timer2);
     }
 }
 
-pub static ElapsedTimer_StartStopArgs_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ELAPSED_TIMER_START_STOP_ARGS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ElapsedTimer_StartStopArgs_Test_test_info_() {
-    *ElapsedTimer_StartStopArgs_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_elapsed_timer_start_stop_args_test_test_info() {
+    *ELAPSED_TIMER_START_STOP_ARGS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3400);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrElapsedTimerStartStopArgsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StartStopArgs".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4537,77 +4487,82 @@ pub unsafe fn start_ElapsedTimer_StartStopArgs_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 425,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 425,
             ),
-            unique_ptr_3400::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ElapsedTimer_StartStopArgs_Test>>(TestFactoryImpl::<
-                    ElapsedTimer_StartStopArgs_Test,
-                >::internal_new_67dbf(
-                ));
+            UniquePtrElapsedTimerStartStopArgsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ElapsedTimerStartStopArgsTest>>(
+                    TestFactoryImplVtable::<ElapsedTimerStartStopArgsTest>::new_elapsed_timer_start_stop_args_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ElapsedTimer_StartStopArgs_Test {
+impl ElapsedTimerStartStopArgsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const ELAPSED_TIMER_START_STOP_ARGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ThreadTicks_ThreadNow_Test {
-    pub base: Test,
+pub struct ElapsedTimerStartStopArgsTestVtable {
+    pub destroy: unsafe fn(*mut ElapsedTimerStartStopArgsTest),
+    pub delete: unsafe fn(*mut ElapsedTimerStartStopArgsTest),
+    pub set_up: unsafe fn(*mut ElapsedTimerStartStopArgsTest),
+    pub tear_down: unsafe fn(*mut ElapsedTimerStartStopArgsTest),
+    pub test_body: unsafe fn(*mut ElapsedTimerStartStopArgsTest),
+    pub setup: unsafe fn(*mut ElapsedTimerStartStopArgsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadTicks_ThreadNow_Test_vtable {
-    pub destroy: unsafe fn(*mut ThreadTicks_ThreadNow_Test),
-    pub delete: unsafe fn(*mut ThreadTicks_ThreadNow_Test),
-    pub SetUp: unsafe fn(*mut ThreadTicks_ThreadNow_Test),
-    pub TearDown: unsafe fn(*mut ThreadTicks_ThreadNow_Test),
-    pub TestBody: unsafe fn(*mut ThreadTicks_ThreadNow_Test),
-    pub Setup: unsafe fn(*mut ThreadTicks_ThreadNow_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ThreadTicks_ThreadNow_Test_VTABLE: rt::Const<(rt::VTable<ThreadTicks_ThreadNow_Test_vtable>,)> =
+pub static ELAPSED_TIMER_START_STOP_ARGS_TEST_VTABLE: rt::Const<(rt::VTable<ElapsedTimerStartStopArgsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ThreadTicks_ThreadNow_Test_vtable {
-            destroy: ThreadTicks_ThreadNow_Test::dtor,
+        slots: ElapsedTimerStartStopArgsTestVtable {
+            destroy: ElapsedTimerStartStopArgsTest::destroy,
             delete: |p0| unsafe {
-                ThreadTicks_ThreadNow_Test::dtor(p0);
+                ElapsedTimerStartStopArgsTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: ThreadTicks_ThreadNow_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: ElapsedTimerStartStopArgsTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl ThreadTicks_ThreadNow_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        if ThreadTicks::IsSupported() {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ThreadTicksThreadNowTest {
+    pub base: Test,
+}
+
+impl ThreadTicksThreadNowTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if ThreadTicks::is_supported() {
             let mut end = TimeTicks::new();
-            let begin = TimeTicks::Now();
+            let begin = TimeTicks::now();
             let mut end_thread = ThreadTicks::new();
-            let begin_thread = ThreadTicks::Now();
+            let begin_thread = ThreadTicks::now();
             let mut delta = TimeDelta::new();
             // Make sure that ThreadNow value is non-zero.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGT_ThreadTicks_ThreadTicks(
+                cmp_helper_gt_thread_ticks(
                     &raw mut gtest_ar,
                     c"begin_thread".as_ptr(),
                     c"ThreadTicks()".as_ptr(),
@@ -4617,18 +4572,18 @@ impl ThreadTicks_ThreadNow_Test {
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_3.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             496,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -4638,193 +4593,220 @@ impl ThreadTicks_ThreadNow_Test {
             // Some systems have low resolution thread timers, this code makes sure
             // that thread time has progressed by at least one tick.
             // Limit waiting to 10ms to prevent infinite loops.
-            while ThreadTicks::Now().base.op_eq(begin_thread.base)
-                && TimeDelta::InMicroseconds(&TimeTicks::Now().base.op_sub_TimeTicks(begin)) < limit_us as isize
-            {
-            }
+            while ThreadTicks::now().base.eq(begin_thread.base)
+                && TimeDelta::in_microseconds(&TimeTicks::now().base.sub(begin)) < limit_us as isize
+            {}
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGT_ThreadTicks_ThreadTicks(
+                cmp_helper_gt_thread_ticks(
                     &raw mut gtest_ar,
                     c"ThreadTicks::Now()".as_ptr(),
                     c"begin_thread".as_ptr(),
-                    &ThreadTicks::Now(),
+                    &ThreadTicks::now(),
                     &raw const begin_thread,
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_4, Message);
-                        rt::temp!(t_6, AssertHelper);
-                        Message::ctor(t_4.p());
-                        let a_5 = t_4.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_6.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             515,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_6.live(), a_5);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             loop {
                 // Sleep for 10 milliseconds to get the thread de-scheduled.
-                OS::Sleep(TimeDelta::FromMilliseconds(limit_ms as isize));
-                end_thread = ThreadTicks::Now();
-                end = TimeTicks::Now();
-                delta = end.base.op_sub_TimeTicks(begin);
+                OS::sleep(TimeDelta::from_milliseconds(limit_ms as isize));
+                end_thread = ThreadTicks::now();
+                end = TimeTicks::now();
+                delta = end.base.sub(begin);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     iterations_count = iterations_count.wrapping_add(1);
-                    CmpHelperLE_i32_i32(
+                    cmp_helper_le_i32_i32(
                         &raw mut gtest_ar,
                         c"++iterations_count".as_ptr(),
                         c"2".as_ptr(),
                         &raw const iterations_count,
                         &2,
                     );
-                    let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_7, Message);
-                            rt::temp!(t_9, AssertHelper);
-                            Message::ctor(t_7.p());
-                            let a_8 = t_7.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_9.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                                 523,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_9.live(), a_8);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
-                if TimeDelta::InMicroseconds(&raw const delta) >= limit_us as isize {
+                if TimeDelta::in_microseconds(&raw const delta) >= limit_us as isize {
                     break;
                 }
             } // Make sure that the OS did sleep for at least 10 ms.
-            let delta_thread = end_thread.base.op_sub_ThreadTicks(begin_thread);
+            let delta_thread = end_thread.base.sub(begin_thread);
             // Make sure that some thread time have elapsed.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGT_isize_i32(
+                cmp_helper_gt_isize_i32(
                     &raw mut gtest_ar,
                     c"delta_thread.InMicroseconds()".as_ptr(),
                     c"0".as_ptr(),
-                    &TimeDelta::InMicroseconds(&raw const delta_thread),
+                    &TimeDelta::in_microseconds(&raw const delta_thread),
                     &0,
                 );
-                let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_10, Message);
-                        rt::temp!(t_12, AssertHelper);
-                        Message::ctor(t_10.p());
-                        let a_11 = t_10.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_12.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             528,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_12.live(), a_11);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             // But the thread time is at least 9ms less than clock time.
-            let difference = delta.op_sub(delta_thread);
+            let difference = delta.sub(delta_thread);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_isize_i32(
+                cmp_helper_ge_isize(
                     &raw mut gtest_ar,
                     c"difference.InMicroseconds()".as_ptr(),
                     c"limit_us * 9 / 10".as_ptr(),
-                    &TimeDelta::InMicroseconds(&raw const difference),
+                    &TimeDelta::in_microseconds(&raw const difference),
                     &(limit_us * 9 / 10),
                 );
-                let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_13, Message);
-                        rt::temp!(t_15, AssertHelper);
-                        Message::ctor(t_13.p());
-                        let a_14 = t_13.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_15.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             531,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_15.live(), a_14);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const ThreadTicks_ThreadNow_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static ThreadTicks_ThreadNow_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static THREAD_TICKS_THREAD_NOW_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ThreadTicks_ThreadNow_Test_test_info_() {
-    *ThreadTicks_ThreadNow_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_ff42_cff42);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadTicks".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ThreadNow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+pub unsafe fn start_thread_ticks_thread_now_test_test_info() {
+    *THREAD_TICKS_THREAD_NOW_TEST_TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrThreadTicksThreadNowTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTicks".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"ThreadNow".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        489,
+                    );
+                    t_2.live()
+                },
+                get_test_type_id(),
+                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     489,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                489,
-            ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                489,
-            ),
-            __Cr_unique_ptr_ff42_cff42::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ThreadTicks_ThreadNow_Test>>(TestFactoryImpl::<
-                    ThreadTicks_ThreadNow_Test,
-                >::internal_new_20ce5(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    489,
+                ),
+                UniquePtrThreadTicksThreadNowTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTicksThreadNowTest>>(
+                        TestFactoryImplVtable::<ThreadTicksThreadNowTest>::new_thread_ticks_thread_now_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
-impl ThreadTicks_ThreadNow_Test {
+impl ThreadTicksThreadNowTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const THREAD_TICKS_THREAD_NOW_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ThreadTicksThreadNowTestVtable {
+    pub destroy: unsafe fn(*mut ThreadTicksThreadNowTest),
+    pub delete: unsafe fn(*mut ThreadTicksThreadNowTest),
+    pub set_up: unsafe fn(*mut ThreadTicksThreadNowTest),
+    pub tear_down: unsafe fn(*mut ThreadTicksThreadNowTest),
+    pub test_body: unsafe fn(*mut ThreadTicksThreadNowTest),
+    pub setup: unsafe fn(*mut ThreadTicksThreadNowTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static THREAD_TICKS_THREAD_NOW_TEST_VTABLE: rt::Const<(rt::VTable<ThreadTicksThreadNowTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ThreadTicksThreadNowTestVtable {
+            destroy: ThreadTicksThreadNowTest::destroy,
+            delete: |p0| unsafe {
+                ThreadTicksThreadNowTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: ThreadTicksThreadNowTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));

@@ -7,49 +7,38 @@
 use crate::include::v8_container::Array;
 use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_isolate::{Isolate, Isolate_DisallowJavascriptExecutionScope};
+use crate::include::v8_isolate::{DisallowJavascriptExecutionScope, Isolate, OnFailure};
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::Name;
 use crate::include::v8_value::Value;
 
-pub unsafe fn createDataProperty_Local_Object(
+pub unsafe fn create_data_property(
     context: Local<Context>,
     object: Local<Object>,
     key: Local<Name>,
     value: Local<Value>,
 ) -> Maybe<bool> {
-    let isolate = Isolate::GetCurrent();
-    rt::local!(tryCatch, TryCatch);
-    TryCatch::ctor(tryCatch, isolate);
-    let _tryCatch = rt::guard(tryCatch);
-    rt::local!(throwJs, Isolate_DisallowJavascriptExecutionScope);
-    Isolate_DisallowJavascriptExecutionScope::ctor(
-        throwJs,
-        isolate,
-        Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
-    );
-    let _throwJs = rt::guard(throwJs);
-    Object::CreateDataProperty_Local_Name(Local::<Object>::op_arrow(&raw const object), context, key, value)
+    let isolate = Isolate::get_current();
+    rt::object!(try_catch = TryCatch::construct(isolate));
+    rt::object!(throw_js = DisallowJavascriptExecutionScope::construct(isolate, OnFailure::THROW_ON_FAILURE));
+    Object::create_data_property(Local::<Object>::arrow(&raw const object), context, key, value)
 }
 
-pub unsafe fn createDataProperty(
+pub unsafe fn create_data_property_array(
     context: Local<Context>,
     array: Local<Array>,
     index: i32,
     value: Local<Value>,
 ) -> Maybe<bool> {
-    let isolate = Isolate::GetCurrent();
-    rt::local!(tryCatch, TryCatch);
-    TryCatch::ctor(tryCatch, isolate);
-    let _tryCatch = rt::guard(tryCatch);
-    rt::local!(throwJs, Isolate_DisallowJavascriptExecutionScope);
-    Isolate_DisallowJavascriptExecutionScope::ctor(
-        throwJs,
-        isolate,
-        Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
-    );
-    let _throwJs = rt::guard(throwJs);
-    Object::CreateDataProperty(Local::<Array>::op_arrow(&raw const array) as *mut Object, context, index as u32, value)
+    let isolate = Isolate::get_current();
+    rt::object!(try_catch = TryCatch::construct(isolate));
+    rt::object!(throw_js = DisallowJavascriptExecutionScope::construct(isolate, OnFailure::THROW_ON_FAILURE));
+    Object::create_data_property_u32(
+        Local::<Array>::arrow(&raw const array) as *mut Object,
+        context,
+        index as u32,
+        value,
+    )
 }

@@ -210,6 +210,8 @@ pub mod number_string_cache;
 #[cfg(feature = "v8")]
 pub mod object_conversions;
 #[cfg(feature = "v8")]
+pub mod object_macros;
+#[cfg(feature = "v8")]
 pub mod object_predicates;
 #[cfg(feature = "v8")]
 pub mod object_type;

@@ -5,296 +5,315 @@
 //
 // From src/compiler/type-cache.cc, src/compiler/type-cache.h
 
+use crate::experimental::redline::base::json_parser::Construct;
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::common::globals::{
-    kMaxAdditiveSafeInteger, kMaxAdditiveSafeIntegerFeedback, kMaxSafeInteger, kMinAdditiveSafeInteger,
-    kMinAdditiveSafeIntegerFeedback,
+    MAX_ADDITIVE_SAFE_INTEGER, MAX_ADDITIVE_SAFE_INTEGER_FEEDBACK, MAX_SAFE_INTEGER, MIN_ADDITIVE_SAFE_INTEGER,
+    MIN_ADDITIVE_SAFE_INTEGER_FEEDBACK,
 };
-use crate::src::compiler::globals::{kMaxDoubleRepresentableInt64, kMaxDoubleRepresentableUint64};
+use crate::src::compiler::globals::{MAX_DOUBLE_REPRESENTABLE_INT64, MAX_DOUBLE_REPRESENTABLE_UINT64};
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::date::date::DateCache;
 use crate::src::objects::fixed_array::FixedArray;
-use crate::src::objects::fixed_primitive_array::kMaxLength;
+use crate::src::objects::fixed_primitive_array::MAX_LENGTH;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSTypedArray};
-use crate::src::objects::js_objects::JSDate;
-use crate::src::objects::string::String_;
+use crate::src::objects::js_objects::JSDateFieldIndex;
+use crate::src::objects::string::String;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-
-pub static TypeCache_Get_object: rt::Global<LeakyObject<TypeCache>> = rt::Global::zeroed();
-
-pub static TypeCache_Get_object_guard: rt::StaticGuard = rt::StaticGuard::new();
-
-impl TypeCache {
-    pub unsafe fn Get() -> *const Self {
-        if TypeCache_Get_object_guard.begin() {
-            LeakyObject::<Self>::base_ctor_233_d9d56(TypeCache_Get_object.p());
-            TypeCache_Get_object_guard.end();
-        }
-        LeakyObject::<Self>::base_get_2f7ae(TypeCache_Get_object.p())
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeCache {
     /// This has to be first for the initialization magic to work.
     pub allocator: AccountingAllocator,
-    pub zone_: Zone,
-    pub kInt8: Type,
-    pub kUint8: Type,
-    pub kUint8Clamped: Type,
-    pub kUint8OrMinusZeroOrNaN: Type,
-    pub kInt16: Type,
-    pub kUint16: Type,
-    pub kUnsigned31: Type,
-    pub kInt32: Type,
-    pub kUint32: Type,
-    pub kDoubleRepresentableInt64: Type,
-    pub kDoubleRepresentableInt64OrMinusZero: Type,
-    pub kDoubleRepresentableUint64: Type,
-    pub kFloat16: Type,
-    pub kFloat32: Type,
-    pub kFloat64: Type,
-    pub kBigInt64: Type,
-    pub kBigUint64: Type,
-    pub kHoleySmi: Type,
-    pub kSingletonZero: Type,
-    pub kSingletonOne: Type,
-    pub kSingletonTen: Type,
-    pub kSingletonMinusOne: Type,
-    pub kZeroOrMinusZero: Type,
-    pub kZeroOrUndefined: Type,
-    pub kTenOrUndefined: Type,
-    pub kMinusOneOrZero: Type,
-    pub kMinusOneOrZeroOrOne: Type,
-    pub kMinusOneToOneOrMinusZeroOrNaN: Type,
-    pub kZeroOrOne: Type,
-    pub kZeroOrOneOrNaN: Type,
-    pub kZeroToThirtyOne: Type,
-    pub kZeroToThirtyTwo: Type,
-    pub kZeroish: Type,
-    pub kInteger: Type,
-    pub kIntegerOrMinusZero: Type,
-    pub kIntegerOrMinusZeroOrNaN: Type,
-    pub kPositiveInteger: Type,
-    pub kPositiveIntegerOrMinusZero: Type,
-    pub kPositiveIntegerOrNaN: Type,
-    pub kPositiveIntegerOrMinusZeroOrNaN: Type,
-    pub kSafeInteger: Type,
-    pub kAdditiveSafeInteger: Type,
-    pub kAdditiveSafeIntegerFeedback: Type,
-    pub kAdditiveSafeIntegerOrMinusZero: Type,
-    pub kSafeIntegerOrMinusZero: Type,
-    pub kPositiveSafeInteger: Type,
+    pub zone: Zone,
+    pub int8: Type,
+    pub uint8: Type,
+    pub uint8_clamped: Type,
+    pub uint8_or_minus_zero_or_nan: Type,
+    pub int16: Type,
+    pub uint16: Type,
+    pub unsigned31: Type,
+    pub int32: Type,
+    pub uint32: Type,
+    pub double_representable_int64: Type,
+    pub double_representable_int64_or_minus_zero: Type,
+    pub double_representable_uint64: Type,
+    pub float16: Type,
+    pub float32: Type,
+    pub float64: Type,
+    pub bigint64: Type,
+    pub big_uint64: Type,
+    pub holey_smi: Type,
+    pub singleton_zero: Type,
+    pub singleton_one: Type,
+    pub singleton_ten: Type,
+    pub singleton_minus_one: Type,
+    pub zero_or_minus_zero: Type,
+    pub zero_or_undefined: Type,
+    pub ten_or_undefined: Type,
+    pub minus_one_or_zero: Type,
+    pub minus_one_or_zero_or_one: Type,
+    pub minus_one_to_one_or_minus_zero_or_nan: Type,
+    pub zero_or_one: Type,
+    pub zero_or_one_or_nan: Type,
+    pub zero_to_thirty_one: Type,
+    pub zero_to_thirty_two: Type,
+    pub zeroish: Type,
+    pub integer: Type,
+    pub integer_or_minus_zero: Type,
+    pub integer_or_minus_zero_or_nan: Type,
+    pub positive_integer: Type,
+    pub positive_integer_or_minus_zero: Type,
+    pub positive_integer_or_nan: Type,
+    pub positive_integer_or_minus_zero_or_nan: Type,
+    pub safe_integer: Type,
+    pub additive_safe_integer: Type,
+    pub additive_safe_integer_feedback: Type,
+    pub additive_safe_integer_or_minus_zero: Type,
+    pub safe_integer_or_minus_zero: Type,
+    pub positive_safe_integer: Type,
     /// The FixedArray::length property always contains a uint32 in the range
-    /// [0, FixedArray::kMaxLength].
-    pub kFixedArrayLengthType: Type,
+    /// [0, FixedArray::MAX_LENGTH].
+    pub fixed_array_length_type: Type,
     /// The Context::length property always contains a smi in the range
-    /// [0, FixedArray::kMaxLength].
-    pub kContextLengthType: Type,
+    /// [0, FixedArray::MAX_LENGTH].
+    pub context_length_type: Type,
     /// The WeakFixedArray::length property always contains a uint32
-    pub kWeakFixedArrayLengthType: Type,
+    pub weak_fixed_array_length_type: Type,
     /// The FixedDoubleArray::length property always contains a uint32 in the
     /// range [0, FixedDoubleArray::kMaxLength].
-    pub kFixedDoubleArrayLengthType: Type,
+    pub fixed_double_array_length_type: Type,
     /// The JSArray::length property always contains a tagged number in the range
     /// [0, kMaxUInt32].
-    pub kJSArrayLengthType: Type,
+    pub js_array_length_type: Type,
     /// The JSArrayBuffer::byte_length property is limited to safe integer range
     /// per specification, but on 32-bit architectures is implemented as uint32_t
     /// field, so it's in the [0, kMaxUInt32] range in that case.
-    pub kJSArrayBufferByteLengthType: Type,
+    pub js_array_buffer_byte_length_type: Type,
     /// The type for the JSArrayBufferView::byte_length property is the same as
     /// JSArrayBuffer::byte_length above.
-    pub kJSArrayBufferViewByteLengthType: Type,
+    pub js_array_buffer_view_byte_length_type: Type,
     /// The type for the JSArrayBufferView::byte_offset property is the same as
     /// JSArrayBuffer::byte_length above.
-    pub kJSArrayBufferViewByteOffsetType: Type,
+    pub js_array_buffer_view_byte_offset_type: Type,
     /// The JSTypedArray::length property always contains an untagged number in
-    /// the range [0, JSTypedArray::kMaxByteLength].
-    pub kJSTypedArrayLengthType: Type,
+    /// the range [0, JSTypedArray::MAX_BYTE_LENGTH].
+    pub js_typed_array_length_type: Type,
     /// The String::length property always contains a smi in the range
-    /// [0, String::kMaxLength].
-    pub kStringLengthType: Type,
+    /// [0, String::MAX_LENGTH].
+    pub string_length_type: Type,
     /// A time value always contains a tagged number in the range
-    /// [-kMaxTimeInMs, kMaxTimeInMs].
-    pub kTimeValueType: Type,
+    /// [-kMaxTimeInMs, MAX_TIME_IN_MS].
+    pub time_value_type: Type,
     /// The JSDate::day property always contains a tagged number in the range
     /// [1, 31] or NaN.
-    pub kJSDateDayType: Type,
+    pub js_date_day_type: Type,
     /// The JSDate::hour property always contains a tagged number in the range
     /// [0, 23] or NaN.
-    pub kJSDateHourType: Type,
+    pub js_date_hour_type: Type,
     /// The JSDate::minute property always contains a tagged number in the range
     /// [0, 59] or NaN.
-    pub kJSDateMinuteType: Type,
+    pub js_date_minute_type: Type,
     /// The JSDate::month property always contains a tagged number in the range
     /// [0, 11] or NaN.
-    pub kJSDateMonthType: Type,
+    pub js_date_month_type: Type,
     /// The JSDate::second property always contains a tagged number in the range
     /// [0, 59] or NaN.
-    pub kJSDateSecondType: Type,
+    pub js_date_second_type: Type,
     /// The JSDate::value property always contains a tagged number in the range
-    /// [-kMaxTimeInMs, kMaxTimeInMs] or NaN.
-    pub kJSDateValueType: Type,
+    /// [-kMaxTimeInMs, MAX_TIME_IN_MS] or NaN.
+    pub js_date_value_type: Type,
     /// The JSDate::weekday property always contains a tagged number in the range
     /// [0, 6] or NaN.
-    pub kJSDateWeekdayType: Type,
+    pub js_date_weekday_type: Type,
     /// The JSDate::year property always contains a tagged number in the range
     /// [-271821, 275760] or NaN.
-    pub kJSDateYearType: Type,
-    pub kJSDateFields: [Type; JSDate::kFirstUncachedField as usize],
+    pub js_date_year_type: Type,
+    pub js_date_fields: [Type; JSDateFieldIndex::FirstUncachedField as usize],
     /// The valid number of arguments for JavaScript functions. We can never
     /// materialize more than the max size of a fixed array, because we require a
     /// fixed array in spread/apply calls.
-    pub kArgumentsLengthType: Type,
+    pub arguments_length_type: Type,
     /// The valid number of arguments for rest parameters. We can never
     /// materialize more than the max size of a fixed array, because we require a
     /// fixed array in spread/apply calls.
-    pub kRestLengthType: Type,
+    pub rest_length_type: Type,
     /// The JSArrayIterator::kind property always contains an integer in the
     /// range [0, 2], representing the possible IterationKinds.
-    pub kJSArrayIteratorKindType: Type,
+    pub js_array_iterator_kind_type: Type,
 }
-const _: () = assert!(JSDate::kYear as i32 == 0);
-const _: () = assert!(JSDate::kMonth as i32 == 1);
-const _: () = assert!(JSDate::kDay as i32 == 2);
-const _: () = assert!(JSDate::kWeekday as i32 == 3);
-const _: () = assert!(JSDate::kHour as i32 == 4);
-const _: () = assert!(JSDate::kMinute as i32 == 5);
-const _: () = assert!(JSDate::kSecond as i32 == 6);
-const _: () = assert!(JSDate::kFirstUncachedField as i32 == 7);
+const _: () = assert!(JSDateFieldIndex::Year as i32 == 0);
+const _: () = assert!(JSDateFieldIndex::Month as i32 == 1);
+const _: () = assert!(JSDateFieldIndex::Day as i32 == 2);
+const _: () = assert!(JSDateFieldIndex::Weekday as i32 == 3);
+const _: () = assert!(JSDateFieldIndex::Hour as i32 == 4);
+const _: () = assert!(JSDateFieldIndex::Minute as i32 == 5);
+const _: () = assert!(JSDateFieldIndex::Second as i32 == 6);
+const _: () = assert!(JSDateFieldIndex::FirstUncachedField as i32 == 7);
 
 impl TypeCache {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        AccountingAllocator::ctor(&raw mut (*this).allocator);
-        Zone::ctor(&raw mut (*this).zone_, &raw mut (*this).allocator, c"TypeCache".as_ptr());
-        (*this).kInt8 = Self::CreateRange_i8(this);
-        (*this).kUint8 = Self::CreateRange_u8(this);
-        (*this).kUint8Clamped = (*this).kUint8;
-        (*this).kUint8OrMinusZeroOrNaN = Type::Union((*this).kUint8, Type::MinusZeroOrNaN(), Self::zone(this));
-        (*this).kInt16 = Self::CreateRange_i16(this);
-        (*this).kUint16 = Self::CreateRange_u16(this);
-        (*this).kUnsigned31 = Type::Unsigned31();
-        (*this).kInt32 = Type::Signed32();
-        (*this).kUint32 = Type::Unsigned32();
-        (*this).kDoubleRepresentableInt64 = Self::CreateRange(this, isize::MIN as f64, kMaxDoubleRepresentableInt64);
-        (*this).kDoubleRepresentableInt64OrMinusZero =
-            Type::Union((*this).kDoubleRepresentableInt64, Type::MinusZero(), Self::zone(this));
-        (*this).kDoubleRepresentableUint64 = Self::CreateRange(this, usize::MIN as f64, kMaxDoubleRepresentableUint64);
-        (*this).kFloat16 = Type::Number();
-        (*this).kFloat32 = Type::Number();
-        (*this).kFloat64 = Type::Number();
-        (*this).kBigInt64 = Type::SignedBigInt64();
-        (*this).kBigUint64 = Type::UnsignedBigInt64();
-        (*this).kHoleySmi = Type::Union(Type::SignedSmall(), Type::Hole(), Self::zone(this));
-        (*this).kSingletonZero = Self::CreateRange(this, 0.0, 0.0);
-        (*this).kSingletonOne = Self::CreateRange(this, 1.0, 1.0);
-        (*this).kSingletonTen = Self::CreateRange(this, 10.0, 10.0);
-        (*this).kSingletonMinusOne = Self::CreateRange(this, -1.0, -1.0);
-        (*this).kZeroOrMinusZero = Type::Union((*this).kSingletonZero, Type::MinusZero(), Self::zone(this));
-        (*this).kZeroOrUndefined = Type::Union((*this).kSingletonZero, Type::Undefined(), Self::zone(this));
-        (*this).kTenOrUndefined = Type::Union((*this).kSingletonTen, Type::Undefined(), Self::zone(this));
-        (*this).kMinusOneOrZero = Self::CreateRange(this, -1.0, 0.0);
-        (*this).kMinusOneOrZeroOrOne = Self::CreateRange(this, -1.0, 1.0);
-        (*this).kMinusOneToOneOrMinusZeroOrNaN = Type::Union(
-            Type::Union(Self::CreateRange(this, -1.0, 1.0), Type::MinusZero(), Self::zone(this)),
-            Type::NaN(),
+    pub unsafe fn construct(this: *mut Self) {
+        AccountingAllocator::construct(&raw mut (*this).allocator);
+        Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"TypeCache".as_ptr());
+        (*this).int8 = Self::create_range_i8(this);
+        (*this).uint8 = Self::create_range_u8(this);
+        (*this).uint8_clamped = (*this).uint8;
+        (*this).uint8_or_minus_zero_or_nan = Type::union_((*this).uint8, Type::minus_zero_or_nan(), Self::zone(this));
+        (*this).int16 = Self::create_range_i16(this);
+        (*this).uint16 = Self::create_range_u16(this);
+        (*this).unsigned31 = Type::unsigned31();
+        (*this).int32 = Type::signed32();
+        (*this).uint32 = Type::unsigned32();
+        (*this).double_representable_int64 =
+            Self::create_range_with_min(this, isize::MIN as f64, MAX_DOUBLE_REPRESENTABLE_INT64);
+        (*this).double_representable_int64_or_minus_zero =
+            Type::union_((*this).double_representable_int64, Type::minus_zero(), Self::zone(this));
+        (*this).double_representable_uint64 =
+            Self::create_range_with_min(this, usize::MIN as f64, MAX_DOUBLE_REPRESENTABLE_UINT64);
+        (*this).float16 = Type::number();
+        (*this).float32 = Type::number();
+        (*this).float64 = Type::number();
+        (*this).bigint64 = Type::signed_bigint64();
+        (*this).big_uint64 = Type::unsigned_bigint64();
+        (*this).holey_smi = Type::union_(Type::signed_small(), Type::hole(), Self::zone(this));
+        (*this).singleton_zero = Self::create_range_with_min(this, 0.0, 0.0);
+        (*this).singleton_one = Self::create_range_with_min(this, 1.0, 1.0);
+        (*this).singleton_ten = Self::create_range_with_min(this, 10.0, 10.0);
+        (*this).singleton_minus_one = Self::create_range_with_min(this, -1.0, -1.0);
+        (*this).zero_or_minus_zero = Type::union_((*this).singleton_zero, Type::minus_zero(), Self::zone(this));
+        (*this).zero_or_undefined = Type::union_((*this).singleton_zero, Type::undefined(), Self::zone(this));
+        (*this).ten_or_undefined = Type::union_((*this).singleton_ten, Type::undefined(), Self::zone(this));
+        (*this).minus_one_or_zero = Self::create_range_with_min(this, -1.0, 0.0);
+        (*this).minus_one_or_zero_or_one = Self::create_range_with_min(this, -1.0, 1.0);
+        (*this).minus_one_to_one_or_minus_zero_or_nan = Type::union_(
+            Type::union_(Self::create_range_with_min(this, -1.0, 1.0), Type::minus_zero(), Self::zone(this)),
+            Type::nan(),
             Self::zone(this),
         );
-        (*this).kZeroOrOne = Self::CreateRange(this, 0.0, 1.0);
-        (*this).kZeroOrOneOrNaN = Type::Union((*this).kZeroOrOne, Type::NaN(), Self::zone(this));
-        (*this).kZeroToThirtyOne = Self::CreateRange(this, 0.0, 31.0);
-        (*this).kZeroToThirtyTwo = Self::CreateRange(this, 0.0, 32.0);
-        (*this).kZeroish = Type::Union((*this).kSingletonZero, Type::MinusZeroOrNaN(), Self::zone(this));
-        (*this).kInteger = Self::CreateRange(this, -f64::INFINITY, f64::INFINITY);
-        (*this).kIntegerOrMinusZero = Type::Union((*this).kInteger, Type::MinusZero(), Self::zone(this));
-        (*this).kIntegerOrMinusZeroOrNaN = Type::Union((*this).kIntegerOrMinusZero, Type::NaN(), Self::zone(this));
-        (*this).kPositiveInteger = Self::CreateRange(this, 0.0, f64::INFINITY);
-        (*this).kPositiveIntegerOrMinusZero =
-            Type::Union((*this).kPositiveInteger, Type::MinusZero(), Self::zone(this));
-        (*this).kPositiveIntegerOrNaN = Type::Union((*this).kPositiveInteger, Type::NaN(), Self::zone(this));
-        (*this).kPositiveIntegerOrMinusZeroOrNaN =
-            Type::Union((*this).kPositiveIntegerOrMinusZero, Type::NaN(), Self::zone(this));
-        (*this).kSafeInteger = Self::CreateRange(this, -kMaxSafeInteger, kMaxSafeInteger);
-        (*this).kAdditiveSafeInteger =
-            Self::CreateRange(this, kMinAdditiveSafeInteger as f64, kMaxAdditiveSafeInteger as f64);
-        (*this).kAdditiveSafeIntegerFeedback =
-            Self::CreateRange(this, kMinAdditiveSafeIntegerFeedback as f64, kMaxAdditiveSafeIntegerFeedback as f64);
-        (*this).kAdditiveSafeIntegerOrMinusZero =
-            Type::Union((*this).kAdditiveSafeInteger, Type::MinusZero(), Self::zone(this));
-        (*this).kSafeIntegerOrMinusZero = Type::Union((*this).kSafeInteger, Type::MinusZero(), Self::zone(this));
-        (*this).kPositiveSafeInteger = Self::CreateRange(this, 0.0, kMaxSafeInteger);
-        (*this).kFixedArrayLengthType = Self::CreateRange(this, 0.0, FixedArray::kMaxLength as f64);
-        (*this).kContextLengthType = Self::CreateRange(this, 0.0, FixedArray::kMaxLength as f64);
-        (*this).kWeakFixedArrayLengthType = Self::CreateRange(this, 0.0, FixedArray::kMaxLength as f64);
-        (*this).kFixedDoubleArrayLengthType = Self::CreateRange(this, 0.0, kMaxLength as f64);
-        (*this).kJSArrayLengthType = Type::Unsigned32();
-        (*this).kJSArrayBufferByteLengthType = Self::CreateRange(this, 0.0, JSArrayBuffer::kMaxByteLength as f64);
-        (*this).kJSArrayBufferViewByteLengthType = (*this).kJSArrayBufferByteLengthType;
-        (*this).kJSArrayBufferViewByteOffsetType = (*this).kJSArrayBufferByteLengthType;
-        (*this).kJSTypedArrayLengthType = Self::CreateRange(this, 0.0, JSTypedArray::kMaxByteLength as f64);
-        (*this).kStringLengthType = Self::CreateRange(this, 0.0, String_::kMaxLength as f64);
-        (*this).kTimeValueType =
-            Self::CreateRange(this, -DateCache::kMaxTimeInMs as f64, DateCache::kMaxTimeInMs as f64);
-        (*this).kJSDateDayType = Type::Union(Self::CreateRange(this, 1.0, 31.0), Type::NaN(), Self::zone(this));
-        (*this).kJSDateHourType = Type::Union(Self::CreateRange(this, 0.0, 23.0), Type::NaN(), Self::zone(this));
-        (*this).kJSDateMinuteType = Type::Union(Self::CreateRange(this, 0.0, 59.0), Type::NaN(), Self::zone(this));
-        (*this).kJSDateMonthType = Type::Union(Self::CreateRange(this, 0.0, 11.0), Type::NaN(), Self::zone(this));
-        (*this).kJSDateSecondType = (*this).kJSDateMinuteType;
-        (*this).kJSDateValueType = Type::Union((*this).kTimeValueType, Type::NaN(), Self::zone(this));
-        (*this).kJSDateWeekdayType = Type::Union(Self::CreateRange(this, 0.0, 6.0), Type::NaN(), Self::zone(this));
-        (*this).kJSDateYearType =
-            Type::Union(Self::CreateRange(this, -271821.0, 2.7576e05), Type::NaN(), Self::zone(this));
-        (*this).kJSDateFields = [
-            (*this).kJSDateYearType,
-            (*this).kJSDateMonthType,
-            (*this).kJSDateDayType,
-            (*this).kJSDateWeekdayType,
-            (*this).kJSDateHourType,
-            (*this).kJSDateMinuteType,
-            (*this).kJSDateSecondType,
+        (*this).zero_or_one = Self::create_range_with_min(this, 0.0, 1.0);
+        (*this).zero_or_one_or_nan = Type::union_((*this).zero_or_one, Type::nan(), Self::zone(this));
+        (*this).zero_to_thirty_one = Self::create_range_with_min(this, 0.0, 31.0);
+        (*this).zero_to_thirty_two = Self::create_range_with_min(this, 0.0, 32.0);
+        (*this).zeroish = Type::union_((*this).singleton_zero, Type::minus_zero_or_nan(), Self::zone(this));
+        (*this).integer = Self::create_range_with_min(this, -f64::INFINITY, f64::INFINITY);
+        (*this).integer_or_minus_zero = Type::union_((*this).integer, Type::minus_zero(), Self::zone(this));
+        (*this).integer_or_minus_zero_or_nan =
+            Type::union_((*this).integer_or_minus_zero, Type::nan(), Self::zone(this));
+        (*this).positive_integer = Self::create_range_with_min(this, 0.0, f64::INFINITY);
+        (*this).positive_integer_or_minus_zero =
+            Type::union_((*this).positive_integer, Type::minus_zero(), Self::zone(this));
+        (*this).positive_integer_or_nan = Type::union_((*this).positive_integer, Type::nan(), Self::zone(this));
+        (*this).positive_integer_or_minus_zero_or_nan =
+            Type::union_((*this).positive_integer_or_minus_zero, Type::nan(), Self::zone(this));
+        (*this).safe_integer = Self::create_range_with_min(this, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER);
+        (*this).additive_safe_integer =
+            Self::create_range_with_min(this, MIN_ADDITIVE_SAFE_INTEGER as f64, MAX_ADDITIVE_SAFE_INTEGER as f64);
+        (*this).additive_safe_integer_feedback = Self::create_range_with_min(
+            this,
+            MIN_ADDITIVE_SAFE_INTEGER_FEEDBACK as f64,
+            MAX_ADDITIVE_SAFE_INTEGER_FEEDBACK as f64,
+        );
+        (*this).additive_safe_integer_or_minus_zero =
+            Type::union_((*this).additive_safe_integer, Type::minus_zero(), Self::zone(this));
+        (*this).safe_integer_or_minus_zero = Type::union_((*this).safe_integer, Type::minus_zero(), Self::zone(this));
+        (*this).positive_safe_integer = Self::create_range_with_min(this, 0.0, MAX_SAFE_INTEGER);
+        (*this).fixed_array_length_type = Self::create_range_with_min(this, 0.0, FixedArray::MAX_LENGTH as f64);
+        (*this).context_length_type = Self::create_range_with_min(this, 0.0, FixedArray::MAX_LENGTH as f64);
+        (*this).weak_fixed_array_length_type = Self::create_range_with_min(this, 0.0, FixedArray::MAX_LENGTH as f64);
+        (*this).fixed_double_array_length_type = Self::create_range_with_min(this, 0.0, MAX_LENGTH as f64);
+        (*this).js_array_length_type = Type::unsigned32();
+        (*this).js_array_buffer_byte_length_type =
+            Self::create_range_with_min(this, 0.0, JSArrayBuffer::MAX_BYTE_LENGTH as f64);
+        (*this).js_array_buffer_view_byte_length_type = (*this).js_array_buffer_byte_length_type;
+        (*this).js_array_buffer_view_byte_offset_type = (*this).js_array_buffer_byte_length_type;
+        (*this).js_typed_array_length_type =
+            Self::create_range_with_min(this, 0.0, JSTypedArray::MAX_BYTE_LENGTH as f64);
+        (*this).string_length_type = Self::create_range_with_min(this, 0.0, String::MAX_LENGTH as f64);
+        (*this).time_value_type =
+            Self::create_range_with_min(this, -DateCache::MAX_TIME_IN_MS as f64, DateCache::MAX_TIME_IN_MS as f64);
+        (*this).js_date_day_type =
+            Type::union_(Self::create_range_with_min(this, 1.0, 31.0), Type::nan(), Self::zone(this));
+        (*this).js_date_hour_type =
+            Type::union_(Self::create_range_with_min(this, 0.0, 23.0), Type::nan(), Self::zone(this));
+        (*this).js_date_minute_type =
+            Type::union_(Self::create_range_with_min(this, 0.0, 59.0), Type::nan(), Self::zone(this));
+        (*this).js_date_month_type =
+            Type::union_(Self::create_range_with_min(this, 0.0, 11.0), Type::nan(), Self::zone(this));
+        (*this).js_date_second_type = (*this).js_date_minute_type;
+        (*this).js_date_value_type = Type::union_((*this).time_value_type, Type::nan(), Self::zone(this));
+        (*this).js_date_weekday_type =
+            Type::union_(Self::create_range_with_min(this, 0.0, 6.0), Type::nan(), Self::zone(this));
+        (*this).js_date_year_type =
+            Type::union_(Self::create_range_with_min(this, -271821.0, 2.7576e05), Type::nan(), Self::zone(this));
+        (*this).js_date_fields = [
+            (*this).js_date_year_type,
+            (*this).js_date_month_type,
+            (*this).js_date_day_type,
+            (*this).js_date_weekday_type,
+            (*this).js_date_hour_type,
+            (*this).js_date_minute_type,
+            (*this).js_date_second_type,
         ];
-        (*this).kArgumentsLengthType = Self::CreateRange(this, 0.0, FixedArray::kMaxLength as f64);
-        (*this).kRestLengthType = Self::CreateRange(this, 0.0, FixedArray::kMaxLength as f64);
-        (*this).kJSArrayIteratorKindType = Self::CreateRange(this, 0.0, 2.0);
+        (*this).arguments_length_type = Self::create_range_with_min(this, 0.0, FixedArray::MAX_LENGTH as f64);
+        (*this).rest_length_type = Self::create_range_with_min(this, 0.0, FixedArray::MAX_LENGTH as f64);
+        (*this).js_array_iterator_kind_type = Self::create_range_with_min(this, 0.0, 2.0);
     }
 
     #[inline]
-    pub unsafe fn CreateRange_i16(this: *mut Self) -> Type {
+    pub unsafe fn create_range_i16(this: *mut Self) -> Type {
         let min: i16 = i16::MIN;
         let max: i16 = i16::MAX;
-        Self::CreateRange(this, min as f64, max as f64)
+        Self::create_range_with_min(this, min as f64, max as f64)
     }
 
     #[inline]
-    pub unsafe fn CreateRange_i8(this: *mut Self) -> Type {
+    pub unsafe fn create_range_i8(this: *mut Self) -> Type {
         let min: i8 = i8::MIN;
         let max: i8 = i8::MAX;
-        Self::CreateRange(this, min as f64, max as f64)
+        Self::create_range_with_min(this, min as f64, max as f64)
     }
 
     #[inline]
-    pub unsafe fn CreateRange_u8(this: *mut Self) -> Type {
+    pub unsafe fn create_range_u8(this: *mut Self) -> Type {
         let min: u8 = u8::MIN;
         let max: u8 = u8::MAX;
-        Self::CreateRange(this, min as f64, max as f64)
+        Self::create_range_with_min(this, min as f64, max as f64)
     }
 
     #[inline]
-    pub unsafe fn CreateRange_u16(this: *mut Self) -> Type {
+    pub unsafe fn create_range_u16(this: *mut Self) -> Type {
         let min: u16 = u16::MIN;
         let max: u16 = u16::MAX;
-        Self::CreateRange(this, min as f64, max as f64)
+        Self::create_range_with_min(this, min as f64, max as f64)
     }
 
     #[inline]
-    pub unsafe fn CreateRange(this: *mut Self, min: f64, max: f64) -> Type {
-        Type::Range_f64(min, max, Self::zone(this))
+    pub unsafe fn create_range_with_min(this: *mut Self, min: f64, max: f64) -> Type {
+        Type::range_f64(min, max, Self::zone(this))
     }
 
     #[inline]
-    pub unsafe fn zone(this: *mut Self) -> *mut Zone { &raw mut (*this).zone_ }
+    pub unsafe fn zone(this: *mut Self) -> *mut Zone { &raw mut (*this).zone }
 }
+
+impl Construct for TypeCache {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { TypeCache::construct(this) }
+}
+
+impl TypeCache {
+    pub unsafe fn get() -> *const Self {
+        if GET_OBJECT_GUARD.begin() {
+            LeakyObject::<Self>::construct_3(GET_OBJECT.p());
+            GET_OBJECT_GUARD.end();
+        }
+        LeakyObject::<Self>::get_type_cache(GET_OBJECT.p())
+    }
+}
+
+pub static GET_OBJECT: rt::Global<LeakyObject<TypeCache>> = rt::Global::zeroed();
+
+pub static GET_OBJECT_GUARD: rt::StaticGuard = rt::StaticGuard::new();

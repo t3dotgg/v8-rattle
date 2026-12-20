@@ -9,9 +9,9 @@
 //
 // From third_party/libc++/src/include/unordered_set
 
-use crate::lib::unordered_set::unordered_set_u32;
+use crate::lib::unordered_set::UnorderedSetU32;
 
-impl rt::Destroy for unordered_set_u32 {
+impl rt::Destroy for UnorderedSetU32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unordered_set_u32) { unordered_set_u32::__Cr_dtor_eee2f(this) }
+    unsafe fn destroy(this: *mut UnorderedSetU32) { UnorderedSetU32::destroy(this) }
 }

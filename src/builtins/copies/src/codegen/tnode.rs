@@ -4,208 +4,770 @@
 //
 // From src/codegen/tnode.h
 
-use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation, machine_semantic};
+use crate::src::builtins::copies::src::objects::union::{UnionContext, UnionFixedArrayBaseContext};
+use crate::src::codegen::tnode;
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::codegen::tnode::{
     BoolT, CppHeapPointerHandleT, CppHeapPointerT, ExternalPointerHandleT, ExternalPointerT, Float16RawBitsT, Float32T,
-    Float64T, Int16T, Int32T, Int64T, Int8T, IntPtrT, JSDispatchHandleT, MachineRepresentationOf_ExternalReference,
-    SandboxedPtrT, Simd128T, TrustedPointerHandleT, Uint16T, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T, WordT,
-    internal_MachineRepresentationOf_01265, internal_MachineRepresentationOf_4e7d9,
-    internal_MachineRepresentationOf_8e5b1, internal_MachineTypeOf_f5527, internal_value_159b2, internal_value_39b55,
-    internal_value_ba666,
+    Float64T, Int16T, Int32T, Int64T, Int8T, IntPtrT, JSDispatchHandleT, MACHINE_REPRESENTATION_OF_VALUE_3,
+    MachineRepresentationOf, MachineRepresentationOfExternalReference, MachineRepresentationOf_2,
+    MachineRepresentationOf_3, MachineTypeOf_2, RawPtr, RawPtrT, SandboxedPtrT, Simd128T, TNode, TNodeFeedbackVector,
+    TNodeFixedArrayForInEnumeratorHolder, TNodeHeapNumberUninitializedHeapNumber, TNodeHeapObject,
+    TNodeJSMessageObject, TNodeNullJSArray, TNodeSeqOneByteString, TNodeSeqTwoByteString, TNodeSmiContext,
+    TNodeSmiTrustedFixedArray, TNodeTheHole, TNodeUndefinedFeedbackVector, TNodeUndefinedJSObject,
+    TrustedPointerHandleT, Uint16T, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T, Word64T, WordT,
 };
+use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
+use crate::src::objects::cell::Cell;
+use crate::src::objects::code::CodeWrapper;
+use crate::src::objects::contexts::ContextCell;
+use crate::src::objects::data_handler::DataHandler;
+use crate::src::objects::descriptor_array::EnumCache;
+use crate::src::objects::dictionary::NumberDictionary;
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, WeakArrayList};
+use crate::src::objects::hash_table::{HashTableBase, NameToIndexHashTable, ObjectHashTable};
+use crate::src::objects::heap_number::UninitializedHeapNumber;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::{PromiseHole, PropertyCellHole, TheHole, UninitializedHole};
+use crate::src::objects::js_collection::{JSMapIterator, JSSet, JSSetIterator, JSWeakCollection, JSWeakMap, JSWeakSet};
+use crate::src::objects::js_function::{JSBoundFunction, JSFunction, JSFunctionWithPrototype, JSWrappedFunction};
+use crate::src::objects::js_list_format::JSListFormat;
+use crate::src::objects::js_objects::{JSAPIObjectWithEmbedderSlots, JSAsyncFromSyncIterator, JSDate, JSPrimitiveWrapper};
+use crate::src::objects::js_regexp::JSRegExpResultIndices;
+use crate::src::objects::literal_objects::{
+    ArrayBoilerplateDescription, ObjectBoilerplateDescription, RegExpBoilerplateDescription,
+};
+use crate::src::objects::microtask::CallableTask;
+use crate::src::objects::module::{JSModuleNamespace, Module};
+use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
+use crate::src::objects::objects::Object;
+use crate::src::objects::ordered_hash_table::{OrderedHashSet, OrderedNameDictionary};
+use crate::src::objects::property_descriptor_object::PropertyDescriptorObject;
+use crate::src::objects::prototype_info::PrototypeInfo;
+use crate::src::objects::scope_info::ScopeInfo;
+use crate::src::objects::shared_function_info::InterpreterData;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::source_text_module::SourceTextModule;
+use crate::src::objects::string::{
+    ExternalOneByteString, ExternalString, ExternalTwoByteString, SeqOneByteString, SeqTwoByteString, String,
+};
+use crate::src::objects::struct_::AccessorPair;
+use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
+use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::templates::FunctionTemplateInfo;
+use crate::src::objects::trusted_object::TrustedObject;
+use crate::src::objects::union::{
+    UnionBooleanString, UnionBooleanSymbol, UnionHeapNumberArrayList, UnionHeapNumberBigInt, UnionHeapObject,
+    UnionMapTheHole, UnionMapTuple2, UnionNameDictionary, UnionObject, UnionPropertyArrayFixedArray,
+    UnionPropertyArrayFixedArrayBase,
+};
+use crate::src::wasm::wasm_objects::{
+    WasmFuncRef, WasmFunctionData, WasmImportData, WasmInstanceObject, WasmInternalFunction, WasmNull,
+    WasmTrustedInstanceData,
+};
 
-impl internal_MachineTypeOf_f5527<BoolT> {
-    pub const internal_value_fe210: MachineType = BoolT::kMachineType;
+impl MachineTypeOf_2<BoolT> {
+    pub const VALUE: MachineType = BoolT::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<CppHeapPointerHandleT> {
-    pub const internal_value_79b75: MachineType = CppHeapPointerHandleT::kMachineType;
+impl MachineTypeOf_2<CppHeapPointerHandleT> {
+    pub const VALUE: MachineType = CppHeapPointerHandleT::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<CppHeapPointerT> {
-    pub const internal_value_bb5c5: MachineType = CppHeapPointerT::kMachineType;
+impl MachineTypeOf_2<CppHeapPointerT> {
+    pub const VALUE: MachineType = CppHeapPointerT::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<ExternalPointerHandleT> {
-    pub const internal_value_0faef: MachineType = ExternalPointerHandleT::kMachineType;
+impl MachineTypeOf_2<ExternalPointerHandleT> {
+    pub const VALUE: MachineType = ExternalPointerHandleT::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<ExternalPointerT> {
-    pub const internal_value_57fb7: MachineType = ExternalPointerT::kMachineType;
+impl MachineTypeOf_2<ExternalPointerT> {
+    pub const VALUE: MachineType = ExternalPointerT::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<Float16RawBitsT> {
-    pub const internal_value_1ed81: MachineType = Float16RawBitsT::kMachineType;
+impl MachineTypeOf_2<Float16RawBitsT> {
+    pub const VALUE: MachineType = Float16RawBitsT::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<Int16T> {
-    pub const internal_value_caa5e: MachineType = Int16T::kMachineType;
+impl MachineTypeOf_2<Int16T> {
+    pub const VALUE: MachineType = Int16T::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<Int32T> {
-    pub const internal_value_eaeb3: MachineType = Int32T::kMachineType;
+impl MachineTypeOf_2<Int32T> {
+    pub const VALUE: MachineType = Int32T::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<Int64T> {
-    pub const internal_value_0b4cb: MachineType = Int64T::kMachineType;
+impl MachineTypeOf_2<Int64T> {
+    pub const VALUE: MachineType = Int64T::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<Int8T> {
-    pub const internal_value_9b75a: MachineType = Int8T::kMachineType;
+impl MachineTypeOf_2<Int8T> {
+    pub const VALUE: MachineType = Int8T::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<IntPtrT> {
-    pub const internal_value_35bf8: MachineType = IntPtrT::kMachineType;
+impl MachineTypeOf_2<IntPtrT> {
+    pub const VALUE: MachineType = IntPtrT::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<JSDispatchHandleT> {
-    pub const internal_value_37ee8: MachineType = JSDispatchHandleT::kMachineType;
+impl MachineTypeOf_2<JSDispatchHandleT> {
+    pub const VALUE: MachineType = JSDispatchHandleT::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<SandboxedPtrT> {
-    pub const internal_value_78630: MachineType = SandboxedPtrT::kMachineType;
+impl MachineTypeOf_2<SandboxedPtrT> {
+    pub const VALUE: MachineType = SandboxedPtrT::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<Simd128T> {
-    pub const internal_value_7164b: MachineType = Simd128T::kMachineType;
+impl MachineTypeOf_2<Simd128T> {
+    pub const VALUE: MachineType = Simd128T::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<TrustedPointerHandleT> {
-    pub const internal_value_e8f34: MachineType = TrustedPointerHandleT::kMachineType;
+impl MachineTypeOf_2<TrustedPointerHandleT> {
+    pub const VALUE: MachineType = TrustedPointerHandleT::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<Uint16T> {
-    pub const internal_value_9610e: MachineType = Uint16T::kMachineType;
+impl MachineTypeOf_2<Uint16T> {
+    pub const VALUE: MachineType = Uint16T::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<Uint32T> {
-    pub const internal_value_c38d9: MachineType = Uint32T::kMachineType;
+impl MachineTypeOf_2<Uint32T> {
+    pub const VALUE: MachineType = Uint32T::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<Uint64T> {
-    pub const internal_value_e6629: MachineType = Uint64T::kMachineType;
+impl MachineTypeOf_2<Uint64T> {
+    pub const VALUE: MachineType = Uint64T::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<Uint8T> {
-    pub const internal_value_fa665: MachineType = Uint8T::kMachineType;
+impl MachineTypeOf_2<Uint8T> {
+    pub const VALUE: MachineType = Uint8T::MACHINE_TYPE;
 }
 
-impl internal_MachineTypeOf_f5527<UintPtrT> {
-    pub const internal_value_bae5b: MachineType = UintPtrT::kMachineType;
+impl MachineTypeOf_2<UintPtrT> {
+    pub const VALUE: MachineType = UintPtrT::MACHINE_TYPE;
 }
 
-pub const internal_value_378da: MachineType =
-    MachineType { representation_: machine_representation::kTaggedPointer, semantic_: machine_semantic::kAny };
+pub const MACHINE_TYPE_OF_VALUE: MachineType =
+    MachineType { representation: MachineRepresentation::TaggedPointer, semantic: MachineSemantic::Any };
 
-pub const internal_value_784b7: MachineType =
-    MachineType { representation_: machine_representation::kTaggedPointer, semantic_: machine_semantic::kAny };
+pub const MACHINE_TYPE_OF_VALUE_2: MachineType =
+    MachineType { representation: MachineRepresentation::TaggedPointer, semantic: MachineSemantic::Any };
 
-pub const internal_value_3bd4d: MachineType =
-    MachineType { representation_: machine_representation::kTagged, semantic_: machine_semantic::kAny };
+pub const MACHINE_TYPE_OF_VALUE_3: MachineType =
+    MachineType { representation: MachineRepresentation::Tagged, semantic: MachineSemantic::Any };
 
-impl internal_MachineRepresentationOf_4e7d9<Word32T> {
-    pub const internal_value_9ee1e: MachineRepresentation = Word32T::kMachineRepresentation;
+impl MachineRepresentationOf_2<Word32T> {
+    pub const VALUE: MachineRepresentation = Word32T::MACHINE_REPRESENTATION;
 }
 
-impl internal_MachineRepresentationOf_4e7d9<WordT> {
-    pub const internal_value_de82f: MachineRepresentation = WordT::kMachineRepresentation;
+impl MachineRepresentationOf_2<WordT> {
+    pub const VALUE: MachineRepresentation = WordT::MACHINE_REPRESENTATION;
 }
 
-pub const internal_value_7e54b: MachineRepresentation = machine_representation::kWord32;
+pub const MACHINE_REPRESENTATION_OF_VALUE: MachineRepresentation = MachineRepresentation::Word32;
 
-impl internal_MachineRepresentationOf_8e5b1<Float32T> {
-    pub const internal_value_a1c58: MachineRepresentation = machine_representation::kFloat32;
+impl MachineRepresentationOf_3<Float32T> {
+    pub const VALUE: MachineRepresentation = MachineRepresentation::Float32;
 }
 
-impl internal_MachineRepresentationOf_8e5b1<Float64T> {
-    pub const internal_value_1c25c: MachineRepresentation = machine_representation::kFloat64;
+impl MachineRepresentationOf_3<Float64T> {
+    pub const VALUE: MachineRepresentation = MachineRepresentation::Float64;
 }
 
-pub const internal_value_52e20: MachineRepresentation = machine_representation::kWord16;
+pub const MACHINE_REPRESENTATION_OF_VALUE_2: MachineRepresentation = MachineRepresentation::Word16;
 
-impl internal_MachineRepresentationOf_8e5b1<SandboxedPtrT> {
-    pub const internal_value_95272: MachineRepresentation = machine_representation::kSandboxedPointer;
+impl MachineRepresentationOf_3<SandboxedPtrT> {
+    pub const VALUE: MachineRepresentation = MachineRepresentation::SandboxedPointer;
 }
 
-impl internal_MachineRepresentationOf_8e5b1<Uint8T> {
-    pub const internal_value_8c109: MachineRepresentation = machine_representation::kWord8;
+impl MachineRepresentationOf_3<Uint8T> {
+    pub const VALUE: MachineRepresentation = MachineRepresentation::Word8;
 }
 
-impl internal_MachineRepresentationOf_01265<Smi> {
-    pub const value: MachineRepresentation = machine_representation::kTaggedSigned;
+impl MachineRepresentationOf<Smi> {
+    pub const VALUE: MachineRepresentation = MachineRepresentation::TaggedSigned;
 }
 
-pub const PhiMachineRepresentationOf_AllocationSite: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_ALLOCATION_SITE: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_ArrayList: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_ARRAY_LIST: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_BigInt: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_BIGINT: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_BytecodeArray: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_BYTECODE_ARRAY: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_Code: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_CODE: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_Context: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_CONTEXT: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_DescriptorArray: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_DESCRIPTOR_ARRAY: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_ExternalReference: MachineRepresentation =
-    MachineRepresentationOf_ExternalReference::value;
+pub const PHI_MACHINE_REPRESENTATION_OF_EXTERNAL_REFERENCE: MachineRepresentation =
+    MachineRepresentationOfExternalReference::VALUE;
 
-pub const PhiMachineRepresentationOf_FixedArray: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_FIXED_ARRAY: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_FixedArrayBase: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_FIXED_ARRAY_BASE: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_Float32T: MachineRepresentation =
-    internal_MachineRepresentationOf_8e5b1::<Float32T>::internal_value_a1c58;
+pub const PHI_MACHINE_REPRESENTATION_OF_FLOAT32_T: MachineRepresentation = MachineRepresentationOf_3::<Float32T>::VALUE;
 
-pub const PhiMachineRepresentationOf_Float64T: MachineRepresentation =
-    internal_MachineRepresentationOf_8e5b1::<Float64T>::internal_value_1c25c;
+pub const PHI_MACHINE_REPRESENTATION_OF_FLOAT64_T: MachineRepresentation = MachineRepresentationOf_3::<Float64T>::VALUE;
 
-pub const PhiMachineRepresentationOf_HeapObject: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_IntPtrT: MachineRepresentation = internal_value_159b2;
+pub const PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE;
 
-pub const PhiMachineRepresentationOf_JSArray: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_JS_ARRAY: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_JSFunction: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_JS_FUNCTION: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_JSObject: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_JS_OBJECT: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_JSReceiver: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_JS_RECEIVER: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_JSRegExp: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_JS_REGEXP: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_Map: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_MAP: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_Name: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_NAME: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_NativeContext: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_NATIVE_CONTEXT: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_OrderedHashMap: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_MAP: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_OrderedHashSet: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_RegExpMatchInfo: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_REGEXP_MATCH_INFO: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_Smi: MachineRepresentation = internal_MachineRepresentationOf_01265::<Smi>::value;
+pub const PHI_MACHINE_REPRESENTATION_OF_SMI: MachineRepresentation = MachineRepresentationOf::<Smi>::VALUE;
 
-pub const PhiMachineRepresentationOf_34a7: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_FIXED_ARRAY_UNION: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_Union_FixedArray_PropertyArray: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_FIXED_ARRAY_UNION_2: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_JSAnyNotSmi: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_JS_ANY_NOT_SMI: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_Union_Null_JSArray: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_NULL: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_ed91: MachineRepresentation = internal_value_ba666;
+pub const PHI_MACHINE_REPRESENTATION_OF_SMI_UNION: MachineRepresentation = MACHINE_REPRESENTATION_OF_VALUE_3;
 
-pub const PhiMachineRepresentationOf_Numeric: MachineRepresentation = internal_value_ba666;
+pub const PHI_MACHINE_REPRESENTATION_OF_NUMERIC: MachineRepresentation = MACHINE_REPRESENTATION_OF_VALUE_3;
 
-pub const PhiMachineRepresentationOf_MaybeObject: MachineRepresentation = internal_value_ba666;
+pub const PHI_MACHINE_REPRESENTATION_OF_MAYBE_OBJECT: MachineRepresentation = MACHINE_REPRESENTATION_OF_VALUE_3;
 
-pub const PhiMachineRepresentationOf_Union_Undefined_JSObject: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF_UNDEFINED: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_WordT: MachineRepresentation =
-    internal_MachineRepresentationOf_4e7d9::<WordT>::internal_value_de82f;
+pub const PHI_MACHINE_REPRESENTATION_OF_WORD_T: MachineRepresentation = MachineRepresentationOf_2::<WordT>::VALUE;
+
+impl TNode<ExternalString> {
+    #[inline]
+    pub unsafe fn from_t_node_external_one_byte_string(other: TNode<ExternalOneByteString>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_external_two_byte_string(other: TNode<ExternalTwoByteString>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<FixedArray> {
+    #[inline]
+    pub unsafe fn from_t_node_hash_table_base(other: TNode<HashTableBase>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_name_to_index_hash_table(other: TNode<NameToIndexHashTable>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_object_hash_table(other: TNode<ObjectHashTable>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_smi_string_cache(other: TNode<SmiStringCache>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<HeapObject> {
+    #[inline]
+    pub unsafe fn from_t_node_accessor_pair(other: TNode<AccessorPair>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_callable_task(other: TNode<CallableTask>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_cell(other: TNode<Cell>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_code_wrapper(other: TNode<CodeWrapper>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_context_cell(other: TNode<ContextCell>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_data_handler(other: TNode<DataHandler>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_double_string_cache(other: TNode<DoubleStringCache>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_enum_cache(other: TNode<EnumCache>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_external_string(other: TNode<ExternalString>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_function_template_info(other: TNode<FunctionTemplateInfo>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_jsapi_object_with_embedder_slots(other: TNode<JSAPIObjectWithEmbedderSlots>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_async_from_sync_iterator(other: TNode<JSAsyncFromSyncIterator>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_bound_function(other: TNode<JSBoundFunction>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_date(other: TNode<JSDate>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_map_iterator(other: TNode<JSMapIterator>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_primitive_wrapper(other: TNode<JSPrimitiveWrapper>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_set(other: TNode<JSSet>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_set_iterator(other: TNode<JSSetIterator>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_wrapped_function(other: TNode<JSWrappedFunction>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_module(other: TNode<Module>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_property_descriptor_object(other: TNode<PropertyDescriptorObject>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_prototype_info(other: TNode<PrototypeInfo>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_regexp_boilerplate_description(other: TNode<RegExpBoilerplateDescription>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_source_text_module(other: TNode<SourceTextModule>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_bigint_union_heap_object(other: TNode<UnionBooleanString>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_bigint_union_heap_object_2(other: TNode<UnionBooleanSymbol>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_fixed_array_union_heap_object(other: TNode<UnionNameDictionary>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_fixed_array_union_heap_object_2(other: TNode<UnionPropertyArrayFixedArray>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_heap_number_union(other: TNodeHeapNumberUninitializedHeapNumber) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_wasm_func_ref(other: TNode<WasmFuncRef>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_wasm_import_data(other: TNode<WasmImportData>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_wasm_instance_object(other: TNode<WasmInstanceObject>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_wasm_trusted_instance_data(other: TNode<WasmTrustedInstanceData>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<Int32T> {
+    #[inline]
+    pub unsafe fn from_t_node_int16_t(other: TNode<Int16T>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<JSFunction> {
+    #[inline]
+    pub unsafe fn from_t_node_js_function_with_prototype(other: TNode<JSFunctionWithPrototype>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<JSWeakCollection> {
+    #[inline]
+    pub unsafe fn from_t_node_js_weak_map(other: TNode<JSWeakMap>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_weak_set(other: TNode<JSWeakSet>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<Object> {
+    #[inline]
+    pub unsafe fn from_t_node_accessor_info(other: TNode<AccessorInfo>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_array_boilerplate_description(other: TNode<ArrayBoilerplateDescription>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_interceptor_info(other: TNode<InterceptorInfo>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_list_format(other: TNode<JSListFormat>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_module_namespace(other: TNode<JSModuleNamespace>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_regexp_result_indices(other: TNode<JSRegExpResultIndices>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_object_boilerplate_description(other: TNode<ObjectBoilerplateDescription>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_trusted_object(other: TNode<TrustedObject>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_uninitialized_heap_number(other: TNode<UninitializedHeapNumber>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_bigint_union_object(other: TNode<UnionContext>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_fixed_array_union_object(other: TNodeFixedArrayForInEnumeratorHolder) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_fixed_array_base_union(other: TNode<UnionPropertyArrayFixedArrayBase>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_heap_object_union_object(other: TNodeHeapObject) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_smi_union_object(other: TNodeSmiContext) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_smi_union_object_2(other: TNode<UnionHeapNumberArrayList>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<RawPtrT> {
+    #[inline]
+    pub unsafe fn from_t_node_uint16_t_raw_ptr(other: TNode<RawPtr<Uint16T>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_uint64_t_raw_ptr(other: TNode<RawPtr<Uint64T>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_uint8_t_raw_ptr(other: TNode<RawPtr<Uint8T>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<String> {
+    #[inline]
+    pub unsafe fn from_t_node_seq_one_byte_string(other: TNode<SeqOneByteString>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_seq_two_byte_string(other: TNode<SeqTwoByteString>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_seq_one_byte_string_union(other: TNodeSeqOneByteString) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_seq_two_byte_string_union(other: TNodeSeqTwoByteString) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<TrustedObject> {
+    #[inline]
+    pub unsafe fn from_t_node_interpreter_data(other: TNode<InterpreterData>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_wasm_function_data(other: TNode<WasmFunctionData>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_wasm_internal_function(other: TNode<WasmInternalFunction>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<Uint32T> {
+    #[inline]
+    pub unsafe fn from_t_node_cpp_heap_pointer_handle_t(other: TNode<CppHeapPointerHandleT>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_external_pointer_handle_t(other: TNode<ExternalPointerHandleT>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_dispatch_handle_t(other: TNode<JSDispatchHandleT>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNodeFeedbackVector {
+    #[inline]
+    pub unsafe fn from_t_node_undefined_union(other: TNodeUndefinedFeedbackVector) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<UnionMapTheHole> {
+    #[inline]
+    pub unsafe fn from_t_node_js_receiver_union_js_receiver_union(other: TNode<UnionMapTuple2>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<UnionHeapNumberBigInt> {
+    #[inline]
+    pub unsafe fn from_t_node_null_union_js_any(other: TNodeNullJSArray) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_undefined_union(other: TNodeUndefinedJSObject) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<UnionHeapObject> {
+    #[inline]
+    pub unsafe fn from_t_node_smi_union_maybe_object(other: TNode<UnionObject>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<UnionObject> {
+    #[inline]
+    pub unsafe fn from_t_node_array_list_read_only(other: TNode<ReadOnly<ArrayList>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_number_dictionary_read_only(other: TNode<ReadOnly<NumberDictionary>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_ordered_hash_set_read_only(other: TNode<ReadOnly<OrderedHashSet>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_ordered_name_dictionary_read_only(other: TNode<ReadOnly<OrderedNameDictionary>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_promise_hole(other: TNode<ReadOnly<PromiseHole>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_property_cell_hole(other: TNode<ReadOnly<PropertyCellHole>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_scope_info_read_only(other: TNode<ReadOnly<ScopeInfo>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_swiss_name_dictionary_read_only(other: TNode<ReadOnly<SwissNameDictionary>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_uninitialized_hole(other: TNode<ReadOnly<UninitializedHole>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_wasm_null(other: TNode<ReadOnly<WasmNull>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_weak_array_list(other: TNode<ReadOnly<WeakArrayList>>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_the_hole(other: TNode<TheHole>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_context_union(other: TNode<UnionFixedArrayBaseContext>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_smi_union_smi_union(other: TNodeSmiTrustedFixedArray) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNodeTheHole {
+    #[inline]
+    pub unsafe fn from_t_node_js_message_object(other: TNodeJSMessageObject) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<Word64T> {
+    #[inline]
+    pub unsafe fn from_t_node_uint64_t(other: TNode<Uint64T>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}
+
+impl TNode<WordT> {
+    #[inline]
+    pub unsafe fn from_t_node_sandboxed_ptr_t(other: TNode<SandboxedPtrT>) -> Self {
+        Self { node: other.node, _of: std::marker::PhantomData }
+    }
+}

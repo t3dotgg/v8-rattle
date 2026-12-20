@@ -4,90 +4,90 @@
 //
 // From src/objects/heap-number-inl.h, src/objects/heap-number.h
 
-use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::macros::bit_cast;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
 use crate::src::objects::tagged_field::UnalignedDoubleMember;
 use crate::src::utils::boxed_float::Float64;
 
-impl HeapNumber {
-    // Include the non-inl header before the rest of the headers.
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: f64) {
-        PrimitiveHeapObject::ctor(
-            this as *mut PrimitiveHeapObject,
-            AllocationWitness::roots(witness).heap_number_map(),
-        );
-        UnalignedDoubleMember::ctor(&raw mut (*this).value_, value);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Float64(this: *mut Self, witness: *const AllocationWitness, value: Float64) {
-        PrimitiveHeapObject::ctor(
-            this as *mut PrimitiveHeapObject,
-            AllocationWitness::roots(witness).heap_number_map(),
-        );
-        UnalignedDoubleMember::ctor_Float64(&raw mut (*this).value_, value);
-    }
-
-    #[inline]
-    pub unsafe fn value(this: *const Self) -> f64 { UnalignedDoubleMember::value(&raw const (*this).value_) }
-
-    #[inline]
-    pub unsafe fn set_value(this: *mut Self, value: f64) {
-        UnalignedDoubleMember::set_value(&raw mut (*this).value_, value);
-    }
-
-    #[inline]
-    pub unsafe fn value_as_bits(this: *const Self) -> usize {
-        UnalignedDoubleMember::value_as_bits(&raw const (*this).value_)
-    }
-
-    #[inline]
-    pub unsafe fn set_value_as_bits(this: *mut Self, bits: usize) {
-        UnalignedDoubleMember::set_value_as_bits(&raw mut (*this).value_, bits);
-    }
-}
-
-impl UninitializedHeapNumber {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
-        HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).uninitialized_heap_number_map());
-        UnalignedDoubleMember::ctor(&raw mut (*this).value_, 0.0);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapNumber {
     pub base: PrimitiveHeapObject,
-    pub value_: UnalignedDoubleMember,
+    pub value: UnalignedDoubleMember,
 }
 
 impl HeapNumber {
-    pub const kExponentMask: u32 = 0x7ff00000;
+    pub const EXPONENT_MASK: u32 = 0x7ff00000;
 
-    pub const kMantissaBits: i32 = 52;
+    pub const MANTISSA_BITS: i32 = 52;
 
-    pub const kExponentBias: i32 = 1023;
+    pub const EXPONENT_BIAS: i32 = 1023;
 
-    pub const kExponentShift: i32 = 20;
+    pub const EXPONENT_SHIFT: i32 = 20;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedHeapNumber {
     pub base: HeapObject,
-    pub value_: UnalignedDoubleMember,
+    pub value: UnalignedDoubleMember,
 }
 
 impl UninitializedHeapNumber {
     #[inline]
     pub unsafe fn set_value_as_bits(this: *mut Self, bits: usize) {
-        UnalignedDoubleMember::set_value(
-            &raw mut (*this).value_,
-            base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const bits),
+        UnalignedDoubleMember::set_value(&raw mut (*this).value, bit_cast::<usize, f64>(&raw const bits));
+    }
+}
+
+impl HeapNumber {
+    // Include the non-inl header before the rest of the headers.
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, value: f64) {
+        PrimitiveHeapObject::construct(
+            this as *mut PrimitiveHeapObject,
+            AllocationWitness::roots(witness).heap_number_map(),
         );
+        UnalignedDoubleMember::construct_from_f64(&raw mut (*this).value, value);
+    }
+
+    #[inline]
+    pub unsafe fn construct_float64(this: *mut Self, witness: *const AllocationWitness, value: Float64) {
+        PrimitiveHeapObject::construct(
+            this as *mut PrimitiveHeapObject,
+            AllocationWitness::roots(witness).heap_number_map(),
+        );
+        UnalignedDoubleMember::construct(&raw mut (*this).value, value);
+    }
+
+    #[inline]
+    pub unsafe fn value(this: *const Self) -> f64 { UnalignedDoubleMember::value(&raw const (*this).value) }
+
+    #[inline]
+    pub unsafe fn set_value(this: *mut Self, value: f64) {
+        UnalignedDoubleMember::set_value(&raw mut (*this).value, value);
+    }
+
+    #[inline]
+    pub unsafe fn value_as_bits(this: *const Self) -> usize {
+        UnalignedDoubleMember::value_as_bits(&raw const (*this).value)
+    }
+
+    #[inline]
+    pub unsafe fn set_value_as_bits(this: *mut Self, bits: usize) {
+        UnalignedDoubleMember::set_value_as_bits(&raw mut (*this).value, bits);
+    }
+}
+
+impl UninitializedHeapNumber {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
+        HeapObject::construct(
+            this as *mut HeapObject,
+            AllocationWitness::roots(witness).uninitialized_heap_number_map(),
+        );
+        UnalignedDoubleMember::construct_from_f64(&raw mut (*this).value, 0.0);
     }
 }

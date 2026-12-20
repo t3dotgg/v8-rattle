@@ -4,43 +4,44 @@
 //
 // From src/libplatform/tracing/trace-config.cc
 
+use crate::copies::lib::istream::{basic_istream, getline_with_dlm};
 use crate::include::libplatform::v8_tracing::TraceConfig;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::ios::{ios, ios_base};
-use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8_i8, istream};
-use crate::lib::sstream::stringstream;
-use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
+use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::memory::allocator;
+use crate::lib::sstream::basic_stringstream;
+use crate::lib::string::{basic_string, eq};
+use crate::lib::vector::VectorStringAllocator;
 
 impl TraceConfig {
-    pub unsafe fn CreateDefaultTraceConfig() -> *mut Self {
+    pub unsafe fn create_default_trace_config() -> *mut Self {
         let trace_config = rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new());
         {
-            rt::temp!(t_2, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_2.p(), c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-            vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*trace_config).included_categories_, t_2.live());
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
+            VectorStringAllocator::push_back_move_string_basic_string(
+                &raw mut (*trace_config).included_categories,
+                t.live(),
+            );
         }
         trace_config
     }
 
-    pub unsafe fn IsCategoryGroupEnabled(this: *const Self, category_group: *const i8) -> bool {
-        rt::local!(category_stream, stringstream);
+    pub unsafe fn is_category_group_enabled(this: *const Self, category_group: *const i8) -> bool {
+        rt::local!(category_stream, basic_stringstream);
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_1.p(), category_group, rt::zeroed!(allocator<i8>));
-            stringstream::__Cr_ctor_string_ref_u32_119fb(category_stream, t_1.live(), ios_base::out | ios_base::in_);
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), category_group, rt::zeroed!(allocator<i8>));
+            basic_stringstream::construct_with_s_move(category_stream, t.live(), ios_base::OUT | ios_base::IN);
         }
         let _category_stream = rt::guard(category_stream);
-        while ios::good(rt::virtual_base_const::<stringstream, ios>(category_stream, -3)) {
-            rt::local!(category, basic_string<i8>);
-            <basic_string<i8>>::ctor(category);
-            let _category = rt::guard(category);
-            getline_i8_char_traits_i8_allocator_i8_i8(category_stream as *mut istream, category, b',' as i8);
+        while basic_ios::good(rt::virtual_base_const::<basic_stringstream, basic_ios>(category_stream, -3)) {
+            rt::object!(basic_string<i8>, category = <basic_string<i8>>::construct());
+            getline_with_dlm(category_stream as *mut basic_istream, category, b',' as i8);
             for included_category in rt::each(
-                vector_string::begin_const(&raw const (*this).included_categories_).__i_,
-                vector_string::end_const(&raw const (*this).included_categories_).__i_,
+                VectorStringAllocator::begin_const(&raw const (*this).included_categories).__i,
+                VectorStringAllocator::end_const(&raw const (*this).included_categories).__i,
             ) {
-                if op_eq_i8_char_traits_i8_allocator_i8_string_ref(category, included_category) {
+                if eq(category, included_category) {
                     return true;
                 }
             }
@@ -48,11 +49,11 @@ impl TraceConfig {
         false
     }
 
-    pub unsafe fn AddIncludedCategory(this: *mut Self, included_category: *const i8) {
+    pub unsafe fn add_included_category(this: *mut Self, included_category: *const i8) {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_1.p(), included_category, rt::zeroed!(allocator<i8>));
-            vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*this).included_categories_, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), included_category, rt::zeroed!(allocator<i8>));
+            VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*this).included_categories, t.live());
         }
     }
 }

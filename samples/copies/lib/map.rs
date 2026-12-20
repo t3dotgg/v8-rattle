@@ -9,23 +9,33 @@
 //
 // From third_party/libc++/src/include/map
 
-use crate::lib::__tree::{__tree_2d39, __tree_iterator_af2b};
-use crate::lib::__utility::piecewise_construct::piecewise_construct_;
-use crate::lib::map::map_string_string;
+use crate::lib::map::MapStringBasicStringString;
+use crate::lib::memory::UniquePtrStringValueTypeTreeNodeStringBasicString;
 use crate::lib::string::basic_string;
-use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, forward_as_tuple};
+use crate::lib::tree::{TreeIteratorStringBasicStringConst, TreeStringBasicStringString, __tree_node};
+use crate::lib::tuple::{forward_as_tuple_10, forward_as_tuple_2, tuple_5};
+use crate::lib::utility::{
+    PIECEWISE_CONSTRUCT_STATIC, PairStringBasicStringConstStringBasicStringConst, piecewise_construct_t,
+};
+use crate::opaque::ValueTypeStringBasicStringConst;
 
-impl map_string_string {
-    pub unsafe fn __Cr_op_index_string_ref_b441d(
-        this: *mut Self,
-        __k: *const basic_string<i8>,
-    ) -> *mut basic_string<i8> {
-        &raw mut (*__tree_iterator_af2b::__Cr_op_arrow_const_e5f95(
-            &__tree_2d39::__emplace_unique_4bf6(
-                &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
-                &mut forward_as_tuple(),
+impl MapStringBasicStringString {
+    pub unsafe fn index_string_basic_string(this: *mut Self, __k: *const basic_string<i8>) -> *mut basic_string<i8> {
+        &raw mut (*TreeIteratorStringBasicStringConst::arrow(
+            &TreeStringBasicStringString::__emplace_unique_piecewise_construct_t_tuple_3::<
+                *const piecewise_construct_t,
+                *const basic_string<i8>,
+                *mut tuple_5,
+                __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
+                tuple_5,
+                (),
+                (),
+                UniquePtrStringValueTypeTreeNodeStringBasicString,
+            >(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_10::<*const basic_string<i8>>(__k),
+                &mut forward_as_tuple_2(),
             )
             .first,
         ))

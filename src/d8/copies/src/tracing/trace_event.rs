@@ -4,10 +4,10 @@
 //
 // From src/tracing/trace-event.h
 
-use crate::src::tracing::trace_event::{AddTraceEventWithTimestampImpl, SetTraceValue};
+use crate::src::tracing::trace_event::{add_trace_event_with_timestamp_impl, set_trace_value};
 
 #[inline(always)]
-pub unsafe fn AddTraceEventWithTimestamp_f64_ref(
+pub unsafe fn add_trace_event_with_timestamp(
     phase: i8,
     category_group_enabled: *const u8,
     name: *const i8,
@@ -22,8 +22,8 @@ pub unsafe fn AddTraceEventWithTimestamp_f64_ref(
     let num_args: i32 = 1;
     let mut arg_type: u8 = 0;
     let mut arg_value: usize = 0;
-    SetTraceValue(arg1_val, &raw mut arg_type, &raw mut arg_value);
-    AddTraceEventWithTimestampImpl(
+    set_trace_value(arg1_val, &raw mut arg_type, &raw mut arg_value);
+    add_trace_event_with_timestamp_impl(
         phase,
         category_group_enabled,
         name,

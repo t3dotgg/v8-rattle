@@ -4,43 +4,54 @@
 //
 // From src/heap/cppgc-internal/globals.h
 
-pub const kKB: usize = 1024;
+pub const KB: usize = 1024;
 
-pub const kMB: usize = kKB * 1024;
+pub const MB: usize = KB * 1024;
 
-/// AccessMode used for choosing between atomic and non-atomic accesses.
-pub type AccessMode = u8;
-pub mod access_mode {
-    pub const kNonAtomic: u8 = 0;
-    pub const kAtomic: u8 = 1;
+impl AccessMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn access_mode(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AccessMode {
+    NonAtomic,
+    Atomic,
 }
 
 // See 6.7.6 (http://eel.is/c++draft/basic.align) for alignment restrictions. We
 // do not fully support all alignment restrictions (following
-// alignof(std​::​max_­align_­t)) but limit to alignof(double).
+// alignof(std​::​max­align­t)) but limit to alignof(double).
 //
 // This means that any scalar type with stricter alignment requirements (in
 // practice: long double) cannot be used unrestricted in garbage-collected
 // objects.
 
-pub const kAllocationGranularity: usize = 8;
+pub const ALLOCATION_GRANULARITY: usize = 8;
 
-pub const kAllocationMask: usize = kAllocationGranularity - 1;
+pub const ALLOCATION_MASK: usize = ALLOCATION_GRANULARITY - 1;
 
-pub const kPageSizeLog2: usize = 17;
+pub const PAGE_SIZE_LOG2: usize = 17;
 
-pub static kPageSizeLog2_: rt::Const<usize> = rt::Const::new(kPageSizeLog2);
+pub static PAGE_SIZE_LOG2_STATIC: rt::Const<usize> = rt::Const::new(PAGE_SIZE_LOG2);
 
-pub const kPageSize: usize = (1i32 << kPageSizeLog2) as usize;
+pub const PAGE_SIZE: usize = (1i32 << PAGE_SIZE_LOG2) as usize;
 
-pub static kPageSize_: rt::Const<usize> = rt::Const::new(kPageSize);
+pub static PAGE_SIZE_STATIC: rt::Const<usize> = rt::Const::new(PAGE_SIZE);
 
-pub const kPageOffsetMask: usize = kPageSize - 1;
+pub const PAGE_OFFSET_MASK: usize = PAGE_SIZE - 1;
 
-pub const kPageBaseMask: usize = !kPageOffsetMask;
+pub const PAGE_BASE_MASK: usize = !PAGE_OFFSET_MASK;
 
-pub const kLargeObjectSizeThreshold: usize = kPageSize / 2;
+pub const LARGE_OBJECT_SIZE_THRESHOLD: usize = PAGE_SIZE / 2;
 
-pub const kFreeListGCInfoIndex: u16 = 0;
+pub const FREE_LIST_GC_INFO_INDEX: u16 = 0;
 
-pub const kFreeListEntrySize: usize = 2 * size_of::<usize>();
+pub const FREE_LIST_ENTRY_SIZE: usize = 2 * size_of::<usize>();

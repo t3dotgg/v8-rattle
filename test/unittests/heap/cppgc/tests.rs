@@ -5,250 +5,87 @@
 // From test/unittests/heap/cppgc/tests.cc, test/unittests/heap/cppgc/tests.h
 
 use crate::imports::strncmp;
-use crate::include::cppgc::common::embedder_stack_state;
+use crate::include::v8_initialization;
+use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::default_platform::DefaultPlatform;
-use crate::include::cppgc::heap::{Heap, Heap_HeapOptions, heap_marking_type, heap_sweeping_type};
+use crate::include::cppgc::heap::{Heap, HeapMarkingType, HeapOptions, HeapSweepingType};
 use crate::include::cppgc::heap_consistency::NoGarbageCollectionScope;
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::include::cppgc::platform::Platform;
-use crate::include::v8_platform::{TracingController, TracingController_TraceStateObserver, TracingController_vtable};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Heap_f7447, __Cr_unique_ptr_TracingController_f7ec3, make_unique_T_712,
-    unique_ptr_ConvertableToTraceFormat, unique_ptr_MarkerBase,
+use crate::include::v8_platform::{TraceStateObserver, TracingController, TracingControllerVtable};
+use crate::lib::memory::{
+    UniquePtrConvertableToTraceFormat, UniquePtrDelegatingTracingController, UniquePtrHeap, UniquePtrMarkerBase,
+    UniquePtrTracingController, allocator, make_shared, make_unique, shared_ptr,
 };
 use crate::lib::string::basic_string;
+use crate::src::heap::cppgc_internal::heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
-use crate::src::heap::cppgc_internal::heap_config::{
-    GCConfig, collection_type, free_memory_handling, marking_config_is_forced_gc,
-};
+use crate::src::heap::cppgc_internal::heap_config::{CollectionType, FreeMemoryHandling, GCConfig, IsForcedGC};
 use crate::src::heap::cppgc_internal::object_allocator::{AllocationHandle, ObjectAllocator};
 use crate::src::init::v8::V8;
-use crate::test_::unittests::copies::lib::__memory::shared_ptr::make_shared_TestPlatform_8e3f;
 use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest,
 };
-
-pub static TestWithPlatform_platform_: rt::Global<shared_ptr<TestPlatform>> = rt::Global::zeroed();
-
-pub unsafe fn start_TestWithPlatform_platform_() {
-    rt::at_exit!(TestWithPlatform_platform_.p());
-}
-
-impl TestWithPlatform {
-    pub unsafe fn SetUpTestSuite() {
-        <shared_ptr<TestPlatform>>::__Cr_op_assign_T_9eac1(
-            TestWithPlatform_platform_.p(),
-            &mut rt::scoped(make_shared_TestPlatform_8e3f(
-                &mut rt::scoped(make_unique_T_712::<DelegatingTracingController>(DelegatingTracingController::new())).0,
-            ))
-            .0,
-        );
-        // For non-standalone builds, we need to initialize V8's platform so that it
-        // can be looked-up by trace-event.h.
-        V8::InitializePlatformForTesting(DefaultPlatform::GetV8Platform(
-            (*TestWithPlatform_platform_.p()).op_arrow() as *const DefaultPlatform
-        ));
-        crate::include::v8_initialization::V8::Initialize();
-    }
-
-    pub unsafe fn TearDownTestSuite() {
-        crate::include::v8_initialization::V8::Dispose();
-        crate::include::v8_initialization::V8::DisposePlatform();
-        <shared_ptr<TestPlatform>>::reset(TestWithPlatform_platform_.p());
-    }
-}
-
-impl TestWithHeap {
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
-        (*this).base.base.vptr = &raw const TestWithHeap_VTABLE.0.0.slots as *const rt::Table;
-        (*this).heap_ = {
-            rt::temp!(t_1, Heap_HeapOptions);
-            Heap::Create(<shared_ptr<Platform>>::new_TestPlatform_0(*TestWithPlatform_platform_.p()), {
-                Heap_HeapOptions::Default_(t_1.p());
-                t_1.live()
-            })
-        };
-        (*this).allocation_handle_ = Heap::GetAllocationHandle((*this).heap_.op_arrow());
-    }
-
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const TestWithHeap_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_unique_ptr_Heap_f7447::__Cr_dtor_76a6f(&raw mut (*this).heap_);
-        TestWithPlatform::dtor(this as *mut TestWithPlatform);
-    }
-
-    pub unsafe fn ResetLinearAllocationBuffers(this: *mut Self) {
-        ObjectAllocator::ResetLinearAllocationBuffers(HeapBase::object_allocator(
-            crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(Self::GetHeap(this))
-                as *mut HeapBase,
-        ));
-    }
-}
-
-impl TestSupportingAllocationOnly {
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeap::ctor(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const TestSupportingAllocationOnly_VTABLE.0.0.slots as *const rt::Table;
-        NoGarbageCollectionScope::ctor(
-            &raw mut (*this).no_gc_scope_,
-            Heap::GetHeapHandle(TestWithHeap::GetHeap(this as *const TestWithHeap)),
-        );
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DelegatingTracingController {
     pub base: TracingController,
-    pub tracing_controller_: __Cr_unique_ptr_TracingController_f7ec3,
+    pub tracing_controller: UniquePtrTracingController,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DelegatingTracingController_vtable {
-    pub destroy: unsafe fn(*mut DelegatingTracingController),
-    pub delete: unsafe fn(*mut DelegatingTracingController),
-    pub GetCategoryGroupEnabled: unsafe fn(*mut DelegatingTracingController, *const i8) -> *const u8,
-    pub AddTraceEvent: unsafe fn(
-        *mut DelegatingTracingController,
-        i8,
-        *const u8,
-        *const i8,
-        *const i8,
-        usize,
-        usize,
-        i32,
-        *mut *const i8,
-        *const u8,
-        *const usize,
-        *mut unique_ptr_ConvertableToTraceFormat,
-        u32,
-    ) -> usize,
-    pub AddTraceEventWithTimestamp: unsafe fn(
-        *mut DelegatingTracingController,
-        i8,
-        *const u8,
-        *const i8,
-        *const i8,
-        usize,
-        usize,
-        i32,
-        *mut *const i8,
-        *const u8,
-        *const usize,
-        *mut unique_ptr_ConvertableToTraceFormat,
-        u32,
-        isize,
-    ) -> usize,
-    pub UpdateTraceEventDuration: unsafe fn(*mut DelegatingTracingController, *const u8, *const i8, usize),
-    pub AddTraceStateObserver: unsafe fn(*mut DelegatingTracingController, *mut TracingController_TraceStateObserver),
-    pub RemoveTraceStateObserver:
-        unsafe fn(*mut DelegatingTracingController, *mut TracingController_TraceStateObserver),
-}
-
-pub static DelegatingTracingController_VTABLE: rt::Const<(rt::VTable<DelegatingTracingController_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: DelegatingTracingController_vtable {
-            destroy: DelegatingTracingController::dtor,
-            delete: |p0| unsafe {
-                DelegatingTracingController::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            GetCategoryGroupEnabled: DelegatingTracingController::GetCategoryGroupEnabled,
-            AddTraceEvent: DelegatingTracingController::AddTraceEvent,
-            AddTraceEventWithTimestamp: |p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13| unsafe {
-                TracingController::AddTraceEventWithTimestamp(
-                    p0 as *mut TracingController,
-                    p1,
-                    p2,
-                    p3,
-                    p4,
-                    p5,
-                    p6,
-                    p7,
-                    p8,
-                    p9,
-                    p10,
-                    p11,
-                    p12,
-                    p13,
-                )
-            },
-            UpdateTraceEventDuration: |p0, p1, p2, p3| unsafe {
-                TracingController::UpdateTraceEventDuration(p0 as *mut TracingController, p1, p2, p3)
-            },
-            AddTraceStateObserver: |p0, p1| unsafe {
-                TracingController::AddTraceStateObserver(p0 as *mut TracingController, p1)
-            },
-            RemoveTraceStateObserver: |p0, p1| unsafe {
-                TracingController::RemoveTraceStateObserver(p0 as *mut TracingController, p1)
-            },
-        },
-    },));
 
 impl DelegatingTracingController {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: TracingController::new(),
-            tracing_controller_: make_unique_T_712::<TracingController>(TracingController::new()),
+            tracing_controller: make_unique::<TracingController>(TracingController::new()),
         };
-        this.base.vptr = &raw const DelegatingTracingController_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const DELEGATING_TRACING_CONTROLLER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const DelegatingTracingController_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_unique_ptr_TracingController_f7ec3::__Cr_dtor_d35c7(&raw mut (*this).tracing_controller_);
-        TracingController::dtor(this as *mut TracingController);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const DELEGATING_TRACING_CONTROLLER_VTABLE.0.0.slots as *const rt::Table;
+        UniquePtrTracingController::destroy::<(), (), ()>(&raw mut (*this).tracing_controller);
+        TracingController::destroy(this as *mut TracingController);
     }
 
     #[inline]
-    pub unsafe fn GetCategoryGroupEnabled(this: *mut Self, name: *const i8) -> *const u8 {
-        if DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag_guard.begin() {
-            <basic_string<i8>>::ctor_0(
-                DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag.start(),
+    pub unsafe fn get_category_group_enabled(this: *mut Self, name: *const i8) -> *const u8 {
+        if DISABLED_BY_DEFAULT_TAG_GUARD.begin() {
+            <basic_string<i8>>::construct_with_s(
+                DISABLED_BY_DEFAULT_TAG.start(),
                 c"disabled-by-default-".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
-            DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag_guard.end();
+            DISABLED_BY_DEFAULT_TAG_GUARD.end();
         }
         if strncmp(
             name,
-            <basic_string<i8>>::__Cr_c_str_const_e0295(
-                DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag.p(),
-            ),
-            <basic_string<i8>>::__Cr_length_const_f9999(
-                DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag.p(),
-            ),
+            <basic_string<i8>>::c_str(DISABLED_BY_DEFAULT_TAG.p()),
+            <basic_string<i8>>::length(DISABLED_BY_DEFAULT_TAG.p()),
         ) == 0
         {
-            return DelegatingTracingController_GetCategoryGroupEnabled_no.p();
+            return GET_CATEGORY_GROUP_ENABLED_NO.p();
         }
-        DelegatingTracingController_GetCategoryGroupEnabled_yes.p()
+        GET_CATEGORY_GROUP_ENABLED_YES.p()
     }
 }
 
-pub static DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag: rt::Late<basic_string<i8>> =
-    rt::Late::zeroed();
+pub static DISABLED_BY_DEFAULT_TAG: rt::Late<basic_string<i8>> = rt::Late::zeroed();
 
-pub static DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag_guard: rt::StaticGuard =
-    rt::StaticGuard::new();
+pub static DISABLED_BY_DEFAULT_TAG_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static DelegatingTracingController_GetCategoryGroupEnabled_yes: rt::Global<u8> = rt::Global::new(1);
+pub static GET_CATEGORY_GROUP_ENABLED_YES: rt::Global<u8> = rt::Global::new(1);
 
-pub static DelegatingTracingController_GetCategoryGroupEnabled_no: rt::Global<u8> = rt::Global::new(0);
+pub static GET_CATEGORY_GROUP_ENABLED_NO: rt::Global<u8> = rt::Global::new(0);
 
 impl DelegatingTracingController {
     #[inline]
-    pub unsafe fn AddTraceEvent(
+    pub unsafe fn add_trace_event(
         this: *mut Self,
         phase: i8,
         category_enabled_flag: *const u8,
@@ -260,12 +97,12 @@ impl DelegatingTracingController {
         arg_names: *mut *const i8,
         arg_types: *const u8,
         arg_values: *const usize,
-        arg_convertables: *mut unique_ptr_ConvertableToTraceFormat,
+        arg_convertables: *mut UniquePtrConvertableToTraceFormat,
         flags: u32,
     ) -> usize {
-        let this_1 = (*this).tracing_controller_.op_arrow();
-        ((**(this_1 as *const *const TracingController_vtable)).AddTraceEvent)(
-            this_1,
+        let object = (*this).tracing_controller.arrow();
+        ((**(object as *const *const TracingControllerVtable)).add_trace_event)(
+            object,
             phase,
             category_enabled_flag,
             name,
@@ -284,145 +121,227 @@ impl DelegatingTracingController {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct DelegatingTracingControllerVtable {
+    pub destroy: unsafe fn(*mut DelegatingTracingController),
+    pub delete: unsafe fn(*mut DelegatingTracingController),
+    pub get_category_group_enabled: unsafe fn(*mut DelegatingTracingController, *const i8) -> *const u8,
+    pub add_trace_event: unsafe fn(
+        *mut DelegatingTracingController,
+        i8,
+        *const u8,
+        *const i8,
+        *const i8,
+        usize,
+        usize,
+        i32,
+        *mut *const i8,
+        *const u8,
+        *const usize,
+        *mut UniquePtrConvertableToTraceFormat,
+        u32,
+    ) -> usize,
+    pub add_trace_event_with_timestamp: unsafe fn(
+        *mut DelegatingTracingController,
+        i8,
+        *const u8,
+        *const i8,
+        *const i8,
+        usize,
+        usize,
+        i32,
+        *mut *const i8,
+        *const u8,
+        *const usize,
+        *mut UniquePtrConvertableToTraceFormat,
+        u32,
+        isize,
+    ) -> usize,
+    pub update_trace_event_duration: unsafe fn(*mut DelegatingTracingController, *const u8, *const i8, usize),
+    pub add_trace_state_observer: unsafe fn(*mut DelegatingTracingController, *mut TraceStateObserver),
+    pub remove_trace_state_observer: unsafe fn(*mut DelegatingTracingController, *mut TraceStateObserver),
+}
+
+pub static DELEGATING_TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<DelegatingTracingControllerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DelegatingTracingControllerVtable {
+            destroy: DelegatingTracingController::destroy,
+            delete: |p0| unsafe {
+                DelegatingTracingController::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            get_category_group_enabled: DelegatingTracingController::get_category_group_enabled,
+            add_trace_event: DelegatingTracingController::add_trace_event,
+            add_trace_event_with_timestamp: |p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13| unsafe {
+                TracingController::add_trace_event_with_timestamp(
+                    p0 as *mut TracingController,
+                    p1,
+                    p2,
+                    p3,
+                    p4,
+                    p5,
+                    p6,
+                    p7,
+                    p8,
+                    p9,
+                    p10,
+                    p11,
+                    p12,
+                    p13,
+                )
+            },
+            update_trace_event_duration: |p0, p1, p2, p3| unsafe {
+                TracingController::update_trace_event_duration(p0 as *mut TracingController, p1, p2, p3)
+            },
+            add_trace_state_observer: |p0, p1| unsafe {
+                TracingController::add_trace_state_observer(p0 as *mut TracingController, p1)
+            },
+            remove_trace_state_observer: |p0, p1| unsafe {
+                TracingController::remove_trace_state_observer(p0 as *mut TracingController, p1)
+            },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct TestWithPlatform {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestWithPlatform_vtable {
-    pub destroy: unsafe fn(*mut TestWithPlatform),
-    pub delete: unsafe fn(*mut TestWithPlatform),
-    pub SetUp: unsafe fn(*mut TestWithPlatform),
-    pub TearDown: unsafe fn(*mut TestWithPlatform),
-    pub TestBody: unsafe fn(*mut TestWithPlatform),
-    pub Setup: unsafe fn(*mut TestWithPlatform) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TestWithPlatform_VTABLE: rt::Const<(rt::VTable<TestWithPlatform_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestWithPlatform_vtable {
-        destroy: TestWithPlatform::dtor,
-        delete: |p0| unsafe {
-            TestWithPlatform::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
 impl TestWithPlatform {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TestWithPlatform_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TEST_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 
     #[inline]
-    pub unsafe fn GetPlatform(this: *const Self) -> *mut TestPlatform { (*TestWithPlatform_platform_.p()).op_deref() }
+    pub unsafe fn get_platform(this: *const Self) -> *mut TestPlatform { (*TEST_WITH_PLATFORM_PLATFORM.p()).deref() }
 
     #[inline]
-    pub unsafe fn GetPlatformHandle(this: *const Self) -> shared_ptr<TestPlatform> {
-        <shared_ptr<TestPlatform>>::__Cr_new_T_d58d3(*TestWithPlatform_platform_.p())
+    pub unsafe fn get_platform_handle(this: *const Self) -> shared_ptr<TestPlatform> {
+        <shared_ptr<TestPlatform>>::new_copy(*TEST_WITH_PLATFORM_PLATFORM.p())
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestWithPlatformVtable {
+    pub destroy: unsafe fn(*mut TestWithPlatform),
+    pub delete: unsafe fn(*mut TestWithPlatform),
+    pub set_up: unsafe fn(*mut TestWithPlatform),
+    pub tear_down: unsafe fn(*mut TestWithPlatform),
+    pub test_body: unsafe fn(*mut TestWithPlatform),
+    pub setup: unsafe fn(*mut TestWithPlatform) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TEST_WITH_PLATFORM_VTABLE: rt::Const<(rt::VTable<TestWithPlatformVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestWithPlatformVtable {
+        destroy: TestWithPlatform::destroy,
+        delete: |p0| unsafe {
+            TestWithPlatform::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestWithHeap {
     pub base: TestWithPlatform,
-    pub heap_: __Cr_unique_ptr_Heap_f7447,
-    pub allocation_handle_: *mut AllocationHandle,
+    pub heap: UniquePtrHeap,
+    pub allocation_handle: *mut AllocationHandle,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestWithHeap_vtable {
-    pub destroy: unsafe fn(*mut TestWithHeap),
-    pub delete: unsafe fn(*mut TestWithHeap),
-    pub SetUp: unsafe fn(*mut TestWithHeap),
-    pub TearDown: unsafe fn(*mut TestWithHeap),
-    pub TestBody: unsafe fn(*mut TestWithHeap),
-    pub Setup: unsafe fn(*mut TestWithHeap) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TestWithHeap_VTABLE: rt::Const<(rt::VTable<TestWithHeap_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestWithHeap_vtable {
-        destroy: TestWithHeap::dtor,
-        delete: |p0| unsafe {
-            TestWithHeap::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
 
 impl TestWithHeap {
     #[inline]
-    pub unsafe fn PreciseGC(this: *mut Self) {
-        Heap::ForceGarbageCollectionSlow(
-            (*this).heap_.op_arrow(),
-            TestInfo::name(UnitTest::current_test_info(UnitTest::GetInstance())),
+    pub unsafe fn precise_gc(this: *mut Self) {
+        Heap::force_garbage_collection_slow(
+            (*this).heap.arrow(),
+            TestInfo::name(UnitTest::current_test_info(UnitTest::get_instance())),
             c"Testing".as_ptr(),
-            embedder_stack_state::kNoHeapPointers,
+            EmbedderStackState::NoHeapPointers,
         );
     }
 
     #[inline]
-    pub unsafe fn ConservativeGC(this: *mut Self) {
-        Heap::ForceGarbageCollectionSlow(
-            (*this).heap_.op_arrow(),
-            TestInfo::name(UnitTest::current_test_info(UnitTest::GetInstance())),
+    pub unsafe fn conservative_gc(this: *mut Self) {
+        Heap::force_garbage_collection_slow(
+            (*this).heap.arrow(),
+            TestInfo::name(UnitTest::current_test_info(UnitTest::get_instance())),
             c"Testing".as_ptr(),
-            embedder_stack_state::kMayContainHeapPointers,
+            EmbedderStackState::MayContainHeapPointers,
         );
     }
 
     /// GC that also discards unused memory and thus changes the resident size
     /// size of the heap and corresponding pages.
     #[inline]
-    pub unsafe fn ConservativeMemoryDiscardingGC(this: *mut Self) {
-        crate::src::heap::cppgc_internal::heap::Heap::CollectGarbage(
-            crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(Self::GetHeap(this)),
+    pub unsafe fn conservative_memory_discarding_gc(this: *mut Self) {
+        heap::Heap::collect_garbage(
+            heap::Heap::from(Self::get_heap(this)),
             GCConfig {
-                collection_type: collection_type::kMajor,
-                stack_state: embedder_stack_state::kMayContainHeapPointers,
-                marking_type: heap_marking_type::kAtomic,
-                sweeping_type: heap_sweeping_type::kAtomic,
-                free_memory_handling: free_memory_handling::kReleaseMemory,
-                is_forced_gc: marking_config_is_forced_gc::kNotForced,
+                collection_type: CollectionType::Major,
+                stack_state: EmbedderStackState::MayContainHeapPointers,
+                marking_type: HeapMarkingType::Atomic,
+                sweeping_type: HeapSweepingType::Atomic,
+                free_memory_handling: FreeMemoryHandling::ReleaseMemory,
+                is_forced_gc: IsForcedGC::NotForced,
             },
         );
     }
 
     #[inline]
-    pub unsafe fn GetHeap(this: *const Self) -> *mut Heap { (*this).heap_.get() }
+    pub unsafe fn get_heap(this: *const Self) -> *mut Heap { (*this).heap.get() }
 
     #[inline]
-    pub unsafe fn GetAllocationHandle(this: *const Self) -> *mut AllocationHandle { (*this).allocation_handle_ }
+    pub unsafe fn get_allocation_handle(this: *const Self) -> *mut AllocationHandle { (*this).allocation_handle }
 
     #[inline]
-    pub unsafe fn GetHeapHandle(this: *const Self) -> *mut HeapHandle { Heap::GetHeapHandle(Self::GetHeap(this)) }
+    pub unsafe fn get_heap_handle(this: *const Self) -> *mut HeapHandle { Heap::get_heap_handle(Self::get_heap(this)) }
 
     #[inline]
-    pub unsafe fn GetMarkerRef(this: *mut Self) -> *mut unique_ptr_MarkerBase {
-        HeapBase::GetMarkerRefForTesting(crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(
-            Self::GetHeap(this),
-        ) as *mut HeapBase)
+    pub unsafe fn get_marker_ref(this: *mut Self) -> *mut UniquePtrMarkerBase {
+        HeapBase::get_marker_ref_for_testing(heap::Heap::from(Self::get_heap(this)) as *mut HeapBase)
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestWithHeapVtable {
+    pub destroy: unsafe fn(*mut TestWithHeap),
+    pub delete: unsafe fn(*mut TestWithHeap),
+    pub set_up: unsafe fn(*mut TestWithHeap),
+    pub tear_down: unsafe fn(*mut TestWithHeap),
+    pub test_body: unsafe fn(*mut TestWithHeap),
+    pub setup: unsafe fn(*mut TestWithHeap) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TEST_WITH_HEAP_VTABLE: rt::Const<(rt::VTable<TestWithHeapVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestWithHeapVtable {
+        destroy: TestWithHeap::destroy,
+        delete: |p0| unsafe {
+            TestWithHeap::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 /// Restrictive test fixture that supports allocation but will make sure no
 /// garbage collection is triggered. This is useful for writing idiomatic
@@ -432,42 +351,116 @@ impl TestWithHeap {
 #[derive(Clone, Copy)]
 pub struct TestSupportingAllocationOnly {
     pub base: TestWithHeap,
-    pub no_gc_scope_: NoGarbageCollectionScope,
+    pub no_gc_scope: NoGarbageCollectionScope,
+}
+
+impl TestSupportingAllocationOnly {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            &raw const TEST_SUPPORTING_ALLOCATION_ONLY_VTABLE.0.0.slots as *const rt::Table;
+        NoGarbageCollectionScope::destroy(&raw mut (*this).no_gc_scope);
+        TestWithHeap::destroy(this as *mut TestWithHeap);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestSupportingAllocationOnly_vtable {
+pub struct TestSupportingAllocationOnlyVtable {
     pub destroy: unsafe fn(*mut TestSupportingAllocationOnly),
     pub delete: unsafe fn(*mut TestSupportingAllocationOnly),
-    pub SetUp: unsafe fn(*mut TestSupportingAllocationOnly),
-    pub TearDown: unsafe fn(*mut TestSupportingAllocationOnly),
-    pub TestBody: unsafe fn(*mut TestSupportingAllocationOnly),
-    pub Setup: unsafe fn(*mut TestSupportingAllocationOnly) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub set_up: unsafe fn(*mut TestSupportingAllocationOnly),
+    pub tear_down: unsafe fn(*mut TestSupportingAllocationOnly),
+    pub test_body: unsafe fn(*mut TestSupportingAllocationOnly),
+    pub setup: unsafe fn(*mut TestSupportingAllocationOnly) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static TestSupportingAllocationOnly_VTABLE: rt::Const<(rt::VTable<TestSupportingAllocationOnly_vtable>,)> =
+pub static TEST_SUPPORTING_ALLOCATION_ONLY_VTABLE: rt::Const<(rt::VTable<TestSupportingAllocationOnlyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TestSupportingAllocationOnly_vtable {
-            destroy: TestSupportingAllocationOnly::dtor,
+        slots: TestSupportingAllocationOnlyVtable {
+            destroy: TestSupportingAllocationOnly::destroy,
             delete: |p0| unsafe {
-                TestSupportingAllocationOnly::dtor(p0);
+                TestSupportingAllocationOnly::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
+pub static TEST_WITH_PLATFORM_PLATFORM: rt::Global<shared_ptr<TestPlatform>> = rt::Global::zeroed();
+
+pub unsafe fn start_test_with_platform_platform() {
+    rt::at_exit!(TEST_WITH_PLATFORM_PLATFORM.p());
+}
+
+impl TestWithPlatform {
+    pub unsafe fn set_up_test_suite() {
+        <shared_ptr<TestPlatform>>::assign_move(
+            TEST_WITH_PLATFORM_PLATFORM.p(),
+            &mut rt::scoped(make_shared::<
+                *mut UniquePtrDelegatingTracingController,
+                TestPlatform,
+                UniquePtrDelegatingTracingController,
+            >(
+                &mut rt::scoped(make_unique::<DelegatingTracingController>(DelegatingTracingController::new())).0,
+            ))
+            .0,
+        );
+        // For non-standalone builds, we need to initialize V8's platform so that it
+        // can be looked-up by trace-event.h.
+        V8::initialize_platform_for_testing(DefaultPlatform::get_v8_platform(
+            (*TEST_WITH_PLATFORM_PLATFORM.p()).arrow() as *const DefaultPlatform,
+        ));
+        v8_initialization::V8::initialize();
+    }
+
+    pub unsafe fn tear_down_test_suite() {
+        v8_initialization::V8::dispose();
+        v8_initialization::V8::dispose_platform();
+        <shared_ptr<TestPlatform>>::reset(TEST_WITH_PLATFORM_PLATFORM.p());
+    }
+}
+
+impl TestWithHeap {
+    pub unsafe fn construct(this: *mut Self) {
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = &raw const TEST_WITH_HEAP_VTABLE.0.0.slots as *const rt::Table;
+        (*this).heap = {
+            rt::temp!(t, HeapOptions);
+            Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
+                HeapOptions::default(t.p());
+                t.live()
+            })
+        };
+        (*this).allocation_handle = Heap::get_allocation_handle((*this).heap.arrow());
+    }
+
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const TEST_WITH_HEAP_VTABLE.0.0.slots as *const rt::Table;
+        UniquePtrHeap::destroy::<(), (), ()>(&raw mut (*this).heap);
+        TestWithPlatform::destroy(this as *mut TestWithPlatform);
+    }
+
+    pub unsafe fn reset_linear_allocation_buffers(this: *mut Self) {
+        ObjectAllocator::reset_linear_allocation_buffers(HeapBase::object_allocator(heap::Heap::from(Self::get_heap(
+            this,
+        )) as *mut HeapBase));
+    }
+}
+
 impl TestSupportingAllocationOnly {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const TestSupportingAllocationOnly_VTABLE.0.0.slots as *const rt::Table;
-        NoGarbageCollectionScope::dtor(&raw mut (*this).no_gc_scope_);
-        TestWithHeap::dtor(this as *mut TestWithHeap);
+    pub unsafe fn construct(this: *mut Self) {
+        TestWithHeap::construct(this as *mut TestWithHeap);
+        *(this as *mut *const rt::Table) =
+            &raw const TEST_SUPPORTING_ALLOCATION_ONLY_VTABLE.0.0.slots as *const rt::Table;
+        NoGarbageCollectionScope::construct(
+            &raw mut (*this).no_gc_scope,
+            Heap::get_heap_handle(TestWithHeap::get_heap(this as *const TestWithHeap)),
+        );
     }
 }

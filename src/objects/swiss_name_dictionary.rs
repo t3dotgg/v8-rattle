@@ -4,39 +4,130 @@
 //
 // From src/objects/swiss-name-dictionary-inl.h, src/objects/swiss-name-dictionary.cc, src/objects/swiss-name-dictionary.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__bit::bit_ceil::bit_ceil_u32;
-use crate::lib::__vector::vector::{__Cr_vector_Entry_489b9, __Cr_vector_Entry_ee66f};
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
-use crate::src::common::globals::{allocation_type, kOneByteSize, kSwissNameDictionaryInitialCapacity, kTaggedSize};
+use crate::lib::bit::bit_ceil;
+use crate::lib::vector::{VectorRehashEntry, VectorRehashEntry_2};
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::globals::{AllocationType, ONE_BYTE_SIZE, SWISS_NAME_DICTIONARY_INITIAL_CAPACITY, TAGGED_SIZE};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{DirectHandle, Handle, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::heap_write_barrier::WriteBarrierModeScope;
 use crate::src::heap::local_factory::LocalFactory;
-use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
+use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::name::Name;
-use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER_SCOPE, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::property_array::PropertyArray;
-use crate::src::objects::property_details::{ENUMERABLE_STRINGS, ONLY_ENUMERABLE, PropertyDetails, property_cell_type};
-use crate::src::objects::slots::MemsetTagged_T;
+use crate::src::objects::property_details::{ENUMERABLE_STRINGS, ONLY_ENUMERABLE, PropertyCellType, PropertyDetails};
+use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::swiss_hash_table_helpers::{
-    BitMask, GroupSse2Impl, H1, H2, ProbeSequence_16, kDeleted, kEmpty, kSentinel, op_ne,
+    BitMask, DELETED, EMPTY, GroupSse2Impl, ProbeSequence, SENTINEL, h1, h2, ne,
 };
-use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
-use crate::src::utils::memcopy::MemCopy;
+use crate::src::roots::roots::{ReadOnlyRoots, get_read_only_roots};
+use crate::src::utils::memcopy::mem_copy;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SwissNameDictionary {
+    pub base: HeapObject,
+    pub hash: u32,
+    pub capacity: u32,
+    pub meta_table: TaggedMember<ByteArray>,
+    pub flexible_array_member_data: [TaggedMember<Object>; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IndexIterator {
+    pub used_capacity: u32,
+    pub enum_index: u32,
+    pub dict_bytes: [u8; 8],
+}
+
+impl IndexIterator {
+    /// This may be an empty handle, but only if the capacity of the table is
+    /// 0 and pointer compression is disabled.
+    #[inline(always)]
+    pub unsafe fn dict(&self) -> *mut DirectHandle<SwissNameDictionary> {
+        &raw const self.dict_bytes as *mut DirectHandle<SwissNameDictionary>
+    }
+}
+
+#[repr(C, align(4))]
+#[derive(Clone, Copy)]
+pub struct IndexIterable {
+    pub dict_bytes: [u8; 8],
+}
+
+impl IndexIterable {
+    /// This may be an empty handle, but only if the capacity of the table is
+    /// 0 and pointer compression is disabled.
+    #[inline(always)]
+    pub unsafe fn dict(&self) -> *mut DirectHandle<SwissNameDictionary> {
+        &raw const self.dict_bytes as *mut DirectHandle<SwissNameDictionary>
+    }
+}
 
 impl SwissNameDictionary {
+    /// Indicates that iterate_entries() returns entries ordered.
+    pub const IS_ORDERED_DICTIONARY_TYPE: bool = true;
+
+    /// Only used in CSA/Torque, where indices are actual integers. In C++,
+    /// InternalIndex::not_found() is always used instead.
+    pub const NOT_FOUND_SENTINEL: i32 = -1;
+
+    pub const GROUP_WIDTH: u32 = GroupSse2Impl::WIDTH as u32;
+
+    pub const USE_SIMD: bool = Self::GROUP_WIDTH == 16;
+
+    /// Note that 0 is also a valid capacity. Changing this value to a smaller one
+    /// may make some padding necessary in the data layout.
+    pub const INITIAL_CAPACITY: u32 = SWISS_NAME_DICTIONARY_INITIAL_CAPACITY;
+
+    /// Defines how many TAGGED_SIZE sized values are associcated which each entry
+    /// in the data table.
+    pub const DATA_TABLE_ENTRY_COUNT: u32 = 2;
+
+    pub const DATA_TABLE_KEY_ENTRY_INDEX: u32 = 0;
+
+    pub const DATA_TABLE_VALUE_ENTRY_INDEX: u32 = Self::DATA_TABLE_KEY_ENTRY_INDEX + 1;
+
+    /// Field indices describing the layout of the meta table: A field index of i
+    /// means that the corresponding meta table entry resides at an offset of {i *
+    /// sizeof(uintX_t)} bytes from the beginning of the meta table. Here, the X in
+    /// uintX_t can be 8, 16, or 32, and depends on the capacity of the overall
+    /// SwissNameDictionary. See the section "Meta table" in the comment at the
+    /// beginning of the SwissNameDictionary class in this file.
+    pub const META_TABLE_ELEMENT_COUNT_FIELD_INDEX: u32 = 0;
+
+    pub const META_TABLE_DELETED_ELEMENT_COUNT_FIELD_INDEX: u32 = 1;
+
+    /// Field index of the first entry of the enumeration table (which is part of
+    /// the meta table).
+    pub const META_TABLE_ENUMERATION_DATA_START_INDEX: u32 = 2;
+
+    /// The maximum capacity of any SwissNameDictionary whose meta table can use 1
+    /// byte per entry.
+    pub const MAX1_BYTE_META_TABLE_CAPACITY: u32 = 1 << 8;
+
+    /// The maximum capacity of any SwissNameDictionary whose meta table can use 2
+    /// bytes per entry.
+    pub const MAX2_BYTE_META_TABLE_CAPACITY: u32 = 1 << 16;
+
+    #[inline]
+    pub unsafe fn data_table(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
+        &raw mut (*this).flexible_array_member_data
+    }
+
     // Include the non-inl header before the rest of the headers.
 
     // Has to be the last include (doesn't have include guards):
@@ -45,78 +136,80 @@ impl SwissNameDictionary {
     /// correctly maintains the copy of the first group at the end of the ctrl
     /// table.
     #[inline]
-    pub unsafe fn CtrlTable(this: *mut Self) -> *mut i8 {
-        HeapObject::field_address(this as *const HeapObject, Self::CtrlTableStartOffset(Self::Capacity(this)) as usize)
-            as *mut i8
+    pub unsafe fn ctrl_table(this: *mut Self) -> *mut i8 {
+        HeapObject::field_address(
+            this as *const HeapObject,
+            Self::ctrl_table_start_offset(Self::capacity(this)) as usize,
+        ) as *mut i8
     }
 
     /// Returns table of byte-encoded PropertyDetails (without enumeration index
     /// stored in PropertyDetails).
     #[inline]
-    pub unsafe fn PropertyDetailsTable(this: *mut Self) -> *mut u8 {
+    pub unsafe fn property_details_table(this: *mut Self) -> *mut u8 {
         HeapObject::field_address(
             this as *const HeapObject,
-            Self::PropertyDetailsTableStartOffset(Self::Capacity(this)) as usize,
+            Self::property_details_table_start_offset(Self::capacity(this)) as usize,
         ) as *mut u8
     }
 
     #[inline]
-    pub unsafe fn Capacity(this: *mut Self) -> u32 { (*this).capacity_ }
+    pub unsafe fn capacity(this: *mut Self) -> u32 { (*this).capacity }
 
     #[inline]
-    pub unsafe fn SetCapacity(this: *mut Self, capacity: u32) { (*this).capacity_ = capacity; }
+    pub unsafe fn set_capacity(this: *mut Self, capacity: u32) { (*this).capacity = capacity; }
 
     #[inline]
-    pub unsafe fn NumberOfElements(this: *mut Self) -> u32 {
-        Self::GetMetaTableField(this, Self::kMetaTableElementCountFieldIndex)
+    pub unsafe fn number_of_elements(this: *mut Self) -> u32 {
+        Self::get_meta_table_field(this, Self::META_TABLE_ELEMENT_COUNT_FIELD_INDEX)
     }
 
     #[inline]
-    pub unsafe fn NumberOfDeletedElements(this: *mut Self) -> u32 {
-        Self::GetMetaTableField(this, Self::kMetaTableDeletedElementCountFieldIndex)
+    pub unsafe fn number_of_deleted_elements(this: *mut Self) -> u32 {
+        Self::get_meta_table_field(this, Self::META_TABLE_DELETED_ELEMENT_COUNT_FIELD_INDEX)
     }
 
     #[inline]
-    pub unsafe fn SetNumberOfElements(this: *mut Self, elements: u32) {
-        Self::SetMetaTableField(this, Self::kMetaTableElementCountFieldIndex, elements);
+    pub unsafe fn set_number_of_elements(this: *mut Self, elements: u32) {
+        Self::set_meta_table_field(this, Self::META_TABLE_ELEMENT_COUNT_FIELD_INDEX, elements);
     }
 
     #[inline]
-    pub unsafe fn SetNumberOfDeletedElements(this: *mut Self, deleted_elements: u32) {
-        Self::SetMetaTableField(this, Self::kMetaTableDeletedElementCountFieldIndex, deleted_elements);
+    pub unsafe fn set_number_of_deleted_elements(this: *mut Self, deleted_elements: u32) {
+        Self::set_meta_table_field(this, Self::META_TABLE_DELETED_ELEMENT_COUNT_FIELD_INDEX, deleted_elements);
     }
 
     #[inline]
-    pub unsafe fn UsedCapacity(this: *mut Self) -> u32 {
-        Self::NumberOfElements(this).wrapping_add(Self::NumberOfDeletedElements(this))
+    pub unsafe fn used_capacity(this: *mut Self) -> u32 {
+        Self::number_of_elements(this).wrapping_add(Self::number_of_deleted_elements(this))
     }
 
     #[inline]
-    pub unsafe fn DataTableSize(capacity: u32) -> u32 {
-        capacity.wrapping_mul(kTaggedSize as u32).wrapping_mul(Self::kDataTableEntryCount)
+    pub unsafe fn data_table_size(capacity: u32) -> u32 {
+        capacity.wrapping_mul(TAGGED_SIZE as u32).wrapping_mul(Self::DATA_TABLE_ENTRY_COUNT)
     }
 
     #[inline]
-    pub unsafe fn CtrlTableSize(capacity: u32) -> u32 {
-        // Doing + |kGroupWidth| due to the copy of first group at the end of control
+    pub unsafe fn ctrl_table_size(capacity: u32) -> u32 {
+        // Doing + |GROUP_WIDTH| due to the copy of first group at the end of control
         // table.
-        capacity.wrapping_add(Self::kGroupWidth) * kOneByteSize as u32
+        capacity.wrapping_add(Self::GROUP_WIDTH) * ONE_BYTE_SIZE as u32
     }
 
     /// Returns total size in bytes required for a table of given capacity.
     #[inline]
-    pub unsafe fn SizeFor(capacity: u32) -> u32 {
-        Self::PropertyDetailsTableStartOffset(capacity).wrapping_add(capacity)
+    pub unsafe fn size_for(capacity: u32) -> u32 {
+        Self::property_details_table_start_offset(capacity).wrapping_add(capacity)
     }
 
     /// Given a capacity, how much of it can we fill before resizing?
     /// We use 7/8th as maximum load factor for non-special cases.
     /// For 16-wide groups, that gives an average of two empty slots per group.
-    /// Similar to Abseil's CapacityToGrowth.
+    /// Similar to Abseil's capacity_to_growth.
     /// static
     #[inline]
-    pub unsafe fn MaxUsableCapacity(capacity: u32) -> u32 {
-        if GroupSse2Impl::kWidth == 8 && capacity == 4 {
+    pub unsafe fn max_usable_capacity(capacity: u32) -> u32 {
+        if GroupSse2Impl::WIDTH == 8 && capacity == 4 {
             // If the group size is 16 we can fully utilize capacity 4: There will be
             // enough kEmpty entries in the ctrl table.
             return 3;
@@ -128,101 +221,105 @@ impl SwissNameDictionary {
     /// GrowthToLowerboundCapacity.
     /// static
     #[inline]
-    pub unsafe fn CapacityFor(at_least_space_for: u32) -> u32 {
+    pub unsafe fn capacity_for(at_least_space_for: u32) -> u32 {
         if at_least_space_for <= 4 {
             if at_least_space_for == 0 {
                 return 0;
             } else if at_least_space_for < 4 {
                 return 4;
-            } else if Self::kGroupWidth == 16 {
+            } else if Self::GROUP_WIDTH == 16 {
                 return 4;
-            } else if Self::kGroupWidth == 8 {
+            } else if Self::GROUP_WIDTH == 8 {
                 return 8;
             }
         }
         let non_normalized = at_least_space_for.wrapping_add(at_least_space_for / 7);
-        bit_ceil_u32(non_normalized)
+        bit_ceil::<u32>(non_normalized)
     }
 
     /// For the given enumeration index, returns the entry (= bucket of the Swiss
     /// Table) containing the data for the mapping with that enumeration index.
     /// The returned bucket may be deleted.
     #[inline]
-    pub unsafe fn EntryForEnumerationIndex(this: *mut Self, enumeration_index: u32) -> u32 {
-        Self::GetMetaTableField(this, Self::kMetaTableEnumerationDataStartIndex.wrapping_add(enumeration_index))
+    pub unsafe fn entry_for_enumeration_index(this: *mut Self, enumeration_index: u32) -> u32 {
+        Self::get_meta_table_field(this, Self::META_TABLE_ENUMERATION_DATA_START_INDEX.wrapping_add(enumeration_index))
     }
 
     /// Sets that the entry with the given |enumeration_index| is stored at the
     /// given bucket of the data table.
     #[inline]
-    pub unsafe fn SetEntryForEnumerationIndex(this: *mut Self, enumeration_index: u32, entry: u32) {
-        Self::SetMetaTableField(this, Self::kMetaTableEnumerationDataStartIndex.wrapping_add(enumeration_index), entry);
+    pub unsafe fn set_entry_for_enumeration_index(this: *mut Self, enumeration_index: u32, entry: u32) {
+        Self::set_meta_table_field(
+            this,
+            Self::META_TABLE_ENUMERATION_DATA_START_INDEX.wrapping_add(enumeration_index),
+            entry,
+        );
     }
 
     #[inline]
-    pub unsafe fn FindEntry_Isolate(this: *mut Self, isolate: *mut Isolate, key: Tagged_Object) -> InternalIndex {
-        let name = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(key, SourceLocation::CurrentIfDebug());
-        let hash = Name::hash(name.op_arrow());
-        // We probe the hash table in groups of |kGroupWidth| buckets. One bucket
+    pub unsafe fn find_entry(this: *mut Self, isolate: *mut Isolate, key: TaggedObject) -> InternalIndex {
+        let name = cast::<TaggedObject, Tagged<Name>, Name, Object>(key);
+        let hash = Name::hash(name.arrow());
+        // We probe the hash table in groups of |GROUP_WIDTH| buckets. One bucket
         // corresponds to a 1-byte entry in the control table.
         // Each group can be uniquely identified by the index of its first bucket,
         // which must be a value between 0 (inclusive) and Capacity() (exclusive).
         // Note that logically, groups wrap around after index Capacity() - 1. This
         // means that probing the group starting at, for example, index Capacity() - 1
-        // means probing CtrlTable()[Capacity() - 1] followed by CtrlTable()[0] to
-        // CtrlTable()[6], assuming a group width of 8. However, in memory, this is
-        // achieved by maintaining an additional |kGroupWidth| bytes after the first
+        // means probing ctrl_table()[Capacity() - 1] followed by ctrl_table()[0] to
+        // ctrl_table()[6], assuming a group width of 8. However, in memory, this is
+        // achieved by maintaining an additional |GROUP_WIDTH| bytes after the first
         // Capacity() entries of the control table. These contain a copy of the first
-        // max(Capacity(), kGroupWidth) entries of the control table. If Capacity() <
-        // |kGroupWidth|, then the remaining |kGroupWidth| - Capacity() control bytes
+        // max(Capacity(), GROUP_WIDTH) entries of the control table. If Capacity() <
+        // |GROUP_WIDTH|, then the remaining |GROUP_WIDTH| - Capacity() control bytes
         // are left as |kEmpty|.
         // This means that actually, probing the group starting
-        // at index Capacity() - 1 is achieved by probing CtrlTable()[Capacity() - 1],
-        // followed by CtrlTable()[Capacity()] to CtrlTable()[Capacity() + 7].
+        // at index Capacity() - 1 is achieved by probing ctrl_table()[Capacity() - 1],
+        // followed by ctrl_table()[Capacity()] to ctrl_table()[Capacity() + 7].
 
-        let ctrl = Self::CtrlTable(this);
-        let mut seq = Self::probe(hash, Self::Capacity(this));
+        let ctrl = Self::ctrl_table(this);
+        let mut seq = Self::probe(hash, Self::capacity(this));
         // At this point, seq.offset() denotes the index of the first bucket in the
         // first group to probe. Note that this doesn't have to be divisible by
-        // |kGroupWidth|, but can have any value between 0 (inclusive) and Capacity()
+        // |GROUP_WIDTH|, but can have any value between 0 (inclusive) and Capacity()
         // (exclusive).
         loop {
             let g = GroupSse2Impl::new(ctrl.offset(seq.offset() as isize));
-            let range_1 = g.Match(H2(hash) as u8);
-            let mut begin_1 = range_1.begin();
-            let end_1 = range_1.swiss_table_end_const_335d4();
-            while op_ne(begin_1, end_1) {
-                let i = begin_1.swiss_table_op_deref_const_b9213();
-                let candidate_entry = seq.offset_i32(i);
-                let candidate_key = Self::KeyAt(this, candidate_entry);
+            let range = g.match_(h2(hash) as u8);
+            let mut begin = range.begin();
+            let end = range.end();
+            while ne(begin, end) {
+                let i = begin.deref();
+                let candidate_entry = seq.offset_with_i(i);
+                let candidate_key = Self::key_at(this, candidate_entry);
                 // This key matching is SwissNameDictionary specific!
-                if candidate_key.base.op_eq::<1>(key.base) {
+                if candidate_key.base.eq(key.base) {
                     return InternalIndex::new(candidate_entry as usize);
                 }
-                <BitMask<u32, 16>>::swiss_table_op_inc_5c417(&raw mut begin_1);
+                <BitMask<u32, 16>>::inc(&raw mut begin);
             }
-            if g.MatchEmpty().swiss_table_to_bool_const_34caa() {
-                return InternalIndex::NotFound();
+            if g.match_empty().to_bool() {
+                return InternalIndex::not_found();
             }
             // The following selects the next group to probe. Note that seq.offset()
-            // always advances by a multiple of |kGroupWidth|, modulo Capacity(). This
-            // is done in a way such that we visit Capacity() / |kGroupWidth|
+            // always advances by a multiple of |GROUP_WIDTH|, modulo Capacity(). This
+            // is done in a way such that we visit Capacity() / |GROUP_WIDTH|
             // non-overlapping (!) groups before we would visit the same group (or
             // bucket) again.
-            ProbeSequence_16::next(&raw mut seq);
+            ProbeSequence::next(&raw mut seq);
             // If the following DCHECK weren't true, we would have probed all Capacity()
             // different buckets without finding one containing |kEmpty| (which would
-            // haved triggered the g.MatchEmpty() check above). This must not be the
+            // haved triggered the g.match_empty() check above). This must not be the
             // case because the maximum load factor of 7/8 guarantees that there must
             // always remain empty buckets.
             //
             // The only exception from this rule are small tables, where 2 * Capacity()
-            // < |kGroupWidth|, in which case all Capacity() entries can be filled
+            // < |GROUP_WIDTH|, in which case all Capacity() entries can be filled
             // without leaving empty buckets. The layout of the control
             // table guarantees that after the first Capacity() entries of the control
             // table, the control table contains a copy of those first Capacity()
-            // entries, followed by kGroupWidth - 2 * Capacity() entries containing
-            // |kEmpty|. This guarantees that the g.MatchEmpty() check above will
+            // entries, followed by GROUP_WIDTH - 2 * Capacity() entries containing
+            // |kEmpty|. This guarantees that the g.match_empty() check above will
             // always trigger if the element wasn't found, correctly preventing us from
             // probing more than one group in this special case.
         }
@@ -234,154 +331,152 @@ impl SwissNameDictionary {
     /// for FindEntry keys due to its Key typedef, but that's also used
     /// for adding, where we do need handles.
     #[inline]
-    pub unsafe fn FindEntry_Isolate_DirectHandle_Object(
+    pub unsafe fn find_entry_direct_handle(
         this: *mut Self,
         isolate: *mut Isolate,
         key: DirectHandle<Object>,
     ) -> InternalIndex {
-        Self::FindEntry_Isolate(this, isolate, key.internal_op_deref_const_1a7e3())
+        Self::find_entry(this, isolate, key.deref_object())
     }
 
     #[inline]
-    pub unsafe fn LoadFromDataTable(this: *mut Self, entry: u32, data_offset: u32) -> Tagged_Object {
-        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+    pub unsafe fn load_from_data_table(this: *mut Self, entry: u32, data_offset: u32) -> TaggedObject {
+        <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
             (Self::data_table(this) as *mut TaggedMember<Object>)
-                .offset(entry.wrapping_mul(Self::kDataTableEntryCount).wrapping_add(data_offset) as isize),
+                .offset(entry.wrapping_mul(Self::DATA_TABLE_ENTRY_COUNT).wrapping_add(data_offset) as isize),
         )
     }
 
     #[inline]
-    pub unsafe fn StoreToDataTable(this: *mut Self, entry: u32, data_offset: u32, data: Tagged_Object) {
-        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+    pub unsafe fn store_to_data_table(this: *mut Self, entry: u32, data_offset: u32, data: TaggedObject) {
+        <TaggedMember<Object>>::relaxed_store::<TaggedObject>(
             (Self::data_table(this) as *mut TaggedMember<Object>)
-                .offset(entry.wrapping_mul(Self::kDataTableEntryCount).wrapping_add(data_offset) as isize),
+                .offset(entry.wrapping_mul(Self::DATA_TABLE_ENTRY_COUNT).wrapping_add(data_offset) as isize),
             this as *mut HeapObject,
             data,
-            UPDATE_WRITE_BARRIER,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     /// Sets key and value to the hole for the given entry.
     #[inline]
-    pub unsafe fn ClearDataTableEntry(this: *mut Self, isolate: *mut Isolate, entry: u32) {
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        Self::StoreToDataTable(
+    pub unsafe fn clear_data_table_entry(this: *mut Self, isolate: *mut Isolate, entry: u32) {
+        let roots = ReadOnlyRoots::from_isolate(isolate);
+        Self::store_to_data_table(
             this,
             entry,
-            Self::kDataTableKeyEntryIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(roots.the_hole_value().base.base.base),
+            Self::DATA_TABLE_KEY_ENTRY_INDEX,
+            TaggedObject::from_tagged_impl(roots.the_hole_value().base.base.base),
         );
-        Self::StoreToDataTable(
+        Self::store_to_data_table(
             this,
             entry,
-            Self::kDataTableValueEntryIndex,
-            Tagged_Object::new_TaggedImpl_1_usize(roots.the_hole_value().base.base.base),
+            Self::DATA_TABLE_VALUE_ENTRY_INDEX,
+            TaggedObject::from_tagged_impl(roots.the_hole_value().base.base.base),
         );
     }
 
     #[inline]
-    pub unsafe fn ValueAtPut(this: *mut Self, entry: u32, value: Tagged_Object) {
-        Self::StoreToDataTable(this, entry, Self::kDataTableValueEntryIndex, value);
+    pub unsafe fn value_at_put(this: *mut Self, entry: u32, value: TaggedObject) {
+        Self::store_to_data_table(this, entry, Self::DATA_TABLE_VALUE_ENTRY_INDEX, value);
     }
 
     #[inline]
-    pub unsafe fn ValueAtPut_InternalIndex(this: *mut Self, entry: InternalIndex, value: Tagged_Object) {
-        Self::ValueAtPut(this, entry.as_uint32(), value);
+    pub unsafe fn value_at_put_internal_index(this: *mut Self, entry: InternalIndex, value: TaggedObject) {
+        Self::value_at_put(this, entry.as_uint32(), value);
     }
 
     #[inline]
-    pub unsafe fn SetKey(this: *mut Self, entry: u32, key: Tagged_Object) {
-        Self::StoreToDataTable(this, entry, Self::kDataTableKeyEntryIndex, key);
+    pub unsafe fn set_key(this: *mut Self, entry: u32, key: TaggedObject) {
+        Self::store_to_data_table(this, entry, Self::DATA_TABLE_KEY_ENTRY_INDEX, key);
     }
 
     #[inline]
-    pub unsafe fn DetailsAtPut(this: *mut Self, entry: u32, mut details: PropertyDetails) {
-        let encoded_details = PropertyDetails::ToByte(&raw mut details);
-        *Self::PropertyDetailsTable(this).offset(entry as isize) = encoded_details;
+    pub unsafe fn details_at_put(this: *mut Self, entry: u32, mut details: PropertyDetails) {
+        let encoded_details = PropertyDetails::to_byte(&raw mut details);
+        *Self::property_details_table(this).offset(entry as isize) = encoded_details;
     }
 
     #[inline]
-    pub unsafe fn DetailsAtPut_InternalIndex(this: *mut Self, entry: InternalIndex, details: PropertyDetails) {
-        Self::DetailsAtPut(this, entry.as_uint32(), details);
+    pub unsafe fn details_at_put_internal_index(this: *mut Self, entry: InternalIndex, details: PropertyDetails) {
+        Self::details_at_put(this, entry.as_uint32(), details);
     }
 
     #[inline]
-    pub unsafe fn KeyAt(this: *mut Self, entry: u32) -> Tagged_Object {
-        Self::LoadFromDataTable(this, entry, Self::kDataTableKeyEntryIndex)
+    pub unsafe fn key_at(this: *mut Self, entry: u32) -> TaggedObject {
+        Self::load_from_data_table(this, entry, Self::DATA_TABLE_KEY_ENTRY_INDEX)
     }
 
     #[inline]
-    pub unsafe fn KeyAt_InternalIndex(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        Self::KeyAt(this, entry.as_uint32())
+    pub unsafe fn key_at_internal_index(this: *mut Self, entry: InternalIndex) -> TaggedObject {
+        Self::key_at(this, entry.as_uint32())
     }
 
     /// This version can be called on empty buckets.
     #[inline]
-    pub unsafe fn ValueAtRaw(this: *mut Self, entry: u32) -> Tagged_Object {
-        Self::LoadFromDataTable(this, entry, Self::kDataTableValueEntryIndex)
+    pub unsafe fn value_at_raw(this: *mut Self, entry: u32) -> TaggedObject {
+        Self::load_from_data_table(this, entry, Self::DATA_TABLE_VALUE_ENTRY_INDEX)
     }
 
     #[inline]
-    pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        Self::ValueAtRaw(this, entry.as_uint32())
+    pub unsafe fn value_at(this: *mut Self, entry: InternalIndex) -> TaggedObject {
+        Self::value_at_raw(this, entry.as_uint32())
     }
 
     #[inline]
-    pub unsafe fn DetailsAt(this: *mut Self, entry: u32) -> PropertyDetails {
-        // GetCtrl(entry) does a bounds check for |entry| value.
-        let encoded_details = *Self::PropertyDetailsTable(this).offset(entry as isize);
-        PropertyDetails::FromByte(encoded_details)
+    pub unsafe fn details_at(this: *mut Self, entry: u32) -> PropertyDetails {
+        // get_ctrl(entry) does a bounds check for |entry| value.
+        let encoded_details = *Self::property_details_table(this).offset(entry as isize);
+        PropertyDetails::from_byte(encoded_details)
     }
 
     #[inline]
-    pub unsafe fn DetailsAt_InternalIndex(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
-        Self::DetailsAt(this, entry.as_uint32())
+    pub unsafe fn details_at_internal_index(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
+        Self::details_at(this, entry.as_uint32())
     }
 
     #[inline]
-    pub unsafe fn EnsureGrowable_Isolate_DirectHandle(
+    pub unsafe fn ensure_growable_direct_handle(
         isolate: *mut Isolate,
         table: DirectHandle<Self>,
     ) -> DirectHandle<Self> {
-        let capacity = Self::Capacity(table.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        if Self::UsedCapacity(table.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            < Self::MaxUsableCapacity(capacity)
-        {
+        let capacity = Self::capacity(table.arrow().arrow().arrow());
+        if Self::used_capacity(table.arrow().arrow().arrow()) < Self::max_usable_capacity(capacity) {
             // We have room for at least one more entry, nothing to do.
             return table;
         }
-        let new_capacity: u32 = if capacity == 0 { Self::kInitialCapacity } else { capacity.wrapping_mul(2) };
-        Self::Rehash_Isolate_DirectHandle(isolate, table, new_capacity)
+        let new_capacity: u32 = if capacity == 0 { Self::INITIAL_CAPACITY } else { capacity.wrapping_mul(2) };
+        Self::rehash_with_table_isolate_direct_handle(isolate, table, new_capacity)
     }
 
     #[inline]
-    pub unsafe fn EnsureGrowable_Isolate_Handle(isolate: *mut Isolate, table: Handle<Self>) -> Handle<Self> {
-        let capacity = Self::Capacity(table.internal_op_arrow_const_e867b().op_arrow());
-        if Self::UsedCapacity(table.internal_op_arrow_const_e867b().op_arrow()) < Self::MaxUsableCapacity(capacity) {
+    pub unsafe fn ensure_growable_handle(isolate: *mut Isolate, table: Handle<Self>) -> Handle<Self> {
+        let capacity = Self::capacity(table.arrow().arrow());
+        if Self::used_capacity(table.arrow().arrow()) < Self::max_usable_capacity(capacity) {
             // We have room for at least one more entry, nothing to do.
             return table;
         }
-        let new_capacity: u32 = if capacity == 0 { Self::kInitialCapacity } else { capacity.wrapping_mul(2) };
-        Self::Rehash_Isolate_Handle(isolate, table, new_capacity)
+        let new_capacity: u32 = if capacity == 0 { Self::INITIAL_CAPACITY } else { capacity.wrapping_mul(2) };
+        Self::rehash_with_table_isolate_handle(isolate, table, new_capacity)
     }
 
     #[inline]
-    pub unsafe fn GetCtrl(this: *mut Self, entry: u32) -> i8 { *Self::CtrlTable(this).offset(entry as isize) }
+    pub unsafe fn get_ctrl(this: *mut Self, entry: u32) -> i8 { *Self::ctrl_table(this).offset(entry as isize) }
 
     /// Sets the a control byte, taking the necessary copying of the first group
     /// into account.
     #[inline]
-    pub unsafe fn SetCtrl(this: *mut Self, entry: u32, h: i8) {
-        let capacity = Self::Capacity(this);
-        let ctrl = Self::CtrlTable(this);
+    pub unsafe fn set_ctrl(this: *mut Self, entry: u32, h: i8) {
+        let capacity = Self::capacity(this);
+        let ctrl = Self::ctrl_table(this);
         *ctrl.offset(entry as isize) = h;
         // The ctrl table contains a copy of the first group (i.e., the group starting
         // at entry 0) after the first |capacity| entries of the ctrl table. This
-        // means that the ctrl table always has size |capacity| + |kGroupWidth|.
-        // However, note that we may have |capacity| < |kGroupWidth|. For example, if
-        // Capacity() == 8 and |kGroupWidth| == 16, then ctrl[0] is copied to ctrl[8],
+        // means that the ctrl table always has size |capacity| + |GROUP_WIDTH|.
+        // However, note that we may have |capacity| < |GROUP_WIDTH|. For example, if
+        // Capacity() == 8 and |GROUP_WIDTH| == 16, then ctrl[0] is copied to ctrl[8],
         // ctrl[1] to ctrl[9], etc. In this case, ctrl[16] to ctrl[23] remain unused,
-        // which means that their values are always Ctrl::kEmpty.
+        // which means that their values are always Ctrl::EMPTY.
         // We achieve the necessary copying without branching here using some bit
         // magic: We set {copy_entry = entry} in those cases where we don't actually
         // have to perform a copy (meaning that we just repeat the {ctrl[entry] = h}
@@ -389,118 +484,116 @@ impl SwissNameDictionary {
         // Capacity() + entry}.
 
         let mask = capacity.wrapping_sub(1);
-        let copy_entry = (entry.wrapping_sub(GroupSse2Impl::kWidth as u32) & mask)
+        let copy_entry = (entry.wrapping_sub(GroupSse2Impl::WIDTH as u32) & mask)
             .wrapping_add(1)
-            .wrapping_add((GroupSse2Impl::kWidth as u32).wrapping_sub(1) & mask);
+            .wrapping_add((GroupSse2Impl::WIDTH as u32).wrapping_sub(1) & mask);
         *ctrl.offset(copy_entry as isize) = h;
     }
 
     #[inline]
-    pub unsafe fn FindFirstEmpty(this: *mut Self, hash: u32) -> u32 {
+    pub unsafe fn find_first_empty(this: *mut Self, hash: u32) -> u32 {
         // See SwissNameDictionary::FindEntry for description of probing algorithm.
 
-        let mut seq = Self::probe(hash, Self::Capacity(this));
+        let mut seq = Self::probe(hash, Self::capacity(this));
         loop {
-            let g = GroupSse2Impl::new(Self::CtrlTable(this).offset(seq.offset() as isize));
-            let mask = g.MatchEmpty();
-            if mask.swiss_table_to_bool_const_34caa() {
+            let g = GroupSse2Impl::new(Self::ctrl_table(this).offset(seq.offset() as isize));
+            let mask = g.match_empty();
+            if mask.to_bool() {
                 // Note that picking the lowest bit set here means using the leftmost
                 // empty bucket in the group. Here, "left" means smaller entry/bucket
                 // index.
-                return seq.offset_i32(mask.swiss_table_LowestBitSet_const_2aea7());
+                return seq.offset_with_i(mask.lowest_bit_set());
             }
-            ProbeSequence_16::next(&raw mut seq);
+            ProbeSequence::next(&raw mut seq);
         }
     }
 
     #[inline]
-    pub unsafe fn SetMetaTableField(this: *mut Self, field_index: u32, value: u32) {
-        // See the STATIC_ASSERTs on |kMax1ByteMetaTableCapacity| and
-        // |kMax2ByteMetaTableCapacity| in the .cc file for an explanation of these
+    pub unsafe fn set_meta_table_field(this: *mut Self, field_index: u32, value: u32) {
+        // See the STATIC_ASSERTs on |MAX1_BYTE_META_TABLE_CAPACITY| and
+        // |MAX2_BYTE_META_TABLE_CAPACITY| in the .cc file for an explanation of these
         // constants.
-        let capacity = Self::Capacity(this);
+        let capacity = Self::capacity(this);
         let meta_table = Self::meta_table(this);
-        if capacity <= Self::kMax1ByteMetaTableCapacity {
-            Self::SetMetaTableField_u8(meta_table, field_index, value);
-        } else if capacity <= Self::kMax2ByteMetaTableCapacity {
-            Self::SetMetaTableField_u16(meta_table, field_index, value);
+        if capacity <= Self::MAX1_BYTE_META_TABLE_CAPACITY {
+            Self::set_meta_table_field_byte_array_u8(meta_table, field_index, value);
+        } else if capacity <= Self::MAX2_BYTE_META_TABLE_CAPACITY {
+            Self::set_meta_table_field_byte_array_u16(meta_table, field_index, value);
         } else {
-            Self::SetMetaTableField_u32(meta_table, field_index, value);
+            Self::set_meta_table_field_byte_array_u32(meta_table, field_index, value);
         }
     }
 
     #[inline]
-    pub unsafe fn GetMetaTableField(this: *mut Self, field_index: u32) -> u32 {
-        // See the STATIC_ASSERTs on |kMax1ByteMetaTableCapacity| and
-        // |kMax2ByteMetaTableCapacity| in the .cc file for an explanation of these
+    pub unsafe fn get_meta_table_field(this: *mut Self, field_index: u32) -> u32 {
+        // See the STATIC_ASSERTs on |MAX1_BYTE_META_TABLE_CAPACITY| and
+        // |MAX2_BYTE_META_TABLE_CAPACITY| in the .cc file for an explanation of these
         // constants.
-        let capacity = Self::Capacity(this);
+        let capacity = Self::capacity(this);
         let meta_table = Self::meta_table(this);
-        if capacity <= Self::kMax1ByteMetaTableCapacity {
-            Self::GetMetaTableField_u8(meta_table, field_index)
-        } else if capacity <= Self::kMax2ByteMetaTableCapacity {
-            Self::GetMetaTableField_u16(meta_table, field_index)
+        if capacity <= Self::MAX1_BYTE_META_TABLE_CAPACITY {
+            Self::get_meta_table_field_byte_array_u8(meta_table, field_index)
+        } else if capacity <= Self::MAX2_BYTE_META_TABLE_CAPACITY {
+            Self::get_meta_table_field_byte_array_u16(meta_table, field_index)
         } else {
-            Self::GetMetaTableField_u32(meta_table, field_index)
+            Self::get_meta_table_field_byte_array_u32(meta_table, field_index)
         }
     }
 
     #[inline]
-    pub unsafe fn SetMetaTableField_u8(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32, value: u32) {
-        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
-        );
+    pub unsafe fn set_meta_table_field_byte_array_u8(meta_table: Tagged<ByteArray>, field_index: u32, value: u32) {
+        let raw_data =
+            <PrimitiveArrayBase<ByteArray, u8>>::begin(meta_table.arrow() as *mut PrimitiveArrayBase<ByteArray, u8>);
         *raw_data.offset(field_index as isize) = value as u8;
     }
 
     #[inline]
-    pub unsafe fn SetMetaTableField_u32(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32, value: u32) {
-        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
-        ) as *mut u32;
+    pub unsafe fn set_meta_table_field_byte_array_u32(meta_table: Tagged<ByteArray>, field_index: u32, value: u32) {
+        let raw_data =
+            <PrimitiveArrayBase<ByteArray, u8>>::begin(meta_table.arrow() as *mut PrimitiveArrayBase<ByteArray, u8>)
+                as *mut u32;
         *raw_data.offset(field_index as isize) = value;
     }
 
     #[inline]
-    pub unsafe fn SetMetaTableField_u16(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32, value: u32) {
-        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
-        ) as *mut u16;
+    pub unsafe fn set_meta_table_field_byte_array_u16(meta_table: Tagged<ByteArray>, field_index: u32, value: u32) {
+        let raw_data =
+            <PrimitiveArrayBase<ByteArray, u8>>::begin(meta_table.arrow() as *mut PrimitiveArrayBase<ByteArray, u8>)
+                as *mut u16;
         *raw_data.offset(field_index as isize) = value as u16;
     }
 
     #[inline]
-    pub unsafe fn GetMetaTableField_u8(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32) -> u32 {
-        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
-        );
+    pub unsafe fn get_meta_table_field_byte_array_u8(meta_table: Tagged<ByteArray>, field_index: u32) -> u32 {
+        let raw_data =
+            <PrimitiveArrayBase<ByteArray, u8>>::begin(meta_table.arrow() as *mut PrimitiveArrayBase<ByteArray, u8>);
         *raw_data.offset(field_index as isize) as u32
     }
 
     #[inline]
-    pub unsafe fn GetMetaTableField_u32(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32) -> u32 {
-        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
-        ) as *mut u32;
+    pub unsafe fn get_meta_table_field_byte_array_u32(meta_table: Tagged<ByteArray>, field_index: u32) -> u32 {
+        let raw_data =
+            <PrimitiveArrayBase<ByteArray, u8>>::begin(meta_table.arrow() as *mut PrimitiveArrayBase<ByteArray, u8>)
+                as *mut u32;
         *raw_data.offset(field_index as isize)
     }
 
     #[inline]
-    pub unsafe fn GetMetaTableField_u16(meta_table: internal_Tagged_c3d49<ByteArray>, field_index: u32) -> u32 {
-        let raw_data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
-            meta_table.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
-        ) as *mut u16;
+    pub unsafe fn get_meta_table_field_byte_array_u16(meta_table: Tagged<ByteArray>, field_index: u32) -> u32 {
+        let raw_data =
+            <PrimitiveArrayBase<ByteArray, u8>>::begin(meta_table.arrow() as *mut PrimitiveArrayBase<ByteArray, u8>)
+                as *mut u16;
         *raw_data.offset(field_index as isize) as u32
     }
 
     #[inline]
-    pub unsafe fn MetaTableSizePerEntryFor(capacity: u32) -> u32 {
-        // See the STATIC_ASSERTs on |kMax1ByteMetaTableCapacity| and
-        // |kMax2ByteMetaTableCapacity| in the .cc file for an explanation of these
+    pub unsafe fn meta_table_size_per_entry_for(capacity: u32) -> u32 {
+        // See the STATIC_ASSERTs on |MAX1_BYTE_META_TABLE_CAPACITY| and
+        // |MAX2_BYTE_META_TABLE_CAPACITY| in the .cc file for an explanation of these
         // constants.
-        if capacity <= Self::kMax1ByteMetaTableCapacity {
+        if capacity <= Self::MAX1_BYTE_META_TABLE_CAPACITY {
             size_of::<u8>() as u32
-        } else if capacity <= Self::kMax2ByteMetaTableCapacity {
+        } else if capacity <= Self::MAX2_BYTE_META_TABLE_CAPACITY {
             size_of::<u16>() as u32
         } else {
             size_of::<u32>() as u32
@@ -508,24 +601,24 @@ impl SwissNameDictionary {
     }
 
     #[inline]
-    pub unsafe fn MetaTableSizeFor(capacity: u32) -> u32 {
-        let per_entry_size = Self::MetaTableSizePerEntryFor(capacity);
+    pub unsafe fn meta_table_size_for(capacity: u32) -> u32 {
+        let per_entry_size = Self::meta_table_size_per_entry_for(capacity);
         // The enumeration table only needs to have as many slots as there can be
         // present + deleted entries in the hash table (= maximum load factor *
         // capactiy). Two more slots to store the number of present and deleted
         // entries.
-        per_entry_size.wrapping_mul(Self::MaxUsableCapacity(capacity).wrapping_add(2))
+        per_entry_size.wrapping_mul(Self::max_usable_capacity(capacity).wrapping_add(2))
     }
 
     #[inline]
-    pub unsafe fn IsKey(roots: ReadOnlyRoots, key_candidate: Tagged_Object) -> bool {
-        key_candidate.base.op_ne::<1>(roots.the_hole_value().base.base.base)
+    pub unsafe fn is_key(roots: ReadOnlyRoots, key_candidate: TaggedObject) -> bool {
+        key_candidate.base.ne(roots.the_hole_value().base.base.base)
     }
 
     #[inline]
-    pub unsafe fn ToKey(this: *mut Self, roots: ReadOnlyRoots, entry: u32, out_key: *mut Tagged_Object) -> bool {
-        let k = Self::KeyAt(this, entry);
-        if !Self::IsKey(roots, k) {
+    pub unsafe fn to_key(this: *mut Self, roots: ReadOnlyRoots, entry: u32, out_key: *mut TaggedObject) -> bool {
+        let k = Self::key_at(this, entry);
+        if !Self::is_key(roots, k) {
             return false;
         }
         *out_key = k;
@@ -533,17 +626,17 @@ impl SwissNameDictionary {
     }
 
     #[inline]
-    pub unsafe fn ToKey_InternalIndex(
+    pub unsafe fn to_key_internal_index(
         this: *mut Self,
         roots: ReadOnlyRoots,
         entry: InternalIndex,
-        out_key: *mut Tagged_Object,
+        out_key: *mut TaggedObject,
     ) -> bool {
-        Self::ToKey(this, roots, entry.as_uint32(), out_key)
+        Self::to_key(this, roots, entry.as_uint32(), out_key)
     }
 
     #[inline]
-    pub unsafe fn Add_Isolate_DirectHandle(
+    pub unsafe fn add_direct_handle(
         isolate: *mut Isolate,
         original_table: DirectHandle<Self>,
         key: DirectHandle<Name>,
@@ -551,19 +644,14 @@ impl SwissNameDictionary {
         details: PropertyDetails,
         entry_out: *mut InternalIndex,
     ) -> DirectHandle<Self> {
-        let table = Self::EnsureGrowable_Isolate_DirectHandle(isolate, original_table);
-        let raw_table = table.internal_op_deref_const_6bcd5();
-        let nof = Self::NumberOfElements(raw_table.op_arrow());
-        let nod = Self::NumberOfDeletedElements(raw_table.op_arrow());
+        let table = Self::ensure_growable_direct_handle(isolate, original_table);
+        let raw_table = table.deref();
+        let nof = Self::number_of_elements(raw_table.arrow());
+        let nod = Self::number_of_deleted_elements(raw_table.arrow());
         let new_enum_index = nof.wrapping_add(nod);
-        let new_entry = Self::AddInternal(
-            raw_table.op_arrow(),
-            key.internal_op_deref_const_6bcd5(),
-            value.internal_op_deref_const_1a7e3(),
-            details,
-        );
-        Self::SetNumberOfElements(raw_table.op_arrow(), nof.wrapping_add(1));
-        Self::SetEntryForEnumerationIndex(raw_table.op_arrow(), new_enum_index, new_entry);
+        let new_entry = Self::add_internal(raw_table.arrow(), key.deref(), value.deref_object(), details);
+        Self::set_number_of_elements(raw_table.arrow(), nof.wrapping_add(1));
+        Self::set_entry_for_enumeration_index(raw_table.arrow(), new_enum_index, new_entry);
         if !entry_out.is_null() {
             *entry_out = InternalIndex::new(new_entry as usize);
         }
@@ -571,7 +659,7 @@ impl SwissNameDictionary {
     }
 
     #[inline]
-    pub unsafe fn Add_Isolate_Handle(
+    pub unsafe fn add_handle(
         isolate: *mut Isolate,
         original_table: Handle<Self>,
         key: DirectHandle<Name>,
@@ -579,19 +667,14 @@ impl SwissNameDictionary {
         details: PropertyDetails,
         entry_out: *mut InternalIndex,
     ) -> Handle<Self> {
-        let table = Self::EnsureGrowable_Isolate_Handle(isolate, original_table);
-        let raw_table = table.internal_op_deref_const_a21ff();
-        let nof = Self::NumberOfElements(raw_table.op_arrow());
-        let nod = Self::NumberOfDeletedElements(raw_table.op_arrow());
+        let table = Self::ensure_growable_handle(isolate, original_table);
+        let raw_table = table.deref();
+        let nof = Self::number_of_elements(raw_table.arrow());
+        let nod = Self::number_of_deleted_elements(raw_table.arrow());
         let new_enum_index = nof.wrapping_add(nod);
-        let new_entry = Self::AddInternal(
-            raw_table.op_arrow(),
-            key.internal_op_deref_const_6bcd5(),
-            value.internal_op_deref_const_1a7e3(),
-            details,
-        );
-        Self::SetNumberOfElements(raw_table.op_arrow(), nof.wrapping_add(1));
-        Self::SetEntryForEnumerationIndex(raw_table.op_arrow(), new_enum_index, new_entry);
+        let new_entry = Self::add_internal(raw_table.arrow(), key.deref(), value.deref_object(), details);
+        Self::set_number_of_elements(raw_table.arrow(), nof.wrapping_add(1));
+        Self::set_entry_for_enumeration_index(raw_table.arrow(), new_enum_index, new_entry);
         if !entry_out.is_null() {
             *entry_out = InternalIndex::new(new_entry as usize);
         }
@@ -603,135 +686,155 @@ impl SwissNameDictionary {
     /// mapping. Does not update the number of present entries or the
     /// enumeration table.
     #[inline]
-    pub unsafe fn AddInternal(
+    pub unsafe fn add_internal(
         this: *mut Self,
-        key: internal_Tagged_c3d49<Name>,
-        value: Tagged_Object,
+        key: Tagged<Name>,
+        value: TaggedObject,
         details: PropertyDetails,
     ) -> u32 {
-        let hash = Name::hash(key.op_arrow());
+        let hash = Name::hash(key.arrow());
         // For now we don't reuse deleted buckets (due to enumeration table
         // complications), which is why we only look for empty buckets here, not
         // deleted ones.
-        let target = Self::FindFirstEmpty(this, hash);
-        Self::SetCtrl(this, target, H2(hash));
-        Self::SetKey(this, target, Tagged_Object::new_TaggedImpl_1_usize(key.base.base));
-        Self::ValueAtPut(this, target, value);
-        Self::DetailsAtPut(this, target, details);
+        let target = Self::find_first_empty(this, hash);
+        Self::set_ctrl(this, target, h2(hash));
+        Self::set_key(this, target, TaggedObject::from_tagged_impl(key.base.base));
+        Self::value_at_put(this, target, value);
+        Self::details_at_put(this, target, details);
         // Note that we do not update the number of elements or the enumeration table
         // in this function.
 
         target
     }
+}
 
-    pub unsafe fn Initialize_Isolate(
+pub trait Initialize<IsolateT>: Sized {
+    unsafe fn initialize(
+        this: *mut SwissNameDictionary,
+        isolate: *mut IsolateT,
+        meta_table: Tagged<ByteArray>,
+        capacity: u32,
+    );
+}
+
+impl SwissNameDictionary {
+    pub unsafe fn initialize_isolate(
         this: *mut Self,
         isolate: *mut Isolate,
-        meta_table: internal_Tagged_c3d49<ByteArray>,
+        meta_table: Tagged<ByteArray>,
         capacity: u32,
     ) {
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        Self::SetCapacity(this, capacity);
-        Self::SetHash(this, PropertyArray::kNoHashSentinel);
-        rt::memset(Self::CtrlTable(this) as *mut rt::c_void, kEmpty as i32, Self::CtrlTableSize(capacity) as usize);
+        let roots = ReadOnlyRoots::from_isolate(isolate);
+        Self::set_capacity(this, capacity);
+        Self::set_hash(this, PropertyArray::NO_HASH_SENTINEL);
+        rt::memset(Self::ctrl_table(this) as *mut rt::c_void, EMPTY as i32, Self::ctrl_table_size(capacity) as usize);
         if capacity > 0 {
-            MemsetTagged_T::<CompressedObjectSlot>(
-                HeapObject::RawField(this as *const HeapObject, Self::DataTableStartOffset() as i32).base,
-                Tagged_MaybeObject::internal_new_T_674_a92d7::<TheHole>(roots.the_hole_value()),
-                capacity.wrapping_mul(Self::kDataTableEntryCount) as usize,
+            memset_tagged_slot_base::<CompressedObjectSlot>(
+                HeapObject::raw_field(this as *const HeapObject, Self::data_table_start_offset() as i32).base,
+                TaggedMaybeObject::from_tagged_read_only::<TheHole>(roots.the_hole_value()),
+                capacity.wrapping_mul(Self::DATA_TABLE_ENTRY_COUNT) as usize,
             );
         }
-        Self::set_meta_table(this, meta_table, UPDATE_WRITE_BARRIER);
-        Self::SetNumberOfElements(this, 0);
-        Self::SetNumberOfDeletedElements(this, 0);
+        Self::set_meta_table(this, meta_table, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        Self::set_number_of_elements(this, 0);
+        Self::set_number_of_deleted_elements(this, 0);
         // We leave the enumeration table PropertyDetails table and uninitialized.
     }
 
-    pub unsafe fn Initialize_LocalIsolate(
+    pub unsafe fn initialize_local_isolate(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-        meta_table: internal_Tagged_c3d49<ByteArray>,
+        meta_table: Tagged<ByteArray>,
         capacity: u32,
     ) {
-        let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
-        Self::SetCapacity(this, capacity);
-        Self::SetHash(this, PropertyArray::kNoHashSentinel);
-        rt::memset(Self::CtrlTable(this) as *mut rt::c_void, kEmpty as i32, Self::CtrlTableSize(capacity) as usize);
+        let roots = ReadOnlyRoots::from_local_isolate(isolate);
+        Self::set_capacity(this, capacity);
+        Self::set_hash(this, PropertyArray::NO_HASH_SENTINEL);
+        rt::memset(Self::ctrl_table(this) as *mut rt::c_void, EMPTY as i32, Self::ctrl_table_size(capacity) as usize);
         if capacity > 0 {
-            MemsetTagged_T::<CompressedObjectSlot>(
-                HeapObject::RawField(this as *const HeapObject, Self::DataTableStartOffset() as i32).base,
-                Tagged_MaybeObject::internal_new_T_674_a92d7::<TheHole>(roots.the_hole_value()),
-                capacity.wrapping_mul(Self::kDataTableEntryCount) as usize,
+            memset_tagged_slot_base::<CompressedObjectSlot>(
+                HeapObject::raw_field(this as *const HeapObject, Self::data_table_start_offset() as i32).base,
+                TaggedMaybeObject::from_tagged_read_only::<TheHole>(roots.the_hole_value()),
+                capacity.wrapping_mul(Self::DATA_TABLE_ENTRY_COUNT) as usize,
             );
         }
-        Self::set_meta_table(this, meta_table, UPDATE_WRITE_BARRIER);
-        Self::SetNumberOfElements(this, 0);
-        Self::SetNumberOfDeletedElements(this, 0);
+        Self::set_meta_table(this, meta_table, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        Self::set_number_of_elements(this, 0);
+        Self::set_number_of_deleted_elements(this, 0);
         // We leave the enumeration table PropertyDetails table and uninitialized.
     }
 }
 
-impl SwissNameDictionary_IndexIterator {
+impl Initialize<Isolate> for SwissNameDictionary {
+    #[inline(always)]
+    unsafe fn initialize(this: *mut Self, isolate: *mut Isolate, meta_table: Tagged<ByteArray>, capacity: u32) {
+        SwissNameDictionary::initialize_isolate(this, isolate, meta_table, capacity)
+    }
+}
+
+impl Initialize<LocalIsolate> for SwissNameDictionary {
+    #[inline(always)]
+    unsafe fn initialize(this: *mut Self, isolate: *mut LocalIsolate, meta_table: Tagged<ByteArray>, capacity: u32) {
+        SwissNameDictionary::initialize_local_isolate(this, isolate, meta_table, capacity)
+    }
+}
+
+impl IndexIterator {
     #[inline]
     pub unsafe fn new(dict: DirectHandle<SwissNameDictionary>, start: u32) -> Self {
-        let mut this = Self { used_capacity_: 0, enum_index_: start, dict__bytes: [0; 8] };
-        *this.dict_() = dict;
+        let mut this = Self { used_capacity: 0, enum_index: start, dict_bytes: [0; 8] };
+        *this.dict() = dict;
         if dict.is_null() {
-            this.used_capacity_ = 0;
+            this.used_capacity = 0;
         } else {
-            this.used_capacity_ =
-                SwissNameDictionary::UsedCapacity(dict.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+            this.used_capacity = SwissNameDictionary::used_capacity(dict.arrow().arrow().arrow());
         }
         this
     }
 
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).enum_index_ = (*this).enum_index_.wrapping_add(1);
+    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        (*this).enum_index = (*this).enum_index.wrapping_add(1);
         this
     }
 
     #[inline]
-    pub unsafe fn op_eq(self, b: Self) -> bool { self.enum_index_ == b.enum_index_ }
+    pub unsafe fn eq(self, b: Self) -> bool { self.enum_index == b.enum_index }
 
     #[inline]
-    pub unsafe fn op_ne(self, b: Self) -> bool { !self.op_eq(b) }
+    pub unsafe fn ne(self, b: Self) -> bool { !self.eq(b) }
 
     #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> InternalIndex {
-        if (*this).enum_index_ == (*this).used_capacity_ {
-            return InternalIndex::NotFound();
+    pub unsafe fn deref(this: *mut Self) -> InternalIndex {
+        if (*this).enum_index == (*this).used_capacity {
+            return InternalIndex::not_found();
         }
-        InternalIndex::new(SwissNameDictionary::EntryForEnumerationIndex(
-            (*(*this).dict_()).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            (*this).enum_index_,
+        InternalIndex::new(SwissNameDictionary::entry_for_enumeration_index(
+            (*(*this).dict()).arrow().arrow().arrow(),
+            (*this).enum_index,
         ) as usize)
     }
 }
 
-impl SwissNameDictionary_IndexIterable {
+impl IndexIterable {
     #[inline]
     pub unsafe fn new(dict: DirectHandle<SwissNameDictionary>) -> Self {
-        let mut this = Self { dict__bytes: [0; 8] };
-        *this.dict_() = dict;
+        let mut this = Self { dict_bytes: [0; 8] };
+        *this.dict() = dict;
         this
     }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> SwissNameDictionary_IndexIterator {
-        SwissNameDictionary_IndexIterator::new((*this).dict_().read_unaligned(), 0)
-    }
+    pub unsafe fn begin(this: *mut Self) -> IndexIterator { IndexIterator::new((*this).dict().read_unaligned(), 0) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> SwissNameDictionary_IndexIterator {
-        if (*(*this).dict_()).is_null() {
-            SwissNameDictionary_IndexIterator::new((*this).dict_().read_unaligned(), 0)
+    pub unsafe fn end(this: *mut Self) -> IndexIterator {
+        if (*(*this).dict()).is_null() {
+            IndexIterator::new((*this).dict().read_unaligned(), 0)
         } else {
-            SwissNameDictionary_IndexIterator::new(
-                (*this).dict_().read_unaligned(),
-                SwissNameDictionary::UsedCapacity(
-                    (*(*this).dict_()).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ),
+            IndexIterator::new(
+                (*this).dict().read_unaligned(),
+                SwissNameDictionary::used_capacity((*(*this).dict()).arrow().arrow().arrow()),
             )
         }
     }
@@ -739,62 +842,59 @@ impl SwissNameDictionary_IndexIterable {
 
 impl SwissNameDictionary {
     #[inline]
-    pub unsafe fn IterateEntriesOrdered(this: *mut Self) -> SwissNameDictionary_IndexIterable {
+    pub unsafe fn iterate_entries_ordered(this: *mut Self) -> IndexIterable {
         // If we are supposed to iterate the empty dictionary (which is non-writable),
         // we have no simple way to get the isolate, which we would need to create a
         // handle.
         // TODO(emrich): Consider always using roots.empty_swiss_dictionary()
         // in the condition once this function gets Isolate as a parameter in order to
         // avoid empty dict checks.
-        if Self::Capacity(this) == 0 {
-            return SwissNameDictionary_IndexIterable::new(DirectHandle::<Self>::null());
+        if Self::capacity(this) == 0 {
+            return IndexIterable::new(DirectHandle::<Self>::null());
         }
         let isolate = Isolate::Current();
-        SwissNameDictionary_IndexIterable::new(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(
-            <internal_Tagged_c3d49<Self>>::new_T(this),
-            isolate,
-        ))
+        IndexIterable::new(direct_handle_tagged::<Tagged<Self>, Self>(<Tagged<Self>>::from_ptr(this), isolate))
     }
 
     #[inline]
-    pub unsafe fn IterateEntries(this: *mut Self) -> SwissNameDictionary_IndexIterable {
-        Self::IterateEntriesOrdered(this)
+    pub unsafe fn iterate_entries(this: *mut Self) -> IndexIterable { Self::iterate_entries_ordered(this) }
+
+    #[inline]
+    pub unsafe fn set_hash(this: *mut Self, hash: i32) { (*this).hash = hash as u32; }
+
+    #[inline]
+    pub unsafe fn hash(this: *mut Self) -> i32 { (*this).hash as i32 }
+
+    #[inline]
+    pub unsafe fn prefix_offset() -> u32 { size_of::<HeapObject>() as u32 }
+
+    #[inline]
+    pub unsafe fn capacity_offset() -> u32 { Self::prefix_offset().wrapping_add(size_of::<u32>() as u32) }
+
+    #[inline]
+    pub unsafe fn meta_table_pointer_offset() -> u32 { Self::capacity_offset().wrapping_add(size_of::<u32>() as u32) }
+
+    #[inline]
+    pub unsafe fn data_table_start_offset() -> u32 {
+        Self::meta_table_pointer_offset().wrapping_add(TAGGED_SIZE as u32)
     }
 
     #[inline]
-    pub unsafe fn SetHash(this: *mut Self, hash: i32) { (*this).hash_ = hash as u32; }
+    pub unsafe fn data_table_end_offset(capacity: u32) -> u32 { Self::ctrl_table_start_offset(capacity) }
 
     #[inline]
-    pub unsafe fn Hash(this: *mut Self) -> i32 { (*this).hash_ as i32 }
-
-    #[inline]
-    pub unsafe fn PrefixOffset() -> u32 { size_of::<HeapObject>() as u32 }
-
-    #[inline]
-    pub unsafe fn CapacityOffset() -> u32 { Self::PrefixOffset().wrapping_add(size_of::<u32>() as u32) }
-
-    #[inline]
-    pub unsafe fn MetaTablePointerOffset() -> u32 { Self::CapacityOffset().wrapping_add(size_of::<u32>() as u32) }
-
-    #[inline]
-    pub unsafe fn DataTableStartOffset() -> u32 { Self::MetaTablePointerOffset().wrapping_add(kTaggedSize as u32) }
-
-    #[inline]
-    pub unsafe fn DataTableEndOffset(capacity: u32) -> u32 { Self::CtrlTableStartOffset(capacity) }
-
-    #[inline]
-    pub unsafe fn CtrlTableStartOffset(capacity: u32) -> u32 {
-        Self::DataTableStartOffset().wrapping_add(Self::DataTableSize(capacity))
+    pub unsafe fn ctrl_table_start_offset(capacity: u32) -> u32 {
+        Self::data_table_start_offset().wrapping_add(Self::data_table_size(capacity))
     }
 
     #[inline]
-    pub unsafe fn PropertyDetailsTableStartOffset(capacity: u32) -> u32 {
-        Self::CtrlTableStartOffset(capacity).wrapping_add(Self::CtrlTableSize(capacity))
+    pub unsafe fn property_details_table_start_offset(capacity: u32) -> u32 {
+        Self::ctrl_table_start_offset(capacity).wrapping_add(Self::ctrl_table_size(capacity))
     }
 
     /// The maximum allowed capacity for any SwissNameDictionary.
     #[inline]
-    pub unsafe fn MaxCapacity() -> u32 {
+    pub unsafe fn max_capacity() -> u32 {
         // Size for present and deleted element count at max capacity:
         // size of data table entries:
         // ctrl table entry size:
@@ -805,293 +905,255 @@ impl SwissNameDictionary {
     }
 
     #[inline]
-    pub unsafe fn IsFull(c: i8) -> bool {
-        const { assert!((kEmpty as i32) < 0) };
-        const { assert!((kDeleted as i32) < 0) };
-        const { assert!((kSentinel as i32) < 0) };
+    pub unsafe fn is_full(c: i8) -> bool {
+        const { assert!((EMPTY as i32) < 0) };
+        const { assert!((DELETED as i32) < 0) };
+        const { assert!((SENTINEL as i32) < 0) };
         c >= 0
     }
 
     #[inline]
-    pub unsafe fn probe(hash: u32, capacity: u32) -> ProbeSequence_16 {
+    pub unsafe fn probe(hash: u32, capacity: u32) -> ProbeSequence {
         // If |capacity| is 0, we must produce 1 here, such that the - 1 below
         // yields 0, which is the correct modulo mask for a table of capacity 0.
         let non_zero_capacity = capacity | (capacity == 0) as u32;
-        ProbeSequence_16::new(H1(hash), non_zero_capacity.wrapping_sub(1))
+        ProbeSequence::new(h1(hash), non_zero_capacity.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn meta_table(this: *const Self) -> internal_Tagged_c3d49<ByteArray> {
-        (*this).meta_table_.internal_load_const_2c95f()
-    }
+    pub unsafe fn meta_table(this: *const Self) -> Tagged<ByteArray> { (*this).meta_table.load() }
 
     #[inline]
-    pub unsafe fn set_meta_table(this: *mut Self, value: internal_Tagged_c3d49<ByteArray>, mode: WriteBarrierMode) {
-        <TaggedMember<ByteArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).meta_table_,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+    pub unsafe fn set_meta_table(this: *mut Self, value: Tagged<ByteArray>, mode: WriteBarrierMode) {
+        <TaggedMember<ByteArray>>::store(&raw mut (*this).meta_table, this as *mut HeapObject, value, mode);
     }
 
     // Only including the -inl.h file directly makes the linter complain.
 
-    pub unsafe fn DeleteEntry_DirectHandle(
+    pub unsafe fn delete_entry_direct_handle(
         isolate: *mut Isolate,
         table: DirectHandle<Self>,
         entry: InternalIndex,
     ) -> DirectHandle<Self> {
-        // GetCtrl() does the bounds check.
+        // get_ctrl() does the bounds check.
         let i = entry.as_uint32();
-        Self::SetCtrl(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i, kDeleted);
-        Self::ClearDataTableEntry(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, i);
+        Self::set_ctrl(table.arrow().arrow().arrow(), i, DELETED);
+        Self::clear_data_table_entry(table.arrow().arrow().arrow(), isolate, i);
         // We leave the PropertyDetails unchanged because they are not relevant for
         // GC.
 
-        let nof = Self::NumberOfElements(table.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        Self::SetNumberOfElements(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), nof.wrapping_sub(1));
-        let nod = Self::NumberOfDeletedElements(table.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        Self::SetNumberOfDeletedElements(
-            table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            nod.wrapping_add(1),
-        );
+        let nof = Self::number_of_elements(table.arrow().arrow().arrow());
+        Self::set_number_of_elements(table.arrow().arrow().arrow(), nof.wrapping_sub(1));
+        let nod = Self::number_of_deleted_elements(table.arrow().arrow().arrow());
+        Self::set_number_of_deleted_elements(table.arrow().arrow().arrow(), nod.wrapping_add(1));
         // TODO(v8:11388) Abseil's flat_hash_map doesn't shrink on deletion, but may
         // decide on addition to do an in-place rehash to remove deleted elements. We
         // shrink on deletion here to follow what NameDictionary and
         // OrderedNameDictionary do. We should investigate which approach works
         // better.
-        Self::Shrink_DirectHandle(isolate, table)
+        Self::shrink_direct_handle(isolate, table)
     }
 
-    pub unsafe fn DeleteEntry_Handle(isolate: *mut Isolate, table: Handle<Self>, entry: InternalIndex) -> Handle<Self> {
-        // GetCtrl() does the bounds check.
+    pub unsafe fn delete_entry_handle(
+        isolate: *mut Isolate,
+        table: Handle<Self>,
+        entry: InternalIndex,
+    ) -> Handle<Self> {
+        // get_ctrl() does the bounds check.
         let i = entry.as_uint32();
-        Self::SetCtrl(table.internal_op_arrow_const_e867b().op_arrow(), i, kDeleted);
-        Self::ClearDataTableEntry(table.internal_op_arrow_const_e867b().op_arrow(), isolate, i);
+        Self::set_ctrl(table.arrow().arrow(), i, DELETED);
+        Self::clear_data_table_entry(table.arrow().arrow(), isolate, i);
         // We leave the PropertyDetails unchanged because they are not relevant for
         // GC.
 
-        let nof = Self::NumberOfElements(table.internal_op_arrow_const_e867b().op_arrow());
-        Self::SetNumberOfElements(table.internal_op_arrow_const_e867b().op_arrow(), nof.wrapping_sub(1));
-        let nod = Self::NumberOfDeletedElements(table.internal_op_arrow_const_e867b().op_arrow());
-        Self::SetNumberOfDeletedElements(table.internal_op_arrow_const_e867b().op_arrow(), nod.wrapping_add(1));
+        let nof = Self::number_of_elements(table.arrow().arrow());
+        Self::set_number_of_elements(table.arrow().arrow(), nof.wrapping_sub(1));
+        let nod = Self::number_of_deleted_elements(table.arrow().arrow());
+        Self::set_number_of_deleted_elements(table.arrow().arrow(), nod.wrapping_add(1));
         // TODO(v8:11388) Abseil's flat_hash_map doesn't shrink on deletion, but may
         // decide on addition to do an in-place rehash to remove deleted elements. We
         // shrink on deletion here to follow what NameDictionary and
         // OrderedNameDictionary do. We should investigate which approach works
         // better.
-        Self::Shrink_Handle(isolate, table)
+        Self::shrink_handle(isolate, table)
     }
 
-    pub unsafe fn Rehash_Isolate_DirectHandle(
+    pub unsafe fn rehash_with_table_isolate_direct_handle(
         isolate: *mut Isolate,
         table: DirectHandle<Self>,
         new_capacity: u32,
     ) -> DirectHandle<Self> {
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        let new_table = DirectHandle::<Self>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewSwissNameDictionaryWithCapacity_u32_AllocationType_54199(
+        let roots = ReadOnlyRoots::from_isolate(isolate);
+        let new_table = DirectHandle::<Self>::from_handle(
+            FactoryBase::<Factory>::new_swiss_name_dictionary_with_capacity::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 new_capacity,
-                if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base) {
-                    allocation_type::kYoung
+                if HeapLayout::in_young_generation_heap_object(table.deref().base) {
+                    AllocationType::Young
                 } else {
-                    allocation_type::kOld
+                    AllocationType::Old
                 },
             ),
         );
         let mut new_enum_index: u32 = 0;
-        Self::SetNumberOfElements(
-            new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            Self::NumberOfElements(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        Self::set_number_of_elements(
+            new_table.arrow().arrow().arrow(),
+            Self::number_of_elements(table.arrow().arrow().arrow()),
         );
         let mut enum_index: u32 = 0;
-        while enum_index < Self::UsedCapacity(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            let entry =
-                Self::EntryForEnumerationIndex(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), enum_index);
-            let mut key = Tagged_Object::new();
-            if Self::ToKey(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), roots, entry, &raw mut key) {
-                let value = Self::ValueAtRaw(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry);
-                let details = Self::DetailsAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry);
-                let new_entry = Self::AddInternal(
-                    new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(key, SourceLocation::CurrentIfDebug()),
+        while enum_index < Self::used_capacity(table.arrow().arrow().arrow()) {
+            let entry = Self::entry_for_enumeration_index(table.arrow().arrow().arrow(), enum_index);
+            let mut key = TaggedObject::new();
+            if Self::to_key(table.arrow().arrow().arrow(), roots, entry, &raw mut key) {
+                let value = Self::value_at_raw(table.arrow().arrow().arrow(), entry);
+                let details = Self::details_at(table.arrow().arrow().arrow(), entry);
+                let new_entry = Self::add_internal(
+                    new_table.arrow().arrow().arrow(),
+                    cast::<TaggedObject, Tagged<Name>, Name, Object>(key),
                     value,
                     details,
                 );
                 // TODO(v8::11388) Investigate ways of hoisting the branching needed to
                 // select the correct meta table entry size (based on the capacity of the
                 // table) out of the loop.
-                Self::SetEntryForEnumerationIndex(
-                    new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    new_enum_index,
-                    new_entry,
-                );
+                Self::set_entry_for_enumeration_index(new_table.arrow().arrow().arrow(), new_enum_index, new_entry);
                 new_enum_index = new_enum_index.wrapping_add(1);
             }
             enum_index += 1;
         }
-        Self::SetHash(
-            new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            Self::Hash(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        );
+        Self::set_hash(new_table.arrow().arrow().arrow(), Self::hash(table.arrow().arrow().arrow()));
         new_table
     }
 
-    pub unsafe fn Rehash_Isolate_Handle(isolate: *mut Isolate, table: Handle<Self>, new_capacity: u32) -> Handle<Self> {
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        let new_table = FactoryBase::<Factory>::internal_NewSwissNameDictionaryWithCapacity_u32_AllocationType_54199(
+    pub unsafe fn rehash_with_table_isolate_handle(
+        isolate: *mut Isolate,
+        table: Handle<Self>,
+        new_capacity: u32,
+    ) -> Handle<Self> {
+        let roots = ReadOnlyRoots::from_isolate(isolate);
+        let new_table = FactoryBase::<Factory>::new_swiss_name_dictionary_with_capacity::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             new_capacity,
-            if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base) {
-                allocation_type::kYoung
+            if HeapLayout::in_young_generation_heap_object(table.deref().base) {
+                AllocationType::Young
             } else {
-                allocation_type::kOld
+                AllocationType::Old
             },
         );
         let mut new_enum_index: u32 = 0;
-        Self::SetNumberOfElements(
-            new_table.internal_op_arrow_const_e867b().op_arrow(),
-            Self::NumberOfElements(table.internal_op_arrow_const_e867b().op_arrow()),
-        );
+        Self::set_number_of_elements(new_table.arrow().arrow(), Self::number_of_elements(table.arrow().arrow()));
         let mut enum_index: u32 = 0;
-        while enum_index < Self::UsedCapacity(table.internal_op_arrow_const_e867b().op_arrow()) {
-            let entry = Self::EntryForEnumerationIndex(table.internal_op_arrow_const_e867b().op_arrow(), enum_index);
-            let mut key = Tagged_Object::new();
-            if Self::ToKey(table.internal_op_arrow_const_e867b().op_arrow(), roots, entry, &raw mut key) {
-                let value = Self::ValueAtRaw(table.internal_op_arrow_const_e867b().op_arrow(), entry);
-                let details = Self::DetailsAt(table.internal_op_arrow_const_e867b().op_arrow(), entry);
-                let new_entry = Self::AddInternal(
-                    new_table.internal_op_arrow_const_e867b().op_arrow(),
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(key, SourceLocation::CurrentIfDebug()),
+        while enum_index < Self::used_capacity(table.arrow().arrow()) {
+            let entry = Self::entry_for_enumeration_index(table.arrow().arrow(), enum_index);
+            let mut key = TaggedObject::new();
+            if Self::to_key(table.arrow().arrow(), roots, entry, &raw mut key) {
+                let value = Self::value_at_raw(table.arrow().arrow(), entry);
+                let details = Self::details_at(table.arrow().arrow(), entry);
+                let new_entry = Self::add_internal(
+                    new_table.arrow().arrow(),
+                    cast::<TaggedObject, Tagged<Name>, Name, Object>(key),
                     value,
                     details,
                 );
                 // TODO(v8::11388) Investigate ways of hoisting the branching needed to
                 // select the correct meta table entry size (based on the capacity of the
                 // table) out of the loop.
-                Self::SetEntryForEnumerationIndex(
-                    new_table.internal_op_arrow_const_e867b().op_arrow(),
-                    new_enum_index,
-                    new_entry,
-                );
+                Self::set_entry_for_enumeration_index(new_table.arrow().arrow(), new_enum_index, new_entry);
                 new_enum_index = new_enum_index.wrapping_add(1);
             }
             enum_index += 1;
         }
-        Self::SetHash(
-            new_table.internal_op_arrow_const_e867b().op_arrow(),
-            Self::Hash(table.internal_op_arrow_const_e867b().op_arrow()),
-        );
+        Self::set_hash(new_table.arrow().arrow(), Self::hash(table.arrow().arrow()));
         new_table
     }
 
-    pub unsafe fn Rehash_LocalIsolate_DirectHandle(
+    pub unsafe fn rehash_with_table_local_isolate_direct_handle(
         isolate: *mut LocalIsolate,
         table: DirectHandle<Self>,
         new_capacity: u32,
     ) -> DirectHandle<Self> {
-        let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
-        let new_table = DirectHandle::<Self>::internal_new_T_674_f08ef(
-            FactoryBase::<LocalFactory>::internal_NewSwissNameDictionaryWithCapacity_u32_AllocationType_46628(
+        let roots = ReadOnlyRoots::from_local_isolate(isolate);
+        let new_table =
+            DirectHandle::<Self>::from_handle(FactoryBase::<LocalFactory>::new_swiss_name_dictionary_with_capacity::<
+                LocalIsolate,
+            >(
                 LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                 new_capacity,
-                if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base) {
-                    allocation_type::kYoung
+                if HeapLayout::in_young_generation_heap_object(table.deref().base) {
+                    AllocationType::Young
                 } else {
-                    allocation_type::kOld
+                    AllocationType::Old
                 },
-            ),
-        );
+            ));
         let mut new_enum_index: u32 = 0;
-        Self::SetNumberOfElements(
-            new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            Self::NumberOfElements(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        Self::set_number_of_elements(
+            new_table.arrow().arrow().arrow(),
+            Self::number_of_elements(table.arrow().arrow().arrow()),
         );
         let mut enum_index: u32 = 0;
-        while enum_index < Self::UsedCapacity(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            let entry =
-                Self::EntryForEnumerationIndex(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), enum_index);
-            let mut key = Tagged_Object::new();
-            if Self::ToKey(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), roots, entry, &raw mut key) {
-                let value = Self::ValueAtRaw(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry);
-                let details = Self::DetailsAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry);
-                let new_entry = Self::AddInternal(
-                    new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(key, SourceLocation::CurrentIfDebug()),
+        while enum_index < Self::used_capacity(table.arrow().arrow().arrow()) {
+            let entry = Self::entry_for_enumeration_index(table.arrow().arrow().arrow(), enum_index);
+            let mut key = TaggedObject::new();
+            if Self::to_key(table.arrow().arrow().arrow(), roots, entry, &raw mut key) {
+                let value = Self::value_at_raw(table.arrow().arrow().arrow(), entry);
+                let details = Self::details_at(table.arrow().arrow().arrow(), entry);
+                let new_entry = Self::add_internal(
+                    new_table.arrow().arrow().arrow(),
+                    cast::<TaggedObject, Tagged<Name>, Name, Object>(key),
                     value,
                     details,
                 );
                 // TODO(v8::11388) Investigate ways of hoisting the branching needed to
                 // select the correct meta table entry size (based on the capacity of the
                 // table) out of the loop.
-                Self::SetEntryForEnumerationIndex(
-                    new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    new_enum_index,
-                    new_entry,
-                );
+                Self::set_entry_for_enumeration_index(new_table.arrow().arrow().arrow(), new_enum_index, new_entry);
                 new_enum_index = new_enum_index.wrapping_add(1);
             }
             enum_index += 1;
         }
-        Self::SetHash(
-            new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            Self::Hash(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        );
+        Self::set_hash(new_table.arrow().arrow().arrow(), Self::hash(table.arrow().arrow().arrow()));
         new_table
     }
 
-    pub unsafe fn Rehash_LocalIsolate_Handle(
+    pub unsafe fn rehash_with_table_local_isolate_handle(
         isolate: *mut LocalIsolate,
         table: Handle<Self>,
         new_capacity: u32,
     ) -> Handle<Self> {
-        let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
-        let new_table =
-            FactoryBase::<LocalFactory>::internal_NewSwissNameDictionaryWithCapacity_u32_AllocationType_46628(
-                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
-                new_capacity,
-                if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base) {
-                    allocation_type::kYoung
-                } else {
-                    allocation_type::kOld
-                },
-            );
-        let mut new_enum_index: u32 = 0;
-        Self::SetNumberOfElements(
-            new_table.internal_op_arrow_const_e867b().op_arrow(),
-            Self::NumberOfElements(table.internal_op_arrow_const_e867b().op_arrow()),
+        let roots = ReadOnlyRoots::from_local_isolate(isolate);
+        let new_table = FactoryBase::<LocalFactory>::new_swiss_name_dictionary_with_capacity::<LocalIsolate>(
+            LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+            new_capacity,
+            if HeapLayout::in_young_generation_heap_object(table.deref().base) {
+                AllocationType::Young
+            } else {
+                AllocationType::Old
+            },
         );
+        let mut new_enum_index: u32 = 0;
+        Self::set_number_of_elements(new_table.arrow().arrow(), Self::number_of_elements(table.arrow().arrow()));
         let mut enum_index: u32 = 0;
-        while enum_index < Self::UsedCapacity(table.internal_op_arrow_const_e867b().op_arrow()) {
-            let entry = Self::EntryForEnumerationIndex(table.internal_op_arrow_const_e867b().op_arrow(), enum_index);
-            let mut key = Tagged_Object::new();
-            if Self::ToKey(table.internal_op_arrow_const_e867b().op_arrow(), roots, entry, &raw mut key) {
-                let value = Self::ValueAtRaw(table.internal_op_arrow_const_e867b().op_arrow(), entry);
-                let details = Self::DetailsAt(table.internal_op_arrow_const_e867b().op_arrow(), entry);
-                let new_entry = Self::AddInternal(
-                    new_table.internal_op_arrow_const_e867b().op_arrow(),
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(key, SourceLocation::CurrentIfDebug()),
+        while enum_index < Self::used_capacity(table.arrow().arrow()) {
+            let entry = Self::entry_for_enumeration_index(table.arrow().arrow(), enum_index);
+            let mut key = TaggedObject::new();
+            if Self::to_key(table.arrow().arrow(), roots, entry, &raw mut key) {
+                let value = Self::value_at_raw(table.arrow().arrow(), entry);
+                let details = Self::details_at(table.arrow().arrow(), entry);
+                let new_entry = Self::add_internal(
+                    new_table.arrow().arrow(),
+                    cast::<TaggedObject, Tagged<Name>, Name, Object>(key),
                     value,
                     details,
                 );
                 // TODO(v8::11388) Investigate ways of hoisting the branching needed to
                 // select the correct meta table entry size (based on the capacity of the
                 // table) out of the loop.
-                Self::SetEntryForEnumerationIndex(
-                    new_table.internal_op_arrow_const_e867b().op_arrow(),
-                    new_enum_index,
-                    new_entry,
-                );
+                Self::set_entry_for_enumeration_index(new_table.arrow().arrow(), new_enum_index, new_entry);
                 new_enum_index = new_enum_index.wrapping_add(1);
             }
             enum_index += 1;
         }
-        Self::SetHash(
-            new_table.internal_op_arrow_const_e867b().op_arrow(),
-            Self::Hash(table.internal_op_arrow_const_e867b().op_arrow()),
-        );
+        Self::set_hash(new_table.arrow().arrow(), Self::hash(table.arrow().arrow()));
         new_table
     }
 
@@ -1099,142 +1161,126 @@ impl SwissNameDictionary {
     /// |this| and |other| is the same. The only exceptions are the meta table
     /// pointer (which must differ  between the two tables) and PropertyDetails of
     /// deleted entries (which reside in initialized memory, but are not compared).
-    pub unsafe fn EqualsForTesting(this: *mut Self, other: internal_Tagged_c3d49<Self>) -> bool {
-        if Self::Capacity(this) != Self::Capacity(other.op_arrow())
-            || Self::NumberOfElements(this) != Self::NumberOfElements(other.op_arrow())
-            || Self::NumberOfDeletedElements(this) != Self::NumberOfDeletedElements(other.op_arrow())
-            || Self::Hash(this) != Self::Hash(other.op_arrow())
+    pub unsafe fn equals_for_testing(this: *mut Self, other: Tagged<Self>) -> bool {
+        if Self::capacity(this) != Self::capacity(other.arrow())
+            || Self::number_of_elements(this) != Self::number_of_elements(other.arrow())
+            || Self::number_of_deleted_elements(this) != Self::number_of_deleted_elements(other.arrow())
+            || Self::hash(this) != Self::hash(other.arrow())
         {
             return false;
         }
-        for i in 0..Self::Capacity(this).wrapping_add(Self::kGroupWidth) {
-            if *Self::CtrlTable(this).offset(i as isize) != *Self::CtrlTable(other.op_arrow()).offset(i as isize) {
+        for i in 0..Self::capacity(this).wrapping_add(Self::GROUP_WIDTH) {
+            if *Self::ctrl_table(this).offset(i as isize) != *Self::ctrl_table(other.arrow()).offset(i as isize) {
                 return false;
             }
         }
         let mut i: u32 = 0;
-        while i < Self::Capacity(this) {
-            if Self::KeyAt(this, i).base.op_ne::<1>(Self::KeyAt(other.op_arrow(), i).base)
-                || Self::ValueAtRaw(this, i).base.op_ne::<1>(Self::ValueAtRaw(other.op_arrow(), i).base)
+        while i < Self::capacity(this) {
+            if Self::key_at(this, i).base.ne(Self::key_at(other.arrow(), i).base)
+                || Self::value_at_raw(this, i).base.ne(Self::value_at_raw(other.arrow(), i).base)
             {
                 return false;
             }
-            if Self::IsFull(Self::GetCtrl(this, i)) {
-                if Self::DetailsAt(this, i).op_ne(Self::DetailsAt(other.op_arrow(), i)) {
+            if Self::is_full(Self::get_ctrl(this, i)) {
+                if Self::details_at(this, i).ne(Self::details_at(other.arrow(), i)) {
                     return false;
                 }
             }
             i += 1;
         }
-        for i in 0..Self::UsedCapacity(this) {
-            if Self::EntryForEnumerationIndex(this, i) != Self::EntryForEnumerationIndex(other.op_arrow(), i) {
+        for i in 0..Self::used_capacity(this) {
+            if Self::entry_for_enumeration_index(this, i) != Self::entry_for_enumeration_index(other.arrow(), i) {
                 return false;
             }
         }
         true
     }
 
-    pub unsafe fn ShallowCopy(isolate: *mut Isolate, table: DirectHandle<Self>) -> DirectHandle<Self> {
+    pub unsafe fn shallow_copy(isolate: *mut Isolate, table: DirectHandle<Self>) -> DirectHandle<Self> {
         // TODO(v8:11388) Consider doing some cleanup during copying: For example, we
-        // could turn kDeleted into kEmpty in certain situations. But this would
+        // could turn DELETED into kEmpty in certain situations. But this would
         // require tidying up the enumeration table in a similar fashion as would be
         // required when trying to reuse deleted entries.
 
-        if Self::Capacity(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
+        if Self::capacity(table.arrow().arrow().arrow()) == 0 {
             return table;
         }
-        let capacity = Self::Capacity(table.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let used_capacity = Self::UsedCapacity(table.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let new_table = DirectHandle::<Self>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewSwissNameDictionaryWithCapacity_u32_AllocationType_54199(
+        let capacity = Self::capacity(table.arrow().arrow().arrow());
+        let used_capacity = Self::used_capacity(table.arrow().arrow().arrow());
+        let new_table = DirectHandle::<Self>::from_handle(
+            FactoryBase::<Factory>::new_swiss_name_dictionary_with_capacity::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 capacity,
-                if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_6bcd5().base) {
-                    allocation_type::kYoung
+                if HeapLayout::in_young_generation_heap_object(table.deref().base) {
+                    AllocationType::Young
                 } else {
-                    allocation_type::kOld
+                    AllocationType::Old
                 },
             ),
         );
-        Self::SetHash(
-            new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            Self::Hash(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        );
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        Self::set_hash(new_table.arrow().arrow().arrow(), Self::hash(table.arrow().arrow().arrow()));
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
-        HeapObject::GetWriteBarrierMode(
-            &raw mut mode,
-            new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
-            no_gc,
-        );
+        HeapObject::get_write_barrier_mode(&raw mut mode, new_table.arrow().arrow().arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
-        if WriteBarrierModeScope::op_deref(&raw mut mode) == SKIP_WRITE_BARRIER_SCOPE {
+        if matches!(WriteBarrierModeScope::deref(&raw mut mode), WriteBarrierMode::SKIP_WRITE_BARRIER_SCOPE) {
             // Copy data table and ctrl table, which are stored next to each other.
             let original_start = HeapObject::field_address(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
-                Self::DataTableStartOffset() as usize,
+                table.arrow().arrow().arrow() as *const HeapObject,
+                Self::data_table_start_offset() as usize,
             ) as *mut rt::c_void;
             let new_table_start = HeapObject::field_address(
-                new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
-                Self::DataTableStartOffset() as usize,
+                new_table.arrow().arrow().arrow() as *const HeapObject,
+                Self::data_table_start_offset() as usize,
             ) as *mut rt::c_void;
-            let bytes_to_copy = Self::DataTableSize(capacity).wrapping_add(Self::CtrlTableSize(capacity)) as usize;
-            MemCopy(new_table_start, original_start, bytes_to_copy);
+            let bytes_to_copy = Self::data_table_size(capacity).wrapping_add(Self::ctrl_table_size(capacity)) as usize;
+            mem_copy(new_table_start, original_start, bytes_to_copy);
         } else {
             // We may have to trigger write barriers when copying the data table.
             for i in 0..capacity {
-                let key = Self::KeyAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
-                let value = Self::ValueAtRaw(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
+                let key = Self::key_at(table.arrow().arrow().arrow(), i);
+                let value = Self::value_at_raw(table.arrow().arrow().arrow(), i);
                 // Cannot use SetKey/ValueAtPut because they don't accept the hole as data
                 // to store.
-                Self::StoreToDataTable(
-                    new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Self::store_to_data_table(new_table.arrow().arrow().arrow(), i, Self::DATA_TABLE_KEY_ENTRY_INDEX, key);
+                Self::store_to_data_table(
+                    new_table.arrow().arrow().arrow(),
                     i,
-                    Self::kDataTableKeyEntryIndex,
-                    key,
-                );
-                Self::StoreToDataTable(
-                    new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    i,
-                    Self::kDataTableValueEntryIndex,
+                    Self::DATA_TABLE_VALUE_ENTRY_INDEX,
                     value,
                 );
             }
-            let original_ctrl_table =
-                Self::CtrlTable(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut rt::c_void;
-            let new_ctrl_table =
-                Self::CtrlTable(new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut rt::c_void;
-            MemCopy(new_ctrl_table, original_ctrl_table, Self::CtrlTableSize(capacity) as usize);
+            let original_ctrl_table = Self::ctrl_table(table.arrow().arrow().arrow()) as *mut rt::c_void;
+            let new_ctrl_table = Self::ctrl_table(new_table.arrow().arrow().arrow()) as *mut rt::c_void;
+            mem_copy(new_ctrl_table, original_ctrl_table, Self::ctrl_table_size(capacity) as usize);
         }
         // PropertyDetails table may contain uninitialized data for unused slots.
         for i in 0..capacity {
-            if Self::IsFull(Self::GetCtrl(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i)) {
-                Self::DetailsAtPut(
-                    new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            if Self::is_full(Self::get_ctrl(table.arrow().arrow().arrow(), i)) {
+                Self::details_at_put(
+                    new_table.arrow().arrow().arrow(),
                     i,
-                    Self::DetailsAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i),
+                    Self::details_at(table.arrow().arrow().arrow(), i),
                 );
             }
         }
-        // Meta table is only initialized for the first 2 + UsedCapacity() entries,
+        // Meta table is only initialized for the first 2 + used_capacity() entries,
         // where size of each entry depends on table capacity.
-        let size_per_meta_table_entry = Self::MetaTableSizePerEntryFor(capacity);
+        let size_per_meta_table_entry = Self::meta_table_size_per_entry_for(capacity);
         let meta_table_used_bytes: u32 = 2u32.wrapping_add(used_capacity).wrapping_mul(size_per_meta_table_entry);
-        MemCopy(
-            <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
-                Self::meta_table(new_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *mut PrimitiveArrayBase<ByteArray, u8>,
+        mem_copy(
+            <PrimitiveArrayBase<ByteArray, u8>>::begin(
+                Self::meta_table(new_table.arrow().arrow().arrow()).arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
             ) as *mut rt::c_void,
-            <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
-                Self::meta_table(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *mut PrimitiveArrayBase<ByteArray, u8>,
+            <PrimitiveArrayBase<ByteArray, u8>>::begin(
+                Self::meta_table(table.arrow().arrow().arrow()).arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
             ) as *const rt::c_void,
             meta_table_used_bytes as usize,
         );
         new_table
     }
 
-    pub unsafe fn Shrink_DirectHandle(isolate: *mut Isolate, table: DirectHandle<Self>) -> DirectHandle<Self> {
+    pub unsafe fn shrink_direct_handle(isolate: *mut Isolate, table: DirectHandle<Self>) -> DirectHandle<Self> {
         // TODO(v8:11388) We're using the same logic to decide whether or not to
         // shrink as OrderedNameDictionary and NameDictionary here. We should compare
         // this with the logic used by Abseil's flat_hash_map, which has a heuristic
@@ -1242,16 +1288,16 @@ impl SwissNameDictionary {
         // table. Abseil's heuristic doesn't take the number of deleted elements into
         // account, because it doesn't track that.
 
-        let nof = Self::NumberOfElements(table.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let capacity = Self::Capacity(table.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        let nof = Self::number_of_elements(table.arrow().arrow().arrow());
+        let capacity = Self::capacity(table.arrow().arrow().arrow());
         if nof >= capacity >> 2 {
             return table;
         }
-        let new_capacity = (capacity / 2).max(Self::kInitialCapacity);
-        Self::Rehash_Isolate_DirectHandle(isolate, table, new_capacity)
+        let new_capacity = (capacity / 2).max(Self::INITIAL_CAPACITY);
+        Self::rehash_with_table_isolate_direct_handle(isolate, table, new_capacity)
     }
 
-    pub unsafe fn Shrink_Handle(isolate: *mut Isolate, table: Handle<Self>) -> Handle<Self> {
+    pub unsafe fn shrink_handle(isolate: *mut Isolate, table: Handle<Self>) -> Handle<Self> {
         // TODO(v8:11388) We're using the same logic to decide whether or not to
         // shrink as OrderedNameDictionary and NameDictionary here. We should compare
         // this with the logic used by Abseil's flat_hash_map, which has a heuristic
@@ -1259,15 +1305,21 @@ impl SwissNameDictionary {
         // table. Abseil's heuristic doesn't take the number of deleted elements into
         // account, because it doesn't track that.
 
-        let nof = Self::NumberOfElements(table.internal_op_arrow_const_e867b().op_arrow());
-        let capacity = Self::Capacity(table.internal_op_arrow_const_e867b().op_arrow());
+        let nof = Self::number_of_elements(table.arrow().arrow());
+        let capacity = Self::capacity(table.arrow().arrow());
         if nof >= capacity >> 2 {
             return table;
         }
-        let new_capacity = (capacity / 2).max(Self::kInitialCapacity);
-        Self::Rehash_Isolate_Handle(isolate, table, new_capacity)
+        let new_capacity = (capacity / 2).max(Self::INITIAL_CAPACITY);
+        Self::rehash_with_table_isolate_handle(isolate, table, new_capacity)
     }
+}
 
+pub trait Rehash<IsolateT>: Sized {
+    unsafe fn rehash(this: *mut SwissNameDictionary, isolate: *mut IsolateT);
+}
+
+impl SwissNameDictionary {
     /// TODO(v8::11388) Copying all data into a std::vector and then re-adding into
     /// the table doesn't seem like a good algorithm. Abseil's Swiss Tables come with
     /// a clever algorithm for re-hashing in place: It first changes the control
@@ -1282,125 +1334,134 @@ impl SwissNameDictionary {
     /// storing it somewhere in the main table or the meta table, for those
     /// SwissNameDictionaries that we know will be in-place rehashed, most notably
     /// those stored in the snapshot.
-    pub unsafe fn Rehash_Isolate(this: *mut Self, isolate: *mut Isolate) {
-        if Self::Capacity(this) == 0 {
+    pub unsafe fn rehash_isolate(this: *mut Self, isolate: *mut Isolate) {
+        if Self::capacity(this) == 0 {
             return;
         }
-        let dummy = SwissNameDictionary_Rehash_Entry::<Isolate> {
-            key: <internal_Tagged_c3d49<Name>>::new(),
-            value: Tagged_Object::new(),
-            details: PropertyDetails::Empty(property_cell_type::kNoCell),
+        let dummy = RehashEntry::<Isolate> {
+            key: <Tagged<Name>>::new(),
+            value: TaggedObject::new(),
+            details: PropertyDetails::empty(PropertyCellType::NoCell),
             _of: std::marker::PhantomData,
         };
-        rt::local!(data, __Cr_vector_Entry_ee66f);
-        __Cr_vector_Entry_ee66f::ctor_usize_Entry_ref(data, Self::NumberOfElements(this) as usize, &raw const dummy);
-        let _data = rt::guard(data);
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
+        rt::object!(
+            data = VectorRehashEntry_2::construct_with_x_rehash_entry(
+                Self::number_of_elements(this) as usize,
+                &raw const dummy
+            )
+        );
+        let roots = ReadOnlyRoots::from_isolate(isolate);
         let mut data_index: u32 = 0;
         let mut enum_index: u32 = 0;
-        while enum_index < Self::UsedCapacity(this) {
+        while enum_index < Self::used_capacity(this) {
             'next: {
-                let entry = Self::EntryForEnumerationIndex(this, enum_index);
-                let mut key = Tagged_Object::new();
-                if !Self::ToKey(this, roots, entry, &raw mut key) {
+                let entry = Self::entry_for_enumeration_index(this, enum_index);
+                let mut key = TaggedObject::new();
+                if !Self::to_key(this, roots, entry, &raw mut key) {
                     break 'next;
                 }
-                let mut t_2 = SwissNameDictionary_Rehash_Entry::<Isolate> {
-                    key: internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                        key,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                    value: Self::ValueAtRaw(this, entry),
-                    details: Self::DetailsAt(this, entry),
+                let mut t = RehashEntry::<Isolate> {
+                    key: cast::<TaggedObject, Tagged<Name>, Name, Object>(key),
+                    value: Self::value_at_raw(this, entry),
+                    details: Self::details_at(this, entry),
                     _of: std::marker::PhantomData,
                 };
-                SwissNameDictionary_Rehash_Entry::<Isolate>::op_assign(
-                    __Cr_vector_Entry_ee66f::op_index(data, data_index as usize),
-                    &raw mut t_2,
-                );
+                RehashEntry::<Isolate>::assign_move(VectorRehashEntry_2::index(data, data_index as usize), &raw mut t);
                 data_index = data_index.wrapping_add(1);
             }
             enum_index += 1;
         }
-        Self::Initialize_Isolate(this, isolate, Self::meta_table(this), Self::Capacity(this));
+        Self::initialize_isolate(this, isolate, Self::meta_table(this), Self::capacity(this));
         let mut new_enum_index: u32 = 0;
-        Self::SetNumberOfElements(this, __Cr_vector_Entry_ee66f::size(data) as u32);
-        for e in rt::each(__Cr_vector_Entry_ee66f::begin(data).__i_, __Cr_vector_Entry_ee66f::end(data).__i_) {
-            let new_entry = Self::AddInternal(this, (*e).key, (*e).value, (*e).details);
+        Self::set_number_of_elements(this, VectorRehashEntry_2::size(data) as u32);
+        for e in rt::each(VectorRehashEntry_2::begin(data).__i, VectorRehashEntry_2::end(data).__i) {
+            let new_entry = Self::add_internal(this, (*e).key, (*e).value, (*e).details);
             // TODO(v8::11388) Investigate ways of hoisting the branching needed to
             // select the correct meta table entry size (based on the capacity of the
             // table) out of the loop.
-            Self::SetEntryForEnumerationIndex(this, new_enum_index, new_entry);
+            Self::set_entry_for_enumeration_index(this, new_enum_index, new_entry);
             new_enum_index = new_enum_index.wrapping_add(1);
         }
     }
 
-    pub unsafe fn Rehash_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) {
-        if Self::Capacity(this) == 0 {
+    pub unsafe fn rehash_local_isolate(this: *mut Self, isolate: *mut LocalIsolate) {
+        if Self::capacity(this) == 0 {
             return;
         }
-        let dummy = SwissNameDictionary_Rehash_Entry::<LocalIsolate> {
-            key: <internal_Tagged_c3d49<Name>>::new(),
-            value: Tagged_Object::new(),
-            details: PropertyDetails::Empty(property_cell_type::kNoCell),
+        let dummy = RehashEntry::<LocalIsolate> {
+            key: <Tagged<Name>>::new(),
+            value: TaggedObject::new(),
+            details: PropertyDetails::empty(PropertyCellType::NoCell),
             _of: std::marker::PhantomData,
         };
-        rt::local!(data, __Cr_vector_Entry_489b9);
-        __Cr_vector_Entry_489b9::ctor_usize_Entry_ref(data, Self::NumberOfElements(this) as usize, &raw const dummy);
-        let _data = rt::guard(data);
-        let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
+        rt::object!(
+            data = VectorRehashEntry::construct_with_x_rehash_entry(
+                Self::number_of_elements(this) as usize,
+                &raw const dummy
+            )
+        );
+        let roots = ReadOnlyRoots::from_local_isolate(isolate);
         let mut data_index: u32 = 0;
         let mut enum_index: u32 = 0;
-        while enum_index < Self::UsedCapacity(this) {
+        while enum_index < Self::used_capacity(this) {
             'next: {
-                let entry = Self::EntryForEnumerationIndex(this, enum_index);
-                let mut key = Tagged_Object::new();
-                if !Self::ToKey(this, roots, entry, &raw mut key) {
+                let entry = Self::entry_for_enumeration_index(this, enum_index);
+                let mut key = TaggedObject::new();
+                if !Self::to_key(this, roots, entry, &raw mut key) {
                     break 'next;
                 }
-                let mut t_2 = SwissNameDictionary_Rehash_Entry::<LocalIsolate> {
-                    key: internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                        key,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                    value: Self::ValueAtRaw(this, entry),
-                    details: Self::DetailsAt(this, entry),
+                let mut t = RehashEntry::<LocalIsolate> {
+                    key: cast::<TaggedObject, Tagged<Name>, Name, Object>(key),
+                    value: Self::value_at_raw(this, entry),
+                    details: Self::details_at(this, entry),
                     _of: std::marker::PhantomData,
                 };
-                SwissNameDictionary_Rehash_Entry::<LocalIsolate>::op_assign(
-                    __Cr_vector_Entry_489b9::op_index(data, data_index as usize),
-                    &raw mut t_2,
+                RehashEntry::<LocalIsolate>::assign_move(
+                    VectorRehashEntry::index(data, data_index as usize),
+                    &raw mut t,
                 );
                 data_index = data_index.wrapping_add(1);
             }
             enum_index += 1;
         }
-        Self::Initialize_LocalIsolate(this, isolate, Self::meta_table(this), Self::Capacity(this));
+        Self::initialize_local_isolate(this, isolate, Self::meta_table(this), Self::capacity(this));
         let mut new_enum_index: u32 = 0;
-        Self::SetNumberOfElements(this, __Cr_vector_Entry_489b9::size(data) as u32);
-        for e in rt::each(__Cr_vector_Entry_489b9::begin(data).__i_, __Cr_vector_Entry_489b9::end(data).__i_) {
-            let new_entry = Self::AddInternal(this, (*e).key, (*e).value, (*e).details);
+        Self::set_number_of_elements(this, VectorRehashEntry::size(data) as u32);
+        for e in rt::each(VectorRehashEntry::begin(data).__i, VectorRehashEntry::end(data).__i) {
+            let new_entry = Self::add_internal(this, (*e).key, (*e).value, (*e).details);
             // TODO(v8::11388) Investigate ways of hoisting the branching needed to
             // select the correct meta table entry size (based on the capacity of the
             // table) out of the loop.
-            Self::SetEntryForEnumerationIndex(this, new_enum_index, new_entry);
+            Self::set_entry_for_enumeration_index(this, new_enum_index, new_entry);
             new_enum_index = new_enum_index.wrapping_add(1);
         }
+    }
+}
+
+impl Rehash<Isolate> for SwissNameDictionary {
+    #[inline(always)]
+    unsafe fn rehash(this: *mut Self, isolate: *mut Isolate) { SwissNameDictionary::rehash_isolate(this, isolate) }
+}
+
+impl Rehash<LocalIsolate> for SwissNameDictionary {
+    #[inline(always)]
+    unsafe fn rehash(this: *mut Self, isolate: *mut LocalIsolate) {
+        SwissNameDictionary::rehash_local_isolate(this, isolate)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SwissNameDictionary_Rehash_Entry<IsolateT> {
-    pub key: internal_Tagged_c3d49<Name>,
-    pub value: Tagged_Object,
+pub struct RehashEntry<IsolateT> {
+    pub key: Tagged<Name>,
+    pub value: TaggedObject,
     pub details: PropertyDetails,
     pub _of: std::marker::PhantomData<IsolateT>,
 }
 
-impl<IsolateT: Copy> SwissNameDictionary_Rehash_Entry<IsolateT> {
+impl<IsolateT: Copy> RehashEntry<IsolateT> {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).key = (*p1).key;
         (*this).value = (*p1).value;
         (*this).details = (*p1).details;
@@ -1410,160 +1471,66 @@ impl<IsolateT: Copy> SwissNameDictionary_Rehash_Entry<IsolateT> {
 
 impl SwissNameDictionary {
     /// TODO(emrich,v8:11388): This is almost an identical copy of
-    /// HashTable<..>::NumberOfEnumerableProperties. Consolidate both versions
+    /// HashTable<..>::number_of_enumerable_properties. Consolidate both versions
     /// elsewhere (e.g., hash-table-utils)?
-    pub unsafe fn NumberOfEnumerableProperties(this: *mut Self) -> i32 {
-        let roots = GetReadOnlyRoots();
+    pub unsafe fn number_of_enumerable_properties(this: *mut Self) -> i32 {
+        let roots = get_read_only_roots();
         let mut result: i32 = 0;
-        let mut range_1 = Self::IterateEntries(this);
-        let mut begin_1 = SwissNameDictionary_IndexIterable::begin(&raw mut range_1);
-        let end_1 = SwissNameDictionary_IndexIterable::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
+        let mut range = Self::iterate_entries(this);
+        let mut begin = IndexIterable::begin(&raw mut range);
+        let end = IndexIterable::end(&raw mut range);
+        while begin.ne(end) {
             'next: {
-                let i = SwissNameDictionary_IndexIterator::op_deref(&raw mut begin_1);
-                let mut k = Tagged_Object::new();
-                if !Self::ToKey_InternalIndex(this, roots, i, &raw mut k) {
+                let i = IndexIterator::deref(&raw mut begin);
+                let mut k = TaggedObject::new();
+                if !Self::to_key_internal_index(this, roots, i, &raw mut k) {
                     break 'next;
                 }
-                if Object::FilterKey(k, ENUMERABLE_STRINGS) {
+                if Object::filter_key(k, ENUMERABLE_STRINGS) {
                     break 'next;
                 }
-                let details = Self::DetailsAt_InternalIndex(this, i);
+                let details = Self::details_at_internal_index(this, i);
                 let attr = details.attributes();
                 if (attr & ONLY_ENUMERABLE) == 0 {
                     result = result.wrapping_add(1);
                 }
             }
-            SwissNameDictionary_IndexIterator::op_inc(&raw mut begin_1);
+            IndexIterator::inc(&raw mut begin);
         }
         result
     }
 
     /// TODO(emrich, v8:11388): This is almost an identical copy of
-    /// Dictionary<..>::SlowReverseLookup. Consolidate both versions elsewhere (e.g.,
+    /// Dictionary<..>::slow_reverse_lookup. Consolidate both versions elsewhere (e.g.,
     /// hash-table-utils)?
-    pub unsafe fn SlowReverseLookup(this: *mut Self, isolate: *mut Isolate, value: Tagged_Object) -> Tagged_Object {
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        let mut range_1 = Self::IterateEntries(this);
-        let mut begin_1 = SwissNameDictionary_IndexIterable::begin(&raw mut range_1);
-        let end_1 = SwissNameDictionary_IndexIterable::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
+    pub unsafe fn slow_reverse_lookup(this: *mut Self, isolate: *mut Isolate, value: TaggedObject) -> TaggedObject {
+        let roots = ReadOnlyRoots::from_isolate(isolate);
+        let mut range = Self::iterate_entries(this);
+        let mut begin = IndexIterable::begin(&raw mut range);
+        let end = IndexIterable::end(&raw mut range);
+        while begin.ne(end) {
             'next: {
-                let i = SwissNameDictionary_IndexIterator::op_deref(&raw mut begin_1);
-                let mut k = Tagged_Object::new();
-                if !Self::ToKey_InternalIndex(this, roots, i, &raw mut k) {
+                let i = IndexIterator::deref(&raw mut begin);
+                let mut k = TaggedObject::new();
+                if !Self::to_key_internal_index(this, roots, i, &raw mut k) {
                     break 'next;
                 }
-                let e = Self::ValueAt(this, i);
-                if e.base.op_eq::<1>(value.base) {
+                let e = Self::value_at(this, i);
+                if e.base.eq(value.base) {
                     return k;
                 }
             }
-            SwissNameDictionary_IndexIterator::op_inc(&raw mut begin_1);
+            IndexIterator::inc(&raw mut begin);
         }
-        Tagged_Object::new_TaggedImpl_1_usize(roots.undefined_value().base.base.base)
+        TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base)
     }
 }
 
 // The largest value we ever have to store in the enumeration table is
 // Capacity() - 1. The largest value we ever have to store for the present or
-// deleted element count is MaxUsableCapacity(Capacity()). All data in the
+// deleted element count is max_usable_capacity(Capacity()). All data in the
 // meta table is unsigned. Using this, we verify the values of the constants
-// |kMax1ByteMetaTableCapacity| and |kMax2ByteMetaTableCapacity|.
-const _: () = assert!(SwissNameDictionary::kMax1ByteMetaTableCapacity - 1 <= u8::MAX as u32);
+// |MAX1_BYTE_META_TABLE_CAPACITY| and |MAX2_BYTE_META_TABLE_CAPACITY|.
+const _: () = assert!(SwissNameDictionary::MAX1_BYTE_META_TABLE_CAPACITY - 1 <= u8::MAX as u32);
 
-const _: () = assert!(SwissNameDictionary::kMax2ByteMetaTableCapacity - 1 <= u16::MAX as u32);
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SwissNameDictionary {
-    pub base: HeapObject,
-    pub hash_: u32,
-    pub capacity_: u32,
-    pub meta_table_: TaggedMember<ByteArray>,
-    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SwissNameDictionary_IndexIterator {
-    pub used_capacity_: u32,
-    pub enum_index_: u32,
-    pub dict__bytes: [u8; 8],
-}
-
-impl SwissNameDictionary_IndexIterator {
-    /// This may be an empty handle, but only if the capacity of the table is
-    /// 0 and pointer compression is disabled.
-    #[inline(always)]
-    pub unsafe fn dict_(&self) -> *mut DirectHandle<SwissNameDictionary> {
-        &raw const self.dict__bytes as *mut DirectHandle<SwissNameDictionary>
-    }
-}
-
-#[repr(C, align(4))]
-#[derive(Clone, Copy)]
-pub struct SwissNameDictionary_IndexIterable {
-    pub dict__bytes: [u8; 8],
-}
-
-impl SwissNameDictionary_IndexIterable {
-    /// This may be an empty handle, but only if the capacity of the table is
-    /// 0 and pointer compression is disabled.
-    #[inline(always)]
-    pub unsafe fn dict_(&self) -> *mut DirectHandle<SwissNameDictionary> {
-        &raw const self.dict__bytes as *mut DirectHandle<SwissNameDictionary>
-    }
-}
-
-impl SwissNameDictionary {
-    /// Indicates that IterateEntries() returns entries ordered.
-    pub const kIsOrderedDictionaryType: bool = true;
-
-    /// Only used in CSA/Torque, where indices are actual integers. In C++,
-    /// InternalIndex::NotFound() is always used instead.
-    pub const kNotFoundSentinel: i32 = -1;
-
-    pub const kGroupWidth: u32 = GroupSse2Impl::kWidth as u32;
-
-    pub const kUseSIMD: bool = Self::kGroupWidth == 16;
-
-    /// Note that 0 is also a valid capacity. Changing this value to a smaller one
-    /// may make some padding necessary in the data layout.
-    pub const kInitialCapacity: u32 = kSwissNameDictionaryInitialCapacity;
-
-    /// Defines how many kTaggedSize sized values are associcated which each entry
-    /// in the data table.
-    pub const kDataTableEntryCount: u32 = 2;
-
-    pub const kDataTableKeyEntryIndex: u32 = 0;
-
-    pub const kDataTableValueEntryIndex: u32 = Self::kDataTableKeyEntryIndex + 1;
-
-    /// Field indices describing the layout of the meta table: A field index of i
-    /// means that the corresponding meta table entry resides at an offset of {i *
-    /// sizeof(uintX_t)} bytes from the beginning of the meta table. Here, the X in
-    /// uintX_t can be 8, 16, or 32, and depends on the capacity of the overall
-    /// SwissNameDictionary. See the section "Meta table" in the comment at the
-    /// beginning of the SwissNameDictionary class in this file.
-    pub const kMetaTableElementCountFieldIndex: u32 = 0;
-
-    pub const kMetaTableDeletedElementCountFieldIndex: u32 = 1;
-
-    /// Field index of the first entry of the enumeration table (which is part of
-    /// the meta table).
-    pub const kMetaTableEnumerationDataStartIndex: u32 = 2;
-
-    /// The maximum capacity of any SwissNameDictionary whose meta table can use 1
-    /// byte per entry.
-    pub const kMax1ByteMetaTableCapacity: u32 = 1 << 8;
-
-    /// The maximum capacity of any SwissNameDictionary whose meta table can use 2
-    /// bytes per entry.
-    pub const kMax2ByteMetaTableCapacity: u32 = 1 << 16;
-
-    #[inline]
-    pub unsafe fn data_table(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
-        &raw mut (*this).flexible_array_member_data_
-    }
-}
+const _: () = assert!(SwissNameDictionary::MAX2_BYTE_META_TABLE_CAPACITY - 1 <= u16::MAX as u32);

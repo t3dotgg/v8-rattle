@@ -18,8 +18,8 @@ pub struct Command {
 }
 
 /// Exit codes shared by all commands.
-pub const kExitOk: i32 = 0;
+pub const EXIT_OK: i32 = 0;
 
-pub const kExitFailure: i32 = 1;
+pub const EXIT_FAILURE: i32 = 1;
 
-pub const kExitUsage: i32 = 2;
+pub const EXIT_USAGE: i32 = 2;

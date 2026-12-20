@@ -4,24 +4,31 @@
 //
 // From src/compiler/turboshaft/duplication-optimization-reducer.h
 
-use crate::src::base::template_meta_programming::list::{list1_GraphVisitor_7bc6, tmp_list1_032b1};
+use crate::src::base::template_meta_programming::list::{List1GraphVisitor, List1WasmJSLoweringReducer};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9,
-    EmitProjectionReducer, GraphEmitter, GraphEmitter_002e, GraphEmitter_2ebf, ReducerBase, StackBottom,
+    AssemblerData, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, AssemblerMaglevAssertTypesReducer,
+    AssemblerOpInterface, Construct, Destroy, EmitProjectionReducer,
+    GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer, GraphEmitterMaglevAssertTypesReducer, ReducerBase,
 };
-use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, GraphVisitor_0735};
+use crate::src::compiler::turboshaft::copying_phase::{
+    GraphVisitor,
+    GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer,
+};
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
-use crate::src::compiler::turboshaft::index::{Any, ConstOrV_Word32_u32, None_, OpIndex, V, Word, WordWithBits};
+use crate::src::compiler::turboshaft::index::{Any, ConstOrVWord32, None_, OpIndex, UntaggedUnionWord32, V, WordWithBits};
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
-use crate::src::compiler::turboshaft::maglev_assert_types_reducer::MaglevAssertTypesReducer_48ed;
+use crate::src::compiler::turboshaft::maglev_assert_types_reducer::MaglevAssertTypesReducer;
 use crate::src::compiler::turboshaft::operations::{
-    BranchOp, ComparisonOp, Operation, OperationT, SelectOp, ShiftOp, WordBinopOp, opcode, word_binop_op_kind,
+    BranchOp, ComparisonOp, Opcode, Operation, OperationT, SelectOp, ShiftOp, WordBinopOp, WordBinopOpKind,
 };
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
-use crate::src::compiler::turboshaft::utils::ShouldSkipOptimizationStep;
+use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
 use crate::src::compiler::turboshaft::value_numbering_reducer::{
-    DisableValueNumbering, ValueNumberingReducer, ValueNumberingReducer_584f, ValueNumberingReducer_5f26,
+    DisableValueNumbering, ValueNumberingReducerDeadCodeEliminationReducer,
+    ValueNumberingReducerMaglevAssertTypesReducer,
 };
+#[cfg(feature = "unittests")]
+use crate::src::compiler::turboshaft::assembler::EmitProjectionReducerDuplicationOptimizationReducer;
 
 // DuplicationOptimizationReducer introduces duplication where this can be
 // beneficial for generated code. It should run late in the pipeline so that the
@@ -77,7 +84,7 @@ use crate::src::compiler::turboshaft::value_numbering_reducer::{
 // InstructionSelector only combines a comparison with a branch in the same
 // block. This typically happens after the BranchEliminationReducer has cloned a
 // merge block ending with a branch on a Phi into each of its predecessors
-// (CloneBlockAndGoto): the comparison stays in the predecessor, and the branch
+// (clone_block_and_goto): the comparison stays in the predecessor, and the branch
 // ends up alone in the cloned block. For instance, `if (a == b && c < d)` is
 // built as a branch on a Phi of `c < d` and `0`. When the branch is the first
 // use of the comparison, the comparison is re-emitted right before the branch
@@ -97,616 +104,820 @@ pub struct DuplicationOptimizationReducer<Next> {
     pub base: Next,
 }
 
-pub type DuplicationOptimizationReducer_926a = DuplicationOptimizationReducer<
-    InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer_584f>>,
->;
-
-impl DuplicationOptimizationReducer_926a {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_b3d66(this: *mut Self) {
-        InstructionSelectionNormalizationReducer::<EmitProjectionReducer<ValueNumberingReducer_584f>>::turboshaft_ctor_0d76e(this as *mut InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer_584f>>);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphBranch_V_None__BranchOp_ref_276cc(
-        this: *mut Self,
-        ig_index: V<None_>,
-        branch: *const BranchOp,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let cond = Graph::Get_const(
-                Assembler_GraphVisitor_81c9::input_graph(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
-                BranchOp::condition(branch).base,
-            );
-            let mut new_cond = V::<WordWithBits<32>>::new();
-            if !Self::turboshaft_MaybeDuplicateCond_Operation_ref_OpIndex_V_Word32_ptr_82913(
-                this,
-                cond,
-                BranchOp::condition(branch).base,
-                &raw mut new_cond,
-            ) {
-                break 'no_change;
-            }
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_1e780(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, new_cond, GraphVisitor_0735::MapToNewGraph(&raw const (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, (*branch).if_true), GraphVisitor_0735::MapToNewGraph(&raw const (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, (*branch).if_false), (*branch).hint);
-            return V::<None_>::Invalid();
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_584f>::turboshaft_ReduceInputGraphBranch_OpIndex_BranchOp_ref_2dc4b(this as *mut UniformReducerAdapter<ValueNumberingReducer_584f>, ig_index.base, branch))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphSelect_V_Any_SelectOp_ref_68478(
-        this: *mut Self,
-        ig_index: V<Any>,
-        select: *const SelectOp,
-    ) -> V<Any> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let cond = Graph::Get_const(
-                Assembler_GraphVisitor_81c9::input_graph(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
-                SelectOp::cond(select).base,
-            );
-            let mut new_cond = V::<WordWithBits<32>>::new();
-            if !Self::turboshaft_MaybeDuplicateCond_Operation_ref_OpIndex_V_Word32_ptr_82913(
-                this,
-                cond,
-                SelectOp::cond(select).base,
-                &raw mut new_cond,
-            ) {
-                break 'no_change;
-            }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Select_Any_Any_ConstOrV_Word32_u32_V_Any_V_Any_RegisterReprese_326fa(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(new_cond), GraphVisitor_0735::turboshaft_MapToNewGraph_T_i32_263_0e7b5::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, SelectOp::vtrue(select), -1), GraphVisitor_0735::turboshaft_MapToNewGraph_T_i32_263_0e7b5::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, SelectOp::vfalse(select), -1), (*select).rep, (*select).hint, (*select).implem);
-        }
-        V::<Any>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_584f>::turboshaft_ReduceInputGraphSelect_OpIndex_SelectOp_ref_6f244(this as *mut UniformReducerAdapter<ValueNumberingReducer_584f>, ig_index.base, select))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeDuplicateCond_Operation_ref_OpIndex_V_Word32_ptr_82913(
-        this: *mut Self,
-        cond: *const Operation,
-        input_idx: OpIndex,
-        new_cond: *mut V<WordWithBits<32>>,
-    ) -> bool {
-        let comp = Operation::turboshaft_TryCast_const_1024_c504d::<
-            ComparisonOp,
-            { OperationT::<ComparisonOp>::turboshaft_opcode_3c93f },
-        >(cond);
-        if !comp.is_null() {
-            *new_cond = Self::turboshaft_MaybeSinkComparison_ComparisonOp_ref_OpIndex_4201e(this, comp, input_idx);
-            if (*new_cond).base.valid() {
-                return true;
-            }
-        }
-        if (*cond).saturated_use_count.Is(1) {
-            return false;
-        }
-        match (*cond).opcode {
-            opcode::kComparison => {
-                *new_cond = Self::turboshaft_MaybeDuplicateComparison_ComparisonOp_ref_OpIndex_290a9(
-                    this,
-                    Operation::Cast_const::<ComparisonOp>(cond),
-                    input_idx,
-                );
-            }
-            opcode::kWordBinop => {
-                *new_cond = V::<WordWithBits<32>>::new_OpIndex(
-                    Self::turboshaft_MaybeDuplicateWordBinop_WordBinopOp_ref_OpIndex_05fce(
-                        this,
-                        Operation::Cast_const::<WordBinopOp>(cond),
-                        input_idx,
-                    ),
-                );
-            }
-            opcode::kShift => {
-                *new_cond =
-                    V::<WordWithBits<32>>::new_OpIndex(Self::turboshaft_MaybeDuplicateShift_ShiftOp_ref_OpIndex_af196(
-                        this,
-                        Operation::Cast_const::<ShiftOp>(cond),
-                        input_idx,
-                    ));
-            }
-            _ => return false,
-        }
-        (*new_cond).base.valid()
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeSinkComparison_ComparisonOp_ref_OpIndex_4201e(
-        this: *mut Self,
-        comp: *const ComparisonOp,
-        input_idx: OpIndex,
-    ) -> V<WordWithBits<32>> {
-        // Only for the first use of the comparison in the output graph (further
-        // uses are handled by MaybeDuplicateComparison). We cannot require the
-        // comparison to have a single use in the input graph, since its other
-        // uses are often dead (for instance, a Phi that is not emitted).
-        let output_idx = GraphVisitor_0735::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bc69a(
-            &raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735,
-            input_idx,
-            -1,
-        );
-        let output_op = Assembler_GraphVisitor_81c9::Get(Self::Asm::<Assembler_GraphVisitor_81c9>(this), output_idx);
-        if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ComparisonOp>::turboshaft_opcode_3c93f }>(
-            output_op,
-        ) || !(*output_op).saturated_use_count.Is(0)
-        {
-            return V::<WordWithBits<32>>::new();
-        }
-        // Not if the comparison is in the current block: the InstructionSelector
-        // can then combine it with the branch.
-        let current_block =
-            Assembler_GraphVisitor_81c9::current_block(Self::Asm::<Assembler_GraphVisitor_81c9>(this)) as *const Block;
-        if output_idx.id() >= Block::begin(current_block).id() {
-            return V::<WordWithBits<32>>::new();
-        }
-        // Not into a loop header, where the comparison would be recomputed at each
-        // iteration. (At this point, a loop header only has its forward
-        // predecessor: its back edge is added later.)
-        if Block::IsLoop(current_block) {
-            return V::<WordWithBits<32>>::new();
-        }
-        // If the comparison is in the single predecessor of the current block, the
-        // live ranges of its inputs are barely extended. Otherwise, as for
-        // duplication (see MaybeCanDuplicateGenericBinop), not if both inputs are
-        // only used by the comparison: this would keep 2 values alive instead of
-        // 1, possibly across a loop.
-        let predecessor = Block::LastPredecessor(current_block) as *const Block;
-        let in_predecessor = !predecessor.is_null()
-            && Block::NeighboringPredecessor(predecessor).is_null()
-            && Block::Contains(predecessor, output_idx);
-        if !in_predecessor
-            && (*Graph::Get_const(
-                Assembler_GraphVisitor_81c9::input_graph(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
-                ComparisonOp::left::<Any>(comp).base,
-            ))
-            .saturated_use_count
-            .Is(1)
-            && (*Graph::Get_const(
-                Assembler_GraphVisitor_81c9::input_graph(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
-                ComparisonOp::right::<Any>(comp).base,
-            ))
-            .saturated_use_count
-            .Is(1)
-        {
-            return V::<WordWithBits<32>>::new();
-        }
-        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<Assembler_GraphVisitor_81c9, tmp_list1_032b1>(this));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Comparison_OpIndex_OpIndex_Kind_RegisterRepresentation_d5399(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor_0735::turboshaft_MapToNewGraph_T_i32_263_0e7b5::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, ComparisonOp::left::<Any>(comp), -1).base, GraphVisitor_0735::turboshaft_MapToNewGraph_T_i32_263_0e7b5::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, ComparisonOp::right::<Any>(comp), -1).base, (*comp).kind, (*comp).rep)
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeCanDuplicateGenericBinop_OpIndex_OpIndex_OpIndex_35b6a(
-        this: *mut Self,
-        input_idx: OpIndex,
-        left: OpIndex,
-        right: OpIndex,
-    ) -> bool {
-        if (*Graph::Get_const(
-            Assembler_GraphVisitor_81c9::input_graph(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
-            left,
-        ))
-        .saturated_use_count
-        .Is(1)
-            && (*Graph::Get_const(
-                Assembler_GraphVisitor_81c9::input_graph(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
-                right,
-            ))
-            .saturated_use_count
-            .Is(1)
-        {
-            // We don't duplicate binops when all of their inputs are used a single
-            // time (this would increase register pressure by keeping 2 values alive
-            // instead of 1).
-            return false;
-        }
-        let binop_output_idx = GraphVisitor_0735::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bc69a(
-            &raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735,
-            input_idx,
-            -1,
-        );
-        if (*Assembler_GraphVisitor_81c9::Get(Self::Asm::<Assembler_GraphVisitor_81c9>(this), binop_output_idx))
-            .saturated_use_count
-            .Is(0)
-        {
-            // This is the 1st use of {binop} in the output graph, so there is no need
-            // to duplicate it just yet.
-            return false;
-        }
-        true
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeDuplicateWordBinop_WordBinopOp_ref_OpIndex_05fce(
-        this: *mut Self,
-        binop: *const WordBinopOp,
-        input_idx: OpIndex,
-    ) -> OpIndex {
-        if !Self::turboshaft_MaybeCanDuplicateGenericBinop_OpIndex_OpIndex_OpIndex_35b6a(
-            this,
-            input_idx,
-            WordBinopOp::left_Word(binop).base,
-            WordBinopOp::right_Word(binop).base,
-        ) {
-            return OpIndex::Invalid();
-        }
-        match (*binop).kind {
-            word_binop_op_kind::kSignedDiv
-            | word_binop_op_kind::kUnsignedDiv
-            | word_binop_op_kind::kSignedMod
-            | word_binop_op_kind::kUnsignedMod => {
-                // These operations are somewhat expensive, and duplicating them is
-                // probably not worth it.
-                return OpIndex::Invalid();
-            }
-            _ => {}
-        }
-        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<Assembler_GraphVisitor_81c9, tmp_list1_032b1>(this));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_c6c06(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor_0735::turboshaft_MapToNewGraph_T_i32_263_0e7b5::<Word>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, WordBinopOp::left_Word(binop), -1), GraphVisitor_0735::turboshaft_MapToNewGraph_T_i32_263_0e7b5::<Word>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, WordBinopOp::right_Word(binop), -1), (*binop).kind, (*binop).rep).base
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeDuplicateComparison_ComparisonOp_ref_OpIndex_290a9(
-        this: *mut Self,
-        comp: *const ComparisonOp,
-        input_idx: OpIndex,
-    ) -> V<WordWithBits<32>> {
-        if !Self::turboshaft_MaybeCanDuplicateGenericBinop_OpIndex_OpIndex_OpIndex_35b6a(
-            this,
-            input_idx,
-            ComparisonOp::left::<Any>(comp).base,
-            ComparisonOp::right::<Any>(comp).base,
-        ) {
-            return V::<WordWithBits<32>>::new();
-        }
-        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<Assembler_GraphVisitor_81c9, tmp_list1_032b1>(this));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Comparison_OpIndex_OpIndex_Kind_RegisterRepresentation_d5399(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor_0735::turboshaft_MapToNewGraph_T_i32_263_0e7b5::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, ComparisonOp::left::<Any>(comp), -1).base, GraphVisitor_0735::turboshaft_MapToNewGraph_T_i32_263_0e7b5::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, ComparisonOp::right::<Any>(comp), -1).base, (*comp).kind, (*comp).rep)
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeDuplicateShift_ShiftOp_ref_OpIndex_af196(
-        this: *mut Self,
-        shift: *const ShiftOp,
-        input_idx: OpIndex,
-    ) -> OpIndex {
-        if !Self::turboshaft_MaybeCanDuplicateGenericBinop_OpIndex_OpIndex_OpIndex_35b6a(
-            this,
-            input_idx,
-            ShiftOp::left::<Word>(shift).base,
-            ShiftOp::right(shift).base,
-        ) {
-            return OpIndex::Invalid();
-        }
-        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<Assembler_GraphVisitor_81c9, tmp_list1_032b1>(this));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_65bd7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor_0735::turboshaft_MapToNewGraph_T_i32_263_0e7b5::<Word>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, ShiftOp::left::<Word>(shift), -1), ConstOrV_Word32_u32::new_Word32(GraphVisitor_0735::turboshaft_MapToNewGraph_T_i32_263_0e7b5::<WordWithBits<32>>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735, ShiftOp::right(shift), -1)), (*shift).kind, (*shift).rep).base
-    }
-}
-
-impl<T: Copy, U: Copy>
-    DuplicationOptimizationReducer<
-        InstructionSelectionNormalizationReducer<
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
-            >,
-        >,
-    >
-{
-    #[inline]
-    pub unsafe fn turboshaft_dtor_fd7c5(this: *mut Self) {
-        InstructionSelectionNormalizationReducer::<
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
-            >,
-        >::turboshaft_dtor_506fb(
-            this as *mut InstructionSelectionNormalizationReducer<
-                EmitProjectionReducer<
-                    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
-                >,
-            >,
-        );
-    }
-}
-
-pub type DuplicationOptimizationReducer_4b8e = DuplicationOptimizationReducer<
-    InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer_5f26>>,
->;
-
-impl DuplicationOptimizationReducer_4b8e {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_07601(this: *mut Self) {
-        InstructionSelectionNormalizationReducer::<EmitProjectionReducer<ValueNumberingReducer_5f26>>::turboshaft_ctor_043b0(this as *mut InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer_5f26>>);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphBranch_V_None__BranchOp_ref_544c4(
-        this: *mut Self,
-        ig_index: V<None_>,
-        branch: *const BranchOp,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let cond = Graph::Get_const(
-                Assembler_GraphVisitor_46d9::input_graph(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
-                BranchOp::condition(branch).base,
-            );
-            let mut new_cond = V::<WordWithBits<32>>::new();
-            if !Self::turboshaft_MaybeDuplicateCond_Operation_ref_OpIndex_V_Word32_ptr_66d72(
-                this,
-                cond,
-                BranchOp::condition(branch).base,
-                &raw mut new_cond,
-            ) {
-                break 'no_change;
-            }
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_ec87a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, new_cond, GraphVisitor::<MaglevAssertTypesReducer_48ed>::MapToNewGraph(&raw const (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, (*branch).if_true), GraphVisitor::<MaglevAssertTypesReducer_48ed>::MapToNewGraph(&raw const (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, (*branch).if_false), (*branch).hint);
-            return V::<None_>::Invalid();
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_5f26>::turboshaft_ReduceInputGraphBranch_OpIndex_BranchOp_ref_6870f(this as *mut UniformReducerAdapter<ValueNumberingReducer_5f26>, ig_index.base, branch))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphSelect_V_Any_SelectOp_ref_04948(
-        this: *mut Self,
-        ig_index: V<Any>,
-        select: *const SelectOp,
-    ) -> V<Any> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let cond = Graph::Get_const(
-                Assembler_GraphVisitor_46d9::input_graph(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
-                SelectOp::cond(select).base,
-            );
-            let mut new_cond = V::<WordWithBits<32>>::new();
-            if !Self::turboshaft_MaybeDuplicateCond_Operation_ref_OpIndex_V_Word32_ptr_66d72(
-                this,
-                cond,
-                SelectOp::cond(select).base,
-                &raw mut new_cond,
-            ) {
-                break 'no_change;
-            }
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Select_Any_Any_ConstOrV_Word32_u32_V_Any_V_Any_RegisterReprese_07df8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(new_cond), GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_T_i32_263_7e5cd::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, SelectOp::vtrue(select), -1), GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_T_i32_263_7e5cd::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, SelectOp::vfalse(select), -1), (*select).rep, (*select).hint, (*select).implem);
-        }
-        V::<Any>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_5f26>::turboshaft_ReduceInputGraphSelect_OpIndex_SelectOp_ref_c26f1(this as *mut UniformReducerAdapter<ValueNumberingReducer_5f26>, ig_index.base, select))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeDuplicateCond_Operation_ref_OpIndex_V_Word32_ptr_66d72(
-        this: *mut Self,
-        cond: *const Operation,
-        input_idx: OpIndex,
-        new_cond: *mut V<WordWithBits<32>>,
-    ) -> bool {
-        let comp = Operation::turboshaft_TryCast_const_1024_c504d::<
-            ComparisonOp,
-            { OperationT::<ComparisonOp>::turboshaft_opcode_3c93f },
-        >(cond);
-        if !comp.is_null() {
-            *new_cond = Self::turboshaft_MaybeSinkComparison_ComparisonOp_ref_OpIndex_76183(this, comp, input_idx);
-            if (*new_cond).base.valid() {
-                return true;
-            }
-        }
-        if (*cond).saturated_use_count.Is(1) {
-            return false;
-        }
-        match (*cond).opcode {
-            opcode::kComparison => {
-                *new_cond = Self::turboshaft_MaybeDuplicateComparison_ComparisonOp_ref_OpIndex_0a8bc(
-                    this,
-                    Operation::Cast_const::<ComparisonOp>(cond),
-                    input_idx,
-                );
-            }
-            opcode::kWordBinop => {
-                *new_cond = V::<WordWithBits<32>>::new_OpIndex(
-                    Self::turboshaft_MaybeDuplicateWordBinop_WordBinopOp_ref_OpIndex_3e032(
-                        this,
-                        Operation::Cast_const::<WordBinopOp>(cond),
-                        input_idx,
-                    ),
-                );
-            }
-            opcode::kShift => {
-                *new_cond =
-                    V::<WordWithBits<32>>::new_OpIndex(Self::turboshaft_MaybeDuplicateShift_ShiftOp_ref_OpIndex_4e4ad(
-                        this,
-                        Operation::Cast_const::<ShiftOp>(cond),
-                        input_idx,
-                    ));
-            }
-            _ => return false,
-        }
-        (*new_cond).base.valid()
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeSinkComparison_ComparisonOp_ref_OpIndex_76183(
-        this: *mut Self,
-        comp: *const ComparisonOp,
-        input_idx: OpIndex,
-    ) -> V<WordWithBits<32>> {
-        // Only for the first use of the comparison in the output graph (further
-        // uses are handled by MaybeDuplicateComparison). We cannot require the
-        // comparison to have a single use in the input graph, since its other
-        // uses are often dead (for instance, a Phi that is not emitted).
-        let output_idx =
-            GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_df0b1(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752,
-                input_idx,
-                -1,
-            );
-        let output_op = Assembler_GraphVisitor_46d9::Get(Self::Asm::<Assembler_GraphVisitor_46d9>(this), output_idx);
-        if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ComparisonOp>::turboshaft_opcode_3c93f }>(
-            output_op,
-        ) || !(*output_op).saturated_use_count.Is(0)
-        {
-            return V::<WordWithBits<32>>::new();
-        }
-        // Not if the comparison is in the current block: the InstructionSelector
-        // can then combine it with the branch.
-        let current_block =
-            Assembler_GraphVisitor_46d9::current_block(Self::Asm::<Assembler_GraphVisitor_46d9>(this)) as *const Block;
-        if output_idx.id() >= Block::begin(current_block).id() {
-            return V::<WordWithBits<32>>::new();
-        }
-        // Not into a loop header, where the comparison would be recomputed at each
-        // iteration. (At this point, a loop header only has its forward
-        // predecessor: its back edge is added later.)
-        if Block::IsLoop(current_block) {
-            return V::<WordWithBits<32>>::new();
-        }
-        // If the comparison is in the single predecessor of the current block, the
-        // live ranges of its inputs are barely extended. Otherwise, as for
-        // duplication (see MaybeCanDuplicateGenericBinop), not if both inputs are
-        // only used by the comparison: this would keep 2 values alive instead of
-        // 1, possibly across a loop.
-        let predecessor = Block::LastPredecessor(current_block) as *const Block;
-        let in_predecessor = !predecessor.is_null()
-            && Block::NeighboringPredecessor(predecessor).is_null()
-            && Block::Contains(predecessor, output_idx);
-        if !in_predecessor
-            && (*Graph::Get_const(
-                Assembler_GraphVisitor_46d9::input_graph(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
-                ComparisonOp::left::<Any>(comp).base,
-            ))
-            .saturated_use_count
-            .Is(1)
-            && (*Graph::Get_const(
-                Assembler_GraphVisitor_46d9::input_graph(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
-                ComparisonOp::right::<Any>(comp).base,
-            ))
-            .saturated_use_count
-            .Is(1)
-        {
-            return V::<WordWithBits<32>>::new();
-        }
-        let _disable_gvn =
-            rt::scoped(DisableValueNumbering::new::<Assembler_GraphVisitor_46d9, list1_GraphVisitor_7bc6>(this));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Comparison_OpIndex_OpIndex_Kind_RegisterRepresentation_a06bb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_T_i32_263_7e5cd::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, ComparisonOp::left::<Any>(comp), -1).base, GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_T_i32_263_7e5cd::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, ComparisonOp::right::<Any>(comp), -1).base, (*comp).kind, (*comp).rep)
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeCanDuplicateGenericBinop_OpIndex_OpIndex_OpIndex_d0ef2(
-        this: *mut Self,
-        input_idx: OpIndex,
-        left: OpIndex,
-        right: OpIndex,
-    ) -> bool {
-        if (*Graph::Get_const(
-            Assembler_GraphVisitor_46d9::input_graph(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
-            left,
-        ))
-        .saturated_use_count
-        .Is(1)
-            && (*Graph::Get_const(
-                Assembler_GraphVisitor_46d9::input_graph(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
-                right,
-            ))
-            .saturated_use_count
-            .Is(1)
-        {
-            // We don't duplicate binops when all of their inputs are used a single
-            // time (this would increase register pressure by keeping 2 values alive
-            // instead of 1).
-            return false;
-        }
-        let binop_output_idx =
-            GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_df0b1(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752,
-                input_idx,
-                -1,
-            );
-        if (*Assembler_GraphVisitor_46d9::Get(Self::Asm::<Assembler_GraphVisitor_46d9>(this), binop_output_idx))
-            .saturated_use_count
-            .Is(0)
-        {
-            // This is the 1st use of {binop} in the output graph, so there is no need
-            // to duplicate it just yet.
-            return false;
-        }
-        true
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeDuplicateWordBinop_WordBinopOp_ref_OpIndex_3e032(
-        this: *mut Self,
-        binop: *const WordBinopOp,
-        input_idx: OpIndex,
-    ) -> OpIndex {
-        if !Self::turboshaft_MaybeCanDuplicateGenericBinop_OpIndex_OpIndex_OpIndex_d0ef2(
-            this,
-            input_idx,
-            WordBinopOp::left_Word(binop).base,
-            WordBinopOp::right_Word(binop).base,
-        ) {
-            return OpIndex::Invalid();
-        }
-        match (*binop).kind {
-            word_binop_op_kind::kSignedDiv
-            | word_binop_op_kind::kUnsignedDiv
-            | word_binop_op_kind::kSignedMod
-            | word_binop_op_kind::kUnsignedMod => {
-                // These operations are somewhat expensive, and duplicating them is
-                // probably not worth it.
-                return OpIndex::Invalid();
-            }
-            _ => {}
-        }
-        let _disable_gvn =
-            rt::scoped(DisableValueNumbering::new::<Assembler_GraphVisitor_46d9, list1_GraphVisitor_7bc6>(this));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_WordBinop_V_Word_V_Word_Kind_WordRepresentation_1cffd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_T_i32_263_7e5cd::<Word>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, WordBinopOp::left_Word(binop), -1), GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_T_i32_263_7e5cd::<Word>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, WordBinopOp::right_Word(binop), -1), (*binop).kind, (*binop).rep).base
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeDuplicateComparison_ComparisonOp_ref_OpIndex_0a8bc(
-        this: *mut Self,
-        comp: *const ComparisonOp,
-        input_idx: OpIndex,
-    ) -> V<WordWithBits<32>> {
-        if !Self::turboshaft_MaybeCanDuplicateGenericBinop_OpIndex_OpIndex_OpIndex_d0ef2(
-            this,
-            input_idx,
-            ComparisonOp::left::<Any>(comp).base,
-            ComparisonOp::right::<Any>(comp).base,
-        ) {
-            return V::<WordWithBits<32>>::new();
-        }
-        let _disable_gvn =
-            rt::scoped(DisableValueNumbering::new::<Assembler_GraphVisitor_46d9, list1_GraphVisitor_7bc6>(this));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Comparison_OpIndex_OpIndex_Kind_RegisterRepresentation_a06bb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_T_i32_263_7e5cd::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, ComparisonOp::left::<Any>(comp), -1).base, GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_T_i32_263_7e5cd::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, ComparisonOp::right::<Any>(comp), -1).base, (*comp).kind, (*comp).rep)
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MaybeDuplicateShift_ShiftOp_ref_OpIndex_4e4ad(
-        this: *mut Self,
-        shift: *const ShiftOp,
-        input_idx: OpIndex,
-    ) -> OpIndex {
-        if !Self::turboshaft_MaybeCanDuplicateGenericBinop_OpIndex_OpIndex_OpIndex_d0ef2(
-            this,
-            input_idx,
-            ShiftOp::left::<Word>(shift).base,
-            ShiftOp::right(shift).base,
-        ) {
-            return OpIndex::Invalid();
-        }
-        let _disable_gvn =
-            rt::scoped(DisableValueNumbering::new::<Assembler_GraphVisitor_46d9, list1_GraphVisitor_7bc6>(this));
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_587f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_T_i32_263_7e5cd::<Word>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, ShiftOp::left::<Word>(shift), -1), ConstOrV_Word32_u32::new_Word32(GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_T_i32_263_7e5cd::<WordWithBits<32>>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752, ShiftOp::right(shift), -1)), (*shift).kind, (*shift).rep).base
-    }
-}
-
 impl<Next: Copy> DuplicationOptimizationReducer<Next> {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+    pub unsafe fn construct<T: Copy>(this: *mut Self)
+    where
+        Next: Construct<T, (), (), (), (), ()>,
+    {
+        <Next as Construct<T, (), (), (), (), ()>>::construct(this as *mut Next);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        Next: Destroy,
+    {
+        <Next as Destroy>::destroy(this as *mut Next);
+    }
+
+    #[inline]
+    pub unsafe fn asm<T: Copy>(this: *mut Self) -> *mut T {
         (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    }
+
+    #[inline]
+    pub unsafe fn maybe_duplicate_cond(
+        this: *mut Self,
+        cond: *const Operation,
+        input_idx: OpIndex,
+        new_cond: *mut V<WordWithBits<32>>,
+    ) -> bool
+    where
+        Self: MaybeSinkComparison + MaybeDuplicateComparison + MaybeDuplicateWordBinop + MaybeDuplicateShift,
+    {
+        let comp = Operation::try_cast::<ComparisonOp, { OperationT::<ComparisonOp>::OPCODE as u8 }>(cond);
+        if !comp.is_null() {
+            *new_cond = <Self as MaybeSinkComparison>::maybe_sink_comparison(this, comp, input_idx);
+            if (*new_cond).base.valid() {
+                return true;
+            }
+        }
+        if (*cond).saturated_use_count.is(1) {
+            return false;
+        }
+        match (*cond).opcode {
+            Opcode::Comparison => {
+                *new_cond = <Self as MaybeDuplicateComparison>::maybe_duplicate_comparison(
+                    this,
+                    Operation::cast_const::<ComparisonOp>(cond),
+                    input_idx,
+                );
+            }
+            Opcode::WordBinop => {
+                *new_cond = V::<WordWithBits<32>>::from_op_index(
+                    <Self as MaybeDuplicateWordBinop>::maybe_duplicate_word_binop(
+                        this,
+                        Operation::cast_const::<WordBinopOp>(cond),
+                        input_idx,
+                    ),
+                );
+            }
+            Opcode::Shift => {
+                *new_cond = V::<WordWithBits<32>>::from_op_index(<Self as MaybeDuplicateShift>::maybe_duplicate_shift(
+                    this,
+                    Operation::cast_const::<ShiftOp>(cond),
+                    input_idx,
+                ));
+            }
+            _ => return false,
+        }
+        (*new_cond).base.valid()
+    }
+}
+
+pub type DuplicationOptimizationReducerDeadCodeEliminationReducer = DuplicationOptimizationReducer<
+    InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>>,
+>;
+
+pub type DuplicationOptimizationReducerMaglevAssertTypesReducer = DuplicationOptimizationReducer<
+    InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>>,
+>;
+
+impl<Next: Copy, T: Copy> Construct<T, (), (), (), (), ()> for DuplicationOptimizationReducer<Next>
+where
+    Next: Construct<T, (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { DuplicationOptimizationReducer::<Next>::construct::<T>(this) }
+}
+
+impl<Next: Copy> Destroy for DuplicationOptimizationReducer<Next>
+where
+    Next: Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { DuplicationOptimizationReducer::<Next>::destroy(this) }
+}
+
+impl DuplicationOptimizationReducerDeadCodeEliminationReducer {
+    #[inline]
+    pub unsafe fn reduce_input_graph_branch(this: *mut Self, ig_index: V<None_>, branch: *const BranchOp) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let cond = Graph::get(
+                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::input_graph(Self::asm::<
+                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+                >(this)),
+                BranchOp::condition(branch).base,
+            );
+            let mut new_cond = V::<WordWithBits<32>>::new();
+            if !Self::maybe_duplicate_cond(this, cond, BranchOp::condition(branch).base, &raw mut new_cond) {
+                break 'no_change;
+            }
+            AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::branch_word32(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>, new_cond, GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph(&raw const (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, (*branch).if_true), GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph(&raw const (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, (*branch).if_false), (*branch).hint);
+            return V::invalid();
+        }
+        V::from_op_index(
+            UniformReducerAdapter::<ValueNumberingReducerDeadCodeEliminationReducer>::reduce_input_graph_branch(
+                this as *mut UniformReducerAdapter<ValueNumberingReducerDeadCodeEliminationReducer>,
+                ig_index.base,
+                branch,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_select(this: *mut Self, ig_index: V<Any>, select: *const SelectOp) -> V<Any> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let cond = Graph::get(
+                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::input_graph(Self::asm::<
+                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+                >(this)),
+                SelectOp::cond(select).base,
+            );
+            let mut new_cond = V::<WordWithBits<32>>::new();
+            if !Self::maybe_duplicate_cond(this, cond, SelectOp::cond(select).base, &raw mut new_cond) {
+                break 'no_change;
+            }
+            return AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::select_any(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>, ConstOrVWord32::from_v(new_cond), GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_v_any(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, SelectOp::vtrue(select), -1), GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_v_any(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, SelectOp::vfalse(select), -1), (*select).rep, (*select).hint, (*select).implem);
+        }
+        V::from_op_index(
+            UniformReducerAdapter::<ValueNumberingReducerDeadCodeEliminationReducer>::reduce_input_graph_select(
+                this as *mut UniformReducerAdapter<ValueNumberingReducerDeadCodeEliminationReducer>,
+                ig_index.base,
+                select,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn maybe_sink_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        // Only for the first use of the comparison in the output graph (further
+        // uses are handled by MaybeDuplicateComparison). We cannot require the
+        // comparison to have a single use in the input graph, since its other
+        // uses are often dead (for instance, a Phi that is not emitted).
+        let output_idx = GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_op_index_op_index(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, input_idx, -1);
+        let output_op = AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::get(
+            Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this),
+            output_idx,
+        );
+        if !Operation::is::<{ OperationT::<ComparisonOp>::OPCODE as u8 }>(output_op)
+            || !(*output_op).saturated_use_count.is(0)
+        {
+            return V::new();
+        }
+        // Not if the comparison is in the current block: the InstructionSelector
+        // can then combine it with the branch.
+        let current_block = AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::current_block(Self::asm::<
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+        >(this)) as *const Block;
+        if output_idx.id() >= Block::begin(current_block).id() {
+            return V::new();
+        }
+        // Not into a loop header, where the comparison would be recomputed at each
+        // iteration. (At this point, a loop header only has its forward
+        // predecessor: its back edge is added later.)
+        if Block::is_loop(current_block) {
+            return V::new();
+        }
+        // If the comparison is in the single predecessor of the current block, the
+        // live ranges of its inputs are barely extended. Otherwise, as for
+        // duplication (see maybe_can_duplicate_generic_binop), not if both inputs are
+        // only used by the comparison: this would keep 2 values alive instead of
+        // 1, possibly across a loop.
+        let predecessor = Block::last_predecessor(current_block) as *const Block;
+        let in_predecessor = !predecessor.is_null()
+            && Block::neighboring_predecessor(predecessor).is_null()
+            && Block::contains(predecessor, output_idx);
+        if !in_predecessor
+            && (*Graph::get(
+                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::input_graph(Self::asm::<
+                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+                >(this)),
+                ComparisonOp::left::<Any>(comp).base,
+            ))
+            .saturated_use_count
+            .is(1)
+            && (*Graph::get(
+                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::input_graph(Self::asm::<
+                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+                >(this)),
+                ComparisonOp::right::<Any>(comp).base,
+            ))
+            .saturated_use_count
+            .is(1)
+        {
+            return V::new();
+        }
+        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+            List1GraphVisitor,
+        >(this));
+        AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::comparison(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>, GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_v_any(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, ComparisonOp::left::<Any>(comp), -1).base, GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_v_any(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, ComparisonOp::right::<Any>(comp), -1).base, (*comp).kind, (*comp).rep)
+    }
+
+    #[inline]
+    pub unsafe fn maybe_can_duplicate_generic_binop(
+        this: *mut Self,
+        input_idx: OpIndex,
+        left: OpIndex,
+        right: OpIndex,
+    ) -> bool {
+        if (*Graph::get(
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::input_graph(Self::asm::<
+                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+            >(this)),
+            left,
+        ))
+        .saturated_use_count
+        .is(1)
+            && (*Graph::get(
+                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::input_graph(Self::asm::<
+                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+                >(this)),
+                right,
+            ))
+            .saturated_use_count
+            .is(1)
+        {
+            // We don't duplicate binops when all of their inputs are used a single
+            // time (this would increase register pressure by keeping 2 values alive
+            // instead of 1).
+            return false;
+        }
+        let binop_output_idx = GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_op_index_op_index(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, input_idx, -1);
+        if (*AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::get(
+            Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this),
+            binop_output_idx,
+        ))
+        .saturated_use_count
+        .is(0)
+        {
+            // This is the 1st use of {binop} in the output graph, so there is no need
+            // to duplicate it just yet.
+            return false;
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn maybe_duplicate_word_binop(
+        this: *mut Self,
+        binop: *const WordBinopOp,
+        input_idx: OpIndex,
+    ) -> OpIndex {
+        if !Self::maybe_can_duplicate_generic_binop(
+            this,
+            input_idx,
+            WordBinopOp::left(binop).base,
+            WordBinopOp::right(binop).base,
+        ) {
+            return OpIndex::invalid();
+        }
+        match (*binop).kind {
+            WordBinopOpKind::SignedDiv
+            | WordBinopOpKind::UnsignedDiv
+            | WordBinopOpKind::SignedMod
+            | WordBinopOpKind::UnsignedMod => {
+                // These operations are somewhat expensive, and duplicating them is
+                // probably not worth it.
+                return OpIndex::invalid();
+            }
+            _ => {}
+        }
+        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+            List1GraphVisitor,
+        >(this));
+        AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::word_binop(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>, GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_v_word(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, WordBinopOp::left(binop), -1), GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_v_word(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, WordBinopOp::right(binop), -1), (*binop).kind, (*binop).rep).base
+    }
+
+    #[inline]
+    pub unsafe fn maybe_duplicate_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        if !Self::maybe_can_duplicate_generic_binop(
+            this,
+            input_idx,
+            ComparisonOp::left::<Any>(comp).base,
+            ComparisonOp::right::<Any>(comp).base,
+        ) {
+            return V::new();
+        }
+        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+            List1GraphVisitor,
+        >(this));
+        AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::comparison(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>, GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_v_any(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, ComparisonOp::left::<Any>(comp), -1).base, GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_v_any(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, ComparisonOp::right::<Any>(comp), -1).base, (*comp).kind, (*comp).rep)
+    }
+
+    #[inline]
+    pub unsafe fn maybe_duplicate_shift(this: *mut Self, shift: *const ShiftOp, input_idx: OpIndex) -> OpIndex {
+        if !Self::maybe_can_duplicate_generic_binop(
+            this,
+            input_idx,
+            ShiftOp::left::<UntaggedUnionWord32>(shift).base,
+            ShiftOp::right(shift).base,
+        ) {
+            return OpIndex::invalid();
+        }
+        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+            List1GraphVisitor,
+        >(this));
+        AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::shift_dead_code_elimination_reducer(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>, GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_v_word(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, ShiftOp::left::<UntaggedUnionWord32>(shift), -1), ConstOrVWord32::from_v(GraphVisitorEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer::map_to_new_graph_v(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack, ShiftOp::right(shift), -1)), (*shift).kind, (*shift).rep).base
+    }
+}
+
+impl DuplicationOptimizationReducerMaglevAssertTypesReducer {
+    #[inline]
+    pub unsafe fn reduce_input_graph_branch(this: *mut Self, ig_index: V<None_>, branch: *const BranchOp) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let cond = Graph::get(
+                AssemblerMaglevAssertTypesReducer::input_graph(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
+                BranchOp::condition(branch).base,
+            );
+            let mut new_cond = V::<WordWithBits<32>>::new();
+            if !Self::maybe_duplicate_cond(this, cond, BranchOp::condition(branch).base, &raw mut new_cond) {
+                break 'no_change;
+            }
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::branch_word32(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+                new_cond,
+                GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph(
+                    &raw const (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                    (*branch).if_true,
+                ),
+                GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph(
+                    &raw const (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                    (*branch).if_false,
+                ),
+                (*branch).hint,
+            );
+            return V::invalid();
+        }
+        V::from_op_index(
+            UniformReducerAdapter::<ValueNumberingReducerMaglevAssertTypesReducer>::reduce_input_graph_branch(
+                this as *mut UniformReducerAdapter<ValueNumberingReducerMaglevAssertTypesReducer>,
+                ig_index.base,
+                branch,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_select(this: *mut Self, ig_index: V<Any>, select: *const SelectOp) -> V<Any> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let cond = Graph::get(
+                AssemblerMaglevAssertTypesReducer::input_graph(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
+                SelectOp::cond(select).base,
+            );
+            let mut new_cond = V::<WordWithBits<32>>::new();
+            if !Self::maybe_duplicate_cond(this, cond, SelectOp::cond(select).base, &raw mut new_cond) {
+                break 'no_change;
+            }
+            return AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::select::<Any, Any>(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+                ConstOrVWord32::from_v(new_cond),
+                GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v_any(
+                    &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                    SelectOp::vtrue(select),
+                    -1,
+                ),
+                GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v_any(
+                    &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                    SelectOp::vfalse(select),
+                    -1,
+                ),
+                (*select).rep,
+                (*select).hint,
+                (*select).implem,
+            );
+        }
+        V::from_op_index(
+            UniformReducerAdapter::<ValueNumberingReducerMaglevAssertTypesReducer>::reduce_input_graph_select(
+                this as *mut UniformReducerAdapter<ValueNumberingReducerMaglevAssertTypesReducer>,
+                ig_index.base,
+                select,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn maybe_sink_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        // Only for the first use of the comparison in the output graph (further
+        // uses are handled by MaybeDuplicateComparison). We cannot require the
+        // comparison to have a single use in the input graph, since its other
+        // uses are often dead (for instance, a Phi that is not emitted).
+        let output_idx = GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_op_index_op_index_duplication_optimization_reducer_no_can_be_invalid(&raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack, input_idx, -1);
+        let output_op =
+            AssemblerMaglevAssertTypesReducer::get(Self::asm::<AssemblerMaglevAssertTypesReducer>(this), output_idx);
+        if !Operation::is::<{ OperationT::<ComparisonOp>::OPCODE as u8 }>(output_op)
+            || !(*output_op).saturated_use_count.is(0)
+        {
+            return V::new();
+        }
+        // Not if the comparison is in the current block: the InstructionSelector
+        // can then combine it with the branch.
+        let current_block = AssemblerMaglevAssertTypesReducer::current_block(Self::asm::<
+            AssemblerMaglevAssertTypesReducer,
+        >(this)) as *const Block;
+        if output_idx.id() >= Block::begin(current_block).id() {
+            return V::new();
+        }
+        // Not into a loop header, where the comparison would be recomputed at each
+        // iteration. (At this point, a loop header only has its forward
+        // predecessor: its back edge is added later.)
+        if Block::is_loop(current_block) {
+            return V::new();
+        }
+        // If the comparison is in the single predecessor of the current block, the
+        // live ranges of its inputs are barely extended. Otherwise, as for
+        // duplication (see maybe_can_duplicate_generic_binop), not if both inputs are
+        // only used by the comparison: this would keep 2 values alive instead of
+        // 1, possibly across a loop.
+        let predecessor = Block::last_predecessor(current_block) as *const Block;
+        let in_predecessor = !predecessor.is_null()
+            && Block::neighboring_predecessor(predecessor).is_null()
+            && Block::contains(predecessor, output_idx);
+        if !in_predecessor
+            && (*Graph::get(
+                AssemblerMaglevAssertTypesReducer::input_graph(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
+                ComparisonOp::left::<Any>(comp).base,
+            ))
+            .saturated_use_count
+            .is(1)
+            && (*Graph::get(
+                AssemblerMaglevAssertTypesReducer::input_graph(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
+                ComparisonOp::right::<Any>(comp).base,
+            ))
+            .saturated_use_count
+            .is(1)
+        {
+            return V::new();
+        }
+        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<
+            AssemblerMaglevAssertTypesReducer,
+            List1WasmJSLoweringReducer,
+        >(this));
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::comparison(
+            &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+            GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v_any(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                ComparisonOp::left::<Any>(comp),
+                -1,
+            )
+            .base,
+            GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v_any(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                ComparisonOp::right::<Any>(comp),
+                -1,
+            )
+            .base,
+            (*comp).kind,
+            (*comp).rep,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn maybe_can_duplicate_generic_binop(
+        this: *mut Self,
+        input_idx: OpIndex,
+        left: OpIndex,
+        right: OpIndex,
+    ) -> bool {
+        if (*Graph::get(
+            AssemblerMaglevAssertTypesReducer::input_graph(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
+            left,
+        ))
+        .saturated_use_count
+        .is(1)
+            && (*Graph::get(
+                AssemblerMaglevAssertTypesReducer::input_graph(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
+                right,
+            ))
+            .saturated_use_count
+            .is(1)
+        {
+            // We don't duplicate binops when all of their inputs are used a single
+            // time (this would increase register pressure by keeping 2 values alive
+            // instead of 1).
+            return false;
+        }
+        let binop_output_idx = GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_op_index_op_index_duplication_optimization_reducer_no_can_be_invalid(&raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack, input_idx, -1);
+        if (*AssemblerMaglevAssertTypesReducer::get(
+            Self::asm::<AssemblerMaglevAssertTypesReducer>(this),
+            binop_output_idx,
+        ))
+        .saturated_use_count
+        .is(0)
+        {
+            // This is the 1st use of {binop} in the output graph, so there is no need
+            // to duplicate it just yet.
+            return false;
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn maybe_duplicate_word_binop(
+        this: *mut Self,
+        binop: *const WordBinopOp,
+        input_idx: OpIndex,
+    ) -> OpIndex {
+        if !Self::maybe_can_duplicate_generic_binop(
+            this,
+            input_idx,
+            WordBinopOp::left(binop).base,
+            WordBinopOp::right(binop).base,
+        ) {
+            return OpIndex::invalid();
+        }
+        match (*binop).kind {
+            WordBinopOpKind::SignedDiv
+            | WordBinopOpKind::UnsignedDiv
+            | WordBinopOpKind::SignedMod
+            | WordBinopOpKind::UnsignedMod => {
+                // These operations are somewhat expensive, and duplicating them is
+                // probably not worth it.
+                return OpIndex::invalid();
+            }
+            _ => {}
+        }
+        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<
+            AssemblerMaglevAssertTypesReducer,
+            List1WasmJSLoweringReducer,
+        >(this));
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::word_binop(
+            &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+            GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v_word(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                WordBinopOp::left(binop),
+                -1,
+            ),
+            GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v_word(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                WordBinopOp::right(binop),
+                -1,
+            ),
+            (*binop).kind,
+            (*binop).rep,
+        )
+        .base
+    }
+
+    #[inline]
+    pub unsafe fn maybe_duplicate_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        if !Self::maybe_can_duplicate_generic_binop(
+            this,
+            input_idx,
+            ComparisonOp::left::<Any>(comp).base,
+            ComparisonOp::right::<Any>(comp).base,
+        ) {
+            return V::new();
+        }
+        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<
+            AssemblerMaglevAssertTypesReducer,
+            List1WasmJSLoweringReducer,
+        >(this));
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::comparison(
+            &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+            GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v_any(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                ComparisonOp::left::<Any>(comp),
+                -1,
+            )
+            .base,
+            GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v_any(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                ComparisonOp::right::<Any>(comp),
+                -1,
+            )
+            .base,
+            (*comp).kind,
+            (*comp).rep,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn maybe_duplicate_shift(this: *mut Self, shift: *const ShiftOp, input_idx: OpIndex) -> OpIndex {
+        if !Self::maybe_can_duplicate_generic_binop(
+            this,
+            input_idx,
+            ShiftOp::left::<UntaggedUnionWord32>(shift).base,
+            ShiftOp::right(shift).base,
+        ) {
+            return OpIndex::invalid();
+        }
+        let _disable_gvn = rt::scoped(DisableValueNumbering::new::<
+            AssemblerMaglevAssertTypesReducer,
+            List1WasmJSLoweringReducer,
+        >(this));
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::shift(
+            &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+            GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v_word(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                ShiftOp::left::<UntaggedUnionWord32>(shift),
+                -1,
+            ),
+            ConstOrVWord32::from_v(GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack,
+                ShiftOp::right(shift),
+                -1,
+            )),
+            (*shift).kind,
+            (*shift).rep,
+        )
+        .base
+    }
+}
+
+pub trait ReduceInputGraphSelect: Sized {
+    unsafe fn reduce_input_graph_select(this: *mut Self, ig_index: V<Any>, select: *const SelectOp) -> V<Any>;
+}
+
+impl ReduceInputGraphSelect for DuplicationOptimizationReducerDeadCodeEliminationReducer {
+    #[inline(always)]
+    unsafe fn reduce_input_graph_select(this: *mut Self, ig_index: V<Any>, select: *const SelectOp) -> V<Any> {
+        DuplicationOptimizationReducerDeadCodeEliminationReducer::reduce_input_graph_select(this, ig_index, select)
+    }
+}
+
+impl ReduceInputGraphSelect for DuplicationOptimizationReducerMaglevAssertTypesReducer {
+    #[inline(always)]
+    unsafe fn reduce_input_graph_select(this: *mut Self, ig_index: V<Any>, select: *const SelectOp) -> V<Any> {
+        DuplicationOptimizationReducerMaglevAssertTypesReducer::reduce_input_graph_select(this, ig_index, select)
+    }
+}
+
+pub trait MaybeSinkComparison: Sized {
+    unsafe fn maybe_sink_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>>;
+}
+
+#[cfg(feature = "unittests")]
+impl MaybeSinkComparison for DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer> {
+    #[inline(always)]
+    unsafe fn maybe_sink_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        DuplicationOptimizationReducer::<EmitProjectionReducerDuplicationOptimizationReducer>::maybe_sink_comparison(
+            this, comp, input_idx,
+        )
+    }
+}
+
+impl MaybeSinkComparison for DuplicationOptimizationReducerDeadCodeEliminationReducer {
+    #[inline(always)]
+    unsafe fn maybe_sink_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        DuplicationOptimizationReducerDeadCodeEliminationReducer::maybe_sink_comparison(this, comp, input_idx)
+    }
+}
+
+impl MaybeSinkComparison for DuplicationOptimizationReducerMaglevAssertTypesReducer {
+    #[inline(always)]
+    unsafe fn maybe_sink_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        DuplicationOptimizationReducerMaglevAssertTypesReducer::maybe_sink_comparison(this, comp, input_idx)
+    }
+}
+
+pub trait MaybeDuplicateWordBinop: Sized {
+    unsafe fn maybe_duplicate_word_binop(this: *mut Self, binop: *const WordBinopOp, input_idx: OpIndex) -> OpIndex;
+}
+
+#[cfg(feature = "unittests")]
+impl MaybeDuplicateWordBinop for DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer> {
+    #[inline(always)]
+    unsafe fn maybe_duplicate_word_binop(this: *mut Self, binop: *const WordBinopOp, input_idx: OpIndex) -> OpIndex {
+        DuplicationOptimizationReducer::<EmitProjectionReducerDuplicationOptimizationReducer>::maybe_duplicate_word_binop(this, binop, input_idx)
+    }
+}
+
+impl MaybeDuplicateWordBinop for DuplicationOptimizationReducerDeadCodeEliminationReducer {
+    #[inline(always)]
+    unsafe fn maybe_duplicate_word_binop(this: *mut Self, binop: *const WordBinopOp, input_idx: OpIndex) -> OpIndex {
+        DuplicationOptimizationReducerDeadCodeEliminationReducer::maybe_duplicate_word_binop(this, binop, input_idx)
+    }
+}
+
+impl MaybeDuplicateWordBinop for DuplicationOptimizationReducerMaglevAssertTypesReducer {
+    #[inline(always)]
+    unsafe fn maybe_duplicate_word_binop(this: *mut Self, binop: *const WordBinopOp, input_idx: OpIndex) -> OpIndex {
+        DuplicationOptimizationReducerMaglevAssertTypesReducer::maybe_duplicate_word_binop(this, binop, input_idx)
+    }
+}
+
+pub trait MaybeDuplicateComparison: Sized {
+    unsafe fn maybe_duplicate_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>>;
+}
+
+#[cfg(feature = "unittests")]
+impl MaybeDuplicateComparison for DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer> {
+    #[inline(always)]
+    unsafe fn maybe_duplicate_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        DuplicationOptimizationReducer::<EmitProjectionReducerDuplicationOptimizationReducer>::maybe_duplicate_comparison(this, comp, input_idx)
+    }
+}
+
+impl MaybeDuplicateComparison for DuplicationOptimizationReducerDeadCodeEliminationReducer {
+    #[inline(always)]
+    unsafe fn maybe_duplicate_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        DuplicationOptimizationReducerDeadCodeEliminationReducer::maybe_duplicate_comparison(this, comp, input_idx)
+    }
+}
+
+impl MaybeDuplicateComparison for DuplicationOptimizationReducerMaglevAssertTypesReducer {
+    #[inline(always)]
+    unsafe fn maybe_duplicate_comparison(
+        this: *mut Self,
+        comp: *const ComparisonOp,
+        input_idx: OpIndex,
+    ) -> V<WordWithBits<32>> {
+        DuplicationOptimizationReducerMaglevAssertTypesReducer::maybe_duplicate_comparison(this, comp, input_idx)
+    }
+}
+
+pub trait MaybeDuplicateShift: Sized {
+    unsafe fn maybe_duplicate_shift(this: *mut Self, shift: *const ShiftOp, input_idx: OpIndex) -> OpIndex;
+}
+
+#[cfg(feature = "unittests")]
+impl MaybeDuplicateShift for DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer> {
+    #[inline(always)]
+    unsafe fn maybe_duplicate_shift(this: *mut Self, shift: *const ShiftOp, input_idx: OpIndex) -> OpIndex {
+        DuplicationOptimizationReducer::<EmitProjectionReducerDuplicationOptimizationReducer>::maybe_duplicate_shift(
+            this, shift, input_idx,
+        )
+    }
+}
+
+impl MaybeDuplicateShift for DuplicationOptimizationReducerDeadCodeEliminationReducer {
+    #[inline(always)]
+    unsafe fn maybe_duplicate_shift(this: *mut Self, shift: *const ShiftOp, input_idx: OpIndex) -> OpIndex {
+        DuplicationOptimizationReducerDeadCodeEliminationReducer::maybe_duplicate_shift(this, shift, input_idx)
+    }
+}
+
+impl MaybeDuplicateShift for DuplicationOptimizationReducerMaglevAssertTypesReducer {
+    #[inline(always)]
+    unsafe fn maybe_duplicate_shift(this: *mut Self, shift: *const ShiftOp, input_idx: OpIndex) -> OpIndex {
+        DuplicationOptimizationReducerMaglevAssertTypesReducer::maybe_duplicate_shift(this, shift, input_idx)
     }
 }

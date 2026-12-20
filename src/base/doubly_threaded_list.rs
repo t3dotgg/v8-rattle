@@ -4,19 +4,17 @@
 //
 // From src/base/doubly-threaded-list.h
 
+use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::src::compiler::turboshaft::index::OpIndex;
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseListTraits, OffsetListTraits};
-use crate::src::compiler::turboshaft::snapshot_table::{
-    SnapshotTableKey, turboshaft_SnapshotTableEntry_13633, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-    turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableEntry, SnapshotTableKey};
 use crate::src::handles::traced_handles::{
-    TracedNodeBlock, TracedNodeBlock_BaseListTraits, TracedNodeBlock_OverallListTraits,
-    TracedNodeBlock_UsableListTraits, TracedNodeBlock_YoungListTraits,
+    GetListNode, OverallListTraits, TracedNodeBlock, TracedNodeBlockBaseListTraits, UsableListTraits,
 };
 #[cfg(feature = "unittests")]
+use crate::test_::unittests::base::doubly_threaded_list_unittest;
+#[cfg(feature = "unittests")]
 use crate::test_::unittests::base::doubly_threaded_list_unittest::{
-    DoublyThreadedListTest_BasicTest_Test_TestBody_Elem, DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
+    DoublyThreadedListTestBasicTestTestTestBodyElem, DoublyThreadedListTestIteratorTestTestTestBodyElem,
 };
 
 #[repr(C)]
@@ -27,8 +25,61 @@ pub struct DoublyThreadedListTraits<T> {
 }
 
 impl<T: Copy> DoublyThreadedListTraits<*mut T> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn prev(t: *mut T) -> *mut *mut *mut T
+    where
+        T: doubly_threaded_list_unittest::Prev,
+    {
+        <T as doubly_threaded_list_unittest::Prev>::prev(t)
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn next(t: *mut T) -> *mut *mut T
+    where
+        T: doubly_threaded_list_unittest::Next,
+    {
+        <T as doubly_threaded_list_unittest::Next>::next(t)
+    }
+
     #[inline]
     pub unsafe fn non_empty(t: *mut T) -> bool { !t.is_null() }
+}
+
+pub trait Prev<T>: Sized {
+    unsafe fn prev(tnb: T) -> *mut *mut T;
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> Prev<*mut T> for DoublyThreadedListTraits<*mut T>
+where
+    T: doubly_threaded_list_unittest::Prev,
+{
+    #[inline(always)]
+    unsafe fn prev(t: *mut T) -> *mut *mut *mut T { DoublyThreadedListTraits::<*mut T>::prev(t) }
+}
+
+pub trait Next<T>: Sized {
+    unsafe fn next(tnb: T) -> *mut T;
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> Next<*mut T> for DoublyThreadedListTraits<*mut T>
+where
+    T: doubly_threaded_list_unittest::Next,
+{
+    #[inline(always)]
+    unsafe fn next(t: *mut T) -> *mut *mut T { DoublyThreadedListTraits::<*mut T>::next(t) }
+}
+
+pub trait NonEmpty<T>: Sized {
+    unsafe fn non_empty(tnb: T) -> bool;
+}
+
+impl<T: Copy> NonEmpty<*mut T> for DoublyThreadedListTraits<*mut T> {
+    #[inline(always)]
+    unsafe fn non_empty(t: *mut T) -> bool { DoublyThreadedListTraits::<*mut T>::non_empty(t) }
 }
 
 /// `DoublyThreadedList` is an intrusive doubly-linked list that threads through
@@ -42,653 +93,305 @@ impl<T: Copy> DoublyThreadedListTraits<*mut T> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DoublyThreadedList<T, DTLTraits> {
-    pub head_: T,
+    pub head: T,
     pub _of: std::marker::PhantomData<DTLTraits>,
 }
 
 #[cfg(feature = "unittests")]
-pub type base_DoublyThreadedList_Elem_ptr_723e6 = DoublyThreadedList<
-    *mut DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
-    DoublyThreadedListTraits<*mut DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem>,
+pub type DoublyThreadedListTestBodyElem = DoublyThreadedList<
+    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type base_DoublyThreadedList_Elem_ptr_54511 = DoublyThreadedList<
-    *mut DoublyThreadedListTest_BasicTest_Test_TestBody_Elem,
-    DoublyThreadedListTraits<*mut DoublyThreadedListTest_BasicTest_Test_TestBody_Elem>,
+pub type DoublyThreadedListTestBodyElem_2 = DoublyThreadedList<
+    *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+    DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
 >;
 
 /// Since C++17, it is possible to have a sentinel end-iterator that is not an
 /// iterator itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DoublyThreadedList_end_iterator<T, DTLTraits> {
+pub struct DoublyThreadedListEndIterator<T, DTLTraits> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(T, DTLTraits)>,
 }
 
-#[cfg(feature = "unittests")]
-pub type DoublyThreadedList_Elem_ptr_end_iterator = DoublyThreadedList_end_iterator<
-    *mut DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
-    DoublyThreadedListTraits<*mut DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem>,
->;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DoublyThreadedList_iterator<T, DTLTraits> {
-    pub curr_: T,
+pub struct DoublyThreadedListIterator<T, DTLTraits> {
+    pub curr: T,
     pub _of: std::marker::PhantomData<DTLTraits>,
 }
 
-#[cfg(feature = "unittests")]
-pub type base_DoublyThreadedList_Elem_ptr_iterator_98ae7 = DoublyThreadedList_iterator<
-    *mut DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
-    DoublyThreadedListTraits<*mut DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem>,
->;
-
-#[cfg(feature = "unittests")]
-pub type base_DoublyThreadedList_Elem_ptr_iterator_770f1 = DoublyThreadedList_iterator<
-    *mut DoublyThreadedListTest_BasicTest_Test_TestBody_Elem,
-    DoublyThreadedListTraits<*mut DoublyThreadedListTest_BasicTest_Test_TestBody_Elem>,
->;
-
-impl<T: Copy, DTLTraits: Copy> DoublyThreadedList_iterator<T, DTLTraits> {
+impl<T: Copy, DTLTraits: Copy> DoublyThreadedListIterator<T, DTLTraits> {
     #[inline]
-    pub unsafe fn new(head: T) -> Self { Self { curr_: head, _of: std::marker::PhantomData } }
+    pub unsafe fn new(head: T) -> Self { Self { curr: head, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> T { (*this).curr_ }
-}
+    pub unsafe fn deref(this: *mut Self) -> T { (*this).curr }
 
-impl DoublyThreadedList_iterator<*mut TracedNodeBlock, TracedNodeBlock_OverallListTraits> {
     #[inline]
-    pub unsafe fn base_op_inc_c8f20(this: *mut Self) -> *mut Self {
-        (*this).curr_ = *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_next_TracedNodeBlock_ptr_621e5((*this).curr_);
+    pub unsafe fn inc<U: Copy>(this: *mut Self) -> *mut Self
+    where
+        U: Next<T>,
+    {
+        (*this).curr = *<U as Next<T>>::next((*this).curr);
         this
     }
 
     #[inline]
-    pub unsafe fn base_op_post_inc_i32_f8039(this: *mut Self, p1: i32) -> Self {
+    pub unsafe fn eq(this: *mut Self, p1: DoublyThreadedListEndIterator<T, DTLTraits>) -> bool
+    where
+        DTLTraits: NonEmpty<T>,
+    {
+        !<DTLTraits as NonEmpty<T>>::non_empty((*this).curr)
+    }
+}
+
+impl<DTLTraits: Copy> DoublyThreadedListIterator<*mut TracedNodeBlock, DTLTraits> {
+    #[inline]
+    pub unsafe fn post_inc(this: *mut Self, p1: i32) -> Self
+    where
+        DTLTraits: GetListNode,
+    {
         let tmp = *this;
-        Self::base_op_inc_c8f20(this);
+        Self::inc::<TracedNodeBlockBaseListTraits<DTLTraits>>(this);
         tmp
     }
-}
-
-impl DoublyThreadedList_iterator<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits> {
-    #[inline]
-    pub unsafe fn base_op_inc_e5f1f(this: *mut Self) -> *mut Self {
-        (*this).curr_ =
-            *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_next_TracedNodeBlock_ptr_bcba6(
-                (*this).curr_,
-            );
-        this
-    }
 
     #[inline]
-    pub unsafe fn base_op_post_inc_i32_760dc(this: *mut Self, p1: i32) -> Self {
-        let tmp = *this;
-        Self::base_op_inc_e5f1f(this);
-        tmp
+    pub unsafe fn eq_2(this: *mut Self, p1: DoublyThreadedListEndIterator<*mut TracedNodeBlock, DTLTraits>) -> bool {
+        !TracedNodeBlockBaseListTraits::<DTLTraits>::non_empty((*this).curr)
     }
 }
 
-impl DoublyThreadedList_iterator<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits> {
-    #[inline]
-    pub unsafe fn base_op_inc_e001c(this: *mut Self) -> *mut Self {
-        (*this).curr_ = *BaseListTraits::next((*this).curr_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn base_op_eq_end_iterator_33a26(
-        this: *mut Self,
-        p1: DoublyThreadedList_end_iterator<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>,
-    ) -> bool {
-        !BaseListTraits::non_empty((*this).curr_)
-    }
-}
-
-impl DoublyThreadedList_iterator<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits> {
-    #[inline]
-    pub unsafe fn base_op_inc_1d76c(this: *mut Self) -> *mut Self {
-        (*this).curr_ = *OffsetListTraits::next((*this).curr_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn base_op_eq_end_iterator_ebd02(
-        this: *mut Self,
-        p1: DoublyThreadedList_end_iterator<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>,
-    ) -> bool {
-        !OffsetListTraits::non_empty((*this).curr_)
-    }
-}
-
-impl
-    DoublyThreadedList_iterator<
-        turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits,
-    >
-{
-    #[inline]
-    pub unsafe fn base_op_inc_b2a6e(this: *mut Self) -> *mut Self {
-        (*this).curr_ =
-            *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::next((*this).curr_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn base_op_eq_end_iterator_cdbd8(
-        this: *mut Self,
-        p1: DoublyThreadedList_end_iterator<
-            turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-            crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits,
-        >,
-    ) -> bool {
-        !crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::non_empty((*this).curr_)
-    }
-}
-
-impl
-    DoublyThreadedList_iterator<
-        turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits,
-    >
-{
-    #[inline]
-    pub unsafe fn base_op_inc_4b671(this: *mut Self) -> *mut Self {
-        (*this).curr_ =
-            *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::next((*this).curr_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn base_op_eq_end_iterator_ab6e2(
-        this: *mut Self,
-        p1: DoublyThreadedList_end_iterator<
-            turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-            crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits,
-        >,
-    ) -> bool {
-        !crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::non_empty((*this).curr_)
-    }
-}
-
-impl<DTLTraits: Copy> DoublyThreadedList_iterator<*mut TracedNodeBlock, DTLTraits> {
-    #[inline]
-    pub unsafe fn base_op_eq_end_iterator_f533f(
-        this: *mut Self,
-        p1: DoublyThreadedList_end_iterator<*mut TracedNodeBlock, DTLTraits>,
-    ) -> bool {
-        !TracedNodeBlock_BaseListTraits::<DTLTraits>::non_empty((*this).curr_)
-    }
-}
-
-impl DoublyThreadedList<*mut TracedNodeBlock, TracedNodeBlock_OverallListTraits> {
+impl<T: Copy, DTLTraits: Copy> DoublyThreadedList<*mut T, DTLTraits> {
     /// Removes `x` from the list. Iterators that are currently on `x` are
-    /// invalidated. To remove while iterating, use RemoveAt.
+    /// invalidated. To remove while iterating, use remove_at.
     #[inline]
-    pub unsafe fn base_Remove_TracedNodeBlock_ptr_59556(x: *mut TracedNodeBlock) {
-        if (*TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_prev_TracedNodeBlock_ptr_68708(x)).is_null() {
+    pub unsafe fn remove<U: Copy>(x: *mut T)
+    where
+        U: Prev<*mut T> + Next<*mut T> + NonEmpty<*mut T>,
+    {
+        if (*<U as Prev<*mut T>>::prev(x)).is_null() {
             // {x} already removed from the list.
             return;
         }
-        let prev = TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_prev_TracedNodeBlock_ptr_68708(x);
-        let next = TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_next_TracedNodeBlock_ptr_621e5(x);
+        let prev = <U as Prev<*mut T>>::prev(x);
+        let next = <U as Next<*mut T>>::next(x);
         **prev = *next;
-        if TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::non_empty(*next) {
-            *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_prev_TracedNodeBlock_ptr_68708(*next) = *prev;
+        if <U as NonEmpty<*mut T>>::non_empty(*next) {
+            *<U as Prev<*mut T>>::prev(*next) = *prev;
         }
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_prev_TracedNodeBlock_ptr_68708(
-            x,
-        ) = std::ptr::null_mut::<*mut TracedNodeBlock>();
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_next_TracedNodeBlock_ptr_621e5(
-            x,
-        ) = std::ptr::null_mut::<TracedNodeBlock>();
+        *<U as Prev<*mut T>>::prev(x) = std::ptr::null_mut::<*mut T>();
+        *<U as Next<*mut T>>::next(x) = std::ptr::null_mut::<T>();
     }
 
+    #[inline]
+    pub unsafe fn new_2() -> Self { Self { head: std::ptr::null_mut::<T>(), _of: std::marker::PhantomData } }
+
+    #[inline]
+    pub unsafe fn empty<U: Copy>(this: *const Self) -> bool
+    where
+        U: NonEmpty<*mut T>,
+    {
+        !<U as NonEmpty<*mut T>>::non_empty((*this).head)
+    }
+}
+
+impl<T: Copy, DTLTraits: Copy>
+    DoublyThreadedList<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>
+{
+    #[inline]
+    pub unsafe fn remove_op_index(x: SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>)
+    where
+        DTLTraits: Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
+            + Next<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
+            + NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>,
+    {
+        if (*<DTLTraits as Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(x)).is_null() {
+            // {x} already removed from the list.
+            return;
+        }
+        let prev = <DTLTraits as Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(x);
+        let next = <DTLTraits as Next<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::next(x);
+        **prev = *next;
+        if <DTLTraits as NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::non_empty(*next) {
+            *<DTLTraits as Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(*next) = *prev;
+        }
+        *<DTLTraits as Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev(x) =
+            std::ptr::null_mut::<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>();
+        *<DTLTraits as Next<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::next(x) =
+            SnapshotTableKey::<OpIndex, T, SnapshotTableEntry<OpIndex, T>>::new();
+    }
+
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            head: SnapshotTableKey::<OpIndex, T, SnapshotTableEntry<OpIndex, T>>::new(),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    /// Defining move constructor so that when resizing container, the prev pointer
+    /// of the next(head) doesn't point to the old head but rather to the new
+    /// one.
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    where
+        DTLTraits: NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
+            + Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>,
+    {
+        (*this).head = SnapshotTableKey::<OpIndex, T, SnapshotTableEntry<OpIndex, T>>::new();
+        (*this).head = (*other).head;
+        if <DTLTraits as NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::non_empty(
+            (*this).head,
+        ) {
+            *<DTLTraits as Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>>::prev((*this).head) =
+                &raw mut (*this).head;
+        }
+        (*other).head = SnapshotTableKey::<OpIndex, T, SnapshotTableEntry<OpIndex, T>>::new();
+    }
+}
+
+impl<T: Copy, DTLTraits: Copy> DoublyThreadedList<T, DTLTraits> {
     /// Add `x` at the beginning of the list. `x` will not be visible to any
     /// existing iterator. Does not invalidate any existing iterator.
     #[inline]
-    pub unsafe fn base_PushFront_TracedNodeBlock_ptr_50293(this: *mut Self, x: *mut TracedNodeBlock) {
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_next_TracedNodeBlock_ptr_621e5(
-            x,
-        ) = (*this).head_;
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_prev_TracedNodeBlock_ptr_68708(
-            x,
-        ) = &raw mut (*this).head_;
-        if TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::non_empty((*this).head_) {
-            *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_prev_TracedNodeBlock_ptr_68708((*this).head_) = TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_next_TracedNodeBlock_ptr_621e5(x);
+    pub unsafe fn push_front<U: Copy>(this: *mut Self, x: T)
+    where
+        U: Next<T> + Prev<T> + NonEmpty<T>,
+    {
+        *<U as Next<T>>::next(x) = (*this).head;
+        *<U as Prev<T>>::prev(x) = &raw mut (*this).head;
+        if <U as NonEmpty<T>>::non_empty((*this).head) {
+            *<U as Prev<T>>::prev((*this).head) = <U as Next<T>>::next(x);
         }
-        (*this).head_ = x;
+        (*this).head = x;
     }
 
     #[inline]
-    pub unsafe fn PopFront(this: *mut Self) { Self::base_Remove_TracedNodeBlock_ptr_59556(Self::Front(this)); }
-}
-
-impl DoublyThreadedList<*mut TracedNodeBlock, TracedNodeBlock_UsableListTraits> {
-    #[inline]
-    pub unsafe fn base_Remove_TracedNodeBlock_ptr_a9994(x: *mut TracedNodeBlock) {
-        if (*TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_prev_TracedNodeBlock_ptr_d135b(x)).is_null() {
-            // {x} already removed from the list.
-            return;
-        }
-        let prev =
-            TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_prev_TracedNodeBlock_ptr_d135b(
-                x,
-            );
-        let next =
-            TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_next_TracedNodeBlock_ptr_fa50b(
-                x,
-            );
-        **prev = *next;
-        if TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::non_empty(*next) {
-            *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_prev_TracedNodeBlock_ptr_d135b(*next) = *prev;
-        }
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_prev_TracedNodeBlock_ptr_d135b(
-            x,
-        ) = std::ptr::null_mut::<*mut TracedNodeBlock>();
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_next_TracedNodeBlock_ptr_fa50b(
-            x,
-        ) = std::ptr::null_mut::<TracedNodeBlock>();
+    pub unsafe fn begin(this: *const Self) -> DoublyThreadedListIterator<T, DTLTraits> {
+        DoublyThreadedListIterator::<T, DTLTraits>::new((*this).head)
     }
 
     #[inline]
-    pub unsafe fn base_PushFront_TracedNodeBlock_ptr_049dd(this: *mut Self, x: *mut TracedNodeBlock) {
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_next_TracedNodeBlock_ptr_fa50b(
-            x,
-        ) = (*this).head_;
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_prev_TracedNodeBlock_ptr_d135b(
-            x,
-        ) = &raw mut (*this).head_;
-        if TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::non_empty((*this).head_) {
-            *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_prev_TracedNodeBlock_ptr_d135b((*this).head_) = TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_next_TracedNodeBlock_ptr_fa50b(x);
-        }
-        (*this).head_ = x;
-    }
-
-    #[inline]
-    pub unsafe fn Contains(this: *const Self, needle: *mut TracedNodeBlock) -> bool {
-        let in_use = TracedNodeBlock_BaseListTraits::<TracedNodeBlock_UsableListTraits>::internal_in_use_TracedNodeBlock_ptr_7cd8b(needle);
-        in_use
-    }
-}
-
-impl DoublyThreadedList<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits> {
-    #[inline]
-    pub unsafe fn base_Remove_TracedNodeBlock_ptr_49101(x: *mut TracedNodeBlock) {
-        if (*TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_prev_TracedNodeBlock_ptr_e0828(
-            x,
-        ))
-        .is_null()
-        {
-            // {x} already removed from the list.
-            return;
-        }
-        let prev =
-            TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_prev_TracedNodeBlock_ptr_e0828(
-                x,
-            );
-        let next =
-            TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_next_TracedNodeBlock_ptr_bcba6(
-                x,
-            );
-        **prev = *next;
-        if TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::non_empty(*next) {
-            *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_prev_TracedNodeBlock_ptr_e0828(*next) = *prev;
-        }
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_prev_TracedNodeBlock_ptr_e0828(
-            x,
-        ) = std::ptr::null_mut::<*mut TracedNodeBlock>();
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_next_TracedNodeBlock_ptr_bcba6(
-            x,
-        ) = std::ptr::null_mut::<TracedNodeBlock>();
-    }
-
-    #[inline]
-    pub unsafe fn base_PushFront_TracedNodeBlock_ptr_ab3de(this: *mut Self, x: *mut TracedNodeBlock) {
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_next_TracedNodeBlock_ptr_bcba6(
-            x,
-        ) = (*this).head_;
-        *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_prev_TracedNodeBlock_ptr_e0828(
-            x,
-        ) = &raw mut (*this).head_;
-        if TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::non_empty((*this).head_) {
-            *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_prev_TracedNodeBlock_ptr_e0828((*this).head_) = TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_next_TracedNodeBlock_ptr_bcba6(x);
-        }
-        (*this).head_ = x;
+    pub unsafe fn end(this: *const Self) -> DoublyThreadedListEndIterator<T, DTLTraits> {
+        DoublyThreadedListEndIterator::<T, DTLTraits> { _empty: 0, _of: std::marker::PhantomData }
     }
 
     /// Removes the element at `it`, and make `it` point to the next element.
     /// Iterators on the same element as `it` are invalidated. Other iterators are
     /// not affected.
     #[inline]
-    pub unsafe fn base_RemoveAt_iterator_ref_2b7fb(
+    pub unsafe fn remove_at<U: Copy, V: Copy>(
         this: *mut Self,
-        it: *mut DoublyThreadedList_iterator<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>,
-    ) -> DoublyThreadedList_iterator<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits> {
-        let curr = DoublyThreadedList_iterator::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::op_deref(it);
-        let next =
-            *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_YoungListTraits>::internal_next_TracedNodeBlock_ptr_bcba6(
-                curr,
-            );
-        Self::base_Remove_TracedNodeBlock_ptr_49101(curr);
-        DoublyThreadedList_iterator::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::new(next)
-    }
-}
-
-impl DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits> {
-    #[inline]
-    pub unsafe fn base_Remove_SnapshotTableKey_OpIndex_KeyData_0eedc(
-        x: turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-    ) {
-        if (*BaseListTraits::prev(x)).is_null() {
-            // {x} already removed from the list.
-            return;
-        }
-        let prev = BaseListTraits::prev(x);
-        let next = BaseListTraits::next(x);
-        **prev = *next;
-        if BaseListTraits::non_empty(*next) {
-            *BaseListTraits::prev(*next) = *prev;
-        }
-        *BaseListTraits::prev(x) = std::ptr::null_mut::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>();
-        *BaseListTraits::next(x) = turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new();
-    }
-
-    /// Defining move constructor so that when resizing container, the prev pointer
-    /// of the next(head_) doesn't point to the old head_ but rather to the new
-    /// one.
-    #[inline]
-    pub unsafe fn ctor_DoublyThreadedList_b283_ref(this: *mut Self, other: *mut Self) {
-        (*this).head_ = turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new();
-        (*this).head_ = (*other).head_;
-        if BaseListTraits::non_empty((*this).head_) {
-            *BaseListTraits::prev((*this).head_) = &raw mut (*this).head_;
-        }
-        (*other).head_ = turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new();
-    }
-
-    #[inline]
-    pub unsafe fn base_PushFront_SnapshotTableKey_OpIndex_KeyData_f9633(
-        this: *mut Self,
-        x: turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-    ) {
-        *BaseListTraits::next(x) = (*this).head_;
-        *BaseListTraits::prev(x) = &raw mut (*this).head_;
-        if BaseListTraits::non_empty((*this).head_) {
-            *BaseListTraits::prev((*this).head_) = BaseListTraits::next(x);
-        }
-        (*this).head_ = x;
-    }
-
-    #[inline]
-    pub unsafe fn base_RemoveAt_iterator_ref_d7943(
-        this: *mut Self,
-        it: *mut DoublyThreadedList_iterator<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>,
-    ) -> DoublyThreadedList_iterator<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits> {
-        let curr =
-            DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::op_deref(
-                it,
-            );
-        let next = *BaseListTraits::next(curr);
-        Self::base_Remove_SnapshotTableKey_OpIndex_KeyData_0eedc(curr);
-        DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>::new(next)
-    }
-}
-
-impl DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits> {
-    #[inline]
-    pub unsafe fn base_Remove_SnapshotTableKey_OpIndex_KeyData_fd7e3(
-        x: turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-    ) {
-        if (*OffsetListTraits::prev(x)).is_null() {
-            // {x} already removed from the list.
-            return;
-        }
-        let prev = OffsetListTraits::prev(x);
-        let next = OffsetListTraits::next(x);
-        **prev = *next;
-        if OffsetListTraits::non_empty(*next) {
-            *OffsetListTraits::prev(*next) = *prev;
-        }
-        *OffsetListTraits::prev(x) = std::ptr::null_mut::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>();
-        *OffsetListTraits::next(x) = turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new();
-    }
-
-    #[inline]
-    pub unsafe fn ctor_DoublyThreadedList_ed9f_ref(this: *mut Self, other: *mut Self) {
-        (*this).head_ = turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new();
-        (*this).head_ = (*other).head_;
-        if OffsetListTraits::non_empty((*this).head_) {
-            *OffsetListTraits::prev((*this).head_) = &raw mut (*this).head_;
-        }
-        (*other).head_ = turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new();
-    }
-
-    #[inline]
-    pub unsafe fn base_PushFront_SnapshotTableKey_OpIndex_KeyData_caa6a(
-        this: *mut Self,
-        x: turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-    ) {
-        *OffsetListTraits::next(x) = (*this).head_;
-        *OffsetListTraits::prev(x) = &raw mut (*this).head_;
-        if OffsetListTraits::non_empty((*this).head_) {
-            *OffsetListTraits::prev((*this).head_) = OffsetListTraits::next(x);
-        }
-        (*this).head_ = x;
-    }
-
-    #[inline]
-    pub unsafe fn base_RemoveAt_iterator_ref_8af6d(
-        this: *mut Self,
-        it: *mut DoublyThreadedList_iterator<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>,
-    ) -> DoublyThreadedList_iterator<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits> {
-        let curr = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::op_deref(it);
-        let next = *OffsetListTraits::next(curr);
-        Self::base_Remove_SnapshotTableKey_OpIndex_KeyData_fd7e3(curr);
-        DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>::new(next)
-    }
-}
-
-impl
-    DoublyThreadedList<
-        turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits,
-    >
-{
-    #[inline]
-    pub unsafe fn base_Remove_SnapshotTableKey_OpIndex_KeyData_48d0b(
-        x: turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-    ) {
-        if (*crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::prev(x)).is_null() {
-            // {x} already removed from the list.
-            return;
-        }
-        let prev = crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::prev(x);
-        let next = crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::next(x);
-        **prev = *next;
-        if crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::non_empty(*next) {
-            *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::prev(*next) = *prev;
-        }
-        *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::prev(x) =
-            std::ptr::null_mut::<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6>();
-        *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::next(x) =
-            turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6::new();
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        (*this).head_ = turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6::new();
-        (*this).head_ = (*other).head_;
-        if crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::non_empty((*this).head_) {
-            *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::prev((*this).head_) =
-                &raw mut (*this).head_;
-        }
-        (*other).head_ = turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6::new();
-    }
-
-    #[inline]
-    pub unsafe fn base_PushFront_SnapshotTableKey_OpIndex_KeyData_9ad45(
-        this: *mut Self,
-        x: turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-    ) {
-        *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::next(x) = (*this).head_;
-        *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::prev(x) =
-            &raw mut (*this).head_;
-        if crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::non_empty((*this).head_) {
-            *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::prev((*this).head_) =
-                crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::next(x);
-        }
-        (*this).head_ = x;
-    }
-
-    #[inline]
-    pub unsafe fn base_RemoveAt_iterator_ref_77f37(
-        this: *mut Self,
-        it: *mut DoublyThreadedList_iterator<
-            turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-            crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits,
-        >,
-    ) -> DoublyThreadedList_iterator<
-        turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits,
-    > {
-        let curr = DoublyThreadedList_iterator::<
-            turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-            crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits,
-        >::op_deref(it);
-        let next = *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits::next(curr);
-        Self::base_Remove_SnapshotTableKey_OpIndex_KeyData_48d0b(curr);
-        DoublyThreadedList_iterator::<
-            turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-            crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseListTraits,
-        >::new(next)
-    }
-}
-
-impl
-    DoublyThreadedList<
-        turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits,
-    >
-{
-    #[inline]
-    pub unsafe fn base_Remove_SnapshotTableKey_OpIndex_KeyData_894e8(
-        x: turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-    ) {
-        if (*crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::prev(x)).is_null() {
-            // {x} already removed from the list.
-            return;
-        }
-        let prev = crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::prev(x);
-        let next = crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::next(x);
-        **prev = *next;
-        if crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::non_empty(*next) {
-            *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::prev(*next) = *prev;
-        }
-        *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::prev(x) =
-            std::ptr::null_mut::<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6>();
-        *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::next(x) =
-            turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6::new();
-    }
-
-    #[inline]
-    pub unsafe fn ctor_DoublyThreadedList_49c2_ref(this: *mut Self, other: *mut Self) {
-        (*this).head_ = turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6::new();
-        (*this).head_ = (*other).head_;
-        if crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::non_empty((*this).head_) {
-            *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::prev((*this).head_) =
-                &raw mut (*this).head_;
-        }
-        (*other).head_ = turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6::new();
-    }
-
-    #[inline]
-    pub unsafe fn base_PushFront_SnapshotTableKey_OpIndex_KeyData_cc7e8(
-        this: *mut Self,
-        x: turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-    ) {
-        *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::next(x) = (*this).head_;
-        *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::prev(x) =
-            &raw mut (*this).head_;
-        if crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::non_empty((*this).head_) {
-            *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::prev((*this).head_) =
-                crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::next(x);
-        }
-        (*this).head_ = x;
-    }
-
-    #[inline]
-    pub unsafe fn base_RemoveAt_iterator_ref_cbad5(
-        this: *mut Self,
-        it: *mut DoublyThreadedList_iterator<
-            turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-            crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits,
-        >,
-    ) -> DoublyThreadedList_iterator<
-        turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits,
-    > {
-        let curr = DoublyThreadedList_iterator::<
-            turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-            crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits,
-        >::op_deref(it);
-        let next = *crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits::next(curr);
-        Self::base_Remove_SnapshotTableKey_OpIndex_KeyData_894e8(curr);
-        DoublyThreadedList_iterator::<
-            turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-            crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits,
-        >::new(next)
-    }
-}
-
-impl<T: Copy, DTLTraits: Copy> DoublyThreadedList<*mut T, DTLTraits> {
-    #[inline]
-    pub unsafe fn base_new_d25e7() -> Self { Self { head_: std::ptr::null_mut::<T>(), _of: std::marker::PhantomData } }
-}
-
-impl<T: Copy, DTLTraits: Copy>
-    DoublyThreadedList<SnapshotTableKey<OpIndex, T, turboshaft_SnapshotTableEntry_13633<OpIndex, T>>, DTLTraits>
-{
-    #[inline]
-    pub unsafe fn base_new_8aee1() -> Self {
-        Self {
-            head_: SnapshotTableKey::<OpIndex, T, turboshaft_SnapshotTableEntry_13633<OpIndex, T>>::new(),
-            _of: std::marker::PhantomData,
-        }
+        it: *mut DoublyThreadedListIterator<T, DTLTraits>,
+    ) -> DoublyThreadedListIterator<T, DTLTraits>
+    where
+        U: Next<T>,
+        Self: Remove<T, V>,
+    {
+        let curr = DoublyThreadedListIterator::<T, DTLTraits>::deref(it);
+        let next = *<U as Next<T>>::next(curr);
+        <Self as Remove<T, V>>::remove(curr);
+        DoublyThreadedListIterator::new(next)
     }
 }
 
 impl<DTLTraits: Copy> DoublyThreadedList<*mut TracedNodeBlock, DTLTraits> {
     #[inline]
-    pub unsafe fn Front(this: *const Self) -> *mut TracedNodeBlock {
-        DoublyThreadedList_iterator::<*mut TracedNodeBlock, DTLTraits>::op_deref(&mut Self::begin(this))
-    }
-
-    #[inline]
-    pub unsafe fn base_empty_const_2c587(this: *const Self) -> bool {
-        !TracedNodeBlock_BaseListTraits::<DTLTraits>::non_empty((*this).head_)
+    pub unsafe fn front(this: *const Self) -> *mut TracedNodeBlock {
+        DoublyThreadedListIterator::<*mut TracedNodeBlock, DTLTraits>::deref(&mut Self::begin(this))
     }
 }
 
-impl<T: Copy> DoublyThreadedList<*mut T, DoublyThreadedListTraits<*mut T>> {
+impl DoublyThreadedList<*mut TracedNodeBlock, OverallListTraits> {
     #[inline]
-    pub unsafe fn base_empty_const_a853f(this: *const Self) -> bool {
-        !DoublyThreadedListTraits::<*mut T>::non_empty((*this).head_)
+    pub unsafe fn pop_front(this: *mut Self) {
+        Self::remove::<TracedNodeBlockBaseListTraits<OverallListTraits>>(Self::front(this));
     }
 }
 
-impl<T: Copy, DTLTraits: Copy> DoublyThreadedList<T, DTLTraits> {
+impl DoublyThreadedList<*mut TracedNodeBlock, UsableListTraits> {
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> DoublyThreadedList_iterator<T, DTLTraits> {
-        DoublyThreadedList_iterator::<T, DTLTraits>::new((*this).head_)
+    pub unsafe fn contains(this: *const Self, needle: *mut TracedNodeBlock) -> bool {
+        let in_use = TracedNodeBlockBaseListTraits::<UsableListTraits>::in_use(needle);
+        in_use
     }
+}
 
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> DoublyThreadedList_end_iterator<T, DTLTraits> {
-        DoublyThreadedList_end_iterator::<T, DTLTraits> { _empty: 0, _of: std::marker::PhantomData }
+#[cfg(feature = "unittests")]
+pub type DoublyThreadedListEndIteratorTestBodyElem = DoublyThreadedListEndIterator<
+    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type DoublyThreadedListIteratorTestBodyElem_2 = DoublyThreadedListIterator<
+    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type DoublyThreadedListIteratorTestBodyElem = DoublyThreadedListIterator<
+    *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+    DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+>;
+
+pub trait Remove<T, U>: Sized {
+    unsafe fn remove(x: T);
+}
+
+impl<T: Copy, DTLTraits: Copy, U: Copy> Remove<*mut T, U> for DoublyThreadedList<*mut T, DTLTraits>
+where
+    U: Prev<*mut T> + Next<*mut T> + NonEmpty<*mut T>,
+{
+    #[inline(always)]
+    unsafe fn remove(x: *mut T) { DoublyThreadedList::<*mut T, DTLTraits>::remove::<U>(x) }
+}
+
+impl<T: Copy, DTLTraits: Copy> Remove<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, ()>
+    for DoublyThreadedList<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>
+where
+    DTLTraits: Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
+        + Next<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
+        + NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>,
+{
+    #[inline(always)]
+    unsafe fn remove(x: SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>) {
+        DoublyThreadedList::<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>::remove_op_index(
+            x,
+        )
+    }
+}
+
+impl<T: Copy, DTLTraits: Copy>
+    ConstructCopy<
+        *mut DoublyThreadedList<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for DoublyThreadedList<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>
+where
+    DTLTraits: NonEmpty<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>
+        + Prev<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *mut Self) {
+        DoublyThreadedList::<SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>, DTLTraits>::construct_move(
+            this, other,
+        )
     }
 }

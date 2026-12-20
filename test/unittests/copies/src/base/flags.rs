@@ -4,20 +4,36 @@
 //
 // From src/base/flags.h
 
-use crate::src::base::flags::{Flags, base_op_and_T_T_4be21};
-use crate::test_::unittests::base::flags_unittest::Flag1;
+use crate::src::base::flags::{Flags, bitand_3};
+use crate::src::compiler::node_matchers::AddressOption;
+use crate::test_::unittests::base::flags_unittest::{Flag1, Option_};
 
-impl Flags<u32> {
+impl Flags<Flag1, u32> {
     #[inline]
-    pub unsafe fn op_ne_Flags1_ref(self, flags: Self) -> bool { !self.base_op_eq_T_const_3938b(flags) }
+    pub unsafe fn from_flag_flag1(flag: Flag1) -> Self { Self { mask: flag as u32, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn op_and_assign_Flag1(this: *mut Self, flag: Flag1) -> *mut Self {
-        Self::base_op_and_assign_T_6de1b(this, Self::base_new_T_a7beb(flag))
+    pub unsafe fn ne(self, flags: Self) -> bool { !self.eq_2(flags) }
+
+    #[inline]
+    pub unsafe fn bitand_assign(this: *mut Self, flag: Flag1) -> *mut Self {
+        Self::bitand_assign_flags(this, Self::from_flag_flag1(flag))
+    }
+}
+
+impl Flags<Option_, u32> {
+    #[inline]
+    pub unsafe fn from_flag_option(flag: Option_) -> Self { Self { mask: flag as u32, _of: std::marker::PhantomData } }
+}
+
+impl Flags<AddressOption, u8> {
+    #[inline]
+    pub unsafe fn from_flag_address_option(flag: AddressOption) -> Self {
+        Self { mask: flag as u8, _of: std::marker::PhantomData }
     }
 }
 
 #[inline]
-pub unsafe fn op_and(flag: Flag1, flags: Flags<u32>) -> Flags<u32> {
-    base_op_and_T_T_4be21(<Flags<u32>>::base_new_T_a7beb(flag), flags)
+pub unsafe fn bitand(flag: Flag1, flags: Flags<Flag1, u32>) -> Flags<Flag1, u32> {
+    bitand_3::<Flag1>(<Flags<Flag1, u32>>::from_flag_flag1(flag), flags)
 }

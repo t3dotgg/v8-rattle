@@ -5,164 +5,124 @@
 // From test/unittests/base/region-allocator-unittest.cc
 
 use crate::include::v8_internal::{KB, MB};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_f0b4_ff0b4, make_unique_T_712, unique_ptr_2aeb, unique_ptr_4619, unique_ptr_4b1d, unique_ptr_5495,
-    unique_ptr_5707, unique_ptr_5732, unique_ptr_6366, unique_ptr_646a, unique_ptr_7ca4, unique_ptr_b7af,
-    unique_ptr_b905, unique_ptr_bb98, unique_ptr_d3c7, unique_ptr_d4b7, unique_ptr_e824, unique_ptr_ea1a,
-    unique_ptr_f5a2,
+use crate::lib::memory::{
+    UniquePtrRegionAllocatorTestAllocatRegionWithGrowingHintTest, UniquePtrRegionAllocatorTestAllocateBigRegionsTest,
+    UniquePtrRegionAllocatorTestAllocateExcludedTest, UniquePtrRegionAllocatorTestAllocateRegionRandomTest,
+    UniquePtrRegionAllocatorTestFindRegionTest, UniquePtrRegionAllocatorTestFragmentationTest,
+    UniquePtrRegionAllocatorTestFreeRegionReportsMergedFreeRegionTest,
+    UniquePtrRegionAllocatorTestGetLargestFreeRegionSizeTest, UniquePtrRegionAllocatorTestInvalidAllocationSizesTest,
+    UniquePtrRegionAllocatorTestInvalidTrimAndGrowTest,
+    UniquePtrRegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest,
+    UniquePtrRegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest,
+    UniquePtrRegionAllocatorTestSimpleAllocateAlignedRegionTest,
+    UniquePtrRegionAllocatorTestSimpleAllocateRegionAtTest, UniquePtrRegionAllocatorTestSimpleAllocateRegionTest,
+    UniquePtrRegionAllocatorTestTrimRegionTest, UniquePtrRegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest,
+    UniquePtrRegionAllocatorTestTryGrowRegionTest, allocator, make_unique,
 };
-use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_Region_ptr_f53d};
-use crate::lib::set::{set_Region_ptr_AddressEndOrder, set_usize};
+use crate::lib::set::{SetRegionAllocatorRegionAddressEndOrder, SetUsizeAllocator};
 use crate::lib::string::basic_string;
+use crate::lib::tree::{TreeConstIteratorRegionAllocatorRegion, __tree_node};
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{
-    CmpEQImpl_usize_usize, CmpLEImpl_usize_usize, CmpLTImpl_usize_usize, CmpNEImpl_usize_usize, V8_Fatal,
-    base_CmpEQImpl_T_T_424_cac85,
+    check, check_eq, check_eq_3, check_le, check_lt_3, cmp_eq_impl_13, cmp_eq_impl_tree_const_iterator,
+    cmp_ne_impl_usize, v8_fatal,
 };
-use crate::src::base::macros::{IsAligned_usize_usize, RoundDown_usize};
-use crate::src::base::region_allocator::{
-    RegionAllocator, RegionAllocator_Region, region_allocator_allocation_strategy, region_allocator_region_state,
-};
+use crate::src::base::macros::{arraysize, is_aligned, round_down_usize};
+use crate::src::base::region_allocator::{AllocationStrategy, RegionAllocator, RegionAllocatorRegion, RegionState};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::copies::base::logging::{CmpEQImpl_d0a9, CmpEQImpl_usize_i32};
-use crate::test_::unittests::copies::src::base::logging::CmpNEImpl_8ba2;
+use crate::src::copies::base::logging::cmp_eq_impl_address_region;
+use crate::test_::unittests::copies::src::base::logging::cmp_ne_impl_region_allocator_region;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    FLAGS_gtest_random_seed, GetTestTypeId, MakeAndRegisterTestInfo,
+    FLAGS_GTEST_RANDOM_SEED, get_test_type_id, make_and_register_test_info,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_SimpleAllocateRegionAt_Test {
+pub struct RegionAllocatorTestSimpleAllocateRegionAtTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_SimpleAllocateRegionAt_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegionAt_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegionAt_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegionAt_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegionAt_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegionAt_Test),
-    pub Setup:
-        unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegionAt_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_SimpleAllocateRegionAt_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_SimpleAllocateRegionAt_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_SimpleAllocateRegionAt_Test_vtable {
-        destroy: RegionAllocatorTest_SimpleAllocateRegionAt_Test::dtor,
-        delete: |p0| unsafe {
-            RegionAllocatorTest_SimpleAllocateRegionAt_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_SimpleAllocateRegionAt_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl RegionAllocatorTest_SimpleAllocateRegionAt_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_SimpleAllocateRegionAt_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 16;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        let kEnd = kBegin + kSize;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestSimpleAllocateRegionAtTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 16;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        let end = begin + size;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate the whole region.
-        let mut address = kBegin;
-        while address < kEnd {
-            let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kEnd - address);
-            rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kEnd - address");
-            rt::check!(
-                RegionAllocator::AllocateRegionAt(ra, address, kPageSize, region_allocator_region_state::kAllocated),
-                V8_Fatal,
+        let mut address = begin;
+        while address < end {
+            check_eq_3!(RegionAllocator::free_size(ra), end - address, c"ra.free_size() == kEnd - address");
+            check!(
+                RegionAllocator::allocate_region_at(ra, address, page_size, RegionState::Allocated),
                 c"ra.AllocateRegionAt(address, kPageSize)"
             );
-            address += kPageSize;
+            address += page_size;
         }
         // No free regions left, the allocation should fail.
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            RegionAllocator::kAllocationFailure,
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
+        check_eq!(
+            RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+            c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
         // Free one region and then the allocation should succeed.
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin, std::ptr::null_mut::<AddressRegion>()),
-            kPageSize,
+        check_eq_3!(
+            RegionAllocator::free_region(ra, begin, std::ptr::null_mut::<AddressRegion>()),
+            page_size,
+            c"ra.FreeRegion(kBegin) == kPageSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin) == kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kPageSize");
-        rt::check!(
-            RegionAllocator::AllocateRegionAt(ra, kBegin, kPageSize, region_allocator_region_state::kAllocated),
-            V8_Fatal,
+        check_eq_3!(RegionAllocator::free_size(ra), page_size, c"ra.free_size() == kPageSize");
+        check!(
+            RegionAllocator::allocate_region_at(ra, begin, page_size, RegionState::Allocated),
             c"ra.AllocateRegionAt(kBegin, kPageSize)"
         );
         // Free all the pages.
-        let mut address = kBegin;
-        while address < kEnd {
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-                kPageSize,
+        let mut address = begin;
+        while address < end {
+            check_eq_3!(
+                RegionAllocator::free_region(ra, address, std::ptr::null_mut::<AddressRegion>()),
+                page_size,
+                c"ra.FreeRegion(address) == kPageSize"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize");
-            address += kPageSize;
+            address += page_size;
         }
         // Check that the whole region is free and can be fully allocated.
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kSize");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kSize, region_allocator_allocation_strategy::kFirstFit),
-            kBegin,
+        check_eq_3!(RegionAllocator::free_size(ra), size, c"ra.free_size() == kSize");
+        check_eq_3!(
+            RegionAllocator::allocate_region(ra, size, AllocationStrategy::FirstFit),
+            begin,
+            c"ra.AllocateRegion(kSize) == kBegin"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kSize) == kBegin");
     }
 }
 
-pub static RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_() {
-    *RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b905);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestSimpleAllocateRegionAtTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SimpleAllocateRegionAt".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -173,140 +133,136 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegionAt_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 20,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 20,
             ),
-            unique_ptr_b905::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_SimpleAllocateRegionAt_Test>>(
-                    TestFactoryImpl::<RegionAllocatorTest_SimpleAllocateRegionAt_Test>::internal_new_bb6ac(),
-                );
+            UniquePtrRegionAllocatorTestSimpleAllocateRegionAtTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestSimpleAllocateRegionAtTest>>(TestFactoryImplVtable::<RegionAllocatorTestSimpleAllocateRegionAtTest>::new_region_allocator_test_simple_allocate_region_at_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_SimpleAllocateRegionAt_Test {
+impl RegionAllocatorTestSimpleAllocateRegionAtTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_SIMPLE_ALLOCATE_REGION_AT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_SimpleAllocateRegion_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestSimpleAllocateRegionAtTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionAtTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionAtTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionAtTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionAtTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionAtTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionAtTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_SimpleAllocateRegion_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegion_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegion_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegion_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegion_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegion_Test),
-    pub Setup: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateRegion_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_SimpleAllocateRegion_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_SimpleAllocateRegion_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_SIMPLE_ALLOCATE_REGION_AT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestSimpleAllocateRegionAtTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_SimpleAllocateRegion_Test_vtable {
-        destroy: RegionAllocatorTest_SimpleAllocateRegion_Test::dtor,
+    slots: RegionAllocatorTestSimpleAllocateRegionAtTestVtable {
+        destroy: RegionAllocatorTestSimpleAllocateRegionAtTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_SimpleAllocateRegion_Test::dtor(p0);
+            RegionAllocatorTestSimpleAllocateRegionAtTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_SimpleAllocateRegion_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestSimpleAllocateRegionAtTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_SimpleAllocateRegion_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_SimpleAllocateRegion_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestSimpleAllocateRegionTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 16;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        let kEnd = kBegin + kSize;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestSimpleAllocateRegionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 16;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        let end = begin + size;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate the whole region.
-        for i in 0..kPageCount {
-            let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize - kPageSize * i);
-            rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kSize - kPageSize * i");
-            let mut address =
-                RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit);
-            let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
-            rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            let _cmp = CmpEQImpl_usize_usize(address, kBegin + kPageSize * i);
-            rt::check!(_cmp, V8_Fatal, c"address == kBegin + kPageSize * i");
+        for i in 0..page_count {
+            check_eq_3!(
+                RegionAllocator::free_size(ra),
+                size - page_size * i,
+                c"ra.free_size() == kSize - kPageSize * i"
+            );
+            let mut address = RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit);
+            let _cmp = cmp_ne_impl_usize(address, RegionAllocator::ALLOCATION_FAILURE);
+            rt::check!(_cmp, v8_fatal, c"address != RegionAllocator::kAllocationFailure");
+            check_eq_3!(address, begin + page_size * i, c"address == kBegin + kPageSize * i");
         }
         // No free regions left, the allocation should fail.
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            RegionAllocator::kAllocationFailure,
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
+        check_eq!(
+            RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+            c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
         // Try to free one page and ensure that we are able to allocate it again.
-        let mut address = kBegin;
-        while address < kEnd {
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-                kPageSize,
+        let mut address = begin;
+        while address < end {
+            check_eq_3!(
+                RegionAllocator::free_region(ra, address, std::ptr::null_mut::<AddressRegion>()),
+                page_size,
+                c"ra.FreeRegion(address) == kPageSize"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize");
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
+            check_eq_3!(
+                RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
                 address,
+                c"ra.AllocateRegion(kPageSize) == address"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == address");
-            address += kPageSize;
+            address += page_size;
         }
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
     }
 }
 
-pub static RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_SIMPLE_ALLOCATE_REGION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_() {
-    *RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_simple_allocate_region_test_test_info() {
+    *REGION_ALLOCATOR_TEST_SIMPLE_ALLOCATE_REGION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d3c7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestSimpleAllocateRegionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SimpleAllocateRegion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -317,115 +273,109 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateRegion_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 54,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 54,
             ),
-            unique_ptr_d3c7::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_SimpleAllocateRegion_Test>>(
-                    TestFactoryImpl::<RegionAllocatorTest_SimpleAllocateRegion_Test>::internal_new_21e00(),
-                );
+            UniquePtrRegionAllocatorTestSimpleAllocateRegionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestSimpleAllocateRegionTest>>(TestFactoryImplVtable::<RegionAllocatorTestSimpleAllocateRegionTest>::new_region_allocator_test_simple_allocate_region_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_SimpleAllocateRegion_Test {
+impl RegionAllocatorTestSimpleAllocateRegionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_SIMPLE_ALLOCATE_REGION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_SimpleAllocateAlignedRegion_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestSimpleAllocateRegionTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestSimpleAllocateRegionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateAlignedRegion_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateAlignedRegion_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateAlignedRegion_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateAlignedRegion_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_SimpleAllocateAlignedRegion_Test),
-    pub Setup:
-        unsafe fn(*mut RegionAllocatorTest_SimpleAllocateAlignedRegion_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_SIMPLE_ALLOCATE_REGION_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestSimpleAllocateRegionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_vtable {
-        destroy: RegionAllocatorTest_SimpleAllocateAlignedRegion_Test::dtor,
+    slots: RegionAllocatorTestSimpleAllocateRegionTestVtable {
+        destroy: RegionAllocatorTestSimpleAllocateRegionTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_SimpleAllocateAlignedRegion_Test::dtor(p0);
+            RegionAllocatorTestSimpleAllocateRegionTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_SimpleAllocateAlignedRegion_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestSimpleAllocateRegionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_SimpleAllocateAlignedRegion_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestSimpleAllocateAlignedRegionTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 16;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestSimpleAllocateAlignedRegionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 16;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate regions with different alignments and verify that they are
         // correctly aligned.
-        for alignment in rt::values_in(RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_TestBody_alignments.p()) {
-            let address = RegionAllocator::AllocateAlignedRegion(ra, kPageSize, alignment);
-            let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
-            rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            rt::check!(IsAligned_usize_usize(address, alignment), V8_Fatal, c"IsAligned(address, alignment)");
+        for alignment in rt::values_in(TEST_BODY_ALIGNMENTS.p()) {
+            let address = RegionAllocator::allocate_aligned_region(ra, page_size, alignment);
+            let _cmp = cmp_ne_impl_usize(address, RegionAllocator::ALLOCATION_FAILURE);
+            rt::check!(_cmp, v8_fatal, c"address != RegionAllocator::kAllocationFailure");
+            check!(is_aligned(address, alignment), c"IsAligned(address, alignment)");
         }
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 8 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 8 * kPageSize");
+        check_eq_3!(RegionAllocator::free_size(ra), 8 * page_size, c"ra.free_size() == 8 * kPageSize");
     }
 }
 
-pub static RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static REGION_ALLOCATOR_TEST_SIMPLE_ALLOCATE_ALIGNED_REGION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_info_() {
-    *RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_simple_allocate_aligned_region_test_test_info() {
+    *REGION_ALLOCATOR_TEST_SIMPLE_ALLOCATE_ALIGNED_REGION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e824);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestSimpleAllocateAlignedRegionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SimpleAllocateAlignedRegion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -436,153 +386,142 @@ pub unsafe fn start_RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_test_in
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 83,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 83,
             ),
-            unique_ptr_e824::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_SimpleAllocateAlignedRegion_Test>>(
-                    TestFactoryImpl::<RegionAllocatorTest_SimpleAllocateAlignedRegion_Test>::internal_new_0e5fe(),
-                );
+            UniquePtrRegionAllocatorTestSimpleAllocateAlignedRegionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestSimpleAllocateAlignedRegionTest>>(TestFactoryImplVtable::<RegionAllocatorTestSimpleAllocateAlignedRegionTest>::new_region_allocator_test_simple_allocate_aligned_region_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_SimpleAllocateAlignedRegion_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
 /// Allocate regions with different alignments and verify that they are
 /// correctly aligned.
-pub static RegionAllocatorTest_SimpleAllocateAlignedRegion_Test_TestBody_alignments: rt::Const<[usize; 8]> =
+pub static TEST_BODY_ALIGNMENTS: rt::Const<[usize; 8]> =
     rt::Const::new([4096, 32768, 4096, 16384, 8192, 8192, 16384, 8192]);
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_AllocateRegionRandom_Test {
-    pub base: Test,
+impl RegionAllocatorTestSimpleAllocateAlignedRegionTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_SIMPLE_ALLOCATE_ALIGNED_REGION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_AllocateRegionRandom_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_AllocateRegionRandom_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_AllocateRegionRandom_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_AllocateRegionRandom_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_AllocateRegionRandom_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_AllocateRegionRandom_Test),
-    pub Setup: unsafe fn(*mut RegionAllocatorTest_AllocateRegionRandom_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct RegionAllocatorTestSimpleAllocateAlignedRegionTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestSimpleAllocateAlignedRegionTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestSimpleAllocateAlignedRegionTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestSimpleAllocateAlignedRegionTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestSimpleAllocateAlignedRegionTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestSimpleAllocateAlignedRegionTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestSimpleAllocateAlignedRegionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static RegionAllocatorTest_AllocateRegionRandom_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_AllocateRegionRandom_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_SIMPLE_ALLOCATE_ALIGNED_REGION_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestSimpleAllocateAlignedRegionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_AllocateRegionRandom_Test_vtable {
-        destroy: RegionAllocatorTest_AllocateRegionRandom_Test::dtor,
+    slots: RegionAllocatorTestSimpleAllocateAlignedRegionTestVtable {
+        destroy: RegionAllocatorTestSimpleAllocateAlignedRegionTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_AllocateRegionRandom_Test::dtor(p0);
+            RegionAllocatorTestSimpleAllocateAlignedRegionTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_AllocateRegionRandom_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestSimpleAllocateAlignedRegionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_AllocateRegionRandom_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_AllocateRegionRandom_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestAllocateRegionRandomTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (8 * KB) as usize;
-        let kPageCountLog: usize = 16;
-        let kPageCount: usize = 1 << kPageCountLog;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = (153 * MB) as usize;
-        let kEnd = kBegin + kSize;
-        rt::local!(rng, RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(rng, *FLAGS_gtest_random_seed.p() as isize);
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
-        rt::local!(allocated_pages, set_usize);
-        set_usize::ctor(allocated_pages);
-        let _allocated_pages = rt::guard(allocated_pages);
+impl RegionAllocatorTestAllocateRegionRandomTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (8 * KB) as usize;
+        let page_count_log: usize = 16;
+        let page_count: usize = 1 << page_count_log;
+        let size = page_size * page_count;
+        let begin = (153 * MB) as usize;
+        let end = begin + size;
+        rt::local!(rng = RandomNumberGenerator::construct_with_seed(*FLAGS_GTEST_RANDOM_SEED.p() as isize));
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
+        rt::object!(allocated_pages = SetUsizeAllocator::construct());
         // The page addresses must be randomized this number of allocated pages.
-        let kRandomizationLimit = (*ra).max_load_for_randomization_ / kPageSize;
-        let _cmp = CmpLTImpl_usize_usize(kRandomizationLimit, kPageCount);
-        rt::check!(_cmp, V8_Fatal, c"kRandomizationLimit < kPageCount");
-        let mut last_address = kBegin;
+        let randomization_limit = (*ra).max_load_for_randomization / page_size;
+        check_lt_3!(randomization_limit, page_count, c"kRandomizationLimit < kPageCount");
+        let mut last_address = begin;
         let mut saw_randomized_pages = false;
-        for i in 0..kPageCount {
-            let address = RegionAllocator::AllocateRegion_RandomNumberGenerator_ptr(ra, rng, kPageSize);
-            let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
-            rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            rt::check!(IsAligned_usize_usize(address, kPageSize), V8_Fatal, c"IsAligned(address, kPageSize)");
-            let _cmp = CmpLEImpl_usize_usize(kBegin, address);
-            rt::check!(_cmp, V8_Fatal, c"kBegin <= address");
-            let _cmp = CmpLTImpl_usize_usize(address, kEnd);
-            rt::check!(_cmp, V8_Fatal, c"address < kEnd");
-            let _cmp = base_CmpEQImpl_T_T_424_cac85::<usize>(
-                set_usize::find_usize_ref(allocated_pages, &raw const address),
-                set_usize::__Cr_end_f4c17::<__Cr___tree_node_c55ed<usize, usize>>(allocated_pages),
+        for i in 0..page_count {
+            let address = RegionAllocator::allocate_region_random_number_generator(ra, rng, page_size);
+            let _cmp = cmp_ne_impl_usize(address, RegionAllocator::ALLOCATION_FAILURE);
+            rt::check!(_cmp, v8_fatal, c"address != RegionAllocator::kAllocationFailure");
+            check!(is_aligned(address, page_size), c"IsAligned(address, kPageSize)");
+            check_le!(begin, address, c"kBegin <= address");
+            check_lt_3!(address, end, c"address < kEnd");
+            let _cmp = cmp_eq_impl_tree_const_iterator::<usize>(
+                SetUsizeAllocator::find::<__tree_node<usize, usize>, (), ()>(allocated_pages, &raw const address),
+                SetUsizeAllocator::end(allocated_pages),
             );
-            rt::check!(_cmp, V8_Fatal, c"allocated_pages.find(address) == allocated_pages.end()");
-            set_usize::__Cr_insert_usize_ref_aaf95(allocated_pages, &raw const address);
+            rt::check!(_cmp, v8_fatal, c"allocated_pages.find(address) == allocated_pages.end()");
+            SetUsizeAllocator::insert_2(allocated_pages, &raw const address);
             saw_randomized_pages |= address < last_address;
             last_address = address;
-            if i == kRandomizationLimit {
+            if i == randomization_limit {
                 // We must evidence allocation randomization till this point.
                 // The rest of the allocations may still be randomized depending on
                 // the free ranges distribution, however it is not guaranteed.
-                rt::check!(saw_randomized_pages, V8_Fatal, c"saw_randomized_pages");
+                check!(saw_randomized_pages, c"saw_randomized_pages");
             }
         }
         // No free regions left, the allocation should fail.
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            RegionAllocator::kAllocationFailure,
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
+        check_eq!(
+            RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+            c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
     }
 }
 
-pub static RegionAllocatorTest_AllocateRegionRandom_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_ALLOCATE_REGION_RANDOM_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_AllocateRegionRandom_Test_test_info_() {
-    *RegionAllocatorTest_AllocateRegionRandom_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_allocate_region_random_test_test_info() {
+    *REGION_ALLOCATOR_TEST_ALLOCATE_REGION_RANDOM_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bb98);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestAllocateRegionRandomTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AllocateRegionRandom".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -593,143 +532,136 @@ pub unsafe fn start_RegionAllocatorTest_AllocateRegionRandom_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 104,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 104,
             ),
-            unique_ptr_bb98::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_AllocateRegionRandom_Test>>(
-                    TestFactoryImpl::<RegionAllocatorTest_AllocateRegionRandom_Test>::internal_new_b8643(),
-                );
+            UniquePtrRegionAllocatorTestAllocateRegionRandomTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestAllocateRegionRandomTest>>(TestFactoryImplVtable::<RegionAllocatorTestAllocateRegionRandomTest>::new_region_allocator_test_allocate_region_random_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_AllocateRegionRandom_Test {
+impl RegionAllocatorTestAllocateRegionRandomTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_ALLOCATE_REGION_RANDOM_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_AllocateBigRegions_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestAllocateRegionRandomTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestAllocateRegionRandomTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestAllocateRegionRandomTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestAllocateRegionRandomTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestAllocateRegionRandomTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestAllocateRegionRandomTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestAllocateRegionRandomTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_AllocateBigRegions_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_AllocateBigRegions_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_AllocateBigRegions_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_AllocateBigRegions_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_AllocateBigRegions_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_AllocateBigRegions_Test),
-    pub Setup: unsafe fn(*mut RegionAllocatorTest_AllocateBigRegions_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_AllocateBigRegions_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_AllocateBigRegions_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_ALLOCATE_REGION_RANDOM_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestAllocateRegionRandomTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_AllocateBigRegions_Test_vtable {
-        destroy: RegionAllocatorTest_AllocateBigRegions_Test::dtor,
+    slots: RegionAllocatorTestAllocateRegionRandomTestVtable {
+        destroy: RegionAllocatorTestAllocateRegionRandomTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_AllocateBigRegions_Test::dtor(p0);
+            RegionAllocatorTestAllocateRegionRandomTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_AllocateBigRegions_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestAllocateRegionRandomTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_AllocateBigRegions_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const RegionAllocatorTest_AllocateBigRegions_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestAllocateBigRegionsTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCountLog: usize = 10;
-        let kPageCount: usize = (1usize << kPageCountLog).wrapping_sub(1);
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestAllocateBigRegionsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count_log: usize = 10;
+        let page_count: usize = (1usize << page_count_log).wrapping_sub(1);
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate the whole region.
-        for i in 0..kPageCountLog {
-            let address = RegionAllocator::AllocateRegion(
-                ra,
-                kPageSize.wrapping_mul(1 << i),
-                region_allocator_allocation_strategy::kFirstFit,
-            );
-            let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
-            rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            let _cmp = CmpEQImpl_usize_usize(
+        for i in 0..page_count_log {
+            let address =
+                RegionAllocator::allocate_region(ra, page_size.wrapping_mul(1 << i), AllocationStrategy::FirstFit);
+            let _cmp = cmp_ne_impl_usize(address, RegionAllocator::ALLOCATION_FAILURE);
+            rt::check!(_cmp, v8_fatal, c"address != RegionAllocator::kAllocationFailure");
+            check_eq_3!(
                 address,
-                kBegin.wrapping_add(kPageSize.wrapping_mul((1usize << i).wrapping_sub(1))),
+                begin.wrapping_add(page_size.wrapping_mul((1usize << i).wrapping_sub(1))),
+                c"address == kBegin + kPageSize * ((size_t{1} << i) - 1)"
             );
-            rt::check!(_cmp, V8_Fatal, c"address == kBegin + kPageSize * ((size_t{1} << i) - 1)");
         }
         // No free regions left, the allocation should fail.
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            RegionAllocator::kAllocationFailure,
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
+        check_eq!(
+            RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+            c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
         // Try to free one page and ensure that we are able to allocate it again.
-        for i in 0..kPageCountLog {
-            let size = kPageSize.wrapping_mul(1 << i);
-            let address = kBegin.wrapping_add(kPageSize.wrapping_mul((1usize << i).wrapping_sub(1)));
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-                size,
+        for i in 0..page_count_log {
+            let size_2 = page_size.wrapping_mul(1 << i);
+            let address = begin.wrapping_add(page_size.wrapping_mul((1usize << i).wrapping_sub(1)));
+            check_eq_3!(
+                RegionAllocator::free_region(ra, address, std::ptr::null_mut::<AddressRegion>()),
+                size_2,
+                c"ra.FreeRegion(address) == size"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == size");
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion(ra, size, region_allocator_allocation_strategy::kFirstFit),
+            check_eq_3!(
+                RegionAllocator::allocate_region(ra, size_2, AllocationStrategy::FirstFit),
                 address,
+                c"ra.AllocateRegion(size) == address"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(size) == address");
         }
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
     }
 }
 
-pub static RegionAllocatorTest_AllocateBigRegions_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_ALLOCATE_BIG_REGIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_AllocateBigRegions_Test_test_info_() {
-    *RegionAllocatorTest_AllocateBigRegions_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_allocate_big_regions_test_test_info() {
+    *REGION_ALLOCATOR_TEST_ALLOCATE_BIG_REGIONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7ca4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestAllocateBigRegionsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AllocateBigRegions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -740,160 +672,153 @@ pub unsafe fn start_RegionAllocatorTest_AllocateBigRegions_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 148,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 148,
             ),
-            unique_ptr_7ca4::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_AllocateBigRegions_Test>>(
-                    TestFactoryImpl::<RegionAllocatorTest_AllocateBigRegions_Test>::internal_new_e4524(),
-                );
+            UniquePtrRegionAllocatorTestAllocateBigRegionsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestAllocateBigRegionsTest>>(TestFactoryImplVtable::<RegionAllocatorTestAllocateBigRegionsTest>::new_region_allocator_test_allocate_big_regions_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_AllocateBigRegions_Test {
+impl RegionAllocatorTestAllocateBigRegionsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_ALLOCATE_BIG_REGIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestAllocateBigRegionsTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestAllocateBigRegionsTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestAllocateBigRegionsTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestAllocateBigRegionsTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestAllocateBigRegionsTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestAllocateBigRegionsTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestAllocateBigRegionsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test),
-    pub Setup: unsafe fn(
-        *mut RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_ALLOCATE_BIG_REGIONS_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestAllocateBigRegionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_vtable {
-        destroy: RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test::dtor,
+    slots: RegionAllocatorTestAllocateBigRegionsTestVtable {
+        destroy: RegionAllocatorTestAllocateBigRegionsTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test::dtor(p0);
+            RegionAllocatorTestAllocateBigRegionsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestAllocateBigRegionsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCountLog: usize = 10;
-        let kPageCount: usize = 1 << kPageCountLog;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count_log: usize = 10;
+        let page_count: usize = 1 << page_count_log;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate the whole region using the following page size pattern:
         // |0|1|22|3333|...
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            kBegin,
+        check_eq_3!(
+            RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+            begin,
+            c"ra.AllocateRegion(kPageSize) == kBegin"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == kBegin");
-        for i in 0..kPageCountLog {
-            let address = RegionAllocator::AllocateRegion(
-                ra,
-                kPageSize.wrapping_mul(1 << i),
-                region_allocator_allocation_strategy::kFirstFit,
+        for i in 0..page_count_log {
+            let address =
+                RegionAllocator::allocate_region(ra, page_size.wrapping_mul(1 << i), AllocationStrategy::FirstFit);
+            let _cmp = cmp_ne_impl_usize(address, RegionAllocator::ALLOCATION_FAILURE);
+            rt::check!(_cmp, v8_fatal, c"address != RegionAllocator::kAllocationFailure");
+            check_eq_3!(
+                address,
+                begin.wrapping_add(page_size.wrapping_mul(1 << i)),
+                c"address == kBegin + kPageSize * (size_t{1} << i)"
             );
-            let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
-            rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            let _cmp = CmpEQImpl_usize_usize(address, kBegin.wrapping_add(kPageSize.wrapping_mul(1 << i)));
-            rt::check!(_cmp, V8_Fatal, c"address == kBegin + kPageSize * (size_t{1} << i)");
         }
         // No free regions left, the allocation should fail.
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            RegionAllocator::kAllocationFailure,
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
+        check_eq!(
+            RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+            c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
         // Try to free two coalescing regions and ensure the new page of bigger size
         // can be allocated.
-        let mut current_size = kPageSize;
-        for _ in 0..kPageCountLog {
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::FreeRegion(ra, kBegin, std::ptr::null_mut::<AddressRegion>()),
+        let mut current_size = page_size;
+        for _ in 0..page_count_log {
+            check_eq_3!(
+                RegionAllocator::free_region(ra, begin, std::ptr::null_mut::<AddressRegion>()),
                 current_size,
+                c"ra.FreeRegion(kBegin) == current_size"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin) == current_size");
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::FreeRegion(
+            check_eq_3!(
+                RegionAllocator::free_region(
                     ra,
-                    kBegin.wrapping_add(current_size),
-                    std::ptr::null_mut::<AddressRegion>(),
+                    begin.wrapping_add(current_size),
+                    std::ptr::null_mut::<AddressRegion>()
                 ),
                 current_size,
+                c"ra.FreeRegion(kBegin + current_size) == current_size"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + current_size) == current_size");
             current_size = current_size.wrapping_add(current_size);
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion(ra, current_size, region_allocator_allocation_strategy::kFirstFit),
-                kBegin,
+            check_eq_3!(
+                RegionAllocator::allocate_region(ra, current_size, AllocationStrategy::FirstFit),
+                begin,
+                c"ra.AllocateRegion(current_size) == kBegin"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(current_size) == kBegin");
         }
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
     }
 }
 
-pub static RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static REGION_ALLOCATOR_TEST_MERGE_LEFT_TO_RIGHT_COALECSING_REGIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_test_info_() {
-    *RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_merge_left_to_right_coalecsing_regions_test_test_info() {
+    *REGION_ALLOCATOR_TEST_MERGE_LEFT_TO_RIGHT_COALECSING_REGIONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d4b7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"MergeLeftToRightCoalecsingRegions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -904,181 +829,169 @@ pub unsafe fn start_RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test_t
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 178,
             ),
-            unique_ptr_d4b7::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test>,
-                >(TestFactoryImpl::<
-                    RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test,
-                >::internal_new_ed7c0());
+            UniquePtrRegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest>>(TestFactoryImplVtable::<RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest>::new_region_allocator_test_merge_left_to_right_coalecsing_regions_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_MergeLeftToRightCoalecsingRegions_Test {
+impl RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_MERGE_LEFT_TO_RIGHT_COALECSING_REGIONS_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest),
+    pub setup:
+        unsafe fn(*mut RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test),
-    pub Setup: unsafe fn(
-        *mut RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_MERGE_LEFT_TO_RIGHT_COALECSING_REGIONS_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_vtable {
-        destroy: RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test::dtor,
+    slots: RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTestVtable {
+        destroy: RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test::dtor(p0);
+            RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestMergeLeftToRightCoalecsingRegionsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(rng, RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(rng, *FLAGS_gtest_random_seed.p() as isize);
-        let kPageSize = (4 * KB) as usize;
-        let kPageCountLog: usize = 10;
-        let kPageCount: usize = 1 << kPageCountLog;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(rng = RandomNumberGenerator::construct_with_seed(*FLAGS_GTEST_RANDOM_SEED.p() as isize));
+        let page_size = (4 * KB) as usize;
+        let page_count_log: usize = 10;
+        let page_count: usize = 1 << page_count_log;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate the whole region.
-        for i in 0..kPageCount {
-            let address =
-                RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit);
-            let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
-            rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            let _cmp = CmpEQImpl_usize_usize(address, kBegin + kPageSize * i);
-            rt::check!(_cmp, V8_Fatal, c"address == kBegin + kPageSize * i");
+        for i in 0..page_count {
+            let address = RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit);
+            let _cmp = cmp_ne_impl_usize(address, RegionAllocator::ALLOCATION_FAILURE);
+            rt::check!(_cmp, v8_fatal, c"address != RegionAllocator::kAllocationFailure");
+            check_eq_3!(address, begin + page_size * i, c"address == kBegin + kPageSize * i");
         }
         // No free regions left, the allocation should fail.
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            RegionAllocator::kAllocationFailure,
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
+        check_eq!(
+            RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+            c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
         // Free pages with even indices left-to-right.
         let mut i: usize = 0;
-        while i < kPageCount {
-            let address = kBegin + kPageSize * i;
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-                kPageSize,
+        while i < page_count {
+            let address = begin + page_size * i;
+            check_eq_3!(
+                RegionAllocator::free_region(ra, address, std::ptr::null_mut::<AddressRegion>()),
+                page_size,
+                c"ra.FreeRegion(address) == kPageSize"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize");
             i += 2;
         }
         // Free pages with odd indices right-to-left.
         let mut i: usize = 1;
-        while i < kPageCount {
-            let address = kBegin + kPageSize * (kPageCount - i);
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-                kPageSize,
+        while i < page_count {
+            let address = begin + page_size * (page_count - i);
+            check_eq_3!(
+                RegionAllocator::free_region(ra, address, std::ptr::null_mut::<AddressRegion>()),
+                page_size,
+                c"ra.FreeRegion(address) == kPageSize"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize");
             // Now we should be able to allocate a double-sized page.
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion(ra, kPageSize * 2, region_allocator_allocation_strategy::kFirstFit),
-                address - kPageSize,
+            check_eq_3!(
+                RegionAllocator::allocate_region(ra, page_size * 2, AllocationStrategy::FirstFit),
+                address - page_size,
+                c"ra.AllocateRegion(kPageSize * 2) == address - kPageSize"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize * 2) == address - kPageSize");
             // .. but there's a window for only one such page.
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion(ra, kPageSize * 2, region_allocator_allocation_strategy::kFirstFit),
-                RegionAllocator::kAllocationFailure,
+            check_eq!(
+                RegionAllocator::allocate_region(ra, page_size * 2, AllocationStrategy::FirstFit),
+                c"ra.AllocateRegion(kPageSize * 2) == RegionAllocator::kAllocationFailure"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize * 2) == RegionAllocator::kAllocationFailure");
             i += 2;
         }
         // Free all the double-sized pages.
         let mut i: usize = 0;
-        while i < kPageCount {
-            let address = kBegin + kPageSize * i;
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-                kPageSize * 2,
+        while i < page_count {
+            let address = begin + page_size * i;
+            check_eq_3!(
+                RegionAllocator::free_region(ra, address, std::ptr::null_mut::<AddressRegion>()),
+                page_size * 2,
+                c"ra.FreeRegion(address) == kPageSize * 2"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize * 2");
             i += 2;
         }
         // Check that the whole region is free and can be fully allocated.
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kSize");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kSize, region_allocator_allocation_strategy::kFirstFit),
-            kBegin,
+        check_eq_3!(RegionAllocator::free_size(ra), size, c"ra.free_size() == kSize");
+        check_eq_3!(
+            RegionAllocator::allocate_region(ra, size, AllocationStrategy::FirstFit),
+            begin,
+            c"ra.AllocateRegion(kSize) == kBegin"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kSize) == kBegin");
     }
 }
 
-pub static RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static REGION_ALLOCATOR_TEST_MERGE_RIGHT_TO_LEFT_COALECSING_REGIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_test_info_() {
-    *RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_merge_right_to_left_coalecsing_regions_test_test_info() {
+    *REGION_ALLOCATOR_TEST_MERGE_RIGHT_TO_LEFT_COALECSING_REGIONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ea1a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"MergeRightToLeftCoalecsingRegions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1089,375 +1002,343 @@ pub unsafe fn start_RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test_t
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 212,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 212,
             ),
-            unique_ptr_ea1a::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test>,
-                >(TestFactoryImpl::<
-                    RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test,
-                >::internal_new_d4df9());
+            UniquePtrRegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest>>(TestFactoryImplVtable::<RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest>::new_region_allocator_test_merge_right_to_left_coalecsing_regions_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_MergeRightToLeftCoalecsingRegions_Test {
+impl RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_MERGE_RIGHT_TO_LEFT_COALECSING_REGIONS_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_Fragmentation_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest),
+    pub setup:
+        unsafe fn(*mut RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_Fragmentation_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_Fragmentation_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_Fragmentation_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_Fragmentation_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_Fragmentation_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_Fragmentation_Test),
-    pub Setup: unsafe fn(*mut RegionAllocatorTest_Fragmentation_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_Fragmentation_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_Fragmentation_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_MERGE_RIGHT_TO_LEFT_COALECSING_REGIONS_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_Fragmentation_Test_vtable {
-        destroy: RegionAllocatorTest_Fragmentation_Test::dtor,
+    slots: RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTestVtable {
+        destroy: RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_Fragmentation_Test::dtor(p0);
+            RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_Fragmentation_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestMergeRightToLeftCoalecsingRegionsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_Fragmentation_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const RegionAllocatorTest_Fragmentation_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestFragmentationTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (64 * KB) as usize;
-        let kPageCount: usize = 9;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestFragmentationTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (64 * KB) as usize;
+        let page_count: usize = 9;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate the whole region.
-        for i in 0..kPageCount {
-            let address =
-                RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit);
-            let _cmp = CmpNEImpl_usize_usize(address, RegionAllocator::kAllocationFailure);
-            rt::check!(_cmp, V8_Fatal, c"address != RegionAllocator::kAllocationFailure");
-            let _cmp = CmpEQImpl_usize_usize(address, kBegin + kPageSize * i);
-            rt::check!(_cmp, V8_Fatal, c"address == kBegin + kPageSize * i");
+        for i in 0..page_count {
+            let address = RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit);
+            let _cmp = cmp_ne_impl_usize(address, RegionAllocator::ALLOCATION_FAILURE);
+            rt::check!(_cmp, v8_fatal, c"address != RegionAllocator::kAllocationFailure");
+            check_eq_3!(address, begin + page_size * i, c"address == kBegin + kPageSize * i");
         }
         // No free regions left, the allocation should fail.
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            RegionAllocator::kAllocationFailure,
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
+        check_eq!(
+            RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+            c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
         // Free pages in the following order and check the freed size.
         // .........
-        let mut testcase: [RegionAllocatorTest_Fragmentation_Test_TestBody_Struct; 9] = [
+        let mut testcase: [RegionAllocatorTestFragmentationTestTestBodyStruct; 9] = [
             /* x........ */
-            RegionAllocatorTest_Fragmentation_Test_TestBody_Struct { page_index_to_free: 0, expected_page_count: 9 },
+            RegionAllocatorTestFragmentationTestTestBodyStruct { page_index_to_free: 0, expected_page_count: 9 },
             /* x.x...... */
-            RegionAllocatorTest_Fragmentation_Test_TestBody_Struct { page_index_to_free: 2, expected_page_count: 9 },
+            RegionAllocatorTestFragmentationTestTestBodyStruct { page_index_to_free: 2, expected_page_count: 9 },
             /* x.x.x.... */
-            RegionAllocatorTest_Fragmentation_Test_TestBody_Struct { page_index_to_free: 4, expected_page_count: 9 },
+            RegionAllocatorTestFragmentationTestTestBodyStruct { page_index_to_free: 4, expected_page_count: 9 },
             /* x.x.x.x.. */
-            RegionAllocatorTest_Fragmentation_Test_TestBody_Struct { page_index_to_free: 6, expected_page_count: 9 },
+            RegionAllocatorTestFragmentationTestTestBodyStruct { page_index_to_free: 6, expected_page_count: 9 },
             /* x.x.x.x.x */
-            RegionAllocatorTest_Fragmentation_Test_TestBody_Struct { page_index_to_free: 8, expected_page_count: 9 },
+            RegionAllocatorTestFragmentationTestTestBodyStruct { page_index_to_free: 8, expected_page_count: 9 },
             /* xxx.x.x.x */
-            RegionAllocatorTest_Fragmentation_Test_TestBody_Struct { page_index_to_free: 1, expected_page_count: 7 },
+            RegionAllocatorTestFragmentationTestTestBodyStruct { page_index_to_free: 1, expected_page_count: 7 },
             /* xxx.x.xxx */
-            RegionAllocatorTest_Fragmentation_Test_TestBody_Struct { page_index_to_free: 7, expected_page_count: 5 },
+            RegionAllocatorTestFragmentationTestTestBodyStruct { page_index_to_free: 7, expected_page_count: 5 },
             /* xxxxx.xxx */
-            RegionAllocatorTest_Fragmentation_Test_TestBody_Struct { page_index_to_free: 3, expected_page_count: 3 },
-            RegionAllocatorTest_Fragmentation_Test_TestBody_Struct { page_index_to_free: 5, expected_page_count: 1 },
+            RegionAllocatorTestFragmentationTestTestBodyStruct { page_index_to_free: 3, expected_page_count: 3 },
+            RegionAllocatorTestFragmentationTestTestBodyStruct { page_index_to_free: 5, expected_page_count: 1 },
         ]; // xxxxxxxxx
-        let _cmp = CmpEQImpl_usize_usize(kPageCount, rt::len(&raw const testcase));
-        rt::check!(_cmp, V8_Fatal, c"kPageCount == (sizeof(ArraySizeHelper(testcase)))");
-        let _cmp = CmpEQImpl_usize_usize(
-            set_Region_ptr_AddressEndOrder::__Cr_size_const_35003(&raw const (*ra).all_regions_),
-            kPageCount,
+        check_eq_3!(page_count, arraysize!(testcase), c"kPageCount == (sizeof(ArraySizeHelper(testcase)))");
+        check_eq_3!(
+            SetRegionAllocatorRegionAddressEndOrder::size(&raw const (*ra).all_regions),
+            page_count,
+            c"ra.all_regions_.size() == kPageCount"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.all_regions_.size() == kPageCount");
-        for i in 0..kPageCount {
-            let address = kBegin.wrapping_add(
-                kPageSize.wrapping_mul(
-                    (*(&raw mut testcase as *mut RegionAllocatorTest_Fragmentation_Test_TestBody_Struct).add(i))
+        for i in 0..page_count {
+            let address = begin.wrapping_add(
+                page_size.wrapping_mul(
+                    (*(&raw mut testcase as *mut RegionAllocatorTestFragmentationTestTestBodyStruct).add(i))
                         .page_index_to_free,
                 ),
             );
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-                kPageSize,
+            check_eq_3!(
+                RegionAllocator::free_region(ra, address, std::ptr::null_mut::<AddressRegion>()),
+                page_size,
+                c"ra.FreeRegion(address) == kPageSize"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == kPageSize");
-            let _cmp = CmpEQImpl_usize_usize(
-                set_Region_ptr_AddressEndOrder::__Cr_size_const_35003(&raw const (*ra).all_regions_),
-                (*(&raw mut testcase as *mut RegionAllocatorTest_Fragmentation_Test_TestBody_Struct).add(i))
+            check_eq_3!(
+                SetRegionAllocatorRegionAddressEndOrder::size(&raw const (*ra).all_regions),
+                (*(&raw mut testcase as *mut RegionAllocatorTestFragmentationTestTestBodyStruct).add(i))
                     .expected_page_count,
+                c"ra.all_regions_.size() == testcase[i].expected_page_count"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.all_regions_.size() == testcase[i].expected_page_count");
         }
         // Check that the whole region is free and can be fully allocated.
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kSize");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kSize, region_allocator_allocation_strategy::kFirstFit),
-            kBegin,
+        check_eq_3!(RegionAllocator::free_size(ra), size, c"ra.free_size() == kSize");
+        check_eq_3!(
+            RegionAllocator::allocate_region(ra, size, AllocationStrategy::FirstFit),
+            begin,
+            c"ra.AllocateRegion(kSize) == kBegin"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kSize) == kBegin");
     }
 }
 
-pub static RegionAllocatorTest_Fragmentation_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_FRAGMENTATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_Fragmentation_Test_test_info_() {
-    *RegionAllocatorTest_Fragmentation_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_6366);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"Fragmentation".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        261,
-                    );
-                    t_2.live()
-                },
-                GetTestTypeId(),
-                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+pub unsafe fn start_region_allocator_test_fragmentation_test_test_info() {
+    *REGION_ALLOCATOR_TEST_FRAGMENTATION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestFragmentationTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"Fragmentation".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     261,
-                ),
-                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                    261,
-                ),
-                unique_ptr_6366::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_Fragmentation_Test>>(
-                        TestFactoryImpl::<RegionAllocatorTest_Fragmentation_Test>::internal_new_d16bf(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
-}
-
-impl RegionAllocatorTest_Fragmentation_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+                );
+                t_2.live()
+            },
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                261,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                261,
+            ),
+            UniquePtrRegionAllocatorTestFragmentationTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestFragmentationTest>>(TestFactoryImplVtable::<RegionAllocatorTestFragmentationTest>::new_region_allocator_test_fragmentation_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
 /// Free pages in the following order and check the freed size.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_Fragmentation_Test_TestBody_Struct {
+pub struct RegionAllocatorTestFragmentationTestTestBodyStruct {
     pub page_index_to_free: usize,
     pub expected_page_count: usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_FindRegion_Test {
-    pub base: Test,
+impl RegionAllocatorTestFragmentationTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const REGION_ALLOCATOR_TEST_FRAGMENTATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_FindRegion_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_FindRegion_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_FindRegion_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_FindRegion_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_FindRegion_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_FindRegion_Test),
-    pub Setup: unsafe fn(*mut RegionAllocatorTest_FindRegion_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct RegionAllocatorTestFragmentationTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestFragmentationTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestFragmentationTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestFragmentationTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestFragmentationTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestFragmentationTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestFragmentationTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static RegionAllocatorTest_FindRegion_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_FindRegion_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_FRAGMENTATION_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestFragmentationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_FindRegion_Test_vtable {
-        destroy: RegionAllocatorTest_FindRegion_Test::dtor,
+    slots: RegionAllocatorTestFragmentationTestVtable {
+        destroy: RegionAllocatorTestFragmentationTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_FindRegion_Test::dtor(p0);
+            RegionAllocatorTestFragmentationTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_FindRegion_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestFragmentationTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_FindRegion_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const RegionAllocatorTest_FindRegion_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestFindRegionTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 16;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        let kEnd = kBegin + kSize;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestFindRegionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 16;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        let end = begin + size;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate the whole region.
-        let mut address = kBegin;
-        while address < kEnd {
-            let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kEnd - address);
-            rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kEnd - address");
-            rt::check!(
-                RegionAllocator::AllocateRegionAt(ra, address, kPageSize, region_allocator_region_state::kAllocated),
-                V8_Fatal,
+        let mut address = begin;
+        while address < end {
+            check_eq_3!(RegionAllocator::free_size(ra), end - address, c"ra.free_size() == kEnd - address");
+            check!(
+                RegionAllocator::allocate_region_at(ra, address, page_size, RegionState::Allocated),
                 c"ra.AllocateRegionAt(address, kPageSize)"
             );
-            address += kPageSize;
+            address += page_size;
         }
         // No free regions left, the allocation should fail.
-        let _cmp = CmpEQImpl_usize_i32(RegionAllocator::free_size(ra), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 0");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            RegionAllocator::kAllocationFailure,
+        let _cmp = cmp_eq_impl_13::<usize, i32>(RegionAllocator::free_size(ra), 0);
+        rt::check!(_cmp, v8_fatal, c"ra.free_size() == 0");
+        check_eq!(
+            RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+            c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == RegionAllocator::kAllocationFailure");
         // The out-of region requests must return end iterator.
-        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
-            RegionAllocator::FindRegion(ra, kBegin - 1),
-            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
-                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-            >(&raw mut (*ra).all_regions_),
+        let _cmp = cmp_eq_impl_tree_const_iterator::<*mut RegionAllocatorRegion>(
+            RegionAllocator::find_region(ra, begin - 1),
+            SetRegionAllocatorRegionAddressEndOrder::end(&raw mut (*ra).all_regions),
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kBegin - 1) == ra.all_regions_.end()");
-        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
-            RegionAllocator::FindRegion(ra, kBegin - kPageSize),
-            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
-                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-            >(&raw mut (*ra).all_regions_),
+        rt::check!(_cmp, v8_fatal, c"ra.FindRegion(kBegin - 1) == ra.all_regions_.end()");
+        let _cmp = cmp_eq_impl_tree_const_iterator::<*mut RegionAllocatorRegion>(
+            RegionAllocator::find_region(ra, begin - page_size),
+            SetRegionAllocatorRegionAddressEndOrder::end(&raw mut (*ra).all_regions),
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kBegin - kPageSize) == ra.all_regions_.end()");
-        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
-            RegionAllocator::FindRegion(ra, kBegin / 2),
-            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
-                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-            >(&raw mut (*ra).all_regions_),
+        rt::check!(_cmp, v8_fatal, c"ra.FindRegion(kBegin - kPageSize) == ra.all_regions_.end()");
+        let _cmp = cmp_eq_impl_tree_const_iterator::<*mut RegionAllocatorRegion>(
+            RegionAllocator::find_region(ra, begin / 2),
+            SetRegionAllocatorRegionAddressEndOrder::end(&raw mut (*ra).all_regions),
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kBegin / 2) == ra.all_regions_.end()");
-        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
-            RegionAllocator::FindRegion(ra, kEnd),
-            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
-                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-            >(&raw mut (*ra).all_regions_),
+        rt::check!(_cmp, v8_fatal, c"ra.FindRegion(kBegin / 2) == ra.all_regions_.end()");
+        let _cmp = cmp_eq_impl_tree_const_iterator::<*mut RegionAllocatorRegion>(
+            RegionAllocator::find_region(ra, end),
+            SetRegionAllocatorRegionAddressEndOrder::end(&raw mut (*ra).all_regions),
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kEnd) == ra.all_regions_.end()");
-        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
-            RegionAllocator::FindRegion(ra, kEnd + kPageSize),
-            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
-                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-            >(&raw mut (*ra).all_regions_),
+        rt::check!(_cmp, v8_fatal, c"ra.FindRegion(kEnd) == ra.all_regions_.end()");
+        let _cmp = cmp_eq_impl_tree_const_iterator::<*mut RegionAllocatorRegion>(
+            RegionAllocator::find_region(ra, end + page_size),
+            SetRegionAllocatorRegionAddressEndOrder::end(&raw mut (*ra).all_regions),
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kEnd + kPageSize) == ra.all_regions_.end()");
-        let _cmp = base_CmpEQImpl_T_T_424_cac85::<*mut RegionAllocator_Region>(
-            RegionAllocator::FindRegion(ra, kEnd * 2),
-            set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
-                __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-            >(&raw mut (*ra).all_regions_),
+        rt::check!(_cmp, v8_fatal, c"ra.FindRegion(kEnd + kPageSize) == ra.all_regions_.end()");
+        let _cmp = cmp_eq_impl_tree_const_iterator::<*mut RegionAllocatorRegion>(
+            RegionAllocator::find_region(ra, end * 2),
+            SetRegionAllocatorRegionAddressEndOrder::end(&raw mut (*ra).all_regions),
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FindRegion(kEnd * 2) == ra.all_regions_.end()");
-        let mut address = kBegin;
-        while address < kEnd {
-            let region_iter = RegionAllocator::FindRegion(ra, address);
-            let _cmp = CmpNEImpl_8ba2(
+        rt::check!(_cmp, v8_fatal, c"ra.FindRegion(kEnd * 2) == ra.all_regions_.end()");
+        let mut address = begin;
+        while address < end {
+            let region_iter = RegionAllocator::find_region(ra, address);
+            let _cmp = cmp_ne_impl_region_allocator_region(
                 region_iter,
-                set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
-                    __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-                >(&raw mut (*ra).all_regions_),
+                SetRegionAllocatorRegionAddressEndOrder::end(&raw mut (*ra).all_regions),
             );
-            rt::check!(_cmp, V8_Fatal, c"region_iter != ra.all_regions_.end()");
-            let region = *__tree_const_iterator_Region_ptr_f53d::__Cr_op_deref_const_5e1ef(&raw const region_iter);
-            let region_start = RoundDown_usize(address, kPageSize as isize);
-            let _cmp = CmpEQImpl_usize_usize((*region).base.begin(), region_start);
-            rt::check!(_cmp, V8_Fatal, c"region->begin() == region_start");
-            let _cmp = CmpLEImpl_usize_usize((*region).base.begin(), address);
-            rt::check!(_cmp, V8_Fatal, c"region->begin() <= address");
-            let _cmp = CmpLTImpl_usize_usize(address, (*region).base.end());
-            rt::check!(_cmp, V8_Fatal, c"address < region->end()");
-            address += kPageSize / 4;
+            rt::check!(_cmp, v8_fatal, c"region_iter != ra.all_regions_.end()");
+            let region =
+                *TreeConstIteratorRegionAllocatorRegion::deref::<*mut RegionAllocatorRegion>(&raw const region_iter);
+            let region_start = round_down_usize(address, page_size as isize);
+            check_eq_3!((*region).base.begin(), region_start, c"region->begin() == region_start");
+            check_le!((*region).base.begin(), address, c"region->begin() <= address");
+            check_lt_3!(address, (*region).base.end(), c"address < region->end()");
+            address += page_size / 4;
         }
     }
 }
 
-pub static RegionAllocatorTest_FindRegion_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_FIND_REGION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_FindRegion_Test_test_info_() {
-    *RegionAllocatorTest_FindRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_find_region_test_test_info() {
+    *REGION_ALLOCATOR_TEST_FIND_REGION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4619);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestFindRegionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FindRegion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1468,139 +1349,129 @@ pub unsafe fn start_RegionAllocatorTest_FindRegion_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 308,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 308,
             ),
-            unique_ptr_4619::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_FindRegion_Test>>(TestFactoryImpl::<
-                        RegionAllocatorTest_FindRegion_Test,
-                    >::internal_new_cc57d(
-                    ));
+            UniquePtrRegionAllocatorTestFindRegionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestFindRegionTest>>(TestFactoryImplVtable::<RegionAllocatorTestFindRegionTest>::new_region_allocator_test_find_region_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_FindRegion_Test {
+impl RegionAllocatorTestFindRegionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const REGION_ALLOCATOR_TEST_FIND_REGION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_TrimRegion_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestFindRegionTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestFindRegionTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestFindRegionTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestFindRegionTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestFindRegionTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestFindRegionTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestFindRegionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_TrimRegion_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_TrimRegion_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_TrimRegion_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_TrimRegion_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_TrimRegion_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_TrimRegion_Test),
-    pub Setup: unsafe fn(*mut RegionAllocatorTest_TrimRegion_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_TrimRegion_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_TrimRegion_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_FIND_REGION_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestFindRegionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_TrimRegion_Test_vtable {
-        destroy: RegionAllocatorTest_TrimRegion_Test::dtor,
+    slots: RegionAllocatorTestFindRegionTestVtable {
+        destroy: RegionAllocatorTestFindRegionTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_TrimRegion_Test::dtor(p0);
+            RegionAllocatorTestFindRegionTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_TrimRegion_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestFindRegionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_TrimRegion_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const RegionAllocatorTest_TrimRegion_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestTrimRegionTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 64;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
-        let address = kBegin + 13 * kPageSize;
-        let mut size: usize = 37 * kPageSize;
-        let mut free_size = kSize.wrapping_sub(size);
-        rt::check!(
-            RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kAllocated),
-            V8_Fatal,
+impl RegionAllocatorTestTrimRegionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 64;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
+        let address = begin + 13 * page_size;
+        let mut size_2: usize = 37 * page_size;
+        let mut free_size = size.wrapping_sub(size_2);
+        check!(
+            RegionAllocator::allocate_region_at(ra, address, size_2, RegionState::Allocated),
             c"ra.AllocateRegionAt(address, size)"
         );
-        let mut trim_size = kPageSize;
+        let mut trim_size = page_size;
         loop {
-            let _cmp = CmpEQImpl_usize_usize(RegionAllocator::CheckRegion(ra, address), size);
-            rt::check!(_cmp, V8_Fatal, c"ra.CheckRegion(address) == size");
-            let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), free_size);
-            rt::check!(_cmp, V8_Fatal, c"ra.free_size() == free_size");
-            trim_size = size.min(trim_size);
-            size = size.wrapping_sub(trim_size);
+            check_eq_3!(RegionAllocator::check_region(ra, address), size_2, c"ra.CheckRegion(address) == size");
+            check_eq_3!(RegionAllocator::free_size(ra), free_size, c"ra.free_size() == free_size");
+            trim_size = size_2.min(trim_size);
+            size_2 = size_2.wrapping_sub(trim_size);
             free_size = free_size.wrapping_add(trim_size);
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::TrimRegion(ra, address, size, std::ptr::null_mut::<AddressRegion>()),
+            check_eq_3!(
+                RegionAllocator::trim_region(ra, address, size_2, std::ptr::null_mut::<AddressRegion>()),
                 trim_size,
+                c"ra.TrimRegion(address, size) == trim_size"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(address, size) == trim_size");
             trim_size = trim_size.wrapping_mul(2);
-            if size == 0 {
+            if size_2 == 0 {
                 break;
             }
         }
         // Check that the whole region is free and can be fully allocated.
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kSize");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kSize, region_allocator_allocation_strategy::kFirstFit),
-            kBegin,
+        check_eq_3!(RegionAllocator::free_size(ra), size, c"ra.free_size() == kSize");
+        check_eq_3!(
+            RegionAllocator::allocate_region(ra, size, AllocationStrategy::FirstFit),
+            begin,
+            c"ra.AllocateRegion(kSize) == kBegin"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kSize) == kBegin");
     }
 }
 
-pub static RegionAllocatorTest_TrimRegion_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_TRIM_REGION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_TrimRegion_Test_test_info_() {
-    *RegionAllocatorTest_TrimRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_trim_region_test_test_info() {
+    *REGION_ALLOCATOR_TEST_TRIM_REGION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b7af);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestTrimRegionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TrimRegion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1611,161 +1482,160 @@ pub unsafe fn start_RegionAllocatorTest_TrimRegion_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 347,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 347,
             ),
-            unique_ptr_b7af::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_TrimRegion_Test>>(TestFactoryImpl::<
-                        RegionAllocatorTest_TrimRegion_Test,
-                    >::internal_new_5a893(
-                    ));
+            UniquePtrRegionAllocatorTestTrimRegionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestTrimRegionTest>>(TestFactoryImplVtable::<RegionAllocatorTestTrimRegionTest>::new_region_allocator_test_trim_region_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_TrimRegion_Test {
+impl RegionAllocatorTestTrimRegionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const REGION_ALLOCATOR_TEST_TRIM_REGION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestTrimRegionTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestTrimRegionTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestTrimRegionTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestTrimRegionTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestTrimRegionTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestTrimRegionTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestTrimRegionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test),
-    pub Setup: unsafe fn(
-        *mut RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_TRIM_REGION_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestTrimRegionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_vtable {
-        destroy: RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test::dtor,
+    slots: RegionAllocatorTestTrimRegionTestVtable {
+        destroy: RegionAllocatorTestTrimRegionTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test::dtor(p0);
+            RegionAllocatorTestTrimRegionTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestTrimRegionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 8;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 8;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate the whole region page by page.
-        for i in 0..kPageCount {
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-                kBegin + kPageSize * i,
+        for i in 0..page_count {
+            check_eq_3!(
+                RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+                begin + page_size * i,
+                c"ra.AllocateRegion(kPageSize) == kBegin + kPageSize * i"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == kBegin + kPageSize * i");
         }
         // A freed page with allocated neighbours is a free region of its own.
         let mut free_region = AddressRegion::new();
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin + 3 * kPageSize, &raw mut free_region),
-            kPageSize,
+        check_eq_3!(
+            RegionAllocator::free_region(ra, begin + 3 * page_size, &raw mut free_region),
+            page_size,
+            c"ra.FreeRegion(kBegin + 3 * kPageSize, &free_region) == kPageSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 3 * kPageSize, &free_region) == kPageSize");
-        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 3 * kPageSize, kPageSize));
-        rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 3 * kPageSize, kPageSize)");
-        // Freeing its neighbours merges them into it, on either side.
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin + 4 * kPageSize, &raw mut free_region),
-            kPageSize,
-        );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 4 * kPageSize, &free_region) == kPageSize");
-        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 3 * kPageSize, 2 * kPageSize));
-        rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 3 * kPageSize, 2 * kPageSize)");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin + 2 * kPageSize, &raw mut free_region),
-            kPageSize,
-        );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 2 * kPageSize, &free_region) == kPageSize");
-        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 2 * kPageSize, 3 * kPageSize));
-        rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 2 * kPageSize, 3 * kPageSize)");
-        // Freeing the page between two free regions merges all three.
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin + 6 * kPageSize, &raw mut free_region),
-            kPageSize,
-        );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 6 * kPageSize, &free_region) == kPageSize");
-        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 6 * kPageSize, kPageSize));
-        rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 6 * kPageSize, kPageSize)");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin + 5 * kPageSize, &raw mut free_region),
-            kPageSize,
-        );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 5 * kPageSize, &free_region) == kPageSize");
-        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 2 * kPageSize, 5 * kPageSize));
-        rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 2 * kPageSize, 5 * kPageSize)");
-        // Nothing to free: the out parameter is left alone.
         let _cmp =
-            CmpEQImpl_usize_i32(RegionAllocator::FreeRegion(ra, kBegin + 5 * kPageSize, &raw mut free_region), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 5 * kPageSize, &free_region) == 0");
-        let _cmp = CmpEQImpl_d0a9(free_region, AddressRegion::new_usize(kBegin + 2 * kPageSize, 5 * kPageSize));
-        rt::check!(_cmp, V8_Fatal, c"free_region == AddressRegion(kBegin + 2 * kPageSize, 5 * kPageSize)");
+            cmp_eq_impl_address_region(free_region, AddressRegion::with_address(begin + 3 * page_size, page_size));
+        rt::check!(_cmp, v8_fatal, c"free_region == AddressRegion(kBegin + 3 * kPageSize, kPageSize)");
+        // Freeing its neighbours merges them into it, on either side.
+        check_eq_3!(
+            RegionAllocator::free_region(ra, begin + 4 * page_size, &raw mut free_region),
+            page_size,
+            c"ra.FreeRegion(kBegin + 4 * kPageSize, &free_region) == kPageSize"
+        );
+        let _cmp =
+            cmp_eq_impl_address_region(free_region, AddressRegion::with_address(begin + 3 * page_size, 2 * page_size));
+        rt::check!(_cmp, v8_fatal, c"free_region == AddressRegion(kBegin + 3 * kPageSize, 2 * kPageSize)");
+        check_eq_3!(
+            RegionAllocator::free_region(ra, begin + 2 * page_size, &raw mut free_region),
+            page_size,
+            c"ra.FreeRegion(kBegin + 2 * kPageSize, &free_region) == kPageSize"
+        );
+        let _cmp =
+            cmp_eq_impl_address_region(free_region, AddressRegion::with_address(begin + 2 * page_size, 3 * page_size));
+        rt::check!(_cmp, v8_fatal, c"free_region == AddressRegion(kBegin + 2 * kPageSize, 3 * kPageSize)");
+        // Freeing the page between two free regions merges all three.
+        check_eq_3!(
+            RegionAllocator::free_region(ra, begin + 6 * page_size, &raw mut free_region),
+            page_size,
+            c"ra.FreeRegion(kBegin + 6 * kPageSize, &free_region) == kPageSize"
+        );
+        let _cmp =
+            cmp_eq_impl_address_region(free_region, AddressRegion::with_address(begin + 6 * page_size, page_size));
+        rt::check!(_cmp, v8_fatal, c"free_region == AddressRegion(kBegin + 6 * kPageSize, kPageSize)");
+        check_eq_3!(
+            RegionAllocator::free_region(ra, begin + 5 * page_size, &raw mut free_region),
+            page_size,
+            c"ra.FreeRegion(kBegin + 5 * kPageSize, &free_region) == kPageSize"
+        );
+        let _cmp =
+            cmp_eq_impl_address_region(free_region, AddressRegion::with_address(begin + 2 * page_size, 5 * page_size));
+        rt::check!(_cmp, v8_fatal, c"free_region == AddressRegion(kBegin + 2 * kPageSize, 5 * kPageSize)");
+        // Nothing to free: the out parameter is left alone.
+        let _cmp = cmp_eq_impl_13::<usize, i32>(
+            RegionAllocator::free_region(ra, begin + 5 * page_size, &raw mut free_region),
+            0,
+        );
+        rt::check!(_cmp, v8_fatal, c"ra.FreeRegion(kBegin + 5 * kPageSize, &free_region) == 0");
+        let _cmp =
+            cmp_eq_impl_address_region(free_region, AddressRegion::with_address(begin + 2 * page_size, 5 * page_size));
+        rt::check!(_cmp, v8_fatal, c"free_region == AddressRegion(kBegin + 2 * kPageSize, 5 * kPageSize)");
     }
 }
 
-pub static RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static REGION_ALLOCATOR_TEST_FREE_REGION_REPORTS_MERGED_FREE_REGION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_test_info_() {
-    *RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_free_region_reports_merged_free_region_test_test_info() {
+    *REGION_ALLOCATOR_TEST_FREE_REGION_REPORTS_MERGED_FREE_REGION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4b1d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestFreeRegionReportsMergedFreeRegionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FreeRegionReportsMergedFreeRegion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1776,309 +1646,281 @@ pub unsafe fn start_RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test_t
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 377,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 377,
             ),
-            unique_ptr_4b1d::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test>,
-                >(TestFactoryImpl::<
-                    RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test,
-                >::internal_new_95464());
+            UniquePtrRegionAllocatorTestFreeRegionReportsMergedFreeRegionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest>>(TestFactoryImplVtable::<RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest>::new_region_allocator_test_free_region_reports_merged_free_region_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_FreeRegionReportsMergedFreeRegion_Test {
+impl RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_FREE_REGION_REPORTS_MERGED_FREE_REGION_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_TryGrowRegion_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestFreeRegionReportsMergedFreeRegionTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest),
+    pub setup:
+        unsafe fn(*mut RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_TryGrowRegion_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_TryGrowRegion_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_TryGrowRegion_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_TryGrowRegion_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_TryGrowRegion_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_TryGrowRegion_Test),
-    pub Setup: unsafe fn(*mut RegionAllocatorTest_TryGrowRegion_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_TryGrowRegion_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_TryGrowRegion_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_FREE_REGION_REPORTS_MERGED_FREE_REGION_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestFreeRegionReportsMergedFreeRegionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_TryGrowRegion_Test_vtable {
-        destroy: RegionAllocatorTest_TryGrowRegion_Test::dtor,
+    slots: RegionAllocatorTestFreeRegionReportsMergedFreeRegionTestVtable {
+        destroy: RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_TryGrowRegion_Test::dtor(p0);
+            RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_TryGrowRegion_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestFreeRegionReportsMergedFreeRegionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_TryGrowRegion_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const RegionAllocatorTest_TryGrowRegion_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestTryGrowRegionTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 60;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestTryGrowRegionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 60;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate the main region in the middle of the reservation initially.
-        let address = kBegin + 10 * kPageSize;
-        let size: usize = 10 * kPageSize;
-        rt::check!(
-            RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kAllocated),
-            V8_Fatal,
+        let address = begin + 10 * page_size;
+        let size_2: usize = 10 * page_size;
+        check!(
+            RegionAllocator::allocate_region_at(ra, address, size_2, RegionState::Allocated),
             c"ra.AllocateRegionAt(address, size)"
         );
         // Grow the allocation to 1 page before the end.
-        rt::check!(
-            RegionAllocator::TryGrowRegion(ra, address, 49 * kPageSize),
-            V8_Fatal,
+        check!(
+            RegionAllocator::try_grow_region(ra, address, 49 * page_size),
             c"ra.TryGrowRegion(address, 49 * kPageSize)"
         );
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 11 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 11 * kPageSize");
+        check_eq_3!(RegionAllocator::free_size(ra), 11 * page_size, c"ra.free_size() == 11 * kPageSize");
         // Allocate in the free regions before and after the main allocation.
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, 10 * kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            kBegin,
+        check_eq_3!(
+            RegionAllocator::allocate_region(ra, 10 * page_size, AllocationStrategy::FirstFit),
+            begin,
+            c"ra.AllocateRegion(10 * kPageSize) == kBegin"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(10 * kPageSize) == kBegin");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            kBegin + 59 * kPageSize,
+        check_eq_3!(
+            RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit),
+            begin + 59 * page_size,
+            c"ra.AllocateRegion(kPageSize) == kBegin + 59 * kPageSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(kPageSize) == kBegin + 59 * kPageSize");
         // Free the regions around the main region again.
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin, std::ptr::null_mut::<AddressRegion>()),
-            10 * kPageSize,
+        check_eq_3!(
+            RegionAllocator::free_region(ra, begin, std::ptr::null_mut::<AddressRegion>()),
+            10 * page_size,
+            c"ra.FreeRegion(kBegin) == 10 * kPageSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin) == 10 * kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 10 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 10 * kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin + 59 * kPageSize, std::ptr::null_mut::<AddressRegion>()),
-            kPageSize,
+        check_eq_3!(RegionAllocator::free_size(ra), 10 * page_size, c"ra.free_size() == 10 * kPageSize");
+        check_eq_3!(
+            RegionAllocator::free_region(ra, begin + 59 * page_size, std::ptr::null_mut::<AddressRegion>()),
+            page_size,
+            c"ra.FreeRegion(kBegin + 59 * kPageSize) == kPageSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin + 59 * kPageSize) == kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 11 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 11 * kPageSize");
+        check_eq_3!(RegionAllocator::free_size(ra), 11 * page_size, c"ra.free_size() == 11 * kPageSize");
         // Try to grow the region on purpose beyond the reservation.
-        rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, address, 51 * kPageSize),
-            V8_Fatal,
+        check!(
+            !RegionAllocator::try_grow_region(ra, address, 51 * page_size),
             c"!ra.TryGrowRegion(address, 51 * kPageSize)"
         );
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-            49 * kPageSize,
+        check_eq_3!(
+            RegionAllocator::free_region(ra, address, std::ptr::null_mut::<AddressRegion>()),
+            49 * page_size,
+            c"ra.FreeRegion(address) == 49 * kPageSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == 49 * kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 60 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 60 * kPageSize");
+        check_eq_3!(RegionAllocator::free_size(ra), 60 * page_size, c"ra.free_size() == 60 * kPageSize");
     }
 }
 
-pub static RegionAllocatorTest_TryGrowRegion_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_TRY_GROW_REGION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_TryGrowRegion_Test_test_info_() {
-    *RegionAllocatorTest_TryGrowRegion_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_2aeb);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"TryGrowRegion".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        412,
-                    );
-                    t_2.live()
-                },
-                GetTestTypeId(),
-                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+pub unsafe fn start_region_allocator_test_try_grow_region_test_test_info() {
+    *REGION_ALLOCATOR_TEST_TRY_GROW_REGION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestTryGrowRegionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"TryGrowRegion".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     412,
-                ),
-                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                    412,
-                ),
-                unique_ptr_2aeb::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_TryGrowRegion_Test>>(
-                        TestFactoryImpl::<RegionAllocatorTest_TryGrowRegion_Test>::internal_new_4e34c(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                412,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                412,
+            ),
+            UniquePtrRegionAllocatorTestTryGrowRegionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestTryGrowRegionTest>>(TestFactoryImplVtable::<RegionAllocatorTestTryGrowRegionTest>::new_region_allocator_test_try_grow_region_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl RegionAllocatorTest_TryGrowRegion_Test {
+impl RegionAllocatorTestTryGrowRegionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const REGION_ALLOCATOR_TEST_TRY_GROW_REGION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestTryGrowRegionTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestTryGrowRegionTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestTryGrowRegionTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestTryGrowRegionTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestTryGrowRegionTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestTryGrowRegionTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestTryGrowRegionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test),
-    pub Setup: unsafe fn(
-        *mut RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_TRY_GROW_REGION_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestTryGrowRegionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_vtable {
-        destroy: RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test::dtor,
+    slots: RegionAllocatorTestTryGrowRegionTestVtable {
+        destroy: RegionAllocatorTestTryGrowRegionTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test::dtor(p0);
+            RegionAllocatorTestTryGrowRegionTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestTryGrowRegionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 60;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 60;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Allocate the main region in the middle of the reservation initially.
-        let address = kBegin + 10 * kPageSize;
-        let size: usize = 10 * kPageSize;
-        rt::check!(
-            RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kAllocated),
-            V8_Fatal,
+        let address = begin + 10 * page_size;
+        let size_2: usize = 10 * page_size;
+        check!(
+            RegionAllocator::allocate_region_at(ra, address, size_2, RegionState::Allocated),
             c"ra.AllocateRegionAt(address, size)"
         );
         // Place a barrier to growth, such that the previous region cannot be made
         // larger than 30 pages.
-        rt::check!(
-            RegionAllocator::AllocateRegionAt(
-                ra,
-                kBegin + 40 * kPageSize,
-                10 * kPageSize,
-                region_allocator_region_state::kAllocated
-            ),
-            V8_Fatal,
+        check!(
+            RegionAllocator::allocate_region_at(ra, begin + 40 * page_size, 10 * page_size, RegionState::Allocated),
             c"ra.AllocateRegionAt(kBegin + 40 * kPageSize, 10 * kPageSize)"
         );
         // Growing to 31 pages should fail.
-        rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, address, 31 * kPageSize),
-            V8_Fatal,
+        check!(
+            !RegionAllocator::try_grow_region(ra, address, 31 * page_size),
             c"!ra.TryGrowRegion(address, 31 * kPageSize)"
         );
         // Grow region to 30 pages.
-        rt::check!(
-            RegionAllocator::TryGrowRegion(ra, address, 30 * kPageSize),
-            V8_Fatal,
+        check!(
+            RegionAllocator::try_grow_region(ra, address, 30 * page_size),
             c"ra.TryGrowRegion(address, 30 * kPageSize)"
         );
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()),
-            30 * kPageSize,
+        check_eq_3!(
+            RegionAllocator::free_region(ra, address, std::ptr::null_mut::<AddressRegion>()),
+            30 * page_size,
+            c"ra.FreeRegion(address) == 30 * kPageSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == 30 * kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), 50 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == 50 * kPageSize");
+        check_eq_3!(RegionAllocator::free_size(ra), 50 * page_size, c"ra.free_size() == 50 * kPageSize");
     }
 }
 
-pub static RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static REGION_ALLOCATOR_TEST_TRY_GROW_REGION_LIMITED_BY_OTHER_REGION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_test_info_() {
-    *RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_try_grow_region_limited_by_other_region_test_test_info() {
+    *REGION_ALLOCATOR_TEST_TRY_GROW_REGION_LIMITED_BY_OTHER_REGION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5732);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TryGrowRegionLimitedByOtherRegion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2089,158 +1931,134 @@ pub unsafe fn start_RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test_t
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 446,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 446,
             ),
-            unique_ptr_5732::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test>,
-                >(TestFactoryImpl::<
-                    RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test,
-                >::internal_new_cc8d3());
+            UniquePtrRegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest>>(TestFactoryImplVtable::<RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest>::new_region_allocator_test_try_grow_region_limited_by_other_region_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_TryGrowRegionLimitedByOtherRegion_Test {
+impl RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_TRY_GROW_REGION_LIMITED_BY_OTHER_REGION_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_AllocatRegionWithGrowingHint_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest),
+    pub setup:
+        unsafe fn(*mut RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_AllocatRegionWithGrowingHint_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_AllocatRegionWithGrowingHint_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_AllocatRegionWithGrowingHint_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_AllocatRegionWithGrowingHint_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_AllocatRegionWithGrowingHint_Test),
-    pub Setup: unsafe fn(
-        *mut RegionAllocatorTest_AllocatRegionWithGrowingHint_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_TRY_GROW_REGION_LIMITED_BY_OTHER_REGION_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_vtable {
-        destroy: RegionAllocatorTest_AllocatRegionWithGrowingHint_Test::dtor,
+    slots: RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTestVtable {
+        destroy: RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_AllocatRegionWithGrowingHint_Test::dtor(p0);
+            RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_AllocatRegionWithGrowingHint_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestTryGrowRegionLimitedByOtherRegionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_AllocatRegionWithGrowingHint_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestAllocatRegionWithGrowingHintTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 80;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
+impl RegionAllocatorTestAllocatRegionWithGrowingHintTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 80;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
         // Perform some allocations to split address space.
         // Address space: 10 free | 10 allocated | 20 free | 10 allocated | 30 free
-        rt::check!(
-            RegionAllocator::AllocateRegionAt(
-                ra,
-                kBegin + 10 * kPageSize,
-                10 * kPageSize,
-                region_allocator_region_state::kAllocated
-            ),
-            V8_Fatal,
+        check!(
+            RegionAllocator::allocate_region_at(ra, begin + 10 * page_size, 10 * page_size, RegionState::Allocated),
             c"ra.AllocateRegionAt(kBegin + 10 * kPageSize, 10 * kPageSize)"
         );
-        rt::check!(
-            RegionAllocator::AllocateRegionAt(
-                ra,
-                kBegin + 40 * kPageSize,
-                10 * kPageSize,
-                region_allocator_region_state::kAllocated
-            ),
-            V8_Fatal,
+        check!(
+            RegionAllocator::allocate_region_at(ra, begin + 40 * page_size, 10 * page_size, RegionState::Allocated),
             c"ra.AllocateRegionAt(kBegin + 40 * kPageSize, 10 * kPageSize)"
         );
         // Regular allocations will happen in the first large enough region.
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, 10 * kPageSize, region_allocator_allocation_strategy::kFirstFit),
-            kBegin,
+        check_eq_3!(
+            RegionAllocator::allocate_region(ra, 10 * page_size, AllocationStrategy::FirstFit),
+            begin,
+            c"ra.AllocateRegion(10 * kPageSize) == kBegin"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(10 * kPageSize) == kBegin");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, kBegin, std::ptr::null_mut::<AddressRegion>()),
-            10 * kPageSize,
+        check_eq_3!(
+            RegionAllocator::free_region(ra, begin, std::ptr::null_mut::<AddressRegion>()),
+            10 * page_size,
+            c"ra.FreeRegion(kBegin) == 10 * kPageSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(kBegin) == 10 * kPageSize");
         // Now perform some allocation with growing hint to allocate in the largest
         // free region:
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::AllocateRegion(ra, 10 * kPageSize, region_allocator_allocation_strategy::kLargestFit),
-            kBegin + 50 * kPageSize,
-        );
-        rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(10 * kPageSize, RegionAllocator::AllocationStrategy::kLargestFit) == kBegin + 50 * kPageSize");
-        rt::check!(
-            RegionAllocator::TryGrowRegion(ra, kBegin + 50 * kPageSize, 30 * kPageSize),
-            V8_Fatal,
+        check_eq_3!(RegionAllocator::allocate_region(ra, 10 * page_size, AllocationStrategy::LargestFit), begin + 50 * page_size, c"ra.AllocateRegion(10 * kPageSize, RegionAllocator::AllocationStrategy::kLargestFit) == kBegin + 50 * kPageSize");
+        check!(
+            RegionAllocator::try_grow_region(ra, begin + 50 * page_size, 30 * page_size),
             c"ra.TryGrowRegion(kBegin + 50 * kPageSize, 30 * kPageSize)"
         );
-        rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, kBegin + 50 * kPageSize, 31 * kPageSize),
-            V8_Fatal,
+        check!(
+            !RegionAllocator::try_grow_region(ra, begin + 50 * page_size, 31 * page_size),
             c"!ra.TryGrowRegion(kBegin + 50 * kPageSize, 31 * kPageSize)"
         );
     }
 }
 
-pub static RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static REGION_ALLOCATOR_TEST_ALLOCAT_REGION_WITH_GROWING_HINT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_info_() {
-    *RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_allocat_region_with_growing_hint_test_test_info() {
+    *REGION_ALLOCATOR_TEST_ALLOCAT_REGION_WITH_GROWING_HINT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f5a2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestAllocatRegionWithGrowingHintTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AllocatRegionWithGrowingHint".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2251,256 +2069,263 @@ pub unsafe fn start_RegionAllocatorTest_AllocatRegionWithGrowingHint_Test_test_i
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 472,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 472,
             ),
-            unique_ptr_f5a2::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_AllocatRegionWithGrowingHint_Test>>(
-                    TestFactoryImpl::<RegionAllocatorTest_AllocatRegionWithGrowingHint_Test>::internal_new_5b10f(),
-                );
+            UniquePtrRegionAllocatorTestAllocatRegionWithGrowingHintTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestAllocatRegionWithGrowingHintTest>>(TestFactoryImplVtable::<RegionAllocatorTestAllocatRegionWithGrowingHintTest>::new_region_allocator_test_allocat_region_with_growing_hint_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_AllocatRegionWithGrowingHint_Test {
+impl RegionAllocatorTestAllocatRegionWithGrowingHintTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_ALLOCAT_REGION_WITH_GROWING_HINT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_AllocateExcluded_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestAllocatRegionWithGrowingHintTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestAllocatRegionWithGrowingHintTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestAllocatRegionWithGrowingHintTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestAllocatRegionWithGrowingHintTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestAllocatRegionWithGrowingHintTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestAllocatRegionWithGrowingHintTest),
+    pub setup:
+        unsafe fn(*mut RegionAllocatorTestAllocatRegionWithGrowingHintTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_AllocateExcluded_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_AllocateExcluded_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_AllocateExcluded_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_AllocateExcluded_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_AllocateExcluded_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_AllocateExcluded_Test),
-    pub Setup: unsafe fn(*mut RegionAllocatorTest_AllocateExcluded_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_AllocateExcluded_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_AllocateExcluded_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_ALLOCAT_REGION_WITH_GROWING_HINT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestAllocatRegionWithGrowingHintTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_AllocateExcluded_Test_vtable {
-        destroy: RegionAllocatorTest_AllocateExcluded_Test::dtor,
+    slots: RegionAllocatorTestAllocatRegionWithGrowingHintTestVtable {
+        destroy: RegionAllocatorTestAllocatRegionWithGrowingHintTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_AllocateExcluded_Test::dtor(p0);
+            RegionAllocatorTestAllocatRegionWithGrowingHintTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_AllocateExcluded_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestAllocatRegionWithGrowingHintTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_AllocateExcluded_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const RegionAllocatorTest_AllocateExcluded_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestAllocateExcludedTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 64;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
-        let address = kBegin + 13 * kPageSize;
-        let size: usize = 37 * kPageSize;
-        rt::check!(
-            RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kExcluded),
-            V8_Fatal,
+impl RegionAllocatorTestAllocateExcludedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 64;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
+        let address = begin + 13 * page_size;
+        let size_2: usize = 37 * page_size;
+        check!(
+            RegionAllocator::allocate_region_at(ra, address, size_2, RegionState::Excluded),
             c"ra.AllocateRegionAt(address, size, RegionState::kExcluded)"
         );
         // The region is not free and cannot be allocated at again.
-        rt::check!(!RegionAllocator::IsFree(ra, address, size), V8_Fatal, c"!ra.IsFree(address, size)");
-        rt::check!(
-            !RegionAllocator::AllocateRegionAt(ra, address, size, region_allocator_region_state::kAllocated),
-            V8_Fatal,
+        check!(!RegionAllocator::is_free(ra, address, size_2), c"!ra.IsFree(address, size)");
+        check!(
+            !RegionAllocator::allocate_region_at(ra, address, size_2, RegionState::Allocated),
             c"!ra.AllocateRegionAt(address, size)"
         );
-        let region_iter = RegionAllocator::FindRegion(ra, address);
-        rt::check!(
-            RegionAllocator_Region::is_excluded(*__tree_const_iterator_Region_ptr_f53d::__Cr_op_deref_const_5e1ef(
-                &raw const region_iter
-            )),
-            V8_Fatal,
+        let region_iter = RegionAllocator::find_region(ra, address);
+        check!(
+            RegionAllocatorRegion::is_excluded(*TreeConstIteratorRegionAllocatorRegion::deref::<
+                *mut RegionAllocatorRegion,
+            >(&raw const region_iter)),
             c"(*region_iter)->is_excluded()"
         );
         // It's not possible to free or trim an excluded region.
-        let _cmp =
-            CmpEQImpl_usize_i32(RegionAllocator::FreeRegion(ra, address, std::ptr::null_mut::<AddressRegion>()), 0);
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(address) == 0");
-        let _cmp = CmpEQImpl_usize_i32(
-            RegionAllocator::TrimRegion(ra, address, kPageSize, std::ptr::null_mut::<AddressRegion>()),
+        let _cmp = cmp_eq_impl_13::<usize, i32>(
+            RegionAllocator::free_region(ra, address, std::ptr::null_mut::<AddressRegion>()),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(address, kPageSize) == 0");
+        rt::check!(_cmp, v8_fatal, c"ra.FreeRegion(address) == 0");
+        let _cmp = cmp_eq_impl_13::<usize, i32>(
+            RegionAllocator::trim_region(ra, address, page_size, std::ptr::null_mut::<AddressRegion>()),
+            0,
+        );
+        rt::check!(_cmp, v8_fatal, c"ra.TrimRegion(address, kPageSize) == 0");
     }
 }
 
-pub static RegionAllocatorTest_AllocateExcluded_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_ALLOCATE_EXCLUDED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_AllocateExcluded_Test_test_info_() {
-    *RegionAllocatorTest_AllocateExcluded_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_5495);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"AllocateExcluded".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        498,
-                    );
-                    t_2.live()
-                },
-                GetTestTypeId(),
-                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+pub unsafe fn start_region_allocator_test_allocate_excluded_test_test_info() {
+    *REGION_ALLOCATOR_TEST_ALLOCATE_EXCLUDED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestAllocateExcludedTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"AllocateExcluded".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     498,
-                ),
-                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
-                    498,
-                ),
-                unique_ptr_5495::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_AllocateExcluded_Test>>(
-                        TestFactoryImpl::<RegionAllocatorTest_AllocateExcluded_Test>::internal_new_3be2f(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                498,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
+                498,
+            ),
+            UniquePtrRegionAllocatorTestAllocateExcludedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestAllocateExcludedTest>>(TestFactoryImplVtable::<RegionAllocatorTestAllocateExcludedTest>::new_region_allocator_test_allocate_excluded_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl RegionAllocatorTest_AllocateExcluded_Test {
+impl RegionAllocatorTestAllocateExcludedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_ALLOCATE_EXCLUDED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_GetLargestFreeRegionSize_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestAllocateExcludedTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestAllocateExcludedTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestAllocateExcludedTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestAllocateExcludedTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestAllocateExcludedTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestAllocateExcludedTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestAllocateExcludedTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_GetLargestFreeRegionSize_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_GetLargestFreeRegionSize_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_GetLargestFreeRegionSize_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_GetLargestFreeRegionSize_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_GetLargestFreeRegionSize_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_GetLargestFreeRegionSize_Test),
-    pub Setup:
-        unsafe fn(*mut RegionAllocatorTest_GetLargestFreeRegionSize_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_GetLargestFreeRegionSize_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_GetLargestFreeRegionSize_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_ALLOCATE_EXCLUDED_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestAllocateExcludedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_GetLargestFreeRegionSize_Test_vtable {
-        destroy: RegionAllocatorTest_GetLargestFreeRegionSize_Test::dtor,
+    slots: RegionAllocatorTestAllocateExcludedTestVtable {
+        destroy: RegionAllocatorTestAllocateExcludedTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_GetLargestFreeRegionSize_Test::dtor(p0);
+            RegionAllocatorTestAllocateExcludedTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_GetLargestFreeRegionSize_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestAllocateExcludedTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_GetLargestFreeRegionSize_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_GetLargestFreeRegionSize_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestGetLargestFreeRegionSizeTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 10;
-        let kSize = kPageSize * kPageCount;
-        let kBegin: usize = 0;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 10 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.GetLargestFreeRegionSize() == 10 * kPageSize");
-        RegionAllocator::AllocateRegionAt(ra, 8 * kPageSize, kPageSize, region_allocator_region_state::kAllocated);
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 8 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.GetLargestFreeRegionSize() == 8 * kPageSize");
-        RegionAllocator::AllocateRegionAt(ra, 1 * kPageSize, kPageSize, region_allocator_region_state::kAllocated);
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 6 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.GetLargestFreeRegionSize() == 6 * kPageSize");
-        RegionAllocator::AllocateRegionAt(ra, 5 * kPageSize, kPageSize, region_allocator_region_state::kAllocated);
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 3 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.GetLargestFreeRegionSize() == 3 * kPageSize");
-        RegionAllocator::FreeRegion(ra, 5 * kPageSize, std::ptr::null_mut::<AddressRegion>());
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::GetLargestFreeRegionSize(ra), 6 * kPageSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.GetLargestFreeRegionSize() == 6 * kPageSize");
+impl RegionAllocatorTestGetLargestFreeRegionSizeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 10;
+        let size = page_size * page_count;
+        let begin: usize = 0;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
+        check_eq_3!(
+            RegionAllocator::get_largest_free_region_size(ra),
+            10 * page_size,
+            c"ra.GetLargestFreeRegionSize() == 10 * kPageSize"
+        );
+        RegionAllocator::allocate_region_at(ra, 8 * page_size, page_size, RegionState::Allocated);
+        check_eq_3!(
+            RegionAllocator::get_largest_free_region_size(ra),
+            8 * page_size,
+            c"ra.GetLargestFreeRegionSize() == 8 * kPageSize"
+        );
+        RegionAllocator::allocate_region_at(ra, 1 * page_size, page_size, RegionState::Allocated);
+        check_eq_3!(
+            RegionAllocator::get_largest_free_region_size(ra),
+            6 * page_size,
+            c"ra.GetLargestFreeRegionSize() == 6 * kPageSize"
+        );
+        RegionAllocator::allocate_region_at(ra, 5 * page_size, page_size, RegionState::Allocated);
+        check_eq_3!(
+            RegionAllocator::get_largest_free_region_size(ra),
+            3 * page_size,
+            c"ra.GetLargestFreeRegionSize() == 3 * kPageSize"
+        );
+        RegionAllocator::free_region(ra, 5 * page_size, std::ptr::null_mut::<AddressRegion>());
+        check_eq_3!(
+            RegionAllocator::get_largest_free_region_size(ra),
+            6 * page_size,
+            c"ra.GetLargestFreeRegionSize() == 6 * kPageSize"
+        );
     }
 }
 
-pub static RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_GET_LARGEST_FREE_REGION_SIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_() {
-    *RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_get_largest_free_region_size_test_test_info() {
+    *REGION_ALLOCATOR_TEST_GET_LARGEST_FREE_REGION_SIZE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5707);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestGetLargestFreeRegionSizeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"GetLargestFreeRegionSize".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2511,152 +2336,132 @@ pub unsafe fn start_RegionAllocatorTest_GetLargestFreeRegionSize_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 522,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 522,
             ),
-            unique_ptr_5707::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_GetLargestFreeRegionSize_Test>>(
-                    TestFactoryImpl::<RegionAllocatorTest_GetLargestFreeRegionSize_Test>::internal_new_905b9(),
-                );
+            UniquePtrRegionAllocatorTestGetLargestFreeRegionSizeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestGetLargestFreeRegionSizeTest>>(TestFactoryImplVtable::<RegionAllocatorTestGetLargestFreeRegionSizeTest>::new_region_allocator_test_get_largest_free_region_size_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_GetLargestFreeRegionSize_Test {
+impl RegionAllocatorTestGetLargestFreeRegionSizeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_GET_LARGEST_FREE_REGION_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_InvalidAllocationSizes_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestGetLargestFreeRegionSizeTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestGetLargestFreeRegionSizeTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestGetLargestFreeRegionSizeTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestGetLargestFreeRegionSizeTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestGetLargestFreeRegionSizeTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestGetLargestFreeRegionSizeTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestGetLargestFreeRegionSizeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_InvalidAllocationSizes_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_InvalidAllocationSizes_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_InvalidAllocationSizes_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_InvalidAllocationSizes_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_InvalidAllocationSizes_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_InvalidAllocationSizes_Test),
-    pub Setup:
-        unsafe fn(*mut RegionAllocatorTest_InvalidAllocationSizes_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_InvalidAllocationSizes_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_InvalidAllocationSizes_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_GET_LARGEST_FREE_REGION_SIZE_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestGetLargestFreeRegionSizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_InvalidAllocationSizes_Test_vtable {
-        destroy: RegionAllocatorTest_InvalidAllocationSizes_Test::dtor,
+    slots: RegionAllocatorTestGetLargestFreeRegionSizeTestVtable {
+        destroy: RegionAllocatorTestGetLargestFreeRegionSizeTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_InvalidAllocationSizes_Test::dtor(p0);
+            RegionAllocatorTestGetLargestFreeRegionSizeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_InvalidAllocationSizes_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestGetLargestFreeRegionSizeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_InvalidAllocationSizes_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RegionAllocatorTest_InvalidAllocationSizes_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestInvalidAllocationSizesTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 16;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
-        rt::local!(rng, RandomNumberGenerator);
-        RandomNumberGenerator::ctor_isize(rng, 12345);
-        for invalid_size in rt::values_in(RegionAllocatorTest_InvalidAllocationSizes_Test_TestBody_invalid_sizes.p()) {
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion(ra, invalid_size, region_allocator_allocation_strategy::kFirstFit),
-                RegionAllocator::kAllocationFailure,
+impl RegionAllocatorTestInvalidAllocationSizesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 16;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
+        rt::local!(rng = RandomNumberGenerator::construct_with_seed(12345));
+        for invalid_size in rt::values_in(INVALID_SIZES.p()) {
+            check_eq!(
+                RegionAllocator::allocate_region(ra, invalid_size, AllocationStrategy::FirstFit),
+                c"ra.AllocateRegion(invalid_size) == RegionAllocator::kAllocationFailure"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(invalid_size) == RegionAllocator::kAllocationFailure");
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion_RandomNumberGenerator_ptr(ra, rng, invalid_size),
-                RegionAllocator::kAllocationFailure,
+            check_eq!(
+                RegionAllocator::allocate_region_random_number_generator(ra, rng, invalid_size),
+                c"ra.AllocateRegion(&rng, invalid_size) == RegionAllocator::kAllocationFailure"
             );
-            rt::check!(_cmp, V8_Fatal, c"ra.AllocateRegion(&rng, invalid_size) == RegionAllocator::kAllocationFailure");
-            rt::check!(
-                !RegionAllocator::AllocateRegionAt(ra, kBegin, invalid_size, region_allocator_region_state::kAllocated),
-                V8_Fatal,
+            check!(
+                !RegionAllocator::allocate_region_at(ra, begin, invalid_size, RegionState::Allocated),
                 c"!ra.AllocateRegionAt(kBegin, invalid_size)"
             );
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateAlignedRegion(ra, invalid_size, kPageSize),
-                RegionAllocator::kAllocationFailure,
-            );
-            rt::check!(
-                _cmp,
-                V8_Fatal,
+            check_eq!(
+                RegionAllocator::allocate_aligned_region(ra, invalid_size, page_size),
                 c"ra.AllocateAlignedRegion(invalid_size, kPageSize) == RegionAllocator::kAllocationFailure"
             );
-            let _cmp = CmpEQImpl_usize_usize(
-                RegionAllocator::AllocateRegion_usize(ra, kBegin, invalid_size, kPageSize),
-                RegionAllocator::kAllocationFailure,
-            );
-            rt::check!(
-                _cmp,
-                V8_Fatal,
+            check_eq!(
+                RegionAllocator::allocate_region_usize(ra, begin, invalid_size, page_size),
                 c"ra.AllocateRegion(kBegin, invalid_size, kPageSize) == RegionAllocator::kAllocationFailure"
             );
         }
         // The allocator should remain fully functional and uncorrupted.
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kSize");
-        let addr = RegionAllocator::AllocateRegion(ra, kPageSize, region_allocator_allocation_strategy::kFirstFit);
-        let _cmp = CmpNEImpl_usize_usize(addr, RegionAllocator::kAllocationFailure);
-        rt::check!(_cmp, V8_Fatal, c"addr != RegionAllocator::kAllocationFailure");
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, addr, std::ptr::null_mut::<AddressRegion>()),
-            kPageSize,
+        check_eq_3!(RegionAllocator::free_size(ra), size, c"ra.free_size() == kSize");
+        let addr = RegionAllocator::allocate_region(ra, page_size, AllocationStrategy::FirstFit);
+        let _cmp = cmp_ne_impl_usize(addr, RegionAllocator::ALLOCATION_FAILURE);
+        rt::check!(_cmp, v8_fatal, c"addr != RegionAllocator::kAllocationFailure");
+        check_eq_3!(
+            RegionAllocator::free_region(ra, addr, std::ptr::null_mut::<AddressRegion>()),
+            page_size,
+            c"ra.FreeRegion(addr) == kPageSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(addr) == kPageSize");
     }
 }
 
-pub static RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_INVALID_ALLOCATION_SIZES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_() {
-    *RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_invalid_allocation_sizes_test_test_info() {
+    *REGION_ALLOCATOR_TEST_INVALID_ALLOCATION_SIZES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_646a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestInvalidAllocationSizesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InvalidAllocationSizes".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2667,169 +2472,150 @@ pub unsafe fn start_RegionAllocatorTest_InvalidAllocationSizes_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 544,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 544,
             ),
-            unique_ptr_646a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_InvalidAllocationSizes_Test>>(
-                    TestFactoryImpl::<RegionAllocatorTest_InvalidAllocationSizes_Test>::internal_new_06c37(),
-                );
+            UniquePtrRegionAllocatorTestInvalidAllocationSizesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestInvalidAllocationSizesTest>>(TestFactoryImplVtable::<RegionAllocatorTestInvalidAllocationSizesTest>::new_region_allocator_test_invalid_allocation_sizes_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_InvalidAllocationSizes_Test {
+pub static INVALID_SIZES: rt::Const<[usize; 4]> = rt::Const::new([0, 69632, usize::MAX, 0xfffffffffffff000]);
+
+impl RegionAllocatorTestInvalidAllocationSizesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_INVALID_ALLOCATION_SIZES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub static RegionAllocatorTest_InvalidAllocationSizes_Test_TestBody_invalid_sizes: rt::Const<[usize; 4]> =
-    rt::Const::new([0, 69632, usize::MAX, 0xfffffffffffff000]);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_InvalidTrimAndGrow_Test {
-    pub base: Test,
+pub struct RegionAllocatorTestInvalidAllocationSizesTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestInvalidAllocationSizesTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestInvalidAllocationSizesTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestInvalidAllocationSizesTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestInvalidAllocationSizesTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestInvalidAllocationSizesTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestInvalidAllocationSizesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegionAllocatorTest_InvalidTrimAndGrow_Test_vtable {
-    pub destroy: unsafe fn(*mut RegionAllocatorTest_InvalidTrimAndGrow_Test),
-    pub delete: unsafe fn(*mut RegionAllocatorTest_InvalidTrimAndGrow_Test),
-    pub SetUp: unsafe fn(*mut RegionAllocatorTest_InvalidTrimAndGrow_Test),
-    pub TearDown: unsafe fn(*mut RegionAllocatorTest_InvalidTrimAndGrow_Test),
-    pub TestBody: unsafe fn(*mut RegionAllocatorTest_InvalidTrimAndGrow_Test),
-    pub Setup: unsafe fn(*mut RegionAllocatorTest_InvalidTrimAndGrow_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RegionAllocatorTest_InvalidTrimAndGrow_Test_VTABLE: rt::Const<(
-    rt::VTable<RegionAllocatorTest_InvalidTrimAndGrow_Test_vtable>,
+pub static REGION_ALLOCATOR_TEST_INVALID_ALLOCATION_SIZES_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestInvalidAllocationSizesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RegionAllocatorTest_InvalidTrimAndGrow_Test_vtable {
-        destroy: RegionAllocatorTest_InvalidTrimAndGrow_Test::dtor,
+    slots: RegionAllocatorTestInvalidAllocationSizesTestVtable {
+        destroy: RegionAllocatorTestInvalidAllocationSizesTest::destroy,
         delete: |p0| unsafe {
-            RegionAllocatorTest_InvalidTrimAndGrow_Test::dtor(p0);
+            RegionAllocatorTestInvalidAllocationSizesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RegionAllocatorTest_InvalidTrimAndGrow_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestInvalidAllocationSizesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RegionAllocatorTest_InvalidTrimAndGrow_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const RegionAllocatorTest_InvalidTrimAndGrow_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestInvalidTrimAndGrowTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let kPageSize = (4 * KB) as usize;
-        let kPageCount: usize = 16;
-        let kSize = kPageSize * kPageCount;
-        let kBegin = kPageSize * 153;
-        rt::local!(ra, RegionAllocator);
-        RegionAllocator::ctor(ra, kBegin, kSize, kPageSize);
-        let _ra = rt::guard(ra);
-        let addr = RegionAllocator::AllocateRegion(ra, 4 * kPageSize, region_allocator_allocation_strategy::kFirstFit);
-        let _cmp = CmpNEImpl_usize_usize(addr, RegionAllocator::kAllocationFailure);
-        rt::check!(_cmp, V8_Fatal, c"addr != RegionAllocator::kAllocationFailure");
+impl RegionAllocatorTestInvalidTrimAndGrowTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let page_size = (4 * KB) as usize;
+        let page_count: usize = 16;
+        let size = page_size * page_count;
+        let begin = page_size * 153;
+        rt::object!(ra = RegionAllocator::construct(begin, size, page_size));
+        let addr = RegionAllocator::allocate_region(ra, 4 * page_size, AllocationStrategy::FirstFit);
+        let _cmp = cmp_ne_impl_usize(addr, RegionAllocator::ALLOCATION_FAILURE);
+        rt::check!(_cmp, v8_fatal, c"addr != RegionAllocator::kAllocationFailure");
         // Trimming to current or larger size should return 0.
-        let _cmp = CmpEQImpl_usize_i32(
-            RegionAllocator::TrimRegion(ra, addr, 4 * kPageSize, std::ptr::null_mut::<AddressRegion>()),
+        let _cmp = cmp_eq_impl_13::<usize, i32>(
+            RegionAllocator::trim_region(ra, addr, 4 * page_size, std::ptr::null_mut::<AddressRegion>()),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(addr, 4 * kPageSize) == 0");
-        let _cmp = CmpEQImpl_usize_i32(
-            RegionAllocator::TrimRegion(ra, addr, 5 * kPageSize, std::ptr::null_mut::<AddressRegion>()),
+        rt::check!(_cmp, v8_fatal, c"ra.TrimRegion(addr, 4 * kPageSize) == 0");
+        let _cmp = cmp_eq_impl_13::<usize, i32>(
+            RegionAllocator::trim_region(ra, addr, 5 * page_size, std::ptr::null_mut::<AddressRegion>()),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(addr, 5 * kPageSize) == 0");
-        let _cmp = CmpEQImpl_usize_i32(
-            RegionAllocator::TrimRegion(ra, addr, kSize + kPageSize, std::ptr::null_mut::<AddressRegion>()),
+        rt::check!(_cmp, v8_fatal, c"ra.TrimRegion(addr, 5 * kPageSize) == 0");
+        let _cmp = cmp_eq_impl_13::<usize, i32>(
+            RegionAllocator::trim_region(ra, addr, size + page_size, std::ptr::null_mut::<AddressRegion>()),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(addr, kSize + kPageSize) == 0");
-        let _cmp = CmpEQImpl_usize_i32(
-            RegionAllocator::TrimRegion(ra, addr, usize::MAX, std::ptr::null_mut::<AddressRegion>()),
+        rt::check!(_cmp, v8_fatal, c"ra.TrimRegion(addr, kSize + kPageSize) == 0");
+        let _cmp = cmp_eq_impl_13::<usize, i32>(
+            RegionAllocator::trim_region(ra, addr, usize::MAX, std::ptr::null_mut::<AddressRegion>()),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(addr, std::numeric_limits<size_t>::max()) == 0");
+        rt::check!(_cmp, v8_fatal, c"ra.TrimRegion(addr, std::numeric_limits<size_t>::max()) == 0");
         // Growing to current, smaller, or out-of-bounds size should return false.
-        rt::check!(!RegionAllocator::TryGrowRegion(ra, addr, 0), V8_Fatal, c"!ra.TryGrowRegion(addr, 0)");
-        rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, addr, 2 * kPageSize),
-            V8_Fatal,
-            c"!ra.TryGrowRegion(addr, 2 * kPageSize)"
-        );
-        rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, addr, 4 * kPageSize),
-            V8_Fatal,
-            c"!ra.TryGrowRegion(addr, 4 * kPageSize)"
-        );
-        rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, addr, kSize + kPageSize),
-            V8_Fatal,
+        check!(!RegionAllocator::try_grow_region(ra, addr, 0), c"!ra.TryGrowRegion(addr, 0)");
+        check!(!RegionAllocator::try_grow_region(ra, addr, 2 * page_size), c"!ra.TryGrowRegion(addr, 2 * kPageSize)");
+        check!(!RegionAllocator::try_grow_region(ra, addr, 4 * page_size), c"!ra.TryGrowRegion(addr, 4 * kPageSize)");
+        check!(
+            !RegionAllocator::try_grow_region(ra, addr, size + page_size),
             c"!ra.TryGrowRegion(addr, kSize + kPageSize)"
         );
-        rt::check!(
-            !RegionAllocator::TryGrowRegion(ra, addr, usize::MAX),
-            V8_Fatal,
+        check!(
+            !RegionAllocator::try_grow_region(ra, addr, usize::MAX),
             c"!ra.TryGrowRegion(addr, std::numeric_limits<size_t>::max())"
         );
         // Valid trim and grow should still work.
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::TrimRegion(ra, addr, 2 * kPageSize, std::ptr::null_mut::<AddressRegion>()),
-            2 * kPageSize,
+        check_eq_3!(
+            RegionAllocator::trim_region(ra, addr, 2 * page_size, std::ptr::null_mut::<AddressRegion>()),
+            2 * page_size,
+            c"ra.TrimRegion(addr, 2 * kPageSize) == 2 * kPageSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"ra.TrimRegion(addr, 2 * kPageSize) == 2 * kPageSize");
-        rt::check!(
-            RegionAllocator::TryGrowRegion(ra, addr, 3 * kPageSize),
-            V8_Fatal,
-            c"ra.TryGrowRegion(addr, 3 * kPageSize)"
+        check!(RegionAllocator::try_grow_region(ra, addr, 3 * page_size), c"ra.TryGrowRegion(addr, 3 * kPageSize)");
+        check_eq_3!(
+            RegionAllocator::free_region(ra, addr, std::ptr::null_mut::<AddressRegion>()),
+            3 * page_size,
+            c"ra.FreeRegion(addr) == 3 * kPageSize"
         );
-        let _cmp = CmpEQImpl_usize_usize(
-            RegionAllocator::FreeRegion(ra, addr, std::ptr::null_mut::<AddressRegion>()),
-            3 * kPageSize,
-        );
-        rt::check!(_cmp, V8_Fatal, c"ra.FreeRegion(addr) == 3 * kPageSize");
-        let _cmp = CmpEQImpl_usize_usize(RegionAllocator::free_size(ra), kSize);
-        rt::check!(_cmp, V8_Fatal, c"ra.free_size() == kSize");
+        check_eq_3!(RegionAllocator::free_size(ra), size, c"ra.free_size() == kSize");
     }
 }
 
-pub static RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGION_ALLOCATOR_TEST_INVALID_TRIM_AND_GROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_() {
-    *RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_region_allocator_test_invalid_trim_and_grow_test_test_info() {
+    *REGION_ALLOCATOR_TEST_INVALID_TRIM_AND_GROW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_f0b4_ff0b4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRegionAllocatorTestInvalidTrimAndGrowTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RegionAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InvalidTrimAndGrow".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2840,26 +2626,60 @@ pub unsafe fn start_RegionAllocatorTest_InvalidTrimAndGrow_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 576,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/region-allocator-unittest.cc".as_ptr(),
                 576,
             ),
-            __Cr_unique_ptr_f0b4_ff0b4::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegionAllocatorTest_InvalidTrimAndGrow_Test>>(
-                    TestFactoryImpl::<RegionAllocatorTest_InvalidTrimAndGrow_Test>::internal_new_11e0b(),
-                );
+            UniquePtrRegionAllocatorTestInvalidTrimAndGrowTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RegionAllocatorTestInvalidTrimAndGrowTest>>(TestFactoryImplVtable::<RegionAllocatorTestInvalidTrimAndGrowTest>::new_region_allocator_test_invalid_trim_and_grow_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RegionAllocatorTest_InvalidTrimAndGrow_Test {
+impl RegionAllocatorTestInvalidTrimAndGrowTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const REGION_ALLOCATOR_TEST_INVALID_TRIM_AND_GROW_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegionAllocatorTestInvalidTrimAndGrowTestVtable {
+    pub destroy: unsafe fn(*mut RegionAllocatorTestInvalidTrimAndGrowTest),
+    pub delete: unsafe fn(*mut RegionAllocatorTestInvalidTrimAndGrowTest),
+    pub set_up: unsafe fn(*mut RegionAllocatorTestInvalidTrimAndGrowTest),
+    pub tear_down: unsafe fn(*mut RegionAllocatorTestInvalidTrimAndGrowTest),
+    pub test_body: unsafe fn(*mut RegionAllocatorTestInvalidTrimAndGrowTest),
+    pub setup: unsafe fn(*mut RegionAllocatorTestInvalidTrimAndGrowTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static REGION_ALLOCATOR_TEST_INVALID_TRIM_AND_GROW_TEST_VTABLE: rt::Const<(
+    rt::VTable<RegionAllocatorTestInvalidTrimAndGrowTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RegionAllocatorTestInvalidTrimAndGrowTestVtable {
+        destroy: RegionAllocatorTestInvalidTrimAndGrowTest::destroy,
+        delete: |p0| unsafe {
+            RegionAllocatorTestInvalidTrimAndGrowTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RegionAllocatorTestInvalidTrimAndGrowTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

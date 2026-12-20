@@ -14,73 +14,113 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/subprocess.cc, third_party/fuzztest/src/fuzztest/internal/subprocess.h
 
+use crate::experimental::redline::commands::selftest_selection;
 use crate::imports::{
-    Now, StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref, WithPerror, __errno_location, close, ctor_i8_ptr_i32,
-    ctor_i8_ptr_i32_i8_ptr, environ, fcntl_c695b, kill, pipe, posix_spawn_file_actions_addclose,
-    posix_spawn_file_actions_adddup2, posix_spawn_file_actions_destroy, posix_spawn_file_actions_init, posix_spawnp,
-    strdup, strerror, strndup, waitpid,
+    __errno_location, close, construct_with_file, construct_with_file_and_failure_msg, environ, fcntl_2, kill, now,
+    pipe, posix_spawn_file_actions_addclose, posix_spawn_file_actions_adddup2, posix_spawn_file_actions_destroy,
+    posix_spawn_file_actions_init, posix_spawnp, str_cat_with_c, strdup, strerror, strndup, waitpid, with_perror,
 };
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_0a2f, __optional_storage_base_380b};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_i8_ptr;
-use crate::lib::future::{async__fn_i32_ref_FunctionRef_fn_ref, future_i32, launch_};
+use crate::lib::absl::functional::function_ref::{FunctionRef, FunctionRef_15};
+use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
+use crate::lib::absl::log::internal::voidify::Voidify;
+use crate::lib::absl::strings::str_cat::AlphaNum;
+use crate::lib::absl::time::clock::sleep_for;
+use crate::lib::absl::time::time::{Duration, HiRep, Time, add, gt_time};
+use crate::lib::absl::types::span::Span;
+use crate::lib::future::{async_, future, launch_};
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::optional::{OptionalMoveBaseStringFlatHashMap, OptionalStorageBaseStringFlatHashMap, optional_2};
 use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::{FunctionRef, absl_FunctionRef_fn_f1771};
-use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
-use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
-use crate::lib::third_party::abseil_cpp::absl::time::clock::SleepFor;
-use crate::lib::third_party::abseil_cpp::absl::time::time::{Duration, Duration_HiRep, Time, op_add, op_gt};
-use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
-use crate::lib::variant::variant_ExitCodeT_SignalT;
+use crate::lib::variant::VariantSignalT;
+use crate::lib::vector::VectorI8PtrAllocator;
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy_string_string, flat_hash_map_string_string_e516,
-};
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_string_string;
+use crate::src::builtins::builtins_array_gen::Call;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicyString, FlatHashMapString};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::MapSlotTypeString;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_const_iterator_ref_const_iterator_ref_2711f, container_internal_raw_hash_set_60269,
-    container_internal_raw_hash_set_const_iterator_3b3d9,
+    ne_const_iterator_2, raw_hash_set, raw_hash_set_const_iterator,
 };
+
+impl ExitCodeT {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn exit_code_t(number: i32) -> Self { unsafe { std::mem::transmute(number) } }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ExitCodeT {
+    _Unknown,
+}
+
+impl SignalT {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn signal_t(number: i32) -> Self { unsafe { std::mem::transmute(number) } }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SignalT {
+    _Unknown,
+}
+
+/// Represents the termination status of a process.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TerminationStatus {
+    /// The raw status.
+    pub status: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunResults {
+    /// Termination status.
+    pub status: TerminationStatus,
+    /// Contents of stdout.
+    pub stdout_output: basic_string<i8>,
+    /// Contents of stderr.
+    pub stderr_output: basic_string<i8>,
+}
 
 impl TerminationStatus {
     /// Constructs TerminationStatus from a raw `status` value, e.g., returned by
     /// the waitpid() system call.
-    pub unsafe fn ctor(this: *mut Self, status: i32) { (*this).status_ = status; }
+    pub unsafe fn construct(this: *mut Self, status: i32) { (*this).status = status; }
 
     /// True iff the process exited (wasn't terminated by a signal).
-    pub unsafe fn Exited(this: *const Self) -> bool { ((*this).status_ & 0x7f) == 0 }
+    pub unsafe fn exited(this: *const Self) -> bool { ((*this).status & 0x7f) == 0 }
 
     /// True iff the process was terminated by a signal.
-    pub unsafe fn Signaled(this: *const Self) -> bool { (((*this).status_ & 0x7f) + 1) as i8 as i32 >> 1 > 0 }
+    pub unsafe fn signaled(this: *const Self) -> bool { (((*this).status & 0x7f) + 1) as i8 as i32 >> 1 > 0 }
 
     /// If Exited, returns an ExitCodeT.
     /// If Signaled, returns a SignalT.
-    pub unsafe fn Status(this: *const Self) -> variant_ExitCodeT_SignalT {
-        if Self::Exited(this) {
-            return variant_ExitCodeT_SignalT::__Cr_new_T_1199_190ad(((*this).status_ & 0xff00) >> 8);
+    pub unsafe fn status(this: *const Self) -> VariantSignalT {
+        if Self::exited(this) {
+            return VariantSignalT::new_2::<ExitCodeT>(ExitCodeT::exit_code_t(((*this).status & 0xff00) >> 8));
         }
         {
-            rt::temp!(t_1, LogMessageFatal);
-            if !Self::Signaled(this) {
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
+            rt::temp!(t, LogMessageFatal);
+            if !Self::signaled(this) {
+                construct_with_file_and_failure_msg(
+                    t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                     71,
                     c"Signaled()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<21>(
-                    LogMessage::InternalStream(t_1.live() as *mut LogMessage),
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<21>(
+                    LogMessage::internal_stream(t.live() as *mut LogMessage),
                     rt::literal(b"!Exited && !Signaled\0"),
                 ));
             }
         }
-        variant_ExitCodeT_SignalT::__Cr_new_T_1199_7e8d7((*this).status_ & 0x7f)
+        VariantSignalT::new(SignalT::signal_t((*this).status & 0x7f))
     }
 }
 
@@ -88,55 +128,54 @@ impl TerminationStatus {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubProcess {
-    pub parent_pipe_: [i32; 2],
-    pub child_pipe_: [i32; 2],
+    pub parent_pipe: [i32; 2],
+    pub child_pipe: [i32; 2],
 }
 
 impl SubProcess {
     /// Pipe file descriptors pairs. Index 0 is for stdout, index 1 is for stderr.
-    pub const kStdOutIdx: i32 = 0;
+    pub const STD_OUT_IDX: i32 = 0;
 
-    pub const kStdErrIdx: i32 = 1;
+    pub const STD_ERR_IDX: i32 = 1;
 
     /// Creates parent/child pipes for piping stdout/stderr from child to parent.
-    pub unsafe fn CreatePipes(this: *mut Self) {
+    pub unsafe fn create_pipes(this: *mut Self) {
         {
-            let mut t_1 = rt::room!([i32; 2]);
-            *(&raw mut t_1 as *mut i32) = Self::kStdOutIdx;
-            *(&raw mut t_1 as *mut i32).add(1) = Self::kStdErrIdx;
-            let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
-            for channel in rt::values(range_1.begin(), range_1.end()) {
+            let mut t = rt::room!([i32; 2]);
+            *(&raw mut t as *mut i32) = Self::STD_OUT_IDX;
+            *(&raw mut t as *mut i32).add(1) = Self::STD_ERR_IDX;
+            let range = initializer_list::<i32> { __begin: &raw mut t as *const i32, __size: 2 };
+            for channel in rt::values(range.begin(), range.end()) {
                 let mut pipe_fds = rt::room!([i32; 2]);
                 {
                     rt::temp!(t_2, LogMessageFatal);
-                    if pipe(&raw mut pipe_fds as *mut i32) != 0 {
-                        ctor_i8_ptr_i32_i8_ptr(
+                    if !(pipe(&raw mut pipe_fds as *mut i32) == 0) {
+                        construct_with_file_and_failure_msg(
                             t_2.p(),
                             c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                             111,
                             c"pipe(pipe_fds) == 0".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<19>(
-                            WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<19>(
+                            with_perror(LogMessage::internal_stream(t_2.live() as *mut LogMessage)),
                             rt::literal(b"Cannot create pipe\0"),
                         ));
                     }
                 }
-                *(&raw mut (*this).parent_pipe_ as *mut i32).offset(channel as isize) = pipe_fds[0];
-                *(&raw mut (*this).child_pipe_ as *mut i32).offset(channel as isize) = pipe_fds[1];
+                *(&raw mut (*this).parent_pipe as *mut i32).offset(channel as isize) = pipe_fds[0];
+                *(&raw mut (*this).child_pipe as *mut i32).offset(channel as isize) = pipe_fds[1];
                 {
-                    rt::temp!(t_3, LogMessageFatal);
-                    if fcntl_c695b(*(&raw mut (*this).parent_pipe_ as *mut i32).offset(channel as isize), 4, 0o4000)
-                        == -1
+                    rt::temp!(t_2, LogMessageFatal);
+                    if !(fcntl_2(*(&raw mut (*this).parent_pipe as *mut i32).offset(channel as isize), 4, 0o4000) != -1)
                     {
-                        ctor_i8_ptr_i32_i8_ptr(
-                            t_3.p(),
+                        construct_with_file_and_failure_msg(
+                            t_2.p(),
                             c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                             116,
                             c"fcntl(parent_pipe_[channel], 4, 04000) != -1".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<30>(
-                            WithPerror(LogMessage::InternalStream(t_3.live() as *mut LogMessage)),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<30>(
+                            with_perror(LogMessage::internal_stream(t_2.live() as *mut LogMessage)),
                             rt::literal(b"Cannot make pipe non-blocking\0"),
                         ));
                     }
@@ -145,24 +184,24 @@ impl SubProcess {
         }
     }
 
-    pub unsafe fn CloseChildPipes(this: *mut Self) {
+    pub unsafe fn close_child_pipes(this: *mut Self) {
         {
-            let mut t_1 = rt::room!([i32; 2]);
-            *(&raw mut t_1 as *mut i32) = Self::kStdOutIdx;
-            *(&raw mut t_1 as *mut i32).add(1) = Self::kStdErrIdx;
-            let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
-            for channel in rt::values(range_1.begin(), range_1.end()) {
+            let mut t = rt::room!([i32; 2]);
+            *(&raw mut t as *mut i32) = Self::STD_OUT_IDX;
+            *(&raw mut t as *mut i32).add(1) = Self::STD_ERR_IDX;
+            let range = initializer_list::<i32> { __begin: &raw mut t as *const i32, __size: 2 };
+            for channel in rt::values(range.begin(), range.end()) {
                 {
                     rt::temp!(t_2, LogMessageFatal);
-                    if close(*(&raw mut (*this).child_pipe_ as *mut i32).offset(channel as isize)) == -1 {
-                        ctor_i8_ptr_i32_i8_ptr(
+                    if !(close(*(&raw mut (*this).child_pipe as *mut i32).offset(channel as isize)) != -1) {
+                        construct_with_file_and_failure_msg(
                             t_2.p(),
                             c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                             123,
                             c"close(child_pipe_[channel]) != -1".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<18>(
-                            WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<18>(
+                            with_perror(LogMessage::internal_stream(t_2.live() as *mut LogMessage)),
                             rt::literal(b"Cannot close pipe\0"),
                         ));
                     }
@@ -171,24 +210,24 @@ impl SubProcess {
         }
     }
 
-    pub unsafe fn CloseParentPipes(this: *mut Self) {
+    pub unsafe fn close_parent_pipes(this: *mut Self) {
         {
-            let mut t_1 = rt::room!([i32; 2]);
-            *(&raw mut t_1 as *mut i32) = Self::kStdOutIdx;
-            *(&raw mut t_1 as *mut i32).add(1) = Self::kStdErrIdx;
-            let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
-            for channel in rt::values(range_1.begin(), range_1.end()) {
+            let mut t = rt::room!([i32; 2]);
+            *(&raw mut t as *mut i32) = Self::STD_OUT_IDX;
+            *(&raw mut t as *mut i32).add(1) = Self::STD_ERR_IDX;
+            let range = initializer_list::<i32> { __begin: &raw mut t as *const i32, __size: 2 };
+            for channel in rt::values(range.begin(), range.end()) {
                 {
                     rt::temp!(t_2, LogMessageFatal);
-                    if close(*(&raw mut (*this).parent_pipe_ as *mut i32).offset(channel as isize)) == -1 {
-                        ctor_i8_ptr_i32_i8_ptr(
+                    if !(close(*(&raw mut (*this).parent_pipe as *mut i32).offset(channel as isize)) != -1) {
+                        construct_with_file_and_failure_msg(
                             t_2.p(),
                             c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                             129,
                             c"close(parent_pipe_[channel]) != -1".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<18>(
-                            WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<18>(
+                            with_perror(LogMessage::internal_stream(t_2.live() as *mut LogMessage)),
                             rt::literal(b"Cannot close pipe\0"),
                         ));
                     }
@@ -199,21 +238,21 @@ impl SubProcess {
 
     /// Create file actions, which specify file-related actions to be performed in
     /// the child between the fork() and exec() steps.
-    pub unsafe fn CreateChildFileActions(this: *mut Self) -> posix_spawn_file_actions_t {
+    pub unsafe fn create_child_file_actions(this: *mut Self) -> posix_spawn_file_actions_t {
         rt::local!(actions, posix_spawn_file_actions_t);
         let mut err = posix_spawn_file_actions_init(actions);
         {
-            rt::temp!(t_1, LogMessageFatal);
-            if err != 0 {
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
+            rt::temp!(t, LogMessageFatal);
+            if !(err == 0) {
+                construct_with_file_and_failure_msg(
+                    t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                     140,
                     c"err == 0".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_ptr(
-                    LogMessage::op_shl_i8_array_ref::<33>(
-                        LogMessage::InternalStream(t_1.live() as *mut LogMessage),
+                rt::zeroed!(Voidify).and(LogMessage::shl_v_i8(
+                    LogMessage::shl_i8::<33>(
+                        LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"Cannot initialize file actions: \0"),
                     ),
                     &strerror(err),
@@ -223,17 +262,17 @@ impl SubProcess {
         // Close stdin.
         err = posix_spawn_file_actions_addclose(actions, 0);
         {
-            rt::temp!(t_2, LogMessageFatal);
-            if err != 0 {
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_2.p(),
+            rt::temp!(t, LogMessageFatal);
+            if !(err == 0) {
+                construct_with_file_and_failure_msg(
+                    t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                     145,
                     c"err == 0".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_ptr(
-                    LogMessage::op_shl_i8_array_ref::<28>(
-                        LogMessage::InternalStream(t_2.live() as *mut LogMessage),
+                rt::zeroed!(Voidify).and(LogMessage::shl_v_i8(
+                    LogMessage::shl_i8::<28>(
+                        LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"Cannot add close() action: \0"),
                     ),
                     &strerror(err),
@@ -241,28 +280,28 @@ impl SubProcess {
             }
         }
         {
-            let mut t_3 = rt::room!([i32; 2]);
-            *(&raw mut t_3 as *mut i32) = Self::kStdOutIdx;
-            *(&raw mut t_3 as *mut i32).add(1) = Self::kStdErrIdx;
-            let range_1 = initializer_list::<i32> { __begin_: &raw mut t_3 as *const i32, __size_: 2 };
-            for channel in rt::values(range_1.begin(), range_1.end()) {
+            let mut t = rt::room!([i32; 2]);
+            *(&raw mut t as *mut i32) = Self::STD_OUT_IDX;
+            *(&raw mut t as *mut i32).add(1) = Self::STD_ERR_IDX;
+            let range = initializer_list::<i32> { __begin: &raw mut t as *const i32, __size: 2 };
+            for channel in rt::values(range.begin(), range.end()) {
                 // Close parent-side pipes.
                 err = posix_spawn_file_actions_addclose(
                     actions,
-                    *(&raw mut (*this).parent_pipe_ as *mut i32).offset(channel as isize),
+                    *(&raw mut (*this).parent_pipe as *mut i32).offset(channel as isize),
                 );
                 {
-                    rt::temp!(t_4, LogMessageFatal);
-                    if err != 0 {
-                        ctor_i8_ptr_i32_i8_ptr(
-                            t_4.p(),
+                    rt::temp!(t_2, LogMessageFatal);
+                    if !(err == 0) {
+                        construct_with_file_and_failure_msg(
+                            t_2.p(),
                             c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                             150,
                             c"err == 0".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_ptr(
-                            LogMessage::op_shl_i8_array_ref::<28>(
-                                LogMessage::InternalStream(t_4.live() as *mut LogMessage),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_v_i8(
+                            LogMessage::shl_i8::<28>(
+                                LogMessage::internal_stream(t_2.live() as *mut LogMessage),
                                 rt::literal(b"Cannot add close() action: \0"),
                             ),
                             &strerror(err),
@@ -270,24 +309,24 @@ impl SubProcess {
                     }
                 }
                 // Replace stdout/stderr file descriptors with the pipes.
-                let fd: i32 = if channel == Self::kStdOutIdx { 1 } else { 2 };
+                let fd: i32 = if channel == Self::STD_OUT_IDX { 1 } else { 2 };
                 err = posix_spawn_file_actions_adddup2(
                     actions,
-                    *(&raw mut (*this).child_pipe_ as *mut i32).offset(channel as isize),
+                    *(&raw mut (*this).child_pipe as *mut i32).offset(channel as isize),
                     fd,
                 );
                 {
-                    rt::temp!(t_5, LogMessageFatal);
-                    if err != 0 {
-                        ctor_i8_ptr_i32_i8_ptr(
-                            t_5.p(),
+                    rt::temp!(t_2, LogMessageFatal);
+                    if !(err == 0) {
+                        construct_with_file_and_failure_msg(
+                            t_2.p(),
                             c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                             155,
                             c"err == 0".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_ptr(
-                            LogMessage::op_shl_i8_array_ref::<27>(
-                                LogMessage::InternalStream(t_5.live() as *mut LogMessage),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_v_i8(
+                            LogMessage::shl_i8::<27>(
+                                LogMessage::internal_stream(t_2.live() as *mut LogMessage),
                                 rt::literal(b"Cannot add dup2() action: \0"),
                             ),
                             &strerror(err),
@@ -296,20 +335,20 @@ impl SubProcess {
                 }
                 err = posix_spawn_file_actions_addclose(
                     actions,
-                    *(&raw mut (*this).child_pipe_ as *mut i32).offset(channel as isize),
+                    *(&raw mut (*this).child_pipe as *mut i32).offset(channel as isize),
                 );
                 {
-                    rt::temp!(t_6, LogMessageFatal);
-                    if err != 0 {
-                        ctor_i8_ptr_i32_i8_ptr(
-                            t_6.p(),
+                    rt::temp!(t_2, LogMessageFatal);
+                    if !(err == 0) {
+                        construct_with_file_and_failure_msg(
+                            t_2.p(),
                             c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                             157,
                             c"err == 0".as_ptr(),
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_ptr(
-                            LogMessage::op_shl_i8_array_ref::<28>(
-                                LogMessage::InternalStream(t_6.live() as *mut LogMessage),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_v_i8(
+                            LogMessage::shl_i8::<28>(
+                                LogMessage::internal_stream(t_2.live() as *mut LogMessage),
                                 rt::literal(b"Cannot add close() action: \0"),
                             ),
                             &strerror(err),
@@ -322,144 +361,124 @@ impl SubProcess {
     }
 
     /// Do fork() and exec() in one step, using posix_spawnp().
-    pub unsafe fn StartChild(
+    pub unsafe fn start_child(
         this: *mut Self,
         command_line: Span<basic_string<i8>>,
-        environment: *const __Cr_optional_695cf<flat_hash_map_string_string_e516, __optional_move_base_0a2f>,
+        environment: *const optional_2<FlatHashMapString, OptionalMoveBaseStringFlatHashMap>,
     ) -> i32 {
-        let mut actions = Self::CreateChildFileActions(this);
+        let mut actions = Self::create_child_file_actions(this);
         // Create `argv` and `envp` parameters for exec().
         let argc = command_line.size();
-        rt::local!(argv, vector_i8_ptr);
-        vector_i8_ptr::__Cr_ctor_usize_62ffd(argv, argc.wrapping_add(1));
-        let _argv = rt::guard(argv);
+        rt::object!(argv = VectorI8PtrAllocator::construct(argc.wrapping_add(1)));
         let mut i: i32 = 0;
         while (i as usize) < argc {
-            *vector_i8_ptr::op_index(argv, i as usize) = strndup(
-                <basic_string<i8>>::__Cr_data_const_40dc9(command_line.absl_op_index_usize_const_f35fb(i as usize)),
-                <basic_string<i8>>::__Cr_size_const_a6eef(command_line.absl_op_index_usize_const_f35fb(i as usize)),
+            *VectorI8PtrAllocator::index(argv, i as usize) = strndup(
+                <basic_string<i8>>::data(command_line.index(i as usize)),
+                <basic_string<i8>>::size(command_line.index(i as usize)),
             );
             i = i.wrapping_add(1);
         }
-        *vector_i8_ptr::op_index(argv, argc) = std::ptr::null_mut::<i8>();
-        let mut envp = vector_i8_ptr::new();
-        let _envp = rt::guard(&raw mut envp);
-        if __optional_storage_base_380b::__Cr_has_value_const_c7ad7(&raw const (*environment).base.base.base.base.base)
-        {
-            let envc =
-                container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_string>::size(__Cr_optional_695cf::<
-                    flat_hash_map_string_string_e516,
-                    __optional_move_base_0a2f,
-                >::__Cr_op_arrow_const_f305d(
-                    environment
-                )
-                    as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_string>);
-            vector_i8_ptr::__Cr_resize_usize_7584b(&raw mut envp, envc.wrapping_add(1));
+        *VectorI8PtrAllocator::index(argv, argc) = std::ptr::null_mut::<i8>();
+        rt::scoped!(VectorI8PtrAllocator, envp = VectorI8PtrAllocator::new());
+        if OptionalStorageBaseStringFlatHashMap::has_value_2(&raw const (*environment).base.base.base.base.base) {
+            let envc = raw_hash_set::<FlatHashMapPolicyString>::size(optional_2::<
+                FlatHashMapString,
+                OptionalMoveBaseStringFlatHashMap,
+            >::arrow(environment)
+                as *const raw_hash_set<FlatHashMapPolicyString>);
+            VectorI8PtrAllocator::resize(&raw mut envp, envc.wrapping_add(1));
             let mut i: i32 = 0;
-            let range_1 = __Cr_optional_695cf::<flat_hash_map_string_string_e516, __optional_move_base_0a2f>::__Cr_op_deref_const_09ebd(environment);
-            let mut begin_1 = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_string>::begin_const::<
-                map_slot_type_string_string,
-            >(
-                range_1 as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_string>,
+            let range = optional_2::<FlatHashMapString, OptionalMoveBaseStringFlatHashMap>::deref(environment);
+            let mut begin = raw_hash_set::<FlatHashMapPolicyString>::begin_const::<MapSlotTypeString>(
+                range as *const raw_hash_set<FlatHashMapPolicyString>,
             );
-            let end_1 = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_string>::end_const::<
-                map_slot_type_string_string,
-            >(
-                range_1 as *const container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_string>
+            let end = raw_hash_set::<FlatHashMapPolicyString>::end_const::<MapSlotTypeString>(
+                range as *const raw_hash_set<FlatHashMapPolicyString>,
             );
-            while container_internal_op_ne_const_iterator_ref_const_iterator_ref_2711f::<
-                FlatHashMapPolicy_string_string,
-                map_slot_type_string_string,
-            >(&raw const begin_1, &raw const end_1)
-            {
-                let parts = container_internal_raw_hash_set_const_iterator_3b3d9::<
-                    FlatHashMapPolicy_string_string,
-                    map_slot_type_string_string,
-                >::container_internal_op_deref_const_bf147(&raw const begin_1);
+            while ne_const_iterator_2::<FlatHashMapPolicyString, MapSlotTypeString>(&raw const begin, &raw const end) {
+                let parts =
+                    raw_hash_set_const_iterator::<FlatHashMapPolicyString, MapSlotTypeString>::deref(&raw const begin);
                 let key = &raw const (*parts).first;
                 let value = &raw const (*parts).second;
                 {
+                    let mut t = rt::room!(AlphaNum);
+                    let mut t_2 = rt::room!(AlphaNum);
                     let mut t_3 = rt::room!(AlphaNum);
-                    let mut t_4 = rt::room!(AlphaNum);
-                    let mut t_5 = rt::room!(AlphaNum);
-                    rt::temp!(t_1, basic_string<i8>);
-                    StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
-                        t_1.p(),
+                    rt::temp!(t_4, basic_string<i8>);
+                    str_cat_with_c(
+                        t_4.p(),
                         {
-                            t_3 = AlphaNum::new_allocator_i8(key);
+                            t = AlphaNum::from_string(key);
+                            &raw const t
+                        },
+                        {
+                            t_2 = AlphaNum::new(c"=".as_ptr());
+                            &raw const t_2
+                        },
+                        {
+                            t_3 = AlphaNum::from_string(value);
                             &raw const t_3
                         },
-                        {
-                            t_4 = AlphaNum::new(c"=".as_ptr());
-                            &raw const t_4
-                        },
-                        {
-                            t_5 = AlphaNum::new_allocator_i8(value);
-                            &raw const t_5
-                        },
                     );
-                    *vector_i8_ptr::op_index(&raw mut envp, {
-                        let v_2 = i;
-                        i = v_2.wrapping_add(1);
-                        v_2
-                    } as usize) = strdup(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()));
+                    *VectorI8PtrAllocator::index(&raw mut envp, {
+                        let v = i;
+                        i = v.wrapping_add(1);
+                        v
+                    } as usize) = strdup(<basic_string<i8>>::c_str(t_4.live()));
                 }
-                container_internal_raw_hash_set_const_iterator_3b3d9::<
-                    FlatHashMapPolicy_string_string,
-                    map_slot_type_string_string,
-                >::op_inc(&raw mut begin_1);
+                raw_hash_set_const_iterator::<FlatHashMapPolicyString, MapSlotTypeString>::inc(&raw mut begin);
             }
-            *vector_i8_ptr::op_index(&raw mut envp, envc) = std::ptr::null_mut::<i8>();
+            *VectorI8PtrAllocator::index(&raw mut envp, envc) = std::ptr::null_mut::<i8>();
         }
         let mut child_pid: i32 = 0;
         let mut err = posix_spawnp(
             &raw mut child_pid,
-            *vector_i8_ptr::op_index(argv, 0),
+            *VectorI8PtrAllocator::index(argv, 0),
             &raw const actions,
             std::ptr::null::<posix_spawnattr_t>(),
-            vector_i8_ptr::data(argv),
-            if __optional_storage_base_380b::__Cr_has_value_const_c7ad7(
-                &raw const (*environment).base.base.base.base.base,
-            ) {
-                vector_i8_ptr::data(&raw mut envp)
+            VectorI8PtrAllocator::data(argv),
+            if OptionalStorageBaseStringFlatHashMap::has_value_2(&raw const (*environment).base.base.base.base.base) {
+                VectorI8PtrAllocator::data(&raw mut envp)
             } else {
                 *environ.p()
             },
         );
         {
-            rt::temp!(t_6, LogMessageFatal);
-            if err != 0 {
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_6.p(),
+            rt::temp!(t, LogMessageFatal);
+            if !(err == 0) {
+                construct_with_file_and_failure_msg(
+                    t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                     193,
                     c"err == 0".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
-                    WithPerror(LogMessage::InternalStream(t_6.live() as *mut LogMessage)),
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<28>(
+                    with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                     rt::literal(b"Cannot spawn child process.\0"),
                 ));
             }
         }
         // Free up the used parameters.
-        for p in rt::values(vector_i8_ptr::begin(argv).__i_, vector_i8_ptr::end(argv).__i_) {
+        for p in rt::values(VectorI8PtrAllocator::begin(argv).__i, VectorI8PtrAllocator::end(argv).__i) {
             rt::free(p as *mut rt::c_void);
         }
-        for p in rt::values(vector_i8_ptr::begin(&raw mut envp).__i_, vector_i8_ptr::end(&raw mut envp).__i_) {
+        for p in
+            rt::values(VectorI8PtrAllocator::begin(&raw mut envp).__i, VectorI8PtrAllocator::end(&raw mut envp).__i)
+        {
             rt::free(p as *mut rt::c_void);
         }
         err = posix_spawn_file_actions_destroy(&raw mut actions);
         {
-            rt::temp!(t_7, LogMessageFatal);
-            if err != 0 {
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_7.p(),
+            rt::temp!(t, LogMessageFatal);
+            if !(err == 0) {
+                construct_with_file_and_failure_msg(
+                    t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                     200,
                     c"err == 0".as_ptr(),
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<29>(
-                    WithPerror(LogMessage::InternalStream(t_7.live() as *mut LogMessage)),
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<29>(
+                    with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                     rt::literal(b"Cannot destroy file actions.\0"),
                 ));
             }
@@ -468,25 +487,25 @@ impl SubProcess {
     }
 }
 
-pub unsafe fn ShouldRetry(e: i32) -> bool { e == 4 || e == 11 || e == 11 }
+pub unsafe fn should_retry(e: i32) -> bool { e == 4 || e == 11 || e == 11 }
 
 impl SubProcess {
-    pub unsafe fn ReadChildOutput(
+    pub unsafe fn read_child_output(
         this: *mut Self,
-        mut on_stdout_output: absl_FunctionRef_fn_f1771,
-        mut on_stderr_output: absl_FunctionRef_fn_f1771,
+        mut on_stdout_output: FunctionRef_15,
+        mut on_stderr_output: FunctionRef_15,
     ) {
         // Set up poll()-ing the pipes.
         let fd_count: i32 = 2;
         let mut pfd = rt::room!([pollfd; 2]);
         {
-            let mut t_1 = rt::room!([i32; 2]);
-            *(&raw mut t_1 as *mut i32) = Self::kStdOutIdx;
-            *(&raw mut t_1 as *mut i32).add(1) = Self::kStdErrIdx;
-            let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const i32, __size_: 2 };
-            for channel in rt::values(range_1.begin(), range_1.end()) {
+            let mut t = rt::room!([i32; 2]);
+            *(&raw mut t as *mut i32) = Self::STD_OUT_IDX;
+            *(&raw mut t as *mut i32).add(1) = Self::STD_ERR_IDX;
+            let range = initializer_list::<i32> { __begin: &raw mut t as *const i32, __size: 2 };
+            for channel in rt::values(range.begin(), range.end()) {
                 (*(&raw mut pfd as *mut pollfd).offset(channel as isize)).fd =
-                    *(&raw mut (*this).parent_pipe_ as *mut i32).offset(channel as isize);
+                    *(&raw mut (*this).parent_pipe as *mut i32).offset(channel as isize);
                 (*(&raw mut pfd as *mut pollfd).offset(channel as isize)).events = 1;
                 (*(&raw mut pfd as *mut pollfd).offset(channel as isize)).revents = 0;
             }
@@ -496,39 +515,39 @@ impl SubProcess {
         rt::local!(buf, [i8; 4096]);
         while fd_remain > 0 {
             let ret_ = poll(&raw mut pfd as *mut pollfd, fd_count as usize, -1);
-            if ret_ == -1 && !ShouldRetry(*__errno_location()) {
+            if ret_ == -1 && !should_retry(*__errno_location()) {
                 {
-                    rt::temp!(t_2, LogMessageFatal);
-                    ctor_i8_ptr_i32(
-                        t_2.p(),
+                    rt::temp!(t, LogMessageFatal);
+                    construct_with_file(
+                        t.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                         228,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
-                        WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<14>(
+                        with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                         rt::literal(b"Cannot poll()\0"),
                     ));
                 }
             } else if ret_ == 0 {
                 {
-                    rt::temp!(t_3, LogMessageFatal);
-                    ctor_i8_ptr_i32(
-                        t_3.p(),
+                    rt::temp!(t, LogMessageFatal);
+                    construct_with_file(
+                        t.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                         230,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<19>(
-                        WithPerror(LogMessage::InternalStream(t_3.live() as *mut LogMessage)),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<19>(
+                        with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                         rt::literal(b"Impossible timeout\0"),
                     ));
                 }
             } else if ret_ > 0 {
                 {
-                    let mut t_4 = rt::room!([i32; 2]);
-                    *(&raw mut t_4 as *mut i32) = Self::kStdOutIdx;
-                    *(&raw mut t_4 as *mut i32).add(1) = Self::kStdErrIdx;
-                    let range_2 = initializer_list::<i32> { __begin_: &raw mut t_4 as *const i32, __size_: 2 };
-                    for channel in rt::values(range_2.begin(), range_2.end()) {
+                    let mut t = rt::room!([i32; 2]);
+                    *(&raw mut t as *mut i32) = Self::STD_OUT_IDX;
+                    *(&raw mut t as *mut i32).add(1) = Self::STD_ERR_IDX;
+                    let range = initializer_list::<i32> { __begin: &raw mut t as *const i32, __size: 2 };
+                    for channel in rt::values(range.begin(), range.end()) {
                         // According to the poll() spec, use -1 for ignored entries.
                         if (*(&raw mut pfd as *mut pollfd).offset(channel as isize)).fd == -1 {
                             continue;
@@ -541,16 +560,16 @@ impl SubProcess {
                                 size_of::<[i8; 4096]>(),
                             );
                             if n > 0 {
-                                let on_output = *if channel == Self::kStdOutIdx {
+                                let on_output = *if channel == Self::STD_OUT_IDX {
                                     &raw mut on_stdout_output
                                 } else {
                                     &raw mut on_stderr_output
                                 };
-                                on_output.absl_call_T_const_05d7b(basic_string_view::<i8, char_traits_i8>::new_T(
+                                on_output.call_4(basic_string_view::<i8, CharTraitsI8>::with_s(
                                     buf as *const i8,
                                     n as usize,
                                 ));
-                            } else if n == 0 || !ShouldRetry(*__errno_location()) {
+                            } else if n == 0 || !should_retry(*__errno_location()) {
                                 (*(&raw mut pfd as *mut pollfd).offset(channel as isize)).fd = -1;
                                 fd_remain = fd_remain.wrapping_sub(1);
                             }
@@ -568,23 +587,23 @@ impl SubProcess {
     }
 }
 
-pub unsafe fn Wait(pid: i32) -> i32 {
+pub unsafe fn wait(pid: i32) -> i32 {
     let mut status: i32 = 0;
     loop {
         let ret_ = waitpid(pid, &raw mut status, 0);
-        if !(ret_ == -1 && ShouldRetry(*__errno_location())) {
+        if !(ret_ == -1 && should_retry(*__errno_location())) {
             if ret_ == pid && ((status & 0x7f) == 0 || ((status & 0x7f) + 1) as i8 as i32 >> 1 > 0) {
                 return status;
             } else {
                 {
-                    rt::temp!(t_1, LogMessageFatal);
-                    ctor_i8_ptr_i32(
-                        t_1.p(),
+                    rt::temp!(t, LogMessageFatal);
+                    construct_with_file(
+                        t.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                         267,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<13>(
-                        WithPerror(LogMessage::InternalStream(t_1.live() as *mut LogMessage)),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<13>(
+                        with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                         rt::literal(b"wait() error\0"),
                     ));
                 }
@@ -596,47 +615,47 @@ pub unsafe fn Wait(pid: i32) -> i32 {
 /// TODO(lszekeres): Consider optimizing this further by eliminating polling.
 /// Could potentially be done using pselect() to wait for SIGCHLD with a timeout.
 /// I.e., by setting all args to null, except timeout with a sigmask for SIGCHLD.
-pub unsafe fn WaitWithStopChecker(pid: i32, should_stop: FunctionRef<unsafe fn(usize) -> bool>) -> i32 {
+pub unsafe fn wait_with_stop_checker(pid: i32, should_stop: FunctionRef<unsafe fn(usize) -> bool>) -> i32 {
     let mut status: i32 = 0;
-    let sleep_duration = Duration { rep_hi_: Duration_HiRep { lo_: 0, hi_: 0 }, rep_lo_: 400000000 };
+    let sleep_duration = Duration { rep_hi: HiRep { lo: 0, hi: 0 }, rep_lo: 400000000 };
     loop {
         let ret_ = waitpid(pid, &raw mut status, 1);
-        if !(ret_ == -1 && ShouldRetry(*__errno_location())) {
+        if !(ret_ == -1 && should_retry(*__errno_location())) {
             if ret_ == 0 {
                 // Still running.
-                if should_stop.call() {
+                if should_stop.call_2() {
                     {
-                        rt::temp!(t_1, LogMessageFatal);
-                        if kill(pid, 15) != 0 {
-                            ctor_i8_ptr_i32_i8_ptr(
-                                t_1.p(),
+                        rt::temp!(t, LogMessageFatal);
+                        if !(kill(pid, 15) == 0) {
+                            construct_with_file_and_failure_msg(
+                                t.p(),
                                 c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                                 284,
                                 c"kill(pid, 15) == 0".as_ptr(),
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
-                                WithPerror(LogMessage::InternalStream(t_1.live() as *mut LogMessage)),
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<14>(
+                                with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                                 rt::literal(b"Cannot kill()\0"),
                             ));
                         }
                     }
-                    return Wait(pid);
+                    return wait(pid);
                 } else {
-                    SleepFor(sleep_duration);
+                    sleep_for(sleep_duration);
                     continue;
                 }
             } else if ret_ == pid && ((status & 0x7f) == 0 || ((status & 0x7f) + 1) as i8 as i32 >> 1 > 0) {
                 return status;
             } else {
                 {
-                    rt::temp!(t_2, LogMessageFatal);
-                    ctor_i8_ptr_i32(
-                        t_2.p(),
+                    rt::temp!(t, LogMessageFatal);
+                    construct_with_file(
+                        t.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/subprocess.cc".as_ptr(),
                         293,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<14>(
-                        WithPerror(LogMessage::InternalStream(t_2.live() as *mut LogMessage)),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<14>(
+                        with_perror(LogMessage::internal_stream(t.live() as *mut LogMessage)),
                         rt::literal(b"wait() error.\0"),
                     ));
                 }
@@ -646,32 +665,31 @@ pub unsafe fn WaitWithStopChecker(pid: i32, should_stop: FunctionRef<unsafe fn(u
 }
 
 impl SubProcess {
-    pub unsafe fn Run(
+    pub unsafe fn run(
         this: *mut Self,
         command_line: Span<basic_string<i8>>,
-        on_stdout_output: absl_FunctionRef_fn_f1771,
-        on_stderr_output: absl_FunctionRef_fn_f1771,
+        on_stdout_output: FunctionRef_15,
+        on_stderr_output: FunctionRef_15,
         mut should_stop: FunctionRef<unsafe fn(usize) -> bool>,
-        environment: *const __Cr_optional_695cf<flat_hash_map_string_string_e516, __optional_move_base_0a2f>,
+        environment: *const optional_2<FlatHashMapString, OptionalMoveBaseStringFlatHashMap>,
     ) -> TerminationStatus {
-        Self::CreatePipes(this);
-        let mut child_pid = Self::StartChild(this, command_line, environment);
-        Self::CloseChildPipes(this);
-        let mut status = rt::room!(future_i32);
-        async__fn_i32_ref_FunctionRef_fn_ref(
+        Self::create_pipes(this);
+        let mut child_pid = Self::start_child(this, command_line, environment);
+        Self::close_child_pipes(this);
+        let mut status = rt::room!(future);
+        async_(
             &raw mut status,
-            launch_::async_,
-            &mut Some(WaitWithStopChecker as unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32),
+            launch_::ASYNC,
+            &mut Some(wait_with_stop_checker as unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32),
             &raw mut child_pid,
             &raw mut should_stop,
         );
         let _status = rt::guard(&raw mut status);
-        Self::ReadChildOutput(this, on_stdout_output, on_stderr_output);
-        Self::CloseParentPipes(this);
+        Self::read_child_output(this, on_stdout_output, on_stderr_output);
+        Self::close_parent_pipes(this);
         {
-            rt::local!(v_1, TerminationStatus);
-            TerminationStatus::ctor(v_1, future_i32::get(&raw mut status));
-            *v_1
+            rt::local!(v = TerminationStatus::construct(future::get(&raw mut status)));
+            *v
         }
     }
 }
@@ -682,15 +700,15 @@ impl SubProcess {
 /// will be inherited from the current process (`environ`). If the optional
 /// `should_stop` callback is provided, it will be periodically called: process
 /// would be terminated when it returns true.
-pub unsafe fn RunCommandWithCallbacks(
+pub unsafe fn run_command_with_callbacks(
     command_line: Span<basic_string<i8>>,
-    on_stdout_output: absl_FunctionRef_fn_f1771,
-    on_stderr_output: absl_FunctionRef_fn_f1771,
+    on_stdout_output: FunctionRef_15,
+    on_stderr_output: FunctionRef_15,
     should_stop: FunctionRef<unsafe fn(usize) -> bool>,
-    environment: *const __Cr_optional_695cf<flat_hash_map_string_string_e516, __optional_move_base_0a2f>,
+    environment: *const optional_2<FlatHashMapString, OptionalMoveBaseStringFlatHashMap>,
 ) -> TerminationStatus {
     let mut proc = rt::room!(SubProcess);
-    SubProcess::Run(&raw mut proc, command_line, on_stdout_output, on_stderr_output, should_stop, environment)
+    SubProcess::run(&raw mut proc, command_line, on_stdout_output, on_stderr_output, should_stop, environment)
 }
 
 /// Runs `command_line` in a subprocess and returns the run results that captures
@@ -699,89 +717,81 @@ pub unsafe fn RunCommandWithCallbacks(
 /// will be inherited from the current process (`environ`). `environment`. If
 /// optional `timeout` is provided, the process is terminated after the given
 /// timeout. The timeout will be rounded up to seconds.
-pub unsafe fn RunCommand(
+pub unsafe fn run_command(
     ret: *mut RunResults,
     command_line: Span<basic_string<i8>>,
-    environment: *const __Cr_optional_695cf<flat_hash_map_string_string_e516, __optional_move_base_0a2f>,
+    environment: *const optional_2<FlatHashMapString, OptionalMoveBaseStringFlatHashMap>,
     timeout: Duration,
 ) {
-    let wait_until = op_add(Now(), timeout);
-    rt::local!(stdout_str, basic_string<i8>);
-    <basic_string<i8>>::ctor(stdout_str);
-    let _stdout_str = rt::guard(stdout_str);
-    rt::local!(stderr_str, basic_string<i8>);
-    <basic_string<i8>>::ctor(stderr_str);
-    let _stderr_str = rt::guard(stderr_str);
-    let status = RunCommandWithCallbacks(
+    let wait_until = add(now(), timeout);
+    rt::object!(basic_string<i8>, stdout_str = <basic_string<i8>>::construct());
+    rt::object!(basic_string<i8>, stderr_str = <basic_string<i8>>::construct());
+    let status = run_command_with_callbacks(
         command_line,
-        absl_FunctionRef_fn_f1771::absl_new_Lambda_void_Lambda_ref_111_243d6(&mut RunCommand_Lambda_351 { stdout_str }),
-        absl_FunctionRef_fn_f1771::absl_new_Lambda_void_Lambda_ref_111_55f48(&mut RunCommand_Lambda_352 { stderr_str }),
-        FunctionRef::<unsafe fn(usize) -> bool>::absl_new_Lambda_void_Lambda_ref_111_1d076(
-            &mut RunCommand_Lambda_353 { wait_until },
+        FunctionRef_15::new::<*mut RunCommandClosure_2, RunCommandClosure_2>(&mut RunCommandClosure_2 { stdout_str }),
+        FunctionRef_15::new::<*mut RunCommandClosure_3, RunCommandClosure_3>(&mut RunCommandClosure_3 { stderr_str }),
+        FunctionRef::<unsafe fn(usize) -> bool>::new::<*mut RunCommandClosure, RunCommandClosure>(
+            &mut RunCommandClosure { wait_until },
         ),
         environment,
     );
     (*ret).status = status;
-    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*ret).stdout_output, stdout_str);
-    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*ret).stderr_output, stderr_str);
+    <basic_string<i8>>::construct_move(&raw mut (*ret).stdout_output, stdout_str);
+    <basic_string<i8>>::construct_move(&raw mut (*ret).stderr_output, stderr_str);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunCommand_Lambda_351 {
+pub struct RunCommandClosure_2 {
     pub stdout_str: *mut basic_string<i8>,
 }
 
-impl RunCommand_Lambda_351 {
+impl RunCommandClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, output: basic_string_view<i8, char_traits_i8>) {
-        <basic_string<i8>>::append_string_view_0((*this).stdout_str, output);
+    pub unsafe fn call(this: *const Self, output: basic_string_view<i8, CharTraitsI8>) {
+        <basic_string<i8>>::append_string_view((*this).stdout_str, output);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunCommand_Lambda_352 {
+pub struct RunCommandClosure_3 {
     pub stderr_str: *mut basic_string<i8>,
 }
 
-impl RunCommand_Lambda_352 {
+impl RunCommandClosure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, output: basic_string_view<i8, char_traits_i8>) {
-        <basic_string<i8>>::append_string_view_0((*this).stderr_str, output);
+    pub unsafe fn call(this: *const Self, output: basic_string_view<i8, CharTraitsI8>) {
+        <basic_string<i8>>::append_string_view((*this).stderr_str, output);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunCommand_Lambda_353 {
+pub struct RunCommandClosure {
     pub wait_until: Time,
 }
 
-impl RunCommand_Lambda_353 {
+impl RunCommandClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> bool { op_gt(Now(), (*this).wait_until) }
+    pub unsafe fn call(this: *const Self) -> bool { gt_time(now(), (*this).wait_until) }
 }
 
-pub type ExitCodeT = i32;
-
-pub type SignalT = i32;
-
-/// Represents the termination status of a process.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TerminationStatus {
-    /// The raw status.
-    pub status_: i32,
+impl Call<basic_string_view<i8, CharTraitsI8>, ()> for RunCommandClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, output: basic_string_view<i8, CharTraitsI8>) {
+        RunCommandClosure_2::call(this, output)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunResults {
-    /// Termination status.
-    pub status: TerminationStatus,
-    /// Contents of stdout.
-    pub stdout_output: basic_string<i8>,
-    /// Contents of stderr.
-    pub stderr_output: basic_string<i8>,
+impl Call<basic_string_view<i8, CharTraitsI8>, ()> for RunCommandClosure_3 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, output: basic_string_view<i8, CharTraitsI8>) {
+        RunCommandClosure_3::call(this, output)
+    }
+}
+
+impl selftest_selection::Call<bool, 0> for RunCommandClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> bool { RunCommandClosure::call(this) }
 }

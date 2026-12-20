@@ -5,44 +5,502 @@
 // From src/codegen/optimized-compilation-info.cc, src/codegen/optimized-compilation-info.h
 
 use crate::builtin_definitions::builtin;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_CanonicalHandlesMap, unique_ptr_PersistentHandles, unique_ptr_i8_array,
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::lib::atomic::{AtomicBaseBool, MEMORY_ORDER_RELAXED, atomic};
+use crate::lib::memory::{
+    UniquePtrCanonicalHandlesMap, UniquePtrI8Array, UniquePtrPersistentHandles, allocator, make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_InlinedFunctionHolder;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
+use crate::lib::vector::VectorInlinedFunctionHolder;
+use crate::src::base::logging::{unimplemented, unreachable};
 use crate::src::builtins::builtins::Builtin;
-use crate::src::codegen::bailout_reason::{BailoutReason, IsTerminalBailoutReasonForTurbofan, bailout_reason};
+use crate::src::codegen::bailout_reason::{BailoutReason, is_terminal_bailout_reason_for_turbofan};
 use crate::src::codegen::source_position::{InliningPosition, SourcePosition};
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::compiler::node_observer::NodeObserver;
 use crate::src::diagnostics::basic_block_profiler::BasicBlockProfilerData;
-use crate::src::execution::frames::{StackFrame, StackFrame_Type};
+use crate::src::execution::frames::{StackFrame, StackFrameType};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{Handle, internal_handle_T_Isolate_ptr_72_3c72b};
+use crate::src::flags::flags::{FlagValues, V8_FLAGS};
+use crate::src::handles::handles::{Handle, handle};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code::Code;
-use crate::src::objects::code_kind::{CodeKind, CodeKindIsOptimizedJSFunction, code_kind};
+use crate::src::objects::code_kind::{CodeKind, code_kind_is_optimized_js_function};
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::deoptimization_data::DeoptimizationData;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSGlobalObject;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
-use crate::src::utils::identity_map::internal_IdentityMap_77165;
-use crate::src::utils::utils::{BytecodeOffset, PassesFilter};
+use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::utils::identity_map::IdentityMapZoneAllocationPolicy;
+use crate::src::utils::utils::{BytecodeOffset, passes_filter};
 use crate::src::wasm::wasm_builtin_list::BuiltinLookup;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 
+/// OptimizedCompilationInfo encapsulates the information needed to compile
+/// optimized code for a given function, and the results of the optimized
+/// compilation.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct OptimizedCompilationInfo {
+    /// Compilation flags.
+    pub flags: u32,
+    /// Take care when accessing this on any background thread.
+    pub isolate_unsafe: *mut Isolate,
+    pub code_kind: CodeKind,
+    pub builtin: Builtin,
+    /// We retain a reference the bytecode array specifically to ensure it doesn't
+    /// get flushed while we are optimizing the code.
+    pub bytecode_array: Handle<BytecodeArray>,
+    pub shared_info: Handle<SharedFunctionInfo>,
+    pub closure: Handle<JSFunction>,
+    /// The compiled code.
+    pub code: Handle<Code>,
+    /// Basic block profiling support.
+    pub profiler_data: *mut BasicBlockProfilerData,
+    /// Entry point when compiling for OSR, {BytecodeOffset::None} otherwise.
+    pub osr_offset: BytecodeOffset,
+    /// The zone from which the compilation pipeline working on this
+    /// OptimizedCompilationInfo allocates.
+    pub zone: *mut Zone,
+    pub node_observer: *mut NodeObserver,
+    pub bailout_reason: BailoutReason,
+    pub inlined_functions: VectorInlinedFunctionHolder,
+    pub optimization_id: i32,
+    pub inlined_bytecode_size: u32,
+    pub debug_name: basic_string<i8>,
+    pub trace_turbo_filename: UniquePtrI8Array,
+    pub tick_counter: TickCounter,
+    pub was_cancelled: atomic<bool, AtomicBaseBool>,
+    /// 1) PersistentHandles created via PersistentHandlesScope inside of
+    ///    CompilationHandleScope
+    /// 2) Owned by OptimizedCompilationInfo
+    /// 3) Owned by the broker's LocalHeap when entering the LocalHeapScope.
+    /// 4) Back to OptimizedCompilationInfo when exiting the LocalHeapScope.
+    ///
+    /// In normal execution it gets destroyed when PipelineData gets destroyed.
+    /// There is a special case in generate_code_for_testing where the JSHeapBroker
+    /// will not be retired in that same method. In this case, we need to re-attach
+    /// the PersistentHandles container to the JSHeapBroker.
+    pub ph: UniquePtrPersistentHandles,
+    /// Canonical handles follow the same path as described by the persistent
+    /// handles above. The only difference is that is created in the
+    /// CanonicalHandleScope(i.e step 1) is different).
+    pub canonical_handles: UniquePtrCanonicalHandlesMap,
+}
+
+pub type OptimizedCompilationInfoFlag = u32;
+impl OptimizedCompilationInfo {
+    pub const FUNCTION_CONTEXT_SPECIALIZING: OptimizedCompilationInfoFlag = 1 << 0;
+    pub const INLINING: OptimizedCompilationInfoFlag = 1 << 1;
+    pub const DISABLE_FUTURE_OPTIMIZATION: OptimizedCompilationInfoFlag = 1 << 2;
+    pub const SPLITTING: OptimizedCompilationInfoFlag = 1 << 3;
+    pub const SOURCE_POSITIONS: OptimizedCompilationInfoFlag = 1 << 4;
+    pub const BAILOUT_ON_UNINITIALIZED: OptimizedCompilationInfoFlag = 1 << 5;
+    pub const LOOP_PEELING: OptimizedCompilationInfoFlag = 1 << 6;
+    pub const SWITCH_JUMP_TABLE: OptimizedCompilationInfoFlag = 1 << 7;
+    pub const CALLED_WITH_CODE_START_REGISTER: OptimizedCompilationInfoFlag = 1 << 8;
+    pub const ALLOCATION_FOLDING: OptimizedCompilationInfoFlag = 1 << 9;
+    pub const ANALYZE_ENVIRONMENT_LIVENESS: OptimizedCompilationInfoFlag = 1 << 10;
+    pub const TRACE_TURBO_JSON: OptimizedCompilationInfoFlag = 1 << 11;
+    pub const TRACE_TURBO_GRAPH: OptimizedCompilationInfoFlag = 1 << 12;
+    pub const TRACE_TURBO_SCHEDULED: OptimizedCompilationInfoFlag = 1 << 13;
+    pub const TRACE_TURBO_ALLOCATION: OptimizedCompilationInfoFlag = 1 << 14;
+    pub const TRACE_HEAP_BROKER: OptimizedCompilationInfoFlag = 1 << 15;
+    pub const DISCARD_RESULT_FOR_TESTING: OptimizedCompilationInfoFlag = 1 << 16;
+    pub const INLINE_JS_WASM_CALLS: OptimizedCompilationInfoFlag = 1 << 17;
+    pub const TURBOSHAFT_TRACE_REDUCTION: OptimizedCompilationInfoFlag = 1 << 18;
+    pub const COULD_NOT_INLINE_ALL_CANDIDATES: OptimizedCompilationInfoFlag = 1 << 19;
+    pub const SHADOW_STACK_COMPLIANT_LAZY_DEOPT: OptimizedCompilationInfoFlag = 1 << 20;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InlinedFunctionHolder {
+    pub shared_info: Handle<SharedFunctionInfo>,
+    /// Explicit to prevent flushing.
+    pub bytecode_array: Handle<BytecodeArray>,
+    pub position: InliningPosition,
+}
+
+impl InlinedFunctionHolder {
+    #[inline]
+    pub unsafe fn register_inlined_function_id(this: *mut Self, inlined_function_id: usize) {
+        (*this).position.inlined_function_id = inlined_function_id as i32;
+    }
+}
+
+impl OptimizedCompilationInfo {
+    #[inline]
+    pub unsafe fn allocation_folding(this: *const Self) -> bool { Self::get_flag(this, Self::ALLOCATION_FOLDING) }
+
+    #[inline]
+    pub unsafe fn analyze_environment_liveness(this: *const Self) -> bool {
+        Self::get_flag(this, Self::ANALYZE_ENVIRONMENT_LIVENESS)
+    }
+
+    #[inline]
+    pub unsafe fn bailout_on_uninitialized(this: *const Self) -> bool {
+        Self::get_flag(this, Self::BAILOUT_ON_UNINITIALIZED)
+    }
+
+    #[inline]
+    pub unsafe fn called_with_code_start_register(this: *const Self) -> bool {
+        Self::get_flag(this, Self::CALLED_WITH_CODE_START_REGISTER)
+    }
+
+    #[inline]
+    pub unsafe fn could_not_inline_all_candidates(this: *const Self) -> bool {
+        Self::get_flag(this, Self::COULD_NOT_INLINE_ALL_CANDIDATES)
+    }
+
+    #[inline]
+    pub unsafe fn disable_future_optimization(this: *const Self) -> bool {
+        Self::get_flag(this, Self::DISABLE_FUTURE_OPTIMIZATION)
+    }
+
+    #[inline]
+    pub unsafe fn discard_result_for_testing(this: *const Self) -> bool {
+        Self::get_flag(this, Self::DISCARD_RESULT_FOR_TESTING)
+    }
+
+    #[inline]
+    pub unsafe fn function_context_specializing(this: *const Self) -> bool {
+        Self::get_flag(this, Self::FUNCTION_CONTEXT_SPECIALIZING)
+    }
+
+    #[inline]
+    pub unsafe fn inline_js_wasm_calls(this: *const Self) -> bool { Self::get_flag(this, Self::INLINE_JS_WASM_CALLS) }
+
+    #[inline]
+    pub unsafe fn inlining(this: *const Self) -> bool { Self::get_flag(this, Self::INLINING) }
+
+    #[inline]
+    pub unsafe fn loop_peeling(this: *const Self) -> bool { Self::get_flag(this, Self::LOOP_PEELING) }
+
+    #[inline]
+    pub unsafe fn shadow_stack_compliant_lazy_deopt(this: *const Self) -> bool {
+        Self::get_flag(this, Self::SHADOW_STACK_COMPLIANT_LAZY_DEOPT)
+    }
+
+    #[inline]
+    pub unsafe fn source_positions(this: *const Self) -> bool { Self::get_flag(this, Self::SOURCE_POSITIONS) }
+
+    #[inline]
+    pub unsafe fn splitting(this: *const Self) -> bool { Self::get_flag(this, Self::SPLITTING) }
+
+    #[inline]
+    pub unsafe fn switch_jump_table(this: *const Self) -> bool { Self::get_flag(this, Self::SWITCH_JUMP_TABLE) }
+
+    #[inline]
+    pub unsafe fn trace_heap_broker(this: *const Self) -> bool { Self::get_flag(this, Self::TRACE_HEAP_BROKER) }
+
+    #[inline]
+    pub unsafe fn trace_turbo_graph(this: *const Self) -> bool { Self::get_flag(this, Self::TRACE_TURBO_GRAPH) }
+
+    #[inline]
+    pub unsafe fn trace_turbo_json(this: *const Self) -> bool { Self::get_flag(this, Self::TRACE_TURBO_JSON) }
+
+    #[inline]
+    pub unsafe fn trace_turbo_scheduled(this: *const Self) -> bool { Self::get_flag(this, Self::TRACE_TURBO_SCHEDULED) }
+
+    #[inline]
+    pub unsafe fn set_allocation_folding(this: *mut Self) { Self::set_flag(this, Self::ALLOCATION_FOLDING); }
+
+    #[inline]
+    pub unsafe fn set_analyze_environment_liveness(this: *mut Self) {
+        Self::set_flag(this, Self::ANALYZE_ENVIRONMENT_LIVENESS);
+    }
+
+    #[inline]
+    pub unsafe fn set_bailout_on_uninitialized(this: *mut Self) {
+        Self::set_flag(this, Self::BAILOUT_ON_UNINITIALIZED);
+    }
+
+    #[inline]
+    pub unsafe fn set_called_with_code_start_register(this: *mut Self) {
+        Self::set_flag(this, Self::CALLED_WITH_CODE_START_REGISTER);
+    }
+
+    #[inline]
+    pub unsafe fn set_could_not_inline_all_candidates(this: *mut Self) {
+        Self::set_flag(this, Self::COULD_NOT_INLINE_ALL_CANDIDATES);
+    }
+
+    #[inline]
+    pub unsafe fn set_disable_future_optimization(this: *mut Self) {
+        Self::set_flag(this, Self::DISABLE_FUTURE_OPTIMIZATION);
+    }
+
+    #[inline]
+    pub unsafe fn set_discard_result_for_testing(this: *mut Self) {
+        Self::set_flag(this, Self::DISCARD_RESULT_FOR_TESTING);
+    }
+
+    #[inline]
+    pub unsafe fn set_function_context_specializing(this: *mut Self) {
+        Self::set_flag(this, Self::FUNCTION_CONTEXT_SPECIALIZING);
+    }
+
+    #[inline]
+    pub unsafe fn set_inline_js_wasm_calls(this: *mut Self) { Self::set_flag(this, Self::INLINE_JS_WASM_CALLS); }
+
+    #[inline]
+    pub unsafe fn set_inlining(this: *mut Self) { Self::set_flag(this, Self::INLINING); }
+
+    #[inline]
+    pub unsafe fn set_loop_peeling(this: *mut Self) { Self::set_flag(this, Self::LOOP_PEELING); }
+
+    #[inline]
+    pub unsafe fn set_shadow_stack_compliant_lazy_deopt(this: *mut Self) {
+        Self::set_flag(this, Self::SHADOW_STACK_COMPLIANT_LAZY_DEOPT);
+    }
+
+    #[inline]
+    pub unsafe fn set_source_positions(this: *mut Self) { Self::set_flag(this, Self::SOURCE_POSITIONS); }
+
+    #[inline]
+    pub unsafe fn set_splitting(this: *mut Self) { Self::set_flag(this, Self::SPLITTING); }
+
+    #[inline]
+    pub unsafe fn set_switch_jump_table(this: *mut Self) { Self::set_flag(this, Self::SWITCH_JUMP_TABLE); }
+
+    #[inline]
+    pub unsafe fn set_trace_heap_broker(this: *mut Self) { Self::set_flag(this, Self::TRACE_HEAP_BROKER); }
+
+    #[inline]
+    pub unsafe fn set_trace_turbo_allocation(this: *mut Self) { Self::set_flag(this, Self::TRACE_TURBO_ALLOCATION); }
+
+    #[inline]
+    pub unsafe fn set_trace_turbo_graph(this: *mut Self) { Self::set_flag(this, Self::TRACE_TURBO_GRAPH); }
+
+    #[inline]
+    pub unsafe fn set_trace_turbo_json(this: *mut Self) { Self::set_flag(this, Self::TRACE_TURBO_JSON); }
+
+    #[inline]
+    pub unsafe fn set_trace_turbo_scheduled(this: *mut Self) { Self::set_flag(this, Self::TRACE_TURBO_SCHEDULED); }
+
+    #[inline]
+    pub unsafe fn set_turboshaft_trace_reduction(this: *mut Self) {
+        Self::set_flag(this, Self::TURBOSHAFT_TRACE_REDUCTION);
+    }
+
+    /// For testing.
+    #[inline]
+    pub unsafe fn construct_with_zone(
+        this: *mut Self,
+        zone: *mut Zone,
+        isolate: *mut Isolate,
+        shared: Handle<SharedFunctionInfo>,
+        closure: Handle<JSFunction>,
+        code_kind: CodeKind,
+    ) {
+        Self::construct_with_zone_and_osr_offset(
+            this,
+            zone,
+            isolate,
+            shared,
+            closure,
+            code_kind,
+            BytecodeOffset::none(),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*this).zone }
+
+    #[inline]
+    pub unsafe fn reset_zone(this: *mut Self) { (*this).zone = std::ptr::null_mut::<Zone>(); }
+
+    #[inline]
+    pub unsafe fn is_osr(this: *const Self) -> bool { !(*this).osr_offset.is_none() }
+
+    #[inline]
+    pub unsafe fn shared_info(this: *const Self) -> Handle<SharedFunctionInfo> { (*this).shared_info }
+
+    #[inline]
+    pub unsafe fn has_shared_info(this: *const Self) -> bool { !Self::shared_info(this).base.is_null() }
+
+    #[inline]
+    pub unsafe fn bytecode_array(this: *const Self) -> Handle<BytecodeArray> { (*this).bytecode_array }
+
+    #[inline]
+    pub unsafe fn has_bytecode_array(this: *const Self) -> bool { !(*this).bytecode_array.base.is_null() }
+
+    #[inline]
+    pub unsafe fn closure(this: *const Self) -> Handle<JSFunction> { (*this).closure }
+
+    #[inline]
+    pub unsafe fn code(this: *const Self) -> Handle<Code> { (*this).code }
+
+    #[inline]
+    pub unsafe fn code_kind(this: *const Self) -> CodeKind { (*this).code_kind }
+
+    #[inline]
+    pub unsafe fn builtin(this: *const Self) -> Builtin { (*this).builtin }
+
+    #[inline]
+    pub unsafe fn set_builtin(this: *mut Self, builtin: Builtin) { (*this).builtin = builtin; }
+
+    #[inline]
+    pub unsafe fn osr_offset(this: *const Self) -> BytecodeOffset { (*this).osr_offset }
+
+    #[inline]
+    pub unsafe fn set_node_observer(this: *mut Self, observer: *mut NodeObserver) { (*this).node_observer = observer; }
+
+    #[inline]
+    pub unsafe fn node_observer(this: *const Self) -> *mut NodeObserver { (*this).node_observer }
+
+    /// Accessors for the different compilation modes.
+    #[inline]
+    pub unsafe fn is_optimizing(this: *const Self) -> bool { code_kind_is_optimized_js_function(Self::code_kind(this)) }
+
+    #[inline]
+    pub unsafe fn is_wasm(this: *const Self) -> bool { matches!(Self::code_kind(this), CodeKind::WASM_FUNCTION) }
+
+    #[inline]
+    pub unsafe fn is_wasm_builtin(this: *const Self) -> bool {
+        matches!(Self::code_kind(this), CodeKind::WASM_TO_JS_FUNCTION)
+            || matches!(Self::code_kind(this), CodeKind::WASM_TO_CAPI_FUNCTION)
+            || matches!(Self::code_kind(this), CodeKind::JS_TO_WASM_FUNCTION)
+            || matches!(Self::code_kind(this), CodeKind::WASM_STACK_ENTRY)
+            || (matches!(Self::code_kind(this), CodeKind::BUILTIN)
+                && (Self::builtin(this) == builtin::JSToWasmWrapper
+                    || Self::builtin(this) == builtin::JSToWasmHandleReturns
+                    || Self::builtin(this) == builtin::WasmToJsWrapperCSA
+                    || BuiltinLookup::is_wasm_builtin_id(Self::builtin(this))))
+    }
+
+    #[inline]
+    pub unsafe fn set_persistent_handles(this: *mut Self, mut persistent_handles: UniquePtrPersistentHandles) {
+        let _persistent_handles = rt::guard(&raw mut persistent_handles);
+        UniquePtrPersistentHandles::assign_move_unique_ptr_move(&raw mut (*this).ph, &raw mut persistent_handles);
+    }
+
+    #[inline]
+    pub unsafe fn canonical_handle<T: Copy>(this: *mut Self, object: Tagged<T>, isolate: *mut Isolate) -> Handle<T> {
+        let find_result = IdentityMapZoneAllocationPolicy::<*mut usize>::find_or_insert_tagged(
+            (*this).canonical_handles.arrow(),
+            TaggedObject::from_tagged_impl(object.base.base),
+        );
+        if !find_result.already_exists {
+            *find_result.entry = Handle::<T>::with_object(object, isolate).base.location();
+        }
+        Handle::with_location(*find_result.entry)
+    }
+
+    #[inline]
+    pub unsafe fn bailout_reason(this: *const Self) -> BailoutReason { (*this).bailout_reason }
+
+    #[inline]
+    pub unsafe fn optimization_id(this: *const Self) -> i32 { (*this).optimization_id }
+
+    #[inline]
+    pub unsafe fn inlined_bytecode_size(this: *const Self) -> u32 { (*this).inlined_bytecode_size }
+
+    #[inline]
+    pub unsafe fn set_inlined_bytecode_size(this: *mut Self, size: u32) { (*this).inlined_bytecode_size = size; }
+
+    #[inline]
+    pub unsafe fn inlined_functions(this: *mut Self) -> *mut VectorInlinedFunctionHolder {
+        &raw mut (*this).inlined_functions
+    }
+
+    #[inline]
+    pub unsafe fn trace_turbo_filename(this: *const Self) -> *const i8 { (*this).trace_turbo_filename.get() }
+
+    #[inline]
+    pub unsafe fn set_trace_turbo_filename(this: *mut Self, mut filename: UniquePtrI8Array) {
+        let _filename = rt::guard(&raw mut filename);
+        UniquePtrI8Array::assign_move(&raw mut (*this).trace_turbo_filename, &raw mut filename);
+    }
+
+    #[inline]
+    pub unsafe fn set_debug_name(this: *mut Self, name: *mut basic_string<i8>) {
+        <basic_string<i8>>::assign_move(&raw mut (*this).debug_name, name);
+    }
+
+    #[inline]
+    pub unsafe fn debug_name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).debug_name }
+
+    #[inline]
+    pub unsafe fn tick_counter(this: *mut Self) -> *mut TickCounter { &raw mut (*this).tick_counter }
+
+    #[inline]
+    pub unsafe fn was_cancelled(this: *const Self) -> bool {
+        AtomicBaseBool::load(&raw const (*this).was_cancelled.base, MEMORY_ORDER_RELAXED)
+    }
+
+    #[inline]
+    pub unsafe fn profiler_data(this: *const Self) -> *mut BasicBlockProfilerData { (*this).profiler_data }
+
+    #[inline]
+    pub unsafe fn set_profiler_data(this: *mut Self, profiler_data: *mut BasicBlockProfilerData) {
+        (*this).profiler_data = profiler_data;
+    }
+
+    #[inline]
+    pub unsafe fn detach_persistent_handles(this: *mut Self) -> UniquePtrPersistentHandles {
+        UniquePtrPersistentHandles::new_move(&raw mut (*this).ph)
+    }
+
+    #[inline]
+    pub unsafe fn detach_canonical_handles(this: *mut Self) -> UniquePtrCanonicalHandlesMap {
+        UniquePtrCanonicalHandlesMap::new_move(&raw mut (*this).canonical_handles)
+    }
+
+    #[inline]
+    pub unsafe fn set_flag(this: *mut Self, flag: OptimizedCompilationInfoFlag) { (*this).flags |= flag; }
+
+    #[inline]
+    pub unsafe fn get_flag(this: *const Self, flag: OptimizedCompilationInfoFlag) -> bool {
+        ((*this).flags & flag) != 0
+    }
+
+    /// Storing the raw pointer to the CanonicalHandlesMap is generally not safe.
+    /// Use DetachCanonicalHandles() to transfer ownership instead.
+    /// We explicitly allow the JSHeapBroker to store the raw pointer as it is
+    /// guaranteed that the OptimizedCompilationInfo's lifetime exceeds the
+    /// lifetime of the broker.
+    #[inline]
+    pub unsafe fn canonical_handles(this: *mut Self) -> *mut IdentityMapZoneAllocationPolicy<*mut usize> {
+        (*this).canonical_handles.get()
+    }
+
+    pub const NO_OPTIMIZATION_ID: i32 = -1;
+}
+
+impl rt::Destroy for OptimizedCompilationInfo {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptimizedCompilationInfo) { OptimizedCompilationInfo::destroy(this) }
+}
+
+pub trait DetachCanonicalHandles: Sized {
+    unsafe fn detach_canonical_handles(this: *mut Self) -> UniquePtrCanonicalHandlesMap;
+}
+
+impl DetachCanonicalHandles for OptimizedCompilationInfo {
+    #[inline(always)]
+    unsafe fn detach_canonical_handles(this: *mut Self) -> UniquePtrCanonicalHandlesMap {
+        OptimizedCompilationInfo::detach_canonical_handles(this)
+    }
+}
+
+pub trait CanonicalHandles: Sized {
+    unsafe fn canonical_handles(this: *mut Self) -> *mut IdentityMapZoneAllocationPolicy<*mut usize>;
+}
+
+impl CanonicalHandles for OptimizedCompilationInfo {
+    #[inline(always)]
+    unsafe fn canonical_handles(this: *mut Self) -> *mut IdentityMapZoneAllocationPolicy<*mut usize> {
+        OptimizedCompilationInfo::canonical_handles(this)
+    }
+}
+
 impl OptimizedCompilationInfo {
     /// Construct a compilation info for optimized compilation.
-    pub unsafe fn internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__74ac4(
+    pub unsafe fn construct_with_zone_and_osr_offset(
         this: *mut Self,
         zone: *mut Zone,
         isolate: *mut Isolate,
@@ -51,42 +509,42 @@ impl OptimizedCompilationInfo {
         code_kind: CodeKind,
         osr_offset: BytecodeOffset,
     ) {
-        (*this).flags_ = 0;
-        (*this).isolate_unsafe_ = isolate;
-        (*this).code_kind_ = code_kind;
-        (*this).builtin_ = builtin::NoBuiltinId;
-        (*this).bytecode_array_ = Handle::<BytecodeArray>::new();
-        (*this).shared_info_ = Handle::<SharedFunctionInfo>::new();
-        (*this).closure_ = Handle::<JSFunction>::new();
-        (*this).code_ = Handle::<Code>::new();
-        (*this).profiler_data_ = std::ptr::null_mut::<BasicBlockProfilerData>();
-        (*this).osr_offset_ = osr_offset;
-        (*this).zone_ = zone;
-        (*this).node_observer_ = std::ptr::null_mut::<NodeObserver>();
-        (*this).bailout_reason_ = bailout_reason::kNoReason;
-        (*this).inlined_functions_ = vector_InlinedFunctionHolder::new();
-        (*this).optimization_id_ = Isolate::NextOptimizationId(isolate);
-        (*this).inlined_bytecode_size_ = 0;
-        <basic_string<i8>>::ctor(&raw mut (*this).debug_name_);
-        (*this).trace_turbo_filename_ = unique_ptr_i8_array::__Cr_new_435_2f58f();
-        (*this).tick_counter_ = TickCounter::new();
-        (*this).was_cancelled_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
-        (*this).ph_ = unique_ptr_PersistentHandles::new_157();
-        (*this).canonical_handles_ = unique_ptr_CanonicalHandlesMap::new_157();
+        (*this).flags = 0;
+        (*this).isolate_unsafe = isolate;
+        (*this).code_kind = code_kind;
+        (*this).builtin = builtin::NoBuiltinId;
+        (*this).bytecode_array = Handle::<BytecodeArray>::new();
+        (*this).shared_info = Handle::<SharedFunctionInfo>::new();
+        (*this).closure = Handle::<JSFunction>::new();
+        (*this).code = Handle::<Code>::new();
+        (*this).profiler_data = std::ptr::null_mut::<BasicBlockProfilerData>();
+        (*this).osr_offset = osr_offset;
+        (*this).zone = zone;
+        (*this).node_observer = std::ptr::null_mut::<NodeObserver>();
+        (*this).bailout_reason = BailoutReason::NoReason;
+        (*this).inlined_functions = VectorInlinedFunctionHolder::new();
+        (*this).optimization_id = Isolate::next_optimization_id(isolate);
+        (*this).inlined_bytecode_size = 0;
+        <basic_string<i8>>::construct(&raw mut (*this).debug_name);
+        (*this).trace_turbo_filename = UniquePtrI8Array::new();
+        (*this).tick_counter = TickCounter::new();
+        (*this).was_cancelled = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).ph = UniquePtrPersistentHandles::new();
+        (*this).canonical_handles = UniquePtrCanonicalHandlesMap::new();
         // TODO(dmercadier): get the BytecodeArray from a trusted place rather than
         // from the SharedFunctionInfo.
-        (*this).bytecode_array_ = internal_handle_T_Isolate_ptr_72_3c72b::<BytecodeArray>(
-            SharedFunctionInfo::GetBytecodeArray_Isolate(shared.internal_op_arrow_const_e867b().op_arrow(), isolate),
+        (*this).bytecode_array = handle::<Tagged<BytecodeArray>, BytecodeArray>(
+            SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow(), isolate),
             isolate,
         );
-        (*this).shared_info_ = shared;
-        (*this).closure_ = closure;
-        unique_ptr_CanonicalHandlesMap::op_assign_unique_ptr_CanonicalHandlesMap_ref(
-            &raw mut (*this).canonical_handles_,
-            &mut rt::scoped(make_unique_T_712::<internal_IdentityMap_77165<*mut usize>>(
-                internal_IdentityMap_77165::<*mut usize>::internal_new_Heap_ptr_ZoneAllocationPolicy_f0d16(
+        (*this).shared_info = shared;
+        (*this).closure = closure;
+        UniquePtrCanonicalHandlesMap::assign_move::<(), ()>(
+            &raw mut (*this).canonical_handles,
+            &mut rt::scoped(make_unique::<IdentityMapZoneAllocationPolicy<*mut usize>>(
+                IdentityMapZoneAllocationPolicy::<*mut usize>::new(
                     Isolate::heap(isolate),
-                    ZoneAllocationPolicy::new_Zone_ptr(zone),
+                    ZoneAllocationPolicy::with_zone(zone),
                 ),
             ))
             .0,
@@ -94,298 +552,282 @@ impl OptimizedCompilationInfo {
         // Collect source positions for optimized code when profiling or if debugger
         // is active, to be able to get more precise source positions at the price of
         // more memory consumption.
-        if Isolate::NeedsDetailedOptimizedCodeLineInfo(isolate) {
+        if Isolate::needs_detailed_optimized_code_line_info(isolate) {
             // We might not have source positions if collection fails (e.g. because we
             // run out of stack space).
-            if BytecodeArray::HasSourcePositionTable((*this).bytecode_array_.internal_op_arrow_const_e867b().op_arrow())
-            {
+            if BytecodeArray::has_source_position_table((*this).bytecode_array.arrow().arrow()) {
                 Self::set_source_positions(this);
             }
         }
-        Self::SetTracingFlags(
+        Self::set_tracing_flags(
             this,
-            SharedFunctionInfo::PassesFilter(
-                shared.internal_op_arrow_const_e867b().op_arrow(),
-                (*v8_flags.p()).trace_turbo_filter.to_i8_ptr(),
-            ),
+            SharedFunctionInfo::passes_filter(shared.arrow().arrow(), (*V8_FLAGS.p()).trace_turbo_filter.to_str()),
         );
-        Self::ConfigureFlags(this);
+        Self::configure_flags(this);
         if !Isolate::node_observer(isolate).is_null() {
-            Self::SetNodeObserver(this, Isolate::node_observer(isolate));
+            Self::set_node_observer(this, Isolate::node_observer(isolate));
         }
     }
 
     /// Construct a compilation info for stub compilation, Wasm, and testing.
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
-        debug_name: basic_string_view<i8, char_traits_i8>,
+        debug_name: basic_string_view<i8, CharTraitsI8>,
         zone: *mut Zone,
         code_kind: CodeKind,
         builtin: Builtin,
     ) {
-        (*this).flags_ = 0;
-        (*this).isolate_unsafe_ = std::ptr::null_mut::<Isolate>();
-        (*this).code_kind_ = code_kind;
-        (*this).builtin_ = builtin;
-        (*this).bytecode_array_ = Handle::<BytecodeArray>::new();
-        (*this).shared_info_ = Handle::<SharedFunctionInfo>::new();
-        (*this).closure_ = Handle::<JSFunction>::new();
-        (*this).code_ = Handle::<Code>::new();
-        (*this).profiler_data_ = std::ptr::null_mut::<BasicBlockProfilerData>();
-        (*this).osr_offset_ = BytecodeOffset::None_();
-        (*this).zone_ = zone;
-        (*this).node_observer_ = std::ptr::null_mut::<NodeObserver>();
-        (*this).bailout_reason_ = bailout_reason::kNoReason;
-        (*this).inlined_functions_ = vector_InlinedFunctionHolder::new();
-        (*this).optimization_id_ = Self::kNoOptimizationId;
-        (*this).inlined_bytecode_size_ = 0;
-        <basic_string<i8>>::ctor_string_view_0(&raw mut (*this).debug_name_, debug_name, rt::zeroed!(allocator<i8>));
-        (*this).trace_turbo_filename_ = unique_ptr_i8_array::__Cr_new_435_2f58f();
-        (*this).tick_counter_ = TickCounter::new();
-        (*this).was_cancelled_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
-        (*this).ph_ = unique_ptr_PersistentHandles::new_157();
-        (*this).canonical_handles_ = unique_ptr_CanonicalHandlesMap::new_157();
-        Self::SetTracingFlags(
+        (*this).flags = 0;
+        (*this).isolate_unsafe = std::ptr::null_mut::<Isolate>();
+        (*this).code_kind = code_kind;
+        (*this).builtin = builtin;
+        (*this).bytecode_array = Handle::<BytecodeArray>::new();
+        (*this).shared_info = Handle::<SharedFunctionInfo>::new();
+        (*this).closure = Handle::<JSFunction>::new();
+        (*this).code = Handle::<Code>::new();
+        (*this).profiler_data = std::ptr::null_mut::<BasicBlockProfilerData>();
+        (*this).osr_offset = BytecodeOffset::none();
+        (*this).zone = zone;
+        (*this).node_observer = std::ptr::null_mut::<NodeObserver>();
+        (*this).bailout_reason = BailoutReason::NoReason;
+        (*this).inlined_functions = VectorInlinedFunctionHolder::new();
+        (*this).optimization_id = Self::NO_OPTIMIZATION_ID;
+        (*this).inlined_bytecode_size = 0;
+        <basic_string<i8>>::construct_with_t(&raw mut (*this).debug_name, debug_name, rt::zeroed!(allocator<i8>));
+        (*this).trace_turbo_filename = UniquePtrI8Array::new();
+        (*this).tick_counter = TickCounter::new();
+        (*this).was_cancelled = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).ph = UniquePtrPersistentHandles::new();
+        (*this).canonical_handles = UniquePtrCanonicalHandlesMap::new();
+        Self::set_tracing_flags(
             this,
-            PassesFilter(
+            passes_filter(
                 debug_name,
-                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
-                    (*v8_flags.p()).trace_turbo_filter.value(),
-                ),
+                basic_string_view::<i8, CharTraitsI8>::from_s((*V8_FLAGS.p()).trace_turbo_filter.value()),
             ),
         );
-        Self::ConfigureFlags(this);
+        Self::configure_flags(this);
     }
 
-    pub unsafe fn ConfigureFlags(this: *mut Self) {
-        if (*v8_flags.p()).turbo_inline_js_wasm_calls.to_bool() {
+    pub unsafe fn configure_flags(this: *mut Self) {
+        if (*V8_FLAGS.p()).turbo_inline_js_wasm_calls.to_bool() {
             Self::set_inline_js_wasm_calls(this);
         }
-        if FlagValues::cet_compatible.to_bool() {
+        if FlagValues::CET_COMPATIBLE.to_bool() {
             Self::set_shadow_stack_compliant_lazy_deopt(this);
         }
-        match (*this).code_kind_ {
-            code_kind::TURBOFAN_JS => {
+        match (*this).code_kind {
+            CodeKind::TURBOFAN_JS => {
                 Self::set_called_with_code_start_register(this);
                 Self::set_switch_jump_table(this);
-                if (*v8_flags.p()).analyze_environment_liveness.to_bool() {
+                if (*V8_FLAGS.p()).analyze_environment_liveness.to_bool() {
                     Self::set_analyze_environment_liveness(this);
                 }
-                if FlagValues::turbo_splitting.to_bool() {
+                if FlagValues::TURBO_SPLITTING.to_bool() {
                     Self::set_splitting(this);
                 }
             }
-            code_kind::BYTECODE_HANDLER => {
+            CodeKind::BYTECODE_HANDLER => {
                 Self::set_called_with_code_start_register(this);
                 Self::set_switch_jump_table(this);
-                if FlagValues::turbo_splitting.to_bool() {
+                if FlagValues::TURBO_SPLITTING.to_bool() {
                     Self::set_splitting(this);
                 }
-                if FlagValues::enable_allocation_folding.to_bool() {
+                if FlagValues::ENABLE_ALLOCATION_FOLDING.to_bool() {
                     Self::set_allocation_folding(this);
                 }
             }
-            code_kind::BUILTIN | code_kind::FOR_TESTING | code_kind::FOR_TESTING_JS => {
-                if (*this).code_kind_ == code_kind::BUILTIN {
+            CodeKind::BUILTIN | CodeKind::FOR_TESTING | CodeKind::FOR_TESTING_JS => {
+                if (*this).code_kind == CodeKind::BUILTIN {
                     Self::set_switch_jump_table(this);
                 }
-                if FlagValues::turbo_splitting.to_bool() {
+                if FlagValues::TURBO_SPLITTING.to_bool() {
                     Self::set_splitting(this);
                 }
-                if FlagValues::enable_allocation_folding.to_bool() {
+                if FlagValues::ENABLE_ALLOCATION_FOLDING.to_bool() {
                     Self::set_allocation_folding(this);
                 }
             }
-            code_kind::WASM_FUNCTION | code_kind::WASM_TO_CAPI_FUNCTION => {
+            CodeKind::WASM_FUNCTION | CodeKind::WASM_TO_CAPI_FUNCTION => {
                 Self::set_switch_jump_table(this);
             }
-            code_kind::C_WASM_ENTRY
-            | code_kind::JS_TO_WASM_FUNCTION
-            | code_kind::WASM_TO_JS_FUNCTION
-            | code_kind::WASM_STACK_ENTRY => {}
-            code_kind::BASELINE | code_kind::MAGLEV | code_kind::INTERPRETED_FUNCTION | code_kind::REGEXP => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            CodeKind::C_WASM_ENTRY
+            | CodeKind::JS_TO_WASM_FUNCTION
+            | CodeKind::WASM_TO_JS_FUNCTION
+            | CodeKind::WASM_STACK_ENTRY => {}
+            CodeKind::BASELINE | CodeKind::MAGLEV | CodeKind::INTERPRETED_FUNCTION | CodeKind::REGEXP => {
+                unreachable!();
             }
-            _ => {}
         }
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         if Self::disable_future_optimization(this) && Self::has_shared_info(this) {
-            SharedFunctionInfo::DisableOptimization(
-                Self::shared_info(this).internal_op_arrow_const_e867b().op_arrow(),
-                (*this).isolate_unsafe_,
+            SharedFunctionInfo::disable_optimization(
+                Self::shared_info(this).arrow().arrow(),
+                (*this).isolate_unsafe,
                 Self::bailout_reason(this),
             );
         }
-        unique_ptr_CanonicalHandlesMap::__Cr_dtor_6edbe(&raw mut (*this).canonical_handles_);
-        unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).ph_);
-        unique_ptr_i8_array::__Cr_dtor_1d923(&raw mut (*this).trace_turbo_filename_);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).debug_name_);
-        vector_InlinedFunctionHolder::__Cr_dtor_6810b(&raw mut (*this).inlined_functions_);
+        UniquePtrCanonicalHandlesMap::destroy::<(), (), ()>(&raw mut (*this).canonical_handles);
+        UniquePtrPersistentHandles::destroy_2::<()>(&raw mut (*this).ph);
+        UniquePtrI8Array::destroy(&raw mut (*this).trace_turbo_filename);
+        <basic_string<i8>>::destroy(&raw mut (*this).debug_name);
+        VectorInlinedFunctionHolder::destroy(&raw mut (*this).inlined_functions);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for OptimizedCompilationInfo {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { OptimizedCompilationInfo::destroy(this) }
+}
+
+impl OptimizedCompilationInfo {
+    pub unsafe fn reopen_and_canonicalize_handles_in_new_scope(this: *mut Self, isolate: *mut Isolate) {
+        if !(*this).shared_info.base.is_null() {
+            (*this).shared_info =
+                Self::canonical_handle::<SharedFunctionInfo>(this, (*this).shared_info.deref(), isolate);
+        }
+        if !(*this).bytecode_array.base.is_null() {
+            (*this).bytecode_array =
+                Self::canonical_handle::<BytecodeArray>(this, (*this).bytecode_array.deref(), isolate);
+        }
+        if !(*this).closure.base.is_null() {
+            (*this).closure = Self::canonical_handle::<JSFunction>(this, (*this).closure.deref(), isolate);
+        }
     }
 
-    pub unsafe fn ReopenAndCanonicalizeHandlesInNewScope(this: *mut Self, isolate: *mut Isolate) {
-        if !(*this).shared_info_.base.is_null() {
-            (*this).shared_info_ = Self::CanonicalHandle::<SharedFunctionInfo>(
-                this,
-                (*this).shared_info_.internal_op_deref_const_a21ff(),
-                isolate,
-            );
+    pub unsafe fn abort_optimization(this: *mut Self, reason: BailoutReason) {
+        if matches!((*this).bailout_reason, BailoutReason::NoReason) {
+            (*this).bailout_reason = reason;
         }
-        if !(*this).bytecode_array_.base.is_null() {
-            (*this).bytecode_array_ = Self::CanonicalHandle::<BytecodeArray>(
-                this,
-                (*this).bytecode_array_.internal_op_deref_const_a21ff(),
-                isolate,
-            );
-        }
-        if !(*this).closure_.base.is_null() {
-            (*this).closure_ =
-                Self::CanonicalHandle::<JSFunction>(this, (*this).closure_.internal_op_deref_const_a21ff(), isolate);
-        }
-    }
-
-    pub unsafe fn AbortOptimization(this: *mut Self, reason: BailoutReason) {
-        if (*this).bailout_reason_ == bailout_reason::kNoReason {
-            (*this).bailout_reason_ = reason;
-        }
-        if IsTerminalBailoutReasonForTurbofan(reason) {
+        if is_terminal_bailout_reason_for_turbofan(reason) {
             Self::set_disable_future_optimization(this);
         }
     }
 
-    pub unsafe fn RetryOptimization(this: *mut Self, reason: BailoutReason) {
+    pub unsafe fn retry_optimization(this: *mut Self, reason: BailoutReason) {
         if Self::disable_future_optimization(this) {
             return;
         }
-        (*this).bailout_reason_ = reason;
+        (*this).bailout_reason = reason;
     }
 
-    pub unsafe fn GetDebugName(this: *const Self) -> unique_ptr_i8_array {
+    pub unsafe fn get_debug_name(this: *const Self) -> UniquePtrI8Array {
         if !Self::shared_info(this).base.is_null() {
-            return SharedFunctionInfo::DebugNameCStr(
-                Self::shared_info(this).internal_op_arrow_const_e867b().op_arrow(),
-            );
+            return SharedFunctionInfo::debug_name_c_str(Self::shared_info(this).arrow().arrow());
         }
         let mut name_str = rt::room!(basic_string<i8>);
-        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).debug_name_) {
-            <basic_string<i8>>::ctor_0(&raw mut name_str, c"unknown".as_ptr(), rt::zeroed!(allocator<i8>));
+        if <basic_string<i8>>::empty(&raw const (*this).debug_name) {
+            <basic_string<i8>>::construct_with_s(&raw mut name_str, c"unknown".as_ptr(), rt::zeroed!(allocator<i8>));
         } else {
-            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut name_str, &raw const (*this).debug_name_);
+            <basic_string<i8>>::construct_copy(&raw mut name_str, &raw const (*this).debug_name);
         }
         let _name_str = rt::guard(&raw mut name_str);
-        let mut name = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
-            <basic_string<i8>>::__Cr_length_const_f9999(&raw const name_str).wrapping_add(1),
+        let mut name = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(
+            <basic_string<i8>>::length(&raw const name_str).wrapping_add(1),
             0,
         )) as *mut i8);
         let _name = rt::guard(&raw mut name);
         rt::memcpy(
             name.get() as *mut rt::c_void,
-            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const name_str) as *const rt::c_void,
-            <basic_string<i8>>::__Cr_length_const_f9999(&raw const name_str).wrapping_add(1),
+            <basic_string<i8>>::c_str(&raw const name_str) as *const rt::c_void,
+            <basic_string<i8>>::length(&raw const name_str).wrapping_add(1),
         );
         core::mem::forget(_name);
         name
     }
 
-    pub unsafe fn GetOutputStackFrameType(this: *const Self) -> StackFrame_Type {
+    pub unsafe fn get_output_stack_frame_type(this: *const Self) -> StackFrameType {
         match Self::code_kind(this) {
-            code_kind::FOR_TESTING | code_kind::FOR_TESTING_JS | code_kind::BYTECODE_HANDLER | code_kind::BUILTIN => {
-                return StackFrame::STUB;
+            CodeKind::FOR_TESTING | CodeKind::FOR_TESTING_JS | CodeKind::BYTECODE_HANDLER | CodeKind::BUILTIN => {
+                StackFrame::STUB
             }
-            code_kind::WASM_FUNCTION => return StackFrame::WASM,
-            code_kind::WASM_TO_CAPI_FUNCTION => return StackFrame::WASM_EXIT,
-            code_kind::JS_TO_WASM_FUNCTION => return StackFrame::JS_TO_WASM,
-            code_kind::WASM_TO_JS_FUNCTION => return StackFrame::WASM_TO_JS,
-            code_kind::C_WASM_ENTRY => return StackFrame::C_WASM_ENTRY,
-            code_kind::WASM_STACK_ENTRY => return StackFrame::WASM_STACK_ENTRY,
-            code_kind::REGEXP
-            | code_kind::INTERPRETED_FUNCTION
-            | code_kind::BASELINE
-            | code_kind::MAGLEV
-            | code_kind::TURBOFAN_JS => {
-                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
-            }
-            _ => {}
+            CodeKind::WASM_FUNCTION => StackFrame::WASM,
+            CodeKind::WASM_TO_CAPI_FUNCTION => StackFrame::WASM_EXIT,
+            CodeKind::JS_TO_WASM_FUNCTION => StackFrame::JS_TO_WASM,
+            CodeKind::WASM_TO_JS_FUNCTION => StackFrame::WASM_TO_JS,
+            CodeKind::C_WASM_ENTRY => StackFrame::C_WASM_ENTRY,
+            CodeKind::WASM_STACK_ENTRY => StackFrame::WASM_STACK_ENTRY,
+            CodeKind::REGEXP
+            | CodeKind::INTERPRETED_FUNCTION
+            | CodeKind::BASELINE
+            | CodeKind::MAGLEV
+            | CodeKind::TURBOFAN_JS => unimplemented!(),
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     // Code getters and setters.
 
-    pub unsafe fn SetCode(this: *mut Self, code: Handle<Code>) { (*this).code_ = code; }
+    pub unsafe fn set_code(this: *mut Self, code: Handle<Code>) { (*this).code = code; }
 
     pub unsafe fn has_context(this: *const Self) -> bool { !Self::closure(this).base.is_null() }
 
-    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context> {
-        JSFunction::context(Self::closure(this).internal_op_arrow_const_e867b().op_arrow())
+    pub unsafe fn context(this: *const Self) -> Tagged<Context> {
+        JSFunction::context(Self::closure(this).arrow().arrow())
     }
 
     pub unsafe fn has_native_context(this: *const Self) -> bool {
         !Self::closure(this).base.is_null()
-            && !JSFunction::native_context(Self::closure(this).internal_op_arrow_const_e867b().op_arrow())
-                .base
-                .is_null()
+            && !JSFunction::native_context(Self::closure(this).arrow().arrow()).base.is_null()
     }
 
-    pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext> {
-        JSFunction::native_context(Self::closure(this).internal_op_arrow_const_e867b().op_arrow())
+    pub unsafe fn native_context(this: *const Self) -> Tagged<NativeContext> {
+        JSFunction::native_context(Self::closure(this).arrow().arrow())
     }
 
     pub unsafe fn has_global_object(this: *const Self) -> bool { Self::has_native_context(this) }
 
-    pub unsafe fn global_object(this: *const Self) -> internal_Tagged_c3d49<JSGlobalObject> {
-        NativeContext::global_object(Self::native_context(this).op_arrow())
+    pub unsafe fn global_object(this: *const Self) -> Tagged<JSGlobalObject> {
+        NativeContext::global_object(Self::native_context(this).arrow())
     }
 
     /// Returns the inlining id for source position tracking.
-    pub unsafe fn AddInlinedFunction(
+    pub unsafe fn add_inlined_function(
         this: *mut Self,
         inlined_function: Handle<SharedFunctionInfo>,
         inlined_bytecode: Handle<BytecodeArray>,
         pos: SourcePosition,
     ) -> i32 {
-        let id = vector_InlinedFunctionHolder::size(&raw const (*this).inlined_functions_) as i32;
+        let id = VectorInlinedFunctionHolder::size(&raw const (*this).inlined_functions) as i32;
         {
-            rt::local!(t_1, OptimizedCompilationInfo_InlinedFunctionHolder);
-            OptimizedCompilationInfo_InlinedFunctionHolder::ctor(t_1, inlined_function, inlined_bytecode, pos);
-            vector_InlinedFunctionHolder::__Cr_push_back_T_6da8b(&raw mut (*this).inlined_functions_, t_1);
+            rt::local!(t = InlinedFunctionHolder::construct(inlined_function, inlined_bytecode, pos));
+            VectorInlinedFunctionHolder::push_back_move_move_2(&raw mut (*this).inlined_functions, t);
         }
         id
     }
 
-    pub unsafe fn SetTracingFlags(this: *mut Self, passes_filter: bool) {
+    pub unsafe fn set_tracing_flags(this: *mut Self, passes_filter: bool) {
         if !passes_filter {
             return;
         }
-        if (*v8_flags.p()).trace_turbo.to_bool() {
+        if (*V8_FLAGS.p()).trace_turbo.to_bool() {
             Self::set_trace_turbo_json(this);
         }
-        if (*v8_flags.p()).trace_turbo_graph.to_bool() {
+        if (*V8_FLAGS.p()).trace_turbo_graph.to_bool() {
             Self::set_trace_turbo_graph(this);
         }
-        if (*v8_flags.p()).trace_turbo_scheduled.to_bool() {
+        if (*V8_FLAGS.p()).trace_turbo_scheduled.to_bool() {
             Self::set_trace_turbo_scheduled(this);
         }
-        if FlagValues::trace_turbo_alloc.to_bool() {
+        if FlagValues::TRACE_TURBO_ALLOC.to_bool() {
             Self::set_trace_turbo_allocation(this);
         }
-        if (*v8_flags.p()).trace_heap_broker.to_bool() {
+        if (*V8_FLAGS.p()).trace_heap_broker.to_bool() {
             Self::set_trace_heap_broker(this);
         }
-        if FlagValues::turboshaft_trace_reduction.to_bool() {
+        if FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_bool() {
             Self::set_turboshaft_trace_reduction(this);
         }
     }
 
     pub unsafe fn mark_cancelled(this: *mut Self) {
-        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).was_cancelled_.base, true, memory_order_relaxed);
+        AtomicBaseBool::store(&raw mut (*this).was_cancelled.base, true, MEMORY_ORDER_RELAXED);
     }
 }
 
-impl OptimizedCompilationInfo_InlinedFunctionHolder {
-    pub unsafe fn ctor(
+impl InlinedFunctionHolder {
+    pub unsafe fn construct(
         this: *mut Self,
         inlined_shared_info: Handle<SharedFunctionInfo>,
         inlined_bytecode: Handle<BytecodeArray>,
@@ -396,457 +838,6 @@ impl OptimizedCompilationInfo_InlinedFunctionHolder {
         (*this).position = InliningPosition::new();
         (*this).position.position = pos;
         // initialized when generating the deoptimization literals
-        (*this).position.inlined_function_id = DeoptimizationData::kNotInlinedIndex;
+        (*this).position.inlined_function_id = DeoptimizationData::NOT_INLINED_INDEX;
     }
-}
-
-/// OptimizedCompilationInfo encapsulates the information needed to compile
-/// optimized code for a given function, and the results of the optimized
-/// compilation.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptimizedCompilationInfo {
-    /// Compilation flags.
-    pub flags_: u32,
-    /// Take care when accessing this on any background thread.
-    pub isolate_unsafe_: *mut Isolate,
-    pub code_kind_: CodeKind,
-    pub builtin_: Builtin,
-    /// We retain a reference the bytecode array specifically to ensure it doesn't
-    /// get flushed while we are optimizing the code.
-    pub bytecode_array_: Handle<BytecodeArray>,
-    pub shared_info_: Handle<SharedFunctionInfo>,
-    pub closure_: Handle<JSFunction>,
-    /// The compiled code.
-    pub code_: Handle<Code>,
-    /// Basic block profiling support.
-    pub profiler_data_: *mut BasicBlockProfilerData,
-    /// Entry point when compiling for OSR, {BytecodeOffset::None} otherwise.
-    pub osr_offset_: BytecodeOffset,
-    /// The zone from which the compilation pipeline working on this
-    /// OptimizedCompilationInfo allocates.
-    pub zone_: *mut Zone,
-    pub node_observer_: *mut NodeObserver,
-    pub bailout_reason_: BailoutReason,
-    pub inlined_functions_: vector_InlinedFunctionHolder,
-    pub optimization_id_: i32,
-    pub inlined_bytecode_size_: u32,
-    pub debug_name_: basic_string<i8>,
-    pub trace_turbo_filename_: unique_ptr_i8_array,
-    pub tick_counter_: TickCounter,
-    pub was_cancelled_: __Cr_atomic_d82f7<bool>,
-    /// 1) PersistentHandles created via PersistentHandlesScope inside of
-    ///    CompilationHandleScope
-    /// 2) Owned by OptimizedCompilationInfo
-    /// 3) Owned by the broker's LocalHeap when entering the LocalHeapScope.
-    /// 4) Back to OptimizedCompilationInfo when exiting the LocalHeapScope.
-    ///
-    /// In normal execution it gets destroyed when PipelineData gets destroyed.
-    /// There is a special case in GenerateCodeForTesting where the JSHeapBroker
-    /// will not be retired in that same method. In this case, we need to re-attach
-    /// the PersistentHandles container to the JSHeapBroker.
-    pub ph_: unique_ptr_PersistentHandles,
-    /// Canonical handles follow the same path as described by the persistent
-    /// handles above. The only difference is that is created in the
-    /// CanonicalHandleScope(i.e step 1) is different).
-    pub canonical_handles_: unique_ptr_CanonicalHandlesMap,
-}
-
-impl rt::Destroy for OptimizedCompilationInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptimizedCompilationInfo) { OptimizedCompilationInfo::dtor(this) }
-}
-
-pub type OptimizedCompilationInfo_Flag = u32;
-impl OptimizedCompilationInfo {
-    pub const kFunctionContextSpecializing: OptimizedCompilationInfo_Flag = 1 << 0;
-    pub const kInlining: OptimizedCompilationInfo_Flag = 1 << 1;
-    pub const kDisableFutureOptimization: OptimizedCompilationInfo_Flag = 1 << 2;
-    pub const kSplitting: OptimizedCompilationInfo_Flag = 1 << 3;
-    pub const kSourcePositions: OptimizedCompilationInfo_Flag = 1 << 4;
-    pub const kBailoutOnUninitialized: OptimizedCompilationInfo_Flag = 1 << 5;
-    pub const kLoopPeeling: OptimizedCompilationInfo_Flag = 1 << 6;
-    pub const kSwitchJumpTable: OptimizedCompilationInfo_Flag = 1 << 7;
-    pub const kCalledWithCodeStartRegister: OptimizedCompilationInfo_Flag = 1 << 8;
-    pub const kAllocationFolding: OptimizedCompilationInfo_Flag = 1 << 9;
-    pub const kAnalyzeEnvironmentLiveness: OptimizedCompilationInfo_Flag = 1 << 10;
-    pub const kTraceTurboJson: OptimizedCompilationInfo_Flag = 1 << 11;
-    pub const kTraceTurboGraph: OptimizedCompilationInfo_Flag = 1 << 12;
-    pub const kTraceTurboScheduled: OptimizedCompilationInfo_Flag = 1 << 13;
-    pub const kTraceTurboAllocation: OptimizedCompilationInfo_Flag = 1 << 14;
-    pub const kTraceHeapBroker: OptimizedCompilationInfo_Flag = 1 << 15;
-    pub const kDiscardResultForTesting: OptimizedCompilationInfo_Flag = 1 << 16;
-    pub const kInlineJSWasmCalls: OptimizedCompilationInfo_Flag = 1 << 17;
-    pub const kTurboshaftTraceReduction: OptimizedCompilationInfo_Flag = 1 << 18;
-    pub const kCouldNotInlineAllCandidates: OptimizedCompilationInfo_Flag = 1 << 19;
-    pub const kShadowStackCompliantLazyDeopt: OptimizedCompilationInfo_Flag = 1 << 20;
-
-    #[inline]
-    pub unsafe fn allocation_folding(this: *const Self) -> bool { Self::GetFlag(this, Self::kAllocationFolding) }
-
-    #[inline]
-    pub unsafe fn analyze_environment_liveness(this: *const Self) -> bool {
-        Self::GetFlag(this, Self::kAnalyzeEnvironmentLiveness)
-    }
-
-    #[inline]
-    pub unsafe fn bailout_on_uninitialized(this: *const Self) -> bool {
-        Self::GetFlag(this, Self::kBailoutOnUninitialized)
-    }
-
-    #[inline]
-    pub unsafe fn called_with_code_start_register(this: *const Self) -> bool {
-        Self::GetFlag(this, Self::kCalledWithCodeStartRegister)
-    }
-
-    #[inline]
-    pub unsafe fn could_not_inline_all_candidates(this: *const Self) -> bool {
-        Self::GetFlag(this, Self::kCouldNotInlineAllCandidates)
-    }
-
-    #[inline]
-    pub unsafe fn disable_future_optimization(this: *const Self) -> bool {
-        Self::GetFlag(this, Self::kDisableFutureOptimization)
-    }
-
-    #[inline]
-    pub unsafe fn discard_result_for_testing(this: *const Self) -> bool {
-        Self::GetFlag(this, Self::kDiscardResultForTesting)
-    }
-
-    #[inline]
-    pub unsafe fn function_context_specializing(this: *const Self) -> bool {
-        Self::GetFlag(this, Self::kFunctionContextSpecializing)
-    }
-
-    #[inline]
-    pub unsafe fn inline_js_wasm_calls(this: *const Self) -> bool { Self::GetFlag(this, Self::kInlineJSWasmCalls) }
-
-    #[inline]
-    pub unsafe fn inlining(this: *const Self) -> bool { Self::GetFlag(this, Self::kInlining) }
-
-    #[inline]
-    pub unsafe fn loop_peeling(this: *const Self) -> bool { Self::GetFlag(this, Self::kLoopPeeling) }
-
-    #[inline]
-    pub unsafe fn shadow_stack_compliant_lazy_deopt(this: *const Self) -> bool {
-        Self::GetFlag(this, Self::kShadowStackCompliantLazyDeopt)
-    }
-
-    #[inline]
-    pub unsafe fn source_positions(this: *const Self) -> bool { Self::GetFlag(this, Self::kSourcePositions) }
-
-    #[inline]
-    pub unsafe fn splitting(this: *const Self) -> bool { Self::GetFlag(this, Self::kSplitting) }
-
-    #[inline]
-    pub unsafe fn switch_jump_table(this: *const Self) -> bool { Self::GetFlag(this, Self::kSwitchJumpTable) }
-
-    #[inline]
-    pub unsafe fn trace_heap_broker(this: *const Self) -> bool { Self::GetFlag(this, Self::kTraceHeapBroker) }
-
-    #[inline]
-    pub unsafe fn trace_turbo_graph(this: *const Self) -> bool { Self::GetFlag(this, Self::kTraceTurboGraph) }
-
-    #[inline]
-    pub unsafe fn trace_turbo_json(this: *const Self) -> bool { Self::GetFlag(this, Self::kTraceTurboJson) }
-
-    #[inline]
-    pub unsafe fn trace_turbo_scheduled(this: *const Self) -> bool { Self::GetFlag(this, Self::kTraceTurboScheduled) }
-
-    #[inline]
-    pub unsafe fn turboshaft_trace_reduction(this: *const Self) -> bool {
-        Self::GetFlag(this, Self::kTurboshaftTraceReduction)
-    }
-
-    #[inline]
-    pub unsafe fn set_allocation_folding(this: *mut Self) { Self::SetFlag(this, Self::kAllocationFolding); }
-
-    #[inline]
-    pub unsafe fn set_analyze_environment_liveness(this: *mut Self) {
-        Self::SetFlag(this, Self::kAnalyzeEnvironmentLiveness);
-    }
-
-    #[inline]
-    pub unsafe fn set_bailout_on_uninitialized(this: *mut Self) { Self::SetFlag(this, Self::kBailoutOnUninitialized); }
-
-    #[inline]
-    pub unsafe fn set_called_with_code_start_register(this: *mut Self) {
-        Self::SetFlag(this, Self::kCalledWithCodeStartRegister);
-    }
-
-    #[inline]
-    pub unsafe fn set_could_not_inline_all_candidates(this: *mut Self) {
-        Self::SetFlag(this, Self::kCouldNotInlineAllCandidates);
-    }
-
-    #[inline]
-    pub unsafe fn set_disable_future_optimization(this: *mut Self) {
-        Self::SetFlag(this, Self::kDisableFutureOptimization);
-    }
-
-    #[inline]
-    pub unsafe fn set_discard_result_for_testing(this: *mut Self) {
-        Self::SetFlag(this, Self::kDiscardResultForTesting);
-    }
-
-    #[inline]
-    pub unsafe fn set_function_context_specializing(this: *mut Self) {
-        Self::SetFlag(this, Self::kFunctionContextSpecializing);
-    }
-
-    #[inline]
-    pub unsafe fn set_inline_js_wasm_calls(this: *mut Self) { Self::SetFlag(this, Self::kInlineJSWasmCalls); }
-
-    #[inline]
-    pub unsafe fn set_inlining(this: *mut Self) { Self::SetFlag(this, Self::kInlining); }
-
-    #[inline]
-    pub unsafe fn set_loop_peeling(this: *mut Self) { Self::SetFlag(this, Self::kLoopPeeling); }
-
-    #[inline]
-    pub unsafe fn set_shadow_stack_compliant_lazy_deopt(this: *mut Self) {
-        Self::SetFlag(this, Self::kShadowStackCompliantLazyDeopt);
-    }
-
-    #[inline]
-    pub unsafe fn set_source_positions(this: *mut Self) { Self::SetFlag(this, Self::kSourcePositions); }
-
-    #[inline]
-    pub unsafe fn set_splitting(this: *mut Self) { Self::SetFlag(this, Self::kSplitting); }
-
-    #[inline]
-    pub unsafe fn set_switch_jump_table(this: *mut Self) { Self::SetFlag(this, Self::kSwitchJumpTable); }
-
-    #[inline]
-    pub unsafe fn set_trace_heap_broker(this: *mut Self) { Self::SetFlag(this, Self::kTraceHeapBroker); }
-
-    #[inline]
-    pub unsafe fn set_trace_turbo_allocation(this: *mut Self) { Self::SetFlag(this, Self::kTraceTurboAllocation); }
-
-    #[inline]
-    pub unsafe fn set_trace_turbo_graph(this: *mut Self) { Self::SetFlag(this, Self::kTraceTurboGraph); }
-
-    #[inline]
-    pub unsafe fn set_trace_turbo_json(this: *mut Self) { Self::SetFlag(this, Self::kTraceTurboJson); }
-
-    #[inline]
-    pub unsafe fn set_trace_turbo_scheduled(this: *mut Self) { Self::SetFlag(this, Self::kTraceTurboScheduled); }
-
-    #[inline]
-    pub unsafe fn set_turboshaft_trace_reduction(this: *mut Self) {
-        Self::SetFlag(this, Self::kTurboshaftTraceReduction);
-    }
-
-    /// For testing.
-    #[inline]
-    pub unsafe fn internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
-        this: *mut Self,
-        zone: *mut Zone,
-        isolate: *mut Isolate,
-        shared: Handle<SharedFunctionInfo>,
-        closure: Handle<JSFunction>,
-        code_kind: CodeKind,
-    ) {
-        Self::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__74ac4(
-            this,
-            zone,
-            isolate,
-            shared,
-            closure,
-            code_kind,
-            BytecodeOffset::None_(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*this).zone_ }
-
-    #[inline]
-    pub unsafe fn reset_zone(this: *mut Self) { (*this).zone_ = std::ptr::null_mut::<Zone>(); }
-
-    #[inline]
-    pub unsafe fn is_osr(this: *const Self) -> bool { !(*this).osr_offset_.IsNone() }
-
-    #[inline]
-    pub unsafe fn shared_info(this: *const Self) -> Handle<SharedFunctionInfo> { (*this).shared_info_ }
-
-    #[inline]
-    pub unsafe fn has_shared_info(this: *const Self) -> bool { !Self::shared_info(this).base.is_null() }
-
-    #[inline]
-    pub unsafe fn bytecode_array(this: *const Self) -> Handle<BytecodeArray> { (*this).bytecode_array_ }
-
-    #[inline]
-    pub unsafe fn has_bytecode_array(this: *const Self) -> bool { !(*this).bytecode_array_.base.is_null() }
-
-    #[inline]
-    pub unsafe fn closure(this: *const Self) -> Handle<JSFunction> { (*this).closure_ }
-
-    #[inline]
-    pub unsafe fn code(this: *const Self) -> Handle<Code> { (*this).code_ }
-
-    #[inline]
-    pub unsafe fn code_kind(this: *const Self) -> CodeKind { (*this).code_kind_ }
-
-    #[inline]
-    pub unsafe fn builtin(this: *const Self) -> Builtin { (*this).builtin_ }
-
-    #[inline]
-    pub unsafe fn set_builtin(this: *mut Self, builtin: Builtin) { (*this).builtin_ = builtin; }
-
-    #[inline]
-    pub unsafe fn osr_offset(this: *const Self) -> BytecodeOffset { (*this).osr_offset_ }
-
-    #[inline]
-    pub unsafe fn SetNodeObserver(this: *mut Self, observer: *mut NodeObserver) { (*this).node_observer_ = observer; }
-
-    #[inline]
-    pub unsafe fn node_observer(this: *const Self) -> *mut NodeObserver { (*this).node_observer_ }
-
-    /// Accessors for the different compilation modes.
-    #[inline]
-    pub unsafe fn IsOptimizing(this: *const Self) -> bool { CodeKindIsOptimizedJSFunction(Self::code_kind(this)) }
-
-    #[inline]
-    pub unsafe fn IsWasm(this: *const Self) -> bool { Self::code_kind(this) == code_kind::WASM_FUNCTION }
-
-    #[inline]
-    pub unsafe fn IsWasmBuiltin(this: *const Self) -> bool {
-        Self::code_kind(this) == code_kind::WASM_TO_JS_FUNCTION
-            || Self::code_kind(this) == code_kind::WASM_TO_CAPI_FUNCTION
-            || Self::code_kind(this) == code_kind::JS_TO_WASM_FUNCTION
-            || Self::code_kind(this) == code_kind::WASM_STACK_ENTRY
-            || (Self::code_kind(this) == code_kind::BUILTIN
-                && (Self::builtin(this) == builtin::JSToWasmWrapper
-                    || Self::builtin(this) == builtin::JSToWasmHandleReturns
-                    || Self::builtin(this) == builtin::WasmToJsWrapperCSA
-                    || BuiltinLookup::IsWasmBuiltinId(Self::builtin(this))))
-    }
-
-    #[inline]
-    pub unsafe fn set_persistent_handles(this: *mut Self, mut persistent_handles: unique_ptr_PersistentHandles) {
-        let _persistent_handles = rt::guard(&raw mut persistent_handles);
-        unique_ptr_PersistentHandles::op_assign_unique_ptr_PersistentHandles_ref(
-            &raw mut (*this).ph_,
-            &raw mut persistent_handles,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle<T: Copy>(
-        this: *mut Self,
-        object: internal_Tagged_c3d49<T>,
-        isolate: *mut Isolate,
-    ) -> Handle<T> {
-        let find_result = internal_IdentityMap_77165::<*mut usize>::FindOrInsert(
-            (*this).canonical_handles_.op_arrow(),
-            Tagged_Object::new_TaggedImpl_1_usize(object.base.base),
-        );
-        if !find_result.already_exists {
-            *find_result.entry = Handle::<T>::internal_new_T_Isolate_ptr_8d6f3(object, isolate).base.location();
-        }
-        Handle::<T>::new_usize_ptr(*find_result.entry)
-    }
-
-    #[inline]
-    pub unsafe fn bailout_reason(this: *const Self) -> BailoutReason { (*this).bailout_reason_ }
-
-    #[inline]
-    pub unsafe fn optimization_id(this: *const Self) -> i32 { (*this).optimization_id_ }
-
-    #[inline]
-    pub unsafe fn inlined_bytecode_size(this: *const Self) -> u32 { (*this).inlined_bytecode_size_ }
-
-    #[inline]
-    pub unsafe fn set_inlined_bytecode_size(this: *mut Self, size: u32) { (*this).inlined_bytecode_size_ = size; }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptimizedCompilationInfo_InlinedFunctionHolder {
-    pub shared_info: Handle<SharedFunctionInfo>,
-    /// Explicit to prevent flushing.
-    pub bytecode_array: Handle<BytecodeArray>,
-    pub position: InliningPosition,
-}
-
-impl OptimizedCompilationInfo_InlinedFunctionHolder {
-    #[inline]
-    pub unsafe fn RegisterInlinedFunctionId(this: *mut Self, inlined_function_id: usize) {
-        (*this).position.inlined_function_id = inlined_function_id as i32;
-    }
-}
-
-impl OptimizedCompilationInfo {
-    #[inline]
-    pub unsafe fn inlined_functions(this: *mut Self) -> *mut vector_InlinedFunctionHolder {
-        &raw mut (*this).inlined_functions_
-    }
-
-    #[inline]
-    pub unsafe fn trace_turbo_filename(this: *const Self) -> *const i8 { (*this).trace_turbo_filename_.get() }
-
-    #[inline]
-    pub unsafe fn set_trace_turbo_filename(this: *mut Self, mut filename: unique_ptr_i8_array) {
-        let _filename = rt::guard(&raw mut filename);
-        unique_ptr_i8_array::__Cr_op_assign_T_2ad63(&raw mut (*this).trace_turbo_filename_, &raw mut filename);
-    }
-
-    #[inline]
-    pub unsafe fn set_debug_name(this: *mut Self, name: *mut basic_string<i8>) {
-        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).debug_name_, name);
-    }
-
-    #[inline]
-    pub unsafe fn debug_name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).debug_name_ }
-
-    #[inline]
-    pub unsafe fn tick_counter(this: *mut Self) -> *mut TickCounter { &raw mut (*this).tick_counter_ }
-
-    #[inline]
-    pub unsafe fn was_cancelled(this: *const Self) -> bool {
-        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).was_cancelled_.base,
-            memory_order_relaxed,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn profiler_data(this: *const Self) -> *mut BasicBlockProfilerData { (*this).profiler_data_ }
-
-    #[inline]
-    pub unsafe fn set_profiler_data(this: *mut Self, profiler_data: *mut BasicBlockProfilerData) {
-        (*this).profiler_data_ = profiler_data;
-    }
-
-    #[inline]
-    pub unsafe fn DetachPersistentHandles(this: *mut Self) -> unique_ptr_PersistentHandles {
-        unique_ptr_PersistentHandles::new(&raw mut (*this).ph_)
-    }
-
-    #[inline]
-    pub unsafe fn DetachCanonicalHandles(this: *mut Self) -> unique_ptr_CanonicalHandlesMap {
-        unique_ptr_CanonicalHandlesMap::new(&raw mut (*this).canonical_handles_)
-    }
-
-    #[inline]
-    pub unsafe fn SetFlag(this: *mut Self, flag: OptimizedCompilationInfo_Flag) { (*this).flags_ |= flag; }
-
-    #[inline]
-    pub unsafe fn GetFlag(this: *const Self, flag: OptimizedCompilationInfo_Flag) -> bool {
-        ((*this).flags_ & flag) != 0
-    }
-
-    /// Storing the raw pointer to the CanonicalHandlesMap is generally not safe.
-    /// Use DetachCanonicalHandles() to transfer ownership instead.
-    /// We explicitly allow the JSHeapBroker to store the raw pointer as it is
-    /// guaranteed that the OptimizedCompilationInfo's lifetime exceeds the
-    /// lifetime of the broker.
-    #[inline]
-    pub unsafe fn canonical_handles(this: *mut Self) -> *mut internal_IdentityMap_77165<*mut usize> {
-        (*this).canonical_handles_.get()
-    }
-
-    pub const kNoOptimizationId: i32 = -1;
 }

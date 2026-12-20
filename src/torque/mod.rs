@@ -28,7 +28,6 @@ pub mod global_context;
 pub mod implementation_visitor;
 #[cfg(feature = "torque_base")]
 pub mod instance_type_generator;
-#[cfg(feature = "torque_base")]
 pub mod instructions;
 #[cfg(feature = "torque_base")]
 pub mod kythe_data;

@@ -4,68 +4,30 @@
 //
 // From src/base/vlq.h
 
-use crate::lib::__vector::vector::vector_JsType;
-use crate::src::base::vlq::{VLQConvertToUnsigned, kContinueBit, kContinueShift};
-
-/// Encodes an unsigned value using variable-length encoding and stores it using
-/// the passed process_byte function.
-#[inline]
-pub unsafe fn VLQEncodeUnsigned_Lambda(process_byte: *mut VLQEncode_allocator_u8_Lambda, mut value: u32) {
-    // Write as many bytes as necessary to encode the value, with 7 bits of data
-    // per byte (leaving space for one continuation bit).
-    'write_one_byte: {
-        if value < (1i32 << kContinueShift) as u32 {
-            break 'write_one_byte;
-        }
-        'write_two_bytes: {
-            if value < (1i32 << (2 * kContinueShift)) as u32 {
-                break 'write_two_bytes;
-            }
-            'write_three_bytes: {
-                if value < (1i32 << (3 * kContinueShift)) as u32 {
-                    break 'write_three_bytes;
-                }
-                'write_four_bytes: {
-                    if value < (1i32 << (4 * kContinueShift)) as u32 {
-                        break 'write_four_bytes;
-                    }
-                    VLQEncode_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                    value >>= kContinueShift;
-                }
-                VLQEncode_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-                value >>= kContinueShift;
-            }
-            VLQEncode_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-            value >>= kContinueShift;
-        }
-        VLQEncode_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
-        value >>= kContinueShift;
-    }
-    // The last value written doesn't need a continuation bit.
-    VLQEncode_allocator_u8_Lambda::call(process_byte, value as u8);
-}
+use crate::lib::vector::VectorWasmType;
+use crate::src::base::vlq::{vlq_convert_to_unsigned, vlq_encode_unsigned};
 
 /// Encodes value using variable-length encoding and stores it using the passed
 /// process_byte function.
 #[inline]
-pub unsafe fn VLQEncode_Lambda(process_byte: *mut VLQEncode_allocator_u8_Lambda, value: i32) {
-    let bits = VLQConvertToUnsigned(value);
-    VLQEncodeUnsigned_Lambda(process_byte, bits);
+pub unsafe fn vlq_encode(process_byte: *mut VLQEncodeClosure, value: i32) {
+    let bits = vlq_convert_to_unsigned(value);
+    vlq_encode_unsigned::<VLQEncodeClosure>(process_byte, bits);
 }
 
-/// Wrapper of VLQEncode for std::vector backed storage containers.
+/// Wrapper of vlq_encode for std::vector backed storage containers.
 #[inline]
-pub unsafe fn VLQEncode_allocator_u8(data: *mut vector_JsType, value: i32) {
-    VLQEncode_Lambda(&mut VLQEncode_allocator_u8_Lambda { data }, value);
+pub unsafe fn vlq_encode_u8(data: *mut VectorWasmType, value: i32) {
+    vlq_encode(&mut VLQEncodeClosure { data }, value);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VLQEncode_allocator_u8_Lambda {
-    pub data: *mut vector_JsType,
+pub struct VLQEncodeClosure {
+    pub data: *mut VectorWasmType,
 }
 
-impl VLQEncode_allocator_u8_Lambda {
+impl VLQEncodeClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, value: u8) { vector_JsType::__Cr_push_back_T_6a5d9((*this).data, value); }
+    pub unsafe fn call(this: *const Self, value: u8) { VectorWasmType::push_back_3((*this).data, value); }
 }

@@ -4,17 +4,17 @@
 //
 // From src/base/platform/platform.h
 
-use crate::lib::__compare::ordering::strong_ordering;
-use crate::src::base::platform::platform::Stack_StackSlot;
+use crate::lib::compare::strong_ordering;
+use crate::src::base::platform::platform::StackSlot;
 
 #[inline]
-pub unsafe fn op_cmp_void_ptr(slot: Stack_StackSlot, other: *mut rt::c_void) -> strong_ordering {
-    let r_1 = Stack_StackSlot::new(other).value;
-    if slot.value < r_1 {
-        strong_ordering::less
-    } else if slot.value > r_1 {
-        strong_ordering::greater
+pub unsafe fn cmp(slot: StackSlot, other: *mut rt::c_void) -> strong_ordering {
+    let r = StackSlot::new(other).value;
+    if slot.value < r {
+        strong_ordering::LESS
+    } else if slot.value > r {
+        strong_ordering::GREATER
     } else {
-        strong_ordering::equal
+        strong_ordering::EQUAL
     }
 }

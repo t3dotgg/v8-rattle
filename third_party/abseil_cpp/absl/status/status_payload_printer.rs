@@ -14,41 +14,36 @@
 //
 // From third_party/abseil-cpp/absl/status/status_payload_printer.cc
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_fn_0_cc2b2, __Cr_atomic_fn_1879e};
-use crate::lib::__atomic::support::__Cr___cxx_atomic_impl_fn_634f4;
-use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_fn_5cd89;
-use crate::lib::__optional::optional::optional_string;
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::absl::base::internal::atomic_hook::AtomicHook_2;
+use crate::lib::absl::strings::cord::Cord;
+use crate::lib::atomic::{AtomicBaseFn, AtomicFn, CxxAtomicBaseImplFn, CxxAtomicImplFn};
+use crate::lib::optional::OptionalStringBasicString;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::base::internal::atomic_hook::base_internal_AtomicHook_fn_7630f;
-use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
 
-pub static storage: rt::Global<base_internal_AtomicHook_fn_7630f> =
-    rt::Global::new(base_internal_AtomicHook_fn_7630f {
-        hook_: __Cr_atomic_fn_1879e {
-            base: __Cr___atomic_base_fn_0_cc2b2 {
-                __a_: __Cr___cxx_atomic_impl_fn_634f4 {
-                    base: __Cr___cxx_atomic_base_impl_fn_5cd89 {
-                        __a_value: Some(base_internal_AtomicHook_fn_7630f::DummyFunction),
-                    },
-                    _of: std::marker::PhantomData,
-                },
+pub static STORAGE: rt::Global<AtomicHook_2> = rt::Global::new(AtomicHook_2 {
+    hook: AtomicFn {
+        base: AtomicBaseFn {
+            __a: CxxAtomicImplFn {
+                base: CxxAtomicBaseImplFn { __a_value: Some(AtomicHook_2::dummy_function) },
                 _of: std::marker::PhantomData,
             },
+            _of: std::marker::PhantomData,
         },
-        default_fn_: Some(base_internal_AtomicHook_fn_7630f::DummyFunction),
-    });
+    },
+    default_fn: Some(AtomicHook_2::dummy_function),
+});
 
 /// Sets the global payload printer. Only one printer should be set per process.
 /// If multiple printers are set, it's undefined which one will be used.
-pub unsafe fn SetStatusPayloadPrinter(
-    printer: Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)>,
+pub unsafe fn set_status_payload_printer(
+    printer: Option<unsafe fn(*mut OptionalStringBasicString, basic_string_view<i8, CharTraitsI8>, *const Cord)>,
 ) {
-    base_internal_AtomicHook_fn_7630f::Store(storage.p(), printer);
+    AtomicHook_2::store(STORAGE.p(), printer);
 }
 
 /// Returns the global payload printer if previously set, otherwise `nullptr`.
-pub unsafe fn GetStatusPayloadPrinter()
--> Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)> {
-    base_internal_AtomicHook_fn_7630f::Load(storage.p())
+pub unsafe fn get_status_payload_printer()
+-> Option<unsafe fn(*mut OptionalStringBasicString, basic_string_view<i8, CharTraitsI8>, *const Cord)> {
+    AtomicHook_2::load(STORAGE.p())
 }

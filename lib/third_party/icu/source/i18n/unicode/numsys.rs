@@ -24,7 +24,7 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 /// *
 /// Size of a numbering system name.
 /// @internal
-pub const kInternalNumSysNameCapacity: usize = 8;
+pub const INTERNAL_NUM_SYS_NAME_CAPACITY: usize = 8;
 
 // *
 // Defines numbering systems. A numbering system describes the scheme by which
@@ -48,14 +48,14 @@ pub struct NumberingSystem {
     pub desc: UnicodeString,
     pub radix: i32,
     pub algorithmic: i8,
-    pub name: [i8; kInternalNumSysNameCapacity + 1],
+    pub name: [i8; INTERNAL_NUM_SYS_NAME_CAPACITY + 1],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NumberingSystem_vtable {
+pub struct NumberingSystemVtable {
     pub destroy: unsafe extern "C" fn(*mut NumberingSystem),
     pub delete: unsafe extern "C" fn(*mut NumberingSystem),
-    pub getDynamicClassID: unsafe extern "C" fn(*const NumberingSystem) -> *mut rt::c_void,
-    pub getDescription: unsafe extern "C" fn(*mut UnicodeString, *const NumberingSystem),
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const NumberingSystem) -> *mut rt::c_void,
+    pub get_description: unsafe extern "C" fn(*mut UnicodeString, *const NumberingSystem),
 }

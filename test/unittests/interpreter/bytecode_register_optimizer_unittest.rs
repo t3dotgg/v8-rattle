@@ -4,103 +4,50 @@
 //
 // From test/unittests/interpreter/bytecode-register-optimizer-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_99a6_599a6, make_unique_T_712, unique_ptr_4615, unique_ptr_6c40, unique_ptr_7ed4, unique_ptr_a738,
-    unique_ptr_ce7c, unique_ptr_d406, unique_ptr_d96c,
+use crate::lib::memory::{
+    UniquePtrBytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest,
+    UniquePtrBytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest,
+    UniquePtrBytecodeRegisterOptimizerTestReleasedRegisterUsedTest,
+    UniquePtrBytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest,
+    UniquePtrBytecodeRegisterOptimizerTestStoresToLocalsImmediateTest,
+    UniquePtrBytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest,
+    UniquePtrBytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest,
+    UniquePtrBytecodeRegisterOptimizerTestTemporaryNotEmittedTest, allocator, make_unique,
 };
-use crate::lib::__vector::vector::vector_RegisterTransfer;
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_3247d, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::copies::base::logging::CmpEQImpl_usize_u32;
+use crate::lib::vector::VectorRegisterTransfer;
+use crate::src::base::logging::{check_eq, v8_fatal};
+use crate::src::copies::base::logging::{cmp_eq_impl_bytecode, cmp_eq_impl_u32};
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::interpreter::bytecode_register_allocator::BytecodeRegisterAllocator;
 use crate::src::interpreter::bytecode_register_optimizer::{
-    BytecodeRegisterOptimizer, BytecodeRegisterOptimizer_BytecodeWriter,
+    BytecodeRegisterOptimizer, BytecodeRegisterOptimizerBytecodeWriter,
 };
-use crate::src::interpreter::bytecodes::{Bytecode, bytecode};
+use crate::src::interpreter::bytecodes::Bytecode;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeRegisterOptimizerTest;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_bytecode_register_optimizer_test;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin, WithZoneMixin_vtable};
+use crate::test_::unittests::test_utils::{WithZoneMixinTestWithIsolate, WithZoneMixinVtableTestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestInfo};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeRegisterOptimizerTest {
-    pub base_BytecodeWriter: BytecodeRegisterOptimizer_BytecodeWriter,
-    pub base_TestWithIsolateAndZone: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-    pub register_allocator_: *mut BytecodeRegisterAllocator,
-    pub register_optimizer_: *mut BytecodeRegisterOptimizer,
-    pub output_: vector_RegisterTransfer,
+    pub base_bytecode_writer: BytecodeRegisterOptimizerBytecodeWriter,
+    pub base_with_zone_mixin: WithZoneMixinTestWithIsolate,
+    pub register_allocator: *mut BytecodeRegisterAllocator,
+    pub register_optimizer: *mut BytecodeRegisterOptimizer,
+    pub output: VectorRegisterTransfer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_vtable {
-    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTest),
-    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTest),
-    pub EmitLdar: unsafe fn(*mut BytecodeRegisterOptimizerTest, u32),
-    pub EmitStar: unsafe fn(*mut BytecodeRegisterOptimizerTest, u32),
-    pub EmitMov: unsafe fn(*mut BytecodeRegisterOptimizerTest, u32, u32),
-}
-
-pub static BytecodeRegisterOptimizerTest_VTABLE: rt::Const<(
-    rt::VTable<BytecodeRegisterOptimizerTest_vtable>,
-    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: BytecodeRegisterOptimizerTest_vtable {
-            destroy: BytecodeRegisterOptimizerTest::dtor,
-            delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            EmitLdar: |p0, p1| unsafe { BytecodeRegisterOptimizerTest::EmitLdar(p0, rt::same_bytes(p1)) },
-            EmitStar: |p0, p1| unsafe { BytecodeRegisterOptimizerTest::EmitStar(p0, rt::same_bytes(p1)) },
-            EmitMov: |p0, p1, p2| unsafe {
-                BytecodeRegisterOptimizerTest::EmitMov(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-        },
-    },
-    rt::VTable {
-        offset_to_top: -(offset_of!(BytecodeRegisterOptimizerTest, base_TestWithIsolateAndZone) as isize),
-        type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
-            destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest::dtor(
-                    (p0 as *mut u8).sub(offset_of!(BytecodeRegisterOptimizerTest, base_TestWithIsolateAndZone))
-                        as *mut BytecodeRegisterOptimizerTest,
-                )
-            },
-            delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest::dtor(
-                    (p0 as *mut u8).sub(offset_of!(BytecodeRegisterOptimizerTest, base_TestWithIsolateAndZone))
-                        as *mut BytecodeRegisterOptimizerTest,
-                );
-                rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(BytecodeRegisterOptimizerTest, base_TestWithIsolateAndZone))
-                        as *mut rt::c_void,
-                );
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },
-));
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_RegisterTransfer {
+pub struct RegisterTransfer {
     pub bytecode: Bytecode,
     pub input: Register,
     pub output: Register,
@@ -108,273 +55,225 @@ pub struct BytecodeRegisterOptimizerTest_RegisterTransfer {
 
 impl BytecodeRegisterOptimizerTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        *(this as *mut BytecodeRegisterOptimizer_BytecodeWriter) = BytecodeRegisterOptimizer_BytecodeWriter::new();
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
-            &raw mut (*this).base_TestWithIsolateAndZone,
-        );
-        (*this).base_BytecodeWriter.vptr =
-            &raw const BytecodeRegisterOptimizerTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
-            &raw const BytecodeRegisterOptimizerTest_VTABLE.0.1.slots as *const rt::Table;
-        (*this).output_ = vector_RegisterTransfer::new();
+    pub unsafe fn construct(this: *mut Self) {
+        *(this as *mut BytecodeRegisterOptimizerBytecodeWriter) = BytecodeRegisterOptimizerBytecodeWriter::new();
+        WithZoneMixinTestWithIsolate::construct(&raw mut (*this).base_with_zone_mixin);
+        (*this).base_bytecode_writer.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_with_zone_mixin.base.base.base.base.base.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_VTABLE.0.1.slots as *const rt::Table;
+        (*this).output = VectorRegisterTransfer::new();
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base_BytecodeWriter.vptr =
-            &raw const BytecodeRegisterOptimizerTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
-            &raw const BytecodeRegisterOptimizerTest_VTABLE.0.1.slots as *const rt::Table;
-        if !(*this).register_allocator_.is_null() {
-            rt::operator_delete((*this).register_allocator_ as *mut rt::c_void);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base_bytecode_writer.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_with_zone_mixin.base.base.base.base.base.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_VTABLE.0.1.slots as *const rt::Table;
+        if !(*this).register_allocator.is_null() {
+            rt::operator_delete((*this).register_allocator as *mut rt::c_void);
         }
-        vector_RegisterTransfer::__Cr_dtor_6810b(&raw mut (*this).output_);
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
-            &raw mut (*this).base_TestWithIsolateAndZone,
-        );
-        BytecodeRegisterOptimizer_BytecodeWriter::dtor(this as *mut BytecodeRegisterOptimizer_BytecodeWriter);
+        VectorRegisterTransfer::destroy(&raw mut (*this).output);
+        WithZoneMixinTestWithIsolate::destroy(&raw mut (*this).base_with_zone_mixin);
+        BytecodeRegisterOptimizerBytecodeWriter::destroy(this as *mut BytecodeRegisterOptimizerBytecodeWriter);
     }
 
     #[inline]
-    pub unsafe fn Initialize(this: *mut Self, number_of_parameters: i32, number_of_locals: i32) {
-        (*this).register_allocator_ = rt::new_at(
+    pub unsafe fn initialize(this: *mut Self, number_of_parameters: i32, number_of_locals: i32) {
+        (*this).register_allocator = rt::new_at(
             rt::operator_new(size_of::<BytecodeRegisterAllocator>()) as *mut BytecodeRegisterAllocator,
             BytecodeRegisterAllocator::new(number_of_locals),
         );
-        (*this).register_optimizer_ = Zone::New_BytecodeRegisterOptimizer(
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                &raw mut (*this).base_TestWithIsolateAndZone,
-            ),
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                &raw mut (*this).base_TestWithIsolateAndZone,
-            ),
-            (*this).register_allocator_,
+        (*this).register_optimizer = Zone::make_bytecode_register_optimizer(
+            WithZoneMixinTestWithIsolate::zone(&raw mut (*this).base_with_zone_mixin),
+            WithZoneMixinTestWithIsolate::zone(&raw mut (*this).base_with_zone_mixin),
+            (*this).register_allocator,
             number_of_locals,
             number_of_parameters,
-            this as *mut BytecodeRegisterOptimizer_BytecodeWriter,
+            this as *mut BytecodeRegisterOptimizerBytecodeWriter,
         );
     }
 
     #[inline]
-    pub unsafe fn EmitLdar(this: *mut Self, input: Register) {
-        vector_RegisterTransfer::__Cr_push_back_T_780bf(
-            &raw mut (*this).output_,
-            BytecodeRegisterOptimizerTest_RegisterTransfer {
-                bytecode: bytecode::kLdar,
-                input,
-                output: Register::new(Register::kInvalidIndex),
-            },
+    pub unsafe fn emit_ldar(this: *mut Self, input: Register) {
+        VectorRegisterTransfer::push_back_move_move(
+            &raw mut (*this).output,
+            RegisterTransfer { bytecode: Bytecode::Ldar, input, output: Register::new(Register::INVALID_INDEX) },
         );
     }
 
     #[inline]
-    pub unsafe fn EmitStar(this: *mut Self, output: Register) {
-        vector_RegisterTransfer::__Cr_push_back_T_780bf(
-            &raw mut (*this).output_,
-            BytecodeRegisterOptimizerTest_RegisterTransfer {
-                bytecode: bytecode::kStar,
-                input: Register::new(Register::kInvalidIndex),
-                output,
-            },
+    pub unsafe fn emit_star(this: *mut Self, output: Register) {
+        VectorRegisterTransfer::push_back_move_move(
+            &raw mut (*this).output,
+            RegisterTransfer { bytecode: Bytecode::Star, input: Register::new(Register::INVALID_INDEX), output },
         );
     }
 
     #[inline]
-    pub unsafe fn EmitMov(this: *mut Self, input: Register, output: Register) {
-        vector_RegisterTransfer::__Cr_push_back_T_780bf(
-            &raw mut (*this).output_,
-            BytecodeRegisterOptimizerTest_RegisterTransfer { bytecode: bytecode::kMov, input, output },
+    pub unsafe fn emit_mov(this: *mut Self, input: Register, output: Register) {
+        VectorRegisterTransfer::push_back_move_move(
+            &raw mut (*this).output,
+            RegisterTransfer { bytecode: Bytecode::Mov, input, output },
         );
     }
 
     #[inline]
-    pub unsafe fn allocator(this: *mut Self) -> *mut BytecodeRegisterAllocator { (*this).register_allocator_ }
+    pub unsafe fn allocator(this: *mut Self) -> *mut BytecodeRegisterAllocator { (*this).register_allocator }
 
     #[inline]
-    pub unsafe fn optimizer(this: *mut Self) -> *mut BytecodeRegisterOptimizer { (*this).register_optimizer_ }
+    pub unsafe fn optimizer(this: *mut Self) -> *mut BytecodeRegisterOptimizer { (*this).register_optimizer }
 
     #[inline]
-    pub unsafe fn NewTemporary(this: *mut Self) -> Register {
-        BytecodeRegisterAllocator::NewRegister(Self::allocator(this))
+    pub unsafe fn new_temporary(this: *mut Self) -> Register {
+        BytecodeRegisterAllocator::new_register(Self::allocator(this))
     }
 
     #[inline]
-    pub unsafe fn ReleaseTemporaries(this: *mut Self, reg: Register) {
-        BytecodeRegisterAllocator::ReleaseRegisters(Self::allocator(this), reg.index());
+    pub unsafe fn release_temporaries(this: *mut Self, reg: Register) {
+        BytecodeRegisterAllocator::release_registers(Self::allocator(this), reg.index());
     }
 
     #[inline]
-    pub unsafe fn write_count(this: *const Self) -> usize { vector_RegisterTransfer::size(&raw const (*this).output_) }
+    pub unsafe fn write_count(this: *const Self) -> usize { VectorRegisterTransfer::size(&raw const (*this).output) }
 
     #[inline]
-    pub unsafe fn output(this: *mut Self) -> *const vector_RegisterTransfer { &raw const (*this).output_ }
+    pub unsafe fn output(this: *mut Self) -> *const VectorRegisterTransfer { &raw const (*this).output }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeRegisterOptimizerTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTest),
+    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTest),
+    pub emit_ldar: unsafe fn(*mut BytecodeRegisterOptimizerTest, u32),
+    pub emit_star: unsafe fn(*mut BytecodeRegisterOptimizerTest, u32),
+    pub emit_mov: unsafe fn(*mut BytecodeRegisterOptimizerTest, u32, u32),
+}
+
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeRegisterOptimizerTestVtable>,
+    rt::VTable<WithZoneMixinVtableTestWithIsolate>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: BytecodeRegisterOptimizerTestVtable {
+            destroy: BytecodeRegisterOptimizerTest::destroy,
+            delete: |p0| unsafe {
+                BytecodeRegisterOptimizerTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            emit_ldar: |p0, p1| unsafe { BytecodeRegisterOptimizerTest::emit_ldar(p0, rt::same_bytes(p1)) },
+            emit_star: |p0, p1| unsafe { BytecodeRegisterOptimizerTest::emit_star(p0, rt::same_bytes(p1)) },
+            emit_mov: |p0, p1, p2| unsafe {
+                BytecodeRegisterOptimizerTest::emit_mov(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            },
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(BytecodeRegisterOptimizerTest, base_with_zone_mixin) as isize),
+        type_info: std::ptr::null(),
+        slots: WithZoneMixinVtableTestWithIsolate {
+            destroy: |p0| unsafe {
+                BytecodeRegisterOptimizerTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeRegisterOptimizerTest, base_with_zone_mixin))
+                        as *mut BytecodeRegisterOptimizerTest,
+                )
+            },
+            delete: |p0| unsafe {
+                BytecodeRegisterOptimizerTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeRegisterOptimizerTest, base_with_zone_mixin))
+                        as *mut BytecodeRegisterOptimizerTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(BytecodeRegisterOptimizerTest, base_with_zone_mixin))
+                        as *mut rt::c_void,
+                );
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },
+));
 
 // Sanity tests.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test {
+pub struct BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest {
     pub base: BytecodeRegisterOptimizerTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test),
-    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test),
-    pub EmitLdar: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test, u32),
-    pub EmitStar: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test, u32),
-    pub EmitMov: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test, u32, u32),
-    pub TestBody: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test),
-}
-
-pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_vtable>,
-    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_vtable {
-            destroy: BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::dtor,
-            delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            EmitLdar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitLdar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
-            },
-            EmitStar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitStar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
-            },
-            EmitMov: |p0, p1, p2| unsafe {
-                BytecodeRegisterOptimizerTest::EmitMov(
-                    p0 as *mut BytecodeRegisterOptimizerTest,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
-            },
-            TestBody: BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::TestBody,
-        },
-    },
-    rt::VTable {
-        offset_to_top: -(offset_of!(
-            BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
-            base.base_TestWithIsolateAndZone
-        ) as isize),
-        type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
-            destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
-                    base.base_TestWithIsolateAndZone
-                ))
-                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test)
-            },
-            delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
-                    base.base_TestWithIsolateAndZone
-                ))
-                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
-                    base.base_TestWithIsolateAndZone
-                )) as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::TestBody((p0 as *mut u8).sub(
-                    offset_of!(
-                        BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
-                        base.base_TestWithIsolateAndZone
-                    ),
-                )
-                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test)
-            },
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },
-));
-
-impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::ctor(this as *mut BytecodeRegisterOptimizerTest);
-        (*this).base.base_BytecodeWriter.vptr =
-            &raw const BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).base.base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
-            &raw const BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_VTABLE.0.1.slots
-                as *const rt::Table;
-        // Sanity tests.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::Initialize(this as *mut BytecodeRegisterOptimizerTest, 1, 1);
-        let temp = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        BytecodeRegisterOptimizer::DoStar(
+impl BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::initialize(this as *mut BytecodeRegisterOptimizerTest, 1, 1);
+        let temp = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        BytecodeRegisterOptimizer::do_star(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             temp,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizer::Flush(BytecodeRegisterOptimizerTest::optimizer(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
+        BytecodeRegisterOptimizer::flush(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             1,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 1u");
+        let _cmp = cmp_eq_impl_bytecode(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
             .bytecode,
-            bytecode::kStar,
+            Bytecode::Star,
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kStar");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"output()->at(0).bytecode == Bytecode::kStar");
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                0,
+                0
             ))
             .output
             .index(),
             temp.index(),
+            c"output()->at(0).output.index() == temp.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).output.index() == temp.index()");
     }
 }
 
-pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_test_info_() {
-    *BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_99a6_599a6);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"BytecodeRegisterOptimizerTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"TemporaryMaterializedForFlush".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -385,195 +284,197 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_register_optimizer_test(),
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 68,
             ),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 68,
             ),
-            __Cr_unique_ptr_99a6_599a6::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test>,
-                >(TestFactoryImpl::<
-                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test,
-                >::internal_new_51491());
+            UniquePtrBytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest>>(TestFactoryImplVtable::<BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest>::new_bytecode_register_optimizer_test_temporary_materialized_for_flush_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test {
+impl BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::dtor(this as *mut BytecodeRegisterOptimizerTest);
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::construct(this as *mut BytecodeRegisterOptimizerTest);
+        (*this).base.base_bytecode_writer.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_MATERIALIZED_FOR_FLUSH_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        (*this).base.base_with_zone_mixin.base.base.base.base.base.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_MATERIALIZED_FOR_FLUSH_TEST_VTABLE.0.1.slots
+                as *const rt::Table;
+        // Sanity tests.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::destroy(this as *mut BytecodeRegisterOptimizerTest);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test {
-    pub base: BytecodeRegisterOptimizerTest,
+pub struct BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest),
+    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest),
+    pub emit_ldar: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest, u32),
+    pub emit_star: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest, u32),
+    pub emit_mov: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest, u32, u32),
+    pub test_body: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test),
-    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test),
-    pub EmitLdar: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test, u32),
-    pub EmitStar: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test, u32),
-    pub EmitMov: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test, u32, u32),
-    pub TestBody: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test),
-}
-
-pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_vtable>,
-    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_MATERIALIZED_FOR_FLUSH_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTestVtable>,
+    rt::VTable<WithZoneMixinVtableTestWithIsolate>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_vtable {
-            destroy: BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::dtor,
+        slots: BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTestVtable {
+            destroy: BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest::destroy,
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::dtor(p0);
+                BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            EmitLdar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitLdar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_ldar: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_ldar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitStar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitStar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_star: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_star(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitMov: |p0, p1, p2| unsafe {
-                BytecodeRegisterOptimizerTest::EmitMov(
+            emit_mov: |p0, p1, p2| unsafe {
+                BytecodeRegisterOptimizerTest::emit_mov(
                     p0 as *mut BytecodeRegisterOptimizerTest,
                     rt::same_bytes(p1),
                     rt::same_bytes(p2),
                 )
             },
-            TestBody: BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::TestBody,
+            test_body: BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest::test_body,
         },
     },
     rt::VTable {
         offset_to_top: -(offset_of!(
-            BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
-            base.base_TestWithIsolateAndZone
+            BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest,
+            base.base_with_zone_mixin
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
+        slots: WithZoneMixinVtableTestWithIsolate {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
-                    base.base_TestWithIsolateAndZone
+                BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest::destroy((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest,
+                    base.base_with_zone_mixin
                 ))
-                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test)
+                    as *mut BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
-                    base.base_TestWithIsolateAndZone
-                ))
-                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test);
+                BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest,
+                        base.base_with_zone_mixin
+                    )) as *mut BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest,
+                );
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
-                    base.base_TestWithIsolateAndZone
+                    BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest,
+                    base.base_with_zone_mixin
                 )) as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::TestBody((p0 as *mut u8).sub(
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| unsafe {
+                BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest::test_body((p0 as *mut u8).sub(
                     offset_of!(
-                        BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
-                        base.base_TestWithIsolateAndZone
+                        BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest,
+                        base.base_with_zone_mixin
                     ),
                 )
-                    as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test)
+                    as *mut BytecodeRegisterOptimizerTestTemporaryMaterializedForFlushTest)
             },
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
 ));
 
-impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::ctor(this as *mut BytecodeRegisterOptimizerTest);
-        (*this).base.base_BytecodeWriter.vptr =
-            &raw const BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).base.base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
-            &raw const BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_VTABLE.0.1.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest {
+    pub base: BytecodeRegisterOptimizerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::Initialize(this as *mut BytecodeRegisterOptimizerTest, 1, 1);
-        let temp = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        BytecodeRegisterOptimizer::DoStar(
+impl BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::initialize(this as *mut BytecodeRegisterOptimizerTest, 1, 1);
+        let temp = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        BytecodeRegisterOptimizer::do_star(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             temp,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizer::PrepareForBytecode::<154, 0>(BytecodeRegisterOptimizerTest::optimizer(
-            this as *mut BytecodeRegisterOptimizerTest,
-        ));
-        let _cmp = CmpEQImpl_usize_u32(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
+        BytecodeRegisterOptimizer::prepare_for_bytecode::<{ Bytecode::Jump as u8 }, 0>(
+            BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
+        );
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             1,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 1u");
+        let _cmp = cmp_eq_impl_bytecode(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
             .bytecode,
-            bytecode::kStar,
+            Bytecode::Star,
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kStar");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"output()->at(0).bytecode == Bytecode::kStar");
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                0,
+                0
             ))
             .output
             .index(),
             temp.index(),
+            c"output()->at(0).output.index() == temp.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).output.index() == temp.index()");
     }
 }
 
-pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_MATERIALIZED_FOR_JUMP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_test_info_() {
-    *BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_register_optimizer_test_temporary_materialized_for_jump_test_test_info() {
+    *BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_MATERIALIZED_FOR_JUMP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d96c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"BytecodeRegisterOptimizerTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"TemporaryMaterializedForJump".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -584,200 +485,208 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_T
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_register_optimizer_test(),
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 79,
             ),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 79,
             ),
-            unique_ptr_d96c::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test>,
-                >(TestFactoryImpl::<
-                    BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test,
-                >::internal_new_00ddd());
+            UniquePtrBytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest>,
+                >(TestFactoryImplVtable::<
+                    BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest,
+                >::new_bytecode_register_optimizer_test_temporary_materialized_for_jump_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test {
+impl BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::dtor(this as *mut BytecodeRegisterOptimizerTest);
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::construct(this as *mut BytecodeRegisterOptimizerTest);
+        (*this).base.base_bytecode_writer.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_MATERIALIZED_FOR_JUMP_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        (*this).base.base_with_zone_mixin.base.base.base.base.base.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_MATERIALIZED_FOR_JUMP_TEST_VTABLE.0.1.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::destroy(this as *mut BytecodeRegisterOptimizerTest);
     }
 }
 
-// Basic Register Optimizations
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test {
-    pub base: BytecodeRegisterOptimizerTest,
+pub struct BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest),
+    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest),
+    pub emit_ldar: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest, u32),
+    pub emit_star: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest, u32),
+    pub emit_mov: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest, u32, u32),
+    pub test_body: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test),
-    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test),
-    pub EmitLdar: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test, u32),
-    pub EmitStar: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test, u32),
-    pub EmitMov: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test, u32, u32),
-    pub TestBody: unsafe fn(*mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test),
-}
-
-pub static BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_vtable>,
-    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_MATERIALIZED_FOR_JUMP_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTestVtable>,
+    rt::VTable<WithZoneMixinVtableTestWithIsolate>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_vtable {
-            destroy: BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::dtor,
+        slots: BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTestVtable {
+            destroy: BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest::destroy,
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::dtor(p0);
+                BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            EmitLdar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitLdar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_ldar: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_ldar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitStar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitStar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_star: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_star(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitMov: |p0, p1, p2| unsafe {
-                BytecodeRegisterOptimizerTest::EmitMov(
+            emit_mov: |p0, p1, p2| unsafe {
+                BytecodeRegisterOptimizerTest::emit_mov(
                     p0 as *mut BytecodeRegisterOptimizerTest,
                     rt::same_bytes(p1),
                     rt::same_bytes(p2),
                 )
             },
-            TestBody: BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::TestBody,
+            test_body: BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest::test_body,
         },
     },
     rt::VTable {
         offset_to_top: -(offset_of!(
-            BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test,
-            base.base_TestWithIsolateAndZone
+            BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest,
+            base.base_with_zone_mixin
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
+        slots: WithZoneMixinVtableTestWithIsolate {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test,
-                    base.base_TestWithIsolateAndZone
+                BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest::destroy((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest,
+                    base.base_with_zone_mixin
                 ))
-                    as *mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test)
+                    as *mut BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test,
-                    base.base_TestWithIsolateAndZone
+                BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest::destroy((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest,
+                    base.base_with_zone_mixin
                 ))
-                    as *mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test);
+                    as *mut BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest);
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test,
-                    base.base_TestWithIsolateAndZone
+                    BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest,
+                    base.base_with_zone_mixin
                 )) as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::TestBody((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test,
-                    base.base_TestWithIsolateAndZone
-                ))
-                    as *mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test)
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| unsafe {
+                BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest::test_body((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest,
+                        base.base_with_zone_mixin
+                    ),
+                )
+                    as *mut BytecodeRegisterOptimizerTestTemporaryMaterializedForJumpTest)
             },
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
 ));
 
-impl BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::ctor(this as *mut BytecodeRegisterOptimizerTest);
-        (*this).base.base_BytecodeWriter.vptr =
-            &raw const BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
-            &raw const BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_VTABLE.0.1.slots as *const rt::Table;
-        // Basic Register Optimizations
-    }
+// Basic Register Optimizations
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::Initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
-        let parameter = Register::FromParameterIndex(1);
-        BytecodeRegisterOptimizer::DoLdar(
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeRegisterOptimizerTestTemporaryNotEmittedTest {
+    pub base: BytecodeRegisterOptimizerTest,
+}
+
+impl BytecodeRegisterOptimizerTestTemporaryNotEmittedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
+        let parameter = Register::from_parameter_index(1);
+        BytecodeRegisterOptimizer::do_ldar(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             parameter,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        let temp = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        BytecodeRegisterOptimizer::DoStar(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
+        let temp = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        BytecodeRegisterOptimizer::do_star(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             temp,
         );
-        BytecodeRegisterOptimizerTest::ReleaseTemporaries(this as *mut BytecodeRegisterOptimizerTest, temp);
-        let _cmp = CmpEQImpl_usize_u32(
+        BytecodeRegisterOptimizerTest::release_temporaries(this as *mut BytecodeRegisterOptimizerTest, temp);
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizer::PrepareForBytecode::<187, 1>(BytecodeRegisterOptimizerTest::optimizer(
-            this as *mut BytecodeRegisterOptimizerTest,
-        ));
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
+        BytecodeRegisterOptimizer::prepare_for_bytecode::<{ Bytecode::Return as u8 }, 1>(
+            BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
+        );
+        let _cmp = cmp_eq_impl_bytecode(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
             .bytecode,
-            bytecode::kLdar,
+            Bytecode::Ldar,
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kLdar");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"output()->at(0).bytecode == Bytecode::kLdar");
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                0,
+                0
             ))
             .input
             .index(),
             parameter.index(),
+            c"output()->at(0).input.index() == parameter.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).input.index() == parameter.index()");
     }
 }
 
-pub static BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_NOT_EMITTED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_info_() {
-    *BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_register_optimizer_test_temporary_not_emitted_test_test_info() {
+    *BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_NOT_EMITTED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4615);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeRegisterOptimizerTestTemporaryNotEmittedTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"BytecodeRegisterOptimizerTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"TemporaryNotEmitted".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -788,243 +697,251 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_register_optimizer_test(),
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 93,
             ),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 93,
             ),
-            unique_ptr_4615::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test>>(TestFactoryImpl::<BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test>::internal_new_9533f7c2ba4e3dfb());
+            UniquePtrBytecodeRegisterOptimizerTestTemporaryNotEmittedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeRegisterOptimizerTestTemporaryNotEmittedTest>>(TestFactoryImplVtable::<BytecodeRegisterOptimizerTestTemporaryNotEmittedTest>::new_bytecode_register_optimizer_test_temporary_not_emitted_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test {
+impl BytecodeRegisterOptimizerTestTemporaryNotEmittedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::dtor(this as *mut BytecodeRegisterOptimizerTest);
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::construct(this as *mut BytecodeRegisterOptimizerTest);
+        (*this).base.base_bytecode_writer.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_NOT_EMITTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_with_zone_mixin.base.base.base.base.base.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_NOT_EMITTED_TEST_VTABLE.0.1.slots as *const rt::Table;
+        // Basic Register Optimizations
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::destroy(this as *mut BytecodeRegisterOptimizerTest);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test {
-    pub base: BytecodeRegisterOptimizerTest,
+pub struct BytecodeRegisterOptimizerTestTemporaryNotEmittedTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryNotEmittedTest),
+    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryNotEmittedTest),
+    pub emit_ldar: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryNotEmittedTest, u32),
+    pub emit_star: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryNotEmittedTest, u32),
+    pub emit_mov: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryNotEmittedTest, u32, u32),
+    pub test_body: unsafe fn(*mut BytecodeRegisterOptimizerTestTemporaryNotEmittedTest),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test),
-    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test),
-    pub EmitLdar: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test, u32),
-    pub EmitStar: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test, u32),
-    pub EmitMov: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test, u32, u32),
-    pub TestBody: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test),
-}
-
-pub static BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_vtable>,
-    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_TEMPORARY_NOT_EMITTED_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeRegisterOptimizerTestTemporaryNotEmittedTestVtable>,
+    rt::VTable<WithZoneMixinVtableTestWithIsolate>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_vtable {
-            destroy: BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::dtor,
+        slots: BytecodeRegisterOptimizerTestTemporaryNotEmittedTestVtable {
+            destroy: BytecodeRegisterOptimizerTestTemporaryNotEmittedTest::destroy,
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::dtor(p0);
+                BytecodeRegisterOptimizerTestTemporaryNotEmittedTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            EmitLdar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitLdar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_ldar: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_ldar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitStar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitStar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_star: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_star(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitMov: |p0, p1, p2| unsafe {
-                BytecodeRegisterOptimizerTest::EmitMov(
+            emit_mov: |p0, p1, p2| unsafe {
+                BytecodeRegisterOptimizerTest::emit_mov(
                     p0 as *mut BytecodeRegisterOptimizerTest,
                     rt::same_bytes(p1),
                     rt::same_bytes(p2),
                 )
             },
-            TestBody: BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::TestBody,
+            test_body: BytecodeRegisterOptimizerTestTemporaryNotEmittedTest::test_body,
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(
-            BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test,
-            base.base_TestWithIsolateAndZone
-        ) as isize),
+        offset_to_top: -(offset_of!(BytecodeRegisterOptimizerTestTemporaryNotEmittedTest, base.base_with_zone_mixin)
+            as isize),
         type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
+        slots: WithZoneMixinVtableTestWithIsolate {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test,
-                    base.base_TestWithIsolateAndZone
-                ))
-                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test)
+                BytecodeRegisterOptimizerTestTemporaryNotEmittedTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTestTemporaryNotEmittedTest,
+                        base.base_with_zone_mixin
+                    )) as *mut BytecodeRegisterOptimizerTestTemporaryNotEmittedTest,
+                )
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test,
-                    base.base_TestWithIsolateAndZone
-                ))
-                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test,
-                    base.base_TestWithIsolateAndZone
-                )) as *mut rt::c_void);
+                BytecodeRegisterOptimizerTestTemporaryNotEmittedTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTestTemporaryNotEmittedTest,
+                        base.base_with_zone_mixin
+                    )) as *mut BytecodeRegisterOptimizerTestTemporaryNotEmittedTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTestTemporaryNotEmittedTest,
+                        base.base_with_zone_mixin
+                    )) as *mut rt::c_void,
+                );
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::TestBody((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test,
-                    base.base_TestWithIsolateAndZone
-                ))
-                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test)
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| unsafe {
+                BytecodeRegisterOptimizerTestTemporaryNotEmittedTest::test_body(
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTestTemporaryNotEmittedTest,
+                        base.base_with_zone_mixin
+                    )) as *mut BytecodeRegisterOptimizerTestTemporaryNotEmittedTest,
+                )
             },
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
 ));
 
-impl BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::ctor(this as *mut BytecodeRegisterOptimizerTest);
-        (*this).base.base_BytecodeWriter.vptr =
-            &raw const BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
-            &raw const BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_VTABLE.0.1.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeRegisterOptimizerTestReleasedRegisterUsedTest {
+    pub base: BytecodeRegisterOptimizerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::Initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
-        BytecodeRegisterOptimizer::PrepareForBytecode::<13, 2>(BytecodeRegisterOptimizerTest::optimizer(
-            this as *mut BytecodeRegisterOptimizerTest,
-        ));
-        let temp0 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        let temp1 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        BytecodeRegisterOptimizer::DoStar(
+impl BytecodeRegisterOptimizerTestReleasedRegisterUsedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
+        BytecodeRegisterOptimizer::prepare_for_bytecode::<{ Bytecode::LdaSmi as u8 }, 2>(
+            BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
+        );
+        let temp0 = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        let temp1 = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        BytecodeRegisterOptimizer::do_star(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             temp1,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizer::PrepareForBytecode::<13, 2>(BytecodeRegisterOptimizerTest::optimizer(
-            this as *mut BytecodeRegisterOptimizerTest,
-        ));
-        let _cmp = CmpEQImpl_usize_u32(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
+        BytecodeRegisterOptimizer::prepare_for_bytecode::<{ Bytecode::LdaSmi as u8 }, 2>(
+            BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
+        );
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             1,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 1u");
+        let _cmp = cmp_eq_impl_bytecode(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
             .bytecode,
-            bytecode::kStar,
+            Bytecode::Star,
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kStar");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"output()->at(0).bytecode == Bytecode::kStar");
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                0,
+                0
             ))
             .output
             .index(),
             temp1.index(),
+            c"output()->at(0).output.index() == temp1.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).output.index() == temp1.index()");
-        BytecodeRegisterOptimizer::DoMov(
+        BytecodeRegisterOptimizer::do_mov(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             temp1,
             temp0,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             1,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        BytecodeRegisterOptimizerTest::ReleaseTemporaries(this as *mut BytecodeRegisterOptimizerTest, temp1);
-        let _cmp = CmpEQImpl_usize_u32(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 1u");
+        BytecodeRegisterOptimizerTest::release_temporaries(this as *mut BytecodeRegisterOptimizerTest, temp1);
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             1,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        BytecodeRegisterOptimizer::DoLdar(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 1u");
+        BytecodeRegisterOptimizer::do_ldar(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             temp0,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             1,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        BytecodeRegisterOptimizer::PrepareForBytecode::<187, 1>(BytecodeRegisterOptimizerTest::optimizer(
-            this as *mut BytecodeRegisterOptimizerTest,
-        ));
-        let _cmp = CmpEQImpl_usize_u32(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 1u");
+        BytecodeRegisterOptimizer::prepare_for_bytecode::<{ Bytecode::Return as u8 }, 1>(
+            BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
+        );
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             2,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 2u");
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 2u");
+        let _cmp = cmp_eq_impl_bytecode(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 1,
             ))
             .bytecode,
-            bytecode::kLdar,
+            Bytecode::Ldar,
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(1).bytecode == Bytecode::kLdar");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"output()->at(1).bytecode == Bytecode::kLdar");
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                1,
+                1
             ))
             .input
             .index(),
             temp1.index(),
+            c"output()->at(1).input.index() == temp1.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(1).input.index() == temp1.index()");
     }
 }
 
-pub static BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_RELEASED_REGISTER_USED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test_info_() {
-    *BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_register_optimizer_test_released_register_used_test_test_info() {
+    *BYTECODE_REGISTER_OPTIMIZER_TEST_RELEASED_REGISTER_USED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6c40);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeRegisterOptimizerTestReleasedRegisterUsedTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"BytecodeRegisterOptimizerTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"ReleasedRegisterUsed".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1035,205 +952,210 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_register_optimizer_test(),
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 109,
             ),
-            unique_ptr_6c40::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test>>(
-                    TestFactoryImpl::<BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test>::internal_new_7daf9(),
-                );
+            UniquePtrBytecodeRegisterOptimizerTestReleasedRegisterUsedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeRegisterOptimizerTestReleasedRegisterUsedTest>>(TestFactoryImplVtable::<BytecodeRegisterOptimizerTestReleasedRegisterUsedTest>::new_bytecode_register_optimizer_test_released_register_used_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test {
+impl BytecodeRegisterOptimizerTestReleasedRegisterUsedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::dtor(this as *mut BytecodeRegisterOptimizerTest);
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::construct(this as *mut BytecodeRegisterOptimizerTest);
+        (*this).base.base_bytecode_writer.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_RELEASED_REGISTER_USED_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        (*this).base.base_with_zone_mixin.base.base.base.base.base.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_RELEASED_REGISTER_USED_TEST_VTABLE.0.1.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::destroy(this as *mut BytecodeRegisterOptimizerTest);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test {
-    pub base: BytecodeRegisterOptimizerTest,
+pub struct BytecodeRegisterOptimizerTestReleasedRegisterUsedTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterUsedTest),
+    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterUsedTest),
+    pub emit_ldar: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterUsedTest, u32),
+    pub emit_star: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterUsedTest, u32),
+    pub emit_mov: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterUsedTest, u32, u32),
+    pub test_body: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterUsedTest),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test),
-    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test),
-    pub EmitLdar: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test, u32),
-    pub EmitStar: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test, u32),
-    pub EmitMov: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test, u32, u32),
-    pub TestBody: unsafe fn(*mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test),
-}
-
-pub static BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_vtable>,
-    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_RELEASED_REGISTER_USED_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeRegisterOptimizerTestReleasedRegisterUsedTestVtable>,
+    rt::VTable<WithZoneMixinVtableTestWithIsolate>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_vtable {
-            destroy: BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::dtor,
+        slots: BytecodeRegisterOptimizerTestReleasedRegisterUsedTestVtable {
+            destroy: BytecodeRegisterOptimizerTestReleasedRegisterUsedTest::destroy,
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::dtor(p0);
+                BytecodeRegisterOptimizerTestReleasedRegisterUsedTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            EmitLdar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitLdar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_ldar: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_ldar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitStar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitStar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_star: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_star(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitMov: |p0, p1, p2| unsafe {
-                BytecodeRegisterOptimizerTest::EmitMov(
+            emit_mov: |p0, p1, p2| unsafe {
+                BytecodeRegisterOptimizerTest::emit_mov(
                     p0 as *mut BytecodeRegisterOptimizerTest,
                     rt::same_bytes(p1),
                     rt::same_bytes(p2),
                 )
             },
-            TestBody: BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::TestBody,
+            test_body: BytecodeRegisterOptimizerTestReleasedRegisterUsedTest::test_body,
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(
-            BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
-            base.base_TestWithIsolateAndZone
-        ) as isize),
+        offset_to_top: -(offset_of!(BytecodeRegisterOptimizerTestReleasedRegisterUsedTest, base.base_with_zone_mixin)
+            as isize),
         type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
+        slots: WithZoneMixinVtableTestWithIsolate {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
-                    base.base_TestWithIsolateAndZone
-                ))
-                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test)
+                BytecodeRegisterOptimizerTestReleasedRegisterUsedTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTestReleasedRegisterUsedTest,
+                        base.base_with_zone_mixin
+                    )) as *mut BytecodeRegisterOptimizerTestReleasedRegisterUsedTest,
+                )
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
-                    base.base_TestWithIsolateAndZone
-                ))
-                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
-                    base.base_TestWithIsolateAndZone
-                )) as *mut rt::c_void);
+                BytecodeRegisterOptimizerTestReleasedRegisterUsedTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTestReleasedRegisterUsedTest,
+                        base.base_with_zone_mixin
+                    )) as *mut BytecodeRegisterOptimizerTestReleasedRegisterUsedTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTestReleasedRegisterUsedTest,
+                        base.base_with_zone_mixin
+                    )) as *mut rt::c_void,
+                );
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::TestBody((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
-                    base.base_TestWithIsolateAndZone
-                ))
-                    as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test)
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| unsafe {
+                BytecodeRegisterOptimizerTestReleasedRegisterUsedTest::test_body(
+                    (p0 as *mut u8).sub(offset_of!(
+                        BytecodeRegisterOptimizerTestReleasedRegisterUsedTest,
+                        base.base_with_zone_mixin
+                    )) as *mut BytecodeRegisterOptimizerTestReleasedRegisterUsedTest,
+                )
             },
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
 ));
 
-impl BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::ctor(this as *mut BytecodeRegisterOptimizerTest);
-        (*this).base.base_BytecodeWriter.vptr =
-            &raw const BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).base.base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
-            &raw const BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_VTABLE.0.1.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest {
+    pub base: BytecodeRegisterOptimizerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::Initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
-        BytecodeRegisterOptimizer::PrepareForBytecode::<13, 2>(BytecodeRegisterOptimizerTest::optimizer(
-            this as *mut BytecodeRegisterOptimizerTest,
-        ));
-        let temp0 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        let temp1 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        BytecodeRegisterOptimizer::DoStar(
+impl BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
+        BytecodeRegisterOptimizer::prepare_for_bytecode::<{ Bytecode::LdaSmi as u8 }, 2>(
+            BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
+        );
+        let temp0 = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        let temp1 = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        BytecodeRegisterOptimizer::do_star(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             temp0,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizer::DoStar(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
+        BytecodeRegisterOptimizer::do_star(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             temp1,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizerTest::ReleaseTemporaries(this as *mut BytecodeRegisterOptimizerTest, temp1);
-        BytecodeRegisterOptimizer::Flush(BytecodeRegisterOptimizerTest::optimizer(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
+        BytecodeRegisterOptimizerTest::release_temporaries(this as *mut BytecodeRegisterOptimizerTest, temp1);
+        BytecodeRegisterOptimizer::flush(BytecodeRegisterOptimizerTest::optimizer(
             this as *mut BytecodeRegisterOptimizerTest,
         ));
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             1,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 1u");
+        let _cmp = cmp_eq_impl_bytecode(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
             .bytecode,
-            bytecode::kStar,
+            Bytecode::Star,
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kStar");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"output()->at(0).bytecode == Bytecode::kStar");
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                0,
+                0
             ))
             .output
             .index(),
             temp0.index(),
+            c"output()->at(0).output.index() == temp0.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).output.index() == temp0.index()");
     }
 }
 
-pub static BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_RELEASED_REGISTER_NOT_FLUSHED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_test_info_() {
-    *BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_register_optimizer_test_released_register_not_flushed_test_test_info() {
+    *BYTECODE_REGISTER_OPTIMIZER_TEST_RELEASED_REGISTER_NOT_FLUSHED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ce7c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"BytecodeRegisterOptimizerTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"ReleasedRegisterNotFlushed".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1244,230 +1166,237 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Tes
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_register_optimizer_test(),
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 138,
             ),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 138,
             ),
-            unique_ptr_ce7c::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test>,
-                >(TestFactoryImpl::<
-                    BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test,
-                >::internal_new_88aea());
+            UniquePtrBytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest>,
+                >(TestFactoryImplVtable::<
+                    BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest,
+                >::new_bytecode_register_optimizer_test_released_register_not_flushed_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test {
+impl BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::dtor(this as *mut BytecodeRegisterOptimizerTest);
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::construct(this as *mut BytecodeRegisterOptimizerTest);
+        (*this).base.base_bytecode_writer.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_RELEASED_REGISTER_NOT_FLUSHED_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        (*this).base.base_with_zone_mixin.base.base.base.base.base.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_RELEASED_REGISTER_NOT_FLUSHED_TEST_VTABLE.0.1.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::destroy(this as *mut BytecodeRegisterOptimizerTest);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test {
-    pub base: BytecodeRegisterOptimizerTest,
+pub struct BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest),
+    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest),
+    pub emit_ldar: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest, u32),
+    pub emit_star: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest, u32),
+    pub emit_mov: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest, u32, u32),
+    pub test_body: unsafe fn(*mut BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test),
-    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test),
-    pub EmitLdar: unsafe fn(*mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test, u32),
-    pub EmitStar: unsafe fn(*mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test, u32),
-    pub EmitMov: unsafe fn(*mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test, u32, u32),
-    pub TestBody: unsafe fn(*mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test),
-}
-
-pub static BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_vtable>,
-    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_RELEASED_REGISTER_NOT_FLUSHED_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTestVtable>,
+    rt::VTable<WithZoneMixinVtableTestWithIsolate>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_vtable {
-            destroy: BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::dtor,
+        slots: BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTestVtable {
+            destroy: BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest::destroy,
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::dtor(p0);
+                BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            EmitLdar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitLdar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_ldar: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_ldar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitStar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitStar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_star: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_star(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitMov: |p0, p1, p2| unsafe {
-                BytecodeRegisterOptimizerTest::EmitMov(
+            emit_mov: |p0, p1, p2| unsafe {
+                BytecodeRegisterOptimizerTest::emit_mov(
                     p0 as *mut BytecodeRegisterOptimizerTest,
                     rt::same_bytes(p1),
                     rt::same_bytes(p2),
                 )
             },
-            TestBody: BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::TestBody,
+            test_body: BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest::test_body,
         },
     },
     rt::VTable {
         offset_to_top: -(offset_of!(
-            BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
-            base.base_TestWithIsolateAndZone
+            BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest,
+            base.base_with_zone_mixin
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
+        slots: WithZoneMixinVtableTestWithIsolate {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
-                    base.base_TestWithIsolateAndZone
+                BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest::destroy((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest,
+                    base.base_with_zone_mixin
                 ))
-                    as *mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test)
+                    as *mut BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::dtor((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
-                    base.base_TestWithIsolateAndZone
+                BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest::destroy((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest,
+                    base.base_with_zone_mixin
                 ))
-                    as *mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test);
+                    as *mut BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest);
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
-                    base.base_TestWithIsolateAndZone
+                    BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest,
+                    base.base_with_zone_mixin
                 )) as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::TestBody((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
-                    base.base_TestWithIsolateAndZone
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| unsafe {
+                BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest::test_body((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest,
+                    base.base_with_zone_mixin
                 ))
-                    as *mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test)
+                    as *mut BytecodeRegisterOptimizerTestReleasedRegisterNotFlushedTest)
             },
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
 ));
 
-impl BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::ctor(this as *mut BytecodeRegisterOptimizerTest);
-        (*this).base.base_BytecodeWriter.vptr =
-            &raw const BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
-            &raw const BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_VTABLE.0.1.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest {
+    pub base: BytecodeRegisterOptimizerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::Initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
-        let parameter = Register::FromParameterIndex(1);
-        BytecodeRegisterOptimizer::DoLdar(
+impl BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
+        let parameter = Register::from_parameter_index(1);
+        BytecodeRegisterOptimizer::do_ldar(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             parameter,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
         let local = Register::new(0);
-        BytecodeRegisterOptimizer::DoStar(
+        BytecodeRegisterOptimizer::do_star(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             local,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             1,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 1u");
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 1u");
+        let _cmp = cmp_eq_impl_bytecode(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
             .bytecode,
-            bytecode::kMov,
+            Bytecode::Mov,
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kMov");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"output()->at(0).bytecode == Bytecode::kMov");
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                0,
+                0
             ))
             .input
             .index(),
             parameter.index(),
+            c"output()->at(0).input.index() == parameter.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).input.index() == parameter.index()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                0,
+                0
             ))
             .output
             .index(),
             local.index(),
+            c"output()->at(0).output.index() == local.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).output.index() == local.index()");
-        BytecodeRegisterOptimizer::PrepareForBytecode::<187, 1>(BytecodeRegisterOptimizerTest::optimizer(
-            this as *mut BytecodeRegisterOptimizerTest,
-        ));
-        let _cmp = CmpEQImpl_usize_u32(
+        BytecodeRegisterOptimizer::prepare_for_bytecode::<{ Bytecode::Return as u8 }, 1>(
+            BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
+        );
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             2,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 2u");
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 2u");
+        let _cmp = cmp_eq_impl_bytecode(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 1,
             ))
             .bytecode,
-            bytecode::kLdar,
+            Bytecode::Ldar,
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(1).bytecode == Bytecode::kLdar");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"output()->at(1).bytecode == Bytecode::kLdar");
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                1,
+                1
             ))
             .input
             .index(),
             local.index(),
+            c"output()->at(1).input.index() == local.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(1).input.index() == local.index()");
     }
 }
 
-pub static BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_STORES_TO_LOCALS_IMMEDIATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_test_info_() {
-    *BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_register_optimizer_test_stores_to_locals_immediate_test_test_info() {
+    *BYTECODE_REGISTER_OPTIMIZER_TEST_STORES_TO_LOCALS_IMMEDIATE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d406);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeRegisterOptimizerTestStoresToLocalsImmediateTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"BytecodeRegisterOptimizerTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"StoresToLocalsImmediate".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1478,200 +1407,193 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_t
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_register_optimizer_test(),
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 156,
             ),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 156,
             ),
-            unique_ptr_d406::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test>,
-                >(TestFactoryImpl::<
-                    BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test,
-                >::internal_new_40cda());
+            UniquePtrBytecodeRegisterOptimizerTestStoresToLocalsImmediateTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest>>(TestFactoryImplVtable::<BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest>::new_bytecode_register_optimizer_test_stores_to_locals_immediate_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test {
+impl BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::dtor(this as *mut BytecodeRegisterOptimizerTest);
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::construct(this as *mut BytecodeRegisterOptimizerTest);
+        (*this).base.base_bytecode_writer.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_STORES_TO_LOCALS_IMMEDIATE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        (*this).base.base_with_zone_mixin.base.base.base.base.base.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_STORES_TO_LOCALS_IMMEDIATE_TEST_VTABLE.0.1.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::destroy(this as *mut BytecodeRegisterOptimizerTest);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test {
-    pub base: BytecodeRegisterOptimizerTest,
+pub struct BytecodeRegisterOptimizerTestStoresToLocalsImmediateTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest),
+    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest),
+    pub emit_ldar: unsafe fn(*mut BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest, u32),
+    pub emit_star: unsafe fn(*mut BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest, u32),
+    pub emit_mov: unsafe fn(*mut BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest, u32, u32),
+    pub test_body: unsafe fn(*mut BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test),
-    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test),
-    pub EmitLdar: unsafe fn(*mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test, u32),
-    pub EmitStar: unsafe fn(*mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test, u32),
-    pub EmitMov: unsafe fn(*mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test, u32, u32),
-    pub TestBody: unsafe fn(*mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test),
-}
-
-pub static BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_vtable>,
-    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_STORES_TO_LOCALS_IMMEDIATE_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeRegisterOptimizerTestStoresToLocalsImmediateTestVtable>,
+    rt::VTable<WithZoneMixinVtableTestWithIsolate>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_vtable {
-            destroy: BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::dtor,
+        slots: BytecodeRegisterOptimizerTestStoresToLocalsImmediateTestVtable {
+            destroy: BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest::destroy,
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::dtor(p0);
+                BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            EmitLdar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitLdar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_ldar: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_ldar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitStar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitStar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_star: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_star(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitMov: |p0, p1, p2| unsafe {
-                BytecodeRegisterOptimizerTest::EmitMov(
+            emit_mov: |p0, p1, p2| unsafe {
+                BytecodeRegisterOptimizerTest::emit_mov(
                     p0 as *mut BytecodeRegisterOptimizerTest,
                     rt::same_bytes(p1),
                     rt::same_bytes(p2),
                 )
             },
-            TestBody: BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::TestBody,
+            test_body: BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest::test_body,
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(
-            BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
-            base.base_TestWithIsolateAndZone
-        ) as isize),
+        offset_to_top: -(offset_of!(BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest, base.base_with_zone_mixin)
+            as isize),
         type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
+        slots: WithZoneMixinVtableTestWithIsolate {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::dtor((p0 as *mut u8).sub(
-                    offset_of!(
-                        BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
-                        base.base_TestWithIsolateAndZone
-                    ),
-                )
-                    as *mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test)
+                BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest::destroy((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest,
+                    base.base_with_zone_mixin
+                ))
+                    as *mut BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::dtor((p0 as *mut u8).sub(
-                    offset_of!(
-                        BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
-                        base.base_TestWithIsolateAndZone
-                    ),
-                )
-                    as *mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test);
+                BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest::destroy((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest,
+                    base.base_with_zone_mixin
+                ))
+                    as *mut BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest);
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
-                    base.base_TestWithIsolateAndZone
+                    BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest,
+                    base.base_with_zone_mixin
                 )) as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::TestBody(
-                    (p0 as *mut u8).sub(offset_of!(
-                        BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
-                        base.base_TestWithIsolateAndZone
-                    ))
-                        as *mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
-                )
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| unsafe {
+                BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest::test_body((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest,
+                    base.base_with_zone_mixin
+                ))
+                    as *mut BytecodeRegisterOptimizerTestStoresToLocalsImmediateTest)
             },
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
 ));
 
-impl BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::ctor(this as *mut BytecodeRegisterOptimizerTest);
-        (*this).base.base_BytecodeWriter.vptr =
-            &raw const BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).base.base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
-            &raw const BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_VTABLE.0.1.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest {
+    pub base: BytecodeRegisterOptimizerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::Initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
-        let parameter = Register::FromParameterIndex(1);
-        let temp0 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        let temp1 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        BytecodeRegisterOptimizer::DoMov(
+impl BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
+        let parameter = Register::from_parameter_index(1);
+        let temp0 = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        let temp1 = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        BytecodeRegisterOptimizer::do_mov(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             parameter,
             temp0,
         );
-        BytecodeRegisterOptimizer::DoMov(
+        BytecodeRegisterOptimizer::do_mov(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             parameter,
             temp1,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        let reg = BytecodeRegisterOptimizer::GetInputRegister(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
+        let reg = BytecodeRegisterOptimizer::get_input_register(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             temp0,
         );
-        let reg_list = BytecodeRegisterOptimizer::GetInputRegisterList(
+        let reg_list = BytecodeRegisterOptimizer::get_input_register_list(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
-            BytecodeUtils::NewRegisterList(temp0.index(), 1),
+            BytecodeUtils::new_register_list(temp0.index(), 1),
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(parameter.index(), reg.index());
-        rt::check!(_cmp, V8_Fatal, c"parameter.index() == reg.index()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(parameter.index(), reg_list.first_register().index());
-        rt::check!(_cmp, V8_Fatal, c"parameter.index() == reg_list.first_register().index()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, reg_list.register_count());
-        rt::check!(_cmp, V8_Fatal, c"1 == reg_list.register_count()");
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
+        check_eq!(parameter.index(), reg.index(), c"parameter.index() == reg.index()");
+        check_eq!(
+            parameter.index(),
+            reg_list.first_register().index(),
+            c"parameter.index() == reg_list.first_register().index()"
+        );
+        check_eq!(1, reg_list.register_count(), c"1 == reg_list.register_count()");
     }
 }
 
-pub static BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_test_info_: rt::Late<
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_SINGLE_TEMPORARY_NOT_MATERIALIZED_FOR_INPUT_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_test_info_() {
-    *BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_register_optimizer_test_single_temporary_not_materialized_for_input_test_test_info() {
+    *BYTECODE_REGISTER_OPTIMIZER_TEST_SINGLE_TEMPORARY_NOT_MATERIALIZED_FOR_INPUT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a738);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"BytecodeRegisterOptimizerTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"SingleTemporaryNotMaterializedForInput".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1682,247 +1604,253 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterialized
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_register_optimizer_test(),
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 176,
             ),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 176,
             ),
-            unique_ptr_a738::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test>,
-                >(TestFactoryImpl::<
-                    BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test,
-                >::internal_new_eaad2());
+            UniquePtrBytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest>>(TestFactoryImplVtable::<BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest>::new_bytecode_register_optimizer_test_single_temporary_not_materialized_for_input_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test {
+impl BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::dtor(this as *mut BytecodeRegisterOptimizerTest);
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::construct(this as *mut BytecodeRegisterOptimizerTest);
+        (*this).base.base_bytecode_writer.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_SINGLE_TEMPORARY_NOT_MATERIALIZED_FOR_INPUT_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+        (*this).base.base_with_zone_mixin.base.base.base.base.base.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_SINGLE_TEMPORARY_NOT_MATERIALIZED_FOR_INPUT_TEST_VTABLE
+                .0
+                .1
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::destroy(this as *mut BytecodeRegisterOptimizerTest);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test {
-    pub base: BytecodeRegisterOptimizerTest,
+pub struct BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest),
+    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest),
+    pub emit_ldar: unsafe fn(*mut BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest, u32),
+    pub emit_star: unsafe fn(*mut BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest, u32),
+    pub emit_mov: unsafe fn(*mut BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest, u32, u32),
+    pub test_body: unsafe fn(*mut BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test),
-    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test),
-    pub EmitLdar: unsafe fn(*mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test, u32),
-    pub EmitStar: unsafe fn(*mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test, u32),
-    pub EmitMov: unsafe fn(*mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test, u32, u32),
-    pub TestBody: unsafe fn(*mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test),
-}
-
-pub static BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_vtable>,
-    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_SINGLE_TEMPORARY_NOT_MATERIALIZED_FOR_INPUT_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTestVtable>,
+    rt::VTable<WithZoneMixinVtableTestWithIsolate>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_vtable {
-            destroy: BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::dtor,
+        slots: BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTestVtable {
+            destroy: BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest::destroy,
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::dtor(p0);
+                BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            EmitLdar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitLdar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_ldar: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_ldar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitStar: |p0, p1| unsafe {
-                BytecodeRegisterOptimizerTest::EmitStar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            emit_star: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_star(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
             },
-            EmitMov: |p0, p1, p2| unsafe {
-                BytecodeRegisterOptimizerTest::EmitMov(
+            emit_mov: |p0, p1, p2| unsafe {
+                BytecodeRegisterOptimizerTest::emit_mov(
                     p0 as *mut BytecodeRegisterOptimizerTest,
                     rt::same_bytes(p1),
                     rt::same_bytes(p2),
                 )
             },
-            TestBody: BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::TestBody,
+            test_body: BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest::test_body,
         },
     },
     rt::VTable {
         offset_to_top: -(offset_of!(
-            BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
-            base.base_TestWithIsolateAndZone
+            BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest,
+            base.base_with_zone_mixin
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
+        slots: WithZoneMixinVtableTestWithIsolate {
             destroy: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::dtor((p0 as *mut u8).sub(
+                BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest::destroy((p0 as *mut u8).sub(
                     offset_of!(
-                        BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
-                        base.base_TestWithIsolateAndZone
+                        BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest,
+                        base.base_with_zone_mixin
                     ),
                 )
-                    as *mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test)
+                    as *mut BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest)
             },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::dtor((p0 as *mut u8).sub(
+                BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest::destroy((p0 as *mut u8).sub(
                     offset_of!(
-                        BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
-                        base.base_TestWithIsolateAndZone
+                        BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest,
+                        base.base_with_zone_mixin
                     ),
                 )
-                    as *mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test);
+                    as *mut BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest);
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
-                    base.base_TestWithIsolateAndZone
+                    BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest,
+                    base.base_with_zone_mixin
                 )) as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| unsafe {
-                BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::TestBody(
-                    (p0 as *mut u8).sub(offset_of!(
-                        BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
-                        base.base_TestWithIsolateAndZone
-                    ))
-                        as *mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| unsafe {
+                BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest::test_body((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest,
+                        base.base_with_zone_mixin
+                    ),
                 )
+                    as *mut BytecodeRegisterOptimizerTestSingleTemporaryNotMaterializedForInputTest)
             },
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
 ));
 
-impl BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::ctor(this as *mut BytecodeRegisterOptimizerTest);
-        (*this).base.base_BytecodeWriter.vptr =
-            &raw const BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).base.base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
-            &raw const BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_VTABLE.0.1.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest {
+    pub base: BytecodeRegisterOptimizerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::Initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
-        let parameter = Register::FromParameterIndex(1);
-        let temp0 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        let temp1 = BytecodeRegisterOptimizerTest::NewTemporary(this as *mut BytecodeRegisterOptimizerTest);
-        BytecodeRegisterOptimizer::PrepareForBytecode::<13, 2>(BytecodeRegisterOptimizerTest::optimizer(
-            this as *mut BytecodeRegisterOptimizerTest,
-        ));
-        BytecodeRegisterOptimizer::DoStar(
+impl BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::initialize(this as *mut BytecodeRegisterOptimizerTest, 3, 1);
+        let parameter = Register::from_parameter_index(1);
+        let temp0 = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        let temp1 = BytecodeRegisterOptimizerTest::new_temporary(this as *mut BytecodeRegisterOptimizerTest);
+        BytecodeRegisterOptimizer::prepare_for_bytecode::<{ Bytecode::LdaSmi as u8 }, 2>(
+            BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
+        );
+        BytecodeRegisterOptimizer::do_star(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             temp0,
         );
-        BytecodeRegisterOptimizer::DoMov(
+        BytecodeRegisterOptimizer::do_mov(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
             parameter,
             temp1,
         );
-        let _cmp = CmpEQImpl_usize_u32(
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 0u");
-        BytecodeRegisterOptimizer::PrepareForBytecode::<116, 2>(BytecodeRegisterOptimizerTest::optimizer(
-            this as *mut BytecodeRegisterOptimizerTest,
-        ));
-        let reg_list = BytecodeRegisterOptimizer::GetInputRegisterList(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 0u");
+        BytecodeRegisterOptimizer::prepare_for_bytecode::<{ Bytecode::CallJSRuntime as u8 }, 2>(
             BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
-            BytecodeUtils::NewRegisterList(temp0.index(), 2),
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(temp0.index(), reg_list.first_register().index());
-        rt::check!(_cmp, V8_Fatal, c"temp0.index() == reg_list.first_register().index()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, reg_list.register_count());
-        rt::check!(_cmp, V8_Fatal, c"2 == reg_list.register_count()");
-        let _cmp = CmpEQImpl_usize_u32(
+        let reg_list = BytecodeRegisterOptimizer::get_input_register_list(
+            BytecodeRegisterOptimizerTest::optimizer(this as *mut BytecodeRegisterOptimizerTest),
+            BytecodeUtils::new_register_list(temp0.index(), 2),
+        );
+        check_eq!(
+            temp0.index(),
+            reg_list.first_register().index(),
+            c"temp0.index() == reg_list.first_register().index()"
+        );
+        check_eq!(2, reg_list.register_count(), c"2 == reg_list.register_count()");
+        let _cmp = cmp_eq_impl_u32(
             BytecodeRegisterOptimizerTest::write_count(this as *const BytecodeRegisterOptimizerTest),
             2,
         );
-        rt::check!(_cmp, V8_Fatal, c"write_count() == 2u");
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"write_count() == 2u");
+        let _cmp = cmp_eq_impl_bytecode(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 0,
             ))
             .bytecode,
-            bytecode::kStar,
+            Bytecode::Star,
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).bytecode == Bytecode::kStar");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"output()->at(0).bytecode == Bytecode::kStar");
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                0,
+                0
             ))
             .output
             .index(),
             temp0.index(),
+            c"output()->at(0).output.index() == temp0.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(0).output.index() == temp0.index()");
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        let _cmp = cmp_eq_impl_bytecode(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
                 1,
             ))
             .bytecode,
-            bytecode::kMov,
+            Bytecode::Mov,
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(1).bytecode == Bytecode::kMov");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        rt::check!(_cmp, v8_fatal, c"output()->at(1).bytecode == Bytecode::kMov");
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                1,
+                1
             ))
             .input
             .index(),
             parameter.index(),
+            c"output()->at(1).input.index() == parameter.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(1).input.index() == parameter.index()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            (*vector_RegisterTransfer::__Cr_at_usize_const_2bde3(
+        check_eq!(
+            (*VectorRegisterTransfer::at_const(
                 BytecodeRegisterOptimizerTest::output(this as *mut BytecodeRegisterOptimizerTest),
-                1,
+                1
             ))
             .output
             .index(),
             temp1.index(),
+            c"output()->at(1).output.index() == temp1.index()"
         );
-        rt::check!(_cmp, V8_Fatal, c"output()->at(1).output.index() == temp1.index()");
     }
 }
 
-pub static BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_test_info_: rt::Late<
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_RANGE_OF_TEMPORARIES_MATERIALIZED_FOR_INPUT_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_test_info_() {
-    *BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_register_optimizer_test_range_of_temporaries_materialized_for_input_test_test_info() {
+    *BYTECODE_REGISTER_OPTIMIZER_TEST_RANGE_OF_TEMPORARIES_MATERIALIZED_FOR_INPUT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7ed4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"BytecodeRegisterOptimizerTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"RangeOfTemporariesMaterializedForInput".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1933,30 +1861,126 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterialized
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeRegisterOptimizerTest(),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_register_optimizer_test(),
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 194,
             ),
-            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeRegisterOptimizerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                 194,
             ),
-            unique_ptr_7ed4::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test>,
-                >(TestFactoryImpl::<
-                    BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test,
-                >::internal_new_97947());
+            UniquePtrBytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest>>(TestFactoryImplVtable::<BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest>::new_bytecode_register_optimizer_test_range_of_temporaries_materialized_for_input_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test {
+impl BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        BytecodeRegisterOptimizerTest::dtor(this as *mut BytecodeRegisterOptimizerTest);
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::construct(this as *mut BytecodeRegisterOptimizerTest);
+        (*this).base.base_bytecode_writer.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_RANGE_OF_TEMPORARIES_MATERIALIZED_FOR_INPUT_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+        (*this).base.base_with_zone_mixin.base.base.base.base.base.vptr =
+            &raw const BYTECODE_REGISTER_OPTIMIZER_TEST_RANGE_OF_TEMPORARIES_MATERIALIZED_FOR_INPUT_TEST_VTABLE
+                .0
+                .1
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        BytecodeRegisterOptimizerTest::destroy(this as *mut BytecodeRegisterOptimizerTest);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest),
+    pub delete: unsafe fn(*mut BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest),
+    pub emit_ldar: unsafe fn(*mut BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest, u32),
+    pub emit_star: unsafe fn(*mut BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest, u32),
+    pub emit_mov: unsafe fn(*mut BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest, u32, u32),
+    pub test_body: unsafe fn(*mut BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest),
+}
+
+pub static BYTECODE_REGISTER_OPTIMIZER_TEST_RANGE_OF_TEMPORARIES_MATERIALIZED_FOR_INPUT_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTestVtable>,
+    rt::VTable<WithZoneMixinVtableTestWithIsolate>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTestVtable {
+            destroy: BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest::destroy,
+            delete: |p0| unsafe {
+                BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            emit_ldar: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_ldar(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            },
+            emit_star: |p0, p1| unsafe {
+                BytecodeRegisterOptimizerTest::emit_star(p0 as *mut BytecodeRegisterOptimizerTest, rt::same_bytes(p1))
+            },
+            emit_mov: |p0, p1, p2| unsafe {
+                BytecodeRegisterOptimizerTest::emit_mov(
+                    p0 as *mut BytecodeRegisterOptimizerTest,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            test_body: BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest::test_body,
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(
+            BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest,
+            base.base_with_zone_mixin
+        ) as isize),
+        type_info: std::ptr::null(),
+        slots: WithZoneMixinVtableTestWithIsolate {
+            destroy: |p0| unsafe {
+                BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest::destroy((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest,
+                        base.base_with_zone_mixin
+                    ),
+                )
+                    as *mut BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest)
+            },
+            delete: |p0| unsafe {
+                BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest::destroy((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest,
+                        base.base_with_zone_mixin
+                    ),
+                )
+                    as *mut BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest,
+                    base.base_with_zone_mixin
+                )) as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| unsafe {
+                BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest::test_body((p0 as *mut u8).sub(
+                    offset_of!(
+                        BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest,
+                        base.base_with_zone_mixin
+                    ),
+                )
+                    as *mut BytecodeRegisterOptimizerTestRangeOfTemporariesMaterializedForInputTest)
+            },
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },
+));

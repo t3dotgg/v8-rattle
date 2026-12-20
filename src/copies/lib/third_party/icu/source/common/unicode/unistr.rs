@@ -22,14 +22,11 @@
 //
 // From third_party/icu/source/common/unicode/unistr.h
 
-use crate::imports::{UnicodeString_VTABLE, doAppend, doEquals, doReplace, toUTF8, unBogus};
-use crate::lib::__string::char_traits::char_traits_u16;
-use crate::lib::string::basic_string;
+use crate::imports::{do_append, do_equals, do_replace, to_utf8, un_bogus, unicode_string_vtable};
+use crate::lib::string::{CharTraitsU16, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByteSink_string;
-use crate::lib::third_party::icu::source::common::unicode::char16ptr::{
-    toU16StringView, toU16StringViewNullable_u16_array_void,
-};
+use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByteSink;
+use crate::lib::third_party::icu::source::common::unicode::char16ptr::{to_u16_string_view, to_u16_string_view_nullable};
 use crate::lib::third_party::icu::source::common::unicode::rep::Replaceable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 
@@ -49,15 +46,15 @@ impl UnicodeString {
     /// @return true if `text` contains the same characters as this one, false otherwise.
     /// @stable ICU 76
     #[inline]
-    pub unsafe fn op_eq_u16_array_void(this: *const Self, text: *const [u16; 4]) -> bool {
-        let sv = toU16StringView(basic_string_view::<u16, char_traits_u16>::new_u16_ptr(text as *const u16));
+    pub unsafe fn eq(this: *const Self, text: *const [u16; 4]) -> bool {
+        let sv = to_u16_string_view(basic_string_view::<u16, CharTraitsU16>::from_s(text as *const u16));
         let mut len: u32 = 0; // unsigned to avoid a compiler warning
-        Self::isBogus(this) == 0
+        Self::is_bogus(this) == 0
             && {
                 len = Self::length(this) as u32;
                 len
             } == sv.length() as u32
-            && doEquals(this, sv.data(), len as i32) != 0
+            && do_equals(this, sv.data(), len as i32) != 0
     }
 
     /// *
@@ -73,10 +70,9 @@ impl UnicodeString {
     /// @stable ICU 4.2
     /// @see toUTF8
     #[inline]
-    pub unsafe fn toUTF8String_string(this: *const Self, result: *mut basic_string<i8>) -> *mut basic_string<i8> {
-        let mut sbs = StringByteSink_string::new_i32(result, Self::length(this));
-        let _sbs = rt::guard(&raw mut sbs);
-        toUTF8(this, &raw mut sbs.base);
+    pub unsafe fn to_utf8_string(this: *const Self, result: *mut basic_string<i8>) -> *mut basic_string<i8> {
+        rt::scoped!(StringByteSink, sbs = StringByteSink::with_initial_append_capacity(result, Self::length(this)));
+        to_utf8(this, &raw mut sbs.base);
         result
     }
 
@@ -90,13 +86,13 @@ impl UnicodeString {
     /// @return a reference to this
     /// @stable ICU 76
     #[inline]
-    pub unsafe fn op_assign_u16_array_void(this: *mut Self, src: *const [u16; 7]) -> *mut Self {
-        unBogus(this);
-        doReplace(
+    pub unsafe fn assign(this: *mut Self, src: *const [u16; 7]) -> *mut Self {
+        un_bogus(this);
+        do_replace(
             this,
             0,
             Self::length(this),
-            toU16StringView(basic_string_view::<u16, char_traits_u16>::new_u16_ptr(src as *const u16)),
+            to_u16_string_view(basic_string_view::<u16, CharTraitsU16>::from_s(src as *const u16)),
         )
     }
 
@@ -112,10 +108,10 @@ impl UnicodeString {
     /// @param text UTF-16 string
     /// @stable ICU 76
     #[inline]
-    pub unsafe fn ctor_u16_array_void(this: *mut Self, text: *const [u16; 21]) {
+    pub unsafe fn construct_from_u16(this: *mut Self, text: *const [u16; 21]) {
         *(this as *mut Replaceable) = Replaceable::new();
-        (*this).base.base.vptr = (UnicodeString_VTABLE.p() as *const usize).add(2) as *const rt::Table;
-        (*(*this).fUnion.fFields()).fLengthAndFlags = Self::kShortString as i16;
-        doAppend(this, toU16StringViewNullable_u16_array_void(text));
+        (*this).base.base.vptr = (unicode_string_vtable.p() as *const usize).add(2) as *const rt::Table;
+        (*(*this).f_union.f_fields()).f_length_and_flags = Self::SHORT_STRING as i16;
+        do_append(this, to_u16_string_view_nullable(text));
     }
 }

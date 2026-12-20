@@ -13,14 +13,14 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_value::Value;
-use crate::lib::__utility::integer_sequence::{__Cr_integer_sequence_10923, __Cr_integer_sequence_b668b};
-use crate::lib::array::{array_Global_Object_10, array_Local_Value_10, array_Local_Value_3};
+use crate::lib::array::{ArrayObjectGlobal, ArrayValue10, ArrayValue3};
+use crate::lib::utility::{IntegerSequence0_2_3, integer_sequence_2};
 
-impl array_Global_Object_10 {
+impl ArrayObjectGlobal {
     #[inline]
-    pub unsafe fn __Cr_new_b099d() -> Self {
-        let mut this = Self { __elems_: [rt::zeroed!(Global<Object>); 10] };
-        rt::construct_array(&raw mut this.__elems_ as *mut Global<Object>, rt::len(&raw const this.__elems_), |e_1| {
+    pub unsafe fn new_object() -> Self {
+        let mut this = Self { __elems: [rt::zeroed!(Global<Object>); 10] };
+        rt::construct_array(&raw mut this.__elems as *mut Global<Object>, rt::len(&raw const this.__elems), |e_1| {
             *e_1 = Global::<Object>::new()
         });
         this
@@ -28,12 +28,12 @@ impl array_Global_Object_10 {
 }
 
 #[inline]
-pub unsafe fn __to_array_rvalue_impl_Local_Value_10_0_d0f6(
+pub unsafe fn __to_array_rvalue_impl_10(
     __arr: *mut [Local<Value>; 10],
-    p2: __Cr_integer_sequence_10923<usize>,
-) -> array_Local_Value_10 {
-    array_Local_Value_10 {
-        __elems_: [
+    p2: IntegerSequence0_2_3<usize>,
+) -> ArrayValue10 {
+    ArrayValue10 {
+        __elems: [
             (*__arr)[0],
             (*__arr)[1],
             (*__arr)[2],
@@ -49,19 +49,11 @@ pub unsafe fn __to_array_rvalue_impl_Local_Value_10_0_d0f6(
 }
 
 #[inline]
-pub unsafe fn __to_array_rvalue_impl_Local_Value_3_0_1_2(
-    __arr: *mut [Local<Value>; 3],
-    p2: __Cr_integer_sequence_b668b<usize>,
-) -> array_Local_Value_3 {
-    array_Local_Value_3 { __elems_: [(*__arr)[0], (*__arr)[1], (*__arr)[2]] }
+pub unsafe fn __to_array_rvalue_impl_3(__arr: *mut [Local<Value>; 3], p2: integer_sequence_2<usize>) -> ArrayValue3 {
+    ArrayValue3 { __elems: [(*__arr)[0], (*__arr)[1], (*__arr)[2]] }
 }
 
 #[inline]
-pub unsafe fn to_array_Local_Value_10(__arr: *mut [Local<Value>; 10]) -> array_Local_Value_10 {
-    __to_array_rvalue_impl_Local_Value_10_0_d0f6(__arr, rt::zeroed!(__Cr_integer_sequence_10923<usize>))
-}
-
-#[inline]
-pub unsafe fn to_array_Local_Value_3(__arr: *mut [Local<Value>; 3]) -> array_Local_Value_3 {
-    __to_array_rvalue_impl_Local_Value_3_0_1_2(__arr, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
+pub unsafe fn to_array(__arr: *mut [Local<Value>; 10]) -> ArrayValue10 {
+    __to_array_rvalue_impl_10(__arr, rt::zeroed!(IntegerSequence0_2_3<usize>))
 }

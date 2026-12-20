@@ -12,62 +12,70 @@ use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_traced_handle::{BasicTracedReference, TracedReference, TracedReferenceBase};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_0c3c, unique_ptr_1772, unique_ptr_1b26, unique_ptr_6aa3, unique_ptr_b1a9,
+use crate::lib::memory::{
+    UniquePtrEmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test,
+    UniquePtrEmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest,
+    UniquePtrEmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest,
+    UniquePtrEmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest,
+    UniquePtrEmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest, allocator,
+    make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::flags::flags::{FlagValues, v8_flags};
+use crate::src::base::logging::check_implies;
+use crate::src::execution::isolate;
+use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::traced_handles::TracedHandles;
 use crate::src::heap::heap::DisableConservativeStackScanningScopeForTesting;
-use crate::test_::unittests::copies::include::v8_traced_handle::TracedReference_Object_IsDroppable;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithHeapInternalsAndContext;
+use crate::test_::unittests::copies::include::v8_traced_handle::IsDroppable;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_heap_internals_and_context;
 use crate::test_::unittests::heap::cppgc_js::unified_heap_utils::WrapperHelper;
 use crate::test_::unittests::heap::heap_utils::{
-    IsNewObjectInCorrectGeneration_TracedReference_Object, ManualGCScope, TestWithHeapInternals,
+    ManualGCScope,
+    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    is_new_object_in_correct_generation_isolate,
 };
 use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin,
+    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithCppHeap, WithIsolateScopeMixinVtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemporaryEmbedderRootsHandleScope {
-    pub isolate_: *mut Isolate,
-}
-
-impl rt::Destroy for TemporaryEmbedderRootsHandleScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TemporaryEmbedderRootsHandleScope) { TemporaryEmbedderRootsHandleScope::dtor(this) }
+    pub isolate: *mut Isolate,
 }
 
 impl TemporaryEmbedderRootsHandleScope {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, handler: *mut EmbedderRootsHandler) -> Self {
-        let this = Self { isolate_: isolate };
-        Isolate::SetEmbedderRootsHandler(this.isolate_, handler);
+        let this = Self { isolate };
+        Isolate::set_embedder_roots_handler(this.isolate, handler);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Isolate::SetEmbedderRootsHandler((*this).isolate_, std::ptr::null_mut::<EmbedderRootsHandler>());
+    pub unsafe fn destroy(this: *mut Self) {
+        Isolate::set_embedder_roots_handler((*this).isolate, std::ptr::null_mut::<EmbedderRootsHandler>());
     }
+}
+
+impl rt::Destroy for TemporaryEmbedderRootsHandleScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TemporaryEmbedderRootsHandleScope) { TemporaryEmbedderRootsHandleScope::destroy(this) }
 }
 
 /// EmbedderRootsHandler that can optimize Scavenger handling when used with
@@ -76,362 +84,373 @@ impl TemporaryEmbedderRootsHandleScope {
 #[derive(Clone, Copy)]
 pub struct ClearingEmbedderRootsHandler {
     pub base: EmbedderRootsHandler,
-    pub isolate_: *mut Isolate,
+    pub isolate: *mut Isolate,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ClearingEmbedderRootsHandler_vtable {
-    pub destroy: unsafe fn(*mut ClearingEmbedderRootsHandler),
-    pub delete: unsafe fn(*mut ClearingEmbedderRootsHandler),
-    pub ResetRoot: unsafe fn(*mut ClearingEmbedderRootsHandler, *const TracedReference<Value>),
-    pub TryResetRoot: unsafe fn(*mut ClearingEmbedderRootsHandler, *const TracedReference<Value>) -> bool,
-}
-
-pub static ClearingEmbedderRootsHandler_VTABLE: rt::Const<(rt::VTable<ClearingEmbedderRootsHandler_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ClearingEmbedderRootsHandler_vtable {
-            destroy: ClearingEmbedderRootsHandler::dtor,
-            delete: |p0| unsafe {
-                ClearingEmbedderRootsHandler::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            ResetRoot: ClearingEmbedderRootsHandler::ResetRoot,
-            TryResetRoot: |p0, p1| unsafe { EmbedderRootsHandler::TryResetRoot(p0 as *mut EmbedderRootsHandler, p1) },
-        },
-    },));
 
 impl ClearingEmbedderRootsHandler {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { EmbedderRootsHandler::dtor(this as *mut EmbedderRootsHandler); }
+    pub unsafe fn destroy(this: *mut Self) { EmbedderRootsHandler::destroy(this as *mut EmbedderRootsHandler); }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        let mut this = Self { base: EmbedderRootsHandler::new(), isolate_: isolate };
-        this.base.vptr = &raw const ClearingEmbedderRootsHandler_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: EmbedderRootsHandler::new(), isolate };
+        this.base.vptr = &raw const CLEARING_EMBEDDER_ROOTS_HANDLER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn ResetRoot(this: *mut Self, handle: *const TracedReference<Value>) {
+    pub unsafe fn reset_root(this: *mut Self, handle: *const TracedReference<Value>) {
         // Convention for test: Objects that are optimized have use a back pointer
         // in the wrappable field.
-        let original_handle = Object::Unwrap_28416_void(
-            (*this).isolate_,
-            TracedReference::<Value>::As::<Object>(handle) as *const BasicTracedReference<Object>,
+        let original_handle = Object::unwrap_basic_traced_reference(
+            (*this).isolate,
+            TracedReference::<Value>::as_::<Object>(handle) as *const BasicTracedReference<Object>,
         ) as *mut BasicTracedReference<Value>;
-        TracedReferenceBase::Reset(original_handle as *mut TracedReferenceBase);
+        TracedReferenceBase::reset(original_handle as *mut TracedReferenceBase);
     }
 }
 
-pub unsafe fn ConstructNonDroppableJSObject(
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ClearingEmbedderRootsHandlerVtable {
+    pub destroy: unsafe fn(*mut ClearingEmbedderRootsHandler),
+    pub delete: unsafe fn(*mut ClearingEmbedderRootsHandler),
+    pub reset_root: unsafe fn(*mut ClearingEmbedderRootsHandler, *const TracedReference<Value>),
+    pub try_reset_root: unsafe fn(*mut ClearingEmbedderRootsHandler, *const TracedReference<Value>) -> bool,
+}
+
+pub static CLEARING_EMBEDDER_ROOTS_HANDLER_VTABLE: rt::Const<(rt::VTable<ClearingEmbedderRootsHandlerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ClearingEmbedderRootsHandlerVtable {
+            destroy: ClearingEmbedderRootsHandler::destroy,
+            delete: |p0| unsafe {
+                ClearingEmbedderRootsHandler::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            reset_root: ClearingEmbedderRootsHandler::reset_root,
+            try_reset_root: |p0, p1| unsafe {
+                EmbedderRootsHandler::try_reset_root(p0 as *mut EmbedderRootsHandler, p1)
+            },
+        },
+    },));
+
+pub unsafe fn construct_non_droppable_js_object(
     isolate: *mut Isolate,
     context: Local<Context>,
     handle: *mut TracedReference<Object>,
 ) {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = Object::New(isolate);
+    let object = Object::make(isolate);
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(object.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(object.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
                     t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                        __size: 69,
                         _of: std::marker::PhantomData,
                     },
                     60,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"object.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_4.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
     {
-        rt::local!(t_5, TracedReference<Object>);
-        TracedReference::<Object>::ctor_Isolate_ptr(t_5, isolate, object);
-        TracedReference::<Object>::v8_op_assign_T_fe425(handle, t_5);
+        rt::local!(t = TracedReference::<Object>::construct_with_isolate(isolate, object));
+        TracedReference::<Object>::assign_move(handle, t);
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0((*handle).base.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool((*handle).base.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_6, Message);
-                rt::temp!(t_9, basic_string<i8>);
-                rt::temp!(t_8, AssertHelper);
-                Message::ctor(t_6.p());
-                let a_7 = t_6.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_8.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                        __size: 69,
                         _of: std::marker::PhantomData,
                     },
                     62,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_9.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"handle->IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_9.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_8.live(), a_7);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
 }
 
-pub unsafe fn ConstructNonDroppableJSObject_plain(p0: *mut Isolate, p1: usize, p2: *mut TracedReference<Object>) {
-    ConstructNonDroppableJSObject(p0, rt::same_bytes(p1), p2)
+pub unsafe fn construct_non_droppable_js_object_plain(p0: *mut Isolate, p1: usize, p2: *mut TracedReference<Object>) {
+    construct_non_droppable_js_object(p0, rt::same_bytes(p1), p2)
 }
 
-pub unsafe fn ConstructNonDroppableJSApiObject(
+pub unsafe fn construct_non_droppable_js_api_object(
     isolate: *mut Isolate,
     context: Local<Context>,
     handle: *mut TracedReference<Object>,
 ) {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = WrapperHelper::CreateWrapper(context, std::ptr::null_mut::<rt::c_void>(), std::ptr::null::<i8>());
+    let object = WrapperHelper::create_wrapper(context, std::ptr::null_mut::<rt::c_void>(), std::ptr::null::<i8>());
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(object.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(object.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
                     t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                        __size: 69,
                         _of: std::marker::PhantomData,
                     },
                     70,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"object.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_4.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
     {
-        rt::local!(t_5, TracedReference<Object>);
-        TracedReference::<Object>::ctor_Isolate_ptr(t_5, isolate, object);
-        TracedReference::<Object>::v8_op_assign_T_fe425(handle, t_5);
+        rt::local!(t = TracedReference::<Object>::construct_with_isolate(isolate, object));
+        TracedReference::<Object>::assign_move(handle, t);
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0((*handle).base.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool((*handle).base.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_6, Message);
-                rt::temp!(t_9, basic_string<i8>);
-                rt::temp!(t_8, AssertHelper);
-                Message::ctor(t_6.p());
-                let a_7 = t_6.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_8.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                        __size: 69,
                         _of: std::marker::PhantomData,
                     },
                     72,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_9.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"handle->IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_9.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_8.live(), a_7);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
 }
 
-pub unsafe fn ConstructNonDroppableJSApiObject_plain(p0: *mut Isolate, p1: usize, p2: *mut TracedReference<Object>) {
-    ConstructNonDroppableJSApiObject(p0, rt::same_bytes(p1), p2)
+pub unsafe fn construct_non_droppable_js_api_object_plain(
+    p0: *mut Isolate,
+    p1: usize,
+    p2: *mut TracedReference<Object>,
+) {
+    construct_non_droppable_js_api_object(p0, rt::same_bytes(p1), p2)
 }
 
-pub unsafe fn ConstructDroppableJSApiObject(
+pub unsafe fn construct_droppable_js_api_object(
     isolate: *mut Isolate,
     context: Local<Context>,
     handle: *mut TracedReference<Object>,
 ) {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = WrapperHelper::CreateWrapper(context, handle as *mut rt::c_void, std::ptr::null::<i8>());
+    let object = WrapperHelper::create_wrapper(context, handle as *mut rt::c_void, std::ptr::null::<i8>());
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(object.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(object.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
                     t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                        __size: 69,
                         _of: std::marker::PhantomData,
                     },
                     80,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"object.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_4.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
     {
-        rt::local!(t_5, TracedReference<Object>);
-        TracedReference::<Object>::ctor_Object_Isolate_ptr_Local_Object_IsDroppable_206(
-            t_5,
-            isolate,
-            object,
-            TracedReference_Object_IsDroppable { _empty: 0 },
+        rt::local!(
+            t = TracedReference::<Object>::construct_with_isolate_object(isolate, object, IsDroppable { _empty: 0 })
         );
-        TracedReference::<Object>::v8_op_assign_T_fe425(handle, t_5);
+        TracedReference::<Object>::assign_move(handle, t);
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0((*handle).base.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool((*handle).base.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_6, Message);
-                rt::temp!(t_9, basic_string<i8>);
-                rt::temp!(t_8, AssertHelper);
-                Message::ctor(t_6.p());
-                let a_7 = t_6.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_8.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                        __size: 69,
                         _of: std::marker::PhantomData,
                     },
                     83,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_9.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"handle->IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_9.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_8.live(), a_7);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
 }
 
-pub unsafe fn ConstructDroppableJSApiObject_plain(p0: *mut Isolate, p1: usize, p2: *mut TracedReference<Object>) {
-    ConstructDroppableJSApiObject(p0, rt::same_bytes(p1), p2)
+pub unsafe fn construct_droppable_js_api_object_plain(p0: *mut Isolate, p1: usize, p2: *mut TracedReference<Object>) {
+    construct_droppable_js_api_object(p0, rt::same_bytes(p1), p2)
 }
 
-pub type SurvivalMode = i32;
-pub mod survival_mode {
-    pub const kSurvives: i32 = 0;
-    pub const kDies: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SurvivalMode {
+    Survives,
+    Dies,
 }
 
-pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_94_0de81(
+pub unsafe fn traced_reference_test<ModifierFunction: Copy, GCFunction: Copy>(
     isolate: *mut Isolate,
     construct_function: Option<unsafe fn(*mut Isolate, usize, *mut TracedReference<Object>)>,
-    modifier_function: internal_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_TestBody_Lambda_138_9013f,
-    gc_function: internal_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_TestBody_Lambda_138_98011,
+    modifier_function: ModifierFunction,
+    gc_function: GCFunction,
     survives: SurvivalMode,
-) {
-    let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    rt::local!(manual_gc_scope, ManualGCScope);
-    ManualGCScope::ctor(manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(manual_gc_scope);
-    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-    DisableConservativeStackScanningScopeForTesting::ctor(
-        no_stack_scanning,
-        crate::src::execution::isolate::Isolate::heap(i_isolate),
+) where
+    GCFunction: Call,
+{
+    let i_isolate = isolate as *mut isolate::Isolate;
+    rt::object!(manual_gc_scope = ManualGCScope::construct(i_isolate));
+    rt::object!(
+        no_stack_scanning =
+            DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap(i_isolate))
     );
-    let _no_stack_scanning = rt::guard(no_stack_scanning);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(i_isolate);
+    let traced_handles = isolate::Isolate::traced_handles(i_isolate);
     let initial_count = TracedHandles::used_node_count(traced_handles);
     // Store v8::TracedReference on the stack here on purpose. On Android storing
     // it on the heap is problematic. This is because the native memory allocator
@@ -440,84 +459,81 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     // CppHeapPointerTable to simulate a cppgc wrapper object. The table expectes
     // the hightest 16-bit to be 0 for all entries.
     let mut handle = TracedReference::<Object>::new();
-    rt::known(construct_function)(isolate, rt::same_bytes(Isolate::GetCurrentContext(isolate)), &raw mut handle);
+    rt::known(construct_function)(isolate, rt::same_bytes(Isolate::get_current_context(isolate)), &raw mut handle);
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(IsNewObjectInCorrectGeneration_TracedReference_Object(
-                isolate,
-                &raw const handle,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_new_object_in_correct_generation_isolate::<
+                    TracedReference<Object>,
+                    BasicTracedReference<Object>,
+                >(isolate, &raw const handle)),
+                expected_result: true
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
                     t_3.p(),
-                    TestPartResult::kFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
+                    TestPartResultType::FatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                        __size: 69,
                         _of: std::marker::PhantomData,
                     },
                     113,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"IsNewObjectInCorrectGeneration(isolate, handle)".as_ptr(),
                             c"false".as_ptr(),
                             c"true".as_ptr(),
                         );
-                        t_4.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_3.live(), a);
             }
             return;
         }
     }
     let after_modification_count = TracedHandles::used_node_count(traced_handles);
-    internal_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_TestBody_Lambda_138_98011::call(&raw const gc_function);
+    <GCFunction as Call>::call(&raw const gc_function);
     // Cannot check the handle as it is not explicitly cleared by the GC. Instead
     // check the handles count.
-    rt::check!(
-        survives != survival_mode::kSurvives
-            || after_modification_count == TracedHandles::used_node_count(traced_handles),
-        V8_Fatal,
+    check_implies!(
+        matches!(survives, SurvivalMode::Survives),
+        after_modification_count == TracedHandles::used_node_count(traced_handles),
         c"survives == SurvivalMode::kSurvives implies after_modification_count == traced_handles->used_node_count()"
     );
-    rt::check!(
-        survives != survival_mode::kDies || initial_count == TracedHandles::used_node_count(traced_handles),
-        V8_Fatal,
+    check_implies!(
+        matches!(survives, SurvivalMode::Dies),
+        initial_count == TracedHandles::used_node_count(traced_handles),
         c"survives == SurvivalMode::kDies implies initial_count == traced_handles->used_node_count()"
     );
 }
 
-pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_94_2ced3(
+pub unsafe fn traced_reference_test_2(
     isolate: *mut Isolate,
     construct_function: Option<unsafe fn(*mut Isolate, usize, *mut TracedReference<Object>)>,
-    modifier_function: EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_152,
-    gc_function: EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_157,
+    modifier_function: EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestTestBodyClosure,
+    gc_function: EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestTestBodyClosure_2,
     survives: SurvivalMode,
 ) {
-    let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    rt::local!(manual_gc_scope, ManualGCScope);
-    ManualGCScope::ctor(manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(manual_gc_scope);
-    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-    DisableConservativeStackScanningScopeForTesting::ctor(
-        no_stack_scanning,
-        crate::src::execution::isolate::Isolate::heap(i_isolate),
+    let i_isolate = isolate as *mut isolate::Isolate;
+    rt::object!(manual_gc_scope = ManualGCScope::construct(i_isolate));
+    rt::object!(
+        no_stack_scanning =
+            DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap(i_isolate))
     );
-    let _no_stack_scanning = rt::guard(no_stack_scanning);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(i_isolate);
+    let traced_handles = isolate::Isolate::traced_handles(i_isolate);
     let initial_count = TracedHandles::used_node_count(traced_handles);
     // Store v8::TracedReference on the stack here on purpose. On Android storing
     // it on the heap is problematic. This is because the native memory allocator
@@ -526,607 +542,320 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     // CppHeapPointerTable to simulate a cppgc wrapper object. The table expectes
     // the hightest 16-bit to be 0 for all entries.
     let mut handle = TracedReference::<Object>::new();
-    rt::known(construct_function)(isolate, rt::same_bytes(Isolate::GetCurrentContext(isolate)), &raw mut handle);
+    rt::known(construct_function)(isolate, rt::same_bytes(Isolate::get_current_context(isolate)), &raw mut handle);
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(IsNewObjectInCorrectGeneration_TracedReference_Object(
-                isolate,
-                &raw const handle,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_new_object_in_correct_generation_isolate::<
+                    TracedReference<Object>,
+                    BasicTracedReference<Object>,
+                >(isolate, &raw const handle)),
+                expected_result: true
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
                     t_3.p(),
-                    TestPartResult::kFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
+                    TestPartResultType::FatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                        __size: 69,
                         _of: std::marker::PhantomData,
                     },
                     113,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"IsNewObjectInCorrectGeneration(isolate, handle)".as_ptr(),
                             c"false".as_ptr(),
                             c"true".as_ptr(),
                         );
-                        t_4.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_3.live(), a);
             }
             return;
         }
     }
-    EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_152::call(
+    EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestTestBodyClosure::call(
         &raw const modifier_function,
         &raw const handle,
     );
     let after_modification_count = TracedHandles::used_node_count(traced_handles);
-    EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_157::call(
+    EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestTestBodyClosure_2::call(
         &raw const gc_function,
     );
     // Cannot check the handle as it is not explicitly cleared by the GC. Instead
     // check the handles count.
-    rt::check!(
-        survives != survival_mode::kSurvives
-            || after_modification_count == TracedHandles::used_node_count(traced_handles),
-        V8_Fatal,
+    check_implies!(
+        matches!(survives, SurvivalMode::Survives),
+        after_modification_count == TracedHandles::used_node_count(traced_handles),
         c"survives == SurvivalMode::kSurvives implies after_modification_count == traced_handles->used_node_count()"
     );
-    rt::check!(
-        survives != survival_mode::kDies || initial_count == TracedHandles::used_node_count(traced_handles),
-        V8_Fatal,
-        c"survives == SurvivalMode::kDies implies initial_count == traced_handles->used_node_count()"
-    );
-}
-
-pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_94_5a294(
-    isolate: *mut Isolate,
-    construct_function: Option<unsafe fn(*mut Isolate, usize, *mut TracedReference<Object>)>,
-    modifier_function: internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_TestBody_Lambda_173_808cd,
-    gc_function: internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_TestBody_Lambda_173_4b8c3,
-    survives: SurvivalMode,
-) {
-    let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    rt::local!(manual_gc_scope, ManualGCScope);
-    ManualGCScope::ctor(manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(manual_gc_scope);
-    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-    DisableConservativeStackScanningScopeForTesting::ctor(
-        no_stack_scanning,
-        crate::src::execution::isolate::Isolate::heap(i_isolate),
-    );
-    let _no_stack_scanning = rt::guard(no_stack_scanning);
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(i_isolate);
-    let initial_count = TracedHandles::used_node_count(traced_handles);
-    // Store v8::TracedReference on the stack here on purpose. On Android storing
-    // it on the heap is problematic. This is because the native memory allocator
-    // on Android sets the top-byte of allocations for verification. However, in
-    // same tests we store the address of the v8::TracedReference in the
-    // CppHeapPointerTable to simulate a cppgc wrapper object. The table expectes
-    // the hightest 16-bit to be 0 for all entries.
-    let mut handle = TracedReference::<Object>::new();
-    rt::known(construct_function)(isolate, rt::same_bytes(Isolate::GetCurrentContext(isolate)), &raw mut handle);
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(IsNewObjectInCorrectGeneration_TracedReference_Object(
-                isolate,
-                &raw const handle,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_3.p(),
-                    TestPartResult::kFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
-                        _of: std::marker::PhantomData,
-                    },
-                    113,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"IsNewObjectInCorrectGeneration(isolate, handle)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-            return;
-        }
-    }
-    let after_modification_count = TracedHandles::used_node_count(traced_handles);
-    internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_TestBody_Lambda_173_4b8c3::call(&raw const gc_function);
-    // Cannot check the handle as it is not explicitly cleared by the GC. Instead
-    // check the handles count.
-    rt::check!(
-        survives != survival_mode::kSurvives
-            || after_modification_count == TracedHandles::used_node_count(traced_handles),
-        V8_Fatal,
-        c"survives == SurvivalMode::kSurvives implies after_modification_count == traced_handles->used_node_count()"
-    );
-    rt::check!(
-        survives != survival_mode::kDies || initial_count == TracedHandles::used_node_count(traced_handles),
-        V8_Fatal,
-        c"survives == SurvivalMode::kDies implies initial_count == traced_handles->used_node_count()"
-    );
-}
-
-pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_94_53e95(
-    isolate: *mut Isolate,
-    construct_function: Option<unsafe fn(*mut Isolate, usize, *mut TracedReference<Object>)>,
-    modifier_function: internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_TestBody_Lambda_186_ec167,
-    gc_function: internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_TestBody_Lambda_186_cea59,
-    survives: SurvivalMode,
-) {
-    let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    rt::local!(manual_gc_scope, ManualGCScope);
-    ManualGCScope::ctor(manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(manual_gc_scope);
-    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-    DisableConservativeStackScanningScopeForTesting::ctor(
-        no_stack_scanning,
-        crate::src::execution::isolate::Isolate::heap(i_isolate),
-    );
-    let _no_stack_scanning = rt::guard(no_stack_scanning);
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(i_isolate);
-    let initial_count = TracedHandles::used_node_count(traced_handles);
-    // Store v8::TracedReference on the stack here on purpose. On Android storing
-    // it on the heap is problematic. This is because the native memory allocator
-    // on Android sets the top-byte of allocations for verification. However, in
-    // same tests we store the address of the v8::TracedReference in the
-    // CppHeapPointerTable to simulate a cppgc wrapper object. The table expectes
-    // the hightest 16-bit to be 0 for all entries.
-    let mut handle = TracedReference::<Object>::new();
-    rt::known(construct_function)(isolate, rt::same_bytes(Isolate::GetCurrentContext(isolate)), &raw mut handle);
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(IsNewObjectInCorrectGeneration_TracedReference_Object(
-                isolate,
-                &raw const handle,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_3.p(),
-                    TestPartResult::kFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
-                        _of: std::marker::PhantomData,
-                    },
-                    113,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"IsNewObjectInCorrectGeneration(isolate, handle)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-            return;
-        }
-    }
-    let after_modification_count = TracedHandles::used_node_count(traced_handles);
-    internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_TestBody_Lambda_186_cea59::call(&raw const gc_function);
-    // Cannot check the handle as it is not explicitly cleared by the GC. Instead
-    // check the handles count.
-    rt::check!(
-        survives != survival_mode::kSurvives
-            || after_modification_count == TracedHandles::used_node_count(traced_handles),
-        V8_Fatal,
-        c"survives == SurvivalMode::kSurvives implies after_modification_count == traced_handles->used_node_count()"
-    );
-    rt::check!(
-        survives != survival_mode::kDies || initial_count == TracedHandles::used_node_count(traced_handles),
-        V8_Fatal,
-        c"survives == SurvivalMode::kDies implies initial_count == traced_handles->used_node_count()"
-    );
-}
-
-pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_94_db83d(
-    isolate: *mut Isolate,
-    construct_function: Option<unsafe fn(*mut Isolate, usize, *mut TracedReference<Object>)>,
-    modifier_function: internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_TestBody_Lambda_201_a61de,
-    gc_function: internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_TestBody_Lambda_201_344d6,
-    survives: SurvivalMode,
-) {
-    let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-    rt::local!(manual_gc_scope, ManualGCScope);
-    ManualGCScope::ctor(manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(manual_gc_scope);
-    rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-    DisableConservativeStackScanningScopeForTesting::ctor(
-        no_stack_scanning,
-        crate::src::execution::isolate::Isolate::heap(i_isolate),
-    );
-    let _no_stack_scanning = rt::guard(no_stack_scanning);
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(i_isolate);
-    let initial_count = TracedHandles::used_node_count(traced_handles);
-    // Store v8::TracedReference on the stack here on purpose. On Android storing
-    // it on the heap is problematic. This is because the native memory allocator
-    // on Android sets the top-byte of allocations for verification. However, in
-    // same tests we store the address of the v8::TracedReference in the
-    // CppHeapPointerTable to simulate a cppgc wrapper object. The table expectes
-    // the hightest 16-bit to be 0 for all entries.
-    let mut handle = TracedReference::<Object>::new();
-    rt::known(construct_function)(isolate, rt::same_bytes(Isolate::GetCurrentContext(isolate)), &raw mut handle);
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(IsNewObjectInCorrectGeneration_TracedReference_Object(
-                isolate,
-                &raw const handle,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_3.p(),
-                    TestPartResult::kFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                        __size_: 69,
-                        _of: std::marker::PhantomData,
-                    },
-                    113,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"IsNewObjectInCorrectGeneration(isolate, handle)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-            return;
-        }
-    }
-    let after_modification_count = TracedHandles::used_node_count(traced_handles);
-    internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_TestBody_Lambda_201_344d6::call(&raw const gc_function);
-    // Cannot check the handle as it is not explicitly cleared by the GC. Instead
-    // check the handles count.
-    rt::check!(
-        survives != survival_mode::kSurvives
-            || after_modification_count == TracedHandles::used_node_count(traced_handles),
-        V8_Fatal,
-        c"survives == SurvivalMode::kSurvives implies after_modification_count == traced_handles->used_node_count()"
-    );
-    rt::check!(
-        survives != survival_mode::kDies || initial_count == TracedHandles::used_node_count(traced_handles),
-        V8_Fatal,
+    check_implies!(
+        matches!(survives, SurvivalMode::Dies),
+        initial_count == TracedHandles::used_node_count(traced_handles),
         c"survives == SurvivalMode::kDies implies initial_count == traced_handles->used_node_count()"
     );
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test {
-    pub base: WithContextMixin<TestWithHeapInternals>,
+pub struct EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest {
+    pub base: WithContextMixinVtable<
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_vtable {
-    pub destroy: unsafe fn(*mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test),
-    pub delete: unsafe fn(*mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test),
-    pub SetUp: unsafe fn(*mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test),
-    pub TearDown: unsafe fn(*mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test),
-    pub TestBody: unsafe fn(*mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test),
-    pub Setup: unsafe fn(
-        *mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_VTABLE: rt::Const<(
-    rt::VTable<EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_vtable {
-        destroy: EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test::dtor,
-        delete: |p0| unsafe {
-            EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
-        *(this as *mut *const rt::Table) =
-            &raw const EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        if (*v8_flags.p()).stress_incremental_marking.to_bool() {
+impl EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if (*V8_FLAGS.p()).stress_incremental_marking.to_bool() {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = Message::op_shl_i8_array_ref::<79>(
-                    t_1.live(),
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = Message::shl_i8_array::<79>(
+                    t.live(),
                     rt::literal(b"When stressing incremental marking, a write barrier may keep the object alive.\0"),
                 ) as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kSkip,
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::Skip,
                     c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
                     130,
                     rt::EMPTY.as_ptr(),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_2.live(), a);
             }
             return;
         }
-        let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
         ));
         let _roots_handler_scope = rt::scoped(TemporaryEmbedderRootsHandleScope::new(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ),
             &raw mut handler as *mut EmbedderRootsHandler,
         ));
-        local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_94_0de81(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform), Some(ConstructNonDroppableJSObject_plain), internal_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_TestBody_Lambda_138_9013f { _empty: 0 }, internal_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_TestBody_Lambda_138_98011 { this_: this }, survival_mode::kDies);
+        traced_reference_test::<
+            EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestTestBodyClosure_2,
+            EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestTestBodyClosure,
+        >(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Some(construct_non_droppable_js_object_plain),
+            EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestTestBodyClosure_2 {
+                _empty: 0,
+            },
+            EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestTestBodyClosure {
+                this_: this,
+            },
+            SurvivalMode::Dies,
+        );
     }
 }
 
-pub static EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_test_info_() {
-    *EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0c3c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"FullGC_UnreachableTracedReferenceToNonDroppableDies".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_4, UniquePtrEmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(t.live(), c"FullGC_UnreachableTracedReferenceToNonDroppableDies".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::construct(t_2.p(), {
+                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 128);
             t_2.live()
-        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 128), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 128), unique_ptr_0c3c::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test>>(TestFactoryImpl::<EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test>::internal_new_0acd7());
+        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 128), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 128), UniquePtrEmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest::release({
+            *t_4.p() = make_unique::<TestFactoryImplVtable<EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest>>(TestFactoryImplVtable::<EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest>::new_embedder_roots_handler_test_full_gc_unreachable_traced_reference_to_non_droppable_dies_test());
             t_4.live()
         }) as *mut TestFactoryBase)
     };
 }
 
-impl EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestTestBodyClosure {
+    pub this_: *mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_TestBody_Lambda_138_98011
-{
-    pub this_: *mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_TestBody_Lambda_138_9013f
-{
+pub struct EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestTestBodyClosure_2 {
     pub _empty: u8,
 }
 
-impl
-    internal_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_TestBody_Lambda_138_98011
-{
+impl EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        TestWithHeapInternals::InvokeMajorGC((*this).this_ as *mut TestWithHeapInternals);
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc((*this).this_ as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test {
-    pub base: WithContextMixin<TestWithHeapInternals>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_vtable {
-    pub destroy: unsafe fn(*mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test),
-    pub delete: unsafe fn(*mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test),
-    pub SetUp: unsafe fn(*mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test),
-    pub TearDown: unsafe fn(*mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test),
-    pub TestBody: unsafe fn(*mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test),
-    pub Setup: unsafe fn(
-        *mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_VTABLE: rt::Const<(
-    rt::VTable<EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_vtable {
-        destroy: EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test::dtor,
-        delete: |p0| unsafe {
-            EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test {
+impl EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
-        *(this as *mut *const rt::Table) =
-            &raw const EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        *(this as *mut *const rt::Table) = &raw const EMBEDDER_ROOTS_HANDLER_TEST_FULL_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_DIES_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(manual_gcs, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gcs,
-            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            ),
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestVtable {
+    pub destroy: unsafe fn(*mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest),
+    pub delete: unsafe fn(*mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest),
+    pub set_up: unsafe fn(*mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest),
+    pub tear_down: unsafe fn(*mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest),
+    pub test_body: unsafe fn(*mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest),
+    pub setup: unsafe fn(
+        *mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static EMBEDDER_ROOTS_HANDLER_TEST_FULL_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_DIES_TEST_VTABLE:
+    rt::Const<(rt::VTable<EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestVtable {
+            destroy: EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest::destroy,
+            delete: |p0| unsafe {
+                EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+pub trait Call: Sized {
+    unsafe fn call(this: *const Self);
+}
+
+impl Call for EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDiesTestTestBodyClosure::call(this)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test {
+    pub base: WithContextMixinVtable<
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    >,
+}
+
+impl EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            manual_gcs = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithCppHeap,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+            ))
         );
-        let _manual_gcs = rt::guard(manual_gcs);
-        let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
         ));
         let _roots_handler_scope = rt::scoped(TemporaryEmbedderRootsHandleScope::new(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ),
             &raw mut handler as *mut EmbedderRootsHandler,
         ));
         // The TracedReference itself will die as it's not found by the full GC. The
         // pointee will be kept alive through other means.
-        let mut strong_global = Global::<Object>::new();
-        let _strong_global = rt::guard(&raw mut strong_global);
-        local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_94_2ced3(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        rt::scoped!(Global<Object>, strong_global = Global::<Object>::new());
+        traced_reference_test_2(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ),
-            Some(ConstructNonDroppableJSObject_plain),
-            EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_152 {
+            Some(construct_non_droppable_js_object_plain),
+            EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestTestBodyClosure {
                 this_: this,
                 strong_global: &raw mut strong_global,
             },
-            EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_157 {
+            EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestTestBodyClosure_2 {
                 this_: this,
                 strong_global: &raw mut strong_global,
             },
-            survival_mode::kDies,
+            SurvivalMode::Dies,
         );
     }
 }
 
-pub static EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+pub static EMBEDDER_ROOTS_HANDLER_TEST_FULL_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_DIES2_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_test_info_() {
-    *EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_embedder_roots_handler_test_full_gc_unreachable_traced_reference_to_non_droppable_dies2_test_test_info()
+ {
+    *EMBEDDER_ROOTS_HANDLER_TEST_FULL_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_DIES2_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1772);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"FullGC_UnreachableTracedReferenceToNonDroppableDies2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_4, UniquePtrEmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(t.live(), c"FullGC_UnreachableTracedReferenceToNonDroppableDies2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::construct(t_2.p(), {
+                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 143);
             t_2.live()
-        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 143), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 143), unique_ptr_1772::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test>>(TestFactoryImpl::<EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test>::internal_new_6441e());
+        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 143), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 143), UniquePtrEmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test::release({
+            *t_4.p() = make_unique::<TestFactoryImplVtable<EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test>>(TestFactoryImplVtable::<EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test>::new_embedder_roots_handler_test_full_gc_unreachable_traced_reference_to_non_droppable_dies2_test());
             t_4.live()
         }) as *mut TestFactoryBase)
     };
 }
 
-impl EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_152 {
-    pub this_: *mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test,
+pub struct EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestTestBodyClosure {
+    pub this_: *mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test,
     pub strong_global: *mut Global<Object>,
 }
 
-impl EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_152 {
+impl EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, handle: *const TracedReference<Object>) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            (*this).this_ as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            (*this).this_ as *const WithIsolateMixinTestWithPlatformWithCppHeap,
         )));
-        Global::<Object>::op_assign(
+        Global::<Object>::assign(
             (*this).strong_global,
-            &mut rt::scoped(Global::<Object>::new_Isolate_ptr_T_367(
-                WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    (*this).this_ as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            &mut rt::scoped(Global::<Object>::with_isolate(
+                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    (*this).this_ as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 ),
-                BasicTracedReference::<Object>::Get(
+                BasicTracedReference::<Object>::get(
                     handle as *const BasicTracedReference<Object>,
-                    WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                        (*this).this_ as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                    WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                        (*this).this_ as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                     ),
                 ),
             ))
@@ -1137,440 +866,508 @@ impl EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDie
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_157 {
-    pub this_: *mut EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test,
+pub struct EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestTestBodyClosure_2 {
+    pub this_: *mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test,
     pub strong_global: *mut Global<Object>,
 }
 
-impl EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_157 {
+impl EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        TestWithHeapInternals::InvokeMajorGC((*this).this_ as *mut TestWithHeapInternals);
-        PersistentBase::<Object>::Reset((*this).strong_global as *mut PersistentBase<Object>);
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc((*this).this_ as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        PersistentBase::<Object>::reset((*this).strong_global as *mut PersistentBase<Object>);
+    }
+}
+
+impl EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        *(this as *mut *const rt::Table) = &raw const EMBEDDER_ROOTS_HANDLER_TEST_FULL_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_DIES2_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test {
-    pub base: WithContextMixin<TestWithHeapInternals>,
+pub struct EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestVtable {
+    pub destroy: unsafe fn(*mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test),
+    pub delete: unsafe fn(*mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test),
+    pub set_up: unsafe fn(*mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test),
+    pub tear_down: unsafe fn(*mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test),
+    pub test_body: unsafe fn(*mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test),
+    pub setup: unsafe fn(
+        *mut EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static EMBEDDER_ROOTS_HANDLER_TEST_FULL_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_DIES2_TEST_VTABLE:
+    rt::Const<(rt::VTable<EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2TestVtable {
+            destroy: EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test::destroy,
+            delete: |p0| unsafe {
+                EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: EmbedderRootsHandlerTestFullGCUnreachableTracedReferenceToNonDroppableDies2Test::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest {
+    pub base: WithContextMixinVtable<
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    >,
+}
+
+impl EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::Skip,
+                    c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                    166,
+                    rt::EMPTY.as_ptr(),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+            return;
+        }
+        rt::object!(
+            manual_gc = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithCppHeap,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+            ))
+        );
+        let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        ));
+        let _roots_handler_scope = rt::scoped(TemporaryEmbedderRootsHandleScope::new(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            &raw mut handler as *mut EmbedderRootsHandler,
+        ));
+        traced_reference_test::<
+            EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestTestBodyClosure_2,
+            EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestTestBodyClosure,
+        >(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Some(construct_non_droppable_js_object_plain),
+            EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestTestBodyClosure_2 {
+                _empty: 0,
+            },
+            EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestTestBodyClosure {
+                this_: this,
+            },
+            SurvivalMode::Survives,
+        );
+    }
+}
+
+pub static EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_SURVIVES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_embedder_roots_handler_test_young_gc_unreachable_traced_reference_to_non_droppable_survives_test_test_info()
+ {
+    *EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_SURVIVES_TEST_TEST_INFO
+        .start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrEmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(t.live(), c"YoungGC_UnreachableTracedReferenceToNonDroppableSurvives".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::construct(t_2.p(), {
+                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 165);
+            t_2.live()
+        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 165), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 165), UniquePtrEmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest::release({
+            *t_4.p() = make_unique::<TestFactoryImplVtable<EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest>>(TestFactoryImplVtable::<EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest>::new_embedder_roots_handler_test_young_gc_unreachable_traced_reference_to_non_droppable_survives_test());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_vtable {
-    pub destroy: unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test),
-    pub delete: unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test),
-    pub SetUp: unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test),
-    pub TearDown:
-        unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test),
-    pub TestBody:
-        unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test),
-    pub Setup: unsafe fn(
-        *mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestTestBodyClosure {
+    pub this_: *mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest,
 }
 
-pub static EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_VTABLE: rt::Const<(
-    rt::VTable<EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_vtable {
-        destroy: EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test::dtor,
-        delete: |p0| unsafe {
-            EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestTestBodyClosure_2 {
+    pub _empty: u8,
+}
 
-impl EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test {
+impl EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestTestBodyClosure {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
+    pub unsafe fn call(this: *const Self) {
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_minor_gc((*this).this_ as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+    }
+}
+
+impl EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        *(this as *mut *const rt::Table) = &raw const EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_SURVIVES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestVtable {
+    pub destroy: unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest),
+    pub delete: unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest),
+    pub set_up: unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest),
+    pub tear_down: unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest),
+    pub test_body: unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest),
+    pub setup: unsafe fn(
+        *mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_SURVIVES_TEST_VTABLE:
+    rt::Const<(rt::VTable<EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestVtable {
+            destroy: EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest::destroy,
+            delete: |p0| unsafe {
+                EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+impl Call for EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableSurvivesTestTestBodyClosure::call(this)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest {
+    pub base: WithContextMixinVtable<
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    >,
+}
+
+impl EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::Skip,
+                    c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                    179,
+                    rt::EMPTY.as_ptr(),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+            return;
+        }
+        rt::object!(
+            manual_gc = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithCppHeap,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+            ))
+        );
+        let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        ));
+        let _roots_handler_scope = rt::scoped(TemporaryEmbedderRootsHandleScope::new(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            &raw mut handler as *mut EmbedderRootsHandler,
+        ));
+        traced_reference_test::<EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestTestBodyClosure_2, EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestTestBodyClosure>(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap), Some(construct_non_droppable_js_api_object_plain), EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestTestBodyClosure_2 { _empty: 0 }, EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestTestBodyClosure { this_: this }, SurvivalMode::Survives);
+    }
+}
+
+pub static EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_API_OBJECT_SURVIVES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_embedder_roots_handler_test_young_gc_unreachable_traced_reference_to_non_droppable_api_object_survives_test_test_info()
+ {
+    *EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_API_OBJECT_SURVIVES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrEmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(t.live(), c"YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::construct(t_2.p(), {
+                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 178);
+            t_2.live()
+        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 178), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 178), UniquePtrEmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest::release({
+            *t_4.p() = make_unique::<TestFactoryImplVtable<EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest>>(TestFactoryImplVtable::<EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest>::new_embedder_roots_handler_test_young_gc_unreachable_traced_reference_to_non_droppable_api_object_survives_test());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestTestBodyClosure {
+    pub this_: *mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestTestBodyClosure_2
+{
+    pub _empty: u8,
+}
+
+impl EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestTestBodyClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_minor_gc((*this).this_ as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+    }
+}
+
+impl EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        *(this as *mut *const rt::Table) = &raw const EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_API_OBJECT_SURVIVES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestVtable {
+    pub destroy:
+        unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest),
+    pub delete:
+        unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest),
+    pub set_up:
+        unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest),
+    pub tear_down:
+        unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest),
+    pub test_body:
+        unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest),
+    pub setup: unsafe fn(
+        *mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_NON_DROPPABLE_API_OBJECT_SURVIVES_TEST_VTABLE: rt::Const<(rt::VTable<EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestVtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestVtable { destroy: EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest::destroy, delete: |p0| unsafe {
+        EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest::destroy(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
+
+impl Call
+    for EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestTestBodyClosure
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToNonDroppableAPIObjectSurvivesTestTestBodyClosure::call(this)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest {
+    pub base: WithContextMixinVtable<
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    >,
+}
+
+impl EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() || !(*V8_FLAGS.p()).reclaim_unmodified_wrappers.to_bool() {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::Skip,
+                    c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
+                    193,
+                    rt::EMPTY.as_ptr(),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+            return;
+        }
+        rt::object!(
+            manual_gc = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithCppHeap,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+            ))
+        );
+        let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        ));
+        let _roots_handler_scope = rt::scoped(TemporaryEmbedderRootsHandleScope::new(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            &raw mut handler as *mut EmbedderRootsHandler,
+        ));
+        traced_reference_test::<
+            EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestTestBodyClosure_2,
+            EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestTestBodyClosure,
+        >(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Some(construct_droppable_js_api_object_plain),
+            EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestTestBodyClosure_2 { _empty: 0 },
+            EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestTestBodyClosure { this_: this },
+            SurvivalMode::Dies,
+        );
+    }
+}
+
+pub static EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_DROPPABLE_DIES_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_embedder_roots_handler_test_young_gc_unreachable_traced_reference_to_droppable_dies_test_test_info()
+{
+    *EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_DROPPABLE_DIES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrEmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(t.live(), c"YoungGC_UnreachableTracedReferenceToDroppableDies".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::construct(t_2.p(), {
+                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 191);
+            t_2.live()
+        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 191), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 191), UniquePtrEmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest::release({
+            *t_4.p() = make_unique::<TestFactoryImplVtable<EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest>>(TestFactoryImplVtable::<EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest>::new_embedder_roots_handler_test_young_gc_unreachable_traced_reference_to_droppable_dies_test());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestTestBodyClosure {
+    pub this_: *mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestTestBodyClosure_2 {
+    pub _empty: u8,
+}
+
+impl EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestTestBodyClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_minor_gc((*this).this_ as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+    }
+}
+
+impl EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
         *(this as *mut *const rt::Table) =
-            &raw const EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_VTABLE
+            &raw const EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_DROPPABLE_DIES_TEST_VTABLE
                 .0
                 .0
                 .slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kSkip,
-                    c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                    166,
-                    rt::EMPTY.as_ptr(),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-            return;
-        }
-        rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc,
-            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            ),
-        );
-        let _manual_gc = rt::guard(manual_gc);
-        let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-        ));
-        let _roots_handler_scope = rt::scoped(TemporaryEmbedderRootsHandleScope::new(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            &raw mut handler as *mut EmbedderRootsHandler,
-        ));
-        local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_94_5a294(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform), Some(ConstructNonDroppableJSObject_plain), internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_TestBody_Lambda_173_808cd { _empty: 0 }, internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_TestBody_Lambda_173_4b8c3 { this_: this }, survival_mode::kSurvives);
-    }
-}
-
-pub static EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
-
-pub unsafe fn start_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_test_info_()
-{
-    *EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b1a9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"YoungGC_UnreachableTracedReferenceToNonDroppableSurvives".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 165);
-            t_2.live()
-        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 165), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 165), unique_ptr_b1a9::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test>>(TestFactoryImpl::<EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test>::internal_new_69099());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
-}
-
-impl EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_TestBody_Lambda_173_4b8c3
-{
-    pub this_: *mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test,
+pub struct EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestVtable {
+    pub destroy: unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest),
+    pub delete: unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest),
+    pub set_up: unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest),
+    pub tear_down: unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest),
+    pub test_body: unsafe fn(*mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest),
+    pub setup: unsafe fn(
+        *mut EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_TestBody_Lambda_173_808cd
-{
-    pub _empty: u8,
-}
-
-impl internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_TestBody_Lambda_173_4b8c3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        TestWithHeapInternals::InvokeMinorGC((*this).this_ as *mut TestWithHeapInternals);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test {
-    pub base: WithContextMixin<TestWithHeapInternals>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_vtable {
-    pub destroy:
-        unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test),
-    pub delete:
-        unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test),
-    pub SetUp:
-        unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test),
-    pub TearDown:
-        unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test),
-    pub TestBody:
-        unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test),
-    pub Setup: unsafe fn(
-        *mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_VTABLE:
-    rt::Const<(
-        rt::VTable<
-            EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_vtable,
-        >,
-    )> = rt::Const::new((rt::VTable {
+pub static EMBEDDER_ROOTS_HANDLER_TEST_YOUNG_GC_UNREACHABLE_TRACED_REFERENCE_TO_DROPPABLE_DIES_TEST_VTABLE: rt::Const<
+    (rt::VTable<EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestVtable>,),
+> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_vtable {
-        destroy: EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test::dtor,
+    slots: EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestVtable {
+        destroy: EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest::destroy,
         delete: |p0| unsafe {
-            EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test::dtor(p0);
+            EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody:
-            EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
-        *(this as *mut *const rt::Table) = &raw const EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kSkip,
-                    c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                    179,
-                    rt::EMPTY.as_ptr(),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-            return;
-        }
-        rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc,
-            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            ),
-        );
-        let _manual_gc = rt::guard(manual_gc);
-        let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-        ));
-        let _roots_handler_scope = rt::scoped(TemporaryEmbedderRootsHandleScope::new(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            &raw mut handler as *mut EmbedderRootsHandler,
-        ));
-        local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_94_53e95(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform), Some(ConstructNonDroppableJSApiObject_plain), internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_TestBody_Lambda_186_ec167 { _empty: 0 }, internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_TestBody_Lambda_186_cea59 { this_: this }, survival_mode::kSurvives);
-    }
-}
-
-pub static EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_test_info_()
- {
-    *EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_test_info_
-        .start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1b26);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 178);
-            t_2.live()
-        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 178), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 178), unique_ptr_1b26::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test>>(TestFactoryImpl::<EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test>::internal_new_e5d4e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
-}
-
-impl EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_TestBody_Lambda_186_cea59
-{
-    pub this_: *mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_TestBody_Lambda_186_ec167
-{
-    pub _empty: u8,
-}
-
-impl internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_TestBody_Lambda_186_cea59 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        TestWithHeapInternals::InvokeMinorGC((*this).this_ as *mut TestWithHeapInternals);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test {
-    pub base: WithContextMixin<TestWithHeapInternals>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_vtable {
-    pub destroy: unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test),
-    pub delete: unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test),
-    pub SetUp: unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test),
-    pub TearDown: unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test),
-    pub TestBody: unsafe fn(*mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test),
-    pub Setup: unsafe fn(
-        *mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_VTABLE: rt::Const<(
-    rt::VTable<EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_vtable {
-        destroy: EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test::dtor,
-        delete: |p0| unsafe {
-            EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
-        *(this as *mut *const rt::Table) =
-            &raw const EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() || !(*v8_flags.p()).reclaim_unmodified_wrappers.to_bool() {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kSkip,
-                    c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(),
-                    193,
-                    rt::EMPTY.as_ptr(),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-            return;
-        }
-        rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc,
-            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            ),
-        );
-        let _manual_gc = rt::guard(manual_gc);
-        let mut handler = ClearingEmbedderRootsHandler::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-        ));
-        let _roots_handler_scope = rt::scoped(TemporaryEmbedderRootsHandleScope::new(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            &raw mut handler as *mut EmbedderRootsHandler,
-        ));
-        local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_94_db83d(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform), Some(ConstructDroppableJSApiObject_plain), internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_TestBody_Lambda_201_a61de { _empty: 0 }, internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_TestBody_Lambda_201_344d6 { this_: this }, survival_mode::kDies);
-    }
-}
-
-pub static EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
-
-pub unsafe fn start_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_test_info_() {
-    *EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6aa3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"EmbedderRootsHandlerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"YoungGC_UnreachableTracedReferenceToDroppableDies".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 191);
-            t_2.live()
-        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 191), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/cppgc-js/embedder-roots-handler-unittest.cc".as_ptr(), 191), unique_ptr_6aa3::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test>>(TestFactoryImpl::<EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test>::internal_new_1ee75());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
-}
-
-impl EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_TestBody_Lambda_201_344d6
-{
-    pub this_: *mut EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_TestBody_Lambda_201_a61de
-{
-    pub _empty: u8,
-}
-
-impl
-    internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_TestBody_Lambda_201_344d6
-{
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        TestWithHeapInternals::InvokeMinorGC((*this).this_ as *mut TestWithHeapInternals);
+impl Call for EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        EmbedderRootsHandlerTestYoungGCUnreachableTracedReferenceToDroppableDiesTestTestBodyClosure::call(this)
     }
 }

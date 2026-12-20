@@ -12,7 +12,7 @@
 //
 // From third_party/icu/source/i18n/unicode/dtitvfmt.h
 
-use crate::imports::icu_78_dtor_6ac83;
+use crate::imports::destroy_17;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::parsepos::ParsePosition;
 use crate::lib::third_party::icu::source::common::unicode::udisplaycontext::{UDisplayContext, UDisplayContextType};
@@ -49,13 +49,13 @@ use crate::opaque::FormattedDateIntervalData;
 #[derive(Clone, Copy)]
 pub struct FormattedDateInterval {
     pub base: FormattedValue,
-    pub fData: *mut FormattedDateIntervalData,
-    pub fErrorCode: UErrorCode,
+    pub f_data: *mut FormattedDateIntervalData,
+    pub f_error_code: UErrorCode,
 }
 
 impl rt::Destroy for FormattedDateInterval {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FormattedDateInterval) { icu_78_dtor_6ac83(this) }
+    unsafe fn destroy(this: *mut FormattedDateInterval) { destroy_17(this) }
 }
 
 /// *
@@ -249,61 +249,29 @@ pub struct DateIntervalFormat {
     pub base: Format,
     /// *
     /// The interval patterns for this locale.
-    pub fInfo: *mut DateIntervalInfo,
+    pub f_info: *mut DateIntervalInfo,
     /// *
     /// The DateFormat object used to format single pattern
-    pub fDateFormat: *mut SimpleDateFormat,
+    pub f_date_format: *mut SimpleDateFormat,
     /// *
     /// The 2 calendars with the from and to date.
     /// could re-use the calendar in fDateFormat,
     /// but keeping 2 calendars make it clear and clean.
-    pub fFromCalendar: *mut Calendar,
-    pub fToCalendar: *mut Calendar,
-    pub fLocale: Locale,
+    pub f_from_calendar: *mut Calendar,
+    pub f_to_calendar: *mut Calendar,
+    pub f_locale: Locale,
     /// *
     /// Following are interval information relevant (locale) to this formatter.
-    pub fSkeleton: UnicodeString,
-    pub fIntervalPatterns: [DateIntervalFormat_PatternInfo; DateIntervalInfo::kIPI_MAX_INDEX as usize],
+    pub f_skeleton: UnicodeString,
+    pub f_interval_patterns: [PatternInfo; DateIntervalInfo::IPI_MAX_INDEX as usize],
     /// *
     /// Patterns for fallback formatting.
-    pub fDatePattern: *mut UnicodeString,
-    pub fTimePattern: *mut UnicodeString,
-    pub fDateTimeFormat: *mut UnicodeString,
+    pub f_date_pattern: *mut UnicodeString,
+    pub f_time_pattern: *mut UnicodeString,
+    pub f_date_time_format: *mut UnicodeString,
     /// *
     /// Other formatting information
-    pub fCapitalizationContext: UDisplayContext,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DateIntervalFormat_vtable {
-    pub destroy: unsafe extern "C" fn(*mut DateIntervalFormat),
-    pub delete: unsafe extern "C" fn(*mut DateIntervalFormat),
-    pub getDynamicClassID: unsafe extern "C" fn(*const DateIntervalFormat) -> *mut rt::c_void,
-    pub op_eq: unsafe extern "C" fn(*const DateIntervalFormat, *const Format) -> bool,
-    pub clone: unsafe extern "C" fn(*const DateIntervalFormat) -> *mut DateIntervalFormat,
-    pub format: unsafe extern "C" fn(
-        *const DateIntervalFormat,
-        *const Formattable,
-        *mut UnicodeString,
-        *mut FieldPosition,
-        *mut UErrorCode,
-    ) -> *mut UnicodeString,
-    pub format_2: unsafe extern "C" fn(
-        *const DateIntervalFormat,
-        *const Formattable,
-        *mut UnicodeString,
-        *mut FieldPositionIterator,
-        *mut UErrorCode,
-    ) -> *mut UnicodeString,
-    pub parseObject:
-        unsafe extern "C" fn(*const DateIntervalFormat, *const UnicodeString, *mut Formattable, *mut ParsePosition),
-    pub getTimeZone: unsafe extern "C" fn(*const DateIntervalFormat) -> *const TimeZone,
-    pub adoptTimeZone: unsafe extern "C" fn(*mut DateIntervalFormat, *mut TimeZone),
-    pub setTimeZone: unsafe extern "C" fn(*mut DateIntervalFormat, *const TimeZone),
-    pub setContext: unsafe extern "C" fn(*mut DateIntervalFormat, UDisplayContext, *mut UErrorCode),
-    pub getContext:
-        unsafe extern "C" fn(*const DateIntervalFormat, UDisplayContextType, *mut UErrorCode) -> UDisplayContext,
+    pub f_capitalization_context: UDisplayContext,
 }
 
 /// This is for ICU internal use only. Please do not use.
@@ -319,9 +287,9 @@ pub struct DateIntervalFormat_vtable {
 /// And such information is saved in the interval pattern as well.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DateIntervalFormat_PatternInfo {
-    pub firstPart: UnicodeString,
-    pub secondPart: UnicodeString,
+pub struct PatternInfo {
+    pub first_part: UnicodeString,
+    pub second_part: UnicodeString,
     /// *
     /// Whether the first date in interval pattern is later date or not.
     /// Fallback format set the default ordering.
@@ -334,5 +302,37 @@ pub struct DateIntervalFormat_PatternInfo {
     /// "10 Jan - 10 Feb, 2007".
     /// If the pattern is "latestFirst:d MMM - d MMM yyyy",
     /// the interval format is "10 Feb - 10 Jan, 2007"
-    pub laterDateFirst: i8,
+    pub later_date_first: i8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DateIntervalFormatVtable {
+    pub destroy: unsafe extern "C" fn(*mut DateIntervalFormat),
+    pub delete: unsafe extern "C" fn(*mut DateIntervalFormat),
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const DateIntervalFormat) -> *mut rt::c_void,
+    pub eq: unsafe extern "C" fn(*const DateIntervalFormat, *const Format) -> bool,
+    pub clone: unsafe extern "C" fn(*const DateIntervalFormat) -> *mut DateIntervalFormat,
+    pub format: unsafe extern "C" fn(
+        *const DateIntervalFormat,
+        *const Formattable,
+        *mut UnicodeString,
+        *mut FieldPosition,
+        *mut UErrorCode,
+    ) -> *mut UnicodeString,
+    pub format_2: unsafe extern "C" fn(
+        *const DateIntervalFormat,
+        *const Formattable,
+        *mut UnicodeString,
+        *mut FieldPositionIterator,
+        *mut UErrorCode,
+    ) -> *mut UnicodeString,
+    pub parse_object:
+        unsafe extern "C" fn(*const DateIntervalFormat, *const UnicodeString, *mut Formattable, *mut ParsePosition),
+    pub get_time_zone: unsafe extern "C" fn(*const DateIntervalFormat) -> *const TimeZone,
+    pub adopt_time_zone: unsafe extern "C" fn(*mut DateIntervalFormat, *mut TimeZone),
+    pub set_time_zone: unsafe extern "C" fn(*mut DateIntervalFormat, *const TimeZone),
+    pub set_context: unsafe extern "C" fn(*mut DateIntervalFormat, UDisplayContext, *mut UErrorCode),
+    pub get_context:
+        unsafe extern "C" fn(*const DateIntervalFormat, UDisplayContextType, *mut UErrorCode) -> UDisplayContext,
 }

@@ -12,9 +12,9 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/cosh_double_eval.h
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPRepSem_2_FPBits_f64};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBitsF64, FPRepSemIEEE754Binary64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{
-    round_result_slightly_up_f64, set_overflow_f64,
+    round_result_slightly_up, set_overflow,
 };
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_utils::exp_pm_eval;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
@@ -34,7 +34,7 @@ pub const COSH_OVERFLOW_BOUND: usize = 0x4086_33ce_8fb9_f87e;
 /// nan for cosh(x):
 #[inline(never)]
 pub unsafe fn cosh_exceptional(x: f64) -> f64 {
-    let xbits = FPBits_f64::new_f64_0(x);
+    let xbits = FPBitsF64::new(x);
     // Tiny and subnormal range: |x| <= 2^-27.
     // For 0 < |x| <= 2^-27:
     //   0 < cosh(x) - 1 ~ x^2 / 2 < 2^-55 < 0.5 * ulp(1.0),
@@ -44,23 +44,23 @@ pub unsafe fn cosh_exceptional(x: f64) -> f64 {
         if x == 0.0 {
             return 1.0;
         }
-        return round_result_slightly_up_f64(1.0);
+        return round_result_slightly_up(1.0);
     }
     if xbits.base.base.is_nan() {
         return x + 1.0;
     }
     if xbits.base.base.is_inf() {
-        return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(Sign::POS));
+        return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS));
     }
-    set_overflow_f64(Sign::POS)
+    set_overflow(Sign::POS)
 }
 
 #[inline(always)]
 pub unsafe fn cosh(x: f64) -> f64 {
-    let xbits = FPBits_f64::new_f64_0(x);
+    let xbits = FPBitsF64::new(x);
     let x_abs = xbits.base.abs().base.uintval();
     if x_abs <= COSH_TINY_BOUND || x_abs >= COSH_OVERFLOW_BOUND {
         return cosh_exceptional(x);
     }
-    exp_pm_eval(FPBits_f64::get_val(&xbits.base.abs()), /* is_sinh= */ false)
+    exp_pm_eval(FPBitsF64::get_val(&xbits.base.abs()), /* is_sinh= */ false)
 }

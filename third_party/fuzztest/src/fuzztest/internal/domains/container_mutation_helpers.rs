@@ -14,44 +14,49 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/container_mutation_helpers.h
 
-use crate::lib::__algorithm::copy::{__Cr_copy_T_T_T_128_0e451, __Cr_copy_T_T_T_128_0edff};
-use crate::lib::__algorithm::equal::{__Cr_equal_T_T_T_T_315_1290d, __Cr_equal_T_T_T_T_315_3d94b};
-use crate::lib::__iterator::next::{__Cr_next_T_isize_28_0b063, __Cr_next_T_isize_28_989f9};
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::optional::{
-    __Cr___optional_destruct_base_85709, __Cr___optional_move_base_b371d, __Cr_optional_15d95, __Cr_optional_695cf,
-    __optional_storage_base_DictionaryEntry_string, __optional_storage_base_DictionaryEntry_vector_i32,
-    __optional_storage_base_DictionaryEntry_vector_u16, __optional_storage_base_DictionaryEntry_vector_u8,
-    optional_DictionaryEntry_string, optional_DictionaryEntry_vector_i32, optional_DictionaryEntry_vector_u16,
-    optional_DictionaryEntry_vector_u8,
+use crate::experimental::fuzztests::modules_fuzztest::AssignMove;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::include::v8_local_handle::Size;
+use crate::lib::absl::random::bit_gen_ref::BitGenRef;
+use crate::lib::absl::random::distributions::{uniform_bit_gen_ref, zipf};
+use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
+use crate::lib::algorithm::{EqualImpl, __equal_to, copy, copy_ptr___wrap_iter, equal_with_last2};
+use crate::lib::functional::__identity;
+use crate::lib::iterator::{__wrap_iter, next};
+use crate::lib::memory::{Construct_3, allocator, allocator_traits};
+use crate::lib::optional::{
+    Assign, AssignFrom, OptionalMoveAssignBaseFalse, __optional_destruct_base, __optional_move_base,
+    __optional_storage_base, optional, optional_2,
 };
-use crate::lib::__split_buffer::{__Cr___split_buffer_03b59, __split_buffer__ConstructTransaction};
-use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector__ConstructTransaction, vector_i32, vector_u16};
+use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
 use crate::lib::string::basic_string;
-use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::third_party::abseil_cpp::absl::random::distributions::{
-    Uniform_i32_BitGenRef_ref, Zipf_usize_BitGenRef_ref,
+use crate::lib::vector::{
+    Erase, Insert_3, Insert_5, VectorConstructTransaction, VectorI32Allocator, VectorU16Allocator, VectorWasmType,
+    vector,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::value_mutation_helpers::{
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_10b96,
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_2f932,
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_5c936,
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_6c49a,
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_a0668,
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_cb9b6,
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_edc4d,
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_f83ac,
-};
+use crate::src::base::small_vector::Begin;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::value_mutation_helpers::{RunOne, RunOne_2};
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
-    ChooseOffset, ContainerDictionary, DictionaryEntry, TablesOfRecentCompares,
+    ContainerDictionary, DictionaryEntry, GetMatchingContainerDictionaryEntries, GetRandomSide_2,
+    TableOfRecentlyComparedBuffers, TablesOfRecentCompares, choose_offset,
 };
+
+pub trait CopyPart<ContainerT>: Sized {
+    unsafe fn copy_part(
+        from: Self,
+        to: *mut ContainerT,
+        from_segment_start_offset: usize,
+        from_segment_size: usize,
+        to_segment_start_offset: usize,
+        max_size: usize,
+    ) -> bool;
+}
 
 /// Trying to copy a segment from `from` to `to`, with given offsets.
 /// Invalid offset that cause boundary check failures will make this function
 /// return false. `is_self` tells the function whether `from` and `to` points
 /// to the same object. Returns `true` iff copying results in `to` being mutated.
-pub unsafe fn CopyPart_0_string(
+pub unsafe fn copy_part_string(
     from: *const basic_string<i8>,
     to: *mut basic_string<i8>,
     from_segment_start_offset: usize,
@@ -65,50 +70,88 @@ pub unsafe fn CopyPart_0_string(
     }
     let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
     let to_segment_end_offset = to_segment_start_offset.wrapping_add(from_segment_size);
-    if from_segment_start_offset >= <basic_string<i8>>::__Cr_size_const_a6eef(from)
-        || to_segment_start_offset > <basic_string<i8>>::__Cr_size_const_a6eef(to)
-        || from_segment_end_offset > <basic_string<i8>>::__Cr_size_const_a6eef(from)
+    if from_segment_start_offset >= <basic_string<i8>>::size(from)
+        || to_segment_start_offset > <basic_string<i8>>::size(to)
+        || from_segment_end_offset > <basic_string<i8>>::size(from)
         || to_segment_end_offset > max_size
     {
         return mutated;
     }
-    if to_segment_end_offset > <basic_string<i8>>::__Cr_size_const_a6eef(to) {
+    if to_segment_end_offset > <basic_string<i8>>::size(to) {
         mutated = true;
-        <basic_string<i8>>::__Cr_resize_usize_e5ae4(to, to_segment_end_offset);
-    } else if !__Cr_equal_T_T_T_T_315_1290d::<i8>(
-        __Cr_next_T_isize_28_989f9::<i8>(<basic_string<i8>>::__Cr_begin_97e26(to), to_segment_start_offset as isize),
-        __Cr_next_T_isize_28_989f9::<i8>(<basic_string<i8>>::__Cr_begin_97e26(to), to_segment_end_offset as isize),
-        __Cr_next_T_isize_28_0b063::<i8>(
-            <basic_string<i8>>::__Cr_begin_const_a7072(from),
-            from_segment_start_offset as isize,
-        ),
-        __Cr_next_T_isize_28_0b063::<i8>(
-            <basic_string<i8>>::__Cr_begin_const_a7072(from),
-            from_segment_end_offset as isize,
-        ),
+        <basic_string<i8>>::resize(to, to_segment_end_offset);
+    } else if !equal_with_last2::<__wrap_iter<*mut i8>, __wrap_iter<*const i8>>(
+        next::<__wrap_iter<*mut i8>>(<basic_string<i8>>::begin(to), to_segment_start_offset as isize),
+        next::<__wrap_iter<*mut i8>>(<basic_string<i8>>::begin(to), to_segment_end_offset as isize),
+        next::<__wrap_iter<*const i8>>(<basic_string<i8>>::begin_const(from), from_segment_start_offset as isize),
+        next::<__wrap_iter<*const i8>>(<basic_string<i8>>::begin_const(from), from_segment_end_offset as isize),
     ) {
         mutated = true;
     }
     if !mutated {
         return mutated;
     }
-    __Cr_copy_T_T_T_128_0edff::<i8>(
-        __Cr_next_T_isize_28_0b063::<i8>(
-            <basic_string<i8>>::__Cr_begin_const_a7072(from),
-            from_segment_start_offset as isize,
-        ),
-        __Cr_next_T_isize_28_0b063::<i8>(
-            <basic_string<i8>>::__Cr_begin_const_a7072(from),
-            from_segment_end_offset as isize,
-        ),
-        __Cr_next_T_isize_28_989f9::<i8>(<basic_string<i8>>::__Cr_begin_97e26(to), to_segment_start_offset as isize),
+    copy::<__wrap_iter<*const i8>, __wrap_iter<*mut i8>, ()>(
+        next::<__wrap_iter<*const i8>>(<basic_string<i8>>::begin_const(from), from_segment_start_offset as isize),
+        next::<__wrap_iter<*const i8>>(<basic_string<i8>>::begin_const(from), from_segment_end_offset as isize),
+        next::<__wrap_iter<*mut i8>>(<basic_string<i8>>::begin(to), to_segment_start_offset as isize),
     );
     mutated
 }
 
-pub unsafe fn CopyPart_0_vector_i32(
-    from: *const vector_i32,
-    to: *mut vector_i32,
+pub unsafe fn copy_part<T: Copy>(
+    from: *const vector<T, allocator<T>>,
+    to: *mut vector<T, allocator<T>>,
+    from_segment_start_offset: usize,
+    from_segment_size: usize,
+    to_segment_start_offset: usize,
+    max_size: usize,
+) -> bool
+where
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
+    __split_buffer<T>: rt::Destroy,
+    allocator_traits<allocator<T>>: Construct_3<allocator<T>, T>,
+    *mut T: EqualImpl<*const T, __equal_to, __identity>,
+{
+    let mut mutated = false;
+    if from_segment_size == 0 {
+        return mutated;
+    }
+    let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
+    let to_segment_end_offset = to_segment_start_offset.wrapping_add(from_segment_size);
+    if from_segment_start_offset >= vector::<T, allocator<T>>::size(from)
+        || to_segment_start_offset > vector::<T, allocator<T>>::size(to)
+        || from_segment_end_offset > vector::<T, allocator<T>>::size(from)
+        || to_segment_end_offset > max_size
+    {
+        return mutated;
+    }
+    if to_segment_end_offset > vector::<T, allocator<T>>::size(to) {
+        mutated = true;
+        vector::<T, allocator<T>>::resize(to, to_segment_end_offset);
+    } else if !equal_with_last2::<__wrap_iter<*mut T>, __wrap_iter<*const T>>(
+        next::<__wrap_iter<*mut T>>(vector::<T, allocator<T>>::begin(to), to_segment_start_offset as isize),
+        next::<__wrap_iter<*mut T>>(vector::<T, allocator<T>>::begin(to), to_segment_end_offset as isize),
+        next::<__wrap_iter<*const T>>(vector::<T, allocator<T>>::begin_const(from), from_segment_start_offset as isize),
+        next::<__wrap_iter<*const T>>(vector::<T, allocator<T>>::begin_const(from), from_segment_end_offset as isize),
+    ) {
+        mutated = true;
+    }
+    if !mutated {
+        return mutated;
+    }
+    copy_ptr___wrap_iter::<T>(
+        next::<__wrap_iter<*const T>>(vector::<T, allocator<T>>::begin_const(from), from_segment_start_offset as isize),
+        next::<__wrap_iter<*const T>>(vector::<T, allocator<T>>::begin_const(from), from_segment_end_offset as isize),
+        next::<__wrap_iter<*mut T>>(vector::<T, allocator<T>>::begin(to), to_segment_start_offset as isize),
+    );
+    mutated
+}
+
+pub unsafe fn copy_part_u8(
+    from: *const VectorWasmType,
+    to: *mut VectorWasmType,
     from_segment_start_offset: usize,
     from_segment_size: usize,
     to_segment_start_offset: usize,
@@ -120,119 +163,89 @@ pub unsafe fn CopyPart_0_vector_i32(
     }
     let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
     let to_segment_end_offset = to_segment_start_offset.wrapping_add(from_segment_size);
-    if from_segment_start_offset >= vector_i32::size(from)
-        || to_segment_start_offset > vector_i32::size(to)
-        || from_segment_end_offset > vector_i32::size(from)
+    if from_segment_start_offset >= VectorWasmType::size(from)
+        || to_segment_start_offset > VectorWasmType::size(to)
+        || from_segment_end_offset > VectorWasmType::size(from)
         || to_segment_end_offset > max_size
     {
         return mutated;
     }
-    if to_segment_end_offset > vector_i32::size(to) {
+    if to_segment_end_offset > VectorWasmType::size(to) {
         mutated = true;
-        vector_i32::__Cr_resize_usize_f75e0(to, to_segment_end_offset);
-    } else if !__Cr_equal_T_T_T_T_315_3d94b::<i32>(
-        __Cr_next_T_isize_28_989f9::<i32>(vector_i32::begin(to), to_segment_start_offset as isize),
-        __Cr_next_T_isize_28_989f9::<i32>(vector_i32::begin(to), to_segment_end_offset as isize),
-        __Cr_next_T_isize_28_0b063::<i32>(vector_i32::begin_const(from), from_segment_start_offset as isize),
-        __Cr_next_T_isize_28_0b063::<i32>(vector_i32::begin_const(from), from_segment_end_offset as isize),
+        VectorWasmType::resize_usize_4(to, to_segment_end_offset);
+    } else if !equal_with_last2::<__wrap_iter<*mut u8>, __wrap_iter<*const u8>>(
+        next::<__wrap_iter<*mut u8>>(VectorWasmType::begin(to), to_segment_start_offset as isize),
+        next::<__wrap_iter<*mut u8>>(VectorWasmType::begin(to), to_segment_end_offset as isize),
+        next::<__wrap_iter<*const u8>>(VectorWasmType::begin_const(from), from_segment_start_offset as isize),
+        next::<__wrap_iter<*const u8>>(VectorWasmType::begin_const(from), from_segment_end_offset as isize),
     ) {
         mutated = true;
     }
     if !mutated {
         return mutated;
     }
-    __Cr_copy_T_T_T_128_0e451::<i32>(
-        __Cr_next_T_isize_28_0b063::<i32>(vector_i32::begin_const(from), from_segment_start_offset as isize),
-        __Cr_next_T_isize_28_0b063::<i32>(vector_i32::begin_const(from), from_segment_end_offset as isize),
-        __Cr_next_T_isize_28_989f9::<i32>(vector_i32::begin(to), to_segment_start_offset as isize),
+    copy::<__wrap_iter<*const u8>, __wrap_iter<*mut u8>, ()>(
+        next::<__wrap_iter<*const u8>>(VectorWasmType::begin_const(from), from_segment_start_offset as isize),
+        next::<__wrap_iter<*const u8>>(VectorWasmType::begin_const(from), from_segment_end_offset as isize),
+        next::<__wrap_iter<*mut u8>>(VectorWasmType::begin(to), to_segment_start_offset as isize),
     );
     mutated
 }
 
-pub unsafe fn CopyPart_0_vector_u8(
-    from: *const vector_JsType,
-    to: *mut vector_JsType,
-    from_segment_start_offset: usize,
-    from_segment_size: usize,
-    to_segment_start_offset: usize,
-    max_size: usize,
-) -> bool {
-    let mut mutated = false;
-    if from_segment_size == 0 {
-        return mutated;
+impl CopyPart<basic_string<i8>> for *const basic_string<i8> {
+    #[inline(always)]
+    unsafe fn copy_part(
+        from: Self,
+        to: *mut basic_string<i8>,
+        from_segment_start_offset: usize,
+        from_segment_size: usize,
+        to_segment_start_offset: usize,
+        max_size: usize,
+    ) -> bool {
+        copy_part_string(from, to, from_segment_start_offset, from_segment_size, to_segment_start_offset, max_size)
     }
-    let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
-    let to_segment_end_offset = to_segment_start_offset.wrapping_add(from_segment_size);
-    if from_segment_start_offset >= vector_JsType::size(from)
-        || to_segment_start_offset > vector_JsType::size(to)
-        || from_segment_end_offset > vector_JsType::size(from)
-        || to_segment_end_offset > max_size
-    {
-        return mutated;
-    }
-    if to_segment_end_offset > vector_JsType::size(to) {
-        mutated = true;
-        vector_JsType::__Cr_resize_usize_cfbe3(to, to_segment_end_offset);
-    } else if !__Cr_equal_T_T_T_T_315_1290d::<u8>(
-        __Cr_next_T_isize_28_989f9::<u8>(vector_JsType::begin(to), to_segment_start_offset as isize),
-        __Cr_next_T_isize_28_989f9::<u8>(vector_JsType::begin(to), to_segment_end_offset as isize),
-        __Cr_next_T_isize_28_0b063::<u8>(vector_JsType::begin_const(from), from_segment_start_offset as isize),
-        __Cr_next_T_isize_28_0b063::<u8>(vector_JsType::begin_const(from), from_segment_end_offset as isize),
-    ) {
-        mutated = true;
-    }
-    if !mutated {
-        return mutated;
-    }
-    __Cr_copy_T_T_T_128_0edff::<u8>(
-        __Cr_next_T_isize_28_0b063::<u8>(vector_JsType::begin_const(from), from_segment_start_offset as isize),
-        __Cr_next_T_isize_28_0b063::<u8>(vector_JsType::begin_const(from), from_segment_end_offset as isize),
-        __Cr_next_T_isize_28_989f9::<u8>(vector_JsType::begin(to), to_segment_start_offset as isize),
-    );
-    mutated
 }
 
-pub unsafe fn CopyPart_0_vector_u16(
-    from: *const vector_u16,
-    to: *mut vector_u16,
-    from_segment_start_offset: usize,
-    from_segment_size: usize,
-    to_segment_start_offset: usize,
-    max_size: usize,
-) -> bool {
-    let mut mutated = false;
-    if from_segment_size == 0 {
-        return mutated;
+impl CopyPart<VectorI32Allocator> for *const VectorI32Allocator {
+    #[inline(always)]
+    unsafe fn copy_part(
+        from: Self,
+        to: *mut VectorI32Allocator,
+        from_segment_start_offset: usize,
+        from_segment_size: usize,
+        to_segment_start_offset: usize,
+        max_size: usize,
+    ) -> bool {
+        copy_part::<i32>(from, to, from_segment_start_offset, from_segment_size, to_segment_start_offset, max_size)
     }
-    let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
-    let to_segment_end_offset = to_segment_start_offset.wrapping_add(from_segment_size);
-    if from_segment_start_offset >= vector_u16::size(from)
-        || to_segment_start_offset > vector_u16::size(to)
-        || from_segment_end_offset > vector_u16::size(from)
-        || to_segment_end_offset > max_size
-    {
-        return mutated;
+}
+
+impl CopyPart<VectorU16Allocator> for *const VectorU16Allocator {
+    #[inline(always)]
+    unsafe fn copy_part(
+        from: Self,
+        to: *mut VectorU16Allocator,
+        from_segment_start_offset: usize,
+        from_segment_size: usize,
+        to_segment_start_offset: usize,
+        max_size: usize,
+    ) -> bool {
+        copy_part::<u16>(from, to, from_segment_start_offset, from_segment_size, to_segment_start_offset, max_size)
     }
-    if to_segment_end_offset > vector_u16::size(to) {
-        mutated = true;
-        vector_u16::__Cr_resize_usize_6be5e(to, to_segment_end_offset);
-    } else if !__Cr_equal_T_T_T_T_315_3d94b::<u16>(
-        __Cr_next_T_isize_28_989f9::<u16>(vector_u16::begin(to), to_segment_start_offset as isize),
-        __Cr_next_T_isize_28_989f9::<u16>(vector_u16::begin(to), to_segment_end_offset as isize),
-        __Cr_next_T_isize_28_0b063::<u16>(vector_u16::begin_const(from), from_segment_start_offset as isize),
-        __Cr_next_T_isize_28_0b063::<u16>(vector_u16::begin_const(from), from_segment_end_offset as isize),
-    ) {
-        mutated = true;
+}
+
+impl CopyPart<VectorWasmType> for *const VectorWasmType {
+    #[inline(always)]
+    unsafe fn copy_part(
+        from: Self,
+        to: *mut VectorWasmType,
+        from_segment_start_offset: usize,
+        from_segment_size: usize,
+        to_segment_start_offset: usize,
+        max_size: usize,
+    ) -> bool {
+        copy_part_u8(from, to, from_segment_start_offset, from_segment_size, to_segment_start_offset, max_size)
     }
-    if !mutated {
-        return mutated;
-    }
-    __Cr_copy_T_T_T_128_0e451::<u16>(
-        __Cr_next_T_isize_28_0b063::<u16>(vector_u16::begin_const(from), from_segment_start_offset as isize),
-        __Cr_next_T_isize_28_0b063::<u16>(vector_u16::begin_const(from), from_segment_end_offset as isize),
-        __Cr_next_T_isize_28_989f9::<u16>(vector_u16::begin(to), to_segment_start_offset as isize),
-    );
-    mutated
 }
 
 /// Trying to insert a segment from `from` to `to`, with given offsets.
@@ -240,92 +253,65 @@ pub unsafe fn CopyPart_0_vector_u16(
 /// return false. `is_self` tells the function whether `from` and `to` points
 /// to the same object. Returns `true` iff insertion results in `to` being
 /// mutated.
-pub unsafe fn InsertPart_0_string(
-    from: *const basic_string<i8>,
-    to: *mut basic_string<i8>,
-    from_segment_start_offset: usize,
-    from_segment_size: usize,
-    to_segment_start_offset: usize,
-    max_size: usize,
-) -> bool {
-    let mut mutated = false;
-    if from_segment_size == 0 {
-        return mutated;
-    }
-    let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
-    if from_segment_start_offset >= <basic_string<i8>>::__Cr_size_const_a6eef(from)
-        || to_segment_start_offset > <basic_string<i8>>::__Cr_size_const_a6eef(to)
-        || from_segment_end_offset > <basic_string<i8>>::__Cr_size_const_a6eef(from)
-        || from_segment_size > max_size.wrapping_sub(<basic_string<i8>>::__Cr_size_const_a6eef(to))
-    {
-        return mutated;
-    }
-    mutated = true;
-    <basic_string<i8>>::insert___wrap_iter_const_i8_ptr_0(
-        to,
-        __wrap_iter::<*const i8>::new_T_56(__Cr_next_T_isize_28_989f9::<i8>(
-            <basic_string<i8>>::__Cr_begin_97e26(to),
-            to_segment_start_offset as isize,
-        )),
-        __Cr_next_T_isize_28_0b063::<i8>(
-            <basic_string<i8>>::__Cr_begin_const_a7072(from),
-            from_segment_start_offset as isize,
-        ),
-        __Cr_next_T_isize_28_0b063::<i8>(
-            <basic_string<i8>>::__Cr_begin_const_a7072(from),
-            from_segment_end_offset as isize,
-        ),
-    );
-    mutated
-}
-
-pub unsafe fn InsertPart<T: Copy>(
-    from: *const __Cr_vector_a38e9<T, allocator<T>>,
-    to: *mut __Cr_vector_a38e9<T, allocator<T>>,
+pub unsafe fn insert_part<ContainerT: Copy, T: Copy>(
+    from: *const ContainerT,
+    to: *mut ContainerT,
     from_segment_start_offset: usize,
     from_segment_size: usize,
     to_segment_start_offset: usize,
     max_size: usize,
 ) -> bool
 where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    __split_buffer__ConstructTransaction<T, allocator<T>, __Cr___split_buffer_03b59<T>>: rt::Destroy,
-    __Cr___split_buffer_03b59<T>: rt::Destroy,
+    ContainerT: Size
+        + Insert_5<T, __wrap_iter<*const T>>
+        + Begin<*mut ContainerT, __wrap_iter<*mut T>>
+        + Begin<*const ContainerT, __wrap_iter<*const T>>,
 {
     let mut mutated = false;
     if from_segment_size == 0 {
         return mutated;
     }
     let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
-    if from_segment_start_offset >= __Cr_vector_a38e9::<T, allocator<T>>::size(from)
-        || to_segment_start_offset > __Cr_vector_a38e9::<T, allocator<T>>::size(to)
-        || from_segment_end_offset > __Cr_vector_a38e9::<T, allocator<T>>::size(from)
-        || from_segment_size > max_size.wrapping_sub(__Cr_vector_a38e9::<T, allocator<T>>::size(to))
+    if from_segment_start_offset >= <ContainerT as Size>::size(from)
+        || to_segment_start_offset > <ContainerT as Size>::size(to)
+        || from_segment_end_offset > <ContainerT as Size>::size(from)
+        || from_segment_size > max_size.wrapping_sub(<ContainerT as Size>::size(to))
     {
         return mutated;
     }
     mutated = true;
-    __Cr_vector_a38e9::<T, allocator<T>>::__Cr_insert_T_T_T_542_3e311(
+    <ContainerT as Insert_5<T, __wrap_iter<*const T>>>::insert(
         to,
-        __wrap_iter::<*const T>::new_T_56(__Cr_next_T_isize_28_989f9::<T>(
-            __Cr_vector_a38e9::<T, allocator<T>>::begin(to),
+        __wrap_iter::<*const T>::from_ptr(next::<__wrap_iter<*mut T>>(
+            <ContainerT as Begin<*mut ContainerT, __wrap_iter<*mut T>>>::begin(to),
             to_segment_start_offset as isize,
         )),
-        __Cr_next_T_isize_28_0b063::<T>(
-            __Cr_vector_a38e9::<T, allocator<T>>::begin_const(from),
+        next::<__wrap_iter<*const T>>(
+            <ContainerT as Begin<*const ContainerT, __wrap_iter<*const T>>>::begin(from),
             from_segment_start_offset as isize,
         ),
-        __Cr_next_T_isize_28_0b063::<T>(
-            __Cr_vector_a38e9::<T, allocator<T>>::begin_const(from),
+        next::<__wrap_iter<*const T>>(
+            <ContainerT as Begin<*const ContainerT, __wrap_iter<*const T>>>::begin(from),
             from_segment_end_offset as isize,
         ),
     );
     mutated
 }
 
-pub unsafe fn InsertPart_0_vector_u8(
-    from: *const vector_JsType,
-    to: *mut vector_JsType,
+pub trait InsertPart<ContainerT>: Sized {
+    unsafe fn insert_part(
+        from: Self,
+        to: *mut ContainerT,
+        from_segment_start_offset: usize,
+        from_segment_size: usize,
+        to_segment_start_offset: usize,
+        max_size: usize,
+    ) -> bool;
+}
+
+pub unsafe fn insert_part_u8(
+    from: *const VectorWasmType,
+    to: *mut VectorWasmType,
     from_segment_start_offset: usize,
     from_segment_size: usize,
     to_segment_start_offset: usize,
@@ -336,36 +322,109 @@ pub unsafe fn InsertPart_0_vector_u8(
         return mutated;
     }
     let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
-    if from_segment_start_offset >= vector_JsType::size(from)
-        || to_segment_start_offset > vector_JsType::size(to)
-        || from_segment_end_offset > vector_JsType::size(from)
-        || from_segment_size > max_size.wrapping_sub(vector_JsType::size(to))
+    if from_segment_start_offset >= VectorWasmType::size(from)
+        || to_segment_start_offset > VectorWasmType::size(to)
+        || from_segment_end_offset > VectorWasmType::size(from)
+        || from_segment_size > max_size.wrapping_sub(VectorWasmType::size(to))
     {
         return mutated;
     }
     mutated = true;
-    vector_JsType::insert___wrap_iter_const_u8_ptr_0(
+    VectorWasmType::insert_with_last_str___wrap_iter_2(
         to,
-        __wrap_iter::<*const u8>::new_T_56(__Cr_next_T_isize_28_989f9::<u8>(
-            vector_JsType::begin(to),
+        __wrap_iter::<*const u8>::from_ptr(next::<__wrap_iter<*mut u8>>(
+            VectorWasmType::begin(to),
             to_segment_start_offset as isize,
         )),
-        __Cr_next_T_isize_28_0b063::<u8>(vector_JsType::begin_const(from), from_segment_start_offset as isize),
-        __Cr_next_T_isize_28_0b063::<u8>(vector_JsType::begin_const(from), from_segment_end_offset as isize),
+        next::<__wrap_iter<*const u8>>(VectorWasmType::begin_const(from), from_segment_start_offset as isize),
+        next::<__wrap_iter<*const u8>>(VectorWasmType::begin_const(from), from_segment_end_offset as isize),
     );
     mutated
 }
 
+impl InsertPart<basic_string<i8>> for *const basic_string<i8> {
+    #[inline(always)]
+    unsafe fn insert_part(
+        from: Self,
+        to: *mut basic_string<i8>,
+        from_segment_start_offset: usize,
+        from_segment_size: usize,
+        to_segment_start_offset: usize,
+        max_size: usize,
+    ) -> bool {
+        insert_part::<basic_string<i8>, i8>(
+            from,
+            to,
+            from_segment_start_offset,
+            from_segment_size,
+            to_segment_start_offset,
+            max_size,
+        )
+    }
+}
+
+impl InsertPart<VectorI32Allocator> for *const VectorI32Allocator {
+    #[inline(always)]
+    unsafe fn insert_part(
+        from: Self,
+        to: *mut VectorI32Allocator,
+        from_segment_start_offset: usize,
+        from_segment_size: usize,
+        to_segment_start_offset: usize,
+        max_size: usize,
+    ) -> bool {
+        insert_part::<VectorI32Allocator, i32>(
+            from,
+            to,
+            from_segment_start_offset,
+            from_segment_size,
+            to_segment_start_offset,
+            max_size,
+        )
+    }
+}
+
+impl InsertPart<VectorU16Allocator> for *const VectorU16Allocator {
+    #[inline(always)]
+    unsafe fn insert_part(
+        from: Self,
+        to: *mut VectorU16Allocator,
+        from_segment_start_offset: usize,
+        from_segment_size: usize,
+        to_segment_start_offset: usize,
+        max_size: usize,
+    ) -> bool {
+        insert_part::<VectorU16Allocator, u16>(
+            from,
+            to,
+            from_segment_start_offset,
+            from_segment_size,
+            to_segment_start_offset,
+            max_size,
+        )
+    }
+}
+
+impl InsertPart<VectorWasmType> for *const VectorWasmType {
+    #[inline(always)]
+    unsafe fn insert_part(
+        from: Self,
+        to: *mut VectorWasmType,
+        from_segment_start_offset: usize,
+        from_segment_size: usize,
+        to_segment_start_offset: usize,
+        max_size: usize,
+    ) -> bool {
+        insert_part_u8(from, to, from_segment_start_offset, from_segment_size, to_segment_start_offset, max_size)
+    }
+}
+
 #[inline]
-pub unsafe fn GetOrGuessPositionHint(
-    mut position_hint: __Cr_optional_15d95<usize>,
-    max: usize,
-    prng: BitGenRef,
-) -> usize {
-    if position_hint.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut position_hint)
+pub unsafe fn get_or_guess_position_hint(mut position_hint: optional<usize>, max: usize, prng: BitGenRef) -> usize {
+    if position_hint.base.base.base.base.base.has_value() {
+        *optional::<usize>::deref_mut(&raw mut position_hint)
     } else {
-        ChooseOffset(max.wrapping_add(1), prng)
+        choose_offset(max.wrapping_add(1), prng)
     }
 }
 
@@ -373,98 +432,30 @@ pub unsafe fn GetOrGuessPositionHint(
 /// If `dict_entry` has a position hint, copy to that offset; otherwise,
 /// guess a position hint. Return the copied-to position if mutation succeed,
 /// otherwise std::nullopt. Return true iff `val` is successfully mutated.
-pub unsafe fn CopyFromDictionaryEntry_0_string(
-    dict_entry: *const DictionaryEntry<basic_string<i8>>,
+pub unsafe fn copy_from_dictionary_entry<ContainerT: Copy>(
+    dict_entry: *const DictionaryEntry<ContainerT>,
     prng: BitGenRef,
-    val: *mut basic_string<i8>,
+    val: *mut ContainerT,
     max_size: usize,
-) -> bool {
-    if <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*dict_entry).value) > max_size {
+) -> bool
+where
+    ContainerT: Size,
+    *const ContainerT: CopyPart<ContainerT>,
+{
+    if <ContainerT as Size>::size(&raw const (*dict_entry).value) > max_size {
         return false;
     }
-    let position_hint = GetOrGuessPositionHint(
+    let position_hint = get_or_guess_position_hint(
         (*dict_entry).position_hint,
-        <basic_string<i8>>::__Cr_size_const_a6eef(val)
-            .min(max_size.wrapping_sub(<basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*dict_entry).value))),
+        <ContainerT as Size>::size(val)
+            .min(max_size.wrapping_sub(<ContainerT as Size>::size(&raw const (*dict_entry).value))),
         prng,
     );
-    CopyPart_0_string(
+    <*const ContainerT as CopyPart<ContainerT>>::copy_part(
         &raw const (*dict_entry).value,
         val,
         0,
-        <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    )
-}
-
-pub unsafe fn CopyFromDictionaryEntry_0_vector_i32(
-    dict_entry: *const DictionaryEntry<vector_i32>,
-    prng: BitGenRef,
-    val: *mut vector_i32,
-    max_size: usize,
-) -> bool {
-    if vector_i32::size(&raw const (*dict_entry).value) > max_size {
-        return false;
-    }
-    let position_hint = GetOrGuessPositionHint(
-        (*dict_entry).position_hint,
-        vector_i32::size(val).min(max_size.wrapping_sub(vector_i32::size(&raw const (*dict_entry).value))),
-        prng,
-    );
-    CopyPart_0_vector_i32(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        vector_i32::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    )
-}
-
-pub unsafe fn CopyFromDictionaryEntry_0_vector_u8(
-    dict_entry: *const DictionaryEntry<vector_JsType>,
-    prng: BitGenRef,
-    val: *mut vector_JsType,
-    max_size: usize,
-) -> bool {
-    if vector_JsType::size(&raw const (*dict_entry).value) > max_size {
-        return false;
-    }
-    let position_hint = GetOrGuessPositionHint(
-        (*dict_entry).position_hint,
-        vector_JsType::size(val).min(max_size.wrapping_sub(vector_JsType::size(&raw const (*dict_entry).value))),
-        prng,
-    );
-    CopyPart_0_vector_u8(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        vector_JsType::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    )
-}
-
-pub unsafe fn CopyFromDictionaryEntry_0_vector_u16(
-    dict_entry: *const DictionaryEntry<vector_u16>,
-    prng: BitGenRef,
-    val: *mut vector_u16,
-    max_size: usize,
-) -> bool {
-    if vector_u16::size(&raw const (*dict_entry).value) > max_size {
-        return false;
-    }
-    let position_hint = GetOrGuessPositionHint(
-        (*dict_entry).position_hint,
-        vector_u16::size(val).min(max_size.wrapping_sub(vector_u16::size(&raw const (*dict_entry).value))),
-        prng,
-    );
-    CopyPart_0_vector_u16(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        vector_u16::size(&raw const (*dict_entry).value),
+        <ContainerT as Size>::size(&raw const (*dict_entry).value),
         position_hint,
         max_size,
     )
@@ -472,142 +463,58 @@ pub unsafe fn CopyFromDictionaryEntry_0_vector_u16(
 
 /// The same as above, but set `permanent_dict_candidate` iff successfully
 /// mutated.
-pub unsafe fn CopyFromDictionaryEntry_0_string_optional_DictionaryEntry_string_ref(
-    dict_entry: *const DictionaryEntry<basic_string<i8>>,
+pub unsafe fn copy_from_dictionary_entry_with_permanent_dict_candidate<ContainerT: Copy>(
+    dict_entry: *const DictionaryEntry<ContainerT>,
     prng: BitGenRef,
-    val: *mut basic_string<i8>,
+    val: *mut ContainerT,
     max_size: usize,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_string,
-) -> bool {
-    if <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*dict_entry).value) > max_size {
+    permanent_dict_candidate: *mut optional_2<
+        DictionaryEntry<ContainerT>,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    >,
+) -> bool
+where
+    DictionaryEntry<ContainerT>: rt::Destroy,
+    ContainerT: Size + ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    *const ContainerT: CopyPart<ContainerT>,
+    optional_2<
+        DictionaryEntry<ContainerT>,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    >: Assign<*mut DictionaryEntry<ContainerT>, DictionaryEntry<ContainerT>>,
+{
+    if <ContainerT as Size>::size(&raw const (*dict_entry).value) > max_size {
         return false;
     }
-    let position_hint = GetOrGuessPositionHint(
+    let position_hint = get_or_guess_position_hint(
         (*dict_entry).position_hint,
-        <basic_string<i8>>::__Cr_size_const_a6eef(val)
-            .min(max_size.wrapping_sub(<basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*dict_entry).value))),
+        <ContainerT as Size>::size(val)
+            .min(max_size.wrapping_sub(<ContainerT as Size>::size(&raw const (*dict_entry).value))),
         prng,
     );
-    let mutated = CopyPart_0_string(
+    let mutated = <*const ContainerT as CopyPart<ContainerT>>::copy_part(
         &raw const (*dict_entry).value,
         val,
         0,
-        <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*dict_entry).value),
+        <ContainerT as Size>::size(&raw const (*dict_entry).value),
         position_hint,
         max_size,
     );
     if mutated {
         {
-            rt::temp!(t_1, DictionaryEntry<basic_string<i8>>);
-            let v_2 = t_1.p();
-            (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(position_hint);
-            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).value, val);
-            optional_DictionaryEntry_string::op_assign_DictionaryEntry_string_0(permanent_dict_candidate, t_1.live());
-        }
-    }
-    mutated
-}
-
-pub unsafe fn CopyFromDictionaryEntry_0_vector_i32_optional_DictionaryEntry_vector_i32_ref(
-    dict_entry: *const DictionaryEntry<vector_i32>,
-    prng: BitGenRef,
-    val: *mut vector_i32,
-    max_size: usize,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_i32,
-) -> bool {
-    if vector_i32::size(&raw const (*dict_entry).value) > max_size {
-        return false;
-    }
-    let position_hint = GetOrGuessPositionHint(
-        (*dict_entry).position_hint,
-        vector_i32::size(val).min(max_size.wrapping_sub(vector_i32::size(&raw const (*dict_entry).value))),
-        prng,
-    );
-    let mutated = CopyPart_0_vector_i32(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        vector_i32::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    );
-    if mutated {
-        {
-            rt::temp!(t_1, DictionaryEntry<vector_i32>);
-            let v_2 = t_1.p();
-            (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(position_hint);
-            vector_i32::__Cr_ctor_T_b7b0f(&raw mut (*v_2).value, val);
-            optional_DictionaryEntry_vector_i32::__Cr_op_assign_T_444_36dcf(permanent_dict_candidate, t_1.live());
-        }
-    }
-    mutated
-}
-
-pub unsafe fn CopyFromDictionaryEntry_0_vector_u8_optional_DictionaryEntry_vector_u8_ref(
-    dict_entry: *const DictionaryEntry<vector_JsType>,
-    prng: BitGenRef,
-    val: *mut vector_JsType,
-    max_size: usize,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_u8,
-) -> bool {
-    if vector_JsType::size(&raw const (*dict_entry).value) > max_size {
-        return false;
-    }
-    let position_hint = GetOrGuessPositionHint(
-        (*dict_entry).position_hint,
-        vector_JsType::size(val).min(max_size.wrapping_sub(vector_JsType::size(&raw const (*dict_entry).value))),
-        prng,
-    );
-    let mutated = CopyPart_0_vector_u8(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        vector_JsType::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    );
-    if mutated {
-        {
-            rt::temp!(t_1, DictionaryEntry<vector_JsType>);
-            let v_2 = t_1.p();
-            (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(position_hint);
-            vector_JsType::__Cr_ctor_T_02379(&raw mut (*v_2).value, val);
-            optional_DictionaryEntry_vector_u8::__Cr_op_assign_T_444_36dcf(permanent_dict_candidate, t_1.live());
-        }
-    }
-    mutated
-}
-
-pub unsafe fn CopyFromDictionaryEntry_0_vector_u16_optional_DictionaryEntry_vector_u16_ref(
-    dict_entry: *const DictionaryEntry<vector_u16>,
-    prng: BitGenRef,
-    val: *mut vector_u16,
-    max_size: usize,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_u16,
-) -> bool {
-    if vector_u16::size(&raw const (*dict_entry).value) > max_size {
-        return false;
-    }
-    let position_hint = GetOrGuessPositionHint(
-        (*dict_entry).position_hint,
-        vector_u16::size(val).min(max_size.wrapping_sub(vector_u16::size(&raw const (*dict_entry).value))),
-        prng,
-    );
-    let mutated = CopyPart_0_vector_u16(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        vector_u16::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    );
-    if mutated {
-        {
-            rt::temp!(t_1, DictionaryEntry<vector_u16>);
-            let v_2 = t_1.p();
-            (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(position_hint);
-            vector_u16::__Cr_ctor_T_b7b0f(&raw mut (*v_2).value, val);
-            optional_DictionaryEntry_vector_u16::__Cr_op_assign_T_444_36dcf(permanent_dict_candidate, t_1.live());
+            rt::temp!(t, DictionaryEntry<ContainerT>);
+            let v = t.p();
+            (*v).position_hint = optional::<usize>::from_v_ref(position_hint);
+            <ContainerT as ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(&raw mut (*v).value, val);
+            <optional_2<
+                DictionaryEntry<ContainerT>,
+                __optional_move_base<
+                    DictionaryEntry<ContainerT>,
+                    __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                >,
+            > as Assign<*mut DictionaryEntry<ContainerT>, DictionaryEntry<ContainerT>>>::assign(
+                permanent_dict_candidate,
+                t.live(),
+            );
         }
     }
     mutated
@@ -617,74 +524,27 @@ pub unsafe fn CopyFromDictionaryEntry_0_vector_u16_optional_DictionaryEntry_vect
 /// If `dict_entry` has a position hint, copy to that offset; otherwise,
 /// guess a position hint. Return the inserted-to position if mutation succeed,
 /// otherwise std::nullopt. Return true iff successfully mutated.
-pub unsafe fn InsertFromDictionaryEntry_0_string(
-    dict_entry: *const DictionaryEntry<basic_string<i8>>,
+pub unsafe fn insert_from_dictionary_entry<ContainerT: Copy>(
+    dict_entry: *const DictionaryEntry<ContainerT>,
     prng: BitGenRef,
-    val: *mut basic_string<i8>,
-    max_size: usize,
-) -> bool {
-    if <basic_string<i8>>::__Cr_size_const_a6eef(val)
-        .wrapping_add(<basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*dict_entry).value))
-        > max_size
-    {
-        return false;
-    }
-    let position_hint =
-        GetOrGuessPositionHint((*dict_entry).position_hint, <basic_string<i8>>::__Cr_size_const_a6eef(val), prng);
-    InsertPart_0_string(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    )
-}
-
-pub unsafe fn InsertFromDictionaryEntry<T: Copy>(
-    dict_entry: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-    prng: BitGenRef,
-    val: *mut __Cr_vector_a38e9<T, allocator<T>>,
+    val: *mut ContainerT,
     max_size: usize,
 ) -> bool
 where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    __split_buffer__ConstructTransaction<T, allocator<T>, __Cr___split_buffer_03b59<T>>: rt::Destroy,
-    __Cr___split_buffer_03b59<T>: rt::Destroy,
+    ContainerT: Size,
+    *const ContainerT: InsertPart<ContainerT>,
 {
-    if __Cr_vector_a38e9::<T, allocator<T>>::size(val)
-        .wrapping_add(__Cr_vector_a38e9::<T, allocator<T>>::size(&raw const (*dict_entry).value))
+    if <ContainerT as Size>::size(val).wrapping_add(<ContainerT as Size>::size(&raw const (*dict_entry).value))
         > max_size
     {
         return false;
     }
-    let position_hint =
-        GetOrGuessPositionHint((*dict_entry).position_hint, __Cr_vector_a38e9::<T, allocator<T>>::size(val), prng);
-    InsertPart::<T>(
+    let position_hint = get_or_guess_position_hint((*dict_entry).position_hint, <ContainerT as Size>::size(val), prng);
+    <*const ContainerT as InsertPart<ContainerT>>::insert_part(
         &raw const (*dict_entry).value,
         val,
         0,
-        __Cr_vector_a38e9::<T, allocator<T>>::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    )
-}
-
-pub unsafe fn InsertFromDictionaryEntry_0_vector_u8(
-    dict_entry: *const DictionaryEntry<vector_JsType>,
-    prng: BitGenRef,
-    val: *mut vector_JsType,
-    max_size: usize,
-) -> bool {
-    if vector_JsType::size(val).wrapping_add(vector_JsType::size(&raw const (*dict_entry).value)) > max_size {
-        return false;
-    }
-    let position_hint = GetOrGuessPositionHint((*dict_entry).position_hint, vector_JsType::size(val), prng);
-    InsertPart_0_vector_u8(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        vector_JsType::size(&raw const (*dict_entry).value),
+        <ContainerT as Size>::size(&raw const (*dict_entry).value),
         position_hint,
         max_size,
     )
@@ -692,138 +552,87 @@ pub unsafe fn InsertFromDictionaryEntry_0_vector_u8(
 
 /// The same as above, but set `permanent_dict_candidate` iff successfully
 /// mutated.
-pub unsafe fn InsertFromDictionaryEntry_0_string_optional_DictionaryEntry_string_ref(
-    dict_entry: *const DictionaryEntry<basic_string<i8>>,
+pub unsafe fn insert_from_dictionary_entry_with_permanent_dict_candidate<ContainerT: Copy>(
+    dict_entry: *const DictionaryEntry<ContainerT>,
     prng: BitGenRef,
-    val: *mut basic_string<i8>,
+    val: *mut ContainerT,
     max_size: usize,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_string,
-) -> bool {
-    if <basic_string<i8>>::__Cr_size_const_a6eef(val)
-        .wrapping_add(<basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*dict_entry).value))
-        > max_size
-    {
-        return false;
-    }
-    let position_hint =
-        GetOrGuessPositionHint((*dict_entry).position_hint, <basic_string<i8>>::__Cr_size_const_a6eef(val), prng);
-    let mutated = InsertPart_0_string(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    );
-    if mutated {
-        {
-            rt::temp!(t_1, DictionaryEntry<basic_string<i8>>);
-            let v_2 = t_1.p();
-            (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(position_hint);
-            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).value, val);
-            optional_DictionaryEntry_string::op_assign_DictionaryEntry_string_0(permanent_dict_candidate, t_1.live());
-        }
-    }
-    mutated
-}
-
-pub unsafe fn InsertFromDictionaryEntry_T<T: Copy>(
-    dict_entry: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-    prng: BitGenRef,
-    val: *mut __Cr_vector_a38e9<T, allocator<T>>,
-    max_size: usize,
-    permanent_dict_candidate: *mut __Cr_optional_695cf<
-        DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-        __Cr___optional_move_base_b371d<
-            DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-            __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-        >,
+    permanent_dict_candidate: *mut optional_2<
+        DictionaryEntry<ContainerT>,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
     >,
 ) -> bool
 where
-    DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    __split_buffer__ConstructTransaction<T, allocator<T>, __Cr___split_buffer_03b59<T>>: rt::Destroy,
-    __Cr___split_buffer_03b59<T>: rt::Destroy,
+    DictionaryEntry<ContainerT>: rt::Destroy,
+    ContainerT: Size + ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    *const ContainerT: InsertPart<ContainerT>,
+    optional_2<
+        DictionaryEntry<ContainerT>,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    >: Assign<*mut DictionaryEntry<ContainerT>, DictionaryEntry<ContainerT>>,
 {
-    if __Cr_vector_a38e9::<T, allocator<T>>::size(val)
-        .wrapping_add(__Cr_vector_a38e9::<T, allocator<T>>::size(&raw const (*dict_entry).value))
+    if <ContainerT as Size>::size(val).wrapping_add(<ContainerT as Size>::size(&raw const (*dict_entry).value))
         > max_size
     {
         return false;
     }
-    let position_hint =
-        GetOrGuessPositionHint((*dict_entry).position_hint, __Cr_vector_a38e9::<T, allocator<T>>::size(val), prng);
-    let mutated = InsertPart::<T>(
+    let position_hint = get_or_guess_position_hint((*dict_entry).position_hint, <ContainerT as Size>::size(val), prng);
+    let mutated = <*const ContainerT as InsertPart<ContainerT>>::insert_part(
         &raw const (*dict_entry).value,
         val,
         0,
-        __Cr_vector_a38e9::<T, allocator<T>>::size(&raw const (*dict_entry).value),
+        <ContainerT as Size>::size(&raw const (*dict_entry).value),
         position_hint,
         max_size,
     );
     if mutated {
         {
-            rt::temp!(t_1, DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>);
-            let v_2 = t_1.p();
-            (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(position_hint);
-            __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_b7b0f(&raw mut (*v_2).value, val);
-            __Cr_optional_695cf::<
-                DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr___optional_move_base_b371d<
-                    DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-                    __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+            rt::temp!(t, DictionaryEntry<ContainerT>);
+            let v = t.p();
+            (*v).position_hint = optional::<usize>::from_v_ref(position_hint);
+            <ContainerT as ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(&raw mut (*v).value, val);
+            <optional_2<
+                DictionaryEntry<ContainerT>,
+                __optional_move_base<
+                    DictionaryEntry<ContainerT>,
+                    __optional_destruct_base<DictionaryEntry<ContainerT>>,
                 >,
-            >::__Cr_op_assign_T_444_36dcf(permanent_dict_candidate, t_1.live());
+            > as Assign<*mut DictionaryEntry<ContainerT>, DictionaryEntry<ContainerT>>>::assign(
+                permanent_dict_candidate,
+                t.live(),
+            );
         }
     }
     mutated
 }
 
-pub unsafe fn InsertFromDictionaryEntry_0_vector_u8_optional_DictionaryEntry_vector_u8_ref(
-    dict_entry: *const DictionaryEntry<vector_JsType>,
-    prng: BitGenRef,
-    val: *mut vector_JsType,
-    max_size: usize,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_u8,
-) -> bool {
-    if vector_JsType::size(val).wrapping_add(vector_JsType::size(&raw const (*dict_entry).value)) > max_size {
-        return false;
-    }
-    let position_hint = GetOrGuessPositionHint((*dict_entry).position_hint, vector_JsType::size(val), prng);
-    let mutated = InsertPart_0_vector_u8(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        vector_JsType::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    );
-    if mutated {
-        {
-            rt::temp!(t_1, DictionaryEntry<vector_JsType>);
-            let v_2 = t_1.p();
-            (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(position_hint);
-            vector_JsType::__Cr_ctor_T_02379(&raw mut (*v_2).value, val);
-            optional_DictionaryEntry_vector_u8::__Cr_op_assign_T_444_36dcf(permanent_dict_candidate, t_1.live());
-        }
-    }
-    mutated
-}
-
-pub unsafe fn ApplyDictionaryMutationAndSavePermanentCandidate_string(
-    val: *mut basic_string<i8>,
-    entry: *const DictionaryEntry<basic_string<i8>>,
+pub unsafe fn apply_dictionary_mutation_and_save_permanent_candidate<ContainerT: Copy>(
+    val: *mut ContainerT,
+    entry: *const DictionaryEntry<ContainerT>,
     mut prng: BitGenRef,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_string,
+    permanent_dict_candidate: *mut optional_2<
+        DictionaryEntry<ContainerT>,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    >,
     mut max_size: usize,
-) -> bool {
+) -> bool
+where
+    BitGenRef: RunOne<
+            ContainerT,
+            ApplyDictionaryMutationAndSavePermanentCandidateClosure<ContainerT>,
+            ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<ContainerT>,
+        >,
+{
     let mut mutated = false;
     // Temporary dictionary replace contents from position hint.
     // Temporary dictionary insert into position hint.
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_a0668(
+    <BitGenRef as RunOne<
+        ContainerT,
+        ApplyDictionaryMutationAndSavePermanentCandidateClosure<ContainerT>,
+        ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<ContainerT>,
+    >>::run_one(
         prng,
-        ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191::<basic_string<i8>> {
+        ApplyDictionaryMutationAndSavePermanentCandidateClosure::<ContainerT> {
             mutated: &raw mut mutated,
             entry,
             prng: &raw mut prng,
@@ -831,103 +640,7 @@ pub unsafe fn ApplyDictionaryMutationAndSavePermanentCandidate_string(
             max_size: &raw mut max_size,
             permanent_dict_candidate,
         },
-        ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196::<basic_string<i8>> {
-            mutated: &raw mut mutated,
-            entry,
-            prng: &raw mut prng,
-            val,
-            max_size: &raw mut max_size,
-            permanent_dict_candidate,
-        },
-    );
-    mutated
-}
-
-pub unsafe fn ApplyDictionaryMutationAndSavePermanentCandidate_vector_i32(
-    val: *mut vector_i32,
-    entry: *const DictionaryEntry<vector_i32>,
-    mut prng: BitGenRef,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_i32,
-    mut max_size: usize,
-) -> bool {
-    let mut mutated = false;
-    // Temporary dictionary replace contents from position hint.
-    // Temporary dictionary insert into position hint.
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_edc4d(
-        prng,
-        ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191::<vector_i32> {
-            mutated: &raw mut mutated,
-            entry,
-            prng: &raw mut prng,
-            val,
-            max_size: &raw mut max_size,
-            permanent_dict_candidate,
-        },
-        ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196::<vector_i32> {
-            mutated: &raw mut mutated,
-            entry,
-            prng: &raw mut prng,
-            val,
-            max_size: &raw mut max_size,
-            permanent_dict_candidate,
-        },
-    );
-    mutated
-}
-
-pub unsafe fn ApplyDictionaryMutationAndSavePermanentCandidate_vector_u8(
-    val: *mut vector_JsType,
-    entry: *const DictionaryEntry<vector_JsType>,
-    mut prng: BitGenRef,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_u8,
-    mut max_size: usize,
-) -> bool {
-    let mut mutated = false;
-    // Temporary dictionary replace contents from position hint.
-    // Temporary dictionary insert into position hint.
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_f83ac(
-        prng,
-        ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191::<vector_JsType> {
-            mutated: &raw mut mutated,
-            entry,
-            prng: &raw mut prng,
-            val,
-            max_size: &raw mut max_size,
-            permanent_dict_candidate,
-        },
-        ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196::<vector_JsType> {
-            mutated: &raw mut mutated,
-            entry,
-            prng: &raw mut prng,
-            val,
-            max_size: &raw mut max_size,
-            permanent_dict_candidate,
-        },
-    );
-    mutated
-}
-
-pub unsafe fn ApplyDictionaryMutationAndSavePermanentCandidate_vector_u16(
-    val: *mut vector_u16,
-    entry: *const DictionaryEntry<vector_u16>,
-    mut prng: BitGenRef,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_u16,
-    mut max_size: usize,
-) -> bool {
-    let mut mutated = false;
-    // Temporary dictionary replace contents from position hint.
-    // Temporary dictionary insert into position hint.
-    internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_10b96(
-        prng,
-        ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191::<vector_u16> {
-            mutated: &raw mut mutated,
-            entry,
-            prng: &raw mut prng,
-            val,
-            max_size: &raw mut max_size,
-            permanent_dict_candidate,
-        },
-        ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196::<vector_u16> {
+        ApplyDictionaryMutationAndSavePermanentCandidateClosure_2::<ContainerT> {
             mutated: &raw mut mutated,
             entry,
             prng: &raw mut prng,
@@ -941,113 +654,31 @@ pub unsafe fn ApplyDictionaryMutationAndSavePermanentCandidate_vector_u16(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191<ContainerT> {
+pub struct ApplyDictionaryMutationAndSavePermanentCandidateClosure<ContainerT> {
     pub mutated: *mut bool,
     pub entry: *const DictionaryEntry<ContainerT>,
     pub prng: *mut BitGenRef,
     pub val: *mut ContainerT,
     pub max_size: *mut usize,
-    pub permanent_dict_candidate: *mut __Cr_optional_695cf<
+    pub permanent_dict_candidate: *mut optional_2<
         DictionaryEntry<ContainerT>,
-        __Cr___optional_move_base_b371d<
-            DictionaryEntry<ContainerT>,
-            __Cr___optional_destruct_base_85709<DictionaryEntry<ContainerT>>,
-        >,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
     >,
 }
 
-impl ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191<basic_string<i8>> {
+impl<ContainerT: Copy> ApplyDictionaryMutationAndSavePermanentCandidateClosure<ContainerT> {
     #[inline]
-    pub unsafe fn internal_call_const_dff34(this: *const Self) {
-        *(*this).mutated = CopyFromDictionaryEntry_0_string_optional_DictionaryEntry_string_ref(
-            (*this).entry,
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-            (*this).permanent_dict_candidate,
-        );
-    }
-}
-
-impl ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191<vector_i32> {
-    #[inline]
-    pub unsafe fn internal_call_const_fc560(this: *const Self) {
-        *(*this).mutated = CopyFromDictionaryEntry_0_vector_i32_optional_DictionaryEntry_vector_i32_ref(
-            (*this).entry,
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-            (*this).permanent_dict_candidate,
-        );
-    }
-}
-
-impl ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191<vector_JsType> {
-    #[inline]
-    pub unsafe fn internal_call_const_12976(this: *const Self) {
-        *(*this).mutated = CopyFromDictionaryEntry_0_vector_u8_optional_DictionaryEntry_vector_u8_ref(
-            (*this).entry,
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-            (*this).permanent_dict_candidate,
-        );
-    }
-}
-
-impl ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191<vector_u16> {
-    #[inline]
-    pub unsafe fn internal_call_const_a3792(this: *const Self) {
-        *(*this).mutated = CopyFromDictionaryEntry_0_vector_u16_optional_DictionaryEntry_vector_u16_ref(
-            (*this).entry,
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-            (*this).permanent_dict_candidate,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<ContainerT> {
-    pub mutated: *mut bool,
-    pub entry: *const DictionaryEntry<ContainerT>,
-    pub prng: *mut BitGenRef,
-    pub val: *mut ContainerT,
-    pub max_size: *mut usize,
-    pub permanent_dict_candidate: *mut __Cr_optional_695cf<
-        DictionaryEntry<ContainerT>,
-        __Cr___optional_move_base_b371d<
-            DictionaryEntry<ContainerT>,
-            __Cr___optional_destruct_base_85709<DictionaryEntry<ContainerT>>,
-        >,
-    >,
-}
-
-impl ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<basic_string<i8>> {
-    #[inline]
-    pub unsafe fn internal_call_const_e5e11(this: *const Self) {
-        *(*this).mutated = InsertFromDictionaryEntry_0_string_optional_DictionaryEntry_string_ref(
-            (*this).entry,
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-            (*this).permanent_dict_candidate,
-        );
-    }
-}
-
-impl<T: Copy> ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<__Cr_vector_a38e9<T, allocator<T>>> {
-    #[inline]
-    pub unsafe fn internal_call_const_b2f85(this: *const Self)
+    pub unsafe fn call(this: *const Self)
     where
-        DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-        __split_buffer__ConstructTransaction<T, allocator<T>, __Cr___split_buffer_03b59<T>>: rt::Destroy,
-        __Cr___split_buffer_03b59<T>: rt::Destroy,
+        DictionaryEntry<ContainerT>: rt::Destroy,
+        ContainerT: Size + ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        *const ContainerT: CopyPart<ContainerT>,
+        optional_2<
+            DictionaryEntry<ContainerT>,
+            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        >: Assign<*mut DictionaryEntry<ContainerT>, DictionaryEntry<ContainerT>>,
     {
-        *(*this).mutated = InsertFromDictionaryEntry_T::<T>(
+        *(*this).mutated = copy_from_dictionary_entry_with_permanent_dict_candidate::<ContainerT>(
             (*this).entry,
             *(*this).prng,
             (*this).val,
@@ -1057,85 +688,182 @@ impl<T: Copy> ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<__Cr_v
     }
 }
 
-impl ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<vector_JsType> {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<ContainerT> {
+    pub mutated: *mut bool,
+    pub entry: *const DictionaryEntry<ContainerT>,
+    pub prng: *mut BitGenRef,
+    pub val: *mut ContainerT,
+    pub max_size: *mut usize,
+    pub permanent_dict_candidate: *mut optional_2<
+        DictionaryEntry<ContainerT>,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    >,
+}
+
+impl<ContainerT: Copy> ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<ContainerT> {
     #[inline]
-    pub unsafe fn internal_call_const_15d5c(this: *const Self) {
-        *(*this).mutated = InsertFromDictionaryEntry_0_vector_u8_optional_DictionaryEntry_vector_u8_ref(
+    pub unsafe fn call(this: *const Self)
+    where
+        DictionaryEntry<ContainerT>: rt::Destroy,
+        ContainerT: Size + ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        *const ContainerT: InsertPart<ContainerT>,
+        optional_2<
+            DictionaryEntry<ContainerT>,
+            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        >: Assign<*mut DictionaryEntry<ContainerT>, DictionaryEntry<ContainerT>>,
+    {
+        *(*this).mutated = insert_from_dictionary_entry_with_permanent_dict_candidate::<ContainerT>(
             (*this).entry,
             *(*this).prng,
             (*this).val,
             *(*this).max_size,
             (*this).permanent_dict_candidate,
         );
+    }
+}
+
+pub trait Call: Sized {
+    unsafe fn call(this: *const Self);
+}
+
+impl<ContainerT: Copy> Call for ApplyDictionaryMutationAndSavePermanentCandidateClosure<ContainerT>
+where
+    DictionaryEntry<ContainerT>: rt::Destroy,
+    ContainerT: Size + ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    *const ContainerT: CopyPart<ContainerT>,
+    optional_2<
+        DictionaryEntry<ContainerT>,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    >: Assign<*mut DictionaryEntry<ContainerT>, DictionaryEntry<ContainerT>>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        ApplyDictionaryMutationAndSavePermanentCandidateClosure::<ContainerT>::call(this)
+    }
+}
+
+pub trait Call_2: Sized {
+    unsafe fn call(this: *const Self);
+}
+
+impl<ContainerT: Copy> Call_2 for ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<ContainerT>
+where
+    DictionaryEntry<ContainerT>: rt::Destroy,
+    ContainerT: Size + ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    *const ContainerT: InsertPart<ContainerT>,
+    optional_2<
+        DictionaryEntry<ContainerT>,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    >: Assign<*mut DictionaryEntry<ContainerT>, DictionaryEntry<ContainerT>>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        ApplyDictionaryMutationAndSavePermanentCandidateClosure_2::<ContainerT>::call(this)
     }
 }
 
 /// Replace or insert the dictionary contents to position hints.
-pub unsafe fn MemoryDictionaryMutation_string(
-    val: *mut basic_string<i8>,
+pub unsafe fn memory_dictionary_mutation<ContainerT: Copy, const N: usize>(
+    val: *mut ContainerT,
     mut prng: BitGenRef,
     cmp_tables: *const TablesOfRecentCompares,
-    temporary_dict: *mut ContainerDictionary<basic_string<i8>>,
-    manual_dict: *mut ContainerDictionary<basic_string<i8>>,
-    permanent_dict: *mut ContainerDictionary<basic_string<i8>>,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_string,
+    temporary_dict: *mut ContainerDictionary<ContainerT>,
+    manual_dict: *mut ContainerDictionary<ContainerT>,
+    permanent_dict: *mut ContainerDictionary<ContainerT>,
+    permanent_dict_candidate: *mut optional_2<
+        DictionaryEntry<ContainerT>,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    >,
     mut max_size: usize,
-) -> bool {
+) -> bool
+where
+    optional_2<
+        DictionaryEntry<ContainerT>,
+        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    >: rt::Destroy,
+    vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>: rt::Destroy,
+    BitGenRef: RunOne<
+            ContainerT,
+            ApplyDictionaryMutationAndSavePermanentCandidateClosure<ContainerT>,
+            ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<ContainerT>,
+        > + RunOne_2<ContainerT, MemoryDictionaryMutationClosure<ContainerT>, MemoryDictionaryMutationClosure_2<ContainerT>>,
+    TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<ContainerT> + GetRandomSide_2<ContainerT, N>,
+    DictionaryEntry<ContainerT>: AssignMove<*const DictionaryEntry<ContainerT>, (), ()>,
+    ContainerT: ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    __optional_storage_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>:
+        AssignFrom<
+                DictionaryEntry<ContainerT>,
+                OptionalMoveAssignBaseFalse<
+                    DictionaryEntry<ContainerT>,
+                    __optional_move_base<
+                        DictionaryEntry<ContainerT>,
+                        __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                    >,
+                >,
+            >,
+{
     let mut mutated = false;
-    let can_use_manual_dictionary = !ContainerDictionary::<basic_string<i8>>::IsEmpty(manual_dict);
-    let can_use_temporary_dictionary = !ContainerDictionary::<basic_string<i8>>::IsEmpty(temporary_dict);
-    let can_use_permanent_dictionary = !ContainerDictionary::<basic_string<i8>>::IsEmpty(permanent_dict);
+    let can_use_manual_dictionary = !ContainerDictionary::<ContainerT>::is_empty(manual_dict);
+    let can_use_temporary_dictionary = !ContainerDictionary::<ContainerT>::is_empty(temporary_dict);
+    let can_use_permanent_dictionary = !ContainerDictionary::<ContainerT>::is_empty(permanent_dict);
     let dictionary_action_count = can_use_manual_dictionary as i32
         + can_use_temporary_dictionary as i32
         + can_use_permanent_dictionary as i32
         + if cmp_tables.is_null() { 0 } else { 1 };
-    let mut dictionary_action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, dictionary_action_count);
+    let mut dictionary_action =
+        uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, dictionary_action_count);
     if can_use_temporary_dictionary && {
-        let v_1 = dictionary_action;
-        dictionary_action = v_1.wrapping_sub(1);
-        v_1
+        let v = dictionary_action;
+        dictionary_action = v.wrapping_sub(1);
+        v
     } == 0
     {
-        mutated = ApplyDictionaryMutationAndSavePermanentCandidate_string(
+        mutated = apply_dictionary_mutation_and_save_permanent_candidate::<ContainerT>(
             val,
-            ContainerDictionary::<basic_string<i8>>::GetRandomSavedEntry(temporary_dict, prng),
+            ContainerDictionary::<ContainerT>::get_random_saved_entry(temporary_dict, prng),
             prng,
             permanent_dict_candidate,
             max_size,
         );
     }
     if can_use_manual_dictionary && {
-        let v_2 = dictionary_action;
-        dictionary_action = v_2.wrapping_sub(1);
-        v_2
+        let v = dictionary_action;
+        dictionary_action = v.wrapping_sub(1);
+        v
     } == 0
     {
-        mutated = ApplyDictionaryMutationAndSavePermanentCandidate_string(
+        mutated = apply_dictionary_mutation_and_save_permanent_candidate::<ContainerT>(
             val,
-            ContainerDictionary::<basic_string<i8>>::GetRandomSavedEntry(manual_dict, prng),
+            ContainerDictionary::<ContainerT>::get_random_saved_entry(manual_dict, prng),
             prng,
             permanent_dict_candidate,
             max_size,
         );
     }
     if can_use_permanent_dictionary && {
-        let v_3 = dictionary_action;
-        dictionary_action = v_3.wrapping_sub(1);
-        v_3
+        let v = dictionary_action;
+        dictionary_action = v.wrapping_sub(1);
+        v
     } == 0
     {
         // Permanent dictionary replace contents from position hint.
         // Permanent dictionary insert into position hint.
-        internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_5c936(
+        <BitGenRef as RunOne_2<
+            ContainerT,
+            MemoryDictionaryMutationClosure<ContainerT>,
+            MemoryDictionaryMutationClosure_2<ContainerT>,
+        >>::run_one(
             prng,
-            MemoryDictionaryMutation_Lambda_235::<basic_string<i8>> {
+            MemoryDictionaryMutationClosure::<ContainerT> {
                 mutated: &raw mut mutated,
                 permanent_dict,
                 prng: &raw mut prng,
                 val,
                 max_size: &raw mut max_size,
             },
-            MemoryDictionaryMutation_Lambda_240::<basic_string<i8>> {
+            MemoryDictionaryMutationClosure_2::<ContainerT> {
                 mutated: &raw mut mutated,
                 permanent_dict,
                 prng: &raw mut prng,
@@ -1145,322 +873,22 @@ pub unsafe fn MemoryDictionaryMutation_string(
         );
     }
     // Pick entries from tables_of_recent_compares(TORC) directly.
-    let is_4 = dictionary_action == 0;
+    let is = dictionary_action == 0;
     dictionary_action = dictionary_action.wrapping_sub(1);
-    if is_4 {
-        let mut dictionary_entry = rt::room!(optional_DictionaryEntry_string);
-        ContainerDictionary::<basic_string<i8>>::GetRandomTORCEntry(&raw mut dictionary_entry, val, prng, cmp_tables);
+    if is {
+        let mut dictionary_entry = rt::room::<
+            optional_2<
+                DictionaryEntry<ContainerT>,
+                __optional_move_base<
+                    DictionaryEntry<ContainerT>,
+                    __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                >,
+            >,
+        >();
+        ContainerDictionary::<ContainerT>::get_random_torc_entry::<N>(&raw mut dictionary_entry, val, prng, cmp_tables);
         let _dictionary_entry = rt::guard(&raw mut dictionary_entry);
-        if __optional_storage_base_DictionaryEntry_string::__Cr_has_value_const_c7ad7(
-            &raw const dictionary_entry.base.base.base.base.base,
-        ) {
-            mutated = ApplyDictionaryMutationAndSavePermanentCandidate_string(
-                val,
-                optional_DictionaryEntry_string::__Cr_op_deref_6c06b(&raw mut dictionary_entry),
-                prng,
-                permanent_dict_candidate,
-                max_size,
-            );
-        }
-    }
-    mutated
-}
-
-pub unsafe fn MemoryDictionaryMutation_vector_i32(
-    val: *mut vector_i32,
-    mut prng: BitGenRef,
-    cmp_tables: *const TablesOfRecentCompares,
-    temporary_dict: *mut ContainerDictionary<vector_i32>,
-    manual_dict: *mut ContainerDictionary<vector_i32>,
-    permanent_dict: *mut ContainerDictionary<vector_i32>,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_i32,
-    mut max_size: usize,
-) -> bool {
-    let mut mutated = false;
-    let can_use_manual_dictionary = !ContainerDictionary::<vector_i32>::IsEmpty(manual_dict);
-    let can_use_temporary_dictionary = !ContainerDictionary::<vector_i32>::IsEmpty(temporary_dict);
-    let can_use_permanent_dictionary = !ContainerDictionary::<vector_i32>::IsEmpty(permanent_dict);
-    let dictionary_action_count = can_use_manual_dictionary as i32
-        + can_use_temporary_dictionary as i32
-        + can_use_permanent_dictionary as i32
-        + if cmp_tables.is_null() { 0 } else { 1 };
-    let mut dictionary_action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, dictionary_action_count);
-    if can_use_temporary_dictionary && {
-        let v_1 = dictionary_action;
-        dictionary_action = v_1.wrapping_sub(1);
-        v_1
-    } == 0
-    {
-        mutated = ApplyDictionaryMutationAndSavePermanentCandidate_vector_i32(
-            val,
-            ContainerDictionary::<vector_i32>::GetRandomSavedEntry(temporary_dict, prng),
-            prng,
-            permanent_dict_candidate,
-            max_size,
-        );
-    }
-    if can_use_manual_dictionary && {
-        let v_2 = dictionary_action;
-        dictionary_action = v_2.wrapping_sub(1);
-        v_2
-    } == 0
-    {
-        mutated = ApplyDictionaryMutationAndSavePermanentCandidate_vector_i32(
-            val,
-            ContainerDictionary::<vector_i32>::GetRandomSavedEntry(manual_dict, prng),
-            prng,
-            permanent_dict_candidate,
-            max_size,
-        );
-    }
-    if can_use_permanent_dictionary && {
-        let v_3 = dictionary_action;
-        dictionary_action = v_3.wrapping_sub(1);
-        v_3
-    } == 0
-    {
-        // Permanent dictionary replace contents from position hint.
-        // Permanent dictionary insert into position hint.
-        internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_cb9b6(
-            prng,
-            MemoryDictionaryMutation_Lambda_235::<vector_i32> {
-                mutated: &raw mut mutated,
-                permanent_dict,
-                prng: &raw mut prng,
-                val,
-                max_size: &raw mut max_size,
-            },
-            MemoryDictionaryMutation_Lambda_240::<vector_i32> {
-                mutated: &raw mut mutated,
-                permanent_dict,
-                prng: &raw mut prng,
-                val,
-                max_size: &raw mut max_size,
-            },
-        );
-    }
-    // Pick entries from tables_of_recent_compares(TORC) directly.
-    let is_4 = dictionary_action == 0;
-    dictionary_action = dictionary_action.wrapping_sub(1);
-    if is_4 {
-        let mut dictionary_entry = rt::room!(optional_DictionaryEntry_vector_i32);
-        ContainerDictionary::<vector_i32>::GetRandomTORCEntry_vector_i32_ref(
-            &raw mut dictionary_entry,
-            val,
-            prng,
-            cmp_tables,
-        );
-        let _dictionary_entry = rt::guard(&raw mut dictionary_entry);
-        if __optional_storage_base_DictionaryEntry_vector_i32::__Cr_has_value_const_c7ad7(
-            &raw const dictionary_entry.base.base.base.base.base,
-        ) {
-            mutated = ApplyDictionaryMutationAndSavePermanentCandidate_vector_i32(
-                val,
-                optional_DictionaryEntry_vector_i32::__Cr_op_deref_6c06b(&raw mut dictionary_entry),
-                prng,
-                permanent_dict_candidate,
-                max_size,
-            );
-        }
-    }
-    mutated
-}
-
-pub unsafe fn MemoryDictionaryMutation_vector_u8(
-    val: *mut vector_JsType,
-    mut prng: BitGenRef,
-    cmp_tables: *const TablesOfRecentCompares,
-    temporary_dict: *mut ContainerDictionary<vector_JsType>,
-    manual_dict: *mut ContainerDictionary<vector_JsType>,
-    permanent_dict: *mut ContainerDictionary<vector_JsType>,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_u8,
-    mut max_size: usize,
-) -> bool {
-    let mut mutated = false;
-    let can_use_manual_dictionary = !ContainerDictionary::<vector_JsType>::IsEmpty(manual_dict);
-    let can_use_temporary_dictionary = !ContainerDictionary::<vector_JsType>::IsEmpty(temporary_dict);
-    let can_use_permanent_dictionary = !ContainerDictionary::<vector_JsType>::IsEmpty(permanent_dict);
-    let dictionary_action_count = can_use_manual_dictionary as i32
-        + can_use_temporary_dictionary as i32
-        + can_use_permanent_dictionary as i32
-        + if cmp_tables.is_null() { 0 } else { 1 };
-    let mut dictionary_action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, dictionary_action_count);
-    if can_use_temporary_dictionary && {
-        let v_1 = dictionary_action;
-        dictionary_action = v_1.wrapping_sub(1);
-        v_1
-    } == 0
-    {
-        mutated = ApplyDictionaryMutationAndSavePermanentCandidate_vector_u8(
-            val,
-            ContainerDictionary::<vector_JsType>::GetRandomSavedEntry(temporary_dict, prng),
-            prng,
-            permanent_dict_candidate,
-            max_size,
-        );
-    }
-    if can_use_manual_dictionary && {
-        let v_2 = dictionary_action;
-        dictionary_action = v_2.wrapping_sub(1);
-        v_2
-    } == 0
-    {
-        mutated = ApplyDictionaryMutationAndSavePermanentCandidate_vector_u8(
-            val,
-            ContainerDictionary::<vector_JsType>::GetRandomSavedEntry(manual_dict, prng),
-            prng,
-            permanent_dict_candidate,
-            max_size,
-        );
-    }
-    if can_use_permanent_dictionary && {
-        let v_3 = dictionary_action;
-        dictionary_action = v_3.wrapping_sub(1);
-        v_3
-    } == 0
-    {
-        // Permanent dictionary replace contents from position hint.
-        // Permanent dictionary insert into position hint.
-        internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_2f932(
-            prng,
-            MemoryDictionaryMutation_Lambda_235::<vector_JsType> {
-                mutated: &raw mut mutated,
-                permanent_dict,
-                prng: &raw mut prng,
-                val,
-                max_size: &raw mut max_size,
-            },
-            MemoryDictionaryMutation_Lambda_240::<vector_JsType> {
-                mutated: &raw mut mutated,
-                permanent_dict,
-                prng: &raw mut prng,
-                val,
-                max_size: &raw mut max_size,
-            },
-        );
-    }
-    // Pick entries from tables_of_recent_compares(TORC) directly.
-    let is_4 = dictionary_action == 0;
-    dictionary_action = dictionary_action.wrapping_sub(1);
-    if is_4 {
-        let mut dictionary_entry = rt::room!(optional_DictionaryEntry_vector_u8);
-        ContainerDictionary::<vector_JsType>::GetRandomTORCEntry_vector_u8_ref(
-            &raw mut dictionary_entry,
-            val,
-            prng,
-            cmp_tables,
-        );
-        let _dictionary_entry = rt::guard(&raw mut dictionary_entry);
-        if __optional_storage_base_DictionaryEntry_vector_u8::__Cr_has_value_const_c7ad7(
-            &raw const dictionary_entry.base.base.base.base.base,
-        ) {
-            mutated = ApplyDictionaryMutationAndSavePermanentCandidate_vector_u8(
-                val,
-                optional_DictionaryEntry_vector_u8::__Cr_op_deref_6c06b(&raw mut dictionary_entry),
-                prng,
-                permanent_dict_candidate,
-                max_size,
-            );
-        }
-    }
-    mutated
-}
-
-pub unsafe fn MemoryDictionaryMutation_vector_u16(
-    val: *mut vector_u16,
-    mut prng: BitGenRef,
-    cmp_tables: *const TablesOfRecentCompares,
-    temporary_dict: *mut ContainerDictionary<vector_u16>,
-    manual_dict: *mut ContainerDictionary<vector_u16>,
-    permanent_dict: *mut ContainerDictionary<vector_u16>,
-    permanent_dict_candidate: *mut optional_DictionaryEntry_vector_u16,
-    mut max_size: usize,
-) -> bool {
-    let mut mutated = false;
-    let can_use_manual_dictionary = !ContainerDictionary::<vector_u16>::IsEmpty(manual_dict);
-    let can_use_temporary_dictionary = !ContainerDictionary::<vector_u16>::IsEmpty(temporary_dict);
-    let can_use_permanent_dictionary = !ContainerDictionary::<vector_u16>::IsEmpty(permanent_dict);
-    let dictionary_action_count = can_use_manual_dictionary as i32
-        + can_use_temporary_dictionary as i32
-        + can_use_permanent_dictionary as i32
-        + if cmp_tables.is_null() { 0 } else { 1 };
-    let mut dictionary_action = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, dictionary_action_count);
-    if can_use_temporary_dictionary && {
-        let v_1 = dictionary_action;
-        dictionary_action = v_1.wrapping_sub(1);
-        v_1
-    } == 0
-    {
-        mutated = ApplyDictionaryMutationAndSavePermanentCandidate_vector_u16(
-            val,
-            ContainerDictionary::<vector_u16>::GetRandomSavedEntry(temporary_dict, prng),
-            prng,
-            permanent_dict_candidate,
-            max_size,
-        );
-    }
-    if can_use_manual_dictionary && {
-        let v_2 = dictionary_action;
-        dictionary_action = v_2.wrapping_sub(1);
-        v_2
-    } == 0
-    {
-        mutated = ApplyDictionaryMutationAndSavePermanentCandidate_vector_u16(
-            val,
-            ContainerDictionary::<vector_u16>::GetRandomSavedEntry(manual_dict, prng),
-            prng,
-            permanent_dict_candidate,
-            max_size,
-        );
-    }
-    if can_use_permanent_dictionary && {
-        let v_3 = dictionary_action;
-        dictionary_action = v_3.wrapping_sub(1);
-        v_3
-    } == 0
-    {
-        // Permanent dictionary replace contents from position hint.
-        // Permanent dictionary insert into position hint.
-        internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_6c49a(
-            prng,
-            MemoryDictionaryMutation_Lambda_235::<vector_u16> {
-                mutated: &raw mut mutated,
-                permanent_dict,
-                prng: &raw mut prng,
-                val,
-                max_size: &raw mut max_size,
-            },
-            MemoryDictionaryMutation_Lambda_240::<vector_u16> {
-                mutated: &raw mut mutated,
-                permanent_dict,
-                prng: &raw mut prng,
-                val,
-                max_size: &raw mut max_size,
-            },
-        );
-    }
-    // Pick entries from tables_of_recent_compares(TORC) directly.
-    let is_4 = dictionary_action == 0;
-    dictionary_action = dictionary_action.wrapping_sub(1);
-    if is_4 {
-        let mut dictionary_entry = rt::room!(optional_DictionaryEntry_vector_u16);
-        ContainerDictionary::<vector_u16>::GetRandomTORCEntry_vector_u16_ref(
-            &raw mut dictionary_entry,
-            val,
-            prng,
-            cmp_tables,
-        );
-        let _dictionary_entry = rt::guard(&raw mut dictionary_entry);
-        if __optional_storage_base_DictionaryEntry_vector_u16::__Cr_has_value_const_c7ad7(
-            &raw const dictionary_entry.base.base.base.base.base,
-        ) {
-            mutated = ApplyDictionaryMutationAndSavePermanentCandidate_vector_u16(
-                val,
-                optional_DictionaryEntry_vector_u16::__Cr_op_deref_6c06b(&raw mut dictionary_entry),
-                prng,
-                permanent_dict_candidate,
-                max_size,
-            );
+        if __optional_storage_base::<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>::has_value_2(&raw const dictionary_entry.base.base.base.base.base) {
+            mutated = apply_dictionary_mutation_and_save_permanent_candidate::<ContainerT>(val, optional_2::<DictionaryEntry<ContainerT>, __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>>::deref_mut(&raw mut dictionary_entry), prng, permanent_dict_candidate, max_size);
         }
     }
     mutated
@@ -1468,7 +896,7 @@ pub unsafe fn MemoryDictionaryMutation_vector_u16(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemoryDictionaryMutation_Lambda_235<ContainerT> {
+pub struct MemoryDictionaryMutationClosure<ContainerT> {
     pub mutated: *mut bool,
     pub permanent_dict: *mut ContainerDictionary<ContainerT>,
     pub prng: *mut BitGenRef,
@@ -1476,89 +904,15 @@ pub struct MemoryDictionaryMutation_Lambda_235<ContainerT> {
     pub max_size: *mut usize,
 }
 
-impl MemoryDictionaryMutation_Lambda_235<basic_string<i8>> {
+impl<ContainerT: Copy> MemoryDictionaryMutationClosure<ContainerT> {
     #[inline]
-    pub unsafe fn internal_call_const_70e79(this: *const Self) {
-        *(*this).mutated = CopyFromDictionaryEntry_0_string(
-            ContainerDictionary::<basic_string<i8>>::GetRandomSavedEntry((*this).permanent_dict, *(*this).prng),
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-        );
-    }
-}
-
-impl MemoryDictionaryMutation_Lambda_235<vector_i32> {
-    #[inline]
-    pub unsafe fn internal_call_const_610fa(this: *const Self) {
-        *(*this).mutated = CopyFromDictionaryEntry_0_vector_i32(
-            ContainerDictionary::<vector_i32>::GetRandomSavedEntry((*this).permanent_dict, *(*this).prng),
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-        );
-    }
-}
-
-impl MemoryDictionaryMutation_Lambda_235<vector_JsType> {
-    #[inline]
-    pub unsafe fn internal_call_const_0757a(this: *const Self) {
-        *(*this).mutated = CopyFromDictionaryEntry_0_vector_u8(
-            ContainerDictionary::<vector_JsType>::GetRandomSavedEntry((*this).permanent_dict, *(*this).prng),
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-        );
-    }
-}
-
-impl MemoryDictionaryMutation_Lambda_235<vector_u16> {
-    #[inline]
-    pub unsafe fn internal_call_const_42660(this: *const Self) {
-        *(*this).mutated = CopyFromDictionaryEntry_0_vector_u16(
-            ContainerDictionary::<vector_u16>::GetRandomSavedEntry((*this).permanent_dict, *(*this).prng),
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemoryDictionaryMutation_Lambda_240<ContainerT> {
-    pub mutated: *mut bool,
-    pub permanent_dict: *mut ContainerDictionary<ContainerT>,
-    pub prng: *mut BitGenRef,
-    pub val: *mut ContainerT,
-    pub max_size: *mut usize,
-}
-
-impl MemoryDictionaryMutation_Lambda_240<basic_string<i8>> {
-    #[inline]
-    pub unsafe fn internal_call_const_1ef36(this: *const Self) {
-        *(*this).mutated = InsertFromDictionaryEntry_0_string(
-            ContainerDictionary::<basic_string<i8>>::GetRandomSavedEntry((*this).permanent_dict, *(*this).prng),
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-        );
-    }
-}
-
-impl<T: Copy> MemoryDictionaryMutation_Lambda_240<__Cr_vector_a38e9<T, allocator<T>>> {
-    #[inline]
-    pub unsafe fn internal_call_const_d9dad(this: *const Self)
+    pub unsafe fn call(this: *const Self)
     where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-        __split_buffer__ConstructTransaction<T, allocator<T>, __Cr___split_buffer_03b59<T>>: rt::Destroy,
-        __Cr___split_buffer_03b59<T>: rt::Destroy,
+        ContainerT: Size,
+        *const ContainerT: CopyPart<ContainerT>,
     {
-        *(*this).mutated = InsertFromDictionaryEntry::<T>(
-            ContainerDictionary::<__Cr_vector_a38e9<T, allocator<T>>>::GetRandomSavedEntry(
-                (*this).permanent_dict,
-                *(*this).prng,
-            ),
+        *(*this).mutated = copy_from_dictionary_entry::<ContainerT>(
+            ContainerDictionary::<ContainerT>::get_random_saved_entry((*this).permanent_dict, *(*this).prng),
             *(*this).prng,
             (*this).val,
             *(*this).max_size,
@@ -1566,138 +920,180 @@ impl<T: Copy> MemoryDictionaryMutation_Lambda_240<__Cr_vector_a38e9<T, allocator
     }
 }
 
-impl MemoryDictionaryMutation_Lambda_240<vector_JsType> {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemoryDictionaryMutationClosure_2<ContainerT> {
+    pub mutated: *mut bool,
+    pub permanent_dict: *mut ContainerDictionary<ContainerT>,
+    pub prng: *mut BitGenRef,
+    pub val: *mut ContainerT,
+    pub max_size: *mut usize,
+}
+
+impl<ContainerT: Copy> MemoryDictionaryMutationClosure_2<ContainerT> {
     #[inline]
-    pub unsafe fn internal_call_const_eb780(this: *const Self) {
-        *(*this).mutated = InsertFromDictionaryEntry_0_vector_u8(
-            ContainerDictionary::<vector_JsType>::GetRandomSavedEntry((*this).permanent_dict, *(*this).prng),
+    pub unsafe fn call(this: *const Self)
+    where
+        ContainerT: Size,
+        *const ContainerT: InsertPart<ContainerT>,
+    {
+        *(*this).mutated = insert_from_dictionary_entry::<ContainerT>(
+            ContainerDictionary::<ContainerT>::get_random_saved_entry((*this).permanent_dict, *(*this).prng),
             *(*this).prng,
             (*this).val,
             *(*this).max_size,
         );
     }
+}
+
+impl<ContainerT: Copy> Call for MemoryDictionaryMutationClosure<ContainerT>
+where
+    ContainerT: Size,
+    *const ContainerT: CopyPart<ContainerT>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { MemoryDictionaryMutationClosure::<ContainerT>::call(this) }
+}
+
+impl<ContainerT: Copy> Call_2 for MemoryDictionaryMutationClosure_2<ContainerT>
+where
+    ContainerT: Size,
+    *const ContainerT: InsertPart<ContainerT>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { MemoryDictionaryMutationClosure_2::<ContainerT>::call(this) }
 }
 
 /// Randomly erases a contiguous chunk of at least 1 and at most half the
 /// elements in `val`. The chunk's size is sampled from a distribution that makes
 /// smaller chunks more likely. The final size of `val` will be at least
 /// `min_size`.
-pub unsafe fn EraseRandomChunk_string(val: *mut basic_string<i8>, mut prng: BitGenRef, min_size: usize) {
-    if <basic_string<i8>>::__Cr_size_const_a6eef(val) <= min_size {
+pub unsafe fn erase_random_chunk<ContainerT: Copy, T: Copy>(val: *mut ContainerT, mut prng: BitGenRef, min_size: usize)
+where
+    ContainerT: Size + Begin<*mut ContainerT, __wrap_iter<*mut T>> + Erase<T>,
+{
+    if <ContainerT as Size>::size(val) <= min_size {
         return;
     }
-    let min_final_size = min_size.max(<basic_string<i8>>::__Cr_size_const_a6eef(val) / 2);
-    let chunk_size: usize = if min_final_size.wrapping_add(1) == <basic_string<i8>>::__Cr_size_const_a6eef(val) {
+    let min_final_size = min_size.max(<ContainerT as Size>::size(val) / 2);
+    let chunk_size: usize = if min_final_size.wrapping_add(1) == <ContainerT as Size>::size(val) {
         1
     } else {
-        1usize.wrapping_add(Zipf_usize_BitGenRef_ref(
+        1usize.wrapping_add(zipf::<usize>(
             &raw mut prng,
-            <basic_string<i8>>::__Cr_size_const_a6eef(val).wrapping_sub(min_final_size).wrapping_sub(1),
+            <ContainerT as Size>::size(val).wrapping_sub(min_final_size).wrapping_sub(1),
             2.0,
             1.0,
         ))
     };
-    let chunk_offset =
-        ChooseOffset(<basic_string<i8>>::__Cr_size_const_a6eef(val).wrapping_sub(chunk_size).wrapping_add(1), prng);
-    let it_start = __Cr_next_T_isize_28_989f9::<i8>(<basic_string<i8>>::__Cr_begin_97e26(val), chunk_offset as isize);
-    let it_end = __Cr_next_T_isize_28_989f9::<i8>(it_start, chunk_size as isize);
-    <basic_string<i8>>::erase___wrap_iter_const_i8_ptr(
+    let chunk_offset = choose_offset(<ContainerT as Size>::size(val).wrapping_sub(chunk_size).wrapping_add(1), prng);
+    let it_start = next::<__wrap_iter<*mut T>>(
+        <ContainerT as Begin<*mut ContainerT, __wrap_iter<*mut T>>>::begin(val),
+        chunk_offset as isize,
+    );
+    let it_end = next::<__wrap_iter<*mut T>>(it_start, chunk_size as isize);
+    <ContainerT as Erase<T>>::erase(
         val,
-        __wrap_iter::<*const i8>::new_T_56(it_start),
-        __wrap_iter::<*const i8>::new_T_56(it_end),
+        __wrap_iter::<*const T>::from_ptr(it_start),
+        __wrap_iter::<*const T>::from_ptr(it_end),
     );
 }
 
-pub unsafe fn EraseRandomChunk<T: Copy>(
-    val: *mut __Cr_vector_a38e9<T, allocator<T>>,
-    mut prng: BitGenRef,
-    min_size: usize,
-) {
-    if __Cr_vector_a38e9::<T, allocator<T>>::size(val) <= min_size {
+pub trait EraseRandomChunk: Sized {
+    unsafe fn erase_random_chunk(val: Self, prng: BitGenRef, min_size: usize);
+}
+
+pub unsafe fn erase_random_chunk_u8(val: *mut VectorWasmType, mut prng: BitGenRef, min_size: usize) {
+    if VectorWasmType::size(val) <= min_size {
         return;
     }
-    let min_final_size = min_size.max(__Cr_vector_a38e9::<T, allocator<T>>::size(val) / 2);
-    let chunk_size: usize = if min_final_size.wrapping_add(1) == __Cr_vector_a38e9::<T, allocator<T>>::size(val) {
+    let min_final_size = min_size.max(VectorWasmType::size(val) / 2);
+    let chunk_size: usize = if min_final_size.wrapping_add(1) == VectorWasmType::size(val) {
         1
     } else {
-        1usize.wrapping_add(Zipf_usize_BitGenRef_ref(
+        1usize.wrapping_add(zipf::<usize>(
             &raw mut prng,
-            __Cr_vector_a38e9::<T, allocator<T>>::size(val).wrapping_sub(min_final_size).wrapping_sub(1),
+            VectorWasmType::size(val).wrapping_sub(min_final_size).wrapping_sub(1),
             2.0,
             1.0,
         ))
     };
-    let chunk_offset =
-        ChooseOffset(__Cr_vector_a38e9::<T, allocator<T>>::size(val).wrapping_sub(chunk_size).wrapping_add(1), prng);
-    let it_start =
-        __Cr_next_T_isize_28_989f9::<T>(__Cr_vector_a38e9::<T, allocator<T>>::begin(val), chunk_offset as isize);
-    let it_end = __Cr_next_T_isize_28_989f9::<T>(it_start, chunk_size as isize);
-    __Cr_vector_a38e9::<T, allocator<T>>::__Cr_erase_T_T_dadc1(
+    let chunk_offset = choose_offset(VectorWasmType::size(val).wrapping_sub(chunk_size).wrapping_add(1), prng);
+    let it_start = next::<__wrap_iter<*mut u8>>(VectorWasmType::begin(val), chunk_offset as isize);
+    let it_end = next::<__wrap_iter<*mut u8>>(it_start, chunk_size as isize);
+    VectorWasmType::erase_wrap_iter_u8(
         val,
-        __wrap_iter::<*const T>::new_T_56(it_start),
-        __wrap_iter::<*const T>::new_T_56(it_end),
+        __wrap_iter::<*const u8>::from_ptr(it_start),
+        __wrap_iter::<*const u8>::from_ptr(it_end),
     );
 }
 
-pub unsafe fn EraseRandomChunk_vector_u8(val: *mut vector_JsType, mut prng: BitGenRef, min_size: usize) {
-    if vector_JsType::size(val) <= min_size {
-        return;
+impl EraseRandomChunk for *mut basic_string<i8> {
+    #[inline(always)]
+    unsafe fn erase_random_chunk(val: Self, prng: BitGenRef, min_size: usize) {
+        erase_random_chunk::<basic_string<i8>, i8>(val, prng, min_size)
     }
-    let min_final_size = min_size.max(vector_JsType::size(val) / 2);
-    let chunk_size: usize = if min_final_size.wrapping_add(1) == vector_JsType::size(val) {
-        1
-    } else {
-        1usize.wrapping_add(Zipf_usize_BitGenRef_ref(
-            &raw mut prng,
-            vector_JsType::size(val).wrapping_sub(min_final_size).wrapping_sub(1),
-            2.0,
-            1.0,
-        ))
-    };
-    let chunk_offset = ChooseOffset(vector_JsType::size(val).wrapping_sub(chunk_size).wrapping_add(1), prng);
-    let it_start = __Cr_next_T_isize_28_989f9::<u8>(vector_JsType::begin(val), chunk_offset as isize);
-    let it_end = __Cr_next_T_isize_28_989f9::<u8>(it_start, chunk_size as isize);
-    vector_JsType::erase___wrap_iter_const_u8_ptr(
-        val,
-        __wrap_iter::<*const u8>::new_T_56(it_start),
-        __wrap_iter::<*const u8>::new_T_56(it_end),
-    );
+}
+
+impl EraseRandomChunk for *mut VectorI32Allocator {
+    #[inline(always)]
+    unsafe fn erase_random_chunk(val: Self, prng: BitGenRef, min_size: usize) {
+        erase_random_chunk::<VectorI32Allocator, i32>(val, prng, min_size)
+    }
+}
+
+impl EraseRandomChunk for *mut VectorU16Allocator {
+    #[inline(always)]
+    unsafe fn erase_random_chunk(val: Self, prng: BitGenRef, min_size: usize) {
+        erase_random_chunk::<VectorU16Allocator, u16>(val, prng, min_size)
+    }
+}
+
+impl EraseRandomChunk for *mut VectorWasmType {
+    #[inline(always)]
+    unsafe fn erase_random_chunk(val: Self, prng: BitGenRef, min_size: usize) {
+        erase_random_chunk_u8(val, prng, min_size)
+    }
+}
+
+pub trait InsertRandomChunk<T>: Sized {
+    unsafe fn insert_random_chunk(val: Self, prng: BitGenRef, max_size: usize, new_element_val: T);
 }
 
 /// Inserts a chunk consisting of `new_element_val` at a random position in
 /// `val`. The chunk's size is sampled from a distribution so that the
 /// final size of `val` is between `val.size() + 1` and `max_size`, with smaller
 /// chunks being more likely.
-pub unsafe fn InsertRandomChunk_string_i8(
+pub unsafe fn insert_random_chunk_string(
     val: *mut basic_string<i8>,
     mut prng: BitGenRef,
     max_size: usize,
     new_element_val: i8,
 ) {
-    if <basic_string<i8>>::__Cr_size_const_a6eef(val) >= max_size {
+    if <basic_string<i8>>::size(val) >= max_size {
         return;
     }
-    let mut chunk_size: usize = if <basic_string<i8>>::__Cr_size_const_a6eef(val).wrapping_add(1) == max_size {
+    let mut chunk_size: usize = if <basic_string<i8>>::size(val).wrapping_add(1) == max_size {
         1
     } else {
-        1usize.wrapping_add(Zipf_usize_BitGenRef_ref(
+        1usize.wrapping_add(zipf::<usize>(
             &raw mut prng,
-            max_size.wrapping_sub(<basic_string<i8>>::__Cr_size_const_a6eef(val)).wrapping_sub(1),
+            max_size.wrapping_sub(<basic_string<i8>>::size(val)).wrapping_sub(1),
             2.0,
             1.0,
         ))
     };
-    let chunk_offset = ChooseOffset(<basic_string<i8>>::__Cr_size_const_a6eef(val).wrapping_add(1), prng);
+    let chunk_offset = choose_offset(<basic_string<i8>>::size(val).wrapping_add(1), prng);
     while {
-        let v_1 = chunk_size;
-        chunk_size = v_1.wrapping_sub(1);
-        v_1
+        let v = chunk_size;
+        chunk_size = v.wrapping_sub(1);
+        v
     } != 0
     {
-        <basic_string<i8>>::insert___wrap_iter_const_i8_ptr(
+        <basic_string<i8>>::insert_wrap_iter(
             val,
-            __wrap_iter::<*const i8>::new_T_56(__Cr_next_T_isize_28_989f9::<i8>(
-                <basic_string<i8>>::__Cr_begin_97e26(val),
+            __wrap_iter::<*const i8>::from_ptr(next::<__wrap_iter<*mut i8>>(
+                <basic_string<i8>>::begin(val),
                 chunk_offset as isize,
             )),
             new_element_val,
@@ -1705,40 +1101,38 @@ pub unsafe fn InsertRandomChunk_string_i8(
     }
 }
 
-pub unsafe fn InsertRandomChunk<T: Copy>(
-    val: *mut __Cr_vector_a38e9<T, allocator<T>>,
+pub unsafe fn insert_random_chunk<T: Copy>(
+    val: *mut vector<T, allocator<T>>,
     mut prng: BitGenRef,
     max_size: usize,
     new_element_val: T,
 ) where
-    vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    __split_buffer__ConstructTransaction<T, allocator<T>, __Cr___split_buffer_03b59<T>>: rt::Destroy,
-    __Cr___split_buffer_03b59<T>: rt::Destroy,
+    vector<T, allocator<T>>: Insert_3<T>,
 {
-    if __Cr_vector_a38e9::<T, allocator<T>>::size(val) >= max_size {
+    if vector::<T, allocator<T>>::size(val) >= max_size {
         return;
     }
-    let mut chunk_size: usize = if __Cr_vector_a38e9::<T, allocator<T>>::size(val).wrapping_add(1) == max_size {
+    let mut chunk_size: usize = if vector::<T, allocator<T>>::size(val).wrapping_add(1) == max_size {
         1
     } else {
-        1usize.wrapping_add(Zipf_usize_BitGenRef_ref(
+        1usize.wrapping_add(zipf::<usize>(
             &raw mut prng,
-            max_size.wrapping_sub(__Cr_vector_a38e9::<T, allocator<T>>::size(val)).wrapping_sub(1),
+            max_size.wrapping_sub(vector::<T, allocator<T>>::size(val)).wrapping_sub(1),
             2.0,
             1.0,
         ))
     };
-    let chunk_offset = ChooseOffset(__Cr_vector_a38e9::<T, allocator<T>>::size(val).wrapping_add(1), prng);
+    let chunk_offset = choose_offset(vector::<T, allocator<T>>::size(val).wrapping_add(1), prng);
     while {
-        let v_1 = chunk_size;
-        chunk_size = v_1.wrapping_sub(1);
-        v_1
+        let v = chunk_size;
+        chunk_size = v.wrapping_sub(1);
+        v
     } != 0
     {
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_insert_T_T_d1c23(
+        <vector<T, allocator<T>> as Insert_3<T>>::insert(
             val,
-            __wrap_iter::<*const T>::new_T_56(__Cr_next_T_isize_28_989f9::<T>(
-                __Cr_vector_a38e9::<T, allocator<T>>::begin(val),
+            __wrap_iter::<*const T>::from_ptr(next::<__wrap_iter<*mut T>>(
+                vector::<T, allocator<T>>::begin(val),
                 chunk_offset as isize,
             )),
             &raw const new_element_val,
@@ -1746,39 +1140,19 @@ pub unsafe fn InsertRandomChunk<T: Copy>(
     }
 }
 
-pub unsafe fn InsertRandomChunk_vector_u8_u8(
-    val: *mut vector_JsType,
-    mut prng: BitGenRef,
-    max_size: usize,
-    new_element_val: u8,
-) {
-    if vector_JsType::size(val) >= max_size {
-        return;
+impl InsertRandomChunk<i8> for *mut basic_string<i8> {
+    #[inline(always)]
+    unsafe fn insert_random_chunk(val: Self, prng: BitGenRef, max_size: usize, new_element_val: i8) {
+        insert_random_chunk_string(val, prng, max_size, new_element_val)
     }
-    let mut chunk_size: usize = if vector_JsType::size(val).wrapping_add(1) == max_size {
-        1
-    } else {
-        1usize.wrapping_add(Zipf_usize_BitGenRef_ref(
-            &raw mut prng,
-            max_size.wrapping_sub(vector_JsType::size(val)).wrapping_sub(1),
-            2.0,
-            1.0,
-        ))
-    };
-    let chunk_offset = ChooseOffset(vector_JsType::size(val).wrapping_add(1), prng);
-    while {
-        let v_1 = chunk_size;
-        chunk_size = v_1.wrapping_sub(1);
-        v_1
-    } != 0
-    {
-        vector_JsType::insert___wrap_iter_const_u8_ptr_u8_ref(
-            val,
-            __wrap_iter::<*const u8>::new_T_56(__Cr_next_T_isize_28_989f9::<u8>(
-                vector_JsType::begin(val),
-                chunk_offset as isize,
-            )),
-            &raw const new_element_val,
-        );
+}
+
+impl<T: Copy> InsertRandomChunk<T> for *mut vector<T, allocator<T>>
+where
+    vector<T, allocator<T>>: Insert_3<T>,
+{
+    #[inline(always)]
+    unsafe fn insert_random_chunk(val: Self, prng: BitGenRef, max_size: usize, new_element_val: T) {
+        insert_random_chunk::<T>(val, prng, max_size, new_element_val)
     }
 }

@@ -5,134 +5,127 @@
 // From src/profiler/heap-snapshot-generator.cc, src/profiler/heap-snapshot-generator.h
 
 use crate::instance_types;
+use crate::experimental::fuzztests::modules_fuzztest;
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::core_::tunable::Call;
 use crate::imports::strcmp;
+use crate::include::{v8_context, v8_internal, v8_isolate, v8_profiler};
 use crate::include::cppgc::common::EmbedderStackState;
-use crate::include::v8_callbacks::kNoGCCallbackFlags;
+use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::{
-    kAnyForeignExternalPointerTagRange, kAnyManagedExternalPointerTagRange, kNullAddress, managed_type_id,
+    ANY_FOREIGN_EXTERNAL_POINTER_TAG_RANGE, ANY_MANAGED_EXTERNAL_POINTER_TAG_RANGE, ManagedTypeId, NULL_ADDRESS,
 };
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_primitive::{
-    String__ExternalStringResourceBase, String__ExternalStringResourceBase_SharedMemoryUsageRecorder,
-    String__ExternalStringResourceBase_vtable,
+    ExternalStringResourceBase, ExternalStringResourceBaseVtable, SharedMemoryUsageRecorder,
 };
 use crate::include::v8_profiler::{
-    ActivityControl, ActivityControl_vtable, EmbedderGraph, EmbedderGraph_Node, EmbedderGraph_Node_Detachedness,
-    EmbedderGraph_Node_vtable, HeapGraphNode, HeapProfiler_ContextNameResolver,
-    HeapProfiler_ContextNameResolver_vtable, OutputStream, OutputStream_WriteResult, OutputStream_vtable,
+    ActivityControl, ActivityControlVtable, ControlOption, EmbedderGraph, EmbedderGraphNode, EmbedderGraphNodeVtable,
+    HeapProfilerContextNameResolver, HeapProfilerContextNameResolverVtable, NodeDetachedness, OutputStream,
+    OutputStreamVtable, WriteResult,
 };
-use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
-use crate::lib::__algorithm::sort::sort_8bdc;
-use crate::lib::__bit_reference::__bit_reference;
-use crate::lib::__functional::function::__Cr_function_fn_15083;
-use crate::lib::__hash_table::{__hash_iterator, __hash_node_d24d};
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __Cr_op_sub_T_T_218_cf9af, __wrap_iter};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{unique_ptr_HeapEntriesAllocator, unique_ptr_Node};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::{
-    __Cr_vector_Edge_16433, __Cr_vector_Variable_ptr_71979, vector_AllocationTraceNode_ptr, vector_EntryInfo,
-    vector_EntrySourceLocation, vector_FunctionInfo_ptr, vector_Handle_Script, vector_HeapGraphEdge_ptr,
-    vector_HeapStatsUpdate, vector_SourceScopeInfo, vector_SourceScopeUse, vector_TimeInterval, vector_const_i8_ptr,
-    vector_pair_Global_Context_const_i8_ptr, vector_unique_ptr_Node,
-};
-use crate::lib::__vector::vector_bool::vector_bool;
-use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::deque::{
-    __Cr_deque_04573, __Cr_op_eq_T_T_4611b, __Cr_op_eq_T_T_74c59, __deque_iterator_HeapEntry_f72d,
-    __deque_iterator_HeapEntry_feb1, __deque_iterator_HeapGraphEdge_2df6,
-};
-use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{basic_string, strchr_i8_ptr_i32_83a14};
+use crate::lib::unordered_map;
+use crate::lib::algorithm::{__unwrap_iter_impl, sort_with_comp};
+use crate::lib::array::array;
+use crate::lib::bit_reference::__bit_reference;
+use crate::lib::deque::{DequeIteratorHeapEntry, DequeIteratorHeapEntryRef, DequeIteratorHeapGraphEdgeRef, deque, eq, eq_2};
+use crate::lib::functional::function_85;
+use crate::lib::hash_table::{HashNodeUsizeVoid_2, __hash_iterator};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, sub_wrap_iter_ptr_ptr___wrap_iter};
+use crate::lib::memory::{UniquePtrEmbedderGraphNode, UniquePtrHeapEntriesAllocator, UniquePtrI8Array, allocator};
+use crate::lib::optional::optional;
+use crate::lib::span::span;
+use crate::lib::string::{CharTraitsI8, basic_string, strchr_str};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_map::{
-    __Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_31e9, unordered_map_bb03,
-    unordered_map_i32_SmallVector_i32_32, unordered_map_usize_void_ptr, unordered_map_void_ptr_usize,
+    UnorderedMapI32SmallVector, UnorderedMapNativeContextTagInfo, UnorderedMapStrHeapObject, UnorderedMapUsizeVoid_2,
+    UnorderedMapVoidPtrUsize, __hash_map_iterator,
 };
-use crate::lib::unordered_set::unordered_set_Tagged_NativeContext_Hasher;
+use crate::lib::unordered_set::UnorderedSetNativeContext;
+use crate::lib::utility::pair;
+use crate::lib::vector::{
+    VectorAllocationTraceNode, VectorContextGlobalPairAllocator, VectorEmbedderGraphImplEdge, VectorEmbedderGraphNode,
+    VectorEntryInfo, VectorEntrySourceLocation, VectorFunctionInfo, VectorHeapGraphEdge_2, VectorHeapStatsUpdate,
+    VectorScriptHandleAllocator, VectorSourceScopeInfo, VectorSourceScopeUse, VectorStrAllocator, VectorTimeInterval,
+    VectorVariablePtrAllocator_2,
+};
 use crate::opaque::{HeapObjectSizeTag, JSDispatchHandleAliasTag, ReportStatisticsModeTag};
 use crate::src::api::api::Utils;
-use crate::src::ast::ast::{FunctionLiteral, VariableProxy, VariableProxy_UnresolvedNext};
+use crate::src::ast::ast::{FunctionLiteral, UnresolvedNext, VariableProxy};
 use crate::src::ast::scopes::{DeclarationScope, Scope};
 use crate::src::ast::variables::Variable;
+use crate::src::base::strong_alias;
 use crate::src::base::bit_field::{
-    BitField_CatchPrediction_0_3, BitField_i32_3_29, BitField_u32_0_4, BitField_u32_4_28, BitField_u8_48_8_usize,
-    BitField_usize_0_48_usize, base_kMask_04581, base_kMask_d2c8d, base_kShift_148a0, base_kShift_185f4,
-    base_kShift_26d4c, base_kShift_490fa,
+    BIT_FIELD_MASK_3, BIT_FIELD_MASK_4, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_48,
+    BitFieldHeapGraphEdgeType, BitFieldI32_3_29, BitFieldU32_0_4, BitFieldU32_4, BitFieldU8_48_8, BitFieldUsize48,
 };
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::flags::Flags;
 use crate::src::base::hashmap::{
-    CustomMatcherTemplateHashMapImpl, DefaultAllocationPolicy, PointerTemplateHashMapImpl,
-    TemplateHashMapImpl_void_ptr_97a1, TemplateHashMapImpl_void_ptr_9936, TemplateHashMapImpl_void_ptr_9936_Impl,
-    kDefaultHashMapCapacity,
+    CustomMatcherTemplateHashMapImpl, DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, PointerTemplateHashMapImpl,
+    TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+    TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy,
+    TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
 };
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_i32_T_443_64a3b};
-use crate::src::base::numerics::safe_conversions::saturated_cast_i32_1c89;
+use crate::src::base::logging::{check, cmp_eq_impl_i32_2, unreachable, v8_fatal};
+use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED_2, SaturateFastOp, saturated_cast};
+use crate::src::base::numerics::safe_conversions_impl::DstRangeRelationToSrcRangeImplSigned;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::small_vector::base_SmallVector_fb147;
-use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_53011};
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::strings::sn_print_f;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::base_ArrayVector_T_243_ac2ff;
+use crate::src::base::vector::array_vector;
 use crate::src::builtins::builtins::Builtins;
+use crate::src::builtins::builtins_array_gen::Call_2;
+use crate::src::codegen::compiler::New;
 use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator, RelocIteratorBase};
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
 use crate::src::common::globals::{
-    GarbageCollector, HeapObjectReferenceType, PtrComprCageBase, TrustedPointerMode, garbage_collection_reason,
-    heap_object_reference_type, kAcquireLoad, kNullJSDispatchHandle, kRelaxedLoad, kStartAtPrototype,
-    kSystemPointerSize, kTaggedSize,
+    ACQUIRE_LOAD, GarbageCollectionReason, HeapObjectReferenceType, NULL_JS_DISPATCH_HANDLE, PtrComprCageBase,
+    RELAXED_LOAD, SYSTEM_POINTER_SIZE, TAGGED_SIZE, TrustedPointerMode, WhereToStart,
 };
-use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
-use crate::src::copies::base::logging::CmpLEImpl_90f3;
+use crate::src::common::ptr_compr::{
+    DecompressTagged, ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl,
+};
+use crate::src::copies::base::logging::cmp_le_impl_compressed_maybe_object_slot;
+use crate::src::copies::lib::vector::VectorBoolAllocator;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::global_handles::GlobalHandles;
-use crate::src::handles::handles::{
-    DirectHandle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3, internal_handle_T_Isolate_ptr_72_3c72b,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
 use crate::src::handles::traced_handles::TracedHandles;
 use crate::src::heap::combined_heap::CombinedHeapObjectIterator;
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
 use crate::src::heap::cppgc_js::cpp_snapshot::CppGraphBuilder;
 use crate::src::heap::heap::{
-    EmbedderStackStateScope, Heap, HeapObjectIterator, complete_sweeping_reason, embedder_stack_state_origin, gc_flag,
-    heap_iterate_roots_mode,
+    CompleteSweepingReason, EmbedderStackStateOrigin, EmbedderStackStateScope, GCFlag, Heap, HeapObjectsFiltering,
+    IterateRootsMode, SkipRoot,
 };
 use crate::src::heap::heap_layout::{HeapLayout, TrustedHeapLayout};
 use crate::src::heap::memory_chunk::MemoryChunk;
-use crate::src::heap::safepoint::{SafepointScope, kGlobalSafepointForSharedSpaceIsolate};
-use crate::src::heap::visit_object::VisitObject;
-use crate::src::numbers::conversions::{DoubleToStringView, IntToStringView};
+use crate::src::heap::safepoint::{GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE, SafepointScope};
+use crate::src::heap::visit_object::visit_object;
+use crate::src::numbers::conversions::{double_to_string_view, int_to_string_view};
 use crate::src::numbers::hash_seed::HashSeed;
+use crate::src::objects::{heap_object, map, objects, scope_info, script};
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{
-    Cast_HeapObject_HeapObject_Tagged, Cast_HeapObject_Object_Tagged, Cast_Object_Object_Tagged,
-    Cast_Smi_Object_Tagged, CheckedCast_Code_Object_Tagged, Is_2fe1, Is_BytecodeArray_HeapObject, Is_Code_HeapObject,
-    Is_InstructionStream_HeapObject, Is_TrustedFixedArray_Object, TrustedCast_Tagged_HeapObject,
-    internal_Cast_T_SourceLocation_520_00f89, internal_Cast_T_SourceLocation_520_31341,
-    internal_Cast_T_SourceLocation_520_7b03b, internal_Cast_T_SourceLocation_520_d1ea1,
-    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
-    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_Cast_Tagged_Object_SourceLocation_520_4a3b5,
-    internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb,
-};
+use crate::src::objects::casting::{CastTraitsImpl, cast, checked_cast, is, trusted_cast};
 use crate::src::objects::cell::Cell;
 use crate::src::objects::code::Code;
-use crate::src::objects::code_kind::{CodeKindToString, code_kind};
+use crate::src::objects::code_kind::{CodeKind, code_kind_to_string};
 use crate::src::objects::compressed_slots::{
-    CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedObjectSlot, ProtectedMaybeObjectSlot,
+    CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedMaybeObjectSlot, OffHeapCompressedObjectSlot,
 };
-use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::contexts::{Context, ContextField, NativeContext};
 use crate::src::objects::cpp_heap_external_object::CppHeapExternalObject;
 use crate::src::objects::deoptimization_data::DeoptimizationData;
 use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
@@ -140,65 +133,56 @@ use crate::src::objects::dictionary::{
     Dictionary, GlobalDictionary, GlobalDictionaryShape, NameDictionary, NameDictionaryShape, NumberDictionary,
     NumberDictionaryShape,
 };
-use crate::src::objects::elements_kind::ElementsKindToString;
+use crate::src::objects::elements_kind::elements_kind_to_string;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase, TaggedArrayBase_WeakArrayList_c721, TaggedArrayBase_bb52, TrustedFixedArray,
+    FixedArray, TaggedArrayBase, TaggedArrayBaseTrustedFixedArray, TaggedArrayBaseWeakArrayList, TrustedFixedArray,
     WeakArrayList, WeakFixedArray,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::hash_table::{
-    EphemeronHashTable, EphemeronHashTableShape, HashTable, HashTableBase, ObjectHashTableBase, kElementsStartIndex,
-    kEntryKeyIndex, kEntrySize,
+    ELEMENTS_START_INDEX, ENTRY_KEY_INDEX, ENTRY_SIZE, EphemeronHashTable, EphemeronHashTableShape, HashTable,
+    HashTableBase, ObjectHashTableBase,
 };
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
-    HeapObject, IsAccessorInfo_Tagged_HeapObject, IsAccessorPair, IsAccessorPair_Tagged_HeapObject,
-    IsAllocationSite_Tagged_HeapObject, IsArrayBoilerplateDescription_Tagged_HeapObject, IsCell_Tagged_HeapObject,
-    IsCode_Tagged_HeapObject, IsConsString, IsContext, IsContext_Tagged_HeapObject,
-    IsCppGCManagedBase_Tagged_HeapObject, IsCppHeapExternalObject_Tagged_HeapObject,
-    IsDescriptorArray_Tagged_HeapObject, IsEnumCache, IsEphemeronHashTable, IsExternalOneByteString_Tagged_HeapObject,
-    IsExternalString_Tagged_HeapObject, IsFeedbackCell_Tagged_HeapObject, IsFeedbackVector_Tagged_HeapObject,
-    IsFixedArrayExact, IsFixedArrayExact_Tagged_HeapObject, IsFixedArray_Tagged_HeapObject, IsFunctionTemplateInfo,
-    IsHeapNumber_Tagged_HeapObject, IsInstructionStream, IsJSApiWrapperObject, IsJSArrayBufferView_Tagged_HeapObject,
-    IsJSArrayBuffer_Tagged_HeapObject, IsJSArray_Tagged_HeapObject, IsJSBoundFunction_Tagged_HeapObject,
-    IsJSDisposableStackBase, IsJSFinalizationRegistry, IsJSFunction_Tagged_HeapObject,
-    IsJSGeneratorObject_Tagged_HeapObject, IsJSGlobalObject_Tagged_HeapObject, IsJSGlobalProxy_Tagged_HeapObject,
-    IsJSMap_Tagged_HeapObject, IsJSObject_Tagged_HeapObject, IsJSPromise_Tagged_HeapObject,
-    IsJSReceiver_Tagged_HeapObject, IsJSSet_Tagged_HeapObject, IsJSWeakMap_Tagged_HeapObject,
-    IsJSWeakRef_Tagged_HeapObject, IsJSWeakSet_Tagged_HeapObject, IsMap, IsMap_Tagged_HeapObject, IsNameDictionary,
-    IsNativeContext, IsNativeContext_Tagged_HeapObject, IsNumberDictionary, IsOddball,
-    IsPropertyCell_Tagged_HeapObject, IsPrototypeInfo_Tagged_HeapObject,
-    IsRegExpBoilerplateDescription_Tagged_HeapObject, IsScopeInfo, IsScopeInfo_Tagged_HeapObject,
-    IsScript_Tagged_HeapObject, IsSharedFunctionInfo_Tagged_HeapObject, IsSlicedString_Tagged_HeapObject, IsString,
-    IsString_Tagged_HeapObject, IsSymbol_Tagged_HeapObject, IsThinString_Tagged_HeapObject, IsTransitionArray,
-    IsTuple2_Tagged_HeapObject, IsWasmArray_Tagged_HeapObject, IsWasmCustomMap_Tagged_HeapObject,
-    IsWasmInstanceObject_Tagged_HeapObject, IsWasmModuleObject_Tagged_HeapObject, IsWasmStruct_Tagged_HeapObject,
-    IsWasmTypeInfo, IsWeakArrayList_Tagged_HeapObject, IsWeakCell, IsWeakFixedArray_Tagged_HeapObject,
+    HeapObject, is_accessor_info_heap_object, is_accessor_pair, is_accessor_pair_heap_object,
+    is_allocation_site_heap_object, is_array_boilerplate_description_heap_object, is_cell_heap_object,
+    is_code_heap_object, is_cons_string, is_context_heap_object, is_cpp_gc_managed_base_heap_object,
+    is_cpp_heap_external_object_heap_object, is_descriptor_array_heap_object, is_ephemeron_hash_table,
+    is_external_one_byte_string_heap_object, is_external_string_heap_object, is_feedback_cell_heap_object,
+    is_feedback_vector_heap_object, is_fixed_array_exact, is_fixed_array_exact_heap_object, is_fixed_array_heap_object,
+    is_function_template_info, is_heap_number_heap_object, is_js_api_wrapper_object, is_js_array_buffer_heap_object,
+    is_js_array_buffer_view_heap_object, is_js_array_heap_object, is_js_bound_function_heap_object,
+    is_js_disposable_stack_base, is_js_finalization_registry, is_js_function_heap_object,
+    is_js_generator_object_heap_object, is_js_global_object_heap_object, is_js_global_proxy_heap_object,
+    is_js_map_heap_object, is_js_object_heap_object, is_js_promise_heap_object, is_js_receiver_heap_object,
+    is_js_set_heap_object, is_js_weak_map_heap_object, is_js_weak_ref_heap_object, is_js_weak_set_heap_object,
+    is_map_heap_object, is_name_dictionary, is_native_context_heap_object, is_number_dictionary,
+    is_property_cell_heap_object, is_prototype_info_heap_object, is_regexp_boilerplate_description_heap_object,
+    is_scope_info_heap_object, is_script_heap_object, is_shared_function_info_heap_object,
+    is_sliced_string_heap_object, is_string_heap_object, is_symbol_heap_object, is_thin_string_heap_object,
+    is_tuple2_heap_object, is_wasm_array_heap_object, is_wasm_custom_map_heap_object,
+    is_wasm_instance_object_heap_object, is_wasm_module_object_heap_object, is_wasm_struct_heap_object,
+    is_wasm_type_info, is_weak_array_list_heap_object, is_weak_cell, is_weak_fixed_array_heap_object,
 };
 use crate::src::objects::instance_type::{
-    IsAllocationSite_InstanceType, IsAnyWasmObjectMap, IsArrayBoilerplateDescription_InstanceType,
-    IsBigInt_InstanceType, IsByteArray_InstanceType, IsBytecodeArray_InstanceType, IsBytecodeWrapper_InstanceType,
-    IsClosureFeedbackCellArray_InstanceType, IsCodeWrapper_InstanceType, IsCode_InstanceType, IsContextMap,
-    IsContext_InstanceType, IsCppGCManagedBase_InstanceType, IsCppHeapExternalObject_InstanceType,
-    IsDescriptorArray_InstanceType, IsEnumCache_InstanceType, IsFeedbackCell_InstanceType,
-    IsFeedbackMetadata_InstanceType, IsFeedbackVector_InstanceType, IsFixedArray_InstanceType,
-    IsFixedDoubleArray_InstanceType, IsForeign_InstanceType, IsHeapNumber_InstanceType,
-    IsInstructionStream_InstanceType, IsInterpreterData_InstanceType, IsJSBoundFunction_InstanceType,
-    IsJSFunction_InstanceType, IsJSGlobalObject_InstanceType, IsJSGlobalProxy_InstanceType, IsJSObjectMap,
-    IsJSObject_InstanceType, IsJSRegExp_InstanceType, IsLoadHandler_InstanceType, IsMap_InstanceType,
-    IsNativeContext_InstanceType, IsObjectBoilerplateDescription_InstanceType, IsOddball_InstanceType,
-    IsPreparseData_InstanceType, IsPrototypeInfo_InstanceType, IsRegExpBoilerplateDescription_InstanceType,
-    IsScopeInfo_InstanceType, IsScript_InstanceType, IsSharedFunctionInfo_InstanceType, IsStoreHandler_InstanceType,
-    IsString_InstanceType, IsSymbol_InstanceType, IsTemplateObjectDescription_InstanceType,
-    IsTransitionArray_InstanceType, IsTurbofanType_InstanceType, IsUncompiledData_InstanceType,
-    IsWasmObject_InstanceType,
+    is_allocation_site, is_any_wasm_object_map, is_array_boilerplate_description, is_bigint, is_byte_array,
+    is_bytecode_array, is_bytecode_wrapper, is_closure_feedback_cell_array, is_code, is_code_wrapper, is_context,
+    is_context_map, is_cpp_gc_managed_base, is_cpp_heap_external_object, is_descriptor_array, is_enum_cache,
+    is_feedback_cell, is_feedback_metadata, is_feedback_vector, is_fixed_array, is_fixed_double_array, is_foreign,
+    is_heap_number, is_instruction_stream, is_interpreter_data, is_js_bound_function, is_js_function,
+    is_js_global_object, is_js_global_proxy, is_js_object, is_js_object_map, is_js_regexp, is_load_handler, is_map,
+    is_native_context, is_object_boilerplate_description, is_oddball, is_preparse_data, is_prototype_info,
+    is_regexp_boilerplate_description, is_scope_info, is_script, is_shared_function_info, is_store_handler, is_string,
+    is_symbol, is_template_object_description, is_transition_array, is_turbofan_type, is_uncompiled_data,
+    is_wasm_object,
 };
 use crate::src::objects::instruction_stream::InstructionStream;
-use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
+use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView};
 use crate::src::objects::js_collection::{JSCollection, JSMap, JSSet, JSWeakCollection, JSWeakMap, JSWeakSet};
@@ -211,90 +195,985 @@ use crate::src::objects::js_regexp::JSRegExp;
 use crate::src::objects::js_weak_refs::{JSFinalizationRegistry, JSWeakRef, WeakCell};
 use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, RegExpBoilerplateDescription};
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedBase, CppGCManagedWrapper, TypeIdForManaged};
-use crate::src::objects::managed_type_id::ToString;
-use crate::src::objects::map::{IsMetaMap, Map};
+use crate::src::objects::managed_type_id::to_string;
+use crate::src::objects::map::{Map, is_meta_map};
 use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::object_predicates::{IsHeapObject, IsSmi_Tagged_Object};
-use crate::src::objects::objects::Object;
-use crate::src::objects::objects_body_descriptors::InstructionStream_BodyDescriptor;
-use crate::src::objects::oddball::{Oddball, Undefined};
+use crate::src::objects::object_predicates::{is_heap_object, is_smi_object};
+use crate::src::objects::objects::{
+    CastTraitsBytecodeArray, CastTraitsCode, CastTraitsInstructionStream, CastTraitsTrustedFixedArray,
+    CastTraitsWasmTrustedInstanceData, Object,
+};
+use crate::src::objects::objects_body_descriptors::InstructionStreamBodyDescriptor;
+use crate::src::objects::oddball::{Null, Oddball, Undefined};
 use crate::src::objects::oddball_predicates::{
-    IsAnyHole, IsInaccessible, IsTheHole, IsTheHole_Tagged_HeapObject, IsUndefined, IsWasmNull_Tagged_HeapObject,
+    is_any_hole, is_inaccessible, is_the_hole_object, is_the_hole_tagged, is_undefined_object, is_wasm_null_heap_object,
 };
 use crate::src::objects::property_cell::PropertyCell;
-use crate::src::objects::property_details::{PropertyKind, property_kind, property_location};
-use crate::src::objects::prototype::PrototypeIterator;
+use crate::src::objects::property_details::{PropertyKind, PropertyLocation};
+use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::prototype_info::PrototypeInfo;
-use crate::src::objects::scope_info::{ScopeInfo, ScopeInfo_LocalNamesRange, ScopeInfo_LocalNamesRange_Iterator_, op_ne};
+use crate::src::objects::scope_info::{LocalNamesRange, LocalNamesRangeIterator, ScopeInfo};
 use crate::src::objects::script::{
-    Script, Script_Iterator_, Script_PositionInfo, ToString_CompilationKind, ToString_CompilationState,
-    script_offset_flag, script_type,
+    OffsetFlag, Script, ScriptIterator, ScriptPositionInfo, ScriptType, to_string_compilation_kind,
+    to_string_compilation_state,
 };
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
-    ExternalPointerSlot, FullObjectSlot, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_FullObjectSlot_usize_8,
-    SlotBase_OffHeapObjectSlot_u32_4, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    ExternalPointerSlot, FullObjectSlot, SLOT_DATA_SIZE_U32, SlotBaseCompressedMaybeObjectSlot, SlotBaseFullObjectSlot,
+    SlotBaseOffHeapObjectSlot, TrustedPointerSlot,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
-    ConsString, ExternalOneByteString, ExternalString, ExternalTwoByteString, InternalizedString, SlicedString,
-    String_, ThinString,
+    ConsString, ExternalOneByteString, ExternalString, ExternalTwoByteString, InternalizedString, SlicedString, String,
+    ThinString,
 };
 use crate::src::objects::struct_::{AccessorPair, Tuple2};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{
+    Tagged, TaggedHeapObject, TaggedJSPrototype, TaggedMaybeObject, TaggedNumber, TaggedObject, TaggedSmi,
+    TaggedSmiUnionString, TaggedStringUnion,
+};
 use crate::src::objects::tagged_field::TaggedField;
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::transitions::TransitionArray;
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::{MaybeObject, Union_Smi_Map_Weak_Map_07c1, internal_Union_e13b5};
-use crate::src::objects::visitors::{
-    ObjectVisitor, ObjectVisitorWithCageBases, Root, RootVisitor, VisitorSynchronization_SyncTag, root,
-};
+use crate::src::objects::union::{Union, UnionHeapObject, UnionMapTransitionArray};
+use crate::src::objects::visitors::{ObjectVisitor, ObjectVisitorWithCageBases, Root, RootVisitor, SyncTag};
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
-use crate::src::parsing::parsing::ParseProgram;
+use crate::src::parsing::parsing::parse_program;
 use crate::src::profiler::allocation_tracker::{
     AddressToTraceMap, AllocationTraceNode, AllocationTraceTree, AllocationTracker,
 };
 use crate::src::profiler::heap_profiler::HeapProfiler;
 use crate::src::profiler::output_stream_writer::OutputStreamWriter;
 use crate::src::profiler::strings_storage::StringsStorage;
-use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots, RootsTable, op_inc, root_index};
+use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable, get_read_only_roots, inc};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::strings::string_hasher::StringHasher;
-use crate::src::utils::utils::{ComputeAddressHash, ComputePointerHash, PrintF};
-use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
-use crate::src::wasm::names_provider::{CanonicalTypeNamesProvider, NamesProvider};
-use crate::src::wasm::string_builder::{StringBuilder, op_shl, op_shl_i8_ptr};
+use crate::src::utils::utils::{compute_address_hash, compute_pointer_hash, print_f};
+use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
+use crate::src::wasm::names_provider::{CanonicalTypeNamesProvider, IndexAsComment};
+use crate::src::wasm::string_builder::{StringBuilder, shl, shl_i8};
 use crate::src::wasm::struct_types::{CanonicalStructType, StructTypeBase};
-use crate::src::wasm::value_type::{kBottom, kF16, kF32, kF64, kI16, kI32, kI64, kI8, kRef, kRefNull, kS128, kTop, kVoid};
+use crate::src::wasm::value_type::ValueKind;
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_engine::GetCanonicalTypeNamesProvider;
+use crate::src::wasm::wasm_engine::get_canonical_type_names_provider;
 use crate::src::wasm::wasm_objects::{
-    WasmArray, WasmCustomMap, WasmInstanceObject, WasmModuleObject, WasmStruct, WasmTrustedInstanceData,
-    WasmTrustedInstanceData_kProtectedFieldNames, WasmTrustedInstanceData_kProtectedFieldOffsets,
-    WasmTrustedInstanceData_kTaggedFieldNames, WasmTrustedInstanceData_kTaggedFieldOffsets, WasmTypeInfo,
+    PROTECTED_FIELD_NAMES, PROTECTED_FIELD_OFFSETS, TAGGED_FIELD_NAMES, TAGGED_FIELD_OFFSETS, WasmArray, WasmCustomMap,
+    WasmInstanceObject, WasmModuleObject, WasmStruct, WasmTrustedInstanceData, WasmTypeInfo,
 };
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicy_string_HeapEntry_ptr, flat_hash_map_i32_d8ae, flat_hash_map_string_8493,
-    flat_hash_map_u32_6e5c,
+    FlatHashMapHeapEntryI32, FlatHashMapHeapEntryString, FlatHashMapHeapEntryU32, FlatHashMapPolicy,
+    FlatHashMapPolicyBase, FlatHashMapPolicyHeapEntry,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
-    flat_hash_set_3723, flat_hash_set_Tagged_String__fe0a,
-};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetJSObject, FlatHashSetString};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
-    container_internal_raw_hash_map_b3e01, raw_hash_map_34be,
+    RawHashMapFlatHashMapPolicy, RawHashMapHeapEntryI32,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, raw_hash_set_2ab8, raw_hash_set_3816,
-    raw_hash_set_3816_iterator, raw_hash_set_84ce, raw_hash_set_84ce_iterator, raw_hash_set_9600,
+    RawHashSetHeapEntryI32, RawHashSetHeapEntryU32, RawHashSetIteratorI32FlatHashMapPolicyHeapEntry,
+    RawHashSetIteratorU32FlatHashMapPolicyHeapEntry, RawHashSetJSObject, RawHashSetString_2, ne,
 };
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 use rt::offset_of;
 
-pub unsafe fn CollectScopeTree(
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EntrySourceLocation {
+    pub entry_index: i32,
+    pub script_entry_index: i32,
+    pub script_id: i32,
+    pub line: i32,
+    pub col: i32,
+}
+
+impl EntrySourceLocation {
+    #[inline]
+    pub unsafe fn new(entry_index: i32, script_entry_index: i32, script_id: i32, line: i32, col: i32) -> Self {
+        Self { entry_index, script_entry_index, script_id, line, col }
+    }
+}
+
+impl New<i32, i32, i32, i32, i32> for EntrySourceLocation {
+    #[inline(always)]
+    unsafe fn new(entry_index: i32, script_entry_index: i32, script_id: i32, line: i32, col: i32) -> Self {
+        EntrySourceLocation::new(entry_index, script_entry_index, script_id, line, col)
+    }
+}
+
+/// Describes one scope of the scope tree of a script. Scopes are stored in one
+/// flat vector in the snapshot, in pre-order of the scope tree. The tree
+/// hierarchy is encoded through the depth of each scope.
+///
+/// The context variables declared by the scope and the uses of context
+/// variables within the scope are stored in separate flat vectors in the
+/// snapshot. Each scope owns the next scope_context_vars_count respectively
+/// scope_uses_count entries of those vectors.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SourceScopeInfo {
+    /// The snapshot entry of the script this scope belongs to.
+    pub script_entry: *mut HeapEntry,
+    /// Scope id, unique within the script. Can be negative or zero.
+    pub scope_id: i32,
+    /// Depth within the scope tree of the script, the root scope has depth 0.
+    pub depth: i32,
+    pub scope_context_vars_count: u32,
+    pub scope_uses_count: u32,
+}
+
+/// A use of a context-allocated variable: the variable is identified by the
+/// scope that declares it together with its index in that scope's context.
+/// Uses are collected per scope and stored in one flat vector in the snapshot,
+/// see SourceScopeInfo::scope_uses_count.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SourceScopeUse {
+    pub declaring_scope_id: i32,
+    pub slot_index: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapGraphEdge {
+    pub bit_field: u32,
+    pub to_entry: *mut HeapEntry,
+    pub name: *const i8,
+}
+
+impl HeapGraphEdge {
+    #[inline(always)]
+    pub unsafe fn index_value(&self) -> *mut i32 { &raw const self.name as *mut i32 }
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum HeapGraphEdgeType {
+    ContextVariable,
+    Element,
+    Property,
+    Internal,
+    Hidden,
+    Shortcut,
+    Weak,
+}
+
+impl HeapGraphEdgeType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn type_(number: u32) -> Self {
+        if !matches!(number, 0..=6) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl HeapGraphEdge {
+    #[inline]
+    pub unsafe fn type_(this: *const Self) -> HeapGraphEdgeType {
+        BitFieldHeapGraphEdgeType::decode_heap_graph_edge_type((*this).bit_field)
+    }
+
+    #[inline]
+    pub unsafe fn index(this: *const Self) -> i32 { *(*this).index_value() }
+
+    #[inline]
+    pub unsafe fn name(this: *const Self) -> *const i8 { (*this).name }
+
+    #[inline]
+    pub unsafe fn to(this: *const Self) -> *mut HeapEntry { (*this).to_entry }
+
+    #[inline]
+    pub unsafe fn from_index(this: *const Self) -> i32 {
+        BitFieldI32_3_29::decode_u32::<{ BIT_FIELD_MASK_3 }, { BIT_FIELD_SHIFT_3 }>((*this).bit_field)
+    }
+}
+
+/// HeapEntry instances represent an entity from the heap (or a special
+/// virtual node, e.g. root).
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapEntry {
+    pub type_and_index: u32,
+    /// The count is used during the snapshot build phase,
+    /// then it gets converted into the index by the |fill_children| function.
+    pub children_count: u32,
+    pub self_size_and_detachedness: usize,
+    pub snapshot: *mut HeapSnapshot,
+    pub name: *const i8,
+    pub id: u32,
+    /// id of allocation stack trace top node
+    pub trace_node_id: u32,
+}
+
+impl HeapEntry {
+    #[inline(always)]
+    pub unsafe fn children_end_index(&self) -> *mut u32 { &raw const self.children_count as *mut u32 }
+}
+const _: () = assert!(HeapEntryType::NumTypes as i32 <= 1 << 4);
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum HeapEntryType {
+    Hidden,
+    Array,
+    String,
+    Object,
+    Code,
+    Closure,
+    RegExp,
+    HeapNumber,
+    Native,
+    Synthetic,
+    ConsString,
+    SlicedString,
+    Symbol,
+    BigInt,
+    ObjectShape,
+    NumTypes,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ReferenceVerification {
+    /// Verify that the reference can be found via marking, if verification is
+    /// enabled.
+    Verify,
+    // Skip verifying that the reference can be found via marking, for any of
+    // the following reasons:
+    Ephemeron,
+    OffHeapPointer,
+    CustomWeakPointer,
+}
+
+impl HeapEntryType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn type_(number: u32) -> Self {
+        if !matches!(number, 0..=15) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl HeapEntry {
+    #[inline]
+    pub unsafe fn snapshot(this: *mut Self) -> *mut HeapSnapshot { (*this).snapshot }
+
+    #[inline]
+    pub unsafe fn type_(this: *const Self) -> HeapEntryType {
+        HeapEntryType::type_(BitFieldU32_0_4::decode_u32_3::<{ BitFieldU32_0_4::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(
+            (*this).type_and_index,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn set_type(this: *mut Self, type_: HeapEntryType) {
+        (*this).type_and_index = BitFieldU32_0_4::update_u32_u32::<
+            { BitFieldU32_0_4::MASK_U32 },
+            { BitFieldU32_0_4::MAX },
+            { BIT_FIELD_SHIFT_0 },
+        >((*this).type_and_index, type_ as u32);
+    }
+
+    #[inline]
+    pub unsafe fn name(this: *const Self) -> *const i8 { (*this).name }
+
+    #[inline]
+    pub unsafe fn set_name(this: *mut Self, name: *const i8) { (*this).name = name; }
+
+    #[inline]
+    pub unsafe fn id(this: *const Self) -> u32 { (*this).id }
+
+    #[inline]
+    pub unsafe fn self_size(this: *const Self) -> usize {
+        BitFieldUsize48::decode_usize_5::<{ BitFieldUsize48::MASK_USIZE }, { BIT_FIELD_SHIFT_0 }>(
+            (*this).self_size_and_detachedness,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn add_self_size(this: *mut Self, size: usize) {
+        (*this).self_size_and_detachedness = BitFieldUsize48::update_usize::<{ BitFieldUsize48::MASK_USIZE }, 0, 0>(
+            (*this).self_size_and_detachedness,
+            Self::self_size(this).wrapping_add(size),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn trace_node_id(this: *const Self) -> u32 { (*this).trace_node_id }
+
+    #[inline]
+    pub unsafe fn index(this: *const Self) -> i32 {
+        BitFieldU32_4::decode_u32_3::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>((*this).type_and_index) as i32
+    }
+
+    #[inline]
+    pub unsafe fn set_detachedness(this: *mut Self, value: NodeDetachedness) {
+        (*this).self_size_and_detachedness =
+            BitFieldU8_48_8::update_u8_48((*this).self_size_and_detachedness, value as u8);
+    }
+
+    #[inline]
+    pub unsafe fn detachedness(this: *const Self) -> u8 {
+        BitFieldU8_48_8::decode_usize_3::<{ BitFieldU8_48_8::MASK_U8 }, { BIT_FIELD_SHIFT_48 }>(
+            (*this).self_size_and_detachedness,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_indexed_auto_index_reference(
+        this: *mut Self,
+        type_: HeapGraphEdgeType,
+        child: *mut Self,
+        generator: *mut HeapSnapshotGenerator,
+        verification: ReferenceVerification,
+    ) {
+        Self::set_indexed_reference(
+            this,
+            type_,
+            (*this).children_count.wrapping_add(1) as i32,
+            child,
+            generator,
+            verification,
+        );
+    }
+}
+
+/// HeapSnapshot represents a single heap snapshot. It is stored in
+/// HeapProfiler, which is also a factory for
+/// HeapSnapshots. All HeapSnapshots share strings copied from JS heap
+/// to be able to return them even if they were collected.
+/// HeapSnapshotGenerator fills in a HeapSnapshot.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshot {
+    pub profiler: *mut HeapProfiler,
+    pub root_entry: *mut HeapEntry,
+    pub gc_roots_entry: *mut HeapEntry,
+    pub gc_subroot_entries: [*mut HeapEntry; Root::NumberOfRoots as usize],
+    /// For |entries| we rely on the deque property, that it never reallocates
+    /// backing storage, thus all entry pointers remain valid for the duration
+    /// of snapshotting.
+    pub entries: deque<HeapEntry>,
+    pub edges: deque<HeapGraphEdge>,
+    pub children: VectorHeapGraphEdge_2,
+    /// Lookup cache that is lazily initialized on first use.
+    pub entries_by_id_cache: FlatHashMapHeapEntryU32,
+    pub locations: VectorEntrySourceLocation,
+    pub max_snapshot_js_object_id: u32,
+    pub extra_native_bytes: usize,
+    pub scripts_line_ends_map: UnorderedMapI32SmallVector,
+    pub source_scopes: VectorSourceScopeInfo,
+    pub source_scope_context_vars: VectorStrAllocator,
+    pub source_scope_uses: VectorSourceScopeUse,
+}
+
+impl HeapSnapshot {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorSourceScopeUse::destroy(&raw mut (*this).source_scope_uses);
+        VectorStrAllocator::destroy(&raw mut (*this).source_scope_context_vars);
+        VectorSourceScopeInfo::destroy(&raw mut (*this).source_scopes);
+        UnorderedMapI32SmallVector::destroy_2(&raw mut (*this).scripts_line_ends_map);
+        VectorEntrySourceLocation::destroy(&raw mut (*this).locations);
+        FlatHashMapHeapEntryU32::destroy::<16>(&raw mut (*this).entries_by_id_cache);
+        VectorHeapGraphEdge_2::destroy(&raw mut (*this).children);
+        deque::<HeapGraphEdge>::destroy::<21, 21>(&raw mut (*this).edges);
+        deque::<HeapEntry>::destroy::<12, 12>(&raw mut (*this).entries);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for HeapSnapshot {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { HeapSnapshot::destroy(this) }
+}
+
+impl HeapSnapshot {
+    #[inline]
+    pub unsafe fn profiler(this: *const Self) -> *mut HeapProfiler { (*this).profiler }
+
+    #[inline]
+    pub unsafe fn root(this: *const Self) -> *mut HeapEntry { (*this).root_entry }
+
+    #[inline]
+    pub unsafe fn gc_roots(this: *const Self) -> *mut HeapEntry { (*this).gc_roots_entry }
+
+    #[inline]
+    pub unsafe fn gc_subroot(this: *const Self, root: Root) -> *mut HeapEntry {
+        *(&raw const (*this).gc_subroot_entries as *const *mut HeapEntry).offset(root as isize)
+    }
+
+    #[inline]
+    pub unsafe fn entries(this: *mut Self) -> *mut deque<HeapEntry> { &raw mut (*this).entries }
+
+    #[inline]
+    pub unsafe fn entries_const(this: *const Self) -> *const deque<HeapEntry> { &raw const (*this).entries }
+
+    #[inline]
+    pub unsafe fn edges(this: *mut Self) -> *mut deque<HeapGraphEdge> { &raw mut (*this).edges }
+
+    #[inline]
+    pub unsafe fn edges_const(this: *const Self) -> *const deque<HeapGraphEdge> { &raw const (*this).edges }
+
+    #[inline]
+    pub unsafe fn children(this: *mut Self) -> *mut VectorHeapGraphEdge_2 { &raw mut (*this).children }
+
+    #[inline]
+    pub unsafe fn locations(this: *const Self) -> *const VectorEntrySourceLocation { &raw const (*this).locations }
+
+    #[inline]
+    pub unsafe fn max_snapshot_js_object_id(this: *const Self) -> u32 { (*this).max_snapshot_js_object_id }
+
+    #[inline]
+    pub unsafe fn is_complete(this: *const Self) -> bool { !VectorHeapGraphEdge_2::empty(&raw const (*this).children) }
+
+    #[inline]
+    pub unsafe fn extra_native_bytes(this: *const Self) -> usize { (*this).extra_native_bytes }
+
+    #[inline]
+    pub unsafe fn set_extra_native_bytes(this: *mut Self, bytes: usize) { (*this).extra_native_bytes = bytes; }
+
+    #[inline]
+    pub unsafe fn add_source_scope(this: *mut Self, info: *const SourceScopeInfo) {
+        VectorSourceScopeInfo::push_back_5(&raw mut (*this).source_scopes, info);
+    }
+
+    #[inline]
+    pub unsafe fn add_source_scope_context_var(this: *mut Self, name: *const i8) {
+        VectorStrAllocator::push_back(&raw mut (*this).source_scope_context_vars, name);
+    }
+
+    #[inline]
+    pub unsafe fn add_source_scope_use(this: *mut Self, use_: SourceScopeUse) {
+        VectorSourceScopeUse::push_back(&raw mut (*this).source_scope_uses, use_);
+    }
+
+    #[inline]
+    pub unsafe fn source_scopes(this: *const Self) -> *const VectorSourceScopeInfo { &raw const (*this).source_scopes }
+
+    #[inline]
+    pub unsafe fn source_scope_context_vars(this: *const Self) -> *const VectorStrAllocator {
+        &raw const (*this).source_scope_context_vars
+    }
+
+    #[inline]
+    pub unsafe fn source_scope_uses(this: *const Self) -> *const VectorSourceScopeUse {
+        &raw const (*this).source_scope_uses
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapObjectsMap {
+    pub next_id: u32,
+    pub next_native_id: u32,
+    /// TODO(jkummerow): Use a map that uses {Address} as the key type.
+    pub entries_map: PointerTemplateHashMapImpl<
+        DefaultAllocationPolicy,
+        TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+    >,
+    pub entries: VectorEntryInfo,
+    pub time_intervals: VectorTimeInterval,
+    /// Map from NativeObject to EntryInfo index in entries.
+    pub merged_native_entries_map: UnorderedMapUsizeVoid_2,
+    pub heap: *mut Heap,
+}
+
+impl HeapObjectsMap {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        UnorderedMapUsizeVoid_2::destroy(&raw mut (*this).merged_native_entries_map);
+        VectorTimeInterval::destroy(&raw mut (*this).time_intervals);
+        VectorEntryInfo::destroy(&raw mut (*this).entries);
+        PointerTemplateHashMapImpl::<
+            DefaultAllocationPolicy,
+            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+        >::destroy(&raw mut (*this).entries_map);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for HeapObjectsMap {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { HeapObjectsMap::destroy(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeInterval {
+    pub id: u32,
+    pub size: u32,
+    pub count: u32,
+    pub timestamp: TimeTicks,
+}
+
+impl TimeInterval {
+    #[inline]
+    pub unsafe fn new(id: u32) -> Self { Self { id, size: 0, count: 0, timestamp: TimeTicks::now() } }
+
+    #[inline]
+    pub unsafe fn last_assigned_id(this: *const Self) -> u32 {
+        (*this).id.wrapping_sub(HeapObjectsMap::OBJECT_ID_STEP as u32)
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MarkEntryAccessed {
+    No,
+    Yes,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IsNativeObject {
+    No,
+    Yes,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EntryInfo {
+    pub id: u32,
+    pub addr: usize,
+    pub size: u32,
+    pub accessed: bool,
+}
+
+impl EntryInfo {
+    #[inline]
+    pub unsafe fn new(id: u32, addr: usize, size: u32, accessed: bool) -> Self { Self { id, addr, size, accessed } }
+}
+
+impl HeapObjectsMap {
+    #[inline]
+    pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap }
+
+    #[inline]
+    pub unsafe fn last_assigned_id(this: *const Self) -> u32 {
+        (*this).next_id.wrapping_sub(Self::OBJECT_ID_STEP as u32)
+    }
+
+    #[inline]
+    pub unsafe fn get_next_id(this: *mut Self) -> u32 {
+        (*this).next_id = (*this).next_id.wrapping_add(Self::OBJECT_ID_STEP as u32);
+        (*this).next_id.wrapping_sub(Self::OBJECT_ID_STEP as u32)
+    }
+
+    #[inline]
+    pub unsafe fn get_next_native_id(this: *mut Self) -> u32 {
+        (*this).next_native_id = (*this).next_native_id.wrapping_add(Self::OBJECT_ID_STEP as u32);
+        (*this).next_native_id.wrapping_sub(Self::OBJECT_ID_STEP as u32)
+    }
+
+    #[inline]
+    pub unsafe fn samples(this: *const Self) -> *const VectorTimeInterval { &raw const (*this).time_intervals }
+
+    pub const OBJECT_ID_STEP: i32 = 2;
+}
+
+impl EntryInfo {
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        (*this).id = (*p1).id;
+        (*this).addr = (*p1).addr;
+        (*this).size = (*p1).size;
+        (*this).accessed = (*p1).accessed;
+        this
+    }
+}
+
+impl modules_fuzztest::New<u32, false, (), (), (), false> for TimeInterval {
+    #[inline(always)]
+    unsafe fn new(id: u32) -> Self { TimeInterval::new(id) }
+}
+
+/// An interface that creates HeapEntries by HeapThings.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapEntriesAllocator {
+    pub vptr: *const rt::Table,
+}
+
+impl HeapEntriesAllocator {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const HEAP_ENTRIES_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapEntriesAllocatorVtable {
+    pub destroy: unsafe fn(*mut HeapEntriesAllocator),
+    pub delete: unsafe fn(*mut HeapEntriesAllocator),
+    pub allocate_entry: unsafe fn(*mut HeapEntriesAllocator, *mut rt::c_void) -> *mut HeapEntry,
+    pub allocate_entry_2: unsafe fn(*mut HeapEntriesAllocator, usize) -> *mut HeapEntry,
+}
+
+pub static HEAP_ENTRIES_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<HeapEntriesAllocatorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: HeapEntriesAllocatorVtable {
+            destroy: HeapEntriesAllocator::destroy,
+            delete: |p0| unsafe {
+                HeapEntriesAllocator::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            allocate_entry: |p0, p1| rt::pure_virtual(),
+            allocate_entry_2: |p0, p1| rt::pure_virtual(),
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SnapshottingProgressReportingInterface {
+    pub vptr: *const rt::Table,
+}
+
+impl SnapshottingProgressReportingInterface {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const SNAPSHOTTING_PROGRESS_REPORTING_INTERFACE_VTABLE.0.0.slots as *const rt::Table }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SnapshottingProgressReportingInterfaceVtable {
+    pub destroy: unsafe fn(*mut SnapshottingProgressReportingInterface),
+    pub delete: unsafe fn(*mut SnapshottingProgressReportingInterface),
+    pub progress_step: unsafe fn(*mut SnapshottingProgressReportingInterface),
+    pub progress_report: unsafe fn(*mut SnapshottingProgressReportingInterface, bool) -> bool,
+}
+
+pub static SNAPSHOTTING_PROGRESS_REPORTING_INTERFACE_VTABLE: rt::Const<(
+    rt::VTable<SnapshottingProgressReportingInterfaceVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SnapshottingProgressReportingInterfaceVtable {
+        destroy: SnapshottingProgressReportingInterface::destroy,
+        delete: |p0| unsafe {
+            SnapshottingProgressReportingInterface::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        progress_step: |p0| rt::pure_virtual(),
+        progress_report: |p0, p1| rt::pure_virtual(),
+    },
+},));
+
+/// An implementation of V8 heap graph extractor.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct V8HeapExplorer {
+    pub base: HeapEntriesAllocator,
+    pub heap: *mut Heap,
+    pub snapshot: *mut HeapSnapshot,
+    pub names: *mut StringsStorage,
+    pub heap_object_map: *mut HeapObjectsMap,
+    pub progress: *mut SnapshottingProgressReportingInterface,
+    pub generator: *mut HeapSnapshotGenerator,
+    pub native_context_tag_map: UnorderedMapNativeContextTagInfo,
+    pub strong_gc_subroot_names: UnorderedMapStrHeapObject,
+    pub user_roots: UnorderedSetNativeContext,
+    pub script_sources: FlatHashSetString,
+    pub native_context_name_resolver: *mut HeapProfilerContextNameResolver,
+    pub visited_fields: VectorBoolAllocator,
+    pub max_pointers: usize,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NativeContextTagInfo {
+    /// The tag is an addition provided by the embedder to identify the context.
+    /// Typically it's the URL of the iframe or the main thread.
+    pub tag: *const i8,
+    /// The postfix gives additional internal information about the object, e.g.
+    /// that this object is a prototype ("prototype"), or this object is not yet
+    /// used but already exists in an internal cache ("internal cache").
+    pub postfix: *const i8,
+}
+
+impl V8HeapExplorer {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const V8_HEAP_EXPLORER_VTABLE.0.0.slots as *const rt::Table;
+        VectorBoolAllocator::destroy(&raw mut (*this).visited_fields);
+        FlatHashSetString::destroy_4::<0>(&raw mut (*this).script_sources);
+        UnorderedSetNativeContext::destroy(&raw mut (*this).user_roots);
+        UnorderedMapStrHeapObject::destroy(&raw mut (*this).strong_gc_subroot_names);
+        UnorderedMapNativeContextTagInfo::destroy(&raw mut (*this).native_context_tag_map);
+        HeapEntriesAllocator::destroy(this as *mut HeapEntriesAllocator);
+    }
+
+    #[inline(always)]
+    pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { Isolate::from_heap((*this).heap) }
+
+    #[inline]
+    pub unsafe fn is_script_source(this: *const Self, string: Tagged<String>) -> bool {
+        RawHashSetString_2::contains(&raw const (*this).script_sources.base, &raw const string)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct V8HeapExplorerVtable {
+    pub destroy: unsafe fn(*mut V8HeapExplorer),
+    pub delete: unsafe fn(*mut V8HeapExplorer),
+    pub allocate_entry: unsafe fn(*mut V8HeapExplorer, *mut rt::c_void) -> *mut HeapEntry,
+    pub allocate_entry_2: unsafe fn(*mut V8HeapExplorer, usize) -> *mut HeapEntry,
+}
+
+pub static V8_HEAP_EXPLORER_VTABLE: rt::Const<(rt::VTable<V8HeapExplorerVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: V8HeapExplorerVtable {
+        destroy: V8HeapExplorer::destroy,
+        delete: |p0| unsafe {
+            V8HeapExplorer::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        allocate_entry: V8HeapExplorer::allocate_entry,
+        allocate_entry_2: |p0, p1| unsafe { V8HeapExplorer::allocate_entry_smi(p0, rt::same_bytes(p1)) },
+    },
+},));
+
+/// An implementation of retained native objects extractor.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NativeObjectsExplorer {
+    pub isolate: *mut Isolate,
+    pub snapshot: *mut HeapSnapshot,
+    pub names: *mut StringsStorage,
+    pub heap_object_map: *mut HeapObjectsMap,
+    pub embedder_graph_entries_allocator: UniquePtrHeapEntriesAllocator,
+    /// Used during references extraction.
+    pub generator: *mut HeapSnapshotGenerator,
+}
+
+impl NativeObjectsExplorer {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrHeapEntriesAllocator::destroy::<(), (), ()>(&raw mut (*this).embedder_graph_entries_allocator);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotGenerator {
+    pub base: SnapshottingProgressReportingInterface,
+    pub snapshot: *mut HeapSnapshot,
+    pub heap_object_map: *mut HeapObjectsMap,
+    pub names: *mut StringsStorage,
+    pub control: *mut ActivityControl,
+    pub v8_heap_explorer: V8HeapExplorer,
+    pub dom_explorer: NativeObjectsExplorer,
+    /// Mapping from HeapThing pointers to HeapEntry indices.
+    pub entries_map: PointerTemplateHashMapImpl<
+        DefaultAllocationPolicy,
+        TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+    >,
+    pub smis_map: FlatHashMapHeapEntryI32,
+    pub int_entries: FlatHashMapHeapEntryI32,
+    pub bool_entries: [*mut HeapEntry; 2],
+    pub string_entries: FlatHashMapHeapEntryString,
+    /// Used during snapshot generation.
+    pub progress_counter: u32,
+    pub progress_total: u32,
+    pub heap: *mut Heap,
+    pub stack_state: EmbedderStackState,
+    pub cpp_heap_wrappers: FlatHashSetJSObject,
+}
+
+impl HeapSnapshotGenerator {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const HEAP_SNAPSHOT_GENERATOR_VTABLE.0.0.slots as *const rt::Table;
+        FlatHashSetJSObject::destroy_4::<0>(&raw mut (*this).cpp_heap_wrappers);
+        FlatHashMapHeapEntryString::destroy_3(&raw mut (*this).string_entries);
+        FlatHashMapHeapEntryI32::destroy::<16>(&raw mut (*this).int_entries);
+        FlatHashMapHeapEntryI32::destroy::<16>(&raw mut (*this).smis_map);
+        PointerTemplateHashMapImpl::<
+            DefaultAllocationPolicy,
+            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+        >::destroy(&raw mut (*this).entries_map);
+        NativeObjectsExplorer::destroy(&raw mut (*this).dom_explorer);
+        V8HeapExplorer::destroy(&raw mut (*this).v8_heap_explorer);
+        SnapshottingProgressReportingInterface::destroy(this as *mut SnapshottingProgressReportingInterface);
+    }
+
+    #[inline]
+    pub unsafe fn find_entry(this: *mut Self, ptr: *mut rt::c_void) -> *mut HeapEntry {
+        let entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup(
+            &raw const (*this).entries_map.base,
+            &raw const ptr,
+            compute_pointer_hash(ptr),
+        );
+        if !entry.is_null() { (*entry).value as *mut HeapEntry } else { std::ptr::null_mut::<HeapEntry>() }
+    }
+
+    #[inline]
+    pub unsafe fn find_entry_smi(this: *mut Self, smi: TaggedSmi) -> *mut HeapEntry {
+        let it = RawHashSetHeapEntryI32::find::<i32, map_slot_type<i32, *mut HeapEntry>, (), (), Hash<i32>>(
+            &raw mut (*this).smis_map.base.base,
+            &smi.value(),
+        );
+        if ne::<FlatHashMapPolicy<i32, *mut HeapEntry>, map_slot_type<i32, *mut HeapEntry>>(
+            &raw const it,
+            &RawHashSetHeapEntryI32::end::<map_slot_type<i32, *mut HeapEntry>>(&raw mut (*this).smis_map.base.base),
+        ) {
+            (*RawHashSetIteratorI32FlatHashMapPolicyHeapEntry::arrow(&raw const it)).second
+        } else {
+            std::ptr::null_mut::<HeapEntry>()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn snapshot(this: *const Self) -> *mut HeapSnapshot { (*this).snapshot }
+
+    #[inline]
+    pub unsafe fn add_entry(this: *mut Self, smi: TaggedSmi, allocator: *mut HeapEntriesAllocator) -> *mut HeapEntry {
+        (*RawHashSetIteratorI32FlatHashMapPolicyHeapEntry::arrow(
+            &RawHashSetHeapEntryI32::emplace::<*mut i32, *mut HeapEntry, i32, *mut HeapEntry>(
+                &raw mut (*this).smis_map.base.base,
+                &mut smi.value(),
+                &mut ((**(allocator as *const *const HeapEntriesAllocatorVtable)).allocate_entry_2)(
+                    allocator,
+                    rt::same_bytes(smi),
+                ),
+            )
+            .first,
+        ))
+        .second
+    }
+
+    #[inline]
+    pub unsafe fn find_or_add_entry(
+        this: *mut Self,
+        ptr: *mut rt::c_void,
+        allocator: *mut HeapEntriesAllocator,
+    ) -> *mut HeapEntry {
+        let entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
+            &raw mut (*this).entries_map.base,
+            &raw const ptr,
+            compute_pointer_hash(ptr),
+        );
+        if !(*entry).value.is_null() {
+            return (*entry).value as *mut HeapEntry;
+        }
+        let result: *mut HeapEntry =
+            ((**(allocator as *const *const HeapEntriesAllocatorVtable)).allocate_entry)(allocator, ptr);
+        (*entry).value = result as *mut rt::c_void;
+        result
+    }
+
+    #[inline]
+    pub unsafe fn find_or_add_entry_smi(
+        this: *mut Self,
+        smi: TaggedSmi,
+        allocator: *mut HeapEntriesAllocator,
+    ) -> *mut HeapEntry {
+        let entry = Self::find_entry_smi(this, smi);
+        if !entry.is_null() { entry } else { Self::add_entry(this, smi, allocator) }
+    }
+
+    #[inline]
+    pub unsafe fn get_cpp_heap_wrappers(this: *mut Self) -> *mut FlatHashSetJSObject {
+        &raw mut (*this).cpp_heap_wrappers
+    }
+
+    #[inline]
+    pub unsafe fn take_cpp_heap_wrappers(ret: *mut FlatHashSetJSObject, this: *mut Self) {
+        *ret = FlatHashSetJSObject::new_move::<false, (), (), (), false>(&raw mut (*this).cpp_heap_wrappers);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotGeneratorVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotGenerator),
+    pub delete: unsafe fn(*mut HeapSnapshotGenerator),
+    pub progress_step: unsafe fn(*mut HeapSnapshotGenerator),
+    pub progress_report: unsafe fn(*mut HeapSnapshotGenerator, bool) -> bool,
+}
+
+impl rt::Destroy for HeapSnapshotGenerator {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut HeapSnapshotGenerator) { HeapSnapshotGenerator::destroy(this) }
+}
+
+pub static HEAP_SNAPSHOT_GENERATOR_VTABLE: rt::Const<(rt::VTable<HeapSnapshotGeneratorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: HeapSnapshotGeneratorVtable {
+            destroy: HeapSnapshotGenerator::destroy,
+            delete: |p0| unsafe {
+                HeapSnapshotGenerator::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            progress_step: HeapSnapshotGenerator::progress_step,
+            progress_report: HeapSnapshotGenerator::progress_report,
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotJSONSerializer {
+    pub snapshot: *mut HeapSnapshot,
+    pub strings: CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>,
+    pub next_node_id: i32,
+    pub next_string_id: i32,
+    pub writer: *mut OutputStreamWriter,
+    pub trace_function_count: u32,
+}
+
+impl HeapSnapshotJSONSerializer {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        <CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>>::destroy(&raw mut (*this).strings);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, snapshot: *mut HeapSnapshot) {
+        (*this).snapshot = snapshot;
+        <CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>>::construct(
+            &raw mut (*this).strings,
+            Some(Self::strings_match),
+            DEFAULT_HASH_MAP_CAPACITY,
+            rt::zeroed!(DefaultAllocationPolicy),
+        );
+        (*this).next_node_id = 1;
+        (*this).next_string_id = 1;
+        (*this).writer = std::ptr::null_mut::<OutputStreamWriter>();
+        (*this).trace_function_count = 0;
+    }
+
+    #[inline(always)]
+    pub unsafe fn strings_match(key1: *mut rt::c_void, key2: *mut rt::c_void) -> bool {
+        strcmp(key1 as *const i8, key2 as *const i8) == 0
+    }
+}
+
+impl rt::Destroy for HeapSnapshotJSONSerializer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut HeapSnapshotJSONSerializer) { HeapSnapshotJSONSerializer::destroy(this) }
+}
+
+pub unsafe fn collect_scope_tree(
     scope: *mut Scope,
     depth: i32,
     script_entry: *mut HeapEntry,
@@ -303,15 +1182,14 @@ pub unsafe fn CollectScopeTree(
 ) {
     let mut info = rt::room!(SourceScopeInfo);
     info.script_entry = script_entry;
-    info.scope_id = Scope::UniqueIdInScript(scope);
+    info.scope_id = Scope::unique_id_in_script(scope);
     // We use the depth here to encode the tree hierarchy. The more natural way
     // would be to use the scope id of the parent scope. However, the scope id can
     // be negative (currently -1 or -2) or zero, the values we would usually as
     // "no parent" marker for the root scope. Using depth avois defining such a
-    // magic marker as e.g. -3 or kMaxInt.
+    // magic marker as e.g. -3 or MAX_INT.
     info.depth = depth;
-    let mut context_vars = __Cr_vector_Variable_ptr_71979::new();
-    let _context_vars = rt::guard(&raw mut context_vars);
+    rt::scoped!(VectorVariablePtrAllocator_2, context_vars = VectorVariablePtrAllocator_2::new());
     if Scope::is_script_scope(scope) {
         // Script scopes contain global lexical variables (let/const) that can be
         // accessed across different scripts, for which uses are not tracked. Omit
@@ -326,59 +1204,66 @@ pub unsafe fn CollectScopeTree(
         // variables to disable dead context analysis.
     } else {
         // In all other cases record the context-allocated variables.
-        let range_1 = Scope::locals(scope);
-        let mut begin_1 = <ThreadedListBase<Variable>>::base_begin_1acd5(range_1);
-        let end_1 = <ThreadedListBase<Variable>>::end(range_1);
-        while !begin_1.op_eq(end_1) {
-            let mut var = *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut begin_1);
-            if Variable::IsContextSlot(var) {
-                __Cr_vector_Variable_ptr_71979::__Cr_push_back_T_7444b(&raw mut context_vars, var);
+        let range = Scope::locals(scope);
+        let mut begin = <ThreadedListBase<Variable>>::begin(range);
+        let end = <ThreadedListBase<Variable>>::end(range);
+        while !begin.eq(end) {
+            let mut var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
+            if Variable::is_context_slot(var) {
+                VectorVariablePtrAllocator_2::push_back(&raw mut context_vars, var);
             }
-            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_1);
+            <ThreadedListBaseIterator<Variable>>::inc(&raw mut begin);
         }
-        sort_8bdc(
-            __Cr_vector_Variable_ptr_71979::begin(&raw mut context_vars),
-            __Cr_vector_Variable_ptr_71979::end(&raw mut context_vars),
-            CollectScopeTree_Lambda { _empty: 0 },
+        sort_with_comp::<
+            __wrap_iter<*mut *mut Variable>,
+            CollectScopeTreeClosure,
+            *mut *mut Variable,
+            (),
+            __unwrap_iter_impl<__wrap_iter<*mut *mut Variable>>,
+        >(
+            VectorVariablePtrAllocator_2::begin(&raw mut context_vars),
+            VectorVariablePtrAllocator_2::end(&raw mut context_vars),
+            CollectScopeTreeClosure { _empty: 0 },
         );
     }
-    info.scope_context_vars_count = __Cr_vector_Variable_ptr_71979::size(&raw const context_vars) as u32;
+    info.scope_context_vars_count = VectorVariablePtrAllocator_2::size(&raw const context_vars) as u32;
     for var in rt::values(
-        __Cr_vector_Variable_ptr_71979::begin(&raw mut context_vars).__i_,
-        __Cr_vector_Variable_ptr_71979::end(&raw mut context_vars).__i_,
+        VectorVariablePtrAllocator_2::begin(&raw mut context_vars).__i,
+        VectorVariablePtrAllocator_2::end(&raw mut context_vars).__i,
     ) {
-        HeapSnapshot::AddSourceScopeContextVar(
+        HeapSnapshot::add_source_scope_context_var(
             snapshot,
-            StringsStorage::GetCopy_AstRawString_ptr(names, Variable::raw_name(var)),
+            StringsStorage::get_copy_ast_raw_string(names, Variable::raw_name(var)),
         );
     }
     // Collect all uses of context variables in this scope. Each use is a pair of
     // declaring scope id and context slot index.
-    let uses_start = vector_SourceScopeUse::size(HeapSnapshot::source_scope_uses(snapshot));
+    let uses_start = VectorSourceScopeUse::size(HeapSnapshot::source_scope_uses(snapshot));
     // `this` references are tracked on DeclarationScope via has_this_reference()
     // rather than remaining in unresolved_list(). If this declaration scope
     // accesses `this` and it was allocated to a context slot by the receiver
     // scope, record it as a context variable use.
-    if Scope::is_declaration_scope(scope) && DeclarationScope::has_this_reference(Scope::AsDeclarationScope(scope)) {
-        let receiver_scope = Scope::GetReceiverScope(Scope::AsDeclarationScope(scope) as *mut Scope);
+    if Scope::is_declaration_scope(scope) && DeclarationScope::has_this_reference(Scope::as_declaration_scope(scope)) {
+        let receiver_scope = Scope::get_receiver_scope(Scope::as_declaration_scope(scope) as *mut Scope);
         let receiver_var = DeclarationScope::receiver(receiver_scope);
-        if !receiver_var.is_null() && Variable::IsContextSlot(receiver_var) && !Variable::scope(receiver_var).is_null()
+        if !receiver_var.is_null()
+            && Variable::is_context_slot(receiver_var)
+            && !Variable::scope(receiver_var).is_null()
         {
             let decl_scope = Variable::scope(receiver_var);
-            let slot_index = Variable::index(receiver_var).wrapping_sub(Scope::ContextHeaderLength(decl_scope));
-            HeapSnapshot::AddSourceScopeUse(
+            let slot_index = Variable::index(receiver_var).wrapping_sub(Scope::context_header_length(decl_scope));
+            HeapSnapshot::add_source_scope_use(
                 snapshot,
-                SourceScopeUse { declaring_scope_id: Scope::UniqueIdInScript(decl_scope), slot_index },
+                SourceScopeUse { declaring_scope_id: Scope::unique_id_in_script(decl_scope), slot_index },
             );
         }
     }
-    let range_3 = Scope::unresolved_list(scope);
-    let mut begin_3 = ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::base_begin_b5bb6(range_3);
-    let end_3 = ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::end(range_3);
-    while !begin_3.op_eq(end_3) {
+    let range = Scope::unresolved_list(scope);
+    let mut begin = ThreadedListBase::<VariableProxy, UnresolvedNext>::begin_variable_proxy(range);
+    let end = ThreadedListBase::<VariableProxy, UnresolvedNext>::end(range);
+    while !begin.eq(end) {
         'next: {
-            let proxy =
-                *ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::op_deref(&raw mut begin_3);
+            let proxy = *ThreadedListBaseIterator::<VariableProxy, UnresolvedNext>::deref(&raw mut begin);
             if VariableProxy::is_removed_from_unresolved(proxy) {
                 break 'next;
             }
@@ -391,252 +1276,244 @@ pub unsafe fn CollectScopeTree(
                 if Variable::is_dynamic(var) && Variable::has_local_if_not_shadowed(var) {
                     var = Variable::local_if_not_shadowed(var);
                 }
-                if Variable::IsContextSlot(var) && !Variable::scope(var).is_null() {
+                if Variable::is_context_slot(var) && !Variable::scope(var).is_null() {
                     let decl_scope = Variable::scope(var);
-                    let slot_index = Variable::index(var).wrapping_sub(Scope::ContextHeaderLength(decl_scope));
-                    HeapSnapshot::AddSourceScopeUse(
+                    let slot_index = Variable::index(var).wrapping_sub(Scope::context_header_length(decl_scope));
+                    HeapSnapshot::add_source_scope_use(
                         snapshot,
-                        SourceScopeUse { declaring_scope_id: Scope::UniqueIdInScript(decl_scope), slot_index },
+                        SourceScopeUse { declaring_scope_id: Scope::unique_id_in_script(decl_scope), slot_index },
                     );
                 }
             }
         }
-        ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::base_op_inc_9b730(&raw mut begin_3);
+        ThreadedListBaseIterator::<VariableProxy, UnresolvedNext>::inc(&raw mut begin);
     }
     info.scope_uses_count =
-        vector_SourceScopeUse::size(HeapSnapshot::source_scope_uses(snapshot)).wrapping_sub(uses_start) as u32;
-    HeapSnapshot::AddSourceScope(snapshot, &raw const info);
+        VectorSourceScopeUse::size(HeapSnapshot::source_scope_uses(snapshot)).wrapping_sub(uses_start) as u32;
+    HeapSnapshot::add_source_scope(snapshot, &raw const info);
     // Recurse children
     let mut child = Scope::inner_scope(scope);
     while !child.is_null() {
-        CollectScopeTree(child, depth.wrapping_add(1), script_entry, names, snapshot);
+        collect_scope_tree(child, depth.wrapping_add(1), script_entry, names, snapshot);
         child = Scope::sibling(child);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CollectScopeTree_Lambda {
+pub struct CollectScopeTreeClosure {
     pub _empty: u8,
 }
 
-impl CollectScopeTree_Lambda {
+impl CollectScopeTreeClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, a: *mut Variable, b: *mut Variable) -> bool {
         Variable::index(a) < Variable::index(b)
     }
 }
 
+impl Call<*mut Variable, *mut Variable, bool> for CollectScopeTreeClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, a: *mut Variable, b: *mut Variable) -> bool {
+        CollectScopeTreeClosure::call(this, a, b)
+    }
+}
+
 impl HeapGraphEdge {
-    pub unsafe fn ctor_i8_ptr(
+    pub unsafe fn construct(
         this: *mut Self,
-        type_: HeapGraphEdge_Type,
+        type_: HeapGraphEdgeType,
         name: *const i8,
         from: *mut HeapEntry,
         to: *mut HeapEntry,
     ) {
-        (*this).bit_field_ = BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(type_)
-            | BitField_i32_3_29::base_encode_i32_4bdc3::<{ BitField_i32_3_29::base_kMax_88de3 }, { base_kShift_26d4c }>(
-                HeapEntry::index(from),
-            );
-        (*this).to_entry_ = to;
-        (*this).name_ = name;
+        (*this).bit_field = BitFieldHeapGraphEdgeType::encode_heap_graph_edge_type(type_)
+            | BitFieldI32_3_29::encode_i32::<{ BitFieldI32_3_29::MAX }, { BIT_FIELD_SHIFT_3 }>(HeapEntry::index(from));
+        (*this).to_entry = to;
+        (*this).name = name;
     }
 
-    pub unsafe fn ctor(
+    pub unsafe fn construct_with_index(
         this: *mut Self,
-        type_: HeapGraphEdge_Type,
+        type_: HeapGraphEdgeType,
         index: i32,
         from: *mut HeapEntry,
         to: *mut HeapEntry,
     ) {
-        (*this).bit_field_ = BitField_CatchPrediction_0_3::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(type_)
-            | BitField_i32_3_29::base_encode_i32_4bdc3::<{ BitField_i32_3_29::base_kMax_88de3 }, { base_kShift_26d4c }>(
-                HeapEntry::index(from),
-            );
-        (*this).to_entry_ = to;
-        *(*this).index_() = index;
+        (*this).bit_field = BitFieldHeapGraphEdgeType::encode_heap_graph_edge_type(type_)
+            | BitFieldI32_3_29::encode_i32::<{ BitFieldI32_3_29::MAX }, { BIT_FIELD_SHIFT_3 }>(HeapEntry::index(from));
+        (*this).to_entry = to;
+        *(*this).index_value() = index;
     }
 
     pub unsafe fn from(this: *const Self) -> *mut HeapEntry {
-        __Cr_deque_04573::<HeapEntry>::op_index::<12>(
-            HeapSnapshot::entries(Self::snapshot(this)),
-            Self::from_index(this) as usize,
-        )
+        deque::<HeapEntry>::index::<12>(HeapSnapshot::entries(Self::snapshot(this)), Self::from_index(this) as usize)
     }
 
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { HeapEntry::isolate((*this).to_entry_) }
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { HeapEntry::isolate((*this).to_entry) }
 
-    pub unsafe fn snapshot(this: *const Self) -> *mut HeapSnapshot { HeapEntry::snapshot((*this).to_entry_) }
+    pub unsafe fn snapshot(this: *const Self) -> *mut HeapSnapshot { HeapEntry::snapshot((*this).to_entry) }
 }
 
 impl HeapEntry {
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         snapshot: *mut HeapSnapshot,
         index: i32,
-        type_: HeapEntry_Type,
+        type_: HeapEntryType,
         name: *const i8,
         id: u32,
         self_size: usize,
         trace_node_id: u32,
     ) {
-        (*this).type_and_index_ = BitField_u32_0_4::base_encode_u32_83011::<
-            { BitField_u32_0_4::base_kMax_61576 },
-            { base_kShift_185f4 },
-        >(type_)
-            | BitField_u32_4_28::base_encode_u32_83011::<{ BitField_u32_4_28::base_kMax_6151a }, { base_kShift_148a0 }>(
-                index as u32,
-            );
-        (*this).children_count_ = 0;
-        (*this).self_size_and_detachedness_ = BitField_usize_0_48_usize::base_encode_usize_51b63::<
-            { BitField_usize_0_48_usize::base_kMax_fa291 },
-            { base_kShift_185f4 },
-        >(self_size);
-        (*this).snapshot_ = snapshot;
-        (*this).name_ = name;
-        (*this).id_ = id;
-        (*this).trace_node_id_ = trace_node_id;
+        (*this).type_and_index =
+            BitFieldU32_0_4::encode_u32::<{ BitFieldU32_0_4::MAX }, { BIT_FIELD_SHIFT_0 }>(type_ as u32)
+                | BitFieldU32_4::encode_u32::<{ BitFieldU32_4::MAX }, { BIT_FIELD_SHIFT_4 }>(index as u32);
+        (*this).children_count = 0;
+        (*this).self_size_and_detachedness = BitFieldUsize48::encode_usize_0(self_size);
+        (*this).snapshot = snapshot;
+        (*this).name = name;
+        (*this).id = id;
+        (*this).trace_node_id = trace_node_id;
     }
 
     pub unsafe fn set_children_index(this: *mut Self, index: i32) -> i32 {
-        // Note: children_count_ and children_end_index_ are parts of a union.
-        let next_index = index.wrapping_add((*this).children_count_ as i32);
-        *(*this).children_end_index_() = index as u32;
+        // Note: children_count and children_end_index are parts of a union.
+        let next_index = index.wrapping_add((*this).children_count as i32);
+        *(*this).children_end_index() = index as u32;
         next_index
     }
 
     pub unsafe fn add_child(this: *mut Self, edge: *mut HeapGraphEdge) {
-        *vector_HeapGraphEdge_ptr::op_index(HeapSnapshot::children((*this).snapshot_), {
-            let p_1 = (*this).children_end_index_();
-            let v_2 = *p_1;
-            *p_1 = v_2.wrapping_add(1);
-            v_2
+        *VectorHeapGraphEdge_2::index(HeapSnapshot::children((*this).snapshot), {
+            let p = (*this).children_end_index();
+            let v = *p;
+            *p = v.wrapping_add(1);
+            v
         } as usize) = edge;
     }
 
-    pub unsafe fn child(this: *mut Self, i: i32) -> *mut HeapGraphEdge {
-        *Self::children_begin(this).__Cr_op_index_isize_const_5890f(i as isize)
-    }
+    pub unsafe fn child(this: *mut Self, i: i32) -> *mut HeapGraphEdge { *Self::children_begin(this).index(i as isize) }
 
     pub unsafe fn child_const(this: *const Self, i: i32) -> *const HeapGraphEdge {
-        *Self::children_begin(this).__Cr_op_index_isize_const_5890f(i as isize)
+        *Self::children_begin(this).index(i as isize)
     }
 
     pub unsafe fn children_begin(this: *const Self) -> __wrap_iter<*mut *mut HeapGraphEdge> {
         if Self::index(this) == 0 {
-            vector_HeapGraphEdge_ptr::begin(HeapSnapshot::children((*this).snapshot_))
+            VectorHeapGraphEdge_2::begin(HeapSnapshot::children((*this).snapshot))
         } else {
-            Self::children_end(__Cr_deque_04573::<Self>::op_index::<12>(
-                HeapSnapshot::entries((*this).snapshot_),
+            Self::children_end(deque::<Self>::index::<12>(
+                HeapSnapshot::entries((*this).snapshot),
                 Self::index(this).wrapping_sub(1) as usize,
             ))
         }
     }
 
     pub unsafe fn children_end(this: *const Self) -> __wrap_iter<*mut *mut HeapGraphEdge> {
-        vector_HeapGraphEdge_ptr::begin(HeapSnapshot::children((*this).snapshot_))
-            .__Cr_op_add_isize_const_972f5(*(*this).children_end_index_() as isize)
+        VectorHeapGraphEdge_2::begin(HeapSnapshot::children((*this).snapshot))
+            .add(*(*this).children_end_index() as isize)
     }
 
     pub unsafe fn children_count(this: *const Self) -> i32 {
-        __Cr_op_sub_T_T_218_cf9af::<*mut HeapGraphEdge>(Self::children_end(this), Self::children_begin(this)) as i32
+        sub_wrap_iter_ptr_ptr___wrap_iter::<*mut HeapGraphEdge>(Self::children_end(this), Self::children_begin(this))
+            as i32
     }
 
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate {
-        HeapProfiler::isolate(HeapSnapshot::profiler((*this).snapshot_))
+        HeapProfiler::isolate(HeapSnapshot::profiler((*this).snapshot))
     }
 
-    pub unsafe fn VerifyReference(
+    pub unsafe fn verify_reference(
         this: *mut Self,
-        type_: HeapGraphEdge_Type,
+        type_: HeapGraphEdgeType,
         entry: *mut Self,
         generator: *mut HeapSnapshotGenerator,
-        verification: HeapEntry_ReferenceVerification,
+        verification: ReferenceVerification,
     ) {
     }
 
-    pub unsafe fn SetNamedReference(
+    pub unsafe fn set_named_reference(
         this: *mut Self,
-        mut type_: HeapGraphEdge_Type,
+        mut type_: HeapGraphEdgeType,
         mut name: *const i8,
         mut entry: *mut Self,
         generator: *mut HeapSnapshotGenerator,
-        verification: HeapEntry_ReferenceVerification,
+        verification: ReferenceVerification,
     ) {
-        (*this).children_count_ = (*this).children_count_.wrapping_add(1);
-        __Cr_deque_04573::<HeapGraphEdge>::emplace_back_Type_ref_cefc(
-            HeapSnapshot::edges((*this).snapshot_),
+        (*this).children_count = (*this).children_count.wrapping_add(1);
+        deque::<HeapGraphEdge>::emplace_back_heap_graph_edge_type::<*const i8>(
+            HeapSnapshot::edges((*this).snapshot),
             &raw mut type_,
             &raw mut name,
             &mut { this },
             &raw mut entry,
         );
-        Self::VerifyReference(this, type_, entry, generator, verification);
+        Self::verify_reference(this, type_, entry, generator, verification);
     }
 
-    pub unsafe fn SetIndexedReference(
+    pub unsafe fn set_indexed_reference(
         this: *mut Self,
-        mut type_: HeapGraphEdge_Type,
+        mut type_: HeapGraphEdgeType,
         mut index: i32,
         mut entry: *mut Self,
         generator: *mut HeapSnapshotGenerator,
-        verification: HeapEntry_ReferenceVerification,
+        verification: ReferenceVerification,
     ) {
-        (*this).children_count_ = (*this).children_count_.wrapping_add(1);
-        __Cr_deque_04573::<HeapGraphEdge>::emplace_back_Type_ref_i32_ref_85ef(
-            HeapSnapshot::edges((*this).snapshot_),
+        (*this).children_count = (*this).children_count.wrapping_add(1);
+        deque::<HeapGraphEdge>::emplace_back_heap_graph_edge_type::<i32>(
+            HeapSnapshot::edges((*this).snapshot),
             &raw mut type_,
             &raw mut index,
             &mut { this },
             &raw mut entry,
         );
-        Self::VerifyReference(this, type_, entry, generator, verification);
+        Self::verify_reference(this, type_, entry, generator, verification);
     }
 
-    pub unsafe fn SetNamedAutoIndexReference(
+    pub unsafe fn set_named_auto_index_reference(
         this: *mut Self,
-        type_: HeapGraphEdge_Type,
+        type_: HeapGraphEdgeType,
         description: *const i8,
         child: *mut Self,
         names: *mut StringsStorage,
         generator: *mut HeapSnapshotGenerator,
-        verification: HeapEntry_ReferenceVerification,
+        verification: ReferenceVerification,
     ) {
-        let index = (*this).children_count_.wrapping_add(1) as i32;
+        let index = (*this).children_count.wrapping_add(1) as i32;
         let name: *const i8 = if !description.is_null() {
-            StringsStorage::GetFormatted(names, c"%d / %s".as_ptr(), rt::va!(index, description))
+            StringsStorage::get_formatted(names, c"%d / %s".as_ptr(), rt::va!(index, description))
         } else {
-            StringsStorage::GetName(names, index)
+            StringsStorage::get_name_i32(names, index)
         };
-        Self::SetNamedReference(this, type_, name, child, generator, verification);
+        Self::set_named_reference(this, type_, name, child, generator, verification);
     }
 
-    pub unsafe fn Print(
+    pub unsafe fn print(
         this: *const Self,
         prefix: *const i8,
         mut edge_name: *const i8,
         mut max_depth: i32,
         indent: i32,
     ) {
-        OS::Print(
+        OS::print(
             c"%6zu @%6u %*c %s%s: ".as_ptr(),
             rt::va!(Self::self_size(this), Self::id(this), indent, b' ' as i32, prefix, edge_name),
         );
-        if Self::type_(this) != Self::kString {
-            OS::Print(c"%s %.40s\n".as_ptr(), rt::va!(Self::TypeAsString(this), (*this).name_));
+        if !matches!(Self::type_(this), HeapEntryType::String) {
+            OS::print(c"%s %.40s\n".as_ptr(), rt::va!(Self::type_as_string(this), (*this).name));
         } else {
-            OS::Print(c"\"".as_ptr(), rt::va!());
-            let mut c = (*this).name_;
-            while *c != 0 && rt::ptr_diff(c, (*this).name_) <= 40 {
+            OS::print(c"\"".as_ptr(), rt::va!());
+            let mut c = (*this).name;
+            while *c != 0 && rt::ptr_diff(c, (*this).name) <= 40 {
                 if *c as u8 != b'\n' {
-                    OS::Print(c"%c".as_ptr(), rt::va!(*c as i32));
+                    OS::print(c"%c".as_ptr(), rt::va!(*c as i32));
                 } else {
-                    OS::Print(c"\\n".as_ptr(), rt::va!());
+                    OS::print(c"\\n".as_ptr(), rt::va!());
                 }
                 c = c.add(1);
             }
-            OS::Print(c"\"\n".as_ptr(), rt::va!());
+            OS::print(c"\"\n".as_ptr(), rt::va!());
         }
         max_depth = max_depth.wrapping_sub(1);
         if max_depth == 0 {
@@ -644,159 +1521,140 @@ impl HeapEntry {
         }
         let mut i = Self::children_begin(this);
         while !{
-            let a_2 = Self::children_end(this);
-            __Cr_op_eq_T_T_bc68b::<*mut HeapGraphEdge>(i, a_2)
+            let a = Self::children_end(this);
+            eq_wrap_iter::<*mut HeapGraphEdge>(i, a)
         } {
             {
-                let edge = *i.op_deref();
+                let edge = *i.deref();
                 let mut edge_prefix: *const i8 = rt::EMPTY.as_ptr();
-                rt::local!(index, __Cr_array_b7f31<i8, 64>);
-                edge_name = __Cr_array_b7f31::<i8, 64>::data(index);
+                rt::local!(index, array<i8, 64>);
+                edge_name = array::<i8, 64>::data(index);
                 match HeapGraphEdge::type_(edge) {
-                    HeapGraphEdge::kContextVariable => {
+                    HeapGraphEdgeType::ContextVariable => {
                         edge_prefix = c"#".as_ptr();
                         edge_name = HeapGraphEdge::name(edge);
                     }
-                    HeapGraphEdge::kElement => {
-                        SNPrintF(
-                            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(index),
+                    HeapGraphEdgeType::Element => {
+                        sn_print_f(
+                            <span<i8>>::from_array::<array<i8, 64>, 64>(index),
                             c"%d".as_ptr(),
                             rt::va!(HeapGraphEdge::index(edge)),
                         );
                     }
-                    HeapGraphEdge::kInternal => {
+                    HeapGraphEdgeType::Internal => {
                         edge_prefix = c"$".as_ptr();
                         edge_name = HeapGraphEdge::name(edge);
                     }
-                    HeapGraphEdge::kProperty => {
+                    HeapGraphEdgeType::Property => {
                         edge_name = HeapGraphEdge::name(edge);
                     }
-                    HeapGraphEdge::kHidden => {
+                    HeapGraphEdgeType::Hidden => {
                         edge_prefix = c"$".as_ptr();
-                        SNPrintF(
-                            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(index),
+                        sn_print_f(
+                            <span<i8>>::from_array::<array<i8, 64>, 64>(index),
                             c"%d".as_ptr(),
                             rt::va!(HeapGraphEdge::index(edge)),
                         );
                     }
-                    HeapGraphEdge::kShortcut => {
+                    HeapGraphEdgeType::Shortcut => {
                         edge_prefix = c"^".as_ptr();
                         edge_name = HeapGraphEdge::name(edge);
                     }
-                    HeapGraphEdge::kWeak => {
+                    HeapGraphEdgeType::Weak => {
                         edge_prefix = c"w".as_ptr();
                         edge_name = HeapGraphEdge::name(edge);
                     }
-                    _ => {
-                        SNPrintF(
-                            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(index),
-                            c"!!! unknown edge type: %d ".as_ptr(),
-                            rt::va!(HeapGraphEdge::type_(edge) as i32),
-                        );
-                    }
                 }
-                Self::Print(HeapGraphEdge::to(edge), edge_prefix, edge_name, max_depth, indent.wrapping_add(2));
+                Self::print(HeapGraphEdge::to(edge), edge_prefix, edge_name, max_depth, indent.wrapping_add(2));
             }
-            __wrap_iter::<*mut *mut HeapGraphEdge>::__Cr_op_inc_0be8d(&raw mut i);
+            __wrap_iter::<*mut *mut HeapGraphEdge>::inc_2(&raw mut i);
         }
     }
 
-    pub unsafe fn TypeAsString(this: *const Self) -> *const i8 {
+    pub unsafe fn type_as_string(this: *const Self) -> *const i8 {
         match Self::type_(this) {
-            Self::kHidden => c"/hidden/".as_ptr(),
-            Self::kObject => c"/object/".as_ptr(),
-            Self::kClosure => c"/closure/".as_ptr(),
-            Self::kString => c"/string/".as_ptr(),
-            Self::kCode => c"/code/".as_ptr(),
-            Self::kArray => c"/array/".as_ptr(),
-            Self::kRegExp => c"/regexp/".as_ptr(),
-            Self::kHeapNumber => c"/number/".as_ptr(),
-            Self::kNative => c"/native/".as_ptr(),
-            Self::kSynthetic => c"/synthetic/".as_ptr(),
-            Self::kConsString => c"/concatenated string/".as_ptr(),
-            Self::kSlicedString => c"/sliced string/".as_ptr(),
-            Self::kSymbol => c"/symbol/".as_ptr(),
-            Self::kBigInt => c"/bigint/".as_ptr(),
-            Self::kObjectShape => c"/object shape/".as_ptr(),
+            HeapEntryType::Hidden => c"/hidden/".as_ptr(),
+            HeapEntryType::Object => c"/object/".as_ptr(),
+            HeapEntryType::Closure => c"/closure/".as_ptr(),
+            HeapEntryType::String => c"/string/".as_ptr(),
+            HeapEntryType::Code => c"/code/".as_ptr(),
+            HeapEntryType::Array => c"/array/".as_ptr(),
+            HeapEntryType::RegExp => c"/regexp/".as_ptr(),
+            HeapEntryType::HeapNumber => c"/number/".as_ptr(),
+            HeapEntryType::Native => c"/native/".as_ptr(),
+            HeapEntryType::Synthetic => c"/synthetic/".as_ptr(),
+            HeapEntryType::ConsString => c"/concatenated string/".as_ptr(),
+            HeapEntryType::SlicedString => c"/sliced string/".as_ptr(),
+            HeapEntryType::Symbol => c"/symbol/".as_ptr(),
+            HeapEntryType::BigInt => c"/bigint/".as_ptr(),
+            HeapEntryType::ObjectShape => c"/object shape/".as_ptr(),
             _ => c"???".as_ptr(),
         }
     }
 }
 
 impl HeapSnapshot {
-    pub unsafe fn ctor(this: *mut Self, profiler: *mut HeapProfiler) {
-        (*this).profiler_ = profiler;
-        (*this).root_entry_ = std::ptr::null_mut::<HeapEntry>();
-        (*this).gc_roots_entry_ = std::ptr::null_mut::<HeapEntry>();
-        (*this).entries_ = __Cr_deque_04573::<HeapEntry>::new();
-        (*this).edges_ = __Cr_deque_04573::<HeapGraphEdge>::new();
-        (*this).children_ = vector_HeapGraphEdge_ptr::new();
-        (*this).entries_by_id_cache_ = flat_hash_map_u32_6e5c::absl_new_62f29();
-        (*this).locations_ = vector_EntrySourceLocation::new();
-        (*this).max_snapshot_js_object_id_ = u32::MAX;
-        (*this).extra_native_bytes_ = 0;
-        (*this).scripts_line_ends_map_ = unordered_map_i32_SmallVector_i32_32::new();
-        (*this).source_scopes_ = vector_SourceScopeInfo::new();
-        (*this).source_scope_context_vars_ = vector_const_i8_ptr::new();
-        (*this).source_scope_uses_ = vector_SourceScopeUse::new();
+    pub unsafe fn construct(this: *mut Self, profiler: *mut HeapProfiler) {
+        (*this).profiler = profiler;
+        (*this).root_entry = std::ptr::null_mut::<HeapEntry>();
+        (*this).gc_roots_entry = std::ptr::null_mut::<HeapEntry>();
+        (*this).entries = deque::<HeapEntry>::new();
+        (*this).edges = deque::<HeapGraphEdge>::new();
+        (*this).children = VectorHeapGraphEdge_2::new();
+        (*this).entries_by_id_cache = FlatHashMapHeapEntryU32::new();
+        (*this).locations = VectorEntrySourceLocation::new();
+        (*this).max_snapshot_js_object_id = u32::MAX;
+        (*this).extra_native_bytes = 0;
+        (*this).scripts_line_ends_map = UnorderedMapI32SmallVector::new();
+        (*this).source_scopes = VectorSourceScopeInfo::new();
+        (*this).source_scope_context_vars = VectorStrAllocator::new();
+        (*this).source_scope_uses = VectorSourceScopeUse::new();
         // It is very important to keep objects that form a heap snapshot
         // as small as possible. Check assumptions about data structure sizes.
-        const { assert!(kSystemPointerSize != 4 || size_of::<HeapGraphEdge>() == 12) };
-        const { assert!(kSystemPointerSize != 8 || size_of::<HeapGraphEdge>() == 24) };
-        const { assert!(kSystemPointerSize != 4 || size_of::<HeapEntry>() == 32) };
-        const { assert!(kSystemPointerSize != 8 || size_of::<HeapEntry>() == 40) };
+        const { assert!(SYSTEM_POINTER_SIZE != 4 || size_of::<HeapGraphEdge>() == 12) };
+        const { assert!(SYSTEM_POINTER_SIZE != 8 || size_of::<HeapGraphEdge>() == 24) };
+        const { assert!(SYSTEM_POINTER_SIZE != 4 || size_of::<HeapEntry>() == 32) };
+        const { assert!(SYSTEM_POINTER_SIZE != 8 || size_of::<HeapEntry>() == 40) };
         rt::memset_inline(
-            &raw mut (*this).gc_subroot_entries_ as *mut rt::c_void,
+            &raw mut (*this).gc_subroot_entries as *mut rt::c_void,
             0i32,
-            size_of::<[*mut HeapEntry; root::kNumberOfRoots as usize]>(),
+            size_of::<[*mut HeapEntry; Root::NumberOfRoots as usize]>(),
         );
     }
 
-    pub unsafe fn Delete(this: *mut Self) { HeapProfiler::RemoveSnapshot((*this).profiler_, this); }
+    pub unsafe fn delete(this: *mut Self) { HeapProfiler::remove_snapshot((*this).profiler, this); }
 
-    pub unsafe fn RememberLastJSObjectId(this: *mut Self) {
-        (*this).max_snapshot_js_object_id_ =
-            HeapObjectsMap::last_assigned_id(HeapProfiler::heap_object_map((*this).profiler_));
+    pub unsafe fn remember_last_js_object_id(this: *mut Self) {
+        (*this).max_snapshot_js_object_id =
+            HeapObjectsMap::last_assigned_id(HeapProfiler::heap_object_map((*this).profiler));
     }
 
-    pub unsafe fn AddSyntheticRootEntries(this: *mut Self) {
-        Self::AddRootEntry(this);
-        Self::AddGcRootsEntry(this);
-        let mut id = *HeapObjectsMap_kGcRootsFirstSubrootId.p();
-        for root in 0..root::kNumberOfRoots {
-            Self::AddGcSubrootEntry(this, root, id);
-            id = id.wrapping_add(HeapObjectsMap::kObjectIdStep as u32);
+    pub unsafe fn add_synthetic_root_entries(this: *mut Self) {
+        Self::add_root_entry(this);
+        Self::add_gc_roots_entry(this);
+        let mut id = *GC_ROOTS_FIRST_SUBROOT_ID.p();
+        for root in 0..Root::NumberOfRoots as i32 {
+            Self::add_gc_subroot_entry(this, Root::root(root), id);
+            id = id.wrapping_add(HeapObjectsMap::OBJECT_ID_STEP as u32);
         }
     }
 
-    pub unsafe fn AddRootEntry(this: *mut Self) {
-        (*this).root_entry_ = Self::AddEntry(
-            this,
-            HeapEntry::kSynthetic,
-            rt::EMPTY.as_ptr(),
-            *HeapObjectsMap_kInternalRootObjectId.p(),
-            0,
-            0,
-        );
+    pub unsafe fn add_root_entry(this: *mut Self) {
+        (*this).root_entry =
+            Self::add_entry(this, HeapEntryType::Synthetic, rt::EMPTY.as_ptr(), *INTERNAL_ROOT_OBJECT_ID.p(), 0, 0);
     }
 
-    pub unsafe fn AddGcRootsEntry(this: *mut Self) {
-        (*this).gc_roots_entry_ = Self::AddEntry(
-            this,
-            HeapEntry::kSynthetic,
-            c"(GC roots)".as_ptr(),
-            *HeapObjectsMap_kGcRootsObjectId.p(),
-            0,
-            0,
-        );
+    pub unsafe fn add_gc_roots_entry(this: *mut Self) {
+        (*this).gc_roots_entry =
+            Self::add_entry(this, HeapEntryType::Synthetic, c"(GC roots)".as_ptr(), *GC_ROOTS_OBJECT_ID.p(), 0, 0);
     }
 
-    pub unsafe fn AddGcSubrootEntry(this: *mut Self, root: Root, id: u32) {
-        *(&raw mut (*this).gc_subroot_entries_ as *mut *mut HeapEntry).offset(root as isize) =
-            Self::AddEntry(this, HeapEntry::kSynthetic, RootVisitor::RootName(root), id, 0, 0);
+    pub unsafe fn add_gc_subroot_entry(this: *mut Self, root: Root, id: u32) {
+        *(&raw mut (*this).gc_subroot_entries as *mut *mut HeapEntry).offset(root as isize) =
+            Self::add_entry(this, HeapEntryType::Synthetic, RootVisitor::root_name(root), id, 0, 0);
     }
 
-    pub unsafe fn AddLocation(
+    pub unsafe fn add_location(
         this: *mut Self,
         entry: *mut HeapEntry,
         script_entry: *mut HeapEntry,
@@ -804,8 +1662,8 @@ impl HeapSnapshot {
         line: i32,
         col: i32,
     ) {
-        vector_EntrySourceLocation::emplace_back_i32_i32_i32_ref_i32_ref_i32_ref(
-            &raw mut (*this).locations_,
+        VectorEntrySourceLocation::emplace_back_ref_2::<i32, i32, i32, i32, i32, i32, i32, i32, *mut i32, *mut i32>(
+            &raw mut (*this).locations,
             HeapEntry::index(entry),
             HeapEntry::index(script_entry),
             script_id,
@@ -814,202 +1672,197 @@ impl HeapSnapshot {
         );
     }
 
-    pub unsafe fn AddEntry(
+    pub unsafe fn add_entry(
         this: *mut Self,
-        mut type_: HeapEntry_Type,
+        mut type_: HeapEntryType,
         mut name: *const i8,
         mut id: u32,
         mut size: usize,
         mut trace_node_id: u32,
     ) -> *mut HeapEntry {
-        __Cr_deque_04573::<HeapEntry>::emplace_back_HeapSnapshot_ptr_00c9(
-            &raw mut (*this).entries_,
+        deque::<HeapEntry>::emplace_back_heap_snapshot(
+            &raw mut (*this).entries,
             &mut { this },
-            &mut (__Cr_deque_04573::<HeapEntry>::size(&raw const (*this).entries_) as i32),
+            &mut (deque::<HeapEntry>::size(&raw const (*this).entries) as i32),
             &raw mut type_,
             &raw mut name,
             &raw mut id,
             &raw mut size,
             &raw mut trace_node_id,
         );
-        __Cr_deque_04573::<HeapEntry>::__Cr_back_9931f::<12>(&raw mut (*this).entries_)
+        deque::<HeapEntry>::back::<12>(&raw mut (*this).entries)
     }
 
-    pub unsafe fn AddScriptLineEnds(
-        this: *mut Self,
-        mut script_id: i32,
-        line_ends: *mut base_SmallVector_fb147<i32, 32>,
-    ) {
-        unordered_map_i32_SmallVector_i32_32::emplace_i32_ref_SmallVector_i32_32(
-            &raw mut (*this).scripts_line_ends_map_,
+    pub unsafe fn add_script_line_ends(this: *mut Self, mut script_id: i32, line_ends: *mut SmallVector<i32, 32>) {
+        UnorderedMapI32SmallVector::emplace::<*mut i32, *mut SmallVector<i32, 32>, *mut i32, SmallVector<i32, 32>>(
+            &raw mut (*this).scripts_line_ends_map,
             &raw mut script_id,
             line_ends,
         );
     }
 
-    pub unsafe fn GetScriptLineEnds(this: *mut Self, script_id: i32) -> *mut base_SmallVector_fb147<i32, 32> {
-        unordered_map_i32_SmallVector_i32_32::__Cr_op_index_i32_ref_51406(
-            &raw mut (*this).scripts_line_ends_map_,
-            &raw const script_id,
-        )
+    pub unsafe fn get_script_line_ends(this: *mut Self, script_id: i32) -> *mut SmallVector<i32, 32> {
+        UnorderedMapI32SmallVector::index(&raw mut (*this).scripts_line_ends_map, &raw const script_id)
     }
 
-    pub unsafe fn FillChildren(this: *mut Self) {
+    pub unsafe fn fill_children(this: *mut Self) {
         let mut children_index: i32 = 0;
-        let range_1 = Self::entries(this);
-        let mut begin_1 = __Cr_deque_04573::<HeapEntry>::__Cr_begin_a401d::<12>(range_1);
-        let end_1 = __Cr_deque_04573::<HeapEntry>::__Cr_end_062c3::<12>(range_1);
-        while !__Cr_op_eq_T_T_4611b::<HeapEntry>(begin_1, end_1) {
-            let entry = begin_1.op_deref();
+        let range = Self::entries(this);
+        let mut begin = deque::<HeapEntry>::begin::<12>(range);
+        let end = deque::<HeapEntry>::end::<12>(range);
+        while !eq::<HeapEntry>(begin, end) {
+            let entry = begin.deref();
             children_index = HeapEntry::set_children_index(entry, children_index);
-            __deque_iterator_HeapEntry_f72d::__Cr_op_inc_f0405::<12>(&raw mut begin_1);
+            DequeIteratorHeapEntryRef::inc::<12>(&raw mut begin);
         }
-        vector_HeapGraphEdge_ptr::__Cr_resize_usize_7584b(
-            Self::children(this),
-            __Cr_deque_04573::<HeapGraphEdge>::size(Self::edges(this)),
-        );
+        VectorHeapGraphEdge_2::resize(Self::children(this), deque::<HeapGraphEdge>::size(Self::edges(this)));
         let range_2 = Self::edges(this);
-        let mut begin_2 = __Cr_deque_04573::<HeapGraphEdge>::__Cr_begin_a401d::<21>(range_2);
-        let end_2 = __Cr_deque_04573::<HeapGraphEdge>::__Cr_end_062c3::<21>(range_2);
-        while !__Cr_op_eq_T_T_4611b::<HeapGraphEdge>(begin_2, end_2) {
-            let edge = begin_2.op_deref();
+        let mut begin_2 = deque::<HeapGraphEdge>::begin::<21>(range_2);
+        let end_2 = deque::<HeapGraphEdge>::end::<21>(range_2);
+        while !eq::<HeapGraphEdge>(begin_2, end_2) {
+            let edge = begin_2.deref();
             HeapEntry::add_child(HeapGraphEdge::from(edge), edge);
-            __deque_iterator_HeapGraphEdge_2df6::__Cr_op_inc_f0405::<21>(&raw mut begin_2);
+            DequeIteratorHeapGraphEdgeRef::inc::<21>(&raw mut begin_2);
         }
     }
 
-    pub unsafe fn GetEntryById_const(this: *const Self, id: u32) -> *const HeapEntry {
-        if raw_hash_set_84ce::empty(&raw const (*(this as *mut Self)).entries_by_id_cache_.base.base) {
-            rt::check!(Self::is_complete(this), V8_Fatal, c"is_complete()");
-            raw_hash_set_84ce::reserve(
-                &raw mut (*(this as *mut Self)).entries_by_id_cache_.base.base,
-                __Cr_deque_04573::<HeapEntry>::size(&raw const (*this).entries_),
+    pub unsafe fn get_entry_by_id(this: *const Self, id: u32) -> *const HeapEntry {
+        if RawHashSetHeapEntryU32::empty(&raw const (*(this as *mut Self)).entries_by_id_cache.base.base) {
+            check!(Self::is_complete(this), c"is_complete()");
+            RawHashSetHeapEntryU32::reserve(
+                &raw mut (*(this as *mut Self)).entries_by_id_cache.base.base,
+                deque::<HeapEntry>::size(&raw const (*this).entries),
             );
-            let mut begin_1 = __Cr_deque_04573::<HeapEntry>::begin_const::<12>(&raw const (*this).entries_);
-            let end_1 = __Cr_deque_04573::<HeapEntry>::end_const::<12>(&raw const (*this).entries_);
-            while !__Cr_op_eq_T_T_74c59::<HeapEntry>(begin_1, end_1) {
-                let entry = begin_1.op_deref();
-                raw_hash_set_84ce::emplace_u32_HeapEntry_ptr_0(
-                    &raw mut (*(this as *mut Self)).entries_by_id_cache_.base.base,
+            let mut begin = deque::<HeapEntry>::begin_const::<12>(&raw const (*this).entries);
+            let end = deque::<HeapEntry>::end_const::<12>(&raw const (*this).entries);
+            while !eq_2::<HeapEntry>(begin, end) {
+                let entry = begin.deref();
+                RawHashSetHeapEntryU32::emplace::<*mut u32, *mut HeapEntry, u32, *mut HeapEntry>(
+                    &raw mut (*(this as *mut Self)).entries_by_id_cache.base.base,
                     &mut HeapEntry::id(entry),
                     &mut (entry as *mut HeapEntry),
                 );
-                __deque_iterator_HeapEntry_feb1::__Cr_op_inc_7c36d::<12>(&raw mut begin_1);
+                DequeIteratorHeapEntry::inc_2::<12>(&raw mut begin);
             }
         }
-        let it = raw_hash_set_84ce::find_u32_ref(
-            &raw mut (*(this as *mut Self)).entries_by_id_cache_.base.base,
-            &raw const id,
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<
-            FlatHashMapPolicy<u32, *mut HeapEntry>,
+        let it = RawHashSetHeapEntryU32::find::<
+            u32,
             map_slot_type<u32, *mut HeapEntry>,
-        >(
+            pair<u32, *mut HeapEntry>,
+            FlatHashMapPolicyBase,
+            Hash<u32>,
+        >(&raw mut (*(this as *mut Self)).entries_by_id_cache.base.base, &raw const id);
+        if ne::<FlatHashMapPolicy<u32, *mut HeapEntry>, map_slot_type<u32, *mut HeapEntry>>(
             &raw const it,
-            &raw_hash_set_84ce::end::<map_slot_type<u32, *mut HeapEntry>>(
-                &raw mut (*(this as *mut Self)).entries_by_id_cache_.base.base,
+            &RawHashSetHeapEntryU32::end::<map_slot_type<u32, *mut HeapEntry>>(
+                &raw mut (*(this as *mut Self)).entries_by_id_cache.base.base,
             ),
         ) {
-            (*raw_hash_set_84ce_iterator::op_arrow(&raw const it)).second
+            (*RawHashSetIteratorU32FlatHashMapPolicyHeapEntry::arrow(&raw const it)).second
         } else {
             std::ptr::null_mut::<HeapEntry>()
         }
     }
 
-    pub unsafe fn GetEntryById(this: *mut Self, id: u32) -> *mut HeapEntry {
-        Self::GetEntryById_const(this, id) as *mut HeapEntry
+    pub unsafe fn get_entry_by_id_mut(this: *mut Self, id: u32) -> *mut HeapEntry {
+        Self::get_entry_by_id(this, id) as *mut HeapEntry
     }
 
-    pub unsafe fn Print(this: *mut Self, max_depth: i32) {
-        HeapEntry::Print(Self::root(this), rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr(), max_depth, 0);
+    pub unsafe fn print(this: *mut Self, max_depth: i32) {
+        HeapEntry::print(Self::root(this), rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr(), max_depth, 0);
     }
 }
 
 /// We split IDs on evens for embedder objects (see
 /// HeapObjectsMap::GenerateId) and odds for native objects.
-pub static HeapObjectsMap_kInternalRootObjectId: rt::Const<u32> = rt::Const::new(1);
+pub static INTERNAL_ROOT_OBJECT_ID: rt::Const<u32> = rt::Const::new(1);
 
-pub static HeapObjectsMap_kGcRootsObjectId: rt::Const<u32> = rt::Const::new(3);
+pub static GC_ROOTS_OBJECT_ID: rt::Const<u32> = rt::Const::new(3);
 
-pub static HeapObjectsMap_kGcRootsFirstSubrootId: rt::Const<u32> = rt::Const::new(5);
+pub static GC_ROOTS_FIRST_SUBROOT_ID: rt::Const<u32> = rt::Const::new(5);
 
-pub static HeapObjectsMap_kFirstAvailableObjectId: rt::Const<u32> = rt::Const::new(59);
+pub static FIRST_AVAILABLE_OBJECT_ID: rt::Const<u32> = rt::Const::new(59);
 
-pub static HeapObjectsMap_kFirstAvailableNativeId: rt::Const<u32> = rt::Const::new(2);
+pub static FIRST_AVAILABLE_NATIVE_ID: rt::Const<u32> = rt::Const::new(2);
 
-pub unsafe fn GetExternalStringResource(
-    object: internal_Tagged_c3d49<ExternalString>,
-) -> *const String__ExternalStringResourceBase {
-    if IsExternalOneByteString_Tagged_HeapObject(object.base) {
+pub unsafe fn get_external_string_resource(object: Tagged<ExternalString>) -> *const ExternalStringResourceBase {
+    if is_external_one_byte_string_heap_object(object.base) {
         return ExternalOneByteString::resource(
-            internal_Cast_T_SourceLocation_520_d1ea1::<ExternalString, ExternalOneByteString>(
+            cast::<Tagged<ExternalString>, Tagged<ExternalOneByteString>, ExternalOneByteString, ExternalString>(
                 object,
-                SourceLocation::CurrentIfDebug(),
             )
-            .op_arrow(),
-        ) as *const String__ExternalStringResourceBase;
+            .arrow(),
+        ) as *const ExternalStringResourceBase;
     }
     ExternalTwoByteString::resource(
-        internal_Cast_T_SourceLocation_520_d1ea1::<ExternalString, ExternalTwoByteString>(
-            object,
-            SourceLocation::CurrentIfDebug(),
-        )
-        .op_arrow(),
-    ) as *const String__ExternalStringResourceBase
+        cast::<Tagged<ExternalString>, Tagged<ExternalTwoByteString>, ExternalTwoByteString, ExternalString>(object)
+            .arrow(),
+    ) as *const ExternalStringResourceBase
 }
 
-pub unsafe fn ExternalStringSizeForSnapshot(object: internal_Tagged_c3d49<ExternalString>) -> i32 {
-    let resource = GetExternalStringResource(object);
+pub unsafe fn external_string_size_for_snapshot(object: Tagged<ExternalString>) -> i32 {
+    let resource = get_external_string_resource(object);
     let external_string_size: usize = if !resource.is_null() {
-        ((**(resource as *const *const String__ExternalStringResourceBase_vtable)).EstimateMemoryUsage)(resource)
+        ((**(resource as *const *const ExternalStringResourceBaseVtable)).estimate_memory_usage)(resource)
     } else {
         0
     };
-    if external_string_size == String__ExternalStringResourceBase::kDefaultMemoryEstimate {
-        return ExternalString::ExternalPayloadSize(object.op_arrow());
+    if external_string_size == ExternalStringResourceBase::DEFAULT_MEMORY_ESTIMATE {
+        return ExternalString::external_payload_size(object.arrow());
     }
-    saturated_cast_i32_1c89(external_string_size)
+    saturated_cast::<
+        usize,
+        i32,
+        { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+        SaturateFastOp<i32, usize>,
+        DstRangeRelationToSrcRangeImplSigned<i32, usize>,
+    >(external_string_size)
 }
 
-pub unsafe fn SizeForSnapshot(object: Tagged_HeapObject) -> i32 {
+pub unsafe fn size_for_snapshot(object: TaggedHeapObject) -> i32 {
     // Since read-only space can be shared among Isolates, and JS developers have
     // no control over the size of read-only space, we represent read-only objects
     // as having zero size.
-    if HeapLayout::InReadOnlySpace(object) {
+    if HeapLayout::in_read_only_space(object) {
         return 0;
     }
-    let mut size = HeapObject::Size(object.op_arrow());
-    if IsExternalString_Tagged_HeapObject(object) {
-        size = size.wrapping_add(ExternalStringSizeForSnapshot(
-            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ExternalString>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            ),
-        ));
+    let mut size = HeapObject::size(object.arrow());
+    if is_external_string_heap_object(object) {
+        size = size.wrapping_add(external_string_size_for_snapshot(cast::<
+            TaggedHeapObject,
+            Tagged<ExternalString>,
+            ExternalString,
+            HeapObject,
+        >(object)));
     }
     size
 }
 
 impl HeapObjectsMap {
-    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
-        (*this).next_id_ = *HeapObjectsMap_kFirstAvailableObjectId.p();
-        (*this).next_native_id_ = *HeapObjectsMap_kFirstAvailableNativeId.p();
-        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::ctor_DefaultAllocationPolicy(&raw mut (*this).entries_map_, kDefaultHashMapCapacity, rt::zeroed!(DefaultAllocationPolicy));
-        (*this).entries_ = vector_EntryInfo::new();
-        (*this).time_intervals_ = vector_TimeInterval::new();
-        (*this).merged_native_entries_map_ = unordered_map_void_ptr_usize::new();
-        (*this).heap_ = heap;
-        // The dummy element at zero index is needed as entries_map_ cannot hold
+    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
+        (*this).next_id = *FIRST_AVAILABLE_OBJECT_ID.p();
+        (*this).next_native_id = *FIRST_AVAILABLE_NATIVE_ID.p();
+        PointerTemplateHashMapImpl::<
+            DefaultAllocationPolicy,
+            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+        >::construct(
+            &raw mut (*this).entries_map, DEFAULT_HASH_MAP_CAPACITY, rt::zeroed!(DefaultAllocationPolicy)
+        );
+        (*this).entries = VectorEntryInfo::new();
+        (*this).time_intervals = VectorTimeInterval::new();
+        (*this).merged_native_entries_map = UnorderedMapUsizeVoid_2::new();
+        (*this).heap = heap;
+        // The dummy element at zero index is needed as entries_map cannot hold
         // an entry with zero value. Otherwise it's impossible to tell if
-        // LookupOrInsert has added a new item or just returning exisiting one
+        // lookup_or_insert has added a new item or just returning exisiting one
         // having the value of zero.
-        vector_EntryInfo::emplace_back_i32_usize_ref_i32_bool(&raw mut (*this).entries_, 0, kNullAddress, 0, true);
+        VectorEntryInfo::emplace_back_i32(&raw mut (*this).entries, 0, NULL_ADDRESS, 0, true);
     }
 
-    pub unsafe fn ContainsEntryWithIdForTesting(this: *const Self, id: u32) -> bool {
+    pub unsafe fn contains_entry_with_id_for_testing(this: *const Self, id: u32) -> bool {
         for entry in rt::each(
-            vector_EntryInfo::begin_const(&raw const (*this).entries_).__i_,
-            vector_EntryInfo::end_const(&raw const (*this).entries_).__i_,
+            VectorEntryInfo::begin_const(&raw const (*this).entries).__i,
+            VectorEntryInfo::end_const(&raw const (*this).entries).__i,
         ) {
             if (*entry).id == id {
                 return true;
@@ -1018,117 +1871,103 @@ impl HeapObjectsMap {
         false
     }
 
-    pub unsafe fn MoveObject(this: *mut Self, from: usize, to: usize, object_size: i32) -> bool {
+    pub unsafe fn move_object(this: *mut Self, from: usize, to: usize, object_size: i32) -> bool {
         if from == to {
             return false;
         }
-        let from_value = TemplateHashMapImpl_void_ptr_9936::base_Remove_void_ptr_ref_u32_2c23e(
-            &raw mut (*this).entries_map_.base,
+        let from_value = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::remove_key(
+            &raw mut (*this).entries_map.base,
             &(from as *mut rt::c_void),
-            ComputeAddressHash(from),
+            compute_address_hash(from),
         );
         if from_value.is_null() {
             // It may occur that some untracked object moves to an address X and there
             // is a tracked object at that address. In this case we should remove the
             // entry as we know that the object has died.
-            let to_value = TemplateHashMapImpl_void_ptr_9936::base_Remove_void_ptr_ref_u32_2c23e(
-                &raw mut (*this).entries_map_.base,
+            let to_value = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::remove_key(
+                &raw mut (*this).entries_map.base,
                 &(to as *mut rt::c_void),
-                ComputeAddressHash(to),
+                compute_address_hash(to),
             );
             if !to_value.is_null() {
                 let to_entry_info_index = to_value as usize as i32;
-                (*vector_EntryInfo::__Cr_at_usize_ca7ed(&raw mut (*this).entries_, to_entry_info_index as usize))
-                    .addr = kNullAddress;
+                (*VectorEntryInfo::at(&raw mut (*this).entries, to_entry_info_index as usize)).addr = NULL_ADDRESS;
             }
         } else {
-            let to_entry = TemplateHashMapImpl_void_ptr_9936::base_LookupOrInsert_void_ptr_ref_u32_3edc1(
-                &raw mut (*this).entries_map_.base,
+            let to_entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
+                &raw mut (*this).entries_map.base,
                 &(to as *mut rt::c_void),
-                ComputeAddressHash(to),
+                compute_address_hash(to),
             );
             if !(*to_entry).value.is_null() {
                 // We found the existing entry with to address for an old object.
                 // Without this operation we will have two EntryInfo's with the same
-                // value in addr field. It is bad because later at RemoveDeadEntries
-                // one of this entry will be removed with the corresponding entries_map_
+                // value in addr field. It is bad because later at remove_dead_entries
+                // one of this entry will be removed with the corresponding entries_map
                 // entry.
                 let to_entry_info_index = (*to_entry).value as usize as i32;
-                (*vector_EntryInfo::__Cr_at_usize_ca7ed(&raw mut (*this).entries_, to_entry_info_index as usize))
-                    .addr = kNullAddress;
+                (*VectorEntryInfo::at(&raw mut (*this).entries, to_entry_info_index as usize)).addr = NULL_ADDRESS;
             }
             let from_entry_info_index = from_value as usize as i32;
-            (*vector_EntryInfo::__Cr_at_usize_ca7ed(&raw mut (*this).entries_, from_entry_info_index as usize)).addr =
-                to;
+            (*VectorEntryInfo::at(&raw mut (*this).entries, from_entry_info_index as usize)).addr = to;
             // Size of an object can change during its life, so to keep information
-            // about the object in entries_ consistent, we have to adjust size when the
+            // about the object in entries consistent, we have to adjust size when the
             // object is migrated.
-            if (*v8_flags.p()).heap_profiler_trace_objects.to_bool() {
-                PrintF(
+            if (*V8_FLAGS.p()).heap_profiler_trace_objects.to_bool() {
+                print_f(
                     c"Move object from %p to %p old size %6d new size %6d\n".as_ptr(),
                     rt::va!(
                         from as *mut rt::c_void,
                         to as *mut rt::c_void,
-                        (*vector_EntryInfo::__Cr_at_usize_ca7ed(
-                            &raw mut (*this).entries_,
-                            from_entry_info_index as usize
-                        ))
-                        .size,
+                        (*VectorEntryInfo::at(&raw mut (*this).entries, from_entry_info_index as usize)).size,
                         object_size
                     ),
                 );
             }
-            (*vector_EntryInfo::__Cr_at_usize_ca7ed(&raw mut (*this).entries_, from_entry_info_index as usize)).size =
-                object_size as u32;
+            (*VectorEntryInfo::at(&raw mut (*this).entries, from_entry_info_index as usize)).size = object_size as u32;
             (*to_entry).value = from_value;
         }
         !from_value.is_null()
     }
 
-    pub unsafe fn UpdateObjectSize(this: *mut Self, addr: usize, size: i32) {
-        Self::FindOrAddEntry(
-            this,
-            addr,
-            size as u32,
-            heap_objects_map_mark_entry_accessed::kNo,
-            heap_objects_map_is_native_object::kNo,
-        );
+    pub unsafe fn update_object_size(this: *mut Self, addr: usize, size: i32) {
+        Self::find_or_add_entry(this, addr, size as u32, MarkEntryAccessed::No, IsNativeObject::No);
     }
 
-    pub unsafe fn FindEntry(this: *mut Self, addr: usize) -> u32 {
-        let entry = TemplateHashMapImpl_void_ptr_9936::base_Lookup_void_ptr_ref_u32_const_acfcf(
-            &raw const (*this).entries_map_.base,
+    pub unsafe fn find_entry(this: *mut Self, addr: usize) -> u32 {
+        let entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup(
+            &raw const (*this).entries_map.base,
             &(addr as *mut rt::c_void),
-            ComputeAddressHash(addr),
+            compute_address_hash(addr),
         );
         if entry.is_null() {
-            return crate::include::v8_profiler::HeapProfiler::kUnknownObjectId;
+            return v8_profiler::HeapProfiler::UNKNOWN_OBJECT_ID;
         }
         let entry_index = (*entry).value as usize as i32;
-        let entry_info = vector_EntryInfo::__Cr_at_usize_ca7ed(&raw mut (*this).entries_, entry_index as usize);
+        let entry_info = VectorEntryInfo::at(&raw mut (*this).entries, entry_index as usize);
         (*entry_info).id
     }
 
-    pub unsafe fn FindOrAddEntry(
+    pub unsafe fn find_or_add_entry(
         this: *mut Self,
         addr: usize,
         size: u32,
-        accessed: HeapObjectsMap_MarkEntryAccessed,
-        is_native_object: HeapObjectsMap_IsNativeObject,
+        accessed: MarkEntryAccessed,
+        is_native_object: IsNativeObject,
     ) -> u32 {
-        let accessed_bool = accessed == heap_objects_map_mark_entry_accessed::kYes;
-        let is_native_object_bool = is_native_object == heap_objects_map_is_native_object::kYes;
-        let entry = TemplateHashMapImpl_void_ptr_9936::base_LookupOrInsert_void_ptr_ref_u32_3edc1(
-            &raw mut (*this).entries_map_.base,
+        let accessed_bool = matches!(accessed, MarkEntryAccessed::Yes);
+        let is_native_object_bool = matches!(is_native_object, IsNativeObject::Yes);
+        let entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
+            &raw mut (*this).entries_map.base,
             &(addr as *mut rt::c_void),
-            ComputeAddressHash(addr),
+            compute_address_hash(addr),
         );
         if !(*entry).value.is_null() {
             let entry_index = (*entry).value as usize as i32;
-            let entry_info = vector_EntryInfo::__Cr_at_usize_ca7ed(&raw mut (*this).entries_, entry_index as usize);
+            let entry_info = VectorEntryInfo::at(&raw mut (*this).entries, entry_index as usize);
             (*entry_info).accessed = accessed_bool;
-            if (*v8_flags.p()).heap_profiler_trace_objects.to_bool() {
-                PrintF(
+            if (*V8_FLAGS.p()).heap_profiler_trace_objects.to_bool() {
+                print_f(
                     c"Update object size : %p with old size %d and new size %d\n".as_ptr(),
                     rt::va!(addr as *mut rt::c_void, (*entry_info).size, size),
                 );
@@ -1136,83 +1975,78 @@ impl HeapObjectsMap {
             (*entry_info).size = size;
             return (*entry_info).id;
         }
-        (*entry).value = vector_EntryInfo::size(&raw const (*this).entries_) as *mut rt::c_void;
+        (*entry).value = VectorEntryInfo::size(&raw const (*this).entries) as *mut rt::c_void;
         let id: u32 = if is_native_object_bool { Self::get_next_native_id(this) } else { Self::get_next_id(this) };
-        vector_EntryInfo::__Cr_push_back_T_6da8b(
-            &raw mut (*this).entries_,
-            &mut HeapObjectsMap_EntryInfo::new(id, addr, size, accessed_bool),
+        VectorEntryInfo::push_back_move_move_2(
+            &raw mut (*this).entries,
+            &mut EntryInfo::new(id, addr, size, accessed_bool),
         );
         id
     }
 
-    pub unsafe fn FindMergedNativeEntry(this: *mut Self, addr: *mut rt::c_void) -> u32 {
-        let it = unordered_map_void_ptr_usize::__Cr_find_T_ce133(
-            &raw mut (*this).merged_native_entries_map_,
-            &raw const addr,
-        );
-        if __Cr_op_eq_T_T_95895::<*mut rt::c_void, usize>(
+    pub unsafe fn find_merged_native_entry(this: *mut Self, addr: *mut rt::c_void) -> u32 {
+        let it = UnorderedMapUsizeVoid_2::find(&raw mut (*this).merged_native_entries_map, &raw const addr);
+        if unordered_map::eq::<*mut rt::c_void, usize>(
             it,
-            unordered_map_void_ptr_usize::end(&raw mut (*this).merged_native_entries_map_),
+            UnorderedMapUsizeVoid_2::end(&raw mut (*this).merged_native_entries_map),
         ) {
-            return crate::include::v8_profiler::HeapProfiler::kUnknownObjectId;
+            return v8_profiler::HeapProfiler::UNKNOWN_OBJECT_ID;
         }
-        (*vector_EntryInfo::op_index(&raw mut (*this).entries_, (*it.op_arrow()).second)).id
+        (*VectorEntryInfo::index(&raw mut (*this).entries, (*it.arrow()).second)).id
     }
 
-    pub unsafe fn AddMergedNativeEntry(this: *mut Self, addr: *mut rt::c_void, canonical_addr: usize) {
-        let entry = TemplateHashMapImpl_void_ptr_9936::base_Lookup_void_ptr_ref_u32_const_acfcf(
-            &raw const (*this).entries_map_.base,
+    pub unsafe fn add_merged_native_entry(this: *mut Self, addr: *mut rt::c_void, canonical_addr: usize) {
+        let entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup(
+            &raw const (*this).entries_map.base,
             &(canonical_addr as *mut rt::c_void),
-            ComputeAddressHash(canonical_addr),
+            compute_address_hash(canonical_addr),
         );
-        unordered_map_void_ptr_usize::__Cr_insert_T_04ffd(
-            &raw mut (*this).merged_native_entries_map_,
-            &mut pair::<*mut rt::c_void, usize>::__Cr_new_T_T_155_a811d(addr, (*entry).value as usize),
+        UnorderedMapUsizeVoid_2::insert_move(
+            &raw mut (*this).merged_native_entries_map,
+            &mut pair::<*mut rt::c_void, usize>::with_u1(addr, (*entry).value as usize),
         );
     }
 
-    pub unsafe fn ClearMergedNativeEntries(this: *mut Self) {
-        unordered_map_void_ptr_usize::__Cr_clear_8a585(&raw mut (*this).merged_native_entries_map_);
+    pub unsafe fn clear_merged_native_entries(this: *mut Self) {
+        UnorderedMapUsizeVoid_2::clear_2(&raw mut (*this).merged_native_entries_map);
     }
 
-    pub unsafe fn StopHeapObjectsTracking(this: *mut Self) {
-        vector_TimeInterval::__Cr_clear_b473f(&raw mut (*this).time_intervals_);
+    pub unsafe fn stop_heap_objects_tracking(this: *mut Self) {
+        VectorTimeInterval::clear(&raw mut (*this).time_intervals);
     }
 
-    pub unsafe fn UpdateHeapObjectsMap(this: *mut Self) {
-        if (*v8_flags.p()).heap_profiler_trace_objects.to_bool() {
-            PrintF(
+    pub unsafe fn update_heap_objects_map(this: *mut Self) {
+        if (*V8_FLAGS.p()).heap_profiler_trace_objects.to_bool() {
+            print_f(
                 c"Begin HeapObjectsMap::UpdateHeapObjectsMap. map has %d entries.\n".as_ptr(),
-                rt::va!(TemplateHashMapImpl_void_ptr_9936::base_occupancy_const_809c5(
-                    &raw const (*this).entries_map_.base
+                rt::va!(TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::occupancy_2(
+                    &raw const (*this).entries_map.base
                 )),
             );
         }
-        Heap::PreciseCollectAllGarbage(
-            (*this).heap_,
-            <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
-            garbage_collection_reason::kHeapProfiler,
-            kNoGCCallbackFlags,
+        Heap::precise_collect_all_garbage(
+            (*this).heap,
+            <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+            GarbageCollectionReason::HeapProfiler,
+            NO_GC_CALLBACK_FLAGS,
         );
-        rt::local!(iterator, CombinedHeapObjectIterator);
-        CombinedHeapObjectIterator::ctor(iterator, (*this).heap_, HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(iterator);
-        let mut obj = CombinedHeapObjectIterator::Next(iterator);
+        rt::object!(iterator = CombinedHeapObjectIterator::construct((*this).heap, HeapObjectsFiltering::NoFiltering));
+        let mut obj = CombinedHeapObjectIterator::next(iterator);
         while !obj.is_null() {
             'next: {
-                Self::FindOrAddEntry(
+                Self::find_or_add_entry(
                     this,
                     obj.address(),
-                    SizeForSnapshot(obj) as u32,
-                    heap_objects_map_mark_entry_accessed::kYes,
-                    heap_objects_map_is_native_object::kNo,
+                    size_for_snapshot(obj) as u32,
+                    MarkEntryAccessed::Yes,
+                    IsNativeObject::No,
                 );
-                if (*v8_flags.p()).heap_profiler_trace_objects.to_bool() {
-                    if IsInaccessible(obj) {
+                if (*V8_FLAGS.p()).heap_profiler_trace_objects.to_bool() {
+                    if is_inaccessible(obj) {
                         break 'next;
                     }
-                    let object_size = HeapObject::Size(obj.op_arrow());
-                    PrintF(
+                    let object_size = HeapObject::size(obj.arrow());
+                    print_f(
                         c"Update object      : %p %6d. Next address is %p\n".as_ptr(),
                         rt::va!(
                             obj.address() as *mut rt::c_void,
@@ -1222,30 +2056,29 @@ impl HeapObjectsMap {
                     );
                 }
             }
-            obj = CombinedHeapObjectIterator::Next(iterator);
+            obj = CombinedHeapObjectIterator::next(iterator);
         }
-        Self::RemoveDeadEntries(this);
-        if (*v8_flags.p()).heap_profiler_trace_objects.to_bool() {
-            PrintF(
+        Self::remove_dead_entries(this);
+        if (*V8_FLAGS.p()).heap_profiler_trace_objects.to_bool() {
+            print_f(
                 c"End HeapObjectsMap::UpdateHeapObjectsMap. map has %d entries.\n".as_ptr(),
-                rt::va!(TemplateHashMapImpl_void_ptr_9936::base_occupancy_const_809c5(
-                    &raw const (*this).entries_map_.base
+                rt::va!(TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::occupancy_2(
+                    &raw const (*this).entries_map.base
                 )),
             );
         }
     }
 
-    pub unsafe fn PushHeapObjectsStats(this: *mut Self, stream: *mut OutputStream, timestamp_us: *mut isize) -> u32 {
-        Self::UpdateHeapObjectsMap(this);
-        vector_TimeInterval::emplace_back_u32_ref_u32_ref_1091(&raw mut (*this).time_intervals_, (*this).next_id_);
-        let prefered_chunk_size: i32 = ((**(stream as *const *const OutputStream_vtable)).GetChunkSize)(stream);
-        let mut stats_buffer = vector_HeapStatsUpdate::new();
-        let _stats_buffer = rt::guard(&raw mut stats_buffer);
-        let mut entry_info = vector_EntryInfo::front(&raw mut (*this).entries_);
-        let end_entry_info = vector_EntryInfo::back(&raw mut (*this).entries_).add(1);
+    pub unsafe fn push_heap_objects_stats(this: *mut Self, stream: *mut OutputStream, timestamp_us: *mut isize) -> u32 {
+        Self::update_heap_objects_map(this);
+        VectorTimeInterval::emplace_back_13::<u32>(&raw mut (*this).time_intervals, (*this).next_id);
+        let prefered_chunk_size: i32 = ((**(stream as *const *const OutputStreamVtable)).get_chunk_size)(stream);
+        rt::scoped!(VectorHeapStatsUpdate, stats_buffer = VectorHeapStatsUpdate::new());
+        let mut entry_info = VectorEntryInfo::front(&raw mut (*this).entries);
+        let end_entry_info = VectorEntryInfo::back(&raw mut (*this).entries).add(1);
         let mut time_interval_index: usize = 0;
-        while time_interval_index < vector_TimeInterval::size(&raw const (*this).time_intervals_) {
-            let time_interval = vector_TimeInterval::op_index(&raw mut (*this).time_intervals_, time_interval_index);
+        while time_interval_index < VectorTimeInterval::size(&raw const (*this).time_intervals) {
+            let time_interval = VectorTimeInterval::index(&raw mut (*this).time_intervals, time_interval_index);
             let time_interval_id = (*time_interval).id;
             let mut entries_size: u32 = 0;
             let start_entry_info = entry_info;
@@ -1255,644 +2088,572 @@ impl HeapObjectsMap {
             }
             let entries_count = rt::ptr_diff(entry_info, start_entry_info) as u32;
             if (*time_interval).count != entries_count || (*time_interval).size != entries_size {
-                let a_1 = time_interval_index as u32;
+                let a = time_interval_index as u32;
                 (*time_interval).count = entries_count;
-                let p_2 = &raw mut (*time_interval).count;
+                let p = &raw mut (*time_interval).count;
                 (*time_interval).size = entries_size;
-                let p_3 = &raw mut (*time_interval).size;
-                vector_HeapStatsUpdate::emplace_back_u32_u32_ref_u32_ref(&raw mut stats_buffer, a_1, *p_2, *p_3);
-                if vector_HeapStatsUpdate::size(&raw const stats_buffer) as i32 >= prefered_chunk_size {
-                    let result: OutputStream_WriteResult = ((**(stream as *const *const OutputStream_vtable))
-                        .WriteHeapStatsChunk)(
+                let p_2 = &raw mut (*time_interval).size;
+                VectorHeapStatsUpdate::emplace_back_21::<u32, u32, u32>(&raw mut stats_buffer, a, *p, *p_2);
+                if VectorHeapStatsUpdate::size(&raw const stats_buffer) as i32 >= prefered_chunk_size {
+                    let result: WriteResult = WriteResult::write_result(((**(stream
+                        as *const *const OutputStreamVtable))
+                        .write_heap_stats_chunk)(
                         stream,
-                        vector_HeapStatsUpdate::front(&raw mut stats_buffer),
-                        vector_HeapStatsUpdate::size(&raw const stats_buffer) as i32,
-                    );
-                    if result == OutputStream::kAbort {
+                        VectorHeapStatsUpdate::front(&raw mut stats_buffer),
+                        VectorHeapStatsUpdate::size(&raw const stats_buffer) as i32,
+                    ));
+                    if matches!(result, WriteResult::Abort) {
                         return Self::last_assigned_id(this);
                     }
-                    vector_HeapStatsUpdate::__Cr_clear_b473f(&raw mut stats_buffer);
+                    VectorHeapStatsUpdate::clear(&raw mut stats_buffer);
                 }
             }
             time_interval_index += 1;
         }
-        if !vector_HeapStatsUpdate::empty(&raw const stats_buffer) {
-            let result: OutputStream_WriteResult = ((**(stream as *const *const OutputStream_vtable))
-                .WriteHeapStatsChunk)(
+        if !VectorHeapStatsUpdate::empty(&raw const stats_buffer) {
+            let result: WriteResult = WriteResult::write_result(((**(stream as *const *const OutputStreamVtable))
+                .write_heap_stats_chunk)(
                 stream,
-                vector_HeapStatsUpdate::front(&raw mut stats_buffer),
-                vector_HeapStatsUpdate::size(&raw const stats_buffer) as i32,
-            );
-            if result == OutputStream::kAbort {
+                VectorHeapStatsUpdate::front(&raw mut stats_buffer),
+                VectorHeapStatsUpdate::size(&raw const stats_buffer) as i32,
+            ));
+            if matches!(result, WriteResult::Abort) {
                 return Self::last_assigned_id(this);
             }
         }
-        ((**(stream as *const *const OutputStream_vtable)).EndOfStream)(stream);
+        ((**(stream as *const *const OutputStreamVtable)).end_of_stream)(stream);
         if !timestamp_us.is_null() {
-            *timestamp_us = TimeDelta::InMicroseconds(
-                &(*vector_TimeInterval::back(&raw mut (*this).time_intervals_))
+            *timestamp_us = TimeDelta::in_microseconds(
+                &(*VectorTimeInterval::back(&raw mut (*this).time_intervals))
                     .timestamp
                     .base
-                    .op_sub_TimeTicks((*vector_TimeInterval::front(&raw mut (*this).time_intervals_)).timestamp),
+                    .sub((*VectorTimeInterval::front(&raw mut (*this).time_intervals)).timestamp),
             );
         }
         Self::last_assigned_id(this)
     }
 
-    pub unsafe fn RemoveDeadEntries(this: *mut Self) {
+    pub unsafe fn remove_dead_entries(this: *mut Self) {
         // Build up temporary reverse map.
-        let mut reverse_merged_native_entries_map = unordered_map_usize_void_ptr::new();
-        let _reverse_merged_native_entries_map = rt::guard(&raw mut reverse_merged_native_entries_map);
-        let mut begin_1 = unordered_map_void_ptr_usize::begin(&raw mut (*this).merged_native_entries_map_);
-        let end_1 = unordered_map_void_ptr_usize::end(&raw mut (*this).merged_native_entries_map_);
-        while !__Cr_op_eq_T_T_95895::<*mut rt::c_void, usize>(begin_1, end_1) {
-            let it = begin_1.op_deref() as *const pair<*mut rt::c_void, usize>;
-            unordered_map_usize_void_ptr::emplace_usize_ref_void_ptr_ref(
-                &raw mut reverse_merged_native_entries_map,
-                &raw const (*it).second,
-                &raw const (*it).first,
-            );
-            __hash_map_iterator::<__hash_iterator<*mut __hash_node_d24d>>::op_inc(&raw mut begin_1);
+        rt::scoped!(UnorderedMapVoidPtrUsize, reverse_merged_native_entries_map = UnorderedMapVoidPtrUsize::new());
+        let mut begin = UnorderedMapUsizeVoid_2::begin(&raw mut (*this).merged_native_entries_map);
+        let end = UnorderedMapUsizeVoid_2::end(&raw mut (*this).merged_native_entries_map);
+        while !unordered_map::eq::<*mut rt::c_void, usize>(begin, end) {
+            let it = begin.deref() as *const pair<*mut rt::c_void, usize>;
+            UnorderedMapVoidPtrUsize::emplace::<
+                *const usize,
+                *const *mut rt::c_void,
+                *const usize,
+                *const *mut rt::c_void,
+            >(&raw mut reverse_merged_native_entries_map, &raw const (*it).second, &raw const (*it).first);
+            __hash_map_iterator::<__hash_iterator<*mut HashNodeUsizeVoid_2>>::inc(&raw mut begin);
         }
         let mut first_free_entry: usize = 1;
         let mut i: usize = 1;
-        while i < vector_EntryInfo::size(&raw const (*this).entries_) {
-            let entry_info = vector_EntryInfo::__Cr_at_usize_ca7ed(&raw mut (*this).entries_, i);
-            let merged_reverse_it = unordered_map_usize_void_ptr::__Cr_find_usize_ref_ddded(
-                &raw mut reverse_merged_native_entries_map,
-                &raw const i,
-            );
+        while i < VectorEntryInfo::size(&raw const (*this).entries) {
+            let entry_info = VectorEntryInfo::at(&raw mut (*this).entries, i);
+            let merged_reverse_it =
+                UnorderedMapVoidPtrUsize::find(&raw mut reverse_merged_native_entries_map, &raw const i);
             if (*entry_info).accessed {
                 if first_free_entry != i {
-                    HeapObjectsMap_EntryInfo::op_assign(
-                        vector_EntryInfo::__Cr_at_usize_ca7ed(&raw mut (*this).entries_, first_free_entry),
-                        entry_info,
-                    );
+                    EntryInfo::assign(VectorEntryInfo::at(&raw mut (*this).entries, first_free_entry), entry_info);
                 }
-                (*vector_EntryInfo::__Cr_at_usize_ca7ed(&raw mut (*this).entries_, first_free_entry)).accessed = false;
-                let entry = TemplateHashMapImpl_void_ptr_9936::base_Lookup_void_ptr_ref_u32_const_acfcf(
-                    &raw const (*this).entries_map_.base,
+                (*VectorEntryInfo::at(&raw mut (*this).entries, first_free_entry)).accessed = false;
+                let entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup(
+                    &raw const (*this).entries_map.base,
                     &((*entry_info).addr as *mut rt::c_void),
-                    ComputeAddressHash((*entry_info).addr),
+                    compute_address_hash((*entry_info).addr),
                 );
                 (*entry).value = first_free_entry as *mut rt::c_void;
-                if !__Cr_op_eq_T_T_95895::<usize, *mut rt::c_void>(
+                if !unordered_map::eq::<usize, *mut rt::c_void>(
                     merged_reverse_it,
-                    unordered_map_usize_void_ptr::end(&raw mut reverse_merged_native_entries_map),
+                    UnorderedMapVoidPtrUsize::end(&raw mut reverse_merged_native_entries_map),
                 ) {
-                    let it = unordered_map_void_ptr_usize::__Cr_find_T_ce133(
-                        &raw mut (*this).merged_native_entries_map_,
-                        &raw const (*merged_reverse_it.op_arrow()).second,
+                    let it = UnorderedMapUsizeVoid_2::find(
+                        &raw mut (*this).merged_native_entries_map,
+                        &raw const (*merged_reverse_it.arrow()).second,
                     );
-                    (*it.op_arrow()).second = first_free_entry;
+                    (*it.arrow()).second = first_free_entry;
                 }
                 first_free_entry = first_free_entry.wrapping_add(1);
             } else if (*entry_info).addr != 0 {
-                TemplateHashMapImpl_void_ptr_9936::base_Remove_void_ptr_ref_u32_2c23e(
-                    &raw mut (*this).entries_map_.base,
+                TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::remove_key(
+                    &raw mut (*this).entries_map.base,
                     &((*entry_info).addr as *mut rt::c_void),
-                    ComputeAddressHash((*entry_info).addr),
+                    compute_address_hash((*entry_info).addr),
                 );
-                if !__Cr_op_eq_T_T_95895::<usize, *mut rt::c_void>(
+                if !unordered_map::eq::<usize, *mut rt::c_void>(
                     merged_reverse_it,
-                    unordered_map_usize_void_ptr::end(&raw mut reverse_merged_native_entries_map),
+                    UnorderedMapVoidPtrUsize::end(&raw mut reverse_merged_native_entries_map),
                 ) {
-                    unordered_map_void_ptr_usize::__Cr_erase_T_053dd(
-                        &raw mut (*this).merged_native_entries_map_,
-                        &raw const (*merged_reverse_it.op_arrow()).second,
+                    UnorderedMapUsizeVoid_2::erase_k(
+                        &raw mut (*this).merged_native_entries_map,
+                        &raw const (*merged_reverse_it.arrow()).second,
                     );
                 }
             }
             i = i.wrapping_add(1);
         }
-        vector_EntryInfo::__Cr_erase_T_T_6f3bd::<21>(
-            &raw mut (*this).entries_,
-            __wrap_iter::<*const HeapObjectsMap_EntryInfo>::new_T_56(
-                vector_EntryInfo::begin(&raw mut (*this).entries_)
-                    .__Cr_op_add_isize_const_972f5(first_free_entry as isize),
+        VectorEntryInfo::erase_wrap_iter_ptr___wrap_iter_2::<21>(
+            &raw mut (*this).entries,
+            __wrap_iter::<*const EntryInfo>::from_ptr(
+                VectorEntryInfo::begin(&raw mut (*this).entries).add(first_free_entry as isize),
             ),
-            __wrap_iter::<*const HeapObjectsMap_EntryInfo>::new_T_56(vector_EntryInfo::end(&raw mut (*this).entries_)),
+            __wrap_iter::<*const EntryInfo>::from_ptr(VectorEntryInfo::end(&raw mut (*this).entries)),
         );
     }
 }
 
 impl V8HeapExplorer {
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         snapshot: *mut HeapSnapshot,
         progress: *mut SnapshottingProgressReportingInterface,
-        resolver: *mut HeapProfiler_ContextNameResolver,
+        resolver: *mut HeapProfilerContextNameResolver,
     ) {
         *(this as *mut HeapEntriesAllocator) = HeapEntriesAllocator::new();
-        (*this).base.vptr = &raw const V8HeapExplorer_VTABLE.0.0.slots as *const rt::Table;
-        (*this).heap_ = HeapObjectsMap::heap(HeapProfiler::heap_object_map(HeapSnapshot::profiler(snapshot)));
-        (*this).snapshot_ = snapshot;
-        (*this).names_ = HeapProfiler::names(HeapSnapshot::profiler((*this).snapshot_));
-        (*this).heap_object_map_ = HeapProfiler::heap_object_map(HeapSnapshot::profiler((*this).snapshot_));
-        (*this).progress_ = progress;
-        (*this).generator_ = std::ptr::null_mut::<HeapSnapshotGenerator>();
-        (*this).native_context_tag_map_ = unordered_map_31e9::new();
-        (*this).strong_gc_subroot_names_ = unordered_map_bb03::new();
-        (*this).user_roots_ = unordered_set_Tagged_NativeContext_Hasher::new();
-        (*this).script_sources_ = flat_hash_set_Tagged_String__fe0a::absl_new_510c9();
-        (*this).native_context_name_resolver_ = resolver;
-        (*this).visited_fields_ = vector_bool::new();
+        (*this).base.vptr = &raw const V8_HEAP_EXPLORER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).heap = HeapObjectsMap::heap(HeapProfiler::heap_object_map(HeapSnapshot::profiler(snapshot)));
+        (*this).snapshot = snapshot;
+        (*this).names = HeapProfiler::names(HeapSnapshot::profiler((*this).snapshot));
+        (*this).heap_object_map = HeapProfiler::heap_object_map(HeapSnapshot::profiler((*this).snapshot));
+        (*this).progress = progress;
+        (*this).generator = std::ptr::null_mut::<HeapSnapshotGenerator>();
+        (*this).native_context_tag_map = UnorderedMapNativeContextTagInfo::new();
+        (*this).strong_gc_subroot_names = UnorderedMapStrHeapObject::new();
+        (*this).user_roots = UnorderedSetNativeContext::new();
+        (*this).script_sources = FlatHashSetString::new();
+        (*this).native_context_name_resolver = resolver;
+        (*this).visited_fields = VectorBoolAllocator::new();
     }
 
-    pub unsafe fn AllocateEntry(this: *mut Self, ptr: *mut rt::c_void) -> *mut HeapEntry {
-        Self::AddEntry(
+    pub unsafe fn allocate_entry(this: *mut Self, ptr: *mut rt::c_void) -> *mut HeapEntry {
+        Self::add_entry(
             this,
-            Cast_HeapObject_Object_Tagged(Tagged_Object::new_usize(ptr as usize), SourceLocation::CurrentIfDebug()),
+            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(ptr as usize)),
         )
     }
 
-    pub unsafe fn AllocateEntry_Tagged_Smi(this: *mut Self, smi: Tagged_Smi) -> *mut HeapEntry {
-        let id = HeapObjectsMap::get_next_id((*this).heap_object_map_);
-        let entry = HeapSnapshot::AddEntry((*this).snapshot_, HeapEntry::kHeapNumber, c"smi number".as_ptr(), id, 0, 0);
+    pub unsafe fn allocate_entry_smi(this: *mut Self, smi: TaggedSmi) -> *mut HeapEntry {
+        let id = HeapObjectsMap::get_next_id((*this).heap_object_map);
+        let entry =
+            HeapSnapshot::add_entry((*this).snapshot, HeapEntryType::HeapNumber, c"smi number".as_ptr(), id, 0, 0);
         // XXX: Smis do not appear in CombinedHeapObjectIterator, so we need to
         // extract the references here
-        Self::ExtractNumberReference(this, entry, Tagged_Object::new_TaggedImpl_1_usize(smi.base));
+        Self::extract_number_reference(this, entry, TaggedObject::from_tagged_impl(smi.base));
         entry
     }
 
-    pub unsafe fn GetLocationFunction(this: *mut Self, object: Tagged_HeapObject) -> internal_Tagged_c3d49<JSFunction> {
-        if IsJSFunction_Tagged_HeapObject(object) {
-            return internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSFunction>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-        } else if IsJSGeneratorObject_Tagged_HeapObject(object) {
-            let gen_ = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSGeneratorObject>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            return JSGeneratorObject::function(gen_.op_arrow());
-        } else if IsJSObject_Tagged_HeapObject(object) {
-            let obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSObject>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            let maybe_constructor = Self::GetConstructor(
-                Heap::isolate((*this).heap_),
-                <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(obj),
-            );
+    pub unsafe fn get_location_function(this: *mut Self, object: TaggedHeapObject) -> Tagged<JSFunction> {
+        if is_js_function_heap_object(object) {
+            return cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(object);
+        } else if is_js_generator_object_heap_object(object) {
+            let gen_ = cast::<TaggedHeapObject, Tagged<JSGeneratorObject>, JSGeneratorObject, HeapObject>(object);
+            return JSGeneratorObject::function(gen_.arrow());
+        } else if is_js_object_heap_object(object) {
+            let obj = cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(object);
+            let maybe_constructor =
+                Self::get_constructor(Heap::isolate((*this).heap), <Tagged<JSReceiver>>::from_tagged::<JSObject>(obj));
             return maybe_constructor;
         }
-        <internal_Tagged_c3d49<JSFunction>>::new()
+        <Tagged<JSFunction>>::new()
     }
 
-    pub unsafe fn ExtractLocation(this: *mut Self, entry: *mut HeapEntry, object: Tagged_HeapObject) {
-        let func = Self::GetLocationFunction(this, object);
+    pub unsafe fn extract_location(this: *mut Self, entry: *mut HeapEntry, object: TaggedHeapObject) {
+        let func = Self::get_location_function(this, object);
         if !func.base.is_null() {
-            Self::ExtractLocationForJSFunction(this, entry, func);
+            Self::extract_location_for_js_function(this, entry, func);
         }
     }
 
-    pub unsafe fn ExtractLocationForJSFunction(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        func: internal_Tagged_c3d49<JSFunction>,
-    ) {
-        if !IsScript_Tagged_HeapObject(SharedFunctionInfo::script(JSFunction::shared(func.op_arrow()).op_arrow())) {
+    pub unsafe fn extract_location_for_js_function(this: *mut Self, entry: *mut HeapEntry, func: Tagged<JSFunction>) {
+        if !is_script_heap_object(SharedFunctionInfo::script(JSFunction::shared(func.arrow()).arrow())) {
             return;
         }
-        let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
-            SharedFunctionInfo::script(JSFunction::shared(func.op_arrow()).op_arrow()),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let script_id = Script::id(script.op_arrow());
-        let start = SharedFunctionInfo::StartPosition(JSFunction::shared(func.op_arrow()).op_arrow());
-        let mut info = Script_PositionInfo::new();
-        if Script::has_line_ends(script.op_arrow()) {
-            Script::GetPositionInfo(script.op_arrow(), start, &raw mut info, script_offset_flag::kWithOffset);
+        let script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+            JSFunction::shared(func.arrow()).arrow(),
+        ));
+        let script_id = Script::id(script.arrow());
+        let start = SharedFunctionInfo::start_position(JSFunction::shared(func.arrow()).arrow());
+        let mut info = ScriptPositionInfo::new();
+        if Script::has_line_ends(script.arrow()) {
+            Script::get_position_info(script.arrow(), start, &raw mut info, OffsetFlag::WithOffset);
         } else {
-            Script::GetPositionInfoWithLineEnds(
-                script.op_arrow(),
+            Script::get_position_info_with_line_ends(
+                script.arrow(),
                 start,
                 &raw mut info,
-                HeapSnapshot::GetScriptLineEnds((*this).snapshot_, Script::id(script.op_arrow())),
-                script_offset_flag::kWithOffset,
+                HeapSnapshot::get_script_line_ends((*this).snapshot, Script::id(script.arrow())),
+                OffsetFlag::WithOffset,
             );
         }
-        let script_entry = Self::GetEntry(this, Tagged_Object::new_TaggedImpl_1_usize(script.base.base));
-        HeapSnapshot::AddLocation((*this).snapshot_, entry, script_entry, script_id, info.line, info.column);
+        let script_entry = Self::get_entry(this, TaggedObject::from_tagged_impl(script.base.base));
+        HeapSnapshot::add_location((*this).snapshot, entry, script_entry, script_id, info.line, info.column);
     }
 
-    pub unsafe fn AddEntry(this: *mut Self, object: Tagged_HeapObject) -> *mut HeapEntry {
-        if IsWasmNull_Tagged_HeapObject(object) {
-            return Self::AddEntry_Type(this, object, HeapEntry::kNative, c"null (wasm)".as_ptr());
+    pub unsafe fn add_entry(this: *mut Self, object: TaggedHeapObject) -> *mut HeapEntry {
+        if is_wasm_null_heap_object(object) {
+            return Self::add_entry_with_type(this, object, HeapEntryType::Native, c"null (wasm)".as_ptr());
         }
-        let instance_type = Map::instance_type(HeapObject::map(object.op_arrow()).op_arrow());
-        if IsJSObject_InstanceType(instance_type) {
-            if IsJSFunction_InstanceType(instance_type) {
-                let func = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSFunction>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
+        let instance_type = Map::instance_type(HeapObject::map(object.arrow()).arrow());
+        if is_js_object(instance_type) {
+            if is_js_function(instance_type) {
+                let func = cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(object);
+                let shared = JSFunction::shared(func.arrow());
+                let mut name = StringsStorage::get_name(
+                    (*this).names,
+                    <Tagged<Name>>::from_tagged::<String>(SharedFunctionInfo::name(shared.arrow())),
                 );
-                let shared = JSFunction::shared(func.op_arrow());
-                let mut name = StringsStorage::GetName_Tagged_Name(
-                    (*this).names_,
-                    <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(SharedFunctionInfo::Name(
-                        shared.op_arrow(),
-                    )),
-                );
-                return Self::AddEntry_Type(this, object, HeapEntry::kClosure, name);
-            } else if IsJSBoundFunction_InstanceType(instance_type) {
-                return Self::AddEntry_Type(this, object, HeapEntry::kClosure, c"native_bind".as_ptr());
+                return Self::add_entry_with_type(this, object, HeapEntryType::Closure, name);
+            } else if is_js_bound_function(instance_type) {
+                return Self::add_entry_with_type(this, object, HeapEntryType::Closure, c"native_bind".as_ptr());
             }
-            if IsJSRegExp_InstanceType(instance_type) {
-                let re = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSRegExp>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut name: *const i8 = if JSRegExp::has_data(re.op_arrow()) {
-                    StringsStorage::GetName_Tagged_Name(
-                        (*this).names_,
-                        <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(JSRegExp::source(
-                            re.op_arrow(),
-                            IsolateForSandbox::new_Isolate(Self::isolate(this)),
+            if is_js_regexp(instance_type) {
+                let re = cast::<TaggedHeapObject, Tagged<JSRegExp>, JSRegExp, HeapObject>(object);
+                let mut name: *const i8 = if JSRegExp::has_data(re.arrow()) {
+                    StringsStorage::get_name(
+                        (*this).names,
+                        <Tagged<Name>>::from_tagged::<String>(JSRegExp::source(
+                            re.arrow(),
+                            IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
                         )),
                     )
                 } else {
                     c"JSRegExp (uninitialized)".as_ptr()
                 };
-                return Self::AddEntry_Type(this, object, HeapEntry::kRegExp, name);
+                return Self::add_entry_with_type(this, object, HeapEntryType::RegExp, name);
             }
             // TODO(v8:12674) Fix and run full gcmole.
-            let mut name = StringsStorage::GetName_Tagged_Name(
-                (*this).names_,
-                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(Self::GetConstructorName(
-                    Heap::isolate((*this).heap_),
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSObject>(
-                        object,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+            let mut name = StringsStorage::get_name(
+                (*this).names,
+                <Tagged<Name>>::from_tagged::<String>(Self::get_constructor_name(
+                    Heap::isolate((*this).heap),
+                    cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(object),
                 )),
             );
-            if IsJSGlobalObject_InstanceType(instance_type) {
-                let mut maybe_context = JSReceiver::GetCreationContext(
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSGlobalObject>(
-                        object,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow() as *const JSReceiver,
+            if is_js_global_object(instance_type) {
+                let mut maybe_context = JSReceiver::get_creation_context(
+                    cast::<TaggedHeapObject, Tagged<JSGlobalObject>, JSGlobalObject, HeapObject>(object).arrow()
+                        as *const JSReceiver,
                 );
-                rt::check!(
-                    maybe_context.base.base.base.base.base.__Cr_has_value_const_bef97(),
-                    V8_Fatal,
-                    c"maybe_context.has_value()"
+                check!(maybe_context.base.base.base.base.base.has_value(), c"maybe_context.has_value()");
+                let it = UnorderedMapNativeContextTagInfo::find(
+                    &raw mut (*this).native_context_tag_map,
+                    &cast::<Tagged<NativeContext>, TaggedHeapObject, HeapObject, NativeContext>(*optional::<
+                        Tagged<NativeContext>,
+                    >::value_mut(
+                        &raw mut maybe_context,
+                    )),
                 );
-                let it = unordered_map_31e9::__Cr_find_Tagged_HeapObject_ref_e0cd3(
-                    &raw mut (*this).native_context_tag_map_,
-                    &internal_Cast_T_SourceLocation_520_00f89::<NativeContext>(
-                        *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_f7c19(
-                            &raw mut maybe_context,
-                        ),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                );
-                if !__Cr_op_eq_T_T_95895::<Tagged_HeapObject, V8HeapExplorer_NativeContextTagInfo>(
+                if !unordered_map::eq::<TaggedHeapObject, NativeContextTagInfo>(
                     it,
-                    unordered_map_31e9::end(&raw mut (*this).native_context_tag_map_),
-                ) && !(*it.op_arrow()).second.tag.is_null()
+                    UnorderedMapNativeContextTagInfo::end(&raw mut (*this).native_context_tag_map),
+                ) && !(*it.arrow()).second.tag.is_null()
                 {
-                    name = StringsStorage::GetFormatted(
-                        (*this).names_,
+                    name = StringsStorage::get_formatted(
+                        (*this).names,
                         c"%s [JSGlobalObject] / %s".as_ptr(),
-                        rt::va!(name, (*it.op_arrow()).second.tag),
+                        rt::va!(name, (*it.arrow()).second.tag),
                     );
                 } else {
-                    name = StringsStorage::GetFormatted((*this).names_, c"%s [JSGlobalObject]".as_ptr(), rt::va!(name));
+                    name = StringsStorage::get_formatted((*this).names, c"%s [JSGlobalObject]".as_ptr(), rt::va!(name));
                 }
-            } else if IsJSGlobalProxy_InstanceType(instance_type) {
-                let mut maybe_context = JSReceiver::GetCreationContext(
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSGlobalProxy>(
-                        object,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow() as *const JSReceiver,
+            } else if is_js_global_proxy(instance_type) {
+                let mut maybe_context = JSReceiver::get_creation_context(
+                    cast::<TaggedHeapObject, Tagged<JSGlobalProxy>, JSGlobalProxy, HeapObject>(object).arrow()
+                        as *const JSReceiver,
                 );
-                if maybe_context.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    let it = unordered_map_31e9::__Cr_find_Tagged_HeapObject_ref_e0cd3(
-                        &raw mut (*this).native_context_tag_map_,
-                        &internal_Cast_T_SourceLocation_520_00f89::<NativeContext>(
-                            *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_f7c19(
-                                &raw mut maybe_context,
-                            ),
-                            SourceLocation::CurrentIfDebug(),
-                        ),
+                if maybe_context.base.base.base.base.base.has_value() {
+                    let it = UnorderedMapNativeContextTagInfo::find(
+                        &raw mut (*this).native_context_tag_map,
+                        &cast::<Tagged<NativeContext>, TaggedHeapObject, HeapObject, NativeContext>(*optional::<
+                            Tagged<NativeContext>,
+                        >::value_mut(
+                            &raw mut maybe_context,
+                        )),
                     );
-                    if !__Cr_op_eq_T_T_95895::<Tagged_HeapObject, V8HeapExplorer_NativeContextTagInfo>(
+                    if !unordered_map::eq::<TaggedHeapObject, NativeContextTagInfo>(
                         it,
-                        unordered_map_31e9::end(&raw mut (*this).native_context_tag_map_),
-                    ) && !(*it.op_arrow()).second.tag.is_null()
+                        UnorderedMapNativeContextTagInfo::end(&raw mut (*this).native_context_tag_map),
+                    ) && !(*it.arrow()).second.tag.is_null()
                     {
-                        name = StringsStorage::GetFormatted(
-                            (*this).names_,
+                        name = StringsStorage::get_formatted(
+                            (*this).names,
                             c"%s [JSGlobalProxy] / %s".as_ptr(),
-                            rt::va!(name, (*it.op_arrow()).second.tag),
+                            rt::va!(name, (*it.arrow()).second.tag),
                         );
                     } else {
                         name =
-                            StringsStorage::GetFormatted((*this).names_, c"%s [JSGlobalProxy]".as_ptr(), rt::va!(name));
+                            StringsStorage::get_formatted((*this).names, c"%s [JSGlobalProxy]".as_ptr(), rt::va!(name));
                     }
                 } else {
-                    name = StringsStorage::GetFormatted(
-                        (*this).names_,
+                    name = StringsStorage::get_formatted(
+                        (*this).names,
                         c"%s [JSGlobalProxy] / <detached>".as_ptr(),
                         rt::va!(name),
                     );
                 }
             }
-            let it = unordered_map_31e9::__Cr_find_Tagged_HeapObject_ref_e0cd3(
-                &raw mut (*this).native_context_tag_map_,
-                &Cast_HeapObject_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug()),
+            let it = UnorderedMapNativeContextTagInfo::find(
+                &raw mut (*this).native_context_tag_map,
+                &cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(object),
             );
-            if !__Cr_op_eq_T_T_95895::<Tagged_HeapObject, V8HeapExplorer_NativeContextTagInfo>(
+            if !unordered_map::eq::<TaggedHeapObject, NativeContextTagInfo>(
                 it,
-                unordered_map_31e9::end(&raw mut (*this).native_context_tag_map_),
+                UnorderedMapNativeContextTagInfo::end(&raw mut (*this).native_context_tag_map),
             ) {
-                if !(*it.op_arrow()).second.tag.is_null() {
-                    name = StringsStorage::GetFormatted(
-                        (*this).names_,
+                if !(*it.arrow()).second.tag.is_null() {
+                    name = StringsStorage::get_formatted(
+                        (*this).names,
                         c"%s (%s) / %s".as_ptr(),
-                        rt::va!(name, (*it.op_arrow()).second.postfix, (*it.op_arrow()).second.tag),
+                        rt::va!(name, (*it.arrow()).second.postfix, (*it.arrow()).second.tag),
                     );
                 } else {
-                    name = StringsStorage::GetFormatted(
-                        (*this).names_,
+                    name = StringsStorage::get_formatted(
+                        (*this).names,
                         c"%s (%s)".as_ptr(),
-                        rt::va!(name, (*it.op_arrow()).second.postfix),
+                        rt::va!(name, (*it.arrow()).second.postfix),
                     );
                 }
             }
-            return Self::AddEntry_Type(this, object, HeapEntry::kObject, name);
-        } else if IsString_InstanceType(instance_type) {
-            let string = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<String_>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            if IsConsString(string.base) {
-                return Self::AddEntry_Type(this, object, HeapEntry::kConsString, c"(concatenated string)".as_ptr());
-            } else if IsSlicedString_Tagged_HeapObject(string.base) {
-                return Self::AddEntry_Type(this, object, HeapEntry::kSlicedString, c"(sliced string)".as_ptr());
+            return Self::add_entry_with_type(this, object, HeapEntryType::Object, name);
+        } else if is_string(instance_type) {
+            let string = cast::<TaggedHeapObject, Tagged<String>, String, HeapObject>(object);
+            if is_cons_string(string.base) {
+                return Self::add_entry_with_type(
+                    this,
+                    object,
+                    HeapEntryType::ConsString,
+                    c"(concatenated string)".as_ptr(),
+                );
+            } else if is_sliced_string_heap_object(string.base) {
+                return Self::add_entry_with_type(
+                    this,
+                    object,
+                    HeapEntryType::SlicedString,
+                    c"(sliced string)".as_ptr(),
+                );
             } else {
-                let mut name: *const i8 = if Self::IsScriptSource(this, string) {
-                    StringsStorage::GetUntruncated((*this).names_, string)
+                let mut name: *const i8 = if Self::is_script_source(this, string) {
+                    StringsStorage::get_untruncated((*this).names, string)
                 } else {
-                    StringsStorage::GetName_Tagged_Name(
-                        (*this).names_,
-                        <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(string),
-                    )
+                    StringsStorage::get_name((*this).names, <Tagged<Name>>::from_tagged::<String>(string))
                 };
-                return Self::AddEntry_Type(this, object, HeapEntry::kString, name);
+                return Self::add_entry_with_type(this, object, HeapEntryType::String, name);
             }
-        } else if IsSymbol_InstanceType(instance_type) {
-            if Symbol::is_any_private(
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Symbol>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            ) {
-                return Self::AddEntry_Type(this, object, HeapEntry::kSymbol, c"private symbol".as_ptr());
+        } else if is_symbol(instance_type) {
+            if Symbol::is_any_private(cast::<TaggedHeapObject, Tagged<Symbol>, Symbol, HeapObject>(object).arrow()) {
+                return Self::add_entry_with_type(this, object, HeapEntryType::Symbol, c"private symbol".as_ptr());
             } else {
-                return Self::AddEntry_Type(this, object, HeapEntry::kSymbol, c"symbol".as_ptr());
+                return Self::add_entry_with_type(this, object, HeapEntryType::Symbol, c"symbol".as_ptr());
             }
-        } else if IsBigInt_InstanceType(instance_type) {
-            return Self::AddEntry_Type(this, object, HeapEntry::kBigInt, c"bigint".as_ptr());
-        } else if IsInstructionStream_InstanceType(instance_type) {
-            return Self::AddEntry_Type(this, object, HeapEntry::kCode, c"system / InstructionStream".as_ptr());
-        } else if IsCode_InstanceType(instance_type) {
-            return Self::AddEntry_Type(this, object, HeapEntry::kCode, c"system / Code".as_ptr());
-        } else if IsSharedFunctionInfo_InstanceType(instance_type) {
-            let mut name: *const i8 = c"system / SharedFunctionInfo".as_ptr();
-            let shared_name = SharedFunctionInfo::Name(
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
+        } else if is_bigint(instance_type) {
+            return Self::add_entry_with_type(this, object, HeapEntryType::BigInt, c"bigint".as_ptr());
+        } else if is_instruction_stream(instance_type) {
+            return Self::add_entry_with_type(
+                this,
+                object,
+                HeapEntryType::Code,
+                c"system / InstructionStream".as_ptr(),
             );
-            if String_::length(shared_name.op_arrow()) > 0 {
-                name = StringsStorage::GetFormatted(
-                    (*this).names_,
+        } else if is_code(instance_type) {
+            return Self::add_entry_with_type(this, object, HeapEntryType::Code, c"system / Code".as_ptr());
+        } else if is_shared_function_info(instance_type) {
+            let mut name: *const i8 = c"system / SharedFunctionInfo".as_ptr();
+            let shared_name = SharedFunctionInfo::name(
+                cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(object).arrow(),
+            );
+            if String::length(shared_name.arrow()) > 0 {
+                name = StringsStorage::get_formatted(
+                    (*this).names,
                     c"%s / %s".as_ptr(),
                     rt::va!(
                         name,
-                        StringsStorage::GetName_Tagged_Name(
-                            (*this).names_,
-                            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(shared_name)
-                        )
+                        StringsStorage::get_name((*this).names, <Tagged<Name>>::from_tagged::<String>(shared_name))
                     ),
                 );
             }
-            return Self::AddEntry_Type(this, object, HeapEntry::kCode, name);
-        } else if IsScript_InstanceType(instance_type) {
-            let name_obj = Script::name(
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            );
+            return Self::add_entry_with_type(this, object, HeapEntryType::Code, name);
+        } else if is_script(instance_type) {
+            let name_obj = Script::name(cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(object).arrow());
             let mut name: *const i8 = c"system / Script".as_ptr();
-            if IsString(name_obj) {
-                name = StringsStorage::GetFormatted(
-                    (*this).names_,
+            if heap_object::is_string(name_obj) {
+                name = StringsStorage::get_formatted(
+                    (*this).names,
                     c"%s / %s".as_ptr(),
                     rt::va!(
                         name,
-                        StringsStorage::GetName_Tagged_Name(
-                            (*this).names_,
-                            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
-                                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                                    name_obj,
-                                    SourceLocation::CurrentIfDebug()
-                                )
+                        StringsStorage::get_name(
+                            (*this).names,
+                            <Tagged<Name>>::from_tagged::<String>(
+                                cast::<TaggedObject, Tagged<String>, String, Object>(name_obj)
                             )
                         )
                     ),
                 );
             }
-            return Self::AddEntry_Type(this, object, HeapEntry::kCode, name);
-        } else if IsNativeContext_InstanceType(instance_type) {
+            return Self::add_entry_with_type(this, object, HeapEntryType::Code, name);
+        } else if is_native_context(instance_type) {
             let mut name: *const i8 = c"system / NativeContext".as_ptr();
-            let it = unordered_map_31e9::__Cr_find_Tagged_HeapObject_ref_e0cd3(
-                &raw mut (*this).native_context_tag_map_,
-                &Cast_HeapObject_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug()),
+            let it = UnorderedMapNativeContextTagInfo::find(
+                &raw mut (*this).native_context_tag_map,
+                &cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(object),
             );
-            if !__Cr_op_eq_T_T_95895::<Tagged_HeapObject, V8HeapExplorer_NativeContextTagInfo>(
+            if !unordered_map::eq::<TaggedHeapObject, NativeContextTagInfo>(
                 it,
-                unordered_map_31e9::end(&raw mut (*this).native_context_tag_map_),
-            ) && !(*it.op_arrow()).second.tag.is_null()
+                UnorderedMapNativeContextTagInfo::end(&raw mut (*this).native_context_tag_map),
+            ) && !(*it.arrow()).second.tag.is_null()
             {
-                name = StringsStorage::GetFormatted(
-                    (*this).names_,
+                name = StringsStorage::get_formatted(
+                    (*this).names,
                     c"%s / %s".as_ptr(),
-                    rt::va!(name, (*it.op_arrow()).second.tag),
+                    rt::va!(name, (*it.arrow()).second.tag),
                 );
             }
-            return Self::AddEntry_Type(this, object, HeapEntry::kNative, name);
-        } else if IsContext_InstanceType(instance_type) {
-            let context = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Context>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            let scope_info = internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
-                Context::get_RelaxedLoadTag(context.op_arrow(), Context::SCOPE_INFO_INDEX as i32, kRelaxedLoad),
-                SourceLocation::CurrentIfDebug(),
-            );
-            let scope_info_id = HeapObjectsMap::FindOrAddEntry(
-                (*this).heap_object_map_,
+            return Self::add_entry_with_type(this, object, HeapEntryType::Native, name);
+        } else if is_context(instance_type) {
+            let context = cast::<TaggedHeapObject, Tagged<Context>, Context, HeapObject>(object);
+            let scope_info = cast::<TaggedObject, Tagged<ScopeInfo>, ScopeInfo, Object>(Context::get(
+                context.arrow(),
+                ContextField::SCOPE_INFO_INDEX as i32,
+                RELAXED_LOAD,
+            ));
+            let scope_info_id = HeapObjectsMap::find_or_add_entry(
+                (*this).heap_object_map,
                 scope_info.base.address(),
-                SizeForSnapshot(scope_info.base) as u32,
-                heap_objects_map_mark_entry_accessed::kYes,
-                heap_objects_map_is_native_object::kNo,
+                size_for_snapshot(scope_info.base) as u32,
+                MarkEntryAccessed::Yes,
+                IsNativeObject::No,
             );
-            return Self::AddEntry_Type(
+            return Self::add_entry_with_type(
                 this,
                 object,
-                HeapEntry::kObject,
-                StringsStorage::GetFormatted(
-                    (*this).names_,
+                HeapEntryType::Object,
+                StringsStorage::get_formatted(
+                    (*this).names,
                     c"system / Context / scope @%u".as_ptr(),
                     rt::va!(scope_info_id),
                 ),
             );
-        } else if IsHeapNumber_InstanceType(instance_type) {
-            return Self::AddEntry_Type(this, object, HeapEntry::kHeapNumber, c"heap number".as_ptr());
-        } else if IsOddball_InstanceType(instance_type) {
-            let mut name = Oddball::to_string(
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Oddball>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            );
-            return Self::AddEntry_Type(
+        } else if is_heap_number(instance_type) {
+            return Self::add_entry_with_type(this, object, HeapEntryType::HeapNumber, c"heap number".as_ptr());
+        } else if is_oddball(instance_type) {
+            let mut name =
+                Oddball::to_string(cast::<TaggedHeapObject, Tagged<Oddball>, Oddball, HeapObject>(object).arrow());
+            return Self::add_entry_with_type(
                 this,
                 object,
-                HeapEntry::kNative,
-                StringsStorage::GetName_Tagged_Name(
-                    (*this).names_,
-                    <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(name),
-                ),
+                HeapEntryType::Native,
+                StringsStorage::get_name((*this).names, <Tagged<Name>>::from_tagged::<String>(name)),
             );
-        } else if IsCppHeapExternalObject_InstanceType(instance_type) {
-            return Self::AddEntry_Type(this, object, HeapEntry::kObject, c"system / CppHeapExternal".as_ptr());
-        }
-        if IsWasmObject_InstanceType(instance_type) {
-            let info = Map::wasm_type_info(HeapObject::map(object.op_arrow()).op_arrow());
-            rt::local!(sb, StringBuilder);
-            StringBuilder::ctor(sb);
-            let _sb = rt::guard(sb);
-            CanonicalTypeNamesProvider::PrintTypeName(
-                GetCanonicalTypeNamesProvider(),
-                sb,
-                WasmTypeInfo::type_index(info.op_arrow()),
-                NamesProvider::kDontPrintIndex,
-            );
-            op_shl(op_shl_i8_ptr(sb, c" (wasm)".as_ptr()), 0);
-            let mut name = StringsStorage::GetCopy((*this).names_, StringBuilder::start(sb));
-            return Self::AddEntry_Type(this, object, HeapEntry::kObject, name);
-        }
-        if IsCppGCManagedBase_InstanceType(instance_type) {
-            let mut size = SizeForSnapshot(object) as usize;
-            let managed = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CppGCManagedBase>(
+        } else if is_cpp_heap_external_object(instance_type) {
+            return Self::add_entry_with_type(
+                this,
                 object,
-                SourceLocation::CurrentIfDebug(),
+                HeapEntryType::Object,
+                c"system / CppHeapExternal".as_ptr(),
             );
-            let tag_name = ToString(CppGCManagedWrapper::type_id(CppGCManagedBase::GetWrapper(managed.op_arrow())));
+        }
+        if is_wasm_object(instance_type) {
+            let info = Map::wasm_type_info(HeapObject::map(object.arrow()).arrow());
+            rt::object!(sb = StringBuilder::construct());
+            CanonicalTypeNamesProvider::print_type_name(
+                get_canonical_type_names_provider(),
+                sb,
+                WasmTypeInfo::type_index(info.arrow()),
+                IndexAsComment::DontPrintIndex,
+            );
+            shl_i8(shl(sb, c" (wasm)".as_ptr()), 0);
+            let mut name = StringsStorage::get_copy((*this).names, StringBuilder::start(sb));
+            return Self::add_entry_with_type(this, object, HeapEntryType::Object, name);
+        }
+        if is_cpp_gc_managed_base(instance_type) {
+            let mut size = size_for_snapshot(object) as usize;
+            let managed = cast::<TaggedHeapObject, Tagged<CppGCManagedBase>, CppGCManagedBase, HeapObject>(object);
+            let tag_name = to_string(CppGCManagedWrapper::type_id(CppGCManagedBase::get_wrapper(managed.arrow())));
             let mut name =
-                StringsStorage::GetFormatted((*this).names_, c"system / CppGCManaged (%s)".as_ptr(), rt::va!(tag_name));
-            if CppGCManagedWrapper::type_id(CppGCManagedBase::GetWrapper(managed.op_arrow()))
-                == managed_type_id::kWasmNativeModule
-            {
-                let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-                size = NativeModule::EstimateCurrentMemoryConsumption(CppGCManaged::<NativeModule>::raw::<
-                    { TypeIdForManaged::<NativeModule>::internal_value_51f52 },
+                StringsStorage::get_formatted((*this).names, c"system / CppGCManaged (%s)".as_ptr(), rt::va!(tag_name));
+            if matches!(
+                CppGCManagedWrapper::type_id(CppGCManagedBase::get_wrapper(managed.arrow())),
+                ManagedTypeId::WasmNativeModule
+            ) {
+                let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+                size = NativeModule::estimate_current_memory_consumption(CppGCManaged::<NativeModule>::raw::<
+                    { TypeIdForManaged::<NativeModule>::VALUE as u32 },
                 >(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<NativeModule>>(
-                        managed,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
+                    cast::<
+                        Tagged<CppGCManagedBase>,
+                        Tagged<CppGCManaged<NativeModule>>,
+                        CppGCManaged<NativeModule>,
+                        CppGCManagedBase,
+                    >(managed)
+                    .arrow(),
                     no_gc,
                 ));
             }
-            return Self::AddEntry_usize(this, object.address(), HeapEntry::kNative, name, size);
+            return Self::add_entry_usize(this, object.address(), HeapEntryType::Native, name, size);
         }
-        if IsForeign_InstanceType(instance_type) {
-            let foreign = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Foreign>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            let tag = Foreign::GetTag(foreign.op_arrow());
-            let mut size = SizeForSnapshot(object) as usize;
+        if is_foreign(instance_type) {
+            let foreign = cast::<TaggedHeapObject, Tagged<Foreign>, Foreign, HeapObject>(object);
+            let tag = Foreign::get_tag(foreign.arrow());
+            let mut size = size_for_snapshot(object) as usize;
             let mut name: *const i8 = c"system / Foreign".as_ptr();
-            if kAnyManagedExternalPointerTagRange.internal_Contains_T_const_a3e8b(tag) {
-                let tag_name = crate::include::v8_internal::ToString(tag);
+            if ANY_MANAGED_EXTERNAL_POINTER_TAG_RANGE.contains(tag) {
+                let tag_name = v8_internal::to_string(tag);
                 name =
-                    StringsStorage::GetFormatted((*this).names_, c"system / Managed (%s)".as_ptr(), rt::va!(tag_name));
-            } else if kAnyForeignExternalPointerTagRange.internal_Contains_T_const_a3e8b(tag) {
+                    StringsStorage::get_formatted((*this).names, c"system / Managed (%s)".as_ptr(), rt::va!(tag_name));
+            } else if ANY_FOREIGN_EXTERNAL_POINTER_TAG_RANGE.contains(tag) {
                 // Only pointer-compression configurations set tags properly, so we cannot
                 // CHECK here but merely improve the tag if present.
-                let tag_name = crate::include::v8_internal::ToString(tag);
+                let tag_name = v8_internal::to_string(tag);
                 name =
-                    StringsStorage::GetFormatted((*this).names_, c"system / Foreign (%s)".as_ptr(), rt::va!(tag_name));
+                    StringsStorage::get_formatted((*this).names, c"system / Foreign (%s)".as_ptr(), rt::va!(tag_name));
             }
-            return Self::AddEntry_usize(this, object.address(), HeapEntry::kNative, name, size);
+            return Self::add_entry_usize(this, object.address(), HeapEntryType::Native, name, size);
         }
-        Self::AddEntry_Type(
+        Self::add_entry_with_type(
             this,
             object,
-            Self::GetSystemEntryType(this, object),
-            Self::GetSystemEntryName(this, object),
+            Self::get_system_entry_type(this, object),
+            Self::get_system_entry_name(this, object),
         )
     }
 
-    pub unsafe fn AddEntry_Type(
+    pub unsafe fn add_entry_with_type(
         this: *mut Self,
-        object: Tagged_HeapObject,
-        type_: HeapEntry_Type,
+        object: TaggedHeapObject,
+        type_: HeapEntryType,
         name: *const i8,
     ) -> *mut HeapEntry {
-        Self::AddEntry_usize(this, object.address(), type_, name, SizeForSnapshot(object) as usize)
+        Self::add_entry_usize(this, object.address(), type_, name, size_for_snapshot(object) as usize)
     }
 
-    pub unsafe fn AddEntry_usize(
+    pub unsafe fn add_entry_usize(
         this: *mut Self,
         address: usize,
-        type_: HeapEntry_Type,
+        type_: HeapEntryType,
         name: *const i8,
         size: usize,
     ) -> *mut HeapEntry {
-        let object_id = HeapObjectsMap::FindOrAddEntry(
-            (*this).heap_object_map_,
+        let object_id = HeapObjectsMap::find_or_add_entry(
+            (*this).heap_object_map,
             address,
             size as u32,
-            heap_objects_map_mark_entry_accessed::kYes,
-            heap_objects_map_is_native_object::kNo,
+            MarkEntryAccessed::Yes,
+            IsNativeObject::No,
         );
         let mut trace_node_id: u32 = 0;
-        let allocation_tracker = HeapProfiler::allocation_tracker(HeapSnapshot::profiler((*this).snapshot_));
+        let allocation_tracker = HeapProfiler::allocation_tracker(HeapSnapshot::profiler((*this).snapshot));
         if !allocation_tracker.is_null() {
             trace_node_id =
-                AddressToTraceMap::GetTraceNodeId(AllocationTracker::address_to_trace(allocation_tracker), address);
+                AddressToTraceMap::get_trace_node_id(AllocationTracker::address_to_trace(allocation_tracker), address);
         }
-        HeapSnapshot::AddEntry((*this).snapshot_, type_, name, object_id, size, trace_node_id)
+        HeapSnapshot::add_entry((*this).snapshot, type_, name, object_id, size, trace_node_id)
     }
 
-    pub unsafe fn GetSystemEntryName(this: *mut Self, object: Tagged_HeapObject) -> *const i8 {
-        if IsMap_Tagged_HeapObject(object) {
-            match Map::instance_type(
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            ) {
+    pub unsafe fn get_system_entry_name(this: *mut Self, object: TaggedHeapObject) -> *const i8 {
+        if is_map_heap_object(object) {
+            match Map::instance_type(cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(object).arrow()) {
                 instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
                     return c"system / Map (SharedSeqTwoByteString)".as_ptr();
                 }
@@ -1952,11 +2713,10 @@ impl V8HeapExplorer {
                 _ => return c"system / Map".as_ptr(),
             }
         }
-        let type_ = Map::instance_type(HeapObject::map(object.op_arrow()).op_arrow());
-        // Empty string names are special: TagObject can overwrite them, and devtools
+        let type_ = Map::instance_type(HeapObject::map(object.arrow()).arrow());
+        // Empty string names are special: tag_object can overwrite them, and devtools
         // will report them as "(internal array)".
-        if IsFixedArray_InstanceType(type_) || IsFixedDoubleArray_InstanceType(type_) || IsByteArray_InstanceType(type_)
-        {
+        if is_fixed_array(type_) || is_fixed_double_array(type_) || is_byte_array(type_) {
             return rt::EMPTY.as_ptr();
         }
         match type_ {
@@ -2307,214 +3067,187 @@ impl V8HeapExplorer {
                 return c"system / JSObjectWithEmbedderSlots".as_ptr();
             }
             instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::CONS_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::CONS_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::SLICED_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::SLICED_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::THIN_TWO_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::THIN_ONE_BYTE_STRING_TYPE => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                rt::fatal!(v8_fatal, c"unreachable code");
             }
             instance_types::WASM_NULL_TYPE => return c"system / WasmNull".as_ptr(),
             _ => {}
         }
         // Avoid undefined behavior for enum values not handled by the exhaustive
         // switch, since they're read from inside the sandbox.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn GetSystemEntryType(this: *mut Self, object: Tagged_HeapObject) -> HeapEntry_Type {
-        let type_ = Map::instance_type(HeapObject::map(object.op_arrow()).op_arrow());
-        if IsAllocationSite_InstanceType(type_)
-            || IsArrayBoilerplateDescription_InstanceType(type_)
-            || IsBytecodeArray_InstanceType(type_)
-            || IsBytecodeWrapper_InstanceType(type_)
-            || IsClosureFeedbackCellArray_InstanceType(type_)
-            || IsCode_InstanceType(type_)
-            || IsCodeWrapper_InstanceType(type_)
-            || IsFeedbackCell_InstanceType(type_)
-            || IsFeedbackMetadata_InstanceType(type_)
-            || IsFeedbackVector_InstanceType(type_)
-            || IsInstructionStream_InstanceType(type_)
-            || IsInterpreterData_InstanceType(type_)
-            || IsLoadHandler_InstanceType(type_)
-            || IsObjectBoilerplateDescription_InstanceType(type_)
-            || IsPreparseData_InstanceType(type_)
-            || IsRegExpBoilerplateDescription_InstanceType(type_)
-            || IsScopeInfo_InstanceType(type_)
-            || IsStoreHandler_InstanceType(type_)
-            || IsTemplateObjectDescription_InstanceType(type_)
-            || IsTurbofanType_InstanceType(type_)
-            || IsUncompiledData_InstanceType(type_)
+    pub unsafe fn get_system_entry_type(this: *mut Self, object: TaggedHeapObject) -> HeapEntryType {
+        let type_ = Map::instance_type(HeapObject::map(object.arrow()).arrow());
+        if is_allocation_site(type_)
+            || is_array_boilerplate_description(type_)
+            || is_bytecode_array(type_)
+            || is_bytecode_wrapper(type_)
+            || is_closure_feedback_cell_array(type_)
+            || is_code(type_)
+            || is_code_wrapper(type_)
+            || is_feedback_cell(type_)
+            || is_feedback_metadata(type_)
+            || is_feedback_vector(type_)
+            || is_instruction_stream(type_)
+            || is_interpreter_data(type_)
+            || is_load_handler(type_)
+            || is_object_boilerplate_description(type_)
+            || is_preparse_data(type_)
+            || is_regexp_boilerplate_description(type_)
+            || is_scope_info(type_)
+            || is_store_handler(type_)
+            || is_template_object_description(type_)
+            || is_turbofan_type(type_)
+            || is_uncompiled_data(type_)
         {
-            return HeapEntry::kCode;
+            return HeapEntryType::Code;
         }
         // This check must come second, because some subtypes of FixedArray are
         // determined above to represent code content.
-        if IsFixedArray_InstanceType(type_) || IsFixedDoubleArray_InstanceType(type_) || IsByteArray_InstanceType(type_)
-        {
-            return HeapEntry::kArray;
+        if is_fixed_array(type_) || is_fixed_double_array(type_) || is_byte_array(type_) {
+            return HeapEntryType::Array;
         }
         // Maps in read-only space are for internal V8 data, not user-defined object
         // shapes.
-        if (IsMap_InstanceType(type_) && !MemoryChunk::InReadOnlySpace(MemoryChunk::FromHeapObject_HeapObject(object)))
-            || IsDescriptorArray_InstanceType(type_)
-            || IsTransitionArray_InstanceType(type_)
-            || IsPrototypeInfo_InstanceType(type_)
-            || IsEnumCache_InstanceType(type_)
+        if (is_map(type_) && !MemoryChunk::in_read_only_space(MemoryChunk::from_heap_object_heap_object(object)))
+            || is_descriptor_array(type_)
+            || is_transition_array(type_)
+            || is_prototype_info(type_)
+            || is_enum_cache(type_)
         {
-            return HeapEntry::kObjectShape;
+            return HeapEntryType::ObjectShape;
         }
-        HeapEntry::kNative
+        HeapEntryType::Native
     }
 
-    pub unsafe fn PopulateLineEnds(this: *mut Self) {
-        let mut scripts = vector_Handle_Script::new();
-        let _scripts = rt::guard(&raw mut scripts);
+    pub unsafe fn populate_line_ends(this: *mut Self) {
+        rt::scoped!(VectorScriptHandleAllocator, scripts = VectorScriptHandleAllocator::new());
         let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
         {
-            rt::local!(iterator, Script_Iterator_);
-            Script_Iterator_::ctor(iterator, Self::isolate(this));
-            let mut script = Script_Iterator_::Next(iterator);
+            rt::local!(iterator = ScriptIterator::construct(Self::isolate(this)));
+            let mut script = ScriptIterator::next(iterator);
             while !script.base.is_null() {
-                if !Script::has_line_ends(script.op_arrow()) {
-                    vector_Handle_Script::__Cr_push_back_T_780bf(
+                if !Script::has_line_ends(script.arrow()) {
+                    VectorScriptHandleAllocator::push_back_move_move(
                         &raw mut scripts,
-                        internal_handle_T_Isolate_ptr_72_3c72b::<Script>(script, Self::isolate(this)),
+                        handle::<Tagged<Script>, Script>(script, Self::isolate(this)),
                     );
                 }
-                script = Script_Iterator_::Next(iterator);
+                script = ScriptIterator::next(iterator);
             }
         }
         for script in rt::each(
-            vector_Handle_Script::begin(&raw mut scripts).__i_,
-            vector_Handle_Script::end(&raw mut scripts).__i_,
+            VectorScriptHandleAllocator::begin(&raw mut scripts).__i,
+            VectorScriptHandleAllocator::end(&raw mut scripts).__i,
         ) {
-            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
             {
-                rt::temp!(t_1, base_SmallVector_fb147<i32, 32>);
-                HeapSnapshot::AddScriptLineEnds(
-                    (*this).snapshot_,
-                    Script::id((*script).internal_op_arrow_const_e867b().op_arrow()),
-                    {
-                        Script::GetLineEnds(
-                            t_1.p(),
-                            (*script).internal_op_arrow_const_e867b().op_arrow(),
-                            &raw const no_gc,
-                        );
-                        t_1.live()
-                    },
-                );
+                rt::temp!(t, SmallVector<i32, 32>);
+                HeapSnapshot::add_script_line_ends((*this).snapshot, Script::id((*script).arrow().arrow()), {
+                    Script::get_line_ends(t.p(), (*script).arrow().arrow(), &raw const no_gc);
+                    t.live()
+                });
             }
         }
     }
 
-    pub unsafe fn RecordScriptSources(this: *mut Self) {
-        rt::local!(iterator, Script_Iterator_);
-        Script_Iterator_::ctor(iterator, Self::isolate(this));
-        let mut script = Script_Iterator_::Next(iterator);
+    pub unsafe fn record_script_sources(this: *mut Self) {
+        rt::local!(iterator = ScriptIterator::construct(Self::isolate(this)));
+        let mut script = ScriptIterator::next(iterator);
         while !script.base.is_null() {
             'next: {
-                let source = Tagged_Object::new_TaggedImpl_1_usize(Script::source(script.op_arrow()).base.base);
-                if !IsString(source) {
+                let source = TaggedObject::from_tagged_impl(Script::source(script.arrow()).base.base);
+                if !heap_object::is_string(source) {
                     break 'next;
                 }
                 // While script sources are flattened, the source isn't guaranteed to be a
                 // sequential string. A ConsString for example flattens to
                 // ConsString(<flattened>, "").
-                let mut current = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                    source,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                while raw_hash_set_2ab8::insert_Tagged_String_(&raw mut (*this).script_sources_.base, current).second {
-                    if IsConsString(current.base) {
+                let mut current = cast::<TaggedObject, Tagged<String>, String, Object>(source);
+                while RawHashSetString_2::insert_value(&raw mut (*this).script_sources.base, current).second {
+                    if is_cons_string(current.base) {
                         current = ConsString::first(
-                            internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
-                                current,
-                                SourceLocation::CurrentIfDebug(),
-                            )
-                            .op_arrow(),
+                            cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(current).arrow(),
                         );
-                    } else if IsSlicedString_Tagged_HeapObject(current.base) {
+                    } else if is_sliced_string_heap_object(current.base) {
                         current = SlicedString::parent(
-                            internal_Cast_T_SourceLocation_520_d1ea1::<String_, SlicedString>(
-                                current,
-                                SourceLocation::CurrentIfDebug(),
-                            )
-                            .op_arrow(),
+                            cast::<Tagged<String>, Tagged<SlicedString>, SlicedString, String>(current).arrow(),
                         );
-                    } else if IsThinString_Tagged_HeapObject(current.base) {
-                        <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
+                    } else if is_thin_string_heap_object(current.base) {
+                        <Tagged<String>>::assign::<Tagged<InternalizedString>, InternalizedString>(
                             &raw mut current,
                             ThinString::actual(
-                                internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
-                                    current,
-                                    SourceLocation::CurrentIfDebug(),
-                                )
-                                .op_arrow(),
+                                cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(current).arrow(),
                             ),
                         );
                     } else {
@@ -2522,19 +3255,17 @@ impl V8HeapExplorer {
                     }
                 }
             }
-            script = Script_Iterator_::Next(iterator);
+            script = ScriptIterator::next(iterator);
         }
     }
 
-    pub unsafe fn EstimateObjectsCount(this: *mut Self) -> u32 {
-        rt::local!(it, CombinedHeapObjectIterator);
-        CombinedHeapObjectIterator::ctor(it, (*this).heap_, HeapObjectIterator::kNoFiltering);
-        let _it = rt::guard(it);
+    pub unsafe fn estimate_objects_count(this: *mut Self) -> u32 {
+        rt::object!(it = CombinedHeapObjectIterator::construct((*this).heap, HeapObjectsFiltering::NoFiltering));
         let mut objects_count: u32 = 0;
         // Avoid overflowing the objects count. In worst case, we will show the same
         // progress for a longer period of time, but we do not expect to have that
         // many objects.
-        while !CombinedHeapObjectIterator::Next(it).is_null() && objects_count != u32::MAX {
+        while !CombinedHeapObjectIterator::next(it).is_null() && objects_count != u32::MAX {
             objects_count = objects_count.wrapping_add(1);
         }
         objects_count
@@ -2545,232 +3276,95 @@ impl V8HeapExplorer {
 #[derive(Clone, Copy)]
 pub struct IndexedReferencesExtractor {
     pub base: ObjectVisitorWithCageBases,
-    pub generator_: *mut V8HeapExplorer,
-    pub parent_obj_: Tagged_HeapObject,
-    pub parent_start_: CompressedMaybeObjectSlot,
-    pub parent_end_: CompressedMaybeObjectSlot,
-    pub parent_: *mut HeapEntry,
-    pub next_index_: i32,
+    pub generator: *mut V8HeapExplorer,
+    pub parent_obj: TaggedHeapObject,
+    pub parent_start: CompressedMaybeObjectSlot,
+    pub parent_end: CompressedMaybeObjectSlot,
+    pub parent: *mut HeapEntry,
+    pub next_index: i32,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IndexedReferencesExtractor_vtable {
-    pub destroy: unsafe fn(*mut IndexedReferencesExtractor),
-    pub delete: unsafe fn(*mut IndexedReferencesExtractor),
-    pub VisitPointers: unsafe fn(*mut IndexedReferencesExtractor, usize, usize, usize),
-    pub VisitPointers_2: unsafe fn(*mut IndexedReferencesExtractor, usize, usize, usize),
-    pub VisitInstructionStreamPointer: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
-    pub VisitCustomWeakPointers: unsafe fn(*mut IndexedReferencesExtractor, usize, usize, usize),
-    pub VisitPointer: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
-    pub VisitPointer_2: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
-    pub VisitCustomWeakPointer: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
-    pub VisitEphemeron: unsafe fn(*mut IndexedReferencesExtractor, usize, i32, usize, usize),
-    pub VisitCodeTarget: unsafe fn(*mut IndexedReferencesExtractor, usize, *mut RelocInfo),
-    pub VisitEmbeddedPointer: unsafe fn(*mut IndexedReferencesExtractor, usize, *mut RelocInfo),
-    pub VisitExternalReference: unsafe fn(*mut IndexedReferencesExtractor, usize, *mut RelocInfo),
-    pub VisitInternalReference: unsafe fn(*mut IndexedReferencesExtractor, usize, *mut RelocInfo),
-    pub VisitOffHeapTarget: unsafe fn(*mut IndexedReferencesExtractor, usize, *mut RelocInfo),
-    pub VisitExternalPointer: unsafe fn(*mut IndexedReferencesExtractor, usize, ExternalPointerSlot),
-    pub VisitCppHeapPointer: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
-    pub VisitTrustedPointer: unsafe fn(*mut IndexedReferencesExtractor, usize, TrustedPointerSlot, TrustedPointerMode),
-    pub VisitProtectedPointer: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
-    pub VisitProtectedPointer_2: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
-    pub VisitTrustedPointerTableEntry: unsafe fn(*mut IndexedReferencesExtractor, usize, TrustedPointerSlot),
-    pub VisitJSDispatchTableEntry: unsafe fn(*mut IndexedReferencesExtractor, usize, u32),
-    pub VisitJSDispatchTableEntry_2: unsafe fn(*mut IndexedReferencesExtractor, usize, u32),
-    pub VisitMapPointer: unsafe fn(*mut IndexedReferencesExtractor, usize),
-}
-
-pub static IndexedReferencesExtractor_VTABLE: rt::Const<(rt::VTable<IndexedReferencesExtractor_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: IndexedReferencesExtractor_vtable {
-            destroy: IndexedReferencesExtractor::dtor,
-            delete: |p0| unsafe {
-                IndexedReferencesExtractor::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            VisitPointers: |p0, p1, p2, p3| unsafe {
-                IndexedReferencesExtractor::VisitPointers(
-                    p0,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                    rt::same_bytes(p3),
-                )
-            },
-            VisitPointers_2: |p0, p1, p2, p3| unsafe {
-                IndexedReferencesExtractor::VisitPointers_CompressedMaybeObjectSlot(
-                    p0,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                    rt::same_bytes(p3),
-                )
-            },
-            VisitInstructionStreamPointer: |p0, p1, p2| unsafe {
-                IndexedReferencesExtractor::VisitInstructionStreamPointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitCustomWeakPointers: |p0, p1, p2, p3| unsafe {
-                ObjectVisitor::VisitCustomWeakPointers(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                    rt::same_bytes(p3),
-                )
-            },
-            VisitPointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitPointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitPointer_2: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitPointer_CompressedMaybeObjectSlot(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
-            },
-            VisitCustomWeakPointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitCustomWeakPointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitEphemeron: |p0, p1, p2, p3, p4| unsafe {
-                ObjectVisitor::VisitEphemeron(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    p2,
-                    rt::same_bytes(p3),
-                    rt::same_bytes(p4),
-                )
-            },
-            VisitCodeTarget: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitCodeTarget(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
-            },
-            VisitEmbeddedPointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitEmbeddedPointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
-            },
-            VisitExternalReference: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitExternalReference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
-            },
-            VisitInternalReference: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitInternalReference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
-            },
-            VisitOffHeapTarget: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitOffHeapTarget(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
-            },
-            VisitExternalPointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitExternalPointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
-            },
-            VisitCppHeapPointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitCppHeapPointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitTrustedPointer: |p0, p1, p2, p3| unsafe {
-                IndexedReferencesExtractor::VisitTrustedPointer(p0, rt::same_bytes(p1), p2, p3)
-            },
-            VisitProtectedPointer: |p0, p1, p2| unsafe {
-                IndexedReferencesExtractor::VisitProtectedPointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitProtectedPointer_2: |p0, p1, p2| unsafe {
-                IndexedReferencesExtractor::VisitProtectedPointer_ProtectedMaybeObjectSlot(
-                    p0,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
-            },
-            VisitTrustedPointerTableEntry: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitTrustedPointerTableEntry(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
-            },
-            VisitJSDispatchTableEntry: |p0, p1, p2| unsafe {
-                IndexedReferencesExtractor::VisitJSDispatchTableEntry(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitJSDispatchTableEntry_2: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitJSDispatchTableEntry_Tagged_InstructionStream(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
-            },
-            VisitMapPointer: |p0, p1| unsafe { IndexedReferencesExtractor::VisitMapPointer(p0, rt::same_bytes(p1)) },
-        },
-    },));
 
 impl IndexedReferencesExtractor {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectVisitorWithCageBases::dtor(this as *mut ObjectVisitorWithCageBases); }
+    pub unsafe fn destroy(this: *mut Self) {
+        ObjectVisitorWithCageBases::destroy(this as *mut ObjectVisitorWithCageBases);
+    }
 
     #[inline]
-    pub unsafe fn new(generator: *mut V8HeapExplorer, parent_obj: Tagged_HeapObject, parent: *mut HeapEntry) -> Self {
+    pub unsafe fn new(generator: *mut V8HeapExplorer, parent_obj: TaggedHeapObject, parent: *mut HeapEntry) -> Self {
         let mut this = Self {
-            base: ObjectVisitorWithCageBases::new_Isolate_ptr(V8HeapExplorer::isolate(generator)),
-            generator_: generator,
-            parent_obj_: parent_obj,
-            parent_start_: rt::room!(CompressedMaybeObjectSlot),
-            parent_end_: rt::room!(CompressedMaybeObjectSlot),
-            parent_: std::ptr::null_mut::<HeapEntry>(),
-            next_index_: 0,
+            base: ObjectVisitorWithCageBases::new(V8HeapExplorer::isolate(generator)),
+            generator,
+            parent_obj,
+            parent_start: rt::room!(CompressedMaybeObjectSlot),
+            parent_end: rt::room!(CompressedMaybeObjectSlot),
+            parent: std::ptr::null_mut::<HeapEntry>(),
+            next_index: 0,
         };
-        this.base.base.vptr = &raw const IndexedReferencesExtractor_VTABLE.0.0.slots as *const rt::Table;
-        this.parent_start_ = HeapObject::RawMaybeWeakField(this.parent_obj_.op_arrow(), 0);
-        this.parent_end_ =
-            HeapObject::RawMaybeWeakField(this.parent_obj_.op_arrow(), HeapObject::Size(this.parent_obj_.op_arrow()));
-        this.parent_ = parent;
-        this.next_index_ = 0;
+        this.base.base.vptr = &raw const INDEXED_REFERENCES_EXTRACTOR_VTABLE.0.0.slots as *const rt::Table;
+        this.parent_start = HeapObject::raw_maybe_weak_field(this.parent_obj.arrow(), 0);
+        this.parent_end =
+            HeapObject::raw_maybe_weak_field(this.parent_obj.arrow(), HeapObject::size(this.parent_obj.arrow()));
+        this.parent = parent;
+        this.next_index = 0;
         this
     }
 
     #[inline]
-    pub unsafe fn VisitPointers(
+    pub unsafe fn visit_pointers(
         this: *mut Self,
-        host: Tagged_HeapObject,
+        host: TaggedHeapObject,
         start: CompressedObjectSlot,
         end: CompressedObjectSlot,
     ) {
-        Self::VisitPointers_CompressedMaybeObjectSlot(
+        Self::visit_pointers_compressed_maybe_object_slot(
             this,
             host,
-            CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(start.base),
-            CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(end.base),
+            CompressedMaybeObjectSlot::from_slot_base::<CompressedObjectSlot>(start.base),
+            CompressedMaybeObjectSlot::from_slot_base::<CompressedObjectSlot>(end.base),
         );
     }
 
     #[inline]
-    pub unsafe fn VisitMapPointer(this: *mut Self, object: Tagged_HeapObject) {
-        Self::VisitSlotImpl_PtrComprCageBase_d39d(
+    pub unsafe fn visit_map_pointer(this: *mut Self, object: TaggedHeapObject) {
+        Self::visit_slot_impl_compressed_object_slot(
             this,
             ObjectVisitorWithCageBases::cage_base(this as *const ObjectVisitorWithCageBases),
-            HeapObject::map_slot(object.op_arrow()),
+            HeapObject::map_slot(object.arrow()),
         );
     }
 
     #[inline]
-    pub unsafe fn VisitPointers_CompressedMaybeObjectSlot(
+    pub unsafe fn visit_pointers_compressed_maybe_object_slot(
         this: *mut Self,
-        host: Tagged_HeapObject,
+        host: TaggedHeapObject,
         start: CompressedMaybeObjectSlot,
         end: CompressedMaybeObjectSlot,
     ) {
-        // [start,end) must be a sub-region of [parent_start_, parent_end), i.e.
+        // [start,end) must be a sub-region of [parent_start, parent_end), i.e.
         // all the slots must point inside the object.
-        let _cmp = CmpLEImpl_90f3((*this).parent_start_, start);
-        rt::check!(_cmp, V8_Fatal, c"parent_start_ <= start");
-        let _cmp = CmpLEImpl_90f3(end, (*this).parent_end_);
-        rt::check!(_cmp, V8_Fatal, c"end <= parent_end_");
+        let _cmp = cmp_le_impl_compressed_maybe_object_slot((*this).parent_start, start);
+        rt::check!(_cmp, v8_fatal, c"parent_start_ <= start");
+        let _cmp = cmp_le_impl_compressed_maybe_object_slot(end, (*this).parent_end);
+        rt::check!(_cmp, v8_fatal, c"end <= parent_end_");
         let mut slot = start;
-        while slot.base.op_lt(end.base) {
-            Self::VisitSlotImpl_PtrComprCageBase_ee8f(
+        while slot.base.lt(end.base) {
+            Self::visit_slot_impl_compressed_maybe_object_slot(
                 this,
                 ObjectVisitorWithCageBases::cage_base(this as *const ObjectVisitorWithCageBases),
                 slot,
             );
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut slot.base);
+            SlotBaseCompressedMaybeObjectSlot::inc(&raw mut slot.base);
         }
     }
 
     #[inline]
-    pub unsafe fn VisitInstructionStreamPointer(
+    pub unsafe fn visit_instruction_stream_pointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<Code>,
+        host: Tagged<Code>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
-        Self::VisitSlotImpl_PtrComprCageBase_298b(
+        Self::visit_slot_impl::<ExternalCodeCompressionScheme>(
             this,
             ObjectVisitorWithCageBases::code_cage_base(this as *const ObjectVisitorWithCageBases),
             slot,
@@ -2778,1029 +3372,1011 @@ impl IndexedReferencesExtractor {
     }
 
     #[inline]
-    pub unsafe fn VisitTrustedPointer(
+    pub unsafe fn visit_trusted_pointer(
         this: *mut Self,
-        host: Tagged_HeapObject,
+        host: TaggedHeapObject,
         slot: TrustedPointerSlot,
         mode: TrustedPointerMode,
     ) {
-        Self::VisitSlotImpl_Isolate_ptr_TrustedPointerSlot(this, V8HeapExplorer::isolate((*this).generator_), slot);
+        Self::visit_slot_impl_trusted_pointer_slot(this, V8HeapExplorer::isolate((*this).generator), slot);
     }
 
     #[inline]
-    pub unsafe fn VisitProtectedPointer(
+    pub unsafe fn visit_protected_pointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject>,
+        host: Tagged<TrustedObject>,
         slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
     ) {
         // TODO(saelo): the cage base doesn't currently matter as it isn't used,
         // but technically we should either use the trusted cage base here or
         // remove the cage_base parameter.
-        let unused_cage_base = PtrComprCageBase::new(kNullAddress);
-        Self::VisitSlotImpl_PtrComprCageBase_bdbb(this, unused_cage_base, slot);
+        let unused_cage_base = PtrComprCageBase::new(NULL_ADDRESS);
+        Self::visit_slot_impl::<V8HeapCompressionSchemeImpl<TrustedCage>>(this, unused_cage_base, slot);
     }
 
     #[inline]
-    pub unsafe fn VisitProtectedPointer_ProtectedMaybeObjectSlot(
+    pub unsafe fn visit_protected_pointer_protected_maybe_object_slot(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject>,
-        slot: ProtectedMaybeObjectSlot,
+        host: Tagged<TrustedObject>,
+        slot: OffHeapCompressedMaybeObjectSlot,
     ) {
         // TODO(saelo): the cage base doesn't currently matter as it isn't used,
         // but technically we should either use the trusted cage base here or
         // remove the cage_base parameter.
-        let unused_cage_base = PtrComprCageBase::new(kNullAddress);
-        Self::VisitSlotImpl_PtrComprCageBase_3439(this, unused_cage_base, slot);
+        let unused_cage_base = PtrComprCageBase::new(NULL_ADDRESS);
+        Self::visit_slot_impl_protected_maybe_object_slot(this, unused_cage_base, slot);
     }
 
     #[inline]
-    pub unsafe fn VisitJSDispatchTableEntry(
+    pub unsafe fn visit_js_dispatch_table_entry(
         this: *mut Self,
-        host: Tagged_HeapObject,
+        host: TaggedHeapObject,
         handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
     ) {
         // TODO(saelo): implement proper support for these fields here, similar to
         // how we handle indirect pointer or protected pointer fields.
         // Currently we only expect to see FeedbackCells or JSFunctions here.
-        if IsJSFunction_Tagged_HeapObject(host) {
-            let field_index = (offset_of!(JSFunction, dispatch_handle_) / kTaggedSize as usize) as i32;
+        if is_js_function_heap_object(host) {
+            let field_index = (offset_of!(JSFunction, dispatch_handle) / TAGGED_SIZE as usize) as i32;
             rt::check!(
-                vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize).to_bool(),
-                V8_Fatal,
+                VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize)
+                    .to_bool(),
+                v8_fatal,
                 c"generator_->visited_fields_[field_index]"
             );
-            __bit_reference::<vector_bool>::op_assign(
-                &mut vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize),
+            __bit_reference::<VectorBoolAllocator>::assign(
+                &mut VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize),
                 false,
             );
-        } else if IsCode_Tagged_HeapObject(host) || IsFeedbackCell_Tagged_HeapObject(host) || IsInstructionStream(host)
+        } else if is_code_heap_object(host)
+            || is_feedback_cell_heap_object(host)
+            || heap_object::is_instruction_stream(host)
         {
             // Nothing to do: the Code object is tracked as part of the JSFunction.
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
     }
 
     #[inline(always)]
-    pub unsafe fn VisitSlotImpl_Isolate_ptr_TrustedPointerSlot(
+    pub unsafe fn visit_slot_impl_trusted_pointer_slot(
         this: *mut Self,
         isolate_or_cage_base: *mut Isolate,
         slot: TrustedPointerSlot,
     ) {
-        let field_index = (slot.base.address().wrapping_sub((*this).parent_start_.base.address()) as i32 as usize
-            / internal_kSlotDataSize_4d82c) as i32;
-        if vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize).to_bool() {
-            __bit_reference::<vector_bool>::op_assign(
-                &mut vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize),
+        let field_index = (slot.base.address().wrapping_sub((*this).parent_start.base.address()) as i32 as usize
+            / SLOT_DATA_SIZE_U32) as i32;
+        if VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize).to_bool() {
+            __bit_reference::<VectorBoolAllocator>::assign(
+                &mut VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize),
                 false,
             );
         } else {
-            let mut heap_object = Tagged_HeapObject::new();
+            let mut heap_object = TaggedHeapObject::new();
             let loaded_value =
-                TrustedPointerSlot::load(&raw const slot, IsolateForSandbox::new_Isolate(isolate_or_cage_base));
-            if loaded_value
-                .base
-                .GetHeapObjectIfStrong::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(&raw mut heap_object)
-            {
-                Self::VisitHeapObjectImpl(this, heap_object, field_index);
-            } else if loaded_value
-                .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(&raw mut heap_object)
-            {
-                V8HeapExplorer::SetWeakReference(
-                    (*this).generator_,
-                    (*this).parent_,
-                    {
-                        let v_1 = (*this).next_index_;
-                        (*this).next_index_ = v_1.wrapping_add(1);
-                        v_1
-                    },
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
-                );
+                TrustedPointerSlot::load(&raw const slot, IsolateForSandbox::new::<Isolate>(isolate_or_cage_base));
+            if loaded_value.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+                Self::visit_heap_object_impl(this, heap_object, field_index);
+            } else if loaded_value.base.get_heap_object_if_weak(&raw mut heap_object) {
+                V8HeapExplorer::set_weak_reference((*this).generator, (*this).parent, {
+                    let v = (*this).next_index;
+                    (*this).next_index = v.wrapping_add(1);
+                    v
+                }, TaggedObject::from_tagged_impl(heap_object.base), optional::<i32>::new_2());
             }
         }
     }
 
     #[inline(always)]
-    pub unsafe fn VisitSlotImpl_PtrComprCageBase_ee8f(
+    pub unsafe fn visit_slot_impl_compressed_maybe_object_slot(
         this: *mut Self,
         isolate_or_cage_base: PtrComprCageBase,
         slot: CompressedMaybeObjectSlot,
     ) {
-        let field_index = (slot.base.address().wrapping_sub((*this).parent_start_.base.address()) as i32 as usize
-            / internal_kSlotDataSize_4d82c) as i32;
-        if vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize).to_bool() {
-            __bit_reference::<vector_bool>::op_assign(
-                &mut vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize),
+        let field_index = (slot.base.address().wrapping_sub((*this).parent_start.base.address()) as i32 as usize
+            / SLOT_DATA_SIZE_U32) as i32;
+        if VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize).to_bool() {
+            __bit_reference::<VectorBoolAllocator>::assign(
+                &mut VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize),
                 false,
             );
         } else {
-            let mut heap_object = Tagged_HeapObject::new();
-            let loaded_value = slot.load_PtrComprCageBase(isolate_or_cage_base);
-            if loaded_value
-                .base
-                .GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                Self::VisitHeapObjectImpl(this, heap_object, field_index);
-            } else if loaded_value
-                .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                V8HeapExplorer::SetWeakReference(
-                    (*this).generator_,
-                    (*this).parent_,
-                    {
-                        let v_1 = (*this).next_index_;
-                        (*this).next_index_ = v_1.wrapping_add(1);
-                        v_1
-                    },
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
-                );
+            let mut heap_object = TaggedHeapObject::new();
+            let loaded_value = slot.load_with_cage_base(isolate_or_cage_base);
+            if loaded_value.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+                Self::visit_heap_object_impl(this, heap_object, field_index);
+            } else if loaded_value.base.get_heap_object_if_weak(&raw mut heap_object) {
+                V8HeapExplorer::set_weak_reference((*this).generator, (*this).parent, {
+                    let v = (*this).next_index;
+                    (*this).next_index = v.wrapping_add(1);
+                    v
+                }, TaggedObject::from_tagged_impl(heap_object.base), optional::<i32>::new_2());
             }
         }
     }
 
     #[inline(always)]
-    pub unsafe fn VisitSlotImpl_PtrComprCageBase_d39d(
+    pub unsafe fn visit_slot_impl_compressed_object_slot(
         this: *mut Self,
         isolate_or_cage_base: PtrComprCageBase,
         slot: CompressedObjectSlot,
     ) {
-        let field_index = (slot.base.address().wrapping_sub((*this).parent_start_.base.address()) as i32 as usize
-            / internal_kSlotDataSize_4d82c) as i32;
-        if vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize).to_bool() {
-            __bit_reference::<vector_bool>::op_assign(
-                &mut vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize),
+        let field_index = (slot.base.address().wrapping_sub((*this).parent_start.base.address()) as i32 as usize
+            / SLOT_DATA_SIZE_U32) as i32;
+        if VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize).to_bool() {
+            __bit_reference::<VectorBoolAllocator>::assign(
+                &mut VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize),
                 false,
             );
         } else {
-            let mut heap_object = Tagged_HeapObject::new();
-            let loaded_value = slot.load_PtrComprCageBase(isolate_or_cage_base);
-            if loaded_value
-                .base
-                .GetHeapObjectIfStrong::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(&raw mut heap_object)
-            {
-                Self::VisitHeapObjectImpl(this, heap_object, field_index);
-            } else if loaded_value
-                .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(&raw mut heap_object)
-            {
-                V8HeapExplorer::SetWeakReference(
-                    (*this).generator_,
-                    (*this).parent_,
-                    {
-                        let v_1 = (*this).next_index_;
-                        (*this).next_index_ = v_1.wrapping_add(1);
-                        v_1
-                    },
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
-                );
+            let mut heap_object = TaggedHeapObject::new();
+            let loaded_value = slot.load_with_cage_base(isolate_or_cage_base);
+            if loaded_value.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+                Self::visit_heap_object_impl(this, heap_object, field_index);
+            } else if loaded_value.base.get_heap_object_if_weak(&raw mut heap_object) {
+                V8HeapExplorer::set_weak_reference((*this).generator, (*this).parent, {
+                    let v = (*this).next_index;
+                    (*this).next_index = v.wrapping_add(1);
+                    v
+                }, TaggedObject::from_tagged_impl(heap_object.base), optional::<i32>::new_2());
             }
         }
     }
 
     #[inline(always)]
-    pub unsafe fn VisitSlotImpl_PtrComprCageBase_3439(
+    pub unsafe fn visit_slot_impl_protected_maybe_object_slot(
         this: *mut Self,
         isolate_or_cage_base: PtrComprCageBase,
-        slot: ProtectedMaybeObjectSlot,
+        slot: OffHeapCompressedMaybeObjectSlot,
     ) {
-        let field_index = (slot.base.base.address().wrapping_sub((*this).parent_start_.base.address()) as i32 as usize
-            / internal_kSlotDataSize_4d82c) as i32;
-        if vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize).to_bool() {
-            __bit_reference::<vector_bool>::op_assign(
-                &mut vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize),
+        let field_index = (slot.base.base.address().wrapping_sub((*this).parent_start.base.address()) as i32 as usize
+            / SLOT_DATA_SIZE_U32) as i32;
+        if VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize).to_bool() {
+            __bit_reference::<VectorBoolAllocator>::assign(
+                &mut VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize),
                 false,
             );
         } else {
-            let mut heap_object = Tagged_HeapObject::new();
-            let loaded_value = slot.base.internal_load_PtrComprCageBase_const_5d5b3(isolate_or_cage_base);
-            if loaded_value
-                .base
-                .GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                Self::VisitHeapObjectImpl(this, heap_object, field_index);
-            } else if loaded_value
-                .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                V8HeapExplorer::SetWeakReference(
-                    (*this).generator_,
-                    (*this).parent_,
-                    {
-                        let v_1 = (*this).next_index_;
-                        (*this).next_index_ = v_1.wrapping_add(1);
-                        v_1
-                    },
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
-                );
+            let mut heap_object = TaggedHeapObject::new();
+            let loaded_value = slot.base.load_with_cage_base(isolate_or_cage_base);
+            if loaded_value.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+                Self::visit_heap_object_impl(this, heap_object, field_index);
+            } else if loaded_value.base.get_heap_object_if_weak(&raw mut heap_object) {
+                V8HeapExplorer::set_weak_reference((*this).generator, (*this).parent, {
+                    let v = (*this).next_index;
+                    (*this).next_index = v.wrapping_add(1);
+                    v
+                }, TaggedObject::from_tagged_impl(heap_object.base), optional::<i32>::new_2());
             }
         }
     }
 
     #[inline(always)]
-    pub unsafe fn VisitSlotImpl_PtrComprCageBase_298b(
+    pub unsafe fn visit_slot_impl<T: Copy>(
         this: *mut Self,
         isolate_or_cage_base: PtrComprCageBase,
-        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
-    ) {
-        let field_index = (slot.base.base.address().wrapping_sub((*this).parent_start_.base.address()) as i32 as usize
-            / internal_kSlotDataSize_4d82c) as i32;
-        if vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize).to_bool() {
-            __bit_reference::<vector_bool>::op_assign(
-                &mut vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize),
+        slot: OffHeapCompressedObjectSlot<T>,
+    ) where
+        T: DecompressTagged,
+    {
+        let field_index = (slot.base.base.address().wrapping_sub((*this).parent_start.base.address()) as i32 as usize
+            / SLOT_DATA_SIZE_U32) as i32;
+        if VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize).to_bool() {
+            __bit_reference::<VectorBoolAllocator>::assign(
+                &mut VectorBoolAllocator::index(&raw mut (*(*this).generator).visited_fields, field_index as usize),
                 false,
             );
         } else {
-            let mut heap_object = Tagged_HeapObject::new();
-            let loaded_value = slot.base.internal_load_PtrComprCageBase_const_d5823(isolate_or_cage_base);
-            if loaded_value
-                .base
-                .GetHeapObjectIfStrong::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(&raw mut heap_object)
-            {
-                Self::VisitHeapObjectImpl(this, heap_object, field_index);
-            } else if loaded_value
-                .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(&raw mut heap_object)
-            {
-                V8HeapExplorer::SetWeakReference(
-                    (*this).generator_,
-                    (*this).parent_,
-                    {
-                        let v_1 = (*this).next_index_;
-                        (*this).next_index_ = v_1.wrapping_add(1);
-                        v_1
-                    },
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
-                );
+            let mut heap_object = TaggedHeapObject::new();
+            let loaded_value = slot.base.load_with_cage_base(isolate_or_cage_base);
+            if loaded_value.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+                Self::visit_heap_object_impl(this, heap_object, field_index);
+            } else if loaded_value.base.get_heap_object_if_weak(&raw mut heap_object) {
+                V8HeapExplorer::set_weak_reference((*this).generator, (*this).parent, {
+                    let v = (*this).next_index;
+                    (*this).next_index = v.wrapping_add(1);
+                    v
+                }, TaggedObject::from_tagged_impl(heap_object.base), optional::<i32>::new_2());
             }
         }
     }
 
     #[inline(always)]
-    pub unsafe fn VisitSlotImpl_PtrComprCageBase_bdbb(
-        this: *mut Self,
-        isolate_or_cage_base: PtrComprCageBase,
-        slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-    ) {
-        let field_index = (slot.base.base.address().wrapping_sub((*this).parent_start_.base.address()) as i32 as usize
-            / internal_kSlotDataSize_4d82c) as i32;
-        if vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize).to_bool() {
-            __bit_reference::<vector_bool>::op_assign(
-                &mut vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize),
-                false,
-            );
-        } else {
-            let mut heap_object = Tagged_HeapObject::new();
-            let loaded_value = slot.base.internal_load_PtrComprCageBase_const_fc9b1(isolate_or_cage_base);
-            if loaded_value
-                .base
-                .GetHeapObjectIfStrong::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(&raw mut heap_object)
-            {
-                Self::VisitHeapObjectImpl(this, heap_object, field_index);
-            } else if loaded_value
-                .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(&raw mut heap_object)
-            {
-                V8HeapExplorer::SetWeakReference(
-                    (*this).generator_,
-                    (*this).parent_,
-                    {
-                        let v_1 = (*this).next_index_;
-                        (*this).next_index_ = v_1.wrapping_add(1);
-                        v_1
-                    },
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
-                );
-            }
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn VisitHeapObjectImpl(this: *mut Self, heap_object: Tagged_HeapObject, field_index: i32) {
+    pub unsafe fn visit_heap_object_impl(this: *mut Self, heap_object: TaggedHeapObject, field_index: i32) {
         // The last parameter {field_offset} is only used to check some well-known
-        // skipped references, so passing -1 * kTaggedSize for objects embedded
+        // skipped references, so passing -1 * TAGGED_SIZE for objects embedded
         // into code is fine.
-        V8HeapExplorer::SetHiddenReference(
-            (*this).generator_,
-            (*this).parent_obj_,
-            (*this).parent_,
+        V8HeapExplorer::set_hidden_reference(
+            (*this).generator,
+            (*this).parent_obj,
+            (*this).parent,
             {
-                let v_1 = (*this).next_index_;
-                (*this).next_index_ = v_1.wrapping_add(1);
-                v_1
+                let v = (*this).next_index;
+                (*this).next_index = v.wrapping_add(1);
+                v
             },
-            Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-            field_index.wrapping_mul(kTaggedSize),
+            TaggedObject::from_tagged_impl(heap_object.base),
+            field_index.wrapping_mul(TAGGED_SIZE),
         );
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IndexedReferencesExtractorVtable {
+    pub destroy: unsafe fn(*mut IndexedReferencesExtractor),
+    pub delete: unsafe fn(*mut IndexedReferencesExtractor),
+    pub visit_pointers: unsafe fn(*mut IndexedReferencesExtractor, usize, usize, usize),
+    pub visit_pointers_2: unsafe fn(*mut IndexedReferencesExtractor, usize, usize, usize),
+    pub visit_instruction_stream_pointer: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
+    pub visit_custom_weak_pointers: unsafe fn(*mut IndexedReferencesExtractor, usize, usize, usize),
+    pub visit_pointer: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
+    pub visit_pointer_2: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
+    pub visit_custom_weak_pointer: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
+    pub visit_ephemeron: unsafe fn(*mut IndexedReferencesExtractor, usize, i32, usize, usize),
+    pub visit_code_target: unsafe fn(*mut IndexedReferencesExtractor, usize, *mut RelocInfo),
+    pub visit_embedded_pointer: unsafe fn(*mut IndexedReferencesExtractor, usize, *mut RelocInfo),
+    pub visit_external_reference: unsafe fn(*mut IndexedReferencesExtractor, usize, *mut RelocInfo),
+    pub visit_internal_reference: unsafe fn(*mut IndexedReferencesExtractor, usize, *mut RelocInfo),
+    pub visit_off_heap_target: unsafe fn(*mut IndexedReferencesExtractor, usize, *mut RelocInfo),
+    pub visit_external_pointer: unsafe fn(*mut IndexedReferencesExtractor, usize, ExternalPointerSlot),
+    pub visit_cpp_heap_pointer: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
+    pub visit_trusted_pointer: unsafe fn(*mut IndexedReferencesExtractor, usize, TrustedPointerSlot, i32),
+    pub visit_protected_pointer: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
+    pub visit_protected_pointer_2: unsafe fn(*mut IndexedReferencesExtractor, usize, usize),
+    pub visit_trusted_pointer_table_entry: unsafe fn(*mut IndexedReferencesExtractor, usize, TrustedPointerSlot),
+    pub visit_js_dispatch_table_entry: unsafe fn(*mut IndexedReferencesExtractor, usize, u32),
+    pub visit_js_dispatch_table_entry_2: unsafe fn(*mut IndexedReferencesExtractor, usize, u32),
+    pub visit_map_pointer: unsafe fn(*mut IndexedReferencesExtractor, usize),
+}
+
+pub static INDEXED_REFERENCES_EXTRACTOR_VTABLE: rt::Const<(rt::VTable<IndexedReferencesExtractorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: IndexedReferencesExtractorVtable {
+            destroy: IndexedReferencesExtractor::destroy,
+            delete: |p0| unsafe {
+                IndexedReferencesExtractor::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            visit_pointers: |p0, p1, p2, p3| unsafe {
+                IndexedReferencesExtractor::visit_pointers(
+                    p0,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                    rt::same_bytes(p3),
+                )
+            },
+            visit_pointers_2: |p0, p1, p2, p3| unsafe {
+                IndexedReferencesExtractor::visit_pointers_compressed_maybe_object_slot(
+                    p0,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                    rt::same_bytes(p3),
+                )
+            },
+            visit_instruction_stream_pointer: |p0, p1, p2| unsafe {
+                IndexedReferencesExtractor::visit_instruction_stream_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            },
+            visit_custom_weak_pointers: |p0, p1, p2, p3| unsafe {
+                ObjectVisitor::visit_custom_weak_pointers(
+                    p0 as *mut ObjectVisitor,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                    rt::same_bytes(p3),
+                )
+            },
+            visit_pointer: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+            },
+            visit_pointer_2: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_pointer_compressed_maybe_object_slot(
+                    p0 as *mut ObjectVisitor,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_custom_weak_pointer: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_custom_weak_pointer(
+                    p0 as *mut ObjectVisitor,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_ephemeron: |p0, p1, p2, p3, p4| unsafe {
+                ObjectVisitor::visit_ephemeron(
+                    p0 as *mut ObjectVisitor,
+                    rt::same_bytes(p1),
+                    p2,
+                    rt::same_bytes(p3),
+                    rt::same_bytes(p4),
+                )
+            },
+            visit_code_target: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_code_target(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+            },
+            visit_embedded_pointer: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_embedded_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+            },
+            visit_external_reference: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_external_reference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+            },
+            visit_internal_reference: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_internal_reference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+            },
+            visit_off_heap_target: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_off_heap_target(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+            },
+            visit_external_pointer: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_external_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+            },
+            visit_cpp_heap_pointer: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_cpp_heap_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+            },
+            visit_trusted_pointer: |p0, p1, p2, p3| unsafe {
+                IndexedReferencesExtractor::visit_trusted_pointer(
+                    p0,
+                    rt::same_bytes(p1),
+                    p2,
+                    TrustedPointerMode::trusted_pointer_mode(p3),
+                )
+            },
+            visit_protected_pointer: |p0, p1, p2| unsafe {
+                IndexedReferencesExtractor::visit_protected_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            },
+            visit_protected_pointer_2: |p0, p1, p2| unsafe {
+                IndexedReferencesExtractor::visit_protected_pointer_protected_maybe_object_slot(
+                    p0,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_trusted_pointer_table_entry: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_trusted_pointer_table_entry(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+            },
+            visit_js_dispatch_table_entry: |p0, p1, p2| unsafe {
+                IndexedReferencesExtractor::visit_js_dispatch_table_entry(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            },
+            visit_js_dispatch_table_entry_2: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_js_dispatch_table_entry_instruction_stream(
+                    p0 as *mut ObjectVisitor,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_map_pointer: |p0, p1| unsafe {
+                IndexedReferencesExtractor::visit_map_pointer(p0, rt::same_bytes(p1))
+            },
+        },
+    },));
+
 impl V8HeapExplorer {
-    pub unsafe fn ExtractReferences(this: *mut Self, entry: *mut HeapEntry, obj: Tagged_HeapObject) {
-        if IsJSGlobalProxy_Tagged_HeapObject(obj) {
-            Self::ExtractJSGlobalProxyReferences(
+    pub unsafe fn extract_references(this: *mut Self, entry: *mut HeapEntry, obj: TaggedHeapObject) {
+        if is_js_global_proxy_heap_object(obj) {
+            Self::extract_js_global_proxy_references(
                 this,
                 entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSGlobalProxy>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<TaggedHeapObject, Tagged<JSGlobalProxy>, JSGlobalProxy, HeapObject>(obj),
             );
-        } else if IsJSArrayBuffer_Tagged_HeapObject(obj) {
-            Self::ExtractJSArrayBufferReferences(
+        } else if is_js_array_buffer_heap_object(obj) {
+            Self::extract_js_array_buffer_references(
                 this,
                 entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSArrayBuffer>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<TaggedHeapObject, Tagged<JSArrayBuffer>, JSArrayBuffer, HeapObject>(obj),
             );
-        } else if IsJSObject_Tagged_HeapObject(obj) {
-            if IsJSWeakSet_Tagged_HeapObject(obj) {
-                Self::ExtractJSWeakCollectionReferences(
+        } else if is_js_object_heap_object(obj) {
+            if is_js_weak_set_heap_object(obj) {
+                Self::extract_js_weak_collection_references(
                     this,
                     entry,
-                    <internal_Tagged_c3d49<JSWeakCollection>>::internal_new_T_768_2b277::<JSWeakSet>(
-                        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSWeakSet>(
-                            obj,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
-                    ),
+                    <Tagged<JSWeakCollection>>::from_tagged::<JSWeakSet>(cast::<
+                        TaggedHeapObject,
+                        Tagged<JSWeakSet>,
+                        JSWeakSet,
+                        HeapObject,
+                    >(obj)),
                 );
-            } else if IsJSWeakMap_Tagged_HeapObject(obj) {
-                Self::ExtractJSWeakCollectionReferences(
+            } else if is_js_weak_map_heap_object(obj) {
+                Self::extract_js_weak_collection_references(
                     this,
                     entry,
-                    <internal_Tagged_c3d49<JSWeakCollection>>::internal_new_T_768_2b277::<JSWeakMap>(
-                        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSWeakMap>(
-                            obj,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
-                    ),
+                    <Tagged<JSWeakCollection>>::from_tagged::<JSWeakMap>(cast::<
+                        TaggedHeapObject,
+                        Tagged<JSWeakMap>,
+                        JSWeakMap,
+                        HeapObject,
+                    >(obj)),
                 );
-            } else if IsJSSet_Tagged_HeapObject(obj) {
-                Self::ExtractJSCollectionReferences(
+            } else if is_js_set_heap_object(obj) {
+                Self::extract_js_collection_references(
                     this,
                     entry,
-                    <internal_Tagged_c3d49<JSCollection>>::internal_new_T_768_2b277::<JSSet>(
-                        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSSet>(
-                            obj,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
-                    ),
+                    <Tagged<JSCollection>>::from_tagged::<JSSet>(cast::<
+                        TaggedHeapObject,
+                        Tagged<JSSet>,
+                        JSSet,
+                        HeapObject,
+                    >(obj)),
                 );
-            } else if IsJSMap_Tagged_HeapObject(obj) {
-                Self::ExtractJSCollectionReferences(
+            } else if is_js_map_heap_object(obj) {
+                Self::extract_js_collection_references(
                     this,
                     entry,
-                    <internal_Tagged_c3d49<JSCollection>>::internal_new_T_768_2b277::<JSMap>(
-                        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSMap>(
-                            obj,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
-                    ),
+                    <Tagged<JSCollection>>::from_tagged::<JSMap>(cast::<
+                        TaggedHeapObject,
+                        Tagged<JSMap>,
+                        JSMap,
+                        HeapObject,
+                    >(obj)),
                 );
-            } else if IsJSPromise_Tagged_HeapObject(obj) {
-                Self::ExtractJSPromiseReferences(
+            } else if is_js_promise_heap_object(obj) {
+                Self::extract_js_promise_references(
                     this,
                     entry,
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSPromise>(
-                        obj,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                    cast::<TaggedHeapObject, Tagged<JSPromise>, JSPromise, HeapObject>(obj),
                 );
-            } else if IsJSGeneratorObject_Tagged_HeapObject(obj) {
-                Self::ExtractJSGeneratorObjectReferences(
+            } else if is_js_generator_object_heap_object(obj) {
+                Self::extract_js_generator_object_references(
                     this,
                     entry,
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSGeneratorObject>(
-                        obj,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                    cast::<TaggedHeapObject, Tagged<JSGeneratorObject>, JSGeneratorObject, HeapObject>(obj),
                 );
-            } else if IsJSWeakRef_Tagged_HeapObject(obj) {
-                Self::ExtractJSWeakRefReferences(
+            } else if is_js_weak_ref_heap_object(obj) {
+                Self::extract_js_weak_ref_references(
                     this,
                     entry,
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSWeakRef>(
-                        obj,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                    cast::<TaggedHeapObject, Tagged<JSWeakRef>, JSWeakRef, HeapObject>(obj),
                 );
-            } else if IsJSDisposableStackBase(obj) {
-                Self::ExtractJSDisposableStackReferences(
+            } else if is_js_disposable_stack_base(obj) {
+                Self::extract_js_disposable_stack_references(
                     this,
                     entry,
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSDisposableStackBase>(
-                        obj,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                    cast::<TaggedHeapObject, Tagged<JSDisposableStackBase>, JSDisposableStackBase, HeapObject>(obj),
                 );
-            } else if IsWasmInstanceObject_Tagged_HeapObject(obj) {
-                Self::ExtractWasmInstanceObjectReferences(
+            } else if is_wasm_instance_object_heap_object(obj) {
+                Self::extract_wasm_instance_object_references(
                     this,
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WasmInstanceObject>(
-                        obj,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                    cast::<TaggedHeapObject, Tagged<WasmInstanceObject>, WasmInstanceObject, HeapObject>(obj),
                     entry,
                 );
-            } else if IsWasmModuleObject_Tagged_HeapObject(obj) {
-                Self::ExtractWasmModuleObjectReferences(
+            } else if is_wasm_module_object_heap_object(obj) {
+                Self::extract_wasm_module_object_references(
                     this,
-                    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WasmModuleObject>(
-                        obj,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                    cast::<TaggedHeapObject, Tagged<WasmModuleObject>, WasmModuleObject, HeapObject>(obj),
                     entry,
                 );
             }
-            Self::ExtractJSObjectReferences(
+            Self::extract_js_object_references(
                 this,
                 entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSObject>(
+                cast::<TaggedHeapObject, Tagged<JSObject>, JSObject, HeapObject>(obj),
+            );
+        } else if is_string_heap_object(obj) {
+            Self::extract_string_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<String>, String, HeapObject>(obj),
+            );
+        } else if is_symbol_heap_object(obj) {
+            Self::extract_symbol_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<Symbol>, Symbol, HeapObject>(obj),
+            );
+        } else if is_wasm_custom_map_heap_object(obj) {
+            // Must check this before {is_map} below due to instance type ranges.
+            Self::extract_wasm_custom_map_references(
+                this,
+                cast::<TaggedHeapObject, Tagged<WasmCustomMap>, WasmCustomMap, HeapObject>(obj),
+                entry,
+            );
+        } else if is_map_heap_object(obj) {
+            Self::extract_map_references(this, entry, cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(obj));
+        } else if is_shared_function_info_heap_object(obj) {
+            Self::extract_shared_function_info_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(obj),
+            );
+        } else if is_script_heap_object(obj) {
+            Self::extract_script_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(obj),
+            );
+        } else if is_accessor_info_heap_object(obj) {
+            Self::extract_accessor_info_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<AccessorInfo>, AccessorInfo, HeapObject>(obj),
+            );
+        } else if is_accessor_pair_heap_object(obj) {
+            Self::extract_accessor_pair_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<AccessorPair>, AccessorPair, HeapObject>(obj),
+            );
+        } else if is::<
+            TaggedHeapObject,
+            CastTraitsImpl<Code>,
+            HeapObject,
+            CastTraitsCode,
+            (),
+            false,
+            (),
+            CastTraitsCode,
+            (),
+            false,
+            (),
+            (),
+            (),
+            (),
+        >(obj)
+        {
+            Self::extract_code_references(
+                this,
+                entry,
+                trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(obj),
+            );
+        } else if is::<
+            TaggedHeapObject,
+            CastTraitsImpl<InstructionStream>,
+            HeapObject,
+            CastTraitsInstructionStream,
+            (),
+            false,
+            (),
+            CastTraitsInstructionStream,
+            (),
+            false,
+            (),
+            (),
+            (),
+            (),
+        >(obj)
+        {
+            Self::extract_instruction_stream_references(
+                this,
+                entry,
+                trusted_cast::<TaggedHeapObject, Tagged<InstructionStream>, InstructionStream, HeapObject>(obj),
+            );
+        } else if is_cell_heap_object(obj) {
+            Self::extract_cell_references(this, entry, cast::<TaggedHeapObject, Tagged<Cell>, Cell, HeapObject>(obj));
+        } else if is_feedback_cell_heap_object(obj) {
+            Self::extract_feedback_cell_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<FeedbackCell>, FeedbackCell, HeapObject>(obj),
+            );
+        } else if is_property_cell_heap_object(obj) {
+            Self::extract_property_cell_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<PropertyCell>, PropertyCell, HeapObject>(obj),
+            );
+        } else if is_prototype_info_heap_object(obj) {
+            Self::extract_prototype_info_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<PrototypeInfo>, PrototypeInfo, HeapObject>(obj),
+            );
+        } else if is_allocation_site_heap_object(obj) {
+            Self::extract_allocation_site_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<AllocationSite>, AllocationSite, HeapObject>(obj),
+            );
+        } else if is_array_boilerplate_description_heap_object(obj) {
+            Self::extract_array_boilerplate_description_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<ArrayBoilerplateDescription>, ArrayBoilerplateDescription, HeapObject>(
                     obj,
-                    SourceLocation::CurrentIfDebug(),
                 ),
             );
-        } else if IsString_Tagged_HeapObject(obj) {
-            Self::ExtractStringReferences(
+        } else if is_regexp_boilerplate_description_heap_object(obj) {
+            Self::extract_regexp_boilerplate_description_references(
                 this,
                 entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<String_>(
+                cast::<TaggedHeapObject, Tagged<RegExpBoilerplateDescription>, RegExpBoilerplateDescription, HeapObject>(
                     obj,
-                    SourceLocation::CurrentIfDebug(),
                 ),
             );
-        } else if IsSymbol_Tagged_HeapObject(obj) {
-            Self::ExtractSymbolReferences(
+        } else if is_feedback_vector_heap_object(obj) {
+            Self::extract_feedback_vector_references(
                 this,
                 entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Symbol>(
+                cast::<TaggedHeapObject, Tagged<FeedbackVector>, FeedbackVector, HeapObject>(obj),
+            );
+        } else if is_descriptor_array_heap_object(obj) {
+            Self::extract_descriptor_array_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<DescriptorArray>, DescriptorArray, HeapObject>(obj),
+            );
+        } else if heap_object::is_enum_cache(obj) {
+            Self::extract_enum_cache_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<EnumCache>, EnumCache, HeapObject>(obj),
+            );
+        } else if heap_object::is_transition_array(obj) {
+            Self::extract_transition_array_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<TransitionArray>, TransitionArray, HeapObject>(obj),
+            );
+        } else if is_weak_fixed_array_heap_object(obj) {
+            Self::extract_weak_array_references_weak_fixed_array(
+                this,
+                WeakFixedArray::offset_of_data_start_weak_fixed_array(),
+                entry,
+                cast::<TaggedHeapObject, Tagged<WeakFixedArray>, WeakFixedArray, HeapObject>(obj),
+            );
+        } else if is_weak_array_list_heap_object(obj) {
+            Self::extract_weak_array_references_weak_array_list(
+                this,
+                WeakArrayList::HEADER_SIZE as i32,
+                entry,
+                cast::<TaggedHeapObject, Tagged<WeakArrayList>, WeakArrayList, HeapObject>(obj),
+            );
+        } else if is_context_heap_object(obj) {
+            Self::extract_context_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<Context>, Context, HeapObject>(obj),
+            );
+        } else if is_ephemeron_hash_table(obj) {
+            Self::extract_ephemeron_hash_table_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<EphemeronHashTable>, EphemeronHashTable, HeapObject>(obj),
+            );
+        } else if is_fixed_array_heap_object(obj) {
+            Self::extract_fixed_array_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(obj),
+            );
+        } else if is_weak_cell(obj) {
+            Self::extract_weak_cell_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<WeakCell>, WeakCell, HeapObject>(obj),
+            );
+        } else if is_heap_number_heap_object(obj) {
+            Self::extract_number_reference(this, entry, TaggedObject::from_tagged_impl(obj.base));
+        } else if is::<
+            TaggedHeapObject,
+            CastTraitsImpl<BytecodeArray>,
+            HeapObject,
+            CastTraitsBytecodeArray,
+            (),
+            false,
+            (),
+            CastTraitsBytecodeArray,
+            (),
+            false,
+            (),
+            (),
+            (),
+            (),
+        >(obj)
+        {
+            Self::extract_bytecode_array_references(
+                this,
+                entry,
+                trusted_cast::<TaggedHeapObject, Tagged<BytecodeArray>, BytecodeArray, HeapObject>(obj),
+            );
+        } else if is_scope_info_heap_object(obj) {
+            Self::extract_scope_info_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<ScopeInfo>, ScopeInfo, HeapObject>(obj),
+            );
+        } else if is_cpp_heap_external_object_heap_object(obj) {
+            Self::extract_cpp_heap_external_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<CppHeapExternalObject>, CppHeapExternalObject, HeapObject>(obj),
+            );
+        } else if is_cpp_gc_managed_base_heap_object(obj) {
+            Self::extract_cpp_gc_managed_base_references(
+                this,
+                entry,
+                cast::<TaggedHeapObject, Tagged<CppGCManagedBase>, CppGCManagedBase, HeapObject>(obj),
+            );
+        } else if is_wasm_struct_heap_object(obj) {
+            Self::extract_wasm_struct_references(
+                this,
+                cast::<TaggedHeapObject, Tagged<WasmStruct>, WasmStruct, HeapObject>(obj),
+                entry,
+            );
+        } else if is_wasm_array_heap_object(obj) {
+            Self::extract_wasm_array_references(
+                this,
+                cast::<TaggedHeapObject, Tagged<WasmArray>, WasmArray, HeapObject>(obj),
+                entry,
+            );
+        } else if is::<
+            TaggedHeapObject,
+            CastTraitsImpl<WasmTrustedInstanceData>,
+            HeapObject,
+            CastTraitsWasmTrustedInstanceData,
+            (),
+            false,
+            (),
+            CastTraitsWasmTrustedInstanceData,
+            (),
+            false,
+            (),
+            (),
+            (),
+            (),
+        >(obj)
+        {
+            Self::extract_wasm_trusted_instance_data_references(
+                this,
+                trusted_cast::<TaggedHeapObject, Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData, HeapObject>(
                     obj,
-                    SourceLocation::CurrentIfDebug(),
                 ),
-            );
-        } else if IsWasmCustomMap_Tagged_HeapObject(obj) {
-            // Must check this before {IsMap} below due to instance type ranges.
-            Self::ExtractWasmCustomMapReferences(
-                this,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WasmCustomMap>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                entry,
-            );
-        } else if IsMap_Tagged_HeapObject(obj) {
-            Self::ExtractMapReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(obj, SourceLocation::CurrentIfDebug()),
-            );
-        } else if IsSharedFunctionInfo_Tagged_HeapObject(obj) {
-            Self::ExtractSharedFunctionInfoReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsScript_Tagged_HeapObject(obj) {
-            Self::ExtractScriptReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsAccessorInfo_Tagged_HeapObject(obj) {
-            Self::ExtractAccessorInfoReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<AccessorInfo>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsAccessorPair_Tagged_HeapObject(obj) {
-            Self::ExtractAccessorPairReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<AccessorPair>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if Is_Code_HeapObject(obj) {
-            Self::ExtractCodeReferences(
-                this,
-                entry,
-                TrustedCast_Tagged_HeapObject::<Code>(obj, SourceLocation::CurrentIfDebug()),
-            );
-        } else if Is_InstructionStream_HeapObject(obj) {
-            Self::ExtractInstructionStreamReferences(
-                this,
-                entry,
-                TrustedCast_Tagged_HeapObject::<InstructionStream>(obj, SourceLocation::CurrentIfDebug()),
-            );
-        } else if IsCell_Tagged_HeapObject(obj) {
-            Self::ExtractCellReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Cell>(obj, SourceLocation::CurrentIfDebug()),
-            );
-        } else if IsFeedbackCell_Tagged_HeapObject(obj) {
-            Self::ExtractFeedbackCellReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FeedbackCell>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsPropertyCell_Tagged_HeapObject(obj) {
-            Self::ExtractPropertyCellReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<PropertyCell>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsPrototypeInfo_Tagged_HeapObject(obj) {
-            Self::ExtractPrototypeInfoReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<PrototypeInfo>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsAllocationSite_Tagged_HeapObject(obj) {
-            Self::ExtractAllocationSiteReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<AllocationSite>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsArrayBoilerplateDescription_Tagged_HeapObject(obj) {
-            Self::ExtractArrayBoilerplateDescriptionReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ArrayBoilerplateDescription>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsRegExpBoilerplateDescription_Tagged_HeapObject(obj) {
-            Self::ExtractRegExpBoilerplateDescriptionReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<RegExpBoilerplateDescription>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsFeedbackVector_Tagged_HeapObject(obj) {
-            Self::ExtractFeedbackVectorReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FeedbackVector>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsDescriptorArray_Tagged_HeapObject(obj) {
-            Self::ExtractDescriptorArrayReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<DescriptorArray>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsEnumCache(obj) {
-            Self::ExtractEnumCacheReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<EnumCache>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsTransitionArray(obj) {
-            Self::ExtractTransitionArrayReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<TransitionArray>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsWeakFixedArray_Tagged_HeapObject(obj) {
-            Self::ExtractWeakArrayReferences_WeakFixedArray(
-                this,
-                WeakFixedArray::OffsetOfDataStart_WeakFixedArray(),
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WeakFixedArray>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsWeakArrayList_Tagged_HeapObject(obj) {
-            Self::ExtractWeakArrayReferences_WeakArrayList(
-                this,
-                WeakArrayList::kHeaderSize as i32,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WeakArrayList>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsContext_Tagged_HeapObject(obj) {
-            Self::ExtractContextReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Context>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsEphemeronHashTable(obj) {
-            Self::ExtractEphemeronHashTableReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<EphemeronHashTable>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsFixedArray_Tagged_HeapObject(obj) {
-            Self::ExtractFixedArrayReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FixedArray>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsWeakCell(obj) {
-            Self::ExtractWeakCellReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WeakCell>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsHeapNumber_Tagged_HeapObject(obj) {
-            Self::ExtractNumberReference(this, entry, Tagged_Object::new_TaggedImpl_1_usize(obj.base));
-        } else if Is_BytecodeArray_HeapObject(obj) {
-            Self::ExtractBytecodeArrayReferences(
-                this,
-                entry,
-                TrustedCast_Tagged_HeapObject::<BytecodeArray>(obj, SourceLocation::CurrentIfDebug()),
-            );
-        } else if IsScopeInfo_Tagged_HeapObject(obj) {
-            Self::ExtractScopeInfoReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ScopeInfo>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsCppHeapExternalObject_Tagged_HeapObject(obj) {
-            Self::ExtractCppHeapExternalReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CppHeapExternalObject>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsCppGCManagedBase_Tagged_HeapObject(obj) {
-            Self::ExtractCppGCManagedBaseReferences(
-                this,
-                entry,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CppGCManagedBase>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-        } else if IsWasmStruct_Tagged_HeapObject(obj) {
-            Self::ExtractWasmStructReferences(
-                this,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WasmStruct>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                entry,
-            );
-        } else if IsWasmArray_Tagged_HeapObject(obj) {
-            Self::ExtractWasmArrayReferences(
-                this,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WasmArray>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                entry,
-            );
-        } else if Is_2fe1(obj) {
-            Self::ExtractWasmTrustedInstanceDataReferences(
-                this,
-                TrustedCast_Tagged_HeapObject::<WasmTrustedInstanceData>(obj, SourceLocation::CurrentIfDebug()),
                 entry,
             );
         }
     }
 
-    pub unsafe fn ExtractJSGlobalProxyReferences(
+    pub unsafe fn extract_js_global_proxy_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        proxy: internal_Tagged_c3d49<JSGlobalProxy>,
+        proxy: Tagged<JSGlobalProxy>,
     ) {
-        let mut maybe_context = JSReceiver::GetCreationContext(proxy.op_arrow() as *const JSReceiver);
-        if !maybe_context.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        let mut maybe_context = JSReceiver::get_creation_context(proxy.arrow() as *const JSReceiver);
+        if !maybe_context.base.base.base.base.base.has_value() {
             return;
         }
-        let native_context =
-            *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_f7c19(&raw mut maybe_context);
-        Self::SetShortcutReference(
+        let native_context = *optional::<Tagged<NativeContext>>::value_mut(&raw mut maybe_context);
+        Self::set_shortcut_reference(
             this,
             entry,
             c"native_context".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(native_context.base.base),
+            TaggedObject::from_tagged_impl(native_context.base.base),
         );
-        Self::SetShortcutReference(
+        Self::set_shortcut_reference(
             this,
             entry,
             c"global_object".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(NativeContext::global_object(native_context.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(NativeContext::global_object(native_context.arrow()).base.base),
         );
     }
 
-    pub unsafe fn ExtractJSObjectReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        js_obj: internal_Tagged_c3d49<JSObject>,
-    ) {
+    pub unsafe fn extract_js_object_references(this: *mut Self, entry: *mut HeapEntry, js_obj: Tagged<JSObject>) {
         let obj = js_obj.base;
-        Self::ExtractPropertyReferences(this, js_obj, entry);
-        Self::ExtractElementReferences(this, js_obj, entry);
-        Self::ExtractInternalReferences(this, js_obj, entry);
-        let isolate = Isolate::FromHeap((*this).heap_);
-        rt::local!(iter, PrototypeIterator);
-        PrototypeIterator::ctor(
-            iter,
-            isolate,
-            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(js_obj),
-            kStartAtPrototype,
-            PrototypeIterator::END_AT_NULL,
+        Self::extract_property_references(this, js_obj, entry);
+        Self::extract_element_references(this, js_obj, entry);
+        Self::extract_internal_references(this, js_obj, entry);
+        let isolate = Isolate::from_heap((*this).heap);
+        rt::local!(
+            iter = PrototypeIterator::construct_tagged(
+                isolate,
+                <Tagged<JSReceiver>>::from_tagged::<JSObject>(js_obj),
+                WhereToStart::StartAtPrototype,
+                WhereToEnd::END_AT_NULL
+            )
         );
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        Self::SetPropertyReference(
+        let roots = ReadOnlyRoots::from_isolate(isolate);
+        Self::set_property_reference(
             this,
             entry,
-            <internal_Tagged_c3d49<Name>>::internal_new_T_768_ad19d::<InternalizedString>(roots.proto_string()),
-            Tagged_Object::new_TaggedImpl_1_usize(PrototypeIterator::GetCurrent_JSPrototype(iter).base.base),
+            <Tagged<Name>>::from_tagged_internalized_string(roots.proto_string()),
+            TaggedObject::from_tagged_impl(
+                PrototypeIterator::get_current::<TaggedJSPrototype, Union<JSReceiver, Null>>(iter).base.base,
+            ),
             std::ptr::null::<i8>(),
             -1,
         );
-        if IsJSBoundFunction_Tagged_HeapObject(obj) {
-            let js_fun = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSBoundFunction>(
-                obj,
-                SourceLocation::CurrentIfDebug(),
-            );
-            Self::TagObject(
+        if is_js_bound_function_heap_object(obj) {
+            let js_fun = cast::<TaggedHeapObject, Tagged<JSBoundFunction>, JSBoundFunction, HeapObject>(obj);
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(JSBoundFunction::bound_arguments(js_fun.op_arrow()).base.base),
+                TaggedObject::from_tagged_impl(JSBoundFunction::bound_arguments(js_fun.arrow()).base.base),
                 c"(bound arguments)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"bindings".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(JSBoundFunction::bound_arguments(js_fun.op_arrow()).base.base),
-                offset_of!(JSBoundFunction, bound_arguments_) as i32,
+                TaggedObject::from_tagged_impl(JSBoundFunction::bound_arguments(js_fun.arrow()).base.base),
+                offset_of!(JSBoundFunction, bound_arguments) as i32,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"bound_this".as_ptr(),
-                JSBoundFunction::bound_this(js_fun.op_arrow()).base,
-                offset_of!(JSBoundFunction, bound_this_) as i32,
+                JSBoundFunction::bound_this(js_fun.arrow()).base,
+                offset_of!(JSBoundFunction, bound_this) as i32,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"bound_function".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    JSBoundFunction::bound_target_function(js_fun.op_arrow()).base.base,
-                ),
-                offset_of!(JSBoundFunction, bound_target_function_) as i32,
+                TaggedObject::from_tagged_impl(JSBoundFunction::bound_target_function(js_fun.arrow()).base.base),
+                offset_of!(JSBoundFunction, bound_target_function) as i32,
             );
-            let bindings = JSBoundFunction::bound_arguments(js_fun.op_arrow());
-            let bindings_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                bindings.op_arrow() as *const FixedArrayBase,
+            let bindings = JSBoundFunction::bound_arguments(js_fun.arrow());
+            let bindings_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                bindings.arrow() as *const FixedArrayBase,
             ));
             for i in 0..bindings_len {
                 let reference_name =
-                    StringsStorage::GetFormatted((*this).names_, c"bound_argument_%d".as_ptr(), rt::va!(i));
-                Self::SetShortcutReference(
+                    StringsStorage::get_formatted((*this).names, c"bound_argument_%d".as_ptr(), rt::va!(i));
+                Self::set_shortcut_reference(
                     this,
                     entry,
                     reference_name,
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        bindings.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        bindings.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                 );
             }
-        } else if IsJSFunction_Tagged_HeapObject(obj) {
-            let js_fun = internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSFunction>(
-                js_obj,
-                SourceLocation::CurrentIfDebug(),
-            );
-            if JSFunction::has_prototype_slot(js_fun.op_arrow()) {
-                let proto_or_map = JSFunction::prototype_or_initial_map(js_fun.op_arrow(), kAcquireLoad).base;
-                if IsJSReceiver_Tagged_HeapObject(proto_or_map) {
+        } else if is_js_function_heap_object(obj) {
+            let js_fun = cast::<Tagged<JSObject>, Tagged<JSFunction>, JSFunction, JSObject>(js_obj);
+            if JSFunction::has_prototype_slot(js_fun.arrow()) {
+                let proto_or_map = JSFunction::prototype_or_initial_map(js_fun.arrow(), ACQUIRE_LOAD).base;
+                if is_js_receiver_heap_object(proto_or_map) {
                     // The field contains the "prototype" property value.
-                    Self::SetPropertyReference(
+                    Self::set_property_reference(
                         this,
                         entry,
-                        <internal_Tagged_c3d49<Name>>::internal_new_T_768_ad19d::<InternalizedString>(
-                            roots.prototype_string(),
-                        ),
-                        JSFunction::prototype(js_fun.op_arrow()).base,
+                        <Tagged<Name>>::from_tagged_internalized_string(roots.prototype_string()),
+                        JSFunction::prototype(js_fun.arrow()).base,
                         std::ptr::null::<i8>(),
-                        offset_of!(JSFunctionWithPrototype, prototype_or_initial_map_) as i32,
+                        offset_of!(JSFunctionWithPrototype, prototype_or_initial_map) as i32,
                     );
-                } else if !IsTheHole_Tagged_HeapObject(proto_or_map) {
+                } else if !is_the_hole_tagged(proto_or_map) {
                     // The function's "prototype" property value is stored indirectly
                     // (either in initial map or in Tuple2).
-                    Self::SetPropertyReference(
+                    Self::set_property_reference(
                         this,
                         entry,
-                        <internal_Tagged_c3d49<Name>>::internal_new_T_768_ad19d::<InternalizedString>(
-                            roots.prototype_string(),
-                        ),
-                        JSFunction::prototype(js_fun.op_arrow()).base,
+                        <Tagged<Name>>::from_tagged_internalized_string(roots.prototype_string()),
+                        JSFunction::prototype(js_fun.arrow()).base,
                         std::ptr::null::<i8>(),
                         -1,
                     );
-                    if IsTuple2_Tagged_HeapObject(proto_or_map) {
-                        let tuple = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Tuple2>(
-                            proto_or_map,
-                            SourceLocation::CurrentIfDebug(),
-                        );
-                        Self::TagObject(
+                    if is_tuple2_heap_object(proto_or_map) {
+                        let tuple = cast::<TaggedHeapObject, Tagged<Tuple2>, Tuple2, HeapObject>(proto_or_map);
+                        Self::tag_object(
                             this,
-                            Tagged_Object::new_TaggedImpl_1_usize(tuple.base.base),
+                            TaggedObject::from_tagged_impl(tuple.base.base),
                             c"(non-instance prototype tuple)".as_ptr(),
-                            __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                            optional::<HeapEntryType>::new_heap_entry_type(),
                             false,
                         );
-                        Self::SetInternalReference_i8_ptr(
+                        Self::set_internal_reference(
                             this,
                             entry,
                             c"non_instance_prototype_tuple".as_ptr(),
-                            Tagged_Object::new_TaggedImpl_1_usize(tuple.base.base),
-                            offset_of!(JSFunctionWithPrototype, prototype_or_initial_map_) as i32,
+                            TaggedObject::from_tagged_impl(tuple.base.base),
+                            offset_of!(JSFunctionWithPrototype, prototype_or_initial_map) as i32,
                         );
                     } else {
-                        Self::SetInternalReference_i8_ptr(
+                        Self::set_internal_reference(
                             this,
                             entry,
                             c"initial_map".as_ptr(),
-                            Tagged_Object::new_TaggedImpl_1_usize(proto_or_map.base),
-                            offset_of!(JSFunctionWithPrototype, prototype_or_initial_map_) as i32,
+                            TaggedObject::from_tagged_impl(proto_or_map.base),
+                            offset_of!(JSFunctionWithPrototype, prototype_or_initial_map) as i32,
                         );
                     }
                 }
             }
-            let shared_info = JSFunction::shared(js_fun.op_arrow());
-            Self::TagObject(
+            let shared_info = JSFunction::shared(js_fun.arrow());
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(JSFunction::raw_feedback_cell(js_fun.op_arrow()).base.base),
+                TaggedObject::from_tagged_impl(JSFunction::raw_feedback_cell(js_fun.arrow()).base.base),
                 c"(function feedback cell)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"feedback_cell".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(JSFunction::raw_feedback_cell(js_fun.op_arrow()).base.base),
-                offset_of!(JSFunction, feedback_cell_) as i32,
+                TaggedObject::from_tagged_impl(JSFunction::raw_feedback_cell(js_fun.arrow()).base.base),
+                offset_of!(JSFunction, feedback_cell) as i32,
             );
-            Self::TagObject(
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(shared_info.base.base),
+                TaggedObject::from_tagged_impl(shared_info.base.base),
                 c"(shared function info)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"shared".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(shared_info.base.base),
-                offset_of!(JSFunction, shared_function_info_) as i32,
+                TaggedObject::from_tagged_impl(shared_info.base.base),
+                offset_of!(JSFunction, shared_function_info) as i32,
             );
-            Self::TagObject(
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(JSFunction::context(js_fun.op_arrow()).base.base),
+                TaggedObject::from_tagged_impl(JSFunction::context(js_fun.arrow()).base.base),
                 c"(context)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"context".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(JSFunction::context(js_fun.op_arrow()).base.base),
-                offset_of!(JSFunction, context_) as i32,
+                TaggedObject::from_tagged_impl(JSFunction::context(js_fun.arrow()).base.base),
+                offset_of!(JSFunction, context) as i32,
             );
-            let handle = JSFunction::dispatch_handle(js_fun.op_arrow());
-            if !base_op_eq_T_T_53011::<JSDispatchHandleAliasTag>(handle, kNullJSDispatchHandle) {
-                Self::SetInternalReference_i8_ptr(
+            let handle = JSFunction::dispatch_handle(js_fun.arrow());
+            if !strong_alias::eq_2::<JSDispatchHandleAliasTag>(handle, NULL_JS_DISPATCH_HANDLE) {
+                Self::set_internal_reference(
                     this,
                     entry,
                     c"code".as_ptr(),
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        JSFunction::code(js_fun.op_arrow(), IsolateForSandbox::new_Isolate(isolate)).base.base,
+                    TaggedObject::from_tagged_impl(
+                        JSFunction::code(js_fun.arrow(), IsolateForSandbox::new::<Isolate>(isolate)).base.base,
                     ),
-                    offset_of!(JSFunction, dispatch_handle_) as i32,
+                    offset_of!(JSFunction, dispatch_handle) as i32,
                 );
             } else {
-                Self::MarkVisitedField(this, offset_of!(JSFunction, dispatch_handle_) as i32);
+                Self::mark_visited_field(this, offset_of!(JSFunction, dispatch_handle) as i32);
             }
-        } else if IsJSGlobalObject_Tagged_HeapObject(obj) {
-            let global_obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSGlobalObject>(
-                obj,
-                SourceLocation::CurrentIfDebug(),
-            );
-            Self::SetInternalReference_i8_ptr(
+        } else if is_js_global_object_heap_object(obj) {
+            let global_obj = cast::<TaggedHeapObject, Tagged<JSGlobalObject>, JSGlobalObject, HeapObject>(obj);
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"global_proxy".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(JSGlobalObject::raw_global_proxy(global_obj.op_arrow()).base),
-                offset_of!(JSGlobalObject, global_proxy_) as i32,
+                TaggedObject::from_tagged_impl(JSGlobalObject::raw_global_proxy(global_obj.arrow()).base),
+                offset_of!(JSGlobalObject, global_proxy) as i32,
             );
-        } else if IsJSArrayBufferView_Tagged_HeapObject(obj) {
-            let view = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSArrayBufferView>(
-                obj,
-                SourceLocation::CurrentIfDebug(),
-            );
-            Self::SetInternalReference_i8_ptr(
+        } else if is_js_array_buffer_view_heap_object(obj) {
+            let view = cast::<TaggedHeapObject, Tagged<JSArrayBufferView>, JSArrayBufferView, HeapObject>(obj);
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"buffer".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(JSArrayBufferView::buffer(view.op_arrow()).base.base),
-                offset_of!(JSArrayBufferView, buffer_) as i32,
+                TaggedObject::from_tagged_impl(JSArrayBufferView::buffer(view.arrow()).base.base),
+                offset_of!(JSArrayBufferView, buffer) as i32,
             );
         }
-        Self::TagObject(
+        Self::tag_object(
             this,
-            JSReceiver::raw_properties_or_hash(js_obj.op_arrow() as *const JSReceiver).base,
+            JSReceiver::raw_properties_or_hash(js_obj.arrow() as *const JSReceiver).base,
             c"(object properties)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+            optional::<HeapEntryType>::new_heap_entry_type(),
             false,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"properties".as_ptr(),
-            JSReceiver::raw_properties_or_hash(js_obj.op_arrow() as *const JSReceiver).base,
-            offset_of!(JSObject, base.properties_or_hash_) as i32,
+            JSReceiver::raw_properties_or_hash(js_obj.arrow() as *const JSReceiver).base,
+            offset_of!(JSObject, base.properties_or_hash) as i32,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(JSObject::elements(js_obj.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(JSObject::elements(js_obj.arrow()).base.base),
             c"(object elements)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+            optional::<HeapEntryType>::new_heap_entry_type(),
             false,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"elements".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(JSObject::elements(js_obj.op_arrow()).base.base),
-            offset_of!(JSObject, elements_) as i32,
+            TaggedObject::from_tagged_impl(JSObject::elements(js_obj.arrow()).base.base),
+            offset_of!(JSObject, elements) as i32,
         );
     }
 }
@@ -3809,90 +4385,73 @@ impl V8HeapExplorer {
 #[derive(Clone, Copy)]
 pub struct ExternalDataEntryAllocator {
     pub base: HeapEntriesAllocator,
-    pub size_: usize,
-    pub explorer_: *mut V8HeapExplorer,
-    pub name_: *const i8,
+    pub size: usize,
+    pub explorer: *mut V8HeapExplorer,
+    pub name: *const i8,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExternalDataEntryAllocator_vtable {
-    pub destroy: unsafe fn(*mut ExternalDataEntryAllocator),
-    pub delete: unsafe fn(*mut ExternalDataEntryAllocator),
-    pub AllocateEntry: unsafe fn(*mut ExternalDataEntryAllocator, *mut rt::c_void) -> *mut HeapEntry,
-    pub AllocateEntry_2: unsafe fn(*mut ExternalDataEntryAllocator, usize) -> *mut HeapEntry,
-}
-
-pub static ExternalDataEntryAllocator_VTABLE: rt::Const<(rt::VTable<ExternalDataEntryAllocator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ExternalDataEntryAllocator_vtable {
-            destroy: ExternalDataEntryAllocator::dtor,
-            delete: |p0| unsafe {
-                ExternalDataEntryAllocator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            AllocateEntry: ExternalDataEntryAllocator::AllocateEntry,
-            AllocateEntry_2: |p0, p1| unsafe {
-                ExternalDataEntryAllocator::AllocateEntry_Tagged_Smi(p0, rt::same_bytes(p1))
-            },
-        },
-    },));
 
 impl ExternalDataEntryAllocator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapEntriesAllocator::dtor(this as *mut HeapEntriesAllocator); }
+    pub unsafe fn destroy(this: *mut Self) { HeapEntriesAllocator::destroy(this as *mut HeapEntriesAllocator); }
 
     #[inline]
     pub unsafe fn new(size: usize, explorer: *mut V8HeapExplorer, name: *const i8) -> Self {
-        let mut this = Self { base: HeapEntriesAllocator::new(), size_: size, explorer_: explorer, name_: name };
-        this.base.vptr = &raw const ExternalDataEntryAllocator_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: HeapEntriesAllocator::new(), size, explorer, name };
+        this.base.vptr = &raw const EXTERNAL_DATA_ENTRY_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn AllocateEntry(this: *mut Self, ptr: *mut rt::c_void) -> *mut HeapEntry {
-        V8HeapExplorer::AddEntry_usize(
-            (*this).explorer_,
+    pub unsafe fn allocate_entry(this: *mut Self, ptr: *mut rt::c_void) -> *mut HeapEntry {
+        V8HeapExplorer::add_entry_usize(
+            (*this).explorer,
             ptr as usize,
-            HeapEntry::kNative,
-            (*this).name_,
-            (*this).size_,
+            HeapEntryType::Native,
+            (*this).name,
+            (*this).size,
         )
     }
 
     #[inline]
-    pub unsafe fn AllocateEntry_Tagged_Smi(this: *mut Self, smi: Tagged_Smi) -> *mut HeapEntry {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
+    pub unsafe fn allocate_entry_smi(this: *mut Self, smi: TaggedSmi) -> *mut HeapEntry { unreachable!() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExternalStringRecorder_vtable {
-    pub RecordSharedMemoryUsage: unsafe fn(*mut ExternalStringRecorder, *const rt::c_void, usize),
+pub struct ExternalDataEntryAllocatorVtable {
+    pub destroy: unsafe fn(*mut ExternalDataEntryAllocator),
+    pub delete: unsafe fn(*mut ExternalDataEntryAllocator),
+    pub allocate_entry: unsafe fn(*mut ExternalDataEntryAllocator, *mut rt::c_void) -> *mut HeapEntry,
+    pub allocate_entry_2: unsafe fn(*mut ExternalDataEntryAllocator, usize) -> *mut HeapEntry,
 }
+
+pub static EXTERNAL_DATA_ENTRY_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ExternalDataEntryAllocatorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ExternalDataEntryAllocatorVtable {
+            destroy: ExternalDataEntryAllocator::destroy,
+            delete: |p0| unsafe {
+                ExternalDataEntryAllocator::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            allocate_entry: ExternalDataEntryAllocator::allocate_entry,
+            allocate_entry_2: |p0, p1| unsafe {
+                ExternalDataEntryAllocator::allocate_entry_smi(p0, rt::same_bytes(p1))
+            },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalStringRecorder {
-    pub base: String__ExternalStringResourceBase_SharedMemoryUsageRecorder,
-    pub entry_: *mut HeapEntry,
-    pub explorer_: *mut V8HeapExplorer,
-    pub generator_: *mut HeapSnapshotGenerator,
-    pub names_: *mut StringsStorage,
-    pub next_index_: i32,
+    pub base: SharedMemoryUsageRecorder,
+    pub entry: *mut HeapEntry,
+    pub explorer: *mut V8HeapExplorer,
+    pub generator: *mut HeapSnapshotGenerator,
+    pub names: *mut StringsStorage,
+    pub next_index: i32,
 }
-
-pub static ExternalStringRecorder_VTABLE: rt::Const<(rt::VTable<ExternalStringRecorder_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ExternalStringRecorder_vtable {
-            RecordSharedMemoryUsage: ExternalStringRecorder::RecordSharedMemoryUsage,
-        },
-    },));
 
 impl ExternalStringRecorder {
     #[inline]
@@ -3902,263 +4461,246 @@ impl ExternalStringRecorder {
         generator: *mut HeapSnapshotGenerator,
         names: *mut StringsStorage,
     ) -> Self {
-        let mut this = Self {
-            base: String__ExternalStringResourceBase_SharedMemoryUsageRecorder::new(),
-            entry_: entry,
-            explorer_: explorer,
-            generator_: generator,
-            names_: names,
-            next_index_: 1,
-        };
-        this.base.vptr = &raw const ExternalStringRecorder_VTABLE.0.0.slots as *const rt::Table;
+        let mut this =
+            Self { base: SharedMemoryUsageRecorder::new(), entry, explorer, generator, names, next_index: 1 };
+        this.base.vptr = &raw const EXTERNAL_STRING_RECORDER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn RecordSharedMemoryUsage(this: *mut Self, location: *const rt::c_void, size: usize) {
+    pub unsafe fn record_shared_memory_usage(this: *mut Self, location: *const rt::c_void, size: usize) {
         let mut allocator =
-            ExternalDataEntryAllocator::new(size, (*this).explorer_, c"system / ExternalStringData".as_ptr());
-        let data_entry = HeapSnapshotGenerator::FindOrAddEntry(
-            (*this).generator_,
+            ExternalDataEntryAllocator::new(size, (*this).explorer, c"system / ExternalStringData".as_ptr());
+        let data_entry = HeapSnapshotGenerator::find_or_add_entry(
+            (*this).generator,
             location as *mut rt::c_void,
             &raw mut allocator as *mut HeapEntriesAllocator,
         );
-        let name = StringsStorage::GetFormatted(
-            (*this).names_,
+        let name = StringsStorage::get_formatted(
+            (*this).names,
             c"%d / backing_store".as_ptr(),
             rt::va!({
-                let v_1 = (*this).next_index_;
-                (*this).next_index_ = v_1.wrapping_add(1);
-                v_1
+                let v = (*this).next_index;
+                (*this).next_index = v.wrapping_add(1);
+                v
             }),
         );
-        HeapEntry::SetNamedReference(
-            (*this).entry_,
-            HeapGraphEdge::kInternal,
+        HeapEntry::set_named_reference(
+            (*this).entry,
+            HeapGraphEdgeType::Internal,
             name,
             data_entry,
-            (*this).generator_,
-            HeapEntry::kOffHeapPointer,
+            (*this).generator,
+            ReferenceVerification::OffHeapPointer,
         );
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExternalStringRecorderVtable {
+    pub record_shared_memory_usage: unsafe fn(*mut ExternalStringRecorder, *const rt::c_void, usize),
+}
+
+pub static EXTERNAL_STRING_RECORDER_VTABLE: rt::Const<(rt::VTable<ExternalStringRecorderVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ExternalStringRecorderVtable {
+            record_shared_memory_usage: ExternalStringRecorder::record_shared_memory_usage,
+        },
+    },));
+
 impl V8HeapExplorer {
-    pub unsafe fn ExtractStringReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        string: internal_Tagged_c3d49<String_>,
-    ) {
-        Self::AddIntEdge(
+    pub unsafe fn extract_string_references(this: *mut Self, entry: *mut HeapEntry, string: Tagged<String>) {
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"length".as_ptr(),
-            String_::length(string.op_arrow()) as i32,
+            String::length(string.arrow()) as i32,
         );
-        if StringsStorage::NeedsTruncation((*this).names_, String_::length(string.op_arrow()))
-            && !Self::IsScriptSource(this, string)
+        if StringsStorage::needs_truncation((*this).names, String::length(string.arrow()))
+            && !Self::is_script_source(this, string)
         {
-            Self::AddBoolEdge(this, entry, HeapGraphEdge::kInternal, c"truncated".as_ptr(), true);
-            Self::AddIntEdge(
+            Self::add_bool_edge(this, entry, HeapGraphEdgeType::Internal, c"truncated".as_ptr(), true);
+            Self::add_int_edge(
                 this,
                 entry,
-                HeapGraphEdge::kInternal,
+                HeapGraphEdgeType::Internal,
                 c"hash".as_ptr(),
-                Name::EnsureHash(string.op_arrow() as *mut Name) as i32,
+                Name::ensure_hash(string.arrow() as *mut Name) as i32,
             );
         }
-        if !String_::IsOneByteRepresentation(string.op_arrow()) {
-            Self::AddBoolEdge(this, entry, HeapGraphEdge::kInternal, c"two_byte_representation".as_ptr(), true);
+        if !String::is_one_byte_representation(string.arrow()) {
+            Self::add_bool_edge(this, entry, HeapGraphEdgeType::Internal, c"two_byte_representation".as_ptr(), true);
         }
-        if IsConsString(string.base) {
-            let cs = internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
-                string,
-                SourceLocation::CurrentIfDebug(),
-            );
-            Self::SetInternalReference_i8_ptr(
+        if is_cons_string(string.base) {
+            let cs = cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(string);
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"first".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(ConsString::first(cs.op_arrow()).base.base),
-                offset_of!(ConsString, first_) as i32,
+                TaggedObject::from_tagged_impl(ConsString::first(cs.arrow()).base.base),
+                offset_of!(ConsString, first) as i32,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"second".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(ConsString::second(cs.op_arrow()).base.base),
-                offset_of!(ConsString, second_) as i32,
+                TaggedObject::from_tagged_impl(ConsString::second(cs.arrow()).base.base),
+                offset_of!(ConsString, second) as i32,
             );
-        } else if IsSlicedString_Tagged_HeapObject(string.base) {
-            let ss = internal_Cast_T_SourceLocation_520_d1ea1::<String_, SlicedString>(
-                string,
-                SourceLocation::CurrentIfDebug(),
-            );
-            Self::SetInternalReference_i8_ptr(
+        } else if is_sliced_string_heap_object(string.base) {
+            let ss = cast::<Tagged<String>, Tagged<SlicedString>, SlicedString, String>(string);
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"parent".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(SlicedString::parent(ss.op_arrow()).base.base),
-                offset_of!(SlicedString, parent_) as i32,
+                TaggedObject::from_tagged_impl(SlicedString::parent(ss.arrow()).base.base),
+                offset_of!(SlicedString, parent) as i32,
             );
-            Self::AddIntEdge(
+            Self::add_int_edge(
                 this,
                 entry,
-                HeapGraphEdge::kInternal,
+                HeapGraphEdgeType::Internal,
                 c"offset".as_ptr(),
-                SlicedString::offset(ss.op_arrow()),
+                SlicedString::offset(ss.arrow()),
             );
-        } else if IsThinString_Tagged_HeapObject(string.base) {
-            let ts = internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
-                string,
-                SourceLocation::CurrentIfDebug(),
-            );
-            Self::SetInternalReference_i8_ptr(
+        } else if is_thin_string_heap_object(string.base) {
+            let ts = cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(string);
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"actual".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(ThinString::actual(ts.op_arrow()).base.base),
-                offset_of!(ThinString, actual_) as i32,
+                TaggedObject::from_tagged_impl(ThinString::actual(ts.arrow()).base.base),
+                offset_of!(ThinString, actual) as i32,
             );
-        } else if IsExternalString_Tagged_HeapObject(string.base) {
-            let es = internal_Cast_T_SourceLocation_520_d1ea1::<String_, ExternalString>(
-                string,
-                SourceLocation::CurrentIfDebug(),
-            );
-            raw_hash_set_9600::insert_Tagged_ExternalString_0(
-                HeapSnapshotGenerator::GetCppHeapWrappers((*this).generator_) as *mut raw_hash_set_9600,
+        } else if is_external_string_heap_object(string.base) {
+            let es = cast::<Tagged<String>, Tagged<ExternalString>, ExternalString, String>(string);
+            RawHashSetJSObject::insert::<ExternalString>(
+                HeapSnapshotGenerator::get_cpp_heap_wrappers((*this).generator) as *mut RawHashSetJSObject,
                 &raw const es,
             );
-            let resource = GetExternalStringResource(es);
+            let resource = get_external_string_resource(es);
             if !resource.is_null() {
-                let mut recorder = ExternalStringRecorder::new(entry, this, (*this).generator_, (*this).names_);
-                ((**(resource as *const *const String__ExternalStringResourceBase_vtable)).EstimateSharedMemoryUsage)(
+                let mut recorder = ExternalStringRecorder::new(entry, this, (*this).generator, (*this).names);
+                ((**(resource as *const *const ExternalStringResourceBaseVtable)).estimate_shared_memory_usage)(
                     resource,
-                    &raw mut recorder as *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder,
+                    &raw mut recorder as *mut SharedMemoryUsageRecorder,
                 );
             }
         }
     }
 
-    pub unsafe fn ExtractSymbolReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        symbol: internal_Tagged_c3d49<Symbol>,
-    ) {
-        Self::SetInternalReference_i8_ptr(
+    pub unsafe fn extract_symbol_references(this: *mut Self, entry: *mut HeapEntry, symbol: Tagged<Symbol>) {
+        Self::set_internal_reference(
             this,
             entry,
             c"name".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(Symbol::description(symbol.op_arrow()).base.base),
-            offset_of!(Symbol, description_) as i32,
+            TaggedObject::from_tagged_impl(Symbol::description(symbol.arrow()).base.base),
+            offset_of!(Symbol, description) as i32,
         );
     }
 
-    pub unsafe fn ExtractJSCollectionReferences(
+    pub unsafe fn extract_js_collection_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        collection: internal_Tagged_c3d49<JSCollection>,
+        collection: Tagged<JSCollection>,
     ) {
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"table".as_ptr(),
-            JSCollection::table(collection.op_arrow()),
-            offset_of!(JSCollection, table_) as i32,
+            JSCollection::table(collection.arrow()),
+            offset_of!(JSCollection, table) as i32,
         );
     }
 
-    pub unsafe fn ExtractJSWeakCollectionReferences(
+    pub unsafe fn extract_js_weak_collection_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        obj: internal_Tagged_c3d49<JSWeakCollection>,
+        obj: Tagged<JSWeakCollection>,
     ) {
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"table".as_ptr(),
-            JSWeakCollection::table(obj.op_arrow()),
-            offset_of!(JSWeakCollection, table_) as i32,
+            JSWeakCollection::table(obj.arrow()),
+            offset_of!(JSWeakCollection, table) as i32,
         );
     }
 
-    pub unsafe fn ExtractEphemeronHashTableReferences(
+    pub unsafe fn extract_ephemeron_hash_table_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        table: internal_Tagged_c3d49<EphemeronHashTable>,
+        table: Tagged<EphemeronHashTable>,
     ) {
-        let mut range_1 = HashTableBase::IterateEntries(table.op_arrow() as *const HashTableBase);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let key_index =
-                HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_EntryToIndex_InternalIndex_1ad61::<
-                    { kEntrySize },
-                    { kElementsStartIndex },
-                >(i) + kEntryKeyIndex;
-            let value_index = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i);
-            let key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+        let mut range = HashTableBase::iterate_entries(table.arrow() as *const HashTableBase);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            let i = InternalIndex::deref(&raw mut begin);
+            let key_index = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::entry_to_index::<
+                { ENTRY_SIZE },
+                { ELEMENTS_START_INDEX },
+            >(i) + ENTRY_KEY_INDEX;
+            let value_index =
+                ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::entry_to_value_index(i);
+            let key = <TaggedArrayBase<FixedArray, Object>>::get(
+                table.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 key_index as u32,
             );
-            let value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            let value = <TaggedArrayBase<FixedArray, Object>>::get(
+                table.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 value_index as u32,
             );
             // This stops auto-generating edges for the key and value from the table.
             // All edges are create by CreateEphmeronEdges() below.
-            Self::MarkVisitedField(
-                this,
-                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(key_index),
-            );
-            Self::MarkVisitedField(
-                this,
-                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(value_index),
-            );
-            let key_entry = Self::GetEntry(this, key);
-            let value_entry = Self::GetEntry(this, value);
-            let table_entry = Self::GetEntry(this, Tagged_Object::new_TaggedImpl_1_usize(table.base.base));
-            if !key_entry.is_null() && !IsUndefined(key) {
+            Self::mark_visited_field(this, <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(key_index));
+            Self::mark_visited_field(this, <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(value_index));
+            let key_entry = Self::get_entry(this, key);
+            let value_entry = Self::get_entry(this, value);
+            let table_entry = Self::get_entry(this, TaggedObject::from_tagged_impl(table.base.base));
+            if !key_entry.is_null() && !is_undefined_object(key) {
                 if !value_entry.is_null() {
-                    HeapSnapshotGenerator::CreateEphemeronEdges(
-                        (*this).generator_,
+                    HeapSnapshotGenerator::create_ephemeron_edges(
+                        (*this).generator,
                         table_entry,
                         key_entry,
                         value_entry,
                     );
                 }
             }
-            InternalIndex::op_inc(&raw mut begin_1);
+            InternalIndex::inc(&raw mut begin);
         }
     }
 
-    pub unsafe fn ExtractJSDisposableStackReferences(
+    pub unsafe fn extract_js_disposable_stack_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        disposable_stack: internal_Tagged_c3d49<JSDisposableStackBase>,
+        disposable_stack: Tagged<JSDisposableStackBase>,
     ) {
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"stack".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(JSDisposableStackBase::stack(disposable_stack.op_arrow()).base.base),
-            offset_of!(JSDisposableStackBase, stack_) as i32,
+            TaggedObject::from_tagged_impl(JSDisposableStackBase::stack(disposable_stack.arrow()).base.base),
+            offset_of!(JSDisposableStackBase, stack) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"error".as_ptr(),
-            JSDisposableStackBase::error(disposable_stack.op_arrow()).base,
-            offset_of!(JSDisposableStackBase, error_) as i32,
+            JSDisposableStackBase::error(disposable_stack.arrow()).base,
+            offset_of!(JSDisposableStackBase, error) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"error_message".as_ptr(),
-            JSDisposableStackBase::error_message(disposable_stack.op_arrow()).base,
-            offset_of!(JSDisposableStackBase, error_message_) as i32,
+            JSDisposableStackBase::error_message(disposable_stack.arrow()).base,
+            offset_of!(JSDisposableStackBase, error_message) as i32,
         );
     }
 }
@@ -4171,2363 +4713,2325 @@ pub struct Struct {
 }
 
 /// These static arrays are used to prevent excessive code-size in
-/// ExtractContextReferences below, which would happen if we called
-/// SetInternalReference for every native context field in a macro.
-pub static native_context_names: rt::Const<[Struct; 299]> = rt::Const::new([
-    Struct { index: Context::GLOBAL_PROXY_INDEX as i32, name: c"global_proxy_object".as_ptr() },
-    Struct { index: Context::EMBEDDER_DATA_INDEX as i32, name: c"embedder_data".as_ptr() },
+/// extract_context_references below, which would happen if we called
+/// set_internal_reference for every native context field in a macro.
+pub static NATIVE_CONTEXT_NAMES: rt::Const<[Struct; 299]> = rt::Const::new([
+    Struct { index: ContextField::GLOBAL_PROXY_INDEX as i32, name: c"global_proxy_object".as_ptr() },
+    Struct { index: ContextField::EMBEDDER_DATA_INDEX as i32, name: c"embedder_data".as_ptr() },
     Struct {
-        index: Context::CONTINUATION_PRESERVED_EMBEDDER_DATA_INDEX as i32,
+        index: ContextField::CONTINUATION_PRESERVED_EMBEDDER_DATA_INDEX as i32,
         name: c"continuation_preserved_embedder_data".as_ptr(),
     },
-    Struct { index: Context::GENERATOR_NEXT_INTERNAL as i32, name: c"generator_next_internal".as_ptr() },
-    Struct { index: Context::ASYNC_MODULE_EVALUATE_INTERNAL as i32, name: c"async_module_evaluate_internal".as_ptr() },
-    Struct { index: Context::REFLECT_APPLY_INDEX as i32, name: c"reflect_apply".as_ptr() },
-    Struct { index: Context::REFLECT_CONSTRUCT_INDEX as i32, name: c"reflect_construct".as_ptr() },
-    Struct { index: Context::PERFORM_PROMISE_THEN_INDEX as i32, name: c"perform_promise_then".as_ptr() },
-    Struct { index: Context::PROMISE_THEN_INDEX as i32, name: c"promise_then".as_ptr() },
-    Struct { index: Context::PROMISE_RESOLVE_INDEX as i32, name: c"promise_resolve".as_ptr() },
-    Struct { index: Context::FUNCTION_PROTOTYPE_APPLY_INDEX as i32, name: c"function_prototype_apply".as_ptr() },
-    Struct { index: Context::UINT8_ARRAY_FUN_INDEX as i32, name: c"uint8_array_fun".as_ptr() },
-    Struct { index: Context::INT8_ARRAY_FUN_INDEX as i32, name: c"int8_array_fun".as_ptr() },
-    Struct { index: Context::UINT16_ARRAY_FUN_INDEX as i32, name: c"uint16_array_fun".as_ptr() },
-    Struct { index: Context::INT16_ARRAY_FUN_INDEX as i32, name: c"int16_array_fun".as_ptr() },
-    Struct { index: Context::UINT32_ARRAY_FUN_INDEX as i32, name: c"uint32_array_fun".as_ptr() },
-    Struct { index: Context::INT32_ARRAY_FUN_INDEX as i32, name: c"int32_array_fun".as_ptr() },
-    Struct { index: Context::BIGUINT64_ARRAY_FUN_INDEX as i32, name: c"biguint64_array_fun".as_ptr() },
-    Struct { index: Context::BIGINT64_ARRAY_FUN_INDEX as i32, name: c"bigint64_array_fun".as_ptr() },
-    Struct { index: Context::UINT8_CLAMPED_ARRAY_FUN_INDEX as i32, name: c"uint8_clamped_array_fun".as_ptr() },
-    Struct { index: Context::FLOAT32_ARRAY_FUN_INDEX as i32, name: c"float32_array_fun".as_ptr() },
-    Struct { index: Context::FLOAT64_ARRAY_FUN_INDEX as i32, name: c"float64_array_fun".as_ptr() },
-    Struct { index: Context::FLOAT16_ARRAY_FUN_INDEX as i32, name: c"float16_array_fun".as_ptr() },
-    Struct { index: Context::RAB_GSAB_UINT8_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_uint8_array_map".as_ptr() },
-    Struct { index: Context::RAB_GSAB_INT8_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_int8_array_map".as_ptr() },
-    Struct { index: Context::RAB_GSAB_UINT16_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_uint16_array_map".as_ptr() },
-    Struct { index: Context::RAB_GSAB_INT16_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_int16_array_map".as_ptr() },
-    Struct { index: Context::RAB_GSAB_UINT32_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_uint32_array_map".as_ptr() },
-    Struct { index: Context::RAB_GSAB_INT32_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_int32_array_map".as_ptr() },
+    Struct { index: ContextField::GENERATOR_NEXT_INTERNAL as i32, name: c"generator_next_internal".as_ptr() },
     Struct {
-        index: Context::RAB_GSAB_BIGUINT64_ARRAY_MAP_INDEX as i32,
+        index: ContextField::ASYNC_MODULE_EVALUATE_INTERNAL as i32,
+        name: c"async_module_evaluate_internal".as_ptr(),
+    },
+    Struct { index: ContextField::REFLECT_APPLY_INDEX as i32, name: c"reflect_apply".as_ptr() },
+    Struct { index: ContextField::REFLECT_CONSTRUCT_INDEX as i32, name: c"reflect_construct".as_ptr() },
+    Struct { index: ContextField::PERFORM_PROMISE_THEN_INDEX as i32, name: c"perform_promise_then".as_ptr() },
+    Struct { index: ContextField::PROMISE_THEN_INDEX as i32, name: c"promise_then".as_ptr() },
+    Struct { index: ContextField::PROMISE_RESOLVE_INDEX as i32, name: c"promise_resolve".as_ptr() },
+    Struct { index: ContextField::FUNCTION_PROTOTYPE_APPLY_INDEX as i32, name: c"function_prototype_apply".as_ptr() },
+    Struct { index: ContextField::UINT8_ARRAY_FUN_INDEX as i32, name: c"uint8_array_fun".as_ptr() },
+    Struct { index: ContextField::INT8_ARRAY_FUN_INDEX as i32, name: c"int8_array_fun".as_ptr() },
+    Struct { index: ContextField::UINT16_ARRAY_FUN_INDEX as i32, name: c"uint16_array_fun".as_ptr() },
+    Struct { index: ContextField::INT16_ARRAY_FUN_INDEX as i32, name: c"int16_array_fun".as_ptr() },
+    Struct { index: ContextField::UINT32_ARRAY_FUN_INDEX as i32, name: c"uint32_array_fun".as_ptr() },
+    Struct { index: ContextField::INT32_ARRAY_FUN_INDEX as i32, name: c"int32_array_fun".as_ptr() },
+    Struct { index: ContextField::BIGUINT64_ARRAY_FUN_INDEX as i32, name: c"biguint64_array_fun".as_ptr() },
+    Struct { index: ContextField::BIGINT64_ARRAY_FUN_INDEX as i32, name: c"bigint64_array_fun".as_ptr() },
+    Struct { index: ContextField::UINT8_CLAMPED_ARRAY_FUN_INDEX as i32, name: c"uint8_clamped_array_fun".as_ptr() },
+    Struct { index: ContextField::FLOAT32_ARRAY_FUN_INDEX as i32, name: c"float32_array_fun".as_ptr() },
+    Struct { index: ContextField::FLOAT64_ARRAY_FUN_INDEX as i32, name: c"float64_array_fun".as_ptr() },
+    Struct { index: ContextField::FLOAT16_ARRAY_FUN_INDEX as i32, name: c"float16_array_fun".as_ptr() },
+    Struct { index: ContextField::RAB_GSAB_UINT8_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_uint8_array_map".as_ptr() },
+    Struct { index: ContextField::RAB_GSAB_INT8_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_int8_array_map".as_ptr() },
+    Struct { index: ContextField::RAB_GSAB_UINT16_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_uint16_array_map".as_ptr() },
+    Struct { index: ContextField::RAB_GSAB_INT16_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_int16_array_map".as_ptr() },
+    Struct { index: ContextField::RAB_GSAB_UINT32_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_uint32_array_map".as_ptr() },
+    Struct { index: ContextField::RAB_GSAB_INT32_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_int32_array_map".as_ptr() },
+    Struct {
+        index: ContextField::RAB_GSAB_BIGUINT64_ARRAY_MAP_INDEX as i32,
         name: c"rab_gsab_biguint64_array_map".as_ptr(),
     },
-    Struct { index: Context::RAB_GSAB_BIGINT64_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_bigint64_array_map".as_ptr() },
     Struct {
-        index: Context::RAB_GSAB_UINT8_CLAMPED_ARRAY_MAP_INDEX as i32,
+        index: ContextField::RAB_GSAB_BIGINT64_ARRAY_MAP_INDEX as i32,
+        name: c"rab_gsab_bigint64_array_map".as_ptr(),
+    },
+    Struct {
+        index: ContextField::RAB_GSAB_UINT8_CLAMPED_ARRAY_MAP_INDEX as i32,
         name: c"rab_gsab_uint8_clamped_array_map".as_ptr(),
     },
-    Struct { index: Context::RAB_GSAB_FLOAT32_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_float32_array_map".as_ptr() },
-    Struct { index: Context::RAB_GSAB_FLOAT64_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_float64_array_map".as_ptr() },
-    Struct { index: Context::RAB_GSAB_FLOAT16_ARRAY_MAP_INDEX as i32, name: c"rab_gsab_float16_array_map".as_ptr() },
     Struct {
-        index: Context::ABSTRACT_MODULE_SOURCE_FUNCTION_INDEX as i32,
+        index: ContextField::RAB_GSAB_FLOAT32_ARRAY_MAP_INDEX as i32,
+        name: c"rab_gsab_float32_array_map".as_ptr(),
+    },
+    Struct {
+        index: ContextField::RAB_GSAB_FLOAT64_ARRAY_MAP_INDEX as i32,
+        name: c"rab_gsab_float64_array_map".as_ptr(),
+    },
+    Struct {
+        index: ContextField::RAB_GSAB_FLOAT16_ARRAY_MAP_INDEX as i32,
+        name: c"rab_gsab_float16_array_map".as_ptr(),
+    },
+    Struct {
+        index: ContextField::ABSTRACT_MODULE_SOURCE_FUNCTION_INDEX as i32,
         name: c"abstract_module_source_function".as_ptr(),
     },
     Struct {
-        index: Context::ABSTRACT_MODULE_SOURCE_PROTOTYPE_INDEX as i32,
+        index: ContextField::ABSTRACT_MODULE_SOURCE_PROTOTYPE_INDEX as i32,
         name: c"abstract_module_source_prototype".as_ptr(),
     },
     Struct {
-        index: Context::ACCESSOR_PROPERTY_DESCRIPTOR_MAP_INDEX as i32,
+        index: ContextField::ACCESSOR_PROPERTY_DESCRIPTOR_MAP_INDEX as i32,
         name: c"accessor_property_descriptor_map".as_ptr(),
     },
-    Struct { index: Context::ALLOW_CODE_GEN_FROM_STRINGS_INDEX as i32, name: c"allow_code_gen_from_strings".as_ptr() },
-    Struct { index: Context::ARRAY_BUFFER_FUN_INDEX as i32, name: c"array_buffer_fun".as_ptr() },
-    Struct { index: Context::ARRAY_BUFFER_MAP_INDEX as i32, name: c"array_buffer_map".as_ptr() },
-    Struct { index: Context::ARRAY_BUFFER_NOINIT_FUN_INDEX as i32, name: c"array_buffer_noinit_fun".as_ptr() },
-    Struct { index: Context::ARRAY_FUNCTION_INDEX as i32, name: c"array_function".as_ptr() },
-    Struct { index: Context::ARRAY_JOIN_STACK_INDEX as i32, name: c"array_join_stack".as_ptr() },
-    Struct { index: Context::ARRAY_FROM_ASYNC_INDEX as i32, name: c"from_async".as_ptr() },
     Struct {
-        index: Context::ASYNC_FROM_SYNC_ITERATOR_MAP_INDEX as i32,
+        index: ContextField::ALLOW_CODE_GEN_FROM_STRINGS_INDEX as i32,
+        name: c"allow_code_gen_from_strings".as_ptr(),
+    },
+    Struct { index: ContextField::ARRAY_BUFFER_FUN_INDEX as i32, name: c"array_buffer_fun".as_ptr() },
+    Struct { index: ContextField::ARRAY_BUFFER_MAP_INDEX as i32, name: c"array_buffer_map".as_ptr() },
+    Struct { index: ContextField::ARRAY_BUFFER_NOINIT_FUN_INDEX as i32, name: c"array_buffer_noinit_fun".as_ptr() },
+    Struct { index: ContextField::ARRAY_FUNCTION_INDEX as i32, name: c"array_function".as_ptr() },
+    Struct { index: ContextField::ARRAY_JOIN_STACK_INDEX as i32, name: c"array_join_stack".as_ptr() },
+    Struct { index: ContextField::ARRAY_FROM_ASYNC_INDEX as i32, name: c"from_async".as_ptr() },
+    Struct {
+        index: ContextField::ASYNC_FROM_SYNC_ITERATOR_MAP_INDEX as i32,
         name: c"async_from_sync_iterator_map".as_ptr(),
     },
-    Struct { index: Context::ASYNC_FUNCTION_FUNCTION_INDEX as i32, name: c"async_function_constructor".as_ptr() },
-    Struct { index: Context::ASYNC_FUNCTION_OBJECT_MAP_INDEX as i32, name: c"async_function_object_map".as_ptr() },
+    Struct { index: ContextField::ASYNC_FUNCTION_FUNCTION_INDEX as i32, name: c"async_function_constructor".as_ptr() },
+    Struct { index: ContextField::ASYNC_FUNCTION_OBJECT_MAP_INDEX as i32, name: c"async_function_object_map".as_ptr() },
     Struct {
-        index: Context::ASYNC_GENERATOR_FUNCTION_FUNCTION_INDEX as i32,
+        index: ContextField::ASYNC_GENERATOR_FUNCTION_FUNCTION_INDEX as i32,
         name: c"async_generator_function_function".as_ptr(),
     },
-    Struct { index: Context::BIGINT_FUNCTION_INDEX as i32, name: c"bigint_function".as_ptr() },
-    Struct { index: Context::BOOLEAN_FUNCTION_INDEX as i32, name: c"boolean_function".as_ptr() },
+    Struct { index: ContextField::BIGINT_FUNCTION_INDEX as i32, name: c"bigint_function".as_ptr() },
+    Struct { index: ContextField::BOOLEAN_FUNCTION_INDEX as i32, name: c"boolean_function".as_ptr() },
     Struct {
-        index: Context::BOUND_FUNCTION_WITH_CONSTRUCTOR_MAP_INDEX as i32,
+        index: ContextField::BOUND_FUNCTION_WITH_CONSTRUCTOR_MAP_INDEX as i32,
         name: c"bound_function_with_constructor_map".as_ptr(),
     },
     Struct {
-        index: Context::BOUND_FUNCTION_WITHOUT_CONSTRUCTOR_MAP_INDEX as i32,
+        index: ContextField::BOUND_FUNCTION_WITHOUT_CONSTRUCTOR_MAP_INDEX as i32,
         name: c"bound_function_without_constructor_map".as_ptr(),
     },
     Struct {
-        index: Context::CALL_AS_CONSTRUCTOR_DELEGATE_INDEX as i32,
+        index: ContextField::CALL_AS_CONSTRUCTOR_DELEGATE_INDEX as i32,
         name: c"call_as_constructor_delegate".as_ptr(),
     },
-    Struct { index: Context::CALL_AS_FUNCTION_DELEGATE_INDEX as i32, name: c"call_as_function_delegate".as_ptr() },
-    Struct { index: Context::CALLSITE_FUNCTION_INDEX as i32, name: c"callsite_function".as_ptr() },
-    Struct { index: Context::CONTEXT_EXTENSION_FUNCTION_INDEX as i32, name: c"context_extension_function".as_ptr() },
+    Struct { index: ContextField::CALL_AS_FUNCTION_DELEGATE_INDEX as i32, name: c"call_as_function_delegate".as_ptr() },
+    Struct { index: ContextField::CALLSITE_FUNCTION_INDEX as i32, name: c"callsite_function".as_ptr() },
     Struct {
-        index: Context::DATA_PROPERTY_DESCRIPTOR_MAP_INDEX as i32,
+        index: ContextField::CONTEXT_EXTENSION_FUNCTION_INDEX as i32,
+        name: c"context_extension_function".as_ptr(),
+    },
+    Struct {
+        index: ContextField::DATA_PROPERTY_DESCRIPTOR_MAP_INDEX as i32,
         name: c"data_property_descriptor_map".as_ptr(),
     },
-    Struct { index: Context::DATA_VIEW_FUN_INDEX as i32, name: c"data_view_fun".as_ptr() },
-    Struct { index: Context::DATE_FUNCTION_INDEX as i32, name: c"date_function".as_ptr() },
-    Struct { index: Context::DEBUG_CONTEXT_ID_INDEX as i32, name: c"debug_context_id".as_ptr() },
-    Struct { index: Context::EMPTY_FUNCTION_INDEX as i32, name: c"empty_function".as_ptr() },
+    Struct { index: ContextField::DATA_VIEW_FUN_INDEX as i32, name: c"data_view_fun".as_ptr() },
+    Struct { index: ContextField::DATE_FUNCTION_INDEX as i32, name: c"date_function".as_ptr() },
+    Struct { index: ContextField::DEBUG_CONTEXT_ID_INDEX as i32, name: c"debug_context_id".as_ptr() },
+    Struct { index: ContextField::EMPTY_FUNCTION_INDEX as i32, name: c"empty_function".as_ptr() },
     Struct {
-        index: Context::ERROR_MESSAGE_FOR_CODE_GEN_FROM_STRINGS_INDEX as i32,
+        index: ContextField::ERROR_MESSAGE_FOR_CODE_GEN_FROM_STRINGS_INDEX as i32,
         name: c"error_message_for_code_gen_from_strings".as_ptr(),
     },
     Struct {
-        index: Context::ERROR_MESSAGE_FOR_WASM_CODE_GEN_INDEX as i32,
+        index: ContextField::ERROR_MESSAGE_FOR_WASM_CODE_GEN_INDEX as i32,
         name: c"error_message_for_wasm_code_gen".as_ptr(),
     },
-    Struct { index: Context::ERRORS_THROWN_INDEX as i32, name: c"errors_thrown".as_ptr() },
-    Struct { index: Context::EXTRAS_BINDING_OBJECT_INDEX as i32, name: c"extras_binding_object".as_ptr() },
-    Struct { index: Context::FAST_ALIASED_ARGUMENTS_MAP_INDEX as i32, name: c"fast_aliased_arguments_map".as_ptr() },
+    Struct { index: ContextField::ERRORS_THROWN_INDEX as i32, name: c"errors_thrown".as_ptr() },
+    Struct { index: ContextField::EXTRAS_BINDING_OBJECT_INDEX as i32, name: c"extras_binding_object".as_ptr() },
     Struct {
-        index: Context::FAST_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32,
+        index: ContextField::FAST_ALIASED_ARGUMENTS_MAP_INDEX as i32,
+        name: c"fast_aliased_arguments_map".as_ptr(),
+    },
+    Struct {
+        index: ContextField::FAST_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32,
         name: c"fast_template_instantiations_cache".as_ptr(),
     },
-    Struct { index: Context::FUNCTION_FUNCTION_INDEX as i32, name: c"function_function".as_ptr() },
-    Struct { index: Context::FUNCTION_PROTOTYPE_INDEX as i32, name: c"function_prototype".as_ptr() },
-    Struct { index: Context::GENERATOR_FUNCTION_FUNCTION_INDEX as i32, name: c"generator_function_function".as_ptr() },
+    Struct { index: ContextField::FUNCTION_FUNCTION_INDEX as i32, name: c"function_function".as_ptr() },
+    Struct { index: ContextField::FUNCTION_PROTOTYPE_INDEX as i32, name: c"function_prototype".as_ptr() },
     Struct {
-        index: Context::GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32,
+        index: ContextField::GENERATOR_FUNCTION_FUNCTION_INDEX as i32,
+        name: c"generator_function_function".as_ptr(),
+    },
+    Struct {
+        index: ContextField::GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32,
         name: c"generator_object_prototype_map".as_ptr(),
     },
     Struct {
-        index: Context::ASYNC_GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32,
+        index: ContextField::ASYNC_GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32,
         name: c"async_generator_object_prototype_map".as_ptr(),
     },
-    Struct { index: Context::INITIAL_ARRAY_ITERATOR_MAP_INDEX as i32, name: c"initial_array_iterator_map".as_ptr() },
     Struct {
-        index: Context::INITIAL_ARRAY_ITERATOR_PROTOTYPE_INDEX as i32,
+        index: ContextField::INITIAL_ARRAY_ITERATOR_MAP_INDEX as i32,
+        name: c"initial_array_iterator_map".as_ptr(),
+    },
+    Struct {
+        index: ContextField::INITIAL_ARRAY_ITERATOR_PROTOTYPE_INDEX as i32,
         name: c"initial_array_iterator_prototype".as_ptr(),
     },
-    Struct { index: Context::INITIAL_ARRAY_PROTOTYPE_INDEX as i32, name: c"initial_array_prototype".as_ptr() },
-    Struct { index: Context::INITIAL_ERROR_PROTOTYPE_INDEX as i32, name: c"initial_error_prototype".as_ptr() },
-    Struct { index: Context::INITIAL_GENERATOR_PROTOTYPE_INDEX as i32, name: c"initial_generator_prototype".as_ptr() },
+    Struct { index: ContextField::INITIAL_ARRAY_PROTOTYPE_INDEX as i32, name: c"initial_array_prototype".as_ptr() },
+    Struct { index: ContextField::INITIAL_ERROR_PROTOTYPE_INDEX as i32, name: c"initial_error_prototype".as_ptr() },
     Struct {
-        index: Context::INITIAL_ASYNC_ITERATOR_PROTOTYPE_INDEX as i32,
+        index: ContextField::INITIAL_GENERATOR_PROTOTYPE_INDEX as i32,
+        name: c"initial_generator_prototype".as_ptr(),
+    },
+    Struct {
+        index: ContextField::INITIAL_ASYNC_ITERATOR_PROTOTYPE_INDEX as i32,
         name: c"initial_async_iterator_prototype".as_ptr(),
     },
     Struct {
-        index: Context::INITIAL_ASYNC_GENERATOR_PROTOTYPE_INDEX as i32,
+        index: ContextField::INITIAL_ASYNC_GENERATOR_PROTOTYPE_INDEX as i32,
         name: c"initial_async_generator_prototype".as_ptr(),
     },
-    Struct { index: Context::INITIAL_ITERATOR_FUNCTION_INDEX as i32, name: c"initial_iterator_function".as_ptr() },
+    Struct { index: ContextField::INITIAL_ITERATOR_FUNCTION_INDEX as i32, name: c"initial_iterator_function".as_ptr() },
     Struct {
-        index: Context::INITIAL_ITERATOR_HELPER_PROTOTYPE_INDEX as i32,
+        index: ContextField::INITIAL_ITERATOR_HELPER_PROTOTYPE_INDEX as i32,
         name: c"initial_iterator_helper_prototype".as_ptr(),
     },
-    Struct { index: Context::INITIAL_ITERATOR_PROTOTYPE_INDEX as i32, name: c"initial_iterator_prototype".as_ptr() },
     Struct {
-        index: Context::INITIAL_DISPOSABLE_STACK_PROTOTYPE_INDEX as i32,
+        index: ContextField::INITIAL_ITERATOR_PROTOTYPE_INDEX as i32,
+        name: c"initial_iterator_prototype".as_ptr(),
+    },
+    Struct {
+        index: ContextField::INITIAL_DISPOSABLE_STACK_PROTOTYPE_INDEX as i32,
         name: c"initial_disposable_stack_prototype".as_ptr(),
     },
     Struct {
-        index: Context::INITIAL_MAP_ITERATOR_PROTOTYPE_INDEX as i32,
+        index: ContextField::INITIAL_MAP_ITERATOR_PROTOTYPE_INDEX as i32,
         name: c"initial_map_iterator_prototype".as_ptr(),
     },
-    Struct { index: Context::INITIAL_MAP_PROTOTYPE_MAP_INDEX as i32, name: c"initial_map_prototype_map".as_ptr() },
-    Struct { index: Context::INITIAL_OBJECT_PROTOTYPE_INDEX as i32, name: c"initial_object_prototype".as_ptr() },
+    Struct { index: ContextField::INITIAL_MAP_PROTOTYPE_MAP_INDEX as i32, name: c"initial_map_prototype_map".as_ptr() },
+    Struct { index: ContextField::INITIAL_OBJECT_PROTOTYPE_INDEX as i32, name: c"initial_object_prototype".as_ptr() },
     Struct {
-        index: Context::INITIAL_SET_ITERATOR_PROTOTYPE_INDEX as i32,
+        index: ContextField::INITIAL_SET_ITERATOR_PROTOTYPE_INDEX as i32,
         name: c"initial_set_iterator_prototype".as_ptr(),
     },
-    Struct { index: Context::INITIAL_SET_PROTOTYPE_INDEX as i32, name: c"initial_set_prototype".as_ptr() },
-    Struct { index: Context::INITIAL_SET_PROTOTYPE_MAP_INDEX as i32, name: c"initial_set_prototype_map".as_ptr() },
-    Struct { index: Context::INITIAL_STRING_ITERATOR_MAP_INDEX as i32, name: c"initial_string_iterator_map".as_ptr() },
+    Struct { index: ContextField::INITIAL_SET_PROTOTYPE_INDEX as i32, name: c"initial_set_prototype".as_ptr() },
+    Struct { index: ContextField::INITIAL_SET_PROTOTYPE_MAP_INDEX as i32, name: c"initial_set_prototype_map".as_ptr() },
     Struct {
-        index: Context::INITIAL_STRING_ITERATOR_PROTOTYPE_INDEX as i32,
+        index: ContextField::INITIAL_STRING_ITERATOR_MAP_INDEX as i32,
+        name: c"initial_string_iterator_map".as_ptr(),
+    },
+    Struct {
+        index: ContextField::INITIAL_STRING_ITERATOR_PROTOTYPE_INDEX as i32,
         name: c"initial_string_iterator_prototype".as_ptr(),
     },
-    Struct { index: Context::INITIAL_STRING_PROTOTYPE_INDEX as i32, name: c"initial_string_prototype".as_ptr() },
+    Struct { index: ContextField::INITIAL_STRING_PROTOTYPE_INDEX as i32, name: c"initial_string_prototype".as_ptr() },
     Struct {
-        index: Context::INITIAL_WEAKMAP_PROTOTYPE_MAP_INDEX as i32,
+        index: ContextField::INITIAL_WEAKMAP_PROTOTYPE_MAP_INDEX as i32,
         name: c"initial_weakmap_prototype_map".as_ptr(),
     },
     Struct {
-        index: Context::INITIAL_WEAKSET_PROTOTYPE_MAP_INDEX as i32,
+        index: ContextField::INITIAL_WEAKSET_PROTOTYPE_MAP_INDEX as i32,
         name: c"initial_weakset_prototype_map".as_ptr(),
     },
-    Struct { index: Context::INTL_COLLATOR_FUNCTION_INDEX as i32, name: c"intl_collator_function".as_ptr() },
+    Struct { index: ContextField::INTL_COLLATOR_FUNCTION_INDEX as i32, name: c"intl_collator_function".as_ptr() },
     Struct {
-        index: Context::INTL_DATE_TIME_FORMAT_FUNCTION_INDEX as i32,
+        index: ContextField::INTL_DATE_TIME_FORMAT_FUNCTION_INDEX as i32,
         name: c"intl_date_time_format_function".as_ptr(),
     },
-    Struct { index: Context::INTL_DISPLAY_NAMES_FUNCTION_INDEX as i32, name: c"intl_display_names_function".as_ptr() },
     Struct {
-        index: Context::INTL_DURATION_FORMAT_FUNCTION_INDEX as i32,
+        index: ContextField::INTL_DISPLAY_NAMES_FUNCTION_INDEX as i32,
+        name: c"intl_display_names_function".as_ptr(),
+    },
+    Struct {
+        index: ContextField::INTL_DURATION_FORMAT_FUNCTION_INDEX as i32,
         name: c"intl_duration_format_function".as_ptr(),
     },
-    Struct { index: Context::INTL_NUMBER_FORMAT_FUNCTION_INDEX as i32, name: c"intl_number_format_function".as_ptr() },
-    Struct { index: Context::INTL_LOCALE_FUNCTION_INDEX as i32, name: c"intl_locale_function".as_ptr() },
-    Struct { index: Context::INTL_LIST_FORMAT_FUNCTION_INDEX as i32, name: c"intl_list_format_function".as_ptr() },
-    Struct { index: Context::INTL_PLURAL_RULES_FUNCTION_INDEX as i32, name: c"intl_plural_rules_function".as_ptr() },
     Struct {
-        index: Context::INTL_RELATIVE_TIME_FORMAT_FUNCTION_INDEX as i32,
+        index: ContextField::INTL_NUMBER_FORMAT_FUNCTION_INDEX as i32,
+        name: c"intl_number_format_function".as_ptr(),
+    },
+    Struct { index: ContextField::INTL_LOCALE_FUNCTION_INDEX as i32, name: c"intl_locale_function".as_ptr() },
+    Struct { index: ContextField::INTL_LIST_FORMAT_FUNCTION_INDEX as i32, name: c"intl_list_format_function".as_ptr() },
+    Struct {
+        index: ContextField::INTL_PLURAL_RULES_FUNCTION_INDEX as i32,
+        name: c"intl_plural_rules_function".as_ptr(),
+    },
+    Struct {
+        index: ContextField::INTL_RELATIVE_TIME_FORMAT_FUNCTION_INDEX as i32,
         name: c"intl_relative_time_format_function".as_ptr(),
     },
-    Struct { index: Context::INTL_SEGMENTER_FUNCTION_INDEX as i32, name: c"intl_segmenter_function".as_ptr() },
-    Struct { index: Context::INTL_SEGMENTS_MAP_INDEX as i32, name: c"intl_segments_map".as_ptr() },
+    Struct { index: ContextField::INTL_SEGMENTER_FUNCTION_INDEX as i32, name: c"intl_segmenter_function".as_ptr() },
+    Struct { index: ContextField::INTL_SEGMENTS_MAP_INDEX as i32, name: c"intl_segments_map".as_ptr() },
     Struct {
-        index: Context::INTL_SEGMENT_DATA_OBJECT_MAP_INDEX as i32,
+        index: ContextField::INTL_SEGMENT_DATA_OBJECT_MAP_INDEX as i32,
         name: c"intl_segment_data_object_map".as_ptr(),
     },
     Struct {
-        index: Context::INTL_SEGMENT_DATA_OBJECT_WORDLIKE_MAP_INDEX as i32,
+        index: ContextField::INTL_SEGMENT_DATA_OBJECT_WORDLIKE_MAP_INDEX as i32,
         name: c"intl_segment_data_object_wordlike_map".as_ptr(),
     },
-    Struct { index: Context::INTL_SEGMENT_ITERATOR_MAP_INDEX as i32, name: c"intl_segment_iterator_map".as_ptr() },
-    Struct { index: Context::ITERATOR_FILTER_HELPER_MAP_INDEX as i32, name: c"iterator_filter_helper_map".as_ptr() },
-    Struct { index: Context::ITERATOR_MAP_HELPER_MAP_INDEX as i32, name: c"iterator_map_helper_map".as_ptr() },
-    Struct { index: Context::ITERATOR_TAKE_HELPER_MAP_INDEX as i32, name: c"iterator_take_helper_map".as_ptr() },
-    Struct { index: Context::ITERATOR_DROP_HELPER_MAP_INDEX as i32, name: c"iterator_drop_helper_map".as_ptr() },
-    Struct { index: Context::ITERATOR_FLAT_MAP_HELPER_MAP_INDEX as i32, name: c"iterator_flatMap_helper_map".as_ptr() },
-    Struct { index: Context::ITERATOR_CONCAT_HELPER_MAP_INDEX as i32, name: c"iterator_concat_helper_map".as_ptr() },
-    Struct { index: Context::ITERATOR_ZIP_HELPER_MAP_INDEX as i32, name: c"iterator_zip_helper_map".as_ptr() },
+    Struct { index: ContextField::INTL_SEGMENT_ITERATOR_MAP_INDEX as i32, name: c"intl_segment_iterator_map".as_ptr() },
     Struct {
-        index: Context::ITERATOR_ZIP_KEYED_HELPER_MAP_INDEX as i32,
+        index: ContextField::ITERATOR_FILTER_HELPER_MAP_INDEX as i32,
+        name: c"iterator_filter_helper_map".as_ptr(),
+    },
+    Struct { index: ContextField::ITERATOR_MAP_HELPER_MAP_INDEX as i32, name: c"iterator_map_helper_map".as_ptr() },
+    Struct { index: ContextField::ITERATOR_TAKE_HELPER_MAP_INDEX as i32, name: c"iterator_take_helper_map".as_ptr() },
+    Struct { index: ContextField::ITERATOR_DROP_HELPER_MAP_INDEX as i32, name: c"iterator_drop_helper_map".as_ptr() },
+    Struct {
+        index: ContextField::ITERATOR_FLAT_MAP_HELPER_MAP_INDEX as i32,
+        name: c"iterator_flatMap_helper_map".as_ptr(),
+    },
+    Struct {
+        index: ContextField::ITERATOR_CONCAT_HELPER_MAP_INDEX as i32,
+        name: c"iterator_concat_helper_map".as_ptr(),
+    },
+    Struct { index: ContextField::ITERATOR_ZIP_HELPER_MAP_INDEX as i32, name: c"iterator_zip_helper_map".as_ptr() },
+    Struct {
+        index: ContextField::ITERATOR_ZIP_KEYED_HELPER_MAP_INDEX as i32,
         name: c"iterator_zip_keyed_helper_map".as_ptr(),
     },
-    Struct { index: Context::ITERATOR_FUNCTION_INDEX as i32, name: c"iterator_function".as_ptr() },
-    Struct { index: Context::VALID_ITERATOR_WRAPPER_MAP_INDEX as i32, name: c"valid_iterator_wrapper_map".as_ptr() },
-    Struct { index: Context::ITERATOR_RESULT_MAP_INDEX as i32, name: c"iterator_result_map".as_ptr() },
+    Struct { index: ContextField::ITERATOR_FUNCTION_INDEX as i32, name: c"iterator_function".as_ptr() },
     Struct {
-        index: Context::JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX as i32,
+        index: ContextField::VALID_ITERATOR_WRAPPER_MAP_INDEX as i32,
+        name: c"valid_iterator_wrapper_map".as_ptr(),
+    },
+    Struct { index: ContextField::ITERATOR_RESULT_MAP_INDEX as i32, name: c"iterator_result_map".as_ptr() },
+    Struct {
+        index: ContextField::JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX as i32,
         name: c"js_array_packed_smi_elements_map".as_ptr(),
     },
     Struct {
-        index: Context::JS_ARRAY_HOLEY_SMI_ELEMENTS_MAP_INDEX as i32,
+        index: ContextField::JS_ARRAY_HOLEY_SMI_ELEMENTS_MAP_INDEX as i32,
         name: c"js_array_holey_smi_elements_map".as_ptr(),
     },
     Struct {
-        index: Context::JS_ARRAY_PACKED_ELEMENTS_MAP_INDEX as i32,
+        index: ContextField::JS_ARRAY_PACKED_ELEMENTS_MAP_INDEX as i32,
         name: c"js_array_packed_elements_map".as_ptr(),
     },
-    Struct { index: Context::JS_ARRAY_HOLEY_ELEMENTS_MAP_INDEX as i32, name: c"js_array_holey_elements_map".as_ptr() },
     Struct {
-        index: Context::JS_ARRAY_PACKED_DOUBLE_ELEMENTS_MAP_INDEX as i32,
+        index: ContextField::JS_ARRAY_HOLEY_ELEMENTS_MAP_INDEX as i32,
+        name: c"js_array_holey_elements_map".as_ptr(),
+    },
+    Struct {
+        index: ContextField::JS_ARRAY_PACKED_DOUBLE_ELEMENTS_MAP_INDEX as i32,
         name: c"js_array_packed_double_elements_map".as_ptr(),
     },
     Struct {
-        index: Context::JS_ARRAY_HOLEY_DOUBLE_ELEMENTS_MAP_INDEX as i32,
+        index: ContextField::JS_ARRAY_HOLEY_DOUBLE_ELEMENTS_MAP_INDEX as i32,
         name: c"js_array_holey_double_elements_map".as_ptr(),
     },
     Struct {
-        index: Context::JS_ARRAY_TEMPLATE_LITERAL_OBJECT_MAP as i32,
+        index: ContextField::JS_ARRAY_TEMPLATE_LITERAL_OBJECT_MAP as i32,
         name: c"js_array_template_literal_object_map".as_ptr(),
     },
     Struct {
-        index: Context::JS_DISPOSABLE_STACK_FUNCTION_INDEX as i32,
+        index: ContextField::JS_DISPOSABLE_STACK_FUNCTION_INDEX as i32,
         name: c"js_disposable_stack_function".as_ptr(),
     },
     Struct {
-        index: Context::JS_ASYNC_DISPOSABLE_STACK_FUNCTION_INDEX as i32,
+        index: ContextField::JS_ASYNC_DISPOSABLE_STACK_FUNCTION_INDEX as i32,
         name: c"js_async_disposable_stack_function".as_ptr(),
     },
-    Struct { index: Context::JS_DISPOSABLE_STACK_MAP_INDEX as i32, name: c"js_disposable_stack_map".as_ptr() },
-    Struct { index: Context::JS_MAP_FUN_INDEX as i32, name: c"js_map_fun".as_ptr() },
-    Struct { index: Context::JS_MAP_MAP_INDEX as i32, name: c"js_map_map".as_ptr() },
-    Struct { index: Context::JS_MODULE_NAMESPACE_MAP as i32, name: c"js_module_namespace_map".as_ptr() },
+    Struct { index: ContextField::JS_DISPOSABLE_STACK_MAP_INDEX as i32, name: c"js_disposable_stack_map".as_ptr() },
+    Struct { index: ContextField::JS_MAP_FUN_INDEX as i32, name: c"js_map_fun".as_ptr() },
+    Struct { index: ContextField::JS_MAP_MAP_INDEX as i32, name: c"js_map_map".as_ptr() },
+    Struct { index: ContextField::JS_MODULE_NAMESPACE_MAP as i32, name: c"js_module_namespace_map".as_ptr() },
     Struct {
-        index: Context::JS_DEFERRED_MODULE_NAMESPACE_MAP as i32,
+        index: ContextField::JS_DEFERRED_MODULE_NAMESPACE_MAP as i32,
         name: c"js_deferred_module_namespace_map".as_ptr(),
     },
-    Struct { index: Context::JS_RAW_JSON_MAP as i32, name: c"js_raw_json_map".as_ptr() },
-    Struct { index: Context::JS_SET_FUN_INDEX as i32, name: c"js_set_fun".as_ptr() },
-    Struct { index: Context::JS_SET_MAP_INDEX as i32, name: c"js_set_map".as_ptr() },
-    Struct { index: Context::JS_WEAK_MAP_FUN_INDEX as i32, name: c"js_weak_map_fun".as_ptr() },
-    Struct { index: Context::JS_WEAK_SET_FUN_INDEX as i32, name: c"js_weak_set_fun".as_ptr() },
-    Struct { index: Context::JS_WEAK_REF_FUNCTION_INDEX as i32, name: c"js_weak_ref_fun".as_ptr() },
+    Struct { index: ContextField::JS_RAW_JSON_MAP as i32, name: c"js_raw_json_map".as_ptr() },
+    Struct { index: ContextField::JS_SET_FUN_INDEX as i32, name: c"js_set_fun".as_ptr() },
+    Struct { index: ContextField::JS_SET_MAP_INDEX as i32, name: c"js_set_map".as_ptr() },
+    Struct { index: ContextField::JS_WEAK_MAP_FUN_INDEX as i32, name: c"js_weak_map_fun".as_ptr() },
+    Struct { index: ContextField::JS_WEAK_SET_FUN_INDEX as i32, name: c"js_weak_set_fun".as_ptr() },
+    Struct { index: ContextField::JS_WEAK_REF_FUNCTION_INDEX as i32, name: c"js_weak_ref_fun".as_ptr() },
     Struct {
-        index: Context::JS_FINALIZATION_REGISTRY_FUNCTION_INDEX as i32,
+        index: ContextField::JS_FINALIZATION_REGISTRY_FUNCTION_INDEX as i32,
         name: c"js_finalization_registry_fun".as_ptr(),
     },
-    Struct { index: Context::JSON_OBJECT as i32, name: c"json_object".as_ptr() },
+    Struct { index: ContextField::JSON_OBJECT as i32, name: c"json_object".as_ptr() },
     Struct {
-        index: Context::PROMISE_WITHRESOLVERS_RESULT_MAP_INDEX as i32,
+        index: ContextField::PROMISE_WITHRESOLVERS_RESULT_MAP_INDEX as i32,
         name: c"promise_withresolvers_result_map".as_ptr(),
     },
-    Struct { index: Context::META_MAP_INDEX as i32, name: c"meta_map".as_ptr() },
-    Struct { index: Context::FUNCTION_CONTEXT_MAP_INDEX as i32, name: c"function_context_map".as_ptr() },
-    Struct { index: Context::MODULE_CONTEXT_MAP_INDEX as i32, name: c"module_context_map".as_ptr() },
-    Struct { index: Context::EVAL_CONTEXT_MAP_INDEX as i32, name: c"eval_context_map".as_ptr() },
-    Struct { index: Context::SCRIPT_CONTEXT_MAP_INDEX as i32, name: c"script_context_map".as_ptr() },
-    Struct { index: Context::AWAIT_CONTEXT_MAP_INDEX as i32, name: c"await_context_map".as_ptr() },
-    Struct { index: Context::BLOCK_CONTEXT_MAP_INDEX as i32, name: c"block_context_map".as_ptr() },
-    Struct { index: Context::CATCH_CONTEXT_MAP_INDEX as i32, name: c"catch_context_map".as_ptr() },
-    Struct { index: Context::WITH_CONTEXT_MAP_INDEX as i32, name: c"with_context_map".as_ptr() },
-    Struct { index: Context::DEBUG_EVALUATE_CONTEXT_MAP_INDEX as i32, name: c"debug_evaluate_context_map".as_ptr() },
-    Struct { index: Context::JS_RAB_GSAB_DATA_VIEW_MAP_INDEX as i32, name: c"js_rab_gsab_data_view_map".as_ptr() },
-    Struct { index: Context::MAP_CACHE_INDEX as i32, name: c"map_cache".as_ptr() },
-    Struct { index: Context::MAP_KEY_ITERATOR_MAP_INDEX as i32, name: c"map_key_iterator_map".as_ptr() },
-    Struct { index: Context::MAP_KEY_VALUE_ITERATOR_MAP_INDEX as i32, name: c"map_key_value_iterator_map".as_ptr() },
-    Struct { index: Context::MAP_VALUE_ITERATOR_MAP_INDEX as i32, name: c"map_value_iterator_map".as_ptr() },
-    Struct { index: Context::MATH_RANDOM_INDEX_INDEX as i32, name: c"math_random_index".as_ptr() },
-    Struct { index: Context::MATH_RANDOM_STATE_INDEX as i32, name: c"math_random_state".as_ptr() },
-    Struct { index: Context::MATH_RANDOM_CACHE_INDEX as i32, name: c"math_random_cache".as_ptr() },
-    Struct { index: Context::NORMALIZED_MAP_CACHE_INDEX as i32, name: c"normalized_map_cache".as_ptr() },
-    Struct { index: Context::NUMBER_FUNCTION_INDEX as i32, name: c"number_function".as_ptr() },
-    Struct { index: Context::OBJECT_FUNCTION_INDEX as i32, name: c"object_function".as_ptr() },
-    Struct { index: Context::OBJECT_FUNCTION_PROTOTYPE_INDEX as i32, name: c"object_function_prototype".as_ptr() },
+    Struct { index: ContextField::META_MAP_INDEX as i32, name: c"meta_map".as_ptr() },
+    Struct { index: ContextField::FUNCTION_CONTEXT_MAP_INDEX as i32, name: c"function_context_map".as_ptr() },
+    Struct { index: ContextField::MODULE_CONTEXT_MAP_INDEX as i32, name: c"module_context_map".as_ptr() },
+    Struct { index: ContextField::EVAL_CONTEXT_MAP_INDEX as i32, name: c"eval_context_map".as_ptr() },
+    Struct { index: ContextField::SCRIPT_CONTEXT_MAP_INDEX as i32, name: c"script_context_map".as_ptr() },
+    Struct { index: ContextField::AWAIT_CONTEXT_MAP_INDEX as i32, name: c"await_context_map".as_ptr() },
+    Struct { index: ContextField::BLOCK_CONTEXT_MAP_INDEX as i32, name: c"block_context_map".as_ptr() },
+    Struct { index: ContextField::CATCH_CONTEXT_MAP_INDEX as i32, name: c"catch_context_map".as_ptr() },
+    Struct { index: ContextField::WITH_CONTEXT_MAP_INDEX as i32, name: c"with_context_map".as_ptr() },
     Struct {
-        index: Context::OBJECT_FUNCTION_PROTOTYPE_MAP_INDEX as i32,
+        index: ContextField::DEBUG_EVALUATE_CONTEXT_MAP_INDEX as i32,
+        name: c"debug_evaluate_context_map".as_ptr(),
+    },
+    Struct { index: ContextField::JS_RAB_GSAB_DATA_VIEW_MAP_INDEX as i32, name: c"js_rab_gsab_data_view_map".as_ptr() },
+    Struct { index: ContextField::MAP_CACHE_INDEX as i32, name: c"map_cache".as_ptr() },
+    Struct { index: ContextField::MAP_KEY_ITERATOR_MAP_INDEX as i32, name: c"map_key_iterator_map".as_ptr() },
+    Struct {
+        index: ContextField::MAP_KEY_VALUE_ITERATOR_MAP_INDEX as i32,
+        name: c"map_key_value_iterator_map".as_ptr(),
+    },
+    Struct { index: ContextField::MAP_VALUE_ITERATOR_MAP_INDEX as i32, name: c"map_value_iterator_map".as_ptr() },
+    Struct { index: ContextField::MATH_RANDOM_INDEX_INDEX as i32, name: c"math_random_index".as_ptr() },
+    Struct { index: ContextField::MATH_RANDOM_STATE_INDEX as i32, name: c"math_random_state".as_ptr() },
+    Struct { index: ContextField::MATH_RANDOM_CACHE_INDEX as i32, name: c"math_random_cache".as_ptr() },
+    Struct { index: ContextField::NORMALIZED_MAP_CACHE_INDEX as i32, name: c"normalized_map_cache".as_ptr() },
+    Struct { index: ContextField::NUMBER_FUNCTION_INDEX as i32, name: c"number_function".as_ptr() },
+    Struct { index: ContextField::OBJECT_FUNCTION_INDEX as i32, name: c"object_function".as_ptr() },
+    Struct { index: ContextField::OBJECT_FUNCTION_PROTOTYPE_INDEX as i32, name: c"object_function_prototype".as_ptr() },
+    Struct {
+        index: ContextField::OBJECT_FUNCTION_PROTOTYPE_MAP_INDEX as i32,
         name: c"object_function_prototype_map".as_ptr(),
     },
-    Struct { index: Context::PROMISE_HOOK_INIT_FUNCTION_INDEX as i32, name: c"promise_hook_init_function".as_ptr() },
     Struct {
-        index: Context::PROMISE_HOOK_BEFORE_FUNCTION_INDEX as i32,
+        index: ContextField::PROMISE_HOOK_INIT_FUNCTION_INDEX as i32,
+        name: c"promise_hook_init_function".as_ptr(),
+    },
+    Struct {
+        index: ContextField::PROMISE_HOOK_BEFORE_FUNCTION_INDEX as i32,
         name: c"promise_hook_before_function".as_ptr(),
     },
-    Struct { index: Context::PROMISE_HOOK_AFTER_FUNCTION_INDEX as i32, name: c"promise_hook_after_function".as_ptr() },
     Struct {
-        index: Context::PROMISE_HOOK_RESOLVE_FUNCTION_INDEX as i32,
+        index: ContextField::PROMISE_HOOK_AFTER_FUNCTION_INDEX as i32,
+        name: c"promise_hook_after_function".as_ptr(),
+    },
+    Struct {
+        index: ContextField::PROMISE_HOOK_RESOLVE_FUNCTION_INDEX as i32,
         name: c"promise_hook_resolve_function".as_ptr(),
     },
-    Struct { index: Context::PROXY_CALLABLE_MAP_INDEX as i32, name: c"proxy_callable_map".as_ptr() },
-    Struct { index: Context::PROXY_CONSTRUCTOR_MAP_INDEX as i32, name: c"proxy_constructor_map".as_ptr() },
-    Struct { index: Context::PROXY_FUNCTION_INDEX as i32, name: c"proxy_function".as_ptr() },
-    Struct { index: Context::PROXY_MAP_INDEX as i32, name: c"proxy_map".as_ptr() },
-    Struct { index: Context::PROXY_REVOCABLE_RESULT_MAP_INDEX as i32, name: c"proxy_revocable_result_map".as_ptr() },
-    Struct { index: Context::PROMISE_PROTOTYPE_INDEX as i32, name: c"promise_prototype".as_ptr() },
-    Struct { index: Context::RECORDER_CONTEXT_ID as i32, name: c"recorder_context_id".as_ptr() },
-    Struct { index: Context::REGEXP_EXEC_FUNCTION_INDEX as i32, name: c"regexp_exec_function".as_ptr() },
-    Struct { index: Context::REGEXP_FUNCTION_INDEX as i32, name: c"regexp_function".as_ptr() },
-    Struct { index: Context::REGEXP_LAST_MATCH_INFO_INDEX as i32, name: c"regexp_last_match_info".as_ptr() },
-    Struct { index: Context::REGEXP_MATCH_ALL_FUNCTION_INDEX as i32, name: c"regexp_match_all_function".as_ptr() },
-    Struct { index: Context::REGEXP_MATCH_FUNCTION_INDEX as i32, name: c"regexp_match_function".as_ptr() },
-    Struct { index: Context::REGEXP_PROTOTYPE_INDEX as i32, name: c"regexp_prototype".as_ptr() },
-    Struct { index: Context::REGEXP_PROTOTYPE_MAP_INDEX as i32, name: c"regexp_prototype_map".as_ptr() },
-    Struct { index: Context::REGEXP_REPLACE_FUNCTION_INDEX as i32, name: c"regexp_replace_function".as_ptr() },
-    Struct { index: Context::REGEXP_RESULT_MAP_INDEX as i32, name: c"regexp_result_map".as_ptr() },
+    Struct { index: ContextField::PROXY_CALLABLE_MAP_INDEX as i32, name: c"proxy_callable_map".as_ptr() },
+    Struct { index: ContextField::PROXY_CONSTRUCTOR_MAP_INDEX as i32, name: c"proxy_constructor_map".as_ptr() },
+    Struct { index: ContextField::PROXY_FUNCTION_INDEX as i32, name: c"proxy_function".as_ptr() },
+    Struct { index: ContextField::PROXY_MAP_INDEX as i32, name: c"proxy_map".as_ptr() },
     Struct {
-        index: Context::REGEXP_RESULT_WITH_INDICES_MAP_INDEX as i32,
+        index: ContextField::PROXY_REVOCABLE_RESULT_MAP_INDEX as i32,
+        name: c"proxy_revocable_result_map".as_ptr(),
+    },
+    Struct { index: ContextField::PROMISE_PROTOTYPE_INDEX as i32, name: c"promise_prototype".as_ptr() },
+    Struct { index: ContextField::RECORDER_CONTEXT_ID as i32, name: c"recorder_context_id".as_ptr() },
+    Struct { index: ContextField::REGEXP_EXEC_FUNCTION_INDEX as i32, name: c"regexp_exec_function".as_ptr() },
+    Struct { index: ContextField::REGEXP_FUNCTION_INDEX as i32, name: c"regexp_function".as_ptr() },
+    Struct { index: ContextField::REGEXP_LAST_MATCH_INFO_INDEX as i32, name: c"regexp_last_match_info".as_ptr() },
+    Struct { index: ContextField::REGEXP_MATCH_ALL_FUNCTION_INDEX as i32, name: c"regexp_match_all_function".as_ptr() },
+    Struct { index: ContextField::REGEXP_MATCH_FUNCTION_INDEX as i32, name: c"regexp_match_function".as_ptr() },
+    Struct { index: ContextField::REGEXP_PROTOTYPE_INDEX as i32, name: c"regexp_prototype".as_ptr() },
+    Struct { index: ContextField::REGEXP_PROTOTYPE_MAP_INDEX as i32, name: c"regexp_prototype_map".as_ptr() },
+    Struct { index: ContextField::REGEXP_REPLACE_FUNCTION_INDEX as i32, name: c"regexp_replace_function".as_ptr() },
+    Struct { index: ContextField::REGEXP_RESULT_MAP_INDEX as i32, name: c"regexp_result_map".as_ptr() },
+    Struct {
+        index: ContextField::REGEXP_RESULT_WITH_INDICES_MAP_INDEX as i32,
         name: c"regexp_result_with_indices_map".as_ptr(),
     },
-    Struct { index: Context::REGEXP_RESULT_INDICES_MAP_INDEX as i32, name: c"regexp_result_indices_map".as_ptr() },
-    Struct { index: Context::REGEXP_SEARCH_FUNCTION_INDEX as i32, name: c"regexp_search_function".as_ptr() },
-    Struct { index: Context::REGEXP_SPLIT_FUNCTION_INDEX as i32, name: c"regexp_split_function".as_ptr() },
+    Struct { index: ContextField::REGEXP_RESULT_INDICES_MAP_INDEX as i32, name: c"regexp_result_indices_map".as_ptr() },
+    Struct { index: ContextField::REGEXP_SEARCH_FUNCTION_INDEX as i32, name: c"regexp_search_function".as_ptr() },
+    Struct { index: ContextField::REGEXP_SPLIT_FUNCTION_INDEX as i32, name: c"regexp_split_function".as_ptr() },
     Struct {
-        index: Context::INITIAL_REGEXP_STRING_ITERATOR_PROTOTYPE_MAP_INDEX as i32,
+        index: ContextField::INITIAL_REGEXP_STRING_ITERATOR_PROTOTYPE_MAP_INDEX as i32,
         name: c"initial_regexp_string_iterator_prototype_map".as_ptr(),
     },
-    Struct { index: Context::SCRIPT_CONTEXT_TABLE_INDEX as i32, name: c"script_context_table".as_ptr() },
-    Struct { index: Context::SCRIPT_EXECUTION_CALLBACK_INDEX as i32, name: c"script_execution_callback".as_ptr() },
+    Struct { index: ContextField::SCRIPT_CONTEXT_TABLE_INDEX as i32, name: c"script_context_table".as_ptr() },
+    Struct { index: ContextField::SCRIPT_EXECUTION_CALLBACK_INDEX as i32, name: c"script_execution_callback".as_ptr() },
     Struct {
-        index: Context::TEMPORAL_GET_EPOCH_NANOSECONDS_CALLBACK_INDEX as i32,
+        index: ContextField::TEMPORAL_GET_EPOCH_NANOSECONDS_CALLBACK_INDEX as i32,
         name: c"temporal_get_epoch_nanoseconds_callback".as_ptr(),
     },
-    Struct { index: Context::SECURITY_TOKEN_INDEX as i32, name: c"security_token".as_ptr() },
-    Struct { index: Context::SERIALIZED_OBJECTS as i32, name: c"serialized_objects".as_ptr() },
-    Struct { index: Context::SET_VALUE_ITERATOR_MAP_INDEX as i32, name: c"set_value_iterator_map".as_ptr() },
-    Struct { index: Context::SET_KEY_VALUE_ITERATOR_MAP_INDEX as i32, name: c"set_key_value_iterator_map".as_ptr() },
-    Struct { index: Context::SHARED_ARRAY_BUFFER_FUN_INDEX as i32, name: c"shared_array_buffer_fun".as_ptr() },
-    Struct { index: Context::SLOPPY_ARGUMENTS_MAP_INDEX as i32, name: c"sloppy_arguments_map".as_ptr() },
-    Struct { index: Context::SLOW_ALIASED_ARGUMENTS_MAP_INDEX as i32, name: c"slow_aliased_arguments_map".as_ptr() },
-    Struct { index: Context::STRICT_ARGUMENTS_MAP_INDEX as i32, name: c"strict_arguments_map".as_ptr() },
+    Struct { index: ContextField::SECURITY_TOKEN_INDEX as i32, name: c"security_token".as_ptr() },
+    Struct { index: ContextField::SERIALIZED_OBJECTS as i32, name: c"serialized_objects".as_ptr() },
+    Struct { index: ContextField::SET_VALUE_ITERATOR_MAP_INDEX as i32, name: c"set_value_iterator_map".as_ptr() },
     Struct {
-        index: Context::SLOW_OBJECT_WITH_NULL_PROTOTYPE_MAP as i32,
+        index: ContextField::SET_KEY_VALUE_ITERATOR_MAP_INDEX as i32,
+        name: c"set_key_value_iterator_map".as_ptr(),
+    },
+    Struct { index: ContextField::SHARED_ARRAY_BUFFER_FUN_INDEX as i32, name: c"shared_array_buffer_fun".as_ptr() },
+    Struct { index: ContextField::SLOPPY_ARGUMENTS_MAP_INDEX as i32, name: c"sloppy_arguments_map".as_ptr() },
+    Struct {
+        index: ContextField::SLOW_ALIASED_ARGUMENTS_MAP_INDEX as i32,
+        name: c"slow_aliased_arguments_map".as_ptr(),
+    },
+    Struct { index: ContextField::STRICT_ARGUMENTS_MAP_INDEX as i32, name: c"strict_arguments_map".as_ptr() },
+    Struct {
+        index: ContextField::SLOW_OBJECT_WITH_NULL_PROTOTYPE_MAP as i32,
         name: c"slow_object_with_null_prototype_map".as_ptr(),
     },
     Struct {
-        index: Context::SLOW_OBJECT_WITH_OBJECT_PROTOTYPE_MAP as i32,
+        index: ContextField::SLOW_OBJECT_WITH_OBJECT_PROTOTYPE_MAP as i32,
         name: c"slow_object_with_object_prototype_map".as_ptr(),
     },
     Struct {
-        index: Context::SLOW_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32,
+        index: ContextField::SLOW_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32,
         name: c"slow_template_instantiations_cache".as_ptr(),
     },
-    Struct { index: Context::ATOMICS_WAITASYNC_PROMISES as i32, name: c"atomics_waitasync_promises".as_ptr() },
-    Struct { index: Context::SET_UINT8_ARRAY_RESULT_MAP as i32, name: c"set_unit8_array_result_map".as_ptr() },
-    Struct { index: Context::WASM_DEBUG_MAPS as i32, name: c"wasm_debug_maps".as_ptr() },
+    Struct { index: ContextField::ATOMICS_WAITASYNC_PROMISES as i32, name: c"atomics_waitasync_promises".as_ptr() },
+    Struct { index: ContextField::SET_UINT8_ARRAY_RESULT_MAP as i32, name: c"set_unit8_array_result_map".as_ptr() },
+    Struct { index: ContextField::WASM_DEBUG_MAPS as i32, name: c"wasm_debug_maps".as_ptr() },
     Struct {
-        index: Context::INITIAL_ARRAY_PROTOTYPE_VALIDITY_CELL_INDEX as i32,
+        index: ContextField::INITIAL_ARRAY_PROTOTYPE_VALIDITY_CELL_INDEX as i32,
         name: c"initial_array_prototype_validity_cell".as_ptr(),
     },
-    Struct { index: Context::FUNCTION_MAP_INDEX as i32, name: c"function_map".as_ptr() },
-    Struct { index: Context::FUNCTION_WITH_NAME_MAP_INDEX as i32, name: c"function_with_name_map".as_ptr() },
+    Struct { index: ContextField::FUNCTION_MAP_INDEX as i32, name: c"function_map".as_ptr() },
+    Struct { index: ContextField::FUNCTION_WITH_NAME_MAP_INDEX as i32, name: c"function_with_name_map".as_ptr() },
     Struct {
-        index: Context::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32,
+        index: ContextField::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32,
         name: c"function_without_prototype_map".as_ptr(),
     },
-    Struct { index: Context::METHOD_WITH_NAME_MAP_INDEX as i32, name: c"method_with_name_map".as_ptr() },
+    Struct { index: ContextField::METHOD_WITH_NAME_MAP_INDEX as i32, name: c"method_with_name_map".as_ptr() },
     Struct {
-        index: Context::FUNCTION_WITH_READONLY_PROTOTYPE_MAP_INDEX as i32,
+        index: ContextField::FUNCTION_WITH_READONLY_PROTOTYPE_MAP_INDEX as i32,
         name: c"function_with_readonly_prototype_map".as_ptr(),
     },
-    Struct { index: Context::ASYNC_FUNCTION_MAP_INDEX as i32, name: c"async_function_map".as_ptr() },
+    Struct { index: ContextField::ASYNC_FUNCTION_MAP_INDEX as i32, name: c"async_function_map".as_ptr() },
     Struct {
-        index: Context::ASYNC_FUNCTION_WITH_NAME_MAP_INDEX as i32,
+        index: ContextField::ASYNC_FUNCTION_WITH_NAME_MAP_INDEX as i32,
         name: c"async_function_with_name_map".as_ptr(),
     },
-    Struct { index: Context::GENERATOR_FUNCTION_MAP_INDEX as i32, name: c"generator_function_map".as_ptr() },
+    Struct { index: ContextField::GENERATOR_FUNCTION_MAP_INDEX as i32, name: c"generator_function_map".as_ptr() },
     Struct {
-        index: Context::GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32,
+        index: ContextField::GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32,
         name: c"generator_function_with_name_map".as_ptr(),
     },
     Struct {
-        index: Context::ASYNC_GENERATOR_FUNCTION_MAP_INDEX as i32,
+        index: ContextField::ASYNC_GENERATOR_FUNCTION_MAP_INDEX as i32,
         name: c"async_generator_function_map".as_ptr(),
     },
     Struct {
-        index: Context::ASYNC_GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32,
+        index: ContextField::ASYNC_GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32,
         name: c"async_generator_function_with_name_map".as_ptr(),
     },
-    Struct { index: Context::CLASS_FUNCTION_MAP_INDEX as i32, name: c"class_function_map".as_ptr() },
-    Struct { index: Context::STRING_FUNCTION_INDEX as i32, name: c"string_function".as_ptr() },
+    Struct { index: ContextField::CLASS_FUNCTION_MAP_INDEX as i32, name: c"class_function_map".as_ptr() },
+    Struct { index: ContextField::STRING_FUNCTION_INDEX as i32, name: c"string_function".as_ptr() },
     Struct {
-        index: Context::STRING_FUNCTION_PROTOTYPE_MAP_INDEX as i32,
+        index: ContextField::STRING_FUNCTION_PROTOTYPE_MAP_INDEX as i32,
         name: c"string_function_prototype_map".as_ptr(),
     },
-    Struct { index: Context::SYMBOL_FUNCTION_INDEX as i32, name: c"symbol_function".as_ptr() },
-    Struct { index: Context::IS_WASM_JS_INSTALLED_INDEX as i32, name: c"is_wasm_js_installed".as_ptr() },
-    Struct { index: Context::IS_WASM_JSPI_INSTALLED_INDEX as i32, name: c"is_wasm_jspi_installed".as_ptr() },
-    Struct { index: Context::WASM_WEBASSEMBLY_OBJECT_INDEX as i32, name: c"wasm_webassembly_object".as_ptr() },
-    Struct { index: Context::WASM_EXPORTED_FUNCTION_MAP_INDEX as i32, name: c"wasm_exported_function_map".as_ptr() },
-    Struct { index: Context::WASM_TAG_CONSTRUCTOR_INDEX as i32, name: c"wasm_tag_constructor".as_ptr() },
-    Struct { index: Context::WASM_EXCEPTION_CONSTRUCTOR_INDEX as i32, name: c"wasm_exception_constructor".as_ptr() },
-    Struct { index: Context::WASM_GLOBAL_CONSTRUCTOR_INDEX as i32, name: c"wasm_global_constructor".as_ptr() },
-    Struct { index: Context::WASM_INSTANCE_CONSTRUCTOR_INDEX as i32, name: c"wasm_instance_constructor".as_ptr() },
-    Struct { index: Context::WASM_JS_TAG_INDEX as i32, name: c"wasm_js_tag".as_ptr() },
-    Struct { index: Context::WASM_MEMORY_CONSTRUCTOR_INDEX as i32, name: c"wasm_memory_constructor".as_ptr() },
-    Struct { index: Context::WASM_MODULE_CONSTRUCTOR_INDEX as i32, name: c"wasm_module_constructor".as_ptr() },
-    Struct { index: Context::WASM_TABLE_CONSTRUCTOR_INDEX as i32, name: c"wasm_table_constructor".as_ptr() },
-    Struct { index: Context::WASM_SUSPENDING_CONSTRUCTOR_INDEX as i32, name: c"wasm_suspending_constructor".as_ptr() },
-    Struct { index: Context::WASM_SUSPENDER_CONSTRUCTOR_INDEX as i32, name: c"wasm_suspender_constructor".as_ptr() },
-    Struct { index: Context::WASM_SUSPENDING_MAP as i32, name: c"wasm_suspending_map".as_ptr() },
-    Struct { index: Context::WASM_SUSPENDING_PROTOTYPE as i32, name: c"wasm_suspending_prototype".as_ptr() },
+    Struct { index: ContextField::SYMBOL_FUNCTION_INDEX as i32, name: c"symbol_function".as_ptr() },
+    Struct { index: ContextField::IS_WASM_JS_INSTALLED_INDEX as i32, name: c"is_wasm_js_installed".as_ptr() },
+    Struct { index: ContextField::IS_WASM_JSPI_INSTALLED_INDEX as i32, name: c"is_wasm_jspi_installed".as_ptr() },
+    Struct { index: ContextField::WASM_WEBASSEMBLY_OBJECT_INDEX as i32, name: c"wasm_webassembly_object".as_ptr() },
     Struct {
-        index: Context::WASM_MEMORY_MAP_DESCRIPTOR_TEMPLATE_INDEX as i32,
+        index: ContextField::WASM_EXPORTED_FUNCTION_MAP_INDEX as i32,
+        name: c"wasm_exported_function_map".as_ptr(),
+    },
+    Struct { index: ContextField::WASM_TAG_CONSTRUCTOR_INDEX as i32, name: c"wasm_tag_constructor".as_ptr() },
+    Struct {
+        index: ContextField::WASM_EXCEPTION_CONSTRUCTOR_INDEX as i32,
+        name: c"wasm_exception_constructor".as_ptr(),
+    },
+    Struct { index: ContextField::WASM_GLOBAL_CONSTRUCTOR_INDEX as i32, name: c"wasm_global_constructor".as_ptr() },
+    Struct { index: ContextField::WASM_INSTANCE_CONSTRUCTOR_INDEX as i32, name: c"wasm_instance_constructor".as_ptr() },
+    Struct { index: ContextField::WASM_JS_TAG_INDEX as i32, name: c"wasm_js_tag".as_ptr() },
+    Struct { index: ContextField::WASM_MEMORY_CONSTRUCTOR_INDEX as i32, name: c"wasm_memory_constructor".as_ptr() },
+    Struct { index: ContextField::WASM_MODULE_CONSTRUCTOR_INDEX as i32, name: c"wasm_module_constructor".as_ptr() },
+    Struct { index: ContextField::WASM_TABLE_CONSTRUCTOR_INDEX as i32, name: c"wasm_table_constructor".as_ptr() },
+    Struct {
+        index: ContextField::WASM_SUSPENDING_CONSTRUCTOR_INDEX as i32,
+        name: c"wasm_suspending_constructor".as_ptr(),
+    },
+    Struct {
+        index: ContextField::WASM_SUSPENDER_CONSTRUCTOR_INDEX as i32,
+        name: c"wasm_suspender_constructor".as_ptr(),
+    },
+    Struct { index: ContextField::WASM_SUSPENDING_MAP as i32, name: c"wasm_suspending_map".as_ptr() },
+    Struct { index: ContextField::WASM_SUSPENDING_PROTOTYPE as i32, name: c"wasm_suspending_prototype".as_ptr() },
+    Struct {
+        index: ContextField::WASM_MEMORY_MAP_DESCRIPTOR_TEMPLATE_INDEX as i32,
         name: c"wasm_memory_map_descriptor_template".as_ptr(),
     },
     Struct {
-        index: Context::WASM_MEMORY_MAP_DESCRIPTOR_CONSTRUCTOR_INDEX as i32,
+        index: ContextField::WASM_MEMORY_MAP_DESCRIPTOR_CONSTRUCTOR_INDEX as i32,
         name: c"wasm_memory_map_descriptor_constructor".as_ptr(),
     },
-    Struct { index: Context::TEMPLATE_WEAKMAP_INDEX as i32, name: c"template_weakmap".as_ptr() },
-    Struct { index: Context::TYPED_ARRAY_FUN_INDEX as i32, name: c"typed_array_function".as_ptr() },
-    Struct { index: Context::TYPED_ARRAY_PROTOTYPE_INDEX as i32, name: c"typed_array_prototype".as_ptr() },
-    Struct { index: Context::ARRAY_ENTRIES_ITERATOR_INDEX as i32, name: c"array_entries_iterator".as_ptr() },
-    Struct { index: Context::ARRAY_FOR_EACH_ITERATOR_INDEX as i32, name: c"array_for_each_iterator".as_ptr() },
-    Struct { index: Context::ARRAY_KEYS_ITERATOR_INDEX as i32, name: c"array_keys_iterator".as_ptr() },
-    Struct { index: Context::ARRAY_VALUES_ITERATOR_INDEX as i32, name: c"array_values_iterator".as_ptr() },
-    Struct { index: Context::ERROR_FUNCTION_INDEX as i32, name: c"error_function".as_ptr() },
-    Struct { index: Context::ERROR_TO_STRING as i32, name: c"error_to_string".as_ptr() },
-    Struct { index: Context::EVAL_ERROR_FUNCTION_INDEX as i32, name: c"eval_error_function".as_ptr() },
-    Struct { index: Context::AGGREGATE_ERROR_FUNCTION_INDEX as i32, name: c"aggregate_error_function".as_ptr() },
-    Struct { index: Context::GLOBAL_EVAL_FUN_INDEX as i32, name: c"global_eval_fun".as_ptr() },
-    Struct { index: Context::GLOBAL_PARSE_FLOAT_FUN_INDEX as i32, name: c"global_parse_float_fun".as_ptr() },
-    Struct { index: Context::GLOBAL_PARSE_INT_FUN_INDEX as i32, name: c"global_parse_int_fun".as_ptr() },
-    Struct { index: Context::GLOBAL_PROXY_FUNCTION_INDEX as i32, name: c"global_proxy_function".as_ptr() },
-    Struct { index: Context::MAP_DELETE_INDEX as i32, name: c"map_delete".as_ptr() },
-    Struct { index: Context::MAP_GET_INDEX as i32, name: c"map_get".as_ptr() },
-    Struct { index: Context::MAP_HAS_INDEX as i32, name: c"map_has".as_ptr() },
-    Struct { index: Context::MAP_SET_INDEX as i32, name: c"map_set".as_ptr() },
-    Struct { index: Context::FUNCTION_HAS_INSTANCE_INDEX as i32, name: c"function_has_instance".as_ptr() },
-    Struct { index: Context::FUNCTION_TO_STRING_INDEX as i32, name: c"function_to_string".as_ptr() },
-    Struct { index: Context::OBJECT_TO_STRING as i32, name: c"object_to_string".as_ptr() },
-    Struct { index: Context::OBJECT_VALUE_OF_FUNCTION_INDEX as i32, name: c"object_value_of_function".as_ptr() },
-    Struct { index: Context::PROMISE_ALL_INDEX as i32, name: c"promise_all".as_ptr() },
-    Struct { index: Context::PROMISE_ALL_SETTLED_INDEX as i32, name: c"promise_all_settled".as_ptr() },
-    Struct { index: Context::PROMISE_ANY_INDEX as i32, name: c"promise_any".as_ptr() },
-    Struct { index: Context::PROMISE_FUNCTION_INDEX as i32, name: c"promise_function".as_ptr() },
-    Struct { index: Context::RANGE_ERROR_FUNCTION_INDEX as i32, name: c"range_error_function".as_ptr() },
-    Struct { index: Context::REFERENCE_ERROR_FUNCTION_INDEX as i32, name: c"reference_error_function".as_ptr() },
-    Struct { index: Context::SET_ADD_INDEX as i32, name: c"set_add".as_ptr() },
-    Struct { index: Context::SET_DELETE_INDEX as i32, name: c"set_delete".as_ptr() },
-    Struct { index: Context::SET_HAS_INDEX as i32, name: c"set_has".as_ptr() },
+    Struct { index: ContextField::TEMPLATE_WEAKMAP_INDEX as i32, name: c"template_weakmap".as_ptr() },
+    Struct { index: ContextField::TYPED_ARRAY_FUN_INDEX as i32, name: c"typed_array_function".as_ptr() },
+    Struct { index: ContextField::TYPED_ARRAY_PROTOTYPE_INDEX as i32, name: c"typed_array_prototype".as_ptr() },
+    Struct { index: ContextField::ARRAY_ENTRIES_ITERATOR_INDEX as i32, name: c"array_entries_iterator".as_ptr() },
+    Struct { index: ContextField::ARRAY_FOR_EACH_ITERATOR_INDEX as i32, name: c"array_for_each_iterator".as_ptr() },
+    Struct { index: ContextField::ARRAY_KEYS_ITERATOR_INDEX as i32, name: c"array_keys_iterator".as_ptr() },
+    Struct { index: ContextField::ARRAY_VALUES_ITERATOR_INDEX as i32, name: c"array_values_iterator".as_ptr() },
+    Struct { index: ContextField::ERROR_FUNCTION_INDEX as i32, name: c"error_function".as_ptr() },
+    Struct { index: ContextField::ERROR_TO_STRING as i32, name: c"error_to_string".as_ptr() },
+    Struct { index: ContextField::EVAL_ERROR_FUNCTION_INDEX as i32, name: c"eval_error_function".as_ptr() },
+    Struct { index: ContextField::AGGREGATE_ERROR_FUNCTION_INDEX as i32, name: c"aggregate_error_function".as_ptr() },
+    Struct { index: ContextField::GLOBAL_EVAL_FUN_INDEX as i32, name: c"global_eval_fun".as_ptr() },
+    Struct { index: ContextField::GLOBAL_PARSE_FLOAT_FUN_INDEX as i32, name: c"global_parse_float_fun".as_ptr() },
+    Struct { index: ContextField::GLOBAL_PARSE_INT_FUN_INDEX as i32, name: c"global_parse_int_fun".as_ptr() },
+    Struct { index: ContextField::GLOBAL_PROXY_FUNCTION_INDEX as i32, name: c"global_proxy_function".as_ptr() },
+    Struct { index: ContextField::MAP_DELETE_INDEX as i32, name: c"map_delete".as_ptr() },
+    Struct { index: ContextField::MAP_GET_INDEX as i32, name: c"map_get".as_ptr() },
+    Struct { index: ContextField::MAP_HAS_INDEX as i32, name: c"map_has".as_ptr() },
+    Struct { index: ContextField::MAP_SET_INDEX as i32, name: c"map_set".as_ptr() },
+    Struct { index: ContextField::FUNCTION_HAS_INSTANCE_INDEX as i32, name: c"function_has_instance".as_ptr() },
+    Struct { index: ContextField::FUNCTION_TO_STRING_INDEX as i32, name: c"function_to_string".as_ptr() },
+    Struct { index: ContextField::OBJECT_TO_STRING as i32, name: c"object_to_string".as_ptr() },
+    Struct { index: ContextField::OBJECT_VALUE_OF_FUNCTION_INDEX as i32, name: c"object_value_of_function".as_ptr() },
+    Struct { index: ContextField::PROMISE_ALL_INDEX as i32, name: c"promise_all".as_ptr() },
+    Struct { index: ContextField::PROMISE_ALL_SETTLED_INDEX as i32, name: c"promise_all_settled".as_ptr() },
+    Struct { index: ContextField::PROMISE_ANY_INDEX as i32, name: c"promise_any".as_ptr() },
+    Struct { index: ContextField::PROMISE_FUNCTION_INDEX as i32, name: c"promise_function".as_ptr() },
+    Struct { index: ContextField::RANGE_ERROR_FUNCTION_INDEX as i32, name: c"range_error_function".as_ptr() },
+    Struct { index: ContextField::REFERENCE_ERROR_FUNCTION_INDEX as i32, name: c"reference_error_function".as_ptr() },
+    Struct { index: ContextField::SET_ADD_INDEX as i32, name: c"set_add".as_ptr() },
+    Struct { index: ContextField::SET_DELETE_INDEX as i32, name: c"set_delete".as_ptr() },
+    Struct { index: ContextField::SET_HAS_INDEX as i32, name: c"set_has".as_ptr() },
     Struct {
-        index: Context::SHADOW_REALM_IMPORT_VALUE_REJECTED_INDEX as i32,
+        index: ContextField::SHADOW_REALM_IMPORT_VALUE_REJECTED_INDEX as i32,
         name: c"shadow_realm_import_value_rejected".as_ptr(),
     },
-    Struct { index: Context::SUPPRESSED_ERROR_FUNCTION_INDEX as i32, name: c"suppressed_error_function".as_ptr() },
-    Struct { index: Context::SYNTAX_ERROR_FUNCTION_INDEX as i32, name: c"syntax_error_function".as_ptr() },
-    Struct { index: Context::TYPE_ERROR_FUNCTION_INDEX as i32, name: c"type_error_function".as_ptr() },
-    Struct { index: Context::URI_ERROR_FUNCTION_INDEX as i32, name: c"uri_error_function".as_ptr() },
-    Struct { index: Context::WASM_COMPILE_ERROR_FUNCTION_INDEX as i32, name: c"wasm_compile_error_function".as_ptr() },
-    Struct { index: Context::WASM_LINK_ERROR_FUNCTION_INDEX as i32, name: c"wasm_link_error_function".as_ptr() },
-    Struct { index: Context::WASM_SUSPEND_ERROR_FUNCTION_INDEX as i32, name: c"wasm_suspend_error_function".as_ptr() },
-    Struct { index: Context::WASM_RUNTIME_ERROR_FUNCTION_INDEX as i32, name: c"wasm_runtime_error_function".as_ptr() },
-    Struct { index: Context::WEAKMAP_SET_INDEX as i32, name: c"weakmap_set".as_ptr() },
-    Struct { index: Context::WEAKMAP_GET_INDEX as i32, name: c"weakmap_get".as_ptr() },
-    Struct { index: Context::WEAKMAP_DELETE_INDEX as i32, name: c"weakmap_delete".as_ptr() },
-    Struct { index: Context::WEAKSET_ADD_INDEX as i32, name: c"weakset_add".as_ptr() },
-    Struct { index: Context::WRAPPED_FUNCTION_MAP_INDEX as i32, name: c"wrapped_function_map".as_ptr() },
-    Struct { index: Context::RETAINED_MAPS as i32, name: c"retained_maps".as_ptr() },
-    Struct { index: Context::JS_TEMPORAL_DURATION_FUNCTION_INDEX as i32, name: c"temporal_duration_function".as_ptr() },
-    Struct { index: Context::JS_TEMPORAL_INSTANT_FUNCTION_INDEX as i32, name: c"temporal_instant_function".as_ptr() },
+    Struct { index: ContextField::SUPPRESSED_ERROR_FUNCTION_INDEX as i32, name: c"suppressed_error_function".as_ptr() },
+    Struct { index: ContextField::SYNTAX_ERROR_FUNCTION_INDEX as i32, name: c"syntax_error_function".as_ptr() },
+    Struct { index: ContextField::TYPE_ERROR_FUNCTION_INDEX as i32, name: c"type_error_function".as_ptr() },
+    Struct { index: ContextField::URI_ERROR_FUNCTION_INDEX as i32, name: c"uri_error_function".as_ptr() },
     Struct {
-        index: Context::JS_TEMPORAL_PLAIN_DATE_FUNCTION_INDEX as i32,
+        index: ContextField::WASM_COMPILE_ERROR_FUNCTION_INDEX as i32,
+        name: c"wasm_compile_error_function".as_ptr(),
+    },
+    Struct { index: ContextField::WASM_LINK_ERROR_FUNCTION_INDEX as i32, name: c"wasm_link_error_function".as_ptr() },
+    Struct {
+        index: ContextField::WASM_SUSPEND_ERROR_FUNCTION_INDEX as i32,
+        name: c"wasm_suspend_error_function".as_ptr(),
+    },
+    Struct {
+        index: ContextField::WASM_RUNTIME_ERROR_FUNCTION_INDEX as i32,
+        name: c"wasm_runtime_error_function".as_ptr(),
+    },
+    Struct { index: ContextField::WEAKMAP_SET_INDEX as i32, name: c"weakmap_set".as_ptr() },
+    Struct { index: ContextField::WEAKMAP_GET_INDEX as i32, name: c"weakmap_get".as_ptr() },
+    Struct { index: ContextField::WEAKMAP_DELETE_INDEX as i32, name: c"weakmap_delete".as_ptr() },
+    Struct { index: ContextField::WEAKSET_ADD_INDEX as i32, name: c"weakset_add".as_ptr() },
+    Struct { index: ContextField::WRAPPED_FUNCTION_MAP_INDEX as i32, name: c"wrapped_function_map".as_ptr() },
+    Struct { index: ContextField::RETAINED_MAPS as i32, name: c"retained_maps".as_ptr() },
+    Struct {
+        index: ContextField::JS_TEMPORAL_DURATION_FUNCTION_INDEX as i32,
+        name: c"temporal_duration_function".as_ptr(),
+    },
+    Struct {
+        index: ContextField::JS_TEMPORAL_INSTANT_FUNCTION_INDEX as i32,
+        name: c"temporal_instant_function".as_ptr(),
+    },
+    Struct {
+        index: ContextField::JS_TEMPORAL_PLAIN_DATE_FUNCTION_INDEX as i32,
         name: c"temporal_plain_date_function".as_ptr(),
     },
     Struct {
-        index: Context::JS_TEMPORAL_PLAIN_DATE_TIME_FUNCTION_INDEX as i32,
+        index: ContextField::JS_TEMPORAL_PLAIN_DATE_TIME_FUNCTION_INDEX as i32,
         name: c"temporal_plain_date_time_function".as_ptr(),
     },
     Struct {
-        index: Context::JS_TEMPORAL_PLAIN_MONTH_DAY_FUNCTION_INDEX as i32,
+        index: ContextField::JS_TEMPORAL_PLAIN_MONTH_DAY_FUNCTION_INDEX as i32,
         name: c"temporal_plain_month_day_function".as_ptr(),
     },
     Struct {
-        index: Context::JS_TEMPORAL_PLAIN_TIME_FUNCTION_INDEX as i32,
+        index: ContextField::JS_TEMPORAL_PLAIN_TIME_FUNCTION_INDEX as i32,
         name: c"temporal_plain_time_function".as_ptr(),
     },
     Struct {
-        index: Context::JS_TEMPORAL_PLAIN_YEAR_MONTH_FUNCTION_INDEX as i32,
+        index: ContextField::JS_TEMPORAL_PLAIN_YEAR_MONTH_FUNCTION_INDEX as i32,
         name: c"temporal_plain_year_month_function".as_ptr(),
     },
     Struct {
-        index: Context::JS_TEMPORAL_TIME_ZONE_FUNCTION_INDEX as i32,
+        index: ContextField::JS_TEMPORAL_TIME_ZONE_FUNCTION_INDEX as i32,
         name: c"temporal_time_zone_function".as_ptr(),
     },
     Struct {
-        index: Context::JS_TEMPORAL_ZONED_DATE_TIME_FUNCTION_INDEX as i32,
+        index: ContextField::JS_TEMPORAL_ZONED_DATE_TIME_FUNCTION_INDEX as i32,
         name: c"temporal_zoned_date_time_function".as_ptr(),
     },
-    Struct { index: Context::TEMPORAL_OBJECT_INDEX as i32, name: c"temporal_object".as_ptr() },
+    Struct { index: ContextField::TEMPORAL_OBJECT_INDEX as i32, name: c"temporal_object".as_ptr() },
 ]);
 
 impl V8HeapExplorer {
-    pub unsafe fn ExtractContextReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        context: internal_Tagged_c3d49<Context>,
-    ) {
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        if !IsNativeContext_Tagged_HeapObject(context.base) {
-            let scope_info = Context::scope_info(context.op_arrow());
+    pub unsafe fn extract_context_references(this: *mut Self, entry: *mut HeapEntry, context: Tagged<Context>) {
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        if !is_native_context_heap_object(context.base) {
+            let scope_info = Context::scope_info(context.arrow());
             // Add context allocated locals.
-            let range_1 = ScopeInfo::IterateLocalNames_Tagged_ScopeInfo(scope_info, no_gc);
-            let mut begin_1 = ScopeInfo_LocalNamesRange::<internal_Tagged_c3d49<ScopeInfo>>::internal_begin_const_c7128(
-                &raw const range_1,
-            );
-            let end_1 = ScopeInfo_LocalNamesRange::<internal_Tagged_c3d49<ScopeInfo>>::internal_end_const_ca820(
-                &raw const range_1,
-            );
-            while op_ne::<internal_Tagged_c3d49<ScopeInfo>>(begin_1, end_1) {
-                let it = ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::op_deref(
-                    &raw const begin_1,
-                );
-                let idx = ScopeInfo::ContextHeaderLength(scope_info.op_arrow()).wrapping_add(
-                    ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::internal_index_const_c7829(
-                        it,
-                    ),
-                );
-                Self::SetContextReference(
+            let range = ScopeInfo::iterate_local_names_tagged(scope_info, no_gc);
+            let mut begin = LocalNamesRange::<Tagged<ScopeInfo>>::begin(&raw const range);
+            let end = LocalNamesRange::<Tagged<ScopeInfo>>::end(&raw const range);
+            while scope_info::ne::<Tagged<ScopeInfo>>(begin, end) {
+                let it = LocalNamesRangeIterator::<Tagged<ScopeInfo>>::deref(&raw const begin);
+                let idx =
+                    ScopeInfo::context_header_length(scope_info.arrow())
+                        .wrapping_add(LocalNamesRangeIterator::<Tagged<ScopeInfo>>::index(it));
+                Self::set_context_reference(
                     this,
                     entry,
-                    ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::internal_name_const_4e7b9(
-                        it,
-                    ),
-                    Context::get_RelaxedLoadTag(context.op_arrow(), idx, kRelaxedLoad),
-                    Context::OffsetOfElementAt(idx),
+                    LocalNamesRangeIterator::<Tagged<ScopeInfo>>::name(it),
+                    Context::get(context.arrow(), idx, RELAXED_LOAD),
+                    Context::offset_of_element_at(idx),
                 );
-                ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::internal_op_inc_9a0ba(
-                    &raw mut begin_1,
-                );
+                LocalNamesRangeIterator::<Tagged<ScopeInfo>>::inc(&raw mut begin);
             }
-            if ScopeInfo::HasContextAllocatedFunctionName(scope_info.op_arrow()) {
-                let name = internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<Smi, String_>, String_>(
-                    ScopeInfo::FunctionName(scope_info.op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
+            if ScopeInfo::has_context_allocated_function_name(scope_info.arrow()) {
+                let name = cast::<TaggedSmiUnionString, Tagged<String>, String, Union<Smi, String>>(
+                    ScopeInfo::function_name(scope_info.arrow()),
                 );
-                let idx = ScopeInfo::FunctionContextSlotIndex_Tagged_String_(scope_info.op_arrow(), name);
+                let idx = ScopeInfo::function_context_slot_index_with_name(scope_info.arrow(), name);
                 if idx >= 0 {
-                    Self::SetContextReference(
+                    Self::set_context_reference(
                         this,
                         entry,
                         name,
-                        Context::get_RelaxedLoadTag(context.op_arrow(), idx, kRelaxedLoad),
-                        Context::OffsetOfElementAt(idx),
+                        Context::get(context.arrow(), idx, RELAXED_LOAD),
+                        Context::offset_of_element_at(idx),
                     );
                 }
             }
         }
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"scope_info".as_ptr(),
-            Context::get_RelaxedLoadTag(context.op_arrow(), Context::SCOPE_INFO_INDEX as i32, kRelaxedLoad),
-            Context::OffsetOfElementAt(Context::SCOPE_INFO_INDEX as i32),
+            Context::get(context.arrow(), ContextField::SCOPE_INFO_INDEX as i32, RELAXED_LOAD),
+            Context::offset_of_element_at(ContextField::SCOPE_INFO_INDEX as i32),
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"previous".as_ptr(),
-            Context::get_RelaxedLoadTag(context.op_arrow(), Context::PREVIOUS_INDEX as i32, kRelaxedLoad),
-            Context::OffsetOfElementAt(Context::PREVIOUS_INDEX as i32),
+            Context::get(context.arrow(), ContextField::PREVIOUS_INDEX as i32, RELAXED_LOAD),
+            Context::offset_of_element_at(ContextField::PREVIOUS_INDEX as i32),
         );
-        if IsNativeContext_Tagged_HeapObject(context.base) {
-            Self::TagObject(
+        if is_native_context_heap_object(context.base) {
+            Self::tag_object(
                 this,
-                Context::normalized_map_cache(context.op_arrow()),
+                Context::normalized_map_cache(context.arrow()),
                 c"(context norm. map cache)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            Self::TagObject(
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(Context::embedder_data(context.op_arrow()).base),
+                TaggedObject::from_tagged_impl(Context::embedder_data(context.arrow()).base),
                 c"(context data)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"global_object".as_ptr(),
-                Context::get_RelaxedLoadTag(context.op_arrow(), Context::EXTENSION_INDEX as i32, kRelaxedLoad),
-                Context::OffsetOfElementAt(Context::EXTENSION_INDEX as i32),
+                Context::get(context.arrow(), ContextField::EXTENSION_INDEX as i32, RELAXED_LOAD),
+                Context::offset_of_element_at(ContextField::EXTENSION_INDEX as i32),
             );
             let mut i: usize = 0;
-            while i < rt::len(native_context_names.p()) {
-                let index = (*(native_context_names.p() as *const Struct).add(i)).index;
-                let name = (*(native_context_names.p() as *const Struct).add(i)).name;
-                Self::SetInternalReference_i8_ptr(
+            while i < rt::len(NATIVE_CONTEXT_NAMES.p()) {
+                let index = (*(NATIVE_CONTEXT_NAMES.p() as *const Struct).add(i)).index;
+                let name = (*(NATIVE_CONTEXT_NAMES.p() as *const Struct).add(i)).name;
+                Self::set_internal_reference(
                     this,
                     entry,
                     name,
-                    Context::get_RelaxedLoadTag(context.op_arrow(), index, kRelaxedLoad),
-                    Context::OffsetOfElementAt(index),
+                    Context::get(context.arrow(), index, RELAXED_LOAD),
+                    Context::offset_of_element_at(index),
                 );
                 i += 1;
             }
-            const { assert!(Context::NEXT_CONTEXT_LINK as i32 == Context::FIRST_WEAK_SLOT as i32) };
-            const { assert!(Context::FIRST_WEAK_SLOT as i32 + 1 == Context::NATIVE_CONTEXT_SLOTS as i32) };
-        } else if Context::has_extension(context.op_arrow()) {
-            Self::SetInternalReference_i8_ptr(
+            const { assert!(ContextField::NEXT_CONTEXT_LINK as i32 == ContextField::FIRST_WEAK_SLOT as i32) };
+            const { assert!(ContextField::FIRST_WEAK_SLOT as i32 + 1 == ContextField::NATIVE_CONTEXT_SLOTS as i32) };
+        } else if Context::has_extension(context.arrow()) {
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"extension".as_ptr(),
-                Context::get_RelaxedLoadTag(context.op_arrow(), Context::EXTENSION_INDEX as i32, kRelaxedLoad),
-                Context::OffsetOfElementAt(Context::EXTENSION_INDEX as i32),
+                Context::get(context.arrow(), ContextField::EXTENSION_INDEX as i32, RELAXED_LOAD),
+                Context::offset_of_element_at(ContextField::EXTENSION_INDEX as i32),
             );
         }
     }
 
-    pub unsafe fn ExtractMapReferences(this: *mut Self, entry: *mut HeapEntry, map: internal_Tagged_c3d49<Map>) {
-        let maybe_raw_transitions_or_prototype_info = Tagged_MaybeObject::internal_new_T_674_85e65::<
-            Union_Smi_Map_Weak_Map_07c1,
-        >(Map::raw_transitions(map.op_arrow()));
-        let mut raw_transitions_or_prototype_info = Tagged_HeapObject::new();
+    pub unsafe fn extract_map_references(this: *mut Self, entry: *mut HeapEntry, map: Tagged<Map>) {
+        let maybe_raw_transitions_or_prototype_info =
+            TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(Map::raw_transitions(map.arrow()));
+        let mut raw_transitions_or_prototype_info = TaggedHeapObject::new();
         if maybe_raw_transitions_or_prototype_info
             .base
-            .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
-                &raw mut raw_transitions_or_prototype_info,
-            )
+            .get_heap_object_if_weak(&raw mut raw_transitions_or_prototype_info)
         {
-            Self::SetWeakReference_i8_ptr(
+            Self::set_weak_reference_str(
                 this,
                 entry,
                 c"transition".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(raw_transitions_or_prototype_info.base),
-                offset_of!(Map, transitions_or_prototype_info_) as i32,
-                HeapEntry::kVerify,
+                TaggedObject::from_tagged_impl(raw_transitions_or_prototype_info.base),
+                offset_of!(Map, transitions_or_prototype_info) as i32,
+                ReferenceVerification::Verify,
             );
-        } else if maybe_raw_transitions_or_prototype_info
-            .base
-            .GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
-                &raw mut raw_transitions_or_prototype_info,
-            )
+        } else if maybe_raw_transitions_or_prototype_info.base.get_heap_object_if_strong::<{
+            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK
+        }>(&raw mut raw_transitions_or_prototype_info)
         {
-            if IsTransitionArray(raw_transitions_or_prototype_info) {
-                let transitions = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<TransitionArray>(
+            if heap_object::is_transition_array(raw_transitions_or_prototype_info) {
+                let transitions = cast::<TaggedHeapObject, Tagged<TransitionArray>, TransitionArray, HeapObject>(
                     raw_transitions_or_prototype_info,
-                    SourceLocation::CurrentIfDebug(),
                 );
-                if Map::CanTransition(map.op_arrow())
-                    && TransitionArray::HasPrototypeTransitions(transitions.op_arrow())
-                {
-                    Self::TagObject(
+                if Map::can_transition(map.arrow()) && TransitionArray::has_prototype_transitions(transitions.arrow()) {
+                    Self::tag_object(
                         this,
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            TransitionArray::GetPrototypeTransitions(transitions.op_arrow()).base.base,
+                        TaggedObject::from_tagged_impl(
+                            TransitionArray::get_prototype_transitions(transitions.arrow()).base.base,
                         ),
                         c"(prototype transitions)".as_ptr(),
-                        __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                        optional::<HeapEntryType>::new_heap_entry_type(),
                         false,
                     );
                 }
-                Self::TagObject(
+                Self::tag_object(
                     this,
-                    Tagged_Object::new_TaggedImpl_1_usize(transitions.base.base),
+                    TaggedObject::from_tagged_impl(transitions.base.base),
                     c"(transition array)".as_ptr(),
-                    __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                    optional::<HeapEntryType>::new_heap_entry_type(),
                     false,
                 );
-                Self::SetInternalReference_i8_ptr(
+                Self::set_internal_reference(
                     this,
                     entry,
                     c"transitions".as_ptr(),
-                    Tagged_Object::new_TaggedImpl_1_usize(transitions.base.base),
-                    offset_of!(Map, transitions_or_prototype_info_) as i32,
+                    TaggedObject::from_tagged_impl(transitions.base.base),
+                    offset_of!(Map, transitions_or_prototype_info) as i32,
                 );
-            } else if IsFixedArray_Tagged_HeapObject(raw_transitions_or_prototype_info) {
-                Self::TagObject(
+            } else if is_fixed_array_heap_object(raw_transitions_or_prototype_info) {
+                Self::tag_object(
                     this,
-                    Tagged_Object::new_TaggedImpl_1_usize(raw_transitions_or_prototype_info.base),
+                    TaggedObject::from_tagged_impl(raw_transitions_or_prototype_info.base),
                     c"(transition)".as_ptr(),
-                    __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                    optional::<HeapEntryType>::new_heap_entry_type(),
                     false,
                 );
-                Self::SetInternalReference_i8_ptr(
+                Self::set_internal_reference(
                     this,
                     entry,
                     c"transition".as_ptr(),
-                    Tagged_Object::new_TaggedImpl_1_usize(raw_transitions_or_prototype_info.base),
-                    offset_of!(Map, transitions_or_prototype_info_) as i32,
+                    TaggedObject::from_tagged_impl(raw_transitions_or_prototype_info.base),
+                    offset_of!(Map, transitions_or_prototype_info) as i32,
                 );
-            } else if Map::is_prototype_map(map.op_arrow()) {
-                Self::TagObject(
+            } else if Map::is_prototype_map(map.arrow()) {
+                Self::tag_object(
                     this,
-                    Tagged_Object::new_TaggedImpl_1_usize(raw_transitions_or_prototype_info.base),
+                    TaggedObject::from_tagged_impl(raw_transitions_or_prototype_info.base),
                     c"prototype_info".as_ptr(),
-                    __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                    optional::<HeapEntryType>::new_heap_entry_type(),
                     false,
                 );
-                Self::SetInternalReference_i8_ptr(
+                Self::set_internal_reference(
                     this,
                     entry,
                     c"prototype_info".as_ptr(),
-                    Tagged_Object::new_TaggedImpl_1_usize(raw_transitions_or_prototype_info.base),
-                    offset_of!(Map, transitions_or_prototype_info_) as i32,
+                    TaggedObject::from_tagged_impl(raw_transitions_or_prototype_info.base),
+                    offset_of!(Map, transitions_or_prototype_info) as i32,
                 );
             }
         }
-        if IsJSObjectMap(map) {
-            let descriptors = Map::instance_descriptors(map.op_arrow());
-            Self::TagObject(
+        if is_js_object_map(map) {
+            let descriptors = Map::instance_descriptors(map.arrow());
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(descriptors.base.base),
+                TaggedObject::from_tagged_impl(descriptors.base.base),
                 c"(map descriptors)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"descriptors".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(descriptors.base.base),
-                offset_of!(Map, instance_descriptors_) as i32,
+                TaggedObject::from_tagged_impl(descriptors.base.base),
+                offset_of!(Map, instance_descriptors) as i32,
             );
         }
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"prototype".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(Map::prototype(map.op_arrow()).base.base),
-            offset_of!(Map, prototype_) as i32,
+            TaggedObject::from_tagged_impl(Map::prototype(map.arrow()).base.base),
+            offset_of!(Map, prototype) as i32,
         );
-        if IsContextMap(map) || IsMetaMap(map) {
-            let native_context = Map::native_context_or_null(map.op_arrow());
-            Self::TagObject(
+        if is_context_map(map) || is_meta_map(map) {
+            let native_context = Map::native_context_or_null(map.arrow());
+            Self::tag_object(
                 this,
                 native_context,
                 c"(native context)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"native_context".as_ptr(),
                 native_context,
-                offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32,
+                offset_of!(Map, constructor_or_back_pointer_or_native_context) as i32,
             );
         } else {
-            let constructor_or_back_pointer = Map::constructor_or_back_pointer(map.op_arrow());
-            if IsMap(constructor_or_back_pointer) {
-                Self::TagObject(
+            let constructor_or_back_pointer = Map::constructor_or_back_pointer(map.arrow());
+            if heap_object::is_map(constructor_or_back_pointer) {
+                Self::tag_object(
                     this,
                     constructor_or_back_pointer,
                     c"(back pointer)".as_ptr(),
-                    __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                    optional::<HeapEntryType>::new_heap_entry_type(),
                     false,
                 );
-                Self::SetInternalReference_i8_ptr(
+                Self::set_internal_reference(
                     this,
                     entry,
                     c"back_pointer".as_ptr(),
                     constructor_or_back_pointer,
-                    offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32,
+                    offset_of!(Map, constructor_or_back_pointer_or_native_context) as i32,
                 );
-            } else if IsFunctionTemplateInfo(constructor_or_back_pointer) {
-                Self::TagObject(
+            } else if is_function_template_info(constructor_or_back_pointer) {
+                Self::tag_object(
                     this,
                     constructor_or_back_pointer,
                     c"(constructor function data)".as_ptr(),
-                    __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                    optional::<HeapEntryType>::new_heap_entry_type(),
                     false,
                 );
-                Self::SetInternalReference_i8_ptr(
+                Self::set_internal_reference(
                     this,
                     entry,
                     c"constructor_function_data".as_ptr(),
                     constructor_or_back_pointer,
-                    offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32,
+                    offset_of!(Map, constructor_or_back_pointer_or_native_context) as i32,
                 );
-            } else if IsWasmTypeInfo(constructor_or_back_pointer) {
-                Self::TagObject(
+            } else if is_wasm_type_info(constructor_or_back_pointer) {
+                Self::tag_object(
                     this,
                     constructor_or_back_pointer,
                     c"(wasm type info)".as_ptr(),
-                    __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                    optional::<HeapEntryType>::new_heap_entry_type(),
                     false,
                 );
-                Self::SetInternalReference_i8_ptr(
+                Self::set_internal_reference(
                     this,
                     entry,
                     c"wasm_type_info".as_ptr(),
                     constructor_or_back_pointer,
-                    offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32,
+                    offset_of!(Map, constructor_or_back_pointer_or_native_context) as i32,
                 );
             } else {
-                Self::SetInternalReference_i8_ptr(
+                Self::set_internal_reference(
                     this,
                     entry,
                     c"constructor".as_ptr(),
                     constructor_or_back_pointer,
-                    offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32,
+                    offset_of!(Map, constructor_or_back_pointer_or_native_context) as i32,
                 );
             }
         }
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(Map::dependent_code(map.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(Map::dependent_code(map.arrow()).base.base),
             c"(dependent code)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+            optional::<HeapEntryType>::new_heap_entry_type(),
             false,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"dependent_code".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(Map::dependent_code(map.op_arrow()).base.base),
-            offset_of!(Map, dependent_code_) as i32,
+            TaggedObject::from_tagged_impl(Map::dependent_code(map.arrow()).base.base),
+            offset_of!(Map, dependent_code) as i32,
         );
         // Wasm object maps overload the dependent_code field to store the
         // immediate supertype map. Emit without field offset to avoid
         // double-marking the slot.
-        if IsAnyWasmObjectMap(map) && Map::has_immediate_supertype_map(map.op_arrow()) {
-            Self::TagObject(
+        if is_any_wasm_object_map(map) && Map::has_immediate_supertype_map(map.arrow()) {
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(Map::immediate_supertype_map(map.op_arrow()).base.base),
+                TaggedObject::from_tagged_impl(Map::immediate_supertype_map(map.arrow()).base.base),
                 c"(immediate supertype map)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"immediate_supertype_map".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(Map::immediate_supertype_map(map.op_arrow()).base.base),
+                TaggedObject::from_tagged_impl(Map::immediate_supertype_map(map.arrow()).base.base),
                 -1,
             );
         }
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Map::prototype_validity_cell(map.op_arrow(), kRelaxedLoad).base,
+            Map::prototype_validity_cell(map.arrow(), RELAXED_LOAD).base,
             c"(prototype validity cell)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kObjectShape),
+            optional::<HeapEntryType>::from_v(HeapEntryType::ObjectShape),
             false,
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"instance_type".as_ptr(),
-            Map::instance_type(map.op_arrow()) as i32,
+            Map::instance_type(map.arrow()) as i32,
         );
         {
-            rt::temp!(t_1, basic_string<i8>);
-            Self::AddStringEdge(
+            rt::temp!(t, basic_string<i8>);
+            Self::add_string_edge(
                 this,
                 entry,
-                HeapGraphEdge::kInternal,
+                HeapGraphEdgeType::Internal,
                 c"instance_type_name".as_ptr(),
-                <basic_string<i8>>::__Cr_c_str_const_e0295({
-                    crate::src::objects::objects::ToString(t_1.p(), Map::instance_type(map.op_arrow()));
-                    t_1.live()
+                <basic_string<i8>>::c_str({
+                    objects::to_string(t.p(), Map::instance_type(map.arrow()));
+                    t.live()
                 }),
             );
         }
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"instance_size".as_ptr(),
-            Map::instance_size(map.op_arrow()),
+            Map::instance_size(map.arrow()),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"visitor_id".as_ptr(),
-            Map::visitor_id(map.op_arrow()) as i32,
+            Map::visitor_id(map.arrow()) as i32,
         );
-        Self::AddStringEdge(
+        Self::add_string_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"visitor_name".as_ptr(),
-            crate::src::objects::map::ToString(Map::visitor_id(map.op_arrow())),
+            map::to_string(Map::visitor_id(map.arrow())),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"elements_kind".as_ptr(),
-            Map::elements_kind(map.op_arrow()) as i32,
+            Map::elements_kind(map.arrow()) as i32,
         );
-        Self::AddStringEdge(
+        Self::add_string_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"elements_kind_name".as_ptr(),
-            ElementsKindToString(Map::elements_kind(map.op_arrow())),
+            elements_kind_to_string(Map::elements_kind(map.arrow())),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"enum_length".as_ptr(),
-            Map::EnumLength(map.op_arrow()),
+            Map::enum_length(map.arrow()),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"number_of_own_descriptors".as_ptr(),
-            Map::NumberOfOwnDescriptors(map.op_arrow()),
+            Map::number_of_own_descriptors(map.arrow()),
         );
     }
 
-    pub unsafe fn ExtractSharedFunctionInfoReferences(
+    pub unsafe fn extract_shared_function_info_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo>,
+        shared: Tagged<SharedFunctionInfo>,
     ) {
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(shared.base.base),
+            TaggedObject::from_tagged_impl(shared.base.base),
             c"(shared function info)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+            optional::<HeapEntryType>::new_heap_entry_type(),
             false,
         );
         // Wasm functions store their wrapper Code on the JSFunction's
         // JSDispatchTable entry rather than on the SharedFunctionInfo, so
-        // SharedFunctionInfo::GetCode is not applicable to WasmFunctionData.
+        // SharedFunctionInfo::get_code is not applicable to WasmFunctionData.
         // V8_ENABLE_WEBASSEMBLY
-        if !SharedFunctionInfo::HasWasmFunctionData(
-            shared.op_arrow(),
-            IsolateForSandbox::new_Isolate(Self::isolate(this)),
+        if !SharedFunctionInfo::has_wasm_function_data(
+            shared.arrow(),
+            IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
         ) {
-            let mut name = SharedFunctionInfo::DebugNameCStr(shared.op_arrow());
-            let _name = rt::guard(&raw mut name);
-            let code = SharedFunctionInfo::GetCode(shared.op_arrow(), Self::isolate(this));
-            Self::TagObject(
+            rt::scoped!(UniquePtrI8Array, name = SharedFunctionInfo::debug_name_c_str(shared.arrow()));
+            let code = SharedFunctionInfo::get_code(shared.arrow(), Self::isolate(this));
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(code.base.base),
-                if *name.__Cr_op_index_usize_const_49957(0) != 0 {
-                    StringsStorage::GetFormatted((*this).names_, c"(code for %s)".as_ptr(), rt::va!(name.get()))
+                TaggedObject::from_tagged_impl(code.base.base),
+                if *name.index(0) != 0 {
+                    StringsStorage::get_formatted((*this).names, c"(code for %s)".as_ptr(), rt::va!(name.get()))
                 } else {
-                    StringsStorage::GetFormatted(
-                        (*this).names_,
+                    StringsStorage::get_formatted(
+                        (*this).names,
                         c"(%s code)".as_ptr(),
-                        rt::va!(CodeKindToString(Code::kind(code.op_arrow()))),
+                        rt::va!(code_kind_to_string(Code::kind(code.arrow()))),
                     )
                 },
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            if Code::has_instruction_stream(code.op_arrow()) {
-                Self::TagObject(
+            if Code::has_instruction_stream(code.arrow()) {
+                Self::tag_object(
                     this,
-                    Tagged_Object::new_TaggedImpl_1_usize(Code::instruction_stream(code.op_arrow()).base.base),
-                    if *name.__Cr_op_index_usize_const_49957(0) != 0 {
-                        StringsStorage::GetFormatted(
-                            (*this).names_,
+                    TaggedObject::from_tagged_impl(Code::instruction_stream(code.arrow()).base.base),
+                    if *name.index(0) != 0 {
+                        StringsStorage::get_formatted(
+                            (*this).names,
                             c"(instruction stream for %s)".as_ptr(),
                             rt::va!(name.get()),
                         )
                     } else {
-                        StringsStorage::GetFormatted(
-                            (*this).names_,
+                        StringsStorage::get_formatted(
+                            (*this).names,
                             c"(%s instruction stream)".as_ptr(),
-                            rt::va!(CodeKindToString(Code::kind(code.op_arrow()))),
+                            rt::va!(code_kind_to_string(Code::kind(code.arrow()))),
                         )
                     },
-                    __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                    optional::<HeapEntryType>::new_heap_entry_type(),
                     false,
                 );
             }
         }
-        let name_or_scope_info = SharedFunctionInfo::name_or_scope_info(shared.op_arrow(), kAcquireLoad).base;
-        if IsScopeInfo(name_or_scope_info) {
-            Self::TagObject(
+        let name_or_scope_info = SharedFunctionInfo::name_or_scope_info(shared.arrow(), ACQUIRE_LOAD).base;
+        if heap_object::is_scope_info(name_or_scope_info) {
+            Self::tag_object(
                 this,
                 name_or_scope_info,
                 c"(function scope info)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
         }
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"name_or_scope_info".as_ptr(),
             name_or_scope_info,
-            offset_of!(SharedFunctionInfo, name_or_scope_info_) as i32,
+            offset_of!(SharedFunctionInfo, name_or_scope_info) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"script".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(
-                SharedFunctionInfo::script_AcquireLoadTag(shared.op_arrow(), kAcquireLoad).base,
+            TaggedObject::from_tagged_impl(
+                SharedFunctionInfo::script_with_acquire_load_tag(shared.arrow(), ACQUIRE_LOAD).base,
             ),
-            offset_of!(SharedFunctionInfo, script_) as i32,
+            offset_of!(SharedFunctionInfo, script) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"trusted_function_data".as_ptr(),
-            SharedFunctionInfo::GetTrustedData(shared.op_arrow(), IsolateForSandbox::new_Isolate(Self::isolate(this)))
-                .base,
-            offset_of!(SharedFunctionInfo, trusted_function_data_) as i32,
+            SharedFunctionInfo::get_trusted_data_2(
+                shared.arrow(),
+                IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
+            )
+            .base,
+            offset_of!(SharedFunctionInfo, trusted_function_data) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"untrusted_function_data".as_ptr(),
-            SharedFunctionInfo::GetUntrustedData(shared.op_arrow()),
-            offset_of!(SharedFunctionInfo, untrusted_function_data_) as i32,
+            SharedFunctionInfo::get_untrusted_data(shared.arrow()),
+            offset_of!(SharedFunctionInfo, untrusted_function_data) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"raw_outer_scope_info_or_feedback_metadata".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(
-                SharedFunctionInfo::raw_outer_scope_info_or_feedback_metadata(shared.op_arrow()).base.base,
+            TaggedObject::from_tagged_impl(
+                SharedFunctionInfo::raw_outer_scope_info_or_feedback_metadata(shared.arrow()).base.base,
             ),
-            offset_of!(SharedFunctionInfo, outer_scope_info_or_feedback_metadata_) as i32,
+            offset_of!(SharedFunctionInfo, outer_scope_info_or_feedback_metadata) as i32,
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"start_position".as_ptr(),
-            SharedFunctionInfo::StartPosition(shared.op_arrow()),
+            SharedFunctionInfo::start_position(shared.arrow()),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"end_position".as_ptr(),
-            SharedFunctionInfo::EndPosition(shared.op_arrow()),
+            SharedFunctionInfo::end_position(shared.arrow()),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"function_literal_id".as_ptr(),
-            SharedFunctionInfo::function_literal_id(shared.op_arrow(), kRelaxedLoad),
+            SharedFunctionInfo::function_literal_id(shared.arrow(), RELAXED_LOAD),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"scope_id".as_ptr(),
-            SharedFunctionInfo::UniqueIdInScript(shared.op_arrow()),
+            SharedFunctionInfo::unique_id_in_script(shared.arrow()),
         );
-        if SharedFunctionInfo::HasBuiltinId(shared.op_arrow()) {
-            Self::AddIntEdge(
+        if SharedFunctionInfo::has_builtin_id(shared.arrow()) {
+            Self::add_int_edge(
                 this,
                 entry,
-                HeapGraphEdge::kInternal,
+                HeapGraphEdgeType::Internal,
                 c"builtin_id".as_ptr(),
-                SharedFunctionInfo::builtin_id(shared.op_arrow()),
+                SharedFunctionInfo::builtin_id(shared.arrow()),
             );
-            Self::AddStringEdge(
+            Self::add_string_edge(
                 this,
                 entry,
-                HeapGraphEdge::kInternal,
+                HeapGraphEdgeType::Internal,
                 c"builtin_name".as_ptr(),
-                Builtins::name(SharedFunctionInfo::builtin_id(shared.op_arrow())),
+                Builtins::name(SharedFunctionInfo::builtin_id(shared.arrow())),
             );
         }
     }
 
-    pub unsafe fn ParseScriptScopes(this: *mut Self, entry: *mut HeapEntry, script: internal_Tagged_c3d49<Script>) {
-        if Script::type_(script.op_arrow()) == script_type::kWasm {
+    pub unsafe fn parse_script_scopes(this: *mut Self, entry: *mut HeapEntry, script: Tagged<Script>) {
+        if matches!(Script::type_(script.arrow()), ScriptType::Wasm) {
             return;
         }
-        if !IsString_Tagged_HeapObject(Script::source(script.op_arrow()).base) {
+        if !is_string_heap_object(Script::source(script.arrow()).base) {
             return;
         }
-        let source_str = internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
-            Script::source(script.op_arrow()),
-            SourceLocation::CurrentIfDebug(),
-        );
-        if String_::length(source_str.op_arrow()) == 0 {
+        let source_str =
+            cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(Script::source(script.arrow()));
+        if String::length(source_str.arrow()) == 0 {
             return;
         }
         let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
-        let script_handle = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(script, Self::isolate(this));
-        let mut flags = UnoptimizedCompileFlags::ForScriptCompile(
-            Self::isolate(this),
-            script_handle.internal_op_deref_const_6bcd5(),
-        );
+        let script_handle = DirectHandle::<Script>::with_object(script, Self::isolate(this));
+        let mut flags = UnoptimizedCompileFlags::for_script_compile(Self::isolate(this), script_handle.deref());
         UnoptimizedCompileFlags::set_allow_lazy_parsing(&raw mut flags, false);
         UnoptimizedCompileFlags::set_is_eager(&raw mut flags, true);
         UnoptimizedCompileFlags::set_is_reparse(&raw mut flags, true);
         UnoptimizedCompileFlags::set_allow_heap_allocation(&raw mut flags, false);
-        let mut compile_state = UnoptimizedCompileState::new();
-        let _compile_state = rt::guard(&raw mut compile_state);
-        rt::local!(reusable_state, ReusableUnoptimizedCompileState);
-        ReusableUnoptimizedCompileState::ctor(reusable_state, Self::isolate(this));
-        let _reusable_state = rt::guard(reusable_state);
-        rt::local!(info, ParseInfo);
-        ParseInfo::ctor(info, Self::isolate(this), flags, &raw mut compile_state, reusable_state);
-        let _info = rt::guard(info);
-        if ParseProgram(
+        rt::scoped!(UnoptimizedCompileState, compile_state = UnoptimizedCompileState::new());
+        rt::object!(reusable_state = ReusableUnoptimizedCompileState::construct(Self::isolate(this)));
+        rt::object!(info = ParseInfo::construct(Self::isolate(this), flags, &raw mut compile_state, reusable_state));
+        if parse_program(
             info,
             script_handle,
             Self::isolate(this),
-            StrongAlias::<ReportStatisticsModeTag, bool>::base_new_T_68e01(false),
+            StrongAlias::<ReportStatisticsModeTag, bool>::from_move(false),
         ) {
             if !ParseInfo::literal(info).is_null() && !FunctionLiteral::scope(ParseInfo::literal(info)).is_null() {
-                CollectScopeTree(
+                collect_scope_tree(
                     FunctionLiteral::scope(ParseInfo::literal(info)) as *mut Scope,
                     0,
                     entry,
-                    (*this).names_,
-                    (*this).snapshot_,
+                    (*this).names,
+                    (*this).snapshot,
                 );
             }
         }
     }
 
-    pub unsafe fn ExtractScriptReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        script: internal_Tagged_c3d49<Script>,
-    ) {
+    pub unsafe fn extract_script_references(this: *mut Self, entry: *mut HeapEntry, script: Tagged<Script>) {
         // Parse the script and add its scopes to the heap snapshot.
-        Self::ParseScriptScopes(this, entry, script);
-        Self::AddIntEdge(this, entry, HeapGraphEdge::kInternal, c"id".as_ptr(), Script::id(script.op_arrow()));
-        Self::AddIntEdge(
+        Self::parse_script_scopes(this, entry, script);
+        Self::add_int_edge(this, entry, HeapGraphEdgeType::Internal, c"id".as_ptr(), Script::id(script.arrow()));
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"line_offset".as_ptr(),
-            Script::line_offset(script.op_arrow()),
+            Script::line_offset(script.arrow()),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"column_offset".as_ptr(),
-            Script::column_offset(script.op_arrow()),
+            Script::column_offset(script.arrow()),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"script_type".as_ptr(),
-            Script::type_(script.op_arrow()),
+            Script::type_(script.arrow()) as i32,
         );
-        Self::AddStringEdge(
+        Self::add_string_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"script_type_name".as_ptr(),
-            crate::src::objects::script::ToString(Script::type_(script.op_arrow())),
+            script::to_string(Script::type_(script.arrow())),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"compilation_kind".as_ptr(),
-            Script::compilation_kind(script.op_arrow()),
+            Script::compilation_kind(script.arrow()) as i32,
         );
-        Self::AddStringEdge(
+        Self::add_string_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"compilation_kind_name".as_ptr(),
-            ToString_CompilationKind(Script::compilation_kind(script.op_arrow())),
+            to_string_compilation_kind(Script::compilation_kind(script.arrow())),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"compilation_state".as_ptr(),
-            Script::compilation_state(script.op_arrow()),
+            Script::compilation_state(script.arrow()) as i32,
         );
-        Self::AddStringEdge(
+        Self::add_string_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"compilation_state_name".as_ptr(),
-            ToString_CompilationState(Script::compilation_state(script.op_arrow())),
+            to_string_compilation_state(Script::compilation_state(script.arrow())),
         );
-        Self::AddBoolEdge(
+        Self::add_bool_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"is_repl_mode".as_ptr(),
-            Script::is_repl_mode(script.op_arrow()),
+            Script::is_repl_mode(script.arrow()),
         );
-        Self::AddBoolEdge(
+        Self::add_bool_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"break_on_entry".as_ptr(),
-            Script::break_on_entry(script.op_arrow()),
+            Script::break_on_entry(script.arrow()),
         );
-        Self::AddBoolEdge(
+        Self::add_bool_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"produce_compile_hints".as_ptr(),
-            Script::produce_compile_hints(script.op_arrow()),
+            Script::produce_compile_hints(script.arrow()),
         );
-        Self::AddBoolEdge(
+        Self::add_bool_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"deserialized".as_ptr(),
-            Script::deserialized(script.op_arrow()),
+            Script::deserialized(script.arrow()),
         );
-        let origin_options = Script::origin_options(script.op_arrow());
-        Self::AddBoolEdge(
+        let origin_options = Script::origin_options(script.arrow());
+        Self::add_bool_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"origin_is_shared_cross_origin".as_ptr(),
-            origin_options.IsSharedCrossOrigin(),
+            origin_options.is_shared_cross_origin(),
         );
-        Self::AddBoolEdge(
+        Self::add_bool_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"origin_is_opaque".as_ptr(),
-            origin_options.IsOpaque(),
+            origin_options.is_opaque(),
         );
-        Self::AddBoolEdge(this, entry, HeapGraphEdge::kInternal, c"origin_is_wasm".as_ptr(), origin_options.IsWasm());
-        Self::AddBoolEdge(
+        Self::add_bool_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
-            c"origin_is_module".as_ptr(),
-            origin_options.IsModule(),
+            HeapGraphEdgeType::Internal,
+            c"origin_is_wasm".as_ptr(),
+            origin_options.is_wasm(),
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::add_bool_edge(
+            this,
+            entry,
+            HeapGraphEdgeType::Internal,
+            c"origin_is_module".as_ptr(),
+            origin_options.is_module(),
+        );
+        Self::set_internal_reference(
             this,
             entry,
             c"source".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(Script::source(script.op_arrow()).base.base),
-            offset_of!(Script, source_) as i32,
+            TaggedObject::from_tagged_impl(Script::source(script.arrow()).base.base),
+            offset_of!(Script, source) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"name".as_ptr(),
-            Script::name(script.op_arrow()),
-            offset_of!(Script, name_) as i32,
+            Script::name(script.arrow()),
+            offset_of!(Script, name) as i32,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Script::line_ends(script.op_arrow()).base,
+            Script::line_ends(script.arrow()).base,
             c"(script line ends)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+            optional::<HeapEntryType>::from_v(HeapEntryType::Code),
             false,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"line_ends".as_ptr(),
-            Script::line_ends(script.op_arrow()).base,
-            offset_of!(Script, line_ends_) as i32,
+            Script::line_ends(script.arrow()).base,
+            offset_of!(Script, line_ends) as i32,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(Script::infos(script.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(Script::infos(script.arrow()).base.base),
             c"(infos)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+            optional::<HeapEntryType>::from_v(HeapEntryType::Code),
             false,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(Script::host_defined_options(script.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(Script::host_defined_options(script.arrow()).base.base),
             c"(host-defined options)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+            optional::<HeapEntryType>::from_v(HeapEntryType::Code),
             false,
         );
-        if Script::type_(script.op_arrow()) == script_type::kWasm {
+        if matches!(Script::type_(script.arrow()), ScriptType::Wasm) {
             // Wasm reuses some otherwise unused fields for wasm-specific information.
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"wasm_breakpoint_infos".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(Script::wasm_breakpoint_infos(script.op_arrow()).base.base),
-                offset_of!(Script, eval_from_shared_or_wrapped_arguments_) as i32,
+                TaggedObject::from_tagged_impl(Script::wasm_breakpoint_infos(script.arrow()).base.base),
+                offset_of!(Script, eval_from_shared_or_wrapped_arguments) as i32,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"wasm_managed_native_module".as_ptr(),
-                Script::wasm_managed_native_module(script.op_arrow()),
-                offset_of!(Script, eval_from_position_) as i32,
+                Script::wasm_managed_native_module(script.arrow()),
+                offset_of!(Script, eval_from_position) as i32,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"wasm_weak_instance_list".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(Script::wasm_weak_instance_list(script.op_arrow()).base.base),
-                offset_of!(Script, infos_) as i32,
+                TaggedObject::from_tagged_impl(Script::wasm_weak_instance_list(script.arrow()).base.base),
+                offset_of!(Script, infos) as i32,
             );
         } else {
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"eval_from_shared_or_wrapped_arguments".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Script::eval_from_shared_or_wrapped_arguments(script.op_arrow()).base.base,
-                ),
-                offset_of!(Script, eval_from_shared_or_wrapped_arguments_) as i32,
+                TaggedObject::from_tagged_impl(Script::eval_from_shared_or_wrapped_arguments(script.arrow()).base.base),
+                offset_of!(Script, eval_from_shared_or_wrapped_arguments) as i32,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"infos".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(Script::infos(script.op_arrow()).base.base),
-                offset_of!(Script, infos_) as i32,
+                TaggedObject::from_tagged_impl(Script::infos(script.arrow()).base.base),
+                offset_of!(Script, infos) as i32,
             );
         }
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"eval_from_scope_info".as_ptr(),
-            Script::eval_from_scope_info(script.op_arrow()),
-            offset_of!(Script, eval_from_scope_info_) as i32,
+            Script::eval_from_scope_info(script.arrow()),
+            offset_of!(Script, eval_from_scope_info) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"compiled_lazy_function_positions".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Script::compiled_lazy_function_positions(script.op_arrow()).base.base,
-            ),
-            offset_of!(Script, compiled_lazy_function_positions_) as i32,
+            TaggedObject::from_tagged_impl(Script::compiled_lazy_function_positions(script.arrow()).base.base),
+            offset_of!(Script, compiled_lazy_function_positions) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"source_url".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(Script::source_url(script.op_arrow()).base.base),
-            offset_of!(Script, source_url_) as i32,
+            TaggedObject::from_tagged_impl(Script::source_url(script.arrow()).base.base),
+            offset_of!(Script, source_url) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"source_mapping_url".as_ptr(),
-            Script::source_mapping_url(script.op_arrow()),
-            offset_of!(Script, source_mapping_url_) as i32,
+            Script::source_mapping_url(script.arrow()),
+            offset_of!(Script, source_mapping_url) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"debug_id".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(Script::debug_id(script.op_arrow()).base.base),
-            offset_of!(Script, debug_id_) as i32,
+            TaggedObject::from_tagged_impl(Script::debug_id(script.arrow()).base.base),
+            offset_of!(Script, debug_id) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"host_defined_options".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(Script::host_defined_options(script.op_arrow()).base.base),
-            offset_of!(Script, host_defined_options_) as i32,
+            TaggedObject::from_tagged_impl(Script::host_defined_options(script.arrow()).base.base),
+            offset_of!(Script, host_defined_options) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"source_hash".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(Script::source_hash(script.op_arrow()).base.base),
-            offset_of!(Script, source_hash_) as i32,
+            TaggedObject::from_tagged_impl(Script::source_hash(script.arrow()).base.base),
+            offset_of!(Script, source_hash) as i32,
         );
     }
 
-    pub unsafe fn ExtractAccessorInfoReferences(
+    pub unsafe fn extract_accessor_info_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        accessor_info: internal_Tagged_c3d49<AccessorInfo>,
+        accessor_info: Tagged<AccessorInfo>,
     ) {
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"name".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(AccessorInfo::name(accessor_info.op_arrow()).base.base),
-            offset_of!(AccessorInfo, name_) as i32,
+            TaggedObject::from_tagged_impl(AccessorInfo::name(accessor_info.arrow()).base.base),
+            offset_of!(AccessorInfo, name) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"data".as_ptr(),
-            AccessorInfo::data(accessor_info.op_arrow()),
-            offset_of!(AccessorInfo, data_) as i32,
+            AccessorInfo::data(accessor_info.arrow()),
+            offset_of!(AccessorInfo, data) as i32,
         );
     }
 
-    pub unsafe fn ExtractAccessorPairReferences(
+    pub unsafe fn extract_accessor_pair_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        accessors: internal_Tagged_c3d49<AccessorPair>,
+        accessors: Tagged<AccessorPair>,
     ) {
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"getter".as_ptr(),
-            AccessorPair::getter(accessors.op_arrow()),
-            offset_of!(AccessorPair, getter_) as i32,
+            AccessorPair::getter(accessors.arrow()),
+            offset_of!(AccessorPair, getter) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"setter".as_ptr(),
-            AccessorPair::setter(accessors.op_arrow()),
-            offset_of!(AccessorPair, setter_) as i32,
+            AccessorPair::setter(accessors.arrow()),
+            offset_of!(AccessorPair, setter) as i32,
         );
     }
 
-    pub unsafe fn ExtractJSWeakRefReferences(
+    pub unsafe fn extract_js_weak_ref_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        js_weak_ref: internal_Tagged_c3d49<JSWeakRef>,
+        js_weak_ref: Tagged<JSWeakRef>,
     ) {
-        Self::SetWeakReference_i8_ptr(
+        Self::set_weak_reference_str(
             this,
             entry,
             c"target".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(JSWeakRef::target(js_weak_ref.op_arrow()).base.base),
-            offset_of!(JSWeakRef, target_) as i32,
-            HeapEntry::kVerify,
+            TaggedObject::from_tagged_impl(JSWeakRef::target(js_weak_ref.arrow()).base.base),
+            offset_of!(JSWeakRef, target) as i32,
+            ReferenceVerification::Verify,
         );
     }
 
-    pub unsafe fn ExtractWeakCellReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        weak_cell: internal_Tagged_c3d49<WeakCell>,
-    ) {
-        Self::SetWeakReference_i8_ptr(
+    pub unsafe fn extract_weak_cell_references(this: *mut Self, entry: *mut HeapEntry, weak_cell: Tagged<WeakCell>) {
+        Self::set_weak_reference_str(
             this,
             entry,
             c"target".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(WeakCell::target(weak_cell.op_arrow()).base.base),
-            offset_of!(WeakCell, target_) as i32,
-            HeapEntry::kVerify,
+            TaggedObject::from_tagged_impl(WeakCell::target(weak_cell.arrow()).base.base),
+            offset_of!(WeakCell, target) as i32,
+            ReferenceVerification::Verify,
         );
-        Self::SetWeakReference_i8_ptr(
+        Self::set_weak_reference_str(
             this,
             entry,
             c"unregister_token".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(WeakCell::unregister_token(weak_cell.op_arrow()).base.base),
-            offset_of!(WeakCell, unregister_token_) as i32,
-            HeapEntry::kVerify,
+            TaggedObject::from_tagged_impl(WeakCell::unregister_token(weak_cell.arrow()).base.base),
+            offset_of!(WeakCell, unregister_token) as i32,
+            ReferenceVerification::Verify,
         );
     }
 
-    pub unsafe fn TagBuiltinCodeObject(this: *mut Self, code: internal_Tagged_c3d49<Code>, name: *const i8) {
-        Self::TagObject(
+    pub unsafe fn tag_builtin_code_object(this: *mut Self, code: Tagged<Code>, name: *const i8) {
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(code.base.base),
-            StringsStorage::GetFormatted((*this).names_, c"system / Code / %s (builtin)".as_ptr(), rt::va!(name)),
-            __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+            TaggedObject::from_tagged_impl(code.base.base),
+            StringsStorage::get_formatted((*this).names, c"system / Code / %s (builtin)".as_ptr(), rt::va!(name)),
+            optional::<HeapEntryType>::new_heap_entry_type(),
             true,
         );
-        if Code::has_instruction_stream(code.op_arrow()) {
-            Self::TagObject(
+        if Code::has_instruction_stream(code.arrow()) {
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(Code::instruction_stream(code.op_arrow()).base.base),
-                StringsStorage::GetFormatted(
-                    (*this).names_,
+                TaggedObject::from_tagged_impl(Code::instruction_stream(code.arrow()).base.base),
+                StringsStorage::get_formatted(
+                    (*this).names,
                     c"system / InstructionStream / %s (builtin)".as_ptr(),
                     rt::va!(name),
                 ),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 true,
             );
         }
     }
 
-    pub unsafe fn ExtractCodeReferences(this: *mut Self, entry: *mut HeapEntry, code: internal_Tagged_c3d49<Code>) {
-        if !Code::has_instruction_stream(code.op_arrow()) {
+    pub unsafe fn extract_code_references(this: *mut Self, entry: *mut HeapEntry, code: Tagged<Code>) {
+        if !Code::has_instruction_stream(code.arrow()) {
             return;
         }
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"instruction_stream".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(Code::instruction_stream(code.op_arrow()).base.base),
-            Code::kInstructionStreamOffset as i32,
+            TaggedObject::from_tagged_impl(Code::instruction_stream(code.arrow()).base.base),
+            Code::INSTRUCTION_STREAM_OFFSET as i32,
         );
-        if Code::kind(code.op_arrow()) == code_kind::BASELINE {
-            Self::TagObject(
+        if matches!(Code::kind(code.arrow()), CodeKind::BASELINE) {
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(Code::bytecode_or_interpreter_data(code.op_arrow()).base.base),
+                TaggedObject::from_tagged_impl(Code::bytecode_or_interpreter_data(code.arrow()).base.base),
                 c"(interpreter data)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+                optional::<HeapEntryType>::new_heap_entry_type(),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"interpreter_data".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(Code::bytecode_or_interpreter_data(code.op_arrow()).base.base),
-                Code::kDeoptimizationDataOrInterpreterDataOffset as i32,
+                TaggedObject::from_tagged_impl(Code::bytecode_or_interpreter_data(code.arrow()).base.base),
+                Code::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
             );
-            Self::TagObject(
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(Code::bytecode_offset_table(code.op_arrow()).base.base),
+                TaggedObject::from_tagged_impl(Code::bytecode_offset_table(code.arrow()).base.base),
                 c"(bytecode offset table)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+                optional::<HeapEntryType>::from_v(HeapEntryType::Code),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"bytecode_offset_table".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(Code::bytecode_offset_table(code.op_arrow()).base.base),
-                Code::kPositionTableOffset as i32,
+                TaggedObject::from_tagged_impl(Code::bytecode_offset_table(code.arrow()).base.base),
+                Code::POSITION_TABLE_OFFSET as i32,
             );
-        } else if Code::uses_deoptimization_data(code.op_arrow()) {
-            let deoptimization_data = Code::deoptimization_data(code.op_arrow());
-            Self::TagObject(
+        } else if Code::uses_deoptimization_data(code.arrow()) {
+            let deoptimization_data = Code::deoptimization_data(code.arrow());
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(deoptimization_data.base.base),
+                TaggedObject::from_tagged_impl(deoptimization_data.base.base),
                 c"(code deopt data)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+                optional::<HeapEntryType>::from_v(HeapEntryType::Code),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"deoptimization_data".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(deoptimization_data.base.base),
-                Code::kDeoptimizationDataOrInterpreterDataOffset as i32,
+                TaggedObject::from_tagged_impl(deoptimization_data.base.base),
+                Code::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
             );
-            if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
-                deoptimization_data.op_arrow() as *const TrustedFixedArrayBase,
+            if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+                deoptimization_data.arrow() as *const TrustedFixedArrayBase,
             )) > 0
             {
-                Self::TagObject(
+                Self::tag_object(
                     this,
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        DeoptimizationData::FrameTranslation(deoptimization_data.op_arrow()).base.base,
+                    TaggedObject::from_tagged_impl(
+                        DeoptimizationData::frame_translation(deoptimization_data.arrow()).base.base,
                     ),
                     c"(code deopt data)".as_ptr(),
-                    __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+                    optional::<HeapEntryType>::from_v(HeapEntryType::Code),
                     false,
                 );
-                Self::TagObject(
+                Self::tag_object(
                     this,
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        DeoptimizationData::LiteralArray(deoptimization_data.op_arrow()).base.base,
+                    TaggedObject::from_tagged_impl(
+                        DeoptimizationData::literal_array(deoptimization_data.arrow()).base.base,
                     ),
                     c"(code deopt data)".as_ptr(),
-                    __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+                    optional::<HeapEntryType>::from_v(HeapEntryType::Code),
                     false,
                 );
-                Self::TagObject(
+                Self::tag_object(
                     this,
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        DeoptimizationData::InliningPositions(deoptimization_data.op_arrow()).base.base,
+                    TaggedObject::from_tagged_impl(
+                        DeoptimizationData::inlining_positions(deoptimization_data.arrow()).base.base,
                     ),
                     c"(code deopt data)".as_ptr(),
-                    __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+                    optional::<HeapEntryType>::from_v(HeapEntryType::Code),
                     false,
                 );
             }
-            Self::TagObject(
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(Code::source_position_table(code.op_arrow()).base.base),
+                TaggedObject::from_tagged_impl(Code::source_position_table(code.arrow()).base.base),
                 c"(source position table)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+                optional::<HeapEntryType>::from_v(HeapEntryType::Code),
                 false,
             );
-            Self::SetInternalReference_i8_ptr(
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"source_position_table".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(Code::source_position_table(code.op_arrow()).base.base),
-                Code::kPositionTableOffset as i32,
+                TaggedObject::from_tagged_impl(Code::source_position_table(code.arrow()).base.base),
+                Code::POSITION_TABLE_OFFSET as i32,
             );
         }
     }
 
-    pub unsafe fn ExtractInstructionStreamReferences(
+    pub unsafe fn extract_instruction_stream_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        istream: internal_Tagged_c3d49<InstructionStream>,
+        istream: Tagged<InstructionStream>,
     ) {
-        let mut code = <internal_Tagged_c3d49<Code>>::new();
-        if !InstructionStream::TryGetCode(istream.op_arrow(), &raw mut code, kAcquireLoad) {
+        let mut code = <Tagged<Code>>::new();
+        if !InstructionStream::try_get_code(istream.arrow(), &raw mut code, ACQUIRE_LOAD) {
             // Not yet initialized.
             return;
         }
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(code.base.base),
+            TaggedObject::from_tagged_impl(code.base.base),
             c"(code)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+            optional::<HeapEntryType>::from_v(HeapEntryType::Code),
             false,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"code".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(code.base.base),
-            InstructionStream::kCodeOffset as i32,
+            TaggedObject::from_tagged_impl(code.base.base),
+            InstructionStream::CODE_OFFSET as i32,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(InstructionStream::relocation_info(istream.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(InstructionStream::relocation_info(istream.arrow()).base.base),
             c"(code relocation info)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+            optional::<HeapEntryType>::from_v(HeapEntryType::Code),
             false,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"relocation_info".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(InstructionStream::relocation_info(istream.op_arrow()).base.base),
-            InstructionStream::kRelocationInfoOffset as i32,
+            TaggedObject::from_tagged_impl(InstructionStream::relocation_info(istream.arrow()).base.base),
+            InstructionStream::RELOCATION_INFO_OFFSET as i32,
         );
-        if InstructionStream::IsFullyInitialized(istream.op_arrow()) {
+        if InstructionStream::is_fully_initialized(istream.arrow()) {
             let mut reloc_index: i32 = 0;
             {
-                rt::local!(it, RelocIterator);
-                RelocIterator::ctor_Tagged_InstructionStream(
-                    it,
-                    istream,
-                    InstructionStream_BodyDescriptor::kRelocModeMask,
+                rt::local!(
+                    it = RelocIterator::construct_with_istream(
+                        istream,
+                        InstructionStreamBodyDescriptor::RELOC_MODE_MASK
+                    )
                 );
                 while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
                     let rinfo = RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>);
-                    if RelocInfo::IsCodeTargetMode(RelocInfo::rmode(rinfo)) {
-                        let target = InstructionStream::FromTargetAddress(RelocInfo::target_address(rinfo));
-                        Self::SetHiddenReference(
+                    if RelocInfo::is_code_target_mode(RelocInfo::rmode(rinfo)) {
+                        let target = InstructionStream::from_target_address(RelocInfo::target_address(rinfo));
+                        Self::set_hidden_reference(
                             this,
                             istream.base,
                             entry,
                             reloc_index,
-                            Tagged_Object::new_TaggedImpl_1_usize(target.base.base),
-                            -1 * kTaggedSize,
+                            TaggedObject::from_tagged_impl(target.base.base),
+                            -1 * TAGGED_SIZE,
                         );
                         reloc_index = reloc_index.wrapping_add(1);
-                    } else if RelocInfo::IsEmbeddedObjectMode(RelocInfo::rmode(rinfo)) {
+                    } else if RelocInfo::is_embedded_object_mode(RelocInfo::rmode(rinfo)) {
                         let object = RelocInfo::target_object(rinfo);
-                        if Code::IsWeakObject(code.op_arrow(), object) {
-                            Self::SetWeakReference(
+                        if Code::is_weak_object(code.arrow(), object) {
+                            Self::set_weak_reference(
                                 this,
                                 entry,
                                 reloc_index,
-                                Tagged_Object::new_TaggedImpl_1_usize(object.base),
-                                __Cr_optional_15d95::<i32>::__Cr_new_fc009(),
+                                TaggedObject::from_tagged_impl(object.base),
+                                optional::<i32>::new_2(),
                             );
                             reloc_index = reloc_index.wrapping_add(1);
                         } else {
-                            Self::SetHiddenReference(
+                            Self::set_hidden_reference(
                                 this,
                                 istream.base,
                                 entry,
                                 reloc_index,
-                                Tagged_Object::new_TaggedImpl_1_usize(object.base),
-                                -1 * kTaggedSize,
+                                TaggedObject::from_tagged_impl(object.base),
+                                -1 * TAGGED_SIZE,
                             );
                             reloc_index = reloc_index.wrapping_add(1);
                         }
                     }
-                    RelocIteratorBase::<RelocInfo>::internal_next_e2fc6(it as *mut RelocIteratorBase<RelocInfo>);
+                    RelocIteratorBase::<RelocInfo>::next(it as *mut RelocIteratorBase<RelocInfo>);
                 }
             }
         }
     }
 
-    pub unsafe fn ExtractCellReferences(this: *mut Self, entry: *mut HeapEntry, cell: internal_Tagged_c3d49<Cell>) {
-        let maybe_value = Cell::maybe_value(cell.op_arrow());
-        let mut heap_object = Tagged_HeapObject::new();
-        let mut reference_type: HeapObjectReferenceType = 0;
-        if TaggedImpl::<0, usize>::GetHeapObject_Tagged_HeapObject_ptr_HeapObjectReferenceType_p::<
-            { TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 },
-        >(&raw const maybe_value.base, &raw mut heap_object, &raw mut reference_type)
-        {
-            if reference_type == heap_object_reference_type::WEAK {
-                Self::SetWeakReference_i8_ptr(
+    pub unsafe fn extract_cell_references(this: *mut Self, entry: *mut HeapEntry, cell: Tagged<Cell>) {
+        let maybe_value = Cell::maybe_value(cell.arrow());
+        let mut heap_object = TaggedHeapObject::new();
+        let mut reference_type = HeapObjectReferenceType::WEAK;
+        if TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::get_heap_object_with_result_and_reference_type(
+            &raw const maybe_value.base,
+            &raw mut heap_object,
+            &raw mut reference_type,
+        ) {
+            if matches!(reference_type, HeapObjectReferenceType::WEAK) {
+                Self::set_weak_reference_str(
                     this,
                     entry,
                     c"value".as_ptr(),
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    offset_of!(Cell, maybe_value_) as i32,
-                    HeapEntry::kVerify,
+                    TaggedObject::from_tagged_impl(heap_object.base),
+                    offset_of!(Cell, maybe_value) as i32,
+                    ReferenceVerification::Verify,
                 );
             } else {
-                Self::SetInternalReference_i8_ptr(
+                Self::set_internal_reference(
                     this,
                     entry,
                     c"value".as_ptr(),
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    offset_of!(Cell, maybe_value_) as i32,
+                    TaggedObject::from_tagged_impl(heap_object.base),
+                    offset_of!(Cell, maybe_value) as i32,
                 );
             }
         }
     }
 
-    pub unsafe fn ExtractFeedbackCellReferences(
+    pub unsafe fn extract_feedback_cell_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        feedback_cell: internal_Tagged_c3d49<FeedbackCell>,
+        feedback_cell: Tagged<FeedbackCell>,
     ) {
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(feedback_cell.base.base),
+            TaggedObject::from_tagged_impl(feedback_cell.base.base),
             c"(feedback cell)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+            optional::<HeapEntryType>::new_heap_entry_type(),
             false,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"value".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(FeedbackCell::value(feedback_cell.op_arrow()).base.base),
-            offset_of!(FeedbackCell, value_) as i32,
+            TaggedObject::from_tagged_impl(FeedbackCell::value(feedback_cell.arrow()).base.base),
+            offset_of!(FeedbackCell, value) as i32,
         );
     }
 
-    pub unsafe fn ExtractPropertyCellReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        cell: internal_Tagged_c3d49<PropertyCell>,
-    ) {
-        Self::SetInternalReference_i8_ptr(
+    pub unsafe fn extract_property_cell_references(this: *mut Self, entry: *mut HeapEntry, cell: Tagged<PropertyCell>) {
+        Self::set_internal_reference(
             this,
             entry,
             c"value".as_ptr(),
-            PropertyCell::value(cell.op_arrow()),
-            offset_of!(PropertyCell, value_) as i32,
+            PropertyCell::value(cell.arrow()),
+            offset_of!(PropertyCell, value) as i32,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(PropertyCell::dependent_code(cell.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(PropertyCell::dependent_code(cell.arrow()).base.base),
             c"(dependent code)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
+            optional::<HeapEntryType>::new_heap_entry_type(),
             false,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"dependent_code".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(PropertyCell::dependent_code(cell.op_arrow()).base.base),
-            offset_of!(PropertyCell, dependent_code_) as i32,
+            TaggedObject::from_tagged_impl(PropertyCell::dependent_code(cell.arrow()).base.base),
+            offset_of!(PropertyCell, dependent_code) as i32,
         );
     }
 
-    pub unsafe fn ExtractPrototypeInfoReferences(
+    pub unsafe fn extract_prototype_info_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        info: internal_Tagged_c3d49<PrototypeInfo>,
+        info: Tagged<PrototypeInfo>,
     ) {
-        Self::TagObject(
+        Self::tag_object(
             this,
-            PrototypeInfo::prototype_chain_enum_cache(info.op_arrow()).base,
+            PrototypeInfo::prototype_chain_enum_cache(info.arrow()).base,
             c"(prototype chain enum cache)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kObjectShape),
+            optional::<HeapEntryType>::from_v(HeapEntryType::ObjectShape),
             false,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            PrototypeInfo::prototype_users(info.op_arrow()).base,
+            PrototypeInfo::prototype_users(info.arrow()).base,
             c"(prototype users)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kObjectShape),
+            optional::<HeapEntryType>::from_v(HeapEntryType::ObjectShape),
             false,
         );
     }
 
-    pub unsafe fn ExtractAllocationSiteReferences(
+    pub unsafe fn extract_allocation_site_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        site: internal_Tagged_c3d49<AllocationSite>,
+        site: Tagged<AllocationSite>,
     ) {
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"transition_info".as_ptr(),
-            AllocationSite::transition_info_or_boilerplate(site.op_arrow()).base,
-            offset_of!(AllocationSite, transition_info_or_boilerplate_) as i32,
+            AllocationSite::transition_info_or_boilerplate(site.arrow()).base,
+            offset_of!(AllocationSite, transition_info_or_boilerplate) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"nested_site".as_ptr(),
-            AllocationSite::nested_site(site.op_arrow()).base,
-            offset_of!(AllocationSite, nested_site_) as i32,
+            AllocationSite::nested_site(site.arrow()).base,
+            offset_of!(AllocationSite, nested_site) as i32,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(AllocationSite::dependent_code(site.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(AllocationSite::dependent_code(site.arrow()).base.base),
             c"(dependent code)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+            optional::<HeapEntryType>::from_v(HeapEntryType::Code),
             false,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"dependent_code".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(AllocationSite::dependent_code(site.op_arrow()).base.base),
-            offset_of!(AllocationSite, dependent_code_) as i32,
+            TaggedObject::from_tagged_impl(AllocationSite::dependent_code(site.arrow()).base.base),
+            offset_of!(AllocationSite, dependent_code) as i32,
         );
     }
 
-    pub unsafe fn ExtractArrayBoilerplateDescriptionReferences(
+    pub unsafe fn extract_array_boilerplate_description_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        value: internal_Tagged_c3d49<ArrayBoilerplateDescription>,
+        value: Tagged<ArrayBoilerplateDescription>,
     ) {
-        let constant_elements = ArrayBoilerplateDescription::constant_elements(value.op_arrow());
-        Self::SetInternalReference_i8_ptr(
+        let constant_elements = ArrayBoilerplateDescription::constant_elements(value.arrow());
+        Self::set_internal_reference(
             this,
             entry,
             c"constant_elements".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(constant_elements.base.base),
-            offset_of!(ArrayBoilerplateDescription, constant_elements_) as i32,
+            TaggedObject::from_tagged_impl(constant_elements.base.base),
+            offset_of!(ArrayBoilerplateDescription, constant_elements) as i32,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(constant_elements.base.base),
+            TaggedObject::from_tagged_impl(constant_elements.base.base),
             c"(constant elements)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+            optional::<HeapEntryType>::from_v(HeapEntryType::Code),
             false,
         );
     }
 
-    pub unsafe fn ExtractRegExpBoilerplateDescriptionReferences(
+    pub unsafe fn extract_regexp_boilerplate_description_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        value: internal_Tagged_c3d49<RegExpBoilerplateDescription>,
+        value: Tagged<RegExpBoilerplateDescription>,
     ) {
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(
+            TaggedObject::from_tagged_impl(
                 RegExpBoilerplateDescription::data(
-                    value.op_arrow(),
-                    IsolateForSandbox::new_Isolate(Self::isolate(this)),
+                    value.arrow(),
+                    IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
                 )
                 .base
                 .base,
             ),
             c"(RegExpData)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+            optional::<HeapEntryType>::from_v(HeapEntryType::Code),
             false,
         );
     }
 
-    pub unsafe fn ExtractJSArrayBufferReferences(
+    pub unsafe fn extract_js_array_buffer_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        buffer: internal_Tagged_c3d49<JSArrayBuffer>,
+        buffer: Tagged<JSArrayBuffer>,
     ) {
         // Setup a reference to a native memory backing_store object.
-        if JSArrayBuffer::backing_store(buffer.op_arrow()).is_null() {
+        if JSArrayBuffer::backing_store(buffer.arrow()).is_null() {
             return;
         }
-        let data_size = JSArrayBuffer::GetByteLength(buffer.op_arrow());
+        let data_size = JSArrayBuffer::get_byte_length(buffer.arrow());
         let mut allocator = ExternalDataEntryAllocator::new(data_size, this, c"system / JSArrayBufferData".as_ptr());
-        let data_entry = HeapSnapshotGenerator::FindOrAddEntry(
-            (*this).generator_,
-            JSArrayBuffer::backing_store(buffer.op_arrow()),
+        let data_entry = HeapSnapshotGenerator::find_or_add_entry(
+            (*this).generator,
+            JSArrayBuffer::backing_store(buffer.arrow()),
             &raw mut allocator as *mut HeapEntriesAllocator,
         );
-        HeapEntry::SetNamedReference(
+        HeapEntry::set_named_reference(
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"backing_store".as_ptr(),
             data_entry,
-            (*this).generator_,
-            HeapEntry::kOffHeapPointer,
+            (*this).generator,
+            ReferenceVerification::OffHeapPointer,
         );
     }
 
-    pub unsafe fn ExtractJSPromiseReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        promise: internal_Tagged_c3d49<JSPromise>,
-    ) {
-        Self::SetInternalReference_i8_ptr(
+    pub unsafe fn extract_js_promise_references(this: *mut Self, entry: *mut HeapEntry, promise: Tagged<JSPromise>) {
+        Self::set_internal_reference(
             this,
             entry,
             c"reactions_or_result".as_ptr(),
-            JSPromise::reactions_or_result(promise.op_arrow()).base,
-            offset_of!(JSPromise, reactions_or_result_) as i32,
+            JSPromise::reactions_or_result(promise.arrow()).base,
+            offset_of!(JSPromise, reactions_or_result) as i32,
         );
     }
 
-    pub unsafe fn ExtractJSGeneratorObjectReferences(
+    pub unsafe fn extract_js_generator_object_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        generator: internal_Tagged_c3d49<JSGeneratorObject>,
+        generator: Tagged<JSGeneratorObject>,
     ) {
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"function".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(JSGeneratorObject::function(generator.op_arrow()).base.base),
-            offset_of!(JSGeneratorObject, function_) as i32,
+            TaggedObject::from_tagged_impl(JSGeneratorObject::function(generator.arrow()).base.base),
+            offset_of!(JSGeneratorObject, function) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"context".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(JSGeneratorObject::context(generator.op_arrow()).base.base),
-            offset_of!(JSGeneratorObject, context_) as i32,
+            TaggedObject::from_tagged_impl(JSGeneratorObject::context(generator.arrow()).base.base),
+            offset_of!(JSGeneratorObject, context) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"receiver".as_ptr(),
-            JSGeneratorObject::receiver(generator.op_arrow()).base,
-            offset_of!(JSGeneratorObject, receiver_) as i32,
+            JSGeneratorObject::receiver(generator.arrow()).base,
+            offset_of!(JSGeneratorObject, receiver) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"parameters_and_registers".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(
-                JSGeneratorObject::parameters_and_registers(generator.op_arrow()).base.base,
-            ),
-            offset_of!(JSGeneratorObject, parameters_and_registers_) as i32,
+            TaggedObject::from_tagged_impl(JSGeneratorObject::parameters_and_registers(generator.arrow()).base.base),
+            offset_of!(JSGeneratorObject, parameters_and_registers) as i32,
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"continuation".as_ptr(),
-            JSGeneratorObject::continuation(generator.op_arrow()),
+            JSGeneratorObject::continuation(generator.arrow()),
         );
     }
 
-    pub unsafe fn ExtractFixedArrayReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        array: internal_Tagged_c3d49<FixedArray>,
-    ) {
-        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            array.op_arrow() as *const FixedArrayBase,
+    pub unsafe fn extract_fixed_array_references(this: *mut Self, entry: *mut HeapEntry, array: Tagged<FixedArray>) {
+        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            array.arrow() as *const FixedArrayBase
         ));
         let mut i: u32 = 0;
         let l = array_len;
         while i < l {
-            Self::SetInternalReference(
+            Self::set_internal_reference_i32(
                 this,
                 entry,
                 i as i32,
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                <TaggedArrayBase<FixedArray, Object>>::get(
+                    array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
-                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(i as i32),
+                <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(i as i32),
             );
             i += 1;
         }
     }
 
-    pub unsafe fn ExtractNumberReference(this: *mut Self, entry: *mut HeapEntry, number: Tagged_Object) {
+    pub unsafe fn extract_number_reference(this: *mut Self, entry: *mut HeapEntry, number: TaggedObject) {
         // Must be large enough to fit any double, int, or size_t.
         rt::local!(arr, [i8; 32]);
-        let buffer = base_ArrayVector_T_243_ac2ff::<i8, 32>(arr);
-        let string: basic_string_view<i8, char_traits_i8> = if IsSmi_Tagged_Object(number) {
-            let int_value = Smi::ToInt(number);
-            IntToStringView(int_value, buffer)
+        let buffer = array_vector::<i8, 32>(arr);
+        let string: basic_string_view<i8, CharTraitsI8> = if is_smi_object(number) {
+            let int_value = Smi::to_int(number);
+            int_to_string_view(int_value, buffer)
         } else {
-            let double_value = HeapNumber::value(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(
-                    number,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            );
-            DoubleToStringView(double_value, buffer)
+            let double_value =
+                HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(number).arrow());
+            double_to_string_view(double_value, buffer)
         };
-        // GetCopy() requires a null-terminated C-String, as the underlying hash map
+        // get_copy() requires a null-terminated C-String, as the underlying hash map
         // uses strcmp.
         let name: *const i8 = {
-            rt::temp!(t_1, basic_string<i8>);
-            StringsStorage::GetCopy(
-                (*this).names_,
-                <basic_string<i8>>::__Cr_c_str_const_e0295({
-                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), string, rt::zeroed!(allocator<i8>));
-                    t_1.live()
+            rt::temp!(t, basic_string<i8>);
+            StringsStorage::get_copy(
+                (*this).names,
+                <basic_string<i8>>::c_str({
+                    <basic_string<i8>>::construct_with_t(t.p(), string, rt::zeroed!(allocator<i8>));
+                    t.live()
                 }),
             )
         };
-        let id = HeapObjectsMap::get_next_id((*this).heap_object_map_);
-        let child_entry = HeapSnapshot::AddEntry((*this).snapshot_, HeapEntry::kString, name, id, 0, 0);
-        HeapEntry::SetNamedReference(
+        let id = HeapObjectsMap::get_next_id((*this).heap_object_map);
+        let child_entry = HeapSnapshot::add_entry((*this).snapshot, HeapEntryType::String, name, id, 0, 0);
+        HeapEntry::set_named_reference(
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"value".as_ptr(),
             child_entry,
-            (*this).generator_,
-            HeapEntry::kVerify,
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
     }
 
-    pub unsafe fn ExtractBytecodeArrayReferences(
+    pub unsafe fn extract_bytecode_array_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        bytecode: internal_Tagged_c3d49<BytecodeArray>,
+        bytecode: Tagged<BytecodeArray>,
     ) {
-        Self::RecursivelyTagConstantPool(
+        Self::recursively_tag_constant_pool(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(BytecodeArray::constant_pool(bytecode.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(BytecodeArray::constant_pool(bytecode.arrow()).base.base),
             c"(constant pool)".as_ptr(),
-            HeapEntry::kCode,
+            HeapEntryType::Code,
             3,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(BytecodeArray::handler_table(bytecode.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(BytecodeArray::handler_table(bytecode.arrow()).base.base),
             c"(handler table)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+            optional::<HeapEntryType>::from_v(HeapEntryType::Code),
             false,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            BytecodeArray::raw_source_position_table(bytecode.op_arrow(), kAcquireLoad).base,
+            BytecodeArray::raw_source_position_table(bytecode.arrow(), ACQUIRE_LOAD).base,
             c"(source position table)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+            optional::<HeapEntryType>::from_v(HeapEntryType::Code),
             false,
         );
     }
 
-    pub unsafe fn ExtractScopeInfoReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        info: internal_Tagged_c3d49<ScopeInfo>,
-    ) {
+    pub unsafe fn extract_scope_info_references(this: *mut Self, entry: *mut HeapEntry, info: Tagged<ScopeInfo>) {
         // Empty ScopeInfo is used for builtins and NativeContexts and does not have
         // any of the following fields.
-        if ScopeInfo::IsEmpty(info.op_arrow()) {
+        if ScopeInfo::is_empty(info.arrow()) {
             return;
         }
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"scope_type".as_ptr(),
-            ScopeInfo::scope_type(info.op_arrow()) as i32,
+            ScopeInfo::scope_type(info.arrow()) as i32,
         );
-        Self::AddStringEdge(
+        Self::add_string_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"scope_type_name".as_ptr(),
-            crate::src::objects::scope_info::ToString(ScopeInfo::scope_type(info.op_arrow())),
+            scope_info::to_string(ScopeInfo::scope_type(info.arrow())),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"scope_id".as_ptr(),
-            ScopeInfo::UniqueIdInScript(info.op_arrow()),
+            ScopeInfo::unique_id_in_script(info.arrow()),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"context_local_count".as_ptr(),
-            ScopeInfo::ContextLocalCount(info.op_arrow()),
+            ScopeInfo::context_local_count(info.arrow()),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"parameter_count".as_ptr(),
-            ScopeInfo::ParameterCount(info.op_arrow()),
+            ScopeInfo::parameter_count(info.arrow()),
         );
-        if ScopeInfo::HasOuterScopeInfo(info.op_arrow()) {
-            Self::SetInternalReference_i8_ptr(
+        if ScopeInfo::has_outer_scope_info(info.arrow()) {
+            Self::set_internal_reference(
                 this,
                 entry,
                 c"outer_scope_info".as_ptr(),
-                Tagged_Object::new_TaggedImpl_1_usize(ScopeInfo::OuterScopeInfo(info.op_arrow()).base.base),
-                ScopeInfo::OuterScopeInfoOffset(info.op_arrow()),
+                TaggedObject::from_tagged_impl(ScopeInfo::outer_scope_info_2(info.arrow()).base.base),
+                ScopeInfo::outer_scope_info_offset(info.arrow()),
             );
         }
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"start_position".as_ptr(),
-            ScopeInfo::StartPosition(info.op_arrow()),
+            ScopeInfo::start_position(info.arrow()),
         );
-        Self::AddIntEdge(
+        Self::add_int_edge(
             this,
             entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             c"end_position".as_ptr(),
-            ScopeInfo::EndPosition(info.op_arrow()),
+            ScopeInfo::end_position(info.arrow()),
         );
-        if !ScopeInfo::HasInlinedLocalNames(info.op_arrow()) {
-            Self::TagObject(
+        if !ScopeInfo::has_inlined_local_names(info.arrow()) {
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    ScopeInfo::context_local_names_hashtable(info.op_arrow()).base.base,
-                ),
+                TaggedObject::from_tagged_impl(ScopeInfo::context_local_names_hashtable(info.arrow()).base.base),
                 c"(context local names)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
+                optional::<HeapEntryType>::from_v(HeapEntryType::Code),
                 false,
             );
         }
     }
 
-    pub unsafe fn ExtractFeedbackVectorReferences(
+    pub unsafe fn extract_feedback_vector_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        feedback_vector: internal_Tagged_c3d49<FeedbackVector>,
+        feedback_vector: Tagged<FeedbackVector>,
     ) {
         let mut i: u32 = 0;
-        while i < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FeedbackVector::length(
-            feedback_vector.op_arrow(),
-        )) {
-            let maybe_entry = FeedbackVector::slots_start(feedback_vector.op_arrow())
-                .base
-                .internal_op_add_u32_const_28566(i)
-                .op_deref();
-            let mut entry_obj = Tagged_HeapObject::new();
-            if maybe_entry
-                .base
-                .GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut entry_obj)
-                && (Map::instance_type(HeapObject::map(entry_obj.op_arrow()).op_arrow())
-                    == instance_types::WEAK_FIXED_ARRAY_TYPE
-                    || IsFixedArrayExact_Tagged_HeapObject(entry_obj))
-            {
-                Self::TagObject(
-                    this,
-                    Tagged_Object::new_TaggedImpl_1_usize(entry_obj.base),
-                    c"(feedback)".as_ptr(),
-                    __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kCode),
-                    false,
-                );
+        while i < *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FeedbackVector::length(feedback_vector.arrow()))
+        {
+            let maybe_entry = FeedbackVector::slots_start(feedback_vector.arrow()).base.add(i).deref();
+            let mut entry_obj = TaggedHeapObject::new();
+            if maybe_entry.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut entry_obj) && (Map::instance_type(HeapObject::map(entry_obj.arrow()).arrow()) == instance_types::WEAK_FIXED_ARRAY_TYPE || is_fixed_array_exact_heap_object(entry_obj)) {
+                Self::tag_object(this, TaggedObject::from_tagged_impl(entry_obj.base), c"(feedback)".as_ptr(), optional::<HeapEntryType>::from_v(HeapEntryType::Code), false);
             }
             i += 1;
         }
     }
 
-    pub unsafe fn ExtractDescriptorArrayReferences(
+    pub unsafe fn extract_descriptor_array_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        array: internal_Tagged_c3d49<DescriptorArray>,
+        array: Tagged<DescriptorArray>,
     ) {
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"enum_cache".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(DescriptorArray::enum_cache(array.op_arrow()).base.base),
-            offset_of!(DescriptorArray, enum_cache_) as i32,
+            TaggedObject::from_tagged_impl(DescriptorArray::enum_cache(array.arrow()).base.base),
+            offset_of!(DescriptorArray, enum_cache) as i32,
         );
-        let start = CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(
-            DescriptorArray::GetDescriptorSlot(array.op_arrow(), 0).base,
+        let start = CompressedMaybeObjectSlot::from_slot_base::<CompressedObjectSlot>(
+            DescriptorArray::get_descriptor_slot(array.arrow(), 0).base,
         );
-        let end = CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(
-            DescriptorArray::GetDescriptorSlot(
-                array.op_arrow(),
-                DescriptorArray::number_of_all_descriptors(array.op_arrow()) as i32,
+        let end = CompressedMaybeObjectSlot::from_slot_base::<CompressedObjectSlot>(
+            DescriptorArray::get_descriptor_slot(
+                array.arrow(),
+                DescriptorArray::number_of_all_descriptors(array.arrow()) as i32,
             )
             .base,
         );
         let mut i: i32 = 0;
-        while start.base.internal_op_add_u32_const_28566(i as u32).base.op_lt(end.base) {
-            let slot = start.base.internal_op_add_u32_const_28566(i as u32);
+        while start.base.add(i as u32).base.lt(end.base) {
+            let slot = start.base.add(i as u32);
             let offset = slot.base.address().wrapping_sub(array.base.address()) as i32;
-            let object = slot.op_deref();
-            let mut heap_object = Tagged_HeapObject::new();
-            if object
-                .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                Self::SetWeakReference(
-                    this,
-                    entry,
-                    i,
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(offset),
-                );
-            } else if object
-                .base
-                .GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                Self::SetInternalReference(
-                    this,
-                    entry,
-                    i,
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    offset,
-                );
+            let object = slot.deref();
+            let mut heap_object = TaggedHeapObject::new();
+            if object.base.get_heap_object_if_weak(&raw mut heap_object) {
+                Self::set_weak_reference(this, entry, i, TaggedObject::from_tagged_impl(heap_object.base), optional::<i32>::from_v_ref(offset));
+            } else if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+                Self::set_internal_reference_i32(this, entry, i, TaggedObject::from_tagged_impl(heap_object.base), offset);
             }
             i = i.wrapping_add(1);
         }
     }
 
-    pub unsafe fn ExtractEnumCacheReferences(
-        this: *mut Self,
-        entry: *mut HeapEntry,
-        cache: internal_Tagged_c3d49<EnumCache>,
-    ) {
-        Self::TagObject(
+    pub unsafe fn extract_enum_cache_references(this: *mut Self, entry: *mut HeapEntry, cache: Tagged<EnumCache>) {
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(EnumCache::keys(cache.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(EnumCache::keys(cache.arrow()).base.base),
             c"(enum cache)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kObjectShape),
+            optional::<HeapEntryType>::from_v(HeapEntryType::ObjectShape),
             false,
         );
-        Self::TagObject(
+        Self::tag_object(
             this,
-            Tagged_Object::new_TaggedImpl_1_usize(EnumCache::indices(cache.op_arrow()).base.base),
+            TaggedObject::from_tagged_impl(EnumCache::indices(cache.arrow()).base.base),
             c"(enum cache)".as_ptr(),
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kObjectShape),
+            optional::<HeapEntryType>::from_v(HeapEntryType::ObjectShape),
             false,
         );
     }
 
-    pub unsafe fn ExtractTransitionArrayReferences(
+    pub unsafe fn extract_transition_array_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        transitions: internal_Tagged_c3d49<TransitionArray>,
+        transitions: Tagged<TransitionArray>,
     ) {
-        if TransitionArray::HasPrototypeTransitions(transitions.op_arrow()) {
-            Self::TagObject(
+        if TransitionArray::has_prototype_transitions(transitions.arrow()) {
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    TransitionArray::GetPrototypeTransitions(transitions.op_arrow()).base.base,
+                TaggedObject::from_tagged_impl(
+                    TransitionArray::get_prototype_transitions(transitions.arrow()).base.base,
                 ),
                 c"(prototype transitions)".as_ptr(),
-                __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kObjectShape),
+                optional::<HeapEntryType>::from_v(HeapEntryType::ObjectShape),
                 false,
             );
         }
     }
 
-    pub unsafe fn ExtractWeakArrayReferences_WeakArrayList(
+    pub unsafe fn extract_weak_array_references_weak_array_list(
         this: *mut Self,
         header_size: i32,
         entry: *mut HeapEntry,
-        array: internal_Tagged_c3d49<WeakArrayList>,
+        array: Tagged<WeakArrayList>,
     ) {
-        let array_len =
-            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::ulength(array.op_arrow()));
+        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::ulength(array.arrow()));
         for i in 0..array_len {
-            let object = TaggedArrayBase_WeakArrayList_c721::internal_get_u32_const_a8eb7(
-                array.op_arrow() as *const TaggedArrayBase_WeakArrayList_c721,
-                i,
-            );
-            let mut heap_object = Tagged_HeapObject::new();
-            if object
-                .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                Self::SetWeakReference(
-                    this,
-                    entry,
-                    i as i32,
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    __Cr_optional_15d95::<i32>::__Cr_new_u32_0_u32_ref_389_9bf4e(
-                        (header_size as u32).wrapping_add(i.wrapping_mul(kTaggedSize as u32)),
-                    ),
-                );
-            } else if object
-                .base
-                .GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                Self::SetInternalReference(
-                    this,
-                    entry,
-                    i as i32,
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    header_size.wrapping_add((i as i32).wrapping_mul(kTaggedSize)),
-                );
+            let object =
+                TaggedArrayBaseWeakArrayList::get_u32_2(array.arrow() as *const TaggedArrayBaseWeakArrayList, i);
+            let mut heap_object = TaggedHeapObject::new();
+            if object.base.get_heap_object_if_weak(&raw mut heap_object) {
+                Self::set_weak_reference(this, entry, i as i32, TaggedObject::from_tagged_impl(heap_object.base), optional::<i32>::from_v_u32((header_size as u32).wrapping_add(i.wrapping_mul(TAGGED_SIZE as u32))));
+            } else if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+                Self::set_internal_reference_i32(this, entry, i as i32, TaggedObject::from_tagged_impl(heap_object.base), header_size.wrapping_add((i as i32).wrapping_mul(TAGGED_SIZE)));
             }
         }
     }
 
-    pub unsafe fn ExtractWeakArrayReferences_WeakFixedArray(
+    pub unsafe fn extract_weak_array_references_weak_fixed_array(
         this: *mut Self,
         header_size: i32,
         entry: *mut HeapEntry,
-        array: internal_Tagged_c3d49<WeakFixedArray>,
+        array: Tagged<WeakFixedArray>,
     ) {
-        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            array.op_arrow() as *const FixedArrayBase,
+        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            array.arrow() as *const FixedArrayBase
         ));
         for i in 0..array_len {
-            let object = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-                array.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
+            let object = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                array.arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
                 i,
             );
-            let mut heap_object = Tagged_HeapObject::new();
-            if object
-                .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                Self::SetWeakReference(
-                    this,
-                    entry,
-                    i as i32,
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    __Cr_optional_15d95::<i32>::__Cr_new_u32_0_u32_ref_389_9bf4e(
-                        (header_size as u32).wrapping_add(i.wrapping_mul(kTaggedSize as u32)),
-                    ),
-                );
-            } else if object
-                .base
-                .GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                Self::SetInternalReference(
-                    this,
-                    entry,
-                    i as i32,
-                    Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                    header_size.wrapping_add((i as i32).wrapping_mul(kTaggedSize)),
-                );
+            let mut heap_object = TaggedHeapObject::new();
+            if object.base.get_heap_object_if_weak(&raw mut heap_object) {
+                Self::set_weak_reference(this, entry, i as i32, TaggedObject::from_tagged_impl(heap_object.base), optional::<i32>::from_v_u32((header_size as u32).wrapping_add(i.wrapping_mul(TAGGED_SIZE as u32))));
+            } else if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+                Self::set_internal_reference_i32(this, entry, i as i32, TaggedObject::from_tagged_impl(heap_object.base), header_size.wrapping_add((i as i32).wrapping_mul(TAGGED_SIZE)));
             }
         }
     }
 
-    pub unsafe fn ExtractPropertyReferences(
-        this: *mut Self,
-        js_obj: internal_Tagged_c3d49<JSObject>,
-        entry: *mut HeapEntry,
-    ) {
+    pub unsafe fn extract_property_references(this: *mut Self, js_obj: Tagged<JSObject>, entry: *mut HeapEntry) {
         let isolate = Isolate::Current();
-        if JSReceiver::HasFastProperties(js_obj.op_arrow() as *const JSReceiver) {
-            let descs = Map::instance_descriptors(HeapObject::map(js_obj.op_arrow() as *const HeapObject).op_arrow());
-            let mut range_1 =
-                Map::IterateOwnDescriptors(HeapObject::map(js_obj.op_arrow() as *const HeapObject).op_arrow());
-            let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-            let end_1 = InternalIndex_Range::end(&raw mut range_1);
-            while begin_1.op_ne(end_1) {
-                let i = InternalIndex::op_deref(&raw mut begin_1);
-                let details = DescriptorArray::GetDetails(descs.op_arrow(), i);
+        if JSReceiver::has_fast_properties(js_obj.arrow() as *const JSReceiver) {
+            let descs = Map::instance_descriptors(HeapObject::map(js_obj.arrow() as *const HeapObject).arrow());
+            let mut range = Map::iterate_own_descriptors(HeapObject::map(js_obj.arrow() as *const HeapObject).arrow());
+            let mut begin = InternalIndexRange::begin(&raw mut range);
+            let end = InternalIndexRange::end(&raw mut range);
+            while begin.ne(end) {
+                let i = InternalIndex::deref(&raw mut begin);
+                let details = DescriptorArray::get_details(descs.arrow(), i);
                 match details.location() {
-                    property_location::kField => {
-                        let k = DescriptorArray::GetKey(descs.op_arrow(), i);
+                    PropertyLocation::Field => {
+                        let k = DescriptorArray::get_key(descs.arrow(), i);
                         let field_index =
-                            FieldIndex::ForDetails(HeapObject::map(js_obj.op_arrow() as *const HeapObject), details);
-                        let value = JSObject::RawFastPropertyAt(js_obj.op_arrow(), field_index).base;
+                            FieldIndex::for_details(HeapObject::map(js_obj.arrow() as *const HeapObject), details);
+                        let value = JSObject::raw_fast_property_at(js_obj.arrow(), field_index).base;
                         let field_offset: i32 = if field_index.is_inobject() { field_index.offset() } else { -1 };
-                        Self::SetDataOrAccessorPropertyReference(
+                        Self::set_data_or_accessor_property_reference(
                             this,
                             details.kind(),
                             entry,
@@ -6537,56 +7041,47 @@ impl V8HeapExplorer {
                             field_offset,
                         );
                     }
-                    property_location::kDescriptor => {
-                        Self::SetDataOrAccessorPropertyReference(
+                    PropertyLocation::Descriptor => {
+                        Self::set_data_or_accessor_property_reference(
                             this,
                             details.kind(),
                             entry,
-                            DescriptorArray::GetKey(descs.op_arrow(), i),
-                            DescriptorArray::GetStrongValue(descs.op_arrow(), i),
+                            DescriptorArray::get_key(descs.arrow(), i),
+                            DescriptorArray::get_strong_value(descs.arrow(), i),
                             std::ptr::null::<i8>(),
                             -1,
                         );
                     }
-                    _ => {}
                 }
-                InternalIndex::op_inc(&raw mut begin_1);
+                InternalIndex::inc(&raw mut begin);
             }
-        } else if IsJSGlobalObject_Tagged_HeapObject(js_obj.base) {
+        } else if is_js_global_object_heap_object(js_obj.base) {
             // We assume that global objects can only have slow properties.
             let dictionary = JSGlobalObject::global_dictionary(
-                internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSGlobalObject>(
-                    js_obj,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                kAcquireLoad,
+                cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(js_obj).arrow(),
+                ACQUIRE_LOAD,
             );
-            let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-            let mut range_2 = HashTableBase::IterateEntries(dictionary.op_arrow() as *const HashTableBase);
-            let mut begin_2 = InternalIndex_Range::begin(&raw mut range_2);
-            let end_2 = InternalIndex_Range::end(&raw mut range_2);
-            while begin_2.op_ne(end_2) {
+            let roots = ReadOnlyRoots::from_isolate(isolate);
+            let mut range = HashTableBase::iterate_entries(dictionary.arrow() as *const HashTableBase);
+            let mut begin = InternalIndexRange::begin(&raw mut range);
+            let end = InternalIndexRange::end(&raw mut range);
+            while begin.ne(end) {
                 'next: {
-                    let i = InternalIndex::op_deref(&raw mut begin_2);
-                    if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::IsKey(
+                    let i = InternalIndex::deref(&raw mut begin);
+                    if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::is_key(
                         roots,
-                        HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_KeyAt_InternalIndex_a94f5::<
-                            { HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kEntrySize_99153 },
-                            {
-                                HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf
-                            },
-                        >(
-                            dictionary.op_arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>, i
+                        HashTable::<GlobalDictionary, GlobalDictionaryShape>::key_at(
+                            dictionary.arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
+                            i,
                         ),
                     ) {
                         break 'next;
                     }
-                    let cell = GlobalDictionary::CellAt(dictionary.op_arrow(), i);
-                    let name = PropertyCell::name(cell.op_arrow());
-                    let value = PropertyCell::value(cell.op_arrow());
-                    let details = PropertyCell::property_details(cell.op_arrow());
-                    Self::SetDataOrAccessorPropertyReference(
+                    let cell = GlobalDictionary::cell_at(dictionary.arrow(), i);
+                    let name = PropertyCell::name(cell.arrow());
+                    let value = PropertyCell::value(cell.arrow());
+                    let details = PropertyCell::property_details(cell.arrow());
+                    Self::set_data_or_accessor_property_reference(
                         this,
                         details.kind(),
                         entry,
@@ -6596,519 +7091,458 @@ impl V8HeapExplorer {
                         -1,
                     );
                 }
-                InternalIndex::op_inc(&raw mut begin_2);
+                InternalIndex::inc(&raw mut begin);
             }
         } else {
-            let dictionary = JSReceiver::property_dictionary(js_obj.op_arrow() as *const JSReceiver);
-            let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-            let mut range_3 = HashTableBase::IterateEntries(dictionary.op_arrow() as *const HashTableBase);
-            let mut begin_3 = InternalIndex_Range::begin(&raw mut range_3);
-            let end_3 = InternalIndex_Range::end(&raw mut range_3);
-            while begin_3.op_ne(end_3) {
+            let dictionary = JSReceiver::property_dictionary(js_obj.arrow() as *const JSReceiver);
+            let roots = ReadOnlyRoots::from_isolate(isolate);
+            let mut range = HashTableBase::iterate_entries(dictionary.arrow() as *const HashTableBase);
+            let mut begin = InternalIndexRange::begin(&raw mut range);
+            let end = InternalIndexRange::end(&raw mut range);
+            while begin.ne(end) {
                 'next: {
-                    let i = InternalIndex::op_deref(&raw mut begin_3);
-                    let k = HashTable::<NameDictionary, NameDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                    >(
-                        dictionary.op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>, i
+                    let i = InternalIndex::deref(&raw mut begin);
+                    let k = HashTable::<NameDictionary, NameDictionaryShape>::key_at(
+                        dictionary.arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
+                        i,
                     );
-                    if !HashTable::<NameDictionary, NameDictionaryShape>::IsKey(roots, k) {
+                    if !HashTable::<NameDictionary, NameDictionaryShape>::is_key(roots, k) {
                         break 'next;
                     }
-                    let value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                        { NameDictionary::kEntryValueIndex },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                    let value = Dictionary::<NameDictionary, NameDictionaryShape>::value_at::<
+                        { NameDictionary::ENTRY_VALUE_INDEX },
                     >(
-                        dictionary.op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, i
+                        dictionary.arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, i
                     );
-                    let details =
-                        Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
-                            DirectHandle<Name>,
-                            { NameDictionary::kEntryDetailsIndex },
-                            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                        >(
-                            dictionary.op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, i
-                        );
-                    Self::SetDataOrAccessorPropertyReference(
+                    let details = Dictionary::<NameDictionary, NameDictionaryShape>::details_at_name_dictionary(
+                        dictionary.arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                        i,
+                    );
+                    Self::set_data_or_accessor_property_reference(
                         this,
                         details.kind(),
                         entry,
-                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                            k,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
+                        cast::<TaggedObject, Tagged<Name>, Name, Object>(k),
                         value,
                         std::ptr::null::<i8>(),
                         -1,
                     );
                 }
-                InternalIndex::op_inc(&raw mut begin_3);
+                InternalIndex::inc(&raw mut begin);
             }
         }
     }
 
-    pub unsafe fn ExtractAccessorPairProperty(
+    pub unsafe fn extract_accessor_pair_property(
         this: *mut Self,
         entry: *mut HeapEntry,
-        key: internal_Tagged_c3d49<Name>,
-        callback_obj: Tagged_Object,
+        key: Tagged<Name>,
+        callback_obj: TaggedObject,
         field_offset: i32,
     ) {
-        if !IsAccessorPair(callback_obj) {
+        if !is_accessor_pair(callback_obj) {
             return;
         }
-        let accessors = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-            callback_obj,
-            SourceLocation::CurrentIfDebug(),
-        );
-        Self::SetPropertyReference(
+        let accessors = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(callback_obj);
+        Self::set_property_reference(
             this,
             entry,
             key,
-            Tagged_Object::new_TaggedImpl_1_usize(accessors.base.base),
+            TaggedObject::from_tagged_impl(accessors.base.base),
             std::ptr::null::<i8>(),
             field_offset,
         );
-        let getter = AccessorPair::getter(accessors.op_arrow());
-        if !IsOddball(getter) {
-            Self::SetPropertyReference(this, entry, key, getter, c"get %s".as_ptr(), -1);
+        let getter = AccessorPair::getter(accessors.arrow());
+        if !heap_object::is_oddball(getter) {
+            Self::set_property_reference(this, entry, key, getter, c"get %s".as_ptr(), -1);
         }
-        let setter = AccessorPair::setter(accessors.op_arrow());
-        if !IsOddball(setter) {
-            Self::SetPropertyReference(this, entry, key, setter, c"set %s".as_ptr(), -1);
+        let setter = AccessorPair::setter(accessors.arrow());
+        if !heap_object::is_oddball(setter) {
+            Self::set_property_reference(this, entry, key, setter, c"set %s".as_ptr(), -1);
         }
     }
 
-    pub unsafe fn ExtractElementReferences(
-        this: *mut Self,
-        js_obj: internal_Tagged_c3d49<JSObject>,
-        entry: *mut HeapEntry,
-    ) {
-        let roots = GetReadOnlyRoots();
-        if JSObject::HasObjectElements(js_obj.op_arrow()) {
-            let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
-                JSObject::elements(js_obj.op_arrow()),
-                SourceLocation::CurrentIfDebug(),
+    pub unsafe fn extract_element_references(this: *mut Self, js_obj: Tagged<JSObject>, entry: *mut HeapEntry) {
+        let roots = get_read_only_roots();
+        if JSObject::has_object_elements(js_obj.arrow()) {
+            let elements = cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(
+                JSObject::elements(js_obj.arrow()),
             );
-            let length: u32 = if IsJSArray_Tagged_HeapObject(js_obj.base) {
-                Smi::ToUInt(
-                    JSArray::length(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSArray>(
-                            js_obj,
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    )
-                    .base,
+            let length: u32 = if is_js_array_heap_object(js_obj.base) {
+                Smi::to_uint(
+                    JSArray::length(cast::<Tagged<JSObject>, Tagged<JSArray>, JSArray, JSObject>(js_obj).arrow()).base,
                 )
             } else {
-                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                    elements.op_arrow() as *const FixedArrayBase,
+                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    elements.arrow() as *const FixedArrayBase
                 ))
             };
             for i in 0..length {
-                if !IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                if !is_the_hole_object(<TaggedArrayBase<FixedArray, Object>>::get(
+                    elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )) {
-                    Self::SetElementReference(
+                    Self::set_element_reference(
                         this,
                         entry,
                         i as i32,
-                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                            elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                        <TaggedArrayBase<FixedArray, Object>>::get(
+                            elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         ),
                     );
                 }
             }
-        } else if JSObject::HasDictionaryElements(js_obj.op_arrow()) {
-            let dictionary = JSObject::element_dictionary(js_obj.op_arrow());
-            let mut range_1 = HashTableBase::IterateEntries(dictionary.op_arrow() as *const HashTableBase);
-            let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-            let end_1 = InternalIndex_Range::end(&raw mut range_1);
-            while begin_1.op_ne(end_1) {
+        } else if JSObject::has_dictionary_elements(js_obj.arrow()) {
+            let dictionary = JSObject::element_dictionary(js_obj.arrow());
+            let mut range = HashTableBase::iterate_entries(dictionary.arrow() as *const HashTableBase);
+            let mut begin = InternalIndexRange::begin(&raw mut range);
+            let end = InternalIndexRange::end(&raw mut range);
+            while begin.ne(end) {
                 'next: {
-                    let i = InternalIndex::op_deref(&raw mut begin_1);
-                    let k = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                    >(
-                        dictionary.op_arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>, i
+                    let i = InternalIndex::deref(&raw mut begin);
+                    let k = HashTable::<NumberDictionary, NumberDictionaryShape>::key_at(
+                        dictionary.arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
+                        i,
                     );
-                    if !HashTable::<NumberDictionary, NumberDictionaryShape>::IsKey(roots, k) {
+                    if !HashTable::<NumberDictionary, NumberDictionaryShape>::is_key(roots, k) {
                         break 'next;
                     }
-                    let index: u32 = rt::f64_to_u32(Object::NumberValue_Tagged_Number(
-                        internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, HeapNumber>>(
-                            k,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
-                    ));
-                    Self::SetElementReference(
+                    let index: u32 = rt::f64_to_u32(Object::number_value(cast::<
+                        TaggedObject,
+                        TaggedNumber,
+                        Union<Smi, HeapNumber>,
+                        Object,
+                    >(k)));
+                    Self::set_element_reference(
                         this,
                         entry,
                         index as i32,
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                            { NumberDictionary::kEntryValueIndex },
-                            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                            {
-                                HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7
-                            },
+                        Dictionary::<NumberDictionary, NumberDictionaryShape>::value_at::<
+                            { NumberDictionary::ENTRY_VALUE_INDEX },
                         >(
-                            dictionary.op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, i
+                            dictionary.arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, i
                         ),
                     );
                 }
-                InternalIndex::op_inc(&raw mut begin_1);
+                InternalIndex::inc(&raw mut begin);
             }
         }
     }
 
-    pub unsafe fn ExtractInternalReferences(
-        this: *mut Self,
-        js_obj: internal_Tagged_c3d49<JSObject>,
-        entry: *mut HeapEntry,
-    ) {
-        let length = JSObject::GetEmbedderFieldCount(js_obj.op_arrow());
+    pub unsafe fn extract_internal_references(this: *mut Self, js_obj: Tagged<JSObject>, entry: *mut HeapEntry) {
+        let length = JSObject::get_embedder_field_count(js_obj.arrow());
         for i in 0..length {
-            let o = JSObject::GetEmbedderField(js_obj.op_arrow(), i);
-            Self::SetInternalReference(this, entry, i, o, JSObject::GetEmbedderFieldOffset(js_obj.op_arrow(), i));
+            let o = JSObject::get_embedder_field(js_obj.arrow(), i);
+            Self::set_internal_reference_i32(this, entry, i, o, JSObject::get_embedder_field_offset(js_obj.arrow(), i));
         }
-        if IsJSApiWrapperObject(js_obj.base) {
-            raw_hash_set_9600::insert_Tagged_JSObject_0(
-                HeapSnapshotGenerator::GetCppHeapWrappers((*this).generator_) as *mut raw_hash_set_9600,
+        if is_js_api_wrapper_object(js_obj.base) {
+            RawHashSetJSObject::insert::<JSObject>(
+                HeapSnapshotGenerator::get_cpp_heap_wrappers((*this).generator) as *mut RawHashSetJSObject,
                 &raw const js_obj,
             );
         }
     }
 
-    pub unsafe fn ExtractCppHeapExternalReferences(
+    pub unsafe fn extract_cpp_heap_external_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        obj: internal_Tagged_c3d49<CppHeapExternalObject>,
+        obj: Tagged<CppHeapExternalObject>,
     ) {
-        raw_hash_set_9600::insert_Tagged_CppHeapExternalObject_0(
-            HeapSnapshotGenerator::GetCppHeapWrappers((*this).generator_) as *mut raw_hash_set_9600,
+        RawHashSetJSObject::insert::<CppHeapExternalObject>(
+            HeapSnapshotGenerator::get_cpp_heap_wrappers((*this).generator) as *mut RawHashSetJSObject,
             &raw const obj,
         );
     }
 
-    pub unsafe fn ExtractCppGCManagedBaseReferences(
+    pub unsafe fn extract_cpp_gc_managed_base_references(
         this: *mut Self,
         entry: *mut HeapEntry,
-        obj: internal_Tagged_c3d49<CppGCManagedBase>,
+        obj: Tagged<CppGCManagedBase>,
     ) {
-        raw_hash_set_9600::insert_Tagged_CppGCManagedBase_0(
-            HeapSnapshotGenerator::GetCppHeapWrappers((*this).generator_) as *mut raw_hash_set_9600,
+        RawHashSetJSObject::insert::<CppGCManagedBase>(
+            HeapSnapshotGenerator::get_cpp_heap_wrappers((*this).generator) as *mut RawHashSetJSObject,
             &raw const obj,
         );
     }
 
-    pub unsafe fn ExtractWasmStructReferences(
-        this: *mut Self,
-        obj: internal_Tagged_c3d49<WasmStruct>,
-        entry: *mut HeapEntry,
-    ) {
-        let info = Map::wasm_type_info(HeapObject::map(obj.op_arrow() as *const HeapObject).op_arrow());
-        let type_ = TypeCanonicalizer::LookupStruct(GetTypeCanonicalizer(), WasmTypeInfo::type_index(info.op_arrow()));
-        let names = GetCanonicalTypeNamesProvider();
-        let isolate = Heap::isolate((*this).heap_);
+    pub unsafe fn extract_wasm_struct_references(this: *mut Self, obj: Tagged<WasmStruct>, entry: *mut HeapEntry) {
+        let info = Map::wasm_type_info(HeapObject::map(obj.arrow() as *const HeapObject).arrow());
+        let type_ = TypeCanonicalizer::lookup_struct(get_type_canonicalizer(), WasmTypeInfo::type_index(info.arrow()));
+        let names = get_canonical_type_names_provider();
+        let isolate = Heap::isolate((*this).heap);
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(type_ as *const StructTypeBase) {
             {
-                rt::local!(sb, StringBuilder);
-                StringBuilder::ctor(sb);
-                let _sb = rt::guard(sb);
-                CanonicalTypeNamesProvider::PrintFieldName(names, sb, WasmTypeInfo::type_index(info.op_arrow()), i);
-                op_shl(sb, 0);
-                let field_name = StringsStorage::GetCopy((*this).names_, StringBuilder::start(sb));
+                rt::object!(sb = StringBuilder::construct());
+                CanonicalTypeNamesProvider::print_field_name(names, sb, WasmTypeInfo::type_index(info.arrow()), i);
+                shl_i8(sb, 0);
+                let field_name = StringsStorage::get_copy((*this).names, StringBuilder::start(sb));
                 match CanonicalStructType::field(type_, i).base.kind() {
-                    kI8 | kI16 | kI32 | kI64 | kF16 | kF32 | kF64 | kS128 => {
+                    ValueKind::I8
+                    | ValueKind::I16
+                    | ValueKind::I32
+                    | ValueKind::I64
+                    | ValueKind::F16
+                    | ValueKind::F32
+                    | ValueKind::F64
+                    | ValueKind::S128 => {
                         let mut value_string = rt::room!(basic_string<i8>);
-                        WasmValue::to_string(&raw mut value_string, &WasmStruct::GetFieldValue(obj.op_arrow(), i));
+                        WasmValue::to_string(&raw mut value_string, &WasmStruct::get_field_value(obj.arrow(), i));
                         let _value_string = rt::guard(&raw mut value_string);
-                        let value_name = StringsStorage::GetCopy(
-                            (*this).names_,
-                            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const value_string),
-                        );
-                        let id = HeapObjectsMap::get_next_id((*this).heap_object_map_);
+                        let value_name =
+                            StringsStorage::get_copy((*this).names, <basic_string<i8>>::c_str(&raw const value_string));
+                        let id = HeapObjectsMap::get_next_id((*this).heap_object_map);
                         let child_entry =
-                            HeapSnapshot::AddEntry((*this).snapshot_, HeapEntry::kString, value_name, id, 0, 0);
-                        HeapEntry::SetNamedReference(
+                            HeapSnapshot::add_entry((*this).snapshot, HeapEntryType::String, value_name, id, 0, 0);
+                        HeapEntry::set_named_reference(
                             entry,
-                            HeapGraphEdge::kInternal,
+                            HeapGraphEdgeType::Internal,
                             field_name,
                             child_entry,
-                            (*this).generator_,
-                            HeapEntry::kVerify,
+                            (*this).generator,
+                            ReferenceVerification::Verify,
                         );
                     }
-                    kRef | kRefNull => {
+                    ValueKind::Ref | ValueKind::RefNull => {
                         let field_offset = StructTypeBase::field_offset(type_ as *const StructTypeBase, i) as i32;
-                        let value = WasmStruct::RawField(obj.op_arrow(), field_offset)
-                            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(isolate));
+                        let value = WasmStruct::raw_field(obj.arrow(), field_offset)
+                            .load_with_cage_base(PtrComprCageBase::from_isolate(isolate));
                         // We could consider hiding {null} fields by default (like we do for
                         // arrays, see below), but for now we always include them, in the hope
                         // that they might help identify opportunities for struct size
                         // reductions.
-                        let value_entry = Self::GetEntry(this, value);
-                        HeapEntry::SetNamedReference(
+                        let value_entry = Self::get_entry(this, value);
+                        HeapEntry::set_named_reference(
                             entry,
-                            HeapGraphEdge::kProperty,
+                            HeapGraphEdgeType::Property,
                             field_name,
                             value_entry,
-                            (*this).generator_,
-                            HeapEntry::kVerify,
+                            (*this).generator,
+                            ReferenceVerification::Verify,
                         );
-                        Self::MarkVisitedField(this, WasmStruct::kHeaderSize.wrapping_add(field_offset));
+                        Self::mark_visited_field(this, WasmStruct::HEADER_SIZE.wrapping_add(field_offset));
                     }
-                    kVoid | kTop | kBottom => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
+                    ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
+                        unreachable!();
                     }
-                    _ => {}
                 }
             }
             i += 1;
         }
     }
 
-    pub unsafe fn ExtractWasmCustomMapReferences(
+    pub unsafe fn extract_wasm_custom_map_references(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<WasmCustomMap>,
+        obj: Tagged<WasmCustomMap>,
         entry: *mut HeapEntry,
     ) {
-        // Inherited from ExtractMapReferences:
-        Self::ExtractMapReferences(
-            this,
-            entry,
-            <internal_Tagged_c3d49<Map>>::internal_new_T_768_2b277::<WasmCustomMap>(obj),
-        );
-        // Inherited from ExtractWasmStructReferences:
+        // Inherited from extract_map_references:
+        Self::extract_map_references(this, entry, <Tagged<Map>>::from_tagged::<WasmCustomMap>(obj));
+        // Inherited from extract_wasm_struct_references:
         // TODO(jkummerow): Deduplicate.
-        let info = Map::wasm_type_info(HeapObject::map(obj.op_arrow() as *const HeapObject).op_arrow());
-        let type_ = TypeCanonicalizer::LookupStruct(GetTypeCanonicalizer(), WasmTypeInfo::type_index(info.op_arrow()));
-        let names = GetCanonicalTypeNamesProvider();
-        let isolate = Heap::isolate((*this).heap_);
+        let info = Map::wasm_type_info(HeapObject::map(obj.arrow() as *const HeapObject).arrow());
+        let type_ = TypeCanonicalizer::lookup_struct(get_type_canonicalizer(), WasmTypeInfo::type_index(info.arrow()));
+        let names = get_canonical_type_names_provider();
+        let isolate = Heap::isolate((*this).heap);
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(type_ as *const StructTypeBase) {
             {
-                rt::local!(sb, StringBuilder);
-                StringBuilder::ctor(sb);
-                let _sb = rt::guard(sb);
-                CanonicalTypeNamesProvider::PrintFieldName(names, sb, WasmTypeInfo::type_index(info.op_arrow()), i);
-                op_shl(sb, 0);
-                let field_name = StringsStorage::GetCopy((*this).names_, StringBuilder::start(sb));
+                rt::object!(sb = StringBuilder::construct());
+                CanonicalTypeNamesProvider::print_field_name(names, sb, WasmTypeInfo::type_index(info.arrow()), i);
+                shl_i8(sb, 0);
+                let field_name = StringsStorage::get_copy((*this).names, StringBuilder::start(sb));
                 match CanonicalStructType::field(type_, i).base.kind() {
-                    kI8 | kI16 | kI32 | kI64 | kF16 | kF32 | kF64 | kS128 => {
+                    ValueKind::I8
+                    | ValueKind::I16
+                    | ValueKind::I32
+                    | ValueKind::I64
+                    | ValueKind::F16
+                    | ValueKind::F32
+                    | ValueKind::F64
+                    | ValueKind::S128 => {
                         let mut value_string = rt::room!(basic_string<i8>);
-                        WasmValue::to_string(&raw mut value_string, &WasmCustomMap::GetFieldValue(obj.op_arrow(), i));
+                        WasmValue::to_string(&raw mut value_string, &WasmCustomMap::get_field_value(obj.arrow(), i));
                         let _value_string = rt::guard(&raw mut value_string);
-                        let value_name = StringsStorage::GetCopy(
-                            (*this).names_,
-                            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const value_string),
-                        );
-                        let id = HeapObjectsMap::get_next_id((*this).heap_object_map_);
+                        let value_name =
+                            StringsStorage::get_copy((*this).names, <basic_string<i8>>::c_str(&raw const value_string));
+                        let id = HeapObjectsMap::get_next_id((*this).heap_object_map);
                         let child_entry =
-                            HeapSnapshot::AddEntry((*this).snapshot_, HeapEntry::kString, value_name, id, 0, 0);
-                        HeapEntry::SetNamedReference(
+                            HeapSnapshot::add_entry((*this).snapshot, HeapEntryType::String, value_name, id, 0, 0);
+                        HeapEntry::set_named_reference(
                             entry,
-                            HeapGraphEdge::kInternal,
+                            HeapGraphEdgeType::Internal,
                             field_name,
                             child_entry,
-                            (*this).generator_,
-                            HeapEntry::kVerify,
+                            (*this).generator,
+                            ReferenceVerification::Verify,
                         );
                     }
-                    kRef | kRefNull => {
+                    ValueKind::Ref | ValueKind::RefNull => {
                         let field_offset = StructTypeBase::field_offset(type_ as *const StructTypeBase, i) as i32;
-                        let value = WasmCustomMap::RawField(obj.op_arrow(), field_offset)
-                            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(isolate));
+                        let value = WasmCustomMap::raw_field(obj.arrow(), field_offset)
+                            .load_with_cage_base(PtrComprCageBase::from_isolate(isolate));
                         // We could consider hiding {null} fields by default (like we do for
                         // arrays, see below), but for now we always include them, in the hope
                         // that they might help identify opportunities for struct size
                         // reductions.
-                        let value_entry = Self::GetEntry(this, value);
-                        HeapEntry::SetNamedReference(
+                        let value_entry = Self::get_entry(this, value);
+                        HeapEntry::set_named_reference(
                             entry,
-                            HeapGraphEdge::kProperty,
+                            HeapGraphEdgeType::Property,
                             field_name,
                             value_entry,
-                            (*this).generator_,
-                            HeapEntry::kVerify,
+                            (*this).generator,
+                            ReferenceVerification::Verify,
                         );
-                        Self::MarkVisitedField(this, WasmCustomMap::kHeaderSize.wrapping_add(field_offset));
+                        Self::mark_visited_field(this, WasmCustomMap::HEADER_SIZE.wrapping_add(field_offset));
                     }
-                    kVoid | kTop | kBottom => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
+                    ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
+                        unreachable!();
                     }
-                    _ => {}
                 }
             }
             i += 1;
         }
     }
 
-    pub unsafe fn ExtractWasmArrayReferences(
-        this: *mut Self,
-        obj: internal_Tagged_c3d49<WasmArray>,
-        entry: *mut HeapEntry,
-    ) {
+    pub unsafe fn extract_wasm_array_references(this: *mut Self, obj: Tagged<WasmArray>, entry: *mut HeapEntry) {
         let element_type = WasmTypeInfo::element_type(
-            Map::wasm_type_info(HeapObject::map(obj.op_arrow() as *const HeapObject).op_arrow()).op_arrow(),
+            Map::wasm_type_info(HeapObject::map(obj.arrow() as *const HeapObject).arrow()).arrow(),
         );
         if !element_type.base.is_ref() {
             return;
         }
-        let isolate = Heap::isolate((*this).heap_);
+        let isolate = Heap::isolate((*this).heap);
         let mut i: u32 = 0;
-        while i < WasmArray::length(obj.op_arrow()) {
-            let value = WasmArray::ElementSlot(obj.op_arrow(), i)
-                .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(isolate));
-            Self::SetElementReference(this, entry, i as i32, value);
-            Self::MarkVisitedField(this, WasmArray::element_offset(obj.op_arrow(), i) as i32);
+        while i < WasmArray::length(obj.arrow()) {
+            let value =
+                WasmArray::element_slot(obj.arrow(), i).load_with_cage_base(PtrComprCageBase::from_isolate(isolate));
+            Self::set_element_reference(this, entry, i as i32, value);
+            Self::mark_visited_field(this, WasmArray::element_offset(obj.arrow(), i) as i32);
             i += 1;
         }
     }
 
-    pub unsafe fn ExtractWasmTrustedInstanceDataReferences(
+    pub unsafe fn extract_wasm_trusted_instance_data_references(
         this: *mut Self,
-        trusted_data: internal_Tagged_c3d49<WasmTrustedInstanceData>,
+        trusted_data: Tagged<WasmTrustedInstanceData>,
         entry: *mut HeapEntry,
     ) {
         for i in 0..13usize {
-            let offset =
-                *__Cr_array_b7f31::<u16, 13>::op_index_const(WasmTrustedInstanceData_kTaggedFieldOffsets.p(), i);
-            Self::SetInternalReference_i8_ptr(
+            let offset = *array::<u16, 13>::index_const(TAGGED_FIELD_OFFSETS.p(), i);
+            Self::set_internal_reference(
                 this,
                 entry,
-                *__Cr_array_b7f31::<*const i8, 13>::op_index_const(WasmTrustedInstanceData_kTaggedFieldNames.p(), i),
-                <TaggedField<Object>>::internal_load_Tagged_HeapObject_i32_07ce6(trusted_data.base, offset as i32),
+                *array::<*const i8, 13>::index_const(TAGGED_FIELD_NAMES.p(), i),
+                <TaggedField<Object>>::load_2::<TaggedObject>(trusted_data.base, offset as i32),
                 offset as i32,
             );
         }
         for i in 0..8usize {
-            let offset =
-                *__Cr_array_b7f31::<u16, 8>::op_index_const(WasmTrustedInstanceData_kProtectedFieldOffsets.p(), i);
-            Self::SetInternalReference_i8_ptr(
+            let offset = *array::<u16, 8>::index_const(PROTECTED_FIELD_OFFSETS.p(), i);
+            Self::set_internal_reference(
                 this,
                 entry,
-                *__Cr_array_b7f31::<*const i8, 8>::op_index_const(WasmTrustedInstanceData_kProtectedFieldNames.p(), i),
-                TrustedObject::RawProtectedPointerField(trusted_data.op_arrow() as *const TrustedObject, offset as i32)
+                *array::<*const i8, 8>::index_const(PROTECTED_FIELD_NAMES.p(), i),
+                TrustedObject::raw_protected_pointer_field(trusted_data.arrow() as *const TrustedObject, offset as i32)
                     .base
-                    .internal_load_PtrComprCageBase_const_fc9b1(PtrComprCageBase::new_Isolate_ptr(Heap::isolate(
-                        (*this).heap_,
-                    ))),
+                    .load_with_cage_base(PtrComprCageBase::from_isolate(Heap::isolate((*this).heap))),
                 offset as i32,
             );
         }
     }
 
-    pub unsafe fn ExtractWasmInstanceObjectReferences(
+    pub unsafe fn extract_wasm_instance_object_references(
         this: *mut Self,
-        instance_object: internal_Tagged_c3d49<WasmInstanceObject>,
+        instance_object: Tagged<WasmInstanceObject>,
         entry: *mut HeapEntry,
     ) {
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"trusted_data".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(
+            TaggedObject::from_tagged_impl(
                 WasmInstanceObject::trusted_data_allow_unpublished(
-                    instance_object.op_arrow(),
-                    IsolateForSandbox::new_Isolate(Heap::isolate((*this).heap_)),
+                    instance_object.arrow(),
+                    IsolateForSandbox::new::<Isolate>(Heap::isolate((*this).heap)),
                 )
                 .base
                 .base,
             ),
-            offset_of!(WasmInstanceObject, trusted_data_) as i32,
+            offset_of!(WasmInstanceObject, trusted_data) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"module_object".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(
-                WasmInstanceObject::module_object(instance_object.op_arrow()).base.base,
-            ),
-            offset_of!(WasmInstanceObject, module_object_) as i32,
+            TaggedObject::from_tagged_impl(WasmInstanceObject::module_object(instance_object.arrow()).base.base),
+            offset_of!(WasmInstanceObject, module_object) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"exports".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(
-                WasmInstanceObject::exports_object(instance_object.op_arrow()).base.base,
-            ),
-            offset_of!(WasmInstanceObject, exports_object_) as i32,
+            TaggedObject::from_tagged_impl(WasmInstanceObject::exports_object(instance_object.arrow()).base.base),
+            offset_of!(WasmInstanceObject, exports_object) as i32,
         );
     }
 
-    pub unsafe fn ExtractWasmModuleObjectReferences(
+    pub unsafe fn extract_wasm_module_object_references(
         this: *mut Self,
-        module_object: internal_Tagged_c3d49<WasmModuleObject>,
+        module_object: Tagged<WasmModuleObject>,
         entry: *mut HeapEntry,
     ) {
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"managed_native_module".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(
-                WasmModuleObject::managed_native_module(module_object.op_arrow()).base.base,
-            ),
-            offset_of!(WasmModuleObject, managed_native_module_) as i32,
+            TaggedObject::from_tagged_impl(WasmModuleObject::managed_native_module(module_object.arrow()).base.base),
+            offset_of!(WasmModuleObject, managed_native_module) as i32,
         );
-        Self::SetInternalReference_i8_ptr(
+        Self::set_internal_reference(
             this,
             entry,
             c"script".as_ptr(),
-            Tagged_Object::new_TaggedImpl_1_usize(WasmModuleObject::script(module_object.op_arrow()).base.base),
-            offset_of!(WasmModuleObject, script_) as i32,
+            TaggedObject::from_tagged_impl(WasmModuleObject::script(module_object.arrow()).base.base),
+            offset_of!(WasmModuleObject, script) as i32,
         );
     }
 
-    pub unsafe fn GetConstructor(
-        isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSReceiver>,
-    ) -> internal_Tagged_c3d49<JSFunction> {
+    pub unsafe fn get_constructor(isolate: *mut Isolate, receiver: Tagged<JSReceiver>) -> Tagged<JSFunction> {
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let maybe_constructor = JSReceiver::GetConstructor(
+        let maybe_constructor = JSReceiver::get_constructor(
             isolate,
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSReceiver>(receiver, isolate),
+            direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(receiver, isolate),
         );
         if maybe_constructor.is_null() {
-            return <internal_Tagged_c3d49<JSFunction>>::new();
+            return <Tagged<JSFunction>>::new();
         }
-        maybe_constructor.ToHandleChecked().internal_op_deref_const_6bcd5()
+        maybe_constructor.to_handle_checked().deref()
     }
 
-    pub unsafe fn GetConstructorName(
-        isolate: *mut Isolate,
-        object: internal_Tagged_c3d49<JSObject>,
-    ) -> internal_Tagged_c3d49<String_> {
+    pub unsafe fn get_constructor_name(isolate: *mut Isolate, object: Tagged<JSObject>) -> Tagged<String> {
         let _scope = rt::scoped(HandleScope::new(isolate));
-        JSReceiver::GetConstructorName(
+        JSReceiver::get_constructor_name(
             isolate,
-            DirectHandle::<JSReceiver>::new_T_669::<JSObject>(
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(object, isolate),
+            DirectHandle::<JSReceiver>::from_direct_handle_js_object(
+                direct_handle_tagged::<Tagged<JSObject>, JSObject>(object, isolate),
             ),
         )
-        .internal_op_deref_const_6bcd5()
+        .deref()
     }
 
-    pub unsafe fn GetEntry(this: *mut Self, obj: Tagged_Object) -> *mut HeapEntry {
-        if IsHeapObject(obj) {
-            return HeapSnapshotGenerator::FindOrAddEntry(
-                (*this).generator_,
+    pub unsafe fn get_entry(this: *mut Self, obj: TaggedObject) -> *mut HeapEntry {
+        if is_heap_object(obj) {
+            return HeapSnapshotGenerator::find_or_add_entry(
+                (*this).generator,
                 obj.base.ptr() as *mut rt::c_void,
                 this as *mut HeapEntriesAllocator,
             );
         }
-        HeapSnapshotGenerator::FindOrAddEntry_Tagged_Smi(
-            (*this).generator_,
-            Cast_Smi_Object_Tagged(obj, SourceLocation::CurrentIfDebug()),
+        HeapSnapshotGenerator::find_or_add_entry_smi(
+            (*this).generator,
+            cast::<TaggedObject, TaggedSmi, Smi, Object>(obj),
             this as *mut HeapEntriesAllocator,
         )
     }
@@ -7118,91 +7552,45 @@ impl V8HeapExplorer {
 #[derive(Clone, Copy)]
 pub struct RootsReferencesExtractor {
     pub base: RootVisitor,
-    pub explorer_: *mut V8HeapExplorer,
-    pub visiting_weak_roots_: bool,
+    pub explorer: *mut V8HeapExplorer,
+    pub visiting_weak_roots: bool,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RootsReferencesExtractor_vtable {
-    pub destroy: unsafe fn(*mut RootsReferencesExtractor),
-    pub delete: unsafe fn(*mut RootsReferencesExtractor),
-    pub VisitRootPointers: unsafe fn(*mut RootsReferencesExtractor, Root, *const i8, usize, usize),
-    pub VisitRootPointer: unsafe fn(*mut RootsReferencesExtractor, Root, *const i8, usize),
-    pub VisitCompressedRootPointers: unsafe fn(*mut RootsReferencesExtractor, Root, *const i8, usize, usize),
-    pub VisitRunningCode: unsafe fn(*mut RootsReferencesExtractor, usize, usize),
-    pub Synchronize: unsafe fn(*mut RootsReferencesExtractor, VisitorSynchronization_SyncTag),
-    pub collector: unsafe fn(*const RootsReferencesExtractor) -> GarbageCollector,
-}
-
-pub static RootsReferencesExtractor_VTABLE: rt::Const<(rt::VTable<RootsReferencesExtractor_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: RootsReferencesExtractor_vtable {
-            destroy: RootsReferencesExtractor::dtor,
-            delete: |p0| unsafe {
-                RootsReferencesExtractor::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            VisitRootPointers: |p0, p1, p2, p3, p4| unsafe {
-                RootsReferencesExtractor::VisitRootPointers(p0, p1, p2, rt::same_bytes(p3), rt::same_bytes(p4))
-            },
-            VisitRootPointer: |p0, p1, p2, p3| unsafe {
-                RootsReferencesExtractor::VisitRootPointer(p0, p1, p2, rt::same_bytes(p3))
-            },
-            VisitCompressedRootPointers: |p0, p1, p2, p3, p4| unsafe {
-                RootsReferencesExtractor::VisitCompressedRootPointers(
-                    p0,
-                    p1,
-                    p2,
-                    rt::same_bytes(p3),
-                    rt::same_bytes(p4),
-                )
-            },
-            VisitRunningCode: |p0, p1, p2| unsafe {
-                RootsReferencesExtractor::VisitRunningCode(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            Synchronize: |p0, p1| unsafe { RootVisitor::Synchronize(p0 as *mut RootVisitor, p1) },
-            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) },
-        },
-    },));
 
 impl RootsReferencesExtractor {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { RootVisitor::dtor(this as *mut RootVisitor); }
+    pub unsafe fn destroy(this: *mut Self) { RootVisitor::destroy(this as *mut RootVisitor); }
 
     #[inline]
     pub unsafe fn new(explorer: *mut V8HeapExplorer) -> Self {
-        let mut this = Self { base: RootVisitor::new(), explorer_: explorer, visiting_weak_roots_: false };
-        this.base.vptr = &raw const RootsReferencesExtractor_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: RootVisitor::new(), explorer, visiting_weak_roots: false };
+        this.base.vptr = &raw const ROOTS_REFERENCES_EXTRACTOR_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn SetVisitingWeakRoots(this: *mut Self) { (*this).visiting_weak_roots_ = true; }
+    pub unsafe fn set_visiting_weak_roots(this: *mut Self) { (*this).visiting_weak_roots = true; }
 
     #[inline]
-    pub unsafe fn VisitRootPointer(this: *mut Self, root: Root, description: *const i8, p: FullObjectSlot) {
-        let object = p.op_deref();
-        if root == root::kBuiltins {
-            V8HeapExplorer::TagBuiltinCodeObject(
-                (*this).explorer_,
-                CheckedCast_Code_Object_Tagged(object, SourceLocation::CurrentIfDebug()),
+    pub unsafe fn visit_root_pointer(this: *mut Self, root: Root, description: *const i8, p: FullObjectSlot) {
+        let object = p.deref();
+        if matches!(root, Root::Builtins) {
+            V8HeapExplorer::tag_builtin_code_object(
+                (*this).explorer,
+                checked_cast::<TaggedObject, Tagged<Code>, Code, Object, (), (), (), (), (), (), false>(object),
                 description,
             );
         }
-        V8HeapExplorer::SetGcSubrootReference(
-            (*this).explorer_,
+        V8HeapExplorer::set_gc_subroot_reference(
+            (*this).explorer,
             root,
             description,
-            (*this).visiting_weak_roots_,
+            (*this).visiting_weak_roots,
             object,
         );
     }
 
     #[inline]
-    pub unsafe fn VisitRootPointers(
+    pub unsafe fn visit_root_pointers(
         this: *mut Self,
         root: Root,
         description: *const i8,
@@ -7210,466 +7598,511 @@ impl RootsReferencesExtractor {
         end: FullObjectSlot,
     ) {
         let mut p = start;
-        while p.base.op_lt(end.base) {
-            Self::VisitRootPointer(this, root, description, p);
-            SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut p.base);
+        while p.base.lt(end.base) {
+            Self::visit_root_pointer(this, root, description, p);
+            SlotBaseFullObjectSlot::inc_2(&raw mut p.base);
         }
     }
 
     #[inline]
-    pub unsafe fn VisitCompressedRootPointers(
+    pub unsafe fn visit_compressed_root_pointers(
         this: *mut Self,
         root: Root,
         description: *const i8,
         start: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
         end: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
     ) {
-        let cage_base = PtrComprCageBase::new_Isolate_ptr(Heap::isolate((*(*this).explorer_).heap_));
+        let cage_base = PtrComprCageBase::from_isolate(Heap::isolate((*(*this).explorer).heap));
         let mut p = start;
-        while p.base.base.op_lt(end.base.base) {
-            V8HeapExplorer::SetGcSubrootReference(
-                (*this).explorer_,
+        while p.base.base.lt(end.base.base) {
+            V8HeapExplorer::set_gc_subroot_reference(
+                (*this).explorer,
                 root,
                 description,
-                (*this).visiting_weak_roots_,
-                p.base.internal_load_PtrComprCageBase_const_df077(cage_base),
+                (*this).visiting_weak_roots,
+                p.base.load_with_cage_base(cage_base),
             );
-            SlotBase_OffHeapObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base.base);
+            SlotBaseOffHeapObjectSlot::inc(&raw mut p.base.base);
         }
     }
 
     /// Keep this synced with
-    /// MarkCompactCollector::RootMarkingVisitor::VisitRunningCode.
+    /// MarkCompactCollector::RootMarkingVisitor::visit_running_code.
     #[inline]
-    pub unsafe fn VisitRunningCode(
+    pub unsafe fn visit_running_code(
         this: *mut Self,
         code_slot: FullObjectSlot,
         istream_or_smi_zero_slot: FullObjectSlot,
     ) {
-        let istream_or_smi_zero = istream_or_smi_zero_slot.op_deref();
-        if istream_or_smi_zero.base.op_ne::<1>(Smi::zero().base) {
-            let code = CheckedCast_Code_Object_Tagged(code_slot.op_deref(), SourceLocation::CurrentIfDebug());
-            Code::IterateDeoptimizationLiterals(code.op_arrow(), this as *mut RootVisitor);
-            Self::VisitRootPointer(this, root::kStackRoots, std::ptr::null::<i8>(), istream_or_smi_zero_slot);
+        let istream_or_smi_zero = istream_or_smi_zero_slot.deref();
+        if istream_or_smi_zero.base.ne(Smi::zero().base) {
+            let code = checked_cast::<TaggedObject, Tagged<Code>, Code, Object, (), (), (), (), (), (), false>(
+                code_slot.deref(),
+            );
+            Code::iterate_deoptimization_literals(code.arrow(), this as *mut RootVisitor);
+            Self::visit_root_pointer(this, Root::StackRoots, std::ptr::null::<i8>(), istream_or_smi_zero_slot);
         }
-        Self::VisitRootPointer(this, root::kStackRoots, std::ptr::null::<i8>(), code_slot);
+        Self::visit_root_pointer(this, Root::StackRoots, std::ptr::null::<i8>(), code_slot);
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RootsReferencesExtractorVtable {
+    pub destroy: unsafe fn(*mut RootsReferencesExtractor),
+    pub delete: unsafe fn(*mut RootsReferencesExtractor),
+    pub visit_root_pointers: unsafe fn(*mut RootsReferencesExtractor, i32, *const i8, usize, usize),
+    pub visit_root_pointer: unsafe fn(*mut RootsReferencesExtractor, i32, *const i8, usize),
+    pub visit_compressed_root_pointers: unsafe fn(*mut RootsReferencesExtractor, i32, *const i8, usize, usize),
+    pub visit_running_code: unsafe fn(*mut RootsReferencesExtractor, usize, usize),
+    pub synchronize: unsafe fn(*mut RootsReferencesExtractor, u32),
+    pub collector: unsafe fn(*const RootsReferencesExtractor) -> i32,
+}
+
+pub static ROOTS_REFERENCES_EXTRACTOR_VTABLE: rt::Const<(rt::VTable<RootsReferencesExtractorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: RootsReferencesExtractorVtable {
+            destroy: RootsReferencesExtractor::destroy,
+            delete: |p0| unsafe {
+                RootsReferencesExtractor::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
+                RootsReferencesExtractor::visit_root_pointers(
+                    p0,
+                    Root::root(p1),
+                    p2,
+                    rt::same_bytes(p3),
+                    rt::same_bytes(p4),
+                )
+            },
+            visit_root_pointer: |p0, p1, p2, p3| unsafe {
+                RootsReferencesExtractor::visit_root_pointer(p0, Root::root(p1), p2, rt::same_bytes(p3))
+            },
+            visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
+                RootsReferencesExtractor::visit_compressed_root_pointers(
+                    p0,
+                    Root::root(p1),
+                    p2,
+                    rt::same_bytes(p3),
+                    rt::same_bytes(p4),
+                )
+            },
+            visit_running_code: |p0, p1, p2| unsafe {
+                RootsReferencesExtractor::visit_running_code(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            },
+            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+        },
+    },));
+
 impl V8HeapExplorer {
-    pub unsafe fn IterateAndExtractReferences(this: *mut Self, generator: *mut HeapSnapshotGenerator) -> bool {
-        (*this).generator_ = generator;
+    pub unsafe fn iterate_and_extract_references(this: *mut Self, generator: *mut HeapSnapshotGenerator) -> bool {
+        (*this).generator = generator;
         // Create references to the synthetic roots.
-        Self::SetRootGcRootsReference(this);
-        for root in 0..root::kNumberOfRoots {
-            Self::SetGcRootsReference(this, root);
+        Self::set_root_gc_roots_reference(this);
+        for root in 0..Root::NumberOfRoots as i32 {
+            Self::set_gc_roots_reference(this, Root::root(root));
         }
         // Make sure builtin code objects get their builtin tags
         // first. Otherwise a particular JSFunction object could set
         // its custom name to a generic builtin.
         let mut extractor = RootsReferencesExtractor::new(this);
-        ReadOnlyRoots::Iterate(&mut ReadOnlyRoots::new((*this).heap_), &raw mut extractor as *mut RootVisitor);
-        Heap::IterateRoots(
-            (*this).heap_,
+        ReadOnlyRoots::iterate(&mut ReadOnlyRoots::from_heap((*this).heap), &raw mut extractor as *mut RootVisitor);
+        Heap::iterate_roots(
+            (*this).heap,
             &raw mut extractor as *mut RootVisitor,
-            EnumSet::<i32, i32> { bits_: 132, _of: std::marker::PhantomData },
-            heap_iterate_roots_mode::kMainIsolate,
+            EnumSet::<SkipRoot, i32> { bits: 132, _of: std::marker::PhantomData },
+            IterateRootsMode::MainIsolate,
         );
-        RootsReferencesExtractor::SetVisitingWeakRoots(&raw mut extractor);
-        Heap::IterateWeakRoots((*this).heap_, &raw mut extractor as *mut RootVisitor, <EnumSet<i32>>::base_new_a428f());
-        GlobalHandles::IterateWeakRoots(
-            Isolate::global_handles(Heap::isolate((*this).heap_)),
+        RootsReferencesExtractor::set_visiting_weak_roots(&raw mut extractor);
+        Heap::iterate_weak_roots((*this).heap, &raw mut extractor as *mut RootVisitor, <EnumSet<SkipRoot>>::new());
+        GlobalHandles::iterate_weak_roots(
+            Isolate::global_handles(Heap::isolate((*this).heap)),
             &raw mut extractor as *mut RootVisitor,
         );
         let mut interrupted = false;
-        rt::local!(iterator, CombinedHeapObjectIterator);
-        CombinedHeapObjectIterator::ctor(iterator, (*this).heap_, HeapObjectIterator::kNoFiltering);
-        let _iterator = rt::guard(iterator);
+        rt::object!(iterator = CombinedHeapObjectIterator::construct((*this).heap, HeapObjectsFiltering::NoFiltering));
         // Heap iteration need not be finished but progress reporting may depend on
         // it being finished.
-        let mut obj = CombinedHeapObjectIterator::Next(iterator);
+        let mut obj = CombinedHeapObjectIterator::next(iterator);
         while !obj.is_null() {
             'next: {
                 if interrupted {
                     break 'next;
                 }
                 // There's nothing interesting to see for inaccessible objects anyway.
-                if IsInaccessible(obj) {
+                if is_inaccessible(obj) {
                     break 'next;
                 }
-                (*this).max_pointers_ = (HeapObject::Size(obj.op_arrow()) / kTaggedSize) as usize;
-                if (*this).max_pointers_ > vector_bool::size(&raw const (*this).visited_fields_) {
+                (*this).max_pointers = (HeapObject::size(obj.arrow()) / TAGGED_SIZE) as usize;
+                if (*this).max_pointers > VectorBoolAllocator::size(&raw const (*this).visited_fields) {
                     // Reallocate to right size.
-                    vector_bool::resize(&raw mut (*this).visited_fields_, (*this).max_pointers_, false);
+                    VectorBoolAllocator::resize(&raw mut (*this).visited_fields, (*this).max_pointers, false);
                 }
-                let entry = Self::GetEntry(this, Tagged_Object::new_TaggedImpl_1_usize(obj.base));
-                Self::ExtractReferences(this, entry, obj);
-                Self::SetInternalReference_i8_ptr(
+                let entry = Self::get_entry(this, TaggedObject::from_tagged_impl(obj.base));
+                Self::extract_references(this, entry, obj);
+                Self::set_internal_reference(
                     this,
                     entry,
                     c"map".as_ptr(),
-                    Tagged_Object::new_TaggedImpl_1_usize(HeapObject::map(obj.op_arrow()).base.base),
-                    offset_of!(HeapObject, map_) as i32,
+                    TaggedObject::from_tagged_impl(HeapObject::map(obj.arrow()).base.base),
+                    offset_of!(HeapObject, map) as i32,
                 );
                 // Extract unvisited fields as hidden references and restore tags
                 // of visited fields.
                 let mut refs_extractor = IndexedReferencesExtractor::new(this, obj, entry);
-                VisitObject(Heap::isolate((*this).heap_), obj, &raw mut refs_extractor as *mut ObjectVisitor);
+                visit_object(Heap::isolate((*this).heap), obj, &raw mut refs_extractor as *mut ObjectVisitor);
                 // Extract location for specific object types
-                Self::ExtractLocation(this, entry, obj);
-                if !HeapSnapshotGenerator::ProgressReport((*this).progress_ as *mut HeapSnapshotGenerator, false) {
+                Self::extract_location(this, entry, obj);
+                if !HeapSnapshotGenerator::progress_report((*this).progress as *mut HeapSnapshotGenerator, false) {
                     interrupted = true;
                 }
             }
-            obj = CombinedHeapObjectIterator::Next(iterator);
-            HeapSnapshotGenerator::ProgressStep((*this).progress_ as *mut HeapSnapshotGenerator);
+            obj = CombinedHeapObjectIterator::next(iterator);
+            HeapSnapshotGenerator::progress_step((*this).progress as *mut HeapSnapshotGenerator);
         }
-        (*this).generator_ = std::ptr::null_mut::<HeapSnapshotGenerator>();
+        (*this).generator = std::ptr::null_mut::<HeapSnapshotGenerator>();
         if interrupted {
             false
         } else {
-            HeapSnapshotGenerator::ProgressReport((*this).progress_ as *mut HeapSnapshotGenerator, true)
+            HeapSnapshotGenerator::progress_report((*this).progress as *mut HeapSnapshotGenerator, true)
         }
     }
 
-    pub unsafe fn IsEssentialObject(this: *mut Self, object: Tagged_Object) -> bool {
-        if !IsHeapObject(object) {
+    pub unsafe fn is_essential_object(this: *mut Self, object: TaggedObject) -> bool {
+        if !is_heap_object(object) {
             return false;
         }
         // Avoid comparing objects in other pointer compression cages to objects
         // inside the main cage as the comparison may only look at the lower 32 bits.
-        if TrustedHeapLayout::InCodeSpace(Cast_HeapObject_Object_Tagged(object, SourceLocation::CurrentIfDebug()))
-            || TrustedHeapLayout::InTrustedSpace(Cast_HeapObject_Object_Tagged(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            ))
+        if TrustedHeapLayout::in_code_space(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object))
+            || TrustedHeapLayout::in_trusted_space(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object))
         {
             return true;
         }
-        let isolate = Heap::isolate((*this).heap_);
-        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        !IsInaccessible(Cast_HeapObject_Object_Tagged(object, SourceLocation::CurrentIfDebug()))
-            && !IsAnyHole(object)
-            && !IsOddball(object)
-            && object.base.op_ne::<1>(roots.empty_byte_array().base.base.base)
-            && object.base.op_ne::<1>(roots.empty_fixed_array().base.base.base)
-            && object.base.op_ne::<1>(roots.empty_weak_fixed_array().base.base.base)
-            && object.base.op_ne::<1>(roots.empty_descriptor_array().base.base.base)
-            && object.base.op_ne::<1>(roots.fixed_array_map().base.base.base)
-            && object.base.op_ne::<1>(roots.cell_map().base.base.base)
-            && object.base.op_ne::<1>(roots.global_property_cell_map().base.base.base)
-            && object.base.op_ne::<1>(roots.shared_function_info_map().base.base.base)
-            && object.base.op_ne::<1>(roots.free_space_map().base.base.base)
-            && object.base.op_ne::<1>(roots.one_pointer_filler_map().base.base.base)
-            && object.base.op_ne::<1>(roots.two_pointer_filler_map().base.base.base)
+        let isolate = Heap::isolate((*this).heap);
+        let roots = ReadOnlyRoots::from_isolate(isolate);
+        !is_inaccessible(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object))
+            && !is_any_hole(object)
+            && !heap_object::is_oddball(object)
+            && object.base.ne(roots.empty_byte_array().base.base.base)
+            && object.base.ne(roots.empty_fixed_array().base.base.base)
+            && object.base.ne(roots.empty_weak_fixed_array().base.base.base)
+            && object.base.ne(roots.empty_descriptor_array().base.base.base)
+            && object.base.ne(roots.fixed_array_map().base.base.base)
+            && object.base.ne(roots.cell_map().base.base.base)
+            && object.base.ne(roots.global_property_cell_map().base.base.base)
+            && object.base.ne(roots.shared_function_info_map().base.base.base)
+            && object.base.ne(roots.free_space_map().base.base.base)
+            && object.base.ne(roots.one_pointer_filler_map().base.base.base)
+            && object.base.ne(roots.two_pointer_filler_map().base.base.base)
     }
 
-    pub unsafe fn IsEssentialHiddenReference(this: *mut Self, parent: Tagged_Object, field_offset: i32) -> bool {
-        if IsContext(parent) && field_offset == Context::OffsetOfElementAt(Context::NEXT_CONTEXT_LINK as i32) {
+    pub unsafe fn is_essential_hidden_reference(this: *mut Self, parent: TaggedObject, field_offset: i32) -> bool {
+        if heap_object::is_context(parent)
+            && field_offset == Context::offset_of_element_at(ContextField::NEXT_CONTEXT_LINK as i32)
+        {
             return false;
         }
-        if IsJSFinalizationRegistry(parent) && field_offset as usize == offset_of!(JSFinalizationRegistry, next_dirty_)
+        if is_js_finalization_registry(parent)
+            && field_offset as usize == offset_of!(JSFinalizationRegistry, next_dirty)
         {
             return false;
         }
         true
     }
 
-    pub unsafe fn SetContextReference(
+    pub unsafe fn set_context_reference(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
-        reference_name: internal_Tagged_c3d49<String_>,
-        child_obj: Tagged_Object,
+        reference_name: Tagged<String>,
+        child_obj: TaggedObject,
         field_offset: i32,
     ) {
-        let child_entry = Self::GetEntry(this, child_obj);
+        let child_entry = Self::get_entry(this, child_obj);
         if child_entry.is_null() {
             return;
         }
-        HeapEntry::SetNamedReference(
+        HeapEntry::set_named_reference(
             parent_entry,
-            HeapGraphEdge::kContextVariable,
-            StringsStorage::GetName_Tagged_Name(
-                (*this).names_,
-                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(reference_name),
-            ),
+            HeapGraphEdgeType::ContextVariable,
+            StringsStorage::get_name((*this).names, <Tagged<Name>>::from_tagged::<String>(reference_name)),
             child_entry,
-            (*this).generator_,
-            HeapEntry::kVerify,
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
-        Self::MarkVisitedField(this, field_offset);
+        Self::mark_visited_field(this, field_offset);
     }
 
-    pub unsafe fn MarkVisitedField(this: *mut Self, offset: i32) {
+    pub unsafe fn mark_visited_field(this: *mut Self, offset: i32) {
         if offset < 0 {
             return;
         }
-        let index = offset / kTaggedSize;
-        __bit_reference::<vector_bool>::op_assign(
-            &mut vector_bool::op_index(&raw mut (*this).visited_fields_, index as usize),
+        let index = offset / TAGGED_SIZE;
+        __bit_reference::<VectorBoolAllocator>::assign(
+            &mut VectorBoolAllocator::index(&raw mut (*this).visited_fields, index as usize),
             true,
         );
     }
 
-    pub unsafe fn SetShortcutReference(
+    pub unsafe fn set_shortcut_reference(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
         reference_name: *const i8,
-        child_obj: Tagged_Object,
+        child_obj: TaggedObject,
     ) {
-        let child_entry = Self::GetEntry(this, child_obj);
+        let child_entry = Self::get_entry(this, child_obj);
         if child_entry.is_null() {
             return;
         }
-        HeapEntry::SetNamedReference(
+        HeapEntry::set_named_reference(
             parent_entry,
-            HeapGraphEdge::kShortcut,
+            HeapGraphEdgeType::Shortcut,
             reference_name,
             child_entry,
-            (*this).generator_,
-            HeapEntry::kVerify,
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
     }
 
-    pub unsafe fn SetElementReference(
+    pub unsafe fn set_element_reference(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
         index: i32,
-        child_obj: Tagged_Object,
+        child_obj: TaggedObject,
     ) {
-        let child_entry = Self::GetEntry(this, child_obj);
+        let child_entry = Self::get_entry(this, child_obj);
         if child_entry.is_null() {
             return;
         }
-        HeapEntry::SetIndexedReference(
+        HeapEntry::set_indexed_reference(
             parent_entry,
-            HeapGraphEdge::kElement,
+            HeapGraphEdgeType::Element,
             index,
             child_entry,
-            (*this).generator_,
-            HeapEntry::kVerify,
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
     }
 
-    pub unsafe fn AddIntEdge(
+    pub unsafe fn add_int_edge(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
-        type_: HeapGraphEdge_Type,
+        type_: HeapGraphEdgeType,
         reference_name: *const i8,
         value: i32,
     ) {
-        HeapEntry::SetNamedReference(
+        HeapEntry::set_named_reference(
             parent_entry,
             type_,
             reference_name,
-            HeapSnapshotGenerator::FindOrCreateIntEntry((*this).generator_, value),
-            (*this).generator_,
-            HeapEntry::kVerify,
+            HeapSnapshotGenerator::find_or_create_int_entry((*this).generator, value),
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
     }
 
-    pub unsafe fn AddBoolEdge(
+    pub unsafe fn add_bool_edge(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
-        type_: HeapGraphEdge_Type,
+        type_: HeapGraphEdgeType,
         reference_name: *const i8,
         value: bool,
     ) {
-        HeapEntry::SetNamedReference(
+        HeapEntry::set_named_reference(
             parent_entry,
             type_,
             reference_name,
-            HeapSnapshotGenerator::FindOrCreateBoolEntry((*this).generator_, value),
-            (*this).generator_,
-            HeapEntry::kVerify,
+            HeapSnapshotGenerator::find_or_create_bool_entry((*this).generator, value),
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
     }
 
-    pub unsafe fn AddStringEdge(
+    pub unsafe fn add_string_edge(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
-        type_: HeapGraphEdge_Type,
+        type_: HeapGraphEdgeType,
         reference_name: *const i8,
         value: *const i8,
     ) {
-        HeapEntry::SetNamedReference(
+        HeapEntry::set_named_reference(
             parent_entry,
             type_,
             reference_name,
-            HeapSnapshotGenerator::FindOrCreateStringEntry((*this).generator_, value),
-            (*this).generator_,
-            HeapEntry::kVerify,
+            HeapSnapshotGenerator::find_or_create_string_entry((*this).generator, value),
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
     }
 
-    pub unsafe fn SetInternalReference_i8_ptr(
+    pub unsafe fn set_internal_reference(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
         reference_name: *const i8,
-        child_obj: Tagged_Object,
+        child_obj: TaggedObject,
         field_offset: i32,
     ) {
-        if !Self::IsEssentialObject(this, child_obj) {
+        if !Self::is_essential_object(this, child_obj) {
             return;
         }
-        let child_entry = Self::GetEntry(this, child_obj);
-        HeapEntry::SetNamedReference(
+        let child_entry = Self::get_entry(this, child_obj);
+        HeapEntry::set_named_reference(
             parent_entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             reference_name,
             child_entry,
-            (*this).generator_,
-            HeapEntry::kVerify,
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
-        Self::MarkVisitedField(this, field_offset);
+        Self::mark_visited_field(this, field_offset);
     }
 
-    pub unsafe fn SetInternalReference(
+    pub unsafe fn set_internal_reference_i32(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
         index: i32,
-        child_obj: Tagged_Object,
+        child_obj: TaggedObject,
         field_offset: i32,
     ) {
-        if !Self::IsEssentialObject(this, child_obj) {
+        if !Self::is_essential_object(this, child_obj) {
             return;
         }
-        let child_entry = Self::GetEntry(this, child_obj);
-        HeapEntry::SetNamedReference(
+        let child_entry = Self::get_entry(this, child_obj);
+        HeapEntry::set_named_reference(
             parent_entry,
-            HeapGraphEdge::kInternal,
-            StringsStorage::GetName((*this).names_, index),
+            HeapGraphEdgeType::Internal,
+            StringsStorage::get_name_i32((*this).names, index),
             child_entry,
-            (*this).generator_,
-            HeapEntry::kVerify,
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
-        Self::MarkVisitedField(this, field_offset);
+        Self::mark_visited_field(this, field_offset);
     }
 
-    pub unsafe fn SetHiddenReference(
+    pub unsafe fn set_hidden_reference(
         this: *mut Self,
-        parent_obj: Tagged_HeapObject,
+        parent_obj: TaggedHeapObject,
         parent_entry: *mut HeapEntry,
         index: i32,
-        child_obj: Tagged_Object,
+        child_obj: TaggedObject,
         field_offset: i32,
     ) {
-        if !Self::IsEssentialObject(this, child_obj) {
+        if !Self::is_essential_object(this, child_obj) {
             return;
         }
-        let child_entry = Self::GetEntry(this, child_obj);
-        if Self::IsEssentialHiddenReference(this, Tagged_Object::new_TaggedImpl_1_usize(parent_obj.base), field_offset)
-        {
-            HeapEntry::SetIndexedReference(
+        let child_entry = Self::get_entry(this, child_obj);
+        if Self::is_essential_hidden_reference(this, TaggedObject::from_tagged_impl(parent_obj.base), field_offset) {
+            HeapEntry::set_indexed_reference(
                 parent_entry,
-                HeapGraphEdge::kHidden,
+                HeapGraphEdgeType::Hidden,
                 index,
                 child_entry,
-                (*this).generator_,
-                HeapEntry::kVerify,
+                (*this).generator,
+                ReferenceVerification::Verify,
             );
         }
     }
 
-    pub unsafe fn SetWeakReference_i8_ptr(
+    pub unsafe fn set_weak_reference_str(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
         reference_name: *const i8,
-        child_obj: Tagged_Object,
+        child_obj: TaggedObject,
         field_offset: i32,
-        verification: HeapEntry_ReferenceVerification,
+        verification: ReferenceVerification,
     ) {
-        if !Self::IsEssentialObject(this, child_obj) {
+        if !Self::is_essential_object(this, child_obj) {
             return;
         }
-        let child_entry = Self::GetEntry(this, child_obj);
-        HeapEntry::SetNamedReference(
+        let child_entry = Self::get_entry(this, child_obj);
+        HeapEntry::set_named_reference(
             parent_entry,
-            HeapGraphEdge::kWeak,
+            HeapGraphEdgeType::Weak,
             reference_name,
             child_entry,
-            (*this).generator_,
+            (*this).generator,
             verification,
         );
-        Self::MarkVisitedField(this, field_offset);
+        Self::mark_visited_field(this, field_offset);
     }
 
-    pub unsafe fn SetWeakReference(
+    pub unsafe fn set_weak_reference(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
         index: i32,
-        child_obj: Tagged_Object,
-        mut field_offset: __Cr_optional_15d95<i32>,
+        child_obj: TaggedObject,
+        mut field_offset: optional<i32>,
     ) {
-        if !Self::IsEssentialObject(this, child_obj) {
+        if !Self::is_essential_object(this, child_obj) {
             return;
         }
-        let child_entry = Self::GetEntry(this, child_obj);
-        HeapEntry::SetNamedReference(
+        let child_entry = Self::get_entry(this, child_obj);
+        HeapEntry::set_named_reference(
             parent_entry,
-            HeapGraphEdge::kWeak,
-            StringsStorage::GetFormatted((*this).names_, c"%d".as_ptr(), rt::va!(index)),
+            HeapGraphEdgeType::Weak,
+            StringsStorage::get_formatted((*this).names, c"%d".as_ptr(), rt::va!(index)),
             child_entry,
-            (*this).generator_,
-            HeapEntry::kVerify,
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
-        if field_offset.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            Self::MarkVisitedField(this, *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut field_offset));
+        if field_offset.base.base.base.base.base.has_value() {
+            Self::mark_visited_field(this, *optional::<i32>::deref_mut(&raw mut field_offset));
         }
     }
 
-    pub unsafe fn SetDataOrAccessorPropertyReference(
+    pub unsafe fn set_data_or_accessor_property_reference(
         this: *mut Self,
         kind: PropertyKind,
         parent_entry: *mut HeapEntry,
-        reference_name: internal_Tagged_c3d49<Name>,
-        child_obj: Tagged_Object,
+        reference_name: Tagged<Name>,
+        child_obj: TaggedObject,
         name_format_string: *const i8,
         field_offset: i32,
     ) {
-        if kind == property_kind::kAccessor {
-            Self::ExtractAccessorPairProperty(this, parent_entry, reference_name, child_obj, field_offset);
+        if matches!(kind, PropertyKind::Accessor) {
+            Self::extract_accessor_pair_property(this, parent_entry, reference_name, child_obj, field_offset);
         } else {
-            Self::SetPropertyReference(this, parent_entry, reference_name, child_obj, name_format_string, field_offset);
+            Self::set_property_reference(
+                this,
+                parent_entry,
+                reference_name,
+                child_obj,
+                name_format_string,
+                field_offset,
+            );
         }
     }
 
-    pub unsafe fn SetPropertyReference(
+    pub unsafe fn set_property_reference(
         this: *mut Self,
         parent_entry: *mut HeapEntry,
-        reference_name: internal_Tagged_c3d49<Name>,
-        child_obj: Tagged_Object,
+        reference_name: Tagged<Name>,
+        child_obj: TaggedObject,
         name_format_string: *const i8,
         field_offset: i32,
     ) {
-        let child_entry = Self::GetEntry(this, child_obj);
+        let child_entry = Self::get_entry(this, child_obj);
         if child_entry.is_null() {
             return;
         }
-        let type_: HeapGraphEdge_Type = if IsSymbol_Tagged_HeapObject(reference_name.base)
-            || String_::length(
-                internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
-                    reference_name,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            ) > 0
+        let type_: HeapGraphEdgeType = if is_symbol_heap_object(reference_name.base)
+            || String::length(cast::<Tagged<Name>, Tagged<String>, String, Name>(reference_name).arrow()) > 0
         {
-            HeapGraphEdge::kProperty
+            HeapGraphEdgeType::Property
         } else {
-            HeapGraphEdge::kInternal
+            HeapGraphEdgeType::Internal
         };
-        let name: *const i8 = if !name_format_string.is_null() && IsString_Tagged_HeapObject(reference_name.base) {
-            StringsStorage::GetFormatted(
-                (*this).names_,
+        let name: *const i8 = if !name_format_string.is_null() && is_string_heap_object(reference_name.base) {
+            StringsStorage::get_formatted(
+                (*this).names,
                 name_format_string,
                 rt::va!(
-                    rt::scoped(String_::ToCString(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
-                            reference_name,
-                            SourceLocation::CurrentIfDebug()
-                        )
-                        .op_arrow(),
+                    rt::scoped(String::to_c_string(
+                        cast::<Tagged<Name>, Tagged<String>, String, Name>(reference_name).arrow(),
                         std::ptr::null_mut::<usize>()
                     ))
                     .0
@@ -7677,159 +8110,164 @@ impl V8HeapExplorer {
                 ),
             )
         } else {
-            StringsStorage::GetName_Tagged_Name((*this).names_, reference_name)
+            StringsStorage::get_name((*this).names, reference_name)
         };
-        HeapEntry::SetNamedReference(parent_entry, type_, name, child_entry, (*this).generator_, HeapEntry::kVerify);
-        Self::MarkVisitedField(this, field_offset);
+        HeapEntry::set_named_reference(
+            parent_entry,
+            type_,
+            name,
+            child_entry,
+            (*this).generator,
+            ReferenceVerification::Verify,
+        );
+        Self::mark_visited_field(this, field_offset);
     }
 
-    pub unsafe fn SetRootGcRootsReference(this: *mut Self) {
-        HeapEntry::SetIndexedAutoIndexReference(
-            HeapSnapshot::root((*this).snapshot_),
-            HeapGraphEdge::kElement,
-            HeapSnapshot::gc_roots((*this).snapshot_),
-            (*this).generator_,
-            HeapEntry::kVerify,
+    pub unsafe fn set_root_gc_roots_reference(this: *mut Self) {
+        HeapEntry::set_indexed_auto_index_reference(
+            HeapSnapshot::root((*this).snapshot),
+            HeapGraphEdgeType::Element,
+            HeapSnapshot::gc_roots((*this).snapshot),
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
     }
 
-    pub unsafe fn SetGcRootsReference(this: *mut Self, root: Root) {
-        HeapEntry::SetIndexedAutoIndexReference(
-            HeapSnapshot::gc_roots((*this).snapshot_),
-            HeapGraphEdge::kElement,
-            HeapSnapshot::gc_subroot((*this).snapshot_, root),
-            (*this).generator_,
-            HeapEntry::kVerify,
+    pub unsafe fn set_gc_roots_reference(this: *mut Self, root: Root) {
+        HeapEntry::set_indexed_auto_index_reference(
+            HeapSnapshot::gc_roots((*this).snapshot),
+            HeapGraphEdgeType::Element,
+            HeapSnapshot::gc_subroot((*this).snapshot, root),
+            (*this).generator,
+            ReferenceVerification::Verify,
         );
     }
 
-    pub unsafe fn SetGcSubrootReference(
+    pub unsafe fn set_gc_subroot_reference(
         this: *mut Self,
         root: Root,
         description: *const i8,
         is_weak: bool,
-        child_obj: Tagged_Object,
+        child_obj: TaggedObject,
     ) {
-        if IsSmi_Tagged_Object(child_obj) {
+        if is_smi_object(child_obj) {
             // TODO(arenevier): if we handle smis here, the snapshot gets 2 to 3 times
             // slower on large heaps. According to perf, The bulk of the extra works
             // happens in TemplateHashMapImpl::Probe method, when tyring to get
-            // names->GetFormatted("%d / %s", index, description)
+            // names->get_formatted("%d / %s", index, description)
             return;
         }
-        let child_entry = Self::GetEntry(this, child_obj);
+        let child_entry = Self::get_entry(this, child_obj);
         if child_entry.is_null() {
             return;
         }
-        let child_heap_obj = Cast_HeapObject_Object_Tagged(child_obj, SourceLocation::CurrentIfDebug());
-        let name = Self::GetStrongGcSubrootName(this, child_heap_obj);
-        let edge_type: HeapGraphEdge_Type = if is_weak { HeapGraphEdge::kWeak } else { HeapGraphEdge::kInternal };
+        let child_heap_obj = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(child_obj);
+        let name = Self::get_strong_gc_subroot_name(this, child_heap_obj);
+        let edge_type: HeapGraphEdgeType = if is_weak { HeapGraphEdgeType::Weak } else { HeapGraphEdgeType::Internal };
         if !name.is_null() {
-            HeapEntry::SetNamedReference(
-                HeapSnapshot::gc_subroot((*this).snapshot_, root),
+            HeapEntry::set_named_reference(
+                HeapSnapshot::gc_subroot((*this).snapshot, root),
                 edge_type,
                 name,
                 child_entry,
-                (*this).generator_,
-                HeapEntry::kVerify,
+                (*this).generator,
+                ReferenceVerification::Verify,
             );
         } else {
-            HeapEntry::SetNamedAutoIndexReference(
-                HeapSnapshot::gc_subroot((*this).snapshot_, root),
+            HeapEntry::set_named_auto_index_reference(
+                HeapSnapshot::gc_subroot((*this).snapshot, root),
                 edge_type,
                 description,
                 child_entry,
-                (*this).names_,
-                (*this).generator_,
-                HeapEntry::kVerify,
+                (*this).names,
+                (*this).generator,
+                ReferenceVerification::Verify,
             );
         }
     }
 
-    pub unsafe fn GetStrongGcSubrootName(this: *mut Self, object: Tagged_HeapObject) -> *const i8 {
-        if unordered_map_bb03::empty(&raw const (*this).strong_gc_subroot_names_) {
-            let isolate = Isolate::FromHeap((*this).heap_);
-            let mut root_index = root_index::kFirstStrongOrReadOnlyRoot;
-            while root_index <= root_index::kLastStrongOrReadOnlyRoot {
+    pub unsafe fn get_strong_gc_subroot_name(this: *mut Self, object: TaggedHeapObject) -> *const i8 {
+        if UnorderedMapStrHeapObject::empty(&raw const (*this).strong_gc_subroot_names) {
+            let isolate = Isolate::from_heap((*this).heap);
+            let mut root_index = RootIndex::FirstStrongOrReadOnlyRoot;
+            while root_index as u16 <= RootIndex::LastStrongOrReadOnlyRoot as u16 {
                 let mut name = RootsTable::name(root_index);
                 let root = Isolate::root(isolate, root_index);
-                rt::check!(!IsSmi_Tagged_Object(root), V8_Fatal, c"!IsSmi(root)");
-                unordered_map_bb03::emplace_Tagged_HeapObject_ref_T_1090::<Tagged_HeapObject>(
-                    &raw mut (*this).strong_gc_subroot_names_,
-                    &mut Cast_HeapObject_Object_Tagged(root, SourceLocation::CurrentIfDebug()),
+                check!(!is_smi_object(root), c"!IsSmi(root)");
+                UnorderedMapStrHeapObject::emplace::<
+                    *mut TaggedHeapObject,
+                    *mut *const i8,
+                    TaggedHeapObject,
+                    *mut *const i8,
+                >(
+                    &raw mut (*this).strong_gc_subroot_names,
+                    &mut cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(root),
                     &raw mut name,
                 );
-                op_inc(&raw mut root_index);
+                inc(&raw mut root_index);
             }
-            rt::check!(
-                !unordered_map_bb03::empty(&raw const (*this).strong_gc_subroot_names_),
-                V8_Fatal,
+            check!(
+                !UnorderedMapStrHeapObject::empty(&raw const (*this).strong_gc_subroot_names),
                 c"!strong_gc_subroot_names_.empty()"
             );
         }
-        let it = unordered_map_bb03::__Cr_find_Tagged_HeapObject_ref_519b2(
-            &raw mut (*this).strong_gc_subroot_names_,
-            &raw const object,
-        );
-        if !__Cr_op_eq_T_T_95895::<Tagged_HeapObject, *const i8>(
+        let it = UnorderedMapStrHeapObject::find(&raw mut (*this).strong_gc_subroot_names, &raw const object);
+        if !unordered_map::eq::<TaggedHeapObject, *const i8>(
             it,
-            unordered_map_bb03::end(&raw mut (*this).strong_gc_subroot_names_),
+            UnorderedMapStrHeapObject::end(&raw mut (*this).strong_gc_subroot_names),
         ) {
-            (*it.op_arrow()).second
+            (*it.arrow()).second
         } else {
             std::ptr::null::<i8>()
         }
     }
 
-    pub unsafe fn TagObject(
+    pub unsafe fn tag_object(
         this: *mut Self,
-        obj: Tagged_Object,
+        obj: TaggedObject,
         tag: *const i8,
-        mut type_: __Cr_optional_15d95<u32>,
+        mut type_: optional<HeapEntryType>,
         overwrite_existing_name: bool,
     ) {
-        if Self::IsEssentialObject(this, obj) {
-            let entry = Self::GetEntry(this, obj);
+        if Self::is_essential_object(this, obj) {
+            let entry = Self::get_entry(this, obj);
             if overwrite_existing_name || *HeapEntry::name(entry).add(0) == 0 {
                 HeapEntry::set_name(entry, tag);
             }
-            if type_.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                HeapEntry::set_type(entry, *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut type_));
+            if type_.base.base.base.base.base.has_value() {
+                HeapEntry::set_type(entry, *optional::<HeapEntryType>::deref_mut(&raw mut type_));
             }
         }
     }
 
-    pub unsafe fn RecursivelyTagConstantPool(
+    pub unsafe fn recursively_tag_constant_pool(
         this: *mut Self,
-        obj: Tagged_Object,
+        obj: TaggedObject,
         tag: *const i8,
-        type_: HeapEntry_Type,
+        type_: HeapEntryType,
         mut recursion_limit: i32,
     ) {
         recursion_limit = recursion_limit.wrapping_sub(1);
-        if IsFixedArrayExact(obj) {
-            let arr = internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-                obj,
-                SourceLocation::CurrentIfDebug(),
-            );
-            Self::TagObject(
+        if is_fixed_array_exact(obj) {
+            let arr = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(obj);
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(arr.base.base),
+                TaggedObject::from_tagged_impl(arr.base.base),
                 tag,
-                __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(type_),
+                optional::<HeapEntryType>::from_v_ref(type_),
                 false,
             );
             if recursion_limit <= 0 {
                 return;
             }
-            let arr_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                arr.op_arrow() as *const FixedArrayBase,
+            let arr_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                arr.arrow() as *const FixedArrayBase
             ));
             for i in 0..arr_len {
-                Self::RecursivelyTagConstantPool(
+                Self::recursively_tag_constant_pool(
                     this,
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        arr.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        arr.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     tag,
@@ -7837,38 +8275,48 @@ impl V8HeapExplorer {
                     recursion_limit,
                 );
             }
-        } else if Is_TrustedFixedArray_Object(obj) {
-            let arr = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<TrustedFixedArray>(
-                obj,
-                SourceLocation::CurrentIfDebug(),
-            );
-            Self::TagObject(
+        } else if is::<
+            TaggedObject,
+            CastTraitsImpl<TrustedFixedArray>,
+            Object,
+            CastTraitsTrustedFixedArray,
+            (),
+            false,
+            (),
+            CastTraitsTrustedFixedArray,
+            (),
+            false,
+            (),
+            (),
+            (),
+            (),
+        >(obj)
+        {
+            let arr = trusted_cast::<TaggedObject, Tagged<TrustedFixedArray>, TrustedFixedArray, Object>(obj);
+            Self::tag_object(
                 this,
-                Tagged_Object::new_TaggedImpl_1_usize(arr.base.base),
+                TaggedObject::from_tagged_impl(arr.base.base),
                 tag,
-                __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(type_),
+                optional::<HeapEntryType>::from_v_ref(type_),
                 /* overwrite_existing_name= */ true,
             );
             if recursion_limit <= 0 {
                 return;
             }
-            let arr_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-                &mut TrustedFixedArrayBase::ulength(arr.op_arrow() as *const TrustedFixedArrayBase),
-            );
+            let arr_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+                arr.arrow() as *const TrustedFixedArrayBase,
+            ));
             for i in 0..arr_len {
-                Self::RecursivelyTagConstantPool(
+                Self::recursively_tag_constant_pool(
                     this,
-                    TaggedArrayBase_bb52::internal_get_u32_const_83419(
-                        arr.op_arrow() as *const TaggedArrayBase_bb52,
-                        i,
-                    ),
+                    TaggedArrayBaseTrustedFixedArray::get(arr.arrow() as *const TaggedArrayBaseTrustedFixedArray, i),
                     tag,
                     type_,
                     recursion_limit,
                 );
             }
-        } else if IsNameDictionary(obj) || IsNumberDictionary(obj) {
-            Self::TagObject(this, obj, tag, __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(type_), false);
+        } else if is_name_dictionary(obj) || is_number_dictionary(obj) {
+            Self::tag_object(this, obj, tag, optional::<HeapEntryType>::from_v_ref(type_), false);
         }
     }
 }
@@ -7877,98 +8325,49 @@ impl V8HeapExplorer {
 #[derive(Clone, Copy)]
 pub struct NativeContextEnumerator {
     pub base: RootVisitor,
-    pub isolate_: *mut Isolate,
-    pub handler_: __Cr_function_fn_15083,
+    pub isolate: *mut Isolate,
+    pub handler: function_85,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NativeContextEnumerator_vtable {
-    pub destroy: unsafe fn(*mut NativeContextEnumerator),
-    pub delete: unsafe fn(*mut NativeContextEnumerator),
-    pub VisitRootPointers: unsafe fn(*mut NativeContextEnumerator, Root, *const i8, usize, usize),
-    pub VisitRootPointer: unsafe fn(*mut NativeContextEnumerator, Root, *const i8, usize),
-    pub VisitCompressedRootPointers: unsafe fn(*mut NativeContextEnumerator, Root, *const i8, usize, usize),
-    pub VisitRunningCode: unsafe fn(*mut NativeContextEnumerator, usize, usize),
-    pub Synchronize: unsafe fn(*mut NativeContextEnumerator, VisitorSynchronization_SyncTag),
-    pub collector: unsafe fn(*const NativeContextEnumerator) -> GarbageCollector,
-}
-
-impl rt::Destroy for NativeContextEnumerator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut NativeContextEnumerator) { NativeContextEnumerator::dtor(this) }
-}
-
-pub static NativeContextEnumerator_VTABLE: rt::Const<(rt::VTable<NativeContextEnumerator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: NativeContextEnumerator_vtable {
-            destroy: NativeContextEnumerator::dtor,
-            delete: |p0| unsafe {
-                NativeContextEnumerator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            VisitRootPointers: |p0, p1, p2, p3, p4| unsafe {
-                NativeContextEnumerator::VisitRootPointers(p0, p1, p2, rt::same_bytes(p3), rt::same_bytes(p4))
-            },
-            VisitRootPointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::VisitRootPointer(p0 as *mut RootVisitor, p1, p2, rt::same_bytes(p3))
-            },
-            VisitCompressedRootPointers: |p0, p1, p2, p3, p4| unsafe {
-                NativeContextEnumerator::VisitCompressedRootPointers(p0, p1, p2, rt::same_bytes(p3), rt::same_bytes(p4))
-            },
-            VisitRunningCode: |p0, p1, p2| unsafe {
-                RootVisitor::VisitRunningCode(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            Synchronize: |p0, p1| unsafe { RootVisitor::Synchronize(p0 as *mut RootVisitor, p1) },
-            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) },
-        },
-    },));
 
 impl NativeContextEnumerator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const NativeContextEnumerator_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_function_fn_15083::__Cr_dtor_daf04(&raw mut (*this).handler_);
-        RootVisitor::dtor(this as *mut RootVisitor);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const NATIVE_CONTEXT_ENUMERATOR_VTABLE.0.0.slots as *const rt::Table;
+        function_85::destroy(&raw mut (*this).handler);
+        RootVisitor::destroy(this as *mut RootVisitor);
     }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, handler: *mut __Cr_function_fn_15083) -> Self {
-        let mut this = Self {
-            base: RootVisitor::new(),
-            isolate_: isolate,
-            handler_: __Cr_function_fn_15083::__Cr_new_function_fn_ref_d561d(handler),
-        };
-        this.base.vptr = &raw const NativeContextEnumerator_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new(isolate: *mut Isolate, handler: *mut function_85) -> Self {
+        let mut this = Self { base: RootVisitor::new(), isolate, handler: function_85::new_copy(handler) };
+        this.base.vptr = &raw const NATIVE_CONTEXT_ENUMERATOR_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn VisitRootPointers(
+    pub unsafe fn visit_root_pointers(
         this: *mut Self,
         root: Root,
         description: *const i8,
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) {
-        Self::VisitRootPointersImpl_FullObjectSlot(this, root, description, start, end);
+        Self::visit_root_pointers_impl_full_object_slot(this, root, description, start, end);
     }
 
     #[inline]
-    pub unsafe fn VisitCompressedRootPointers(
+    pub unsafe fn visit_compressed_root_pointers(
         this: *mut Self,
         root: Root,
         description: *const i8,
         start: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
         end: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
     ) {
-        Self::VisitRootPointersImpl_OffHeapObjectSlot(this, root, description, start, end);
+        Self::visit_root_pointers_impl_off_heap_object_slot(this, root, description, start, end);
     }
 
     #[inline]
-    pub unsafe fn VisitRootPointersImpl_FullObjectSlot(
+    pub unsafe fn visit_root_pointers_impl_full_object_slot(
         this: *mut Self,
         root: Root,
         description: *const i8,
@@ -7976,31 +8375,26 @@ impl NativeContextEnumerator {
         end: FullObjectSlot,
     ) {
         let mut p = start;
-        while p.base.op_lt(end.base) {
+        while p.base.lt(end.base) {
             'next: {
-                let o = p.load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr((*this).isolate_));
-                if !IsNativeContext(o) {
+                let o = p.load_with_cage_base(PtrComprCageBase::from_isolate((*this).isolate));
+                if !heap_object::is_native_context(o) {
                     break 'next;
                 }
-                __Cr_function_fn_15083::__Cr_call_T_const_031c3(
-                    &raw const (*this).handler_,
-                    internal_handle_T_Isolate_ptr_72_3c72b::<NativeContext>(
-                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<NativeContext>(
-                            o,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
-                        (*this).isolate_,
+                function_85::call(
+                    &raw const (*this).handler,
+                    handle::<Tagged<NativeContext>, NativeContext>(
+                        cast::<TaggedObject, Tagged<NativeContext>, NativeContext, Object>(o),
+                        (*this).isolate,
                     ),
                 );
             }
-            SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(
-                &raw mut p as *mut SlotBase_FullObjectSlot_usize_8,
-            );
+            SlotBaseFullObjectSlot::inc_2(&raw mut p as *mut SlotBaseFullObjectSlot);
         }
     }
 
     #[inline]
-    pub unsafe fn VisitRootPointersImpl_OffHeapObjectSlot(
+    pub unsafe fn visit_root_pointers_impl_off_heap_object_slot(
         this: *mut Self,
         root: Root,
         description: *const i8,
@@ -8008,193 +8402,240 @@ impl NativeContextEnumerator {
         end: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>,
     ) {
         let mut p = start;
-        while p.base.base.op_lt(end.base.base) {
+        while p.base.base.lt(end.base.base) {
             'next: {
-                let o = p
-                    .base
-                    .internal_load_PtrComprCageBase_const_df077(PtrComprCageBase::new_Isolate_ptr((*this).isolate_));
-                if !IsNativeContext(o) {
+                let o = p.base.load_with_cage_base(PtrComprCageBase::from_isolate((*this).isolate));
+                if !heap_object::is_native_context(o) {
                     break 'next;
                 }
-                __Cr_function_fn_15083::__Cr_call_T_const_031c3(
-                    &raw const (*this).handler_,
-                    internal_handle_T_Isolate_ptr_72_3c72b::<NativeContext>(
-                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<NativeContext>(
-                            o,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
-                        (*this).isolate_,
+                function_85::call(
+                    &raw const (*this).handler,
+                    handle::<Tagged<NativeContext>, NativeContext>(
+                        cast::<TaggedObject, Tagged<NativeContext>, NativeContext, Object>(o),
+                        (*this).isolate,
                     ),
                 );
             }
-            SlotBase_OffHeapObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut p as *mut SlotBase_OffHeapObjectSlot_u32_4,
-            );
+            SlotBaseOffHeapObjectSlot::inc(&raw mut p as *mut SlotBaseOffHeapObjectSlot);
         }
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NativeContextEnumeratorVtable {
+    pub destroy: unsafe fn(*mut NativeContextEnumerator),
+    pub delete: unsafe fn(*mut NativeContextEnumerator),
+    pub visit_root_pointers: unsafe fn(*mut NativeContextEnumerator, i32, *const i8, usize, usize),
+    pub visit_root_pointer: unsafe fn(*mut NativeContextEnumerator, i32, *const i8, usize),
+    pub visit_compressed_root_pointers: unsafe fn(*mut NativeContextEnumerator, i32, *const i8, usize, usize),
+    pub visit_running_code: unsafe fn(*mut NativeContextEnumerator, usize, usize),
+    pub synchronize: unsafe fn(*mut NativeContextEnumerator, u32),
+    pub collector: unsafe fn(*const NativeContextEnumerator) -> i32,
+}
+
+impl rt::Destroy for NativeContextEnumerator {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut NativeContextEnumerator) { NativeContextEnumerator::destroy(this) }
+}
+
+pub static NATIVE_CONTEXT_ENUMERATOR_VTABLE: rt::Const<(rt::VTable<NativeContextEnumeratorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: NativeContextEnumeratorVtable {
+            destroy: NativeContextEnumerator::destroy,
+            delete: |p0| unsafe {
+                NativeContextEnumerator::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
+                NativeContextEnumerator::visit_root_pointers(
+                    p0,
+                    Root::root(p1),
+                    p2,
+                    rt::same_bytes(p3),
+                    rt::same_bytes(p4),
+                )
+            },
+            visit_root_pointer: |p0, p1, p2, p3| unsafe {
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+            },
+            visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
+                NativeContextEnumerator::visit_compressed_root_pointers(
+                    p0,
+                    Root::root(p1),
+                    p2,
+                    rt::same_bytes(p3),
+                    rt::same_bytes(p4),
+                )
+            },
+            visit_running_code: |p0, p1, p2| unsafe {
+                RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+            },
+            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+        },
+    },));
 
 impl V8HeapExplorer {
     /// Modifies heap. Must not be run during heap traversal. Collects a temporary
     /// list of NativeContext objects and their tags. The list may be invalidated
     /// after running GC.
-    pub unsafe fn CollectTemporaryNativeContextTags(
-        ret: *mut vector_pair_Global_Context_const_i8_ptr,
-        this: *mut Self,
-    ) {
-        if (*this).native_context_name_resolver_.is_null() {
-            *ret = vector_pair_Global_Context_const_i8_ptr::new();
+    pub unsafe fn collect_temporary_native_context_tags(ret: *mut VectorContextGlobalPairAllocator, this: *mut Self) {
+        if (*this).native_context_name_resolver.is_null() {
+            *ret = VectorContextGlobalPairAllocator::new();
             return;
         }
-        let isolate = Heap::isolate((*this).heap_);
-        *ret = vector_pair_Global_Context_const_i8_ptr::new();
+        let isolate = Heap::isolate((*this).heap);
+        *ret = VectorContextGlobalPairAllocator::new();
         let _native_context_tags = rt::guard(ret);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut enumerator: NativeContextEnumerator = {
-            rt::temp!(t_1, __Cr_function_fn_15083);
-            __Cr_function_fn_15083::__Cr_ctor_Lambda_void_Lambda_647_6848e(
-                t_1.p(),
-                V8HeapExplorer_CollectTemporaryNativeContextTags_Lambda {
-                    this_: this,
-                    isolate,
-                    native_context_tags: ret,
-                },
-            );
-            NativeContextEnumerator::new(isolate, t_1.live())
-        };
-        let _enumerator = rt::guard(&raw mut enumerator);
-        GlobalHandles::IterateAllRoots(Isolate::global_handles(isolate), &raw mut enumerator as *mut RootVisitor);
-        TracedHandles::Iterate(Isolate::traced_handles(isolate), &raw mut enumerator as *mut RootVisitor);
+        rt::scoped!(
+            NativeContextEnumerator,
+            enumerator = {
+                rt::temp!(t, function_85);
+                function_85::construct::<CollectTemporaryNativeContextTagsClosure>(
+                    t.p(),
+                    CollectTemporaryNativeContextTagsClosure { this_: this, isolate, native_context_tags: ret },
+                );
+                NativeContextEnumerator::new(isolate, t.live())
+            }
+        );
+        GlobalHandles::iterate_all_roots(Isolate::global_handles(isolate), &raw mut enumerator as *mut RootVisitor);
+        TracedHandles::iterate(Isolate::traced_handles(isolate), &raw mut enumerator as *mut RootVisitor);
         core::mem::forget(_native_context_tags);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct V8HeapExplorer_CollectTemporaryNativeContextTags_Lambda {
+pub struct CollectTemporaryNativeContextTagsClosure {
     pub this_: *mut V8HeapExplorer,
     pub isolate: *mut Isolate,
-    pub native_context_tags: *mut vector_pair_Global_Context_const_i8_ptr,
+    pub native_context_tags: *mut VectorContextGlobalPairAllocator,
 }
 
-impl V8HeapExplorer_CollectTemporaryNativeContextTags_Lambda {
+impl CollectTemporaryNativeContextTagsClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, native_context: DirectHandle<NativeContext>) {
-        let context = Utils::ToLocal_DirectHandle_NativeContext(native_context);
+        let context = Utils::to_local_native_context(native_context);
         let mut tag: *const i8 =
-            ((**((*(*this).this_).native_context_name_resolver_
-                as *const *const HeapProfiler_ContextNameResolver_vtable))
-                .GetName)((*(*this).this_).native_context_name_resolver_, rt::same_bytes(context));
-        vector_pair_Global_Context_const_i8_ptr::emplace_back_Global_Context_i8_ptr_ref(
+            ((**((*(*this).this_).native_context_name_resolver
+                as *const *const HeapProfilerContextNameResolverVtable))
+                .get_name)((*(*this).this_).native_context_name_resolver, rt::same_bytes(context));
+        VectorContextGlobalPairAllocator::emplace_back_context(
             (*this).native_context_tags,
-            &mut rt::scoped(Global::<crate::include::v8_context::Context>::new_Isolate_ptr_T_367(
-                (*this).isolate as *mut crate::include::v8_isolate::Isolate,
+            &mut rt::scoped(Global::<v8_context::Context>::with_isolate(
+                (*this).isolate as *mut v8_isolate::Isolate,
                 context,
             ))
             .0,
             &raw mut tag,
         );
-        PersistentBase::<crate::include::v8_context::Context>::SetWeak(
-            &raw mut (*vector_pair_Global_Context_const_i8_ptr::back((*this).native_context_tags)).first
-                as *mut PersistentBase<crate::include::v8_context::Context>,
+        PersistentBase::<v8_context::Context>::set_weak(
+            &raw mut (*VectorContextGlobalPairAllocator::back((*this).native_context_tags)).first
+                as *mut PersistentBase<v8_context::Context>,
         );
+    }
+}
+
+impl Call_2<DirectHandle<NativeContext>> for CollectTemporaryNativeContextTagsClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, native_context: DirectHandle<NativeContext>) {
+        CollectTemporaryNativeContextTagsClosure::call(this, native_context)
     }
 }
 
 impl V8HeapExplorer {
     /// Converts the temporary list of NativeContext objects and their tags into
     /// a map that can be used throughout snapshot generation.
-    pub unsafe fn MakeNativeContextTagMap(
+    pub unsafe fn make_native_context_tag_map(
         this: *mut Self,
-        native_context_tags: *mut vector_pair_Global_Context_const_i8_ptr,
+        native_context_tags: *mut VectorContextGlobalPairAllocator,
     ) {
-        let _scope = rt::scoped(HandleScope::new(Heap::isolate((*this).heap_)));
+        let _scope = rt::scoped(HandleScope::new(Heap::isolate((*this).heap)));
         for pair in rt::each(
-            vector_pair_Global_Context_const_i8_ptr::begin(native_context_tags).__i_,
-            vector_pair_Global_Context_const_i8_ptr::end(native_context_tags).__i_,
+            VectorContextGlobalPairAllocator::begin(native_context_tags).__i,
+            VectorContextGlobalPairAllocator::end(native_context_tags).__i,
         ) {
-            if !(*pair).first.base.base.IsEmpty() {
+            if !(*pair).first.base.base.is_empty() {
                 // Temporary local.
-                let native_context = internal_Cast_T_SourceLocation_520_d4b93::<Object, NativeContext>(
-                    Utils::OpenPersistent::<crate::include::v8_context::Context>(
-                        &raw const (*pair).first as *const PersistentBase<crate::include::v8_context::Context>,
+                let native_context =
+                    cast::<Handle<Object>, Handle<NativeContext>, NativeContext, Object>(Utils::open_persistent::<
+                        v8_context::Context,
+                    >(
+                        &raw const (*pair).first as *const PersistentBase<v8_context::Context>,
+                    ));
+                UnorderedMapNativeContextTagInfo::emplace::<
+                    *mut TaggedHeapObject,
+                    *mut NativeContextTagInfo,
+                    TaggedHeapObject,
+                    NativeContextTagInfo,
+                >(
+                    &raw mut (*this).native_context_tag_map,
+                    &mut cast::<Tagged<NativeContext>, TaggedHeapObject, HeapObject, NativeContext>(
+                        native_context.deref(),
                     ),
-                    SourceLocation::CurrentIfDebug(),
+                    &mut NativeContextTagInfo { tag: (*pair).second, postfix: rt::EMPTY.as_ptr() },
                 );
-                unordered_map_31e9::emplace_Tagged_HeapObject_ref_NativeContextTagInfo_ref_::<Tagged_HeapObject>(
-                    &raw mut (*this).native_context_tag_map_,
-                    &mut internal_Cast_T_SourceLocation_520_00f89::<NativeContext>(
-                        native_context.internal_op_deref_const_a21ff(),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                    &mut V8HeapExplorer_NativeContextTagInfo { tag: (*pair).second, postfix: rt::EMPTY.as_ptr() },
-                );
-                let mut cache = Context::fast_template_instantiations_cache(
-                    native_context.internal_op_arrow_const_e867b().op_arrow() as *const Context,
-                );
-                let mut cache_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-                    &mut FixedArrayBase::ulength(cache.op_arrow() as *const FixedArrayBase),
-                );
+                let mut cache =
+                    Context::fast_template_instantiations_cache(native_context.arrow().arrow() as *const Context);
+                let mut cache_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    cache.arrow() as *const FixedArrayBase,
+                ));
                 for i in 0..cache_len {
-                    let element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    let element = <TaggedArrayBase<FixedArray, Object>>::get(
+                        cache.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
-                    if IsHeapObject(element) && !IsAnyHole(element) {
-                        let mut heap_object = Cast_HeapObject_Object_Tagged(element, SourceLocation::CurrentIfDebug());
-                        unordered_map_31e9::emplace_Tagged_HeapObject_ref_NativeContextTagInfo_ref_::<
-                            *mut Tagged_HeapObject,
+                    if is_heap_object(element) && !is_any_hole(element) {
+                        let mut heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(element);
+                        UnorderedMapNativeContextTagInfo::emplace::<
+                            *mut TaggedHeapObject,
+                            *mut NativeContextTagInfo,
+                            *mut TaggedHeapObject,
+                            NativeContextTagInfo,
                         >(
-                            &raw mut (*this).native_context_tag_map_,
+                            &raw mut (*this).native_context_tag_map,
                             &raw mut heap_object,
-                            &mut V8HeapExplorer_NativeContextTagInfo {
-                                tag: (*pair).second,
-                                postfix: c"internal cache".as_ptr(),
-                            },
+                            &mut NativeContextTagInfo { tag: (*pair).second, postfix: c"internal cache".as_ptr() },
                         );
-                        unordered_map_31e9::emplace_9fa3(
-                            &raw mut (*this).native_context_tag_map_,
-                            &mut Map::prototype(HeapObject::map(heap_object.op_arrow()).op_arrow()),
-                            &mut V8HeapExplorer_NativeContextTagInfo {
-                                tag: (*pair).second,
-                                postfix: c"prototype".as_ptr(),
-                            },
+                        UnorderedMapNativeContextTagInfo::emplace_move_2::<TaggedJSPrototype, NativeContextTagInfo>(
+                            &raw mut (*this).native_context_tag_map,
+                            &mut Map::prototype(HeapObject::map(heap_object.arrow()).arrow()),
+                            &mut NativeContextTagInfo { tag: (*pair).second, postfix: c"prototype".as_ptr() },
                         );
                     }
                 }
-                <internal_Tagged_c3d49<FixedArray>>::internal_op_assign_T_758_80109::<EphemeronHashTable>(
+                <Tagged<FixedArray>>::assign::<Tagged<EphemeronHashTable>, EphemeronHashTable>(
                     &raw mut cache,
-                    Context::slow_template_instantiations_cache(
-                        native_context.internal_op_arrow_const_e867b().op_arrow() as *const Context,
-                    ),
+                    Context::slow_template_instantiations_cache(native_context.arrow().arrow() as *const Context),
                 );
-                cache_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                    cache.op_arrow() as *const FixedArrayBase,
+                cache_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    cache.arrow() as *const FixedArrayBase,
                 ));
                 for i in 0..cache_len {
-                    let element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    let element = <TaggedArrayBase<FixedArray, Object>>::get(
+                        cache.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
-                    if IsHeapObject(element) && !IsAnyHole(element) {
-                        let mut heap_object = Cast_HeapObject_Object_Tagged(element, SourceLocation::CurrentIfDebug());
-                        unordered_map_31e9::emplace_Tagged_HeapObject_ref_NativeContextTagInfo_ref_::<
-                            *mut Tagged_HeapObject,
+                    if is_heap_object(element) && !is_any_hole(element) {
+                        let mut heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(element);
+                        UnorderedMapNativeContextTagInfo::emplace::<
+                            *mut TaggedHeapObject,
+                            *mut NativeContextTagInfo,
+                            *mut TaggedHeapObject,
+                            NativeContextTagInfo,
                         >(
-                            &raw mut (*this).native_context_tag_map_,
+                            &raw mut (*this).native_context_tag_map,
                             &raw mut heap_object,
-                            &mut V8HeapExplorer_NativeContextTagInfo {
-                                tag: (*pair).second,
-                                postfix: c"internal cache".as_ptr(),
-                            },
+                            &mut NativeContextTagInfo { tag: (*pair).second, postfix: c"internal cache".as_ptr() },
                         );
-                        unordered_map_31e9::emplace_9fa3(
-                            &raw mut (*this).native_context_tag_map_,
-                            &mut Map::prototype(HeapObject::map(heap_object.op_arrow()).op_arrow()),
-                            &mut V8HeapExplorer_NativeContextTagInfo {
-                                tag: (*pair).second,
-                                postfix: c"prototype".as_ptr(),
-                            },
+                        UnorderedMapNativeContextTagInfo::emplace_move_2::<TaggedJSPrototype, NativeContextTagInfo>(
+                            &raw mut (*this).native_context_tag_map,
+                            &mut Map::prototype(HeapObject::map(heap_object.arrow()).arrow()),
+                            &mut NativeContextTagInfo { tag: (*pair).second, postfix: c"prototype".as_ptr() },
                         );
                     }
                 }
@@ -8205,297 +8646,293 @@ impl V8HeapExplorer {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EmbedderGraphImpl_vtable {
-    pub V8Node: unsafe fn(*mut EmbedderGraphImpl, *const Local<Value>) -> *mut EmbedderGraph_Node,
-    pub V8Node_2: unsafe fn(*mut EmbedderGraphImpl, *const Local<Data>) -> *mut EmbedderGraph_Node,
-    pub AddNode: unsafe fn(*mut EmbedderGraphImpl, usize) -> *mut EmbedderGraph_Node,
-    pub AddEdge: unsafe fn(*mut EmbedderGraphImpl, *mut EmbedderGraph_Node, *mut EmbedderGraph_Node, *const i8),
-    pub AddWeakEdge: unsafe fn(*mut EmbedderGraphImpl, *mut EmbedderGraph_Node, *mut EmbedderGraph_Node, *const i8),
-    pub AddNativeSize: unsafe fn(*mut EmbedderGraphImpl, usize),
-    pub destroy: unsafe fn(*mut EmbedderGraphImpl),
-    pub delete: unsafe fn(*mut EmbedderGraphImpl),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct EmbedderGraphImpl {
     pub base: EmbedderGraph,
-    pub nodes_: vector_unique_ptr_Node,
-    pub edges_: __Cr_vector_Edge_16433,
-    pub native_size_: usize,
+    pub nodes: VectorEmbedderGraphNode,
+    pub edges: VectorEmbedderGraphImplEdge,
+    pub native_size: usize,
 }
-
-impl rt::Destroy for EmbedderGraphImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut EmbedderGraphImpl) { EmbedderGraphImpl::dtor(this) }
-}
-
-pub static EmbedderGraphImpl_VTABLE: rt::Const<(rt::VTable<EmbedderGraphImpl_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: EmbedderGraphImpl_vtable {
-            V8Node: EmbedderGraphImpl::V8Node_Local_Value_ref,
-            V8Node_2: EmbedderGraphImpl::V8Node,
-            AddNode: |p0, p1| unsafe { EmbedderGraphImpl::AddNode(p0, rt::same_bytes(p1)) },
-            AddEdge: EmbedderGraphImpl::AddEdge,
-            AddWeakEdge: EmbedderGraphImpl::AddWeakEdge,
-            AddNativeSize: EmbedderGraphImpl::AddNativeSize,
-            destroy: EmbedderGraphImpl::dtor,
-            delete: |p0| unsafe {
-                EmbedderGraphImpl::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
 
 impl EmbedderGraphImpl {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: EmbedderGraph::new(),
-            nodes_: vector_unique_ptr_Node::new(),
-            edges_: __Cr_vector_Edge_16433::new(),
-            native_size_: 0,
+            nodes: VectorEmbedderGraphNode::new(),
+            edges: VectorEmbedderGraphImplEdge::new(),
+            native_size: 0,
         };
-        this.base.vptr = &raw const EmbedderGraphImpl_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const EMBEDDER_GRAPH_IMPL_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const EmbedderGraphImpl_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_vector_Edge_16433::__Cr_dtor_6810b(&raw mut (*this).edges_);
-        vector_unique_ptr_Node::__Cr_dtor_716f2(&raw mut (*this).nodes_);
-        EmbedderGraph::dtor(this as *mut EmbedderGraph);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const EMBEDDER_GRAPH_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        VectorEmbedderGraphImplEdge::destroy(&raw mut (*this).edges);
+        VectorEmbedderGraphNode::destroy_2(&raw mut (*this).nodes);
+        EmbedderGraph::destroy(this as *mut EmbedderGraph);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EmbedderGraphImpl_Edge {
-    pub from: *mut EmbedderGraph_Node,
-    pub to: *mut EmbedderGraph_Node,
+pub struct EmbedderGraphImplEdge {
+    pub from: *mut EmbedderGraphNode,
+    pub to: *mut EmbedderGraphNode,
     pub name: *const i8,
     pub is_weak: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EmbedderGraphImpl_V8NodeImpl {
-    pub base: EmbedderGraph_Node,
-    pub object_: Tagged_Object,
+pub struct V8NodeImpl {
+    pub base: EmbedderGraphNode,
+    pub object: TaggedObject,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmbedderGraphImpl_V8NodeImpl_vtable {
-    pub destroy: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl),
-    pub delete: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl),
-    pub Name: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl) -> *const i8,
-    pub SizeInBytes: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl) -> usize,
-    pub WrapperNode: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl) -> *mut EmbedderGraph_Node,
-    pub IsRootNode: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl) -> bool,
-    pub IsEmbedderNode: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl) -> bool,
-    pub NamePrefix: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl) -> *const i8,
-    pub GetNativeObject: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl) -> *mut rt::c_void,
-    pub GetDetachedness: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl) -> EmbedderGraph_Node_Detachedness,
-    pub GetAddress: unsafe fn(*mut EmbedderGraphImpl_V8NodeImpl) -> *const rt::c_void,
-}
-
-pub static EmbedderGraphImpl_V8NodeImpl_VTABLE: rt::Const<(rt::VTable<EmbedderGraphImpl_V8NodeImpl_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: EmbedderGraphImpl_V8NodeImpl_vtable {
-            destroy: EmbedderGraphImpl_V8NodeImpl::dtor,
-            delete: |p0| unsafe {
-                EmbedderGraphImpl_V8NodeImpl::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Name: EmbedderGraphImpl_V8NodeImpl::Name,
-            SizeInBytes: EmbedderGraphImpl_V8NodeImpl::SizeInBytes,
-            WrapperNode: |p0| unsafe { EmbedderGraph_Node::WrapperNode(p0 as *mut EmbedderGraph_Node) },
-            IsRootNode: |p0| unsafe { EmbedderGraph_Node::IsRootNode(p0 as *mut EmbedderGraph_Node) },
-            IsEmbedderNode: EmbedderGraphImpl_V8NodeImpl::IsEmbedderNode,
-            NamePrefix: |p0| unsafe { EmbedderGraph_Node::NamePrefix(p0 as *mut EmbedderGraph_Node) },
-            GetNativeObject: |p0| unsafe { EmbedderGraph_Node::GetNativeObject(p0 as *mut EmbedderGraph_Node) },
-            GetDetachedness: |p0| unsafe { EmbedderGraph_Node::GetDetachedness(p0 as *mut EmbedderGraph_Node) },
-            GetAddress: |p0| unsafe { EmbedderGraph_Node::GetAddress(p0 as *mut EmbedderGraph_Node) },
-        },
-    },));
-
-impl EmbedderGraphImpl_V8NodeImpl {
+impl V8NodeImpl {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { EmbedderGraph_Node::dtor(this as *mut EmbedderGraph_Node); }
-
-    #[inline]
-    pub unsafe fn new(object: Tagged_Object) -> Self {
-        let mut this = Self { base: EmbedderGraph_Node::new(), object_: object };
-        this.base.vptr = &raw const EmbedderGraphImpl_V8NodeImpl_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new(object: TaggedObject) -> Self {
+        let mut this = Self { base: EmbedderGraphNode::new(), object };
+        this.base.vptr = &raw const V8_NODE_IMPL_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn GetObject(this: *mut Self) -> Tagged_Object { (*this).object_ }
+    pub unsafe fn get_object(this: *mut Self) -> TaggedObject { (*this).object }
 
     /// Node overrides.
     #[inline]
-    pub unsafe fn IsEmbedderNode(this: *mut Self) -> bool { false }
+    pub unsafe fn is_embedder_node(this: *mut Self) -> bool { false }
 
     #[inline]
-    pub unsafe fn Name(this: *mut Self) -> *const i8 {
-        // The name should be retrieved via GetObject().
-        rt::fatal!(V8_Fatal, c"unreachable code")
+    pub unsafe fn name(this: *mut Self) -> *const i8 {
+        // The name should be retrieved via get_object().
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn SizeInBytes(this: *mut Self) -> usize {
-        // The size should be retrieved via GetObject().
-        rt::fatal!(V8_Fatal, c"unreachable code")
+    pub unsafe fn size_in_bytes(this: *mut Self) -> usize {
+        // The size should be retrieved via get_object().
+        unreachable!()
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct V8NodeImplVtable {
+    pub destroy: unsafe fn(*mut V8NodeImpl),
+    pub delete: unsafe fn(*mut V8NodeImpl),
+    pub name: unsafe fn(*mut V8NodeImpl) -> *const i8,
+    pub size_in_bytes: unsafe fn(*mut V8NodeImpl) -> usize,
+    pub wrapper_node: unsafe fn(*mut V8NodeImpl) -> *mut EmbedderGraphNode,
+    pub is_root_node: unsafe fn(*mut V8NodeImpl) -> bool,
+    pub is_embedder_node: unsafe fn(*mut V8NodeImpl) -> bool,
+    pub name_prefix: unsafe fn(*mut V8NodeImpl) -> *const i8,
+    pub get_native_object: unsafe fn(*mut V8NodeImpl) -> *mut rt::c_void,
+    pub get_detachedness: unsafe fn(*mut V8NodeImpl) -> u8,
+    pub get_address: unsafe fn(*mut V8NodeImpl) -> *const rt::c_void,
+}
+
+impl V8NodeImpl {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { EmbedderGraphNode::destroy(this as *mut EmbedderGraphNode); }
+}
+
+pub static V8_NODE_IMPL_VTABLE: rt::Const<(rt::VTable<V8NodeImplVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: V8NodeImplVtable {
+        destroy: V8NodeImpl::destroy,
+        delete: |p0| unsafe {
+            V8NodeImpl::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        name: V8NodeImpl::name,
+        size_in_bytes: V8NodeImpl::size_in_bytes,
+        wrapper_node: |p0| unsafe { EmbedderGraphNode::wrapper_node(p0 as *mut EmbedderGraphNode) },
+        is_root_node: |p0| unsafe { EmbedderGraphNode::is_root_node(p0 as *mut EmbedderGraphNode) },
+        is_embedder_node: V8NodeImpl::is_embedder_node,
+        name_prefix: |p0| unsafe { EmbedderGraphNode::name_prefix(p0 as *mut EmbedderGraphNode) },
+        get_native_object: |p0| unsafe { EmbedderGraphNode::get_native_object(p0 as *mut EmbedderGraphNode) },
+        get_detachedness: |p0| unsafe { EmbedderGraphNode::get_detachedness(p0 as *mut EmbedderGraphNode) as u8 },
+        get_address: |p0| unsafe { EmbedderGraphNode::get_address(p0 as *mut EmbedderGraphNode) },
+    },
+},));
+
 impl EmbedderGraphImpl {
     #[inline]
-    pub unsafe fn V8Node_Local_Value_ref(this: *mut Self, value: *const Local<Value>) -> *mut EmbedderGraph_Node {
-        let data = Local::<Data>::new_T_373::<Value>(*value);
-        Self::V8Node(this, &raw const data)
+    pub unsafe fn v8_node(this: *mut Self, value: *const Local<Value>) -> *mut EmbedderGraphNode {
+        let data = Local::<Data>::from_local_value(*value);
+        Self::v8_node_data(this, &raw const data)
     }
 
     #[inline]
-    pub unsafe fn V8Node(this: *mut Self, data: *const Local<Data>) -> *mut EmbedderGraph_Node {
-        let object = Utils::OpenDirectHandle_Data_ptr(Local::<Data>::op_deref(data), false);
-        Self::AddNode(
+    pub unsafe fn v8_node_data(this: *mut Self, data: *const Local<Data>) -> *mut EmbedderGraphNode {
+        let object = Utils::open_direct_handle_data(Local::<Data>::deref(data));
+        Self::add_node(
             this,
-            unique_ptr_Node::new_165(rt::new_at(
-                rt::operator_new(size_of::<EmbedderGraphImpl_V8NodeImpl>()) as *mut EmbedderGraphImpl_V8NodeImpl,
-                EmbedderGraphImpl_V8NodeImpl::new(object.internal_op_deref_const_1a7e3()),
-            ) as *mut EmbedderGraph_Node),
+            UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+                rt::operator_new(size_of::<V8NodeImpl>()) as *mut V8NodeImpl,
+                V8NodeImpl::new(object.deref_object()),
+            ) as *mut EmbedderGraphNode),
         )
     }
 
     #[inline]
-    pub unsafe fn AddNode(this: *mut Self, mut node: unique_ptr_Node) -> *mut EmbedderGraph_Node {
+    pub unsafe fn add_node(this: *mut Self, mut node: UniquePtrEmbedderGraphNode) -> *mut EmbedderGraphNode {
         let _node = rt::guard(&raw mut node);
         let result = node.get();
-        vector_unique_ptr_Node::__Cr_push_back_T_73067(&raw mut (*this).nodes_, &raw mut node);
+        VectorEmbedderGraphNode::push_back_move(&raw mut (*this).nodes, &raw mut node);
         result
     }
 
     #[inline]
-    pub unsafe fn AddEdge(
-        this: *mut Self,
-        from: *mut EmbedderGraph_Node,
-        to: *mut EmbedderGraph_Node,
-        name: *const i8,
-    ) {
-        __Cr_vector_Edge_16433::__Cr_push_back_T_6da8b(
-            &raw mut (*this).edges_,
-            &mut EmbedderGraphImpl_Edge { from, to, name, is_weak: false },
+    pub unsafe fn add_edge(this: *mut Self, from: *mut EmbedderGraphNode, to: *mut EmbedderGraphNode, name: *const i8) {
+        VectorEmbedderGraphImplEdge::push_back_move_move_2(
+            &raw mut (*this).edges,
+            &mut EmbedderGraphImplEdge { from, to, name, is_weak: false },
         );
     }
 
     #[inline]
-    pub unsafe fn AddWeakEdge(
+    pub unsafe fn add_weak_edge(
         this: *mut Self,
-        from: *mut EmbedderGraph_Node,
-        to: *mut EmbedderGraph_Node,
+        from: *mut EmbedderGraphNode,
+        to: *mut EmbedderGraphNode,
         name: *const i8,
     ) {
-        __Cr_vector_Edge_16433::__Cr_push_back_T_6da8b(
-            &raw mut (*this).edges_,
-            &mut EmbedderGraphImpl_Edge { from, to, name, is_weak: true },
+        VectorEmbedderGraphImplEdge::push_back_move_move_2(
+            &raw mut (*this).edges,
+            &mut EmbedderGraphImplEdge { from, to, name, is_weak: true },
         );
     }
 
     #[inline]
-    pub unsafe fn AddNativeSize(this: *mut Self, size: usize) {
-        (*this).native_size_ = (*this).native_size_.wrapping_add(size);
+    pub unsafe fn add_native_size(this: *mut Self, size: usize) {
+        (*this).native_size = (*this).native_size.wrapping_add(size);
     }
 
     #[inline]
-    pub unsafe fn native_size(this: *const Self) -> usize { (*this).native_size_ }
+    pub unsafe fn native_size(this: *const Self) -> usize { (*this).native_size }
 
     #[inline]
-    pub unsafe fn nodes(this: *mut Self) -> *const vector_unique_ptr_Node { &raw const (*this).nodes_ }
+    pub unsafe fn nodes(this: *mut Self) -> *const VectorEmbedderGraphNode { &raw const (*this).nodes }
 
     #[inline]
-    pub unsafe fn edges(this: *mut Self) -> *const __Cr_vector_Edge_16433 { &raw const (*this).edges_ }
+    pub unsafe fn edges(this: *mut Self) -> *const VectorEmbedderGraphImplEdge { &raw const (*this).edges }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderGraphImplVtable {
+    pub v8_node: unsafe fn(*mut EmbedderGraphImpl, *const Local<Value>) -> *mut EmbedderGraphNode,
+    pub v8_node_2: unsafe fn(*mut EmbedderGraphImpl, *const Local<Data>) -> *mut EmbedderGraphNode,
+    pub add_node: unsafe fn(*mut EmbedderGraphImpl, usize) -> *mut EmbedderGraphNode,
+    pub add_edge: unsafe fn(*mut EmbedderGraphImpl, *mut EmbedderGraphNode, *mut EmbedderGraphNode, *const i8),
+    pub add_weak_edge: unsafe fn(*mut EmbedderGraphImpl, *mut EmbedderGraphNode, *mut EmbedderGraphNode, *const i8),
+    pub add_native_size: unsafe fn(*mut EmbedderGraphImpl, usize),
+    pub destroy: unsafe fn(*mut EmbedderGraphImpl),
+    pub delete: unsafe fn(*mut EmbedderGraphImpl),
+}
+
+impl rt::Destroy for EmbedderGraphImpl {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut EmbedderGraphImpl) { EmbedderGraphImpl::destroy(this) }
+}
+
+pub static EMBEDDER_GRAPH_IMPL_VTABLE: rt::Const<(rt::VTable<EmbedderGraphImplVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: EmbedderGraphImplVtable {
+            v8_node: EmbedderGraphImpl::v8_node,
+            v8_node_2: EmbedderGraphImpl::v8_node_data,
+            add_node: |p0, p1| unsafe { EmbedderGraphImpl::add_node(p0, rt::same_bytes(p1)) },
+            add_edge: EmbedderGraphImpl::add_edge,
+            add_weak_edge: EmbedderGraphImpl::add_weak_edge,
+            add_native_size: EmbedderGraphImpl::add_native_size,
+            destroy: EmbedderGraphImpl::destroy,
+            delete: |p0| unsafe {
+                EmbedderGraphImpl::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderGraphEntriesAllocator {
     pub base: HeapEntriesAllocator,
-    pub snapshot_: *mut HeapSnapshot,
-    pub names_: *mut StringsStorage,
-    pub heap_object_map_: *mut HeapObjectsMap,
+    pub snapshot: *mut HeapSnapshot,
+    pub names: *mut StringsStorage,
+    pub heap_object_map: *mut HeapObjectsMap,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EmbedderGraphEntriesAllocator_vtable {
-    pub destroy: unsafe fn(*mut EmbedderGraphEntriesAllocator),
-    pub delete: unsafe fn(*mut EmbedderGraphEntriesAllocator),
-    pub AllocateEntry: unsafe fn(*mut EmbedderGraphEntriesAllocator, *mut rt::c_void) -> *mut HeapEntry,
-    pub AllocateEntry_2: unsafe fn(*mut EmbedderGraphEntriesAllocator, usize) -> *mut HeapEntry,
-}
-
-pub static EmbedderGraphEntriesAllocator_VTABLE: rt::Const<(rt::VTable<EmbedderGraphEntriesAllocator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: EmbedderGraphEntriesAllocator_vtable {
-            destroy: EmbedderGraphEntriesAllocator::dtor,
-            delete: |p0| unsafe {
-                EmbedderGraphEntriesAllocator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            AllocateEntry: EmbedderGraphEntriesAllocator::AllocateEntry,
-            AllocateEntry_2: |p0, p1| unsafe {
-                EmbedderGraphEntriesAllocator::AllocateEntry_Tagged_Smi(p0, rt::same_bytes(p1))
-            },
-        },
-    },));
 
 impl EmbedderGraphEntriesAllocator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapEntriesAllocator::dtor(this as *mut HeapEntriesAllocator); }
+    pub unsafe fn destroy(this: *mut Self) { HeapEntriesAllocator::destroy(this as *mut HeapEntriesAllocator); }
 
     #[inline]
     pub unsafe fn new(snapshot: *mut HeapSnapshot) -> Self {
         let mut this = Self {
             base: HeapEntriesAllocator::new(),
-            snapshot_: snapshot,
-            names_: std::ptr::null_mut::<StringsStorage>(),
-            heap_object_map_: std::ptr::null_mut::<HeapObjectsMap>(),
+            snapshot,
+            names: std::ptr::null_mut::<StringsStorage>(),
+            heap_object_map: std::ptr::null_mut::<HeapObjectsMap>(),
         };
-        this.base.vptr = &raw const EmbedderGraphEntriesAllocator_VTABLE.0.0.slots as *const rt::Table;
-        this.names_ = HeapProfiler::names(HeapSnapshot::profiler(this.snapshot_));
-        this.heap_object_map_ = HeapProfiler::heap_object_map(HeapSnapshot::profiler(this.snapshot_));
+        this.base.vptr = &raw const EMBEDDER_GRAPH_ENTRIES_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.names = HeapProfiler::names(HeapSnapshot::profiler(this.snapshot));
+        this.heap_object_map = HeapProfiler::heap_object_map(HeapSnapshot::profiler(this.snapshot));
         this
     }
 }
 
-pub unsafe fn EmbedderGraphNodeName(names: *mut StringsStorage, node: *mut EmbedderGraph_Node) -> *const i8 {
-    let prefix: *const i8 = ((**(node as *const *const EmbedderGraph_Node_vtable)).NamePrefix)(node);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderGraphEntriesAllocatorVtable {
+    pub destroy: unsafe fn(*mut EmbedderGraphEntriesAllocator),
+    pub delete: unsafe fn(*mut EmbedderGraphEntriesAllocator),
+    pub allocate_entry: unsafe fn(*mut EmbedderGraphEntriesAllocator, *mut rt::c_void) -> *mut HeapEntry,
+    pub allocate_entry_2: unsafe fn(*mut EmbedderGraphEntriesAllocator, usize) -> *mut HeapEntry,
+}
+
+pub static EMBEDDER_GRAPH_ENTRIES_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<EmbedderGraphEntriesAllocatorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: EmbedderGraphEntriesAllocatorVtable {
+            destroy: EmbedderGraphEntriesAllocator::destroy,
+            delete: |p0| unsafe {
+                EmbedderGraphEntriesAllocator::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            allocate_entry: EmbedderGraphEntriesAllocator::allocate_entry,
+            allocate_entry_2: |p0, p1| unsafe {
+                EmbedderGraphEntriesAllocator::allocate_entry_smi(p0, rt::same_bytes(p1))
+            },
+        },
+    },));
+
+pub unsafe fn embedder_graph_node_name(names: *mut StringsStorage, node: *mut EmbedderGraphNode) -> *const i8 {
+    let prefix: *const i8 = ((**(node as *const *const EmbedderGraphNodeVtable)).name_prefix)(node);
     if !prefix.is_null() {
-        StringsStorage::GetFormatted(
+        StringsStorage::get_formatted(
             names,
             c"%s %s".as_ptr(),
-            rt::va!(prefix, ((**(node as *const *const EmbedderGraph_Node_vtable)).Name)(node)),
+            rt::va!(prefix, ((**(node as *const *const EmbedderGraphNodeVtable)).name)(node)),
         )
     } else {
-        StringsStorage::GetCopy(names, ((**(node as *const *const EmbedderGraph_Node_vtable)).Name)(node))
+        StringsStorage::get_copy(names, ((**(node as *const *const EmbedderGraphNodeVtable)).name)(node))
     }
 }
 
-pub unsafe fn EmbedderGraphNodeType(node: *mut EmbedderGraph_Node) -> HeapEntry_Type {
-    if ((**(node as *const *const EmbedderGraph_Node_vtable)).IsRootNode)(node) {
-        HeapEntry::kSynthetic
+pub unsafe fn embedder_graph_node_type(node: *mut EmbedderGraphNode) -> HeapEntryType {
+    if ((**(node as *const *const EmbedderGraphNodeVtable)).is_root_node)(node) {
+        HeapEntryType::Synthetic
     } else {
-        HeapEntry::kNative
+        HeapEntryType::Native
     }
 }
 
@@ -8505,27 +8942,27 @@ impl HeapSnapshotGenerator {
     /// If the wrapper node name contains a tag suffix (part after '/') then the
     /// result is the embedder node name concatenated with the tag suffix.
     /// Otherwise, the result is the embedder node name.
-    pub unsafe fn MergeNames(
+    pub unsafe fn merge_names(
         names: *mut StringsStorage,
         embedder_name: *const i8,
         wrapper_name: *const i8,
     ) -> *const i8 {
-        let suffix = strchr_i8_ptr_i32_83a14(wrapper_name, b'/' as i32);
+        let suffix = strchr_str(wrapper_name, b'/' as i32);
         if !suffix.is_null() {
-            StringsStorage::GetFormatted(names, c"%s %s".as_ptr(), rt::va!(embedder_name, suffix))
+            StringsStorage::get_formatted(names, c"%s %s".as_ptr(), rt::va!(embedder_name, suffix))
         } else {
             embedder_name
         }
     }
 
-    pub unsafe fn CreateEphemeronEdges(
+    pub unsafe fn create_ephemeron_edges(
         this: *mut Self,
         table_entry: *mut HeapEntry,
         key_entry: *mut HeapEntry,
         value_entry: *mut HeapEntry,
     ) {
-        let edge_name = StringsStorage::GetFormatted(
-            (*this).names_,
+        let edge_name = StringsStorage::get_formatted(
+            (*this).names,
             c"part of key (%s @%u) -> value (%s @%u) pair in WeakMap (table @%u)".as_ptr(),
             rt::va!(
                 HeapEntry::name(key_entry),
@@ -8535,39 +8972,39 @@ impl HeapSnapshotGenerator {
                 HeapEntry::id(table_entry)
             ),
         );
-        HeapEntry::SetNamedAutoIndexReference(
+        HeapEntry::set_named_auto_index_reference(
             key_entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             edge_name,
             value_entry,
-            (*this).names_,
+            (*this).names,
             this,
-            HeapEntry::kEphemeron,
+            ReferenceVerification::Ephemeron,
         );
-        HeapEntry::SetNamedAutoIndexReference(
+        HeapEntry::set_named_auto_index_reference(
             table_entry,
-            HeapGraphEdge::kInternal,
+            HeapGraphEdgeType::Internal,
             edge_name,
             value_entry,
-            (*this).names_,
+            (*this).names,
             this,
-            HeapEntry::kEphemeron,
+            ReferenceVerification::Ephemeron,
         );
     }
 }
 
 impl EmbedderGraphEntriesAllocator {
-    pub unsafe fn AllocateEntry(this: *mut Self, ptr: *mut rt::c_void) -> *mut HeapEntry {
-        let node = ptr as *mut EmbedderGraph_Node;
-        let size: usize = ((**(node as *const *const EmbedderGraph_Node_vtable)).SizeInBytes)(node);
-        let mut lookup_address = ((**(node as *const *const EmbedderGraph_Node_vtable)).GetNativeObject)(node) as usize;
-        let mut accessed = heap_objects_map_mark_entry_accessed::kYes;
-        let mut is_native_object = heap_objects_map_is_native_object::kNo;
+    pub unsafe fn allocate_entry(this: *mut Self, ptr: *mut rt::c_void) -> *mut HeapEntry {
+        let node = ptr as *mut EmbedderGraphNode;
+        let size: usize = ((**(node as *const *const EmbedderGraphNodeVtable)).size_in_bytes)(node);
+        let mut lookup_address = ((**(node as *const *const EmbedderGraphNodeVtable)).get_native_object)(node) as usize;
+        let mut accessed = MarkEntryAccessed::Yes;
+        let mut is_native_object = IsNativeObject::No;
         if lookup_address == 0 {
             // If there is not a native object associated with this embedder object,
             // then request the address of the embedder object.
-            lookup_address = EmbedderGraph_Node::GetAddress(node) as usize;
-            is_native_object = heap_objects_map_is_native_object::kYes;
+            lookup_address = EmbedderGraphNode::get_address(node) as usize;
+            is_native_object = IsNativeObject::Yes;
         }
         if lookup_address == 0 {
             // If the Node implementation did not provide either a native address or an
@@ -8576,11 +9013,11 @@ impl EmbedderGraphEntriesAllocator {
             // HeapEntry to false, to indicate that this entry should not persist for
             // future snapshots.
             lookup_address = node as usize;
-            accessed = heap_objects_map_mark_entry_accessed::kNo;
+            accessed = MarkEntryAccessed::No;
         }
         let id =
-            HeapObjectsMap::FindOrAddEntry((*this).heap_object_map_, lookup_address, 0, accessed, is_native_object);
-        let mut name = EmbedderGraphNodeName((*this).names_, node);
+            HeapObjectsMap::find_or_add_entry((*this).heap_object_map, lookup_address, 0, accessed, is_native_object);
+        let mut name = embedder_graph_node_name((*this).names, node);
         if strcmp(name, c"Window".as_ptr()) == 0 {
             // The name "Window" is confusing in the heap snapshot, as many JS objects
             // also have this name. To clearly mark the oilpan object, we append "
@@ -8590,154 +9027,158 @@ impl EmbedderGraphEntriesAllocator {
             // changing the name somewhere else is more complex.
             name = c"Window (cppgc)".as_ptr();
         }
-        let heap_entry =
-            HeapSnapshot::AddEntry((*this).snapshot_, EmbedderGraphNodeType(node), name, id, size as i32 as usize, 0);
-        HeapEntry::set_detachedness(heap_entry, EmbedderGraph_Node::GetDetachedness(node));
+        let heap_entry = HeapSnapshot::add_entry(
+            (*this).snapshot,
+            embedder_graph_node_type(node),
+            name,
+            id,
+            size as i32 as usize,
+            0,
+        );
+        HeapEntry::set_detachedness(heap_entry, EmbedderGraphNode::get_detachedness(node));
         heap_entry
     }
 
-    pub unsafe fn AllocateEntry_Tagged_Smi(this: *mut Self, smi: Tagged_Smi) -> *mut HeapEntry {
+    pub unsafe fn allocate_entry_smi(this: *mut Self, smi: TaggedSmi) -> *mut HeapEntry {
         std::ptr::null_mut::<HeapEntry>()
     }
 }
 
 impl NativeObjectsExplorer {
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         snapshot: *mut HeapSnapshot,
         progress: *mut SnapshottingProgressReportingInterface,
     ) {
-        (*this).isolate_ =
-            Isolate::FromHeap(HeapObjectsMap::heap(HeapProfiler::heap_object_map(HeapSnapshot::profiler(snapshot))));
-        (*this).snapshot_ = snapshot;
-        (*this).names_ = HeapProfiler::names(HeapSnapshot::profiler((*this).snapshot_));
-        (*this).heap_object_map_ = HeapProfiler::heap_object_map(HeapSnapshot::profiler((*this).snapshot_));
-        (*this).embedder_graph_entries_allocator_ = unique_ptr_HeapEntriesAllocator::new_165(rt::new_at(
+        (*this).isolate =
+            Isolate::from_heap(HeapObjectsMap::heap(HeapProfiler::heap_object_map(HeapSnapshot::profiler(snapshot))));
+        (*this).snapshot = snapshot;
+        (*this).names = HeapProfiler::names(HeapSnapshot::profiler((*this).snapshot));
+        (*this).heap_object_map = HeapProfiler::heap_object_map(HeapSnapshot::profiler((*this).snapshot));
+        (*this).embedder_graph_entries_allocator = UniquePtrHeapEntriesAllocator::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderGraphEntriesAllocator>()) as *mut EmbedderGraphEntriesAllocator,
             EmbedderGraphEntriesAllocator::new(snapshot),
         )
             as *mut HeapEntriesAllocator);
-        (*this).generator_ = std::ptr::null_mut::<HeapSnapshotGenerator>();
+        (*this).generator = std::ptr::null_mut::<HeapSnapshotGenerator>();
     }
 
-    pub unsafe fn MergeNodeIntoEntry(
+    pub unsafe fn merge_node_into_entry(
         this: *mut Self,
         entry: *mut HeapEntry,
-        original_node: *mut EmbedderGraph_Node,
-        wrapper_node: *mut EmbedderGraph_Node,
+        original_node: *mut EmbedderGraphNode,
+        wrapper_node: *mut EmbedderGraphNode,
     ) {
         // The wrapper node may be an embedder node (for testing purposes) or a V8
         // node (production code).
-        if !((**(wrapper_node as *const *const EmbedderGraph_Node_vtable)).IsEmbedderNode)(wrapper_node) {
+        if !((**(wrapper_node as *const *const EmbedderGraphNodeVtable)).is_embedder_node)(wrapper_node) {
             // For V8 nodes only we can add a lookup.
-            let v8_node = wrapper_node as *mut EmbedderGraphImpl_V8NodeImpl;
-            let object = EmbedderGraphImpl_V8NodeImpl::GetObject(v8_node);
-            if !((**(original_node as *const *const EmbedderGraph_Node_vtable)).GetNativeObject)(original_node)
+            let v8_node = wrapper_node as *mut V8NodeImpl;
+            let object = V8NodeImpl::get_object(v8_node);
+            if !((**(original_node as *const *const EmbedderGraphNodeVtable)).get_native_object)(original_node)
                 .is_null()
             {
-                let heap_object = Cast_HeapObject_Object_Tagged(object, SourceLocation::CurrentIfDebug());
-                HeapObjectsMap::AddMergedNativeEntry(
-                    (*this).heap_object_map_,
-                    ((**(original_node as *const *const EmbedderGraph_Node_vtable)).GetNativeObject)(original_node),
+                let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object);
+                HeapObjectsMap::add_merged_native_entry(
+                    (*this).heap_object_map,
+                    ((**(original_node as *const *const EmbedderGraphNodeVtable)).get_native_object)(original_node),
                     heap_object.address(),
                 );
             }
         }
-        HeapEntry::set_detachedness(entry, EmbedderGraph_Node::GetDetachedness(original_node));
+        HeapEntry::set_detachedness(entry, EmbedderGraphNode::get_detachedness(original_node));
         HeapEntry::set_name(
             entry,
-            HeapSnapshotGenerator::MergeNames(
-                (*this).names_,
-                EmbedderGraphNodeName((*this).names_, original_node),
+            HeapSnapshotGenerator::merge_names(
+                (*this).names,
+                embedder_graph_node_name((*this).names, original_node),
                 HeapEntry::name(entry),
             ),
         );
-        HeapEntry::set_type(entry, EmbedderGraphNodeType(original_node));
+        HeapEntry::set_type(entry, embedder_graph_node_type(original_node));
         HeapEntry::add_self_size(
             entry,
-            ((**(original_node as *const *const EmbedderGraph_Node_vtable)).SizeInBytes)(original_node),
+            ((**(original_node as *const *const EmbedderGraphNodeVtable)).size_in_bytes)(original_node),
         );
     }
 
     /// Returns an entry for a given node, where node may be a V8 node or an
     /// embedder node. Returns the coresponding wrapper node if present.
-    pub unsafe fn EntryForEmbedderGraphNode(this: *mut Self, mut node: *mut EmbedderGraph_Node) -> *mut HeapEntry {
+    pub unsafe fn entry_for_embedder_graph_node(this: *mut Self, mut node: *mut EmbedderGraphNode) -> *mut HeapEntry {
         // Return the entry for the wrapper node if present.
-        if !((**(node as *const *const EmbedderGraph_Node_vtable)).WrapperNode)(node).is_null() {
-            node = ((**(node as *const *const EmbedderGraph_Node_vtable)).WrapperNode)(node);
+        if !((**(node as *const *const EmbedderGraphNodeVtable)).wrapper_node)(node).is_null() {
+            node = ((**(node as *const *const EmbedderGraphNodeVtable)).wrapper_node)(node);
         }
         // Node is EmbedderNode.
-        if ((**(node as *const *const EmbedderGraph_Node_vtable)).IsEmbedderNode)(node) {
-            return HeapSnapshotGenerator::FindOrAddEntry(
-                (*this).generator_,
+        if ((**(node as *const *const EmbedderGraphNodeVtable)).is_embedder_node)(node) {
+            return HeapSnapshotGenerator::find_or_add_entry(
+                (*this).generator,
                 node as *mut rt::c_void,
-                (*this).embedder_graph_entries_allocator_.get(),
+                (*this).embedder_graph_entries_allocator.get(),
             );
         }
         // Node is V8NodeImpl.
-        let object = EmbedderGraphImpl_V8NodeImpl::GetObject(node as *mut EmbedderGraphImpl_V8NodeImpl);
-        if IsSmi_Tagged_Object(object) {
+        let object = V8NodeImpl::get_object(node as *mut V8NodeImpl);
+        if is_smi_object(object) {
             return std::ptr::null_mut::<HeapEntry>();
         }
-        let entry = HeapSnapshotGenerator::FindEntry(
-            (*this).generator_,
-            Cast_Object_Object_Tagged(object, SourceLocation::CurrentIfDebug()).base.ptr() as *mut rt::c_void,
+        let entry = HeapSnapshotGenerator::find_entry(
+            (*this).generator,
+            cast::<TaggedObject, TaggedObject, Object, Object>(object).base.ptr() as *mut rt::c_void,
         );
         entry
     }
 
-    pub unsafe fn IterateAndExtractReferences(this: *mut Self, generator: *mut HeapSnapshotGenerator) -> bool {
-        (*this).generator_ = generator;
-        let _scope = rt::scoped(HandleScope::new((*this).isolate_));
+    pub unsafe fn iterate_and_extract_references(this: *mut Self, generator: *mut HeapSnapshotGenerator) -> bool {
+        (*this).generator = generator;
+        let _scope = rt::scoped(HandleScope::new((*this).isolate));
         // Native objects can be replaced while their JS wrapper survives.
         // Rebuild these associations each snapshot instead of retaining
         // stale native addresses for live wrapper entries.
-        HeapObjectsMap::ClearMergedNativeEntries((*this).heap_object_map_);
+        HeapObjectsMap::clear_merged_native_entries((*this).heap_object_map);
         {
-            rt::temp!(t_1, flat_hash_set_3723);
-            CppGraphBuilder::Run(CppHeap::From(Heap::cpp_heap(Isolate::heap((*this).isolate_))), (*this).generator_, {
-                HeapSnapshotGenerator::TakeCppHeapWrappers(t_1.p(), (*this).generator_);
-                t_1.live()
+            rt::temp!(t, FlatHashSetJSObject);
+            CppGraphBuilder::run(CppHeap::from(Heap::cpp_heap(Isolate::heap((*this).isolate))), (*this).generator, {
+                HeapSnapshotGenerator::take_cpp_heap_wrappers(t.p(), (*this).generator);
+                t.live()
             });
         }
-        if (*v8_flags.p()).heap_profiler_use_embedder_graph.to_bool()
-            && HeapProfiler::HasBuildEmbedderGraphCallback(HeapSnapshot::profiler((*this).snapshot_))
+        if (*V8_FLAGS.p()).heap_profiler_use_embedder_graph.to_bool()
+            && HeapProfiler::has_build_embedder_graph_callback(HeapSnapshot::profiler((*this).snapshot))
         {
-            let mut graph = EmbedderGraphImpl::new();
-            let _graph = rt::guard(&raw mut graph);
-            HeapProfiler::BuildEmbedderGraph(
-                HeapSnapshot::profiler((*this).snapshot_),
-                (*this).isolate_,
+            rt::scoped!(EmbedderGraphImpl, graph = EmbedderGraphImpl::new());
+            HeapProfiler::build_embedder_graph(
+                HeapSnapshot::profiler((*this).snapshot),
+                (*this).isolate,
                 &raw mut graph as *mut EmbedderGraph,
             );
-            let range_1 = EmbedderGraphImpl::nodes(&raw mut graph);
-            for node in rt::each(
-                vector_unique_ptr_Node::begin_const(range_1).__i_,
-                vector_unique_ptr_Node::end_const(range_1).__i_,
-            ) {
+            let range = EmbedderGraphImpl::nodes(&raw mut graph);
+            for node in
+                rt::each(VectorEmbedderGraphNode::begin_const(range).__i, VectorEmbedderGraphNode::end_const(range).__i)
+            {
                 // Only add embedder nodes as V8 nodes have been added already by the
                 // V8HeapExplorer.
-                let this_2 = (*node).op_arrow();
-                if !((**(this_2 as *const *const EmbedderGraph_Node_vtable)).IsEmbedderNode)(this_2) {
+                let object = (*node).arrow();
+                if !((**(object as *const *const EmbedderGraphNodeVtable)).is_embedder_node)(object) {
                     continue;
                 }
-                let entry = Self::EntryForEmbedderGraphNode(this, (*node).get());
+                let entry = Self::entry_for_embedder_graph_node(this, (*node).get());
                 if !entry.is_null() {
-                    let this_3 = (*node).op_arrow();
-                    if ((**(this_3 as *const *const EmbedderGraph_Node_vtable)).IsRootNode)(this_3) {
-                        HeapEntry::SetIndexedAutoIndexReference(
-                            HeapSnapshot::gc_roots((*this).snapshot_),
-                            HeapGraphEdge::kElement,
+                    let object_2 = (*node).arrow();
+                    if ((**(object_2 as *const *const EmbedderGraphNodeVtable)).is_root_node)(object_2) {
+                        HeapEntry::set_indexed_auto_index_reference(
+                            HeapSnapshot::gc_roots((*this).snapshot),
+                            HeapGraphEdgeType::Element,
                             entry,
-                            (*this).generator_,
-                            HeapEntry::kOffHeapPointer,
+                            (*this).generator,
+                            ReferenceVerification::OffHeapPointer,
                         );
                     }
-                    let this_4 = (*node).op_arrow();
-                    if !((**(this_4 as *const *const EmbedderGraph_Node_vtable)).WrapperNode)(this_4).is_null() {
-                        Self::MergeNodeIntoEntry(this, entry, (*node).get(), {
-                            let this_5 = (*node).op_arrow();
-                            ((**(this_5 as *const *const EmbedderGraph_Node_vtable)).WrapperNode)(this_5)
+                    let object_3 = (*node).arrow();
+                    if !((**(object_3 as *const *const EmbedderGraphNodeVtable)).wrapper_node)(object_3).is_null() {
+                        Self::merge_node_into_entry(this, entry, (*node).get(), {
+                            let object_4 = (*node).arrow();
+                            ((**(object_4 as *const *const EmbedderGraphNodeVtable)).wrapper_node)(object_4)
                         });
                     }
                 }
@@ -8745,179 +9186,183 @@ impl NativeObjectsExplorer {
             // Fill edges of the graph.
             let range_2 = EmbedderGraphImpl::edges(&raw mut graph);
             for edge in rt::each(
-                __Cr_vector_Edge_16433::begin_const(range_2).__i_,
-                __Cr_vector_Edge_16433::end_const(range_2).__i_,
+                VectorEmbedderGraphImplEdge::begin_const(range_2).__i,
+                VectorEmbedderGraphImplEdge::end_const(range_2).__i,
             ) {
                 // |from| and |to| can be nullptr if the corresponding node is a V8 node
                 // pointing to a Smi.
-                let from = Self::EntryForEmbedderGraphNode(this, (*edge).from);
+                let from = Self::entry_for_embedder_graph_node(this, (*edge).from);
                 if from.is_null() {
                     continue;
                 }
-                let to = Self::EntryForEmbedderGraphNode(this, (*edge).to);
+                let to = Self::entry_for_embedder_graph_node(this, (*edge).to);
                 if to.is_null() {
                     continue;
                 }
                 if (*edge).is_weak {
                     if (*edge).name.is_null() {
-                        // Unlike kElement the edge type kWeak requires a name, so we use
-                        // SetNamedAutoIndexReference here to create a name for the index.
-                        HeapEntry::SetNamedAutoIndexReference(
+                        // Unlike Element the edge type Weak requires a name, so we use
+                        // set_named_auto_index_reference here to create a name for the index.
+                        HeapEntry::set_named_auto_index_reference(
                             from,
-                            HeapGraphEdge::kWeak,
+                            HeapGraphEdgeType::Weak,
                             std::ptr::null::<i8>(),
                             to,
-                            (*this).names_,
-                            (*this).generator_,
-                            HeapEntry::kOffHeapPointer,
+                            (*this).names,
+                            (*this).generator,
+                            ReferenceVerification::OffHeapPointer,
                         );
                     } else {
-                        HeapEntry::SetNamedReference(
+                        HeapEntry::set_named_reference(
                             from,
-                            HeapGraphEdge::kWeak,
-                            StringsStorage::GetCopy((*this).names_, (*edge).name),
+                            HeapGraphEdgeType::Weak,
+                            StringsStorage::get_copy((*this).names, (*edge).name),
                             to,
-                            (*this).generator_,
-                            HeapEntry::kOffHeapPointer,
+                            (*this).generator,
+                            ReferenceVerification::OffHeapPointer,
                         );
                     }
                 } else if (*edge).name.is_null() {
-                    HeapEntry::SetIndexedAutoIndexReference(
+                    HeapEntry::set_indexed_auto_index_reference(
                         from,
-                        HeapGraphEdge::kElement,
+                        HeapGraphEdgeType::Element,
                         to,
-                        (*this).generator_,
-                        HeapEntry::kOffHeapPointer,
+                        (*this).generator,
+                        ReferenceVerification::OffHeapPointer,
                     );
                 } else {
-                    HeapEntry::SetNamedReference(
+                    HeapEntry::set_named_reference(
                         from,
-                        HeapGraphEdge::kInternal,
-                        StringsStorage::GetCopy((*this).names_, (*edge).name),
+                        HeapGraphEdgeType::Internal,
+                        StringsStorage::get_copy((*this).names, (*edge).name),
                         to,
-                        (*this).generator_,
-                        HeapEntry::kOffHeapPointer,
+                        (*this).generator,
+                        ReferenceVerification::OffHeapPointer,
                     );
                 }
             }
-            HeapSnapshot::set_extra_native_bytes((*this).snapshot_, EmbedderGraphImpl::native_size(&raw const graph));
+            HeapSnapshot::set_extra_native_bytes((*this).snapshot, EmbedderGraphImpl::native_size(&raw const graph));
         }
-        (*this).generator_ = std::ptr::null_mut::<HeapSnapshotGenerator>();
+        (*this).generator = std::ptr::null_mut::<HeapSnapshotGenerator>();
         true
     }
 }
 
 impl HeapSnapshotGenerator {
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         snapshot: *mut HeapSnapshot,
         control: *mut ActivityControl,
-        resolver: *mut HeapProfiler_ContextNameResolver,
+        resolver: *mut HeapProfilerContextNameResolver,
         heap: *mut Heap,
         stack_state: EmbedderStackState,
     ) {
         *(this as *mut SnapshottingProgressReportingInterface) = SnapshottingProgressReportingInterface::new();
-        (*this).base.vptr = &raw const HeapSnapshotGenerator_VTABLE.0.0.slots as *const rt::Table;
-        (*this).snapshot_ = snapshot;
-        (*this).heap_object_map_ = HeapProfiler::heap_object_map(HeapSnapshot::profiler(snapshot));
-        (*this).names_ = HeapProfiler::names(HeapSnapshot::profiler(snapshot));
-        (*this).control_ = control;
-        V8HeapExplorer::ctor(
-            &raw mut (*this).v8_heap_explorer_,
-            (*this).snapshot_,
+        (*this).base.vptr = &raw const HEAP_SNAPSHOT_GENERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).snapshot = snapshot;
+        (*this).heap_object_map = HeapProfiler::heap_object_map(HeapSnapshot::profiler(snapshot));
+        (*this).names = HeapProfiler::names(HeapSnapshot::profiler(snapshot));
+        (*this).control = control;
+        V8HeapExplorer::construct(
+            &raw mut (*this).v8_heap_explorer,
+            (*this).snapshot,
             this as *mut SnapshottingProgressReportingInterface,
             resolver,
         );
-        NativeObjectsExplorer::ctor(
-            &raw mut (*this).dom_explorer_,
-            (*this).snapshot_,
+        NativeObjectsExplorer::construct(
+            &raw mut (*this).dom_explorer,
+            (*this).snapshot,
             this as *mut SnapshottingProgressReportingInterface,
         );
-        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::ctor_DefaultAllocationPolicy(&raw mut (*this).entries_map_, kDefaultHashMapCapacity, rt::zeroed!(DefaultAllocationPolicy));
-        (*this).smis_map_ = flat_hash_map_i32_d8ae::absl_new_62f29();
-        (*this).int_entries_ = flat_hash_map_i32_d8ae::absl_new_62f29();
-        (*this).bool_entries_ = [std::ptr::null_mut::<HeapEntry>(), std::ptr::null_mut::<HeapEntry>()];
-        (*this).string_entries_ = flat_hash_map_string_8493::absl_new_62f29();
-        (*this).heap_ = heap;
-        (*this).stack_state_ = stack_state;
-        (*this).cpp_heap_wrappers_ = flat_hash_set_3723::absl_new_510c9();
+        PointerTemplateHashMapImpl::<
+            DefaultAllocationPolicy,
+            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+        >::construct(
+            &raw mut (*this).entries_map, DEFAULT_HASH_MAP_CAPACITY, rt::zeroed!(DefaultAllocationPolicy)
+        );
+        (*this).smis_map = FlatHashMapHeapEntryI32::new();
+        (*this).int_entries = FlatHashMapHeapEntryI32::new();
+        (*this).bool_entries = [std::ptr::null_mut::<HeapEntry>(), std::ptr::null_mut::<HeapEntry>()];
+        (*this).string_entries = FlatHashMapHeapEntryString::new();
+        (*this).heap = heap;
+        (*this).stack_state = stack_state;
+        (*this).cpp_heap_wrappers = FlatHashSetJSObject::new();
     }
 
-    pub unsafe fn FindOrCreateIntEntry(this: *mut Self, value: i32) -> *mut HeapEntry {
-        let entry = raw_hash_map_34be::op_index_i32_a538(&raw mut (*this).int_entries_.base, &raw const value);
+    pub unsafe fn find_or_create_int_entry(this: *mut Self, value: i32) -> *mut HeapEntry {
+        let entry = RawHashMapHeapEntryI32::index_key_2::<i32>(&raw mut (*this).int_entries.base, &raw const value);
         if (*entry).is_null() {
-            let value_entry = HeapSnapshot::AddEntry(
-                (*this).snapshot_,
-                HeapEntry::kString,
-                StringsStorage::GetFormatted((*this).names_, c"%d".as_ptr(), rt::va!(value)),
-                HeapObjectsMap::get_next_id((*this).heap_object_map_),
+            let value_entry = HeapSnapshot::add_entry(
+                (*this).snapshot,
+                HeapEntryType::String,
+                StringsStorage::get_formatted((*this).names, c"%d".as_ptr(), rt::va!(value)),
+                HeapObjectsMap::get_next_id((*this).heap_object_map),
                 0,
                 0,
             );
-            *entry = HeapSnapshot::AddEntry(
-                (*this).snapshot_,
-                HeapEntry::kHeapNumber,
+            *entry = HeapSnapshot::add_entry(
+                (*this).snapshot,
+                HeapEntryType::HeapNumber,
                 c"int".as_ptr(),
-                HeapObjectsMap::get_next_id((*this).heap_object_map_),
+                HeapObjectsMap::get_next_id((*this).heap_object_map),
                 0,
                 0,
             );
-            HeapEntry::SetNamedReference(
+            HeapEntry::set_named_reference(
                 *entry,
-                HeapGraphEdge::kInternal,
+                HeapGraphEdgeType::Internal,
                 c"value".as_ptr(),
                 value_entry,
                 this,
-                HeapEntry::kVerify,
+                ReferenceVerification::Verify,
             );
         }
         *entry
     }
 
-    pub unsafe fn FindOrCreateBoolEntry(this: *mut Self, value: bool) -> *mut HeapEntry {
+    pub unsafe fn find_or_create_bool_entry(this: *mut Self, value: bool) -> *mut HeapEntry {
         let entry =
-            (&raw mut (*this).bool_entries_ as *mut *mut HeapEntry).offset(if value { 1i32 } else { 0i32 } as isize);
+            (&raw mut (*this).bool_entries as *mut *mut HeapEntry).offset(if value { 1i32 } else { 0i32 } as isize);
         if (*entry).is_null() {
-            let value_entry = HeapSnapshot::AddEntry(
-                (*this).snapshot_,
-                HeapEntry::kString,
+            let value_entry = HeapSnapshot::add_entry(
+                (*this).snapshot,
+                HeapEntryType::String,
                 if value { c"true".as_ptr() } else { c"false".as_ptr() },
-                HeapObjectsMap::get_next_id((*this).heap_object_map_),
+                HeapObjectsMap::get_next_id((*this).heap_object_map),
                 0,
                 0,
             );
-            *entry = HeapSnapshot::AddEntry(
-                (*this).snapshot_,
-                HeapEntry::kHeapNumber,
+            *entry = HeapSnapshot::add_entry(
+                (*this).snapshot,
+                HeapEntryType::HeapNumber,
                 c"bool".as_ptr(),
-                HeapObjectsMap::get_next_id((*this).heap_object_map_),
+                HeapObjectsMap::get_next_id((*this).heap_object_map),
                 0,
                 0,
             );
-            HeapEntry::SetNamedReference(
+            HeapEntry::set_named_reference(
                 *entry,
-                HeapGraphEdge::kInternal,
+                HeapGraphEdgeType::Internal,
                 c"value".as_ptr(),
                 value_entry,
                 this,
-                HeapEntry::kVerify,
+                ReferenceVerification::Verify,
             );
         }
         *entry
     }
 
-    pub unsafe fn FindOrCreateStringEntry(this: *mut Self, string: *const i8) -> *mut HeapEntry {
-        let entry =
-            container_internal_raw_hash_map_b3e01::<FlatHashMapPolicy_string_HeapEntry_ptr>::op_index_const_i8_ptr_f9cf(
-                &raw mut (*this).string_entries_.base,
-                &raw const string,
-            );
+    pub unsafe fn find_or_create_string_entry(this: *mut Self, string: *const i8) -> *mut HeapEntry {
+        let entry = RawHashMapFlatHashMapPolicy::<FlatHashMapPolicyHeapEntry>::index_key_str(
+            &raw mut (*this).string_entries.base,
+            &raw const string,
+        );
         if (*entry).is_null() {
-            *entry = HeapSnapshot::AddEntry(
-                (*this).snapshot_,
-                HeapEntry::kString,
-                StringsStorage::GetCopy((*this).names_, string),
-                HeapObjectsMap::get_next_id((*this).heap_object_map_),
+            *entry = HeapSnapshot::add_entry(
+                (*this).snapshot,
+                HeapEntryType::String,
+                StringsStorage::get_copy((*this).names, string),
+                HeapObjectsMap::get_next_id((*this).heap_object_map),
                 0,
                 0,
             );
@@ -8929,1459 +9374,610 @@ impl HeapSnapshotGenerator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NullContextForSnapshotScope {
-    pub isolate_: *mut Isolate,
-    pub prev_: internal_Tagged_c3d49<Context>,
-}
-
-impl rt::Destroy for NullContextForSnapshotScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut NullContextForSnapshotScope) { NullContextForSnapshotScope::dtor(this) }
+    pub isolate: *mut Isolate,
+    pub prev: Tagged<Context>,
 }
 
 impl NullContextForSnapshotScope {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        let this = Self { isolate_: isolate, prev_: Isolate::context(isolate) };
-        Isolate::set_context(this.isolate_, <internal_Tagged_c3d49<Context>>::new());
+        let this = Self { isolate, prev: Isolate::context(isolate) };
+        Isolate::set_context(this.isolate, <Tagged<Context>>::new());
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Isolate::set_context((*this).isolate_, (*this).prev_); }
+    pub unsafe fn destroy(this: *mut Self) { Isolate::set_context((*this).isolate, (*this).prev); }
+}
+
+impl rt::Destroy for NullContextForSnapshotScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut NullContextForSnapshotScope) { NullContextForSnapshotScope::destroy(this) }
 }
 
 impl HeapSnapshotGenerator {
-    pub unsafe fn GenerateSnapshot(this: *mut Self) -> bool {
+    pub unsafe fn generate_snapshot(this: *mut Self) -> bool {
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        let isolate = Heap::isolate((*this).heap_);
-        rt::local!(scope, SafepointScope);
-        SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            scope,
-            isolate,
-            kGlobalSafepointForSharedSpaceIsolate,
+        ElapsedTimer::start(&raw mut timer);
+        let isolate = Heap::isolate((*this).heap);
+        rt::object!(
+            scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
+                isolate,
+                GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
+            )
         );
-        let _scope = rt::guard(scope);
-        rt::local!(temporary_native_context_tags, vector_pair_Global_Context_const_i8_ptr);
-        V8HeapExplorer::CollectTemporaryNativeContextTags(
-            temporary_native_context_tags,
-            &raw mut (*this).v8_heap_explorer_,
+        rt::object!(
+            VectorContextGlobalPairAllocator,
+            temporary_native_context_tags =
+                V8HeapExplorer::collect_temporary_native_context_tags(&raw mut (*this).v8_heap_explorer)
         );
-        let _temporary_native_context_tags = rt::guard(temporary_native_context_tags);
-        rt::local!(stack_scope, EmbedderStackStateScope);
-        EmbedderStackStateScope::ctor(
-            stack_scope,
-            (*this).heap_,
-            embedder_stack_state_origin::kImplicitThroughTask,
-            (*this).stack_state_,
+        rt::object!(
+            stack_scope = EmbedderStackStateScope::construct(
+                (*this).heap,
+                EmbedderStackStateOrigin::ImplicitThroughTask,
+                (*this).stack_state
+            )
         );
-        let _stack_scope = rt::guard(stack_scope);
-        Heap::CollectAllAvailableGarbage((*this).heap_, garbage_collection_reason::kHeapProfiler);
-        Heap::CompleteSweepingFull((*this).heap_, complete_sweeping_reason::kHeapSnapshot);
+        Heap::collect_all_available_garbage((*this).heap, GarbageCollectionReason::HeapProfiler);
+        Heap::complete_sweeping_full((*this).heap, CompleteSweepingReason::HeapSnapshot);
         // No allocation that could trigger GC from here onwards. We cannot use a
         // DisallowGarbageCollection scope as the HeapObjectIterator used during
         // snapshot creation enters a safepoint as well. However, in practice we
         // already enter a safepoint above so that should never trigger a GC.
         let _null_context_scope = rt::scoped(NullContextForSnapshotScope::new(isolate));
-        V8HeapExplorer::MakeNativeContextTagMap(&raw mut (*this).v8_heap_explorer_, temporary_native_context_tags);
-        Self::InitProgressCounter(this);
-        HeapSnapshot::AddSyntheticRootEntries((*this).snapshot_);
-        V8HeapExplorer::PopulateLineEnds(&raw mut (*this).v8_heap_explorer_);
-        V8HeapExplorer::RecordScriptSources(&raw mut (*this).v8_heap_explorer_);
-        if !Self::FillReferences(this) {
+        V8HeapExplorer::make_native_context_tag_map(&raw mut (*this).v8_heap_explorer, temporary_native_context_tags);
+        Self::init_progress_counter(this);
+        HeapSnapshot::add_synthetic_root_entries((*this).snapshot);
+        V8HeapExplorer::populate_line_ends(&raw mut (*this).v8_heap_explorer);
+        V8HeapExplorer::record_script_sources(&raw mut (*this).v8_heap_explorer);
+        if !Self::fill_references(this) {
             return false;
         }
-        HeapSnapshot::FillChildren((*this).snapshot_);
-        HeapSnapshot::RememberLastJSObjectId((*this).snapshot_);
-        (*this).progress_counter_ = (*this).progress_total_;
-        if (*v8_flags.p()).profile_heap_snapshot.to_bool() {
-            OS::PrintError(
+        HeapSnapshot::fill_children((*this).snapshot);
+        HeapSnapshot::remember_last_js_object_id((*this).snapshot);
+        (*this).progress_counter = (*this).progress_total;
+        if (*V8_FLAGS.p()).profile_heap_snapshot.to_bool() {
+            OS::print_error(
                 c"[Heap snapshot took %0.3f ms]\n".as_ptr(),
-                rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+                rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
             );
         }
-        ElapsedTimer::Stop(&raw mut timer);
-        if !Self::ProgressReport(this, true) {
+        ElapsedTimer::stop(&raw mut timer);
+        if !Self::progress_report(this, true) {
             return false;
         }
         true
     }
 
-    pub unsafe fn GenerateSnapshotAfterGC(this: *mut Self) -> bool {
+    pub unsafe fn generate_snapshot_after_gc(this: *mut Self) -> bool {
         // Same as above, but no allocations, no GC run, and no progress report.
-        rt::local!(scope, SafepointScope);
-        SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-            scope,
-            Heap::isolate((*this).heap_),
-            kGlobalSafepointForSharedSpaceIsolate,
+        rt::object!(
+            scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
+                Heap::isolate((*this).heap),
+                GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
+            )
         );
-        let _scope = rt::guard(scope);
         // There is short gap between leaving the GC's safepoint and entering the
         // snapshot's safepoint above. It is necessary to not only complete sweeping,
         // but also ensure that linear allocation areas are iterable.
-        Heap::MakeHeapIterable((*this).heap_, complete_sweeping_reason::kHeapSnapshot);
-        rt::local!(temporary_native_context_tags, vector_pair_Global_Context_const_i8_ptr);
-        V8HeapExplorer::CollectTemporaryNativeContextTags(
-            temporary_native_context_tags,
-            &raw mut (*this).v8_heap_explorer_,
+        Heap::make_heap_iterable((*this).heap, CompleteSweepingReason::HeapSnapshot);
+        rt::object!(
+            VectorContextGlobalPairAllocator,
+            temporary_native_context_tags =
+                V8HeapExplorer::collect_temporary_native_context_tags(&raw mut (*this).v8_heap_explorer)
         );
-        let _temporary_native_context_tags = rt::guard(temporary_native_context_tags);
-        let _null_context_scope = rt::scoped(NullContextForSnapshotScope::new(Heap::isolate((*this).heap_)));
-        V8HeapExplorer::MakeNativeContextTagMap(&raw mut (*this).v8_heap_explorer_, temporary_native_context_tags);
-        HeapSnapshot::AddSyntheticRootEntries((*this).snapshot_);
-        V8HeapExplorer::PopulateLineEnds(&raw mut (*this).v8_heap_explorer_);
-        V8HeapExplorer::RecordScriptSources(&raw mut (*this).v8_heap_explorer_);
-        if !Self::FillReferences(this) {
+        let _null_context_scope = rt::scoped(NullContextForSnapshotScope::new(Heap::isolate((*this).heap)));
+        V8HeapExplorer::make_native_context_tag_map(&raw mut (*this).v8_heap_explorer, temporary_native_context_tags);
+        HeapSnapshot::add_synthetic_root_entries((*this).snapshot);
+        V8HeapExplorer::populate_line_ends(&raw mut (*this).v8_heap_explorer);
+        V8HeapExplorer::record_script_sources(&raw mut (*this).v8_heap_explorer);
+        if !Self::fill_references(this) {
             return false;
         }
-        HeapSnapshot::FillChildren((*this).snapshot_);
-        HeapSnapshot::RememberLastJSObjectId((*this).snapshot_);
+        HeapSnapshot::fill_children((*this).snapshot);
+        HeapSnapshot::remember_last_js_object_id((*this).snapshot);
         true
     }
 
-    pub unsafe fn ProgressStep(this: *mut Self) {
-        // Only increment the progress_counter_ until
+    pub unsafe fn progress_step(this: *mut Self) {
+        // Only increment the progress_counter until
         // equal to progress_total -1 == progress_counter.
-        // This ensures that intermediate ProgressReport calls will never signal
-        // that the work is finished (i.e. progress_counter_ == progress_total_).
-        // Only the forced ProgressReport() at the end of GenerateSnapshot() should,
-        // after setting progress_counter_ = progress_total_, signal that the
+        // This ensures that intermediate progress_report calls will never signal
+        // that the work is finished (i.e. progress_counter == progress_total).
+        // Only the forced progress_report() at the end of generate_snapshot() should,
+        // after setting progress_counter = progress_total, signal that the
         // work is finished because signalling finished twice
         // breaks the DevTools frontend.
-        if !(*this).control_.is_null() && (*this).progress_total_ > (*this).progress_counter_.wrapping_add(1) {
-            (*this).progress_counter_ = (*this).progress_counter_.wrapping_add(1);
+        if !(*this).control.is_null() && (*this).progress_total > (*this).progress_counter.wrapping_add(1) {
+            (*this).progress_counter = (*this).progress_counter.wrapping_add(1);
         }
     }
 
-    pub unsafe fn ProgressReport(this: *mut Self, force: bool) -> bool {
-        let kProgressReportGranularity: i32 = 10000;
-        if !(*this).control_.is_null() && (force || (*this).progress_counter_ % kProgressReportGranularity as u32 == 0)
-        {
-            return ((**((*this).control_ as *const *const ActivityControl_vtable)).ReportProgressValue)(
-                (*this).control_,
-                (*this).progress_counter_,
-                (*this).progress_total_,
-            ) == ActivityControl::kContinue;
+    pub unsafe fn progress_report(this: *mut Self, force: bool) -> bool {
+        let progress_report_granularity: i32 = 10000;
+        if !(*this).control.is_null() && (force || (*this).progress_counter % progress_report_granularity as u32 == 0) {
+            return matches!(
+                ControlOption::control_option(((**((*this).control as *const *const ActivityControlVtable))
+                    .report_progress_value)(
+                    (*this).control, (*this).progress_counter, (*this).progress_total
+                )),
+                ControlOption::Continue
+            );
         }
         true
     }
 
-    pub unsafe fn InitProgressCounter(this: *mut Self) {
-        if (*this).control_.is_null() {
+    pub unsafe fn init_progress_counter(this: *mut Self) {
+        if (*this).control.is_null() {
             return;
         }
-        (*this).progress_total_ = V8HeapExplorer::EstimateObjectsCount(&raw mut (*this).v8_heap_explorer_);
-        (*this).progress_counter_ = 0;
+        (*this).progress_total = V8HeapExplorer::estimate_objects_count(&raw mut (*this).v8_heap_explorer);
+        (*this).progress_counter = 0;
     }
 
-    pub unsafe fn FillReferences(this: *mut Self) -> bool {
-        V8HeapExplorer::IterateAndExtractReferences(&raw mut (*this).v8_heap_explorer_, this)
-            && NativeObjectsExplorer::IterateAndExtractReferences(&raw mut (*this).dom_explorer_, this)
+    pub unsafe fn fill_references(this: *mut Self) -> bool {
+        V8HeapExplorer::iterate_and_extract_references(&raw mut (*this).v8_heap_explorer, this)
+            && NativeObjectsExplorer::iterate_and_extract_references(&raw mut (*this).dom_explorer, this)
     }
 }
 
 impl HeapSnapshotJSONSerializer {
-    pub unsafe fn StringHash(string: *const rt::c_void) -> u32 {
+    pub unsafe fn string_hash(string: *const rt::c_void) -> u32 {
         let s = string as *const i8;
         let len = rt::strlen(s) as i32;
-        StringHasher::HashSequentialString_i8(
+        StringHasher::hash_sequential_string_i8(
             s,
             len as u32,
-            HashSeed::Default_(),
-            std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
+            HashSeed::default(),
+            std::ptr::null_mut::<optional<bool>>(),
         )
     }
 
-    pub unsafe fn to_node_index_HeapEntry_ptr(this: *mut Self, e: *const HeapEntry) -> i32 {
-        Self::to_node_index(this, HeapEntry::index(e))
+    pub unsafe fn to_node_index(this: *mut Self, e: *const HeapEntry) -> i32 {
+        Self::to_node_index_i32(this, HeapEntry::index(e))
     }
 
-    pub unsafe fn to_node_index(this: *mut Self, entry_index: i32) -> i32 {
-        entry_index.wrapping_mul(if (*this).trace_function_count_ != 0 {
-            *HeapSnapshotJSONSerializer_kNodeFieldsCountWithTraceNodeId.p()
+    pub unsafe fn to_node_index_i32(this: *mut Self, entry_index: i32) -> i32 {
+        entry_index.wrapping_mul(if (*this).trace_function_count != 0 {
+            *NODE_FIELDS_COUNT_WITH_TRACE_NODE_ID.p()
         } else {
-            *HeapSnapshotJSONSerializer_kNodeFieldsCountWithoutTraceNodeId.p()
+            *NODE_FIELDS_COUNT_WITHOUT_TRACE_NODE_ID.p()
         })
     }
 }
 
 /// type, name, id, self_size, edge_count, trace_node_id, detachedness.
-pub static HeapSnapshotJSONSerializer_kNodeFieldsCountWithTraceNodeId: rt::Const<i32> = rt::Const::new(7);
+pub static NODE_FIELDS_COUNT_WITH_TRACE_NODE_ID: rt::Const<i32> = rt::Const::new(7);
 
-pub static HeapSnapshotJSONSerializer_kNodeFieldsCountWithoutTraceNodeId: rt::Const<i32> = rt::Const::new(6);
+pub static NODE_FIELDS_COUNT_WITHOUT_TRACE_NODE_ID: rt::Const<i32> = rt::Const::new(6);
 
 impl HeapSnapshotJSONSerializer {
-    pub unsafe fn Serialize(this: *mut Self, stream: *mut OutputStream) {
+    pub unsafe fn serialize(this: *mut Self, stream: *mut OutputStream) {
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        (*this).writer_ = rt::new_at(
+        ElapsedTimer::start(&raw mut timer);
+        (*this).writer = rt::new_at(
             rt::operator_new(size_of::<OutputStreamWriter>()) as *mut OutputStreamWriter,
             OutputStreamWriter::new(stream),
         );
-        (*this).trace_function_count_ = 0;
-        let tracker = HeapProfiler::allocation_tracker(HeapSnapshot::profiler((*this).snapshot_));
+        (*this).trace_function_count = 0;
+        let tracker = HeapProfiler::allocation_tracker(HeapSnapshot::profiler((*this).snapshot));
         if !tracker.is_null() {
-            (*this).trace_function_count_ =
-                vector_FunctionInfo_ptr::size(AllocationTracker::function_info_list(tracker)) as u32;
+            (*this).trace_function_count =
+                VectorFunctionInfo::size(AllocationTracker::function_info_list(tracker)) as u32;
         }
-        Self::SerializeImpl(this);
-        if !(*this).writer_.is_null() {
-            OutputStreamWriter::dtor((*this).writer_);
-            rt::operator_delete((*this).writer_ as *mut rt::c_void);
+        Self::serialize_impl(this);
+        if !(*this).writer.is_null() {
+            OutputStreamWriter::destroy((*this).writer);
+            rt::operator_delete((*this).writer as *mut rt::c_void);
         }
-        (*this).writer_ = std::ptr::null_mut::<OutputStreamWriter>();
-        if (*v8_flags.p()).profile_heap_snapshot.to_bool() {
-            OS::PrintError(
+        (*this).writer = std::ptr::null_mut::<OutputStreamWriter>();
+        if (*V8_FLAGS.p()).profile_heap_snapshot.to_bool() {
+            OS::print_error(
                 c"[Serialization of heap snapshot took %0.3f ms]\n".as_ptr(),
-                rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+                rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
             );
         }
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
     }
 
-    pub unsafe fn SerializeImpl(this: *mut Self) {
-        OutputStreamWriter::AddCharacter((*this).writer_, b'{' as i8);
-        OutputStreamWriter::AddString((*this).writer_, c"\"snapshot\":{".as_ptr());
-        Self::SerializeSnapshot(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+    pub unsafe fn serialize_impl(this: *mut Self) {
+        OutputStreamWriter::add_character((*this).writer, b'{' as i8);
+        OutputStreamWriter::add_string((*this).writer, c"\"snapshot\":{".as_ptr());
+        Self::serialize_snapshot(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddString((*this).writer_, c"},\n".as_ptr());
-        OutputStreamWriter::AddString((*this).writer_, c"\"nodes\":[".as_ptr());
-        Self::SerializeNodes(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+        OutputStreamWriter::add_string((*this).writer, c"},\n".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"nodes\":[".as_ptr());
+        Self::serialize_nodes(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddString((*this).writer_, c"],\n".as_ptr());
-        OutputStreamWriter::AddString((*this).writer_, c"\"edges\":[".as_ptr());
-        Self::SerializeEdges(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+        OutputStreamWriter::add_string((*this).writer, c"],\n".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"edges\":[".as_ptr());
+        Self::serialize_edges(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddString((*this).writer_, c"],\n".as_ptr());
-        OutputStreamWriter::AddString((*this).writer_, c"\"trace_function_infos\":[".as_ptr());
-        Self::SerializeTraceNodeInfos(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+        OutputStreamWriter::add_string((*this).writer, c"],\n".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"trace_function_infos\":[".as_ptr());
+        Self::serialize_trace_node_infos(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddString((*this).writer_, c"],\n".as_ptr());
-        OutputStreamWriter::AddString((*this).writer_, c"\"trace_tree\":[".as_ptr());
-        Self::SerializeTraceTree(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+        OutputStreamWriter::add_string((*this).writer, c"],\n".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"trace_tree\":[".as_ptr());
+        Self::serialize_trace_tree(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddString((*this).writer_, c"],\n".as_ptr());
-        OutputStreamWriter::AddString((*this).writer_, c"\"samples\":[".as_ptr());
-        Self::SerializeSamples(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+        OutputStreamWriter::add_string((*this).writer, c"],\n".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"samples\":[".as_ptr());
+        Self::serialize_samples(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddString((*this).writer_, c"],\n".as_ptr());
-        OutputStreamWriter::AddString((*this).writer_, c"\"locations\":[".as_ptr());
-        Self::SerializeLocations(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+        OutputStreamWriter::add_string((*this).writer, c"],\n".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"locations\":[".as_ptr());
+        Self::serialize_locations(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddString((*this).writer_, c"],\n".as_ptr());
-        OutputStreamWriter::AddString((*this).writer_, c"\"scopes\":[".as_ptr());
-        Self::SerializeScopes(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+        OutputStreamWriter::add_string((*this).writer, c"],\n".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"scopes\":[".as_ptr());
+        Self::serialize_scopes(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddString((*this).writer_, c"],\n".as_ptr());
-        OutputStreamWriter::AddString((*this).writer_, c"\"scope_context_vars\":[".as_ptr());
-        Self::SerializeScopeContextVars(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+        OutputStreamWriter::add_string((*this).writer, c"],\n".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"scope_context_vars\":[".as_ptr());
+        Self::serialize_scope_context_vars(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddString((*this).writer_, c"],\n".as_ptr());
-        OutputStreamWriter::AddString((*this).writer_, c"\"scope_uses\":[".as_ptr());
-        Self::SerializeScopeUses(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+        OutputStreamWriter::add_string((*this).writer, c"],\n".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"scope_uses\":[".as_ptr());
+        Self::serialize_scope_uses(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddString((*this).writer_, c"],\n".as_ptr());
-        OutputStreamWriter::AddString((*this).writer_, c"\"strings\":[".as_ptr());
-        Self::SerializeStrings(this);
-        if OutputStreamWriter::aborted((*this).writer_) {
+        OutputStreamWriter::add_string((*this).writer, c"],\n".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"strings\":[".as_ptr());
+        Self::serialize_strings(this);
+        if OutputStreamWriter::aborted((*this).writer) {
             return;
         }
-        OutputStreamWriter::AddCharacter((*this).writer_, b']' as i8);
-        OutputStreamWriter::AddCharacter((*this).writer_, b'}' as i8);
-        OutputStreamWriter::Finalize((*this).writer_);
+        OutputStreamWriter::add_character((*this).writer, b']' as i8);
+        OutputStreamWriter::add_character((*this).writer, b'}' as i8);
+        OutputStreamWriter::finalize((*this).writer);
     }
 
-    pub unsafe fn GetStringId(this: *mut Self, s: *const i8) -> i32 {
-        let cache_entry = TemplateHashMapImpl_void_ptr_97a1::base_LookupOrInsert_void_ptr_ref_u32_bde03(
-            &raw mut (*this).strings_.base,
+    pub unsafe fn get_string_id(this: *mut Self, s: *const i8) -> i32 {
+        let cache_entry = TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::lookup_or_insert(
+            &raw mut (*this).strings.base,
             &(s as *mut rt::c_void),
-            Self::StringHash(s as *const rt::c_void),
+            Self::string_hash(s as *const rt::c_void),
         );
         if (*cache_entry).value.is_null() {
-            let v_1 = (*this).next_string_id_;
-            (*this).next_string_id_ = v_1.wrapping_add(1);
-            (*cache_entry).value = v_1 as usize as *mut rt::c_void;
+            let v = (*this).next_string_id;
+            (*this).next_string_id = v.wrapping_add(1);
+            (*cache_entry).value = v as usize as *mut rt::c_void;
         }
         (*cache_entry).value as usize as i32
     }
 
-    pub unsafe fn SerializeEdge(this: *mut Self, edge: *mut HeapGraphEdge, first_edge: bool) {
-        let edge_name_or_index: i32 = if HeapGraphEdge::type_(edge) == HeapGraphEdge::kElement
-            || HeapGraphEdge::type_(edge) == HeapGraphEdge::kHidden
+    pub unsafe fn serialize_edge(this: *mut Self, edge: *mut HeapGraphEdge, first_edge: bool) {
+        let edge_name_or_index: i32 = if matches!(HeapGraphEdge::type_(edge), HeapGraphEdgeType::Element)
+            || matches!(HeapGraphEdge::type_(edge), HeapGraphEdgeType::Hidden)
         {
             HeapGraphEdge::index(edge)
         } else {
-            Self::GetStringId(this, HeapGraphEdge::name(edge))
+            Self::get_string_id(this, HeapGraphEdge::name(edge))
         };
         if !first_edge {
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
         }
-        OutputStreamWriter::AddNumber_i32((*this).writer_, HeapGraphEdge::type_(edge) as i32);
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_i32((*this).writer_, edge_name_or_index);
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_i32(
-            (*this).writer_,
-            Self::to_node_index_HeapEntry_ptr(this, HeapGraphEdge::to(edge)),
-        );
+        OutputStreamWriter::add_number::<i32>((*this).writer, HeapGraphEdge::type_(edge) as i32);
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<i32>((*this).writer, edge_name_or_index);
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<i32>((*this).writer, Self::to_node_index(this, HeapGraphEdge::to(edge)));
     }
 
-    pub unsafe fn SerializeEdges(this: *mut Self) {
-        let edges = HeapSnapshot::children((*this).snapshot_) as *const vector_HeapGraphEdge_ptr;
+    pub unsafe fn serialize_edges(this: *mut Self) {
+        let edges = HeapSnapshot::children((*this).snapshot) as *const VectorHeapGraphEdge_2;
         let mut i: usize = 0;
-        while i < vector_HeapGraphEdge_ptr::size(edges) {
-            Self::SerializeEdge(this, *vector_HeapGraphEdge_ptr::op_index_const(edges, i), i == 0);
-            if OutputStreamWriter::aborted((*this).writer_) {
+        while i < VectorHeapGraphEdge_2::size(edges) {
+            Self::serialize_edge(this, *VectorHeapGraphEdge_2::index_const(edges, i), i == 0);
+            if OutputStreamWriter::aborted((*this).writer) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn SerializeNode(this: *mut Self, entry: *const HeapEntry) {
-        if Self::to_node_index_HeapEntry_ptr(this, entry) != 0 {
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
+    pub unsafe fn serialize_node(this: *mut Self, entry: *const HeapEntry) {
+        if Self::to_node_index(this, entry) != 0 {
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
         }
-        OutputStreamWriter::AddNumber_i32((*this).writer_, HeapEntry::type_(entry) as i32);
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_i32((*this).writer_, Self::GetStringId(this, HeapEntry::name(entry)));
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_u32((*this).writer_, HeapEntry::id(entry));
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_usize((*this).writer_, HeapEntry::self_size(entry));
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_i32((*this).writer_, HeapEntry::children_count(entry));
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        if (*this).trace_function_count_ != 0 {
-            OutputStreamWriter::AddNumber_u32((*this).writer_, HeapEntry::trace_node_id(entry));
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
+        OutputStreamWriter::add_number::<i32>((*this).writer, HeapEntry::type_(entry) as i32);
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<i32>((*this).writer, Self::get_string_id(this, HeapEntry::name(entry)));
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<u32>((*this).writer, HeapEntry::id(entry));
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<usize>((*this).writer, HeapEntry::self_size(entry));
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<i32>((*this).writer, HeapEntry::children_count(entry));
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        if (*this).trace_function_count != 0 {
+            OutputStreamWriter::add_number::<u32>((*this).writer, HeapEntry::trace_node_id(entry));
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
         } else {
-            let _cmp = base_CmpEQImpl_i32_T_443_64a3b(0, HeapEntry::trace_node_id(entry));
-            rt::check!(_cmp, V8_Fatal, c"0 == entry->trace_node_id()");
+            let _cmp = cmp_eq_impl_i32_2(0, HeapEntry::trace_node_id(entry));
+            rt::check!(_cmp, v8_fatal, c"0 == entry->trace_node_id()");
         }
-        OutputStreamWriter::AddNumber_u8((*this).writer_, HeapEntry::detachedness(entry));
+        OutputStreamWriter::add_number::<u8>((*this).writer, HeapEntry::detachedness(entry));
     }
 
-    pub unsafe fn SerializeNodes(this: *mut Self) {
-        let entries = HeapSnapshot::entries((*this).snapshot_) as *const __Cr_deque_04573<HeapEntry>;
-        let mut begin_1 = __Cr_deque_04573::<HeapEntry>::begin_const::<12>(entries);
-        let end_1 = __Cr_deque_04573::<HeapEntry>::end_const::<12>(entries);
-        while !__Cr_op_eq_T_T_74c59::<HeapEntry>(begin_1, end_1) {
-            let entry = begin_1.op_deref();
-            Self::SerializeNode(this, entry);
-            if OutputStreamWriter::aborted((*this).writer_) {
+    pub unsafe fn serialize_nodes(this: *mut Self) {
+        let entries = HeapSnapshot::entries((*this).snapshot) as *const deque<HeapEntry>;
+        let mut begin = deque::<HeapEntry>::begin_const::<12>(entries);
+        let end = deque::<HeapEntry>::end_const::<12>(entries);
+        while !eq_2::<HeapEntry>(begin, end) {
+            let entry = begin.deref();
+            Self::serialize_node(this, entry);
+            if OutputStreamWriter::aborted((*this).writer) {
                 return;
             }
-            __deque_iterator_HeapEntry_feb1::__Cr_op_inc_7c36d::<12>(&raw mut begin_1);
+            DequeIteratorHeapEntry::inc_2::<12>(&raw mut begin);
         }
     }
 
-    pub unsafe fn SerializeSnapshot(this: *mut Self) {
-        OutputStreamWriter::AddString((*this).writer_, c"\"meta\":".as_ptr());
+    pub unsafe fn serialize_snapshot(this: *mut Self) {
+        OutputStreamWriter::add_string((*this).writer, c"\"meta\":".as_ptr());
         // The object describing node serialization layout.
         // We use a set of macros to improve readability.
 
         // clang-format off
 
-        OutputStreamWriter::AddString(
-            (*this).writer_,
+        OutputStreamWriter::add_string(
+            (*this).writer,
             c"{\"node_fields\":[\"type\",\"name\",\"id\",\"self_size\",\"edge_count\",".as_ptr(),
         );
-        if (*this).trace_function_count_ != 0 {
-            OutputStreamWriter::AddString((*this).writer_, c"\"trace_node_id\",".as_ptr());
+        if (*this).trace_function_count != 0 {
+            OutputStreamWriter::add_string((*this).writer, c"\"trace_node_id\",".as_ptr());
         }
-        OutputStreamWriter::AddString((*this).writer_, c"\"detachedness\"],\"node_types\":[[\"hidden\",\"array\",\"string\",\"object\",\"code\",\"closure\",\"regexp\",\"number\",\"native\",\"synthetic\",\"concatenated string\",\"sliced string\",\"symbol\",\"bigint\",\"object shape\"],\"string\",".as_ptr());
-        if (*this).trace_function_count_ != 0 {
-            OutputStreamWriter::AddString((*this).writer_, c"\"number\",".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"detachedness\"],\"node_types\":[[\"hidden\",\"array\",\"string\",\"object\",\"code\",\"closure\",\"regexp\",\"number\",\"native\",\"synthetic\",\"concatenated string\",\"sliced string\",\"symbol\",\"bigint\",\"object shape\"],\"string\",".as_ptr());
+        if (*this).trace_function_count != 0 {
+            OutputStreamWriter::add_string((*this).writer, c"\"number\",".as_ptr());
         }
-        OutputStreamWriter::AddString((*this).writer_, c"\"number\",\"number\",\"number\",\"number\"],\"edge_fields\":[\"type\",\"name_or_index\",\"to_node\"],\"edge_types\":[[\"context\",\"element\",\"property\",\"internal\",\"hidden\",\"shortcut\",\"weak\"],\"string_or_number\",\"node\"],\"trace_function_info_fields\":[\"function_id\",\"name\",\"script_name\",\"script_id\",\"line\",\"column\"],\"trace_node_fields\":[\"id\",\"function_info_index\",\"count\",\"size\",\"children\"],\"sample_fields\":[\"timestamp_us\",\"last_assigned_id\"],\"location_fields\":[\"object_index\",\"script_id\",\"script_object_index\",\"line\",\"column\"],\"scope_fields\":[\"script_node_index\",\"scope_id\",\"depth\",\"scope_context_vars_count\",\"scope_uses_count\"],\"scope_context_var_fields\":[\"name\"],\"scope_use_fields\":[\"declaring_scope_id\",\"slot_index\"]}".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"number\",\"number\",\"number\",\"number\"],\"edge_fields\":[\"type\",\"name_or_index\",\"to_node\"],\"edge_types\":[[\"context\",\"element\",\"property\",\"internal\",\"hidden\",\"shortcut\",\"weak\"],\"string_or_number\",\"node\"],\"trace_function_info_fields\":[\"function_id\",\"name\",\"script_name\",\"script_id\",\"line\",\"column\"],\"trace_node_fields\":[\"id\",\"function_info_index\",\"count\",\"size\",\"children\"],\"sample_fields\":[\"timestamp_us\",\"last_assigned_id\"],\"location_fields\":[\"object_index\",\"script_id\",\"script_object_index\",\"line\",\"column\"],\"scope_fields\":[\"script_node_index\",\"scope_id\",\"depth\",\"scope_context_vars_count\",\"scope_uses_count\"],\"scope_context_var_fields\":[\"name\"],\"scope_use_fields\":[\"declaring_scope_id\",\"slot_index\"]}".as_ptr());
         // clang-format on
 
-        OutputStreamWriter::AddString((*this).writer_, c",\"node_count\":".as_ptr());
-        OutputStreamWriter::AddNumber_usize(
-            (*this).writer_,
-            __Cr_deque_04573::<HeapEntry>::size(HeapSnapshot::entries((*this).snapshot_)),
+        OutputStreamWriter::add_string((*this).writer, c",\"node_count\":".as_ptr());
+        OutputStreamWriter::add_number::<usize>(
+            (*this).writer,
+            deque::<HeapEntry>::size(HeapSnapshot::entries((*this).snapshot)),
         );
-        OutputStreamWriter::AddString((*this).writer_, c",\"edge_count\":".as_ptr());
-        OutputStreamWriter::AddNumber_usize(
-            (*this).writer_,
-            __Cr_deque_04573::<HeapGraphEdge>::size(HeapSnapshot::edges((*this).snapshot_)),
+        OutputStreamWriter::add_string((*this).writer, c",\"edge_count\":".as_ptr());
+        OutputStreamWriter::add_number::<usize>(
+            (*this).writer,
+            deque::<HeapGraphEdge>::size(HeapSnapshot::edges((*this).snapshot)),
         );
-        OutputStreamWriter::AddString((*this).writer_, c",\"trace_function_count\":".as_ptr());
-        OutputStreamWriter::AddNumber_u32((*this).writer_, (*this).trace_function_count_);
-        OutputStreamWriter::AddString((*this).writer_, c",\"extra_native_bytes\":".as_ptr());
-        OutputStreamWriter::AddNumber_usize((*this).writer_, HeapSnapshot::extra_native_bytes((*this).snapshot_));
+        OutputStreamWriter::add_string((*this).writer, c",\"trace_function_count\":".as_ptr());
+        OutputStreamWriter::add_number::<u32>((*this).writer, (*this).trace_function_count);
+        OutputStreamWriter::add_string((*this).writer, c",\"extra_native_bytes\":".as_ptr());
+        OutputStreamWriter::add_number::<usize>((*this).writer, HeapSnapshot::extra_native_bytes((*this).snapshot));
     }
 
-    pub unsafe fn SerializeTraceTree(this: *mut Self) {
-        let tracker = HeapProfiler::allocation_tracker(HeapSnapshot::profiler((*this).snapshot_));
+    pub unsafe fn serialize_trace_tree(this: *mut Self) {
+        let tracker = HeapProfiler::allocation_tracker(HeapSnapshot::profiler((*this).snapshot));
         if tracker.is_null() {
             return;
         }
         let traces = AllocationTracker::trace_tree(tracker);
-        Self::SerializeTraceNode(this, AllocationTraceTree::root(traces));
+        Self::serialize_trace_node(this, AllocationTraceTree::root(traces));
     }
 
-    pub unsafe fn SerializeTraceNode(this: *mut Self, node: *mut AllocationTraceNode) {
-        OutputStreamWriter::AddNumber_u32((*this).writer_, AllocationTraceNode::id(node));
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_u32((*this).writer_, AllocationTraceNode::function_info_index(node));
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_u32((*this).writer_, AllocationTraceNode::allocation_count(node));
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_u32((*this).writer_, AllocationTraceNode::allocation_size(node));
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddCharacter((*this).writer_, b'[' as i8);
+    pub unsafe fn serialize_trace_node(this: *mut Self, node: *mut AllocationTraceNode) {
+        OutputStreamWriter::add_number::<u32>((*this).writer, AllocationTraceNode::id(node));
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<u32>((*this).writer, AllocationTraceNode::function_info_index(node));
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<u32>((*this).writer, AllocationTraceNode::allocation_count(node));
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<u32>((*this).writer, AllocationTraceNode::allocation_size(node));
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_character((*this).writer, b'[' as i8);
         let mut i: i32 = 0;
-        let range_1 = AllocationTraceNode::children(node);
+        let range = AllocationTraceNode::children(node);
         for child in rt::values(
-            vector_AllocationTraceNode_ptr::begin_const(range_1).__i_,
-            vector_AllocationTraceNode_ptr::end_const(range_1).__i_,
+            VectorAllocationTraceNode::begin_const(range).__i,
+            VectorAllocationTraceNode::end_const(range).__i,
         ) {
-            let is_1 = i > 0;
+            let is = i > 0;
             i = i.wrapping_add(1);
-            if is_1 {
-                OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
+            if is {
+                OutputStreamWriter::add_character((*this).writer, b',' as i8);
             }
-            Self::SerializeTraceNode(this, child);
+            Self::serialize_trace_node(this, child);
         }
-        OutputStreamWriter::AddCharacter((*this).writer_, b']' as i8);
+        OutputStreamWriter::add_character((*this).writer, b']' as i8);
     }
 
-    pub unsafe fn SerializeTraceNodeInfos(this: *mut Self) {
-        let tracker = HeapProfiler::allocation_tracker(HeapSnapshot::profiler((*this).snapshot_));
+    pub unsafe fn serialize_trace_node_infos(this: *mut Self) {
+        let tracker = HeapProfiler::allocation_tracker(HeapSnapshot::profiler((*this).snapshot));
         if tracker.is_null() {
             return;
         }
         let mut i: i32 = 0;
-        let range_1 = AllocationTracker::function_info_list(tracker);
-        for info in rt::values(
-            vector_FunctionInfo_ptr::begin_const(range_1).__i_,
-            vector_FunctionInfo_ptr::end_const(range_1).__i_,
-        ) {
-            let is_1 = i > 0;
+        let range = AllocationTracker::function_info_list(tracker);
+        for info in rt::values(VectorFunctionInfo::begin_const(range).__i, VectorFunctionInfo::end_const(range).__i) {
+            let is = i > 0;
             i = i.wrapping_add(1);
-            if is_1 {
-                OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
+            if is {
+                OutputStreamWriter::add_character((*this).writer, b',' as i8);
             }
-            OutputStreamWriter::AddNumber_u32((*this).writer_, (*info).function_id);
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_i32((*this).writer_, Self::GetStringId(this, (*info).name));
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_i32((*this).writer_, Self::GetStringId(this, (*info).script_name));
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_i32((*this).writer_, (*info).script_id);
+            OutputStreamWriter::add_number::<u32>((*this).writer, (*info).function_id);
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<i32>((*this).writer, Self::get_string_id(this, (*info).name));
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<i32>((*this).writer, Self::get_string_id(this, (*info).script_name));
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<i32>((*this).writer, (*info).script_id);
             // 0-based positions are converted to 1-based during serialization.
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_i32((*this).writer_, (*info).line.wrapping_add(1));
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_i32((*this).writer_, (*info).column.wrapping_add(1));
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<i32>((*this).writer, (*info).line.wrapping_add(1));
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<i32>((*this).writer, (*info).column.wrapping_add(1));
         }
     }
 
-    pub unsafe fn SerializeSamples(this: *mut Self) {
-        let samples = HeapObjectsMap::samples(HeapProfiler::heap_object_map(HeapSnapshot::profiler((*this).snapshot_)));
-        if vector_TimeInterval::empty(samples) {
+    pub unsafe fn serialize_samples(this: *mut Self) {
+        let samples = HeapObjectsMap::samples(HeapProfiler::heap_object_map(HeapSnapshot::profiler((*this).snapshot)));
+        if VectorTimeInterval::empty(samples) {
             return;
         }
-        let start_time = (*vector_TimeInterval::op_index_const(samples, 0)).timestamp;
+        let start_time = (*VectorTimeInterval::index_const(samples, 0)).timestamp;
         let mut i: i32 = 0;
-        for sample in
-            rt::each(vector_TimeInterval::begin_const(samples).__i_, vector_TimeInterval::end_const(samples).__i_)
+        for sample in rt::each(VectorTimeInterval::begin_const(samples).__i, VectorTimeInterval::end_const(samples).__i)
         {
-            let is_1 = i > 0;
+            let is = i > 0;
             i = i.wrapping_add(1);
-            if is_1 {
-                OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
+            if is {
+                OutputStreamWriter::add_character((*this).writer, b',' as i8);
             }
-            let time_delta = (*sample).timestamp.base.op_sub_TimeTicks(start_time);
-            OutputStreamWriter::AddNumber_isize((*this).writer_, TimeDelta::InMicroseconds(&raw const time_delta));
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_u32((*this).writer_, HeapObjectsMap_TimeInterval::last_assigned_id(sample));
+            let time_delta = (*sample).timestamp.base.sub(start_time);
+            OutputStreamWriter::add_number::<isize>((*this).writer, TimeDelta::in_microseconds(&raw const time_delta));
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<u32>((*this).writer, TimeInterval::last_assigned_id(sample));
         }
     }
 
-    pub unsafe fn SerializeStrings(this: *mut Self) {
+    pub unsafe fn serialize_strings(this: *mut Self) {
         let mut sorted_strings = rt::room!(UniqueArray<*const u8>);
-        <UniqueArray<*const u8>>::base_NewForOverwrite_usize_e4919(
+        <UniqueArray<*const u8>>::new_for_overwrite(
             &raw mut sorted_strings,
-            TemplateHashMapImpl_void_ptr_97a1::base_occupancy_const_bf17b(&raw const (*this).strings_.base)
-                .wrapping_add(1) as usize,
+            TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::occupancy(
+                &raw const (*this).strings.base,
+            )
+            .wrapping_add(1) as usize,
         );
         let _sorted_strings = rt::guard(&raw mut sorted_strings);
-        let mut entry = TemplateHashMapImpl_void_ptr_97a1::base_Start_const_fff4b(&raw const (*this).strings_.base);
+        let mut entry = TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::start(
+            &raw const (*this).strings.base,
+        );
         while !entry.is_null() {
             let index = (*entry).value as usize as i32;
-            *<UniqueArray<*const u8>>::base_op_index_usize_const_9276d(&raw const sorted_strings, index as usize) =
-                (*entry).key as *const u8;
-            entry = TemplateHashMapImpl_void_ptr_97a1::base_Next_TemplateHashMapEntry_void_ptr_void_ptr_ptr_cons_c9a6b(
-                &raw const (*this).strings_.base,
+            *<UniqueArray<*const u8>>::index(&raw const sorted_strings, index as usize) = (*entry).key as *const u8;
+            entry = TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::next(
+                &raw const (*this).strings.base,
                 entry,
             );
         }
-        OutputStreamWriter::AddString((*this).writer_, c"\"<dummy>\"".as_ptr());
+        OutputStreamWriter::add_string((*this).writer, c"\"<dummy>\"".as_ptr());
         let mut i: usize = 1;
         while i < <UniqueArray<*const u8>>::size(&raw const sorted_strings) {
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddJsonEscapedString(
-                (*this).writer_,
-                *<UniqueArray<*const u8>>::base_op_index_usize_const_9276d(&raw const sorted_strings, i),
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_json_escaped_string(
+                (*this).writer,
+                *<UniqueArray<*const u8>>::index(&raw const sorted_strings, i),
             );
-            if OutputStreamWriter::aborted((*this).writer_) {
+            if OutputStreamWriter::aborted((*this).writer) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn SerializeLocation(this: *mut Self, location: *const EntrySourceLocation) {
-        OutputStreamWriter::AddNumber_i32((*this).writer_, Self::to_node_index(this, (*location).entry_index));
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_i32((*this).writer_, (*location).script_id);
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_i32((*this).writer_, Self::to_node_index(this, (*location).script_entry_index));
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_i32((*this).writer_, (*location).line);
-        OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-        OutputStreamWriter::AddNumber_i32((*this).writer_, (*location).col);
+    pub unsafe fn serialize_location(this: *mut Self, location: *const EntrySourceLocation) {
+        OutputStreamWriter::add_number::<i32>((*this).writer, Self::to_node_index_i32(this, (*location).entry_index));
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<i32>((*this).writer, (*location).script_id);
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<i32>(
+            (*this).writer,
+            Self::to_node_index_i32(this, (*location).script_entry_index),
+        );
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<i32>((*this).writer, (*location).line);
+        OutputStreamWriter::add_character((*this).writer, b',' as i8);
+        OutputStreamWriter::add_number::<i32>((*this).writer, (*location).col);
     }
 
-    pub unsafe fn SerializeLocations(this: *mut Self) {
-        let locations = HeapSnapshot::locations((*this).snapshot_);
+    pub unsafe fn serialize_locations(this: *mut Self) {
+        let locations = HeapSnapshot::locations((*this).snapshot);
         let mut i: usize = 0;
-        while i < vector_EntrySourceLocation::size(locations) {
+        while i < VectorEntrySourceLocation::size(locations) {
             if i > 0 {
-                OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
+                OutputStreamWriter::add_character((*this).writer, b',' as i8);
             }
-            Self::SerializeLocation(this, vector_EntrySourceLocation::op_index_const(locations, i));
-            if OutputStreamWriter::aborted((*this).writer_) {
+            Self::serialize_location(this, VectorEntrySourceLocation::index_const(locations, i));
+            if OutputStreamWriter::aborted((*this).writer) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn SerializeScopes(this: *mut Self) {
+    pub unsafe fn serialize_scopes(this: *mut Self) {
         let mut i: usize = 0;
-        while i < vector_SourceScopeInfo::size(HeapSnapshot::source_scopes((*this).snapshot_)) {
+        while i < VectorSourceScopeInfo::size(HeapSnapshot::source_scopes((*this).snapshot)) {
             if i > 0 {
-                OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
+                OutputStreamWriter::add_character((*this).writer, b',' as i8);
             }
-            let scope = vector_SourceScopeInfo::op_index_const(HeapSnapshot::source_scopes((*this).snapshot_), i);
-            OutputStreamWriter::AddNumber_i32(
-                (*this).writer_,
-                Self::to_node_index_HeapEntry_ptr(this, (*scope).script_entry),
-            );
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_i32((*this).writer_, (*scope).scope_id);
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_i32((*this).writer_, (*scope).depth);
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_u32((*this).writer_, (*scope).scope_context_vars_count);
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_u32((*this).writer_, (*scope).scope_uses_count);
-            if OutputStreamWriter::aborted((*this).writer_) {
+            let scope = VectorSourceScopeInfo::index_const(HeapSnapshot::source_scopes((*this).snapshot), i);
+            OutputStreamWriter::add_number::<i32>((*this).writer, Self::to_node_index(this, (*scope).script_entry));
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<i32>((*this).writer, (*scope).scope_id);
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<i32>((*this).writer, (*scope).depth);
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<u32>((*this).writer, (*scope).scope_context_vars_count);
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<u32>((*this).writer, (*scope).scope_uses_count);
+            if OutputStreamWriter::aborted((*this).writer) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn SerializeScopeContextVars(this: *mut Self) {
+    pub unsafe fn serialize_scope_context_vars(this: *mut Self) {
         let mut i: usize = 0;
-        while i < vector_const_i8_ptr::size(HeapSnapshot::source_scope_context_vars((*this).snapshot_)) {
+        while i < VectorStrAllocator::size(HeapSnapshot::source_scope_context_vars((*this).snapshot)) {
             if i > 0 {
-                OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
+                OutputStreamWriter::add_character((*this).writer, b',' as i8);
             }
-            OutputStreamWriter::AddNumber_i32(
-                (*this).writer_,
-                Self::GetStringId(
+            OutputStreamWriter::add_number::<i32>(
+                (*this).writer,
+                Self::get_string_id(
                     this,
-                    *vector_const_i8_ptr::op_index_const(HeapSnapshot::source_scope_context_vars((*this).snapshot_), i),
+                    *VectorStrAllocator::index_const(HeapSnapshot::source_scope_context_vars((*this).snapshot), i),
                 ),
             );
-            if OutputStreamWriter::aborted((*this).writer_) {
+            if OutputStreamWriter::aborted((*this).writer) {
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn SerializeScopeUses(this: *mut Self) {
+    pub unsafe fn serialize_scope_uses(this: *mut Self) {
         let mut i: usize = 0;
-        while i < vector_SourceScopeUse::size(HeapSnapshot::source_scope_uses((*this).snapshot_)) {
+        while i < VectorSourceScopeUse::size(HeapSnapshot::source_scope_uses((*this).snapshot)) {
             if i > 0 {
-                OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
+                OutputStreamWriter::add_character((*this).writer, b',' as i8);
             }
-            let use_ = vector_SourceScopeUse::op_index_const(HeapSnapshot::source_scope_uses((*this).snapshot_), i);
-            OutputStreamWriter::AddNumber_i32((*this).writer_, (*use_).declaring_scope_id);
-            OutputStreamWriter::AddCharacter((*this).writer_, b',' as i8);
-            OutputStreamWriter::AddNumber_i32((*this).writer_, (*use_).slot_index);
-            if OutputStreamWriter::aborted((*this).writer_) {
+            let use_ = VectorSourceScopeUse::index_const(HeapSnapshot::source_scope_uses((*this).snapshot), i);
+            OutputStreamWriter::add_number::<i32>((*this).writer, (*use_).declaring_scope_id);
+            OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            OutputStreamWriter::add_number::<i32>((*this).writer, (*use_).slot_index);
+            if OutputStreamWriter::aborted((*this).writer) {
                 return;
             }
             i += 1;
         }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EntrySourceLocation {
-    pub entry_index: i32,
-    pub script_entry_index: i32,
-    pub script_id: i32,
-    pub line: i32,
-    pub col: i32,
-}
-
-impl EntrySourceLocation {
-    #[inline]
-    pub unsafe fn new(entry_index: i32, script_entry_index: i32, script_id: i32, line: i32, col: i32) -> Self {
-        Self { entry_index, script_entry_index, script_id, line, col }
-    }
-}
-
-/// Describes one scope of the scope tree of a script. Scopes are stored in one
-/// flat vector in the snapshot, in pre-order of the scope tree. The tree
-/// hierarchy is encoded through the depth of each scope.
-///
-/// The context variables declared by the scope and the uses of context
-/// variables within the scope are stored in separate flat vectors in the
-/// snapshot. Each scope owns the next scope_context_vars_count respectively
-/// scope_uses_count entries of those vectors.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SourceScopeInfo {
-    /// The snapshot entry of the script this scope belongs to.
-    pub script_entry: *mut HeapEntry,
-    /// Scope id, unique within the script. Can be negative or zero.
-    pub scope_id: i32,
-    /// Depth within the scope tree of the script, the root scope has depth 0.
-    pub depth: i32,
-    pub scope_context_vars_count: u32,
-    pub scope_uses_count: u32,
-}
-
-/// A use of a context-allocated variable: the variable is identified by the
-/// scope that declares it together with its index in that scope's context.
-/// Uses are collected per scope and stored in one flat vector in the snapshot,
-/// see SourceScopeInfo::scope_uses_count.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SourceScopeUse {
-    pub declaring_scope_id: i32,
-    pub slot_index: i32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapGraphEdge {
-    pub bit_field_: u32,
-    pub to_entry_: *mut HeapEntry,
-    pub name_: *const i8,
-}
-
-impl HeapGraphEdge {
-    #[inline(always)]
-    pub unsafe fn index_(&self) -> *mut i32 { &raw const self.name_ as *mut i32 }
-}
-
-pub type HeapGraphEdge_Type = u32;
-impl HeapGraphEdge {
-    pub const kContextVariable: HeapGraphEdge_Type = crate::include::v8_profiler::HeapGraphEdge::kContextVariable;
-    pub const kElement: HeapGraphEdge_Type = crate::include::v8_profiler::HeapGraphEdge::kElement;
-    pub const kProperty: HeapGraphEdge_Type = crate::include::v8_profiler::HeapGraphEdge::kProperty;
-    pub const kInternal: HeapGraphEdge_Type = crate::include::v8_profiler::HeapGraphEdge::kInternal;
-    pub const kHidden: HeapGraphEdge_Type = crate::include::v8_profiler::HeapGraphEdge::kHidden;
-    pub const kShortcut: HeapGraphEdge_Type = crate::include::v8_profiler::HeapGraphEdge::kShortcut;
-    pub const kWeak: HeapGraphEdge_Type = crate::include::v8_profiler::HeapGraphEdge::kWeak;
-
-    #[inline]
-    pub unsafe fn type_(this: *const Self) -> HeapGraphEdge_Type {
-        BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
-            { BitField_CatchPrediction_0_3::base_kMask_c3347 },
-            { base_kShift_185f4 },
-        >((*this).bit_field_)
-    }
-
-    #[inline]
-    pub unsafe fn index(this: *const Self) -> i32 { *(*this).index_() }
-
-    #[inline]
-    pub unsafe fn name(this: *const Self) -> *const i8 { (*this).name_ }
-
-    #[inline]
-    pub unsafe fn to(this: *const Self) -> *mut HeapEntry { (*this).to_entry_ }
-
-    #[inline]
-    pub unsafe fn from_index(this: *const Self) -> i32 {
-        BitField_i32_3_29::base_decode_u32_94e85::<{ base_kMask_04581 }, { base_kShift_26d4c }>((*this).bit_field_)
-    }
-}
-
-/// HeapEntry instances represent an entity from the heap (or a special
-/// virtual node, e.g. root).
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapEntry {
-    pub type_and_index_: u32,
-    /// The count is used during the snapshot build phase,
-    /// then it gets converted into the index by the |FillChildren| function.
-    pub children_count_: u32,
-    pub self_size_and_detachedness_: usize,
-    pub snapshot_: *mut HeapSnapshot,
-    pub name_: *const i8,
-    pub id_: u32,
-    /// id of allocation stack trace top node
-    pub trace_node_id_: u32,
-}
-
-impl HeapEntry {
-    #[inline(always)]
-    pub unsafe fn children_end_index_(&self) -> *mut u32 { &raw const self.children_count_ as *mut u32 }
-}
-const _: () = assert!(HeapEntry::kNumTypes as i32 <= 1 << 4);
-
-pub type HeapEntry_Type = u32;
-impl HeapEntry {
-    pub const kHidden: HeapEntry_Type = HeapGraphNode::kHidden;
-    pub const kArray: HeapEntry_Type = HeapGraphNode::kArray;
-    pub const kString: HeapEntry_Type = HeapGraphNode::kString;
-    pub const kObject: HeapEntry_Type = HeapGraphNode::kObject;
-    pub const kCode: HeapEntry_Type = HeapGraphNode::kCode;
-    pub const kClosure: HeapEntry_Type = HeapGraphNode::kClosure;
-    pub const kRegExp: HeapEntry_Type = HeapGraphNode::kRegExp;
-    pub const kHeapNumber: HeapEntry_Type = HeapGraphNode::kHeapNumber;
-    pub const kNative: HeapEntry_Type = HeapGraphNode::kNative;
-    pub const kSynthetic: HeapEntry_Type = HeapGraphNode::kSynthetic;
-    pub const kConsString: HeapEntry_Type = HeapGraphNode::kConsString;
-    pub const kSlicedString: HeapEntry_Type = HeapGraphNode::kSlicedString;
-    pub const kSymbol: HeapEntry_Type = HeapGraphNode::kSymbol;
-    pub const kBigInt: HeapEntry_Type = HeapGraphNode::kBigInt;
-    pub const kObjectShape: HeapEntry_Type = HeapGraphNode::kObjectShape;
-    pub const kNumTypes: HeapEntry_Type = Self::kObjectShape + 1;
-
-    #[inline]
-    pub unsafe fn snapshot(this: *mut Self) -> *mut HeapSnapshot { (*this).snapshot_ }
-
-    #[inline]
-    pub unsafe fn type_(this: *const Self) -> HeapEntry_Type {
-        BitField_u32_0_4::base_decode_u32_f0a0f::<{ BitField_u32_0_4::base_kMask_9da71 }, { base_kShift_185f4 }>(
-            (*this).type_and_index_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn set_type(this: *mut Self, type_: HeapEntry_Type) {
-        (*this).type_and_index_ = BitField_u32_0_4::update_u32_u32::<
-            { BitField_u32_0_4::base_kMask_9da71 },
-            { BitField_u32_0_4::base_kMax_61576 },
-            { base_kShift_185f4 },
-        >((*this).type_and_index_, type_);
-    }
-
-    #[inline]
-    pub unsafe fn name(this: *const Self) -> *const i8 { (*this).name_ }
-
-    #[inline]
-    pub unsafe fn set_name(this: *mut Self, name: *const i8) { (*this).name_ = name; }
-
-    #[inline]
-    pub unsafe fn id(this: *const Self) -> u32 { (*this).id_ }
-
-    #[inline]
-    pub unsafe fn self_size(this: *const Self) -> usize {
-        BitField_usize_0_48_usize::base_decode_usize_f7343::<
-            { BitField_usize_0_48_usize::base_kMask_d4f8b },
-            { base_kShift_185f4 },
-        >((*this).self_size_and_detachedness_)
-    }
-
-    #[inline]
-    pub unsafe fn add_self_size(this: *mut Self, size: usize) {
-        (*this).self_size_and_detachedness_ =
-            BitField_usize_0_48_usize::update_usize_usize::<
-                { BitField_usize_0_48_usize::base_kMask_d4f8b },
-                { BitField_usize_0_48_usize::base_kMax_fa291 },
-                { base_kShift_185f4 },
-            >((*this).self_size_and_detachedness_, Self::self_size(this).wrapping_add(size));
-    }
-
-    #[inline]
-    pub unsafe fn trace_node_id(this: *const Self) -> u32 { (*this).trace_node_id_ }
-
-    #[inline]
-    pub unsafe fn index(this: *const Self) -> i32 {
-        BitField_u32_4_28::base_decode_u32_f0a0f::<{ base_kMask_d2c8d }, { base_kShift_148a0 }>((*this).type_and_index_)
-            as i32
-    }
-
-    #[inline]
-    pub unsafe fn set_detachedness(this: *mut Self, value: EmbedderGraph_Node_Detachedness) {
-        (*this).self_size_and_detachedness_ = BitField_u8_48_8_usize::base_update_usize_T_baa15::<
-            { BitField_u8_48_8_usize::base_kMask_e0ece },
-            { base_kShift_490fa },
-        >((*this).self_size_and_detachedness_, value);
-    }
-
-    #[inline]
-    pub unsafe fn detachedness(this: *const Self) -> u8 {
-        BitField_u8_48_8_usize::base_decode_usize_b90a7::<
-            { BitField_u8_48_8_usize::base_kMask_e0ece },
-            { base_kShift_490fa },
-        >((*this).self_size_and_detachedness_)
-    }
-}
-
-pub type HeapEntry_ReferenceVerification = u32;
-impl HeapEntry {
-    /// Verify that the reference can be found via marking, if verification is
-    /// enabled.
-    pub const kVerify: HeapEntry_ReferenceVerification = 0;
-    // Skip verifying that the reference can be found via marking, for any of
-    // the following reasons:
-
-    pub const kEphemeron: HeapEntry_ReferenceVerification = 1;
-    pub const kOffHeapPointer: HeapEntry_ReferenceVerification = 2;
-    pub const kCustomWeakPointer: HeapEntry_ReferenceVerification = 3;
-
-    #[inline]
-    pub unsafe fn SetIndexedAutoIndexReference(
-        this: *mut Self,
-        type_: HeapGraphEdge_Type,
-        child: *mut Self,
-        generator: *mut HeapSnapshotGenerator,
-        verification: HeapEntry_ReferenceVerification,
-    ) {
-        Self::SetIndexedReference(
-            this,
-            type_,
-            (*this).children_count_.wrapping_add(1) as i32,
-            child,
-            generator,
-            verification,
-        );
-    }
-}
-
-/// HeapSnapshot represents a single heap snapshot. It is stored in
-/// HeapProfiler, which is also a factory for
-/// HeapSnapshots. All HeapSnapshots share strings copied from JS heap
-/// to be able to return them even if they were collected.
-/// HeapSnapshotGenerator fills in a HeapSnapshot.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshot {
-    pub profiler_: *mut HeapProfiler,
-    pub root_entry_: *mut HeapEntry,
-    pub gc_roots_entry_: *mut HeapEntry,
-    pub gc_subroot_entries_: [*mut HeapEntry; root::kNumberOfRoots as usize],
-    /// For |entries_| we rely on the deque property, that it never reallocates
-    /// backing storage, thus all entry pointers remain valid for the duration
-    /// of snapshotting.
-    pub entries_: __Cr_deque_04573<HeapEntry>,
-    pub edges_: __Cr_deque_04573<HeapGraphEdge>,
-    pub children_: vector_HeapGraphEdge_ptr,
-    /// Lookup cache that is lazily initialized on first use.
-    pub entries_by_id_cache_: flat_hash_map_u32_6e5c,
-    pub locations_: vector_EntrySourceLocation,
-    pub max_snapshot_js_object_id_: u32,
-    pub extra_native_bytes_: usize,
-    pub scripts_line_ends_map_: unordered_map_i32_SmallVector_i32_32,
-    pub source_scopes_: vector_SourceScopeInfo,
-    pub source_scope_context_vars_: vector_const_i8_ptr,
-    pub source_scope_uses_: vector_SourceScopeUse,
-}
-
-impl HeapSnapshot {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_SourceScopeUse::__Cr_dtor_6810b(&raw mut (*this).source_scope_uses_);
-        vector_const_i8_ptr::__Cr_dtor_6810b(&raw mut (*this).source_scope_context_vars_);
-        vector_SourceScopeInfo::__Cr_dtor_6810b(&raw mut (*this).source_scopes_);
-        unordered_map_i32_SmallVector_i32_32::__Cr_dtor_6fe22(&raw mut (*this).scripts_line_ends_map_);
-        vector_EntrySourceLocation::__Cr_dtor_6810b(&raw mut (*this).locations_);
-        flat_hash_map_u32_6e5c::absl_dtor_7a24f(&raw mut (*this).entries_by_id_cache_);
-        vector_HeapGraphEdge_ptr::__Cr_dtor_6810b(&raw mut (*this).children_);
-        __Cr_deque_04573::<HeapGraphEdge>::__Cr_dtor_9932f::<21, 21>(&raw mut (*this).edges_);
-        __Cr_deque_04573::<HeapEntry>::__Cr_dtor_9932f::<12, 12>(&raw mut (*this).entries_);
-    }
-
-    #[inline]
-    pub unsafe fn profiler(this: *const Self) -> *mut HeapProfiler { (*this).profiler_ }
-
-    #[inline]
-    pub unsafe fn root(this: *const Self) -> *mut HeapEntry { (*this).root_entry_ }
-
-    #[inline]
-    pub unsafe fn gc_roots(this: *const Self) -> *mut HeapEntry { (*this).gc_roots_entry_ }
-
-    #[inline]
-    pub unsafe fn gc_subroot(this: *const Self, root: Root) -> *mut HeapEntry {
-        *(&raw const (*this).gc_subroot_entries_ as *const *mut HeapEntry).offset(root as isize)
-    }
-
-    #[inline]
-    pub unsafe fn entries(this: *mut Self) -> *mut __Cr_deque_04573<HeapEntry> { &raw mut (*this).entries_ }
-
-    #[inline]
-    pub unsafe fn entries_const(this: *const Self) -> *const __Cr_deque_04573<HeapEntry> { &raw const (*this).entries_ }
-
-    #[inline]
-    pub unsafe fn edges(this: *mut Self) -> *mut __Cr_deque_04573<HeapGraphEdge> { &raw mut (*this).edges_ }
-
-    #[inline]
-    pub unsafe fn edges_const(this: *const Self) -> *const __Cr_deque_04573<HeapGraphEdge> { &raw const (*this).edges_ }
-
-    #[inline]
-    pub unsafe fn children(this: *mut Self) -> *mut vector_HeapGraphEdge_ptr { &raw mut (*this).children_ }
-
-    #[inline]
-    pub unsafe fn locations(this: *const Self) -> *const vector_EntrySourceLocation { &raw const (*this).locations_ }
-
-    #[inline]
-    pub unsafe fn max_snapshot_js_object_id(this: *const Self) -> u32 { (*this).max_snapshot_js_object_id_ }
-
-    #[inline]
-    pub unsafe fn is_complete(this: *const Self) -> bool {
-        !vector_HeapGraphEdge_ptr::empty(&raw const (*this).children_)
-    }
-
-    #[inline]
-    pub unsafe fn extra_native_bytes(this: *const Self) -> usize { (*this).extra_native_bytes_ }
-
-    #[inline]
-    pub unsafe fn set_extra_native_bytes(this: *mut Self, bytes: usize) { (*this).extra_native_bytes_ = bytes; }
-
-    #[inline]
-    pub unsafe fn AddSourceScope(this: *mut Self, info: *const SourceScopeInfo) {
-        vector_SourceScopeInfo::__Cr_push_back_T_e0fab(&raw mut (*this).source_scopes_, info);
-    }
-
-    #[inline]
-    pub unsafe fn AddSourceScopeContextVar(this: *mut Self, name: *const i8) {
-        vector_const_i8_ptr::__Cr_push_back_T_7444b(&raw mut (*this).source_scope_context_vars_, name);
-    }
-
-    #[inline]
-    pub unsafe fn AddSourceScopeUse(this: *mut Self, use_: SourceScopeUse) {
-        vector_SourceScopeUse::__Cr_push_back_T_7444b(&raw mut (*this).source_scope_uses_, use_);
-    }
-
-    #[inline]
-    pub unsafe fn source_scopes(this: *const Self) -> *const vector_SourceScopeInfo {
-        &raw const (*this).source_scopes_
-    }
-
-    #[inline]
-    pub unsafe fn source_scope_context_vars(this: *const Self) -> *const vector_const_i8_ptr {
-        &raw const (*this).source_scope_context_vars_
-    }
-
-    #[inline]
-    pub unsafe fn source_scope_uses(this: *const Self) -> *const vector_SourceScopeUse {
-        &raw const (*this).source_scope_uses_
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapObjectsMap {
-    pub next_id_: u32,
-    pub next_native_id_: u32,
-    /// TODO(jkummerow): Use a map that uses {Address} as the key type.
-    pub entries_map_: PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>,
-    pub entries_: vector_EntryInfo,
-    pub time_intervals_: vector_TimeInterval,
-    /// Map from NativeObject to EntryInfo index in entries_.
-    pub merged_native_entries_map_: unordered_map_void_ptr_usize,
-    pub heap_: *mut Heap,
-}
-
-impl HeapObjectsMap {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_void_ptr_usize::__Cr_dtor_0fbf7(&raw mut (*this).merged_native_entries_map_);
-        vector_TimeInterval::__Cr_dtor_6810b(&raw mut (*this).time_intervals_);
-        vector_EntryInfo::__Cr_dtor_6810b(&raw mut (*this).entries_);
-        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::dtor(
-            &raw mut (*this).entries_map_,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapObjectsMap_TimeInterval {
-    pub id: u32,
-    pub size: u32,
-    pub count: u32,
-    pub timestamp: TimeTicks,
-}
-
-impl HeapObjectsMap_TimeInterval {
-    #[inline]
-    pub unsafe fn new(id: u32) -> Self { Self { id, size: 0, count: 0, timestamp: TimeTicks::Now() } }
-
-    #[inline]
-    pub unsafe fn last_assigned_id(this: *const Self) -> u32 {
-        (*this).id.wrapping_sub(HeapObjectsMap::kObjectIdStep as u32)
-    }
-}
-
-pub type HeapObjectsMap_MarkEntryAccessed = i32;
-pub mod heap_objects_map_mark_entry_accessed {
-    pub const kNo: i32 = 0;
-    pub const kYes: i32 = 1;
-}
-
-pub type HeapObjectsMap_IsNativeObject = i32;
-pub mod heap_objects_map_is_native_object {
-    pub const kNo: i32 = 0;
-    pub const kYes: i32 = 1;
-}
-
-impl HeapObjectsMap {
-    #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap_ }
-
-    #[inline]
-    pub unsafe fn last_assigned_id(this: *const Self) -> u32 {
-        (*this).next_id_.wrapping_sub(Self::kObjectIdStep as u32)
-    }
-
-    #[inline]
-    pub unsafe fn get_next_id(this: *mut Self) -> u32 {
-        (*this).next_id_ = (*this).next_id_.wrapping_add(Self::kObjectIdStep as u32);
-        (*this).next_id_.wrapping_sub(Self::kObjectIdStep as u32)
-    }
-
-    #[inline]
-    pub unsafe fn get_next_native_id(this: *mut Self) -> u32 {
-        (*this).next_native_id_ = (*this).next_native_id_.wrapping_add(Self::kObjectIdStep as u32);
-        (*this).next_native_id_.wrapping_sub(Self::kObjectIdStep as u32)
-    }
-
-    #[inline]
-    pub unsafe fn samples(this: *const Self) -> *const vector_TimeInterval { &raw const (*this).time_intervals_ }
-
-    pub const kObjectIdStep: i32 = 2;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapObjectsMap_EntryInfo {
-    pub id: u32,
-    pub addr: usize,
-    pub size: u32,
-    pub accessed: bool,
-}
-
-impl HeapObjectsMap_EntryInfo {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).id = (*p1).id;
-        (*this).addr = (*p1).addr;
-        (*this).size = (*p1).size;
-        (*this).accessed = (*p1).accessed;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new(id: u32, addr: usize, size: u32, accessed: bool) -> Self { Self { id, addr, size, accessed } }
-}
-
-/// An interface that creates HeapEntries by HeapThings.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapEntriesAllocator_vtable {
-    pub destroy: unsafe fn(*mut HeapEntriesAllocator),
-    pub delete: unsafe fn(*mut HeapEntriesAllocator),
-    pub AllocateEntry: unsafe fn(*mut HeapEntriesAllocator, *mut rt::c_void) -> *mut HeapEntry,
-    pub AllocateEntry_2: unsafe fn(*mut HeapEntriesAllocator, usize) -> *mut HeapEntry,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapEntriesAllocator {
-    pub vptr: *const rt::Table,
-}
-
-pub static HeapEntriesAllocator_VTABLE: rt::Const<(rt::VTable<HeapEntriesAllocator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: HeapEntriesAllocator_vtable {
-            destroy: HeapEntriesAllocator::dtor,
-            delete: |p0| unsafe {
-                HeapEntriesAllocator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            AllocateEntry: |p0, p1| rt::pure_virtual(),
-            AllocateEntry_2: |p0, p1| rt::pure_virtual(),
-        },
-    },));
-
-impl HeapEntriesAllocator {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const HeapEntriesAllocator_VTABLE.0.0.slots as *const rt::Table } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshottingProgressReportingInterface_vtable {
-    pub destroy: unsafe fn(*mut SnapshottingProgressReportingInterface),
-    pub delete: unsafe fn(*mut SnapshottingProgressReportingInterface),
-    pub ProgressStep: unsafe fn(*mut SnapshottingProgressReportingInterface),
-    pub ProgressReport: unsafe fn(*mut SnapshottingProgressReportingInterface, bool) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshottingProgressReportingInterface {
-    pub vptr: *const rt::Table,
-}
-
-pub static SnapshottingProgressReportingInterface_VTABLE: rt::Const<(
-    rt::VTable<SnapshottingProgressReportingInterface_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SnapshottingProgressReportingInterface_vtable {
-        destroy: SnapshottingProgressReportingInterface::dtor,
-        delete: |p0| unsafe {
-            SnapshottingProgressReportingInterface::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        ProgressStep: |p0| rt::pure_virtual(),
-        ProgressReport: |p0, p1| rt::pure_virtual(),
-    },
-},));
-
-impl SnapshottingProgressReportingInterface {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const SnapshottingProgressReportingInterface_VTABLE.0.0.slots as *const rt::Table }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-/// An implementation of V8 heap graph extractor.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V8HeapExplorer {
-    pub base: HeapEntriesAllocator,
-    pub heap_: *mut Heap,
-    pub snapshot_: *mut HeapSnapshot,
-    pub names_: *mut StringsStorage,
-    pub heap_object_map_: *mut HeapObjectsMap,
-    pub progress_: *mut SnapshottingProgressReportingInterface,
-    pub generator_: *mut HeapSnapshotGenerator,
-    pub native_context_tag_map_: unordered_map_31e9,
-    pub strong_gc_subroot_names_: unordered_map_bb03,
-    pub user_roots_: unordered_set_Tagged_NativeContext_Hasher,
-    pub script_sources_: flat_hash_set_Tagged_String__fe0a,
-    pub native_context_name_resolver_: *mut HeapProfiler_ContextNameResolver,
-    pub visited_fields_: vector_bool,
-    pub max_pointers_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V8HeapExplorer_vtable {
-    pub destroy: unsafe fn(*mut V8HeapExplorer),
-    pub delete: unsafe fn(*mut V8HeapExplorer),
-    pub AllocateEntry: unsafe fn(*mut V8HeapExplorer, *mut rt::c_void) -> *mut HeapEntry,
-    pub AllocateEntry_2: unsafe fn(*mut V8HeapExplorer, usize) -> *mut HeapEntry,
-}
-
-pub static V8HeapExplorer_VTABLE: rt::Const<(rt::VTable<V8HeapExplorer_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: V8HeapExplorer_vtable {
-        destroy: V8HeapExplorer::dtor,
-        delete: |p0| unsafe {
-            V8HeapExplorer::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        AllocateEntry: V8HeapExplorer::AllocateEntry,
-        AllocateEntry_2: |p0, p1| unsafe { V8HeapExplorer::AllocateEntry_Tagged_Smi(p0, rt::same_bytes(p1)) },
-    },
-},));
-
-impl V8HeapExplorer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const V8HeapExplorer_VTABLE.0.0.slots as *const rt::Table;
-        vector_bool::dtor(&raw mut (*this).visited_fields_);
-        flat_hash_set_Tagged_String__fe0a::absl_dtor_ee225(&raw mut (*this).script_sources_);
-        unordered_set_Tagged_NativeContext_Hasher::__Cr_dtor_eee2f(&raw mut (*this).user_roots_);
-        unordered_map_bb03::__Cr_dtor_0fbf7(&raw mut (*this).strong_gc_subroot_names_);
-        unordered_map_31e9::__Cr_dtor_0fbf7(&raw mut (*this).native_context_tag_map_);
-        HeapEntriesAllocator::dtor(this as *mut HeapEntriesAllocator);
-    }
-
-    #[inline(always)]
-    pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { Isolate::FromHeap((*this).heap_) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V8HeapExplorer_NativeContextTagInfo {
-    /// The tag is an addition provided by the embedder to identify the context.
-    /// Typically it's the URL of the iframe or the main thread.
-    pub tag: *const i8,
-    /// The postfix gives additional internal information about the object, e.g.
-    /// that this object is a prototype ("prototype"), or this object is not yet
-    /// used but already exists in an internal cache ("internal cache").
-    pub postfix: *const i8,
-}
-
-impl V8HeapExplorer {
-    #[inline]
-    pub unsafe fn IsScriptSource(this: *const Self, string: internal_Tagged_c3d49<String_>) -> bool {
-        raw_hash_set_2ab8::contains_Tagged_String_(&raw const (*this).script_sources_.base, &raw const string)
-    }
-}
-
-/// An implementation of retained native objects extractor.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NativeObjectsExplorer {
-    pub isolate_: *mut Isolate,
-    pub snapshot_: *mut HeapSnapshot,
-    pub names_: *mut StringsStorage,
-    pub heap_object_map_: *mut HeapObjectsMap,
-    pub embedder_graph_entries_allocator_: unique_ptr_HeapEntriesAllocator,
-    /// Used during references extraction.
-    pub generator_: *mut HeapSnapshotGenerator,
-}
-
-impl NativeObjectsExplorer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_HeapEntriesAllocator::__Cr_dtor_dd477(&raw mut (*this).embedder_graph_entries_allocator_);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotGenerator {
-    pub base: SnapshottingProgressReportingInterface,
-    pub snapshot_: *mut HeapSnapshot,
-    pub heap_object_map_: *mut HeapObjectsMap,
-    pub names_: *mut StringsStorage,
-    pub control_: *mut ActivityControl,
-    pub v8_heap_explorer_: V8HeapExplorer,
-    pub dom_explorer_: NativeObjectsExplorer,
-    /// Mapping from HeapThing pointers to HeapEntry indices.
-    pub entries_map_: PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>,
-    pub smis_map_: flat_hash_map_i32_d8ae,
-    pub int_entries_: flat_hash_map_i32_d8ae,
-    pub bool_entries_: [*mut HeapEntry; 2],
-    pub string_entries_: flat_hash_map_string_8493,
-    /// Used during snapshot generation.
-    pub progress_counter_: u32,
-    pub progress_total_: u32,
-    pub heap_: *mut Heap,
-    pub stack_state_: EmbedderStackState,
-    pub cpp_heap_wrappers_: flat_hash_set_3723,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotGenerator_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotGenerator),
-    pub delete: unsafe fn(*mut HeapSnapshotGenerator),
-    pub ProgressStep: unsafe fn(*mut HeapSnapshotGenerator),
-    pub ProgressReport: unsafe fn(*mut HeapSnapshotGenerator, bool) -> bool,
-}
-
-impl rt::Destroy for HeapSnapshotGenerator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut HeapSnapshotGenerator) { HeapSnapshotGenerator::dtor(this) }
-}
-
-pub static HeapSnapshotGenerator_VTABLE: rt::Const<(rt::VTable<HeapSnapshotGenerator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: HeapSnapshotGenerator_vtable {
-            destroy: HeapSnapshotGenerator::dtor,
-            delete: |p0| unsafe {
-                HeapSnapshotGenerator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            ProgressStep: HeapSnapshotGenerator::ProgressStep,
-            ProgressReport: HeapSnapshotGenerator::ProgressReport,
-        },
-    },));
-
-impl HeapSnapshotGenerator {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const HeapSnapshotGenerator_VTABLE.0.0.slots as *const rt::Table;
-        flat_hash_set_3723::absl_dtor_ee225(&raw mut (*this).cpp_heap_wrappers_);
-        flat_hash_map_string_8493::absl_dtor_e782f(&raw mut (*this).string_entries_);
-        flat_hash_map_i32_d8ae::absl_dtor_7a24f(&raw mut (*this).int_entries_);
-        flat_hash_map_i32_d8ae::absl_dtor_7a24f(&raw mut (*this).smis_map_);
-        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::dtor(
-            &raw mut (*this).entries_map_,
-        );
-        NativeObjectsExplorer::dtor(&raw mut (*this).dom_explorer_);
-        V8HeapExplorer::dtor(&raw mut (*this).v8_heap_explorer_);
-        SnapshottingProgressReportingInterface::dtor(this as *mut SnapshottingProgressReportingInterface);
-    }
-
-    #[inline]
-    pub unsafe fn FindEntry(this: *mut Self, ptr: *mut rt::c_void) -> *mut HeapEntry {
-        let entry = TemplateHashMapImpl_void_ptr_9936::base_Lookup_void_ptr_ref_u32_const_acfcf(
-            &raw const (*this).entries_map_.base,
-            &raw const ptr,
-            ComputePointerHash(ptr),
-        );
-        if !entry.is_null() { (*entry).value as *mut HeapEntry } else { std::ptr::null_mut::<HeapEntry>() }
-    }
-
-    #[inline]
-    pub unsafe fn FindEntry_Tagged_Smi(this: *mut Self, smi: Tagged_Smi) -> *mut HeapEntry {
-        let it = raw_hash_set_3816::find_i32_ref(&raw mut (*this).smis_map_.base.base, &smi.value());
-        if container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<
-            FlatHashMapPolicy<i32, *mut HeapEntry>,
-            map_slot_type<i32, *mut HeapEntry>,
-        >(
-            &raw const it,
-            &raw_hash_set_3816::end::<map_slot_type<i32, *mut HeapEntry>>(&raw mut (*this).smis_map_.base.base),
-        ) {
-            (*raw_hash_set_3816_iterator::op_arrow(&raw const it)).second
-        } else {
-            std::ptr::null_mut::<HeapEntry>()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn snapshot(this: *const Self) -> *mut HeapSnapshot { (*this).snapshot_ }
-
-    #[inline]
-    pub unsafe fn AddEntry(this: *mut Self, smi: Tagged_Smi, allocator: *mut HeapEntriesAllocator) -> *mut HeapEntry {
-        (*raw_hash_set_3816_iterator::op_arrow(
-            &raw_hash_set_3816::emplace_i32_HeapEntry_ptr_0(
-                &raw mut (*this).smis_map_.base.base,
-                &mut smi.value(),
-                &mut ((**(allocator as *const *const HeapEntriesAllocator_vtable)).AllocateEntry_2)(
-                    allocator,
-                    rt::same_bytes(smi),
-                ),
-            )
-            .first,
-        ))
-        .second
-    }
-
-    #[inline]
-    pub unsafe fn FindOrAddEntry(
-        this: *mut Self,
-        ptr: *mut rt::c_void,
-        allocator: *mut HeapEntriesAllocator,
-    ) -> *mut HeapEntry {
-        let entry = TemplateHashMapImpl_void_ptr_9936::base_LookupOrInsert_void_ptr_ref_u32_3edc1(
-            &raw mut (*this).entries_map_.base,
-            &raw const ptr,
-            ComputePointerHash(ptr),
-        );
-        if !(*entry).value.is_null() {
-            return (*entry).value as *mut HeapEntry;
-        }
-        let result: *mut HeapEntry =
-            ((**(allocator as *const *const HeapEntriesAllocator_vtable)).AllocateEntry)(allocator, ptr);
-        (*entry).value = result as *mut rt::c_void;
-        result
-    }
-
-    #[inline]
-    pub unsafe fn FindOrAddEntry_Tagged_Smi(
-        this: *mut Self,
-        smi: Tagged_Smi,
-        allocator: *mut HeapEntriesAllocator,
-    ) -> *mut HeapEntry {
-        let entry = Self::FindEntry_Tagged_Smi(this, smi);
-        if !entry.is_null() { entry } else { Self::AddEntry(this, smi, allocator) }
-    }
-
-    #[inline]
-    pub unsafe fn GetCppHeapWrappers(this: *mut Self) -> *mut flat_hash_set_3723 { &raw mut (*this).cpp_heap_wrappers_ }
-
-    #[inline]
-    pub unsafe fn TakeCppHeapWrappers(ret: *mut flat_hash_set_3723, this: *mut Self) {
-        *ret = flat_hash_set_3723::new_flat_hash_set_3723_ref(&raw mut (*this).cpp_heap_wrappers_);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotJSONSerializer {
-    pub snapshot_: *mut HeapSnapshot,
-    pub strings_: CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>,
-    pub next_node_id_: i32,
-    pub next_string_id_: i32,
-    pub writer_: *mut OutputStreamWriter,
-    pub trace_function_count_: u32,
-}
-
-impl rt::Destroy for HeapSnapshotJSONSerializer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut HeapSnapshotJSONSerializer) { HeapSnapshotJSONSerializer::dtor(this) }
-}
-
-impl HeapSnapshotJSONSerializer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>>::dtor(&raw mut (*this).strings_);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, snapshot: *mut HeapSnapshot) {
-        (*this).snapshot_ = snapshot;
-        <CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>>::ctor_DefaultAllocationPolicy(
-            &raw mut (*this).strings_,
-            Some(Self::StringsMatch),
-            kDefaultHashMapCapacity,
-            rt::zeroed!(DefaultAllocationPolicy),
-        );
-        (*this).next_node_id_ = 1;
-        (*this).next_string_id_ = 1;
-        (*this).writer_ = std::ptr::null_mut::<OutputStreamWriter>();
-        (*this).trace_function_count_ = 0;
-    }
-
-    #[inline(always)]
-    pub unsafe fn StringsMatch(key1: *mut rt::c_void, key2: *mut rt::c_void) -> bool {
-        strcmp(key1 as *const i8, key2 as *const i8) == 0
     }
 }

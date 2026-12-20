@@ -14,13 +14,13 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/state.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__vector::vector::vector_isize;
-use crate::lib::map::UserCounters;
+use crate::lib::map::MapCounter;
+use crate::lib::memory::allocator;
 use crate::lib::string::basic_string;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
+use crate::lib::vector::VectorIsizeAllocator;
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, CounterFlags};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::ProfilerManager;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{NotSkipped, Skipped};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::Skipped;
 use crate::third_party::google_benchmark_chrome::src::src::perf_counters::PerfCountersMeasurement;
 use crate::third_party::google_benchmark_chrome::src::src::thread_manager::ThreadManager;
 use crate::third_party::google_benchmark_chrome::src::src::thread_timer::ThreadTimer;
@@ -28,35 +28,30 @@ use crate::third_party::google_benchmark_chrome::src::src::thread_timer::ThreadT
 #[repr(C, align(64))]
 #[derive(Clone, Copy)]
 pub struct State {
-    pub total_iterations_: isize,
-    pub batch_leftover_: isize,
+    pub total_iterations: isize,
+    pub batch_leftover: isize,
     pub max_iterations: isize,
-    pub started_: bool,
-    pub finished_: bool,
-    pub skipped_: Skipped,
-    pub range_: vector_isize,
-    pub complexity_n_: isize,
-    pub counters: UserCounters,
-    pub name_: basic_string<i8>,
-    pub thread_index_: i32,
-    pub threads_: i32,
-    pub timer_: *mut ThreadTimer,
-    pub manager_: *mut ThreadManager,
-    pub perf_counters_measurement_: *mut PerfCountersMeasurement,
-    pub profiler_manager_: *mut ProfilerManager,
-}
-
-impl rt::Destroy for State {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut State) { State::dtor(this) }
+    pub started: bool,
+    pub finished: bool,
+    pub skipped: Skipped,
+    pub range: VectorIsizeAllocator,
+    pub complexity_n: isize,
+    pub counters: MapCounter,
+    pub name: basic_string<i8>,
+    pub thread_index: i32,
+    pub threads: i32,
+    pub timer: *mut ThreadTimer,
+    pub manager: *mut ThreadManager,
+    pub perf_counters_measurement: *mut PerfCountersMeasurement,
+    pub profiler_manager: *mut ProfilerManager,
 }
 
 impl State {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
-        UserCounters::__Cr_dtor_10063(&raw mut (*this).counters);
-        vector_isize::__Cr_dtor_6810b(&raw mut (*this).range_);
+    pub unsafe fn destroy(this: *mut Self) {
+        <basic_string<i8>>::destroy(&raw mut (*this).name);
+        MapCounter::destroy_7(&raw mut (*this).counters);
+        VectorIsizeAllocator::destroy(&raw mut (*this).range);
     }
 
     /// Only valid while the benchmark loop is running.
@@ -65,79 +60,84 @@ impl State {
     /// State is exported, and MSVC otherwise calls the copy of this function
     /// inside benchmark.dll, which was built with the library's NDEBUG.
     #[inline(always)]
-    pub unsafe fn PauseTiming(this: *mut Self) { Self::PauseTimingImpl(this); }
+    pub unsafe fn pause_timing(this: *mut Self) { Self::pause_timing_impl(this); }
 
     /// Only valid while the benchmark loop is running. Forced inline for the
-    /// same reason as PauseTiming().
+    /// same reason as pause_timing().
     #[inline(always)]
-    pub unsafe fn ResumeTiming(this: *mut Self) { Self::ResumeTimingImpl(this); }
+    pub unsafe fn resume_timing(this: *mut Self) { Self::resume_timing_impl(this); }
 
     #[inline]
-    pub unsafe fn skipped(this: *const Self) -> bool { NotSkipped != (*this).skipped_ }
+    pub unsafe fn skipped(this: *const Self) -> bool { !matches!((*this).skipped, Skipped::NotSkipped) }
 
     #[cfg(feature = "cppgc_benchmarks")]
     #[inline(always)]
-    pub unsafe fn SetBytesProcessed(this: *mut Self, bytes: isize) {
+    pub unsafe fn set_bytes_processed(this: *mut Self, bytes: isize) {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            *UserCounters::__Cr_op_index_string_ref_222e3(&raw mut (*this).counters, {
-                <basic_string<i8>>::ctor_0(t_1.p(), c"bytes_per_second".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_1.live()
-            }) = Counter::new(bytes as f64, Counter::kIsRate, Counter::kIs1024);
+            rt::temp!(t, basic_string<i8>);
+            *MapCounter::index_move_2(&raw mut (*this).counters, {
+                <basic_string<i8>>::construct_with_s(t.p(), c"bytes_per_second".as_ptr(), rt::zeroed!(allocator<i8>));
+                t.live()
+            }) = Counter::new(bytes as f64, CounterFlags::IsRate, Counter::IS1024);
         }
     }
 
     #[inline(always)]
-    pub unsafe fn complexity_length_n(this: *const Self) -> isize { (*this).complexity_n_ }
+    pub unsafe fn complexity_length_n(this: *const Self) -> isize { (*this).complexity_n }
 
     #[inline(always)]
     pub unsafe fn iterations(this: *const Self) -> isize {
-        if !(*this).started_ {
+        if !(*this).started {
             return 0;
         }
-        (*this).max_iterations.wrapping_sub((*this).total_iterations_).wrapping_add((*this).batch_leftover_)
+        (*this).max_iterations.wrapping_sub((*this).total_iterations).wrapping_add((*this).batch_leftover)
     }
+}
+
+impl rt::Destroy for State {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut State) { State::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct State_StateIterator {
-    pub cached_: isize,
-    pub parent_: *mut State,
+pub struct StateIterator {
+    pub cached: isize,
+    pub parent: *mut State,
 }
 
-impl State_StateIterator {
+impl StateIterator {
     #[inline(always)]
-    pub unsafe fn new() -> Self { Self { cached_: 0, parent_: std::ptr::null_mut::<State>() } }
+    pub unsafe fn new() -> Self { Self { cached: 0, parent: std::ptr::null_mut::<State>() } }
 
     #[inline(always)]
-    pub unsafe fn new_State_ptr(st: *mut State) -> Self {
-        Self { cached_: if State::skipped(st) { 0 } else { (*st).max_iterations }, parent_: st }
+    pub unsafe fn with_st(st: *mut State) -> Self {
+        Self { cached: if State::skipped(st) { 0 } else { (*st).max_iterations }, parent: st }
     }
 
     #[inline(always)]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).cached_ = (*this).cached_.wrapping_sub(1);
+    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        (*this).cached = (*this).cached.wrapping_sub(1);
         this
     }
 
     #[inline(always)]
-    pub unsafe fn op_ne(self, p1: *const Self) -> bool {
-        if self.cached_ != 0 {
+    pub unsafe fn ne(self, p1: *const Self) -> bool {
+        if self.cached != 0 {
             return true;
         }
-        State::FinishKeepRunning(self.parent_);
+        State::finish_keep_running(self.parent);
         false
     }
 }
 
 impl State {
     #[inline(always)]
-    pub unsafe fn begin(this: *mut Self) -> State_StateIterator { State_StateIterator::new_State_ptr(this) }
+    pub unsafe fn begin(this: *mut Self) -> StateIterator { StateIterator::with_st(this) }
 
     #[inline(always)]
-    pub unsafe fn end(this: *mut Self) -> State_StateIterator {
-        Self::StartKeepRunning(this);
-        State_StateIterator::new()
+    pub unsafe fn end(this: *mut Self) -> StateIterator {
+        Self::start_keep_running(this);
+        StateIterator::new()
     }
 }

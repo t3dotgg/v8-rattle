@@ -4,26 +4,41 @@
 //
 // From include/libplatform/libplatform.h
 
-pub type IdleTaskSupport = i32;
-pub mod idle_task_support {
-    pub const kDisabled: i32 = 0;
-    pub const kEnabled: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IdleTaskSupport {
+    Disabled,
+    Enabled,
 }
 
-pub type InProcessStackDumping = i32;
-pub mod in_process_stack_dumping {
-    pub const kDisabled: i32 = 0;
-    pub const kEnabled: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum InProcessStackDumping {
+    Disabled,
+    Enabled,
 }
 
-pub type MessageLoopBehavior = bool;
-pub mod message_loop_behavior {
-    pub const kDoNotWait: bool = false;
-    pub const kWaitForWork: bool = true;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MessageLoopBehavior {
+    DoNotWait = 0,
+    WaitForWork = 1,
 }
 
-pub type PriorityMode = bool;
-pub mod priority_mode {
-    pub const kDontApply: bool = false;
-    pub const kApply: bool = true;
+impl MessageLoopBehavior {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn message_loop_behavior(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PriorityMode {
+    DontApply,
+    Apply,
 }

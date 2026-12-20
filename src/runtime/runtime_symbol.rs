@@ -4,149 +4,143 @@
 //
 // From src/runtime/runtime-symbol.cc
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::{allocation_type, kThrowOnError};
+use crate::src::base::logging::check;
+use crate::src::common::globals::{AllocationType, ArgumentsType, ShouldThrow};
 use crate::src::execution::arguments::Arguments;
-use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::execution::isolate::{Isolate, return_result_or_failure_2};
+use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle_tagged};
 use crate::src::heap::factory::Factory;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_31341, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
-use crate::src::objects::heap_object::{IsString, IsString_Tagged_HeapObject};
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::{is_string, is_string_heap_object};
 use crate::src::objects::name::Symbol;
-use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
+use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
-use crate::src::objects::oddball_predicates::IsUndefined;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_String__Undefined};
-use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::objects::oddball_predicates::is_undefined_object;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedStringUnion};
+use crate::src::objects::union::Union;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 
-pub unsafe fn Runtime_CreatePrivateSymbol(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_CreatePrivateSymbol(args, isolate).base.ptr()
+pub unsafe fn runtime_create_private_symbol(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_create_private_symbol_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_CreatePrivateSymbol(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_create_private_symbol_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewPrivateSymbol(
+    let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_private_symbol(
         Isolate::factory(isolate),
-        allocation_type::kOld,
+        AllocationType::Old,
     ));
     if args.length() == 1 {
-        let description = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-        rt::check!(
-            IsString(description.internal_op_deref_const_1a7e3())
-                || IsUndefined(description.internal_op_deref_const_1a7e3()),
-            V8_Fatal,
+        let description = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+        check!(
+            is_string(description.deref_object()) || is_undefined_object(description.deref_object()),
             c"IsString(*description) || IsUndefined(*description)"
         );
-        if IsString(description.internal_op_deref_const_1a7e3()) {
+        if is_string(description.deref_object()) {
             Symbol::set_description(
-                symbol.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                        description.internal_op_deref_const_1a7e3(),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                ),
-                UPDATE_WRITE_BARRIER,
+                symbol.arrow().arrow().arrow(),
+                TaggedStringUnion::from_tagged::<String>(cast::<TaggedObject, Tagged<String>, String, Object>(
+                    description.deref_object(),
+                )),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
     }
-    Tagged_Object::new_TaggedImpl_1_usize(symbol.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(symbol.deref().base.base)
 }
 
-pub unsafe fn Runtime_CreatePrivateBrandSymbol(
+pub unsafe fn runtime_create_private_brand_symbol(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_CreatePrivateBrandSymbol(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_create_private_brand_symbol_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_CreatePrivateBrandSymbol(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_create_private_brand_symbol_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let name = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let symbol = Factory::NewPrivateBrandSymbol(Isolate::factory(isolate), name);
-    Tagged_Object::new_TaggedImpl_1_usize(symbol.internal_op_deref_const_6bcd5().base.base)
+    let name = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let symbol = Factory::new_private_brand_symbol(Isolate::factory(isolate), name);
+    TaggedObject::from_tagged_impl(symbol.deref().base.base)
 }
 
-pub unsafe fn Runtime_CreatePrivateNameSymbol(
+pub unsafe fn runtime_create_private_name_symbol(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_CreatePrivateNameSymbol(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_create_private_name_symbol_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_CreatePrivateNameSymbol(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_create_private_name_symbol_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let name = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let symbol = Factory::NewPrivateNameSymbol(Isolate::factory(isolate), name);
-    Tagged_Object::new_TaggedImpl_1_usize(symbol.internal_op_deref_const_6bcd5().base.base)
+    let name = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let symbol = Factory::new_private_name_symbol(Isolate::factory(isolate), name);
+    TaggedObject::from_tagged_impl(symbol.deref().base.base)
 }
 
-pub unsafe fn Runtime_SymbolDescriptiveString(
+pub unsafe fn runtime_symbol_descriptive_string(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_SymbolDescriptiveString(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_symbol_descriptive_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_SymbolDescriptiveString(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_symbol_descriptive_string_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(args.at::<Symbol>(0));
-    rt::local!(builder, IncrementalStringBuilder);
-    IncrementalStringBuilder::ctor(builder, isolate);
-    IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(builder, rt::literal(b"Symbol(\0"));
-    if IsString_Tagged_HeapObject(
-        Symbol::description(symbol.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-    ) {
-        IncrementalStringBuilder::AppendString_DirectHandle_String_(
+    let symbol = DirectHandle::<Symbol>::from_handle(args.at::<Symbol>(0));
+    rt::local!(builder = IncrementalStringBuilder::construct(isolate));
+    IncrementalStringBuilder::append_c_string_literal::<8, 8>(builder, rt::literal(b"Symbol(\0"));
+    if is_string_heap_object(Symbol::description(symbol.arrow().arrow().arrow()).base) {
+        IncrementalStringBuilder::append_string_string(
             builder,
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<String_>(
-                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
-                    Symbol::description(symbol.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
-                ),
+            direct_handle_tagged::<Tagged<String>, String>(
+                cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(Symbol::description(
+                    symbol.arrow().arrow().arrow(),
+                )),
                 isolate,
             ),
         );
     }
-    IncrementalStringBuilder::AppendCharacter(builder, b')');
-    let mut result = DirectHandle::<String_>::new();
-    if !IncrementalStringBuilder::Finish(builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut result) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
+    IncrementalStringBuilder::append_character(builder, b')');
+    return_result_or_failure_2!(IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError), isolate);
 }
 
-pub unsafe fn Runtime_SymbolIsPrivate(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_SymbolIsPrivate(args, isolate).base.ptr()
+pub unsafe fn runtime_symbol_is_private(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_symbol_is_private_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_SymbolIsPrivate(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let symbol = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Symbol>(
-        args.op_index(0),
-        SourceLocation::CurrentIfDebug(),
-    );
-    Tagged_Object::new_TaggedImpl_1_usize(
-        ReadOnlyRoots::new_Isolate_ptr(isolate).boolean_value(Symbol::is_any_private(symbol.op_arrow())).base.base.base,
+pub unsafe fn runtime_symbol_is_private_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let symbol = cast::<TaggedObject, Tagged<Symbol>, Symbol, Object>(args.index(0));
+    TaggedObject::from_tagged_impl(
+        ReadOnlyRoots::from_isolate(isolate).boolean_value(Symbol::is_any_private(symbol.arrow())).base.base.base,
     )
 }

@@ -4,21 +4,32 @@
 //
 // From src/objects/property-cell-inl.h, src/objects/property-cell.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::flags::Flags;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_a50cb};
-use crate::src::common::globals::{AcquireLoadTag, ReleaseStoreTag, kReleaseStore};
+use crate::src::base::flags::FlagsFooEnum;
+use crate::src::base::logging::v8_fatal;
+use crate::src::common::globals::{AcquireLoadTag, RELEASE_STORE, ReleaseStoreTag};
+use crate::src::copies::base::logging::cmp_eq_impl_property_cell_type;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::objects::casting::Cast_Smi_Smi_Tagged;
+use crate::src::objects::allocation_site;
+use crate::src::objects::casting::cast;
 use crate::src::objects::dependent_code::DependentCode;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::name::Name;
-use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
-use crate::src::objects::property_details::{PropertyDetails, property_cell_type};
+use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::property_details::{PropertyCellType, PropertyDetails};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedMember;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PropertyCell {
+    pub base: HeapObject,
+    pub name: TaggedMember<Name>,
+    pub property_details_raw: TaggedMember<Smi>,
+    pub value: TaggedMember<Object>,
+    pub dependent_code: TaggedMember<DependentCode>,
+}
 
 impl PropertyCell {
     // Include the non-inl header before the rest of the headers.
@@ -27,68 +38,52 @@ impl PropertyCell {
 
     /// [dependent_code]: code that depends on the type of the global property.
     #[inline]
-    pub unsafe fn dependent_code(this: *const Self) -> internal_Tagged_c3d49<DependentCode> {
-        (*this).dependent_code_.internal_load_const_2c95f()
-    }
+    pub unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> { (*this).dependent_code.load() }
+}
 
+impl allocation_site::DependentCode for PropertyCell {
+    #[inline(always)]
+    unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> { PropertyCell::dependent_code(this) }
+}
+
+impl PropertyCell {
     #[inline]
-    pub unsafe fn set_dependent_code(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<DependentCode>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<DependentCode>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).dependent_code_,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+    pub unsafe fn set_dependent_code(this: *mut Self, value: Tagged<DependentCode>, mode: WriteBarrierMode) {
+        <TaggedMember<DependentCode>>::store(&raw mut (*this).dependent_code, this as *mut HeapObject, value, mode);
     }
 
     /// [name]: the name of the global property.
     #[inline]
-    pub unsafe fn name(this: *const Self) -> internal_Tagged_c3d49<Name> { (*this).name_.internal_load_const_2c95f() }
+    pub unsafe fn name(this: *const Self) -> Tagged<Name> { (*this).name.load() }
 
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, value: internal_Tagged_c3d49<Name>, mode: WriteBarrierMode) {
-        <TaggedMember<Name>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).name_,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+    pub unsafe fn set_name(this: *mut Self, value: Tagged<Name>, mode: WriteBarrierMode) {
+        <TaggedMember<Name>>::store(&raw mut (*this).name, this as *mut HeapObject, value, mode);
     }
 
     /// [property_details]: details of the global property.
     #[inline]
-    pub unsafe fn property_details_raw(this: *const Self) -> Tagged_Smi {
-        (*this).property_details_raw_.internal_load_const_f32e3()
+    pub unsafe fn property_details_raw(this: *const Self) -> TaggedSmi { (*this).property_details_raw.load_smi() }
+
+    #[inline]
+    pub unsafe fn set_property_details_raw(this: *mut Self, value: TaggedSmi, mode: WriteBarrierMode) {
+        <TaggedMember<Smi>>::store_smi(&raw mut (*this).property_details_raw, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
-    pub unsafe fn set_property_details_raw(this: *mut Self, value: Tagged_Smi, mode: WriteBarrierMode) {
-        <TaggedMember<Smi>>::store_Tagged_Smi(
-            &raw mut (*this).property_details_raw_,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+    pub unsafe fn property_details_raw_with_tag(this: *const Self, tag: AcquireLoadTag) -> TaggedSmi {
+        <TaggedMember<Smi>>::acquire_load_smi(&raw const (*this).property_details_raw)
     }
 
     #[inline]
-    pub unsafe fn property_details_raw_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Smi {
-        <TaggedMember<Smi>>::internal_Acquire_Load_const_11e33(&raw const (*this).property_details_raw_)
-    }
-
-    #[inline]
-    pub unsafe fn set_property_details_raw_ReleaseStoreTag(
+    pub unsafe fn set_property_details_raw_release_store_tag(
         this: *mut Self,
-        value: Tagged_Smi,
+        value: TaggedSmi,
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Smi>>::Release_Store_Tagged_Smi(
-            &raw mut (*this).property_details_raw_,
+        <TaggedMember<Smi>>::release_store_smi(
+            &raw mut (*this).property_details_raw,
             this as *mut HeapObject,
             value,
             mode,
@@ -97,27 +92,27 @@ impl PropertyCell {
 
     /// [value]: value of the global property.
     #[inline]
-    pub unsafe fn value(this: *const Self) -> Tagged_Object { (*this).value_.internal_load_const_8fdac() }
+    pub unsafe fn value(this: *const Self) -> TaggedObject { (*this).value.load_object() }
 
     #[inline]
-    pub unsafe fn set_value(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::store_Tagged_Object(&raw mut (*this).value_, this as *mut HeapObject, value, mode);
+    pub unsafe fn set_value(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
+        <TaggedMember<Object>>::store_object(&raw mut (*this).value, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
-    pub unsafe fn value_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Object {
-        <TaggedMember<Object>>::internal_Acquire_Load_const_917a3(&raw const (*this).value_)
+    pub unsafe fn value_with_tag(this: *const Self, tag: AcquireLoadTag) -> TaggedObject {
+        <TaggedMember<Object>>::acquire_load::<TaggedObject>(&raw const (*this).value)
     }
 
     #[inline]
-    pub unsafe fn set_value_ReleaseStoreTag(
+    pub unsafe fn set_value_release_store_tag(
         this: *mut Self,
-        value: Tagged_Object,
+        value: TaggedObject,
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Object>>::Release_Store_Tagged_Object(
-            &raw mut (*this).value_,
+        <TaggedMember<Object>>::release_store::<TaggedObject>(
+            &raw mut (*this).value,
             this as *mut HeapObject,
             value,
             mode,
@@ -126,37 +121,38 @@ impl PropertyCell {
 
     #[inline]
     pub unsafe fn property_details(this: *const Self) -> PropertyDetails {
-        PropertyDetails::new_Tagged_Smi(Cast_Smi_Smi_Tagged(
-            Self::property_details_raw(this),
-            SourceLocation::CurrentIfDebug(),
-        ))
+        PropertyDetails::from_smi(cast::<TaggedSmi, TaggedSmi, Smi, Smi>(Self::property_details_raw(this)))
     }
 
     #[inline]
-    pub unsafe fn property_details_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> PropertyDetails {
-        PropertyDetails::new_Tagged_Smi(Cast_Smi_Smi_Tagged(
-            Self::property_details_raw_AcquireLoadTag(this, tag),
-            SourceLocation::CurrentIfDebug(),
-        ))
+    pub unsafe fn property_details_with_tag(this: *const Self, tag: AcquireLoadTag) -> PropertyDetails {
+        PropertyDetails::from_smi(cast::<TaggedSmi, TaggedSmi, Smi, Smi>(Self::property_details_raw_with_tag(
+            this, tag,
+        )))
     }
 
     #[inline]
-    pub unsafe fn UpdatePropertyDetailsExceptCellType(this: *mut Self, details: PropertyDetails) {
+    pub unsafe fn update_property_details_except_cell_type(this: *mut Self, details: PropertyDetails) {
         let old_details = Self::property_details(this);
-        let _cmp = base_CmpEQImpl_T_T_424_a50cb(old_details.cell_type(), details.cell_type());
-        rt::check!(_cmp, V8_Fatal, c"old_details.cell_type() == details.cell_type()");
-        Self::set_property_details_raw_ReleaseStoreTag(this, details.AsSmi(), kReleaseStore, UPDATE_WRITE_BARRIER);
+        let _cmp = cmp_eq_impl_property_cell_type(old_details.cell_type(), details.cell_type());
+        rt::check!(_cmp, v8_fatal, c"old_details.cell_type() == details.cell_type()");
+        Self::set_property_details_raw_release_store_tag(
+            this,
+            details.as_smi(),
+            RELEASE_STORE,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
         // Deopt when making a writable property read-only. The reverse direction
         // is uninteresting because Turbofan does not currently rely on read-only
         // unless the property is also configurable, in which case it will stay
         // read-only forever.
-        if !old_details.IsReadOnly() && details.IsReadOnly() {
+        if !old_details.is_read_only() && details.is_read_only() {
             // TODO(11527): pass Isolate as an argument.
             let isolate = Isolate::Current();
-            DependentCode::DeoptimizeDependencyGroups_PropertyCell(
+            DependentCode::deoptimize_dependency_groups_tagged::<Self>(
                 isolate,
-                <internal_Tagged_c3d49<Self>>::new_T(this),
-                <Flags<u32>>::base_new_T_a7beb(DependentCode::kPropertyCellChangedGroup),
+                <Tagged<Self>>::from_ptr(this),
+                FlagsFooEnum::from_flag(DependentCode::PROPERTY_CELL_CHANGED_GROUP),
             );
         }
     }
@@ -164,33 +160,28 @@ impl PropertyCell {
     /// Changes the value and/or property details.
     /// For global properties:
     #[inline]
-    pub unsafe fn Transition(this: *mut Self, new_details: PropertyDetails, new_value: DirectHandle<Object>) {
+    pub unsafe fn transition(this: *mut Self, new_details: PropertyDetails, new_value: DirectHandle<Object>) {
         // This code must be in sync with its counterpart in
         // PropertyCellData::Serialize.
         let mut transition_marker = new_details;
-        transition_marker = transition_marker.set_cell_type(property_cell_type::kInTransition);
-        Self::set_property_details_raw_ReleaseStoreTag(
+        transition_marker = transition_marker.set_cell_type(PropertyCellType::InTransition);
+        Self::set_property_details_raw_release_store_tag(
             this,
-            transition_marker.AsSmi(),
-            kReleaseStore,
-            UPDATE_WRITE_BARRIER,
+            transition_marker.as_smi(),
+            RELEASE_STORE,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Self::set_value_ReleaseStoreTag(
+        Self::set_value_release_store_tag(
             this,
-            new_value.internal_op_deref_const_1a7e3(),
-            kReleaseStore,
-            UPDATE_WRITE_BARRIER,
+            new_value.deref_object(),
+            RELEASE_STORE,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Self::set_property_details_raw_ReleaseStoreTag(this, new_details.AsSmi(), kReleaseStore, UPDATE_WRITE_BARRIER);
+        Self::set_property_details_raw_release_store_tag(
+            this,
+            new_details.as_smi(),
+            RELEASE_STORE,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PropertyCell {
-    pub base: HeapObject,
-    pub name_: TaggedMember<Name>,
-    pub property_details_raw_: TaggedMember<Smi>,
-    pub value_: TaggedMember<Object>,
-    pub dependent_code_: TaggedMember<DependentCode>,
 }

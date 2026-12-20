@@ -4,36 +4,20 @@
 //
 // From src/execution/local-isolate-inl.h
 
-use crate::src::d8::d8::{Shell_Main_Lambda, Shell_QuitOnce_Lambda, Shell_WorkerTerminateAndWait_Lambda};
+use crate::src::d8::d8::WorkerTerminateAndWaitClosure;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::heap::local_heap::LocalHeap;
 
 impl LocalIsolate {
     #[inline(always)]
-    pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_c3bc4(
+    pub unsafe fn execute_main_thread_while_parked_worker_terminate_and_wait_closure(
         this: *mut Self,
-        mut callback: Shell_WorkerTerminateAndWait_Lambda,
+        mut callback: WorkerTerminateAndWaitClosure,
     ) {
         let _callback = rt::guard(&raw mut callback);
-        LocalHeap::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_b3a1b(
-            &raw mut (*this).heap_,
-            Shell_WorkerTerminateAndWait_Lambda::new(&raw mut callback),
+        LocalHeap::execute_main_thread_while_parked_worker_terminate_and_wait_closure(
+            &raw mut (*this).heap,
+            WorkerTerminateAndWaitClosure::new_move(&raw mut callback),
         );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_c31a7(
-        this: *mut Self,
-        callback: Shell_QuitOnce_Lambda,
-    ) {
-        LocalHeap::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_9833b(&raw mut (*this).heap_, callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_3f852(
-        this: *mut Self,
-        callback: Shell_Main_Lambda,
-    ) {
-        LocalHeap::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_5395f(&raw mut (*this).heap_, callback);
     }
 }

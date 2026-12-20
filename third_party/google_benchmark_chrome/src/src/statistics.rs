@@ -15,112 +15,119 @@
 //
 // From third_party/google_benchmark_chrome/src/src/statistics.cc
 
-use crate::lib::__algorithm::nth_element::nth_element___wrap_iter_f64_ptr;
-use crate::lib::__numeric::inner_product::inner_product_22e3;
-use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_f38d, __tree_iterator_c21f};
-use crate::lib::__utility::pair::{pair_const_string_Counter, pair_const_string_CounterStat};
-use crate::lib::__vector::vector::{vector_Run, vector_Statistics, vector_f64};
-use crate::lib::map::{
-    UserCounters, __Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603, __map_const_iterator,
-    __map_iterator, map_string_CounterStat,
-};
+use crate::experimental::fuzztests::modules_fuzztest;
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::commands::minimize_command::Call;
+use crate::experimental::redline::fast::scope::New;
+use crate::lib::string;
+use crate::lib::algorithm::{count_if, find_if_ptr___wrap_iter, max_element};
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::map::{MapCounter, MapCounterStat, __map_const_iterator, __map_iterator, eq, ne, ne_tree_const_iterator};
 use crate::lib::math::fpclassify;
-use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
-use crate::opaque::{__value_type_string_Counter, __value_type_string_CounterStat};
-use crate::test_::benchmarks::cpp::copies::lib::__algorithm::count_if::count_if___wrap_iter_const_Run_ptr_Lambda;
-use crate::test_::benchmarks::cpp::copies::lib::__algorithm::find_if::find_if___wrap_iter_const_Run_ptr_Lambda;
-use crate::test_::benchmarks::cpp::copies::lib::__algorithm::max_element::max_element___wrap_iter_f64_ptr;
-use crate::test_::benchmarks::cpp::copies::lib::__numeric::accumulate::accumulate___wrap_iter_const_f64_ptr_f64;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{BenchmarkName, BenchmarkReporter_Run};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{NotSkipped, kTime};
-use crate::third_party::google_benchmark_chrome::src::src::log::GetNullLogInstance;
+use crate::lib::memory::UniquePtrStringValueTypeTreeNodeCounterStat;
+use crate::lib::split_buffer::__split_buffer;
+use crate::lib::string::basic_string;
+use crate::lib::tree::{TreeConstIteratorStringValueTypeCounter, TreeIteratorCounterStat, __tree_node};
+use crate::lib::utility::{PairStringBasicStringConstCounter, PairStringBasicStringConstCounterStat};
+use crate::lib::vector::{VectorBenchmarkReporterRun, VectorF64Allocator, VectorStatistics};
+use crate::opaque::{ValueTypeCounter, ValueTypeCounterStat};
+use crate::test_::benchmarks::cpp::copies::lib::algorithm::nth_element;
+use crate::test_::benchmarks::cpp::copies::lib::numeric::{accumulate, inner_product};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, CounterFlags};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
+    BenchmarkName, BenchmarkReporterRun, RunType,
+};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{Skipped, StatisticUnit};
+use crate::third_party::google_benchmark_chrome::src::src::log::get_null_log_instance;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_31 {
+pub struct Closure_3 {
     pub _empty: u8,
 }
 
-impl Lambda_31 {
+impl Closure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, v: *const vector_f64) -> f64 {
-        accumulate___wrap_iter_const_f64_ptr_f64(vector_f64::begin_const(v), vector_f64::end_const(v), 0.0)
+    pub unsafe fn call(this: *const Self, v: *const VectorF64Allocator) -> f64 {
+        accumulate(VectorF64Allocator::begin_const(v), VectorF64Allocator::end_const(v), 0.0)
     }
 }
 
-pub const StatisticsSum: Lambda_31 = Lambda_31 { _empty: 0 };
+pub const STATISTICS_SUM: Closure_3 = Closure_3 { _empty: 0 };
 
-pub static StatisticsSum_: rt::Const<Lambda_31> = rt::Const::new(StatisticsSum);
+pub static STATISTICS_SUM_STATIC: rt::Const<Closure_3> = rt::Const::new(STATISTICS_SUM);
 
-pub unsafe fn StatisticsMean(v: *const vector_f64) -> f64 {
-    if vector_f64::empty(v) {
+pub unsafe fn statistics_mean(v: *const VectorF64Allocator) -> f64 {
+    if VectorF64Allocator::empty(v) {
         return 0.0;
     }
-    Lambda_31::call(StatisticsSum_.p(), v) * (1.0 / vector_f64::size(v) as f64)
+    Closure_3::call(STATISTICS_SUM_STATIC.p(), v) * (1.0 / VectorF64Allocator::size(v) as f64)
 }
 
-pub unsafe fn StatisticsMedian(v: *const vector_f64) -> f64 {
-    if vector_f64::size(v) < 3 {
-        return StatisticsMean(v);
+pub unsafe fn statistics_median(v: *const VectorF64Allocator) -> f64 {
+    if VectorF64Allocator::size(v) < 3 {
+        return statistics_mean(v);
     }
-    rt::local!(copy, vector_f64);
-    vector_f64::__Cr_ctor_T_b7b0f(copy, v);
-    let _copy = rt::guard(copy);
-    let center = vector_f64::begin(copy).__Cr_op_add_isize_const_972f5((vector_f64::size(v) / 2) as isize);
-    nth_element___wrap_iter_f64_ptr(vector_f64::begin(copy), center, vector_f64::end(copy));
+    rt::object!(copy = VectorF64Allocator::construct_copy(v));
+    let center = VectorF64Allocator::begin(copy).add((VectorF64Allocator::size(v) / 2) as isize);
+    nth_element(VectorF64Allocator::begin(copy), center, VectorF64Allocator::end(copy));
     // Did we have an odd number of samples?  If yes, then center is the median.
     // If not, then we are looking for the average between center and the value
     // before.  Instead of resorting, we just look for the max value before it,
     // which is not necessarily the element immediately preceding `center` Since
     // `copy` is only partially sorted by `nth_element`.
-    if vector_f64::size(v) % 2 == 1 {
-        return *center.op_deref();
+    if VectorF64Allocator::size(v) % 2 == 1 {
+        return *center.deref();
     }
-    let center2 = max_element___wrap_iter_f64_ptr(vector_f64::begin(copy), center);
-    (*center.op_deref() + *center2.op_deref()) / 2.0
+    let center2 = max_element::<__wrap_iter<*mut f64>>(VectorF64Allocator::begin(copy), center);
+    (*center.deref() + *center2.deref()) / 2.0
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_64 {
+pub struct Closure_4 {
     pub _empty: u8,
 }
 
-impl Lambda_64 {
+impl Closure_4 {
     #[inline]
-    pub unsafe fn call(this: *const Self, v: *const vector_f64) -> f64 {
-        inner_product_22e3(vector_f64::begin_const(v), vector_f64::end_const(v), vector_f64::begin_const(v), 0.0)
+    pub unsafe fn call(this: *const Self, v: *const VectorF64Allocator) -> f64 {
+        inner_product(
+            VectorF64Allocator::begin_const(v),
+            VectorF64Allocator::end_const(v),
+            VectorF64Allocator::begin_const(v),
+            0.0,
+        )
     }
 }
 
 /// Return the sum of the squares of this sample set
-pub const SumSquares: Lambda_64 = Lambda_64 { _empty: 0 };
+pub const SUM_SQUARES: Closure_4 = Closure_4 { _empty: 0 };
 
-pub static SumSquares_: rt::Const<Lambda_64> = rt::Const::new(SumSquares);
+pub static SUM_SQUARES_STATIC: rt::Const<Closure_4> = rt::Const::new(SUM_SQUARES);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_68 {
+pub struct Closure {
     pub _empty: u8,
 }
 
-impl Lambda_68 {
+impl Closure {
     #[inline]
     pub unsafe fn call(this: *const Self, dat: f64) -> f64 { dat * dat }
 }
 
-pub const Sqr: Lambda_68 = Lambda_68 { _empty: 0 };
+pub const SQR: Closure = Closure { _empty: 0 };
 
-pub static Sqr_: rt::Const<Lambda_68> = rt::Const::new(Sqr);
+pub static SQR_STATIC: rt::Const<Closure> = rt::Const::new(SQR);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_69 {
+pub struct Closure_2 {
     pub _empty: u8,
 }
 
-impl Lambda_69 {
+impl Closure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, dat: f64) -> f64 {
         // Avoid NaN due to imprecision in the calculations
@@ -131,51 +138,51 @@ impl Lambda_69 {
     }
 }
 
-pub const Sqrt: Lambda_69 = Lambda_69 { _empty: 0 };
+pub const SQRT: Closure_2 = Closure_2 { _empty: 0 };
 
-pub static Sqrt_: rt::Const<Lambda_69> = rt::Const::new(Sqrt);
+pub static SQRT_STATIC: rt::Const<Closure_2> = rt::Const::new(SQRT);
 
-pub unsafe fn StatisticsStdDev(v: *const vector_f64) -> f64 {
-    let mean = StatisticsMean(v);
-    if vector_f64::empty(v) {
+pub unsafe fn statistics_std_dev(v: *const VectorF64Allocator) -> f64 {
+    let mean = statistics_mean(v);
+    if VectorF64Allocator::empty(v) {
         return mean;
     }
     // Sample standard deviation is undefined for n = 1
-    if vector_f64::size(v) == 1 {
+    if VectorF64Allocator::size(v) == 1 {
         return 0.0;
     }
-    let avg_squares = Lambda_64::call(SumSquares_.p(), v) * (1.0 / vector_f64::size(v) as f64);
-    Lambda_69::call(
-        Sqrt_.p(),
-        vector_f64::size(v) as f64 / (vector_f64::size(v) as f64 - 1.0)
-            * (avg_squares - Lambda_68::call(Sqr_.p(), mean)),
+    let avg_squares = Closure_4::call(SUM_SQUARES_STATIC.p(), v) * (1.0 / VectorF64Allocator::size(v) as f64);
+    Closure_2::call(
+        SQRT_STATIC.p(),
+        VectorF64Allocator::size(v) as f64 / (VectorF64Allocator::size(v) as f64 - 1.0)
+            * (avg_squares - Closure::call(SQR_STATIC.p(), mean)),
     )
 }
 
-pub unsafe fn StatisticsCV(v: *const vector_f64) -> f64 {
-    if vector_f64::size(v) < 2 {
+pub unsafe fn statistics_cv(v: *const VectorF64Allocator) -> f64 {
+    if VectorF64Allocator::size(v) < 2 {
         return 0.0;
     }
-    let stddev = StatisticsStdDev(v);
-    let mean = StatisticsMean(v);
+    let stddev = statistics_std_dev(v);
+    let mean = statistics_mean(v);
     if fpclassify(mean) == 2 {
         return 0.0;
     }
     stddev / mean
 }
 
-pub unsafe fn ComputeStats(ret: *mut vector_Run, reports: *const vector_Run) {
-    *ret = vector_Run::new();
+pub unsafe fn compute_stats(ret: *mut VectorBenchmarkReporterRun, reports: *const VectorBenchmarkReporterRun) {
+    *ret = VectorBenchmarkReporterRun::new();
     let _results = rt::guard(ret);
-    let is_successful = ComputeStats_Lambda { _empty: 0 };
-    let successful_run = find_if___wrap_iter_const_Run_ptr_Lambda(
-        vector_Run::begin_const(reports),
-        vector_Run::end_const(reports),
+    let is_successful = ComputeStatsClosure { _empty: 0 };
+    let successful_run = find_if_ptr___wrap_iter::<*const BenchmarkReporterRun, ComputeStatsClosure>(
+        VectorBenchmarkReporterRun::begin_const(reports),
+        VectorBenchmarkReporterRun::end_const(reports),
         is_successful,
     );
-    let successful_count = count_if___wrap_iter_const_Run_ptr_Lambda(
-        vector_Run::begin_const(reports),
-        vector_Run::end_const(reports),
+    let successful_count = count_if::<__wrap_iter<*const BenchmarkReporterRun>, ComputeStatsClosure>(
+        VectorBenchmarkReporterRun::begin_const(reports),
+        VectorBenchmarkReporterRun::end_const(reports),
         is_successful,
     ) as usize;
     if successful_count < 2 {
@@ -184,139 +191,141 @@ pub unsafe fn ComputeStats(ret: *mut vector_Run, reports: *const vector_Run) {
         return;
     }
     // Accumulators.
-    let mut real_accumulated_time_stat = vector_f64::new();
-    let _real_accumulated_time_stat = rt::guard(&raw mut real_accumulated_time_stat);
-    let mut cpu_accumulated_time_stat = vector_f64::new();
-    let _cpu_accumulated_time_stat = rt::guard(&raw mut cpu_accumulated_time_stat);
-    vector_f64::__Cr_reserve_usize_4df19(&raw mut real_accumulated_time_stat, successful_count);
-    vector_f64::__Cr_reserve_usize_4df19(&raw mut cpu_accumulated_time_stat, successful_count);
+    rt::scoped!(VectorF64Allocator, real_accumulated_time_stat = VectorF64Allocator::new());
+    rt::scoped!(VectorF64Allocator, cpu_accumulated_time_stat = VectorF64Allocator::new());
+    VectorF64Allocator::reserve(&raw mut real_accumulated_time_stat, successful_count);
+    VectorF64Allocator::reserve(&raw mut cpu_accumulated_time_stat, successful_count);
     // All repetitions should be run with the same number of iterations so we
     // can take this information from the first benchmark.
-    let run_iterations = (*successful_run.op_arrow()).iterations;
+    let run_iterations = (*successful_run.arrow()).iterations;
     // create stats for user counters
-    rt::local!(counter_stats, map_string_CounterStat);
-    map_string_CounterStat::ctor(counter_stats);
-    let _counter_stats = rt::guard(counter_stats);
-    for r in rt::each(vector_Run::begin_const(reports).__i_, vector_Run::end_const(reports).__i_) {
-        if !ComputeStats_Lambda::call(&raw const is_successful, r) {
+    rt::object!(counter_stats = MapCounterStat::construct());
+    for r in rt::each(
+        VectorBenchmarkReporterRun::begin_const(reports).__i,
+        VectorBenchmarkReporterRun::end_const(reports).__i,
+    ) {
+        if !ComputeStatsClosure::call(&raw const is_successful, r) {
             continue;
         }
-        let mut begin_2 = UserCounters::begin_const::<
-            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-        >(&raw const (*r).counters);
-        let end_2 = UserCounters::end_const::<
-            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-        >(&raw const (*r).counters);
-        while __Cr_op_ne_T_T_02a41::<
+        let mut begin = MapCounter::begin_const(&raw const (*r).counters);
+        let end = MapCounter::end_const(&raw const (*r).counters);
+        while ne_tree_const_iterator::<
             basic_string<i8>,
             Counter,
-            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-        >(begin_2, end_2)
+            __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
+        >(begin, end)
         {
-            let cnt = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(&raw const begin_2);
-            let mut it = map_string_CounterStat::__Cr_find_string_ref_ad113(counter_stats, &raw const (*cnt).first);
-            if __Cr_op_eq_T_T_414b9::<
+            let cnt = __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::deref(&raw const begin);
+            let mut it = MapCounterStat::find(counter_stats, &raw const (*cnt).first);
+            if eq::<
                 basic_string<i8>,
-                ComputeStats_CounterStat,
-                __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
-            >(
-                it,
-                map_string_CounterStat::end::<
-                    __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
-                >(counter_stats),
-            ) {
-                it = map_string_CounterStat::emplace_string_ref_CounterStat(
+                CounterStat,
+                __tree_node<ValueTypeCounterStat, PairStringBasicStringConstCounterStat>,
+            >(it, MapCounterStat::end(counter_stats))
+            {
+                it = MapCounterStat::emplace::<
+                    *const basic_string<i8>,
+                    *mut CounterStat,
+                    __tree_node<ValueTypeCounterStat, PairStringBasicStringConstCounterStat>,
+                    *const basic_string<i8>,
+                    CounterStat,
+                    (),
+                    (),
+                    UniquePtrStringValueTypeTreeNodeCounterStat,
+                >(
                     counter_stats,
                     &raw const (*cnt).first,
-                    &mut rt::scoped(ComputeStats_CounterStat { c: (*cnt).second, s: vector_f64::new() }).0,
+                    &mut rt::scoped(CounterStat { c: (*cnt).second, s: VectorF64Allocator::new() }).0,
                 )
                 .first;
-                vector_f64::__Cr_reserve_usize_4df19(
-                    &raw mut (*__map_iterator::<__tree_iterator_c21f>::__Cr_op_arrow_const_f7497(&raw const it))
-                        .second
-                        .s,
+                VectorF64Allocator::reserve(
+                    &raw mut (*__map_iterator::<TreeIteratorCounterStat>::arrow(&raw const it)).second.s,
                     successful_count,
                 );
             } else {
-                GetNullLogInstance();
+                get_null_log_instance();
             }
-            __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_2);
+            __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::inc(&raw mut begin);
         }
     }
     // Populate the accumulators.
-    for run in rt::each(vector_Run::begin_const(reports).__i_, vector_Run::end_const(reports).__i_) {
-        GetNullLogInstance();
-        if !ComputeStats_Lambda::call(&raw const is_successful, run) {
+    for run in rt::each(
+        VectorBenchmarkReporterRun::begin_const(reports).__i,
+        VectorBenchmarkReporterRun::end_const(reports).__i,
+    ) {
+        get_null_log_instance();
+        if !ComputeStatsClosure::call(&raw const is_successful, run) {
             continue;
         }
-        GetNullLogInstance();
-        vector_f64::__Cr_emplace_back_T_1091_2584d(&raw mut real_accumulated_time_stat, (*run).real_accumulated_time);
-        vector_f64::__Cr_emplace_back_T_1091_2584d(&raw mut cpu_accumulated_time_stat, (*run).cpu_accumulated_time);
+        get_null_log_instance();
+        VectorF64Allocator::emplace_back_4::<__split_buffer<f64>>(
+            &raw mut real_accumulated_time_stat,
+            (*run).real_accumulated_time,
+        );
+        VectorF64Allocator::emplace_back_4::<__split_buffer<f64>>(
+            &raw mut cpu_accumulated_time_stat,
+            (*run).cpu_accumulated_time,
+        );
         // user counters
-        let mut begin_4 = UserCounters::begin_const::<
-            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-        >(&raw const (*run).counters);
-        let end_4 = UserCounters::end_const::<
-            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-        >(&raw const (*run).counters);
-        while __Cr_op_ne_T_T_02a41::<
+        let mut begin = MapCounter::begin_const(&raw const (*run).counters);
+        let end = MapCounter::end_const(&raw const (*run).counters);
+        while ne_tree_const_iterator::<
             basic_string<i8>,
             Counter,
-            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
-        >(begin_4, end_4)
+            __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
+        >(begin, end)
         {
-            let cnt = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(&raw const begin_4);
-            let mut it = map_string_CounterStat::__Cr_find_string_ref_ad113(counter_stats, &raw const (*cnt).first);
-            GetNullLogInstance();
-            vector_f64::emplace_back_Counter_ref(
-                &raw mut (*__map_iterator::<__tree_iterator_c21f>::__Cr_op_arrow_const_f7497(&raw const it)).second.s,
+            let cnt = __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::deref(&raw const begin);
+            let mut it = MapCounterStat::find(counter_stats, &raw const (*cnt).first);
+            get_null_log_instance();
+            VectorF64Allocator::emplace_back_counter(
+                &raw mut (*__map_iterator::<TreeIteratorCounterStat>::arrow(&raw const it)).second.s,
                 &raw const (*cnt).second,
             );
-            __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_4);
+            __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::inc(&raw mut begin);
         }
     }
     // Only add label if it is same for all runs
-    rt::local!(report_label, basic_string<i8>);
-    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(report_label, &raw const (*successful_run.op_arrow()).report_label);
-    let _report_label = rt::guard(report_label);
-    for run in rt::each(vector_Run::begin_const(reports).__i_, vector_Run::end_const(reports).__i_) {
-        if !ComputeStats_Lambda::call(&raw const is_successful, run) {
+    rt::object!(
+        basic_string<i8>,
+        report_label = <basic_string<i8>>::construct_copy(&raw const (*successful_run.arrow()).report_label)
+    );
+    for run in rt::each(
+        VectorBenchmarkReporterRun::begin_const(reports).__i,
+        VectorBenchmarkReporterRun::end_const(reports).__i,
+    ) {
+        if !ComputeStatsClosure::call(&raw const is_successful, run) {
             continue;
         }
-        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*run).report_label, report_label) {
-            <basic_string<i8>>::op_assign_i8_ptr(report_label, rt::EMPTY.as_ptr());
+        if !string::eq(&raw const (*run).report_label, report_label) {
+            <basic_string<i8>>::assign_str_2(report_label, rt::EMPTY.as_ptr());
             break;
         }
     }
     let iteration_rescale_factor = successful_count as f64 / run_iterations as f64;
-    let range_6 = (*successful_run.op_arrow()).statistics;
-    for Stat in rt::each(vector_Statistics::begin_const(range_6).__i_, vector_Statistics::end_const(range_6).__i_) {
+    let range = (*successful_run.arrow()).statistics;
+    for stat in rt::each(VectorStatistics::begin_const(range).__i, VectorStatistics::end_const(range).__i) {
         // Get the data from the accumulator to BenchmarkReporter::Run's.
-        rt::local!(data, BenchmarkReporter_Run);
-        BenchmarkReporter_Run::ctor(data);
-        let _data = rt::guard(data);
-        BenchmarkName::benchmark_op_assign_BenchmarkName_ref_a7314(
-            &raw mut (*data).run_name,
-            &raw const (*successful_run.op_arrow()).run_name,
-        );
-        (*data).family_index = (*successful_run.op_arrow()).family_index;
-        (*data).per_family_instance_index = (*successful_run.op_arrow()).per_family_instance_index;
-        (*data).run_type = BenchmarkReporter_Run::RT_Aggregate;
-        (*data).threads = (*successful_run.op_arrow()).threads;
-        (*data).repetitions = (*successful_run.op_arrow()).repetitions;
-        (*data).repetition_index = BenchmarkReporter_Run::no_repetition_index;
-        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*data).aggregate_name, &raw const (*Stat).name_);
-        (*data).aggregate_unit = (*Stat).unit_;
-        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*data).report_label, report_label);
+        rt::object!(data = BenchmarkReporterRun::construct());
+        BenchmarkName::assign(&raw mut (*data).run_name, &raw const (*successful_run.arrow()).run_name);
+        (*data).family_index = (*successful_run.arrow()).family_index;
+        (*data).per_family_instance_index = (*successful_run.arrow()).per_family_instance_index;
+        (*data).run_type = RunType::RT_Aggregate;
+        (*data).threads = (*successful_run.arrow()).threads;
+        (*data).repetitions = (*successful_run.arrow()).repetitions;
+        (*data).repetition_index = BenchmarkReporterRun::NO_REPETITION_INDEX;
+        <basic_string<i8>>::assign_str_str_2(&raw mut (*data).aggregate_name, &raw const (*stat).name);
+        (*data).aggregate_unit = (*stat).unit;
+        <basic_string<i8>>::assign_str_str_2(&raw mut (*data).report_label, report_label);
         // It is incorrect to say that an aggregate is computed over
         // run's iterations, because those iterations already got averaged.
         // Similarly, if there are N repetitions with 1 iterations each,
         // an aggregate will be computed over N measurements, not 1.
         // Thus it is best to simply use the count of separate reports.
         (*data).iterations = successful_count as isize;
-        (*data).real_accumulated_time = rt::known((*Stat).compute_)(&raw const real_accumulated_time_stat);
-        (*data).cpu_accumulated_time = rt::known((*Stat).compute_)(&raw const cpu_accumulated_time_stat);
-        if (*data).aggregate_unit == kTime {
+        (*data).real_accumulated_time = rt::known((*stat).compute)(&raw const real_accumulated_time_stat);
+        (*data).cpu_accumulated_time = rt::known((*stat).compute)(&raw const cpu_accumulated_time_stat);
+        if matches!((*data).aggregate_unit, StatisticUnit::Time) {
             // We will divide these times by data.iterations when reporting, but the
             // data.iterations is not necessarily the scale of these measurements,
             // because in each repetition, these timers are sum over all the iters.
@@ -325,74 +334,90 @@ pub unsafe fn ComputeStats(ret: *mut vector_Run, reports: *const vector_Run) {
             (*data).real_accumulated_time *= iteration_rescale_factor;
             (*data).cpu_accumulated_time *= iteration_rescale_factor;
         }
-        (*data).time_unit = (*successful_run.op_arrow()).time_unit;
+        (*data).time_unit = (*successful_run.arrow()).time_unit;
         // user counters
-        let mut begin_7 = map_string_CounterStat::begin::<
-            __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
-        >(counter_stats);
-        let end_7 = map_string_CounterStat::end::<
-            __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
-        >(counter_stats);
-        while __Cr_op_ne_T_T_c0603::<
+        let mut begin = MapCounterStat::begin(counter_stats);
+        let end = MapCounterStat::end(counter_stats);
+        while ne::<
             basic_string<i8>,
-            ComputeStats_CounterStat,
-            __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
-        >(begin_7, end_7)
+            CounterStat,
+            __tree_node<ValueTypeCounterStat, PairStringBasicStringConstCounterStat>,
+        >(begin, end)
         {
-            let kv = __map_iterator::<__tree_iterator_c21f>::__Cr_op_deref_const_c8ca7(&raw const begin_7)
-                as *const pair_const_string_CounterStat;
+            let kv = __map_iterator::<TreeIteratorCounterStat>::deref(&raw const begin)
+                as *const PairStringBasicStringConstCounterStat;
             // Do *NOT* rescale the custom counters. They are already properly scaled.
-            let uc_stat: f64 = rt::known((*Stat).compute_)(&raw const (*kv).second.s);
+            let uc_stat: f64 = rt::known((*stat).compute)(&raw const (*kv).second.s);
             let c = Counter::new(
                 uc_stat,
-                (*map_string_CounterStat::__Cr_op_index_string_ref_2fe07(counter_stats, &raw const (*kv).first))
-                    .c
-                    .flags,
-                (*map_string_CounterStat::__Cr_op_index_string_ref_2fe07(counter_stats, &raw const (*kv).first)).c.oneK,
+                (*MapCounterStat::index(counter_stats, &raw const (*kv).first)).c.flags,
+                (*MapCounterStat::index(counter_stats, &raw const (*kv).first)).c.one_k,
             );
-            *UserCounters::__Cr_op_index_string_ref_d70c5(&raw mut (*data).counters, &raw const (*kv).first) = c;
-            __map_iterator::<__tree_iterator_c21f>::op_inc(&raw mut begin_7);
+            *MapCounter::index(&raw mut (*data).counters, &raw const (*kv).first) = c;
+            __map_iterator::<TreeIteratorCounterStat>::inc(&raw mut begin);
         }
-        vector_Run::push_back_Run_ref(ret, data);
+        VectorBenchmarkReporterRun::push_back_2(ret, data);
     }
     core::mem::forget(_results);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ComputeStats_Lambda {
+pub struct ComputeStatsClosure {
     pub _empty: u8,
 }
 
-impl ComputeStats_Lambda {
+impl ComputeStatsClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, run: *const BenchmarkReporter_Run) -> bool { (*run).skipped == NotSkipped }
+    pub unsafe fn call(this: *const Self, run: *const BenchmarkReporterRun) -> bool {
+        matches!((*run).skipped, Skipped::NotSkipped)
+    }
 }
 
 /// create stats for user counters
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ComputeStats_CounterStat {
+pub struct CounterStat {
     pub c: Counter,
-    pub s: vector_f64,
+    pub s: VectorF64Allocator,
 }
 
-impl rt::Destroy for ComputeStats_CounterStat {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ComputeStats_CounterStat) { ComputeStats_CounterStat::dtor(this) }
-}
-
-impl ComputeStats_CounterStat {
+impl CounterStat {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { c: Counter::new(0.0, Counter::kDefaults, Counter::kIs1000), s: vector_f64::new() }
+        Self { c: Counter::new(0.0, CounterFlags::Defaults, Counter::IS1000), s: VectorF64Allocator::new() }
     }
 
     #[inline]
-    pub unsafe fn new_CounterStat_ref(p1: *mut Self) -> Self {
-        Self { c: (*p1).c, s: vector_f64::__Cr_new_T_8c437(&raw mut (*p1).s) }
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
+        Self { c: (*p1).c, s: VectorF64Allocator::new_move(&raw mut (*p1).s) }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_f64::__Cr_dtor_6810b(&raw mut (*this).s); }
+    pub unsafe fn destroy(this: *mut Self) { VectorF64Allocator::destroy(&raw mut (*this).s); }
+}
+
+impl rt::Destroy for CounterStat {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CounterStat) { CounterStat::destroy(this) }
+}
+
+impl Call<*const BenchmarkReporterRun, bool, 0, (), 0> for ComputeStatsClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, run: *const BenchmarkReporterRun) -> bool { ComputeStatsClosure::call(this, run) }
+}
+
+impl New for CounterStat {
+    #[inline(always)]
+    unsafe fn new() -> Self { CounterStat::new() }
+}
+
+impl modules_fuzztest::New<*mut CounterStat, false, (), (), (), false> for CounterStat {
+    #[inline(always)]
+    unsafe fn new(p1: *mut Self) -> Self { CounterStat::new_move(p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for CounterStat {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { CounterStat::destroy(this) }
 }

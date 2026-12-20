@@ -7,4 +7,4 @@
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::Register;
 
-pub const kCallerSaved: RegListBase<Register> = RegListBase::<Register> { regs_: 4039, _of: std::marker::PhantomData };
+pub const CALLER_SAVED: RegListBase<Register> = RegListBase::<Register> { regs: 4039, _of: std::marker::PhantomData };

@@ -5,96 +5,105 @@
 // From test/unittests/strings/shared-strings-unittest.cc
 
 use crate::instance_types;
-use crate::include::libplatform::libplatform::message_loop_behavior;
-use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
-use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_Scope};
+use crate::include::v8_primitive;
+use crate::include::libplatform::libplatform::MessageLoopBehavior;
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
+use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_persistent_handle::{Global, Persistent, PersistentBase};
-use crate::include::v8_platform::{Platform, TaskRunner, Task_vtable};
+use crate::include::v8_platform::{Platform, TaskRunner, TaskVtable};
 use crate::include::v8_primitive::{
-    String__ExternalOneByteStringResource, String__ExternalStringResource, String__ExternalStringResourceBase,
-    String__ExternalStringResourceBase_SharedMemoryUsageRecorder,
+    ExternalOneByteStringResource, ExternalStringResource, ExternalStringResourceBase, SharedMemoryUsageRecorder,
+    StringEncoding,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_1134_31134, __Cr_unique_ptr_8ce7_76073c4e62888ce7, __Cr_unique_ptr_9dcf_69dcf,
-    __Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_0f83, unique_ptr_105a, unique_ptr_2a90, unique_ptr_9ff3,
-    unique_ptr_Allocator, unique_ptr_b055, unique_ptr_b493, unique_ptr_b7c3, unique_ptr_d7d3, unique_ptr_f796,
-    unique_ptr_u16_array,
+use crate::lib::memory::{
+    UniquePtrArrayBufferAllocator, UniquePtrSharedStringsTestConservativePinningScopeInClientIsolateTest,
+    UniquePtrSharedStringsTestExternalizeSharedWithoutSharedStringTableTest,
+    UniquePtrSharedStringsTestInternalizeSharedWithoutSharedStringTableTest,
+    UniquePtrSharedStringsTestInternalizeWithoutSharedStringTableTest,
+    UniquePtrSharedStringsTestLookupSharedWithoutSharedStringTableTest,
+    UniquePtrSharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest,
+    UniquePtrSharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest,
+    UniquePtrSharedStringsTestRegress1424955Test,
+    UniquePtrSharedStringsTestSharedObjectRetainedByClientRememberedSetTest,
+    UniquePtrSharedStringsTestSharedStringInClientGlobalHandleTest,
+    UniquePtrSharedStringsTestSharedStringInGlobalHandleTest, UniquePtrSharedStringsTestStringShareTest, UniquePtrTask,
+    UniquePtrU16ArrayU16, UniquePtrWakeupTask, allocator, make_unique,
 };
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair_158c};
-use crate::lib::__vector::vector::{vector_Handle_FixedArray, vector_OneByteResource_ptr, vector_TwoByteResource_ptr};
+use crate::lib::optional::optional;
 use crate::lib::source_location::source_location;
 use crate::lib::string::basic_string;
+use crate::lib::utility::{PairStringDirectHandleString, make_pair};
+use crate::lib::vector::{VectorFixedArrayHandleAllocator, VectorOneByteResource, VectorTwoByteResource};
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
-    CmpEQImpl_usize_usize, CmpGTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_74a09, base_CmpEQImpl_T_T_424_88ed3,
-    base_CmpEQImpl_T_T_424_eb435,
+    check, check_3, check_eq_2, check_eq_3, check_gt, check_implies, check_not_null, cmp_eq_impl,
+    cmp_eq_impl_tagged_tagged_2, v8_fatal,
 };
-use crate::src::base::platform::platform::{OS, Thread, Thread_Options};
+use crate::src::base::platform::platform::{OS, Thread, ThreadOptions};
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::{OneByteVector, base_VectorOf_T_usize_249_a1b3f, base_Vector_02473, base_Vector_d161b};
-use crate::src::common::globals::{AllocationHint, allocation_type, garbage_collection_reason, garbage_collector};
-use crate::src::copies::base::logging::CmpNEImpl_3cd4;
+use crate::src::base::unique_array::{UniqueArray, unique_copy_of_2};
+use crate::src::base::vector::{ConstVector, Vector, one_byte_vector, vector_of_with_size};
+use crate::src::common::globals::{AllocationHint, AllocationType, GarbageCollectionReason, GarbageCollector};
+use crate::src::common::ptr_compr::MainCage;
+use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::Call_2;
+use crate::src::copies::base::logging::cmp_ne_impl_string;
+use crate::src::execution::isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::flags::flags::{FlagList, FlagValues, v8_flags};
+use crate::src::flags::flags::{FlagList, FlagValues, V8_FLAGS};
 use crate::src::flags::save_flags::SaveFlags;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::gc_tracer::{GCTracer, gc_tracer_marking_type};
+use crate::src::heap::gc_tracer::{GCTracer, GCTracerMarkingType};
 use crate::src::heap::heap::{
-    ConservativePinningScope, DisableConservativeStackScanningScopeForTesting, Heap, complete_sweeping_reason,
+    CompleteSweepingReason, ConservativePinningScope, DisableConservativeStackScanningScopeForTesting, Heap,
 };
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::incremental_marking::IncrementalMarking;
-use crate::src::heap::mutable_page::MutablePage;
+use crate::src::heap::mutable_page::{MutablePage, RememberedSetType};
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::remembered_set::RememberedSet;
-use crate::src::heap::safepoint::{GlobalSafepoint, SafepointScope, kGlobalSafepointForSharedSpaceIsolate};
+use crate::src::heap::safepoint::{GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE, GlobalSafepoint, SafepointScope};
 use crate::src::init::v8::V8;
-use crate::src::libplatform::default_platform::PumpMessageLoop;
+use crate::src::libplatform::default_platform::pump_message_loop;
 use crate::src::numbers::hash_seed::HashSeed;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
+use crate::src::objects::compressed_slots::CompressedObjectSlot;
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::{
-    HeapObject, IsConsString, IsExternalString_Tagged_HeapObject, IsInternalizedString_Tagged_HeapObject,
-    IsSlicedString_Tagged_HeapObject,
+    HeapObject, is_cons_string, is_external_string_heap_object, is_internalized_string_heap_object,
+    is_sliced_string_heap_object,
 };
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
-use crate::src::objects::string::{InternalizedString, StringShape, String_};
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::string::{String, StringShape};
+use crate::src::objects::tagged::TaggedObject;
 use crate::src::strings::string_hasher::StringHasher;
 use crate::src::tasks::cancelable_task::CancelableTask;
-use crate::src::utils::allocation::{StrDup, internal_DeleteArray_T_63_a7703};
+use crate::src::utils::allocation::{delete_array_const, str_dup};
 use crate::test_::common::flag_utils::FlagScope;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_WakeupTask_0;
+use crate::test_::unittests::copies::lib::memory::make_unique_0_wakeup_task;
 use crate::test_::unittests::copies::lib::source_location::{
-    __Cr_source_location___impl_value_1cf3b, __Cr_source_location___impl_value_271d2,
-    __Cr_source_location___impl_value_3ba5c, __Cr_source_location___impl_value_5d811,
-    __Cr_source_location___impl_value_64752, __Cr_source_location___impl_value_9bf2c,
-    __Cr_source_location___impl_value_cc196, __Cr_source_location___impl_value_e045a,
-    __Cr_source_location___impl_value_ecef7,
+    SOURCE_LOCATION_IMPL_111_VALUE, SOURCE_LOCATION_IMPL_117_VALUE, SOURCE_LOCATION_IMPL_198_VALUE,
+    SOURCE_LOCATION_IMPL_225_VALUE, SOURCE_LOCATION_IMPL_375_VALUE, SOURCE_LOCATION_IMPL_483_VALUE,
+    SOURCE_LOCATION_IMPL_529_VALUE, SOURCE_LOCATION_IMPL_579_VALUE, SOURCE_LOCATION_IMPL_609_VALUE,
 };
-use crate::test_::unittests::copies::src::base::unique_array::UniqueCopyOf_Vector_u16;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SharedStringsTest;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_shared_strings_test;
 use crate::test_::unittests::heap::heap_utils::{
-    ForceEvacuationCandidate, HeapInternalsBase, InvokeMajorGC, InvokeMinorGC,
-    ManualEvacuationCandidatesSelectionScope, ManualGCScope,
+    HeapInternalsBase, ManualEvacuationCandidatesSelectionScope, ManualGCScope, force_evacuation_candidate,
+    invoke_major_gc, invoke_minor_gc,
 };
-use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixinVtable;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
 
 // In multi-cage mode we create one cage per isolate
@@ -103,53 +112,53 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedStringsTest {
-    pub base: WithDefaultPlatformMixin<Test>,
-    pub save_flags_: SaveFlags,
+    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub save_flags: SaveFlags,
+}
+
+impl SharedStringsTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr = &raw const SHARED_STRINGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        SaveFlags::construct(&raw mut (*this).save_flags);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const SHARED_STRINGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        SaveFlags::destroy(&raw mut (*this).save_flags);
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_vtable {
+pub struct SharedStringsTestVtable {
     pub destroy: unsafe fn(*mut SharedStringsTest),
     pub delete: unsafe fn(*mut SharedStringsTest),
-    pub SetUp: unsafe fn(*mut SharedStringsTest),
-    pub TearDown: unsafe fn(*mut SharedStringsTest),
-    pub TestBody: unsafe fn(*mut SharedStringsTest),
-    pub Setup: unsafe fn(*mut SharedStringsTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub set_up: unsafe fn(*mut SharedStringsTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTest),
+    pub test_body: unsafe fn(*mut SharedStringsTest),
+    pub setup: unsafe fn(*mut SharedStringsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static SharedStringsTest_VTABLE: rt::Const<(rt::VTable<SharedStringsTest_vtable>,)> =
+pub static SHARED_STRINGS_TEST_VTABLE: rt::Const<(rt::VTable<SharedStringsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SharedStringsTest_vtable {
-            destroy: SharedStringsTest::dtor,
+        slots: SharedStringsTestVtable {
+            destroy: SharedStringsTest::destroy,
             delete: |p0| unsafe {
-                SharedStringsTest::dtor(p0);
+                SharedStringsTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
-
-impl SharedStringsTest {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr = &raw const SharedStringsTest_VTABLE.0.0.slots as *const rt::Table;
-        SaveFlags::ctor(&raw mut (*this).save_flags_);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const SharedStringsTest_VTABLE.0.0.slots as *const rt::Table;
-        SaveFlags::dtor(&raw mut (*this).save_flags_);
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
-    }
-}
 
 /// Some tests in this file allocate two Isolates in the same thread to directly
 /// test shared string behavior. Because both are considered running, when
@@ -162,11 +171,6 @@ pub struct IsolateParkOnDisposeWrapper {
     pub isolate_to_park: *mut Isolate,
 }
 
-impl rt::Destroy for IsolateParkOnDisposeWrapper {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut IsolateParkOnDisposeWrapper) { IsolateParkOnDisposeWrapper::dtor(this) }
-}
-
 impl IsolateParkOnDisposeWrapper {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, isolate_to_park: *mut Isolate) -> Self {
@@ -174,393 +178,359 @@ impl IsolateParkOnDisposeWrapper {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        let main_isolate = crate::src::execution::isolate::Isolate::main_thread_local_isolate(
-            (*this).isolate_to_park as *mut crate::src::execution::isolate::Isolate,
-        );
-        LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_70d99(
+    pub unsafe fn destroy(this: *mut Self) {
+        let main_isolate =
+            isolate::Isolate::main_thread_local_isolate((*this).isolate_to_park as *mut isolate::Isolate);
+        LocalIsolate::execute_main_thread_while_parked::<IsolateParkOnDisposeWrapperClosure>(
             main_isolate,
-            IsolateParkOnDisposeWrapper_dtor_Lambda { this_: this },
+            IsolateParkOnDisposeWrapperClosure { this_: this },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IsolateParkOnDisposeWrapper_dtor_Lambda {
+pub struct IsolateParkOnDisposeWrapperClosure {
     pub this_: *mut IsolateParkOnDisposeWrapper,
 }
 
-impl IsolateParkOnDisposeWrapper_dtor_Lambda {
+impl IsolateParkOnDisposeWrapperClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) { Isolate::Dispose((*(*this).this_).isolate); }
+    pub unsafe fn call(this: *const Self) { Isolate::dispose((*(*this).this_).isolate); }
+}
+
+impl rt::Destroy for IsolateParkOnDisposeWrapper {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut IsolateParkOnDisposeWrapper) { IsolateParkOnDisposeWrapper::destroy(this) }
+}
+
+impl Call_2 for IsolateParkOnDisposeWrapperClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { IsolateParkOnDisposeWrapperClosure::call(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MultiClientIsolateTest {
-    pub main_isolate_: *mut Isolate,
-    pub main_isolate_wakeup_counter_: i32,
-}
-
-impl rt::Destroy for MultiClientIsolateTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MultiClientIsolateTest) { MultiClientIsolateTest::dtor(this) }
+    pub main_isolate: *mut Isolate,
+    pub main_isolate_wakeup_counter: i32,
 }
 
 impl MultiClientIsolateTest {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
-        let _allocator = rt::guard(&raw mut allocator);
-        rt::local!(create_params, Isolate_CreateParams);
-        Isolate_CreateParams::ctor(create_params);
-        let _create_params = rt::guard(create_params);
+        rt::scoped!(
+            UniquePtrArrayBufferAllocator,
+            allocator = UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator())
+        );
+        rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = allocator.get();
-        let this = Self { main_isolate_: Isolate::New(create_params), main_isolate_wakeup_counter_: 0 };
-        crate::src::execution::isolate::Isolate::Enter(Self::i_main_isolate(&raw const this));
+        let this = Self { main_isolate: Isolate::make(create_params), main_isolate_wakeup_counter: 0 };
+        isolate::Isolate::enter(Self::i_main_isolate(&raw const this));
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        crate::src::execution::isolate::Isolate::Exit(Self::i_main_isolate(this));
-        Isolate::Dispose((*this).main_isolate_);
+    pub unsafe fn destroy(this: *mut Self) {
+        isolate::Isolate::exit(Self::i_main_isolate(this));
+        Isolate::dispose((*this).main_isolate);
     }
 
     #[inline]
-    pub unsafe fn main_isolate(this: *const Self) -> *mut Isolate { (*this).main_isolate_ }
+    pub unsafe fn main_isolate(this: *const Self) -> *mut Isolate { (*this).main_isolate }
 
     #[inline]
-    pub unsafe fn i_main_isolate(this: *const Self) -> *mut crate::src::execution::isolate::Isolate {
-        (*this).main_isolate_ as *mut crate::src::execution::isolate::Isolate
+    pub unsafe fn i_main_isolate(this: *const Self) -> *mut isolate::Isolate {
+        (*this).main_isolate as *mut isolate::Isolate
     }
 
     #[inline]
     pub unsafe fn main_isolate_wakeup_counter(this: *mut Self) -> *mut i32 {
-        &raw mut (*this).main_isolate_wakeup_counter_
+        &raw mut (*this).main_isolate_wakeup_counter
     }
 
     #[inline]
-    pub unsafe fn NewClientIsolate(this: *mut Self) -> *mut Isolate {
-        rt::check!(!(*this).main_isolate_.is_null(), V8_Fatal, c"(main_isolate_) != nullptr");
-        let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
-        let _allocator = rt::guard(&raw mut allocator);
-        rt::local!(create_params, Isolate_CreateParams);
-        Isolate_CreateParams::ctor(create_params);
-        let _create_params = rt::guard(create_params);
+    pub unsafe fn new_client_isolate(this: *mut Self) -> *mut Isolate {
+        check_not_null!((*this).main_isolate, c"(main_isolate_) != nullptr");
+        rt::scoped!(
+            UniquePtrArrayBufferAllocator,
+            allocator = UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator())
+        );
+        rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = allocator.get();
-        Isolate::New(create_params)
+        Isolate::make(create_params)
     }
 }
 
-pub unsafe fn CollectSharedGarbage(heap: *mut Heap) {
-    Heap::CollectGarbageShared(heap, Heap::main_thread_local_heap(heap), garbage_collection_reason::kTesting);
+impl rt::Destroy for MultiClientIsolateTest {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MultiClientIsolateTest) { MultiClientIsolateTest::destroy(this) }
 }
 
-pub unsafe fn CreateSharedOneByteString(
-    isolate: *mut crate::src::execution::isolate::Isolate,
+pub unsafe fn collect_shared_garbage(heap: *mut Heap) {
+    Heap::collect_garbage_shared(heap, Heap::main_thread_local_heap(heap), GarbageCollectionReason::Testing);
+}
+
+pub unsafe fn create_shared_one_byte_string(
+    isolate: *mut isolate::Isolate,
     factory: *mut Factory,
     length: i32,
     internalize: bool,
-) -> pair_158c {
+) -> PairStringDirectHandleString {
     let ascii = rt::operator_new(rt::array_size::<i8>(length.wrapping_add(1) as usize, 0)) as *mut i8;
     // Don't make single character strings, which will end up deduplicating to
     // an RO string and mess up the string table hit test.
-    let _cmp = CmpGTImpl_i32_i32(length, 1);
-    rt::check!(_cmp, V8_Fatal, c"length > 1");
+    check_gt!(length, 1, c"length > 1");
     for j in 0..length {
         *ascii.offset(j as isize) = b'a' as i8;
     }
     *ascii.offset(length as isize) = 0;
-    let mut internalized = MaybeHandle::<String_>::new();
+    let mut internalized = MaybeHandle::<String>::new();
     if internalize {
         // When testing concurrent string table hits, pre-internalize a string
         // of the same contents so all subsequent internalizations are hits.
-        internalized = MaybeHandle::<String_>::new_T_39::<String_>(Factory::InternalizeString_String_(
+        internalized = MaybeHandle::<String>::from_handle::<String>(Factory::internalize_string_string(
             factory,
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+            FactoryBase::<Factory>::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
                 ascii,
-                allocation_type::kYoung,
+                AllocationType::Young,
             ),
         ));
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(internalized.ToHandleChecked().internal_op_deref_const_a21ff().base),
-            V8_Fatal,
+        check!(
+            is_internalized_string_heap_object(internalized.to_handle_checked().deref().base),
             c"IsInternalizedString(*internalized.ToHandleChecked())"
         );
     }
-    let string = String_::Share_String__Handle(
+    let string = String::share_handle(
         isolate,
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+        FactoryBase::<Factory>::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             ascii,
-            allocation_type::kOld,
+            AllocationType::Old,
         ),
     );
     if !ascii.is_null() {
         rt::operator_delete(ascii as *mut rt::c_void);
     }
-    rt::check!(String_::IsShared(string.internal_op_arrow_const_e867b().op_arrow()), V8_Fatal, c"string->IsShared()");
-    Name::EnsureHash(string.internal_op_arrow_const_e867b().op_arrow() as *mut Name);
-    pair_158c::new_Handle_String__e387(__Cr_make_pair_T_T_525_9be21::<Handle<String_>, MaybeHandle<String_>>(
+    check!(String::is_shared(string.arrow().arrow()), c"string->IsShared()");
+    Name::ensure_hash(string.arrow().arrow() as *mut Name);
+    PairStringDirectHandleString::from_pair_move_6::<Handle<String>, MaybeHandle<String>, String>(make_pair::<
+        Handle<String>,
+        MaybeHandle<String>,
+    >(
         string,
         internalized,
     ))
 }
 
-pub unsafe fn CheckSharedStringIsEqualCopy(shared: DirectHandle<String_>, original: DirectHandle<String_>) {
-    rt::check!(
-        String_::IsShared(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        V8_Fatal,
-        c"shared->IsShared()"
-    );
-    rt::check!(
-        String_::Equals(
-            shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            original.internal_op_deref_const_6bcd5()
-        ),
-        V8_Fatal,
-        c"shared->Equals(*original)"
-    );
-    let _cmp = CmpNEImpl_3cd4(shared.internal_op_deref_const_6bcd5(), original.internal_op_deref_const_6bcd5());
-    rt::check!(_cmp, V8_Fatal, c"*shared != *original");
+pub unsafe fn check_shared_string_is_equal_copy(shared: DirectHandle<String>, original: DirectHandle<String>) {
+    check!(String::is_shared(shared.arrow().arrow().arrow()), c"shared->IsShared()");
+    check!(String::equals(shared.arrow().arrow().arrow(), original.deref()), c"shared->Equals(*original)");
+    let _cmp = cmp_ne_impl_string(shared.deref(), original.deref());
+    rt::check!(_cmp, v8_fatal, c"*shared != *original");
 }
 
-pub unsafe fn ShareAndVerify(
-    isolate: *mut crate::src::execution::isolate::Isolate,
-    string: Handle<String_>,
-) -> Handle<String_> {
-    let shared = String_::Share_String__Handle(isolate, string);
-    rt::check!(String_::IsShared(shared.internal_op_arrow_const_e867b().op_arrow()), V8_Fatal, c"shared->IsShared()");
+pub unsafe fn share_and_verify(isolate: *mut isolate::Isolate, string: Handle<String>) -> Handle<String> {
+    let shared = String::share_handle(isolate, string);
+    check!(String::is_shared(shared.arrow().arrow()), c"shared->IsShared()");
     shared
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OneByteResource {
-    pub base: String__ExternalOneByteStringResource,
-    pub data_: *const i8,
-    pub length_: usize,
+    pub base: ExternalOneByteStringResource,
+    pub data: *const i8,
+    pub length: usize,
+}
+
+impl OneByteResource {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
+    }
+
+    #[inline]
+    pub unsafe fn new(data: *const i8, length: usize) -> Self {
+        let mut this = Self { base: ExternalOneByteStringResource::new(), data, length };
+        this.base.base.vptr = &raw const ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).data }
+
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
+
+    #[inline]
+    pub unsafe fn dispose(this: *mut Self) {
+        check!(!Self::is_disposed(this), c"!IsDisposed()");
+        delete_array_const::<i8>((*this).data);
+        (*this).data = std::ptr::null::<i8>();
+    }
+
+    #[inline]
+    pub unsafe fn is_disposed(this: *const Self) -> bool { (*this).data.is_null() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OneByteResource_vtable {
+pub struct OneByteResourceVtable {
     pub destroy: unsafe fn(*mut OneByteResource),
     pub delete: unsafe fn(*mut OneByteResource),
-    pub IsCacheable: unsafe fn(*const OneByteResource) -> bool,
-    pub Unaccount: unsafe fn(*mut OneByteResource, *mut Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const OneByteResource) -> usize,
-    pub EstimateSharedMemoryUsage:
-        unsafe fn(*const OneByteResource, *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder),
-    pub Dispose: unsafe fn(*mut OneByteResource),
-    pub Lock: unsafe fn(*const OneByteResource),
-    pub Unlock: unsafe fn(*const OneByteResource),
+    pub is_cacheable: unsafe fn(*const OneByteResource) -> bool,
+    pub unaccount: unsafe fn(*mut OneByteResource, *mut Isolate),
+    pub estimate_memory_usage: unsafe fn(*const OneByteResource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const OneByteResource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut OneByteResource),
+    pub lock: unsafe fn(*const OneByteResource),
+    pub unlock: unsafe fn(*const OneByteResource),
     pub data: unsafe fn(*const OneByteResource) -> *const i8,
     pub length: unsafe fn(*const OneByteResource) -> usize,
 }
 
-pub static OneByteResource_VTABLE: rt::Const<(rt::VTable<OneByteResource_vtable>,)> = rt::Const::new((rt::VTable {
+pub static ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<OneByteResourceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: OneByteResource_vtable {
-        destroy: OneByteResource::dtor,
+    slots: OneByteResourceVtable {
+        destroy: OneByteResource::destroy,
         delete: |p0| unsafe {
-            OneByteResource::dtor(p0);
+            OneByteResource::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        IsCacheable: |p0| unsafe {
-            String__ExternalStringResourceBase::IsCacheable(p0 as *const String__ExternalStringResourceBase)
+        is_cacheable: |p0| unsafe { ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase) },
+        unaccount: |p0, p1| unsafe { ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1) },
+        estimate_memory_usage: |p0| unsafe {
+            ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
         },
-        Unaccount: |p0, p1| unsafe {
-            String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
+        estimate_shared_memory_usage: |p0, p1| unsafe {
+            ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
         },
-        EstimateMemoryUsage: |p0| unsafe {
-            String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
-        },
-        EstimateSharedMemoryUsage: |p0, p1| unsafe {
-            String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                p0 as *const String__ExternalStringResourceBase,
-                p1,
-            )
-        },
-        Dispose: OneByteResource::Dispose,
-        Lock: |p0| unsafe { String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase) },
-        Unlock: |p0| unsafe {
-            String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-        },
+        dispose: OneByteResource::dispose,
+        lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+        unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
         data: OneByteResource::data,
         length: OneByteResource::length,
     },
 },));
 
-impl OneByteResource {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TwoByteResource {
+    pub base: ExternalStringResource,
+    pub data: *const u16,
+    pub length: usize,
+}
+
+impl TwoByteResource {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        String__ExternalOneByteStringResource::dtor(this as *mut String__ExternalOneByteStringResource);
-    }
+    pub unsafe fn destroy(this: *mut Self) { ExternalStringResource::destroy(this as *mut ExternalStringResource); }
 
     #[inline]
-    pub unsafe fn new(data: *const i8, length: usize) -> Self {
-        let mut this = Self { base: String__ExternalOneByteStringResource::new(), data_: data, length_: length };
-        this.base.base.vptr = &raw const OneByteResource_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new(data: *const u16, length: usize) -> Self {
+        let mut this = Self { base: ExternalStringResource::new(), data, length };
+        this.base.base.vptr = &raw const TWO_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).data_ }
+    pub unsafe fn data(this: *const Self) -> *const u16 { (*this).data }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
+    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 
     #[inline]
-    pub unsafe fn Dispose(this: *mut Self) {
-        rt::check!(!Self::IsDisposed(this), V8_Fatal, c"!IsDisposed()");
-        internal_DeleteArray_T_63_a7703::<i8>((*this).data_);
-        (*this).data_ = std::ptr::null::<i8>();
+    pub unsafe fn dispose(this: *mut Self) {
+        delete_array_const::<u16>((*this).data);
+        (*this).data = std::ptr::null::<u16>();
     }
 
     #[inline]
-    pub unsafe fn IsDisposed(this: *const Self) -> bool { (*this).data_.is_null() }
+    pub unsafe fn is_disposed(this: *const Self) -> bool { (*this).data.is_null() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TwoByteResource {
-    pub base: String__ExternalStringResource,
-    pub data_: *const u16,
-    pub length_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TwoByteResource_vtable {
+pub struct TwoByteResourceVtable {
     pub destroy: unsafe fn(*mut TwoByteResource),
     pub delete: unsafe fn(*mut TwoByteResource),
-    pub IsCacheable: unsafe fn(*const TwoByteResource) -> bool,
-    pub Unaccount: unsafe fn(*mut TwoByteResource, *mut Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const TwoByteResource) -> usize,
-    pub EstimateSharedMemoryUsage:
-        unsafe fn(*const TwoByteResource, *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder),
-    pub Dispose: unsafe fn(*mut TwoByteResource),
-    pub Lock: unsafe fn(*const TwoByteResource),
-    pub Unlock: unsafe fn(*const TwoByteResource),
+    pub is_cacheable: unsafe fn(*const TwoByteResource) -> bool,
+    pub unaccount: unsafe fn(*mut TwoByteResource, *mut Isolate),
+    pub estimate_memory_usage: unsafe fn(*const TwoByteResource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const TwoByteResource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut TwoByteResource),
+    pub lock: unsafe fn(*const TwoByteResource),
+    pub unlock: unsafe fn(*const TwoByteResource),
     pub data: unsafe fn(*const TwoByteResource) -> *const u16,
     pub length: unsafe fn(*const TwoByteResource) -> usize,
 }
 
-pub static TwoByteResource_VTABLE: rt::Const<(rt::VTable<TwoByteResource_vtable>,)> = rt::Const::new((rt::VTable {
+pub static TWO_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<TwoByteResourceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TwoByteResource_vtable {
-        destroy: TwoByteResource::dtor,
+    slots: TwoByteResourceVtable {
+        destroy: TwoByteResource::destroy,
         delete: |p0| unsafe {
-            TwoByteResource::dtor(p0);
+            TwoByteResource::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        IsCacheable: |p0| unsafe {
-            String__ExternalStringResourceBase::IsCacheable(p0 as *const String__ExternalStringResourceBase)
+        is_cacheable: |p0| unsafe { ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase) },
+        unaccount: |p0, p1| unsafe { ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1) },
+        estimate_memory_usage: |p0| unsafe {
+            ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
         },
-        Unaccount: |p0, p1| unsafe {
-            String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
+        estimate_shared_memory_usage: |p0, p1| unsafe {
+            ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
         },
-        EstimateMemoryUsage: |p0| unsafe {
-            String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
-        },
-        EstimateSharedMemoryUsage: |p0, p1| unsafe {
-            String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                p0 as *const String__ExternalStringResourceBase,
-                p1,
-            )
-        },
-        Dispose: TwoByteResource::Dispose,
-        Lock: |p0| unsafe { String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase) },
-        Unlock: |p0| unsafe {
-            String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-        },
+        dispose: TwoByteResource::dispose,
+        lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+        unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
         data: TwoByteResource::data,
         length: TwoByteResource::length,
     },
 },));
 
-impl TwoByteResource {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        String__ExternalStringResource::dtor(this as *mut String__ExternalStringResource);
-    }
-
-    #[inline]
-    pub unsafe fn new(data: *const u16, length: usize) -> Self {
-        let mut this = Self { base: String__ExternalStringResource::new(), data_: data, length_: length };
-        this.base.base.vptr = &raw const TwoByteResource_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u16 { (*this).data_ }
-
-    #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
-
-    #[inline]
-    pub unsafe fn Dispose(this: *mut Self) {
-        internal_DeleteArray_T_63_a7703::<u16>((*this).data_);
-        (*this).data_ = std::ptr::null::<u16>();
-    }
-
-    #[inline]
-    pub unsafe fn IsDisposed(this: *const Self) -> bool { (*this).data_.is_null() }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalResourceFactory {
-    pub one_byte_resources_: vector_OneByteResource_ptr,
-    pub two_byte_resources_: vector_TwoByteResource_ptr,
-}
-
-impl rt::Destroy for ExternalResourceFactory {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ExternalResourceFactory) { ExternalResourceFactory::dtor(this) }
+    pub one_byte_resources: VectorOneByteResource,
+    pub two_byte_resources: VectorTwoByteResource,
 }
 
 impl ExternalResourceFactory {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            one_byte_resources_: vector_OneByteResource_ptr::new(),
-            two_byte_resources_: vector_TwoByteResource_ptr::new(),
-        }
+        Self { one_byte_resources: VectorOneByteResource::new(), two_byte_resources: VectorTwoByteResource::new() }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         for res in rt::values(
-            vector_OneByteResource_ptr::begin(&raw mut (*this).one_byte_resources_).__i_,
-            vector_OneByteResource_ptr::end(&raw mut (*this).one_byte_resources_).__i_,
+            VectorOneByteResource::begin(&raw mut (*this).one_byte_resources).__i,
+            VectorOneByteResource::end(&raw mut (*this).one_byte_resources).__i,
         ) {
-            rt::check!(OneByteResource::IsDisposed(res), V8_Fatal, c"res->IsDisposed()");
+            check!(OneByteResource::is_disposed(res), c"res->IsDisposed()");
             if !res.is_null() {
-                ((**(res as *const *const OneByteResource_vtable)).delete)(res);
+                ((**(res as *const *const OneByteResourceVtable)).delete)(res);
             }
         }
         for res in rt::values(
-            vector_TwoByteResource_ptr::begin(&raw mut (*this).two_byte_resources_).__i_,
-            vector_TwoByteResource_ptr::end(&raw mut (*this).two_byte_resources_).__i_,
+            VectorTwoByteResource::begin(&raw mut (*this).two_byte_resources).__i,
+            VectorTwoByteResource::end(&raw mut (*this).two_byte_resources).__i,
         ) {
-            rt::check!(TwoByteResource::IsDisposed(res), V8_Fatal, c"res->IsDisposed()");
+            check!(TwoByteResource::is_disposed(res), c"res->IsDisposed()");
             if !res.is_null() {
-                ((**(res as *const *const TwoByteResource_vtable)).delete)(res);
+                ((**(res as *const *const TwoByteResourceVtable)).delete)(res);
             }
         }
-        vector_TwoByteResource_ptr::__Cr_dtor_6810b(&raw mut (*this).two_byte_resources_);
-        vector_OneByteResource_ptr::__Cr_dtor_6810b(&raw mut (*this).one_byte_resources_);
+        VectorTwoByteResource::destroy(&raw mut (*this).two_byte_resources);
+        VectorOneByteResource::destroy(&raw mut (*this).one_byte_resources);
     }
 
     #[inline]
-    pub unsafe fn CreateOneByte_usize(
+    pub unsafe fn create_one_byte_usize(
         this: *mut Self,
         data: *const i8,
         length: usize,
@@ -568,415 +538,261 @@ impl ExternalResourceFactory {
     ) -> *mut OneByteResource {
         let res = rt::new_at(
             rt::operator_new(size_of::<OneByteResource>()) as *mut OneByteResource,
-            OneByteResource::new(if copy { StrDup(data) } else { data }, length),
+            OneByteResource::new(if copy { str_dup(data) } else { data }, length),
         );
-        Self::Register(this, res);
+        Self::register(this, res);
         res
     }
 
     #[inline]
-    pub unsafe fn CreateOneByte(this: *mut Self, data: *const i8, copy: bool) -> *mut OneByteResource {
-        Self::CreateOneByte_usize(this, data, rt::strlen(data), copy)
+    pub unsafe fn create_one_byte(this: *mut Self, data: *const i8, copy: bool) -> *mut OneByteResource {
+        Self::create_one_byte_usize(this, data, rt::strlen(data), copy)
     }
 
     #[inline]
-    pub unsafe fn CreateTwoByte(this: *mut Self, data: *const u16, length: usize) -> *mut TwoByteResource {
+    pub unsafe fn create_two_byte(this: *mut Self, data: *const u16, length: usize) -> *mut TwoByteResource {
         let res = rt::new_at(
             rt::operator_new(size_of::<TwoByteResource>()) as *mut TwoByteResource,
             TwoByteResource::new(data, length),
         );
-        Self::Register_TwoByteResource_ptr(this, res);
+        Self::register_two_byte_resource(this, res);
         res
     }
 
     #[inline]
-    pub unsafe fn CreateTwoByte_Vector_u16(
-        this: *mut Self,
-        mut vector: base_Vector_02473<u16>,
-        copy: bool,
-    ) -> *mut TwoByteResource {
+    pub unsafe fn create_two_byte_vector(this: *mut Self, mut vector: Vector<u16>, copy: bool) -> *mut TwoByteResource {
         if copy {
             {
-                rt::temp!(t_1, UniqueArray<u16>);
-                rt::temp!(t_2, unique_ptr_u16_array);
-                UniqueCopyOf_Vector_u16(t_1.p(), vector);
-                *t_2.p() = <UniqueArray<u16>>::base_ReleaseData_a075d(t_1.live());
-                vector = base_VectorOf_T_usize_249_a1b3f::<u16>(
-                    unique_ptr_u16_array::__Cr_release_abd2b(t_2.live()),
+                rt::temp!(t, UniqueArray<u16>);
+                rt::temp!(t_2, UniquePtrU16ArrayU16);
+                unique_copy_of_2::<u16, Vector<u16>, Vector<u16>>(t.p(), vector);
+                *t_2.p() = <UniqueArray<u16>>::release_data(t.live());
+                vector = vector_of_with_size::<*mut u16, Vector<u16>>(
+                    UniquePtrU16ArrayU16::release(t_2.live()),
                     vector.size(),
                 );
             }
         }
-        Self::CreateTwoByte(this, vector.data(), vector.size())
+        Self::create_two_byte(this, vector.data(), vector.size())
     }
 
     #[inline]
-    pub unsafe fn Register(this: *mut Self, res: *mut OneByteResource) {
-        vector_OneByteResource_ptr::__Cr_push_back_T_7444b(&raw mut (*this).one_byte_resources_, res);
+    pub unsafe fn register(this: *mut Self, res: *mut OneByteResource) {
+        VectorOneByteResource::push_back(&raw mut (*this).one_byte_resources, res);
     }
 
     #[inline]
-    pub unsafe fn Register_TwoByteResource_ptr(this: *mut Self, res: *mut TwoByteResource) {
-        vector_TwoByteResource_ptr::__Cr_push_back_T_7444b(&raw mut (*this).two_byte_resources_, res);
+    pub unsafe fn register_two_byte_resource(this: *mut Self, res: *mut TwoByteResource) {
+        VectorTwoByteResource::push_back(&raw mut (*this).two_byte_resources, res);
     }
+}
+
+impl rt::Destroy for ExternalResourceFactory {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ExternalResourceFactory) { ExternalResourceFactory::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_StringShare_Test {
+pub struct SharedStringsTestStringShareTest {
     pub base: SharedStringsTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_StringShare_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_StringShare_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_StringShare_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_StringShare_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_StringShare_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_StringShare_Test),
-    pub Setup: unsafe fn(*mut SharedStringsTest_StringShare_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SharedStringsTest_StringShare_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_StringShare_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedStringsTest_StringShare_Test_vtable {
-        destroy: SharedStringsTest_StringShare_Test::dtor,
-        delete: |p0| unsafe {
-            SharedStringsTest_StringShare_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_StringShare_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SharedStringsTest_StringShare_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_StringShare_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        FlagList::EnforceFlagImplications();
-        rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
-        let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let mut resource_factory = ExternalResourceFactory::new();
-        let _resource_factory = rt::guard(&raw mut resource_factory);
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
+impl SharedStringsTestStringShareTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        FlagList::enforce_flag_implications();
+        rt::object!(manual_gc_scope = ManualGCScope::construct(std::ptr::null_mut::<isolate::Isolate>()));
+        rt::scoped!(ExternalResourceFactory, resource_factory = ExternalResourceFactory::new());
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
         let i_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
-        let factory = crate::src::execution::isolate::Isolate::factory(i_isolate);
+        let factory = isolate::Isolate::factory(i_isolate);
         let _scope = rt::scoped(HandleScope::new(i_isolate));
         // A longer string so that concatenated to itself, the result is >
-        // ConsString::kMinLength.
+        // ConsString::MIN_LENGTH.
         let mut raw_two_byte: [u16; 3] = [2001, 2002, 2003];
-        let two_byte = base_Vector_02473::<u16>::new_T_usize(&raw mut raw_two_byte as *mut u16, 3);
+        let two_byte = Vector::<u16>::with_data(&raw mut raw_two_byte as *mut u16, 3);
         // Strings are flattened then copied if the flatten didn't already create a
         // new copy.
 
         // Old strings.
-        let one_byte_seq = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+        let one_byte_seq = FactoryBase::<Factory>::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            SharedStringsTest_StringShare_Test_TestBody_raw_one_byte.p() as *const i8,
-            allocation_type::kOld,
+            RAW_ONE_BYTE.p() as *const i8,
+            AllocationType::Old,
         );
-        let two_byte_seq =
-            Factory::NewStringFromTwoByte(factory, two_byte.to_Vector_const_u16_u16(), allocation_type::kOld)
-                .ToHandleChecked();
-        rt::check!(
-            !String_::IsShared(one_byte_seq.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!one_byte_seq->IsShared()"
-        );
-        rt::check!(
-            !String_::IsShared(two_byte_seq.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!two_byte_seq->IsShared()"
-        );
-        let shared_one_byte =
-            DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, one_byte_seq));
-        let shared_two_byte =
-            DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, two_byte_seq));
-        CheckSharedStringIsEqualCopy(shared_one_byte, DirectHandle::<String_>::internal_new_T_674_f08ef(one_byte_seq));
-        CheckSharedStringIsEqualCopy(shared_two_byte, DirectHandle::<String_>::internal_new_T_674_f08ef(two_byte_seq));
+        let two_byte_seq = Factory::new_string_from_two_byte(factory, two_byte.to_u16_vector(), AllocationType::Old)
+            .to_handle_checked();
+        check!(!String::is_shared(one_byte_seq.arrow().arrow()), c"!one_byte_seq->IsShared()");
+        check!(!String::is_shared(two_byte_seq.arrow().arrow()), c"!two_byte_seq->IsShared()");
+        let shared_one_byte = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, one_byte_seq));
+        let shared_two_byte = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, two_byte_seq));
+        check_shared_string_is_equal_copy(shared_one_byte, DirectHandle::<String>::from_handle(one_byte_seq));
+        check_shared_string_is_equal_copy(shared_two_byte, DirectHandle::<String>::from_handle(two_byte_seq));
         // Internalized strings.
-        let one_byte_seq = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+        let one_byte_seq = FactoryBase::<Factory>::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            SharedStringsTest_StringShare_Test_TestBody_raw_one_byte.p() as *const i8,
-            allocation_type::kOld,
+            RAW_ONE_BYTE.p() as *const i8,
+            AllocationType::Old,
         );
-        let two_byte_seq =
-            Factory::NewStringFromTwoByte(factory, two_byte.to_Vector_const_u16_u16(), allocation_type::kOld)
-                .ToHandleChecked();
-        rt::check!(
-            !String_::IsShared(one_byte_seq.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!one_byte_seq->IsShared()"
-        );
-        rt::check!(
-            !String_::IsShared(two_byte_seq.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!two_byte_seq->IsShared()"
-        );
-        let one_byte_intern = Factory::InternalizeString_String_(factory, one_byte_seq);
-        let two_byte_intern = Factory::InternalizeString_String_(factory, two_byte_seq);
-        rt::check!(
-            !String_::IsShared(one_byte_intern.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!one_byte_intern->IsShared()"
-        );
-        rt::check!(
-            !String_::IsShared(two_byte_intern.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!two_byte_intern->IsShared()"
-        );
-        let shared_one_byte_intern =
-            DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, one_byte_intern));
-        let shared_two_byte_intern =
-            DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, two_byte_intern));
-        CheckSharedStringIsEqualCopy(
-            shared_one_byte_intern,
-            DirectHandle::<String_>::internal_new_T_674_f08ef(one_byte_intern),
-        );
-        CheckSharedStringIsEqualCopy(
-            shared_two_byte_intern,
-            DirectHandle::<String_>::internal_new_T_674_f08ef(two_byte_intern),
-        );
+        let two_byte_seq = Factory::new_string_from_two_byte(factory, two_byte.to_u16_vector(), AllocationType::Old)
+            .to_handle_checked();
+        check!(!String::is_shared(one_byte_seq.arrow().arrow()), c"!one_byte_seq->IsShared()");
+        check!(!String::is_shared(two_byte_seq.arrow().arrow()), c"!two_byte_seq->IsShared()");
+        let one_byte_intern = Factory::internalize_string_string(factory, one_byte_seq);
+        let two_byte_intern = Factory::internalize_string_string(factory, two_byte_seq);
+        check!(!String::is_shared(one_byte_intern.arrow().arrow()), c"!one_byte_intern->IsShared()");
+        check!(!String::is_shared(two_byte_intern.arrow().arrow()), c"!two_byte_intern->IsShared()");
+        let shared_one_byte_intern = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, one_byte_intern));
+        let shared_two_byte_intern = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, two_byte_intern));
+        check_shared_string_is_equal_copy(shared_one_byte_intern, DirectHandle::<String>::from_handle(one_byte_intern));
+        check_shared_string_is_equal_copy(shared_two_byte_intern, DirectHandle::<String>::from_handle(two_byte_intern));
         // External strings.
-        let one_byte_ext = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+        let one_byte_ext = FactoryBase::<Factory>::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            SharedStringsTest_StringShare_Test_TestBody_raw_one_byte.p() as *const i8,
-            allocation_type::kOld,
+            RAW_ONE_BYTE.p() as *const i8,
+            AllocationType::Old,
         );
-        let two_byte_ext =
-            Factory::NewStringFromTwoByte(factory, two_byte.to_Vector_const_u16_u16(), allocation_type::kOld)
-                .ToHandleChecked();
-        let one_byte_res = ExternalResourceFactory::CreateOneByte(
-            &raw mut resource_factory,
-            SharedStringsTest_StringShare_Test_TestBody_raw_one_byte.p() as *const i8,
-            true,
-        );
-        let two_byte_res = ExternalResourceFactory::CreateTwoByte_Vector_u16(&raw mut resource_factory, two_byte, true);
-        rt::check!(
-            String_::MakeExternal_ExternalOneByteStringResource_ptr(
+        let two_byte_ext = Factory::new_string_from_two_byte(factory, two_byte.to_u16_vector(), AllocationType::Old)
+            .to_handle_checked();
+        let one_byte_res =
+            ExternalResourceFactory::create_one_byte(&raw mut resource_factory, RAW_ONE_BYTE.p() as *const i8, true);
+        let two_byte_res = ExternalResourceFactory::create_two_byte_vector(&raw mut resource_factory, two_byte, true);
+        check!(
+            String::make_external_external_one_byte_string_resource(
                 i_isolate,
-                DirectHandle::<String_>::internal_new_T_674_f08ef(one_byte_ext),
-                one_byte_res as *mut String__ExternalOneByteStringResource
+                DirectHandle::<String>::from_handle(one_byte_ext),
+                one_byte_res as *mut ExternalOneByteStringResource
             ),
-            V8_Fatal,
             c"String::MakeExternal(i_isolate, one_byte_ext, one_byte_res)"
         );
-        rt::check!(
-            String_::MakeExternal(
+        check!(
+            String::make_external(
                 i_isolate,
-                DirectHandle::<String_>::internal_new_T_674_f08ef(two_byte_ext),
-                two_byte_res as *mut String__ExternalStringResource
+                DirectHandle::<String>::from_handle(two_byte_ext),
+                two_byte_res as *mut ExternalStringResource
             ),
-            V8_Fatal,
             c"String::MakeExternal(i_isolate, two_byte_ext, two_byte_res)"
         );
-        if FlagValues::always_use_string_forwarding_table.to_bool() {
-            Heap::CollectGarbageShared(
-                crate::src::execution::isolate::Isolate::heap(i_isolate),
-                crate::src::execution::isolate::Isolate::main_thread_local_heap(i_isolate),
-                garbage_collection_reason::kTesting,
+        if FlagValues::ALWAYS_USE_STRING_FORWARDING_TABLE.to_bool() {
+            Heap::collect_garbage_shared(
+                isolate::Isolate::heap(i_isolate),
+                isolate::Isolate::main_thread_local_heap(i_isolate),
+                GarbageCollectionReason::Testing,
             );
         }
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(one_byte_ext.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"IsExternalString(*one_byte_ext)"
-        );
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(two_byte_ext.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"IsExternalString(*two_byte_ext)"
-        );
-        rt::check!(
-            !String_::IsShared(one_byte_ext.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!one_byte_ext->IsShared()"
-        );
-        rt::check!(
-            !String_::IsShared(two_byte_ext.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!two_byte_ext->IsShared()"
-        );
-        let shared_one_byte =
-            DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, one_byte_ext));
-        let shared_two_byte =
-            DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, two_byte_ext));
-        CheckSharedStringIsEqualCopy(shared_one_byte, DirectHandle::<String_>::internal_new_T_674_f08ef(one_byte_ext));
-        CheckSharedStringIsEqualCopy(shared_two_byte, DirectHandle::<String_>::internal_new_T_674_f08ef(two_byte_ext));
-        if !FlagValues::single_generation.to_bool() {
+        check!(is_external_string_heap_object(one_byte_ext.deref().base), c"IsExternalString(*one_byte_ext)");
+        check!(is_external_string_heap_object(two_byte_ext.deref().base), c"IsExternalString(*two_byte_ext)");
+        check!(!String::is_shared(one_byte_ext.arrow().arrow()), c"!one_byte_ext->IsShared()");
+        check!(!String::is_shared(two_byte_ext.arrow().arrow()), c"!two_byte_ext->IsShared()");
+        let shared_one_byte = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, one_byte_ext));
+        let shared_two_byte = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, two_byte_ext));
+        check_shared_string_is_equal_copy(shared_one_byte, DirectHandle::<String>::from_handle(one_byte_ext));
+        check_shared_string_is_equal_copy(shared_two_byte, DirectHandle::<String>::from_handle(two_byte_ext));
+        if !FlagValues::SINGLE_GENERATION.to_bool() {
             // Young strings
-            let young_one_byte_seq =
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    factory as *mut FactoryBase<Factory>,
-                    SharedStringsTest_StringShare_Test_TestBody_raw_one_byte.p() as *const i8,
-                    allocation_type::kYoung,
-                );
+            let young_one_byte_seq = FactoryBase::<Factory>::new_string_from_ascii_checked(
+                factory as *mut FactoryBase<Factory>,
+                RAW_ONE_BYTE.p() as *const i8,
+                AllocationType::Young,
+            );
             let young_two_byte_seq =
-                Factory::NewStringFromTwoByte(factory, two_byte.to_Vector_const_u16_u16(), allocation_type::kYoung)
-                    .ToHandleChecked();
-            rt::check!(
-                HeapLayout::InYoungGeneration_Tagged_HeapObject(
-                    young_one_byte_seq.internal_op_deref_const_a21ff().base
-                ),
-                V8_Fatal,
+                Factory::new_string_from_two_byte(factory, two_byte.to_u16_vector(), AllocationType::Young)
+                    .to_handle_checked();
+            check!(
+                HeapLayout::in_young_generation_heap_object(young_one_byte_seq.deref().base),
                 c"HeapLayout::InYoungGeneration(*young_one_byte_seq)"
             );
-            rt::check!(
-                HeapLayout::InYoungGeneration_Tagged_HeapObject(
-                    young_two_byte_seq.internal_op_deref_const_a21ff().base
-                ),
-                V8_Fatal,
+            check!(
+                HeapLayout::in_young_generation_heap_object(young_two_byte_seq.deref().base),
                 c"HeapLayout::InYoungGeneration(*young_two_byte_seq)"
             );
-            rt::check!(
-                !String_::IsShared(young_one_byte_seq.internal_op_arrow_const_e867b().op_arrow()),
-                V8_Fatal,
-                c"!young_one_byte_seq->IsShared()"
-            );
-            rt::check!(
-                !String_::IsShared(young_two_byte_seq.internal_op_arrow_const_e867b().op_arrow()),
-                V8_Fatal,
-                c"!young_two_byte_seq->IsShared()"
-            );
-            let shared_one_byte =
-                DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, young_one_byte_seq));
-            let shared_two_byte =
-                DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, young_two_byte_seq));
-            CheckSharedStringIsEqualCopy(
-                shared_one_byte,
-                DirectHandle::<String_>::internal_new_T_674_f08ef(young_one_byte_seq),
-            );
-            CheckSharedStringIsEqualCopy(
-                shared_two_byte,
-                DirectHandle::<String_>::internal_new_T_674_f08ef(young_two_byte_seq),
-            );
+            check!(!String::is_shared(young_one_byte_seq.arrow().arrow()), c"!young_one_byte_seq->IsShared()");
+            check!(!String::is_shared(young_two_byte_seq.arrow().arrow()), c"!young_two_byte_seq->IsShared()");
+            let shared_one_byte = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, young_one_byte_seq));
+            let shared_two_byte = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, young_two_byte_seq));
+            check_shared_string_is_equal_copy(shared_one_byte, DirectHandle::<String>::from_handle(young_one_byte_seq));
+            check_shared_string_is_equal_copy(shared_two_byte, DirectHandle::<String>::from_handle(young_two_byte_seq));
         }
-        if !FlagValues::always_use_string_forwarding_table.to_bool() {
+        if !FlagValues::ALWAYS_USE_STRING_FORWARDING_TABLE.to_bool() {
             // Thin strings
-            let one_byte_seq1 = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+            let one_byte_seq1 = FactoryBase::<Factory>::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
-                SharedStringsTest_StringShare_Test_TestBody_raw_one_byte.p() as *const i8,
-                allocation_type::kYoung,
+                RAW_ONE_BYTE.p() as *const i8,
+                AllocationType::Young,
             );
-            let one_byte_seq2 = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+            let one_byte_seq2 = FactoryBase::<Factory>::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
-                SharedStringsTest_StringShare_Test_TestBody_raw_one_byte.p() as *const i8,
-                allocation_type::kYoung,
+                RAW_ONE_BYTE.p() as *const i8,
+                AllocationType::Young,
             );
-            rt::check!(
-                !String_::IsShared(one_byte_seq1.internal_op_arrow_const_e867b().op_arrow()),
-                V8_Fatal,
-                c"!one_byte_seq1->IsShared()"
-            );
-            rt::check!(
-                !String_::IsShared(one_byte_seq2.internal_op_arrow_const_e867b().op_arrow()),
-                V8_Fatal,
-                c"!one_byte_seq2->IsShared()"
-            );
-            Factory::InternalizeString_String_(factory, one_byte_seq1);
-            Factory::InternalizeString_String_(factory, one_byte_seq2);
-            rt::check!(
-                StringShape::new_Tagged_String_(one_byte_seq2.internal_op_deref_const_a21ff()).IsThin(),
-                V8_Fatal,
-                c"StringShape(*one_byte_seq2).IsThin()"
-            );
-            let shared = DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, one_byte_seq2));
-            CheckSharedStringIsEqualCopy(shared, DirectHandle::<String_>::internal_new_T_674_f08ef(one_byte_seq2));
+            check!(!String::is_shared(one_byte_seq1.arrow().arrow()), c"!one_byte_seq1->IsShared()");
+            check!(!String::is_shared(one_byte_seq2.arrow().arrow()), c"!one_byte_seq2->IsShared()");
+            Factory::internalize_string_string(factory, one_byte_seq1);
+            Factory::internalize_string_string(factory, one_byte_seq2);
+            check!(StringShape::new(one_byte_seq2.deref()).is_thin(), c"StringShape(*one_byte_seq2).IsThin()");
+            let shared = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, one_byte_seq2));
+            check_shared_string_is_equal_copy(shared, DirectHandle::<String>::from_handle(one_byte_seq2));
         }
         // Cons strings
-        let one_byte_seq1 = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+        let one_byte_seq1 = FactoryBase::<Factory>::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            SharedStringsTest_StringShare_Test_TestBody_raw_one_byte.p() as *const i8,
-            allocation_type::kYoung,
+            RAW_ONE_BYTE.p() as *const i8,
+            AllocationType::Young,
         );
-        let one_byte_seq2 = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+        let one_byte_seq2 = FactoryBase::<Factory>::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            SharedStringsTest_StringShare_Test_TestBody_raw_one_byte.p() as *const i8,
-            allocation_type::kYoung,
+            RAW_ONE_BYTE.p() as *const i8,
+            AllocationType::Young,
         );
-        rt::check!(
-            !String_::IsShared(one_byte_seq1.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!one_byte_seq1->IsShared()"
-        );
-        rt::check!(
-            !String_::IsShared(one_byte_seq2.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!one_byte_seq2->IsShared()"
-        );
-        let cons = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, one_byte_seq1, one_byte_seq2, allocation_type::kYoung).ToHandleChecked();
-        rt::check!(!String_::IsShared(cons.internal_op_arrow_const_e867b().op_arrow()), V8_Fatal, c"!cons->IsShared()");
-        rt::check!(IsConsString(cons.internal_op_deref_const_a21ff().base), V8_Fatal, c"IsConsString(*cons)");
-        let shared = DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, cons));
-        CheckSharedStringIsEqualCopy(shared, DirectHandle::<String_>::internal_new_T_674_f08ef(cons));
+        check!(!String::is_shared(one_byte_seq1.arrow().arrow()), c"!one_byte_seq1->IsShared()");
+        check!(!String::is_shared(one_byte_seq2.arrow().arrow()), c"!one_byte_seq2->IsShared()");
+        let cons = FactoryBase::<Factory>::new_cons_string_left_handle(
+            factory as *mut FactoryBase<Factory>,
+            one_byte_seq1,
+            one_byte_seq2,
+            AllocationType::Young,
+        )
+        .to_handle_checked();
+        check!(!String::is_shared(cons.arrow().arrow()), c"!cons->IsShared()");
+        check!(is_cons_string(cons.deref().base), c"IsConsString(*cons)");
+        let shared = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, cons));
+        check_shared_string_is_equal_copy(shared, DirectHandle::<String>::from_handle(cons));
         // Sliced strings
-        let one_byte_seq = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+        let one_byte_seq = FactoryBase::<Factory>::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
-            SharedStringsTest_StringShare_Test_TestBody_raw_one_byte.p() as *const i8,
-            allocation_type::kYoung,
+            RAW_ONE_BYTE.p() as *const i8,
+            AllocationType::Young,
         );
-        rt::check!(
-            !String_::IsShared(one_byte_seq.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!one_byte_seq->IsShared()"
-        );
-        let sliced = Factory::NewSubString_String__Handle(
-            factory,
-            one_byte_seq,
-            1,
-            String_::length(one_byte_seq.internal_op_arrow_const_e867b().op_arrow()),
-        );
-        rt::check!(
-            !String_::IsShared(sliced.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!sliced->IsShared()"
-        );
-        rt::check!(
-            IsSlicedString_Tagged_HeapObject(sliced.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"IsSlicedString(*sliced)"
-        );
-        let shared = DirectHandle::<String_>::internal_new_T_674_f08ef(ShareAndVerify(i_isolate, sliced));
-        CheckSharedStringIsEqualCopy(shared, DirectHandle::<String_>::internal_new_T_674_f08ef(sliced));
+        check!(!String::is_shared(one_byte_seq.arrow().arrow()), c"!one_byte_seq->IsShared()");
+        let sliced =
+            Factory::new_sub_string_handle(factory, one_byte_seq, 1, String::length(one_byte_seq.arrow().arrow()));
+        check!(!String::is_shared(sliced.arrow().arrow()), c"!sliced->IsShared()");
+        check!(is_sliced_string_heap_object(sliced.deref().base), c"IsSlicedString(*sliced)");
+        let shared = DirectHandle::<String>::from_handle(share_and_verify(i_isolate, sliced));
+        check_shared_string_is_equal_copy(shared, DirectHandle::<String>::from_handle(sliced));
     }
 }
 
-pub static SharedStringsTest_StringShare_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_StringShare_Test_test_info_() {
-    *SharedStringsTest_StringShare_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d7d3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestStringShareTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringShare".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -987,133 +803,126 @@ pub unsafe fn start_SharedStringsTest_StringShare_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 235,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 235,
             ),
-            unique_ptr_d7d3::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedStringsTest_StringShare_Test>>(TestFactoryImpl::<
-                    SharedStringsTest_StringShare_Test,
-                >::internal_new_dad50(
-                ));
+            UniquePtrSharedStringsTestStringShareTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SharedStringsTestStringShareTest>>(TestFactoryImplVtable::<SharedStringsTestStringShareTest>::new_shared_strings_test_string_share_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_StringShare_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
-}
-
 /// A longer string so that concatenated to itself, the result is >
-/// ConsString::kMinLength.
-pub static SharedStringsTest_StringShare_Test_TestBody_raw_one_byte: rt::Const<[i8; 56]> =
+/// ConsString::MIN_LENGTH.
+pub static RAW_ONE_BYTE: rt::Const<[i8; 56]> =
     rt::Const::new(rt::chars(b"Lorem ipsum dolor sit amet, consectetur adipiscing elit"));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_SharedStringInGlobalHandle_Test {
-    pub base: SharedStringsTest,
+impl SharedStringsTestStringShareTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SHARED_STRINGS_TEST_STRING_SHARE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_SharedStringInGlobalHandle_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_SharedStringInGlobalHandle_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_SharedStringInGlobalHandle_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_SharedStringInGlobalHandle_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_SharedStringInGlobalHandle_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_SharedStringInGlobalHandle_Test),
-    pub Setup:
-        unsafe fn(*mut SharedStringsTest_SharedStringInGlobalHandle_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct SharedStringsTestStringShareTestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestStringShareTest),
+    pub delete: unsafe fn(*mut SharedStringsTestStringShareTest),
+    pub set_up: unsafe fn(*mut SharedStringsTestStringShareTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTestStringShareTest),
+    pub test_body: unsafe fn(*mut SharedStringsTestStringShareTest),
+    pub setup: unsafe fn(*mut SharedStringsTestStringShareTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static SharedStringsTest_SharedStringInGlobalHandle_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_SharedStringInGlobalHandle_Test_vtable>,
+pub static SHARED_STRINGS_TEST_STRING_SHARE_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestStringShareTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SharedStringsTest_SharedStringInGlobalHandle_Test_vtable {
-        destroy: SharedStringsTest_SharedStringInGlobalHandle_Test::dtor,
+    slots: SharedStringsTestStringShareTestVtable {
+        destroy: SharedStringsTestStringShareTest::destroy,
         delete: |p0| unsafe {
-            SharedStringsTest_SharedStringInGlobalHandle_Test::dtor(p0);
+            SharedStringsTestStringShareTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_SharedStringInGlobalHandle_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestStringShareTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SharedStringsTest_SharedStringInGlobalHandle_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_SharedStringInGlobalHandle_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestSharedStringInGlobalHandleTest {
+    pub base: SharedStringsTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        FlagList::EnforceFlagImplications();
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
+impl SharedStringsTestSharedStringInGlobalHandleTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        FlagList::enforce_flag_implications();
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
         let i_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
-        let factory = crate::src::execution::isolate::Isolate::factory(i_isolate);
+        let factory = isolate::Isolate::factory(i_isolate);
         let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
-        let shared_string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                factory as *mut FactoryBase<Factory>,
-                c"foobar".as_ptr(),
-                allocation_type::kSharedOld,
-            ),
-        );
-        rt::check!(
-            HeapLayout::InWritableSharedSpace(shared_string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        let shared_string = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            factory as *mut FactoryBase<Factory>,
+            c"foobar".as_ptr(),
+            AllocationType::SharedOld,
+        ));
+        check!(
+            HeapLayout::in_writable_shared_space(shared_string.deref().base),
             c"HeapLayout::InWritableSharedSpace(*shared_string)"
         );
-        let lh_shared_string = Utils::ToLocal_DirectHandle_String_(shared_string);
-        let mut gh_shared_string = Global::<crate::include::v8_primitive::String_>::new_Isolate_ptr_T_367(
-            MultiClientIsolateTest::main_isolate(&raw const test),
-            lh_shared_string,
+        let lh_shared_string = Utils::to_local_string(shared_string);
+        rt::scoped!(
+            Global<v8_primitive::String>,
+            gh_shared_string = Global::<v8_primitive::String>::with_isolate(
+                MultiClientIsolateTest::main_isolate(&raw const test),
+                lh_shared_string
+            )
         );
-        let _gh_shared_string = rt::guard(&raw mut gh_shared_string);
-        PersistentBase::<crate::include::v8_primitive::String_>::SetWeak(&raw mut gh_shared_string.base);
-        InvokeMajorGC(i_isolate);
-        rt::check!(!gh_shared_string.base.base.IsEmpty(), V8_Fatal, c"!gh_shared_string.IsEmpty()");
+        PersistentBase::<v8_primitive::String>::set_weak(&raw mut gh_shared_string.base);
+        invoke_major_gc(i_isolate);
+        check!(!gh_shared_string.base.base.is_empty(), c"!gh_shared_string.IsEmpty()");
     }
 }
 
-pub static SharedStringsTest_SharedStringInGlobalHandle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SHARED_STRINGS_TEST_SHARED_STRING_IN_GLOBAL_HANDLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_SharedStringInGlobalHandle_Test_test_info_() {
-    *SharedStringsTest_SharedStringInGlobalHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_shared_strings_test_shared_string_in_global_handle_test_test_info() {
+    *SHARED_STRINGS_TEST_SHARED_STRING_IN_GLOBAL_HANDLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b055);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestSharedStringInGlobalHandleTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SharedStringInGlobalHandle".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1124,308 +933,288 @@ pub unsafe fn start_SharedStringsTest_SharedStringInGlobalHandle_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 388,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 388,
             ),
-            unique_ptr_b055::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedStringsTest_SharedStringInGlobalHandle_Test>>(
-                    TestFactoryImpl::<SharedStringsTest_SharedStringInGlobalHandle_Test>::internal_new_f4136(),
-                );
+            UniquePtrSharedStringsTestSharedStringInGlobalHandleTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SharedStringsTestSharedStringInGlobalHandleTest>>(TestFactoryImplVtable::<SharedStringsTestSharedStringInGlobalHandleTest>::new_shared_strings_test_shared_string_in_global_handle_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_SharedStringInGlobalHandle_Test {
+impl SharedStringsTestSharedStringInGlobalHandleTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SHARED_STRINGS_TEST_SHARED_STRING_IN_GLOBAL_HANDLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestSharedStringInGlobalHandleTestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestSharedStringInGlobalHandleTest),
+    pub delete: unsafe fn(*mut SharedStringsTestSharedStringInGlobalHandleTest),
+    pub set_up: unsafe fn(*mut SharedStringsTestSharedStringInGlobalHandleTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTestSharedStringInGlobalHandleTest),
+    pub test_body: unsafe fn(*mut SharedStringsTestSharedStringInGlobalHandleTest),
+    pub setup: unsafe fn(*mut SharedStringsTestSharedStringInGlobalHandleTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SHARED_STRINGS_TEST_SHARED_STRING_IN_GLOBAL_HANDLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestSharedStringInGlobalHandleTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SharedStringsTestSharedStringInGlobalHandleTestVtable {
+        destroy: SharedStringsTestSharedStringInGlobalHandleTest::destroy,
+        delete: |p0| unsafe {
+            SharedStringsTestSharedStringInGlobalHandleTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestSharedStringInGlobalHandleTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WakeupTask {
     pub base: CancelableTask,
-    pub wakeup_counter_: *mut i32,
+    pub wakeup_counter: *mut i32,
+}
+
+impl WakeupTask {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, isolate: *mut isolate::Isolate, wakeup_counter: *mut i32) {
+        CancelableTask::construct(this as *mut CancelableTask, isolate);
+        (*this).base.base_cancelable.vptr = &raw const WAKEUP_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_task.vptr = &raw const WAKEUP_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).wakeup_counter = wakeup_counter;
+    }
+
+    /// v8::internal::CancelableTask overrides.
+    #[inline]
+    pub unsafe fn run_internal(this: *mut Self) { *(*this).wakeup_counter = (*(*this).wakeup_counter).wrapping_add(1); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WakeupTask_vtable {
+pub struct WakeupTaskVtable {
     pub destroy: unsafe fn(*mut WakeupTask),
     pub delete: unsafe fn(*mut WakeupTask),
-    pub Run: unsafe fn(*mut WakeupTask),
-    pub RunInternal: unsafe fn(*mut WakeupTask),
+    pub run: unsafe fn(*mut WakeupTask),
+    pub run_internal: unsafe fn(*mut WakeupTask),
 }
 
-pub static WakeupTask_VTABLE: rt::Const<(rt::VTable<WakeupTask_vtable>, rt::VTable<Task_vtable>)> = rt::Const::new((
+pub static WAKEUP_TASK_VTABLE: rt::Const<(rt::VTable<WakeupTaskVtable>, rt::VTable<TaskVtable>)> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WakeupTask_vtable {
-            destroy: WakeupTask::dtor,
+        slots: WakeupTaskVtable {
+            destroy: WakeupTask::destroy,
             delete: |p0| unsafe {
-                WakeupTask::dtor(p0);
+                WakeupTask::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            Run: |p0| unsafe { CancelableTask::Run(p0 as *mut CancelableTask) },
-            RunInternal: WakeupTask::RunInternal,
+            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
+            run_internal: WakeupTask::run_internal,
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(WakeupTask, base.base_Task) as isize),
+        offset_to_top: -(offset_of!(WakeupTask, base.base_task) as isize),
         type_info: std::ptr::null(),
-        slots: Task_vtable {
+        slots: TaskVtable {
             destroy: |p0| unsafe {
-                WakeupTask::dtor((p0 as *mut u8).sub(offset_of!(WakeupTask, base.base_Task)) as *mut WakeupTask)
+                WakeupTask::destroy((p0 as *mut u8).sub(offset_of!(WakeupTask, base.base_task)) as *mut WakeupTask)
             },
             delete: |p0| unsafe {
-                WakeupTask::dtor((p0 as *mut u8).sub(offset_of!(WakeupTask, base.base_Task)) as *mut WakeupTask);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(WakeupTask, base.base_Task)) as *mut rt::c_void);
+                WakeupTask::destroy((p0 as *mut u8).sub(offset_of!(WakeupTask, base.base_task)) as *mut WakeupTask);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(WakeupTask, base.base_task)) as *mut rt::c_void);
             },
-            Run: |p0| unsafe {
-                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            run: |p0| unsafe {
+                CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
             },
         },
     },
 ));
 
-impl WakeupTask {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CancelableTask::dtor(this as *mut CancelableTask); }
-
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        isolate: *mut crate::src::execution::isolate::Isolate,
-        wakeup_counter: *mut i32,
-    ) {
-        CancelableTask::ctor(this as *mut CancelableTask, isolate);
-        (*this).base.base_Cancelable.vptr = &raw const WakeupTask_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_Task.vptr = &raw const WakeupTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).wakeup_counter_ = wakeup_counter;
-    }
-
-    /// v8::internal::CancelableTask overrides.
-    #[inline]
-    pub unsafe fn RunInternal(this: *mut Self) {
-        *(*this).wakeup_counter_ = (*(*this).wakeup_counter_).wrapping_add(1);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WorkerIsolateThread {
     pub base: Thread,
-    pub test_: *mut MultiClientIsolateTest,
+    pub test: *mut MultiClientIsolateTest,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WorkerIsolateThread_vtable {
-    pub destroy: unsafe fn(*mut WorkerIsolateThread),
-    pub delete: unsafe fn(*mut WorkerIsolateThread),
-    pub Run: unsafe fn(*mut WorkerIsolateThread),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut WorkerIsolateThread),
-    pub Dispatch: unsafe fn(*mut WorkerIsolateThread),
-}
-
-impl rt::Destroy for WorkerIsolateThread {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut WorkerIsolateThread) { WorkerIsolateThread::dtor(this) }
-}
-
-pub static WorkerIsolateThread_VTABLE: rt::Const<(rt::VTable<WorkerIsolateThread_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WorkerIsolateThread_vtable {
-            destroy: WorkerIsolateThread::dtor,
-            delete: |p0| unsafe {
-                WorkerIsolateThread::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: WorkerIsolateThread::Run,
-            NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-            Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
-        },
-    },));
 
 impl WorkerIsolateThread {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *const i8, test: *mut MultiClientIsolateTest) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(name, 0));
-        (*this).base.vptr = &raw const WorkerIsolateThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).test_ = test;
+    pub unsafe fn construct(this: *mut Self, name: *const i8, test: *mut MultiClientIsolateTest) {
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(name, 0));
+        (*this).base.vptr = &raw const WORKER_ISOLATE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).test = test;
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        let client = MultiClientIsolateTest::NewClientIsolate((*this).test_);
-        let i_client = client as *mut crate::src::execution::isolate::Isolate;
-        let factory = crate::src::execution::isolate::Isolate::factory(i_client);
-        let mut gh_shared_string = Global::<crate::include::v8_primitive::String_>::new();
-        let _gh_shared_string = rt::guard(&raw mut gh_shared_string);
+    pub unsafe fn run(this: *mut Self) {
+        let client = MultiClientIsolateTest::new_client_isolate((*this).test);
+        let i_client = client as *mut isolate::Isolate;
+        let factory = isolate::Isolate::factory(i_client);
+        rt::scoped!(Global<v8_primitive::String>, gh_shared_string = Global::<v8_primitive::String>::new());
         {
-            let _isolate_scope = rt::scoped(Isolate_Scope::new(client));
+            let _isolate_scope = rt::scoped(IsolateScope::new(client));
             {
                 let _handle_scope = rt::scoped(HandleScope::new(i_client));
-                let shared_string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                let shared_string =
+                    DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
                         factory as *mut FactoryBase<Factory>,
                         c"foobar".as_ptr(),
-                        allocation_type::kSharedOld,
-                    ),
-                );
-                rt::check!(
-                    HeapLayout::InWritableSharedSpace(shared_string.internal_op_deref_const_6bcd5().base),
-                    V8_Fatal,
+                        AllocationType::SharedOld,
+                    ));
+                check!(
+                    HeapLayout::in_writable_shared_space(shared_string.deref().base),
                     c"HeapLayout::InWritableSharedSpace(*shared_string)"
                 );
-                let lh_shared_string = Utils::ToLocal_DirectHandle_String_(shared_string);
-                PersistentBase::<crate::include::v8_primitive::String_>::v8_Reset_Isolate_ptr_T_465_379b9(
+                let lh_shared_string = Utils::to_local_string(shared_string);
+                PersistentBase::<v8_primitive::String>::reset_with_isolate(
                     &raw mut gh_shared_string.base,
-                    MultiClientIsolateTest::main_isolate((*this).test_),
+                    MultiClientIsolateTest::main_isolate((*this).test),
                     &raw const lh_shared_string,
                 );
-                PersistentBase::<crate::include::v8_primitive::String_>::SetWeak(&raw mut gh_shared_string.base);
+                PersistentBase::<v8_primitive::String>::set_weak(&raw mut gh_shared_string.base);
             }
             {
                 // We need to invoke GC without stack, otherwise some objects may
                 // survive.
-                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-                DisableConservativeStackScanningScopeForTesting::ctor(
-                    no_stack_scanning,
-                    crate::src::execution::isolate::Isolate::heap(i_client),
+                rt::object!(
+                    no_stack_scanning =
+                        DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap(i_client))
                 );
-                let _no_stack_scanning = rt::guard(no_stack_scanning);
-                Heap::CollectGarbageShared(
-                    crate::src::execution::isolate::Isolate::heap(i_client),
-                    crate::src::execution::isolate::Isolate::main_thread_local_heap(i_client),
-                    garbage_collection_reason::kTesting,
+                Heap::collect_garbage_shared(
+                    isolate::Isolate::heap(i_client),
+                    isolate::Isolate::main_thread_local_heap(i_client),
+                    GarbageCollectionReason::Testing,
                 );
             }
         }
-        rt::check!(gh_shared_string.base.base.IsEmpty(), V8_Fatal, c"gh_shared_string.IsEmpty()");
-        Isolate::Dispose(client);
-        TaskRunner::PostTask(
-            rt::scoped(Platform::GetForegroundTaskRunner(
-                V8::GetCurrentPlatform(),
-                MultiClientIsolateTest::main_isolate((*this).test_),
+        check!(gh_shared_string.base.base.is_empty(), c"gh_shared_string.IsEmpty()");
+        Isolate::dispose(client);
+        TaskRunner::post_task(
+            rt::scoped(Platform::get_foreground_task_runner(
+                V8::get_current_platform(),
+                MultiClientIsolateTest::main_isolate((*this).test),
             ))
             .0
-            .op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_WakeupTask_e5cf(
-                &mut rt::scoped(make_unique_WakeupTask_0(
-                    MultiClientIsolateTest::i_main_isolate((*this).test_),
-                    MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test_),
+            .arrow(),
+            UniquePtrTask::from_unique_ptr_wakeup_task(
+                &mut rt::scoped(make_unique_0_wakeup_task(
+                    MultiClientIsolateTest::i_main_isolate((*this).test),
+                    MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test),
                 ))
                 .0,
             ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_64752.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_225_VALUE.p() }),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_SharedStringInClientGlobalHandle_Test {
-    pub base: SharedStringsTest,
+pub struct WorkerIsolateThreadVtable {
+    pub destroy: unsafe fn(*mut WorkerIsolateThread),
+    pub delete: unsafe fn(*mut WorkerIsolateThread),
+    pub run: unsafe fn(*mut WorkerIsolateThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut WorkerIsolateThread),
+    pub dispatch: unsafe fn(*mut WorkerIsolateThread),
 }
+
+impl rt::Destroy for WorkerIsolateThread {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WorkerIsolateThread) { WorkerIsolateThread::destroy(this) }
+}
+
+pub static WORKER_ISOLATE_THREAD_VTABLE: rt::Const<(rt::VTable<WorkerIsolateThreadVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WorkerIsolateThreadVtable {
+            destroy: WorkerIsolateThread::destroy,
+            delete: |p0| unsafe {
+                WorkerIsolateThread::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: WorkerIsolateThread::run,
+            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_SharedStringInClientGlobalHandle_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_SharedStringInClientGlobalHandle_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_SharedStringInClientGlobalHandle_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_SharedStringInClientGlobalHandle_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_SharedStringInClientGlobalHandle_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_SharedStringInClientGlobalHandle_Test),
-    pub Setup: unsafe fn(
-        *mut SharedStringsTest_SharedStringInClientGlobalHandle_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct SharedStringsTestSharedStringInClientGlobalHandleTest {
+    pub base: SharedStringsTest,
 }
 
-pub static SharedStringsTest_SharedStringInClientGlobalHandle_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_SharedStringInClientGlobalHandle_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedStringsTest_SharedStringInClientGlobalHandle_Test_vtable {
-        destroy: SharedStringsTest_SharedStringInClientGlobalHandle_Test::dtor,
-        delete: |p0| unsafe {
-            SharedStringsTest_SharedStringInClientGlobalHandle_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_SharedStringInClientGlobalHandle_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SharedStringsTest_SharedStringInClientGlobalHandle_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_SharedStringInClientGlobalHandle_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        FlagList::EnforceFlagImplications();
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
-        rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, MultiClientIsolateTest::i_main_isolate(&raw const test));
-        let _manual_gc_scope = rt::guard(manual_gc_scope);
-        rt::local!(thread, WorkerIsolateThread);
-        WorkerIsolateThread::ctor(thread, c"worker".as_ptr(), &raw mut test);
-        let _thread = rt::guard(thread);
-        rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
+impl SharedStringsTestSharedStringInClientGlobalHandleTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        FlagList::enforce_flag_implications();
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
+        rt::object!(
+            manual_gc_scope = ManualGCScope::construct(MultiClientIsolateTest::i_main_isolate(&raw const test))
+        );
+        rt::object!(thread = WorkerIsolateThread::construct(c"worker".as_ptr(), &raw mut test));
+        check!(Thread::start(thread as *mut Thread), c"thread.Start()");
         while *MultiClientIsolateTest::main_isolate_wakeup_counter(&raw mut test) < 1 {
-            PumpMessageLoop(
-                V8::GetCurrentPlatform(),
+            pump_message_loop(
+                V8::get_current_platform(),
                 MultiClientIsolateTest::main_isolate(&raw const test),
-                message_loop_behavior::kWaitForWork,
+                MessageLoopBehavior::WaitForWork,
             );
         }
-        Thread::Join(thread as *mut Thread);
+        Thread::join(thread as *mut Thread);
     }
 }
 
-pub static SharedStringsTest_SharedStringInClientGlobalHandle_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static SHARED_STRINGS_TEST_SHARED_STRING_IN_CLIENT_GLOBAL_HANDLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_SharedStringInClientGlobalHandle_Test_test_info_() {
-    *SharedStringsTest_SharedStringInClientGlobalHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_shared_strings_test_shared_string_in_client_global_handle_test_test_info() {
+    *SHARED_STRINGS_TEST_SHARED_STRING_IN_CLIENT_GLOBAL_HANDLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f796);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestSharedStringInClientGlobalHandleTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SharedStringInClientGlobalHandle".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1436,317 +1225,285 @@ pub unsafe fn start_SharedStringsTest_SharedStringInClientGlobalHandle_Test_test
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 471,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 471,
             ),
-            unique_ptr_f796::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedStringsTest_SharedStringInClientGlobalHandle_Test>>(
-                    TestFactoryImpl::<SharedStringsTest_SharedStringInClientGlobalHandle_Test>::internal_new_ae41d(),
-                );
+            UniquePtrSharedStringsTestSharedStringInClientGlobalHandleTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SharedStringsTestSharedStringInClientGlobalHandleTest>>(TestFactoryImplVtable::<SharedStringsTestSharedStringInClientGlobalHandleTest>::new_shared_strings_test_shared_string_in_client_global_handle_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_SharedStringInClientGlobalHandle_Test {
+impl SharedStringsTestSharedStringInClientGlobalHandleTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SHARED_STRINGS_TEST_SHARED_STRING_IN_CLIENT_GLOBAL_HANDLE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestSharedStringInClientGlobalHandleTestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestSharedStringInClientGlobalHandleTest),
+    pub delete: unsafe fn(*mut SharedStringsTestSharedStringInClientGlobalHandleTest),
+    pub set_up: unsafe fn(*mut SharedStringsTestSharedStringInClientGlobalHandleTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTestSharedStringInClientGlobalHandleTest),
+    pub test_body: unsafe fn(*mut SharedStringsTestSharedStringInClientGlobalHandleTest),
+    pub setup:
+        unsafe fn(*mut SharedStringsTestSharedStringInClientGlobalHandleTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SHARED_STRINGS_TEST_SHARED_STRING_IN_CLIENT_GLOBAL_HANDLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestSharedStringInClientGlobalHandleTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SharedStringsTestSharedStringInClientGlobalHandleTestVtable {
+        destroy: SharedStringsTestSharedStringInClientGlobalHandleTest::destroy,
+        delete: |p0| unsafe {
+            SharedStringsTestSharedStringInClientGlobalHandleTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestSharedStringInClientGlobalHandleTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClientIsolateThreadForPagePromotions {
     pub base: Thread,
-    pub test_: *mut MultiClientIsolateTest,
-    pub shared_string_: *mut Handle<String_>,
+    pub test: *mut MultiClientIsolateTest,
+    pub shared_string: *mut Handle<String>,
+}
+
+impl ClientIsolateThreadForPagePromotions {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+
+    /// Expects a ManualGCScope to be in scope while `Run()` is executed.
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        name: *const i8,
+        test: *mut MultiClientIsolateTest,
+        shared_string: *mut Handle<String>,
+        witness: *const ManualGCScope,
+    ) {
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(name, 0));
+        (*this).base.vptr = &raw const CLIENT_ISOLATE_THREAD_FOR_PAGE_PROMOTIONS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).test = test;
+        (*this).shared_string = shared_string;
+    }
+
+    #[inline]
+    pub unsafe fn run(this: *mut Self) {
+        check_3!((*V8_FLAGS.p()).minor_ms, c"v8_flags.minor_ms");
+        let client = MultiClientIsolateTest::new_client_isolate((*this).test);
+        let i_client = client as *mut isolate::Isolate;
+        let factory = isolate::Isolate::factory(i_client);
+        let heap = isolate::Isolate::heap(i_client);
+        {
+            let _isolate_scope = rt::scoped(IsolateScope::new(client));
+            let _handle_scope = rt::scoped(HandleScope::new(i_client));
+            let young_object = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                factory as *mut FactoryBase<Factory>,
+                1,
+                AllocationType::Young,
+                AllocationHint::new(),
+            ));
+            check!(
+                HeapLayout::in_young_generation_heap_object(young_object.deref().base),
+                c"HeapLayout::InYoungGeneration(*young_object)"
+            );
+            let young_object_address = HeapObject::address(young_object.arrow().arrow().arrow() as *const HeapObject);
+            rt::scoped!(VectorFixedArrayHandleAllocator, handles = VectorFixedArrayHandleAllocator::new());
+            // Make the whole page transition from new->old, getting the buffers
+            // processed in the sweeper (relying on marking information) instead of
+            // processing during newspace evacuation.
+            HeapInternalsBase::fill_current_page(
+                this as *mut HeapInternalsBase,
+                Heap::new_space(heap),
+                &raw mut handles,
+            );
+            check!(!Heap::contains(heap, (*(*this).shared_string).deref().base), c"!heap->Contains(**shared_string_)");
+            check!(
+                Heap::shared_heap_contains(heap, (*(*this).shared_string).deref().base),
+                c"heap->SharedHeapContains(**shared_string_)"
+            );
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                young_object.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                0,
+                TaggedObject::from_tagged_impl((*(*this).shared_string).deref().base.base),
+                DEFAULT_MODE,
+            );
+            invoke_major_gc(i_client);
+            Heap::complete_sweeping_full(heap, CompleteSweepingReason::Testing);
+            // Object should get promoted using page promotion, so address should
+            // remain the same.
+            check!(
+                !HeapLayout::in_young_generation_heap_object(young_object.deref().base),
+                c"!HeapLayout::InYoungGeneration(*young_object)"
+            );
+            check!(Heap::contains(heap, young_object.deref().base), c"heap->Contains(*young_object)");
+            check_eq_3!(
+                young_object_address,
+                HeapObject::address(young_object.arrow().arrow().arrow() as *const HeapObject),
+                c"young_object_address == young_object->address()"
+            );
+            // Since the GC promoted that string into shared heap, it also needs to
+            // create an OLD_TO_SHARED slot.
+            let slot = <TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<
+                CompressedObjectSlot,
+                MainCage,
+            >(young_object.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>);
+            check!(RememberedSet::<{ RememberedSetType::OLD_TO_SHARED as u32 }>::contains(MutablePage::from_heap_object(i_client, young_object.deref().base), slot.base.address()), c"RememberedSet<OLD_TO_SHARED>::Contains( MutablePage::FromHeapObject(i_client, *young_object), slot.address())");
+        }
+        Isolate::dispose(client);
+        TaskRunner::post_task(
+            rt::scoped(Platform::get_foreground_task_runner(
+                V8::get_current_platform(),
+                MultiClientIsolateTest::main_isolate((*this).test),
+            ))
+            .0
+            .arrow(),
+            UniquePtrTask::from_unique_ptr_wakeup_task(
+                &mut rt::scoped(make_unique_0_wakeup_task(
+                    MultiClientIsolateTest::i_main_isolate((*this).test),
+                    MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test),
+                ))
+                .0,
+            ),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_375_VALUE.p() }),
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ClientIsolateThreadForPagePromotions_vtable {
+pub struct ClientIsolateThreadForPagePromotionsVtable {
     pub destroy: unsafe fn(*mut ClientIsolateThreadForPagePromotions),
     pub delete: unsafe fn(*mut ClientIsolateThreadForPagePromotions),
-    pub Run: unsafe fn(*mut ClientIsolateThreadForPagePromotions),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut ClientIsolateThreadForPagePromotions),
-    pub Dispatch: unsafe fn(*mut ClientIsolateThreadForPagePromotions),
+    pub run: unsafe fn(*mut ClientIsolateThreadForPagePromotions),
+    pub notify_started_and_dispatch: unsafe fn(*mut ClientIsolateThreadForPagePromotions),
+    pub dispatch: unsafe fn(*mut ClientIsolateThreadForPagePromotions),
 }
 
 impl rt::Destroy for ClientIsolateThreadForPagePromotions {
     #[inline(always)]
     unsafe fn destroy(this: *mut ClientIsolateThreadForPagePromotions) {
-        ClientIsolateThreadForPagePromotions::dtor(this)
+        ClientIsolateThreadForPagePromotions::destroy(this)
     }
 }
 
-pub static ClientIsolateThreadForPagePromotions_VTABLE: rt::Const<(
-    rt::VTable<ClientIsolateThreadForPagePromotions_vtable>,
+pub static CLIENT_ISOLATE_THREAD_FOR_PAGE_PROMOTIONS_VTABLE: rt::Const<(
+    rt::VTable<ClientIsolateThreadForPagePromotionsVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ClientIsolateThreadForPagePromotions_vtable {
-        destroy: ClientIsolateThreadForPagePromotions::dtor,
+    slots: ClientIsolateThreadForPagePromotionsVtable {
+        destroy: ClientIsolateThreadForPagePromotions::destroy,
         delete: |p0| unsafe {
-            ClientIsolateThreadForPagePromotions::dtor(p0);
+            ClientIsolateThreadForPagePromotions::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: ClientIsolateThreadForPagePromotions::Run,
-        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-        Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
+        run: ClientIsolateThreadForPagePromotions::run,
+        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
     },
 },));
 
-impl ClientIsolateThreadForPagePromotions {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
-
-    /// Expects a ManualGCScope to be in scope while `Run()` is executed.
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        name: *const i8,
-        test: *mut MultiClientIsolateTest,
-        shared_string: *mut Handle<String_>,
-        witness: *const ManualGCScope,
-    ) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(name, 0));
-        (*this).base.vptr = &raw const ClientIsolateThreadForPagePromotions_VTABLE.0.0.slots as *const rt::Table;
-        (*this).test_ = test;
-        (*this).shared_string_ = shared_string;
-    }
-
-    #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        rt::check!((*v8_flags.p()).minor_ms.to_bool(), V8_Fatal, c"v8_flags.minor_ms");
-        let client = MultiClientIsolateTest::NewClientIsolate((*this).test_);
-        let i_client = client as *mut crate::src::execution::isolate::Isolate;
-        let factory = crate::src::execution::isolate::Isolate::factory(i_client);
-        let heap = crate::src::execution::isolate::Isolate::heap(i_client);
-        {
-            let _isolate_scope = rt::scoped(Isolate_Scope::new(client));
-            let _handle_scope = rt::scoped(HandleScope::new(i_client));
-            let young_object = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                    factory as *mut FactoryBase<Factory>,
-                    1,
-                    allocation_type::kYoung,
-                    AllocationHint::new(),
-                ),
-            );
-            rt::check!(
-                HeapLayout::InYoungGeneration_Tagged_HeapObject(young_object.internal_op_deref_const_6bcd5().base),
-                V8_Fatal,
-                c"HeapLayout::InYoungGeneration(*young_object)"
-            );
-            let young_object_address = HeapObject::address(
-                young_object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
-            );
-            let mut handles = vector_Handle_FixedArray::new();
-            let _handles = rt::guard(&raw mut handles);
-            // Make the whole page transition from new->old, getting the buffers
-            // processed in the sweeper (relying on marking information) instead of
-            // processing during newspace evacuation.
-            HeapInternalsBase::FillCurrentPage(this as *mut HeapInternalsBase, Heap::new_space(heap), &raw mut handles);
-            rt::check!(
-                !Heap::Contains(heap, (*(*this).shared_string_).internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"!heap->Contains(**shared_string_)"
-            );
-            rt::check!(
-                Heap::SharedHeapContains(heap, (*(*this).shared_string_).internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"heap->SharedHeapContains(**shared_string_)"
-            );
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                young_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase<FixedArray, Object>,
-                0,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    (*(*this).shared_string_).internal_op_deref_const_a21ff().base.base,
-                ),
-                kDefaultMode,
-            );
-            InvokeMajorGC(i_client);
-            Heap::CompleteSweepingFull(heap, complete_sweeping_reason::kTesting);
-            // Object should get promoted using page promotion, so address should
-            // remain the same.
-            rt::check!(
-                !HeapLayout::InYoungGeneration_Tagged_HeapObject(young_object.internal_op_deref_const_6bcd5().base),
-                V8_Fatal,
-                c"!HeapLayout::InYoungGeneration(*young_object)"
-            );
-            rt::check!(
-                Heap::Contains(heap, young_object.internal_op_deref_const_6bcd5().base),
-                V8_Fatal,
-                c"heap->Contains(*young_object)"
-            );
-            let _cmp = CmpEQImpl_usize_usize(
-                young_object_address,
-                HeapObject::address(
-                    young_object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                ),
-            );
-            rt::check!(_cmp, V8_Fatal, c"young_object_address == young_object->address()");
-            // Since the GC promoted that string into shared heap, it also needs to
-            // create an OLD_TO_SHARED slot.
-            let slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
-                young_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase<FixedArray, Object>,
-            );
-            rt::check!(RememberedSet::<3>::Contains(MutablePage::FromHeapObject(i_client, young_object.internal_op_deref_const_6bcd5().base), slot.base.address()), V8_Fatal, c"RememberedSet<OLD_TO_SHARED>::Contains( MutablePage::FromHeapObject(i_client, *young_object), slot.address())");
-        }
-        Isolate::Dispose(client);
-        TaskRunner::PostTask(
-            rt::scoped(Platform::GetForegroundTaskRunner(
-                V8::GetCurrentPlatform(),
-                MultiClientIsolateTest::main_isolate((*this).test_),
-            ))
-            .0
-            .op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_WakeupTask_e5cf(
-                &mut rt::scoped(make_unique_WakeupTask_0(
-                    MultiClientIsolateTest::i_main_isolate((*this).test_),
-                    MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test_),
-                ))
-                .0,
-            ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3ba5c.p() }),
-        );
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test {
+pub struct SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest {
     pub base: SharedStringsTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test),
-    pub Setup: unsafe fn(
-        *mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_vtable {
-        destroy: SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test::dtor,
-        delete: |p0| unsafe {
-            SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() {
+impl SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
-        if !(*v8_flags.p()).minor_ms.to_bool() {
+        if !(*V8_FLAGS.p()).minor_ms.to_bool() {
             return;
         }
-        rt::local!(no_stress_concurrent_allocation, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            no_stress_concurrent_allocation,
-            &raw mut (*v8_flags.p()).stress_concurrent_allocation,
-            false,
-        );
-        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation); // For SealCurrentObjects.
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        FlagList::EnforceFlagImplications();
-        rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
-        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::object!(
+            no_stress_concurrent_allocation =
+                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false)
+        ); // For seal_current_objects.
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        FlagList::enforce_flag_implications();
+        rt::object!(manual_gc_scope = ManualGCScope::construct(std::ptr::null_mut::<isolate::Isolate>()));
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
         let i_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
-        let shared_isolate = crate::src::execution::isolate::Isolate::shared_space_isolate(i_isolate);
-        let shared_heap = crate::src::execution::isolate::Isolate::heap(shared_isolate);
+        let shared_isolate = isolate::Isolate::shared_space_isolate(i_isolate);
+        let shared_heap = isolate::Isolate::heap(shared_isolate);
         let _scope = rt::scoped(HandleScope::new(i_isolate));
-        let mut shared_string = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-            SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_TestBody_raw_one_byte.p() as *const i8,
-            allocation_type::kSharedOld,
+        let mut shared_string = FactoryBase::<Factory>::new_string_from_ascii_checked(
+            isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+            TEST_BODY_RAW_ONE_BYTE.p() as *const i8,
+            AllocationType::SharedOld,
         );
-        rt::check!(
-            Heap::Contains(shared_heap, shared_string.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"shared_heap->Contains(*shared_string)"
+        check!(Heap::contains(shared_heap, shared_string.deref().base), c"shared_heap->Contains(*shared_string)");
+        rt::object!(
+            thread = ClientIsolateThreadForPagePromotions::construct(
+                c"worker".as_ptr(),
+                &raw mut test,
+                &raw mut shared_string,
+                manual_gc_scope
+            )
         );
-        rt::local!(thread, ClientIsolateThreadForPagePromotions);
-        ClientIsolateThreadForPagePromotions::ctor(
-            thread,
-            c"worker".as_ptr(),
-            &raw mut test,
-            &raw mut shared_string,
-            manual_gc_scope,
-        );
-        let _thread = rt::guard(thread);
-        rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
+        check!(Thread::start(thread as *mut Thread), c"thread.Start()");
         while *MultiClientIsolateTest::main_isolate_wakeup_counter(&raw mut test) < 1 {
-            PumpMessageLoop(
-                V8::GetCurrentPlatform(),
+            pump_message_loop(
+                V8::get_current_platform(),
                 MultiClientIsolateTest::main_isolate(&raw const test),
-                message_loop_behavior::kWaitForWork,
+                MessageLoopBehavior::WaitForWork,
             );
         }
-        Thread::Join(thread as *mut Thread);
+        Thread::join(thread as *mut Thread);
     }
 }
 
-pub static SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static SHARED_STRINGS_TEST_REGISTER_OLD_TO_SHARED_FOR_PROMOTED_PAGE_FROM_CLIENT_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_test_info_() {
-    *SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_shared_strings_test_register_old_to_shared_for_promoted_page_from_client_test_test_info() {
+    *SHARED_STRINGS_TEST_REGISTER_OLD_TO_SHARED_FOR_PROMOTED_PAGE_FROM_CLIENT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0f83);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RegisterOldToSharedForPromotedPageFromClient".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1757,639 +1514,546 @@ pub unsafe fn start_SharedStringsTest_RegisterOldToSharedForPromotedPageFromClie
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 557,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 557,
             ),
-            unique_ptr_0f83::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test>,
-                >(TestFactoryImpl::<
-                    SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test,
-                >::internal_new_cbc5b());
+            UniquePtrSharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest>>(TestFactoryImplVtable::<SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest>::new_shared_strings_test_register_old_to_shared_for_promoted_page_from_client_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test {
+pub static TEST_BODY_RAW_ONE_BYTE: rt::Const<[i8; 4]> = rt::Const::new(rt::chars(b"foo"));
+
+impl SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SHARED_STRINGS_TEST_REGISTER_OLD_TO_SHARED_FOR_PROMOTED_PAGE_FROM_CLIENT_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
 
-pub static SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_TestBody_raw_one_byte: rt::Const<
-    [i8; 4],
-> = rt::Const::new(rt::chars(b"foo"));
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test {
-    pub base: SharedStringsTest,
+pub struct SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest),
+    pub delete: unsafe fn(*mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest),
+    pub set_up: unsafe fn(*mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest),
+    pub test_body: unsafe fn(*mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest),
+    pub setup: unsafe fn(
+        *mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_vtable {
-    pub destroy:
-        unsafe fn(*mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test),
-    pub delete:
-        unsafe fn(*mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test),
-    pub SetUp:
-        unsafe fn(*mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test),
-    pub TearDown:
-        unsafe fn(*mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test),
-    pub TestBody:
-        unsafe fn(*mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test),
-    pub Setup: unsafe fn(
-        *mut SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_VTABLE:
-    rt::Const<(
-        rt::VTable<SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_vtable>,
-    )> = rt::Const::new((rt::VTable {
+pub static SHARED_STRINGS_TEST_REGISTER_OLD_TO_SHARED_FOR_PROMOTED_PAGE_FROM_CLIENT_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTestVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_vtable {
-        destroy: SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test::dtor,
+    slots: SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTestVtable {
+        destroy: SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest::destroy,
         delete: |p0| unsafe {
-            SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test::dtor(p0);
+            SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestRegisterOldToSharedForPromotedPageFromClientTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
-        *(this as *mut *const rt::Table) = &raw const SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest {
+    pub base: SharedStringsTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() {
+impl SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
-        if !(*v8_flags.p()).minor_ms.to_bool() {
+        if !(*V8_FLAGS.p()).minor_ms.to_bool() {
             return;
         }
-        rt::local!(no_stress_concurrent_allocation, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            no_stress_concurrent_allocation,
-            &raw mut (*v8_flags.p()).stress_concurrent_allocation,
-            false,
-        );
-        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation); // For SealCurrentObjects.
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        FlagList::EnforceFlagImplications();
-        rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
-        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::object!(
+            no_stress_concurrent_allocation =
+                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false)
+        ); // For seal_current_objects.
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        FlagList::enforce_flag_implications();
+        rt::object!(manual_gc_scope = ManualGCScope::construct(std::ptr::null_mut::<isolate::Isolate>()));
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
         // Prevent the incremental GC from finishing and finalizing in a
         // task.
-        rt::local!(no_incremental_marking_task, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            no_incremental_marking_task,
-            &raw mut (*v8_flags.p()).incremental_marking_task,
-            false,
+        rt::object!(
+            no_incremental_marking_task =
+                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).incremental_marking_task, false)
         );
-        let _no_incremental_marking_task = rt::guard(no_incremental_marking_task);
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
         let i_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
-        let shared_isolate = crate::src::execution::isolate::Isolate::shared_space_isolate(i_isolate);
-        let shared_heap = crate::src::execution::isolate::Isolate::heap(shared_isolate);
+        let shared_isolate = isolate::Isolate::shared_space_isolate(i_isolate);
+        let shared_heap = isolate::Isolate::heap(shared_isolate);
         let _scope = rt::scoped(HandleScope::new(i_isolate));
-        let mut shared_string = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>, SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_TestBody_raw_one_byte.p() as *const i8, allocation_type::kSharedOld);
-        rt::check!(
-            Heap::Contains(shared_heap, shared_string.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"shared_heap->Contains(*shared_string)"
-        );
+        let mut shared_string = FactoryBase::<Factory>::new_string_from_ascii_checked(isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>, SHARED_STRINGS_TEST_REGISTER_OLD_TO_SHARED_FOR_PROMOTED_PAGE_FROM_CLIENT_DURING_INCREMENTAL_MARKING_TEST_TEST_BODY_RAW_ONE_BYTE.p() as *const i8, AllocationType::SharedOld);
+        check!(Heap::contains(shared_heap, shared_string.deref().base), c"shared_heap->Contains(*shared_string)");
         // Start an incremental shared GC such that shared_string resides on an
         // evacuation candidate.
-        ForceEvacuationCandidate(NormalPage::FromHeapObject(shared_string.internal_op_deref_const_a21ff().base));
+        force_evacuation_candidate(NormalPage::from_heap_object(shared_string.deref().base));
         let marking = Heap::incremental_marking(shared_heap);
-        rt::check!(IncrementalMarking::IsStopped(marking), V8_Fatal, c"marking->IsStopped()");
+        check!(IncrementalMarking::is_stopped(marking), c"marking->IsStopped()");
         {
-            rt::local!(safepoint_scope, SafepointScope);
-            SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
-                safepoint_scope,
-                shared_isolate,
-                kGlobalSafepointForSharedSpaceIsolate,
+            rt::object!(
+                safepoint_scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
+                    shared_isolate,
+                    GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
+                )
             );
-            let _safepoint_scope = rt::guard(safepoint_scope);
-            GCTracer::StartCycle(
+            GCTracer::start_cycle(
                 Heap::tracer(shared_heap),
-                garbage_collector::MARK_COMPACTOR,
-                garbage_collection_reason::kTesting,
+                GarbageCollector::MARK_COMPACTOR,
+                GarbageCollectionReason::Testing,
                 c"collector cctest".as_ptr(),
-                gc_tracer_marking_type::kIncremental,
+                GCTracerMarkingType::Incremental,
             );
-            IncrementalMarking::Start(
+            IncrementalMarking::start(
                 marking,
-                garbage_collector::MARK_COMPACTOR,
-                garbage_collection_reason::kTesting,
+                GarbageCollector::MARK_COMPACTOR,
+                GarbageCollectionReason::Testing,
                 c"testing".as_ptr(),
             );
         }
-        rt::local!(thread, ClientIsolateThreadForPagePromotions);
-        ClientIsolateThreadForPagePromotions::ctor(
-            thread,
-            c"worker".as_ptr(),
-            &raw mut test,
-            &raw mut shared_string,
-            manual_gc_scope,
+        rt::object!(
+            thread = ClientIsolateThreadForPagePromotions::construct(
+                c"worker".as_ptr(),
+                &raw mut test,
+                &raw mut shared_string,
+                manual_gc_scope
+            )
         );
-        let _thread = rt::guard(thread);
-        rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
+        check!(Thread::start(thread as *mut Thread), c"thread.Start()");
         while *MultiClientIsolateTest::main_isolate_wakeup_counter(&raw mut test) < 1 {
-            PumpMessageLoop(
-                V8::GetCurrentPlatform(),
+            pump_message_loop(
+                V8::get_current_platform(),
                 MultiClientIsolateTest::main_isolate(&raw const test),
-                message_loop_behavior::kWaitForWork,
+                MessageLoopBehavior::WaitForWork,
             );
         }
-        Thread::Join(thread as *mut Thread);
+        Thread::join(thread as *mut Thread);
     }
 }
 
-pub static SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_test_info_:
-    rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SHARED_STRINGS_TEST_REGISTER_OLD_TO_SHARED_FOR_PROMOTED_PAGE_FROM_CLIENT_DURING_INCREMENTAL_MARKING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_test_info_()
+pub unsafe fn start_shared_strings_test_register_old_to_shared_for_promoted_page_from_client_during_incremental_marking_test_test_info()
  {
-    *SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+    *SHARED_STRINGS_TEST_REGISTER_OLD_TO_SHARED_FOR_PROMOTED_PAGE_FROM_CLIENT_DURING_INCREMENTAL_MARKING_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_105a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    599,
-                );
-                t_2.live()
-            },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
-                599,
-            ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
-                599,
-            ),
-            unique_ptr_105a::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<
-                        SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test,
-                    >,
-                >(TestFactoryImpl::<
-                    SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test,
-                >::internal_new_3c16c());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        rt::temp!(t_4, UniquePtrSharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(t.live(), c"RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::construct(t_2.p(), {
+                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 599);
+            t_2.live()
+        }, get_type_id_shared_strings_test(), SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(), 599), SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(), 599), UniquePtrSharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest::release({
+            *t_4.p() = make_unique::<TestFactoryImplVtable<SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest>>(TestFactoryImplVtable::<SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest>::new_shared_strings_test_register_old_to_shared_for_promoted_page_from_client_during_incremental_marking_test());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
-impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test {
+pub static SHARED_STRINGS_TEST_REGISTER_OLD_TO_SHARED_FOR_PROMOTED_PAGE_FROM_CLIENT_DURING_INCREMENTAL_MARKING_TEST_TEST_BODY_RAW_ONE_BYTE: rt::Const<[i8; 4]> = rt::Const::new(rt::chars(b"foo"));
+
+impl SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
+        *(this as *mut *const rt::Table) = &raw const SHARED_STRINGS_TEST_REGISTER_OLD_TO_SHARED_FOR_PROMOTED_PAGE_FROM_CLIENT_DURING_INCREMENTAL_MARKING_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
 }
 
-pub static SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_TestBody_raw_one_byte: rt::Const<[i8; 4]> = rt::Const::new(rt::chars(b"foo"));
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTestVtable {
+    pub destroy:
+        unsafe fn(*mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest),
+    pub delete:
+        unsafe fn(*mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest),
+    pub set_up:
+        unsafe fn(*mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest),
+    pub tear_down:
+        unsafe fn(*mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest),
+    pub test_body:
+        unsafe fn(*mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest),
+    pub setup: unsafe fn(
+        *mut SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SHARED_STRINGS_TEST_REGISTER_OLD_TO_SHARED_FOR_PROMOTED_PAGE_FROM_CLIENT_DURING_INCREMENTAL_MARKING_TEST_VTABLE: rt::Const<(rt::VTable<SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTestVtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTestVtable { destroy: SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest::destroy, delete: |p0| unsafe {
+        SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest::destroy(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: SharedStringsTestRegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarkingTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClientIsolateThreadForRetainingByRememberedSet {
     pub base: Thread,
-    pub test_: *mut MultiClientIsolateTest,
-    pub weak_ref_: *mut Persistent<crate::include::v8_primitive::String_>,
-    pub client_isolate_: *mut Isolate,
-    pub wakeup_counter_: i32,
+    pub test: *mut MultiClientIsolateTest,
+    pub weak_ref: *mut Persistent<v8_primitive::String>,
+    pub client_isolate: *mut Isolate,
+    pub wakeup_counter: i32,
+}
+
+impl ClientIsolateThreadForRetainingByRememberedSet {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+
+    /// Expects a ManualGCScope to be in scope while `Run()` is executed.
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        name: *const i8,
+        test: *mut MultiClientIsolateTest,
+        weak_ref: *mut Persistent<v8_primitive::String>,
+        witness: *const ManualGCScope,
+    ) {
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(name, 0));
+        (*this).base.vptr =
+            &raw const CLIENT_ISOLATE_THREAD_FOR_RETAINING_BY_REMEMBERED_SET_VTABLE.0.0.slots as *const rt::Table;
+        (*this).test = test;
+        (*this).weak_ref = weak_ref;
+        (*this).wakeup_counter = 0;
+    }
+
+    #[inline]
+    pub unsafe fn run(this: *mut Self) {
+        check_3!((*V8_FLAGS.p()).minor_ms, c"v8_flags.minor_ms");
+        (*this).client_isolate = MultiClientIsolateTest::new_client_isolate((*this).test);
+        let i_client = (*this).client_isolate as *mut isolate::Isolate;
+        let factory = isolate::Isolate::factory(i_client);
+        let heap = isolate::Isolate::heap(i_client);
+        {
+            let _isolate_scope = rt::scoped(IsolateScope::new((*this).client_isolate));
+            let _scope = rt::scoped(HandleScope::new(i_client));
+            let young_object = FactoryBase::<Factory>::new_fixed_array(
+                factory as *mut FactoryBase<Factory>,
+                1,
+                AllocationType::Young,
+                AllocationHint::new(),
+            );
+            check!(
+                HeapLayout::in_young_generation_heap_object(young_object.deref().base),
+                c"HeapLayout::InYoungGeneration(*young_object)"
+            );
+            let young_object_address = HeapObject::address(young_object.arrow().arrow() as *const HeapObject);
+            rt::scoped!(VectorFixedArrayHandleAllocator, handles = VectorFixedArrayHandleAllocator::new());
+            // Make the whole page transition from new->old, getting the buffers
+            // processed in the sweeper (relying on marking information) instead of
+            // processing during newspace evacuation.
+            HeapInternalsBase::fill_current_page(
+                this as *mut HeapInternalsBase,
+                Heap::new_space(heap),
+                &raw mut handles,
+            );
+            // Create a new to shared reference.
+            check!(!(*(*this).weak_ref).base.base.is_empty(), c"!weak_ref_->IsEmpty()");
+            let shared_string = Utils::open_handle(PersistentBase::<v8_primitive::String>::get(
+                (*this).weak_ref as *const PersistentBase<v8_primitive::String>,
+                (*this).client_isolate,
+            ));
+            check!(!Heap::contains(heap, shared_string.deref().base), c"!heap->Contains(*shared_string)");
+            check!(
+                Heap::shared_heap_contains(heap, shared_string.deref().base),
+                c"heap->SharedHeapContains(*shared_string)"
+            );
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                young_object.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                0,
+                TaggedObject::from_tagged_impl(shared_string.deref().base.base),
+                DEFAULT_MODE,
+            );
+            invoke_major_gc(i_client);
+            // Object should get promoted using page promotion, so address should
+            // remain the same.
+            check!(
+                !HeapLayout::in_young_generation_heap_object(young_object.deref().base),
+                c"!HeapLayout::InYoungGeneration(*young_object)"
+            );
+            check!(Heap::contains(heap, young_object.deref().base), c"heap->Contains(*young_object)");
+            check_eq_3!(
+                young_object_address,
+                HeapObject::address(young_object.arrow().arrow() as *const HeapObject),
+                c"young_object_address == young_object->address()"
+            );
+            // GC should still be in progress (unless heap verification is enabled).
+            check_implies!(
+                !FlagValues::VERIFY_HEAP.to_bool(),
+                Heap::sweeping_in_progress(heap),
+                c"!v8_flags.verify_heap implies heap->sweeping_in_progress()"
+            );
+            // Inform main thread that the client is set up and is doing a GC.
+            TaskRunner::post_task(
+                rt::scoped(Platform::get_foreground_task_runner(
+                    V8::get_current_platform(),
+                    MultiClientIsolateTest::main_isolate((*this).test),
+                ))
+                .0
+                .arrow(),
+                UniquePtrTask::from_unique_ptr_wakeup_task(
+                    &mut rt::scoped(make_unique_0_wakeup_task(
+                        MultiClientIsolateTest::i_main_isolate((*this).test),
+                        MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test),
+                    ))
+                    .0,
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_483_VALUE.p() }),
+            );
+            // We need to ensure that the shared GC does not scan the stack for this
+            // client, otherwise some objects may survive.
+            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(heap));
+            // Wait for main thread to do a shared GC.
+            while (*this).wakeup_counter < 1 {
+                pump_message_loop(V8::get_current_platform(), Self::isolate(this), MessageLoopBehavior::WaitForWork);
+            }
+            // Since the GC promoted that string into shared heap, it also needs to
+            // create an OLD_TO_SHARED slot.
+            let slot = <TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<
+                CompressedObjectSlot,
+                MainCage,
+            >(young_object.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>);
+            check!(RememberedSet::<{ RememberedSetType::OLD_TO_SHARED as u32 }>::contains(MutablePage::from_heap_object(i_client, young_object.deref().base), slot.base.address()), c"RememberedSet<OLD_TO_SHARED>::Contains( MutablePage::FromHeapObject(i_client, *young_object), slot.address())");
+        }
+        Isolate::dispose((*this).client_isolate);
+        // Inform main thread that client is finished.
+        TaskRunner::post_task(
+            rt::scoped(Platform::get_foreground_task_runner(
+                V8::get_current_platform(),
+                MultiClientIsolateTest::main_isolate((*this).test),
+            ))
+            .0
+            .arrow(),
+            UniquePtrTask::from_unique_ptr_wakeup_task(
+                &mut rt::scoped(make_unique_0_wakeup_task(
+                    MultiClientIsolateTest::i_main_isolate((*this).test),
+                    MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test),
+                ))
+                .0,
+            ),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_111_VALUE.p() }),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).client_isolate }
+
+    #[inline]
+    pub unsafe fn wakeup_counter(this: *mut Self) -> *mut i32 { &raw mut (*this).wakeup_counter }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ClientIsolateThreadForRetainingByRememberedSet_vtable {
+pub struct ClientIsolateThreadForRetainingByRememberedSetVtable {
     pub destroy: unsafe fn(*mut ClientIsolateThreadForRetainingByRememberedSet),
     pub delete: unsafe fn(*mut ClientIsolateThreadForRetainingByRememberedSet),
-    pub Run: unsafe fn(*mut ClientIsolateThreadForRetainingByRememberedSet),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut ClientIsolateThreadForRetainingByRememberedSet),
-    pub Dispatch: unsafe fn(*mut ClientIsolateThreadForRetainingByRememberedSet),
+    pub run: unsafe fn(*mut ClientIsolateThreadForRetainingByRememberedSet),
+    pub notify_started_and_dispatch: unsafe fn(*mut ClientIsolateThreadForRetainingByRememberedSet),
+    pub dispatch: unsafe fn(*mut ClientIsolateThreadForRetainingByRememberedSet),
 }
 
 impl rt::Destroy for ClientIsolateThreadForRetainingByRememberedSet {
     #[inline(always)]
     unsafe fn destroy(this: *mut ClientIsolateThreadForRetainingByRememberedSet) {
-        ClientIsolateThreadForRetainingByRememberedSet::dtor(this)
+        ClientIsolateThreadForRetainingByRememberedSet::destroy(this)
     }
 }
 
-pub static ClientIsolateThreadForRetainingByRememberedSet_VTABLE: rt::Const<(
-    rt::VTable<ClientIsolateThreadForRetainingByRememberedSet_vtable>,
+pub static CLIENT_ISOLATE_THREAD_FOR_RETAINING_BY_REMEMBERED_SET_VTABLE: rt::Const<(
+    rt::VTable<ClientIsolateThreadForRetainingByRememberedSetVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ClientIsolateThreadForRetainingByRememberedSet_vtable {
-        destroy: ClientIsolateThreadForRetainingByRememberedSet::dtor,
+    slots: ClientIsolateThreadForRetainingByRememberedSetVtable {
+        destroy: ClientIsolateThreadForRetainingByRememberedSet::destroy,
         delete: |p0| unsafe {
-            ClientIsolateThreadForRetainingByRememberedSet::dtor(p0);
+            ClientIsolateThreadForRetainingByRememberedSet::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: ClientIsolateThreadForRetainingByRememberedSet::Run,
-        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-        Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
+        run: ClientIsolateThreadForRetainingByRememberedSet::run,
+        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
     },
 },));
 
-impl ClientIsolateThreadForRetainingByRememberedSet {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
-
-    /// Expects a ManualGCScope to be in scope while `Run()` is executed.
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        name: *const i8,
-        test: *mut MultiClientIsolateTest,
-        weak_ref: *mut Persistent<crate::include::v8_primitive::String_>,
-        witness: *const ManualGCScope,
-    ) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(name, 0));
-        (*this).base.vptr =
-            &raw const ClientIsolateThreadForRetainingByRememberedSet_VTABLE.0.0.slots as *const rt::Table;
-        (*this).test_ = test;
-        (*this).weak_ref_ = weak_ref;
-        (*this).wakeup_counter_ = 0;
-    }
-
-    #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        rt::check!((*v8_flags.p()).minor_ms.to_bool(), V8_Fatal, c"v8_flags.minor_ms");
-        (*this).client_isolate_ = MultiClientIsolateTest::NewClientIsolate((*this).test_);
-        let i_client = (*this).client_isolate_ as *mut crate::src::execution::isolate::Isolate;
-        let factory = crate::src::execution::isolate::Isolate::factory(i_client);
-        let heap = crate::src::execution::isolate::Isolate::heap(i_client);
-        {
-            let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).client_isolate_));
-            let _scope = rt::scoped(HandleScope::new(i_client));
-            let young_object = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                factory as *mut FactoryBase<Factory>,
-                1,
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            );
-            rt::check!(
-                HeapLayout::InYoungGeneration_Tagged_HeapObject(young_object.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"HeapLayout::InYoungGeneration(*young_object)"
-            );
-            let young_object_address =
-                HeapObject::address(young_object.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
-            let mut handles = vector_Handle_FixedArray::new();
-            let _handles = rt::guard(&raw mut handles);
-            // Make the whole page transition from new->old, getting the buffers
-            // processed in the sweeper (relying on marking information) instead of
-            // processing during newspace evacuation.
-            HeapInternalsBase::FillCurrentPage(this as *mut HeapInternalsBase, Heap::new_space(heap), &raw mut handles);
-            // Create a new to shared reference.
-            rt::check!(!(*(*this).weak_ref_).base.base.IsEmpty(), V8_Fatal, c"!weak_ref_->IsEmpty()");
-            let shared_string =
-                Utils::OpenHandle_String__String_(PersistentBase::<crate::include::v8_primitive::String_>::Get(
-                    (*this).weak_ref_ as *const PersistentBase<crate::include::v8_primitive::String_>,
-                    (*this).client_isolate_,
-                ));
-            rt::check!(
-                !Heap::Contains(heap, shared_string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"!heap->Contains(*shared_string)"
-            );
-            rt::check!(
-                Heap::SharedHeapContains(heap, shared_string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"heap->SharedHeapContains(*shared_string)"
-            );
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                young_object.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                0,
-                Tagged_Object::new_TaggedImpl_1_usize(shared_string.internal_op_deref_const_a21ff().base.base),
-                kDefaultMode,
-            );
-            InvokeMajorGC(i_client);
-            // Object should get promoted using page promotion, so address should
-            // remain the same.
-            rt::check!(
-                !HeapLayout::InYoungGeneration_Tagged_HeapObject(young_object.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"!HeapLayout::InYoungGeneration(*young_object)"
-            );
-            rt::check!(
-                Heap::Contains(heap, young_object.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"heap->Contains(*young_object)"
-            );
-            let _cmp = CmpEQImpl_usize_usize(
-                young_object_address,
-                HeapObject::address(young_object.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
-            );
-            rt::check!(_cmp, V8_Fatal, c"young_object_address == young_object->address()");
-            // GC should still be in progress (unless heap verification is enabled).
-            rt::check!(
-                FlagValues::verify_heap.to_bool() || Heap::sweeping_in_progress(heap),
-                V8_Fatal,
-                c"!v8_flags.verify_heap implies heap->sweeping_in_progress()"
-            );
-            // Inform main thread that the client is set up and is doing a GC.
-            TaskRunner::PostTask(
-                rt::scoped(Platform::GetForegroundTaskRunner(
-                    V8::GetCurrentPlatform(),
-                    MultiClientIsolateTest::main_isolate((*this).test_),
-                ))
-                .0
-                .op_arrow(),
-                __Cr_unique_ptr_Task_abff1::new_WakeupTask_e5cf(
-                    &mut rt::scoped(make_unique_WakeupTask_0(
-                        MultiClientIsolateTest::i_main_isolate((*this).test_),
-                        MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test_),
-                    ))
-                    .0,
-                ),
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_cc196.p() }),
-            );
-            // We need to ensure that the shared GC does not scan the stack for this
-            // client, otherwise some objects may survive.
-            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, heap);
-            let _no_stack_scanning = rt::guard(no_stack_scanning);
-            // Wait for main thread to do a shared GC.
-            while (*this).wakeup_counter_ < 1 {
-                PumpMessageLoop(V8::GetCurrentPlatform(), Self::isolate(this), message_loop_behavior::kWaitForWork);
-            }
-            // Since the GC promoted that string into shared heap, it also needs to
-            // create an OLD_TO_SHARED slot.
-            let slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
-                young_object.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            );
-            rt::check!(RememberedSet::<3>::Contains(MutablePage::FromHeapObject(i_client, young_object.internal_op_deref_const_a21ff().base), slot.base.address()), V8_Fatal, c"RememberedSet<OLD_TO_SHARED>::Contains( MutablePage::FromHeapObject(i_client, *young_object), slot.address())");
-        }
-        Isolate::Dispose((*this).client_isolate_);
-        // Inform main thread that client is finished.
-        TaskRunner::PostTask(
-            rt::scoped(Platform::GetForegroundTaskRunner(
-                V8::GetCurrentPlatform(),
-                MultiClientIsolateTest::main_isolate((*this).test_),
-            ))
-            .0
-            .op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_WakeupTask_e5cf(
-                &mut rt::scoped(make_unique_WakeupTask_0(
-                    MultiClientIsolateTest::i_main_isolate((*this).test_),
-                    MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test_),
-                ))
-                .0,
-            ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e045a.p() }),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).client_isolate_ }
-
-    #[inline]
-    pub unsafe fn wakeup_counter(this: *mut Self) -> *mut i32 { &raw mut (*this).wakeup_counter_ }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test {
+pub struct SharedStringsTestSharedObjectRetainedByClientRememberedSetTest {
     pub base: SharedStringsTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test),
-    pub Setup: unsafe fn(
-        *mut SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_vtable {
-        destroy: SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test::dtor,
-        delete: |p0| unsafe {
-            SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() {
+impl SharedStringsTestSharedObjectRetainedByClientRememberedSetTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
-        if !(*v8_flags.p()).minor_ms.to_bool() {
+        if !(*V8_FLAGS.p()).minor_ms.to_bool() {
             return;
         }
-        rt::local!(no_stress_concurrent_allocation, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            no_stress_concurrent_allocation,
-            &raw mut (*v8_flags.p()).stress_concurrent_allocation,
-            false,
-        );
-        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation); // For SealCurrentObjects.
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        FlagList::EnforceFlagImplications();
-        rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
-        let _manual_gc_scope = rt::guard(manual_gc_scope);
+        rt::object!(
+            no_stress_concurrent_allocation =
+                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false)
+        ); // For seal_current_objects.
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        FlagList::enforce_flag_implications();
+        rt::object!(manual_gc_scope = ManualGCScope::construct(std::ptr::null_mut::<isolate::Isolate>()));
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
         let isolate = MultiClientIsolateTest::main_isolate(&raw const test);
         let i_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
-        let shared_isolate = crate::src::execution::isolate::Isolate::shared_space_isolate(i_isolate);
-        let shared_heap = crate::src::execution::isolate::Isolate::heap(shared_isolate);
+        let shared_isolate = isolate::Isolate::shared_space_isolate(i_isolate);
+        let shared_heap = isolate::Isolate::heap(shared_isolate);
         // We need to invoke GC without stack, otherwise some objects may survive.
-        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, shared_heap);
-        let _no_stack_scanning = rt::guard(no_stack_scanning);
+        rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(shared_heap));
         // Create two weak references to Strings. One should die, the other should be
         // kept alive by the client isolate.
-        let mut live_weak_ref = Persistent::<crate::include::v8_primitive::String_>::new();
-        let _live_weak_ref = rt::guard(&raw mut live_weak_ref);
-        let mut dead_weak_ref = Persistent::<crate::include::v8_primitive::String_>::new();
-        let _dead_weak_ref = rt::guard(&raw mut dead_weak_ref);
+        rt::scoped!(Persistent<v8_primitive::String>, live_weak_ref = Persistent::<v8_primitive::String>::new());
+        rt::scoped!(Persistent<v8_primitive::String>, dead_weak_ref = Persistent::<v8_primitive::String>::new());
         {
             let _scope = rt::scoped(HandleScope::new(i_isolate));
-            let live_shared_string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                    SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_TestBody_raw_one_byte.p()
+            let live_shared_string =
+                DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+                    SHARED_STRINGS_TEST_SHARED_OBJECT_RETAINED_BY_CLIENT_REMEMBERED_SET_TEST_TEST_BODY_RAW_ONE_BYTE.p()
                         as *const i8,
-                    allocation_type::kSharedOld,
-                ),
-            );
-            rt::check!(
-                Heap::Contains(shared_heap, live_shared_string.internal_op_deref_const_6bcd5().base),
-                V8_Fatal,
+                    AllocationType::SharedOld,
+                ));
+            check!(
+                Heap::contains(shared_heap, live_shared_string.deref().base),
                 c"shared_heap->Contains(*live_shared_string)"
             );
-            PersistentBase::<crate::include::v8_primitive::String_>::v8_Reset_Isolate_ptr_T_465_379b9(
+            PersistentBase::<v8_primitive::String>::reset_with_isolate(
                 &raw mut live_weak_ref.base,
                 isolate,
-                &Utils::ToLocal_DirectHandle_String_(live_shared_string),
+                &Utils::to_local_string(live_shared_string),
             );
-            PersistentBase::<crate::include::v8_primitive::String_>::SetWeak(&raw mut live_weak_ref.base);
-            let dead_shared_string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                    SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_TestBody_raw_one_byte.p()
+            PersistentBase::<v8_primitive::String>::set_weak(&raw mut live_weak_ref.base);
+            let dead_shared_string =
+                DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+                    SHARED_STRINGS_TEST_SHARED_OBJECT_RETAINED_BY_CLIENT_REMEMBERED_SET_TEST_TEST_BODY_RAW_ONE_BYTE.p()
                         as *const i8,
-                    allocation_type::kSharedOld,
-                ),
-            );
-            rt::check!(
-                Heap::Contains(shared_heap, dead_shared_string.internal_op_deref_const_6bcd5().base),
-                V8_Fatal,
+                    AllocationType::SharedOld,
+                ));
+            check!(
+                Heap::contains(shared_heap, dead_shared_string.deref().base),
                 c"shared_heap->Contains(*dead_shared_string)"
             );
-            PersistentBase::<crate::include::v8_primitive::String_>::v8_Reset_Isolate_ptr_T_465_379b9(
+            PersistentBase::<v8_primitive::String>::reset_with_isolate(
                 &raw mut dead_weak_ref.base,
                 isolate,
-                &Utils::ToLocal_DirectHandle_String_(dead_shared_string),
+                &Utils::to_local_string(dead_shared_string),
             );
-            PersistentBase::<crate::include::v8_primitive::String_>::SetWeak(&raw mut dead_weak_ref.base);
+            PersistentBase::<v8_primitive::String>::set_weak(&raw mut dead_weak_ref.base);
         }
-        rt::local!(thread, ClientIsolateThreadForRetainingByRememberedSet);
-        ClientIsolateThreadForRetainingByRememberedSet::ctor(
-            thread,
-            c"worker".as_ptr(),
-            &raw mut test,
-            &raw mut live_weak_ref,
-            manual_gc_scope,
+        rt::object!(
+            thread = ClientIsolateThreadForRetainingByRememberedSet::construct(
+                c"worker".as_ptr(),
+                &raw mut test,
+                &raw mut live_weak_ref,
+                manual_gc_scope
+            )
         );
-        let _thread = rt::guard(thread);
-        rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
+        check!(Thread::start(thread as *mut Thread), c"thread.Start()");
         // Wait for client isolate to allocate objects and start a GC.
         while *MultiClientIsolateTest::main_isolate_wakeup_counter(&raw mut test) < 1 {
-            PumpMessageLoop(
-                V8::GetCurrentPlatform(),
+            pump_message_loop(
+                V8::get_current_platform(),
                 MultiClientIsolateTest::main_isolate(&raw const test),
-                message_loop_behavior::kWaitForWork,
+                MessageLoopBehavior::WaitForWork,
             );
         }
         // Do shared GC. The live weak ref should be kept alive via an OLD_TO_SHARED
         // slot in the client isolate.
-        rt::check!(!live_weak_ref.base.base.IsEmpty(), V8_Fatal, c"!live_weak_ref.IsEmpty()");
-        rt::check!(!dead_weak_ref.base.base.IsEmpty(), V8_Fatal, c"!dead_weak_ref.IsEmpty()");
-        CollectSharedGarbage(crate::src::execution::isolate::Isolate::heap(i_isolate));
-        rt::check!(!live_weak_ref.base.base.IsEmpty(), V8_Fatal, c"!live_weak_ref.IsEmpty()");
-        rt::check!(dead_weak_ref.base.base.IsEmpty(), V8_Fatal, c"dead_weak_ref.IsEmpty()");
+        check!(!live_weak_ref.base.base.is_empty(), c"!live_weak_ref.IsEmpty()");
+        check!(!dead_weak_ref.base.base.is_empty(), c"!dead_weak_ref.IsEmpty()");
+        collect_shared_garbage(isolate::Isolate::heap(i_isolate));
+        check!(!live_weak_ref.base.base.is_empty(), c"!live_weak_ref.IsEmpty()");
+        check!(dead_weak_ref.base.base.is_empty(), c"dead_weak_ref.IsEmpty()");
         // Inform client that shared GC is finished.
-        let mut thread_wakeup_task = make_unique_WakeupTask_0(
-            ClientIsolateThreadForRetainingByRememberedSet::isolate(thread)
-                as *mut crate::src::execution::isolate::Isolate,
-            ClientIsolateThreadForRetainingByRememberedSet::wakeup_counter(thread),
+        rt::scoped!(
+            UniquePtrWakeupTask,
+            thread_wakeup_task = make_unique_0_wakeup_task(
+                ClientIsolateThreadForRetainingByRememberedSet::isolate(thread) as *mut isolate::Isolate,
+                ClientIsolateThreadForRetainingByRememberedSet::wakeup_counter(thread)
+            )
         );
-        let _thread_wakeup_task = rt::guard(&raw mut thread_wakeup_task);
-        TaskRunner::PostTask(
-            rt::scoped(Platform::GetForegroundTaskRunner(
-                V8::GetCurrentPlatform(),
+        TaskRunner::post_task(
+            rt::scoped(Platform::get_foreground_task_runner(
+                V8::get_current_platform(),
                 ClientIsolateThreadForRetainingByRememberedSet::isolate(thread),
             ))
             .0
-            .op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_WakeupTask_e5cf(&raw mut thread_wakeup_task),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1cf3b.p() }),
+            .arrow(),
+            UniquePtrTask::from_unique_ptr_wakeup_task(&raw mut thread_wakeup_task),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_198_VALUE.p() }),
         );
         while *MultiClientIsolateTest::main_isolate_wakeup_counter(&raw mut test) < 2 {
-            PumpMessageLoop(
-                V8::GetCurrentPlatform(),
+            pump_message_loop(
+                V8::get_current_platform(),
                 MultiClientIsolateTest::main_isolate(&raw const test),
-                message_loop_behavior::kWaitForWork,
+                MessageLoopBehavior::WaitForWork,
             );
         }
-        Thread::Join(thread as *mut Thread);
+        Thread::join(thread as *mut Thread);
     }
 }
 
-pub static SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static SHARED_STRINGS_TEST_SHARED_OBJECT_RETAINED_BY_CLIENT_REMEMBERED_SET_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_test_info_() {
-    *SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_shared_strings_test_shared_object_retained_by_client_remembered_set_test_test_info() {
+    *SHARED_STRINGS_TEST_SHARED_OBJECT_RETAINED_BY_CLIENT_REMEMBERED_SET_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_8ce7_76073c4e62888ce7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestSharedObjectRetainedByClientRememberedSetTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SharedObjectRetainedByClientRememberedSet".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2400,297 +2064,286 @@ pub unsafe fn start_SharedStringsTest_SharedObjectRetainedByClientRememberedSet_
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 761,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 761,
             ),
-            __Cr_unique_ptr_8ce7_76073c4e62888ce7::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test>,
-                >(TestFactoryImpl::<
-                    SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test,
-                >::internal_new_7f26b());
+            UniquePtrSharedStringsTestSharedObjectRetainedByClientRememberedSetTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SharedStringsTestSharedObjectRetainedByClientRememberedSetTest>>(TestFactoryImplVtable::<SharedStringsTestSharedObjectRetainedByClientRememberedSetTest>::new_shared_strings_test_shared_object_retained_by_client_remembered_set_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test {
+pub static SHARED_STRINGS_TEST_SHARED_OBJECT_RETAINED_BY_CLIENT_REMEMBERED_SET_TEST_TEST_BODY_RAW_ONE_BYTE: rt::Const<
+    [i8; 4],
+> = rt::Const::new(rt::chars(b"foo"));
+
+impl SharedStringsTestSharedObjectRetainedByClientRememberedSetTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SHARED_STRINGS_TEST_SHARED_OBJECT_RETAINED_BY_CLIENT_REMEMBERED_SET_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
 }
 
-pub static SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_TestBody_raw_one_byte: rt::Const<[i8; 4]> =
-    rt::Const::new(rt::chars(b"foo"));
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestSharedObjectRetainedByClientRememberedSetTestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestSharedObjectRetainedByClientRememberedSetTest),
+    pub delete: unsafe fn(*mut SharedStringsTestSharedObjectRetainedByClientRememberedSetTest),
+    pub set_up: unsafe fn(*mut SharedStringsTestSharedObjectRetainedByClientRememberedSetTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTestSharedObjectRetainedByClientRememberedSetTest),
+    pub test_body: unsafe fn(*mut SharedStringsTestSharedObjectRetainedByClientRememberedSetTest),
+    pub setup: unsafe fn(
+        *mut SharedStringsTestSharedObjectRetainedByClientRememberedSetTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SHARED_STRINGS_TEST_SHARED_OBJECT_RETAINED_BY_CLIENT_REMEMBERED_SET_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestSharedObjectRetainedByClientRememberedSetTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SharedStringsTestSharedObjectRetainedByClientRememberedSetTestVtable {
+        destroy: SharedStringsTestSharedObjectRetainedByClientRememberedSetTest::destroy,
+        delete: |p0| unsafe {
+            SharedStringsTestSharedObjectRetainedByClientRememberedSetTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestSharedObjectRetainedByClientRememberedSetTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Regress1424955ClientIsolateThread {
     pub base: Thread,
-    pub test_: *mut MultiClientIsolateTest,
-    pub client_isolate_: *mut Isolate,
-    pub wakeup_counter_: i32,
+    pub test: *mut MultiClientIsolateTest,
+    pub client_isolate: *mut Isolate,
+    pub wakeup_counter: i32,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Regress1424955ClientIsolateThread_vtable {
-    pub destroy: unsafe fn(*mut Regress1424955ClientIsolateThread),
-    pub delete: unsafe fn(*mut Regress1424955ClientIsolateThread),
-    pub Run: unsafe fn(*mut Regress1424955ClientIsolateThread),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut Regress1424955ClientIsolateThread),
-    pub Dispatch: unsafe fn(*mut Regress1424955ClientIsolateThread),
-}
-
-impl rt::Destroy for Regress1424955ClientIsolateThread {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Regress1424955ClientIsolateThread) { Regress1424955ClientIsolateThread::dtor(this) }
-}
-
-pub static Regress1424955ClientIsolateThread_VTABLE: rt::Const<
-    (rt::VTable<Regress1424955ClientIsolateThread_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Regress1424955ClientIsolateThread_vtable {
-        destroy: Regress1424955ClientIsolateThread::dtor,
-        delete: |p0| unsafe {
-            Regress1424955ClientIsolateThread::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: Regress1424955ClientIsolateThread::Run,
-        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-        Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
-    },
-},));
 
 impl Regress1424955ClientIsolateThread {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *const i8, test: *mut MultiClientIsolateTest) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(name, 0));
-        (*this).base.vptr = &raw const Regress1424955ClientIsolateThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).test_ = test;
-        (*this).wakeup_counter_ = 0;
+    pub unsafe fn construct(this: *mut Self, name: *const i8, test: *mut MultiClientIsolateTest) {
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(name, 0));
+        (*this).base.vptr = &raw const REGRESS1424955_CLIENT_ISOLATE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).test = test;
+        (*this).wakeup_counter = 0;
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        (*this).client_isolate_ = MultiClientIsolateTest::NewClientIsolate((*this).test_);
-        let i_client = (*this).client_isolate_ as *mut crate::src::execution::isolate::Isolate;
-        let i_client_heap = crate::src::execution::isolate::Isolate::heap(i_client);
-        let factory = crate::src::execution::isolate::Isolate::factory(i_client);
+    pub unsafe fn run(this: *mut Self) {
+        (*this).client_isolate = MultiClientIsolateTest::new_client_isolate((*this).test);
+        let i_client = (*this).client_isolate as *mut isolate::Isolate;
+        let i_client_heap = isolate::Isolate::heap(i_client);
+        let factory = isolate::Isolate::factory(i_client);
         {
             // Allocate an object so that there is work for the sweeper. Otherwise,
             // starting a minor GC after a full GC may finalize sweeping since it is
             // out of work.
-            let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).client_isolate_));
+            let _isolate_scope = rt::scoped(IsolateScope::new((*this).client_isolate));
             let _handle_scope = rt::scoped(HandleScope::new(i_client));
-            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            FactoryBase::<Factory>::new_fixed_array(
                 factory as *mut FactoryBase<Factory>,
                 64,
-                allocation_type::kOld,
+                AllocationType::Old,
                 AllocationHint::new(),
             );
             // Start sweeping.
-            InvokeMajorGC(i_client);
-            rt::check!(Heap::sweeping_in_progress(i_client_heap), V8_Fatal, c"i_client_heap->sweeping_in_progress()");
+            invoke_major_gc(i_client);
+            check!(Heap::sweeping_in_progress(i_client_heap), c"i_client_heap->sweeping_in_progress()");
             // Inform the initiator thread it's time to request a global safepoint.
-            TaskRunner::PostTask(
-                rt::scoped(Platform::GetForegroundTaskRunner(
-                    V8::GetCurrentPlatform(),
-                    MultiClientIsolateTest::main_isolate((*this).test_),
+            TaskRunner::post_task(
+                rt::scoped(Platform::get_foreground_task_runner(
+                    V8::get_current_platform(),
+                    MultiClientIsolateTest::main_isolate((*this).test),
                 ))
                 .0
-                .op_arrow(),
-                __Cr_unique_ptr_Task_abff1::new_WakeupTask_e5cf(
-                    &mut rt::scoped(make_unique_WakeupTask_0(
-                        MultiClientIsolateTest::i_main_isolate((*this).test_),
-                        MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test_),
+                .arrow(),
+                UniquePtrTask::from_unique_ptr_wakeup_task(
+                    &mut rt::scoped(make_unique_0_wakeup_task(
+                        MultiClientIsolateTest::i_main_isolate((*this).test),
+                        MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test),
                     ))
                     .0,
                 ),
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9bf2c.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_529_VALUE.p() }),
             );
             // Wait for the initiator thread to request a global safepoint.
-            while !GlobalSafepoint::IsRequestedForTesting(crate::src::execution::isolate::Isolate::global_safepoint(
-                crate::src::execution::isolate::Isolate::shared_space_isolate(i_client),
+            while !GlobalSafepoint::is_requested_for_testing(isolate::Isolate::global_safepoint(
+                isolate::Isolate::shared_space_isolate(i_client),
             )) {
-                OS::Sleep(TimeDelta::FromMilliseconds(1));
+                OS::sleep(TimeDelta::from_milliseconds(1));
             }
             // Start a minor GC. This will cause this client isolate to join the
             // global safepoint. At which point, the initiator isolate will try to
             // finalize sweeping on behalf of this client isolate.
-            InvokeMinorGC(i_client);
+            invoke_minor_gc(i_client);
         }
         // Wait for the initiator isolate to finish the shared GC.
-        while (*this).wakeup_counter_ < 1 {
-            PumpMessageLoop(V8::GetCurrentPlatform(), (*this).client_isolate_, message_loop_behavior::kWaitForWork);
+        while (*this).wakeup_counter < 1 {
+            pump_message_loop(V8::get_current_platform(), (*this).client_isolate, MessageLoopBehavior::WaitForWork);
         }
-        Isolate::Dispose((*this).client_isolate_);
-        TaskRunner::PostTask(
-            rt::scoped(Platform::GetForegroundTaskRunner(
-                V8::GetCurrentPlatform(),
-                MultiClientIsolateTest::main_isolate((*this).test_),
+        Isolate::dispose((*this).client_isolate);
+        TaskRunner::post_task(
+            rt::scoped(Platform::get_foreground_task_runner(
+                V8::get_current_platform(),
+                MultiClientIsolateTest::main_isolate((*this).test),
             ))
             .0
-            .op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_WakeupTask_e5cf(
-                &mut rt::scoped(make_unique_WakeupTask_0(
-                    MultiClientIsolateTest::i_main_isolate((*this).test_),
-                    MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test_),
+            .arrow(),
+            UniquePtrTask::from_unique_ptr_wakeup_task(
+                &mut rt::scoped(make_unique_0_wakeup_task(
+                    MultiClientIsolateTest::i_main_isolate((*this).test),
+                    MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test),
                 ))
                 .0,
             ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_271d2.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_579_VALUE.p() }),
         );
     }
 
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).client_isolate_ }
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).client_isolate }
 
     #[inline]
-    pub unsafe fn wakeup_counter(this: *mut Self) -> *mut i32 { &raw mut (*this).wakeup_counter_ }
+    pub unsafe fn wakeup_counter(this: *mut Self) -> *mut i32 { &raw mut (*this).wakeup_counter }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Regress1424955ClientIsolateThreadVtable {
+    pub destroy: unsafe fn(*mut Regress1424955ClientIsolateThread),
+    pub delete: unsafe fn(*mut Regress1424955ClientIsolateThread),
+    pub run: unsafe fn(*mut Regress1424955ClientIsolateThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut Regress1424955ClientIsolateThread),
+    pub dispatch: unsafe fn(*mut Regress1424955ClientIsolateThread),
+}
+
+impl rt::Destroy for Regress1424955ClientIsolateThread {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Regress1424955ClientIsolateThread) { Regress1424955ClientIsolateThread::destroy(this) }
+}
+
+pub static REGRESS1424955_CLIENT_ISOLATE_THREAD_VTABLE: rt::Const<(
+    rt::VTable<Regress1424955ClientIsolateThreadVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: Regress1424955ClientIsolateThreadVtable {
+        destroy: Regress1424955ClientIsolateThread::destroy,
+        delete: |p0| unsafe {
+            Regress1424955ClientIsolateThread::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: Regress1424955ClientIsolateThread::run,
+        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+    },
+},));
 
 /// TOOD(pthier): This test doesn't belong here. It should be moved to
 /// shared-heap testing.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_Regress1424955_Test {
+pub struct SharedStringsTestRegress1424955Test {
     pub base: SharedStringsTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_Regress1424955_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_Regress1424955_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_Regress1424955_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_Regress1424955_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_Regress1424955_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_Regress1424955_Test),
-    pub Setup: unsafe fn(*mut SharedStringsTest_Regress1424955_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SharedStringsTest_Regress1424955_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_Regress1424955_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedStringsTest_Regress1424955_Test_vtable {
-        destroy: SharedStringsTest_Regress1424955_Test::dtor,
-        delete: |p0| unsafe {
-            SharedStringsTest_Regress1424955_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_Regress1424955_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SharedStringsTest_Regress1424955_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_Regress1424955_Test_VTABLE.0.0.slots as *const rt::Table;
-        // TOOD(pthier): This test doesn't belong here. It should be moved to
-        // shared-heap testing.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() {
+impl SharedStringsTestRegress1424955Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
         // When heap verification is enabled, sweeping is finalized in the atomic
         // pause. This issue requires that sweeping is still in progress after the
         // atomic pause is finished.
-        if FlagValues::verify_heap.to_bool() {
+        if FlagValues::VERIFY_HEAP.to_bool() {
             return;
         }
-        rt::local!(shared_heap, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_heap, &raw mut (*v8_flags.p()).shared_heap, true);
-        let _shared_heap = rt::guard(shared_heap);
-        FlagList::EnforceFlagImplications();
-        rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, std::ptr::null_mut::<crate::src::execution::isolate::Isolate>());
-        let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
-        rt::local!(thread, Regress1424955ClientIsolateThread);
-        Regress1424955ClientIsolateThread::ctor(thread, c"worker".as_ptr(), &raw mut test);
-        let _thread = rt::guard(thread);
-        rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
+        rt::object!(shared_heap = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_heap, true));
+        FlagList::enforce_flag_implications();
+        rt::object!(manual_gc_scope = ManualGCScope::construct(std::ptr::null_mut::<isolate::Isolate>()));
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
+        rt::object!(thread = Regress1424955ClientIsolateThread::construct(c"worker".as_ptr(), &raw mut test));
+        check!(Thread::start(thread as *mut Thread), c"thread.Start()");
         // Wait for client thread to start sweeping.
         while *MultiClientIsolateTest::main_isolate_wakeup_counter(&raw mut test) < 1 {
-            PumpMessageLoop(
-                V8::GetCurrentPlatform(),
+            pump_message_loop(
+                V8::get_current_platform(),
                 MultiClientIsolateTest::main_isolate(&raw const test),
-                message_loop_behavior::kWaitForWork,
+                MessageLoopBehavior::WaitForWork,
             );
         }
         // Client isolate waits for this isolate to request a global safepoint and
         // then triggers a minor GC.
-        CollectSharedGarbage(crate::src::execution::isolate::Isolate::heap(MultiClientIsolateTest::i_main_isolate(
-            &raw const test,
-        )));
-        TaskRunner::PostTask(
-            rt::scoped(Platform::GetForegroundTaskRunner(
-                V8::GetCurrentPlatform(),
+        collect_shared_garbage(isolate::Isolate::heap(MultiClientIsolateTest::i_main_isolate(&raw const test)));
+        TaskRunner::post_task(
+            rt::scoped(Platform::get_foreground_task_runner(
+                V8::get_current_platform(),
                 Regress1424955ClientIsolateThread::isolate(thread),
             ))
             .0
-            .op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_WakeupTask_e5cf(
-                &mut rt::scoped(make_unique_WakeupTask_0(
-                    Regress1424955ClientIsolateThread::isolate(thread) as *mut crate::src::execution::isolate::Isolate,
+            .arrow(),
+            UniquePtrTask::from_unique_ptr_wakeup_task(
+                &mut rt::scoped(make_unique_0_wakeup_task(
+                    Regress1424955ClientIsolateThread::isolate(thread) as *mut isolate::Isolate,
                     Regress1424955ClientIsolateThread::wakeup_counter(thread),
                 ))
                 .0,
             ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ecef7.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_609_VALUE.p() }),
         );
         // Wait for client isolate to finish the minor GC and dispose of its isolate.
         while *MultiClientIsolateTest::main_isolate_wakeup_counter(&raw mut test) < 2 {
-            PumpMessageLoop(
-                V8::GetCurrentPlatform(),
+            pump_message_loop(
+                V8::get_current_platform(),
                 MultiClientIsolateTest::main_isolate(&raw const test),
-                message_loop_behavior::kWaitForWork,
+                MessageLoopBehavior::WaitForWork,
             );
         }
-        Thread::Join(thread as *mut Thread);
+        Thread::join(thread as *mut Thread);
     }
 }
 
-pub static SharedStringsTest_Regress1424955_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SHARED_STRINGS_TEST_REGRESS1424955_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_Regress1424955_Test_test_info_() {
-    *SharedStringsTest_Regress1424955_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_shared_strings_test_regress1424955_test_test_info() {
+    *SHARED_STRINGS_TEST_REGRESS1424955_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b493);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestRegress1424955Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Regress1424955".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2701,31 +2354,65 @@ pub unsafe fn start_SharedStringsTest_Regress1424955_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 919,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 919,
             ),
-            unique_ptr_b493::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<SharedStringsTest_Regress1424955_Test>>(TestFactoryImpl::<
-                        SharedStringsTest_Regress1424955_Test,
-                    >::internal_new_c462a(
-                    ));
+            UniquePtrSharedStringsTestRegress1424955Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SharedStringsTestRegress1424955Test>>(TestFactoryImplVtable::<SharedStringsTestRegress1424955Test>::new_shared_strings_test_regress1424955_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_Regress1424955_Test {
+impl SharedStringsTestRegress1424955Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SHARED_STRINGS_TEST_REGRESS1424955_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // TOOD(pthier): This test doesn't belong here. It should be moved to
+        // shared-heap testing.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestRegress1424955TestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestRegress1424955Test),
+    pub delete: unsafe fn(*mut SharedStringsTestRegress1424955Test),
+    pub set_up: unsafe fn(*mut SharedStringsTestRegress1424955Test),
+    pub tear_down: unsafe fn(*mut SharedStringsTestRegress1424955Test),
+    pub test_body: unsafe fn(*mut SharedStringsTestRegress1424955Test),
+    pub setup: unsafe fn(*mut SharedStringsTestRegress1424955Test) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SHARED_STRINGS_TEST_REGRESS1424955_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestRegress1424955TestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SharedStringsTestRegress1424955TestVtable {
+        destroy: SharedStringsTestRegress1424955Test::destroy,
+        delete: |p0| unsafe {
+            SharedStringsTestRegress1424955Test::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestRegress1424955Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 /// This client isolate thread and the following test are equivalent to
 /// `HeapTest.ConservativePinningScopeMarkCompactRetainsObjectReachableFromStack`
@@ -2734,284 +2421,216 @@ impl SharedStringsTest_Regress1424955_Test {
 #[derive(Clone, Copy)]
 pub struct ClientIsolateThreadForConservativePinningScope {
     pub base: Thread,
-    pub test_: *mut MultiClientIsolateTest,
+    pub test: *mut MultiClientIsolateTest,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ClientIsolateThreadForConservativePinningScope_vtable {
-    pub destroy: unsafe fn(*mut ClientIsolateThreadForConservativePinningScope),
-    pub delete: unsafe fn(*mut ClientIsolateThreadForConservativePinningScope),
-    pub Run: unsafe fn(*mut ClientIsolateThreadForConservativePinningScope),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut ClientIsolateThreadForConservativePinningScope),
-    pub Dispatch: unsafe fn(*mut ClientIsolateThreadForConservativePinningScope),
-}
-
-impl rt::Destroy for ClientIsolateThreadForConservativePinningScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ClientIsolateThreadForConservativePinningScope) {
-        ClientIsolateThreadForConservativePinningScope::dtor(this)
-    }
-}
-
-pub static ClientIsolateThreadForConservativePinningScope_VTABLE: rt::Const<(
-    rt::VTable<ClientIsolateThreadForConservativePinningScope_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ClientIsolateThreadForConservativePinningScope_vtable {
-        destroy: ClientIsolateThreadForConservativePinningScope::dtor,
-        delete: |p0| unsafe {
-            ClientIsolateThreadForConservativePinningScope::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: ClientIsolateThreadForConservativePinningScope::Run,
-        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-        Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
-    },
-},));
 
 impl ClientIsolateThreadForConservativePinningScope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
 
     /// Expects a ManualGCScope to be in scope while `Run()` is executed.
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         name: *const i8,
         test: *mut MultiClientIsolateTest,
         witness: *const ManualGCScope,
     ) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(name, 0));
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(name, 0));
         (*this).base.vptr =
-            &raw const ClientIsolateThreadForConservativePinningScope_VTABLE.0.0.slots as *const rt::Table;
-        (*this).test_ = test;
+            &raw const CLIENT_ISOLATE_THREAD_FOR_CONSERVATIVE_PINNING_SCOPE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).test = test;
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        let client = MultiClientIsolateTest::NewClientIsolate((*this).test_);
-        let i_client = client as *mut crate::src::execution::isolate::Isolate;
-        let shared_isolate = crate::src::execution::isolate::Isolate::shared_space_isolate(i_client);
-        let shared_heap = crate::src::execution::isolate::Isolate::heap(shared_isolate);
-        let factory = crate::src::execution::isolate::Isolate::factory(i_client);
-        let heap = crate::src::execution::isolate::Isolate::heap(i_client);
+    pub unsafe fn run(this: *mut Self) {
+        let client = MultiClientIsolateTest::new_client_isolate((*this).test);
+        let i_client = client as *mut isolate::Isolate;
+        let shared_isolate = isolate::Isolate::shared_space_isolate(i_client);
+        let shared_heap = isolate::Isolate::heap(shared_isolate);
+        let factory = isolate::Isolate::factory(i_client);
+        let heap = isolate::Isolate::heap(i_client);
         {
-            let _isolate_scope = rt::scoped(Isolate_Scope::new(client));
+            let _isolate_scope = rt::scoped(IsolateScope::new(client));
             let _handle_scope = rt::scoped(HandleScope::new(i_client));
-            rt::local!(conservative_pinning_scope, ConservativePinningScope);
-            ConservativePinningScope::ctor(conservative_pinning_scope, heap);
-            let _conservative_pinning_scope = rt::guard(conservative_pinning_scope);
+            rt::object!(conservative_pinning_scope = ConservativePinningScope::construct(heap));
             // The main isolate's conservative stack visitor will find this on the
             // client isolate's stack, so `object` will be retained and not move
             // during GC.
             // Use a `Global` to check whether `object` is actually retained. There
             // should be no other references to it.
-            let mut global = Global::<crate::include::v8_primitive::String_>::new();
-            let _global = rt::guard(&raw mut global);
+            rt::scoped!(Global<v8_primitive::String>, global = Global::<v8_primitive::String>::new());
             let object_address: usize = {
                 let _nested_handle_scope = rt::scoped(HandleScope::new(i_client));
-                let shared_string =
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        factory as *mut FactoryBase<Factory>,
-                        ClientIsolateThreadForConservativePinningScope_Run_raw_one_byte.p() as *const i8,
-                        allocation_type::kSharedOld,
-                    );
-                rt::check!(
-                    Heap::Contains(shared_heap, shared_string.internal_op_deref_const_a21ff().base),
-                    V8_Fatal,
+                let shared_string = FactoryBase::<Factory>::new_string_from_ascii_checked(
+                    factory as *mut FactoryBase<Factory>,
+                    RUN_RAW_ONE_BYTE.p() as *const i8,
+                    AllocationType::SharedOld,
+                );
+                check!(
+                    Heap::contains(shared_heap, shared_string.deref().base),
                     c"shared_heap->Contains(*shared_string)"
                 );
                 // Set a weak Global reference to `str` to check that it isn't
                 // reclaimed. Scavenger should not strongify weak Globals.
-                PersistentBase::<crate::include::v8_primitive::String_>::v8_Reset_Isolate_ptr_T_465_379b9(
+                PersistentBase::<v8_primitive::String>::reset_with_isolate(
                     &raw mut global.base,
                     client,
-                    &Utils::ToLocal_Handle_String_(shared_string),
+                    &Utils::to_local::<String, v8_primitive::String>(shared_string),
                 );
-                PersistentBase::<crate::include::v8_primitive::String_>::SetWeak(&raw mut global.base);
-                HeapObject::address(shared_string.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
+                PersistentBase::<v8_primitive::String>::set_weak(&raw mut global.base);
+                HeapObject::address(shared_string.arrow().arrow() as *const HeapObject)
             };
-            rt::check!(!global.base.base.IsEmpty(), V8_Fatal, c"!global.IsEmpty()");
-            rt::check!(
-                PersistentBase::<crate::include::v8_primitive::String_>::IsWeak(&raw const global.base),
-                V8_Fatal,
-                c"global.IsWeak()"
+            check!(!global.base.base.is_empty(), c"!global.IsEmpty()");
+            check!(PersistentBase::<v8_primitive::String>::is_weak(&raw const global.base), c"global.IsWeak()");
+            Heap::collect_garbage_shared(
+                isolate::Isolate::heap(i_client),
+                isolate::Isolate::main_thread_local_heap(i_client),
+                GarbageCollectionReason::Testing,
             );
-            Heap::CollectGarbageShared(
-                crate::src::execution::isolate::Isolate::heap(i_client),
-                crate::src::execution::isolate::Isolate::main_thread_local_heap(i_client),
-                garbage_collection_reason::kTesting,
-            );
-            rt::check!(
-                PersistentBase::<crate::include::v8_primitive::String_>::IsWeak(&raw const global.base),
-                V8_Fatal,
-                c"global.IsWeak()"
-            );
-            rt::check!(!global.base.base.IsEmpty(), V8_Fatal, c"!global.IsEmpty()");
+            check!(PersistentBase::<v8_primitive::String>::is_weak(&raw const global.base), c"global.IsWeak()");
+            check!(!global.base.base.is_empty(), c"!global.IsEmpty()");
             // Make sure `object_address` isn't optimized away.
-            let _cmp = CmpEQImpl_usize_usize(
+            check_eq_3!(
                 HeapObject::address(
-                    Utils::OpenDirectHandle_String__ptr(
-                        Local::<crate::include::v8_primitive::String_>::op_deref(&PersistentBase::<
-                            crate::include::v8_primitive::String_,
-                        >::Get(
-                            &raw const global.base, client
-                        )),
-                        false,
-                    )
-                    .internal_op_deref_const_6bcd5()
-                    .op_arrow() as *const HeapObject,
+                    Utils::open_direct_handle_string(Local::<v8_primitive::String>::deref(&PersistentBase::<
+                        v8_primitive::String,
+                    >::get(
+                        &raw const global.base,
+                        client
+                    )))
+                    .deref()
+                    .arrow() as *const HeapObject
                 ),
                 object_address,
+                c"(*Utils::OpenDirectHandle(*global.Get(client)))->address() == object_address"
             );
-            rt::check!(_cmp, V8_Fatal, c"(*Utils::OpenDirectHandle(*global.Get(client)))->address() == object_address");
         }
-        Isolate::Dispose(client);
-        TaskRunner::PostTask(
-            rt::scoped(Platform::GetForegroundTaskRunner(
-                V8::GetCurrentPlatform(),
-                MultiClientIsolateTest::main_isolate((*this).test_),
+        Isolate::dispose(client);
+        TaskRunner::post_task(
+            rt::scoped(Platform::get_foreground_task_runner(
+                V8::get_current_platform(),
+                MultiClientIsolateTest::main_isolate((*this).test),
             ))
             .0
-            .op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_WakeupTask_e5cf(
-                &mut rt::scoped(make_unique_WakeupTask_0(
-                    MultiClientIsolateTest::i_main_isolate((*this).test_),
-                    MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test_),
+            .arrow(),
+            UniquePtrTask::from_unique_ptr_wakeup_task(
+                &mut rt::scoped(make_unique_0_wakeup_task(
+                    MultiClientIsolateTest::i_main_isolate((*this).test),
+                    MultiClientIsolateTest::main_isolate_wakeup_counter((*this).test),
                 ))
                 .0,
             ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5d811.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_117_VALUE.p() }),
         );
     }
 }
 
-pub static ClientIsolateThreadForConservativePinningScope_Run_raw_one_byte: rt::Const<[i8; 4]> =
-    rt::Const::new(rt::chars(b"foo"));
+pub static RUN_RAW_ONE_BYTE: rt::Const<[i8; 4]> = rt::Const::new(rt::chars(b"foo"));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_ConservativePinningScopeInClientIsolate_Test {
-    pub base: SharedStringsTest,
+pub struct ClientIsolateThreadForConservativePinningScopeVtable {
+    pub destroy: unsafe fn(*mut ClientIsolateThreadForConservativePinningScope),
+    pub delete: unsafe fn(*mut ClientIsolateThreadForConservativePinningScope),
+    pub run: unsafe fn(*mut ClientIsolateThreadForConservativePinningScope),
+    pub notify_started_and_dispatch: unsafe fn(*mut ClientIsolateThreadForConservativePinningScope),
+    pub dispatch: unsafe fn(*mut ClientIsolateThreadForConservativePinningScope),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_ConservativePinningScopeInClientIsolate_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_ConservativePinningScopeInClientIsolate_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_ConservativePinningScopeInClientIsolate_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_ConservativePinningScopeInClientIsolate_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_ConservativePinningScopeInClientIsolate_Test),
-    pub Setup: unsafe fn(
-        *mut SharedStringsTest_ConservativePinningScopeInClientIsolate_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl rt::Destroy for ClientIsolateThreadForConservativePinningScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ClientIsolateThreadForConservativePinningScope) {
+        ClientIsolateThreadForConservativePinningScope::destroy(this)
+    }
 }
 
-pub static SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_vtable>,
+pub static CLIENT_ISOLATE_THREAD_FOR_CONSERVATIVE_PINNING_SCOPE_VTABLE: rt::Const<(
+    rt::VTable<ClientIsolateThreadForConservativePinningScopeVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_vtable {
-        destroy: SharedStringsTest_ConservativePinningScopeInClientIsolate_Test::dtor,
+    slots: ClientIsolateThreadForConservativePinningScopeVtable {
+        destroy: ClientIsolateThreadForConservativePinningScope::destroy,
         delete: |p0| unsafe {
-            SharedStringsTest_ConservativePinningScopeInClientIsolate_Test::dtor(p0);
+            ClientIsolateThreadForConservativePinningScope::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_ConservativePinningScopeInClientIsolate_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        run: ClientIsolateThreadForConservativePinningScope::run,
+        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
     },
 },));
 
-impl SharedStringsTest_ConservativePinningScopeInClientIsolate_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestConservativePinningScopeInClientIsolateTest {
+    pub base: SharedStringsTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl SharedStringsTestConservativePinningScopeInClientIsolateTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // `v8_flags.conservative_stack_scanning` is constexpr in some builds.
-        if (*v8_flags.p()).conservative_stack_scanning.to_bool() {
+        if (*V8_FLAGS.p()).conservative_stack_scanning.to_bool() {
             return;
         }
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        rt::local!(no_scavenger_conservative_object_pinning, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            no_scavenger_conservative_object_pinning,
-            &raw mut (*v8_flags.p()).scavenger_conservative_object_pinning,
-            false,
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        rt::object!(
+            no_scavenger_conservative_object_pinning =
+                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).scavenger_conservative_object_pinning, false)
         );
-        let _no_scavenger_conservative_object_pinning = rt::guard(no_scavenger_conservative_object_pinning);
-        rt::local!(no_precise_object_pinning, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            no_precise_object_pinning,
-            &raw mut (*v8_flags.p()).precise_object_pinning,
-            false,
+        rt::object!(
+            no_precise_object_pinning =
+                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).precise_object_pinning, false)
         );
-        let _no_precise_object_pinning = rt::guard(no_precise_object_pinning);
-        rt::local!(no_scavenger_precise_object_pinning, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            no_scavenger_precise_object_pinning,
-            &raw mut (*v8_flags.p()).scavenger_precise_object_pinning,
-            false,
+        rt::object!(
+            no_scavenger_precise_object_pinning =
+                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).scavenger_precise_object_pinning, false)
         );
-        let _no_scavenger_precise_object_pinning = rt::guard(no_scavenger_precise_object_pinning);
-        FlagList::EnforceFlagImplications();
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
-        rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, MultiClientIsolateTest::i_main_isolate(&raw const test));
-        let _manual_gc_scope = rt::guard(manual_gc_scope);
-        rt::local!(thread, ClientIsolateThreadForConservativePinningScope);
-        ClientIsolateThreadForConservativePinningScope::ctor(
-            thread,
-            c"worker".as_ptr(),
-            &raw mut test,
-            manual_gc_scope,
+        FlagList::enforce_flag_implications();
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
+        rt::object!(
+            manual_gc_scope = ManualGCScope::construct(MultiClientIsolateTest::i_main_isolate(&raw const test))
         );
-        let _thread = rt::guard(thread);
-        rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
+        rt::object!(
+            thread = ClientIsolateThreadForConservativePinningScope::construct(
+                c"worker".as_ptr(),
+                &raw mut test,
+                manual_gc_scope
+            )
+        );
+        check!(Thread::start(thread as *mut Thread), c"thread.Start()");
         while *MultiClientIsolateTest::main_isolate_wakeup_counter(&raw mut test) < 1 {
-            PumpMessageLoop(
-                V8::GetCurrentPlatform(),
+            pump_message_loop(
+                V8::get_current_platform(),
                 MultiClientIsolateTest::main_isolate(&raw const test),
-                message_loop_behavior::kWaitForWork,
+                MessageLoopBehavior::WaitForWork,
             );
         }
-        Thread::Join(thread as *mut Thread);
+        Thread::join(thread as *mut Thread);
     }
 }
 
-pub static SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static SHARED_STRINGS_TEST_CONSERVATIVE_PINNING_SCOPE_IN_CLIENT_ISOLATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_test_info_() {
-    *SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_shared_strings_test_conservative_pinning_scope_in_client_isolate_test_test_info() {
+    *SHARED_STRINGS_TEST_CONSERVATIVE_PINNING_SCOPE_IN_CLIENT_ISOLATE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_1134_31134);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestConservativePinningScopeInClientIsolateTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ConservativePinningScopeInClientIsolate".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3022,195 +2641,176 @@ pub unsafe fn start_SharedStringsTest_ConservativePinningScopeInClientIsolate_Te
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 1029,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 1029,
             ),
-            __Cr_unique_ptr_1134_31134::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedStringsTest_ConservativePinningScopeInClientIsolate_Test>,
-                >(TestFactoryImpl::<
-                    SharedStringsTest_ConservativePinningScopeInClientIsolate_Test,
-                >::internal_new_7ac7c());
+            UniquePtrSharedStringsTestConservativePinningScopeInClientIsolateTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<SharedStringsTestConservativePinningScopeInClientIsolateTest>,
+                >(TestFactoryImplVtable::<
+                    SharedStringsTestConservativePinningScopeInClientIsolateTest,
+                >::new_shared_strings_test_conservative_pinning_scope_in_client_isolate_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_ConservativePinningScopeInClientIsolate_Test {
+impl SharedStringsTestConservativePinningScopeInClientIsolateTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SHARED_STRINGS_TEST_CONSERVATIVE_PINNING_SCOPE_IN_CLIENT_ISOLATE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_InternalizeWithoutSharedStringTable_Test {
-    pub base: SharedStringsTest,
+pub struct SharedStringsTestConservativePinningScopeInClientIsolateTestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestConservativePinningScopeInClientIsolateTest),
+    pub delete: unsafe fn(*mut SharedStringsTestConservativePinningScopeInClientIsolateTest),
+    pub set_up: unsafe fn(*mut SharedStringsTestConservativePinningScopeInClientIsolateTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTestConservativePinningScopeInClientIsolateTest),
+    pub test_body: unsafe fn(*mut SharedStringsTestConservativePinningScopeInClientIsolateTest),
+    pub setup: unsafe fn(
+        *mut SharedStringsTestConservativePinningScopeInClientIsolateTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_InternalizeWithoutSharedStringTable_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_InternalizeWithoutSharedStringTable_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_InternalizeWithoutSharedStringTable_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_InternalizeWithoutSharedStringTable_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_InternalizeWithoutSharedStringTable_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_InternalizeWithoutSharedStringTable_Test),
-    pub Setup: unsafe fn(
-        *mut SharedStringsTest_InternalizeWithoutSharedStringTable_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SharedStringsTest_InternalizeWithoutSharedStringTable_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_InternalizeWithoutSharedStringTable_Test_vtable>,
+pub static SHARED_STRINGS_TEST_CONSERVATIVE_PINNING_SCOPE_IN_CLIENT_ISOLATE_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestConservativePinningScopeInClientIsolateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SharedStringsTest_InternalizeWithoutSharedStringTable_Test_vtable {
-        destroy: SharedStringsTest_InternalizeWithoutSharedStringTable_Test::dtor,
+    slots: SharedStringsTestConservativePinningScopeInClientIsolateTestVtable {
+        destroy: SharedStringsTestConservativePinningScopeInClientIsolateTest::destroy,
         delete: |p0| unsafe {
-            SharedStringsTest_InternalizeWithoutSharedStringTable_Test::dtor(p0);
+            SharedStringsTestConservativePinningScopeInClientIsolateTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_InternalizeWithoutSharedStringTable_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestConservativePinningScopeInClientIsolateTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SharedStringsTest_InternalizeWithoutSharedStringTable_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_InternalizeWithoutSharedStringTable_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestInternalizeWithoutSharedStringTableTest {
+    pub base: SharedStringsTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() {
+impl SharedStringsTestInternalizeWithoutSharedStringTableTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        FlagList::EnforceFlagImplications();
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        FlagList::enforce_flag_implications();
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
         let main_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
-        let main_factory = crate::src::execution::isolate::Isolate::factory(main_isolate);
+        let main_factory = isolate::Isolate::factory(main_isolate);
         let _handle_scope = rt::scoped(HandleScope::new(main_isolate));
         let mut raw_two_byte: [u16; 3] = [2001, 2002, 2003];
-        let two_byte = base_Vector_d161b::<u16>::new_T_usize(&raw mut raw_two_byte as *const u16, 3);
+        let two_byte = ConstVector::<u16>::with_data(&raw mut raw_two_byte as *const u16, 3);
         // Old generation 1- and 2-byte seq strings are in-place internalizable, but
         // not shared without shared string table.
-        let old_one_byte_seq = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+        let old_one_byte_seq =
+            DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
                 main_factory as *mut FactoryBase<Factory>,
-                SharedStringsTest_InternalizeWithoutSharedStringTable_Test_TestBody_raw_one_byte.p() as *const i8,
-                allocation_type::kOld,
-            ),
-        );
-        rt::check!(
-            !String_::IsShared(old_one_byte_seq.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!old_one_byte_seq->IsShared()"
-        );
-        rt::check!(
-            !HeapLayout::InAnySharedSpace(old_one_byte_seq.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+                SHARED_STRINGS_TEST_INTERNALIZE_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_BODY_RAW_ONE_BYTE.p()
+                    as *const i8,
+                AllocationType::Old,
+            ));
+        check!(!String::is_shared(old_one_byte_seq.arrow().arrow().arrow()), c"!old_one_byte_seq->IsShared()");
+        check!(
+            !HeapLayout::in_any_shared_space(old_one_byte_seq.deref().base),
             c"!HeapLayout::InAnySharedSpace(*old_one_byte_seq)"
         );
-        let old_two_byte_seq = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            Factory::NewStringFromTwoByte(main_factory, two_byte, allocation_type::kOld).ToHandleChecked(),
+        let old_two_byte_seq = DirectHandle::<String>::from_handle(
+            Factory::new_string_from_two_byte(main_factory, two_byte, AllocationType::Old).to_handle_checked(),
         );
-        rt::check!(
-            !String_::IsShared(old_two_byte_seq.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!old_two_byte_seq->IsShared()"
-        );
-        rt::check!(
-            !HeapLayout::InAnySharedSpace(old_two_byte_seq.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        check!(!String::is_shared(old_two_byte_seq.arrow().arrow().arrow()), c"!old_two_byte_seq->IsShared()");
+        check!(
+            !HeapLayout::in_any_shared_space(old_two_byte_seq.deref().base),
             c"!HeapLayout::InAnySharedSpace(*old_two_byte_seq)"
         );
         // Internalized strings are not shared without shared string table.
-        let seed = HashSeed::new_Isolate_ptr(main_isolate);
-        let one_byte_intern = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_NewOneByteInternalizedString_Vector_const_u8_u32_acd29(
+        let seed = HashSeed::from_isolate(main_isolate);
+        let one_byte_intern = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::new_one_byte_internalized_string::<isolate::Isolate>(
                 main_factory as *mut FactoryBase<Factory>,
-                OneByteVector(
-                    SharedStringsTest_InternalizeWithoutSharedStringTable_Test_TestBody_raw_one_byte.p() as *const i8
+                one_byte_vector(
+                    SHARED_STRINGS_TEST_INTERNALIZE_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_BODY_RAW_ONE_BYTE.p()
+                        as *const i8,
                 ),
-                StringHasher::HashSequentialString_i8(
-                    SharedStringsTest_InternalizeWithoutSharedStringTable_Test_TestBody_raw_one_byte.p() as *const i8,
+                StringHasher::hash_sequential_string_i8(
+                    SHARED_STRINGS_TEST_INTERNALIZE_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_BODY_RAW_ONE_BYTE.p()
+                        as *const i8,
                     3,
                     seed,
-                    std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
+                    std::ptr::null_mut::<optional<bool>>(),
                 ),
             ),
         );
-        rt::check!(
-            !String_::IsShared(one_byte_intern.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!one_byte_intern->IsShared()"
-        );
-        rt::check!(
-            !HeapLayout::InAnySharedSpace(one_byte_intern.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        check!(!String::is_shared(one_byte_intern.arrow().arrow().arrow()), c"!one_byte_intern->IsShared()");
+        check!(
+            !HeapLayout::in_any_shared_space(one_byte_intern.deref().base),
             c"!HeapLayout::InAnySharedSpace(*one_byte_intern)"
         );
-        let two_byte_intern = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_NewTwoByteInternalizedString_Vector_const_u16_u32_2d810(
+        let two_byte_intern = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::new_two_byte_internalized_string::<isolate::Isolate>(
                 main_factory as *mut FactoryBase<Factory>,
                 two_byte,
-                StringHasher::HashSequentialString_u16(
+                StringHasher::hash_sequential_string::<u16>(
                     &raw mut raw_two_byte as *const u16,
                     3,
                     seed,
-                    std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
+                    std::ptr::null_mut::<optional<bool>>(),
                 ),
             ),
         );
-        rt::check!(
-            !String_::IsShared(two_byte_intern.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!two_byte_intern->IsShared()"
-        );
-        rt::check!(
-            !HeapLayout::InAnySharedSpace(two_byte_intern.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        check!(!String::is_shared(two_byte_intern.arrow().arrow().arrow()), c"!two_byte_intern->IsShared()");
+        check!(
+            !HeapLayout::in_any_shared_space(two_byte_intern.deref().base),
             c"!HeapLayout::InAnySharedSpace(*two_byte_intern)"
         );
     }
 }
 
-pub static SharedStringsTest_InternalizeWithoutSharedStringTable_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static SHARED_STRINGS_TEST_INTERNALIZE_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_InternalizeWithoutSharedStringTable_Test_test_info_() {
-    *SharedStringsTest_InternalizeWithoutSharedStringTable_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_shared_strings_test_internalize_without_shared_string_table_test_test_info() {
+    *SHARED_STRINGS_TEST_INTERNALIZE_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_9dcf_69dcf);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestInternalizeWithoutSharedStringTableTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InternalizeWithoutSharedStringTable".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3221,109 +2821,105 @@ pub unsafe fn start_SharedStringsTest_InternalizeWithoutSharedStringTable_Test_t
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 1059,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 1059,
             ),
-            __Cr_unique_ptr_9dcf_69dcf::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedStringsTest_InternalizeWithoutSharedStringTable_Test>,
-                >(TestFactoryImpl::<
-                    SharedStringsTest_InternalizeWithoutSharedStringTable_Test,
-                >::internal_new_19db3());
+            UniquePtrSharedStringsTestInternalizeWithoutSharedStringTableTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SharedStringsTestInternalizeWithoutSharedStringTableTest>>(TestFactoryImplVtable::<SharedStringsTestInternalizeWithoutSharedStringTableTest>::new_shared_strings_test_internalize_without_shared_string_table_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_InternalizeWithoutSharedStringTable_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
-}
-
-pub static SharedStringsTest_InternalizeWithoutSharedStringTable_Test_TestBody_raw_one_byte: rt::Const<[i8; 4]> =
+pub static SHARED_STRINGS_TEST_INTERNALIZE_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_BODY_RAW_ONE_BYTE: rt::Const<[i8; 4]> =
     rt::Const::new(rt::chars(b"foo"));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test {
-    pub base: SharedStringsTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test),
-    pub Setup: unsafe fn(
-        *mut SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_vtable {
-        destroy: SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test::dtor,
-        delete: |p0| unsafe {
-            SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test {
+impl SharedStringsTestInternalizeWithoutSharedStringTableTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
         *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_VTABLE.0.0.slots
+            &raw const SHARED_STRINGS_TEST_INTERNALIZE_WITHOUT_SHARED_STRING_TABLE_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestInternalizeWithoutSharedStringTableTestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestInternalizeWithoutSharedStringTableTest),
+    pub delete: unsafe fn(*mut SharedStringsTestInternalizeWithoutSharedStringTableTest),
+    pub set_up: unsafe fn(*mut SharedStringsTestInternalizeWithoutSharedStringTableTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTestInternalizeWithoutSharedStringTableTest),
+    pub test_body: unsafe fn(*mut SharedStringsTestInternalizeWithoutSharedStringTableTest),
+    pub setup:
+        unsafe fn(*mut SharedStringsTestInternalizeWithoutSharedStringTableTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SHARED_STRINGS_TEST_INTERNALIZE_WITHOUT_SHARED_STRING_TABLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestInternalizeWithoutSharedStringTableTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SharedStringsTestInternalizeWithoutSharedStringTableTestVtable {
+        destroy: SharedStringsTestInternalizeWithoutSharedStringTableTest::destroy,
+        delete: |p0| unsafe {
+            SharedStringsTestInternalizeWithoutSharedStringTableTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestInternalizeWithoutSharedStringTableTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestInternalizeSharedWithoutSharedStringTableTest {
+    pub base: SharedStringsTest,
+}
+
+impl SharedStringsTestInternalizeSharedWithoutSharedStringTableTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        FlagList::EnforceFlagImplications();
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
-        let mut isolate_wrapper = IsolateParkOnDisposeWrapper::new(
-            MultiClientIsolateTest::NewClientIsolate(&raw mut test),
-            MultiClientIsolateTest::main_isolate(&raw const test),
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        FlagList::enforce_flag_implications();
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
+        rt::scoped!(
+            IsolateParkOnDisposeWrapper,
+            isolate_wrapper = IsolateParkOnDisposeWrapper::new(
+                MultiClientIsolateTest::new_client_isolate(&raw mut test),
+                MultiClientIsolateTest::main_isolate(&raw const test)
+            )
         );
-        let _isolate_wrapper = rt::guard(&raw mut isolate_wrapper);
         let mut main_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
-        let mut main_factory = crate::src::execution::isolate::Isolate::factory(main_isolate);
-        let client_isolate = isolate_wrapper.isolate as *mut crate::src::execution::isolate::Isolate;
-        let client_factory = crate::src::execution::isolate::Isolate::factory(client_isolate);
+        let mut main_factory = isolate::Isolate::factory(main_isolate);
+        let client_isolate = isolate_wrapper.isolate as *mut isolate::Isolate;
+        let client_factory = isolate::Isolate::factory(client_isolate);
         let _main_scope = rt::scoped(HandleScope::new(main_isolate));
         let _client_scope = rt::scoped(HandleScope::new(client_isolate));
-        let mut shared_string = DirectHandle::<String_>::new();
-        let mut main_internalized = DirectHandle::<String_>::new();
+        let mut shared_string = DirectHandle::<String>::new();
+        let mut main_internalized = DirectHandle::<String>::new();
         // Park the client isolate while we do work on the main isolate. Otherwise we
         // could get a deadlock when a global safepoint is requested.
-        LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_95456(
-            crate::src::execution::isolate::Isolate::main_thread_local_isolate(client_isolate),
-            SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_TestBody_Lambda {
+        LocalIsolate::execute_main_thread_while_parked::<
+            SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure,
+        >(
+            isolate::Isolate::main_thread_local_isolate(client_isolate),
+            SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure {
                 shared_string: &raw mut shared_string,
                 main_isolate: &raw mut main_isolate,
                 main_factory: &raw mut main_factory,
@@ -3332,95 +2928,74 @@ impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test {
         );
         // Internalize shared string on client isolate.
         {
-            let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate_wrapper.isolate));
-            let client_internalized =
-                Factory::InternalizeString_String__DirectHandle_String_(client_factory, shared_string);
+            let _isolate_scope = rt::scoped(IsolateScope::new(isolate_wrapper.isolate));
+            let client_internalized = Factory::internalize_string_direct_handle_string(client_factory, shared_string);
             // Internalized string is not shared.
-            rt::check!(
-                !String_::IsShared(client_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                V8_Fatal,
+            check!(
+                !String::is_shared(client_internalized.arrow().arrow().arrow()),
                 c"!client_internalized->IsShared()"
             );
-            rt::check!(
-                !HeapLayout::InAnySharedSpace(client_internalized.internal_op_deref_const_6bcd5().base),
-                V8_Fatal,
+            check!(
+                !HeapLayout::in_any_shared_space(client_internalized.deref().base),
                 c"!HeapLayout::InAnySharedSpace(*client_internalized)"
             );
             // Shared string is still shared.
-            rt::check!(
-                String_::IsShared(shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                V8_Fatal,
-                c"shared_string->IsShared()"
-            );
-            rt::check!(
-                HeapLayout::InAnySharedSpace(shared_string.internal_op_deref_const_6bcd5().base),
-                V8_Fatal,
+            check!(String::is_shared(shared_string.arrow().arrow().arrow()), c"shared_string->IsShared()");
+            check!(
+                HeapLayout::in_any_shared_space(shared_string.deref().base),
                 c"HeapLayout::InAnySharedSpace(*shared_string)"
             );
             // Both have the same, valid hash.
-            rt::check!(
-                Name::IsHashFieldComputed(Name::raw_hash_field(
-                    shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
-                )),
-                V8_Fatal,
+            check!(
+                Name::is_hash_field_computed(
+                    Name::raw_hash_field(shared_string.arrow().arrow().arrow() as *const Name)
+                ),
                 c"String::IsHashFieldComputed(shared_string->raw_hash_field())"
             );
-            rt::check!(
-                Name::IsHashFieldComputed(Name::raw_hash_field(
-                    client_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
+            check!(
+                Name::is_hash_field_computed(Name::raw_hash_field(
+                    client_internalized.arrow().arrow().arrow() as *const Name
                 )),
-                V8_Fatal,
                 c"String::IsHashFieldComputed(client_internalized->raw_hash_field())"
             );
-            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-                Name::hash(shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
-                Name::hash(client_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
+            check_eq_2!(
+                Name::hash(shared_string.arrow().arrow().arrow() as *const Name),
+                Name::hash(client_internalized.arrow().arrow().arrow() as *const Name),
+                c"shared_string->hash() == client_internalized->hash()"
             );
-            rt::check!(_cmp, V8_Fatal, c"shared_string->hash() == client_internalized->hash()");
             // Internalized strings on client and main isolate are not the same object.
-            rt::check!(
-                !client_internalized.equals(main_internalized),
-                V8_Fatal,
-                c"!client_internalized.equals(main_internalized)"
-            );
-            let _cmp = CmpNEImpl_3cd4(
-                client_internalized.internal_op_deref_const_6bcd5(),
-                main_internalized.internal_op_deref_const_6bcd5(),
-            );
-            rt::check!(_cmp, V8_Fatal, c"*client_internalized != *main_internalized");
+            check!(!client_internalized.equals(main_internalized), c"!client_internalized.equals(main_internalized)");
+            let _cmp = cmp_ne_impl_string(client_internalized.deref(), main_internalized.deref());
+            rt::check!(_cmp, v8_fatal, c"*client_internalized != *main_internalized");
             // Internalized strings on client and main isolate are not comparable.
-            rt::check!(
-                !String_::Equals(
-                    client_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    main_internalized.internal_op_deref_const_6bcd5()
-                ),
-                V8_Fatal,
+            check!(
+                !String::equals(client_internalized.arrow().arrow().arrow(), main_internalized.deref()),
                 c"!client_internalized->Equals(*main_internalized)"
             );
         }
     }
 }
 
-pub static SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static SHARED_STRINGS_TEST_INTERNALIZE_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_test_info_() {
-    *SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_shared_strings_test_internalize_shared_without_shared_string_table_test_test_info() {
+    *SHARED_STRINGS_TEST_INTERNALIZE_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b7c3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestInternalizeSharedWithoutSharedStringTableTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InternalizeSharedWithoutSharedStringTable".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3431,295 +3006,252 @@ pub unsafe fn start_SharedStringsTest_InternalizeSharedWithoutSharedStringTable_
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 1104,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 1104,
             ),
-            unique_ptr_b7c3::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test>,
-                >(TestFactoryImpl::<
-                    SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test,
-                >::internal_new_b27b2());
+            UniquePtrSharedStringsTestInternalizeSharedWithoutSharedStringTableTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SharedStringsTestInternalizeSharedWithoutSharedStringTableTest>>(TestFactoryImplVtable::<SharedStringsTestInternalizeSharedWithoutSharedStringTableTest>::new_shared_strings_test_internalize_shared_without_shared_string_table_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_TestBody_Lambda {
-    pub shared_string: *mut DirectHandle<String_>,
-    pub main_isolate: *mut *mut crate::src::execution::isolate::Isolate,
+pub struct SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure {
+    pub shared_string: *mut DirectHandle<String>,
+    pub main_isolate: *mut *mut isolate::Isolate,
     pub main_factory: *mut *mut Factory,
     /// Internalize shared string on the main isolate.
-    pub main_internalized: *mut DirectHandle<String_>,
+    pub main_internalized: *mut DirectHandle<String>,
 }
 
-impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_TestBody_Lambda {
+impl SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         // Create a new shared string on the main isolate.
-        let kStringLength: i32 = 14;
-        let kInternalize = false;
+        let string_length: i32 = 14;
+        let internalize = false;
         *(*this).shared_string =
-            CreateSharedOneByteString(*(*this).main_isolate, *(*this).main_factory, kStringLength, kInternalize).first;
-        rt::check!(
-            String_::IsShared((*(*this).shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"shared_string->IsShared()"
-        );
-        rt::check!(
-            HeapLayout::InAnySharedSpace((*(*this).shared_string).internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+            create_shared_one_byte_string(*(*this).main_isolate, *(*this).main_factory, string_length, internalize)
+                .first;
+        check!(String::is_shared((*(*this).shared_string).arrow().arrow().arrow()), c"shared_string->IsShared()");
+        check!(
+            HeapLayout::in_any_shared_space((*(*this).shared_string).deref().base),
             c"HeapLayout::InAnySharedSpace(*shared_string)"
         );
         // Internalize shared string on the main isolate.
         *(*this).main_internalized =
-            Factory::InternalizeString_String__DirectHandle_String_(*(*this).main_factory, *(*this).shared_string);
+            Factory::internalize_string_direct_handle_string(*(*this).main_factory, *(*this).shared_string);
         // Internalized string is not shared.
-        rt::check!(
-            !String_::IsShared((*(*this).main_internalized).op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            !String::is_shared((*(*this).main_internalized).arrow().arrow().arrow()),
             c"!main_internalized->IsShared()"
         );
-        rt::check!(
-            !HeapLayout::InAnySharedSpace((*(*this).main_internalized).internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        check!(
+            !HeapLayout::in_any_shared_space((*(*this).main_internalized).deref().base),
             c"!HeapLayout::InAnySharedSpace(*main_internalized)"
         );
         // Shared string is still shared.
-        rt::check!(
-            String_::IsShared((*(*this).shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"shared_string->IsShared()"
-        );
-        rt::check!(
-            HeapLayout::InAnySharedSpace((*(*this).shared_string).internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        check!(String::is_shared((*(*this).shared_string).arrow().arrow().arrow()), c"shared_string->IsShared()");
+        check!(
+            HeapLayout::in_any_shared_space((*(*this).shared_string).deref().base),
             c"HeapLayout::InAnySharedSpace(*shared_string)"
         );
-        CheckSharedStringIsEqualCopy(*(*this).shared_string, *(*this).main_internalized);
+        check_shared_string_is_equal_copy(*(*this).shared_string, *(*this).main_internalized);
         // Both have the same, valid hash.
-        rt::check!(
-            Name::IsHashFieldComputed(Name::raw_hash_field(
-                (*(*this).shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
+        check!(
+            Name::is_hash_field_computed(Name::raw_hash_field(
+                (*(*this).shared_string).arrow().arrow().arrow() as *const Name
             )),
-            V8_Fatal,
             c"String::IsHashFieldComputed(shared_string->raw_hash_field())"
         );
-        rt::check!(
-            Name::IsHashFieldComputed(Name::raw_hash_field(
-                (*(*this).main_internalized).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
+        check!(
+            Name::is_hash_field_computed(Name::raw_hash_field(
+                (*(*this).main_internalized).arrow().arrow().arrow() as *const Name
             )),
-            V8_Fatal,
             c"String::IsHashFieldComputed(main_internalized->raw_hash_field())"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-            Name::hash((*(*this).shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
-            Name::hash(
-                (*(*this).main_internalized).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
-            ),
+        check_eq_2!(
+            Name::hash((*(*this).shared_string).arrow().arrow().arrow() as *const Name),
+            Name::hash((*(*this).main_internalized).arrow().arrow().arrow() as *const Name),
+            c"shared_string->hash() == main_internalized->hash()"
         );
-        rt::check!(_cmp, V8_Fatal, c"shared_string->hash() == main_internalized->hash()");
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
-    pub base: SharedStringsTest,
+impl SharedStringsTestInternalizeSharedWithoutSharedStringTableTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SHARED_STRINGS_TEST_INTERNALIZE_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_LookupSharedWithoutSharedStringTable_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_LookupSharedWithoutSharedStringTable_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_LookupSharedWithoutSharedStringTable_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_LookupSharedWithoutSharedStringTable_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_LookupSharedWithoutSharedStringTable_Test),
-    pub Setup: unsafe fn(
-        *mut SharedStringsTest_LookupSharedWithoutSharedStringTable_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct SharedStringsTestInternalizeSharedWithoutSharedStringTableTestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestInternalizeSharedWithoutSharedStringTableTest),
+    pub delete: unsafe fn(*mut SharedStringsTestInternalizeSharedWithoutSharedStringTableTest),
+    pub set_up: unsafe fn(*mut SharedStringsTestInternalizeSharedWithoutSharedStringTableTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTestInternalizeSharedWithoutSharedStringTableTest),
+    pub test_body: unsafe fn(*mut SharedStringsTestInternalizeSharedWithoutSharedStringTableTest),
+    pub setup: unsafe fn(
+        *mut SharedStringsTestInternalizeSharedWithoutSharedStringTableTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_vtable>,
+pub static SHARED_STRINGS_TEST_INTERNALIZE_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestInternalizeSharedWithoutSharedStringTableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_vtable {
-        destroy: SharedStringsTest_LookupSharedWithoutSharedStringTable_Test::dtor,
+    slots: SharedStringsTestInternalizeSharedWithoutSharedStringTableTestVtable {
+        destroy: SharedStringsTestInternalizeSharedWithoutSharedStringTableTest::destroy,
         delete: |p0| unsafe {
-            SharedStringsTest_LookupSharedWithoutSharedStringTable_Test::dtor(p0);
+            SharedStringsTestInternalizeSharedWithoutSharedStringTableTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_LookupSharedWithoutSharedStringTable_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestInternalizeSharedWithoutSharedStringTableTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_VTABLE.0.0.slots as *const rt::Table;
+impl Call_2 for SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) {
+        SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure::call(this)
     }
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestLookupSharedWithoutSharedStringTableTest {
+    pub base: SharedStringsTest,
+}
+
+impl SharedStringsTestLookupSharedWithoutSharedStringTableTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        FlagList::EnforceFlagImplications();
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        FlagList::enforce_flag_implications();
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
         let main_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
-        let main_factory = crate::src::execution::isolate::Isolate::factory(main_isolate);
+        let main_factory = isolate::Isolate::factory(main_isolate);
         let _main_scope = rt::scoped(HandleScope::new(main_isolate));
         // Create a new string on the main isolate and internalize it.
-        let kStringLength: i32 = 14;
-        let kInternalize = true;
-        let pair_158c { first: shared_string, second: maybe_internalized_string } =
-            CreateSharedOneByteString(main_isolate, main_factory, kStringLength, kInternalize);
-        let main_pre_internalized = maybe_internalized_string.ToHandleChecked();
-        rt::check!(
-            String_::IsShared(shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"shared_string->IsShared()"
-        );
-        rt::check!(
-            HeapLayout::InAnySharedSpace(shared_string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        let string_length: i32 = 14;
+        let internalize = true;
+        let PairStringDirectHandleString { first: shared_string, second: maybe_internalized_string } =
+            create_shared_one_byte_string(main_isolate, main_factory, string_length, internalize);
+        let main_pre_internalized = maybe_internalized_string.to_handle_checked();
+        check!(String::is_shared(shared_string.arrow().arrow().arrow()), c"shared_string->IsShared()");
+        check!(
+            HeapLayout::in_any_shared_space(shared_string.deref().base),
             c"HeapLayout::InAnySharedSpace(*shared_string)"
         );
-        rt::check!(
-            !String_::IsShared(main_pre_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(
+            !String::is_shared(main_pre_internalized.arrow().arrow().arrow()),
             c"!main_pre_internalized->IsShared()"
         );
-        rt::check!(
-            !HeapLayout::InAnySharedSpace(main_pre_internalized.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        check!(
+            !HeapLayout::in_any_shared_space(main_pre_internalized.deref().base),
             c"!HeapLayout::InAnySharedSpace(*main_pre_internalized)"
         );
         // Internalize shared string on the main isolate.
-        let main_internalized = Factory::InternalizeString_String__DirectHandle_String_(main_factory, shared_string);
+        let main_internalized = Factory::internalize_string_direct_handle_string(main_factory, shared_string);
         // Internalized string is not shared and equal to |main_pre_internalized|
-        rt::check!(
-            !String_::IsShared(main_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!main_internalized->IsShared()"
-        );
-        rt::check!(
-            !HeapLayout::InAnySharedSpace(main_internalized.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        check!(!String::is_shared(main_internalized.arrow().arrow().arrow()), c"!main_internalized->IsShared()");
+        check!(
+            !HeapLayout::in_any_shared_space(main_internalized.deref().base),
             c"!HeapLayout::InAnySharedSpace(*main_internalized)"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_74a09::<String_, String_>(
-            main_internalized.internal_op_deref_const_6bcd5(),
-            main_pre_internalized.internal_op_deref_const_6bcd5(),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*main_internalized == *main_pre_internalized");
+        let _cmp =
+            cmp_eq_impl_tagged_tagged_2::<String, String>(main_internalized.deref(), main_pre_internalized.deref());
+        rt::check!(_cmp, v8_fatal, c"*main_internalized == *main_pre_internalized");
         // Shared string is still a sequential one-byte string.
-        let _cmp = base_CmpEQImpl_T_T_424_eb435(
-            Map::instance_type(
-                HeapObject::map(
-                    shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                )
-                .op_arrow(),
-            ),
+        let _cmp = cmp_eq_impl(
+            Map::instance_type(HeapObject::map(shared_string.arrow().arrow().arrow() as *const HeapObject).arrow()),
             instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE,
         );
         rt::check!(
             _cmp,
-            V8_Fatal,
+            v8_fatal,
             c"shared_string->map()->instance_type() == InstanceType::SHARED_SEQ_ONE_BYTE_STRING_TYPE"
         );
         // Shared string is still shared.
-        rt::check!(
-            String_::IsShared(shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"shared_string->IsShared()"
-        );
-        rt::check!(
-            HeapLayout::InAnySharedSpace(shared_string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        check!(String::is_shared(shared_string.arrow().arrow().arrow()), c"shared_string->IsShared()");
+        check!(
+            HeapLayout::in_any_shared_space(shared_string.deref().base),
             c"HeapLayout::InAnySharedSpace(*shared_string)"
         );
-        CheckSharedStringIsEqualCopy(shared_string, main_internalized);
+        check_shared_string_is_equal_copy(shared_string, main_internalized);
         // All strings have the same, valid hash.
-        rt::check!(
-            Name::IsHashFieldComputed(Name::raw_hash_field(
-                shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
-            )),
-            V8_Fatal,
+        check!(
+            Name::is_hash_field_computed(Name::raw_hash_field(shared_string.arrow().arrow().arrow() as *const Name)),
             c"String::IsHashFieldComputed(shared_string->raw_hash_field())"
         );
-        rt::check!(
-            Name::IsHashFieldComputed(Name::raw_hash_field(
-                main_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
-            )),
-            V8_Fatal,
+        check!(
+            Name::is_hash_field_computed(
+                Name::raw_hash_field(main_internalized.arrow().arrow().arrow() as *const Name)
+            ),
             c"String::IsHashFieldComputed(main_internalized->raw_hash_field())"
         );
-        rt::check!(
-            Name::IsHashFieldComputed(Name::raw_hash_field(
-                main_pre_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
+        check!(
+            Name::is_hash_field_computed(Name::raw_hash_field(
+                main_pre_internalized.arrow().arrow().arrow() as *const Name
             )),
-            V8_Fatal,
             c"String::IsHashFieldComputed(main_pre_internalized->raw_hash_field())"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-            Name::hash(shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
-            Name::hash(main_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
+        check_eq_2!(
+            Name::hash(shared_string.arrow().arrow().arrow() as *const Name),
+            Name::hash(main_internalized.arrow().arrow().arrow() as *const Name),
+            c"shared_string->hash() == main_internalized->hash()"
         );
-        rt::check!(_cmp, V8_Fatal, c"shared_string->hash() == main_internalized->hash()");
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-            Name::hash(main_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
-            Name::hash(main_pre_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
+        check_eq_2!(
+            Name::hash(main_internalized.arrow().arrow().arrow() as *const Name),
+            Name::hash(main_pre_internalized.arrow().arrow().arrow() as *const Name),
+            c"main_internalized->hash() == main_pre_internalized->hash()"
         );
-        rt::check!(_cmp, V8_Fatal, c"main_internalized->hash() == main_pre_internalized->hash()");
     }
 }
 
-pub static SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static SHARED_STRINGS_TEST_LOOKUP_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_test_info_() {
-    *SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_shared_strings_test_lookup_shared_without_shared_string_table_test_test_info() {
+    *SHARED_STRINGS_TEST_LOOKUP_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2a90);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestLookupSharedWithoutSharedStringTableTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"LookupSharedWithoutSharedStringTable".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3730,161 +3262,136 @@ pub unsafe fn start_SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 1175,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 1175,
             ),
-            unique_ptr_2a90::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedStringsTest_LookupSharedWithoutSharedStringTable_Test>,
-                >(TestFactoryImpl::<
-                    SharedStringsTest_LookupSharedWithoutSharedStringTable_Test,
-                >::internal_new_cac62());
+            UniquePtrSharedStringsTestLookupSharedWithoutSharedStringTableTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<SharedStringsTestLookupSharedWithoutSharedStringTableTest>,
+                >(TestFactoryImplVtable::<
+                    SharedStringsTestLookupSharedWithoutSharedStringTableTest,
+                >::new_shared_strings_test_lookup_shared_without_shared_string_table_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
+impl SharedStringsTestLookupSharedWithoutSharedStringTableTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test {
-    pub base: SharedStringsTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_vtable {
-    pub destroy: unsafe fn(*mut SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test),
-    pub delete: unsafe fn(*mut SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test),
-    pub SetUp: unsafe fn(*mut SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test),
-    pub TearDown: unsafe fn(*mut SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test),
-    pub TestBody: unsafe fn(*mut SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test),
-    pub Setup: unsafe fn(
-        *mut SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_VTABLE: rt::Const<(
-    rt::VTable<SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_vtable {
-        destroy: SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test::dtor,
-        delete: |p0| unsafe {
-            SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SharedStringsTest::ctor(this as *mut SharedStringsTest);
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
         *(this as *mut *const rt::Table) =
-            &raw const SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_VTABLE.0.0.slots
+            &raw const SHARED_STRINGS_TEST_LOOKUP_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if FlagValues::single_generation.to_bool() {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestLookupSharedWithoutSharedStringTableTestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestLookupSharedWithoutSharedStringTableTest),
+    pub delete: unsafe fn(*mut SharedStringsTestLookupSharedWithoutSharedStringTableTest),
+    pub set_up: unsafe fn(*mut SharedStringsTestLookupSharedWithoutSharedStringTableTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTestLookupSharedWithoutSharedStringTableTest),
+    pub test_body: unsafe fn(*mut SharedStringsTestLookupSharedWithoutSharedStringTableTest),
+    pub setup:
+        unsafe fn(*mut SharedStringsTestLookupSharedWithoutSharedStringTableTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SHARED_STRINGS_TEST_LOOKUP_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestLookupSharedWithoutSharedStringTableTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SharedStringsTestLookupSharedWithoutSharedStringTableTestVtable {
+        destroy: SharedStringsTestLookupSharedWithoutSharedStringTableTest::destroy,
+        delete: |p0| unsafe {
+            SharedStringsTestLookupSharedWithoutSharedStringTableTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestLookupSharedWithoutSharedStringTableTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestExternalizeSharedWithoutSharedStringTableTest {
+    pub base: SharedStringsTest,
+}
+
+impl SharedStringsTestExternalizeSharedWithoutSharedStringTableTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
-        rt::local!(shared_strings, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
-        let _shared_strings = rt::guard(shared_strings);
-        FlagList::EnforceFlagImplications();
-        let mut test = MultiClientIsolateTest::new();
-        let _test = rt::guard(&raw mut test);
+        rt::object!(shared_strings = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_strings, true));
+        FlagList::enforce_flag_implications();
+        rt::scoped!(MultiClientIsolateTest, test = MultiClientIsolateTest::new());
         let main_isolate = MultiClientIsolateTest::i_main_isolate(&raw const test);
-        let main_factory = crate::src::execution::isolate::Isolate::factory(main_isolate);
+        let main_factory = isolate::Isolate::factory(main_isolate);
         let _main_scope = rt::scoped(HandleScope::new(main_isolate));
         // Create a new shared string on the main isolate.
-        let string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                main_factory as *mut FactoryBase<Factory>,
-                SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_TestBody_raw_one_byte.p() as *const i8,
-                allocation_type::kOld,
-            ),
-        );
-        let shared_string = String_::Share_String__DirectHandle(main_isolate, string);
-        rt::check!(
-            !String_::IsShared(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!string->IsShared()"
-        );
-        rt::check!(
-            !HeapLayout::InAnySharedSpace(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"!HeapLayout::InAnySharedSpace(*string)"
-        );
-        rt::check!(
-            String_::IsShared(shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"shared_string->IsShared()"
-        );
-        rt::check!(
-            HeapLayout::InAnySharedSpace(shared_string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
+        let string = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            main_factory as *mut FactoryBase<Factory>,
+            SHARED_STRINGS_TEST_EXTERNALIZE_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_BODY_RAW_ONE_BYTE.p()
+                as *const i8,
+            AllocationType::Old,
+        ));
+        let shared_string = String::share_direct_handle(main_isolate, string);
+        check!(!String::is_shared(string.arrow().arrow().arrow()), c"!string->IsShared()");
+        check!(!HeapLayout::in_any_shared_space(string.deref().base), c"!HeapLayout::InAnySharedSpace(*string)");
+        check!(String::is_shared(shared_string.arrow().arrow().arrow()), c"shared_string->IsShared()");
+        check!(
+            HeapLayout::in_any_shared_space(shared_string.deref().base),
             c"HeapLayout::InAnySharedSpace(*shared_string)"
         );
         // Original string can be externalized.
-        rt::check!(
-            String_::SupportsExternalization(
-                string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                crate::include::v8_primitive::String_::ONE_BYTE_ENCODING
-            ),
-            V8_Fatal,
+        check!(
+            String::supports_externalization(string.arrow().arrow().arrow(), StringEncoding::ONE_BYTE_ENCODING),
             c"string->SupportsExternalization(v8::String::Encoding::ONE_BYTE_ENCODING)"
         );
         // Shared string can't be externalized.
-        rt::check!(
-            !String_::SupportsExternalization(
-                shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                crate::include::v8_primitive::String_::ONE_BYTE_ENCODING
-            ),
-            V8_Fatal,
+        check!(
+            !String::supports_externalization(shared_string.arrow().arrow().arrow(), StringEncoding::ONE_BYTE_ENCODING),
             c"!shared_string->SupportsExternalization( v8::String::Encoding::ONE_BYTE_ENCODING)"
         );
     }
 }
 
-pub static SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static SHARED_STRINGS_TEST_EXTERNALIZE_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_test_info_() {
-    *SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_shared_strings_test_externalize_shared_without_shared_string_table_test_test_info() {
+    *SHARED_STRINGS_TEST_EXTERNALIZE_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9ff3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSharedStringsTestExternalizeSharedWithoutSharedStringTableTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ExternalizeSharedWithoutSharedStringTable".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3895,32 +3402,68 @@ pub unsafe fn start_SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_
                 );
                 t_2.live()
             },
-            GetTypeId_SharedStringsTest(),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_shared_strings_test(),
+            SuiteApiResolver::<SharedStringsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 1222,
             ),
-            SuiteApiResolver::<SharedStringsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SharedStringsTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                 1222,
             ),
-            unique_ptr_9ff3::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test>,
-                >(TestFactoryImpl::<
-                    SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test,
-                >::internal_new_401b9());
+            UniquePtrSharedStringsTestExternalizeSharedWithoutSharedStringTableTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SharedStringsTestExternalizeSharedWithoutSharedStringTableTest>>(TestFactoryImplVtable::<SharedStringsTestExternalizeSharedWithoutSharedStringTableTest>::new_shared_strings_test_externalize_shared_without_shared_string_table_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test {
+/// Create a new shared string on the main isolate.
+pub static SHARED_STRINGS_TEST_EXTERNALIZE_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_TEST_BODY_RAW_ONE_BYTE: rt::Const<
+    [i8; 17],
+> = rt::Const::new(rt::chars(b"foobarstringtest"));
+
+impl SharedStringsTestExternalizeSharedWithoutSharedStringTableTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SharedStringsTest::construct(this as *mut SharedStringsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SHARED_STRINGS_TEST_EXTERNALIZE_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SharedStringsTest::destroy(this as *mut SharedStringsTest); }
 }
 
-/// Create a new shared string on the main isolate.
-pub static SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_TestBody_raw_one_byte: rt::Const<[i8; 17]> =
-    rt::Const::new(rt::chars(b"foobarstringtest"));
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SharedStringsTestExternalizeSharedWithoutSharedStringTableTestVtable {
+    pub destroy: unsafe fn(*mut SharedStringsTestExternalizeSharedWithoutSharedStringTableTest),
+    pub delete: unsafe fn(*mut SharedStringsTestExternalizeSharedWithoutSharedStringTableTest),
+    pub set_up: unsafe fn(*mut SharedStringsTestExternalizeSharedWithoutSharedStringTableTest),
+    pub tear_down: unsafe fn(*mut SharedStringsTestExternalizeSharedWithoutSharedStringTableTest),
+    pub test_body: unsafe fn(*mut SharedStringsTestExternalizeSharedWithoutSharedStringTableTest),
+    pub setup: unsafe fn(
+        *mut SharedStringsTestExternalizeSharedWithoutSharedStringTableTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SHARED_STRINGS_TEST_EXTERNALIZE_SHARED_WITHOUT_SHARED_STRING_TABLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<SharedStringsTestExternalizeSharedWithoutSharedStringTableTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SharedStringsTestExternalizeSharedWithoutSharedStringTableTestVtable {
+        destroy: SharedStringsTestExternalizeSharedWithoutSharedStringTableTest::destroy,
+        delete: |p0| unsafe {
+            SharedStringsTestExternalizeSharedWithoutSharedStringTableTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SharedStringsTestExternalizeSharedWithoutSharedStringTableTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

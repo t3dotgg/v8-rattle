@@ -6,84 +6,23 @@
 
 use crate::lib::initializer_list::initializer_list;
 use crate::src::codegen::signature::{
-    FixedSizeSignature_ValueType_0_1, FixedSizeSignature_ValueType_1, FixedSizeSignature_ValueType_1_1,
-    FixedSizeSignature_ValueType_2, FixedSizeSignature_ValueType_3, Signature, SignatureBuilder_FunctionSig_ValueType,
-    internal_FixedSizeSignature_bf14f,
+    FixedSizeSignature0, FixedSizeSignature0ValueType1, FixedSizeSignature0ValueType2, FixedSizeSignature0ValueType3,
+    FixedSizeSignature1ValueType0,
 };
 use crate::src::wasm::value_type::{IndependentHeapType, IndependentValueType, ValueType};
-use crate::src::wasm::wasm_module::WasmModuleSignatureStorage;
-use crate::src::zone::zone::Zone;
 
-impl Signature<ValueType> {
-    #[inline]
-    pub unsafe fn Build_Zone(
-        storage: *mut Zone,
-        returns: initializer_list<ValueType>,
-        params: initializer_list<ValueType>,
-    ) -> *mut Self {
-        let mut builder = SignatureBuilder_FunctionSig_ValueType::new(storage, returns.size(), params.size());
-        for ret_ in rt::values(returns.begin(), returns.end()) {
-            SignatureBuilder_FunctionSig_ValueType::AddReturn(&raw mut builder, ret_);
-        }
-        for param in rt::values(params.begin(), params.end()) {
-            SignatureBuilder_FunctionSig_ValueType::AddParam(&raw mut builder, param);
-        }
-        SignatureBuilder_FunctionSig_ValueType::Get(&raw const builder)
-    }
-
-    #[inline]
-    pub unsafe fn Build_WasmModuleSignatureStorage(
-        storage: *mut WasmModuleSignatureStorage,
-        returns: initializer_list<ValueType>,
-        params: initializer_list<ValueType>,
-    ) -> *mut Self {
-        let mut builder = SignatureBuilder_FunctionSig_ValueType::new_WasmModuleSignatureStorage_ptr(
-            storage,
-            returns.size(),
-            params.size(),
-        );
-        for ret_ in rt::values(returns.begin(), returns.end()) {
-            SignatureBuilder_FunctionSig_ValueType::AddReturn(&raw mut builder, ret_);
-        }
-        for param in rt::values(params.begin(), params.end()) {
-            SignatureBuilder_FunctionSig_ValueType::AddParam(&raw mut builder, param);
-        }
-        SignatureBuilder_FunctionSig_ValueType::Get(&raw const builder)
-    }
-}
-
-impl FixedSizeSignature_ValueType_0_1 {
-    /// Add return types to this signature (only allowed if there are none yet).
-    #[inline]
-    pub unsafe fn Returns_ValueType(
-        ret: *mut FixedSizeSignature_ValueType_1_1,
-        this: *const Self,
-        return_types: ValueType,
-    ) {
-        FixedSizeSignature_ValueType_1_1::ctor_ValueType_ptr(
-            ret,
-            initializer_list::<ValueType> {
-                __begin_: &[return_types] as *const [ValueType; 1] as *const ValueType,
-                __size_: 1,
-            }
-            .begin(),
-            &raw const (*this).reps_ as *const ValueType,
-        );
-    }
-}
-
-impl internal_FixedSizeSignature_bf14f<ValueType> {
+impl FixedSizeSignature0<ValueType> {
     /// Add return types.
     #[inline]
-    pub unsafe fn Returns_IndependentHeapType(
-        ret: *mut FixedSizeSignature_ValueType_1,
+    pub unsafe fn returns_0_independent_heap_type(
+        ret: *mut FixedSizeSignature0ValueType1,
         return_types: IndependentHeapType,
     ) {
-        FixedSizeSignature_ValueType_1::ctor_ValueType_ptr(
+        FixedSizeSignature0ValueType1::construct(
             ret,
             initializer_list::<ValueType> {
-                __begin_: &[return_types.base.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
-                __size_: 1,
+                __begin: &[return_types.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
+                __size: 1,
             }
             .begin(),
             std::ptr::null::<ValueType>(),
@@ -91,18 +30,18 @@ impl internal_FixedSizeSignature_bf14f<ValueType> {
     }
 
     #[inline]
-    pub unsafe fn Returns_290c(
-        ret: *mut FixedSizeSignature_ValueType_3,
+    pub unsafe fn returns_independent_value_type(
+        ret: *mut FixedSizeSignature0ValueType3,
         return_types: IndependentValueType,
         return_types_2: IndependentValueType,
         return_types_3: IndependentValueType,
     ) {
-        FixedSizeSignature_ValueType_3::ctor_ValueType_ptr(
+        FixedSizeSignature0ValueType3::construct(
             ret,
             initializer_list::<ValueType> {
-                __begin_: &[return_types.to_ValueType(), return_types_2.to_ValueType(), return_types_3.to_ValueType()]
+                __begin: &[return_types.to_value_type(), return_types_2.to_value_type(), return_types_3.to_value_type()]
                     as *const [ValueType; 3] as *const ValueType,
-                __size_: 3,
+                __size: 3,
             }
             .begin(),
             std::ptr::null::<ValueType>(),
@@ -110,17 +49,17 @@ impl internal_FixedSizeSignature_bf14f<ValueType> {
     }
 
     #[inline]
-    pub unsafe fn Returns_efae(
-        ret: *mut FixedSizeSignature_ValueType_2,
+    pub unsafe fn returns_value_type(
+        ret: *mut FixedSizeSignature0ValueType2,
         return_types: IndependentValueType,
         return_types_2: IndependentValueType,
     ) {
-        FixedSizeSignature_ValueType_2::ctor_ValueType_ptr(
+        FixedSizeSignature0ValueType2::construct(
             ret,
             initializer_list::<ValueType> {
-                __begin_: &[return_types.to_ValueType(), return_types_2.to_ValueType()] as *const [ValueType; 2]
+                __begin: &[return_types.to_value_type(), return_types_2.to_value_type()] as *const [ValueType; 2]
                     as *const ValueType,
-                __size_: 2,
+                __size: 2,
             }
             .begin(),
             std::ptr::null::<ValueType>(),
@@ -129,29 +68,16 @@ impl internal_FixedSizeSignature_bf14f<ValueType> {
 
     /// Add parameters.
     #[inline]
-    pub unsafe fn Params_IndependentHeapType(
-        ret: *mut FixedSizeSignature_ValueType_0_1,
+    pub unsafe fn params_0_independent_heap_type(
+        ret: *mut FixedSizeSignature1ValueType0,
         param_types: IndependentHeapType,
     ) {
-        FixedSizeSignature_ValueType_0_1::ctor_ValueType_ptr(
+        FixedSizeSignature1ValueType0::construct(
             ret,
             std::ptr::null::<ValueType>(),
             initializer_list::<ValueType> {
-                __begin_: &[param_types.base.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
-                __size_: 1,
-            }
-            .begin(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Params_ValueType(ret: *mut FixedSizeSignature_ValueType_0_1, param_types: ValueType) {
-        FixedSizeSignature_ValueType_0_1::ctor_ValueType_ptr(
-            ret,
-            std::ptr::null::<ValueType>(),
-            initializer_list::<ValueType> {
-                __begin_: &[param_types] as *const [ValueType; 1] as *const ValueType,
-                __size_: 1,
+                __begin: &[param_types.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
+                __size: 1,
             }
             .begin(),
         );

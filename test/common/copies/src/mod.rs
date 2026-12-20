@@ -4,6 +4,4 @@ pub mod execution;
 pub mod handles;
 pub mod heap;
 pub mod objects;
-pub mod utils;
 pub mod wasm;
-pub mod zone;

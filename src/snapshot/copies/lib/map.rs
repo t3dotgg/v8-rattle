@@ -9,66 +9,53 @@
 //
 // From third_party/libc++/src/include/map
 
-use crate::lib::__memory::pointer_traits::__Cr___static_fancy_pointer_cast_T_245_164bf;
-use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __tree_5083, __tree_dd3b, __tree_iterator_d758, __tree_node_base_void_ptr,
+use crate::lib::iterator::reverse_iterator;
+use crate::lib::map::{MapI32String, MapRootIndex, __map_const_iterator};
+use crate::lib::memory::__static_fancy_pointer_cast;
+use crate::lib::stdexcept::__throw_out_of_range_2;
+use crate::lib::tree::{
+    TreeConstIteratorU32ValueTypeRootIndex, TreeI32String, TreeIteratorI32String, TreeRootIndex, __tree_node,
+    __tree_node_base,
 };
-use crate::lib::__utility::pair::{pair, pair_a98b, pair_const_string_i32};
-use crate::lib::__utility::piecewise_construct::piecewise_construct_;
-use crate::lib::list::list_RootIndex;
-use crate::lib::map::{map_string_i32, map_u32_list_RootIndex};
-use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
-use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, forward_as_tuple};
-use crate::opaque::__value_type_string_i32;
+use crate::lib::utility::{PairStringBasicStringConstI32, PairStringValueTypeTreeIteratorMapIteratorI32};
+use crate::opaque::ValueTypeI32String;
 
-impl map_u32_list_RootIndex {
+impl MapRootIndex {
     #[inline]
-    pub unsafe fn __Cr_dtor_74958(this: *mut Self) { __tree_5083::__Cr_dtor_79027(&raw mut (*this).__tree_); }
+    pub unsafe fn destroy_root_index(this: *mut Self) { TreeRootIndex::destroy_root_index(&raw mut (*this).__tree); }
 
-    pub unsafe fn __Cr_op_index_u32_ref_b831b(this: *mut Self, __k: *const u32) -> *mut list_RootIndex {
-        &raw mut (*__tree_iterator_d758::__Cr_op_arrow_const_e5f95(
-            &__tree_5083::__emplace_unique_dc20(
-                &raw mut (*this).__tree_,
-                piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const u32>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
+    #[inline]
+    pub unsafe fn crbegin(
+        this: *const Self,
+    ) -> reverse_iterator<__map_const_iterator<TreeConstIteratorU32ValueTypeRootIndex>> {
+        Self::rbegin_const(this)
     }
 }
 
-impl map_string_i32 {
+impl MapI32String {
     #[inline]
-    pub unsafe fn at_i8_ptr_ref_0(this: *mut Self, __arg: *mut *const i8) -> *mut i32 {
-        let __child = __tree_dd3b::__find_equal_i8_ptr_ref(&raw mut (*this).__tree_, __arg).second;
+    pub unsafe fn at(this: *mut Self, __arg: *mut *const i8) -> *mut i32 {
+        let __child = TreeI32String::__find_equal_mut_str(&raw mut (*this).__tree, __arg).second;
         if (*__child).is_null() {
-            __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
+            __throw_out_of_range_2(c"map::at:  key not found".as_ptr());
         }
-        &raw mut (*__Cr___tree_node_c55ed::<__value_type_string_i32, pair_const_string_i32>::__get_value(
-            __Cr___static_fancy_pointer_cast_T_245_164bf::<
-                __tree_node_base_void_ptr,
-                __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>,
+        &raw mut (*__tree_node::<ValueTypeI32String, PairStringBasicStringConstI32>::__get_value(
+            __static_fancy_pointer_cast::<
+                __tree_node_base,
+                __tree_node<ValueTypeI32String, PairStringBasicStringConstI32>,
             >(*__child),
         ))
         .second
     }
 
     #[inline]
-    pub unsafe fn emplace_i8_ptr_ref_i32(this: *mut Self, __args: *mut *const i8, __args_2: *mut i32) -> pair_a98b {
-        pair_a98b::__Cr_new_T_185_7f1c3(__tree_dd3b::__emplace_unique_i8_ptr_ref_i32(
-            &raw mut (*this).__tree_,
-            __args,
-            __args_2,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn insert_pair_const_i8_ptr_i32_0(this: *mut Self, __p: *mut pair<*const i8, i32>) -> pair_a98b {
-        pair_a98b::__Cr_new_T_185_7f1c3(__tree_dd3b::__emplace_unique_pair_const_i8_ptr_i32(
-            &raw mut (*this).__tree_,
-            __p,
-        ))
+    pub unsafe fn emplace_str(
+        this: *mut Self,
+        __args: *mut *const i8,
+        __args_2: *mut i32,
+    ) -> PairStringValueTypeTreeIteratorMapIteratorI32 {
+        PairStringValueTypeTreeIteratorMapIteratorI32::from_pair_move::<TreeIteratorI32String>(
+            TreeI32String::__emplace_unique_str(&raw mut (*this).__tree, __args, __args_2),
+        )
     }
 }

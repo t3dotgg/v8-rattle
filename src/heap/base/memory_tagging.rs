@@ -4,13 +4,6 @@
 //
 // From src/heap/base/memory-tagging.cc, src/heap/base/memory-tagging.h
 
-impl SuspendTagCheckingScope {
-    /// MTE only works on AArch64 Android and Linux.
-    pub unsafe fn ctor(this: *mut Self) {}
-
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
 // Helper functions for Arm's Memory Tagging Extension (MTE).
 
 /// SuspendTagCheckingScope stops checking MTE tags whilst it's alive. This is
@@ -23,5 +16,12 @@ pub struct SuspendTagCheckingScope {
 
 impl rt::Destroy for SuspendTagCheckingScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SuspendTagCheckingScope) { SuspendTagCheckingScope::dtor(this) }
+    unsafe fn destroy(this: *mut SuspendTagCheckingScope) { SuspendTagCheckingScope::destroy(this) }
+}
+
+impl SuspendTagCheckingScope {
+    /// MTE only works on AArch64 Android and Linux.
+    pub unsafe fn construct(this: *mut Self) {}
+
+    pub unsafe fn destroy(this: *mut Self) {}
 }

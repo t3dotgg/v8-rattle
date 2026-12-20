@@ -6,18 +6,22 @@
 
 use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitFromInnerAddressImpl};
 use crate::src::heap::cppgc_internal::gc_info_table::GlobalGCInfoTable;
+use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 
 impl TraceTraitFromInnerAddressImpl {
-    pub unsafe fn GetTraceDescriptor(address: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn get_trace_descriptor(address: *const rt::c_void) -> TraceDescriptor {
         // address is guaranteed to be on a normal page because this is used only for
         // mixins.
-        let page = BasePage::internal_FromPayload_void_ptr_aee38(address);
-        let header = BasePage::ObjectHeaderFromInnerAddressConcurrent_1(page, address);
+        let page = BasePage::from_payload_2(address);
+        let header = BasePage::object_header_from_inner_address_concurrent(page, address);
         TraceDescriptor {
-            base_object_payload: HeapObjectHeader::ObjectStart(header) as *const rt::c_void,
-            callback: (*GlobalGCInfoTable::GCInfoFromIndex(HeapObjectHeader::GetGCInfoIndex_1(header))).trace,
+            base_object_payload: HeapObjectHeader::object_start(header) as *const rt::c_void,
+            callback: (*GlobalGCInfoTable::gc_info_from_index(HeapObjectHeader::get_gc_info_index::<
+                { AccessMode::Atomic as u8 },
+            >(header)))
+            .trace,
         }
     }
 }

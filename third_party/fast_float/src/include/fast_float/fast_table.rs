@@ -24,16 +24,16 @@
 /// of 5 greater than 308.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct powers {
+pub struct powers_template {
     pub _empty: u8,
 }
 
-impl powers {
-    pub const smallest_power_of_five: i32 = -342;
+impl powers_template {
+    pub const SMALLEST_POWER_OF_FIVE: i32 = -342;
 }
 
 /// Powers of five from 5^-342 all the way to 5^308 rounded toward one.
-pub static powers_power_of_five_128: rt::Const<[usize; 1302]> = rt::Const::new([
+pub static POWER_OF_FIVE_128: rt::Const<[usize; 1302]> = rt::Const::new([
     17218479456385750618,
     1242899115359157055,
     10761549660241094136,

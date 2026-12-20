@@ -4,89 +4,162 @@
 //
 // From src/heap/finalization-registry-cleanup-task.cc, src/heap/finalization-registry-cleanup-task.h
 
-use crate::include::v8_context::Context_Scope;
+use crate::include::v8_context::ContextScope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_microtask::microtasks_policy;
-use crate::include::v8_microtask_queue::MicrotasksScope;
-use crate::include::v8_platform::Task_vtable;
-use crate::lib::__functional::function::__Cr_function_fn_667c0;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_MicrotasksScope_0};
-use crate::src::api::api::{InvokeFinalizationRegistryCleanupFromTask, Utils};
+use crate::include::v8_microtask::MicrotasksPolicy;
+use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
+use crate::include::v8_platform::TaskVtable;
+use crate::lib::functional::function_106;
+use crate::lib::optional::{OptionalMoveBaseMicrotasksScope, optional_2};
+use crate::src::api::api::{Utils, invoke_finalization_registry_cleanup_from_task};
+use crate::src::execution::isolate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
+use crate::src::heap::collection_barrier::Construct;
 use crate::src::heap::heap::Heap;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
-use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::tasks::cancelable_task::CancelableTask;
 use rt::offset_of;
 
+/// The GC schedules a cleanup task when the dirty FinalizationRegistry list is
+/// non-empty. The task processes a single FinalizationRegistry and posts another
+/// cleanup task if there are remaining dirty FinalizationRegistries on the list.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FinalizationRegistryCleanupTask {
+    pub base: CancelableTask,
+    pub heap: *mut Heap,
+}
+
 impl FinalizationRegistryCleanupTask {
-    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
-        CancelableTask::ctor(this as *mut CancelableTask, Heap::isolate(heap));
-        (*this).base.base_Cancelable.vptr =
-            &raw const FinalizationRegistryCleanupTask_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_Task.vptr = &raw const FinalizationRegistryCleanupTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).heap_ = heap;
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FinalizationRegistryCleanupTaskVtable {
+    pub destroy: unsafe fn(*mut FinalizationRegistryCleanupTask),
+    pub delete: unsafe fn(*mut FinalizationRegistryCleanupTask),
+    pub run: unsafe fn(*mut FinalizationRegistryCleanupTask),
+    pub run_internal: unsafe fn(*mut FinalizationRegistryCleanupTask),
+}
+
+pub static FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE: rt::Const<(
+    rt::VTable<FinalizationRegistryCleanupTaskVtable>,
+    rt::VTable<TaskVtable>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: FinalizationRegistryCleanupTaskVtable {
+            destroy: FinalizationRegistryCleanupTask::destroy,
+            delete: |p0| unsafe {
+                FinalizationRegistryCleanupTask::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
+            run_internal: FinalizationRegistryCleanupTask::run_internal,
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(FinalizationRegistryCleanupTask, base.base_task) as isize),
+        type_info: std::ptr::null(),
+        slots: TaskVtable {
+            destroy: |p0| unsafe {
+                FinalizationRegistryCleanupTask::destroy(
+                    (p0 as *mut u8).sub(offset_of!(FinalizationRegistryCleanupTask, base.base_task))
+                        as *mut FinalizationRegistryCleanupTask,
+                )
+            },
+            delete: |p0| unsafe {
+                FinalizationRegistryCleanupTask::destroy(
+                    (p0 as *mut u8).sub(offset_of!(FinalizationRegistryCleanupTask, base.base_task))
+                        as *mut FinalizationRegistryCleanupTask,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(FinalizationRegistryCleanupTask, base.base_task)) as *mut rt::c_void
+                );
+            },
+            run: |p0| unsafe {
+                CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+            },
+        },
+    },
+));
+
+impl FinalizationRegistryCleanupTask {
+    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
+        CancelableTask::construct(this as *mut CancelableTask, Heap::isolate(heap));
+        (*this).base.base_cancelable.vptr =
+            &raw const FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_task.vptr =
+            &raw const FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).heap = heap;
     }
+}
 
-    pub unsafe fn SlowAssertNoActiveJavaScript(this: *mut Self) {}
+impl Construct<Heap> for FinalizationRegistryCleanupTask {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, heap: *mut Heap) { FinalizationRegistryCleanupTask::construct(this, heap) }
+}
 
-    pub unsafe fn RunInternal(this: *mut Self) {
-        let isolate = Heap::isolate((*this).heap_);
-        Self::SlowAssertNoActiveJavaScript(this);
+impl FinalizationRegistryCleanupTask {
+    pub unsafe fn slow_assert_no_active_java_script(this: *mut Self) {}
+
+    pub unsafe fn run_internal(this: *mut Self) {
+        let isolate = Heap::isolate((*this).heap);
+        Self::slow_assert_no_active_java_script(this);
         // First clear that the task is posted in case of early returns below.
-        Heap::set_is_finalization_registry_cleanup_task_posted((*this).heap_, false);
+        Heap::set_is_finalization_registry_cleanup_task_posted((*this).heap, false);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut finalization_registry = DirectHandle::<JSFinalizationRegistry>::new();
         // There could be no dirty FinalizationRegistries. When a context is disposed
         // by the embedder, its FinalizationRegistries are removed from the dirty
         // list.
-        if !Heap::DequeueDirtyJSFinalizationRegistry((*this).heap_)
-            .internal_ToHandle_T_const_282_87837(&raw mut finalization_registry)
-        {
+        if !Heap::dequeue_dirty_js_finalization_registry((*this).heap).to_handle(&raw mut finalization_registry) {
             return;
         }
-        JSFinalizationRegistry::set_scheduled_for_cleanup(
-            finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            false,
-        );
+        JSFinalizationRegistry::set_scheduled_for_cleanup(finalization_registry.arrow().arrow().arrow(), false);
         // Since FinalizationRegistry cleanup callbacks are scheduled by V8, enter the
         // FinalizationRegistry's context.
-        let native_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
-            JSFinalizationRegistry::native_context(
-                finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ),
+        let native_context = DirectHandle::<NativeContext>::with_object(
+            JSFinalizationRegistry::native_context(finalization_registry.arrow().arrow().arrow()),
             isolate,
         );
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, Utils::ToLocal_DirectHandle_NativeContext(native_context));
-        let _context_scope = rt::guard(context_scope);
+        rt::object!(context_scope = ContextScope::construct(Utils::to_local_native_context(native_context)));
         let mut v8_isolate = isolate as *mut Isolate;
-        rt::local!(catcher, TryCatch);
-        TryCatch::ctor(catcher, v8_isolate);
-        let _catcher = rt::guard(catcher);
-        TryCatch::SetVerbose(catcher, true);
-        let mut microtasks_scope =
-            __Cr_optional_695cf::<MicrotasksScope, __optional_move_base_MicrotasksScope_0>::__Cr_new_5e35f();
-        let _microtasks_scope = rt::guard(&raw mut microtasks_scope);
+        rt::object!(catcher = TryCatch::construct(v8_isolate));
+        TryCatch::set_verbose(catcher, true);
+        rt::scoped!(optional_2<MicrotasksScope, OptionalMoveBaseMicrotasksScope>, microtasks_scope = optional_2::<MicrotasksScope, OptionalMoveBaseMicrotasksScope>::new());
         let mut microtask_queue = NativeContext::microtask_queue(
-            JSFinalizationRegistry::native_context(
-                finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            )
-            .op_arrow(),
+            JSFinalizationRegistry::native_context(finalization_registry.arrow().arrow().arrow()).arrow(),
         );
         if microtask_queue.is_null() {
-            microtask_queue = crate::src::execution::isolate::Isolate::default_microtask_queue(isolate);
+            microtask_queue = isolate::Isolate::default_microtask_queue(isolate);
         }
         if !microtask_queue.is_null()
-            && MicrotaskQueue::microtasks_policy(microtask_queue) == microtasks_policy::kScoped
+            && matches!(MicrotaskQueue::microtasks_policy(microtask_queue), MicrotasksPolicy::Scoped)
         {
-            // InvokeFinalizationRegistryCleanupFromTask will call into V8 API methods,
+            // invoke_finalization_registry_cleanup_from_task will call into V8 API methods,
             // so we need a valid microtasks scope on the stack to avoid running into
             // the CallDepthScope check.
-            __Cr_optional_695cf::<MicrotasksScope, __optional_move_base_MicrotasksScope_0>::emplace_Isolate_ptr_ref_MicrotaskQueue_ptr_ref_Type_ref(&raw mut microtasks_scope, &raw mut v8_isolate, &raw mut microtask_queue, &mut MicrotasksScope::kDoNotRunMicrotasks);
+            optional_2::<MicrotasksScope, OptionalMoveBaseMicrotasksScope>::emplace_2::<
+                Isolate,
+                *mut MicrotaskQueue,
+                MicrotasksScopeType,
+                *mut Isolate,
+                *mut *mut MicrotaskQueue,
+                MicrotasksScopeType,
+            >(
+                &raw mut microtasks_scope,
+                &raw mut v8_isolate,
+                &raw mut microtask_queue,
+                &mut MicrotasksScopeType::DoNotRunMicrotasks,
+            );
         }
         // Exceptions are reported via the message handler. This is ensured by the
         // verbose TryCatch.
@@ -98,100 +171,31 @@ impl FinalizationRegistryCleanupTask {
         // and should be requeued.
         //
         // TODO(syg): Implement better scheduling for finalizers.
-        InvokeFinalizationRegistryCleanupFromTask(native_context, finalization_registry);
-        if JSFinalizationRegistry::NeedsCleanup(
-            finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        ) && !JSFinalizationRegistry::scheduled_for_cleanup(
-            finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        ) {
-            let nop = FinalizationRegistryCleanupTask_RunInternal_Lambda { _empty: 0 };
+        invoke_finalization_registry_cleanup_from_task(native_context, finalization_registry);
+        if JSFinalizationRegistry::needs_cleanup(finalization_registry.arrow().arrow().arrow())
+            && !JSFinalizationRegistry::scheduled_for_cleanup(finalization_registry.arrow().arrow().arrow())
+        {
+            let nop = FinalizationRegistryCleanupTaskRunInternalClosure { _empty: 0 };
             {
-                rt::temp!(t_1, __Cr_function_fn_667c0);
-                Heap::EnqueueDirtyJSFinalizationRegistry(
-                    (*this).heap_,
-                    finalization_registry.internal_op_deref_const_6bcd5(),
+                rt::temp!(t, function_106);
+                Heap::enqueue_dirty_js_finalization_registry(
+                    (*this).heap,
+                    finalization_registry.deref(),
                     {
-                        __Cr_function_fn_667c0::__Cr_ctor_Lambda_void_Lambda_647_98c15(t_1.p(), nop);
-                        t_1.live()
+                        function_106::construct::<FinalizationRegistryCleanupTaskRunInternalClosure>(t.p(), nop);
+                        t.live()
                     },
-                    UPDATE_WRITE_BARRIER,
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
         }
         // Repost if there are remaining dirty FinalizationRegistries.
-        Heap::PostFinalizationRegistryCleanupTaskIfNeeded((*this).heap_);
+        Heap::post_finalization_registry_cleanup_task_if_needed((*this).heap);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FinalizationRegistryCleanupTask_RunInternal_Lambda {
+pub struct FinalizationRegistryCleanupTaskRunInternalClosure {
     pub _empty: u8,
-}
-
-/// The GC schedules a cleanup task when the dirty FinalizationRegistry list is
-/// non-empty. The task processes a single FinalizationRegistry and posts another
-/// cleanup task if there are remaining dirty FinalizationRegistries on the list.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizationRegistryCleanupTask {
-    pub base: CancelableTask,
-    pub heap_: *mut Heap,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizationRegistryCleanupTask_vtable {
-    pub destroy: unsafe fn(*mut FinalizationRegistryCleanupTask),
-    pub delete: unsafe fn(*mut FinalizationRegistryCleanupTask),
-    pub Run: unsafe fn(*mut FinalizationRegistryCleanupTask),
-    pub RunInternal: unsafe fn(*mut FinalizationRegistryCleanupTask),
-}
-
-pub static FinalizationRegistryCleanupTask_VTABLE: rt::Const<(
-    rt::VTable<FinalizationRegistryCleanupTask_vtable>,
-    rt::VTable<Task_vtable>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: FinalizationRegistryCleanupTask_vtable {
-            destroy: FinalizationRegistryCleanupTask::dtor,
-            delete: |p0| unsafe {
-                FinalizationRegistryCleanupTask::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: |p0| unsafe { CancelableTask::Run(p0 as *mut CancelableTask) },
-            RunInternal: FinalizationRegistryCleanupTask::RunInternal,
-        },
-    },
-    rt::VTable {
-        offset_to_top: -(offset_of!(FinalizationRegistryCleanupTask, base.base_Task) as isize),
-        type_info: std::ptr::null(),
-        slots: Task_vtable {
-            destroy: |p0| unsafe {
-                FinalizationRegistryCleanupTask::dtor(
-                    (p0 as *mut u8).sub(offset_of!(FinalizationRegistryCleanupTask, base.base_Task))
-                        as *mut FinalizationRegistryCleanupTask,
-                )
-            },
-            delete: |p0| unsafe {
-                FinalizationRegistryCleanupTask::dtor(
-                    (p0 as *mut u8).sub(offset_of!(FinalizationRegistryCleanupTask, base.base_Task))
-                        as *mut FinalizationRegistryCleanupTask,
-                );
-                rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(FinalizationRegistryCleanupTask, base.base_Task)) as *mut rt::c_void
-                );
-            },
-            Run: |p0| unsafe {
-                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
-            },
-        },
-    },
-));
-
-impl FinalizationRegistryCleanupTask {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CancelableTask::dtor(this as *mut CancelableTask); }
 }

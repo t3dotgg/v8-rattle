@@ -4,159 +4,123 @@
 //
 // From test/unittests/objects/intl-unittest.cc
 
-use crate::include::v8_internal::kIcuCollatorTag;
-use crate::include::v8_maybe::{Maybe, Maybe_string_view, v8_Just_T_148_b0ff5};
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_1227_91227, make_unique_T_712, unique_ptr_185d, unique_ptr_2bc7, unique_ptr_640c, unique_ptr_665d,
-    unique_ptr_75ba, unique_ptr_7d95,
-};
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_string_view;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__Cr_op_ne_T_T_76893, __tree_const_iterator_string_3d7e, __tree_node_string_void_ptr};
-use crate::lib::__vector::vector::{vector_Handle_String_, vector_NumberFormatSpan};
+use crate::include::v8_internal::ICU_COLLATOR_TAG;
+use crate::include::v8_maybe::{Maybe, MaybeStringView, just_move};
+use crate::lib::array::to_array;
 use crate::lib::ctype::isprint;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::set::set_string;
-use crate::lib::span::span_const_string_view;
-use crate::lib::string::basic_string;
+use crate::lib::memory::{
+    UniquePtrIntlTestFlattenRegionsToPartsTest, UniquePtrIntlTestGetAvailableLocalesTest,
+    UniquePtrIntlTestGetBoolOptionTest, UniquePtrIntlTestGetStringOptionTest,
+    UniquePtrIntlTestIntlMathematicalValueFromBigIntTest, UniquePtrIntlTestIntlMathematicalValueFromStringTest,
+    UniquePtrIntlTestStringLocaleCompareFastPathTest, allocator, make_unique,
+};
+use crate::lib::optional::{NULLOPT, OptionalStringView};
+use crate::lib::set::SetStringString;
+use crate::lib::span::SpanStringViewBasicStringViewConst;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::i18n::unicode::coll::Collator;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::common::globals::{ShouldThrow, allocation_type, kThrowOnError, store_origin};
+use crate::lib::tree::{TreeConstIteratorStringBasicString, TreeNodeI8CharTraitsString, ne_tree_const_iterator};
+use crate::lib::vector::{VectorNumberFormatSpan, VectorStringHandleAllocator};
+use crate::src::base::logging::{check, check_eq, check_eq_4, cmp_eq_impl_vector, v8_fatal};
+use crate::src::common::globals::{AllocationType, ShouldThrow, StoreOrigin};
 use crate::src::execution::isolate::Isolate;
+use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bigint::BigInt;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d1ea1;
+use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::intl_objects::{Intl, NumberFormatSpan, intl_compare_strings_options};
+use crate::src::objects::intl_objects::{CompareStringsOptions, Intl, NumberFormatSpan};
 use crate::src::objects::js_break_iterator::JSV8BreakIterator;
 use crate::src::objects::js_collator::JSCollator;
 use crate::src::objects::js_date_time_format::JSDateTimeFormat;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_list_format::JSListFormat;
-use crate::src::objects::js_number_format::{FlattenRegionsToParts, IntlMathematicalValue, JSNumberFormat};
+use crate::src::objects::js_number_format::{IntlMathematicalValue, JSNumberFormat, flatten_regions_to_parts};
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_plural_rules::JSPluralRules;
 use crate::src::objects::js_relative_time_format::JSRelativeTimeFormat;
 use crate::src::objects::js_segmenter::JSSegmenter;
-use crate::src::objects::lookup::LookupIterator;
-use crate::src::objects::managed::{Managed, Managed_Ptr};
+use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration};
+use crate::src::objects::managed::{Managed, ManagedPtr};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
-use crate::src::objects::option_utils::{GetBoolOption, GetStringOption, GetStringOption_string_view};
+use crate::src::objects::option_utils::{get_bool_option, get_string_option, get_string_option_string_view_string_view};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::Tagged_Object;
-use crate::src::objects::union::JSAny;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::union::UnionHeapNumberBigInt;
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_string_view_ref_const_i8_ptr;
-use crate::test_::unittests::copies::lib::array::to_array_const_string_view_1;
-use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_e517, CmpEQImpl_string_ref_const_i8_ptr};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
+use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_string_view;
+use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_string_2;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
+use crate::test_::unittests::test_utils::{
+    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 /// This operator overloading enables CHECK_EQ to be used with
 /// std::vector<NumberFormatSpan>
-pub unsafe fn op_eq(lhs: *const NumberFormatSpan, rhs: *const NumberFormatSpan) -> bool {
+pub unsafe fn eq(lhs: *const NumberFormatSpan, rhs: *const NumberFormatSpan) -> bool {
     rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, size_of::<NumberFormatSpan>()) == 0
 }
 
 pub unsafe fn test_flatten_regions_to_parts(
-    regions: *const vector_NumberFormatSpan,
-    expected_parts: *const vector_NumberFormatSpan,
+    regions: *const VectorNumberFormatSpan,
+    expected_parts: *const VectorNumberFormatSpan,
 ) {
-    rt::local!(mutable_regions, vector_NumberFormatSpan);
-    vector_NumberFormatSpan::__Cr_ctor_T_b7b0f(mutable_regions, regions);
-    let _mutable_regions = rt::guard(mutable_regions);
-    rt::local!(parts, vector_NumberFormatSpan);
-    FlattenRegionsToParts(parts, mutable_regions);
-    let _parts = rt::guard(parts);
-    let _cmp = CmpEQImpl_e517(expected_parts, parts);
-    rt::check!(_cmp, V8_Fatal, c"expected_parts == parts");
+    rt::object!(mutable_regions = VectorNumberFormatSpan::construct_copy(regions));
+    rt::object!(VectorNumberFormatSpan, parts = flatten_regions_to_parts(mutable_regions));
+    let _cmp = cmp_eq_impl_vector::<NumberFormatSpan>(expected_parts, parts);
+    rt::check!(_cmp, v8_fatal, c"expected_parts == parts");
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntlTest_FlattenRegionsToParts_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct IntlTestFlattenRegionsToPartsTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntlTest_FlattenRegionsToParts_Test_vtable {
-    pub destroy: unsafe fn(*mut IntlTest_FlattenRegionsToParts_Test),
-    pub delete: unsafe fn(*mut IntlTest_FlattenRegionsToParts_Test),
-    pub SetUp: unsafe fn(*mut IntlTest_FlattenRegionsToParts_Test),
-    pub TearDown: unsafe fn(*mut IntlTest_FlattenRegionsToParts_Test),
-    pub TestBody: unsafe fn(*mut IntlTest_FlattenRegionsToParts_Test),
-    pub Setup: unsafe fn(*mut IntlTest_FlattenRegionsToParts_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IntlTest_FlattenRegionsToParts_Test_VTABLE: rt::Const<(
-    rt::VTable<IntlTest_FlattenRegionsToParts_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: IntlTest_FlattenRegionsToParts_Test_vtable {
-        destroy: IntlTest_FlattenRegionsToParts_Test::dtor,
-        delete: |p0| unsafe {
-            IntlTest_FlattenRegionsToParts_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: IntlTest_FlattenRegionsToParts_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl IntlTest_FlattenRegionsToParts_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const IntlTest_FlattenRegionsToParts_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl IntlTestFlattenRegionsToPartsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            let mut t_3 = rt::room!([NumberFormatSpan; 4]);
-            rt::temp!(t_1, vector_NumberFormatSpan);
+            let mut t = rt::room!([NumberFormatSpan; 4]);
+            rt::temp!(t_3, VectorNumberFormatSpan);
             let mut t_4 = rt::room!([NumberFormatSpan; 5]);
-            rt::temp!(t_2, vector_NumberFormatSpan);
-            vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                t_1.p(),
+            rt::temp!(t_2, VectorNumberFormatSpan);
+            VectorNumberFormatSpan::construct_from_initializer_list(
+                t_3.p(),
                 initializer_list::<NumberFormatSpan> {
-                    __begin_: {
-                        t_3 = [
+                    __begin: {
+                        t = [
                             NumberFormatSpan::new(-1, 0, 10),
                             NumberFormatSpan::new(1, 2, 8),
                             NumberFormatSpan::new(2, 2, 4),
                             NumberFormatSpan::new(3, 6, 8),
                         ];
-                        &raw const t_3
+                        &raw const t
                     } as *const NumberFormatSpan,
-                    __size_: 4,
+                    __size: 4,
                 },
             );
-            test_flatten_regions_to_parts(t_1.live(), {
-                vector_NumberFormatSpan::__Cr_ctor_T_494ed(
+            test_flatten_regions_to_parts(t_3.live(), {
+                VectorNumberFormatSpan::construct_from_initializer_list(
                     t_2.p(),
                     initializer_list::<NumberFormatSpan> {
-                        __begin_: {
+                        __begin: {
                             t_4 = [
                                 NumberFormatSpan::new(-1, 0, 2),
                                 NumberFormatSpan::new(2, 2, 4),
@@ -166,109 +130,109 @@ impl IntlTest_FlattenRegionsToParts_Test {
                             ];
                             &raw const t_4
                         } as *const NumberFormatSpan,
-                        __size_: 5,
+                        __size: 5,
                     },
                 );
                 t_2.live()
             });
         }
         {
-            let mut t_7 = rt::room!([NumberFormatSpan; 1]);
-            rt::temp!(t_5, vector_NumberFormatSpan);
-            let mut t_8 = rt::room!([NumberFormatSpan; 1]);
-            rt::temp!(t_6, vector_NumberFormatSpan);
-            vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                t_5.p(),
+            let mut t = rt::room!([NumberFormatSpan; 1]);
+            rt::temp!(t_2, VectorNumberFormatSpan);
+            let mut t_3 = rt::room!([NumberFormatSpan; 1]);
+            rt::temp!(t_4, VectorNumberFormatSpan);
+            VectorNumberFormatSpan::construct_from_initializer_list(
+                t_2.p(),
                 initializer_list::<NumberFormatSpan> {
-                    __begin_: {
-                        t_7 = [NumberFormatSpan::new(0, 0, 1)];
-                        &raw const t_7
+                    __begin: {
+                        t = [NumberFormatSpan::new(0, 0, 1)];
+                        &raw const t
                     } as *const NumberFormatSpan,
-                    __size_: 1,
+                    __size: 1,
                 },
             );
-            test_flatten_regions_to_parts(t_5.live(), {
-                vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                    t_6.p(),
+            test_flatten_regions_to_parts(t_2.live(), {
+                VectorNumberFormatSpan::construct_from_initializer_list(
+                    t_4.p(),
                     initializer_list::<NumberFormatSpan> {
-                        __begin_: {
-                            t_8 = [NumberFormatSpan::new(0, 0, 1)];
-                            &raw const t_8
+                        __begin: {
+                            t_3 = [NumberFormatSpan::new(0, 0, 1)];
+                            &raw const t_3
                         } as *const NumberFormatSpan,
-                        __size_: 1,
+                        __size: 1,
                     },
                 );
-                t_6.live()
+                t_4.live()
             });
         }
         {
-            let mut t_11 = rt::room!([NumberFormatSpan; 2]);
-            rt::temp!(t_9, vector_NumberFormatSpan);
-            let mut t_12 = rt::room!([NumberFormatSpan; 1]);
-            rt::temp!(t_10, vector_NumberFormatSpan);
-            vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                t_9.p(),
+            let mut t = rt::room!([NumberFormatSpan; 2]);
+            rt::temp!(t_2, VectorNumberFormatSpan);
+            let mut t_3 = rt::room!([NumberFormatSpan; 1]);
+            rt::temp!(t_4, VectorNumberFormatSpan);
+            VectorNumberFormatSpan::construct_from_initializer_list(
+                t_2.p(),
                 initializer_list::<NumberFormatSpan> {
-                    __begin_: {
-                        t_11 = [NumberFormatSpan::new(-1, 0, 1), NumberFormatSpan::new(0, 0, 1)];
-                        &raw const t_11
+                    __begin: {
+                        t = [NumberFormatSpan::new(-1, 0, 1), NumberFormatSpan::new(0, 0, 1)];
+                        &raw const t
                     } as *const NumberFormatSpan,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
-            test_flatten_regions_to_parts(t_9.live(), {
-                vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                    t_10.p(),
+            test_flatten_regions_to_parts(t_2.live(), {
+                VectorNumberFormatSpan::construct_from_initializer_list(
+                    t_4.p(),
                     initializer_list::<NumberFormatSpan> {
-                        __begin_: {
-                            t_12 = [NumberFormatSpan::new(0, 0, 1)];
-                            &raw const t_12
+                        __begin: {
+                            t_3 = [NumberFormatSpan::new(0, 0, 1)];
+                            &raw const t_3
                         } as *const NumberFormatSpan,
-                        __size_: 1,
+                        __size: 1,
                     },
                 );
-                t_10.live()
+                t_4.live()
             });
         }
         {
-            let mut t_15 = rt::room!([NumberFormatSpan; 2]);
-            rt::temp!(t_13, vector_NumberFormatSpan);
-            let mut t_16 = rt::room!([NumberFormatSpan; 1]);
-            rt::temp!(t_14, vector_NumberFormatSpan);
-            vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                t_13.p(),
+            let mut t = rt::room!([NumberFormatSpan; 2]);
+            rt::temp!(t_2, VectorNumberFormatSpan);
+            let mut t_3 = rt::room!([NumberFormatSpan; 1]);
+            rt::temp!(t_4, VectorNumberFormatSpan);
+            VectorNumberFormatSpan::construct_from_initializer_list(
+                t_2.p(),
                 initializer_list::<NumberFormatSpan> {
-                    __begin_: {
-                        t_15 = [NumberFormatSpan::new(0, 0, 1), NumberFormatSpan::new(-1, 0, 1)];
-                        &raw const t_15
+                    __begin: {
+                        t = [NumberFormatSpan::new(0, 0, 1), NumberFormatSpan::new(-1, 0, 1)];
+                        &raw const t
                     } as *const NumberFormatSpan,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
-            test_flatten_regions_to_parts(t_13.live(), {
-                vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                    t_14.p(),
+            test_flatten_regions_to_parts(t_2.live(), {
+                VectorNumberFormatSpan::construct_from_initializer_list(
+                    t_4.p(),
                     initializer_list::<NumberFormatSpan> {
-                        __begin_: {
-                            t_16 = [NumberFormatSpan::new(0, 0, 1)];
-                            &raw const t_16
+                        __begin: {
+                            t_3 = [NumberFormatSpan::new(0, 0, 1)];
+                            &raw const t_3
                         } as *const NumberFormatSpan,
-                        __size_: 1,
+                        __size: 1,
                     },
                 );
-                t_14.live()
+                t_4.live()
             });
         }
         {
-            let mut t_19 = rt::room!([NumberFormatSpan; 11]);
-            rt::temp!(t_17, vector_NumberFormatSpan);
-            let mut t_20 = rt::room!([NumberFormatSpan; 10]);
-            rt::temp!(t_18, vector_NumberFormatSpan);
-            vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                t_17.p(),
+            let mut t = rt::room!([NumberFormatSpan; 11]);
+            rt::temp!(t_2, VectorNumberFormatSpan);
+            let mut t_3 = rt::room!([NumberFormatSpan; 10]);
+            rt::temp!(t_4, VectorNumberFormatSpan);
+            VectorNumberFormatSpan::construct_from_initializer_list(
+                t_2.p(),
                 initializer_list::<NumberFormatSpan> {
-                    __begin_: {
-                        t_19 = [
+                    __begin: {
+                        t = [
                             NumberFormatSpan::new(-1, 0, 10),
                             NumberFormatSpan::new(1, 0, 1),
                             NumberFormatSpan::new(2, 0, 2),
@@ -281,17 +245,17 @@ impl IntlTest_FlattenRegionsToParts_Test {
                             NumberFormatSpan::new(18, 8, 10),
                             NumberFormatSpan::new(19, 9, 10),
                         ];
-                        &raw const t_19
+                        &raw const t
                     } as *const NumberFormatSpan,
-                    __size_: 11,
+                    __size: 11,
                 },
             );
-            test_flatten_regions_to_parts(t_17.live(), {
-                vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                    t_18.p(),
+            test_flatten_regions_to_parts(t_2.live(), {
+                VectorNumberFormatSpan::construct_from_initializer_list(
+                    t_4.p(),
                     initializer_list::<NumberFormatSpan> {
-                        __begin_: {
-                            t_20 = [
+                        __begin: {
+                            t_3 = [
                                 NumberFormatSpan::new(1, 0, 1),
                                 NumberFormatSpan::new(2, 1, 2),
                                 NumberFormatSpan::new(3, 2, 3),
@@ -303,12 +267,12 @@ impl IntlTest_FlattenRegionsToParts_Test {
                                 NumberFormatSpan::new(18, 8, 9),
                                 NumberFormatSpan::new(19, 9, 10),
                             ];
-                            &raw const t_20
+                            &raw const t_3
                         } as *const NumberFormatSpan,
-                        __size_: 10,
+                        __size: 10,
                     },
                 );
-                t_18.live()
+                t_4.live()
             });
         }
         //              :          4
@@ -318,15 +282,15 @@ impl IntlTest_FlattenRegionsToParts_Test {
         //              :     ------------
         // output parts:      0221340--231
         {
-            let mut t_23 = rt::room!([NumberFormatSpan; 9]);
-            rt::temp!(t_21, vector_NumberFormatSpan);
-            let mut t_24 = rt::room!([NumberFormatSpan; 10]);
-            rt::temp!(t_22, vector_NumberFormatSpan);
-            vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                t_21.p(),
+            let mut t = rt::room!([NumberFormatSpan; 9]);
+            rt::temp!(t_2, VectorNumberFormatSpan);
+            let mut t_3 = rt::room!([NumberFormatSpan; 10]);
+            rt::temp!(t_4, VectorNumberFormatSpan);
+            VectorNumberFormatSpan::construct_from_initializer_list(
+                t_2.p(),
                 initializer_list::<NumberFormatSpan> {
-                    __begin_: {
-                        t_23 = [
+                    __begin: {
+                        t = [
                             NumberFormatSpan::new(-1, 0, 12),
                             NumberFormatSpan::new(0, 0, 7),
                             NumberFormatSpan::new(1, 9, 12),
@@ -337,17 +301,17 @@ impl IntlTest_FlattenRegionsToParts_Test {
                             NumberFormatSpan::new(3, 4, 6),
                             NumberFormatSpan::new(4, 5, 6),
                         ];
-                        &raw const t_23
+                        &raw const t
                     } as *const NumberFormatSpan,
-                    __size_: 9,
+                    __size: 9,
                 },
             );
-            test_flatten_regions_to_parts(t_21.live(), {
-                vector_NumberFormatSpan::__Cr_ctor_T_494ed(
-                    t_22.p(),
+            test_flatten_regions_to_parts(t_2.live(), {
+                VectorNumberFormatSpan::construct_from_initializer_list(
+                    t_4.p(),
                     initializer_list::<NumberFormatSpan> {
-                        __begin_: {
-                            t_24 = [
+                        __begin: {
+                            t_3 = [
                                 NumberFormatSpan::new(0, 0, 1),
                                 NumberFormatSpan::new(2, 1, 3),
                                 NumberFormatSpan::new(1, 3, 4),
@@ -359,36 +323,36 @@ impl IntlTest_FlattenRegionsToParts_Test {
                                 NumberFormatSpan::new(3, 10, 11),
                                 NumberFormatSpan::new(1, 11, 12),
                             ];
-                            &raw const t_24
+                            &raw const t_3
                         } as *const NumberFormatSpan,
-                        __size_: 10,
+                        __size: 10,
                     },
                 );
-                t_22.live()
+                t_4.live()
             });
         }
     }
 }
 
-pub static IntlTest_FlattenRegionsToParts_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IntlTest_FlattenRegionsToParts_Test_test_info_() {
-    *IntlTest_FlattenRegionsToParts_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2bc7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrIntlTestFlattenRegionsToPartsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FlattenRegionsToParts".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -399,190 +363,187 @@ pub unsafe fn start_IntlTest_FlattenRegionsToParts_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 48,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 48,
             ),
-            unique_ptr_2bc7::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<IntlTest_FlattenRegionsToParts_Test>>(TestFactoryImpl::<
-                        IntlTest_FlattenRegionsToParts_Test,
-                    >::internal_new_7d63d(
-                    ));
+            UniquePtrIntlTestFlattenRegionsToPartsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IntlTestFlattenRegionsToPartsTest>>(TestFactoryImplVtable::<IntlTestFlattenRegionsToPartsTest>::new_intl_test_flatten_regions_to_parts_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl IntlTest_FlattenRegionsToParts_Test {
+impl IntlTestFlattenRegionsToPartsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntlTest_GetStringOption_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntlTest_GetStringOption_Test_vtable {
-    pub destroy: unsafe fn(*mut IntlTest_GetStringOption_Test),
-    pub delete: unsafe fn(*mut IntlTest_GetStringOption_Test),
-    pub SetUp: unsafe fn(*mut IntlTest_GetStringOption_Test),
-    pub TearDown: unsafe fn(*mut IntlTest_GetStringOption_Test),
-    pub TestBody: unsafe fn(*mut IntlTest_GetStringOption_Test),
-    pub Setup: unsafe fn(*mut IntlTest_GetStringOption_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IntlTest_GetStringOption_Test_VTABLE: rt::Const<(rt::VTable<IntlTest_GetStringOption_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: IntlTest_GetStringOption_Test_vtable {
-            destroy: IntlTest_GetStringOption_Test::dtor,
-            delete: |p0| unsafe {
-                IntlTest_GetStringOption_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: IntlTest_GetStringOption_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl IntlTest_GetStringOption_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const IntlTest_GetStringOption_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const INTL_TEST_FLATTEN_REGIONS_TO_PARTS_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let options = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectWithNullProto(
-            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IntlTestFlattenRegionsToPartsTestVtable {
+    pub destroy: unsafe fn(*mut IntlTestFlattenRegionsToPartsTest),
+    pub delete: unsafe fn(*mut IntlTestFlattenRegionsToPartsTest),
+    pub set_up: unsafe fn(*mut IntlTestFlattenRegionsToPartsTest),
+    pub tear_down: unsafe fn(*mut IntlTestFlattenRegionsToPartsTest),
+    pub test_body: unsafe fn(*mut IntlTestFlattenRegionsToPartsTest),
+    pub setup: unsafe fn(*mut IntlTestFlattenRegionsToPartsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTL_TEST_FLATTEN_REGIONS_TO_PARTS_TEST_VTABLE: rt::Const<(
+    rt::VTable<IntlTestFlattenRegionsToPartsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: IntlTestFlattenRegionsToPartsTestVtable {
+        destroy: IntlTestFlattenRegionsToPartsTest::destroy,
+        delete: |p0| unsafe {
+            IntlTestFlattenRegionsToPartsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: IntlTestFlattenRegionsToPartsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IntlTestGetStringOptionTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl IntlTestGetStringOptionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let options = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(
+            Isolate::factory(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            )),
         ));
-        let key = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                    as *mut FactoryBase<Factory>,
-                c"foo".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        );
+        let key = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            Isolate::factory(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            )) as *mut FactoryBase<Factory>,
+            c"foo".as_ptr(),
+            AllocationType::Young,
+        ));
         // No value found
-        let mut result = DirectHandle::<String_>::new();
-        let found = GetStringOption(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
-            key,
-            c"service".as_ptr(),
-            &raw mut result,
-        );
-        rt::check!(!Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found), V8_Fatal, c"!found.FromJust()");
-        rt::check!(result.is_null(), V8_Fatal, c"result.is_null()");
-        rt::local!(it, LookupIterator);
-        LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-            it,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSAny>::new_T_669::<JSObject>(options),
-            DirectHandle::<Name>::new_T_669::<String_>(key),
-            LookupIterator::DEFAULT,
-        );
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetProperty(it, DirectHandle::<Object>::new_T_669::<Smi>(DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(42), TestWithIsolate::i_isolate(this as *const TestWithIsolate))), store_origin::kMaybeKeyed, v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError))), V8_Fatal, c"Object::SetProperty( &it, DirectHandle<Smi>(Smi::FromInt(42), i_isolate()), StoreOrigin::kMaybeKeyed, Just(ShouldThrow::kThrowOnError)) .FromJust()");
+        let mut result = DirectHandle::<String>::new();
+        let found = get_string_option(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), key, c"service".as_ptr(), &raw mut result);
+        check!(!Maybe::<bool>::from_just(&raw const found), c"!found.FromJust()");
+        check!(result.is_null(), c"result.is_null()");
+        rt::local!(it = LookupIterator::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_direct_handle(key), LookupIteratorConfiguration::DEFAULT));
+        check!(Maybe::<bool>::from_just_mut(&mut Object::set_property(it, DirectHandle::<Object>::from_direct_handle_smi(DirectHandle::<Smi>::with_object_smi(Smi::from_int(42), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>))), StoreOrigin::MaybeKeyed, just_move::<ShouldThrow>(ShouldThrow::ThrowOnError))), c"Object::SetProperty( &it, DirectHandle<Smi>(Smi::FromInt(42), i_isolate()), StoreOrigin::kMaybeKeyed, Just(ShouldThrow::kThrowOnError)) .FromJust()");
         {
             // Value found
-            let mut result = DirectHandle::<String_>::new();
-            let found = GetStringOption(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
-                key,
-                c"service".as_ptr(),
-                &raw mut result,
-            );
-            rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found), V8_Fatal, c"found.FromJust()");
-            rt::local!(s, basic_string<i8>);
-            String_::ToStdString(s, result.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-            let _s = rt::guard(s);
-            let _cmp = CmpEQImpl_string_ref_const_i8_ptr(s, c"42".as_ptr());
-            rt::check!(_cmp, V8_Fatal, c"s == \"42\"");
+            let mut result = DirectHandle::<String>::new();
+            let found = get_string_option(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), key, c"service".as_ptr(), &raw mut result);
+            check!(Maybe::<bool>::from_just(&raw const found), c"found.FromJust()");
+            rt::object!(basic_string<i8>, s = String::to_std_string(result.arrow().arrow().arrow()));
+            let _cmp = cmp_eq_impl_string_2(s, c"42".as_ptr());
+            rt::check!(_cmp, v8_fatal, c"s == \"42\"");
         }
         // No expected value in values array
-        let mut values = to_array_const_string_view_1(&[basic_string_view::<i8, char_traits_i8> {
-            __data_: c"bar".as_ptr(),
-            __size_: 3,
-            _of: std::marker::PhantomData,
-        }]);
-        let found = GetStringOption_string_view(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
-            key,
-            c"service".as_ptr(),
-            span_const_string_view::__Cr_new_T_456_96da9::<1>(&raw mut values),
-            span_const_string_view::__Cr_new_T_456_96da9::<1>(&raw mut values),
-            optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt),
-        );
-        rt::check!(
-            Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            V8_Fatal,
+        let mut values =
+            to_array::<*const [basic_string_view<i8, CharTraitsI8>; 1], basic_string_view<i8, CharTraitsI8>>(&[
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"bar".as_ptr(),
+                    __size: 3,
+                    _of: std::marker::PhantomData,
+                },
+            ]);
+        let found = get_string_option_string_view_string_view(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), key, c"service".as_ptr(), SpanStringViewBasicStringViewConst::from_array_2::<1>(&raw mut values), SpanStringViewBasicStringViewConst::from_array_2::<1>(&raw mut values), OptionalStringView::from_nullopt_t(NULLOPT));
+        check!(
+            Isolate::has_exception(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >
+            )),
             c"i_isolate()->has_exception()"
         );
-        rt::check!(Maybe_string_view::v8_IsNothing_const_6c7a1(&raw const found), V8_Fatal, c"found.IsNothing()");
-        Isolate::clear_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        check!(MaybeStringView::is_nothing_2(&raw const found), c"found.IsNothing()");
+        Isolate::clear_exception(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        ));
         // Expected value in values array
-        let mut values = to_array_const_string_view_1(&[basic_string_view::<i8, char_traits_i8> {
-            __data_: c"42".as_ptr(),
-            __size_: 2,
-            _of: std::marker::PhantomData,
-        }]);
-        let found = GetStringOption_string_view(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
-            key,
-            c"service".as_ptr(),
-            span_const_string_view::__Cr_new_T_456_96da9::<1>(&raw mut values),
-            span_const_string_view::__Cr_new_T_456_96da9::<1>(&raw mut values),
-            optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt),
-        );
-        rt::check!(Maybe_string_view::v8_IsJust_const_781cf(&raw const found), V8_Fatal, c"found.IsJust()");
-        let _cmp = CmpEQImpl_string_view_ref_const_i8_ptr(
-            Maybe_string_view::v8_FromJust_const_4ae7b(&raw const found),
-            c"42".as_ptr(),
-        );
-        rt::check!(_cmp, V8_Fatal, c"found.FromJust() == \"42\"");
+        let mut values =
+            to_array::<*const [basic_string_view<i8, CharTraitsI8>; 1], basic_string_view<i8, CharTraitsI8>>(&[
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"42".as_ptr(),
+                    __size: 2,
+                    _of: std::marker::PhantomData,
+                },
+            ]);
+        let found = get_string_option_string_view_string_view(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), key, c"service".as_ptr(), SpanStringViewBasicStringViewConst::from_array_2::<1>(&raw mut values), SpanStringViewBasicStringViewConst::from_array_2::<1>(&raw mut values), OptionalStringView::from_nullopt_t(NULLOPT));
+        check!(MaybeStringView::is_just_2(&raw const found), c"found.IsJust()");
+        let _cmp = cmp_eq_impl_string_view(MaybeStringView::from_just_3(&raw const found), c"42".as_ptr());
+        rt::check!(_cmp, v8_fatal, c"found.FromJust() == \"42\"");
     }
 }
 
-pub static IntlTest_GetStringOption_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INTL_TEST_GET_STRING_OPTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IntlTest_GetStringOption_Test_test_info_() {
-    *IntlTest_GetStringOption_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_intl_test_get_string_option_test_test_info() {
+    *INTL_TEST_GET_STRING_OPTION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_185d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrIntlTestGetStringOptionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"GetStringOption".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -593,400 +554,368 @@ pub unsafe fn start_IntlTest_GetStringOption_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 145,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 145,
             ),
-            unique_ptr_185d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IntlTest_GetStringOption_Test>>(TestFactoryImpl::<
-                    IntlTest_GetStringOption_Test,
-                >::internal_new_6ec43(
-                ));
+            UniquePtrIntlTestGetStringOptionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IntlTestGetStringOptionTest>>(
+                    TestFactoryImplVtable::<IntlTestGetStringOptionTest>::new_intl_test_get_string_option_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl IntlTest_GetStringOption_Test {
+impl IntlTestGetStringOptionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const INTL_TEST_GET_STRING_OPTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntlTest_GetBoolOption_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct IntlTestGetStringOptionTestVtable {
+    pub destroy: unsafe fn(*mut IntlTestGetStringOptionTest),
+    pub delete: unsafe fn(*mut IntlTestGetStringOptionTest),
+    pub set_up: unsafe fn(*mut IntlTestGetStringOptionTest),
+    pub tear_down: unsafe fn(*mut IntlTestGetStringOptionTest),
+    pub test_body: unsafe fn(*mut IntlTestGetStringOptionTest),
+    pub setup: unsafe fn(*mut IntlTestGetStringOptionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntlTest_GetBoolOption_Test_vtable {
-    pub destroy: unsafe fn(*mut IntlTest_GetBoolOption_Test),
-    pub delete: unsafe fn(*mut IntlTest_GetBoolOption_Test),
-    pub SetUp: unsafe fn(*mut IntlTest_GetBoolOption_Test),
-    pub TearDown: unsafe fn(*mut IntlTest_GetBoolOption_Test),
-    pub TestBody: unsafe fn(*mut IntlTest_GetBoolOption_Test),
-    pub Setup: unsafe fn(*mut IntlTest_GetBoolOption_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IntlTest_GetBoolOption_Test_VTABLE: rt::Const<(rt::VTable<IntlTest_GetBoolOption_Test_vtable>,)> =
+pub static INTL_TEST_GET_STRING_OPTION_TEST_VTABLE: rt::Const<(rt::VTable<IntlTestGetStringOptionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: IntlTest_GetBoolOption_Test_vtable {
-            destroy: IntlTest_GetBoolOption_Test::dtor,
+        slots: IntlTestGetStringOptionTestVtable {
+            destroy: IntlTestGetStringOptionTest::destroy,
             delete: |p0| unsafe {
-                IntlTest_GetBoolOption_Test::dtor(p0);
+                IntlTestGetStringOptionTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: IntlTest_GetBoolOption_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: IntlTestGetStringOptionTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl IntlTest_GetBoolOption_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) = &raw const IntlTest_GetBoolOption_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IntlTestGetBoolOptionTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let options = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectWithNullProto(
-            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+impl IntlTestGetBoolOptionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let options = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(
+            Isolate::factory(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            )),
         ));
-        let key = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                    as *mut FactoryBase<Factory>,
-                c"foo".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        );
+        let key = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            Isolate::factory(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            )) as *mut FactoryBase<Factory>,
+            c"foo".as_ptr(),
+            AllocationType::Young,
+        ));
         let mut result = false;
-        let found = GetBoolOption(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
-            key,
-            c"service".as_ptr(),
-            &raw mut result,
-        );
-        rt::check!(!Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found), V8_Fatal, c"!found.FromJust()");
-        rt::check!(!result, V8_Fatal, c"!result");
+        let found = get_bool_option(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), key, c"service".as_ptr(), &raw mut result);
+        check!(!Maybe::<bool>::from_just(&raw const found), c"!found.FromJust()");
+        check!(!result, c"!result");
         {
-            rt::local!(it, LookupIterator);
-            LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                it,
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::new_T_669::<JSObject>(options),
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-                LookupIterator::DEFAULT,
-            );
-            let false_value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                        .false_value()
-                        .base
-                        .base
-                        .base,
-                ),
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            );
-            Object::SetProperty_Isolate_ptr(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::new_T_669::<JSObject>(options),
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-                false_value,
-                store_origin::kMaybeKeyed,
-                v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError),
-            )
-            .Assert();
+            rt::local!(it = LookupIterator::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_direct_handle(key), LookupIteratorConfiguration::DEFAULT));
+            let false_value = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)).false_value().base.base.base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+            Object::set_property_isolate(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_direct_handle(key), false_value, StoreOrigin::MaybeKeyed, just_move::<ShouldThrow>(ShouldThrow::ThrowOnError)).assert();
             let mut result = false;
-            let found = GetBoolOption(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
-                key,
-                c"service".as_ptr(),
-                &raw mut result,
-            );
-            rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found), V8_Fatal, c"found.FromJust()");
-            rt::check!(!result, V8_Fatal, c"!result");
+            let found = get_bool_option(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), key, c"service".as_ptr(), &raw mut result);
+            check!(Maybe::<bool>::from_just(&raw const found), c"found.FromJust()");
+            check!(!result, c"!result");
         }
         {
-            rt::local!(it, LookupIterator);
-            LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                it,
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::new_T_669::<JSObject>(options),
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-                LookupIterator::DEFAULT,
-            );
-            let true_value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                        .true_value()
-                        .base
-                        .base
-                        .base,
-                ),
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            );
-            Object::SetProperty_Isolate_ptr(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSAny>::new_T_669::<JSObject>(options),
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-                true_value,
-                store_origin::kMaybeKeyed,
-                v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError),
-            )
-            .Assert();
+            rt::local!(it = LookupIterator::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_direct_handle(key), LookupIteratorConfiguration::DEFAULT));
+            let true_value = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)).true_value().base.base.base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+            Object::set_property_isolate(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_direct_handle(key), true_value, StoreOrigin::MaybeKeyed, just_move::<ShouldThrow>(ShouldThrow::ThrowOnError)).assert();
             let mut result = false;
-            let found = GetBoolOption(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
-                key,
-                c"service".as_ptr(),
-                &raw mut result,
-            );
-            rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found), V8_Fatal, c"found.FromJust()");
-            rt::check!(result, V8_Fatal, c"result");
+            let found = get_bool_option(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), key, c"service".as_ptr(), &raw mut result);
+            check!(Maybe::<bool>::from_just(&raw const found), c"found.FromJust()");
+            check!(result, c"result");
         }
     }
 }
 
-pub static IntlTest_GetBoolOption_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INTL_TEST_GET_BOOL_OPTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IntlTest_GetBoolOption_Test_test_info_() {
-    *IntlTest_GetBoolOption_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_1227_91227);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetBoolOption".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+pub unsafe fn start_intl_test_get_bool_option_test_test_info() {
+    *INTL_TEST_GET_BOOL_OPTION_TEST_TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrIntlTestGetBoolOptionTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"GetBoolOption".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        199,
+                    );
+                    t_2.live()
+                },
+                get_type_id_test_with_context(),
+                SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+                    c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                     199,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
-                199,
-            ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
-                199,
-            ),
-            __Cr_unique_ptr_1227_91227::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IntlTest_GetBoolOption_Test>>(TestFactoryImpl::<
-                    IntlTest_GetBoolOption_Test,
-                >::internal_new_05dd2(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+                    c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
+                    199,
+                ),
+                UniquePtrIntlTestGetBoolOptionTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<IntlTestGetBoolOptionTest>>(
+                        TestFactoryImplVtable::<IntlTestGetBoolOptionTest>::new_intl_test_get_bool_option_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
-impl IntlTest_GetBoolOption_Test {
+impl IntlTestGetBoolOptionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntlTest_GetAvailableLocales_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntlTest_GetAvailableLocales_Test_vtable {
-    pub destroy: unsafe fn(*mut IntlTest_GetAvailableLocales_Test),
-    pub delete: unsafe fn(*mut IntlTest_GetAvailableLocales_Test),
-    pub SetUp: unsafe fn(*mut IntlTest_GetAvailableLocales_Test),
-    pub TearDown: unsafe fn(*mut IntlTest_GetAvailableLocales_Test),
-    pub TestBody: unsafe fn(*mut IntlTest_GetAvailableLocales_Test),
-    pub Setup: unsafe fn(*mut IntlTest_GetAvailableLocales_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IntlTest_GetAvailableLocales_Test_VTABLE: rt::Const<
-    (rt::VTable<IntlTest_GetAvailableLocales_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: IntlTest_GetAvailableLocales_Test_vtable {
-        destroy: IntlTest_GetAvailableLocales_Test::dtor,
-        delete: |p0| unsafe {
-            IntlTest_GetAvailableLocales_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: IntlTest_GetAvailableLocales_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl IntlTest_GetAvailableLocales_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const IntlTest_GetAvailableLocales_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const INTL_TEST_GET_BOOL_OPTION_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(locales, set_string);
-        set_string::ctor(locales);
-        let _locales = rt::guard(locales);
-        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSV8BreakIterator::GetAvailableLocales());
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IntlTestGetBoolOptionTestVtable {
+    pub destroy: unsafe fn(*mut IntlTestGetBoolOptionTest),
+    pub delete: unsafe fn(*mut IntlTestGetBoolOptionTest),
+    pub set_up: unsafe fn(*mut IntlTestGetBoolOptionTest),
+    pub tear_down: unsafe fn(*mut IntlTestGetBoolOptionTest),
+    pub test_body: unsafe fn(*mut IntlTestGetBoolOptionTest),
+    pub setup: unsafe fn(*mut IntlTestGetBoolOptionTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTL_TEST_GET_BOOL_OPTION_TEST_VTABLE: rt::Const<(rt::VTable<IntlTestGetBoolOptionTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: IntlTestGetBoolOptionTestVtable {
+            destroy: IntlTestGetBoolOptionTest::destroy,
+            delete: |p0| unsafe {
+                IntlTestGetBoolOptionTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: IntlTestGetBoolOptionTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IntlTestGetAvailableLocalesTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl IntlTestGetAvailableLocalesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(locales = SetStringString::construct());
+        SetStringString::assign(locales, JSV8BreakIterator::get_available_locales());
         rt::check!(
             !{
-                rt::temp!(t_1, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_1.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
-                set_string::count_string_ref(locales, t_1.live()) == 0
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                SetStringString::count_string(locales, t.live()) == 0
             },
-            V8_Fatal,
+            v8_fatal,
             c"locales.count(\"en-US\")"
         );
         rt::check!(
             !{
-                rt::temp!(t_2, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_2.p(), c"abcdefg".as_ptr(), rt::zeroed!(allocator<i8>));
-                set_string::count_string_ref(locales, t_2.live()) != 0
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), c"abcdefg".as_ptr(), rt::zeroed!(allocator<i8>));
+                !(SetStringString::count_string(locales, t.live()) == 0)
             },
-            V8_Fatal,
+            v8_fatal,
             c"!locales.count(\"abcdefg\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSCollator::GetAvailableLocales());
+        SetStringString::assign(locales, JSCollator::get_available_locales());
         rt::check!(
             !{
-                rt::temp!(t_3, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_3.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
-                set_string::count_string_ref(locales, t_3.live()) == 0
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                SetStringString::count_string(locales, t.live()) == 0
             },
-            V8_Fatal,
+            v8_fatal,
             c"locales.count(\"en-US\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSDateTimeFormat::GetAvailableLocales());
+        SetStringString::assign(locales, JSDateTimeFormat::get_available_locales());
         rt::check!(
             !{
-                rt::temp!(t_4, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_4.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
-                set_string::count_string_ref(locales, t_4.live()) == 0
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                SetStringString::count_string(locales, t.live()) == 0
             },
-            V8_Fatal,
+            v8_fatal,
             c"locales.count(\"en-US\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSListFormat::GetAvailableLocales());
+        SetStringString::assign(locales, JSListFormat::get_available_locales());
         rt::check!(
             !{
-                rt::temp!(t_5, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_5.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
-                set_string::count_string_ref(locales, t_5.live()) == 0
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                SetStringString::count_string(locales, t.live()) == 0
             },
-            V8_Fatal,
+            v8_fatal,
             c"locales.count(\"en-US\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSNumberFormat::GetAvailableLocales());
+        SetStringString::assign(locales, JSNumberFormat::get_available_locales());
         rt::check!(
             !{
-                rt::temp!(t_6, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_6.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
-                set_string::count_string_ref(locales, t_6.live()) == 0
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                SetStringString::count_string(locales, t.live()) == 0
             },
-            V8_Fatal,
+            v8_fatal,
             c"locales.count(\"en-US\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSPluralRules::GetAvailableLocales());
+        SetStringString::assign(locales, JSPluralRules::get_available_locales());
         rt::check!(
             !{
-                rt::temp!(t_7, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_7.p(), c"en".as_ptr(), rt::zeroed!(allocator<i8>));
-                set_string::count_string_ref(locales, t_7.live()) == 0
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), c"en".as_ptr(), rt::zeroed!(allocator<i8>));
+                SetStringString::count_string(locales, t.live()) == 0
             },
-            V8_Fatal,
+            v8_fatal,
             c"locales.count(\"en\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSRelativeTimeFormat::GetAvailableLocales());
+        SetStringString::assign(locales, JSRelativeTimeFormat::get_available_locales());
         rt::check!(
             !{
-                rt::temp!(t_8, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_8.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
-                set_string::count_string_ref(locales, t_8.live()) == 0
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                SetStringString::count_string(locales, t.live()) == 0
             },
-            V8_Fatal,
+            v8_fatal,
             c"locales.count(\"en-US\")"
         );
-        set_string::__Cr_op_assign_set_string_ref_636cc(locales, JSSegmenter::GetAvailableLocales());
+        SetStringString::assign(locales, JSSegmenter::get_available_locales());
         rt::check!(
             !{
-                rt::temp!(t_9, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_9.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
-                set_string::count_string_ref(locales, t_9.live()) == 0
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), c"en-US".as_ptr(), rt::zeroed!(allocator<i8>));
+                SetStringString::count_string(locales, t.live()) == 0
             },
-            V8_Fatal,
+            v8_fatal,
             c"locales.count(\"en-US\")"
         );
         rt::check!(
             !{
-                rt::temp!(t_10, basic_string<i8>);
-                <basic_string<i8>>::ctor_0(t_10.p(), c"abcdefg".as_ptr(), rt::zeroed!(allocator<i8>));
-                set_string::count_string_ref(locales, t_10.live()) != 0
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), c"abcdefg".as_ptr(), rt::zeroed!(allocator<i8>));
+                !(SetStringString::count_string(locales, t.live()) == 0)
             },
-            V8_Fatal,
+            v8_fatal,
             c"!locales.count(\"abcdefg\")"
         );
     }
 }
 
-pub static IntlTest_GetAvailableLocales_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INTL_TEST_GET_AVAILABLE_LOCALES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IntlTest_GetAvailableLocales_Test_test_info_() {
-    *IntlTest_GetAvailableLocales_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_intl_test_get_available_locales_test_test_info() {
+    *INTL_TEST_GET_AVAILABLE_LOCALES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_665d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrIntlTestGetAvailableLocalesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"GetAvailableLocales".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -997,325 +926,313 @@ pub unsafe fn start_IntlTest_GetAvailableLocales_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 244,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 244,
             ),
-            unique_ptr_665d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IntlTest_GetAvailableLocales_Test>>(TestFactoryImpl::<
-                    IntlTest_GetAvailableLocales_Test,
-                >::internal_new_4dd3a(
-                ));
+            UniquePtrIntlTestGetAvailableLocalesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IntlTestGetAvailableLocalesTest>>(
+                    TestFactoryImplVtable::<IntlTestGetAvailableLocalesTest>::new_intl_test_get_available_locales_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl IntlTest_GetAvailableLocales_Test {
+impl IntlTestGetAvailableLocalesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const INTL_TEST_GET_AVAILABLE_LOCALES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IntlTestGetAvailableLocalesTestVtable {
+    pub destroy: unsafe fn(*mut IntlTestGetAvailableLocalesTest),
+    pub delete: unsafe fn(*mut IntlTestGetAvailableLocalesTest),
+    pub set_up: unsafe fn(*mut IntlTestGetAvailableLocalesTest),
+    pub tear_down: unsafe fn(*mut IntlTestGetAvailableLocalesTest),
+    pub test_body: unsafe fn(*mut IntlTestGetAvailableLocalesTest),
+    pub setup: unsafe fn(*mut IntlTestGetAvailableLocalesTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTL_TEST_GET_AVAILABLE_LOCALES_TEST_VTABLE: rt::Const<
+    (rt::VTable<IntlTestGetAvailableLocalesTestVtable>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: IntlTestGetAvailableLocalesTestVtable {
+        destroy: IntlTestGetAvailableLocalesTest::destroy,
+        delete: |p0| unsafe {
+            IntlTestGetAvailableLocalesTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: IntlTestGetAvailableLocalesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 /// Tests that the LocaleCompare fast path and generic path return the same
 /// comparison results for all ASCII strings.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntlTest_StringLocaleCompareFastPath_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct IntlTestStringLocaleCompareFastPathTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntlTest_StringLocaleCompareFastPath_Test_vtable {
-    pub destroy: unsafe fn(*mut IntlTest_StringLocaleCompareFastPath_Test),
-    pub delete: unsafe fn(*mut IntlTest_StringLocaleCompareFastPath_Test),
-    pub SetUp: unsafe fn(*mut IntlTest_StringLocaleCompareFastPath_Test),
-    pub TearDown: unsafe fn(*mut IntlTest_StringLocaleCompareFastPath_Test),
-    pub TestBody: unsafe fn(*mut IntlTest_StringLocaleCompareFastPath_Test),
-    pub Setup: unsafe fn(*mut IntlTest_StringLocaleCompareFastPath_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IntlTest_StringLocaleCompareFastPath_Test_VTABLE: rt::Const<(
-    rt::VTable<IntlTest_StringLocaleCompareFastPath_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: IntlTest_StringLocaleCompareFastPath_Test_vtable {
-        destroy: IntlTest_StringLocaleCompareFastPath_Test::dtor,
-        delete: |p0| unsafe {
-            IntlTest_StringLocaleCompareFastPath_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: IntlTest_StringLocaleCompareFastPath_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl IntlTest_StringLocaleCompareFastPath_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const IntlTest_StringLocaleCompareFastPath_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Tests that the LocaleCompare fast path and generic path return the same
-        // comparison results for all ASCII strings.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl IntlTestStringLocaleCompareFastPathTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // We compare all single-char strings of printable ASCII characters.
-        let mut ascii_strings = vector_Handle_String_::new();
-        let _ascii_strings = rt::guard(&raw mut ascii_strings);
+        rt::scoped!(VectorStringHandleAllocator, ascii_strings = VectorStringHandleAllocator::new());
         let mut c: i32 = 0;
         while c <= 0x7F {
             'next: {
                 if isprint(c) == 0 {
                     break 'next;
                 }
-                vector_Handle_String_::__Cr_push_back_T_780bf(
+                VectorStringHandleAllocator::push_back_move_move(
                     &raw mut ascii_strings,
-                    FactoryBase::<Factory>::internal_LookupSingleCharacterStringFromCode_u16_1a98a(
-                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                            as *mut FactoryBase<Factory>,
+                    FactoryBase::<Factory>::lookup_single_character_string_from_code(
+                        Isolate::factory(WithIsolateScopeMixinVtable::<
+                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                        >::i_isolate(
+                            this as *const WithIsolateScopeMixinVtable<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >,
+                        )) as *mut FactoryBase<Factory>,
                         c as u16,
                     ),
                 );
             }
             c += 1;
         }
-        let collator_constructor = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, JSFunction>(
-                Context::intl_collator_function(
-                    Context::native_context(
-                        Isolate::context(TestWithIsolate::i_isolate(this as *const TestWithIsolate)).op_arrow(),
-                    )
-                    .op_arrow() as *const Context,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let constructor_map = DirectHandle::<Map>::internal_new_T_674_f08ef(
-            JSFunction::GetDerivedMap(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                collator_constructor,
-                DirectHandle::<JSReceiver>::new_T_669::<JSFunction>(collator_constructor),
-            )
-            .ToHandleChecked(),
-        );
-        let options = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                    .undefined_value()
-                    .base
-                    .base
-                    .base,
-            ),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        let collator_constructor = DirectHandle::<JSFunction>::with_object(cast::<Tagged<JSFunction>, Tagged<JSFunction>, JSFunction, JSFunction>(Context::intl_collator_function(Context::native_context(Isolate::context(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)).arrow()).arrow() as *const Context)), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let constructor_map = DirectHandle::<Map>::from_handle(JSFunction::get_derived_map(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), collator_constructor, DirectHandle::<JSReceiver>::from_direct_handle_js_function(collator_constructor)).to_handle_checked());
+        let options = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)).undefined_value().base.base.base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
         // For all fast locales, exhaustively compare within the printable ASCII
         // range.
-        let locales = JSCollator::GetAvailableLocales();
-        let mut begin_1 = set_string::__Cr_begin_const_c3da7::<__tree_node_string_void_ptr>(locales);
-        let end_1 = set_string::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(locales);
-        while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_1, end_1) {
+        let locales = JSCollator::get_available_locales();
+        let mut begin = SetStringString::begin_const(locales);
+        let end = SetStringString::end_const(locales);
+        while ne_tree_const_iterator::<basic_string<i8>, TreeNodeI8CharTraitsString>(begin, end) {
             'next: {
-                let locale = __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_1);
-                let locale_string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                            as *mut FactoryBase<Factory>,
-                        <basic_string<i8>>::__Cr_c_str_const_e0295(locale),
-                        allocation_type::kYoung,
+                let locale = TreeConstIteratorStringBasicString::deref::<basic_string<i8>>(&raw const begin);
+                let locale_string =
+                    DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                        Isolate::factory(WithIsolateScopeMixinVtable::<
+                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                        >::i_isolate(
+                            this as *const WithIsolateScopeMixinVtable<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >,
+                        )) as *mut FactoryBase<Factory>,
+                        <basic_string<i8>>::c_str(locale),
+                        AllocationType::Young,
+                    ));
+                if !matches!(
+                    Intl::compare_strings_options_for::<LocalIsolate>(
+                        Isolate::as_local_isolate(WithIsolateScopeMixinVtable::<
+                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                        >::i_isolate(
+                            this as *const WithIsolateScopeMixinVtable<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >
+                        )),
+                        DirectHandle::<Object>::from_direct_handle(locale_string),
+                        options
                     ),
-                );
-                if Intl::CompareStringsOptionsFor_LocalIsolate(
-                    Isolate::AsLocalIsolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-                    DirectHandle::<Object>::new_T_669::<String_>(locale_string),
-                    options,
-                ) != intl_compare_strings_options::kTryFastPath
-                {
+                    CompareStringsOptions::TryFastPath
+                ) {
                     break 'next;
                 }
-                let collator = DirectHandle::<JSCollator>::internal_new_T_674_f08ef(
-                    JSCollator::New(
-                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                        constructor_map,
-                        DirectHandle::<Object>::new_T_669::<String_>(locale_string),
-                        options,
-                        *IntlTest_StringLocaleCompareFastPath_Test_TestBody_kMethodName.p(),
-                    )
-                    .ToHandleChecked(),
-                );
+                let collator =
+                    DirectHandle::<JSCollator>::from_handle(
+                        JSCollator::make(
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::i_isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >,
+                            ),
+                            constructor_map,
+                            DirectHandle::<Object>::from_direct_handle(locale_string),
+                            options,
+                            *METHOD_NAME.p(),
+                        )
+                        .to_handle_checked(),
+                    );
                 let mut i: usize = 0;
-                while i < vector_Handle_String_::size(&raw const ascii_strings) {
-                    let lhs = DirectHandle::<String_>::internal_new_T_674_f08ef(*vector_Handle_String_::op_index(
+                while i < VectorStringHandleAllocator::size(&raw const ascii_strings) {
+                    let lhs = DirectHandle::<String>::from_handle(*VectorStringHandleAllocator::index(
                         &raw mut ascii_strings,
                         i,
                     ));
                     let mut j = i + 1;
-                    while j < vector_Handle_String_::size(&raw const ascii_strings) {
-                        let rhs = DirectHandle::<String_>::internal_new_T_674_f08ef(*vector_Handle_String_::op_index(
+                    while j < VectorStringHandleAllocator::size(&raw const ascii_strings) {
+                        let rhs = DirectHandle::<String>::from_handle(*VectorStringHandleAllocator::index(
                             &raw mut ascii_strings,
                             j,
                         ));
-                        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                            Intl::CompareStrings(
-                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                                Managed_Ptr::<Collator>::op_deref(
-                                    &mut rt::scoped(Managed::<Collator>::ptr::<{ kIcuCollatorTag }>(
-                                        JSCollator::icu_collator(
-                                            collator.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                                        )
-                                        .op_arrow(),
-                                    ))
-                                    .0,
-                                ),
-                                lhs,
-                                rhs,
-                                intl_compare_strings_options::kNone,
-                            ),
-                            Intl::CompareStrings(
-                                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                                Managed_Ptr::<Collator>::op_deref(
-                                    &mut rt::scoped(Managed::<Collator>::ptr::<{ kIcuCollatorTag }>(
-                                        JSCollator::icu_collator(
-                                            collator.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                                        )
-                                        .op_arrow(),
-                                    ))
-                                    .0,
-                                ),
-                                lhs,
-                                rhs,
-                                intl_compare_strings_options::kTryFastPath,
-                            ),
-                        );
-                        rt::check!(_cmp, V8_Fatal, c"Intl::CompareStrings(i_isolate(), *collator->icu_collator()->ptr(), lhs, rhs, Intl::CompareStringsOptions::kNone) == Intl::CompareStrings(i_isolate(), *collator->icu_collator()->ptr(), lhs, rhs, Intl::CompareStringsOptions::kTryFastPath)");
+                        check_eq!(Intl::compare_strings(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), ManagedPtr::<Collator>::deref(&mut rt::scoped(Managed::<Collator>::ptr::<{ ICU_COLLATOR_TAG }>(JSCollator::icu_collator(collator.arrow().arrow().arrow()).arrow())).0), lhs, rhs, CompareStringsOptions::None), Intl::compare_strings(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), ManagedPtr::<Collator>::deref(&mut rt::scoped(Managed::<Collator>::ptr::<{ ICU_COLLATOR_TAG }>(JSCollator::icu_collator(collator.arrow().arrow().arrow()).arrow())).0), lhs, rhs, CompareStringsOptions::TryFastPath), c"Intl::CompareStrings(i_isolate(), *collator->icu_collator()->ptr(), lhs, rhs, Intl::CompareStringsOptions::kNone) == Intl::CompareStrings(i_isolate(), *collator->icu_collator()->ptr(), lhs, rhs, Intl::CompareStringsOptions::kTryFastPath)");
                         j += 1;
                     }
                     i += 1;
                 }
             }
-            __tree_const_iterator_string_3d7e::op_inc(&raw mut begin_1);
+            TreeConstIteratorStringBasicString::inc(&raw mut begin);
         }
     }
 }
 
-pub static IntlTest_StringLocaleCompareFastPath_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INTL_TEST_STRING_LOCALE_COMPARE_FAST_PATH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IntlTest_StringLocaleCompareFastPath_Test_test_info_() {
-    *IntlTest_StringLocaleCompareFastPath_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_7d95);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"StringLocaleCompareFastPath".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        276,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithContext(),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
+pub unsafe fn start_intl_test_string_locale_compare_fast_path_test_test_info() {
+    *INTL_TEST_STRING_LOCALE_COMPARE_FAST_PATH_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrIntlTestStringLocaleCompareFastPathTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"StringLocaleCompareFastPath".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     276,
-                ),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
-                    276,
-                ),
-                unique_ptr_7d95::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<IntlTest_StringLocaleCompareFastPath_Test>>(
-                        TestFactoryImpl::<IntlTest_StringLocaleCompareFastPath_Test>::internal_new_828f3(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
+                276,
+            ),
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
+                276,
+            ),
+            UniquePtrIntlTestStringLocaleCompareFastPathTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IntlTestStringLocaleCompareFastPathTest>>(TestFactoryImplVtable::<IntlTestStringLocaleCompareFastPathTest>::new_intl_test_string_locale_compare_fast_path_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl IntlTest_StringLocaleCompareFastPath_Test {
+pub static METHOD_NAME: rt::Const<*const i8> = rt::Const::new(c"StringLocaleCompareFastPath".as_ptr());
+
+impl IntlTestStringLocaleCompareFastPathTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const INTL_TEST_STRING_LOCALE_COMPARE_FAST_PATH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that the LocaleCompare fast path and generic path return the same
+        // comparison results for all ASCII strings.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
-pub static IntlTest_StringLocaleCompareFastPath_Test_TestBody_kMethodName: rt::Const<*const i8> =
-    rt::Const::new(c"StringLocaleCompareFastPath".as_ptr());
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntlTest_IntlMathematicalValueFromString_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct IntlTestStringLocaleCompareFastPathTestVtable {
+    pub destroy: unsafe fn(*mut IntlTestStringLocaleCompareFastPathTest),
+    pub delete: unsafe fn(*mut IntlTestStringLocaleCompareFastPathTest),
+    pub set_up: unsafe fn(*mut IntlTestStringLocaleCompareFastPathTest),
+    pub tear_down: unsafe fn(*mut IntlTestStringLocaleCompareFastPathTest),
+    pub test_body: unsafe fn(*mut IntlTestStringLocaleCompareFastPathTest),
+    pub setup: unsafe fn(*mut IntlTestStringLocaleCompareFastPathTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntlTest_IntlMathematicalValueFromString_Test_vtable {
-    pub destroy: unsafe fn(*mut IntlTest_IntlMathematicalValueFromString_Test),
-    pub delete: unsafe fn(*mut IntlTest_IntlMathematicalValueFromString_Test),
-    pub SetUp: unsafe fn(*mut IntlTest_IntlMathematicalValueFromString_Test),
-    pub TearDown: unsafe fn(*mut IntlTest_IntlMathematicalValueFromString_Test),
-    pub TestBody: unsafe fn(*mut IntlTest_IntlMathematicalValueFromString_Test),
-    pub Setup: unsafe fn(*mut IntlTest_IntlMathematicalValueFromString_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IntlTest_IntlMathematicalValueFromString_Test_VTABLE: rt::Const<(
-    rt::VTable<IntlTest_IntlMathematicalValueFromString_Test_vtable>,
+pub static INTL_TEST_STRING_LOCALE_COMPARE_FAST_PATH_TEST_VTABLE: rt::Const<(
+    rt::VTable<IntlTestStringLocaleCompareFastPathTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: IntlTest_IntlMathematicalValueFromString_Test_vtable {
-        destroy: IntlTest_IntlMathematicalValueFromString_Test::dtor,
+    slots: IntlTestStringLocaleCompareFastPathTestVtable {
+        destroy: IntlTestStringLocaleCompareFastPathTest::destroy,
         delete: |p0| unsafe {
-            IntlTest_IntlMathematicalValueFromString_Test::dtor(p0);
+            IntlTestStringLocaleCompareFastPathTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: IntlTest_IntlMathematicalValueFromString_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: IntlTestStringLocaleCompareFastPathTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl IntlTest_IntlMathematicalValueFromString_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const IntlTest_IntlMathematicalValueFromString_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IntlTestIntlMathematicalValueFromStringTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut cases: [IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase; 50] = [
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+impl IntlTestIntlMathematicalValueFromStringTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let mut cases: [IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase; 50] = [
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1324,7 +1241,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"+1".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1333,7 +1250,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"+1234567890123456789012345678901234567890".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1342,7 +1259,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"+1234567890123456789012345678901234567890e987654321".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1352,7 +1269,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"    +1234567890123456789012345678901234567890e987654321  ".as_ptr(),
             },
             /* space between digit is invalid */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1362,7 +1279,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"    +12   345 67  ".as_ptr(),
             },
             /* space between digit is invalid */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1371,7 +1288,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"    -12   345 67  ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1380,7 +1297,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"1234567890123456789012345678901234567890".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1389,7 +1306,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"+.1234567890123456789012345678901234567890".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1398,7 +1315,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c".1234567890123456789012345678901234567890".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1407,7 +1324,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c".1234567890123456789e123".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1416,7 +1333,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c".1234567890123456789E123".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1425,7 +1342,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c".1234567890123456789e+123".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1434,7 +1351,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c".1234567890123456789E+123".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1443,7 +1360,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c".1234567890123456789e-0123".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1452,7 +1369,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c".1234567890123456789E-0123".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1461,7 +1378,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"1234567890123456789012345678901234567.890".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1471,7 +1388,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"1234567890123456789012345678901234567890.".as_ptr(),
             },
             /* two '.' */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1481,7 +1398,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"1234567.90123456789012345678901234567.890".as_ptr(),
             },
             /* two '.' */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1490,7 +1407,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c".1234567890123456789e12.3".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: true,
@@ -1499,7 +1416,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"-1".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: true,
@@ -1508,7 +1425,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"-1e33  ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: true,
@@ -1517,7 +1434,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  -0.21e33".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1526,7 +1443,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  0.21e33".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: true,
                 is_negative: false,
@@ -1535,7 +1452,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"-0".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1544,7 +1461,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"1".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: true,
@@ -1553,7 +1470,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  -1234.567e-20  ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: true,
                 is_negative: false,
@@ -1562,7 +1479,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  -1234.567e-9876  ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1571,7 +1488,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  Infinity ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: true,
@@ -1581,7 +1498,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"        -Infinity ".as_ptr(),
             },
             /* not digits */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1590,7 +1507,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"yz".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: true,
@@ -1599,7 +1516,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  -12345678901234567890122345.6778901234567890e234 ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1608,7 +1525,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  12345678901234567890122345.6778901234567890e-234 ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1617,7 +1534,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  0b01010001 ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1627,7 +1544,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  0B01010001 ".as_ptr(),
             },
             /* invalid binary becaues of - */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1637,7 +1554,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  -0b01010001 ".as_ptr(),
             },
             /* invalid binary becaues of - */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1647,7 +1564,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  -0B01010001 ".as_ptr(),
             },
             /* invalid binary becaues of 2 */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1657,7 +1574,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  0b01010002 ".as_ptr(),
             },
             /* invalid binary becaues of 3 */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1666,7 +1583,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  0B01010003 ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1675,7 +1592,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  0o01234567 ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1685,7 +1602,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  0O76543210 ".as_ptr(),
             },
             /* invalid oct becaues of - */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1695,7 +1612,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  -0o01234567 ".as_ptr(),
             },
             /* invalid oct becaues of - */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1705,7 +1622,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  -0O76543210 ".as_ptr(),
             },
             /* invalid oct becaues of 8 */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1715,7 +1632,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  0o012345678 ".as_ptr(),
             },
             /* invalid oct becaues of 8 */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1724,7 +1641,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  0O765432108 ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1733,7 +1650,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  0x123456789aBcDeF ".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: false,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1743,7 +1660,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  0X123456789AbCdEf ".as_ptr(),
             },
             /* invalid hex because of - */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1753,7 +1670,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  -0x123456789aBcDeF ".as_ptr(),
             },
             /* invalid hex because of - */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1763,7 +1680,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  -0X123456789AbCdEf ".as_ptr(),
             },
             /* invalid hex because xyz */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1773,7 +1690,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 string: c"  0x012345678xyz ".as_ptr(),
             },
             /* invalid hex because xyz */
-            IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
                 is_nan: true,
                 is_minus_zero: false,
                 is_negative: false,
@@ -1784,42 +1701,31 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
             },
         ];
         for cas in rt::each_in(&raw mut cases) {
-            let x = Maybe::<IntlMathematicalValue>::v8_ToChecked_const_e66b7(&IntlMathematicalValue::From(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                Handle::<Object>::new_T_172::<String_>(
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                        Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                            as *mut FactoryBase<Factory>,
-                        (*cas).string,
-                        allocation_type::kYoung,
-                    ),
-                ),
-            ));
-            let _cmp = CmpEQImpl_bool_bool(IntlMathematicalValue::IsNaN(&raw const x), (*cas).is_nan);
-            rt::check!(_cmp, V8_Fatal, c"x.IsNaN() == cas.is_nan");
+            let x = Maybe::<IntlMathematicalValue>::to_checked_intl_mathematical_value(&IntlMathematicalValue::from(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Handle::<Object>::from_handle::<String>(FactoryBase::<Factory>::new_string_from_ascii_checked(Isolate::factory(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)) as *mut FactoryBase<Factory>, (*cas).string, AllocationType::Young))));
+            check_eq_4!(IntlMathematicalValue::is_nan(&raw const x), (*cas).is_nan, c"x.IsNaN() == cas.is_nan");
         }
     }
 }
 
-pub static IntlTest_IntlMathematicalValueFromString_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INTL_TEST_INTL_MATHEMATICAL_VALUE_FROM_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IntlTest_IntlMathematicalValueFromString_Test_test_info_() {
-    *IntlTest_IntlMathematicalValueFromString_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_intl_test_intl_mathematical_value_from_string_test_test_info() {
+    *INTL_TEST_INTL_MATHEMATICAL_VALUE_FROM_STRING_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_640c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrIntlTestIntlMathematicalValueFromStringTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IntlMathematicalValueFromString".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1830,35 +1736,26 @@ pub unsafe fn start_IntlTest_IntlMathematicalValueFromString_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 330,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 330,
             ),
-            unique_ptr_640c::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IntlTest_IntlMathematicalValueFromString_Test>>(
-                    TestFactoryImpl::<IntlTest_IntlMathematicalValueFromString_Test>::internal_new_994fa(),
-                );
+            UniquePtrIntlTestIntlMathematicalValueFromStringTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IntlTestIntlMathematicalValueFromStringTest>>(TestFactoryImplVtable::<IntlTestIntlMathematicalValueFromStringTest>::new_intl_test_intl_mathematical_value_from_string_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl IntlTest_IntlMathematicalValueFromString_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
+pub struct IntlTestIntlMathematicalValueFromStringTestTestBodyTestCase {
     pub is_nan: bool,
     pub is_minus_zero: bool,
     pub is_negative: bool,
@@ -1868,114 +1765,131 @@ pub struct IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
     pub string: *const i8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntlTest_IntlMathematicalValueFromBigInt_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+impl IntlTestIntlMathematicalValueFromStringTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const INTL_TEST_INTL_MATHEMATICAL_VALUE_FROM_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntlTest_IntlMathematicalValueFromBigInt_Test_vtable {
-    pub destroy: unsafe fn(*mut IntlTest_IntlMathematicalValueFromBigInt_Test),
-    pub delete: unsafe fn(*mut IntlTest_IntlMathematicalValueFromBigInt_Test),
-    pub SetUp: unsafe fn(*mut IntlTest_IntlMathematicalValueFromBigInt_Test),
-    pub TearDown: unsafe fn(*mut IntlTest_IntlMathematicalValueFromBigInt_Test),
-    pub TestBody: unsafe fn(*mut IntlTest_IntlMathematicalValueFromBigInt_Test),
-    pub Setup: unsafe fn(*mut IntlTest_IntlMathematicalValueFromBigInt_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct IntlTestIntlMathematicalValueFromStringTestVtable {
+    pub destroy: unsafe fn(*mut IntlTestIntlMathematicalValueFromStringTest),
+    pub delete: unsafe fn(*mut IntlTestIntlMathematicalValueFromStringTest),
+    pub set_up: unsafe fn(*mut IntlTestIntlMathematicalValueFromStringTest),
+    pub tear_down: unsafe fn(*mut IntlTestIntlMathematicalValueFromStringTest),
+    pub test_body: unsafe fn(*mut IntlTestIntlMathematicalValueFromStringTest),
+    pub setup: unsafe fn(*mut IntlTestIntlMathematicalValueFromStringTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static IntlTest_IntlMathematicalValueFromBigInt_Test_VTABLE: rt::Const<(
-    rt::VTable<IntlTest_IntlMathematicalValueFromBigInt_Test_vtable>,
+pub static INTL_TEST_INTL_MATHEMATICAL_VALUE_FROM_STRING_TEST_VTABLE: rt::Const<(
+    rt::VTable<IntlTestIntlMathematicalValueFromStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: IntlTest_IntlMathematicalValueFromBigInt_Test_vtable {
-        destroy: IntlTest_IntlMathematicalValueFromBigInt_Test::dtor,
+    slots: IntlTestIntlMathematicalValueFromStringTestVtable {
+        destroy: IntlTestIntlMathematicalValueFromStringTest::destroy,
         delete: |p0| unsafe {
-            IntlTest_IntlMathematicalValueFromBigInt_Test::dtor(p0);
+            IntlTestIntlMathematicalValueFromStringTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: IntlTest_IntlMathematicalValueFromBigInt_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: IntlTestIntlMathematicalValueFromStringTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl IntlTest_IntlMathematicalValueFromBigInt_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const IntlTest_IntlMathematicalValueFromBigInt_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IntlTestIntlMathematicalValueFromBigIntTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut cases: [IntlTest_IntlMathematicalValueFromBigInt_Test_TestBody_TestCase; 5] = [
-            IntlTest_IntlMathematicalValueFromBigInt_Test_TestBody_TestCase {
+impl IntlTestIntlMathematicalValueFromBigIntTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let mut cases: [IntlTestIntlMathematicalValueFromBigIntTestTestBodyTestCase; 5] = [
+            IntlTestIntlMathematicalValueFromBigIntTestTestBodyTestCase {
                 is_negative: false,
                 bigint_string: c"12".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromBigInt_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromBigIntTestTestBodyTestCase {
                 is_negative: false,
                 bigint_string: c"12345678901234567890123456789012345678901234567890".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromBigInt_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromBigIntTestTestBodyTestCase {
                 is_negative: true,
                 bigint_string: c"-12345678901234567890123456789012345678901234567890".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromBigInt_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromBigIntTestTestBodyTestCase {
                 is_negative: false,
                 bigint_string: c"0".as_ptr(),
             },
-            IntlTest_IntlMathematicalValueFromBigInt_Test_TestBody_TestCase {
+            IntlTestIntlMathematicalValueFromBigIntTestTestBodyTestCase {
                 is_negative: true,
                 bigint_string: c"-20".as_ptr(),
             },
         ];
         for cas in rt::each_in(&raw mut cases) {
             rt::printf(c"%s\n".as_ptr(), rt::va!((*cas).bigint_string));
-            let str_ = Handle::<Object>::new_T_172::<String_>(
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                        as *mut FactoryBase<Factory>,
-                    (*cas).bigint_string,
-                    allocation_type::kYoung,
-                ),
-            );
-            let x = Maybe::<IntlMathematicalValue>::v8_ToChecked_const_e66b7(&IntlMathematicalValue::From(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                Handle::<Object>::new_T_172::<BigInt>(
-                    BigInt::FromObject_Handle(TestWithIsolate::i_isolate(this as *const TestWithIsolate), str_)
-                        .ToHandleChecked(),
-                ),
+            let str_ = Handle::<Object>::from_handle::<String>(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                Isolate::factory(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::i_isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >,
+                )) as *mut FactoryBase<Factory>,
+                (*cas).bigint_string,
+                AllocationType::Young,
             ));
-            let _cmp = CmpEQImpl_bool_bool(IntlMathematicalValue::IsNaN(&raw const x), false);
-            rt::check!(_cmp, V8_Fatal, c"x.IsNaN() == false");
+            let x = Maybe::<IntlMathematicalValue>::to_checked_intl_mathematical_value(&IntlMathematicalValue::from(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Handle::<Object>::from_handle::<BigInt>(BigInt::from_object_handle(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), str_).to_handle_checked())));
+            check_eq_4!(IntlMathematicalValue::is_nan(&raw const x), false, c"x.IsNaN() == false");
         }
     }
 }
 
-pub static IntlTest_IntlMathematicalValueFromBigInt_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INTL_TEST_INTL_MATHEMATICAL_VALUE_FROM_BIGINT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IntlTest_IntlMathematicalValueFromBigInt_Test_test_info_() {
-    *IntlTest_IntlMathematicalValueFromBigInt_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_intl_test_intl_mathematical_value_from_bigint_test_test_info() {
+    *INTL_TEST_INTL_MATHEMATICAL_VALUE_FROM_BIGINT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_75ba);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrIntlTestIntlMathematicalValueFromBigIntTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IntlTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IntlMathematicalValueFromBigInt".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1986,35 +1900,81 @@ pub unsafe fn start_IntlTest_IntlMathematicalValueFromBigInt_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 427,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/intl-unittest.cc".as_ptr(),
                 427,
             ),
-            unique_ptr_75ba::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IntlTest_IntlMathematicalValueFromBigInt_Test>>(
-                    TestFactoryImpl::<IntlTest_IntlMathematicalValueFromBigInt_Test>::internal_new_8bbc0(),
-                );
+            UniquePtrIntlTestIntlMathematicalValueFromBigIntTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IntlTestIntlMathematicalValueFromBigIntTest>>(TestFactoryImplVtable::<IntlTestIntlMathematicalValueFromBigIntTest>::new_intl_test_intl_mathematical_value_from_bigint_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl IntlTest_IntlMathematicalValueFromBigInt_Test {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IntlTestIntlMathematicalValueFromBigIntTestTestBodyTestCase {
+    pub is_negative: bool,
+    pub bigint_string: *const i8,
+}
+
+impl IntlTestIntlMathematicalValueFromBigIntTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const INTL_TEST_INTL_MATHEMATICAL_VALUE_FROM_BIGINT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntlTest_IntlMathematicalValueFromBigInt_Test_TestBody_TestCase {
-    pub is_negative: bool,
-    pub bigint_string: *const i8,
+pub struct IntlTestIntlMathematicalValueFromBigIntTestVtable {
+    pub destroy: unsafe fn(*mut IntlTestIntlMathematicalValueFromBigIntTest),
+    pub delete: unsafe fn(*mut IntlTestIntlMathematicalValueFromBigIntTest),
+    pub set_up: unsafe fn(*mut IntlTestIntlMathematicalValueFromBigIntTest),
+    pub tear_down: unsafe fn(*mut IntlTestIntlMathematicalValueFromBigIntTest),
+    pub test_body: unsafe fn(*mut IntlTestIntlMathematicalValueFromBigIntTest),
+    pub setup: unsafe fn(*mut IntlTestIntlMathematicalValueFromBigIntTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
+
+pub static INTL_TEST_INTL_MATHEMATICAL_VALUE_FROM_BIGINT_TEST_VTABLE: rt::Const<(
+    rt::VTable<IntlTestIntlMathematicalValueFromBigIntTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: IntlTestIntlMathematicalValueFromBigIntTestVtable {
+        destroy: IntlTestIntlMathematicalValueFromBigIntTest::destroy,
+        delete: |p0| unsafe {
+            IntlTestIntlMathematicalValueFromBigIntTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: IntlTestIntlMathematicalValueFromBigIntTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

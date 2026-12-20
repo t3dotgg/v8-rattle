@@ -4,139 +4,16 @@
 //
 // From src/objects/field-type.cc, src/objects/field-type.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::v8_source_location::SourceLocation;
+use crate::lib::ostream::{basic_ostream, print_str};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, direct_handle_FieldType};
-use crate::src::objects::casting::{
-    Cast_FieldType_Object_Tagged, Cast_HeapObject_Object_Tagged, Cast_Map_FieldType_Tagged,
-    internal_Cast_T_SourceLocation_520_cef79,
-};
-use crate::src::objects::heap_object::{HeapObject, IsMap};
+use crate::src::handles::handles::{DirectHandle, direct_handle_tagged};
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::{HeapObject, is_map};
 use crate::src::objects::map::Map;
-use crate::src::objects::object_predicates::IsHeapObject;
+use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
-
-impl FieldType {
-    pub unsafe fn None_() -> internal_Tagged_c3d49<Self, Tagged_Object> {
-        internal_Tagged_c3d49::<Self, Tagged_Object>::internal_new_usize_4fbfc(Smi::FromInt(2).base.ptr())
-    }
-
-    pub unsafe fn Any() -> internal_Tagged_c3d49<Self, Tagged_Object> {
-        internal_Tagged_c3d49::<Self, Tagged_Object>::internal_new_usize_4fbfc(Smi::FromInt(1).base.ptr())
-    }
-
-    pub unsafe fn None__Isolate_ptr(isolate: *mut Isolate) -> DirectHandle<Self> {
-        direct_handle_FieldType(Self::None_(), isolate)
-    }
-
-    pub unsafe fn Any_Isolate_ptr(isolate: *mut Isolate) -> DirectHandle<Self> {
-        direct_handle_FieldType(Self::Any(), isolate)
-    }
-
-    pub unsafe fn Class(map: internal_Tagged_c3d49<Map>) -> internal_Tagged_c3d49<Self, Tagged_Object> {
-        Cast_FieldType_Object_Tagged(
-            Tagged_Object::new_TaggedImpl_1_usize(map.base.base),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    pub unsafe fn Class_DirectHandle_Map(map: DirectHandle<Map>, isolate: *mut Isolate) -> DirectHandle<Self> {
-        direct_handle_FieldType(Self::Class(map.internal_op_deref_const_6bcd5()), isolate)
-    }
-}
-
-pub unsafe fn IsClass(obj: internal_Tagged_c3d49<FieldType, Tagged_Object>) -> bool { IsMap(obj.base) }
-
-impl FieldType {
-    pub unsafe fn AsClass(type_: internal_Tagged_c3d49<Self, Tagged_Object>) -> internal_Tagged_c3d49<Map> {
-        Cast_Map_FieldType_Tagged(type_, SourceLocation::CurrentIfDebug())
-    }
-
-    pub unsafe fn AsClass_DirectHandle_FieldType(type_: DirectHandle<Self>) -> DirectHandle<Map> {
-        internal_Cast_T_SourceLocation_520_cef79::<Self, Map>(type_, SourceLocation::CurrentIfDebug())
-    }
-
-    pub unsafe fn NowStable(type_: internal_Tagged_c3d49<Self, Tagged_Object>) -> bool {
-        !IsClass(type_) || Map::is_stable(Self::AsClass(type_).op_arrow())
-    }
-
-    pub unsafe fn NowIs(
-        type_: internal_Tagged_c3d49<Self, Tagged_Object>,
-        other: internal_Tagged_c3d49<Self, Tagged_Object>,
-    ) -> bool {
-        if IsAny(other) {
-            return true;
-        }
-        if IsNone(type_) {
-            return true;
-        }
-        if IsNone(other) {
-            return false;
-        }
-        if IsAny(type_) {
-            return false;
-        }
-        type_.base.base.op_eq::<1>(other.base.base)
-    }
-
-    pub unsafe fn Equals(
-        type_: internal_Tagged_c3d49<Self, Tagged_Object>,
-        other: internal_Tagged_c3d49<Self, Tagged_Object>,
-    ) -> bool {
-        if IsAny(type_) && IsAny(other) {
-            return true;
-        }
-        if IsNone(type_) && IsNone(other) {
-            return true;
-        }
-        if IsClass(type_) && IsClass(other) {
-            return type_.base.base.op_eq::<1>(other.base.base);
-        }
-        false
-    }
-
-    pub unsafe fn NowIs_DirectHandle_FieldType(
-        type_: internal_Tagged_c3d49<Self, Tagged_Object>,
-        other: DirectHandle<Self>,
-    ) -> bool {
-        Self::NowIs(type_, other.internal_op_deref_const_1055b())
-    }
-
-    pub unsafe fn PrintTo(type_: internal_Tagged_c3d49<Self, Tagged_Object>, os: *mut ostream) {
-        if IsAny(type_) {
-            op_shl_char_traits_i8_i8_ptr(os, c"Any".as_ptr());
-        } else if IsNone(type_) {
-            op_shl_char_traits_i8_i8_ptr(os, c"None".as_ptr());
-        } else {
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_void_ptr(
-                    op_shl_char_traits_i8_i8_ptr(os, c"Class(".as_ptr()),
-                    Self::AsClass(type_).base.base.ptr() as *mut rt::c_void,
-                ),
-                c")".as_ptr(),
-            );
-        }
-    }
-
-    pub unsafe fn NowContains(type_: internal_Tagged_c3d49<Self, Tagged_Object>, value: Tagged_Object) -> bool {
-        if type_.base.base.op_eq::<1>(Self::Any().base.base) {
-            return true;
-        }
-        if type_.base.base.op_eq::<1>(Self::None_().base.base) {
-            return false;
-        }
-        if !IsHeapObject(value) {
-            return false;
-        }
-        HeapObject::map(Cast_HeapObject_Object_Tagged(value, SourceLocation::CurrentIfDebug()).op_arrow())
-            .base
-            .base
-            .op_eq::<1>(Cast_Map_FieldType_Tagged(type_, SourceLocation::CurrentIfDebug()).base.base)
-    }
-}
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -147,23 +24,129 @@ pub struct FieldType {
 impl FieldType {
     /// If the GC can clear field types we must ensure that every store updates
     /// field types.
-    pub const kFieldTypesCanBeClearedOnGC: bool = true;
+    pub const FIELD_TYPES_CAN_BE_CLEARED_ON_GC: bool = true;
 
     #[inline]
-    pub unsafe fn NowContains_DirectHandle_Object(
-        type_: internal_Tagged_c3d49<Self, Tagged_Object>,
-        value: DirectHandle<Object>,
-    ) -> bool {
-        Self::NowContains(type_, value.internal_op_deref_const_1a7e3())
+    pub unsafe fn now_contains(type_: Tagged<Self, TaggedObject>, value: DirectHandle<Object>) -> bool {
+        Self::now_contains_tagged(type_, value.deref_object())
     }
 }
 
 #[inline]
-pub unsafe fn IsNone(obj: internal_Tagged_c3d49<FieldType, Tagged_Object>) -> bool {
-    obj.base.base.op_eq::<1>(FieldType::None_().base.base)
-}
+pub unsafe fn is_none(obj: Tagged<FieldType, TaggedObject>) -> bool { obj.base.base.eq(FieldType::none().base.base) }
 
 #[inline]
-pub unsafe fn IsAny(obj: internal_Tagged_c3d49<FieldType, Tagged_Object>) -> bool {
-    obj.base.base.op_eq::<1>(FieldType::Any().base.base)
+pub unsafe fn is_any(obj: Tagged<FieldType, TaggedObject>) -> bool { obj.base.base.eq(FieldType::any().base.base) }
+
+impl FieldType {
+    pub unsafe fn none() -> Tagged<Self, TaggedObject> {
+        Tagged::<Self, TaggedObject>::with_ptr(Smi::from_int(2).base.ptr())
+    }
+
+    pub unsafe fn any() -> Tagged<Self, TaggedObject> {
+        Tagged::<Self, TaggedObject>::with_ptr(Smi::from_int(1).base.ptr())
+    }
+
+    pub unsafe fn none_with_isolate(isolate: *mut Isolate) -> DirectHandle<Self> {
+        direct_handle_tagged::<Tagged<Self, TaggedObject>, Self>(Self::none(), isolate)
+    }
+
+    pub unsafe fn any_with_isolate(isolate: *mut Isolate) -> DirectHandle<Self> {
+        direct_handle_tagged::<Tagged<Self, TaggedObject>, Self>(Self::any(), isolate)
+    }
+
+    pub unsafe fn class(map: Tagged<Map>) -> Tagged<Self, TaggedObject> {
+        cast::<TaggedObject, Tagged<Self, TaggedObject>, Self, Object>(TaggedObject::from_tagged_impl(map.base.base))
+    }
+
+    pub unsafe fn class_direct_handle(map: DirectHandle<Map>, isolate: *mut Isolate) -> DirectHandle<Self> {
+        direct_handle_tagged::<Tagged<Self, TaggedObject>, Self>(Self::class(map.deref()), isolate)
+    }
+}
+
+pub unsafe fn is_class(obj: Tagged<FieldType, TaggedObject>) -> bool { is_map(obj.base) }
+
+impl FieldType {
+    pub unsafe fn as_class(type_: Tagged<Self, TaggedObject>) -> Tagged<Map> {
+        cast::<Tagged<Self, TaggedObject>, Tagged<Map>, Map, Self>(type_)
+    }
+
+    pub unsafe fn as_class_direct_handle(type_: DirectHandle<Self>) -> DirectHandle<Map> {
+        cast::<DirectHandle<Self>, DirectHandle<Map>, Map, Self>(type_)
+    }
+
+    pub unsafe fn now_stable(type_: Tagged<Self, TaggedObject>) -> bool {
+        !is_class(type_) || Map::is_stable(Self::as_class(type_).arrow())
+    }
+
+    pub unsafe fn now_is(type_: Tagged<Self, TaggedObject>, other: Tagged<Self, TaggedObject>) -> bool {
+        if is_any(other) {
+            return true;
+        }
+        if is_none(type_) {
+            return true;
+        }
+        if is_none(other) {
+            return false;
+        }
+        if is_any(type_) {
+            return false;
+        }
+        type_.base.base.eq(other.base.base)
+    }
+
+    pub unsafe fn equals(type_: Tagged<Self, TaggedObject>, other: Tagged<Self, TaggedObject>) -> bool {
+        if is_any(type_) && is_any(other) {
+            return true;
+        }
+        if is_none(type_) && is_none(other) {
+            return true;
+        }
+        if is_class(type_) && is_class(other) {
+            return type_.base.base.eq(other.base.base);
+        }
+        false
+    }
+
+    pub unsafe fn now_is_direct_handle(type_: Tagged<Self, TaggedObject>, other: DirectHandle<Self>) -> bool {
+        Self::now_is(type_, other.deref_field_type())
+    }
+
+    pub unsafe fn print_to(type_: Tagged<Self, TaggedObject>, os: *mut basic_ostream) {
+        if is_any(type_) {
+            print_str(os, c"Any".as_ptr());
+        } else if is_none(type_) {
+            print_str(os, c"None".as_ptr());
+        } else {
+            print_str(
+                basic_ostream::shl_void(
+                    print_str(os, c"Class(".as_ptr()),
+                    Self::as_class(type_).base.base.ptr() as *mut rt::c_void,
+                ),
+                c")".as_ptr(),
+            );
+        }
+    }
+
+    pub unsafe fn now_contains_tagged(type_: Tagged<Self, TaggedObject>, value: TaggedObject) -> bool {
+        if type_.base.base.eq(Self::any().base.base) {
+            return true;
+        }
+        if type_.base.base.eq(Self::none().base.base) {
+            return false;
+        }
+        if !is_heap_object(value) {
+            return false;
+        }
+        HeapObject::map(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(value).arrow()).base.base.eq(cast::<
+            Tagged<Self, TaggedObject>,
+            Tagged<Map>,
+            Map,
+            Self,
+        >(
+            type_
+        )
+        .base
+        .base)
+    }
 }

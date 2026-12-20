@@ -31,9 +31,9 @@
 // From third_party/icu/source/common/unicode/locid.h
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
-use crate::opaque::Locale_Heap_Alloc;
+use crate::opaque::HeapAlloc;
 #[cfg(feature = "v8")]
-use crate::imports::{Locale_Iterator__VTABLE, icu_78_dtor_64fab, op_eq};
+use crate::imports::{destroy_10, eq, iterator_vtable};
 
 /// *
 /// A <code>Locale</code> object represents a specific geographical, political,
@@ -177,71 +177,49 @@ pub struct Locale {
     /// *
     /// This is kind of std::variant but customized to not waste any space on the
     /// discriminator or on any padding, and to copy any heap allocated object.
-    pub payload: Locale_Payload,
+    pub payload: LocalePayload,
 }
-const _: () = assert!(size_of::<Locale_Nest>() == Locale_Nest::SIZE);
-const _: () = assert!(size_of::<Locale_Heap>() <= size_of::<Locale_Nest>());
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Locale_vtable {
-    pub destroy: unsafe extern "C" fn(*mut Locale),
-    pub delete: unsafe extern "C" fn(*mut Locale),
-    pub getDynamicClassID: unsafe extern "C" fn(*const Locale) -> *mut rt::c_void,
-}
-
-#[cfg(feature = "v8")]
-impl rt::Destroy for Locale {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Locale) { icu_78_dtor_64fab(this) }
-}
+const _: () = assert!(size_of::<LocaleNest>() == LocaleNest::SIZE);
+const _: () = assert!(size_of::<LocaleHeap>() <= size_of::<LocaleNest>());
 
 /// *
 /// A Locale iterator interface similar to a Java Iterator<Locale>.
 /// @stable ICU 65
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Locale_Iterator_ {
+pub struct LocaleIterator {
     pub vptr: *const rt::Table,
-}
-
-impl Locale_Iterator_ {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: (Locale_Iterator__VTABLE.p() as *const usize).add(2) as *const rt::Table }
-    }
 }
 
 /// Internal constructor to allow construction of a locale object with
 ///  NO side effects.   (Default constructor tries to get
 ///  the default locale.)
-pub type Locale_ELocaleType = u8;
+pub type ELocaleType = u8;
 impl Locale {
-    pub const eBOGUS: Locale_ELocaleType = 0;
-    pub const eNEST: Locale_ELocaleType = 1;
-    pub const eHEAP: Locale_ELocaleType = 2;
+    pub const E_BOGUS: ELocaleType = 0;
+    pub const E_NEST: ELocaleType = 1;
+    pub const E_HEAP: ELocaleType = 2;
 }
 
 /// *
 /// Locale data that can be nested directly within the union Payload object.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Locale_Nest {
-    pub type_: Locale_ELocaleType,
+pub struct LocaleNest {
+    pub type_: ELocaleType,
     pub language: [i8; 4],
     pub script: [i8; 5],
     pub region: [i8; 4],
-    pub variantBegin: u8,
-    pub baseName: [i8; Locale_Nest::SIZE
-        - size_of::<Locale_ELocaleType>()
+    pub variant_begin: u8,
+    pub base_name: [i8; LocaleNest::SIZE
+        - size_of::<ELocaleType>()
         - size_of::<[i8; 4]>()
         - size_of::<[i8; 5]>()
         - size_of::<[i8; 4]>()
         - size_of::<u8>()],
 }
 
-impl Locale_Nest {
+impl LocaleNest {
     pub const SIZE: usize = 32;
 }
 
@@ -249,12 +227,12 @@ impl Locale_Nest {
 /// Locale data that needs to be heap allocated in the union Payload object.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Locale_Heap {
-    pub type_: Locale_ELocaleType,
+pub struct LocaleHeap {
+    pub type_: ELocaleType,
     pub language: [i8; 12],
     pub script: [i8; 6],
     pub region: [i8; 4],
-    pub ptr: *mut Locale_Heap_Alloc,
+    pub ptr: *mut HeapAlloc,
 }
 
 /// *
@@ -262,28 +240,48 @@ pub struct Locale_Heap {
 /// discriminator or on any padding, and to copy any heap allocated object.
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
-pub struct Locale_Payload {
-    pub nest: Locale_Nest,
+pub struct LocalePayload {
+    pub nest: LocaleNest,
 }
 
-impl Locale_Payload {
+impl LocalePayload {
     #[inline(always)]
-    pub unsafe fn heap(&self) -> *mut Locale_Heap { &raw const self.nest as *mut Locale_Heap }
+    pub unsafe fn heap(&self) -> *mut LocaleHeap { &raw const self.nest as *mut LocaleHeap }
 
     #[inline(always)]
-    pub unsafe fn type_(&self) -> *mut Locale_ELocaleType { &raw const self.nest as *mut Locale_ELocaleType }
+    pub unsafe fn type_(&self) -> *mut ELocaleType { &raw const self.nest as *mut ELocaleType }
 }
 
-impl Locale_Payload {
+impl LocalePayload {
     #[inline]
-    pub unsafe fn isBogus(this: *const Self) -> bool { *(*this).type_() == Locale::eBOGUS }
+    pub unsafe fn is_bogus(this: *const Self) -> bool { *(*this).type_() == Locale::E_BOGUS }
+}
+
+impl LocaleIterator {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn new() -> Self { Self { vptr: (iterator_vtable.p() as *const usize).add(2) as *const rt::Table } }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LocaleVtable {
+    pub destroy: unsafe extern "C" fn(*mut Locale),
+    pub delete: unsafe extern "C" fn(*mut Locale),
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const Locale) -> *mut rt::c_void,
+}
+
+#[cfg(feature = "v8")]
+impl rt::Destroy for Locale {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Locale) { destroy_10(this) }
 }
 
 impl Locale {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn op_ne(this: *const Self, other: *const Self) -> bool { !op_eq(this, other) }
+    pub unsafe fn ne(this: *const Self, other: *const Self) -> bool { !eq(this, other) }
 
     #[inline]
-    pub unsafe fn isBogus(this: *const Self) -> i8 { Locale_Payload::isBogus(&raw const (*this).payload) as i8 }
+    pub unsafe fn is_bogus(this: *const Self) -> i8 { LocalePayload::is_bogus(&raw const (*this).payload) as i8 }
 }

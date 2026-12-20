@@ -14,65 +14,101 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/statistics.h
 
-use crate::lib::__vector::vector::vector_f64;
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::lib::string::basic_string;
+use crate::lib::vector::VectorF64Allocator;
 
-pub type BigO = u32;
-pub const oNone: BigO = 0;
-pub const o1: BigO = 1;
-pub const oN: BigO = 2;
-pub const oNSquared: BigO = 3;
-pub const oNCubed: BigO = 4;
-pub const oLogN: BigO = 5;
-pub const oNLogN: BigO = 6;
-pub const oAuto: BigO = 7;
-pub const oLambda: BigO = 8;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BigO {
+    oNone,
+    o1,
+    oN,
+    oNSquared,
+    oNCubed,
+    oLogN,
+    oNLogN,
+    oAuto,
+    oLambda,
+}
 
-pub type StatisticUnit = u32;
-pub const kTime: StatisticUnit = 0;
-pub const kPercentage: StatisticUnit = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StatisticUnit {
+    Time,
+    Percentage,
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Statistics {
-    pub name_: basic_string<i8>,
-    pub compute_: Option<unsafe fn(*const vector_f64) -> f64>,
-    pub unit_: StatisticUnit,
+    pub name: basic_string<i8>,
+    pub compute: Option<unsafe fn(*const VectorF64Allocator) -> f64>,
+    pub unit: StatisticUnit,
 }
 
 impl Statistics {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, &raw mut (*p1).name_);
-        (*this).compute_ = (*p1).compute_;
-        (*this).unit_ = (*p1).unit_;
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        <basic_string<i8>>::construct_move(&raw mut (*this).name, &raw mut (*p1).name);
+        (*this).compute = (*p1).compute;
+        (*this).unit = (*p1).unit;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_); }
+    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).name); }
+}
 
+impl ConstructCopy<*mut Statistics, 0, (), (), (), (), (), (), (), (), (), (), 0> for Statistics {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { Statistics::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for Statistics {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Statistics::destroy(this) }
+}
+
+impl Statistics {
     #[inline]
-    pub unsafe fn ctor_string_ref(
+    pub unsafe fn construct(
         this: *mut Self,
         name: *const basic_string<i8>,
-        compute: Option<unsafe fn(*const vector_f64) -> f64>,
+        compute: Option<unsafe fn(*const VectorF64Allocator) -> f64>,
         unit: StatisticUnit,
     ) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
-        (*this).compute_ = compute;
-        (*this).unit_ = unit;
+        <basic_string<i8>>::construct_copy(&raw mut (*this).name, name);
+        (*this).compute = compute;
+        (*this).unit = unit;
     }
 }
 
-pub type AggregationReportMode = u32;
-pub const ARM_Unspecified: AggregationReportMode = 0;
-pub const ARM_Default: AggregationReportMode = 1 << 0;
-pub const ARM_FileReportAggregatesOnly: AggregationReportMode = 1 << 1;
-pub const ARM_DisplayReportAggregatesOnly: AggregationReportMode = 1 << 2;
-pub const ARM_ReportAggregatesOnly: AggregationReportMode =
-    ARM_FileReportAggregatesOnly | ARM_DisplayReportAggregatesOnly;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AggregationReportMode {
+    ARM_Unspecified = 0,
+    ARM_Default = 1 << 0,
+    ARM_FileReportAggregatesOnly = 1 << 1,
+    ARM_DisplayReportAggregatesOnly = 1 << 2,
+    ARM_ReportAggregatesOnly = 6,
+}
 
-pub type Skipped = u32;
-pub const NotSkipped: Skipped = 0;
-pub const SkippedWithMessage: Skipped = 1;
-pub const SkippedWithError: Skipped = 2;
+impl AggregationReportMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn aggregation_report_mode(number: u32) -> Self {
+        if !matches!(number, 0..=2 | 4 | 6) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Skipped {
+    NotSkipped = 0,
+    SkippedWithMessage,
+    SkippedWithError,
+}

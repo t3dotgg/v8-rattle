@@ -24,10 +24,10 @@ impl Sign {
 }
 
 #[inline]
-pub unsafe fn op_eq(a: Sign, b: Sign) -> bool { a.is_negative == b.is_negative }
+pub unsafe fn eq(a: Sign, b: Sign) -> bool { a.is_negative == b.is_negative }
 
 #[inline]
-pub unsafe fn op_ne(a: Sign, b: Sign) -> bool { !op_eq(a, b) }
+pub unsafe fn ne(a: Sign, b: Sign) -> bool { !eq(a, b) }
 
 impl Sign {
     #[inline]

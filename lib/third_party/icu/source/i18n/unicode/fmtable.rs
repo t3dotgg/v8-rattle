@@ -17,7 +17,7 @@
 //
 // From third_party/icu/source/i18n/unicode/fmtable.h
 
-use crate::imports::icu_78_dtor_ea704;
+use crate::imports::destroy_19;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::{DecimalQuantity, FixedString};
@@ -45,17 +45,12 @@ use crate::opaque::{DecimalQuantity, FixedString};
 #[derive(Clone, Copy)]
 pub struct Formattable {
     pub base: UObject,
-    pub fValue: Formattable_Union,
-    pub fDecimalStr: *mut FixedString,
-    pub fDecimalQuantity: *mut DecimalQuantity,
-    pub fType: Formattable_Type,
+    pub f_value: FormattableUnion,
+    pub f_decimal_str: *mut FixedString,
+    pub f_decimal_quantity: *mut DecimalQuantity,
+    pub f_type: FormattableType,
     /// Bogus string when it's needed.
-    pub fBogus: UnicodeString,
-}
-
-impl rt::Destroy for Formattable {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Formattable) { icu_78_dtor_ea704(this) }
+    pub f_bogus: UnicodeString,
 }
 
 /// *
@@ -63,73 +58,78 @@ impl rt::Destroy for Formattable {
 /// Formattable object.  Formattable is a union of several
 /// different types, and at any time contains exactly one type.
 /// @stable ICU 2.4
-pub type Formattable_Type = u32;
+pub type FormattableType = u32;
 impl Formattable {
     /// *
     /// Selector indicating a UDate value.  Use getDate to retrieve
     /// the value.
     /// @stable ICU 2.4
-    pub const kDate: Formattable_Type = 0;
+    pub const DATE: FormattableType = 0;
     /// *
     /// Selector indicating a double value.  Use getDouble to
     /// retrieve the value.
     /// @stable ICU 2.4
-    pub const kDouble: Formattable_Type = 1;
+    pub const DOUBLE: FormattableType = 1;
     /// *
     /// Selector indicating a 32-bit integer value.  Use getLong to
     /// retrieve the value.
     /// @stable ICU 2.4
-    pub const kLong: Formattable_Type = 2;
+    pub const LONG: FormattableType = 2;
     /// *
     /// Selector indicating a UnicodeString value.  Use getString
     /// to retrieve the value.
     /// @stable ICU 2.4
-    pub const kString: Formattable_Type = 3;
+    pub const STRING: FormattableType = 3;
     /// *
     /// Selector indicating an array of Formattables.  Use getArray
     /// to retrieve the value.
     /// @stable ICU 2.4
-    pub const kArray: Formattable_Type = 4;
+    pub const ARRAY: FormattableType = 4;
     /// *
     /// Selector indicating a 64-bit integer value.  Use getInt64
     /// to retrieve the value.
     /// @stable ICU 2.8
-    pub const kInt64: Formattable_Type = 5;
+    pub const INT64: FormattableType = 5;
     /// *
     /// Selector indicating a UObject value.  Use getObject to
     /// retrieve the value.
     /// @stable ICU 3.0
-    pub const kObject: Formattable_Type = 6;
+    pub const OBJECT: FormattableType = 6;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Formattable_Union {
-    pub fArrayAndCount: Formattable_Union_Struct,
+pub struct FormattableUnion {
+    pub f_array_and_count: FormattableUnionStruct,
 }
 
-impl Formattable_Union {
+impl FormattableUnion {
     #[inline(always)]
-    pub unsafe fn fObject(&self) -> *mut *mut UObject { &raw const self.fArrayAndCount as *mut *mut UObject }
+    pub unsafe fn f_object(&self) -> *mut *mut UObject { &raw const self.f_array_and_count as *mut *mut UObject }
 
     #[inline(always)]
-    pub unsafe fn fString(&self) -> *mut *mut UnicodeString {
-        &raw const self.fArrayAndCount as *mut *mut UnicodeString
+    pub unsafe fn f_string(&self) -> *mut *mut UnicodeString {
+        &raw const self.f_array_and_count as *mut *mut UnicodeString
     }
 
     #[inline(always)]
-    pub unsafe fn fDouble(&self) -> *mut f64 { &raw const self.fArrayAndCount as *mut f64 }
+    pub unsafe fn f_double(&self) -> *mut f64 { &raw const self.f_array_and_count as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn fInt64(&self) -> *mut isize { &raw const self.fArrayAndCount as *mut isize }
+    pub unsafe fn f_int64(&self) -> *mut isize { &raw const self.f_array_and_count as *mut isize }
 
     #[inline(always)]
-    pub unsafe fn fDate(&self) -> *mut f64 { &raw const self.fArrayAndCount as *mut f64 }
+    pub unsafe fn f_date(&self) -> *mut f64 { &raw const self.f_array_and_count as *mut f64 }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Formattable_Union_Struct {
-    pub fArray: *mut Formattable,
-    pub fCount: i32,
+pub struct FormattableUnionStruct {
+    pub f_array: *mut Formattable,
+    pub f_count: i32,
+}
+
+impl rt::Destroy for Formattable {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Formattable) { destroy_19(this) }
 }

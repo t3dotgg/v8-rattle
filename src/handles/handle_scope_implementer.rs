@@ -4,312 +4,23 @@
 //
 // From src/handles/handle-scope-implementer-inl.h, src/handles/handle-scope-implementer.cc, src/handles/handle-scope-implementer.h
 
-use crate::include::v8_internal::{HandleScopeData, KB, kNullAddress};
-use crate::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
-use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
-use crate::lib::__vector::vector::vector_usize_ptr;
-use crate::src::common::globals::kSystemPointerSize;
+use crate::include::v8_internal::{HandleScopeData, KB, NULL_ADDRESS};
+use crate::lib::memory::UniquePtrPersistentHandles;
+use crate::lib::utility::swap_ref;
+use crate::lib::vector::VectorUsizePtrAllocator;
+use crate::src::common::globals::{HeapObjectReferenceType, SYSTEM_POINTER_SIZE};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::handles::handles::{DirectHandle, direct_handle_tagged};
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::slots::FullObjectSlot;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
-use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
+use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
+use crate::src::utils::allocation::{delete_array, new_array};
 use crate::src::utils::detachable_vector::{DetachableVector, DetachableVectorBase};
-use crate::src::utils::memcopy::MemCopy;
+use crate::src::utils::memcopy::mem_copy;
 use rt::offset_of;
-
-impl HandleScopeImplementer {
-    #[inline]
-    pub unsafe fn SaveContext(this: *mut Self, context: internal_Tagged_c3d49<Context>) {
-        DetachableVector::<internal_Tagged_c3d49<Context>>::internal_push_back_T_a034f(
-            &raw mut (*this).saved_contexts_,
-            &raw const context,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn RestoreContext(this: *mut Self) -> internal_Tagged_c3d49<Context> {
-        let last_context =
-            *DetachableVector::<internal_Tagged_c3d49<Context>>::back(&raw const (*this).saved_contexts_);
-        DetachableVectorBase::pop_back(&raw mut (*this).saved_contexts_.base);
-        last_context
-    }
-
-    #[inline]
-    pub unsafe fn LeaveContext(this: *mut Self) {
-        DetachableVectorBase::pop_back(&raw mut (*this).entered_contexts_.base);
-        Isolate::set_last_entered_context(
-            Isolate::FromHandleScopeImplementer(this),
-            if DetachableVectorBase::empty(&raw const (*this).entered_contexts_.base) {
-                <internal_Tagged_c3d49<NativeContext>>::new()
-            } else {
-                *DetachableVector::<internal_Tagged_c3d49<NativeContext>>::back(&raw const (*this).entered_contexts_)
-            },
-        );
-    }
-}
-
-impl HandleScopeImplementer_EnteredContextRewindScope {
-    #[inline]
-    pub unsafe fn new(hsi: *mut HandleScopeImplementer) -> Self {
-        Self { hsi_: hsi, saved_entered_context_count_: HandleScopeImplementer::EnteredContextCount(hsi) }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        while (*this).saved_entered_context_count_ < HandleScopeImplementer::EnteredContextCount((*this).hsi_) {
-            HandleScopeImplementer::LeaveContext((*this).hsi_);
-        }
-    }
-}
-
-impl HandleScopeImplementer {
-    #[inline]
-    pub unsafe fn LastEnteredContextWas(this: *mut Self, context: internal_Tagged_c3d49<NativeContext>) -> bool {
-        !DetachableVectorBase::empty(&raw const (*this).entered_contexts_.base)
-            && (*DetachableVector::<internal_Tagged_c3d49<NativeContext>>::back(&raw const (*this).entered_contexts_))
-                .base
-                .base
-                .op_eq::<1>(context.base.base)
-    }
-
-    /// If there's a spare block, use it for growing the current scope.
-    #[inline]
-    pub unsafe fn GetSpareOrNewBlock(this: *mut Self) -> *mut usize {
-        let block: *mut usize =
-            if !(*this).spare_.is_null() { (*this).spare_ } else { NewArray::<usize>(kHandleBlockSize as usize) };
-        (*this).spare_ = std::ptr::null_mut::<usize>();
-        block
-    }
-
-    #[inline]
-    pub unsafe fn DeleteExtensions(this: *mut Self, prev_limit: *mut usize) {
-        while !DetachableVectorBase::empty(&raw const (*this).blocks_.base) {
-            let block_start = *DetachableVector::<*mut usize>::back(&raw const (*this).blocks_);
-            let block_limit = block_start.offset(kHandleBlockSize as isize);
-            // SealHandleScope may make the prev_limit to point inside the block.
-            // Cast possibly-unrelated pointers to plain Address before comparing them
-            // to avoid undefined behavior.
-            if (block_start as usize) < prev_limit as usize && prev_limit as usize <= block_limit as usize {
-                break;
-            }
-            DetachableVectorBase::pop_back(&raw mut (*this).blocks_.base);
-            if !(*this).spare_.is_null() {
-                internal_DeleteArray_T_63_f1433::<usize>((*this).spare_);
-            }
-            (*this).spare_ = block_start;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn EnterContext(this: *mut Self, context: internal_Tagged_c3d49<NativeContext>) {
-        DetachableVector::<internal_Tagged_c3d49<NativeContext>>::internal_push_back_T_a034f(
-            &raw mut (*this).entered_contexts_,
-            &raw const context,
-        );
-        Isolate::set_last_entered_context(Isolate::FromHandleScopeImplementer(this), context);
-    }
-
-    /// Returns the last entered context or an empty handle if no
-    /// contexts have been entered.
-    #[inline]
-    pub unsafe fn LastEnteredContext(this: *mut Self) -> DirectHandle<NativeContext> {
-        if DetachableVectorBase::empty(&raw const (*this).entered_contexts_.base) {
-            return DirectHandle::<NativeContext>::new();
-        }
-        internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NativeContext>(
-            *DetachableVector::<internal_Tagged_c3d49<NativeContext>>::back(&raw const (*this).entered_contexts_),
-            Isolate::FromHandleScopeImplementer(this),
-        )
-    }
-
-    pub unsafe fn ResetAfterArchive(this: *mut Self) {
-        DetachableVectorBase::detach(&raw mut (*this).blocks_.base);
-        DetachableVectorBase::detach(&raw mut (*this).entered_contexts_.base);
-        DetachableVectorBase::detach(&raw mut (*this).saved_contexts_.base);
-        (*this).spare_ = std::ptr::null_mut::<usize>();
-        (*this).last_handle_before_persistent_block_ = *HandleScopeImplementer_kInvalidLastHandle.p();
-        Isolate::set_last_entered_context(
-            Isolate::FromHandleScopeImplementer(this),
-            <internal_Tagged_c3d49<NativeContext>>::new(),
-        );
-    }
-
-    pub unsafe fn Free(this: *mut Self) {
-        DetachableVector::<*mut usize>::free(&raw mut (*this).blocks_);
-        DetachableVector::<internal_Tagged_c3d49<NativeContext>>::free(&raw mut (*this).entered_contexts_);
-        DetachableVector::<internal_Tagged_c3d49<Context>>::free(&raw mut (*this).saved_contexts_);
-        if !(*this).spare_.is_null() {
-            internal_DeleteArray_T_63_f1433::<usize>((*this).spare_);
-            (*this).spare_ = std::ptr::null_mut::<usize>();
-        }
-    }
-
-    pub unsafe fn BeginPersistentScope(this: *mut Self) {
-        (*this).last_handle_before_persistent_block_ =
-            (*Isolate::handle_scope_data(Isolate::FromHandleScopeImplementer(this))).next;
-    }
-
-    pub unsafe fn FreeThreadResources(this: *mut Self) { Self::Free(this); }
-
-    pub unsafe fn ArchiveThread(this: *mut Self, storage: *mut i8) -> *mut i8 {
-        let current = Isolate::handle_scope_data(Isolate::FromHandleScopeImplementer(this));
-        (*this).handle_scope_data_ = *current;
-        MemCopy(storage as *mut rt::c_void, this as *const rt::c_void, size_of::<Self>());
-        Self::ResetAfterArchive(this);
-        HandleScopeData::Initialize(current);
-        storage.offset(Self::ArchiveSpacePerThread() as isize)
-    }
-
-    /// Threading support for handle data.
-    pub unsafe fn ArchiveSpacePerThread() -> i32 { size_of::<Self>() as i32 }
-
-    pub unsafe fn RestoreThread(this: *mut Self, storage: *mut i8) -> *mut i8 {
-        MemCopy(this as *mut rt::c_void, storage as *const rt::c_void, size_of::<Self>());
-        *Isolate::handle_scope_data(Isolate::FromHandleScopeImplementer(this)) = (*this).handle_scope_data_;
-        Isolate::set_last_entered_context(
-            Isolate::FromHandleScopeImplementer(this),
-            if DetachableVectorBase::empty(&raw const (*this).entered_contexts_.base) {
-                <internal_Tagged_c3d49<NativeContext>>::new()
-            } else {
-                *DetachableVector::<internal_Tagged_c3d49<NativeContext>>::back(&raw const (*this).entered_contexts_)
-            },
-        );
-        storage.offset(Self::ArchiveSpacePerThread() as isize)
-    }
-
-    pub unsafe fn IterateThis(this: *mut Self, v: *mut RootVisitor) {
-        // Iterate over all handles in the blocks except for the last.
-        let mut i =
-            (DetachableVectorBase::size(Self::blocks(this) as *const DetachableVectorBase) as i32).wrapping_sub(2);
-        while i >= 0 {
-            let block = *DetachableVector::<*mut usize>::at(Self::blocks(this), i as usize);
-            // Cast possibly-unrelated pointers to plain Address before comparing them
-            // to avoid undefined behavior.
-            if Self::HasPersistentScope(this)
-                && (*this).last_handle_before_persistent_block_ as usize
-                    <= block.offset(kHandleBlockSize as isize) as usize
-                && (*this).last_handle_before_persistent_block_ as usize >= block as usize
-            {
-                ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
-                    v,
-                    root::kHandleScope,
-                    std::ptr::null::<i8>(),
-                    rt::same_bytes(FullObjectSlot::new_usize_ptr(block)),
-                    rt::same_bytes(FullObjectSlot::new_usize_ptr((*this).last_handle_before_persistent_block_)),
-                );
-            } else {
-                ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
-                    v,
-                    root::kHandleScope,
-                    std::ptr::null::<i8>(),
-                    rt::same_bytes(FullObjectSlot::new_usize_ptr(block)),
-                    rt::same_bytes(FullObjectSlot::new_usize_ptr(block.offset(kHandleBlockSize as isize))),
-                );
-            }
-            i -= 1;
-        }
-        // Iterate over live handles in the last block (if any).
-        if !DetachableVectorBase::empty(Self::blocks(this) as *const DetachableVectorBase) {
-            ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
-                v,
-                root::kHandleScope,
-                std::ptr::null::<i8>(),
-                rt::same_bytes(FullObjectSlot::new_usize_ptr(*DetachableVector::<*mut usize>::back(Self::blocks(
-                    this,
-                )))),
-                rt::same_bytes(FullObjectSlot::new_usize_ptr((*this).handle_scope_data_.next)),
-            );
-        }
-        DetachableVector::<internal_Tagged_c3d49<Context>>::internal_shrink_to_fit_d46e5(
-            &raw mut (*this).saved_contexts_,
-        );
-        if !DetachableVectorBase::empty(&raw const (*this).saved_contexts_.base) {
-            let start = FullObjectSlot::new_TaggedImpl_1_usize_ptr(
-                DetachableVector::<internal_Tagged_c3d49<Context>>::front(&raw const (*this).saved_contexts_)
-                    as *mut TaggedImpl<1, usize>,
-            );
-            ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
-                v,
-                root::kHandleScope,
-                std::ptr::null::<i8>(),
-                rt::same_bytes(start),
-                rt::same_bytes(start.base.internal_op_add_u32_const_8235e(DetachableVectorBase::size(
-                    &raw const (*this).saved_contexts_.base,
-                ) as u32)),
-            );
-        }
-        DetachableVector::<internal_Tagged_c3d49<NativeContext>>::internal_shrink_to_fit_d46e5(
-            &raw mut (*this).entered_contexts_,
-        );
-        if !DetachableVectorBase::empty(&raw const (*this).entered_contexts_.base) {
-            let start = FullObjectSlot::new_TaggedImpl_1_usize_ptr(DetachableVector::<
-                internal_Tagged_c3d49<NativeContext>,
-            >::front(
-                &raw const (*this).entered_contexts_
-            ) as *mut TaggedImpl<1, usize>);
-            ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
-                v,
-                root::kHandleScope,
-                std::ptr::null::<i8>(),
-                rt::same_bytes(start),
-                rt::same_bytes(start.base.internal_op_add_u32_const_8235e(DetachableVectorBase::size(
-                    &raw const (*this).entered_contexts_.base,
-                ) as u32)),
-            );
-        }
-    }
-
-    pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor) {
-        let current = Isolate::handle_scope_data(Isolate::FromHandleScopeImplementer(this));
-        (*this).handle_scope_data_ = *current;
-        Self::IterateThis(this, v);
-    }
-
-    pub unsafe fn Iterate_i8_ptr(v: *mut RootVisitor, storage: *mut i8) -> *mut i8 {
-        let scope_implementer = storage as *mut Self;
-        Self::IterateThis(scope_implementer, v);
-        storage.offset(Self::ArchiveSpacePerThread() as isize)
-    }
-
-    pub unsafe fn DetachPersistent(this: *mut Self, first_block: *mut usize) -> unique_ptr_PersistentHandles {
-        let p_1 = rt::operator_new(size_of::<PersistentHandles>()) as *mut PersistentHandles;
-        PersistentHandles::ctor(p_1, Isolate::FromHandleScopeImplementer(this));
-        let mut ph = unique_ptr_PersistentHandles::new_165(p_1);
-        let _ph = rt::guard(&raw mut ph);
-        let mut block_start = std::ptr::null_mut::<usize>();
-        loop {
-            block_start = *DetachableVector::<*mut usize>::back(&raw const (*this).blocks_);
-            vector_usize_ptr::__Cr_push_back_T_7444b(
-                &raw mut (*ph.op_arrow()).blocks_,
-                *DetachableVector::<*mut usize>::back(&raw const (*this).blocks_),
-            );
-            DetachableVectorBase::pop_back(&raw mut (*this).blocks_.base);
-            if block_start == first_block {
-                break;
-            }
-        }
-        // ph->blocks_ now contains the blocks installed on the HandleScope stack
-        // since BeginPersistentScope was called, but in reverse order.
-
-        // Switch first and last blocks, such that the last block is the one
-        // that is potentially half full.
-        __Cr_swap_T_T_41_4e003::<*mut usize>(
-            vector_usize_ptr::front(&raw mut (*ph.op_arrow()).blocks_),
-            vector_usize_ptr::back(&raw mut (*ph.op_arrow()).blocks_),
-        );
-        (*ph.op_arrow()).block_next_ = (*Isolate::handle_scope_data(Isolate::FromHandleScopeImplementer(this))).next;
-        block_start = *vector_usize_ptr::back(&raw mut (*ph.op_arrow()).blocks_);
-        (*ph.op_arrow()).block_limit_ = block_start.offset(kHandleBlockSize as isize);
-        (*this).last_handle_before_persistent_block_ = *HandleScopeImplementer_kInvalidLastHandle.p();
-        core::mem::forget(_ph);
-        ph
-    }
-}
 
 /// This class is here in order to be able to declare it a friend of
 /// HandleScope.  Moving these methods to be members of HandleScope would be
@@ -323,82 +34,349 @@ impl HandleScopeImplementer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleScopeImplementer {
-    pub blocks_: DetachableVector<*mut usize>,
+    pub blocks: DetachableVector<*mut usize>,
     /// Used as a stack to keep track of entered contexts.
-    pub entered_contexts_: DetachableVector<internal_Tagged_c3d49<NativeContext>>,
+    pub entered_contexts: DetachableVector<Tagged<NativeContext>>,
     /// Used as a stack to keep track of saved contexts.
-    pub saved_contexts_: DetachableVector<internal_Tagged_c3d49<Context>>,
-    pub spare_: *mut usize,
-    pub last_handle_before_persistent_block_: *mut usize,
+    pub saved_contexts: DetachableVector<Tagged<Context>>,
+    pub spare: *mut usize,
+    pub last_handle_before_persistent_block: *mut usize,
     /// This is only used for threading support.
-    pub handle_scope_data_: HandleScopeData,
-}
-
-impl HandleScopeImplementer {
-    pub const kSizeInBytes: i32 = (11 * kSystemPointerSize).wrapping_add(HandleScopeData::kSizeInBytes as i32);
+    pub handle_scope_data: HandleScopeData,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HandleScopeImplementer_EnteredContextRewindScope {
-    pub hsi_: *mut HandleScopeImplementer,
-    pub saved_entered_context_count_: usize,
+pub struct EnteredContextRewindScope {
+    pub hsi: *mut HandleScopeImplementer,
+    pub saved_entered_context_count: usize,
 }
 
-impl rt::Destroy for HandleScopeImplementer_EnteredContextRewindScope {
+impl rt::Destroy for EnteredContextRewindScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut HandleScopeImplementer_EnteredContextRewindScope) {
-        HandleScopeImplementer_EnteredContextRewindScope::dtor(this)
-    }
+    unsafe fn destroy(this: *mut EnteredContextRewindScope) { EnteredContextRewindScope::destroy(this) }
 }
 
 impl HandleScopeImplementer {
+    pub const SIZE_IN_BYTES: i32 = (11 * SYSTEM_POINTER_SIZE).wrapping_add(HandleScopeData::SIZE_IN_BYTES as i32);
+
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            blocks_: DetachableVector::<*mut usize>::new(),
-            entered_contexts_: DetachableVector::<internal_Tagged_c3d49<NativeContext>>::new(),
-            saved_contexts_: DetachableVector::<internal_Tagged_c3d49<Context>>::new(),
-            spare_: std::ptr::null_mut::<usize>(),
-            last_handle_before_persistent_block_: *HandleScopeImplementer_kInvalidLastHandle.p(),
-            handle_scope_data_: rt::room!(HandleScopeData),
+            blocks: DetachableVector::<*mut usize>::new(),
+            entered_contexts: DetachableVector::<Tagged<NativeContext>>::new(),
+            saved_contexts: DetachableVector::<Tagged<Context>>::new(),
+            spare: std::ptr::null_mut::<usize>(),
+            last_handle_before_persistent_block: *INVALID_LAST_HANDLE.p(),
+            handle_scope_data: rt::room!(HandleScopeData),
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        internal_DeleteArray_T_63_f1433::<usize>((*this).spare_);
-        DetachableVector::<internal_Tagged_c3d49<Context>>::dtor(&raw mut (*this).saved_contexts_);
-        DetachableVector::<internal_Tagged_c3d49<NativeContext>>::dtor(&raw mut (*this).entered_contexts_);
-        DetachableVector::<*mut usize>::dtor(&raw mut (*this).blocks_);
+    pub unsafe fn destroy(this: *mut Self) {
+        delete_array::<usize>((*this).spare);
+        DetachableVector::<Tagged<Context>>::destroy(&raw mut (*this).saved_contexts);
+        DetachableVector::<Tagged<NativeContext>>::destroy(&raw mut (*this).entered_contexts);
+        DetachableVector::<*mut usize>::destroy(&raw mut (*this).blocks);
     }
 
     #[inline]
-    pub unsafe fn EnteredContextCount(this: *const Self) -> usize {
-        DetachableVectorBase::size(&raw const (*this).entered_contexts_.base)
+    pub unsafe fn entered_context_count(this: *const Self) -> usize {
+        DetachableVectorBase::size(&raw const (*this).entered_contexts.base)
     }
 
     #[inline]
-    pub unsafe fn blocks(this: *mut Self) -> *mut DetachableVector<*mut usize> { &raw mut (*this).blocks_ }
+    pub unsafe fn blocks(this: *mut Self) -> *mut DetachableVector<*mut usize> { &raw mut (*this).blocks }
 
-    pub const kSentinel: usize = kNullAddress;
+    pub const SENTINEL: usize = NULL_ADDRESS;
 }
 
-pub static HandleScopeImplementer_kSentinel_: rt::Const<usize> = rt::Const::new(HandleScopeImplementer::kSentinel);
+pub static SENTINEL_STATIC: rt::Const<usize> = rt::Const::new(HandleScopeImplementer::SENTINEL);
 
-pub static HandleScopeImplementer_kInvalidLastHandle: rt::Const<*mut usize> =
-    rt::Const::new(HandleScopeImplementer_kSentinel_.p() as *mut usize);
+pub static INVALID_LAST_HANDLE: rt::Const<*mut usize> = rt::Const::new(SENTINEL_STATIC.p() as *mut usize);
 
 impl HandleScopeImplementer {
     #[inline]
-    pub unsafe fn HasPersistentScope(this: *const Self) -> bool {
-        (*this).last_handle_before_persistent_block_ != *HandleScopeImplementer_kInvalidLastHandle.p()
+    pub unsafe fn has_persistent_scope(this: *const Self) -> bool {
+        (*this).last_handle_before_persistent_block != *INVALID_LAST_HANDLE.p()
     }
 
-    pub const kEnteredContextsOffset: usize = offset_of!(Self, entered_contexts_);
+    pub const ENTERED_CONTEXTS_OFFSET: usize = offset_of!(Self, entered_contexts);
 }
 
-const _: () = assert!(HandleScopeImplementer::kSizeInBytes as usize == size_of::<HandleScopeImplementer>());
+const _: () = assert!(HandleScopeImplementer::SIZE_IN_BYTES as usize == size_of::<HandleScopeImplementer>());
 
 /// fit in one page
-pub const kHandleBlockSize: i32 = KB - 2;
+pub const HANDLE_BLOCK_SIZE: i32 = KB - 2;
+
+impl HandleScopeImplementer {
+    #[inline]
+    pub unsafe fn save_context(this: *mut Self, context: Tagged<Context>) {
+        DetachableVector::<Tagged<Context>>::push_back(&raw mut (*this).saved_contexts, &raw const context);
+    }
+
+    #[inline]
+    pub unsafe fn restore_context(this: *mut Self) -> Tagged<Context> {
+        let last_context = *DetachableVector::<Tagged<Context>>::back(&raw const (*this).saved_contexts);
+        DetachableVectorBase::pop_back(&raw mut (*this).saved_contexts.base);
+        last_context
+    }
+
+    #[inline]
+    pub unsafe fn leave_context(this: *mut Self) {
+        DetachableVectorBase::pop_back(&raw mut (*this).entered_contexts.base);
+        Isolate::set_last_entered_context(
+            Isolate::from_handle_scope_implementer(this),
+            if DetachableVectorBase::empty(&raw const (*this).entered_contexts.base) {
+                <Tagged<NativeContext>>::new()
+            } else {
+                *DetachableVector::<Tagged<NativeContext>>::back(&raw const (*this).entered_contexts)
+            },
+        );
+    }
+}
+
+impl EnteredContextRewindScope {
+    #[inline]
+    pub unsafe fn new(hsi: *mut HandleScopeImplementer) -> Self {
+        Self { hsi, saved_entered_context_count: HandleScopeImplementer::entered_context_count(hsi) }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        while (*this).saved_entered_context_count < HandleScopeImplementer::entered_context_count((*this).hsi) {
+            HandleScopeImplementer::leave_context((*this).hsi);
+        }
+    }
+}
+
+impl HandleScopeImplementer {
+    #[inline]
+    pub unsafe fn last_entered_context_was(this: *mut Self, context: Tagged<NativeContext>) -> bool {
+        !DetachableVectorBase::empty(&raw const (*this).entered_contexts.base)
+            && (*DetachableVector::<Tagged<NativeContext>>::back(&raw const (*this).entered_contexts))
+                .base
+                .base
+                .eq(context.base.base)
+    }
+
+    /// If there's a spare block, use it for growing the current scope.
+    #[inline]
+    pub unsafe fn get_spare_or_new_block(this: *mut Self) -> *mut usize {
+        let block: *mut usize =
+            if !(*this).spare.is_null() { (*this).spare } else { new_array::<usize>(HANDLE_BLOCK_SIZE as usize) };
+        (*this).spare = std::ptr::null_mut::<usize>();
+        block
+    }
+
+    #[inline]
+    pub unsafe fn delete_extensions(this: *mut Self, prev_limit: *mut usize) {
+        while !DetachableVectorBase::empty(&raw const (*this).blocks.base) {
+            let block_start = *DetachableVector::<*mut usize>::back(&raw const (*this).blocks);
+            let block_limit = block_start.offset(HANDLE_BLOCK_SIZE as isize);
+            // SealHandleScope may make the prev_limit to point inside the block.
+            // Cast possibly-unrelated pointers to plain Address before comparing them
+            // to avoid undefined behavior.
+            if (block_start as usize) < prev_limit as usize && prev_limit as usize <= block_limit as usize {
+                break;
+            }
+            DetachableVectorBase::pop_back(&raw mut (*this).blocks.base);
+            if !(*this).spare.is_null() {
+                delete_array::<usize>((*this).spare);
+            }
+            (*this).spare = block_start;
+        }
+    }
+
+    #[inline]
+    pub unsafe fn enter_context(this: *mut Self, context: Tagged<NativeContext>) {
+        DetachableVector::<Tagged<NativeContext>>::push_back(&raw mut (*this).entered_contexts, &raw const context);
+        Isolate::set_last_entered_context(Isolate::from_handle_scope_implementer(this), context);
+    }
+
+    /// Returns the last entered context or an empty handle if no
+    /// contexts have been entered.
+    #[inline]
+    pub unsafe fn last_entered_context(this: *mut Self) -> DirectHandle<NativeContext> {
+        if DetachableVectorBase::empty(&raw const (*this).entered_contexts.base) {
+            return DirectHandle::new();
+        }
+        direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
+            *DetachableVector::<Tagged<NativeContext>>::back(&raw const (*this).entered_contexts),
+            Isolate::from_handle_scope_implementer(this),
+        )
+    }
+
+    pub unsafe fn reset_after_archive(this: *mut Self) {
+        DetachableVectorBase::detach(&raw mut (*this).blocks.base);
+        DetachableVectorBase::detach(&raw mut (*this).entered_contexts.base);
+        DetachableVectorBase::detach(&raw mut (*this).saved_contexts.base);
+        (*this).spare = std::ptr::null_mut::<usize>();
+        (*this).last_handle_before_persistent_block = *INVALID_LAST_HANDLE.p();
+        Isolate::set_last_entered_context(Isolate::from_handle_scope_implementer(this), <Tagged<NativeContext>>::new());
+    }
+
+    pub unsafe fn free(this: *mut Self) {
+        DetachableVector::<*mut usize>::free(&raw mut (*this).blocks);
+        DetachableVector::<Tagged<NativeContext>>::free(&raw mut (*this).entered_contexts);
+        DetachableVector::<Tagged<Context>>::free(&raw mut (*this).saved_contexts);
+        if !(*this).spare.is_null() {
+            delete_array::<usize>((*this).spare);
+            (*this).spare = std::ptr::null_mut::<usize>();
+        }
+    }
+
+    pub unsafe fn begin_persistent_scope(this: *mut Self) {
+        (*this).last_handle_before_persistent_block =
+            (*Isolate::handle_scope_data(Isolate::from_handle_scope_implementer(this))).next;
+    }
+
+    pub unsafe fn free_thread_resources(this: *mut Self) { Self::free(this); }
+
+    pub unsafe fn archive_thread(this: *mut Self, storage: *mut i8) -> *mut i8 {
+        let current = Isolate::handle_scope_data(Isolate::from_handle_scope_implementer(this));
+        (*this).handle_scope_data = *current;
+        mem_copy(storage as *mut rt::c_void, this as *const rt::c_void, size_of::<Self>());
+        Self::reset_after_archive(this);
+        HandleScopeData::initialize(current);
+        storage.offset(Self::archive_space_per_thread() as isize)
+    }
+
+    /// Threading support for handle data.
+    pub unsafe fn archive_space_per_thread() -> i32 { size_of::<Self>() as i32 }
+
+    pub unsafe fn restore_thread(this: *mut Self, storage: *mut i8) -> *mut i8 {
+        mem_copy(this as *mut rt::c_void, storage as *const rt::c_void, size_of::<Self>());
+        *Isolate::handle_scope_data(Isolate::from_handle_scope_implementer(this)) = (*this).handle_scope_data;
+        Isolate::set_last_entered_context(
+            Isolate::from_handle_scope_implementer(this),
+            if DetachableVectorBase::empty(&raw const (*this).entered_contexts.base) {
+                <Tagged<NativeContext>>::new()
+            } else {
+                *DetachableVector::<Tagged<NativeContext>>::back(&raw const (*this).entered_contexts)
+            },
+        );
+        storage.offset(Self::archive_space_per_thread() as isize)
+    }
+
+    pub unsafe fn iterate_this(this: *mut Self, v: *mut RootVisitor) {
+        // Iterate over all handles in the blocks except for the last.
+        let mut i =
+            (DetachableVectorBase::size(Self::blocks(this) as *const DetachableVectorBase) as i32).wrapping_sub(2);
+        while i >= 0 {
+            let block = *DetachableVector::<*mut usize>::at(Self::blocks(this), i as usize);
+            // Cast possibly-unrelated pointers to plain Address before comparing them
+            // to avoid undefined behavior.
+            if Self::has_persistent_scope(this)
+                && (*this).last_handle_before_persistent_block as usize
+                    <= block.offset(HANDLE_BLOCK_SIZE as isize) as usize
+                && (*this).last_handle_before_persistent_block as usize >= block as usize
+            {
+                ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+                    v,
+                    Root::HandleScope as i32,
+                    std::ptr::null::<i8>(),
+                    rt::same_bytes(FullObjectSlot::with_ptr_ptr(block)),
+                    rt::same_bytes(FullObjectSlot::with_ptr_ptr((*this).last_handle_before_persistent_block)),
+                );
+            } else {
+                ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+                    v,
+                    Root::HandleScope as i32,
+                    std::ptr::null::<i8>(),
+                    rt::same_bytes(FullObjectSlot::with_ptr_ptr(block)),
+                    rt::same_bytes(FullObjectSlot::with_ptr_ptr(block.offset(HANDLE_BLOCK_SIZE as isize))),
+                );
+            }
+            i -= 1;
+        }
+        // Iterate over live handles in the last block (if any).
+        if !DetachableVectorBase::empty(Self::blocks(this) as *const DetachableVectorBase) {
+            ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+                v,
+                Root::HandleScope as i32,
+                std::ptr::null::<i8>(),
+                rt::same_bytes(FullObjectSlot::with_ptr_ptr(*DetachableVector::<*mut usize>::back(Self::blocks(this)))),
+                rt::same_bytes(FullObjectSlot::with_ptr_ptr((*this).handle_scope_data.next)),
+            );
+        }
+        DetachableVector::<Tagged<Context>>::shrink_to_fit(&raw mut (*this).saved_contexts);
+        if !DetachableVectorBase::empty(&raw const (*this).saved_contexts.base) {
+            let start = FullObjectSlot::with_object(DetachableVector::<Tagged<Context>>::front(
+                &raw const (*this).saved_contexts,
+            )
+                as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>);
+            ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+                v,
+                Root::HandleScope as i32,
+                std::ptr::null::<i8>(),
+                rt::same_bytes(start),
+                rt::same_bytes(
+                    start.base.add_u32(DetachableVectorBase::size(&raw const (*this).saved_contexts.base) as u32),
+                ),
+            );
+        }
+        DetachableVector::<Tagged<NativeContext>>::shrink_to_fit(&raw mut (*this).entered_contexts);
+        if !DetachableVectorBase::empty(&raw const (*this).entered_contexts.base) {
+            let start = FullObjectSlot::with_object(DetachableVector::<Tagged<NativeContext>>::front(
+                &raw const (*this).entered_contexts,
+            )
+                as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>);
+            ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+                v,
+                Root::HandleScope as i32,
+                std::ptr::null::<i8>(),
+                rt::same_bytes(start),
+                rt::same_bytes(
+                    start.base.add_u32(DetachableVectorBase::size(&raw const (*this).entered_contexts.base) as u32),
+                ),
+            );
+        }
+    }
+
+    pub unsafe fn iterate(this: *mut Self, v: *mut RootVisitor) {
+        let current = Isolate::handle_scope_data(Isolate::from_handle_scope_implementer(this));
+        (*this).handle_scope_data = *current;
+        Self::iterate_this(this, v);
+    }
+
+    pub unsafe fn iterate_with_storage(v: *mut RootVisitor, storage: *mut i8) -> *mut i8 {
+        let scope_implementer = storage as *mut Self;
+        Self::iterate_this(scope_implementer, v);
+        storage.offset(Self::archive_space_per_thread() as isize)
+    }
+
+    pub unsafe fn detach_persistent(this: *mut Self, first_block: *mut usize) -> UniquePtrPersistentHandles {
+        let p = rt::operator_new(size_of::<PersistentHandles>()) as *mut PersistentHandles;
+        PersistentHandles::construct(p, Isolate::from_handle_scope_implementer(this));
+        let mut ph = UniquePtrPersistentHandles::with_p(p);
+        let _ph = rt::guard(&raw mut ph);
+        let mut block_start = std::ptr::null_mut::<usize>();
+        loop {
+            block_start = *DetachableVector::<*mut usize>::back(&raw const (*this).blocks);
+            VectorUsizePtrAllocator::push_back(
+                &raw mut (*ph.arrow()).blocks,
+                *DetachableVector::<*mut usize>::back(&raw const (*this).blocks),
+            );
+            DetachableVectorBase::pop_back(&raw mut (*this).blocks.base);
+            if block_start == first_block {
+                break;
+            }
+        }
+        // ph->blocks now contains the blocks installed on the HandleScope stack
+        // since begin_persistent_scope was called, but in reverse order.
+
+        // Switch first and last blocks, such that the last block is the one
+        // that is potentially half full.
+        swap_ref::<*mut usize>(
+            VectorUsizePtrAllocator::front(&raw mut (*ph.arrow()).blocks),
+            VectorUsizePtrAllocator::back(&raw mut (*ph.arrow()).blocks),
+        );
+        (*ph.arrow()).block_next = (*Isolate::handle_scope_data(Isolate::from_handle_scope_implementer(this))).next;
+        block_start = *VectorUsizePtrAllocator::back(&raw mut (*ph.arrow()).blocks);
+        (*ph.arrow()).block_limit = block_start.offset(HANDLE_BLOCK_SIZE as isize);
+        (*this).last_handle_before_persistent_block = *INVALID_LAST_HANDLE.p();
+        core::mem::forget(_ph);
+        ph
+    }
+}

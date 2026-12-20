@@ -4,23 +4,69 @@
 //
 // From experimental/redline/base/json.cc, experimental/redline/base/json.h
 
-use crate::experimental::redline::base::log::{Log, StringPrintf, log_level};
+use crate::experimental::redline::base::log::{redline_error, string_printf};
+use crate::experimental::redline::copies::lib::mutex::scoped_lock;
 use crate::imports::{fclose, fflush, fopen, fputc, fwrite};
-use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__mutex::mutex::mutex;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_BigO, vector_string};
-use crate::lib::mutex::scoped_lock_mutex;
-use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690};
+use crate::lib::math::isfinite_f64;
+use crate::lib::memory::allocator;
+use crate::lib::mutex::mutex;
+use crate::lib::string::{CharTraitsI8, add_str_string, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use crate::lib::vector::{VectorStringAllocator, VectorU32Allocator};
+use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
+
+/// Builds a single flat JSON object. Values are emitted in insertion order.
+/// Example:
+///   JsonObject o;
+///   o.Add("file", name).Add("edges", 42);
+///   std::string line = o.ToString();  // {"file":"a.js","edges":42}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JsonObject {
+    pub buffer: basic_string<i8>,
+}
+
+impl JsonObject {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) { <basic_string<i8>>::construct(&raw mut (*this).buffer); }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).buffer); }
+}
+
+impl rt::Destroy for JsonObject {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JsonObject) { JsonObject::destroy(this) }
+}
+
+/// Appends one JSON object per line to a file ("JSON Lines"). Thread-safe.
+/// Every redline command that produces data writes it through this class so
+/// that runs can be compared and replayed from their event logs.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JsonlWriter {
+    pub mutex: mutex,
+    pub file: *mut IOFILE,
+}
+
+impl JsonlWriter {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { mutex: mutex::new(), file: std::ptr::null_mut::<IOFILE>() } }
+
+    #[inline]
+    pub unsafe fn is_open(this: *const Self) -> bool { !(*this).file.is_null() }
+}
+
+impl rt::Destroy for JsonlWriter {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JsonlWriter) { JsonlWriter::destroy(this) }
+}
 
 /// Length of the well-formed UTF-8 sequence of 2 to 4 bytes that starts at
 /// text[i], or 0 if there is none (RFC 3629: no overlong forms, no
 /// surrogates, nothing above U+10FFFF).
-pub unsafe fn Utf8SequenceLength(text: basic_string_view<i8, char_traits_i8>, i: usize) -> usize {
-    let lead = *text.op_index(i) as u8 as u32;
+pub unsafe fn utf8_sequence_length(text: basic_string_view<i8, CharTraitsI8>, i: usize) -> usize {
+    let lead = *text.index(i) as u8 as u32;
     let mut low: u32 = 0x80; // range of the second byte
     let mut high: u32 = 0xbf;
     let length: usize;
@@ -41,7 +87,7 @@ pub unsafe fn Utf8SequenceLength(text: basic_string_view<i8, char_traits_i8>, i:
         return 0;
     }
     for k in 1..length {
-        let c = *text.op_index(i.wrapping_add(k)) as u8 as u32;
+        let c = *text.index(i.wrapping_add(k)) as u8 as u32;
         if c < if k == 1 { low } else { 0x80 } || c > if k == 1 { high } else { 0xbf } {
             return 0;
         }
@@ -50,55 +96,52 @@ pub unsafe fn Utf8SequenceLength(text: basic_string_view<i8, char_traits_i8>, i:
 }
 
 /// Escapes `text` as the contents of a JSON string literal (quotes included).
-pub unsafe fn JsonQuote(ret: *mut basic_string<i8>, text: basic_string_view<i8, char_traits_i8>) {
-    <basic_string<i8>>::ctor(ret);
+pub unsafe fn json_quote(ret: *mut basic_string<i8>, text: basic_string_view<i8, CharTraitsI8>) {
+    <basic_string<i8>>::construct(ret);
     let _out = rt::guard(ret);
-    <basic_string<i8>>::__Cr_reserve_usize_7eeac(ret, text.size().wrapping_add(2));
+    <basic_string<i8>>::reserve(ret, text.size().wrapping_add(2));
     <basic_string<i8>>::push_back(ret, b'"' as i8);
     let mut i: usize = 0;
     while i < text.size() {
-        let c = *text.op_index(i) as u8;
+        let c = *text.index(i) as u8;
         match c {
             b'"' => {
-                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\\"".as_ptr());
+                <basic_string<i8>>::add_assign_2(ret, c"\\\"".as_ptr());
             }
             b'\\' => {
-                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\\\".as_ptr());
+                <basic_string<i8>>::add_assign_2(ret, c"\\\\".as_ptr());
             }
             b'\n' => {
-                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\n".as_ptr());
+                <basic_string<i8>>::add_assign_2(ret, c"\\n".as_ptr());
             }
             b'\r' => {
-                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\r".as_ptr());
+                <basic_string<i8>>::add_assign_2(ret, c"\\r".as_ptr());
             }
             b'\t' => {
-                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\t".as_ptr());
+                <basic_string<i8>>::add_assign_2(ret, c"\\t".as_ptr());
             }
             8 => {
-                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\b".as_ptr());
+                <basic_string<i8>>::add_assign_2(ret, c"\\b".as_ptr());
             }
             12 => {
-                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\f".as_ptr());
+                <basic_string<i8>>::add_assign_2(ret, c"\\f".as_ptr());
             }
             _ => {
                 if c < 0x20 || c == 0x7f {
                     rt::local!(buffer, [i8; 8]);
                     rt::snprintf(buffer as *mut i8, size_of::<[i8; 8]>(), c"\\u%04x".as_ptr(), rt::va!(c as i32));
-                    <basic_string<i8>>::op_add_assign_i8_ptr(ret, buffer as *const i8);
+                    <basic_string<i8>>::add_assign_2(ret, buffer as *const i8);
                 } else if c < 0x80 {
                     <basic_string<i8>>::push_back(ret, c as i8);
                 } else {
-                    let length = Utf8SequenceLength(text, i);
+                    let length = utf8_sequence_length(text, i);
                     if length > 0 {
-                        <basic_string<i8>>::append_string_view_0(
-                            ret,
-                            text.__Cr_substr_usize_usize_const_620df(i, length),
-                        );
+                        <basic_string<i8>>::append_string_view(ret, text.substr_i8(i, length));
                         i = i.wrapping_add(length - 1);
                     } else {
                         // Not UTF-8 (for example a lone surrogate from a string
                         // literal): the output must stay valid JSON text.
-                        <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\ufffd".as_ptr());
+                        <basic_string<i8>>::add_assign_2(ret, c"\\ufffd".as_ptr());
                     }
                 }
             }
@@ -111,23 +154,23 @@ pub unsafe fn JsonQuote(ret: *mut basic_string<i8>, text: basic_string_view<i8, 
 
 /// Re-indents compact JSON for humans: one member per line, `indent` spaces
 /// per level; arrays stay on one line. The input must be valid JSON.
-pub unsafe fn JsonPretty(ret: *mut basic_string<i8>, json: basic_string_view<i8, char_traits_i8>, mut indent: i32) {
-    <basic_string<i8>>::ctor(ret);
+pub unsafe fn json_pretty(ret: *mut basic_string<i8>, json: basic_string_view<i8, CharTraitsI8>, mut indent: i32) {
+    <basic_string<i8>>::construct(ret);
     let _out = rt::guard(ret);
-    <basic_string<i8>>::__Cr_reserve_usize_7eeac(ret, json.size().wrapping_mul(2));
+    <basic_string<i8>>::reserve(ret, json.size().wrapping_mul(2));
     let mut depth: i32 = 0;
     let mut array_depth: i32 = 0; // > 0 while inside an array: stay on one line
     let mut in_string = false;
-    let newline = JsonPretty_Lambda { out: ret, depth: &raw mut depth, indent: &raw mut indent };
+    let newline = JsonPrettyClosure { out: ret, depth: &raw mut depth, indent: &raw mut indent };
     let mut i: usize = 0;
     while i < json.size() {
         'next: {
-            let c = *json.op_index(i);
+            let c = *json.index(i);
             if in_string {
                 <basic_string<i8>>::push_back(ret, c);
                 if c == 92 && i.wrapping_add(1) < json.size() {
                     i += 1;
-                    <basic_string<i8>>::push_back(ret, *json.op_index(i)); // escaped character, including \"
+                    <basic_string<i8>>::push_back(ret, *json.index(i)); // escaped character, including \"
                 } else if c as u8 == b'"' {
                     in_string = false;
                 }
@@ -140,17 +183,17 @@ pub unsafe fn JsonPretty(ret: *mut basic_string<i8>, json: basic_string_view<i8,
                 }
                 b'{' => 'switch: {
                     <basic_string<i8>>::push_back(ret, c);
-                    if i.wrapping_add(1) < json.size() && *json.op_index(i.wrapping_add(1)) as u8 == b'}' {
+                    if i.wrapping_add(1) < json.size() && *json.index(i.wrapping_add(1)) as u8 == b'}' {
                         i = i.wrapping_add(1);
-                        <basic_string<i8>>::push_back(ret, *json.op_index(i)); // empty object stays "{}"
+                        <basic_string<i8>>::push_back(ret, *json.index(i)); // empty object stays "{}"
                         break 'switch;
                     }
                     depth = depth.wrapping_add(1);
-                    JsonPretty_Lambda::call(&raw const newline);
+                    JsonPrettyClosure::call(&raw const newline);
                 }
                 b'}' => {
                     depth = depth.wrapping_sub(1);
-                    JsonPretty_Lambda::call(&raw const newline);
+                    JsonPrettyClosure::call(&raw const newline);
                     <basic_string<i8>>::push_back(ret, c);
                 }
                 b'[' => {
@@ -166,11 +209,11 @@ pub unsafe fn JsonPretty(ret: *mut basic_string<i8>, json: basic_string_view<i8,
                     if array_depth > 0 {
                         <basic_string<i8>>::push_back(ret, b' ' as i8);
                     } else {
-                        JsonPretty_Lambda::call(&raw const newline);
+                        JsonPrettyClosure::call(&raw const newline);
                     }
                 }
                 b':' => {
-                    <basic_string<i8>>::op_add_assign_i8_ptr(ret, c": ".as_ptr());
+                    <basic_string<i8>>::add_assign_2(ret, c": ".as_ptr());
                 }
                 b' ' | b'\n' | b'\t' | b'\r' => {
                     // the compact form has none; drop any anyway
@@ -187,17 +230,17 @@ pub unsafe fn JsonPretty(ret: *mut basic_string<i8>, json: basic_string_view<i8,
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JsonPretty_Lambda {
+pub struct JsonPrettyClosure {
     pub out: *mut basic_string<i8>,
     pub depth: *mut i32,
     pub indent: *mut i32,
 }
 
-impl JsonPretty_Lambda {
+impl JsonPrettyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         <basic_string<i8>>::push_back((*this).out, b'\n' as i8);
-        <basic_string<i8>>::append_usize_i8(
+        <basic_string<i8>>::append_usize(
             (*this).out,
             (*(*this).depth as usize).wrapping_mul(*(*this).indent as usize),
             b' ' as i8,
@@ -206,266 +249,201 @@ impl JsonPretty_Lambda {
 }
 
 impl JsonObject {
-    pub unsafe fn AppendKey(this: *mut Self, key: basic_string_view<i8, char_traits_i8>) {
-        <basic_string<i8>>::op_add_assign_i8_ptr(
-            &raw mut (*this).buffer_,
-            if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).buffer_) {
-                rt::literal(b"{\0")
-            } else {
-                rt::literal(b",\0")
-            } as *const i8,
+    pub unsafe fn append_key(this: *mut Self, key: basic_string_view<i8, CharTraitsI8>) {
+        <basic_string<i8>>::add_assign_2(
+            &raw mut (*this).buffer,
+            if <basic_string<i8>>::empty(&raw const (*this).buffer) { rt::literal(b"{\0") } else { rt::literal(b",\0") }
+                as *const i8,
         );
         {
-            rt::temp!(t_1, basic_string<i8>);
-            JsonQuote(t_1.p(), key);
-            <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            json_quote(t.p(), key);
+            <basic_string<i8>>::add_assign(&raw mut (*this).buffer, t.live());
         }
-        <basic_string<i8>>::push_back(&raw mut (*this).buffer_, b':' as i8);
+        <basic_string<i8>>::push_back(&raw mut (*this).buffer, b':' as i8);
     }
 
-    pub unsafe fn Add_string_view(
+    pub unsafe fn add(
         this: *mut Self,
-        key: basic_string_view<i8, char_traits_i8>,
-        value: basic_string_view<i8, char_traits_i8>,
+        key: basic_string_view<i8, CharTraitsI8>,
+        value: basic_string_view<i8, CharTraitsI8>,
     ) -> *mut Self {
-        Self::AppendKey(this, key);
+        Self::append_key(this, key);
         {
-            rt::temp!(t_1, basic_string<i8>);
-            JsonQuote(t_1.p(), value);
-            <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            json_quote(t.p(), value);
+            <basic_string<i8>>::add_assign(&raw mut (*this).buffer, t.live());
         }
         this
     }
 
-    pub unsafe fn Add_i8_ptr(
-        this: *mut Self,
-        key: basic_string_view<i8, char_traits_i8>,
-        value: *const i8,
-    ) -> *mut Self {
-        Self::Add_string_view(this, key, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(value))
+    pub unsafe fn add_str(this: *mut Self, key: basic_string_view<i8, CharTraitsI8>, value: *const i8) -> *mut Self {
+        Self::add(this, key, basic_string_view::<i8, CharTraitsI8>::from_s(value))
     }
 
-    pub unsafe fn Add_isize(this: *mut Self, key: basic_string_view<i8, char_traits_i8>, value: isize) -> *mut Self {
-        Self::AppendKey(this, key);
+    pub unsafe fn add_isize(this: *mut Self, key: basic_string_view<i8, CharTraitsI8>, value: isize) -> *mut Self {
+        Self::append_key(this, key);
         {
-            rt::temp!(t_1, basic_string<i8>);
-            StringPrintf(t_1.p(), c"%ld".as_ptr(), rt::va!(value));
-            <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            string_printf(t.p(), c"%ld".as_ptr(), rt::va!(value));
+            <basic_string<i8>>::add_assign(&raw mut (*this).buffer, t.live());
         }
         this
     }
 
-    pub unsafe fn Add_usize(this: *mut Self, key: basic_string_view<i8, char_traits_i8>, value: usize) -> *mut Self {
-        Self::AppendKey(this, key);
+    pub unsafe fn add_usize(this: *mut Self, key: basic_string_view<i8, CharTraitsI8>, value: usize) -> *mut Self {
+        Self::append_key(this, key);
         {
-            rt::temp!(t_1, basic_string<i8>);
-            StringPrintf(t_1.p(), c"%lu".as_ptr(), rt::va!(value));
-            <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            string_printf(t.p(), c"%lu".as_ptr(), rt::va!(value));
+            <basic_string<i8>>::add_assign(&raw mut (*this).buffer, t.live());
         }
         this
     }
 
-    pub unsafe fn Add_i32(this: *mut Self, key: basic_string_view<i8, char_traits_i8>, value: i32) -> *mut Self {
-        Self::Add_isize(this, key, value as isize)
+    pub unsafe fn add_i32(this: *mut Self, key: basic_string_view<i8, CharTraitsI8>, value: i32) -> *mut Self {
+        Self::add_isize(this, key, value as isize)
     }
 
-    pub unsafe fn Add_u32(this: *mut Self, key: basic_string_view<i8, char_traits_i8>, value: u32) -> *mut Self {
-        Self::Add_usize(this, key, value as usize)
+    pub unsafe fn add_u32(this: *mut Self, key: basic_string_view<i8, CharTraitsI8>, value: u32) -> *mut Self {
+        Self::add_usize(this, key, value as usize)
     }
 
-    pub unsafe fn Add(this: *mut Self, key: basic_string_view<i8, char_traits_i8>, value: f64) -> *mut Self {
-        Self::AppendKey(this, key);
+    pub unsafe fn add_f64(this: *mut Self, key: basic_string_view<i8, CharTraitsI8>, value: f64) -> *mut Self {
+        Self::append_key(this, key);
         if isfinite_f64(value) {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                StringPrintf(t_1.p(), c"%.6g".as_ptr(), rt::va!(value));
-                <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+                rt::temp!(t, basic_string<i8>);
+                string_printf(t.p(), c"%.6g".as_ptr(), rt::va!(value));
+                <basic_string<i8>>::add_assign(&raw mut (*this).buffer, t.live());
             }
         } else {
-            <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*this).buffer_, c"null".as_ptr());
+            <basic_string<i8>>::add_assign_2(&raw mut (*this).buffer, c"null".as_ptr());
         }
         this
     }
 
-    pub unsafe fn Add_bool(this: *mut Self, key: basic_string_view<i8, char_traits_i8>, value: bool) -> *mut Self {
-        Self::AppendKey(this, key);
-        <basic_string<i8>>::op_add_assign_i8_ptr(
-            &raw mut (*this).buffer_,
+    pub unsafe fn add_bool(this: *mut Self, key: basic_string_view<i8, CharTraitsI8>, value: bool) -> *mut Self {
+        Self::append_key(this, key);
+        <basic_string<i8>>::add_assign_2(
+            &raw mut (*this).buffer,
             if value { c"true".as_ptr() } else { c"false".as_ptr() },
         );
         this
     }
 
     /// Adds an already serialized JSON value (array, object, ...).
-    pub unsafe fn AddRaw(
+    pub unsafe fn add_raw(
         this: *mut Self,
-        key: basic_string_view<i8, char_traits_i8>,
-        json: basic_string_view<i8, char_traits_i8>,
+        key: basic_string_view<i8, CharTraitsI8>,
+        json: basic_string_view<i8, CharTraitsI8>,
     ) -> *mut Self {
-        Self::AppendKey(this, key);
-        <basic_string<i8>>::op_add_assign_string_view_0(&raw mut (*this).buffer_, json);
+        Self::append_key(this, key);
+        <basic_string<i8>>::add_assign_string_view(&raw mut (*this).buffer, json);
         this
     }
 
-    pub unsafe fn AddArray(
+    pub unsafe fn add_array(
         this: *mut Self,
-        key: basic_string_view<i8, char_traits_i8>,
-        v: *const vector_BigO,
+        key: basic_string_view<i8, CharTraitsI8>,
+        v: *const VectorU32Allocator,
     ) -> *mut Self {
-        Self::AppendKey(this, key);
-        <basic_string<i8>>::push_back(&raw mut (*this).buffer_, b'[' as i8);
+        Self::append_key(this, key);
+        <basic_string<i8>>::push_back(&raw mut (*this).buffer, b'[' as i8);
         let mut i: usize = 0;
-        while i < vector_BigO::size(v) {
+        while i < VectorU32Allocator::size(v) {
             if i > 0 {
-                <basic_string<i8>>::push_back(&raw mut (*this).buffer_, b',' as i8);
+                <basic_string<i8>>::push_back(&raw mut (*this).buffer, b',' as i8);
             }
             {
-                rt::temp!(t_1, basic_string<i8>);
-                StringPrintf(t_1.p(), c"%u".as_ptr(), rt::va!(*vector_BigO::op_index_const(v, i)));
-                <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+                rt::temp!(t, basic_string<i8>);
+                string_printf(t.p(), c"%u".as_ptr(), rt::va!(*VectorU32Allocator::index_const(v, i)));
+                <basic_string<i8>>::add_assign(&raw mut (*this).buffer, t.live());
             }
             i += 1;
         }
-        <basic_string<i8>>::push_back(&raw mut (*this).buffer_, b']' as i8);
+        <basic_string<i8>>::push_back(&raw mut (*this).buffer, b']' as i8);
         this
     }
 
-    pub unsafe fn AddArray_vector_string_ref(
+    pub unsafe fn add_array_string(
         this: *mut Self,
-        key: basic_string_view<i8, char_traits_i8>,
-        v: *const vector_string,
+        key: basic_string_view<i8, CharTraitsI8>,
+        v: *const VectorStringAllocator,
     ) -> *mut Self {
-        Self::AppendKey(this, key);
-        <basic_string<i8>>::push_back(&raw mut (*this).buffer_, b'[' as i8);
+        Self::append_key(this, key);
+        <basic_string<i8>>::push_back(&raw mut (*this).buffer, b'[' as i8);
         let mut i: usize = 0;
-        while i < vector_string::size(v) {
+        while i < VectorStringAllocator::size(v) {
             if i > 0 {
-                <basic_string<i8>>::push_back(&raw mut (*this).buffer_, b',' as i8);
+                <basic_string<i8>>::push_back(&raw mut (*this).buffer, b',' as i8);
             }
             {
-                rt::temp!(t_1, basic_string<i8>);
-                JsonQuote(t_1.p(), <basic_string<i8>>::to_string_view(vector_string::op_index_const(v, i)));
-                <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).buffer_, t_1.live());
+                rt::temp!(t, basic_string<i8>);
+                json_quote(t.p(), <basic_string<i8>>::to_string_view(VectorStringAllocator::index_const(v, i)));
+                <basic_string<i8>>::add_assign(&raw mut (*this).buffer, t.live());
             }
             i += 1;
         }
-        <basic_string<i8>>::push_back(&raw mut (*this).buffer_, b']' as i8);
+        <basic_string<i8>>::push_back(&raw mut (*this).buffer, b']' as i8);
         this
     }
 
-    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
-        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).buffer_) {
-            <basic_string<i8>>::ctor_0(ret, c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) {
+        if <basic_string<i8>>::empty(&raw const (*this).buffer) {
+            <basic_string<i8>>::construct_with_s(ret, c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, &raw const (*this).buffer_, c"}".as_ptr());
+        add_str_string(ret, &raw const (*this).buffer, c"}".as_ptr());
     }
 }
 
 impl JsonlWriter {
-    pub unsafe fn dtor(this: *mut Self) {
-        if !(*this).file_.is_null() {
-            fclose((*this).file_);
+    pub unsafe fn destroy(this: *mut Self) {
+        if !(*this).file.is_null() {
+            fclose((*this).file);
         }
     }
 
     /// Opens `path` for appending (or truncating when `truncate` is set).
     /// Returns false and leaves the writer disabled on failure.
-    pub unsafe fn Open(this: *mut Self, path: *const basic_string<i8>, truncate: bool) -> bool {
-        rt::local!(guard, scoped_lock_mutex);
-        scoped_lock_mutex::ctor(guard, &raw mut (*this).mutex_);
-        let _guard = rt::guard(guard);
-        if !(*this).file_.is_null() {
-            fclose((*this).file_);
+    pub unsafe fn open(this: *mut Self, path: *const basic_string<i8>, truncate: bool) -> bool {
+        rt::object!(guard = scoped_lock::construct(&raw mut (*this).mutex));
+        if !(*this).file.is_null() {
+            fclose((*this).file);
         }
-        (*this).file_ = fopen(
-            <basic_string<i8>>::__Cr_c_str_const_e0295(path),
+        (*this).file = fopen(
+            <basic_string<i8>>::c_str(path),
             if truncate { rt::literal(b"w\0") } else { rt::literal(b"a\0") } as *const i8,
         );
-        if (*this).file_.is_null() {
-            Log(
-                log_level::kError,
-                c"jsonl".as_ptr(),
-                c"Cannot open %s for writing".as_ptr(),
-                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(path)),
-            );
+        if (*this).file.is_null() {
+            redline_error!(c"jsonl".as_ptr(), c"Cannot open %s for writing".as_ptr(), <basic_string<i8>>::c_str(path));
             return false;
         }
         true
     }
 
-    pub unsafe fn Write(this: *mut Self, object: *const JsonObject) {
+    pub unsafe fn write(this: *mut Self, object: *const JsonObject) {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            JsonObject::ToString(t_1.p(), object);
-            Self::WriteLine(this, <basic_string<i8>>::to_string_view(t_1.live()));
+            rt::temp!(t, basic_string<i8>);
+            JsonObject::to_string(t.p(), object);
+            Self::write_line(this, <basic_string<i8>>::to_string_view(t.live()));
         }
     }
 
-    pub unsafe fn WriteLine(this: *mut Self, json_line: basic_string_view<i8, char_traits_i8>) {
-        rt::local!(guard, scoped_lock_mutex);
-        scoped_lock_mutex::ctor(guard, &raw mut (*this).mutex_);
-        let _guard = rt::guard(guard);
-        if (*this).file_.is_null() {
+    pub unsafe fn write_line(this: *mut Self, json_line: basic_string_view<i8, CharTraitsI8>) {
+        rt::object!(guard = scoped_lock::construct(&raw mut (*this).mutex));
+        if (*this).file.is_null() {
             return;
         }
-        fwrite(json_line.data() as *const rt::c_void, 1, json_line.size(), (*this).file_);
-        fputc(b'\n' as i32, (*this).file_);
+        fwrite(json_line.data() as *const rt::c_void, 1, json_line.size(), (*this).file);
+        fputc(b'\n' as i32, (*this).file);
     }
 
-    pub unsafe fn Flush(this: *mut Self) {
-        rt::local!(guard, scoped_lock_mutex);
-        scoped_lock_mutex::ctor(guard, &raw mut (*this).mutex_);
-        let _guard = rt::guard(guard);
-        if !(*this).file_.is_null() {
-            fflush((*this).file_);
+    pub unsafe fn flush(this: *mut Self) {
+        rt::object!(guard = scoped_lock::construct(&raw mut (*this).mutex));
+        if !(*this).file.is_null() {
+            fflush((*this).file);
         }
     }
-}
-
-/// Builds a single flat JSON object. Values are emitted in insertion order.
-/// Example:
-///   JsonObject o;
-///   o.Add("file", name).Add("edges", 42);
-///   std::string line = o.ToString();  // {"file":"a.js","edges":42}
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JsonObject {
-    pub buffer_: basic_string<i8>,
-}
-
-impl rt::Destroy for JsonObject {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JsonObject) { JsonObject::dtor(this) }
-}
-
-impl JsonObject {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) { <basic_string<i8>>::ctor(&raw mut (*this).buffer_); }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).buffer_); }
-}
-
-/// Appends one JSON object per line to a file ("JSON Lines"). Thread-safe.
-/// Every redline command that produces data writes it through this class so
-/// that runs can be compared and replayed from their event logs.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JsonlWriter {
-    pub mutex_: mutex,
-    pub file_: *mut _IO_FILE,
-}
-
-impl rt::Destroy for JsonlWriter {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JsonlWriter) { JsonlWriter::dtor(this) }
-}
-
-impl JsonlWriter {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { mutex_: mutex::new(), file_: std::ptr::null_mut::<_IO_FILE>() } }
-
-    #[inline]
-    pub unsafe fn is_open(this: *const Self) -> bool { !(*this).file_.is_null() }
 }

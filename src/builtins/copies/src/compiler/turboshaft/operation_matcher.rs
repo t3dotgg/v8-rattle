@@ -9,9 +9,9 @@ use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 
 impl OperationMatcher {
     #[inline]
-    pub unsafe fn MatchIntegralWordPtrConstant_isize(self, matched: V<Any>, constant: *mut isize) -> bool {
+    pub unsafe fn match_integral_word_ptr_constant(self, matched: V<Any>, constant: *mut isize) -> bool {
         let mut v: isize = 0;
-        if !self.MatchIntegralWord64Constant(matched, &raw mut v) {
+        if !self.match_integral_word64_constant_isize(matched, &raw mut v) {
             return false;
         }
         *constant = v;

@@ -4,17 +4,27 @@
 //
 // From src/objects/js-interceptor-map-inl.h, src/objects/js-interceptor-map.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::bit_field::{BitField_bool_0_1_u8, base_kShift_185f4};
-use crate::src::common::globals::kTaggedSize;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitFieldBool0U8};
+use crate::src::common::globals::TAGGED_SIZE;
 use crate::src::objects::api_callbacks::InterceptorInfo;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d1ea1;
+use crate::src::objects::casting::cast;
 use crate::src::objects::cell::Cell;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::{ExtendedMap, Map};
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_field::TaggedMember;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSInterceptorMap {
+    pub base: ExtendedMap,
+    pub flags: u8,
+    pub extended_padding: [u8; (TAGGED_SIZE - 2) as usize],
+    pub named_interceptor: TaggedMember<InterceptorInfo>,
+    pub indexed_interceptor: TaggedMember<InterceptorInfo>,
+    pub fast_case_validity_cell: TaggedMember<Cell>,
+}
 
 impl JSInterceptorMap {
     // Include the non-inl header before the rest of the headers.
@@ -22,18 +32,16 @@ impl JSInterceptorMap {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn named_interceptor(this: *const Self) -> internal_Tagged_c3d49<InterceptorInfo> {
-        (*this).named_interceptor_.internal_load_const_2c95f()
-    }
+    pub unsafe fn named_interceptor(this: *const Self) -> Tagged<InterceptorInfo> { (*this).named_interceptor.load() }
 
     #[inline]
     pub unsafe fn set_named_interceptor(
         this: *mut Self,
-        interceptor_info: internal_Tagged_c3d49<InterceptorInfo>,
+        interceptor_info: Tagged<InterceptorInfo>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<InterceptorInfo>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).named_interceptor_,
+        <TaggedMember<InterceptorInfo>>::store(
+            &raw mut (*this).named_interceptor,
             this as *mut HeapObject,
             interceptor_info,
             mode,
@@ -41,18 +49,18 @@ impl JSInterceptorMap {
     }
 
     #[inline]
-    pub unsafe fn indexed_interceptor(this: *const Self) -> internal_Tagged_c3d49<InterceptorInfo> {
-        (*this).indexed_interceptor_.internal_load_const_2c95f()
+    pub unsafe fn indexed_interceptor(this: *const Self) -> Tagged<InterceptorInfo> {
+        (*this).indexed_interceptor.load()
     }
 
     #[inline]
     pub unsafe fn set_indexed_interceptor(
         this: *mut Self,
-        interceptor_info: internal_Tagged_c3d49<InterceptorInfo>,
+        interceptor_info: Tagged<InterceptorInfo>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<InterceptorInfo>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).indexed_interceptor_,
+        <TaggedMember<InterceptorInfo>>::store(
+            &raw mut (*this).indexed_interceptor,
             this as *mut HeapObject,
             interceptor_info,
             mode,
@@ -60,44 +68,33 @@ impl JSInterceptorMap {
     }
 
     #[inline]
-    pub unsafe fn fast_case_validity_cell(this: *const Self) -> internal_Tagged_c3d49<Cell> {
-        (*this).fast_case_validity_cell_.internal_load_const_2c95f()
-    }
+    pub unsafe fn fast_case_validity_cell(this: *const Self) -> Tagged<Cell> { (*this).fast_case_validity_cell.load() }
 
     #[inline]
-    pub unsafe fn set_fast_case_validity_cell(
-        this: *mut Self,
-        cell: internal_Tagged_c3d49<Cell>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<Cell>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).fast_case_validity_cell_,
-            this as *mut HeapObject,
-            cell,
-            mode,
-        );
+    pub unsafe fn set_fast_case_validity_cell(this: *mut Self, cell: Tagged<Cell>, mode: WriteBarrierMode) {
+        <TaggedMember<Cell>>::store(&raw mut (*this).fast_case_validity_cell, this as *mut HeapObject, cell, mode);
     }
 
     #[inline]
     pub unsafe fn supports_fast_iterable_to_list(this: *const Self) -> bool {
-        BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_b9260 }>((*this).flags_)
+        BitFieldBool0U8::decode_u8::<{ BitFieldBool0U8::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn set_supports_fast_iterable_to_list(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_0_1_u8::update_bool::<
-            { BitField_bool_0_1_u8::base_kMask_b9260 },
-            { base_kShift_185f4 },
-        >((*this).flags_, value);
+        (*this).flags = BitFieldBool0U8::update_u8::<{ BitFieldBool0U8::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0>(
+            (*this).flags,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn init_flags_and_clear_extended_padding(this: *mut Self) {
-        (*this).flags_ = 0;
+        (*this).flags = 0;
         rt::memset_inline(
-            &raw mut (*this).extended_padding_ as *mut rt::c_void,
+            &raw mut (*this).extended_padding as *mut rt::c_void,
             0i32,
-            size_of::<[u8; (kTaggedSize - 2) as usize]>(),
+            size_of::<[u8; (TAGGED_SIZE - 2) as usize]>(),
         );
     }
 }
@@ -105,37 +102,20 @@ impl JSInterceptorMap {
 impl Map {
     /// Retrieve interceptors.
     #[inline]
-    pub unsafe fn GetNamedInterceptor(this: *const Self) -> internal_Tagged_c3d49<InterceptorInfo> {
+    pub unsafe fn get_named_interceptor(this: *const Self) -> Tagged<InterceptorInfo> {
         let interceptor_info = JSInterceptorMap::named_interceptor(
-            internal_Cast_T_SourceLocation_520_d1ea1::<Self, JSInterceptorMap>(
-                <internal_Tagged_c3d49<Self>>::new_T(this),
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
+            cast::<Tagged<Self>, Tagged<JSInterceptorMap>, JSInterceptorMap, Self>(<Tagged<Self>>::from_ptr(this))
+                .arrow(),
         );
         interceptor_info
     }
 
     #[inline]
-    pub unsafe fn GetIndexedInterceptor(this: *const Self) -> internal_Tagged_c3d49<InterceptorInfo> {
+    pub unsafe fn get_indexed_interceptor(this: *const Self) -> Tagged<InterceptorInfo> {
         let interceptor_info = JSInterceptorMap::indexed_interceptor(
-            internal_Cast_T_SourceLocation_520_d1ea1::<Self, JSInterceptorMap>(
-                <internal_Tagged_c3d49<Self>>::new_T(this),
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
+            cast::<Tagged<Self>, Tagged<JSInterceptorMap>, JSInterceptorMap, Self>(<Tagged<Self>>::from_ptr(this))
+                .arrow(),
         );
         interceptor_info
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSInterceptorMap {
-    pub base: ExtendedMap,
-    pub flags_: u8,
-    pub extended_padding_: [u8; (kTaggedSize - 2) as usize],
-    pub named_interceptor_: TaggedMember<InterceptorInfo>,
-    pub indexed_interceptor_: TaggedMember<InterceptorInfo>,
-    pub fast_case_validity_cell_: TaggedMember<Cell>,
 }

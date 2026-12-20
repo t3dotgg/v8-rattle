@@ -5,28 +5,28 @@
 //
 // From third_party/jsoncpp/source/include/json/value.h
 
-use crate::imports::Json_dtor_2e845;
-use crate::lib::__memory::unique_ptr::unique_ptr_array_string_3;
-use crate::test_::unittests::copies::lib::map::map_CZString_Value;
+use crate::imports::destroy_34;
+use crate::lib::memory::UniquePtrStringArray;
+use crate::test_::unittests::copies::lib::map::MapValueCZString;
 
 /// * \brief Type of the value held by a Value object.
 pub type ValueType = u32;
 /// < 'null' value
-pub const nullValue: ValueType = 0;
+pub const NULL_VALUE: ValueType = 0;
 /// < signed integer value
-pub const intValue: ValueType = 1;
+pub const INT_VALUE: ValueType = 1;
 /// < unsigned integer value
-pub const uintValue: ValueType = 2;
+pub const UINT_VALUE: ValueType = 2;
 /// < double value
-pub const realValue: ValueType = 3;
+pub const REAL_VALUE: ValueType = 3;
 /// < UTF-8 string value
-pub const stringValue: ValueType = 4;
+pub const STRING_VALUE: ValueType = 4;
 /// < bool value
-pub const booleanValue: ValueType = 5;
+pub const BOOLEAN_VALUE: ValueType = 5;
 /// < array value (ordered list)
-pub const arrayValue: ValueType = 6;
+pub const ARRAY_VALUE: ValueType = 6;
 /// < object value (collection of name/value pairs).
-pub const objectValue: ValueType = 7;
+pub const OBJECT_VALUE: ValueType = 7;
 
 /// * \brief Represents a <a HREF="http://www.json.org">JSON</a> value.
 ///
@@ -72,18 +72,13 @@ pub struct Value {
     //      return name.c_str();
     //   }
     // };
-    pub value_: Value_ValueHolder,
-    pub bits_: Value_Struct,
-    pub comments_: Value_Comments,
+    pub value: ValueHolder,
+    pub bits: ValueStruct,
+    pub comments: ValueComments,
     /// [start, limit) byte offsets in the source JSON text from which this Value
     /// was extracted.
-    pub start_: isize,
-    pub limit_: isize,
-}
-
-impl rt::Destroy for Value {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Value) { Json_dtor_2e845(this) }
+    pub start: isize,
+    pub limit: isize,
 }
 
 // Workaround for bug in the NVIDIAs CUDA 9.1 nvcc compiler
@@ -92,38 +87,36 @@ impl rt::Destroy for Value {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Value_CZString {
+pub struct CZString {
     /// actually, a prefixed string, unless policy is noDup
-    pub cstr_: *const i8,
-    pub index_: u32,
+    pub cstr: *const i8,
+    pub index: u32,
 }
 
-impl Value_CZString {
+impl CZString {
     #[inline(always)]
-    pub unsafe fn storage_(&self) -> *mut Value_CZString_StringStorage {
-        &raw const self.index_ as *mut Value_CZString_StringStorage
-    }
+    pub unsafe fn storage(&self) -> *mut StringStorage { &raw const self.index as *mut StringStorage }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Value_CZString_StringStorage {
+pub struct StringStorage {
     pub bits: u32,
 }
 
-impl Value_CZString_StringStorage {
+impl StringStorage {
     #[inline(always)]
-    pub unsafe fn policy_(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 2) as u32 }
+    pub unsafe fn policy(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 2) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_policy_(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 0, 2, value as u32) }
+    pub unsafe fn set_policy(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 0, 2, value as u32) }
 
     /// 1GB max
     #[inline(always)]
-    pub unsafe fn length_(&self) -> u32 { rt::bits_get(&raw const self.bits, 2, 30) as u32 }
+    pub unsafe fn length(&self) -> u32 { rt::bits_get(&raw const self.bits, 2, 30) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_length_(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 2, 30, value as u32) }
+    pub unsafe fn set_length(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 2, 30, value as u32) }
 }
 
 // struct MemberNamesTransform
@@ -137,53 +130,58 @@ impl Value_CZString_StringStorage {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Value_ValueHolder {
-    pub int_: isize,
+pub struct ValueHolder {
+    pub int: isize,
 }
 
-impl Value_ValueHolder {
+impl ValueHolder {
     #[inline(always)]
-    pub unsafe fn uint_(&self) -> *mut usize { &raw const self.int_ as *mut usize }
+    pub unsafe fn uint(&self) -> *mut usize { &raw const self.int as *mut usize }
 
     #[inline(always)]
-    pub unsafe fn real_(&self) -> *mut f64 { &raw const self.int_ as *mut f64 }
+    pub unsafe fn real(&self) -> *mut f64 { &raw const self.int as *mut f64 }
 
     #[inline(always)]
-    pub unsafe fn bool_(&self) -> *mut bool { &raw const self.int_ as *mut bool }
+    pub unsafe fn bool_(&self) -> *mut bool { &raw const self.int as *mut bool }
 
-    /// if allocated_, ptr to { unsigned, char[] }.
+    /// if allocated, ptr to { unsigned, char[] }.
     #[inline(always)]
-    pub unsafe fn string_(&self) -> *mut *mut i8 { &raw const self.int_ as *mut *mut i8 }
+    pub unsafe fn string(&self) -> *mut *mut i8 { &raw const self.int as *mut *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn map_(&self) -> *mut *mut map_CZString_Value { &raw const self.int_ as *mut *mut map_CZString_Value }
+    pub unsafe fn map(&self) -> *mut *mut MapValueCZString { &raw const self.int as *mut *mut MapValueCZString }
 }
 
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
-pub struct Value_Struct {
+pub struct ValueStruct {
     pub bits_0: u8,
     pub bits_1: u8,
 }
 
-impl Value_Struct {
+impl ValueStruct {
     /// Really a ValueType, but types should agree for bitfield packing.
     #[inline(always)]
-    pub unsafe fn value_type_(&self) -> u32 { rt::bits_get(&raw const self.bits_0, 0, 8) as u32 }
+    pub unsafe fn value_type(&self) -> u32 { rt::bits_get(&raw const self.bits_0, 0, 8) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_value_type_(&mut self, value: u32) { rt::bits_set(&raw mut self.bits_0, 0, 8, value as u8) }
+    pub unsafe fn set_value_type(&mut self, value: u32) { rt::bits_set(&raw mut self.bits_0, 0, 8, value as u8) }
 
-    /// Unless allocated_, string_ must be null-terminated.
+    /// Unless allocated, string must be null-terminated.
     #[inline(always)]
-    pub unsafe fn allocated_(&self) -> u32 { rt::bits_get(&raw const self.bits_1, 0, 1) as u32 }
+    pub unsafe fn allocated(&self) -> u32 { rt::bits_get(&raw const self.bits_1, 0, 1) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_allocated_(&mut self, value: u32) { rt::bits_set(&raw mut self.bits_1, 0, 1, value as u8) }
+    pub unsafe fn set_allocated(&mut self, value: u32) { rt::bits_set(&raw mut self.bits_1, 0, 1, value as u8) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Value_Comments {
-    pub ptr_: unique_ptr_array_string_3,
+pub struct ValueComments {
+    pub ptr: UniquePtrStringArray,
+}
+
+impl rt::Destroy for Value {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Value) { destroy_34(this) }
 }

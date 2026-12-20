@@ -10,15 +10,17 @@ use crate::include::v8_primitive::Number;
 
 impl Number {
     #[inline(always)]
-    pub unsafe fn New_i16(isolate: *mut Isolate, value: i16) -> Local<Self> {
-        Self::NewFromInt32(isolate, value as i32)
+    pub unsafe fn make_i16(isolate: *mut Isolate, value: i16) -> Local<Self> {
+        Self::new_from_int32(isolate, value as i32)
     }
 
     #[inline(always)]
-    pub unsafe fn New_u8(isolate: *mut Isolate, value: u8) -> Local<Self> { Self::NewFromUint32(isolate, value as u32) }
+    pub unsafe fn make_u8(isolate: *mut Isolate, value: u8) -> Local<Self> {
+        Self::new_from_uint32(isolate, value as u32)
+    }
 
     #[inline(always)]
-    pub unsafe fn New_u16(isolate: *mut Isolate, value: u16) -> Local<Self> {
-        Self::NewFromUint32(isolate, value as u32)
+    pub unsafe fn make_u16(isolate: *mut Isolate, value: u16) -> Local<Self> {
+        Self::new_from_uint32(isolate, value as u32)
     }
 }

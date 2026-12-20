@@ -14,8 +14,11 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/types.h
 
-pub type TimeUnit = u32;
-pub const kNanosecond: TimeUnit = 0;
-pub const kMicrosecond: TimeUnit = 1;
-pub const kMillisecond: TimeUnit = 2;
-pub const kSecond: TimeUnit = 3;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TimeUnit {
+    Nanosecond,
+    Microsecond,
+    Millisecond,
+    Second,
+}

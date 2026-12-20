@@ -4,50 +4,64 @@
 //
 // From src/regexp/experimental/experimental.cc, src/regexp/experimental/experimental.h
 
-use crate::copies::lib::__ostream::basic_ostream::ostream;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_ref_T_570_f4cff, endl_i8_char_traits_i8, op_shl_StdoutStream_Tagged_String__0,
-    op_shl_i8_array_ref,
-};
+use crate::lib::optional::optional;
+use crate::lib::ostream::{basic_ostream, shl, shl_2};
 use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::flags::Flags;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::base::numerics::safe_conversions::checked_cast_u32_CheckOnFailure_usize;
+use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::src::base::logging::{check_3, cmp_eq_impl_i32, v8_fatal};
+use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::base_Vector_02473;
+use crate::src::base::vector::Vector;
 use crate::src::common::assert_scope::DisallowJavascriptExecution;
-use crate::src::common::globals::allocation_type;
+use crate::src::common::globals::AllocationType;
+use crate::src::copies::lib::ostream::{endl, shl_string};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::casting::{
-    SbxCast, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-    internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb,
-};
+use crate::src::objects::casting::{cast, sbx_cast, trusted_cast};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
 use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData};
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::objects::{CastTraitsIrRegExpData, Object};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::regexp::experimental::experimental_bytecode::Instruction;
 use crate::src::regexp::experimental::experimental_compiler::ExperimentalCompiler;
 use crate::src::regexp::experimental::experimental_interpreter::ExperimentalRegExpInterpreter;
-use crate::src::regexp::regexp::{CompileData, RegExp, RegExp_CallOrigin};
+use crate::src::regexp::regexp::{CompileData, RegExp, RegExpCallOrigin};
 use crate::src::regexp::regexp_ast::{Capture, Tree};
 use crate::src::regexp::regexp_parser::Parser;
-use crate::src::utils::memcopy::MemCopy;
+use crate::src::utils::memcopy::mem_copy;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::src::zone::zone_list::ZoneList;
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExperimentalRegExp {
+    pub _empty: u8,
+}
+
 impl ExperimentalRegExp {
+    pub unsafe fn match_for_call_from_js_plain(
+        p0: usize,
+        p1: i32,
+        p2: usize,
+        p3: usize,
+        p4: *mut i32,
+        p5: i32,
+        p6: i32,
+        p7: *mut Isolate,
+        p8: usize,
+    ) -> i32 {
+        Self::match_for_call_from_js(p0, p1, p2, p3, p4, p5, RegExpCallOrigin::call_origin(p6), p7, p8)
+    }
+
     /// Initialization & Compilation
     /// -------------------------------------------------------------------------
     /// Check whether a parsed regexp pattern can be compiled and executed by the
@@ -55,95 +69,83 @@ impl ExperimentalRegExp {
     /// TODO(mbid, v8:10765): This walks the Tree, but it could also be
     /// checked on the fly in the parser.  Not done currently because walking the
     /// AST again is more flexible and less error prone (but less performant).
-    pub unsafe fn CanBeHandled(
+    pub unsafe fn can_be_handled(
         tree: *mut Tree,
-        original_source: DirectHandle<String_>,
-        flags: Flags<i32>,
+        original_source: DirectHandle<String>,
+        flags: FlagsPropertyHandlerFlags,
         capture_count: i32,
     ) -> bool {
-        let can_be_handled = ExperimentalCompiler::CanBeHandled(tree, flags, capture_count);
-        if !can_be_handled && (*v8_flags.p()).trace_experimental_regexp_engine.to_bool() {
+        let can_be_handled = ExperimentalCompiler::can_be_handled(tree, flags, capture_count);
+        if !can_be_handled && (*V8_FLAGS.p()).trace_experimental_regexp_engine.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    __Cr_op_shl_StdoutStream_ref_T_570_f4cff::<String_>(
-                        op_shl_i8_array_ref::<StdoutStream, 47>(
-                            t_1.live(),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_2::<StdoutStream, DirectHandle<String>, String>(
+                        shl::<StdoutStream, 47>(
+                            t.live(),
                             rt::literal(b"Pattern not supported by experimental engine: \0"),
                         ),
                         original_source,
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
         can_be_handled
     }
 
-    pub unsafe fn Initialize(
+    pub unsafe fn initialize(
         isolate: *mut Isolate,
         re: DirectHandle<JSRegExp>,
-        original_source: DirectHandle<String_>,
-        escaped_source: DirectHandle<String_>,
-        flags: Flags<i32>,
+        original_source: DirectHandle<String>,
+        escaped_source: DirectHandle<String>,
+        flags: FlagsPropertyHandlerFlags,
         capture_count: i32,
         named_captures: *mut ZoneVector<*mut Capture>,
     ) {
-        if (*v8_flags.p()).trace_experimental_regexp_engine.to_bool() {
+        if (*V8_FLAGS.p()).trace_experimental_regexp_engine.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_Tagged_String__0(
-                        op_shl_i8_array_ref::<StdoutStream, 34>(
-                            t_1.live(),
-                            rt::literal(b"Initializing experimental regexp \0"),
-                        ),
-                        original_source.internal_op_deref_const_6bcd5(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_string(
+                        shl::<StdoutStream, 34>(t.live(), rt::literal(b"Initializing experimental regexp \0")),
+                        original_source.deref(),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
-        let capture_name_map = RegExp::CreateCaptureNameMap(isolate, named_captures);
-        Factory::SetRegExpExperimentalData(
+        let capture_name_map = RegExp::create_capture_name_map(isolate, named_captures);
+        Factory::set_regexp_experimental_data(
             Isolate::factory(isolate),
             re,
             original_source,
             escaped_source,
-            JSRegExp::AsJSRegExpFlags(flags),
+            JSRegExp::as_js_regexp_flags(flags),
             capture_count,
             capture_name_map,
         );
     }
 
-    pub unsafe fn IsCompiled(re_data: DirectHandle<IrRegExpData>, isolate: *mut Isolate) -> bool {
-        IrRegExpData::has_bytecode(
-            re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ExperimentalRegExp_IsCompiled_kIsLatin1,
-        )
+    pub unsafe fn is_compiled(re_data: DirectHandle<IrRegExpData>, isolate: *mut Isolate) -> bool {
+        IrRegExpData::has_bytecode(re_data.arrow().arrow().arrow(), IS_LATIN1)
     }
 }
 
-pub const ExperimentalRegExp_IsCompiled_kIsLatin1: bool = true;
+pub const IS_LATIN1: bool = true;
 
-pub unsafe fn VectorToByteArray_Instruction(
-    isolate: *mut Isolate,
-    data: base_Vector_02473<Instruction>,
-) -> DirectHandle<TrustedByteArray> {
-    let byte_length = checked_cast_u32_CheckOnFailure_usize(size_of::<Instruction>().wrapping_mul(data.size()));
-    let byte_array = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            byte_length,
-            allocation_type::kTrusted,
-        ),
-    );
-    MemCopy(
-        PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
-            byte_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut PrimitiveArrayBase_TrustedByteArray_4388,
+pub unsafe fn vector_to_byte_array(isolate: *mut Isolate, data: Vector<Instruction>) -> DirectHandle<TrustedByteArray> {
+    let byte_length = checked_cast_u32_usize(size_of::<Instruction>().wrapping_mul(data.size()));
+    let byte_array = DirectHandle::<TrustedByteArray>::from_handle(FactoryBase::<Factory>::new_trusted_byte_array(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        byte_length,
+        AllocationType::Trusted,
+    ));
+    mem_copy(
+        PrimitiveArrayBaseTrustedByteArray::begin(
+            byte_array.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
         ) as *mut rt::c_void,
         data.begin() as *const rt::c_void,
         byte_length as usize,
@@ -152,119 +154,97 @@ pub unsafe fn VectorToByteArray_Instruction(
 }
 
 /// Compiles source pattern, but doesn't change the regexp object.
-pub unsafe fn CompileImpl(
+pub unsafe fn compile_impl(
     isolate: *mut Isolate,
     re_data: DirectHandle<IrRegExpData>,
 ) -> MaybeDirectHandle<TrustedByteArray> {
-    rt::local!(zone, Zone);
-    Zone::ctor(zone, Isolate::allocator(isolate), c"CompileImpl".as_ptr());
-    let _zone = rt::guard(zone);
-    let original_source = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-        RegExpData::original_source(re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const RegExpData),
+    rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"CompileImpl".as_ptr()));
+    let original_source = DirectHandle::<String>::with_object(
+        RegExpData::original_source(re_data.arrow().arrow().arrow() as *const RegExpData),
         isolate,
     );
     // Parse and compile the regexp source.
     let mut parse_result = CompileData::new();
-    let flags = JSRegExp::AsRegExpFlags(RegExpData::flags(
-        re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const RegExpData,
-    ));
-    let parse_success = Parser::ParseRegExpFromHeapString(isolate, zone, original_source, flags, &raw mut parse_result);
+    let flags = JSRegExp::as_regexp_flags(RegExpData::flags(re_data.arrow().arrow().arrow() as *const RegExpData));
+    let parse_success =
+        Parser::parse_regexp_from_heap_string(isolate, zone, original_source, flags, &raw mut parse_result);
     if !parse_success {
         // The pattern was already parsed successfully during initialization, so
         // the only way parsing can fail now is because of stack overflow.
-        RegExp::ThrowRegExpException(
+        RegExp::throw_regexp_exception(
             isolate,
-            DirectHandle::<RegExpData>::new_T_669::<IrRegExpData>(re_data),
+            DirectHandle::<RegExpData>::from_direct_handle_ir_regexp_data(re_data),
             parse_result.error,
         );
-        return MaybeDirectHandle::<TrustedByteArray>::new();
+        return MaybeDirectHandle::new();
     }
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(
-        parse_result.capture_count,
-        IrRegExpData::capture_count(re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+    let _cmp =
+        cmp_eq_impl_i32(parse_result.capture_count, IrRegExpData::capture_count(re_data.arrow().arrow().arrow()));
+    rt::check!(_cmp, v8_fatal, c"parse_result.capture_count == re_data->capture_count()");
+    rt::local!(
+        ZoneList<Instruction>,
+        bytecode = ExperimentalCompiler::compile(
+            parse_result.tree,
+            JSRegExp::as_regexp_flags(RegExpData::flags(re_data.arrow().arrow().arrow() as *const RegExpData)),
+            zone
+        )
     );
-    rt::check!(_cmp, V8_Fatal, c"parse_result.capture_count == re_data->capture_count()");
-    rt::local!(bytecode, ZoneList<Instruction>);
-    ExperimentalCompiler::Compile(
-        bytecode,
-        parse_result.tree,
-        JSRegExp::AsRegExpFlags(RegExpData::flags(
-            re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const RegExpData
-        )),
-        zone,
-    );
-    MaybeDirectHandle::<TrustedByteArray>::new_T_259::<TrustedByteArray>(VectorToByteArray_Instruction(
-        isolate,
-        ZoneList::<Instruction>::ToVector(bytecode),
-    ))
+    MaybeDirectHandle::from_direct_handle(vector_to_byte_array(isolate, ZoneList::<Instruction>::to_vector(bytecode)))
 }
 
 impl ExperimentalRegExp {
-    pub unsafe fn Compile(isolate: *mut Isolate, re_data: DirectHandle<IrRegExpData>) -> bool {
-        let original_source = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-            RegExpData::original_source(
-                re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const RegExpData
-            ),
+    pub unsafe fn compile(isolate: *mut Isolate, re_data: DirectHandle<IrRegExpData>) -> bool {
+        let original_source = DirectHandle::<String>::with_object(
+            RegExpData::original_source(re_data.arrow().arrow().arrow() as *const RegExpData),
             isolate,
         );
-        if (*v8_flags.p()).trace_experimental_regexp_engine.to_bool() {
+        if (*V8_FLAGS.p()).trace_experimental_regexp_engine.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_Tagged_String__0(
-                        op_shl_i8_array_ref::<StdoutStream, 31>(
-                            t_1.live(),
-                            rt::literal(b"Compiling experimental regexp \0"),
-                        ),
-                        original_source.internal_op_deref_const_6bcd5(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_string(
+                        shl::<StdoutStream, 31>(t.live(), rt::literal(b"Compiling experimental regexp \0")),
+                        original_source.deref(),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
         let mut bytecode = DirectHandle::<TrustedByteArray>::new();
-        if !CompileImpl(isolate, re_data).internal_ToHandle_T_const_282_87837(&raw mut bytecode) {
+        if !compile_impl(isolate, re_data).to_handle(&raw mut bytecode) {
             return false;
         }
-        IrRegExpData::SetBytecodeForExperimental(
-            re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-            bytecode.internal_op_deref_const_6bcd5(),
-        );
+        IrRegExpData::set_bytecode_for_experimental(re_data.arrow().arrow().arrow(), isolate, bytecode.deref());
         true
     }
 }
 
-pub unsafe fn AsInstructionSequence(
-    raw_bytes: internal_Tagged_c3d49<TrustedByteArray>,
-) -> base_Vector_02473<Instruction> {
-    let inst_begin = PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
-        raw_bytes.op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
-    ) as *mut Instruction;
-    let raw_bytes_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
-        raw_bytes.op_arrow() as *const TrustedFixedArrayBase,
+pub unsafe fn as_instruction_sequence(raw_bytes: Tagged<TrustedByteArray>) -> Vector<Instruction> {
+    let inst_begin =
+        PrimitiveArrayBaseTrustedByteArray::begin(raw_bytes.arrow() as *mut PrimitiveArrayBaseTrustedByteArray)
+            as *mut Instruction;
+    let raw_bytes_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+        raw_bytes.arrow() as *const TrustedFixedArrayBase,
     ));
     let inst_num = (raw_bytes_len as usize / size_of::<Instruction>()) as u32;
-    base_Vector_02473::<Instruction>::new_T_usize(inst_begin, inst_num as usize)
+    Vector::with_data(inst_begin, inst_num as usize)
 }
 
-pub unsafe fn ExecRawImpl(
+pub unsafe fn exec_raw_impl(
     isolate: *mut Isolate,
-    call_origin: RegExp_CallOrigin,
-    bytecode: internal_Tagged_c3d49<TrustedByteArray>,
-    subject: internal_Tagged_c3d49<String_>,
+    call_origin: RegExpCallOrigin,
+    bytecode: Tagged<TrustedByteArray>,
+    subject: Tagged<String>,
     capture_count: i32,
     output_registers: *mut i32,
     output_register_count: i32,
     subject_index: i32,
 ) -> i32 {
     // TODO(cbruni): remove once gcmole is fixed.
-    let register_count_per_match = JSRegExp::RegistersForCaptureCount(capture_count);
-    rt::local!(zone, Zone);
-    Zone::ctor(zone, Isolate::allocator(isolate), c"ExecRawImpl".as_ptr());
-    let _zone = rt::guard(zone);
-    let result = ExperimentalRegExpInterpreter::FindMatches(
+    let register_count_per_match = JSRegExp::registers_for_capture_count(capture_count);
+    rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"ExecRawImpl".as_ptr()));
+    let result = ExperimentalRegExpInterpreter::find_matches(
         isolate,
         call_origin,
         bytecode,
@@ -280,43 +260,36 @@ pub unsafe fn ExecRawImpl(
 
 impl ExperimentalRegExp {
     /// Returns the number of matches.
-    pub unsafe fn ExecRaw(
+    pub unsafe fn exec_raw(
         isolate: *mut Isolate,
-        call_origin: RegExp_CallOrigin,
-        regexp_data: internal_Tagged_c3d49<IrRegExpData>,
-        subject: internal_Tagged_c3d49<String_>,
+        call_origin: RegExpCallOrigin,
+        regexp_data: Tagged<IrRegExpData>,
+        subject: Tagged<String>,
         output_registers: *mut i32,
         output_register_count: i32,
         subject_index: i32,
     ) -> i32 {
-        rt::check!(
-            (*v8_flags.p()).enable_experimental_regexp_engine.to_bool(),
-            V8_Fatal,
-            c"v8_flags.enable_experimental_regexp_engine"
-        );
-        if (*v8_flags.p()).trace_experimental_regexp_engine.to_bool() {
+        check_3!((*V8_FLAGS.p()).enable_experimental_regexp_engine, c"v8_flags.enable_experimental_regexp_engine");
+        if (*V8_FLAGS.p()).trace_experimental_regexp_engine.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_Tagged_String__0(
-                        op_shl_i8_array_ref::<StdoutStream, 31>(
-                            t_1.live(),
-                            rt::literal(b"Executing experimental regexp \0"),
-                        ),
-                        RegExpData::original_source(regexp_data.op_arrow() as *const RegExpData),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_string(
+                        shl::<StdoutStream, 31>(t.live(), rt::literal(b"Executing experimental regexp \0")),
+                        RegExpData::original_source(regexp_data.arrow() as *const RegExpData),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
-        let bytecode = IrRegExpData::bytecode(regexp_data.op_arrow(), ExperimentalRegExp_ExecRaw_kIsLatin1);
-        ExecRawImpl(
+        let bytecode = IrRegExpData::bytecode(regexp_data.arrow(), EXEC_RAW_IS_LATIN1);
+        exec_raw_impl(
             isolate,
             call_origin,
             bytecode,
             subject,
-            IrRegExpData::capture_count(regexp_data.op_arrow()),
+            IrRegExpData::capture_count(regexp_data.arrow()),
             output_registers,
             output_register_count,
             subject_index,
@@ -324,39 +297,35 @@ impl ExperimentalRegExp {
     }
 }
 
-pub const ExperimentalRegExp_ExecRaw_kIsLatin1: bool = true;
+pub const EXEC_RAW_IS_LATIN1: bool = true;
 
 impl ExperimentalRegExp {
     /// Execution:
-    pub unsafe fn MatchForCallFromJs(
+    pub unsafe fn match_for_call_from_js(
         subject: usize,
         start_position: i32,
         input_start: usize,
         input_end: usize,
         output_registers: *mut i32,
         output_register_count: i32,
-        call_origin: RegExp_CallOrigin,
+        call_origin: RegExpCallOrigin,
         isolate: *mut Isolate,
         regexp_data: usize,
     ) -> i32 {
         // TODO(422992937): investigate running the interpreter in sandboxed mode.
-        rt::local!(no_js, DisallowJavascriptExecution);
-        DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
-        let _no_js = rt::guard(no_js);
-        let subject_string = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-            Tagged_Object::new_usize(subject),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let regexp_data_obj = SbxCast::<TrustedObject>(
-            internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<TrustedObject>(
-                Tagged_Object::new_usize(regexp_data),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            SourceLocation::CurrentIfDebug(),
-        );
-        Self::ExecRaw(
+        rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
+        let subject_string = cast::<TaggedObject, Tagged<String>, String, Object>(TaggedObject::with_o(subject));
+        let regexp_data_obj = sbx_cast::<TrustedObject, IrRegExpData, CastTraitsIrRegExpData>(trusted_cast::<
+            TaggedObject,
+            Tagged<TrustedObject>,
+            TrustedObject,
+            Object,
+        >(
+            TaggedObject::with_o(regexp_data),
+        ));
+        Self::exec_raw(
             isolate,
-            RegExp::kFromJs,
+            RegExpCallOrigin::FromJs,
             regexp_data_obj,
             subject_string,
             output_registers,
@@ -365,85 +334,82 @@ impl ExperimentalRegExp {
         )
     }
 
-    pub unsafe fn Exec(
+    pub unsafe fn exec_(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<IrRegExpData>,
-        mut subject: DirectHandle<String_>,
+        mut subject: DirectHandle<String>,
         index: i32,
         result_offsets_vector: *mut i32,
         result_offsets_vector_length: u32,
-    ) -> __Cr_optional_15d95<i32> {
-        if !Self::IsCompiled(regexp_data, isolate) && !Self::Compile(isolate, regexp_data) {
-            return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+    ) -> optional<i32> {
+        if !Self::is_compiled(regexp_data, isolate) && !Self::compile(isolate, regexp_data) {
+            return optional::<i32>::new_2();
         }
-        subject = String_::Flatten_String__DirectHandle(isolate, subject, allocation_type::kYoung);
+        subject = String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young);
         loop {
             'next: {
-                let num_matches = Self::ExecRaw(
+                let num_matches = Self::exec_raw(
                     isolate,
-                    RegExp::kFromRuntime,
-                    regexp_data.internal_op_deref_const_6bcd5(),
-                    subject.internal_op_deref_const_6bcd5(),
+                    RegExpCallOrigin::FromRuntime,
+                    regexp_data.deref(),
+                    subject.deref(),
                     result_offsets_vector,
                     result_offsets_vector_length as i32,
                     index,
                 );
                 if num_matches > 0 {
-                    return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(num_matches);
+                    return optional::from_v(num_matches);
                 } else if num_matches == 0 {
-                    return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(num_matches);
+                    return optional::from_v(num_matches);
                 } else {
-                    if num_matches == RegExp::kInternalRegExpRetry {
+                    if num_matches == RegExp::INTERNAL_REGEXP_RETRY {
                         // Re-run execution.
                         break 'next;
                     }
-                    return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+                    return optional::<i32>::new_2();
                 }
             }
         }
     }
 
-    pub unsafe fn OneshotExecRaw(
+    pub unsafe fn oneshot_exec_raw(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<IrRegExpData>,
-        subject: DirectHandle<String_>,
+        subject: DirectHandle<String>,
         output_registers: *mut i32,
         output_register_count: i32,
         subject_index: i32,
     ) -> i32 {
-        rt::check!(
-            (*v8_flags.p()).enable_experimental_regexp_engine_on_excessive_backtracks.to_bool(),
-            V8_Fatal,
+        check_3!(
+            (*V8_FLAGS.p()).enable_experimental_regexp_engine_on_excessive_backtracks,
             c"v8_flags.enable_experimental_regexp_engine_on_excessive_backtracks"
         );
-        if (*v8_flags.p()).trace_experimental_regexp_engine.to_bool() {
+        if (*V8_FLAGS.p()).trace_experimental_regexp_engine.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_Tagged_String__0(
-                        op_shl_i8_array_ref::<StdoutStream, 44>(
-                            t_1.live(),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_string(
+                        shl::<StdoutStream, 44>(
+                            t.live(),
                             rt::literal(b"Experimental execution (oneshot) of regexp \0"),
                         ),
-                        RegExpData::original_source(
-                            regexp_data.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const RegExpData
-                        ),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                        RegExpData::original_source(regexp_data.arrow().arrow().arrow() as *const RegExpData),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
         let mut bytecode = DirectHandle::<TrustedByteArray>::new();
-        if !CompileImpl(isolate, regexp_data).internal_ToHandle_T_const_282_87837(&raw mut bytecode) {
-            return RegExp::kInternalRegExpException;
+        if !compile_impl(isolate, regexp_data).to_handle(&raw mut bytecode) {
+            return RegExp::INTERNAL_REGEXP_EXCEPTION;
         }
-        ExecRawImpl(
+        exec_raw_impl(
             isolate,
-            RegExp::kFromRuntime,
-            bytecode.internal_op_deref_const_6bcd5(),
-            subject.internal_op_deref_const_6bcd5(),
-            IrRegExpData::capture_count(regexp_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            RegExpCallOrigin::FromRuntime,
+            bytecode.deref(),
+            subject.deref(),
+            IrRegExpData::capture_count(regexp_data.arrow().arrow().arrow()),
             output_registers,
             output_register_count,
             subject_index,
@@ -452,17 +418,17 @@ impl ExperimentalRegExp {
 
     /// Compile and execute a regexp with the experimental engine, regardless of
     /// its type tag.  The regexp itself is not changed (apart from lastIndex).
-    pub unsafe fn OneshotExec(
+    pub unsafe fn oneshot_exec(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<IrRegExpData>,
-        subject: DirectHandle<String_>,
+        subject: DirectHandle<String>,
         subject_index: i32,
         result_offsets_vector: *mut i32,
         result_offsets_vector_length: u32,
-    ) -> __Cr_optional_15d95<i32> {
+    ) -> optional<i32> {
         loop {
             'next: {
-                let num_matches = Self::OneshotExecRaw(
+                let num_matches = Self::oneshot_exec_raw(
                     isolate,
                     regexp_data,
                     subject,
@@ -471,23 +437,17 @@ impl ExperimentalRegExp {
                     subject_index,
                 );
                 if num_matches > 0 {
-                    return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(num_matches);
+                    return optional::from_v(num_matches);
                 } else if num_matches == 0 {
-                    return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(num_matches);
+                    return optional::from_v(num_matches);
                 } else {
-                    if num_matches == RegExp::kInternalRegExpRetry {
+                    if num_matches == RegExp::INTERNAL_REGEXP_RETRY {
                         // Re-run execution.
                         break 'next;
                     }
-                    return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+                    return optional::<i32>::new_2();
                 }
             }
         }
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExperimentalRegExp {
-    pub _empty: u8,
 }

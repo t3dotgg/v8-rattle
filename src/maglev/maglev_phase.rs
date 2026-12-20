@@ -4,53 +4,63 @@
 //
 // From src/maglev/maglev-phase.h
 
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
 
 /// WARNING: Phases in this list should be sorted by when they appear in the
 /// pipeline. This is then used by the printer/verifier to print/verify
 /// invariants that only hold (or don't hold) after some specific phases. For
 /// instance, after the AnyUseMarking phase, nodes have regalloc data that the
 /// printer can print.
-pub type MaglevPhase = u32;
-pub const kNone: MaglevPhase = 0;
-pub const kMaglevGraphBuilding: MaglevPhase = 1;
-pub const kInlining: MaglevPhase = 2;
-pub const kLoopPeeling: MaglevPhase = 3;
-pub const kTruncationPropagation: MaglevPhase = 4;
-pub const kTruncation: MaglevPhase = 5;
-pub const kPostOptimizer: MaglevPhase = 6;
-pub const kPrePhiUntagging: MaglevPhase = 7;
-pub const kPhiUntagging: MaglevPhase = 8;
-pub const kEscapeAnalysis: MaglevPhase = 9;
-pub const kRangeAnalysis: MaglevPhase = 10;
-pub const kAnyUseMarking: MaglevPhase = 11;
-pub const kDeadNodeSweeping: MaglevPhase = 12;
-pub const kDuringRegAlloc: MaglevPhase = 13;
-pub const kRegAlloc: MaglevPhase = 14;
-pub const kCodeGen: MaglevPhase = 15;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MaglevPhase {
+    None,
+    MaglevGraphBuilding,
+    Inlining,
+    LoopPeeling,
+    TruncationPropagation,
+    Truncation,
+    PostOptimizer,
+    PrePhiUntagging,
+    PhiUntagging,
+    EscapeAnalysis,
+    RangeAnalysis,
+    AnyUseMarking,
+    DeadNodeSweeping,
+    DuringRegAlloc,
+    RegAlloc,
+    CodeGen,
+}
+
+impl MaglevPhase {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn maglev_phase(number: u32) -> Self {
+        if !matches!(number, 0..=15) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
 
 #[inline]
-pub unsafe fn PhaseName(phase: MaglevPhase) -> *const i8 {
+pub unsafe fn phase_name(phase: MaglevPhase) -> *const i8 {
     match phase {
-        kNone => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-        kMaglevGraphBuilding => return c"Maglev graph building".as_ptr(),
-        kInlining => return c"Non-eager inlining".as_ptr(),
-        kLoopPeeling => return c"Non-eager loop peeling".as_ptr(),
-        kTruncationPropagation => return c"Truncation propagation".as_ptr(),
-        kTruncation => return c"Truncation".as_ptr(),
-        kPostOptimizer => return c"Post optimizer".as_ptr(),
-        kPrePhiUntagging => return c"Pre phi untagging".as_ptr(),
-        kPhiUntagging => return c"Phi untagging".as_ptr(),
-        kEscapeAnalysis => return c"Escape analysis".as_ptr(),
-        kRangeAnalysis => return c"Range analysis".as_ptr(),
-        kAnyUseMarking => return c"AnyUseMarking".as_ptr(),
-        kDeadNodeSweeping => return c"Dead nodes sweeping".as_ptr(),
-        kDuringRegAlloc => return c"During register allocation".as_ptr(),
-        kRegAlloc => return c"Register allocation".as_ptr(),
-        kCodeGen => return c"Code generation".as_ptr(),
-        _ => {}
+        MaglevPhase::None => unreachable!(),
+        MaglevPhase::MaglevGraphBuilding => c"Maglev graph building".as_ptr(),
+        MaglevPhase::Inlining => c"Non-eager inlining".as_ptr(),
+        MaglevPhase::LoopPeeling => c"Non-eager loop peeling".as_ptr(),
+        MaglevPhase::TruncationPropagation => c"Truncation propagation".as_ptr(),
+        MaglevPhase::Truncation => c"Truncation".as_ptr(),
+        MaglevPhase::PostOptimizer => c"Post optimizer".as_ptr(),
+        MaglevPhase::PrePhiUntagging => c"Pre phi untagging".as_ptr(),
+        MaglevPhase::PhiUntagging => c"Phi untagging".as_ptr(),
+        MaglevPhase::EscapeAnalysis => c"Escape analysis".as_ptr(),
+        MaglevPhase::RangeAnalysis => c"Range analysis".as_ptr(),
+        MaglevPhase::AnyUseMarking => c"AnyUseMarking".as_ptr(),
+        MaglevPhase::DeadNodeSweeping => c"Dead nodes sweeping".as_ptr(),
+        MaglevPhase::DuringRegAlloc => c"During register allocation".as_ptr(),
+        MaglevPhase::RegAlloc => c"Register allocation".as_ptr(),
+        MaglevPhase::CodeGen => c"Code generation".as_ptr(),
     }
-    rt::unreachable()
 }

@@ -19,117 +19,119 @@
 // From src/wasm/c-api.cc, src/wasm/c-api.h
 
 use crate::builtin_definitions::builtin;
-use crate::copies::lib::__ostream::basic_ostream::op_shl_char_traits_i8_i8_ptr;
+use crate::experimental::fuzztests::modules_fuzztest;
 use crate::imports::{cerr, exit};
-use crate::include::libplatform::libplatform::{idle_task_support, in_process_stack_dumping, priority_mode};
-use crate::include::v8_array_buffer::{ArrayBuffer_Allocator, ArrayBuffer_Allocator_vtable};
+use crate::include::{v8_local_handle, v8_profiler};
+use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, PriorityMode};
+use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferAllocatorVtable};
 use crate::include::v8_context::{Context, ExtensionConfiguration};
 use crate::include::v8_debug::StackTrace;
 use crate::include::v8_initialization::V8;
-use crate::include::v8_internal::{ManagedTypeId, kNullAddress, managed_type_id};
-use crate::include::v8_isolate::{Isolate_CreateParams, Isolate_Scope};
+use crate::include::v8_internal::{ManagedTypeId, NULL_ADDRESS};
+use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::{Maybe, v8_Nothing_135_f3b17};
+use crate::include::v8_maybe::{Maybe, nothing_should_throw};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_persistent_handle::Eternal;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_3dab3, __Cr_unique_ptr_Platform_41566, __Cr_unique_ptr_TracingController_f7ec3, unique_ptr_i8_array,
+use crate::lib::atomic::MEMORY_ORDER_RELAXED;
+use crate::lib::memory::{
+    UniquePtrI8Array, UniquePtrPlatform, UniquePtrTracingController, make_shared_0, make_shared_0_2, shared_ptr,
+    unique_ptr,
 };
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{
-    vector_ValueType, vector_WasmExport, vector_WasmFunction, vector_WasmGlobal, vector_WasmImport, vector_WasmMemory,
-    vector_WasmTable,
-};
+use crate::lib::optional::optional;
+use crate::lib::ostream::print_str;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::{
+    VectorValueTypeAllocator, VectorWasmExport, VectorWasmFunction, VectorWasmGlobal, VectorWasmImport,
+    VectorWasmMemory, VectorWasmTable,
+};
 use crate::opaque::{HeapObjectSizeTag, SharedFlagTag};
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
-use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
-use crate::src::base::numerics::safe_conversions::checked_cast_i32_CheckOnFailure_usize;
+use crate::src::base::address_region::New;
+use crate::src::base::logging::{check, unimplemented, unreachable};
+use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
+use crate::src::base::numerics::safe_conversions::checked_cast_i32_usize;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_usize_181_0ae59};
-use crate::src::base::vector::{base_VectorOf_T_usize_249_128b5, base_Vector_02473, base_Vector_d161b};
+use crate::src::base::unique_array::{UniqueArray, unique_copy_of_with_size};
+use crate::src::base::vector::{ConstVector, Vector, vector_of_with_size};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::signature::Signature;
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
-use crate::src::common::globals::{allocation_type, kMaxUInt32, kMaxUInt32_, new_js_object_type, store_origin};
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::globals::{AllocationType, MAX_UINT32, MAX_UINT32_STATIC, NewJSObjectType, StoreOrigin};
 use crate::src::common::ptr_compr::PtrComprCageAccessScope;
-use crate::src::compiler::wasm_compiler::CompileCWasmEntry;
+use crate::src::compiler::wasm_compiler::compile_c_wasm_entry;
+use crate::src::execution::isolate;
 use crate::src::execution::execution::Execution;
-use crate::src::execution::isolate::{Isolate, StackLimitCheck};
+use crate::src::execution::isolate::StackLimitCheck;
 use crate::src::execution::messages::{MessageHandler, MessageLocation};
-use crate::src::execution::stack_guard::{StackGuard, stack_guard_interrupt_level};
-use crate::src::flags::flags::v8_flags;
+use crate::src::execution::stack_guard::{InterruptLevel, StackGuard};
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::global_handles::GlobalHandles;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleVector, Handle, HandleScope, direct_handle_Object,
-    internal_direct_handle_T_Isolate_ptr_140_6c2a3,
-};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeDirectHandle_Union_ByteArray_FixedArray, MaybeHandle};
+use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle, HandleScope, direct_handle_tagged};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeDirectHandleByteArray, MaybeHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::libplatform::default_platform::{NewDefaultPlatform, NewSingleThreadedDefaultPlatform};
-use crate::src::objects::backing_store::{BackingStore, grow_mode};
+use crate::src::libplatform::default_platform::{new_default_platform, new_single_threaded_default_platform};
+use crate::src::objects::contexts;
+use crate::src::objects::backing_store::{BackingStore, GrowMode};
 use crate::src::objects::call_site_info::CallSiteInfo;
-use crate::src::objects::casting::{
-    Is_WasmImportData_Object, internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_aeb07,
-    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
-    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-    internal_TrustedCast_T_SourceLocation_390_30c0d, internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb,
-};
+use crate::src::objects::casting::{CastTraitsImpl, cast, is, sbx_cast_union_tagged, trusted_cast, try_cast_tagged_union};
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{EphemeronHashTable, EphemeronHashTableShape, ObjectHashTableBase};
 use crate::src::objects::heap_object::{
-    IsJSReceiver, IsWasmFuncRef, IsWasmGlobalObject_Tagged_HeapObject, IsWasmMemoryObject_Tagged_HeapObject,
-    IsWasmTableObject_Tagged_HeapObject,
+    is_js_receiver, is_wasm_func_ref, is_wasm_global_object_heap_object, is_wasm_memory_object_heap_object,
+    is_wasm_table_object_heap_object,
 };
 use crate::src::objects::js_collection::{JSWeakCollection, JSWeakMap};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSMessageObject, JSObject, JSReceiver};
-use crate::src::objects::lookup::LookupIterator;
-use crate::src::objects::managed::{CppGCManaged, CppGCManagedBase, CppGCManaged_Ptr, TypeIdForManaged};
+use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration};
+use crate::src::objects::managed::{CppGCManaged, CppGCManagedBase, CppGCManagedPtr, TypeIdForManaged};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
-use crate::src::objects::oddball::{Null, True, Undefined};
-use crate::src::objects::oddball_predicates::{IsNull, IsTerminationException, IsTheHole, IsWasmNull};
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::{
+    CastTraitsWasmCapiFunctionData, CastTraitsWasmExportedFunctionData, CastTraitsWasmImportData, Object,
+    WriteBarrierMode,
+};
+use crate::src::objects::oddball::{Null, Undefined};
+use crate::src::objects::oddball_predicates::{
+    is_null_object, is_termination_exception_object, is_the_hole_object, is_wasm_null,
+};
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_JSReceiver_Undefined, internal_Tagged_c3d49};
-use crate::src::objects::union::{JSAny, internal_Union_e13b5};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedJSReceiver, TaggedObject, TaggedWasmTrustedInstanceData};
+use crate::src::objects::trusted_object::TrustedObject;
+use crate::src::objects::union::{Union, UnionHeapNumberBigInt};
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::utils::utils::PrintF;
-use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
+use crate::src::utils::utils::print_f;
+use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
 use crate::src::wasm::compilation_environment::CompilationState;
 use crate::src::wasm::leb_helper::LEBHelper;
 use crate::src::wasm::value_type::{
-    CanonicalSig, CanonicalTypeIndex, CanonicalValueType, ValueType, generic_kind, kBottom, kF16, kF32, kF64, kI16,
-    kI32, kI64, kI8, kRef, kRefNull, kS128, kTop, kVoid, kWasmExternRef, kWasmF32, kWasmF64, kWasmFuncRef, kWasmI32,
-    kWasmI64,
+    CanonicalSig, CanonicalTypeIndex, CanonicalValueType, ValueKind, ValueType, WASM_EXTERN_REF, WASM_F32, WASM_F64,
+    WASM_FUNC_REF, WASM_I32, WASM_I64, generic_kind,
 };
 use crate::src::wasm::wasm_arguments::CWasmArgumentsPacker;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_constants::{
-    ImportExportKindCode, kExternalExactFunction, kExternalFunction, kExternalGlobal, kExternalMemory, kExternalTable,
-    kExternalTag, kWasmPageSize,
+    EXTERNAL_EXACT_FUNCTION, EXTERNAL_FUNCTION, EXTERNAL_GLOBAL, EXTERNAL_MEMORY, EXTERNAL_TABLE, EXTERNAL_TAG,
+    ImportExportKindCode, WASM_PAGE_SIZE,
 };
-use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine, max_table_init_entries};
+use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine, max_table_init_entries};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
-use crate::src::wasm::wasm_limits::kSpecMaxMemory32Pages;
-use crate::src::wasm::wasm_module::{GetWasmFunctionOffset, WasmModule, WireBytesRef, address_type};
+use crate::src::wasm::wasm_limits::SPEC_MAX_MEMORY32_PAGES;
+use crate::src::wasm::wasm_module::{AddressType, WasmModule, WireBytesRef, get_wasm_function_offset};
 use crate::src::wasm::wasm_objects::{
     WasmCapiFunction, WasmCapiFunctionData, WasmDispatchTable, WasmDispatchTableForImports, WasmExportedFunction,
     WasmExportedFunctionData, WasmExternalFunction, WasmFuncRef, WasmFunctionData, WasmGlobalObject, WasmImportData,
@@ -137,22 +139,48 @@ use crate::src::wasm::wasm_objects::{
     WasmTrustedInstanceData,
 };
 use crate::src::wasm::wasm_result::ErrorThrower;
-use crate::src::wasm::wasm_serialization::{DeserializeNativeModule, WasmSerializer};
-use crate::test_::common::copies::lib::__memory::shared_ptr::{make_shared_FuncData_2bcc, make_shared_ManagedData_6e50};
-use crate::test_::common::copies::src::objects::casting::{SbxCast_0230, TryCast_a155};
+use crate::src::wasm::wasm_serialization::{WasmSerializer, deserialize_native_module};
 use crate::third_party::wasm_api::wasm::{
     Config, Engine, ExportType, Extern, ExternKind, ExternType, Foreign, Frame, Func, FuncType, Global, GlobalType,
-    ImportType, Instance, Limits, Memory, MemoryType, Module, Mutability, Ref, Shared_Module, Store, Table, TableType,
-    Trap, Val, ValKind, ValType, destroyer, extern_kind, is_ref, make_own, mutability, val_kind, vec,
-    vec_unique_ptr_ExportType_destroyer, vec_unique_ptr_ExternType_destroyer, vec_unique_ptr_Extern_destroyer,
-    vec_unique_ptr_Frame_destroyer, vec_unique_ptr_FuncType_destroyer, vec_unique_ptr_GlobalType_destroyer,
-    vec_unique_ptr_ImportType_destroyer, vec_unique_ptr_MemoryType_destroyer, vec_unique_ptr_TableType_destroyer,
-    vec_unique_ptr_ValType_destroyer, wasm_byte_vec_t, wasm_exporttype_vec_t, wasm_extern_vec_t, wasm_externtype_vec_t,
-    wasm_frame_vec_t, wasm_functype_vec_t, wasm_globaltype_vec_t, wasm_importtype_vec_t, wasm_limits_t,
-    wasm_memorytype_vec_t, wasm_tabletype_vec_t, wasm_val_t, wasm_val_t_Union, wasm_val_vec_t, wasm_valtype_vec_t,
+    ImportType, Instance, Limits, Memory, MemoryType, Module, Mutability, Ref, Shared, Store, Table, TableType, Trap,
+    Val, ValKind, ValType, VecExportType, VecExtern, VecExternType, VecFrame, VecFuncType, VecGlobalType,
+    VecImportType, VecMemoryType, VecTableType, VecValType, WasmValTUnion, destroyer, is_ref, make_own, vec,
+    wasm_byte_vec_t, wasm_exporttype_vec_t, wasm_extern_vec_t, wasm_externtype_vec_t, wasm_frame_vec_t,
+    wasm_functype_vec_t, wasm_globaltype_vec_t, wasm_importtype_vec_t, wasm_limits_t, wasm_memorytype_vec_t,
+    wasm_tabletype_vec_t, wasm_val_t, wasm_val_vec_t, wasm_valtype_vec_t,
 };
 
-pub unsafe fn ReadLebU64(pos: *mut *const i8) -> usize {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StoreImpl {
+    pub create_params: CreateParams,
+    pub isolate: *mut Isolate,
+    pub context: Eternal<Context>,
+    pub host_info_map: Handle<JSWeakMap>,
+}
+
+impl StoreImpl {
+    #[inline]
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+
+    #[inline]
+    pub unsafe fn i_isolate(this: *const Self) -> *mut isolate::Isolate { (*this).isolate as *mut isolate::Isolate }
+
+    #[inline]
+    pub unsafe fn context(this: *const Self) -> Local<Context> {
+        Eternal::<Context>::get(&raw const (*this).context, (*this).isolate)
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        CreateParams::construct(&raw mut (*this).create_params);
+        (*this).isolate = std::ptr::null_mut::<Isolate>();
+        (*this).context = Eternal::<Context>::new();
+        (*this).host_info_map = Handle::<JSWeakMap>::new();
+    }
+}
+
+pub unsafe fn read_leb_u64(pos: *mut *const i8) -> usize {
     let mut n: usize = 0;
     let mut shift: usize = 0;
     let mut b: i8 = 0;
@@ -168,178 +196,154 @@ pub unsafe fn ReadLebU64(pos: *mut *const i8) -> usize {
     n
 }
 
-pub unsafe fn V8ValueTypeToWasm_CanonicalValueType(v8_valtype: CanonicalValueType) -> ValKind {
+pub unsafe fn v8_value_type_to_wasm_canonical_value_type(v8_valtype: CanonicalValueType) -> ValKind {
     match v8_valtype.base.kind() {
-        kI32 => val_kind::I32,
-        kI64 => val_kind::I64,
-        kF32 => val_kind::F32,
-        kF64 => val_kind::F64,
-        kRef | kRefNull => match v8_valtype.base.generic_kind() {
-            generic_kind::kFunc => val_kind::FUNCREF,
-            generic_kind::kExtern => val_kind::EXTERNREF,
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        ValueKind::I32 => ValKind::I32,
+        ValueKind::I64 => ValKind::I64,
+        ValueKind::F32 => ValKind::F32,
+        ValueKind::F64 => ValKind::F64,
+        ValueKind::Ref | ValueKind::RefNull => match v8_valtype.base.generic_kind() {
+            generic_kind::FUNC => ValKind::FUNCREF,
+            generic_kind::EXTERN => ValKind::EXTERNREF,
+            _ => unreachable!(),
         },
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        _ => unreachable!(),
     }
 }
 
-pub unsafe fn V8ValueTypeToWasm_ValueType(v8_valtype: ValueType) -> ValKind {
+pub unsafe fn v8_value_type_to_wasm_value_type(v8_valtype: ValueType) -> ValKind {
     match v8_valtype.base.kind() {
-        kI32 => val_kind::I32,
-        kI64 => val_kind::I64,
-        kF32 => val_kind::F32,
-        kF64 => val_kind::F64,
-        kRef | kRefNull => match v8_valtype.base.generic_kind() {
-            generic_kind::kFunc => val_kind::FUNCREF,
-            generic_kind::kExtern => val_kind::EXTERNREF,
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        ValueKind::I32 => ValKind::I32,
+        ValueKind::I64 => ValKind::I64,
+        ValueKind::F32 => ValKind::F32,
+        ValueKind::F64 => ValKind::F64,
+        ValueKind::Ref | ValueKind::RefNull => match v8_valtype.base.generic_kind() {
+            generic_kind::FUNC => ValKind::FUNCREF,
+            generic_kind::EXTERN => ValKind::EXTERNREF,
+            _ => unreachable!(),
         },
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        _ => unreachable!(),
     }
 }
 
-pub unsafe fn WasmValKindToV8(kind: ValKind) -> ValueType {
+pub unsafe fn wasm_val_kind_to_v8(kind: ValKind) -> ValueType {
     match kind {
-        val_kind::I32 => kWasmI32.to_ValueType(),
-        val_kind::I64 => kWasmI64.to_ValueType(),
-        val_kind::F32 => kWasmF32.to_ValueType(),
-        val_kind::F64 => kWasmF64.to_ValueType(),
-        val_kind::FUNCREF => kWasmFuncRef.base.to_ValueType(),
-        val_kind::EXTERNREF => kWasmExternRef.base.to_ValueType(),
-        _ => {
-            // TODO(wasm+): support new value types
-            rt::fatal!(V8_Fatal, c"unreachable code")
-        }
+        ValKind::I32 => WASM_I32.to_value_type(),
+        ValKind::I64 => WASM_I64.to_value_type(),
+        ValKind::F32 => WASM_F32.to_value_type(),
+        ValKind::F64 => WASM_F64.to_value_type(),
+        ValKind::FUNCREF => WASM_FUNC_REF.base.to_value_type(),
+        ValKind::EXTERNREF => WASM_EXTERN_REF.base.to_value_type(),
     }
 }
 
-pub unsafe fn GetNameFromWireBytes(ret: *mut vec<i8>, ref_: WireBytesRef, wire_bytes: base_Vector_d161b<u8>) {
+pub unsafe fn get_name_from_wire_bytes(ret: *mut vec<i8>, ref_: WireBytesRef, wire_bytes: ConstVector<u8>) {
     if ref_.length() == 0 {
-        vec::<i8>::wasm_make_3f50f(ret);
+        vec::<i8>::make(ret);
         return;
     }
-    vec::<i8>::wasm_make_uninitialized_usize_5e58d(ret, ref_.length() as usize);
+    vec::<i8>::make_uninitialized(ret, ref_.length() as usize);
     let _name = rt::guard(ret);
     rt::memcpy(
-        vec::<i8>::get(ret) as *mut rt::c_void,
+        vec::<i8>::get_mut(ret) as *mut rt::c_void,
         wire_bytes.begin().offset(ref_.offset() as isize) as *const rt::c_void,
         ref_.length() as usize,
     );
     core::mem::forget(_name);
 }
 
-pub unsafe fn FunctionSigToFuncType(sig: *const Signature<ValueType>) -> __Cr_unique_ptr_3dab3<FuncType, destroyer> {
+pub unsafe fn function_sig_to_func_type(sig: *const Signature<ValueType>) -> unique_ptr<FuncType, destroyer> {
     let param_count = Signature::<ValueType>::parameter_count(sig);
-    let mut params = rt::room!(vec_unique_ptr_ValType_destroyer);
-    vec_unique_ptr_ValType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut params, param_count);
+    let mut params = rt::room!(VecValType);
+    VecValType::make_uninitialized(&raw mut params, param_count);
     let _params = rt::guard(&raw mut params);
     for i in 0..param_count {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<ValType, destroyer>);
-            *t_2.p() = ValType::make(V8ValueTypeToWasm_ValueType(Signature::<ValueType>::GetParam(sig, i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<ValType, destroyer>::op_assign_unique_ptr_ValType_destroyer_ref(
-                vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_9cb95(&raw mut params, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<ValType, destroyer>);
+            *t.p() = ValType::make(v8_value_type_to_wasm_value_type(Signature::<ValueType>::get_param(sig, i)));
+            let a = t.live();
+            unique_ptr::<ValType, destroyer>::assign_move::<(), ()>(VecValType::index(&raw mut params, i), a);
         }
     }
     let return_count = Signature::<ValueType>::return_count(sig);
-    let mut results = rt::room!(vec_unique_ptr_ValType_destroyer);
-    vec_unique_ptr_ValType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut results, return_count);
+    let mut results = rt::room!(VecValType);
+    VecValType::make_uninitialized(&raw mut results, return_count);
     let _results = rt::guard(&raw mut results);
     for i in 0..return_count {
         {
-            rt::temp!(t_4, __Cr_unique_ptr_3dab3<ValType, destroyer>);
-            *t_4.p() = ValType::make(V8ValueTypeToWasm_ValueType(Signature::<ValueType>::GetReturn(sig, i)));
-            let a_3 = t_4.live();
-            __Cr_unique_ptr_3dab3::<ValType, destroyer>::op_assign_unique_ptr_ValType_destroyer_ref(
-                vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_9cb95(&raw mut results, i),
-                a_3,
-            );
+            rt::temp!(t, unique_ptr<ValType, destroyer>);
+            *t.p() = ValType::make(v8_value_type_to_wasm_value_type(Signature::<ValueType>::get_return(sig, i)));
+            let a = t.live();
+            unique_ptr::<ValType, destroyer>::assign_move::<(), ()>(VecValType::index(&raw mut results, i), a);
         }
     }
     FuncType::make(&raw mut params, &raw mut results)
 }
 
-pub unsafe fn GetImportExportType(
+pub unsafe fn get_import_export_type(
     module: *const WasmModule,
     kind: ImportExportKindCode,
     index: u32,
-) -> __Cr_unique_ptr_3dab3<ExternType, destroyer> {
+) -> unique_ptr<ExternType, destroyer> {
     match kind {
-        kExternalFunction | kExternalExactFunction => {
-            return __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_new_T_192_d4ff1::<FuncType>(
-                &mut rt::scoped(FunctionSigToFuncType(
-                    (*vector_WasmFunction::op_index_const(&raw const (*module).functions, index as usize)).sig,
+        EXTERNAL_FUNCTION | EXTERNAL_EXACT_FUNCTION => {
+            return unique_ptr::<ExternType, destroyer>::from_unique_ptr_destroyer::<FuncType>(
+                &mut rt::scoped(function_sig_to_func_type(
+                    (*VectorWasmFunction::index_const(&raw const (*module).functions, index as usize)).sig,
                 ))
                 .0,
             );
         }
-        kExternalTable => {
-            let table = vector_WasmTable::op_index_const(&raw const (*module).tables, index as usize);
-            let mut elem = ValType::make(V8ValueTypeToWasm_ValueType((*table).type_));
-            let _elem = rt::guard(&raw mut elem);
+        EXTERNAL_TABLE => {
+            let table = VectorWasmTable::index_const(&raw const (*module).tables, index as usize);
+            rt::scoped!(unique_ptr<ValType, destroyer>, elem = ValType::make(v8_value_type_to_wasm_value_type((*table).type_)));
             let limits = Limits::new(
                 (*table).initial_size,
-                if (*table).has_maximum_size {
-                    checked_cast_i32_CheckOnFailure_usize((*table).maximum_size)
-                } else {
-                    -1i32
-                } as u32,
+                if (*table).has_maximum_size { checked_cast_i32_usize((*table).maximum_size) } else { -1i32 } as u32,
             );
-            return __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_new_T_192_d4ff1::<TableType>(
+            return unique_ptr::from_unique_ptr_destroyer::<TableType>(
                 &mut rt::scoped(TableType::make(&raw mut elem, limits)).0,
             );
         }
-        kExternalMemory => {
-            let memory = vector_WasmMemory::op_index_const(&raw const (*module).memories, index as usize);
+        EXTERNAL_MEMORY => {
+            let memory = VectorWasmMemory::index_const(&raw const (*module).memories, index as usize);
             let limits = Limits::new(
                 (*memory).initial_pages,
-                if (*memory).has_maximum_pages {
-                    checked_cast_i32_CheckOnFailure_usize((*memory).maximum_pages)
-                } else {
-                    -1i32
-                } as u32,
+                if (*memory).has_maximum_pages { checked_cast_i32_usize((*memory).maximum_pages) } else { -1i32 }
+                    as u32,
             );
-            return __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_new_T_192_d4ff1::<MemoryType>(
-                &mut rt::scoped(MemoryType::make(limits)).0,
-            );
+            return unique_ptr::from_unique_ptr_destroyer::<MemoryType>(&mut rt::scoped(MemoryType::make(limits)).0);
         }
-        kExternalGlobal => {
-            let global = vector_WasmGlobal::op_index_const(&raw const (*module).globals, index as usize);
-            let mut content = ValType::make(V8ValueTypeToWasm_ValueType((*global).type_));
-            let _content = rt::guard(&raw mut content);
-            let mutability: Mutability = if (*global).mutability { mutability::VAR } else { mutability::CONST };
-            return __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_new_T_192_d4ff1::<GlobalType>(
+        EXTERNAL_GLOBAL => {
+            let global = VectorWasmGlobal::index_const(&raw const (*module).globals, index as usize);
+            rt::scoped!(unique_ptr<ValType, destroyer>, content = ValType::make(v8_value_type_to_wasm_value_type((*global).type_)));
+            let mutability: Mutability = if (*global).mutability { Mutability::VAR } else { Mutability::CONST };
+            return unique_ptr::from_unique_ptr_destroyer::<GlobalType>(
                 &mut rt::scoped(GlobalType::make(&raw mut content, mutability)).0,
             );
         }
-        kExternalTag => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+        EXTERNAL_TAG => {
+            unreachable!();
         }
         _ => {}
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+    unreachable!()
 }
 
-pub unsafe fn WASM_UNIMPLEMENTED(s: *const i8) -> ! {
-    op_shl_char_traits_i8_i8_ptr(
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Wasm API: ".as_ptr()), s),
-        c" not supported yet!\n".as_ptr(),
-    );
+pub unsafe fn wasm_unimplemented(s: *const i8) -> ! {
+    print_str(print_str(print_str(cerr.p(), c"Wasm API: ".as_ptr()), s), c" not supported yet!\n".as_ptr());
     exit(1)
 }
 
-pub unsafe fn ignore_MaybeHandle_Object(p1: MaybeHandle<Object>) {}
+pub unsafe fn ignore(p1: MaybeHandle<Object>) {}
 
 pub unsafe fn impl_<C: Copy, T: Copy>(x: *mut C) -> *mut T { x as *mut T }
 
-pub unsafe fn impl__256<C: Copy, T: Copy>(x: *const C) -> *const T { x as *const T }
+pub unsafe fn impl__2<C: Copy, T: Copy>(x: *const C) -> *const T { x as *const T }
 
 pub unsafe fn seal<T: Copy, C: Copy>(x: *mut T) -> *mut C { x as *mut C }
 
-pub unsafe fn seal_266<T: Copy, C: Copy>(x: *const T) -> *const C { x as *const C }
+pub unsafe fn seal_2<T: Copy, C: Copy>(x: *const T) -> *const C { x as *const C }
 
 //
 // Runtime Environment
@@ -352,87 +356,103 @@ pub struct ConfigImpl {
     pub _empty: u8,
 }
 
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
 impl Config {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, ConfigImpl>(this);
-        if !p_1.is_null() {
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, ConfigImpl>(this);
+        if !p.is_null() {
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn make() -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        __Cr_unique_ptr_3dab3::<Self, destroyer>::new_165(seal::<ConfigImpl, Self>(rt::operator_new_nothrow(size_of::<
-            ConfigImpl,
-        >()) as *mut ConfigImpl))
+impl Destroy for Config {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Config::destroy(this) }
+}
+
+impl Config {
+    pub unsafe fn make() -> unique_ptr<Self, destroyer> {
+        unique_ptr::with_p(seal::<ConfigImpl, Self>(
+            rt::operator_new_nothrow(size_of::<ConfigImpl>()) as *mut ConfigImpl
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EngineImpl {
-    pub platform: __Cr_unique_ptr_Platform_41566,
+    pub platform: UniquePtrPlatform,
 }
 
 impl EngineImpl {
     #[inline]
     pub unsafe fn new() -> Self {
-        let this = Self { platform: __Cr_unique_ptr_Platform_41566::new_157() };
-        *EngineImpl_created.p() = true;
+        let this = Self { platform: UniquePtrPlatform::new() };
+        *ENGINE_IMPL_CREATED.p() = true;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        V8::Dispose();
-        V8::DisposePlatform();
-        __Cr_unique_ptr_Platform_41566::__Cr_dtor_d5f60(&raw mut (*this).platform);
+    pub unsafe fn destroy(this: *mut Self) {
+        V8::dispose();
+        V8::dispose_platform();
+        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
     }
 }
 
-pub static EngineImpl_created: rt::Global<bool> = rt::Global::new(false);
+pub static ENGINE_IMPL_CREATED: rt::Global<bool> = rt::Global::new(false);
 
 impl Engine {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, EngineImpl>(this);
-        if !p_1.is_null() {
-            EngineImpl::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, EngineImpl>(this);
+        if !p.is_null() {
+            EngineImpl::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn make(
-        config: *mut __Cr_unique_ptr_3dab3<Config, destroyer>,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+impl Destroy for Engine {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Engine::destroy(this) }
+}
+
+impl Engine {
+    pub unsafe fn make(config: *mut unique_ptr<Config, destroyer>) -> unique_ptr<Self, destroyer> {
         let engine = rt::operator_new_nothrow(size_of::<EngineImpl>()) as *mut EngineImpl;
         if !engine.is_null() {
             *engine = EngineImpl::new();
         }
         if engine.is_null() {
-            return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157();
+            return unique_ptr::new();
         }
-        __Cr_unique_ptr_Platform_41566::op_assign_unique_ptr_Platform_ref(
+        UniquePtrPlatform::assign_move::<(), ()>(
             &raw mut (*engine).platform,
-            &mut rt::scoped(if (*v8_flags.p()).single_threaded.to_bool() {
-                NewSingleThreadedDefaultPlatform(
-                    idle_task_support::kDisabled,
-                    in_process_stack_dumping::kDisabled,
-                    __Cr_unique_ptr_TracingController_f7ec3::new_157(),
+            &mut rt::scoped(if (*V8_FLAGS.p()).single_threaded.to_bool() {
+                new_single_threaded_default_platform(
+                    IdleTaskSupport::Disabled,
+                    InProcessStackDumping::Disabled,
+                    UniquePtrTracingController::new(),
                 )
             } else {
-                NewDefaultPlatform(
-                    (*v8_flags.p()).wasm_capi_thread_pool_size.to_i32(),
-                    idle_task_support::kDisabled,
-                    in_process_stack_dumping::kDisabled,
-                    __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-                    priority_mode::kDontApply,
+                new_default_platform(
+                    (*V8_FLAGS.p()).wasm_capi_thread_pool_size.to_i32(),
+                    IdleTaskSupport::Disabled,
+                    InProcessStackDumping::Disabled,
+                    UniquePtrTracingController::new(),
+                    PriorityMode::DontApply,
                 )
             })
             .0,
         );
-        V8::InitializePlatform((*engine).platform.get());
-        V8::Initialize();
-        if (*v8_flags.p()).prof.to_bool() {
-            PrintF(c"--prof is currently unreliable for V8's Wasm-C-API due to fast-c-calls.\n".as_ptr(), rt::va!());
+        V8::initialize_platform((*engine).platform.get());
+        V8::initialize();
+        if (*V8_FLAGS.p()).prof.to_bool() {
+            print_f(c"--prof is currently unreliable for V8's Wasm-C-API due to fast-c-calls.\n".as_ptr(), rt::va!());
         }
         make_own::<Self>(seal::<EngineImpl, Self>(engine))
     }
@@ -442,10 +462,10 @@ impl Engine {
 /// sections of pure C++ execution. To achieve that, we call it on API entry
 /// points that heap-allocate but don't call into generated code.
 /// For example, finalization of incremental marking is relying on it.
-pub unsafe fn CheckAndHandleInterrupts(isolate: *mut Isolate) {
+pub unsafe fn check_and_handle_interrupts(isolate: *mut isolate::Isolate) {
     let mut check = StackLimitCheck::new(isolate);
-    if StackLimitCheck::InterruptRequested(&raw mut check, stack_guard_interrupt_level::kAnyEffect) {
-        StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect);
+    if StackLimitCheck::interrupt_requested(&raw mut check, InterruptLevel::AnyEffect) {
+        StackGuard::handle_interrupts(isolate::Isolate::stack_guard(isolate), InterruptLevel::AnyEffect);
     }
 }
 
@@ -454,23 +474,30 @@ impl StoreImpl {
 
     pub unsafe fn destroy(this: *mut Self) {
         if !this.is_null() {
-            Self::dtor(this);
+            Self::destroy_2(this);
             rt::operator_delete(this as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn dtor(this: *mut Self) {
+impl Destroy for StoreImpl {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { StoreImpl::destroy(this) }
+}
+
+impl StoreImpl {
+    pub unsafe fn destroy_2(this: *mut Self) {
         {
-            let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
-            Context::Exit(Local::<Context>::op_arrow(&Self::context(this)));
+            let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
+            Context::exit(Local::<Context>::arrow(&Self::context(this)));
         }
-        crate::include::v8_isolate::Isolate::Dispose((*this).isolate_);
-        if !(*this).create_params_.array_buffer_allocator.is_null() {
-            ((**((*this).create_params_.array_buffer_allocator as *const *const ArrayBuffer_Allocator_vtable)).delete)(
-                (*this).create_params_.array_buffer_allocator,
+        Isolate::dispose((*this).isolate);
+        if !(*this).create_params.array_buffer_allocator.is_null() {
+            ((**((*this).create_params.array_buffer_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
+                (*this).create_params.array_buffer_allocator,
             );
         }
-        Isolate_CreateParams::dtor(&raw mut (*this).create_params_);
+        CreateParams::destroy(&raw mut (*this).create_params);
     }
 }
 
@@ -482,7 +509,7 @@ pub struct ManagedData {
 }
 
 impl ManagedData {
-    pub const kTypeID: ManagedTypeId = managed_type_id::kWasmManagedData;
+    pub const TYPE_ID: ManagedTypeId = ManagedTypeId::WasmManagedData;
 
     #[inline]
     pub unsafe fn new(info: *mut rt::c_void, finalizer: Option<unsafe fn(*mut rt::c_void)>) -> Self {
@@ -490,59 +517,77 @@ impl ManagedData {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         if (*this).finalizer.is_some() {
             rt::known((*this).finalizer)((*this).info);
         }
     }
 }
 
+impl New<*mut rt::c_void, Option<unsafe fn(*mut rt::c_void)>> for ManagedData {
+    #[inline(always)]
+    unsafe fn new(info: *mut rt::c_void, finalizer: Option<unsafe fn(*mut rt::c_void)>) -> Self {
+        ManagedData::new(info, finalizer)
+    }
+}
+
+impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for ManagedData {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ManagedData::destroy(this) }
+}
+
 impl StoreImpl {
-    pub unsafe fn SetHostInfo(
+    pub unsafe fn set_host_info(
         this: *mut Self,
         object: DirectHandle<Object>,
         info: *mut rt::c_void,
         finalizer: Option<unsafe fn(*mut rt::c_void)>,
     ) {
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(Self::isolate(this)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(Self::isolate(this)));
         let _scope = rt::scoped(HandleScope::new(Self::i_isolate(this)));
         // Ideally we would specify the total size kept alive by {info} here,
         // but all we get from the embedder is a {void*}, so our best estimate
         // is the size of the metadata.
         let estimated_size: usize = size_of::<ManagedData>();
-        let wrapper = DirectHandle::<Object>::internal_new_T_674_84c5b::<CppGCManaged<ManagedData>>(
-            CppGCManaged::<ManagedData>::Create_shared_ptr_ManagedData(
-                Self::i_isolate(this),
-                estimated_size,
-                make_shared_ManagedData_6e50(info, finalizer),
-                allocation_type::kYoung,
-            ),
-        );
-        let hash = Object::GetOrCreateHash(object.internal_op_deref_const_1a7e3(), Self::i_isolate(this)).value();
-        JSWeakCollection::Set(
-            DirectHandle::<JSWeakCollection>::internal_new_T_674_84c5b::<JSWeakMap>((*this).host_info_map_),
+        let wrapper = DirectHandle::<Object>::from_handle_managed_data(CppGCManaged::<ManagedData>::create(
+            Self::i_isolate(this),
+            estimated_size,
+            make_shared_0_2::<
+                *mut rt::c_void,
+                Option<unsafe fn(*mut rt::c_void)>,
+                ManagedData,
+                *mut *mut rt::c_void,
+                *mut Option<unsafe fn(*mut rt::c_void)>,
+            >(info, finalizer),
+            AllocationType::Young,
+        ));
+        let hash = Object::get_or_create_hash(object.deref_object(), Self::i_isolate(this)).value();
+        JSWeakCollection::set(
+            DirectHandle::<JSWeakCollection>::from_handle_js_weak_map((*this).host_info_map),
             object,
             wrapper,
             hash,
         );
     }
 
-    pub unsafe fn GetHostInfo(
+    pub unsafe fn get_host_info(
         this: *mut Self,
         key: DirectHandle<Object>,
-        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+        no_gc: *const PerThreadAssertScopeEmpty<false>,
     ) -> *mut rt::c_void {
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(Self::isolate(this)));
-        let raw = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::internal_Lookup_DirectHandle_Object_36a37(internal_Cast_Tagged_Object_SourceLocation_520_19179::<EphemeronHashTable>(JSWeakCollection::table((*this).host_info_map_.internal_op_arrow_const_e867b().op_arrow() as *const JSWeakCollection), SourceLocation::CurrentIfDebug()).op_arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>, key);
-        if IsTheHole(raw) {
+        let _isolate_scope = rt::scoped(IsolateScope::new(Self::isolate(this)));
+        let raw = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::lookup(
+            cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                (*this).host_info_map.arrow().arrow() as *const JSWeakCollection,
+            ))
+            .arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
+            key,
+        );
+        if is_the_hole_object(raw) {
             return std::ptr::null_mut::<rt::c_void>();
         }
-        (*CppGCManaged::<ManagedData>::raw::<{ TypeIdForManaged::<ManagedData>::internal_value_f42bd }>(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<CppGCManaged<ManagedData>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
+        (*CppGCManaged::<ManagedData>::raw::<{ TypeIdForManaged::<ManagedData>::VALUE as u32 }>(
+            cast::<TaggedObject, Tagged<CppGCManaged<ManagedData>>, CppGCManaged<ManagedData>, Object>(raw).arrow(),
             *no_gc,
         ))
         .info
@@ -551,42 +596,48 @@ impl StoreImpl {
 
 impl Store {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, StoreImpl>(this);
-        if !p_1.is_null() {
-            StoreImpl::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, StoreImpl>(this);
+        if !p.is_null() {
+            StoreImpl::destroy_2(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn make(p1: *mut Engine) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        let p_1 = rt::operator_new_nothrow(size_of::<StoreImpl>()) as *mut StoreImpl;
-        if !p_1.is_null() {
-            *p_1 = rt::zeroed!(StoreImpl);
-            StoreImpl::ctor(p_1);
+impl Destroy for Store {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Store::destroy(this) }
+}
+
+impl Store {
+    pub unsafe fn make(p1: *mut Engine) -> unique_ptr<Self, destroyer> {
+        let p = rt::operator_new_nothrow(size_of::<StoreImpl>()) as *mut StoreImpl;
+        if !p.is_null() {
+            *p = rt::zeroed!(StoreImpl);
+            StoreImpl::construct(p);
         }
-        let mut store = make_own::<StoreImpl>(p_1);
-        let _store = rt::guard(&raw mut store);
+        rt::scoped!(unique_ptr<StoreImpl, destroyer>, store = make_own::<StoreImpl>(p));
         if !store.to_bool() {
-            return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157();
+            return unique_ptr::new();
         }
         // Create isolate.
-        (*store.op_arrow()).create_params_.array_buffer_allocator = ArrayBuffer_Allocator::NewDefaultAllocator();
-        let isolate = crate::include::v8_isolate::Isolate::New(&raw const (*store.op_arrow()).create_params_);
+        (*store.arrow()).create_params.array_buffer_allocator = ArrayBufferAllocator::new_default_allocator();
+        let isolate = Isolate::make(&raw const (*store.arrow()).create_params);
         if isolate.is_null() {
-            return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157();
+            return unique_ptr::new();
         }
-        (*store.op_arrow()).isolate_ = isolate;
-        crate::include::v8_isolate::Isolate::SetData(isolate, 0, store.get() as *mut rt::c_void);
-        // We intentionally do not call isolate->Enter() here, because that would
+        (*store.arrow()).isolate = isolate;
+        Isolate::set_data(isolate, 0, store.get() as *mut rt::c_void);
+        // We intentionally do not call isolate->enter() here, because that would
         // prevent embedders from using stores with overlapping but non-nested
         // lifetimes. The consequence is that Isolate::Current() is dysfunctional
         // and hence must not be called by anything reachable via this file.
 
         {
-            let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
-            let _handle_scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
+            let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
+            let _handle_scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
             // Create context.
-            let context = Context::New(
+            let context = Context::make(
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
@@ -596,33 +647,25 @@ impl Store {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            if context.base.base.IsEmpty() {
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157();
+            if context.base.base.is_empty() {
+                return unique_ptr::new();
             }
-            Context::Enter(Local::<Context>::op_arrow(&raw const context)); // The Exit() call is in ~StoreImpl.
+            Context::enter(Local::<Context>::arrow(&raw const context)); // The Exit() call is in ~StoreImpl.
             {
-                rt::local!(t_2, Eternal<Context>);
-                Eternal::<Context>::ctor(t_2, isolate, context);
-                (*store.op_arrow()).context_ = *t_2;
+                rt::local!(t = Eternal::<Context>::construct(isolate, context));
+                (*store.arrow()).context = *t;
             }
             // Create weak map for Refs with host info.
-            let i_isolate = isolate as *mut Isolate;
-            (*store.op_arrow()).host_info_map_ = GlobalHandles::internal_Create_T_19_50ebd::<JSWeakMap>(
-                Isolate::global_handles(i_isolate),
-                Factory::NewJSWeakMap(Isolate::factory(i_isolate)).internal_op_deref_const_a21ff(),
+            let i_isolate = isolate as *mut isolate::Isolate;
+            (*store.arrow()).host_info_map = GlobalHandles::create::<JSWeakMap>(
+                isolate::Isolate::global_handles(i_isolate),
+                Factory::new_js_weak_map(isolate::Isolate::factory(i_isolate)).deref(),
             );
         }
         // We want stack traces for traps.
-        let kStackLimit: i32 = 10;
-        crate::include::v8_isolate::Isolate::SetCaptureStackTraceForUncaughtExceptions(
-            isolate,
-            true,
-            kStackLimit,
-            StackTrace::kOverview,
-        );
-        make_own::<Self>(seal::<StoreImpl, Self>(__Cr_unique_ptr_3dab3::<StoreImpl, destroyer>::release(
-            &raw mut store,
-        )))
+        let stack_limit: i32 = 10;
+        Isolate::set_capture_stack_trace_for_uncaught_exceptions(isolate, true, stack_limit, StackTrace::OVERVIEW);
+        make_own::<Self>(seal::<StoreImpl, Self>(unique_ptr::<StoreImpl, destroyer>::release(&raw mut store)))
     }
 }
 
@@ -642,82 +685,78 @@ impl ValTypeImpl {
     pub unsafe fn new(kind: ValKind) -> Self { Self { kind } }
 }
 
-pub static valtype_i32: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
+pub static VALTYPE_I32: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
 
 pub unsafe fn start_valtype_i32() {
-    *valtype_i32.p() =
-        rt::new_at(rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl, ValTypeImpl::new(val_kind::I32));
+    *VALTYPE_I32.p() =
+        rt::new_at(rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl, ValTypeImpl::new(ValKind::I32));
 }
 
-pub static valtype_i64: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
+pub static VALTYPE_I64: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
 
 pub unsafe fn start_valtype_i64() {
-    *valtype_i64.p() =
-        rt::new_at(rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl, ValTypeImpl::new(val_kind::I64));
+    *VALTYPE_I64.p() =
+        rt::new_at(rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl, ValTypeImpl::new(ValKind::I64));
 }
 
-pub static valtype_f32: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
+pub static VALTYPE_F32: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
 
 pub unsafe fn start_valtype_f32() {
-    *valtype_f32.p() =
-        rt::new_at(rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl, ValTypeImpl::new(val_kind::F32));
+    *VALTYPE_F32.p() =
+        rt::new_at(rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl, ValTypeImpl::new(ValKind::F32));
 }
 
-pub static valtype_f64: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
+pub static VALTYPE_F64: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
 
 pub unsafe fn start_valtype_f64() {
-    *valtype_f64.p() =
-        rt::new_at(rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl, ValTypeImpl::new(val_kind::F64));
+    *VALTYPE_F64.p() =
+        rt::new_at(rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl, ValTypeImpl::new(ValKind::F64));
 }
 
-pub static valtype_externref: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
+pub static VALTYPE_EXTERNREF: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
 
 pub unsafe fn start_valtype_externref() {
-    *valtype_externref.p() = rt::new_at(
+    *VALTYPE_EXTERNREF.p() = rt::new_at(
         rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl,
-        ValTypeImpl::new(val_kind::EXTERNREF),
+        ValTypeImpl::new(ValKind::EXTERNREF),
     );
 }
 
-pub static valtype_funcref: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
+pub static VALTYPE_FUNCREF: rt::Global<*mut ValTypeImpl> = rt::Global::zeroed();
 
 pub unsafe fn start_valtype_funcref() {
-    *valtype_funcref.p() =
-        rt::new_at(rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl, ValTypeImpl::new(val_kind::FUNCREF));
+    *VALTYPE_FUNCREF.p() =
+        rt::new_at(rt::operator_new(size_of::<ValTypeImpl>()) as *mut ValTypeImpl, ValTypeImpl::new(ValKind::FUNCREF));
 }
 
 impl ValType {
     pub unsafe fn destroy(this: *mut Self) {}
+}
 
-    pub unsafe fn make(k: ValKind) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+impl Destroy for ValType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ValType::destroy(this) }
+}
+
+impl ValType {
+    pub unsafe fn make(k: ValKind) -> unique_ptr<Self, destroyer> {
         let valtype: *mut ValTypeImpl = match k {
-            val_kind::I32 => *valtype_i32.p(),
-            val_kind::I64 => *valtype_i64.p(),
-            val_kind::F32 => *valtype_f32.p(),
-            val_kind::F64 => *valtype_f64.p(),
-            val_kind::EXTERNREF => *valtype_externref.p(),
-            val_kind::FUNCREF => *valtype_funcref.p(),
-            _ => {
-                // TODO(wasm+): support new value types
-                rt::fatal!(V8_Fatal, c"unreachable code")
-            }
+            ValKind::I32 => *VALTYPE_I32.p(),
+            ValKind::I64 => *VALTYPE_I64.p(),
+            ValKind::F32 => *VALTYPE_F32.p(),
+            ValKind::F64 => *VALTYPE_F64.p(),
+            ValKind::EXTERNREF => *VALTYPE_EXTERNREF.p(),
+            ValKind::FUNCREF => *VALTYPE_FUNCREF.p(),
         };
-        __Cr_unique_ptr_3dab3::<Self, destroyer>::new_165(seal::<ValTypeImpl, Self>(valtype))
+        unique_ptr::with_p(seal::<ValTypeImpl, Self>(valtype))
     }
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> { Self::make(Self::kind(this)) }
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> { Self::make(Self::kind(this)) }
 
-    pub unsafe fn kind(this: *const Self) -> ValKind { (*impl__256::<Self, ValTypeImpl>(this)).kind }
+    pub unsafe fn kind(this: *const Self) -> ValKind { (*impl__2::<Self, ValTypeImpl>(this)).kind }
 }
 
 // Extern Types
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExternTypeImpl_vtable {
-    pub destroy: unsafe fn(*mut ExternTypeImpl),
-    pub delete: unsafe fn(*mut ExternTypeImpl),
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -726,64 +765,68 @@ pub struct ExternTypeImpl {
     pub kind: ExternKind,
 }
 
-pub static ExternTypeImpl_VTABLE: rt::Const<(rt::VTable<ExternTypeImpl_vtable>,)> = rt::Const::new((rt::VTable {
+impl ExternTypeImpl {
+    #[inline]
+    pub unsafe fn new(kind: ExternKind) -> Self {
+        Self { vptr: &raw const EXTERN_TYPE_IMPL_VTABLE.0.0.slots as *const rt::Table, kind }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExternTypeImplVtable {
+    pub destroy: unsafe fn(*mut ExternTypeImpl),
+    pub delete: unsafe fn(*mut ExternTypeImpl),
+}
+
+pub static EXTERN_TYPE_IMPL_VTABLE: rt::Const<(rt::VTable<ExternTypeImplVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ExternTypeImpl_vtable {
-        destroy: ExternTypeImpl::dtor,
+    slots: ExternTypeImplVtable {
+        destroy: ExternTypeImpl::destroy,
         delete: |p0| unsafe {
-            ExternTypeImpl::dtor(p0);
+            ExternTypeImpl::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
     },
 },));
 
-impl ExternTypeImpl {
-    #[inline]
-    pub unsafe fn new(kind: ExternKind) -> Self {
-        Self { vptr: &raw const ExternTypeImpl_VTABLE.0.0.slots as *const rt::Table, kind }
+impl ExternType {
+    pub unsafe fn destroy(this: *mut Self) {
+        let p = impl_::<Self, ExternTypeImpl>(this);
+        if !p.is_null() {
+            ((**(p as *const *const ExternTypeImplVtable)).delete)(p);
+        }
     }
+}
 
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+impl Destroy for ExternType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ExternType::destroy(this) }
 }
 
 impl ExternType {
-    pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, ExternTypeImpl>(this);
-        if !p_1.is_null() {
-            ((**(p_1 as *const *const ExternTypeImpl_vtable)).delete)(p_1);
-        }
-    }
-
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
         match Self::kind(this) {
-            extern_kind::FUNC => {
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::__Cr_new_T_192_d4ff1::<FuncType>(
-                    &mut rt::scoped(FuncType::copy(Self::func_const(this))).0,
-                );
-            }
-            extern_kind::GLOBAL => {
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::__Cr_new_T_192_d4ff1::<GlobalType>(
-                    &mut rt::scoped(GlobalType::copy(Self::global_const(this))).0,
-                );
-            }
-            extern_kind::TABLE => {
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::__Cr_new_T_192_d4ff1::<TableType>(
-                    &mut rt::scoped(TableType::copy(Self::table_const(this))).0,
-                );
-            }
-            extern_kind::MEMORY => {
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::__Cr_new_T_192_d4ff1::<MemoryType>(
-                    &mut rt::scoped(MemoryType::copy(Self::memory_const(this))).0,
-                );
-            }
-            _ => {}
+            ExternKind::FUNC => unique_ptr::<Self, destroyer>::from_unique_ptr_destroyer::<FuncType>(
+                &mut rt::scoped(FuncType::copy(Self::func_const(this))).0,
+            ),
+            ExternKind::GLOBAL => unique_ptr::<Self, destroyer>::from_unique_ptr_destroyer::<GlobalType>(
+                &mut rt::scoped(GlobalType::copy(Self::global_const(this))).0,
+            ),
+            ExternKind::TABLE => unique_ptr::<Self, destroyer>::from_unique_ptr_destroyer::<TableType>(
+                &mut rt::scoped(TableType::copy(Self::table_const(this))).0,
+            ),
+            ExternKind::MEMORY => unique_ptr::<Self, destroyer>::from_unique_ptr_destroyer::<MemoryType>(
+                &mut rt::scoped(MemoryType::copy(Self::memory_const(this))).0,
+            ),
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn kind(this: *const Self) -> ExternKind { (*impl__256::<Self, ExternTypeImpl>(this)).kind }
+    pub unsafe fn kind(this: *const Self) -> ExternKind { (*impl__2::<Self, ExternTypeImpl>(this)).kind }
 }
 
 // Function Types
@@ -792,98 +835,99 @@ impl ExternType {
 #[derive(Clone, Copy)]
 pub struct FuncTypeImpl {
     pub base: ExternTypeImpl,
-    pub params: vec_unique_ptr_ValType_destroyer,
-    pub results: vec_unique_ptr_ValType_destroyer,
+    pub params: VecValType,
+    pub results: VecValType,
+}
+
+impl FuncTypeImpl {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const FUNC_TYPE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        VecValType::destroy(&raw mut (*this).results);
+        VecValType::destroy(&raw mut (*this).params);
+        ExternTypeImpl::destroy(this as *mut ExternTypeImpl);
+    }
+
+    #[inline]
+    pub unsafe fn new(params: *mut VecValType, results: *mut VecValType) -> Self {
+        let mut this = Self {
+            base: ExternTypeImpl::new(ExternKind::FUNC),
+            params: VecValType::new_move(params),
+            results: VecValType::new_move(results),
+        };
+        this.base.vptr = &raw const FUNC_TYPE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FuncTypeImpl_vtable {
+pub struct FuncTypeImplVtable {
     pub destroy: unsafe fn(*mut FuncTypeImpl),
     pub delete: unsafe fn(*mut FuncTypeImpl),
 }
 
-pub static FuncTypeImpl_VTABLE: rt::Const<(rt::VTable<FuncTypeImpl_vtable>,)> = rt::Const::new((rt::VTable {
+pub static FUNC_TYPE_IMPL_VTABLE: rt::Const<(rt::VTable<FuncTypeImplVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FuncTypeImpl_vtable {
-        destroy: FuncTypeImpl::dtor,
+    slots: FuncTypeImplVtable {
+        destroy: FuncTypeImpl::destroy,
         delete: |p0| unsafe {
-            FuncTypeImpl::dtor(p0);
+            FuncTypeImpl::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
     },
 },));
 
-impl FuncTypeImpl {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const FuncTypeImpl_VTABLE.0.0.slots as *const rt::Table;
-        vec_unique_ptr_ValType_destroyer::wasm_dtor_19993(&raw mut (*this).results);
-        vec_unique_ptr_ValType_destroyer::wasm_dtor_19993(&raw mut (*this).params);
-        ExternTypeImpl::dtor(this as *mut ExternTypeImpl);
-    }
-
-    #[inline]
-    pub unsafe fn new(
-        params: *mut vec_unique_ptr_ValType_destroyer,
-        results: *mut vec_unique_ptr_ValType_destroyer,
-    ) -> Self {
-        let mut this = Self {
-            base: ExternTypeImpl::new(extern_kind::FUNC),
-            params: vec_unique_ptr_ValType_destroyer::new(params),
-            results: vec_unique_ptr_ValType_destroyer::new(results),
-        };
-        this.base.vptr = &raw const FuncTypeImpl_VTABLE.0.0.slots as *const rt::Table;
-        this
+impl FuncType {
+    pub unsafe fn destroy(this: *mut Self) {
+        let p = impl_::<Self, FuncTypeImpl>(this);
+        if !p.is_null() {
+            ((**(p as *const *const FuncTypeImplVtable)).delete)(p);
+        }
     }
 }
 
+impl Destroy for FuncType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { FuncType::destroy(this) }
+}
+
 impl FuncType {
-    pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, FuncTypeImpl>(this);
-        if !p_1.is_null() {
-            ((**(p_1 as *const *const FuncTypeImpl_vtable)).delete)(p_1);
-        }
-    }
-
-    pub unsafe fn make(
-        params: *mut vec_unique_ptr_ValType_destroyer,
-        results: *mut vec_unique_ptr_ValType_destroyer,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        if vec_unique_ptr_ValType_destroyer::to_bool(params) && vec_unique_ptr_ValType_destroyer::to_bool(results) {
-            let p_1 = rt::operator_new_nothrow(size_of::<FuncTypeImpl>()) as *mut FuncTypeImpl;
-            if !p_1.is_null() {
-                *p_1 = FuncTypeImpl::new(params, results);
+    pub unsafe fn make(params: *mut VecValType, results: *mut VecValType) -> unique_ptr<Self, destroyer> {
+        if VecValType::to_bool(params) && VecValType::to_bool(results) {
+            let p = rt::operator_new_nothrow(size_of::<FuncTypeImpl>()) as *mut FuncTypeImpl;
+            if !p.is_null() {
+                *p = FuncTypeImpl::new(params, results);
             }
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_165(seal::<FuncTypeImpl, Self>(p_1))
+            unique_ptr::<Self, destroyer>::with_p(seal::<FuncTypeImpl, Self>(p))
         } else {
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157()
+            unique_ptr::<Self, destroyer>::new()
         }
     }
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        rt::temp!(t_1, vec_unique_ptr_ValType_destroyer);
-        rt::temp!(t_2, vec_unique_ptr_ValType_destroyer);
-        vec_unique_ptr_ValType_destroyer::deep_copy(t_1.p(), Self::params(this));
-        Self::make(t_1.live(), {
-            vec_unique_ptr_ValType_destroyer::deep_copy(t_2.p(), Self::results(this));
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        rt::temp!(t, VecValType);
+        rt::temp!(t_2, VecValType);
+        VecValType::deep_copy(t.p(), Self::params(this));
+        Self::make(t.live(), {
+            VecValType::deep_copy(t_2.p(), Self::results(this));
             t_2.live()
         })
     }
 
-    pub unsafe fn params(this: *const Self) -> *const vec_unique_ptr_ValType_destroyer {
-        &raw const (*impl__256::<Self, FuncTypeImpl>(this)).params
+    pub unsafe fn params(this: *const Self) -> *const VecValType {
+        &raw const (*impl__2::<Self, FuncTypeImpl>(this)).params
     }
 
-    pub unsafe fn results(this: *const Self) -> *const vec_unique_ptr_ValType_destroyer {
-        &raw const (*impl__256::<Self, FuncTypeImpl>(this)).results
+    pub unsafe fn results(this: *const Self) -> *const VecValType {
+        &raw const (*impl__2::<Self, FuncTypeImpl>(this)).results
     }
 }
 
 impl ExternType {
     pub unsafe fn func(this: *mut Self) -> *mut FuncType {
-        if Self::kind(this) == extern_kind::FUNC {
+        if matches!(Self::kind(this), ExternKind::FUNC) {
             seal::<FuncTypeImpl, FuncType>(impl_::<Self, ExternTypeImpl>(this) as *mut FuncTypeImpl)
         } else {
             std::ptr::null_mut::<FuncType>()
@@ -891,8 +935,8 @@ impl ExternType {
     }
 
     pub unsafe fn func_const(this: *const Self) -> *const FuncType {
-        if Self::kind(this) == extern_kind::FUNC {
-            seal_266::<FuncTypeImpl, FuncType>(impl__256::<Self, ExternTypeImpl>(this) as *const FuncTypeImpl)
+        if matches!(Self::kind(this), ExternKind::FUNC) {
+            seal_2::<FuncTypeImpl, FuncType>(impl__2::<Self, ExternTypeImpl>(this) as *const FuncTypeImpl)
         } else {
             std::ptr::null::<FuncType>()
         }
@@ -905,86 +949,93 @@ impl ExternType {
 #[derive(Clone, Copy)]
 pub struct GlobalTypeImpl {
     pub base: ExternTypeImpl,
-    pub content: __Cr_unique_ptr_3dab3<ValType, destroyer>,
+    pub content: unique_ptr<ValType, destroyer>,
     pub mutability: Mutability,
+}
+
+impl GlobalTypeImpl {
+    #[inline]
+    pub unsafe fn new(content: *mut unique_ptr<ValType, destroyer>, mutability: Mutability) -> Self {
+        let mut this = Self {
+            base: ExternTypeImpl::new(ExternKind::GLOBAL),
+            content: unique_ptr::<ValType, destroyer>::new_move(content),
+            mutability,
+        };
+        this.base.vptr = &raw const GLOBAL_TYPE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const GLOBAL_TYPE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        unique_ptr::<ValType, destroyer>::destroy::<(), (), ()>(&raw mut (*this).content);
+        ExternTypeImpl::destroy(this as *mut ExternTypeImpl);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GlobalTypeImpl_vtable {
+pub struct GlobalTypeImplVtable {
     pub destroy: unsafe fn(*mut GlobalTypeImpl),
     pub delete: unsafe fn(*mut GlobalTypeImpl),
 }
 
-pub static GlobalTypeImpl_VTABLE: rt::Const<(rt::VTable<GlobalTypeImpl_vtable>,)> = rt::Const::new((rt::VTable {
+pub static GLOBAL_TYPE_IMPL_VTABLE: rt::Const<(rt::VTable<GlobalTypeImplVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GlobalTypeImpl_vtable {
-        destroy: GlobalTypeImpl::dtor,
+    slots: GlobalTypeImplVtable {
+        destroy: GlobalTypeImpl::destroy,
         delete: |p0| unsafe {
-            GlobalTypeImpl::dtor(p0);
+            GlobalTypeImpl::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
     },
 },));
 
-impl GlobalTypeImpl {
-    #[inline]
-    pub unsafe fn new(content: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>, mutability: Mutability) -> Self {
-        let mut this = Self {
-            base: ExternTypeImpl::new(extern_kind::GLOBAL),
-            content: __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(content),
-            mutability,
-        };
-        this.base.vptr = &raw const GlobalTypeImpl_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const GlobalTypeImpl_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_unique_ptr_3dab3::<ValType, destroyer>::__Cr_dtor_7d081(&raw mut (*this).content);
-        ExternTypeImpl::dtor(this as *mut ExternTypeImpl);
+impl GlobalType {
+    pub unsafe fn destroy(this: *mut Self) {
+        let p = impl_::<Self, GlobalTypeImpl>(this);
+        if !p.is_null() {
+            ((**(p as *const *const GlobalTypeImplVtable)).delete)(p);
+        }
     }
 }
 
+impl Destroy for GlobalType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { GlobalType::destroy(this) }
+}
+
 impl GlobalType {
-    pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, GlobalTypeImpl>(this);
-        if !p_1.is_null() {
-            ((**(p_1 as *const *const GlobalTypeImpl_vtable)).delete)(p_1);
-        }
-    }
-
     pub unsafe fn make(
-        content: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
+        content: *mut unique_ptr<ValType, destroyer>,
         mutability: Mutability,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    ) -> unique_ptr<Self, destroyer> {
         if (*content).to_bool() {
-            let p_1 = rt::operator_new_nothrow(size_of::<GlobalTypeImpl>()) as *mut GlobalTypeImpl;
-            if !p_1.is_null() {
-                *p_1 = GlobalTypeImpl::new(content, mutability);
+            let p = rt::operator_new_nothrow(size_of::<GlobalTypeImpl>()) as *mut GlobalTypeImpl;
+            if !p.is_null() {
+                *p = GlobalTypeImpl::new(content, mutability);
             }
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_165(seal::<GlobalTypeImpl, Self>(p_1))
+            unique_ptr::<Self, destroyer>::with_p(seal::<GlobalTypeImpl, Self>(p))
         } else {
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157()
+            unique_ptr::<Self, destroyer>::new()
         }
     }
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
         Self::make(&mut rt::scoped(ValType::copy(Self::content(this))).0, Self::mutability(this))
     }
 
     pub unsafe fn content(this: *const Self) -> *const ValType {
-        (*impl__256::<Self, GlobalTypeImpl>(this)).content.get()
+        (*impl__2::<Self, GlobalTypeImpl>(this)).content.get()
     }
 
-    pub unsafe fn mutability(this: *const Self) -> Mutability { (*impl__256::<Self, GlobalTypeImpl>(this)).mutability }
+    pub unsafe fn mutability(this: *const Self) -> Mutability { (*impl__2::<Self, GlobalTypeImpl>(this)).mutability }
 }
 
 impl ExternType {
     pub unsafe fn global(this: *mut Self) -> *mut GlobalType {
-        if Self::kind(this) == extern_kind::GLOBAL {
+        if matches!(Self::kind(this), ExternKind::GLOBAL) {
             seal::<GlobalTypeImpl, GlobalType>(impl_::<Self, ExternTypeImpl>(this) as *mut GlobalTypeImpl)
         } else {
             std::ptr::null_mut::<GlobalType>()
@@ -992,8 +1043,8 @@ impl ExternType {
     }
 
     pub unsafe fn global_const(this: *const Self) -> *const GlobalType {
-        if Self::kind(this) == extern_kind::GLOBAL {
-            seal_266::<GlobalTypeImpl, GlobalType>(impl__256::<Self, ExternTypeImpl>(this) as *const GlobalTypeImpl)
+        if matches!(Self::kind(this), ExternKind::GLOBAL) {
+            seal_2::<GlobalTypeImpl, GlobalType>(impl__2::<Self, ExternTypeImpl>(this) as *const GlobalTypeImpl)
         } else {
             std::ptr::null::<GlobalType>()
         }
@@ -1006,88 +1057,90 @@ impl ExternType {
 #[derive(Clone, Copy)]
 pub struct TableTypeImpl {
     pub base: ExternTypeImpl,
-    pub element: __Cr_unique_ptr_3dab3<ValType, destroyer>,
+    pub element: unique_ptr<ValType, destroyer>,
     pub limits: Limits,
+}
+
+impl TableTypeImpl {
+    #[inline]
+    pub unsafe fn new(element: *mut unique_ptr<ValType, destroyer>, limits: Limits) -> Self {
+        let mut this = Self {
+            base: ExternTypeImpl::new(ExternKind::TABLE),
+            element: unique_ptr::<ValType, destroyer>::new_move(element),
+            limits,
+        };
+        this.base.vptr = &raw const TABLE_TYPE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const TABLE_TYPE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        unique_ptr::<ValType, destroyer>::destroy::<(), (), ()>(&raw mut (*this).element);
+        ExternTypeImpl::destroy(this as *mut ExternTypeImpl);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TableTypeImpl_vtable {
+pub struct TableTypeImplVtable {
     pub destroy: unsafe fn(*mut TableTypeImpl),
     pub delete: unsafe fn(*mut TableTypeImpl),
 }
 
-pub static TableTypeImpl_VTABLE: rt::Const<(rt::VTable<TableTypeImpl_vtable>,)> = rt::Const::new((rt::VTable {
+pub static TABLE_TYPE_IMPL_VTABLE: rt::Const<(rt::VTable<TableTypeImplVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TableTypeImpl_vtable {
-        destroy: TableTypeImpl::dtor,
+    slots: TableTypeImplVtable {
+        destroy: TableTypeImpl::destroy,
         delete: |p0| unsafe {
-            TableTypeImpl::dtor(p0);
+            TableTypeImpl::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
     },
 },));
 
-impl TableTypeImpl {
-    #[inline]
-    pub unsafe fn new(element: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>, limits: Limits) -> Self {
-        let mut this = Self {
-            base: ExternTypeImpl::new(extern_kind::TABLE),
-            element: __Cr_unique_ptr_3dab3::<ValType, destroyer>::new(element),
-            limits,
-        };
-        this.base.vptr = &raw const TableTypeImpl_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const TableTypeImpl_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_unique_ptr_3dab3::<ValType, destroyer>::__Cr_dtor_7d081(&raw mut (*this).element);
-        ExternTypeImpl::dtor(this as *mut ExternTypeImpl);
+impl TableType {
+    pub unsafe fn destroy(this: *mut Self) {
+        let p = impl_::<Self, TableTypeImpl>(this);
+        if !p.is_null() {
+            ((**(p as *const *const TableTypeImplVtable)).delete)(p);
+        }
     }
 }
 
+impl Destroy for TableType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { TableType::destroy(this) }
+}
+
 impl TableType {
-    pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, TableTypeImpl>(this);
-        if !p_1.is_null() {
-            ((**(p_1 as *const *const TableTypeImpl_vtable)).delete)(p_1);
-        }
-    }
-
-    pub unsafe fn make(
-        element: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>,
-        limits: Limits,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    pub unsafe fn make(element: *mut unique_ptr<ValType, destroyer>, limits: Limits) -> unique_ptr<Self, destroyer> {
         if (*element).to_bool() {
-            let p_1 = rt::operator_new_nothrow(size_of::<TableTypeImpl>()) as *mut TableTypeImpl;
-            if !p_1.is_null() {
-                *p_1 = TableTypeImpl::new(element, limits);
+            let p = rt::operator_new_nothrow(size_of::<TableTypeImpl>()) as *mut TableTypeImpl;
+            if !p.is_null() {
+                *p = TableTypeImpl::new(element, limits);
             }
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_165(seal::<TableTypeImpl, Self>(p_1))
+            unique_ptr::<Self, destroyer>::with_p(seal::<TableTypeImpl, Self>(p))
         } else {
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157()
+            unique_ptr::<Self, destroyer>::new()
         }
     }
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
         Self::make(&mut rt::scoped(ValType::copy(Self::element(this))).0, *Self::limits(this))
     }
 
-    pub unsafe fn element(this: *const Self) -> *const ValType {
-        (*impl__256::<Self, TableTypeImpl>(this)).element.get()
-    }
+    pub unsafe fn element(this: *const Self) -> *const ValType { (*impl__2::<Self, TableTypeImpl>(this)).element.get() }
 
     pub unsafe fn limits(this: *const Self) -> *const Limits {
-        &raw const (*impl__256::<Self, TableTypeImpl>(this)).limits
+        &raw const (*impl__2::<Self, TableTypeImpl>(this)).limits
     }
 }
 
 impl ExternType {
     pub unsafe fn table(this: *mut Self) -> *mut TableType {
-        if Self::kind(this) == extern_kind::TABLE {
+        if matches!(Self::kind(this), ExternKind::TABLE) {
             seal::<TableTypeImpl, TableType>(impl_::<Self, ExternTypeImpl>(this) as *mut TableTypeImpl)
         } else {
             std::ptr::null_mut::<TableType>()
@@ -1095,8 +1148,8 @@ impl ExternType {
     }
 
     pub unsafe fn table_const(this: *const Self) -> *const TableType {
-        if Self::kind(this) == extern_kind::TABLE {
-            seal_266::<TableTypeImpl, TableType>(impl__256::<Self, ExternTypeImpl>(this) as *const TableTypeImpl)
+        if matches!(Self::kind(this), ExternKind::TABLE) {
+            seal_2::<TableTypeImpl, TableType>(impl__2::<Self, ExternTypeImpl>(this) as *const TableTypeImpl)
         } else {
             std::ptr::null::<TableType>()
         }
@@ -1107,71 +1160,78 @@ impl ExternType {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemoryTypeImpl_vtable {
-    pub destroy: unsafe fn(*mut MemoryTypeImpl),
-    pub delete: unsafe fn(*mut MemoryTypeImpl),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct MemoryTypeImpl {
     pub vptr: *const rt::Table,
     pub kind: ExternKind,
     pub limits: Limits,
 }
 
-pub static MemoryTypeImpl_VTABLE: rt::Const<(rt::VTable<MemoryTypeImpl_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MemoryTypeImpl_vtable {
-        destroy: MemoryTypeImpl::dtor,
-        delete: |p0| unsafe {
-            MemoryTypeImpl::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
 impl MemoryTypeImpl {
     #[inline]
     pub unsafe fn new(limits: Limits) -> Self {
-        let mut this = Self { vptr: std::ptr::null::<rt::Table>(), kind: 0, limits: rt::room!(Limits) };
-        *(&raw mut this as *mut ExternTypeImpl) = ExternTypeImpl::new(extern_kind::MEMORY);
-        this.vptr = &raw const MemoryTypeImpl_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { vptr: std::ptr::null::<rt::Table>(), kind: ExternKind::FUNC, limits: rt::room!(Limits) };
+        *(&raw mut this as *mut ExternTypeImpl) = ExternTypeImpl::new(ExternKind::MEMORY);
+        this.vptr = &raw const MEMORY_TYPE_IMPL_VTABLE.0.0.slots as *const rt::Table;
         this.limits = limits;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ExternTypeImpl::dtor(this as *mut ExternTypeImpl); }
+    pub unsafe fn destroy(this: *mut Self) { ExternTypeImpl::destroy(this as *mut ExternTypeImpl); }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemoryTypeImplVtable {
+    pub destroy: unsafe fn(*mut MemoryTypeImpl),
+    pub delete: unsafe fn(*mut MemoryTypeImpl),
+}
+
+pub static MEMORY_TYPE_IMPL_VTABLE: rt::Const<(rt::VTable<MemoryTypeImplVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MemoryTypeImplVtable {
+        destroy: MemoryTypeImpl::destroy,
+        delete: |p0| unsafe {
+            MemoryTypeImpl::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+    },
+},));
+
 impl MemoryType {
-    pub unsafe fn make(limits: Limits) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        let p_1 = rt::operator_new_nothrow(size_of::<MemoryTypeImpl>()) as *mut MemoryTypeImpl;
-        if !p_1.is_null() {
-            *p_1 = MemoryTypeImpl::new(limits);
+    pub unsafe fn make(limits: Limits) -> unique_ptr<Self, destroyer> {
+        let p = rt::operator_new_nothrow(size_of::<MemoryTypeImpl>()) as *mut MemoryTypeImpl;
+        if !p.is_null() {
+            *p = MemoryTypeImpl::new(limits);
         }
-        __Cr_unique_ptr_3dab3::<Self, destroyer>::new_165(seal::<MemoryTypeImpl, Self>(p_1))
+        unique_ptr::with_p(seal::<MemoryTypeImpl, Self>(p))
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, MemoryTypeImpl>(this);
-        if !p_1.is_null() {
-            ((**(p_1 as *const *const MemoryTypeImpl_vtable)).delete)(p_1);
+        let p = impl_::<Self, MemoryTypeImpl>(this);
+        if !p.is_null() {
+            ((**(p as *const *const MemoryTypeImplVtable)).delete)(p);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> { Self::make(*Self::limits(this)) }
+impl Destroy for MemoryType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { MemoryType::destroy(this) }
+}
+
+impl MemoryType {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> { Self::make(*Self::limits(this)) }
 
     pub unsafe fn limits(this: *const Self) -> *const Limits {
-        &raw const (*impl__256::<Self, MemoryTypeImpl>(this)).limits
+        &raw const (*impl__2::<Self, MemoryTypeImpl>(this)).limits
     }
 }
 
 impl ExternType {
     pub unsafe fn memory(this: *mut Self) -> *mut MemoryType {
-        if Self::kind(this) == extern_kind::MEMORY {
+        if matches!(Self::kind(this), ExternKind::MEMORY) {
             seal::<MemoryTypeImpl, MemoryType>(impl_::<Self, ExternTypeImpl>(this) as *mut MemoryTypeImpl)
         } else {
             std::ptr::null_mut::<MemoryType>()
@@ -1179,8 +1239,8 @@ impl ExternType {
     }
 
     pub unsafe fn memory_const(this: *const Self) -> *const MemoryType {
-        if Self::kind(this) == extern_kind::MEMORY {
-            seal_266::<MemoryTypeImpl, MemoryType>(impl__256::<Self, ExternTypeImpl>(this) as *const MemoryTypeImpl)
+        if matches!(Self::kind(this), ExternKind::MEMORY) {
+            seal_2::<MemoryTypeImpl, MemoryType>(impl__2::<Self, ExternTypeImpl>(this) as *const MemoryTypeImpl)
         } else {
             std::ptr::null::<MemoryType>()
         }
@@ -1194,63 +1254,66 @@ impl ExternType {
 pub struct ImportTypeImpl {
     pub module: vec<i8>,
     pub name: vec<i8>,
-    pub type_: __Cr_unique_ptr_3dab3<ExternType, destroyer>,
+    pub type_: unique_ptr<ExternType, destroyer>,
 }
 
 impl ImportTypeImpl {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_dtor_11d23(&raw mut (*this).type_);
-        vec::<i8>::wasm_dtor_2bfef(&raw mut (*this).name);
-        vec::<i8>::wasm_dtor_2bfef(&raw mut (*this).module);
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<ExternType, destroyer>::destroy::<(), (), ()>(&raw mut (*this).type_);
+        vec::<i8>::destroy_2(&raw mut (*this).name);
+        vec::<i8>::destroy_2(&raw mut (*this).module);
     }
 
     #[inline]
-    pub unsafe fn new(
-        module: *mut vec<i8>,
-        name: *mut vec<i8>,
-        type_: *mut __Cr_unique_ptr_3dab3<ExternType, destroyer>,
-    ) -> Self {
+    pub unsafe fn new(module: *mut vec<i8>, name: *mut vec<i8>, type_: *mut unique_ptr<ExternType, destroyer>) -> Self {
         Self {
-            module: vec::<i8>::new(module),
-            name: vec::<i8>::new(name),
-            type_: __Cr_unique_ptr_3dab3::<ExternType, destroyer>::new(type_),
+            module: vec::<i8>::new_move(module),
+            name: vec::<i8>::new_move(name),
+            type_: unique_ptr::<ExternType, destroyer>::new_move(type_),
         }
     }
 }
 
 impl ImportType {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, ImportTypeImpl>(this);
-        if !p_1.is_null() {
-            ImportTypeImpl::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, ImportTypeImpl>(this);
+        if !p.is_null() {
+            ImportTypeImpl::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
+impl Destroy for ImportType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ImportType::destroy(this) }
+}
+
+impl ImportType {
     pub unsafe fn make(
         module: *mut vec<i8>,
         name: *mut vec<i8>,
-        type_: *mut __Cr_unique_ptr_3dab3<ExternType, destroyer>,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+        type_: *mut unique_ptr<ExternType, destroyer>,
+    ) -> unique_ptr<Self, destroyer> {
         if vec::<i8>::to_bool(module) && vec::<i8>::to_bool(name) && (*type_).to_bool() {
-            let p_1 = rt::operator_new_nothrow(size_of::<ImportTypeImpl>()) as *mut ImportTypeImpl;
-            if !p_1.is_null() {
-                *p_1 = ImportTypeImpl::new(module, name, type_);
+            let p = rt::operator_new_nothrow(size_of::<ImportTypeImpl>()) as *mut ImportTypeImpl;
+            if !p.is_null() {
+                *p = ImportTypeImpl::new(module, name, type_);
             }
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_165(seal::<ImportTypeImpl, Self>(p_1))
+            unique_ptr::<Self, destroyer>::with_p(seal::<ImportTypeImpl, Self>(p))
         } else {
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157()
+            unique_ptr::<Self, destroyer>::new()
         }
     }
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        rt::temp!(t_1, vec<i8>);
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        rt::temp!(t, vec<i8>);
         rt::temp!(t_2, vec<i8>);
-        rt::temp!(t_3, __Cr_unique_ptr_3dab3<ExternType, destroyer>);
-        vec::<i8>::copy(t_1.p(), Self::module(this));
+        rt::temp!(t_3, unique_ptr<ExternType, destroyer>);
+        vec::<i8>::copy(t.p(), Self::module(this));
         Self::make(
-            t_1.live(),
+            t.live(),
             {
                 vec::<i8>::copy(t_2.p(), Self::name(this));
                 t_2.live()
@@ -1263,16 +1326,12 @@ impl ImportType {
     }
 
     pub unsafe fn module(this: *const Self) -> *const vec<i8> {
-        &raw const (*impl__256::<Self, ImportTypeImpl>(this)).module
+        &raw const (*impl__2::<Self, ImportTypeImpl>(this)).module
     }
 
-    pub unsafe fn name(this: *const Self) -> *const vec<i8> {
-        &raw const (*impl__256::<Self, ImportTypeImpl>(this)).name
-    }
+    pub unsafe fn name(this: *const Self) -> *const vec<i8> { &raw const (*impl__2::<Self, ImportTypeImpl>(this)).name }
 
-    pub unsafe fn type_(this: *const Self) -> *const ExternType {
-        (*impl__256::<Self, ImportTypeImpl>(this)).type_.get()
-    }
+    pub unsafe fn type_(this: *const Self) -> *const ExternType { (*impl__2::<Self, ImportTypeImpl>(this)).type_.get() }
 }
 
 // Export Types
@@ -1281,79 +1340,82 @@ impl ImportType {
 #[derive(Clone, Copy)]
 pub struct ExportTypeImpl {
     pub name: vec<i8>,
-    pub type_: __Cr_unique_ptr_3dab3<ExternType, destroyer>,
+    pub type_: unique_ptr<ExternType, destroyer>,
 }
 
 impl ExportTypeImpl {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_dtor_11d23(&raw mut (*this).type_);
-        vec::<i8>::wasm_dtor_2bfef(&raw mut (*this).name);
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<ExternType, destroyer>::destroy::<(), (), ()>(&raw mut (*this).type_);
+        vec::<i8>::destroy_2(&raw mut (*this).name);
     }
 
     #[inline]
-    pub unsafe fn new(name: *mut vec<i8>, type_: *mut __Cr_unique_ptr_3dab3<ExternType, destroyer>) -> Self {
-        Self { name: vec::<i8>::new(name), type_: __Cr_unique_ptr_3dab3::<ExternType, destroyer>::new(type_) }
+    pub unsafe fn new(name: *mut vec<i8>, type_: *mut unique_ptr<ExternType, destroyer>) -> Self {
+        Self { name: vec::<i8>::new_move(name), type_: unique_ptr::<ExternType, destroyer>::new_move(type_) }
     }
 }
 
 impl ExportType {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, ExportTypeImpl>(this);
-        if !p_1.is_null() {
-            ExportTypeImpl::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, ExportTypeImpl>(this);
+        if !p.is_null() {
+            ExportTypeImpl::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
+impl Destroy for ExportType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ExportType::destroy(this) }
+}
+
+impl ExportType {
     pub unsafe fn make(
         name: *mut vec<i8>,
-        type_: *mut __Cr_unique_ptr_3dab3<ExternType, destroyer>,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+        type_: *mut unique_ptr<ExternType, destroyer>,
+    ) -> unique_ptr<Self, destroyer> {
         if vec::<i8>::to_bool(name) && (*type_).to_bool() {
-            let p_1 = rt::operator_new_nothrow(size_of::<ExportTypeImpl>()) as *mut ExportTypeImpl;
-            if !p_1.is_null() {
-                *p_1 = ExportTypeImpl::new(name, type_);
+            let p = rt::operator_new_nothrow(size_of::<ExportTypeImpl>()) as *mut ExportTypeImpl;
+            if !p.is_null() {
+                *p = ExportTypeImpl::new(name, type_);
             }
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_165(seal::<ExportTypeImpl, Self>(p_1))
+            unique_ptr::<Self, destroyer>::with_p(seal::<ExportTypeImpl, Self>(p))
         } else {
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157()
+            unique_ptr::<Self, destroyer>::new()
         }
     }
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        rt::temp!(t_1, vec<i8>);
-        rt::temp!(t_2, __Cr_unique_ptr_3dab3<ExternType, destroyer>);
-        vec::<i8>::copy(t_1.p(), Self::name(this));
-        Self::make(t_1.live(), {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        rt::temp!(t, vec<i8>);
+        rt::temp!(t_2, unique_ptr<ExternType, destroyer>);
+        vec::<i8>::copy(t.p(), Self::name(this));
+        Self::make(t.live(), {
             *t_2.p() = ExternType::copy(Self::type_(this));
             t_2.live()
         })
     }
 
-    pub unsafe fn name(this: *const Self) -> *const vec<i8> {
-        &raw const (*impl__256::<Self, ExportTypeImpl>(this)).name
-    }
+    pub unsafe fn name(this: *const Self) -> *const vec<i8> { &raw const (*impl__2::<Self, ExportTypeImpl>(this)).name }
 
-    pub unsafe fn type_(this: *const Self) -> *const ExternType {
-        (*impl__256::<Self, ExportTypeImpl>(this)).type_.get()
-    }
+    pub unsafe fn type_(this: *const Self) -> *const ExternType { (*impl__2::<Self, ExportTypeImpl>(this)).type_.get() }
 }
 
-pub unsafe fn VecToString(isolate: *mut Isolate, chars: *const vec<i8>) -> DirectHandle<String_> {
+pub unsafe fn vec_to_string(isolate: *mut isolate::Isolate, chars: *const vec<i8>) -> DirectHandle<String> {
     let mut length = vec::<i8>::size(chars);
     // Some, but not all, {chars} vectors we get here are null-terminated,
     // so let's be robust to that.
-    if length > 0 && *vec::<i8>::wasm_op_index_usize_const_57e7d(chars, length - 1) == 0 {
+    if length > 0 && *vec::<i8>::index_const_2(chars, length - 1) == 0 {
         length -= 1;
     }
-    DirectHandle::<String_>::internal_new_T_674_f08ef(
-        Factory::NewStringFromUtf8(
-            Isolate::factory(isolate),
-            basic_string_view::<i8, char_traits_i8>::new_T(vec::<i8>::get_const(chars), length),
-            allocation_type::kYoung,
+    DirectHandle::from_handle(
+        Factory::new_string_from_utf8(
+            isolate::Isolate::factory(isolate),
+            basic_string_view::<i8, CharTraitsI8>::with_s(vec::<i8>::get(chars), length),
+            AllocationType::Young,
         )
-        .ToHandleChecked(),
+        .to_handle_checked(),
     )
 }
 
@@ -1362,115 +1424,107 @@ pub unsafe fn VecToString(isolate: *mut Isolate, chars: *const vec<i8>) -> Direc
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RefImpl<Ref, JSType> {
-    pub val_: Handle<JSReceiver>,
-    pub store_: *mut StoreImpl,
+    pub val: Handle<JSReceiver>,
+    pub store: *mut StoreImpl,
     pub _of: std::marker::PhantomData<(Ref, JSType)>,
 }
 
 impl<Ref: Copy> RefImpl<Ref, JSReceiver> {
     #[inline]
-    pub unsafe fn make_DirectHandle_JSReceiver(
-        store: *mut StoreImpl,
-        obj: DirectHandle<JSReceiver>,
-    ) -> __Cr_unique_ptr_3dab3<Ref, destroyer> {
+    pub unsafe fn make_js_receiver(store: *mut StoreImpl, obj: DirectHandle<JSReceiver>) -> unique_ptr<Ref, destroyer> {
         let self_ = rt::operator_new_nothrow(size_of::<Self>()) as *mut Self;
         if !self_.is_null() {
             *self_ = Self::new();
         }
         if self_.is_null() {
-            return __Cr_unique_ptr_3dab3::<Ref, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        (*self_).store_ = store;
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
-        (*self_).val_ = GlobalHandles::internal_Create_T_19_50ebd::<JSReceiver>(
-            Isolate::global_handles(StoreImpl::i_isolate(store)),
-            obj.internal_op_deref_const_6bcd5(),
+        (*self_).store = store;
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
+        (*self_).val = GlobalHandles::create::<JSReceiver>(
+            isolate::Isolate::global_handles(StoreImpl::i_isolate(store)),
+            obj.deref(),
         );
         make_own::<Ref>(seal::<RefImpl<Ref, JSReceiver>, Ref>(self_))
     }
 
     #[inline]
-    pub unsafe fn wasm_copy_const_793dd(this: *const Self) -> __Cr_unique_ptr_3dab3<Ref, destroyer> {
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(Self::store(this))));
-        Self::make_DirectHandle_JSReceiver(Self::store(this), Self::v8_object(this))
+    pub unsafe fn copy_2(this: *const Self) -> unique_ptr<Ref, destroyer> {
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(Self::store(this))));
+        Self::make_js_receiver(Self::store(this), Self::v8_object(this))
     }
 }
 
 impl<Ref: Copy, JSType: Copy> RefImpl<Ref, JSType> {
     #[inline]
-    pub unsafe fn make(store: *mut StoreImpl, obj: DirectHandle<JSType>) -> __Cr_unique_ptr_3dab3<Ref, destroyer> {
+    pub unsafe fn make(store: *mut StoreImpl, obj: DirectHandle<JSType>) -> unique_ptr<Ref, destroyer> {
         let self_ = rt::operator_new_nothrow(size_of::<Self>()) as *mut Self;
         if !self_.is_null() {
             *self_ = Self::new();
         }
         if self_.is_null() {
-            return __Cr_unique_ptr_3dab3::<Ref, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        (*self_).store_ = store;
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
-        (*self_).val_ = Handle::<JSReceiver>::new_T_172::<JSType>(GlobalHandles::internal_Create_T_19_50ebd::<JSType>(
-            Isolate::global_handles(StoreImpl::i_isolate(store)),
-            obj.internal_op_deref_const_6bcd5(),
+        (*self_).store = store;
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
+        (*self_).val = Handle::<JSReceiver>::from_handle::<JSType>(GlobalHandles::create::<JSType>(
+            isolate::Isolate::global_handles(StoreImpl::i_isolate(store)),
+            obj.deref(),
         ));
         make_own::<Ref>(seal::<RefImpl<Ref, JSType>, Ref>(self_))
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { GlobalHandles::Destroy(Self::location(this)); }
+    pub unsafe fn destroy(this: *mut Self) { GlobalHandles::destroy_with_location(Self::location(this)); }
 
     #[inline]
-    pub unsafe fn wasm_copy_const_cbbf7(this: *const Self) -> __Cr_unique_ptr_3dab3<Ref, destroyer> {
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(Self::store(this))));
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Ref, destroyer> {
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(Self::store(this))));
         Self::make(Self::store(this), Self::v8_object(this))
     }
 
     #[inline]
-    pub unsafe fn store(this: *const Self) -> *mut StoreImpl { (*this).store_ }
+    pub unsafe fn store(this: *const Self) -> *mut StoreImpl { (*this).store }
 
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { StoreImpl::i_isolate(Self::store(this)) }
+    pub unsafe fn isolate(this: *const Self) -> *mut isolate::Isolate { StoreImpl::i_isolate(Self::store(this)) }
 
     #[inline]
     pub unsafe fn v8_object(this: *const Self) -> DirectHandle<JSType> {
-        DirectHandle::<JSType>::internal_new_T_674_f08ef(
-            internal_Cast_T_SourceLocation_520_d4b93::<JSReceiver, JSType>(
-                (*this).val_,
-                SourceLocation::CurrentIfDebug(),
-            ),
-        )
+        DirectHandle::<JSType>::from_handle(cast::<Handle<JSReceiver>, Handle<JSType>, JSType, JSReceiver>((*this).val))
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            val_: Handle::<JSReceiver>::new(),
-            store_: std::ptr::null_mut::<StoreImpl>(),
+            val: Handle::<JSReceiver>::new(),
+            store: std::ptr::null_mut::<StoreImpl>(),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn location(this: *const Self) -> *mut usize { (*this).val_.base.address() as *mut usize }
+    pub unsafe fn location(this: *const Self) -> *mut usize { (*this).val.base.address() as *mut usize }
 }
 
 impl RefImpl<Ref, JSReceiver> {
     #[inline]
     pub unsafe fn get_host_info(this: *const Self) -> *mut rt::c_void {
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(Self::store(this))));
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        StoreImpl::GetHostInfo(
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(Self::store(this))));
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        StoreImpl::get_host_info(
             Self::store(this),
-            DirectHandle::<Object>::new_T_669::<JSReceiver>(Self::v8_object(this)),
+            DirectHandle::<Object>::from_direct_handle_js_receiver(Self::v8_object(this)),
             &raw const no_gc,
         )
     }
 
     #[inline]
     pub unsafe fn set_host_info(this: *mut Self, info: *mut rt::c_void, finalizer: Option<unsafe fn(*mut rt::c_void)>) {
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(Self::store(this))));
-        StoreImpl::SetHostInfo(
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(Self::store(this))));
+        StoreImpl::set_host_info(
             Self::store(this),
-            DirectHandle::<Object>::new_T_669::<JSReceiver>(Self::v8_object(this)),
+            DirectHandle::<Object>::from_direct_handle_js_receiver(Self::v8_object(this)),
             info,
             finalizer,
         );
@@ -1479,31 +1533,38 @@ impl RefImpl<Ref, JSReceiver> {
 
 impl Ref {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, RefImpl<Self, JSReceiver>>(this);
-        if !p_1.is_null() {
-            RefImpl::<Self, JSReceiver>::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, RefImpl<Self, JSReceiver>>(this);
+        if !p.is_null() {
+            RefImpl::<Self, JSReceiver>::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        RefImpl::<Self, JSReceiver>::wasm_copy_const_793dd(impl__256::<Self, RefImpl<Self, JSReceiver>>(this))
+impl Destroy for Ref {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Ref::destroy(this) }
+}
+
+impl Ref {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        RefImpl::<Self, JSReceiver>::copy_2(impl__2::<Self, RefImpl<Self, JSReceiver>>(this))
     }
 
     pub unsafe fn same(this: *const Self, that: *const Self) -> bool {
-        let isolate = RefImpl::<Self, JSReceiver>::isolate(impl__256::<Self, RefImpl<Self, JSReceiver>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+        let isolate = RefImpl::<Self, JSReceiver>::isolate(impl__2::<Self, RefImpl<Self, JSReceiver>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        Object::SameValue(
-            Tagged_Object::new_TaggedImpl_1_usize(
-                RefImpl::<Self, JSReceiver>::v8_object(impl__256::<Self, RefImpl<Self, JSReceiver>>(this))
-                    .internal_op_deref_const_6bcd5()
+        Object::same_value(
+            TaggedObject::from_tagged_impl(
+                RefImpl::<Self, JSReceiver>::v8_object(impl__2::<Self, RefImpl<Self, JSReceiver>>(this))
+                    .deref()
                     .base
                     .base,
             ),
-            Tagged_Object::new_TaggedImpl_1_usize(
-                RefImpl::<Self, JSReceiver>::v8_object(impl__256::<Self, RefImpl<Self, JSReceiver>>(that))
-                    .internal_op_deref_const_6bcd5()
+            TaggedObject::from_tagged_impl(
+                RefImpl::<Self, JSReceiver>::v8_object(impl__2::<Self, RefImpl<Self, JSReceiver>>(that))
+                    .deref()
                     .base
                     .base,
             ),
@@ -1511,7 +1572,7 @@ impl Ref {
     }
 
     pub unsafe fn get_host_info(this: *const Self) -> *mut rt::c_void {
-        RefImpl::<Self, JSReceiver>::get_host_info(impl__256::<Self, RefImpl<Self, JSReceiver>>(this))
+        RefImpl::<Self, JSReceiver>::get_host_info(impl__2::<Self, RefImpl<Self, JSReceiver>>(this))
     }
 
     pub unsafe fn set_host_info(this: *mut Self, info: *mut rt::c_void, finalizer: Option<unsafe fn(*mut rt::c_void)>) {
@@ -1527,7 +1588,7 @@ impl Ref {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameImpl {
-    pub instance: __Cr_unique_ptr_3dab3<Instance, destroyer>,
+    pub instance: unique_ptr<Instance, destroyer>,
     pub func_index: u32,
     pub func_offset: usize,
     pub module_offset: usize,
@@ -1535,226 +1596,223 @@ pub struct FrameImpl {
 
 impl FrameImpl {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_unique_ptr_3dab3::<Instance, destroyer>::__Cr_dtor_7e7ca(&raw mut (*this).instance);
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<Instance, destroyer>::destroy::<(), (), ()>(&raw mut (*this).instance);
     }
 
     #[inline]
     pub unsafe fn new(
-        instance: *mut __Cr_unique_ptr_3dab3<Instance, destroyer>,
+        instance: *mut unique_ptr<Instance, destroyer>,
         func_index: u32,
         func_offset: usize,
         module_offset: usize,
     ) -> Self {
-        Self {
-            instance: __Cr_unique_ptr_3dab3::<Instance, destroyer>::new(instance),
-            func_index,
-            func_offset,
-            module_offset,
-        }
+        Self { instance: unique_ptr::<Instance, destroyer>::new_move(instance), func_index, func_offset, module_offset }
     }
 }
 
 impl Frame {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, FrameImpl>(this);
-        if !p_1.is_null() {
-            FrameImpl::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, FrameImpl>(this);
+        if !p.is_null() {
+            FrameImpl::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        let self_ = impl__256::<Self, FrameImpl>(this);
+impl Destroy for Frame {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Frame::destroy(this) }
+}
+
+impl Frame {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        let self_ = impl__2::<Self, FrameImpl>(this);
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<Instance, destroyer>);
-            let p_1 = rt::operator_new_nothrow(size_of::<FrameImpl>()) as *mut FrameImpl;
-            if !p_1.is_null() {
-                *t_2.p() = Instance::copy((*self_).instance.op_arrow());
-                *p_1 = FrameImpl::new(t_2.live(), (*self_).func_index, (*self_).func_offset, (*self_).module_offset);
+            rt::temp!(t, unique_ptr<Instance, destroyer>);
+            let p = rt::operator_new_nothrow(size_of::<FrameImpl>()) as *mut FrameImpl;
+            if !p.is_null() {
+                *t.p() = Instance::copy((*self_).instance.arrow());
+                *p = FrameImpl::new(t.live(), (*self_).func_index, (*self_).func_offset, (*self_).module_offset);
             }
-            __Cr_unique_ptr_3dab3::<Self, destroyer>::new_165(seal::<FrameImpl, Self>(p_1))
+            unique_ptr::<Self, destroyer>::with_p(seal::<FrameImpl, Self>(p))
         }
     }
 
-    pub unsafe fn instance(this: *const Self) -> *mut Instance { (*impl__256::<Self, FrameImpl>(this)).instance.get() }
+    pub unsafe fn instance(this: *const Self) -> *mut Instance { (*impl__2::<Self, FrameImpl>(this)).instance.get() }
 
-    pub unsafe fn func_index(this: *const Self) -> u32 { (*impl__256::<Self, FrameImpl>(this)).func_index }
+    pub unsafe fn func_index(this: *const Self) -> u32 { (*impl__2::<Self, FrameImpl>(this)).func_index }
 
-    pub unsafe fn func_offset(this: *const Self) -> usize { (*impl__256::<Self, FrameImpl>(this)).func_offset }
+    pub unsafe fn func_offset(this: *const Self) -> usize { (*impl__2::<Self, FrameImpl>(this)).func_offset }
 
-    pub unsafe fn module_offset(this: *const Self) -> usize { (*impl__256::<Self, FrameImpl>(this)).module_offset }
+    pub unsafe fn module_offset(this: *const Self) -> usize { (*impl__2::<Self, FrameImpl>(this)).module_offset }
 }
 
 impl Trap {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, RefImpl<Self, JSReceiver>>(this);
-        if !p_1.is_null() {
-            RefImpl::<Self, JSReceiver>::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, RefImpl<Self, JSReceiver>>(this);
+        if !p.is_null() {
+            RefImpl::<Self, JSReceiver>::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        RefImpl::<Self, JSReceiver>::wasm_copy_const_793dd(impl__256::<Self, RefImpl<Self, JSReceiver>>(this))
+impl Destroy for Trap {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Trap::destroy(this) }
+}
+
+impl Trap {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        RefImpl::<Self, JSReceiver>::copy_2(impl__2::<Self, RefImpl<Self, JSReceiver>>(this))
     }
 
-    pub unsafe fn make(store_abs: *mut Store, message: *const vec<i8>) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    pub unsafe fn make(store_abs: *mut Store, message: *const vec<i8>) -> unique_ptr<Self, destroyer> {
         let store = impl_::<Store, StoreImpl>(store_abs);
         let isolate = StoreImpl::i_isolate(store);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let string = VecToString(isolate, message);
-        let exception = DirectHandle::<JSObject>::internal_new_T_674_f08ef(
-            Factory::NewError_DirectHandle_JSFunction_DirectHandle_String__Di(
-                Isolate::factory(isolate),
-                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::error_function(isolate)),
-                string,
-                DirectHandle::<Object>::new(),
-            ),
-        );
-        JSObject::AddProperty_DirectHandle_Name(
+        let string = vec_to_string(isolate, message);
+        let exception = DirectHandle::<JSObject>::from_handle(Factory::new_error_js_function_string_2(
+            isolate::Isolate::factory(isolate),
+            DirectHandle::<JSFunction>::from_handle(isolate::Isolate::error_function(isolate)),
+            string,
+            DirectHandle::<Object>::new(),
+        ));
+        JSObject::add_property(
             isolate,
             exception,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_wasm_uncatchable_symbol_f4265(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            DirectHandle::<Name>::from_handle_symbol(
+                FactoryBase::<Factory>::wasm_uncatchable_symbol::<isolate::Isolate>(
+                    isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ),
             ),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<True>(
-                FactoryBase::<Factory>::internal_true_value_175bd(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
+            DirectHandle::<Object>::from_handle_true(FactoryBase::<Factory>::true_value(isolate::Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             NONE,
         );
-        RefImpl::<Self, JSReceiver>::make_DirectHandle_JSReceiver(
+        RefImpl::<Self, JSReceiver>::make_js_receiver(
             store,
-            DirectHandle::<JSReceiver>::new_T_669::<JSObject>(exception),
+            DirectHandle::<JSReceiver>::from_direct_handle_js_object(exception),
         )
     }
 
     pub unsafe fn message(ret: *mut vec<i8>, this: *const Self) {
-        let isolate = RefImpl::<Self, JSReceiver>::isolate(impl__256::<Self, RefImpl<Self, JSReceiver>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+        let isolate = RefImpl::<Self, JSReceiver>::isolate(impl__2::<Self, RefImpl<Self, JSReceiver>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let message = DirectHandle::<JSMessageObject>::internal_new_T_674_f08ef(Isolate::CreateMessage(
-            isolate,
-            DirectHandle::<Object>::new_T_669::<JSReceiver>(RefImpl::<Self, JSReceiver>::v8_object(impl__256::<
-                Self,
-                RefImpl<Self, JSReceiver>,
-            >(this))),
-            std::ptr::null_mut::<MessageLocation>(),
-        ));
+        let message =
+            DirectHandle::<JSMessageObject>::from_handle(isolate::Isolate::create_message(
+                isolate,
+                DirectHandle::<Object>::from_direct_handle_js_receiver(RefImpl::<Self, JSReceiver>::v8_object(
+                    impl__2::<Self, RefImpl<Self, JSReceiver>>(this),
+                )),
+                std::ptr::null_mut::<MessageLocation>(),
+            ));
         let mut result =
-            MessageHandler::GetMessage(isolate, DirectHandle::<Object>::new_T_669::<JSMessageObject>(message));
-        result = String_::Flatten_String__DirectHandle(isolate, result, allocation_type::kYoung);
+            MessageHandler::get_message(isolate, DirectHandle::<Object>::from_direct_handle_js_message_object(message));
+        result = String::flatten_isolate_string_direct_handle(isolate, result, AllocationType::Young);
         let mut length: usize = 0;
-        let mut utf8 =
-            String_::ToCString(result.op_arrow().internal_op_arrow_const_e867b().op_arrow(), &raw mut length);
-        let _utf8 = rt::guard(&raw mut utf8);
-        vec::<i8>::adopt(ret, length, unique_ptr_i8_array::__Cr_release_abd2b(&raw mut utf8));
+        rt::scoped!(UniquePtrI8Array, utf8 = String::to_c_string(result.arrow().arrow().arrow(), &raw mut length));
+        vec::<i8>::adopt(ret, length, UniquePtrI8Array::release(&raw mut utf8));
     }
 }
 
-pub unsafe fn CreateFrameFromInternal(
+pub unsafe fn create_frame_from_internal(
     frames: DirectHandle<FixedArray>,
     index: u32,
-    isolate: *mut Isolate,
+    isolate: *mut isolate::Isolate,
     store: *mut StoreImpl,
-) -> __Cr_unique_ptr_3dab3<Frame, destroyer> {
-    let frame = DirectHandle::<CallSiteInfo>::internal_new_T_Isolate_ptr_439a9(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<CallSiteInfo>(
-            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                frames.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase<FixedArray, Object>,
-                index,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        ),
+) -> unique_ptr<Frame, destroyer> {
+    let frame = DirectHandle::<CallSiteInfo>::with_object(
+        cast::<TaggedObject, Tagged<CallSiteInfo>, CallSiteInfo, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            frames.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            index,
+        )),
         isolate,
     );
-    let instance = DirectHandle::<WasmInstanceObject>::internal_new_T_Isolate_ptr_439a9(
-        CallSiteInfo::GetWasmInstance(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+    let instance = DirectHandle::<WasmInstanceObject>::with_object(
+        CallSiteInfo::get_wasm_instance(frame.arrow().arrow().arrow()),
         isolate,
     );
-    let func_index = CallSiteInfo::GetWasmFunctionIndex(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    let module_offset = CallSiteInfo::GetSourcePosition(frame) as usize;
+    let func_index = CallSiteInfo::get_wasm_function_index(frame.arrow().arrow().arrow());
+    let module_offset = CallSiteInfo::get_source_position(frame) as usize;
     let module = WasmTrustedInstanceData::module(
         WasmInstanceObject::trusted_data(
-            instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            IsolateForSandbox::new_Isolate(isolate),
+            instance.arrow().arrow().arrow(),
+            IsolateForSandbox::new::<isolate::Isolate>(isolate),
         )
-        .op_arrow(),
+        .arrow(),
     );
-    let func_offset = module_offset.wrapping_sub(GetWasmFunctionOffset(module, func_index) as usize);
+    let func_offset = module_offset.wrapping_sub(get_wasm_function_offset(module, func_index) as usize);
     {
-        rt::temp!(t_2, __Cr_unique_ptr_3dab3<Instance, destroyer>);
-        let p_1 = rt::operator_new_nothrow(size_of::<FrameImpl>()) as *mut FrameImpl;
-        if !p_1.is_null() {
-            *t_2.p() = GetInstance(store, instance);
-            *p_1 = FrameImpl::new(t_2.live(), func_index, func_offset, module_offset);
+        rt::temp!(t, unique_ptr<Instance, destroyer>);
+        let p = rt::operator_new_nothrow(size_of::<FrameImpl>()) as *mut FrameImpl;
+        if !p.is_null() {
+            *t.p() = get_instance(store, instance);
+            *p = FrameImpl::new(t.live(), func_index, func_offset, module_offset);
         }
-        __Cr_unique_ptr_3dab3::<Frame, destroyer>::new_165(seal::<FrameImpl, Frame>(p_1))
+        unique_ptr::<Frame, destroyer>::with_p(seal::<FrameImpl, Frame>(p))
     }
 }
 
 impl Trap {
     /// may be null
-    pub unsafe fn origin(this: *const Self) -> __Cr_unique_ptr_3dab3<Frame, destroyer> {
-        let isolate = RefImpl::<Self, JSReceiver>::isolate(impl__256::<Self, RefImpl<Self, JSReceiver>>(this));
-        PtrComprCageAccessScope::new(RefImpl::<Self, JSReceiver>::isolate(
-            impl__256::<Self, RefImpl<Self, JSReceiver>>(this),
-        ));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+    pub unsafe fn origin(this: *const Self) -> unique_ptr<Frame, destroyer> {
+        let isolate = RefImpl::<Self, JSReceiver>::isolate(impl__2::<Self, RefImpl<Self, JSReceiver>>(this));
+        PtrComprCageAccessScope::new(RefImpl::<Self, JSReceiver>::isolate(impl__2::<Self, RefImpl<Self, JSReceiver>>(
+            this,
+        )));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let frames = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(Isolate::GetSimpleStackTrace(
+        let frames = DirectHandle::<FixedArray>::from_handle(isolate::Isolate::get_simple_stack_trace(
             isolate,
-            RefImpl::<Self, JSReceiver>::v8_object(impl__256::<Self, RefImpl<Self, JSReceiver>>(this)),
+            RefImpl::<Self, JSReceiver>::v8_object(impl__2::<Self, RefImpl<Self, JSReceiver>>(this)),
         ));
-        if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            frames.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            frames.arrow().arrow().arrow() as *const FixedArrayBase
         )) == 0
         {
-            return __Cr_unique_ptr_3dab3::<Frame, destroyer>::new_157();
+            return unique_ptr::new();
         }
-        CreateFrameFromInternal(
+        create_frame_from_internal(
             frames,
             0,
             isolate,
-            RefImpl::<Self, JSReceiver>::store(impl__256::<Self, RefImpl<Self, JSReceiver>>(this)),
+            RefImpl::<Self, JSReceiver>::store(impl__2::<Self, RefImpl<Self, JSReceiver>>(this)),
         )
     }
 
     /// may be empty, origin first
-    pub unsafe fn trace(ret: *mut vec_unique_ptr_Frame_destroyer, this: *const Self) {
-        let isolate = RefImpl::<Self, JSReceiver>::isolate(impl__256::<Self, RefImpl<Self, JSReceiver>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+    pub unsafe fn trace(ret: *mut VecFrame, this: *const Self) {
+        let isolate = RefImpl::<Self, JSReceiver>::isolate(impl__2::<Self, RefImpl<Self, JSReceiver>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let frames = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(Isolate::GetSimpleStackTrace(
+        let frames = DirectHandle::<FixedArray>::from_handle(isolate::Isolate::get_simple_stack_trace(
             isolate,
-            RefImpl::<Self, JSReceiver>::v8_object(impl__256::<Self, RefImpl<Self, JSReceiver>>(this)),
+            RefImpl::<Self, JSReceiver>::v8_object(impl__2::<Self, RefImpl<Self, JSReceiver>>(this)),
         ));
-        let num_frames = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            frames.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        let num_frames = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            frames.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         // {num_frames} can be 0; the code below can handle that case.
-        vec_unique_ptr_Frame_destroyer::wasm_make_uninitialized_usize_07c61(ret, num_frames as usize);
+        VecFrame::make_uninitialized(ret, num_frames as usize);
         let _result = rt::guard(ret);
         for i in 0..num_frames {
             {
-                rt::temp!(t_2, __Cr_unique_ptr_3dab3<Frame, destroyer>);
-                *t_2.p() = CreateFrameFromInternal(
+                rt::temp!(t, unique_ptr<Frame, destroyer>);
+                *t.p() = create_frame_from_internal(
                     frames,
                     i,
                     isolate,
-                    RefImpl::<Self, JSReceiver>::store(impl__256::<Self, RefImpl<Self, JSReceiver>>(this)),
+                    RefImpl::<Self, JSReceiver>::store(impl__2::<Self, RefImpl<Self, JSReceiver>>(this)),
                 );
-                let a_1 = t_2.live();
-                __Cr_unique_ptr_3dab3::<Frame, destroyer>::op_assign_unique_ptr_Frame_destroyer_ref(
-                    vec_unique_ptr_Frame_destroyer::wasm_op_index_usize_9cb95(ret, i as usize),
-                    a_1,
-                );
+                let a = t.live();
+                unique_ptr::<Frame, destroyer>::assign_move::<(), ()>(VecFrame::index(ret, i as usize), a);
             }
         }
         core::mem::forget(_result);
@@ -1763,163 +1821,164 @@ impl Trap {
 
 impl Foreign {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, RefImpl<Self, JSReceiver>>(this);
-        if !p_1.is_null() {
-            RefImpl::<Self, JSReceiver>::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, RefImpl<Self, JSReceiver>>(this);
+        if !p.is_null() {
+            RefImpl::<Self, JSReceiver>::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        RefImpl::<Self, JSReceiver>::wasm_copy_const_793dd(impl__256::<Self, RefImpl<Self, JSReceiver>>(this))
+impl Destroy for Foreign {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Foreign::destroy(this) }
+}
+
+impl Foreign {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        RefImpl::<Self, JSReceiver>::copy_2(impl__2::<Self, RefImpl<Self, JSReceiver>>(this))
     }
 
-    pub unsafe fn make(store_abs: *mut Store) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    pub unsafe fn make(store_abs: *mut Store) -> unique_ptr<Self, destroyer> {
         let store = impl_::<Store, StoreImpl>(store_abs);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let isolate = StoreImpl::i_isolate(store);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
-            Isolate::factory(isolate),
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
-            allocation_type::kYoung,
-            new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+        let obj = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+            isolate::Isolate::factory(isolate),
+            DirectHandle::<JSFunction>::from_handle(isolate::Isolate::object_function(isolate)),
+            AllocationType::Young,
+            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        RefImpl::<Self, JSReceiver>::make_DirectHandle_JSReceiver(
+        RefImpl::<Self, JSReceiver>::make_js_receiver(
             store,
-            DirectHandle::<JSReceiver>::new_T_669::<JSObject>(obj),
+            DirectHandle::<JSReceiver>::from_direct_handle_js_object(obj),
         )
     }
 }
 
 impl Module {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, RefImpl<Self, WasmModuleObject>>(this);
-        if !p_1.is_null() {
-            RefImpl::<Self, WasmModuleObject>::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, RefImpl<Self, WasmModuleObject>>(this);
+        if !p.is_null() {
+            RefImpl::<Self, WasmModuleObject>::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        RefImpl::<Self, WasmModuleObject>::wasm_copy_const_cbbf7(impl__256::<Self, RefImpl<Self, WasmModuleObject>>(
-            this,
-        ))
+impl Destroy for Module {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Module::destroy(this) }
+}
+
+impl Module {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        RefImpl::<Self, WasmModuleObject>::copy(impl__2::<Self, RefImpl<Self, WasmModuleObject>>(this))
     }
 
     pub unsafe fn validate(store_abs: *mut Store, binary: *const vec<i8>) -> bool {
         let isolate = StoreImpl::i_isolate(impl_::<Store, StoreImpl>(store_abs));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let bytes =
-            base_VectorOf_T_usize_249_128b5::<u8>(vec::<i8>::get_const(binary) as *const u8, vec::<i8>::size(binary));
-        let features = WasmEnabledFeatures::FromIsolate(isolate);
-        rt::local!(imports, CompileTimeImports);
-        CompileTimeImports::ctor(imports);
-        let _imports = rt::guard(imports);
+        let bytes = vector_of_with_size::<*const u8, ConstVector<u8>>(
+            vec::<i8>::get(binary) as *const u8,
+            vec::<i8>::size(binary),
+        );
+        let features = WasmEnabledFeatures::from_isolate(isolate);
+        rt::object!(imports = CompileTimeImports::construct());
         {
-            rt::temp!(t_1, CompileTimeImports);
-            WasmEngine::SyncValidate(
-                GetWasmEngine(),
+            rt::temp!(t, CompileTimeImports);
+            WasmEngine::sync_validate(
+                get_wasm_engine(),
                 isolate,
                 features,
                 {
-                    CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), imports);
-                    t_1.live()
+                    CompileTimeImports::construct_move(t.p(), imports);
+                    t.live()
                 },
                 bytes,
             )
         }
     }
 
-    pub unsafe fn make(store_abs: *mut Store, binary: *const vec<i8>) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    pub unsafe fn make(store_abs: *mut Store, binary: *const vec<i8>) -> unique_ptr<Self, destroyer> {
         let store = impl_::<Store, StoreImpl>(store_abs);
         let isolate = StoreImpl::i_isolate(store);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let _scope = rt::scoped(HandleScope::new(isolate));
-        CheckAndHandleInterrupts(isolate);
+        check_and_handle_interrupts(isolate);
         rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray<u8>);
-            base_UniqueCopyOf_T_usize_181_0ae59::<u8>(
-                t_1.p(),
-                vec::<i8>::get_const(binary) as *const u8,
-                vec::<i8>::size(binary),
-            );
-            UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
+            rt::temp!(t, UniqueArray<u8>);
+            unique_copy_of_with_size::<u8>(t.p(), vec::<i8>::get(binary) as *const u8, vec::<i8>::size(binary));
+            UniqueArray::<u8, *const u8>::construct_2(bytes, t.live());
         }
         let _bytes = rt::guard(bytes);
-        let features = WasmEnabledFeatures::FromIsolate(isolate);
-        rt::local!(imports, CompileTimeImports);
-        CompileTimeImports::ctor(imports);
-        let _imports = rt::guard(imports);
-        rt::local!(thrower, ErrorThrower);
-        ErrorThrower::ctor(thrower, isolate, c"ignored".as_ptr());
-        let _thrower = rt::guard(thrower);
+        let features = WasmEnabledFeatures::from_isolate(isolate);
+        rt::object!(imports = CompileTimeImports::construct());
+        rt::object!(thrower = ErrorThrower::construct(isolate, c"ignored".as_ptr()));
         let mut module = DirectHandle::<WasmModuleObject>::new();
         if {
-            rt::temp!(t_2, CompileTimeImports);
-            rt::temp!(t_3, UniqueArray<u8, *const u8>);
-            !WasmEngine::SyncCompile(
-                GetWasmEngine(),
+            rt::temp!(t, CompileTimeImports);
+            rt::temp!(t_2, UniqueArray<u8, *const u8>);
+            !WasmEngine::sync_compile(
+                get_wasm_engine(),
                 isolate,
                 features,
                 {
-                    CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_2.p(), imports);
-                    t_2.live()
+                    CompileTimeImports::construct_move(t.p(), imports);
+                    t.live()
                 },
                 thrower,
                 {
-                    UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_3.p(), bytes);
-                    t_3.live()
+                    UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
+                    t_2.live()
                 },
-                basic_string_view::<i8, char_traits_i8>::new(),
+                basic_string_view::<i8, CharTraitsI8>::new(),
                 MaybeDirectHandle::<Map>::new(),
             )
-            .internal_ToHandle_T_const_282_87837(&raw mut module)
+            .to_handle(&raw mut module)
         } {
-            ErrorThrower::Reset(thrower); // The API provides no way to expose the error.
-            return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            ErrorThrower::reset(thrower); // The API provides no way to expose the error.
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         RefImpl::<Self, WasmModuleObject>::make(store, module)
     }
 
-    pub unsafe fn imports(ret: *mut vec_unique_ptr_ImportType_destroyer, this: *const Self) {
+    pub unsafe fn imports(ret: *mut VecImportType, this: *const Self) {
         let isolate =
-            RefImpl::<Self, WasmModuleObject>::isolate(impl__256::<Self, RefImpl<Self, WasmModuleObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
-        let mut native_module = WasmModuleObject::native_module(
-            RefImpl::<Self, WasmModuleObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmModuleObject>>(this))
-                .op_arrow()
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
+            RefImpl::<Self, WasmModuleObject>::isolate(impl__2::<Self, RefImpl<Self, WasmModuleObject>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
+        rt::scoped!(
+            CppGCManagedPtr<NativeModule>,
+            native_module = WasmModuleObject::native_module(
+                RefImpl::<Self, WasmModuleObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmModuleObject>>(this))
+                    .arrow()
+                    .arrow()
+                    .arrow()
+            )
         );
-        let _native_module = rt::guard(&raw mut native_module);
-        let module = NativeModule::module(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
-        let wire_bytes = NativeModule::wire_bytes(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
+        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        let wire_bytes = NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
         let import_table = &raw const (*module).import_table;
-        let size = vector_WasmImport::size(import_table);
-        vec_unique_ptr_ImportType_destroyer::wasm_make_uninitialized_usize_07c61(ret, size);
+        let size = VectorWasmImport::size(import_table);
+        VecImportType::make_uninitialized(ret, size);
         let _imports = rt::guard(ret);
         let mut i: u32 = 0;
         while (i as usize) < size {
             {
-                let imp = vector_WasmImport::op_index_const(import_table, i as usize);
-                rt::local!(module_name, vec<i8>);
-                GetNameFromWireBytes(module_name, (*imp).module_name, wire_bytes);
-                let _module_name = rt::guard(module_name);
-                rt::local!(name, vec<i8>);
-                GetNameFromWireBytes(name, (*imp).field_name, wire_bytes);
-                let _name = rt::guard(name);
-                let mut type_ = GetImportExportType(module, (*imp).kind, (*imp).index);
-                let _type = rt::guard(&raw mut type_);
+                let imp = VectorWasmImport::index_const(import_table, i as usize);
+                rt::object!(vec<i8>, module_name = get_name_from_wire_bytes((*imp).module_name, wire_bytes));
+                rt::object!(vec<i8>, name = get_name_from_wire_bytes((*imp).field_name, wire_bytes));
+                rt::scoped!(unique_ptr<ExternType, destroyer>, type_ = get_import_export_type(module, (*imp).kind, (*imp).index));
                 {
-                    rt::temp!(t_2, __Cr_unique_ptr_3dab3<ImportType, destroyer>);
-                    *t_2.p() = ImportType::make(module_name, name, &raw mut type_);
-                    let a_1 = t_2.live();
-                    __Cr_unique_ptr_3dab3::<ImportType, destroyer>::op_assign_unique_ptr_ImportType_destroyer_ref(
-                        vec_unique_ptr_ImportType_destroyer::wasm_op_index_usize_9cb95(ret, i as usize),
-                        a_1,
+                    rt::temp!(t, unique_ptr<ImportType, destroyer>);
+                    *t.p() = ImportType::make(module_name, name, &raw mut type_);
+                    let a = t.live();
+                    unique_ptr::<ImportType, destroyer>::assign_move::<(), ()>(
+                        VecImportType::index(ret, i as usize),
+                        a,
                     );
                 }
             }
@@ -1929,33 +1988,28 @@ impl Module {
     }
 }
 
-pub unsafe fn ExportsImpl(ret: *mut vec_unique_ptr_ExportType_destroyer, module_obj: DirectHandle<WasmModuleObject>) {
-    let mut native_module =
-        WasmModuleObject::native_module(module_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    let _native_module = rt::guard(&raw mut native_module);
-    let module = NativeModule::module(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
-    let wire_bytes = NativeModule::wire_bytes(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
+pub unsafe fn exports_impl(ret: *mut VecExportType, module_obj: DirectHandle<WasmModuleObject>) {
+    rt::scoped!(
+        CppGCManagedPtr<NativeModule>,
+        native_module = WasmModuleObject::native_module(module_obj.arrow().arrow().arrow())
+    );
+    let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+    let wire_bytes = NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
     let export_table = &raw const (*module).export_table;
-    let size = vector_WasmExport::size(export_table);
-    vec_unique_ptr_ExportType_destroyer::wasm_make_uninitialized_usize_07c61(ret, size);
+    let size = VectorWasmExport::size(export_table);
+    VecExportType::make_uninitialized(ret, size);
     let _exports = rt::guard(ret);
     let mut i: u32 = 0;
     while (i as usize) < size {
         {
-            let exp = vector_WasmExport::op_index_const(export_table, i as usize);
-            rt::local!(name, vec<i8>);
-            GetNameFromWireBytes(name, (*exp).name, wire_bytes);
-            let _name = rt::guard(name);
-            let mut type_ = GetImportExportType(module, (*exp).kind, (*exp).index);
-            let _type = rt::guard(&raw mut type_);
+            let exp = VectorWasmExport::index_const(export_table, i as usize);
+            rt::object!(vec<i8>, name = get_name_from_wire_bytes((*exp).name, wire_bytes));
+            rt::scoped!(unique_ptr<ExternType, destroyer>, type_ = get_import_export_type(module, (*exp).kind, (*exp).index));
             {
-                rt::temp!(t_2, __Cr_unique_ptr_3dab3<ExportType, destroyer>);
-                *t_2.p() = ExportType::make(name, &raw mut type_);
-                let a_1 = t_2.live();
-                __Cr_unique_ptr_3dab3::<ExportType, destroyer>::op_assign_unique_ptr_ExportType_destroyer_ref(
-                    vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(ret, i as usize),
-                    a_1,
-                );
+                rt::temp!(t, unique_ptr<ExportType, destroyer>);
+                *t.p() = ExportType::make(name, &raw mut type_);
+                let a = t.live();
+                unique_ptr::<ExportType, destroyer>::assign_move::<(), ()>(VecExportType::index(ret, i as usize), a);
             }
         }
         i = i.wrapping_add(1);
@@ -1964,83 +2018,76 @@ pub unsafe fn ExportsImpl(ret: *mut vec_unique_ptr_ExportType_destroyer, module_
 }
 
 impl Module {
-    pub unsafe fn exports(ret: *mut vec_unique_ptr_ExportType_destroyer, this: *const Self) {
+    pub unsafe fn exports(ret: *mut VecExportType, this: *const Self) {
         let isolate =
-            RefImpl::<Self, WasmModuleObject>::isolate(impl__256::<Self, RefImpl<Self, WasmModuleObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
-        ExportsImpl(
+            RefImpl::<Self, WasmModuleObject>::isolate(impl__2::<Self, RefImpl<Self, WasmModuleObject>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
+        exports_impl(
             ret,
-            RefImpl::<Self, WasmModuleObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmModuleObject>>(this)),
+            RefImpl::<Self, WasmModuleObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmModuleObject>>(this)),
         );
     }
 
     pub unsafe fn serialize(ret: *mut vec<i8>, this: *const Self) {
         let isolate =
-            RefImpl::<Self, WasmModuleObject>::isolate(impl__256::<Self, RefImpl<Self, WasmModuleObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
-        let mut native_module = WasmModuleObject::native_module(
-            RefImpl::<Self, WasmModuleObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmModuleObject>>(this))
-                .op_arrow()
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
+            RefImpl::<Self, WasmModuleObject>::isolate(impl__2::<Self, RefImpl<Self, WasmModuleObject>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
+        rt::scoped!(
+            CppGCManagedPtr<NativeModule>,
+            native_module = WasmModuleObject::native_module(
+                RefImpl::<Self, WasmModuleObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmModuleObject>>(this))
+                    .arrow()
+                    .arrow()
+                    .arrow()
+            )
         );
-        let _native_module = rt::guard(&raw mut native_module);
-        CompilationState::TierUpAllFunctions(NativeModule::compilation_state(
-            CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module),
+        CompilationState::tier_up_all_functions(NativeModule::compilation_state(
+            CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module),
         ));
-        let wire_bytes = NativeModule::wire_bytes(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
+        let wire_bytes = NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
         let binary_size = wire_bytes.size();
-        rt::local!(serializer, WasmSerializer);
-        WasmSerializer::ctor(serializer, CppGCManaged_Ptr::<NativeModule>::raw(&raw mut native_module));
-        let _serializer = rt::guard(serializer);
-        let serial_size = WasmSerializer::GetSerializedNativeModuleSize(serializer);
-        let size_size = LEBHelper::sizeof_u64v(binary_size);
-        vec::<i8>::wasm_make_uninitialized_usize_5e58d(
-            ret,
-            size_size.wrapping_add(binary_size).wrapping_add(serial_size),
+        rt::object!(
+            serializer = WasmSerializer::construct(CppGCManagedPtr::<NativeModule>::raw(&raw mut native_module))
         );
+        let serial_size = WasmSerializer::get_serialized_native_module_size(serializer);
+        let size_size = LEBHelper::sizeof_u64v(binary_size);
+        vec::<i8>::make_uninitialized(ret, size_size.wrapping_add(binary_size).wrapping_add(serial_size));
         let _buffer = rt::guard(ret);
-        let mut ptr = vec::<i8>::get(ret);
+        let mut ptr = vec::<i8>::get_mut(ret);
         LEBHelper::write_u64v(&raw mut ptr as *mut *mut u8, binary_size);
         rt::memcpy(ptr as *mut rt::c_void, wire_bytes.begin() as *const rt::c_void, binary_size);
         ptr = ptr.add(binary_size);
-        if !WasmSerializer::SerializeNativeModule(
-            serializer,
-            base_Vector_02473::<u8>::new_T_usize(ptr as *mut u8, serial_size),
-        ) {
+        if !WasmSerializer::serialize_native_module(serializer, Vector::<u8>::with_data(ptr as *mut u8, serial_size)) {
             // Serialization fails if no TurboFan code is present. This may happen
             // because the module does not have any functions, or because another thread
             // modifies the {NativeModule} concurrently. In this case, the serialized
             // module just contains the wire bytes.
             {
-                rt::temp!(t_1, vec<i8>);
-                vec::<i8>::wasm_make_uninitialized_usize_5e58d(t_1.p(), size_size.wrapping_add(binary_size));
-                vec::<i8>::op_assign_Name_ref(ret, t_1.live());
+                rt::temp!(t, vec<i8>);
+                vec::<i8>::make_uninitialized(t.p(), size_size.wrapping_add(binary_size));
+                vec::<i8>::assign_move(ret, t.live());
             }
-            let mut pointer = vec::<i8>::get(ret);
+            let mut pointer = vec::<i8>::get_mut(ret);
             LEBHelper::write_u64v(&raw mut pointer as *mut *mut u8, binary_size);
             rt::memcpy(pointer as *mut rt::c_void, wire_bytes.begin() as *const rt::c_void, binary_size);
         }
         core::mem::forget(_buffer);
     }
 
-    pub unsafe fn deserialize(
-        store_abs: *mut Store,
-        serialized: *const vec<i8>,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    pub unsafe fn deserialize(store_abs: *mut Store, serialized: *const vec<i8>) -> unique_ptr<Self, destroyer> {
         let store = impl_::<Store, StoreImpl>(store_abs);
         let isolate = StoreImpl::i_isolate(store);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let mut ptr = vec::<i8>::get_const(serialized);
-        let binary_size = ReadLebU64(&raw mut ptr);
-        let size_size: isize = rt::ptr_diff(ptr, vec::<i8>::get_const(serialized));
+        let mut ptr = vec::<i8>::get(serialized);
+        let binary_size = read_leb_u64(&raw mut ptr);
+        let size_size: isize = rt::ptr_diff(ptr, vec::<i8>::get(serialized));
         let serial_size = vec::<i8>::size(serialized).wrapping_sub(size_size as usize).wrapping_sub(binary_size);
         rt::local!(wire_bytes, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray<u8>);
-            base_UniqueCopyOf_T_usize_181_0ae59::<u8>(t_1.p(), ptr as *const u8, binary_size);
-            UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes, t_1.live());
+            rt::temp!(t, UniqueArray<u8>);
+            unique_copy_of_with_size::<u8>(t.p(), ptr as *const u8, binary_size);
+            UniqueArray::<u8, *const u8>::construct_2(wire_bytes, t.live());
         }
         let _wire_bytes = rt::guard(wire_bytes);
         let mut module_obj = DirectHandle::<WasmModuleObject>::new();
@@ -2048,169 +2095,182 @@ impl Module {
             // The C-API does not allow passing compile imports.
             // We thus use an empty `CompileTimeImports` object, analogous to module
             // creation.
-            rt::local!(compile_imports, CompileTimeImports);
-            CompileTimeImports::ctor(compile_imports);
-            let _compile_imports = rt::guard(compile_imports);
-            let features = WasmEnabledFeatures::FromIsolate(isolate);
-            if !DeserializeNativeModule(
+            rt::object!(compile_imports = CompileTimeImports::construct());
+            let features = WasmEnabledFeatures::from_isolate(isolate);
+            if !deserialize_native_module(
                 isolate,
                 features,
-                base_Vector_d161b::<u8>::new_T_usize(ptr.add(binary_size) as *const u8, serial_size),
+                ConstVector::<u8>::with_data(ptr.add(binary_size) as *const u8, serial_size),
                 wire_bytes,
                 compile_imports,
-                basic_string_view::<i8, char_traits_i8>::new(),
+                basic_string_view::<i8, CharTraitsI8>::new(),
             )
-            .internal_ToHandle_T_const_282_87837(&raw mut module_obj)
+            .to_handle(&raw mut module_obj)
             {
                 // We were given a serialized module, but failed to deserialize. Report
                 // this as an error.
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
         } else {
             // No serialized module was given. This is fine, just create a module from
             // scratch.
             let mut binary = rt::room!(vec<i8>);
-            vec::<i8>::wasm_make_uninitialized_usize_5e58d(&raw mut binary, binary_size);
+            vec::<i8>::make_uninitialized(&raw mut binary, binary_size);
             let _binary = rt::guard(&raw mut binary);
-            rt::memcpy(vec::<i8>::get(&raw mut binary) as *mut rt::c_void, ptr as *const rt::c_void, binary_size);
+            rt::memcpy(vec::<i8>::get_mut(&raw mut binary) as *mut rt::c_void, ptr as *const rt::c_void, binary_size);
             return Self::make(store_abs, &raw const binary);
         }
         RefImpl::<Self, WasmModuleObject>::make(store, module_obj)
     }
 }
 
-impl Shared_Module {
+impl Shared {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, vec<i8>>(this);
-        if !p_1.is_null() {
-            vec::<i8>::wasm_dtor_2bfef(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, vec<i8>>(this);
+        if !p.is_null() {
+            vec::<i8>::destroy_2(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
 }
 
+impl Destroy for Shared {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Shared::destroy(this) }
+}
+
 impl Module {
-    pub unsafe fn share(this: *const Self) -> __Cr_unique_ptr_3dab3<Shared_Module, destroyer> {
-        let p_1 = rt::operator_new(size_of::<vec<i8>>()) as *mut vec<i8>;
-        Self::serialize(p_1, this);
-        let shared = seal::<vec<i8>, Shared_Module>(p_1);
-        make_own::<Shared_Module>(shared)
+    pub unsafe fn share(this: *const Self) -> unique_ptr<Shared, destroyer> {
+        let p = rt::operator_new(size_of::<vec<i8>>()) as *mut vec<i8>;
+        Self::serialize(p, this);
+        let shared = seal::<vec<i8>, Shared>(p);
+        make_own::<Shared>(shared)
     }
 
-    pub unsafe fn obtain(store: *mut Store, shared: *const Shared_Module) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        Self::deserialize(store, impl__256::<Shared_Module, vec<i8>>(shared))
+    pub unsafe fn obtain(store: *mut Store, shared: *const Shared) -> unique_ptr<Self, destroyer> {
+        Self::deserialize(store, impl__2::<Shared, vec<i8>>(shared))
     }
 }
 
 impl Extern {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, RefImpl<Self, JSReceiver>>(this);
-        if !p_1.is_null() {
-            RefImpl::<Self, JSReceiver>::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, RefImpl<Self, JSReceiver>>(this);
+        if !p.is_null() {
+            RefImpl::<Self, JSReceiver>::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        RefImpl::<Self, JSReceiver>::wasm_copy_const_793dd(impl__256::<Self, RefImpl<Self, JSReceiver>>(this))
+impl Destroy for Extern {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Extern::destroy(this) }
+}
+
+impl Extern {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        RefImpl::<Self, JSReceiver>::copy_2(impl__2::<Self, RefImpl<Self, JSReceiver>>(this))
     }
 
     pub unsafe fn kind(this: *const Self) -> ExternKind {
-        let isolate = RefImpl::<Self, JSReceiver>::isolate(impl__256::<Self, RefImpl<Self, JSReceiver>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
-        let obj = RefImpl::<Self, JSReceiver>::v8_object(impl__256::<Self, RefImpl<Self, JSReceiver>>(this));
-        if WasmExternalFunction::IsWasmExternalFunction(Tagged_Object::new_TaggedImpl_1_usize(
-            obj.internal_op_deref_const_6bcd5().base.base,
-        )) {
-            return extern_kind::FUNC;
+        let isolate = RefImpl::<Self, JSReceiver>::isolate(impl__2::<Self, RefImpl<Self, JSReceiver>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
+        let obj = RefImpl::<Self, JSReceiver>::v8_object(impl__2::<Self, RefImpl<Self, JSReceiver>>(this));
+        if WasmExternalFunction::is_wasm_external_function(TaggedObject::from_tagged_impl(obj.deref().base.base)) {
+            return ExternKind::FUNC;
         }
-        if IsWasmGlobalObject_Tagged_HeapObject(obj.internal_op_deref_const_6bcd5().base) {
-            return extern_kind::GLOBAL;
+        if is_wasm_global_object_heap_object(obj.deref().base) {
+            return ExternKind::GLOBAL;
         }
-        if IsWasmTableObject_Tagged_HeapObject(obj.internal_op_deref_const_6bcd5().base) {
-            return extern_kind::TABLE;
+        if is_wasm_table_object_heap_object(obj.deref().base) {
+            return ExternKind::TABLE;
         }
-        if IsWasmMemoryObject_Tagged_HeapObject(obj.internal_op_deref_const_6bcd5().base) {
-            return extern_kind::MEMORY;
+        if is_wasm_memory_object_heap_object(obj.deref().base) {
+            return ExternKind::MEMORY;
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn type_(this: *const Self) -> __Cr_unique_ptr_3dab3<ExternType, destroyer> {
+    pub unsafe fn type_(this: *const Self) -> unique_ptr<ExternType, destroyer> {
         match Self::kind(this) {
-            extern_kind::FUNC => {
-                return __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_new_T_192_d4ff1::<FuncType>(
-                    &mut rt::scoped(Func::type_(Self::func_const(this))).0,
-                );
-            }
-            extern_kind::GLOBAL => {
-                return __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_new_T_192_d4ff1::<GlobalType>(
-                    &mut rt::scoped(Global::type_(Self::global_const(this))).0,
-                );
-            }
-            extern_kind::TABLE => {
-                return __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_new_T_192_d4ff1::<TableType>(
-                    &mut rt::scoped(Table::type_(Self::table_const(this))).0,
-                );
-            }
-            extern_kind::MEMORY => {
-                return __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_new_T_192_d4ff1::<MemoryType>(
-                    &mut rt::scoped(Memory::type_(Self::memory_const(this))).0,
-                );
-            }
-            _ => {}
+            ExternKind::FUNC => unique_ptr::<ExternType, destroyer>::from_unique_ptr_destroyer::<FuncType>(
+                &mut rt::scoped(Func::type_(Self::func_const(this))).0,
+            ),
+            ExternKind::GLOBAL => unique_ptr::<ExternType, destroyer>::from_unique_ptr_destroyer::<GlobalType>(
+                &mut rt::scoped(Global::type_(Self::global_const(this))).0,
+            ),
+            ExternKind::TABLE => unique_ptr::<ExternType, destroyer>::from_unique_ptr_destroyer::<TableType>(
+                &mut rt::scoped(Table::type_(Self::table_const(this))).0,
+            ),
+            ExternKind::MEMORY => unique_ptr::<ExternType, destroyer>::from_unique_ptr_destroyer::<MemoryType>(
+                &mut rt::scoped(Memory::type_(Self::memory_const(this))).0,
+            ),
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     pub unsafe fn func(this: *mut Self) -> *mut Func {
-        if Self::kind(this) == extern_kind::FUNC { this as *mut Func } else { std::ptr::null_mut::<Func>() }
+        if matches!(Self::kind(this), ExternKind::FUNC) { this as *mut Func } else { std::ptr::null_mut::<Func>() }
     }
 
     pub unsafe fn global(this: *mut Self) -> *mut Global {
-        if Self::kind(this) == extern_kind::GLOBAL { this as *mut Global } else { std::ptr::null_mut::<Global>() }
+        if matches!(Self::kind(this), ExternKind::GLOBAL) {
+            this as *mut Global
+        } else {
+            std::ptr::null_mut::<Global>()
+        }
     }
 
     pub unsafe fn table(this: *mut Self) -> *mut Table {
-        if Self::kind(this) == extern_kind::TABLE { this as *mut Table } else { std::ptr::null_mut::<Table>() }
+        if matches!(Self::kind(this), ExternKind::TABLE) { this as *mut Table } else { std::ptr::null_mut::<Table>() }
     }
 
     pub unsafe fn memory(this: *mut Self) -> *mut Memory {
-        if Self::kind(this) == extern_kind::MEMORY { this as *mut Memory } else { std::ptr::null_mut::<Memory>() }
+        if matches!(Self::kind(this), ExternKind::MEMORY) {
+            this as *mut Memory
+        } else {
+            std::ptr::null_mut::<Memory>()
+        }
     }
 
     pub unsafe fn func_const(this: *const Self) -> *const Func {
-        if Self::kind(this) == extern_kind::FUNC { this as *const Func } else { std::ptr::null::<Func>() }
+        if matches!(Self::kind(this), ExternKind::FUNC) { this as *const Func } else { std::ptr::null::<Func>() }
     }
 
     pub unsafe fn global_const(this: *const Self) -> *const Global {
-        if Self::kind(this) == extern_kind::GLOBAL { this as *const Global } else { std::ptr::null::<Global>() }
+        if matches!(Self::kind(this), ExternKind::GLOBAL) { this as *const Global } else { std::ptr::null::<Global>() }
     }
 
     pub unsafe fn table_const(this: *const Self) -> *const Table {
-        if Self::kind(this) == extern_kind::TABLE { this as *const Table } else { std::ptr::null::<Table>() }
+        if matches!(Self::kind(this), ExternKind::TABLE) { this as *const Table } else { std::ptr::null::<Table>() }
     }
 
     pub unsafe fn memory_const(this: *const Self) -> *const Memory {
-        if Self::kind(this) == extern_kind::MEMORY { this as *const Memory } else { std::ptr::null::<Memory>() }
+        if matches!(Self::kind(this), ExternKind::MEMORY) { this as *const Memory } else { std::ptr::null::<Memory>() }
     }
 }
 
 pub unsafe fn extern_to_v8(ex: *const Extern) -> DirectHandle<JSReceiver> {
-    RefImpl::<Extern, JSReceiver>::v8_object(impl__256::<Extern, RefImpl<Extern, JSReceiver>>(ex))
+    RefImpl::<Extern, JSReceiver>::v8_object(impl__2::<Extern, RefImpl<Extern, JSReceiver>>(ex))
 }
 
 impl Func {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, RefImpl<Self, JSFunction>>(this);
-        if !p_1.is_null() {
-            RefImpl::<Self, JSFunction>::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, RefImpl<Self, JSFunction>>(this);
+        if !p.is_null() {
+            RefImpl::<Self, JSFunction>::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        RefImpl::<Self, JSFunction>::wasm_copy_const_cbbf7(impl__256::<Self, RefImpl<Self, JSFunction>>(this))
+impl Destroy for Func {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Func::destroy(this) }
+}
+
+impl Func {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        RefImpl::<Self, JSFunction>::copy(impl__2::<Self, RefImpl<Self, JSFunction>>(this))
     }
 }
 
@@ -2218,9 +2278,9 @@ impl Func {
 #[derive(Clone, Copy)]
 pub struct FuncData {
     pub store: *mut Store,
-    pub type_: __Cr_unique_ptr_3dab3<FuncType, destroyer>,
-    pub kind: FuncData_Kind,
-    pub callback: Option<unsafe fn(*const vec<Val>, *mut vec<Val>) -> __Cr_unique_ptr_3dab3<Trap, destroyer>>,
+    pub type_: unique_ptr<FuncType, destroyer>,
+    pub kind: FuncDataKind,
+    pub callback: Option<unsafe fn(*const vec<Val>, *mut vec<Val>) -> unique_ptr<Trap, destroyer>>,
     pub finalizer: Option<unsafe fn(*mut rt::c_void)>,
     pub env: *mut rt::c_void,
 }
@@ -2229,26 +2289,24 @@ impl FuncData {
     #[inline(always)]
     pub unsafe fn callback_with_env(
         &self,
-    ) -> *mut Option<unsafe fn(*mut rt::c_void, *const vec<Val>, *mut vec<Val>) -> __Cr_unique_ptr_3dab3<Trap, destroyer>>
-    {
+    ) -> *mut Option<unsafe fn(*mut rt::c_void, *const vec<Val>, *mut vec<Val>) -> unique_ptr<Trap, destroyer>> {
         &raw const self.callback
-            as *mut Option<
-                unsafe fn(*mut rt::c_void, *const vec<Val>, *mut vec<Val>) -> __Cr_unique_ptr_3dab3<Trap, destroyer>,
-            >
+            as *mut Option<unsafe fn(*mut rt::c_void, *const vec<Val>, *mut vec<Val>) -> unique_ptr<Trap, destroyer>>
     }
 }
 
-impl FuncData {
-    pub const kTypeID: ManagedTypeId = managed_type_id::kWasmFuncData;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FuncDataKind {
+    Callback,
+    CallbackWithEnv,
 }
 
-pub type FuncData_Kind = u32;
 impl FuncData {
-    pub const kCallback: FuncData_Kind = 0;
-    pub const kCallbackWithEnv: FuncData_Kind = 1;
+    pub const TYPE_ID: ManagedTypeId = ManagedTypeId::WasmFuncData;
 
     #[inline]
-    pub unsafe fn new(store: *mut Store, type_: *const FuncType, kind: FuncData_Kind) -> Self {
+    pub unsafe fn new(store: *mut Store, type_: *const FuncType, kind: FuncDataKind) -> Self {
         Self {
             store,
             type_: FuncType::copy(type_),
@@ -2260,12 +2318,24 @@ impl FuncData {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         if (*this).finalizer.is_some() {
             rt::known((*this).finalizer)((*this).env);
         }
-        __Cr_unique_ptr_3dab3::<FuncType, destroyer>::__Cr_dtor_2f47f(&raw mut (*this).type_);
+        unique_ptr::<FuncType, destroyer>::destroy::<(), (), ()>(&raw mut (*this).type_);
     }
+}
+
+impl v8_profiler::New<*mut Store, *const FuncType, FuncDataKind> for FuncData {
+    #[inline(always)]
+    unsafe fn new(store: *mut Store, type_: *const FuncType, kind: FuncDataKind) -> Self {
+        FuncData::new(store, type_, kind)
+    }
+}
+
+impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for FuncData {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { FuncData::destroy(this) }
 }
 
 #[repr(C)]
@@ -2276,80 +2346,75 @@ pub struct SignatureHelper {
 
 impl SignatureHelper {
     #[inline]
-    pub unsafe fn Canonicalize(type_: *mut FuncType) -> CanonicalTypeIndex {
-        let mut types = vector_ValueType::new();
-        let _types = rt::guard(&raw mut types);
-        vector_ValueType::__Cr_reserve_usize_4df19(
+    pub unsafe fn canonicalize(type_: *mut FuncType) -> CanonicalTypeIndex {
+        rt::scoped!(VectorValueTypeAllocator, types = VectorValueTypeAllocator::new());
+        VectorValueTypeAllocator::reserve(
             &raw mut types,
-            vec_unique_ptr_ValType_destroyer::size(FuncType::results(type_))
-                .wrapping_add(vec_unique_ptr_ValType_destroyer::size(FuncType::params(type_))),
+            VecValType::size(FuncType::results(type_)).wrapping_add(VecValType::size(FuncType::params(type_))),
         );
         // TODO(jkummerow): Consider making vec<> range-based for-iterable.
         let mut i: usize = 0;
-        while i < vec_unique_ptr_ValType_destroyer::size(FuncType::results(type_)) {
-            vector_ValueType::__Cr_push_back_T_780bf(
+        while i < VecValType::size(FuncType::results(type_)) {
+            VectorValueTypeAllocator::push_back_move_move(
                 &raw mut types,
-                WasmValKindToV8(ValType::kind(
-                    (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(FuncType::results(type_), i))
-                        .op_arrow(),
-                )),
+                wasm_val_kind_to_v8(ValType::kind((*VecValType::index_const(FuncType::results(type_), i)).arrow())),
             );
             i += 1;
         }
         let mut i: usize = 0;
-        while i < vec_unique_ptr_ValType_destroyer::size(FuncType::params(type_)) {
-            vector_ValueType::__Cr_push_back_T_780bf(
+        while i < VecValType::size(FuncType::params(type_)) {
+            VectorValueTypeAllocator::push_back_move_move(
                 &raw mut types,
-                WasmValKindToV8(ValType::kind(
-                    (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(FuncType::params(type_), i))
-                        .op_arrow(),
-                )),
+                wasm_val_kind_to_v8(ValType::kind((*VecValType::index_const(FuncType::params(type_), i)).arrow())),
             );
             i += 1;
         }
         let non_canonical_sig = Signature::<ValueType>::new(
-            vec_unique_ptr_ValType_destroyer::size(FuncType::results(type_)),
-            vec_unique_ptr_ValType_destroyer::size(FuncType::params(type_)),
-            vector_ValueType::data(&raw mut types),
+            VecValType::size(FuncType::results(type_)),
+            VecValType::size(FuncType::params(type_)),
+            VectorValueTypeAllocator::data(&raw mut types),
         );
-        TypeCanonicalizer::AddRecursiveGroup(GetTypeCanonicalizer(), &raw const non_canonical_sig)
+        TypeCanonicalizer::add_recursive_group(get_type_canonicalizer(), &raw const non_canonical_sig)
     }
 
     #[inline]
-    pub unsafe fn FromV8Sig(sig: *const CanonicalSig) -> __Cr_unique_ptr_3dab3<FuncType, destroyer> {
+    pub unsafe fn from_v8_sig(sig: *const CanonicalSig) -> unique_ptr<FuncType, destroyer> {
         let result_arity =
             Signature::<CanonicalValueType>::return_count(sig as *const Signature<CanonicalValueType>) as i32;
         let param_arity =
             Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) as i32;
-        let mut results = rt::room!(vec_unique_ptr_ValType_destroyer);
-        vec_unique_ptr_ValType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut results, result_arity as usize);
+        let mut results = rt::room!(VecValType);
+        VecValType::make_uninitialized(&raw mut results, result_arity as usize);
         let _results = rt::guard(&raw mut results);
-        let mut params = rt::room!(vec_unique_ptr_ValType_destroyer);
-        vec_unique_ptr_ValType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut params, param_arity as usize);
+        let mut params = rt::room!(VecValType);
+        VecValType::make_uninitialized(&raw mut params, param_arity as usize);
         let _params = rt::guard(&raw mut params);
         for i in 0..result_arity {
             {
-                rt::temp!(t_2, __Cr_unique_ptr_3dab3<ValType, destroyer>);
-                *t_2.p() = ValType::make(V8ValueTypeToWasm_CanonicalValueType(
-                    Signature::<CanonicalValueType>::GetReturn(sig as *const Signature<CanonicalValueType>, i as usize),
+                rt::temp!(t, unique_ptr<ValType, destroyer>);
+                *t.p() = ValType::make(v8_value_type_to_wasm_canonical_value_type(
+                    Signature::<CanonicalValueType>::get_return(
+                        sig as *const Signature<CanonicalValueType>,
+                        i as usize,
+                    ),
                 ));
-                let a_1 = t_2.live();
-                __Cr_unique_ptr_3dab3::<ValType, destroyer>::op_assign_unique_ptr_ValType_destroyer_ref(
-                    vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_9cb95(&raw mut results, i as usize),
-                    a_1,
+                let a = t.live();
+                unique_ptr::<ValType, destroyer>::assign_move::<(), ()>(
+                    VecValType::index(&raw mut results, i as usize),
+                    a,
                 );
             }
         }
         for i in 0..param_arity {
             {
-                rt::temp!(t_4, __Cr_unique_ptr_3dab3<ValType, destroyer>);
-                *t_4.p() = ValType::make(V8ValueTypeToWasm_CanonicalValueType(
-                    Signature::<CanonicalValueType>::GetParam(sig as *const Signature<CanonicalValueType>, i as usize),
+                rt::temp!(t, unique_ptr<ValType, destroyer>);
+                *t.p() = ValType::make(v8_value_type_to_wasm_canonical_value_type(
+                    Signature::<CanonicalValueType>::get_param(sig as *const Signature<CanonicalValueType>, i as usize),
                 ));
-                let a_3 = t_4.live();
-                __Cr_unique_ptr_3dab3::<ValType, destroyer>::op_assign_unique_ptr_ValType_destroyer_ref(
-                    vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_9cb95(&raw mut params, i as usize),
-                    a_3,
+                let a = t.live();
+                unique_ptr::<ValType, destroyer>::assign_move::<(), ()>(
+                    VecValType::index(&raw mut params, i as usize),
+                    a,
                 );
             }
         }
@@ -2357,70 +2422,58 @@ impl SignatureHelper {
     }
 
     #[inline]
-    pub unsafe fn GetSig(function: DirectHandle<JSFunction>) -> *const CanonicalSig {
+    pub unsafe fn get_sig(function: DirectHandle<JSFunction>) -> *const CanonicalSig {
         WasmCapiFunction::sig(
-            internal_Cast_T_SourceLocation_520_d1ea1::<JSFunction, WasmCapiFunction>(
-                function.internal_op_deref_const_6bcd5(),
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
+            cast::<Tagged<JSFunction>, Tagged<WasmCapiFunction>, WasmCapiFunction, JSFunction>(function.deref())
+                .arrow(),
         )
     }
 }
 
-pub unsafe fn make_func(
-    store_abs: *mut Store,
-    mut data: shared_ptr<FuncData>,
-) -> __Cr_unique_ptr_3dab3<Func, destroyer> {
+pub unsafe fn make_func(store_abs: *mut Store, mut data: shared_ptr<FuncData>) -> unique_ptr<Func, destroyer> {
     let _data = rt::guard(&raw mut data);
     let store = impl_::<Store, StoreImpl>(store_abs);
     let isolate = StoreImpl::i_isolate(store);
-    let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+    let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    CheckAndHandleInterrupts(isolate);
-    let embedder_data = DirectHandle::<CppGCManaged<FuncData>>::internal_new_T_674_f08ef(
-        CppGCManaged::<FuncData>::Create_shared_ptr_FuncData(
-            isolate,
-            size_of::<FuncData>(),
-            <shared_ptr<FuncData>>::__Cr_new_T_d58d3(data),
-            allocation_type::kYoung,
-        ),
-    );
-    let sig_index = SignatureHelper::Canonicalize((*data.op_arrow()).type_.get());
-    let sig = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), sig_index);
-    let function = WasmCapiFunction::New(
+    check_and_handle_interrupts(isolate);
+    let embedder_data = DirectHandle::<CppGCManaged<FuncData>>::from_handle(CppGCManaged::<FuncData>::create(
+        isolate,
+        size_of::<FuncData>(),
+        <shared_ptr<FuncData>>::new_copy(data),
+        AllocationType::Young,
+    ));
+    let sig_index = SignatureHelper::canonicalize((*data.arrow()).type_.get());
+    let sig = TypeCanonicalizer::lookup_function_signature(get_type_canonicalizer(), sig_index);
+    let function = WasmCapiFunction::make(
         isolate,
         rt::fn_address(FuncData::v8_callback as unsafe fn(usize, usize) -> usize),
-        DirectHandle::<CppGCManagedBase>::new_T_669::<CppGCManaged<FuncData>>(embedder_data),
+        DirectHandle::<CppGCManagedBase>::from_direct_handle_func_data(embedder_data),
         sig,
     );
     WasmImportData::set_callable(
-        internal_TrustedCast_T_SourceLocation_390_30c0d::<
-            internal_Union_e13b5<WasmTrustedInstanceData, WasmImportData>,
+        trusted_cast::<
+            TaggedWasmTrustedInstanceData,
+            Tagged<WasmImportData>,
             WasmImportData,
-        >(
-            WasmInternalFunction::implicit_arg(
-                WasmFunctionData::internal(
-                    SharedFunctionInfo::wasm_capi_function_data(
-                        JSFunction::shared(
-                            function.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSFunction
-                        )
-                        .op_arrow(),
-                    )
-                    .op_arrow() as *const WasmFunctionData,
+            Union<WasmTrustedInstanceData, WasmImportData>,
+        >(WasmInternalFunction::implicit_arg(
+            WasmFunctionData::internal(
+                SharedFunctionInfo::wasm_capi_function_data(
+                    JSFunction::shared(function.arrow().arrow().arrow() as *const JSFunction).arrow(),
                 )
-                .op_arrow(),
-            ),
-            SourceLocation::CurrentIfDebug(),
-        )
-        .op_arrow(),
-        Tagged_Union_JSReceiver_Undefined::internal_new_T_674_418ab::<WasmCapiFunction>(
-            function.internal_op_deref_const_6bcd5(),
-        ),
-        UPDATE_WRITE_BARRIER,
+                .arrow() as *const WasmFunctionData,
+            )
+            .arrow(),
+        ))
+        .arrow(),
+        TaggedJSReceiver::from_tagged::<WasmCapiFunction>(function.deref()),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    let mut func =
-        RefImpl::<Func, JSFunction>::make(store, DirectHandle::<JSFunction>::new_T_669::<WasmCapiFunction>(function));
+    let mut func = RefImpl::<Func, JSFunction>::make(
+        store,
+        DirectHandle::<JSFunction>::from_direct_handle_wasm_capi_function(function),
+    );
     let _func = rt::guard(&raw mut func);
     core::mem::forget(_func);
     func
@@ -2430,189 +2483,192 @@ impl Func {
     pub unsafe fn make(
         store: *mut Store,
         type_: *const FuncType,
-        callback: Option<unsafe fn(*const vec<Val>, *mut vec<Val>) -> __Cr_unique_ptr_3dab3<Trap, destroyer>>,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        let mut data = make_shared_FuncData_2bcc(store, type_, FuncData::kCallback);
-        let _data = rt::guard(&raw mut data);
-        (*data.op_arrow()).callback = callback;
-        make_func(store, <shared_ptr<FuncData>>::__Cr_new_T_d58d3(data))
+        callback: Option<unsafe fn(*const vec<Val>, *mut vec<Val>) -> unique_ptr<Trap, destroyer>>,
+    ) -> unique_ptr<Self, destroyer> {
+        rt::scoped!(
+            shared_ptr<FuncData>,
+            data = make_shared_0::<
+                *mut Store,
+                *const FuncType,
+                FuncDataKind,
+                FuncData,
+                *mut *mut Store,
+                *mut *const FuncType,
+                FuncDataKind,
+            >(store, type_, FuncDataKind::Callback)
+        );
+        (*data.arrow()).callback = callback;
+        make_func(store, <shared_ptr<FuncData>>::new_copy(data))
     }
 
-    pub unsafe fn make_void_ptr(
+    pub unsafe fn make_with_env(
         store: *mut Store,
         type_: *const FuncType,
-        callback: Option<
-            unsafe fn(*mut rt::c_void, *const vec<Val>, *mut vec<Val>) -> __Cr_unique_ptr_3dab3<Trap, destroyer>,
-        >,
+        callback: Option<unsafe fn(*mut rt::c_void, *const vec<Val>, *mut vec<Val>) -> unique_ptr<Trap, destroyer>>,
         env: *mut rt::c_void,
         finalizer: Option<unsafe fn(*mut rt::c_void)>,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        let mut data = make_shared_FuncData_2bcc(store, type_, FuncData::kCallbackWithEnv);
-        let _data = rt::guard(&raw mut data);
-        *(*data.op_arrow()).callback_with_env() = callback;
-        (*data.op_arrow()).env = env;
-        (*data.op_arrow()).finalizer = finalizer;
-        make_func(store, <shared_ptr<FuncData>>::__Cr_new_T_d58d3(data))
+    ) -> unique_ptr<Self, destroyer> {
+        rt::scoped!(
+            shared_ptr<FuncData>,
+            data = make_shared_0::<
+                *mut Store,
+                *const FuncType,
+                FuncDataKind,
+                FuncData,
+                *mut *mut Store,
+                *mut *const FuncType,
+                FuncDataKind,
+            >(store, type_, FuncDataKind::CallbackWithEnv)
+        );
+        *(*data.arrow()).callback_with_env() = callback;
+        (*data.arrow()).env = env;
+        (*data.arrow()).finalizer = finalizer;
+        make_func(store, <shared_ptr<FuncData>>::new_copy(data))
     }
 
-    pub unsafe fn type_(this: *const Self) -> __Cr_unique_ptr_3dab3<FuncType, destroyer> {
-        let isolate = RefImpl::<Self, JSFunction>::isolate(impl__256::<Self, RefImpl<Self, JSFunction>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
-        let func = RefImpl::<Self, JSFunction>::v8_object(impl__256::<Self, RefImpl<Self, JSFunction>>(this));
-        if WasmCapiFunction::IsWasmCapiFunction(Tagged_Object::new_TaggedImpl_1_usize(
-            func.internal_op_deref_const_6bcd5().base.base,
-        )) {
-            return SignatureHelper::FromV8Sig(SignatureHelper::GetSig(func));
+    pub unsafe fn type_(this: *const Self) -> unique_ptr<FuncType, destroyer> {
+        let isolate = RefImpl::<Self, JSFunction>::isolate(impl__2::<Self, RefImpl<Self, JSFunction>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
+        let func = RefImpl::<Self, JSFunction>::v8_object(impl__2::<Self, RefImpl<Self, JSFunction>>(this));
+        if WasmCapiFunction::is_wasm_capi_function(TaggedObject::from_tagged_impl(func.deref().base.base)) {
+            return SignatureHelper::from_v8_sig(SignatureHelper::get_sig(func));
         }
-        let function = internal_Cast_T_SourceLocation_520_cef79::<JSFunction, WasmExportedFunction>(
-            func,
-            SourceLocation::CurrentIfDebug(),
-        );
+        let function =
+            cast::<DirectHandle<JSFunction>, DirectHandle<WasmExportedFunction>, WasmExportedFunction, JSFunction>(
+                func,
+            );
         let data = SharedFunctionInfo::wasm_exported_function_data(
-            JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSFunction)
-                .op_arrow(),
+            JSFunction::shared(function.arrow().arrow().arrow() as *const JSFunction).arrow(),
         );
-        FunctionSigToFuncType(
-            (*vector_WasmFunction::op_index_const(
+        function_sig_to_func_type(
+            (*VectorWasmFunction::index_const(
                 &raw const (*WasmTrustedInstanceData::module(
-                    WasmExportedFunctionData::instance_data(data.op_arrow()).op_arrow(),
+                    WasmExportedFunctionData::instance_data(data.arrow()).arrow(),
                 ))
                 .functions,
-                WasmExportedFunctionData::function_index(data.op_arrow()) as usize,
+                WasmExportedFunctionData::function_index(data.arrow()) as usize,
             ))
             .sig,
         )
     }
 
     pub unsafe fn param_arity(this: *const Self) -> usize {
-        let isolate = RefImpl::<Self, JSFunction>::isolate(impl__256::<Self, RefImpl<Self, JSFunction>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
-        let func = RefImpl::<Self, JSFunction>::v8_object(impl__256::<Self, RefImpl<Self, JSFunction>>(this));
-        if WasmCapiFunction::IsWasmCapiFunction(Tagged_Object::new_TaggedImpl_1_usize(
-            func.internal_op_deref_const_6bcd5().base.base,
-        )) {
+        let isolate = RefImpl::<Self, JSFunction>::isolate(impl__2::<Self, RefImpl<Self, JSFunction>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
+        let func = RefImpl::<Self, JSFunction>::v8_object(impl__2::<Self, RefImpl<Self, JSFunction>>(this));
+        if WasmCapiFunction::is_wasm_capi_function(TaggedObject::from_tagged_impl(func.deref().base.base)) {
             return Signature::<CanonicalValueType>::parameter_count(
-                SignatureHelper::GetSig(func) as *const Signature<CanonicalValueType>
+                SignatureHelper::get_sig(func) as *const Signature<CanonicalValueType>
             );
         }
-        let function = internal_Cast_T_SourceLocation_520_cef79::<JSFunction, WasmExportedFunction>(
-            func,
-            SourceLocation::CurrentIfDebug(),
-        );
+        let function =
+            cast::<DirectHandle<JSFunction>, DirectHandle<WasmExportedFunction>, WasmExportedFunction, JSFunction>(
+                func,
+            );
         let data = SharedFunctionInfo::wasm_exported_function_data(
-            JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSFunction)
-                .op_arrow(),
+            JSFunction::shared(function.arrow().arrow().arrow() as *const JSFunction).arrow(),
         );
-        let sig = (*vector_WasmFunction::op_index_const(
+        let sig = (*VectorWasmFunction::index_const(
             &raw const (*WasmTrustedInstanceData::module(
-                WasmExportedFunctionData::instance_data(data.op_arrow()).op_arrow(),
+                WasmExportedFunctionData::instance_data(data.arrow()).arrow(),
             ))
             .functions,
-            WasmExportedFunctionData::function_index(data.op_arrow()) as usize,
+            WasmExportedFunctionData::function_index(data.arrow()) as usize,
         ))
         .sig;
         Signature::<ValueType>::parameter_count(sig)
     }
 
     pub unsafe fn result_arity(this: *const Self) -> usize {
-        let isolate = RefImpl::<Self, JSFunction>::isolate(impl__256::<Self, RefImpl<Self, JSFunction>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
-        let func = RefImpl::<Self, JSFunction>::v8_object(impl__256::<Self, RefImpl<Self, JSFunction>>(this));
-        if WasmCapiFunction::IsWasmCapiFunction(Tagged_Object::new_TaggedImpl_1_usize(
-            func.internal_op_deref_const_6bcd5().base.base,
-        )) {
+        let isolate = RefImpl::<Self, JSFunction>::isolate(impl__2::<Self, RefImpl<Self, JSFunction>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
+        let func = RefImpl::<Self, JSFunction>::v8_object(impl__2::<Self, RefImpl<Self, JSFunction>>(this));
+        if WasmCapiFunction::is_wasm_capi_function(TaggedObject::from_tagged_impl(func.deref().base.base)) {
             return Signature::<CanonicalValueType>::return_count(
-                SignatureHelper::GetSig(func) as *const Signature<CanonicalValueType>
+                SignatureHelper::get_sig(func) as *const Signature<CanonicalValueType>
             );
         }
-        let function = internal_Cast_T_SourceLocation_520_cef79::<JSFunction, WasmExportedFunction>(
-            func,
-            SourceLocation::CurrentIfDebug(),
-        );
+        let function =
+            cast::<DirectHandle<JSFunction>, DirectHandle<WasmExportedFunction>, WasmExportedFunction, JSFunction>(
+                func,
+            );
         let data = SharedFunctionInfo::wasm_exported_function_data(
-            JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSFunction)
-                .op_arrow(),
+            JSFunction::shared(function.arrow().arrow().arrow() as *const JSFunction).arrow(),
         );
-        let sig = (*vector_WasmFunction::op_index_const(
+        let sig = (*VectorWasmFunction::index_const(
             &raw const (*WasmTrustedInstanceData::module(
-                WasmExportedFunctionData::instance_data(data.op_arrow()).op_arrow(),
+                WasmExportedFunctionData::instance_data(data.arrow()).arrow(),
             ))
             .functions,
-            WasmExportedFunctionData::function_index(data.op_arrow()) as usize,
+            WasmExportedFunctionData::function_index(data.arrow()) as usize,
         ))
         .sig;
         Signature::<ValueType>::return_count(sig)
     }
 }
 
-pub unsafe fn V8RefValueToWasm(
+pub unsafe fn v8_ref_value_to_wasm(
     store: *mut StoreImpl,
     mut value: DirectHandle<Object>,
-) -> __Cr_unique_ptr_3dab3<Ref, destroyer> {
-    if IsNull(value.internal_op_deref_const_1a7e3()) || IsWasmNull(value.internal_op_deref_const_1a7e3()) {
-        return __Cr_unique_ptr_3dab3::<Ref, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+) -> unique_ptr<Ref, destroyer> {
+    if is_null_object(value.deref_object()) || is_wasm_null(value.deref_object()) {
+        return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
-    if IsWasmFuncRef(value.internal_op_deref_const_1a7e3()) {
+    if is_wasm_func_ref(value.deref_object()) {
         let isolate = StoreImpl::i_isolate(store);
-        value = DirectHandle::<Object>::new_T_669::<JSFunction>(WasmInternalFunction::GetOrCreateExternal(
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<WasmInternalFunction>(
+        value = DirectHandle::<Object>::from_direct_handle_js_function(WasmInternalFunction::get_or_create_external(
+            direct_handle_tagged::<Tagged<WasmInternalFunction>, WasmInternalFunction>(
                 WasmFuncRef::internal(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmFuncRef>(
-                        value.internal_op_deref_const_1a7e3(),
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
-                    IsolateForSandbox::new_Isolate(isolate),
+                    cast::<TaggedObject, Tagged<WasmFuncRef>, WasmFuncRef, Object>(value.deref_object()).arrow(),
+                    IsolateForSandbox::new::<isolate::Isolate>(isolate),
                 ),
                 isolate,
             ),
         ));
     }
-    RefImpl::<Ref, JSReceiver>::make_DirectHandle_JSReceiver(
+    RefImpl::<Ref, JSReceiver>::make_js_receiver(
         store,
-        internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(value, SourceLocation::CurrentIfDebug()),
+        cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(value),
     )
 }
 
-pub unsafe fn WasmRefToWasmValue(isolate: *mut Isolate, ref_: *const Ref, use_wasm_null: bool) -> Tagged_Object {
+pub unsafe fn wasm_ref_to_wasm_value(
+    isolate: *mut isolate::Isolate,
+    ref_: *const Ref,
+    use_wasm_null: bool,
+) -> TaggedObject {
     if ref_.is_null() {
         return if use_wasm_null {
-            internal_Cast_T_SourceLocation_520_aeb07::<WasmNull>(FactoryBase::<Factory>::internal_wasm_null_b62c8(Isolate::factory(isolate) as *mut FactoryBase<Factory>).internal_op_deref_const_a21ff(), SourceLocation::CurrentIfDebug())
+            cast::<Tagged<WasmNull>, TaggedObject, Object, WasmNull>(
+                FactoryBase::<Factory>::wasm_null(isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+                    .deref(),
+            )
         } else {
-            internal_Cast_T_SourceLocation_520_aeb07::<Null>(
-                FactoryBase::<Factory>::internal_null_value_df4cf(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .internal_op_deref_const_a21ff(),
-                SourceLocation::CurrentIfDebug(),
+            cast::<Tagged<Null>, TaggedObject, Object, Null>(
+                FactoryBase::<Factory>::null_value(isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+                    .deref(),
             )
         };
     }
-    let obj = RefImpl::<Ref, JSReceiver>::v8_object(impl__256::<Ref, RefImpl<Ref, JSReceiver>>(ref_))
-        .internal_op_deref_const_6bcd5();
+    let obj = RefImpl::<Ref, JSReceiver>::v8_object(impl__2::<Ref, RefImpl<Ref, JSReceiver>>(ref_)).deref();
     if use_wasm_null {
-        rt::check!(
-            WasmExternalFunction::IsWasmExternalFunction(Tagged_Object::new_TaggedImpl_1_usize(obj.base.base)),
-            V8_Fatal,
+        check!(
+            WasmExternalFunction::is_wasm_external_function(TaggedObject::from_tagged_impl(obj.base.base)),
             c"i::WasmExternalFunction::IsWasmExternalFunction(obj)"
         );
-        return Tagged_Object::new_TaggedImpl_1_usize(
+        return TaggedObject::from_tagged_impl(
             WasmExternalFunction::func_ref(
-                internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, WasmExternalFunction>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
+                cast::<Tagged<JSReceiver>, Tagged<WasmExternalFunction>, WasmExternalFunction, JSReceiver>(obj).arrow(),
             )
             .base
             .base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(obj.base.base)
+    TaggedObject::from_tagged_impl(obj.base.base)
 }
 
-pub unsafe fn PrepareFunctionData(
-    isolate: *mut Isolate,
+pub unsafe fn prepare_function_data(
+    isolate: *mut isolate::Isolate,
     function_data: DirectHandle<WasmExportedFunctionData>,
     sig: *const CanonicalSig,
 ) {
@@ -2620,31 +2676,30 @@ pub unsafe fn PrepareFunctionData(
     // TODO(saelo): We need to use full pointer comparison here while not all Code
     // objects have migrated into trusted space.
     if !WasmExportedFunctionData::c_wrapper_code(
-        function_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        IsolateForSandbox::new_Isolate(isolate),
+        function_data.arrow().arrow().arrow(),
+        IsolateForSandbox::new::<isolate::Isolate>(isolate),
     )
     .base
     .base
-    .SafeEquals_1(
-        Builtins::code_handle(Isolate::builtins(isolate), builtin::Illegal).internal_op_deref_const_a21ff().base.base,
-    ) {
+    .safe_equals(Builtins::code_handle(isolate::Isolate::builtins(isolate), builtin::Illegal).deref().base.base)
+    {
         return;
     }
     // Compile wrapper code.
-    let wrapper_code = DirectHandle::<Code>::internal_new_T_674_f08ef(CompileCWasmEntry(isolate, sig));
+    let wrapper_code = DirectHandle::<Code>::from_handle(compile_c_wasm_entry(isolate, sig));
     WasmExportedFunctionData::set_c_wrapper_code(
-        function_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        wrapper_code.internal_op_deref_const_6bcd5(),
-        UPDATE_WRITE_BARRIER,
+        function_data.arrow().arrow().arrow(),
+        wrapper_code.deref(),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     // Compute packed args size.
     WasmExportedFunctionData::set_packed_args_size(
-        function_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        CWasmArgumentsPacker::TotalSize(sig),
+        function_data.arrow().arrow().arrow(),
+        CWasmArgumentsPacker::total_size(sig),
     );
 }
 
-pub unsafe fn PushArgs(
+pub unsafe fn push_args(
     sig: *const CanonicalSig,
     args: *const vec<Val>,
     packer: *mut CWasmArgumentsPacker,
@@ -2652,112 +2707,97 @@ pub unsafe fn PushArgs(
 ) {
     let mut i: usize = 0;
     while i < Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) {
-        let type_ = Signature::<CanonicalValueType>::GetParam(sig as *const Signature<CanonicalValueType>, i);
+        let type_ = Signature::<CanonicalValueType>::get_param(sig as *const Signature<CanonicalValueType>, i);
         match type_.base.kind() {
-            kI32 => {
-                CWasmArgumentsPacker::Push::<i32>(
-                    packer,
-                    Val::i32__const(vec::<Val>::wasm_op_index_usize_const_964e9(args, i)),
-                );
+            ValueKind::I32 => {
+                CWasmArgumentsPacker::push::<i32>(packer, Val::i32(vec::<Val>::index_const(args, i)));
             }
-            kI64 => {
-                CWasmArgumentsPacker::Push::<isize>(
-                    packer,
-                    Val::i64_(vec::<Val>::wasm_op_index_usize_const_964e9(args, i)),
-                );
+            ValueKind::I64 => {
+                CWasmArgumentsPacker::push::<isize>(packer, Val::i64(vec::<Val>::index_const(args, i)));
             }
-            kF32 => {
-                CWasmArgumentsPacker::Push::<f32>(
-                    packer,
-                    Val::f32__const(vec::<Val>::wasm_op_index_usize_const_964e9(args, i)),
-                );
+            ValueKind::F32 => {
+                CWasmArgumentsPacker::push::<f32>(packer, Val::f32(vec::<Val>::index_const(args, i)));
             }
-            kF64 => {
-                CWasmArgumentsPacker::Push::<f64>(
-                    packer,
-                    Val::f64__const(vec::<Val>::wasm_op_index_usize_const_964e9(args, i)),
-                );
+            ValueKind::F64 => {
+                CWasmArgumentsPacker::push::<f64>(packer, Val::f64(vec::<Val>::index_const(args, i)));
             }
-            kRef | kRefNull => {
+            ValueKind::Ref | ValueKind::RefNull => {
                 // TODO(14034): Make sure this works for all heap types.
-                CWasmArgumentsPacker::Push::<usize>(
+                CWasmArgumentsPacker::push::<usize>(
                     packer,
-                    WasmRefToWasmValue(
+                    wasm_ref_to_wasm_value(
                         StoreImpl::i_isolate(store),
-                        Val::ref_(vec::<Val>::wasm_op_index_usize_const_964e9(args, i)),
+                        Val::ref_(vec::<Val>::index_const(args, i)),
                         type_.base.use_wasm_null(),
                     )
                     .base
                     .ptr(),
                 );
             }
-            kS128 => {
+            ValueKind::S128 => {
                 // TODO(14034): Implement.
-                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
+                unimplemented!();
             }
-            kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            ValueKind::I8 | ValueKind::I16 | ValueKind::F16 | ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
+                unreachable!();
             }
-            _ => {}
         }
         i += 1;
     }
 }
 
-pub unsafe fn PopArgs(
+pub unsafe fn pop_args(
     sig: *const CanonicalSig,
     results: *mut vec<Val>,
     packer: *mut CWasmArgumentsPacker,
     store: *mut StoreImpl,
 ) {
-    CWasmArgumentsPacker::Reset(packer);
+    CWasmArgumentsPacker::reset(packer);
     let isolate = StoreImpl::i_isolate(store);
-    let mut ref_values = DirectHandleVector::<Object>::new_T::<Isolate>(isolate);
-    let _ref_values = rt::guard(&raw mut ref_values);
+    rt::scoped!(DirectHandleVector<Object>, ref_values = DirectHandleVector::<Object>::new(isolate));
     let mut i: usize = 0;
     while i < Signature::<CanonicalValueType>::return_count(sig as *const Signature<CanonicalValueType>) {
-        let type_ = Signature::<CanonicalValueType>::GetReturn(sig as *const Signature<CanonicalValueType>, i);
+        let type_ = Signature::<CanonicalValueType>::get_return(sig as *const Signature<CanonicalValueType>, i);
         match type_.base.kind() {
-            kI32 => {
-                rt::temp!(t_2, Val);
-                *t_2.p() = Val::new_i32(CWasmArgumentsPacker::Pop::<i32>(packer));
-                let a_1 = t_2.live();
-                Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(results, i), a_1);
+            ValueKind::I32 => {
+                rt::temp!(t, Val);
+                *t.p() = Val::with_i(CWasmArgumentsPacker::pop::<i32>(packer));
+                let a = t.live();
+                Val::assign_move(vec::<Val>::index(results, i), a);
             }
-            kI64 => {
-                rt::temp!(t_4, Val);
-                *t_4.p() = Val::new_isize(CWasmArgumentsPacker::Pop::<isize>(packer));
-                let a_3 = t_4.live();
-                Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(results, i), a_3);
+            ValueKind::I64 => {
+                rt::temp!(t, Val);
+                *t.p() = Val::with_i_isize(CWasmArgumentsPacker::pop::<isize>(packer));
+                let a = t.live();
+                Val::assign_move(vec::<Val>::index(results, i), a);
             }
-            kF32 => {
-                rt::temp!(t_6, Val);
-                *t_6.p() = Val::new_f32(CWasmArgumentsPacker::Pop::<f32>(packer));
-                let a_5 = t_6.live();
-                Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(results, i), a_5);
+            ValueKind::F32 => {
+                rt::temp!(t, Val);
+                *t.p() = Val::with_z(CWasmArgumentsPacker::pop::<f32>(packer));
+                let a = t.live();
+                Val::assign_move(vec::<Val>::index(results, i), a);
             }
-            kF64 => {
-                rt::temp!(t_8, Val);
-                *t_8.p() = Val::new_f64(CWasmArgumentsPacker::Pop::<f64>(packer));
-                let a_7 = t_8.live();
-                Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(results, i), a_7);
+            ValueKind::F64 => {
+                rt::temp!(t, Val);
+                *t.p() = Val::with_z_f64(CWasmArgumentsPacker::pop::<f64>(packer));
+                let a = t.live();
+                Val::assign_move(vec::<Val>::index(results, i), a);
             }
-            kRef | kRefNull => {
-                let raw = CWasmArgumentsPacker::Pop::<usize>(packer);
-                DirectHandleVector::<Object>::emplace_back_Tagged_Object_Isolate_ptr_ref(
+            ValueKind::Ref | ValueKind::RefNull => {
+                let raw = CWasmArgumentsPacker::pop::<usize>(packer);
+                DirectHandleVector::<Object>::emplace_back::<TaggedObject>(
                     &raw mut ref_values,
-                    Tagged_Object::new_usize(raw),
+                    TaggedObject::with_o(raw),
                     isolate,
                 );
             }
-            kS128 => {
+            ValueKind::S128 => {
                 // TODO(14034): Implement.
-                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
+                unimplemented!();
             }
-            kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            ValueKind::I8 | ValueKind::I16 | ValueKind::F16 | ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
+                unreachable!();
             }
-            _ => {}
         }
         i += 1;
     }
@@ -2767,16 +2807,16 @@ pub unsafe fn PopArgs(
     let mut ref_index: usize = 0;
     let mut i: usize = 0;
     while i < Signature::<CanonicalValueType>::return_count(sig as *const Signature<CanonicalValueType>) {
-        if Signature::<CanonicalValueType>::GetReturn(sig as *const Signature<CanonicalValueType>, i).base.is_ref() {
+        if Signature::<CanonicalValueType>::get_return(sig as *const Signature<CanonicalValueType>, i).base.is_ref() {
             // TODO(14034): Make sure this works for all heap types.
             {
-                rt::temp!(t_10, __Cr_unique_ptr_3dab3<Ref, destroyer>);
-                rt::temp!(t_11, Val);
-                *t_10.p() =
-                    V8RefValueToWasm(store, *DirectHandleVector::<Object>::op_index(&raw mut ref_values, ref_index));
-                *t_11.p() = Val::new_unique_ptr_Ref_destroyer_ref(t_10.live());
-                let a_9 = t_11.live();
-                Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(results, i), a_9);
+                rt::temp!(t, unique_ptr<Ref, destroyer>);
+                rt::temp!(t_2, Val);
+                *t.p() =
+                    v8_ref_value_to_wasm(store, *DirectHandleVector::<Object>::index(&raw mut ref_values, ref_index));
+                *t_2.p() = Val::with_r(t.live());
+                let a = t_2.live();
+                Val::assign_move(vec::<Val>::index(results, i), a);
             }
             ref_index = ref_index.wrapping_add(1);
         }
@@ -2784,78 +2824,69 @@ pub unsafe fn PopArgs(
     }
 }
 
-pub unsafe fn CallWasmCapiFunction(
-    data: internal_Tagged_c3d49<WasmCapiFunctionData>,
+pub unsafe fn call_wasm_capi_function(
+    data: Tagged<WasmCapiFunctionData>,
     args: *const vec<Val>,
     results: *mut vec<Val>,
-) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
-    let mut func_data = CppGCManaged::<FuncData>::ptr::<{ TypeIdForManaged::<FuncData>::internal_value_1803a }>(
-        internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<FuncData>>(
-            WasmCapiFunctionData::embedder_data(data.op_arrow()),
-            SourceLocation::CurrentIfDebug(),
+) -> unique_ptr<Trap, destroyer> {
+    rt::scoped!(
+        CppGCManagedPtr<FuncData>,
+        func_data = CppGCManaged::<FuncData>::ptr::<{ TypeIdForManaged::<FuncData>::VALUE as u32 }>(
+            cast::<Tagged<CppGCManagedBase>, Tagged<CppGCManaged<FuncData>>, CppGCManaged<FuncData>, CppGCManagedBase>(
+                WasmCapiFunctionData::embedder_data(data.arrow())
+            )
+            .arrow()
         )
-        .op_arrow(),
     );
-    let _func_data = rt::guard(&raw mut func_data);
-    if (*CppGCManaged_Ptr::<FuncData>::op_arrow(&raw mut func_data)).kind == FuncData::kCallback {
-        return rt::known((*CppGCManaged_Ptr::<FuncData>::op_arrow(&raw mut func_data)).callback)(args, results);
+    if matches!((*CppGCManagedPtr::<FuncData>::arrow(&raw mut func_data)).kind, FuncDataKind::Callback) {
+        return rt::known((*CppGCManagedPtr::<FuncData>::arrow(&raw mut func_data)).callback)(args, results);
     }
-    rt::known(*(*CppGCManaged_Ptr::<FuncData>::op_arrow(&raw mut func_data)).callback_with_env())(
-        (*CppGCManaged_Ptr::<FuncData>::op_arrow(&raw mut func_data)).env,
+    rt::known(*(*CppGCManagedPtr::<FuncData>::arrow(&raw mut func_data)).callback_with_env())(
+        (*CppGCManagedPtr::<FuncData>::arrow(&raw mut func_data)).env,
         args,
         results,
     )
 }
 
-pub unsafe fn GetProperException(
-    isolate: *mut Isolate,
+pub unsafe fn get_proper_exception(
+    isolate: *mut isolate::Isolate,
     maybe_exception: DirectHandle<Object>,
 ) -> DirectHandle<JSReceiver> {
-    if IsJSReceiver(maybe_exception.internal_op_deref_const_1a7e3()) {
-        return internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(
-            maybe_exception,
-            SourceLocation::CurrentIfDebug(),
-        );
+    if is_js_receiver(maybe_exception.deref_object()) {
+        return cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(maybe_exception);
     }
-    if IsTerminationException(maybe_exception.internal_op_deref_const_1a7e3()) {
-        let mut string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"TerminationException".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        );
-        return DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(
-            Factory::NewError_DirectHandle_JSFunction_DirectHandle_String__Di(
-                Isolate::factory(isolate),
-                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::error_function(isolate)),
-                string,
-                DirectHandle::<Object>::new(),
-            ),
-        );
+    if is_termination_exception_object(maybe_exception.deref_object()) {
+        let mut string = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"TerminationException".as_ptr(),
+            AllocationType::Young,
+        ));
+        return DirectHandle::from_handle_js_object(Factory::new_error_js_function_string_2(
+            isolate::Isolate::factory(isolate),
+            DirectHandle::<JSFunction>::from_handle(isolate::Isolate::error_function(isolate)),
+            string,
+            DirectHandle::<Object>::new(),
+        ));
     }
-    let maybe_string = Object::ToString_Object_DirectHandle(isolate, maybe_exception);
-    let mut string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-        FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-    );
-    if !maybe_string.internal_ToHandle_T_const_282_87837(&raw mut string) {
+    let maybe_string = Object::to_string_object_direct_handle(isolate, maybe_exception);
+    let mut string = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+        isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+    ));
+    if !maybe_string.to_handle(&raw mut string) {
         // If converting the {maybe_exception} to string threw another exception,
         // just give up and leave {string} as the empty string.
-        Isolate::clear_exception(isolate);
+        isolate::Isolate::clear_exception(isolate);
     }
-    // {NewError} cannot fail when its input is a plain String, so we always
+    // {new_error} cannot fail when its input is a plain String, so we always
     // get an Error object here.
-    DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(
-        internal_Cast_T_SourceLocation_520_d4b93::<JSObject, JSReceiver>(
-            Factory::NewError_DirectHandle_JSFunction_DirectHandle_String__Di(
-                Isolate::factory(isolate),
-                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::error_function(isolate)),
-                string,
-                DirectHandle::<Object>::new(),
-            ),
-            SourceLocation::CurrentIfDebug(),
+    DirectHandle::from_handle(cast::<Handle<JSObject>, Handle<JSReceiver>, JSReceiver, JSObject>(
+        Factory::new_error_js_function_string_2(
+            isolate::Isolate::factory(isolate),
+            DirectHandle::<JSFunction>::from_handle(isolate::Isolate::error_function(isolate)),
+            string,
+            DirectHandle::<Object>::new(),
         ),
-    )
+    ))
 }
 
 impl Func {
@@ -2863,266 +2894,266 @@ impl Func {
         this: *const Self,
         args: *const vec<Val>,
         results: *mut vec<Val>,
-    ) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
-        let func = impl__256::<Self, RefImpl<Self, JSFunction>>(this);
+    ) -> unique_ptr<Trap, destroyer> {
+        let func = impl__2::<Self, RefImpl<Self, JSFunction>>(this);
         let store = RefImpl::<Self, JSFunction>::store(func);
         let isolate = StoreImpl::i_isolate(store);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let raw_function_data = SharedFunctionInfo::GetTrustedData(
-            JSFunction::shared(
-                RefImpl::<Self, JSFunction>::v8_object(func).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            )
-            .op_arrow(),
-            IsolateForSandbox::new_Isolate(isolate),
+        let raw_function_data = SharedFunctionInfo::get_trusted_data_2(
+            JSFunction::shared(RefImpl::<Self, JSFunction>::v8_object(func).arrow().arrow().arrow()).arrow(),
+            IsolateForSandbox::new::<isolate::Isolate>(isolate),
         );
         // WasmCapiFunctions can be called directly.
-        let mut data = <internal_Tagged_c3d49<WasmCapiFunctionData>>::new();
-        if TryCast_a155(raw_function_data, &raw mut data) {
-            return CallWasmCapiFunction(data, args, results);
+        let mut data = <Tagged<WasmCapiFunctionData>>::new();
+        if try_cast_tagged_union::<
+            Union<Smi, TrustedObject>,
+            TaggedObject,
+            Tagged<WasmCapiFunctionData>,
+            WasmCapiFunctionData,
+            CastTraitsWasmCapiFunctionData,
+            (),
+        >(raw_function_data, &raw mut data)
+        {
+            return call_wasm_capi_function(data, args, results);
         }
-        let function_data = DirectHandle::<WasmExportedFunctionData>::internal_new_T_Isolate_ptr_439a9(
-            SbxCast_0230(raw_function_data, SourceLocation::CurrentIfDebug()),
+        let function_data = DirectHandle::<WasmExportedFunctionData>::with_object(
+            sbx_cast_union_tagged::<
+                Smi,
+                TrustedObject,
+                TaggedObject,
+                WasmExportedFunctionData,
+                CastTraitsWasmExportedFunctionData,
+            >(raw_function_data),
             isolate,
         );
-        let instance_data = DirectHandle::<WasmTrustedInstanceData>::internal_new_T_Isolate_ptr_439a9(
-            WasmExportedFunctionData::instance_data(
-                function_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ),
+        let instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
+            WasmExportedFunctionData::instance_data(function_data.arrow().arrow().arrow()),
             isolate,
         );
-        let function_index = WasmExportedFunctionData::function_index(
-            function_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        );
-        let module =
-            WasmTrustedInstanceData::module(instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        let function_index = WasmExportedFunctionData::function_index(function_data.arrow().arrow().arrow());
+        let module = WasmTrustedInstanceData::module(instance_data.arrow().arrow().arrow());
         // Caching {sig} would reduce overhead substantially.
-        let sig = TypeCanonicalizer::LookupFunctionSignature(
-            GetTypeCanonicalizer(),
+        let sig = TypeCanonicalizer::lookup_function_signature(
+            get_type_canonicalizer(),
             WasmModule::canonical_sig_id(
                 module,
-                (*vector_WasmFunction::op_index_const(&raw const (*module).functions, function_index as usize))
-                    .sig_index,
+                (*VectorWasmFunction::index_const(&raw const (*module).functions, function_index as usize)).sig_index,
             ),
         );
-        PrepareFunctionData(isolate, function_data, sig);
-        let wrapper_code = DirectHandle::<Code>::internal_new_T_Isolate_ptr_439a9(
+        prepare_function_data(isolate, function_data, sig);
+        let wrapper_code = DirectHandle::<Code>::with_object(
             WasmExportedFunctionData::c_wrapper_code(
-                function_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(isolate),
+                function_data.arrow().arrow().arrow(),
+                IsolateForSandbox::new::<isolate::Isolate>(isolate),
             ),
             isolate,
         );
         let call_target = WasmInternalFunction::call_target(
-            WasmFunctionData::internal(
-                function_data.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const WasmFunctionData
-            )
-            .op_arrow(),
+            WasmFunctionData::internal(function_data.arrow().arrow().arrow() as *const WasmFunctionData).arrow(),
         );
-        rt::local!(packer, CWasmArgumentsPacker);
-        CWasmArgumentsPacker::ctor(
-            packer,
-            WasmExportedFunctionData::packed_args_size(
-                function_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ) as usize,
+        rt::object!(
+            packer = CWasmArgumentsPacker::construct(WasmExportedFunctionData::packed_args_size(
+                function_data.arrow().arrow().arrow()
+            ) as usize)
         );
-        let _packer = rt::guard(packer);
-        PushArgs(sig, args, packer, store);
+        push_args(sig, args, packer, store);
         let object_ref: DirectHandle<Object>;
         if function_index < (*module).num_imported_functions as i32 {
-            object_ref = direct_handle_Object(
+            object_ref = direct_handle_tagged::<TaggedObject, Object>(
                 WasmDispatchTableForImports::implicit_arg(
-                    WasmTrustedInstanceData::dispatch_table_for_imports(
-                        instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    )
-                    .op_arrow(),
+                    WasmTrustedInstanceData::dispatch_table_for_imports(instance_data.arrow().arrow().arrow()).arrow(),
                     function_index,
                 ),
                 isolate,
             );
-            if Is_WasmImportData_Object(object_ref.internal_op_deref_const_1a7e3()) {
-                let import_data = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<WasmImportData>(
-                    object_ref.internal_op_deref_const_1a7e3(),
-                    SourceLocation::CurrentIfDebug(),
+            if is::<
+                TaggedObject,
+                CastTraitsImpl<WasmImportData>,
+                Object,
+                CastTraitsWasmImportData,
+                (),
+                false,
+                (),
+                CastTraitsWasmImportData,
+                (),
+                false,
+                (),
+                (),
+                (),
+                (),
+            >(object_ref.deref_object())
+            {
+                let import_data = trusted_cast::<TaggedObject, Tagged<WasmImportData>, WasmImportData, Object>(
+                    object_ref.deref_object(),
                 );
-                let jsfunc = internal_Cast_T_SourceLocation_520_31341::<
-                    internal_Union_e13b5<JSReceiver, Undefined>,
-                    JSFunction,
-                >(
-                    WasmImportData::callable(import_data.op_arrow()), SourceLocation::CurrentIfDebug()
+                let jsfunc = cast::<TaggedJSReceiver, Tagged<JSFunction>, JSFunction, Union<JSReceiver, Undefined>>(
+                    WasmImportData::callable(import_data.arrow()),
                 );
-                let mut data = SharedFunctionInfo::GetTrustedData(
-                    JSFunction::shared(jsfunc.op_arrow()).op_arrow(),
-                    IsolateForSandbox::new_Isolate(isolate),
+                let mut data = SharedFunctionInfo::get_trusted_data_2(
+                    JSFunction::shared(jsfunc.arrow()).arrow(),
+                    IsolateForSandbox::new::<isolate::Isolate>(isolate),
                 );
-                let mut trusted_data = <internal_Tagged_c3d49<WasmCapiFunctionData>>::new();
-                if TryCast_a155(data, &raw mut trusted_data) {
-                    return CallWasmCapiFunction(trusted_data, args, results);
+                let mut trusted_data = <Tagged<WasmCapiFunctionData>>::new();
+                if try_cast_tagged_union::<
+                    Union<Smi, TrustedObject>,
+                    TaggedObject,
+                    Tagged<WasmCapiFunctionData>,
+                    WasmCapiFunctionData,
+                    CastTraitsWasmCapiFunctionData,
+                    (),
+                >(data, &raw mut trusted_data)
+                {
+                    return call_wasm_capi_function(trusted_data, args, results);
                 }
                 // TODO(jkummerow): Imported and then re-exported JavaScript functions
                 // are not supported yet. If we support C-API + JavaScript, we'll need
                 // to call those here.
-                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
+                unimplemented!();
             } else {
                 // A WasmFunction from another module.
             }
         } else {
             // TODO(42204563): Avoid crashing if the instance object is not available.
-            rt::check!(
-                WasmTrustedInstanceData::has_instance_object(
-                    instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                ),
-                V8_Fatal,
+            check!(
+                WasmTrustedInstanceData::has_instance_object(instance_data.arrow().arrow().arrow()),
                 c"instance_data->has_instance_object()"
             );
-            object_ref = DirectHandle::<Object>::new_T_669::<WasmInstanceObject>(
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<WasmInstanceObject>(
-                    WasmTrustedInstanceData::instance_object(
-                        instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    ),
-                    isolate,
-                ),
-            );
+            object_ref = DirectHandle::<Object>::from_direct_handle_wasm_instance_object(direct_handle_tagged::<
+                Tagged<WasmInstanceObject>,
+                WasmInstanceObject,
+            >(
+                WasmTrustedInstanceData::instance_object(instance_data.arrow().arrow().arrow()),
+                isolate,
+            ));
         }
-        Execution::CallWasm(isolate, wrapper_code, call_target, object_ref, CWasmArgumentsPacker::argv(packer));
-        if Isolate::has_exception(isolate) {
-            let exception = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(Isolate::exception(isolate), isolate);
-            Isolate::clear_exception(isolate);
-            return RefImpl::<Trap, JSReceiver>::make_DirectHandle_JSReceiver(
-                store,
-                GetProperException(isolate, exception),
-            );
+        Execution::call_wasm(isolate, wrapper_code, call_target, object_ref, CWasmArgumentsPacker::argv(packer));
+        if isolate::Isolate::has_exception(isolate) {
+            let exception = DirectHandle::<Object>::with_object_object(isolate::Isolate::exception(isolate), isolate);
+            isolate::Isolate::clear_exception(isolate);
+            return RefImpl::<Trap, JSReceiver>::make_js_receiver(store, get_proper_exception(isolate, exception));
         }
-        PopArgs(sig, results, packer, store);
-        __Cr_unique_ptr_3dab3::<Trap, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        pop_args(sig, results, packer, store);
+        unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 }
 
 impl FuncData {
     pub unsafe fn v8_callback(host_data_foreign: usize, argv: usize) -> usize {
-        let mut self_ = CppGCManaged::<Self>::ptr::<{ TypeIdForManaged::<Self>::internal_value_1803a }>(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<CppGCManaged<Self>>(
-                Tagged_Object::new_usize(host_data_foreign),
-                SourceLocation::CurrentIfDebug(),
+        rt::scoped!(
+            CppGCManagedPtr<Self>,
+            self_ = CppGCManaged::<Self>::ptr::<{ TypeIdForManaged::<Self>::VALUE as u32 }>(
+                cast::<TaggedObject, Tagged<CppGCManaged<Self>>, CppGCManaged<Self>, Object>(TaggedObject::with_o(
+                    host_data_foreign
+                ))
+                .arrow()
             )
-            .op_arrow(),
         );
-        let _self = rt::guard(&raw mut self_);
-        let store = impl_::<Store, StoreImpl>((*CppGCManaged_Ptr::<Self>::op_arrow(&raw mut self_)).store);
+        let store = impl_::<Store, StoreImpl>((*CppGCManagedPtr::<Self>::arrow(&raw mut self_)).store);
         let isolate = StoreImpl::i_isolate(store);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let _scope = rt::scoped(HandleScope::new(isolate));
-        Isolate::set_context(
+        isolate::Isolate::set_context(
             isolate,
-            <internal_Tagged_c3d49<crate::src::objects::contexts::Context>>::internal_new_T_768_2b277::<NativeContext>(
-                Utils::OpenDirectHandle_Context_ptr(Local::<Context>::op_deref(&StoreImpl::context(store)), false)
-                    .internal_op_deref_const_6bcd5(),
+            <Tagged<contexts::Context>>::from_tagged::<NativeContext>(
+                Utils::open_direct_handle_context(Local::<Context>::deref(&StoreImpl::context(store))).deref(),
             ),
         );
-        let param_types = FuncType::params((*CppGCManaged_Ptr::<Self>::op_arrow(&raw mut self_)).type_.op_arrow());
-        let result_types = FuncType::results((*CppGCManaged_Ptr::<Self>::op_arrow(&raw mut self_)).type_.op_arrow());
-        let num_param_types = vec_unique_ptr_ValType_destroyer::size(param_types) as i32;
-        let num_result_types = vec_unique_ptr_ValType_destroyer::size(result_types) as i32;
+        let param_types = FuncType::params((*CppGCManagedPtr::<Self>::arrow(&raw mut self_)).type_.arrow());
+        let result_types = FuncType::results((*CppGCManagedPtr::<Self>::arrow(&raw mut self_)).type_.arrow());
+        let num_param_types = VecValType::size(param_types) as i32;
+        let num_result_types = VecValType::size(result_types) as i32;
         let mut params = rt::room!(vec<Val>);
-        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut params, num_param_types as usize);
+        vec::<Val>::make_uninitialized(&raw mut params, num_param_types as usize);
         let _params = rt::guard(&raw mut params);
         let mut results = rt::room!(vec<Val>);
-        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut results, num_result_types as usize);
+        vec::<Val>::make_uninitialized(&raw mut results, num_result_types as usize);
         let _results = rt::guard(&raw mut results);
-        let mut ref_params = DirectHandleVector::<Object>::new_T::<Isolate>(isolate);
-        let _ref_params = rt::guard(&raw mut ref_params);
+        rt::scoped!(DirectHandleVector<Object>, ref_params = DirectHandleVector::<Object>::new(isolate));
         let mut p = argv;
         for i in 0..num_param_types {
-            match ValType::kind(
-                (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(param_types, i as usize))
-                    .op_arrow(),
-            ) {
-                val_kind::I32 => {
+            match ValType::kind((*VecValType::index_const(param_types, i as usize)).arrow()) {
+                ValKind::I32 => {
                     {
-                        rt::temp!(t_2, Val);
-                        *t_2.p() = Val::new_i32(base_ReadUnalignedValue_usize_28_77a81::<i32>(p));
-                        let a_1 = t_2.live();
-                        Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut params, i as usize), a_1);
+                        rt::temp!(t, Val);
+                        *t.p() = Val::with_i(read_unaligned_value::<i32>(p));
+                        let a = t.live();
+                        Val::assign_move(vec::<Val>::index(&raw mut params, i as usize), a);
                     }
                     p = p.wrapping_add(4);
                 }
-                val_kind::I64 => {
+                ValKind::I64 => {
                     {
-                        rt::temp!(t_4, Val);
-                        *t_4.p() = Val::new_isize(base_ReadUnalignedValue_usize_28_77a81::<isize>(p));
-                        let a_3 = t_4.live();
-                        Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut params, i as usize), a_3);
+                        rt::temp!(t, Val);
+                        *t.p() = Val::with_i_isize(read_unaligned_value::<isize>(p));
+                        let a = t.live();
+                        Val::assign_move(vec::<Val>::index(&raw mut params, i as usize), a);
                     }
                     p = p.wrapping_add(8);
                 }
-                val_kind::F32 => {
+                ValKind::F32 => {
                     {
-                        rt::temp!(t_6, Val);
-                        *t_6.p() = Val::new_f32(base_ReadUnalignedValue_usize_28_77a81::<f32>(p));
-                        let a_5 = t_6.live();
-                        Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut params, i as usize), a_5);
+                        rt::temp!(t, Val);
+                        *t.p() = Val::with_z(read_unaligned_value::<f32>(p));
+                        let a = t.live();
+                        Val::assign_move(vec::<Val>::index(&raw mut params, i as usize), a);
                     }
                     p = p.wrapping_add(4);
                 }
-                val_kind::F64 => {
+                ValKind::F64 => {
                     {
-                        rt::temp!(t_8, Val);
-                        *t_8.p() = Val::new_f64(base_ReadUnalignedValue_usize_28_77a81::<f64>(p));
-                        let a_7 = t_8.live();
-                        Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut params, i as usize), a_7);
+                        rt::temp!(t, Val);
+                        *t.p() = Val::with_z_f64(read_unaligned_value::<f64>(p));
+                        let a = t.live();
+                        Val::assign_move(vec::<Val>::index(&raw mut params, i as usize), a);
                     }
                     p = p.wrapping_add(8);
                 }
-                val_kind::EXTERNREF | val_kind::FUNCREF => {
-                    let raw = base_ReadUnalignedValue_usize_28_77a81::<usize>(p);
+                ValKind::EXTERNREF | ValKind::FUNCREF => {
+                    let raw = read_unaligned_value::<usize>(p);
                     p = p.wrapping_add(size_of::<usize>());
-                    DirectHandleVector::<Object>::emplace_back_Tagged_Object_Isolate_ptr_ref(
+                    DirectHandleVector::<Object>::emplace_back::<TaggedObject>(
                         &raw mut ref_params,
-                        Tagged_Object::new_usize(raw),
+                        TaggedObject::with_o(raw),
                         isolate,
                     );
                 }
-                _ => {}
             }
         }
         if !DirectHandleVector::<Object>::empty(&raw const ref_params) {
             let mut ref_index: usize = 0;
             for i in 0..num_param_types {
-                if ValType::is_ref(
-                    (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(param_types, i as usize))
-                        .op_arrow(),
-                ) {
+                if ValType::is_ref((*VecValType::index_const(param_types, i as usize)).arrow()) {
                     {
-                        rt::temp!(t_10, __Cr_unique_ptr_3dab3<Ref, destroyer>);
-                        rt::temp!(t_11, Val);
-                        *t_10.p() = V8RefValueToWasm(
+                        rt::temp!(t, unique_ptr<Ref, destroyer>);
+                        rt::temp!(t_2, Val);
+                        *t.p() = v8_ref_value_to_wasm(
                             store,
-                            *DirectHandleVector::<Object>::op_index(&raw mut ref_params, ref_index),
+                            *DirectHandleVector::<Object>::index(&raw mut ref_params, ref_index),
                         );
-                        *t_11.p() = Val::new_unique_ptr_Ref_destroyer_ref(t_10.live());
-                        let a_9 = t_11.live();
-                        Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut params, i as usize), a_9);
+                        *t_2.p() = Val::with_r(t.live());
+                        let a = t_2.live();
+                        Val::assign_move(vec::<Val>::index(&raw mut params, i as usize), a);
                     }
                     ref_index = ref_index.wrapping_add(1);
                 }
             }
         }
-        let mut trap = __Cr_unique_ptr_3dab3::<Trap, destroyer>::new_157();
-        let _trap = rt::guard(&raw mut trap);
-        if (*CppGCManaged_Ptr::<Self>::op_arrow(&raw mut self_)).kind == Self::kCallbackWithEnv {
-            __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
+        rt::scoped!(unique_ptr<Trap, destroyer>, trap = unique_ptr::<Trap, destroyer>::new());
+        if matches!((*CppGCManagedPtr::<Self>::arrow(&raw mut self_)).kind, FuncDataKind::CallbackWithEnv) {
+            unique_ptr::<Trap, destroyer>::assign_move::<(), ()>(
                 &raw mut trap,
-                &mut rt::scoped(rt::known(*(*CppGCManaged_Ptr::<Self>::op_arrow(&raw mut self_)).callback_with_env())(
-                    (*CppGCManaged_Ptr::<Self>::op_arrow(&raw mut self_)).env,
+                &mut rt::scoped(rt::known(*(*CppGCManagedPtr::<Self>::arrow(&raw mut self_)).callback_with_env())(
+                    (*CppGCManagedPtr::<Self>::arrow(&raw mut self_)).env,
                     &raw const params,
                     &raw mut results,
                 ))
                 .0,
             );
         } else {
-            __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
+            unique_ptr::<Trap, destroyer>::assign_move::<(), ()>(
                 &raw mut trap,
-                &mut rt::scoped(rt::known((*CppGCManaged_Ptr::<Self>::op_arrow(&raw mut self_)).callback)(
+                &mut rt::scoped(rt::known((*CppGCManagedPtr::<Self>::arrow(&raw mut self_)).callback)(
                     &raw const params,
                     &raw mut results,
                 ))
@@ -3130,65 +3161,50 @@ impl FuncData {
             );
         }
         if trap.to_bool() {
-            Isolate::Throw(
+            isolate::Isolate::throw(
                 isolate,
-                Tagged_Object::new_TaggedImpl_1_usize(
+                TaggedObject::from_tagged_impl(
                     RefImpl::<Trap, JSReceiver>::v8_object(impl_::<Trap, RefImpl<Trap, JSReceiver>>(trap.get()))
-                        .internal_op_deref_const_6bcd5()
+                        .deref()
                         .base
                         .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            let ex = Isolate::exception(isolate);
-            Isolate::clear_exception(isolate);
+            let ex = isolate::Isolate::exception(isolate);
+            isolate::Isolate::clear_exception(isolate);
             return ex.base.ptr();
         }
         let mut p = argv;
         for i in 0..num_result_types {
-            match ValType::kind(
-                (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(result_types, i as usize))
-                    .op_arrow(),
-            ) {
-                val_kind::I32 => {
-                    base_WriteUnalignedValue_usize_T_53_e5471::<i32>(
-                        p,
-                        Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, i as usize)),
-                    );
+            match ValType::kind((*VecValType::index_const(result_types, i as usize)).arrow()) {
+                ValKind::I32 => {
+                    write_unaligned_value::<i32>(p, Val::i32(vec::<Val>::index(&raw mut results, i as usize)));
                     p = p.wrapping_add(4);
                 }
-                val_kind::I64 => {
-                    base_WriteUnalignedValue_usize_T_53_e5471::<isize>(
-                        p,
-                        Val::i64_(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, i as usize)),
-                    );
+                ValKind::I64 => {
+                    write_unaligned_value::<isize>(p, Val::i64(vec::<Val>::index(&raw mut results, i as usize)));
                     p = p.wrapping_add(8);
                 }
-                val_kind::F32 => {
-                    base_WriteUnalignedValue_usize_T_53_e5471::<f32>(
-                        p,
-                        Val::f32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, i as usize)),
-                    );
+                ValKind::F32 => {
+                    write_unaligned_value::<f32>(p, Val::f32(vec::<Val>::index(&raw mut results, i as usize)));
                     p = p.wrapping_add(4);
                 }
-                val_kind::F64 => {
-                    base_WriteUnalignedValue_usize_T_53_e5471::<f64>(
-                        p,
-                        Val::f64__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, i as usize)),
-                    );
+                ValKind::F64 => {
+                    write_unaligned_value::<f64>(p, Val::f64(vec::<Val>::index(&raw mut results, i as usize)));
                     p = p.wrapping_add(8);
                 }
-                val_kind::EXTERNREF | val_kind::FUNCREF => {
-                    let use_wasm_null = ValType::kind(
-                        (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(result_types, i as usize))
-                            .op_arrow(),
-                    ) == val_kind::FUNCREF;
-                    base_WriteUnalignedValue_usize_T_53_e5471::<usize>(
+                ValKind::EXTERNREF | ValKind::FUNCREF => {
+                    let use_wasm_null = matches!(
+                        ValType::kind((*VecValType::index_const(result_types, i as usize)).arrow()),
+                        ValKind::FUNCREF
+                    );
+                    write_unaligned_value::<usize>(
                         p,
-                        WasmRefToWasmValue(
+                        wasm_ref_to_wasm_value(
                             isolate,
-                            Val::ref_(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, i as usize)),
+                            Val::ref_(vec::<Val>::index(&raw mut results, i as usize)),
                             use_wasm_null,
                         )
                         .base
@@ -3196,136 +3212,121 @@ impl FuncData {
                     );
                     p = p.wrapping_add(size_of::<usize>());
                 }
-                _ => {}
             }
         }
-        kNullAddress
+        NULL_ADDRESS
     }
 }
 
 impl Global {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, RefImpl<Self, WasmGlobalObject>>(this);
-        if !p_1.is_null() {
-            RefImpl::<Self, WasmGlobalObject>::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, RefImpl<Self, WasmGlobalObject>>(this);
+        if !p.is_null() {
+            RefImpl::<Self, WasmGlobalObject>::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        RefImpl::<Self, WasmGlobalObject>::wasm_copy_const_cbbf7(impl__256::<Self, RefImpl<Self, WasmGlobalObject>>(
-            this,
-        ))
+impl Destroy for Global {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Global::destroy(this) }
+}
+
+impl Global {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        RefImpl::<Self, WasmGlobalObject>::copy(impl__2::<Self, RefImpl<Self, WasmGlobalObject>>(this))
     }
 
     pub unsafe fn make(
         store_abs: *mut Store,
         type_: *const GlobalType,
         val: *const Val,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    ) -> unique_ptr<Self, destroyer> {
         let store = impl_::<Store, StoreImpl>(store_abs);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let isolate = StoreImpl::i_isolate(store);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        CheckAndHandleInterrupts(isolate);
-        let i_type = WasmValKindToV8(ValType::kind(GlobalType::content(type_)));
-        let is_mutable = GlobalType::mutability(type_) == mutability::VAR;
+        check_and_handle_interrupts(isolate);
+        let i_type = wasm_val_kind_to_v8(ValType::kind(GlobalType::content(type_)));
+        let is_mutable = matches!(GlobalType::mutability(type_), Mutability::VAR);
         let offset: i32 = 0;
-        let obj = WasmGlobalObject::New(
+        let obj = WasmGlobalObject::make(
             isolate,
             DirectHandle::<WasmTrustedInstanceData>::new(),
-            MaybeDirectHandle_Union_ByteArray_FixedArray::new(),
+            MaybeDirectHandleByteArray::new(),
             i_type,
             offset,
             is_mutable,
             MaybeDirectHandle::<Map>::new(),
         )
-        .ToHandleChecked();
+        .to_handle_checked();
         let mut global = RefImpl::<Self, WasmGlobalObject>::make(store, obj);
         let _global = rt::guard(&raw mut global);
-        Self::set(global.op_arrow(), val);
+        Self::set(global.arrow(), val);
         core::mem::forget(_global);
         global
     }
 
-    pub unsafe fn type_(this: *const Self) -> __Cr_unique_ptr_3dab3<GlobalType, destroyer> {
+    pub unsafe fn type_(this: *const Self) -> unique_ptr<GlobalType, destroyer> {
         let v8_global =
-            RefImpl::<Self, WasmGlobalObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmGlobalObject>>(this));
-        let kind = V8ValueTypeToWasm_ValueType(WasmGlobalObject::unsafe_type(
-            v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        ));
-        let mutability: Mutability =
-            if WasmGlobalObject::is_mutable(v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow()) != 0 {
-                mutability::VAR
-            } else {
-                mutability::CONST
-            };
+            RefImpl::<Self, WasmGlobalObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmGlobalObject>>(this));
+        let kind = v8_value_type_to_wasm_value_type(WasmGlobalObject::unsafe_type(v8_global.arrow().arrow().arrow()));
+        let mutability: Mutability = if WasmGlobalObject::is_mutable(v8_global.arrow().arrow().arrow()) != 0 {
+            Mutability::VAR
+        } else {
+            Mutability::CONST
+        };
         GlobalType::make(&mut rt::scoped(ValType::make(kind)).0, mutability)
     }
 
     pub unsafe fn get(ret: *mut Val, this: *const Self) {
         let isolate =
-            RefImpl::<Self, WasmGlobalObject>::isolate(impl__256::<Self, RefImpl<Self, WasmGlobalObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+            RefImpl::<Self, WasmGlobalObject>::isolate(impl__2::<Self, RefImpl<Self, WasmGlobalObject>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         let v8_global =
-            RefImpl::<Self, WasmGlobalObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmGlobalObject>>(this));
-        match WasmGlobalObject::unsafe_type(v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.kind()
-        {
-            kI32 => {
-                *ret = Val::new_i32(WasmGlobalObject::GetI32(
-                    v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ));
-                return;
+            RefImpl::<Self, WasmGlobalObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmGlobalObject>>(this));
+        match WasmGlobalObject::unsafe_type(v8_global.arrow().arrow().arrow()).base.kind() {
+            ValueKind::I32 => {
+                *ret = Val::with_i(WasmGlobalObject::get_i32(v8_global.arrow().arrow().arrow()));
             }
-            kI64 => {
-                *ret = Val::new_isize(WasmGlobalObject::GetI64(
-                    v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ));
-                return;
+            ValueKind::I64 => {
+                *ret = Val::with_i_isize(WasmGlobalObject::get_i64(v8_global.arrow().arrow().arrow()));
             }
-            kF32 => {
-                *ret = Val::new_f32(WasmGlobalObject::GetF32(
-                    v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ));
-                return;
+            ValueKind::F32 => {
+                *ret = Val::with_z(WasmGlobalObject::get_f32(v8_global.arrow().arrow().arrow()));
             }
-            kF64 => {
-                *ret = Val::new_f64(WasmGlobalObject::GetF64(
-                    v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ));
-                return;
+            ValueKind::F64 => {
+                *ret = Val::with_z_f64(WasmGlobalObject::get_f64(v8_global.arrow().arrow().arrow()));
             }
-            kRef | kRefNull => {
+            ValueKind::Ref | ValueKind::RefNull => {
                 // TODO(14034): Handle types other than funcref and externref if needed.
                 let store =
-                    RefImpl::<Self, WasmGlobalObject>::store(impl__256::<Self, RefImpl<Self, WasmGlobalObject>>(this));
+                    RefImpl::<Self, WasmGlobalObject>::store(impl__2::<Self, RefImpl<Self, WasmGlobalObject>>(this));
                 let _scope = rt::scoped(HandleScope::new(StoreImpl::i_isolate(store)));
                 *ret = {
-                    Val::new_unique_ptr_Ref_destroyer_ref(
-                        &mut rt::scoped(V8RefValueToWasm(
+                    Val::with_r(
+                        &mut rt::scoped(v8_ref_value_to_wasm(
                             store,
-                            WasmGlobalObject::GetRef(v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                            WasmGlobalObject::get_ref(v8_global.arrow().arrow().arrow()),
                         ))
                         .0,
                     )
                 };
-                return;
             }
-            kS128 => {
+            ValueKind::S128 => {
                 // TODO(14034): Implement these.
-                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
+                unimplemented!();
             }
-            kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            ValueKind::I8 | ValueKind::I16 | ValueKind::F16 | ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
+                unreachable!();
             }
-            _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     pub unsafe fn set(this: *mut Self, val: *const Val) {
         let _isolate_scope =
-            rt::scoped(Isolate_Scope::new(StoreImpl::isolate(RefImpl::<Self, WasmGlobalObject>::store(impl_::<
+            rt::scoped(IsolateScope::new(StoreImpl::isolate(RefImpl::<Self, WasmGlobalObject>::store(impl_::<
                 Self,
                 RefImpl<Self, WasmGlobalObject>,
             >(
@@ -3334,51 +3335,33 @@ impl Global {
         let v8_global =
             RefImpl::<Self, WasmGlobalObject>::v8_object(impl_::<Self, RefImpl<Self, WasmGlobalObject>>(this));
         match Val::kind(val) {
-            val_kind::I32 => {
-                WasmGlobalObject::SetI32(
-                    v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    Val::i32__const(val),
-                );
+            ValKind::I32 => {
+                WasmGlobalObject::set_i32(v8_global.arrow().arrow().arrow(), Val::i32(val));
             }
-            val_kind::I64 => {
-                WasmGlobalObject::SetI64(
-                    v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    Val::i64_(val),
-                );
+            ValKind::I64 => {
+                WasmGlobalObject::set_i64(v8_global.arrow().arrow().arrow(), Val::i64(val));
             }
-            val_kind::F32 => {
-                WasmGlobalObject::SetF32(
-                    v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    Val::f32__const(val),
-                );
+            ValKind::F32 => {
+                WasmGlobalObject::set_f32(v8_global.arrow().arrow().arrow(), Val::f32(val));
             }
-            val_kind::F64 => {
-                WasmGlobalObject::SetF64(
-                    v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    Val::f64__const(val),
-                );
+            ValKind::F64 => {
+                WasmGlobalObject::set_f64(v8_global.arrow().arrow().arrow(), Val::f64(val));
             }
-            val_kind::EXTERNREF | val_kind::FUNCREF => {
+            ValKind::EXTERNREF | ValKind::FUNCREF => {
                 let isolate = StoreImpl::i_isolate(RefImpl::<Self, WasmGlobalObject>::store(impl_::<
                     Self,
                     RefImpl<Self, WasmGlobalObject>,
                 >(this)));
                 let _handle_scope = rt::scoped(HandleScope::new(isolate));
-                let internal = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    WasmRefToWasmValue(
+                let internal = DirectHandle::<Object>::with_object_object(
+                    wasm_ref_to_wasm_value(
                         isolate,
                         Val::ref_(val),
-                        WasmGlobalObject::unsafe_type(v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                            .base
-                            .use_wasm_null(),
+                        WasmGlobalObject::unsafe_type(v8_global.arrow().arrow().arrow()).base.use_wasm_null(),
                     ),
                     isolate,
                 );
-                WasmGlobalObject::SetRef(v8_global.op_arrow().internal_op_arrow_const_e867b().op_arrow(), internal);
-            }
-            _ => {
-                // TODO(wasm+): support new value types
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                WasmGlobalObject::set_ref(v8_global.arrow().arrow().arrow(), internal);
             }
         }
     }
@@ -3386,65 +3369,72 @@ impl Global {
 
 impl Table {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, RefImpl<Self, WasmTableObject>>(this);
-        if !p_1.is_null() {
-            RefImpl::<Self, WasmTableObject>::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, RefImpl<Self, WasmTableObject>>(this);
+        if !p.is_null() {
+            RefImpl::<Self, WasmTableObject>::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        RefImpl::<Self, WasmTableObject>::wasm_copy_const_cbbf7(impl__256::<Self, RefImpl<Self, WasmTableObject>>(this))
+impl Destroy for Table {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Table::destroy(this) }
+}
+
+impl Table {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        RefImpl::<Self, WasmTableObject>::copy(impl__2::<Self, RefImpl<Self, WasmTableObject>>(this))
     }
 
     pub unsafe fn make(
         store_abs: *mut Store,
         type_: *const TableType,
         ref_: *const Ref,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    ) -> unique_ptr<Self, destroyer> {
         let store = impl_::<Store, StoreImpl>(store_abs);
         let isolate = StoreImpl::i_isolate(store);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let _scope = rt::scoped(HandleScope::new(isolate));
-        CheckAndHandleInterrupts(isolate);
+        check_and_handle_interrupts(isolate);
         // Get "element".
         let i_type: ValueType;
         let canonical_type: CanonicalValueType;
         match ValType::kind(TableType::element(type_)) {
-            val_kind::FUNCREF => {
-                i_type = kWasmFuncRef.base.to_ValueType();
-                canonical_type = kWasmFuncRef.base.to_CanonicalValueType();
+            ValKind::FUNCREF => {
+                i_type = WASM_FUNC_REF.base.to_value_type();
+                canonical_type = WASM_FUNC_REF.base.to_canonical_value_type();
             }
-            val_kind::EXTERNREF => {
+            ValKind::EXTERNREF => {
                 // See Engine::make().
-                i_type = kWasmExternRef.base.to_ValueType();
-                canonical_type = kWasmExternRef.base.to_CanonicalValueType();
+                i_type = WASM_EXTERN_REF.base.to_value_type();
+                canonical_type = WASM_EXTERN_REF.base.to_canonical_value_type();
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
         let limits = TableType::limits(type_);
         let minimum = (*limits).min;
         if minimum > max_table_init_entries() {
-            return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let maximum = (*limits).max;
         let mut has_maximum = false;
         if maximum != Limits::new(0, u32::MAX).max {
             has_maximum = true;
             if maximum < minimum {
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
             if maximum > max_table_init_entries() {
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
         }
-        let initial_value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            WasmRefToWasmValue(isolate, ref_, i_type.base.use_wasm_null()),
+        let initial_value = DirectHandle::<Object>::with_object_object(
+            wasm_ref_to_wasm_value(isolate, ref_, i_type.base.use_wasm_null()),
             isolate,
         );
-        let table_obj = WasmTableObject::New(
+        let table_obj = WasmTableObject::make(
             isolate,
             DirectHandle::<WasmTrustedInstanceData>::new(),
             i_type,
@@ -3453,164 +3443,162 @@ impl Table {
             has_maximum,
             maximum as usize,
             initial_value,
-            address_type::kI32,
+            AddressType::I32,
             std::ptr::null_mut::<DirectHandle<WasmDispatchTable>>(),
             MaybeDirectHandle::<Map>::new(),
         );
         RefImpl::<Self, WasmTableObject>::make(store, table_obj)
     }
 
-    pub unsafe fn type_(this: *const Self) -> __Cr_unique_ptr_3dab3<TableType, destroyer> {
-        let table =
-            RefImpl::<Self, WasmTableObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmTableObject>>(this));
-        let min = WasmTableObject::current_length(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32;
+    pub unsafe fn type_(this: *const Self) -> unique_ptr<TableType, destroyer> {
+        let table = RefImpl::<Self, WasmTableObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmTableObject>>(this));
+        let min = WasmTableObject::current_length(table.arrow().arrow().arrow()) as u32;
         // Note: The C-API is not updated for memory64 yet; limits use uint32_t. Thus
         // truncate the actual declared maximum to kMaxUint32.
-        let max = (kMaxUInt32 as usize).min(__Cr_optional_15d95::<usize>::value_or_u32_ref(
-            &mut WasmTableObject::maximum_length_u64(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            kMaxUInt32_.p(),
+        let max = (MAX_UINT32 as usize).min(optional::<usize>::value_or_mut_usize(
+            &mut WasmTableObject::maximum_length_u64(table.arrow().arrow().arrow()),
+            MAX_UINT32_STATIC.p(),
         )) as u32;
-        let kind: ValKind =
-            match WasmTableObject::unsafe_type(table.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .base
-                .raw_bit_field()
-            {
-                5189 => val_kind::FUNCREF,
-                6149 => val_kind::EXTERNREF,
-                _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-            };
+        let mut kind = ValKind::I32;
+        match WasmTableObject::unsafe_type(table.arrow().arrow().arrow()).base.raw_bit_field() {
+            5189 => {
+                kind = ValKind::FUNCREF;
+            }
+            6149 => {
+                kind = ValKind::EXTERNREF;
+            }
+            _ => {
+                unreachable!();
+            }
+        }
         TableType::make(&mut rt::scoped(ValType::make(kind)).0, Limits::new(min, max))
     }
 
-    pub unsafe fn get(this: *const Self, index: u32) -> __Cr_unique_ptr_3dab3<Ref, destroyer> {
-        let isolate =
-            RefImpl::<Self, WasmTableObject>::isolate(impl__256::<Self, RefImpl<Self, WasmTableObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
-        let table =
-            RefImpl::<Self, WasmTableObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmTableObject>>(this));
-        if index >= WasmTableObject::current_length(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32
-        {
-            return __Cr_unique_ptr_3dab3::<Ref, destroyer>::new_157();
+    pub unsafe fn get(this: *const Self, index: u32) -> unique_ptr<Ref, destroyer> {
+        let isolate = RefImpl::<Self, WasmTableObject>::isolate(impl__2::<Self, RefImpl<Self, WasmTableObject>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
+        let table = RefImpl::<Self, WasmTableObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmTableObject>>(this));
+        if index >= WasmTableObject::current_length(table.arrow().arrow().arrow()) as u32 {
+            return unique_ptr::new();
         }
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let result = WasmTableObject::Get(isolate, table, index);
-        V8RefValueToWasm(
-            RefImpl::<Self, WasmTableObject>::store(impl__256::<Self, RefImpl<Self, WasmTableObject>>(this)),
+        let result = WasmTableObject::get(isolate, table, index);
+        v8_ref_value_to_wasm(
+            RefImpl::<Self, WasmTableObject>::store(impl__2::<Self, RefImpl<Self, WasmTableObject>>(this)),
             result,
         )
     }
 
     pub unsafe fn set(this: *mut Self, index: u32, ref_: *const Ref) -> bool {
         let isolate = RefImpl::<Self, WasmTableObject>::isolate(impl_::<Self, RefImpl<Self, WasmTableObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         let table = RefImpl::<Self, WasmTableObject>::v8_object(impl_::<Self, RefImpl<Self, WasmTableObject>>(this));
-        if index >= WasmTableObject::current_length(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32
-        {
+        if index >= WasmTableObject::current_length(table.arrow().arrow().arrow()) as u32 {
             return false;
         }
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let obj_as_wasm = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            WasmRefToWasmValue(
+        let obj_as_wasm = DirectHandle::<Object>::with_object_object(
+            wasm_ref_to_wasm_value(
                 isolate,
                 ref_,
-                WasmTableObject::unsafe_type(table.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                    .base
-                    .use_wasm_null(),
+                WasmTableObject::unsafe_type(table.arrow().arrow().arrow()).base.use_wasm_null(),
             ),
             isolate,
         );
-        let dispatch_table = DirectHandle::<WasmDispatchTable>::internal_new_T_Isolate_ptr_439a9(
+        let dispatch_table = DirectHandle::<WasmDispatchTable>::with_object(
             WasmTableObject::trusted_dispatch_table(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(isolate),
+                table.arrow().arrow().arrow(),
+                IsolateForSandbox::new::<isolate::Isolate>(isolate),
             ),
             isolate,
         );
-        WasmTableObject::Set(isolate, table, dispatch_table, index, obj_as_wasm);
+        WasmTableObject::set(isolate, table, dispatch_table, index, obj_as_wasm);
         true
     }
 
     pub unsafe fn size(this: *const Self) -> u32 {
-        let isolate =
-            RefImpl::<Self, WasmTableObject>::isolate(impl__256::<Self, RefImpl<Self, WasmTableObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+        let isolate = RefImpl::<Self, WasmTableObject>::isolate(impl__2::<Self, RefImpl<Self, WasmTableObject>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         WasmTableObject::current_length(
-            RefImpl::<Self, WasmTableObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmTableObject>>(this))
-                .op_arrow()
-                .internal_op_arrow_const_e867b()
-                .op_arrow(),
+            RefImpl::<Self, WasmTableObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmTableObject>>(this))
+                .arrow()
+                .arrow()
+                .arrow(),
         ) as u32
     }
 
     pub unsafe fn grow(this: *mut Self, delta: u32, ref_: *const Ref) -> bool {
         let isolate = RefImpl::<Self, WasmTableObject>::isolate(impl_::<Self, RefImpl<Self, WasmTableObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         let table = RefImpl::<Self, WasmTableObject>::v8_object(impl_::<Self, RefImpl<Self, WasmTableObject>>(this));
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let obj_as_wasm = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            WasmRefToWasmValue(
+        let obj_as_wasm = DirectHandle::<Object>::with_object_object(
+            wasm_ref_to_wasm_value(
                 isolate,
                 ref_,
-                WasmTableObject::unsafe_type(table.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                    .base
-                    .use_wasm_null(),
+                WasmTableObject::unsafe_type(table.arrow().arrow().arrow()).base.use_wasm_null(),
             ),
             isolate,
         );
-        let dispatch_table = DirectHandle::<WasmDispatchTable>::internal_new_T_Isolate_ptr_439a9(
+        let dispatch_table = DirectHandle::<WasmDispatchTable>::with_object(
             WasmTableObject::trusted_dispatch_table(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(isolate),
+                table.arrow().arrow().arrow(),
+                IsolateForSandbox::new::<isolate::Isolate>(isolate),
             ),
             isolate,
         );
-        let result = WasmTableObject::Grow(isolate, table, dispatch_table, delta, obj_as_wasm);
+        let result = WasmTableObject::grow(isolate, table, dispatch_table, delta, obj_as_wasm);
         result >= 0
     }
 }
 
 impl Memory {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, RefImpl<Self, WasmMemoryObject>>(this);
-        if !p_1.is_null() {
-            RefImpl::<Self, WasmMemoryObject>::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, RefImpl<Self, WasmMemoryObject>>(this);
+        if !p.is_null() {
+            RefImpl::<Self, WasmMemoryObject>::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        RefImpl::<Self, WasmMemoryObject>::wasm_copy_const_cbbf7(impl__256::<Self, RefImpl<Self, WasmMemoryObject>>(
-            this,
-        ))
+impl Destroy for Memory {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Memory::destroy(this) }
+}
+
+impl Memory {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        RefImpl::<Self, WasmMemoryObject>::copy(impl__2::<Self, RefImpl<Self, WasmMemoryObject>>(this))
     }
 
-    pub unsafe fn make(store_abs: *mut Store, type_: *const MemoryType) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+    pub unsafe fn make(store_abs: *mut Store, type_: *const MemoryType) -> unique_ptr<Self, destroyer> {
         let store = impl_::<Store, StoreImpl>(store_abs);
         let isolate = StoreImpl::i_isolate(store);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let _scope = rt::scoped(HandleScope::new(isolate));
-        CheckAndHandleInterrupts(isolate);
+        check_and_handle_interrupts(isolate);
         let limits = MemoryType::limits(type_);
         let minimum = (*limits).min;
         // The max_mem_pages limit is only spec'ed for JS embeddings, so we'll
         // directly use the maximum pages limit here.
-        if minimum as usize > kSpecMaxMemory32Pages {
-            return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if minimum as usize > SPEC_MAX_MEMORY32_PAGES {
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let maximum = (*limits).max;
         if maximum != Limits::new(0, u32::MAX).max {
             if maximum < minimum {
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
-            if maximum as usize > kSpecMaxMemory32Pages {
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            if maximum as usize > SPEC_MAX_MEMORY32_PAGES {
+                return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
         }
         // TODO(wasm+): Support shared memory and memory64.
-        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false);
-        let address_type = address_type::kI32;
+        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(false);
+        let address_type = AddressType::I32;
         let mut memory_obj = DirectHandle::<WasmMemoryObject>::new();
-        if !WasmMemoryObject::New(
+        if !WasmMemoryObject::make_i32(
             isolate,
             minimum as i32,
             maximum as i32,
@@ -3618,47 +3606,43 @@ impl Memory {
             address_type,
             MaybeDirectHandle::<Map>::new(),
         )
-        .internal_ToHandle_T_const_282_87837(&raw mut memory_obj)
+        .to_handle(&raw mut memory_obj)
         {
-            return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157();
+            return unique_ptr::new();
         }
         RefImpl::<Self, WasmMemoryObject>::make(store, memory_obj)
     }
 
-    pub unsafe fn type_(this: *const Self) -> __Cr_unique_ptr_3dab3<MemoryType, destroyer> {
+    pub unsafe fn type_(this: *const Self) -> unique_ptr<MemoryType, destroyer> {
         let isolate =
-            RefImpl::<Self, WasmMemoryObject>::isolate(impl__256::<Self, RefImpl<Self, WasmMemoryObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+            RefImpl::<Self, WasmMemoryObject>::isolate(impl__2::<Self, RefImpl<Self, WasmMemoryObject>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         let memory =
-            RefImpl::<Self, WasmMemoryObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmMemoryObject>>(this));
+            RefImpl::<Self, WasmMemoryObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmMemoryObject>>(this));
         let min = (BackingStore::byte_length(
-            CppGCManaged_Ptr::<BackingStore>::op_arrow(
-                &mut rt::scoped(WasmMemoryObject::backing_store(
-                    memory.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ))
-                .0,
+            CppGCManagedPtr::<BackingStore>::arrow(
+                &mut rt::scoped(WasmMemoryObject::backing_store(memory.arrow().arrow().arrow())).0,
             ),
-            memory_order_relaxed,
-        ) / kWasmPageSize) as u32;
-        let max: u32 =
-            if WasmMemoryObject::has_maximum_pages(memory.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-                WasmMemoryObject::maximum_pages(memory.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32
-            } else {
-                0xFFFFFFFF
-            };
+            MEMORY_ORDER_RELAXED,
+        ) / WASM_PAGE_SIZE) as u32;
+        let max: u32 = if WasmMemoryObject::has_maximum_pages(memory.arrow().arrow().arrow()) {
+            WasmMemoryObject::maximum_pages(memory.arrow().arrow().arrow()) as u32
+        } else {
+            0xFFFFFFFF
+        };
         MemoryType::make(Limits::new(min, max))
     }
 
     pub unsafe fn data(this: *const Self) -> *mut i8 {
         let isolate =
-            RefImpl::<Self, WasmMemoryObject>::isolate(impl__256::<Self, RefImpl<Self, WasmMemoryObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
-        BackingStore::buffer_start(CppGCManaged_Ptr::<BackingStore>::op_arrow(
+            RefImpl::<Self, WasmMemoryObject>::isolate(impl__2::<Self, RefImpl<Self, WasmMemoryObject>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
+        BackingStore::buffer_start(CppGCManagedPtr::<BackingStore>::arrow(
             &mut rt::scoped(WasmMemoryObject::backing_store(
-                RefImpl::<Self, WasmMemoryObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmMemoryObject>>(this))
-                    .op_arrow()
-                    .internal_op_arrow_const_e867b()
-                    .op_arrow(),
+                RefImpl::<Self, WasmMemoryObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmMemoryObject>>(this))
+                    .arrow()
+                    .arrow()
+                    .arrow(),
             ))
             .0,
         )) as *mut i8
@@ -3666,349 +3650,324 @@ impl Memory {
 
     pub unsafe fn data_size(this: *const Self) -> usize {
         let isolate =
-            RefImpl::<Self, WasmMemoryObject>::isolate(impl__256::<Self, RefImpl<Self, WasmMemoryObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+            RefImpl::<Self, WasmMemoryObject>::isolate(impl__2::<Self, RefImpl<Self, WasmMemoryObject>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         BackingStore::byte_length(
-            CppGCManaged_Ptr::<BackingStore>::op_arrow(
+            CppGCManagedPtr::<BackingStore>::arrow(
                 &mut rt::scoped(WasmMemoryObject::backing_store(
-                    RefImpl::<Self, WasmMemoryObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmMemoryObject>>(
+                    RefImpl::<Self, WasmMemoryObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmMemoryObject>>(
                         this,
                     ))
-                    .op_arrow()
-                    .internal_op_arrow_const_e867b()
-                    .op_arrow(),
+                    .arrow()
+                    .arrow()
+                    .arrow(),
                 ))
                 .0,
             ),
-            memory_order_relaxed,
+            MEMORY_ORDER_RELAXED,
         )
     }
 
     pub unsafe fn size(this: *const Self) -> u32 {
         let isolate =
-            RefImpl::<Self, WasmMemoryObject>::isolate(impl__256::<Self, RefImpl<Self, WasmMemoryObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+            RefImpl::<Self, WasmMemoryObject>::isolate(impl__2::<Self, RefImpl<Self, WasmMemoryObject>>(this));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         (BackingStore::byte_length(
-            CppGCManaged_Ptr::<BackingStore>::op_arrow(
+            CppGCManagedPtr::<BackingStore>::arrow(
                 &mut rt::scoped(WasmMemoryObject::backing_store(
-                    RefImpl::<Self, WasmMemoryObject>::v8_object(impl__256::<Self, RefImpl<Self, WasmMemoryObject>>(
+                    RefImpl::<Self, WasmMemoryObject>::v8_object(impl__2::<Self, RefImpl<Self, WasmMemoryObject>>(
                         this,
                     ))
-                    .op_arrow()
-                    .internal_op_arrow_const_e867b()
-                    .op_arrow(),
+                    .arrow()
+                    .arrow()
+                    .arrow(),
                 ))
                 .0,
             ),
-            memory_order_relaxed,
-        ) / kWasmPageSize) as u32
+            MEMORY_ORDER_RELAXED,
+        ) / WASM_PAGE_SIZE) as u32
     }
 
     pub unsafe fn grow(this: *mut Self, delta: u32) -> bool {
         let isolate = RefImpl::<Self, WasmMemoryObject>::isolate(impl_::<Self, RefImpl<Self, WasmMemoryObject>>(this));
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let memory = RefImpl::<Self, WasmMemoryObject>::v8_object(impl_::<Self, RefImpl<Self, WasmMemoryObject>>(this));
-        let old = WasmMemoryObject::Grow(isolate, memory, delta, grow_mode::kGrowBy);
+        let old = WasmMemoryObject::grow(isolate, memory, delta, GrowMode::GrowBy);
         old != -1
     }
 }
 
 impl Instance {
     pub unsafe fn destroy(this: *mut Self) {
-        let p_1 = impl_::<Self, RefImpl<Self, WasmInstanceObject>>(this);
-        if !p_1.is_null() {
-            RefImpl::<Self, WasmInstanceObject>::dtor(p_1);
-            rt::operator_delete(p_1 as *mut rt::c_void);
+        let p = impl_::<Self, RefImpl<Self, WasmInstanceObject>>(this);
+        if !p.is_null() {
+            RefImpl::<Self, WasmInstanceObject>::destroy(p);
+            rt::operator_delete(p as *mut rt::c_void);
         }
     }
+}
 
-    pub unsafe fn copy(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
-        RefImpl::<Self, WasmInstanceObject>::wasm_copy_const_cbbf7(
-            impl__256::<Self, RefImpl<Self, WasmInstanceObject>>(this),
-        )
+impl Destroy for Instance {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Instance::destroy(this) }
+}
+
+impl Instance {
+    pub unsafe fn copy(this: *const Self) -> unique_ptr<Self, destroyer> {
+        RefImpl::<Self, WasmInstanceObject>::copy(impl__2::<Self, RefImpl<Self, WasmInstanceObject>>(this))
     }
 
     pub unsafe fn make(
         store_abs: *mut Store,
         module_abs: *const Module,
         imports: *const vec<*mut Extern>,
-        trap: *mut __Cr_unique_ptr_3dab3<Trap, destroyer>,
-    ) -> __Cr_unique_ptr_3dab3<Self, destroyer> {
+        trap: *mut unique_ptr<Trap, destroyer>,
+    ) -> unique_ptr<Self, destroyer> {
         let store = impl_::<Store, StoreImpl>(store_abs);
-        let module = impl__256::<Module, RefImpl<Module, WasmModuleObject>>(module_abs);
+        let module = impl__2::<Module, RefImpl<Module, WasmModuleObject>>(module_abs);
         let isolate = StoreImpl::i_isolate(store);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        CheckAndHandleInterrupts(isolate);
+        check_and_handle_interrupts(isolate);
         if !trap.is_null() {
-            __Cr_unique_ptr_3dab3::<Trap, destroyer>::__Cr_op_assign_mutrtcvoid_d2b5d(
-                trap,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            unique_ptr::<Trap, destroyer>::assign_mutrtcvoid(trap, std::ptr::null_mut::<rt::c_void>());
         }
-        rt::local!(import_types, vec_unique_ptr_ImportType_destroyer);
-        Module::imports(import_types, module_abs);
-        let _import_types = rt::guard(import_types);
-        let imports_obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
-            Isolate::factory(isolate),
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
-            allocation_type::kYoung,
-            new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+        rt::object!(VecImportType, import_types = Module::imports(module_abs));
+        let imports_obj = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+            isolate::Isolate::factory(isolate),
+            DirectHandle::<JSFunction>::from_handle(isolate::Isolate::object_function(isolate)),
+            AllocationType::Young,
+            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
         let mut i: usize = 0;
-        while i < vec_unique_ptr_ImportType_destroyer::size(import_types) {
+        while i < VecImportType::size(import_types) {
             {
-                let type_ = (*vec_unique_ptr_ImportType_destroyer::wasm_op_index_usize_9cb95(import_types, i)).get();
-                let module_str = VecToString(isolate, ImportType::module(type_));
-                let name_str = VecToString(isolate, ImportType::name(type_));
-                rt::local!(module_it, LookupIterator);
-                LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
-                    module_it,
-                    isolate,
-                    DirectHandle::<JSAny>::new_T_669::<JSObject>(imports_obj),
-                    DirectHandle::<Name>::new_T_669::<String_>(module_str),
-                    LookupIterator::OWN_SKIP_INTERCEPTOR,
+                let type_ = (*VecImportType::index(import_types, i)).get();
+                let module_str = vec_to_string(isolate, ImportType::module(type_));
+                let name_str = vec_to_string(isolate, ImportType::name(type_));
+                rt::local!(
+                    module_it = LookupIterator::construct(
+                        isolate,
+                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(imports_obj),
+                        DirectHandle::<Name>::from_direct_handle(module_str),
+                        LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
+                    )
                 );
                 let module_obj: DirectHandle<JSObject>;
-                if Maybe::<bool>::v8_ToChecked_const_dd023(&JSReceiver::HasProperty(module_it)) {
+                if Maybe::<bool>::to_checked(&JSReceiver::has_property(module_it)) {
                     module_obj =
-                        DirectHandle::<JSObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                            Object,
-                            JSObject,
-                        >(
-                            Object::GetProperty(module_it, false).ToHandleChecked(),
-                            SourceLocation::CurrentIfDebug(),
-                        ));
+                        DirectHandle::<JSObject>::from_handle(
+                            cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(
+                                Object::get_property(module_it, false).to_handle_checked(),
+                            ),
+                        );
                 } else {
-                    module_obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
-                        Isolate::factory(isolate),
-                        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
-                        allocation_type::kYoung,
-                        new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                    module_obj = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+                        isolate::Isolate::factory(isolate),
+                        DirectHandle::<JSFunction>::from_handle(isolate::Isolate::object_function(isolate)),
+                        AllocationType::Young,
+                        NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
                     ));
-                    ignore_MaybeHandle_Object(Object::SetProperty_Isolate_ptr(
+                    ignore(Object::set_property_isolate(
                         isolate,
-                        DirectHandle::<JSAny>::new_T_669::<JSObject>(imports_obj),
-                        DirectHandle::<Name>::new_T_669::<String_>(module_str),
-                        DirectHandle::<Object>::new_T_669::<JSObject>(module_obj),
-                        store_origin::kMaybeKeyed,
-                        v8_Nothing_135_f3b17(),
+                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(imports_obj),
+                        DirectHandle::<Name>::from_direct_handle(module_str),
+                        DirectHandle::<Object>::from_direct_handle_js_object(module_obj),
+                        StoreOrigin::MaybeKeyed,
+                        nothing_should_throw(),
                     ));
                 }
-                ignore_MaybeHandle_Object(Object::SetProperty_Isolate_ptr(
+                ignore(Object::set_property_isolate(
                     isolate,
-                    DirectHandle::<JSAny>::new_T_669::<JSObject>(module_obj),
-                    DirectHandle::<Name>::new_T_669::<String_>(name_str),
-                    DirectHandle::<Object>::new_T_669::<JSReceiver>(RefImpl::<Extern, JSReceiver>::v8_object(impl_::<
-                        Extern,
-                        RefImpl<Extern, JSReceiver>,
-                    >(
-                        *vec::<*mut Extern>::wasm_op_index_usize_const_57e7d(imports, i),
-                    ))),
-                    store_origin::kMaybeKeyed,
-                    v8_Nothing_135_f3b17(),
+                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(module_obj),
+                    DirectHandle::<Name>::from_direct_handle(name_str),
+                    DirectHandle::<Object>::from_direct_handle_js_receiver(RefImpl::<Extern, JSReceiver>::v8_object(
+                        impl_::<Extern, RefImpl<Extern, JSReceiver>>(*vec::<*mut Extern>::index_const_2(imports, i)),
+                    )),
+                    StoreOrigin::MaybeKeyed,
+                    nothing_should_throw(),
                 ));
             }
             i += 1;
         }
-        rt::local!(thrower, ErrorThrower);
-        ErrorThrower::ctor(thrower, isolate, c"instantiation".as_ptr());
-        let _thrower = rt::guard(thrower);
-        let instance_obj = WasmEngine::SyncInstantiate(
-            GetWasmEngine(),
+        rt::object!(thrower = ErrorThrower::construct(isolate, c"instantiation".as_ptr()));
+        let instance_obj = WasmEngine::sync_instantiate(
+            get_wasm_engine(),
             isolate,
             thrower,
             RefImpl::<Module, WasmModuleObject>::v8_object(module),
-            MaybeDirectHandle::<JSReceiver>::new_T_259::<JSObject>(imports_obj),
+            MaybeDirectHandle::<JSReceiver>::from_direct_handle_js_object(imports_obj),
             MaybeDirectHandle::<Map>::new(),
         );
         if !trap.is_null() {
             if ErrorThrower::error(thrower) {
-                __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
+                unique_ptr::<Trap, destroyer>::assign_move::<(), ()>(
                     trap,
-                    &mut rt::scoped(RefImpl::<Trap, JSReceiver>::make_DirectHandle_JSReceiver(
+                    &mut rt::scoped(RefImpl::<Trap, JSReceiver>::make_js_receiver(
                         store,
-                        GetProperException(
+                        get_proper_exception(
                             isolate,
-                            DirectHandle::<Object>::new_T_669::<JSObject>(ErrorThrower::Reify(thrower)),
+                            DirectHandle::<Object>::from_direct_handle_js_object(ErrorThrower::reify(thrower)),
                         ),
                     ))
                     .0,
                 );
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157();
-            } else if Isolate::has_exception(isolate) {
+                return unique_ptr::new();
+            } else if isolate::Isolate::has_exception(isolate) {
                 let maybe_exception =
-                    DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(Isolate::exception(isolate), isolate);
-                __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
+                    DirectHandle::<Object>::with_object_object(isolate::Isolate::exception(isolate), isolate);
+                unique_ptr::<Trap, destroyer>::assign_move::<(), ()>(
                     trap,
-                    &mut rt::scoped(RefImpl::<Trap, JSReceiver>::make_DirectHandle_JSReceiver(
+                    &mut rt::scoped(RefImpl::<Trap, JSReceiver>::make_js_receiver(
                         store,
-                        GetProperException(isolate, maybe_exception),
+                        get_proper_exception(isolate, maybe_exception),
                     ))
                     .0,
                 );
-                Isolate::clear_exception(isolate);
-                return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157();
+                isolate::Isolate::clear_exception(isolate);
+                return unique_ptr::new();
             }
         } else if instance_obj.is_null() {
             // If no {trap} output is specified, silently swallow all errors.
-            ErrorThrower::Reset(thrower);
-            Isolate::clear_exception(isolate);
-            return __Cr_unique_ptr_3dab3::<Self, destroyer>::new_157();
+            ErrorThrower::reset(thrower);
+            isolate::Isolate::clear_exception(isolate);
+            return unique_ptr::new();
         }
-        RefImpl::<Self, WasmInstanceObject>::make(store, instance_obj.ToHandleChecked())
+        RefImpl::<Self, WasmInstanceObject>::make(store, instance_obj.to_handle_checked())
     }
 }
 
-pub unsafe fn GetInstance(
+pub unsafe fn get_instance(
     store: *mut StoreImpl,
     instance: DirectHandle<WasmInstanceObject>,
-) -> __Cr_unique_ptr_3dab3<Instance, destroyer> {
+) -> unique_ptr<Instance, destroyer> {
     RefImpl::<Instance, WasmInstanceObject>::make(store, instance)
 }
 
 impl Instance {
-    pub unsafe fn exports(ret: *mut vec_unique_ptr_Extern_destroyer, this: *const Self) {
-        let instance = impl__256::<Self, RefImpl<Self, WasmInstanceObject>>(this);
+    pub unsafe fn exports(ret: *mut VecExtern, this: *const Self) {
+        let instance = impl__2::<Self, RefImpl<Self, WasmInstanceObject>>(this);
         let store = RefImpl::<Self, WasmInstanceObject>::store(instance);
         let isolate = StoreImpl::i_isolate(store);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
+        let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        CheckAndHandleInterrupts(isolate);
+        check_and_handle_interrupts(isolate);
         let instance_obj = RefImpl::<Self, WasmInstanceObject>::v8_object(instance);
-        let module_obj = DirectHandle::<WasmModuleObject>::internal_new_T_Isolate_ptr_439a9(
-            WasmInstanceObject::module_object(instance_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        let module_obj = DirectHandle::<WasmModuleObject>::with_object(
+            WasmInstanceObject::module_object(instance_obj.arrow().arrow().arrow()),
             isolate,
         );
-        let exports_obj = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSObject>(
-                WasmInstanceObject::exports_object(instance_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        let exports_obj = DirectHandle::<JSObject>::with_object(
+            cast::<Tagged<JSObject>, Tagged<JSObject>, JSObject, JSObject>(WasmInstanceObject::exports_object(
+                instance_obj.arrow().arrow().arrow(),
+            )),
             isolate,
         );
-        rt::local!(export_types, vec_unique_ptr_ExportType_destroyer);
-        ExportsImpl(export_types, module_obj);
-        let _export_types = rt::guard(export_types);
-        let mut exports = rt::room!(vec_unique_ptr_Extern_destroyer);
-        vec_unique_ptr_Extern_destroyer::wasm_make_uninitialized_usize_07c61(
-            &raw mut exports,
-            vec_unique_ptr_ExportType_destroyer::size(export_types),
-        );
+        rt::object!(VecExportType, export_types = exports_impl(module_obj));
+        let mut exports = rt::room!(VecExtern);
+        VecExtern::make_uninitialized(&raw mut exports, VecExportType::size(export_types));
         let _exports = rt::guard(&raw mut exports);
-        if !vec_unique_ptr_Extern_destroyer::to_bool(&raw const exports) {
-            vec_unique_ptr_Extern_destroyer::invalid(ret);
+        if !VecExtern::to_bool(&raw const exports) {
+            VecExtern::invalid(ret);
             return;
         }
         let mut i: usize = 0;
-        while i < vec_unique_ptr_ExportType_destroyer::size(export_types) {
-            let name = ExportType::name(
-                (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
-            );
-            let name_str = VecToString(isolate, name);
-            let obj = DirectHandle::<Object>::internal_new_T_674_f08ef(
-                Object::GetProperty_Isolate_ptr(
+        while i < VecExportType::size(export_types) {
+            let name = ExportType::name((*VecExportType::index(export_types, i)).arrow());
+            let name_str = vec_to_string(isolate, name);
+            let obj = DirectHandle::<Object>::from_handle(
+                Object::get_property_isolate(
                     isolate,
-                    DirectHandle::<JSAny>::new_T_669::<JSObject>(exports_obj),
-                    DirectHandle::<Name>::new_T_669::<String_>(name_str),
+                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(exports_obj),
+                    DirectHandle::<Name>::from_direct_handle(name_str),
                 )
-                .ToHandleChecked(),
+                .to_handle_checked(),
             );
-            let type_ = ExportType::type_(
-                (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
-            );
+            let type_ = ExportType::type_((*VecExportType::index(export_types, i)).arrow());
             match ExternType::kind(type_) {
-                extern_kind::FUNC => {
-                    rt::temp!(t_2, __Cr_unique_ptr_3dab3<Func, destroyer>);
-                    *t_2.p() = RefImpl::<Func, JSFunction>::make(
+                ExternKind::FUNC => {
+                    rt::temp!(t, unique_ptr<Func, destroyer>);
+                    *t.p() = RefImpl::<Func, JSFunction>::make(
                         store,
-                        DirectHandle::<JSFunction>::new_T_669::<WasmExternalFunction>(
-                            internal_Cast_T_SourceLocation_520_cef79::<Object, WasmExternalFunction>(
-                                obj,
-                                SourceLocation::CurrentIfDebug(),
-                            ),
-                        ),
+                        DirectHandle::<JSFunction>::from_direct_handle_wasm_external_function(cast::<
+                            DirectHandle<Object>,
+                            DirectHandle<WasmExternalFunction>,
+                            WasmExternalFunction,
+                            Object,
+                        >(
+                            obj
+                        )),
                     );
-                    let a_1 = t_2.live();
-                    __Cr_unique_ptr_3dab3::<Extern, destroyer>::__Cr_op_assign_T_213_bdc4b::<Func>(
-                        vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(&raw mut exports, i),
-                        a_1,
+                    let a = t.live();
+                    unique_ptr::<Extern, destroyer>::assign::<Func, destroyer>(
+                        VecExtern::index(&raw mut exports, i),
+                        a,
                     );
                 }
-                extern_kind::GLOBAL => {
-                    rt::temp!(t_4, __Cr_unique_ptr_3dab3<Global, destroyer>);
-                    *t_4.p() = RefImpl::<Global, WasmGlobalObject>::make(
+                ExternKind::GLOBAL => {
+                    rt::temp!(t, unique_ptr<Global, destroyer>);
+                    *t.p() = RefImpl::<Global, WasmGlobalObject>::make(
                         store,
-                        internal_Cast_T_SourceLocation_520_cef79::<Object, WasmGlobalObject>(
-                            obj,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
+                        cast::<DirectHandle<Object>, DirectHandle<WasmGlobalObject>, WasmGlobalObject, Object>(obj),
                     );
-                    let a_3 = t_4.live();
-                    __Cr_unique_ptr_3dab3::<Extern, destroyer>::__Cr_op_assign_T_213_bdc4b::<Global>(
-                        vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(&raw mut exports, i),
-                        a_3,
+                    let a = t.live();
+                    unique_ptr::<Extern, destroyer>::assign::<Global, destroyer>(
+                        VecExtern::index(&raw mut exports, i),
+                        a,
                     );
                 }
-                extern_kind::TABLE => {
-                    rt::temp!(t_6, __Cr_unique_ptr_3dab3<Table, destroyer>);
-                    *t_6.p() = RefImpl::<Table, WasmTableObject>::make(
+                ExternKind::TABLE => {
+                    rt::temp!(t, unique_ptr<Table, destroyer>);
+                    *t.p() = RefImpl::<Table, WasmTableObject>::make(
                         store,
-                        internal_Cast_T_SourceLocation_520_cef79::<Object, WasmTableObject>(
-                            obj,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
+                        cast::<DirectHandle<Object>, DirectHandle<WasmTableObject>, WasmTableObject, Object>(obj),
                     );
-                    let a_5 = t_6.live();
-                    __Cr_unique_ptr_3dab3::<Extern, destroyer>::__Cr_op_assign_T_213_bdc4b::<Table>(
-                        vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(&raw mut exports, i),
-                        a_5,
+                    let a = t.live();
+                    unique_ptr::<Extern, destroyer>::assign::<Table, destroyer>(
+                        VecExtern::index(&raw mut exports, i),
+                        a,
                     );
                 }
-                extern_kind::MEMORY => {
-                    rt::temp!(t_8, __Cr_unique_ptr_3dab3<Memory, destroyer>);
-                    *t_8.p() = RefImpl::<Memory, WasmMemoryObject>::make(
+                ExternKind::MEMORY => {
+                    rt::temp!(t, unique_ptr<Memory, destroyer>);
+                    *t.p() = RefImpl::<Memory, WasmMemoryObject>::make(
                         store,
-                        internal_Cast_T_SourceLocation_520_cef79::<Object, WasmMemoryObject>(
-                            obj,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
+                        cast::<DirectHandle<Object>, DirectHandle<WasmMemoryObject>, WasmMemoryObject, Object>(obj),
                     );
-                    let a_7 = t_8.live();
-                    __Cr_unique_ptr_3dab3::<Extern, destroyer>::__Cr_op_assign_T_213_bdc4b::<Memory>(
-                        vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(&raw mut exports, i),
-                        a_7,
+                    let a = t.live();
+                    unique_ptr::<Extern, destroyer>::assign::<Memory, destroyer>(
+                        VecExtern::index(&raw mut exports, i),
+                        a,
                     );
                 }
-                _ => {}
             }
             i += 1;
         }
-        *ret = vec_unique_ptr_Extern_destroyer::new(&raw mut exports);
+        *ret = VecExtern::new_move(&raw mut exports);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct borrowed_vec_i8 {
+pub struct borrowed_vec {
     pub it: vec<i8>,
 }
 
-impl rt::Destroy for borrowed_vec_i8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut borrowed_vec_i8) { borrowed_vec_i8::dtor(this) }
+impl borrowed_vec {
+    #[inline]
+    pub unsafe fn new(v: *mut vec<i8>) -> Self { Self { it: vec::<i8>::new_move(v) } }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        vec::<i8>::release(&raw mut (*this).it);
+        vec::<i8>::destroy_2(&raw mut (*this).it);
+    }
 }
 
-impl borrowed_vec_i8 {
-    #[inline]
-    pub unsafe fn new(v: *mut vec<i8>) -> Self { Self { it: vec::<i8>::new(v) } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vec::<i8>::release(&raw mut (*this).it);
-        vec::<i8>::wasm_dtor_2bfef(&raw mut (*this).it);
-    }
+impl rt::Destroy for borrowed_vec {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut borrowed_vec) { borrowed_vec::destroy(this) }
 }
 
 // Byte vectors
@@ -4021,18 +3980,18 @@ pub unsafe fn adopt_byte_vec(ret: *mut vec<i8>, v: *mut wasm_byte_vec_t) {
 }
 
 #[inline]
-pub unsafe fn borrow_byte_vec(ret: *mut borrowed_vec_i8, v: *const wasm_byte_vec_t) {
+pub unsafe fn borrow_byte_vec(ret: *mut borrowed_vec, v: *const wasm_byte_vec_t) {
     // Byte vectors
 
     *ret = {
-        rt::temp!(t_1, vec<i8>);
-        vec::<i8>::adopt(t_1.p(), (*v).size, reveal_byte_vec((*v).data));
-        borrowed_vec_i8::new(t_1.live())
+        rt::temp!(t, vec<i8>);
+        vec::<i8>::adopt(t.p(), (*v).size, reveal_byte_vec((*v).data));
+        borrowed_vec::new(t.live())
     };
 }
 
 #[inline]
-pub unsafe fn hide_byte_vec_Name_ref(v: *const vec<i8>) -> *const wasm_byte_vec_t {
+pub unsafe fn hide_byte_vec_name(v: *const vec<i8>) -> *const wasm_byte_vec_t {
     // Byte vectors
 
     v as *const wasm_byte_vec_t
@@ -4070,9 +4029,9 @@ pub unsafe fn wasm_byte_vec_delete(v: *mut wasm_byte_vec_t) {
     // Byte vectors
 
     {
-        rt::temp!(t_1, vec<i8>);
-        adopt_byte_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, vec<i8>);
+        adopt_byte_vec(t.p(), v);
+        t.live();
     }
 }
 
@@ -4080,10 +4039,14 @@ pub unsafe fn wasm_byte_vec_new(out: *mut wasm_byte_vec_t, size: usize, data: *c
     // Byte vectors
 
     let mut v2 = rt::room!(vec<i8>);
-    vec::<i8>::wasm_make_uninitialized_usize_5e58d(&raw mut v2, size);
+    vec::<i8>::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     if vec::<i8>::size(&raw const v2) != 0 {
-        rt::memcpy(vec::<i8>::get(&raw mut v2) as *mut rt::c_void, data as *const rt::c_void, size * size_of::<i8>());
+        rt::memcpy(
+            vec::<i8>::get_mut(&raw mut v2) as *mut rt::c_void,
+            data as *const rt::c_void,
+            size * size_of::<i8>(),
+        );
     }
     *out = release_byte_vec(&raw mut v2);
 }
@@ -4098,9 +4061,9 @@ pub unsafe fn wasm_byte_vec_new_uninitialized(out: *mut wasm_byte_vec_t, size: u
     // Byte vectors
 
     {
-        rt::temp!(t_1, vec<i8>);
-        vec::<i8>::wasm_make_uninitialized_usize_5e58d(t_1.p(), size);
-        *out = release_byte_vec(t_1.live());
+        rt::temp!(t, vec<i8>);
+        vec::<i8>::make_uninitialized(t.p(), size);
+        *out = release_byte_vec(t.live());
     }
 }
 
@@ -4110,15 +4073,13 @@ pub unsafe fn wasm_byte_vec_new_uninitialized(out: *mut wasm_byte_vec_t, size: u
 // Configuration
 
 #[inline]
-pub unsafe fn adopt_config(x: *mut wasm_config_t) -> __Cr_unique_ptr_3dab3<Config, destroyer> {
+pub unsafe fn adopt_config(x: *mut wasm_config_t) -> unique_ptr<Config, destroyer> {
     //
     // Runtime Environment
 
     // Configuration
 
-    __Cr_unique_ptr_3dab3::<Config, destroyer>::__Cr_new_T_192_d4ff1::<wasm_config_t>(
-        &mut rt::scoped(make_own::<wasm_config_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_config_t>(&mut rt::scoped(make_own::<wasm_config_t>(x)).0)
 }
 
 #[inline]
@@ -4132,13 +4093,13 @@ pub unsafe fn hide_config(x: *mut Config) -> *mut wasm_config_t {
 }
 
 #[inline]
-pub unsafe fn release_config(x: *mut __Cr_unique_ptr_3dab3<Config, destroyer>) -> *mut wasm_config_t {
+pub unsafe fn release_config(x: *mut unique_ptr<Config, destroyer>) -> *mut wasm_config_t {
     //
     // Runtime Environment
 
     // Configuration
 
-    hide_config(__Cr_unique_ptr_3dab3::<Config, destroyer>::release(x))
+    hide_config(unique_ptr::<Config, destroyer>::release(x))
 }
 
 pub unsafe fn wasm_config_delete(x: *mut wasm_config_t) {
@@ -4170,10 +4131,10 @@ pub unsafe fn hide_engine(x: *mut Engine) -> *mut wasm_engine_t {
 }
 
 #[inline]
-pub unsafe fn release_engine(x: *mut __Cr_unique_ptr_3dab3<Engine, destroyer>) -> *mut wasm_engine_t {
+pub unsafe fn release_engine(x: *mut unique_ptr<Engine, destroyer>) -> *mut wasm_engine_t {
     // Engine
 
-    hide_engine(__Cr_unique_ptr_3dab3::<Engine, destroyer>::release(x))
+    hide_engine(unique_ptr::<Engine, destroyer>::release(x))
 }
 
 pub unsafe fn wasm_engine_delete(x: *mut wasm_engine_t) {
@@ -4208,10 +4169,10 @@ pub unsafe fn hide_store(x: *mut Store) -> *mut wasm_store_t {
 }
 
 #[inline]
-pub unsafe fn release_store(x: *mut __Cr_unique_ptr_3dab3<Store, destroyer>) -> *mut wasm_store_t {
+pub unsafe fn release_store(x: *mut unique_ptr<Store, destroyer>) -> *mut wasm_store_t {
     // Stores
 
-    hide_store(__Cr_unique_ptr_3dab3::<Store, destroyer>::release(x))
+    hide_store(unique_ptr::<Store, destroyer>::release(x))
 }
 
 pub unsafe fn wasm_store_delete(x: *mut wasm_store_t) {
@@ -4233,10 +4194,10 @@ pub unsafe fn wasm_store_new(engine: *mut wasm_engine_t) -> *mut wasm_store_t {
 }
 
 #[inline]
-pub unsafe fn hide_mutability(mutability: Mutability) -> u8 { mutability }
+pub unsafe fn hide_mutability(mutability: Mutability) -> u8 { mutability as u8 }
 
 #[inline]
-pub unsafe fn reveal_mutability(mutability: u8) -> Mutability { mutability }
+pub unsafe fn reveal_mutability(mutability: u8) -> Mutability { Mutability::mutability(mutability) }
 
 #[inline]
 pub unsafe fn hide_limits(limits: *const Limits) -> *const wasm_limits_t { limits as *const wasm_limits_t }
@@ -4245,85 +4206,78 @@ pub unsafe fn hide_limits(limits: *const Limits) -> *const wasm_limits_t { limit
 pub unsafe fn reveal_limits(limits: wasm_limits_t) -> Limits { Limits::new(limits.min, limits.max) }
 
 #[inline]
-pub unsafe fn hide_valkind(kind: ValKind) -> u8 { kind }
+pub unsafe fn hide_valkind(kind: ValKind) -> u8 { kind as u8 }
 
 #[inline]
-pub unsafe fn reveal_valkind(kind: u8) -> ValKind { kind }
+pub unsafe fn reveal_valkind(kind: u8) -> ValKind { ValKind::val_kind(kind) }
 
 #[inline]
-pub unsafe fn hide_externkind(kind: ExternKind) -> u8 { kind }
+pub unsafe fn hide_externkind(kind: ExternKind) -> u8 { kind as u8 }
 
 // Value Types
 
 #[inline]
-pub unsafe fn adopt_valtype(x: *mut wasm_valtype_t) -> __Cr_unique_ptr_3dab3<ValType, destroyer> {
+pub unsafe fn adopt_valtype(x: *mut wasm_valtype_t) -> unique_ptr<ValType, destroyer> {
     // Value Types
 
-    __Cr_unique_ptr_3dab3::<ValType, destroyer>::__Cr_new_T_192_d4ff1::<wasm_valtype_t>(
-        &mut rt::scoped(make_own::<wasm_valtype_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_valtype_t>(&mut rt::scoped(make_own::<wasm_valtype_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn adopt_valtype_vec(ret: *mut vec_unique_ptr_ValType_destroyer, v: *mut wasm_valtype_vec_t) {
+pub unsafe fn adopt_valtype_vec(ret: *mut VecValType, v: *mut wasm_valtype_vec_t) {
     // Value Types
 
-    vec_unique_ptr_ValType_destroyer::adopt(ret, (*v).size, reveal_valtype_vec((*v).data));
+    VecValType::adopt(ret, (*v).size, reveal_valtype_vec((*v).data));
 }
 
 #[inline]
-pub unsafe fn hide_valtype_ValType_ptr_86e9f(x: *const ValType) -> *const wasm_valtype_t {
+pub unsafe fn hide_valtype_2(x: *const ValType) -> *const wasm_valtype_t {
     // Value Types
 
     x as *const wasm_valtype_t
 }
 
 #[inline]
-pub unsafe fn hide_valtype_ValType_ptr_a7b71(x: *mut ValType) -> *mut wasm_valtype_t {
+pub unsafe fn hide_valtype(x: *mut ValType) -> *mut wasm_valtype_t {
     // Value Types
 
     x as *mut wasm_valtype_t
 }
 
 #[inline]
-pub unsafe fn hide_valtype_vec_vec_unique_ptr_ValType_destroyer_ref(
-    v: *const vec_unique_ptr_ValType_destroyer,
-) -> *const wasm_valtype_vec_t {
+pub unsafe fn hide_valtype_vec_vec(v: *const VecValType) -> *const wasm_valtype_vec_t {
     // Value Types
 
     v as *const wasm_valtype_vec_t
 }
 
 #[inline]
-pub unsafe fn hide_valtype_vec(v: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>) -> *mut *mut wasm_valtype_t {
+pub unsafe fn hide_valtype_vec(v: *mut unique_ptr<ValType, destroyer>) -> *mut *mut wasm_valtype_t {
     // Value Types
 
     v as *mut *mut wasm_valtype_t
 }
 
 #[inline]
-pub unsafe fn release_valtype(x: *mut __Cr_unique_ptr_3dab3<ValType, destroyer>) -> *mut wasm_valtype_t {
+pub unsafe fn release_valtype(x: *mut unique_ptr<ValType, destroyer>) -> *mut wasm_valtype_t {
     // Value Types
 
-    hide_valtype_ValType_ptr_a7b71(__Cr_unique_ptr_3dab3::<ValType, destroyer>::release(x))
+    hide_valtype(unique_ptr::<ValType, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn release_valtype_vec(v: *mut vec_unique_ptr_ValType_destroyer) -> wasm_valtype_vec_t {
+pub unsafe fn release_valtype_vec(v: *mut VecValType) -> wasm_valtype_vec_t {
     // Value Types
 
-    let v2 = wasm_valtype_vec_t {
-        size: vec_unique_ptr_ValType_destroyer::size(v),
-        data: hide_valtype_vec(vec_unique_ptr_ValType_destroyer::release(v)),
-    };
+    let v2 = wasm_valtype_vec_t { size: VecValType::size(v), data: hide_valtype_vec(VecValType::release(v)) };
     v2
 }
 
 #[inline]
-pub unsafe fn reveal_valtype_vec(v: *mut *mut wasm_valtype_t) -> *mut __Cr_unique_ptr_3dab3<ValType, destroyer> {
+pub unsafe fn reveal_valtype_vec(v: *mut *mut wasm_valtype_t) -> *mut unique_ptr<ValType, destroyer> {
     // Value Types
 
-    v as *mut __Cr_unique_ptr_3dab3<ValType, destroyer>
+    v as *mut unique_ptr<ValType, destroyer>
 }
 
 pub unsafe fn wasm_valtype_copy(t: *const wasm_valtype_t) -> *mut wasm_valtype_t {
@@ -4349,19 +4303,16 @@ pub struct wasm_valtype_t {
 pub unsafe fn wasm_valtype_vec_copy(out: *mut wasm_valtype_vec_t, v: *const wasm_valtype_vec_t) {
     // Value Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_ValType_destroyer);
-    vec_unique_ptr_ValType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, (*v).size);
+    let mut v2 = rt::room!(VecValType);
+    VecValType::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_ValType_destroyer::size(&raw const v2) {
+    while i < VecValType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<ValType, destroyer>);
-            *t_2.p() = adopt_valtype(wasm_valtype_copy(*(*v).data.add(i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<ValType, destroyer>::op_assign_unique_ptr_ValType_destroyer_ref(
-                vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<ValType, destroyer>);
+            *t.p() = adopt_valtype(wasm_valtype_copy(*(*v).data.add(i)));
+            let a = t.live();
+            unique_ptr::<ValType, destroyer>::assign_move::<(), ()>(VecValType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -4372,28 +4323,25 @@ pub unsafe fn wasm_valtype_vec_delete(v: *mut wasm_valtype_vec_t) {
     // Value Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_ValType_destroyer);
-        adopt_valtype_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, VecValType);
+        adopt_valtype_vec(t.p(), v);
+        t.live();
     }
 }
 
 pub unsafe fn wasm_valtype_vec_new(out: *mut wasm_valtype_vec_t, size: usize, data: *const *mut wasm_valtype_t) {
     // Value Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_ValType_destroyer);
-    vec_unique_ptr_ValType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, size);
+    let mut v2 = rt::room!(VecValType);
+    VecValType::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_ValType_destroyer::size(&raw const v2) {
+    while i < VecValType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<ValType, destroyer>);
-            *t_2.p() = adopt_valtype(*data.add(i));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<ValType, destroyer>::op_assign_unique_ptr_ValType_destroyer_ref(
-                vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<ValType, destroyer>);
+            *t.p() = adopt_valtype(*data.add(i));
+            let a = t.live();
+            unique_ptr::<ValType, destroyer>::assign_move::<(), ()>(VecValType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -4410,15 +4358,14 @@ pub unsafe fn wasm_valtype_vec_new_uninitialized(out: *mut wasm_valtype_vec_t, s
     // Value Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_ValType_destroyer);
-        vec_unique_ptr_ValType_destroyer::wasm_make_uninitialized_usize_07c61(t_1.p(), size);
-        *out = release_valtype_vec(t_1.live());
+        rt::temp!(t, VecValType);
+        VecValType::make_uninitialized(t.p(), size);
+        *out = release_valtype_vec(t.live());
     }
 }
 
 // Value Types
-const _: () =
-    assert!(size_of::<wasm_valtype_vec_t>() == size_of::<vec_unique_ptr_ValType_destroyer>(), "C/C++ incompatibility");
+const _: () = assert!(size_of::<wasm_valtype_vec_t>() == size_of::<VecValType>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_valtype_new(k: u8) -> *mut wasm_valtype_t {
     release_valtype(&mut rt::scoped(ValType::make(reveal_valkind(k))).0)
@@ -4429,65 +4376,60 @@ pub unsafe fn wasm_valtype_kind(t: *const wasm_valtype_t) -> u8 { hide_valkind(V
 // Function Types
 
 #[inline]
-pub unsafe fn adopt_functype(x: *mut wasm_functype_t) -> __Cr_unique_ptr_3dab3<FuncType, destroyer> {
+pub unsafe fn adopt_functype(x: *mut wasm_functype_t) -> unique_ptr<FuncType, destroyer> {
     // Function Types
 
-    __Cr_unique_ptr_3dab3::<FuncType, destroyer>::__Cr_new_T_192_d4ff1::<wasm_functype_t>(
-        &mut rt::scoped(make_own::<wasm_functype_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_functype_t>(&mut rt::scoped(make_own::<wasm_functype_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn adopt_functype_vec(ret: *mut vec_unique_ptr_FuncType_destroyer, v: *mut wasm_functype_vec_t) {
+pub unsafe fn adopt_functype_vec(ret: *mut VecFuncType, v: *mut wasm_functype_vec_t) {
     // Function Types
 
-    vec_unique_ptr_FuncType_destroyer::adopt(ret, (*v).size, reveal_functype_vec((*v).data));
+    VecFuncType::adopt(ret, (*v).size, reveal_functype_vec((*v).data));
 }
 
 #[inline]
-pub unsafe fn hide_functype_FuncType_ptr_e9b6d(x: *const FuncType) -> *const wasm_functype_t {
+pub unsafe fn hide_functype_2(x: *const FuncType) -> *const wasm_functype_t {
     // Function Types
 
     x as *const wasm_functype_t
 }
 
 #[inline]
-pub unsafe fn hide_functype_FuncType_ptr_288fd(x: *mut FuncType) -> *mut wasm_functype_t {
+pub unsafe fn hide_functype(x: *mut FuncType) -> *mut wasm_functype_t {
     // Function Types
 
     x as *mut wasm_functype_t
 }
 
 #[inline]
-pub unsafe fn hide_functype_vec(v: *mut __Cr_unique_ptr_3dab3<FuncType, destroyer>) -> *mut *mut wasm_functype_t {
+pub unsafe fn hide_functype_vec(v: *mut unique_ptr<FuncType, destroyer>) -> *mut *mut wasm_functype_t {
     // Function Types
 
     v as *mut *mut wasm_functype_t
 }
 
 #[inline]
-pub unsafe fn release_functype(x: *mut __Cr_unique_ptr_3dab3<FuncType, destroyer>) -> *mut wasm_functype_t {
+pub unsafe fn release_functype(x: *mut unique_ptr<FuncType, destroyer>) -> *mut wasm_functype_t {
     // Function Types
 
-    hide_functype_FuncType_ptr_288fd(__Cr_unique_ptr_3dab3::<FuncType, destroyer>::release(x))
+    hide_functype(unique_ptr::<FuncType, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn release_functype_vec(v: *mut vec_unique_ptr_FuncType_destroyer) -> wasm_functype_vec_t {
+pub unsafe fn release_functype_vec(v: *mut VecFuncType) -> wasm_functype_vec_t {
     // Function Types
 
-    let v2 = wasm_functype_vec_t {
-        size: vec_unique_ptr_FuncType_destroyer::size(v),
-        data: hide_functype_vec(vec_unique_ptr_FuncType_destroyer::release(v)),
-    };
+    let v2 = wasm_functype_vec_t { size: VecFuncType::size(v), data: hide_functype_vec(VecFuncType::release(v)) };
     v2
 }
 
 #[inline]
-pub unsafe fn reveal_functype_vec(v: *mut *mut wasm_functype_t) -> *mut __Cr_unique_ptr_3dab3<FuncType, destroyer> {
+pub unsafe fn reveal_functype_vec(v: *mut *mut wasm_functype_t) -> *mut unique_ptr<FuncType, destroyer> {
     // Function Types
 
-    v as *mut __Cr_unique_ptr_3dab3<FuncType, destroyer>
+    v as *mut unique_ptr<FuncType, destroyer>
 }
 
 pub unsafe fn wasm_functype_copy(t: *const wasm_functype_t) -> *mut wasm_functype_t {
@@ -4513,19 +4455,16 @@ pub struct wasm_functype_t {
 pub unsafe fn wasm_functype_vec_copy(out: *mut wasm_functype_vec_t, v: *const wasm_functype_vec_t) {
     // Function Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_FuncType_destroyer);
-    vec_unique_ptr_FuncType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, (*v).size);
+    let mut v2 = rt::room!(VecFuncType);
+    VecFuncType::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_FuncType_destroyer::size(&raw const v2) {
+    while i < VecFuncType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<FuncType, destroyer>);
-            *t_2.p() = adopt_functype(wasm_functype_copy(*(*v).data.add(i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<FuncType, destroyer>::op_assign_unique_ptr_FuncType_destroyer_ref(
-                vec_unique_ptr_FuncType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<FuncType, destroyer>);
+            *t.p() = adopt_functype(wasm_functype_copy(*(*v).data.add(i)));
+            let a = t.live();
+            unique_ptr::<FuncType, destroyer>::assign_move::<(), ()>(VecFuncType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -4536,28 +4475,25 @@ pub unsafe fn wasm_functype_vec_delete(v: *mut wasm_functype_vec_t) {
     // Function Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_FuncType_destroyer);
-        adopt_functype_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, VecFuncType);
+        adopt_functype_vec(t.p(), v);
+        t.live();
     }
 }
 
 pub unsafe fn wasm_functype_vec_new(out: *mut wasm_functype_vec_t, size: usize, data: *const *mut wasm_functype_t) {
     // Function Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_FuncType_destroyer);
-    vec_unique_ptr_FuncType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, size);
+    let mut v2 = rt::room!(VecFuncType);
+    VecFuncType::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_FuncType_destroyer::size(&raw const v2) {
+    while i < VecFuncType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<FuncType, destroyer>);
-            *t_2.p() = adopt_functype(*data.add(i));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<FuncType, destroyer>::op_assign_unique_ptr_FuncType_destroyer_ref(
-                vec_unique_ptr_FuncType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<FuncType, destroyer>);
+            *t.p() = adopt_functype(*data.add(i));
+            let a = t.live();
+            unique_ptr::<FuncType, destroyer>::assign_move::<(), ()>(VecFuncType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -4574,27 +4510,24 @@ pub unsafe fn wasm_functype_vec_new_uninitialized(out: *mut wasm_functype_vec_t,
     // Function Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_FuncType_destroyer);
-        vec_unique_ptr_FuncType_destroyer::wasm_make_uninitialized_usize_07c61(t_1.p(), size);
-        *out = release_functype_vec(t_1.live());
+        rt::temp!(t, VecFuncType);
+        VecFuncType::make_uninitialized(t.p(), size);
+        *out = release_functype_vec(t.live());
     }
 }
 
 // Function Types
-const _: () = assert!(
-    size_of::<wasm_functype_vec_t>() == size_of::<vec_unique_ptr_FuncType_destroyer>(),
-    "C/C++ incompatibility"
-);
+const _: () = assert!(size_of::<wasm_functype_vec_t>() == size_of::<VecFuncType>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_functype_new(
     params: *mut wasm_valtype_vec_t,
     results: *mut wasm_valtype_vec_t,
 ) -> *mut wasm_functype_t {
-    rt::temp!(t_1, vec_unique_ptr_ValType_destroyer);
-    rt::temp!(t_2, vec_unique_ptr_ValType_destroyer);
-    rt::temp!(t_3, __Cr_unique_ptr_3dab3<FuncType, destroyer>);
-    adopt_valtype_vec(t_1.p(), params);
-    *t_3.p() = FuncType::make(t_1.live(), {
+    rt::temp!(t, VecValType);
+    rt::temp!(t_2, VecValType);
+    rt::temp!(t_3, unique_ptr<FuncType, destroyer>);
+    adopt_valtype_vec(t.p(), params);
+    *t_3.p() = FuncType::make(t.live(), {
         adopt_valtype_vec(t_2.p(), results);
         t_2.live()
     });
@@ -4602,77 +4535,71 @@ pub unsafe fn wasm_functype_new(
 }
 
 pub unsafe fn wasm_functype_params(ft: *const wasm_functype_t) -> *const wasm_valtype_vec_t {
-    hide_valtype_vec_vec_unique_ptr_ValType_destroyer_ref(FuncType::params(ft as *const FuncType))
+    hide_valtype_vec_vec(FuncType::params(ft as *const FuncType))
 }
 
 pub unsafe fn wasm_functype_results(ft: *const wasm_functype_t) -> *const wasm_valtype_vec_t {
-    hide_valtype_vec_vec_unique_ptr_ValType_destroyer_ref(FuncType::results(ft as *const FuncType))
+    hide_valtype_vec_vec(FuncType::results(ft as *const FuncType))
 }
 
 // Global Types
 
 #[inline]
-pub unsafe fn adopt_globaltype(x: *mut wasm_globaltype_t) -> __Cr_unique_ptr_3dab3<GlobalType, destroyer> {
+pub unsafe fn adopt_globaltype(x: *mut wasm_globaltype_t) -> unique_ptr<GlobalType, destroyer> {
     // Global Types
 
-    __Cr_unique_ptr_3dab3::<GlobalType, destroyer>::__Cr_new_T_192_d4ff1::<wasm_globaltype_t>(
-        &mut rt::scoped(make_own::<wasm_globaltype_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_globaltype_t>(&mut rt::scoped(make_own::<wasm_globaltype_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn adopt_globaltype_vec(ret: *mut vec_unique_ptr_GlobalType_destroyer, v: *mut wasm_globaltype_vec_t) {
+pub unsafe fn adopt_globaltype_vec(ret: *mut VecGlobalType, v: *mut wasm_globaltype_vec_t) {
     // Global Types
 
-    vec_unique_ptr_GlobalType_destroyer::adopt(ret, (*v).size, reveal_globaltype_vec((*v).data));
+    VecGlobalType::adopt(ret, (*v).size, reveal_globaltype_vec((*v).data));
 }
 
 #[inline]
-pub unsafe fn hide_globaltype_GlobalType_ptr_612a8(x: *const GlobalType) -> *const wasm_globaltype_t {
+pub unsafe fn hide_globaltype_2(x: *const GlobalType) -> *const wasm_globaltype_t {
     // Global Types
 
     x as *const wasm_globaltype_t
 }
 
 #[inline]
-pub unsafe fn hide_globaltype_GlobalType_ptr_4d796(x: *mut GlobalType) -> *mut wasm_globaltype_t {
+pub unsafe fn hide_globaltype(x: *mut GlobalType) -> *mut wasm_globaltype_t {
     // Global Types
 
     x as *mut wasm_globaltype_t
 }
 
 #[inline]
-pub unsafe fn hide_globaltype_vec(v: *mut __Cr_unique_ptr_3dab3<GlobalType, destroyer>) -> *mut *mut wasm_globaltype_t {
+pub unsafe fn hide_globaltype_vec(v: *mut unique_ptr<GlobalType, destroyer>) -> *mut *mut wasm_globaltype_t {
     // Global Types
 
     v as *mut *mut wasm_globaltype_t
 }
 
 #[inline]
-pub unsafe fn release_globaltype(x: *mut __Cr_unique_ptr_3dab3<GlobalType, destroyer>) -> *mut wasm_globaltype_t {
+pub unsafe fn release_globaltype(x: *mut unique_ptr<GlobalType, destroyer>) -> *mut wasm_globaltype_t {
     // Global Types
 
-    hide_globaltype_GlobalType_ptr_4d796(__Cr_unique_ptr_3dab3::<GlobalType, destroyer>::release(x))
+    hide_globaltype(unique_ptr::<GlobalType, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn release_globaltype_vec(v: *mut vec_unique_ptr_GlobalType_destroyer) -> wasm_globaltype_vec_t {
+pub unsafe fn release_globaltype_vec(v: *mut VecGlobalType) -> wasm_globaltype_vec_t {
     // Global Types
 
-    let v2 = wasm_globaltype_vec_t {
-        size: vec_unique_ptr_GlobalType_destroyer::size(v),
-        data: hide_globaltype_vec(vec_unique_ptr_GlobalType_destroyer::release(v)),
-    };
+    let v2 =
+        wasm_globaltype_vec_t { size: VecGlobalType::size(v), data: hide_globaltype_vec(VecGlobalType::release(v)) };
     v2
 }
 
 #[inline]
-pub unsafe fn reveal_globaltype_vec(
-    v: *mut *mut wasm_globaltype_t,
-) -> *mut __Cr_unique_ptr_3dab3<GlobalType, destroyer> {
+pub unsafe fn reveal_globaltype_vec(v: *mut *mut wasm_globaltype_t) -> *mut unique_ptr<GlobalType, destroyer> {
     // Global Types
 
-    v as *mut __Cr_unique_ptr_3dab3<GlobalType, destroyer>
+    v as *mut unique_ptr<GlobalType, destroyer>
 }
 
 pub unsafe fn wasm_globaltype_copy(t: *const wasm_globaltype_t) -> *mut wasm_globaltype_t {
@@ -4698,19 +4625,16 @@ pub struct wasm_globaltype_t {
 pub unsafe fn wasm_globaltype_vec_copy(out: *mut wasm_globaltype_vec_t, v: *const wasm_globaltype_vec_t) {
     // Global Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_GlobalType_destroyer);
-    vec_unique_ptr_GlobalType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, (*v).size);
+    let mut v2 = rt::room!(VecGlobalType);
+    VecGlobalType::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_GlobalType_destroyer::size(&raw const v2) {
+    while i < VecGlobalType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<GlobalType, destroyer>);
-            *t_2.p() = adopt_globaltype(wasm_globaltype_copy(*(*v).data.add(i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<GlobalType, destroyer>::op_assign_unique_ptr_GlobalType_destroyer_ref(
-                vec_unique_ptr_GlobalType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<GlobalType, destroyer>);
+            *t.p() = adopt_globaltype(wasm_globaltype_copy(*(*v).data.add(i)));
+            let a = t.live();
+            unique_ptr::<GlobalType, destroyer>::assign_move::<(), ()>(VecGlobalType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -4721,9 +4645,9 @@ pub unsafe fn wasm_globaltype_vec_delete(v: *mut wasm_globaltype_vec_t) {
     // Global Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_GlobalType_destroyer);
-        adopt_globaltype_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, VecGlobalType);
+        adopt_globaltype_vec(t.p(), v);
+        t.live();
     }
 }
 
@@ -4734,19 +4658,16 @@ pub unsafe fn wasm_globaltype_vec_new(
 ) {
     // Global Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_GlobalType_destroyer);
-    vec_unique_ptr_GlobalType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, size);
+    let mut v2 = rt::room!(VecGlobalType);
+    VecGlobalType::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_GlobalType_destroyer::size(&raw const v2) {
+    while i < VecGlobalType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<GlobalType, destroyer>);
-            *t_2.p() = adopt_globaltype(*data.add(i));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<GlobalType, destroyer>::op_assign_unique_ptr_GlobalType_destroyer_ref(
-                vec_unique_ptr_GlobalType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<GlobalType, destroyer>);
+            *t.p() = adopt_globaltype(*data.add(i));
+            let a = t.live();
+            unique_ptr::<GlobalType, destroyer>::assign_move::<(), ()>(VecGlobalType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -4763,17 +4684,14 @@ pub unsafe fn wasm_globaltype_vec_new_uninitialized(out: *mut wasm_globaltype_ve
     // Global Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_GlobalType_destroyer);
-        vec_unique_ptr_GlobalType_destroyer::wasm_make_uninitialized_usize_07c61(t_1.p(), size);
-        *out = release_globaltype_vec(t_1.live());
+        rt::temp!(t, VecGlobalType);
+        VecGlobalType::make_uninitialized(t.p(), size);
+        *out = release_globaltype_vec(t.live());
     }
 }
 
 // Global Types
-const _: () = assert!(
-    size_of::<wasm_globaltype_vec_t>() == size_of::<vec_unique_ptr_GlobalType_destroyer>(),
-    "C/C++ incompatibility"
-);
+const _: () = assert!(size_of::<wasm_globaltype_vec_t>() == size_of::<VecGlobalType>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_globaltype_new(content: *mut wasm_valtype_t, mutability: u8) -> *mut wasm_globaltype_t {
     release_globaltype(
@@ -4782,7 +4700,7 @@ pub unsafe fn wasm_globaltype_new(content: *mut wasm_valtype_t, mutability: u8) 
 }
 
 pub unsafe fn wasm_globaltype_content(gt: *const wasm_globaltype_t) -> *const wasm_valtype_t {
-    hide_valtype_ValType_ptr_86e9f(GlobalType::content(gt as *const GlobalType))
+    hide_valtype_2(GlobalType::content(gt as *const GlobalType))
 }
 
 pub unsafe fn wasm_globaltype_mutability(gt: *const wasm_globaltype_t) -> u8 {
@@ -4792,65 +4710,60 @@ pub unsafe fn wasm_globaltype_mutability(gt: *const wasm_globaltype_t) -> u8 {
 // Table Types
 
 #[inline]
-pub unsafe fn adopt_tabletype(x: *mut wasm_tabletype_t) -> __Cr_unique_ptr_3dab3<TableType, destroyer> {
+pub unsafe fn adopt_tabletype(x: *mut wasm_tabletype_t) -> unique_ptr<TableType, destroyer> {
     // Table Types
 
-    __Cr_unique_ptr_3dab3::<TableType, destroyer>::__Cr_new_T_192_d4ff1::<wasm_tabletype_t>(
-        &mut rt::scoped(make_own::<wasm_tabletype_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_tabletype_t>(&mut rt::scoped(make_own::<wasm_tabletype_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn adopt_tabletype_vec(ret: *mut vec_unique_ptr_TableType_destroyer, v: *mut wasm_tabletype_vec_t) {
+pub unsafe fn adopt_tabletype_vec(ret: *mut VecTableType, v: *mut wasm_tabletype_vec_t) {
     // Table Types
 
-    vec_unique_ptr_TableType_destroyer::adopt(ret, (*v).size, reveal_tabletype_vec((*v).data));
+    VecTableType::adopt(ret, (*v).size, reveal_tabletype_vec((*v).data));
 }
 
 #[inline]
-pub unsafe fn hide_tabletype_TableType_ptr_c74f2(x: *const TableType) -> *const wasm_tabletype_t {
+pub unsafe fn hide_tabletype_2(x: *const TableType) -> *const wasm_tabletype_t {
     // Table Types
 
     x as *const wasm_tabletype_t
 }
 
 #[inline]
-pub unsafe fn hide_tabletype_TableType_ptr_fed23(x: *mut TableType) -> *mut wasm_tabletype_t {
+pub unsafe fn hide_tabletype(x: *mut TableType) -> *mut wasm_tabletype_t {
     // Table Types
 
     x as *mut wasm_tabletype_t
 }
 
 #[inline]
-pub unsafe fn hide_tabletype_vec(v: *mut __Cr_unique_ptr_3dab3<TableType, destroyer>) -> *mut *mut wasm_tabletype_t {
+pub unsafe fn hide_tabletype_vec(v: *mut unique_ptr<TableType, destroyer>) -> *mut *mut wasm_tabletype_t {
     // Table Types
 
     v as *mut *mut wasm_tabletype_t
 }
 
 #[inline]
-pub unsafe fn release_tabletype(x: *mut __Cr_unique_ptr_3dab3<TableType, destroyer>) -> *mut wasm_tabletype_t {
+pub unsafe fn release_tabletype(x: *mut unique_ptr<TableType, destroyer>) -> *mut wasm_tabletype_t {
     // Table Types
 
-    hide_tabletype_TableType_ptr_fed23(__Cr_unique_ptr_3dab3::<TableType, destroyer>::release(x))
+    hide_tabletype(unique_ptr::<TableType, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn release_tabletype_vec(v: *mut vec_unique_ptr_TableType_destroyer) -> wasm_tabletype_vec_t {
+pub unsafe fn release_tabletype_vec(v: *mut VecTableType) -> wasm_tabletype_vec_t {
     // Table Types
 
-    let v2 = wasm_tabletype_vec_t {
-        size: vec_unique_ptr_TableType_destroyer::size(v),
-        data: hide_tabletype_vec(vec_unique_ptr_TableType_destroyer::release(v)),
-    };
+    let v2 = wasm_tabletype_vec_t { size: VecTableType::size(v), data: hide_tabletype_vec(VecTableType::release(v)) };
     v2
 }
 
 #[inline]
-pub unsafe fn reveal_tabletype_vec(v: *mut *mut wasm_tabletype_t) -> *mut __Cr_unique_ptr_3dab3<TableType, destroyer> {
+pub unsafe fn reveal_tabletype_vec(v: *mut *mut wasm_tabletype_t) -> *mut unique_ptr<TableType, destroyer> {
     // Table Types
 
-    v as *mut __Cr_unique_ptr_3dab3<TableType, destroyer>
+    v as *mut unique_ptr<TableType, destroyer>
 }
 
 pub unsafe fn wasm_tabletype_copy(t: *const wasm_tabletype_t) -> *mut wasm_tabletype_t {
@@ -4876,19 +4789,16 @@ pub struct wasm_tabletype_t {
 pub unsafe fn wasm_tabletype_vec_copy(out: *mut wasm_tabletype_vec_t, v: *const wasm_tabletype_vec_t) {
     // Table Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_TableType_destroyer);
-    vec_unique_ptr_TableType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, (*v).size);
+    let mut v2 = rt::room!(VecTableType);
+    VecTableType::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_TableType_destroyer::size(&raw const v2) {
+    while i < VecTableType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<TableType, destroyer>);
-            *t_2.p() = adopt_tabletype(wasm_tabletype_copy(*(*v).data.add(i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<TableType, destroyer>::op_assign_unique_ptr_TableType_destroyer_ref(
-                vec_unique_ptr_TableType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<TableType, destroyer>);
+            *t.p() = adopt_tabletype(wasm_tabletype_copy(*(*v).data.add(i)));
+            let a = t.live();
+            unique_ptr::<TableType, destroyer>::assign_move::<(), ()>(VecTableType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -4899,28 +4809,25 @@ pub unsafe fn wasm_tabletype_vec_delete(v: *mut wasm_tabletype_vec_t) {
     // Table Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_TableType_destroyer);
-        adopt_tabletype_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, VecTableType);
+        adopt_tabletype_vec(t.p(), v);
+        t.live();
     }
 }
 
 pub unsafe fn wasm_tabletype_vec_new(out: *mut wasm_tabletype_vec_t, size: usize, data: *const *mut wasm_tabletype_t) {
     // Table Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_TableType_destroyer);
-    vec_unique_ptr_TableType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, size);
+    let mut v2 = rt::room!(VecTableType);
+    VecTableType::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_TableType_destroyer::size(&raw const v2) {
+    while i < VecTableType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<TableType, destroyer>);
-            *t_2.p() = adopt_tabletype(*data.add(i));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<TableType, destroyer>::op_assign_unique_ptr_TableType_destroyer_ref(
-                vec_unique_ptr_TableType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<TableType, destroyer>);
+            *t.p() = adopt_tabletype(*data.add(i));
+            let a = t.live();
+            unique_ptr::<TableType, destroyer>::assign_move::<(), ()>(VecTableType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -4937,17 +4844,14 @@ pub unsafe fn wasm_tabletype_vec_new_uninitialized(out: *mut wasm_tabletype_vec_
     // Table Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_TableType_destroyer);
-        vec_unique_ptr_TableType_destroyer::wasm_make_uninitialized_usize_07c61(t_1.p(), size);
-        *out = release_tabletype_vec(t_1.live());
+        rt::temp!(t, VecTableType);
+        VecTableType::make_uninitialized(t.p(), size);
+        *out = release_tabletype_vec(t.live());
     }
 }
 
 // Table Types
-const _: () = assert!(
-    size_of::<wasm_tabletype_vec_t>() == size_of::<vec_unique_ptr_TableType_destroyer>(),
-    "C/C++ incompatibility"
-);
+const _: () = assert!(size_of::<wasm_tabletype_vec_t>() == size_of::<VecTableType>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_tabletype_new(element: *mut wasm_valtype_t, limits: *const wasm_limits_t) -> *mut wasm_tabletype_t {
     release_tabletype(
@@ -4956,7 +4860,7 @@ pub unsafe fn wasm_tabletype_new(element: *mut wasm_valtype_t, limits: *const wa
 }
 
 pub unsafe fn wasm_tabletype_element(tt: *const wasm_tabletype_t) -> *const wasm_valtype_t {
-    hide_valtype_ValType_ptr_86e9f(TableType::element(tt as *const TableType))
+    hide_valtype_2(TableType::element(tt as *const TableType))
 }
 
 pub unsafe fn wasm_tabletype_limits(tt: *const wasm_tabletype_t) -> *const wasm_limits_t {
@@ -4966,67 +4870,61 @@ pub unsafe fn wasm_tabletype_limits(tt: *const wasm_tabletype_t) -> *const wasm_
 // Memory Types
 
 #[inline]
-pub unsafe fn adopt_memorytype(x: *mut wasm_memorytype_t) -> __Cr_unique_ptr_3dab3<MemoryType, destroyer> {
+pub unsafe fn adopt_memorytype(x: *mut wasm_memorytype_t) -> unique_ptr<MemoryType, destroyer> {
     // Memory Types
 
-    __Cr_unique_ptr_3dab3::<MemoryType, destroyer>::__Cr_new_T_192_d4ff1::<wasm_memorytype_t>(
-        &mut rt::scoped(make_own::<wasm_memorytype_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_memorytype_t>(&mut rt::scoped(make_own::<wasm_memorytype_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn adopt_memorytype_vec(ret: *mut vec_unique_ptr_MemoryType_destroyer, v: *mut wasm_memorytype_vec_t) {
+pub unsafe fn adopt_memorytype_vec(ret: *mut VecMemoryType, v: *mut wasm_memorytype_vec_t) {
     // Memory Types
 
-    vec_unique_ptr_MemoryType_destroyer::adopt(ret, (*v).size, reveal_memorytype_vec((*v).data));
+    VecMemoryType::adopt(ret, (*v).size, reveal_memorytype_vec((*v).data));
 }
 
 #[inline]
-pub unsafe fn hide_memorytype_MemoryType_ptr_f6b4f(x: *const MemoryType) -> *const wasm_memorytype_t {
+pub unsafe fn hide_memorytype_2(x: *const MemoryType) -> *const wasm_memorytype_t {
     // Memory Types
 
     x as *const wasm_memorytype_t
 }
 
 #[inline]
-pub unsafe fn hide_memorytype_MemoryType_ptr_3c8e9(x: *mut MemoryType) -> *mut wasm_memorytype_t {
+pub unsafe fn hide_memorytype(x: *mut MemoryType) -> *mut wasm_memorytype_t {
     // Memory Types
 
     x as *mut wasm_memorytype_t
 }
 
 #[inline]
-pub unsafe fn hide_memorytype_vec(v: *mut __Cr_unique_ptr_3dab3<MemoryType, destroyer>) -> *mut *mut wasm_memorytype_t {
+pub unsafe fn hide_memorytype_vec(v: *mut unique_ptr<MemoryType, destroyer>) -> *mut *mut wasm_memorytype_t {
     // Memory Types
 
     v as *mut *mut wasm_memorytype_t
 }
 
 #[inline]
-pub unsafe fn release_memorytype(x: *mut __Cr_unique_ptr_3dab3<MemoryType, destroyer>) -> *mut wasm_memorytype_t {
+pub unsafe fn release_memorytype(x: *mut unique_ptr<MemoryType, destroyer>) -> *mut wasm_memorytype_t {
     // Memory Types
 
-    hide_memorytype_MemoryType_ptr_3c8e9(__Cr_unique_ptr_3dab3::<MemoryType, destroyer>::release(x))
+    hide_memorytype(unique_ptr::<MemoryType, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn release_memorytype_vec(v: *mut vec_unique_ptr_MemoryType_destroyer) -> wasm_memorytype_vec_t {
+pub unsafe fn release_memorytype_vec(v: *mut VecMemoryType) -> wasm_memorytype_vec_t {
     // Memory Types
 
-    let v2 = wasm_memorytype_vec_t {
-        size: vec_unique_ptr_MemoryType_destroyer::size(v),
-        data: hide_memorytype_vec(vec_unique_ptr_MemoryType_destroyer::release(v)),
-    };
+    let v2 =
+        wasm_memorytype_vec_t { size: VecMemoryType::size(v), data: hide_memorytype_vec(VecMemoryType::release(v)) };
     v2
 }
 
 #[inline]
-pub unsafe fn reveal_memorytype_vec(
-    v: *mut *mut wasm_memorytype_t,
-) -> *mut __Cr_unique_ptr_3dab3<MemoryType, destroyer> {
+pub unsafe fn reveal_memorytype_vec(v: *mut *mut wasm_memorytype_t) -> *mut unique_ptr<MemoryType, destroyer> {
     // Memory Types
 
-    v as *mut __Cr_unique_ptr_3dab3<MemoryType, destroyer>
+    v as *mut unique_ptr<MemoryType, destroyer>
 }
 
 pub unsafe fn wasm_memorytype_copy(t: *const wasm_memorytype_t) -> *mut wasm_memorytype_t {
@@ -5052,19 +4950,16 @@ pub struct wasm_memorytype_t {
 pub unsafe fn wasm_memorytype_vec_copy(out: *mut wasm_memorytype_vec_t, v: *const wasm_memorytype_vec_t) {
     // Memory Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_MemoryType_destroyer);
-    vec_unique_ptr_MemoryType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, (*v).size);
+    let mut v2 = rt::room!(VecMemoryType);
+    VecMemoryType::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_MemoryType_destroyer::size(&raw const v2) {
+    while i < VecMemoryType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<MemoryType, destroyer>);
-            *t_2.p() = adopt_memorytype(wasm_memorytype_copy(*(*v).data.add(i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<MemoryType, destroyer>::op_assign_unique_ptr_MemoryType_destroyer_ref(
-                vec_unique_ptr_MemoryType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<MemoryType, destroyer>);
+            *t.p() = adopt_memorytype(wasm_memorytype_copy(*(*v).data.add(i)));
+            let a = t.live();
+            unique_ptr::<MemoryType, destroyer>::assign_move::<(), ()>(VecMemoryType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -5075,9 +4970,9 @@ pub unsafe fn wasm_memorytype_vec_delete(v: *mut wasm_memorytype_vec_t) {
     // Memory Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_MemoryType_destroyer);
-        adopt_memorytype_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, VecMemoryType);
+        adopt_memorytype_vec(t.p(), v);
+        t.live();
     }
 }
 
@@ -5088,19 +4983,16 @@ pub unsafe fn wasm_memorytype_vec_new(
 ) {
     // Memory Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_MemoryType_destroyer);
-    vec_unique_ptr_MemoryType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, size);
+    let mut v2 = rt::room!(VecMemoryType);
+    VecMemoryType::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_MemoryType_destroyer::size(&raw const v2) {
+    while i < VecMemoryType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<MemoryType, destroyer>);
-            *t_2.p() = adopt_memorytype(*data.add(i));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<MemoryType, destroyer>::op_assign_unique_ptr_MemoryType_destroyer_ref(
-                vec_unique_ptr_MemoryType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<MemoryType, destroyer>);
+            *t.p() = adopt_memorytype(*data.add(i));
+            let a = t.live();
+            unique_ptr::<MemoryType, destroyer>::assign_move::<(), ()>(VecMemoryType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -5117,17 +5009,14 @@ pub unsafe fn wasm_memorytype_vec_new_uninitialized(out: *mut wasm_memorytype_ve
     // Memory Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_MemoryType_destroyer);
-        vec_unique_ptr_MemoryType_destroyer::wasm_make_uninitialized_usize_07c61(t_1.p(), size);
-        *out = release_memorytype_vec(t_1.live());
+        rt::temp!(t, VecMemoryType);
+        VecMemoryType::make_uninitialized(t.p(), size);
+        *out = release_memorytype_vec(t.live());
     }
 }
 
 // Memory Types
-const _: () = assert!(
-    size_of::<wasm_memorytype_vec_t>() == size_of::<vec_unique_ptr_MemoryType_destroyer>(),
-    "C/C++ incompatibility"
-);
+const _: () = assert!(size_of::<wasm_memorytype_vec_t>() == size_of::<VecMemoryType>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_memorytype_new(limits: *const wasm_limits_t) -> *mut wasm_memorytype_t {
     release_memorytype(&mut rt::scoped(MemoryType::make(reveal_limits(*limits))).0)
@@ -5140,81 +5029,75 @@ pub unsafe fn wasm_memorytype_limits(mt: *const wasm_memorytype_t) -> *const was
 // Extern Types
 
 #[inline]
-pub unsafe fn adopt_externtype(x: *mut wasm_externtype_t) -> __Cr_unique_ptr_3dab3<ExternType, destroyer> {
+pub unsafe fn adopt_externtype(x: *mut wasm_externtype_t) -> unique_ptr<ExternType, destroyer> {
     // Extern Types
 
-    __Cr_unique_ptr_3dab3::<ExternType, destroyer>::__Cr_new_T_192_d4ff1::<wasm_externtype_t>(
-        &mut rt::scoped(make_own::<wasm_externtype_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_externtype_t>(&mut rt::scoped(make_own::<wasm_externtype_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn adopt_externtype_vec(ret: *mut vec_unique_ptr_ExternType_destroyer, v: *mut wasm_externtype_vec_t) {
+pub unsafe fn adopt_externtype_vec(ret: *mut VecExternType, v: *mut wasm_externtype_vec_t) {
     // Extern Types
 
-    vec_unique_ptr_ExternType_destroyer::adopt(ret, (*v).size, reveal_externtype_vec((*v).data));
+    VecExternType::adopt(ret, (*v).size, reveal_externtype_vec((*v).data));
 }
 
 #[inline]
-pub unsafe fn hide_externtype_ExternType_ptr_3055e(x: *const ExternType) -> *const wasm_externtype_t {
+pub unsafe fn hide_externtype_2(x: *const ExternType) -> *const wasm_externtype_t {
     // Extern Types
 
     x as *const wasm_externtype_t
 }
 
 #[inline]
-pub unsafe fn hide_externtype_ExternType_ptr_9675e(x: *mut ExternType) -> *mut wasm_externtype_t {
+pub unsafe fn hide_externtype(x: *mut ExternType) -> *mut wasm_externtype_t {
     // Extern Types
 
     x as *mut wasm_externtype_t
 }
 
 #[inline]
-pub unsafe fn hide_externtype_vec(v: *mut __Cr_unique_ptr_3dab3<ExternType, destroyer>) -> *mut *mut wasm_externtype_t {
+pub unsafe fn hide_externtype_vec(v: *mut unique_ptr<ExternType, destroyer>) -> *mut *mut wasm_externtype_t {
     // Extern Types
 
     v as *mut *mut wasm_externtype_t
 }
 
 #[inline]
-pub unsafe fn release_externtype(x: *mut __Cr_unique_ptr_3dab3<ExternType, destroyer>) -> *mut wasm_externtype_t {
+pub unsafe fn release_externtype(x: *mut unique_ptr<ExternType, destroyer>) -> *mut wasm_externtype_t {
     // Extern Types
 
-    hide_externtype_ExternType_ptr_9675e(__Cr_unique_ptr_3dab3::<ExternType, destroyer>::release(x))
+    hide_externtype(unique_ptr::<ExternType, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn release_externtype_vec(v: *mut vec_unique_ptr_ExternType_destroyer) -> wasm_externtype_vec_t {
+pub unsafe fn release_externtype_vec(v: *mut VecExternType) -> wasm_externtype_vec_t {
     // Extern Types
 
-    let v2 = wasm_externtype_vec_t {
-        size: vec_unique_ptr_ExternType_destroyer::size(v),
-        data: hide_externtype_vec(vec_unique_ptr_ExternType_destroyer::release(v)),
-    };
+    let v2 =
+        wasm_externtype_vec_t { size: VecExternType::size(v), data: hide_externtype_vec(VecExternType::release(v)) };
     v2
 }
 
 #[inline]
-pub unsafe fn reveal_externtype_wasm_externtype_t_ptr_cb3d9(x: *const wasm_externtype_t) -> *const ExternType {
+pub unsafe fn reveal_externtype_2(x: *const wasm_externtype_t) -> *const ExternType {
     // Extern Types
 
     x as *const ExternType
 }
 
 #[inline]
-pub unsafe fn reveal_externtype_wasm_externtype_t_ptr_ce185(x: *mut wasm_externtype_t) -> *mut ExternType {
+pub unsafe fn reveal_externtype(x: *mut wasm_externtype_t) -> *mut ExternType {
     // Extern Types
 
     x as *mut ExternType
 }
 
 #[inline]
-pub unsafe fn reveal_externtype_vec(
-    v: *mut *mut wasm_externtype_t,
-) -> *mut __Cr_unique_ptr_3dab3<ExternType, destroyer> {
+pub unsafe fn reveal_externtype_vec(v: *mut *mut wasm_externtype_t) -> *mut unique_ptr<ExternType, destroyer> {
     // Extern Types
 
-    v as *mut __Cr_unique_ptr_3dab3<ExternType, destroyer>
+    v as *mut unique_ptr<ExternType, destroyer>
 }
 
 pub unsafe fn wasm_externtype_copy(t: *const wasm_externtype_t) -> *mut wasm_externtype_t {
@@ -5240,19 +5123,16 @@ pub struct wasm_externtype_t {
 pub unsafe fn wasm_externtype_vec_copy(out: *mut wasm_externtype_vec_t, v: *const wasm_externtype_vec_t) {
     // Extern Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_ExternType_destroyer);
-    vec_unique_ptr_ExternType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, (*v).size);
+    let mut v2 = rt::room!(VecExternType);
+    VecExternType::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_ExternType_destroyer::size(&raw const v2) {
+    while i < VecExternType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<ExternType, destroyer>);
-            *t_2.p() = adopt_externtype(wasm_externtype_copy(*(*v).data.add(i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<ExternType, destroyer>::op_assign_unique_ptr_ExternType_destroyer_ref(
-                vec_unique_ptr_ExternType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<ExternType, destroyer>);
+            *t.p() = adopt_externtype(wasm_externtype_copy(*(*v).data.add(i)));
+            let a = t.live();
+            unique_ptr::<ExternType, destroyer>::assign_move::<(), ()>(VecExternType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -5263,9 +5143,9 @@ pub unsafe fn wasm_externtype_vec_delete(v: *mut wasm_externtype_vec_t) {
     // Extern Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_ExternType_destroyer);
-        adopt_externtype_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, VecExternType);
+        adopt_externtype_vec(t.p(), v);
+        t.live();
     }
 }
 
@@ -5276,19 +5156,16 @@ pub unsafe fn wasm_externtype_vec_new(
 ) {
     // Extern Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_ExternType_destroyer);
-    vec_unique_ptr_ExternType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, size);
+    let mut v2 = rt::room!(VecExternType);
+    VecExternType::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_ExternType_destroyer::size(&raw const v2) {
+    while i < VecExternType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<ExternType, destroyer>);
-            *t_2.p() = adopt_externtype(*data.add(i));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<ExternType, destroyer>::op_assign_unique_ptr_ExternType_destroyer_ref(
-                vec_unique_ptr_ExternType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<ExternType, destroyer>);
+            *t.p() = adopt_externtype(*data.add(i));
+            let a = t.live();
+            unique_ptr::<ExternType, destroyer>::assign_move::<(), ()>(VecExternType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -5305,113 +5182,110 @@ pub unsafe fn wasm_externtype_vec_new_uninitialized(out: *mut wasm_externtype_ve
     // Extern Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_ExternType_destroyer);
-        vec_unique_ptr_ExternType_destroyer::wasm_make_uninitialized_usize_07c61(t_1.p(), size);
-        *out = release_externtype_vec(t_1.live());
+        rt::temp!(t, VecExternType);
+        VecExternType::make_uninitialized(t.p(), size);
+        *out = release_externtype_vec(t.live());
     }
 }
 
 // Extern Types
-const _: () = assert!(
-    size_of::<wasm_externtype_vec_t>() == size_of::<vec_unique_ptr_ExternType_destroyer>(),
-    "C/C++ incompatibility"
-);
+const _: () = assert!(size_of::<wasm_externtype_vec_t>() == size_of::<VecExternType>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_externtype_kind(et: *const wasm_externtype_t) -> u8 {
     hide_externkind(ExternType::kind(et as *const ExternType))
 }
 
 pub unsafe fn wasm_functype_as_externtype(ft: *mut wasm_functype_t) -> *mut wasm_externtype_t {
-    hide_externtype_ExternType_ptr_9675e(ft as *mut ExternType)
+    hide_externtype(ft as *mut ExternType)
 }
 
 pub unsafe fn wasm_globaltype_as_externtype(gt: *mut wasm_globaltype_t) -> *mut wasm_externtype_t {
-    hide_externtype_ExternType_ptr_9675e(gt as *mut ExternType)
+    hide_externtype(gt as *mut ExternType)
 }
 
 pub unsafe fn wasm_tabletype_as_externtype(tt: *mut wasm_tabletype_t) -> *mut wasm_externtype_t {
-    hide_externtype_ExternType_ptr_9675e(tt as *mut ExternType)
+    hide_externtype(tt as *mut ExternType)
 }
 
 pub unsafe fn wasm_memorytype_as_externtype(mt: *mut wasm_memorytype_t) -> *mut wasm_externtype_t {
-    hide_externtype_ExternType_ptr_9675e(mt as *mut ExternType)
+    hide_externtype(mt as *mut ExternType)
 }
 
 pub unsafe fn wasm_functype_as_externtype_const(ft: *const wasm_functype_t) -> *const wasm_externtype_t {
-    hide_externtype_ExternType_ptr_3055e(ft as *const ExternType)
+    hide_externtype_2(ft as *const ExternType)
 }
 
 pub unsafe fn wasm_globaltype_as_externtype_const(gt: *const wasm_globaltype_t) -> *const wasm_externtype_t {
-    hide_externtype_ExternType_ptr_3055e(gt as *const ExternType)
+    hide_externtype_2(gt as *const ExternType)
 }
 
 pub unsafe fn wasm_tabletype_as_externtype_const(tt: *const wasm_tabletype_t) -> *const wasm_externtype_t {
-    hide_externtype_ExternType_ptr_3055e(tt as *const ExternType)
+    hide_externtype_2(tt as *const ExternType)
 }
 
 pub unsafe fn wasm_memorytype_as_externtype_const(mt: *const wasm_memorytype_t) -> *const wasm_externtype_t {
-    hide_externtype_ExternType_ptr_3055e(mt as *const ExternType)
+    hide_externtype_2(mt as *const ExternType)
 }
 
 pub unsafe fn wasm_externtype_as_functype(et: *mut wasm_externtype_t) -> *mut wasm_functype_t {
-    if ExternType::kind(et as *const ExternType) == extern_kind::FUNC {
-        hide_functype_FuncType_ptr_288fd(reveal_externtype_wasm_externtype_t_ptr_ce185(et) as *mut FuncType)
+    if matches!(ExternType::kind(et as *const ExternType), ExternKind::FUNC) {
+        hide_functype(reveal_externtype(et) as *mut FuncType)
     } else {
         std::ptr::null_mut::<wasm_functype_t>()
     }
 }
 
 pub unsafe fn wasm_externtype_as_globaltype(et: *mut wasm_externtype_t) -> *mut wasm_globaltype_t {
-    if ExternType::kind(et as *const ExternType) == extern_kind::GLOBAL {
-        hide_globaltype_GlobalType_ptr_4d796(reveal_externtype_wasm_externtype_t_ptr_ce185(et) as *mut GlobalType)
+    if matches!(ExternType::kind(et as *const ExternType), ExternKind::GLOBAL) {
+        hide_globaltype(reveal_externtype(et) as *mut GlobalType)
     } else {
         std::ptr::null_mut::<wasm_globaltype_t>()
     }
 }
 
 pub unsafe fn wasm_externtype_as_tabletype(et: *mut wasm_externtype_t) -> *mut wasm_tabletype_t {
-    if ExternType::kind(et as *const ExternType) == extern_kind::TABLE {
-        hide_tabletype_TableType_ptr_fed23(reveal_externtype_wasm_externtype_t_ptr_ce185(et) as *mut TableType)
+    if matches!(ExternType::kind(et as *const ExternType), ExternKind::TABLE) {
+        hide_tabletype(reveal_externtype(et) as *mut TableType)
     } else {
         std::ptr::null_mut::<wasm_tabletype_t>()
     }
 }
 
 pub unsafe fn wasm_externtype_as_memorytype(et: *mut wasm_externtype_t) -> *mut wasm_memorytype_t {
-    if ExternType::kind(et as *const ExternType) == extern_kind::MEMORY {
-        hide_memorytype_MemoryType_ptr_3c8e9(reveal_externtype_wasm_externtype_t_ptr_ce185(et) as *mut MemoryType)
+    if matches!(ExternType::kind(et as *const ExternType), ExternKind::MEMORY) {
+        hide_memorytype(reveal_externtype(et) as *mut MemoryType)
     } else {
         std::ptr::null_mut::<wasm_memorytype_t>()
     }
 }
 
 pub unsafe fn wasm_externtype_as_functype_const(et: *const wasm_externtype_t) -> *const wasm_functype_t {
-    if ExternType::kind(et as *const ExternType) == extern_kind::FUNC {
-        hide_functype_FuncType_ptr_e9b6d(reveal_externtype_wasm_externtype_t_ptr_cb3d9(et) as *const FuncType)
+    if matches!(ExternType::kind(et as *const ExternType), ExternKind::FUNC) {
+        hide_functype_2(reveal_externtype_2(et) as *const FuncType)
     } else {
         std::ptr::null::<wasm_functype_t>()
     }
 }
 
 pub unsafe fn wasm_externtype_as_globaltype_const(et: *const wasm_externtype_t) -> *const wasm_globaltype_t {
-    if ExternType::kind(et as *const ExternType) == extern_kind::GLOBAL {
-        hide_globaltype_GlobalType_ptr_612a8(reveal_externtype_wasm_externtype_t_ptr_cb3d9(et) as *const GlobalType)
+    if matches!(ExternType::kind(et as *const ExternType), ExternKind::GLOBAL) {
+        hide_globaltype_2(reveal_externtype_2(et) as *const GlobalType)
     } else {
         std::ptr::null::<wasm_globaltype_t>()
     }
 }
 
 pub unsafe fn wasm_externtype_as_tabletype_const(et: *const wasm_externtype_t) -> *const wasm_tabletype_t {
-    if ExternType::kind(et as *const ExternType) == extern_kind::TABLE {
-        hide_tabletype_TableType_ptr_c74f2(reveal_externtype_wasm_externtype_t_ptr_cb3d9(et) as *const TableType)
+    if matches!(ExternType::kind(et as *const ExternType), ExternKind::TABLE) {
+        hide_tabletype_2(reveal_externtype_2(et) as *const TableType)
     } else {
         std::ptr::null::<wasm_tabletype_t>()
     }
 }
 
 pub unsafe fn wasm_externtype_as_memorytype_const(et: *const wasm_externtype_t) -> *const wasm_memorytype_t {
-    if ExternType::kind(et as *const ExternType) == extern_kind::MEMORY {
-        hide_memorytype_MemoryType_ptr_f6b4f(reveal_externtype_wasm_externtype_t_ptr_cb3d9(et) as *const MemoryType)
+    if matches!(ExternType::kind(et as *const ExternType), ExternKind::MEMORY) {
+        hide_memorytype_2(reveal_externtype_2(et) as *const MemoryType)
     } else {
         std::ptr::null::<wasm_memorytype_t>()
     }
@@ -5420,19 +5294,17 @@ pub unsafe fn wasm_externtype_as_memorytype_const(et: *const wasm_externtype_t) 
 // Import Types
 
 #[inline]
-pub unsafe fn adopt_importtype(x: *mut wasm_importtype_t) -> __Cr_unique_ptr_3dab3<ImportType, destroyer> {
+pub unsafe fn adopt_importtype(x: *mut wasm_importtype_t) -> unique_ptr<ImportType, destroyer> {
     // Import Types
 
-    __Cr_unique_ptr_3dab3::<ImportType, destroyer>::__Cr_new_T_192_d4ff1::<wasm_importtype_t>(
-        &mut rt::scoped(make_own::<wasm_importtype_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_importtype_t>(&mut rt::scoped(make_own::<wasm_importtype_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn adopt_importtype_vec(ret: *mut vec_unique_ptr_ImportType_destroyer, v: *mut wasm_importtype_vec_t) {
+pub unsafe fn adopt_importtype_vec(ret: *mut VecImportType, v: *mut wasm_importtype_vec_t) {
     // Import Types
 
-    vec_unique_ptr_ImportType_destroyer::adopt(ret, (*v).size, reveal_importtype_vec((*v).data));
+    VecImportType::adopt(ret, (*v).size, reveal_importtype_vec((*v).data));
 }
 
 #[inline]
@@ -5443,37 +5315,33 @@ pub unsafe fn hide_importtype(x: *mut ImportType) -> *mut wasm_importtype_t {
 }
 
 #[inline]
-pub unsafe fn hide_importtype_vec(v: *mut __Cr_unique_ptr_3dab3<ImportType, destroyer>) -> *mut *mut wasm_importtype_t {
+pub unsafe fn hide_importtype_vec(v: *mut unique_ptr<ImportType, destroyer>) -> *mut *mut wasm_importtype_t {
     // Import Types
 
     v as *mut *mut wasm_importtype_t
 }
 
 #[inline]
-pub unsafe fn release_importtype(x: *mut __Cr_unique_ptr_3dab3<ImportType, destroyer>) -> *mut wasm_importtype_t {
+pub unsafe fn release_importtype(x: *mut unique_ptr<ImportType, destroyer>) -> *mut wasm_importtype_t {
     // Import Types
 
-    hide_importtype(__Cr_unique_ptr_3dab3::<ImportType, destroyer>::release(x))
+    hide_importtype(unique_ptr::<ImportType, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn release_importtype_vec(v: *mut vec_unique_ptr_ImportType_destroyer) -> wasm_importtype_vec_t {
+pub unsafe fn release_importtype_vec(v: *mut VecImportType) -> wasm_importtype_vec_t {
     // Import Types
 
-    let v2 = wasm_importtype_vec_t {
-        size: vec_unique_ptr_ImportType_destroyer::size(v),
-        data: hide_importtype_vec(vec_unique_ptr_ImportType_destroyer::release(v)),
-    };
+    let v2 =
+        wasm_importtype_vec_t { size: VecImportType::size(v), data: hide_importtype_vec(VecImportType::release(v)) };
     v2
 }
 
 #[inline]
-pub unsafe fn reveal_importtype_vec(
-    v: *mut *mut wasm_importtype_t,
-) -> *mut __Cr_unique_ptr_3dab3<ImportType, destroyer> {
+pub unsafe fn reveal_importtype_vec(v: *mut *mut wasm_importtype_t) -> *mut unique_ptr<ImportType, destroyer> {
     // Import Types
 
-    v as *mut __Cr_unique_ptr_3dab3<ImportType, destroyer>
+    v as *mut unique_ptr<ImportType, destroyer>
 }
 
 pub unsafe fn wasm_importtype_copy(t: *const wasm_importtype_t) -> *mut wasm_importtype_t {
@@ -5499,19 +5367,16 @@ pub struct wasm_importtype_t {
 pub unsafe fn wasm_importtype_vec_copy(out: *mut wasm_importtype_vec_t, v: *const wasm_importtype_vec_t) {
     // Import Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_ImportType_destroyer);
-    vec_unique_ptr_ImportType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, (*v).size);
+    let mut v2 = rt::room!(VecImportType);
+    VecImportType::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_ImportType_destroyer::size(&raw const v2) {
+    while i < VecImportType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<ImportType, destroyer>);
-            *t_2.p() = adopt_importtype(wasm_importtype_copy(*(*v).data.add(i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<ImportType, destroyer>::op_assign_unique_ptr_ImportType_destroyer_ref(
-                vec_unique_ptr_ImportType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<ImportType, destroyer>);
+            *t.p() = adopt_importtype(wasm_importtype_copy(*(*v).data.add(i)));
+            let a = t.live();
+            unique_ptr::<ImportType, destroyer>::assign_move::<(), ()>(VecImportType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -5522,9 +5387,9 @@ pub unsafe fn wasm_importtype_vec_delete(v: *mut wasm_importtype_vec_t) {
     // Import Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_ImportType_destroyer);
-        adopt_importtype_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, VecImportType);
+        adopt_importtype_vec(t.p(), v);
+        t.live();
     }
 }
 
@@ -5535,19 +5400,16 @@ pub unsafe fn wasm_importtype_vec_new(
 ) {
     // Import Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_ImportType_destroyer);
-    vec_unique_ptr_ImportType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, size);
+    let mut v2 = rt::room!(VecImportType);
+    VecImportType::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_ImportType_destroyer::size(&raw const v2) {
+    while i < VecImportType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<ImportType, destroyer>);
-            *t_2.p() = adopt_importtype(*data.add(i));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<ImportType, destroyer>::op_assign_unique_ptr_ImportType_destroyer_ref(
-                vec_unique_ptr_ImportType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<ImportType, destroyer>);
+            *t.p() = adopt_importtype(*data.add(i));
+            let a = t.live();
+            unique_ptr::<ImportType, destroyer>::assign_move::<(), ()>(VecImportType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -5564,30 +5426,27 @@ pub unsafe fn wasm_importtype_vec_new_uninitialized(out: *mut wasm_importtype_ve
     // Import Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_ImportType_destroyer);
-        vec_unique_ptr_ImportType_destroyer::wasm_make_uninitialized_usize_07c61(t_1.p(), size);
-        *out = release_importtype_vec(t_1.live());
+        rt::temp!(t, VecImportType);
+        VecImportType::make_uninitialized(t.p(), size);
+        *out = release_importtype_vec(t.live());
     }
 }
 
 // Import Types
-const _: () = assert!(
-    size_of::<wasm_importtype_vec_t>() == size_of::<vec_unique_ptr_ImportType_destroyer>(),
-    "C/C++ incompatibility"
-);
+const _: () = assert!(size_of::<wasm_importtype_vec_t>() == size_of::<VecImportType>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_importtype_new(
     module: *mut wasm_byte_vec_t,
     name: *mut wasm_byte_vec_t,
     type_: *mut wasm_externtype_t,
 ) -> *mut wasm_importtype_t {
-    rt::temp!(t_1, vec<i8>);
+    rt::temp!(t, vec<i8>);
     rt::temp!(t_2, vec<i8>);
-    rt::temp!(t_3, __Cr_unique_ptr_3dab3<ExternType, destroyer>);
-    rt::temp!(t_4, __Cr_unique_ptr_3dab3<ImportType, destroyer>);
-    adopt_byte_vec(t_1.p(), module);
+    rt::temp!(t_3, unique_ptr<ExternType, destroyer>);
+    rt::temp!(t_4, unique_ptr<ImportType, destroyer>);
+    adopt_byte_vec(t.p(), module);
     *t_4.p() = ImportType::make(
-        t_1.live(),
+        t.live(),
         {
             adopt_byte_vec(t_2.p(), name);
             t_2.live()
@@ -5601,33 +5460,31 @@ pub unsafe fn wasm_importtype_new(
 }
 
 pub unsafe fn wasm_importtype_module(it: *const wasm_importtype_t) -> *const wasm_byte_vec_t {
-    hide_byte_vec_Name_ref(ImportType::module(it as *const ImportType))
+    hide_byte_vec_name(ImportType::module(it as *const ImportType))
 }
 
 pub unsafe fn wasm_importtype_name(it: *const wasm_importtype_t) -> *const wasm_byte_vec_t {
-    hide_byte_vec_Name_ref(ImportType::name(it as *const ImportType))
+    hide_byte_vec_name(ImportType::name(it as *const ImportType))
 }
 
 pub unsafe fn wasm_importtype_type(it: *const wasm_importtype_t) -> *const wasm_externtype_t {
-    hide_externtype_ExternType_ptr_3055e(ImportType::type_(it as *const ImportType))
+    hide_externtype_2(ImportType::type_(it as *const ImportType))
 }
 
 // Export Types
 
 #[inline]
-pub unsafe fn adopt_exporttype(x: *mut wasm_exporttype_t) -> __Cr_unique_ptr_3dab3<ExportType, destroyer> {
+pub unsafe fn adopt_exporttype(x: *mut wasm_exporttype_t) -> unique_ptr<ExportType, destroyer> {
     // Export Types
 
-    __Cr_unique_ptr_3dab3::<ExportType, destroyer>::__Cr_new_T_192_d4ff1::<wasm_exporttype_t>(
-        &mut rt::scoped(make_own::<wasm_exporttype_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_exporttype_t>(&mut rt::scoped(make_own::<wasm_exporttype_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn adopt_exporttype_vec(ret: *mut vec_unique_ptr_ExportType_destroyer, v: *mut wasm_exporttype_vec_t) {
+pub unsafe fn adopt_exporttype_vec(ret: *mut VecExportType, v: *mut wasm_exporttype_vec_t) {
     // Export Types
 
-    vec_unique_ptr_ExportType_destroyer::adopt(ret, (*v).size, reveal_exporttype_vec((*v).data));
+    VecExportType::adopt(ret, (*v).size, reveal_exporttype_vec((*v).data));
 }
 
 #[inline]
@@ -5638,37 +5495,33 @@ pub unsafe fn hide_exporttype(x: *mut ExportType) -> *mut wasm_exporttype_t {
 }
 
 #[inline]
-pub unsafe fn hide_exporttype_vec(v: *mut __Cr_unique_ptr_3dab3<ExportType, destroyer>) -> *mut *mut wasm_exporttype_t {
+pub unsafe fn hide_exporttype_vec(v: *mut unique_ptr<ExportType, destroyer>) -> *mut *mut wasm_exporttype_t {
     // Export Types
 
     v as *mut *mut wasm_exporttype_t
 }
 
 #[inline]
-pub unsafe fn release_exporttype(x: *mut __Cr_unique_ptr_3dab3<ExportType, destroyer>) -> *mut wasm_exporttype_t {
+pub unsafe fn release_exporttype(x: *mut unique_ptr<ExportType, destroyer>) -> *mut wasm_exporttype_t {
     // Export Types
 
-    hide_exporttype(__Cr_unique_ptr_3dab3::<ExportType, destroyer>::release(x))
+    hide_exporttype(unique_ptr::<ExportType, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn release_exporttype_vec(v: *mut vec_unique_ptr_ExportType_destroyer) -> wasm_exporttype_vec_t {
+pub unsafe fn release_exporttype_vec(v: *mut VecExportType) -> wasm_exporttype_vec_t {
     // Export Types
 
-    let v2 = wasm_exporttype_vec_t {
-        size: vec_unique_ptr_ExportType_destroyer::size(v),
-        data: hide_exporttype_vec(vec_unique_ptr_ExportType_destroyer::release(v)),
-    };
+    let v2 =
+        wasm_exporttype_vec_t { size: VecExportType::size(v), data: hide_exporttype_vec(VecExportType::release(v)) };
     v2
 }
 
 #[inline]
-pub unsafe fn reveal_exporttype_vec(
-    v: *mut *mut wasm_exporttype_t,
-) -> *mut __Cr_unique_ptr_3dab3<ExportType, destroyer> {
+pub unsafe fn reveal_exporttype_vec(v: *mut *mut wasm_exporttype_t) -> *mut unique_ptr<ExportType, destroyer> {
     // Export Types
 
-    v as *mut __Cr_unique_ptr_3dab3<ExportType, destroyer>
+    v as *mut unique_ptr<ExportType, destroyer>
 }
 
 pub unsafe fn wasm_exporttype_copy(t: *const wasm_exporttype_t) -> *mut wasm_exporttype_t {
@@ -5694,19 +5547,16 @@ pub struct wasm_exporttype_t {
 pub unsafe fn wasm_exporttype_vec_copy(out: *mut wasm_exporttype_vec_t, v: *const wasm_exporttype_vec_t) {
     // Export Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_ExportType_destroyer);
-    vec_unique_ptr_ExportType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, (*v).size);
+    let mut v2 = rt::room!(VecExportType);
+    VecExportType::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_ExportType_destroyer::size(&raw const v2) {
+    while i < VecExportType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<ExportType, destroyer>);
-            *t_2.p() = adopt_exporttype(wasm_exporttype_copy(*(*v).data.add(i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<ExportType, destroyer>::op_assign_unique_ptr_ExportType_destroyer_ref(
-                vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<ExportType, destroyer>);
+            *t.p() = adopt_exporttype(wasm_exporttype_copy(*(*v).data.add(i)));
+            let a = t.live();
+            unique_ptr::<ExportType, destroyer>::assign_move::<(), ()>(VecExportType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -5717,9 +5567,9 @@ pub unsafe fn wasm_exporttype_vec_delete(v: *mut wasm_exporttype_vec_t) {
     // Export Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_ExportType_destroyer);
-        adopt_exporttype_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, VecExportType);
+        adopt_exporttype_vec(t.p(), v);
+        t.live();
     }
 }
 
@@ -5730,19 +5580,16 @@ pub unsafe fn wasm_exporttype_vec_new(
 ) {
     // Export Types
 
-    let mut v2 = rt::room!(vec_unique_ptr_ExportType_destroyer);
-    vec_unique_ptr_ExportType_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, size);
+    let mut v2 = rt::room!(VecExportType);
+    VecExportType::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_ExportType_destroyer::size(&raw const v2) {
+    while i < VecExportType::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<ExportType, destroyer>);
-            *t_2.p() = adopt_exporttype(*data.add(i));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<ExportType, destroyer>::op_assign_unique_ptr_ExportType_destroyer_ref(
-                vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<ExportType, destroyer>);
+            *t.p() = adopt_exporttype(*data.add(i));
+            let a = t.live();
+            unique_ptr::<ExportType, destroyer>::assign_move::<(), ()>(VecExportType::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -5759,24 +5606,21 @@ pub unsafe fn wasm_exporttype_vec_new_uninitialized(out: *mut wasm_exporttype_ve
     // Export Types
 
     {
-        rt::temp!(t_1, vec_unique_ptr_ExportType_destroyer);
-        vec_unique_ptr_ExportType_destroyer::wasm_make_uninitialized_usize_07c61(t_1.p(), size);
-        *out = release_exporttype_vec(t_1.live());
+        rt::temp!(t, VecExportType);
+        VecExportType::make_uninitialized(t.p(), size);
+        *out = release_exporttype_vec(t.live());
     }
 }
 
 // Export Types
-const _: () = assert!(
-    size_of::<wasm_exporttype_vec_t>() == size_of::<vec_unique_ptr_ExportType_destroyer>(),
-    "C/C++ incompatibility"
-);
+const _: () = assert!(size_of::<wasm_exporttype_vec_t>() == size_of::<VecExportType>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_exporttype_new(name: *mut wasm_byte_vec_t, type_: *mut wasm_externtype_t) -> *mut wasm_exporttype_t {
-    rt::temp!(t_1, vec<i8>);
-    rt::temp!(t_2, __Cr_unique_ptr_3dab3<ExternType, destroyer>);
-    rt::temp!(t_3, __Cr_unique_ptr_3dab3<ExportType, destroyer>);
-    adopt_byte_vec(t_1.p(), name);
-    *t_3.p() = ExportType::make(t_1.live(), {
+    rt::temp!(t, vec<i8>);
+    rt::temp!(t_2, unique_ptr<ExternType, destroyer>);
+    rt::temp!(t_3, unique_ptr<ExportType, destroyer>);
+    adopt_byte_vec(t.p(), name);
+    *t_3.p() = ExportType::make(t.live(), {
         *t_2.p() = adopt_externtype(type_);
         t_2.live()
     });
@@ -5784,36 +5628,34 @@ pub unsafe fn wasm_exporttype_new(name: *mut wasm_byte_vec_t, type_: *mut wasm_e
 }
 
 pub unsafe fn wasm_exporttype_name(et: *const wasm_exporttype_t) -> *const wasm_byte_vec_t {
-    hide_byte_vec_Name_ref(ExportType::name(et as *const ExportType))
+    hide_byte_vec_name(ExportType::name(et as *const ExportType))
 }
 
 pub unsafe fn wasm_exporttype_type(et: *const wasm_exporttype_t) -> *const wasm_externtype_t {
-    hide_externtype_ExternType_ptr_3055e(ExportType::type_(et as *const ExportType))
+    hide_externtype_2(ExportType::type_(et as *const ExportType))
 }
 
 #[inline]
-pub unsafe fn adopt_ref(x: *mut wasm_ref_t) -> __Cr_unique_ptr_3dab3<Ref, destroyer> {
-    __Cr_unique_ptr_3dab3::<Ref, destroyer>::__Cr_new_T_192_d4ff1::<wasm_ref_t>(
-        &mut rt::scoped(make_own::<wasm_ref_t>(x)).0,
-    )
+pub unsafe fn adopt_ref(x: *mut wasm_ref_t) -> unique_ptr<Ref, destroyer> {
+    unique_ptr::<Ref, destroyer>::from_unique_ptr_destroyer::<wasm_ref_t>(&mut rt::scoped(make_own::<wasm_ref_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn hide_ref_Ref_ptr_8274a(x: *const Ref) -> *const wasm_ref_t { x as *const wasm_ref_t }
+pub unsafe fn hide_ref_2(x: *const Ref) -> *const wasm_ref_t { x as *const wasm_ref_t }
 
 #[inline]
-pub unsafe fn hide_ref_Ref_ptr_5b53c(x: *mut Ref) -> *mut wasm_ref_t { x as *mut wasm_ref_t }
+pub unsafe fn hide_ref(x: *mut Ref) -> *mut wasm_ref_t { x as *mut wasm_ref_t }
 
 #[inline]
-pub unsafe fn release_ref(x: *mut __Cr_unique_ptr_3dab3<Ref, destroyer>) -> *mut wasm_ref_t {
-    hide_ref_Ref_ptr_5b53c(__Cr_unique_ptr_3dab3::<Ref, destroyer>::release(x))
+pub unsafe fn release_ref(x: *mut unique_ptr<Ref, destroyer>) -> *mut wasm_ref_t {
+    hide_ref(unique_ptr::<Ref, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn reveal_ref_wasm_ref_t_ptr_9da14(x: *const wasm_ref_t) -> *const Ref { x as *const Ref }
+pub unsafe fn reveal_ref_2(x: *const wasm_ref_t) -> *const Ref { x as *const Ref }
 
 #[inline]
-pub unsafe fn reveal_ref_wasm_ref_t_ptr_c213f(x: *mut wasm_ref_t) -> *mut Ref { x as *mut Ref }
+pub unsafe fn reveal_ref(x: *mut wasm_ref_t) -> *mut Ref { x as *mut Ref }
 
 pub unsafe fn wasm_ref_copy(t: *const wasm_ref_t) -> *mut wasm_ref_t {
     release_ref(&mut rt::scoped(Ref::copy(t as *const Ref)).0)
@@ -5851,25 +5693,22 @@ pub struct wasm_ref_t {
 
 #[inline]
 pub unsafe fn release_val(v: *mut Val) -> wasm_val_t {
-    let mut v2 = wasm_val_t { kind: hide_valkind(Val::kind(v)), of: wasm_val_t_Union { i64_: 0 } };
+    let mut v2 = wasm_val_t { kind: hide_valkind(Val::kind(v)), of: WasmValTUnion { i64_: 0 } };
     match Val::kind(v) {
-        val_kind::I32 => {
-            *v2.of.i32_() = Val::i32__const(v);
+        ValKind::I32 => {
+            *v2.of.i32_() = Val::i32(v);
         }
-        val_kind::I64 => {
-            v2.of.i64_ = Val::i64_(v);
+        ValKind::I64 => {
+            v2.of.i64_ = Val::i64(v);
         }
-        val_kind::F32 => {
-            *v2.of.f32_() = Val::f32__const(v);
+        ValKind::F32 => {
+            *v2.of.f32_() = Val::f32(v);
         }
-        val_kind::F64 => {
-            *v2.of.f64_() = Val::f64__const(v);
+        ValKind::F64 => {
+            *v2.of.f64_() = Val::f64(v);
         }
-        val_kind::EXTERNREF | val_kind::FUNCREF => {
+        ValKind::EXTERNREF | ValKind::FUNCREF => {
             *v2.of.ref_() = release_ref(&mut rt::scoped(Val::release_ref(v)).0);
-        }
-        _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
     v2
@@ -5878,23 +5717,20 @@ pub unsafe fn release_val(v: *mut Val) -> wasm_val_t {
 #[inline]
 pub unsafe fn adopt_val(ret: *mut Val, mut v: wasm_val_t) {
     match reveal_valkind(v.kind) {
-        val_kind::I32 => {
-            *ret = Val::new_i32(*v.of.i32_());
+        ValKind::I32 => {
+            *ret = Val::with_i(*v.of.i32_());
         }
-        val_kind::I64 => {
-            *ret = Val::new_isize(v.of.i64_);
+        ValKind::I64 => {
+            *ret = Val::with_i_isize(v.of.i64_);
         }
-        val_kind::F32 => {
-            *ret = Val::new_f32(*v.of.f32_());
+        ValKind::F32 => {
+            *ret = Val::with_z(*v.of.f32_());
         }
-        val_kind::F64 => {
-            *ret = Val::new_f64(*v.of.f64_());
+        ValKind::F64 => {
+            *ret = Val::with_z_f64(*v.of.f64_());
         }
-        val_kind::EXTERNREF | val_kind::FUNCREF => {
-            *ret = { Val::new_unique_ptr_Ref_destroyer_ref(&mut rt::scoped(adopt_ref(*v.of.ref_())).0) };
-        }
-        _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+        ValKind::EXTERNREF | ValKind::FUNCREF => {
+            *ret = { Val::with_r(&mut rt::scoped(adopt_ref(*v.of.ref_())).0) };
         }
     }
 }
@@ -5905,69 +5741,65 @@ pub struct borrowed_val {
     pub it: Val,
 }
 
-impl rt::Destroy for borrowed_val {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut borrowed_val) { borrowed_val::dtor(this) }
-}
-
 impl borrowed_val {
     #[inline]
-    pub unsafe fn new(v: *mut Val) -> Self { Self { it: Val::new_Val_ref(v) } }
+    pub unsafe fn new(v: *mut Val) -> Self { Self { it: Val::new_move(v) } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         if Val::is_ref(&raw const (*this).it) {
-            __Cr_unique_ptr_3dab3::<Ref, destroyer>::release(&mut rt::scoped(Val::release_ref(&raw mut (*this).it)).0);
+            unique_ptr::<Ref, destroyer>::release(&mut rt::scoped(Val::release_ref(&raw mut (*this).it)).0);
         }
-        Val::dtor(&raw mut (*this).it);
+        Val::destroy(&raw mut (*this).it);
     }
+}
+
+impl rt::Destroy for borrowed_val {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut borrowed_val) { borrowed_val::destroy(this) }
 }
 
 #[inline]
 pub unsafe fn borrow_val(ret: *mut borrowed_val, v: *const wasm_val_t) {
-    let mut v2 = Val::new();
-    let _v2 = rt::guard(&raw mut v2);
+    rt::scoped!(Val, v2 = Val::new());
     match reveal_valkind((*v).kind) {
-        val_kind::I32 => {
-            Val::op_assign(&raw mut v2, &mut rt::scoped(Val::new_i32(*(*v).of.i32_())).0);
+        ValKind::I32 => {
+            Val::assign_move(&raw mut v2, &mut rt::scoped(Val::with_i(*(*v).of.i32_())).0);
         }
-        val_kind::I64 => {
-            Val::op_assign(&raw mut v2, &mut rt::scoped(Val::new_isize((*v).of.i64_)).0);
+        ValKind::I64 => {
+            Val::assign_move(&raw mut v2, &mut rt::scoped(Val::with_i_isize((*v).of.i64_)).0);
         }
-        val_kind::F32 => {
-            Val::op_assign(&raw mut v2, &mut rt::scoped(Val::new_f32(*(*v).of.f32_())).0);
+        ValKind::F32 => {
+            Val::assign_move(&raw mut v2, &mut rt::scoped(Val::with_z(*(*v).of.f32_())).0);
         }
-        val_kind::F64 => {
-            Val::op_assign(&raw mut v2, &mut rt::scoped(Val::new_f64(*(*v).of.f64_())).0);
+        ValKind::F64 => {
+            Val::assign_move(&raw mut v2, &mut rt::scoped(Val::with_z_f64(*(*v).of.f64_())).0);
         }
-        val_kind::EXTERNREF | val_kind::FUNCREF => {
-            Val::op_assign(
+        ValKind::EXTERNREF | ValKind::FUNCREF => {
+            Val::assign_move(
                 &raw mut v2,
-                &mut rt::scoped(Val::new_unique_ptr_Ref_destroyer_ref(&mut rt::scoped(adopt_ref(*(*v).of.ref_())).0)).0,
+                &mut rt::scoped(Val::with_r(&mut rt::scoped(adopt_ref(*(*v).of.ref_())).0)).0,
             );
-        }
-        _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
     *ret = borrowed_val::new(&raw mut v2);
 }
 
 #[inline]
-pub unsafe fn adopt_val_vec_wasm_val_vec_t_ptr_96b83(ret: *mut vec<Val>, v: *const wasm_val_vec_t) {
+pub unsafe fn adopt_val_vec_2(ret: *mut vec<Val>, v: *const wasm_val_vec_t) {
     vec::<Val>::adopt(ret, (*v).size, reveal_val_vec((*v).data));
 }
 
 #[inline]
-pub unsafe fn adopt_val_vec_wasm_val_vec_t_ptr_1b769(ret: *mut vec<Val>, v: *mut wasm_val_vec_t) {
+pub unsafe fn adopt_val_vec(ret: *mut vec<Val>, v: *mut wasm_val_vec_t) {
     vec::<Val>::adopt(ret, (*v).size, reveal_val_vec((*v).data));
 }
 
 #[inline]
-pub unsafe fn hide_val_vec_vec_Val_ref_3494d(v: *const vec<Val>) -> *const wasm_val_vec_t { v as *const wasm_val_vec_t }
+pub unsafe fn hide_val_vec_vec_val(v: *const vec<Val>) -> *const wasm_val_vec_t { v as *const wasm_val_vec_t }
 
 #[inline]
-pub unsafe fn hide_val_vec_vec_Val_ref_89085(v: *mut vec<Val>) -> *mut wasm_val_vec_t { v as *mut wasm_val_vec_t }
+pub unsafe fn hide_val_vec_vec(v: *mut vec<Val>) -> *mut wasm_val_vec_t { v as *mut wasm_val_vec_t }
 
 #[inline]
 pub unsafe fn hide_val_vec(v: *mut Val) -> *mut wasm_val_t { v as *mut wasm_val_t }
@@ -5983,9 +5815,9 @@ pub unsafe fn reveal_val_vec(v: *mut wasm_val_t) -> *mut Val { v as *mut Val }
 
 pub unsafe fn wasm_val_vec_delete(v: *mut wasm_val_vec_t) {
     {
-        rt::temp!(t_1, vec<Val>);
-        adopt_val_vec_wasm_val_vec_t_ptr_1b769(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, vec<Val>);
+        adopt_val_vec(t.p(), v);
+        t.live();
     }
 }
 
@@ -5993,9 +5825,9 @@ pub unsafe fn wasm_val_vec_new_empty(out: *mut wasm_val_vec_t) { wasm_val_vec_ne
 
 pub unsafe fn wasm_val_vec_new_uninitialized(out: *mut wasm_val_vec_t, size: usize) {
     {
-        rt::temp!(t_1, vec<Val>);
-        vec::<Val>::wasm_make_uninitialized_usize_b94ff(t_1.p(), size);
-        *out = release_val_vec(t_1.live());
+        rt::temp!(t, vec<Val>);
+        vec::<Val>::make_uninitialized(t.p(), size);
+        *out = release_val_vec(t.live());
     }
 }
 
@@ -6003,15 +5835,15 @@ const _: () = assert!(size_of::<wasm_val_t>() == size_of::<Val>(), "C/C++ incomp
 
 pub unsafe fn wasm_val_vec_new(out: *mut wasm_val_vec_t, size: usize, data: *const wasm_val_t) {
     let mut v2 = rt::room!(vec<Val>);
-    vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut v2, size);
+    vec::<Val>::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
     while i < vec::<Val>::size(&raw const v2) {
         {
-            rt::temp!(t_1, Val);
-            adopt_val(t_1.p(), *data.add(i));
-            let a_2 = t_1.live();
-            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut v2, i), a_2);
+            rt::temp!(t, Val);
+            adopt_val(t.p(), *data.add(i));
+            let a = t.live();
+            Val::assign_move(vec::<Val>::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -6020,7 +5852,7 @@ pub unsafe fn wasm_val_vec_new(out: *mut wasm_val_vec_t, size: usize, data: *con
 
 pub unsafe fn wasm_val_vec_copy(out: *mut wasm_val_vec_t, v: *const wasm_val_vec_t) {
     let mut v2 = rt::room!(vec<Val>);
-    vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut v2, (*v).size);
+    vec::<Val>::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
     while i < vec::<Val>::size(&raw const v2) {
@@ -6028,10 +5860,10 @@ pub unsafe fn wasm_val_vec_copy(out: *mut wasm_val_vec_t, v: *const wasm_val_vec
             let val = rt::room!(wasm_val_t);
             wasm_val_copy((*v).data.add(i), &raw const val);
             {
-                rt::temp!(t_1, Val);
-                adopt_val(t_1.p(), val);
-                let a_2 = t_1.live();
-                Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut v2, i), a_2);
+                rt::temp!(t, Val);
+                adopt_val(t.p(), val);
+                let a = t.live();
+                Val::assign_move(vec::<Val>::index(&raw mut v2, i), a);
             }
         }
         i += 1;
@@ -6041,7 +5873,7 @@ pub unsafe fn wasm_val_vec_copy(out: *mut wasm_val_vec_t, v: *const wasm_val_vec
 
 pub unsafe fn wasm_val_delete(v: *mut wasm_val_t) {
     if is_ref(reveal_valkind((*v).kind)) {
-        &mut rt::scoped(adopt_ref(*(*v).of.ref_())).0 as *mut __Cr_unique_ptr_3dab3<Ref, destroyer>;
+        &mut rt::scoped(adopt_ref(*(*v).of.ref_())).0 as *mut unique_ptr<Ref, destroyer>;
     }
 }
 
@@ -6049,10 +5881,10 @@ pub unsafe fn wasm_val_copy(out: *mut wasm_val_t, v: *const wasm_val_t) {
     *out = *v;
     if is_ref(reveal_valkind((*v).kind)) {
         {
-            rt::temp!(t_1, __Cr_unique_ptr_3dab3<Ref, destroyer>);
+            rt::temp!(t, unique_ptr<Ref, destroyer>);
             *(*out).of.ref_() = if !(*(*v).of.ref_()).is_null() {
-                *t_1.p() = Ref::copy(*(*v).of.ref_() as *const Ref);
-                release_ref(t_1.live())
+                *t.p() = Ref::copy(*(*v).of.ref_() as *const Ref);
+                release_ref(t.live())
             } else {
                 std::ptr::null_mut::<wasm_ref_t>()
             };
@@ -6066,15 +5898,13 @@ pub unsafe fn wasm_val_copy(out: *mut wasm_val_t, v: *const wasm_val_t) {
 // Frames
 
 #[inline]
-pub unsafe fn adopt_frame(x: *mut wasm_frame_t) -> __Cr_unique_ptr_3dab3<Frame, destroyer> {
+pub unsafe fn adopt_frame(x: *mut wasm_frame_t) -> unique_ptr<Frame, destroyer> {
     //
     // Runtime Objects
 
     // Frames
 
-    __Cr_unique_ptr_3dab3::<Frame, destroyer>::__Cr_new_T_192_d4ff1::<wasm_frame_t>(
-        &mut rt::scoped(make_own::<wasm_frame_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_frame_t>(&mut rt::scoped(make_own::<wasm_frame_t>(x)).0)
 }
 
 #[inline]
@@ -6088,13 +5918,13 @@ pub unsafe fn hide_frame(x: *mut Frame) -> *mut wasm_frame_t {
 }
 
 #[inline]
-pub unsafe fn release_frame(x: *mut __Cr_unique_ptr_3dab3<Frame, destroyer>) -> *mut wasm_frame_t {
+pub unsafe fn release_frame(x: *mut unique_ptr<Frame, destroyer>) -> *mut wasm_frame_t {
     //
     // Runtime Objects
 
     // Frames
 
-    hide_frame(__Cr_unique_ptr_3dab3::<Frame, destroyer>::release(x))
+    hide_frame(unique_ptr::<Frame, destroyer>::release(x))
 }
 
 #[inline]
@@ -6125,43 +5955,37 @@ pub struct wasm_frame_t {
 }
 
 #[inline]
-pub unsafe fn adopt_frame_vec(ret: *mut vec_unique_ptr_Frame_destroyer, v: *mut wasm_frame_vec_t) {
-    vec_unique_ptr_Frame_destroyer::adopt(ret, (*v).size, reveal_frame_vec((*v).data));
+pub unsafe fn adopt_frame_vec(ret: *mut VecFrame, v: *mut wasm_frame_vec_t) {
+    VecFrame::adopt(ret, (*v).size, reveal_frame_vec((*v).data));
 }
 
 #[inline]
-pub unsafe fn hide_frame_vec(v: *mut __Cr_unique_ptr_3dab3<Frame, destroyer>) -> *mut *mut wasm_frame_t {
+pub unsafe fn hide_frame_vec(v: *mut unique_ptr<Frame, destroyer>) -> *mut *mut wasm_frame_t {
     v as *mut *mut wasm_frame_t
 }
 
 #[inline]
-pub unsafe fn release_frame_vec(v: *mut vec_unique_ptr_Frame_destroyer) -> wasm_frame_vec_t {
-    let v2 = wasm_frame_vec_t {
-        size: vec_unique_ptr_Frame_destroyer::size(v),
-        data: hide_frame_vec(vec_unique_ptr_Frame_destroyer::release(v)),
-    };
+pub unsafe fn release_frame_vec(v: *mut VecFrame) -> wasm_frame_vec_t {
+    let v2 = wasm_frame_vec_t { size: VecFrame::size(v), data: hide_frame_vec(VecFrame::release(v)) };
     v2
 }
 
 #[inline]
-pub unsafe fn reveal_frame_vec(v: *mut *mut wasm_frame_t) -> *mut __Cr_unique_ptr_3dab3<Frame, destroyer> {
-    v as *mut __Cr_unique_ptr_3dab3<Frame, destroyer>
+pub unsafe fn reveal_frame_vec(v: *mut *mut wasm_frame_t) -> *mut unique_ptr<Frame, destroyer> {
+    v as *mut unique_ptr<Frame, destroyer>
 }
 
 pub unsafe fn wasm_frame_vec_copy(out: *mut wasm_frame_vec_t, v: *const wasm_frame_vec_t) {
-    let mut v2 = rt::room!(vec_unique_ptr_Frame_destroyer);
-    vec_unique_ptr_Frame_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, (*v).size);
+    let mut v2 = rt::room!(VecFrame);
+    VecFrame::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_Frame_destroyer::size(&raw const v2) {
+    while i < VecFrame::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<Frame, destroyer>);
-            *t_2.p() = adopt_frame(wasm_frame_copy(*(*v).data.add(i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<Frame, destroyer>::op_assign_unique_ptr_Frame_destroyer_ref(
-                vec_unique_ptr_Frame_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<Frame, destroyer>);
+            *t.p() = adopt_frame(wasm_frame_copy(*(*v).data.add(i)));
+            let a = t.live();
+            unique_ptr::<Frame, destroyer>::assign_move::<(), ()>(VecFrame::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -6170,26 +5994,23 @@ pub unsafe fn wasm_frame_vec_copy(out: *mut wasm_frame_vec_t, v: *const wasm_fra
 
 pub unsafe fn wasm_frame_vec_delete(v: *mut wasm_frame_vec_t) {
     {
-        rt::temp!(t_1, vec_unique_ptr_Frame_destroyer);
-        adopt_frame_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, VecFrame);
+        adopt_frame_vec(t.p(), v);
+        t.live();
     }
 }
 
 pub unsafe fn wasm_frame_vec_new(out: *mut wasm_frame_vec_t, size: usize, data: *const *mut wasm_frame_t) {
-    let mut v2 = rt::room!(vec_unique_ptr_Frame_destroyer);
-    vec_unique_ptr_Frame_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, size);
+    let mut v2 = rt::room!(VecFrame);
+    VecFrame::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_Frame_destroyer::size(&raw const v2) {
+    while i < VecFrame::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<Frame, destroyer>);
-            *t_2.p() = adopt_frame(*data.add(i));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<Frame, destroyer>::op_assign_unique_ptr_Frame_destroyer_ref(
-                vec_unique_ptr_Frame_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<Frame, destroyer>);
+            *t.p() = adopt_frame(*data.add(i));
+            let a = t.live();
+            unique_ptr::<Frame, destroyer>::assign_move::<(), ()>(VecFrame::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -6200,14 +6021,13 @@ pub unsafe fn wasm_frame_vec_new_empty(out: *mut wasm_frame_vec_t) { wasm_frame_
 
 pub unsafe fn wasm_frame_vec_new_uninitialized(out: *mut wasm_frame_vec_t, size: usize) {
     {
-        rt::temp!(t_1, vec_unique_ptr_Frame_destroyer);
-        vec_unique_ptr_Frame_destroyer::wasm_make_uninitialized_usize_07c61(t_1.p(), size);
-        *out = release_frame_vec(t_1.live());
+        rt::temp!(t, VecFrame);
+        VecFrame::make_uninitialized(t.p(), size);
+        *out = release_frame_vec(t.live());
     }
 }
 
-const _: () =
-    assert!(size_of::<wasm_frame_vec_t>() == size_of::<vec_unique_ptr_Frame_destroyer>(), "C/C++ incompatibility");
+const _: () = assert!(size_of::<wasm_frame_vec_t>() == size_of::<VecFrame>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_frame_copy(frame: *const wasm_frame_t) -> *mut wasm_frame_t {
     release_frame(&mut rt::scoped(Frame::copy(frame as *const Frame)).0)
@@ -6226,44 +6046,42 @@ pub unsafe fn wasm_frame_module_offset(frame: *const wasm_frame_t) -> usize {
 // Traps
 
 #[inline]
-pub unsafe fn adopt_trap(x: *mut wasm_trap_t) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
+pub unsafe fn adopt_trap(x: *mut wasm_trap_t) -> unique_ptr<Trap, destroyer> {
     // Traps
 
-    __Cr_unique_ptr_3dab3::<Trap, destroyer>::__Cr_new_T_192_d4ff1::<wasm_trap_t>(
-        &mut rt::scoped(make_own::<wasm_trap_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_trap_t>(&mut rt::scoped(make_own::<wasm_trap_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn hide_trap_Trap_ptr_78294(x: *const Trap) -> *const wasm_trap_t {
+pub unsafe fn hide_trap_2(x: *const Trap) -> *const wasm_trap_t {
     // Traps
 
     x as *const wasm_trap_t
 }
 
 #[inline]
-pub unsafe fn hide_trap_Trap_ptr_c7da4(x: *mut Trap) -> *mut wasm_trap_t {
+pub unsafe fn hide_trap(x: *mut Trap) -> *mut wasm_trap_t {
     // Traps
 
     x as *mut wasm_trap_t
 }
 
 #[inline]
-pub unsafe fn release_trap(x: *mut __Cr_unique_ptr_3dab3<Trap, destroyer>) -> *mut wasm_trap_t {
+pub unsafe fn release_trap(x: *mut unique_ptr<Trap, destroyer>) -> *mut wasm_trap_t {
     // Traps
 
-    hide_trap_Trap_ptr_c7da4(__Cr_unique_ptr_3dab3::<Trap, destroyer>::release(x))
+    hide_trap(unique_ptr::<Trap, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn reveal_trap_wasm_trap_t_ptr_3dda1(x: *const wasm_trap_t) -> *const Trap {
+pub unsafe fn reveal_trap_2(x: *const wasm_trap_t) -> *const Trap {
     // Traps
 
     x as *const Trap
 }
 
 #[inline]
-pub unsafe fn reveal_trap_wasm_trap_t_ptr_32eac(x: *mut wasm_trap_t) -> *mut Trap {
+pub unsafe fn reveal_trap(x: *mut wasm_trap_t) -> *mut Trap {
     // Traps
 
     x as *mut Trap
@@ -6272,25 +6090,25 @@ pub unsafe fn reveal_trap_wasm_trap_t_ptr_32eac(x: *mut wasm_trap_t) -> *mut Tra
 pub unsafe fn wasm_ref_as_trap(r: *mut wasm_ref_t) -> *mut wasm_trap_t {
     // Traps
 
-    hide_trap_Trap_ptr_c7da4(reveal_ref_wasm_ref_t_ptr_c213f(r) as *mut Trap)
+    hide_trap(reveal_ref(r) as *mut Trap)
 }
 
 pub unsafe fn wasm_ref_as_trap_const(r: *const wasm_ref_t) -> *const wasm_trap_t {
     // Traps
 
-    hide_trap_Trap_ptr_78294(reveal_ref_wasm_ref_t_ptr_9da14(r) as *const Trap)
+    hide_trap_2(reveal_ref_2(r) as *const Trap)
 }
 
 pub unsafe fn wasm_trap_as_ref(r: *mut wasm_trap_t) -> *mut wasm_ref_t {
     // Traps
 
-    hide_ref_Ref_ptr_5b53c(reveal_trap_wasm_trap_t_ptr_32eac(r) as *mut Ref)
+    hide_ref(reveal_trap(r) as *mut Ref)
 }
 
 pub unsafe fn wasm_trap_as_ref_const(r: *const wasm_trap_t) -> *const wasm_ref_t {
     // Traps
 
-    hide_ref_Ref_ptr_8274a(reveal_trap_wasm_trap_t_ptr_3dda1(r) as *const Ref)
+    hide_ref_2(reveal_trap_2(r) as *const Ref)
 }
 
 pub unsafe fn wasm_trap_copy(t: *const wasm_trap_t) -> *mut wasm_trap_t {
@@ -6342,7 +6160,7 @@ pub struct wasm_trap_t {
 }
 
 pub unsafe fn wasm_trap_new(store: *mut wasm_store_t, message: *const wasm_byte_vec_t) -> *mut wasm_trap_t {
-    let mut message_ = rt::room!(borrowed_vec_i8);
+    let mut message_ = rt::room!(borrowed_vec);
     borrow_byte_vec(&raw mut message_, message);
     let _message_ = rt::guard(&raw mut message_);
     release_trap(&mut rt::scoped(Trap::make(store as *mut Store, &raw const message_.it)).0)
@@ -6350,56 +6168,56 @@ pub unsafe fn wasm_trap_new(store: *mut wasm_store_t, message: *const wasm_byte_
 
 pub unsafe fn wasm_trap_message(trap: *const wasm_trap_t, out: *mut wasm_byte_vec_t) {
     {
-        rt::temp!(t_1, vec<i8>);
-        Trap::message(t_1.p(), reveal_trap_wasm_trap_t_ptr_3dda1(trap));
-        *out = release_byte_vec(t_1.live());
+        rt::temp!(t, vec<i8>);
+        Trap::message(t.p(), reveal_trap_2(trap));
+        *out = release_byte_vec(t.live());
     }
 }
 
 pub unsafe fn wasm_trap_origin(trap: *const wasm_trap_t) -> *mut wasm_frame_t {
-    release_frame(&mut rt::scoped(Trap::origin(reveal_trap_wasm_trap_t_ptr_3dda1(trap))).0)
+    release_frame(&mut rt::scoped(Trap::origin(reveal_trap_2(trap))).0)
 }
 
 pub unsafe fn wasm_trap_trace(trap: *const wasm_trap_t, out: *mut wasm_frame_vec_t) {
     {
-        rt::temp!(t_1, vec_unique_ptr_Frame_destroyer);
-        Trap::trace(t_1.p(), reveal_trap_wasm_trap_t_ptr_3dda1(trap));
-        *out = release_frame_vec(t_1.live());
+        rt::temp!(t, VecFrame);
+        Trap::trace(t.p(), reveal_trap_2(trap));
+        *out = release_frame_vec(t.live());
     }
 }
 
 // Foreign Objects
 
 #[inline]
-pub unsafe fn hide_foreign_Foreign_ptr_e36dd(x: *const Foreign) -> *const wasm_foreign_t {
+pub unsafe fn hide_foreign_2(x: *const Foreign) -> *const wasm_foreign_t {
     // Foreign Objects
 
     x as *const wasm_foreign_t
 }
 
 #[inline]
-pub unsafe fn hide_foreign_Foreign_ptr_d2555(x: *mut Foreign) -> *mut wasm_foreign_t {
+pub unsafe fn hide_foreign(x: *mut Foreign) -> *mut wasm_foreign_t {
     // Foreign Objects
 
     x as *mut wasm_foreign_t
 }
 
 #[inline]
-pub unsafe fn release_foreign(x: *mut __Cr_unique_ptr_3dab3<Foreign, destroyer>) -> *mut wasm_foreign_t {
+pub unsafe fn release_foreign(x: *mut unique_ptr<Foreign, destroyer>) -> *mut wasm_foreign_t {
     // Foreign Objects
 
-    hide_foreign_Foreign_ptr_d2555(__Cr_unique_ptr_3dab3::<Foreign, destroyer>::release(x))
+    hide_foreign(unique_ptr::<Foreign, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn reveal_foreign_wasm_foreign_t_ptr_65277(x: *const wasm_foreign_t) -> *const Foreign {
+pub unsafe fn reveal_foreign_2(x: *const wasm_foreign_t) -> *const Foreign {
     // Foreign Objects
 
     x as *const Foreign
 }
 
 #[inline]
-pub unsafe fn reveal_foreign_wasm_foreign_t_ptr_34123(x: *mut wasm_foreign_t) -> *mut Foreign {
+pub unsafe fn reveal_foreign(x: *mut wasm_foreign_t) -> *mut Foreign {
     // Foreign Objects
 
     x as *mut Foreign
@@ -6408,13 +6226,13 @@ pub unsafe fn reveal_foreign_wasm_foreign_t_ptr_34123(x: *mut wasm_foreign_t) ->
 pub unsafe fn wasm_foreign_as_ref(r: *mut wasm_foreign_t) -> *mut wasm_ref_t {
     // Foreign Objects
 
-    hide_ref_Ref_ptr_5b53c(reveal_foreign_wasm_foreign_t_ptr_34123(r) as *mut Ref)
+    hide_ref(reveal_foreign(r) as *mut Ref)
 }
 
 pub unsafe fn wasm_foreign_as_ref_const(r: *const wasm_foreign_t) -> *const wasm_ref_t {
     // Foreign Objects
 
-    hide_ref_Ref_ptr_8274a(reveal_foreign_wasm_foreign_t_ptr_65277(r) as *const Ref)
+    hide_ref_2(reveal_foreign_2(r) as *const Ref)
 }
 
 pub unsafe fn wasm_foreign_copy(t: *const wasm_foreign_t) -> *mut wasm_foreign_t {
@@ -6468,13 +6286,13 @@ pub struct wasm_foreign_t {
 pub unsafe fn wasm_ref_as_foreign(r: *mut wasm_ref_t) -> *mut wasm_foreign_t {
     // Foreign Objects
 
-    hide_foreign_Foreign_ptr_d2555(reveal_ref_wasm_ref_t_ptr_c213f(r) as *mut Foreign)
+    hide_foreign(reveal_ref(r) as *mut Foreign)
 }
 
 pub unsafe fn wasm_ref_as_foreign_const(r: *const wasm_ref_t) -> *const wasm_foreign_t {
     // Foreign Objects
 
-    hide_foreign_Foreign_ptr_e36dd(reveal_ref_wasm_ref_t_ptr_9da14(r) as *const Foreign)
+    hide_foreign_2(reveal_ref_2(r) as *const Foreign)
 }
 
 pub unsafe fn wasm_foreign_new(store: *mut wasm_store_t) -> *mut wasm_foreign_t {
@@ -6484,51 +6302,49 @@ pub unsafe fn wasm_foreign_new(store: *mut wasm_store_t) -> *mut wasm_foreign_t 
 // Modules
 
 #[inline]
-pub unsafe fn hide_module_Module_ptr_e3485(x: *const Module) -> *const wasm_module_t {
+pub unsafe fn hide_module_2(x: *const Module) -> *const wasm_module_t {
     // Modules
 
     x as *const wasm_module_t
 }
 
 #[inline]
-pub unsafe fn hide_module_Module_ptr_19746(x: *mut Module) -> *mut wasm_module_t {
+pub unsafe fn hide_module(x: *mut Module) -> *mut wasm_module_t {
     // Modules
 
     x as *mut wasm_module_t
 }
 
 #[inline]
-pub unsafe fn hide_shared_module(x: *mut Shared_Module) -> *mut wasm_shared_module_t {
+pub unsafe fn hide_shared_module(x: *mut Shared) -> *mut wasm_shared_module_t {
     // Modules
 
     x as *mut wasm_shared_module_t
 }
 
 #[inline]
-pub unsafe fn release_module(x: *mut __Cr_unique_ptr_3dab3<Module, destroyer>) -> *mut wasm_module_t {
+pub unsafe fn release_module(x: *mut unique_ptr<Module, destroyer>) -> *mut wasm_module_t {
     // Modules
 
-    hide_module_Module_ptr_19746(__Cr_unique_ptr_3dab3::<Module, destroyer>::release(x))
+    hide_module(unique_ptr::<Module, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn release_shared_module(
-    x: *mut __Cr_unique_ptr_3dab3<Shared_Module, destroyer>,
-) -> *mut wasm_shared_module_t {
+pub unsafe fn release_shared_module(x: *mut unique_ptr<Shared, destroyer>) -> *mut wasm_shared_module_t {
     // Modules
 
-    hide_shared_module(__Cr_unique_ptr_3dab3::<Shared_Module, destroyer>::release(x))
+    hide_shared_module(unique_ptr::<Shared, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn reveal_module_wasm_module_t_ptr_503d0(x: *const wasm_module_t) -> *const Module {
+pub unsafe fn reveal_module_2(x: *const wasm_module_t) -> *const Module {
     // Modules
 
     x as *const Module
 }
 
 #[inline]
-pub unsafe fn reveal_module_wasm_module_t_ptr_cb2d0(x: *mut wasm_module_t) -> *mut Module {
+pub unsafe fn reveal_module(x: *mut wasm_module_t) -> *mut Module {
     // Modules
 
     x as *mut Module
@@ -6537,13 +6353,13 @@ pub unsafe fn reveal_module_wasm_module_t_ptr_cb2d0(x: *mut wasm_module_t) -> *m
 pub unsafe fn wasm_module_as_ref(r: *mut wasm_module_t) -> *mut wasm_ref_t {
     // Modules
 
-    hide_ref_Ref_ptr_5b53c(reveal_module_wasm_module_t_ptr_cb2d0(r) as *mut Ref)
+    hide_ref(reveal_module(r) as *mut Ref)
 }
 
 pub unsafe fn wasm_module_as_ref_const(r: *const wasm_module_t) -> *const wasm_ref_t {
     // Modules
 
-    hide_ref_Ref_ptr_8274a(reveal_module_wasm_module_t_ptr_503d0(r) as *const Ref)
+    hide_ref_2(reveal_module_2(r) as *const Ref)
 }
 
 pub unsafe fn wasm_module_copy(t: *const wasm_module_t) -> *mut wasm_module_t {
@@ -6597,13 +6413,13 @@ pub struct wasm_module_t {
 pub unsafe fn wasm_ref_as_module(r: *mut wasm_ref_t) -> *mut wasm_module_t {
     // Modules
 
-    hide_module_Module_ptr_19746(reveal_ref_wasm_ref_t_ptr_c213f(r) as *mut Module)
+    hide_module(reveal_ref(r) as *mut Module)
 }
 
 pub unsafe fn wasm_ref_as_module_const(r: *const wasm_ref_t) -> *const wasm_module_t {
     // Modules
 
-    hide_module_Module_ptr_e3485(reveal_ref_wasm_ref_t_ptr_9da14(r) as *const Module)
+    hide_module_2(reveal_ref_2(r) as *const Module)
 }
 
 pub unsafe fn wasm_shared_module_delete(x: *mut wasm_shared_module_t) {
@@ -6621,14 +6437,14 @@ pub struct wasm_shared_module_t {
 }
 
 pub unsafe fn wasm_module_validate(store: *mut wasm_store_t, binary: *const wasm_byte_vec_t) -> bool {
-    let mut binary_ = rt::room!(borrowed_vec_i8);
+    let mut binary_ = rt::room!(borrowed_vec);
     borrow_byte_vec(&raw mut binary_, binary);
     let _binary_ = rt::guard(&raw mut binary_);
     Module::validate(store as *mut Store, &raw const binary_.it)
 }
 
 pub unsafe fn wasm_module_new(store: *mut wasm_store_t, binary: *const wasm_byte_vec_t) -> *mut wasm_module_t {
-    let mut binary_ = rt::room!(borrowed_vec_i8);
+    let mut binary_ = rt::room!(borrowed_vec);
     borrow_byte_vec(&raw mut binary_, binary);
     let _binary_ = rt::guard(&raw mut binary_);
     release_module(&mut rt::scoped(Module::make(store as *mut Store, &raw const binary_.it)).0)
@@ -6636,30 +6452,30 @@ pub unsafe fn wasm_module_new(store: *mut wasm_store_t, binary: *const wasm_byte
 
 pub unsafe fn wasm_module_imports(module: *const wasm_module_t, out: *mut wasm_importtype_vec_t) {
     {
-        rt::temp!(t_1, vec_unique_ptr_ImportType_destroyer);
-        Module::imports(t_1.p(), reveal_module_wasm_module_t_ptr_503d0(module));
-        *out = release_importtype_vec(t_1.live());
+        rt::temp!(t, VecImportType);
+        Module::imports(t.p(), reveal_module_2(module));
+        *out = release_importtype_vec(t.live());
     }
 }
 
 pub unsafe fn wasm_module_exports(module: *const wasm_module_t, out: *mut wasm_exporttype_vec_t) {
     {
-        rt::temp!(t_1, vec_unique_ptr_ExportType_destroyer);
-        Module::exports(t_1.p(), reveal_module_wasm_module_t_ptr_503d0(module));
-        *out = release_exporttype_vec(t_1.live());
+        rt::temp!(t, VecExportType);
+        Module::exports(t.p(), reveal_module_2(module));
+        *out = release_exporttype_vec(t.live());
     }
 }
 
 pub unsafe fn wasm_module_serialize(module: *const wasm_module_t, out: *mut wasm_byte_vec_t) {
     {
-        rt::temp!(t_1, vec<i8>);
-        Module::serialize(t_1.p(), reveal_module_wasm_module_t_ptr_503d0(module));
-        *out = release_byte_vec(t_1.live());
+        rt::temp!(t, vec<i8>);
+        Module::serialize(t.p(), reveal_module_2(module));
+        *out = release_byte_vec(t.live());
     }
 }
 
 pub unsafe fn wasm_module_deserialize(store: *mut wasm_store_t, binary: *const wasm_byte_vec_t) -> *mut wasm_module_t {
-    let mut binary_ = rt::room!(borrowed_vec_i8);
+    let mut binary_ = rt::room!(borrowed_vec);
     borrow_byte_vec(&raw mut binary_, binary);
     let _binary_ = rt::guard(&raw mut binary_);
     release_module(&mut rt::scoped(Module::deserialize(store as *mut Store, &raw const binary_.it)).0)
@@ -6668,47 +6484,47 @@ pub unsafe fn wasm_module_deserialize(store: *mut wasm_store_t, binary: *const w
 // Modules
 
 pub unsafe fn wasm_module_share(module: *const wasm_module_t) -> *mut wasm_shared_module_t {
-    release_shared_module(&mut rt::scoped(Module::share(reveal_module_wasm_module_t_ptr_503d0(module))).0)
+    release_shared_module(&mut rt::scoped(Module::share(reveal_module_2(module))).0)
 }
 
 // Modules
 
 pub unsafe fn wasm_module_obtain(store: *mut wasm_store_t, shared: *const wasm_shared_module_t) -> *mut wasm_module_t {
-    release_module(&mut rt::scoped(Module::obtain(store as *mut Store, shared as *const Shared_Module)).0)
+    release_module(&mut rt::scoped(Module::obtain(store as *mut Store, shared as *const Shared)).0)
 }
 
 // Function Instances
 
 #[inline]
-pub unsafe fn hide_func_Func_ptr_cc795(x: *const Func) -> *const wasm_func_t {
+pub unsafe fn hide_func_2(x: *const Func) -> *const wasm_func_t {
     // Function Instances
 
     x as *const wasm_func_t
 }
 
 #[inline]
-pub unsafe fn hide_func_Func_ptr_1146d(x: *mut Func) -> *mut wasm_func_t {
+pub unsafe fn hide_func(x: *mut Func) -> *mut wasm_func_t {
     // Function Instances
 
     x as *mut wasm_func_t
 }
 
 #[inline]
-pub unsafe fn release_func(x: *mut __Cr_unique_ptr_3dab3<Func, destroyer>) -> *mut wasm_func_t {
+pub unsafe fn release_func(x: *mut unique_ptr<Func, destroyer>) -> *mut wasm_func_t {
     // Function Instances
 
-    hide_func_Func_ptr_1146d(__Cr_unique_ptr_3dab3::<Func, destroyer>::release(x))
+    hide_func(unique_ptr::<Func, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn reveal_func_wasm_func_t_ptr_d287f(x: *const wasm_func_t) -> *const Func {
+pub unsafe fn reveal_func_2(x: *const wasm_func_t) -> *const Func {
     // Function Instances
 
     x as *const Func
 }
 
 #[inline]
-pub unsafe fn reveal_func_wasm_func_t_ptr_efc90(x: *mut wasm_func_t) -> *mut Func {
+pub unsafe fn reveal_func(x: *mut wasm_func_t) -> *mut Func {
     // Function Instances
 
     x as *mut Func
@@ -6717,13 +6533,13 @@ pub unsafe fn reveal_func_wasm_func_t_ptr_efc90(x: *mut wasm_func_t) -> *mut Fun
 pub unsafe fn wasm_func_as_ref(r: *mut wasm_func_t) -> *mut wasm_ref_t {
     // Function Instances
 
-    hide_ref_Ref_ptr_5b53c(reveal_func_wasm_func_t_ptr_efc90(r) as *mut Ref)
+    hide_ref(reveal_func(r) as *mut Ref)
 }
 
 pub unsafe fn wasm_func_as_ref_const(r: *const wasm_func_t) -> *const wasm_ref_t {
     // Function Instances
 
-    hide_ref_Ref_ptr_8274a(reveal_func_wasm_func_t_ptr_d287f(r) as *const Ref)
+    hide_ref_2(reveal_func_2(r) as *const Ref)
 }
 
 pub unsafe fn wasm_func_copy(t: *const wasm_func_t) -> *mut wasm_func_t {
@@ -6777,23 +6593,23 @@ pub struct wasm_func_t {
 pub unsafe fn wasm_ref_as_func(r: *mut wasm_ref_t) -> *mut wasm_func_t {
     // Function Instances
 
-    hide_func_Func_ptr_1146d(reveal_ref_wasm_ref_t_ptr_c213f(r) as *mut Func)
+    hide_func(reveal_ref(r) as *mut Func)
 }
 
 pub unsafe fn wasm_ref_as_func_const(r: *const wasm_ref_t) -> *const wasm_func_t {
     // Function Instances
 
-    hide_func_Func_ptr_cc795(reveal_ref_wasm_ref_t_ptr_9da14(r) as *const Func)
+    hide_func_2(reveal_ref_2(r) as *const Func)
 }
 
 pub unsafe fn wasm_callback(
     env: *mut rt::c_void,
     args: *const vec<Val>,
     results: *mut vec<Val>,
-) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
+) -> unique_ptr<Trap, destroyer> {
     let f: Option<unsafe fn(*const wasm_val_vec_t, *mut wasm_val_vec_t) -> *mut wasm_trap_t> =
         rt::fn_from_address(env as usize);
-    adopt_trap(rt::known(f)(hide_val_vec_vec_Val_ref_3494d(args), hide_val_vec_vec_Val_ref_89085(results)))
+    adopt_trap(rt::known(f)(hide_val_vec_vec_val(args), hide_val_vec_vec(results)))
 }
 
 #[repr(C)]
@@ -6808,13 +6624,9 @@ pub unsafe fn wasm_callback_with_env(
     env: *mut rt::c_void,
     args: *const vec<Val>,
     results: *mut vec<Val>,
-) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
+) -> unique_ptr<Trap, destroyer> {
     let t = env as *mut wasm_callback_env_t;
-    adopt_trap(rt::known((*t).callback)(
-        (*t).env,
-        hide_val_vec_vec_Val_ref_3494d(args),
-        hide_val_vec_vec_Val_ref_89085(results),
-    ))
+    adopt_trap(rt::known((*t).callback)((*t).env, hide_val_vec_vec_val(args), hide_val_vec_vec(results)))
 }
 
 pub unsafe fn wasm_callback_env_finalizer(env: *mut rt::c_void) {
@@ -6833,7 +6645,7 @@ pub unsafe fn wasm_func_new(
     callback: Option<unsafe fn(*const wasm_val_vec_t, *mut wasm_val_vec_t) -> *mut wasm_trap_t>,
 ) -> *mut wasm_func_t {
     release_func(
-        &mut rt::scoped(Func::make_void_ptr(
+        &mut rt::scoped(Func::make_with_env(
             store as *mut Store,
             type_ as *const FuncType,
             Some(wasm_callback),
@@ -6856,7 +6668,7 @@ pub unsafe fn wasm_func_new_with_env(
         wasm_callback_env_t { callback, env, finalizer },
     );
     release_func(
-        &mut rt::scoped(Func::make_void_ptr(
+        &mut rt::scoped(Func::make_with_env(
             store as *mut Store,
             type_ as *const FuncType,
             Some(wasm_callback_with_env),
@@ -6881,13 +6693,13 @@ pub unsafe fn wasm_func_call(
     results: *mut wasm_val_vec_t,
 ) -> *mut wasm_trap_t {
     let mut v8_results = rt::room!(vec<Val>);
-    adopt_val_vec_wasm_val_vec_t_ptr_1b769(&raw mut v8_results, results);
+    adopt_val_vec(&raw mut v8_results, results);
     let _v8_results = rt::guard(&raw mut v8_results);
     let ret_: *mut wasm_trap_t = {
-        rt::temp!(t_1, vec<Val>);
-        rt::temp!(t_2, __Cr_unique_ptr_3dab3<Trap, destroyer>);
-        adopt_val_vec_wasm_val_vec_t_ptr_96b83(t_1.p(), args);
-        *t_2.p() = Func::call(func as *const Func, t_1.live(), &raw mut v8_results);
+        rt::temp!(t, vec<Val>);
+        rt::temp!(t_2, unique_ptr<Trap, destroyer>);
+        adopt_val_vec_2(t.p(), args);
+        *t_2.p() = Func::call(func as *const Func, t.live(), &raw mut v8_results);
         release_trap(t_2.live())
     };
     *results = release_val_vec(&raw mut v8_results);
@@ -6897,35 +6709,35 @@ pub unsafe fn wasm_func_call(
 // Global Instances
 
 #[inline]
-pub unsafe fn hide_global_Global_ptr_fb2c5(x: *const Global) -> *const wasm_global_t {
+pub unsafe fn hide_global_2(x: *const Global) -> *const wasm_global_t {
     // Global Instances
 
     x as *const wasm_global_t
 }
 
 #[inline]
-pub unsafe fn hide_global_Global_ptr_4f953(x: *mut Global) -> *mut wasm_global_t {
+pub unsafe fn hide_global(x: *mut Global) -> *mut wasm_global_t {
     // Global Instances
 
     x as *mut wasm_global_t
 }
 
 #[inline]
-pub unsafe fn release_global(x: *mut __Cr_unique_ptr_3dab3<Global, destroyer>) -> *mut wasm_global_t {
+pub unsafe fn release_global(x: *mut unique_ptr<Global, destroyer>) -> *mut wasm_global_t {
     // Global Instances
 
-    hide_global_Global_ptr_4f953(__Cr_unique_ptr_3dab3::<Global, destroyer>::release(x))
+    hide_global(unique_ptr::<Global, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn reveal_global_wasm_global_t_ptr_ca999(x: *const wasm_global_t) -> *const Global {
+pub unsafe fn reveal_global_2(x: *const wasm_global_t) -> *const Global {
     // Global Instances
 
     x as *const Global
 }
 
 #[inline]
-pub unsafe fn reveal_global_wasm_global_t_ptr_0dc85(x: *mut wasm_global_t) -> *mut Global {
+pub unsafe fn reveal_global(x: *mut wasm_global_t) -> *mut Global {
     // Global Instances
 
     x as *mut Global
@@ -6934,13 +6746,13 @@ pub unsafe fn reveal_global_wasm_global_t_ptr_0dc85(x: *mut wasm_global_t) -> *m
 pub unsafe fn wasm_global_as_ref(r: *mut wasm_global_t) -> *mut wasm_ref_t {
     // Global Instances
 
-    hide_ref_Ref_ptr_5b53c(reveal_global_wasm_global_t_ptr_0dc85(r) as *mut Ref)
+    hide_ref(reveal_global(r) as *mut Ref)
 }
 
 pub unsafe fn wasm_global_as_ref_const(r: *const wasm_global_t) -> *const wasm_ref_t {
     // Global Instances
 
-    hide_ref_Ref_ptr_8274a(reveal_global_wasm_global_t_ptr_ca999(r) as *const Ref)
+    hide_ref_2(reveal_global_2(r) as *const Ref)
 }
 
 pub unsafe fn wasm_global_copy(t: *const wasm_global_t) -> *mut wasm_global_t {
@@ -6994,13 +6806,13 @@ pub struct wasm_global_t {
 pub unsafe fn wasm_ref_as_global(r: *mut wasm_ref_t) -> *mut wasm_global_t {
     // Global Instances
 
-    hide_global_Global_ptr_4f953(reveal_ref_wasm_ref_t_ptr_c213f(r) as *mut Global)
+    hide_global(reveal_ref(r) as *mut Global)
 }
 
 pub unsafe fn wasm_ref_as_global_const(r: *const wasm_ref_t) -> *const wasm_global_t {
     // Global Instances
 
-    hide_global_Global_ptr_fb2c5(reveal_ref_wasm_ref_t_ptr_9da14(r) as *const Global)
+    hide_global_2(reveal_ref_2(r) as *const Global)
 }
 
 pub unsafe fn wasm_global_new(
@@ -7020,9 +6832,9 @@ pub unsafe fn wasm_global_type(global: *const wasm_global_t) -> *mut wasm_global
 
 pub unsafe fn wasm_global_get(global: *const wasm_global_t, out: *mut wasm_val_t) {
     {
-        rt::temp!(t_1, Val);
-        Global::get(t_1.p(), global as *const Global);
-        *out = release_val(t_1.live());
+        rt::temp!(t, Val);
+        Global::get(t.p(), global as *const Global);
+        *out = release_val(t.live());
     }
 }
 
@@ -7036,35 +6848,35 @@ pub unsafe fn wasm_global_set(global: *mut wasm_global_t, val: *const wasm_val_t
 // Table Instances
 
 #[inline]
-pub unsafe fn hide_table_Table_ptr_22003(x: *const Table) -> *const wasm_table_t {
+pub unsafe fn hide_table_2(x: *const Table) -> *const wasm_table_t {
     // Table Instances
 
     x as *const wasm_table_t
 }
 
 #[inline]
-pub unsafe fn hide_table_Table_ptr_7f1e4(x: *mut Table) -> *mut wasm_table_t {
+pub unsafe fn hide_table(x: *mut Table) -> *mut wasm_table_t {
     // Table Instances
 
     x as *mut wasm_table_t
 }
 
 #[inline]
-pub unsafe fn release_table(x: *mut __Cr_unique_ptr_3dab3<Table, destroyer>) -> *mut wasm_table_t {
+pub unsafe fn release_table(x: *mut unique_ptr<Table, destroyer>) -> *mut wasm_table_t {
     // Table Instances
 
-    hide_table_Table_ptr_7f1e4(__Cr_unique_ptr_3dab3::<Table, destroyer>::release(x))
+    hide_table(unique_ptr::<Table, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn reveal_table_wasm_table_t_ptr_20c4e(x: *const wasm_table_t) -> *const Table {
+pub unsafe fn reveal_table_2(x: *const wasm_table_t) -> *const Table {
     // Table Instances
 
     x as *const Table
 }
 
 #[inline]
-pub unsafe fn reveal_table_wasm_table_t_ptr_62ff2(x: *mut wasm_table_t) -> *mut Table {
+pub unsafe fn reveal_table(x: *mut wasm_table_t) -> *mut Table {
     // Table Instances
 
     x as *mut Table
@@ -7073,25 +6885,25 @@ pub unsafe fn reveal_table_wasm_table_t_ptr_62ff2(x: *mut wasm_table_t) -> *mut 
 pub unsafe fn wasm_ref_as_table(r: *mut wasm_ref_t) -> *mut wasm_table_t {
     // Table Instances
 
-    hide_table_Table_ptr_7f1e4(reveal_ref_wasm_ref_t_ptr_c213f(r) as *mut Table)
+    hide_table(reveal_ref(r) as *mut Table)
 }
 
 pub unsafe fn wasm_ref_as_table_const(r: *const wasm_ref_t) -> *const wasm_table_t {
     // Table Instances
 
-    hide_table_Table_ptr_22003(reveal_ref_wasm_ref_t_ptr_9da14(r) as *const Table)
+    hide_table_2(reveal_ref_2(r) as *const Table)
 }
 
 pub unsafe fn wasm_table_as_ref(r: *mut wasm_table_t) -> *mut wasm_ref_t {
     // Table Instances
 
-    hide_ref_Ref_ptr_5b53c(reveal_table_wasm_table_t_ptr_62ff2(r) as *mut Ref)
+    hide_ref(reveal_table(r) as *mut Ref)
 }
 
 pub unsafe fn wasm_table_as_ref_const(r: *const wasm_table_t) -> *const wasm_ref_t {
     // Table Instances
 
-    hide_ref_Ref_ptr_8274a(reveal_table_wasm_table_t_ptr_20c4e(r) as *const Ref)
+    hide_ref_2(reveal_table_2(r) as *const Ref)
 }
 
 pub unsafe fn wasm_table_copy(t: *const wasm_table_t) -> *mut wasm_table_t {
@@ -7171,35 +6983,35 @@ pub unsafe fn wasm_table_grow(table: *mut wasm_table_t, delta: u32, ref_: *mut w
 // Memory Instances
 
 #[inline]
-pub unsafe fn hide_memory_Memory_ptr_a6bba(x: *const Memory) -> *const wasm_memory_t {
+pub unsafe fn hide_memory_2(x: *const Memory) -> *const wasm_memory_t {
     // Memory Instances
 
     x as *const wasm_memory_t
 }
 
 #[inline]
-pub unsafe fn hide_memory_Memory_ptr_7885d(x: *mut Memory) -> *mut wasm_memory_t {
+pub unsafe fn hide_memory(x: *mut Memory) -> *mut wasm_memory_t {
     // Memory Instances
 
     x as *mut wasm_memory_t
 }
 
 #[inline]
-pub unsafe fn release_memory(x: *mut __Cr_unique_ptr_3dab3<Memory, destroyer>) -> *mut wasm_memory_t {
+pub unsafe fn release_memory(x: *mut unique_ptr<Memory, destroyer>) -> *mut wasm_memory_t {
     // Memory Instances
 
-    hide_memory_Memory_ptr_7885d(__Cr_unique_ptr_3dab3::<Memory, destroyer>::release(x))
+    hide_memory(unique_ptr::<Memory, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn reveal_memory_wasm_memory_t_ptr_01f64(x: *const wasm_memory_t) -> *const Memory {
+pub unsafe fn reveal_memory_2(x: *const wasm_memory_t) -> *const Memory {
     // Memory Instances
 
     x as *const Memory
 }
 
 #[inline]
-pub unsafe fn reveal_memory_wasm_memory_t_ptr_261d0(x: *mut wasm_memory_t) -> *mut Memory {
+pub unsafe fn reveal_memory(x: *mut wasm_memory_t) -> *mut Memory {
     // Memory Instances
 
     x as *mut Memory
@@ -7208,13 +7020,13 @@ pub unsafe fn reveal_memory_wasm_memory_t_ptr_261d0(x: *mut wasm_memory_t) -> *m
 pub unsafe fn wasm_memory_as_ref(r: *mut wasm_memory_t) -> *mut wasm_ref_t {
     // Memory Instances
 
-    hide_ref_Ref_ptr_5b53c(reveal_memory_wasm_memory_t_ptr_261d0(r) as *mut Ref)
+    hide_ref(reveal_memory(r) as *mut Ref)
 }
 
 pub unsafe fn wasm_memory_as_ref_const(r: *const wasm_memory_t) -> *const wasm_ref_t {
     // Memory Instances
 
-    hide_ref_Ref_ptr_8274a(reveal_memory_wasm_memory_t_ptr_01f64(r) as *const Ref)
+    hide_ref_2(reveal_memory_2(r) as *const Ref)
 }
 
 pub unsafe fn wasm_memory_copy(t: *const wasm_memory_t) -> *mut wasm_memory_t {
@@ -7268,13 +7080,13 @@ pub struct wasm_memory_t {
 pub unsafe fn wasm_ref_as_memory(r: *mut wasm_ref_t) -> *mut wasm_memory_t {
     // Memory Instances
 
-    hide_memory_Memory_ptr_7885d(reveal_ref_wasm_ref_t_ptr_c213f(r) as *mut Memory)
+    hide_memory(reveal_ref(r) as *mut Memory)
 }
 
 pub unsafe fn wasm_ref_as_memory_const(r: *const wasm_ref_t) -> *const wasm_memory_t {
     // Memory Instances
 
-    hide_memory_Memory_ptr_a6bba(reveal_ref_wasm_ref_t_ptr_9da14(r) as *const Memory)
+    hide_memory_2(reveal_ref_2(r) as *const Memory)
 }
 
 pub unsafe fn wasm_memory_new(store: *mut wasm_store_t, type_: *const wasm_memorytype_t) -> *mut wasm_memory_t {
@@ -7300,44 +7112,42 @@ pub unsafe fn wasm_memory_grow(memory: *mut wasm_memory_t, delta: u32) -> bool {
 // Externals
 
 #[inline]
-pub unsafe fn adopt_extern(x: *mut wasm_extern_t) -> __Cr_unique_ptr_3dab3<Extern, destroyer> {
+pub unsafe fn adopt_extern(x: *mut wasm_extern_t) -> unique_ptr<Extern, destroyer> {
     // Externals
 
-    __Cr_unique_ptr_3dab3::<Extern, destroyer>::__Cr_new_T_192_d4ff1::<wasm_extern_t>(
-        &mut rt::scoped(make_own::<wasm_extern_t>(x)).0,
-    )
+    unique_ptr::from_unique_ptr_destroyer::<wasm_extern_t>(&mut rt::scoped(make_own::<wasm_extern_t>(x)).0)
 }
 
 #[inline]
-pub unsafe fn hide_extern_Extern_ptr_3fe80(x: *const Extern) -> *const wasm_extern_t {
+pub unsafe fn hide_extern_2(x: *const Extern) -> *const wasm_extern_t {
     // Externals
 
     x as *const wasm_extern_t
 }
 
 #[inline]
-pub unsafe fn hide_extern_Extern_ptr_27ebb(x: *mut Extern) -> *mut wasm_extern_t {
+pub unsafe fn hide_extern(x: *mut Extern) -> *mut wasm_extern_t {
     // Externals
 
     x as *mut wasm_extern_t
 }
 
 #[inline]
-pub unsafe fn release_extern(x: *mut __Cr_unique_ptr_3dab3<Extern, destroyer>) -> *mut wasm_extern_t {
+pub unsafe fn release_extern(x: *mut unique_ptr<Extern, destroyer>) -> *mut wasm_extern_t {
     // Externals
 
-    hide_extern_Extern_ptr_27ebb(__Cr_unique_ptr_3dab3::<Extern, destroyer>::release(x))
+    hide_extern(unique_ptr::<Extern, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn reveal_extern_wasm_extern_t_ptr_26f70(x: *const wasm_extern_t) -> *const Extern {
+pub unsafe fn reveal_extern_2(x: *const wasm_extern_t) -> *const Extern {
     // Externals
 
     x as *const Extern
 }
 
 #[inline]
-pub unsafe fn reveal_extern_wasm_extern_t_ptr_c06d4(x: *mut wasm_extern_t) -> *mut Extern {
+pub unsafe fn reveal_extern(x: *mut wasm_extern_t) -> *mut Extern {
     // Externals
 
     x as *mut Extern
@@ -7346,13 +7156,13 @@ pub unsafe fn reveal_extern_wasm_extern_t_ptr_c06d4(x: *mut wasm_extern_t) -> *m
 pub unsafe fn wasm_extern_as_ref(r: *mut wasm_extern_t) -> *mut wasm_ref_t {
     // Externals
 
-    hide_ref_Ref_ptr_5b53c(reveal_extern_wasm_extern_t_ptr_c06d4(r) as *mut Ref)
+    hide_ref(reveal_extern(r) as *mut Ref)
 }
 
 pub unsafe fn wasm_extern_as_ref_const(r: *const wasm_extern_t) -> *const wasm_ref_t {
     // Externals
 
-    hide_ref_Ref_ptr_8274a(reveal_extern_wasm_extern_t_ptr_26f70(r) as *const Ref)
+    hide_ref_2(reveal_extern_2(r) as *const Ref)
 }
 
 pub unsafe fn wasm_extern_copy(t: *const wasm_extern_t) -> *mut wasm_extern_t {
@@ -7406,53 +7216,47 @@ pub struct wasm_extern_t {
 pub unsafe fn wasm_ref_as_extern(r: *mut wasm_ref_t) -> *mut wasm_extern_t {
     // Externals
 
-    hide_extern_Extern_ptr_27ebb(reveal_ref_wasm_ref_t_ptr_c213f(r) as *mut Extern)
+    hide_extern(reveal_ref(r) as *mut Extern)
 }
 
 pub unsafe fn wasm_ref_as_extern_const(r: *const wasm_ref_t) -> *const wasm_extern_t {
     // Externals
 
-    hide_extern_Extern_ptr_3fe80(reveal_ref_wasm_ref_t_ptr_9da14(r) as *const Extern)
+    hide_extern_2(reveal_ref_2(r) as *const Extern)
 }
 
 #[inline]
-pub unsafe fn adopt_extern_vec(ret: *mut vec_unique_ptr_Extern_destroyer, v: *mut wasm_extern_vec_t) {
-    vec_unique_ptr_Extern_destroyer::adopt(ret, (*v).size, reveal_extern_vec((*v).data));
+pub unsafe fn adopt_extern_vec(ret: *mut VecExtern, v: *mut wasm_extern_vec_t) {
+    VecExtern::adopt(ret, (*v).size, reveal_extern_vec((*v).data));
 }
 
 #[inline]
-pub unsafe fn hide_extern_vec(v: *mut __Cr_unique_ptr_3dab3<Extern, destroyer>) -> *mut *mut wasm_extern_t {
+pub unsafe fn hide_extern_vec(v: *mut unique_ptr<Extern, destroyer>) -> *mut *mut wasm_extern_t {
     v as *mut *mut wasm_extern_t
 }
 
 #[inline]
-pub unsafe fn release_extern_vec(v: *mut vec_unique_ptr_Extern_destroyer) -> wasm_extern_vec_t {
-    let v2 = wasm_extern_vec_t {
-        size: vec_unique_ptr_Extern_destroyer::size(v),
-        data: hide_extern_vec(vec_unique_ptr_Extern_destroyer::release(v)),
-    };
+pub unsafe fn release_extern_vec(v: *mut VecExtern) -> wasm_extern_vec_t {
+    let v2 = wasm_extern_vec_t { size: VecExtern::size(v), data: hide_extern_vec(VecExtern::release(v)) };
     v2
 }
 
 #[inline]
-pub unsafe fn reveal_extern_vec(v: *mut *mut wasm_extern_t) -> *mut __Cr_unique_ptr_3dab3<Extern, destroyer> {
-    v as *mut __Cr_unique_ptr_3dab3<Extern, destroyer>
+pub unsafe fn reveal_extern_vec(v: *mut *mut wasm_extern_t) -> *mut unique_ptr<Extern, destroyer> {
+    v as *mut unique_ptr<Extern, destroyer>
 }
 
 pub unsafe fn wasm_extern_vec_copy(out: *mut wasm_extern_vec_t, v: *const wasm_extern_vec_t) {
-    let mut v2 = rt::room!(vec_unique_ptr_Extern_destroyer);
-    vec_unique_ptr_Extern_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, (*v).size);
+    let mut v2 = rt::room!(VecExtern);
+    VecExtern::make_uninitialized(&raw mut v2, (*v).size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_Extern_destroyer::size(&raw const v2) {
+    while i < VecExtern::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<Extern, destroyer>);
-            *t_2.p() = adopt_extern(wasm_extern_copy(*(*v).data.add(i)));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<Extern, destroyer>::op_assign_unique_ptr_Extern_destroyer_ref(
-                vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<Extern, destroyer>);
+            *t.p() = adopt_extern(wasm_extern_copy(*(*v).data.add(i)));
+            let a = t.live();
+            unique_ptr::<Extern, destroyer>::assign_move::<(), ()>(VecExtern::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -7461,26 +7265,23 @@ pub unsafe fn wasm_extern_vec_copy(out: *mut wasm_extern_vec_t, v: *const wasm_e
 
 pub unsafe fn wasm_extern_vec_delete(v: *mut wasm_extern_vec_t) {
     {
-        rt::temp!(t_1, vec_unique_ptr_Extern_destroyer);
-        adopt_extern_vec(t_1.p(), v);
-        t_1.live();
+        rt::temp!(t, VecExtern);
+        adopt_extern_vec(t.p(), v);
+        t.live();
     }
 }
 
 pub unsafe fn wasm_extern_vec_new(out: *mut wasm_extern_vec_t, size: usize, data: *const *mut wasm_extern_t) {
-    let mut v2 = rt::room!(vec_unique_ptr_Extern_destroyer);
-    vec_unique_ptr_Extern_destroyer::wasm_make_uninitialized_usize_07c61(&raw mut v2, size);
+    let mut v2 = rt::room!(VecExtern);
+    VecExtern::make_uninitialized(&raw mut v2, size);
     let _v2 = rt::guard(&raw mut v2);
     let mut i: usize = 0;
-    while i < vec_unique_ptr_Extern_destroyer::size(&raw const v2) {
+    while i < VecExtern::size(&raw const v2) {
         {
-            rt::temp!(t_2, __Cr_unique_ptr_3dab3<Extern, destroyer>);
-            *t_2.p() = adopt_extern(*data.add(i));
-            let a_1 = t_2.live();
-            __Cr_unique_ptr_3dab3::<Extern, destroyer>::op_assign_unique_ptr_Extern_destroyer_ref(
-                vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_9cb95(&raw mut v2, i),
-                a_1,
-            );
+            rt::temp!(t, unique_ptr<Extern, destroyer>);
+            *t.p() = adopt_extern(*data.add(i));
+            let a = t.live();
+            unique_ptr::<Extern, destroyer>::assign_move::<(), ()>(VecExtern::index(&raw mut v2, i), a);
         }
         i += 1;
     }
@@ -7491,14 +7292,13 @@ pub unsafe fn wasm_extern_vec_new_empty(out: *mut wasm_extern_vec_t) { wasm_exte
 
 pub unsafe fn wasm_extern_vec_new_uninitialized(out: *mut wasm_extern_vec_t, size: usize) {
     {
-        rt::temp!(t_1, vec_unique_ptr_Extern_destroyer);
-        vec_unique_ptr_Extern_destroyer::wasm_make_uninitialized_usize_07c61(t_1.p(), size);
-        *out = release_extern_vec(t_1.live());
+        rt::temp!(t, VecExtern);
+        VecExtern::make_uninitialized(t.p(), size);
+        *out = release_extern_vec(t.live());
     }
 }
 
-const _: () =
-    assert!(size_of::<wasm_extern_vec_t>() == size_of::<vec_unique_ptr_Extern_destroyer>(), "C/C++ incompatibility");
+const _: () = assert!(size_of::<wasm_extern_vec_t>() == size_of::<VecExtern>(), "C/C++ incompatibility");
 
 pub unsafe fn wasm_extern_kind(external: *const wasm_extern_t) -> u8 {
     hide_externkind(Extern::kind(external as *const Extern))
@@ -7509,101 +7309,101 @@ pub unsafe fn wasm_extern_type(external: *const wasm_extern_t) -> *mut wasm_exte
 }
 
 pub unsafe fn wasm_func_as_extern(func: *mut wasm_func_t) -> *mut wasm_extern_t {
-    hide_extern_Extern_ptr_27ebb(reveal_func_wasm_func_t_ptr_efc90(func) as *mut Extern)
+    hide_extern(reveal_func(func) as *mut Extern)
 }
 
 pub unsafe fn wasm_global_as_extern(global: *mut wasm_global_t) -> *mut wasm_extern_t {
-    hide_extern_Extern_ptr_27ebb(reveal_global_wasm_global_t_ptr_0dc85(global) as *mut Extern)
+    hide_extern(reveal_global(global) as *mut Extern)
 }
 
 pub unsafe fn wasm_table_as_extern(table: *mut wasm_table_t) -> *mut wasm_extern_t {
-    hide_extern_Extern_ptr_27ebb(reveal_table_wasm_table_t_ptr_62ff2(table) as *mut Extern)
+    hide_extern(reveal_table(table) as *mut Extern)
 }
 
 pub unsafe fn wasm_memory_as_extern(memory: *mut wasm_memory_t) -> *mut wasm_extern_t {
-    hide_extern_Extern_ptr_27ebb(reveal_memory_wasm_memory_t_ptr_261d0(memory) as *mut Extern)
+    hide_extern(reveal_memory(memory) as *mut Extern)
 }
 
 pub unsafe fn wasm_func_as_extern_const(func: *const wasm_func_t) -> *const wasm_extern_t {
-    hide_extern_Extern_ptr_3fe80(reveal_func_wasm_func_t_ptr_d287f(func) as *const Extern)
+    hide_extern_2(reveal_func_2(func) as *const Extern)
 }
 
 pub unsafe fn wasm_global_as_extern_const(global: *const wasm_global_t) -> *const wasm_extern_t {
-    hide_extern_Extern_ptr_3fe80(reveal_global_wasm_global_t_ptr_ca999(global) as *const Extern)
+    hide_extern_2(reveal_global_2(global) as *const Extern)
 }
 
 pub unsafe fn wasm_table_as_extern_const(table: *const wasm_table_t) -> *const wasm_extern_t {
-    hide_extern_Extern_ptr_3fe80(reveal_table_wasm_table_t_ptr_20c4e(table) as *const Extern)
+    hide_extern_2(reveal_table_2(table) as *const Extern)
 }
 
 pub unsafe fn wasm_memory_as_extern_const(memory: *const wasm_memory_t) -> *const wasm_extern_t {
-    hide_extern_Extern_ptr_3fe80(reveal_memory_wasm_memory_t_ptr_01f64(memory) as *const Extern)
+    hide_extern_2(reveal_memory_2(memory) as *const Extern)
 }
 
 pub unsafe fn wasm_extern_as_func(external: *mut wasm_extern_t) -> *mut wasm_func_t {
-    hide_func_Func_ptr_1146d(Extern::func(external as *mut Extern))
+    hide_func(Extern::func(external as *mut Extern))
 }
 
 pub unsafe fn wasm_extern_as_global(external: *mut wasm_extern_t) -> *mut wasm_global_t {
-    hide_global_Global_ptr_4f953(Extern::global(external as *mut Extern))
+    hide_global(Extern::global(external as *mut Extern))
 }
 
 pub unsafe fn wasm_extern_as_table(external: *mut wasm_extern_t) -> *mut wasm_table_t {
-    hide_table_Table_ptr_7f1e4(Extern::table(external as *mut Extern))
+    hide_table(Extern::table(external as *mut Extern))
 }
 
 pub unsafe fn wasm_extern_as_memory(external: *mut wasm_extern_t) -> *mut wasm_memory_t {
-    hide_memory_Memory_ptr_7885d(Extern::memory(external as *mut Extern))
+    hide_memory(Extern::memory(external as *mut Extern))
 }
 
 pub unsafe fn wasm_extern_as_func_const(external: *const wasm_extern_t) -> *const wasm_func_t {
-    hide_func_Func_ptr_cc795(Extern::func_const(external as *const Extern))
+    hide_func_2(Extern::func_const(external as *const Extern))
 }
 
 pub unsafe fn wasm_extern_as_global_const(external: *const wasm_extern_t) -> *const wasm_global_t {
-    hide_global_Global_ptr_fb2c5(Extern::global_const(external as *const Extern))
+    hide_global_2(Extern::global_const(external as *const Extern))
 }
 
 pub unsafe fn wasm_extern_as_table_const(external: *const wasm_extern_t) -> *const wasm_table_t {
-    hide_table_Table_ptr_22003(Extern::table_const(external as *const Extern))
+    hide_table_2(Extern::table_const(external as *const Extern))
 }
 
 pub unsafe fn wasm_extern_as_memory_const(external: *const wasm_extern_t) -> *const wasm_memory_t {
-    hide_memory_Memory_ptr_a6bba(Extern::memory_const(external as *const Extern))
+    hide_memory_2(Extern::memory_const(external as *const Extern))
 }
 
 // Module Instances
 
 #[inline]
-pub unsafe fn hide_instance_Instance_ptr_f62de(x: *const Instance) -> *const wasm_instance_t {
+pub unsafe fn hide_instance_2(x: *const Instance) -> *const wasm_instance_t {
     // Module Instances
 
     x as *const wasm_instance_t
 }
 
 #[inline]
-pub unsafe fn hide_instance_Instance_ptr_97bd9(x: *mut Instance) -> *mut wasm_instance_t {
+pub unsafe fn hide_instance(x: *mut Instance) -> *mut wasm_instance_t {
     // Module Instances
 
     x as *mut wasm_instance_t
 }
 
 #[inline]
-pub unsafe fn release_instance(x: *mut __Cr_unique_ptr_3dab3<Instance, destroyer>) -> *mut wasm_instance_t {
+pub unsafe fn release_instance(x: *mut unique_ptr<Instance, destroyer>) -> *mut wasm_instance_t {
     // Module Instances
 
-    hide_instance_Instance_ptr_97bd9(__Cr_unique_ptr_3dab3::<Instance, destroyer>::release(x))
+    hide_instance(unique_ptr::<Instance, destroyer>::release(x))
 }
 
 #[inline]
-pub unsafe fn reveal_instance_wasm_instance_t_ptr_af779(x: *const wasm_instance_t) -> *const Instance {
+pub unsafe fn reveal_instance_2(x: *const wasm_instance_t) -> *const Instance {
     // Module Instances
 
     x as *const Instance
 }
 
 #[inline]
-pub unsafe fn reveal_instance_wasm_instance_t_ptr_4ef52(x: *mut wasm_instance_t) -> *mut Instance {
+pub unsafe fn reveal_instance(x: *mut wasm_instance_t) -> *mut Instance {
     // Module Instances
 
     x as *mut Instance
@@ -7612,13 +7412,13 @@ pub unsafe fn reveal_instance_wasm_instance_t_ptr_4ef52(x: *mut wasm_instance_t)
 pub unsafe fn wasm_instance_as_ref(r: *mut wasm_instance_t) -> *mut wasm_ref_t {
     // Module Instances
 
-    hide_ref_Ref_ptr_5b53c(reveal_instance_wasm_instance_t_ptr_4ef52(r) as *mut Ref)
+    hide_ref(reveal_instance(r) as *mut Ref)
 }
 
 pub unsafe fn wasm_instance_as_ref_const(r: *const wasm_instance_t) -> *const wasm_ref_t {
     // Module Instances
 
-    hide_ref_Ref_ptr_8274a(reveal_instance_wasm_instance_t_ptr_af779(r) as *const Ref)
+    hide_ref_2(reveal_instance_2(r) as *const Ref)
 }
 
 pub unsafe fn wasm_instance_copy(t: *const wasm_instance_t) -> *mut wasm_instance_t {
@@ -7672,13 +7472,13 @@ pub struct wasm_instance_t {
 pub unsafe fn wasm_ref_as_instance(r: *mut wasm_ref_t) -> *mut wasm_instance_t {
     // Module Instances
 
-    hide_instance_Instance_ptr_97bd9(reveal_ref_wasm_ref_t_ptr_c213f(r) as *mut Instance)
+    hide_instance(reveal_ref(r) as *mut Instance)
 }
 
 pub unsafe fn wasm_ref_as_instance_const(r: *const wasm_ref_t) -> *const wasm_instance_t {
     // Module Instances
 
-    hide_instance_Instance_ptr_f62de(reveal_ref_wasm_ref_t_ptr_9da14(r) as *const Instance)
+    hide_instance_2(reveal_ref_2(r) as *const Instance)
 }
 
 pub unsafe fn wasm_instance_new(
@@ -7687,19 +7487,17 @@ pub unsafe fn wasm_instance_new(
     imports: *const wasm_extern_vec_t,
     trap: *mut *mut wasm_trap_t,
 ) -> *mut wasm_instance_t {
-    let mut error = __Cr_unique_ptr_3dab3::<Trap, destroyer>::new_157();
-    let _error = rt::guard(&raw mut error);
+    rt::scoped!(unique_ptr<Trap, destroyer>, error = unique_ptr::<Trap, destroyer>::new());
     let mut size: usize = 0;
     if !(*imports).data.is_null() && (*imports).size > 0 {
         size = (*imports).size;
     }
     let mut v8_imports = rt::room!(vec<*mut Extern>);
-    vec::<*mut Extern>::wasm_make_uninitialized_usize_5e58d(&raw mut v8_imports, size);
+    vec::<*mut Extern>::make_uninitialized(&raw mut v8_imports, size);
     let _v8_imports = rt::guard(&raw mut v8_imports);
     let mut i: usize = 0;
     while i < vec::<*mut Extern>::size(&raw const v8_imports) {
-        *vec::<*mut Extern>::wasm_op_index_usize_4846b(&raw mut v8_imports, i) =
-            reveal_extern_wasm_extern_t_ptr_c06d4(*(*imports).data.add(i));
+        *vec::<*mut Extern>::index_extern(&raw mut v8_imports, i) = reveal_extern(*(*imports).data.add(i));
         i += 1;
     }
     let instance = release_instance(
@@ -7712,49 +7510,19 @@ pub unsafe fn wasm_instance_new(
         .0,
     );
     if !trap.is_null() {
-        *trap = hide_trap_Trap_ptr_c7da4(__Cr_unique_ptr_3dab3::<Trap, destroyer>::release(&raw mut error));
+        *trap = hide_trap(unique_ptr::<Trap, destroyer>::release(&raw mut error));
     }
     instance
 }
 
 pub unsafe fn wasm_instance_exports(instance: *const wasm_instance_t, out: *mut wasm_extern_vec_t) {
     {
-        rt::temp!(t_1, vec_unique_ptr_Extern_destroyer);
-        Instance::exports(t_1.p(), instance as *const Instance);
-        *out = release_extern_vec(t_1.live());
+        rt::temp!(t, VecExtern);
+        Instance::exports(t.p(), instance as *const Instance);
+        *out = release_extern_vec(t.live());
     }
 }
 
 pub unsafe fn wasm_frame_instance(frame: *const wasm_frame_t) -> *mut wasm_instance_t {
-    hide_instance_Instance_ptr_97bd9(Frame::instance(reveal_frame(frame)))
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StoreImpl {
-    pub create_params_: Isolate_CreateParams,
-    pub isolate_: *mut crate::include::v8_isolate::Isolate,
-    pub context_: Eternal<Context>,
-    pub host_info_map_: Handle<JSWeakMap>,
-}
-
-impl StoreImpl {
-    #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut crate::include::v8_isolate::Isolate { (*this).isolate_ }
-
-    #[inline]
-    pub unsafe fn i_isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ as *mut Isolate }
-
-    #[inline]
-    pub unsafe fn context(this: *const Self) -> Local<Context> {
-        Eternal::<Context>::Get(&raw const (*this).context_, (*this).isolate_)
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Isolate_CreateParams::ctor(&raw mut (*this).create_params_);
-        (*this).isolate_ = std::ptr::null_mut::<crate::include::v8_isolate::Isolate>();
-        (*this).context_ = Eternal::<Context>::new();
-        (*this).host_info_map_ = Handle::<JSWeakMap>::new();
-    }
+    hide_instance(Frame::instance(reveal_frame(frame)))
 }

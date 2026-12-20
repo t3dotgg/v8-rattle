@@ -4,155 +4,165 @@
 //
 // From test/fuzzer/wasm/async.cc
 
-use crate::include::libplatform::libplatform::message_loop_behavior;
-use crate::include::v8_context::Context_Scope;
+use crate::include::v8_isolate;
+use crate::include::libplatform::libplatform::MessageLoopBehavior;
+use crate::include::v8_context::ContextScope;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_isolate::Isolate_Scope;
+use crate::include::v8_isolate::IsolateScope;
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::src::base::unique_array::{UniqueArray, base_UniqueCopyOf_T_usize_181_0ae59};
+use crate::lib::memory::{make_shared_0_2, shared_ptr};
+use crate::src::base::address_region::New;
+use crate::src::base::unique_array::{UniqueArray, unique_copy_of_with_size};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue, v8_flags};
+use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::handles::handles::DirectHandle;
-use crate::src::objects::union::JSAny;
-use crate::src::wasm::wasm_engine::{CompilationResultResolver, GetWasmEngine, WasmEngine};
+use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::wasm::wasm_engine::{CompilationResultResolver, WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_objects::WasmModuleObject;
 use crate::test_::common::wasm::fuzzer_common::{
-    CompileTimeImportsForFuzzing, EnableExperimentalWasmFeatures, ExecuteAgainstReference,
-    kDefaultMaxFuzzerExecutedInstructions,
+    DEFAULT_MAX_FUZZER_EXECUTED_INSTRUCTIONS, compile_time_imports_for_fuzzing, enable_experimental_wasm_features,
+    execute_against_reference,
 };
-use crate::test_::fuzzer::copies::lib::__memory::shared_ptr::make_shared_0845;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AsyncFuzzerResolver_vtable {
-    pub OnCompilationSucceeded: unsafe fn(*mut AsyncFuzzerResolver, usize),
-    pub OnCompilationFailed: unsafe fn(*mut AsyncFuzzerResolver, usize),
-    pub destroy: unsafe fn(*mut AsyncFuzzerResolver),
-    pub delete: unsafe fn(*mut AsyncFuzzerResolver),
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncFuzzerResolver {
     pub base: CompilationResultResolver,
-    pub isolate_: *mut Isolate,
-    pub done_: *mut bool,
-    pub fuzzing_return_value_: i32,
+    pub isolate: *mut Isolate,
+    pub done: *mut bool,
+    pub fuzzing_return_value: i32,
 }
-
-pub static AsyncFuzzerResolver_VTABLE: rt::Const<(rt::VTable<AsyncFuzzerResolver_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: AsyncFuzzerResolver_vtable {
-            OnCompilationSucceeded: |p0, p1| unsafe {
-                AsyncFuzzerResolver::OnCompilationSucceeded(p0, rt::same_bytes(p1))
-            },
-            OnCompilationFailed: |p0, p1| unsafe { AsyncFuzzerResolver::OnCompilationFailed(p0, rt::same_bytes(p1)) },
-            destroy: AsyncFuzzerResolver::dtor,
-            delete: |p0| unsafe {
-                AsyncFuzzerResolver::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
 
 impl AsyncFuzzerResolver {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CompilationResultResolver::dtor(this as *mut CompilationResultResolver); }
+    pub unsafe fn destroy(this: *mut Self) {
+        CompilationResultResolver::destroy(this as *mut CompilationResultResolver);
+    }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, done: *mut bool) -> Self {
-        let mut this =
-            Self { base: CompilationResultResolver::new(), isolate_: isolate, done_: done, fuzzing_return_value_: -1 };
-        this.base.vptr = &raw const AsyncFuzzerResolver_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: CompilationResultResolver::new(), isolate, done, fuzzing_return_value: -1 };
+        this.base.vptr = &raw const ASYNC_FUZZER_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn OnCompilationSucceeded(this: *mut Self, module: DirectHandle<WasmModuleObject>) {
-        *(*this).done_ = true;
-        (*this).fuzzing_return_value_ =
-            ExecuteAgainstReference((*this).isolate_, module, kDefaultMaxFuzzerExecutedInstructions);
+    pub unsafe fn on_compilation_succeeded(this: *mut Self, module: DirectHandle<WasmModuleObject>) {
+        *(*this).done = true;
+        (*this).fuzzing_return_value =
+            execute_against_reference((*this).isolate, module, DEFAULT_MAX_FUZZER_EXECUTED_INSTRUCTIONS);
     }
 
     #[inline]
-    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
-        *(*this).done_ = true;
-        // Keep {fuzzing_return_value_} at -1; while failed compilation is also
+    pub unsafe fn on_compilation_failed(this: *mut Self, error_reason: DirectHandle<UnionHeapNumberBigInt>) {
+        *(*this).done = true;
+        // Keep {fuzzing_return_value} at -1; while failed compilation is also
         // somewhat interesting, we get this often enough via mutation, so no need
         // to add this to the corpus.
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AsyncFuzzerResolverVtable {
+    pub on_compilation_succeeded: unsafe fn(*mut AsyncFuzzerResolver, usize),
+    pub on_compilation_failed: unsafe fn(*mut AsyncFuzzerResolver, usize),
+    pub destroy: unsafe fn(*mut AsyncFuzzerResolver),
+    pub delete: unsafe fn(*mut AsyncFuzzerResolver),
+}
+
+pub static ASYNC_FUZZER_RESOLVER_VTABLE: rt::Const<(rt::VTable<AsyncFuzzerResolverVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: AsyncFuzzerResolverVtable {
+            on_compilation_succeeded: |p0, p1| unsafe {
+                AsyncFuzzerResolver::on_compilation_succeeded(p0, rt::same_bytes(p1))
+            },
+            on_compilation_failed: |p0, p1| unsafe {
+                AsyncFuzzerResolver::on_compilation_failed(p0, rt::same_bytes(p1))
+            },
+            destroy: AsyncFuzzerResolver::destroy,
+            delete: |p0| unsafe {
+                AsyncFuzzerResolver::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+        },
+    },));
+
+impl New<*mut Isolate, *mut bool> for AsyncFuzzerResolver {
+    #[inline(always)]
+    unsafe fn new(isolate: *mut Isolate, done: *mut bool) -> Self { AsyncFuzzerResolver::new(isolate, done) }
+}
+
 #[cfg(feature = "v8_simple_wasm_async_fuzzer")]
-pub unsafe fn LLVMFuzzerInitialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i32 {
-    FuzzerSupport::InitializeFuzzerSupport(argc, argv);
+pub unsafe fn llvm_fuzzer_initialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i32 {
+    FuzzerSupport::initialize_fuzzer_support(argc, argv);
     0
 }
 
 #[cfg(feature = "v8_simple_wasm_async_fuzzer")]
-pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
-    let support = FuzzerSupport::Get();
-    let isolate = FuzzerSupport::GetIsolate(support);
+pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
+    let support = FuzzerSupport::get();
+    let isolate = FuzzerSupport::get_isolate(support);
     // Set some more flags.
-    FlagValue::<u32>::Set_u32(&raw mut (*v8_flags.p()).wasm_max_mem_pages, 32);
-    FlagValue::<u32>::Set_u32(&raw mut (*v8_flags.p()).wasm_max_table_size, 100);
+    FlagValue::<u32>::set(&raw mut (*V8_FLAGS.p()).wasm_max_mem_pages, 32);
+    FlagValue::<u32>::set(&raw mut (*V8_FLAGS.p()).wasm_max_table_size, 100);
     let i_isolate = isolate as *mut Isolate;
-    let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
+    let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
     // Clear any exceptions from a prior run.
     if Isolate::has_exception(i_isolate) {
         Isolate::clear_exception(i_isolate);
     }
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(context_scope, Context_Scope);
-    Context_Scope::ctor(context_scope, FuzzerSupport::GetContext(support));
-    let _context_scope = rt::guard(context_scope);
+    rt::object!(context_scope = ContextScope::construct(FuzzerSupport::get_context(support)));
     // We explicitly enable staged/experimental WebAssembly features here to
     // increase fuzzer coverage. For libfuzzer fuzzers it is not possible that the
     // fuzzer enables the flag by itself.
-    EnableExperimentalWasmFeatures(isolate);
-    rt::local!(try_catch, TryCatch);
-    TryCatch::ctor(try_catch, isolate);
-    let _try_catch = rt::guard(try_catch);
+    enable_experimental_wasm_features(isolate);
+    rt::object!(try_catch = TryCatch::construct(isolate));
     let mut done = false;
-    let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
-    let kAPIMethodName: *const i8 = c"WasmAsyncFuzzer.compile".as_ptr();
+    let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
+    let api_method_name: *const i8 = c"WasmAsyncFuzzer.compile".as_ptr();
     rt::local!(bytes, UniqueArray<u8, *const u8>);
     {
-        rt::temp!(t_1, UniqueArray<u8>);
-        base_UniqueCopyOf_T_usize_181_0ae59::<u8>(t_1.p(), data, size);
-        UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
+        rt::temp!(t, UniqueArray<u8>);
+        unique_copy_of_with_size::<u8>(t.p(), data, size);
+        UniqueArray::<u8, *const u8>::construct_2(bytes, t.live());
     }
     let _bytes = rt::guard(bytes);
-    let mut resolver = make_shared_0845(i_isolate, &raw mut done);
-    let _resolver = rt::guard(&raw mut resolver);
+    rt::scoped!(
+        shared_ptr<AsyncFuzzerResolver>,
+        resolver = make_shared_0_2::<*mut Isolate, *mut bool, AsyncFuzzerResolver, *mut *mut Isolate, *mut bool>(
+            i_isolate,
+            &raw mut done
+        )
+    );
     {
-        rt::temp!(t_2, CompileTimeImports);
-        rt::temp!(t_3, UniqueArray<u8, *const u8>);
-        WasmEngine::AsyncCompile(
-            GetWasmEngine(),
+        rt::temp!(t, CompileTimeImports);
+        rt::temp!(t_2, UniqueArray<u8, *const u8>);
+        WasmEngine::async_compile(
+            get_wasm_engine(),
             i_isolate,
             enabled_features,
             {
-                CompileTimeImportsForFuzzing(t_2.p());
+                compile_time_imports_for_fuzzing(t.p());
+                t.live()
+            },
+            <shared_ptr<CompilationResultResolver>>::from_shared_ptr::<AsyncFuzzerResolver>(resolver),
+            {
+                UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
                 t_2.live()
             },
-            <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<AsyncFuzzerResolver>(resolver),
-            {
-                UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_3.p(), bytes);
-                t_3.live()
-            },
-            kAPIMethodName,
+            api_method_name,
         );
     }
     // Wait for the promise to resolve.
     while !done {
-        FuzzerSupport::PumpMessageLoop(support, message_loop_behavior::kWaitForWork);
-        crate::include::v8_isolate::Isolate::PerformMicrotaskCheckpoint(isolate);
+        FuzzerSupport::pump_message_loop(support, MessageLoopBehavior::WaitForWork);
+        v8_isolate::Isolate::perform_microtask_checkpoint(isolate);
     }
     // Differently to fuzzers generating "always valid" wasm modules, also mark
     // invalid modules as interesting to have coverage-guidance for invalid cases.

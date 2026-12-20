@@ -145,22 +145,22 @@ pub struct GregorianCalendar {
     /// (Gregorian) 00:00:00 UTC, that is, October 4, 1582 (Julian) is followed
     /// by October 15, 1582 (Gregorian).  This corresponds to Julian day number
     /// 2299161. This is measured from the standard epoch, not in Julian Days.
-    pub fGregorianCutover: f64,
+    pub f_gregorian_cutover: f64,
     /// *
     /// Julian day number of the Gregorian cutover
-    pub fCutoverJulianDay: i32,
+    pub f_cutover_julian_day: i32,
     /// *
     /// The year of the gregorianCutover, with 0 representing
     /// 1 BC, -1 representing 2 BC, etc.
     /// = 1582;
-    pub fGregorianCutoverYear: i32,
+    pub f_gregorian_cutover_year: i32,
     /// *
     /// Used by handleComputeJulianDay() and handleComputeMonthStart().
     /// Temporary field indicating whether the calendar is currently Gregorian as opposed to Julian.
-    pub fIsGregorian: i8,
+    pub f_is_gregorian: i8,
     /// *
     /// Used by handleComputeJulianDay() and handleComputeMonthStart().
     /// Temporary field indicating that the sense of the gregorian cutover should be inverted
     /// to handle certain calculations on and around the cutover date.
-    pub fInvertGregorian: i8,
+    pub f_invert_gregorian: i8,
 }

@@ -4,14 +4,14 @@
 //
 // From include/v8-platform.h
 
+use crate::experimental::redline::fast::scope::New;
 use crate::imports::abort;
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_SharedMemoryMapping_ef776, __Cr_unique_ptr_SharedMemory_2ba76,
-    __Cr_unique_ptr_Task_abff1, unique_ptr_ConvertableToTraceFormat, unique_ptr_IdleTask, unique_ptr_JobHandle,
-    unique_ptr_ScopedBlockingCall, unique_ptr_ScopedBoostablePriority, unique_ptr_VirtualAddressSpace,
+use crate::lib::memory::{
+    UniquePtrConvertableToTraceFormat, UniquePtrIdleTask, UniquePtrJobHandle, UniquePtrJobTask,
+    UniquePtrScopedBlockingCall, UniquePtrScopedBoostablePriority, UniquePtrSharedMemory, UniquePtrSharedMemoryMapping,
+    UniquePtrTask, UniquePtrVirtualAddressSpace, shared_ptr,
 };
-use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::optional::optional;
 use crate::lib::string::basic_string;
 #[cfg(feature = "v8")]
 use crate::include::v8_isolate::Isolate;
@@ -19,168 +19,142 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_source_location::SourceLocation;
 
 /// Valid priorities supported by the task scheduling infrastructure.
-pub type TaskPriority = u8;
-pub mod task_priority {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TaskPriority {
     /// *
     /// Best effort tasks are not critical for performance of the application. The
     /// platform implementation should preempt such tasks if higher priority tasks
     /// arrive.
-    pub const kBestEffort: u8 = 0;
+    BestEffort,
     /// *
     /// User visible tasks are long running background tasks that will
     /// improve performance and memory usage of the application upon completion.
     /// Example: background compilation and garbage collection.
-    pub const kUserVisible: u8 = 1;
+    UserVisible,
     /// *
     /// User blocking tasks are highest priority tasks that block the execution
     /// thread (e.g. major garbage collection). They must be finished as soon as
     /// possible.
-    pub const kUserBlocking: u8 = 2;
-    pub const kMaxPriority: u8 = kUserBlocking;
+    UserBlocking,
+}
+
+impl TaskPriority {
+    pub const MaxPriority: Self = Self::UserBlocking;
+}
+
+impl TaskPriority {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn task_priority(number: u8) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 /// *
 /// A Task represents a unit of work.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Task_vtable {
-    pub destroy: unsafe fn(*mut Task),
-    pub delete: unsafe fn(*mut Task),
-    pub Run: unsafe fn(*mut Task),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct Task {
     pub vptr: *const rt::Table,
 }
 
-pub static Task_VTABLE: rt::Const<(rt::VTable<Task_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Task_vtable {
-        destroy: Task::dtor,
-        delete: |p0| unsafe {
-            Task::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: |p0| rt::pure_virtual(),
-    },
-},));
-
 impl Task {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const Task_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const TASK_VTABLE.0.0.slots as *const rt::Table } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TaskVtable {
+    pub destroy: unsafe fn(*mut Task),
+    pub delete: unsafe fn(*mut Task),
+    pub run: unsafe fn(*mut Task),
+}
+
+pub static TASK_VTABLE: rt::Const<(rt::VTable<TaskVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TaskVtable {
+        destroy: Task::destroy,
+        delete: |p0| unsafe {
+            Task::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: |p0| rt::pure_virtual(),
+    },
+},));
 
 /// *
 /// An IdleTask represents a unit of work to be performed in idle time.
 /// The Run method is invoked with an argument that specifies the deadline in
-/// seconds returned by MonotonicallyIncreasingTime().
+/// seconds returned by monotonically_increasing_time().
 /// The idle task is expected to complete by this deadline.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IdleTask_vtable {
-    pub destroy: unsafe fn(*mut IdleTask),
-    pub delete: unsafe fn(*mut IdleTask),
-    pub Run: unsafe fn(*mut IdleTask, f64),
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IdleTask {
     pub vptr: *const rt::Table,
 }
 
-pub static IdleTask_VTABLE: rt::Const<(rt::VTable<IdleTask_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: IdleTask_vtable {
-        destroy: IdleTask::dtor,
-        delete: |p0| unsafe {
-            IdleTask::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: |p0, p1| rt::pure_virtual(),
-    },
-},));
-
 impl IdleTask {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const IdleTask_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const IDLE_TASK_VTABLE.0.0.slots as *const rt::Table } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IdleTaskVtable {
+    pub destroy: unsafe fn(*mut IdleTask),
+    pub delete: unsafe fn(*mut IdleTask),
+    pub run: unsafe fn(*mut IdleTask, f64),
+}
+
+pub static IDLE_TASK_VTABLE: rt::Const<(rt::VTable<IdleTaskVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: IdleTaskVtable {
+        destroy: IdleTask::destroy,
+        delete: |p0| unsafe {
+            IdleTask::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: |p0, p1| rt::pure_virtual(),
+    },
+},));
 
 /// *
 /// A TaskRunner allows scheduling of tasks. The TaskRunner may still be used to
 /// post tasks after the isolate gets destructed, but these tasks may not get
 /// executed anymore. All tasks posted to a given TaskRunner will be invoked in
 /// sequence. Tasks can be posted from any thread.
-#[cfg(feature = "v8")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TaskRunner_vtable {
-    pub IdleTasksEnabled: unsafe fn(*mut TaskRunner) -> bool,
-    pub NonNestableTasksEnabled: unsafe fn(*const TaskRunner) -> bool,
-    pub NonNestableDelayedTasksEnabled: unsafe fn(*const TaskRunner) -> bool,
-    pub destroy: unsafe fn(*mut TaskRunner),
-    pub delete: unsafe fn(*mut TaskRunner),
-    pub PostTaskImpl: unsafe fn(*mut TaskRunner, usize, *const SourceLocation),
-    pub PostNonNestableTaskImpl: unsafe fn(*mut TaskRunner, usize, *const SourceLocation),
-    pub PostDelayedTaskImpl: unsafe fn(*mut TaskRunner, usize, f64, *const SourceLocation),
-    pub PostNonNestableDelayedTaskImpl: unsafe fn(*mut TaskRunner, usize, f64, *const SourceLocation),
-    pub PostIdleTaskImpl: unsafe fn(*mut TaskRunner, usize, *const SourceLocation),
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaskRunner {
     pub vptr: *const rt::Table,
 }
 
-#[cfg(feature = "v8")]
-pub static TaskRunner_VTABLE: rt::Const<(rt::VTable<TaskRunner_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TaskRunner_vtable {
-        IdleTasksEnabled: |p0| rt::pure_virtual(),
-        NonNestableTasksEnabled: TaskRunner::NonNestableTasksEnabled,
-        NonNestableDelayedTasksEnabled: TaskRunner::NonNestableDelayedTasksEnabled,
-        destroy: TaskRunner::dtor,
-        delete: |p0| unsafe {
-            TaskRunner::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        PostTaskImpl: |p0, p1, p2| rt::pure_virtual(),
-        PostNonNestableTaskImpl: |p0, p1, p2| unsafe {
-            TaskRunner::PostNonNestableTaskImpl(p0, rt::same_bytes(p1), p2)
-        },
-        PostDelayedTaskImpl: |p0, p1, p2, p3| rt::pure_virtual(),
-        PostNonNestableDelayedTaskImpl: |p0, p1, p2, p3| unsafe {
-            TaskRunner::PostNonNestableDelayedTaskImpl(p0, rt::same_bytes(p1), p2, p3)
-        },
-        PostIdleTaskImpl: |p0, p1, p2| unsafe { TaskRunner::PostIdleTaskImpl(p0, rt::same_bytes(p1), p2) },
-    },
-},));
-
 impl TaskRunner {
     /// *
     /// Schedules a task to be invoked by this TaskRunner. The TaskRunner
     /// implementation takes ownership of |task|.
     ///
-    /// Embedders should override PostTaskImpl instead of this.
+    /// Embedders should override post_task_impl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostTask(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, location: SourceLocation) {
+    pub unsafe fn post_task(this: *mut Self, mut task: UniquePtrTask, location: SourceLocation) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunner_vtable)).PostTaskImpl)(
+        ((**(this as *const *const TaskRunnerVtable)).post_task_impl)(
             this,
-            rt::same_bytes(__Cr_unique_ptr_Task_abff1::new(&raw mut task)),
+            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
             &raw const location,
         );
     }
@@ -191,23 +165,23 @@ impl TaskRunner {
     /// within other task executions.
     ///
     /// Tasks which shouldn't be interleaved with JS execution must be posted with
-    /// |PostNonNestableTask| or |PostNonNestableDelayedTask|. This is because the
+    /// |post_non_nestable_task| or |post_non_nestable_delayed_task|. This is because the
     /// embedder may process tasks in a callback which is called during JS
     /// execution.
     ///
     /// In particular, tasks which execute JS must be non-nestable, since JS
     /// execution is not allowed to nest.
     ///
-    /// Requires that |TaskRunner::NonNestableTasksEnabled()| is true.
+    /// Requires that |TaskRunner::non_nestable_tasks_enabled()| is true.
     ///
-    /// Embedders should override PostNonNestableTaskImpl instead of this.
+    /// Embedders should override post_non_nestable_task_impl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostNonNestableTask(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, location: SourceLocation) {
+    pub unsafe fn post_non_nestable_task(this: *mut Self, mut task: UniquePtrTask, location: SourceLocation) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunner_vtable)).PostNonNestableTaskImpl)(
+        ((**(this as *const *const TaskRunnerVtable)).post_non_nestable_task_impl)(
             this,
-            rt::same_bytes(__Cr_unique_ptr_Task_abff1::new(&raw mut task)),
+            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
             &raw const location,
         );
     }
@@ -217,19 +191,19 @@ impl TaskRunner {
     /// after the given number of seconds |delay_in_seconds|. The TaskRunner
     /// implementation takes ownership of |task|.
     ///
-    /// Embedders should override PostDelayedTaskImpl instead of this.
+    /// Embedders should override post_delayed_task_impl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostDelayedTask(
+    pub unsafe fn post_delayed_task(
         this: *mut Self,
-        mut task: __Cr_unique_ptr_Task_abff1,
+        mut task: UniquePtrTask,
         delay_in_seconds: f64,
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunner_vtable)).PostDelayedTaskImpl)(
+        ((**(this as *const *const TaskRunnerVtable)).post_delayed_task_impl)(
             this,
-            rt::same_bytes(__Cr_unique_ptr_Task_abff1::new(&raw mut task)),
+            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
             delay_in_seconds,
             &raw const location,
         );
@@ -242,28 +216,28 @@ impl TaskRunner {
     /// within other task executions.
     ///
     /// Tasks which shouldn't be interleaved with JS execution must be posted with
-    /// |PostNonNestableTask| or |PostNonNestableDelayedTask|. This is because the
+    /// |post_non_nestable_task| or |post_non_nestable_delayed_task|. This is because the
     /// embedder may process tasks in a callback which is called during JS
     /// execution.
     ///
     /// In particular, tasks which execute JS must be non-nestable, since JS
     /// execution is not allowed to nest.
     ///
-    /// Requires that |TaskRunner::NonNestableDelayedTasksEnabled()| is true.
+    /// Requires that |TaskRunner::non_nestable_delayed_tasks_enabled()| is true.
     ///
-    /// Embedders should override PostNonNestableDelayedTaskImpl instead of this.
+    /// Embedders should override post_non_nestable_delayed_task_impl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostNonNestableDelayedTask(
+    pub unsafe fn post_non_nestable_delayed_task(
         this: *mut Self,
-        mut task: __Cr_unique_ptr_Task_abff1,
+        mut task: UniquePtrTask,
         delay_in_seconds: f64,
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunner_vtable)).PostNonNestableDelayedTaskImpl)(
+        ((**(this as *const *const TaskRunnerVtable)).post_non_nestable_delayed_task_impl)(
             this,
-            rt::same_bytes(__Cr_unique_ptr_Task_abff1::new(&raw mut task)),
+            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
             delay_in_seconds,
             &raw const location,
         );
@@ -272,19 +246,19 @@ impl TaskRunner {
     /// *
     /// Schedules an idle task to be invoked by this TaskRunner. The task is
     /// scheduled when the embedder is idle. Requires that
-    /// |TaskRunner::IdleTasksEnabled()| is true. Idle tasks may be reordered
+    /// |TaskRunner::idle_tasks_enabled()| is true. Idle tasks may be reordered
     /// relative to other task types and may be starved for an arbitrarily long
     /// time if no idle time is available. The TaskRunner implementation takes
     /// ownership of |task|.
     ///
-    /// Embedders should override PostIdleTaskImpl instead of this.
+    /// Embedders should override post_idle_task_impl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostIdleTask(this: *mut Self, mut task: unique_ptr_IdleTask, location: SourceLocation) {
+    pub unsafe fn post_idle_task(this: *mut Self, mut task: UniquePtrIdleTask, location: SourceLocation) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunner_vtable)).PostIdleTaskImpl)(
+        ((**(this as *const *const TaskRunnerVtable)).post_idle_task_impl)(
             this,
-            rt::same_bytes(unique_ptr_IdleTask::new(&raw mut task)),
+            rt::same_bytes(UniquePtrIdleTask::new_move(&raw mut task)),
             &raw const location,
         );
     }
@@ -292,205 +266,246 @@ impl TaskRunner {
     /// *
     /// Returns true if non-nestable tasks are enabled for this TaskRunner.
     #[inline]
-    pub unsafe fn NonNestableTasksEnabled(this: *const Self) -> bool { false }
+    pub unsafe fn non_nestable_tasks_enabled(this: *const Self) -> bool { false }
 
     /// *
     /// Returns true if non-nestable delayed tasks are enabled for this TaskRunner.
     #[inline]
-    pub unsafe fn NonNestableDelayedTasksEnabled(this: *const Self) -> bool { false }
+    pub unsafe fn non_nestable_delayed_tasks_enabled(this: *const Self) -> bool { false }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TaskRunner_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const TASK_RUNNER_VTABLE.0.0.slots as *const rt::Table } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostNonNestableTaskImpl(
+    pub unsafe fn post_non_nestable_task_impl(
         this: *mut Self,
-        mut task: __Cr_unique_ptr_Task_abff1,
+        mut task: UniquePtrTask,
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        // This must be overridden if `NonNestableTasksEnabled()`.
+        // This must be overridden if `non_nestable_tasks_enabled()`.
         abort()
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostNonNestableDelayedTaskImpl(
+    pub unsafe fn post_non_nestable_delayed_task_impl(
         this: *mut Self,
-        mut task: __Cr_unique_ptr_Task_abff1,
+        mut task: UniquePtrTask,
         delay_in_seconds: f64,
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        // This must be overridden if `NonNestableDelayedTasksEnabled()`.
+        // This must be overridden if `non_nestable_delayed_tasks_enabled()`.
         abort()
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostIdleTaskImpl(this: *mut Self, mut task: unique_ptr_IdleTask, location: *const SourceLocation) {
+    pub unsafe fn post_idle_task_impl(this: *mut Self, mut task: UniquePtrIdleTask, location: *const SourceLocation) {
         let _task = rt::guard(&raw mut task);
-        // This must be overridden if `IdleTasksEnabled()`.
+        // This must be overridden if `idle_tasks_enabled()`.
         abort()
     }
 }
+
+#[cfg(feature = "v8")]
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TaskRunnerVtable {
+    pub idle_tasks_enabled: unsafe fn(*mut TaskRunner) -> bool,
+    pub non_nestable_tasks_enabled: unsafe fn(*const TaskRunner) -> bool,
+    pub non_nestable_delayed_tasks_enabled: unsafe fn(*const TaskRunner) -> bool,
+    pub destroy: unsafe fn(*mut TaskRunner),
+    pub delete: unsafe fn(*mut TaskRunner),
+    pub post_task_impl: unsafe fn(*mut TaskRunner, usize, *const SourceLocation),
+    pub post_non_nestable_task_impl: unsafe fn(*mut TaskRunner, usize, *const SourceLocation),
+    pub post_delayed_task_impl: unsafe fn(*mut TaskRunner, usize, f64, *const SourceLocation),
+    pub post_non_nestable_delayed_task_impl: unsafe fn(*mut TaskRunner, usize, f64, *const SourceLocation),
+    pub post_idle_task_impl: unsafe fn(*mut TaskRunner, usize, *const SourceLocation),
+}
+
+#[cfg(feature = "v8")]
+pub static TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<TaskRunnerVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TaskRunnerVtable {
+        idle_tasks_enabled: |p0| rt::pure_virtual(),
+        non_nestable_tasks_enabled: TaskRunner::non_nestable_tasks_enabled,
+        non_nestable_delayed_tasks_enabled: TaskRunner::non_nestable_delayed_tasks_enabled,
+        destroy: TaskRunner::destroy,
+        delete: |p0| unsafe {
+            TaskRunner::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        post_task_impl: |p0, p1, p2| rt::pure_virtual(),
+        post_non_nestable_task_impl: |p0, p1, p2| unsafe {
+            TaskRunner::post_non_nestable_task_impl(p0, rt::same_bytes(p1), p2)
+        },
+        post_delayed_task_impl: |p0, p1, p2, p3| rt::pure_virtual(),
+        post_non_nestable_delayed_task_impl: |p0, p1, p2, p3| unsafe {
+            TaskRunner::post_non_nestable_delayed_task_impl(p0, rt::same_bytes(p1), p2, p3)
+        },
+        post_idle_task_impl: |p0, p1, p2| unsafe { TaskRunner::post_idle_task_impl(p0, rt::same_bytes(p1), p2) },
+    },
+},));
 
 /// *
 /// Delegate that's passed to Job's worker task, providing an entry point to
 /// communicate with the scheduler.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JobDelegate_vtable {
-    pub ShouldYield: unsafe fn(*mut JobDelegate) -> bool,
-    pub NotifyConcurrencyIncrease: unsafe fn(*mut JobDelegate),
-    pub GetTaskId: unsafe fn(*mut JobDelegate) -> u8,
-    pub IsJoiningThread: unsafe fn(*const JobDelegate) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct JobDelegate {
     pub vptr: *const rt::Table,
 }
 
-pub static JobDelegate_VTABLE: rt::Const<(rt::VTable<JobDelegate_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JobDelegate_vtable {
-        ShouldYield: |p0| rt::pure_virtual(),
-        NotifyConcurrencyIncrease: |p0| rt::pure_virtual(),
-        GetTaskId: |p0| rt::pure_virtual(),
-        IsJoiningThread: |p0| rt::pure_virtual(),
-    },
-},));
-
 impl JobDelegate {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const JobDelegate_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const JOB_DELEGATE_VTABLE.0.0.slots as *const rt::Table } }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JobDelegateVtable {
+    pub should_yield: unsafe fn(*mut JobDelegate) -> bool,
+    pub notify_concurrency_increase: unsafe fn(*mut JobDelegate),
+    pub get_task_id: unsafe fn(*mut JobDelegate) -> u8,
+    pub is_joining_thread: unsafe fn(*const JobDelegate) -> bool,
+}
+
+pub static JOB_DELEGATE_VTABLE: rt::Const<(rt::VTable<JobDelegateVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JobDelegateVtable {
+        should_yield: |p0| rt::pure_virtual(),
+        notify_concurrency_increase: |p0| rt::pure_virtual(),
+        get_task_id: |p0| rt::pure_virtual(),
+        is_joining_thread: |p0| rt::pure_virtual(),
+    },
+},));
 
 /// *
 /// Handle returned when posting a Job. Provides methods to control execution of
 /// the posted Job.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JobHandle_vtable {
-    pub destroy: unsafe fn(*mut JobHandle),
-    pub delete: unsafe fn(*mut JobHandle),
-    pub NotifyConcurrencyIncrease: unsafe fn(*mut JobHandle),
-    pub Join: unsafe fn(*mut JobHandle),
-    pub Cancel: unsafe fn(*mut JobHandle),
-    pub CancelAndDetach: unsafe fn(*mut JobHandle),
-    pub IsActive: unsafe fn(*mut JobHandle) -> bool,
-    pub IsValid: unsafe fn(*mut JobHandle) -> bool,
-    pub UpdatePriorityEnabled: unsafe fn(*const JobHandle) -> bool,
-    pub UpdatePriority: unsafe fn(*mut JobHandle, TaskPriority),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct JobHandle {
     pub vptr: *const rt::Table,
 }
 
-pub static JobHandle_VTABLE: rt::Const<(rt::VTable<JobHandle_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JobHandle_vtable {
-        destroy: JobHandle::dtor,
-        delete: |p0| unsafe {
-            JobHandle::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        NotifyConcurrencyIncrease: |p0| rt::pure_virtual(),
-        Join: |p0| rt::pure_virtual(),
-        Cancel: |p0| rt::pure_virtual(),
-        CancelAndDetach: |p0| rt::pure_virtual(),
-        IsActive: |p0| rt::pure_virtual(),
-        IsValid: |p0| rt::pure_virtual(),
-        UpdatePriorityEnabled: JobHandle::UpdatePriorityEnabled,
-        UpdatePriority: JobHandle::UpdatePriority,
-    },
-},));
-
 impl JobHandle {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const JobHandle_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const JOB_HANDLE_VTABLE.0.0.slots as *const rt::Table } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     /// *
     /// Returns true if job priority can be changed.
     #[inline]
-    pub unsafe fn UpdatePriorityEnabled(this: *const Self) -> bool { false }
+    pub unsafe fn update_priority_enabled(this: *const Self) -> bool { false }
 
     /// *
     /// Update this Job's priority.
     #[inline]
-    pub unsafe fn UpdatePriority(this: *mut Self, new_priority: TaskPriority) {}
+    pub unsafe fn update_priority(this: *mut Self, new_priority: TaskPriority) {}
 }
 
-/// *
-/// A JobTask represents work to run in parallel from Platform::PostJob().
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JobTask_vtable {
-    pub destroy: unsafe fn(*mut JobTask),
-    pub delete: unsafe fn(*mut JobTask),
-    pub Run: unsafe fn(*mut JobTask, *mut JobDelegate),
-    pub GetMaxConcurrency: unsafe fn(*const JobTask, usize) -> usize,
+pub struct JobHandleVtable {
+    pub destroy: unsafe fn(*mut JobHandle),
+    pub delete: unsafe fn(*mut JobHandle),
+    pub notify_concurrency_increase: unsafe fn(*mut JobHandle),
+    pub join: unsafe fn(*mut JobHandle),
+    pub cancel: unsafe fn(*mut JobHandle),
+    pub cancel_and_detach: unsafe fn(*mut JobHandle),
+    pub is_active: unsafe fn(*mut JobHandle) -> bool,
+    pub is_valid: unsafe fn(*mut JobHandle) -> bool,
+    pub update_priority_enabled: unsafe fn(*const JobHandle) -> bool,
+    pub update_priority: unsafe fn(*mut JobHandle, u8),
 }
 
+pub static JOB_HANDLE_VTABLE: rt::Const<(rt::VTable<JobHandleVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JobHandleVtable {
+        destroy: JobHandle::destroy,
+        delete: |p0| unsafe {
+            JobHandle::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        notify_concurrency_increase: |p0| rt::pure_virtual(),
+        join: |p0| rt::pure_virtual(),
+        cancel: |p0| rt::pure_virtual(),
+        cancel_and_detach: |p0| rt::pure_virtual(),
+        is_active: |p0| rt::pure_virtual(),
+        is_valid: |p0| rt::pure_virtual(),
+        update_priority_enabled: JobHandle::update_priority_enabled,
+        update_priority: |p0, p1| unsafe { JobHandle::update_priority(p0, TaskPriority::task_priority(p1)) },
+    },
+},));
+
+/// *
+/// A JobTask represents work to run in parallel from Platform::post_job().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JobTask {
     pub vptr: *const rt::Table,
 }
 
-pub static JobTask_VTABLE: rt::Const<(rt::VTable<JobTask_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JobTask_vtable {
-        destroy: JobTask::dtor,
-        delete: |p0| unsafe {
-            JobTask::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: |p0, p1| rt::pure_virtual(),
-        GetMaxConcurrency: |p0, p1| rt::pure_virtual(),
-    },
-},));
-
 impl JobTask {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const JobTask_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const JOB_TASK_VTABLE.0.0.slots as *const rt::Table } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JobTaskVtable {
+    pub destroy: unsafe fn(*mut JobTask),
+    pub delete: unsafe fn(*mut JobTask),
+    pub run: unsafe fn(*mut JobTask, *mut JobDelegate),
+    pub get_max_concurrency: unsafe fn(*const JobTask, usize) -> usize,
+}
+
+pub static JOB_TASK_VTABLE: rt::Const<(rt::VTable<JobTaskVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JobTaskVtable {
+        destroy: JobTask::destroy,
+        delete: |p0| unsafe {
+            JobTask::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: |p0, p1| rt::pure_virtual(),
+        get_max_concurrency: |p0, p1| rt::pure_virtual(),
+    },
+},));
 
 /// Allows a thread to temporarily boost another thread's priority to match its
 /// own priority. The priority is reset when the object is destroyed, which must
 /// happens on the boosted thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScopedBoostablePriority_vtable {
-    pub destroy: unsafe fn(*mut ScopedBoostablePriority),
-    pub delete: unsafe fn(*mut ScopedBoostablePriority),
-    pub BoostPriority: unsafe fn(*mut ScopedBoostablePriority) -> bool,
-    pub Reset: unsafe fn(*mut ScopedBoostablePriority),
+pub struct ScopedBoostablePriority {
+    pub vptr: *const rt::Table,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScopedBoostablePriority {
-    pub vptr: *const rt::Table,
+pub struct ScopedBoostablePriorityVtable {
+    pub destroy: unsafe fn(*mut ScopedBoostablePriority),
+    pub delete: unsafe fn(*mut ScopedBoostablePriority),
+    pub boost_priority: unsafe fn(*mut ScopedBoostablePriority) -> bool,
+    pub reset: unsafe fn(*mut ScopedBoostablePriority),
 }
 
 // *
@@ -503,73 +518,85 @@ pub struct ScopedBoostablePriority {
 /// *
 /// BlockingType indicates the likelihood that a blocking call will actually
 /// block.
-pub type BlockingType = i32;
-pub mod blocking_type {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BlockingType {
     /// The call might block (e.g. file I/O that might hit in memory cache).
-    pub const kMayBlock: i32 = 0;
+    MayBlock,
     /// The call will definitely block (e.g. cache already checked and now pinging
     /// server synchronously).
-    pub const kWillBlock: i32 = 1;
+    WillBlock,
+}
+
+impl BlockingType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn blocking_type(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 /// *
-/// This class is instantiated with CreateBlockingScope() in every scope where a
+/// This class is instantiated with create_blocking_scope() in every scope where a
 /// blocking call is made and serves as a precise annotation of the scope that
 /// may/will block. May be implemented by an embedder to adjust the thread count.
 /// CPU usage should be minimal within that scope. ScopedBlockingCalls can be
 /// nested.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScopedBlockingCall_vtable {
-    pub destroy: unsafe fn(*mut ScopedBlockingCall),
-    pub delete: unsafe fn(*mut ScopedBlockingCall),
+pub struct ScopedBlockingCall {
+    pub vptr: *const rt::Table,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScopedBlockingCall {
-    pub vptr: *const rt::Table,
+pub struct ScopedBlockingCallVtable {
+    pub destroy: unsafe fn(*mut ScopedBlockingCall),
+    pub delete: unsafe fn(*mut ScopedBlockingCall),
 }
 
 /// *
 /// The interface represents complex arguments to trace events.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConvertableToTraceFormat_vtable {
-    pub destroy: unsafe fn(*mut ConvertableToTraceFormat),
-    pub delete: unsafe fn(*mut ConvertableToTraceFormat),
-    pub AppendAsTraceFormat: unsafe fn(*const ConvertableToTraceFormat, *mut basic_string<i8>),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct ConvertableToTraceFormat {
     pub vptr: *const rt::Table,
 }
 
-pub static ConvertableToTraceFormat_VTABLE: rt::Const<(rt::VTable<ConvertableToTraceFormat_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ConvertableToTraceFormat_vtable {
-            destroy: ConvertableToTraceFormat::dtor,
-            delete: |p0| unsafe {
-                ConvertableToTraceFormat::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            AppendAsTraceFormat: |p0, p1| rt::pure_virtual(),
-        },
-    },));
-
 impl ConvertableToTraceFormat {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: &raw const ConvertableToTraceFormat_VTABLE.0.0.slots as *const rt::Table }
+        Self { vptr: &raw const CONVERTABLE_TO_TRACE_FORMAT_VTABLE.0.0.slots as *const rt::Table }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ConvertableToTraceFormatVtable {
+    pub destroy: unsafe fn(*mut ConvertableToTraceFormat),
+    pub delete: unsafe fn(*mut ConvertableToTraceFormat),
+    pub append_as_trace_format: unsafe fn(*const ConvertableToTraceFormat, *mut basic_string<i8>),
+}
+
+pub static CONVERTABLE_TO_TRACE_FORMAT_VTABLE: rt::Const<(rt::VTable<ConvertableToTraceFormatVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ConvertableToTraceFormatVtable {
+            destroy: ConvertableToTraceFormat::destroy,
+            delete: |p0| unsafe {
+                ConvertableToTraceFormat::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            append_as_trace_format: |p0, p1| rt::pure_virtual(),
+        },
+    },));
 
 /// *
 /// V8 Tracing controller.
@@ -579,77 +606,43 @@ impl ConvertableToTraceFormat {
 /// Will become obsolete in Perfetto build (v8_use_perfetto = true).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TracingController_vtable {
-    pub destroy: unsafe fn(*mut TracingController),
-    pub delete: unsafe fn(*mut TracingController),
-    pub GetCategoryGroupEnabled: unsafe fn(*mut TracingController, *const i8) -> *const u8,
-    pub AddTraceEvent: unsafe fn(
-        *mut TracingController,
-        i8,
-        *const u8,
-        *const i8,
-        *const i8,
-        usize,
-        usize,
-        i32,
-        *mut *const i8,
-        *const u8,
-        *const usize,
-        *mut unique_ptr_ConvertableToTraceFormat,
-        u32,
-    ) -> usize,
-    pub AddTraceEventWithTimestamp: unsafe fn(
-        *mut TracingController,
-        i8,
-        *const u8,
-        *const i8,
-        *const i8,
-        usize,
-        usize,
-        i32,
-        *mut *const i8,
-        *const u8,
-        *const usize,
-        *mut unique_ptr_ConvertableToTraceFormat,
-        u32,
-        isize,
-    ) -> usize,
-    pub UpdateTraceEventDuration: unsafe fn(*mut TracingController, *const u8, *const i8, usize),
-    pub AddTraceStateObserver: unsafe fn(*mut TracingController, *mut TracingController_TraceStateObserver),
-    pub RemoveTraceStateObserver: unsafe fn(*mut TracingController, *mut TracingController_TraceStateObserver),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct TracingController {
     pub vptr: *const rt::Table,
 }
 
-pub static TracingController_VTABLE: rt::Const<(rt::VTable<TracingController_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TracingController_vtable {
-            destroy: TracingController::dtor,
-            delete: |p0| unsafe {
-                TracingController::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            GetCategoryGroupEnabled: TracingController::GetCategoryGroupEnabled,
-            AddTraceEvent: TracingController::AddTraceEvent,
-            AddTraceEventWithTimestamp: TracingController::AddTraceEventWithTimestamp,
-            UpdateTraceEventDuration: TracingController::UpdateTraceEventDuration,
-            AddTraceStateObserver: TracingController::AddTraceStateObserver,
-            RemoveTraceStateObserver: TracingController::RemoveTraceStateObserver,
-        },
-    },));
+impl TracingController {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { vptr: &raw const TRACING_CONTROLLER_VTABLE.0.0.slots as *const rt::Table } }
+}
+
+impl New for TracingController {
+    #[inline(always)]
+    unsafe fn new() -> Self { TracingController::new() }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TraceStateObserver {
+    pub vptr: *const rt::Table,
+}
+
+impl TraceStateObserver {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TraceStateObserverVtable {
+    pub destroy: unsafe fn(*mut TraceStateObserver),
+    pub delete: unsafe fn(*mut TraceStateObserver),
+    pub on_trace_enabled: unsafe fn(*mut TraceStateObserver),
+    pub on_trace_disabled: unsafe fn(*mut TraceStateObserver),
+}
 
 impl TracingController {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TracingController_VTABLE.0.0.slots as *const rt::Table } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     // In Perfetto mode, trace events are written using Perfetto's Track Event
     // API directly without going through the embedder. However, it is still
@@ -662,12 +655,12 @@ impl TracingController {
     /// The pointer returned points to a value with zero or more of the bits
     /// defined in CategoryGroupEnabledFlags.
     #[inline]
-    pub unsafe fn GetCategoryGroupEnabled(this: *mut Self, name: *const i8) -> *const u8 {
-        TracingController_GetCategoryGroupEnabled_no.p()
+    pub unsafe fn get_category_group_enabled(this: *mut Self, name: *const i8) -> *const u8 {
+        GET_CATEGORY_GROUP_ENABLED_NO.p()
     }
 }
 
-pub static TracingController_GetCategoryGroupEnabled_no: rt::Global<u8> = rt::Global::new(0);
+pub static GET_CATEGORY_GROUP_ENABLED_NO: rt::Global<u8> = rt::Global::new(0);
 
 impl TracingController {
     /// *
@@ -676,9 +669,9 @@ impl TracingController {
     /// tracing and the category of the particular trace are enabled. It is not
     /// advisable to call these functions on their own; they are really only meant
     /// to be used by the trace macros. The returned handle can be used by
-    /// UpdateTraceEventDuration to update the duration of COMPLETE events.
+    /// update_trace_event_duration to update the duration of COMPLETE events.
     #[inline]
-    pub unsafe fn AddTraceEvent(
+    pub unsafe fn add_trace_event(
         this: *mut Self,
         phase: i8,
         category_enabled_flag: *const u8,
@@ -690,14 +683,14 @@ impl TracingController {
         arg_names: *mut *const i8,
         arg_types: *const u8,
         arg_values: *const usize,
-        arg_convertables: *mut unique_ptr_ConvertableToTraceFormat,
+        arg_convertables: *mut UniquePtrConvertableToTraceFormat,
         flags: u32,
     ) -> usize {
         0
     }
 
     #[inline]
-    pub unsafe fn AddTraceEventWithTimestamp(
+    pub unsafe fn add_trace_event_with_timestamp(
         this: *mut Self,
         phase: i8,
         category_enabled_flag: *const u8,
@@ -709,7 +702,7 @@ impl TracingController {
         arg_names: *mut *const i8,
         arg_types: *const u8,
         arg_values: *const usize,
-        arg_convertables: *mut unique_ptr_ConvertableToTraceFormat,
+        arg_convertables: *mut UniquePtrConvertableToTraceFormat,
         flags: u32,
         timestamp: isize,
     ) -> usize {
@@ -718,9 +711,9 @@ impl TracingController {
 
     /// *
     /// Sets the duration field of a COMPLETE trace event. It must be called with
-    /// the handle returned from AddTraceEvent().
+    /// the handle returned from add_trace_event().
     #[inline]
-    pub unsafe fn UpdateTraceEventDuration(
+    pub unsafe fn update_trace_event_duration(
         this: *mut Self,
         category_enabled_flag: *const u8,
         name: *const i8,
@@ -729,77 +722,117 @@ impl TracingController {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TracingController_TraceStateObserver_vtable {
-    pub destroy: unsafe fn(*mut TracingController_TraceStateObserver),
-    pub delete: unsafe fn(*mut TracingController_TraceStateObserver),
-    pub OnTraceEnabled: unsafe fn(*mut TracingController_TraceStateObserver),
-    pub OnTraceDisabled: unsafe fn(*mut TracingController_TraceStateObserver),
+impl TraceStateObserver {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { vptr: &raw const TRACE_STATE_OBSERVER_VTABLE.0.0.slots as *const rt::Table } }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TracingController_TraceStateObserver {
-    pub vptr: *const rt::Table,
-}
-
-pub static TracingController_TraceStateObserver_VTABLE: rt::Const<(
-    rt::VTable<TracingController_TraceStateObserver_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TracingController_TraceStateObserver_vtable {
-        destroy: TracingController_TraceStateObserver::dtor,
-        delete: |p0| unsafe {
-            TracingController_TraceStateObserver::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TRACE_STATE_OBSERVER_VTABLE: rt::Const<(rt::VTable<TraceStateObserverVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TraceStateObserverVtable {
+            destroy: TraceStateObserver::destroy,
+            delete: |p0| unsafe {
+                TraceStateObserver::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            on_trace_enabled: |p0| rt::pure_virtual(),
+            on_trace_disabled: |p0| rt::pure_virtual(),
         },
-        OnTraceEnabled: |p0| rt::pure_virtual(),
-        OnTraceDisabled: |p0| rt::pure_virtual(),
-    },
-},));
-
-impl TracingController_TraceStateObserver {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const TracingController_TraceStateObserver_VTABLE.0.0.slots as *const rt::Table }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
+    },));
 
 impl TracingController {
     /// *
     /// Adds tracing state change observer.
     /// Does nothing in Perfetto SDK build (v8_use_perfetto = true).
     #[inline]
-    pub unsafe fn AddTraceStateObserver(this: *mut Self, p1: *mut TracingController_TraceStateObserver) {}
+    pub unsafe fn add_trace_state_observer(this: *mut Self, p1: *mut TraceStateObserver) {}
 
     /// *
     /// Removes tracing state change observer.
     /// Does nothing in Perfetto SDK build (v8_use_perfetto = true).
     #[inline]
-    pub unsafe fn RemoveTraceStateObserver(this: *mut Self, p1: *mut TracingController_TraceStateObserver) {}
+    pub unsafe fn remove_trace_state_observer(this: *mut Self, p1: *mut TraceStateObserver) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TracingControllerVtable {
+    pub destroy: unsafe fn(*mut TracingController),
+    pub delete: unsafe fn(*mut TracingController),
+    pub get_category_group_enabled: unsafe fn(*mut TracingController, *const i8) -> *const u8,
+    pub add_trace_event: unsafe fn(
+        *mut TracingController,
+        i8,
+        *const u8,
+        *const i8,
+        *const i8,
+        usize,
+        usize,
+        i32,
+        *mut *const i8,
+        *const u8,
+        *const usize,
+        *mut UniquePtrConvertableToTraceFormat,
+        u32,
+    ) -> usize,
+    pub add_trace_event_with_timestamp: unsafe fn(
+        *mut TracingController,
+        i8,
+        *const u8,
+        *const i8,
+        *const i8,
+        usize,
+        usize,
+        i32,
+        *mut *const i8,
+        *const u8,
+        *const usize,
+        *mut UniquePtrConvertableToTraceFormat,
+        u32,
+        isize,
+    ) -> usize,
+    pub update_trace_event_duration: unsafe fn(*mut TracingController, *const u8, *const i8, usize),
+    pub add_trace_state_observer: unsafe fn(*mut TracingController, *mut TraceStateObserver),
+    pub remove_trace_state_observer: unsafe fn(*mut TracingController, *mut TraceStateObserver),
+}
+
+pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TracingControllerVtable {
+            destroy: TracingController::destroy,
+            delete: |p0| unsafe {
+                TracingController::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            get_category_group_enabled: TracingController::get_category_group_enabled,
+            add_trace_event: TracingController::add_trace_event,
+            add_trace_event_with_timestamp: TracingController::add_trace_event_with_timestamp,
+            update_trace_event_duration: TracingController::update_trace_event_duration,
+            add_trace_state_observer: TracingController::add_trace_state_observer,
+            remove_trace_state_observer: TracingController::remove_trace_state_observer,
+        },
+    },));
 
 /// Opaque type representing a handle to a shared memory region.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedMemoryHandle {
-    pub handle_: i32,
+    pub handle: i32,
 }
 
 impl SharedMemoryHandle {
     #[inline]
-    pub unsafe fn FromPlatformHandle(handle: i32) -> Self { Self::new(handle) }
+    pub unsafe fn from_platform_handle(handle: i32) -> Self { Self::new(handle) }
 
     #[inline]
-    pub unsafe fn GetPlatformHandle(self) -> i32 { self.handle_ }
+    pub unsafe fn get_platform_handle(self) -> i32 { self.handle }
 
     #[inline]
-    pub unsafe fn new(handle: i32) -> Self { Self { handle_: handle } }
+    pub unsafe fn new(handle: i32) -> Self { Self { handle } }
 }
 
 /// *
@@ -808,149 +841,148 @@ impl SharedMemoryHandle {
 /// Can be implemented by an embedder to manage large host OS allocations.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PageAllocator_vtable {
-    pub destroy: unsafe fn(*mut PageAllocator),
-    pub delete: unsafe fn(*mut PageAllocator),
-    pub AllocatePageSize: unsafe fn(*mut PageAllocator) -> usize,
-    pub CommitPageSize: unsafe fn(*mut PageAllocator) -> usize,
-    pub SetRandomMmapSeed: unsafe fn(*mut PageAllocator, isize),
-    pub GetRandomMmapAddr: unsafe fn(*mut PageAllocator) -> *mut rt::c_void,
-    pub AllocatePages:
-        unsafe fn(*mut PageAllocator, *mut rt::c_void, usize, usize, PageAllocator_Permission) -> *mut rt::c_void,
-    pub AllocatePages_2: unsafe fn(
-        *mut PageAllocator,
-        usize,
-        usize,
-        PageAllocator_Permission,
-        PageAllocator_AllocationHint,
-    ) -> *mut rt::c_void,
-    pub ResizeAllocationAt:
-        unsafe fn(*mut PageAllocator, *mut rt::c_void, usize, usize, PageAllocator_Permission) -> bool,
-    pub FreePages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
-    pub ReleasePages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize, usize) -> bool,
-    pub SetPermissions: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize, PageAllocator_Permission) -> bool,
-    pub RecommitPages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize, PageAllocator_Permission) -> bool,
-    pub DiscardSystemPages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
-    pub DecommitPages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
-    pub SealPages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
-    pub ReserveForSharedMemoryMapping: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
-    pub AllocateSharedPages:
-        unsafe fn(*mut PageAllocator, usize, *const rt::c_void) -> __Cr_unique_ptr_SharedMemory_2ba76,
-    pub CanAllocateSharedPages: unsafe fn(*mut PageAllocator) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct PageAllocator {
     pub vptr: *const rt::Table,
 }
 
-pub static PageAllocator_VTABLE: rt::Const<(rt::VTable<PageAllocator_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: PageAllocator_vtable {
-        destroy: PageAllocator::dtor,
-        delete: |p0| unsafe {
-            PageAllocator::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        AllocatePageSize: |p0| rt::pure_virtual(),
-        CommitPageSize: |p0| rt::pure_virtual(),
-        SetRandomMmapSeed: |p0, p1| rt::pure_virtual(),
-        GetRandomMmapAddr: |p0| rt::pure_virtual(),
-        AllocatePages: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-        AllocatePages_2: PageAllocator::AllocatePages,
-        ResizeAllocationAt: PageAllocator::ResizeAllocationAt,
-        FreePages: |p0, p1, p2| rt::pure_virtual(),
-        ReleasePages: |p0, p1, p2, p3| rt::pure_virtual(),
-        SetPermissions: |p0, p1, p2, p3| rt::pure_virtual(),
-        RecommitPages: PageAllocator::RecommitPages,
-        DiscardSystemPages: PageAllocator::DiscardSystemPages,
-        DecommitPages: |p0, p1, p2| rt::pure_virtual(),
-        SealPages: PageAllocator::SealPages,
-        ReserveForSharedMemoryMapping: PageAllocator::ReserveForSharedMemoryMapping,
-        AllocateSharedPages: PageAllocator::AllocateSharedPages,
-        CanAllocateSharedPages: PageAllocator::CanAllocateSharedPages,
-    },
-},));
-
 impl PageAllocator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const PageAllocator_VTABLE.0.0.slots as *const rt::Table } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn new() -> Self { Self { vptr: &raw const PAGE_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table } }
 }
 
 /// *
 /// Memory permissions.
-pub type PageAllocator_Permission = u32;
-impl PageAllocator {
-    pub const kNoAccess: PageAllocator_Permission = 0;
-    pub const kRead: PageAllocator_Permission = 1;
-    pub const kReadWrite: PageAllocator_Permission = 2;
-    pub const kReadWriteExecute: PageAllocator_Permission = 3;
-    pub const kReadExecute: PageAllocator_Permission = 4;
-    /// Set this when reserving memory that will later require kReadWriteExecute
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PageAllocatorPermission {
+    NoAccess,
+    Read,
+    ReadWrite,
+    ReadWriteExecute,
+    ReadExecute,
+    /// Set this when reserving memory that will later require ReadWriteExecute
     /// permissions. The resulting behavior is platform-specific, currently
     /// this is used to set the MAP_JIT flag on Apple Silicon.
     /// TODO(jkummerow): Remove this when Wasm has a platform-independent
     /// w^x implementation.
     /// TODO(saelo): Remove this once all JIT pages are allocated through the
     /// VirtualAddressSpace API.
-    pub const kNoAccessWillJitLater: PageAllocator_Permission = 5;
+    NoAccessWillJitLater,
 }
 
 /// *
-/// Optional hints for AllocatePages().
+/// Optional hints for allocate_pages().
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PageAllocator_AllocationHint {
-    pub address_: *mut rt::c_void,
-    pub may_grow_: bool,
+pub struct PageAllocatorAllocationHint {
+    pub address: *mut rt::c_void,
+    pub may_grow: bool,
 }
 
-impl PageAllocator_AllocationHint {
+impl PageAllocatorAllocationHint {
     #[inline]
-    pub unsafe fn new() -> Self { Self { address_: std::ptr::null_mut::<rt::c_void>(), may_grow_: false } }
+    pub unsafe fn new() -> Self { Self { address: std::ptr::null_mut::<rt::c_void>(), may_grow: false } }
 
     #[inline]
-    pub unsafe fn WithAddress(self, address: *mut rt::c_void) -> Self { Self::new_void_ptr(address, self.may_grow_) }
+    pub unsafe fn with_address(self, address: *mut rt::c_void) -> Self { Self::with_address_(address, self.may_grow) }
 
     #[inline]
-    pub unsafe fn WithMayGrow(self) -> Self { Self::new_void_ptr(self.address_, true) }
+    pub unsafe fn with_may_grow(self) -> Self { Self::with_address_(self.address, true) }
 
     #[inline]
-    pub unsafe fn MayGrow(self) -> bool { self.may_grow_ }
+    pub unsafe fn may_grow(self) -> bool { self.may_grow }
 
     #[inline]
-    pub unsafe fn Address(self) -> *mut rt::c_void { self.address_ }
+    pub unsafe fn address(self) -> *mut rt::c_void { self.address }
 
     #[inline]
-    pub unsafe fn new_void_ptr(address: *mut rt::c_void, may_grow: bool) -> Self {
-        Self { address_: address, may_grow_: may_grow }
+    pub unsafe fn with_address_(address: *mut rt::c_void, may_grow: bool) -> Self { Self { address, may_grow } }
+}
+
+/// *
+/// INTERNAL ONLY: This interface has not been stabilised and may change
+/// without notice from one release to another without being deprecated first.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PageAllocatorSharedMemoryMapping {
+    pub vptr: *const rt::Table,
+}
+
+impl PageAllocatorSharedMemoryMapping {
+    /// Implementations are expected to free the shared memory mapping in the
+    /// destructor.
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PageAllocatorSharedMemoryMappingVtable {
+    pub destroy: unsafe fn(*mut PageAllocatorSharedMemoryMapping),
+    pub delete: unsafe fn(*mut PageAllocatorSharedMemoryMapping),
+    pub get_memory: unsafe fn(*const PageAllocatorSharedMemoryMapping) -> *mut rt::c_void,
+}
+
+/// *
+/// INTERNAL ONLY: This interface has not been stabilised and may change
+/// without notice from one release to another without being deprecated first.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PageAllocatorSharedMemory {
+    pub vptr: *const rt::Table,
+}
+
+impl PageAllocatorSharedMemory {
+    /// Implementations are expected to free the shared memory in the destructor.
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PageAllocatorSharedMemoryVtable {
+    pub destroy: unsafe fn(*mut PageAllocatorSharedMemory),
+    pub delete: unsafe fn(*mut PageAllocatorSharedMemory),
+    pub remap_to: unsafe fn(*const PageAllocatorSharedMemory, *mut rt::c_void) -> UniquePtrSharedMemoryMapping,
+    pub get_memory: unsafe fn(*const PageAllocatorSharedMemory) -> *mut rt::c_void,
+    pub get_size: unsafe fn(*const PageAllocatorSharedMemory) -> usize,
+}
+
+impl PageAllocator {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+impl PageAllocatorPermission {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn permission(number: u32) -> Self {
+        if !matches!(number, 0..=5) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
     }
 }
 
 impl PageAllocator {
     /// *
     /// Allocates memory in range with the given alignment and permission. In
-    /// addition to AllocatePages it allows to pass in allocation hints. The
+    /// addition to allocate_pages it allows to pass in allocation hints. The
     /// underlying implementation may not make use of hints.
     #[inline]
-    pub unsafe fn AllocatePages(
+    pub unsafe fn allocate_pages(
         this: *mut Self,
         length: usize,
         alignment: usize,
-        permissions: PageAllocator_Permission,
-        hint: PageAllocator_AllocationHint,
+        permissions: PageAllocatorPermission,
+        hint: PageAllocatorAllocationHint,
     ) -> *mut rt::c_void {
-        ((**(this as *const *const PageAllocator_vtable)).AllocatePages)(
+        ((**(this as *const *const PageAllocatorVtable)).allocate_pages)(
             this,
-            hint.Address(),
+            hint.address(),
             length,
             alignment,
-            permissions,
+            permissions as u32,
         )
     }
 
@@ -959,12 +991,12 @@ impl PageAllocator {
     /// if the allocation could be resized. Returns false if this operation is
     /// either not supported or the object could not be resized in-place.
     #[inline]
-    pub unsafe fn ResizeAllocationAt(
+    pub unsafe fn resize_allocation_at(
         this: *mut Self,
         address: *mut rt::c_void,
         old_length: usize,
         new_length: usize,
-        permissions: PageAllocator_Permission,
+        permissions: PageAllocatorPermission,
     ) -> bool {
         false
     }
@@ -974,11 +1006,11 @@ impl PageAllocator {
     /// Discarded pages must be recommitted with their original permissions
     /// before they are used again.
     #[inline]
-    pub unsafe fn RecommitPages(
+    pub unsafe fn recommit_pages(
         this: *mut Self,
         address: *mut rt::c_void,
         length: usize,
-        permissions: PageAllocator_Permission,
+        permissions: PageAllocatorPermission,
     ) -> bool {
         // TODO(v8:12797): make it pure once it's implemented on Chromium side.
         false
@@ -991,112 +1023,66 @@ impl PageAllocator {
     /// a hint to the OS that the pages are no longer needed. It does not guarantee
     /// that the pages will be discarded immediately or at all.
     #[inline]
-    pub unsafe fn DiscardSystemPages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool { true }
+    pub unsafe fn discard_system_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool { true }
 
     /// *
     /// Block any modifications to the given mapping such as changing permissions
     /// or unmapping the pages on supported platforms.
     /// The address space reservation will exist until the process ends, but it's
-    /// possible to release the memory using DiscardSystemPages. Note that this
+    /// possible to release the memory using discard_system_pages. Note that this
     /// might require write permissions to the page as e.g. on Linux, mseal will
     /// block discarding sealed anonymous memory.
     #[inline]
-    pub unsafe fn SealPages(this: *mut Self, address: *mut rt::c_void, length: usize) -> bool {
+    pub unsafe fn seal_pages(this: *mut Self, address: *mut rt::c_void, length: usize) -> bool {
         // TODO(360048056): make it pure once it's implemented on Chromium side.
         false
     }
 }
 
-/// *
-/// INTERNAL ONLY: This interface has not been stabilised and may change
-/// without notice from one release to another without being deprecated first.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PageAllocator_SharedMemoryMapping_vtable {
-    pub destroy: unsafe fn(*mut PageAllocator_SharedMemoryMapping),
-    pub delete: unsafe fn(*mut PageAllocator_SharedMemoryMapping),
-    pub GetMemory: unsafe fn(*const PageAllocator_SharedMemoryMapping) -> *mut rt::c_void,
+impl PageAllocatorSharedMemoryMapping {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const PAGE_ALLOCATOR_SHARED_MEMORY_MAPPING_VTABLE.0.0.slots as *const rt::Table }
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PageAllocator_SharedMemoryMapping {
-    pub vptr: *const rt::Table,
-}
-
-pub static PageAllocator_SharedMemoryMapping_VTABLE: rt::Const<
-    (rt::VTable<PageAllocator_SharedMemoryMapping_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static PAGE_ALLOCATOR_SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(
+    rt::VTable<PageAllocatorSharedMemoryMappingVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: PageAllocator_SharedMemoryMapping_vtable {
-        destroy: PageAllocator_SharedMemoryMapping::dtor,
+    slots: PageAllocatorSharedMemoryMappingVtable {
+        destroy: PageAllocatorSharedMemoryMapping::destroy,
         delete: |p0| unsafe {
-            PageAllocator_SharedMemoryMapping::dtor(p0);
+            PageAllocatorSharedMemoryMapping::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        GetMemory: |p0| rt::pure_virtual(),
+        get_memory: |p0| rt::pure_virtual(),
     },
 },));
 
-impl PageAllocator_SharedMemoryMapping {
+impl PageAllocatorSharedMemory {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: &raw const PageAllocator_SharedMemoryMapping_VTABLE.0.0.slots as *const rt::Table }
+        Self { vptr: &raw const PAGE_ALLOCATOR_SHARED_MEMORY_VTABLE.0.0.slots as *const rt::Table }
     }
-
-    /// Implementations are expected to free the shared memory mapping in the
-    /// destructor.
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
 }
 
-/// *
-/// INTERNAL ONLY: This interface has not been stabilised and may change
-/// without notice from one release to another without being deprecated first.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PageAllocator_SharedMemory_vtable {
-    pub destroy: unsafe fn(*mut PageAllocator_SharedMemory),
-    pub delete: unsafe fn(*mut PageAllocator_SharedMemory),
-    pub RemapTo:
-        unsafe fn(*const PageAllocator_SharedMemory, *mut rt::c_void) -> __Cr_unique_ptr_SharedMemoryMapping_ef776,
-    pub GetMemory: unsafe fn(*const PageAllocator_SharedMemory) -> *mut rt::c_void,
-    pub GetSize: unsafe fn(*const PageAllocator_SharedMemory) -> usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PageAllocator_SharedMemory {
-    pub vptr: *const rt::Table,
-}
-
-pub static PageAllocator_SharedMemory_VTABLE: rt::Const<(rt::VTable<PageAllocator_SharedMemory_vtable>,)> =
+pub static PAGE_ALLOCATOR_SHARED_MEMORY_VTABLE: rt::Const<(rt::VTable<PageAllocatorSharedMemoryVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: PageAllocator_SharedMemory_vtable {
-            destroy: PageAllocator_SharedMemory::dtor,
+        slots: PageAllocatorSharedMemoryVtable {
+            destroy: PageAllocatorSharedMemory::destroy,
             delete: |p0| unsafe {
-                PageAllocator_SharedMemory::dtor(p0);
+                PageAllocatorSharedMemory::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            RemapTo: |p0, p1| rt::pure_virtual(),
-            GetMemory: |p0| rt::pure_virtual(),
-            GetSize: |p0| rt::pure_virtual(),
+            remap_to: |p0, p1| rt::pure_virtual(),
+            get_memory: |p0| rt::pure_virtual(),
+            get_size: |p0| rt::pure_virtual(),
         },
     },));
-
-impl PageAllocator_SharedMemory {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const PageAllocator_SharedMemory_VTABLE.0.0.slots as *const rt::Table }
-    }
-
-    /// Implementations are expected to free the shared memory in the destructor.
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
 
 impl PageAllocator {
     /// *
@@ -1106,9 +1092,9 @@ impl PageAllocator {
     /// Reserve pages at a fixed address returning whether the reservation is
     /// possible. The reserved memory is detached from the PageAllocator and so
     /// should not be freed by it. It's intended for use with
-    /// SharedMemory::RemapTo, where ~SharedMemoryMapping would free the memory.
+    /// SharedMemory::remap_to, where ~SharedMemoryMapping would free the memory.
     #[inline]
-    pub unsafe fn ReserveForSharedMemoryMapping(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
+    pub unsafe fn reserve_for_shared_memory_mapping(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
         false
     }
 
@@ -1121,12 +1107,12 @@ impl PageAllocator {
     /// Allocates a new read-only shared memory region of size |length| and copies
     /// the memory at |original_address| into it.
     #[inline]
-    pub unsafe fn AllocateSharedPages(
+    pub unsafe fn allocate_shared_pages(
         this: *mut Self,
         length: usize,
         original_address: *const rt::c_void,
-    ) -> __Cr_unique_ptr_SharedMemory_2ba76 {
-        __Cr_unique_ptr_SharedMemory_2ba76::new_157()
+    ) -> UniquePtrSharedMemory {
+        UniquePtrSharedMemory::new()
     }
 
     /// *
@@ -1134,11 +1120,71 @@ impl PageAllocator {
     /// without notice from one release to another without being deprecated first.
     ///
     /// If not overridden and changed to return true, V8 will not attempt to call
-    /// AllocateSharedPages or RemapSharedPages. If overridden, AllocateSharedPages
+    /// allocate_shared_pages or RemapSharedPages. If overridden, allocate_shared_pages
     /// and RemapSharedPages must also be overridden.
     #[inline]
-    pub unsafe fn CanAllocateSharedPages(this: *mut Self) -> bool { false }
+    pub unsafe fn can_allocate_shared_pages(this: *mut Self) -> bool { false }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PageAllocatorVtable {
+    pub destroy: unsafe fn(*mut PageAllocator),
+    pub delete: unsafe fn(*mut PageAllocator),
+    pub allocate_page_size: unsafe fn(*mut PageAllocator) -> usize,
+    pub commit_page_size: unsafe fn(*mut PageAllocator) -> usize,
+    pub set_random_mmap_seed: unsafe fn(*mut PageAllocator, isize),
+    pub get_random_mmap_addr: unsafe fn(*mut PageAllocator) -> *mut rt::c_void,
+    pub allocate_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize, usize, u32) -> *mut rt::c_void,
+    pub allocate_pages_2:
+        unsafe fn(*mut PageAllocator, usize, usize, u32, PageAllocatorAllocationHint) -> *mut rt::c_void,
+    pub resize_allocation_at: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize, usize, u32) -> bool,
+    pub free_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
+    pub release_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize, usize) -> bool,
+    pub set_permissions: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize, u32) -> bool,
+    pub recommit_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize, u32) -> bool,
+    pub discard_system_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
+    pub decommit_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
+    pub seal_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
+    pub reserve_for_shared_memory_mapping: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
+    pub allocate_shared_pages: unsafe fn(*mut PageAllocator, usize, *const rt::c_void) -> UniquePtrSharedMemory,
+    pub can_allocate_shared_pages: unsafe fn(*mut PageAllocator) -> bool,
+}
+
+pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: PageAllocatorVtable {
+        destroy: PageAllocator::destroy,
+        delete: |p0| unsafe {
+            PageAllocator::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        allocate_page_size: |p0| rt::pure_virtual(),
+        commit_page_size: |p0| rt::pure_virtual(),
+        set_random_mmap_seed: |p0, p1| rt::pure_virtual(),
+        get_random_mmap_addr: |p0| rt::pure_virtual(),
+        allocate_pages: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        allocate_pages_2: |p0, p1, p2, p3, p4| unsafe {
+            PageAllocator::allocate_pages(p0, p1, p2, PageAllocatorPermission::permission(p3), p4)
+        },
+        resize_allocation_at: |p0, p1, p2, p3, p4| unsafe {
+            PageAllocator::resize_allocation_at(p0, p1, p2, p3, PageAllocatorPermission::permission(p4))
+        },
+        free_pages: |p0, p1, p2| rt::pure_virtual(),
+        release_pages: |p0, p1, p2, p3| rt::pure_virtual(),
+        set_permissions: |p0, p1, p2, p3| rt::pure_virtual(),
+        recommit_pages: |p0, p1, p2, p3| unsafe {
+            PageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::permission(p3))
+        },
+        discard_system_pages: PageAllocator::discard_system_pages,
+        decommit_pages: |p0, p1, p2| rt::pure_virtual(),
+        seal_pages: PageAllocator::seal_pages,
+        reserve_for_shared_memory_mapping: PageAllocator::reserve_for_shared_memory_mapping,
+        allocate_shared_pages: PageAllocator::allocate_shared_pages,
+        can_allocate_shared_pages: PageAllocator::can_allocate_shared_pages,
+    },
+},));
 
 /// *
 /// An allocator interface for managing memory explicitly.
@@ -1147,44 +1193,44 @@ impl PageAllocator {
 /// invoke these methods concurrently from multiple threads.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Allocator_vtable {
-    pub destroy: unsafe fn(*mut Allocator),
-    pub delete: unsafe fn(*mut Allocator),
-    pub Allocate: unsafe fn(*mut Allocator, usize) -> *mut rt::c_void,
-    pub AllocateUninitialized: unsafe fn(*mut Allocator, usize) -> *mut rt::c_void,
-    pub AllocateUninitializedOrCrash: unsafe fn(*mut Allocator, usize) -> *mut rt::c_void,
-    pub Free: unsafe fn(*mut Allocator, *mut rt::c_void),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct Allocator {
     pub vptr: *const rt::Table,
 }
 
-pub static Allocator_VTABLE: rt::Const<(rt::VTable<Allocator_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Allocator_vtable {
-        destroy: Allocator::dtor,
-        delete: |p0| unsafe {
-            Allocator::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Allocate: |p0, p1| rt::pure_virtual(),
-        AllocateUninitialized: |p0, p1| rt::pure_virtual(),
-        AllocateUninitializedOrCrash: |p0, p1| rt::pure_virtual(),
-        Free: |p0, p1| rt::pure_virtual(),
-    },
-},));
-
 impl Allocator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const Allocator_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const ALLOCATOR_VTABLE.0.0.slots as *const rt::Table } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocatorVtable {
+    pub destroy: unsafe fn(*mut Allocator),
+    pub delete: unsafe fn(*mut Allocator),
+    pub allocate: unsafe fn(*mut Allocator, usize) -> *mut rt::c_void,
+    pub allocate_uninitialized: unsafe fn(*mut Allocator, usize) -> *mut rt::c_void,
+    pub allocate_uninitialized_or_crash: unsafe fn(*mut Allocator, usize) -> *mut rt::c_void,
+    pub free: unsafe fn(*mut Allocator, *mut rt::c_void),
+}
+
+pub static ALLOCATOR_VTABLE: rt::Const<(rt::VTable<AllocatorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: AllocatorVtable {
+        destroy: Allocator::destroy,
+        delete: |p0| unsafe {
+            Allocator::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        allocate: |p0, p1| rt::pure_virtual(),
+        allocate_uninitialized: |p0, p1| rt::pure_virtual(),
+        allocate_uninitialized_or_crash: |p0, p1| rt::pure_virtual(),
+        free: |p0, p1| rt::pure_virtual(),
+    },
+},));
 
 /// *
 /// An allocator that uses per-thread permissions to protect the memory.
@@ -1195,83 +1241,100 @@ impl Allocator {
 /// without notice from one release to another without being deprecated first.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ThreadIsolatedAllocator_vtable {
-    pub destroy: unsafe fn(*mut ThreadIsolatedAllocator),
-    pub delete: unsafe fn(*mut ThreadIsolatedAllocator),
-    pub Allocate: unsafe fn(*mut ThreadIsolatedAllocator, usize) -> *mut rt::c_void,
-    pub Free: unsafe fn(*mut ThreadIsolatedAllocator, *mut rt::c_void),
-    pub Type: unsafe fn(*const ThreadIsolatedAllocator) -> ThreadIsolatedAllocator_Type,
-    pub Pkey: unsafe fn(*const ThreadIsolatedAllocator) -> i32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct ThreadIsolatedAllocator {
     pub vptr: *const rt::Table,
 }
 
-pub static ThreadIsolatedAllocator_VTABLE: rt::Const<(rt::VTable<ThreadIsolatedAllocator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ThreadIsolatedAllocator_vtable {
-            destroy: ThreadIsolatedAllocator::dtor,
-            delete: |p0| unsafe {
-                ThreadIsolatedAllocator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Allocate: |p0, p1| rt::pure_virtual(),
-            Free: |p0, p1| rt::pure_virtual(),
-            Type: |p0| rt::pure_virtual(),
-            Pkey: ThreadIsolatedAllocator::Pkey,
-        },
-    },));
-
 impl ThreadIsolatedAllocator {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: &raw const ThreadIsolatedAllocator_VTABLE.0.0.slots as *const rt::Table }
+        Self { vptr: &raw const THREAD_ISOLATED_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table }
     }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
 }
 
-pub type ThreadIsolatedAllocator_Type = i32;
-pub mod thread_isolated_allocator_type {
-    pub const kPkey: i32 = 0;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ThreadIsolatedAllocatorType {
+    Pkey,
 }
 
 impl ThreadIsolatedAllocator {
-    /// *
-    /// Return the pkey used to implement the thread isolation if Type == kPkey.
     #[inline]
-    pub unsafe fn Pkey(this: *const Self) -> i32 { -1 }
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    /// *
+    /// Return the pkey used to implement the thread isolation if Type == Pkey.
+    #[inline]
+    pub unsafe fn pkey(this: *const Self) -> i32 { -1 }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ThreadIsolatedAllocatorVtable {
+    pub destroy: unsafe fn(*mut ThreadIsolatedAllocator),
+    pub delete: unsafe fn(*mut ThreadIsolatedAllocator),
+    pub allocate: unsafe fn(*mut ThreadIsolatedAllocator, usize) -> *mut rt::c_void,
+    pub free: unsafe fn(*mut ThreadIsolatedAllocator, *mut rt::c_void),
+    pub type_: unsafe fn(*const ThreadIsolatedAllocator) -> i32,
+    pub pkey: unsafe fn(*const ThreadIsolatedAllocator) -> i32,
+}
+
+pub static THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ThreadIsolatedAllocatorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ThreadIsolatedAllocatorVtable {
+            destroy: ThreadIsolatedAllocator::destroy,
+            delete: |p0| unsafe {
+                ThreadIsolatedAllocator::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            allocate: |p0, p1| rt::pure_virtual(),
+            free: |p0, p1| rt::pure_virtual(),
+            type_: |p0| rt::pure_virtual(),
+            pkey: ThreadIsolatedAllocator::pkey,
+        },
+    },));
 
 /// *
 /// Possible permissions for memory pages.
-pub type PagePermissions = i32;
-pub mod page_permissions {
-    pub const kNoAccess: i32 = 0;
-    pub const kRead: i32 = 1;
-    pub const kWrite: i32 = 2;
-    pub const kExecute: i32 = 4;
-    pub const kReadWrite: i32 = kRead | kWrite;
-    pub const kReadExecute: i32 = kRead | kExecute;
-    pub const kWriteExecute: i32 = kWrite | kExecute;
-    pub const kReadWriteExecute: i32 = kRead | kWrite | kExecute;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PagePermissions {
+    NoAccess = 0,
+    Read = 1,
+    Write = 2,
+    Execute = 4,
+    ReadWrite = 3,
+    ReadExecute = 5,
+    WriteExecute,
+    ReadWriteExecute,
+}
+
+impl PagePermissions {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn page_permissions(number: i32) -> Self {
+        if !matches!(number, 0..=7) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[inline]
-pub unsafe fn op_or(lhs: PagePermissions, rhs: PagePermissions) -> PagePermissions { lhs | rhs }
+pub unsafe fn bitor(lhs: PagePermissions, rhs: PagePermissions) -> PagePermissions {
+    PagePermissions::page_permissions(lhs as i32 | rhs as i32)
+}
 
 #[inline]
-pub unsafe fn op_and(lhs: PagePermissions, rhs: PagePermissions) -> PagePermissions { lhs & rhs }
+pub unsafe fn bitand(lhs: PagePermissions, rhs: PagePermissions) -> PagePermissions {
+    PagePermissions::page_permissions(lhs as i32 & rhs as i32)
+}
 
 #[inline]
-pub unsafe fn op_or_assign(lhs: *mut PagePermissions, rhs: PagePermissions) -> *mut PagePermissions {
-    *lhs = op_or(*lhs, rhs);
+pub unsafe fn bitor_assign(lhs: *mut PagePermissions, rhs: PagePermissions) -> *mut PagePermissions {
+    *lhs = bitor(*lhs, rhs);
     lhs
 }
 
@@ -1279,7 +1342,7 @@ pub unsafe fn op_or_assign(lhs: *mut PagePermissions, rhs: PagePermissions) -> *
 /// Helper routine to determine whether one set of page permissions (the lhs) is
 /// a subset of another one (the rhs).
 #[inline]
-pub unsafe fn IsSubset(lhs: PagePermissions, rhs: PagePermissions) -> bool { op_and(lhs, rhs) == lhs }
+pub unsafe fn is_subset(lhs: PagePermissions, rhs: PagePermissions) -> bool { bitand(lhs, rhs) == lhs }
 
 /// *
 /// Class to manage a virtual memory address space.
@@ -1292,74 +1355,14 @@ pub unsafe fn IsSubset(lhs: PagePermissions, rhs: PagePermissions) -> bool { op_
 /// This API is not yet stable and may change without notice!
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VirtualAddressSpace_vtable {
-    pub destroy: unsafe fn(*mut VirtualAddressSpace),
-    pub delete: unsafe fn(*mut VirtualAddressSpace),
-    pub SetRandomSeed: unsafe fn(*mut VirtualAddressSpace, isize),
-    pub RandomPageAddress: unsafe fn(*mut VirtualAddressSpace) -> usize,
-    pub AllocatePages: unsafe fn(*mut VirtualAddressSpace, usize, usize, usize, PagePermissions) -> usize,
-    pub FreePages: unsafe fn(*mut VirtualAddressSpace, usize, usize),
-    pub SetPagePermissions: unsafe fn(*mut VirtualAddressSpace, usize, usize, PagePermissions) -> bool,
-    pub AllocateGuardRegion: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
-    pub FreeGuardRegion: unsafe fn(*mut VirtualAddressSpace, usize, usize),
-    pub AllocateSharedPages: unsafe fn(*mut VirtualAddressSpace, usize, usize, PagePermissions, u32, usize) -> usize,
-    pub FreeSharedPages: unsafe fn(*mut VirtualAddressSpace, usize, usize),
-    pub ActiveMemoryProtectionKey: unsafe fn(*mut VirtualAddressSpace) -> __Cr_optional_15d95<i32>,
-    pub CanAllocateSubspaces: unsafe fn(*mut VirtualAddressSpace) -> bool,
-    pub AllocateSubspace: unsafe fn(
-        *mut VirtualAddressSpace,
-        usize,
-        usize,
-        usize,
-        PagePermissions,
-        usize,
-        usize,
-    ) -> unique_ptr_VirtualAddressSpace,
-    pub RecommitPages: unsafe fn(*mut VirtualAddressSpace, usize, usize, PagePermissions) -> bool,
-    pub DiscardSystemPages: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
-    pub DecommitPages: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
-    pub SetName: unsafe fn(*mut VirtualAddressSpace, *const basic_string<i8>) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct VirtualAddressSpace {
     pub vptr: *const rt::Table,
-    pub page_size_: usize,
-    pub allocation_granularity_: usize,
-    pub base_: usize,
-    pub size_: usize,
-    pub max_page_permissions_: PagePermissions,
+    pub page_size: usize,
+    pub allocation_granularity: usize,
+    pub base: usize,
+    pub size: usize,
+    pub max_page_permissions: PagePermissions,
 }
-
-pub static VirtualAddressSpace_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpace_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: VirtualAddressSpace_vtable {
-            destroy: VirtualAddressSpace::dtor,
-            delete: |p0| unsafe {
-                VirtualAddressSpace::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetRandomSeed: |p0, p1| rt::pure_virtual(),
-            RandomPageAddress: |p0| rt::pure_virtual(),
-            AllocatePages: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-            FreePages: |p0, p1, p2| rt::pure_virtual(),
-            SetPagePermissions: |p0, p1, p2, p3| rt::pure_virtual(),
-            AllocateGuardRegion: |p0, p1, p2| rt::pure_virtual(),
-            FreeGuardRegion: |p0, p1, p2| rt::pure_virtual(),
-            AllocateSharedPages: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
-            FreeSharedPages: |p0, p1, p2| rt::pure_virtual(),
-            ActiveMemoryProtectionKey: |p0| rt::pure_virtual(),
-            CanAllocateSubspaces: |p0| rt::pure_virtual(),
-            AllocateSubspace: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-            RecommitPages: |p0, p1, p2, p3| rt::pure_virtual(),
-            DiscardSystemPages: VirtualAddressSpace::DiscardSystemPages,
-            DecommitPages: |p0, p1, p2| rt::pure_virtual(),
-            SetName: VirtualAddressSpace::SetName,
-        },
-    },));
 
 impl VirtualAddressSpace {
     #[inline]
@@ -1371,17 +1374,17 @@ impl VirtualAddressSpace {
         max_page_permissions: PagePermissions,
     ) -> Self {
         Self {
-            vptr: &raw const VirtualAddressSpace_VTABLE.0.0.slots as *const rt::Table,
-            page_size_: page_size,
-            allocation_granularity_: allocation_granularity,
-            base_: base,
-            size_: size,
-            max_page_permissions_: max_page_permissions,
+            vptr: &raw const VIRTUAL_ADDRESS_SPACE_VTABLE.0.0.slots as *const rt::Table,
+            page_size,
+            allocation_granularity,
+            base,
+            size,
+            max_page_permissions,
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     /// *
     /// The page size used inside this space. Guaranteed to be a power of two.
@@ -1390,7 +1393,7 @@ impl VirtualAddressSpace {
     ///
     /// \returns the page size in bytes.
     #[inline]
-    pub unsafe fn page_size(this: *const Self) -> usize { (*this).page_size_ }
+    pub unsafe fn page_size(this: *const Self) -> usize { (*this).page_size }
 
     /// *
     /// The granularity of page allocations and, by extension, of subspace
@@ -1400,21 +1403,21 @@ impl VirtualAddressSpace {
     ///
     /// \returns the allocation granularity in bytes.
     #[inline]
-    pub unsafe fn allocation_granularity(this: *const Self) -> usize { (*this).allocation_granularity_ }
+    pub unsafe fn allocation_granularity(this: *const Self) -> usize { (*this).allocation_granularity }
 
     /// *
     /// The base address of the address space managed by this instance.
     ///
     /// \returns the base address of this address space.
     #[inline]
-    pub unsafe fn base(this: *const Self) -> usize { (*this).base_ }
+    pub unsafe fn base(this: *const Self) -> usize { (*this).base }
 
     /// *
     /// The size of the address space managed by this instance.
     ///
     /// \returns the size of this address space in bytes.
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
+    pub unsafe fn size(this: *const Self) -> usize { (*this).size }
 
     /// *
     /// The maximum page permissions that pages allocated inside this space can
@@ -1422,7 +1425,7 @@ impl VirtualAddressSpace {
     ///
     /// \returns the maximum page permissions.
     #[inline]
-    pub unsafe fn max_page_permissions(this: *const Self) -> PagePermissions { (*this).max_page_permissions_ }
+    pub unsafe fn max_page_permissions(this: *const Self) -> PagePermissions { (*this).max_page_permissions }
 
     /// *
     /// Allocates private memory pages with the given alignment and permissions.
@@ -1443,7 +1446,7 @@ impl VirtualAddressSpace {
     ///
     /// \returns the start address of the allocated pages on success, zero on
     /// failure.
-    pub const kNoHint: usize = 0;
+    pub const NO_HINT: usize = 0;
 
     /// *
     /// Frees memory in the given [address, address + size) range. address and
@@ -1455,7 +1458,7 @@ impl VirtualAddressSpace {
     /// \returns true on success, false otherwise. Since this method is only a
     /// hint, a successful invocation does not imply that pages have been removed.
     #[inline]
-    pub unsafe fn DiscardSystemPages(this: *mut Self, address: usize, size: usize) -> bool { true }
+    pub unsafe fn discard_system_pages(this: *mut Self, address: usize, size: usize) -> bool { true }
 
     /// *
     /// Sets a name for the address space.
@@ -1471,128 +1474,121 @@ impl VirtualAddressSpace {
     ///
     /// \returns true on success, false otherwise.
     #[inline]
-    pub unsafe fn SetName(this: *mut Self, name: *const basic_string<i8>) -> bool { false }
+    pub unsafe fn set_name(this: *mut Self, name: *const basic_string<i8>) -> bool { false }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct VirtualAddressSpaceVtable {
+    pub destroy: unsafe fn(*mut VirtualAddressSpace),
+    pub delete: unsafe fn(*mut VirtualAddressSpace),
+    pub set_random_seed: unsafe fn(*mut VirtualAddressSpace, isize),
+    pub random_page_address: unsafe fn(*mut VirtualAddressSpace) -> usize,
+    pub allocate_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize, usize, i32) -> usize,
+    pub free_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize),
+    pub set_page_permissions: unsafe fn(*mut VirtualAddressSpace, usize, usize, i32) -> bool,
+    pub allocate_guard_region: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
+    pub free_guard_region: unsafe fn(*mut VirtualAddressSpace, usize, usize),
+    pub allocate_shared_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize, i32, u32, usize) -> usize,
+    pub free_shared_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize),
+    pub active_memory_protection_key: unsafe fn(*mut VirtualAddressSpace) -> optional<i32>,
+    pub can_allocate_subspaces: unsafe fn(*mut VirtualAddressSpace) -> bool,
+    pub allocate_subspace:
+        unsafe fn(*mut VirtualAddressSpace, usize, usize, usize, i32, usize, usize) -> UniquePtrVirtualAddressSpace,
+    pub recommit_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize, i32) -> bool,
+    pub discard_system_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
+    pub decommit_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
+    pub set_name: unsafe fn(*mut VirtualAddressSpace, *const basic_string<i8>) -> bool,
+}
+
+pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: VirtualAddressSpaceVtable {
+            destroy: VirtualAddressSpace::destroy,
+            delete: |p0| unsafe {
+                VirtualAddressSpace::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_random_seed: |p0, p1| rt::pure_virtual(),
+            random_page_address: |p0| rt::pure_virtual(),
+            allocate_pages: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+            free_pages: |p0, p1, p2| rt::pure_virtual(),
+            set_page_permissions: |p0, p1, p2, p3| rt::pure_virtual(),
+            allocate_guard_region: |p0, p1, p2| rt::pure_virtual(),
+            free_guard_region: |p0, p1, p2| rt::pure_virtual(),
+            allocate_shared_pages: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
+            free_shared_pages: |p0, p1, p2| rt::pure_virtual(),
+            active_memory_protection_key: |p0| rt::pure_virtual(),
+            can_allocate_subspaces: |p0| rt::pure_virtual(),
+            allocate_subspace: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+            recommit_pages: |p0, p1, p2, p3| rt::pure_virtual(),
+            discard_system_pages: VirtualAddressSpace::discard_system_pages,
+            decommit_pages: |p0, p1, p2| rt::pure_virtual(),
+            set_name: VirtualAddressSpace::set_name,
+        },
+    },));
 
 /// *
 /// Observer used by V8 to notify the embedder about entering/leaving sections
 /// with high throughput of malloc/free operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HighAllocationThroughputObserver_vtable {
-    pub EnterSection: unsafe fn(*mut HighAllocationThroughputObserver),
-    pub LeaveSection: unsafe fn(*mut HighAllocationThroughputObserver),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct HighAllocationThroughputObserver {
     pub vptr: *const rt::Table,
 }
 
-pub static HighAllocationThroughputObserver_VTABLE: rt::Const<(rt::VTable<HighAllocationThroughputObserver_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: HighAllocationThroughputObserver_vtable {
-            EnterSection: HighAllocationThroughputObserver::EnterSection,
-            LeaveSection: HighAllocationThroughputObserver::LeaveSection,
-        },
-    },));
-
 impl HighAllocationThroughputObserver {
     #[inline]
-    pub unsafe fn EnterSection(this: *mut Self) {}
+    pub unsafe fn enter_section(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn LeaveSection(this: *mut Self) {}
+    pub unsafe fn leave_section(this: *mut Self) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HighAllocationThroughputObserverVtable {
+    pub enter_section: unsafe fn(*mut HighAllocationThroughputObserver),
+    pub leave_section: unsafe fn(*mut HighAllocationThroughputObserver),
+}
+
+pub static HIGH_ALLOCATION_THROUGHPUT_OBSERVER_VTABLE: rt::Const<
+    (rt::VTable<HighAllocationThroughputObserverVtable>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: HighAllocationThroughputObserverVtable {
+        enter_section: HighAllocationThroughputObserver::enter_section,
+        leave_section: HighAllocationThroughputObserver::leave_section,
+    },
+},));
 
 /// *
 /// V8 Platform abstraction layer.
 ///
 /// The embedder has to provide an implementation of this interface before
 /// initializing the rest of V8.
-#[cfg(feature = "v8")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Platform_vtable {
-    pub destroy: unsafe fn(*mut Platform),
-    pub delete: unsafe fn(*mut Platform),
-    pub GetPageAllocator: unsafe fn(*mut Platform) -> *mut PageAllocator,
-    pub GetThreadIsolatedAllocator: unsafe fn(*mut Platform) -> *mut ThreadIsolatedAllocator,
-    pub GetZeroSegmentSize: unsafe fn(*mut Platform) -> usize,
-    pub OnCriticalMemoryPressure: unsafe fn(*mut Platform),
-    pub NumberOfWorkerThreads: unsafe fn(*mut Platform) -> i32,
-    pub GetForegroundTaskRunner: unsafe fn(*mut Platform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
-    pub IdleTasksEnabled: unsafe fn(*mut Platform, *mut Isolate) -> bool,
-    pub CreateBoostablePriorityScope: unsafe fn(*mut Platform) -> unique_ptr_ScopedBoostablePriority,
-    pub CreateBlockingScope: unsafe fn(*mut Platform, BlockingType) -> unique_ptr_ScopedBlockingCall,
-    pub MonotonicallyIncreasingTime: unsafe fn(*mut Platform) -> f64,
-    pub CurrentClockTimeMilliseconds: unsafe fn(*mut Platform) -> isize,
-    pub CurrentClockTimeMillis: unsafe fn(*mut Platform) -> f64,
-    pub CurrentClockTimeMillisecondsHighResolution: unsafe fn(*mut Platform) -> f64,
-    pub GetStackTracePrinter: unsafe fn(*mut Platform) -> Option<unsafe fn()>,
-    pub GetTracingController: unsafe fn(*mut Platform) -> *mut TracingController,
-    pub DumpWithoutCrashing: unsafe fn(*mut Platform),
-    pub GetHighAllocationThroughputObserver: unsafe fn(*mut Platform) -> *mut HighAllocationThroughputObserver,
-    pub CreateJobImpl: unsafe fn(*mut Platform, TaskPriority, usize, *const SourceLocation) -> unique_ptr_JobHandle,
-    pub PostTaskOnWorkerThreadImpl: unsafe fn(*mut Platform, TaskPriority, usize, *const SourceLocation),
-    pub PostDelayedTaskOnWorkerThreadImpl: unsafe fn(*mut Platform, TaskPriority, usize, f64, *const SourceLocation),
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Platform {
     pub vptr: *const rt::Table,
 }
 
-#[cfg(feature = "v8")]
-pub static Platform_VTABLE: rt::Const<(rt::VTable<Platform_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Platform_vtable {
-        destroy: Platform::dtor,
-        delete: |p0| unsafe {
-            Platform::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        GetPageAllocator: Platform::GetPageAllocator,
-        GetThreadIsolatedAllocator: Platform::GetThreadIsolatedAllocator,
-        GetZeroSegmentSize: Platform::GetZeroSegmentSize,
-        OnCriticalMemoryPressure: Platform::OnCriticalMemoryPressure,
-        NumberOfWorkerThreads: |p0| rt::pure_virtual(),
-        GetForegroundTaskRunner: |p0, p1, p2| rt::pure_virtual(),
-        IdleTasksEnabled: Platform::IdleTasksEnabled,
-        CreateBoostablePriorityScope: Platform::CreateBoostablePriorityScope,
-        CreateBlockingScope: Platform::CreateBlockingScope,
-        MonotonicallyIncreasingTime: |p0| rt::pure_virtual(),
-        CurrentClockTimeMilliseconds: Platform::CurrentClockTimeMilliseconds,
-        CurrentClockTimeMillis: |p0| rt::pure_virtual(),
-        CurrentClockTimeMillisecondsHighResolution: Platform::CurrentClockTimeMillisecondsHighResolution,
-        GetStackTracePrinter: Platform::GetStackTracePrinter,
-        GetTracingController: |p0| rt::pure_virtual(),
-        DumpWithoutCrashing: Platform::DumpWithoutCrashing,
-        GetHighAllocationThroughputObserver: Platform::GetHighAllocationThroughputObserver,
-        CreateJobImpl: |p0, p1, p2, p3| rt::pure_virtual(),
-        PostTaskOnWorkerThreadImpl: |p0, p1, p2, p3| rt::pure_virtual(),
-        PostDelayedTaskOnWorkerThreadImpl: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-    },
-},));
-
 impl Platform {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const Platform_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const PLATFORM_VTABLE.0.0.slots as *const rt::Table } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     /// *
     /// Allows the embedder to manage memory page allocations.
     /// Returning nullptr will cause V8 to use the default page allocator.
     #[inline]
-    pub unsafe fn GetPageAllocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
+    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
 
     /// *
     /// Allows the embedder to provide an allocator that uses per-thread memory
@@ -1600,7 +1596,7 @@ impl Platform {
     /// Returning nullptr will cause V8 to disable protections that rely on this
     /// feature.
     #[inline]
-    pub unsafe fn GetThreadIsolatedAllocator(this: *mut Self) -> *mut ThreadIsolatedAllocator {
+    pub unsafe fn get_thread_isolated_allocator(this: *mut Self) -> *mut ThreadIsolatedAllocator {
         std::ptr::null_mut::<ThreadIsolatedAllocator>()
     }
 
@@ -1612,7 +1608,7 @@ impl Platform {
     ///
     /// This API is experimental and may change significantly.
     #[inline]
-    pub unsafe fn GetZeroSegmentSize(this: *mut Self) -> usize { 0 }
+    pub unsafe fn get_zero_segment_size(this: *mut Self) -> usize { 0 }
 
     /// *
     /// Enables the embedder to respond in cases where V8 can't allocate large
@@ -1621,39 +1617,39 @@ impl Platform {
     /// error.
     /// Embedder overrides of this function must NOT call back into V8.
     #[inline]
-    pub unsafe fn OnCriticalMemoryPressure(this: *mut Self) {}
+    pub unsafe fn on_critical_memory_pressure(this: *mut Self) {}
 
     /// *
     /// Returns a TaskRunner which can be used to post a task on the foreground.
-    /// The TaskRunner's NonNestableTasksEnabled() must be true. This function
+    /// The TaskRunner's non_nestable_tasks_enabled() must be true. This function
     /// should only be called from a foreground thread.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn GetForegroundTaskRunner(this: *mut Self, isolate: *mut Isolate) -> shared_ptr<TaskRunner> {
-        ((**(this as *const *const Platform_vtable)).GetForegroundTaskRunner)(
+    pub unsafe fn get_foreground_task_runner(this: *mut Self, isolate: *mut Isolate) -> shared_ptr<TaskRunner> {
+        ((**(this as *const *const PlatformVtable)).get_foreground_task_runner)(
             this,
             isolate,
-            task_priority::kUserBlocking,
+            TaskPriority::UserBlocking as u8,
         )
     }
 
     /// *
     /// Schedules a task to be invoked on a worker thread.
-    /// Embedders should override PostTaskOnWorkerThreadImpl() instead of
-    /// PostTaskOnWorkerThread().
+    /// Embedders should override post_task_on_worker_thread_impl() instead of
+    /// post_task_on_worker_thread().
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostTaskOnWorkerThread(
+    pub unsafe fn post_task_on_worker_thread(
         this: *mut Self,
         priority: TaskPriority,
-        mut task: __Cr_unique_ptr_Task_abff1,
+        mut task: UniquePtrTask,
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const Platform_vtable)).PostTaskOnWorkerThreadImpl)(
+        ((**(this as *const *const PlatformVtable)).post_task_on_worker_thread_impl)(
             this,
-            priority,
-            rt::same_bytes(__Cr_unique_ptr_Task_abff1::new(&raw mut task)),
+            priority as u8,
+            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
             &raw const location,
         );
     }
@@ -1661,22 +1657,22 @@ impl Platform {
     /// *
     /// Schedules a task to be invoked on a worker thread after |delay_in_seconds|
     /// expires.
-    /// Embedders should override PostDelayedTaskOnWorkerThreadImpl() instead of
-    /// PostDelayedTaskOnWorkerThread().
+    /// Embedders should override post_delayed_task_on_worker_thread_impl() instead of
+    /// post_delayed_task_on_worker_thread().
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostDelayedTaskOnWorkerThread(
+    pub unsafe fn post_delayed_task_on_worker_thread(
         this: *mut Self,
         priority: TaskPriority,
-        mut task: __Cr_unique_ptr_Task_abff1,
+        mut task: UniquePtrTask,
         delay_in_seconds: f64,
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const Platform_vtable)).PostDelayedTaskOnWorkerThreadImpl)(
+        ((**(this as *const *const PlatformVtable)).post_delayed_task_on_worker_thread_impl)(
             this,
-            priority,
-            rt::same_bytes(__Cr_unique_ptr_Task_abff1::new(&raw mut task)),
+            priority as u8,
+            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
             delay_in_seconds,
             &raw const location,
         );
@@ -1686,15 +1682,15 @@ impl Platform {
     /// Returns true if idle tasks are enabled for the given |isolate|.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn IdleTasksEnabled(this: *mut Self, isolate: *mut Isolate) -> bool { false }
+    pub unsafe fn idle_tasks_enabled(this: *mut Self, isolate: *mut Isolate) -> bool { false }
 
     /// *
     /// Posts |job_task| to run in parallel. Returns a JobHandle associated with
     /// the Job, which can be joined or canceled.
     /// This avoids degenerate cases:
-    /// - Calling CallOnWorkerThread() for each work item, causing significant
+    /// - Calling call_on_worker_thread() for each work item, causing significant
     ///  overhead.
-    /// - Fixed number of CallOnWorkerThread() calls that split the work and might
+    /// - Fixed number of call_on_worker_thread() calls that split the work and might
     ///  run for a long time. This is problematic when many components post
     ///  "num cores" tasks and all expect to use all the cores. In these cases,
     ///  the scheduler lacks context to be fair to multiple same-priority requests
@@ -1703,80 +1699,79 @@ impl Platform {
     /// A canonical implementation of |job_task| looks like:
     /// class MyJobTask : public JobTask {
     /// public:
-    ///  MyJobTask(...) : worker_queue_(...) {}
+    ///  MyJobTask(...) : worker_queue(...) {}
     ///  // JobTask:
     ///  void Run(JobDelegate* delegate) override {
-    ///    while (!delegate->ShouldYield()) {
+    ///    while (!delegate->should_yield()) {
     ///      // Smallest unit of work.
-    ///      auto work_item = worker_queue_.TakeWorkItem(); // Thread safe.
+    ///      auto work_item = worker_queue.TakeWorkItem(); // Thread safe.
     ///      if (!work_item) return;
     ///      ProcessWork(work_item);
     ///    }
     ///  }
     ///
-    ///  size_t GetMaxConcurrency() const override {
-    ///    return worker_queue_.GetSize(); // Thread safe.
+    ///  size_t get_max_concurrency() const override {
+    ///    return worker_queue.GetSize(); // Thread safe.
     ///  }
     /// };
-    /// auto handle = PostJob(TaskPriority::kUserVisible,
+    /// auto handle = post_job(TaskPriority::UserVisible,
     ///                      std::make_unique<MyJobTask>(...));
-    /// handle->Join();
+    /// handle->join();
     ///
-    /// PostJob() and methods of the returned JobHandle/JobDelegate, must never be
+    /// post_job() and methods of the returned JobHandle/JobDelegate, must never be
     /// called while holding a lock that could be acquired by JobTask::Run or
-    /// JobTask::GetMaxConcurrency -- that could result in a deadlock. This is
-    /// because [1] JobTask::GetMaxConcurrency may be invoked while holding
-    /// internal lock (A), hence JobTask::GetMaxConcurrency can only use a lock (B)
+    /// JobTask::get_max_concurrency -- that could result in a deadlock. This is
+    /// because [1] JobTask::get_max_concurrency may be invoked while holding
+    /// internal lock (A), hence JobTask::get_max_concurrency can only use a lock (B)
     /// if that lock is *never* held while calling back into JobHandle from any
     /// thread (A=>B/B=>A deadlock) and [2] JobTask::Run or
-    /// JobTask::GetMaxConcurrency may be invoked synchronously from JobHandle
+    /// JobTask::get_max_concurrency may be invoked synchronously from JobHandle
     /// (B=>JobHandle::foo=>B deadlock).
-    /// Embedders should override CreateJobImpl() instead of PostJob().
+    /// Embedders should override create_job_impl() instead of post_job().
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn PostJob(
+    pub unsafe fn post_job(
         this: *mut Self,
         priority: TaskPriority,
-        mut job_task: __Cr_unique_ptr_JobTask_1a2db,
+        mut job_task: UniquePtrJobTask,
         location: SourceLocation,
-    ) -> unique_ptr_JobHandle {
+    ) -> UniquePtrJobHandle {
         let _job_task = rt::guard(&raw mut job_task);
-        let mut handle =
-            Self::CreateJob(this, priority, __Cr_unique_ptr_JobTask_1a2db::new(&raw mut job_task), location);
+        let mut handle = Self::create_job(this, priority, UniquePtrJobTask::new_move(&raw mut job_task), location);
         let _handle = rt::guard(&raw mut handle);
-        let this_1 = handle.op_arrow();
-        ((**(this_1 as *const *const JobHandle_vtable)).NotifyConcurrencyIncrease)(this_1);
+        let object = handle.arrow();
+        ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
         core::mem::forget(_handle);
         handle
     }
 
     /// *
-    /// Creates and returns a JobHandle associated with a Job. Unlike PostJob(),
+    /// Creates and returns a JobHandle associated with a Job. Unlike post_job(),
     /// this doesn't immediately schedules |worker_task| to run; the Job is then
-    /// scheduled by calling either NotifyConcurrencyIncrease() or Join().
+    /// scheduled by calling either notify_concurrency_increase() or join().
     ///
-    /// A sufficient CreateJob() implementation that uses the default Job provided
+    /// A sufficient create_job() implementation that uses the default Job provided
     /// in libplatform looks like:
-    /// std::unique_ptr<JobHandle> CreateJob(
+    /// std::unique_ptr<JobHandle> create_job(
     ///     TaskPriority priority, std::unique_ptr<JobTask> job_task) override {
-    ///   return v8::platform::NewDefaultJobHandle(
-    ///       this, priority, std::move(job_task), NumberOfWorkerThreads());
+    ///   return v8::platform::new_default_job_handle(
+    ///       this, priority, std::move(job_task), number_of_worker_threads());
     /// }
     ///
-    /// Embedders should override CreateJobImpl() instead of CreateJob().
+    /// Embedders should override create_job_impl() instead of create_job().
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn CreateJob(
+    pub unsafe fn create_job(
         this: *mut Self,
         priority: TaskPriority,
-        mut job_task: __Cr_unique_ptr_JobTask_1a2db,
+        mut job_task: UniquePtrJobTask,
         location: SourceLocation,
-    ) -> unique_ptr_JobHandle {
+    ) -> UniquePtrJobHandle {
         let _job_task = rt::guard(&raw mut job_task);
-        ((**(this as *const *const Platform_vtable)).CreateJobImpl)(
+        ((**(this as *const *const PlatformVtable)).create_job_impl)(
             this,
-            priority,
-            rt::same_bytes(__Cr_unique_ptr_JobTask_1a2db::new(&raw mut job_task)),
+            priority as u8,
+            rt::same_bytes(UniquePtrJobTask::new_move(&raw mut job_task)),
             &raw const location,
         )
     }
@@ -1785,16 +1780,16 @@ impl Platform {
     /// Instantiates a ScopedBoostablePriority to boost a thread's priority.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn CreateBoostablePriorityScope(this: *mut Self) -> unique_ptr_ScopedBoostablePriority {
-        unique_ptr_ScopedBoostablePriority::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    pub unsafe fn create_boostable_priority_scope(this: *mut Self) -> UniquePtrScopedBoostablePriority {
+        UniquePtrScopedBoostablePriority::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
     /// *
     /// Instantiates a ScopedBlockingCall to annotate a scope that may/will block.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn CreateBlockingScope(this: *mut Self, blocking_type: BlockingType) -> unique_ptr_ScopedBlockingCall {
-        unique_ptr_ScopedBlockingCall::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    pub unsafe fn create_blocking_scope(this: *mut Self, blocking_type: BlockingType) -> UniquePtrScopedBlockingCall {
+        UniquePtrScopedBlockingCall::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
     /// *
@@ -1803,40 +1798,101 @@ impl Platform {
     /// required.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn CurrentClockTimeMilliseconds(this: *mut Self) -> isize {
-        rt::f64_to_isize(rt::math::floor(((**(this as *const *const Platform_vtable)).CurrentClockTimeMillis)(this)))
+    pub unsafe fn current_clock_time_milliseconds(this: *mut Self) -> isize {
+        rt::f64_to_isize(rt::math::floor(((**(this as *const *const PlatformVtable)).current_clock_time_millis)(this)))
     }
 
     /// *
-    /// Same as CurrentClockTimeMilliseconds(), but with more precision.
+    /// Same as current_clock_time_milliseconds(), but with more precision.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn CurrentClockTimeMillisecondsHighResolution(this: *mut Self) -> f64 {
-        ((**(this as *const *const Platform_vtable)).CurrentClockTimeMillis)(this)
+    pub unsafe fn current_clock_time_milliseconds_high_resolution(this: *mut Self) -> f64 {
+        ((**(this as *const *const PlatformVtable)).current_clock_time_millis)(this)
     }
 
     /// *
     /// Returns a function pointer that print a stack trace of the current stack
     /// on invocation. Disables printing of the stack trace if nullptr.
     #[inline]
-    pub unsafe fn GetStackTracePrinter(this: *mut Self) -> Option<unsafe fn()> { None }
+    pub unsafe fn get_stack_trace_printer(this: *mut Self) -> Option<unsafe fn()> { None }
 
     /// *
     /// Tells the embedder to generate and upload a crashdump during an unexpected
     /// but non-critical scenario.
     #[inline]
-    pub unsafe fn DumpWithoutCrashing(this: *mut Self) {}
+    pub unsafe fn dump_without_crashing(this: *mut Self) {}
 
     /// *
     /// Allows the embedder to observe sections with high throughput allocation
     /// operations.
     #[inline]
-    pub unsafe fn GetHighAllocationThroughputObserver(this: *mut Self) -> *mut HighAllocationThroughputObserver {
-        Platform_GetHighAllocationThroughputObserver_default_observer.p()
+    pub unsafe fn get_high_allocation_throughput_observer(this: *mut Self) -> *mut HighAllocationThroughputObserver {
+        DEFAULT_OBSERVER.p()
     }
 }
 
-pub static Platform_GetHighAllocationThroughputObserver_default_observer: rt::Global<HighAllocationThroughputObserver> =
+pub static DEFAULT_OBSERVER: rt::Global<HighAllocationThroughputObserver> =
     rt::Global::new(HighAllocationThroughputObserver {
-        vptr: &raw const HighAllocationThroughputObserver_VTABLE.0.0.slots as *const rt::Table,
+        vptr: &raw const HIGH_ALLOCATION_THROUGHPUT_OBSERVER_VTABLE.0.0.slots as *const rt::Table,
     });
+
+#[cfg(feature = "v8")]
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PlatformVtable {
+    pub destroy: unsafe fn(*mut Platform),
+    pub delete: unsafe fn(*mut Platform),
+    pub get_page_allocator: unsafe fn(*mut Platform) -> *mut PageAllocator,
+    pub get_thread_isolated_allocator: unsafe fn(*mut Platform) -> *mut ThreadIsolatedAllocator,
+    pub get_zero_segment_size: unsafe fn(*mut Platform) -> usize,
+    pub on_critical_memory_pressure: unsafe fn(*mut Platform),
+    pub number_of_worker_threads: unsafe fn(*mut Platform) -> i32,
+    pub get_foreground_task_runner: unsafe fn(*mut Platform, *mut Isolate, u8) -> shared_ptr<TaskRunner>,
+    pub idle_tasks_enabled: unsafe fn(*mut Platform, *mut Isolate) -> bool,
+    pub create_boostable_priority_scope: unsafe fn(*mut Platform) -> UniquePtrScopedBoostablePriority,
+    pub create_blocking_scope: unsafe fn(*mut Platform, i32) -> UniquePtrScopedBlockingCall,
+    pub monotonically_increasing_time: unsafe fn(*mut Platform) -> f64,
+    pub current_clock_time_milliseconds: unsafe fn(*mut Platform) -> isize,
+    pub current_clock_time_millis: unsafe fn(*mut Platform) -> f64,
+    pub current_clock_time_milliseconds_high_resolution: unsafe fn(*mut Platform) -> f64,
+    pub get_stack_trace_printer: unsafe fn(*mut Platform) -> Option<unsafe fn()>,
+    pub get_tracing_controller: unsafe fn(*mut Platform) -> *mut TracingController,
+    pub dump_without_crashing: unsafe fn(*mut Platform),
+    pub get_high_allocation_throughput_observer: unsafe fn(*mut Platform) -> *mut HighAllocationThroughputObserver,
+    pub create_job_impl: unsafe fn(*mut Platform, u8, usize, *const SourceLocation) -> UniquePtrJobHandle,
+    pub post_task_on_worker_thread_impl: unsafe fn(*mut Platform, u8, usize, *const SourceLocation),
+    pub post_delayed_task_on_worker_thread_impl: unsafe fn(*mut Platform, u8, usize, f64, *const SourceLocation),
+}
+
+#[cfg(feature = "v8")]
+pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: PlatformVtable {
+        destroy: Platform::destroy,
+        delete: |p0| unsafe {
+            Platform::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        get_page_allocator: Platform::get_page_allocator,
+        get_thread_isolated_allocator: Platform::get_thread_isolated_allocator,
+        get_zero_segment_size: Platform::get_zero_segment_size,
+        on_critical_memory_pressure: Platform::on_critical_memory_pressure,
+        number_of_worker_threads: |p0| rt::pure_virtual(),
+        get_foreground_task_runner: |p0, p1, p2| rt::pure_virtual(),
+        idle_tasks_enabled: Platform::idle_tasks_enabled,
+        create_boostable_priority_scope: Platform::create_boostable_priority_scope,
+        create_blocking_scope: |p0, p1| unsafe { Platform::create_blocking_scope(p0, BlockingType::blocking_type(p1)) },
+        monotonically_increasing_time: |p0| rt::pure_virtual(),
+        current_clock_time_milliseconds: Platform::current_clock_time_milliseconds,
+        current_clock_time_millis: |p0| rt::pure_virtual(),
+        current_clock_time_milliseconds_high_resolution: Platform::current_clock_time_milliseconds_high_resolution,
+        get_stack_trace_printer: Platform::get_stack_trace_printer,
+        get_tracing_controller: |p0| rt::pure_virtual(),
+        dump_without_crashing: Platform::dump_without_crashing,
+        get_high_allocation_throughput_observer: Platform::get_high_allocation_throughput_observer,
+        create_job_impl: |p0, p1, p2, p3| rt::pure_virtual(),
+        post_task_on_worker_thread_impl: |p0, p1, p2, p3| rt::pure_virtual(),
+        post_delayed_task_on_worker_thread_impl: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+    },
+},));

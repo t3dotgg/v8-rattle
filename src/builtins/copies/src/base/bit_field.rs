@@ -5,31 +5,31 @@
 // From src/base/bit-field.h
 
 use crate::src::base::bit_field::{
-    BitField_ElementsKind_9_8, BitField_Kind_17_3, BitField_u32_0_8, BitField_u32_20_11, BitField_u32_6_10,
-    BitField_u32_6_25, base_kShift_185f4, base_kShift_195f7, base_kShift_1b599, base_kShift_2d3a5, base_kShift_45334,
-    base_kSize_a890c, base_kSize_b896d, base_kSize_d26d7, base_kSize_e7461,
+    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_17, BIT_FIELD_SHIFT_20, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_9, BIT_FIELD_SIZE_10,
+    BIT_FIELD_SIZE_11, BIT_FIELD_SIZE_3, BIT_FIELD_SIZE_8, BitFieldElementsKind9, BitFieldRepresentationKind,
+    BitFieldU32_0_8, BitFieldU32_20, BitFieldU32_6_10, BitFieldU32_6_25,
 };
 
-impl BitField_u32_0_8 {
-    pub const base_kMask_d61aa: u32 = (1 << base_kShift_185f4 << base_kSize_a890c) - (1 << base_kShift_185f4);
+impl BitFieldU32_0_8 {
+    pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_0 << BIT_FIELD_SIZE_8) - (1 << BIT_FIELD_SHIFT_0);
 }
 
-impl BitField_u32_20_11 {
-    pub const base_kMask_7e9d4: u32 = (1 << base_kShift_195f7 << base_kSize_d26d7) - (1 << base_kShift_195f7);
+impl BitFieldU32_20 {
+    pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_20 << BIT_FIELD_SIZE_11) - (1 << BIT_FIELD_SHIFT_20);
 }
 
-impl BitField_u32_6_10 {
-    pub const base_kMask_f88c1: u32 = (1 << base_kShift_1b599 << base_kSize_e7461) - (1 << base_kShift_1b599);
+impl BitFieldU32_6_10 {
+    pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_6 << BIT_FIELD_SIZE_10) - (1 << BIT_FIELD_SHIFT_6);
 }
 
-impl BitField_u32_6_25 {
-    pub const base_kMask_f1623: u32 = (1 << base_kShift_1b599 << Self::base_kSize_66040) - (1 << base_kShift_1b599);
+impl BitFieldU32_6_25 {
+    pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_6 << Self::SIZE) - (1 << BIT_FIELD_SHIFT_6);
 }
 
-impl BitField_ElementsKind_9_8 {
-    pub const base_kMask_084b7: u32 = (1 << base_kShift_2d3a5 << base_kSize_a890c) - (1 << base_kShift_2d3a5);
+impl BitFieldElementsKind9 {
+    pub const MASK_ELEMENTS_KIND: u32 = (1 << BIT_FIELD_SHIFT_9 << BIT_FIELD_SIZE_8) - (1 << BIT_FIELD_SHIFT_9);
 }
 
-impl BitField_Kind_17_3 {
-    pub const base_kMask_7c6a8: u32 = (1 << base_kShift_45334 << base_kSize_b896d) - (1 << base_kShift_45334);
+impl BitFieldRepresentationKind {
+    pub const MASK_REPRESENTATION_KIND: u32 = (1 << BIT_FIELD_SHIFT_17 << BIT_FIELD_SIZE_3) - (1 << BIT_FIELD_SHIFT_17);
 }

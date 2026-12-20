@@ -4,103 +4,94 @@
 //
 // From src/heap/base/stack.h
 
-use crate::lib::__tree::{__tree_iterator_50e4, __tree_node_cc8f};
-use crate::lib::__utility::pair::__Cr_pair_i32_Lambda_ptr_cef56;
-use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_Segment};
+use crate::lib::map::{MapStackSegment, __map_iterator, ne};
+use crate::lib::tree::{TreeIteratorStackSegment, TreeNodeStackSegment};
+use crate::lib::utility::PairI32ExecuteWhileParkedClosure_17;
+use crate::src::base::platform::platform;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::heap::base::stack::{Stack, Stack_Segment};
-use crate::src::heap::local_heap::LocalHeap_ExecuteWhileParked_Lambda;
-use crate::test_::inspector::task_runner::TaskRunner_GetNext_Lambda;
+use crate::src::heap::base::stack::{Stack, StackSegment};
+use crate::src::heap::local_heap::ExecuteWhileParkedClosure;
+use crate::test_::inspector::task_runner::GetNextClosure;
 
 impl Stack {
     /// Push callee-saved registers to the stack, set the stack marker to the
     /// current stack top and invoke the callback.
     #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_ed398(
+    pub unsafe fn set_marker_and_callback_execute_while_parked_closure(
         this: *mut Self,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<TaskRunner_GetNext_Lambda>,
+        mut callback: ExecuteWhileParkedClosure<GetNextClosure>,
     ) {
-        Self::TrampolineCallbackHelper(
+        Self::trampoline_callback_helper(
             this,
             &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_d2e8d),
+            Some(Self::set_marker_and_callback_impl_execute_while_parked_closure),
         );
     }
 
     #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_4e0b6(
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_while_parked_closure(
         this: *mut Self,
         thread: i32,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<TaskRunner_GetNext_Lambda>,
+        mut callback: ExecuteWhileParkedClosure<GetNextClosure>,
     ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_cef56::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
+        let mut info = PairI32ExecuteWhileParkedClosure_17::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
             this,
             &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_15ee7),
+            Some(Self::set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure),
         );
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_d2e8d(
+    pub unsafe fn set_marker_and_callback_impl_execute_while_parked_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda<TaskRunner_GetNext_Lambda>;
-        LocalHeap_ExecuteWhileParked_Lambda::<TaskRunner_GetNext_Lambda>::internal_call_3e24a(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut ExecuteWhileParkedClosure<GetNextClosure>;
+        ExecuteWhileParkedClosure::<GetNextClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_15ee7(
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let __Cr_pair_i32_Lambda_ptr_cef56 { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_cef56);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
+        let PairI32ExecuteWhileParkedClosure_17 { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteWhileParkedClosure_17);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
             // - unsafe stack start
             // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteWhileParked_Lambda::<TaskRunner_GetNext_Lambda>::internal_call_3e24a(callback);
+        ExecuteWhileParkedClosure::<GetNextClosure>::call(callback);
         {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
             }
         }
     }

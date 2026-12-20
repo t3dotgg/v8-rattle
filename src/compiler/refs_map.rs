@@ -5,58 +5,10 @@
 // From src/compiler/refs-map.cc, src/compiler/refs-map.h
 
 use crate::src::base::hashing::hash64;
-use crate::src::base::hashmap::TemplateHashMapImpl_usize_3d41;
+use crate::src::base::hashmap::TemplateHashMapImplAddressMatcher;
 use crate::src::base::hashmap_entry::TemplateHashMapEntry;
 use crate::src::compiler::heap_refs::ObjectData;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
-
-impl RefsMap {
-    pub unsafe fn ctor_u32(this: *mut Self, capacity: u32, match_: AddressMatcher, zone: *mut Zone) {
-        TemplateHashMapImpl_usize_3d41::ctor_u32_T_ZoneAllocationPolicy(
-            this as *mut TemplateHashMapImpl_usize_3d41,
-            capacity,
-            match_,
-            ZoneAllocationPolicy::new_Zone_ptr(zone),
-        );
-    }
-
-    pub unsafe fn ctor(this: *mut Self, other: *const Self, zone: *mut Zone) {
-        TemplateHashMapImpl_usize_3d41::ctor(
-            this as *mut TemplateHashMapImpl_usize_3d41,
-            other as *const TemplateHashMapImpl_usize_3d41,
-            ZoneAllocationPolicy::new_Zone_ptr(zone),
-        );
-    }
-
-    /// Wrappers around methods from UnderlyingMap
-    pub unsafe fn Lookup(this: *const Self, key: *const usize) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> {
-        TemplateHashMapImpl_usize_3d41::base_Lookup_usize_ref_u32_const_91f85(
-            this as *const TemplateHashMapImpl_usize_3d41,
-            key,
-            Self::Hash(*key),
-        )
-    }
-
-    pub unsafe fn InsertNew(this: *mut Self, key: *const usize) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> {
-        TemplateHashMapImpl_usize_3d41::InsertNew(this as *mut TemplateHashMapImpl_usize_3d41, key, Self::Hash(*key))
-    }
-
-    pub unsafe fn Remove(this: *mut Self, key: *const usize) -> *mut ObjectData {
-        TemplateHashMapImpl_usize_3d41::Remove_usize_ref(
-            this as *mut TemplateHashMapImpl_usize_3d41,
-            key,
-            Self::Hash(*key),
-        )
-    }
-
-    pub unsafe fn Hash(addr: usize) -> u32 {
-        // Don't use a plain cast: keys are handle locations, which are
-        // pointer-aligned and consecutive within a handle block, so they would
-        // fill every eighth bucket in a contiguous run and linear probing would
-        // degrade to a scan.
-        hash64(addr) as u32
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -78,5 +30,57 @@ impl AddressMatcher {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RefsMap {
-    pub base: TemplateHashMapImpl_usize_3d41,
+    pub base: TemplateHashMapImplAddressMatcher,
+}
+
+impl RefsMap {
+    pub unsafe fn construct_with_capacity(this: *mut Self, capacity: u32, match_: AddressMatcher, zone: *mut Zone) {
+        TemplateHashMapImplAddressMatcher::construct_with_initial_capacity(
+            this as *mut TemplateHashMapImplAddressMatcher,
+            capacity,
+            match_,
+            ZoneAllocationPolicy::with_zone(zone),
+        );
+    }
+
+    pub unsafe fn construct(this: *mut Self, other: *const Self, zone: *mut Zone) {
+        TemplateHashMapImplAddressMatcher::construct(
+            this as *mut TemplateHashMapImplAddressMatcher,
+            other as *const TemplateHashMapImplAddressMatcher,
+            ZoneAllocationPolicy::with_zone(zone),
+        );
+    }
+
+    /// Wrappers around methods from UnderlyingMap
+    pub unsafe fn lookup(this: *const Self, key: *const usize) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> {
+        TemplateHashMapImplAddressMatcher::lookup(
+            this as *const TemplateHashMapImplAddressMatcher,
+            key,
+            Self::hash(*key),
+        )
+    }
+
+    pub unsafe fn insert_new(this: *mut Self, key: *const usize) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> {
+        TemplateHashMapImplAddressMatcher::insert_new(
+            this as *mut TemplateHashMapImplAddressMatcher,
+            key,
+            Self::hash(*key),
+        )
+    }
+
+    pub unsafe fn remove(this: *mut Self, key: *const usize) -> *mut ObjectData {
+        TemplateHashMapImplAddressMatcher::remove_key(
+            this as *mut TemplateHashMapImplAddressMatcher,
+            key,
+            Self::hash(*key),
+        )
+    }
+
+    pub unsafe fn hash(addr: usize) -> u32 {
+        // Don't use a plain cast: keys are handle locations, which are
+        // pointer-aligned and consecutive within a handle block, so they would
+        // fill every eighth bucket in a contiguous run and linear probing would
+        // degrade to a scan.
+        hash64(addr) as u32
+    }
 }

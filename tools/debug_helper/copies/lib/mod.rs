@@ -1,7 +1,6 @@
-pub mod __memory;
-pub mod __optional;
-pub mod __split_buffer;
-pub mod __utility;
-pub mod __vector;
-pub mod string;
+pub mod memory;
+pub mod optional;
+pub mod split_buffer;
 pub mod tuple;
+pub mod utility;
+pub mod vector;

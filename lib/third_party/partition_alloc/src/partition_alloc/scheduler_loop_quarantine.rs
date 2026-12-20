@@ -4,14 +4,14 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/scheduler_loop_quarantine.h
 
-use crate::lib::__atomic::atomic::atomic_usize;
-use crate::lib::__vector::vector::__Cr_vector_a38e9;
+use crate::lib::atomic::AtomicUsize;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::bucket_lookup::BucketIndexLookup;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::internal_allocator_forward::InternalAllocator;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_alloc_base::rand_util::InsecureRandomGenerator;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_lock::Lock;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_root::PartitionRoot;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::slot_start::SlotStart;
+use crate::lib::vector::vector;
 use crate::opaque::ThreadCache;
 
 #[repr(C)]
@@ -54,8 +54,8 @@ impl SchedulerLoopQuarantineConfig {
             pause_in_between_tasks: false,
             exclude_non_ipc_tasks: false,
             capacity_unlimited: false,
-            max_quarantine_size: BucketIndexLookup::kMaxBucketSize,
-            zap_max: BucketIndexLookup::kMaxBucketSize,
+            max_quarantine_size: BucketIndexLookup::MAX_BUCKET_SIZE,
+            zap_max: BucketIndexLookup::MAX_BUCKET_SIZE,
             purge_headroom_percent: 0,
             branch_name: [0; 32],
         }
@@ -65,14 +65,14 @@ impl SchedulerLoopQuarantineConfig {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerLoopQuarantineRoot {
-    pub allocator_root_: *mut PartitionRoot,
+    pub allocator_root: *mut PartitionRoot,
     /// Stats.
-    pub size_in_bytes_: atomic_usize,
+    pub size_in_bytes: AtomicUsize,
     /// Number of quarantined entries
-    pub count_: atomic_usize,
-    pub cumulative_count_: atomic_usize,
-    pub cumulative_size_in_bytes_: atomic_usize,
-    pub quarantine_miss_count_: atomic_usize,
+    pub count: AtomicUsize,
+    pub cumulative_count: AtomicUsize,
+    pub cumulative_size_in_bytes: AtomicUsize,
+    pub quarantine_miss_count: AtomicUsize,
 }
 
 /// When set to `thread_bound = true`, the branch is for single-thread use
@@ -80,50 +80,47 @@ pub struct SchedulerLoopQuarantineRoot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerLoopQuarantineBranch<const QUARANTINE_TARGET: i32> {
-    pub allocator_root_: *mut PartitionRoot,
-    pub tcache_: *mut ThreadCache,
-    pub thread_id_: i32,
-    pub root_: *mut SchedulerLoopQuarantineRoot,
-    pub lock_: Lock,
+    pub allocator_root: *mut PartitionRoot,
+    pub tcache: *mut ThreadCache,
+    pub thread_id: i32,
+    pub root: *mut SchedulerLoopQuarantineRoot,
+    pub lock: Lock,
     /// Non-cryptographic random number generator.
-    /// Thread-unsafe so guarded by `lock_`.
-    pub random_: InsecureRandomGenerator,
-    pub enable_quarantine_: bool,
-    pub leak_on_destruction_: bool,
-    pub enable_task_controlled_purge_: bool,
-    pub pause_in_between_tasks_: bool,
-    pub exclude_non_ipc_tasks_: bool,
-    pub capacity_unlimited_: bool,
-    pub task_nesting_depth_: i32,
-    pub is_outermost_task_mojo_ipc_: bool,
+    /// Thread-unsafe so guarded by `lock`.
+    pub random: InsecureRandomGenerator,
+    pub enable_quarantine: bool,
+    pub leak_on_destruction: bool,
+    pub enable_task_controlled_purge: bool,
+    pub pause_in_between_tasks: bool,
+    pub exclude_non_ipc_tasks: bool,
+    pub capacity_unlimited: bool,
+    pub task_nesting_depth: i32,
+    pub is_outermost_task_mojo_ipc: bool,
     /// See `SchedulerLoopQuarantineConfig::purge_headroom_percent`.
-    pub purge_headroom_percent_: u8,
-    pub largest_bucket_index_: u16,
-    pub zap_max_: usize,
+    pub purge_headroom_percent: u8,
+    pub largest_bucket_index: u16,
+    pub zap_max: usize,
     /// When non-zero, this branch temporarily stops accepting incoming quarantine
     /// requests.
-    pub pause_quarantine_: i32,
-    pub slots_: __Cr_vector_a38e9<
-        SchedulerLoopQuarantineBranch_QuarantineSlot<QUARANTINE_TARGET>,
-        InternalAllocator<SchedulerLoopQuarantineBranch_QuarantineSlot<QUARANTINE_TARGET>>,
-    >,
-    pub branch_size_in_bytes_: usize,
+    pub pause_quarantine: i32,
+    pub slots: vector<QuarantineSlot<QUARANTINE_TARGET>, InternalAllocator<QuarantineSlot<QUARANTINE_TARGET>>>,
+    pub branch_size_in_bytes: usize,
     /// Using `std::atomic` here so that other threads can update this value.
-    pub branch_capacity_in_bytes_: atomic_usize,
+    pub branch_capacity_in_bytes: AtomicUsize,
     /// TODO(http://crbug.com/329027914): Implement stack scanning, to be performed
     /// when this value is non-zero.
     ///
     /// Currently, a scanless purge is always performed. However, this value is
     /// still used as a hint to determine safer purge timings for memory
     /// optimization.
-    pub disallow_scanless_purge_: u32,
-    pub unpublished_stats_: SchedulerLoopQuarantineBranch_UnpublishedStats<QUARANTINE_TARGET>,
+    pub disallow_scanless_purge: u32,
+    pub unpublished_stats: UnpublishedStats<QUARANTINE_TARGET>,
 }
 
-/// `slots_` hold quarantined entries.
+/// `slots` hold quarantined entries.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerLoopQuarantineBranch_QuarantineSlot<const QUARANTINE_TARGET: i32> {
+pub struct QuarantineSlot<const QUARANTINE_TARGET: i32> {
     pub slot_start: SlotStart,
     /// Record bucket index instead of slot size because look-up from bucket
     /// index to slot size is more lightweight compared to its reverse look-up.
@@ -132,7 +129,7 @@ pub struct SchedulerLoopQuarantineBranch_QuarantineSlot<const QUARANTINE_TARGET:
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerLoopQuarantineBranch_UnpublishedStats<const QUARANTINE_TARGET: i32> {
+pub struct UnpublishedStats<const QUARANTINE_TARGET: i32> {
     pub quarantined_count: usize,
     pub quarantined_size_in_bytes: usize,
     pub dequarantined_count: usize,

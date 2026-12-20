@@ -44,7 +44,7 @@ pub struct UTextFuncs {
     ///            2 64-bit fields
     ///            in sequence.
     ///  @stable ICU 3.6
-    pub tableSize: i32,
+    pub table_size: i32,
     /// *
     ///  (private)  Alignment padding.
     ///             Do not use, reserved for use by the UText framework only.
@@ -72,7 +72,7 @@ pub struct UTextFuncs {
     ///
     /// @see UTextLength
     /// @stable ICU 3.6
-    pub nativeLength: Option<unsafe extern "C" fn(*mut UText) -> isize>,
+    pub native_length: Option<unsafe extern "C" fn(*mut UText) -> isize>,
     /// *
     /// (public) Function pointer for UTextAccess.
     ///
@@ -102,13 +102,13 @@ pub struct UTextFuncs {
     ///
     /// @see UTextMapOffsetToNative
     /// @stable ICU 3.6
-    pub mapOffsetToNative: Option<unsafe extern "C" fn(*const UText) -> isize>,
+    pub map_offset_to_native: Option<unsafe extern "C" fn(*const UText) -> isize>,
     /// *
     /// (public) Function pointer for UTextMapNativeIndexToUTF16.
     ///
     /// @see UTextMapNativeIndexToUTF16
     /// @stable ICU 3.6
-    pub mapNativeIndexToUTF16: Option<unsafe extern "C" fn(*const UText, isize) -> i32>,
+    pub map_native_index_to_utf16: Option<unsafe extern "C" fn(*const UText, isize) -> i32>,
     /// *
     /// (public) Function pointer for UTextClose.
     ///
@@ -163,60 +163,60 @@ pub struct UText {
     /// Text provider properties.  This set of flags is maintained by the
     ///                            text provider implementation.
     /// @stable ICU 3.4
-    pub providerProperties: i32,
+    pub provider_properties: i32,
     /// *
     /// (public) sizeOfStruct=sizeof(UText)
     /// Allows possible backward compatible extension.
     ///
     /// @stable ICU 3.4
-    pub sizeOfStruct: i32,
+    pub size_of_struct: i32,
     // ------ 16 byte alignment boundary -----------
     /// *
     /// (protected) Native index of the first character position following
     ///             the current chunk.
     /// @stable ICU 3.6
-    pub chunkNativeLimit: isize,
+    pub chunk_native_limit: isize,
     /// *
     ///  (protected)  Size in bytes of the extra space (pExtra).
     /// @stable ICU 3.4
-    pub extraSize: i32,
+    pub extra_size: i32,
     /// *
     ///   (protected) The highest chunk offset where native indexing and
     ///   chunk (UTF-16) indexing correspond.  For UTF-16 sources, value
     ///   will be equal to chunkLength.
     ///
     ///   @stable ICU 3.6
-    pub nativeIndexingLimit: i32,
+    pub native_indexing_limit: i32,
     // ---- 16 byte alignment boundary------
     /// *
     /// (protected) Native index of the first character in the text chunk.
     /// @stable ICU 3.6
-    pub chunkNativeStart: isize,
+    pub chunk_native_start: isize,
     /// *
     /// (protected) Current iteration position within the text chunk (UTF-16 buffer).
     /// This is the index to the character that will be returned by utext_next32().
     /// @stable ICU 3.6
-    pub chunkOffset: i32,
+    pub chunk_offset: i32,
     /// *
     /// (protected) Length the text chunk (UTF-16 buffer), in UChars.
     /// @stable ICU 3.6
-    pub chunkLength: i32,
+    pub chunk_length: i32,
     // ---- 16  byte alignment boundary--
     /// *
     /// (protected)  pointer to a chunk of text in UTF-16 format.
     /// May refer either to original storage of the source of the text, or
     /// if conversion was required, to a buffer owned by the UText.
     /// @stable ICU 3.6
-    pub chunkContents: *const u16,
+    pub chunk_contents: *const u16,
     /// *
     /// (public)     Pointer to Dispatch table for accessing functions for this UText.
     /// @stable ICU 3.6
-    pub pFuncs: *const UTextFuncs,
+    pub p_funcs: *const UTextFuncs,
     /// *
     /// (protected)  Pointer to additional space requested by the
     ///              text provider during the utext_open operation.
     /// @stable ICU 3.4
-    pub pExtra: *mut rt::c_void,
+    pub p_extra: *mut rt::c_void,
     /// *
     /// (protected) Pointer to string or text-containing object or similar.
     /// This is the source of the text that this UText is wrapping, in a format
@@ -243,7 +243,7 @@ pub struct UText {
     /// Private field reserved for future use by the UText framework
     ///    itself.  This is not to be touched by the text providers.
     /// @internal ICU 3.4
-    pub privP: *mut rt::c_void,
+    pub priv_p: *mut rt::c_void,
     // --- 16 byte alignment boundary---
     /// *
     /// (protected) Integer field reserved for use by the text provider.
@@ -265,15 +265,15 @@ pub struct UText {
     /// Private field reserved for future use by the UText framework
     ///    itself.  This is not to be touched by the text providers.
     /// @internal ICU 3.4
-    pub privA: isize,
+    pub priv_a: isize,
     /// *
     /// Private field reserved for future use by the UText framework
     ///    itself.  This is not to be touched by the text providers.
     /// @internal ICU 3.4
-    pub privB: i32,
+    pub priv_b: i32,
     /// *
     /// Private field reserved for future use by the UText framework
     ///    itself.  This is not to be touched by the text providers.
     /// @internal ICU 3.4
-    pub privC: i32,
+    pub priv_c: i32,
 }

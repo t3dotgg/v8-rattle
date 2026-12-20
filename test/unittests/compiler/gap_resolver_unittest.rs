@@ -4,88 +4,89 @@
 //
 // From test/unittests/compiler/gap-resolver-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_3300, unique_ptr_9ecf, unique_ptr_faa0};
-use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __tree_const_iterator_17de, __tree_iterator_42c5,
-    __tree_iterator_b2cb, __tree_node_4573, __tree_node___value_type_Key_Key_void_ptr,
-};
-use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_9be21;
-use crate::lib::__vector::vector::vector_InstructionOperand;
+use crate::include::v8_maybe::Eq;
+use crate::lib::tree;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{
-    __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_3020, map_Key_Key,
+    LazySynthThreeWayComparatorMachineRepresentation, MapInterpreterStateKey, MapMachineRepresentation,
+    __map_const_iterator, __map_iterator, eq_tree_const_iterator, ne,
 };
-use crate::lib::set::set_425b;
+use crate::lib::memory::{
+    UniquePtrGapResolverTestAliasingTest, UniquePtrGapResolverTestComplexParallelMovesTest,
+    UniquePtrGapResolverTestFuzzResolverTest, allocator, make_unique,
+};
+use crate::lib::set::SetInstructionOperandAllocator;
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{
-    CmpEQImpl_usize_usize, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_100d3, base_CmpEQImpl_T_T_424_52daf,
-    base_CmpEQImpl_T_T_424_b1995,
+use crate::lib::tree::{
+    TreeConstIteratorInterpreterStateKey, TreeIteratorInterpreterStateKey, TreeIteratorMachineRepresentation,
+    TreeNodeInterpreterStateKey, TreeNodeMachineRepresentation, __tree_node,
 };
+use crate::lib::utility::{__lazy_synth_three_way_comparator, make_pair};
+use crate::lib::vector::VectorInstructionOperand;
+use crate::src::base::logging::{check, check_eq, check_eq_3, check_ge, check_lt, cmp_eq_impl_8, unreachable, v8_fatal};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::codegen::machine_type::{
-    ElementSizeInPointers, IsFloatingPoint, IsSimd128, MachineRepresentation, machine_representation,
-};
+use crate::src::codegen::machine_type::{MachineRepresentation, element_size_in_pointers, is_floating_point, is_simd128};
 use crate::src::codegen::register_configuration::RegisterConfiguration;
-use crate::src::codegen::x64::register_x64::kFPAliasing;
-use crate::src::common::globals::aliasing_kind;
-use crate::src::compiler::backend::gap_resolver::{GapResolver, GapResolver_Assembler};
+use crate::src::codegen::x64::register_x64::FP_ALIASING;
+use crate::src::common::globals::AliasingKind;
+use crate::src::compiler::backend::gap_resolver::{GapResolver, GapResolverAssembler};
 use crate::src::compiler::backend::instruction::{
-    AllocatedOperand, ConstantOperand, InstructionOperand, InstructionSequence, LocationOperand,
-    LocationOperand_LocationKind, MoveOperands, ParallelMove,
+    AllocatedOperand, CompareOperandModuloType, ConstantOperand, InstructionOperand, InstructionSequence, LocationKind,
+    LocationOperand, MoveOperands, ParallelMove,
 };
-use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
+use crate::src::copies::base::logging::cmp_eq_impl_machine_representation;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
-use crate::test_::unittests::copies::lib::map::op_eq_Key_Key_less_Key_cd27;
-use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_5789;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
+use crate::test_::unittests::copies::lib::map::eq;
+use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_aliasing_kind;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_and_zone;
+use crate::test_::unittests::test_utils::{
+    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable, WithZoneMixinTestWithIsolate,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
-pub static GetRegConfig: rt::Const<Option<unsafe fn() -> *const RegisterConfiguration>> =
-    rt::Const::new(Some(RegisterConfiguration::Default_));
+pub static GET_REG_CONFIG: rt::Const<Option<unsafe fn() -> *const RegisterConfiguration>> =
+    rt::Const::new(Some(RegisterConfiguration::default));
 
 /// Fragments the given FP operand into an equivalent set of FP operands to
 /// simplify ParallelMove equivalence testing.
-pub unsafe fn GetCanonicalOperands(op: *const InstructionOperand, fragments: *mut vector_InstructionOperand) {
-    let _cmp = base_CmpEQImpl_T_T_424_100d3(kFPAliasing, aliasing_kind::kCombine);
-    rt::check!(_cmp, V8_Fatal, c"kFPAliasing == AliasingKind::kCombine");
-    rt::check!(InstructionOperand::IsFPLocationOperand(op), V8_Fatal, c"op.IsFPLocationOperand()");
-    let loc = LocationOperand::cast_InstructionOperand_ref(op);
+pub unsafe fn get_canonical_operands(op: *const InstructionOperand, fragments: *mut VectorInstructionOperand) {
+    let _cmp = cmp_eq_impl_aliasing_kind(FP_ALIASING, AliasingKind::Combine);
+    rt::check!(_cmp, v8_fatal, c"kFPAliasing == AliasingKind::kCombine");
+    check!(InstructionOperand::is_fp_location_operand(op), c"op.IsFPLocationOperand()");
+    let loc = LocationOperand::cast_instruction_operand(op);
     let rep = loc.representation();
     let mut base: i32 = -1;
-    let aliases = RegisterConfiguration::GetAliases(
-        rt::known(*GetRegConfig.p())(),
+    let aliases = RegisterConfiguration::get_aliases(
+        rt::known(*GET_REG_CONFIG.p())(),
         rep,
         0,
-        machine_representation::kFloat32,
+        MachineRepresentation::Float32,
         &raw mut base,
     );
-    let _cmp = CmpLTImpl_i32_i32(0, aliases);
-    rt::check!(_cmp, V8_Fatal, c"0 < aliases");
-    let _cmp = CmpGEImpl_i32_i32(4, aliases);
-    rt::check!(_cmp, V8_Fatal, c"4 >= aliases");
+    check_lt!(0, aliases, c"0 < aliases");
+    check_ge!(4, aliases, c"4 >= aliases");
     let mut step: i32 = 1;
     let index: i32;
-    if InstructionOperand::IsFPRegister(op) {
+    if InstructionOperand::is_fp_register(op) {
         index = loc.register_code().wrapping_mul(aliases);
     } else {
         index = loc.index();
         step = -1;
     }
     for i in 0..aliases {
-        vector_InstructionOperand::__Cr_push_back_T_780bf(
+        VectorInstructionOperand::push_back_move_move(
             fragments,
             AllocatedOperand::new(
                 loc.location_kind(),
-                machine_representation::kFloat32,
+                MachineRepresentation::Float32,
                 index.wrapping_add(i.wrapping_mul(step)),
             )
             .base
@@ -98,175 +99,38 @@ pub unsafe fn GetCanonicalOperands(op: *const InstructionOperand, fragments: *mu
 /// Stack slots above this value correspond to temporaries pushed by the gap
 /// resolver to resolve move cycles, and are ignored when comparing interpreter
 /// states.
-pub const kLastFrameSlotId: i32 = 1000;
+pub const LAST_FRAME_SLOT_ID: i32 = 1000;
 
 /// The state of our move interpreter is the mapping of operands to values. Note
 /// that the actual values don't really matter, all we care about is equality.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterState {
-    pub values_: map_Key_Key,
-    pub scratch_: InterpreterState_Key,
-}
-
-impl rt::Destroy for InterpreterState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InterpreterState) { InterpreterState::dtor(this) }
+    pub values: MapInterpreterStateKey,
+    pub scratch: InterpreterStateKey,
 }
 
 impl InterpreterState {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        map_Key_Key::ctor(&raw mut (*this).values_);
-        (*this).scratch_ = InterpreterState_Key { is_constant: false, rep: 0, kind: 0, index: 0 };
+    pub unsafe fn construct(this: *mut Self) {
+        MapInterpreterStateKey::construct(&raw mut (*this).values);
+        (*this).scratch = InterpreterStateKey {
+            is_constant: false,
+            rep: MachineRepresentation::None,
+            kind: LocationKind::REGISTER,
+            index: 0,
+        };
     }
 
     #[inline]
-    pub unsafe fn ctor_InterpreterState_ref(this: *mut Self, p1: *const Self) {
-        map_Key_Key::ctor_map_Key_Key_ref(&raw mut (*this).values_, &raw const (*p1).values_);
-        (*this).scratch_ = (*p1).scratch_;
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        MapInterpreterStateKey::construct_copy_map(&raw mut (*this).values, &raw const (*p1).values);
+        (*this).scratch = (*p1).scratch;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { map_Key_Key::__Cr_dtor_d26fd(&raw mut (*this).values_); }
-
-    #[inline]
-    pub unsafe fn ExecuteInParallel(this: *mut Self, moves: *const ParallelMove) {
-        rt::local!(copy, Self);
-        Self::ctor_InterpreterState_ref(copy, this);
-        let _copy = rt::guard(copy);
-        for m in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_const(moves as *const ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end_const(moves as *const ZoneVector<*mut MoveOperands>),
-        ) {
-            rt::check!(!MoveOperands::IsRedundant(m), V8_Fatal, c"!m->IsRedundant()");
-            let src = MoveOperands::source(m) as *const InstructionOperand;
-            let dst = MoveOperands::destination(m) as *const InstructionOperand;
-            if kFPAliasing == aliasing_kind::kCombine
-                && InstructionOperand::IsFPLocationOperand(src)
-                && InstructionOperand::IsFPLocationOperand(dst)
-            {
-                // Canonicalize FP location-location moves by fragmenting them into
-                // an equivalent sequence of float32 moves, to simplify state
-                // equivalence testing.
-                let mut src_fragments = vector_InstructionOperand::new();
-                let _src_fragments = rt::guard(&raw mut src_fragments);
-                GetCanonicalOperands(src, &raw mut src_fragments);
-                rt::check!(
-                    !vector_InstructionOperand::empty(&raw const src_fragments),
-                    V8_Fatal,
-                    c"!src_fragments.empty()"
-                );
-                let mut dst_fragments = vector_InstructionOperand::new();
-                let _dst_fragments = rt::guard(&raw mut dst_fragments);
-                GetCanonicalOperands(dst, &raw mut dst_fragments);
-                let _cmp = CmpEQImpl_usize_usize(
-                    vector_InstructionOperand::size(&raw const src_fragments),
-                    vector_InstructionOperand::size(&raw const dst_fragments),
-                );
-                rt::check!(_cmp, V8_Fatal, c"src_fragments.size() == dst_fragments.size()");
-                let mut i: usize = 0;
-                while i < vector_InstructionOperand::size(&raw const src_fragments) {
-                    Self::write(
-                        this,
-                        vector_InstructionOperand::op_index(&raw mut dst_fragments, i),
-                        Self::read(copy, vector_InstructionOperand::op_index(&raw mut src_fragments, i)),
-                    );
-                    i += 1;
-                }
-                continue;
-            }
-            // All other moves.
-            Self::write(this, dst, Self::read(copy, src));
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ExecuteMove(
-        this: *mut Self,
-        zone: *mut Zone,
-        source: *mut InstructionOperand,
-        dest: *mut InstructionOperand,
-    ) {
-        let moves = Zone::internal_New_T_102_41a51::<ParallelMove>(zone, ParallelMove::new(zone));
-        ParallelMove::AddMove(moves, source, dest);
-        Self::ExecuteInParallel(this, moves);
-    }
-
-    #[inline]
-    pub unsafe fn MoveToTempLocation(this: *mut Self, source: *mut InstructionOperand) {
-        (*this).scratch_ = Self::KeyFor(source);
-    }
-
-    #[inline]
-    pub unsafe fn MoveFromTempLocation(this: *mut Self, dst: *mut InstructionOperand) {
-        let src = AllocatedOperand::new((*this).scratch_.kind, (*this).scratch_.rep, (*this).scratch_.index);
-        if kFPAliasing == aliasing_kind::kCombine
-            && InstructionOperand::IsFPLocationOperand(&raw const src.base.base)
-            && InstructionOperand::IsFPLocationOperand(dst)
-        {
-            // Canonicalize FP location-location moves by fragmenting them into
-            // an equivalent sequence of float32 moves, to simplify state
-            // equivalence testing.
-            let mut src_fragments = vector_InstructionOperand::new();
-            let _src_fragments = rt::guard(&raw mut src_fragments);
-            GetCanonicalOperands(&raw const src.base.base, &raw mut src_fragments);
-            rt::check!(
-                !vector_InstructionOperand::empty(&raw const src_fragments),
-                V8_Fatal,
-                c"!src_fragments.empty()"
-            );
-            let mut dst_fragments = vector_InstructionOperand::new();
-            let _dst_fragments = rt::guard(&raw mut dst_fragments);
-            GetCanonicalOperands(dst, &raw mut dst_fragments);
-            let _cmp = CmpEQImpl_usize_usize(
-                vector_InstructionOperand::size(&raw const src_fragments),
-                vector_InstructionOperand::size(&raw const dst_fragments),
-            );
-            rt::check!(_cmp, V8_Fatal, c"src_fragments.size() == dst_fragments.size()");
-            let mut i: usize = 0;
-            while i < vector_InstructionOperand::size(&raw const src_fragments) {
-                Self::write(
-                    this,
-                    vector_InstructionOperand::op_index(&raw mut dst_fragments, i),
-                    Self::KeyFor(vector_InstructionOperand::op_index(&raw mut src_fragments, i)),
-                );
-                i += 1;
-            }
-            return;
-        }
-        Self::write(this, dst, (*this).scratch_);
-    }
-
-    #[inline]
-    pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
-        op_eq_Key_Key_less_Key_cd27(&raw const (*this).values_, &raw const (*other).values_)
-    }
-
-    /// Clear stack operands above kLastFrameSlotId. They correspond to temporaries
-    /// pushed by the gap resolver to break cycles.
-    #[inline]
-    pub unsafe fn ClearTemps(this: *mut Self) {
-        let mut it = map_Key_Key::begin::<__tree_node___value_type_Key_Key_void_ptr>(&raw mut (*this).values_);
-        while __Cr_op_ne_T_T_c0603::<
-            InterpreterState_Key,
-            InterpreterState_Key,
-            __tree_node___value_type_Key_Key_void_ptr,
-        >(it, map_Key_Key::end::<__tree_node___value_type_Key_Key_void_ptr>(&raw mut (*this).values_))
-        {
-            if (*__map_iterator::<__tree_iterator_42c5>::__Cr_op_arrow_const_d543d(&raw const it)).first.kind
-                == LocationOperand::STACK_SLOT
-                && (*__map_iterator::<__tree_iterator_42c5>::__Cr_op_arrow_const_d543d(&raw const it)).first.index
-                    >= kLastFrameSlotId
-            {
-                it = map_Key_Key::__Cr_erase_T_e90f1::<__tree_node___value_type_Key_Key_void_ptr>(
-                    &raw mut (*this).values_,
-                    it,
-                );
-            } else {
-                __map_iterator::<__tree_iterator_42c5>::op_post_inc(&raw mut it, 0);
-            }
-        }
+    pub unsafe fn destroy(this: *mut Self) {
+        MapInterpreterStateKey::destroy::<TreeNodeInterpreterStateKey, ()>(&raw mut (*this).values);
     }
 }
 
@@ -278,21 +142,21 @@ impl InterpreterState {
 /// the actual representation is used.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InterpreterState_Key {
+pub struct InterpreterStateKey {
     pub is_constant: bool,
     pub rep: MachineRepresentation,
-    pub kind: LocationOperand_LocationKind,
+    pub kind: LocationKind,
     pub index: i32,
 }
 
-impl InterpreterState_Key {
+impl InterpreterStateKey {
     #[inline]
-    pub unsafe fn op_lt(self, other: Self) -> bool {
+    pub unsafe fn lt(self, other: Self) -> bool {
         if self.is_constant != other.is_constant {
             return self.is_constant;
         }
         if self.rep != other.rep {
-            return self.rep < other.rep;
+            return (self.rep as u8) < other.rep as u8;
         }
         if self.kind != other.kind {
             return (self.kind as i32) < other.kind as i32;
@@ -301,7 +165,7 @@ impl InterpreterState_Key {
     }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
+    pub unsafe fn eq(self, other: Self) -> bool {
         self.is_constant == other.is_constant
             && self.rep == other.rep
             && self.kind == other.kind
@@ -311,320 +175,453 @@ impl InterpreterState_Key {
 
 impl InterpreterState {
     #[inline]
-    pub unsafe fn read(this: *const Self, op: *const InstructionOperand) -> InterpreterState_Key {
-        let it = map_Key_Key::find_Key_ref_const(&raw const (*this).values_, &Self::KeyFor(op));
-        if __Cr_op_eq_T_T_70eaf::<InterpreterState_Key, InterpreterState_Key, __tree_node___value_type_Key_Key_void_ptr>(
-            it,
-            map_Key_Key::end_const::<__tree_node___value_type_Key_Key_void_ptr>(&raw const (*this).values_),
+    pub unsafe fn execute_in_parallel(this: *mut Self, moves: *const ParallelMove) {
+        rt::object!(copy = Self::construct_copy(this));
+        for m in rt::values(
+            ZoneVector::<*mut MoveOperands>::begin_const(moves as *const ZoneVector<*mut MoveOperands>),
+            ZoneVector::<*mut MoveOperands>::end_const(moves as *const ZoneVector<*mut MoveOperands>),
         ) {
-            Self::ValueFor(op)
-        } else {
-            (*__map_const_iterator::<__tree_const_iterator_17de>::__Cr_op_arrow_const_58c93(&raw const it)).second
+            check!(!MoveOperands::is_redundant(m), c"!m->IsRedundant()");
+            let src = MoveOperands::source_mut(m) as *const InstructionOperand;
+            let dst = MoveOperands::destination_mut(m) as *const InstructionOperand;
+            if matches!(FP_ALIASING, AliasingKind::Combine)
+                && InstructionOperand::is_fp_location_operand(src)
+                && InstructionOperand::is_fp_location_operand(dst)
+            {
+                // Canonicalize FP location-location moves by fragmenting them into
+                // an equivalent sequence of float32 moves, to simplify state
+                // equivalence testing.
+                rt::scoped!(VectorInstructionOperand, src_fragments = VectorInstructionOperand::new());
+                get_canonical_operands(src, &raw mut src_fragments);
+                check!(!VectorInstructionOperand::empty(&raw const src_fragments), c"!src_fragments.empty()");
+                rt::scoped!(VectorInstructionOperand, dst_fragments = VectorInstructionOperand::new());
+                get_canonical_operands(dst, &raw mut dst_fragments);
+                check_eq_3!(
+                    VectorInstructionOperand::size(&raw const src_fragments),
+                    VectorInstructionOperand::size(&raw const dst_fragments),
+                    c"src_fragments.size() == dst_fragments.size()"
+                );
+                let mut i: usize = 0;
+                while i < VectorInstructionOperand::size(&raw const src_fragments) {
+                    Self::write(
+                        this,
+                        VectorInstructionOperand::index(&raw mut dst_fragments, i),
+                        Self::read(copy, VectorInstructionOperand::index(&raw mut src_fragments, i)),
+                    );
+                    i += 1;
+                }
+                continue;
+            }
+            // All other moves.
+            Self::write(this, dst, Self::read(copy, src));
         }
     }
 
     #[inline]
-    pub unsafe fn write(this: *mut Self, dst: *const InstructionOperand, v: InterpreterState_Key) {
-        if v.op_eq(Self::ValueFor(dst)) {
-            map_Key_Key::__Cr_erase_Key_ref_9f04c(&raw mut (*this).values_, &Self::KeyFor(dst));
-        } else {
-            *map_Key_Key::op_index_Key_ref(&raw mut (*this).values_, &mut Self::KeyFor(dst)) = v;
+    pub unsafe fn execute_move(
+        this: *mut Self,
+        zone: *mut Zone,
+        source: *mut InstructionOperand,
+        dest: *mut InstructionOperand,
+    ) {
+        let moves = Zone::make::<ParallelMove>(zone, ParallelMove::new(zone));
+        ParallelMove::add_move(moves, source, dest);
+        Self::execute_in_parallel(this, moves);
+    }
+
+    #[inline]
+    pub unsafe fn move_to_temp_location(this: *mut Self, source: *mut InstructionOperand) {
+        (*this).scratch = Self::key_for(source);
+    }
+
+    #[inline]
+    pub unsafe fn move_from_temp_location(this: *mut Self, dst: *mut InstructionOperand) {
+        let src = AllocatedOperand::new((*this).scratch.kind, (*this).scratch.rep, (*this).scratch.index);
+        if matches!(FP_ALIASING, AliasingKind::Combine)
+            && InstructionOperand::is_fp_location_operand(&raw const src.base.base)
+            && InstructionOperand::is_fp_location_operand(dst)
+        {
+            // Canonicalize FP location-location moves by fragmenting them into
+            // an equivalent sequence of float32 moves, to simplify state
+            // equivalence testing.
+            rt::scoped!(VectorInstructionOperand, src_fragments = VectorInstructionOperand::new());
+            get_canonical_operands(&raw const src.base.base, &raw mut src_fragments);
+            check!(!VectorInstructionOperand::empty(&raw const src_fragments), c"!src_fragments.empty()");
+            rt::scoped!(VectorInstructionOperand, dst_fragments = VectorInstructionOperand::new());
+            get_canonical_operands(dst, &raw mut dst_fragments);
+            check_eq_3!(
+                VectorInstructionOperand::size(&raw const src_fragments),
+                VectorInstructionOperand::size(&raw const dst_fragments),
+                c"src_fragments.size() == dst_fragments.size()"
+            );
+            let mut i: usize = 0;
+            while i < VectorInstructionOperand::size(&raw const src_fragments) {
+                Self::write(
+                    this,
+                    VectorInstructionOperand::index(&raw mut dst_fragments, i),
+                    Self::key_for(VectorInstructionOperand::index(&raw mut src_fragments, i)),
+                );
+                i += 1;
+            }
+            return;
+        }
+        Self::write(this, dst, (*this).scratch);
+    }
+
+    #[inline]
+    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
+        eq(&raw const (*this).values, &raw const (*other).values)
+    }
+
+    /// Clear stack operands above LAST_FRAME_SLOT_ID. They correspond to temporaries
+    /// pushed by the gap resolver to break cycles.
+    #[inline]
+    pub unsafe fn clear_temps(this: *mut Self) {
+        let mut it = MapInterpreterStateKey::begin_2(&raw mut (*this).values);
+        while ne::<InterpreterStateKey, InterpreterStateKey, TreeNodeInterpreterStateKey>(
+            it,
+            MapInterpreterStateKey::end_2(&raw mut (*this).values),
+        ) {
+            if matches!(
+                (*__map_iterator::<TreeIteratorInterpreterStateKey>::arrow(&raw const it)).first.kind,
+                LocationKind::STACK_SLOT
+            ) && (*__map_iterator::<TreeIteratorInterpreterStateKey>::arrow(&raw const it)).first.index
+                >= LAST_FRAME_SLOT_ID
+            {
+                it = MapInterpreterStateKey::erase_tree_iterator::<TreeNodeInterpreterStateKey>(
+                    &raw mut (*this).values,
+                    it,
+                );
+            } else {
+                __map_iterator::<TreeIteratorInterpreterStateKey>::post_inc(&raw mut it, 0);
+            }
         }
     }
 
     #[inline]
-    pub unsafe fn KeyFor(op: *const InstructionOperand) -> InterpreterState_Key {
-        let is_constant = (*op).IsConstant();
-        let mut rep = InstructionSequence::DefaultRepresentation();
-        let kind: LocationOperand_LocationKind;
+    pub unsafe fn read(this: *const Self, op: *const InstructionOperand) -> InterpreterStateKey {
+        let it = MapInterpreterStateKey::find_const_2(&raw const (*this).values, &Self::key_for(op));
+        if eq_tree_const_iterator::<InterpreterStateKey, InterpreterStateKey, TreeNodeInterpreterStateKey>(
+            it,
+            MapInterpreterStateKey::end_const_2(&raw const (*this).values),
+        ) {
+            Self::value_for(op)
+        } else {
+            (*__map_const_iterator::<TreeConstIteratorInterpreterStateKey>::arrow(&raw const it)).second
+        }
+    }
+
+    #[inline]
+    pub unsafe fn write(this: *mut Self, dst: *const InstructionOperand, v: InterpreterStateKey) {
+        if v.eq(Self::value_for(dst)) {
+            MapInterpreterStateKey::erase_k_3(&raw mut (*this).values, &Self::key_for(dst));
+        } else {
+            *MapInterpreterStateKey::index_move_3(&raw mut (*this).values, &mut Self::key_for(dst)) = v;
+        }
+    }
+
+    #[inline]
+    pub unsafe fn key_for(op: *const InstructionOperand) -> InterpreterStateKey {
+        let is_constant = (*op).is_constant();
+        let mut rep = InstructionSequence::default_representation();
+        let mut kind = LocationKind::REGISTER;
         let index: i32;
         if !is_constant {
-            let loc_op = LocationOperand::cast_InstructionOperand_ref(op);
+            let loc_op = LocationOperand::cast_instruction_operand(op);
             // Preserve FP representation when FP register aliasing is complex.
-            // Otherwise, canonicalize to kFloat64.
-            if IsFloatingPoint(loc_op.representation()) {
-                if kFPAliasing == aliasing_kind::kIndependent {
-                    rep = if IsSimd128(loc_op.representation()) {
-                        machine_representation::kSimd128
+            // Otherwise, canonicalize to Float64.
+            if is_floating_point(loc_op.representation()) {
+                if matches!(FP_ALIASING, AliasingKind::Independent) {
+                    rep = if is_simd128(loc_op.representation()) {
+                        MachineRepresentation::Simd128
                     } else {
-                        machine_representation::kFloat64
+                        MachineRepresentation::Float64
                     };
-                } else if kFPAliasing == aliasing_kind::kOverlap {
-                    rep = machine_representation::kFloat64;
+                } else if matches!(FP_ALIASING, AliasingKind::Overlap) {
+                    rep = MachineRepresentation::Float64;
                 } else {
                     rep = loc_op.representation();
                 }
             }
-            if InstructionOperand::IsAnyRegister(&raw const loc_op.base) {
+            if InstructionOperand::is_any_register(&raw const loc_op.base) {
                 index = loc_op.register_code();
             } else {
                 index = loc_op.index();
             }
             kind = loc_op.location_kind();
         } else {
-            index = ConstantOperand::cast_InstructionOperand_ref(op).virtual_register();
-            kind = LocationOperand::REGISTER;
+            index = ConstantOperand::cast_instruction_operand(op).virtual_register();
+            kind = LocationKind::REGISTER;
         }
-        let key = InterpreterState_Key { is_constant, rep, kind, index };
+        let key = InterpreterStateKey { is_constant, rep, kind, index };
         key
     }
 
     #[inline]
-    pub unsafe fn ValueFor(op: *const InstructionOperand) -> InterpreterState_Key { Self::KeyFor(op) }
+    pub unsafe fn value_for(op: *const InstructionOperand) -> InterpreterStateKey { Self::key_for(op) }
+}
+
+impl rt::Destroy for InterpreterState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InterpreterState) { InterpreterState::destroy(this) }
+}
+
+impl Eq<*const InterpreterState> for InterpreterState {
+    #[inline(always)]
+    unsafe fn eq(this: *const Self, other: *const Self) -> bool { InterpreterState::eq(this, other) }
 }
 
 /// An abstract interpreter for moves, swaps and parallel moves.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveInterpreter {
-    pub base: GapResolver_Assembler,
-    pub zone_: *mut Zone,
-    pub state_: InterpreterState,
-    pub sp_delta_: i32,
-    pub pending_scratch_use_: bool,
+    pub base: GapResolverAssembler,
+    pub zone: *mut Zone,
+    pub state: InterpreterState,
+    pub sp_delta: i32,
+    pub pending_scratch_use: bool,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveInterpreter_vtable {
-    pub destroy: unsafe fn(*mut MoveInterpreter),
-    pub delete: unsafe fn(*mut MoveInterpreter),
-    pub AssembleMove: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand, *mut InstructionOperand),
-    pub AssembleSwap: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand, *mut InstructionOperand),
-    pub Push: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand) -> AllocatedOperand,
-    pub Pop: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand, MachineRepresentation),
-    pub PopTempStackSlots: unsafe fn(*mut MoveInterpreter),
-    pub MoveToTempLocation: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand, MachineRepresentation),
-    pub MoveTempLocationTo: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand, MachineRepresentation),
-    pub SetPendingMove: unsafe fn(*mut MoveInterpreter, *mut MoveOperands),
-}
-
-impl rt::Destroy for MoveInterpreter {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MoveInterpreter) { MoveInterpreter::dtor(this) }
-}
-
-pub static MoveInterpreter_VTABLE: rt::Const<(rt::VTable<MoveInterpreter_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MoveInterpreter_vtable {
-        destroy: MoveInterpreter::dtor,
-        delete: |p0| unsafe {
-            MoveInterpreter::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        AssembleMove: MoveInterpreter::AssembleMove,
-        AssembleSwap: MoveInterpreter::AssembleSwap,
-        Push: MoveInterpreter::Push,
-        Pop: MoveInterpreter::Pop,
-        PopTempStackSlots: MoveInterpreter::PopTempStackSlots,
-        MoveToTempLocation: MoveInterpreter::MoveToTempLocation,
-        MoveTempLocationTo: MoveInterpreter::MoveTempLocationTo,
-        SetPendingMove: MoveInterpreter::SetPendingMove,
-    },
-},));
 
 impl MoveInterpreter {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const MoveInterpreter_VTABLE.0.0.slots as *const rt::Table;
-        InterpreterState::dtor(&raw mut (*this).state_);
-        GapResolver_Assembler::dtor(this as *mut GapResolver_Assembler);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const MOVE_INTERPRETER_VTABLE.0.0.slots as *const rt::Table;
+        InterpreterState::destroy(&raw mut (*this).state);
+        GapResolverAssembler::destroy(this as *mut GapResolverAssembler);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        *(this as *mut GapResolver_Assembler) = GapResolver_Assembler::new();
-        (*this).base.vptr = &raw const MoveInterpreter_VTABLE.0.0.slots as *const rt::Table;
-        (*this).zone_ = zone;
-        InterpreterState::ctor(&raw mut (*this).state_);
-        (*this).sp_delta_ = 0;
-        (*this).pending_scratch_use_ = false;
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
+        *(this as *mut GapResolverAssembler) = GapResolverAssembler::new();
+        (*this).base.vptr = &raw const MOVE_INTERPRETER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).zone = zone;
+        InterpreterState::construct(&raw mut (*this).state);
+        (*this).sp_delta = 0;
+        (*this).pending_scratch_use = false;
     }
 
     #[inline]
-    pub unsafe fn Push(this: *mut Self, source: *mut InstructionOperand) -> AllocatedOperand {
-        let rep = (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
-        let new_slots = ElementSizeInPointers(rep);
+    pub unsafe fn push(this: *mut Self, source: *mut InstructionOperand) -> AllocatedOperand {
+        let rep = (*LocationOperand::cast(source)).representation();
+        let new_slots = element_size_in_pointers(rep);
         let mut stack_slot = AllocatedOperand::new(
-            LocationOperand::STACK_SLOT,
+            LocationKind::STACK_SLOT,
             rep,
-            kLastFrameSlotId.wrapping_add((*this).sp_delta_).wrapping_add(new_slots),
+            LAST_FRAME_SLOT_ID.wrapping_add((*this).sp_delta).wrapping_add(new_slots),
         );
-        let moves = Zone::internal_New_T_102_41a51::<ParallelMove>((*this).zone_, ParallelMove::new((*this).zone_));
-        ParallelMove::AddMove(moves, source, &raw const stack_slot.base.base);
-        InterpreterState::ExecuteMove(&raw mut (*this).state_, (*this).zone_, source, &raw mut stack_slot.base.base);
-        (*this).sp_delta_ = (*this).sp_delta_.wrapping_add(new_slots);
-        (*this).base.temp_slots_ = (*this).base.temp_slots_.wrapping_add(new_slots);
+        let moves = Zone::make::<ParallelMove>((*this).zone, ParallelMove::new((*this).zone));
+        ParallelMove::add_move(moves, source, &raw const stack_slot.base.base);
+        InterpreterState::execute_move(&raw mut (*this).state, (*this).zone, source, &raw mut stack_slot.base.base);
+        (*this).sp_delta = (*this).sp_delta.wrapping_add(new_slots);
+        (*this).base.temp_slots = (*this).base.temp_slots.wrapping_add(new_slots);
         stack_slot
     }
 
     #[inline]
-    pub unsafe fn Pop(this: *mut Self, dest: *mut InstructionOperand, rep: MachineRepresentation) {
-        let dropped_slots = ElementSizeInPointers(rep);
-        let temp_slot = kLastFrameSlotId.wrapping_add((*this).sp_delta_);
-        let mut stack_slot = AllocatedOperand::new(LocationOperand::STACK_SLOT, rep, temp_slot);
-        InterpreterState::ExecuteMove(&raw mut (*this).state_, (*this).zone_, &raw mut stack_slot.base.base, dest);
-        (*this).sp_delta_ = (*this).sp_delta_.wrapping_sub(dropped_slots);
-        (*this).base.temp_slots_ = (*this).base.temp_slots_.wrapping_sub(dropped_slots);
-        let _cmp = CmpGEImpl_i32_i32((*this).base.temp_slots_, 0);
-        rt::check!(_cmp, V8_Fatal, c"temp_slots_ >= 0");
+    pub unsafe fn pop(this: *mut Self, dest: *mut InstructionOperand, rep: MachineRepresentation) {
+        let dropped_slots = element_size_in_pointers(rep);
+        let temp_slot = LAST_FRAME_SLOT_ID.wrapping_add((*this).sp_delta);
+        let mut stack_slot = AllocatedOperand::new(LocationKind::STACK_SLOT, rep, temp_slot);
+        InterpreterState::execute_move(&raw mut (*this).state, (*this).zone, &raw mut stack_slot.base.base, dest);
+        (*this).sp_delta = (*this).sp_delta.wrapping_sub(dropped_slots);
+        (*this).base.temp_slots = (*this).base.temp_slots.wrapping_sub(dropped_slots);
+        check_ge!((*this).base.temp_slots, 0, c"temp_slots_ >= 0");
     }
 
     #[inline]
-    pub unsafe fn PopTempStackSlots(this: *mut Self) {
-        if (*this).base.temp_slots_ > 0 {
-            (*this).sp_delta_ = (*this).sp_delta_.wrapping_sub((*this).base.temp_slots_);
-            (*this).base.temp_slots_ = 0;
+    pub unsafe fn pop_temp_stack_slots(this: *mut Self) {
+        if (*this).base.temp_slots > 0 {
+            (*this).sp_delta = (*this).sp_delta.wrapping_sub((*this).base.temp_slots);
+            (*this).base.temp_slots = 0;
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf((*this).sp_delta_, 0);
-        rt::check!(_cmp, V8_Fatal, c"sp_delta_ == 0");
-        InterpreterState::ClearTemps(&raw mut (*this).state_);
+        check_eq!((*this).sp_delta, 0, c"sp_delta_ == 0");
+        InterpreterState::clear_temps(&raw mut (*this).state);
     }
 
     #[inline]
-    pub unsafe fn MoveToTempLocation(this: *mut Self, source: *mut InstructionOperand, rep: MachineRepresentation) {
-        if (*this).pending_scratch_use_ {
-            Self::Push(this, source);
+    pub unsafe fn move_to_temp_location(this: *mut Self, source: *mut InstructionOperand, rep: MachineRepresentation) {
+        if (*this).pending_scratch_use {
+            Self::push(this, source);
         } else {
-            InterpreterState::MoveToTempLocation(&raw mut (*this).state_, source);
+            InterpreterState::move_to_temp_location(&raw mut (*this).state, source);
         }
     }
 
     #[inline]
-    pub unsafe fn MoveTempLocationTo(this: *mut Self, dest: *mut InstructionOperand, rep: MachineRepresentation) {
-        if (*this).pending_scratch_use_ {
-            Self::Pop(this, dest, rep);
-            (*this).pending_scratch_use_ = false;
+    pub unsafe fn move_temp_location_to(this: *mut Self, dest: *mut InstructionOperand, rep: MachineRepresentation) {
+        if (*this).pending_scratch_use {
+            Self::pop(this, dest, rep);
+            (*this).pending_scratch_use = false;
         } else {
-            InterpreterState::MoveFromTempLocation(&raw mut (*this).state_, dest);
+            InterpreterState::move_from_temp_location(&raw mut (*this).state, dest);
         }
     }
 
     #[inline]
-    pub unsafe fn SetPendingMove(this: *mut Self, move_: *mut MoveOperands) {
-        if InstructionOperand::IsAnyStackSlot(MoveOperands::source(move_))
-            && InstructionOperand::IsAnyStackSlot(MoveOperands::destination(move_))
+    pub unsafe fn set_pending_move(this: *mut Self, move_: *mut MoveOperands) {
+        if InstructionOperand::is_any_stack_slot(MoveOperands::source_mut(move_))
+            && InstructionOperand::is_any_stack_slot(MoveOperands::destination_mut(move_))
         {
-            (*this).pending_scratch_use_ = true;
+            (*this).pending_scratch_use = true;
         }
     }
 
     #[inline]
-    pub unsafe fn AssembleMove(this: *mut Self, source: *mut InstructionOperand, destination: *mut InstructionOperand) {
-        let moves = Zone::internal_New_T_102_41a51::<ParallelMove>((*this).zone_, ParallelMove::new((*this).zone_));
-        ParallelMove::AddMove(moves, source, destination);
-        InterpreterState::ExecuteInParallel(&raw mut (*this).state_, moves);
+    pub unsafe fn assemble_move(
+        this: *mut Self,
+        source: *mut InstructionOperand,
+        destination: *mut InstructionOperand,
+    ) {
+        let moves = Zone::make::<ParallelMove>((*this).zone, ParallelMove::new((*this).zone));
+        ParallelMove::add_move(moves, source, destination);
+        InterpreterState::execute_in_parallel(&raw mut (*this).state, moves);
     }
 
     #[inline]
-    pub unsafe fn AssembleSwap(this: *mut Self, source: *mut InstructionOperand, destination: *mut InstructionOperand) {
-        let _cmp = base_CmpEQImpl_T_T_424_b1995(
-            (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation(),
-            (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(destination)).representation(),
+    pub unsafe fn assemble_swap(
+        this: *mut Self,
+        source: *mut InstructionOperand,
+        destination: *mut InstructionOperand,
+    ) {
+        let _cmp = cmp_eq_impl_machine_representation(
+            (*LocationOperand::cast(source)).representation(),
+            (*LocationOperand::cast(destination)).representation(),
         );
         rt::check!(
             _cmp,
-            V8_Fatal,
+            v8_fatal,
             c"LocationOperand::cast(source)->representation() == LocationOperand::cast(destination)->representation()"
         );
-        let moves = Zone::internal_New_T_102_41a51::<ParallelMove>((*this).zone_, ParallelMove::new((*this).zone_));
-        ParallelMove::AddMove(moves, source, destination);
-        ParallelMove::AddMove(moves, destination, source);
-        InterpreterState::ExecuteInParallel(&raw mut (*this).state_, moves);
+        let moves = Zone::make::<ParallelMove>((*this).zone, ParallelMove::new((*this).zone));
+        ParallelMove::add_move(moves, source, destination);
+        ParallelMove::add_move(moves, destination, source);
+        InterpreterState::execute_in_parallel(&raw mut (*this).state, moves);
     }
 
     #[inline]
-    pub unsafe fn AssembleParallelMove(this: *mut Self, moves: *const ParallelMove) {
-        InterpreterState::ExecuteInParallel(&raw mut (*this).state_, moves);
+    pub unsafe fn assemble_parallel_move(this: *mut Self, moves: *const ParallelMove) {
+        InterpreterState::execute_in_parallel(&raw mut (*this).state, moves);
     }
 
     #[inline]
     pub unsafe fn state(ret: *mut InterpreterState, this: *const Self) {
-        InterpreterState::ctor_InterpreterState_ref(ret, &raw const (*this).state_);
+        InterpreterState::construct_copy(ret, &raw const (*this).state);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MoveInterpreterVtable {
+    pub destroy: unsafe fn(*mut MoveInterpreter),
+    pub delete: unsafe fn(*mut MoveInterpreter),
+    pub assemble_move: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand, *mut InstructionOperand),
+    pub assemble_swap: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand, *mut InstructionOperand),
+    pub push: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand) -> AllocatedOperand,
+    pub pop: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand, u8),
+    pub pop_temp_stack_slots: unsafe fn(*mut MoveInterpreter),
+    pub move_to_temp_location: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand, u8),
+    pub move_temp_location_to: unsafe fn(*mut MoveInterpreter, *mut InstructionOperand, u8),
+    pub set_pending_move: unsafe fn(*mut MoveInterpreter, *mut MoveOperands),
+}
+
+impl rt::Destroy for MoveInterpreter {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MoveInterpreter) { MoveInterpreter::destroy(this) }
+}
+
+pub static MOVE_INTERPRETER_VTABLE: rt::Const<(rt::VTable<MoveInterpreterVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MoveInterpreterVtable {
+        destroy: MoveInterpreter::destroy,
+        delete: |p0| unsafe {
+            MoveInterpreter::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        assemble_move: MoveInterpreter::assemble_move,
+        assemble_swap: MoveInterpreter::assemble_swap,
+        push: MoveInterpreter::push,
+        pop: |p0, p1, p2| unsafe { MoveInterpreter::pop(p0, p1, MachineRepresentation::machine_representation(p2)) },
+        pop_temp_stack_slots: MoveInterpreter::pop_temp_stack_slots,
+        move_to_temp_location: |p0, p1, p2| unsafe {
+            MoveInterpreter::move_to_temp_location(p0, p1, MachineRepresentation::machine_representation(p2))
+        },
+        move_temp_location_to: |p0, p1, p2| unsafe {
+            MoveInterpreter::move_temp_location_to(p0, p1, MachineRepresentation::machine_representation(p2))
+        },
+        set_pending_move: MoveInterpreter::set_pending_move,
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMoveCreator {
     /// min(num_alloctable_general_registers for each arch) == 5 from
     /// assembler-ia32.h
-    pub kMaxIndex: i32,
-    pub kMaxIndices: i32,
-    pub zone_: *mut Zone,
-    pub rng_: *mut RandomNumberGenerator,
+    pub max_index: i32,
+    pub max_indices: i32,
+    pub zone: *mut Zone,
+    pub rng: *mut RandomNumberGenerator,
 }
 
 impl ParallelMoveCreator {
     #[inline]
     pub unsafe fn new(zone: *mut Zone, rng: *mut RandomNumberGenerator) -> Self {
-        let mut this = Self { kMaxIndex: 5, kMaxIndices: 0, zone_: zone, rng_: rng };
-        this.kMaxIndices = this.kMaxIndex.wrapping_add(1);
+        let mut this = Self { max_index: 5, max_indices: 0, zone, rng };
+        this.max_indices = this.max_index.wrapping_add(1);
         this
     }
 
     #[inline]
-    pub unsafe fn main_zone(this: *mut Self) -> *mut Zone { (*this).zone_ }
+    pub unsafe fn main_zone(this: *mut Self) -> *mut Zone { (*this).zone }
 
     /// Creates a ParallelMove with 'size' random MoveOperands. Note that illegal
     /// moves will be rejected, so the actual number of MoveOperands may be less.
     #[inline]
-    pub unsafe fn Create(this: *mut Self, size: i32) -> *mut ParallelMove {
-        let parallel_move = Zone::internal_New_T_102_41a51::<ParallelMove>(
-            Self::main_zone(this),
-            ParallelMove::new(Self::main_zone(this)),
-        );
+    pub unsafe fn create(this: *mut Self, size: i32) -> *mut ParallelMove {
+        let parallel_move = Zone::make::<ParallelMove>(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
         // Valid ParallelMoves can't have interfering destination ops.
-        rt::local!(destinations, set_425b);
-        set_425b::ctor(destinations);
-        let _destinations = rt::guard(destinations);
+        rt::object!(destinations = SetInstructionOperandAllocator::construct());
         // Valid ParallelMoves can't have interfering source ops of different reps.
-        rt::local!(sources, map_3020);
-        map_3020::ctor(sources);
-        let _sources = rt::guard(sources);
+        rt::object!(sources = MapMachineRepresentation::construct());
         for _ in 0..size {
-            let rep = Self::RandomRepresentation(this);
+            let rep = Self::random_representation(this);
             let mut mo = MoveOperands::new(
-                Self::CreateRandomOperand(this, true, rep),
-                Self::CreateRandomOperand(this, false, rep),
+                Self::create_random_operand(this, true, rep),
+                Self::create_random_operand(this, false, rep),
             );
-            if MoveOperands::IsRedundant(&raw const mo) {
+            if MoveOperands::is_redundant(&raw const mo) {
                 continue;
             }
-            let dst = MoveOperands::destination(&raw mut mo) as *const InstructionOperand;
+            let dst = MoveOperands::destination_mut(&raw mut mo) as *const InstructionOperand;
             let mut reject = false;
             // On architectures where FP register aliasing is non-simple, update the
             // destinations set with the float equivalents of the operand and check
             // that all destinations are unique and do not alias each other.
-            if kFPAliasing == aliasing_kind::kCombine
-                && InstructionOperand::IsFPLocationOperand(MoveOperands::destination(&raw mut mo))
+            if matches!(FP_ALIASING, AliasingKind::Combine)
+                && InstructionOperand::is_fp_location_operand(MoveOperands::destination_mut(&raw mut mo))
             {
-                let mut dst_fragments = vector_InstructionOperand::new();
-                let _dst_fragments = rt::guard(&raw mut dst_fragments);
-                GetCanonicalOperands(dst, &raw mut dst_fragments);
-                rt::check!(
-                    !vector_InstructionOperand::empty(&raw const dst_fragments),
-                    V8_Fatal,
-                    c"!dst_fragments.empty()"
-                );
+                rt::scoped!(VectorInstructionOperand, dst_fragments = VectorInstructionOperand::new());
+                get_canonical_operands(dst, &raw mut dst_fragments);
+                check!(!VectorInstructionOperand::empty(&raw const dst_fragments), c"!dst_fragments.empty()");
                 let mut j: usize = 0;
-                while j < vector_InstructionOperand::size(&raw const dst_fragments) {
-                    if __Cr_op_eq_T_T_750d1::<
+                while j < VectorInstructionOperand::size(&raw const dst_fragments) {
+                    if tree::eq_tree_const_iterator::<
                         InstructionOperand,
-                        __Cr___tree_node_c55ed<InstructionOperand, InstructionOperand>,
+                        __tree_node<InstructionOperand, InstructionOperand>,
                     >(
-                        set_425b::__Cr_find_InstructionOperand_ref_8a310(
-                            destinations,
-                            vector_InstructionOperand::op_index(&raw mut dst_fragments, j),
+                        SetInstructionOperandAllocator::find::<
+                            __tree_node<InstructionOperand, InstructionOperand>,
+                            __lazy_synth_three_way_comparator<CompareOperandModuloType, InstructionOperand>,
+                            (),
+                        >(
+                            destinations, VectorInstructionOperand::index(&raw mut dst_fragments, j)
                         ),
-                        set_425b::__Cr_end_f4c17::<__Cr___tree_node_c55ed<InstructionOperand, InstructionOperand>>(
-                            destinations,
-                        ),
+                        SetInstructionOperandAllocator::end(destinations),
                     ) {
-                        set_425b::__Cr_insert_InstructionOperand_ref_91df3(
+                        SetInstructionOperandAllocator::insert_instruction_operand(
                             destinations,
-                            vector_InstructionOperand::op_index(&raw mut dst_fragments, j),
+                            VectorInstructionOperand::index(&raw mut dst_fragments, j),
                         );
                     } else {
                         reject = true;
@@ -634,61 +631,60 @@ impl ParallelMoveCreator {
                 }
                 // Update the sources map, and check that no FP source has multiple
                 // representations.
-                let src = MoveOperands::source(&raw mut mo) as *const InstructionOperand;
-                if InstructionOperand::IsFPRegister(src) {
-                    let mut src_fragments = vector_InstructionOperand::new();
-                    let _src_fragments = rt::guard(&raw mut src_fragments);
-                    let src_rep = LocationOperand::cast_InstructionOperand_ref(src).representation();
-                    GetCanonicalOperands(src, &raw mut src_fragments);
-                    rt::check!(
-                        !vector_InstructionOperand::empty(&raw const src_fragments),
-                        V8_Fatal,
-                        c"!src_fragments.empty()"
-                    );
+                let src = MoveOperands::source_mut(&raw mut mo) as *const InstructionOperand;
+                if InstructionOperand::is_fp_register(src) {
+                    rt::scoped!(VectorInstructionOperand, src_fragments = VectorInstructionOperand::new());
+                    let src_rep = LocationOperand::cast_instruction_operand(src).representation();
+                    get_canonical_operands(src, &raw mut src_fragments);
+                    check!(!VectorInstructionOperand::empty(&raw const src_fragments), c"!src_fragments.empty()");
                     let mut j: usize = 0;
-                    while j < vector_InstructionOperand::size(&raw const src_fragments) {
-                        let find_it = map_3020::find_InstructionOperand_ref(
+                    while j < VectorInstructionOperand::size(&raw const src_fragments) {
+                        let find_it = MapMachineRepresentation::find_instruction_operand(
                             sources,
-                            vector_InstructionOperand::op_index(&raw mut src_fragments, j),
+                            VectorInstructionOperand::index(&raw mut src_fragments, j),
                         );
-                        if __Cr_op_ne_T_T_c0603::<InstructionOperand, MachineRepresentation, __tree_node_4573>(
+                        if ne::<InstructionOperand, MachineRepresentation, TreeNodeMachineRepresentation>(
                             find_it,
-                            map_3020::end::<__tree_node_4573>(sources),
-                        ) && (*__map_iterator::<__tree_iterator_b2cb>::__Cr_op_arrow_const_f7497(&raw const find_it))
-                            .second
+                            MapMachineRepresentation::end(sources),
+                        ) && (*__map_iterator::<TreeIteratorMachineRepresentation>::arrow(&raw const find_it)).second
                             != src_rep
                         {
                             reject = true;
                             break;
                         }
-                        map_3020::insert_e142(
+                        MapMachineRepresentation::insert_pair::<
+                            TreeNodeMachineRepresentation,
+                            LazySynthThreeWayComparatorMachineRepresentation,
+                        >(
                             sources,
-                            &mut __Cr_make_pair_T_T_525_9be21::<InstructionOperand, MachineRepresentation>(
-                                *vector_InstructionOperand::op_index(&raw mut src_fragments, j),
+                            &mut make_pair::<InstructionOperand, MachineRepresentation>(
+                                *VectorInstructionOperand::index(&raw mut src_fragments, j),
                                 src_rep,
                             ),
                         );
                         j += 1;
                     }
                 }
-            } else if __Cr_op_eq_T_T_750d1::<
+            } else if tree::eq_tree_const_iterator::<
                 InstructionOperand,
-                __Cr___tree_node_c55ed<InstructionOperand, InstructionOperand>,
+                __tree_node<InstructionOperand, InstructionOperand>,
             >(
-                set_425b::__Cr_find_InstructionOperand_ref_8a310(destinations, dst),
-                set_425b::__Cr_end_f4c17::<__Cr___tree_node_c55ed<InstructionOperand, InstructionOperand>>(
-                    destinations,
-                ),
+                SetInstructionOperandAllocator::find::<
+                    __tree_node<InstructionOperand, InstructionOperand>,
+                    __lazy_synth_three_way_comparator<CompareOperandModuloType, InstructionOperand>,
+                    (),
+                >(destinations, dst),
+                SetInstructionOperandAllocator::end(destinations),
             ) {
-                set_425b::__Cr_insert_InstructionOperand_ref_91df3(destinations, dst);
+                SetInstructionOperandAllocator::insert_instruction_operand(destinations, dst);
             } else {
                 reject = true;
             }
             if !reject {
-                ParallelMove::AddMove(
+                ParallelMove::add_move(
                     parallel_move,
-                    MoveOperands::source(&raw mut mo),
-                    MoveOperands::destination(&raw mut mo),
+                    MoveOperands::source_mut(&raw mut mo),
+                    MoveOperands::destination_mut(&raw mut mo),
                 );
             }
         }
@@ -698,89 +694,86 @@ impl ParallelMoveCreator {
     /// Creates a ParallelMove from a list of operand pairs. Even operands are
     /// destinations, odd ones are sources.
     #[inline]
-    pub unsafe fn Create_vector_InstructionOperand_ref(
+    pub unsafe fn create_instruction_operand(
         this: *mut Self,
-        operand_pairs: *const vector_InstructionOperand,
+        operand_pairs: *const VectorInstructionOperand,
     ) -> *mut ParallelMove {
-        let parallel_move = Zone::internal_New_T_102_41a51::<ParallelMove>(
-            Self::main_zone(this),
-            ParallelMove::new(Self::main_zone(this)),
-        );
+        let parallel_move = Zone::make::<ParallelMove>(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
         let mut i: usize = 0;
-        while i < vector_InstructionOperand::size(operand_pairs) {
-            let dst = vector_InstructionOperand::op_index_const(operand_pairs, i);
-            let src = vector_InstructionOperand::op_index_const(operand_pairs, i + 1);
-            ParallelMove::AddMove(parallel_move, src, dst);
+        while i < VectorInstructionOperand::size(operand_pairs) {
+            let dst = VectorInstructionOperand::index_const(operand_pairs, i);
+            let src = VectorInstructionOperand::index_const(operand_pairs, i + 1);
+            ParallelMove::add_move(parallel_move, src, dst);
             i = i.wrapping_add(2);
         }
         parallel_move
     }
 
     #[inline]
-    pub unsafe fn RandomRepresentation(this: *mut Self) -> MachineRepresentation {
-        let index = RandomNumberGenerator::NextInt_i32((*this).rng_, 6);
+    pub unsafe fn random_representation(this: *mut Self) -> MachineRepresentation {
+        let index = RandomNumberGenerator::next_int_with_max((*this).rng, 6);
         match index {
-            0 => return machine_representation::kWord32,
-            1 => return machine_representation::kWord64,
-            2 => return machine_representation::kFloat32,
-            3 => return machine_representation::kFloat64,
-            4 => return machine_representation::kSimd128,
-            5 => return machine_representation::kTagged,
+            0 => return MachineRepresentation::Word32,
+            1 => return MachineRepresentation::Word64,
+            2 => return MachineRepresentation::Float32,
+            3 => return MachineRepresentation::Float64,
+            4 => return MachineRepresentation::Simd128,
+            5 => return MachineRepresentation::Tagged,
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     /// Non-FP slots shouldn't overlap FP slots.
     /// FP slots with different representations shouldn't overlap.
     #[inline]
-    pub unsafe fn GetValidSlotIndex(this: *mut Self, rep: MachineRepresentation, index: i32) -> i32 {
+    pub unsafe fn get_valid_slot_index(this: *mut Self, rep: MachineRepresentation, index: i32) -> i32 {
         // The first group of slots are for non-FP values.
-        if !IsFloatingPoint(rep) {
+        if !is_floating_point(rep) {
             return index;
         }
         // The next group are for float values.
-        let mut base = (*this).kMaxIndices;
-        if rep == machine_representation::kFloat32 {
+        let mut base = (*this).max_indices;
+        if matches!(rep, MachineRepresentation::Float32) {
             return base.wrapping_add(index);
         }
         // Double values.
-        base = base.wrapping_add((*this).kMaxIndices);
-        if rep == machine_representation::kFloat64 {
+        base = base.wrapping_add((*this).max_indices);
+        if matches!(rep, MachineRepresentation::Float64) {
             return base.wrapping_add(index.wrapping_mul(2));
         }
         // SIMD values
-        base = base.wrapping_add((*this).kMaxIndices.wrapping_mul(2));
-        let _cmp = base_CmpEQImpl_T_T_424_b1995(machine_representation::kSimd128, rep);
-        rt::check!(_cmp, V8_Fatal, c"MachineRepresentation::kSimd128 == rep");
+        base = base.wrapping_add((*this).max_indices.wrapping_mul(2));
+        let _cmp = cmp_eq_impl_machine_representation(MachineRepresentation::Simd128, rep);
+        rt::check!(_cmp, v8_fatal, c"MachineRepresentation::kSimd128 == rep");
         base.wrapping_add(index.wrapping_mul(4))
     }
 
     #[inline]
-    pub unsafe fn CreateRandomOperand(
+    pub unsafe fn create_random_operand(
         this: *mut Self,
         is_source: bool,
         rep: MachineRepresentation,
     ) -> InstructionOperand {
-        let mut conf = RegisterConfiguration::Default_();
-        let GetValidRegisterCode = ParallelMoveCreator_CreateRandomOperand_Lambda { conf: &raw mut conf };
-        let index = RandomNumberGenerator::NextInt_i32((*this).rng_, (*this).kMaxIndex);
+        let mut conf = RegisterConfiguration::default();
+        let get_valid_register_code = CreateRandomOperandClosure { conf: &raw mut conf };
+        let index = RandomNumberGenerator::next_int_with_max((*this).rng, (*this).max_index);
         // destination can't be Constant.
-        match RandomNumberGenerator::NextInt_i32((*this).rng_, if is_source { 3 } else { 2 }) {
+        match RandomNumberGenerator::next_int_with_max((*this).rng, if is_source { 3 } else { 2 }) {
             0 => {
                 return AllocatedOperand::new(
-                    LocationOperand::STACK_SLOT,
+                    LocationKind::STACK_SLOT,
                     rep,
-                    Self::GetValidSlotIndex(this, rep, index),
+                    Self::get_valid_slot_index(this, rep, index),
                 )
                 .base
                 .base;
             }
             1 => {
                 return AllocatedOperand::new(
-                    LocationOperand::REGISTER,
+                    LocationKind::REGISTER,
                     rep,
-                    ParallelMoveCreator_CreateRandomOperand_Lambda::call(&raw const GetValidRegisterCode, rep, index),
+                    CreateRandomOperandClosure::call(&raw const get_valid_register_code, rep, index),
                 )
                 .base
                 .base;
@@ -788,376 +781,307 @@ impl ParallelMoveCreator {
             2 => return ConstantOperand::new(index).base,
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParallelMoveCreator_CreateRandomOperand_Lambda {
+pub struct CreateRandomOperandClosure {
     pub conf: *mut *const RegisterConfiguration,
 }
 
-impl ParallelMoveCreator_CreateRandomOperand_Lambda {
+impl CreateRandomOperandClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, rep: MachineRepresentation, index: i32) -> i32 {
         match rep {
-            machine_representation::kFloat32 => RegisterConfiguration::GetAllocatableFloatCode(*(*this).conf, index),
-            machine_representation::kFloat64 => RegisterConfiguration::GetAllocatableDoubleCode(*(*this).conf, index),
-            machine_representation::kSimd128 => RegisterConfiguration::GetAllocatableSimd128Code(*(*this).conf, index),
-            _ => RegisterConfiguration::GetAllocatableGeneralCode(*(*this).conf, index),
+            MachineRepresentation::Float32 => RegisterConfiguration::get_allocatable_float_code(*(*this).conf, index),
+            MachineRepresentation::Float64 => RegisterConfiguration::get_allocatable_double_code(*(*this).conf, index),
+            MachineRepresentation::Simd128 => RegisterConfiguration::get_allocatable_simd128_code(*(*this).conf, index),
+            _ => RegisterConfiguration::get_allocatable_general_code(*(*this).conf, index),
         }
     }
 }
 
-pub unsafe fn RunTest(pm: *mut ParallelMove, zone: *mut Zone) {
+pub unsafe fn run_test(pm: *mut ParallelMove, zone: *mut Zone) {
     // Note: The gap resolver modifies the ParallelMove, so interpret first.
-    rt::local!(mi1, MoveInterpreter);
-    MoveInterpreter::ctor(mi1, zone);
-    let _mi1 = rt::guard(mi1);
-    MoveInterpreter::AssembleParallelMove(mi1, pm);
-    rt::local!(mi2, MoveInterpreter);
-    MoveInterpreter::ctor(mi2, zone);
-    let _mi2 = rt::guard(mi2);
-    let mut resolver = GapResolver::new(mi2 as *mut GapResolver_Assembler);
-    GapResolver::Resolve(&raw mut resolver, pm);
+    rt::object!(mi1 = MoveInterpreter::construct(zone));
+    MoveInterpreter::assemble_parallel_move(mi1, pm);
+    rt::object!(mi2 = MoveInterpreter::construct(zone));
+    let mut resolver = GapResolver::new(mi2 as *mut GapResolverAssembler);
+    GapResolver::resolve(&raw mut resolver, pm);
     let mut mi2_state = rt::room!(InterpreterState);
     MoveInterpreter::state(&raw mut mi2_state, mi2);
     let _mi2_state = rt::guard(&raw mut mi2_state);
     let _cmp: bool = {
-        rt::temp!(t_1, InterpreterState);
-        MoveInterpreter::state(t_1.p(), mi1);
-        CmpEQImpl_5789(t_1.live(), &raw const mi2_state)
+        rt::temp!(t, InterpreterState);
+        MoveInterpreter::state(t.p(), mi1);
+        cmp_eq_impl_8::<InterpreterState, *const InterpreterState>(t.live(), &raw const mi2_state)
     };
-    rt::check!(_cmp, V8_Fatal, c"mi1.state() == mi2_state");
+    rt::check!(_cmp, v8_fatal, c"mi1.state() == mi2_state");
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GapResolverTest_Aliasing_Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+pub struct GapResolverTestAliasingTest {
+    pub base: WithZoneMixinTestWithIsolate,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GapResolverTest_Aliasing_Test_vtable {
-    pub destroy: unsafe fn(*mut GapResolverTest_Aliasing_Test),
-    pub delete: unsafe fn(*mut GapResolverTest_Aliasing_Test),
-    pub SetUp: unsafe fn(*mut GapResolverTest_Aliasing_Test),
-    pub TearDown: unsafe fn(*mut GapResolverTest_Aliasing_Test),
-    pub TestBody: unsafe fn(*mut GapResolverTest_Aliasing_Test),
-    pub Setup: unsafe fn(*mut GapResolverTest_Aliasing_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static GapResolverTest_Aliasing_Test_VTABLE: rt::Const<(rt::VTable<GapResolverTest_Aliasing_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: GapResolverTest_Aliasing_Test_vtable {
-            destroy: GapResolverTest_Aliasing_Test::dtor,
-            delete: |p0| unsafe {
-                GapResolverTest_Aliasing_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: GapResolverTest_Aliasing_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl GapResolverTest_Aliasing_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const GapResolverTest_Aliasing_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl GapResolverTestAliasingTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // On platforms with simple aliasing, these parallel moves are ill-formed.
-        if kFPAliasing != aliasing_kind::kCombine {
+        if !matches!(FP_ALIASING, AliasingKind::Combine) {
             return;
         }
         let mut pmc = ParallelMoveCreator::new(
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            WithInternalIsolateMixin::<TestWithIsolate>::random_number_generator(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::random_number_generator(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         );
-        let s0 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 0);
-        let s1 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 1);
-        let s2 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 2);
-        let s3 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 3);
-        let s4 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 4);
-        let d0 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat64, 0);
-        let d1 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat64, 1);
-        let d16 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat64, 16);
+        let s0 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 0);
+        let s1 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 1);
+        let s2 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 2);
+        let s3 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 3);
+        let s4 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 4);
+        let d0 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float64, 0);
+        let d1 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float64, 1);
+        let d16 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float64, 16);
         // Double slots must be odd to match frame allocation.
-        let dSlot = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kFloat64, 3);
+        let d_slot = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Float64, 3);
         // Cycles involving s- and d-registers.
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         s2.base.base,
                         /* s2 <- s0 */ s0.base.base,
                         d0.base.base,
-                        /* d0 <- d1 */ d1.base.base,
+                        /* d0 <- d1 */ d1.base.base
                     ] as *const [InstructionOperand; 4] as *const InstructionOperand,
-                    __size_: 4,
-                },
+                    __size: 4
+                })
             );
-            let _moves = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         d0.base.base,
                         /* d0 <- d1 */ d1.base.base,
                         s2.base.base,
-                        /* s2 <- s0 */ s0.base.base,
+                        /* s2 <- s0 */ s0.base.base
                     ] as *const [InstructionOperand; 4] as *const InstructionOperand,
-                    __size_: 4,
-                },
+                    __size: 4
+                })
             );
-            let _moves_2 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         s2.base.base,
                         /* s2 <- s1 */ s1.base.base,
                         d0.base.base,
-                        /* d0 <- d1 */ d1.base.base,
+                        /* d0 <- d1 */ d1.base.base
                     ] as *const [InstructionOperand; 4] as *const InstructionOperand,
-                    __size_: 4,
-                },
+                    __size: 4
+                })
             );
-            let _moves_3 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         d0.base.base,
                         /* d0 <- d1 */ d1.base.base,
                         s2.base.base,
-                        /* s2 <- s1 */ s1.base.base,
+                        /* s2 <- s1 */ s1.base.base
                     ] as *const [InstructionOperand; 4] as *const InstructionOperand,
-                    __size_: 4,
-                },
+                    __size: 4
+                })
             );
-            let _moves_4 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         // Two cycles involving a single d-register.
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         d0.base.base,
                         /* d0 <- d1 */ d1.base.base,
                         s2.base.base,
                         /* s2 <- s1 */ s1.base.base,
                         s3.base.base,
-                        /* s3 <- s0 */ s0.base.base,
+                        /* s3 <- s0 */ s0.base.base
                     ] as *const [InstructionOperand; 6] as *const InstructionOperand,
-                    __size_: 6,
-                },
+                    __size: 6
+                })
             );
-            let _moves_5 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         // Cycle with a float move that must be deferred until after swaps.
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         d0.base.base,
                         /* d0 <- d1 */ d1.base.base,
                         s2.base.base,
                         /* s2 <- s0 */ s0.base.base,
                         s3.base.base,
-                        /* s3 <- s4  must be deferred */ s4.base.base,
+                        /* s3 <- s4  must be deferred */ s4.base.base
                     ] as *const [InstructionOperand; 6] as *const InstructionOperand,
-                    __size_: 6,
-                },
+                    __size: 6
+                })
             );
-            let _moves_6 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         // Cycles involving s-registers and a non-aliased d-register.
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         d16.base.base,
                         /* d16 <- d0 */ d0.base.base,
                         s1.base.base,
                         /* s1 <- s2 */ s2.base.base,
                         d1.base.base,
-                        /* d1 <- d16 */ d16.base.base,
+                        /* d1 <- d16 */ d16.base.base
                     ] as *const [InstructionOperand; 6] as *const InstructionOperand,
-                    __size_: 6,
-                },
+                    __size: 6
+                })
             );
-            let _moves_7 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         s2.base.base,
                         /* s1 <- s2 */ s1.base.base,
                         d0.base.base,
                         /* d16 <- d0 */ d16.base.base,
                         d16.base.base,
-                        /* d1 <- d16 */ d1.base.base,
+                        /* d1 <- d16 */ d1.base.base
                     ] as *const [InstructionOperand; 6] as *const InstructionOperand,
-                    __size_: 6,
-                },
+                    __size: 6
+                })
             );
-            let _moves_8 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         d0.base.base,
                         /* d0 <- d16 */ d16.base.base,
                         d16.base.base,
                         /* s2 <- s0 */ d1.base.base,
                         s3.base.base,
-                        /* d0 <- d1 */ s0.base.base,
+                        /* d0 <- d1 */ s0.base.base
                     ] as *const [InstructionOperand; 6] as *const InstructionOperand,
-                    __size_: 6,
-                },
+                    __size: 6
+                })
             );
-            let _moves_9 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         // Cycle involving aliasing registers and a slot.
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
-                        dSlot.base.base,
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
+                        d_slot.base.base,
                         /* dSlot <- d0 */ d0.base.base,
                         d1.base.base,
-                        /* d1 <- dSlot */ dSlot.base.base,
+                        /* d1 <- dSlot */ d_slot.base.base,
                         s0.base.base,
-                        /* s0 <- s3 */ s3.base.base,
+                        /* s0 <- s3 */ s3.base.base
                     ] as *const [InstructionOperand; 6] as *const InstructionOperand,
-                    __size_: 6,
-                },
+                    __size: 6
+                })
             );
-            let _moves_10 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
     }
 }
 
-pub static GapResolverTest_Aliasing_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_GapResolverTest_Aliasing_Test_test_info_() {
-    *GapResolverTest_Aliasing_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3300);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrGapResolverTestAliasingTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Aliasing".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1168,112 +1092,106 @@ pub unsafe fn start_GapResolverTest_Aliasing_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_isolate_and_zone(),
+            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                 517,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                 517,
             ),
-            unique_ptr_3300::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GapResolverTest_Aliasing_Test>>(TestFactoryImpl::<
-                    GapResolverTest_Aliasing_Test,
-                >::internal_new_01db3(
-                ));
+            UniquePtrGapResolverTestAliasingTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<GapResolverTestAliasingTest>>(
+                    TestFactoryImplVtable::<GapResolverTestAliasingTest>::new_gap_resolver_test_aliasing_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl GapResolverTest_Aliasing_Test {
+impl GapResolverTestAliasingTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const GAP_RESOLVER_TEST_ALIASING_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GapResolverTestAliasingTestVtable {
+    pub destroy: unsafe fn(*mut GapResolverTestAliasingTest),
+    pub delete: unsafe fn(*mut GapResolverTestAliasingTest),
+    pub set_up: unsafe fn(*mut GapResolverTestAliasingTest),
+    pub tear_down: unsafe fn(*mut GapResolverTestAliasingTest),
+    pub test_body: unsafe fn(*mut GapResolverTestAliasingTest),
+    pub setup: unsafe fn(*mut GapResolverTestAliasingTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static GAP_RESOLVER_TEST_ALIASING_TEST_VTABLE: rt::Const<(rt::VTable<GapResolverTestAliasingTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: GapResolverTestAliasingTestVtable {
+            destroy: GapResolverTestAliasingTest::destroy,
+            delete: |p0| unsafe {
+                GapResolverTestAliasingTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: GapResolverTestAliasingTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
 /// Test parallel moves that change the frame layout. These typically happen when
 /// preparing tail-calls.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GapResolverTest_ComplexParallelMoves_Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+pub struct GapResolverTestComplexParallelMovesTest {
+    pub base: WithZoneMixinTestWithIsolate,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GapResolverTest_ComplexParallelMoves_Test_vtable {
-    pub destroy: unsafe fn(*mut GapResolverTest_ComplexParallelMoves_Test),
-    pub delete: unsafe fn(*mut GapResolverTest_ComplexParallelMoves_Test),
-    pub SetUp: unsafe fn(*mut GapResolverTest_ComplexParallelMoves_Test),
-    pub TearDown: unsafe fn(*mut GapResolverTest_ComplexParallelMoves_Test),
-    pub TestBody: unsafe fn(*mut GapResolverTest_ComplexParallelMoves_Test),
-    pub Setup: unsafe fn(*mut GapResolverTest_ComplexParallelMoves_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static GapResolverTest_ComplexParallelMoves_Test_VTABLE: rt::Const<(
-    rt::VTable<GapResolverTest_ComplexParallelMoves_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: GapResolverTest_ComplexParallelMoves_Test_vtable {
-        destroy: GapResolverTest_ComplexParallelMoves_Test::dtor,
-        delete: |p0| unsafe {
-            GapResolverTest_ComplexParallelMoves_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: GapResolverTest_ComplexParallelMoves_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl GapResolverTest_ComplexParallelMoves_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const GapResolverTest_ComplexParallelMoves_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Test parallel moves that change the frame layout. These typically happen when
-        // preparing tail-calls.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl GapResolverTestComplexParallelMovesTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut pmc = ParallelMoveCreator::new(
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            WithInternalIsolateMixin::<TestWithIsolate>::random_number_generator(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::random_number_generator(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         );
-        let w64_2 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord64, 2);
-        let w64_5 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord64, 5);
-        let s128_1 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kSimd128, 1);
-        let s128_4 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kSimd128, 4);
-        let s128_5 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kSimd128, 5);
-        let s128_2 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kSimd128, 2);
-        let w64_3 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord64, 3);
-        let w64_0 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord64, 0);
-        let s128_6 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kSimd128, 6);
-        let w64_6 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord64, 6);
-        let s128_reg = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kSimd128, 0);
+        let w64_2 = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word64, 2);
+        let w64_5 = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word64, 5);
+        let s128_1 = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, 1);
+        let s128_4 = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, 4);
+        let s128_5 = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, 5);
+        let s128_2 = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, 2);
+        let w64_3 = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word64, 3);
+        let w64_0 = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word64, 0);
+        let s128_6 = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, 6);
+        let w64_6 = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word64, 6);
+        let s128_reg = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Simd128, 0);
         {
             // A parallel move with multiple cycles that requires > 1 temporary
             // location.
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         w64_2.base.base,
                         /* - */ w64_5.base.base,
                         s128_1.base.base,
@@ -1281,103 +1199,91 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                         s128_5.base.base,
                         /* - */ s128_2.base.base,
                         w64_3.base.base,
-                        /* - */ w64_0.base.base,
+                        /* - */ w64_0.base.base
                     ] as *const [InstructionOperand; 8] as *const InstructionOperand,
-                    __size_: 8,
-                },
+                    __size: 8
+                })
             );
-            let _moves = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         // Regression test for https://crbug.com/1335537.
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         s128_5.base.base,
                         /* - */ s128_6.base.base,
                         s128_1.base.base,
                         /* - */ s128_6.base.base,
                         w64_6.base.base,
-                        /* - */ w64_0.base.base,
+                        /* - */ w64_0.base.base
                     ] as *const [InstructionOperand; 6] as *const InstructionOperand,
-                    __size_: 6,
-                },
+                    __size: 6
+                })
             );
-            let _moves_2 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         // A cycle with 2 moves that should not use a swap, because the
         // interfering operands don't have the same base address.
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         s128_1.base.base,
                         /* - */ s128_reg.base.base,
                         s128_reg.base.base,
-                        /* - */ s128_2.base.base,
+                        /* - */ s128_2.base.base
                     ] as *const [InstructionOperand; 4] as *const InstructionOperand,
-                    __size_: 4,
-                },
+                    __size: 4
+                })
             );
-            let _moves_3 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
         // Another cycle with 2 moves that should not use a swap, because the
         // interfering operands don't have the same representation.
         {
-            rt::local!(moves, vector_InstructionOperand);
-            vector_InstructionOperand::__Cr_ctor_T_494ed(
-                moves,
-                initializer_list::<InstructionOperand> {
-                    __begin_: &[
+            rt::object!(
+                moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                    InstructionOperand,
+                > {
+                    __begin: &[
                         s128_2.base.base,
                         /* - */ s128_5.base.base,
                         w64_2.base.base,
-                        /* - */ w64_5.base.base,
+                        /* - */ w64_5.base.base
                     ] as *const [InstructionOperand; 4] as *const InstructionOperand,
-                    __size_: 4,
-                },
+                    __size: 4
+                })
             );
-            let _moves_4 = rt::guard(moves);
-            RunTest(
-                ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                ),
+            run_test(
+                ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             );
         }
-        if kFPAliasing == aliasing_kind::kOverlap {
-            let f32_reg0 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 0);
-            let s128_reg1 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kSimd128, 1);
-            let f32_reg1 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 1);
+        if matches!(FP_ALIASING, AliasingKind::Overlap) {
+            let f32_reg0 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 0);
+            let s128_reg1 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Simd128, 1);
+            let f32_reg1 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 1);
             // Cycle with a stack-to-stack move and a narrower-to-wider FP move.
             {
-                rt::local!(moves, vector_InstructionOperand);
-                vector_InstructionOperand::__Cr_ctor_T_494ed(
-                    moves,
-                    initializer_list::<InstructionOperand> {
-                        __begin_: &[
+                rt::object!(
+                    moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                        InstructionOperand,
+                    > {
+                        __begin: &[
                             s128_reg.base.base,
                             /* - */ s128_1.base.base,
                             s128_1.base.base,
@@ -1385,27 +1291,24 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                             s128_5.base.base,
                             /* - */ s128_reg1.base.base,
                             s128_reg1.base.base,
-                            /* - */ f32_reg0.base.base,
+                            /* - */ f32_reg0.base.base
                         ] as *const [InstructionOperand; 8]
                             as *const InstructionOperand,
-                        __size_: 8,
-                    },
+                        __size: 8
+                    })
                 );
-                let _moves_5 = rt::guard(moves);
-                RunTest(
-                    ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                    ),
+                run_test(
+                    ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                    WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
                 );
             }
             // Cycle with a stack-to-stack move and a wider-to-narrower FP move.
             {
-                rt::local!(moves, vector_InstructionOperand);
-                vector_InstructionOperand::__Cr_ctor_T_494ed(
-                    moves,
-                    initializer_list::<InstructionOperand> {
-                        __begin_: &[
+                rt::object!(
+                    moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                        InstructionOperand,
+                    > {
+                        __begin: &[
                             s128_reg.base.base,
                             /* - */ s128_1.base.base,
                             s128_1.base.base,
@@ -1413,193 +1316,182 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                             s128_5.base.base,
                             /* - */ f32_reg1.base.base,
                             f32_reg1.base.base,
-                            /* - */ s128_reg.base.base,
+                            /* - */ s128_reg.base.base
                         ] as *const [InstructionOperand; 8]
                             as *const InstructionOperand,
-                        __size_: 8,
-                    },
+                        __size: 8
+                    })
                 );
-                let _moves_6 = rt::guard(moves);
-                RunTest(
-                    ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                    ),
+                run_test(
+                    ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                    WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
                 );
             }
-            // A 2-move cycle between mixed-width FP operands must not use AssembleSwap.
+            // A 2-move cycle between mixed-width FP operands must not use assemble_swap.
             {
-                let f64_slot = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kFloat64, 1);
-                rt::local!(moves, vector_InstructionOperand);
-                vector_InstructionOperand::__Cr_ctor_T_494ed(
-                    moves,
-                    initializer_list::<InstructionOperand> {
-                        __begin_: &[
+                let f64_slot = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Float64, 1);
+                rt::object!(
+                    moves = VectorInstructionOperand::construct_from_initializer_list(initializer_list::<
+                        InstructionOperand,
+                    > {
+                        __begin: &[
                             s128_reg.base.base,
                             /* - */ f64_slot.base.base,
                             f64_slot.base.base,
-                            /* - */ s128_reg.base.base,
+                            /* - */ s128_reg.base.base
                         ] as *const [InstructionOperand; 4]
                             as *const InstructionOperand,
-                        __size_: 4,
-                    },
+                        __size: 4
+                    })
                 );
-                let _moves_7 = rt::guard(moves);
-                RunTest(
-                    ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                    ),
+                run_test(
+                    ParallelMoveCreator::create_instruction_operand(&raw mut pmc, moves),
+                    WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
                 );
             }
         }
     }
 }
 
-pub static GapResolverTest_ComplexParallelMoves_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GAP_RESOLVER_TEST_COMPLEX_PARALLEL_MOVES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_GapResolverTest_ComplexParallelMoves_Test_test_info_() {
-    *GapResolverTest_ComplexParallelMoves_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_9ecf);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"ComplexParallelMoves".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        630,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
+pub unsafe fn start_gap_resolver_test_complex_parallel_moves_test_test_info() {
+    *GAP_RESOLVER_TEST_COMPLEX_PARALLEL_MOVES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrGapResolverTestComplexParallelMovesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"ComplexParallelMoves".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     630,
-                ),
-                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
-                    630,
-                ),
-                unique_ptr_9ecf::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<GapResolverTest_ComplexParallelMoves_Test>>(
-                        TestFactoryImpl::<GapResolverTest_ComplexParallelMoves_Test>::internal_new_49a91(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_isolate_and_zone(),
+            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
+                630,
+            ),
+            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
+                630,
+            ),
+            UniquePtrGapResolverTestComplexParallelMovesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<GapResolverTestComplexParallelMovesTest>>(TestFactoryImplVtable::<GapResolverTestComplexParallelMovesTest>::new_gap_resolver_test_complex_parallel_moves_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl GapResolverTest_ComplexParallelMoves_Test {
+impl GapResolverTestComplexParallelMovesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const GAP_RESOLVER_TEST_COMPLEX_PARALLEL_MOVES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Test parallel moves that change the frame layout. These typically happen when
+        // preparing tail-calls.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GapResolverTest_FuzzResolver_Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+pub struct GapResolverTestComplexParallelMovesTestVtable {
+    pub destroy: unsafe fn(*mut GapResolverTestComplexParallelMovesTest),
+    pub delete: unsafe fn(*mut GapResolverTestComplexParallelMovesTest),
+    pub set_up: unsafe fn(*mut GapResolverTestComplexParallelMovesTest),
+    pub tear_down: unsafe fn(*mut GapResolverTestComplexParallelMovesTest),
+    pub test_body: unsafe fn(*mut GapResolverTestComplexParallelMovesTest),
+    pub setup: unsafe fn(*mut GapResolverTestComplexParallelMovesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GapResolverTest_FuzzResolver_Test_vtable {
-    pub destroy: unsafe fn(*mut GapResolverTest_FuzzResolver_Test),
-    pub delete: unsafe fn(*mut GapResolverTest_FuzzResolver_Test),
-    pub SetUp: unsafe fn(*mut GapResolverTest_FuzzResolver_Test),
-    pub TearDown: unsafe fn(*mut GapResolverTest_FuzzResolver_Test),
-    pub TestBody: unsafe fn(*mut GapResolverTest_FuzzResolver_Test),
-    pub Setup: unsafe fn(*mut GapResolverTest_FuzzResolver_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static GapResolverTest_FuzzResolver_Test_VTABLE: rt::Const<
-    (rt::VTable<GapResolverTest_FuzzResolver_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static GAP_RESOLVER_TEST_COMPLEX_PARALLEL_MOVES_TEST_VTABLE: rt::Const<(
+    rt::VTable<GapResolverTestComplexParallelMovesTestVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GapResolverTest_FuzzResolver_Test_vtable {
-        destroy: GapResolverTest_FuzzResolver_Test::dtor,
+    slots: GapResolverTestComplexParallelMovesTestVtable {
+        destroy: GapResolverTestComplexParallelMovesTest::destroy,
         delete: |p0| unsafe {
-            GapResolverTest_FuzzResolver_Test::dtor(p0);
+            GapResolverTestComplexParallelMovesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: GapResolverTest_FuzzResolver_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: GapResolverTestComplexParallelMovesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl GapResolverTest_FuzzResolver_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const GapResolverTest_FuzzResolver_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GapResolverTestFuzzResolverTest {
+    pub base: WithZoneMixinTestWithIsolate,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl GapResolverTestFuzzResolverTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut pmc = ParallelMoveCreator::new(
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            WithInternalIsolateMixin::<TestWithIsolate>::random_number_generator(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::random_number_generator(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         );
         for size in 0..80i32 {
             for _ in 0..50i32 {
-                RunTest(
-                    ParallelMoveCreator::Create(&raw mut pmc, size),
-                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                    ),
+                run_test(
+                    ParallelMoveCreator::create(&raw mut pmc, size),
+                    WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
                 );
             }
         }
     }
 }
 
-pub static GapResolverTest_FuzzResolver_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GAP_RESOLVER_TEST_FUZZ_RESOLVER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_GapResolverTest_FuzzResolver_Test_test_info_() {
-    *GapResolverTest_FuzzResolver_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_gap_resolver_test_fuzz_resolver_test_test_info() {
+    *GAP_RESOLVER_TEST_FUZZ_RESOLVER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_faa0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrGapResolverTestFuzzResolverTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FuzzResolver".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1610,31 +1502,65 @@ pub unsafe fn start_GapResolverTest_FuzzResolver_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_isolate_and_zone(),
+            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                 734,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                 734,
             ),
-            unique_ptr_faa0::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GapResolverTest_FuzzResolver_Test>>(TestFactoryImpl::<
-                    GapResolverTest_FuzzResolver_Test,
-                >::internal_new_a7faa(
-                ));
+            UniquePtrGapResolverTestFuzzResolverTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<GapResolverTestFuzzResolverTest>>(
+                    TestFactoryImplVtable::<GapResolverTestFuzzResolverTest>::new_gap_resolver_test_fuzz_resolver_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl GapResolverTest_FuzzResolver_Test {
+impl GapResolverTestFuzzResolverTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const GAP_RESOLVER_TEST_FUZZ_RESOLVER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GapResolverTestFuzzResolverTestVtable {
+    pub destroy: unsafe fn(*mut GapResolverTestFuzzResolverTest),
+    pub delete: unsafe fn(*mut GapResolverTestFuzzResolverTest),
+    pub set_up: unsafe fn(*mut GapResolverTestFuzzResolverTest),
+    pub tear_down: unsafe fn(*mut GapResolverTestFuzzResolverTest),
+    pub test_body: unsafe fn(*mut GapResolverTestFuzzResolverTest),
+    pub setup: unsafe fn(*mut GapResolverTestFuzzResolverTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static GAP_RESOLVER_TEST_FUZZ_RESOLVER_TEST_VTABLE: rt::Const<
+    (rt::VTable<GapResolverTestFuzzResolverTestVtable>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: GapResolverTestFuzzResolverTestVtable {
+        destroy: GapResolverTestFuzzResolverTest::destroy,
+        delete: |p0| unsafe {
+            GapResolverTestFuzzResolverTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: GapResolverTestFuzzResolverTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

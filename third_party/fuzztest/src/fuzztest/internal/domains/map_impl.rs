@@ -14,657 +14,410 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/map_impl.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr___optional_copy_base_def05, __Cr___optional_destruct_base_85709, __Cr___optional_move_base_2a4f5,
-    __Cr___optional_move_base_b371d, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_0cf0,
-    __optional_move_base_1756, __optional_move_base_2b07, __optional_move_base_tuple_array_i32_4_1,
-    __optional_move_base_tuple_i32_i32_tuple_i32_1, __optional_storage_base_array_i32_4,
-    __optional_storage_base_tuple_array_i32_4, optional_581d, optional_720b, optional_a48c, optional_array_i32_4,
-    optional_f4fa, optional_tuple_CopyableAny, optional_tuple_bool, optional_tuple_f64, optional_tuple_i32,
-    optional_tuple_i8, optional_tuple_list_CopyableAny, optional_tuple_string, optional_tuple_u32,
-    optional_tuple_variant_Flag_Flag,
-};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::__vector::vector::{__Cr_vector_Value_e452e, __Cr_vector_a38e9, vector_JsType};
-use crate::lib::__vector::vector_bool::vector_bool;
-use crate::lib::array::__Cr_array_b7f31;
+use crate::experimental::fuzztests::modules_fuzztest;
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::lib::functional;
+use crate::lib::absl::random::bit_gen_ref::BitGenRef;
+use crate::lib::array::array;
+use crate::lib::functional::{Assign, New, NewCopy, NewMove, __policy_func, __policy_storage, invoke_4};
 use crate::lib::json::value::Value;
-use crate::lib::list::{list_CopyableAny, list_tuple_string_CopyableAny};
-use crate::lib::map::map_string_Value;
-use crate::lib::string::basic_string;
+use crate::lib::list::{ListCopyableAny, ListString, list};
+use crate::lib::map::MapValueString;
+use crate::lib::memory::allocator;
+use crate::lib::optional::{
+    NULLOPT, OptionalCopyableAnyTuple, OptionalElementOfImplCorpusTypeTupleTuple,
+    OptionalElementOfImplCorpusTypeTupleVariantTuple, OptionalFlag, OptionalI32Array, OptionalI32Tuple,
+    OptionalI8VariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleU8U8,
+    OptionalMoveBaseElementOfImplCorpusTypeTupleVariant, OptionalMoveBaseElementOfImplCorpusTypeVariantTuple,
+    OptionalMoveBaseI32ArrayTuple, OptionalMoveBaseI32TupleI32, OptionalMoveBaseTrue,
+    OptionalMoveBaseTupleVariantTupleListTupleVariantTuple, OptionalStorageBaseI32Array,
+    OptionalStorageBaseI32ArrayTuple, OptionalStringDictionaryEntry, OptionalU32Tuple, __optional_copy_base,
+    __optional_destruct_base, __optional_move_base, optional, optional_2,
+};
+use crate::lib::split_buffer::__split_buffer;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::tuple::{
-    __Cr_get_T_1086_a7505, __Cr_get_T_1094_2d401, __Cr_tuple_39ed7, __Cr_tuple_5e5fd,
-    apply_Lambda_ref_tuple_InRangeImpl_i8_ref_1370, apply_Lambda_ref_tuple_dfb1_ref_1370, tuple_0e87, tuple_1b51,
-    tuple_6925, tuple_7caf, tuple_InRangeImpl_i32_64c0, tuple_array_i32_4, tuple_cefd, tuple_d73d, tuple_f5b0,
-    tuple_i32_i32_tuple_i32,
+    Get, Get_7, TupleBoolArbitraryImpl, TupleBoolElementOfImplCorpusType, TupleCopyableAnyStringBasicString,
+    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant, TupleElementOfImplCorpusTypeU8U8, TupleI32Array,
+    TupleI32I32Tuple, TupleSharedFlagElementOfImpl, TupleWasmOpcodeElementOfImplU8, apply_init_closure, apply_move,
+    apply_move_11, apply_move_4, apply_move_9, get, get_0_10, get_0_3, get_10_tuple_ref, get_11_tuple_ref,
+    get_12_tuple_ref, get_1_2, get_1_9, get_2_2, get_2_9, get_3_6, get_4_6, get_5_tuple_ref, get_6_tuple_ref,
+    get_7_tuple_ref, get_8_tuple_ref, get_9_tuple_ref, get_t, get_t_0_2, get_t_0_7, get_t_1, get_t_10, get_t_11,
+    get_t_12, get_t_1_6, get_t_2_2, get_t_2_7, get_t_3_6, get_t_4_4, get_t_5_4, get_t_6_2, get_t_7_2, get_t_8_2,
+    get_t_9, tuple, tuple_3,
 };
+use crate::lib::type_traits::integral_constant;
 use crate::lib::variant::{
-    __Cr_variant_38731, __variant_detail___union_39f7b, variant_00fe, variant_ElementOfImplCorpusType_u32,
-    variant_ExitCodeT_SignalT, variant_FunctionType_a37b, variant_i8_ElementOfImplCorpusType,
+    UnionTriviallyAvailable, VariantElementOfImplCorpusTypeI8, VariantFlag, VariantStructType,
+    VariantTupleVariantTupleVariantTupleListTuple, VariantU32ElementOfImplCorpusType, variant_2,
 };
-use crate::src::base::flags::Flags;
+use crate::lib::vector::{
+    VectorF64Allocator, VectorI8TupleAllocator, VectorI8VariantTupleAllocator, VectorU32Allocator,
+    VectorValueAllocator, VectorWasmType, vector,
+};
+use crate::opaque::SharedFlagTag;
+use crate::src::base::container_utils;
+use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::simd128::Simd128;
-use crate::src::objects::js_break_iterator::JSV8BreakIterator_New_Type;
+use crate::src::compiler::turboshaft::assembler;
+use crate::src::copies::lib::vector::VectorBoolAllocator;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::value_type::Nullability;
-use crate::test_::unittests::copies::lib::__functional::invoke::{
-    invoke_Lambda_ref_Float32_ref, invoke_Lambda_ref_Simd128_ref,
-};
-use crate::test_::unittests::copies::lib::tuple::{
-    __Cr_apply_Lambda_tuple_InRangeImpl_i32_ref_Lambda_ref_tuple_InRangeImpl_i32_ref_1370_90d58, __tuple_impl_5c39,
-    __tuple_impl_69ad, __tuple_impl_8225, __tuple_impl_ce5d, __tuple_impl_ce81, __tuple_impl_f1ee, apply_Lambda_046c,
-    apply_Lambda_375b, apply_Lambda_518c, apply_Lambda_54e5, apply_Lambda_79a1, apply_Lambda_8563, apply_Lambda_908b,
-    apply_Lambda_9472, apply_Lambda_9bf6, apply_Lambda_a112, apply_Lambda_ae9c, apply_Lambda_b2a3, apply_Lambda_dc5b,
-    apply_Lambda_e49a, apply_Lambda_tuple_Domain_Value_ref, get_0_1319, get_0_28c0, get_0_3260, get_0_3473, get_0_59d6,
-    get_0_70ce, get_0_7aeb, get_0_a029, get_0_abab, get_0_db84, get_0_e12d, get_0_e134, get_0_e3d8, get_0_fc86,
-    get_0_i32_i32_tuple_i32, get_0_i32_i32_tuple_i32_1094, get_10_8198, get_10_8879, get_10_b0ac, get_10_d1a0,
-    get_11_4729, get_11_4c07, get_11_9edb, get_11_b5d8, get_12_0558, get_12_6053, get_12_8061, get_12_f33a, get_1_38fe,
-    get_1_5fd1, get_1_6275, get_1_698f, get_1_7298, get_1_827e, get_1_8e83, get_1_9dfb, get_1_a8ed, get_1_ab47,
-    get_1_e8c6, get_1_efae, get_1_f527, get_1_fd32, get_1_i32_i32_tuple_i32, get_1_i32_i32_tuple_i32_1094, get_2_025d,
-    get_2_3947, get_2_477f, get_2_6d11, get_2_6ddf, get_2_7c2a, get_2_8a2d, get_2_9c2a, get_2_a0d0, get_2_a49b,
-    get_2_ae75, get_2_b0b8, get_2_ba36, get_2_fa6f, get_2_i32_i32_tuple_i32, get_2_i32_i32_tuple_i32_1094, get_3_1b65,
-    get_3_1d8a, get_3_5b7e, get_3_b773, get_4_178a, get_4_3452, get_4_45c5, get_4_c576, get_5_8fcf, get_5_c81b,
-    get_5_c932, get_5_cf17, get_6_07f0, get_6_d5c4, get_6_da95, get_6_fbc9, get_7_b030, get_7_dab4, get_7_e085,
-    get_7_f802, get_8_2551, get_8_62d7, get_8_8028, get_8_8c27, get_9_2301, get_9_2ea2, get_9_c19e, get_9_c320,
-};
-use crate::test_::unittests::copies::lib::variant::variant_09ab;
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl_WasmOpcode;
-use crate::test_::unittests::json::json_unittest::ArbitraryJsonPrimitive_Lambda;
-use crate::test_::unittests::regexp::regexp_fuzzer::{ArbitraryBytes_Lambda, ArbitraryFlags_Lambda_54};
+use crate::test_::unittests::copies::lib::tuple::apply_wasm_opcode_element_of_impl_tuple_ref_3;
+use crate::test_::unittests::copies::lib::variant::VariantElementOfImplCorpusTypeVariantTuple;
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplWasmOpcode;
+use crate::test_::unittests::json::json_unittest;
+use crate::test_::unittests::json::json_unittest::ArbitraryJsonPrimitiveClosure;
+use crate::test_::unittests::regexp::regexp_fuzzer;
+use crate::test_::unittests::regexp::regexp_fuzzer::{ArbitraryBytesClosure, ArbitraryFlagsClosure};
 use crate::test_::unittests::wasm::float32_cross_compiler_determinism_fuzztest::{
-    ArbitraryFloat32_Lambda_277, ArbitraryFloat32_Lambda_279,
+    ArbitraryFloat32Closure, ArbitraryFloat32Closure_2,
 };
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{
-    ArbitraryBinopStructure_Lambda, ArbitrarySimd_Lambda_651, ArbitrarySimd_Lambda_653, ExtMulPairwiseTree_Lambda,
+    ArbitraryBinopStructureClosure, ArbitrarySimdClosure, ArbitrarySimdClosure_2, ExtMulPairwiseTreeClosure,
     FuzzBinopOp, FuzzExtMulPairwiseTree,
 };
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{RefType, SubType, ValType};
-use crate::third_party::abseil_cpp::absl::status::status::{OkStatus, Status};
+use crate::third_party::abseil_cpp::absl::status::status::{Status, ok_status};
+use crate::third_party::fuzztest::src::fuzztest::domain_core;
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
-    ConstructorOf_FuzzBinopOp_6c6f_Lambda, ConstructorOf_RefType_d3ff_Lambda, ConstructorOf_SubType_ccc0_Lambda,
-    internal_no_adl_ConstructorOf_Lambda_1075_bcd37, internal_no_adl_ConstructorOf_Lambda_1075_c851b,
+    ConstructorOfClosure, ConstructorOfClosureFuzzBinopOp, ConstructorOfClosureRefType, ConstructorOfClosureSubType,
+    ConstructorOfClosureValType,
 };
+use crate::third_party::fuzztest::src::fuzztest::internal::serialization;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::{
+    aggregate_of_impl, container_of_impl, serialization_helpers,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImpl_22b7, AggregateOfImpl_NumType_1_7ad2, AggregateOfImpl_array_i32_4_0_8b08,
+    AggregateOfImplI32ArbitraryImplI32, AggregateOfImplStringArbitraryImplStringPair, AggregateOfImplValueType, Call_5,
+    Call_6, Call_8, FromValue, FromValue_2, FromValue_5, GetValue, Init, ParseCorpus, ParseCorpus_2,
+    ValidateCorpusValue,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
-    ArbitraryImpl, ArbitraryImpl_bool, ArbitraryImpl_f64, ArbitraryImpl_string,
+    ArbitraryImpl, ArbitraryImplBool, ArbitraryImplF64, ArbitraryImplString,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl, ContainerOfImplBase_69ee, ContainerOfImplBase_7ef9, ContainerOfImplBase_80f1,
-    SequenceContainerOfImplBase_727b, SequenceContainerOfImplBase_b9c3,
-    SequenceContainerOfImpl_vector_Value_Domain_Value,
+    AssociativeContainerOfImpl, ContainerOfImplBase, ContainerOfImplBaseI8CharTraits, Mutate,
+    SequenceContainerOfImplBase, SequenceContainerOfImplI8ArbitraryImpl, SequenceContainerOfImplValue, SerializeCorpus,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase, DomainBase_0266, DomainBase_0b2a, DomainBase_1879, DomainBase_1a5a, DomainBase_2914, DomainBase_2aef,
-    DomainBase_4325, DomainBase_477f, DomainBase_4eac, DomainBase_6998, DomainBase_7676, DomainBase_8c57,
-    DomainBase_8c62, DomainBase_8d27, DomainBase_97b8, DomainBase_9dba, DomainBase_ArbitraryImpl_bool_bool,
-    DomainBase_ArbitraryImpl_f64_f64, DomainBase_ArbitraryImpl_u32_u32, DomainBase_InRangeImpl_i32_i32,
-    DomainBase_InRangeImpl_i8_i8, DomainBase_InRangeImpl_u8_u8, DomainBase_b413, DomainBase_b566, DomainBase_dafb,
-    DomainBase_dcb6,
+    DomainBase, DomainBaseArbitraryBinopStructureClosure, DomainBaseArbitraryFlagsClosure,
+    DomainBaseArbitraryFloat32Closure, DomainBaseArbitrarySimdClosure, DomainBaseBoolArbitraryImpl,
+    DomainBaseConstructorOfClosureMapImplElementOfImplCorpusTypeTupleTuple,
+    DomainBaseConstructorOfClosureMapImplElementOfImplCorpusTypeTupleVariantTuple,
+    DomainBaseConstructorOfClosureMapImplElementOfImplCorpusTypeVariantTuple, DomainBaseConstructorOfClosureMapImplI32,
+    DomainBaseConstructorOfClosureMapImplTuple, DomainBaseExtMulPairwiseTreeClosure, DomainBaseFnCopyableAnyListTuple,
+    DomainBaseFnCopyableAnyTuple, DomainBaseI32InRangeImpl, DomainBaseU32ArbitraryImpl, DomainBaseU8InRangeImpl,
+    ReportBadSeedAndExit, WithSeeds,
 };
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{Construct, DomainModel};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
-    ElementOfImpl, ElementOfImplCorpusType, ElementOfImpl_SharedFlag,
+    ElementOfImpl, ElementOfImplCorpusType, ElementOfImplSharedFlag,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
-    OneOfImpl_9ab7, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8, OneOfImpl_bebd,
+    OneOfImpl, OneOfImplFlag, OneOfImplI8, OneOfImplU32,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::{
-    ParseWithDomainTuple_2b79, ParseWithDomainTuple_41d1, ParseWithDomainTuple_4208, ParseWithDomainTuple_55a2,
-    ParseWithDomainTuple_73e0, ParseWithDomainTuple_78c5, ParseWithDomainTuple_9a57,
-    ParseWithDomainTuple_ArbitraryImpl_bool, ParseWithDomainTuple_ArbitraryImpl_f64,
-    ParseWithDomainTuple_ArbitraryImpl_string, ParseWithDomainTuple_ArbitraryImpl_u32,
-    ParseWithDomainTuple_Domain_Value, ParseWithDomainTuple_InRangeImpl_i32, ParseWithDomainTuple_InRangeImpl_i32_8f61,
-    ParseWithDomainTuple_InRangeImpl_i8, ParseWithDomainTuple_d299, ParseWithDomainTuple_ed81,
-    ParseWithDomainTuple_fdf6, SerializeWithDomainTuple_02fc, SerializeWithDomainTuple_2e2e,
-    SerializeWithDomainTuple_5d71, SerializeWithDomainTuple_684a, SerializeWithDomainTuple_7e3b,
-    SerializeWithDomainTuple_7e8f, SerializeWithDomainTuple_8427, SerializeWithDomainTuple_ArbitraryImpl_bool,
-    SerializeWithDomainTuple_ArbitraryImpl_f64, SerializeWithDomainTuple_ArbitraryImpl_string,
-    SerializeWithDomainTuple_ArbitraryImpl_u32, SerializeWithDomainTuple_Domain_Value,
-    SerializeWithDomainTuple_InRangeImpl_i32, SerializeWithDomainTuple_InRangeImpl_i32_70ab,
-    SerializeWithDomainTuple_InRangeImpl_i8, SerializeWithDomainTuple_b2cb, SerializeWithDomainTuple_bce0,
-    SerializeWithDomainTuple_e702,
+    ParseWithDomainTuple, ParseWithDomainTupleClosureUsize_2, ParseWithDomainTupleClosure_3,
+    SerializeWithDomainTupleClosure, SerializeWithDomainTuple_3, parse_with_domain_tuple_num_type,
+    parse_with_domain_tuple_tuple, parse_with_domain_tuple_tuple_2, parse_with_domain_tuple_tuple_4,
+    parse_with_domain_tuple_tuple_5, parse_with_domain_tuple_tuple_6, parse_with_domain_tuple_wasm_opcode_u8,
+    serialize_with_domain_tuple, serialize_with_domain_tuple_tuple, serialize_with_domain_tuple_tuple_2,
+    serialize_with_domain_tuple_u8_in_range_impl_wasm_opcode,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::{
-    VariantOfImpl_53a7, VariantOfImpl_8c94, VariantOfImpl_fd79,
+    VariantOfImplFunctionType, VariantOfImplGenericKind, VariantOfImplNumType,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
-    internal_ApplyIndex_13_Lambda_Lambda_54_198a7, internal_ApplyIndex_13_Lambda_Lambda_54_c56f0,
-    internal_ApplyIndex_13_Lambda_Lambda_54_ed0f1, internal_ApplyIndex_1_Lambda_Lambda_54_01247,
-    internal_ApplyIndex_1_Lambda_Lambda_54_070fe, internal_ApplyIndex_1_Lambda_Lambda_54_18f9c,
-    internal_ApplyIndex_1_Lambda_Lambda_54_1b56d, internal_ApplyIndex_1_Lambda_Lambda_54_1cfb4,
-    internal_ApplyIndex_1_Lambda_Lambda_54_245aa, internal_ApplyIndex_1_Lambda_Lambda_54_2772d,
-    internal_ApplyIndex_1_Lambda_Lambda_54_2b3eb, internal_ApplyIndex_1_Lambda_Lambda_54_3195a,
-    internal_ApplyIndex_1_Lambda_Lambda_54_349bd, internal_ApplyIndex_1_Lambda_Lambda_54_3c120,
-    internal_ApplyIndex_1_Lambda_Lambda_54_3ec85, internal_ApplyIndex_1_Lambda_Lambda_54_44b30,
-    internal_ApplyIndex_1_Lambda_Lambda_54_4e867, internal_ApplyIndex_1_Lambda_Lambda_54_588df,
-    internal_ApplyIndex_1_Lambda_Lambda_54_66281, internal_ApplyIndex_1_Lambda_Lambda_54_6a747,
-    internal_ApplyIndex_1_Lambda_Lambda_54_6c6c8, internal_ApplyIndex_1_Lambda_Lambda_54_70a3e,
-    internal_ApplyIndex_1_Lambda_Lambda_54_7665b, internal_ApplyIndex_1_Lambda_Lambda_54_76ab7,
-    internal_ApplyIndex_1_Lambda_Lambda_54_8a593, internal_ApplyIndex_1_Lambda_Lambda_54_8c951,
-    internal_ApplyIndex_1_Lambda_Lambda_54_8cac0, internal_ApplyIndex_1_Lambda_Lambda_54_95ef2,
-    internal_ApplyIndex_1_Lambda_Lambda_54_9a254, internal_ApplyIndex_1_Lambda_Lambda_54_9f804,
-    internal_ApplyIndex_1_Lambda_Lambda_54_a4062, internal_ApplyIndex_1_Lambda_Lambda_54_a42b2,
-    internal_ApplyIndex_1_Lambda_Lambda_54_a45cd, internal_ApplyIndex_1_Lambda_Lambda_54_aae58,
-    internal_ApplyIndex_1_Lambda_Lambda_54_b6eab, internal_ApplyIndex_1_Lambda_Lambda_54_c700f,
-    internal_ApplyIndex_1_Lambda_Lambda_54_c7bec, internal_ApplyIndex_1_Lambda_Lambda_54_d0e59,
-    internal_ApplyIndex_1_Lambda_Lambda_54_de445, internal_ApplyIndex_1_Lambda_Lambda_54_e33e9,
-    internal_ApplyIndex_1_Lambda_Lambda_54_e35a8, internal_ApplyIndex_1_Lambda_Lambda_54_f6282,
-    internal_ApplyIndex_1_Lambda_Lambda_54_f8f07, internal_ApplyIndex_1_Lambda_Lambda_54_fd730,
-    internal_ApplyIndex_1_Lambda_Lambda_54_ff0af, internal_ApplyIndex_3_Lambda_Lambda_54_0c06b,
-    internal_ApplyIndex_3_Lambda_Lambda_54_1e3ef, internal_ApplyIndex_3_Lambda_Lambda_54_28bf5,
-    internal_ApplyIndex_3_Lambda_Lambda_54_3a0ca, internal_ApplyIndex_3_Lambda_Lambda_54_5bc41,
-    internal_ApplyIndex_3_Lambda_Lambda_54_7b7d7, internal_ApplyIndex_3_Lambda_Lambda_54_bf2cc,
-    internal_ApplyIndex_3_Lambda_Lambda_54_c238c, internal_ApplyIndex_3_Lambda_Lambda_54_e294d,
-    internal_ApplyIndex_Lambda_54_0a62d, internal_ApplyIndex_Lambda_54_4e9a7, internal_ApplyIndex_Lambda_54_4f0ad,
-    internal_ApplyIndex_Lambda_54_dd693,
+    ApplyIndex_13, ApplyIndex_14, ApplyIndex_3, ApplyIndex_4, ApplyIndex_7, apply_index_1, apply_index_13,
+    apply_index_13_2, apply_index_1_2, apply_index_3, apply_index_3_2, apply_index_get_value_closure,
+    apply_index_get_value_closure_2, apply_index_mutate_closure_1_67, apply_index_mutate_closure_3_21,
+    apply_index_mutate_closure_3_22, apply_index_mutate_closure_3_23, apply_index_validate_corpus_value_closure_1_42,
+    apply_index_validate_corpus_value_closure_3_18, apply_index_validate_corpus_value_closure_3_19,
+    apply_index_validate_corpus_value_closure_3_20,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
-use crate::third_party::fuzztest::src::fuzztest::internal::status::Prefix;
+use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{IRObject, ToCorpus};
+use crate::third_party::fuzztest::src::fuzztest::internal::status::prefix;
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::ContainerDictionary;
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
-    MappedPrinter_Lambda_6af3, internal_MappedPrinter_39d97, internal_MappedPrinter_895f1,
+    MappedPrinter, MappedPrinterConstructorOfClosure, MappedPrinterU8,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_MapImpl_1f82f<Mapper, Inner0, T, U, V = __Cr_vector_a38e9<T, allocator<T>>> {
-    pub base: DomainBase<
-        internal_MapImpl_1f82f<Mapper, Inner0, T, U, V>,
-        T,
-        __Cr_tuple_39ed7<U>,
-        __Cr_vector_a38e9<__Cr_tuple_39ed7<U>, allocator<__Cr_tuple_39ed7<U>>>,
-        V,
-    >,
-    pub mapper_: Mapper,
-    pub inner_: __Cr_tuple_39ed7<Inner0>,
-    pub map_function_name_: basic_string_view<i8, char_traits_i8>,
+pub struct MapImpl<Mapper, Inner0, T, U, V = vector<T, allocator<T>>> {
+    pub base: DomainBase<MapImpl<Mapper, Inner0, T, U, V>, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, V>,
+    pub mapper: Mapper,
+    pub inner: tuple<Inner0>,
+    pub map_function_name: basic_string_view<i8, CharTraitsI8>,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type MapImpl_Lambda_ArbitraryImpl_bool =
-    internal_MapImpl_1f82f<ArbitraryJsonPrimitive_Lambda<bool>, ArbitraryImpl_bool, Value, bool>;
+pub type MapImplBool = MapImpl<ArbitraryJsonPrimitiveClosure<bool>, ArbitraryImplBool, Value, bool>;
 
-impl rt::Destroy for MapImpl_Lambda_ArbitraryImpl_bool {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_ArbitraryImpl_bool) {
-        MapImpl_Lambda_ArbitraryImpl_bool::internal_dtor_41c84(this)
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_bool {
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImpl<Mapper, Inner0, T, U, V> {
     #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_ArbitraryImpl_bool_ref_3ae06(this: *mut Self, p1: *const Self) {
-        DomainBase_2914::ctor_DomainBase_2914_ref(this as *mut DomainBase_2914, p1 as *const DomainBase_2914);
-        __Cr_tuple_39ed7::<ArbitraryImpl_bool>::ctor_tuple_ArbitraryImpl_bool_ref(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    where
+        vector<tuple<U>, allocator<tuple<U>>>:
+            ConstructCopy<*const vector<tuple<U>, allocator<tuple<U>>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        __policy_func<unsafe fn(*mut V, *const __policy_storage)>: NewCopy,
+        Inner0: ConstructCopy<*const Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        DomainBase::<MapImpl<Mapper, Inner0, T, U, V>, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, V>::construct_copy(this as *mut DomainBase<Self, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, V>, p1 as *const DomainBase<Self, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, V>);
+        tuple::<Inner0>::construct_copy(&raw mut (*this).inner, &raw const (*p1).inner);
+        (*this).map_function_name = (*p1).map_function_name;
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_ArbitraryImpl_bool_ref_32340(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_2914) = DomainBase_2914::domain_implementor_new_T_b91c1(p1 as *mut DomainBase_2914);
-        (*this).inner_ =
-            __Cr_tuple_39ed7::<ArbitraryImpl_bool>::new_tuple_ArbitraryImpl_bool_ref(&raw mut (*p1).inner_);
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_41c84(this: *mut Self) {
-        __Cr_tuple_39ed7::<ArbitraryImpl_bool>::__Cr_dtor_9a457(&raw mut (*this).inner_);
-        DomainBase_2914::domain_implementor_dtor_7f76b(this as *mut DomainBase_2914);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Lambda_ArbitraryImpl_bool(
-        this: *mut Self,
-        mapper: ArbitraryJsonPrimitive_Lambda<bool>,
-        inner: *mut ArbitraryImpl_bool,
-    ) {
-        *(this as *mut DomainBase_2914) = DomainBase_2914::domain_implementor_new_0b293();
-        (*this).inner_ = __Cr_tuple_39ed7::<ArbitraryImpl_bool>::new_ArbitraryImpl_bool_0(inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_7b2c3(this: *mut Self, mut prng: BitGenRef) -> __Cr_tuple_39ed7<bool> {
-        let mut seed =
-            DomainBase_2914::domain_implementor_MaybeGetRandomSeed_BitGenRef_31060(this as *mut DomainBase_2914, prng);
-        if seed.__Cr_to_bool_const_d0cc5() {
-            return *optional_tuple_bool::__Cr_op_deref_6bdcb(&raw mut seed);
-        }
-        apply_Lambda_ae9c(
-            &mut MapImpl_Lambda_ArbitraryImpl_bool_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Mutate_tuple_bool_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<bool>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_95ef2(MapImpl_Lambda_ArbitraryImpl_bool_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_bool_ref(ret: *mut Value, this: *const Self, v: *const __Cr_tuple_39ed7<bool>) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_76ab7(
-            ret,
-            MapImpl_Lambda_ArbitraryImpl_bool_GetValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        Inner0: Destroy<(), (), (), 0, 0, 0>,
+        __policy_func<unsafe fn(*mut V, *const __policy_storage)>: functional::Destroy,
+    {
+        tuple::<Inner0>::destroy(&raw mut (*this).inner);
+        DomainBase::<MapImpl<Mapper, Inner0, T, U, V>, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, V>::destroy(
+            this as *mut DomainBase<Self, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, V>,
         );
     }
 
     #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_fc5e9(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> optional_tuple_bool {
-        ParseWithDomainTuple_ArbitraryImpl_bool(&raw const (*this).inner_, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_bool_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<bool>,
-    ) {
-        SerializeWithDomainTuple_ArbitraryImpl_bool(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_bool_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<bool>,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_9f804(MapImpl_Lambda_ArbitraryImpl_bool_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImpl_Lambda_ArbitraryImpl_f64 =
-    internal_MapImpl_1f82f<ArbitraryJsonPrimitive_Lambda<f64>, ArbitraryImpl_f64, Value, f64>;
-
-impl rt::Destroy for MapImpl_Lambda_ArbitraryImpl_f64 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_ArbitraryImpl_f64) {
-        MapImpl_Lambda_ArbitraryImpl_f64::internal_dtor_7f9bd(this)
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_f64 {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_ArbitraryImpl_f64_ref_5a1ac(this: *mut Self, p1: *const Self) {
-        DomainBase_0b2a::ctor_DomainBase_0b2a_ref(this as *mut DomainBase_0b2a, p1 as *const DomainBase_0b2a);
-        __Cr_tuple_39ed7::<ArbitraryImpl_f64>::ctor_tuple_ArbitraryImpl_f64_ref(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self)
+    where
+        __policy_func<unsafe fn(*mut V, *const __policy_storage)>: NewMove,
+        Inner0: ConstructCopy<*mut Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        *(this as *mut DomainBase<Self, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, V>) = DomainBase::<
+            MapImpl<Mapper, Inner0, T, U, V>,
+            T,
+            tuple<U>,
+            vector<tuple<U>, allocator<tuple<U>>>,
+            V,
+        >::new_move(
+            p1 as *mut DomainBase<Self, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, V>,
         );
-        (*this).map_function_name_ = (*p1).map_function_name_;
+        tuple::<Inner0>::construct_move(&raw mut (*this).inner, &raw mut (*p1).inner);
+        (*this).map_function_name = (*p1).map_function_name;
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_ArbitraryImpl_f64_ref_cef40(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_0b2a) = DomainBase_0b2a::domain_implementor_new_T_b91c1(p1 as *mut DomainBase_0b2a);
-        (*this).inner_ = __Cr_tuple_39ed7::<ArbitraryImpl_f64>::new_tuple_ArbitraryImpl_f64_ref(&raw mut (*p1).inner_);
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_7f9bd(this: *mut Self) {
-        __Cr_tuple_39ed7::<ArbitraryImpl_f64>::__Cr_dtor_08ea2(&raw mut (*this).inner_);
-        DomainBase_0b2a::domain_implementor_dtor_7f76b(this as *mut DomainBase_0b2a);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Lambda_ArbitraryImpl_f64(
-        this: *mut Self,
-        mapper: ArbitraryJsonPrimitive_Lambda<f64>,
-        inner: *mut ArbitraryImpl_f64,
-    ) {
-        *(this as *mut DomainBase_0b2a) = DomainBase_0b2a::domain_implementor_new_a0f27();
-        (*this).inner_ = __Cr_tuple_39ed7::<ArbitraryImpl_f64>::new_ArbitraryImpl_f64_0(inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_b034c(this: *mut Self, mut prng: BitGenRef) -> __Cr_tuple_39ed7<f64> {
-        let mut seed =
-            DomainBase_0b2a::domain_implementor_MaybeGetRandomSeed_BitGenRef_34e62(this as *mut DomainBase_0b2a, prng);
-        if seed.__Cr_to_bool_const_d0cc5() {
-            return *optional_tuple_f64::__Cr_op_deref_6bdcb(&raw mut seed);
-        }
-        apply_Lambda_8563(
-            &mut MapImpl_Lambda_ArbitraryImpl_f64_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Mutate_tuple_f64_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<f64>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_f6282(MapImpl_Lambda_ArbitraryImpl_f64_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_f64_ref(ret: *mut Value, this: *const Self, v: *const __Cr_tuple_39ed7<f64>) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_ff0af(
-            ret,
-            MapImpl_Lambda_ArbitraryImpl_f64_GetValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_ebeb4(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> optional_tuple_f64 {
-        ParseWithDomainTuple_ArbitraryImpl_f64(&raw const (*this).inner_, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_f64_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<f64>,
-    ) {
-        SerializeWithDomainTuple_ArbitraryImpl_f64(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_f64_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<f64>,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_3ec85(MapImpl_Lambda_ArbitraryImpl_f64_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImpl_Lambda_ArbitraryImpl_string = internal_MapImpl_1f82f<
-    ArbitraryJsonPrimitive_Lambda<basic_string<i8>>,
-    ArbitraryImpl_string,
-    Value,
-    basic_string<i8>,
->;
-
-impl rt::Destroy for MapImpl_Lambda_ArbitraryImpl_string {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_ArbitraryImpl_string) {
-        MapImpl_Lambda_ArbitraryImpl_string::internal_dtor_4163d(this)
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_string {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_ArbitraryImpl_string_ref_5b312(this: *mut Self, p1: *const Self) {
-        DomainBase_1879::ctor_DomainBase_1879_ref(this as *mut DomainBase_1879, p1 as *const DomainBase_1879);
-        __Cr_tuple_39ed7::<ArbitraryImpl_string>::__Cr_ctor_tuple_ArbitraryImpl_string_ref_765fb(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_ArbitraryImpl_string_ref_2ddaa(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_1879) = DomainBase_1879::domain_implementor_new_T_b91c1(p1 as *mut DomainBase_1879);
-        __Cr_tuple_39ed7::<ArbitraryImpl_string>::__Cr_ctor_tuple_ArbitraryImpl_string_ref_85015(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_4163d(this: *mut Self) {
-        __Cr_tuple_39ed7::<ArbitraryImpl_string>::__Cr_dtor_3d932(&raw mut (*this).inner_);
-        DomainBase_1879::domain_implementor_dtor_91d93(this as *mut DomainBase_1879);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Lambda_ArbitraryImpl_string(
-        this: *mut Self,
-        mapper: ArbitraryJsonPrimitive_Lambda<basic_string<i8>>,
-        inner: *mut ArbitraryImpl_string,
-    ) {
-        *(this as *mut DomainBase_1879) = DomainBase_1879::domain_implementor_new_74091();
-        __Cr_tuple_39ed7::<ArbitraryImpl_string>::ctor_ArbitraryImpl_string_0(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_203d3(
-        ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) {
-        {
-            let mut seed = rt::room!(optional_tuple_string);
-            DomainBase_1879::domain_implementor_MaybeGetRandomSeed_BitGenRef_b1d8a(
-                &raw mut seed,
-                this as *mut DomainBase_1879,
-                prng,
+    pub unsafe fn construct(this: *mut Self, mapper: Mapper, inner: *mut Inner0)
+    where
+        DomainModel<Self, T>: rt::Destroy + Construct<Self>,
+        __policy_func<unsafe fn(*mut V, *const __policy_storage)>: New,
+        Inner0: ConstructCopy<*mut Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        *(this as *mut DomainBase<Self, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, V>) =
+            DomainBase::<MapImpl<Mapper, Inner0, T, U, V>, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, V>::new(
             );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_tuple_string::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_ctor_tuple_string_ref_07300(
-                    ret,
-                    optional_tuple_string::__Cr_op_deref_6c06b(&raw mut seed),
-                );
-                return;
-            }
+        tuple::<Inner0>::construct_from_move(&raw mut (*this).inner, inner);
+        (*this).map_function_name = basic_string_view::<i8, CharTraitsI8>::new();
+    }
+
+    #[inline]
+    pub unsafe fn mutate(
+        this: *mut Self,
+        val: *mut tuple<U>,
+        mut prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        mut only_shrink: bool,
+    ) where
+        MapImplMutateClosure<Mapper, Inner0, T, U, V>: ApplyIndex_4,
+    {
+        <MapImplMutateClosure<Mapper, Inner0, T, U, V> as ApplyIndex_4>::apply_index(MapImplMutateClosure::<
+            Mapper,
+            Inner0,
+            T,
+            U,
+            V,
+        > {
+            this_: this,
+            val,
+            prng: &raw mut prng,
+            metadata,
+            only_shrink: &raw mut only_shrink,
+            _of: std::marker::PhantomData,
+        });
+    }
+
+    #[inline]
+    pub unsafe fn get_value(this: *const Self, v: *const tuple<U>) -> T
+    where
+        MapImplGetValueClosure<Mapper, Inner0, T, U, V>: Call_5<T, (), ()>,
+    {
+        apply_index_1::<MapImplGetValueClosure<Mapper, Inner0, T, U, V>, T, (), ()>(MapImplGetValueClosure::<
+            Mapper,
+            Inner0,
+            T,
+            U,
+            V,
+        > {
+            this_: this,
+            v,
+            _of: std::marker::PhantomData,
+        })
+    }
+
+    #[inline]
+    pub unsafe fn from_value(
+        this: *const Self,
+        p1: *const T,
+    ) -> optional_2<tuple<U>, OptionalMoveBaseTrue<tuple<U>, __optional_copy_base<tuple<U>>>> {
+        optional_2::<tuple<U>, OptionalMoveBaseTrue<tuple<U>, __optional_copy_base<tuple<U>>>>::from_nullopt_t(NULLOPT)
+    }
+
+    #[inline]
+    pub unsafe fn get_printer(this: *const Self) -> MappedPrinter<Mapper, Inner0> {
+        MappedPrinter::<Mapper, Inner0> {
+            mapper: &raw const (*this).mapper,
+            inner: &raw const (*this).inner,
+            map_fn_name: (*this).map_function_name,
         }
-        apply_Lambda_9472(
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus<W: Copy>(
+        this: *const Self,
+        obj: *const IRObject,
+    ) -> optional_2<tuple<U>, OptionalMoveBaseTrue<tuple<U>, __optional_copy_base<tuple<U>>>>
+    where
+        IRObject: ToCorpus<U>,
+    {
+        parse_with_domain_tuple_tuple_6::<Inner0, U, W>(&raw const (*this).inner, obj, 0)
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus_2<W: Copy>(ret: *mut IRObject, this: *const Self, v: *const tuple<U>)
+    where
+        IRObject: serialization::New<U>,
+    {
+        serialize_with_domain_tuple_tuple::<Inner0, U, W>(ret, &raw const (*this).inner, v);
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<U>)
+    where
+        MapImplValidateCorpusValueClosure<Mapper, Inner0, T, U, V>: ApplyIndex_3,
+    {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        <MapImplValidateCorpusValueClosure<Mapper, Inner0, T, U, V> as ApplyIndex_3>::apply_index(
+            MapImplValidateCorpusValueClosure::<Mapper, Inner0, T, U, V> {
+                result: ret,
+                this_: this,
+                corpus_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+        core::mem::forget(_result);
+    }
+}
+
+impl<T: Copy, Inner0: Copy> MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, T> {
+    #[inline]
+    pub unsafe fn construct_move_arbitrary_json_primitive_closure(this: *mut Self, p1: *mut Self)
+    where
+        Inner0: modules_fuzztest::New<*mut Inner0, false, (), (), (), false>,
+    {
+        *(this as *mut DomainBase<Self, Value, tuple<T>>) =
+            <DomainBase<MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, T>, Value, tuple<T>>>::new_move(
+                p1 as *mut DomainBase<Self, Value, tuple<T>>,
+            );
+        (*this).inner = tuple::<Inner0>::new_move(&raw mut (*p1).inner);
+        (*this).map_function_name = (*p1).map_function_name;
+    }
+
+    #[inline]
+    pub unsafe fn construct_arbitrary_json_primitive_closure(
+        this: *mut Self,
+        mapper: ArbitraryJsonPrimitiveClosure<T>,
+        inner: *mut Inner0,
+    ) where
+        DomainModel<Self, Value>: rt::Destroy + Construct<Self>,
+        Inner0: modules_fuzztest::New<*mut Inner0, false, (), (), (), false>,
+    {
+        *(this as *mut DomainBase<Self, Value, tuple<T>>) =
+            <DomainBase<MapImpl<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, T>, Value, tuple<T>>>::new();
+        (*this).inner = tuple::<Inner0>::from_u_3::<*mut Inner0>(inner);
+        (*this).map_function_name = basic_string_view::<i8, CharTraitsI8>::new();
+    }
+}
+
+pub type MapImplF64 = MapImpl<ArbitraryJsonPrimitiveClosure<f64>, ArbitraryImplF64, Value, f64>;
+
+pub type MapImplStringBasicString =
+    MapImpl<ArbitraryJsonPrimitiveClosure<basic_string<i8>>, ArbitraryImplString, Value, basic_string<i8>>;
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy> MapImpl<Mapper, Inner0, T, U> {
+    #[inline]
+    pub unsafe fn destroy_2(this: *mut Self)
+    where
+        Inner0: Destroy<(), (), (), 0, 0, 0>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+        U: Destroy<(), (), (), 0, 0, 0>,
+    {
+        tuple::<Inner0>::destroy(&raw mut (*this).inner);
+        <DomainBase<MapImpl<Mapper, Inner0, T, U>, T, tuple<U>>>::destroy_2(this as *mut DomainBase<Self, T, tuple<U>>);
+    }
+
+    #[inline]
+    pub unsafe fn init_bit_gen_ref_2(this: *mut Self, mut prng: BitGenRef) -> tuple<U>
+    where
+        __split_buffer<tuple<U>>: rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy,
+        DomainBase<Self, T, tuple<U>>: ReportBadSeedAndExit<T>,
+        Self: ValidateCorpusValue<tuple<U>, (), (), (), (), ()>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Inner0: Init<U>,
+    {
+        let mut seed = <DomainBase<MapImpl<Mapper, Inner0, T, U>, T, tuple<U>>>::maybe_get_random_seed_bit_gen_ref_7::<
+            (),
+            (),
+        >(this as *mut DomainBase<Self, T, tuple<U>>, prng);
+        if seed.to_bool_3() {
+            return *optional_2::<tuple<U>, OptionalMoveBaseTrue<tuple<U>, __optional_copy_base<tuple<U>>>>::deref_mut_3(&raw mut seed);
+        }
+        apply_move::<MapImplInitClosure<Mapper, Inner0>, *mut tuple<Inner0>, tuple<U>, *mut Inner0, Inner0>(
+            &mut MapImplInitClosure::<Mapper, Inner0> { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn get_value_tuple<V: Copy>(ret: *mut T, this: *const Self, v: *const tuple<U>)
+    where
+        MapImplGetValueClosure<Mapper, Inner0, T, U>: Call_6<T, V, (), (), ()>,
+    {
+        apply_index_1_2::<T, MapImplGetValueClosure<Mapper, Inner0, T, U>, V, (), (), ()>(
             ret,
-            &mut MapImpl_Lambda_ArbitraryImpl_string_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Mutate_tuple_string_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<basic_string<i8>>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_fd730(MapImpl_Lambda_ArbitraryImpl_string_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_string_ref(
-        ret: *mut Value,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<basic_string<i8>>,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_b6eab(
-            ret,
-            MapImpl_Lambda_ArbitraryImpl_string_GetValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_e1f28(
-        ret: *mut optional_tuple_string,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        ParseWithDomainTuple_ArbitraryImpl_string(ret, &raw const (*this).inner_, obj, 0);
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_string_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<basic_string<i8>>,
-    ) {
-        SerializeWithDomainTuple_ArbitraryImpl_string(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_string_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<basic_string<i8>>,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_7665b(MapImpl_Lambda_ArbitraryImpl_string_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImpl_Lambda_1679 =
-    internal_MapImpl_1f82f<ArbitraryFlags_Lambda_54, OneOfImpl_9ab7, Flags<i32>, variant_ExitCodeT_SignalT>;
-
-impl rt::Destroy for MapImpl_Lambda_1679 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_1679) { MapImpl_Lambda_1679::internal_dtor_c3f61(this) }
-}
-
-impl MapImpl_Lambda_1679 {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_1679_ref_fb030(this: *mut Self, p1: *const Self) {
-        DomainBase_8c57::ctor_DomainBase_8c57_ref(this as *mut DomainBase_8c57, p1 as *const DomainBase_8c57);
-        __Cr_tuple_39ed7::<OneOfImpl_9ab7>::__Cr_ctor_tuple_993b_ref_f56b8(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_1679_ref_e77ab(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_8c57) = DomainBase_8c57::domain_implementor_new_T_f0445(p1 as *mut DomainBase_8c57);
-        __Cr_tuple_39ed7::<OneOfImpl_9ab7>::__Cr_ctor_tuple_993b_ref_c441b(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_c3f61(this: *mut Self) {
-        __Cr_tuple_39ed7::<OneOfImpl_9ab7>::__Cr_dtor_8366f(&raw mut (*this).inner_);
-        DomainBase_8c57::domain_implementor_dtor_89eea(this as *mut DomainBase_8c57);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Lambda_OneOfImpl_9ab7(
-        this: *mut Self,
-        mapper: ArbitraryFlags_Lambda_54,
-        inner: *mut OneOfImpl_9ab7,
-    ) {
-        *(this as *mut DomainBase_8c57) = DomainBase_8c57::domain_implementor_new_30422();
-        __Cr_tuple_39ed7::<OneOfImpl_9ab7>::ctor_3eb3(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_95726(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<variant_ExitCodeT_SignalT> {
-        let mut seed =
-            DomainBase_8c57::domain_implementor_MaybeGetRandomSeed_BitGenRef_e1773(this as *mut DomainBase_8c57, prng);
-        if seed.__Cr_to_bool_const_d0cc5() {
-            return *optional_tuple_variant_Flag_Flag::__Cr_op_deref_6bdcb(&raw mut seed);
-        }
-        apply_Lambda_9bf6(
-            &mut internal_MapImpl_Init_Lambda_57_9959f::<ArbitraryFlags_Lambda_54, OneOfImpl_9ab7> {
-                prng: &raw mut prng,
+            MapImplGetValueClosure::<Mapper, Inner0, T, U, vector<T, allocator<T>>> {
+                this_: this,
+                v,
                 _of: std::marker::PhantomData,
             },
-            &raw mut (*this).inner_,
-        )
+        );
     }
 
     #[inline]
-    pub unsafe fn Mutate_tuple_variant_Flag_Flag_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<variant_ExitCodeT_SignalT>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_8c951(MapImpl_Lambda_1679_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_variant_Flag_Flag_ref(
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<variant_ExitCodeT_SignalT>,
-    ) -> Flags<i32> {
-        internal_ApplyIndex_1_Lambda_Lambda_54_245aa(MapImpl_Lambda_1679_GetValue_Lambda {
+    pub unsafe fn get_value_tuple_2<V: Copy>(this: *const Self, v: *const tuple<U>) -> T
+    where
+        Mapper: regexp_fuzzer::Call_2<V, T>,
+        Inner0: GetValue<U, V, ()>,
+    {
+        apply_index_get_value_closure::<Mapper, Inner0, T, U, V>(MapImplGetValueClosure::<
+            Mapper,
+            Inner0,
+            T,
+            U,
+            vector<T, allocator<T>>,
+        > {
             this_: this,
             v,
             _of: std::marker::PhantomData,
@@ -672,526 +425,119 @@ impl MapImpl_Lambda_1679 {
     }
 
     #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_ce34d(
+    pub unsafe fn from_value_2(
+        ret: *mut optional_2<tuple<U>, __optional_move_base<tuple<U>, __optional_destruct_base<tuple<U>>>>,
+        this: *const Self,
+        p1: *const T,
+    ) {
+        *ret =
+            optional_2::<tuple<U>, __optional_move_base<tuple<U>, __optional_destruct_base<tuple<U>>>>::from_nullopt_t(
+                NULLOPT,
+            );
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_ir_object(
+        ret: *mut optional_2<tuple<U>, __optional_move_base<tuple<U>, __optional_destruct_base<tuple<U>>>>,
         this: *const Self,
         obj: *const IRObject,
-    ) -> optional_tuple_variant_Flag_Flag {
-        ParseWithDomainTuple_d299(&raw const (*this).inner_, obj, 0)
+    ) where
+        *mut optional_2<tuple<U>, __optional_move_base<tuple<U>, __optional_destruct_base<tuple<U>>>>:
+            ParseWithDomainTuple<Inner0>,
+    {
+        <*mut optional_2<tuple<U>, __optional_move_base<tuple<U>, __optional_destruct_base<tuple<U>>>> as ParseWithDomainTuple<Inner0>>::parse_with_domain_tuple(ret, &raw const (*this).inner, obj, 0);
     }
 
     #[inline]
-    pub unsafe fn SerializeCorpus_tuple_variant_Flag_Flag_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<variant_ExitCodeT_SignalT>,
-    ) {
-        SerializeWithDomainTuple_b2cb(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_variant_Flag_Flag_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<variant_ExitCodeT_SignalT>,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_070fe(MapImpl_Lambda_1679_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_69b67 =
-    internal_MapImpl_1f82f<ArbitraryBytes_Lambda<u8>, InRangeImpl<i8>, u8, i8, vector_JsType>;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_ff510 =
-    internal_MapImpl_1f82f<ArbitraryBytes_Lambda<u16>, InRangeImpl<i8>, u16, i8>;
-
-impl rt::Destroy for internal_MapImpl_Lambda_InRangeImpl_i8_69b67 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut internal_MapImpl_Lambda_InRangeImpl_i8_69b67) {
-        internal_MapImpl_Lambda_InRangeImpl_i8_69b67::internal_dtor_e1b3d(this)
-    }
-}
-
-impl rt::Destroy for internal_MapImpl_Lambda_InRangeImpl_i8_ff510 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut internal_MapImpl_Lambda_InRangeImpl_i8_ff510) {
-        internal_MapImpl_Lambda_InRangeImpl_i8_ff510::internal_dtor_893f5(this)
-    }
-}
-
-impl internal_MapImpl_Lambda_InRangeImpl_i8_69b67 {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_9b115(this: *mut Self, p1: *const Self) {
-        DomainBase_97b8::ctor_DomainBase_97b8_ref(this as *mut DomainBase_97b8, p1 as *const DomainBase_97b8);
-        __Cr_tuple_39ed7::<InRangeImpl<i8>>::__Cr_ctor_tuple_InRangeImpl_i8_ref_6d0bf(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_be131(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_97b8) = DomainBase_97b8::domain_implementor_new_T_530b5(p1 as *mut DomainBase_97b8);
-        __Cr_tuple_39ed7::<InRangeImpl<i8>>::__Cr_ctor_tuple_InRangeImpl_i8_ref_6411f(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_e1b3d(this: *mut Self) {
-        __Cr_tuple_39ed7::<InRangeImpl<i8>>::__Cr_dtor_e8611(&raw mut (*this).inner_);
-        DomainBase_97b8::domain_implementor_dtor_e3551(this as *mut DomainBase_97b8);
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_Lambda_InRangeImpl_i8_f2b25(
-        this: *mut Self,
-        mapper: ArbitraryBytes_Lambda<u8>,
-        inner: *mut InRangeImpl<i8>,
-    ) {
-        *(this as *mut DomainBase_97b8) = DomainBase_97b8::domain_implementor_new_a0f00();
-        __Cr_tuple_39ed7::<InRangeImpl<i8>>::ctor_InRangeImpl_i8_0(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_402e3(this: *mut Self, mut prng: BitGenRef) -> __Cr_tuple_39ed7<i8> {
-        let mut seed =
-            DomainBase_97b8::domain_implementor_MaybeGetRandomSeed_BitGenRef_9950b(this as *mut DomainBase_97b8, prng);
-        if seed.__Cr_to_bool_const_d0cc5() {
-            return *optional_tuple_i8::__Cr_op_deref_6bdcb(&raw mut seed);
-        }
-        apply_Lambda_ref_tuple_InRangeImpl_i8_ref_1370::<u8>(
-            &mut internal_MapImpl_Lambda_InRangeImpl_i8_Init_Lambda_57_7e9ad {
-                prng: &raw mut prng,
-                _of: std::marker::PhantomData,
-            },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetValue_tuple_i8_ref_const_da7f8(this: *const Self, v: *const __Cr_tuple_39ed7<i8>) -> u8 {
-        internal_ApplyIndex_1_Lambda_Lambda_54_9a254(internal_MapImpl_Lambda_InRangeImpl_i8_GetValue_Lambda_72_b29e8 {
-            this_: this,
-            v,
-            _of: std::marker::PhantomData,
-        })
-    }
-}
-
-impl internal_MapImpl_Lambda_InRangeImpl_i8_ff510 {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_8fd4b(this: *mut Self, p1: *const Self) {
-        DomainBase_2aef::ctor_DomainBase_2aef_ref(this as *mut DomainBase_2aef, p1 as *const DomainBase_2aef);
-        __Cr_tuple_39ed7::<InRangeImpl<i8>>::__Cr_ctor_tuple_InRangeImpl_i8_ref_6d0bf(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_InRangeImpl_i8_ref_b0f9d(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_2aef) = DomainBase_2aef::domain_implementor_new_T_736f9(p1 as *mut DomainBase_2aef);
-        __Cr_tuple_39ed7::<InRangeImpl<i8>>::__Cr_ctor_tuple_InRangeImpl_i8_ref_6411f(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_893f5(this: *mut Self) {
-        __Cr_tuple_39ed7::<InRangeImpl<i8>>::__Cr_dtor_e8611(&raw mut (*this).inner_);
-        DomainBase_2aef::domain_implementor_dtor_971dd(this as *mut DomainBase_2aef);
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_Lambda_InRangeImpl_i8_3da47(
-        this: *mut Self,
-        mapper: ArbitraryBytes_Lambda<u16>,
-        inner: *mut InRangeImpl<i8>,
-    ) {
-        *(this as *mut DomainBase_2aef) = DomainBase_2aef::domain_implementor_new_610c9();
-        __Cr_tuple_39ed7::<InRangeImpl<i8>>::ctor_InRangeImpl_i8_0(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_7ef36(this: *mut Self, mut prng: BitGenRef) -> __Cr_tuple_39ed7<i8> {
-        let mut seed =
-            DomainBase_2aef::domain_implementor_MaybeGetRandomSeed_BitGenRef_78572(this as *mut DomainBase_2aef, prng);
-        if seed.__Cr_to_bool_const_d0cc5() {
-            return *optional_tuple_i8::__Cr_op_deref_6bdcb(&raw mut seed);
-        }
-        apply_Lambda_ref_tuple_InRangeImpl_i8_ref_1370::<u16>(
-            &mut internal_MapImpl_Lambda_InRangeImpl_i8_Init_Lambda_57_27c4a {
-                prng: &raw mut prng,
-                _of: std::marker::PhantomData,
-            },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetValue_tuple_i8_ref_const_339c3(this: *const Self, v: *const __Cr_tuple_39ed7<i8>) -> u16 {
-        internal_ApplyIndex_1_Lambda_Lambda_54_1b56d(internal_MapImpl_Lambda_InRangeImpl_i8_GetValue_Lambda_72_e23fa {
-            this_: this,
-            v,
-            _of: std::marker::PhantomData,
-        })
-    }
-}
-
-pub type MapImpl_Lambda_06ff = internal_MapImpl_1f82f<
-    ArbitraryBytes_Lambda<u8>,
-    OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    u8,
-    variant_i8_ElementOfImplCorpusType,
-    vector_JsType,
->;
-
-pub type MapImpl_Lambda_3ac6 = internal_MapImpl_1f82f<
-    ArbitraryBytes_Lambda<u16>,
-    OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    u16,
-    variant_i8_ElementOfImplCorpusType,
->;
-
-impl rt::Destroy for MapImpl_Lambda_06ff {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_06ff) { MapImpl_Lambda_06ff::internal_dtor_1cbe9(this) }
-}
-
-impl rt::Destroy for MapImpl_Lambda_3ac6 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_3ac6) { MapImpl_Lambda_3ac6::internal_dtor_3e604(this) }
-}
-
-impl MapImpl_Lambda_06ff {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_06ff_ref_4b329(this: *mut Self, p1: *const Self) {
-        DomainBase_8c62::ctor_DomainBase_8c62_ref(this as *mut DomainBase_8c62, p1 as *const DomainBase_8c62);
-        __Cr_tuple_39ed7::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::__Cr_ctor_tuple_dfb1_ref_def31(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_06ff_ref_a0542(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_8c62) = DomainBase_8c62::domain_implementor_new_T_530b5(p1 as *mut DomainBase_8c62);
-        __Cr_tuple_39ed7::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::__Cr_ctor_tuple_dfb1_ref_afc79(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_1cbe9(this: *mut Self) {
-        __Cr_tuple_39ed7::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::__Cr_dtor_1c652(&raw mut (*this).inner_);
-        DomainBase_8c62::domain_implementor_dtor_e3551(this as *mut DomainBase_8c62);
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_Lambda_OneOfImpl_InRangeImpl_i8_ElementOfImpl_i_75312(
-        this: *mut Self,
-        mapper: ArbitraryBytes_Lambda<u8>,
-        inner: *mut OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    ) {
-        *(this as *mut DomainBase_8c62) = DomainBase_8c62::domain_implementor_new_8386a();
-        __Cr_tuple_39ed7::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::ctor_0539(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_ff75d(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType> {
-        let mut seed =
-            DomainBase_8c62::domain_implementor_MaybeGetRandomSeed_BitGenRef_65ed2(this as *mut DomainBase_8c62, prng);
-        if optional_f4fa::__Cr_to_bool_const_f2ef7(&raw const seed) {
-            return *optional_f4fa::__Cr_op_deref_6b635(&raw mut seed);
-        }
-        apply_Lambda_ref_tuple_dfb1_ref_1370::<u8>(
-            &mut MapImpl_Lambda_06ff_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetValue_tuple_e895_ref_const_3e374(
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>,
-    ) -> u8 {
-        internal_ApplyIndex_1_Lambda_Lambda_54_349bd(MapImpl_Lambda_06ff_GetValue_Lambda {
-            this_: this,
-            v,
-            _of: std::marker::PhantomData,
-        })
-    }
-}
-
-impl MapImpl_Lambda_3ac6 {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_3ac6_ref_d82d2(this: *mut Self, p1: *const Self) {
-        DomainBase_7676::ctor_DomainBase_7676_ref(this as *mut DomainBase_7676, p1 as *const DomainBase_7676);
-        __Cr_tuple_39ed7::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::__Cr_ctor_tuple_dfb1_ref_def31(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_3ac6_ref_2a47f(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_7676) = DomainBase_7676::domain_implementor_new_T_736f9(p1 as *mut DomainBase_7676);
-        __Cr_tuple_39ed7::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::__Cr_ctor_tuple_dfb1_ref_afc79(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_3e604(this: *mut Self) {
-        __Cr_tuple_39ed7::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::__Cr_dtor_1c652(&raw mut (*this).inner_);
-        DomainBase_7676::domain_implementor_dtor_971dd(this as *mut DomainBase_7676);
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_Lambda_OneOfImpl_InRangeImpl_i8_ElementOfImpl_i_4e5cb(
-        this: *mut Self,
-        mapper: ArbitraryBytes_Lambda<u16>,
-        inner: *mut OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    ) {
-        *(this as *mut DomainBase_7676) = DomainBase_7676::domain_implementor_new_1ee10();
-        __Cr_tuple_39ed7::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::ctor_0539(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_6c538(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType> {
-        let mut seed =
-            DomainBase_7676::domain_implementor_MaybeGetRandomSeed_BitGenRef_1ef8d(this as *mut DomainBase_7676, prng);
-        if optional_f4fa::__Cr_to_bool_const_f2ef7(&raw const seed) {
-            return *optional_f4fa::__Cr_op_deref_6b635(&raw mut seed);
-        }
-        apply_Lambda_ref_tuple_dfb1_ref_1370::<u16>(
-            &mut MapImpl_Lambda_3ac6_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetValue_tuple_e895_ref_const_7290e(
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>,
-    ) -> u16 {
-        internal_ApplyIndex_1_Lambda_Lambda_54_2772d(MapImpl_Lambda_3ac6_GetValue_Lambda {
-            this_: this,
-            v,
-            _of: std::marker::PhantomData,
-        })
-    }
-}
-
-pub type MapImpl_Lambda_InRangeImpl_i32 =
-    internal_MapImpl_1f82f<ArbitraryBinopStructure_Lambda, InRangeImpl<i32>, bool, i32, vector_bool>;
-
-impl rt::Destroy for MapImpl_Lambda_InRangeImpl_i32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_InRangeImpl_i32) {
-        MapImpl_Lambda_InRangeImpl_i32::internal_dtor_77d59(this)
-    }
-}
-
-impl MapImpl_Lambda_InRangeImpl_i32 {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_InRangeImpl_i32_ref_09e16(this: *mut Self, p1: *const Self) {
-        DomainBase_dcb6::ctor_DomainBase_dcb6_ref(this as *mut DomainBase_dcb6, p1 as *const DomainBase_dcb6);
-        __Cr_tuple_39ed7::<InRangeImpl<i32>>::__Cr_ctor_tuple_InRangeImpl_i32_ref_0371a(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_InRangeImpl_i32_ref_48ab3(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_dcb6) = DomainBase_dcb6::domain_implementor_new_T_7ef37(p1 as *mut DomainBase_dcb6);
-        __Cr_tuple_39ed7::<InRangeImpl<i32>>::__Cr_ctor_tuple_InRangeImpl_i32_ref_25f61(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_77d59(this: *mut Self) {
-        __Cr_tuple_39ed7::<InRangeImpl<i32>>::__Cr_dtor_45137(&raw mut (*this).inner_);
-        DomainBase_dcb6::domain_implementor_dtor_cacaf(this as *mut DomainBase_dcb6);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Lambda_InRangeImpl_i32(
-        this: *mut Self,
-        mapper: ArbitraryBinopStructure_Lambda,
-        inner: *mut InRangeImpl<i32>,
-    ) {
-        *(this as *mut DomainBase_dcb6) = DomainBase_dcb6::domain_implementor_new_5d453();
-        __Cr_tuple_39ed7::<InRangeImpl<i32>>::ctor_InRangeImpl_i32_0(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_3f4fc(this: *mut Self, mut prng: BitGenRef) -> __Cr_tuple_39ed7<i32> {
-        let mut seed =
-            DomainBase_dcb6::domain_implementor_MaybeGetRandomSeed_BitGenRef_8350d(this as *mut DomainBase_dcb6, prng);
-        if seed.__Cr_to_bool_const_d0cc5() {
-            return *optional_tuple_i32::__Cr_op_deref_6bdcb(&raw mut seed);
-        }
-        __Cr_apply_Lambda_tuple_InRangeImpl_i32_ref_Lambda_ref_tuple_InRangeImpl_i32_ref_1370_90d58(
-            &mut MapImpl_Lambda_InRangeImpl_i32_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Mutate_tuple_i32_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<i32>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_de445(MapImpl_Lambda_InRangeImpl_i32_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_i32_ref(this: *const Self, v: *const __Cr_tuple_39ed7<i32>) -> bool {
-        internal_ApplyIndex_1_Lambda_Lambda_54_a42b2(MapImpl_Lambda_InRangeImpl_i32_GetValue_Lambda {
-            this_: this,
-            v,
-            _of: std::marker::PhantomData,
-        })
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_dbd96(
+    pub unsafe fn parse_corpus_ir_object_2<V: Copy>(
         this: *const Self,
         obj: *const IRObject,
-    ) -> optional_tuple_i32 {
-        ParseWithDomainTuple_InRangeImpl_i32(&raw const (*this).inner_, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_i32_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<i32>,
-    ) {
-        SerializeWithDomainTuple_InRangeImpl_i32(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_i32_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<i32>,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_3195a(MapImpl_Lambda_InRangeImpl_i32_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
+    ) -> optional_2<tuple<U>, OptionalMoveBaseTrue<tuple<U>, __optional_copy_base<tuple<U>>>>
+    where
+        ParseWithDomainTupleClosureUsize_2<Inner0>: serialization_helpers::Call<V, U>,
+        Inner0: ParseCorpus_2<V>,
+    {
+        parse_with_domain_tuple_tuple_5::<Inner0, U, V>(&raw const (*this).inner, obj, 0)
     }
 }
+
+pub type MapImplFlag = MapImpl<ArbitraryFlagsClosure, OneOfImplFlag, FlagsPropertyHandlerFlags, VariantFlag>;
+
+impl MapImplFlag {
+    #[inline]
+    pub unsafe fn destroy_arbitrary_flags_closure(this: *mut Self) {
+        tuple::<OneOfImplFlag>::destroy_flag(&raw mut (*this).inner);
+        DomainBaseArbitraryFlagsClosure::destroy(this as *mut DomainBaseArbitraryFlagsClosure);
+    }
+}
+
+pub type MapImplI8 = MapImpl<ArbitraryBytesClosure<u8>, InRangeImpl<i8>, u8, i8, VectorWasmType>;
+
+pub type MapImplI8_2 = MapImpl<ArbitraryBytesClosure<u16>, InRangeImpl<i8>, u16, i8>;
+
+pub type MapImplI8InRangeImpl =
+    MapImpl<ArbitraryBytesClosure<u8>, OneOfImplI8, u8, VariantElementOfImplCorpusTypeI8, VectorWasmType>;
+
+pub type MapImplI8InRangeImpl_2 =
+    MapImpl<ArbitraryBytesClosure<u16>, OneOfImplI8, u16, VariantElementOfImplCorpusTypeI8>;
+
+pub type MapImplI32 = MapImpl<ArbitraryBinopStructureClosure, InRangeImpl<i32>, bool, i32, VectorBoolAllocator>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MapImpl_Lambda_e246 {
-    pub base: DomainBase_b566,
-    pub mapper_: ExtMulPairwiseTree_Lambda,
-    pub inner_: tuple_1b51,
-    pub map_function_name_: basic_string_view<i8, char_traits_i8>,
+pub struct MapImplU8 {
+    pub base: DomainBaseExtMulPairwiseTreeClosure,
+    pub mapper: ExtMulPairwiseTreeClosure,
+    pub inner: TupleWasmOpcodeElementOfImplU8,
+    pub map_function_name: basic_string_view<i8, CharTraitsI8>,
 }
 
-impl rt::Destroy for MapImpl_Lambda_e246 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_e246) { MapImpl_Lambda_e246::dtor(this) }
-}
-
-impl MapImpl_Lambda_e246 {
+impl MapImplU8 {
     #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_e246_ref_688f3(this: *mut Self, p1: *const Self) {
-        DomainBase_b566::domain_implementor_ctor_T_14bf7(this as *mut DomainBase_b566, p1 as *const DomainBase_b566);
-        tuple_1b51::__Cr_ctor_tuple_1b51_ref_4323e(&raw mut (*this).inner_, &raw const (*p1).inner_);
-        (*this).map_function_name_ = (*p1).map_function_name_;
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        DomainBaseExtMulPairwiseTreeClosure::construct_copy(
+            this as *mut DomainBaseExtMulPairwiseTreeClosure,
+            p1 as *const DomainBaseExtMulPairwiseTreeClosure,
+        );
+        TupleWasmOpcodeElementOfImplU8::construct_copy(&raw mut (*this).inner, &raw const (*p1).inner);
+        (*this).map_function_name = (*p1).map_function_name;
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_e246_ref_afbb1(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_b566) = DomainBase_b566::domain_implementor_new_T_b2be5(p1 as *mut DomainBase_b566);
-        tuple_1b51::__Cr_ctor_tuple_1b51_ref_5d9c9(&raw mut (*this).inner_, &raw mut (*p1).inner_);
-        (*this).map_function_name_ = (*p1).map_function_name_;
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        *(this as *mut DomainBaseExtMulPairwiseTreeClosure) =
+            DomainBaseExtMulPairwiseTreeClosure::new_move(p1 as *mut DomainBaseExtMulPairwiseTreeClosure);
+        TupleWasmOpcodeElementOfImplU8::construct_move(&raw mut (*this).inner, &raw mut (*p1).inner);
+        (*this).map_function_name = (*p1).map_function_name;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        tuple_1b51::dtor(&raw mut (*this).inner_);
-        DomainBase_b566::domain_implementor_dtor_4d371(this as *mut DomainBase_b566);
+    pub unsafe fn destroy(this: *mut Self) {
+        TupleWasmOpcodeElementOfImplU8::destroy(&raw mut (*this).inner);
+        DomainBaseExtMulPairwiseTreeClosure::destroy(this as *mut DomainBaseExtMulPairwiseTreeClosure);
     }
 
     #[inline]
-    pub unsafe fn ctor_Lambda(
+    pub unsafe fn construct(
         this: *mut Self,
-        mapper: ExtMulPairwiseTree_Lambda,
-        inner: *mut ElementOfImpl_WasmOpcode,
-        inner_3: *mut ElementOfImpl_WasmOpcode,
+        mapper: ExtMulPairwiseTreeClosure,
+        inner: *mut ElementOfImplWasmOpcode,
+        inner_3: *mut ElementOfImplWasmOpcode,
         inner_4: *mut InRangeImpl<u8>,
         inner_5: *mut InRangeImpl<u8>,
-        inner_6: *mut ElementOfImpl_WasmOpcode,
-        inner_7: *mut ElementOfImpl_WasmOpcode,
+        inner_6: *mut ElementOfImplWasmOpcode,
+        inner_7: *mut ElementOfImplWasmOpcode,
         inner_8: *mut InRangeImpl<u8>,
         inner_9: *mut InRangeImpl<u8>,
-        inner_10: *mut ElementOfImpl_WasmOpcode,
+        inner_10: *mut ElementOfImplWasmOpcode,
         inner_11: *mut InRangeImpl<u8>,
-        inner_12: *mut ArbitraryImpl_bool,
-        inner_13: *mut ElementOfImpl_WasmOpcode,
-        inner_14: *mut ArbitraryImpl_bool,
+        inner_12: *mut ArbitraryImplBool,
+        inner_13: *mut ElementOfImplWasmOpcode,
+        inner_14: *mut ArbitraryImplBool,
     ) {
-        *(this as *mut DomainBase_b566) = DomainBase_b566::domain_implementor_new_fc1a7();
-        tuple_1b51::ctor_4bbd(
-            &raw mut (*this).inner_,
+        *(this as *mut DomainBaseExtMulPairwiseTreeClosure) = DomainBaseExtMulPairwiseTreeClosure::new();
+        TupleWasmOpcodeElementOfImplU8::construct(
+            &raw mut (*this).inner,
             inner,
             inner_3,
             inner_4,
@@ -1206,28 +552,35 @@ impl MapImpl_Lambda_e246 {
             inner_13,
             inner_14,
         );
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
+        (*this).map_function_name = basic_string_view::<i8, CharTraitsI8>::new();
     }
 
     #[inline]
-    pub unsafe fn Init(this: *mut Self, mut prng: BitGenRef) -> tuple_cefd {
-        let mut seed =
-            DomainBase_b566::domain_implementor_MaybeGetRandomSeed_BitGenRef_40ee5(this as *mut DomainBase_b566, prng);
-        if __Cr_optional_695cf::<tuple_cefd, __optional_move_base_2b07>::__Cr_to_bool_const_47481(&raw const seed) {
-            return *__Cr_optional_695cf::<tuple_cefd, __optional_move_base_2b07>::__Cr_op_deref_0e987(&raw mut seed);
+    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> TupleElementOfImplCorpusTypeU8U8 {
+        let mut seed = DomainBaseExtMulPairwiseTreeClosure::maybe_get_random_seed_bit_gen_ref_6::<(), ()>(
+            this as *mut DomainBaseExtMulPairwiseTreeClosure,
+            prng,
+        );
+        if optional_2::<TupleElementOfImplCorpusTypeU8U8, OptionalMoveBaseElementOfImplCorpusTypeTupleU8U8>::to_bool_5(
+            &raw const seed,
+        ) {
+            return *optional_2::<TupleElementOfImplCorpusTypeU8U8, OptionalMoveBaseElementOfImplCorpusTypeTupleU8U8>::deref_mut_5(&raw mut seed);
         }
-        apply_Lambda_046c(&mut MapImpl_Lambda_e246_Init_Lambda { prng: &raw mut prng }, &raw mut (*this).inner_)
+        apply_wasm_opcode_element_of_impl_tuple_ref_3(
+            &mut MapImplInitClosureWasmOpcode { prng: &raw mut prng },
+            &raw mut (*this).inner,
+        )
     }
 
     #[inline]
-    pub unsafe fn Mutate(
+    pub unsafe fn mutate(
         this: *mut Self,
-        val: *mut tuple_cefd,
+        val: *mut TupleElementOfImplCorpusTypeU8U8,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         mut only_shrink: bool,
     ) {
-        internal_ApplyIndex_13_Lambda_Lambda_54_ed0f1(MapImpl_Lambda_e246_Mutate_Lambda {
+        apply_index_13::<MapImplMutateClosureWasmOpcode>(MapImplMutateClosureWasmOpcode {
             this_: this,
             val,
             prng: &raw mut prng,
@@ -1237,4841 +590,212 @@ impl MapImpl_Lambda_e246 {
     }
 
     #[inline]
-    pub unsafe fn GetValue(this: *const Self, v: *const tuple_cefd) -> FuzzExtMulPairwiseTree {
-        internal_ApplyIndex_13_Lambda_Lambda_54_c56f0(MapImpl_Lambda_e246_GetValue_Lambda { this_: this, v })
+    pub unsafe fn get_value(this: *const Self, v: *const TupleElementOfImplCorpusTypeU8U8) -> FuzzExtMulPairwiseTree {
+        apply_index_13_2::<MapImplGetValueClosureWasmOpcode, FuzzExtMulPairwiseTree>(MapImplGetValueClosureWasmOpcode {
+            this_: this,
+            v,
+        })
     }
 
     #[inline]
-    pub unsafe fn FromValue(
+    pub unsafe fn from_value(
         this: *const Self,
         p1: *const FuzzExtMulPairwiseTree,
-    ) -> __Cr_optional_695cf<tuple_cefd, __optional_move_base_2b07> {
-        __Cr_optional_695cf::<tuple_cefd, __optional_move_base_2b07>::__Cr_new_nullopt_t_5c5bd(nullopt)
-    }
-
-    #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> MappedPrinter_Lambda_6af3 {
-        MappedPrinter_Lambda_6af3 {
-            mapper: &raw const (*this).mapper_,
-            inner: &raw const (*this).inner_,
-            map_fn_name: (*this).map_function_name_,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ParseCorpus(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> __Cr_optional_695cf<tuple_cefd, __optional_move_base_2b07> {
-        ParseWithDomainTuple_9a57(&raw const (*this).inner_, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, v: *const tuple_cefd) {
-        SerializeWithDomainTuple_2e2e(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, corpus_value: *const tuple_cefd) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_13_Lambda_Lambda_54_198a7(MapImpl_Lambda_e246_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImpl_Lambda_e38c = internal_MapImpl_1f82f<
-    internal_no_adl_ConstructorOf_Lambda_1075_c851b<AggregateOfImpl_NumType_1_7ad2>,
-    AggregateOfImpl_NumType_1_7ad2,
-    ValType,
-    __Cr_tuple_39ed7<usize>,
->;
-
-impl rt::Destroy for MapImpl_Lambda_e38c {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_e38c) { MapImpl_Lambda_e38c::internal_dtor_6f3fe(this) }
-}
-
-impl MapImpl_Lambda_e38c {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_e38c_ref_13540(this: *mut Self, p1: *const Self) {
-        DomainBase_477f::ctor_DomainBase_477f_ref(this as *mut DomainBase_477f, p1 as *const DomainBase_477f);
-        __Cr_tuple_39ed7::<AggregateOfImpl_NumType_1_7ad2>::__Cr_ctor_tuple_774c_ref_eeadb(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_e38c_ref_e4223(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_477f) = DomainBase_477f::domain_implementor_new_T_15daf(p1 as *mut DomainBase_477f);
-        __Cr_tuple_39ed7::<AggregateOfImpl_NumType_1_7ad2>::__Cr_ctor_tuple_774c_ref_0c25b(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_6f3fe(this: *mut Self) {
-        __Cr_tuple_39ed7::<AggregateOfImpl_NumType_1_7ad2>::__Cr_dtor_c3643(&raw mut (*this).inner_);
-        DomainBase_477f::domain_implementor_dtor_cec89(this as *mut DomainBase_477f);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_string_view_Lambda_AggregateOfImpl_NumType_1_7a(
-        this: *mut Self,
-        map_function_name: basic_string_view<i8, char_traits_i8>,
-        mapper: internal_no_adl_ConstructorOf_Lambda_1075_c851b<AggregateOfImpl_NumType_1_7ad2>,
-        inner: *mut AggregateOfImpl_NumType_1_7ad2,
-    ) {
-        *(this as *mut DomainBase_477f) = DomainBase_477f::domain_implementor_new_46e54();
-        __Cr_tuple_39ed7::<AggregateOfImpl_NumType_1_7ad2>::ctor_fd25(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = map_function_name;
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_fb5a4(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>> {
-        let mut seed =
-            DomainBase_477f::domain_implementor_MaybeGetRandomSeed_BitGenRef_60d6a(this as *mut DomainBase_477f, prng);
-        if seed.__Cr_to_bool_const_d0cc5() {
-            return *optional_581d::__Cr_op_deref_6bdcb(&raw mut seed);
-        }
-        apply_Lambda_375b(
-            &mut MapImpl_Lambda_e38c_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
+    ) -> optional_2<TupleElementOfImplCorpusTypeU8U8, OptionalMoveBaseElementOfImplCorpusTypeTupleU8U8> {
+        optional_2::<TupleElementOfImplCorpusTypeU8U8, OptionalMoveBaseElementOfImplCorpusTypeTupleU8U8>::from_nullopt_t(
+            NULLOPT,
         )
     }
 
     #[inline]
-    pub unsafe fn Mutate_tuple_tuple_ElementOfImplCorpusType_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_e33e9(MapImpl_Lambda_e38c_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
+    pub unsafe fn get_printer(this: *const Self) -> MappedPrinterU8 {
+        MappedPrinterU8 {
+            mapper: &raw const (*this).mapper,
+            inner: &raw const (*this).inner,
+            map_fn_name: (*this).map_function_name,
+        }
     }
 
     #[inline]
-    pub unsafe fn GetValue_tuple_tuple_ElementOfImplCorpusType_ref(
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>,
-    ) -> ValType {
-        internal_ApplyIndex_1_Lambda_Lambda_54_01247(MapImpl_Lambda_e38c_GetValue_Lambda {
-            this_: this,
-            v,
-            _of: std::marker::PhantomData,
-        })
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_b1fd6(
+    pub unsafe fn parse_corpus(
         this: *const Self,
         obj: *const IRObject,
-    ) -> optional_581d {
-        ParseWithDomainTuple_2b79(&raw const (*this).inner_, obj, 0)
+    ) -> optional_2<TupleElementOfImplCorpusTypeU8U8, OptionalMoveBaseElementOfImplCorpusTypeTupleU8U8> {
+        parse_with_domain_tuple_wasm_opcode_u8(&raw const (*this).inner, obj, 0)
     }
 
     #[inline]
-    pub unsafe fn SerializeCorpus_tuple_tuple_ElementOfImplCorpusType_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>,
-    ) {
-        SerializeWithDomainTuple_7e3b(ret, &raw const (*this).inner_, v);
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const TupleElementOfImplCorpusTypeU8U8) {
+        serialize_with_domain_tuple_u8_in_range_impl_wasm_opcode(ret, &raw const (*this).inner, v);
     }
 
     #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_tuple_ElementOfImplCorpusType_ref(
+    pub unsafe fn validate_corpus_value(
         ret: *mut Status,
         this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>,
+        corpus_value: *const TupleElementOfImplCorpusTypeU8U8,
     ) {
-        OkStatus(ret);
+        ok_status(ret);
         let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_8cac0(MapImpl_Lambda_e38c_ValidateCorpusValue_Lambda {
+        apply_index_13::<MapImplValidateCorpusValueClosureWasmOpcode>(MapImplValidateCorpusValueClosureWasmOpcode {
             result: ret,
             this_: this,
             corpus_value,
-            _of: std::marker::PhantomData,
         });
         core::mem::forget(_result);
+    }
+}
+
+pub type MapImplNumType =
+    MapImpl<ConstructorOfClosureValType<AggregateOfImplValueType>, AggregateOfImplValueType, ValType, tuple<usize>>;
+
+impl MapImplNumType {
+    #[inline]
+    pub unsafe fn destroy_constructor_of_closure(this: *mut Self) {
+        tuple::<AggregateOfImplValueType>::destroy_num_type(&raw mut (*this).inner);
+        DomainBaseConstructorOfClosureMapImplElementOfImplCorpusTypeTupleTuple::destroy(
+            this as *mut DomainBaseConstructorOfClosureMapImplElementOfImplCorpusTypeTupleTuple,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_constructor_of_closure(
+        this: *const Self,
+        obj: *const IRObject,
+    ) -> OptionalElementOfImplCorpusTypeTupleTuple {
+        parse_with_domain_tuple_num_type(&raw const (*this).inner, obj, 0)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_MapImpl_96d37<
+pub struct MapImplConstructorOfClosure<
     Inner0,
     Inner1,
     Inner2,
     T,
-    U = __Cr_variant_38731<
-        ElementOfImplCorpusType,
-        u32,
-        __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>,
-    >,
+    U = variant_2<ElementOfImplCorpusType, u32, UnionTriviallyAvailable<0, ElementOfImplCorpusType, u32, 1, 2>>,
     V = ElementOfImplCorpusType,
-    W = __Cr_variant_38731<
-        ElementOfImplCorpusType,
-        u32,
-        __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>,
-    >,
-    X = __tuple_impl_ce81,
-    Y = __tuple_impl_5c39,
+    W = variant_2<ElementOfImplCorpusType, u32, UnionTriviallyAvailable<0, ElementOfImplCorpusType, u32, 1, 2>>,
 > {
-    pub base:
-        DomainBase<internal_MapImpl_96d37<Inner0, Inner1, Inner2, T, U, V, W, X, Y>, T, __Cr_tuple_5e5fd<U, V, W, X>>,
-    pub mapper_: internal_no_adl_ConstructorOf_Lambda_1075_bcd37<T, Inner0, Inner1, Inner2>,
-    pub inner_: __Cr_tuple_5e5fd<Inner0, Inner1, Inner2, Y>,
-    pub map_function_name_: basic_string_view<i8, char_traits_i8>,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W, X)>,
+    pub base: DomainBase<MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>, T, tuple_3<U, V, W>>,
+    pub mapper: ConstructorOfClosure<T, Inner0, Inner1, Inner2>,
+    pub inner: tuple_3<Inner0, Inner1, Inner2>,
+    pub map_function_name: basic_string_view<i8, CharTraitsI8>,
+    pub _of: std::marker::PhantomData<(T, U, V, W)>,
 }
 
-pub type MapImpl_Lambda_8872 = internal_MapImpl_96d37<
-    InRangeImpl<i32>,
-    InRangeImpl<i32>,
-    MapImpl_Lambda_InRangeImpl_i32,
-    FuzzBinopOp,
-    i32,
-    i32,
-    __Cr_tuple_39ed7<i32>,
-    __tuple_impl_8225,
-    __tuple_impl_ce5d,
->;
-
-impl rt::Destroy for MapImpl_Lambda_8872 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_8872) { MapImpl_Lambda_8872::internal_dtor_f68e5(this) }
-}
-
-impl MapImpl_Lambda_8872 {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_8872_ref_f2905(this: *mut Self, p1: *const Self) {
-        DomainBase_8d27::ctor_DomainBase_8d27_ref(this as *mut DomainBase_8d27, p1 as *const DomainBase_8d27);
-        tuple_InRangeImpl_i32_64c0::__Cr_ctor_tuple_InRangeImpl_i32_64c0_ref_6de31(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_8872_ref_b2b60(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_8d27) = DomainBase_8d27::new_DomainBase_8d27_ref(p1 as *mut DomainBase_8d27);
-        tuple_InRangeImpl_i32_64c0::__Cr_ctor_tuple_InRangeImpl_i32_64c0_ref_b7d70(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_f68e5(this: *mut Self) {
-        tuple_InRangeImpl_i32_64c0::__Cr_dtor_6f10b(&raw mut (*this).inner_);
-        DomainBase_8d27::domain_implementor_dtor_f57d2(this as *mut DomainBase_8d27);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_string_view_Lambda_InRangeImpl_i32_InRangeImpl_(
-        this: *mut Self,
-        map_function_name: basic_string_view<i8, char_traits_i8>,
-        mapper: ConstructorOf_FuzzBinopOp_6c6f_Lambda,
-        inner: *mut InRangeImpl<i32>,
-        inner_4: *mut InRangeImpl<i32>,
-        inner_5: *mut MapImpl_Lambda_InRangeImpl_i32,
-    ) {
-        *(this as *mut DomainBase_8d27) = DomainBase_8d27::domain_implementor_new_9146c();
-        tuple_InRangeImpl_i32_64c0::ctor_InRangeImpl_i32_246d(&raw mut (*this).inner_, inner, inner_4, inner_5);
-        (*this).map_function_name_ = map_function_name;
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_e9c67(this: *mut Self, mut prng: BitGenRef) -> tuple_i32_i32_tuple_i32 {
-        let mut seed =
-            DomainBase_8d27::domain_implementor_MaybeGetRandomSeed_BitGenRef_3bba4(this as *mut DomainBase_8d27, prng);
-        if seed.__Cr_to_bool_const_d0cc5() {
-            return *__Cr_optional_695cf::<tuple_i32_i32_tuple_i32, __optional_move_base_tuple_i32_i32_tuple_i32_1>::__Cr_op_deref_6bdcb(&raw mut seed);
-        }
-        apply_Lambda_54e5(
-            &mut MapImpl_Lambda_8872_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Mutate_tuple_i32_i32_tuple_i32_ref(
-        this: *mut Self,
-        val: *mut tuple_i32_i32_tuple_i32,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_3_Lambda_Lambda_54_c238c(MapImpl_Lambda_8872_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_i32_i32_tuple_i32_ref(
-        this: *const Self,
-        v: *const tuple_i32_i32_tuple_i32,
-    ) -> FuzzBinopOp {
-        internal_ApplyIndex_3_Lambda_Lambda_54_e294d(MapImpl_Lambda_8872_GetValue_Lambda {
-            this_: this,
-            v,
-            _of: std::marker::PhantomData,
-        })
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_87d8b(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> __Cr_optional_695cf<tuple_i32_i32_tuple_i32, __optional_move_base_tuple_i32_i32_tuple_i32_1> {
-        ParseWithDomainTuple_InRangeImpl_i32_8f61(&raw const (*this).inner_, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_i32_i32_tuple_i32_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const tuple_i32_i32_tuple_i32,
-    ) {
-        SerializeWithDomainTuple_InRangeImpl_i32_70ab(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_i32_i32_tuple_i32_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const tuple_i32_i32_tuple_i32,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_3_Lambda_Lambda_54_1e3ef(MapImpl_Lambda_8872_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImpl_Lambda_3383 = internal_MapImpl_96d37<
-    VariantOfImpl_53a7,
-    ElementOfImpl_SharedFlag,
-    ElementOfImpl<Nullability>,
-    RefType,
-    variant_ElementOfImplCorpusType_u32,
-    ElementOfImplCorpusType,
-    ElementOfImplCorpusType,
-    __tuple_impl_f1ee,
-    __tuple_impl_69ad,
->;
-
-impl rt::Destroy for MapImpl_Lambda_3383 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_3383) { MapImpl_Lambda_3383::internal_dtor_29948(this) }
-}
-
-impl MapImpl_Lambda_3383 {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_3383_ref_50ce6(this: *mut Self, p1: *const Self) {
-        DomainBase_6998::ctor_DomainBase_6998_ref(this as *mut DomainBase_6998, p1 as *const DomainBase_6998);
-        tuple_f5b0::__Cr_ctor_tuple_f5b0_ref_29d81(&raw mut (*this).inner_, &raw const (*p1).inner_);
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_3383_ref_4bbec(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_6998) = DomainBase_6998::new_DomainBase_6998_ref(p1 as *mut DomainBase_6998);
-        tuple_f5b0::__Cr_ctor_tuple_f5b0_ref_a1a1e(&raw mut (*this).inner_, &raw mut (*p1).inner_);
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_29948(this: *mut Self) {
-        tuple_f5b0::__Cr_dtor_f0bef(&raw mut (*this).inner_);
-        DomainBase_6998::domain_implementor_dtor_17ffb(this as *mut DomainBase_6998);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_string_view_Lambda_VariantOfImpl_53a7_ElementOf(
-        this: *mut Self,
-        map_function_name: basic_string_view<i8, char_traits_i8>,
-        mapper: ConstructorOf_RefType_d3ff_Lambda,
-        inner: *mut VariantOfImpl_53a7,
-        inner_4: *mut ElementOfImpl_SharedFlag,
-        inner_5: *mut ElementOfImpl<Nullability>,
-    ) {
-        *(this as *mut DomainBase_6998) = DomainBase_6998::domain_implementor_new_303d5();
-        tuple_f5b0::ctor_6d45(&raw mut (*this).inner_, inner, inner_4, inner_5);
-        (*this).map_function_name_ = map_function_name;
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_efa09(this: *mut Self, mut prng: BitGenRef) -> tuple_7caf {
-        let mut seed =
-            DomainBase_6998::domain_implementor_MaybeGetRandomSeed_BitGenRef_ce431(this as *mut DomainBase_6998, prng);
-        if __Cr_optional_695cf::<tuple_7caf, __optional_move_base_1756>::__Cr_to_bool_const_f2ef7(&raw const seed) {
-            return *__Cr_optional_695cf::<tuple_7caf, __optional_move_base_1756>::__Cr_op_deref_6b635(&raw mut seed);
-        }
-        apply_Lambda_dc5b(
-            &mut MapImpl_Lambda_3383_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Mutate(
-        this: *mut Self,
-        val: *mut tuple_7caf,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_3_Lambda_Lambda_54_bf2cc(MapImpl_Lambda_3383_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue(this: *const Self, v: *const tuple_7caf) -> RefType {
-        internal_ApplyIndex_3_Lambda_Lambda_54_28bf5(MapImpl_Lambda_3383_GetValue_Lambda {
-            this_: this,
-            v,
-            _of: std::marker::PhantomData,
-        })
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_4b749(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> __Cr_optional_695cf<tuple_7caf, __optional_move_base_1756> {
-        ParseWithDomainTuple_78c5(&raw const (*this).inner_, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, v: *const tuple_7caf) {
-        SerializeWithDomainTuple_7e8f(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, corpus_value: *const tuple_7caf) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_3_Lambda_Lambda_54_3a0ca(MapImpl_Lambda_3383_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImpl_Lambda_4042 =
-    internal_MapImpl_96d37<VariantOfImpl_fd79, ArbitraryImpl_bool, OneOfImpl_bebd, SubType, variant_00fe, bool>;
-
-impl rt::Destroy for MapImpl_Lambda_4042 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_4042) { MapImpl_Lambda_4042::internal_dtor_6989c(this) }
-}
-
-impl MapImpl_Lambda_4042 {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_4042_ref_ca384(this: *mut Self, p1: *const Self) {
-        DomainBase_0266::ctor_DomainBase_0266_ref(this as *mut DomainBase_0266, p1 as *const DomainBase_0266);
-        tuple_0e87::__Cr_ctor_tuple_0e87_ref_204fd(&raw mut (*this).inner_, &raw const (*p1).inner_);
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_4042_ref_9cd71(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_0266) = DomainBase_0266::new_DomainBase_0266_ref(p1 as *mut DomainBase_0266);
-        tuple_0e87::__Cr_ctor_tuple_0e87_ref_85a35(&raw mut (*this).inner_, &raw mut (*p1).inner_);
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_6989c(this: *mut Self) {
-        tuple_0e87::__Cr_dtor_6e775(&raw mut (*this).inner_);
-        DomainBase_0266::domain_implementor_dtor_4229f(this as *mut DomainBase_0266);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_string_view_Lambda_VariantOfImpl_fd79_Arbitrary(
-        this: *mut Self,
-        map_function_name: basic_string_view<i8, char_traits_i8>,
-        mapper: ConstructorOf_SubType_ccc0_Lambda,
-        inner: *mut VariantOfImpl_fd79,
-        inner_4: *mut ArbitraryImpl_bool,
-        inner_5: *mut OneOfImpl_bebd,
-    ) {
-        *(this as *mut DomainBase_0266) = DomainBase_0266::domain_implementor_new_91ff4();
-        tuple_0e87::ctor_b6ad(&raw mut (*this).inner_, inner, inner_4, inner_5);
-        (*this).map_function_name_ = map_function_name;
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_72162(ret: *mut tuple_d73d, this: *mut Self, mut prng: BitGenRef) {
-        {
-            rt::local!(seed, __Cr_optional_695cf<tuple_d73d, __optional_move_base_0cf0>);
-            DomainBase_0266::domain_implementor_MaybeGetRandomSeed_BitGenRef_e19fc(
-                seed,
-                this as *mut DomainBase_0266,
-                prng,
-            );
-            let _seed = rt::guard(seed);
-            if __Cr_optional_695cf::<tuple_d73d, __optional_move_base_0cf0>::__Cr_to_bool_const_a816d(seed) {
-                tuple_d73d::__Cr_ctor_tuple_d73d_ref_8c89c(
-                    ret,
-                    __Cr_optional_695cf::<tuple_d73d, __optional_move_base_0cf0>::__Cr_op_deref_3969b(seed),
-                );
-                return;
-            }
-        }
-        apply_Lambda_518c(
-            ret,
-            &mut MapImpl_Lambda_4042_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Mutate_tuple_d73d_ref(
-        this: *mut Self,
-        val: *mut tuple_d73d,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_3_Lambda_Lambda_54_5bc41(MapImpl_Lambda_4042_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_d73d_ref(ret: *mut SubType, this: *const Self, v: *const tuple_d73d) {
-        internal_ApplyIndex_3_Lambda_Lambda_54_7b7d7(
-            ret,
-            MapImpl_Lambda_4042_GetValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn FromValue_SubType_ref(
-        ret: *mut __Cr_optional_695cf<tuple_d73d, __optional_move_base_0cf0>,
-        this: *const Self,
-        p1: *const SubType,
-    ) {
-        *ret = __Cr_optional_695cf::<tuple_d73d, __optional_move_base_0cf0>::__Cr_new_nullopt_t_77985(nullopt);
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_07ce7(
-        ret: *mut __Cr_optional_695cf<tuple_d73d, __optional_move_base_0cf0>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        ParseWithDomainTuple_73e0(ret, &raw const (*this).inner_, obj, 0);
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_d73d_ref(ret: *mut IRObject, this: *const Self, v: *const tuple_d73d) {
-        SerializeWithDomainTuple_5d71(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_d73d_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const tuple_d73d,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_3_Lambda_Lambda_54_0c06b(MapImpl_Lambda_4042_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImpl_Lambda_5faa = internal_MapImpl_1f82f<
-    internal_no_adl_ConstructorOf_Lambda_1075_c851b<VariantOfImpl_8c94>,
-    VariantOfImpl_8c94,
-    ValType,
-    variant_09ab,
->;
-
-impl rt::Destroy for MapImpl_Lambda_5faa {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_Lambda_5faa) { MapImpl_Lambda_5faa::internal_dtor_69131(this) }
-}
-
-impl MapImpl_Lambda_5faa {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_5faa_ref_aae81(this: *mut Self, p1: *const Self) {
-        DomainBase_1a5a::domain_implementor_ctor_T_d5239(this as *mut DomainBase_1a5a, p1 as *const DomainBase_1a5a);
-        __Cr_tuple_39ed7::<VariantOfImpl_8c94>::__Cr_ctor_tuple_9af5_ref_fb33f(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_Lambda_5faa_ref_79ced(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_1a5a) = DomainBase_1a5a::domain_implementor_new_T_15daf(p1 as *mut DomainBase_1a5a);
-        __Cr_tuple_39ed7::<VariantOfImpl_8c94>::__Cr_ctor_tuple_9af5_ref_e6ac2(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_69131(this: *mut Self) {
-        __Cr_tuple_39ed7::<VariantOfImpl_8c94>::__Cr_dtor_825ba(&raw mut (*this).inner_);
-        DomainBase_1a5a::domain_implementor_dtor_cec89(this as *mut DomainBase_1a5a);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_string_view_Lambda_VariantOfImpl_8c94(
-        this: *mut Self,
-        map_function_name: basic_string_view<i8, char_traits_i8>,
-        mapper: internal_no_adl_ConstructorOf_Lambda_1075_c851b<VariantOfImpl_8c94>,
-        inner: *mut VariantOfImpl_8c94,
-    ) {
-        *(this as *mut DomainBase_1a5a) = DomainBase_1a5a::domain_implementor_new_b3e13();
-        __Cr_tuple_39ed7::<VariantOfImpl_8c94>::ctor_6c0f(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = map_function_name;
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_bcf7d(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> __Cr_tuple_39ed7<variant_09ab> {
-        let mut seed =
-            DomainBase_1a5a::domain_implementor_MaybeGetRandomSeed_BitGenRef_17802(this as *mut DomainBase_1a5a, prng);
-        if optional_a48c::__Cr_to_bool_const_f2ef7(&raw const seed) {
-            return *optional_a48c::__Cr_op_deref_6b635(&raw mut seed);
-        }
-        apply_Lambda_b2a3(
-            &mut MapImpl_Lambda_5faa_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Mutate_tuple_8365_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<variant_09ab>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_8a593(MapImpl_Lambda_5faa_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_8365_ref(this: *const Self, v: *const __Cr_tuple_39ed7<variant_09ab>) -> ValType {
-        internal_ApplyIndex_1_Lambda_Lambda_54_588df(MapImpl_Lambda_5faa_GetValue_Lambda {
-            this_: this,
-            v,
-            _of: std::marker::PhantomData,
-        })
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_4a038(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> optional_a48c {
-        ParseWithDomainTuple_ed81(&raw const (*this).inner_, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_8365_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<variant_09ab>,
-    ) {
-        SerializeWithDomainTuple_e702(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_8365_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<variant_09ab>,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_aae58(MapImpl_Lambda_5faa_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImpl_fn_9d1d = internal_MapImpl_1f82f<
-    Option<unsafe fn(*mut Value, *const map_string_Value)>,
-    AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
-    Value,
-    list_tuple_string_CopyableAny,
->;
-
-impl rt::Destroy for MapImpl_fn_9d1d {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_fn_9d1d) { MapImpl_fn_9d1d::internal_dtor_1c3d6(this) }
-}
-
-impl MapImpl_fn_9d1d {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_fn_9d1d_ref_7c02c(this: *mut Self, p1: *const Self) {
-        DomainBase_9dba::ctor_DomainBase_9dba_ref(this as *mut DomainBase_9dba, p1 as *const DomainBase_9dba);
-        (*this).mapper_ = (*p1).mapper_;
-        tuple_6925::__Cr_ctor_tuple_6925_ref_ae4e2(&raw mut (*this).inner_, &raw const (*p1).inner_);
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_fn_9d1d_ref_9c187(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_9dba) = DomainBase_9dba::domain_implementor_new_T_b91c1(p1 as *mut DomainBase_9dba);
-        (*this).mapper_ = (*p1).mapper_;
-        tuple_6925::__Cr_ctor_tuple_6925_ref_15eb2(&raw mut (*this).inner_, &raw mut (*p1).inner_);
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_1c3d6(this: *mut Self) {
-        tuple_6925::__Cr_dtor_2929c(&raw mut (*this).inner_);
-        DomainBase_9dba::domain_implementor_dtor_b87ef(this as *mut DomainBase_9dba);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_fn_AssociativeContainerOfImpl_map_string_Value_(
-        this: *mut Self,
-        mapper: Option<unsafe fn(*mut Value, *const map_string_Value)>,
-        inner: *mut AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
-    ) {
-        *(this as *mut DomainBase_9dba) = DomainBase_9dba::domain_implementor_new_95497();
-        (*this).mapper_ = mapper;
-        tuple_6925::ctor_7a74(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_64fde(
-        ret: *mut __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) {
-        {
-            let mut seed = rt::room!(optional_720b);
-            DomainBase_9dba::domain_implementor_MaybeGetRandomSeed_BitGenRef_c879d(
-                &raw mut seed,
-                this as *mut DomainBase_9dba,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_720b::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                __Cr_tuple_39ed7::<list_tuple_string_CopyableAny>::ctor_tuple_list_tuple_string_CopyableAny_ref(
-                    ret,
-                    optional_720b::__Cr_op_deref_6c06b(&raw mut seed),
-                );
-                return;
-            }
-        }
-        apply_Lambda_908b(
-            ret,
-            &mut MapImpl_fn_9d1d_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Mutate_tuple_list_tuple_string_CopyableAny_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_a4062(MapImpl_fn_9d1d_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_list_tuple_string_CopyableAny_ref(
-        ret: *mut Value,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_c700f(
-            ret,
-            MapImpl_fn_9d1d_GetValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_faa8e(
-        ret: *mut optional_720b,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        ParseWithDomainTuple_41d1(ret, &raw const (*this).inner_, obj, 0);
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_list_tuple_string_CopyableAny_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-    ) {
-        SerializeWithDomainTuple_02fc(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_list_tuple_string_CopyableAny_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_66281(MapImpl_fn_9d1d_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImpl_fn_fb3d = internal_MapImpl_1f82f<
-    Option<unsafe fn(*mut Value, *const __Cr_vector_Value_e452e)>,
-    SequenceContainerOfImpl_vector_Value_Domain_Value,
-    Value,
-    list_CopyableAny,
->;
-
-impl rt::Destroy for MapImpl_fn_fb3d {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_fn_fb3d) { MapImpl_fn_fb3d::internal_dtor_471eb(this) }
-}
-
-impl MapImpl_fn_fb3d {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_fn_fb3d_ref_d80e3(this: *mut Self, p1: *const Self) {
-        DomainBase_dafb::ctor_DomainBase_dafb_ref(this as *mut DomainBase_dafb, p1 as *const DomainBase_dafb);
-        (*this).mapper_ = (*p1).mapper_;
-        __Cr_tuple_39ed7::<SequenceContainerOfImpl_vector_Value_Domain_Value>::__Cr_ctor_tuple_aa9f_ref_b0350(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_fn_fb3d_ref_cf7c1(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_dafb) = DomainBase_dafb::domain_implementor_new_T_b91c1(p1 as *mut DomainBase_dafb);
-        (*this).mapper_ = (*p1).mapper_;
-        __Cr_tuple_39ed7::<SequenceContainerOfImpl_vector_Value_Domain_Value>::__Cr_ctor_tuple_aa9f_ref_949dc(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_471eb(this: *mut Self) {
-        __Cr_tuple_39ed7::<SequenceContainerOfImpl_vector_Value_Domain_Value>::__Cr_dtor_2c628(&raw mut (*this).inner_);
-        DomainBase_dafb::domain_implementor_dtor_68d19(this as *mut DomainBase_dafb);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_fn_SequenceContainerOfImpl_vector_Value_Domain_(
-        this: *mut Self,
-        mapper: Option<unsafe fn(*mut Value, *const __Cr_vector_Value_e452e)>,
-        inner: *mut SequenceContainerOfImpl_vector_Value_Domain_Value,
-    ) {
-        *(this as *mut DomainBase_dafb) = DomainBase_dafb::domain_implementor_new_30a43();
-        (*this).mapper_ = mapper;
-        __Cr_tuple_39ed7::<SequenceContainerOfImpl_vector_Value_Domain_Value>::ctor_a7cd(
-            &raw mut (*this).inner_,
-            inner,
-        );
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_3931d(
-        ret: *mut __Cr_tuple_39ed7<list_CopyableAny>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) {
-        {
-            let mut seed = rt::room!(optional_tuple_list_CopyableAny);
-            DomainBase_dafb::domain_implementor_MaybeGetRandomSeed_BitGenRef_5bdb9(
-                &raw mut seed,
-                this as *mut DomainBase_dafb,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_tuple_list_CopyableAny::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                __Cr_tuple_39ed7::<list_CopyableAny>::ctor_tuple_list_CopyableAny_ref(
-                    ret,
-                    optional_tuple_list_CopyableAny::__Cr_op_deref_6c06b(&raw mut seed),
-                );
-                return;
-            }
-        }
-        apply_Lambda_e49a(
-            ret,
-            &mut MapImpl_fn_fb3d_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Mutate_tuple_list_CopyableAny_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<list_CopyableAny>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_3c120(MapImpl_fn_fb3d_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_list_CopyableAny_ref(
-        ret: *mut Value,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<list_CopyableAny>,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_e35a8(
-            ret,
-            MapImpl_fn_fb3d_GetValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_bca28(
-        ret: *mut optional_tuple_list_CopyableAny,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        ParseWithDomainTuple_fdf6(ret, &raw const (*this).inner_, obj, 0);
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_list_CopyableAny_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<list_CopyableAny>,
-    ) {
-        SerializeWithDomainTuple_8427(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_list_CopyableAny_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<list_CopyableAny>,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_2b3eb(MapImpl_fn_fb3d_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-pub type MapImpl_fn_Domain_Value = internal_MapImpl_1f82f<
-    Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
-    Domain<Value>,
-    basic_string<i8>,
-    CopyableAny,
->;
-
-impl rt::Destroy for MapImpl_fn_Domain_Value {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapImpl_fn_Domain_Value) { MapImpl_fn_Domain_Value::internal_dtor_ed073(this) }
-}
-
-impl MapImpl_fn_Domain_Value {
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_fn_Domain_Value_ref_f8ae6(this: *mut Self, p1: *const Self) {
-        DomainBase_b413::ctor_DomainBase_b413_ref(this as *mut DomainBase_b413, p1 as *const DomainBase_b413);
-        (*this).mapper_ = (*p1).mapper_;
-        __Cr_tuple_39ed7::<Domain<Value>>::__Cr_ctor_tuple_Domain_Value_ref_40b83(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_MapImpl_fn_Domain_Value_ref_9bf10(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_b413) = DomainBase_b413::domain_implementor_new_T_04887(p1 as *mut DomainBase_b413);
-        (*this).mapper_ = (*p1).mapper_;
-        __Cr_tuple_39ed7::<Domain<Value>>::__Cr_ctor_tuple_Domain_Value_ref_ec561(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-        (*this).map_function_name_ = (*p1).map_function_name_;
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_ed073(this: *mut Self) {
-        __Cr_tuple_39ed7::<Domain<Value>>::__Cr_dtor_ca5fd(&raw mut (*this).inner_);
-        DomainBase_b413::domain_implementor_dtor_db259(this as *mut DomainBase_b413);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_fn_Domain_Value(
-        this: *mut Self,
-        mapper: Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
-        inner: *mut Domain<Value>,
-    ) {
-        *(this as *mut DomainBase_b413) = DomainBase_b413::domain_implementor_new_84ae1();
-        (*this).mapper_ = mapper;
-        __Cr_tuple_39ed7::<Domain<Value>>::ctor_Domain_Value_0(&raw mut (*this).inner_, inner);
-        (*this).map_function_name_ = basic_string_view::<i8, char_traits_i8>::new();
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_d3b75(
-        ret: *mut __Cr_tuple_39ed7<CopyableAny>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) {
-        {
-            let mut seed = rt::room!(optional_tuple_CopyableAny);
-            DomainBase_b413::domain_implementor_MaybeGetRandomSeed_BitGenRef_b7e58(
-                &raw mut seed,
-                this as *mut DomainBase_b413,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_tuple_CopyableAny::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                *ret = __Cr_tuple_39ed7::<CopyableAny>::__Cr_new_tuple_CopyableAny_ref_f755c(
-                    optional_tuple_CopyableAny::__Cr_op_deref_6c06b(&raw mut seed),
-                );
-                return;
-            }
-        }
-        apply_Lambda_tuple_Domain_Value_ref(
-            ret,
-            &mut MapImpl_fn_Domain_Value_Init_Lambda { prng: &raw mut prng, _of: std::marker::PhantomData },
-            &raw mut (*this).inner_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Mutate_tuple_CopyableAny_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<CopyableAny>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_f8f07(MapImpl_fn_Domain_Value_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue_tuple_CopyableAny_ref(
-        ret: *mut basic_string<i8>,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<CopyableAny>,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_a45cd(
-            ret,
-            MapImpl_fn_Domain_Value_GetValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_18360(
-        ret: *mut optional_tuple_CopyableAny,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        ParseWithDomainTuple_Domain_Value(ret, &raw const (*this).inner_, obj, 0);
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_CopyableAny_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<CopyableAny>,
-    ) {
-        SerializeWithDomainTuple_Domain_Value(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_CopyableAny_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<CopyableAny>,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_c7bec(MapImpl_fn_Domain_Value_ValidateCorpusValue_Lambda {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_Init_Lambda_57_9959f<Mapper, Inner0> {
-    pub prng: *mut BitGenRef,
-    pub _of: std::marker::PhantomData<(Mapper, Inner0)>,
-}
-
-pub type MapImpl_Lambda_06ff_Init_Lambda =
-    internal_MapImpl_Init_Lambda_57_9959f<ArbitraryBytes_Lambda<u8>, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>;
-
-pub type MapImpl_Lambda_ArbitraryImpl_string_Init_Lambda =
-    internal_MapImpl_Init_Lambda_57_9959f<ArbitraryJsonPrimitive_Lambda<basic_string<i8>>, ArbitraryImpl_string>;
-
-pub type MapImpl_Lambda_5faa_Init_Lambda = internal_MapImpl_Init_Lambda_57_9959f<
-    internal_no_adl_ConstructorOf_Lambda_1075_c851b<VariantOfImpl_8c94>,
-    VariantOfImpl_8c94,
->;
-
-pub type MapImpl_fn_9d1d_Init_Lambda = internal_MapImpl_Init_Lambda_57_9959f<
-    Option<unsafe fn(*mut Value, *const map_string_Value)>,
-    AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
->;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_Init_Lambda_57_7377b<Mapper, Inner0, Inner1, Inner2> {
-    pub prng: *mut BitGenRef,
-    pub _of: std::marker::PhantomData<(Mapper, Inner0, Inner1, Inner2)>,
-}
-
-pub type MapImpl_Lambda_8872_Init_Lambda = internal_MapImpl_Init_Lambda_57_7377b<
-    ConstructorOf_FuzzBinopOp_6c6f_Lambda,
-    InRangeImpl<i32>,
-    InRangeImpl<i32>,
-    MapImpl_Lambda_InRangeImpl_i32,
->;
-
-pub type MapImpl_Lambda_3383_Init_Lambda = internal_MapImpl_Init_Lambda_57_7377b<
-    ConstructorOf_RefType_d3ff_Lambda,
-    VariantOfImpl_53a7,
-    ElementOfImpl_SharedFlag,
-    ElementOfImpl<Nullability>,
->;
-
-pub type MapImpl_Lambda_3ac6_Init_Lambda =
-    internal_MapImpl_Init_Lambda_57_9959f<ArbitraryBytes_Lambda<u16>, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>;
-
-pub type MapImpl_Lambda_ArbitraryImpl_f64_Init_Lambda =
-    internal_MapImpl_Init_Lambda_57_9959f<ArbitraryJsonPrimitive_Lambda<f64>, ArbitraryImpl_f64>;
-
-pub type MapImpl_Lambda_4042_Init_Lambda = internal_MapImpl_Init_Lambda_57_7377b<
-    ConstructorOf_SubType_ccc0_Lambda,
-    VariantOfImpl_fd79,
-    ArbitraryImpl_bool,
-    OneOfImpl_bebd,
->;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_Init_Lambda_57_7e9ad =
-    internal_MapImpl_Init_Lambda_57_9959f<ArbitraryBytes_Lambda<u8>, InRangeImpl<i8>>;
-
-pub type MapImpl_Lambda_e38c_Init_Lambda = internal_MapImpl_Init_Lambda_57_9959f<
-    internal_no_adl_ConstructorOf_Lambda_1075_c851b<AggregateOfImpl_NumType_1_7ad2>,
-    AggregateOfImpl_NumType_1_7ad2,
->;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_Init_Lambda_57_27c4a =
-    internal_MapImpl_Init_Lambda_57_9959f<ArbitraryBytes_Lambda<u16>, InRangeImpl<i8>>;
-
-pub type MapImpl_fn_fb3d_Init_Lambda = internal_MapImpl_Init_Lambda_57_9959f<
-    Option<unsafe fn(*mut Value, *const __Cr_vector_Value_e452e)>,
-    SequenceContainerOfImpl_vector_Value_Domain_Value,
->;
-
-pub type MapImpl_fn_Domain_Value_Init_Lambda =
-    internal_MapImpl_Init_Lambda_57_9959f<Option<unsafe fn(*mut basic_string<i8>, *const Value)>, Domain<Value>>;
-
-pub type MapImpl_Lambda_InRangeImpl_i32_Init_Lambda =
-    internal_MapImpl_Init_Lambda_57_9959f<ArbitraryBinopStructure_Lambda, InRangeImpl<i32>>;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapImpl_Lambda_e246_Init_Lambda {
-    pub prng: *mut BitGenRef,
-}
-
-pub type MapImpl_Lambda_ArbitraryImpl_bool_Init_Lambda =
-    internal_MapImpl_Init_Lambda_57_9959f<ArbitraryJsonPrimitive_Lambda<bool>, ArbitraryImpl_bool>;
-
-impl MapImpl_Lambda_ArbitraryImpl_bool_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_ArbitraryImpl_bool(this: *const Self, inner: *mut ArbitraryImpl_bool) -> __Cr_tuple_39ed7<bool> {
-        __Cr_tuple_39ed7::<bool>::__Cr_new_T_617_7c417(ArbitraryImpl_bool::Init(inner, *(*this).prng))
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_f64_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_ArbitraryImpl_f64(this: *const Self, inner: *mut ArbitraryImpl_f64) -> __Cr_tuple_39ed7<f64> {
-        __Cr_tuple_39ed7::<f64>::__Cr_new_T_617_7c417(ArbitraryImpl_f64::Init(inner, *(*this).prng))
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_string_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_ArbitraryImpl_string(
-        ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
-        this: *const Self,
-        inner: *mut ArbitraryImpl_string,
-    ) {
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            SequenceContainerOfImplBase_727b::internal_Init_BitGenRef_1d092(
-                t_1.p(),
-                inner as *mut SequenceContainerOfImplBase_727b,
-                *(*this).prng,
-            );
-            __Cr_tuple_39ed7::<basic_string<i8>>::ctor_string_0(ret, t_1.live());
-        }
-    }
-}
-
-impl internal_MapImpl_Init_Lambda_57_9959f<ArbitraryFlags_Lambda_54, OneOfImpl_9ab7> {
-    #[inline]
-    pub unsafe fn call_31a9(
-        this: *const Self,
-        inner: *mut OneOfImpl_9ab7,
-    ) -> __Cr_tuple_39ed7<variant_ExitCodeT_SignalT> {
-        __Cr_tuple_39ed7::<variant_ExitCodeT_SignalT>::__Cr_new_T_617_7c417(
-            OneOfImpl_9ab7::internal_Init_BitGenRef_93a1a(inner, *(*this).prng),
-        )
-    }
-}
-
-impl<T: Copy> internal_MapImpl_Init_Lambda_57_9959f<ArbitraryBytes_Lambda<T>, InRangeImpl<i8>> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, inner: *mut InRangeImpl<i8>) -> __Cr_tuple_39ed7<i8> {
-        __Cr_tuple_39ed7::<i8>::__Cr_new_T_617_7c417(InRangeImpl::<i8>::internal_Init_BitGenRef_7a4ff(
-            inner,
-            *(*this).prng,
-        ))
-    }
-}
-
-impl<T: Copy>
-    internal_MapImpl_Init_Lambda_57_9959f<ArbitraryBytes_Lambda<T>, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>
+pub type MapImplArbitraryBinopStructureClosure =
+    MapImplConstructorOfClosure<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32, FuzzBinopOp, i32, i32, tuple<i32>>;
+
+impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
 {
     #[inline]
-    pub unsafe fn call_OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8_ref(
-        this: *const Self,
-        inner: *mut OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    ) -> __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType> {
-        __Cr_tuple_39ed7::<variant_i8_ElementOfImplCorpusType>::__Cr_new_T_617_7c417(
-            OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8::internal_Init_BitGenRef_9952d(inner, *(*this).prng),
-        )
-    }
-}
-
-impl MapImpl_Lambda_InRangeImpl_i32_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_InRangeImpl_i32(this: *const Self, inner: *mut InRangeImpl<i32>) -> __Cr_tuple_39ed7<i32> {
-        __Cr_tuple_39ed7::<i32>::__Cr_new_T_617_7c417(InRangeImpl::<i32>::internal_Init_BitGenRef_77b4f(
-            inner,
-            *(*this).prng,
-        ))
-    }
-}
-
-impl MapImpl_Lambda_e246_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_16fd(
-        this: *const Self,
-        inner: *mut ElementOfImpl_WasmOpcode,
-        inner_2: *mut ElementOfImpl_WasmOpcode,
-        inner_3: *mut InRangeImpl<u8>,
-        inner_4: *mut InRangeImpl<u8>,
-        inner_5: *mut ElementOfImpl_WasmOpcode,
-        inner_6: *mut ElementOfImpl_WasmOpcode,
-        inner_7: *mut InRangeImpl<u8>,
-        inner_8: *mut InRangeImpl<u8>,
-        inner_9: *mut ElementOfImpl_WasmOpcode,
-        inner_10: *mut InRangeImpl<u8>,
-        inner_11: *mut ArbitraryImpl_bool,
-        inner_12: *mut ElementOfImpl_WasmOpcode,
-        inner_13: *mut ArbitraryImpl_bool,
-    ) -> tuple_cefd {
-        tuple_cefd::new_3a82(
-            ElementOfImpl_WasmOpcode::Init(inner, *(*this).prng),
-            ElementOfImpl_WasmOpcode::Init(inner_2, *(*this).prng),
-            InRangeImpl::<u8>::internal_Init_BitGenRef_8b47b(inner_3, *(*this).prng),
-            InRangeImpl::<u8>::internal_Init_BitGenRef_8b47b(inner_4, *(*this).prng),
-            ElementOfImpl_WasmOpcode::Init(inner_5, *(*this).prng),
-            ElementOfImpl_WasmOpcode::Init(inner_6, *(*this).prng),
-            InRangeImpl::<u8>::internal_Init_BitGenRef_8b47b(inner_7, *(*this).prng),
-            InRangeImpl::<u8>::internal_Init_BitGenRef_8b47b(inner_8, *(*this).prng),
-            ElementOfImpl_WasmOpcode::Init(inner_9, *(*this).prng),
-            InRangeImpl::<u8>::internal_Init_BitGenRef_8b47b(inner_10, *(*this).prng),
-            ArbitraryImpl_bool::Init(inner_11, *(*this).prng),
-            ElementOfImpl_WasmOpcode::Init(inner_12, *(*this).prng),
-            ArbitraryImpl_bool::Init(inner_13, *(*this).prng),
-        )
-    }
-}
-
-impl MapImpl_Lambda_e38c_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_6456(
-        this: *const Self,
-        inner: *mut AggregateOfImpl_NumType_1_7ad2,
-    ) -> __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>> {
-        __Cr_tuple_39ed7::<__Cr_tuple_39ed7<usize>>::__Cr_new_T_617_7c417(
-            AggregateOfImpl_NumType_1_7ad2::internal_Init_BitGenRef_864e1(inner, *(*this).prng),
-        )
-    }
-}
-
-impl MapImpl_Lambda_8872_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_InRangeImpl_i32_68ce(
-        this: *const Self,
-        inner: *mut InRangeImpl<i32>,
-        inner_2: *mut InRangeImpl<i32>,
-        inner_3: *mut MapImpl_Lambda_InRangeImpl_i32,
-    ) -> tuple_i32_i32_tuple_i32 {
-        tuple_i32_i32_tuple_i32::new_i32_i32_tuple_i32_0(
-            InRangeImpl::<i32>::internal_Init_BitGenRef_77b4f(inner, *(*this).prng),
-            InRangeImpl::<i32>::internal_Init_BitGenRef_77b4f(inner_2, *(*this).prng),
-            MapImpl_Lambda_InRangeImpl_i32::internal_Init_BitGenRef_3f4fc(inner_3, *(*this).prng),
-        )
-    }
-}
-
-impl MapImpl_Lambda_3383_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_4a4f(
-        this: *const Self,
-        inner: *mut VariantOfImpl_53a7,
-        inner_2: *mut ElementOfImpl_SharedFlag,
-        inner_3: *mut ElementOfImpl<Nullability>,
-    ) -> tuple_7caf {
-        tuple_7caf::new_1c3c(
-            VariantOfImpl_53a7::internal_Init_BitGenRef_1868c(inner, *(*this).prng),
-            ElementOfImpl_SharedFlag::internal_Init_BitGenRef_206b1(inner_2, *(*this).prng),
-            <ElementOfImpl<Nullability>>::internal_Init_BitGenRef_25e38(inner_3, *(*this).prng),
-        )
-    }
-}
-
-impl MapImpl_Lambda_4042_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_8c92(
-        ret: *mut tuple_d73d,
-        this: *const Self,
-        inner: *mut VariantOfImpl_fd79,
-        inner_2: *mut ArbitraryImpl_bool,
-        inner_3: *mut OneOfImpl_bebd,
-    ) {
-        {
-            rt::temp!(t_1, variant_00fe);
-            VariantOfImpl_fd79::Init(t_1.p(), inner, *(*this).prng);
-            tuple_d73d::ctor_1d01(
-                ret,
-                t_1.live(),
-                &mut ArbitraryImpl_bool::Init(inner_2, *(*this).prng),
-                &mut OneOfImpl_bebd::internal_Init_BitGenRef_43c0f(inner_3, *(*this).prng),
-            );
-        }
-    }
-}
-
-impl MapImpl_Lambda_5faa_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_992b(this: *const Self, inner: *mut VariantOfImpl_8c94) -> __Cr_tuple_39ed7<variant_09ab> {
-        __Cr_tuple_39ed7::<variant_09ab>::__Cr_new_T_617_09985(&mut VariantOfImpl_8c94::internal_Init_BitGenRef_94a51(
-            inner,
-            *(*this).prng,
-        ))
-    }
-}
-
-impl MapImpl_fn_9d1d_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_084d(
-        ret: *mut __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
-        this: *const Self,
-        inner: *mut AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
-    ) {
-        {
-            rt::temp!(t_1, list_tuple_string_CopyableAny);
-            <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_Init_BitGenRef_4dc15(
-                t_1.p(),
-                inner,
-                *(*this).prng,
-            );
-            __Cr_tuple_39ed7::<list_tuple_string_CopyableAny>::ctor_617(ret, t_1.live());
-        }
-    }
-}
-
-impl MapImpl_fn_fb3d_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_613a(
-        ret: *mut __Cr_tuple_39ed7<list_CopyableAny>,
-        this: *const Self,
-        inner: *mut SequenceContainerOfImpl_vector_Value_Domain_Value,
-    ) {
-        {
-            rt::temp!(t_1, list_CopyableAny);
-            SequenceContainerOfImplBase_b9c3::internal_Init_BitGenRef_6dadc(
-                t_1.p(),
-                inner as *mut SequenceContainerOfImplBase_b9c3,
-                *(*this).prng,
-            );
-            __Cr_tuple_39ed7::<list_CopyableAny>::ctor_617(ret, t_1.live());
-        }
-    }
-}
-
-impl MapImpl_fn_Domain_Value_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_Domain_Value(
-        ret: *mut __Cr_tuple_39ed7<CopyableAny>,
-        this: *const Self,
-        inner: *mut Domain<Value>,
-    ) {
-        *ret = {
-            rt::temp!(t_1, CopyableAny);
-            Domain::<Value>::fuzztest_Init_BitGenRef_aaa2f(t_1.p(), inner, *(*this).prng);
-            __Cr_tuple_39ed7::<CopyableAny>::new_CopyableAny_0(t_1.live())
-        };
-    }
-}
-
-impl<T: Copy>
-    internal_MapImpl_1f82f<ArbitraryBytes_Lambda<T>, InRangeImpl<i8>, T, i8, __Cr_vector_a38e9<T, allocator<T>>>
-{
-    #[inline]
-    pub unsafe fn Mutate(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<i8>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_Lambda_54_dd693::<T>(internal_MapImpl_Mutate_Lambda_64_5817b::<
-            ArbitraryBytes_Lambda<T>,
-            InRangeImpl<i8>,
-            T,
-            i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-        > {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_6bc5b(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> optional_tuple_i8 {
-        ParseWithDomainTuple_InRangeImpl_i8(&raw const (*this).inner_, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, v: *const __Cr_tuple_39ed7<i8>) {
-        SerializeWithDomainTuple_InRangeImpl_i8(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, corpus_value: *const __Cr_tuple_39ed7<i8>) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_4e9a7::<T>(internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265::<
-            ArbitraryBytes_Lambda<T>,
-            InRangeImpl<i8>,
-            T,
-            i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-        > {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-impl<T: Copy>
-    internal_MapImpl_1f82f<
-        ArbitraryBytes_Lambda<T>,
-        OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-        T,
-        variant_i8_ElementOfImplCorpusType,
-        __Cr_vector_a38e9<T, allocator<T>>,
-    >
-{
-    #[inline]
-    pub unsafe fn Mutate_tuple_e895_ref(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_Lambda_54_0a62d::<T>(internal_MapImpl_Mutate_Lambda_64_5817b::<
-            ArbitraryBytes_Lambda<T>,
-            OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-            T,
-            variant_i8_ElementOfImplCorpusType,
-            __Cr_vector_a38e9<T, allocator<T>>,
-        > {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_c8677(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> optional_f4fa {
-        ParseWithDomainTuple_55a2(&raw const (*this).inner_, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_e895_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>,
-    ) {
-        SerializeWithDomainTuple_684a(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_e895_ref(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>,
-    ) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_4f0ad::<T>(internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265::<
-            ArbitraryBytes_Lambda<T>,
-            OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-            T,
-            variant_i8_ElementOfImplCorpusType,
-            __Cr_vector_a38e9<T, allocator<T>>,
-        > {
-            result: ret,
-            this_: this,
-            corpus_value,
-            _of: std::marker::PhantomData,
-        });
-        core::mem::forget(_result);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_Mutate_Lambda_64_e33cd<
-    Inner0,
-    Inner1,
-    Inner2,
-    T,
-    U = __Cr_variant_38731<
-        ElementOfImplCorpusType,
-        u32,
-        __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>,
-    >,
-    V = ElementOfImplCorpusType,
-    W = __Cr_variant_38731<
-        ElementOfImplCorpusType,
-        u32,
-        __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>,
-    >,
-    X = __tuple_impl_ce81,
-    Y = __tuple_impl_5c39,
-> {
-    pub this_: *mut internal_MapImpl_96d37<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
-    pub val: *mut __Cr_tuple_5e5fd<U, V, W, X>,
-    pub prng: *mut BitGenRef,
-    pub metadata: *const MutationMetadata,
-    pub only_shrink: *mut bool,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W)>,
-}
-
-pub type MapImpl_Lambda_8872_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_e33cd<
-    InRangeImpl<i32>,
-    InRangeImpl<i32>,
-    MapImpl_Lambda_InRangeImpl_i32,
-    FuzzBinopOp,
-    i32,
-    i32,
-    __Cr_tuple_39ed7<i32>,
-    __tuple_impl_8225,
-    __tuple_impl_ce5d,
->;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapImpl_Lambda_e246_Mutate_Lambda {
-    pub this_: *mut MapImpl_Lambda_e246,
-    pub val: *mut tuple_cefd,
-    pub prng: *mut BitGenRef,
-    pub metadata: *const MutationMetadata,
-    pub only_shrink: *mut bool,
-}
-
-pub type MapImpl_Lambda_3383_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_e33cd<
-    VariantOfImpl_53a7,
-    ElementOfImpl_SharedFlag,
-    ElementOfImpl<Nullability>,
-    RefType,
-    variant_ElementOfImplCorpusType_u32,
-    ElementOfImplCorpusType,
-    ElementOfImplCorpusType,
-    __tuple_impl_f1ee,
-    __tuple_impl_69ad,
->;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_Mutate_Lambda_64_5817b<Mapper, Inner0, T, U, V = __Cr_vector_a38e9<T, allocator<T>>> {
-    pub this_: *mut internal_MapImpl_1f82f<Mapper, Inner0, T, U, V>,
-    pub val: *mut __Cr_tuple_39ed7<U>,
-    pub prng: *mut BitGenRef,
-    pub metadata: *const MutationMetadata,
-    pub only_shrink: *mut bool,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-pub type MapImpl_fn_Domain_Value_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_5817b<
-    Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
-    Domain<Value>,
-    basic_string<i8>,
-    CopyableAny,
->;
-
-pub type MapImpl_fn_fb3d_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_5817b<
-    Option<unsafe fn(*mut Value, *const __Cr_vector_Value_e452e)>,
-    SequenceContainerOfImpl_vector_Value_Domain_Value,
-    Value,
-    list_CopyableAny,
->;
-
-pub type MapImpl_Lambda_5faa_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_5817b<
-    internal_no_adl_ConstructorOf_Lambda_1075_c851b<VariantOfImpl_8c94>,
-    VariantOfImpl_8c94,
-    ValType,
-    variant_09ab,
->;
-
-pub type MapImpl_Lambda_ArbitraryImpl_bool_Mutate_Lambda =
-    internal_MapImpl_Mutate_Lambda_64_5817b<ArbitraryJsonPrimitive_Lambda<bool>, ArbitraryImpl_bool, Value, bool>;
-
-pub type MapImpl_Lambda_e38c_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_5817b<
-    internal_no_adl_ConstructorOf_Lambda_1075_c851b<AggregateOfImpl_NumType_1_7ad2>,
-    AggregateOfImpl_NumType_1_7ad2,
-    ValType,
-    __Cr_tuple_39ed7<usize>,
->;
-
-pub type MapImpl_Lambda_06ff_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_5817b<
-    ArbitraryBytes_Lambda<u8>,
-    OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    u8,
-    variant_i8_ElementOfImplCorpusType,
-    vector_JsType,
->;
-
-pub type MapImpl_Lambda_ArbitraryImpl_f64_Mutate_Lambda =
-    internal_MapImpl_Mutate_Lambda_64_5817b<ArbitraryJsonPrimitive_Lambda<f64>, ArbitraryImpl_f64, Value, f64>;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_Mutate_Lambda_64_f14ad =
-    internal_MapImpl_Mutate_Lambda_64_5817b<ArbitraryBytes_Lambda<u8>, InRangeImpl<i8>, u8, i8, vector_JsType>;
-
-pub type MapImpl_fn_9d1d_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_5817b<
-    Option<unsafe fn(*mut Value, *const map_string_Value)>,
-    AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
-    Value,
-    list_tuple_string_CopyableAny,
->;
-
-pub type MapImpl_Lambda_4042_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_e33cd<
-    VariantOfImpl_fd79,
-    ArbitraryImpl_bool,
-    OneOfImpl_bebd,
-    SubType,
-    variant_00fe,
-    bool,
->;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_Mutate_Lambda_64_35321 =
-    internal_MapImpl_Mutate_Lambda_64_5817b<ArbitraryBytes_Lambda<u16>, InRangeImpl<i8>, u16, i8>;
-
-pub type MapImpl_Lambda_ArbitraryImpl_string_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_5817b<
-    ArbitraryJsonPrimitive_Lambda<basic_string<i8>>,
-    ArbitraryImpl_string,
-    Value,
-    basic_string<i8>,
->;
-
-pub type MapImpl_Lambda_1679_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_5817b<
-    ArbitraryFlags_Lambda_54,
-    OneOfImpl_9ab7,
-    Flags<i32>,
-    variant_ExitCodeT_SignalT,
->;
-
-pub type MapImpl_Lambda_3ac6_Mutate_Lambda = internal_MapImpl_Mutate_Lambda_64_5817b<
-    ArbitraryBytes_Lambda<u16>,
-    OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    u16,
-    variant_i8_ElementOfImplCorpusType,
->;
-
-pub type MapImpl_Lambda_InRangeImpl_i32_Mutate_Lambda =
-    internal_MapImpl_Mutate_Lambda_64_5817b<ArbitraryBinopStructure_Lambda, InRangeImpl<i32>, bool, i32, vector_bool>;
-
-impl MapImpl_Lambda_ArbitraryImpl_bool_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_64_33ffa(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        ArbitraryImpl_bool::Mutate(
-            __Cr_get_T_1086_a7505::<ArbitraryImpl_bool>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<bool>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_f64_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_64_9217a(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        ArbitraryImpl_f64::Mutate(
-            __Cr_get_T_1086_a7505::<ArbitraryImpl_f64>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<f64>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_string_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_64_db78c(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        ContainerOfImplBase_80f1::internal_Mutate_string_ref_BitGenRef_MutationMetadata_ref_bool_2522b(
-            __Cr_get_T_1086_a7505::<ArbitraryImpl_string>(&raw mut (*(*this).this_).inner_)
-                as *mut ContainerOfImplBase_80f1,
-            __Cr_get_T_1086_a7505::<basic_string<i8>>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_Lambda_1679_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_64_b5de7(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        OneOfImpl_9ab7::Mutate_variant_Flag_Flag_ref(
-            __Cr_get_T_1086_a7505::<OneOfImpl_9ab7>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<variant_ExitCodeT_SignalT>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl<T: Copy>
-    internal_MapImpl_Mutate_Lambda_64_5817b<
-        ArbitraryBytes_Lambda<T>,
-        InRangeImpl<i8>,
-        T,
-        i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-    >
-{
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_const_64_eaa03(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        InRangeImpl::<i8>::Mutate(
-            __Cr_get_T_1086_a7505::<InRangeImpl<i8>>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<i8>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl<T: Copy>
-    internal_MapImpl_Mutate_Lambda_64_5817b<
-        ArbitraryBytes_Lambda<T>,
-        OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-        T,
-        variant_i8_ElementOfImplCorpusType,
-        __Cr_vector_a38e9<T, allocator<T>>,
-    >
-{
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_const_64_156d3(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8::Mutate_variant_i8_ElementOfImplCorpusType_ref(
-            __Cr_get_T_1086_a7505::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<variant_i8_ElementOfImplCorpusType>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_Lambda_InRangeImpl_i32_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_64_78620(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        InRangeImpl::<i32>::Mutate_i32_ref(
-            __Cr_get_T_1086_a7505::<InRangeImpl<i32>>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<i32>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_Lambda_e246_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn call_1c89(
-        this: *const Self,
-        I: integral_constant<usize>,
-        I_2: integral_constant<usize>,
-        I_3: integral_constant<usize>,
-        I_4: integral_constant<usize>,
-        I_5: integral_constant<usize>,
-        I_6: integral_constant<usize>,
-        I_7: integral_constant<usize>,
-        I_8: integral_constant<usize>,
-        I_9: integral_constant<usize>,
-        I_10: integral_constant<usize>,
-        I_11: integral_constant<usize>,
-        I_12: integral_constant<usize>,
-        I_13: integral_constant<usize>,
-    ) {
-        ElementOfImpl_WasmOpcode::Mutate(
-            get_0_abab(&raw mut (*(*this).this_).inner_),
-            get_0_70ce((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        ElementOfImpl_WasmOpcode::Mutate(
-            get_1_8e83(&raw mut (*(*this).this_).inner_),
-            get_1_38fe((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        InRangeImpl::<u8>::Mutate_u8_ref(
-            get_2_6d11(&raw mut (*(*this).this_).inner_),
-            get_2_7c2a((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        InRangeImpl::<u8>::Mutate_u8_ref(
-            get_3_1d8a(&raw mut (*(*this).this_).inner_),
-            get_3_5b7e((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        ElementOfImpl_WasmOpcode::Mutate(
-            get_4_45c5(&raw mut (*(*this).this_).inner_),
-            get_4_178a((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        ElementOfImpl_WasmOpcode::Mutate(
-            get_5_8fcf(&raw mut (*(*this).this_).inner_),
-            get_5_c932((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        InRangeImpl::<u8>::Mutate_u8_ref(
-            get_6_07f0(&raw mut (*(*this).this_).inner_),
-            get_6_d5c4((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        InRangeImpl::<u8>::Mutate_u8_ref(
-            get_7_f802(&raw mut (*(*this).this_).inner_),
-            get_7_dab4((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        ElementOfImpl_WasmOpcode::Mutate(
-            get_8_8c27(&raw mut (*(*this).this_).inner_),
-            get_8_8028((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        InRangeImpl::<u8>::Mutate_u8_ref(
-            get_9_c19e(&raw mut (*(*this).this_).inner_),
-            get_9_c320((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        ArbitraryImpl_bool::Mutate(
-            get_10_b0ac(&raw mut (*(*this).this_).inner_),
-            get_10_8198((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        ElementOfImpl_WasmOpcode::Mutate(
-            get_11_b5d8(&raw mut (*(*this).this_).inner_),
-            get_11_4c07((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        ArbitraryImpl_bool::Mutate(
-            get_12_8061(&raw mut (*(*this).this_).inner_),
-            get_12_6053((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_Lambda_e38c_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_64_575a3(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        AggregateOfImpl_NumType_1_7ad2::Mutate_tuple_ElementOfImplCorpusType_ref(
-            __Cr_get_T_1086_a7505::<AggregateOfImpl_NumType_1_7ad2>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<__Cr_tuple_39ed7<usize>>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_Lambda_8872_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn call_a61f(
-        this: *const Self,
-        I: integral_constant<usize>,
-        I_2: integral_constant<usize>,
-        I_3: integral_constant<usize>,
-    ) {
-        InRangeImpl::<i32>::Mutate_i32_ref(
-            get_0_fc86(&raw mut (*(*this).this_).inner_),
-            get_0_i32_i32_tuple_i32((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        InRangeImpl::<i32>::Mutate_i32_ref(
-            get_1_a8ed(&raw mut (*(*this).this_).inner_),
-            get_1_i32_i32_tuple_i32((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        MapImpl_Lambda_InRangeImpl_i32::Mutate_tuple_i32_ref(
-            get_2_3947(&raw mut (*(*this).this_).inner_),
-            get_2_i32_i32_tuple_i32((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_Lambda_3383_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn call_65de(
-        this: *const Self,
-        I: integral_constant<usize>,
-        I_2: integral_constant<usize>,
-        I_3: integral_constant<usize>,
-    ) {
-        VariantOfImpl_53a7::Mutate_variant_ElementOfImplCorpusType_u32_ref(
-            get_0_e3d8(&raw mut (*(*this).this_).inner_),
-            get_0_3473((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        ElementOfImpl_SharedFlag::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
-            get_1_698f(&raw mut (*(*this).this_).inner_),
-            get_1_efae((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        <ElementOfImpl<Nullability>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
-            get_2_ba36(&raw mut (*(*this).this_).inner_),
-            get_2_477f((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_Lambda_4042_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn call_d0d6(
-        this: *const Self,
-        I: integral_constant<usize>,
-        I_2: integral_constant<usize>,
-        I_3: integral_constant<usize>,
-    ) {
-        VariantOfImpl_fd79::Mutate(
-            get_0_db84(&raw mut (*(*this).this_).inner_),
-            get_0_28c0((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        ArbitraryImpl_bool::Mutate(
-            get_1_9dfb(&raw mut (*(*this).this_).inner_),
-            get_1_e8c6((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-        OneOfImpl_bebd::Mutate_variant_ElementOfImplCorpusType_u32_ref(
-            get_2_a0d0(&raw mut (*(*this).this_).inner_),
-            get_2_6ddf((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_Lambda_5faa_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_64_1ad51(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        VariantOfImpl_8c94::Mutate(
-            __Cr_get_T_1086_a7505::<VariantOfImpl_8c94>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<variant_09ab>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_fn_9d1d_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_64_40ec6(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        ContainerOfImplBase_7ef9::Mutate_list_tuple_string_CopyableAny_ref(
-            __Cr_get_T_1086_a7505::<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>(
-                &raw mut (*(*this).this_).inner_,
-            ) as *mut ContainerOfImplBase_7ef9,
-            __Cr_get_T_1086_a7505::<list_tuple_string_CopyableAny>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_fn_fb3d_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_64_83982(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        ContainerOfImplBase_69ee::internal_Mutate_list_CopyableAny_ref_BitGenRef_MutationMetadata_b6246(
-            __Cr_get_T_1086_a7505::<SequenceContainerOfImpl_vector_Value_Domain_Value>(&raw mut (*(*this).this_).inner_)
-                as *mut ContainerOfImplBase_69ee,
-            __Cr_get_T_1086_a7505::<list_CopyableAny>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl MapImpl_fn_Domain_Value_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_64_1c130(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        Domain::<Value>::fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__87397(
-            __Cr_get_T_1086_a7505::<Domain<Value>>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<CopyableAny>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_GetValue_Lambda_72_aabef<
-    Inner0,
-    Inner1,
-    Inner2,
-    T,
-    U = __Cr_variant_38731<
-        ElementOfImplCorpusType,
-        u32,
-        __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>,
-    >,
-    V = ElementOfImplCorpusType,
-    W = __Cr_variant_38731<
-        ElementOfImplCorpusType,
-        u32,
-        __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>,
-    >,
-    X = __tuple_impl_ce81,
-    Y = __tuple_impl_5c39,
-> {
-    pub this_: *const internal_MapImpl_96d37<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
-    pub v: *const __Cr_tuple_5e5fd<U, V, W, X>,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W)>,
-}
-
-pub type MapImpl_Lambda_8872_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_aabef<
-    InRangeImpl<i32>,
-    InRangeImpl<i32>,
-    MapImpl_Lambda_InRangeImpl_i32,
-    FuzzBinopOp,
-    i32,
-    i32,
-    __Cr_tuple_39ed7<i32>,
-    __tuple_impl_8225,
-    __tuple_impl_ce5d,
->;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapImpl_Lambda_e246_GetValue_Lambda {
-    pub this_: *const MapImpl_Lambda_e246,
-    pub v: *const tuple_cefd,
-}
-
-pub type MapImpl_Lambda_3383_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_aabef<
-    VariantOfImpl_53a7,
-    ElementOfImpl_SharedFlag,
-    ElementOfImpl<Nullability>,
-    RefType,
-    variant_ElementOfImplCorpusType_u32,
-    ElementOfImplCorpusType,
-    ElementOfImplCorpusType,
-    __tuple_impl_f1ee,
-    __tuple_impl_69ad,
->;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_GetValue_Lambda_72_4b6f1<Mapper, Inner0, T, U, V = __Cr_vector_a38e9<T, allocator<T>>> {
-    pub this_: *const internal_MapImpl_1f82f<Mapper, Inner0, T, U, V>,
-    pub v: *const __Cr_tuple_39ed7<U>,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-pub type MapImpl_fn_Domain_Value_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_4b6f1<
-    Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
-    Domain<Value>,
-    basic_string<i8>,
-    CopyableAny,
->;
-
-pub type MapImpl_fn_fb3d_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_4b6f1<
-    Option<unsafe fn(*mut Value, *const __Cr_vector_Value_e452e)>,
-    SequenceContainerOfImpl_vector_Value_Domain_Value,
-    Value,
-    list_CopyableAny,
->;
-
-pub type MapImpl_Lambda_5faa_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_4b6f1<
-    internal_no_adl_ConstructorOf_Lambda_1075_c851b<VariantOfImpl_8c94>,
-    VariantOfImpl_8c94,
-    ValType,
-    variant_09ab,
->;
-
-pub type MapImpl_Lambda_ArbitraryImpl_bool_GetValue_Lambda =
-    internal_MapImpl_GetValue_Lambda_72_4b6f1<ArbitraryJsonPrimitive_Lambda<bool>, ArbitraryImpl_bool, Value, bool>;
-
-pub type MapImpl_Lambda_e38c_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_4b6f1<
-    internal_no_adl_ConstructorOf_Lambda_1075_c851b<AggregateOfImpl_NumType_1_7ad2>,
-    AggregateOfImpl_NumType_1_7ad2,
-    ValType,
-    __Cr_tuple_39ed7<usize>,
->;
-
-pub type MapImpl_Lambda_06ff_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_4b6f1<
-    ArbitraryBytes_Lambda<u8>,
-    OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    u8,
-    variant_i8_ElementOfImplCorpusType,
-    vector_JsType,
->;
-
-pub type MapImpl_Lambda_ArbitraryImpl_f64_GetValue_Lambda =
-    internal_MapImpl_GetValue_Lambda_72_4b6f1<ArbitraryJsonPrimitive_Lambda<f64>, ArbitraryImpl_f64, Value, f64>;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_GetValue_Lambda_72_b29e8 =
-    internal_MapImpl_GetValue_Lambda_72_4b6f1<ArbitraryBytes_Lambda<u8>, InRangeImpl<i8>, u8, i8, vector_JsType>;
-
-pub type MapImpl_fn_9d1d_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_4b6f1<
-    Option<unsafe fn(*mut Value, *const map_string_Value)>,
-    AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
-    Value,
-    list_tuple_string_CopyableAny,
->;
-
-pub type MapImpl_Lambda_4042_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_aabef<
-    VariantOfImpl_fd79,
-    ArbitraryImpl_bool,
-    OneOfImpl_bebd,
-    SubType,
-    variant_00fe,
-    bool,
->;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_GetValue_Lambda_72_e23fa =
-    internal_MapImpl_GetValue_Lambda_72_4b6f1<ArbitraryBytes_Lambda<u16>, InRangeImpl<i8>, u16, i8>;
-
-pub type MapImpl_Lambda_ArbitraryImpl_string_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_4b6f1<
-    ArbitraryJsonPrimitive_Lambda<basic_string<i8>>,
-    ArbitraryImpl_string,
-    Value,
-    basic_string<i8>,
->;
-
-pub type MapImpl_Lambda_1679_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_4b6f1<
-    ArbitraryFlags_Lambda_54,
-    OneOfImpl_9ab7,
-    Flags<i32>,
-    variant_ExitCodeT_SignalT,
->;
-
-pub type MapImpl_Lambda_3ac6_GetValue_Lambda = internal_MapImpl_GetValue_Lambda_72_4b6f1<
-    ArbitraryBytes_Lambda<u16>,
-    OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    u16,
-    variant_i8_ElementOfImplCorpusType,
->;
-
-pub type MapImpl_Lambda_InRangeImpl_i32_GetValue_Lambda =
-    internal_MapImpl_GetValue_Lambda_72_4b6f1<ArbitraryBinopStructure_Lambda, InRangeImpl<i32>, bool, i32, vector_bool>;
-
-impl MapImpl_Lambda_ArbitraryImpl_bool_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_25085(
-        ret: *mut Value,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        ArbitraryJsonPrimitive_Lambda::<bool>::call_bool_ref(
-            ret,
-            &raw const (*(*this).this_).mapper_,
-            DomainBase_ArbitraryImpl_bool_bool::GetValue(
-                __Cr_get_T_1094_2d401::<ArbitraryImpl_bool>(&raw const (*(*this).this_).inner_)
-                    as *const DomainBase_ArbitraryImpl_bool_bool,
-                *__Cr_get_T_1094_2d401::<bool>((*this).v),
-            ),
-        );
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_f64_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_3b2e5(
-        ret: *mut Value,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        ArbitraryJsonPrimitive_Lambda::<f64>::call(
-            ret,
-            &raw const (*(*this).this_).mapper_,
-            DomainBase_ArbitraryImpl_f64_f64::GetValue(
-                __Cr_get_T_1094_2d401::<ArbitraryImpl_f64>(&raw const (*(*this).this_).inner_)
-                    as *const DomainBase_ArbitraryImpl_f64_f64,
-                *__Cr_get_T_1094_2d401::<f64>((*this).v),
-            ),
-        );
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_string_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_ec5ab(
-        ret: *mut Value,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            ArbitraryJsonPrimitive_Lambda::<basic_string<i8>>::call_string_ref(
-                ret,
-                &raw const (*(*this).this_).mapper_,
-                {
-                    ContainerOfImplBase_80f1::GetValue_string_ref(
-                        t_1.p(),
-                        __Cr_get_T_1094_2d401::<ArbitraryImpl_string>(&raw const (*(*this).this_).inner_)
-                            as *const ContainerOfImplBase_80f1,
-                        __Cr_get_T_1094_2d401::<basic_string<i8>>((*this).v),
-                    );
-                    t_1.live()
-                },
-            );
-        }
-    }
-}
-
-impl MapImpl_Lambda_1679_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_820e2(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> Flags<i32> {
-        ArbitraryFlags_Lambda_54::call_Flag(
-            &raw const (*(*this).this_).mapper_,
-            OneOfImpl_9ab7::GetValue_variant_Flag_Flag_ref(
-                __Cr_get_T_1094_2d401::<OneOfImpl_9ab7>(&raw const (*(*this).this_).inner_),
-                __Cr_get_T_1094_2d401::<variant_ExitCodeT_SignalT>((*this).v),
-            ),
-        )
-    }
-}
-
-impl internal_MapImpl_Lambda_InRangeImpl_i8_GetValue_Lambda_72_e23fa {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_04f2b(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> u16 {
-        ArbitraryBytes_Lambda::<u16>::local_call_i8_ref_const_1ec20(
-            &raw const (*(*this).this_).mapper_,
-            DomainBase_InRangeImpl_i8_i8::GetValue(
-                __Cr_get_T_1094_2d401::<InRangeImpl<i8>>(&raw const (*(*this).this_).inner_)
-                    as *const DomainBase_InRangeImpl_i8_i8,
-                *__Cr_get_T_1094_2d401::<i8>((*this).v),
-            ),
-        )
-    }
-}
-
-impl internal_MapImpl_Lambda_InRangeImpl_i8_GetValue_Lambda_72_b29e8 {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_7c9f0(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> u8 {
-        ArbitraryBytes_Lambda::<u8>::local_call_i8_ref_const_e8a33(
-            &raw const (*(*this).this_).mapper_,
-            DomainBase_InRangeImpl_i8_i8::GetValue(
-                __Cr_get_T_1094_2d401::<InRangeImpl<i8>>(&raw const (*(*this).this_).inner_)
-                    as *const DomainBase_InRangeImpl_i8_i8,
-                *__Cr_get_T_1094_2d401::<i8>((*this).v),
-            ),
-        )
-    }
-}
-
-impl MapImpl_Lambda_3ac6_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_83443(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> u16 {
-        ArbitraryBytes_Lambda::<u16>::local_call_i8_ref_const_1ec20(
-            &raw const (*(*this).this_).mapper_,
-            OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8::GetValue_variant_i8_ElementOfImplCorpusType_ref(
-                __Cr_get_T_1094_2d401::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>(&raw const (*(*this).this_).inner_),
-                __Cr_get_T_1094_2d401::<variant_i8_ElementOfImplCorpusType>((*this).v),
-            ),
-        )
-    }
-}
-
-impl MapImpl_Lambda_06ff_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_c32e1(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> u8 {
-        ArbitraryBytes_Lambda::<u8>::local_call_i8_ref_const_e8a33(
-            &raw const (*(*this).this_).mapper_,
-            OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8::GetValue_variant_i8_ElementOfImplCorpusType_ref(
-                __Cr_get_T_1094_2d401::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>(&raw const (*(*this).this_).inner_),
-                __Cr_get_T_1094_2d401::<variant_i8_ElementOfImplCorpusType>((*this).v),
-            ),
-        )
-    }
-}
-
-impl MapImpl_Lambda_InRangeImpl_i32_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_abfbc(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> bool {
-        ArbitraryBinopStructure_Lambda::call(
-            &raw const (*(*this).this_).mapper_,
-            DomainBase_InRangeImpl_i32_i32::GetValue(
-                __Cr_get_T_1094_2d401::<InRangeImpl<i32>>(&raw const (*(*this).this_).inner_)
-                    as *const DomainBase_InRangeImpl_i32_i32,
-                *__Cr_get_T_1094_2d401::<i32>((*this).v),
-            ),
-        )
-    }
-}
-
-impl MapImpl_Lambda_e246_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn call_2a2c(
-        this: *const Self,
-        I: integral_constant<usize>,
-        I_2: integral_constant<usize>,
-        I_3: integral_constant<usize>,
-        I_4: integral_constant<usize>,
-        I_5: integral_constant<usize>,
-        I_6: integral_constant<usize>,
-        I_7: integral_constant<usize>,
-        I_8: integral_constant<usize>,
-        I_9: integral_constant<usize>,
-        I_10: integral_constant<usize>,
-        I_11: integral_constant<usize>,
-        I_12: integral_constant<usize>,
-        I_13: integral_constant<usize>,
-    ) -> FuzzExtMulPairwiseTree {
-        ExtMulPairwiseTree_Lambda::call(
-            &raw const (*(*this).this_).mapper_,
-            ElementOfImpl_WasmOpcode::GetValue(get_0_3260(&raw const (*(*this).this_).inner_), *get_0_59d6((*this).v)),
-            ElementOfImpl_WasmOpcode::GetValue(get_1_ab47(&raw const (*(*this).this_).inner_), *get_1_7298((*this).v)),
-            DomainBase_InRangeImpl_u8_u8::GetValue(
-                get_2_ae75(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_u8_u8,
-                *get_2_025d((*this).v),
-            ),
-            DomainBase_InRangeImpl_u8_u8::GetValue(
-                get_3_b773(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_u8_u8,
-                *get_3_1b65((*this).v),
-            ),
-            ElementOfImpl_WasmOpcode::GetValue(get_4_3452(&raw const (*(*this).this_).inner_), *get_4_c576((*this).v)),
-            ElementOfImpl_WasmOpcode::GetValue(get_5_cf17(&raw const (*(*this).this_).inner_), *get_5_c81b((*this).v)),
-            DomainBase_InRangeImpl_u8_u8::GetValue(
-                get_6_da95(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_u8_u8,
-                *get_6_fbc9((*this).v),
-            ),
-            DomainBase_InRangeImpl_u8_u8::GetValue(
-                get_7_b030(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_u8_u8,
-                *get_7_e085((*this).v),
-            ),
-            ElementOfImpl_WasmOpcode::GetValue(get_8_2551(&raw const (*(*this).this_).inner_), *get_8_62d7((*this).v)),
-            DomainBase_InRangeImpl_u8_u8::GetValue(
-                get_9_2ea2(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_u8_u8,
-                *get_9_2301((*this).v),
-            ),
-            DomainBase_ArbitraryImpl_bool_bool::GetValue(
-                get_10_8879(&raw const (*(*this).this_).inner_) as *const DomainBase_ArbitraryImpl_bool_bool,
-                *get_10_d1a0((*this).v),
-            ),
-            ElementOfImpl_WasmOpcode::GetValue(
-                get_11_4729(&raw const (*(*this).this_).inner_),
-                *get_11_9edb((*this).v),
-            ),
-            DomainBase_ArbitraryImpl_bool_bool::GetValue(
-                get_12_f33a(&raw const (*(*this).this_).inner_) as *const DomainBase_ArbitraryImpl_bool_bool,
-                *get_12_0558((*this).v),
-            ),
-        )
-    }
-}
-
-impl MapImpl_Lambda_e38c_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_270ae(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> ValType {
-        internal_no_adl_ConstructorOf_Lambda_1075_c851b::<AggregateOfImpl_NumType_1_7ad2>::call_NumType(
-            &raw const (*(*this).this_).mapper_,
-            AggregateOfImpl_NumType_1_7ad2::GetValue_tuple_ElementOfImplCorpusType_ref(
-                __Cr_get_T_1094_2d401::<AggregateOfImpl_NumType_1_7ad2>(&raw const (*(*this).this_).inner_),
-                __Cr_get_T_1094_2d401::<__Cr_tuple_39ed7<usize>>((*this).v),
-            ),
-        )
-    }
-}
-
-impl MapImpl_Lambda_8872_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn call_1306(
-        this: *const Self,
-        I: integral_constant<usize>,
-        I_2: integral_constant<usize>,
-        I_3: integral_constant<usize>,
-    ) -> FuzzBinopOp {
-        ConstructorOf_FuzzBinopOp_6c6f_Lambda::call_i32_i32_bool(
-            &raw const (*(*this).this_).mapper_,
-            DomainBase_InRangeImpl_i32_i32::GetValue(
-                get_0_e134(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_i32_i32,
-                *get_0_i32_i32_tuple_i32_1094((*this).v),
-            ),
-            DomainBase_InRangeImpl_i32_i32::GetValue(
-                get_1_fd32(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_i32_i32,
-                *get_1_i32_i32_tuple_i32_1094((*this).v),
-            ),
-            MapImpl_Lambda_InRangeImpl_i32::GetValue_tuple_i32_ref(
-                get_2_a49b(&raw const (*(*this).this_).inner_),
-                get_2_i32_i32_tuple_i32_1094((*this).v),
-            ),
-        )
-    }
-}
-
-impl MapImpl_Lambda_3383_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn call_56e5(
-        this: *const Self,
-        I: integral_constant<usize>,
-        I_2: integral_constant<usize>,
-        I_3: integral_constant<usize>,
-    ) -> RefType {
-        ConstructorOf_RefType_d3ff_Lambda::call_7cf8(
-            &raw const (*(*this).this_).mapper_,
-            VariantOfImpl_53a7::GetValue_variant_ElementOfImplCorpusType_u32_ref(
-                get_0_1319(&raw const (*(*this).this_).inner_),
-                get_0_e12d((*this).v),
-            ),
-            ElementOfImpl_SharedFlag::internal_GetValue_ElementOfImplCorpusType_const_b261d(
-                get_1_6275(&raw const (*(*this).this_).inner_),
-                *get_1_f527((*this).v),
-            ),
-            <ElementOfImpl<Nullability>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
-                get_2_8a2d(&raw const (*(*this).this_).inner_),
-                *get_2_b0b8((*this).v),
-            ),
-        )
-    }
-}
-
-impl MapImpl_Lambda_4042_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn call_0635(
-        ret: *mut SubType,
-        this: *const Self,
-        I: integral_constant<usize>,
-        I_2: integral_constant<usize>,
-        I_3: integral_constant<usize>,
-    ) {
-        {
-            rt::temp!(t_1, variant_FunctionType_a37b);
-            ConstructorOf_SubType_ccc0_Lambda::call_0dbb(
-                ret,
-                &raw const (*(*this).this_).mapper_,
-                {
-                    VariantOfImpl_fd79::GetValue(
-                        t_1.p(),
-                        get_0_7aeb(&raw const (*(*this).this_).inner_),
-                        get_0_a029((*this).v),
-                    );
-                    t_1.live()
-                },
-                &mut DomainBase_ArbitraryImpl_bool_bool::GetValue(
-                    get_1_5fd1(&raw const (*(*this).this_).inner_) as *const DomainBase_ArbitraryImpl_bool_bool,
-                    *get_1_827e((*this).v),
-                ),
-                &mut OneOfImpl_bebd::GetValue_variant_ElementOfImplCorpusType_u32_ref(
-                    get_2_fa6f(&raw const (*(*this).this_).inner_),
-                    get_2_9c2a((*this).v),
-                ),
-            );
-        }
-    }
-}
-
-impl MapImpl_Lambda_5faa_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_bec7f(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> ValType {
-        internal_no_adl_ConstructorOf_Lambda_1075_c851b::<VariantOfImpl_8c94>::call_variant_NumType_RefType(
-            &raw const (*(*this).this_).mapper_,
-            &mut VariantOfImpl_8c94::GetValue(
-                __Cr_get_T_1094_2d401::<VariantOfImpl_8c94>(&raw const (*(*this).this_).inner_),
-                __Cr_get_T_1094_2d401::<variant_09ab>((*this).v),
-            ),
-        )
-    }
-}
-
-impl MapImpl_fn_9d1d_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_19ee7(
-        ret: *mut Value,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        {
-            rt::temp!(t_1, map_string_Value);
-            rt::known((*(*this).this_).mapper_)(ret, {
-                ContainerOfImplBase_7ef9::GetValue_list_tuple_string_CopyableAny_ref(
-                    t_1.p(),
-                    __Cr_get_T_1094_2d401::<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>(
-                        &raw const (*(*this).this_).inner_,
-                    ) as *const ContainerOfImplBase_7ef9,
-                    __Cr_get_T_1094_2d401::<list_tuple_string_CopyableAny>((*this).v),
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_fn_fb3d_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_45c07(
-        ret: *mut Value,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        {
-            rt::temp!(t_1, __Cr_vector_Value_e452e);
-            rt::known((*(*this).this_).mapper_)(ret, {
-                ContainerOfImplBase_69ee::internal_GetValue_list_CopyableAny_ref_const_06e35(
-                    t_1.p(),
-                    __Cr_get_T_1094_2d401::<SequenceContainerOfImpl_vector_Value_Domain_Value>(
-                        &raw const (*(*this).this_).inner_,
-                    ) as *const ContainerOfImplBase_69ee,
-                    __Cr_get_T_1094_2d401::<list_CopyableAny>((*this).v),
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_fn_Domain_Value_GetValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_63a72(
-        ret: *mut basic_string<i8>,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        {
-            rt::temp!(t_1, Value);
-            rt::known((*(*this).this_).mapper_)(ret, {
-                Domain::<Value>::fuzztest_GetValue_CopyableAny_ref_const_9e2d5(
-                    t_1.p(),
-                    __Cr_get_T_1094_2d401::<Domain<Value>>(&raw const (*(*this).this_).inner_),
-                    __Cr_get_T_1094_2d401::<CopyableAny>((*this).v),
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> internal_MapImpl_1f82f<Mapper, Inner0, T, U, V> {
-    #[inline]
-    pub unsafe fn internal_FromValue_T_const_3b5e9(
-        this: *const Self,
-        p1: *const T,
-    ) -> __Cr_optional_695cf<
-        __Cr_tuple_39ed7<U>,
-        __Cr___optional_move_base_2a4f5<__Cr_tuple_39ed7<U>, __Cr___optional_copy_base_def05<__Cr_tuple_39ed7<U>>>,
-    > {
-        __Cr_optional_695cf::<
-            __Cr_tuple_39ed7<U>,
-            __Cr___optional_move_base_2a4f5<__Cr_tuple_39ed7<U>, __Cr___optional_copy_base_def05<__Cr_tuple_39ed7<U>>>,
-        >::__Cr_new_nullopt_t_5c5bd(nullopt)
-    }
-
-    #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> internal_MappedPrinter_895f1<Mapper, Inner0> {
-        internal_MappedPrinter_895f1::<Mapper, Inner0> {
-            mapper: &raw const (*this).mapper_,
-            inner: &raw const (*this).inner_,
-            map_fn_name: (*this).map_function_name_,
-        }
-    }
-}
-
-impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy> internal_MapImpl_1f82f<Mapper, Inner0, T, U> {
-    #[inline]
-    pub unsafe fn internal_FromValue_T_const_d48f3(
-        ret: *mut __Cr_optional_695cf<
-            __Cr_tuple_39ed7<U>,
-            __Cr___optional_move_base_b371d<
-                __Cr_tuple_39ed7<U>,
-                __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<U>>,
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    where
+        vector<tuple_3<U, V, W>, allocator<tuple_3<U, V, W>>>: ConstructCopy<
+                *const vector<tuple_3<U, V, W>, allocator<tuple_3<U, V, W>>>,
+                0,
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                0,
             >,
-        >,
-        this: *const Self,
-        p1: *const T,
-    ) {
-        *ret = __Cr_optional_695cf::<
-            __Cr_tuple_39ed7<U>,
-            __Cr___optional_move_base_b371d<
-                __Cr_tuple_39ed7<U>,
-                __Cr___optional_destruct_base_85709<__Cr_tuple_39ed7<U>>,
-            >,
-        >::__Cr_new_nullopt_t_77985(nullopt);
-    }
-}
-
-impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
-    internal_MapImpl_96d37<Inner0, Inner1, Inner2, T, U, V, W, X, Y>
-{
-    #[inline]
-    pub unsafe fn FromValue(
-        this: *const Self,
-        p1: *const T,
-    ) -> __Cr_optional_695cf<
-        __Cr_tuple_5e5fd<U, V, W, X>,
-        __Cr___optional_move_base_2a4f5<
-            __Cr_tuple_5e5fd<U, V, W, X>,
-            __Cr___optional_copy_base_def05<__Cr_tuple_5e5fd<U, V, W, X>>,
-        >,
-    > {
-        __Cr_optional_695cf::<
-            __Cr_tuple_5e5fd<U, V, W, X>,
-            __Cr___optional_move_base_2a4f5<
-                __Cr_tuple_5e5fd<U, V, W, X>,
-                __Cr___optional_copy_base_def05<__Cr_tuple_5e5fd<U, V, W, X>>,
-            >,
-        >::__Cr_new_nullopt_t_5c5bd(nullopt)
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+        Inner0: ConstructCopy<*const Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Inner1: ConstructCopy<*const Inner1, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Inner2: ConstructCopy<*const Inner2, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        <DomainBase<MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>, T, tuple_3<U, V, W>>>::construct_copy(this as *mut DomainBase<Self, T, tuple_3<U, V, W>>, p1 as *const DomainBase<Self, T, tuple_3<U, V, W>>);
+        tuple_3::<Inner0, Inner1, Inner2>::construct_copy(&raw mut (*this).inner, &raw const (*p1).inner);
+        (*this).map_function_name = (*p1).map_function_name;
     }
 
     #[inline]
-    pub unsafe fn GetPrinter(
-        this: *const Self,
-    ) -> internal_MappedPrinter_39d97<
-        internal_no_adl_ConstructorOf_Lambda_1075_bcd37<T, Inner0, Inner1, Inner2>,
-        Inner0,
-        Inner1,
-        Inner2,
-        Y,
-    > {
-        internal_MappedPrinter_39d97::<
-            internal_no_adl_ConstructorOf_Lambda_1075_bcd37<T, Inner0, Inner1, Inner2>,
-            Inner0,
-            Inner1,
-            Inner2,
-            Y,
-        > {
-            mapper: &raw const (*this).mapper_,
-            inner: &raw const (*this).inner_,
-            map_fn_name: (*this).map_function_name_,
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_ValidateCorpusValue_Lambda_95_f547f<
-    Inner0,
-    Inner1,
-    Inner2,
-    T,
-    U = __Cr_variant_38731<
-        ElementOfImplCorpusType,
-        u32,
-        __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>,
-    >,
-    V = ElementOfImplCorpusType,
-    W = __Cr_variant_38731<
-        ElementOfImplCorpusType,
-        u32,
-        __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>,
-    >,
-    X = __tuple_impl_ce81,
-    Y = __tuple_impl_5c39,
-> {
-    pub result: *mut Status,
-    pub this_: *const internal_MapImpl_96d37<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
-    pub corpus_value: *const __Cr_tuple_5e5fd<U, V, W, X>,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W)>,
-}
-
-pub type MapImpl_Lambda_8872_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_f547f<
-    InRangeImpl<i32>,
-    InRangeImpl<i32>,
-    MapImpl_Lambda_InRangeImpl_i32,
-    FuzzBinopOp,
-    i32,
-    i32,
-    __Cr_tuple_39ed7<i32>,
-    __tuple_impl_8225,
-    __tuple_impl_ce5d,
->;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapImpl_Lambda_e246_ValidateCorpusValue_Lambda {
-    pub result: *mut Status,
-    pub this_: *const MapImpl_Lambda_e246,
-    pub corpus_value: *const tuple_cefd,
-}
-
-pub type MapImpl_Lambda_3383_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_f547f<
-    VariantOfImpl_53a7,
-    ElementOfImpl_SharedFlag,
-    ElementOfImpl<Nullability>,
-    RefType,
-    variant_ElementOfImplCorpusType_u32,
-    ElementOfImplCorpusType,
-    ElementOfImplCorpusType,
-    __tuple_impl_f1ee,
-    __tuple_impl_69ad,
->;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-    Mapper,
-    Inner0,
-    T,
-    U,
-    V = __Cr_vector_a38e9<T, allocator<T>>,
-> {
-    pub result: *mut Status,
-    pub this_: *const internal_MapImpl_1f82f<Mapper, Inner0, T, U, V>,
-    pub corpus_value: *const __Cr_tuple_39ed7<U>,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-pub type MapImpl_fn_Domain_Value_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-    Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
-    Domain<Value>,
-    basic_string<i8>,
-    CopyableAny,
->;
-
-pub type MapImpl_fn_fb3d_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-    Option<unsafe fn(*mut Value, *const __Cr_vector_Value_e452e)>,
-    SequenceContainerOfImpl_vector_Value_Domain_Value,
-    Value,
-    list_CopyableAny,
->;
-
-pub type MapImpl_Lambda_5faa_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-    internal_no_adl_ConstructorOf_Lambda_1075_c851b<VariantOfImpl_8c94>,
-    VariantOfImpl_8c94,
-    ValType,
-    variant_09ab,
->;
-
-pub type MapImpl_Lambda_ArbitraryImpl_bool_ValidateCorpusValue_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-        ArbitraryJsonPrimitive_Lambda<bool>,
-        ArbitraryImpl_bool,
-        Value,
-        bool,
-    >;
-
-pub type MapImpl_Lambda_e38c_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-    internal_no_adl_ConstructorOf_Lambda_1075_c851b<AggregateOfImpl_NumType_1_7ad2>,
-    AggregateOfImpl_NumType_1_7ad2,
-    ValType,
-    __Cr_tuple_39ed7<usize>,
->;
-
-pub type MapImpl_Lambda_06ff_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-    ArbitraryBytes_Lambda<u8>,
-    OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    u8,
-    variant_i8_ElementOfImplCorpusType,
-    vector_JsType,
->;
-
-pub type MapImpl_Lambda_ArbitraryImpl_f64_ValidateCorpusValue_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-        ArbitraryJsonPrimitive_Lambda<f64>,
-        ArbitraryImpl_f64,
-        Value,
-        f64,
-    >;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_ValidateCorpusValue_Lambda_95_d5534 =
-    internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-        ArbitraryBytes_Lambda<u8>,
-        InRangeImpl<i8>,
-        u8,
-        i8,
-        vector_JsType,
-    >;
-
-pub type MapImpl_fn_9d1d_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-    Option<unsafe fn(*mut Value, *const map_string_Value)>,
-    AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
-    Value,
-    list_tuple_string_CopyableAny,
->;
-
-pub type MapImpl_Lambda_4042_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_f547f<
-    VariantOfImpl_fd79,
-    ArbitraryImpl_bool,
-    OneOfImpl_bebd,
-    SubType,
-    variant_00fe,
-    bool,
->;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_ValidateCorpusValue_Lambda_95_47a11 =
-    internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<ArbitraryBytes_Lambda<u16>, InRangeImpl<i8>, u16, i8>;
-
-pub type MapImpl_Lambda_ArbitraryImpl_string_ValidateCorpusValue_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-        ArbitraryJsonPrimitive_Lambda<basic_string<i8>>,
-        ArbitraryImpl_string,
-        Value,
-        basic_string<i8>,
-    >;
-
-pub type MapImpl_Lambda_1679_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-    ArbitraryFlags_Lambda_54,
-    OneOfImpl_9ab7,
-    Flags<i32>,
-    variant_ExitCodeT_SignalT,
->;
-
-pub type MapImpl_Lambda_3ac6_ValidateCorpusValue_Lambda = internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-    ArbitraryBytes_Lambda<u16>,
-    OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-    u16,
-    variant_i8_ElementOfImplCorpusType,
->;
-
-pub type MapImpl_Lambda_InRangeImpl_i32_ValidateCorpusValue_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-        ArbitraryBinopStructure_Lambda,
-        InRangeImpl<i32>,
-        bool,
-        i32,
-        vector_bool,
-    >;
-
-impl MapImpl_Lambda_ArbitraryImpl_bool_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_95_159ea(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        MapImpl_Lambda_ArbitraryImpl_bool_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_ed014(&MapImpl_Lambda_ArbitraryImpl_bool_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda { result: (*this).result, I: &raw mut I, this_: (*this).this_, corpus_value: (*this).corpus_value, _of: std::marker::PhantomData });
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_f64_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_95_2c17a(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        MapImpl_Lambda_ArbitraryImpl_f64_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_f2e1b(&MapImpl_Lambda_ArbitraryImpl_f64_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda { result: (*this).result, I: &raw mut I, this_: (*this).this_, corpus_value: (*this).corpus_value, _of: std::marker::PhantomData });
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_string_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_95_4798a(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        MapImpl_Lambda_ArbitraryImpl_string_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_50d8c(&MapImpl_Lambda_ArbitraryImpl_string_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda { result: (*this).result, I: &raw mut I, this_: (*this).this_, corpus_value: (*this).corpus_value, _of: std::marker::PhantomData });
-    }
-}
-
-impl MapImpl_Lambda_1679_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_95_e4efd(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        MapImpl_Lambda_1679_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_f284a(
-            &MapImpl_Lambda_1679_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-                result: (*this).result,
-                I: &raw mut I,
-                this_: (*this).this_,
-                corpus_value: (*this).corpus_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-}
-
-impl<T: Copy>
-    internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-        ArbitraryBytes_Lambda<T>,
-        InRangeImpl<i8>,
-        T,
-        i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-    >
-{
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_const_95_66bcd(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37::<
-            ArbitraryBytes_Lambda<T>,
-            InRangeImpl<i8>,
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+        tuple_3<Inner0, Inner1, Inner2>:
+            ConstructCopy<*mut tuple_3<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        *(this as *mut DomainBase<Self, T, tuple_3<U, V, W>>) = <DomainBase<
+            MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>,
             T,
-            i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-        >::internal_call_const_54a29(&internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37::<
-            ArbitraryBytes_Lambda<T>,
-            InRangeImpl<i8>,
-            T,
-            i8,
-            __Cr_vector_a38e9<T, allocator<T>>,
-        > {
-            result: (*this).result,
-            I: &raw mut I,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-            _of: std::marker::PhantomData,
-        });
+            tuple_3<U, V, W>,
+        >>::new_move(
+            p1 as *mut DomainBase<Self, T, tuple_3<U, V, W>>
+        );
+        <tuple_3<Inner0, Inner1, Inner2> as ConstructCopy<
+            *mut tuple_3<Inner0, Inner1, Inner2>,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            0,
+        >>::construct_copy(&raw mut (*this).inner, &raw mut (*p1).inner);
+        (*this).map_function_name = (*p1).map_function_name;
     }
-}
 
-impl<T: Copy>
-    internal_MapImpl_ValidateCorpusValue_Lambda_95_ba265<
-        ArbitraryBytes_Lambda<T>,
-        OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-        T,
-        variant_i8_ElementOfImplCorpusType,
-        __Cr_vector_a38e9<T, allocator<T>>,
-    >
-{
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_const_95_7f293(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37::<
-            ArbitraryBytes_Lambda<T>,
-            OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-            T,
-            variant_i8_ElementOfImplCorpusType,
-            __Cr_vector_a38e9<T, allocator<T>>,
-        >::internal_call_const_598ab(&internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37::<
-            ArbitraryBytes_Lambda<T>,
-            OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-            T,
-            variant_i8_ElementOfImplCorpusType,
-            __Cr_vector_a38e9<T, allocator<T>>,
-        > {
-            result: (*this).result,
-            I: &raw mut I,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-            _of: std::marker::PhantomData,
-        });
-    }
-}
-
-impl MapImpl_Lambda_InRangeImpl_i32_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_95_68dac(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        MapImpl_Lambda_InRangeImpl_i32_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_fe633(&MapImpl_Lambda_InRangeImpl_i32_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda { result: (*this).result, I: &raw mut I, this_: (*this).this_, corpus_value: (*this).corpus_value, _of: std::marker::PhantomData });
-    }
-}
-
-impl MapImpl_Lambda_e246_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn call_c3b0(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-        mut I_2: integral_constant<usize>,
-        mut I_3: integral_constant<usize>,
-        mut I_4: integral_constant<usize>,
-        mut I_5: integral_constant<usize>,
-        mut I_6: integral_constant<usize>,
-        mut I_7: integral_constant<usize>,
-        mut I_8: integral_constant<usize>,
-        mut I_9: integral_constant<usize>,
-        mut I_10: integral_constant<usize>,
-        mut I_11: integral_constant<usize>,
-        mut I_12: integral_constant<usize>,
-        mut I_13: integral_constant<usize>,
-    ) {
-        let t_1 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_bc8a4(&raw const t_1);
-        let t_2 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_2,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_00325(&raw const t_2);
-        let t_3 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_3,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_4f2b7(&raw const t_3);
-        let t_4 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_4,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_86f88(&raw const t_4);
-        let t_5 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_5,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_b36c0(&raw const t_5);
-        let t_6 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_6,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_6286e(&raw const t_6);
-        let t_7 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_7,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_4dc5c(&raw const t_7);
-        let t_8 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_8,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_7fc7b(&raw const t_8);
-        let t_9 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_9,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_65357(&raw const t_9);
-        let t_10 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_10,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_907e2(&raw const t_10);
-        let t_11 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_11,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_5516d(&raw const t_11);
-        let t_12 = internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-            result: (*this).result,
-            I: &raw mut I_12,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-        };
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_44844(&raw const t_12);
-        internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d::internal_call_const_4cc5b(
-            &internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-                result: (*this).result,
-                I: &raw mut I_13,
-                this_: (*this).this_,
-                corpus_value: (*this).corpus_value,
-            },
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        Inner2: Destroy<(), (), (), 0, 0, 0>,
+        Inner1: Destroy<(), (), (), 0, 0, 0>,
+        Inner0: Destroy<(), (), (), 0, 0, 0>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+    {
+        tuple_3::<Inner0, Inner1, Inner2>::destroy(&raw mut (*this).inner);
+        <DomainBase<MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>, T, tuple_3<U, V, W>>>::destroy(
+            this as *mut DomainBase<Self, T, tuple_3<U, V, W>>,
         );
     }
-}
-
-impl MapImpl_Lambda_e38c_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_95_2e349(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        MapImpl_Lambda_e38c_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_8afc3(
-            &MapImpl_Lambda_e38c_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-                result: (*this).result,
-                I: &raw mut I,
-                this_: (*this).this_,
-                corpus_value: (*this).corpus_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-}
-
-impl MapImpl_Lambda_8872_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn call_6e81(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-        mut I_2: integral_constant<usize>,
-        mut I_3: integral_constant<usize>,
-    ) {
-        let t_1 = MapImpl_Lambda_8872_ValidateCorpusValue_Lambda_call_6e81_Lambda {
-            result: (*this).result,
-            I: &raw mut I,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-            _of: std::marker::PhantomData,
-        };
-        MapImpl_Lambda_8872_ValidateCorpusValue_Lambda_call_6e81_Lambda::internal_call_const_df24e(&raw const t_1);
-        let t_2 = MapImpl_Lambda_8872_ValidateCorpusValue_Lambda_call_6e81_Lambda {
-            result: (*this).result,
-            I: &raw mut I_2,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-            _of: std::marker::PhantomData,
-        };
-        MapImpl_Lambda_8872_ValidateCorpusValue_Lambda_call_6e81_Lambda::internal_call_const_80c36(&raw const t_2);
-        MapImpl_Lambda_8872_ValidateCorpusValue_Lambda_call_6e81_Lambda::internal_call_const_e0851(
-            &MapImpl_Lambda_8872_ValidateCorpusValue_Lambda_call_6e81_Lambda {
-                result: (*this).result,
-                I: &raw mut I_3,
-                this_: (*this).this_,
-                corpus_value: (*this).corpus_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-}
-
-impl MapImpl_Lambda_3383_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn call_5f83(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-        mut I_2: integral_constant<usize>,
-        mut I_3: integral_constant<usize>,
-    ) {
-        let t_1 = MapImpl_Lambda_3383_ValidateCorpusValue_Lambda_call_5f83_Lambda {
-            result: (*this).result,
-            I: &raw mut I,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-            _of: std::marker::PhantomData,
-        };
-        MapImpl_Lambda_3383_ValidateCorpusValue_Lambda_call_5f83_Lambda::internal_call_const_953f3(&raw const t_1);
-        let t_2 = MapImpl_Lambda_3383_ValidateCorpusValue_Lambda_call_5f83_Lambda {
-            result: (*this).result,
-            I: &raw mut I_2,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-            _of: std::marker::PhantomData,
-        };
-        MapImpl_Lambda_3383_ValidateCorpusValue_Lambda_call_5f83_Lambda::internal_call_const_41125(&raw const t_2);
-        MapImpl_Lambda_3383_ValidateCorpusValue_Lambda_call_5f83_Lambda::internal_call_const_676a7(
-            &MapImpl_Lambda_3383_ValidateCorpusValue_Lambda_call_5f83_Lambda {
-                result: (*this).result,
-                I: &raw mut I_3,
-                this_: (*this).this_,
-                corpus_value: (*this).corpus_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-}
-
-impl MapImpl_Lambda_4042_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn call_16fe(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-        mut I_2: integral_constant<usize>,
-        mut I_3: integral_constant<usize>,
-    ) {
-        let t_1 = MapImpl_Lambda_4042_ValidateCorpusValue_Lambda_call_16fe_Lambda {
-            result: (*this).result,
-            I: &raw mut I,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-            _of: std::marker::PhantomData,
-        };
-        MapImpl_Lambda_4042_ValidateCorpusValue_Lambda_call_16fe_Lambda::internal_call_const_039f6(&raw const t_1);
-        let t_2 = MapImpl_Lambda_4042_ValidateCorpusValue_Lambda_call_16fe_Lambda {
-            result: (*this).result,
-            I: &raw mut I_2,
-            this_: (*this).this_,
-            corpus_value: (*this).corpus_value,
-            _of: std::marker::PhantomData,
-        };
-        MapImpl_Lambda_4042_ValidateCorpusValue_Lambda_call_16fe_Lambda::internal_call_const_aee63(&raw const t_2);
-        MapImpl_Lambda_4042_ValidateCorpusValue_Lambda_call_16fe_Lambda::internal_call_const_60e7d(
-            &MapImpl_Lambda_4042_ValidateCorpusValue_Lambda_call_16fe_Lambda {
-                result: (*this).result,
-                I: &raw mut I_3,
-                this_: (*this).this_,
-                corpus_value: (*this).corpus_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-}
-
-impl MapImpl_Lambda_5faa_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_95_5d5df(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        MapImpl_Lambda_5faa_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_4af26(
-            &MapImpl_Lambda_5faa_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-                result: (*this).result,
-                I: &raw mut I,
-                this_: (*this).this_,
-                corpus_value: (*this).corpus_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-}
-
-impl MapImpl_fn_9d1d_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_95_ba4ea(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        MapImpl_fn_9d1d_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_73e3e(
-            &MapImpl_fn_9d1d_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-                result: (*this).result,
-                I: &raw mut I,
-                this_: (*this).this_,
-                corpus_value: (*this).corpus_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-}
-
-impl MapImpl_fn_fb3d_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_95_83d29(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        MapImpl_fn_fb3d_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_339a6(
-            &MapImpl_fn_fb3d_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-                result: (*this).result,
-                I: &raw mut I,
-                this_: (*this).this_,
-                corpus_value: (*this).corpus_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-}
-
-impl MapImpl_fn_Domain_Value_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_95_e28ba(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        MapImpl_fn_Domain_Value_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_9d244(&MapImpl_fn_Domain_Value_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda { result: (*this).result, I: &raw mut I, this_: (*this).this_, corpus_value: (*this).corpus_value, _of: std::marker::PhantomData });
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_8e845<
-    Inner0,
-    Inner1,
-    Inner2,
-    T,
-    U = __Cr_variant_38731<
-        ElementOfImplCorpusType,
-        u32,
-        __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>,
-    >,
-    V = ElementOfImplCorpusType,
-    W = __Cr_variant_38731<
-        ElementOfImplCorpusType,
-        u32,
-        __variant_detail___union_39f7b<0, ElementOfImplCorpusType, u32, 1, 2>,
-    >,
-    X = __tuple_impl_ce81,
-    Y = __tuple_impl_5c39,
-> {
-    pub result: *mut Status,
-    pub I: *mut integral_constant<usize>,
-    pub this_: *const internal_MapImpl_96d37<Inner0, Inner1, Inner2, T, U, V, W, X, Y>,
-    pub corpus_value: *const __Cr_tuple_5e5fd<U, V, W, X>,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, T, U, V, W)>,
-}
-
-pub type MapImpl_Lambda_8872_ValidateCorpusValue_Lambda_call_6e81_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_8e845<
-        InRangeImpl<i32>,
-        InRangeImpl<i32>,
-        MapImpl_Lambda_InRangeImpl_i32,
-        FuzzBinopOp,
-        i32,
-        i32,
-        __Cr_tuple_39ed7<i32>,
-        __tuple_impl_8225,
-        __tuple_impl_ce5d,
-    >;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-    pub result: *mut Status,
-    pub I: *mut integral_constant<usize>,
-    pub this_: *const MapImpl_Lambda_e246,
-    pub corpus_value: *const tuple_cefd,
-}
-
-pub type MapImpl_Lambda_3383_ValidateCorpusValue_Lambda_call_5f83_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_8e845<
-        VariantOfImpl_53a7,
-        ElementOfImpl_SharedFlag,
-        ElementOfImpl<Nullability>,
-        RefType,
-        variant_ElementOfImplCorpusType_u32,
-        usize,
-        usize,
-        __tuple_impl_f1ee,
-        __tuple_impl_69ad,
-    >;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-    Mapper,
-    Inner0,
-    T,
-    U,
-    V = __Cr_vector_a38e9<T, allocator<T>>,
-> {
-    pub result: *mut Status,
-    pub I: *mut integral_constant<usize>,
-    pub this_: *const internal_MapImpl_1f82f<Mapper, Inner0, T, U, V>,
-    pub corpus_value: *const __Cr_tuple_39ed7<U>,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-pub type MapImpl_fn_Domain_Value_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
-        Domain<Value>,
-        basic_string<i8>,
-        CopyableAny,
-    >;
-
-pub type MapImpl_fn_fb3d_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        Option<unsafe fn(*mut Value, *const __Cr_vector_Value_e452e)>,
-        SequenceContainerOfImpl_vector_Value_Domain_Value,
-        Value,
-        list_CopyableAny,
-    >;
-
-pub type MapImpl_Lambda_5faa_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        internal_no_adl_ConstructorOf_Lambda_1075_c851b<VariantOfImpl_8c94>,
-        VariantOfImpl_8c94,
-        ValType,
-        variant_09ab,
-    >;
-
-pub type MapImpl_Lambda_ArbitraryImpl_bool_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryJsonPrimitive_Lambda<bool>,
-        ArbitraryImpl_bool,
-        Value,
-        bool,
-    >;
-
-pub type MapImpl_Lambda_e38c_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        internal_no_adl_ConstructorOf_Lambda_1075_c851b<AggregateOfImpl_NumType_1_7ad2>,
-        AggregateOfImpl_NumType_1_7ad2,
-        ValType,
-        __Cr_tuple_39ed7<usize>,
-    >;
-
-pub type MapImpl_Lambda_06ff_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryBytes_Lambda<u8>,
-        OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-        u8,
-        variant_i8_ElementOfImplCorpusType,
-        vector_JsType,
-    >;
-
-pub type MapImpl_Lambda_ArbitraryImpl_f64_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryJsonPrimitive_Lambda<f64>,
-        ArbitraryImpl_f64,
-        Value,
-        f64,
-    >;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda_97_9bb15 =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryBytes_Lambda<u8>,
-        InRangeImpl<i8>,
-        u8,
-        i8,
-        vector_JsType,
-    >;
-
-pub type MapImpl_fn_9d1d_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        Option<unsafe fn(*mut Value, *const map_string_Value)>,
-        AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
-        Value,
-        list_tuple_string_CopyableAny,
-    >;
-
-pub type MapImpl_Lambda_4042_ValidateCorpusValue_Lambda_call_16fe_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_8e845<
-        VariantOfImpl_fd79,
-        ArbitraryImpl_bool,
-        OneOfImpl_bebd,
-        SubType,
-        variant_00fe,
-        bool,
-    >;
-
-pub type internal_MapImpl_Lambda_InRangeImpl_i8_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda_97_aebca =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryBytes_Lambda<u16>,
-        InRangeImpl<i8>,
-        u16,
-        i8,
-    >;
-
-pub type MapImpl_Lambda_ArbitraryImpl_string_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryJsonPrimitive_Lambda<basic_string<i8>>,
-        ArbitraryImpl_string,
-        Value,
-        basic_string<i8>,
-    >;
-
-pub type MapImpl_Lambda_1679_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryFlags_Lambda_54,
-        OneOfImpl_9ab7,
-        Flags<i32>,
-        variant_ExitCodeT_SignalT,
-    >;
-
-pub type MapImpl_Lambda_3ac6_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryBytes_Lambda<u16>,
-        OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-        u16,
-        variant_i8_ElementOfImplCorpusType,
-    >;
-
-pub type MapImpl_Lambda_InRangeImpl_i32_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryBinopStructure_Lambda,
-        InRangeImpl<i32>,
-        bool,
-        i32,
-        vector_bool,
-    >;
-
-impl MapImpl_Lambda_ArbitraryImpl_bool_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_ed014(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ArbitraryImpl_bool::ValidateCorpusValue(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<ArbitraryImpl_bool>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<bool>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_f64_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_f2e1b(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ArbitraryImpl_f64::ValidateCorpusValue(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<ArbitraryImpl_f64>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<f64>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_Lambda_ArbitraryImpl_string_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_50d8c(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ContainerOfImplBase_80f1::internal_ValidateCorpusValue_string_ref_const_1121f(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<ArbitraryImpl_string>(&raw const (*(*this).this_).inner_)
-                as *const ContainerOfImplBase_80f1,
-            __Cr_get_T_1094_2d401::<basic_string<i8>>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_Lambda_1679_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_f284a(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        OneOfImpl_9ab7::ValidateCorpusValue_variant_Flag_Flag_ref(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<OneOfImpl_9ab7>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<variant_ExitCodeT_SignalT>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl<T: Copy>
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryBytes_Lambda<T>,
-        InRangeImpl<i8>,
-        T,
-        i8,
-        __Cr_vector_a38e9<T, allocator<T>>,
-    >
-{
-    #[inline]
-    pub unsafe fn internal_call_const_54a29(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        InRangeImpl::<i8>::ValidateCorpusValue(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<InRangeImpl<i8>>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<i8>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl<T: Copy>
-    internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_5ff37<
-        ArbitraryBytes_Lambda<T>,
-        OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
-        T,
-        variant_i8_ElementOfImplCorpusType,
-        __Cr_vector_a38e9<T, allocator<T>>,
-    >
-{
-    #[inline]
-    pub unsafe fn internal_call_const_598ab(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8::ValidateCorpusValue_variant_i8_ElementOfImplCorpusType_ref(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<variant_i8_ElementOfImplCorpusType>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_Lambda_InRangeImpl_i32_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_fe633(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        InRangeImpl::<i32>::ValidateCorpusValue_i32_ref(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<InRangeImpl<i32>>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<i32>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl internal_MapImpl_ValidateCorpusValue_Lambda_call_Lambda_97_a9e1d {
-    #[inline]
-    pub unsafe fn internal_call_const_bc8a4(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ElementOfImpl_WasmOpcode::ValidateCorpusValue(
-            &raw mut s,
-            get_0_3260(&raw const (*(*this).this_).inner_),
-            *get_0_59d6((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_2, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_2.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_2.live()
-            });
-        }
-    }
 
     #[inline]
-    pub unsafe fn internal_call_const_4f2b7(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        InRangeImpl::<u8>::ValidateCorpusValue_u8_ref(
-            &raw mut s,
-            get_2_ae75(&raw const (*(*this).this_).inner_),
-            get_2_025d((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_4cc5b(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ArbitraryImpl_bool::ValidateCorpusValue(
-            &raw mut s,
-            get_12_f33a(&raw const (*(*this).this_).inner_),
-            get_12_0558((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_5516d(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ArbitraryImpl_bool::ValidateCorpusValue(
-            &raw mut s,
-            get_10_8879(&raw const (*(*this).this_).inner_),
-            get_10_d1a0((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_00325(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ElementOfImpl_WasmOpcode::ValidateCorpusValue(
-            &raw mut s,
-            get_1_ab47(&raw const (*(*this).this_).inner_),
-            *get_1_7298((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_2, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_2.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_2.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_4dc5c(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        InRangeImpl::<u8>::ValidateCorpusValue_u8_ref(
-            &raw mut s,
-            get_6_da95(&raw const (*(*this).this_).inner_),
-            get_6_fbc9((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_44844(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ElementOfImpl_WasmOpcode::ValidateCorpusValue(
-            &raw mut s,
-            get_11_4729(&raw const (*(*this).this_).inner_),
-            *get_11_9edb((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_2, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_2.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_2.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_6286e(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ElementOfImpl_WasmOpcode::ValidateCorpusValue(
-            &raw mut s,
-            get_5_cf17(&raw const (*(*this).this_).inner_),
-            *get_5_c81b((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_2, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_2.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_2.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_907e2(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        InRangeImpl::<u8>::ValidateCorpusValue_u8_ref(
-            &raw mut s,
-            get_9_2ea2(&raw const (*(*this).this_).inner_),
-            get_9_2301((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_b36c0(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ElementOfImpl_WasmOpcode::ValidateCorpusValue(
-            &raw mut s,
-            get_4_3452(&raw const (*(*this).this_).inner_),
-            *get_4_c576((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_2, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_2.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_2.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_65357(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ElementOfImpl_WasmOpcode::ValidateCorpusValue(
-            &raw mut s,
-            get_8_2551(&raw const (*(*this).this_).inner_),
-            *get_8_62d7((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_2, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_2.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_2.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_86f88(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        InRangeImpl::<u8>::ValidateCorpusValue_u8_ref(
-            &raw mut s,
-            get_3_b773(&raw const (*(*this).this_).inner_),
-            get_3_1b65((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_7fc7b(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        InRangeImpl::<u8>::ValidateCorpusValue_u8_ref(
-            &raw mut s,
-            get_7_b030(&raw const (*(*this).this_).inner_),
-            get_7_e085((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_Lambda_e38c_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_8afc3(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        AggregateOfImpl_NumType_1_7ad2::ValidateCorpusValue_tuple_ElementOfImplCorpusType_ref(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<AggregateOfImpl_NumType_1_7ad2>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<__Cr_tuple_39ed7<usize>>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_Lambda_8872_ValidateCorpusValue_Lambda_call_6e81_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_e0851(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        MapImpl_Lambda_InRangeImpl_i32::ValidateCorpusValue_tuple_i32_ref(
-            &raw mut s,
-            get_2_a49b(&raw const (*(*this).this_).inner_),
-            get_2_i32_i32_tuple_i32_1094((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_df24e(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        InRangeImpl::<i32>::ValidateCorpusValue_i32_ref(
-            &raw mut s,
-            get_0_e134(&raw const (*(*this).this_).inner_),
-            get_0_i32_i32_tuple_i32_1094((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_80c36(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        InRangeImpl::<i32>::ValidateCorpusValue_i32_ref(
-            &raw mut s,
-            get_1_fd32(&raw const (*(*this).this_).inner_),
-            get_1_i32_i32_tuple_i32_1094((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_Lambda_3383_ValidateCorpusValue_Lambda_call_5f83_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_953f3(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        VariantOfImpl_53a7::ValidateCorpusValue_variant_ElementOfImplCorpusType_u32_ref(
-            &raw mut s,
-            get_0_1319(&raw const (*(*this).this_).inner_),
-            get_0_e12d((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_41125(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ElementOfImpl_SharedFlag::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
-            &raw mut s,
-            get_1_6275(&raw const (*(*this).this_).inner_),
-            *get_1_f527((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_2, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_2.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_2.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_676a7(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        <ElementOfImpl<Nullability>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
-            &raw mut s,
-            get_2_8a2d(&raw const (*(*this).this_).inner_),
-            *get_2_b0b8((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_2, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_2.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_2.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_Lambda_4042_ValidateCorpusValue_Lambda_call_16fe_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_aee63(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ArbitraryImpl_bool::ValidateCorpusValue(
-            &raw mut s,
-            get_1_5fd1(&raw const (*(*this).this_).inner_),
-            get_1_827e((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_039f6(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        VariantOfImpl_fd79::ValidateCorpusValue(
-            &raw mut s,
-            get_0_7aeb(&raw const (*(*this).this_).inner_),
-            get_0_a029((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_const_60e7d(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        OneOfImpl_bebd::ValidateCorpusValue_variant_ElementOfImplCorpusType_u32_ref(
-            &raw mut s,
-            get_2_fa6f(&raw const (*(*this).this_).inner_),
-            get_2_9c2a((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_Lambda_5faa_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_4af26(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        VariantOfImpl_8c94::ValidateCorpusValue(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<VariantOfImpl_8c94>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<variant_09ab>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_fn_9d1d_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_73e3e(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ContainerOfImplBase_7ef9::ValidateCorpusValue_list_tuple_string_CopyableAny_ref(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>(
-                &raw const (*(*this).this_).inner_,
-            ) as *const ContainerOfImplBase_7ef9,
-            __Cr_get_T_1094_2d401::<list_tuple_string_CopyableAny>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_fn_fb3d_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_339a6(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ContainerOfImplBase_69ee::internal_ValidateCorpusValue_list_CopyableAny_ref_const_0ee33(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<SequenceContainerOfImpl_vector_Value_Domain_Value>(
-                &raw const (*(*this).this_).inner_,
-            ) as *const ContainerOfImplBase_69ee,
-            __Cr_get_T_1094_2d401::<list_CopyableAny>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-impl MapImpl_fn_Domain_Value_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_9d244(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        Domain::<Value>::fuzztest_ValidateCorpusValue_CopyableAny_ref_const_e42c3(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<Domain<Value>>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<CopyableAny>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        {
-            rt::temp!(t_1, Status);
-            Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                Prefix(
-                    t_1.p(),
-                    &raw const s,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Invalid value for Map()-ed domain".as_ptr(),
-                        __size_: 33,
-                        _of: std::marker::PhantomData,
-                    },
-                );
-                t_1.live()
-            });
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReversibleMapImpl<
-    Mapper,
-    InvMapper,
-    Inner0,
-    T = Float32,
-    U = __Cr_array_b7f31<JSV8BreakIterator_New_Type, 4>,
-> {
-    pub base: DomainBase<ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>, T, __Cr_tuple_39ed7<U>>,
-    pub mapper_: Mapper,
-    pub inv_mapper_: InvMapper,
-    pub inner_: __Cr_tuple_39ed7<Inner0>,
-    pub _of: std::marker::PhantomData<(T, U)>,
-}
-
-pub type ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32 =
-    ReversibleMapImpl<ArbitraryFloat32_Lambda_277, ArbitraryFloat32_Lambda_279, ArbitraryImpl<u32>, Float32, u32>;
-
-impl rt::Destroy for ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32) {
-        ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32::internal_dtor_fafaf(this)
-    }
-}
-
-impl ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32 {
-    #[inline]
-    pub unsafe fn internal_ctor_ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u_26fff(
+    pub unsafe fn construct(
         this: *mut Self,
-        p1: *const Self,
-    ) {
-        DomainBase_4eac::ctor_DomainBase_4eac_ref(this as *mut DomainBase_4eac, p1 as *const DomainBase_4eac);
-        __Cr_tuple_39ed7::<ArbitraryImpl<u32>>::ctor_tuple_ArbitraryImpl_u32_ref(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
+        map_function_name: basic_string_view<i8, CharTraitsI8>,
+        mapper: ConstructorOfClosure<T, Inner0, Inner1, Inner2>,
+        inner: *mut Inner0,
+        inner_4: *mut Inner1,
+        inner_5: *mut Inner2,
+    ) where
+        DomainModel<Self, T>: rt::Destroy + Construct<Self>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: New,
+        tuple_3<Inner0, Inner1, Inner2>: crate::lib::tuple::Construct<*mut Inner0, *mut Inner1, Inner2>,
+    {
+        *(this as *mut DomainBase<Self, T, tuple_3<U, V, W>>) =
+            <DomainBase<MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>, T, tuple_3<U, V, W>>>::new();
+        <tuple_3<Inner0, Inner1, Inner2> as crate::lib::tuple::Construct<*mut Inner0, *mut Inner1, Inner2>>::construct(
+            &raw mut (*this).inner,
+            inner,
+            inner_4,
+            inner_5,
         );
+        (*this).map_function_name = map_function_name;
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u_db631(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_4eac) = DomainBase_4eac::new_DomainBase_4eac_ref(p1 as *mut DomainBase_4eac);
-        (*this).inner_ = __Cr_tuple_39ed7::<ArbitraryImpl<u32>>::new_tuple_ArbitraryImpl_u32_ref(&raw mut (*p1).inner_);
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_fafaf(this: *mut Self) {
-        __Cr_tuple_39ed7::<ArbitraryImpl<u32>>::__Cr_dtor_c2bd5(&raw mut (*this).inner_);
-        DomainBase_4eac::domain_implementor_dtor_d4e01(this as *mut DomainBase_4eac);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Lambda_Lambda_ArbitraryImpl_u32(
-        this: *mut Self,
-        mapper: ArbitraryFloat32_Lambda_277,
-        inv_mapper: ArbitraryFloat32_Lambda_279,
-        inner: *mut ArbitraryImpl<u32>,
-    ) {
-        *(this as *mut DomainBase_4eac) = DomainBase_4eac::domain_implementor_new_6d956();
-        (*this).inner_ = __Cr_tuple_39ed7::<ArbitraryImpl<u32>>::new_ArbitraryImpl_u32_0(inner);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_05691(this: *mut Self, mut prng: BitGenRef) -> __Cr_tuple_39ed7<u32> {
-        let mut seed =
-            DomainBase_4eac::domain_implementor_MaybeGetRandomSeed_BitGenRef_a2a12(this as *mut DomainBase_4eac, prng);
-        if seed.__Cr_to_bool_const_d0cc5() {
-            return *optional_tuple_u32::__Cr_op_deref_6bdcb(&raw mut seed);
-        }
-        apply_Lambda_79a1(
-            &mut ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_Init_Lambda {
-                prng: &raw mut prng,
-                _of: std::marker::PhantomData,
-            },
-            &raw mut (*this).inner_,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Mutate(
-        this: *mut Self,
-        val: *mut __Cr_tuple_39ed7<u32>,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        mut only_shrink: bool,
-    ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_1cfb4(ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_Mutate_Lambda {
-            this_: this,
-            val,
-            prng: &raw mut prng,
-            metadata,
-            only_shrink: &raw mut only_shrink,
-            _of: std::marker::PhantomData,
-        });
-    }
-
-    #[inline]
-    pub unsafe fn GetValue(this: *const Self, v: *const __Cr_tuple_39ed7<u32>) -> Float32 {
-        internal_ApplyIndex_1_Lambda_Lambda_54_44b30(
-            ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_GetValue_Lambda {
+    pub unsafe fn get_value(this: *const Self, v: *const tuple_3<U, V, W>) -> T
+    where
+        MapImplGetValueClosureConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>: aggregate_of_impl::Call_2<T>,
+    {
+        apply_index_3_2::<MapImplGetValueClosureConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>, T>(
+            MapImplGetValueClosureConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W> {
                 this_: this,
                 v,
                 _of: std::marker::PhantomData,
@@ -6080,122 +804,118 @@ impl ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32 {
     }
 
     #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_a4b34(
+    pub unsafe fn from_value(
+        this: *const Self,
+        p1: *const T,
+    ) -> optional_2<tuple_3<U, V, W>, OptionalMoveBaseTrue<tuple_3<U, V, W>, __optional_copy_base<tuple_3<U, V, W>>>>
+    {
+        optional_2::<tuple_3<U, V, W>, OptionalMoveBaseTrue<tuple_3<U, V, W>, __optional_copy_base<tuple_3<U, V, W>>>>::from_nullopt_t(NULLOPT)
+    }
+
+    #[inline]
+    pub unsafe fn get_printer(
+        this: *const Self,
+    ) -> MappedPrinterConstructorOfClosure<ConstructorOfClosure<T, Inner0, Inner1, Inner2>, Inner0, Inner1, Inner2>
+    {
+        MappedPrinterConstructorOfClosure::<ConstructorOfClosure<T, Inner0, Inner1, Inner2>, Inner0, Inner1, Inner2> {
+            mapper: &raw const (*this).mapper,
+            inner: &raw const (*this).inner,
+            map_fn_name: (*this).map_function_name,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus(
         this: *const Self,
         obj: *const IRObject,
-    ) -> optional_tuple_u32 {
-        ParseWithDomainTuple_ArbitraryImpl_u32(&raw const (*this).inner_, obj, 0)
+    ) -> optional_2<tuple_3<U, V, W>, OptionalMoveBaseTrue<tuple_3<U, V, W>, __optional_copy_base<tuple_3<U, V, W>>>>
+    where
+        ParseWithDomainTupleClosure_3<Inner0, Inner1, Inner2>: aggregate_of_impl::Call_2<
+                optional_2<
+                    tuple_3<U, V, W>,
+                    OptionalMoveBaseTrue<tuple_3<U, V, W>, __optional_copy_base<tuple_3<U, V, W>>>,
+                >,
+            >,
+    {
+        parse_with_domain_tuple_tuple_2::<Inner0, Inner1, Inner2, U, V, W>(&raw const (*this).inner, obj, 0)
     }
 
     #[inline]
-    pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, v: *const __Cr_tuple_39ed7<u32>) {
-        SerializeWithDomainTuple_ArbitraryImpl_u32(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, corpus_value: *const __Cr_tuple_39ed7<u32>) {
-        OkStatus(ret);
-        let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_6c6c8(
-            ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_ValidateCorpusValue_Lambda {
-                result: ret,
-                this_: this,
-                corpus_value,
-                _of: std::marker::PhantomData,
-            },
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple_3<U, V, W>)
+    where
+        *mut IRObject: SerializeWithDomainTuple_3<Inner0, Inner1, Inner2, U, V, W>,
+    {
+        <*mut IRObject as SerializeWithDomainTuple_3<Inner0, Inner1, Inner2, U, V, W>>::serialize_with_domain_tuple(
+            ret,
+            &raw const (*this).inner,
+            v,
         );
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn FromValue(this: *const Self, v: Float32) -> optional_tuple_u32 {
-        let mut inner_v = invoke_Lambda_ref_Float32_ref(&raw const (*this).inv_mapper_, v);
-        if !inner_v.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            return optional_tuple_u32::__Cr_new_nullopt_t_5c5bd(nullopt);
-        }
-        internal_ApplyIndex_1_Lambda_Lambda_54_4e867(
-            ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_FromValue_Lambda {
-                this_: this,
-                inner_v: &raw mut inner_v,
-                _of: std::marker::PhantomData,
-            },
-        )
     }
 }
 
-pub type ReversibleMapImpl_Lambda_Lambda_6b8c =
-    ReversibleMapImpl<ArbitrarySimd_Lambda_651, ArbitrarySimd_Lambda_653, AggregateOfImpl_array_i32_4_0_8b08, Simd128>;
+pub type MapImplNullability = MapImplConstructorOfClosure<
+    VariantOfImplGenericKind,
+    ElementOfImplSharedFlag,
+    ElementOfImpl<Nullability>,
+    RefType,
+    VariantU32ElementOfImplCorpusType,
+    ElementOfImplCorpusType,
+    ElementOfImplCorpusType,
+>;
 
-impl rt::Destroy for ReversibleMapImpl_Lambda_Lambda_6b8c {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ReversibleMapImpl_Lambda_Lambda_6b8c) {
-        ReversibleMapImpl_Lambda_Lambda_6b8c::internal_dtor_e9d61(this)
-    }
-}
+pub type MapImplU32 = MapImplConstructorOfClosure<
+    VariantOfImplFunctionType,
+    ArbitraryImplBool,
+    OneOfImplU32,
+    SubType,
+    VariantTupleVariantTupleVariantTupleListTuple,
+    bool,
+>;
 
-impl ReversibleMapImpl_Lambda_Lambda_6b8c {
+impl MapImplU32 {
     #[inline]
-    pub unsafe fn internal_ctor_ReversibleMapImpl_Lambda_Lambda_6b8c_ref_1d5b1(this: *mut Self, p1: *const Self) {
-        DomainBase_4325::ctor_DomainBase_4325_ref(this as *mut DomainBase_4325, p1 as *const DomainBase_4325);
-        __Cr_tuple_39ed7::<AggregateOfImpl_array_i32_4_0_8b08>::__Cr_ctor_tuple_471e_ref_c6f87(
-            &raw mut (*this).inner_,
-            &raw const (*p1).inner_,
+    pub unsafe fn destroy_constructor_of_closure(this: *mut Self) {
+        TupleBoolArbitraryImpl::destroy(&raw mut (*this).inner);
+        DomainBaseConstructorOfClosureMapImplTuple::destroy_function_type(
+            this as *mut DomainBaseConstructorOfClosureMapImplTuple,
         );
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_ReversibleMapImpl_Lambda_Lambda_6b8c_ref_e2d72(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_4325) = DomainBase_4325::new_DomainBase_4325_ref(p1 as *mut DomainBase_4325);
-        __Cr_tuple_39ed7::<AggregateOfImpl_array_i32_4_0_8b08>::__Cr_ctor_tuple_471e_ref_027d5(
-            &raw mut (*this).inner_,
-            &raw mut (*p1).inner_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_e9d61(this: *mut Self) {
-        __Cr_tuple_39ed7::<AggregateOfImpl_array_i32_4_0_8b08>::__Cr_dtor_b7428(&raw mut (*this).inner_);
-        DomainBase_4325::domain_implementor_dtor_cbdc7(this as *mut DomainBase_4325);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Lambda_Lambda_AggregateOfImpl_array_i32_4_0_8b0(
-        this: *mut Self,
-        mapper: ArbitrarySimd_Lambda_651,
-        inv_mapper: ArbitrarySimd_Lambda_653,
-        inner: *mut AggregateOfImpl_array_i32_4_0_8b08,
-    ) {
-        *(this as *mut DomainBase_4325) = DomainBase_4325::domain_implementor_new_aaa6f();
-        __Cr_tuple_39ed7::<AggregateOfImpl_array_i32_4_0_8b08>::ctor_ec7e(&raw mut (*this).inner_, inner);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Init_BitGenRef_bf041(this: *mut Self, mut prng: BitGenRef) -> tuple_array_i32_4 {
-        let mut seed =
-            DomainBase_4325::domain_implementor_MaybeGetRandomSeed_BitGenRef_2dcad(this as *mut DomainBase_4325, prng);
-        if __Cr_optional_695cf::<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1>::__Cr_to_bool_const_f2ef7(
-            &raw const seed,
-        ) {
-            return *__Cr_optional_695cf::<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1>::__Cr_op_deref_6b635(&raw mut seed);
+    pub unsafe fn init(ret: *mut TupleBoolElementOfImplCorpusType, this: *mut Self, mut prng: BitGenRef) {
+        {
+            rt::object!(optional_2<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>, seed = DomainBaseConstructorOfClosureMapImplTuple::maybe_get_random_seed::<(), (), ()>(this as *mut DomainBaseConstructorOfClosureMapImplTuple, prng));
+            if optional_2::<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>::to_bool_2(seed) {
+                TupleBoolElementOfImplCorpusType::construct_copy_element_of_impl_corpus_type(ret, optional_2::<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>::deref_mut_2(seed));
+                return;
+            }
         }
-        apply_Lambda_a112(
-            &mut ReversibleMapImpl_Lambda_Lambda_6b8c_Init_Lambda {
-                prng: &raw mut prng,
-                _of: std::marker::PhantomData,
-            },
-            &raw mut (*this).inner_,
-        )
+        apply_move_9::<
+            TupleBoolElementOfImplCorpusType,
+            MapImplInitClosureBoolArbitraryImpl,
+            *mut TupleBoolArbitraryImpl,
+            *mut VariantOfImplFunctionType,
+            *mut ArbitraryImplBool,
+            *mut OneOfImplU32,
+            VariantOfImplFunctionType,
+            ArbitraryImplBool,
+            OneOfImplU32,
+        >(
+            ret,
+            &mut MapImplInitClosureBoolArbitraryImpl { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &raw mut (*this).inner,
+        );
     }
 
     #[inline]
-    pub unsafe fn Mutate_tuple_array_i32_4_ref(
+    pub unsafe fn mutate(
         this: *mut Self,
-        val: *mut tuple_array_i32_4,
+        val: *mut TupleBoolElementOfImplCorpusType,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         mut only_shrink: bool,
     ) {
-        internal_ApplyIndex_1_Lambda_Lambda_54_d0e59(ReversibleMapImpl_Lambda_Lambda_6b8c_Mutate_Lambda {
+        apply_index_mutate_closure_3_23(MapImplMutateClosureBoolArbitraryImpl {
             this_: this,
             val,
             prng: &raw mut prng,
@@ -6206,40 +926,873 @@ impl ReversibleMapImpl_Lambda_Lambda_6b8c {
     }
 
     #[inline]
-    pub unsafe fn GetValue_tuple_array_i32_4_ref(this: *const Self, v: *const tuple_array_i32_4) -> Simd128 {
-        internal_ApplyIndex_1_Lambda_Lambda_54_6a747(ReversibleMapImpl_Lambda_Lambda_6b8c_GetValue_Lambda {
-            this_: this,
-            v,
-            _of: std::marker::PhantomData,
-        })
+    pub unsafe fn get_value_constructor_of_closure(
+        ret: *mut SubType,
+        this: *const Self,
+        v: *const TupleBoolElementOfImplCorpusType,
+    ) {
+        apply_index_3::<SubType, MapImplGetValueClosureBoolArbitraryImpl, ()>(
+            ret,
+            MapImplGetValueClosureBoolArbitraryImpl { this_: this, v, _of: std::marker::PhantomData },
+        );
     }
 
     #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_6d90c(
+    pub unsafe fn from_value_constructor_of_closure(
+        ret: *mut optional_2<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>,
+        this: *const Self,
+        p1: *const SubType,
+    ) {
+        *ret = optional_2::<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>::from_nullopt_t(NULLOPT);
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_constructor_of_closure(
+        ret: *mut optional_2<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>,
         this: *const Self,
         obj: *const IRObject,
-    ) -> __Cr_optional_695cf<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1> {
-        ParseWithDomainTuple_4208(&raw const (*this).inner_, obj, 0)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_tuple_array_i32_4_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const tuple_array_i32_4,
     ) {
-        SerializeWithDomainTuple_bce0(ret, &raw const (*this).inner_, v);
+        parse_with_domain_tuple_tuple::<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            bool,
+            VariantU32ElementOfImplCorpusType,
+            VariantOfImplFunctionType,
+            ArbitraryImplBool,
+            OneOfImplU32,
+        >(ret, &raw const (*this).inner, obj, 0);
     }
 
     #[inline]
-    pub unsafe fn ValidateCorpusValue_tuple_array_i32_4_ref(
+    pub unsafe fn validate_corpus_value(
         ret: *mut Status,
         this: *const Self,
-        corpus_value: *const tuple_array_i32_4,
+        corpus_value: *const TupleBoolElementOfImplCorpusType,
     ) {
-        OkStatus(ret);
+        ok_status(ret);
         let _result = rt::guard(ret);
-        internal_ApplyIndex_1_Lambda_Lambda_54_70a3e(ReversibleMapImpl_Lambda_Lambda_6b8c_ValidateCorpusValue_Lambda {
+        apply_index_validate_corpus_value_closure_3_20(
+            MapImplValidateCorpusValueClosureBoolArbitraryImplConstructorOfClosure {
+                result: ret,
+                this_: this,
+                corpus_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+        core::mem::forget(_result);
+    }
+}
+
+pub type MapImplNumTypeVariant = MapImpl<
+    ConstructorOfClosureValType<VariantOfImplNumType>,
+    VariantOfImplNumType,
+    ValType,
+    VariantElementOfImplCorpusTypeVariantTuple,
+>;
+
+pub type MapImplStringMap = MapImpl<
+    Option<unsafe fn(*mut Value, *const MapValueString)>,
+    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+    Value,
+    ListString,
+>;
+
+impl<T: Copy, U: Copy, Inner0: Copy, V: Copy> MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V> {
+    #[inline]
+    pub unsafe fn construct_copy_fn(this: *mut Self, p1: *const Self)
+    where
+        vector<tuple<V>, allocator<tuple<V>>>:
+            ConstructCopy<*const vector<tuple<V>, allocator<tuple<V>>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+        Inner0: ConstructCopy<*const Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        <DomainBase<MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V>, T, tuple<V>>>::construct_copy(
+            this as *mut DomainBase<Self, T, tuple<V>>,
+            p1 as *const DomainBase<Self, T, tuple<V>>,
+        );
+        (*this).mapper = (*p1).mapper;
+        tuple::<Inner0>::construct_copy(&raw mut (*this).inner, &raw const (*p1).inner);
+        (*this).map_function_name = (*p1).map_function_name;
+    }
+
+    #[inline]
+    pub unsafe fn construct_move_fn(this: *mut Self, p1: *mut Self)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+        tuple<Inner0>: ConstructCopy<*mut tuple<Inner0>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        *(this as *mut DomainBase<Self, T, tuple<V>>) =
+            <DomainBase<MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V>, T, tuple<V>>>::new_move(
+                p1 as *mut DomainBase<Self, T, tuple<V>>,
+            );
+        (*this).mapper = (*p1).mapper;
+        <tuple<Inner0> as ConstructCopy<*mut tuple<Inner0>, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(&raw mut (*this).inner, &raw mut (*p1).inner);
+        (*this).map_function_name = (*p1).map_function_name;
+    }
+}
+
+pub type MapImplValueVector = MapImpl<
+    Option<unsafe fn(*mut Value, *const VectorValueAllocator)>,
+    SequenceContainerOfImplValue,
+    Value,
+    ListCopyableAny,
+>;
+
+impl MapImplValueVector {
+    #[inline]
+    pub unsafe fn destroy_fn(this: *mut Self) {
+        tuple::<SequenceContainerOfImplValue>::destroy_2(&raw mut (*this).inner);
+        DomainBaseFnCopyableAnyListTuple::destroy_2(this as *mut DomainBaseFnCopyableAnyListTuple);
+    }
+}
+
+pub type MapImplValue =
+    MapImpl<Option<unsafe fn(*mut basic_string<i8>, *const Value)>, Domain<Value>, basic_string<i8>, CopyableAny>;
+
+impl<T: Copy, U: Copy>
+    ConstructCopy<
+        *const MapImpl<ArbitraryJsonPrimitiveClosure<T>, U, Value, T>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for MapImpl<ArbitraryJsonPrimitiveClosure<T>, U, Value, T>
+where
+    vector<tuple<T>, allocator<tuple<T>>>:
+        ConstructCopy<*const vector<tuple<T>, allocator<tuple<T>>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    U: ConstructCopy<*const U, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        <MapImpl<ArbitraryJsonPrimitiveClosure<T>, U, Value, T>>::construct_copy(this, p1)
+    }
+}
+
+impl ConstructCopy<*const MapImplFlag, 0, (), (), (), (), (), (), (), (), (), (), 0> for MapImplFlag {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { MapImplFlag::construct_copy(this, p1) }
+}
+
+impl<T: Copy, U: Copy, V: Copy>
+    ConstructCopy<
+        *const MapImpl<ArbitraryBytesClosure<T>, U, T, V, vector<T, allocator<T>>>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for MapImpl<ArbitraryBytesClosure<T>, U, T, V, vector<T, allocator<T>>>
+where
+    vector<tuple<V>, allocator<tuple<V>>>:
+        ConstructCopy<*const vector<tuple<V>, allocator<tuple<V>>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+    U: ConstructCopy<*const U, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        MapImpl::<ArbitraryBytesClosure<T>, U, T, V, vector<T, allocator<T>>>::construct_copy(this, p1)
+    }
+}
+
+impl ConstructCopy<*const MapImplI32, 0, (), (), (), (), (), (), (), (), (), (), 0> for MapImplI32 {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { MapImplI32::construct_copy(this, p1) }
+}
+
+impl<T: Copy, U: Copy>
+    ConstructCopy<
+        *const MapImpl<ConstructorOfClosureValType<T>, T, ValType, U>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for MapImpl<ConstructorOfClosureValType<T>, T, ValType, U>
+where
+    vector<tuple<U>, allocator<tuple<U>>>:
+        ConstructCopy<*const vector<tuple<U>, allocator<tuple<U>>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    T: ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        <MapImpl<ConstructorOfClosureValType<T>, T, ValType, U>>::construct_copy(this, p1)
+    }
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> Destroy<(), (), (), 0, 0, 0>
+    for MapImpl<Mapper, Inner0, T, U, V>
+where
+    Inner0: Destroy<(), (), (), 0, 0, 0>,
+    __policy_func<unsafe fn(*mut V, *const __policy_storage)>: functional::Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { MapImpl::<Mapper, Inner0, T, U, V>::destroy(this) }
+}
+
+impl ConstructCopy<*mut MapImplStringBasicString, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for MapImplStringBasicString
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { MapImplStringBasicString::construct_move(this, p1) }
+}
+
+impl ConstructCopy<*mut MapImplFlag, 0, (), (), (), (), (), (), (), (), (), (), 0> for MapImplFlag {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { MapImplFlag::construct_move(this, p1) }
+}
+
+impl<T: Copy, U: Copy, V: Copy>
+    ConstructCopy<
+        *mut MapImpl<ArbitraryBytesClosure<T>, U, T, V, vector<T, allocator<T>>>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for MapImpl<ArbitraryBytesClosure<T>, U, T, V, vector<T, allocator<T>>>
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+    U: ConstructCopy<*mut U, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
+        MapImpl::<ArbitraryBytesClosure<T>, U, T, V, vector<T, allocator<T>>>::construct_move(this, p1)
+    }
+}
+
+impl ConstructCopy<*mut MapImplI32, 0, (), (), (), (), (), (), (), (), (), (), 0> for MapImplI32 {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { MapImplI32::construct_move(this, p1) }
+}
+
+impl<T: Copy, U: Copy>
+    ConstructCopy<
+        *mut MapImpl<ConstructorOfClosureValType<T>, T, ValType, U>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for MapImpl<ConstructorOfClosureValType<T>, T, ValType, U>
+where
+    T: ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
+        <MapImpl<ConstructorOfClosureValType<T>, T, ValType, U>>::construct_move(this, p1)
+    }
+}
+
+impl ConstructCopy<*const MapImplU8, 0, (), (), (), (), (), (), (), (), (), (), 0> for MapImplU8 {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { MapImplU8::construct_copy(this, p1) }
+}
+
+impl ConstructCopy<*mut MapImplU8, 0, (), (), (), (), (), (), (), (), (), (), 0> for MapImplU8 {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { MapImplU8::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for MapImplU8 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { MapImplU8::destroy(this) }
+}
+
+impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    ConstructCopy<
+        *const MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+where
+    vector<tuple_3<U, V, W>, allocator<tuple_3<U, V, W>>>: ConstructCopy<
+            *const vector<tuple_3<U, V, W>, allocator<tuple_3<U, V, W>>>,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            0,
+        >,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+    Inner0: ConstructCopy<*const Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    Inner1: ConstructCopy<*const Inner1, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    Inner2: ConstructCopy<*const Inner2, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::construct_copy(this, p1)
+    }
+}
+
+impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    ConstructCopy<
+        *mut MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+    tuple_3<Inner0, Inner1, Inner2>:
+        ConstructCopy<*mut tuple_3<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
+        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::construct_move(this, p1)
+    }
+}
+
+impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy> Destroy<(), (), (), 0, 0, 0>
+    for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+where
+    Inner2: Destroy<(), (), (), 0, 0, 0>,
+    Inner1: Destroy<(), (), (), 0, 0, 0>,
+    Inner0: Destroy<(), (), (), 0, 0, 0>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) {
+        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::destroy(this)
+    }
+}
+
+impl<T: Copy, U: Copy, Inner0: Copy, V: Copy>
+    ConstructCopy<
+        *const MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V>
+where
+    vector<tuple<V>, allocator<tuple<V>>>:
+        ConstructCopy<*const vector<tuple<V>, allocator<tuple<V>>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+    Inner0: ConstructCopy<*const Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        <MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V>>::construct_copy_fn(this, p1)
+    }
+}
+
+impl<T: Copy, U: Copy, Inner0: Copy, V: Copy>
+    ConstructCopy<
+        *mut MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V>
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+    tuple<Inner0>: ConstructCopy<*mut tuple<Inner0>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
+        <MapImpl<Option<unsafe fn(*mut T, *const U)>, Inner0, T, V>>::construct_move_fn(this, p1)
+    }
+}
+
+impl<T: Copy, Inner0: Copy, U: Copy>
+    MapImpl<Option<unsafe fn(*mut Value, *const T)>, Inner0, Value, list<U, allocator<U>>>
+{
+    #[inline]
+    pub unsafe fn construct_fn(this: *mut Self, mapper: Option<unsafe fn(*mut Value, *const T)>, inner: *mut Inner0)
+    where
+        DomainModel<Self, Value>: rt::Destroy + Construct<Self>,
+        Inner0: ConstructCopy<*mut Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        *(this as *mut DomainBase<Self, Value, tuple<list<U, allocator<U>>>>) = <DomainBase<
+            MapImpl<Option<unsafe fn(*mut Value, *const T)>, Inner0, Value, list<U, allocator<U>>>,
+            Value,
+            tuple<list<U, allocator<U>>>,
+        >>::new();
+        (*this).mapper = mapper;
+        tuple::<Inner0>::construct_from_move(&raw mut (*this).inner, inner);
+        (*this).map_function_name = basic_string_view::<i8, CharTraitsI8>::new();
+    }
+}
+
+impl MapImplValue {
+    #[inline]
+    pub unsafe fn construct_fn_value(
+        this: *mut Self,
+        mapper: Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
+        inner: *mut Domain<Value>,
+    ) {
+        *(this as *mut DomainBaseFnCopyableAnyTuple) = DomainBaseFnCopyableAnyTuple::new();
+        (*this).mapper = mapper;
+        tuple::<Domain<Value>>::construct_from_move_value(&raw mut (*this).inner, inner);
+        (*this).map_function_name = basic_string_view::<i8, CharTraitsI8>::new();
+    }
+
+    #[inline]
+    pub unsafe fn init_fn(ret: *mut tuple<CopyableAny>, this: *mut Self, mut prng: BitGenRef) {
+        {
+            let mut seed = rt::room!(OptionalCopyableAnyTuple);
+            DomainBaseFnCopyableAnyTuple::maybe_get_random_seed_bit_gen_ref_2::<(), ()>(
+                &raw mut seed,
+                this as *mut DomainBaseFnCopyableAnyTuple,
+                prng,
+            );
+            let _seed = rt::guard(&raw mut seed);
+            if OptionalCopyableAnyTuple::to_bool(&raw const seed) {
+                *ret = tuple::<CopyableAny>::new_copy(OptionalCopyableAnyTuple::deref_mut(&raw mut seed));
+                return;
+            }
+        }
+        apply_move_11::<
+            tuple<CopyableAny>,
+            MapImplInitClosureValue,
+            *mut tuple<Domain<Value>>,
+            *mut Domain<Value>,
+            Domain<Value>,
+        >(
+            ret,
+            &mut MapImplInitClosureValue { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &raw mut (*this).inner,
+        );
+    }
+}
+
+impl<Inner0: Copy, T: Copy> MapImpl<ConstructorOfClosureValType<Inner0>, Inner0, ValType, T> {
+    #[inline]
+    pub unsafe fn construct_with_map_function_name(
+        this: *mut Self,
+        map_function_name: basic_string_view<i8, CharTraitsI8>,
+        mapper: ConstructorOfClosureValType<Inner0>,
+        inner: *mut Inner0,
+    ) where
+        DomainModel<Self, ValType>: rt::Destroy + Construct<Self>,
+        Inner0: ConstructCopy<*mut Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        *(this as *mut DomainBase<Self, ValType, tuple<T>>) =
+            <DomainBase<MapImpl<ConstructorOfClosureValType<Inner0>, Inner0, ValType, T>, ValType, tuple<T>>>::new();
+        tuple::<Inner0>::construct_from_move(&raw mut (*this).inner, inner);
+        (*this).map_function_name = map_function_name;
+    }
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy> MapImpl<Mapper, Inner0, T, U, vector<T, allocator<T>>> {
+    #[inline]
+    pub unsafe fn init_bit_gen_ref(this: *mut Self, mut prng: BitGenRef) -> tuple<U>
+    where
+        __split_buffer<tuple<U>>: rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy,
+        DomainBase<Self, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, vector<T, allocator<T>>>:
+            ReportBadSeedAndExit<T>,
+        MapImplValidateCorpusValueClosure<Mapper, Inner0, T, U, vector<T, allocator<T>>>: ApplyIndex_3,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Inner0: Init<U>,
+    {
+        let mut seed = DomainBase::<
+            MapImpl<Mapper, Inner0, T, U, vector<T, allocator<T>>>,
+            T,
+            tuple<U>,
+            vector<tuple<U>, allocator<tuple<U>>>,
+            vector<T, allocator<T>>,
+        >::maybe_get_random_seed_bit_gen_ref_11(
+            this as *mut DomainBase<Self, T, tuple<U>, vector<tuple<U>, allocator<tuple<U>>>, vector<T, allocator<T>>>,
+            prng,
+        );
+        if seed.to_bool_3() {
+            return *optional_2::<tuple<U>, OptionalMoveBaseTrue<tuple<U>, __optional_copy_base<tuple<U>>>>::deref_mut_3(&raw mut seed);
+        }
+        apply_move::<MapImplInitClosure<Mapper, Inner0>, *mut tuple<Inner0>, tuple<U>, *mut Inner0, Inner0>(
+            &mut MapImplInitClosure::<Mapper, Inner0> { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<U>)
+    where
+        SerializeWithDomainTupleClosure<Inner0, U>: ApplyIndex_7,
+    {
+        serialize_with_domain_tuple::<Inner0, U>(ret, &raw const (*this).inner, v);
+    }
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy> MapImpl<Mapper, Inner0, Value, T> {
+    #[inline]
+    pub unsafe fn init<U: Copy>(ret: *mut tuple<T>, this: *mut Self, mut prng: BitGenRef)
+    where
+        optional_2<tuple<T>, __optional_move_base<tuple<T>, __optional_destruct_base<tuple<T>>>>: rt::Destroy,
+        DomainBase<Self, Value, tuple<T>>: WithSeeds<Value, Self, U, ()>,
+        T: ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        MapImplInitClosure<Mapper, Inner0>: assembler::Call_2<tuple<T>, *mut Inner0, Inner0>,
+    {
+        {
+            let mut seed =
+                rt::room::<optional_2<tuple<T>, __optional_move_base<tuple<T>, __optional_destruct_base<tuple<T>>>>>();
+            <DomainBase<MapImpl<Mapper, Inner0, Value, T>, Value, tuple<T>>>::maybe_get_random_seed::<(), (), U>(
+                &raw mut seed,
+                this as *mut DomainBase<Self, Value, tuple<T>>,
+                prng,
+            );
+            let _seed = rt::guard(&raw mut seed);
+            if optional_2::<tuple<T>, __optional_move_base<tuple<T>, __optional_destruct_base<tuple<T>>>>::to_bool(
+                &raw const seed,
+            ) {
+                tuple::<T>::construct_copy(ret, optional_2::<tuple<T>, __optional_move_base<tuple<T>, __optional_destruct_base<tuple<T>>>>::deref_mut(&raw mut seed));
+                return;
+            }
+        }
+        apply_move_11::<tuple<T>, MapImplInitClosure<Mapper, Inner0>, *mut tuple<Inner0>, *mut Inner0, Inner0>(
+            ret,
+            &mut MapImplInitClosure::<Mapper, Inner0> { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &raw mut (*this).inner,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn mutate_2<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, const N: bool>(
+        this: *mut Self,
+        val: *mut tuple<T>,
+        mut prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        mut only_shrink: bool,
+    ) where
+        ContainerOfImplBase<U, V, W, T, X, Y>: Mutate<T, Z, N, 0>,
+    {
+        apply_index_mutate_closure_1_67::<Mapper, Inner0, T, U, V, W, X, Y, Z, N>(MapImplMutateClosure::<
+            Mapper,
+            Inner0,
+            Value,
+            T,
+            VectorValueAllocator,
+        > {
+            this_: this,
+            val,
+            prng: &raw mut prng,
+            metadata,
+            only_shrink: &raw mut only_shrink,
+            _of: std::marker::PhantomData,
+        });
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus_3<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
+        ret: *mut IRObject,
+        this: *const Self,
+        v: *const tuple<T>,
+    ) where
+        ContainerOfImplBase<U, V, W, T, X, Y>: SerializeCorpus<T, Z>,
+    {
+        serialize_with_domain_tuple_tuple_2::<Inner0, T, U, V, W, X, Y, Z>(ret, &raw const (*this).inner, v);
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value_2<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const tuple<T>,
+    ) where
+        ContainerOfImplBase<U, V, W, T, X, Y>: container_of_impl::ValidateCorpusValue<T>,
+    {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_1_42::<Mapper, Inner0, T, U, V, W, X, Y>(
+            MapImplValidateCorpusValueClosure::<Mapper, Inner0, Value, T, VectorValueAllocator> {
+                result: ret,
+                this_: this,
+                corpus_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+        core::mem::forget(_result);
+    }
+}
+
+impl<T: Copy>
+    MapImpl<ArbitraryBytesClosure<T>, OneOfImplI8, T, VariantElementOfImplCorpusTypeI8, vector<T, allocator<T>>>
+{
+    #[inline]
+    pub unsafe fn init_bit_gen_ref_3(this: *mut Self, mut prng: BitGenRef) -> tuple<VariantElementOfImplCorpusTypeI8>
+    where
+        vector<T, allocator<T>>: rt::Destroy,
+        DomainBase<
+            Self,
+            T,
+            tuple<VariantElementOfImplCorpusTypeI8>,
+            VectorI8VariantTupleAllocator,
+            vector<T, allocator<T>>,
+        >: ReportBadSeedAndExit<T>,
+        MapImplValidateCorpusValueClosure<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            VariantElementOfImplCorpusTypeI8,
+            vector<T, allocator<T>>,
+        >: ApplyIndex_3,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+    {
+        let mut seed = DomainBase::<
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                VariantElementOfImplCorpusTypeI8,
+                vector<T, allocator<T>>,
+            >,
+            T,
+            tuple<VariantElementOfImplCorpusTypeI8>,
+            VectorI8VariantTupleAllocator,
+            vector<T, allocator<T>>,
+        >::maybe_get_random_seed_bit_gen_ref_4(
+            this as *mut DomainBase<
+                Self,
+                T,
+                tuple<VariantElementOfImplCorpusTypeI8>,
+                VectorI8VariantTupleAllocator,
+                vector<T, allocator<T>>,
+            >,
+            prng,
+        );
+        if OptionalI8VariantTuple::to_bool_4(&raw const seed) {
+            return *OptionalI8VariantTuple::deref_mut_4(&raw mut seed);
+        }
+        apply_move::<
+            MapImplInitClosure<ArbitraryBytesClosure<T>, OneOfImplI8>,
+            *mut tuple<OneOfImplI8>,
+            tuple<VariantElementOfImplCorpusTypeI8>,
+            *mut OneOfImplI8,
+            OneOfImplI8,
+        >(
+            &mut MapImplInitClosure::<ArbitraryBytesClosure<T>, OneOfImplI8> {
+                prng: &raw mut prng,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_ir_object_3(this: *const Self, obj: *const IRObject) -> OptionalI8VariantTuple {
+        parse_with_domain_tuple_tuple_4::<OneOfImplI8, VariantElementOfImplCorpusTypeI8>(
+            &raw const (*this).inner,
+            obj,
+            0,
+        )
+    }
+}
+
+impl MapImplI32 {
+    #[inline]
+    pub unsafe fn init_arbitrary_binop_structure_closure(this: *mut Self, mut prng: BitGenRef) -> tuple<i32> {
+        let mut seed = DomainBaseArbitraryBinopStructureClosure::maybe_get_random_seed_bit_gen_ref::<OptionalI32Tuple>(
+            this as *mut DomainBaseArbitraryBinopStructureClosure,
+            prng,
+        );
+        if seed.to_bool_3() {
+            return *OptionalI32Tuple::deref_mut_3(&raw mut seed);
+        }
+        apply_move::<
+            MapImplInitClosureI32,
+            *mut tuple<InRangeImpl<i32>>,
+            tuple<i32>,
+            *mut InRangeImpl<i32>,
+            InRangeImpl<i32>,
+        >(
+            &mut MapImplInitClosureI32 { prng: &raw mut prng, _of: std::marker::PhantomData }, &raw mut (*this).inner
+        )
+    }
+}
+
+impl MapImplArbitraryBinopStructureClosure {
+    #[inline]
+    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> TupleI32I32Tuple {
+        let mut seed = DomainBaseConstructorOfClosureMapImplI32::maybe_get_random_seed_bit_gen_ref_7::<(), ()>(
+            this as *mut DomainBaseConstructorOfClosureMapImplI32,
+            prng,
+        );
+        if seed.to_bool_3() {
+            return *optional_2::<TupleI32I32Tuple, OptionalMoveBaseI32TupleI32>::deref_mut_3(&raw mut seed);
+        }
+        apply_init_closure::<
+            MapImplInitClosureI32InRangeImpl,
+            InRangeImpl<i32>,
+            InRangeImpl<i32>,
+            MapImplI32,
+            i32,
+            i32,
+            tuple<i32>,
+        >(
+            &mut MapImplInitClosureI32InRangeImpl { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn mutate(
+        this: *mut Self,
+        val: *mut TupleI32I32Tuple,
+        mut prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        mut only_shrink: bool,
+    ) {
+        apply_index_mutate_closure_3_21(MapImplMutateClosureI32InRangeImpl {
+            this_: this,
+            val,
+            prng: &raw mut prng,
+            metadata,
+            only_shrink: &raw mut only_shrink,
+            _of: std::marker::PhantomData,
+        });
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const TupleI32I32Tuple) {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_3_18(
+            MapImplValidateCorpusValueClosureI32InRangeImplConstructorOfClosure {
+                result: ret,
+                this_: this,
+                corpus_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+        core::mem::forget(_result);
+    }
+}
+
+impl MapImplNullability {
+    #[inline]
+    pub unsafe fn init(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant {
+        let mut seed = DomainBaseConstructorOfClosureMapImplElementOfImplCorpusTypeVariantTuple::maybe_get_random_seed_bit_gen_ref_5(this as *mut DomainBaseConstructorOfClosureMapImplElementOfImplCorpusTypeVariantTuple, prng);
+        if optional_2::<
+            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+            OptionalMoveBaseElementOfImplCorpusTypeVariantTuple,
+        >::to_bool_4(&raw const seed)
+        {
+            return *optional_2::<
+                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+                OptionalMoveBaseElementOfImplCorpusTypeVariantTuple,
+            >::deref_mut_4(&raw mut seed);
+        }
+        apply_init_closure::<
+            MapImplInitClosureSharedFlag,
+            VariantOfImplGenericKind,
+            ElementOfImplSharedFlag,
+            ElementOfImpl<Nullability>,
+            VariantU32ElementOfImplCorpusType,
+            ElementOfImplCorpusType,
+            ElementOfImplCorpusType,
+        >(
+            &mut MapImplInitClosureSharedFlag { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn mutate(
+        this: *mut Self,
+        val: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+        mut prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        mut only_shrink: bool,
+    ) {
+        apply_index_mutate_closure_3_22(MapImplMutateClosureSharedFlag {
+            this_: this,
+            val,
+            prng: &raw mut prng,
+            metadata,
+            only_shrink: &raw mut only_shrink,
+            _of: std::marker::PhantomData,
+        });
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+    ) {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        apply_index_validate_corpus_value_closure_3_19(MapImplValidateCorpusValueClosureSharedFlag {
             result: ret,
             this_: this,
             corpus_value,
@@ -6247,19 +1800,3242 @@ impl ReversibleMapImpl_Lambda_Lambda_6b8c {
         });
         core::mem::forget(_result);
     }
+}
+
+impl MapImplNumTypeVariant {
+    #[inline]
+    pub unsafe fn init_constructor_of_closure(
+        this: *mut Self,
+        mut prng: BitGenRef,
+    ) -> tuple<VariantElementOfImplCorpusTypeVariantTuple> {
+        let mut seed = DomainBaseConstructorOfClosureMapImplElementOfImplCorpusTypeTupleVariantTuple::maybe_get_random_seed_bit_gen_ref_5(this as *mut DomainBaseConstructorOfClosureMapImplElementOfImplCorpusTypeTupleVariantTuple, prng);
+        if OptionalElementOfImplCorpusTypeTupleVariantTuple::to_bool_4(&raw const seed) {
+            return *OptionalElementOfImplCorpusTypeTupleVariantTuple::deref_mut_4(&raw mut seed);
+        }
+        apply_move_4::<
+            MapImplInitClosureNumTypeVariant,
+            VariantOfImplNumType,
+            tuple<VariantElementOfImplCorpusTypeVariantTuple>,
+            *mut tuple<VariantOfImplNumType>,
+            0,
+        >(
+            &mut MapImplInitClosureNumTypeVariant { prng: &raw mut prng, _of: std::marker::PhantomData },
+            &raw mut (*this).inner,
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplInitClosure<Mapper, Inner0> {
+    pub prng: *mut BitGenRef,
+    pub _of: std::marker::PhantomData<(Mapper, Inner0)>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplInitClosureConstructorOfClosure<Mapper, Inner0, Inner1, Inner2> {
+    pub prng: *mut BitGenRef,
+    pub _of: std::marker::PhantomData<(Mapper, Inner0, Inner1, Inner2)>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplInitClosureWasmOpcode {
+    pub prng: *mut BitGenRef,
+}
+
+impl<Mapper: Copy, Inner0: Copy> MapImplInitClosure<Mapper, Inner0> {
+    #[inline]
+    pub unsafe fn call_2<T: Copy>(this: *const Self, inner: *mut Inner0) -> tuple<T>
+    where
+        Inner0: Init<T>,
+    {
+        tuple::<T>::from_u_2(<Inner0 as Init<T>>::init(inner, *(*this).prng))
+    }
 
     #[inline]
-    pub unsafe fn FromValue_Simd128_ref(
+    pub unsafe fn call<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+        ret: *mut tuple<T>,
+        this: *const Self,
+        inner: *mut Inner0,
+    ) where
+        T: rt::Destroy + ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        SequenceContainerOfImplBase<U, V, T, W, X>: container_of_impl::Init<T>,
+    {
+        {
+            rt::temp!(t, T);
+            <SequenceContainerOfImplBase<U, V, T, W, X> as container_of_impl::Init<T>>::init(
+                t.p(),
+                inner as *mut SequenceContainerOfImplBase<U, V, T, W, X>,
+                *(*this).prng,
+            );
+            tuple::<T>::construct_from_move(ret, t.live());
+        }
+    }
+}
+
+impl MapImplInitClosureWasmOpcode {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        inner: *mut ElementOfImplWasmOpcode,
+        inner_2: *mut ElementOfImplWasmOpcode,
+        inner_3: *mut InRangeImpl<u8>,
+        inner_4: *mut InRangeImpl<u8>,
+        inner_5: *mut ElementOfImplWasmOpcode,
+        inner_6: *mut ElementOfImplWasmOpcode,
+        inner_7: *mut InRangeImpl<u8>,
+        inner_8: *mut InRangeImpl<u8>,
+        inner_9: *mut ElementOfImplWasmOpcode,
+        inner_10: *mut InRangeImpl<u8>,
+        inner_11: *mut ArbitraryImplBool,
+        inner_12: *mut ElementOfImplWasmOpcode,
+        inner_13: *mut ArbitraryImplBool,
+    ) -> TupleElementOfImplCorpusTypeU8U8 {
+        TupleElementOfImplCorpusTypeU8U8::new(
+            ElementOfImplWasmOpcode::init(inner, *(*this).prng),
+            ElementOfImplWasmOpcode::init(inner_2, *(*this).prng),
+            InRangeImpl::<u8>::init(inner_3, *(*this).prng),
+            InRangeImpl::<u8>::init(inner_4, *(*this).prng),
+            ElementOfImplWasmOpcode::init(inner_5, *(*this).prng),
+            ElementOfImplWasmOpcode::init(inner_6, *(*this).prng),
+            InRangeImpl::<u8>::init(inner_7, *(*this).prng),
+            InRangeImpl::<u8>::init(inner_8, *(*this).prng),
+            ElementOfImplWasmOpcode::init(inner_9, *(*this).prng),
+            InRangeImpl::<u8>::init(inner_10, *(*this).prng),
+            ArbitraryImplBool::init(inner_11, *(*this).prng),
+            ElementOfImplWasmOpcode::init(inner_12, *(*this).prng),
+            ArbitraryImplBool::init(inner_13, *(*this).prng),
+        )
+    }
+}
+
+impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy>
+    MapImplInitClosureConstructorOfClosure<ConstructorOfClosure<T, Inner0, Inner1, Inner2>, Inner0, Inner1, Inner2>
+{
+    #[inline]
+    pub unsafe fn call<U: Copy, V: Copy, W: Copy>(
+        this: *const Self,
+        inner: *mut Inner0,
+        inner_2: *mut Inner1,
+        inner_3: *mut Inner2,
+    ) -> tuple_3<U, V, W>
+    where
+        Inner0: Init<U>,
+        Inner1: Init<V>,
+        Inner2: Init<W>,
+    {
+        tuple_3::<U, V, W>::with_u(
+            <Inner0 as Init<U>>::init(inner, *(*this).prng),
+            <Inner1 as Init<V>>::init(inner_2, *(*this).prng),
+            <Inner2 as Init<W>>::init(inner_3, *(*this).prng),
+        )
+    }
+}
+
+impl MapImplInitClosureBoolArbitraryImpl {
+    #[inline]
+    pub unsafe fn call_function_type(
+        ret: *mut TupleBoolElementOfImplCorpusType,
+        this: *const Self,
+        inner: *mut VariantOfImplFunctionType,
+        inner_2: *mut ArbitraryImplBool,
+        inner_3: *mut OneOfImplU32,
+    ) {
+        {
+            rt::temp!(t, VariantTupleVariantTupleVariantTupleListTuple);
+            VariantOfImplFunctionType::init(t.p(), inner, *(*this).prng);
+            TupleBoolElementOfImplCorpusType::construct_with_u_element_of_impl_corpus_type(
+                ret,
+                t.live(),
+                &mut ArbitraryImplBool::init(inner_2, *(*this).prng),
+                &mut OneOfImplU32::init(inner_3, *(*this).prng),
+            );
+        }
+    }
+}
+
+impl MapImplInitClosureNumTypeVariant {
+    #[inline]
+    pub unsafe fn call_num_type(
+        this: *const Self,
+        inner: *mut VariantOfImplNumType,
+    ) -> tuple<VariantElementOfImplCorpusTypeVariantTuple> {
+        tuple::<VariantElementOfImplCorpusTypeVariantTuple>::from_u_move_2(&mut VariantOfImplNumType::init(
+            inner,
+            *(*this).prng,
+        ))
+    }
+}
+
+impl MapImplInitClosureStringMap {
+    #[inline]
+    pub unsafe fn call_string(
+        ret: *mut tuple<ListString>,
+        this: *const Self,
+        inner: *mut AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+    ) {
+        {
+            rt::temp!(t, ListString);
+            <AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>>::init(
+                t.p(),
+                inner,
+                *(*this).prng,
+            );
+            tuple::<ListString>::construct_from_move(ret, t.live());
+        }
+    }
+}
+
+impl MapImplInitClosureValue {
+    #[inline]
+    pub unsafe fn call_value(ret: *mut tuple<CopyableAny>, this: *const Self, inner: *mut Domain<Value>) {
+        *ret = {
+            rt::temp!(t, CopyableAny);
+            Domain::<Value>::init(t.p(), inner, *(*this).prng);
+            tuple::<CopyableAny>::from_u_3::<*mut CopyableAny>(t.live())
+        };
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplMutateClosureConstructorOfClosure<
+    Inner0,
+    Inner1,
+    Inner2,
+    T,
+    U = variant_2<ElementOfImplCorpusType, u32, UnionTriviallyAvailable<0, ElementOfImplCorpusType, u32, 1, 2>>,
+    V = ElementOfImplCorpusType,
+    W = variant_2<ElementOfImplCorpusType, u32, UnionTriviallyAvailable<0, ElementOfImplCorpusType, u32, 1, 2>>,
+> {
+    pub this_: *mut MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>,
+    pub val: *mut tuple_3<U, V, W>,
+    pub prng: *mut BitGenRef,
+    pub metadata: *const MutationMetadata,
+    pub only_shrink: *mut bool,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplMutateClosureWasmOpcode {
+    pub this_: *mut MapImplU8,
+    pub val: *mut TupleElementOfImplCorpusTypeU8U8,
+    pub prng: *mut BitGenRef,
+    pub metadata: *const MutationMetadata,
+    pub only_shrink: *mut bool,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplMutateClosure<Mapper, Inner0, T, U, V = vector<T, allocator<T>>> {
+    pub this_: *mut MapImpl<Mapper, Inner0, T, U, V>,
+    pub val: *mut tuple<U>,
+    pub prng: *mut BitGenRef,
+    pub metadata: *const MutationMetadata,
+    pub only_shrink: *mut bool,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImplMutateClosure<Mapper, Inner0, T, U, V> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, i: integral_constant<usize>)
+    where
+        Inner0: domain_core::Mutate<U, (), (), (), ()>,
+    {
+        <Inner0 as domain_core::Mutate<U, (), (), (), ()>>::mutate(
+            get::<Inner0>(&raw mut (*(*this).this_).inner),
+            get::<U>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+    }
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy> MapImplMutateClosure<Mapper, Inner0, Value, T> {
+    #[inline]
+    pub unsafe fn call_2<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, const N: bool>(
+        this: *const Self,
+        i: integral_constant<usize>,
+    ) where
+        ContainerOfImplBase<U, V, W, T, X, Y>: Mutate<T, Z, N, 0>,
+    {
+        <ContainerOfImplBase<U, V, W, T, X, Y> as Mutate<T, Z, N, 0>>::mutate(
+            get::<Inner0>(&raw mut (*(*this).this_).inner) as *mut ContainerOfImplBase<U, V, W, T, X, Y>,
+            get::<T>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+    }
+}
+
+impl MapImplMutateClosureWasmOpcode {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+        i_4: integral_constant<usize>,
+        i_5: integral_constant<usize>,
+        i_6: integral_constant<usize>,
+        i_7: integral_constant<usize>,
+        i_8: integral_constant<usize>,
+        i_9: integral_constant<usize>,
+        i_10: integral_constant<usize>,
+        i_11: integral_constant<usize>,
+        i_12: integral_constant<usize>,
+        i_13: integral_constant<usize>,
+    ) {
+        ElementOfImplWasmOpcode::mutate(
+            get_0_10::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(&raw mut (*(*this).this_).inner),
+            get_0_10::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        ElementOfImplWasmOpcode::mutate(
+            get_1_9::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(&raw mut (*(*this).this_).inner),
+            get_1_9::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        InRangeImpl::<u8>::mutate(
+            get_2_9::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(&raw mut (*(*this).this_).inner),
+            get_2_9::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        InRangeImpl::<u8>::mutate(
+            get_3_6::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(&raw mut (*(*this).this_).inner),
+            get_3_6::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        ElementOfImplWasmOpcode::mutate(
+            get_4_6::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(&raw mut (*(*this).this_).inner),
+            get_4_6::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        ElementOfImplWasmOpcode::mutate(
+            get_5_tuple_ref::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                &raw mut (*(*this).this_).inner,
+            ),
+            get_5_tuple_ref::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        InRangeImpl::<u8>::mutate(
+            get_6_tuple_ref::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                &raw mut (*(*this).this_).inner,
+            ),
+            get_6_tuple_ref::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        InRangeImpl::<u8>::mutate(
+            get_7_tuple_ref::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                &raw mut (*(*this).this_).inner,
+            ),
+            get_7_tuple_ref::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        ElementOfImplWasmOpcode::mutate(
+            get_8_tuple_ref::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                &raw mut (*(*this).this_).inner,
+            ),
+            get_8_tuple_ref::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        InRangeImpl::<u8>::mutate(
+            get_9_tuple_ref::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                &raw mut (*(*this).this_).inner,
+            ),
+            get_9_tuple_ref::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        ArbitraryImplBool::mutate(
+            get_10_tuple_ref::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                &raw mut (*(*this).this_).inner,
+            ),
+            get_10_tuple_ref::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        ElementOfImplWasmOpcode::mutate(
+            get_11_tuple_ref::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                &raw mut (*(*this).this_).inner,
+            ),
+            get_11_tuple_ref::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        ArbitraryImplBool::mutate(
+            get_12_tuple_ref::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                &raw mut (*(*this).this_).inner,
+            ),
+            get_12_tuple_ref::<ElementOfImplCorpusType, u8, bool>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+    }
+}
+
+impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    MapImplMutateClosureConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+{
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+    ) where
+        Inner0: domain_core::Mutate<U, (), (), (), ()>,
+        Inner1: domain_core::Mutate<V, (), (), (), ()>,
+        Inner2: domain_core::Mutate<W, (), (), (), ()>,
+    {
+        <Inner0 as domain_core::Mutate<U, (), (), (), ()>>::mutate(
+            get_0_3::<Inner0, Inner1, Inner2>(&raw mut (*(*this).this_).inner),
+            get_0_3::<U, V, W>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        <Inner1 as domain_core::Mutate<V, (), (), (), ()>>::mutate(
+            get_1_2::<Inner0, Inner1, Inner2>(&raw mut (*(*this).this_).inner),
+            get_1_2::<U, V, W>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+        <Inner2 as domain_core::Mutate<W, (), (), (), ()>>::mutate(
+            get_2_2::<Inner0, Inner1, Inner2>(&raw mut (*(*this).this_).inner),
+            get_2_2::<U, V, W>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
+    }
+}
+
+impl MapImplStringBasicString {
+    #[inline]
+    pub unsafe fn get_value_arbitrary_json_primitive_closure(
+        ret: *mut Value,
+        this: *const Self,
+        v: *const tuple<basic_string<i8>>,
+    ) {
+        apply_index_get_value_closure_2(
+            ret,
+            MapImplGetValueClosureStringBasicString { this_: this, v, _of: std::marker::PhantomData },
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplGetValueClosureConstructorOfClosure<
+    Inner0,
+    Inner1,
+    Inner2,
+    T,
+    U = variant_2<ElementOfImplCorpusType, u32, UnionTriviallyAvailable<0, ElementOfImplCorpusType, u32, 1, 2>>,
+    V = ElementOfImplCorpusType,
+    W = variant_2<ElementOfImplCorpusType, u32, UnionTriviallyAvailable<0, ElementOfImplCorpusType, u32, 1, 2>>,
+> {
+    pub this_: *const MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>,
+    pub v: *const tuple_3<U, V, W>,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplGetValueClosureWasmOpcode {
+    pub this_: *const MapImplU8,
+    pub v: *const TupleElementOfImplCorpusTypeU8U8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplGetValueClosure<Mapper, Inner0, T, U, V = vector<T, allocator<T>>> {
+    pub this_: *const MapImpl<Mapper, Inner0, T, U, V>,
+    pub v: *const tuple<U>,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl<T: Copy, Inner0: Copy> MapImplGetValueClosure<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, T> {
+    #[inline]
+    pub unsafe fn call_usize<U: Copy>(ret: *mut Value, this: *const Self, i: integral_constant<usize>)
+    where
+        ArbitraryJsonPrimitiveClosure<T>: json_unittest::Call<T>,
+    {
+        <ArbitraryJsonPrimitiveClosure<T> as json_unittest::Call<T>>::call(
+            ret,
+            &raw const (*(*this).this_).mapper,
+            DomainBase::<Inner0, T, T, U, U>::get_value(
+                get_t::<Inner0>(&raw const (*(*this).this_).inner) as *const DomainBase<Inner0, T, T, U, U>,
+                *get_t::<T>((*this).v),
+            ),
+        );
+    }
+}
+
+impl MapImplGetValueClosureStringBasicString {
+    #[inline]
+    pub unsafe fn call_arbitrary_json_primitive_closure(
+        ret: *mut Value,
+        this: *const Self,
+        i: integral_constant<usize>,
+    ) {
+        {
+            rt::temp!(t, basic_string<i8>);
+            ArbitraryJsonPrimitiveClosure::<basic_string<i8>>::call(ret, &raw const (*(*this).this_).mapper, {
+                ContainerOfImplBaseI8CharTraits::get_value_2(
+                    t.p(),
+                    get_t::<ArbitraryImplString>(&raw const (*(*this).this_).inner)
+                        as *const ContainerOfImplBaseI8CharTraits,
+                    get_t::<basic_string<i8>>((*this).v),
+                );
+                t.live()
+            });
+        }
+    }
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy> MapImplGetValueClosure<Mapper, Inner0, T, U> {
+    #[inline]
+    pub unsafe fn call_usize_2<V: Copy>(this: *const Self, i: integral_constant<usize>) -> T
+    where
+        Mapper: regexp_fuzzer::Call_2<V, T>,
+        Inner0: GetValue<U, V, ()>,
+    {
+        <Mapper as regexp_fuzzer::Call_2<V, T>>::call(
+            &raw const (*(*this).this_).mapper,
+            <Inner0 as GetValue<U, V, ()>>::get_value(
+                get_t::<Inner0>(&raw const (*(*this).this_).inner),
+                get_t::<U>((*this).v),
+            ),
+        )
+    }
+}
+
+impl<Mapper: Copy, T: Copy, U: Copy, V: Copy> MapImplGetValueClosure<Mapper, InRangeImpl<T>, U, T, V> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> U
+    where
+        Mapper: regexp_fuzzer::Call<T, U>,
+    {
+        <Mapper as regexp_fuzzer::Call<T, U>>::call(
+            &raw const (*(*this).this_).mapper,
+            DomainBase::<InRangeImpl<T>, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>::get_value(
+                get_t::<InRangeImpl<T>>(&raw const (*(*this).this_).inner)
+                    as *const DomainBase<InRangeImpl<T>, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>,
+                *get_t::<T>((*this).v),
+            ),
+        )
+    }
+}
+
+impl<T: Copy>
+    MapImplGetValueClosure<
+        ArbitraryBytesClosure<T>,
+        OneOfImplI8,
+        T,
+        VariantElementOfImplCorpusTypeI8,
+        vector<T, allocator<T>>,
+    >
+{
+    #[inline]
+    pub unsafe fn call_usize_3(this: *const Self, i: integral_constant<usize>) -> T
+    where
+        ArbitraryBytesClosure<T>: regexp_fuzzer::Call<i8, T>,
+    {
+        <ArbitraryBytesClosure<T> as regexp_fuzzer::Call<i8, T>>::call(
+            &raw const (*(*this).this_).mapper,
+            OneOfImplI8::get_value(
+                get_t::<OneOfImplI8>(&raw const (*(*this).this_).inner),
+                get_t::<VariantElementOfImplCorpusTypeI8>((*this).v),
+            ),
+        )
+    }
+}
+
+impl MapImplGetValueClosureWasmOpcode {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+        i_4: integral_constant<usize>,
+        i_5: integral_constant<usize>,
+        i_6: integral_constant<usize>,
+        i_7: integral_constant<usize>,
+        i_8: integral_constant<usize>,
+        i_9: integral_constant<usize>,
+        i_10: integral_constant<usize>,
+        i_11: integral_constant<usize>,
+        i_12: integral_constant<usize>,
+        i_13: integral_constant<usize>,
+    ) -> FuzzExtMulPairwiseTree {
+        ExtMulPairwiseTreeClosure::call(
+            &raw const (*(*this).this_).mapper,
+            ElementOfImplWasmOpcode::get_value(
+                get_t_0_7::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                *get_t_0_7::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            ElementOfImplWasmOpcode::get_value(
+                get_t_1_6::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                *get_t_1_6::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            DomainBaseU8InRangeImpl::get_value(
+                get_t_2_7::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ) as *const DomainBaseU8InRangeImpl,
+                *get_t_2_7::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            DomainBaseU8InRangeImpl::get_value(
+                get_t_3_6::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ) as *const DomainBaseU8InRangeImpl,
+                *get_t_3_6::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            ElementOfImplWasmOpcode::get_value(
+                get_t_4_4::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                *get_t_4_4::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            ElementOfImplWasmOpcode::get_value(
+                get_t_5_4::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                *get_t_5_4::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            DomainBaseU8InRangeImpl::get_value(
+                get_t_6_2::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ) as *const DomainBaseU8InRangeImpl,
+                *get_t_6_2::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            DomainBaseU8InRangeImpl::get_value(
+                get_t_7_2::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ) as *const DomainBaseU8InRangeImpl,
+                *get_t_7_2::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            ElementOfImplWasmOpcode::get_value(
+                get_t_8_2::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                *get_t_8_2::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            DomainBaseU8InRangeImpl::get_value(
+                get_t_9::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ) as *const DomainBaseU8InRangeImpl,
+                *get_t_9::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            DomainBaseBoolArbitraryImpl::get_value(
+                get_t_10::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ) as *const DomainBaseBoolArbitraryImpl,
+                *get_t_10::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            ElementOfImplWasmOpcode::get_value(
+                get_t_11::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                *get_t_11::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+            DomainBaseBoolArbitraryImpl::get_value(
+                get_t_12::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>(
+                    &raw const (*(*this).this_).inner,
+                ) as *const DomainBaseBoolArbitraryImpl,
+                *get_t_12::<ElementOfImplCorpusType, u8, bool>((*this).v),
+            ),
+        )
+    }
+}
+
+impl MapImplGetValueClosureI32InRangeImpl {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+    ) -> FuzzBinopOp {
+        ConstructorOfClosureFuzzBinopOp::call(
+            &raw const (*(*this).this_).mapper,
+            DomainBaseI32InRangeImpl::get_value(
+                get_t_0_2::<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseI32InRangeImpl,
+                *get_t_0_2::<i32, i32, tuple<i32>>((*this).v),
+            ),
+            DomainBaseI32InRangeImpl::get_value(
+                get_t_1::<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseI32InRangeImpl,
+                *get_t_1::<i32, i32, tuple<i32>>((*this).v),
+            ),
+            MapImplI32::get_value(
+                get_t_2_2::<InRangeImpl<i32>, InRangeImpl<i32>, MapImplI32>(&raw const (*(*this).this_).inner),
+                get_t_2_2::<i32, i32, tuple<i32>>((*this).v),
+            ),
+        )
+    }
+}
+
+impl MapImplGetValueClosureSharedFlag {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+    ) -> RefType {
+        ConstructorOfClosureRefType::call(
+            &raw const (*(*this).this_).mapper,
+            VariantOfImplGenericKind::get_value(
+                get_t_0_2::<VariantOfImplGenericKind, ElementOfImplSharedFlag, ElementOfImpl<Nullability>>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                get_t_0_2::<VariantU32ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType>(
+                    (*this).v,
+                ),
+            ),
+            ElementOfImplSharedFlag::get_value(
+                get_t_1::<VariantOfImplGenericKind, ElementOfImplSharedFlag, ElementOfImpl<Nullability>>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                *get_t_1::<VariantU32ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType>(
+                    (*this).v,
+                ),
+            ),
+            <ElementOfImpl<Nullability>>::get_value(
+                get_t_2_2::<VariantOfImplGenericKind, ElementOfImplSharedFlag, ElementOfImpl<Nullability>>(
+                    &raw const (*(*this).this_).inner,
+                ),
+                *get_t_2_2::<VariantU32ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType>(
+                    (*this).v,
+                ),
+            ),
+        )
+    }
+}
+
+impl MapImplGetValueClosureBoolArbitraryImpl {
+    #[inline]
+    pub unsafe fn call(
+        ret: *mut SubType,
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+    ) {
+        {
+            rt::temp!(t, VariantStructType);
+            ConstructorOfClosureSubType::call(
+                ret,
+                &raw const (*(*this).this_).mapper,
+                {
+                    VariantOfImplFunctionType::get_value(
+                        t.p(),
+                        get_t_0_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>(
+                            &raw const (*(*this).this_).inner,
+                        ),
+                        get_t_0_2::<
+                            VariantTupleVariantTupleVariantTupleListTuple,
+                            bool,
+                            VariantU32ElementOfImplCorpusType,
+                        >((*this).v),
+                    );
+                    t.live()
+                },
+                &mut DomainBaseBoolArbitraryImpl::get_value(
+                    get_t_1::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>(
+                        &raw const (*(*this).this_).inner,
+                    ) as *const DomainBaseBoolArbitraryImpl,
+                    *get_t_1::<VariantTupleVariantTupleVariantTupleListTuple, bool, VariantU32ElementOfImplCorpusType>(
+                        (*this).v,
+                    ),
+                ),
+                &mut OneOfImplU32::get_value(
+                    get_t_2_2::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>(
+                        &raw const (*(*this).this_).inner,
+                    ),
+                    get_t_2_2::<VariantTupleVariantTupleVariantTupleListTuple, bool, VariantU32ElementOfImplCorpusType>(
+                        (*this).v,
+                    ),
+                ),
+            );
+        }
+    }
+}
+
+impl MapImplGetValueClosureNumTypeVariant {
+    #[inline]
+    pub unsafe fn call_constructor_of_closure(this: *const Self, i: integral_constant<usize>) -> ValType {
+        ConstructorOfClosureValType::<VariantOfImplNumType>::call(
+            &raw const (*(*this).this_).mapper,
+            &mut VariantOfImplNumType::get_value(
+                get_t::<VariantOfImplNumType>(&raw const (*(*this).this_).inner),
+                get_t::<VariantElementOfImplCorpusTypeVariantTuple>((*this).v),
+            ),
+        )
+    }
+}
+
+impl<T: Copy, Inner0: Copy, U: Copy>
+    MapImplGetValueClosure<Option<unsafe fn(*mut Value, *const T)>, Inner0, Value, list<U, allocator<U>>>
+{
+    #[inline]
+    pub unsafe fn call_usize_4<V: Copy>(ret: *mut Value, this: *const Self, i: integral_constant<usize>)
+    where
+        T: rt::Destroy,
+        ContainerOfImplBase<Inner0, T, V, list<U, allocator<U>>>: container_of_impl::GetValue<T, list<U, allocator<U>>>,
+    {
+        {
+            rt::temp!(t, T);
+            rt::known((*(*this).this_).mapper)(ret, {
+                <ContainerOfImplBase<Inner0, T, V, list<U, allocator<U>>> as container_of_impl::GetValue<
+                    T,
+                    list<U, allocator<U>>,
+                >>::get_value(
+                    t.p(),
+                    get_t::<Inner0>(&raw const (*(*this).this_).inner)
+                        as *const ContainerOfImplBase<Inner0, T, V, list<U, allocator<U>>>,
+                    get_t::<list<U, allocator<U>>>((*this).v),
+                );
+                t.live()
+            });
+        }
+    }
+}
+
+impl MapImplGetValueClosureValue {
+    #[inline]
+    pub unsafe fn call_fn(ret: *mut basic_string<i8>, this: *const Self, i: integral_constant<usize>) {
+        {
+            rt::temp!(t, Value);
+            rt::known((*(*this).this_).mapper)(ret, {
+                Domain::<Value>::get_value_copyable_any(
+                    t.p(),
+                    get_t::<Domain<Value>>(&raw const (*(*this).this_).inner),
+                    get_t::<CopyableAny>((*this).v),
+                );
+                t.live()
+            });
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplValidateCorpusValueClosureConstructorOfClosure<
+    Inner0,
+    Inner1,
+    Inner2,
+    T,
+    U = variant_2<ElementOfImplCorpusType, u32, UnionTriviallyAvailable<0, ElementOfImplCorpusType, u32, 1, 2>>,
+    V = ElementOfImplCorpusType,
+    W = variant_2<ElementOfImplCorpusType, u32, UnionTriviallyAvailable<0, ElementOfImplCorpusType, u32, 1, 2>>,
+> {
+    pub result: *mut Status,
+    pub this_: *const MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>,
+    pub corpus_value: *const tuple_3<U, V, W>,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplValidateCorpusValueClosureWasmOpcode {
+    pub result: *mut Status,
+    pub this_: *const MapImplU8,
+    pub corpus_value: *const TupleElementOfImplCorpusTypeU8U8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplValidateCorpusValueClosure<Mapper, Inner0, T, U, V = vector<T, allocator<T>>> {
+    pub result: *mut Status,
+    pub this_: *const MapImpl<Mapper, Inner0, T, U, V>,
+    pub corpus_value: *const tuple<U>,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> MapImplValidateCorpusValueClosure<Mapper, Inner0, T, U, V> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, mut i: integral_constant<usize>)
+    where
+        Inner0: ValidateCorpusValue<U, (), (), (), (), ()>,
+    {
+        MapImplValidateCorpusValueClosureUsize::<Mapper, Inner0, T, U, V>::call(
+            &MapImplValidateCorpusValueClosureUsize::<Mapper, Inner0, T, U, V> {
+                result: (*this).result,
+                i: &raw mut i,
+                this_: (*this).this_,
+                corpus_value: (*this).corpus_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+    }
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy> MapImplValidateCorpusValueClosure<Mapper, Inner0, Value, T> {
+    #[inline]
+    pub unsafe fn call_2<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+        this: *const Self,
+        mut i: integral_constant<usize>,
+    ) where
+        ContainerOfImplBase<U, V, W, T, X, Y>: container_of_impl::ValidateCorpusValue<T>,
+    {
+        <MapImplValidateCorpusValueClosureUsize<Mapper, Inner0, Value, T>>::call_2::<U, V, W, X, Y>(
+            &MapImplValidateCorpusValueClosureUsize::<Mapper, Inner0, Value, T, VectorValueAllocator> {
+                result: (*this).result,
+                i: &raw mut i,
+                this_: (*this).this_,
+                corpus_value: (*this).corpus_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+    }
+}
+
+impl MapImplValidateCorpusValueClosureWasmOpcode {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        mut i: integral_constant<usize>,
+        mut i_2: integral_constant<usize>,
+        mut i_3: integral_constant<usize>,
+        mut i_4: integral_constant<usize>,
+        mut i_5: integral_constant<usize>,
+        mut i_6: integral_constant<usize>,
+        mut i_7: integral_constant<usize>,
+        mut i_8: integral_constant<usize>,
+        mut i_9: integral_constant<usize>,
+        mut i_10: integral_constant<usize>,
+        mut i_11: integral_constant<usize>,
+        mut i_12: integral_constant<usize>,
+        mut i_13: integral_constant<usize>,
+    ) {
+        let t = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call_2::<0>(&raw const t);
+        let t_2 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_2,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call_2::<1>(&raw const t_2);
+        let t_3 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_3,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call::<InRangeImpl<u8>, u8, 2>(&raw const t_3);
+        let t_4 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_4,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call::<InRangeImpl<u8>, u8, 3>(&raw const t_4);
+        let t_5 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_5,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call_2::<4>(&raw const t_5);
+        let t_6 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_6,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call_2::<5>(&raw const t_6);
+        let t_7 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_7,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call::<InRangeImpl<u8>, u8, 6>(&raw const t_7);
+        let t_8 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_8,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call::<InRangeImpl<u8>, u8, 7>(&raw const t_8);
+        let t_9 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_9,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call_2::<8>(&raw const t_9);
+        let t_10 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_10,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call::<InRangeImpl<u8>, u8, 9>(&raw const t_10);
+        let t_11 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_11,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call::<ArbitraryImplBool, bool, 10>(&raw const t_11);
+        let t_12 = MapImplValidateCorpusValueClosureUsizeUsize {
+            result: (*this).result,
+            i: &raw mut i_12,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+        };
+        MapImplValidateCorpusValueClosureUsizeUsize::call_2::<11>(&raw const t_12);
+        MapImplValidateCorpusValueClosureUsizeUsize::call::<ArbitraryImplBool, bool, 12>(
+            &MapImplValidateCorpusValueClosureUsizeUsize {
+                result: (*this).result,
+                i: &raw mut i_13,
+                this_: (*this).this_,
+                corpus_value: (*this).corpus_value,
+            },
+        );
+    }
+}
+
+impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    MapImplValidateCorpusValueClosureConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+{
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        mut i: integral_constant<usize>,
+        mut i_2: integral_constant<usize>,
+        mut i_3: integral_constant<usize>,
+    ) where
+        Inner0: ValidateCorpusValue<U, (), (), (), (), ()>,
+        Inner1: ValidateCorpusValue<V, (), (), (), (), ()>,
+        Inner2: ValidateCorpusValue<W, (), (), (), (), ()>,
+    {
+        let t = MapImplValidateCorpusValueClosureUsize_2::<Inner0, Inner1, Inner2, T, U, V, W> {
+            result: (*this).result,
+            i: &raw mut i,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+            _of: std::marker::PhantomData,
+        };
+        MapImplValidateCorpusValueClosureUsize_2::<Inner0, Inner1, Inner2, T, U, V, W>::call::<Inner0, U, 0>(
+            &raw const t,
+        );
+        let t_2 = MapImplValidateCorpusValueClosureUsize_2::<Inner0, Inner1, Inner2, T, U, V, W> {
+            result: (*this).result,
+            i: &raw mut i_2,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+            _of: std::marker::PhantomData,
+        };
+        MapImplValidateCorpusValueClosureUsize_2::<Inner0, Inner1, Inner2, T, U, V, W>::call::<Inner1, V, 1>(
+            &raw const t_2,
+        );
+        MapImplValidateCorpusValueClosureUsize_2::<Inner0, Inner1, Inner2, T, U, V, W>::call::<Inner2, W, 2>(
+            &MapImplValidateCorpusValueClosureUsize_2::<Inner0, Inner1, Inner2, T, U, V, W> {
+                result: (*this).result,
+                i: &raw mut i_3,
+                this_: (*this).this_,
+                corpus_value: (*this).corpus_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+    }
+}
+
+impl MapImplValidateCorpusValueClosureSharedFlag {
+    #[inline]
+    pub unsafe fn call_constructor_of_closure(
+        this: *const Self,
+        mut i: integral_constant<usize>,
+        mut i_2: integral_constant<usize>,
+        mut i_3: integral_constant<usize>,
+    ) {
+        let t = MapImplValidateCorpusValueClosureUsizeGenericKind {
+            result: (*this).result,
+            i: &raw mut i,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+            _of: std::marker::PhantomData,
+        };
+        MapImplValidateCorpusValueClosureUsizeGenericKind::call::<
+            VariantOfImplGenericKind,
+            VariantU32ElementOfImplCorpusType,
+            0,
+        >(&raw const t);
+        let t_2 = MapImplValidateCorpusValueClosureUsizeGenericKind {
+            result: (*this).result,
+            i: &raw mut i_2,
+            this_: (*this).this_,
+            corpus_value: (*this).corpus_value,
+            _of: std::marker::PhantomData,
+        };
+        MapImplValidateCorpusValueClosureUsizeGenericKind::call_2::<StrongAlias<SharedFlagTag, bool>, 1>(
+            &raw const t_2,
+        );
+        MapImplValidateCorpusValueClosureUsizeGenericKind::call_2::<Nullability, 2>(
+            &MapImplValidateCorpusValueClosureUsizeGenericKind {
+                result: (*this).result,
+                i: &raw mut i_3,
+                this_: (*this).this_,
+                corpus_value: (*this).corpus_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplValidateCorpusValueClosureUsize_2<
+    Inner0,
+    Inner1,
+    Inner2,
+    T,
+    U = variant_2<ElementOfImplCorpusType, u32, UnionTriviallyAvailable<0, ElementOfImplCorpusType, u32, 1, 2>>,
+    V = ElementOfImplCorpusType,
+    W = variant_2<ElementOfImplCorpusType, u32, UnionTriviallyAvailable<0, ElementOfImplCorpusType, u32, 1, 2>>,
+> {
+    pub result: *mut Status,
+    pub i: *mut integral_constant<usize>,
+    pub this_: *const MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>,
+    pub corpus_value: *const tuple_3<U, V, W>,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplValidateCorpusValueClosureUsizeUsize {
+    pub result: *mut Status,
+    pub i: *mut integral_constant<usize>,
+    pub this_: *const MapImplU8,
+    pub corpus_value: *const TupleElementOfImplCorpusTypeU8U8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapImplValidateCorpusValueClosureUsize<Mapper, Inner0, T, U, V = vector<T, allocator<T>>> {
+    pub result: *mut Status,
+    pub i: *mut integral_constant<usize>,
+    pub this_: *const MapImpl<Mapper, Inner0, T, U, V>,
+    pub corpus_value: *const tuple<U>,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy>
+    MapImplValidateCorpusValueClosureUsize<Mapper, Inner0, T, U, V>
+{
+    #[inline]
+    pub unsafe fn call(this: *const Self)
+    where
+        Inner0: ValidateCorpusValue<U, (), (), (), (), ()>,
+    {
+        if !Status::ok((*this).result) {
+            return;
+        }
+        let mut s = rt::room!(Status);
+        <Inner0 as ValidateCorpusValue<U, (), (), (), (), ()>>::validate_corpus_value(
+            &raw mut s,
+            get_t::<Inner0>(&raw const (*(*this).this_).inner),
+            get_t::<U>((*this).corpus_value),
+        );
+        let _s = rt::guard(&raw mut s);
+        {
+            rt::temp!(t, Status);
+            Status::assign_move((*this).result, {
+                prefix(
+                    t.p(),
+                    &raw const s,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"Invalid value for Map()-ed domain".as_ptr(),
+                        __size: 33,
+                        _of: std::marker::PhantomData,
+                    },
+                );
+                t.live()
+            });
+        }
+    }
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy> MapImplValidateCorpusValueClosureUsize<Mapper, Inner0, Value, T> {
+    #[inline]
+    pub unsafe fn call_2<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(this: *const Self)
+    where
+        ContainerOfImplBase<U, V, W, T, X, Y>: container_of_impl::ValidateCorpusValue<T>,
+    {
+        if !Status::ok((*this).result) {
+            return;
+        }
+        let mut s = rt::room!(Status);
+        <ContainerOfImplBase<U, V, W, T, X, Y> as container_of_impl::ValidateCorpusValue<T>>::validate_corpus_value(
+            &raw mut s,
+            get_t::<Inner0>(&raw const (*(*this).this_).inner) as *const ContainerOfImplBase<U, V, W, T, X, Y>,
+            get_t::<T>((*this).corpus_value),
+        );
+        let _s = rt::guard(&raw mut s);
+        {
+            rt::temp!(t, Status);
+            Status::assign_move((*this).result, {
+                prefix(
+                    t.p(),
+                    &raw const s,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"Invalid value for Map()-ed domain".as_ptr(),
+                        __size: 33,
+                        _of: std::marker::PhantomData,
+                    },
+                );
+                t.live()
+            });
+        }
+    }
+}
+
+impl MapImplValidateCorpusValueClosureUsizeUsize {
+    #[inline]
+    pub unsafe fn call_2<const N: usize>(this: *const Self)
+    where
+        *const TupleWasmOpcodeElementOfImplU8: Get_7<ElementOfImplWasmOpcode, N>,
+        *const TupleElementOfImplCorpusTypeU8U8: Get_7<ElementOfImplCorpusType, N>,
+    {
+        if !Status::ok((*this).result) {
+            return;
+        }
+        let mut s = rt::room!(Status);
+        ElementOfImplWasmOpcode::validate_corpus_value(
+            &raw mut s,
+            <*const TupleWasmOpcodeElementOfImplU8 as Get_7<ElementOfImplWasmOpcode, N>>::get(
+                &raw const (*(*this).this_).inner,
+            ),
+            *<*const TupleElementOfImplCorpusTypeU8U8 as Get_7<ElementOfImplCorpusType, N>>::get((*this).corpus_value),
+        );
+        let _s = rt::guard(&raw mut s);
+        {
+            rt::temp!(t, Status);
+            Status::assign_move((*this).result, {
+                prefix(
+                    t.p(),
+                    &raw const s,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"Invalid value for Map()-ed domain".as_ptr(),
+                        __size: 33,
+                        _of: std::marker::PhantomData,
+                    },
+                );
+                t.live()
+            });
+        }
+    }
+
+    #[inline]
+    pub unsafe fn call<T: Copy, U: Copy, const N: usize>(this: *const Self)
+    where
+        T: ValidateCorpusValue<U, (), (), (), (), ()>,
+        *const TupleWasmOpcodeElementOfImplU8: Get_7<T, N>,
+        *const TupleElementOfImplCorpusTypeU8U8: Get_7<U, N>,
+    {
+        if !Status::ok((*this).result) {
+            return;
+        }
+        let mut s = rt::room!(Status);
+        <T as ValidateCorpusValue<U, (), (), (), (), ()>>::validate_corpus_value(
+            &raw mut s,
+            <*const TupleWasmOpcodeElementOfImplU8 as Get_7<T, N>>::get(&raw const (*(*this).this_).inner),
+            <*const TupleElementOfImplCorpusTypeU8U8 as Get_7<U, N>>::get((*this).corpus_value),
+        );
+        let _s = rt::guard(&raw mut s);
+        {
+            rt::temp!(t, Status);
+            Status::assign_move((*this).result, {
+                prefix(
+                    t.p(),
+                    &raw const s,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"Invalid value for Map()-ed domain".as_ptr(),
+                        __size: 33,
+                        _of: std::marker::PhantomData,
+                    },
+                );
+                t.live()
+            });
+        }
+    }
+}
+
+impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    MapImplValidateCorpusValueClosureUsize_2<Inner0, Inner1, Inner2, T, U, V, W>
+{
+    #[inline]
+    pub unsafe fn call<X: Copy, Y: Copy, const N: usize>(this: *const Self)
+    where
+        X: ValidateCorpusValue<Y, (), (), (), (), ()>,
+        *const tuple_3<Inner0, Inner1, Inner2>: Get<*const X, N, Inner0, Inner1, Inner2>,
+        *const tuple_3<U, V, W>: Get<*const Y, N, U, V, W>,
+    {
+        if !Status::ok((*this).result) {
+            return;
+        }
+        let mut s = rt::room!(Status);
+        <X as ValidateCorpusValue<Y, (), (), (), (), ()>>::validate_corpus_value(
+            &raw mut s,
+            <*const tuple_3<Inner0, Inner1, Inner2> as Get<*const X, N, Inner0, Inner1, Inner2>>::get(
+                &raw const (*(*this).this_).inner,
+            ),
+            <*const tuple_3<U, V, W> as Get<*const Y, N, U, V, W>>::get((*this).corpus_value),
+        );
+        let _s = rt::guard(&raw mut s);
+        {
+            rt::temp!(t, Status);
+            Status::assign_move((*this).result, {
+                prefix(
+                    t.p(),
+                    &raw const s,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"Invalid value for Map()-ed domain".as_ptr(),
+                        __size: 33,
+                        _of: std::marker::PhantomData,
+                    },
+                );
+                t.live()
+            });
+        }
+    }
+}
+
+impl MapImplValidateCorpusValueClosureUsizeGenericKind {
+    #[inline]
+    pub unsafe fn call_2<T: Copy, const N: usize>(this: *const Self)
+    where
+        *const TupleSharedFlagElementOfImpl: Get<
+                *const ElementOfImpl<T>,
+                N,
+                VariantOfImplGenericKind,
+                ElementOfImplSharedFlag,
+                ElementOfImpl<Nullability>,
+            >,
+        *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant: Get<
+                *const ElementOfImplCorpusType,
+                N,
+                VariantU32ElementOfImplCorpusType,
+                ElementOfImplCorpusType,
+                ElementOfImplCorpusType,
+            >,
+    {
+        if !Status::ok((*this).result) {
+            return;
+        }
+        let mut s = rt::room!(Status);
+        <ElementOfImpl<T>>::validate_corpus_value(
+            &raw mut s,
+            <*const TupleSharedFlagElementOfImpl as Get<
+                *const ElementOfImpl<T>,
+                N,
+                VariantOfImplGenericKind,
+                ElementOfImplSharedFlag,
+                ElementOfImpl<Nullability>,
+            >>::get(&raw const (*(*this).this_).inner),
+            *<*const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant as Get<
+                *const ElementOfImplCorpusType,
+                N,
+                VariantU32ElementOfImplCorpusType,
+                ElementOfImplCorpusType,
+                ElementOfImplCorpusType,
+            >>::get((*this).corpus_value),
+        );
+        let _s = rt::guard(&raw mut s);
+        {
+            rt::temp!(t, Status);
+            Status::assign_move((*this).result, {
+                prefix(
+                    t.p(),
+                    &raw const s,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"Invalid value for Map()-ed domain".as_ptr(),
+                        __size: 33,
+                        _of: std::marker::PhantomData,
+                    },
+                );
+                t.live()
+            });
+        }
+    }
+}
+
+impl rt::Destroy for MapImplBool {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplBool) { MapImplBool::destroy(this) }
+}
+
+impl rt::Destroy for MapImplF64 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplF64) { MapImplF64::destroy(this) }
+}
+
+impl rt::Destroy for MapImplStringBasicString {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplStringBasicString) { MapImplStringBasicString::destroy_2(this) }
+}
+
+impl rt::Destroy for MapImplFlag {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplFlag) { MapImplFlag::destroy_arbitrary_flags_closure(this) }
+}
+
+impl rt::Destroy for MapImplI8 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplI8) { MapImplI8::destroy(this) }
+}
+
+impl rt::Destroy for MapImplI8_2 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplI8_2) { MapImplI8_2::destroy(this) }
+}
+
+impl rt::Destroy for MapImplI8InRangeImpl {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplI8InRangeImpl) { MapImplI8InRangeImpl::destroy(this) }
+}
+
+impl rt::Destroy for MapImplI8InRangeImpl_2 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplI8InRangeImpl_2) { MapImplI8InRangeImpl_2::destroy(this) }
+}
+
+impl rt::Destroy for MapImplI32 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplI32) { MapImplI32::destroy(this) }
+}
+
+impl rt::Destroy for MapImplU8 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplU8) { MapImplU8::destroy(this) }
+}
+
+impl rt::Destroy for MapImplNumType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplNumType) { MapImplNumType::destroy_constructor_of_closure(this) }
+}
+
+impl rt::Destroy for MapImplArbitraryBinopStructureClosure {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplArbitraryBinopStructureClosure) {
+        MapImplArbitraryBinopStructureClosure::destroy(this)
+    }
+}
+
+impl rt::Destroy for MapImplNullability {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplNullability) { MapImplNullability::destroy(this) }
+}
+
+impl rt::Destroy for MapImplU32 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplU32) { MapImplU32::destroy_constructor_of_closure(this) }
+}
+
+impl rt::Destroy for MapImplNumTypeVariant {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplNumTypeVariant) { MapImplNumTypeVariant::destroy(this) }
+}
+
+impl rt::Destroy for MapImplStringMap {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplStringMap) { MapImplStringMap::destroy_2(this) }
+}
+
+impl rt::Destroy for MapImplValueVector {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplValueVector) { MapImplValueVector::destroy_fn(this) }
+}
+
+impl rt::Destroy for MapImplValue {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapImplValue) { MapImplValue::destroy_2(this) }
+}
+
+impl Init<tuple<bool>> for MapImplBool {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> tuple<bool> { MapImplBool::init_bit_gen_ref(this, prng) }
+}
+
+impl<T: Copy> Init<tuple<i8>> for MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>
+where
+    vector<T, allocator<T>>: rt::Destroy,
+    DomainBase<Self, T, tuple<i8>, VectorI8TupleAllocator, vector<T, allocator<T>>>: ReportBadSeedAndExit<T>,
+    MapImplValidateCorpusValueClosure<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>:
+        ApplyIndex_3,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+{
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> tuple<i8> {
+        MapImpl::<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>::init_bit_gen_ref(
+            this, prng,
+        )
+    }
+}
+
+impl Init<tuple<f64>> for MapImplF64 {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> tuple<f64> { MapImplF64::init_bit_gen_ref_2(this, prng) }
+}
+
+impl Init<tuple<VariantFlag>> for MapImplFlag {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> tuple<VariantFlag> {
+        MapImplFlag::init_bit_gen_ref_2(this, prng)
+    }
+}
+
+impl Init<tuple<tuple<usize>>> for MapImplNumType {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> tuple<tuple<usize>> {
+        MapImplNumType::init_bit_gen_ref_2(this, prng)
+    }
+}
+
+impl<T: Copy, Mapper: Copy, Inner0: Copy, U: Copy> domain_core::Init<tuple<T>, U, ()>
+    for MapImpl<Mapper, Inner0, Value, T>
+where
+    optional_2<tuple<T>, __optional_move_base<tuple<T>, __optional_destruct_base<tuple<T>>>>: rt::Destroy,
+    DomainBase<Self, Value, tuple<T>>: WithSeeds<Value, Self, U, ()>,
+    T: ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    MapImplInitClosure<Mapper, Inner0>: assembler::Call_2<tuple<T>, *mut Inner0, Inner0>,
+{
+    #[inline(always)]
+    unsafe fn init(ret: *mut tuple<T>, this: *mut Self, prng: BitGenRef) {
+        <MapImpl<Mapper, Inner0, Value, T>>::init::<U>(ret, this, prng)
+    }
+}
+
+impl<T: Copy> Init<tuple<VariantElementOfImplCorpusTypeI8>>
+    for MapImpl<ArbitraryBytesClosure<T>, OneOfImplI8, T, VariantElementOfImplCorpusTypeI8, vector<T, allocator<T>>>
+where
+    vector<T, allocator<T>>: rt::Destroy,
+    DomainBase<
+        Self,
+        T,
+        tuple<VariantElementOfImplCorpusTypeI8>,
+        VectorI8VariantTupleAllocator,
+        vector<T, allocator<T>>,
+    >: ReportBadSeedAndExit<T>,
+    MapImplValidateCorpusValueClosure<
+        ArbitraryBytesClosure<T>,
+        OneOfImplI8,
+        T,
+        VariantElementOfImplCorpusTypeI8,
+        vector<T, allocator<T>>,
+    >: ApplyIndex_3,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+{
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> tuple<VariantElementOfImplCorpusTypeI8> {
+        MapImpl::<ArbitraryBytesClosure<T>, OneOfImplI8, T, VariantElementOfImplCorpusTypeI8, vector<T, allocator<T>>>::init_bit_gen_ref_3(this, prng)
+    }
+}
+
+impl Init<tuple<i32>> for MapImplI32 {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> tuple<i32> {
+        MapImplI32::init_arbitrary_binop_structure_closure(this, prng)
+    }
+}
+
+impl Init<TupleElementOfImplCorpusTypeU8U8> for MapImplU8 {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> TupleElementOfImplCorpusTypeU8U8 { MapImplU8::init(this, prng) }
+}
+
+impl Init<TupleI32I32Tuple> for MapImplArbitraryBinopStructureClosure {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> TupleI32I32Tuple {
+        MapImplArbitraryBinopStructureClosure::init(this, prng)
+    }
+}
+
+impl Init<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant> for MapImplNullability {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant {
+        MapImplNullability::init(this, prng)
+    }
+}
+
+impl domain_core::Init<TupleBoolElementOfImplCorpusType, (), ()> for MapImplU32 {
+    #[inline(always)]
+    unsafe fn init(ret: *mut TupleBoolElementOfImplCorpusType, this: *mut Self, prng: BitGenRef) {
+        MapImplU32::init(ret, this, prng)
+    }
+}
+
+impl Init<tuple<VariantElementOfImplCorpusTypeVariantTuple>> for MapImplNumTypeVariant {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> tuple<VariantElementOfImplCorpusTypeVariantTuple> {
+        MapImplNumTypeVariant::init_constructor_of_closure(this, prng)
+    }
+}
+
+impl domain_core::Init<tuple<CopyableAny>, (), ()> for MapImplValue {
+    #[inline(always)]
+    unsafe fn init(ret: *mut tuple<CopyableAny>, this: *mut Self, prng: BitGenRef) {
+        MapImplValue::init_fn(ret, this, prng)
+    }
+}
+
+pub type MapImplInitClosureI8InRangeImpl = MapImplInitClosure<ArbitraryBytesClosure<u8>, OneOfImplI8>;
+
+pub type MapImplInitClosureStringBasicString =
+    MapImplInitClosure<ArbitraryJsonPrimitiveClosure<basic_string<i8>>, ArbitraryImplString>;
+
+pub type MapImplInitClosureNumTypeVariant =
+    MapImplInitClosure<ConstructorOfClosureValType<VariantOfImplNumType>, VariantOfImplNumType>;
+
+pub type MapImplInitClosureStringMap = MapImplInitClosure<
+    Option<unsafe fn(*mut Value, *const MapValueString)>,
+    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+>;
+
+pub type MapImplInitClosureI32InRangeImpl = MapImplInitClosureConstructorOfClosure<
+    ConstructorOfClosureFuzzBinopOp,
+    InRangeImpl<i32>,
+    InRangeImpl<i32>,
+    MapImplI32,
+>;
+
+pub type MapImplInitClosureSharedFlag = MapImplInitClosureConstructorOfClosure<
+    ConstructorOfClosureRefType,
+    VariantOfImplGenericKind,
+    ElementOfImplSharedFlag,
+    ElementOfImpl<Nullability>,
+>;
+
+pub type MapImplInitClosureI8InRangeImpl_2 = MapImplInitClosure<ArbitraryBytesClosure<u16>, OneOfImplI8>;
+
+pub type MapImplInitClosureF64 = MapImplInitClosure<ArbitraryJsonPrimitiveClosure<f64>, ArbitraryImplF64>;
+
+pub type MapImplInitClosureBoolArbitraryImpl = MapImplInitClosureConstructorOfClosure<
+    ConstructorOfClosureSubType,
+    VariantOfImplFunctionType,
+    ArbitraryImplBool,
+    OneOfImplU32,
+>;
+
+pub type MapImplInitClosureI8 = MapImplInitClosure<ArbitraryBytesClosure<u8>, InRangeImpl<i8>>;
+
+pub type MapImplInitClosureNumType =
+    MapImplInitClosure<ConstructorOfClosureValType<AggregateOfImplValueType>, AggregateOfImplValueType>;
+
+pub type MapImplInitClosureI8_2 = MapImplInitClosure<ArbitraryBytesClosure<u16>, InRangeImpl<i8>>;
+
+pub type MapImplInitClosureValueVector =
+    MapImplInitClosure<Option<unsafe fn(*mut Value, *const VectorValueAllocator)>, SequenceContainerOfImplValue>;
+
+pub type MapImplInitClosureValue =
+    MapImplInitClosure<Option<unsafe fn(*mut basic_string<i8>, *const Value)>, Domain<Value>>;
+
+pub type MapImplInitClosureI32 = MapImplInitClosure<ArbitraryBinopStructureClosure, InRangeImpl<i32>>;
+
+pub type MapImplInitClosureBool = MapImplInitClosure<ArbitraryJsonPrimitiveClosure<bool>, ArbitraryImplBool>;
+
+impl<Inner0: Copy, T: Copy, Mapper: Copy> container_utils::Call<*mut Inner0, tuple<T>, Inner0, 0, 0, 0>
+    for MapImplInitClosure<Mapper, Inner0>
+where
+    Inner0: Init<T>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, inner: *mut Inner0) -> tuple<T> {
+        MapImplInitClosure::<Mapper, Inner0>::call_2::<T>(this, inner)
+    }
+}
+
+impl assembler::Call_2<tuple<basic_string<i8>>, *mut ArbitraryImplString, ArbitraryImplString>
+    for MapImplInitClosureStringBasicString
+{
+    #[inline(always)]
+    unsafe fn call(ret: *mut tuple<basic_string<i8>>, this: *const Self, inner: *mut ArbitraryImplString) {
+        MapImplInitClosureStringBasicString::call::<
+            basic_string<i8>,
+            basic_string<i8>,
+            ArbitraryImpl<i8>,
+            ContainerDictionary<basic_string<i8>>,
+            OptionalStringDictionaryEntry,
+        >(ret, this, inner)
+    }
+}
+
+impl assembler::Call_2<tuple<ListCopyableAny>, *mut SequenceContainerOfImplValue, SequenceContainerOfImplValue>
+    for MapImplInitClosureValueVector
+{
+    #[inline(always)]
+    unsafe fn call(ret: *mut tuple<ListCopyableAny>, this: *const Self, inner: *mut SequenceContainerOfImplValue) {
+        MapImplInitClosureValueVector::call::<ListCopyableAny, VectorValueAllocator, Domain<Value>, bool, optional<bool>>(
+            ret, this, inner,
+        )
+    }
+}
+
+impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy, T: Copy>
+    assembler::Call<
+        *mut Inner0,
+        *mut Inner1,
+        *mut Inner2,
+        tuple_3<U, V, W>,
+        Inner0,
+        Inner1,
+        Inner2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+    >
+    for MapImplInitClosureConstructorOfClosure<ConstructorOfClosure<T, Inner0, Inner1, Inner2>, Inner0, Inner1, Inner2>
+where
+    Inner0: Init<U>,
+    Inner1: Init<V>,
+    Inner2: Init<W>,
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        inner: *mut Inner0,
+        inner_2: *mut Inner1,
+        inner_3: *mut Inner2,
+    ) -> tuple_3<U, V, W> {
+        MapImplInitClosureConstructorOfClosure::<ConstructorOfClosure<T, Inner0, Inner1, Inner2>, Inner0, Inner1, Inner2>::call::<U, V, W>(this, inner, inner_2, inner_3)
+    }
+}
+
+impl
+    Call_8<
+        TupleBoolElementOfImplCorpusType,
+        *mut VariantOfImplFunctionType,
+        *mut ArbitraryImplBool,
+        *mut OneOfImplU32,
+        VariantOfImplFunctionType,
+        ArbitraryImplBool,
+        OneOfImplU32,
+    > for MapImplInitClosureBoolArbitraryImpl
+{
+    #[inline(always)]
+    unsafe fn call(
+        ret: *mut TupleBoolElementOfImplCorpusType,
+        this: *const Self,
+        inner: *mut VariantOfImplFunctionType,
+        inner_2: *mut ArbitraryImplBool,
+        inner_3: *mut OneOfImplU32,
+    ) {
+        MapImplInitClosureBoolArbitraryImpl::call_function_type(ret, this, inner, inner_2, inner_3)
+    }
+}
+
+impl
+    assembler::Call_2<
+        tuple<ListString>,
+        *mut AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+        AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+    > for MapImplInitClosureStringMap
+{
+    #[inline(always)]
+    unsafe fn call(
+        ret: *mut tuple<ListString>,
+        this: *const Self,
+        inner: *mut AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+    ) {
+        MapImplInitClosureStringMap::call_string(ret, this, inner)
+    }
+}
+
+impl assembler::Call_2<tuple<CopyableAny>, *mut Domain<Value>, Domain<Value>> for MapImplInitClosureValue {
+    #[inline(always)]
+    unsafe fn call(ret: *mut tuple<CopyableAny>, this: *const Self, inner: *mut Domain<Value>) {
+        MapImplInitClosureValue::call_value(ret, this, inner)
+    }
+}
+
+impl<U: Copy, Mapper: Copy, Inner0: Copy, T: Copy, V: Copy> domain_core::Mutate<tuple<U>, (), (), (), ()>
+    for MapImpl<Mapper, Inner0, T, U, V>
+where
+    MapImplMutateClosure<Mapper, Inner0, T, U, V>: ApplyIndex_4,
+{
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut tuple<U>,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        MapImpl::<Mapper, Inner0, T, U, V>::mutate(this, val, prng, metadata, only_shrink)
+    }
+}
+
+impl domain_core::Mutate<TupleElementOfImplCorpusTypeU8U8, (), (), (), ()> for MapImplU8 {
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut TupleElementOfImplCorpusTypeU8U8,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        MapImplU8::mutate(this, val, prng, metadata, only_shrink)
+    }
+}
+
+impl domain_core::Mutate<TupleI32I32Tuple, (), (), (), ()> for MapImplArbitraryBinopStructureClosure {
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut TupleI32I32Tuple,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        MapImplArbitraryBinopStructureClosure::mutate(this, val, prng, metadata, only_shrink)
+    }
+}
+
+impl domain_core::Mutate<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant, (), (), (), ()>
+    for MapImplNullability
+{
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        MapImplNullability::mutate(this, val, prng, metadata, only_shrink)
+    }
+}
+
+impl domain_core::Mutate<TupleBoolElementOfImplCorpusType, (), (), (), ()> for MapImplU32 {
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut TupleBoolElementOfImplCorpusType,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        MapImplU32::mutate(this, val, prng, metadata, only_shrink)
+    }
+}
+
+pub type MapImplMutateClosureI32InRangeImpl = MapImplMutateClosureConstructorOfClosure<
+    InRangeImpl<i32>,
+    InRangeImpl<i32>,
+    MapImplI32,
+    FuzzBinopOp,
+    i32,
+    i32,
+    tuple<i32>,
+>;
+
+pub type MapImplMutateClosureSharedFlag = MapImplMutateClosureConstructorOfClosure<
+    VariantOfImplGenericKind,
+    ElementOfImplSharedFlag,
+    ElementOfImpl<Nullability>,
+    RefType,
+    VariantU32ElementOfImplCorpusType,
+    ElementOfImplCorpusType,
+    ElementOfImplCorpusType,
+>;
+
+pub type MapImplMutateClosureValue = MapImplMutateClosure<
+    Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
+    Domain<Value>,
+    basic_string<i8>,
+    CopyableAny,
+>;
+
+pub type MapImplMutateClosureValueVector = MapImplMutateClosure<
+    Option<unsafe fn(*mut Value, *const VectorValueAllocator)>,
+    SequenceContainerOfImplValue,
+    Value,
+    ListCopyableAny,
+>;
+
+pub type MapImplMutateClosureNumTypeVariant = MapImplMutateClosure<
+    ConstructorOfClosureValType<VariantOfImplNumType>,
+    VariantOfImplNumType,
+    ValType,
+    VariantElementOfImplCorpusTypeVariantTuple,
+>;
+
+pub type MapImplMutateClosureBool =
+    MapImplMutateClosure<ArbitraryJsonPrimitiveClosure<bool>, ArbitraryImplBool, Value, bool>;
+
+pub type MapImplMutateClosureNumType = MapImplMutateClosure<
+    ConstructorOfClosureValType<AggregateOfImplValueType>,
+    AggregateOfImplValueType,
+    ValType,
+    tuple<usize>,
+>;
+
+pub type MapImplMutateClosureI8InRangeImpl_2 =
+    MapImplMutateClosure<ArbitraryBytesClosure<u8>, OneOfImplI8, u8, VariantElementOfImplCorpusTypeI8, VectorWasmType>;
+
+pub type MapImplMutateClosureF64 =
+    MapImplMutateClosure<ArbitraryJsonPrimitiveClosure<f64>, ArbitraryImplF64, Value, f64>;
+
+pub type MapImplMutateClosureI8_2 =
+    MapImplMutateClosure<ArbitraryBytesClosure<u8>, InRangeImpl<i8>, u8, i8, VectorWasmType>;
+
+pub type MapImplMutateClosureStringMap = MapImplMutateClosure<
+    Option<unsafe fn(*mut Value, *const MapValueString)>,
+    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+    Value,
+    ListString,
+>;
+
+pub type MapImplMutateClosureBoolArbitraryImpl = MapImplMutateClosureConstructorOfClosure<
+    VariantOfImplFunctionType,
+    ArbitraryImplBool,
+    OneOfImplU32,
+    SubType,
+    VariantTupleVariantTupleVariantTupleListTuple,
+    bool,
+>;
+
+pub type MapImplMutateClosureI8 = MapImplMutateClosure<ArbitraryBytesClosure<u16>, InRangeImpl<i8>, u16, i8>;
+
+pub type MapImplMutateClosureStringBasicString =
+    MapImplMutateClosure<ArbitraryJsonPrimitiveClosure<basic_string<i8>>, ArbitraryImplString, Value, basic_string<i8>>;
+
+pub type MapImplMutateClosureFlag =
+    MapImplMutateClosure<ArbitraryFlagsClosure, OneOfImplFlag, FlagsPropertyHandlerFlags, VariantFlag>;
+
+pub type MapImplMutateClosureI8InRangeImpl =
+    MapImplMutateClosure<ArbitraryBytesClosure<u16>, OneOfImplI8, u16, VariantElementOfImplCorpusTypeI8>;
+
+pub type MapImplMutateClosureI32 =
+    MapImplMutateClosure<ArbitraryBinopStructureClosure, InRangeImpl<i32>, bool, i32, VectorBoolAllocator>;
+
+pub trait Call: Sized {
+    unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+        i_4: integral_constant<usize>,
+        i_5: integral_constant<usize>,
+        i_6: integral_constant<usize>,
+        i_7: integral_constant<usize>,
+        i_8: integral_constant<usize>,
+        i_9: integral_constant<usize>,
+        i_10: integral_constant<usize>,
+        i_11: integral_constant<usize>,
+        i_12: integral_constant<usize>,
+        i_13: integral_constant<usize>,
+    );
+}
+
+impl Call for MapImplMutateClosureWasmOpcode {
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+        i_4: integral_constant<usize>,
+        i_5: integral_constant<usize>,
+        i_6: integral_constant<usize>,
+        i_7: integral_constant<usize>,
+        i_8: integral_constant<usize>,
+        i_9: integral_constant<usize>,
+        i_10: integral_constant<usize>,
+        i_11: integral_constant<usize>,
+        i_12: integral_constant<usize>,
+        i_13: integral_constant<usize>,
+    ) {
+        MapImplMutateClosureWasmOpcode::call(this, i, i_2, i_3, i_4, i_5, i_6, i_7, i_8, i_9, i_10, i_11, i_12, i_13)
+    }
+}
+
+impl domain_core::GetValue<Value, tuple<bool>, ()> for MapImplBool {
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut Value, this: *const Self, v: *const tuple<bool>) {
+        MapImplBool::get_value_tuple::<VectorBoolAllocator>(ret, this, v)
+    }
+}
+
+impl domain_core::GetValue<Value, tuple<f64>, ()> for MapImplF64 {
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut Value, this: *const Self, v: *const tuple<f64>) {
+        MapImplF64::get_value_tuple::<VectorF64Allocator>(ret, this, v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> domain_core::GetValue<T, tuple<U>, X>
+    for MapImpl<Option<unsafe fn(*mut T, *const V)>, W, T, U>
+where
+    MapImplGetValueClosure<Option<unsafe fn(*mut T, *const V)>, W, T, U>: Call_6<T, X, (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut T, this: *const Self, v: *const tuple<U>) {
+        <MapImpl<Option<unsafe fn(*mut T, *const V)>, W, T, U>>::get_value_tuple::<X>(ret, this, v)
+    }
+}
+
+impl domain_core::GetValue<Value, tuple<basic_string<i8>>, ()> for MapImplStringBasicString {
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut Value, this: *const Self, v: *const tuple<basic_string<i8>>) {
+        MapImplStringBasicString::get_value_arbitrary_json_primitive_closure(ret, this, v)
+    }
+}
+
+impl<U: Copy, T: Copy, Mapper: Copy, Inner0: Copy, V: Copy> GetValue<tuple<U>, T, ()>
+    for MapImpl<Mapper, Inner0, T, U, V>
+where
+    MapImplGetValueClosure<Mapper, Inner0, T, U, V>: Call_5<T, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn get_value(this: *const Self, v: *const tuple<U>) -> T {
+        MapImpl::<Mapper, Inner0, T, U, V>::get_value(this, v)
+    }
+}
+
+impl GetValue<TupleElementOfImplCorpusTypeU8U8, FuzzExtMulPairwiseTree, ()> for MapImplU8 {
+    #[inline(always)]
+    unsafe fn get_value(this: *const Self, v: *const TupleElementOfImplCorpusTypeU8U8) -> FuzzExtMulPairwiseTree {
+        MapImplU8::get_value(this, v)
+    }
+}
+
+impl<U: Copy, V: Copy, W: Copy, T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy> GetValue<tuple_3<U, V, W>, T, ()>
+    for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+where
+    MapImplGetValueClosureConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>: aggregate_of_impl::Call_2<T>,
+{
+    #[inline(always)]
+    unsafe fn get_value(this: *const Self, v: *const tuple_3<U, V, W>) -> T {
+        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::get_value(this, v)
+    }
+}
+
+impl domain_core::GetValue<SubType, TupleBoolElementOfImplCorpusType, ()> for MapImplU32 {
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut SubType, this: *const Self, v: *const TupleBoolElementOfImplCorpusType) {
+        MapImplU32::get_value_constructor_of_closure(ret, this, v)
+    }
+}
+
+pub type MapImplGetValueClosureI32InRangeImpl = MapImplGetValueClosureConstructorOfClosure<
+    InRangeImpl<i32>,
+    InRangeImpl<i32>,
+    MapImplI32,
+    FuzzBinopOp,
+    i32,
+    i32,
+    tuple<i32>,
+>;
+
+pub type MapImplGetValueClosureSharedFlag = MapImplGetValueClosureConstructorOfClosure<
+    VariantOfImplGenericKind,
+    ElementOfImplSharedFlag,
+    ElementOfImpl<Nullability>,
+    RefType,
+    VariantU32ElementOfImplCorpusType,
+    ElementOfImplCorpusType,
+    ElementOfImplCorpusType,
+>;
+
+pub type MapImplGetValueClosureValue = MapImplGetValueClosure<
+    Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
+    Domain<Value>,
+    basic_string<i8>,
+    CopyableAny,
+>;
+
+pub type MapImplGetValueClosureValueVector = MapImplGetValueClosure<
+    Option<unsafe fn(*mut Value, *const VectorValueAllocator)>,
+    SequenceContainerOfImplValue,
+    Value,
+    ListCopyableAny,
+>;
+
+pub type MapImplGetValueClosureNumTypeVariant = MapImplGetValueClosure<
+    ConstructorOfClosureValType<VariantOfImplNumType>,
+    VariantOfImplNumType,
+    ValType,
+    VariantElementOfImplCorpusTypeVariantTuple,
+>;
+
+pub type MapImplGetValueClosureBool =
+    MapImplGetValueClosure<ArbitraryJsonPrimitiveClosure<bool>, ArbitraryImplBool, Value, bool>;
+
+pub type MapImplGetValueClosureNumType = MapImplGetValueClosure<
+    ConstructorOfClosureValType<AggregateOfImplValueType>,
+    AggregateOfImplValueType,
+    ValType,
+    tuple<usize>,
+>;
+
+pub type MapImplGetValueClosureI8InRangeImpl_2 = MapImplGetValueClosure<
+    ArbitraryBytesClosure<u8>,
+    OneOfImplI8,
+    u8,
+    VariantElementOfImplCorpusTypeI8,
+    VectorWasmType,
+>;
+
+pub type MapImplGetValueClosureF64 =
+    MapImplGetValueClosure<ArbitraryJsonPrimitiveClosure<f64>, ArbitraryImplF64, Value, f64>;
+
+pub type MapImplGetValueClosureI8_2 =
+    MapImplGetValueClosure<ArbitraryBytesClosure<u8>, InRangeImpl<i8>, u8, i8, VectorWasmType>;
+
+pub type MapImplGetValueClosureStringMap = MapImplGetValueClosure<
+    Option<unsafe fn(*mut Value, *const MapValueString)>,
+    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+    Value,
+    ListString,
+>;
+
+pub type MapImplGetValueClosureBoolArbitraryImpl = MapImplGetValueClosureConstructorOfClosure<
+    VariantOfImplFunctionType,
+    ArbitraryImplBool,
+    OneOfImplU32,
+    SubType,
+    VariantTupleVariantTupleVariantTupleListTuple,
+    bool,
+>;
+
+pub type MapImplGetValueClosureI8 = MapImplGetValueClosure<ArbitraryBytesClosure<u16>, InRangeImpl<i8>, u16, i8>;
+
+pub type MapImplGetValueClosureStringBasicString = MapImplGetValueClosure<
+    ArbitraryJsonPrimitiveClosure<basic_string<i8>>,
+    ArbitraryImplString,
+    Value,
+    basic_string<i8>,
+>;
+
+pub type MapImplGetValueClosureFlag =
+    MapImplGetValueClosure<ArbitraryFlagsClosure, OneOfImplFlag, FlagsPropertyHandlerFlags, VariantFlag>;
+
+pub type MapImplGetValueClosureI8InRangeImpl =
+    MapImplGetValueClosure<ArbitraryBytesClosure<u16>, OneOfImplI8, u16, VariantElementOfImplCorpusTypeI8>;
+
+pub type MapImplGetValueClosureI32 =
+    MapImplGetValueClosure<ArbitraryBinopStructureClosure, InRangeImpl<i32>, bool, i32, VectorBoolAllocator>;
+
+pub trait Call_2<T>: Sized {
+    unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+        i_4: integral_constant<usize>,
+        i_5: integral_constant<usize>,
+        i_6: integral_constant<usize>,
+        i_7: integral_constant<usize>,
+        i_8: integral_constant<usize>,
+        i_9: integral_constant<usize>,
+        i_10: integral_constant<usize>,
+        i_11: integral_constant<usize>,
+        i_12: integral_constant<usize>,
+        i_13: integral_constant<usize>,
+    ) -> T;
+}
+
+impl<T: Copy, Inner0: Copy, U: Copy> Call_6<Value, U, (), (), ()>
+    for MapImplGetValueClosure<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, T>
+where
+    ArbitraryJsonPrimitiveClosure<T>: json_unittest::Call<T>,
+{
+    #[inline(always)]
+    unsafe fn call(ret: *mut Value, this: *const Self, i: integral_constant<usize>) {
+        <MapImplGetValueClosure<ArbitraryJsonPrimitiveClosure<T>, Inner0, Value, T>>::call_usize::<U>(ret, this, i)
+    }
+}
+
+impl<U: Copy, Mapper: Copy, T: Copy, V: Copy> Call_5<U, (), ()>
+    for MapImplGetValueClosure<Mapper, InRangeImpl<T>, U, T, V>
+where
+    Mapper: regexp_fuzzer::Call<T, U>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> U {
+        MapImplGetValueClosure::<Mapper, InRangeImpl<T>, U, T, V>::call(this, i)
+    }
+}
+
+impl<T: Copy> Call_5<T, (), ()>
+    for MapImplGetValueClosure<
+        ArbitraryBytesClosure<T>,
+        OneOfImplI8,
+        T,
+        VariantElementOfImplCorpusTypeI8,
+        vector<T, allocator<T>>,
+    >
+where
+    ArbitraryBytesClosure<T>: regexp_fuzzer::Call<i8, T>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> T {
+        MapImplGetValueClosure::<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            VariantElementOfImplCorpusTypeI8,
+            vector<T, allocator<T>>,
+        >::call_usize_3(this, i)
+    }
+}
+
+impl Call_2<FuzzExtMulPairwiseTree> for MapImplGetValueClosureWasmOpcode {
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+        i_4: integral_constant<usize>,
+        i_5: integral_constant<usize>,
+        i_6: integral_constant<usize>,
+        i_7: integral_constant<usize>,
+        i_8: integral_constant<usize>,
+        i_9: integral_constant<usize>,
+        i_10: integral_constant<usize>,
+        i_11: integral_constant<usize>,
+        i_12: integral_constant<usize>,
+        i_13: integral_constant<usize>,
+    ) -> FuzzExtMulPairwiseTree {
+        MapImplGetValueClosureWasmOpcode::call(this, i, i_2, i_3, i_4, i_5, i_6, i_7, i_8, i_9, i_10, i_11, i_12, i_13)
+    }
+}
+
+impl aggregate_of_impl::Call_2<FuzzBinopOp> for MapImplGetValueClosureI32InRangeImpl {
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+    ) -> FuzzBinopOp {
+        MapImplGetValueClosureI32InRangeImpl::call(this, i, i_2, i_3)
+    }
+}
+
+impl aggregate_of_impl::Call_2<RefType> for MapImplGetValueClosureSharedFlag {
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+    ) -> RefType {
+        MapImplGetValueClosureSharedFlag::call(this, i, i_2, i_3)
+    }
+}
+
+impl domain_core::Call_2<SubType, ()> for MapImplGetValueClosureBoolArbitraryImpl {
+    #[inline(always)]
+    unsafe fn call(
+        ret: *mut SubType,
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+    ) {
+        MapImplGetValueClosureBoolArbitraryImpl::call(ret, this, i, i_2, i_3)
+    }
+}
+
+impl Call_5<ValType, (), ()> for MapImplGetValueClosureNumTypeVariant {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> ValType {
+        MapImplGetValueClosureNumTypeVariant::call_constructor_of_closure(this, i)
+    }
+}
+
+impl<T: Copy, Inner0: Copy, U: Copy, V: Copy> Call_6<Value, V, (), (), ()>
+    for MapImplGetValueClosure<Option<unsafe fn(*mut Value, *const T)>, Inner0, Value, list<U, allocator<U>>>
+where
+    T: rt::Destroy,
+    ContainerOfImplBase<Inner0, T, V, list<U, allocator<U>>>: container_of_impl::GetValue<T, list<U, allocator<U>>>,
+{
+    #[inline(always)]
+    unsafe fn call(ret: *mut Value, this: *const Self, i: integral_constant<usize>) {
+        <MapImplGetValueClosure<Option<unsafe fn(*mut Value, *const T)>, Inner0, Value, list<U, allocator<U>>>>::call_usize_4::<V>(ret, this, i)
+    }
+}
+
+impl Call_6<basic_string<i8>, (), (), (), ()> for MapImplGetValueClosureValue {
+    #[inline(always)]
+    unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, i: integral_constant<usize>) {
+        MapImplGetValueClosureValue::call_fn(ret, this, i)
+    }
+}
+
+impl<T: Copy, U: Copy, Mapper: Copy, Inner0: Copy, V: Copy>
+    FromValue_2<T, optional_2<tuple<U>, OptionalMoveBaseTrue<tuple<U>, __optional_copy_base<tuple<U>>>>, (), ()>
+    for MapImpl<Mapper, Inner0, T, U, V>
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        this: *const Self,
+        p1: *const T,
+    ) -> optional_2<tuple<U>, OptionalMoveBaseTrue<tuple<U>, __optional_copy_base<tuple<U>>>> {
+        MapImpl::<Mapper, Inner0, T, U, V>::from_value(this, p1)
+    }
+}
+
+impl<U: Copy, T: Copy, Mapper: Copy, Inner0: Copy>
+    FromValue<tuple<U>, __optional_move_base<tuple<U>, __optional_destruct_base<tuple<U>>>, T, (), (), (), (), ()>
+    for MapImpl<Mapper, Inner0, T, U>
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<tuple<U>, __optional_move_base<tuple<U>, __optional_destruct_base<tuple<U>>>>,
+        this: *const Self,
+        p1: *const T,
+    ) {
+        <MapImpl<Mapper, Inner0, T, U>>::from_value_2(ret, this, p1)
+    }
+}
+
+impl
+    FromValue_2<
+        FuzzExtMulPairwiseTree,
+        optional_2<TupleElementOfImplCorpusTypeU8U8, OptionalMoveBaseElementOfImplCorpusTypeTupleU8U8>,
+        (),
+        (),
+    > for MapImplU8
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        this: *const Self,
+        p1: *const FuzzExtMulPairwiseTree,
+    ) -> optional_2<TupleElementOfImplCorpusTypeU8U8, OptionalMoveBaseElementOfImplCorpusTypeTupleU8U8> {
+        MapImplU8::from_value(this, p1)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy>
+    FromValue_2<
+        T,
+        optional_2<tuple_3<U, V, W>, OptionalMoveBaseTrue<tuple_3<U, V, W>, __optional_copy_base<tuple_3<U, V, W>>>>,
+        (),
+        (),
+    > for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        this: *const Self,
+        p1: *const T,
+    ) -> optional_2<tuple_3<U, V, W>, OptionalMoveBaseTrue<tuple_3<U, V, W>, __optional_copy_base<tuple_3<U, V, W>>>>
+    {
+        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::from_value(this, p1)
+    }
+}
+
+pub trait GetPrinter<T>: Sized {
+    unsafe fn get_printer(this: *const Self) -> T;
+}
+
+impl<Mapper: Copy, Inner0: Copy, T: Copy, U: Copy, V: Copy> GetPrinter<MappedPrinter<Mapper, Inner0>>
+    for MapImpl<Mapper, Inner0, T, U, V>
+{
+    #[inline(always)]
+    unsafe fn get_printer(this: *const Self) -> MappedPrinter<Mapper, Inner0> {
+        MapImpl::<Mapper, Inner0, T, U, V>::get_printer(this)
+    }
+}
+
+impl GetPrinter<MappedPrinterU8> for MapImplU8 {
+    #[inline(always)]
+    unsafe fn get_printer(this: *const Self) -> MappedPrinterU8 { MapImplU8::get_printer(this) }
+}
+
+impl<T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, U: Copy, V: Copy, W: Copy>
+    GetPrinter<
+        MappedPrinterConstructorOfClosure<ConstructorOfClosure<T, Inner0, Inner1, Inner2>, Inner0, Inner1, Inner2>,
+    > for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+{
+    #[inline(always)]
+    unsafe fn get_printer(
+        this: *const Self,
+    ) -> MappedPrinterConstructorOfClosure<ConstructorOfClosure<T, Inner0, Inner1, Inner2>, Inner0, Inner1, Inner2>
+    {
+        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::get_printer(this)
+    }
+}
+
+impl<U: Copy, Mapper: Copy, Inner0: Copy, T: Copy>
+    ParseCorpus<tuple<U>, __optional_move_base<tuple<U>, __optional_destruct_base<tuple<U>>>, (), ()>
+    for MapImpl<Mapper, Inner0, T, U>
+where
+    *mut optional_2<tuple<U>, __optional_move_base<tuple<U>, __optional_destruct_base<tuple<U>>>>:
+        ParseWithDomainTuple<Inner0>,
+{
+    #[inline(always)]
+    unsafe fn parse_corpus(
+        ret: *mut optional_2<tuple<U>, __optional_move_base<tuple<U>, __optional_destruct_base<tuple<U>>>>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        <MapImpl<Mapper, Inner0, T, U>>::parse_corpus_ir_object(ret, this, obj)
+    }
+}
+
+impl ParseCorpus_2<OptionalFlag> for MapImplFlag {
+    #[inline(always)]
+    unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalFlag {
+        MapImplFlag::parse_corpus_ir_object_2::<optional<VariantFlag>>(this, obj)
+    }
+}
+
+impl ParseCorpus_2<OptionalElementOfImplCorpusTypeTupleVariantTuple> for MapImplNumTypeVariant {
+    #[inline(always)]
+    unsafe fn parse_corpus(
+        this: *const Self,
+        obj: *const IRObject,
+    ) -> OptionalElementOfImplCorpusTypeTupleVariantTuple {
+        MapImplNumTypeVariant::parse_corpus_ir_object_2::<
+            optional_2<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>,
+        >(this, obj)
+    }
+}
+
+impl<T: Copy> ParseCorpus_2<OptionalI8VariantTuple>
+    for MapImpl<ArbitraryBytesClosure<T>, OneOfImplI8, T, VariantElementOfImplCorpusTypeI8, vector<T, allocator<T>>>
+{
+    #[inline(always)]
+    unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalI8VariantTuple {
+        MapImpl::<ArbitraryBytesClosure<T>, OneOfImplI8, T, VariantElementOfImplCorpusTypeI8, vector<T, allocator<T>>>::parse_corpus_ir_object_3(this, obj)
+    }
+}
+
+impl aggregate_of_impl::SerializeCorpus<tuple<bool>, ()> for MapImplBool {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<bool>) {
+        MapImplBool::serialize_corpus_2::<VectorBoolAllocator>(ret, this, v)
+    }
+}
+
+impl aggregate_of_impl::SerializeCorpus<tuple<f64>, ()> for MapImplF64 {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<f64>) {
+        MapImplF64::serialize_corpus_2::<VectorF64Allocator>(ret, this, v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy> aggregate_of_impl::SerializeCorpus<tuple<T>, ()>
+    for MapImpl<U, InRangeImpl<T>, V, T, W>
+where
+    IRObject: serialization::New<T>,
+{
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<T>) {
+        MapImpl::<U, InRangeImpl<T>, V, T, W>::serialize_corpus_2::<vector<T, allocator<T>>>(ret, this, v)
+    }
+}
+
+impl aggregate_of_impl::SerializeCorpus<tuple<basic_string<i8>>, ()> for MapImplStringBasicString {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<basic_string<i8>>) {
+        MapImplStringBasicString::serialize_corpus_3::<
+            SequenceContainerOfImplI8ArbitraryImpl,
+            basic_string<i8>,
+            ArbitraryImpl<i8>,
+            ContainerDictionary<basic_string<i8>>,
+            OptionalStringDictionaryEntry,
+            (),
+        >(ret, this, v)
+    }
+}
+
+impl aggregate_of_impl::SerializeCorpus<tuple<ListString>, ()> for MapImplStringMap {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<ListString>) {
+        MapImplStringMap::serialize_corpus_3::<
+            AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+            MapValueString,
+            AggregateOfImplStringArbitraryImplStringPair,
+            bool,
+            optional<bool>,
+            TupleCopyableAnyStringBasicString,
+        >(ret, this, v)
+    }
+}
+
+impl aggregate_of_impl::SerializeCorpus<tuple<ListCopyableAny>, ()> for MapImplValueVector {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<ListCopyableAny>) {
+        MapImplValueVector::serialize_corpus_3::<
+            SequenceContainerOfImplValue,
+            VectorValueAllocator,
+            Domain<Value>,
+            bool,
+            optional<bool>,
+            CopyableAny,
+        >(ret, this, v)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>
+    aggregate_of_impl::SerializeCorpus<tuple<variant_2<T, U, V>>, ()>
+    for MapImpl<W, OneOfImpl<X, Y, T, variant_2<T, U, V>>, Z, variant_2<T, U, V>, vector<Z, allocator<Z>>>
+where
+    SerializeWithDomainTupleClosure<OneOfImpl<X, Y, T, variant_2<T, U, V>>, variant_2<T, U, V>>: ApplyIndex_7,
+{
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<variant_2<T, U, V>>) {
+        MapImpl::<W, OneOfImpl<X, Y, T, variant_2<T, U, V>>, Z, variant_2<T, U, V>, vector<Z, allocator<Z>>>::serialize_corpus(ret, this, v)
+    }
+}
+
+impl aggregate_of_impl::SerializeCorpus<tuple<tuple<usize>>, ()> for MapImplNumType {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<tuple<usize>>) {
+        MapImplNumType::serialize_corpus(ret, this, v)
+    }
+}
+
+impl aggregate_of_impl::SerializeCorpus<tuple<VariantElementOfImplCorpusTypeVariantTuple>, ()>
+    for MapImplNumTypeVariant
+{
+    #[inline(always)]
+    unsafe fn serialize_corpus(
+        ret: *mut IRObject,
+        this: *const Self,
+        v: *const tuple<VariantElementOfImplCorpusTypeVariantTuple>,
+    ) {
+        MapImplNumTypeVariant::serialize_corpus(ret, this, v)
+    }
+}
+
+impl aggregate_of_impl::SerializeCorpus<tuple<CopyableAny>, ()> for MapImplValue {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<CopyableAny>) {
+        MapImplValue::serialize_corpus(ret, this, v)
+    }
+}
+
+impl aggregate_of_impl::SerializeCorpus<TupleElementOfImplCorpusTypeU8U8, ()> for MapImplU8 {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const TupleElementOfImplCorpusTypeU8U8) {
+        MapImplU8::serialize_corpus(ret, this, v)
+    }
+}
+
+impl<U: Copy, V: Copy, W: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy>
+    aggregate_of_impl::SerializeCorpus<tuple_3<U, V, W>, ()>
+    for MapImplConstructorOfClosure<Inner0, Inner1, Inner2, T, U, V, W>
+where
+    *mut IRObject: SerializeWithDomainTuple_3<Inner0, Inner1, Inner2, U, V, W>,
+{
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple_3<U, V, W>) {
+        MapImplConstructorOfClosure::<Inner0, Inner1, Inner2, T, U, V, W>::serialize_corpus(ret, this, v)
+    }
+}
+
+impl ValidateCorpusValue<tuple<bool>, (), (), (), (), ()> for MapImplBool {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<bool>) {
+        MapImplBool::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<tuple<f64>, (), (), (), (), ()> for MapImplF64 {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<f64>) {
+        MapImplF64::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<tuple<VariantFlag>, (), (), (), (), ()> for MapImplFlag {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<VariantFlag>) {
+        MapImplFlag::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy> ValidateCorpusValue<tuple<T>, (), (), (), (), ()>
+    for MapImpl<ArbitraryBytesClosure<U>, V, U, T, vector<U, allocator<U>>>
+where
+    MapImplValidateCorpusValueClosure<ArbitraryBytesClosure<U>, V, U, T, vector<U, allocator<U>>>: ApplyIndex_3,
+{
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<T>) {
+        MapImpl::<ArbitraryBytesClosure<U>, V, U, T, vector<U, allocator<U>>>::validate_corpus_value(
+            ret,
+            this,
+            corpus_value,
+        )
+    }
+}
+
+impl ValidateCorpusValue<tuple<i32>, (), (), (), (), ()> for MapImplI32 {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<i32>) {
+        MapImplI32::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl<T: Copy, U: Copy> ValidateCorpusValue<tuple<T>, (), (), (), (), ()>
+    for MapImpl<ConstructorOfClosureValType<U>, U, ValType, T>
+where
+    MapImplValidateCorpusValueClosure<ConstructorOfClosureValType<U>, U, ValType, T>: ApplyIndex_3,
+{
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<T>) {
+        <MapImpl<ConstructorOfClosureValType<U>, U, ValType, T>>::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<tuple<CopyableAny>, (), (), (), (), ()> for MapImplValue {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<CopyableAny>) {
+        MapImplValue::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<tuple<basic_string<i8>>, (), (), (), (), ()> for MapImplStringBasicString {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<basic_string<i8>>) {
+        MapImplStringBasicString::validate_corpus_value_2::<
+            SequenceContainerOfImplI8ArbitraryImpl,
+            basic_string<i8>,
+            ArbitraryImpl<i8>,
+            ContainerDictionary<basic_string<i8>>,
+            OptionalStringDictionaryEntry,
+        >(ret, this, corpus_value)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy> ValidateCorpusValue<tuple<list<T, allocator<T>>>, W, (), (), (), ()>
+    for MapImpl<Option<unsafe fn(*mut Value, *const U)>, V, Value, list<T, allocator<T>>>
+where
+    ContainerOfImplBase<V, U, W, list<T, allocator<T>>>: container_of_impl::ValidateCorpusValue<list<T, allocator<T>>>,
+{
+    #[inline(always)]
+    unsafe fn validate_corpus_value(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const tuple<list<T, allocator<T>>>,
+    ) {
+        <MapImpl<Option<unsafe fn(*mut Value, *const U)>, V, Value, list<T, allocator<T>>>>::validate_corpus_value_2::<
+            V,
+            U,
+            W,
+            bool,
+            optional<bool>,
+        >(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<TupleElementOfImplCorpusTypeU8U8, (), (), (), (), ()> for MapImplU8 {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const TupleElementOfImplCorpusTypeU8U8,
+    ) {
+        MapImplU8::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<TupleI32I32Tuple, (), (), (), (), ()> for MapImplArbitraryBinopStructureClosure {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const TupleI32I32Tuple) {
+        MapImplArbitraryBinopStructureClosure::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant, (), (), (), (), ()>
+    for MapImplNullability
+{
+    #[inline(always)]
+    unsafe fn validate_corpus_value(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+    ) {
+        MapImplNullability::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<TupleBoolElementOfImplCorpusType, (), (), (), (), ()> for MapImplU32 {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const TupleBoolElementOfImplCorpusType,
+    ) {
+        MapImplU32::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+pub type MapImplValidateCorpusValueClosureI32InRangeImplConstructorOfClosure =
+    MapImplValidateCorpusValueClosureConstructorOfClosure<
+        InRangeImpl<i32>,
+        InRangeImpl<i32>,
+        MapImplI32,
+        FuzzBinopOp,
+        i32,
+        i32,
+        tuple<i32>,
+    >;
+
+pub type MapImplValidateCorpusValueClosureSharedFlag = MapImplValidateCorpusValueClosureConstructorOfClosure<
+    VariantOfImplGenericKind,
+    ElementOfImplSharedFlag,
+    ElementOfImpl<Nullability>,
+    RefType,
+    VariantU32ElementOfImplCorpusType,
+    ElementOfImplCorpusType,
+    ElementOfImplCorpusType,
+>;
+
+pub type MapImplValidateCorpusValueClosureValue = MapImplValidateCorpusValueClosure<
+    Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
+    Domain<Value>,
+    basic_string<i8>,
+    CopyableAny,
+>;
+
+pub type MapImplValidateCorpusValueClosureValueVector = MapImplValidateCorpusValueClosure<
+    Option<unsafe fn(*mut Value, *const VectorValueAllocator)>,
+    SequenceContainerOfImplValue,
+    Value,
+    ListCopyableAny,
+>;
+
+pub type MapImplValidateCorpusValueClosureNumTypeVariant = MapImplValidateCorpusValueClosure<
+    ConstructorOfClosureValType<VariantOfImplNumType>,
+    VariantOfImplNumType,
+    ValType,
+    VariantElementOfImplCorpusTypeVariantTuple,
+>;
+
+pub type MapImplValidateCorpusValueClosureBool =
+    MapImplValidateCorpusValueClosure<ArbitraryJsonPrimitiveClosure<bool>, ArbitraryImplBool, Value, bool>;
+
+pub type MapImplValidateCorpusValueClosureNumType = MapImplValidateCorpusValueClosure<
+    ConstructorOfClosureValType<AggregateOfImplValueType>,
+    AggregateOfImplValueType,
+    ValType,
+    tuple<usize>,
+>;
+
+pub type MapImplValidateCorpusValueClosureI8InRangeImplArbitraryBytesClosure = MapImplValidateCorpusValueClosure<
+    ArbitraryBytesClosure<u8>,
+    OneOfImplI8,
+    u8,
+    VariantElementOfImplCorpusTypeI8,
+    VectorWasmType,
+>;
+
+pub type MapImplValidateCorpusValueClosureF64 =
+    MapImplValidateCorpusValueClosure<ArbitraryJsonPrimitiveClosure<f64>, ArbitraryImplF64, Value, f64>;
+
+pub type MapImplValidateCorpusValueClosureI8_2 =
+    MapImplValidateCorpusValueClosure<ArbitraryBytesClosure<u8>, InRangeImpl<i8>, u8, i8, VectorWasmType>;
+
+pub type MapImplValidateCorpusValueClosureStringMap = MapImplValidateCorpusValueClosure<
+    Option<unsafe fn(*mut Value, *const MapValueString)>,
+    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+    Value,
+    ListString,
+>;
+
+pub type MapImplValidateCorpusValueClosureBoolArbitraryImplConstructorOfClosure =
+    MapImplValidateCorpusValueClosureConstructorOfClosure<
+        VariantOfImplFunctionType,
+        ArbitraryImplBool,
+        OneOfImplU32,
+        SubType,
+        VariantTupleVariantTupleVariantTupleListTuple,
+        bool,
+    >;
+
+pub type MapImplValidateCorpusValueClosureI8 =
+    MapImplValidateCorpusValueClosure<ArbitraryBytesClosure<u16>, InRangeImpl<i8>, u16, i8>;
+
+pub type MapImplValidateCorpusValueClosureStringBasicString = MapImplValidateCorpusValueClosure<
+    ArbitraryJsonPrimitiveClosure<basic_string<i8>>,
+    ArbitraryImplString,
+    Value,
+    basic_string<i8>,
+>;
+
+pub type MapImplValidateCorpusValueClosureFlagBitFlagCombinationOfImpl =
+    MapImplValidateCorpusValueClosure<ArbitraryFlagsClosure, OneOfImplFlag, FlagsPropertyHandlerFlags, VariantFlag>;
+
+pub type MapImplValidateCorpusValueClosureI8InRangeImplArbitraryBytesClosure_2 =
+    MapImplValidateCorpusValueClosure<ArbitraryBytesClosure<u16>, OneOfImplI8, u16, VariantElementOfImplCorpusTypeI8>;
+
+pub type MapImplValidateCorpusValueClosureI32 =
+    MapImplValidateCorpusValueClosure<ArbitraryBinopStructureClosure, InRangeImpl<i32>, bool, i32, VectorBoolAllocator>;
+
+impl Call for MapImplValidateCorpusValueClosureWasmOpcode {
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+        i_4: integral_constant<usize>,
+        i_5: integral_constant<usize>,
+        i_6: integral_constant<usize>,
+        i_7: integral_constant<usize>,
+        i_8: integral_constant<usize>,
+        i_9: integral_constant<usize>,
+        i_10: integral_constant<usize>,
+        i_11: integral_constant<usize>,
+        i_12: integral_constant<usize>,
+        i_13: integral_constant<usize>,
+    ) {
+        MapImplValidateCorpusValueClosureWasmOpcode::call(
+            this, i, i_2, i_3, i_4, i_5, i_6, i_7, i_8, i_9, i_10, i_11, i_12, i_13,
+        )
+    }
+}
+
+pub type MapImplValidateCorpusValueClosureUsizeI32 = MapImplValidateCorpusValueClosureUsize_2<
+    InRangeImpl<i32>,
+    InRangeImpl<i32>,
+    MapImplI32,
+    FuzzBinopOp,
+    i32,
+    i32,
+    tuple<i32>,
+>;
+
+pub type MapImplValidateCorpusValueClosureUsizeGenericKind = MapImplValidateCorpusValueClosureUsize_2<
+    VariantOfImplGenericKind,
+    ElementOfImplSharedFlag,
+    ElementOfImpl<Nullability>,
+    RefType,
+    VariantU32ElementOfImplCorpusType,
+    usize,
+    usize,
+>;
+
+pub type MapImplValidateCorpusValueClosureValueDomain = MapImplValidateCorpusValueClosureUsize<
+    Option<unsafe fn(*mut basic_string<i8>, *const Value)>,
+    Domain<Value>,
+    basic_string<i8>,
+    CopyableAny,
+>;
+
+pub type MapImplValidateCorpusValueClosureValueVectorSequenceContainerOfImpl = MapImplValidateCorpusValueClosureUsize<
+    Option<unsafe fn(*mut Value, *const VectorValueAllocator)>,
+    SequenceContainerOfImplValue,
+    Value,
+    ListCopyableAny,
+>;
+
+pub type MapImplValidateCorpusValueClosureNumTypeVariantVariantOfImpl = MapImplValidateCorpusValueClosureUsize<
+    ConstructorOfClosureValType<VariantOfImplNumType>,
+    VariantOfImplNumType,
+    ValType,
+    VariantElementOfImplCorpusTypeVariantTuple,
+>;
+
+pub type MapImplValidateCorpusValueClosureBoolArbitraryImplUsize =
+    MapImplValidateCorpusValueClosureUsize<ArbitraryJsonPrimitiveClosure<bool>, ArbitraryImplBool, Value, bool>;
+
+pub type MapImplValidateCorpusValueClosureNumTypeAggregateOfImpl = MapImplValidateCorpusValueClosureUsize<
+    ConstructorOfClosureValType<AggregateOfImplValueType>,
+    AggregateOfImplValueType,
+    ValType,
+    tuple<usize>,
+>;
+
+pub type MapImplValidateCorpusValueClosureI8InRangeImplOneOfImpl = MapImplValidateCorpusValueClosureUsize<
+    ArbitraryBytesClosure<u8>,
+    OneOfImplI8,
+    u8,
+    VariantElementOfImplCorpusTypeI8,
+    VectorWasmType,
+>;
+
+pub type MapImplValidateCorpusValueClosureF64ArbitraryImpl =
+    MapImplValidateCorpusValueClosureUsize<ArbitraryJsonPrimitiveClosure<f64>, ArbitraryImplF64, Value, f64>;
+
+pub type MapImplValidateCorpusValueClosureI8InRangeImplUsize_2 =
+    MapImplValidateCorpusValueClosureUsize<ArbitraryBytesClosure<u8>, InRangeImpl<i8>, u8, i8, VectorWasmType>;
+
+pub type MapImplValidateCorpusValueClosureStringMapAssociativeContainerOfImpl = MapImplValidateCorpusValueClosureUsize<
+    Option<unsafe fn(*mut Value, *const MapValueString)>,
+    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+    Value,
+    ListString,
+>;
+
+pub type MapImplValidateCorpusValueClosureUsizeFunctionType = MapImplValidateCorpusValueClosureUsize_2<
+    VariantOfImplFunctionType,
+    ArbitraryImplBool,
+    OneOfImplU32,
+    SubType,
+    VariantTupleVariantTupleVariantTupleListTuple,
+    bool,
+>;
+
+pub type MapImplValidateCorpusValueClosureI8InRangeImplUsize =
+    MapImplValidateCorpusValueClosureUsize<ArbitraryBytesClosure<u16>, InRangeImpl<i8>, u16, i8>;
+
+pub type MapImplValidateCorpusValueClosureStringArbitraryImpl = MapImplValidateCorpusValueClosureUsize<
+    ArbitraryJsonPrimitiveClosure<basic_string<i8>>,
+    ArbitraryImplString,
+    Value,
+    basic_string<i8>,
+>;
+
+pub type MapImplValidateCorpusValueClosureFlagBitFlagCombinationOfImplOneOfImpl =
+    MapImplValidateCorpusValueClosureUsize<
+        ArbitraryFlagsClosure,
+        OneOfImplFlag,
+        FlagsPropertyHandlerFlags,
+        VariantFlag,
+    >;
+
+pub type MapImplValidateCorpusValueClosureI8InRangeImplOneOfImpl_2 = MapImplValidateCorpusValueClosureUsize<
+    ArbitraryBytesClosure<u16>,
+    OneOfImplI8,
+    u16,
+    VariantElementOfImplCorpusTypeI8,
+>;
+
+pub type MapImplValidateCorpusValueClosureI32InRangeImplUsize = MapImplValidateCorpusValueClosureUsize<
+    ArbitraryBinopStructureClosure,
+    InRangeImpl<i32>,
+    bool,
+    i32,
+    VectorBoolAllocator,
+>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ReversibleMapImpl<Mapper, InvMapper, Inner0, T = Float32, U = array<i32, 4>> {
+    pub base: DomainBase<ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>, T, tuple<U>>,
+    pub mapper: Mapper,
+    pub inv_mapper: InvMapper,
+    pub inner: tuple<Inner0>,
+    pub _of: std::marker::PhantomData<(T, U)>,
+}
+
+pub type ReversibleMapImplArbitraryFloat32Closure =
+    ReversibleMapImpl<ArbitraryFloat32Closure, ArbitraryFloat32Closure_2, ArbitraryImpl<u32>, Float32, u32>;
+
+impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy> ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U> {
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    where
+        vector<tuple<U>, allocator<tuple<U>>>:
+            ConstructCopy<*const vector<tuple<U>, allocator<tuple<U>>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+        Inner0: ConstructCopy<*const Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        <DomainBase<ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>, T, tuple<U>>>::construct_copy(
+            this as *mut DomainBase<Self, T, tuple<U>>,
+            p1 as *const DomainBase<Self, T, tuple<U>>,
+        );
+        tuple::<Inner0>::construct_copy(&raw mut (*this).inner, &raw const (*p1).inner);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        Inner0: Destroy<(), (), (), 0, 0, 0>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+    {
+        tuple::<Inner0>::destroy(&raw mut (*this).inner);
+        <DomainBase<ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>, T, tuple<U>>>::destroy(
+            this as *mut DomainBase<Self, T, tuple<U>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn mutate(
+        this: *mut Self,
+        val: *mut tuple<U>,
+        mut prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        mut only_shrink: bool,
+    ) where
+        ReversibleMapImplMutateClosure<Mapper, InvMapper, Inner0, T, U>: ApplyIndex_13,
+    {
+        <ReversibleMapImplMutateClosure<Mapper, InvMapper, Inner0, T, U> as ApplyIndex_13>::apply_index(
+            ReversibleMapImplMutateClosure::<Mapper, InvMapper, Inner0, T, U> {
+                this_: this,
+                val,
+                prng: &raw mut prng,
+                metadata,
+                only_shrink: &raw mut only_shrink,
+                _of: std::marker::PhantomData,
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get_value(this: *const Self, v: *const tuple<U>) -> T
+    where
+        ReversibleMapImplGetValueClosure<Mapper, InvMapper, Inner0, T, U>: Call_5<T, (), ()>,
+    {
+        apply_index_1::<ReversibleMapImplGetValueClosure<Mapper, InvMapper, Inner0, T, U>, T, (), ()>(
+            ReversibleMapImplGetValueClosure::<Mapper, InvMapper, Inner0, T, U> {
+                this_: this,
+                v,
+                _of: std::marker::PhantomData,
+            },
+        )
+    }
+
+    #[inline]
+    pub unsafe fn get_printer(this: *const Self) -> MappedPrinter<Mapper, Inner0> {
+        MappedPrinter::<Mapper, Inner0> {
+            mapper: &raw const (*this).mapper,
+            inner: &raw const (*this).inner,
+            map_fn_name: basic_string_view::<i8, CharTraitsI8>::new(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<U>)
+    where
+        ReversibleMapImplValidateCorpusValueClosure<Mapper, InvMapper, Inner0, T, U>: ApplyIndex_14,
+    {
+        ok_status(ret);
+        let _result = rt::guard(ret);
+        <ReversibleMapImplValidateCorpusValueClosure<Mapper, InvMapper, Inner0, T, U> as ApplyIndex_14>::apply_index(
+            ReversibleMapImplValidateCorpusValueClosure::<Mapper, InvMapper, Inner0, T, U> {
+                result: ret,
+                this_: this,
+                corpus_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+        core::mem::forget(_result);
+    }
+}
+
+impl ReversibleMapImplArbitraryFloat32Closure {
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        *(this as *mut DomainBaseArbitraryFloat32Closure) =
+            DomainBaseArbitraryFloat32Closure::new_move(p1 as *mut DomainBaseArbitraryFloat32Closure);
+        (*this).inner = tuple::<ArbitraryImpl<u32>>::new_move(&raw mut (*p1).inner);
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        mapper: ArbitraryFloat32Closure,
+        inv_mapper: ArbitraryFloat32Closure_2,
+        inner: *mut ArbitraryImpl<u32>,
+    ) {
+        *(this as *mut DomainBaseArbitraryFloat32Closure) = DomainBaseArbitraryFloat32Closure::new();
+        (*this).inner = tuple::<ArbitraryImpl<u32>>::from_u_move(inner);
+    }
+
+    #[inline]
+    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> tuple<u32> {
+        let mut seed = DomainBaseArbitraryFloat32Closure::maybe_get_random_seed_bit_gen_ref::<OptionalU32Tuple>(
+            this as *mut DomainBaseArbitraryFloat32Closure,
+            prng,
+        );
+        if seed.to_bool_3() {
+            return *OptionalU32Tuple::deref_mut_3(&raw mut seed);
+        }
+        apply_move::<
+            ReversibleMapImplInitClosureArbitraryFloat32Closure,
+            *mut tuple<ArbitraryImpl<u32>>,
+            tuple<u32>,
+            *mut ArbitraryImpl<u32>,
+            ArbitraryImpl<u32>,
+        >(
+            &mut ReversibleMapImplInitClosureArbitraryFloat32Closure {
+                prng: &raw mut prng,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalU32Tuple {
+        parse_with_domain_tuple_tuple_6::<ArbitraryImpl<u32>, u32, VectorU32Allocator>(&raw const (*this).inner, obj, 0)
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const tuple<u32>) {
+        serialize_with_domain_tuple_tuple::<ArbitraryImpl<u32>, u32, VectorU32Allocator>(
+            ret,
+            &raw const (*this).inner,
+            v,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn from_value(this: *const Self, v: Float32) -> OptionalU32Tuple {
+        let mut inner_v =
+            invoke_4::<ArbitraryFloat32Closure_2, Float32, OptionalU32Tuple, (), (), (), (), (), (), (), (), (), ()>(
+                &raw const (*this).inv_mapper,
+                v,
+            );
+        if !inner_v.base.base.base.base.base.has_value() {
+            return OptionalU32Tuple::from_nullopt_t(NULLOPT);
+        }
+        apply_index_1::<ReversibleMapImplFromValueClosureArbitraryFloat32Closure, OptionalU32Tuple, (), ()>(
+            ReversibleMapImplFromValueClosureArbitraryFloat32Closure {
+                this_: this,
+                inner_v: &raw mut inner_v,
+                _of: std::marker::PhantomData,
+            },
+        )
+    }
+}
+
+pub type ReversibleMapImplArbitrarySimdClosure =
+    ReversibleMapImpl<ArbitrarySimdClosure, ArbitrarySimdClosure_2, AggregateOfImplI32ArbitraryImplI32, Simd128>;
+
+impl ReversibleMapImplArbitrarySimdClosure {
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        *(this as *mut DomainBaseArbitrarySimdClosure) =
+            DomainBaseArbitrarySimdClosure::new_move(p1 as *mut DomainBaseArbitrarySimdClosure);
+        tuple::<AggregateOfImplI32ArbitraryImplI32>::construct_move(&raw mut (*this).inner, &raw mut (*p1).inner);
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        mapper: ArbitrarySimdClosure,
+        inv_mapper: ArbitrarySimdClosure_2,
+        inner: *mut AggregateOfImplI32ArbitraryImplI32,
+    ) {
+        *(this as *mut DomainBaseArbitrarySimdClosure) = DomainBaseArbitrarySimdClosure::new();
+        tuple::<AggregateOfImplI32ArbitraryImplI32>::construct_from_move(&raw mut (*this).inner, inner);
+    }
+
+    #[inline]
+    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> TupleI32Array {
+        let mut seed = DomainBaseArbitrarySimdClosure::maybe_get_random_seed_arbitrary_simd_closure(
+            this as *mut DomainBaseArbitrarySimdClosure,
+            prng,
+        );
+        if optional_2::<TupleI32Array, OptionalMoveBaseI32ArrayTuple>::to_bool_4(&raw const seed) {
+            return *optional_2::<TupleI32Array, OptionalMoveBaseI32ArrayTuple>::deref_mut_4(&raw mut seed);
+        }
+        apply_move::<
+            ReversibleMapImplInitClosureArbitrarySimdClosure,
+            *mut tuple<AggregateOfImplI32ArbitraryImplI32>,
+            TupleI32Array,
+            *mut AggregateOfImplI32ArbitraryImplI32,
+            AggregateOfImplI32ArbitraryImplI32,
+        >(
+            &mut ReversibleMapImplInitClosureArbitrarySimdClosure {
+                prng: &raw mut prng,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut (*this).inner,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus(
+        this: *const Self,
+        obj: *const IRObject,
+    ) -> optional_2<TupleI32Array, OptionalMoveBaseI32ArrayTuple> {
+        parse_with_domain_tuple_tuple_4::<AggregateOfImplI32ArbitraryImplI32, array<i32, 4>>(
+            &raw const (*this).inner,
+            obj,
+            0,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const TupleI32Array) {
+        serialize_with_domain_tuple::<AggregateOfImplI32ArbitraryImplI32, array<i32, 4>>(
+            ret,
+            &raw const (*this).inner,
+            v,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn from_value(
         this: *const Self,
         v: Simd128,
-    ) -> __Cr_optional_695cf<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1> {
-        let mut inner_v = invoke_Lambda_ref_Simd128_ref(&raw const (*this).inv_mapper_, v);
-        if !__optional_storage_base_tuple_array_i32_4::__Cr_has_value_const_8f61d(
-            &raw const inner_v.base.base.base.base.base,
-        ) {
-            return __Cr_optional_695cf::<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1>::__Cr_new_nullopt_t_5c5bd(nullopt);
+    ) -> optional_2<TupleI32Array, OptionalMoveBaseI32ArrayTuple> {
+        let mut inner_v = invoke_4::<
+            ArbitrarySimdClosure_2,
+            Simd128,
+            optional_2<TupleI32Array, OptionalMoveBaseI32ArrayTuple>,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(&raw const (*this).inv_mapper, v);
+        if !OptionalStorageBaseI32ArrayTuple::has_value_3(&raw const inner_v.base.base.base.base.base) {
+            return optional_2::<TupleI32Array, OptionalMoveBaseI32ArrayTuple>::from_nullopt_t(NULLOPT);
         }
-        internal_ApplyIndex_1_Lambda_Lambda_54_18f9c(ReversibleMapImpl_Lambda_Lambda_6b8c_FromValue_Lambda {
+        apply_index_1::<
+            ReversibleMapImplFromValueClosureArbitrarySimdClosure,
+            optional_2<TupleI32Array, OptionalMoveBaseI32ArrayTuple>,
+            (),
+            (),
+        >(ReversibleMapImplFromValueClosureArbitrarySimdClosure {
             this_: this,
             inner_v: &raw mut inner_v,
             _of: std::marker::PhantomData,
@@ -6269,97 +5045,43 @@ impl ReversibleMapImpl_Lambda_Lambda_6b8c {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ReversibleMapImpl_Init_Lambda<Mapper, InvMapper, Inner0> {
+pub struct ReversibleMapImplInitClosure<Mapper, InvMapper, Inner0> {
     pub prng: *mut BitGenRef,
     pub _of: std::marker::PhantomData<(Mapper, InvMapper, Inner0)>,
 }
 
-pub type ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_Init_Lambda =
-    ReversibleMapImpl_Init_Lambda<ArbitraryFloat32_Lambda_277, ArbitraryFloat32_Lambda_279, ArbitraryImpl<u32>>;
-
-pub type ReversibleMapImpl_Lambda_Lambda_6b8c_Init_Lambda = ReversibleMapImpl_Init_Lambda<
-    ArbitrarySimd_Lambda_651,
-    ArbitrarySimd_Lambda_653,
-    AggregateOfImpl_array_i32_4_0_8b08,
->;
-
-impl ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_Init_Lambda {
+impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy> ReversibleMapImplInitClosure<Mapper, InvMapper, Inner0> {
     #[inline]
-    pub unsafe fn call_ArbitraryImpl_u32(this: *const Self, inner: *mut ArbitraryImpl<u32>) -> __Cr_tuple_39ed7<u32> {
-        __Cr_tuple_39ed7::<u32>::__Cr_new_T_617_7c417(ArbitraryImpl::<u32>::internal_Init_BitGenRef_ebc9d(
-            inner,
-            *(*this).prng,
-        ))
-    }
-}
-
-impl ReversibleMapImpl_Lambda_Lambda_6b8c_Init_Lambda {
-    #[inline]
-    pub unsafe fn call_fecc(this: *const Self, inner: *mut AggregateOfImpl_array_i32_4_0_8b08) -> tuple_array_i32_4 {
-        tuple_array_i32_4::__Cr_new_T_617_7c417(AggregateOfImpl_array_i32_4_0_8b08::internal_Init_BitGenRef_a90bf(
-            inner,
-            *(*this).prng,
-        ))
+    pub unsafe fn call<T: Copy>(this: *const Self, inner: *mut Inner0) -> tuple<T>
+    where
+        Inner0: Init<T>,
+    {
+        tuple::<T>::from_u_2(<Inner0 as Init<T>>::init(inner, *(*this).prng))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ReversibleMapImpl_Mutate_Lambda<
-    Mapper,
-    InvMapper,
-    Inner0,
-    T = Float32,
-    U = __Cr_array_b7f31<JSV8BreakIterator_New_Type, 4>,
-> {
+pub struct ReversibleMapImplMutateClosure<Mapper, InvMapper, Inner0, T = Float32, U = array<i32, 4>> {
     pub this_: *mut ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>,
-    pub val: *mut __Cr_tuple_39ed7<U>,
+    pub val: *mut tuple<U>,
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
     pub only_shrink: *mut bool,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_Mutate_Lambda = ReversibleMapImpl_Mutate_Lambda<
-    ArbitraryFloat32_Lambda_277,
-    ArbitraryFloat32_Lambda_279,
-    ArbitraryImpl<u32>,
-    Float32,
-    u32,
->;
-
-pub type ReversibleMapImpl_Lambda_Lambda_6b8c_Mutate_Lambda = ReversibleMapImpl_Mutate_Lambda<
-    ArbitrarySimd_Lambda_651,
-    ArbitrarySimd_Lambda_653,
-    AggregateOfImpl_array_i32_4_0_8b08,
-    Simd128,
->;
-
-impl ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_Mutate_Lambda {
+impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy>
+    ReversibleMapImplMutateClosure<Mapper, InvMapper, Inner0, T, U>
+{
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_145_53ed6(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        ArbitraryImpl::<u32>::Mutate_u32_ref(
-            __Cr_get_T_1086_a7505::<ArbitraryImpl<u32>>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<u32>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl ReversibleMapImpl_Lambda_Lambda_6b8c_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_145_b2ccf(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        AggregateOfImpl_array_i32_4_0_8b08::Mutate_array_i32_4_ref(
-            __Cr_get_T_1086_a7505::<AggregateOfImpl_array_i32_4_0_8b08>(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1086_a7505::<__Cr_array_b7f31<i32, 4>>((*this).val),
+    pub unsafe fn call<V: Copy>(this: *const Self, i: integral_constant<usize>)
+    where
+        Inner0: domain_core::Mutate<U, V, V, V, V>,
+    {
+        <Inner0 as domain_core::Mutate<U, V, V, V, V>>::mutate(
+            get::<Inner0>(&raw mut (*(*this).this_).inner),
+            get::<U>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -6369,453 +5091,483 @@ impl ReversibleMapImpl_Lambda_Lambda_6b8c_Mutate_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ReversibleMapImpl_GetValue_Lambda<
-    Mapper,
-    InvMapper,
-    Inner0,
-    T = Float32,
-    U = __Cr_array_b7f31<JSV8BreakIterator_New_Type, 4>,
-> {
+pub struct ReversibleMapImplGetValueClosure<Mapper, InvMapper, Inner0, T = Float32, U = array<i32, 4>> {
     pub this_: *const ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>,
-    pub v: *const __Cr_tuple_39ed7<U>,
+    pub v: *const tuple<U>,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_GetValue_Lambda = ReversibleMapImpl_GetValue_Lambda<
-    ArbitraryFloat32_Lambda_277,
-    ArbitraryFloat32_Lambda_279,
-    ArbitraryImpl<u32>,
-    Float32,
-    u32,
->;
-
-pub type ReversibleMapImpl_Lambda_Lambda_6b8c_GetValue_Lambda = ReversibleMapImpl_GetValue_Lambda<
-    ArbitrarySimd_Lambda_651,
-    ArbitrarySimd_Lambda_653,
-    AggregateOfImpl_array_i32_4_0_8b08,
-    Simd128,
->;
-
-impl ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_GetValue_Lambda {
+impl ReversibleMapImplGetValueClosureArbitraryFloat32Closure {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_153_db84b(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> Float32 {
-        ArbitraryFloat32_Lambda_277::call(
-            &raw const (*(*this).this_).mapper_,
-            DomainBase_ArbitraryImpl_u32_u32::GetValue(
-                __Cr_get_T_1094_2d401::<ArbitraryImpl<u32>>(&raw const (*(*this).this_).inner_)
-                    as *const DomainBase_ArbitraryImpl_u32_u32,
-                *__Cr_get_T_1094_2d401::<u32>((*this).v),
+    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> Float32 {
+        ArbitraryFloat32Closure::call(
+            &raw const (*(*this).this_).mapper,
+            DomainBaseU32ArbitraryImpl::get_value(
+                get_t::<ArbitraryImpl<u32>>(&raw const (*(*this).this_).inner) as *const DomainBaseU32ArbitraryImpl,
+                *get_t::<u32>((*this).v),
             ),
         )
     }
 }
 
-impl ReversibleMapImpl_Lambda_Lambda_6b8c_GetValue_Lambda {
+impl ReversibleMapImplGetValueClosureArbitrarySimdClosure {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_153_45889(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> Simd128 {
-        ArbitrarySimd_Lambda_651::call(
-            &raw const (*(*this).this_).mapper_,
-            AggregateOfImpl_array_i32_4_0_8b08::GetValue_array_i32_4_ref(
-                __Cr_get_T_1094_2d401::<AggregateOfImpl_array_i32_4_0_8b08>(&raw const (*(*this).this_).inner_),
-                *__Cr_get_T_1094_2d401::<__Cr_array_b7f31<i32, 4>>((*this).v),
+    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> Simd128 {
+        ArbitrarySimdClosure::call(
+            &raw const (*(*this).this_).mapper,
+            AggregateOfImplI32ArbitraryImplI32::get_value_i32_array(
+                get_t::<AggregateOfImplI32ArbitraryImplI32>(&raw const (*(*this).this_).inner),
+                *get_t::<array<i32, 4>>((*this).v),
             ),
         )
     }
 }
 
-impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy> ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U> {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ReversibleMapImplValidateCorpusValueClosure<Mapper, InvMapper, Inner0, T = Float32, U = array<i32, 4>> {
+    pub result: *mut Status,
+    pub this_: *const ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>,
+    pub corpus_value: *const tuple<U>,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy>
+    ReversibleMapImplValidateCorpusValueClosure<Mapper, InvMapper, Inner0, T, U>
+{
     #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> internal_MappedPrinter_895f1<Mapper, Inner0> {
-        internal_MappedPrinter_895f1::<Mapper, Inner0> {
-            mapper: &raw const (*this).mapper_,
-            inner: &raw const (*this).inner_,
-            map_fn_name: basic_string_view::<i8, char_traits_i8>::new(),
+    pub unsafe fn call(this: *const Self, mut i: integral_constant<usize>)
+    where
+        Inner0: ValidateCorpusValue<U, (), (), (), (), ()>,
+    {
+        ReversibleMapImplValidateCorpusValueClosureUsize::<Mapper, InvMapper, Inner0, T, U>::call(
+            &ReversibleMapImplValidateCorpusValueClosureUsize::<Mapper, InvMapper, Inner0, T, U> {
+                result: (*this).result,
+                i: &raw mut i,
+                this_: (*this).this_,
+                corpus_value: (*this).corpus_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ReversibleMapImplValidateCorpusValueClosureUsize<Mapper, InvMapper, Inner0, T = Float32, U = array<i32, 4>> {
+    pub result: *mut Status,
+    pub i: *mut integral_constant<usize>,
+    pub this_: *const ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>,
+    pub corpus_value: *const tuple<U>,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy>
+    ReversibleMapImplValidateCorpusValueClosureUsize<Mapper, InvMapper, Inner0, T, U>
+{
+    #[inline]
+    pub unsafe fn call(this: *const Self)
+    where
+        Inner0: ValidateCorpusValue<U, (), (), (), (), ()>,
+    {
+        if !Status::ok((*this).result) {
+            return;
+        }
+        let mut s = rt::room!(Status);
+        <Inner0 as ValidateCorpusValue<U, (), (), (), (), ()>>::validate_corpus_value(
+            &raw mut s,
+            get_t::<Inner0>(&raw const (*(*this).this_).inner),
+            get_t::<U>((*this).corpus_value),
+        );
+        let _s = rt::guard(&raw mut s);
+        if !Status::ok(&raw const s) {
+            {
+                rt::temp!(t, Status);
+                Status::assign_move((*this).result, {
+                    prefix(
+                        t.p(),
+                        &raw const s,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"Invalid value for ReversibleMap()-ed domain".as_ptr(),
+                            __size: 43,
+                            _of: std::marker::PhantomData,
+                        },
+                    );
+                    t.live()
+                });
+            }
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ReversibleMapImpl_ValidateCorpusValue_Lambda<
-    Mapper,
-    InvMapper,
-    Inner0,
-    T = Float32,
-    U = __Cr_array_b7f31<JSV8BreakIterator_New_Type, 4>,
-> {
-    pub result: *mut Status,
+pub struct ReversibleMapImplFromValueClosure<Mapper, InvMapper, Inner0, T = Float32, U = array<i32, 4>> {
     pub this_: *const ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>,
-    pub corpus_value: *const __Cr_tuple_39ed7<U>,
+    pub inner_v: *mut optional_2<tuple<U>, OptionalMoveBaseTrue<tuple<U>, __optional_copy_base<tuple<U>>>>,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_ValidateCorpusValue_Lambda =
-    ReversibleMapImpl_ValidateCorpusValue_Lambda<
-        ArbitraryFloat32_Lambda_277,
-        ArbitraryFloat32_Lambda_279,
-        ArbitraryImpl<u32>,
-        Float32,
-        u32,
-    >;
+impl ReversibleMapImplFromValueClosureArbitraryFloat32Closure {
+    #[inline]
+    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> OptionalU32Tuple {
+        let mut inner_corpus_vals = tuple::<optional<u32>>::from_u_2(DomainBaseU32ArbitraryImpl::from_value(
+            get_t::<ArbitraryImpl<u32>>(&raw const (*(*this).this_).inner) as *const DomainBaseU32ArbitraryImpl,
+            *get::<u32>(OptionalU32Tuple::deref_mut_3((*this).inner_v)),
+        ));
+        let has_nullopt = !(*get::<optional<u32>>(&raw mut inner_corpus_vals)).base.base.base.base.base.has_value();
+        if has_nullopt {
+            return OptionalU32Tuple::from_nullopt_t(NULLOPT);
+        }
+        OptionalU32Tuple::from_v_move(tuple::<u32>::from_u_2(*optional::<u32>::deref_mut_3(get::<optional<u32>>(
+            &raw mut inner_corpus_vals,
+        ))))
+    }
+}
 
-pub type ReversibleMapImpl_Lambda_Lambda_6b8c_ValidateCorpusValue_Lambda = ReversibleMapImpl_ValidateCorpusValue_Lambda<
-    ArbitrarySimd_Lambda_651,
-    ArbitrarySimd_Lambda_653,
-    AggregateOfImpl_array_i32_4_0_8b08,
+impl ReversibleMapImplFromValueClosureArbitrarySimdClosure {
+    #[inline]
+    pub unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+    ) -> optional_2<TupleI32Array, OptionalMoveBaseI32ArrayTuple> {
+        let mut inner_corpus_vals =
+            tuple::<OptionalI32Array>::from_u_move_2(&mut AggregateOfImplI32ArbitraryImplI32::from_value_i32_array(
+                get_t::<AggregateOfImplI32ArbitraryImplI32>(&raw const (*(*this).this_).inner),
+                *get::<array<i32, 4>>(optional_2::<TupleI32Array, OptionalMoveBaseI32ArrayTuple>::deref_mut_4(
+                    (*this).inner_v,
+                )),
+            ));
+        let has_nullopt = !OptionalStorageBaseI32Array::has_value_3(
+            &raw const (*get::<OptionalI32Array>(&raw mut inner_corpus_vals)).base.base.base.base.base,
+        );
+        if has_nullopt {
+            return optional_2::<TupleI32Array, OptionalMoveBaseI32ArrayTuple>::from_nullopt_t(NULLOPT);
+        }
+        optional_2::from_v_move(TupleI32Array::from_u_2(*OptionalI32Array::deref_mut_4(get::<OptionalI32Array>(
+            &raw mut inner_corpus_vals,
+        ))))
+    }
+}
+
+impl<Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy, U: Copy> rt::Destroy
+    for ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>
+where
+    Inner0: Destroy<(), (), (), 0, 0, 0>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>) {
+        ReversibleMapImpl::<Mapper, InvMapper, Inner0, T, U>::destroy(this)
+    }
+}
+
+impl Init<tuple<u32>> for ReversibleMapImplArbitraryFloat32Closure {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> tuple<u32> {
+        ReversibleMapImplArbitraryFloat32Closure::init(this, prng)
+    }
+}
+
+impl Init<TupleI32Array> for ReversibleMapImplArbitrarySimdClosure {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> TupleI32Array {
+        ReversibleMapImplArbitrarySimdClosure::init(this, prng)
+    }
+}
+
+pub type ReversibleMapImplInitClosureArbitraryFloat32Closure =
+    ReversibleMapImplInitClosure<ArbitraryFloat32Closure, ArbitraryFloat32Closure_2, ArbitraryImpl<u32>>;
+
+pub type ReversibleMapImplInitClosureArbitrarySimdClosure =
+    ReversibleMapImplInitClosure<ArbitrarySimdClosure, ArbitrarySimdClosure_2, AggregateOfImplI32ArbitraryImplI32>;
+
+impl<Inner0: Copy, T: Copy, Mapper: Copy, InvMapper: Copy> container_utils::Call<*mut Inner0, tuple<T>, Inner0, 0, 0, 0>
+    for ReversibleMapImplInitClosure<Mapper, InvMapper, Inner0>
+where
+    Inner0: Init<T>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, inner: *mut Inner0) -> tuple<T> {
+        ReversibleMapImplInitClosure::<Mapper, InvMapper, Inner0>::call::<T>(this, inner)
+    }
+}
+
+impl<U: Copy, Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy> domain_core::Mutate<tuple<U>, (), (), (), ()>
+    for ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>
+where
+    ReversibleMapImplMutateClosure<Mapper, InvMapper, Inner0, T, U>: ApplyIndex_13,
+{
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut tuple<U>,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        ReversibleMapImpl::<Mapper, InvMapper, Inner0, T, U>::mutate(this, val, prng, metadata, only_shrink)
+    }
+}
+
+pub type ReversibleMapImplMutateClosureArbitraryFloat32Closure = ReversibleMapImplMutateClosure<
+    ArbitraryFloat32Closure,
+    ArbitraryFloat32Closure_2,
+    ArbitraryImpl<u32>,
+    Float32,
+    u32,
+>;
+
+pub type ReversibleMapImplMutateClosureArbitrarySimdClosure = ReversibleMapImplMutateClosure<
+    ArbitrarySimdClosure,
+    ArbitrarySimdClosure_2,
+    AggregateOfImplI32ArbitraryImplI32,
     Simd128,
 >;
 
-impl ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_172_e0aef(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_5703d(&ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda { result: (*this).result, I: &raw mut I, this_: (*this).this_, corpus_value: (*this).corpus_value, _of: std::marker::PhantomData });
+impl<U: Copy, T: Copy, Mapper: Copy, InvMapper: Copy, Inner0: Copy> GetValue<tuple<U>, T, ()>
+    for ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>
+where
+    ReversibleMapImplGetValueClosure<Mapper, InvMapper, Inner0, T, U>: Call_5<T, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn get_value(this: *const Self, v: *const tuple<U>) -> T {
+        ReversibleMapImpl::<Mapper, InvMapper, Inner0, T, U>::get_value(this, v)
     }
 }
 
-impl ReversibleMapImpl_Lambda_Lambda_6b8c_ValidateCorpusValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_172_506cc(
-        this: *const Self,
-        mut I: integral_constant<usize>,
-    ) {
-        ReversibleMapImpl_Lambda_Lambda_6b8c_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda::internal_call_const_1cd59(&ReversibleMapImpl_Lambda_Lambda_6b8c_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda { result: (*this).result, I: &raw mut I, this_: (*this).this_, corpus_value: (*this).corpus_value, _of: std::marker::PhantomData });
+pub type ReversibleMapImplGetValueClosureArbitraryFloat32Closure = ReversibleMapImplGetValueClosure<
+    ArbitraryFloat32Closure,
+    ArbitraryFloat32Closure_2,
+    ArbitraryImpl<u32>,
+    Float32,
+    u32,
+>;
+
+pub type ReversibleMapImplGetValueClosureArbitrarySimdClosure = ReversibleMapImplGetValueClosure<
+    ArbitrarySimdClosure,
+    ArbitrarySimdClosure_2,
+    AggregateOfImplI32ArbitraryImplI32,
+    Simd128,
+>;
+
+impl Call_5<Float32, (), ()> for ReversibleMapImplGetValueClosureArbitraryFloat32Closure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> Float32 {
+        ReversibleMapImplGetValueClosureArbitraryFloat32Closure::call(this, i)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReversibleMapImpl_ValidateCorpusValue_Lambda_call_Lambda<
-    Mapper,
-    InvMapper,
-    Inner0,
-    T = Float32,
-    U = __Cr_array_b7f31<JSV8BreakIterator_New_Type, 4>,
-> {
-    pub result: *mut Status,
-    pub I: *mut integral_constant<usize>,
-    pub this_: *const ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>,
-    pub corpus_value: *const __Cr_tuple_39ed7<U>,
-    pub _of: std::marker::PhantomData<T>,
+impl Call_5<Simd128, (), ()> for ReversibleMapImplGetValueClosureArbitrarySimdClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> Simd128 {
+        ReversibleMapImplGetValueClosureArbitrarySimdClosure::call(this, i)
+    }
 }
 
-pub type ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    ReversibleMapImpl_ValidateCorpusValue_Lambda_call_Lambda<
-        ArbitraryFloat32_Lambda_277,
-        ArbitraryFloat32_Lambda_279,
+impl<U: Copy, Mapper: Copy, InvMapper: Copy, Inner0: Copy, T: Copy> ValidateCorpusValue<tuple<U>, (), (), (), (), ()>
+    for ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>
+where
+    ReversibleMapImplValidateCorpusValueClosure<Mapper, InvMapper, Inner0, T, U>: ApplyIndex_14,
+{
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const tuple<U>) {
+        ReversibleMapImpl::<Mapper, InvMapper, Inner0, T, U>::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+pub type ReversibleMapImplValidateCorpusValueClosureU32 = ReversibleMapImplValidateCorpusValueClosure<
+    ArbitraryFloat32Closure,
+    ArbitraryFloat32Closure_2,
+    ArbitraryImpl<u32>,
+    Float32,
+    u32,
+>;
+
+pub type ReversibleMapImplValidateCorpusValueClosureI32 = ReversibleMapImplValidateCorpusValueClosure<
+    ArbitrarySimdClosure,
+    ArbitrarySimdClosure_2,
+    AggregateOfImplI32ArbitraryImplI32,
+    Simd128,
+>;
+
+pub type ReversibleMapImplValidateCorpusValueClosureArbitraryFloat32Closure =
+    ReversibleMapImplValidateCorpusValueClosureUsize<
+        ArbitraryFloat32Closure,
+        ArbitraryFloat32Closure_2,
         ArbitraryImpl<u32>,
         Float32,
         u32,
     >;
 
-pub type ReversibleMapImpl_Lambda_Lambda_6b8c_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda =
-    ReversibleMapImpl_ValidateCorpusValue_Lambda_call_Lambda<
-        ArbitrarySimd_Lambda_651,
-        ArbitrarySimd_Lambda_653,
-        AggregateOfImpl_array_i32_4_0_8b08,
+pub type ReversibleMapImplValidateCorpusValueClosureArbitrarySimdClosure =
+    ReversibleMapImplValidateCorpusValueClosureUsize<
+        ArbitrarySimdClosure,
+        ArbitrarySimdClosure_2,
+        AggregateOfImplI32ArbitraryImplI32,
         Simd128,
     >;
 
-impl
-    ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda
-{
-    #[inline]
-    pub unsafe fn internal_call_const_5703d(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        ArbitraryImpl::<u32>::ValidateCorpusValue(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<ArbitraryImpl<u32>>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<u32>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        if !Status::ok(&raw const s) {
-            {
-                rt::temp!(t_1, Status);
-                Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                    Prefix(
-                        t_1.p(),
-                        &raw const s,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"Invalid value for ReversibleMap()-ed domain".as_ptr(),
-                            __size_: 43,
-                            _of: std::marker::PhantomData,
-                        },
-                    );
-                    t_1.live()
-                });
-            }
-        }
+impl FromValue_5<Float32, u32> for ReversibleMapImplArbitraryFloat32Closure {
+    #[inline(always)]
+    unsafe fn from_value(this: *const Self, v: Float32) -> OptionalU32Tuple {
+        ReversibleMapImplArbitraryFloat32Closure::from_value(this, v)
     }
 }
 
-impl ReversibleMapImpl_Lambda_Lambda_6b8c_ValidateCorpusValue_Lambda_call_integral_constant_usize_0_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_const_1cd59(this: *const Self) {
-        if !Status::ok((*this).result) {
-            return;
-        }
-        let mut s = rt::room!(Status);
-        AggregateOfImpl_array_i32_4_0_8b08::ValidateCorpusValue_array_i32_4_ref(
-            &raw mut s,
-            __Cr_get_T_1094_2d401::<AggregateOfImpl_array_i32_4_0_8b08>(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1094_2d401::<__Cr_array_b7f31<i32, 4>>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        if !Status::ok(&raw const s) {
-            {
-                rt::temp!(t_1, Status);
-                Status::absl_op_assign_Status_ref_664f4((*this).result, {
-                    Prefix(
-                        t_1.p(),
-                        &raw const s,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"Invalid value for ReversibleMap()-ed domain".as_ptr(),
-                            __size_: 43,
-                            _of: std::marker::PhantomData,
-                        },
-                    );
-                    t_1.live()
-                });
-            }
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReversibleMapImpl_FromValue_Lambda<
-    Mapper,
-    InvMapper,
-    Inner0,
-    T = Float32,
-    U = __Cr_array_b7f31<JSV8BreakIterator_New_Type, 4>,
-> {
-    pub this_: *const ReversibleMapImpl<Mapper, InvMapper, Inner0, T, U>,
-    pub inner_v: *mut __Cr_optional_695cf<
-        __Cr_tuple_39ed7<U>,
-        __Cr___optional_move_base_2a4f5<__Cr_tuple_39ed7<U>, __Cr___optional_copy_base_def05<__Cr_tuple_39ed7<U>>>,
-    >,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-pub type ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_FromValue_Lambda = ReversibleMapImpl_FromValue_Lambda<
-    ArbitraryFloat32_Lambda_277,
-    ArbitraryFloat32_Lambda_279,
+pub type ReversibleMapImplFromValueClosureArbitraryFloat32Closure = ReversibleMapImplFromValueClosure<
+    ArbitraryFloat32Closure,
+    ArbitraryFloat32Closure_2,
     ArbitraryImpl<u32>,
     Float32,
     u32,
 >;
 
-pub type ReversibleMapImpl_Lambda_Lambda_6b8c_FromValue_Lambda = ReversibleMapImpl_FromValue_Lambda<
-    ArbitrarySimd_Lambda_651,
-    ArbitrarySimd_Lambda_653,
-    AggregateOfImpl_array_i32_4_0_8b08,
+pub type ReversibleMapImplFromValueClosureArbitrarySimdClosure = ReversibleMapImplFromValueClosure<
+    ArbitrarySimdClosure,
+    ArbitrarySimdClosure_2,
+    AggregateOfImplI32ArbitraryImplI32,
     Simd128,
 >;
 
-impl ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32_FromValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_191_634ff(
+impl Call_5<OptionalU32Tuple, (), ()> for ReversibleMapImplFromValueClosureArbitraryFloat32Closure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> OptionalU32Tuple {
+        ReversibleMapImplFromValueClosureArbitraryFloat32Closure::call(this, i)
+    }
+}
+
+impl Call_5<optional_2<TupleI32Array, OptionalMoveBaseI32ArrayTuple>, (), ()>
+    for ReversibleMapImplFromValueClosureArbitrarySimdClosure
+{
+    #[inline(always)]
+    unsafe fn call(
         this: *const Self,
-        I: integral_constant<usize>,
-    ) -> optional_tuple_u32 {
-        let mut inner_corpus_vals = __Cr_tuple_39ed7::<__Cr_optional_15d95<u32>>::__Cr_new_T_617_7c417(
-            DomainBase_ArbitraryImpl_u32_u32::FromValue(
-                __Cr_get_T_1094_2d401::<ArbitraryImpl<u32>>(&raw const (*(*this).this_).inner_)
-                    as *const DomainBase_ArbitraryImpl_u32_u32,
-                *__Cr_get_T_1086_a7505::<u32>(optional_tuple_u32::__Cr_op_deref_6bdcb((*this).inner_v)),
-            ),
-        );
-        let has_nullopt = !(*__Cr_get_T_1086_a7505::<__Cr_optional_15d95<u32>>(&raw mut inner_corpus_vals))
-            .base
-            .base
-            .base
-            .base
-            .base
-            .__Cr_has_value_const_bef97();
-        if has_nullopt {
-            return optional_tuple_u32::__Cr_new_nullopt_t_5c5bd(nullopt);
-        }
-        optional_tuple_u32::__Cr_new_T_389_979e9(__Cr_tuple_39ed7::<u32>::__Cr_new_T_617_7c417(*__Cr_optional_15d95::<
-            u32,
-        >::__Cr_op_deref_cb595(
-            __Cr_get_T_1086_a7505::<__Cr_optional_15d95<u32>>(&raw mut inner_corpus_vals),
-        )))
+        i: integral_constant<usize>,
+    ) -> optional_2<TupleI32Array, OptionalMoveBaseI32ArrayTuple> {
+        ReversibleMapImplFromValueClosureArbitrarySimdClosure::call(this, i)
     }
 }
 
-impl ReversibleMapImpl_Lambda_Lambda_6b8c_FromValue_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_191_d94da(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> __Cr_optional_695cf<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1> {
-        let mut inner_corpus_vals = __Cr_tuple_39ed7::<optional_array_i32_4>::__Cr_new_T_617_09985(
-            &mut AggregateOfImpl_array_i32_4_0_8b08::FromValue_array_i32_4_ref(
-                __Cr_get_T_1094_2d401::<AggregateOfImpl_array_i32_4_0_8b08>(&raw const (*(*this).this_).inner_),
-                *__Cr_get_T_1086_a7505::<__Cr_array_b7f31<i32, 4>>(__Cr_optional_695cf::<
-                    tuple_array_i32_4,
-                    __optional_move_base_tuple_array_i32_4_1,
-                >::__Cr_op_deref_6b635(
-                    (*this).inner_v
-                )),
-            ),
-        );
-        let has_nullopt = !__optional_storage_base_array_i32_4::__Cr_has_value_const_8f61d(
-            &raw const (*__Cr_get_T_1086_a7505::<optional_array_i32_4>(&raw mut inner_corpus_vals))
-                .base
-                .base
-                .base
-                .base
-                .base,
-        );
-        if has_nullopt {
-            return __Cr_optional_695cf::<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1>::__Cr_new_nullopt_t_5c5bd(nullopt);
-        }
-        __Cr_optional_695cf::<tuple_array_i32_4, __optional_move_base_tuple_array_i32_4_1>::__Cr_new_T_389_979e9(
-            tuple_array_i32_4::__Cr_new_T_617_7c417(*optional_array_i32_4::__Cr_op_deref_de791(
-                __Cr_get_T_1086_a7505::<optional_array_i32_4>(&raw mut inner_corpus_vals),
-            )),
-        )
-    }
-}
-
-pub unsafe fn NamedMap_Lambda_1ce7(
-    ret: *mut MapImpl_Lambda_e38c,
-    name: basic_string_view<i8, char_traits_i8>,
-    mapper: internal_no_adl_ConstructorOf_Lambda_1075_c851b<AggregateOfImpl_NumType_1_7ad2>,
-    inner: *mut AggregateOfImpl_NumType_1_7ad2,
-) {
+pub unsafe fn named_map<Inner0: Copy, T: Copy>(
+    ret: *mut MapImpl<ConstructorOfClosureValType<Inner0>, Inner0, ValType, T>,
+    name: basic_string_view<i8, CharTraitsI8>,
+    mapper: ConstructorOfClosureValType<Inner0>,
+    inner: *mut Inner0,
+) where
+    DomainModel<MapImpl<ConstructorOfClosureValType<Inner0>, Inner0, ValType, T>, ValType>:
+        rt::Destroy + Construct<MapImpl<ConstructorOfClosureValType<Inner0>, Inner0, ValType, T>>,
+    Inner0: rt::Destroy + ConstructCopy<*mut Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
     {
-        rt::temp!(t_1, AggregateOfImpl_NumType_1_7ad2);
-        MapImpl_Lambda_e38c::ctor_string_view_Lambda_AggregateOfImpl_NumType_1_7a(ret, name, mapper, {
-            AggregateOfImpl_NumType_1_7ad2::internal_ctor_AggregateOfImpl_NumType_1_7ad2_ref_f6408(t_1.p(), inner);
-            t_1.live()
-        });
-    }
-}
-
-pub unsafe fn NamedMap_Lambda_9382(
-    ret: *mut MapImpl_Lambda_8872,
-    name: basic_string_view<i8, char_traits_i8>,
-    mapper: ConstructorOf_FuzzBinopOp_6c6f_Lambda,
-    inner: *mut InRangeImpl<i32>,
-    inner_4: *mut InRangeImpl<i32>,
-    inner_5: *mut MapImpl_Lambda_InRangeImpl_i32,
-) {
-    {
-        rt::temp!(t_1, InRangeImpl<i32>);
-        rt::temp!(t_2, InRangeImpl<i32>);
-        rt::temp!(t_3, MapImpl_Lambda_InRangeImpl_i32);
-        MapImpl_Lambda_8872::ctor_string_view_Lambda_InRangeImpl_i32_InRangeImpl_(
+        rt::temp!(t, Inner0);
+        <MapImpl<ConstructorOfClosureValType<Inner0>, Inner0, ValType, T>>::construct_with_map_function_name(
             ret,
             name,
             mapper,
             {
-                InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_1.p(), inner);
-                t_1.live()
+                <Inner0 as ConstructCopy<*mut Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
+                    t.p(),
+                    inner,
+                );
+                t.live()
+            },
+        );
+    }
+}
+
+pub unsafe fn named_map_i32(
+    ret: *mut MapImplArbitraryBinopStructureClosure,
+    name: basic_string_view<i8, CharTraitsI8>,
+    mapper: ConstructorOfClosureFuzzBinopOp,
+    inner: *mut InRangeImpl<i32>,
+    inner_4: *mut InRangeImpl<i32>,
+    inner_5: *mut MapImplI32,
+) {
+    {
+        rt::temp!(t, InRangeImpl<i32>);
+        rt::temp!(t_2, InRangeImpl<i32>);
+        rt::temp!(t_3, MapImplI32);
+        MapImplArbitraryBinopStructureClosure::construct(
+            ret,
+            name,
+            mapper,
+            {
+                InRangeImpl::<i32>::construct_move(t.p(), inner);
+                t.live()
             },
             {
-                InRangeImpl::<i32>::internal_ctor_InRangeImpl_i32_ref_7193b(t_2.p(), inner_4);
+                InRangeImpl::<i32>::construct_move(t_2.p(), inner_4);
                 t_2.live()
             },
             {
-                MapImpl_Lambda_InRangeImpl_i32::internal_ctor_MapImpl_Lambda_InRangeImpl_i32_ref_48ab3(
-                    t_3.p(),
-                    inner_5,
-                );
+                MapImplI32::construct_move(t_3.p(), inner_5);
                 t_3.live()
             },
         );
     }
 }
 
-pub unsafe fn NamedMap_Lambda_6c1e(
-    ret: *mut MapImpl_Lambda_3383,
-    name: basic_string_view<i8, char_traits_i8>,
-    mapper: ConstructorOf_RefType_d3ff_Lambda,
-    inner: *mut VariantOfImpl_53a7,
-    inner_4: *mut ElementOfImpl_SharedFlag,
+pub unsafe fn named_map_generic_kind(
+    ret: *mut MapImplNullability,
+    name: basic_string_view<i8, CharTraitsI8>,
+    mapper: ConstructorOfClosureRefType,
+    inner: *mut VariantOfImplGenericKind,
+    inner_4: *mut ElementOfImplSharedFlag,
     inner_5: *mut ElementOfImpl<Nullability>,
 ) {
     {
-        rt::temp!(t_1, VariantOfImpl_53a7);
-        rt::temp!(t_2, ElementOfImpl_SharedFlag);
+        rt::temp!(t, VariantOfImplGenericKind);
+        rt::temp!(t_2, ElementOfImplSharedFlag);
         rt::temp!(t_3, ElementOfImpl<Nullability>);
-        MapImpl_Lambda_3383::ctor_string_view_Lambda_VariantOfImpl_53a7_ElementOf(
+        MapImplNullability::construct(
             ret,
             name,
             mapper,
             {
-                VariantOfImpl_53a7::internal_ctor_VariantOfImpl_53a7_ref_32012(t_1.p(), inner);
-                t_1.live()
+                VariantOfImplGenericKind::construct_move(t.p(), inner);
+                t.live()
             },
             {
-                *t_2.p() = ElementOfImpl_SharedFlag::new_ElementOfImpl_SharedFlag_ref(inner_4);
+                *t_2.p() = ElementOfImplSharedFlag::new_move(inner_4);
                 t_2.live()
             },
             {
-                *t_3.p() = <ElementOfImpl<Nullability>>::new_ElementOfImpl_Nullability_ref(inner_5);
+                *t_3.p() = <ElementOfImpl<Nullability>>::new_move(inner_5);
                 t_3.live()
             },
         );
     }
 }
 
-pub unsafe fn NamedMap_Lambda_f65c(
-    ret: *mut MapImpl_Lambda_4042,
-    name: basic_string_view<i8, char_traits_i8>,
-    mapper: ConstructorOf_SubType_ccc0_Lambda,
-    inner: *mut VariantOfImpl_fd79,
-    inner_4: *mut ArbitraryImpl_bool,
-    inner_5: *mut OneOfImpl_bebd,
+pub unsafe fn named_map_function_type(
+    ret: *mut MapImplU32,
+    name: basic_string_view<i8, CharTraitsI8>,
+    mapper: ConstructorOfClosureSubType,
+    inner: *mut VariantOfImplFunctionType,
+    inner_4: *mut ArbitraryImplBool,
+    inner_5: *mut OneOfImplU32,
 ) {
     {
-        rt::temp!(t_1, VariantOfImpl_fd79);
-        rt::temp!(t_3, ArbitraryImpl_bool);
-        rt::temp!(t_2, OneOfImpl_bebd);
-        MapImpl_Lambda_4042::ctor_string_view_Lambda_VariantOfImpl_fd79_Arbitrary(
+        rt::temp!(t, VariantOfImplFunctionType);
+        rt::temp!(t_3, ArbitraryImplBool);
+        rt::temp!(t_2, OneOfImplU32);
+        MapImplU32::construct(
             ret,
             name,
             mapper,
             {
-                VariantOfImpl_fd79::internal_ctor_VariantOfImpl_fd79_ref_42042(t_1.p(), inner);
-                t_1.live()
+                VariantOfImplFunctionType::construct_move(t.p(), inner);
+                t.live()
             },
             {
-                *t_3.p() = ArbitraryImpl_bool::new(inner_4);
+                *t_3.p() = ArbitraryImplBool::new_move(inner_4);
                 t_3.live()
             },
             {
-                OneOfImpl_bebd::internal_ctor_OneOfImpl_bebd_ref_5875b(t_2.p(), inner_5);
+                OneOfImplU32::construct_move(t_2.p(), inner_5);
                 t_2.live()
             },
         );
-    }
-}
-
-pub unsafe fn NamedMap_Lambda_4846(
-    ret: *mut MapImpl_Lambda_5faa,
-    name: basic_string_view<i8, char_traits_i8>,
-    mapper: internal_no_adl_ConstructorOf_Lambda_1075_c851b<VariantOfImpl_8c94>,
-    inner: *mut VariantOfImpl_8c94,
-) {
-    {
-        rt::temp!(t_1, VariantOfImpl_8c94);
-        MapImpl_Lambda_5faa::ctor_string_view_Lambda_VariantOfImpl_8c94(ret, name, mapper, {
-            VariantOfImpl_8c94::internal_ctor_VariantOfImpl_8c94_ref_2c6f5(t_1.p(), inner);
-            t_1.live()
-        });
     }
 }

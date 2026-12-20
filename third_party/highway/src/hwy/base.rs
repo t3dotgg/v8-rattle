@@ -23,25 +23,25 @@ pub struct SizeTag<const N: usize> {
 }
 
 #[inline(always)]
-pub unsafe fn BitCastScalar_u16_u16(val: *const u16) -> u16 { *val }
+pub unsafe fn bit_cast_scalar(val: *const u16) -> u16 { *val }
 
 #[inline]
-pub unsafe fn TypeTag<const N: usize>() -> SizeTag<N> { rt::zeroed::<SizeTag<N>>() }
+pub unsafe fn type_tag<const N: usize>() -> SizeTag<N> { rt::zeroed::<SizeTag<N>>() }
 
 #[inline(always)]
-pub unsafe fn IsSigned() -> bool { false }
+pub unsafe fn is_signed() -> bool { false }
 
 /// Largest/smallest representable integer values.
 #[inline(always)]
-pub unsafe fn LimitsMax_u8() -> u8 { (if IsSigned() { !0u8 as i32 >> 1 } else { !0u8 as i32 }) as u8 }
+pub unsafe fn limits_max_u8() -> u8 { (if is_signed() { !0u8 as i32 >> 1 } else { !0u8 as i32 }) as u8 }
 
 #[inline(always)]
-pub unsafe fn LimitsMax_u16() -> u16 { (if IsSigned() { !0u16 as i32 >> 1 } else { !0u16 as i32 }) as u16 }
-
-/// Undefined results for x == 0.
-#[inline(always)]
-pub unsafe fn Num0BitsBelowLS1Bit_Nonzero32(x: u32) -> usize { rt::ctz(x) as usize }
+pub unsafe fn limits_max_u16() -> u16 { (if is_signed() { !0u16 as i32 >> 1 } else { !0u16 as i32 }) as u16 }
 
 /// Undefined results for x == 0.
 #[inline(always)]
-pub unsafe fn Num0BitsAboveMS1Bit_Nonzero32(x: u32) -> usize { rt::clz(x) as usize }
+pub unsafe fn num0_bits_below_ls1_bit_nonzero32(x: u32) -> usize { rt::ctz(x) as usize }
+
+/// Undefined results for x == 0.
+#[inline(always)]
+pub unsafe fn num0_bits_above_ms1_bit_nonzero32(x: u32) -> usize { rt::clz(x) as usize }

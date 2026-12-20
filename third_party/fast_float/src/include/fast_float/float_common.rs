@@ -1,45 +1,45 @@
 // From third_party/fast_float/src/include/fast_float/float_common.h
 
-use crate::lib::__bit::bit_cast::__Cr_bit_cast_T_34_6f73d;
-use crate::lib::__system_error::errc::errc;
+use crate::lib::bit::bit_cast;
+use crate::lib::system_error::errc;
 
-pub const basic_json_fmt: chars_format = 1 << 5;
+pub const BASIC_JSON_FMT: chars_format = 1 << 5;
 
-pub const basic_fortran_fmt: chars_format = 1 << 6;
+pub const BASIC_FORTRAN_FMT: chars_format = 1 << 6;
 
-pub const basic_javascript_fmt: chars_format = 1 << 9;
+pub const BASIC_JAVASCRIPT_FMT: chars_format = 1 << 9;
 
-pub const basic_javascript_sloppy_fmt: chars_format = 1 << 10;
+pub const BASIC_JAVASCRIPT_SLOPPY_FMT: chars_format = 1 << 10;
 
 pub type chars_format = usize;
 pub mod chars_format_ {
-    pub const scientific: usize = 1 << 0;
-    pub const fixed: usize = 1 << 2;
-    pub const hex: usize = 1 << 3;
-    pub const no_infnan: usize = 1 << 4;
+    pub const SCIENTIFIC: usize = 1 << 0;
+    pub const FIXED: usize = 1 << 2;
+    pub const HEX: usize = 1 << 3;
+    pub const NO_INFNAN: usize = 1 << 4;
     /// RFC 8259: https://datatracker.ietf.org/doc/html/rfc8259#section-6
-    pub const json: usize = 53;
+    pub const JSON: usize = 53;
     /// Extension of RFC 8259 where, e.g., "inf" and "nan" are allowed.
-    pub const json_or_infnan: usize = 37;
-    pub const fortran: usize = 69;
-    pub const general: usize = fixed | scientific;
-    pub const allow_leading_plus: usize = 1 << 7;
-    pub const skip_white_space: usize = 1 << 8;
-    /// ECMAScript DecimalLiteral (strict mode):
+    pub const JSON_OR_INFNAN: usize = 37;
+    pub const FORTRAN: usize = 69;
+    pub const GENERAL: usize = FIXED | SCIENTIFIC;
+    pub const ALLOW_LEADING_PLUS: usize = 1 << 7;
+    pub const SKIP_WHITE_SPACE: usize = 1 << 8;
+    /// ECMA_SCRIPT DecimalLiteral (strict mode):
     /// https://tc39.es/ecma262/#prod-DecimalLiteral
     /// Like JSON, the integer part must not have leading zeros ("01" is
     /// rejected), but unlike JSON the integer part may be empty (".5") and the
     /// fractional part may be empty ("5.", "5.e3"). A leading minus sign is
     /// accepted, and a leading plus sign with allow_leading_plus.
-    pub const javascript: usize = 533;
-    /// ECMAScript DecimalLiteral in sloppy mode, which adds Annex B's
+    pub const JAVASCRIPT: usize = 533;
+    /// ECMA_SCRIPT DecimalLiteral in sloppy mode, which adds Annex B's
     /// NonOctalDecimalIntegerLiteral: a leading zero is accepted when one of
     /// the digits is 8 or 9 ("08.5" is 8.5). A leading zero followed only by
     /// octal digits is a LegacyOctalIntegerLiteral ("0775"): it is not a
     /// decimal number, so it is rejected with legacy_octal_integer_part and the
     /// caller may parse it in base 8.
     /// https://tc39.es/ecma262/#sec-additional-syntax-numeric-literals
-    pub const javascript_sloppy: usize = 1557;
+    pub const JAVASCRIPT_SLOPPY: usize = 1557;
 }
 
 #[repr(C)]
@@ -107,7 +107,7 @@ pub struct span<T> {
 
 impl<T: Copy> span<T> {
     #[inline]
-    pub unsafe fn new_T(_ptr: *const T, _length: usize) -> Self { Self { ptr: _ptr, length: _length } }
+    pub unsafe fn with_ptr(_ptr: *const T, _length: usize) -> Self { Self { ptr: _ptr, length: _length } }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { ptr: std::ptr::null::<T>(), length: 0 } }
@@ -118,7 +118,7 @@ impl<T: Copy> span<T> {
 
 impl span<usize> {
     #[inline]
-    pub unsafe fn op_index(self, index: usize) -> *const usize { self.ptr.add(index) }
+    pub unsafe fn index(self, index: usize) -> *const usize { self.ptr.add(index) }
 }
 
 #[repr(C)]
@@ -218,56 +218,56 @@ impl adjusted_mantissa {
     pub unsafe fn new() -> Self { Self { mantissa: 0, power2: 0 } }
 
     #[inline]
-    pub unsafe fn op_ne(self, o: Self) -> bool { self.mantissa != o.mantissa || self.power2 != o.power2 }
+    pub unsafe fn ne(self, o: Self) -> bool { self.mantissa != o.mantissa || self.power2 != o.power2 }
 }
 
 /// Bias so we can get the real exponent with an invalid adjusted_mantissa.
-pub const invalid_am_bias: i32 = -0x8000;
+pub const INVALID_AM_BIAS: i32 = -0x8000;
 
 /// used for binary_format_lookup_tables<T>::max_mantissa
-pub const constant_55555: usize = 5 * 5 * 5 * 5 * 5;
+pub const CONSTANT_55555: usize = 5 * 5 * 5 * 5 * 5;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct binary_format_f64 {
+pub struct binary_format {
     pub _empty: u8,
 }
 
-pub static binary_format_lookup_tables_f64_powers_of_ten: rt::Const<[f64; 23]> = rt::Const::new([
+pub static POWERS_OF_TEN: rt::Const<[f64; 23]> = rt::Const::new([
     1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20,
     1e21, 1e22,
 ]);
 
 /// Largest integer value v so that (5**index * v) <= 1<<53.
 /// 0x20000000000000 == 1 << 53
-pub static binary_format_lookup_tables_f64_max_mantissa: rt::Const<[usize; 24]> = rt::Const::new([
+pub static MAX_MANTISSA: rt::Const<[usize; 24]> = rt::Const::new([
     0x20000000000000,
     0x20000000000000 / 5,
     0x20000000000000 / (5 * 5),
     0x20000000000000 / (5 * 5 * 5),
     0x20000000000000 / (5 * 5 * 5 * 5),
-    0x20000000000000 / constant_55555,
-    0x20000000000000 / (constant_55555 * 5),
-    0x20000000000000 / (constant_55555 * 5 * 5),
-    0x20000000000000 / (constant_55555 * 5 * 5 * 5),
-    0x20000000000000 / (constant_55555 * 5 * 5 * 5 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555),
-    0x20000000000000 / (constant_55555 * constant_55555 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555 * 5 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555 * 5 * 5 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555 * 5 * 5 * 5 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555 * constant_55555),
-    0x20000000000000 / (constant_55555 * constant_55555 * constant_55555 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555 * constant_55555 * 5 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555 * constant_55555 * 5 * 5 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555 * constant_55555 * 5 * 5 * 5 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555 * constant_55555 * constant_55555),
-    0x20000000000000 / (constant_55555 * constant_55555 * constant_55555 * constant_55555 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555 * constant_55555 * constant_55555 * 5 * 5),
-    0x20000000000000 / (constant_55555 * constant_55555 * constant_55555 * constant_55555 * 5 * 5 * 5),
+    0x20000000000000 / CONSTANT_55555,
+    0x20000000000000 / (CONSTANT_55555 * 5),
+    0x20000000000000 / (CONSTANT_55555 * 5 * 5),
+    0x20000000000000 / (CONSTANT_55555 * 5 * 5 * 5),
+    0x20000000000000 / (CONSTANT_55555 * 5 * 5 * 5 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * 5 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * 5 * 5 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * 5 * 5 * 5 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * 5 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * 5 * 5 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * 5 * 5 * 5 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * 5 * 5),
+    0x20000000000000 / (CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * CONSTANT_55555 * 5 * 5 * 5),
 ]);
 
-impl binary_format_f64 {
+impl binary_format {
     /// used when fegetround() == FE_TONEAREST
     #[inline]
     pub unsafe fn min_exponent_fast_path() -> i32 { -22 }
@@ -317,18 +317,18 @@ impl binary_format_f64 {
     }
 
     #[inline]
-    pub unsafe fn max_mantissa_fast_path_isize(power: isize) -> usize {
+    pub unsafe fn max_mantissa_fast_path_with_power(power: isize) -> usize {
         // caller is responsible to ensure that
         // power >= 0 && power <= 22
         //
         // Work around clang bug https://godbolt.org/z/zedh7rrhc
-        *(binary_format_lookup_tables_f64_max_mantissa.p() as *const usize).offset(power)
+        *(MAX_MANTISSA.p() as *const usize).offset(power)
     }
 
     #[inline]
     pub unsafe fn exact_power_of_ten(power: isize) -> f64 {
         // Work around clang bug https://godbolt.org/z/zedh7rrhc
-        *(binary_format_lookup_tables_f64_powers_of_ten.p() as *const f64).offset(power)
+        *(POWERS_OF_TEN.p() as *const f64).offset(power)
     }
 
     #[inline]
@@ -342,14 +342,14 @@ impl binary_format_f64 {
 }
 
 #[inline(always)]
-pub unsafe fn to_float_f64(negative: bool, am: adjusted_mantissa, value: *mut f64) {
+pub unsafe fn to_float(negative: bool, am: adjusted_mantissa, value: *mut f64) {
     let mut word = am.mantissa;
-    word = word | (am.power2 as usize).wrapping_shl(binary_format_f64::mantissa_explicit_bits() as u32);
-    word = word | (negative as usize).wrapping_shl(binary_format_f64::sign_index() as u32);
-    *value = __Cr_bit_cast_T_34_6f73d::<usize, f64>(&raw const word);
+    word = word | (am.power2 as usize).wrapping_shl(binary_format::mantissa_explicit_bits() as u32);
+    word = word | (negative as usize).wrapping_shl(binary_format::sign_index() as u32);
+    *value = bit_cast::<usize, f64>(&raw const word);
 }
 
-pub static space_lut_value: rt::Const<[bool; 256]> = rt::Const::new([
+pub static SPACE_LUT_VALUE: rt::Const<[bool; 256]> = rt::Const::new([
     false, false, false, false, false, false, false, false, false, true, true, true, true, true, false, false, false,
     false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true,
     false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
@@ -368,12 +368,16 @@ pub static space_lut_value: rt::Const<[bool; 256]> = rt::Const::new([
     false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
 ]);
 
+pub trait IsSpace: Sized {
+    unsafe fn is_space(c: Self) -> bool;
+}
+
 #[inline]
 pub unsafe fn is_space_u16(c: u16) -> bool {
     // wchar_t and char can be signed, so a negative code unit slips past a plain
     // `c < 256` and then indexes the table by its truncated low byte. Compare as
     // unsigned, matching the care taken in ch_to_digit.
-    c < 256 && *(space_lut_value.p() as *const bool).offset(c as u8 as isize)
+    c < 256 && *(SPACE_LUT_VALUE.p() as *const bool).offset(c as u8 as isize)
 }
 
 #[inline]
@@ -381,7 +385,17 @@ pub unsafe fn is_space_i8(c: i8) -> bool {
     // wchar_t and char can be signed, so a negative code unit slips past a plain
     // `c < 256` and then indexes the table by its truncated low byte. Compare as
     // unsigned, matching the care taken in ch_to_digit.
-    (c as u8 as i32) < 256 && *(space_lut_value.p() as *const bool).offset(c as u8 as isize)
+    (c as u8 as i32) < 256 && *(SPACE_LUT_VALUE.p() as *const bool).offset(c as u8 as isize)
+}
+
+impl IsSpace for u16 {
+    #[inline(always)]
+    unsafe fn is_space(c: Self) -> bool { is_space_u16(c) }
+}
+
+impl IsSpace for i8 {
+    #[inline(always)]
+    unsafe fn is_space(c: Self) -> bool { is_space_i8(c) }
 }
 
 #[inline]
@@ -399,16 +413,16 @@ pub unsafe fn int_cmp_zeros<UC: Copy>() -> usize {
 pub unsafe fn int_cmp_len<UC: Copy>() -> i32 { (size_of::<usize>() / size_of::<UC>()) as i32 }
 
 #[inline]
-pub unsafe fn str_const_nan_i8() -> *const i8 { c"nan".as_ptr() }
+pub unsafe fn str_const_nan() -> *const i8 { c"nan".as_ptr() }
 
 #[inline]
 pub unsafe fn str_const_nan_u16() -> *const u16 { (const { &rt::utf16::<4>("nan") }).as_ptr() }
 
 #[inline]
-pub unsafe fn str_const_inf_i8() -> *const i8 { c"infinity".as_ptr() }
+pub unsafe fn str_const_inf() -> *const i8 { c"infinity".as_ptr() }
 
 #[inline]
 pub unsafe fn str_const_inf_u16() -> *const u16 { (const { &rt::utf16::<9>("infinity") }).as_ptr() }
 
 #[inline]
-pub unsafe fn op_and(lhs: chars_format, rhs: chars_format) -> chars_format { lhs & rhs }
+pub unsafe fn bitand(lhs: chars_format, rhs: chars_format) -> chars_format { lhs & rhs }

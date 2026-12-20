@@ -5,17 +5,15 @@
 // From src/base/address-region.h
 
 use crate::src::base::address_region::AddressRegion;
-use crate::src::base::vector::base_Vector_02473;
+use crate::src::base::vector::Vector;
 
 /// Construct an AddressRegion from a start pointer and a size.
 #[inline]
-pub unsafe fn AddressRegionOf_u8(ptr: *mut u8, size: usize) -> AddressRegion {
-    AddressRegion::new_usize(ptr as usize, size_of::<u8>() * size)
+pub unsafe fn address_region_of_ptr(ptr: *mut u8, size: usize) -> AddressRegion {
+    AddressRegion::with_address(ptr as usize, size_of::<u8>() * size)
 }
 
 /// Construct an AddressRegion from anything providing a {data()} and {size()}
 /// accessor.
 #[inline]
-pub unsafe fn AddressRegionOf_Vector_u8_ref(c: base_Vector_02473<u8>) -> AddressRegion {
-    AddressRegionOf_u8(c.data(), c.size())
-}
+pub unsafe fn address_region_of(c: Vector<u8>) -> AddressRegion { address_region_of_ptr(c.data(), c.size()) }

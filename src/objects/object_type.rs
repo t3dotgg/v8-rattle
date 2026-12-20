@@ -4,8 +4,6 @@
 //
 // From src/objects/object-type.cc
 
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
 
-pub unsafe fn CheckObjectType(raw_value: usize, raw_type: usize, raw_location: usize) -> usize {
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
+pub unsafe fn check_object_type(raw_value: usize, raw_type: usize, raw_location: usize) -> usize { unreachable!() }

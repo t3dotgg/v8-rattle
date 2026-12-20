@@ -4,4 +4,4 @@
 //
 // From src/regexp/regexp-macro-assembler-arch.h
 
-pub const kUnalignedReadSupported: bool = true;
+pub const UNALIGNED_READ_SUPPORTED: bool = true;

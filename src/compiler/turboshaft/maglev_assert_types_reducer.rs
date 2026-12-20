@@ -5,10 +5,11 @@
 // From src/compiler/turboshaft/maglev-assert-types-reducer.h
 
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_46d9, GraphEmitter_2ebf, ReducerBase,
+    AssemblerData, AssemblerMaglevAssertTypesReducer, AssemblerOpInterface, Construct, Destroy,
+    GraphEmitterMaglevAssertTypesReducer, ReducerBase,
 };
-use crate::src::compiler::turboshaft::builtin_call_descriptors::builtin_CheckMaglevType_Arguments;
-use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducer_ca24;
+use crate::src::compiler::turboshaft::builtin_call_descriptors::CheckMaglevTypeArguments;
+use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducerEmitProjectionReducer;
 use crate::src::compiler::turboshaft::index::{None_, V};
 use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::objects::objects::Object;
@@ -16,72 +17,55 @@ use crate::src::objects::smi::Smi;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevAssertTypesReducer_48ed {
-    pub base: DeadCodeEliminationReducer_ca24,
+pub struct MaglevAssertTypesReducer {
+    pub base: DeadCodeEliminationReducerEmitProjectionReducer,
 }
 
-impl MaglevAssertTypesReducer_48ed {
+impl MaglevAssertTypesReducer {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        DeadCodeEliminationReducer_ca24::turboshaft_ctor_00547(this as *mut DeadCodeEliminationReducer_ca24);
+    pub unsafe fn construct(this: *mut Self) {
+        DeadCodeEliminationReducerEmitProjectionReducer::construct::<
+            AssemblerMaglevAssertTypesReducer,
+            AssemblerMaglevAssertTypesReducer,
+        >(this as *mut DeadCodeEliminationReducerEmitProjectionReducer);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        DeadCodeEliminationReducer_ca24::turboshaft_dtor_306a4(this as *mut DeadCodeEliminationReducer_ca24);
+    pub unsafe fn destroy(this: *mut Self) {
+        DeadCodeEliminationReducerEmitProjectionReducer::destroy(
+            this as *mut DeadCodeEliminationReducerEmitProjectionReducer,
+        );
     }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_46d9 {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_46d9
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMaglevAssertTypesReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerMaglevAssertTypesReducer
     }
 
     #[inline]
-    pub unsafe fn ReduceCheckMaglevType(this: *mut Self, input: V<Object>, expected_type: NodeType) -> V<None_> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::CallBuiltin_CheckMaglevType(
-            &raw mut (*Self::Asm(this))
-                .base_GraphVisitor_d752
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-            &builtin_CheckMaglevType_Arguments {
+    pub unsafe fn reduce_check_maglev_type(this: *mut Self, input: V<Object>, expected_type: NodeType) -> V<None_> {
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::call_builtin_check_maglev_type(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+            &CheckMaglevTypeArguments {
                 object: input,
-                type_: AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_SmiConstant_Tagged_Smi_aa344(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_d752
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    Smi::FromEnum_NodeType(expected_type),
+                type_: AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::smi_constant(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+                    Smi::from_enum_node_type(expected_type),
                 ),
             },
         );
-        V::<None_>::Invalid()
+        V::invalid()
     }
+}
+
+impl Construct<(), (), (), (), (), ()> for MaglevAssertTypesReducer {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { MaglevAssertTypesReducer::construct(this) }
+}
+
+impl Destroy for MaglevAssertTypesReducer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { MaglevAssertTypesReducer::destroy(this) }
 }

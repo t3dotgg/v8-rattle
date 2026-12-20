@@ -5,440 +5,139 @@
 // From src/compiler/turboshaft/memory-optimization-reducer.cc, src/compiler/turboshaft/memory-optimization-reducer.h
 
 use crate::builtin_definitions::builtin;
-use crate::copies::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
-};
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::commands::minimize_command::Call;
 use crate::include::v8_internal::{
-    Internals, IsSharedExternalPointerType, TagRange, kExternalPointerIndexShift, kExternalPointerPayloadMask,
-    kExternalPointerTagMask, kExternalPointerTagShift, kHeapObjectTag,
+    EXTERNAL_POINTER_INDEX_SHIFT, EXTERNAL_POINTER_PAYLOAD_MASK, EXTERNAL_POINTER_TAG_MASK, EXTERNAL_POINTER_TAG_SHIFT,
+    HEAP_OBJECT_TAG, Internals, TagRange, is_shared_external_pointer_type,
 };
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr___optional_storage_base_BlockState_3a359, __Cr_optional_15d95, __Cr_optional_695cf,
-    __optional_move_base_MemoryAnalyzer_0,
-};
-use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::sstream::stringstream;
+use crate::lib::optional::{NULLOPT, OptionalMoveBaseMemoryAnalyzer, OptionalStorageBaseBlockState_3, optional, optional_2};
+use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::sstream::basic_stringstream;
 use crate::lib::string::basic_string;
+use crate::lib::utility::pair;
 use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
-use crate::src::base::container_utils::any_of_Vector_const_OpIndex_Lambda;
 use crate::src::base::flags::Flags;
 use crate::src::base::iterator::iterator_range;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::base_SmallVector_fb147;
+use crate::src::base::logging::{fatal_2, unreachable};
+use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::interface_descriptors::{
-    AllocateDescriptor, StaticCallInterfaceDescriptor, WasmAllocateSharedDescriptor,
+    AllocateDescriptor, FirstInvalidRegisterHelper_2, MAX_REGISTER_PARAMS, StaticCallInterfaceDescriptor,
+    WasmAllocateSharedDescriptor,
 };
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::common::globals::{
-    AllocationAlignment, AllocationType, allocation_type, branch_hint, kMaxRegularHeapObjectSize, stub_call_mode,
+    AllocationAlignment, AllocationType, BranchHint, MAX_REGULAR_HEAP_OBJECT_SIZE, StubCallMode,
 };
 use crate::src::compiler::js_operator::JSWasmCallParameters;
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
-use crate::src::compiler::operator::Operator;
+use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
+use crate::src::compiler::operator::OperatorProperty;
+use crate::src::compiler::turboshaft::{assembler, machine_optimization_reducer, utils};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_0103, Assembler_GraphVisitor_1865,
-    Assembler_GraphVisitor_83cf, ConditionWithHint, EmitProjectionReducer, GraphEmitter_048c, GraphEmitter_94fe,
-    GraphEmitter_fd6c, ReducerBase, kGotoDestination,
+    AssemblerData, AssemblerIfElseCascadeToSwitchReducer, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    AssemblerMachineOptimizationReducerMemoryOptimizationReducer, AssemblerOpInterface, ConditionWithHint, Construct,
+    Data, EmitProjectionReducer, GOTO_DESTINATION, GraphEmitterIfElseCascadeToSwitchReducer,
+    GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer, GraphZone_2, InputGraph, PhaseZone, ReducerBase,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
-use crate::src::compiler::turboshaft::call_descriptors_util::CallDescriptorBuilder_NoArguments;
-use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, GraphVisitor_98b2};
-use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OperationIterator};
-use crate::src::compiler::turboshaft::if_else_cascade_to_switch_reducer::IfElseCascadeToSwitchReducer_84c6;
-use crate::src::compiler::turboshaft::index::{
-    Any, BlockIndex, CallTarget, ConstOrV_Word32_u32, ConstOrV_Word64_usize, None_, OpIndex, OptionalOpIndex,
-    UntaggedUnion, V, V_AnyOrNone, WordWithBits,
+use crate::src::compiler::turboshaft::call_descriptors_util::NoArguments;
+use crate::src::compiler::turboshaft::copying_phase::{
+    GraphVisitor,
+    GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer,
 };
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::turboshaft_LateLoadEliminationReducer_5058f;
+use crate::src::compiler::turboshaft::graph::{Block, Graph, OperationIterator};
+use crate::src::compiler::turboshaft::if_else_cascade_to_switch_reducer::IfElseCascadeToSwitchReducer;
+use crate::src::compiler::turboshaft::index::{
+    Any, BlockIndex, ConstOrVWord32, ConstOrVWord64, None_, OpIndex, OptionalOpIndex, UntaggedUnion,
+    UntaggedUnionWord64, V, VAnyOrNone, WordWithBits,
+};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer_2;
 use crate::src::compiler::turboshaft::machine_optimization_reducer::{
-    MachineOptimizationReducer, MachineOptimizationReducer_de0b,
+    MachineOptimizationReducer, MachineOptimizationReducerMemoryOptimizationReducer,
 };
 use crate::src::compiler::turboshaft::operations::{
-    AllocateOp, ConstantOp, DecideObjectIsSmi, GotoOp, OpEffects, OpMaskT_TaggedBitcastOp_0dd3, Operation, OperationT,
-    PhiOp, ShouldSkipOperation, StoreOp, SuccessorBlocks, TSCallDescriptor, TaggedBitcastOp, WordBinopOp,
-    constant_op_kind, is_smi_decision, op_shl_OpIndex, opcode_, turboshaft_mask_93ab5, word_binop_op_kind,
+    AllocateOp, ConstantOp, ConstantOpKind, GotoOp, IsSmiDecision, OPERATION_T_OPCODE,
+    OP_MASK_T_MASK_72057589742960895, OpEffects, OpMaskT1126999418470479, Operation, OperationT, PhiOp, StoreOp,
+    TSCallDescriptor, TaggedBitcastOp, WordBinopOp, WordBinopOpKind, decide_object_is_smi, print_op_index,
+    should_skip_operation, successor_blocks,
 };
 use crate::src::compiler::turboshaft::phase::{PipelineData, TurboshaftPipelineKind};
 use crate::src::compiler::turboshaft::representations::{
-    MemoryRepresentation, RegisterRepresentation, WordRepresentation, op_eq_MaybeRegisterRepresentation,
+    MemoryRepresentation, RegisterRepresentation, WordRepresentation, eq,
 };
-use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetable_optional_BlockState_BlockIndex};
-use crate::src::compiler::turboshaft::snapshot_table::Variable;
+use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetableBlockState};
+use crate::src::compiler::turboshaft::snapshot_table::SnapshotTableKeyVariableData;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
-use crate::src::compiler::turboshaft::utils::{ShouldSkipOptimizationStep, op_eq, turboshaft_any_of_2aecf};
+use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
 use crate::src::compiler::turboshaft::value_numbering_reducer::{
-    ValueNumberingReducer_490a, ValueNumberingReducer_60ea, ValueNumberingReducer_8925,
+    ValueNumberingReducerIfElseCascadeToSwitchReducer,
+    ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer,
 };
-use crate::src::compiler::turboshaft::variable_reducer::{VariableReducer, VariableReducer_60fb};
-use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCoverageReducer_4963;
-use crate::src::compiler::write_barrier_kind::{
-    WriteBarrierKind, kAssertNoWriteBarrier, kFullWriteBarrier, kNoWriteBarrier, kPointerWriteBarrier,
-    kSkippedWriteBarrier,
+use crate::src::compiler::turboshaft::variable_reducer::{
+    VariableReducer,
+    VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer,
 };
-use crate::src::copies::lib::__optional::comparison::op_ne_u32_u32_0;
+use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCoverageReducer;
+use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::copies::base::container_utils::any_of;
+use crate::src::copies::lib::optional::ne_u32;
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::isolate_data_fields::isolate_field_id;
+use crate::src::execution::isolate_data_fields::IsolateFieldId;
 use crate::src::flags::flags::FlagValues;
-use crate::src::objects::code::Code;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::roots::roots::{RootIndex, RootsTable};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    ZoneAbslFlatHashMap_3b1c, ZoneAbslFlatHashMap_const_AllocateOp_ptr_u32_Hash_Eq, ZoneAbslFlatHashSet_V_None__c8df,
+    ZoneAbslFlatHashMapAllocateOp, ZoneAbslFlatHashMapU32AllocateOp, ZoneAbslFlatHashSetNone,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Eq, HashEq_Hash};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{raw_hash_map_423c, raw_hash_map_a461};
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
+    RawHashMapAllocateOpAllocateOp, RawHashMapAllocateOpU32,
+};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_eq_iterator_ref_iterator_ref_929b3, container_internal_op_ne_iterator_ref_iterator_ref_258f9,
-    raw_hash_set_3a4d, raw_hash_set_49ce, raw_hash_set_49ce_iterator, raw_hash_set_9335, raw_hash_set_9335_iterator,
+    RawHashSetAllocateOpAllocateOp, RawHashSetAllocateOpU32, RawHashSetIteratorAllocateOpAllocateOp,
+    RawHashSetIteratorAllocateOpU32, RawHashSetNone, ne_4,
 };
 use rt::offset_of;
 
-pub unsafe fn CreateAllocateBuiltinDescriptor(zone: *mut Zone, isolate: *mut Isolate) -> *const TSCallDescriptor {
-    TSCallDescriptor::Create(
-        Linkage::GetStubCallDescriptor(
-            zone,
-            &AllocateDescriptor::new().base.base,
-            StaticCallInterfaceDescriptor::<AllocateDescriptor>::internal_GetStackParameterCount_311bc(),
-            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
-            if !isolate.is_null() { stub_call_mode::kCallCodeObject } else { stub_call_mode::kCallBuiltinPointer },
-        ),
-        StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false),
-        StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
-        zone,
-        std::ptr::null::<JSWasmCallParameters>(),
-    )
-}
-
-pub unsafe fn CreateAllocateWasmSharedBuiltinDescriptor(
-    zone: *mut Zone,
-    isolate: *mut Isolate,
-) -> *const TSCallDescriptor {
-    TSCallDescriptor::Create(
-        Linkage::GetStubCallDescriptor(
-            zone,
-            &WasmAllocateSharedDescriptor::new().base.base,
-            StaticCallInterfaceDescriptor::<AllocateDescriptor>::internal_GetStackParameterCount_311bc(),
-            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
-            stub_call_mode::kCallBuiltinPointer,
-        ),
-        StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false),
-        StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
-        zone,
-        std::ptr::null::<JSWasmCallParameters>(),
-    )
-}
-
-impl MemoryAnalyzer {
-    pub unsafe fn Run(this: *mut Self) {
-        __Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_assign_T_444_c0b3f(
-            FixedSidetable_optional_BlockState_BlockIndex::op_index_BlockIndex(
-                &raw mut (*this).block_states.base,
-                (*this).current_block,
-            ),
-            MemoryAnalyzer_BlockState {
-                last_allocation: std::ptr::null::<AllocateOp>(),
-                reserved_size: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
-            },
-        );
-        let end = BlockIndex::new_u32(Graph::block_count((*this).input_graph));
-        while (*this).current_block.op_lt(end) {
-            (*this).state = *__Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_deref_c7901(
-                FixedSidetable_optional_BlockState_BlockIndex::op_index_BlockIndex(
-                    &raw mut (*this).block_states.base,
-                    (*this).current_block,
-                ),
-            );
-            let operations_range = Graph::operations_const(
-                (*this).input_graph,
-                Graph::Get_BlockIndex_const((*this).input_graph, (*this).current_block),
-            );
-            // Set the next block index here already, to allow it to be changed if
-            // needed.
-            (*this).current_block = BlockIndex::new_u32((*this).current_block.id().wrapping_add(1));
-            let mut begin_1 = iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(
-                &raw const operations_range,
-            );
-            let end_1 = iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(
-                &raw const operations_range,
-            );
-            while begin_1.op_ne(end_1) {
-                let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
-                Self::Process(this, op);
-                Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
-            }
-        }
-    }
-
-    pub unsafe fn Process(this: *mut Self, op: *const Operation) {
-        if ShouldSkipOperation(op) {
-            return;
-        }
-        let alloc_ = Operation::turboshaft_TryCast_const_1024_c504d::<
-            AllocateOp,
-            { OperationT::<AllocateOp>::turboshaft_opcode_34417 },
-        >(op);
-        if !alloc_.is_null() {
-            Self::ProcessAllocation(this, alloc_);
-            return;
-        }
-        let store = Operation::turboshaft_TryCast_const_1024_c504d::<
-            StoreOp,
-            { OperationT::<StoreOp>::turboshaft_opcode_41cbd },
-        >(op);
-        if !store.is_null() {
-            Self::ProcessStore(this, store);
-            return;
-        }
-        let t_2 = Operation::Effects(op);
-        if t_2.can_allocate() {
-            (*this).state = MemoryAnalyzer_BlockState::new();
-        }
-        if Operation::IsBlockTerminator(op) {
-            Self::ProcessBlockTerminator(this, op);
-        }
-    }
-
-    /// Update the successor block states based on the state of the current block.
-    /// For loop backedges, we need to re-start the analysis from the loop header
-    /// unless the backedge state is unchanged.
-    pub unsafe fn ProcessBlockTerminator(this: *mut Self, terminator: *const Operation) {
-        let goto_op = Operation::turboshaft_TryCast_const_1024_c504d::<
-            GotoOp,
-            { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-        >(terminator);
-        if !goto_op.is_null() {
-            if Graph::IsLoopBackedge((*this).input_graph, goto_op) {
-                let target_state = FixedSidetable_optional_BlockState_BlockIndex::op_index_BlockIndex(
-                    &raw mut (*this).block_states.base,
-                    Block::index((*goto_op).destination),
-                );
-                let mut old_state =
-                    *__Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_deref_c7901(target_state);
-                Self::MergeCurrentStateIntoSuccessor(this, (*goto_op).destination);
-                if MemoryAnalyzer_BlockState::op_ne(
-                    &raw mut old_state,
-                    __Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_deref_c7901(target_state),
-                ) {
-                    // We can never fold allocations inside of the loop into an
-                    // allocation before the loop, since this leads to unbounded
-                    // allocation size. An unknown `reserved_size` will prevent adding
-                    // allocations inside of the loop.
-                    __Cr_optional_15d95::<u32>::op_assign_nullopt_t(
-                        &raw mut (*__Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_arrow_35013(target_state))
-                            .reserved_size,
-                        nullopt,
-                    );
-                    // Redo the analysis from the beginning of the loop.
-                    (*this).current_block = Block::index((*goto_op).destination);
-                }
-                return;
-            } else if Block::IsLoop((*goto_op).destination) {
-                // Look ahead to detect allocating loops earlier, avoiding a wrong
-                // speculation resulting in processing the loop twice.
-                let range_1 = Graph::operations_const((*this).input_graph, (*goto_op).destination);
-                let mut begin_1 =
-                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
-                let end_1 =
-                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
-                while begin_1.op_ne(end_1) {
-                    let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
-                    let t_2 = Operation::Effects(op);
-                    if t_2.can_allocate() && !ShouldSkipOperation(op) {
-                        (*this).state = MemoryAnalyzer_BlockState::new();
-                        break;
-                    }
-                    Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
-                }
-            }
-        }
-        {
-            let mut range_2 = rt::room!(base_SmallVector_fb147<*mut Block, 4>);
-            SuccessorBlocks(&raw mut range_2, terminator);
-            let _range_2 = rt::guard(&raw mut range_2);
-            for successor in rt::values(
-                <base_SmallVector_fb147<*mut Block, 4>>::begin(&raw mut range_2),
-                <base_SmallVector_fb147<*mut Block, 4>>::end(&raw mut range_2),
-            ) {
-                Self::MergeCurrentStateIntoSuccessor(this, successor);
-            }
-        }
-    }
-
-    /// We try to merge the new allocation into a previous dominating allocation.
-    /// We also allow folding allocations across blocks, as long as there is a
-    /// dominating relationship.
-    pub unsafe fn ProcessAllocation(this: *mut Self, alloc_: *const AllocateOp) {
-        if ShouldSkipOptimizationStep() {
-            return;
-        }
-        let mut new_size = __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
-        let size = Operation::turboshaft_TryCast_const_1024_c504d::<ConstantOp, { opcode_ }>(Graph::Get_const(
-            (*this).input_graph,
-            AllocateOp::size(alloc_).base,
-        ));
-        if !size.is_null() {
-            new_size = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(ConstantOp::integral(size));
-        }
-        // If the new allocation has a static size and is of the same type, then we
-        // can fold it into the previous allocation unless the folded allocation would
-        // exceed `kMaxRegularHeapObjectSize`.
-        if (*this).allocation_folding == memory_analyzer_allocation_folding::kDoAllocationFolding
-            && !(*this).state.last_allocation.is_null()
-            && new_size.base.base.base.base.base.__Cr_has_value_const_bef97()
-            && (*this).state.reserved_size.base.base.base.base.base.__Cr_has_value_const_bef97()
-            && (*alloc_).type_ == (*(*this).state.last_allocation).type_
-            && (*alloc_).type_ != allocation_type::kSharedOld
-            && *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut new_size)
-                <= (kMaxRegularHeapObjectSize as u32).wrapping_sub(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(
-                    &raw mut (*this).state.reserved_size,
-                )) as usize
-        {
-            (*this).state.reserved_size = __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(
-                (*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).state.reserved_size))
-                    .wrapping_add(*__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut new_size) as u32),
-            );
-            *raw_hash_map_423c::op_index_1108(&raw mut (*this).folded_into.base.base, &mut { alloc_ }) =
-                (*this).state.last_allocation;
-            let max_reserved_size = raw_hash_map_a461::op_index_5072(
-                &raw mut (*this).reserved_size.base.base,
-                &raw mut (*this).state.last_allocation,
-            );
-            *max_reserved_size = (*max_reserved_size)
-                .max(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).state.reserved_size));
-            return;
-        }
-        (*this).state.last_allocation = alloc_;
-        __Cr_optional_15d95::<u32>::op_assign_nullopt_t(&raw mut (*this).state.reserved_size, nullopt);
-        if new_size.base.base.base.base.base.__Cr_has_value_const_bef97()
-            && *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut new_size)
-                <= kMaxRegularHeapObjectSize as usize
-        {
-            (*this).state.reserved_size = __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(
-                *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut new_size) as u32,
-            );
-        }
-        // We might be re-visiting the current block. In this case, we need to remove
-        // an allocation that can no longer be folded.
-        raw_hash_set_9335::erase_AllocateOp_ptr_ref(&raw mut (*this).reserved_size.base.base.base, &{ alloc_ });
-        raw_hash_set_49ce::erase_AllocateOp_ptr_ref(&raw mut (*this).folded_into.base.base.base, &{ alloc_ });
-    }
-
-    pub unsafe fn ProcessStore(this: *mut Self, store: *const StoreOp) {
-        let store_op_index = V::<None_>::new_OpIndex(Graph::Index((*this).input_graph, &raw const (*store).base.base));
-        if Self::SkipWriteBarrier(this, store) {
-            raw_hash_set_3a4d::insert_V_None__0(
-                &raw mut (*this).skipped_write_barriers.base.base,
-                &raw const store_op_index,
-            );
-        } else {
-            // We might be re-visiting the current block. In this case, we need to
-            // still update the information.
-            raw_hash_set_3a4d::erase_V_None_(
-                &raw mut (*this).skipped_write_barriers.base.base,
-                &raw const store_op_index,
-            );
-        }
-    }
-
-    pub unsafe fn MergeCurrentStateIntoSuccessor(this: *mut Self, successor: *const Block) {
-        let target_state = FixedSidetable_optional_BlockState_BlockIndex::op_index_BlockIndex(
-            &raw mut (*this).block_states.base,
-            Block::index(successor),
-        );
-        if !__Cr___optional_storage_base_BlockState_3a359::__Cr_has_value_const_8f61d(
-            &raw const (*target_state).base.base.base.base.base,
-        ) {
-            __Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_assign_T_444_c0b3f(target_state, (*this).state);
-            return;
-        }
-        // All predecessors need to have the same last allocation for us to continue
-        // folding into it.
-        if (*__Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_arrow_35013(target_state)).last_allocation
-            != (*this).state.last_allocation
-        {
-            __Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_assign_T_444_c0b3f(
-                target_state,
-                MemoryAnalyzer_BlockState::new(),
-            );
-            return;
-        }
-        // We take the maximum allocation size of all predecessors. If the size is
-        // unknown because it is dynamic, we remember the allocation to eliminate
-        // write barriers.
-        if (*__Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_arrow_35013(target_state))
-            .reserved_size
-            .base
-            .base
-            .base
-            .base
-            .base
-            .__Cr_has_value_const_bef97()
-            && (*this).state.reserved_size.base.base.base.base.base.__Cr_has_value_const_bef97()
-        {
-            (*__Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_arrow_35013(target_state)).reserved_size =
-                __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(
-                    (*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(
-                        &raw mut (*__Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_arrow_35013(target_state))
-                            .reserved_size,
-                    ))
-                    .max(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).state.reserved_size)),
-                );
-        } else {
-            __Cr_optional_15d95::<u32>::op_assign_nullopt_t(
-                &raw mut (*__Cr_optional_15d95::<MemoryAnalyzer_BlockState>::__Cr_op_arrow_35013(target_state))
-                    .reserved_size,
-                nullopt,
-            );
-        }
-    }
-}
-
 #[inline]
-pub unsafe fn ValueNeedsWriteBarrier(graph: *const Graph, value: *const Operation, isolate: *mut Isolate) -> bool {
-    if Operation::turboshaft_Is_const_1005_782df::<
-        { turboshaft_mask_93ab5 },
-        { OpMaskT_TaggedBitcastOp_0dd3::turboshaft_value_bcd49 },
-    >(value)
-    {
+pub unsafe fn value_needs_write_barrier(graph: *const Graph, value: *const Operation, isolate: *mut Isolate) -> bool {
+    if Operation::is_op_mask_t::<{ OP_MASK_T_MASK_72057589742960895 }, { OpMaskT1126999418470479::VALUE }>(value) {
         return false;
     } else {
-        let constant = Operation::turboshaft_TryCast_const_1024_c504d::<ConstantOp, { opcode_ }>(value);
+        let constant = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(value);
         if !constant.is_null() {
-            if (*constant).kind == constant_op_kind::kHeapObject {
-                let mut root_index: RootIndex = 0;
-                if RootsTable::IsRootHandle_HeapObject(
+            if matches!((*constant).kind, ConstantOpKind::HeapObject) {
+                let mut root_index = RootIndex::UndefinedValue;
+                if RootsTable::is_root_handle(
                     Isolate::roots_table(isolate),
                     ConstantOp::handle(constant),
                     &raw mut root_index,
-                ) && RootsTable::IsImmortalImmovable(root_index)
+                ) && RootsTable::is_immortal_immovable(root_index)
                 {
                     return false;
                 }
-            } else if (*constant).kind == constant_op_kind::kSmi {
+            } else if matches!((*constant).kind, ConstantOpKind::Smi) {
                 return false;
             }
         } else {
-            let phi = Operation::turboshaft_TryCast_const_1024_c504d::<
-                PhiOp,
-                { OperationT::<PhiOp>::turboshaft_opcode_bc690 },
-            >(value);
+            let phi = Operation::try_cast::<PhiOp, { OperationT::<PhiOp>::OPCODE as u8 }>(value);
             if !phi.is_null() {
-                if op_eq_MaybeRegisterRepresentation((*phi).rep.base, RegisterRepresentation::Tagged().base) {
-                    return any_of_Vector_const_OpIndex_Lambda(
-                        OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(phi as *const OperationT<PhiOp>),
-                        &ValueNeedsWriteBarrier_Lambda { graph, isolate },
+                if eq((*phi).rep.base, RegisterRepresentation::tagged().base) {
+                    return any_of(
+                        OperationT::<PhiOp>::inputs_const(phi as *const OperationT<PhiOp>),
+                        &ValueNeedsWriteBarrierClosure { graph, isolate },
                     );
                 }
             }
@@ -449,55 +148,48 @@ pub unsafe fn ValueNeedsWriteBarrier(graph: *const Graph, value: *const Operatio
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValueNeedsWriteBarrier_Lambda {
+pub struct ValueNeedsWriteBarrierClosure {
     pub graph: *const Graph,
     pub isolate: *mut Isolate,
 }
 
-impl ValueNeedsWriteBarrier_Lambda {
+impl ValueNeedsWriteBarrierClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, input: OpIndex) -> bool {
-        let input_op = Graph::Get_const((*this).graph, input);
+        let input_op = Graph::get((*this).graph, input);
         // If we have a Phi as the Phi's input, we give up to avoid infinite
         // recursion.
-        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(input_op) {
+        if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(input_op) {
             return true;
         }
-        ValueNeedsWriteBarrier((*this).graph, input_op, (*this).isolate)
+        value_needs_write_barrier((*this).graph, input_op, (*this).isolate)
     }
 }
 
+impl Call<OpIndex, bool, 0, (), 0> for ValueNeedsWriteBarrierClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, input: OpIndex) -> bool { ValueNeedsWriteBarrierClosure::call(this, input) }
+}
+
 #[inline]
-pub unsafe fn UnwrapAllocate(graph: *const Graph, mut op: *const Operation) -> *const AllocateOp {
+pub unsafe fn unwrap_allocate(graph: *const Graph, mut op: *const Operation) -> *const AllocateOp {
     loop {
-        let allocate = Operation::turboshaft_TryCast_const_1024_c504d::<
-            AllocateOp,
-            { OperationT::<AllocateOp>::turboshaft_opcode_34417 },
-        >(op);
+        let allocate = Operation::try_cast::<AllocateOp, { OperationT::<AllocateOp>::OPCODE as u8 }>(op);
         if !allocate.is_null() {
             return allocate;
         } else {
-            let bitcast = Operation::turboshaft_TryCast_const_1024_c504d::<
-                TaggedBitcastOp,
-                { OperationT::<TaggedBitcastOp>::turboshaft_opcode_08d20 },
-            >(op);
+            let bitcast = Operation::try_cast::<TaggedBitcastOp, { OperationT::<TaggedBitcastOp>::OPCODE as u8 }>(op);
             if !bitcast.is_null() {
-                op = Graph::Get_const(graph, TaggedBitcastOp::input(bitcast));
+                op = Graph::get(graph, TaggedBitcastOp::input(bitcast));
             } else {
-                let binop = Operation::turboshaft_TryCast_const_1024_c504d::<
-                    WordBinopOp,
-                    { OperationT::<WordBinopOp>::turboshaft_opcode_1c39e },
-                >(op);
+                let binop = Operation::try_cast::<WordBinopOp, { OperationT::<WordBinopOp>::OPCODE as u8 }>(op);
                 if !binop.is_null()
-                    && op_eq(
+                    && utils::eq::<WordBinopOpKind>(
                         (*binop).kind,
-                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
-                            &word_binop_op_kind::kAdd,
-                            &word_binop_op_kind::kSub,
-                        ),
+                        utils::any_of::<WordBinopOpKind>::new(&WordBinopOpKind::Add, &WordBinopOpKind::Sub),
                     )
                 {
-                    op = Graph::Get_const(graph, WordBinopOp::left_Word(binop).base);
+                    op = Graph::get(graph, WordBinopOp::left(binop).base);
                 } else {
                     return std::ptr::null::<AllocateOp>();
                 }
@@ -524,237 +216,236 @@ pub struct MemoryAnalyzer {
     pub data: *mut PipelineData,
     pub phase_zone: *mut Zone,
     pub input_graph: *const Graph,
-    pub isolate_: *mut Isolate,
-    pub allocation_folding: MemoryAnalyzer_AllocationFolding,
+    pub isolate: *mut Isolate,
+    pub allocation_folding: AllocationFolding,
     pub is_wasm: bool,
-    pub block_states: FixedBlockSidetable<__Cr_optional_15d95<MemoryAnalyzer_BlockState>>,
-    pub folded_into: ZoneAbslFlatHashMap_3b1c,
-    pub skipped_write_barriers: ZoneAbslFlatHashSet_V_None__c8df,
-    pub reserved_size: ZoneAbslFlatHashMap_const_AllocateOp_ptr_u32_Hash_Eq,
+    pub block_states: FixedBlockSidetable<optional<MemoryAnalyzerBlockState>>,
+    pub folded_into: ZoneAbslFlatHashMapAllocateOp,
+    pub skipped_write_barriers: ZoneAbslFlatHashSetNone,
+    pub reserved_size: ZoneAbslFlatHashMapU32AllocateOp,
     pub current_block: BlockIndex,
-    pub state: MemoryAnalyzer_BlockState,
+    pub state: MemoryAnalyzerBlockState,
     pub pipeline_kind: TurboshaftPipelineKind,
 }
 
 impl MemoryAnalyzer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ZoneAbslFlatHashMap_const_AllocateOp_ptr_u32_Hash_Eq::internal_dtor_ac0a6(&raw mut (*this).reserved_size);
-        ZoneAbslFlatHashSet_V_None__c8df::internal_dtor_29302(&raw mut (*this).skipped_write_barriers);
-        ZoneAbslFlatHashMap_3b1c::internal_dtor_34a6d(&raw mut (*this).folded_into);
+    pub unsafe fn destroy(this: *mut Self) {
+        ZoneAbslFlatHashMapU32AllocateOp::destroy(&raw mut (*this).reserved_size);
+        ZoneAbslFlatHashSetNone::destroy_2(&raw mut (*this).skipped_write_barriers);
+        ZoneAbslFlatHashMapAllocateOp::destroy(&raw mut (*this).folded_into);
     }
 }
 
-pub type MemoryAnalyzer_AllocationFolding = i32;
-pub mod memory_analyzer_allocation_folding {
-    pub const kDoAllocationFolding: i32 = 0;
-    pub const kDontAllocationFolding: i32 = 1;
+impl Destroy<(), (), (), 0, 0, 0> for MemoryAnalyzer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { MemoryAnalyzer::destroy(this) }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AllocationFolding {
+    DoAllocationFolding,
+    DontAllocationFolding,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemoryAnalyzerBlockState {
+    pub last_allocation: *const AllocateOp,
+    pub reserved_size: optional<u32>,
+}
+
+impl MemoryAnalyzerBlockState {
+    #[inline]
+    pub unsafe fn ne(this: *mut Self, other: *const Self) -> bool {
+        (*this).last_allocation != (*other).last_allocation
+            || ne_u32(&raw const (*this).reserved_size, &raw const (*other).reserved_size)
+    }
 }
 
 impl MemoryAnalyzer {
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         data: *mut PipelineData,
         phase_zone: *mut Zone,
         input_graph: *const Graph,
-        allocation_folding: MemoryAnalyzer_AllocationFolding,
+        allocation_folding: AllocationFolding,
         is_wasm: bool,
     ) {
         (*this).data = data;
         (*this).phase_zone = phase_zone;
         (*this).input_graph = input_graph;
-        (*this).isolate_ = PipelineData::isolate((*this).data);
+        (*this).isolate = PipelineData::isolate((*this).data);
         (*this).allocation_folding = allocation_folding;
         (*this).is_wasm = is_wasm;
-        (*this).block_states =
-            FixedBlockSidetable::<__Cr_optional_15d95<MemoryAnalyzer_BlockState>>::turboshaft_new_usize_Zone_ptr_b5543(
-                Graph::block_count((*this).input_graph) as usize,
-                (*this).phase_zone,
-            );
-        ZoneAbslFlatHashMap_3b1c::internal_ctor_Zone_ptr_usize_ce547(
-            &raw mut (*this).folded_into,
+        (*this).block_states = FixedBlockSidetable::<optional<MemoryAnalyzerBlockState>>::new(
+            Graph::block_count((*this).input_graph) as usize,
             (*this).phase_zone,
-            0,
         );
-        ZoneAbslFlatHashSet_V_None__c8df::internal_ctor_Zone_ptr_usize_39c0c(
-            &raw mut (*this).skipped_write_barriers,
-            (*this).phase_zone,
-            0,
-        );
-        ZoneAbslFlatHashMap_const_AllocateOp_ptr_u32_Hash_Eq::internal_ctor_Zone_ptr_usize_93a28(
-            &raw mut (*this).reserved_size,
-            (*this).phase_zone,
-            0,
-        );
-        (*this).current_block = BlockIndex::new_u32(0);
-        (*this).state = MemoryAnalyzer_BlockState::new();
+        ZoneAbslFlatHashMapAllocateOp::construct(&raw mut (*this).folded_into, (*this).phase_zone, 0);
+        ZoneAbslFlatHashSetNone::construct(&raw mut (*this).skipped_write_barriers, (*this).phase_zone, 0);
+        ZoneAbslFlatHashMapU32AllocateOp::construct(&raw mut (*this).reserved_size, (*this).phase_zone, 0);
+        (*this).current_block = BlockIndex::with_id(0);
+        (*this).state = MemoryAnalyzerBlockState::new();
         (*this).pipeline_kind = PipelineData::pipeline_kind((*this).data);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemoryAnalyzer_BlockState {
-    pub last_allocation: *const AllocateOp,
-    pub reserved_size: __Cr_optional_15d95<u32>,
-}
-
-impl MemoryAnalyzer_BlockState {
+impl MemoryAnalyzerBlockState {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
             last_allocation: std::ptr::null::<AllocateOp>(),
-            reserved_size: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            reserved_size: optional::<u32>::from_nullopt_t_u32(NULLOPT),
         }
-    }
-
-    #[inline]
-    pub unsafe fn op_ne(this: *mut Self, other: *const Self) -> bool {
-        (*this).last_allocation != (*other).last_allocation
-            || op_ne_u32_u32_0(&raw const (*this).reserved_size, &raw const (*other).reserved_size)
     }
 }
 
 impl MemoryAnalyzer {
     #[inline]
-    pub unsafe fn IsPartOfLastAllocation(this: *mut Self, op: *const Operation) -> bool {
-        let allocation = UnwrapAllocate((*this).input_graph, op);
+    pub unsafe fn is_part_of_last_allocation(this: *mut Self, op: *const Operation) -> bool {
+        let allocation = unwrap_allocate((*this).input_graph, op);
         if allocation.is_null() {
             return false;
         }
         if (*this).state.last_allocation.is_null() {
             return false;
         }
-        if (*(*this).state.last_allocation).type_ != allocation_type::kYoung {
+        if !matches!((*(*this).state.last_allocation).type_, AllocationType::Young) {
             return false;
         }
         if (*this).state.last_allocation == allocation {
             return true;
         }
-        let it = raw_hash_set_49ce::container_internal_find_T_3509_c3cd3(
-            &raw mut (*this).folded_into.base.base.base,
-            &raw const allocation,
-        );
-        if container_internal_op_eq_iterator_ref_iterator_ref_929b3::<
+        let it = RawHashSetAllocateOpAllocateOp::find::<
+            *const AllocateOp,
+            map_slot_type<*const AllocateOp, *const AllocateOp>,
+            FlatHashMapPolicyBase,
+        >(&raw mut (*this).folded_into.base.base.base, &raw const allocation);
+        if raw_hash_set::eq::<
             FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>,
-            HashEq_Hash<*const AllocateOp>,
-            HashEq_Eq<*const AllocateOp>,
+            HashEqHash<*const AllocateOp>,
+            HashEqEq<*const AllocateOp>,
             pair<*const AllocateOp, *const AllocateOp>,
             map_slot_type<*const AllocateOp, *const AllocateOp>,
         >(
             &raw const it,
-            &raw_hash_set_49ce::end::<map_slot_type<*const AllocateOp, *const AllocateOp>>(
+            &RawHashSetAllocateOpAllocateOp::end::<map_slot_type<*const AllocateOp, *const AllocateOp>>(
                 &raw mut (*this).folded_into.base.base.base,
             ),
         ) {
             return false;
         }
-        (*raw_hash_set_49ce_iterator::op_arrow(&raw const it)).second == (*this).state.last_allocation
+        (*RawHashSetIteratorAllocateOpAllocateOp::arrow(&raw const it)).second == (*this).state.last_allocation
     }
 
     #[inline]
-    pub unsafe fn SkipWriteBarrier(this: *mut Self, store: *const StoreOp) -> bool {
-        let object = Graph::Get_const((*this).input_graph, StoreOp::base(store));
-        let value = Graph::Get_const((*this).input_graph, StoreOp::value(store));
+    pub unsafe fn skip_write_barrier(this: *mut Self, store: *const StoreOp) -> bool {
+        let object = Graph::get((*this).input_graph, StoreOp::base(store));
+        let value = Graph::get((*this).input_graph, StoreOp::value(store));
         let write_barrier_kind = (*store).write_barrier;
-        if write_barrier_kind == kNoWriteBarrier {
+        if matches!(write_barrier_kind, WriteBarrierKind::NoWriteBarrier) {
             return false;
         }
-        if write_barrier_kind != kAssertNoWriteBarrier {
-            // If we have {kAssertNoWriteBarrier}, we cannot skip elimination
+        if !matches!(write_barrier_kind, WriteBarrierKind::AssertNoWriteBarrier) {
+            // If we have {AssertNoWriteBarrier}, we cannot skip elimination
             // checks.
-            if ShouldSkipOptimizationStep() {
+            if should_skip_optimization_step() {
                 return false;
             }
         }
-        if Self::IsPartOfLastAllocation(this, object) {
+        if Self::is_part_of_last_allocation(this, object) {
             return true;
         }
-        if !ValueNeedsWriteBarrier((*this).input_graph, value, (*this).isolate_) {
+        if !value_needs_write_barrier((*this).input_graph, value, (*this).isolate) {
             return true;
         }
-        if FlagValues::disable_write_barriers.to_bool() {
+        if FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
             return true;
         }
-        if write_barrier_kind == kAssertNoWriteBarrier {
-            rt::local!(str_, stringstream);
-            stringstream::ctor(str_);
-            let _str = rt::guard(str_);
+        if matches!(write_barrier_kind, WriteBarrierKind::AssertNoWriteBarrier) {
+            rt::object!(str_ = basic_stringstream::construct());
             {
-                rt::temp!(t_1, basic_string<i8>);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_OpIndex(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                rt::temp!(t, basic_string<i8>);
+                print_str(
+                    print_string(
+                        print_str(
+                            print_op_index(
+                                print_str(
+                                    (str_ as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
+                                        as *mut basic_ostream,
                                     c"MemoryOptimizationReducer could not remove write barrier for operation\n  #"
                                         .as_ptr(),
                                 ),
-                                Graph::Index((*this).input_graph, &raw const (*store).base.base),
+                                Graph::index((*this).input_graph, &raw const (*store).base.base),
                             ),
                             c": ".as_ptr(),
                         ),
                         {
-                            Operation::ToString(t_1.p(), &raw const (*store).base.base);
-                            t_1.live()
+                            Operation::to_string(t.p(), &raw const (*store).base.base);
+                            t.live()
                         },
                     ),
                     c"\n".as_ptr(),
                 );
             }
-            {
-                rt::temp!(t_2, basic_string<i8>);
-                V8_Fatal(
-                    c"%s".as_ptr(),
-                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
-                        stringstream::str__const(t_2.p(), str_);
-                        t_2.live()
-                    })),
-                )
-            }
+            fatal_2!(
+                t,
+                c"%s".as_ptr(),
+                <basic_string<i8>>::c_str({
+                    basic_stringstream::str(t.p(), str_);
+                    t.live()
+                })
+            );
         }
         false
     }
 
     #[inline]
-    pub unsafe fn IsFoldedAllocation(this: *mut Self, op: V_AnyOrNone) -> bool {
-        raw_hash_set_49ce::count_const_AllocateOp_ptr(
+    pub unsafe fn is_folded_allocation(this: *mut Self, op: VAnyOrNone) -> bool {
+        RawHashSetAllocateOpAllocateOp::count::<
+            *const AllocateOp,
+            map_slot_type<*const AllocateOp, *const AllocateOp>,
+            FlatHashMapPolicyBase,
+        >(
             &raw const (*this).folded_into.base.base.base,
-            &Operation::turboshaft_TryCast_const_1024_c504d::<
-                AllocateOp,
-                { OperationT::<AllocateOp>::turboshaft_opcode_34417 },
-            >(Graph::Get_const((*this).input_graph, op.base)),
+            &Operation::try_cast::<AllocateOp, { OperationT::<AllocateOp>::OPCODE as u8 }>(Graph::get(
+                (*this).input_graph,
+                op.base,
+            )),
         ) != 0
     }
 
     #[inline]
-    pub unsafe fn ReservedSize(this: *mut Self, alloc_: V_AnyOrNone) -> __Cr_optional_15d95<u32> {
-        let it = raw_hash_set_9335::container_internal_find_T_3509_c3cd3(
+    pub unsafe fn reserved_size(this: *mut Self, alloc_: VAnyOrNone) -> optional<u32> {
+        let it = RawHashSetAllocateOpU32::find::<
+            *const AllocateOp,
+            map_slot_type<*const AllocateOp, u32>,
+            FlatHashMapPolicyBase,
+        >(
             &raw mut (*this).reserved_size.base.base.base,
-            &Operation::turboshaft_TryCast_const_1024_c504d::<
-                AllocateOp,
-                { OperationT::<AllocateOp>::turboshaft_opcode_34417 },
-            >(Graph::Get_const((*this).input_graph, alloc_.base)),
+            &Operation::try_cast::<AllocateOp, { OperationT::<AllocateOp>::OPCODE as u8 }>(Graph::get(
+                (*this).input_graph,
+                alloc_.base,
+            )),
         );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
+        if ne_4::<
             FlatHashMapPolicy<*const AllocateOp, u32>,
-            HashEq_Hash<*const AllocateOp>,
-            HashEq_Eq<*const AllocateOp>,
+            HashEqHash<*const AllocateOp>,
+            HashEqEq<*const AllocateOp>,
             pair<*const AllocateOp, u32>,
             map_slot_type<*const AllocateOp, u32>,
         >(
             &raw const it,
-            &raw_hash_set_9335::end::<map_slot_type<*const AllocateOp, u32>>(
+            &RawHashSetAllocateOpU32::end::<map_slot_type<*const AllocateOp, u32>>(
                 &raw mut (*this).reserved_size.base.base.base,
             ),
         ) {
-            return __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(
-                (*raw_hash_set_9335_iterator::op_arrow(&raw const it)).second,
-            );
+            return optional::from_v_ref((*RawHashSetIteratorAllocateOpU32::arrow(&raw const it)).second);
         }
-        __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt)
+        optional::<u32>::from_nullopt_t_u32(NULLOPT)
     }
 }
 
@@ -762,1750 +453,2089 @@ impl MemoryAnalyzer {
 #[derive(Clone, Copy)]
 pub struct MemoryOptimizationReducer<Next> {
     pub base: Next,
-    pub analyzer_: __Cr_optional_695cf<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>,
-    pub isolate_: *mut Isolate,
-    pub allocate_builtin_descriptor_: *const TSCallDescriptor,
-    pub allocate_wasm_shared_builtin_descriptor_: *const TSCallDescriptor,
-    pub top_: [__Cr_optional_15d95<Variable>; 2],
-    pub skipped_write_barrier_kind_: WriteBarrierKind,
+    pub analyzer: optional_2<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>,
+    pub isolate: *mut Isolate,
+    pub allocate_builtin_descriptor: *const TSCallDescriptor,
+    pub allocate_wasm_shared_builtin_descriptor: *const TSCallDescriptor,
+    pub top: [optional<SnapshotTableKeyVariableData>; 2],
+    pub skipped_write_barrier_kind: WriteBarrierKind,
 }
 
-pub type MemoryOptimizationReducer_9a00 = MemoryOptimizationReducer<
-    BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>>,
->;
+pub type MemoryOptimizationReducerReducerBase =
+    MemoryOptimizationReducer<BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>>;
 
-impl MemoryOptimizationReducer_9a00 {
+impl<Next: Copy> MemoryOptimizationReducer<Next> {
     #[inline]
-    pub unsafe fn turboshaft_ctor_16e74(this: *mut Self) {
-        BranchEliminationReducer::<turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>>::turboshaft_ctor_02309(this as *mut BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>>);
-        __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::ctor(&raw mut (*this).analyzer_);
-        (*this).isolate_ =
-            PipelineData::isolate(Assembler_GraphVisitor_0103::data(Self::Asm::<Assembler_GraphVisitor_0103>(this)));
-        (*this).allocate_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
-        (*this).allocate_wasm_shared_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
+    pub unsafe fn construct<T: Copy, U: Copy, V: Copy>(this: *mut Self)
+    where
+        Next: Construct<V, U, U, (), (), ()>,
+        T: Data,
+        Self: Asm<T>,
+    {
+        <Next as Construct<V, U, U, (), (), ()>>::construct(this as *mut Next);
+        optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::construct(&raw mut (*this).analyzer);
+        (*this).isolate = PipelineData::isolate(<T as Data>::data(<Self as Asm<T>>::asm(this)));
+        (*this).allocate_builtin_descriptor = std::ptr::null::<TSCallDescriptor>();
+        (*this).allocate_wasm_shared_builtin_descriptor = std::ptr::null::<TSCallDescriptor>();
         rt::construct_array(
-            &raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>,
-            rt::len(&raw const (*this).top_),
-            |e_1| *e_1 = __Cr_optional_15d95::<Variable>::__Cr_new_0c043(),
+            &raw mut (*this).top as *mut optional<SnapshotTableKeyVariableData>,
+            rt::len(&raw const (*this).top),
+            |e_1| *e_1 = optional::<SnapshotTableKeyVariableData>::new(),
         );
-        (*this).skipped_write_barrier_kind_ =
-            if FlagValues::verify_write_barriers.to_bool() { kSkippedWriteBarrier } else { kNoWriteBarrier };
+        (*this).skipped_write_barrier_kind = if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+            WriteBarrierKind::SkippedWriteBarrier
+        } else {
+            WriteBarrierKind::NoWriteBarrier
+        };
     }
 
     #[inline]
-    pub unsafe fn turboshaft_dtor_57593(this: *mut Self) {
-        __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_dtor_f7bfb(
-            &raw mut (*this).analyzer_,
-        );
-        BranchEliminationReducer::<turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>>::turboshaft_dtor_86c7f(this as *mut BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>>);
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        Next: assembler::Destroy,
+    {
+        optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::destroy(&raw mut (*this).analyzer);
+        <Next as assembler::Destroy>::destroy(this as *mut Next);
     }
 
     // TODO(dmercadier): Add static_assert that this is ran as part of a
     // CopyingPhase.
 
     #[inline]
-    pub unsafe fn turboshaft_Analyze_54fd6(this: *mut Self) {
-        let info =
-            PipelineData::info(Assembler_GraphVisitor_0103::data(Self::Asm::<Assembler_GraphVisitor_0103>(this)));
-        let mut is_wasm = OptimizedCompilationInfo::IsWasm(info) || OptimizedCompilationInfo::IsWasmBuiltin(info);
-        __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::emplace_PipelineData_ptr_9452(
-            &raw mut (*this).analyzer_,
-            &mut Assembler_GraphVisitor_0103::data(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-            &mut Assembler_GraphVisitor_0103::phase_zone(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-            Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
+    pub unsafe fn analyze<T: Copy>(this: *mut Self)
+    where
+        T: Data + PhaseZone + InputGraph,
+        Self: Asm<T>,
+    {
+        let info = PipelineData::info(<T as Data>::data(<Self as Asm<T>>::asm(this)));
+        let mut is_wasm = OptimizedCompilationInfo::is_wasm(info) || OptimizedCompilationInfo::is_wasm_builtin(info);
+        optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::emplace_pipeline_data(
+            &raw mut (*this).analyzer,
+            &mut <T as Data>::data(<Self as Asm<T>>::asm(this)),
+            &mut <T as PhaseZone>::phase_zone(<Self as Asm<T>>::asm(this)),
+            <T as InputGraph>::input_graph(<Self as Asm<T>>::asm(this)),
             &mut if OptimizedCompilationInfo::allocation_folding(info) {
-                memory_analyzer_allocation_folding::kDoAllocationFolding
+                AllocationFolding::DoAllocationFolding
             } else {
-                memory_analyzer_allocation_folding::kDontAllocationFolding
+                AllocationFolding::DontAllocationFolding
             },
             &raw mut is_wasm,
         );
-        MemoryAnalyzer::Run(
-            __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(
-                &raw mut (*this).analyzer_,
-            ),
-        );
-        turboshaft_LateLoadEliminationReducer_5058f::<WasmCodeCoverageReducer_4963>::Analyze(
-            this as *mut turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphStore_V_None__StoreOp_ref_9ddcf(
-        this: *mut Self,
-        ig_index: V<None_>,
-        store: *const StoreOp,
-    ) -> V<None_> {
-        if (*store).write_barrier != kAssertNoWriteBarrier {
-            // We cannot skip this optimization if we have to eliminate a
-            // {kAssertNoWriteBarrier}.
-            if ShouldSkipOptimizationStep() {
-                return V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_60ea>::turboshaft_ReduceInputGraphStore_OpIndex_StoreOp_ref_897ea(this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>, ig_index.base, store));
-            }
-        }
-        if raw_hash_set_3a4d::count_V_None_(&raw const (*__Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(&raw mut (*this).analyzer_)).skipped_write_barriers.base.base, &raw const ig_index) != 0 {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_6a8da(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bfb02(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2, StoreOp::base(store), -1), GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_63bd5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2, StoreOp::index(store), -1), GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bfb02(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, (*this).skipped_write_barrier_kind_, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
-            return V::<None_>::Invalid();
-        }
-        // Checking if we can realx a FullWriteBarrier into a PointerWriteBarrier.
-        // Note that it's important to do this here in REDUCE_INPUT_GRAPH rather
-        // than in a REDUCE method, since this allows DecideObjectIsSmi to see
-        // Allocates from the input_graph (which don't exist in the output graph
-        // since the current reducer lowers them).
-        if (*store).write_barrier == kFullWriteBarrier
-            && DecideObjectIsSmi(
-                Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-                V::<Object>::new_OpIndex(StoreOp::value(store)),
-                0,
-            ) == is_smi_decision::kFalse
-        {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_6a8da(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bfb02(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2, StoreOp::base(store), -1), GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_63bd5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2, StoreOp::index(store), -1), GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bfb02(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, kPointerWriteBarrier, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
-            return V::<None_>::Invalid();
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_60ea>::turboshaft_ReduceInputGraphStore_OpIndex_StoreOp_ref_897ea(this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>, ig_index.base, store))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceAllocate_V_Word64_AllocationType_AllocationAlignment_e8d58(
-        this: *mut Self,
-        size: V<WordWithBits<64>>,
-        mut type_: AllocationType,
-        alignment: AllocationAlignment,
-    ) -> V<HeapObject> {
-        if type_ == allocation_type::kSharedOld {
-            let allocate_builtin =
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_NumberConstant_f64_ffe0e(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    builtin::WasmAllocateInSharedHeap as f64,
-                )
-                .base;
-            let allocated = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_175fb::<UntaggedUnion<Any, None_>>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(allocate_builtin), initializer_list::<OpIndex> { __begin_: &[size.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_SmiConstant_Tagged_Smi_d34cd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, Smi::FromInt(alignment as i32)).base] as *const [OpIndex; 2] as *const OpIndex, __size_: 2 }, Self::turboshaft_AllocateWasmSharedBuiltinDescriptor_3deec(this), OpEffects::new().CanCallAnything()).base;
-            return V::<HeapObject>::new_OpIndex(allocated);
-        }
-        if FlagValues::single_generation.to_bool() && type_ == allocation_type::kYoung {
-            type_ = allocation_type::kOld;
-        }
-        let top_address = V::<WordWithBits<64>>::new_OpIndex(
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IsolateField_IsolateFieldId_c3538(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                    .base_GraphVisitor_98b2
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                if type_ == allocation_type::kYoung {
-                    isolate_field_id::kNewAllocationInfoTop
-                } else {
-                    isolate_field_id::kOldAllocationInfoTop
-                },
-            ),
-        );
-        if MemoryAnalyzer::IsFoldedAllocation(
-            __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(
-                &raw mut (*this).analyzer_,
-            ),
-            Assembler_GraphVisitor_0103::current_operation_origin(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-        ) {
-            let obj_addr = V::<WordWithBits<64>>::new_OpIndex(VariableReducer_60fb::GetVariable(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                Self::turboshaft_top_AllocationType_533b4(this, type_),
-            ));
-            VariableReducer_60fb::turboshaft_SetVariable_Variable_OpIndex_108be(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, Self::turboshaft_top_AllocationType_533b4(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_85855(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(VariableReducer_60fb::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, Self::turboshaft_top_AllocationType_533b4(this, type_))), ConstOrV_Word64_usize::new_Word64(size)).base);
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_865f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, top_address.base, VariableReducer_60fb::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, Self::turboshaft_top_AllocationType_533b4(this, type_)), MemoryRepresentation::UintPtr(), 0);
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_BitcastWordPtrToHeapObject_V_Word64_44a0b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_85855(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(obj_addr), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IntPtrConstant_isize_54217(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize))));
-        }
-        VariableReducer_60fb::turboshaft_SetVariable_Variable_OpIndex_108be(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, Self::turboshaft_top_AllocationType_533b4(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_494d1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, top_address.base, MemoryRepresentation::UintPtr()));
-        let allocate_builtin: V<CallTarget> = if !(*__Cr_optional_695cf::<
-            MemoryAnalyzer,
-            __optional_move_base_MemoryAnalyzer_0,
-        >::__Cr_op_arrow_f3827(&raw mut (*this).analyzer_))
-        .is_wasm
-        {
-            if type_ == allocation_type::kYoung {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_d758b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, builtin::AllocateInYoungGeneration, (*this).isolate_))
-            } else {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_d758b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, builtin::AllocateInOldGeneration, (*this).isolate_))
-            }
-        } else {
-            // This lowering is used by Wasm, where we compile isolate-independent
-            // code. Builtin calls simply encode the target builtin ID, which will
-            // be patched to the builtin's address later.
-            if (*this).isolate_.is_null() {
-                let builtin: Builtin = if type_ == allocation_type::kYoung {
-                    builtin::WasmAllocateInYoungGeneration
-                } else {
-                    builtin::WasmAllocateInOldGeneration
-                };
-                V::<CallTarget>::new_T::<Smi>(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_SmiConstant_Tagged_Smi_d34cd(
-                        &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                            .base_GraphVisitor_98b2
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        Smi::internal_FromEnum_T_92_7a213(builtin),
-                    ),
-                )
-            } else if type_ == allocation_type::kYoung {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_d758b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, builtin::WasmAllocateInYoungGeneration, (*this).isolate_))
-            } else {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_d758b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, builtin::WasmAllocateInOldGeneration, (*this).isolate_))
-            }
-        };
-        let call_runtime = Assembler_GraphVisitor_0103::NewBlock(Self::Asm::<Assembler_GraphVisitor_0103>(this));
-        let done = Assembler_GraphVisitor_0103::NewBlock(Self::Asm::<Assembler_GraphVisitor_0103>(this));
-        let limit_address = Self::turboshaft_GetLimitAddress_AllocationType_6a748(this, type_);
-        // If the allocation size is not statically known or is known to be larger
-        // than kMaxRegularHeapObjectSize, do not update {top(type)} in case of a
-        // runtime call. This is needed because we cannot allocation-fold large and
-        // normal-sized objects.
-        let mut constant_size: usize = 0;
-        if !(*AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::matcher(
-            &raw const (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                .base_GraphVisitor_98b2
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-        ))
-        .MatchIntegralWordConstant_usize_ptr(
-            V::<Any>::new_T::<WordWithBits<64>>(size),
-            WordRepresentation::WordPtr(),
-            &raw mut constant_size,
-            std::ptr::null_mut::<isize>(),
-        ) || constant_size > kMaxRegularHeapObjectSize as usize
-        {
-            let result = VariableReducer_60fb::NewLoopInvariantVariable(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                RegisterRepresentation::Tagged().base,
-            );
-            if constant_size == 0 {
-                // Check if we can do bump pointer allocation here.
-                let top_value = V::<WordWithBits<64>>::new_OpIndex(VariableReducer_60fb::GetVariable(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                    Self::turboshaft_top_AllocationType_533b4(this, type_),
-                ));
-                VariableReducer_60fb::turboshaft_SetVariable_Variable_OpIndex_108be(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, result, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_BitcastWordPtrToHeapObject_V_Word64_44a0b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_85855(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(top_value), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IntPtrConstant_isize_54217(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize)))).base);
-                let new_top = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_85855(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(top_value), ConstOrV_Word64_usize::new_Word64(size));
-                let limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_494d1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, limit_address.base, MemoryRepresentation::UintPtr()));
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_GotoIfNot_ConditionWithHint_Block_ptr_e7479(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_bdc7b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(new_top), ConstOrV_Word64_usize::new_Word64(limit)), branch_hint::kTrue), call_runtime);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_GotoIfNot_ConditionWithHint_Block_ptr_e7479(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_bdc7b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(size), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IntPtrConstant_isize_54217(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, kMaxRegularHeapObjectSize as isize))), branch_hint::kTrue), call_runtime);
-                if FlagValues::verify_write_barriers.to_bool() {
-                    Self::turboshaft_SetLastYoungAllocation_AllocationType_V_Word64_179cb(this, type_, top_value);
-                }
-                VariableReducer_60fb::turboshaft_SetVariable_Variable_OpIndex_108be(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                    Self::turboshaft_top_AllocationType_533b4(this, type_),
-                    new_top.base,
-                );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_865f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, top_address.base, new_top.base, MemoryRepresentation::UintPtr(), 0);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Goto_Block_ptr_2459e(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    done,
-                );
-            }
-            if constant_size != 0
-                || Assembler_GraphVisitor_0103::Bind(
-                    Self::Asm::<Assembler_GraphVisitor_0103>(this),
-                    call_runtime,
-                    SourceLocation::CurrentIfDebug(),
-                )
-            {
-                VariableReducer_60fb::turboshaft_SetVariable_Variable_OpIndex_108be(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, result, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_175fb::<HeapObject>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, allocate_builtin, initializer_list::<OpIndex> { __begin_: &[size.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, Self::turboshaft_AllocateBuiltinDescriptor_9934e(this), OpEffects::new().CanAllocate()).base);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Goto_Block_ptr_2459e(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    done,
-                );
-            }
-            Assembler_GraphVisitor_0103::BindReachable(Self::Asm::<Assembler_GraphVisitor_0103>(this), done);
-            return V::<HeapObject>::new_OpIndex(VariableReducer_60fb::GetVariable(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                result,
-            ));
-        }
-        let mut c = MemoryAnalyzer::ReservedSize(
-            __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(
-                &raw mut (*this).analyzer_,
-            ),
-            Assembler_GraphVisitor_0103::current_operation_origin(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-        );
-        let reservation_size: V<WordWithBits<64>> = if c.__Cr_to_bool_const_b2e93() {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_UintPtrConstant_usize_b7ede(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                    .base_GraphVisitor_98b2
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut c) as usize,
-            )
-        } else {
-            size
-        };
-        // Check if we can do bump pointer allocation here.
-        let reachable = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_GotoIfNot_V_Word32_Block_ptr_BranchHint_c91a7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_bdc7b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(size), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IntPtrConstant_isize_54217(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, kMaxRegularHeapObjectSize as isize))), call_runtime, branch_hint::kTrue) != kGotoDestination;
-        if reachable {
-            let limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_494d1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, limit_address.base, MemoryRepresentation::UintPtr()));
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_8cffe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_bdc7b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_85855(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(VariableReducer_60fb::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, Self::turboshaft_top_AllocationType_533b4(this, type_))), ConstOrV_Word64_usize::new_Word64(reservation_size))), ConstOrV_Word64_usize::new_Word64(limit)), done, call_runtime, branch_hint::kTrue);
-        }
-        // Call the runtime if bump pointer area exhausted.
-        if Assembler_GraphVisitor_0103::Bind(
-            Self::Asm::<Assembler_GraphVisitor_0103>(this),
-            call_runtime,
-            SourceLocation::CurrentIfDebug(),
-        ) {
-            let allocated = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_175fb::<HeapObject>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, allocate_builtin, initializer_list::<OpIndex> { __begin_: &[reservation_size.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, Self::turboshaft_AllocateBuiltinDescriptor_9934e(this), OpEffects::new().CanAllocate());
-            VariableReducer_60fb::turboshaft_SetVariable_Variable_OpIndex_108be(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, Self::turboshaft_top_AllocationType_533b4(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordPtrSub_ConstOrV_Word64_usize_ConstOrV_Word64_usize_e2a82(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_BitcastHeapObjectToWordPtr_V_HeapObject_f8a6a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, allocated)), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IntPtrConstant_isize_54217(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize))).base);
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Goto_Block_ptr_2459e(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                    .base_GraphVisitor_98b2
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                done,
-            );
-        }
-        Assembler_GraphVisitor_0103::BindReachable(Self::Asm::<Assembler_GraphVisitor_0103>(this), done);
-        // Compute the new top and write it back.
-        let obj_addr = V::<WordWithBits<64>>::new_OpIndex(VariableReducer_60fb::GetVariable(
-            &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-            Self::turboshaft_top_AllocationType_533b4(this, type_),
+        MemoryAnalyzer::run(optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(
+            &raw mut (*this).analyzer,
         ));
-        if FlagValues::verify_write_barriers.to_bool() {
-            Self::turboshaft_SetLastYoungAllocation_AllocationType_V_Word64_179cb(this, type_, obj_addr);
-        }
-        VariableReducer_60fb::turboshaft_SetVariable_Variable_OpIndex_108be(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, Self::turboshaft_top_AllocationType_533b4(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_85855(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(VariableReducer_60fb::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, Self::turboshaft_top_AllocationType_533b4(this, type_))), ConstOrV_Word64_usize::new_Word64(size)).base);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_865f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, top_address.base, VariableReducer_60fb::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base, Self::turboshaft_top_AllocationType_533b4(this, type_)), MemoryRepresentation::UintPtr(), 0);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_BitcastWordPtrToHeapObject_V_Word64_44a0b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_85855(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(obj_addr), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IntPtrConstant_isize_54217(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize))))
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceLoadExternalPointer_V_Word32_ExternalPointerTagRange_8f195(
-        this: *mut Self,
-        handle: V<WordWithBits<32>>,
-        tag_range: TagRange,
-    ) -> V<WordWithBits<64>> {
-        // Decode loaded external pointer.
-        let table_address: V<WordWithBits<64>> = if IsSharedExternalPointerType(tag_range) {
-            let table_address_address = V::<WordWithBits<64>>::new_OpIndex(
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IsolateField_IsolateFieldId_c3538(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    isolate_field_id::kSharedExternalPointerTable,
-                ),
-            );
-            V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_494d1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, table_address_address.base, MemoryRepresentation::UintPtr()))
-        } else {
-            V::<WordWithBits<64>>::new_OpIndex(
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IsolateField_IsolateFieldId_c3538(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    isolate_field_id::kExternalPointerTable,
-                ),
-            )
-        };
-        let table = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_LoadOffHeap_OpIndex_i32_MemoryRepresentation_adb6f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, table_address.base, Internals::kExternalEntityTableBasePointerOffset, MemoryRepresentation::UintPtr()));
-        let index = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_ab5ec(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(handle), ConstOrV_Word32_u32::new(kExternalPointerIndexShift));
-        let pointer = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_LoadOffHeap_OpIndex_OptionalOpIndex_i32_MemoryRepresentatio_f97a0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, table.base, OptionalOpIndex::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_143b9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)).base), 0, MemoryRepresentation::Uint64()));
-        // We don't expect to see empty fields here. If this is ever needed,
-        // consider using an dedicated empty value entry for those tags instead
-        // (i.e. an entry with the right tag and nullptr payload).
-        let done = Assembler_GraphVisitor_0103::NewBlock(Self::Asm::<Assembler_GraphVisitor_0103>(this));
-        if tag_range.Size() == 1 {
-            // The common and simple case: we expect a specific tag.
-            let mut tag_bits = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Word64BitwiseAnd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_5bb56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(pointer), ConstOrV_Word64_usize::new(kExternalPointerTagMask));
-            tag_bits = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Word64ShiftRightLogical_ConstOrV_Word64_usize_ConstOrV_Word32_u32_68007(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits), ConstOrV_Word32_u32::new(kExternalPointerTagShift as u32));
-            let tag = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_a6f37(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits));
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_GotoIf_V_Word32_Block_ptr_BranchHint_0459c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1ff5f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(tag), ConstOrV_Word32_u32::new(tag_range.first as u32)), done, branch_hint::kTrue);
-            // TODO(saelo): it would be nicer to abort here with
-            // AbortReason::kExternalPointerTagMismatch. That might require adding a
-            // builtin call here though, which is not currently available.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Unreachable_f0151(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                    .base_GraphVisitor_98b2
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-            );
-        } else {
-            // Not currently supported. Implement once needed.
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-        Assembler_GraphVisitor_0103::BindReachable(Self::Asm::<Assembler_GraphVisitor_0103>(this), done);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Word64BitwiseAnd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_5bb56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(pointer), ConstOrV_Word64_usize::new(kExternalPointerPayloadMask))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceMajorGCForCompilerTesting_b43a1(this: *mut Self) -> V<None_> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_CallRuntime_MajorGCForCompilerTesting_V_Context_NoArguments_ref_4065_ca72c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_NoContextConstant_7b313(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base), &CallDescriptorBuilder_NoArguments { _empty: 0 });
-        V::<None_>::Invalid()
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_top_AllocationType_533b4(this: *mut Self, type_: AllocationType) -> Variable {
-        if !(*(&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize))
-            .base
-            .base
-            .base
-            .base
-            .base
-            .__Cr_has_value_const_bef97()
-        {
-            __Cr_optional_15d95::<Variable>::__Cr_emplace_T_467_7cb11(
-                (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
-                &mut VariableReducer_60fb::NewLoopInvariantVariable(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                    RegisterRepresentation::WordPtr().base,
-                ),
+    pub unsafe fn allocate_builtin_descriptor<T: Copy>(this: *mut Self) -> *const TSCallDescriptor
+    where
+        T: GraphZone_2,
+        Self: Asm<T>,
+    {
+        if (*this).allocate_builtin_descriptor.is_null() {
+            (*this).allocate_builtin_descriptor = create_allocate_builtin_descriptor(
+                <T as GraphZone_2>::graph_zone(<Self as Asm<T>>::asm(this)),
+                (*this).isolate,
             );
         }
-        *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(
-            (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
-        )
+        (*this).allocate_builtin_descriptor
     }
 
     #[inline]
-    pub unsafe fn turboshaft_AllocateBuiltinDescriptor_9934e(this: *mut Self) -> *const TSCallDescriptor {
-        if (*this).allocate_builtin_descriptor_.is_null() {
-            (*this).allocate_builtin_descriptor_ = CreateAllocateBuiltinDescriptor(
-                Assembler_GraphVisitor_0103::graph_zone(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-                (*this).isolate_,
+    pub unsafe fn allocate_wasm_shared_builtin_descriptor<T: Copy>(this: *mut Self) -> *const TSCallDescriptor
+    where
+        T: GraphZone_2,
+        Self: Asm<T>,
+    {
+        if (*this).allocate_wasm_shared_builtin_descriptor.is_null() {
+            (*this).allocate_wasm_shared_builtin_descriptor = create_allocate_wasm_shared_builtin_descriptor(
+                <T as GraphZone_2>::graph_zone(<Self as Asm<T>>::asm(this)),
+                (*this).isolate,
             );
         }
-        (*this).allocate_builtin_descriptor_
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_AllocateWasmSharedBuiltinDescriptor_3deec(this: *mut Self) -> *const TSCallDescriptor {
-        if (*this).allocate_wasm_shared_builtin_descriptor_.is_null() {
-            (*this).allocate_wasm_shared_builtin_descriptor_ = CreateAllocateWasmSharedBuiltinDescriptor(
-                Assembler_GraphVisitor_0103::graph_zone(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-                (*this).isolate_,
-            );
-        }
-        (*this).allocate_wasm_shared_builtin_descriptor_
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetLastYoungAllocation_AllocationType_V_Word64_179cb(
-        this: *mut Self,
-        type_: AllocationType,
-        obj: V<WordWithBits<64>>,
-    ) {
-        let last_value: V<WordWithBits<64>> = if type_ == allocation_type::kYoung {
-            obj
-        } else {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IntPtrConstant_isize_54217(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                    .base_GraphVisitor_98b2
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                0,
-            )
-        };
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_865f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IsolateField_IsolateFieldId_c3538(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kLastYoungAllocation), last_value.base, MemoryRepresentation::UintPtr(), 0);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_GetLimitAddress_AllocationType_6a748(
-        this: *mut Self,
-        type_: AllocationType,
-    ) -> V<WordWithBits<64>> {
-        V::<WordWithBits<64>>::new_OpIndex(
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_IsolateField_IsolateFieldId_c3538(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                    .base_GraphVisitor_98b2
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                if type_ == allocation_type::kYoung {
-                    isolate_field_id::kNewAllocationInfoLimit
-                } else {
-                    isolate_field_id::kOldAllocationInfoLimit
-                },
-            ),
-        )
+        (*this).allocate_wasm_shared_builtin_descriptor
     }
 }
 
-impl MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_8925>> {
+pub type MemoryOptimizationReducerStackBottom = MemoryOptimizationReducer<
+    MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducerIfElseCascadeToSwitchReducer>>,
+>;
+
+impl<Next: Copy, T: Copy, U: Copy, V: Copy> machine_optimization_reducer::Construct<T, U, V>
+    for MemoryOptimizationReducer<Next>
+where
+    Next: Construct<V, U, U, (), (), ()>,
+    T: Data,
+    Self: Asm<T>,
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { MemoryOptimizationReducer::<Next>::construct::<T, U, V>(this) }
+}
+
+impl<Next: Copy> assembler::Destroy for MemoryOptimizationReducer<Next>
+where
+    Next: assembler::Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { MemoryOptimizationReducer::<Next>::destroy(this) }
+}
+
+impl MemoryOptimizationReducerReducerBase {
     #[inline]
-    pub unsafe fn turboshaft_ctor_e927c(this: *mut Self) {
-        EmitProjectionReducer::<ValueNumberingReducer_8925>::turboshaft_ctor_9bf00(
-            this as *mut EmitProjectionReducer<ValueNumberingReducer_8925>,
-        );
-        __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::ctor(&raw mut (*this).analyzer_);
-        (*this).isolate_ =
-            PipelineData::isolate(Assembler_GraphVisitor_1865::data(Self::Asm::<Assembler_GraphVisitor_1865>(this)));
-        (*this).allocate_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
-        (*this).allocate_wasm_shared_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
-        rt::construct_array(
-            &raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>,
-            rt::len(&raw const (*this).top_),
-            |e_1| *e_1 = __Cr_optional_15d95::<Variable>::__Cr_new_0c043(),
-        );
-        (*this).skipped_write_barrier_kind_ =
-            if FlagValues::verify_write_barriers.to_bool() { kSkippedWriteBarrier } else { kNoWriteBarrier };
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer
     }
 
     #[inline]
-    pub unsafe fn turboshaft_dtor_e538e(this: *mut Self) {
-        __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_dtor_f7bfb(
-            &raw mut (*this).analyzer_,
-        );
-        EmitProjectionReducer::<ValueNumberingReducer_8925>::turboshaft_dtor_73c71(
-            this as *mut EmitProjectionReducer<ValueNumberingReducer_8925>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Analyze_a14ca(this: *mut Self) {
+    pub unsafe fn analyze_reducer_base(this: *mut Self) {
         let info =
-            PipelineData::info(Assembler_GraphVisitor_1865::data(Self::Asm::<Assembler_GraphVisitor_1865>(this)));
-        let mut is_wasm = OptimizedCompilationInfo::IsWasm(info) || OptimizedCompilationInfo::IsWasmBuiltin(info);
-        __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::emplace_PipelineData_ptr_9452(
-            &raw mut (*this).analyzer_,
-            &mut Assembler_GraphVisitor_1865::data(Self::Asm::<Assembler_GraphVisitor_1865>(this)),
-            &mut Assembler_GraphVisitor_1865::phase_zone(Self::Asm::<Assembler_GraphVisitor_1865>(this)),
-            Assembler_GraphVisitor_1865::input_graph(Self::Asm::<Assembler_GraphVisitor_1865>(this)),
+            PipelineData::info(AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::data(Self::asm(this)));
+        let mut is_wasm = OptimizedCompilationInfo::is_wasm(info) || OptimizedCompilationInfo::is_wasm_builtin(info);
+        optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::emplace_pipeline_data(
+            &raw mut (*this).analyzer,
+            &mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::data(Self::asm(this)),
+            &mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::phase_zone(Self::asm(this)),
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::input_graph(Self::asm(this)),
             &mut if OptimizedCompilationInfo::allocation_folding(info) {
-                memory_analyzer_allocation_folding::kDoAllocationFolding
+                AllocationFolding::DoAllocationFolding
             } else {
-                memory_analyzer_allocation_folding::kDontAllocationFolding
+                AllocationFolding::DontAllocationFolding
             },
             &raw mut is_wasm,
         );
-        MemoryAnalyzer::Run(
-            __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(
-                &raw mut (*this).analyzer_,
-            ),
+        MemoryAnalyzer::run(optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(
+            &raw mut (*this).analyzer,
+        ));
+        LateLoadEliminationReducer_2::<WasmCodeCoverageReducer>::analyze(
+            this as *mut LateLoadEliminationReducer_2<WasmCodeCoverageReducer>,
         );
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphStore_V_None__StoreOp_ref_37a4d(
-        this: *mut Self,
-        ig_index: V<None_>,
-        store: *const StoreOp,
-    ) -> V<None_> {
-        if (*store).write_barrier != kAssertNoWriteBarrier {
+    pub unsafe fn reduce_input_graph_store(this: *mut Self, ig_index: V<None_>, store: *const StoreOp) -> V<None_> {
+        if !matches!((*store).write_barrier, WriteBarrierKind::AssertNoWriteBarrier) {
             // We cannot skip this optimization if we have to eliminate a
-            // {kAssertNoWriteBarrier}.
-            if ShouldSkipOptimizationStep() {
-                return V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_8925>::turboshaft_ReduceInputGraphStore_OpIndex_StoreOp_ref_3c16e(this as *mut UniformReducerAdapter<ValueNumberingReducer_8925>, ig_index.base, store));
+            // {AssertNoWriteBarrier}.
+            if should_skip_optimization_step() {
+                return V::from_op_index(UniformReducerAdapter::<
+                    ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                >::reduce_input_graph_store(
+                    this as *mut UniformReducerAdapter<
+                        ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >,
+                    ig_index.base,
+                    store,
+                ));
             }
         }
-        if raw_hash_set_3a4d::count_V_None_(&raw const (*__Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(&raw mut (*this).analyzer_)).skipped_write_barriers.base.base, &raw const ig_index) != 0 {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_2fc88(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, GraphVisitor::<MachineOptimizationReducer_de0b>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_16359(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1, StoreOp::base(store), -1), GraphVisitor::<MachineOptimizationReducer_de0b>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_6dacd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1, StoreOp::index(store), -1), GraphVisitor::<MachineOptimizationReducer_de0b>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_16359(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, (*this).skipped_write_barrier_kind_, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
-            return V::<None_>::Invalid();
+        if RawHashSetNone::count::<V<None_>, V<None_>, FlatHashSetPolicy<V<None_>>>(
+            &raw const (*optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(
+                &raw mut (*this).analyzer,
+            ))
+            .skipped_write_barriers
+            .base
+            .base,
+            &raw const ig_index,
+        ) != 0
+        {
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::store_optional_op_index_atomic_memory_order(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::map_to_new_graph_op_index_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::base(store), -1), GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::index(store), -1), GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::map_to_new_graph_op_index_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, (*this).skipped_write_barrier_kind, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
+            return V::invalid();
         }
         // Checking if we can realx a FullWriteBarrier into a PointerWriteBarrier.
         // Note that it's important to do this here in REDUCE_INPUT_GRAPH rather
-        // than in a REDUCE method, since this allows DecideObjectIsSmi to see
+        // than in a REDUCE method, since this allows decide_object_is_smi to see
         // Allocates from the input_graph (which don't exist in the output graph
         // since the current reducer lowers them).
-        if (*store).write_barrier == kFullWriteBarrier
-            && DecideObjectIsSmi(
-                Assembler_GraphVisitor_1865::input_graph(Self::Asm::<Assembler_GraphVisitor_1865>(this)),
-                V::<Object>::new_OpIndex(StoreOp::value(store)),
-                0,
-            ) == is_smi_decision::kFalse
+        if matches!((*store).write_barrier, WriteBarrierKind::FullWriteBarrier)
+            && matches!(
+                decide_object_is_smi(
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::input_graph(Self::asm(this)),
+                    V::<Object>::from_op_index(StoreOp::value(store)),
+                    0
+                ),
+                IsSmiDecision::False
+            )
         {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_2fc88(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, GraphVisitor::<MachineOptimizationReducer_de0b>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_16359(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1, StoreOp::base(store), -1), GraphVisitor::<MachineOptimizationReducer_de0b>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_6dacd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1, StoreOp::index(store), -1), GraphVisitor::<MachineOptimizationReducer_de0b>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_16359(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, kPointerWriteBarrier, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
-            return V::<None_>::Invalid();
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::store_optional_op_index_atomic_memory_order(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::map_to_new_graph_op_index_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::base(store), -1), GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::index(store), -1), GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::map_to_new_graph_op_index_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, WriteBarrierKind::PointerWriteBarrier, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
+            return V::invalid();
         }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_8925>::turboshaft_ReduceInputGraphStore_OpIndex_StoreOp_ref_3c16e(this as *mut UniformReducerAdapter<ValueNumberingReducer_8925>, ig_index.base, store))
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_input_graph_store(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, ig_index.base, store))
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceAllocate_V_Word64_AllocationType_AllocationAlignment_04385(
+    pub unsafe fn reduce_allocate(
         this: *mut Self,
         size: V<WordWithBits<64>>,
         mut type_: AllocationType,
         alignment: AllocationAlignment,
     ) -> V<HeapObject> {
-        if type_ == allocation_type::kSharedOld {
-            let allocate_builtin =
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_NumberConstant_f64_40747(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                        .base_GraphVisitor_6ac1
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
+        if matches!(type_, AllocationType::SharedOld) {
+            let allocate_builtin = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >::number_constant_f64::<
+                ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+            >(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
+                builtin::WasmAllocateInSharedHeap as f64,
+            )
+            .base;
+            let allocated = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >::call::<UntaggedUnion<Any, None_>>(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
+                V::<UntaggedUnionWord64>::from_op_index(allocate_builtin),
+                initializer_list::<OpIndex> {
+                    __begin: &[
+                        size.base,
+                        AssemblerOpInterface::<
+                            ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                        >::smi_constant_assembler(
+                            &raw mut (*Self::asm(this)).base_reducer_stack
+                                as *mut AssemblerOpInterface<
+                                    ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                                >,
+                            Smi::from_int(alignment as i32),
+                        )
                         .base,
-                    builtin::WasmAllocateInSharedHeap as f64,
-                )
-                .base;
-            let allocated = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_ff85f::<UntaggedUnion<Any, None_>>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(allocate_builtin), initializer_list::<OpIndex> { __begin_: &[size.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_SmiConstant_Tagged_Smi_a3ec4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, Smi::FromInt(alignment as i32)).base] as *const [OpIndex; 2] as *const OpIndex, __size_: 2 }, Self::turboshaft_AllocateWasmSharedBuiltinDescriptor_b7200(this), OpEffects::new().CanCallAnything()).base;
-            return V::<HeapObject>::new_OpIndex(allocated);
-        }
-        if FlagValues::single_generation.to_bool() && type_ == allocation_type::kYoung {
-            type_ = allocation_type::kOld;
-        }
-        let top_address = V::<WordWithBits<64>>::new_OpIndex(
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IsolateField_IsolateFieldId_72b6f(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                    .base_GraphVisitor_6ac1
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                if type_ == allocation_type::kYoung {
-                    isolate_field_id::kNewAllocationInfoTop
-                } else {
-                    isolate_field_id::kOldAllocationInfoTop
+                    ] as *const [OpIndex; 2] as *const OpIndex,
+                    __size: 2,
                 },
-            ),
-        );
-        if MemoryAnalyzer::IsFoldedAllocation(
-            __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(
-                &raw mut (*this).analyzer_,
-            ),
-            Assembler_GraphVisitor_1865::current_operation_origin(Self::Asm::<Assembler_GraphVisitor_1865>(this)),
-        ) {
-            let obj_addr =
-                V::<WordWithBits<64>>::new_OpIndex(VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                    Self::turboshaft_top_AllocationType_9cb36(this, type_),
-                ));
-            VariableReducer::<MachineOptimizationReducer_de0b>::turboshaft_SetVariable_Variable_OpIndex_0d62c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, Self::turboshaft_top_AllocationType_9cb36(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_479e9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, Self::turboshaft_top_AllocationType_9cb36(this, type_))), ConstOrV_Word64_usize::new_Word64(size)).base);
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_df353(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, top_address.base, VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, Self::turboshaft_top_AllocationType_9cb36(this, type_)), MemoryRepresentation::UintPtr(), 0);
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_BitcastWordPtrToHeapObject_V_Word64_517da(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_479e9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(obj_addr), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IntPtrConstant_isize_6938c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize))));
+                Self::allocate_wasm_shared_builtin_descriptor::<
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                >(this),
+                OpEffects::new().can_call_anything(),
+            )
+            .base;
+            return V::from_op_index(allocated);
         }
-        VariableReducer::<MachineOptimizationReducer_de0b>::turboshaft_SetVariable_Variable_OpIndex_0d62c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, Self::turboshaft_top_AllocationType_9cb36(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_1053e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, top_address.base, MemoryRepresentation::UintPtr()));
-        let allocate_builtin: V<CallTarget> = if !(*__Cr_optional_695cf::<
-            MemoryAnalyzer,
-            __optional_move_base_MemoryAnalyzer_0,
-        >::__Cr_op_arrow_f3827(&raw mut (*this).analyzer_))
-        .is_wasm
-        {
-            if type_ == allocation_type::kYoung {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_40872(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, builtin::AllocateInYoungGeneration, (*this).isolate_))
+        if FlagValues::SINGLE_GENERATION.to_bool() && matches!(type_, AllocationType::Young) {
+            type_ = AllocationType::Old;
+        }
+        let top_address = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+            ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+        >::isolate_field_late_escape_analysis_reducer(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<
+                    ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                >,
+            if matches!(type_, AllocationType::Young) {
+                IsolateFieldId::NewAllocationInfoTop
             } else {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_40872(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, builtin::AllocateInOldGeneration, (*this).isolate_))
-            }
-        } else {
-            // This lowering is used by Wasm, where we compile isolate-independent
-            // code. Builtin calls simply encode the target builtin ID, which will
-            // be patched to the builtin's address later.
-            if (*this).isolate_.is_null() {
-                let builtin: Builtin = if type_ == allocation_type::kYoung {
-                    builtin::WasmAllocateInYoungGeneration
+                IsolateFieldId::OldAllocationInfoTop
+            },
+        ));
+        if MemoryAnalyzer::is_folded_allocation(
+            optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(&raw mut (*this).analyzer),
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::current_operation_origin(Self::asm(this)),
+        ) {
+            let obj_addr = V::<WordWithBits<64>>::from_op_index(VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_)));
+            VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word_ptr_add_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_op_index(VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_))), ConstOrVWord64::from_v(size)).base);
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::store_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, top_address.base, VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_)), MemoryRepresentation::uint_ptr(), 0);
+            return AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::bitcast_word_ptr_to_heap_object(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word_ptr_add_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(obj_addr), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::int_ptr_constant_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, HEAP_OBJECT_TAG as isize))));
+        }
+        VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::load_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, top_address.base, MemoryRepresentation::uint_ptr()));
+        let allocate_builtin: V<UntaggedUnionWord64> =
+            if !(*optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(&raw mut (*this).analyzer))
+                .is_wasm
+            {
+                if matches!(type_, AllocationType::Young) {
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >::builtin_code::<
+                        ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                            >,
+                        builtin::AllocateInYoungGeneration,
+                        (*this).isolate,
+                    ))
                 } else {
-                    builtin::WasmAllocateInOldGeneration
-                };
-                V::<CallTarget>::new_T::<Smi>(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_SmiConstant_Tagged_Smi_a3ec4(
-                        &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                            .base_GraphVisitor_6ac1
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        Smi::internal_FromEnum_T_92_7a213(builtin),
-                    ),
-                )
-            } else if type_ == allocation_type::kYoung {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_40872(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, builtin::WasmAllocateInYoungGeneration, (*this).isolate_))
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >::builtin_code::<
+                        ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                            >,
+                        builtin::AllocateInOldGeneration,
+                        (*this).isolate,
+                    ))
+                }
             } else {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_40872(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, builtin::WasmAllocateInOldGeneration, (*this).isolate_))
-            }
-        };
-        let call_runtime = Assembler_GraphVisitor_1865::NewBlock(Self::Asm::<Assembler_GraphVisitor_1865>(this));
-        let done = Assembler_GraphVisitor_1865::NewBlock(Self::Asm::<Assembler_GraphVisitor_1865>(this));
-        let limit_address = Self::turboshaft_GetLimitAddress_AllocationType_47124(this, type_);
+                // This lowering is used by Wasm, where we compile isolate-independent
+                // code. Builtin calls simply encode the target builtin ID, which will
+                // be patched to the builtin's address later.
+                if (*this).isolate.is_null() {
+                    let builtin: Builtin = if matches!(type_, AllocationType::Young) {
+                        builtin::WasmAllocateInYoungGeneration
+                    } else {
+                        builtin::WasmAllocateInOldGeneration
+                    };
+                    V::<UntaggedUnionWord64>::from_v_smi(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >::smi_constant_assembler(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                            >,
+                        Smi::from_enum_builtin(builtin),
+                    ))
+                } else if matches!(type_, AllocationType::Young) {
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >::builtin_code::<
+                        ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                            >,
+                        builtin::WasmAllocateInYoungGeneration,
+                        (*this).isolate,
+                    ))
+                } else {
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >::builtin_code::<
+                        ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                            >,
+                        builtin::WasmAllocateInOldGeneration,
+                        (*this).isolate,
+                    ))
+                }
+            };
+        let call_runtime = AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::new_block(Self::asm(this));
+        let done = AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::new_block(Self::asm(this));
+        let limit_address = Self::get_limit_address(this, type_);
         // If the allocation size is not statically known or is known to be larger
-        // than kMaxRegularHeapObjectSize, do not update {top(type)} in case of a
+        // than MAX_REGULAR_HEAP_OBJECT_SIZE, do not update {top(type)} in case of a
         // runtime call. This is needed because we cannot allocation-fold large and
         // normal-sized objects.
         let mut constant_size: usize = 0;
-        if !(*AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::matcher(
-            &raw const (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                .base_GraphVisitor_6ac1
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-        ))
-        .MatchIntegralWordConstant_usize_ptr(
-            V::<Any>::new_T::<WordWithBits<64>>(size),
-            WordRepresentation::WordPtr(),
-            &raw mut constant_size,
-            std::ptr::null_mut::<isize>(),
-        ) || constant_size > kMaxRegularHeapObjectSize as usize
-        {
-            let result = VariableReducer::<MachineOptimizationReducer_de0b>::NewLoopInvariantVariable(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                RegisterRepresentation::Tagged().base,
-            );
+        if !(*AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::matcher(&raw mut (*Self::asm(this)).base_reducer_stack as *const AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>)).match_integral_word_constant_usize(V::<Any>::from_v_word64_word_with_bits(size), WordRepresentation::word_ptr(), &raw mut constant_size, std::ptr::null_mut::<isize>()) || constant_size > MAX_REGULAR_HEAP_OBJECT_SIZE as usize {
+            let result = VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::new_loop_invariant_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, RegisterRepresentation::tagged().base);
             if constant_size == 0 {
                 // Check if we can do bump pointer allocation here.
-                let top_value = V::<WordWithBits<64>>::new_OpIndex(
-                    VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(
-                        &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                        Self::turboshaft_top_AllocationType_9cb36(this, type_),
-                    ),
-                );
-                VariableReducer::<MachineOptimizationReducer_de0b>::turboshaft_SetVariable_Variable_OpIndex_0d62c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, result, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_BitcastWordPtrToHeapObject_V_Word64_517da(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_479e9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(top_value), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IntPtrConstant_isize_6938c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize)))).base);
-                let new_top = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_479e9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(top_value), ConstOrV_Word64_usize::new_Word64(size));
-                let limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_1053e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, limit_address.base, MemoryRepresentation::UintPtr()));
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_GotoIfNot_ConditionWithHint_Block_ptr_db7db(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_e7603(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(new_top), ConstOrV_Word64_usize::new_Word64(limit)), branch_hint::kTrue), call_runtime);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_GotoIfNot_ConditionWithHint_Block_ptr_db7db(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_e7603(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(size), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IntPtrConstant_isize_6938c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, kMaxRegularHeapObjectSize as isize))), branch_hint::kTrue), call_runtime);
-                if FlagValues::verify_write_barriers.to_bool() {
-                    Self::turboshaft_SetLastYoungAllocation_AllocationType_V_Word64_38dd4(this, type_, top_value);
+                let top_value = V::<WordWithBits<64>>::from_op_index(VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_)));
+                VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, result, AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::bitcast_word_ptr_to_heap_object(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word_ptr_add_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(top_value), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::int_ptr_constant_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, HEAP_OBJECT_TAG as isize)))).base);
+                let new_top = AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word_ptr_add_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(top_value), ConstOrVWord64::from_v(size));
+                let limit = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::load_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, limit_address.base, MemoryRepresentation::uint_ptr()));
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto_if_not(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::uint_ptr_less_than_assembler(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(new_top), ConstOrVWord64::from_v(limit)), BranchHint::True), call_runtime);
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto_if_not(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::uint_ptr_less_than_assembler(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(size), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::int_ptr_constant_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), BranchHint::True), call_runtime);
+                if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+                    Self::set_last_young_allocation(this, type_, top_value);
                 }
-                VariableReducer::<MachineOptimizationReducer_de0b>::turboshaft_SetVariable_Variable_OpIndex_0d62c(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                    Self::turboshaft_top_AllocationType_9cb36(this, type_),
-                    new_top.base,
-                );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_df353(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, top_address.base, new_top.base, MemoryRepresentation::UintPtr(), 0);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Goto_Block_ptr_af0cf(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                        .base_GraphVisitor_6ac1
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    done,
-                );
+                VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_), new_top.base);
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::store_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, top_address.base, new_top.base, MemoryRepresentation::uint_ptr(), 0);
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, done);
             }
-            if constant_size != 0
-                || Assembler_GraphVisitor_1865::Bind(
-                    Self::Asm::<Assembler_GraphVisitor_1865>(this),
-                    call_runtime,
-                    SourceLocation::CurrentIfDebug(),
-                )
-            {
-                VariableReducer::<MachineOptimizationReducer_de0b>::turboshaft_SetVariable_Variable_OpIndex_0d62c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, result, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_ff85f::<HeapObject>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, allocate_builtin, initializer_list::<OpIndex> { __begin_: &[size.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, Self::turboshaft_AllocateBuiltinDescriptor_fb274(this), OpEffects::new().CanAllocate()).base);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Goto_Block_ptr_af0cf(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                        .base_GraphVisitor_6ac1
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    done,
-                );
+            if constant_size != 0 || AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::bind(Self::asm(this), call_runtime) {
+                VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, result, AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::call::<HeapObject>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, allocate_builtin, initializer_list::<OpIndex> { __begin: &[size.base] as *const [OpIndex; 1] as *const OpIndex, __size: 1 }, Self::allocate_builtin_descriptor::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this), OpEffects::new().can_allocate()).base);
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, done);
             }
-            Assembler_GraphVisitor_1865::BindReachable(Self::Asm::<Assembler_GraphVisitor_1865>(this), done);
-            return V::<HeapObject>::new_OpIndex(VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                result,
-            ));
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::bind_reachable(Self::asm(this), done);
+            return V::from_op_index(VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, result));
         }
-        let mut c = MemoryAnalyzer::ReservedSize(
-            __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(
-                &raw mut (*this).analyzer_,
-            ),
-            Assembler_GraphVisitor_1865::current_operation_origin(Self::Asm::<Assembler_GraphVisitor_1865>(this)),
+        let mut c = MemoryAnalyzer::reserved_size(
+            optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(&raw mut (*this).analyzer),
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::current_operation_origin(Self::asm(this)),
         );
-        let reservation_size: V<WordWithBits<64>> = if c.__Cr_to_bool_const_b2e93() {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_UintPtrConstant_usize_825e8(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                    .base_GraphVisitor_6ac1
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut c) as usize,
-            )
+        let reservation_size: V<WordWithBits<64>> = if c.to_bool() {
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::uint_ptr_constant_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, *optional::<u32>::deref_mut(&raw mut c) as usize)
         } else {
             size
         };
         // Check if we can do bump pointer allocation here.
-        let reachable = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_GotoIfNot_V_Word32_Block_ptr_BranchHint_131c4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_e7603(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(size), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IntPtrConstant_isize_6938c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, kMaxRegularHeapObjectSize as isize))), call_runtime, branch_hint::kTrue) != kGotoDestination;
+        let reachable = AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto_if_not_word32(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::uint_ptr_less_than_assembler(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(size), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::int_ptr_constant_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), call_runtime, BranchHint::True) != GOTO_DESTINATION;
         if reachable {
-            let limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_1053e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, limit_address.base, MemoryRepresentation::UintPtr()));
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_8cb40(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_e7603(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_479e9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, Self::turboshaft_top_AllocationType_9cb36(this, type_))), ConstOrV_Word64_usize::new_Word64(reservation_size))), ConstOrV_Word64_usize::new_Word64(limit)), done, call_runtime, branch_hint::kTrue);
+            let limit = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >::load_off_heap(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
+                limit_address.base,
+                MemoryRepresentation::uint_ptr(),
+            ));
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::branch_word32(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::uint_ptr_less_than_assembler(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word_ptr_add_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_op_index(VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_))), ConstOrVWord64::from_v(reservation_size))), ConstOrVWord64::from_v(limit)), done, call_runtime, BranchHint::True);
         }
         // Call the runtime if bump pointer area exhausted.
-        if Assembler_GraphVisitor_1865::Bind(
-            Self::Asm::<Assembler_GraphVisitor_1865>(this),
-            call_runtime,
-            SourceLocation::CurrentIfDebug(),
-        ) {
-            let allocated = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_ff85f::<HeapObject>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, allocate_builtin, initializer_list::<OpIndex> { __begin_: &[reservation_size.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, Self::turboshaft_AllocateBuiltinDescriptor_fb274(this), OpEffects::new().CanAllocate());
-            VariableReducer::<MachineOptimizationReducer_de0b>::turboshaft_SetVariable_Variable_OpIndex_0d62c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, Self::turboshaft_top_AllocationType_9cb36(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordPtrSub_ConstOrV_Word64_usize_ConstOrV_Word64_usize_013dc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_BitcastHeapObjectToWordPtr_V_HeapObject_d1464(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, allocated)), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IntPtrConstant_isize_6938c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize))).base);
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Goto_Block_ptr_af0cf(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                    .base_GraphVisitor_6ac1
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
+        if AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::bind(Self::asm(this), call_runtime) {
+            let allocated = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >::call::<HeapObject>(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
+                allocate_builtin,
+                initializer_list::<OpIndex> {
+                    __begin: &[reservation_size.base] as *const [OpIndex; 1] as *const OpIndex,
+                    __size: 1,
+                },
+                Self::allocate_builtin_descriptor::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this),
+                OpEffects::new().can_allocate(),
+            );
+            VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word_ptr_sub_assembler(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::bitcast_heap_object_to_word_ptr(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, allocated)), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::int_ptr_constant_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, HEAP_OBJECT_TAG as isize))).base);
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
                 done,
             );
         }
-        Assembler_GraphVisitor_1865::BindReachable(Self::Asm::<Assembler_GraphVisitor_1865>(this), done);
+        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::bind_reachable(Self::asm(this), done);
         // Compute the new top and write it back.
-        let obj_addr =
-            V::<WordWithBits<64>>::new_OpIndex(VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                Self::turboshaft_top_AllocationType_9cb36(this, type_),
-            ));
-        if FlagValues::verify_write_barriers.to_bool() {
-            Self::turboshaft_SetLastYoungAllocation_AllocationType_V_Word64_38dd4(this, type_, obj_addr);
+        let obj_addr = V::<WordWithBits<64>>::from_op_index(VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_)));
+        if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+            Self::set_last_young_allocation(this, type_, obj_addr);
         }
-        VariableReducer::<MachineOptimizationReducer_de0b>::turboshaft_SetVariable_Variable_OpIndex_0d62c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, Self::turboshaft_top_AllocationType_9cb36(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_479e9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, Self::turboshaft_top_AllocationType_9cb36(this, type_))), ConstOrV_Word64_usize::new_Word64(size)).base);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_df353(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, top_address.base, VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base, Self::turboshaft_top_AllocationType_9cb36(this, type_)), MemoryRepresentation::UintPtr(), 0);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_BitcastWordPtrToHeapObject_V_Word64_517da(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_479e9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(obj_addr), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IntPtrConstant_isize_6938c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize))))
+        VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::set_variable::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word_ptr_add_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_op_index(VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_))), ConstOrVWord64::from_v(size)).base);
+        AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::store_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, top_address.base, VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Self::top(this, type_)), MemoryRepresentation::uint_ptr(), 0);
+        AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::bitcast_word_ptr_to_heap_object(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word_ptr_add_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(obj_addr), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::int_ptr_constant_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, HEAP_OBJECT_TAG as isize))))
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceLoadExternalPointer_V_Word32_ExternalPointerTagRange_10145(
+    pub unsafe fn reduce_load_external_pointer(
         this: *mut Self,
         handle: V<WordWithBits<32>>,
         tag_range: TagRange,
     ) -> V<WordWithBits<64>> {
         // Decode loaded external pointer.
-        let table_address: V<WordWithBits<64>> = if IsSharedExternalPointerType(tag_range) {
-            let table_address_address = V::<WordWithBits<64>>::new_OpIndex(
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IsolateField_IsolateFieldId_72b6f(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                        .base_GraphVisitor_6ac1
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    isolate_field_id::kSharedExternalPointerTable,
-                ),
-            );
-            V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_1053e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, table_address_address.base, MemoryRepresentation::UintPtr()))
+        let table_address: V<WordWithBits<64>> = if is_shared_external_pointer_type(tag_range) {
+            let table_address_address =
+                V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                    ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                >::isolate_field_late_escape_analysis_reducer(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<
+                            ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                        >,
+                    IsolateFieldId::SharedExternalPointerTable,
+                ));
+            V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >::load_off_heap(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
+                table_address_address.base,
+                MemoryRepresentation::uint_ptr(),
+            ))
         } else {
-            V::<WordWithBits<64>>::new_OpIndex(
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IsolateField_IsolateFieldId_72b6f(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                        .base_GraphVisitor_6ac1
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    isolate_field_id::kExternalPointerTable,
-                ),
-            )
+            V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >::isolate_field_late_escape_analysis_reducer(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
+                IsolateFieldId::ExternalPointerTable,
+            ))
         };
-        let table = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_LoadOffHeap_OpIndex_i32_MemoryRepresentation_9dafe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, table_address.base, Internals::kExternalEntityTableBasePointerOffset, MemoryRepresentation::UintPtr()));
-        let index = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_382eb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(handle), ConstOrV_Word32_u32::new(kExternalPointerIndexShift));
-        let pointer = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_LoadOffHeap_OpIndex_OptionalOpIndex_i32_MemoryRepresentatio_475ad(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, table.base, OptionalOpIndex::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_94df1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)).base), 0, MemoryRepresentation::Uint64()));
+        let table = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+            ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+        >::load_off_heap_i32(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<
+                    ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                >,
+            table_address.base,
+            Internals::EXTERNAL_ENTITY_TABLE_BASE_POINTER_OFFSET,
+            MemoryRepresentation::uint_ptr(),
+        ));
+        let index = AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word32_shift_right_logical_assembler(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord32::from_v(handle), ConstOrVWord32::new(EXTERNAL_POINTER_INDEX_SHIFT));
+        let pointer = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::load_off_heap_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, table.base, OptionalOpIndex::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::change_uint32_to_uint64_assembler(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord32::from_v(index)).base), 0, MemoryRepresentation::uint64()));
         // We don't expect to see empty fields here. If this is ever needed,
         // consider using an dedicated empty value entry for those tags instead
         // (i.e. an entry with the right tag and nullptr payload).
-        let done = Assembler_GraphVisitor_1865::NewBlock(Self::Asm::<Assembler_GraphVisitor_1865>(this));
-        if tag_range.Size() == 1 {
+        let done = AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::new_block(Self::asm(this));
+        if tag_range.size() == 1 {
             // The common and simple case: we expect a specific tag.
-            let mut tag_bits = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Word64BitwiseAnd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_1271d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(pointer), ConstOrV_Word64_usize::new(kExternalPointerTagMask));
-            tag_bits = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Word64ShiftRightLogical_ConstOrV_Word64_usize_ConstOrV_Word32_u32_47742(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits), ConstOrV_Word32_u32::new(kExternalPointerTagShift as u32));
-            let tag = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_914ed(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits));
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_GotoIf_V_Word32_Block_ptr_BranchHint_fed92(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_6deee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(tag), ConstOrV_Word32_u32::new(tag_range.first as u32)), done, branch_hint::kTrue);
-            // TODO(saelo): it would be nicer to abort here with
-            // AbortReason::kExternalPointerTagMismatch. That might require adding a
-            // builtin call here though, which is not currently available.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Unreachable_8d485(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                    .base_GraphVisitor_6ac1
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
+            let mut tag_bits = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >::word64_bitwise_and_assembler(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
+                ConstOrVWord64::from_v(pointer),
+                ConstOrVWord64::new(EXTERNAL_POINTER_TAG_MASK),
             );
+            tag_bits = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >::word64_shift_right_logical_assembler(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
+                ConstOrVWord64::from_v(tag_bits),
+                ConstOrVWord32::new(EXTERNAL_POINTER_TAG_SHIFT as u32),
+            );
+            let tag = AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::truncate_word64_to_word32_assembler(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(tag_bits));
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto_if_word32(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word32_equal_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord32::from_v(tag), ConstOrVWord32::new(tag_range.first as u32)), done, BranchHint::True);
+            // TODO(saelo): it would be nicer to abort here with
+            // AbortReason::ExternalPointerTagMismatch. That might require adding a
+            // builtin call here though, which is not currently available.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::unreachable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>);
         } else {
             // Not currently supported. Implement once needed.
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
-        Assembler_GraphVisitor_1865::BindReachable(Self::Asm::<Assembler_GraphVisitor_1865>(this), done);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Word64BitwiseAnd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_1271d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(pointer), ConstOrV_Word64_usize::new(kExternalPointerPayloadMask))
+        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::bind_reachable(Self::asm(this), done);
+        AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::word64_bitwise_and_assembler(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(pointer), ConstOrVWord64::new(EXTERNAL_POINTER_PAYLOAD_MASK))
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceMajorGCForCompilerTesting_64797(this: *mut Self) -> V<None_> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_CallRuntime_MajorGCForCompilerTesting_V_Context_NoArguments_ref_4065_d80bf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_NoContextConstant_d725d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base), &CallDescriptorBuilder_NoArguments { _empty: 0 });
-        V::<None_>::Invalid()
+    pub unsafe fn reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> {
+        AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::call_runtime_major_gc_for_compiler_testing::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::no_context_constant_assembler(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>), &NoArguments { _empty: 0 });
+        V::invalid()
     }
 
     #[inline]
-    pub unsafe fn turboshaft_top_AllocationType_9cb36(this: *mut Self, type_: AllocationType) -> Variable {
-        if !(*(&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize))
+    pub unsafe fn top(this: *mut Self, type_: AllocationType) -> SnapshotTableKeyVariableData {
+        if !(*(&raw mut (*this).top as *mut optional<SnapshotTableKeyVariableData>).offset(type_ as isize))
             .base
             .base
             .base
             .base
             .base
-            .__Cr_has_value_const_bef97()
+            .has_value()
         {
-            __Cr_optional_15d95::<Variable>::__Cr_emplace_T_467_7cb11(
-                (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
-                &mut VariableReducer::<MachineOptimizationReducer_de0b>::NewLoopInvariantVariable(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                    RegisterRepresentation::WordPtr().base,
-                ),
-            );
+            optional::<SnapshotTableKeyVariableData>::emplace((&raw mut (*this).top as *mut optional<SnapshotTableKeyVariableData>).offset(type_ as isize), &mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::new_loop_invariant_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, RegisterRepresentation::word_ptr().base));
         }
-        *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(
-            (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
+        *optional::<SnapshotTableKeyVariableData>::value_mut(
+            (&raw mut (*this).top as *mut optional<SnapshotTableKeyVariableData>).offset(type_ as isize),
         )
     }
 
     #[inline]
-    pub unsafe fn turboshaft_AllocateBuiltinDescriptor_fb274(this: *mut Self) -> *const TSCallDescriptor {
-        if (*this).allocate_builtin_descriptor_.is_null() {
-            (*this).allocate_builtin_descriptor_ = CreateAllocateBuiltinDescriptor(
-                Assembler_GraphVisitor_1865::graph_zone(Self::Asm::<Assembler_GraphVisitor_1865>(this)),
-                (*this).isolate_,
-            );
-        }
-        (*this).allocate_builtin_descriptor_
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_AllocateWasmSharedBuiltinDescriptor_b7200(this: *mut Self) -> *const TSCallDescriptor {
-        if (*this).allocate_wasm_shared_builtin_descriptor_.is_null() {
-            (*this).allocate_wasm_shared_builtin_descriptor_ = CreateAllocateWasmSharedBuiltinDescriptor(
-                Assembler_GraphVisitor_1865::graph_zone(Self::Asm::<Assembler_GraphVisitor_1865>(this)),
-                (*this).isolate_,
-            );
-        }
-        (*this).allocate_wasm_shared_builtin_descriptor_
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetLastYoungAllocation_AllocationType_V_Word64_38dd4(
-        this: *mut Self,
-        type_: AllocationType,
-        obj: V<WordWithBits<64>>,
-    ) {
-        let last_value: V<WordWithBits<64>> = if type_ == allocation_type::kYoung {
+    pub unsafe fn set_last_young_allocation(this: *mut Self, type_: AllocationType, obj: V<WordWithBits<64>>) {
+        let last_value: V<WordWithBits<64>> = if matches!(type_, AllocationType::Young) {
             obj
         } else {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IntPtrConstant_isize_6938c(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                    .base_GraphVisitor_6ac1
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                0,
-            )
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::int_ptr_constant_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, 0)
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_df353(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IsolateField_IsolateFieldId_72b6f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, isolate_field_id::kLastYoungAllocation), last_value.base, MemoryRepresentation::UintPtr(), 0);
+        AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::store_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::isolate_field_late_escape_analysis_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, IsolateFieldId::LastYoungAllocation), last_value.base, MemoryRepresentation::uint_ptr(), 0);
     }
 
     #[inline]
-    pub unsafe fn turboshaft_GetLimitAddress_AllocationType_47124(
-        this: *mut Self,
-        type_: AllocationType,
-    ) -> V<WordWithBits<64>> {
-        V::<WordWithBits<64>>::new_OpIndex(
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_IsolateField_IsolateFieldId_72b6f(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
-                    .base_GraphVisitor_6ac1
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                if type_ == allocation_type::kYoung {
-                    isolate_field_id::kNewAllocationInfoLimit
-                } else {
-                    isolate_field_id::kOldAllocationInfoLimit
-                },
-            ),
-        )
+    pub unsafe fn get_limit_address(this: *mut Self, type_: AllocationType) -> V<WordWithBits<64>> {
+        V::from_op_index(AssemblerOpInterface::<
+            ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+        >::isolate_field_late_escape_analysis_reducer(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<
+                    ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                >,
+            if matches!(type_, AllocationType::Young) {
+                IsolateFieldId::NewAllocationInfoLimit
+            } else {
+                IsolateFieldId::OldAllocationInfoLimit
+            },
+        ))
     }
 }
 
-pub type MemoryOptimizationReducer_7f5c =
-    MemoryOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a>>>;
-
-impl MemoryOptimizationReducer_7f5c {
+impl
+    MemoryOptimizationReducer<
+        EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer>,
+    >
+{
     #[inline]
-    pub unsafe fn turboshaft_ctor_51ba6(this: *mut Self) {
-        MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_490a>>::turboshaft_ctor_e2210(
-            this as *mut MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a>>,
-        );
-        __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::ctor(&raw mut (*this).analyzer_);
-        (*this).isolate_ =
-            PipelineData::isolate(Assembler_GraphVisitor_83cf::data(Self::Asm::<Assembler_GraphVisitor_83cf>(this)));
-        (*this).allocate_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
-        (*this).allocate_wasm_shared_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
-        rt::construct_array(
-            &raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>,
-            rt::len(&raw const (*this).top_),
-            |e_1| *e_1 = __Cr_optional_15d95::<Variable>::__Cr_new_0c043(),
-        );
-        (*this).skipped_write_barrier_kind_ =
-            if FlagValues::verify_write_barriers.to_bool() { kSkippedWriteBarrier } else { kNoWriteBarrier };
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerMemoryOptimizationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>())
+            as *mut AssemblerMachineOptimizationReducerMemoryOptimizationReducer
     }
 
     #[inline]
-    pub unsafe fn turboshaft_dtor_149b0(this: *mut Self) {
-        __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_dtor_f7bfb(
-            &raw mut (*this).analyzer_,
-        );
-        MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_490a>>::turboshaft_dtor_117d3(
-            this as *mut MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a>>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Analyze_967b8(this: *mut Self) {
-        let info =
-            PipelineData::info(Assembler_GraphVisitor_83cf::data(Self::Asm::<Assembler_GraphVisitor_83cf>(this)));
-        let mut is_wasm = OptimizedCompilationInfo::IsWasm(info) || OptimizedCompilationInfo::IsWasmBuiltin(info);
-        __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::emplace_PipelineData_ptr_9452(
-            &raw mut (*this).analyzer_,
-            &mut Assembler_GraphVisitor_83cf::data(Self::Asm::<Assembler_GraphVisitor_83cf>(this)),
-            &mut Assembler_GraphVisitor_83cf::phase_zone(Self::Asm::<Assembler_GraphVisitor_83cf>(this)),
-            Assembler_GraphVisitor_83cf::input_graph(Self::Asm::<Assembler_GraphVisitor_83cf>(this)),
-            &mut if OptimizedCompilationInfo::allocation_folding(info) {
-                memory_analyzer_allocation_folding::kDoAllocationFolding
-            } else {
-                memory_analyzer_allocation_folding::kDontAllocationFolding
-            },
-            &raw mut is_wasm,
-        );
-        MemoryAnalyzer::Run(
-            __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(
-                &raw mut (*this).analyzer_,
-            ),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphStore_V_None__StoreOp_ref_d23ce(
-        this: *mut Self,
-        ig_index: V<None_>,
-        store: *const StoreOp,
-    ) -> V<None_> {
-        if (*store).write_barrier != kAssertNoWriteBarrier {
+    pub unsafe fn reduce_input_graph_store(this: *mut Self, ig_index: V<None_>, store: *const StoreOp) -> V<None_> {
+        if !matches!((*store).write_barrier, WriteBarrierKind::AssertNoWriteBarrier) {
             // We cannot skip this optimization if we have to eliminate a
-            // {kAssertNoWriteBarrier}.
-            if ShouldSkipOptimizationStep() {
-                return V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_490a>::turboshaft_ReduceInputGraphStore_OpIndex_StoreOp_ref_0ce42(this as *mut UniformReducerAdapter<ValueNumberingReducer_490a>, ig_index.base, store));
+            // {AssertNoWriteBarrier}.
+            if should_skip_optimization_step() {
+                return V::from_op_index(UniformReducerAdapter::<
+                    ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer,
+                >::reduce_input_graph_store(
+                    this as *mut UniformReducerAdapter<
+                        ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer,
+                    >,
+                    ig_index.base,
+                    store,
+                ));
             }
         }
-        if raw_hash_set_3a4d::count_V_None_(&raw const (*__Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(&raw mut (*this).analyzer_)).skipped_write_barriers.base.base, &raw const ig_index) != 0 {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_85c69(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5d529(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb, StoreOp::base(store), -1), GraphVisitor::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_e4f4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb, StoreOp::index(store), -1), GraphVisitor::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5d529(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, (*this).skipped_write_barrier_kind_, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
-            return V::<None_>::Invalid();
+        if RawHashSetNone::count::<V<None_>, V<None_>, FlatHashSetPolicy<V<None_>>>(
+            &raw const (*optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(
+                &raw mut (*this).analyzer,
+            ))
+            .skipped_write_barriers
+            .base
+            .base,
+            &raw const ig_index,
+        ) != 0
+        {
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::store_optional_op_index_atomic_memory_order(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, GraphVisitor::<MachineOptimizationReducerMemoryOptimizationReducer>::map_to_new_graph_op_index_op_index_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer_memory_optimization_reducer_machine_optimization_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::base(store), -1), GraphVisitor::<MachineOptimizationReducerMemoryOptimizationReducer>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::index(store), -1), GraphVisitor::<MachineOptimizationReducerMemoryOptimizationReducer>::map_to_new_graph_op_index_op_index_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer_memory_optimization_reducer_machine_optimization_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, (*this).skipped_write_barrier_kind, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
+            return V::invalid();
         }
         // Checking if we can realx a FullWriteBarrier into a PointerWriteBarrier.
         // Note that it's important to do this here in REDUCE_INPUT_GRAPH rather
-        // than in a REDUCE method, since this allows DecideObjectIsSmi to see
+        // than in a REDUCE method, since this allows decide_object_is_smi to see
         // Allocates from the input_graph (which don't exist in the output graph
         // since the current reducer lowers them).
-        if (*store).write_barrier == kFullWriteBarrier
-            && DecideObjectIsSmi(
-                Assembler_GraphVisitor_83cf::input_graph(Self::Asm::<Assembler_GraphVisitor_83cf>(this)),
-                V::<Object>::new_OpIndex(StoreOp::value(store)),
-                0,
-            ) == is_smi_decision::kFalse
+        if matches!((*store).write_barrier, WriteBarrierKind::FullWriteBarrier)
+            && matches!(
+                decide_object_is_smi(
+                    AssemblerMachineOptimizationReducerMemoryOptimizationReducer::input_graph(Self::asm(this)),
+                    V::<Object>::from_op_index(StoreOp::value(store)),
+                    0
+                ),
+                IsSmiDecision::False
+            )
         {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_85c69(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, GraphVisitor::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5d529(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb, StoreOp::base(store), -1), GraphVisitor::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_e4f4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb, StoreOp::index(store), -1), GraphVisitor::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5d529(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, kPointerWriteBarrier, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
-            return V::<None_>::Invalid();
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::store_optional_op_index_atomic_memory_order(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, GraphVisitor::<MachineOptimizationReducerMemoryOptimizationReducer>::map_to_new_graph_op_index_op_index_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer_memory_optimization_reducer_machine_optimization_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::base(store), -1), GraphVisitor::<MachineOptimizationReducerMemoryOptimizationReducer>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::index(store), -1), GraphVisitor::<MachineOptimizationReducerMemoryOptimizationReducer>::map_to_new_graph_op_index_op_index_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer_memory_optimization_reducer_machine_optimization_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, WriteBarrierKind::PointerWriteBarrier, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
+            return V::invalid();
         }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_490a>::turboshaft_ReduceInputGraphStore_OpIndex_StoreOp_ref_0ce42(this as *mut UniformReducerAdapter<ValueNumberingReducer_490a>, ig_index.base, store))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer,
+        >::reduce_input_graph_store(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer,
+            >,
+            ig_index.base,
+            store,
+        ))
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceAllocate_V_Word64_AllocationType_AllocationAlignment_0c061(
+    pub unsafe fn reduce_allocate(
         this: *mut Self,
         size: V<WordWithBits<64>>,
         mut type_: AllocationType,
         alignment: AllocationAlignment,
     ) -> V<HeapObject> {
-        if type_ == allocation_type::kSharedOld {
-            let allocate_builtin =
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_NumberConstant_f64_4ffbe(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                        .base_GraphVisitor_32bb
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
+        if matches!(type_, AllocationType::SharedOld) {
+            let allocate_builtin = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+            >::number_constant_f64::<()>(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
+                builtin::WasmAllocateInSharedHeap as f64,
+            )
+            .base;
+            let allocated = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+            >::call::<UntaggedUnion<Any, None_>>(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
+                V::<UntaggedUnionWord64>::from_op_index(allocate_builtin),
+                initializer_list::<OpIndex> {
+                    __begin: &[
+                        size.base,
+                        AssemblerOpInterface::<
+                            ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                        >::smi_constant(
+                            &raw mut (*Self::asm(this)).base_reducer_stack
+                                as *mut AssemblerOpInterface<
+                                    ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                                >,
+                            Smi::from_int(alignment as i32),
+                        )
                         .base,
-                    builtin::WasmAllocateInSharedHeap as f64,
-                )
-                .base;
-            let allocated = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_302fb::<UntaggedUnion<Any, None_>>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(allocate_builtin), initializer_list::<OpIndex> { __begin_: &[size.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_SmiConstant_Tagged_Smi_80596(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, Smi::FromInt(alignment as i32)).base] as *const [OpIndex; 2] as *const OpIndex, __size_: 2 }, Self::turboshaft_AllocateWasmSharedBuiltinDescriptor_bf38c(this), OpEffects::new().CanCallAnything()).base;
-            return V::<HeapObject>::new_OpIndex(allocated);
-        }
-        if FlagValues::single_generation.to_bool() && type_ == allocation_type::kYoung {
-            type_ = allocation_type::kOld;
-        }
-        let top_address = V::<WordWithBits<64>>::new_OpIndex(
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IsolateField_IsolateFieldId_35f62(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                    .base_GraphVisitor_32bb
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                if type_ == allocation_type::kYoung {
-                    isolate_field_id::kNewAllocationInfoTop
-                } else {
-                    isolate_field_id::kOldAllocationInfoTop
+                    ] as *const [OpIndex; 2] as *const OpIndex,
+                    __size: 2,
                 },
-            ),
-        );
-        if MemoryAnalyzer::IsFoldedAllocation(
-            __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(
-                &raw mut (*this).analyzer_,
-            ),
-            Assembler_GraphVisitor_83cf::current_operation_origin(Self::Asm::<Assembler_GraphVisitor_83cf>(this)),
-        ) {
-            let obj_addr =
-                V::<WordWithBits<64>>::new_OpIndex(VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                    Self::turboshaft_top_AllocationType_f7887(this, type_),
-                ));
-            VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_SetVariable_Variable_OpIndex_ce2af(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, Self::turboshaft_top_AllocationType_f7887(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_0d6f1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, Self::turboshaft_top_AllocationType_f7887(this, type_))), ConstOrV_Word64_usize::new_Word64(size)).base);
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_afd2b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, top_address.base, VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, Self::turboshaft_top_AllocationType_f7887(this, type_)), MemoryRepresentation::UintPtr(), 0);
-            return AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_BitcastWordPtrToHeapObject_V_Word64_19bff(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_0d6f1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(obj_addr), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IntPtrConstant_isize_8b45f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize))));
+                Self::allocate_wasm_shared_builtin_descriptor::<
+                    AssemblerMachineOptimizationReducerMemoryOptimizationReducer,
+                >(this),
+                OpEffects::new().can_call_anything(),
+            )
+            .base;
+            return V::from_op_index(allocated);
         }
-        VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_SetVariable_Variable_OpIndex_ce2af(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, Self::turboshaft_top_AllocationType_f7887(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_2ba28(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, top_address.base, MemoryRepresentation::UintPtr()));
-        let allocate_builtin: V<CallTarget> = if !(*__Cr_optional_695cf::<
-            MemoryAnalyzer,
-            __optional_move_base_MemoryAnalyzer_0,
-        >::__Cr_op_arrow_f3827(&raw mut (*this).analyzer_))
-        .is_wasm
-        {
-            if type_ == allocation_type::kYoung {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_eec45(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, builtin::AllocateInYoungGeneration, (*this).isolate_))
+        if FlagValues::SINGLE_GENERATION.to_bool() && matches!(type_, AllocationType::Young) {
+            type_ = AllocationType::Old;
+        }
+        let top_address = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+            ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+        >::isolate_field(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<
+                    ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                >,
+            if matches!(type_, AllocationType::Young) {
+                IsolateFieldId::NewAllocationInfoTop
             } else {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_eec45(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, builtin::AllocateInOldGeneration, (*this).isolate_))
-            }
-        } else {
-            // This lowering is used by Wasm, where we compile isolate-independent
-            // code. Builtin calls simply encode the target builtin ID, which will
-            // be patched to the builtin's address later.
-            if (*this).isolate_.is_null() {
-                let builtin: Builtin = if type_ == allocation_type::kYoung {
-                    builtin::WasmAllocateInYoungGeneration
+                IsolateFieldId::OldAllocationInfoTop
+            },
+        ));
+        if MemoryAnalyzer::is_folded_allocation(
+            optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(&raw mut (*this).analyzer),
+            AssemblerMachineOptimizationReducerMemoryOptimizationReducer::current_operation_origin(Self::asm(this)),
+        ) {
+            let obj_addr = V::<WordWithBits<64>>::from_op_index(VariableReducer::<
+                MachineOptimizationReducerMemoryOptimizationReducer,
+            >::get_variable(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>,
+                Self::top(this, type_),
+            ));
+            VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word_ptr_add(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_op_index(VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_))), ConstOrVWord64::from_v(size)).base);
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::store_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, top_address.base, VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_)), MemoryRepresentation::uint_ptr(), 0);
+            return AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::bitcast_word_ptr_to_heap_object(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word_ptr_add(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(obj_addr), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, HEAP_OBJECT_TAG as isize))));
+        }
+        VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::load_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, top_address.base, MemoryRepresentation::uint_ptr()));
+        let allocate_builtin: V<UntaggedUnionWord64> =
+            if !(*optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(&raw mut (*this).analyzer))
+                .is_wasm
+            {
+                if matches!(type_, AllocationType::Young) {
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >::builtin_code::<()>(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                            >,
+                        builtin::AllocateInYoungGeneration,
+                        (*this).isolate,
+                    ))
                 } else {
-                    builtin::WasmAllocateInOldGeneration
-                };
-                V::<CallTarget>::new_T::<Smi>(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_SmiConstant_Tagged_Smi_80596(
-                        &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                            .base_GraphVisitor_32bb
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        Smi::internal_FromEnum_T_92_7a213(builtin),
-                    ),
-                )
-            } else if type_ == allocation_type::kYoung {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_eec45(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, builtin::WasmAllocateInYoungGeneration, (*this).isolate_))
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >::builtin_code::<()>(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                            >,
+                        builtin::AllocateInOldGeneration,
+                        (*this).isolate,
+                    ))
+                }
             } else {
-                V::<CallTarget>::new_T::<Code>(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_BuiltinCode_Builtin_Isolate_ptr_eec45(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, builtin::WasmAllocateInOldGeneration, (*this).isolate_))
-            }
-        };
-        let call_runtime = Assembler_GraphVisitor_83cf::NewBlock(Self::Asm::<Assembler_GraphVisitor_83cf>(this));
-        let done = Assembler_GraphVisitor_83cf::NewBlock(Self::Asm::<Assembler_GraphVisitor_83cf>(this));
-        let limit_address = Self::turboshaft_GetLimitAddress_AllocationType_66a1d(this, type_);
+                // This lowering is used by Wasm, where we compile isolate-independent
+                // code. Builtin calls simply encode the target builtin ID, which will
+                // be patched to the builtin's address later.
+                if (*this).isolate.is_null() {
+                    let builtin: Builtin = if matches!(type_, AllocationType::Young) {
+                        builtin::WasmAllocateInYoungGeneration
+                    } else {
+                        builtin::WasmAllocateInOldGeneration
+                    };
+                    V::<UntaggedUnionWord64>::from_v_smi(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >::smi_constant(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                            >,
+                        Smi::from_enum_builtin(builtin),
+                    ))
+                } else if matches!(type_, AllocationType::Young) {
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >::builtin_code::<()>(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                            >,
+                        builtin::WasmAllocateInYoungGeneration,
+                        (*this).isolate,
+                    ))
+                } else {
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >::builtin_code::<()>(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                            >,
+                        builtin::WasmAllocateInOldGeneration,
+                        (*this).isolate,
+                    ))
+                }
+            };
+        let call_runtime = AssemblerMachineOptimizationReducerMemoryOptimizationReducer::new_block(Self::asm(this));
+        let done = AssemblerMachineOptimizationReducerMemoryOptimizationReducer::new_block(Self::asm(this));
+        let limit_address = Self::get_limit_address(this, type_);
         // If the allocation size is not statically known or is known to be larger
-        // than kMaxRegularHeapObjectSize, do not update {top(type)} in case of a
+        // than MAX_REGULAR_HEAP_OBJECT_SIZE, do not update {top(type)} in case of a
         // runtime call. This is needed because we cannot allocation-fold large and
         // normal-sized objects.
         let mut constant_size: usize = 0;
-        if !(*AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::matcher(
-            &raw const (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                .base_GraphVisitor_32bb
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-        ))
-        .MatchIntegralWordConstant_usize_ptr(
-            V::<Any>::new_T::<WordWithBits<64>>(size),
-            WordRepresentation::WordPtr(),
-            &raw mut constant_size,
-            std::ptr::null_mut::<isize>(),
-        ) || constant_size > kMaxRegularHeapObjectSize as usize
-        {
-            let result = VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::NewLoopInvariantVariable(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                RegisterRepresentation::Tagged().base,
-            );
+        if !(*AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::matcher(&raw mut (*Self::asm(this)).base_reducer_stack as *const AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>)).match_integral_word_constant_usize(V::<Any>::from_v_word64_word_with_bits(size), WordRepresentation::word_ptr(), &raw mut constant_size, std::ptr::null_mut::<isize>()) || constant_size > MAX_REGULAR_HEAP_OBJECT_SIZE as usize {
+            let result = VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::new_loop_invariant_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, RegisterRepresentation::tagged().base);
             if constant_size == 0 {
                 // Check if we can do bump pointer allocation here.
-                let top_value = V::<WordWithBits<64>>::new_OpIndex(
-                    VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(
-                        &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                        Self::turboshaft_top_AllocationType_f7887(this, type_),
-                    ),
-                );
-                VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_SetVariable_Variable_OpIndex_ce2af(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, result, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_BitcastWordPtrToHeapObject_V_Word64_19bff(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_0d6f1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(top_value), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IntPtrConstant_isize_8b45f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize)))).base);
-                let new_top = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_0d6f1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(top_value), ConstOrV_Word64_usize::new_Word64(size));
-                let limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_2ba28(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, limit_address.base, MemoryRepresentation::UintPtr()));
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_GotoIfNot_ConditionWithHint_Block_ptr_3e6ac(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a5f4d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(new_top), ConstOrV_Word64_usize::new_Word64(limit)), branch_hint::kTrue), call_runtime);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_GotoIfNot_ConditionWithHint_Block_ptr_3e6ac(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a5f4d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(size), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IntPtrConstant_isize_8b45f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, kMaxRegularHeapObjectSize as isize))), branch_hint::kTrue), call_runtime);
-                if FlagValues::verify_write_barriers.to_bool() {
-                    Self::turboshaft_SetLastYoungAllocation_AllocationType_V_Word64_ad24e(this, type_, top_value);
+                let top_value = V::<WordWithBits<64>>::from_op_index(VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_)));
+                VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, result, AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::bitcast_word_ptr_to_heap_object(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word_ptr_add(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(top_value), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, HEAP_OBJECT_TAG as isize)))).base);
+                let new_top = AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word_ptr_add(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(top_value), ConstOrVWord64::from_v(size));
+                let limit = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::load_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, limit_address.base, MemoryRepresentation::uint_ptr()));
+                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::goto_if_not(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::uint_ptr_less_than(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(new_top), ConstOrVWord64::from_v(limit)), BranchHint::True), call_runtime);
+                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::goto_if_not(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::uint_ptr_less_than(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(size), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), BranchHint::True), call_runtime);
+                if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+                    Self::set_last_young_allocation(this, type_, top_value);
                 }
-                VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_SetVariable_Variable_OpIndex_ce2af(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                    Self::turboshaft_top_AllocationType_f7887(this, type_),
-                    new_top.base,
-                );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_afd2b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, top_address.base, new_top.base, MemoryRepresentation::UintPtr(), 0);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Goto_Block_ptr_ac442(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                        .base_GraphVisitor_32bb
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    done,
-                );
+                VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_), new_top.base);
+                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::store_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, top_address.base, new_top.base, MemoryRepresentation::uint_ptr(), 0);
+                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::goto(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, done);
             }
-            if constant_size != 0
-                || Assembler_GraphVisitor_83cf::Bind(
-                    Self::Asm::<Assembler_GraphVisitor_83cf>(this),
-                    call_runtime,
-                    SourceLocation::CurrentIfDebug(),
-                )
-            {
-                VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_SetVariable_Variable_OpIndex_ce2af(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, result, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_302fb::<HeapObject>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, allocate_builtin, initializer_list::<OpIndex> { __begin_: &[size.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, Self::turboshaft_AllocateBuiltinDescriptor_b8722(this), OpEffects::new().CanAllocate()).base);
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Goto_Block_ptr_ac442(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                        .base_GraphVisitor_32bb
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    done,
-                );
+            if constant_size != 0 || AssemblerMachineOptimizationReducerMemoryOptimizationReducer::bind(Self::asm(this), call_runtime) {
+                VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, result, AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::call::<HeapObject>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, allocate_builtin, initializer_list::<OpIndex> { __begin: &[size.base] as *const [OpIndex; 1] as *const OpIndex, __size: 1 }, Self::allocate_builtin_descriptor::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this), OpEffects::new().can_allocate()).base);
+                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::goto(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, done);
             }
-            Assembler_GraphVisitor_83cf::BindReachable(Self::Asm::<Assembler_GraphVisitor_83cf>(this), done);
-            return V::<HeapObject>::new_OpIndex(VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                result,
-            ));
+            AssemblerMachineOptimizationReducerMemoryOptimizationReducer::bind_reachable(Self::asm(this), done);
+            return V::from_op_index(VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, result));
         }
-        let mut c = MemoryAnalyzer::ReservedSize(
-            __Cr_optional_695cf::<MemoryAnalyzer, __optional_move_base_MemoryAnalyzer_0>::__Cr_op_arrow_f3827(
-                &raw mut (*this).analyzer_,
-            ),
-            Assembler_GraphVisitor_83cf::current_operation_origin(Self::Asm::<Assembler_GraphVisitor_83cf>(this)),
+        let mut c = MemoryAnalyzer::reserved_size(
+            optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(&raw mut (*this).analyzer),
+            AssemblerMachineOptimizationReducerMemoryOptimizationReducer::current_operation_origin(Self::asm(this)),
         );
-        let reservation_size: V<WordWithBits<64>> = if c.__Cr_to_bool_const_b2e93() {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_UintPtrConstant_usize_c1481(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                    .base_GraphVisitor_32bb
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut c) as usize,
-            )
+        let reservation_size: V<WordWithBits<64>> = if c.to_bool() {
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::uint_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, *optional::<u32>::deref_mut(&raw mut c) as usize)
         } else {
             size
         };
         // Check if we can do bump pointer allocation here.
-        let reachable = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_GotoIfNot_V_Word32_Block_ptr_BranchHint_9bffb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a5f4d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(size), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IntPtrConstant_isize_8b45f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, kMaxRegularHeapObjectSize as isize))), call_runtime, branch_hint::kTrue) != kGotoDestination;
+        let reachable = AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::goto_if_not_word32(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::uint_ptr_less_than(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(size), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), call_runtime, BranchHint::True) != GOTO_DESTINATION;
         if reachable {
-            let limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_2ba28(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, limit_address.base, MemoryRepresentation::UintPtr()));
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Branch_V_Word32_Block_ptr_Block_ptr_BranchHint_a5be8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a5f4d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_0d6f1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, Self::turboshaft_top_AllocationType_f7887(this, type_))), ConstOrV_Word64_usize::new_Word64(reservation_size))), ConstOrV_Word64_usize::new_Word64(limit)), done, call_runtime, branch_hint::kTrue);
+            let limit = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+            >::load_off_heap(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
+                limit_address.base,
+                MemoryRepresentation::uint_ptr(),
+            ));
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::branch_word32(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::uint_ptr_less_than(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word_ptr_add(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_op_index(VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_))), ConstOrVWord64::from_v(reservation_size))), ConstOrVWord64::from_v(limit)), done, call_runtime, BranchHint::True);
         }
         // Call the runtime if bump pointer area exhausted.
-        if Assembler_GraphVisitor_83cf::Bind(
-            Self::Asm::<Assembler_GraphVisitor_83cf>(this),
-            call_runtime,
-            SourceLocation::CurrentIfDebug(),
-        ) {
-            let allocated = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_302fb::<HeapObject>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, allocate_builtin, initializer_list::<OpIndex> { __begin_: &[reservation_size.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, Self::turboshaft_AllocateBuiltinDescriptor_b8722(this), OpEffects::new().CanAllocate());
-            VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_SetVariable_Variable_OpIndex_ce2af(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, Self::turboshaft_top_AllocationType_f7887(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordPtrSub_ConstOrV_Word64_usize_ConstOrV_Word64_usize_33649(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_BitcastHeapObjectToWordPtr_V_HeapObject_c3f70(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, allocated)), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IntPtrConstant_isize_8b45f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize))).base);
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Goto_Block_ptr_ac442(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                    .base_GraphVisitor_32bb
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
+        if AssemblerMachineOptimizationReducerMemoryOptimizationReducer::bind(Self::asm(this), call_runtime) {
+            let allocated = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+            >::call::<HeapObject>(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
+                allocate_builtin,
+                initializer_list::<OpIndex> {
+                    __begin: &[reservation_size.base] as *const [OpIndex; 1] as *const OpIndex,
+                    __size: 1,
+                },
+                Self::allocate_builtin_descriptor::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this),
+                OpEffects::new().can_allocate(),
+            );
+            VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word_ptr_sub(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::bitcast_heap_object_to_word_ptr(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, allocated)), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, HEAP_OBJECT_TAG as isize))).base);
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::goto(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
                 done,
             );
         }
-        Assembler_GraphVisitor_83cf::BindReachable(Self::Asm::<Assembler_GraphVisitor_83cf>(this), done);
+        AssemblerMachineOptimizationReducerMemoryOptimizationReducer::bind_reachable(Self::asm(this), done);
         // Compute the new top and write it back.
-        let obj_addr =
-            V::<WordWithBits<64>>::new_OpIndex(VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                Self::turboshaft_top_AllocationType_f7887(this, type_),
-            ));
-        if FlagValues::verify_write_barriers.to_bool() {
-            Self::turboshaft_SetLastYoungAllocation_AllocationType_V_Word64_ad24e(this, type_, obj_addr);
+        let obj_addr = V::<WordWithBits<64>>::from_op_index(VariableReducer::<
+            MachineOptimizationReducerMemoryOptimizationReducer,
+        >::get_variable(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>,
+            Self::top(this, type_),
+        ));
+        if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+            Self::set_last_young_allocation(this, type_, obj_addr);
         }
-        VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_SetVariable_Variable_OpIndex_ce2af(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, Self::turboshaft_top_AllocationType_f7887(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_0d6f1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, Self::turboshaft_top_AllocationType_f7887(this, type_))), ConstOrV_Word64_usize::new_Word64(size)).base);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_afd2b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, top_address.base, VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base, Self::turboshaft_top_AllocationType_f7887(this, type_)), MemoryRepresentation::UintPtr(), 0);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_BitcastWordPtrToHeapObject_V_Word64_19bff(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_0d6f1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(obj_addr), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IntPtrConstant_isize_8b45f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, kHeapObjectTag as isize))))
+        VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::set_variable::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word_ptr_add(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_op_index(VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_))), ConstOrVWord64::from_v(size)).base);
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::store_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, top_address.base, VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::get_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, Self::top(this, type_)), MemoryRepresentation::uint_ptr(), 0);
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::bitcast_word_ptr_to_heap_object(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word_ptr_add(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(obj_addr), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, HEAP_OBJECT_TAG as isize))))
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceLoadExternalPointer_V_Word32_ExternalPointerTagRange_bd958(
+    pub unsafe fn reduce_load_external_pointer(
         this: *mut Self,
         handle: V<WordWithBits<32>>,
         tag_range: TagRange,
     ) -> V<WordWithBits<64>> {
         // Decode loaded external pointer.
-        let table_address: V<WordWithBits<64>> = if IsSharedExternalPointerType(tag_range) {
-            let table_address_address = V::<WordWithBits<64>>::new_OpIndex(
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IsolateField_IsolateFieldId_35f62(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                        .base_GraphVisitor_32bb
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    isolate_field_id::kSharedExternalPointerTable,
-                ),
-            );
-            V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_2ba28(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, table_address_address.base, MemoryRepresentation::UintPtr()))
+        let table_address: V<WordWithBits<64>> = if is_shared_external_pointer_type(tag_range) {
+            let table_address_address = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+            >::isolate_field(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
+                IsolateFieldId::SharedExternalPointerTable,
+            ));
+            V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+            >::load_off_heap(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
+                table_address_address.base,
+                MemoryRepresentation::uint_ptr(),
+            ))
         } else {
-            V::<WordWithBits<64>>::new_OpIndex(
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IsolateField_IsolateFieldId_35f62(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                        .base_GraphVisitor_32bb
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    isolate_field_id::kExternalPointerTable,
-                ),
-            )
+            V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+            >::isolate_field(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
+                IsolateFieldId::ExternalPointerTable,
+            ))
         };
-        let table = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_LoadOffHeap_OpIndex_i32_MemoryRepresentation_62e46(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, table_address.base, Internals::kExternalEntityTableBasePointerOffset, MemoryRepresentation::UintPtr()));
-        let index = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_5378d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(handle), ConstOrV_Word32_u32::new(kExternalPointerIndexShift));
-        let pointer = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_LoadOffHeap_OpIndex_OptionalOpIndex_i32_MemoryRepresentatio_5efbf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, table.base, OptionalOpIndex::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_a79a4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)).base), 0, MemoryRepresentation::Uint64()));
+        let table = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+            ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+        >::load_off_heap_i32(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<
+                    ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                >,
+            table_address.base,
+            Internals::EXTERNAL_ENTITY_TABLE_BASE_POINTER_OFFSET,
+            MemoryRepresentation::uint_ptr(),
+        ));
+        let index = AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word32_shift_right_logical(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord32::from_v(handle), ConstOrVWord32::new(EXTERNAL_POINTER_INDEX_SHIFT));
+        let pointer = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::load_off_heap_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, table.base, OptionalOpIndex::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::change_uint32_to_uint64(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord32::from_v(index)).base), 0, MemoryRepresentation::uint64()));
         // We don't expect to see empty fields here. If this is ever needed,
         // consider using an dedicated empty value entry for those tags instead
         // (i.e. an entry with the right tag and nullptr payload).
-        let done = Assembler_GraphVisitor_83cf::NewBlock(Self::Asm::<Assembler_GraphVisitor_83cf>(this));
-        if tag_range.Size() == 1 {
+        let done = AssemblerMachineOptimizationReducerMemoryOptimizationReducer::new_block(Self::asm(this));
+        if tag_range.size() == 1 {
             // The common and simple case: we expect a specific tag.
-            let mut tag_bits = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Word64BitwiseAnd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_42e39(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(pointer), ConstOrV_Word64_usize::new(kExternalPointerTagMask));
-            tag_bits = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Word64ShiftRightLogical_ConstOrV_Word64_usize_ConstOrV_Word32_u32_81a1f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits), ConstOrV_Word32_u32::new(kExternalPointerTagShift as u32));
-            let tag = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_80a27(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits));
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_GotoIf_V_Word32_Block_ptr_BranchHint_aae79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_638d2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(tag), ConstOrV_Word32_u32::new(tag_range.first as u32)), done, branch_hint::kTrue);
-            // TODO(saelo): it would be nicer to abort here with
-            // AbortReason::kExternalPointerTagMismatch. That might require adding a
-            // builtin call here though, which is not currently available.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Unreachable_17c7f(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                    .base_GraphVisitor_32bb
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
+            let mut tag_bits = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+            >::word64_bitwise_and(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
+                ConstOrVWord64::from_v(pointer),
+                ConstOrVWord64::new(EXTERNAL_POINTER_TAG_MASK),
             );
+            tag_bits = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+            >::word64_shift_right_logical(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
+                ConstOrVWord64::from_v(tag_bits),
+                ConstOrVWord32::new(EXTERNAL_POINTER_TAG_SHIFT as u32),
+            );
+            let tag = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+            >::truncate_word64_to_word32(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                    >,
+                ConstOrVWord64::from_v(tag_bits),
+            );
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::goto_if_word32(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word32_equal(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord32::from_v(tag), ConstOrVWord32::new(tag_range.first as u32)), done, BranchHint::True);
+            // TODO(saelo): it would be nicer to abort here with
+            // AbortReason::ExternalPointerTagMismatch. That might require adding a
+            // builtin call here though, which is not currently available.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::unreachable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>);
         } else {
             // Not currently supported. Implement once needed.
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
-        Assembler_GraphVisitor_83cf::BindReachable(Self::Asm::<Assembler_GraphVisitor_83cf>(this), done);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Word64BitwiseAnd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_42e39(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(pointer), ConstOrV_Word64_usize::new(kExternalPointerPayloadMask))
+        AssemblerMachineOptimizationReducerMemoryOptimizationReducer::bind_reachable(Self::asm(this), done);
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::word64_bitwise_and(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, ConstOrVWord64::from_v(pointer), ConstOrVWord64::new(EXTERNAL_POINTER_PAYLOAD_MASK))
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceMajorGCForCompilerTesting_9280b(this: *mut Self) -> V<None_> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_CallRuntime_MajorGCForCompilerTesting_V_Context_NoArguments_ref_4065_94c49(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_NoContextConstant_3b98b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base), &CallDescriptorBuilder_NoArguments { _empty: 0 });
-        V::<None_>::Invalid()
+    pub unsafe fn reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> {
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::call_runtime_major_gc_for_compiler_testing::<()>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::no_context_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>), &NoArguments { _empty: 0 });
+        V::invalid()
     }
 
     #[inline]
-    pub unsafe fn turboshaft_top_AllocationType_f7887(this: *mut Self, type_: AllocationType) -> Variable {
-        if !(*(&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize))
+    pub unsafe fn top(this: *mut Self, type_: AllocationType) -> SnapshotTableKeyVariableData {
+        if !(*(&raw mut (*this).top as *mut optional<SnapshotTableKeyVariableData>).offset(type_ as isize))
             .base
             .base
             .base
             .base
             .base
-            .__Cr_has_value_const_bef97()
+            .has_value()
         {
-            __Cr_optional_15d95::<Variable>::__Cr_emplace_T_467_7cb11(
-                (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
-                &mut VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::NewLoopInvariantVariable(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                    RegisterRepresentation::WordPtr().base,
-                ),
-            );
+            optional::<SnapshotTableKeyVariableData>::emplace((&raw mut (*this).top as *mut optional<SnapshotTableKeyVariableData>).offset(type_ as isize), &mut VariableReducer::<MachineOptimizationReducerMemoryOptimizationReducer>::new_loop_invariant_variable(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<MachineOptimizationReducerMemoryOptimizationReducer>, RegisterRepresentation::word_ptr().base));
         }
-        *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(
-            (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
+        *optional::<SnapshotTableKeyVariableData>::value_mut(
+            (&raw mut (*this).top as *mut optional<SnapshotTableKeyVariableData>).offset(type_ as isize),
         )
     }
 
     #[inline]
-    pub unsafe fn turboshaft_AllocateBuiltinDescriptor_b8722(this: *mut Self) -> *const TSCallDescriptor {
-        if (*this).allocate_builtin_descriptor_.is_null() {
-            (*this).allocate_builtin_descriptor_ = CreateAllocateBuiltinDescriptor(
-                Assembler_GraphVisitor_83cf::graph_zone(Self::Asm::<Assembler_GraphVisitor_83cf>(this)),
-                (*this).isolate_,
-            );
-        }
-        (*this).allocate_builtin_descriptor_
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_AllocateWasmSharedBuiltinDescriptor_bf38c(this: *mut Self) -> *const TSCallDescriptor {
-        if (*this).allocate_wasm_shared_builtin_descriptor_.is_null() {
-            (*this).allocate_wasm_shared_builtin_descriptor_ = CreateAllocateWasmSharedBuiltinDescriptor(
-                Assembler_GraphVisitor_83cf::graph_zone(Self::Asm::<Assembler_GraphVisitor_83cf>(this)),
-                (*this).isolate_,
-            );
-        }
-        (*this).allocate_wasm_shared_builtin_descriptor_
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetLastYoungAllocation_AllocationType_V_Word64_ad24e(
-        this: *mut Self,
-        type_: AllocationType,
-        obj: V<WordWithBits<64>>,
-    ) {
-        let last_value: V<WordWithBits<64>> = if type_ == allocation_type::kYoung {
+    pub unsafe fn set_last_young_allocation(this: *mut Self, type_: AllocationType, obj: V<WordWithBits<64>>) {
+        let last_value: V<WordWithBits<64>> = if matches!(type_, AllocationType::Young) {
             obj
         } else {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IntPtrConstant_isize_8b45f(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                    .base_GraphVisitor_32bb
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                0,
-            )
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, 0)
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_afd2b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IsolateField_IsolateFieldId_35f62(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kLastYoungAllocation), last_value.base, MemoryRepresentation::UintPtr(), 0);
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::store_off_heap(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>::isolate_field(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>>, IsolateFieldId::LastYoungAllocation), last_value.base, MemoryRepresentation::uint_ptr(), 0);
     }
 
     #[inline]
-    pub unsafe fn turboshaft_GetLimitAddress_AllocationType_66a1d(
-        this: *mut Self,
-        type_: AllocationType,
-    ) -> V<WordWithBits<64>> {
-        V::<WordWithBits<64>>::new_OpIndex(
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_IsolateField_IsolateFieldId_35f62(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
-                    .base_GraphVisitor_32bb
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                if type_ == allocation_type::kYoung {
-                    isolate_field_id::kNewAllocationInfoLimit
-                } else {
-                    isolate_field_id::kOldAllocationInfoLimit
-                },
-            ),
-        )
+    pub unsafe fn get_limit_address(this: *mut Self, type_: AllocationType) -> V<WordWithBits<64>> {
+        V::from_op_index(AssemblerOpInterface::<
+            ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+        >::isolate_field(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<
+                    ReducerBase<GraphEmitterMachineOptimizationReducerMemoryOptimizationReducer>,
+                >,
+            if matches!(type_, AllocationType::Young) {
+                IsolateFieldId::NewAllocationInfoLimit
+            } else {
+                IsolateFieldId::OldAllocationInfoLimit
+            },
+        ))
     }
 }
 
-impl<Next: Copy> MemoryOptimizationReducer<Next> {
+impl MemoryOptimizationReducerStackBottom {
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerIfElseCascadeToSwitchReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerIfElseCascadeToSwitchReducer
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_store(this: *mut Self, ig_index: V<None_>, store: *const StoreOp) -> V<None_> {
+        if !matches!((*store).write_barrier, WriteBarrierKind::AssertNoWriteBarrier) {
+            // We cannot skip this optimization if we have to eliminate a
+            // {AssertNoWriteBarrier}.
+            if should_skip_optimization_step() {
+                return V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerIfElseCascadeToSwitchReducer>::reduce_input_graph_store(this as *mut UniformReducerAdapter<ValueNumberingReducerIfElseCascadeToSwitchReducer>, ig_index.base, store));
+            }
+        }
+        if RawHashSetNone::count::<V<None_>, V<None_>, FlatHashSetPolicy<V<None_>>>(
+            &raw const (*optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(
+                &raw mut (*this).analyzer,
+            ))
+            .skipped_write_barriers
+            .base
+            .base,
+            &raw const ig_index,
+        ) != 0
+        {
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::store_optional_op_index_atomic_memory_order(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, GraphVisitor::<IfElseCascadeToSwitchReducer>::map_to_new_graph_op_index_op_index_assembler_op_interface_value_numbering_reducer_emit_projection_reducer_machine_optimization_reducer_memory_optimization_reducer_late_escape_analysis_reducer_if_else_cascade_to_switch_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::base(store), -1), GraphVisitor::<IfElseCascadeToSwitchReducer>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::index(store), -1), GraphVisitor::<IfElseCascadeToSwitchReducer>::map_to_new_graph_op_index_op_index_assembler_op_interface_value_numbering_reducer_emit_projection_reducer_machine_optimization_reducer_memory_optimization_reducer_late_escape_analysis_reducer_if_else_cascade_to_switch_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, (*this).skipped_write_barrier_kind, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
+            return V::invalid();
+        }
+        // Checking if we can realx a FullWriteBarrier into a PointerWriteBarrier.
+        // Note that it's important to do this here in REDUCE_INPUT_GRAPH rather
+        // than in a REDUCE method, since this allows decide_object_is_smi to see
+        // Allocates from the input_graph (which don't exist in the output graph
+        // since the current reducer lowers them).
+        if matches!((*store).write_barrier, WriteBarrierKind::FullWriteBarrier)
+            && matches!(
+                decide_object_is_smi(
+                    AssemblerIfElseCascadeToSwitchReducer::input_graph(Self::asm(this)),
+                    V::<Object>::from_op_index(StoreOp::value(store)),
+                    0
+                ),
+                IsSmiDecision::False
+            )
+        {
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::store_optional_op_index_atomic_memory_order(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, GraphVisitor::<IfElseCascadeToSwitchReducer>::map_to_new_graph_op_index_op_index_assembler_op_interface_value_numbering_reducer_emit_projection_reducer_machine_optimization_reducer_memory_optimization_reducer_late_escape_analysis_reducer_if_else_cascade_to_switch_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::base(store), -1), GraphVisitor::<IfElseCascadeToSwitchReducer>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::index(store), -1), GraphVisitor::<IfElseCascadeToSwitchReducer>::map_to_new_graph_op_index_op_index_assembler_op_interface_value_numbering_reducer_emit_projection_reducer_machine_optimization_reducer_memory_optimization_reducer_late_escape_analysis_reducer_if_else_cascade_to_switch_reducer_no_can_be_invalid(&raw mut (*Self::asm(this)).base_reducer_stack, StoreOp::value(store), -1), (*store).kind, (*store).stored_rep, WriteBarrierKind::PointerWriteBarrier, StoreOp::memory_order(store), (*store).offset, (*store).element_size_log2, (*store).maybe_initializing_or_transitioning, StoreOp::trusted_pointer_tag(store));
+            return V::invalid();
+        }
+        V::from_op_index(
+            UniformReducerAdapter::<ValueNumberingReducerIfElseCascadeToSwitchReducer>::reduce_input_graph_store(
+                this as *mut UniformReducerAdapter<ValueNumberingReducerIfElseCascadeToSwitchReducer>,
+                ig_index.base,
+                store,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn reduce_allocate(
+        this: *mut Self,
+        size: V<WordWithBits<64>>,
+        mut type_: AllocationType,
+        alignment: AllocationAlignment,
+    ) -> V<HeapObject> {
+        if matches!(type_, AllocationType::SharedOld) {
+            let allocate_builtin = AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::number_constant_f64::<()>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, builtin::WasmAllocateInSharedHeap as f64).base;
+            let allocated = AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::call::<
+                UntaggedUnion<Any, None_>,
+            >(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                V::<UntaggedUnionWord64>::from_op_index(allocate_builtin),
+                initializer_list::<OpIndex> {
+                    __begin: &[
+                        size.base,
+                        AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::smi_constant(
+                            &raw mut (*Self::asm(this)).base_reducer_stack
+                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                            Smi::from_int(alignment as i32),
+                        )
+                        .base,
+                    ] as *const [OpIndex; 2] as *const OpIndex,
+                    __size: 2,
+                },
+                Self::allocate_wasm_shared_builtin_descriptor::<AssemblerIfElseCascadeToSwitchReducer>(this),
+                OpEffects::new().can_call_anything(),
+            )
+            .base;
+            return V::from_op_index(allocated);
+        }
+        if FlagValues::SINGLE_GENERATION.to_bool() && matches!(type_, AllocationType::Young) {
+            type_ = AllocationType::Old;
+        }
+        let top_address = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+            ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+        >::isolate_field(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+            if matches!(type_, AllocationType::Young) {
+                IsolateFieldId::NewAllocationInfoTop
+            } else {
+                IsolateFieldId::OldAllocationInfoTop
+            },
+        ));
+        if MemoryAnalyzer::is_folded_allocation(
+            optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(&raw mut (*this).analyzer),
+            AssemblerIfElseCascadeToSwitchReducer::current_operation_origin(Self::asm(this)),
+        ) {
+            let obj_addr =
+                V::<WordWithBits<64>>::from_op_index(VariableReducer::<IfElseCascadeToSwitchReducer>::get_variable(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                    Self::top(this, type_),
+                ));
+            VariableReducer::<IfElseCascadeToSwitchReducer>::set_variable::<AssemblerIfElseCascadeToSwitchReducer>(
+                &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                Self::top(this, type_),
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word_ptr_add(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    ConstOrVWord64::from_op_index(VariableReducer::<IfElseCascadeToSwitchReducer>::get_variable(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                        Self::top(this, type_),
+                    )),
+                    ConstOrVWord64::from_v(size),
+                )
+                .base,
+            );
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::store_off_heap(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                top_address.base,
+                VariableReducer::<IfElseCascadeToSwitchReducer>::get_variable(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                    Self::top(this, type_),
+                ),
+                MemoryRepresentation::uint_ptr(),
+                0,
+            );
+            return AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::bitcast_word_ptr_to_heap_object(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word_ptr_add(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, ConstOrVWord64::from_v(obj_addr), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, HEAP_OBJECT_TAG as isize))));
+        }
+        VariableReducer::<IfElseCascadeToSwitchReducer>::set_variable::<AssemblerIfElseCascadeToSwitchReducer>(
+            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+            Self::top(this, type_),
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::load_off_heap(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                top_address.base,
+                MemoryRepresentation::uint_ptr(),
+            ),
+        );
+        let allocate_builtin: V<UntaggedUnionWord64> =
+            if !(*optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(&raw mut (*this).analyzer))
+                .is_wasm
+            {
+                if matches!(type_, AllocationType::Young) {
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+                    >::builtin_code::<()>(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                        builtin::AllocateInYoungGeneration,
+                        (*this).isolate,
+                    ))
+                } else {
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+                    >::builtin_code::<()>(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                        builtin::AllocateInOldGeneration,
+                        (*this).isolate,
+                    ))
+                }
+            } else {
+                // This lowering is used by Wasm, where we compile isolate-independent
+                // code. Builtin calls simply encode the target builtin ID, which will
+                // be patched to the builtin's address later.
+                if (*this).isolate.is_null() {
+                    let builtin: Builtin = if matches!(type_, AllocationType::Young) {
+                        builtin::WasmAllocateInYoungGeneration
+                    } else {
+                        builtin::WasmAllocateInOldGeneration
+                    };
+                    V::<UntaggedUnionWord64>::from_v_smi(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+                    >::smi_constant(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                        Smi::from_enum_builtin(builtin),
+                    ))
+                } else if matches!(type_, AllocationType::Young) {
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+                    >::builtin_code::<()>(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                        builtin::WasmAllocateInYoungGeneration,
+                        (*this).isolate,
+                    ))
+                } else {
+                    V::<UntaggedUnionWord64>::from_v_code(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+                    >::builtin_code::<()>(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                        builtin::WasmAllocateInOldGeneration,
+                        (*this).isolate,
+                    ))
+                }
+            };
+        let call_runtime = AssemblerIfElseCascadeToSwitchReducer::new_block(Self::asm(this));
+        let done = AssemblerIfElseCascadeToSwitchReducer::new_block(Self::asm(this));
+        let limit_address = Self::get_limit_address(this, type_);
+        // If the allocation size is not statically known or is known to be larger
+        // than MAX_REGULAR_HEAP_OBJECT_SIZE, do not update {top(type)} in case of a
+        // runtime call. This is needed because we cannot allocation-fold large and
+        // normal-sized objects.
+        let mut constant_size: usize = 0;
+        if !(*AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::matcher(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *const AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+        ))
+        .match_integral_word_constant_usize(
+            V::<Any>::from_v_word64_word_with_bits(size),
+            WordRepresentation::word_ptr(),
+            &raw mut constant_size,
+            std::ptr::null_mut::<isize>(),
+        ) || constant_size > MAX_REGULAR_HEAP_OBJECT_SIZE as usize
+        {
+            let result = VariableReducer::<IfElseCascadeToSwitchReducer>::new_loop_invariant_variable(
+                &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                RegisterRepresentation::tagged().base,
+            );
+            if constant_size == 0 {
+                // Check if we can do bump pointer allocation here.
+                let top_value = V::<WordWithBits<64>>::from_op_index(
+                    VariableReducer::<IfElseCascadeToSwitchReducer>::get_variable(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                        Self::top(this, type_),
+                    ),
+                );
+                VariableReducer::<IfElseCascadeToSwitchReducer>::set_variable::<AssemblerIfElseCascadeToSwitchReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<IfElseCascadeToSwitchReducer>, result, AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::bitcast_word_ptr_to_heap_object(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word_ptr_add(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, ConstOrVWord64::from_v(top_value), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, HEAP_OBJECT_TAG as isize)))).base);
+                let new_top =
+                    AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word_ptr_add(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                        ConstOrVWord64::from_v(top_value),
+                        ConstOrVWord64::from_v(size),
+                    );
+                let limit = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                    ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+                >::load_off_heap(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    limit_address.base,
+                    MemoryRepresentation::uint_ptr(),
+                ));
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::goto_if_not(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::uint_ptr_less_than(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, ConstOrVWord64::from_v(new_top), ConstOrVWord64::from_v(limit)), BranchHint::True), call_runtime);
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::goto_if_not(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::uint_ptr_less_than(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, ConstOrVWord64::from_v(size), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, MAX_REGULAR_HEAP_OBJECT_SIZE as isize))), BranchHint::True), call_runtime);
+                if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+                    Self::set_last_young_allocation(this, type_, top_value);
+                }
+                VariableReducer::<IfElseCascadeToSwitchReducer>::set_variable::<AssemblerIfElseCascadeToSwitchReducer>(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                    Self::top(this, type_),
+                    new_top.base,
+                );
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::store_off_heap(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    top_address.base,
+                    new_top.base,
+                    MemoryRepresentation::uint_ptr(),
+                    0,
+                );
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::goto(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    done,
+                );
+            }
+            if constant_size != 0 || AssemblerIfElseCascadeToSwitchReducer::bind(Self::asm(this), call_runtime) {
+                VariableReducer::<IfElseCascadeToSwitchReducer>::set_variable::<AssemblerIfElseCascadeToSwitchReducer>(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                    result,
+                    AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::call::<HeapObject>(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                        allocate_builtin,
+                        initializer_list::<OpIndex> {
+                            __begin: &[size.base] as *const [OpIndex; 1] as *const OpIndex,
+                            __size: 1,
+                        },
+                        Self::allocate_builtin_descriptor::<AssemblerIfElseCascadeToSwitchReducer>(this),
+                        OpEffects::new().can_allocate(),
+                    )
+                    .base,
+                );
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::goto(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    done,
+                );
+            }
+            AssemblerIfElseCascadeToSwitchReducer::bind_reachable(Self::asm(this), done);
+            return V::from_op_index(VariableReducer::<IfElseCascadeToSwitchReducer>::get_variable(
+                &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                result,
+            ));
+        }
+        let mut c = MemoryAnalyzer::reserved_size(
+            optional_2::<MemoryAnalyzer, OptionalMoveBaseMemoryAnalyzer>::arrow_mut(&raw mut (*this).analyzer),
+            AssemblerIfElseCascadeToSwitchReducer::current_operation_origin(Self::asm(this)),
+        );
+        let reservation_size: V<WordWithBits<64>> = if c.to_bool() {
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::uint_ptr_constant(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                *optional::<u32>::deref_mut(&raw mut c) as usize,
+            )
+        } else {
+            size
+        };
+        // Check if we can do bump pointer allocation here.
+        let reachable =
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::goto_if_not_word32(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::uint_ptr_less_than(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    ConstOrVWord64::from_v(size),
+                    ConstOrVWord64::from_v(
+                        AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::int_ptr_constant(
+                            &raw mut (*Self::asm(this)).base_reducer_stack
+                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                            MAX_REGULAR_HEAP_OBJECT_SIZE as isize,
+                        ),
+                    ),
+                ),
+                call_runtime,
+                BranchHint::True,
+            ) != GOTO_DESTINATION;
+        if reachable {
+            let limit = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+            >::load_off_heap(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                limit_address.base,
+                MemoryRepresentation::uint_ptr(),
+            ));
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::branch_word32(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::uint_ptr_less_than(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    ConstOrVWord64::from_v(
+                        AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word_ptr_add(
+                            &raw mut (*Self::asm(this)).base_reducer_stack
+                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                            ConstOrVWord64::from_op_index(
+                                VariableReducer::<IfElseCascadeToSwitchReducer>::get_variable(
+                                    &raw mut (*Self::asm(this)).base_reducer_stack
+                                        as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                                    Self::top(this, type_),
+                                ),
+                            ),
+                            ConstOrVWord64::from_v(reservation_size),
+                        ),
+                    ),
+                    ConstOrVWord64::from_v(limit),
+                ),
+                done,
+                call_runtime,
+                BranchHint::True,
+            );
+        }
+        // Call the runtime if bump pointer area exhausted.
+        if AssemblerIfElseCascadeToSwitchReducer::bind(Self::asm(this), call_runtime) {
+            let allocated =
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::call::<HeapObject>(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    allocate_builtin,
+                    initializer_list::<OpIndex> {
+                        __begin: &[reservation_size.base] as *const [OpIndex; 1] as *const OpIndex,
+                        __size: 1,
+                    },
+                    Self::allocate_builtin_descriptor::<AssemblerIfElseCascadeToSwitchReducer>(this),
+                    OpEffects::new().can_allocate(),
+                );
+            VariableReducer::<IfElseCascadeToSwitchReducer>::set_variable::<AssemblerIfElseCascadeToSwitchReducer>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<IfElseCascadeToSwitchReducer>, Self::top(this, type_), AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word_ptr_sub(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::bitcast_heap_object_to_word_ptr(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, allocated)), ConstOrVWord64::from_v(AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::int_ptr_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, HEAP_OBJECT_TAG as isize))).base);
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::goto(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                done,
+            );
+        }
+        AssemblerIfElseCascadeToSwitchReducer::bind_reachable(Self::asm(this), done);
+        // Compute the new top and write it back.
+        let obj_addr =
+            V::<WordWithBits<64>>::from_op_index(VariableReducer::<IfElseCascadeToSwitchReducer>::get_variable(
+                &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                Self::top(this, type_),
+            ));
+        if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+            Self::set_last_young_allocation(this, type_, obj_addr);
+        }
+        VariableReducer::<IfElseCascadeToSwitchReducer>::set_variable::<AssemblerIfElseCascadeToSwitchReducer>(
+            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+            Self::top(this, type_),
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word_ptr_add(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                ConstOrVWord64::from_op_index(VariableReducer::<IfElseCascadeToSwitchReducer>::get_variable(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                    Self::top(this, type_),
+                )),
+                ConstOrVWord64::from_v(size),
+            )
+            .base,
+        );
+        AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::store_off_heap(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+            top_address.base,
+            VariableReducer::<IfElseCascadeToSwitchReducer>::get_variable(
+                &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                Self::top(this, type_),
+            ),
+            MemoryRepresentation::uint_ptr(),
+            0,
+        );
+        AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::bitcast_word_ptr_to_heap_object(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word_ptr_add(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                ConstOrVWord64::from_v(obj_addr),
+                ConstOrVWord64::from_v(
+                    AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::int_ptr_constant(
+                        &raw mut (*Self::asm(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                        HEAP_OBJECT_TAG as isize,
+                    ),
+                ),
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn reduce_load_external_pointer(
+        this: *mut Self,
+        handle: V<WordWithBits<32>>,
+        tag_range: TagRange,
+    ) -> V<WordWithBits<64>> {
+        // Decode loaded external pointer.
+        let table_address: V<WordWithBits<64>> = if is_shared_external_pointer_type(tag_range) {
+            let table_address_address = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+            >::isolate_field(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                IsolateFieldId::SharedExternalPointerTable,
+            ));
+            V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+            >::load_off_heap(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                table_address_address.base,
+                MemoryRepresentation::uint_ptr(),
+            ))
+        } else {
+            V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+            >::isolate_field(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                IsolateFieldId::ExternalPointerTable,
+            ))
+        };
+        let table = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+            ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+        >::load_off_heap_i32(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+            table_address.base,
+            Internals::EXTERNAL_ENTITY_TABLE_BASE_POINTER_OFFSET,
+            MemoryRepresentation::uint_ptr(),
+        ));
+        let index =
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word32_shift_right_logical(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                ConstOrVWord32::from_v(handle),
+                ConstOrVWord32::new(EXTERNAL_POINTER_INDEX_SHIFT),
+            );
+        let pointer = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
+            ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>,
+        >::load_off_heap_optional_op_index(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+            table.base,
+            OptionalOpIndex::from_op_index(
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::change_uint32_to_uint64(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    ConstOrVWord32::from_v(index),
+                )
+                .base,
+            ),
+            0,
+            MemoryRepresentation::uint64(),
+        ));
+        // We don't expect to see empty fields here. If this is ever needed,
+        // consider using an dedicated empty value entry for those tags instead
+        // (i.e. an entry with the right tag and nullptr payload).
+        let done = AssemblerIfElseCascadeToSwitchReducer::new_block(Self::asm(this));
+        if tag_range.size() == 1 {
+            // The common and simple case: we expect a specific tag.
+            let mut tag_bits =
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word64_bitwise_and(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    ConstOrVWord64::from_v(pointer),
+                    ConstOrVWord64::new(EXTERNAL_POINTER_TAG_MASK),
+                );
+            tag_bits = AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word64_shift_right_logical(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, ConstOrVWord64::from_v(tag_bits), ConstOrVWord32::new(EXTERNAL_POINTER_TAG_SHIFT as u32));
+            let tag = AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::truncate_word64_to_word32(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, ConstOrVWord64::from_v(tag_bits));
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::goto_if_word32(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word32_equal(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                    ConstOrVWord32::from_v(tag),
+                    ConstOrVWord32::new(tag_range.first as u32),
+                ),
+                done,
+                BranchHint::True,
+            );
+            // TODO(saelo): it would be nicer to abort here with
+            // AbortReason::ExternalPointerTagMismatch. That might require adding a
+            // builtin call here though, which is not currently available.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::unreachable(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+            );
+        } else {
+            // Not currently supported. Implement once needed.
+            unreachable!();
+        }
+        AssemblerIfElseCascadeToSwitchReducer::bind_reachable(Self::asm(this), done);
+        AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::word64_bitwise_and(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+            ConstOrVWord64::from_v(pointer),
+            ConstOrVWord64::new(EXTERNAL_POINTER_PAYLOAD_MASK),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> {
+        AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::call_runtime_major_gc_for_compiler_testing::<()>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::no_context_constant(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>), &NoArguments { _empty: 0 });
+        V::invalid()
+    }
+
+    #[inline]
+    pub unsafe fn top(this: *mut Self, type_: AllocationType) -> SnapshotTableKeyVariableData {
+        if !(*(&raw mut (*this).top as *mut optional<SnapshotTableKeyVariableData>).offset(type_ as isize))
+            .base
+            .base
+            .base
+            .base
+            .base
+            .has_value()
+        {
+            optional::<SnapshotTableKeyVariableData>::emplace(
+                (&raw mut (*this).top as *mut optional<SnapshotTableKeyVariableData>).offset(type_ as isize),
+                &mut VariableReducer::<IfElseCascadeToSwitchReducer>::new_loop_invariant_variable(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut VariableReducer<IfElseCascadeToSwitchReducer>,
+                    RegisterRepresentation::word_ptr().base,
+                ),
+            );
+        }
+        *optional::<SnapshotTableKeyVariableData>::value_mut(
+            (&raw mut (*this).top as *mut optional<SnapshotTableKeyVariableData>).offset(type_ as isize),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_last_young_allocation(this: *mut Self, type_: AllocationType, obj: V<WordWithBits<64>>) {
+        let last_value: V<WordWithBits<64>> = if matches!(type_, AllocationType::Young) {
+            obj
+        } else {
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::int_ptr_constant(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                0,
+            )
+        };
+        AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::store_off_heap(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+            AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::isolate_field(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+                IsolateFieldId::LastYoungAllocation,
+            ),
+            last_value.base,
+            MemoryRepresentation::uint_ptr(),
+            0,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get_limit_address(this: *mut Self, type_: AllocationType) -> V<WordWithBits<64>> {
+        V::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>::isolate_field(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterIfElseCascadeToSwitchReducer>>,
+            if matches!(type_, AllocationType::Young) {
+                IsolateFieldId::NewAllocationInfoLimit
+            } else {
+                IsolateFieldId::OldAllocationInfoLimit
+            },
+        ))
+    }
+}
+
+pub trait Asm<T>: Sized {
+    unsafe fn asm(this: *mut Self) -> *mut T;
+}
+
+impl Asm<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer> for MemoryOptimizationReducerReducerBase {
+    #[inline(always)]
+    unsafe fn asm(this: *mut Self) -> *mut AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer {
+        MemoryOptimizationReducerReducerBase::asm(this)
+    }
+}
+
+impl Asm<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>
+    for MemoryOptimizationReducer<
+        EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer>,
+    >
+{
+    #[inline(always)]
+    unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducerMemoryOptimizationReducer {
+        MemoryOptimizationReducer::<
+            EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer>,
+        >::asm(this)
+    }
+}
+
+impl Asm<AssemblerIfElseCascadeToSwitchReducer> for MemoryOptimizationReducerStackBottom {
+    #[inline(always)]
+    unsafe fn asm(this: *mut Self) -> *mut AssemblerIfElseCascadeToSwitchReducer {
+        MemoryOptimizationReducerStackBottom::asm(this)
+    }
+}
+
+pub trait Analyze: Sized {
+    unsafe fn analyze(this: *mut Self);
+}
+
+impl Analyze for MemoryOptimizationReducerReducerBase {
+    #[inline(always)]
+    unsafe fn analyze(this: *mut Self) { MemoryOptimizationReducerReducerBase::analyze_reducer_base(this) }
+}
+
+impl Analyze
+    for MemoryOptimizationReducer<
+        EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer>,
+    >
+{
+    #[inline(always)]
+    unsafe fn analyze(this: *mut Self) {
+        MemoryOptimizationReducer::<
+            EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerMemoryOptimizationReducer>,
+        >::analyze::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer>(this)
+    }
+}
+
+impl Analyze for MemoryOptimizationReducerStackBottom {
+    #[inline(always)]
+    unsafe fn analyze(this: *mut Self) {
+        MemoryOptimizationReducerStackBottom::analyze::<AssemblerIfElseCascadeToSwitchReducer>(this)
+    }
+}
+
+pub trait ReduceMajorGcForCompilerTesting<T, U, V, W, X, Y, Z, T2, T2_2, T2_3, T2_4>: Sized {
+    unsafe fn reduce_major_gc_for_compiler_testing(this: *mut Self) -> T;
+}
+
+impl ReduceMajorGcForCompilerTesting<V<None_>, (), (), (), (), (), (), (), (), (), ()>
+    for MemoryOptimizationReducerReducerBase
+{
+    #[inline(always)]
+    unsafe fn reduce_major_gc_for_compiler_testing(this: *mut Self) -> V<None_> {
+        MemoryOptimizationReducerReducerBase::reduce_major_gc_for_compiler_testing(this)
+    }
+}
+
+pub unsafe fn create_allocate_builtin_descriptor(zone: *mut Zone, isolate: *mut Isolate) -> *const TSCallDescriptor {
+    TSCallDescriptor::create(
+        Linkage::get_stub_call_descriptor(
+            zone,
+            &AllocateDescriptor::new().base.base,
+            StaticCallInterfaceDescriptor::<AllocateDescriptor>::get_stack_parameter_count::<
+                1,
+                FirstInvalidRegisterHelper_2<1>,
+                (),
+                0,
+                (),
+                0,
+                (),
+                0,
+                (),
+                0,
+                (),
+                0,
+                AllocateDescriptor,
+                { MAX_REGISTER_PARAMS },
+            >(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow),
+            if !isolate.is_null() { StubCallMode::CallCodeObject } else { StubCallMode::CallBuiltinPointer },
+        ),
+        StrongAlias::<CanThrowTag, bool>::from_move(false),
+        StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+        zone,
+        std::ptr::null::<JSWasmCallParameters>(),
+    )
+}
+
+pub unsafe fn create_allocate_wasm_shared_builtin_descriptor(
+    zone: *mut Zone,
+    isolate: *mut Isolate,
+) -> *const TSCallDescriptor {
+    TSCallDescriptor::create(
+        Linkage::get_stub_call_descriptor(
+            zone,
+            &WasmAllocateSharedDescriptor::new().base.base,
+            StaticCallInterfaceDescriptor::<AllocateDescriptor>::get_stack_parameter_count::<
+                1,
+                FirstInvalidRegisterHelper_2<1>,
+                (),
+                0,
+                (),
+                0,
+                (),
+                0,
+                (),
+                0,
+                (),
+                0,
+                AllocateDescriptor,
+                { MAX_REGISTER_PARAMS },
+            >(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow),
+            StubCallMode::CallBuiltinPointer,
+        ),
+        StrongAlias::<CanThrowTag, bool>::from_move(false),
+        StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+        zone,
+        std::ptr::null::<JSWasmCallParameters>(),
+    )
+}
+
+impl MemoryAnalyzer {
+    pub unsafe fn run(this: *mut Self) {
+        optional::<MemoryAnalyzerBlockState>::assign_v_3(
+            FixedSidetableBlockState::index(&raw mut (*this).block_states.base, (*this).current_block),
+            MemoryAnalyzerBlockState {
+                last_allocation: std::ptr::null::<AllocateOp>(),
+                reserved_size: optional::<u32>::from_nullopt_t_u32(NULLOPT),
+            },
+        );
+        let end = BlockIndex::with_id(Graph::block_count((*this).input_graph));
+        while (*this).current_block.lt(end) {
+            (*this).state = *optional::<MemoryAnalyzerBlockState>::deref_mut_2(FixedSidetableBlockState::index(
+                &raw mut (*this).block_states.base,
+                (*this).current_block,
+            ));
+            let operations_range = Graph::operations_const(
+                (*this).input_graph,
+                Graph::get_block_index_const((*this).input_graph, (*this).current_block),
+            );
+            // Set the next block index here already, to allow it to be changed if
+            // needed.
+            (*this).current_block = BlockIndex::with_id((*this).current_block.id().wrapping_add(1));
+            let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const operations_range);
+            let end_2 = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const operations_range);
+            while begin.ne(end_2) {
+                let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
+                Self::process(this, op);
+                OperationIterator::<*const Graph>::inc(&raw mut begin);
+            }
+        }
+    }
+
+    pub unsafe fn process(this: *mut Self, op: *const Operation) {
+        if should_skip_operation(op) {
+            return;
+        }
+        let alloc_ = Operation::try_cast::<AllocateOp, { OperationT::<AllocateOp>::OPCODE as u8 }>(op);
+        if !alloc_.is_null() {
+            Self::process_allocation(this, alloc_);
+            return;
+        }
+        let store = Operation::try_cast::<StoreOp, { OperationT::<StoreOp>::OPCODE as u8 }>(op);
+        if !store.is_null() {
+            Self::process_store(this, store);
+            return;
+        }
+        let t = Operation::effects(op);
+        if t.can_allocate_bit() {
+            (*this).state = MemoryAnalyzerBlockState::new();
+        }
+        if Operation::is_block_terminator(op) {
+            Self::process_block_terminator(this, op);
+        }
+    }
+
+    /// Update the successor block states based on the state of the current block.
+    /// For loop backedges, we need to re-start the analysis from the loop header
+    /// unless the backedge state is unchanged.
+    pub unsafe fn process_block_terminator(this: *mut Self, terminator: *const Operation) {
+        let goto_op = Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(terminator);
+        if !goto_op.is_null() {
+            if Graph::is_loop_backedge((*this).input_graph, goto_op) {
+                let target_state = FixedSidetableBlockState::index(
+                    &raw mut (*this).block_states.base,
+                    Block::index((*goto_op).destination),
+                );
+                let mut old_state = *optional::<MemoryAnalyzerBlockState>::deref_mut_2(target_state);
+                Self::merge_current_state_into_successor(this, (*goto_op).destination);
+                if MemoryAnalyzerBlockState::ne(
+                    &raw mut old_state,
+                    optional::<MemoryAnalyzerBlockState>::deref_mut_2(target_state),
+                ) {
+                    // We can never fold allocations inside of the loop into an
+                    // allocation before the loop, since this leads to unbounded
+                    // allocation size. An unknown `reserved_size` will prevent adding
+                    // allocations inside of the loop.
+                    optional::<u32>::assign(
+                        &raw mut (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state)).reserved_size,
+                        NULLOPT,
+                    );
+                    // Redo the analysis from the beginning of the loop.
+                    (*this).current_block = Block::index((*goto_op).destination);
+                }
+                return;
+            } else if Block::is_loop((*goto_op).destination) {
+                // Look ahead to detect allocating loops earlier, avoiding a wrong
+                // speculation resulting in processing the loop twice.
+                let mut range = Graph::operations_const((*this).input_graph, (*goto_op).destination);
+                let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
+                let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+                while begin.ne(end) {
+                    let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
+                    let t = Operation::effects(op);
+                    if t.can_allocate_bit() && !should_skip_operation(op) {
+                        (*this).state = MemoryAnalyzerBlockState::new();
+                        break;
+                    }
+                    OperationIterator::<*const Graph>::inc(&raw mut begin);
+                }
+            }
+        }
+        {
+            let mut range = rt::room!(SmallVector<*mut Block, 4>);
+            successor_blocks(&raw mut range, terminator);
+            let _range = rt::guard(&raw mut range);
+            for successor in rt::values(
+                <SmallVector<*mut Block, 4>>::begin(&raw mut range),
+                <SmallVector<*mut Block, 4>>::end(&raw mut range),
+            ) {
+                Self::merge_current_state_into_successor(this, successor);
+            }
+        }
+    }
+
+    /// We try to merge the new allocation into a previous dominating allocation.
+    /// We also allow folding allocations across blocks, as long as there is a
+    /// dominating relationship.
+    pub unsafe fn process_allocation(this: *mut Self, alloc_: *const AllocateOp) {
+        if should_skip_optimization_step() {
+            return;
+        }
+        let mut new_size = optional::<usize>::new_2();
+        let size = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(Graph::get(
+            (*this).input_graph,
+            AllocateOp::size(alloc_).base,
+        ));
+        if !size.is_null() {
+            new_size = optional::<usize>::from_v(ConstantOp::integral(size));
+        }
+        // If the new allocation has a static size and is of the same type, then we
+        // can fold it into the previous allocation unless the folded allocation would
+        // exceed `MAX_REGULAR_HEAP_OBJECT_SIZE`.
+        if matches!((*this).allocation_folding, AllocationFolding::DoAllocationFolding)
+            && !(*this).state.last_allocation.is_null()
+            && new_size.base.base.base.base.base.has_value()
+            && (*this).state.reserved_size.base.base.base.base.base.has_value()
+            && (*alloc_).type_ == (*(*this).state.last_allocation).type_
+            && !matches!((*alloc_).type_, AllocationType::SharedOld)
+            && *optional::<usize>::deref_mut(&raw mut new_size)
+                <= (MAX_REGULAR_HEAP_OBJECT_SIZE as u32)
+                    .wrapping_sub(*optional::<u32>::deref_mut(&raw mut (*this).state.reserved_size))
+                    as usize
+        {
+            (*this).state.reserved_size = optional::<u32>::from_v(
+                (*optional::<u32>::deref_mut(&raw mut (*this).state.reserved_size))
+                    .wrapping_add(*optional::<usize>::deref_mut(&raw mut new_size) as u32),
+            );
+            *RawHashMapAllocateOpAllocateOp::index(&raw mut (*this).folded_into.base.base, &mut { alloc_ }) =
+                (*this).state.last_allocation;
+            let max_reserved_size = RawHashMapAllocateOpU32::index_ptr_ref(
+                &raw mut (*this).reserved_size.base.base,
+                &raw mut (*this).state.last_allocation,
+            );
+            *max_reserved_size =
+                (*max_reserved_size).max(*optional::<u32>::deref_mut(&raw mut (*this).state.reserved_size));
+            return;
+        }
+        (*this).state.last_allocation = alloc_;
+        optional::<u32>::assign(&raw mut (*this).state.reserved_size, NULLOPT);
+        if new_size.base.base.base.base.base.has_value()
+            && *optional::<usize>::deref_mut(&raw mut new_size) <= MAX_REGULAR_HEAP_OBJECT_SIZE as usize
+        {
+            (*this).state.reserved_size =
+                optional::<u32>::from_v(*optional::<usize>::deref_mut(&raw mut new_size) as u32);
+        }
+        // We might be re-visiting the current block. In this case, we need to remove
+        // an allocation that can no longer be folded.
+        RawHashSetAllocateOpU32::erase::<*const AllocateOp, map_slot_type<*const AllocateOp, u32>, FlatHashMapPolicyBase>(
+            &raw mut (*this).reserved_size.base.base.base,
+            &{ alloc_ },
+        );
+        RawHashSetAllocateOpAllocateOp::erase::<
+            *const AllocateOp,
+            map_slot_type<*const AllocateOp, *const AllocateOp>,
+            FlatHashMapPolicyBase,
+        >(&raw mut (*this).folded_into.base.base.base, &{ alloc_ });
+    }
+
+    pub unsafe fn process_store(this: *mut Self, store: *const StoreOp) {
+        let store_op_index =
+            V::<None_>::from_op_index(Graph::index((*this).input_graph, &raw const (*store).base.base));
+        if Self::skip_write_barrier(this, store) {
+            RawHashSetNone::insert_value(&raw mut (*this).skipped_write_barriers.base.base, &raw const store_op_index);
+        } else {
+            // We might be re-visiting the current block. In this case, we need to
+            // still update the information.
+            RawHashSetNone::erase::<V<None_>, V<None_>, FlatHashSetPolicy<V<None_>>>(
+                &raw mut (*this).skipped_write_barriers.base.base,
+                &raw const store_op_index,
+            );
+        }
+    }
+
+    pub unsafe fn merge_current_state_into_successor(this: *mut Self, successor: *const Block) {
+        let target_state = FixedSidetableBlockState::index(&raw mut (*this).block_states.base, Block::index(successor));
+        if !OptionalStorageBaseBlockState_3::has_value_3(&raw const (*target_state).base.base.base.base.base) {
+            optional::<MemoryAnalyzerBlockState>::assign_v_3(target_state, (*this).state);
+            return;
+        }
+        // All predecessors need to have the same last allocation for us to continue
+        // folding into it.
+        if (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state)).last_allocation
+            != (*this).state.last_allocation
+        {
+            optional::<MemoryAnalyzerBlockState>::assign_v_3(target_state, MemoryAnalyzerBlockState::new());
+            return;
+        }
+        // We take the maximum allocation size of all predecessors. If the size is
+        // unknown because it is dynamic, we remember the allocation to eliminate
+        // write barriers.
+        if (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state))
+            .reserved_size
+            .base
+            .base
+            .base
+            .base
+            .base
+            .has_value()
+            && (*this).state.reserved_size.base.base.base.base.base.has_value()
+        {
+            (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state)).reserved_size = optional::<u32>::from_v_2(
+                (*optional::<u32>::deref_mut(
+                    &raw mut (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state)).reserved_size,
+                ))
+                .max(*optional::<u32>::deref_mut(&raw mut (*this).state.reserved_size)),
+            );
+        } else {
+            optional::<u32>::assign(
+                &raw mut (*optional::<MemoryAnalyzerBlockState>::arrow_mut(target_state)).reserved_size,
+                NULLOPT,
+            );
+        }
     }
 }

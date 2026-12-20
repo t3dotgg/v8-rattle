@@ -5,13 +5,13 @@
 // From src/base/hashmap-entry.h
 
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::base::bit_field::{BitField_bool_31_1, BitField_u32_0_31, base_kShift_185f4, base_kShift_b0fcb};
-use crate::src::base::flags::Flags;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_31, BitFieldBool31, BitFieldU32_0_31};
+use crate::src::base::flags::FlagsFooEnum;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::name::Name;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
-use crate::src::objects::union::Union_Map_PropertyCell_1f90;
+use crate::src::objects::tagged::Tagged;
+use crate::src::objects::union::UnionPropertyCell;
 
 /// Marker type for hashmaps without a value (i.e. hashsets). These won't
 /// allocate space for the value in the entry.
@@ -30,45 +30,42 @@ pub struct NoHashMapValue {
 pub struct TemplateHashMapEntry<Key, Value> {
     pub key: Key,
     pub value: Value,
-    pub hash_and_exists_: u32,
+    pub hash_and_exists: u32,
 }
 
 impl<Key: Copy, T: Copy> TemplateHashMapEntry<Key, *mut T> {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
         (*this).key = (*p1).key;
         (*this).value = (*p1).value;
-        (*this).hash_and_exists_ = (*p1).hash_and_exists_;
+        (*this).hash_and_exists = (*p1).hash_and_exists;
         this
     }
 
     #[inline]
-    pub unsafe fn base_hash_const_fe6b5(this: *const Self) -> u32 {
-        BitField_u32_0_31::base_decode_u32_f0a0f::<{ BitField_u32_0_31::base_kMask_845df }, { base_kShift_185f4 }>(
-            (*this).hash_and_exists_,
-        )
+    pub unsafe fn hash(this: *const Self) -> u32 {
+        BitFieldU32_0_31::decode_u32_3::<{ BitFieldU32_0_31::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>((*this).hash_and_exists)
     }
 
     #[inline]
-    pub unsafe fn base_exists_const_bc8f1(this: *const Self) -> bool {
-        BitField_bool_31_1::base_decode_u32_37bc9::<{ BitField_bool_31_1::base_kMask_689f1 }>((*this).hash_and_exists_)
+    pub unsafe fn exists(this: *const Self) -> bool {
+        BitFieldBool31::decode::<{ BitFieldBool31::MASK_BOOL }>((*this).hash_and_exists)
     }
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        (*this).hash_and_exists_ = BitField_bool_31_1::update_u32_bool::<
-            { BitField_bool_31_1::base_kMask_689f1 },
-            { base_kShift_b0fcb },
-        >((*this).hash_and_exists_, false);
+        (*this).hash_and_exists = BitFieldBool31::update::<{ BitFieldBool31::MASK_BOOL }, { BIT_FIELD_SHIFT_31 }, 0>(
+            (*this).hash_and_exists,
+            false,
+        );
     }
 }
 
-pub type TemplateHashMapEntry_Handle_Name_i32 = TemplateHashMapEntry<Handle<Name>, i32>;
+pub type TemplateHashMapEntryName = TemplateHashMapEntry<Handle<Name>, i32>;
 
-pub type TemplateHashMapEntry_d008 = TemplateHashMapEntry<Handle<Union_Map_PropertyCell_1f90>, Flags<u32>>;
+pub type TemplateHashMapEntryMap = TemplateHashMapEntry<Handle<UnionPropertyCell>, FlagsFooEnum>;
 
-pub type TemplateHashMapEntry_Tagged_SharedFunctionInfo_u32 =
-    TemplateHashMapEntry<internal_Tagged_c3d49<SharedFunctionInfo>, u32>;
+pub type TemplateHashMapEntrySharedFunctionInfo = TemplateHashMapEntry<Tagged<SharedFunctionInfo>, u32>;
 
 impl<Key: Copy, Value: Copy> TemplateHashMapEntry<Key, Value> {
     #[inline]
@@ -76,67 +73,73 @@ impl<Key: Copy, Value: Copy> TemplateHashMapEntry<Key, Value> {
         Self {
             key,
             value,
-            hash_and_exists_: BitField_u32_0_31::base_encode_u32_83011::<
-                { BitField_u32_0_31::base_kMax_03cf6 },
-                { base_kShift_185f4 },
-            >(hash)
-                | BitField_bool_31_1::base_encode_bool_2f93b::<{ base_kShift_b0fcb }>(true),
+            hash_and_exists: BitFieldU32_0_31::encode_u32::<{ BitFieldU32_0_31::MAX }, { BIT_FIELD_SHIFT_0 }>(hash)
+                | BitFieldBool31::encode_bool::<{ BIT_FIELD_SHIFT_31 }>(true),
         }
     }
 
     #[inline]
-    pub unsafe fn base_hash_const_e18a9(self) -> u32 {
-        BitField_u32_0_31::base_decode_u32_f0a0f::<{ BitField_u32_0_31::base_kMask_845df }, { base_kShift_185f4 }>(
-            self.hash_and_exists_,
-        )
+    pub unsafe fn hash_2(self) -> u32 {
+        BitFieldU32_0_31::decode_u32_3::<{ BitFieldU32_0_31::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(self.hash_and_exists)
     }
 
     #[inline]
-    pub unsafe fn base_exists_const_34f51(self) -> bool {
-        BitField_bool_31_1::base_decode_u32_37bc9::<{ BitField_bool_31_1::base_kMask_689f1 }>(self.hash_and_exists_)
+    pub unsafe fn exists_2(self) -> bool {
+        BitFieldBool31::decode::<{ BitFieldBool31::MASK_BOOL }>(self.hash_and_exists)
     }
 }
 
-pub const kHashValueMask: u32 = BitField_u32_0_31::base_kMax_03cf6;
+pub const HASH_VALUE_MASK: u32 = BitFieldU32_0_31::MAX;
+
+pub trait New<Key, Value>: Sized {
+    unsafe fn new(key: Key, value: Value, hash: u32) -> Self;
+}
+
+impl<Key: Copy, Value: Copy> New<Key, Value> for TemplateHashMapEntry<Key, Value> {
+    #[inline(always)]
+    unsafe fn new(key: Key, value: Value, hash: u32) -> Self {
+        TemplateHashMapEntry::<Key, Value>::new(key, value, hash)
+    }
+}
 
 /// Specialization for no value.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TemplateHashMapEntry_5d08 {
+pub struct TemplateHashMapEntryAstRawString {
     pub key: *const AstRawString,
-    pub hash_and_exists_: u32,
+    pub hash_and_exists: u32,
 }
 
-impl TemplateHashMapEntry_5d08 {
+impl TemplateHashMapEntryAstRawString {
     /// Value in union with key to not take up space.
     #[inline(always)]
     pub unsafe fn value(&self) -> *mut NoHashMapValue { &raw const self.key as *mut NoHashMapValue }
 }
 
-impl TemplateHashMapEntry_5d08 {
+impl TemplateHashMapEntryAstRawString {
     #[inline]
     pub unsafe fn new(key: *const AstRawString, value: NoHashMapValue, hash: u32) -> Self {
         Self {
             key,
-            hash_and_exists_: BitField_u32_0_31::base_encode_u32_83011::<
-                { BitField_u32_0_31::base_kMax_03cf6 },
-                { base_kShift_185f4 },
-            >(hash)
-                | BitField_bool_31_1::base_encode_bool_2f93b::<{ base_kShift_b0fcb }>(true),
+            hash_and_exists: BitFieldU32_0_31::encode_u32::<{ BitFieldU32_0_31::MAX }, { BIT_FIELD_SHIFT_0 }>(hash)
+                | BitFieldBool31::encode_bool::<{ BIT_FIELD_SHIFT_31 }>(true),
         }
     }
 
-    pub const kHashValueMask: u32 = BitField_u32_0_31::base_kMax_03cf6;
+    pub const HASH_VALUE_MASK: u32 = BitFieldU32_0_31::MAX;
 
     #[inline]
     pub unsafe fn hash(self) -> u32 {
-        BitField_u32_0_31::base_decode_u32_f0a0f::<{ BitField_u32_0_31::base_kMask_845df }, { base_kShift_185f4 }>(
-            self.hash_and_exists_,
-        )
+        BitFieldU32_0_31::decode_u32_3::<{ BitFieldU32_0_31::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(self.hash_and_exists)
     }
 
     #[inline]
-    pub unsafe fn exists(self) -> bool {
-        BitField_bool_31_1::base_decode_u32_37bc9::<{ BitField_bool_31_1::base_kMask_689f1 }>(self.hash_and_exists_)
+    pub unsafe fn exists(self) -> bool { BitFieldBool31::decode::<{ BitFieldBool31::MASK_BOOL }>(self.hash_and_exists) }
+}
+
+impl New<*const AstRawString, NoHashMapValue> for TemplateHashMapEntryAstRawString {
+    #[inline(always)]
+    unsafe fn new(key: *const AstRawString, value: NoHashMapValue, hash: u32) -> Self {
+        TemplateHashMapEntryAstRawString::new(key, value, hash)
     }
 }

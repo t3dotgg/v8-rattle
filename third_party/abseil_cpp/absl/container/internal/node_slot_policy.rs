@@ -32,14 +32,15 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/node_slot_policy.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::__utility::pair::pair_61bd;
-use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::tuple::{__Cr_tuple_ae173, tuple_pair_usize_Symbol_ptr_ref};
+use crate::lib::memory::allocator;
+use crate::lib::tuple::{TupleUsizePairMove_2, tuple_5};
+use crate::lib::type_traits::integral_constant;
+use crate::lib::utility::{PairUsizePairConstItem, piecewise_construct_t};
 use crate::src::torque::earley_parser::Item;
-use crate::third_party::abseil_cpp::absl::container::node_hash_map::NodeHashMapPolicy_5927;
-use crate::third_party::abseil_cpp::absl::container::node_hash_set::NodeHashSetPolicy_Item;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{Construct, Element, Transfer};
+use crate::third_party::abseil_cpp::absl::container::node_hash_map::{DeleteElement, NodeHashMapPolicy};
+use crate::third_party::abseil_cpp::absl::container::node_hash_set::NodeHashSetPolicy;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -48,41 +49,35 @@ pub struct node_slot_policy<Reference, Policy> {
     pub _of: std::marker::PhantomData<(Reference, Policy)>,
 }
 
-impl node_slot_policy<*mut pair_61bd, NodeHashMapPolicy_5927> {
+impl node_slot_policy<*mut PairUsizePairConstItem, NodeHashMapPolicy> {
     #[inline]
-    pub unsafe fn construct_8c98(
-        alloc_: *mut allocator<pair_61bd>,
-        slot: *mut *mut pair_61bd,
+    pub unsafe fn construct(
+        alloc_: *mut allocator<PairUsizePairConstItem>,
+        slot: *mut *mut PairUsizePairConstItem,
         args: piecewise_construct_t,
-        args_4: tuple_pair_usize_Symbol_ptr_ref,
-        args_5: __Cr_tuple_ae173,
+        args_4: TupleUsizePairMove_2,
+        args_5: tuple_5,
     ) {
-        *slot = NodeHashMapPolicy_5927::new_element_32a3(alloc_, args, args_4, args_5);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_8e81(alloc_: *mut allocator<pair_61bd>, slot: *mut *mut pair_61bd) {
-        NodeHashMapPolicy_5927::delete_element_e3e2(alloc_, *slot);
+        *slot = NodeHashMapPolicy::new_element(alloc_, args, args_4, args_5);
     }
 }
 
-impl node_slot_policy<*mut Item, NodeHashSetPolicy_Item> {
+impl node_slot_policy<*mut Item, NodeHashSetPolicy> {
     #[inline]
-    pub unsafe fn construct_allocator_Item_const_Item(
-        alloc_: *mut allocator<Item>,
-        slot: *mut *mut Item,
-        args: *const Item,
-    ) {
-        *slot = NodeHashSetPolicy_Item::new_element_allocator_Item_const_Item(alloc_, args);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_allocator_Item(alloc_: *mut allocator<Item>, slot: *mut *mut Item) {
-        NodeHashSetPolicy_Item::delete_element_allocator_Item(alloc_, *slot);
+    pub unsafe fn construct(alloc_: *mut allocator<Item>, slot: *mut *mut Item, args: *const Item) {
+        *slot = NodeHashSetPolicy::new_element(alloc_, args);
     }
 }
 
 impl<T: Copy, Policy: Copy> node_slot_policy<*mut T, Policy> {
+    #[inline]
+    pub unsafe fn destroy(alloc_: *mut allocator<T>, slot: *mut *mut T)
+    where
+        Policy: DeleteElement<T, allocator<T>>,
+    {
+        <Policy as DeleteElement<T, allocator<T>>>::delete_element(alloc_, *slot);
+    }
+
     /// Returns true_type to indicate that transfer can use memcpy.
     #[inline]
     pub unsafe fn transfer(
@@ -96,4 +91,50 @@ impl<T: Copy, Policy: Copy> node_slot_policy<*mut T, Policy> {
 
     #[inline]
     pub unsafe fn element(slot: *mut *mut T) -> *mut T { *slot }
+}
+
+impl
+    Construct<
+        allocator<PairUsizePairConstItem>,
+        *mut PairUsizePairConstItem,
+        piecewise_construct_t,
+        TupleUsizePairMove_2,
+        tuple_5,
+        TupleUsizePairMove_2,
+        tuple_5,
+    > for node_slot_policy<*mut PairUsizePairConstItem, NodeHashMapPolicy>
+{
+    #[inline(always)]
+    unsafe fn construct(
+        alloc_: *mut allocator<PairUsizePairConstItem>,
+        slot: *mut *mut PairUsizePairConstItem,
+        args: piecewise_construct_t,
+        args_4: TupleUsizePairMove_2,
+        args_5: tuple_5,
+    ) {
+        node_slot_policy::<*mut PairUsizePairConstItem, NodeHashMapPolicy>::construct(
+            alloc_, slot, args, args_4, args_5,
+        )
+    }
+}
+
+impl flat_hash_set::Construct<allocator<Item>, *mut Item, *const Item, Item>
+    for node_slot_policy<*mut Item, NodeHashSetPolicy>
+{
+    #[inline(always)]
+    unsafe fn construct(alloc_: *mut allocator<Item>, slot: *mut *mut Item, args: *const Item) {
+        node_slot_policy::<*mut Item, NodeHashSetPolicy>::construct(alloc_, slot, args)
+    }
+}
+
+impl<T: Copy, Policy: Copy> Transfer<allocator<T>, *mut T, false> for node_slot_policy<*mut T, Policy> {
+    #[inline(always)]
+    unsafe fn transfer(p1: *mut allocator<T>, new_slot: *mut *mut T, old_slot: *mut *mut T) -> integral_constant<bool> {
+        node_slot_policy::<*mut T, Policy>::transfer(p1, new_slot, old_slot)
+    }
+}
+
+impl<T: Copy, Policy: Copy> Element<*mut T, T> for node_slot_policy<*mut T, Policy> {
+    #[inline(always)]
+    unsafe fn element(slot: *mut *mut T) -> *mut T { node_slot_policy::<*mut T, Policy>::element(slot) }
 }

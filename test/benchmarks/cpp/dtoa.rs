@@ -4,17 +4,17 @@
 //
 // From test/benchmarks/cpp/dtoa.cc
 
-use crate::lib::__memory::unique_ptr::{make_unique_i8_array_ref_fn_ref_712, unique_ptr_Benchmark};
-use crate::lib::span::__Cr_span_af3c9;
-use crate::src::base::numbers::fast_dtoa::{FAST_DTOA_PRECISION, FAST_DTOA_SHORTEST, FastDtoa, kFastDtoaMaximalLength};
+use crate::lib::memory::{UniquePtrBenchmark, UniquePtrFunctionBenchmark, make_unique_with_args_fn_move};
+use crate::lib::span::span;
+use crate::src::base::numbers::fast_dtoa::{FAST_DTOA_MAXIMAL_LENGTH, FastDtoaMode, fast_dtoa};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, FunctionBenchmark};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
-use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, StateIterator};
+use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::register_benchmark_internal;
 
 /// This is a dump from a benchmark (MotionMark suits).
 /// It contains a large number of nontrivial doubles,
 /// including the ones that fail the fast-dtoa algorithm.
-pub static kTestDoubles: rt::Const<[f64; 4096]> = rt::Const::new([
+pub static TEST_DOUBLES: rt::Const<[f64; 4096]> = rt::Const::new([
     468.1588596224,
     480.315242371,
     523.345389026,
@@ -4113,72 +4113,76 @@ pub static kTestDoubles: rt::Const<[f64; 4096]> = rt::Const::new([
     350.7692553422,
 ]);
 
-pub unsafe fn BM_DtoaShortest(state: *mut State) {
-    rt::local!(output, [i8; (kFastDtoaMaximalLength + 10) as usize]);
+pub unsafe fn bm_dtoa_shortest(state: *mut State) {
+    rt::local!(output, [i8; (FAST_DTOA_MAXIMAL_LENGTH + 10) as usize]);
     let mut length: i32 = 0;
     let mut decimal_point: i32 = 0;
     let mut idx: u32 = 0;
-    let mut begin_1 = State::begin(state);
-    let end_1 = State::end(state);
-    while begin_1.op_ne(&raw const end_1) {
-        FastDtoa(
-            *(kTestDoubles.p() as *const f64).offset((idx % 4096) as isize),
-            FAST_DTOA_SHORTEST,
+    let mut begin = State::begin(state);
+    let end = State::end(state);
+    while begin.ne(&raw const end) {
+        fast_dtoa(
+            *(TEST_DOUBLES.p() as *const f64).offset((idx % 4096) as isize),
+            FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_452_e3f5f::<27>(output),
+            <span<i8>>::from_arr_array_ref::<27>(output),
             &raw mut length,
             &raw mut decimal_point,
         );
         idx = idx.wrapping_add(1);
-        State_StateIterator::op_inc(&raw mut begin_1);
+        StateIterator::inc(&raw mut begin);
     }
 }
 
-pub unsafe fn BM_DtoaSixDigits(state: *mut State) {
-    rt::local!(output, [i8; (kFastDtoaMaximalLength + 10) as usize]);
+pub unsafe fn bm_dtoa_six_digits(state: *mut State) {
+    rt::local!(output, [i8; (FAST_DTOA_MAXIMAL_LENGTH + 10) as usize]);
     let mut length: i32 = 0;
     let mut decimal_point: i32 = 0;
     let mut idx: u32 = 0;
-    let mut begin_1 = State::begin(state);
-    let end_1 = State::end(state);
-    while begin_1.op_ne(&raw const end_1) {
-        FastDtoa(
-            *(kTestDoubles.p() as *const f64).offset((idx % 4096) as isize),
-            FAST_DTOA_PRECISION,
+    let mut begin = State::begin(state);
+    let end = State::end(state);
+    while begin.ne(&raw const end) {
+        fast_dtoa(
+            *(TEST_DOUBLES.p() as *const f64).offset((idx % 4096) as isize),
+            FastDtoaMode::FAST_DTOA_PRECISION,
             6,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_452_e3f5f::<27>(output),
+            <span<i8>>::from_arr_array_ref::<27>(output),
             &raw mut length,
             &raw mut decimal_point,
         );
         idx = idx.wrapping_add(1);
-        State_StateIterator::op_inc(&raw mut begin_1);
+        StateIterator::inc(&raw mut begin);
     }
 }
 
-pub static benchmark_uniq_2_benchmark_: rt::Late<*const Benchmark> = rt::Late::zeroed();
+pub static BENCHMARK_UNIQ_2_BENCHMARK: rt::Late<*const Benchmark> = rt::Late::zeroed();
 
-pub unsafe fn start_benchmark_uniq_2_benchmark_() {
-    *benchmark_uniq_2_benchmark_.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<FunctionBenchmark>(
-            &mut rt::scoped(make_unique_i8_array_ref_fn_ref_712::<16>(
-                rt::literal(b"BM_DtoaShortest\0"),
-                &mut Some(BM_DtoaShortest as unsafe fn(*mut State)),
-            ))
-            .0,
-        ))
+pub unsafe fn start_benchmark_uniq_2_benchmark() {
+    *BENCHMARK_UNIQ_2_BENCHMARK.start() = {
+        register_benchmark_internal(
+            UniquePtrBenchmark::from_unique_ptr::<UniquePtrFunctionBenchmark, FunctionBenchmark>(
+                &mut rt::scoped(make_unique_with_args_fn_move::<16>(
+                    rt::literal(b"BM_DtoaShortest\0"),
+                    &mut Some(bm_dtoa_shortest as unsafe fn(*mut State)),
+                ))
+                .0,
+            ),
+        )
     };
 }
 
-pub static benchmark_uniq_3_benchmark_: rt::Late<*const Benchmark> = rt::Late::zeroed();
+pub static BENCHMARK_UNIQ_3_BENCHMARK: rt::Late<*const Benchmark> = rt::Late::zeroed();
 
-pub unsafe fn start_benchmark_uniq_3_benchmark_() {
-    *benchmark_uniq_3_benchmark_.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<FunctionBenchmark>(
-            &mut rt::scoped(make_unique_i8_array_ref_fn_ref_712::<17>(
-                rt::literal(b"BM_DtoaSixDigits\0"),
-                &mut Some(BM_DtoaSixDigits as unsafe fn(*mut State)),
-            ))
-            .0,
-        ))
+pub unsafe fn start_benchmark_uniq_3_benchmark() {
+    *BENCHMARK_UNIQ_3_BENCHMARK.start() = {
+        register_benchmark_internal(
+            UniquePtrBenchmark::from_unique_ptr::<UniquePtrFunctionBenchmark, FunctionBenchmark>(
+                &mut rt::scoped(make_unique_with_args_fn_move::<17>(
+                    rt::literal(b"BM_DtoaSixDigits\0"),
+                    &mut Some(bm_dtoa_six_digits as unsafe fn(*mut State)),
+                ))
+                .0,
+            ),
+        )
     };
 }

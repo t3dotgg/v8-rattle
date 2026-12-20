@@ -4,52 +4,55 @@
 //
 // From test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc
 
-use crate::include::cppgc::common::embedder_stack_state;
-use crate::include::cppgc::heap::{heap_marking_type, heap_sweeping_type};
-use crate::include::cppgc::heap_statistics::HeapStatistics;
-use crate::include::cppgc::persistent::BasicPersistent_GCed_1_StrongPersistentPolicy;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_59fa_b59fa, make_unique_T_712, unique_ptr_59d4, unique_ptr_9e95, unique_ptr_aed6, unique_ptr_c0d6,
-    unique_ptr_c248, unique_ptr_dec1,
+use crate::include::cppgc::heap;
+use crate::include::cppgc::allocation::{
+    MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed_4,
+    MakeGarbageCollectedTraitInternalAllocationDispatcher65536, make_garbage_collected_allocation_handle,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_PageStatistics, vector_SpaceStatistics};
+use crate::include::cppgc::common::EmbedderStackState;
+use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
+use crate::include::cppgc::heap_statistics::{DetailLevel, HeapStatistics};
+use crate::include::cppgc::persistent::BasicPersistent1GCed;
+use crate::include::v8_source_location::SourceLocation;
+use crate::lib::memory::{
+    UniquePtrHeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest,
+    UniquePtrHeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest,
+    UniquePtrHeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest,
+    UniquePtrHeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest,
+    UniquePtrHeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest,
+    UniquePtrHeapStatisticsCollectorTestNonEmptyLargePageTest,
+    UniquePtrHeapStatisticsCollectorTestNonEmptyNormalPageTest, allocator, make_unique,
+};
 use crate::lib::source_location::source_location;
-use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
+use crate::lib::string::{CharTraitsI8, basic_string, eq_str};
 use crate::lib::string_view::basic_string_view;
-use crate::src::heap::cppgc_internal::globals::{kPageSizeLog2_, kPageSize_};
+use crate::lib::vector::{VectorElementOfImplCorpusTypeAllocator, VectorPageStatistics, VectorSpaceStatistics};
+use crate::src::heap::cppgc_internal::globals::{PAGE_SIZE_LOG2_STATIC, PAGE_SIZE_STATIC};
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
-use crate::src::heap::cppgc_internal::heap_config::{
-    GCConfig, collection_type, free_memory_handling, marking_config_is_forced_gc,
-};
-use crate::src::heap::cppgc_internal::raw_heap::RawHeap_kNumberOfRegularSpaces_;
+use crate::src::heap::cppgc_internal::heap_config::{CollectionType, FreeMemoryHandling, GCConfig, IsForcedGC};
+use crate::src::heap::cppgc_internal::raw_heap::NUMBER_OF_REGULAR_SPACES_STATIC;
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
-use crate::test_::unittests::copies::include::cppgc::allocation::{
-    MakeGarbageCollected_GCed_65536, cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_1c359,
-};
-use crate::test_::unittests::copies::lib::source_location::{
-    __Cr_source_location___impl_value_4d763, __Cr_source_location___impl_value_73003,
-};
+use crate::test_::unittests::copies::lib::source_location::{SOURCE_LOCATION_IMPL_173_VALUE, SOURCE_LOCATION_IMPL_29_VALUE};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperGT_usize_usize, CmpHelperNE_i8_array_string, CmpHelperNE_usize_u32,
+    cmp_helper_gt_usize_usize, cmp_helper_ne_string, cmp_helper_ne_u32_3,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_HeapStatisticsCollectorTest;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_heap_statistics_collector_test;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -57,268 +60,236 @@ pub struct HeapStatisticsCollectorTest {
     pub base: TestWithHeap,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_vtable {
-    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTest),
-    pub delete: unsafe fn(*mut HeapStatisticsCollectorTest),
-    pub SetUp: unsafe fn(*mut HeapStatisticsCollectorTest),
-    pub TearDown: unsafe fn(*mut HeapStatisticsCollectorTest),
-    pub TestBody: unsafe fn(*mut HeapStatisticsCollectorTest),
-    pub Setup: unsafe fn(*mut HeapStatisticsCollectorTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl HeapStatisticsCollectorTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        TestWithHeap::construct(this as *mut TestWithHeap);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_STATISTICS_COLLECTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeap::destroy(this as *mut TestWithHeap); }
 }
 
-pub static HeapStatisticsCollectorTest_VTABLE: rt::Const<(rt::VTable<HeapStatisticsCollectorTest_vtable>,)> =
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapStatisticsCollectorTestVtable {
+    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTest),
+    pub delete: unsafe fn(*mut HeapStatisticsCollectorTest),
+    pub set_up: unsafe fn(*mut HeapStatisticsCollectorTest),
+    pub tear_down: unsafe fn(*mut HeapStatisticsCollectorTest),
+    pub test_body: unsafe fn(*mut HeapStatisticsCollectorTest),
+    pub setup: unsafe fn(*mut HeapStatisticsCollectorTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static HEAP_STATISTICS_COLLECTOR_TEST_VTABLE: rt::Const<(rt::VTable<HeapStatisticsCollectorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HeapStatisticsCollectorTest_vtable {
-            destroy: HeapStatisticsCollectorTest::dtor,
+        slots: HeapStatisticsCollectorTestVtable {
+            destroy: HeapStatisticsCollectorTest::destroy,
             delete: |p0| unsafe {
-                HeapStatisticsCollectorTest::dtor(p0);
+                HeapStatisticsCollectorTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl HeapStatisticsCollectorTest {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeap::ctor(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const HeapStatisticsCollectorTest_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithHeap::dtor(this as *mut TestWithHeap); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
+pub struct HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest {
     pub base: HeapStatisticsCollectorTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test),
-    pub delete: unsafe fn(*mut HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test),
-    pub SetUp: unsafe fn(*mut HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test),
-    pub TearDown: unsafe fn(*mut HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test),
-    pub TestBody: unsafe fn(*mut HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test),
-    pub Setup: unsafe fn(
-        *mut HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_vtable {
-        destroy: HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test::dtor,
-        delete: |p0| unsafe {
-            HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapStatisticsCollectorTest::ctor(this as *mut HeapStatisticsCollectorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(brief_stats, HeapStatistics);
-        HeapBase::CollectStatistics(
-            brief_stats,
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
-            HeapStatistics::kBrief,
+impl HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            HeapStatistics,
+            brief_stats = HeapBase::collect_statistics(
+                Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+                DetailLevel::Brief
+            )
         );
-        let _brief_stats = rt::guard(brief_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_d2f41(
+            EqHelper::compare::<DetailLevel, DetailLevel>(
                 &raw mut gtest_ar,
                 c"HeapStatistics::DetailLevel::kBrief".as_ptr(),
                 c"brief_stats.detail_level".as_ptr(),
-                &HeapStatistics::kBrief,
+                &DetailLevel::Brief,
                 &raw const (*brief_stats).detail_level,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         24,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"brief_stats.used_size_bytes".as_ptr(),
                 &0,
                 &raw const (*brief_stats).used_size_bytes,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         25,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"brief_stats.used_size_bytes".as_ptr(),
                 &0,
                 &raw const (*brief_stats).used_size_bytes,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         26,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
                 &raw const (*brief_stats).pooled_memory_size_bytes,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         27,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(vector_SpaceStatistics::empty(
-                    &raw const (*brief_stats).space_stats,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(VectorSpaceStatistics::empty(
+                        &raw const (*brief_stats).space_stats
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
-                            __size_: 69,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
+                            __size: 69,
                             _of: std::marker::PhantomData,
                         },
                         28,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"brief_stats.space_stats.empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_test_info_() {
-    *HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9e95);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"HeapStatisticsCollectorTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"EmptyHeapBriefStatisitcs".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -329,520 +300,517 @@ pub unsafe fn start_HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test_te
                 );
                 t_2.live()
             },
-            GetTypeId_HeapStatisticsCollectorTest(),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_heap_statistics_collector_test(),
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 21,
             ),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 21,
             ),
-            unique_ptr_9e95::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test>,
-                >(TestFactoryImpl::<
-                    HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test,
-                >::internal_new_69a4d());
+            UniquePtrHeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest>>(TestFactoryImplVtable::<HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest>::new_heap_statistics_collector_test_empty_heap_brief_statisitcs_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapStatisticsCollectorTest_EmptyHeapBriefStatisitcs_Test {
+impl HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapStatisticsCollectorTest::dtor(this as *mut HeapStatisticsCollectorTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
-    pub base: HeapStatisticsCollectorTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test),
-    pub delete: unsafe fn(*mut HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test),
-    pub SetUp: unsafe fn(*mut HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test),
-    pub TearDown: unsafe fn(*mut HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test),
-    pub TestBody: unsafe fn(*mut HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test),
-    pub Setup: unsafe fn(
-        *mut HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_vtable {
-        destroy: HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test::dtor,
-        delete: |p0| unsafe {
-            HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapStatisticsCollectorTest::ctor(this as *mut HeapStatisticsCollectorTest);
+    pub unsafe fn construct(this: *mut Self) {
+        HeapStatisticsCollectorTest::construct(this as *mut HeapStatisticsCollectorTest);
         *(this as *mut *const rt::Table) =
-            &raw const HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_VTABLE.0.0.slots
+            &raw const HEAP_STATISTICS_COLLECTOR_TEST_EMPTY_HEAP_BRIEF_STATISITCS_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(detailed_stats, HeapStatistics);
-        HeapBase::CollectStatistics(
-            detailed_stats,
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
-            HeapStatistics::kDetailed,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        HeapStatisticsCollectorTest::destroy(this as *mut HeapStatisticsCollectorTest);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTestVtable {
+    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest),
+    pub delete: unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest),
+    pub set_up: unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest),
+    pub tear_down: unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest),
+    pub test_body: unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest),
+    pub setup:
+        unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static HEAP_STATISTICS_COLLECTOR_TEST_EMPTY_HEAP_BRIEF_STATISITCS_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTestVtable {
+        destroy: HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest::destroy,
+        delete: |p0| unsafe {
+            HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapStatisticsCollectorTestEmptyHeapBriefStatisitcsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest {
+    pub base: HeapStatisticsCollectorTest,
+}
+
+impl HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            HeapStatistics,
+            detailed_stats = HeapBase::collect_statistics(
+                Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+                DetailLevel::Detailed
+            )
         );
-        let _detailed_stats = rt::guard(detailed_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_d2f41(
+            EqHelper::compare::<DetailLevel, DetailLevel>(
                 &raw mut gtest_ar,
                 c"HeapStatistics::DetailLevel::kDetailed".as_ptr(),
                 c"detailed_stats.detail_level".as_ptr(),
-                &HeapStatistics::kDetailed,
+                &DetailLevel::Detailed,
                 &raw const (*detailed_stats).detail_level,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         35,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"detailed_stats.used_size_bytes".as_ptr(),
                 &0,
                 &raw const (*detailed_stats).used_size_bytes,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         36,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"detailed_stats.used_size_bytes".as_ptr(),
                 &0,
                 &raw const (*detailed_stats).used_size_bytes,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         37,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"detailed_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
                 &raw const (*detailed_stats).pooled_memory_size_bytes,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         38,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
-                &raw mut gtest_ar,
-                c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
-                c"detailed_stats.space_stats.size()".as_ptr(),
-                RawHeap_kNumberOfRegularSpaces_.p(),
-                &vector_SpaceStatistics::size(&raw const (*detailed_stats).space_stats),
-            );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
-                        39,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_15.live(), a_14);
-                }
-            }
-        }
+        expect_eq!(
+            NUMBER_OF_REGULAR_SPACES_STATIC.p(),
+            &VectorSpaceStatistics::size(&raw const (*detailed_stats).space_stats),
+            c"RawHeap::kNumberOfRegularSpaces",
+            c"detailed_stats.space_stats.size()",
+            c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
+        );
         for space_stats in rt::each(
-            vector_SpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i_,
-            vector_SpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i_,
+            VectorSpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i,
+            VectorSpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i,
         ) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"0u".as_ptr(),
                     c"space_stats.used_size_bytes".as_ptr(),
                     &0,
                     &raw const (*space_stats).used_size_bytes,
                 );
-                let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_16, Message);
-                        rt::temp!(t_18, AssertHelper);
-                        Message::ctor(t_16.p());
-                        let a_17 = t_16.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_18.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             42,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_18.live(), a_17);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"0u".as_ptr(),
                     c"space_stats.used_size_bytes".as_ptr(),
                     &0,
                     &raw const (*space_stats).used_size_bytes,
                 );
-                let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_19, Message);
-                        rt::temp!(t_21, AssertHelper);
-                        Message::ctor(t_19.p());
-                        let a_20 = t_19.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_21.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             43,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_21.live(), a_20);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(vector_PageStatistics::empty(
-                        &raw const (*space_stats).page_stats,
-                    )),
-                    expected_result: true,
-                };
-                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(VectorPageStatistics::empty(
+                            &raw const (*space_stats).page_stats
+                        )),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_22, Message);
-                        rt::temp!(t_25, basic_string<i8>);
-                        rt::temp!(t_24, AssertHelper);
-                        Message::ctor(t_22.p());
-                        let a_23 = t_22.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_24.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
                                     .as_ptr(),
-                                __size_: 69,
+                                __size: 69,
                                 _of: std::marker::PhantomData,
                             },
                             44,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_25.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"space_stats.page_stats.empty()".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_25.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_24.live(), a_23);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
-            if op_eq_i8_char_traits_i8_allocator_i8(&raw const (*space_stats).name, c"LargePageSpace".as_ptr()) {
+            if eq_str(&raw const (*space_stats).name, c"LargePageSpace".as_ptr()) {
                 // Large page space has no free list.
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(vector_ElementOfImplCorpusType::empty(
-                            &raw const (*space_stats).free_list_stats.bucket_size,
-                        )),
-                        expected_result: true,
-                    };
-                    let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(
+                                VectorElementOfImplCorpusTypeAllocator::empty(
+                                    &raw const (*space_stats).free_list_stats.bucket_size
+                                )
+                            ),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_26, Message);
-                            rt::temp!(t_29, basic_string<i8>);
-                            rt::temp!(t_28, AssertHelper);
-                            Message::ctor(t_26.p());
-                            let a_27 = t_26.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_28.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
                                         .as_ptr(),
-                                    __size_: 69,
+                                    __size: 69,
                                     _of: std::marker::PhantomData,
                                 },
                                 47,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_29.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"space_stats.free_list_stats.bucket_size.empty()".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_29.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_28.live(), a_27);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(vector_ElementOfImplCorpusType::empty(
-                            &raw const (*space_stats).free_list_stats.free_count,
-                        )),
-                        expected_result: true,
-                    };
-                    let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(
+                                VectorElementOfImplCorpusTypeAllocator::empty(
+                                    &raw const (*space_stats).free_list_stats.free_count
+                                )
+                            ),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_30, Message);
-                            rt::temp!(t_33, basic_string<i8>);
-                            rt::temp!(t_32, AssertHelper);
-                            Message::ctor(t_30.p());
-                            let a_31 = t_30.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_32.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
                                         .as_ptr(),
-                                    __size_: 69,
+                                    __size: 69,
                                     _of: std::marker::PhantomData,
                                 },
                                 48,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_33.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"space_stats.free_list_stats.free_count.empty()".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_33.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_32.live(), a_31);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(vector_ElementOfImplCorpusType::empty(
-                            &raw const (*space_stats).free_list_stats.free_size,
-                        )),
-                        expected_result: true,
-                    };
-                    let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(
+                                VectorElementOfImplCorpusTypeAllocator::empty(
+                                    &raw const (*space_stats).free_list_stats.free_size
+                                )
+                            ),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_34, Message);
-                            rt::temp!(t_37, basic_string<i8>);
-                            rt::temp!(t_36, AssertHelper);
-                            Message::ctor(t_34.p());
-                            let a_35 = t_34.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_36.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
                                         .as_ptr(),
-                                    __size_: 69,
+                                    __size: 69,
                                     _of: std::marker::PhantomData,
                                 },
                                 49,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_37.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"space_stats.free_list_stats.free_size.empty()".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_37.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_36.live(), a_35);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_usize_usize(
+                    EqHelper::compare::<usize, usize>(
                         &raw mut gtest_ar,
                         c"kPageSizeLog2".as_ptr(),
                         c"space_stats.free_list_stats.bucket_size.size()".as_ptr(),
-                        kPageSizeLog2_.p(),
-                        &vector_ElementOfImplCorpusType::size(&raw const (*space_stats).free_list_stats.bucket_size),
+                        PAGE_SIZE_LOG2_STATIC.p(),
+                        &VectorElementOfImplCorpusTypeAllocator::size(
+                            &raw const (*space_stats).free_list_stats.bucket_size,
+                        ),
                     );
-                    let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_38, Message);
-                            rt::temp!(t_40, AssertHelper);
-                            Message::ctor(t_38.p());
-                            let a_39 = t_38.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_40.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                                 51,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_40.live(), a_39);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_usize_usize(
+                    EqHelper::compare::<usize, usize>(
                         &raw mut gtest_ar,
                         c"kPageSizeLog2".as_ptr(),
                         c"space_stats.free_list_stats.free_count.size()".as_ptr(),
-                        kPageSizeLog2_.p(),
-                        &vector_ElementOfImplCorpusType::size(&raw const (*space_stats).free_list_stats.free_count),
+                        PAGE_SIZE_LOG2_STATIC.p(),
+                        &VectorElementOfImplCorpusTypeAllocator::size(
+                            &raw const (*space_stats).free_list_stats.free_count,
+                        ),
                     );
-                    let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_41, Message);
-                            rt::temp!(t_43, AssertHelper);
-                            Message::ctor(t_41.p());
-                            let a_42 = t_41.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_43.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                                 52,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_43.live(), a_42);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_usize_usize(
+                    EqHelper::compare::<usize, usize>(
                         &raw mut gtest_ar,
                         c"kPageSizeLog2".as_ptr(),
                         c"space_stats.free_list_stats.free_size.size()".as_ptr(),
-                        kPageSizeLog2_.p(),
-                        &vector_ElementOfImplCorpusType::size(&raw const (*space_stats).free_list_stats.free_size),
+                        PAGE_SIZE_LOG2_STATIC.p(),
+                        &VectorElementOfImplCorpusTypeAllocator::size(
+                            &raw const (*space_stats).free_list_stats.free_size,
+                        ),
                     );
-                    let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_44, Message);
-                            rt::temp!(t_46, AssertHelper);
-                            Message::ctor(t_44.p());
-                            let a_45 = t_44.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_46.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                                 53,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_46.live(), a_45);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
@@ -851,26 +819,30 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
     }
 }
 
-pub static HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static HEAP_STATISTICS_COLLECTOR_TEST_EMPTY_HEAP_DETAILED_STATISITCS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_test_info_() {
-    *HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_statistics_collector_test_empty_heap_detailed_statisitcs_test_test_info() {
+    *HEAP_STATISTICS_COLLECTOR_TEST_EMPTY_HEAP_DETAILED_STATISITCS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_aed6);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"HeapStatisticsCollectorTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"EmptyHeapDetailedStatisitcs".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -881,339 +853,346 @@ pub unsafe fn start_HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test
                 );
                 t_2.live()
             },
-            GetTypeId_HeapStatisticsCollectorTest(),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_heap_statistics_collector_test(),
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 31,
             ),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 31,
             ),
-            unique_ptr_aed6::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test>,
-                >(TestFactoryImpl::<
-                    HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test,
-                >::internal_new_19fe9());
+            UniquePtrHeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest>,
+                >(TestFactoryImplVtable::<
+                    HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest,
+                >::new_heap_statistics_collector_test_empty_heap_detailed_statisitcs_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
+impl HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapStatisticsCollectorTest::dtor(this as *mut HeapStatisticsCollectorTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapStatisticsCollectorTest::construct(this as *mut HeapStatisticsCollectorTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_STATISTICS_COLLECTOR_TEST_EMPTY_HEAP_DETAILED_STATISITCS_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        HeapStatisticsCollectorTest::destroy(this as *mut HeapStatisticsCollectorTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GCed<const Size: usize> {
-    pub array_: [i8; Size],
+pub struct HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTestVtable {
+    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest),
+    pub delete: unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest),
+    pub set_up: unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest),
+    pub tear_down: unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest),
+    pub test_body: unsafe fn(*mut HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest),
+    pub setup: unsafe fn(
+        *mut HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
-    pub base: HeapStatisticsCollectorTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyNormalPage_Test),
-    pub delete: unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyNormalPage_Test),
-    pub SetUp: unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyNormalPage_Test),
-    pub TearDown: unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyNormalPage_Test),
-    pub TestBody: unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyNormalPage_Test),
-    pub Setup:
-        unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyNormalPage_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_vtable>,
+pub static HEAP_STATISTICS_COLLECTOR_TEST_EMPTY_HEAP_DETAILED_STATISITCS_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_vtable {
-        destroy: HeapStatisticsCollectorTest_NonEmptyNormalPage_Test::dtor,
+    slots: HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTestVtable {
+        destroy: HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest::destroy,
         delete: |p0| unsafe {
-            HeapStatisticsCollectorTest_NonEmptyNormalPage_Test::dtor(p0);
+            HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapStatisticsCollectorTest_NonEmptyNormalPage_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapStatisticsCollectorTestEmptyHeapDetailedStatisitcsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapStatisticsCollectorTest::ctor(this as *mut HeapStatisticsCollectorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GCed<const SIZE: usize> {
+    pub array: [i8; SIZE],
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_1c359(
-            crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)),
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapStatisticsCollectorTestNonEmptyNormalPageTest {
+    pub base: HeapStatisticsCollectorTest,
+}
+
+impl HeapStatisticsCollectorTestNonEmptyNormalPageTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        make_garbage_collected_allocation_handle::<
+            GCed<1>,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed_4,
+            0,
+        >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
+        rt::object!(
+            HeapStatistics,
+            detailed_stats = HeapBase::collect_statistics(
+                Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+                DetailLevel::Detailed
+            )
         );
-        rt::local!(detailed_stats, HeapStatistics);
-        HeapBase::CollectStatistics(
-            detailed_stats,
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
-            HeapStatistics::kDetailed,
-        );
-        let _detailed_stats = rt::guard(detailed_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_d2f41(
+            EqHelper::compare::<DetailLevel, DetailLevel>(
                 &raw mut gtest_ar,
                 c"HeapStatistics::DetailLevel::kDetailed".as_ptr(),
                 c"detailed_stats.detail_level".as_ptr(),
-                &HeapStatistics::kDetailed,
+                &DetailLevel::Detailed,
                 &raw const (*detailed_stats).detail_level,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         76,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"kPageSize".as_ptr(),
                 c"detailed_stats.committed_size_bytes".as_ptr(),
-                kPageSize_.p(),
+                PAGE_SIZE_STATIC.p(),
                 &raw const (*detailed_stats).committed_size_bytes,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         77,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"kPageSize".as_ptr(),
                 c"detailed_stats.resident_size_bytes".as_ptr(),
-                kPageSize_.p(),
+                PAGE_SIZE_STATIC.p(),
                 &raw const (*detailed_stats).resident_size_bytes,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         78,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"used_size".as_ptr(),
                 c"detailed_stats.used_size_bytes".as_ptr(),
-                HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_TestBody_used_size_.p(),
+                USED_SIZE_STATIC.p(),
                 &raw const (*detailed_stats).used_size_bytes,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         79,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"detailed_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
                 &raw const (*detailed_stats).pooled_memory_size_bytes,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         80,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
                 c"detailed_stats.space_stats.size()".as_ptr(),
-                RawHeap_kNumberOfRegularSpaces_.p(),
-                &vector_SpaceStatistics::size(&raw const (*detailed_stats).space_stats),
+                NUMBER_OF_REGULAR_SPACES_STATIC.p(),
+                &VectorSpaceStatistics::size(&raw const (*detailed_stats).space_stats),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         81,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let mut found_non_empty_space = false;
         for space_stats in rt::each(
-            vector_SpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i_,
-            vector_SpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i_,
+            VectorSpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i,
+            VectorSpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i,
         ) {
-            if vector_PageStatistics::empty(&raw const (*space_stats).page_stats) {
+            if VectorPageStatistics::empty(&raw const (*space_stats).page_stats) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_usize(
+                    EqHelper::compare::<u32, usize>(
                         &raw mut gtest_ar,
                         c"0u".as_ptr(),
                         c"space_stats.committed_size_bytes".as_ptr(),
                         &0,
                         &raw const (*space_stats).committed_size_bytes,
                     );
-                    let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_19, Message);
-                            rt::temp!(t_21, AssertHelper);
-                            Message::ctor(t_19.p());
-                            let a_20 = t_19.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_21.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                                 86,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_21.live(), a_20);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_usize(
+                    EqHelper::compare::<u32, usize>(
                         &raw mut gtest_ar,
                         c"0u".as_ptr(),
                         c"space_stats.resident_size_bytes".as_ptr(),
                         &0,
                         &raw const (*space_stats).resident_size_bytes,
                     );
-                    let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_22, Message);
-                            rt::temp!(t_24, AssertHelper);
-                            Message::ctor(t_22.p());
-                            let a_23 = t_22.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_24.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                                 87,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_24.live(), a_23);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_usize(
+                    EqHelper::compare::<u32, usize>(
                         &raw mut gtest_ar,
                         c"0u".as_ptr(),
                         c"space_stats.used_size_bytes".as_ptr(),
                         &0,
                         &raw const (*space_stats).used_size_bytes,
                     );
-                    let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_25, Message);
-                            rt::temp!(t_27, AssertHelper);
-                            Message::ctor(t_25.p());
-                            let a_26 = t_25.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_27.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                                 88,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_27.live(), a_26);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
@@ -1221,322 +1200,331 @@ impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_i8_array_string(
+                cmp_helper_ne_string(
                     &raw mut gtest_ar,
                     c"\"LargePageSpace\"".as_ptr(),
                     c"space_stats.name".as_ptr(),
                     rt::literal(b"LargePageSpace\0"),
                     &raw const (*space_stats).name,
                 );
-                let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_28, Message);
-                        rt::temp!(t_30, AssertHelper);
-                        Message::ctor(t_28.p());
-                        let a_29 = t_28.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_30.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             91,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_30.live(), a_29);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(found_non_empty_space),
-                    expected_result: false,
-                };
-                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(found_non_empty_space),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_31, Message);
-                        rt::temp!(t_34, basic_string<i8>);
-                        rt::temp!(t_33, AssertHelper);
-                        Message::ctor(t_31.p());
-                        let a_32 = t_31.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_33.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
                                     .as_ptr(),
-                                __size_: 69,
+                                __size: 69,
                                 _of: std::marker::PhantomData,
                             },
                             92,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_34.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"found_non_empty_space".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_34.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_33.live(), a_32);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             found_non_empty_space = true;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"kPageSize".as_ptr(),
                     c"space_stats.committed_size_bytes".as_ptr(),
-                    kPageSize_.p(),
+                    PAGE_SIZE_STATIC.p(),
                     &raw const (*space_stats).committed_size_bytes,
                 );
-                let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_35, Message);
-                        rt::temp!(t_37, AssertHelper);
-                        Message::ctor(t_35.p());
-                        let a_36 = t_35.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_37.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             94,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_37.live(), a_36);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"kPageSize".as_ptr(),
                     c"space_stats.resident_size_bytes".as_ptr(),
-                    kPageSize_.p(),
+                    PAGE_SIZE_STATIC.p(),
                     &raw const (*space_stats).resident_size_bytes,
                 );
-                let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_38, Message);
-                        rt::temp!(t_40, AssertHelper);
-                        Message::ctor(t_38.p());
-                        let a_39 = t_38.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_40.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             95,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_40.live(), a_39);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"used_size".as_ptr(),
                     c"space_stats.used_size_bytes".as_ptr(),
-                    HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_TestBody_used_size_.p(),
+                    USED_SIZE_STATIC.p(),
                     &raw const (*space_stats).used_size_bytes,
                 );
-                let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_41, Message);
-                        rt::temp!(t_43, AssertHelper);
-                        Message::ctor(t_41.p());
-                        let a_42 = t_41.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_43.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             96,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_43.live(), a_42);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"space_stats.page_stats.size()".as_ptr(),
                     &1,
-                    &vector_PageStatistics::size(&raw const (*space_stats).page_stats),
+                    &VectorPageStatistics::size(&raw const (*space_stats).page_stats),
                 );
-                let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_44, Message);
-                        rt::temp!(t_46, AssertHelper);
-                        Message::ctor(t_44.p());
-                        let a_45 = t_44.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_46.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             97,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_46.live(), a_45);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"kPageSize".as_ptr(),
                     c"space_stats.page_stats.back().committed_size_bytes".as_ptr(),
-                    kPageSize_.p(),
-                    &raw const (*vector_PageStatistics::back_const(&raw const (*space_stats).page_stats))
+                    PAGE_SIZE_STATIC.p(),
+                    &raw const (*VectorPageStatistics::back_const(&raw const (*space_stats).page_stats))
                         .committed_size_bytes,
                 );
-                let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_47, Message);
-                        rt::temp!(t_49, AssertHelper);
-                        Message::ctor(t_47.p());
-                        let a_48 = t_47.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_49.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             98,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_49.live(), a_48);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"kPageSize".as_ptr(),
                     c"space_stats.page_stats.back().resident_size_bytes".as_ptr(),
-                    kPageSize_.p(),
-                    &raw const (*vector_PageStatistics::back_const(&raw const (*space_stats).page_stats))
+                    PAGE_SIZE_STATIC.p(),
+                    &raw const (*VectorPageStatistics::back_const(&raw const (*space_stats).page_stats))
                         .resident_size_bytes,
                 );
-                let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_50, Message);
-                        rt::temp!(t_52, AssertHelper);
-                        Message::ctor(t_50.p());
-                        let a_51 = t_50.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_52.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             99,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_52.live(), a_51);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"used_size".as_ptr(),
                     c"space_stats.page_stats.back().used_size_bytes".as_ptr(),
-                    HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_TestBody_used_size_.p(),
-                    &raw const (*vector_PageStatistics::back_const(&raw const (*space_stats).page_stats))
+                    USED_SIZE_STATIC.p(),
+                    &raw const (*VectorPageStatistics::back_const(&raw const (*space_stats).page_stats))
                         .used_size_bytes,
                 );
-                let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_53, Message);
-                        rt::temp!(t_55, AssertHelper);
-                        Message::ctor(t_53.p());
-                        let a_54 = t_53.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_55.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             100,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_55.live(), a_54);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(found_non_empty_space),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(found_non_empty_space),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_56, Message);
-                    rt::temp!(t_59, basic_string<i8>);
-                    rt::temp!(t_58, AssertHelper);
-                    Message::ctor(t_56.p());
-                    let a_57 = t_56.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_58.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
-                            __size_: 69,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
+                            __size: 69,
                             _of: std::marker::PhantomData,
                         },
                         102,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_59.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"found_non_empty_space".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_59.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_58.live(), a_57);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_STATISTICS_COLLECTOR_TEST_NON_EMPTY_NORMAL_PAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_test_info_() {
-    *HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_statistics_collector_test_non_empty_normal_page_test_test_info() {
+    *HEAP_STATISTICS_COLLECTOR_TEST_NON_EMPTY_NORMAL_PAGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c0d6);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapStatisticsCollectorTestNonEmptyNormalPageTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"HeapStatisticsCollectorTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"NonEmptyNormalPage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1547,309 +1535,309 @@ pub unsafe fn start_HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_HeapStatisticsCollectorTest(),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_heap_statistics_collector_test(),
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 69,
             ),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 69,
             ),
-            unique_ptr_c0d6::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapStatisticsCollectorTest_NonEmptyNormalPage_Test>>(
-                    TestFactoryImpl::<HeapStatisticsCollectorTest_NonEmptyNormalPage_Test>::internal_new_4c71d(),
-                );
+            UniquePtrHeapStatisticsCollectorTestNonEmptyNormalPageTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapStatisticsCollectorTestNonEmptyNormalPageTest>>(TestFactoryImplVtable::<HeapStatisticsCollectorTestNonEmptyNormalPageTest>::new_heap_statistics_collector_test_non_empty_normal_page_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapStatisticsCollectorTest_NonEmptyNormalPage_Test {
+pub const USED_SIZE: usize = 16;
+
+pub static USED_SIZE_STATIC: rt::Const<usize> = rt::Const::new(USED_SIZE);
+
+impl HeapStatisticsCollectorTestNonEmptyNormalPageTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapStatisticsCollectorTest::dtor(this as *mut HeapStatisticsCollectorTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapStatisticsCollectorTest::construct(this as *mut HeapStatisticsCollectorTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_STATISTICS_COLLECTOR_TEST_NON_EMPTY_NORMAL_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        HeapStatisticsCollectorTest::destroy(this as *mut HeapStatisticsCollectorTest);
+    }
 }
-
-pub const HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_TestBody_used_size: usize = 16;
-
-pub static HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_TestBody_used_size_: rt::Const<usize> =
-    rt::Const::new(HeapStatisticsCollectorTest_NonEmptyNormalPage_Test_TestBody_used_size);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
-    pub base: HeapStatisticsCollectorTest,
+pub struct HeapStatisticsCollectorTestNonEmptyNormalPageTestVtable {
+    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyNormalPageTest),
+    pub delete: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyNormalPageTest),
+    pub set_up: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyNormalPageTest),
+    pub tear_down: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyNormalPageTest),
+    pub test_body: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyNormalPageTest),
+    pub setup: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyNormalPageTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_NonEmptyLargePage_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyLargePage_Test),
-    pub delete: unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyLargePage_Test),
-    pub SetUp: unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyLargePage_Test),
-    pub TearDown: unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyLargePage_Test),
-    pub TestBody: unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyLargePage_Test),
-    pub Setup:
-        unsafe fn(*mut HeapStatisticsCollectorTest_NonEmptyLargePage_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapStatisticsCollectorTest_NonEmptyLargePage_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapStatisticsCollectorTest_NonEmptyLargePage_Test_vtable>,
+pub static HEAP_STATISTICS_COLLECTOR_TEST_NON_EMPTY_NORMAL_PAGE_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapStatisticsCollectorTestNonEmptyNormalPageTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapStatisticsCollectorTest_NonEmptyLargePage_Test_vtable {
-        destroy: HeapStatisticsCollectorTest_NonEmptyLargePage_Test::dtor,
+    slots: HeapStatisticsCollectorTestNonEmptyNormalPageTestVtable {
+        destroy: HeapStatisticsCollectorTestNonEmptyNormalPageTest::destroy,
         delete: |p0| unsafe {
-            HeapStatisticsCollectorTest_NonEmptyLargePage_Test::dtor(p0);
+            HeapStatisticsCollectorTestNonEmptyNormalPageTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapStatisticsCollectorTest_NonEmptyLargePage_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapStatisticsCollectorTestNonEmptyNormalPageTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapStatisticsCollectorTest::ctor(this as *mut HeapStatisticsCollectorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapStatisticsCollectorTest_NonEmptyLargePage_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapStatisticsCollectorTestNonEmptyLargePageTest {
+    pub base: HeapStatisticsCollectorTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        MakeGarbageCollected_GCed_65536(crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(
-            &raw const (*this).base.base,
-        )));
-        rt::local!(detailed_stats, HeapStatistics);
-        HeapBase::CollectStatistics(
-            detailed_stats,
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
-            HeapStatistics::kDetailed,
+impl HeapStatisticsCollectorTestNonEmptyLargePageTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        make_garbage_collected_allocation_handle::<
+            GCed<65536>,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher65536,
+            0,
+        >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
+        rt::object!(
+            HeapStatistics,
+            detailed_stats = HeapBase::collect_statistics(
+                Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+                DetailLevel::Detailed
+            )
         );
-        let _detailed_stats = rt::guard(detailed_stats);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_d2f41(
+            EqHelper::compare::<DetailLevel, DetailLevel>(
                 &raw mut gtest_ar,
                 c"HeapStatistics::DetailLevel::kDetailed".as_ptr(),
                 c"detailed_stats.detail_level".as_ptr(),
-                &HeapStatistics::kDetailed,
+                &DetailLevel::Detailed,
                 &raw const (*detailed_stats).detail_level,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         115,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"committed_size".as_ptr(),
                 c"detailed_stats.committed_size_bytes".as_ptr(),
-                HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size_.p(),
+                COMMITTED_SIZE_STATIC.p(),
                 &raw const (*detailed_stats).committed_size_bytes,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         116,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"committed_size".as_ptr(),
                 c"detailed_stats.resident_size_bytes".as_ptr(),
-                HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size_.p(),
+                COMMITTED_SIZE_STATIC.p(),
                 &raw const (*detailed_stats).resident_size_bytes,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         117,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"used_size".as_ptr(),
                 c"detailed_stats.used_size_bytes".as_ptr(),
-                HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_used_size_.p(),
+                TEST_BODY_USED_SIZE_STATIC.p(),
                 &raw const (*detailed_stats).used_size_bytes,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         118,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"detailed_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
                 &raw const (*detailed_stats).pooled_memory_size_bytes,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         119,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
                 c"detailed_stats.space_stats.size()".as_ptr(),
-                RawHeap_kNumberOfRegularSpaces_.p(),
-                &vector_SpaceStatistics::size(&raw const (*detailed_stats).space_stats),
+                NUMBER_OF_REGULAR_SPACES_STATIC.p(),
+                &VectorSpaceStatistics::size(&raw const (*detailed_stats).space_stats),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         120,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let mut found_non_empty_space = false;
         for space_stats in rt::each(
-            vector_SpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i_,
-            vector_SpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i_,
+            VectorSpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i,
+            VectorSpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i,
         ) {
-            if vector_PageStatistics::empty(&raw const (*space_stats).page_stats) {
+            if VectorPageStatistics::empty(&raw const (*space_stats).page_stats) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_usize(
+                    EqHelper::compare::<u32, usize>(
                         &raw mut gtest_ar,
                         c"0u".as_ptr(),
                         c"space_stats.committed_size_bytes".as_ptr(),
                         &0,
                         &raw const (*space_stats).committed_size_bytes,
                     );
-                    let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_19, Message);
-                            rt::temp!(t_21, AssertHelper);
-                            Message::ctor(t_19.p());
-                            let a_20 = t_19.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_21.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                                 125,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_21.live(), a_20);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_usize(
+                    EqHelper::compare::<u32, usize>(
                         &raw mut gtest_ar,
                         c"0u".as_ptr(),
                         c"space_stats.used_size_bytes".as_ptr(),
                         &0,
                         &raw const (*space_stats).used_size_bytes,
                     );
-                    let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_22, Message);
-                            rt::temp!(t_24, AssertHelper);
-                            Message::ctor(t_22.p());
-                            let a_23 = t_22.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_24.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                                 126,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_24.live(), a_23);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
@@ -1857,322 +1845,331 @@ impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<15>(
+                EqHelper::compare::<[i8; 15], basic_string<i8>>(
                     &raw mut gtest_ar,
                     c"\"LargePageSpace\"".as_ptr(),
                     c"space_stats.name".as_ptr(),
                     rt::literal(b"LargePageSpace\0"),
                     &raw const (*space_stats).name,
                 );
-                let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_25, Message);
-                        rt::temp!(t_27, AssertHelper);
-                        Message::ctor(t_25.p());
-                        let a_26 = t_25.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_27.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             129,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_27.live(), a_26);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(found_non_empty_space),
-                    expected_result: false,
-                };
-                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(found_non_empty_space),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_28, Message);
-                        rt::temp!(t_31, basic_string<i8>);
-                        rt::temp!(t_30, AssertHelper);
-                        Message::ctor(t_28.p());
-                        let a_29 = t_28.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_30.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc"
                                     .as_ptr(),
-                                __size_: 69,
+                                __size: 69,
                                 _of: std::marker::PhantomData,
                             },
                             130,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_31.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"found_non_empty_space".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_31.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_30.live(), a_29);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             found_non_empty_space = true;
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"committed_size".as_ptr(),
                     c"space_stats.committed_size_bytes".as_ptr(),
-                    HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size_.p(),
+                    COMMITTED_SIZE_STATIC.p(),
                     &raw const (*space_stats).committed_size_bytes,
                 );
-                let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_32, Message);
-                        rt::temp!(t_34, AssertHelper);
-                        Message::ctor(t_32.p());
-                        let a_33 = t_32.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_34.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             132,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_34.live(), a_33);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"committed_size".as_ptr(),
                     c"space_stats.resident_size_bytes".as_ptr(),
-                    HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size_.p(),
+                    COMMITTED_SIZE_STATIC.p(),
                     &raw const (*space_stats).resident_size_bytes,
                 );
-                let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_35, Message);
-                        rt::temp!(t_37, AssertHelper);
-                        Message::ctor(t_35.p());
-                        let a_36 = t_35.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_37.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             133,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_37.live(), a_36);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"used_size".as_ptr(),
                     c"space_stats.used_size_bytes".as_ptr(),
-                    HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_used_size_.p(),
+                    TEST_BODY_USED_SIZE_STATIC.p(),
                     &raw const (*space_stats).used_size_bytes,
                 );
-                let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_38, Message);
-                        rt::temp!(t_40, AssertHelper);
-                        Message::ctor(t_38.p());
-                        let a_39 = t_38.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_40.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             134,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_40.live(), a_39);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"space_stats.page_stats.size()".as_ptr(),
                     &1,
-                    &vector_PageStatistics::size(&raw const (*space_stats).page_stats),
+                    &VectorPageStatistics::size(&raw const (*space_stats).page_stats),
                 );
-                let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_41, Message);
-                        rt::temp!(t_43, AssertHelper);
-                        Message::ctor(t_41.p());
-                        let a_42 = t_41.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_43.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             135,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_43.live(), a_42);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"committed_size".as_ptr(),
                     c"space_stats.page_stats.back().committed_size_bytes".as_ptr(),
-                    HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size_.p(),
-                    &raw const (*vector_PageStatistics::back_const(&raw const (*space_stats).page_stats))
+                    COMMITTED_SIZE_STATIC.p(),
+                    &raw const (*VectorPageStatistics::back_const(&raw const (*space_stats).page_stats))
                         .committed_size_bytes,
                 );
-                let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_44, Message);
-                        rt::temp!(t_46, AssertHelper);
-                        Message::ctor(t_44.p());
-                        let a_45 = t_44.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_46.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             137,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_46.live(), a_45);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"committed_size".as_ptr(),
                     c"space_stats.page_stats.back().resident_size_bytes".as_ptr(),
-                    HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size_.p(),
-                    &raw const (*vector_PageStatistics::back_const(&raw const (*space_stats).page_stats))
+                    COMMITTED_SIZE_STATIC.p(),
+                    &raw const (*VectorPageStatistics::back_const(&raw const (*space_stats).page_stats))
                         .resident_size_bytes,
                 );
-                let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_47, Message);
-                        rt::temp!(t_49, AssertHelper);
-                        Message::ctor(t_47.p());
-                        let a_48 = t_47.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_49.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             139,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_49.live(), a_48);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"used_size".as_ptr(),
                     c"space_stats.page_stats.back().used_size_bytes".as_ptr(),
-                    HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_used_size_.p(),
-                    &raw const (*vector_PageStatistics::back_const(&raw const (*space_stats).page_stats))
+                    TEST_BODY_USED_SIZE_STATIC.p(),
+                    &raw const (*VectorPageStatistics::back_const(&raw const (*space_stats).page_stats))
                         .used_size_bytes,
                 );
-                let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_50, Message);
-                        rt::temp!(t_52, AssertHelper);
-                        Message::ctor(t_50.p());
-                        let a_51 = t_50.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_52.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             140,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_52.live(), a_51);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(found_non_empty_space),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(found_non_empty_space),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_53, Message);
-                    rt::temp!(t_56, basic_string<i8>);
-                    rt::temp!(t_55, AssertHelper);
-                    Message::ctor(t_53.p());
-                    let a_54 = t_53.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_55.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
-                            __size_: 69,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
+                            __size: 69,
                             _of: std::marker::PhantomData,
                         },
                         142,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_56.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"found_non_empty_space".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_56.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_55.live(), a_54);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static HeapStatisticsCollectorTest_NonEmptyLargePage_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_STATISTICS_COLLECTOR_TEST_NON_EMPTY_LARGE_PAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_HeapStatisticsCollectorTest_NonEmptyLargePage_Test_test_info_() {
-    *HeapStatisticsCollectorTest_NonEmptyLargePage_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_statistics_collector_test_non_empty_large_page_test_test_info() {
+    *HEAP_STATISTICS_COLLECTOR_TEST_NON_EMPTY_LARGE_PAGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c248);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapStatisticsCollectorTestNonEmptyLargePageTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"HeapStatisticsCollectorTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"NonEmptyLargePage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2183,114 +2180,110 @@ pub unsafe fn start_HeapStatisticsCollectorTest_NonEmptyLargePage_Test_test_info
                 );
                 t_2.live()
             },
-            GetTypeId_HeapStatisticsCollectorTest(),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_heap_statistics_collector_test(),
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 105,
             ),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 105,
             ),
-            unique_ptr_c248::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapStatisticsCollectorTest_NonEmptyLargePage_Test>>(
-                    TestFactoryImpl::<HeapStatisticsCollectorTest_NonEmptyLargePage_Test>::internal_new_ed456(),
-                );
+            UniquePtrHeapStatisticsCollectorTestNonEmptyLargePageTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapStatisticsCollectorTestNonEmptyLargePageTest>>(TestFactoryImplVtable::<HeapStatisticsCollectorTestNonEmptyLargePageTest>::new_heap_statistics_collector_test_non_empty_large_page_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapStatisticsCollectorTest_NonEmptyLargePage_Test {
+pub const TEST_BODY_USED_SIZE: usize = 65544;
+
+pub static TEST_BODY_USED_SIZE_STATIC: rt::Const<usize> = rt::Const::new(TEST_BODY_USED_SIZE);
+
+pub const COMMITTED_SIZE: usize = 65616;
+
+pub static COMMITTED_SIZE_STATIC: rt::Const<usize> = rt::Const::new(COMMITTED_SIZE);
+
+impl HeapStatisticsCollectorTestNonEmptyLargePageTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapStatisticsCollectorTest::dtor(this as *mut HeapStatisticsCollectorTest); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        HeapStatisticsCollectorTest::construct(this as *mut HeapStatisticsCollectorTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_STATISTICS_COLLECTOR_TEST_NON_EMPTY_LARGE_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub const HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_used_size: usize = 65544;
-
-pub static HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_used_size_: rt::Const<usize> =
-    rt::Const::new(HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_used_size);
-
-pub const HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size: usize = 65616;
-
-pub static HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size_: rt::Const<usize> =
-    rt::Const::new(HeapStatisticsCollectorTest_NonEmptyLargePage_Test_TestBody_committed_size);
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test {
-    pub base: HeapStatisticsCollectorTest,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        HeapStatisticsCollectorTest::destroy(this as *mut HeapStatisticsCollectorTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test),
-    pub delete: unsafe fn(*mut HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test),
-    pub SetUp: unsafe fn(*mut HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test),
-    pub TearDown: unsafe fn(*mut HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test),
-    pub TestBody: unsafe fn(*mut HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test),
-    pub Setup: unsafe fn(
-        *mut HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct HeapStatisticsCollectorTestNonEmptyLargePageTestVtable {
+    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyLargePageTest),
+    pub delete: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyLargePageTest),
+    pub set_up: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyLargePageTest),
+    pub tear_down: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyLargePageTest),
+    pub test_body: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyLargePageTest),
+    pub setup: unsafe fn(*mut HeapStatisticsCollectorTestNonEmptyLargePageTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test_vtable>,
+pub static HEAP_STATISTICS_COLLECTOR_TEST_NON_EMPTY_LARGE_PAGE_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapStatisticsCollectorTestNonEmptyLargePageTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test_vtable {
-        destroy: HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test::dtor,
+    slots: HeapStatisticsCollectorTestNonEmptyLargePageTestVtable {
+        destroy: HeapStatisticsCollectorTestNonEmptyLargePageTest::destroy,
         delete: |p0| unsafe {
-            HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test::dtor(p0);
+            HeapStatisticsCollectorTestNonEmptyLargePageTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapStatisticsCollectorTestNonEmptyLargePageTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapStatisticsCollectorTest::ctor(this as *mut HeapStatisticsCollectorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest {
+    pub base: HeapStatisticsCollectorTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if !Sweeper::CanDiscardMemory() {
+impl HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !Sweeper::can_discard_memory() {
             return;
         }
-        rt::local!(holder, BasicPersistent_GCed_1_StrongPersistentPolicy);
-        BasicPersistent_GCed_1_StrongPersistentPolicy::ctor_GCed_1_ptr(
-            holder,
-            cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_1c359(
-                crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )),
-            ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_73003.p() }),
+        rt::object!(
+            holder = BasicPersistent1GCed::construct_1(
+                make_garbage_collected_allocation_handle::<
+                    GCed<1>,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed_4,
+                    0,
+                >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(
+                    &raw const (*this).base.base
+                ))),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_29_VALUE.p() })
+            )
         );
-        let _holder = rt::guard(holder);
-        TestWithHeap::ConservativeMemoryDiscardingGC(&raw mut (*this).base.base);
-        rt::local!(brief_stats, HeapStatistics);
-        HeapBase::CollectStatistics(
-            brief_stats,
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
-            HeapStatistics::kBrief,
+        TestWithHeap::conservative_memory_discarding_gc(&raw mut (*this).base.base);
+        rt::object!(
+            HeapStatistics,
+            brief_stats = HeapBase::collect_statistics(
+                Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+                DetailLevel::Brief
+            )
         );
-        let _brief_stats = rt::guard(brief_stats);
         // Do not enforce exact resident_size_bytes here as this is an implementation
         // detail of the sweeper.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGT_usize_usize(
+            cmp_helper_gt_usize_usize(
                 &raw mut gtest_ar,
                 c"brief_stats.committed_size_bytes".as_ptr(),
                 c"brief_stats.resident_size_bytes".as_ptr(),
@@ -2300,72 +2293,76 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test 
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         155,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
                 &raw const (*brief_stats).pooled_memory_size_bytes,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         156,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test_test_info_: rt::Late<
+pub static HEAP_STATISTICS_COLLECTOR_TEST_BRIEF_STATISTICS_WITH_DISCARDING_ON_NORMAL_PAGE_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test_test_info_() {
-    *HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_statistics_collector_test_brief_statistics_with_discarding_on_normal_page_test_test_info() {
+    *HEAP_STATISTICS_COLLECTOR_TEST_BRIEF_STATISTICS_WITH_DISCARDING_ON_NORMAL_PAGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_59d4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"HeapStatisticsCollectorTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"BriefStatisticsWithDiscardingOnNormalPage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2376,109 +2373,111 @@ pub unsafe fn start_HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnN
                 );
                 t_2.live()
             },
-            GetTypeId_HeapStatisticsCollectorTest(),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_heap_statistics_collector_test(),
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 145,
             ),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 145,
             ),
-            unique_ptr_59d4::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test>,
-                >(TestFactoryImpl::<
-                    HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test,
-                >::internal_new_c4458());
+            UniquePtrHeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest>>(TestFactoryImplVtable::<HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest>::new_heap_statistics_collector_test_brief_statistics_with_discarding_on_normal_page_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test {
+impl HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapStatisticsCollectorTest::dtor(this as *mut HeapStatisticsCollectorTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapStatisticsCollectorTest::construct(this as *mut HeapStatisticsCollectorTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_STATISTICS_COLLECTOR_TEST_BRIEF_STATISTICS_WITH_DISCARDING_ON_NORMAL_PAGE_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        HeapStatisticsCollectorTest::destroy(this as *mut HeapStatisticsCollectorTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test {
-    pub base: HeapStatisticsCollectorTest,
+pub struct HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTestVtable {
+    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest),
+    pub delete: unsafe fn(*mut HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest),
+    pub set_up: unsafe fn(*mut HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest),
+    pub tear_down: unsafe fn(*mut HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest),
+    pub test_body: unsafe fn(*mut HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest),
+    pub setup: unsafe fn(
+        *mut HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test),
-    pub delete: unsafe fn(*mut HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test),
-    pub SetUp: unsafe fn(*mut HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test),
-    pub TearDown: unsafe fn(*mut HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test),
-    pub TestBody: unsafe fn(*mut HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test),
-    pub Setup: unsafe fn(
-        *mut HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test_vtable>,
+pub static HEAP_STATISTICS_COLLECTOR_TEST_BRIEF_STATISTICS_WITH_DISCARDING_ON_NORMAL_PAGE_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test_vtable {
-        destroy: HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test::dtor,
+    slots: HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTestVtable {
+        destroy: HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest::destroy,
         delete: |p0| unsafe {
-            HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test::dtor(p0);
+            HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapStatisticsCollectorTestBriefStatisticsWithDiscardingOnNormalPageTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapStatisticsCollectorTest::ctor(this as *mut HeapStatisticsCollectorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest {
+    pub base: HeapStatisticsCollectorTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if !Sweeper::CanDiscardMemory() {
+impl HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !Sweeper::can_discard_memory() {
             return;
         }
-        cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_1c359(
-            crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(&raw const (*this).base.base)),
-        );
-        // kNoHeapPointers: make the test deterministic, not depend on what the
+        make_garbage_collected_allocation_handle::<
+            GCed<1>,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed_4,
+            0,
+        >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
+        // NoHeapPointers: make the test deterministic, not depend on what the
         // compiler does with the stack.
-        Heap::CollectGarbage(
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)),
+        Heap::collect_garbage(
+            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)),
             GCConfig {
-                collection_type: collection_type::kMinor,
-                stack_state: embedder_stack_state::kNoHeapPointers,
-                marking_type: heap_marking_type::kAtomic,
-                sweeping_type: heap_sweeping_type::kAtomic,
-                free_memory_handling: free_memory_handling::kRetainMemory,
-                is_forced_gc: marking_config_is_forced_gc::kNotForced,
+                collection_type: CollectionType::Minor,
+                stack_state: EmbedderStackState::NoHeapPointers,
+                marking_type: HeapMarkingType::Atomic,
+                sweeping_type: HeapSweepingType::Atomic,
+                free_memory_handling: FreeMemoryHandling::RetainMemory,
+                is_forced_gc: IsForcedGC::NotForced,
             },
         );
-        rt::local!(brief_stats, HeapStatistics);
-        HeapBase::CollectStatistics(
-            brief_stats,
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
-            HeapStatistics::kBrief,
+        rt::object!(
+            HeapStatistics,
+            brief_stats = HeapBase::collect_statistics(
+                Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+                DetailLevel::Brief
+            )
         );
-        let _brief_stats = rt::guard(brief_stats);
         // Pooled memory, since it wasn't discarded by the sweeper.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_usize_u32(
+            cmp_helper_ne_u32_3(
                 &raw mut gtest_ar,
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 c"0u".as_ptr(),
@@ -2488,259 +2487,262 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         175,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // Pooled memory is committed and resident.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 c"brief_stats.resident_size_bytes".as_ptr(),
                 &raw const (*brief_stats).pooled_memory_size_bytes,
                 &raw const (*brief_stats).resident_size_bytes,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         178,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 c"brief_stats.committed_size_bytes".as_ptr(),
                 &raw const (*brief_stats).pooled_memory_size_bytes,
                 &raw const (*brief_stats).committed_size_bytes,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         180,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // But not allocated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_u32(
+            EqHelper::compare::<usize, u32>(
                 &raw mut gtest_ar,
                 c"brief_stats.used_size_bytes".as_ptr(),
                 c"0u".as_ptr(),
                 &raw const (*brief_stats).used_size_bytes,
                 &0,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         182,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // Pooled memory goes away when discarding, and is not accounted for once
         // discarded.
-        Heap::CollectGarbage(
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)),
+        Heap::collect_garbage(
+            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)),
             GCConfig {
-                collection_type: collection_type::kMinor,
-                stack_state: embedder_stack_state::kMayContainHeapPointers,
-                marking_type: heap_marking_type::kAtomic,
-                sweeping_type: heap_sweeping_type::kAtomic,
-                free_memory_handling: free_memory_handling::kReleaseMemory,
-                is_forced_gc: marking_config_is_forced_gc::kNotForced,
+                collection_type: CollectionType::Minor,
+                stack_state: EmbedderStackState::MayContainHeapPointers,
+                marking_type: HeapMarkingType::Atomic,
+                sweeping_type: HeapSweepingType::Atomic,
+                free_memory_handling: FreeMemoryHandling::ReleaseMemory,
+                is_forced_gc: IsForcedGC::NotForced,
             },
         );
         {
-            rt::temp!(t_13, HeapStatistics);
-            HeapBase::CollectStatistics(
-                t_13.p(),
-                Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base))
-                    as *mut HeapBase,
-                HeapStatistics::kBrief,
+            rt::temp!(t, HeapStatistics);
+            HeapBase::collect_statistics(
+                t.p(),
+                Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+                DetailLevel::Brief,
             );
-            HeapStatistics::op_assign(brief_stats, t_13.live());
+            HeapStatistics::assign_move(brief_stats, t.live());
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"brief_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
                 &raw const (*brief_stats).pooled_memory_size_bytes,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_16.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         192,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"brief_stats.resident_size_bytes".as_ptr(),
                 &0,
                 &raw const (*brief_stats).resident_size_bytes,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         193,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"brief_stats.committed_size_bytes".as_ptr(),
                 &0,
                 &raw const (*brief_stats).committed_size_bytes,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_22.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         194,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_22.live(), a_21);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"brief_stats.used_size_bytes".as_ptr(),
                 &0,
                 &raw const (*brief_stats).used_size_bytes,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_23, Message);
-                    rt::temp!(t_25, AssertHelper);
-                    Message::ctor(t_23.p());
-                    let a_24 = t_23.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_25.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         195,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_25.live(), a_24);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test_test_info_: rt::Late<
+pub static HEAP_STATISTICS_COLLECTOR_TEST_BRIEF_STATISTICS_WITHOUT_DISCARDING_ON_NORMAL_PAGE_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test_test_info_() {
-    *HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_statistics_collector_test_brief_statistics_without_discarding_on_normal_page_test_test_info() {
+    *HEAP_STATISTICS_COLLECTOR_TEST_BRIEF_STATISTICS_WITHOUT_DISCARDING_ON_NORMAL_PAGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_dec1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"HeapStatisticsCollectorTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"BriefStatisticsWithoutDiscardingOnNormalPage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2751,106 +2753,117 @@ pub unsafe fn start_HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscarding
                 );
                 t_2.live()
             },
-            GetTypeId_HeapStatisticsCollectorTest(),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_heap_statistics_collector_test(),
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 160,
             ),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 160,
             ),
-            unique_ptr_dec1::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test>,
-                >(TestFactoryImpl::<
-                    HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test,
-                >::internal_new_a3a4b());
+            UniquePtrHeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest::release({
+                *t_4.p() =
+                    make_unique::<
+                        TestFactoryImplVtable<
+                            HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest,
+                        >,
+                    >(
+                        TestFactoryImplVtable::<
+                            HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest,
+                        >::new_heap_statistics_collector_test_brief_statistics_without_discarding_on_normal_page_test(
+                        ),
+                    );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Test {
+impl HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapStatisticsCollectorTest::dtor(this as *mut HeapStatisticsCollectorTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapStatisticsCollectorTest::construct(this as *mut HeapStatisticsCollectorTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_STATISTICS_COLLECTOR_TEST_BRIEF_STATISTICS_WITHOUT_DISCARDING_ON_NORMAL_PAGE_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        HeapStatisticsCollectorTest::destroy(this as *mut HeapStatisticsCollectorTest);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test {
-    pub base: HeapStatisticsCollectorTest,
+pub struct HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTestVtable {
+    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest),
+    pub delete: unsafe fn(*mut HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest),
+    pub set_up: unsafe fn(*mut HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest),
+    pub tear_down: unsafe fn(*mut HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest),
+    pub test_body: unsafe fn(*mut HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest),
+    pub setup: unsafe fn(
+        *mut HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test),
-    pub delete: unsafe fn(*mut HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test),
-    pub SetUp: unsafe fn(*mut HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test),
-    pub TearDown: unsafe fn(*mut HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test),
-    pub TestBody: unsafe fn(*mut HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test),
-    pub Setup: unsafe fn(
-        *mut HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test_vtable>,
+pub static HEAP_STATISTICS_COLLECTOR_TEST_BRIEF_STATISTICS_WITHOUT_DISCARDING_ON_NORMAL_PAGE_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test_vtable {
-        destroy: HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test::dtor,
+    slots: HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTestVtable {
+        destroy: HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest::destroy,
         delete: |p0| unsafe {
-            HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test::dtor(p0);
+            HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapStatisticsCollectorTestBriefStatisticsWithoutDiscardingOnNormalPageTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapStatisticsCollectorTest::ctor(this as *mut HeapStatisticsCollectorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest {
+    pub base: HeapStatisticsCollectorTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if !Sweeper::CanDiscardMemory() {
+impl HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !Sweeper::can_discard_memory() {
             return;
         }
-        rt::local!(holder, BasicPersistent_GCed_1_StrongPersistentPolicy);
-        BasicPersistent_GCed_1_StrongPersistentPolicy::ctor_GCed_1_ptr(
-            holder,
-            cppgc_MakeGarbageCollected_GCed_1_AllocationHandle_ref_336_1c359(
-                crate::include::cppgc::heap::Heap::GetAllocationHandle(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )),
-            ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4d763.p() }),
+        rt::object!(
+            holder = BasicPersistent1GCed::construct_1(
+                make_garbage_collected_allocation_handle::<
+                    GCed<1>,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed_4,
+                    0,
+                >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(
+                    &raw const (*this).base.base
+                ))),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_173_VALUE.p() })
+            )
         );
-        let _holder = rt::guard(holder);
-        TestWithHeap::ConservativeMemoryDiscardingGC(&raw mut (*this).base.base);
-        rt::local!(detailed_stats, HeapStatistics);
-        HeapBase::CollectStatistics(
-            detailed_stats,
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)) as *mut HeapBase,
-            HeapStatistics::kDetailed,
+        TestWithHeap::conservative_memory_discarding_gc(&raw mut (*this).base.base);
+        rt::object!(
+            HeapStatistics,
+            detailed_stats = HeapBase::collect_statistics(
+                Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
+                DetailLevel::Detailed
+            )
         );
-        let _detailed_stats = rt::guard(detailed_stats);
         // Do not enforce exact resident_size_bytes here as this is an implementation
         // detail of the sweeper.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGT_usize_usize(
+            cmp_helper_gt_usize_usize(
                 &raw mut gtest_ar,
                 c"detailed_stats.committed_size_bytes".as_ptr(),
                 c"detailed_stats.resident_size_bytes".as_ptr(),
@@ -2860,52 +2873,52 @@ impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Te
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         210,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"detailed_stats.pooled_memory_size_bytes".as_ptr(),
                 &0,
                 &raw const (*detailed_stats).pooled_memory_size_bytes,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                         211,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let mut found_page = false;
         for space_stats in rt::each(
-            vector_SpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i_,
-            vector_SpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i_,
+            VectorSpaceStatistics::begin(&raw mut (*detailed_stats).space_stats).__i,
+            VectorSpaceStatistics::end(&raw mut (*detailed_stats).space_stats).__i,
         ) {
             if (*space_stats).committed_size_bytes == 0 {
                 continue;
@@ -2914,122 +2927,128 @@ impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Te
             // discarded.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"space_stats.page_stats.size()".as_ptr(),
                     &1,
-                    &vector_PageStatistics::size(&raw const (*space_stats).page_stats),
+                    &VectorPageStatistics::size(&raw const (*space_stats).page_stats),
                 );
-                let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_7, Message);
-                        rt::temp!(t_9, AssertHelper);
-                        Message::ctor(t_7.p());
-                        let a_8 = t_7.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_9.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             218,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_9.live(), a_8);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
-            let page_stats = vector_PageStatistics::op_index_const(&raw const (*space_stats).page_stats, 0);
+            let page_stats = VectorPageStatistics::index_const(&raw const (*space_stats).page_stats, 0);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGT_usize_usize(
+                cmp_helper_gt_usize_usize(
                     &raw mut gtest_ar,
                     c"page_stats.committed_size_bytes".as_ptr(),
                     c"page_stats.resident_size_bytes".as_ptr(),
                     &raw const (*page_stats).committed_size_bytes,
                     &raw const (*page_stats).resident_size_bytes,
                 );
-                let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_10, Message);
-                        rt::temp!(t_12, AssertHelper);
-                        Message::ctor(t_10.p());
-                        let a_11 = t_10.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_12.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             220,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_12.live(), a_11);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             found_page = true;
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(found_page),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(found_page),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
-                            __size_: 69,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
+                            __size: 69,
                             _of: std::marker::PhantomData,
                         },
                         223,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"found_page".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test_test_info_: rt::Late<
+pub static HEAP_STATISTICS_COLLECTOR_TEST_DETAILED_STATISTICS_WITH_DISCARDING_ON_NORMAL_PAGE_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test_test_info_() {
-    *HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_statistics_collector_test_detailed_statistics_with_discarding_on_normal_page_test_test_info() {
+    *HEAP_STATISTICS_COLLECTOR_TEST_DETAILED_STATISTICS_WITH_DISCARDING_ON_NORMAL_PAGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_59fa_b59fa);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapStatisticsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"HeapStatisticsCollectorTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"DetailedStatisticsWithDiscardingOnNormalPage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3040,28 +3059,77 @@ pub unsafe fn start_HeapStatisticsCollectorTest_DetailedStatisticsWithDiscarding
                 );
                 t_2.live()
             },
-            GetTypeId_HeapStatisticsCollectorTest(),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_heap_statistics_collector_test(),
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 199,
             ),
-            SuiteApiResolver::<HeapStatisticsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<HeapStatisticsCollectorTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/heap-statistics-collector-unittest.cc".as_ptr(),
                 199,
             ),
-            __Cr_unique_ptr_59fa_b59fa::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test>,
-                >(TestFactoryImpl::<
-                    HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test,
-                >::internal_new_7c922());
+            UniquePtrHeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest::release({
+                *t_4.p() =
+                    make_unique::<
+                        TestFactoryImplVtable<
+                            HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest,
+                        >,
+                    >(
+                        TestFactoryImplVtable::<
+                            HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest,
+                        >::new_heap_statistics_collector_test_detailed_statistics_with_discarding_on_normal_page_test(
+                        ),
+                    );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Test {
+impl HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapStatisticsCollectorTest::dtor(this as *mut HeapStatisticsCollectorTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapStatisticsCollectorTest::construct(this as *mut HeapStatisticsCollectorTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_STATISTICS_COLLECTOR_TEST_DETAILED_STATISTICS_WITH_DISCARDING_ON_NORMAL_PAGE_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        HeapStatisticsCollectorTest::destroy(this as *mut HeapStatisticsCollectorTest);
+    }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTestVtable {
+    pub destroy: unsafe fn(*mut HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest),
+    pub delete: unsafe fn(*mut HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest),
+    pub set_up: unsafe fn(*mut HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest),
+    pub tear_down: unsafe fn(*mut HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest),
+    pub test_body: unsafe fn(*mut HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest),
+    pub setup: unsafe fn(
+        *mut HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static HEAP_STATISTICS_COLLECTOR_TEST_DETAILED_STATISTICS_WITH_DISCARDING_ON_NORMAL_PAGE_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTestVtable {
+        destroy: HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest::destroy,
+        delete: |p0| unsafe {
+            HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapStatisticsCollectorTestDetailedStatisticsWithDiscardingOnNormalPageTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

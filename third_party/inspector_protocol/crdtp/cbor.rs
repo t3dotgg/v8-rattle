@@ -4,45 +4,191 @@
 //
 // From third_party/inspector_protocol/crdtp/cbor.cc, third_party/inspector_protocol/crdtp/cbor.h
 
-use crate::lib::__fwd::span::dynamic_extent;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__memory::unique_ptr::unique_ptr_ParserHandler;
-use crate::lib::__vector::vector::{vector_EnvelopeEncoder, vector_JsType, vector_u16};
-use crate::lib::span::__Cr_span_af3c9;
-use crate::third_party::inspector_protocol::crdtp::parser_handler::{ParserHandler, ParserHandler_vtable};
-use crate::third_party::inspector_protocol::crdtp::span::{SpanEquals_span_const_u8, SpanFrom_T};
-use crate::third_party::inspector_protocol::crdtp::status::{Error, Status, StatusOr, error};
+use crate::experimental::redline::fast::scope::New;
+use crate::lib::fwd::DYNAMIC_EXTENT;
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::memory::UniquePtrParserHandler;
+use crate::lib::span::span;
+use crate::lib::vector::{VectorEnvelopeEncoder, VectorU16Allocator, VectorWasmType};
+use crate::third_party::inspector_protocol::crdtp::parser_handler::{ParserHandler, ParserHandlerVtable};
+use crate::third_party::inspector_protocol::crdtp::span::{span_equals, span_from_vector};
+use crate::third_party::inspector_protocol::crdtp::status::{Error, Status, StatusOr};
+
+// =============================================================================
+// cbor::EnvelopeEncoder - for wrapping submessages
+// =============================================================================
+
+/// An envelope indicates the byte length of a wrapped item.
+/// We use this for maps and array, which allows the decoder
+/// to skip such (nested) values whole sale.
+/// It's implemented as a CBOR tag (major type 6) with additional
+/// info = 24, followed by a byte string with a 32 bit length value;
+/// so the maximal structure that we can wrap is 2^32 bits long.
+/// See also: https://tools.ietf.org/html/rfc7049#section-2.4.4.1
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EnvelopeEncoder {
+    pub byte_size_pos: usize,
+}
+
+impl EnvelopeEncoder {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { byte_size_pos: 0 } }
+}
+
+impl New for EnvelopeEncoder {
+    #[inline(always)]
+    unsafe fn new() -> Self { EnvelopeEncoder::new() }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EnvelopeHeader {
+    pub header_size: usize,
+    pub content_size: usize,
+}
+
+impl EnvelopeHeader {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { header_size: 0, content_size: 0 } }
+
+    #[inline]
+    pub unsafe fn header_size(self) -> usize { self.header_size }
+
+    #[inline]
+    pub unsafe fn content_size(self) -> usize { self.content_size }
+
+    #[inline]
+    pub unsafe fn outer_size(self) -> usize { self.header_size.wrapping_add(self.content_size) }
+
+    #[inline]
+    pub unsafe fn with_header_size(header_size: usize, content_size: usize) -> Self {
+        Self { header_size, content_size }
+    }
+}
+
+// =============================================================================
+// cbor::CBORTokenizer - for parsing individual CBOR items
+// =============================================================================
+
+/// Tags for the tokens within a CBOR message that CBORTokenizer understands.
+/// Note that this is not the same terminology as the CBOR spec (RFC 7049),
+/// but rather, our adaptation. For instance, we lump unsigned and signed
+/// major type into INT32 here (and disallow values outside the int32_t range).
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CBORTokenTag {
+    /// Encountered an error in the structure of the message. Consult
+    /// status() for details.
+    ERROR_VALUE,
+    /// Booleans and NULL.
+    TRUE_VALUE,
+    FALSE_VALUE,
+    NULL_VALUE,
+    /// An int32_t (signed 32 bit integer).
+    INT32,
+    /// A double (64 bit floating point).
+    DOUBLE,
+    /// A UTF8 string.
+    STRING8,
+    /// A UTF16 string.
+    STRING16,
+    /// A binary string.
+    BINARY,
+    /// Starts an indefinite length map; after the map start we expect
+    /// alternating keys and values, followed by STOP.
+    MAP_START,
+    /// Starts an indefinite length array; after the array start we
+    /// expect values, followed by STOP.
+    ARRAY_START,
+    /// Ends a map or an array.
+    STOP,
+    /// An envelope indicator, wrapping a map or array.
+    /// Internally this carries the byte length of the wrapped
+    /// map or array. While CBORTokenizer::Next() will read / skip the entire
+    /// envelope, CBORTokenizer::enter_envelope() reads the tokens
+    /// inside of it.
+    ENVELOPE,
+    /// We've reached the end there is nothing else to read.
+    DONE,
+}
+
+/// The major types from RFC 7049 Section 2.1.
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MajorType {
+    UNSIGNED = 0,
+    NEGATIVE = 1,
+    BYTE_STRING = 2,
+    STRING = 3,
+    ARRAY = 4,
+    MAP = 5,
+    TAG = 6,
+    SIMPLE_VALUE = 7,
+}
+
+impl MajorType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn major_type(number: i32) -> Self {
+        if !matches!(number, 0..=7) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+/// CBORTokenizer segments a CBOR message, presenting the tokens therein as
+/// numbers, strings, etc. This is not a complete CBOR parser, but makes it much
+/// easier to implement one (e.g. parse_cbor, above). It can also be used to parse
+/// messages partially.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CBORTokenizer {
+    pub bytes: span<u8, *const u8>,
+    pub token_tag: CBORTokenTag,
+    pub status: Status,
+    pub token_byte_length: usize,
+    pub token_start_type: MajorType,
+    pub token_start_internal_value: usize,
+    pub envelope_header: EnvelopeHeader,
+}
+
+impl rt::Destroy for CBORTokenizer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CBORTokenizer) { CBORTokenizer::destroy(this) }
+}
 
 /// Indicates the number of bits the "initial byte" needs to be shifted to the
-/// right after applying |kMajorTypeMask| to produce the major type in the
+/// right after applying |MAJOR_TYPE_MASK| to produce the major type in the
 /// lowermost bits.
-pub const kMajorTypeBitShift: u8 = 5;
+pub const MAJOR_TYPE_BIT_SHIFT: u8 = 5;
 
 /// Mask selecting the low-order 5 bits of the "initial byte", which is where
 /// the additional information is encoded.
-pub const kAdditionalInformationMask: u8 = 0x1f;
+pub const ADDITIONAL_INFORMATION_MASK: u8 = 0x1f;
 
 /// Mask selecting the high-order 3 bits of the "initial byte", which indicates
 /// the major type of the encoded value.
-pub const kMajorTypeMask: u8 = 0xe0;
+pub const MAJOR_TYPE_MASK: u8 = 0xe0;
 
 /// Indicates the integer is in the following byte.
-pub const kAdditionalInformation1Byte: u8 = 24;
+pub const ADDITIONAL_INFORMATION1_BYTE: u8 = 24;
 
 /// Indicates the integer is in the next 2 bytes.
-pub const kAdditionalInformation2Bytes: u8 = 25;
+pub const ADDITIONAL_INFORMATION2_BYTES: u8 = 25;
 
 /// Indicates the integer is in the next 4 bytes.
-pub const kAdditionalInformation4Bytes: u8 = 26;
+pub const ADDITIONAL_INFORMATION4_BYTES: u8 = 26;
 
 /// Indicates the integer is in the next 8 bytes.
-pub const kAdditionalInformation8Bytes: u8 = 27;
+pub const ADDITIONAL_INFORMATION8_BYTES: u8 = 27;
 
 /// Encodes the initial byte, consisting of the |type| in the first 3 bits
 /// followed by 5 bits of |additional_info|.
 #[inline]
-pub unsafe fn EncodeInitialByte(type_: MajorType, additional_info: u8) -> u8 {
-    ((type_ as u8 as i32) << kMajorTypeBitShift) as u8 | (additional_info & kAdditionalInformationMask)
+pub unsafe fn encode_initial_byte(type_: MajorType, additional_info: u8) -> u8 {
+    ((type_ as u8 as i32) << MAJOR_TYPE_BIT_SHIFT) as u8 | (additional_info & ADDITIONAL_INFORMATION_MASK)
 }
 
 /// TAG 24 indicates that what follows is a byte string which is
@@ -50,63 +196,63 @@ pub unsafe fn EncodeInitialByte(type_: MajorType, additional_info: u8) -> u8 {
 /// maps and arrays, allowing us to skip them, because the
 /// byte string carries its size (byte length).
 /// https://tools.ietf.org/html/rfc7049#section-2.4.4.1
-pub const kInitialByteForEnvelope: u8 = 216;
+pub const INITIAL_BYTE_FOR_ENVELOPE: u8 = 216;
 
-/// The standalone byte for "envelope" tag, to follow kInitialByteForEnvelope
+/// The standalone byte for "envelope" tag, to follow INITIAL_BYTE_FOR_ENVELOPE
 /// in the correct implementation, as it is above in-tag value max (which is
 /// also, confusingly, 24). See EnvelopeHeader::Parse() for more.
-pub const kCBOREnvelopeTag: u8 = 24;
+pub const CBOR_ENVELOPE_TAG: u8 = 24;
 
 /// The initial byte for a byte string with at most 2^32 bytes
 /// of payload. This is used for envelope encoding, even if
 /// the byte string is shorter.
-pub const kInitialByteFor32BitLengthByteString: u8 = 90;
+pub const INITIAL_BYTE_FOR32_BIT_LENGTH_BYTE_STRING: u8 = 90;
 
 /// See RFC 7049 Section 2.2.1, indefinite length arrays / maps have additional
 /// info = 31.
-pub const kInitialByteIndefiniteLengthArray: u8 = 159;
+pub const INITIAL_BYTE_INDEFINITE_LENGTH_ARRAY: u8 = 159;
 
-pub const kInitialByteIndefiniteLengthMap: u8 = 191;
+pub const INITIAL_BYTE_INDEFINITE_LENGTH_MAP: u8 = 191;
 
 /// See RFC 7049 Section 2.3, Table 1; this is used for finishing indefinite
 /// length maps / arrays.
-pub const kStopByte: u8 = 255;
+pub const STOP_BYTE: u8 = 255;
 
 /// See RFC 7049 Section 2.3, Table 2.
-pub const kEncodedTrue: u8 = 245;
+pub const ENCODED_TRUE: u8 = 245;
 
-pub const kEncodedFalse: u8 = 244;
+pub const ENCODED_FALSE: u8 = 244;
 
-pub const kEncodedNull: u8 = 246;
+pub const ENCODED_NULL: u8 = 246;
 
-pub const kInitialByteForDouble: u8 = 251;
+pub const INITIAL_BYTE_FOR_DOUBLE: u8 = 251;
 
 /// See RFC 7049 Table 3 and Section 2.4.4.2. This is used as a prefix for
 /// arbitrary binary data encoded as BYTE_STRING.
-pub const kExpectedConversionToBase64Tag: u8 = 214;
+pub const EXPECTED_CONVERSION_TO_BASE64_TAG: u8 = 214;
 
 /// Writes the bytes for |v| to |out|, starting with the most significant byte.
 /// See also: https://commandcenter.blogspot.com/2012/04/byte-order-fallacy.html
-pub unsafe fn WriteBytesMostSignificantByteFirst_u32(v: u32, out: *mut vector_JsType) {
+pub unsafe fn write_bytes_most_significant_byte_first_u32(v: u32, out: *mut VectorWasmType) {
     let mut shift_bytes = (size_of::<u32>() - 1) as i32;
     while shift_bytes >= 0 {
-        vector_JsType::__Cr_push_back_T_65ae3(out, (0xff & v.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8);
+        VectorWasmType::push_back_move_move_4(out, (0xff & v.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8);
         shift_bytes -= 1;
     }
 }
 
-pub unsafe fn WriteBytesMostSignificantByteFirst_usize(v: usize, out: *mut vector_JsType) {
+pub unsafe fn write_bytes_most_significant_byte_first_usize(v: usize, out: *mut VectorWasmType) {
     let mut shift_bytes = (size_of::<usize>() - 1) as i32;
     while shift_bytes >= 0 {
-        vector_JsType::__Cr_push_back_T_65ae3(out, (0xff & v.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8);
+        VectorWasmType::push_back_move_move_4(out, (0xff & v.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8);
         shift_bytes -= 1;
     }
 }
 
-pub unsafe fn WriteBytesMostSignificantByteFirst_u16(v: u16, out: *mut vector_JsType) {
+pub unsafe fn write_bytes_most_significant_byte_first_u16(v: u16, out: *mut VectorWasmType) {
     let mut shift_bytes = (size_of::<u16>() - 1) as i32;
     while shift_bytes >= 0 {
-        vector_JsType::__Cr_push_back_T_65ae3(
+        VectorWasmType::push_back_move_move_4(
             out,
             (0xff & (v as i32).wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8,
         );
@@ -117,38 +263,34 @@ pub unsafe fn WriteBytesMostSignificantByteFirst_u16(v: u16, out: *mut vector_Js
 /// Extracts sizeof(T) bytes from |in| to extract a value of type T
 /// (e.g. uint64_t, uint32_t, ...), most significant byte first.
 /// See also: https://commandcenter.blogspot.com/2012/04/byte-order-fallacy.html
-pub unsafe fn ReadBytesMostSignificantByteFirst_u8(in_: __Cr_span_af3c9<u8, *const u8>) -> u8 {
+pub unsafe fn read_bytes_most_significant_byte_first_u8(in_: span<u8, *const u8>) -> u8 {
     let mut result: u8 = 0;
     for shift_bytes in 0..size_of::<u8>() {
-        result |= ((*in_.__Cr_op_index_usize_const_0f167(size_of::<u8>() - 1 - shift_bytes) as i32)
-            << (shift_bytes * 8)) as u8;
+        result |= ((*in_.index(size_of::<u8>() - 1 - shift_bytes) as i32) << (shift_bytes * 8)) as u8;
     }
     result
 }
 
-pub unsafe fn ReadBytesMostSignificantByteFirst_u32(in_: __Cr_span_af3c9<u8, *const u8>) -> u32 {
+pub unsafe fn read_bytes_most_significant_byte_first_u32(in_: span<u8, *const u8>) -> u32 {
     let mut result: u32 = 0;
     for shift_bytes in 0..size_of::<u32>() {
-        result |=
-            (*in_.__Cr_op_index_usize_const_0f167(size_of::<u32>() - 1 - shift_bytes) as u32) << (shift_bytes * 8);
+        result |= (*in_.index(size_of::<u32>() - 1 - shift_bytes) as u32) << (shift_bytes * 8);
     }
     result
 }
 
-pub unsafe fn ReadBytesMostSignificantByteFirst_usize(in_: __Cr_span_af3c9<u8, *const u8>) -> usize {
+pub unsafe fn read_bytes_most_significant_byte_first_usize(in_: span<u8, *const u8>) -> usize {
     let mut result: usize = 0;
     for shift_bytes in 0..size_of::<usize>() {
-        result |=
-            (*in_.__Cr_op_index_usize_const_0f167(size_of::<usize>() - 1 - shift_bytes) as usize) << (shift_bytes * 8);
+        result |= (*in_.index(size_of::<usize>() - 1 - shift_bytes) as usize) << (shift_bytes * 8);
     }
     result
 }
 
-pub unsafe fn ReadBytesMostSignificantByteFirst_u16(in_: __Cr_span_af3c9<u8, *const u8>) -> u16 {
+pub unsafe fn read_bytes_most_significant_byte_first_u16(in_: span<u8, *const u8>) -> u16 {
     let mut result: u16 = 0;
     for shift_bytes in 0..size_of::<u16>() {
-        result |= ((*in_.__Cr_op_index_usize_const_0f167(size_of::<u16>() - 1 - shift_bytes) as i32)
-            << (shift_bytes * 8)) as u16;
+        result |= ((*in_.index(size_of::<u16>() - 1 - shift_bytes) as i32) << (shift_bytes * 8)) as u16;
     }
     result
 }
@@ -158,52 +300,49 @@ pub unsafe fn ReadBytesMostSignificantByteFirst_u16(in_: __Cr_span_af3c9<u8, *co
 /// |value| is the payload (e.g. for MajorType::UNSIGNED) or is the size
 /// (e.g. for BYTE_STRING).
 /// If successful, returns the number of bytes read. Otherwise returns 0.
-pub unsafe fn ReadTokenStart(bytes: __Cr_span_af3c9<u8, *const u8>, type_: *mut MajorType, value: *mut usize) -> usize {
+pub unsafe fn read_token_start(bytes: span<u8, *const u8>, type_: *mut MajorType, value: *mut usize) -> usize {
     if bytes.empty() {
         return 0;
     }
-    let initial_byte = *bytes.__Cr_op_index_usize_const_0f167(0);
-    *type_ = (initial_byte & kMajorTypeMask) as i32 >> kMajorTypeBitShift;
-    let additional_information = initial_byte & kAdditionalInformationMask;
+    let initial_byte = *bytes.index(0);
+    *type_ = MajorType::major_type((initial_byte & MAJOR_TYPE_MASK) as i32 >> MAJOR_TYPE_BIT_SHIFT);
+    let additional_information = initial_byte & ADDITIONAL_INFORMATION_MASK;
     if additional_information < 24 {
         // Values 0-23 are encoded directly into the additional info of the
         // initial byte.
         *value = additional_information as usize;
         return 1;
     }
-    if additional_information == kAdditionalInformation1Byte {
+    if additional_information == ADDITIONAL_INFORMATION1_BYTE {
         // Values 24-255 are encoded with one initial byte, followed by the value.
         if bytes.size() < 2 {
             return 0;
         }
-        *value = ReadBytesMostSignificantByteFirst_u8(bytes.__Cr_subspan_usize_usize_const_b53e7(1, dynamic_extent))
-            as usize;
+        *value = read_bytes_most_significant_byte_first_u8(bytes.subspan(1, DYNAMIC_EXTENT)) as usize;
         return 2;
     }
-    if additional_information == kAdditionalInformation2Bytes {
+    if additional_information == ADDITIONAL_INFORMATION2_BYTES {
         // Values 256-65535: 1 initial byte + 2 bytes payload.
         if bytes.size() < 1 + size_of::<u16>() {
             return 0;
         }
-        *value = ReadBytesMostSignificantByteFirst_u16(bytes.__Cr_subspan_usize_usize_const_b53e7(1, dynamic_extent))
-            as usize;
+        *value = read_bytes_most_significant_byte_first_u16(bytes.subspan(1, DYNAMIC_EXTENT)) as usize;
         return 3;
     }
-    if additional_information == kAdditionalInformation4Bytes {
+    if additional_information == ADDITIONAL_INFORMATION4_BYTES {
         // 32 bit uint: 1 initial byte + 4 bytes payload.
         if bytes.size() < 1 + size_of::<u32>() {
             return 0;
         }
-        *value = ReadBytesMostSignificantByteFirst_u32(bytes.__Cr_subspan_usize_usize_const_b53e7(1, dynamic_extent))
-            as usize;
+        *value = read_bytes_most_significant_byte_first_u32(bytes.subspan(1, DYNAMIC_EXTENT)) as usize;
         return 5;
     }
-    if additional_information == kAdditionalInformation8Bytes {
+    if additional_information == ADDITIONAL_INFORMATION8_BYTES {
         // 64 bit uint: 1 initial byte + 8 bytes payload.
         if bytes.size() < 1 + size_of::<usize>() {
             return 0;
         }
-        *value = ReadBytesMostSignificantByteFirst_usize(bytes.__Cr_subspan_usize_usize_const_b53e7(1, dynamic_extent));
+        *value = read_bytes_most_significant_byte_first_usize(bytes.subspan(1, DYNAMIC_EXTENT));
         return 9;
     }
     0
@@ -211,34 +350,34 @@ pub unsafe fn ReadTokenStart(bytes: __Cr_span_af3c9<u8, *const u8>, type_: *mut 
 
 /// Writes the start of a token with |type|. The |value| may indicate the size,
 /// or it may be the payload if the value is an unsigned integer.
-pub unsafe fn WriteTokenStart(type_: MajorType, value: usize, encoded: *mut vector_JsType) {
+pub unsafe fn write_token_start(type_: MajorType, value: usize, encoded: *mut VectorWasmType) {
     if value < 24 {
         // Values 0-23 are encoded directly into the additional info of the
         // initial byte.
-        vector_JsType::__Cr_push_back_T_65ae3(encoded, EncodeInitialByte(type_, /* additional_info= */ value as u8));
+        VectorWasmType::push_back_move_move_4(encoded, encode_initial_byte(type_, /* additional_info= */ value as u8));
         return;
     }
     if value <= u8::MAX as usize {
         // Values 24-255 are encoded with one initial byte, followed by the value.
-        vector_JsType::__Cr_push_back_T_65ae3(encoded, EncodeInitialByte(type_, kAdditionalInformation1Byte));
-        vector_JsType::__Cr_push_back_T_65ae3(encoded, value as u8);
+        VectorWasmType::push_back_move_move_4(encoded, encode_initial_byte(type_, ADDITIONAL_INFORMATION1_BYTE));
+        VectorWasmType::push_back_move_move_4(encoded, value as u8);
         return;
     }
     if value <= u16::MAX as usize {
         // Values 256-65535: 1 initial byte + 2 bytes payload.
-        vector_JsType::__Cr_push_back_T_65ae3(encoded, EncodeInitialByte(type_, kAdditionalInformation2Bytes));
-        WriteBytesMostSignificantByteFirst_u16(value as u16, encoded);
+        VectorWasmType::push_back_move_move_4(encoded, encode_initial_byte(type_, ADDITIONAL_INFORMATION2_BYTES));
+        write_bytes_most_significant_byte_first_u16(value as u16, encoded);
         return;
     }
     if value <= u32::MAX as usize {
         // 32 bit uint: 1 initial byte + 4 bytes payload.
-        vector_JsType::__Cr_push_back_T_65ae3(encoded, EncodeInitialByte(type_, kAdditionalInformation4Bytes));
-        WriteBytesMostSignificantByteFirst_u32(value as u32, encoded);
+        VectorWasmType::push_back_move_move_4(encoded, encode_initial_byte(type_, ADDITIONAL_INFORMATION4_BYTES));
+        write_bytes_most_significant_byte_first_u32(value as u32, encoded);
         return;
     }
     // 64 bit uint: 1 initial byte + 8 bytes payload.
-    vector_JsType::__Cr_push_back_T_65ae3(encoded, EncodeInitialByte(type_, kAdditionalInformation8Bytes));
-    WriteBytesMostSignificantByteFirst_usize(value, encoded);
+    VectorWasmType::push_back_move_move_4(encoded, encode_initial_byte(type_, ADDITIONAL_INFORMATION8_BYTES));
+    write_bytes_most_significant_byte_first_usize(value, encoded);
 }
 
 // The binary encoding for the inspector protocol follows the CBOR specification
@@ -272,12 +411,11 @@ pub unsafe fn WriteTokenStart(type_: MajorType, value: usize, encoded: *mut vect
 // =============================================================================
 
 /// Checks whether |msg| is a cbor message.
-pub unsafe fn IsCBORMessage(msg: __Cr_span_af3c9<u8, *const u8>) -> bool {
+pub unsafe fn is_cbor_message(msg: span<u8, *const u8>) -> bool {
     msg.size() >= 4
-        && *msg.__Cr_op_index_usize_const_0f167(0) == kInitialByteForEnvelope
-        && (*msg.__Cr_op_index_usize_const_0f167(1) == kInitialByteFor32BitLengthByteString
-            || (*msg.__Cr_op_index_usize_const_0f167(1) == kCBOREnvelopeTag
-                && *msg.__Cr_op_index_usize_const_0f167(2) == kInitialByteFor32BitLengthByteString))
+        && *msg.index(0) == INITIAL_BYTE_FOR_ENVELOPE
+        && (*msg.index(1) == INITIAL_BYTE_FOR32_BIT_LENGTH_BYTE_STRING
+            || (*msg.index(1) == CBOR_ENVELOPE_TAG && *msg.index(2) == INITIAL_BYTE_FOR32_BIT_LENGTH_BYTE_STRING))
 }
 
 /// Performs a leightweight check of |msg|.
@@ -287,20 +425,20 @@ pub unsafe fn IsCBORMessage(msg: __Cr_span_af3c9<u8, *const u8>) -> bool {
 /// - Empty envelope (all length bytes are 0)
 /// - Not starting with a map after the envelope stanza
 /// DevTools messages should pass this check.
-pub unsafe fn CheckCBORMessage(msg: __Cr_span_af3c9<u8, *const u8>) -> Status {
+pub unsafe fn check_cbor_message(msg: span<u8, *const u8>) -> Status {
     if msg.empty() {
-        return Status::new_Error(error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE, 0);
+        return Status::with_error(Error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE, 0);
     }
-    if *msg.__Cr_op_index_usize_const_0f167(0) != kInitialByteForEnvelope {
-        return Status::new_Error(error::CBOR_INVALID_START_BYTE, 0);
+    if *msg.index(0) != INITIAL_BYTE_FOR_ENVELOPE {
+        return Status::with_error(Error::CBOR_INVALID_START_BYTE, 0);
     }
-    let mut status_or_header = EnvelopeHeader::Parse(msg);
+    let mut status_or_header = EnvelopeHeader::parse(msg);
     if !StatusOr::<EnvelopeHeader>::ok(&raw const status_or_header) {
         return *StatusOr::<EnvelopeHeader>::status(&raw const status_or_header);
     }
-    let pos = (*StatusOr::<EnvelopeHeader>::op_deref(&raw mut status_or_header)).header_size();
-    if *msg.__Cr_op_index_usize_const_0f167(pos) != EncodeIndefiniteLengthMapStart() {
-        return Status::new_Error(error::CBOR_MAP_START_EXPECTED, pos);
+    let pos = (*StatusOr::<EnvelopeHeader>::deref(&raw mut status_or_header)).header_size();
+    if *msg.index(pos) != encode_indefinite_length_map_start() {
+        return Status::with_error(Error::CBOR_MAP_START_EXPECTED, pos);
     }
     Status::new()
 }
@@ -314,35 +452,35 @@ pub unsafe fn CheckCBORMessage(msg: __Cr_span_af3c9<u8, *const u8>) -> Status {
 // =============================================================================
 
 /// Some constants for CBOR tokens that only take a single byte on the wire.
-pub unsafe fn EncodeTrue() -> u8 { kEncodedTrue }
+pub unsafe fn encode_true() -> u8 { ENCODED_TRUE }
 
-pub unsafe fn EncodeFalse() -> u8 { kEncodedFalse }
+pub unsafe fn encode_false() -> u8 { ENCODED_FALSE }
 
-pub unsafe fn EncodeNull() -> u8 { kEncodedNull }
+pub unsafe fn encode_null() -> u8 { ENCODED_NULL }
 
-pub unsafe fn EncodeIndefiniteLengthArrayStart() -> u8 { kInitialByteIndefiniteLengthArray }
+pub unsafe fn encode_indefinite_length_array_start() -> u8 { INITIAL_BYTE_INDEFINITE_LENGTH_ARRAY }
 
-pub unsafe fn EncodeIndefiniteLengthMapStart() -> u8 { kInitialByteIndefiniteLengthMap }
+pub unsafe fn encode_indefinite_length_map_start() -> u8 { INITIAL_BYTE_INDEFINITE_LENGTH_MAP }
 
-pub unsafe fn EncodeStop() -> u8 { kStopByte }
+pub unsafe fn encode_stop() -> u8 { STOP_BYTE }
 
 /// Encodes |value| as |UNSIGNED| (major type 0) iff >= 0, or |NEGATIVE|
 /// (major type 1) iff < 0.
-pub unsafe fn EncodeInt32(value: i32, out: *mut vector_JsType) {
+pub unsafe fn encode_int32(value: i32, out: *mut VectorWasmType) {
     if value >= 0 {
-        WriteTokenStart(major_type::UNSIGNED, value as usize, out);
+        write_token_start(MajorType::UNSIGNED, value as usize, out);
     } else {
         let representation = -(value + 1) as usize;
-        WriteTokenStart(major_type::NEGATIVE, representation, out);
+        write_token_start(MajorType::NEGATIVE, representation, out);
     }
 }
 
 /// Encodes a UTF16 string as a BYTE_STRING (major type 2). Each utf16
 /// character in |in| is emitted with most significant byte first,
 /// appending to |out|.
-pub unsafe fn EncodeString16(in_: __Cr_span_af3c9<u16, *const u16>, out: *mut vector_JsType) {
-    let byte_length = in_.__Cr_size_bytes_const_6a7a3();
-    WriteTokenStart(major_type::BYTE_STRING, byte_length, out);
+pub unsafe fn encode_string16(in_: span<u16, *const u16>, out: *mut VectorWasmType) {
+    let byte_length = in_.size_bytes();
+    write_token_start(MajorType::BYTE_STRING, byte_length, out);
     // When emitting UTF16 characters, we always write the least significant byte
     // first; this is because it's the native representation for X86.
     // TODO(johannes): Implement a more efficient thing here later, e.g.
@@ -352,123 +490,117 @@ pub unsafe fn EncodeString16(in_: __Cr_span_af3c9<u16, *const u16>, out: *mut ve
     // golden files, unittests, etc. that port easily and universally.
     // See also:
     // https://commandcenter.blogspot.com/2012/04/byte-order-fallacy.html
-    for two_bytes in rt::values(in_.begin().__i_, in_.__Cr_end_const_2c54d().__i_) {
-        vector_JsType::__Cr_push_back_T_65ae3(out, two_bytes as u8);
-        vector_JsType::__Cr_push_back_T_65ae3(out, (two_bytes as i32 >> 8) as u8);
+    for two_bytes in rt::values(in_.begin().__i, in_.end().__i) {
+        VectorWasmType::push_back_move_move_4(out, two_bytes as u8);
+        VectorWasmType::push_back_move_move_4(out, (two_bytes as i32 >> 8) as u8);
     }
 }
 
 /// Encodes a UTF8 string |in| as STRING (major type 3).
-pub unsafe fn EncodeString8(in_: __Cr_span_af3c9<u8, *const u8>, out: *mut vector_JsType) {
-    WriteTokenStart(major_type::STRING, in_.__Cr_size_bytes_const_2662f(), out);
-    vector_JsType::insert___wrap_iter_const_u8_ptr_0(
+pub unsafe fn encode_string8(in_: span<u8, *const u8>, out: *mut VectorWasmType) {
+    write_token_start(MajorType::STRING, in_.size_bytes_u8(), out);
+    VectorWasmType::insert_with_last_str___wrap_iter_2(
         out,
-        __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
+        __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(out)),
         in_.begin(),
-        in_.__Cr_end_const_2c54d(),
+        in_.end(),
     );
 }
 
 /// Encodes the given |latin1| string as STRING8.
 /// If any non-ASCII character is present, it will be represented
 /// as a 2 byte UTF8 sequence.
-pub unsafe fn EncodeFromLatin1(latin1: __Cr_span_af3c9<u8, *const u8>, out: *mut vector_JsType) {
+pub unsafe fn encode_from_latin1(latin1: span<u8, *const u8>, out: *mut VectorWasmType) {
     let mut ii: usize = 0;
     while ii < latin1.size() {
         'next: {
-            if *latin1.__Cr_op_index_usize_const_0f167(ii) <= 127 {
+            if *latin1.index(ii) <= 127 {
                 break 'next;
             }
             // If there's at least one non-ASCII char, convert to UTF8.
-            rt::local!(utf8, vector_JsType);
-            vector_JsType::__Cr_ctor_T_T_211_1a8e7(
-                utf8,
-                latin1.begin(),
-                latin1.begin().__Cr_op_add_isize_const_3e81d(ii as isize),
+            rt::object!(
+                VectorWasmType,
+                utf8 = VectorWasmType::construct_with_first_first_5::<__wrap_iter<*const u8>>(
+                    latin1.begin(),
+                    latin1.begin().add(ii as isize)
+                )
             );
-            let _utf8 = rt::guard(utf8);
             while ii < latin1.size() {
-                if *latin1.__Cr_op_index_usize_const_0f167(ii) <= 127 {
-                    vector_JsType::__Cr_push_back_T_6a5d9(utf8, *latin1.__Cr_op_index_usize_const_0f167(ii));
+                if *latin1.index(ii) <= 127 {
+                    VectorWasmType::push_back_3(utf8, *latin1.index(ii));
                 } else {
                     // 0xC0 means it's a UTF8 sequence with 2 bytes.
-                    vector_JsType::__Cr_push_back_T_65ae3(
-                        utf8,
-                        ((*latin1.__Cr_op_index_usize_const_0f167(ii) as i32 >> 6) | 0xc0) as u8,
-                    );
-                    vector_JsType::__Cr_push_back_T_65ae3(
-                        utf8,
-                        (*latin1.__Cr_op_index_usize_const_0f167(ii) | 0x80) & 0xbf,
-                    );
+                    VectorWasmType::push_back_move_move_4(utf8, ((*latin1.index(ii) as i32 >> 6) | 0xc0) as u8);
+                    VectorWasmType::push_back_move_move_4(utf8, (*latin1.index(ii) | 0x80) & 0xbf);
                 }
                 ii += 1;
             }
-            EncodeString8(SpanFrom_T::<u8>(utf8), out);
+            encode_string8(span_from_vector::<u8>(utf8), out);
             return;
         }
         ii = ii.wrapping_add(1);
     }
-    EncodeString8(latin1, out);
+    encode_string8(latin1, out);
 }
 
 /// Encodes the given |utf16| string as STRING8 if it's entirely US-ASCII.
 /// Otherwise, encodes as STRING16.
-pub unsafe fn EncodeFromUTF16(utf16: __Cr_span_af3c9<u16, *const u16>, out: *mut vector_JsType) {
+pub unsafe fn encode_from_utf16(utf16: span<u16, *const u16>, out: *mut VectorWasmType) {
     // If there's at least one non-ASCII char, encode as STRING16 (UTF16).
-    for ch in rt::values(utf16.begin().__i_, utf16.__Cr_end_const_2c54d().__i_) {
+    for ch in rt::values(utf16.begin().__i, utf16.end().__i) {
         if ch <= 127 {
             continue;
         }
-        EncodeString16(utf16, out);
+        encode_string16(utf16, out);
         return;
     }
     // It's all US-ASCII, strip out every second byte and encode as UTF8.
-    WriteTokenStart(major_type::STRING, utf16.size(), out);
-    vector_JsType::insert___wrap_iter_const_u16_ptr_0(
+    write_token_start(MajorType::STRING, utf16.size(), out);
+    VectorWasmType::insert_with_last_u16_ptr___wrap_iter(
         out,
-        __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
+        __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(out)),
         utf16.begin(),
-        utf16.__Cr_end_const_2c54d(),
+        utf16.end(),
     );
 }
 
 /// Encodes arbitrary binary data in |in| as a BYTE_STRING (major type 2) with
 /// definitive length, prefixed with tag 22 indicating expected conversion to
 /// base64 (see RFC 7049, Table 3 and Section 2.4.4.2).
-pub unsafe fn EncodeBinary(in_: __Cr_span_af3c9<u8, *const u8>, out: *mut vector_JsType) {
-    vector_JsType::__Cr_push_back_T_6a5d9(out, kExpectedConversionToBase64Tag);
-    let byte_length = in_.__Cr_size_bytes_const_2662f();
-    WriteTokenStart(major_type::BYTE_STRING, byte_length, out);
-    vector_JsType::insert___wrap_iter_const_u8_ptr_0(
+pub unsafe fn encode_binary(in_: span<u8, *const u8>, out: *mut VectorWasmType) {
+    VectorWasmType::push_back_3(out, EXPECTED_CONVERSION_TO_BASE64_TAG);
+    let byte_length = in_.size_bytes_u8();
+    write_token_start(MajorType::BYTE_STRING, byte_length, out);
+    VectorWasmType::insert_with_last_str___wrap_iter_2(
         out,
-        __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
+        __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(out)),
         in_.begin(),
-        in_.__Cr_end_const_2c54d(),
+        in_.end(),
     );
 }
 
 /// A double is encoded with a specific initial byte
-/// (kInitialByteForDouble) plus the 64 bits of payload for its value.
-pub const kEncodedDoubleSize: usize = 1 + size_of::<usize>();
+/// (INITIAL_BYTE_FOR_DOUBLE) plus the 64 bits of payload for its value.
+pub const ENCODED_DOUBLE_SIZE: usize = 1 + size_of::<usize>();
 
 /// Encodes / decodes a double as Major type 7 (SIMPLE_VALUE),
 /// with additional info = 27, followed by 8 bytes in big endian.
-pub unsafe fn EncodeDouble(value: f64, out: *mut vector_JsType) {
+pub unsafe fn encode_double(value: f64, out: *mut VectorWasmType) {
     // The additional_info=27 indicates 64 bits for the double follow.
     // See RFC 7049 Section 2.3, Table 1.
-    vector_JsType::__Cr_push_back_T_6a5d9(out, kInitialByteForDouble);
-    let mut reinterpret = rt::room!(EncodeDouble_Union);
+    VectorWasmType::push_back_3(out, INITIAL_BYTE_FOR_DOUBLE);
+    let mut reinterpret = rt::room!(EncodeDoubleUnion);
     reinterpret.from_double = value;
-    WriteBytesMostSignificantByteFirst_usize(*reinterpret.to_uint64(), out);
+    write_bytes_most_significant_byte_first_usize(*reinterpret.to_uint64(), out);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EncodeDouble_Union {
+pub struct EncodeDoubleUnion {
     pub from_double: f64,
 }
 
-impl EncodeDouble_Union {
+impl EncodeDoubleUnion {
     #[inline(always)]
     pub unsafe fn to_uint64(&self) -> *mut usize { &raw const self.from_double as *mut usize }
 }
@@ -479,22 +611,22 @@ impl EnvelopeEncoder {
     // =============================================================================
 
     /// Emits the envelope start bytes and records the position for the
-    /// byte size in |byte_size_pos_|. Also emits empty bytes for the
+    /// byte size in |byte_size_pos|. Also emits empty bytes for the
     /// byte sisze so that encoding can continue.
-    pub unsafe fn EncodeStart(this: *mut Self, out: *mut vector_JsType) {
-        vector_JsType::__Cr_push_back_T_6a5d9(out, kInitialByteForEnvelope);
-        vector_JsType::__Cr_push_back_T_6a5d9(out, kCBOREnvelopeTag);
-        vector_JsType::__Cr_push_back_T_6a5d9(out, kInitialByteFor32BitLengthByteString);
-        (*this).byte_size_pos_ = vector_JsType::size(out);
-        vector_JsType::__Cr_resize_usize_cfbe3(out, vector_JsType::size(out).wrapping_add(size_of::<u32>()));
+    pub unsafe fn encode_start(this: *mut Self, out: *mut VectorWasmType) {
+        VectorWasmType::push_back_3(out, INITIAL_BYTE_FOR_ENVELOPE);
+        VectorWasmType::push_back_3(out, CBOR_ENVELOPE_TAG);
+        VectorWasmType::push_back_3(out, INITIAL_BYTE_FOR32_BIT_LENGTH_BYTE_STRING);
+        (*this).byte_size_pos = VectorWasmType::size(out);
+        VectorWasmType::resize_usize_4(out, VectorWasmType::size(out).wrapping_add(size_of::<u32>()));
     }
 
-    /// This records the current size in |out| at position byte_size_pos_.
+    /// This records the current size in |out| at position byte_size_pos.
     /// Returns true iff successful.
-    pub unsafe fn EncodeStop(this: *mut Self, out: *mut vector_JsType) -> bool {
+    pub unsafe fn encode_stop(this: *mut Self, out: *mut VectorWasmType) -> bool {
         // The byte size is the size of the payload, that is, all the
         // bytes that were written past the byte size position itself.
-        let byte_size = vector_JsType::size(out).wrapping_sub((*this).byte_size_pos_.wrapping_add(size_of::<u32>()));
+        let byte_size = VectorWasmType::size(out).wrapping_sub((*this).byte_size_pos.wrapping_add(size_of::<u32>()));
         // We store exactly 4 bytes, so at most INT32MAX, with most significant
         // byte first.
         if byte_size > u32::MAX as usize {
@@ -502,10 +634,9 @@ impl EnvelopeEncoder {
         }
         let mut shift_bytes = (size_of::<u32>() - 1) as i32;
         while shift_bytes >= 0 {
-            let v_1 = (*this).byte_size_pos_;
-            (*this).byte_size_pos_ = v_1.wrapping_add(1);
-            *vector_JsType::op_index(out, v_1) =
-                (0xff & byte_size.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8;
+            let v = (*this).byte_size_pos;
+            (*this).byte_size_pos = v.wrapping_add(1);
+            *VectorWasmType::index(out, v) = (0xff & byte_size.wrapping_shr(shift_bytes.wrapping_mul(8) as u32)) as u8;
             shift_bytes -= 1;
         }
         true
@@ -514,14 +645,14 @@ impl EnvelopeEncoder {
 
 impl EnvelopeHeader {
     /// Parse envelope. Implies that `in` accomodates the entire size of envelope.
-    pub unsafe fn Parse(in_: __Cr_span_af3c9<u8, *const u8>) -> StatusOr<Self> {
-        let mut header_or_status = Self::ParseFromFragment(in_);
+    pub unsafe fn parse(in_: span<u8, *const u8>) -> StatusOr<Self> {
+        let mut header_or_status = Self::parse_from_fragment(in_);
         if !StatusOr::<Self>::ok(&raw const header_or_status) {
             return header_or_status;
         }
-        if (*StatusOr::<Self>::op_deref(&raw mut header_or_status)).outer_size() > in_.size() {
-            return StatusOr::<Self>::v8_crdtp_new_Status_ref_ccc29(Status::new_Error(
-                error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH,
+        if (*StatusOr::<Self>::deref(&raw mut header_or_status)).outer_size() > in_.size() {
+            return StatusOr::<Self>::from_status_envelope_header(Status::with_error(
+                Error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH,
                 in_.size(),
             ));
         }
@@ -530,14 +661,14 @@ impl EnvelopeHeader {
 
     /// Parse envelope, but allow `in` to only include the beginning of the
     /// envelope.
-    pub unsafe fn ParseFromFragment(in_: __Cr_span_af3c9<u8, *const u8>) -> StatusOr<Self> {
+    pub unsafe fn parse_from_fragment(in_: span<u8, *const u8>) -> StatusOr<Self> {
         // Our copy of StatusOr<> requires explicit constructor.
         // for envelope tag
         // for byte string
-        let kMinEnvelopeSize: usize = 2 + 1 + 1; // for contents, a map or an array
-        if in_.size() < kMinEnvelopeSize {
-            return StatusOr::<Self>::v8_crdtp_new_Status_ref_ccc29(Status::new_Error(
-                error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE,
+        let min_envelope_size: usize = 2 + 1 + 1; // for contents, a map or an array
+        if in_.size() < min_envelope_size {
+            return StatusOr::<Self>::from_status_envelope_header(Status::with_error(
+                Error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE,
                 in_.size(),
             ));
         }
@@ -546,249 +677,244 @@ impl EnvelopeHeader {
         // non spec-compliant envelope tag (that this implementation still currently
         // produces), as well as a well-formed two-byte tag that a correct
         // implementation should emit.
-        if *in_.__Cr_op_index_usize_const_0f167(offset) == kCBOREnvelopeTag {
+        if *in_.index(offset) == CBOR_ENVELOPE_TAG {
             offset = offset.wrapping_add(1);
         }
-        let mut type_: MajorType = 0;
+        let mut type_ = MajorType::UNSIGNED;
         let mut size: usize = 0;
-        let string_header_size = ReadTokenStart(
-            in_.__Cr_subspan_usize_usize_const_b53e7(offset, dynamic_extent),
-            &raw mut type_,
-            &raw mut size,
-        );
+        let string_header_size = read_token_start(in_.subspan(offset, DYNAMIC_EXTENT), &raw mut type_, &raw mut size);
         if string_header_size == 0 {
-            return StatusOr::<Self>::v8_crdtp_new_Status_ref_ccc29(Status::new_Error(
-                error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE,
+            return StatusOr::<Self>::from_status_envelope_header(Status::with_error(
+                Error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE,
                 in_.size(),
             ));
         }
-        if type_ != major_type::BYTE_STRING {
-            return StatusOr::<Self>::v8_crdtp_new_Status_ref_ccc29(Status::new_Error(
-                error::CBOR_INVALID_ENVELOPE,
+        if !matches!(type_, MajorType::BYTE_STRING) {
+            return StatusOr::<Self>::from_status_envelope_header(Status::with_error(
+                Error::CBOR_INVALID_ENVELOPE,
                 offset,
             ));
         }
         // Do not allow empty envelopes -- at least an empty map/array should fit.
         if size == 0 {
-            return StatusOr::<Self>::v8_crdtp_new_Status_ref_ccc29(Status::new_Error(
-                error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE,
+            return StatusOr::<Self>::from_status_envelope_header(Status::with_error(
+                Error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE,
                 offset.wrapping_add(string_header_size),
             ));
         }
         if size > u32::MAX as usize {
-            return StatusOr::<Self>::v8_crdtp_new_Status_ref_ccc29(Status::new_Error(
-                error::CBOR_INVALID_ENVELOPE,
+            return StatusOr::<Self>::from_status_envelope_header(Status::with_error(
+                Error::CBOR_INVALID_ENVELOPE,
                 offset,
             ));
         }
         offset = offset.wrapping_add(string_header_size);
-        StatusOr::<Self>::new_EnvelopeHeader_ref(Self::new_usize(offset, size))
+        StatusOr::<Self>::from_envelope_header(Self::with_header_size(offset, size))
     }
 }
 
 // =============================================================================
-// cbor::NewCBOREncoder - for encoding from a streaming parser
+// cbor::new_cbor_encoder - for encoding from a streaming parser
 // =============================================================================
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CBOREncoder {
     pub base: ParserHandler,
-    pub out_: *mut vector_JsType,
-    pub envelopes_: vector_EnvelopeEncoder,
-    pub status_: *mut Status,
+    pub out: *mut VectorWasmType,
+    pub envelopes: VectorEnvelopeEncoder,
+    pub status: *mut Status,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CBOREncoder_vtable {
-    pub destroy: unsafe fn(*mut CBOREncoder),
-    pub delete: unsafe fn(*mut CBOREncoder),
-    pub HandleMapBegin: unsafe fn(*mut CBOREncoder),
-    pub HandleMapEnd: unsafe fn(*mut CBOREncoder),
-    pub HandleArrayBegin: unsafe fn(*mut CBOREncoder),
-    pub HandleArrayEnd: unsafe fn(*mut CBOREncoder),
-    pub HandleString8: unsafe fn(*mut CBOREncoder, __Cr_span_af3c9<u8, *const u8>),
-    pub HandleString16: unsafe fn(*mut CBOREncoder, __Cr_span_af3c9<u16, *const u16>),
-    pub HandleBinary: unsafe fn(*mut CBOREncoder, __Cr_span_af3c9<u8, *const u8>),
-    pub HandleDouble: unsafe fn(*mut CBOREncoder, f64),
-    pub HandleInt32: unsafe fn(*mut CBOREncoder, i32),
-    pub HandleBool: unsafe fn(*mut CBOREncoder, bool),
-    pub HandleNull: unsafe fn(*mut CBOREncoder),
-    pub HandleError: unsafe fn(*mut CBOREncoder, Status),
-}
-
-pub static CBOREncoder_VTABLE: rt::Const<(rt::VTable<CBOREncoder_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CBOREncoder_vtable {
-        destroy: CBOREncoder::dtor,
-        delete: |p0| unsafe {
-            CBOREncoder::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        HandleMapBegin: CBOREncoder::HandleMapBegin,
-        HandleMapEnd: CBOREncoder::HandleMapEnd,
-        HandleArrayBegin: CBOREncoder::HandleArrayBegin,
-        HandleArrayEnd: CBOREncoder::HandleArrayEnd,
-        HandleString8: CBOREncoder::HandleString8,
-        HandleString16: CBOREncoder::HandleString16,
-        HandleBinary: CBOREncoder::HandleBinary,
-        HandleDouble: CBOREncoder::HandleDouble,
-        HandleInt32: CBOREncoder::HandleInt32,
-        HandleBool: CBOREncoder::HandleBool,
-        HandleNull: CBOREncoder::HandleNull,
-        HandleError: CBOREncoder::HandleError,
-    },
-},));
 
 impl CBOREncoder {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const CBOREncoder_VTABLE.0.0.slots as *const rt::Table;
-        vector_EnvelopeEncoder::__Cr_dtor_6810b(&raw mut (*this).envelopes_);
-        ParserHandler::dtor(this as *mut ParserHandler);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const CBOR_ENCODER_VTABLE.0.0.slots as *const rt::Table;
+        VectorEnvelopeEncoder::destroy(&raw mut (*this).envelopes);
+        ParserHandler::destroy(this as *mut ParserHandler);
     }
 
     #[inline]
-    pub unsafe fn new(out: *mut vector_JsType, status: *mut Status) -> Self {
-        let mut this =
-            Self { base: ParserHandler::new(), out_: out, envelopes_: vector_EnvelopeEncoder::new(), status_: status };
-        this.base.vptr = &raw const CBOREncoder_VTABLE.0.0.slots as *const rt::Table;
-        *this.status_ = Status::new();
+    pub unsafe fn new(out: *mut VectorWasmType, status: *mut Status) -> Self {
+        let mut this = Self { base: ParserHandler::new(), out, envelopes: VectorEnvelopeEncoder::new(), status };
+        this.base.vptr = &raw const CBOR_ENCODER_VTABLE.0.0.slots as *const rt::Table;
+        *this.status = Status::new();
         this
     }
 
     #[inline]
-    pub unsafe fn HandleMapBegin(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_map_begin(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        vector_EnvelopeEncoder::__Cr_emplace_back_1091_c86c4(&raw mut (*this).envelopes_);
-        EnvelopeEncoder::EncodeStart(vector_EnvelopeEncoder::back(&raw mut (*this).envelopes_), (*this).out_);
-        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, kInitialByteIndefiniteLengthMap);
+        VectorEnvelopeEncoder::emplace_back_3(&raw mut (*this).envelopes);
+        EnvelopeEncoder::encode_start(VectorEnvelopeEncoder::back(&raw mut (*this).envelopes), (*this).out);
+        VectorWasmType::push_back_3((*this).out, INITIAL_BYTE_INDEFINITE_LENGTH_MAP);
     }
 
     #[inline]
-    pub unsafe fn HandleMapEnd(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_map_end(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, kStopByte);
-        if !EnvelopeEncoder::EncodeStop(vector_EnvelopeEncoder::back(&raw mut (*this).envelopes_), (*this).out_) {
-            Self::HandleError(
+        VectorWasmType::push_back_3((*this).out, STOP_BYTE);
+        if !EnvelopeEncoder::encode_stop(VectorEnvelopeEncoder::back(&raw mut (*this).envelopes), (*this).out) {
+            Self::handle_error(
                 this,
-                Status::new_Error(error::CBOR_ENVELOPE_SIZE_LIMIT_EXCEEDED, vector_JsType::size((*this).out_)),
+                Status::with_error(Error::CBOR_ENVELOPE_SIZE_LIMIT_EXCEEDED, VectorWasmType::size((*this).out)),
             );
             return;
         }
-        vector_EnvelopeEncoder::__Cr_pop_back_a6347(&raw mut (*this).envelopes_);
+        VectorEnvelopeEncoder::pop_back(&raw mut (*this).envelopes);
     }
 
     #[inline]
-    pub unsafe fn HandleArrayBegin(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_array_begin(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        vector_EnvelopeEncoder::__Cr_emplace_back_1091_c86c4(&raw mut (*this).envelopes_);
-        EnvelopeEncoder::EncodeStart(vector_EnvelopeEncoder::back(&raw mut (*this).envelopes_), (*this).out_);
-        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, kInitialByteIndefiniteLengthArray);
+        VectorEnvelopeEncoder::emplace_back_3(&raw mut (*this).envelopes);
+        EnvelopeEncoder::encode_start(VectorEnvelopeEncoder::back(&raw mut (*this).envelopes), (*this).out);
+        VectorWasmType::push_back_3((*this).out, INITIAL_BYTE_INDEFINITE_LENGTH_ARRAY);
     }
 
     #[inline]
-    pub unsafe fn HandleArrayEnd(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_array_end(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, kStopByte);
-        if !EnvelopeEncoder::EncodeStop(vector_EnvelopeEncoder::back(&raw mut (*this).envelopes_), (*this).out_) {
-            Self::HandleError(
+        VectorWasmType::push_back_3((*this).out, STOP_BYTE);
+        if !EnvelopeEncoder::encode_stop(VectorEnvelopeEncoder::back(&raw mut (*this).envelopes), (*this).out) {
+            Self::handle_error(
                 this,
-                Status::new_Error(error::CBOR_ENVELOPE_SIZE_LIMIT_EXCEEDED, vector_JsType::size((*this).out_)),
+                Status::with_error(Error::CBOR_ENVELOPE_SIZE_LIMIT_EXCEEDED, VectorWasmType::size((*this).out)),
             );
             return;
         }
-        vector_EnvelopeEncoder::__Cr_pop_back_a6347(&raw mut (*this).envelopes_);
+        VectorEnvelopeEncoder::pop_back(&raw mut (*this).envelopes);
     }
 
     #[inline]
-    pub unsafe fn HandleString8(this: *mut Self, chars: __Cr_span_af3c9<u8, *const u8>) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_string8(this: *mut Self, chars: span<u8, *const u8>) {
+        if !(*(*this).status).ok() {
             return;
         }
-        EncodeString8(chars, (*this).out_);
+        encode_string8(chars, (*this).out);
     }
 
     #[inline]
-    pub unsafe fn HandleString16(this: *mut Self, chars: __Cr_span_af3c9<u16, *const u16>) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_string16(this: *mut Self, chars: span<u16, *const u16>) {
+        if !(*(*this).status).ok() {
             return;
         }
-        EncodeFromUTF16(chars, (*this).out_);
+        encode_from_utf16(chars, (*this).out);
     }
 
     #[inline]
-    pub unsafe fn HandleBinary(this: *mut Self, bytes: __Cr_span_af3c9<u8, *const u8>) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_binary(this: *mut Self, bytes: span<u8, *const u8>) {
+        if !(*(*this).status).ok() {
             return;
         }
-        EncodeBinary(bytes, (*this).out_);
+        encode_binary(bytes, (*this).out);
     }
 
     #[inline]
-    pub unsafe fn HandleDouble(this: *mut Self, value: f64) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_double(this: *mut Self, value: f64) {
+        if !(*(*this).status).ok() {
             return;
         }
-        EncodeDouble(value, (*this).out_);
+        encode_double(value, (*this).out);
     }
 
     #[inline]
-    pub unsafe fn HandleInt32(this: *mut Self, value: i32) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_int32(this: *mut Self, value: i32) {
+        if !(*(*this).status).ok() {
             return;
         }
-        EncodeInt32(value, (*this).out_);
+        encode_int32(value, (*this).out);
     }
 
     #[inline]
-    pub unsafe fn HandleBool(this: *mut Self, value: bool) {
-        if !(*(*this).status_).ok() {
-            return;
-        }
-        // See RFC 7049 Section 2.3, Table 2.
-        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, if value { kEncodedTrue } else { kEncodedFalse });
-    }
-
-    #[inline]
-    pub unsafe fn HandleNull(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_bool(this: *mut Self, value: bool) {
+        if !(*(*this).status).ok() {
             return;
         }
         // See RFC 7049 Section 2.3, Table 2.
-        vector_JsType::__Cr_push_back_T_6a5d9((*this).out_, kEncodedNull);
+        VectorWasmType::push_back_3((*this).out, if value { ENCODED_TRUE } else { ENCODED_FALSE });
     }
 
     #[inline]
-    pub unsafe fn HandleError(this: *mut Self, error: Status) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_null(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        *(*this).status_ = error;
-        vector_JsType::__Cr_clear_b473f((*this).out_);
+        // See RFC 7049 Section 2.3, Table 2.
+        VectorWasmType::push_back_3((*this).out, ENCODED_NULL);
+    }
+
+    #[inline]
+    pub unsafe fn handle_error(this: *mut Self, error: Status) {
+        if !(*(*this).status).ok() {
+            return;
+        }
+        *(*this).status = error;
+        VectorWasmType::clear((*this).out);
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CBOREncoderVtable {
+    pub destroy: unsafe fn(*mut CBOREncoder),
+    pub delete: unsafe fn(*mut CBOREncoder),
+    pub handle_map_begin: unsafe fn(*mut CBOREncoder),
+    pub handle_map_end: unsafe fn(*mut CBOREncoder),
+    pub handle_array_begin: unsafe fn(*mut CBOREncoder),
+    pub handle_array_end: unsafe fn(*mut CBOREncoder),
+    pub handle_string8: unsafe fn(*mut CBOREncoder, span<u8, *const u8>),
+    pub handle_string16: unsafe fn(*mut CBOREncoder, span<u16, *const u16>),
+    pub handle_binary: unsafe fn(*mut CBOREncoder, span<u8, *const u8>),
+    pub handle_double: unsafe fn(*mut CBOREncoder, f64),
+    pub handle_int32: unsafe fn(*mut CBOREncoder, i32),
+    pub handle_bool: unsafe fn(*mut CBOREncoder, bool),
+    pub handle_null: unsafe fn(*mut CBOREncoder),
+    pub handle_error: unsafe fn(*mut CBOREncoder, Status),
+}
+
+pub static CBOR_ENCODER_VTABLE: rt::Const<(rt::VTable<CBOREncoderVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CBOREncoderVtable {
+        destroy: CBOREncoder::destroy,
+        delete: |p0| unsafe {
+            CBOREncoder::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        handle_map_begin: CBOREncoder::handle_map_begin,
+        handle_map_end: CBOREncoder::handle_map_end,
+        handle_array_begin: CBOREncoder::handle_array_begin,
+        handle_array_end: CBOREncoder::handle_array_end,
+        handle_string8: CBOREncoder::handle_string8,
+        handle_string16: CBOREncoder::handle_string16,
+        handle_binary: CBOREncoder::handle_binary,
+        handle_double: CBOREncoder::handle_double,
+        handle_int32: CBOREncoder::handle_int32,
+        handle_bool: CBOREncoder::handle_bool,
+        handle_null: CBOREncoder::handle_null,
+        handle_error: CBOREncoder::handle_error,
+    },
+},));
+
 // =============================================================================
-// cbor::NewCBOREncoder - for encoding from a streaming parser
+// cbor::new_cbor_encoder - for encoding from a streaming parser
 // =============================================================================
 
 /// This can be used to convert to CBOR, by passing the return value to a parser
 /// that drives it. The handler will encode into |out|, and iff an error occurs
 /// it will set |status| to an error and clear |out|. Otherwise, |status.ok()|
 /// will be |true|.
-pub unsafe fn NewCBOREncoder(out: *mut vector_JsType, status: *mut Status) -> unique_ptr_ParserHandler {
-    unique_ptr_ParserHandler::new_165(rt::new_at(
+pub unsafe fn new_cbor_encoder(out: *mut VectorWasmType, status: *mut Status) -> UniquePtrParserHandler {
+    UniquePtrParserHandler::with_p(rt::new_at(
         rt::operator_new(size_of::<CBOREncoder>()) as *mut CBOREncoder,
         CBOREncoder::new(out, status),
     ) as *mut ParserHandler)
@@ -799,68 +925,68 @@ impl CBORTokenizer {
     // cbor::CBORTokenizer - for parsing individual CBOR items
     // =============================================================================
 
-    pub unsafe fn ctor(this: *mut Self, bytes: __Cr_span_af3c9<u8, *const u8>) {
-        (*this).bytes_ = bytes;
-        (*this).status_ = Status::new_Error(error::OK, 0);
-        (*this).token_byte_length_ = 0;
-        (*this).envelope_header_ = EnvelopeHeader::new();
-        Self::ReadNextToken(this);
+    pub unsafe fn construct(this: *mut Self, bytes: span<u8, *const u8>) {
+        (*this).bytes = bytes;
+        (*this).status = Status::with_error(Error::OK, 0);
+        (*this).token_byte_length = 0;
+        (*this).envelope_header = EnvelopeHeader::new();
+        Self::read_next_token(this);
     }
 
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     /// Identifies the current token that we're looking at,
     /// or ERROR_VALUE (in which ase ::Status() has details)
     /// or DONE (if we're past the last token).
-    pub unsafe fn TokenTag(this: *const Self) -> CBORTokenTag { (*this).token_tag_ }
+    pub unsafe fn token_tag(this: *const Self) -> CBORTokenTag { (*this).token_tag }
 
     /// Advances to the next token.
-    pub unsafe fn Next(this: *mut Self) {
-        if (*this).token_tag_ == cbor_token_tag::ERROR_VALUE || (*this).token_tag_ == cbor_token_tag::DONE {
+    pub unsafe fn next(this: *mut Self) {
+        if matches!((*this).token_tag, CBORTokenTag::ERROR_VALUE | CBORTokenTag::DONE) {
             return;
         }
-        Self::ReadNextToken(this);
+        Self::read_next_token(this);
     }
 
-    /// Can only be called if TokenTag() == CBORTokenTag::ENVELOPE.
+    /// Can only be called if token_tag() == CBORTokenTag::ENVELOPE.
     /// While Next() would skip past the entire envelope / what it's
-    /// wrapping, EnterEnvelope positions the cursor inside of the envelope,
+    /// wrapping, enter_envelope positions the cursor inside of the envelope,
     /// letting the client explore the nested structure.
-    pub unsafe fn EnterEnvelope(this: *mut Self) {
-        (*this).token_byte_length_ = (*Self::GetEnvelopeHeader(this)).header_size();
-        Self::ReadNextToken(this);
+    pub unsafe fn enter_envelope(this: *mut Self) {
+        (*this).token_byte_length = (*Self::get_envelope_header(this)).header_size();
+        Self::read_next_token(this);
     }
 
-    /// If TokenTag() is CBORTokenTag::ERROR_VALUE, then Status().error describes
+    /// If token_tag() is CBORTokenTag::ERROR_VALUE, then Status().error describes
     /// the error more precisely; otherwise it'll be set to Error::OK.
     /// In either case, Status().pos is the current position.
-    pub unsafe fn Status(this: *const Self) -> Status { (*this).status_ }
+    pub unsafe fn status(this: *const Self) -> Status { (*this).status }
 
     // The following methods retrieve the token values. They can only
-    // be called if TokenTag() matches.
+    // be called if token_tag() matches.
 
-    // The following accessor functions ::GetInt32, ::GetDouble,
-    // ::GetString8, ::GetString16WireRep, ::GetBinary, ::GetEnvelopeContents
-    // assume that a particular token was recognized in ::ReadNextToken.
+    // The following accessor functions ::GetInt32, ::get_double,
+    // ::get_string8, ::get_string16_wire_rep, ::get_binary, ::get_envelope_contents
+    // assume that a particular token was recognized in ::read_next_token.
     // That's where all the error checking is done. By design,
     // the accessors (assuming the token was recognized) never produce
     // an error.
 
-    /// To be called only if ::TokenTag() == CBORTokenTag::INT32.
-    pub unsafe fn GetInt32(this: *const Self) -> i32 {
-        // The range checks happen in ::ReadNextToken().
-        (if (*this).token_start_type_ == major_type::UNSIGNED {
-            (*this).token_start_internal_value_
+    /// To be called only if ::token_tag() == CBORTokenTag::INT32.
+    pub unsafe fn get_int32(this: *const Self) -> i32 {
+        // The range checks happen in ::read_next_token().
+        (if matches!((*this).token_start_type, MajorType::UNSIGNED) {
+            (*this).token_start_internal_value
         } else {
-            ((*this).token_start_internal_value_ as isize).wrapping_neg().wrapping_sub(1) as usize
+            ((*this).token_start_internal_value as isize).wrapping_neg().wrapping_sub(1) as usize
         }) as i32
     }
 
-    /// To be called only if ::TokenTag() == CBORTokenTag::DOUBLE.
-    pub unsafe fn GetDouble(this: *const Self) -> f64 {
-        let mut reinterpret = rt::room!(CBORTokenizer_GetDouble_Union);
-        reinterpret.from_uint64 = ReadBytesMostSignificantByteFirst_usize(
-            (*this).bytes_.__Cr_subspan_usize_usize_const_b53e7((*this).status_.pos.wrapping_add(1), dynamic_extent),
+    /// To be called only if ::token_tag() == CBORTokenTag::DOUBLE.
+    pub unsafe fn get_double(this: *const Self) -> f64 {
+        let mut reinterpret = rt::room!(GetDoubleUnion);
+        reinterpret.from_uint64 = read_bytes_most_significant_byte_first_usize(
+            (*this).bytes.subspan((*this).status.pos.wrapping_add(1), DYNAMIC_EXTENT),
         );
         *reinterpret.to_double()
     }
@@ -868,80 +994,66 @@ impl CBORTokenizer {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CBORTokenizer_GetDouble_Union {
+pub struct GetDoubleUnion {
     pub from_uint64: usize,
 }
 
-impl CBORTokenizer_GetDouble_Union {
+impl GetDoubleUnion {
     #[inline(always)]
     pub unsafe fn to_double(&self) -> *mut f64 { &raw const self.from_uint64 as *mut f64 }
 }
 
 impl CBORTokenizer {
-    /// To be called only if ::TokenTag() == CBORTokenTag::STRING8.
-    pub unsafe fn GetString8(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> {
-        let length = (*this).token_start_internal_value_;
-        (*this).bytes_.__Cr_subspan_usize_usize_const_b53e7(
-            (*this).status_.pos.wrapping_add((*this).token_byte_length_.wrapping_sub(length)),
-            length,
-        )
+    /// To be called only if ::token_tag() == CBORTokenTag::STRING8.
+    pub unsafe fn get_string8(this: *const Self) -> span<u8, *const u8> {
+        let length = (*this).token_start_internal_value;
+        (*this).bytes.subspan((*this).status.pos.wrapping_add((*this).token_byte_length.wrapping_sub(length)), length)
     }
 
     /// Wire representation for STRING16 is low byte first (little endian).
-    /// To be called only if ::TokenTag() == CBORTokenTag::STRING16. The result is
+    /// To be called only if ::token_tag() == CBORTokenTag::STRING16. The result is
     /// guaranteed to have even length.
-    pub unsafe fn GetString16WireRep(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> {
-        let length = (*this).token_start_internal_value_;
-        (*this).bytes_.__Cr_subspan_usize_usize_const_b53e7(
-            (*this).status_.pos.wrapping_add((*this).token_byte_length_.wrapping_sub(length)),
-            length,
-        )
+    pub unsafe fn get_string16_wire_rep(this: *const Self) -> span<u8, *const u8> {
+        let length = (*this).token_start_internal_value;
+        (*this).bytes.subspan((*this).status.pos.wrapping_add((*this).token_byte_length.wrapping_sub(length)), length)
     }
 
-    /// To be called only if ::TokenTag() == CBORTokenTag::BINARY.
-    pub unsafe fn GetBinary(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> {
-        let length = (*this).token_start_internal_value_;
-        (*this).bytes_.__Cr_subspan_usize_usize_const_b53e7(
-            (*this).status_.pos.wrapping_add((*this).token_byte_length_.wrapping_sub(length)),
-            length,
-        )
+    /// To be called only if ::token_tag() == CBORTokenTag::BINARY.
+    pub unsafe fn get_binary(this: *const Self) -> span<u8, *const u8> {
+        let length = (*this).token_start_internal_value;
+        (*this).bytes.subspan((*this).status.pos.wrapping_add((*this).token_byte_length.wrapping_sub(length)), length)
     }
 
-    /// To be called only if ::TokenTag() == CBORTokenTag::ENVELOPE.
+    /// To be called only if ::token_tag() == CBORTokenTag::ENVELOPE.
     /// Returns the envelope including its payload; message which
     /// can be passed to the CBORTokenizer constructor, which will
     /// then see the envelope token first (looking at it a second time,
     /// basically).
-    pub unsafe fn GetEnvelope(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> {
-        (*this)
-            .bytes_
-            .__Cr_subspan_usize_usize_const_b53e7((*this).status_.pos, (*Self::GetEnvelopeHeader(this)).outer_size())
+    pub unsafe fn get_envelope(this: *const Self) -> span<u8, *const u8> {
+        (*this).bytes.subspan((*this).status.pos, (*Self::get_envelope_header(this)).outer_size())
     }
 
-    /// To be called only if ::TokenTag() == CBORTokenTag::ENVELOPE.
+    /// To be called only if ::token_tag() == CBORTokenTag::ENVELOPE.
     /// Returns only the payload inside the envelope, e.g., a map
     /// or an array. This is not a complete message by our
-    /// IsCBORMessage definition, since it doesn't include the
+    /// is_cbor_message definition, since it doesn't include the
     /// enclosing envelope (the header, basically).
-    pub unsafe fn GetEnvelopeContents(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> {
-        let header = Self::GetEnvelopeHeader(this);
-        (*this).bytes_.__Cr_subspan_usize_usize_const_b53e7(
-            (*this).status_.pos.wrapping_add((*header).header_size()),
-            (*header).content_size(),
-        )
+    pub unsafe fn get_envelope_contents(this: *const Self) -> span<u8, *const u8> {
+        let header = Self::get_envelope_header(this);
+        (*this).bytes.subspan((*this).status.pos.wrapping_add((*header).header_size()), (*header).content_size())
     }
 
-    /// To be called only if ::TokenTag() == CBORTokenTag::ENVELOPE.
+    /// To be called only if ::token_tag() == CBORTokenTag::ENVELOPE.
     /// Returns the envelope header.
-    pub unsafe fn GetEnvelopeHeader(this: *const Self) -> *const EnvelopeHeader { &raw const (*this).envelope_header_ }
+    pub unsafe fn get_envelope_header(this: *const Self) -> *const EnvelopeHeader { &raw const (*this).envelope_header }
 }
 
-/// All error checking happens in ::ReadNextToken, so that the accessors
+/// All error checking happens in ::read_next_token, so that the accessors
 /// can avoid having to carry an error return value.
 ///
 /// With respect to checking the encoded lengths of strings, arrays, etc:
 /// On the wire, CBOR uses 1,2,4, and 8 byte unsigned integers, so
-/// we initially read them as uint64_t, usually into token_start_internal_value_.
+/// we initially read them as uint64_t, usually into token_start_internal_value.
 ///
 /// However, since these containers have a representation on the machine,
 /// we need to do corresponding size computations on the input byte array,
@@ -949,116 +1061,113 @@ impl CBORTokenizer {
 /// machine specific (in practice either 32 bit or 64 bit).
 ///
 /// Further, we must avoid overflowing size_t. Therefore, we use this
-/// kMaxValidLength constant to:
+/// MAX_VALID_LENGTH constant to:
 /// - Reject values that are larger than the architecture specific
 ///   max size_t (differs between 32 bit and 64 bit arch).
 /// - Reserve at least one bit so that we can check against overflows
 ///   when adding lengths (array / string length / etc.); we do this by
-///   ensuring that the inputs to an addition are <= kMaxValidLength,
+///   ensuring that the inputs to an addition are <= MAX_VALID_LENGTH,
 ///   and then checking whether the sum went past it.
 ///
 /// See also
 /// https://chromium.googlesource.com/chromium/src/+/main/docs/security/integer-semantics.md
-pub const kMaxValidLength: usize = 0x3fffffffffffffff;
+pub const MAX_VALID_LENGTH: usize = 0x3fffffffffffffff;
 
 impl CBORTokenizer {
-    pub unsafe fn ReadNextToken(this: *mut Self) {
-        (*this).status_.pos = (*this).status_.pos.wrapping_add((*this).token_byte_length_);
-        (*this).status_.error = error::OK;
-        (*this).envelope_header_ = EnvelopeHeader::new();
-        if (*this).status_.pos >= (*this).bytes_.size() {
-            (*this).token_tag_ = cbor_token_tag::DONE;
+    pub unsafe fn read_next_token(this: *mut Self) {
+        (*this).status.pos = (*this).status.pos.wrapping_add((*this).token_byte_length);
+        (*this).status.error = Error::OK;
+        (*this).envelope_header = EnvelopeHeader::new();
+        if (*this).status.pos >= (*this).bytes.size() {
+            (*this).token_tag = CBORTokenTag::DONE;
             return;
         }
-        let remaining_bytes = (*this).bytes_.size().wrapping_sub((*this).status_.pos);
-        match *(*this).bytes_.__Cr_op_index_usize_const_0f167((*this).status_.pos) {
-            kStopByte => {
-                Self::SetToken(this, cbor_token_tag::STOP, 1);
+        let remaining_bytes = (*this).bytes.size().wrapping_sub((*this).status.pos);
+        match *(*this).bytes.index((*this).status.pos) {
+            STOP_BYTE => {
+                Self::set_token(this, CBORTokenTag::STOP, 1);
             }
-            kInitialByteIndefiniteLengthMap => {
-                Self::SetToken(this, cbor_token_tag::MAP_START, 1);
+            INITIAL_BYTE_INDEFINITE_LENGTH_MAP => {
+                Self::set_token(this, CBORTokenTag::MAP_START, 1);
             }
-            kInitialByteIndefiniteLengthArray => {
-                Self::SetToken(this, cbor_token_tag::ARRAY_START, 1);
+            INITIAL_BYTE_INDEFINITE_LENGTH_ARRAY => {
+                Self::set_token(this, CBORTokenTag::ARRAY_START, 1);
             }
-            kEncodedTrue => {
-                Self::SetToken(this, cbor_token_tag::TRUE_VALUE, 1);
+            ENCODED_TRUE => {
+                Self::set_token(this, CBORTokenTag::TRUE_VALUE, 1);
             }
-            kEncodedFalse => {
-                Self::SetToken(this, cbor_token_tag::FALSE_VALUE, 1);
+            ENCODED_FALSE => {
+                Self::set_token(this, CBORTokenTag::FALSE_VALUE, 1);
             }
-            kEncodedNull => {
-                Self::SetToken(this, cbor_token_tag::NULL_VALUE, 1);
+            ENCODED_NULL => {
+                Self::set_token(this, CBORTokenTag::NULL_VALUE, 1);
             }
-            kExpectedConversionToBase64Tag => {
+            EXPECTED_CONVERSION_TO_BASE64_TAG => {
                 // BINARY
-                let bytes_read = ReadTokenStart(
-                    (*this)
-                        .bytes_
-                        .__Cr_subspan_usize_usize_const_b53e7((*this).status_.pos.wrapping_add(1), dynamic_extent),
-                    &raw mut (*this).token_start_type_,
-                    &raw mut (*this).token_start_internal_value_,
+                let bytes_read = read_token_start(
+                    (*this).bytes.subspan((*this).status.pos.wrapping_add(1), DYNAMIC_EXTENT),
+                    &raw mut (*this).token_start_type,
+                    &raw mut (*this).token_start_internal_value,
                 );
                 if bytes_read == 0
-                    || (*this).token_start_type_ != major_type::BYTE_STRING
-                    || (*this).token_start_internal_value_ > kMaxValidLength
+                    || !matches!((*this).token_start_type, MajorType::BYTE_STRING)
+                    || (*this).token_start_internal_value > MAX_VALID_LENGTH
                 {
-                    Self::SetError(this, error::CBOR_INVALID_BINARY);
+                    Self::set_error(this, Error::CBOR_INVALID_BINARY);
                     return;
                 }
                 // tag before token start:
                 // token start:
-                let token_byte_length = (*this).token_start_internal_value_.wrapping_add(1).wrapping_add(bytes_read);
+                let token_byte_length = (*this).token_start_internal_value.wrapping_add(1).wrapping_add(bytes_read);
                 if token_byte_length > remaining_bytes {
-                    Self::SetError(this, error::CBOR_INVALID_BINARY);
+                    Self::set_error(this, Error::CBOR_INVALID_BINARY);
                     return;
                 }
-                Self::SetToken(this, cbor_token_tag::BINARY, token_byte_length);
+                Self::set_token(this, CBORTokenTag::BINARY, token_byte_length);
             }
-            kInitialByteForDouble => {
+            INITIAL_BYTE_FOR_DOUBLE => {
                 // DOUBLE
-                if kEncodedDoubleSize > remaining_bytes {
-                    Self::SetError(this, error::CBOR_INVALID_DOUBLE);
+                if ENCODED_DOUBLE_SIZE > remaining_bytes {
+                    Self::set_error(this, Error::CBOR_INVALID_DOUBLE);
                     return;
                 }
-                Self::SetToken(this, cbor_token_tag::DOUBLE, kEncodedDoubleSize);
+                Self::set_token(this, CBORTokenTag::DOUBLE, ENCODED_DOUBLE_SIZE);
             }
-            kInitialByteForEnvelope => {
+            INITIAL_BYTE_FOR_ENVELOPE => {
                 // ENVELOPE
-                let mut status_or_header = EnvelopeHeader::Parse(
-                    (*this).bytes_.__Cr_subspan_usize_usize_const_b53e7((*this).status_.pos, dynamic_extent),
-                );
+                let mut status_or_header =
+                    EnvelopeHeader::parse((*this).bytes.subspan((*this).status.pos, DYNAMIC_EXTENT));
                 if !StatusOr::<EnvelopeHeader>::ok(&raw const status_or_header) {
-                    (*this).status_.pos = (*this)
-                        .status_
+                    (*this).status.pos = (*this)
+                        .status
                         .pos
                         .wrapping_add((*StatusOr::<EnvelopeHeader>::status(&raw const status_or_header)).pos);
-                    Self::SetError(this, (*StatusOr::<EnvelopeHeader>::status(&raw const status_or_header)).error);
+                    Self::set_error(this, (*StatusOr::<EnvelopeHeader>::status(&raw const status_or_header)).error);
                     return;
                 }
-                (*this).envelope_header_ = *StatusOr::<EnvelopeHeader>::op_deref(&raw mut status_or_header);
-                Self::SetToken(this, cbor_token_tag::ENVELOPE, (*this).envelope_header_.outer_size());
+                (*this).envelope_header = *StatusOr::<EnvelopeHeader>::deref(&raw mut status_or_header);
+                Self::set_token(this, CBORTokenTag::ENVELOPE, (*this).envelope_header.outer_size());
             }
             _ => {
-                let bytes_read = ReadTokenStart(
-                    (*this).bytes_.__Cr_subspan_usize_usize_const_b53e7((*this).status_.pos, dynamic_extent),
-                    &raw mut (*this).token_start_type_,
-                    &raw mut (*this).token_start_internal_value_,
+                let bytes_read = read_token_start(
+                    (*this).bytes.subspan((*this).status.pos, DYNAMIC_EXTENT),
+                    &raw mut (*this).token_start_type,
+                    &raw mut (*this).token_start_internal_value,
                 );
-                match (*this).token_start_type_ {
+                match (*this).token_start_type {
                     // INT32.
-                    major_type::UNSIGNED => {
+                    MajorType::UNSIGNED => {
                         // INT32 is a signed int32 (int32 makes sense for the
                         // inspector protocol, it's not a CBOR limitation), so we check
                         // against the signed max, so that the allowable values are
                         // 0, 1, 2, ... 2^31 - 1.
-                        if bytes_read == 0 || (i32::MAX as usize) < (*this).token_start_internal_value_ {
-                            Self::SetError(this, error::CBOR_INVALID_INT32);
+                        if bytes_read == 0 || (i32::MAX as usize) < (*this).token_start_internal_value {
+                            Self::set_error(this, Error::CBOR_INVALID_INT32);
                             return;
                         }
-                        Self::SetToken(this, cbor_token_tag::INT32, bytes_read);
+                        Self::set_token(this, CBORTokenTag::INT32, bytes_read);
                     }
-                    major_type::NEGATIVE => {
+                    MajorType::NEGATIVE => {
                         // INT32.
                         // INT32 is a signed int32 (int32 makes sense for the
                         // inspector protocol, it's not a CBOR limitation); in CBOR, the
@@ -1067,205 +1176,203 @@ impl CBORTokenizer {
                         // value 0).
                         // The represented allowed values range is -1 to -2^31.
                         // They are mapped into the encoded range of 0 to 2^31-1.
-                        // We check the payload in token_start_internal_value_ against
+                        // We check the payload in token_start_internal_value against
                         // that range (2^31-1 is also known as
                         // std::numeric_limits<int32_t>::max()).
-                        if bytes_read == 0 || (*this).token_start_internal_value_ > i32::MAX as usize {
-                            Self::SetError(this, error::CBOR_INVALID_INT32);
+                        if bytes_read == 0 || (*this).token_start_internal_value > i32::MAX as usize {
+                            Self::set_error(this, Error::CBOR_INVALID_INT32);
                             return;
                         }
-                        Self::SetToken(this, cbor_token_tag::INT32, bytes_read);
+                        Self::set_token(this, CBORTokenTag::INT32, bytes_read);
                     }
-                    major_type::STRING => {
+                    MajorType::STRING => {
                         // STRING8.
-                        if bytes_read == 0 || (*this).token_start_internal_value_ > kMaxValidLength {
-                            Self::SetError(this, error::CBOR_INVALID_STRING8);
+                        if bytes_read == 0 || (*this).token_start_internal_value > MAX_VALID_LENGTH {
+                            Self::set_error(this, Error::CBOR_INVALID_STRING8);
                             return;
                         }
-                        let token_byte_length = (*this).token_start_internal_value_.wrapping_add(bytes_read);
+                        let token_byte_length = (*this).token_start_internal_value.wrapping_add(bytes_read);
                         if token_byte_length > remaining_bytes {
-                            Self::SetError(this, error::CBOR_INVALID_STRING8);
+                            Self::set_error(this, Error::CBOR_INVALID_STRING8);
                             return;
                         }
-                        Self::SetToken(this, cbor_token_tag::STRING8, token_byte_length);
+                        Self::set_token(this, CBORTokenTag::STRING8, token_byte_length);
                     }
-                    major_type::BYTE_STRING => {
+                    MajorType::BYTE_STRING => {
                         // STRING16.
                         // Length must be divisible by 2 since UTF16 is 2 bytes per
                         // character, hence the &1 check.
                         if bytes_read == 0
-                            || (*this).token_start_internal_value_ > kMaxValidLength
-                            || ((*this).token_start_internal_value_ & 1) != 0
+                            || (*this).token_start_internal_value > MAX_VALID_LENGTH
+                            || ((*this).token_start_internal_value & 1) != 0
                         {
-                            Self::SetError(this, error::CBOR_INVALID_STRING16);
+                            Self::set_error(this, Error::CBOR_INVALID_STRING16);
                             return;
                         }
-                        let token_byte_length = (*this).token_start_internal_value_.wrapping_add(bytes_read);
+                        let token_byte_length = (*this).token_start_internal_value.wrapping_add(bytes_read);
                         if token_byte_length > remaining_bytes {
-                            Self::SetError(this, error::CBOR_INVALID_STRING16);
+                            Self::set_error(this, Error::CBOR_INVALID_STRING16);
                             return;
                         }
-                        Self::SetToken(this, cbor_token_tag::STRING16, token_byte_length);
+                        Self::set_token(this, CBORTokenTag::STRING16, token_byte_length);
                     }
-                    major_type::ARRAY | major_type::MAP | major_type::TAG | major_type::SIMPLE_VALUE => {
-                        Self::SetError(this, error::CBOR_UNSUPPORTED_VALUE);
+                    MajorType::ARRAY | MajorType::MAP | MajorType::TAG | MajorType::SIMPLE_VALUE => {
+                        Self::set_error(this, Error::CBOR_UNSUPPORTED_VALUE);
                     }
-                    _ => {}
                 }
             }
         }
     }
 
-    pub unsafe fn SetToken(this: *mut Self, token_tag: CBORTokenTag, token_byte_length: usize) {
-        (*this).token_tag_ = token_tag;
-        (*this).token_byte_length_ = token_byte_length;
+    pub unsafe fn set_token(this: *mut Self, token_tag: CBORTokenTag, token_byte_length: usize) {
+        (*this).token_tag = token_tag;
+        (*this).token_byte_length = token_byte_length;
     }
 
-    pub unsafe fn SetError(this: *mut Self, error: Error) {
-        (*this).token_tag_ = cbor_token_tag::ERROR_VALUE;
-        (*this).status_.error = error;
+    pub unsafe fn set_error(this: *mut Self, error: Error) {
+        (*this).token_tag = CBORTokenTag::ERROR_VALUE;
+        (*this).status.error = error;
     }
 }
 
 // =============================================================================
-// cbor::ParseCBOR - for receiving streaming parser events for CBOR messages
+// cbor::parse_cbor - for receiving streaming parser events for CBOR messages
 // =============================================================================
 
 /// When parsing CBOR, we limit recursion depth for objects and arrays
 /// to this constant.
-pub const kStackLimit: i32 = 300;
+pub const STACK_LIMIT: i32 = 300;
 
-pub unsafe fn ParseUTF16String(tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) {
-    let mut value = vector_u16::new();
-    let _value = rt::guard(&raw mut value);
-    let rep = CBORTokenizer::GetString16WireRep(tokenizer);
+pub unsafe fn parse_utf16_string(tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) {
+    rt::scoped!(VectorU16Allocator, value = VectorU16Allocator::new());
+    let rep = CBORTokenizer::get_string16_wire_rep(tokenizer);
     let mut ii: usize = 0;
     while ii < rep.size() {
-        vector_u16::__Cr_push_back_T_780bf(
+        VectorU16Allocator::push_back_move_move(
             &raw mut value,
-            ((*rep.__Cr_op_index_usize_const_0f167(ii + 1) as u16) << 8)
-                | *rep.__Cr_op_index_usize_const_0f167(ii) as u16,
+            ((*rep.index(ii + 1) as u16) << 8) | *rep.index(ii) as u16,
         );
         ii = ii.wrapping_add(2);
     }
-    ((**(out as *const *const ParserHandler_vtable)).HandleString16)(
+    ((**(out as *const *const ParserHandlerVtable)).handle_string16)(
         out,
-        __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_465_12c53(&raw mut value),
+        span::<u16, *const u16>::from_r_vector_ref(&raw mut value),
     );
-    CBORTokenizer::Next(tokenizer);
+    CBORTokenizer::next(tokenizer);
 }
 
-pub unsafe fn ParseUTF8String(tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) -> bool {
-    ((**(out as *const *const ParserHandler_vtable)).HandleString8)(out, CBORTokenizer::GetString8(tokenizer));
-    CBORTokenizer::Next(tokenizer);
+pub unsafe fn parse_utf8_string(tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) -> bool {
+    ((**(out as *const *const ParserHandlerVtable)).handle_string8)(out, CBORTokenizer::get_string8(tokenizer));
+    CBORTokenizer::next(tokenizer);
     true
 }
 
-pub unsafe fn ParseEnvelope(stack_depth: i32, tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) -> bool {
+pub unsafe fn parse_envelope(stack_depth: i32, tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) -> bool {
     // Before we enter the envelope, we save the position that we
     // expect to see after we're done parsing the envelope contents.
     // This way we can compare and produce an error if the contents
     // didn't fit exactly into the envelope length.
-    let pos_past_envelope =
-        CBORTokenizer::Status(tokenizer).pos.wrapping_add((*CBORTokenizer::GetEnvelopeHeader(tokenizer)).outer_size());
-    CBORTokenizer::EnterEnvelope(tokenizer);
-    match CBORTokenizer::TokenTag(tokenizer) {
-        cbor_token_tag::ERROR_VALUE => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleError)(out, CBORTokenizer::Status(tokenizer));
+    let pos_past_envelope = CBORTokenizer::status(tokenizer)
+        .pos
+        .wrapping_add((*CBORTokenizer::get_envelope_header(tokenizer)).outer_size());
+    CBORTokenizer::enter_envelope(tokenizer);
+    match CBORTokenizer::token_tag(tokenizer) {
+        CBORTokenTag::ERROR_VALUE => {
+            ((**(out as *const *const ParserHandlerVtable)).handle_error)(out, CBORTokenizer::status(tokenizer));
             return false;
         }
-        cbor_token_tag::MAP_START => {
-            if !ParseMap(stack_depth.wrapping_add(1), tokenizer, out) {
+        CBORTokenTag::MAP_START => {
+            if !parse_map(stack_depth.wrapping_add(1), tokenizer, out) {
                 return false;
             }
         }
-        cbor_token_tag::ARRAY_START => {
-            if !ParseArray(stack_depth.wrapping_add(1), tokenizer, out) {
+        CBORTokenTag::ARRAY_START => {
+            if !parse_array(stack_depth.wrapping_add(1), tokenizer, out) {
                 return false;
             }
         }
         _ => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleError)(
+            ((**(out as *const *const ParserHandlerVtable)).handle_error)(
                 out,
-                Status::new_Error(error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE, CBORTokenizer::Status(tokenizer).pos),
+                Status::with_error(Error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE, CBORTokenizer::status(tokenizer).pos),
             );
             return false;
         }
     }
     // The contents of the envelope parsed OK, now check that we're at
     // the expected position.
-    if pos_past_envelope != CBORTokenizer::Status(tokenizer).pos {
-        ((**(out as *const *const ParserHandler_vtable)).HandleError)(
+    if pos_past_envelope != CBORTokenizer::status(tokenizer).pos {
+        ((**(out as *const *const ParserHandlerVtable)).handle_error)(
             out,
-            Status::new_Error(error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH, CBORTokenizer::Status(tokenizer).pos),
+            Status::with_error(Error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH, CBORTokenizer::status(tokenizer).pos),
         );
         return false;
     }
     true
 }
 
-pub unsafe fn ParseValue(stack_depth: i32, tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) -> bool {
-    if stack_depth > kStackLimit {
-        ((**(out as *const *const ParserHandler_vtable)).HandleError)(
+pub unsafe fn parse_value(stack_depth: i32, tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) -> bool {
+    if stack_depth > STACK_LIMIT {
+        ((**(out as *const *const ParserHandlerVtable)).handle_error)(
             out,
-            Status::new_Error(error::CBOR_STACK_LIMIT_EXCEEDED, CBORTokenizer::Status(tokenizer).pos),
+            Status::with_error(Error::CBOR_STACK_LIMIT_EXCEEDED, CBORTokenizer::status(tokenizer).pos),
         );
         return false;
     }
-    match CBORTokenizer::TokenTag(tokenizer) {
-        cbor_token_tag::ERROR_VALUE => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleError)(out, CBORTokenizer::Status(tokenizer));
+    match CBORTokenizer::token_tag(tokenizer) {
+        CBORTokenTag::ERROR_VALUE => {
+            ((**(out as *const *const ParserHandlerVtable)).handle_error)(out, CBORTokenizer::status(tokenizer));
             false
         }
-        cbor_token_tag::DONE => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleError)(
+        CBORTokenTag::DONE => {
+            ((**(out as *const *const ParserHandlerVtable)).handle_error)(
                 out,
-                Status::new_Error(error::CBOR_UNEXPECTED_EOF_EXPECTED_VALUE, CBORTokenizer::Status(tokenizer).pos),
+                Status::with_error(Error::CBOR_UNEXPECTED_EOF_EXPECTED_VALUE, CBORTokenizer::status(tokenizer).pos),
             );
             false
         }
-        cbor_token_tag::ENVELOPE => ParseEnvelope(stack_depth, tokenizer, out),
-        cbor_token_tag::TRUE_VALUE => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleBool)(out, true);
-            CBORTokenizer::Next(tokenizer);
+        CBORTokenTag::ENVELOPE => parse_envelope(stack_depth, tokenizer, out),
+        CBORTokenTag::TRUE_VALUE => {
+            ((**(out as *const *const ParserHandlerVtable)).handle_bool)(out, true);
+            CBORTokenizer::next(tokenizer);
             true
         }
-        cbor_token_tag::FALSE_VALUE => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleBool)(out, false);
-            CBORTokenizer::Next(tokenizer);
+        CBORTokenTag::FALSE_VALUE => {
+            ((**(out as *const *const ParserHandlerVtable)).handle_bool)(out, false);
+            CBORTokenizer::next(tokenizer);
             true
         }
-        cbor_token_tag::NULL_VALUE => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleNull)(out);
-            CBORTokenizer::Next(tokenizer);
+        CBORTokenTag::NULL_VALUE => {
+            ((**(out as *const *const ParserHandlerVtable)).handle_null)(out);
+            CBORTokenizer::next(tokenizer);
             true
         }
-        cbor_token_tag::INT32 => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleInt32)(out, CBORTokenizer::GetInt32(tokenizer));
-            CBORTokenizer::Next(tokenizer);
+        CBORTokenTag::INT32 => {
+            ((**(out as *const *const ParserHandlerVtable)).handle_int32)(out, CBORTokenizer::get_int32(tokenizer));
+            CBORTokenizer::next(tokenizer);
             true
         }
-        cbor_token_tag::DOUBLE => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleDouble)(out, CBORTokenizer::GetDouble(tokenizer));
-            CBORTokenizer::Next(tokenizer);
+        CBORTokenTag::DOUBLE => {
+            ((**(out as *const *const ParserHandlerVtable)).handle_double)(out, CBORTokenizer::get_double(tokenizer));
+            CBORTokenizer::next(tokenizer);
             true
         }
-        cbor_token_tag::STRING8 => ParseUTF8String(tokenizer, out),
-        cbor_token_tag::STRING16 => {
-            ParseUTF16String(tokenizer, out);
+        CBORTokenTag::STRING8 => parse_utf8_string(tokenizer, out),
+        CBORTokenTag::STRING16 => {
+            parse_utf16_string(tokenizer, out);
             true
         }
-        cbor_token_tag::BINARY => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleBinary)(out, CBORTokenizer::GetBinary(tokenizer));
-            CBORTokenizer::Next(tokenizer);
+        CBORTokenTag::BINARY => {
+            ((**(out as *const *const ParserHandlerVtable)).handle_binary)(out, CBORTokenizer::get_binary(tokenizer));
+            CBORTokenizer::next(tokenizer);
             true
         }
-        cbor_token_tag::MAP_START => ParseMap(stack_depth + 1, tokenizer, out),
-        cbor_token_tag::ARRAY_START => ParseArray(stack_depth + 1, tokenizer, out),
+        CBORTokenTag::MAP_START => parse_map(stack_depth + 1, tokenizer, out),
+        CBORTokenTag::ARRAY_START => parse_array(stack_depth + 1, tokenizer, out),
         _ => {
-            ((**(out as *const *const ParserHandler_vtable)).HandleError)(
+            ((**(out as *const *const ParserHandlerVtable)).handle_error)(
                 out,
-                Status::new_Error(error::CBOR_UNSUPPORTED_VALUE, CBORTokenizer::Status(tokenizer).pos),
+                Status::with_error(Error::CBOR_UNSUPPORTED_VALUE, CBORTokenizer::status(tokenizer).pos),
             );
             false
         }
@@ -1273,113 +1380,111 @@ pub unsafe fn ParseValue(stack_depth: i32, tokenizer: *mut CBORTokenizer, out: *
 }
 
 /// |bytes| must start with the indefinite length array byte, so basically,
-/// ParseArray may only be called after an indefinite length array has been
+/// parse_array may only be called after an indefinite length array has been
 /// detected.
-pub unsafe fn ParseArray(stack_depth: i32, tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) -> bool {
-    CBORTokenizer::Next(tokenizer);
-    ((**(out as *const *const ParserHandler_vtable)).HandleArrayBegin)(out);
-    while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::DONE {
-            ((**(out as *const *const ParserHandler_vtable)).HandleError)(
+pub unsafe fn parse_array(stack_depth: i32, tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) -> bool {
+    CBORTokenizer::next(tokenizer);
+    ((**(out as *const *const ParserHandlerVtable)).handle_array_begin)(out);
+    while !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STOP) {
+        if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::DONE) {
+            ((**(out as *const *const ParserHandlerVtable)).handle_error)(
                 out,
-                Status::new_Error(error::CBOR_UNEXPECTED_EOF_IN_ARRAY, CBORTokenizer::Status(tokenizer).pos),
+                Status::with_error(Error::CBOR_UNEXPECTED_EOF_IN_ARRAY, CBORTokenizer::status(tokenizer).pos),
             );
             return false;
         }
-        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ERROR_VALUE {
-            ((**(out as *const *const ParserHandler_vtable)).HandleError)(out, CBORTokenizer::Status(tokenizer));
+        if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ERROR_VALUE) {
+            ((**(out as *const *const ParserHandlerVtable)).handle_error)(out, CBORTokenizer::status(tokenizer));
             return false;
         }
         // Parse value.
-        if !ParseValue(stack_depth, tokenizer, out) {
+        if !parse_value(stack_depth, tokenizer, out) {
             return false;
         }
     }
-    ((**(out as *const *const ParserHandler_vtable)).HandleArrayEnd)(out);
-    CBORTokenizer::Next(tokenizer);
+    ((**(out as *const *const ParserHandlerVtable)).handle_array_end)(out);
+    CBORTokenizer::next(tokenizer);
     true
 }
 
 /// Below are three parsing routines for CBOR, which cover enough
 /// to roundtrip JSON messages.
 /// |bytes| must start with the indefinite length array byte, so basically,
-/// ParseArray may only be called after an indefinite length array has been
+/// parse_array may only be called after an indefinite length array has been
 /// detected.
-pub unsafe fn ParseMap(stack_depth: i32, tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) -> bool {
-    ((**(out as *const *const ParserHandler_vtable)).HandleMapBegin)(out);
-    CBORTokenizer::Next(tokenizer);
-    while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::DONE {
-            ((**(out as *const *const ParserHandler_vtable)).HandleError)(
+pub unsafe fn parse_map(stack_depth: i32, tokenizer: *mut CBORTokenizer, out: *mut ParserHandler) -> bool {
+    ((**(out as *const *const ParserHandlerVtable)).handle_map_begin)(out);
+    CBORTokenizer::next(tokenizer);
+    while !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STOP) {
+        if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::DONE) {
+            ((**(out as *const *const ParserHandlerVtable)).handle_error)(
                 out,
-                Status::new_Error(error::CBOR_UNEXPECTED_EOF_IN_MAP, CBORTokenizer::Status(tokenizer).pos),
+                Status::with_error(Error::CBOR_UNEXPECTED_EOF_IN_MAP, CBORTokenizer::status(tokenizer).pos),
             );
             return false;
         }
-        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ERROR_VALUE {
-            ((**(out as *const *const ParserHandler_vtable)).HandleError)(out, CBORTokenizer::Status(tokenizer));
+        if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ERROR_VALUE) {
+            ((**(out as *const *const ParserHandlerVtable)).handle_error)(out, CBORTokenizer::status(tokenizer));
             return false;
         }
         // Parse key.
-        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STRING8 {
-            if !ParseUTF8String(tokenizer, out) {
+        if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STRING8) {
+            if !parse_utf8_string(tokenizer, out) {
                 return false;
             }
-        } else if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STRING16 {
-            ParseUTF16String(tokenizer, out);
+        } else if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STRING16) {
+            parse_utf16_string(tokenizer, out);
         } else {
-            ((**(out as *const *const ParserHandler_vtable)).HandleError)(
+            ((**(out as *const *const ParserHandlerVtable)).handle_error)(
                 out,
-                Status::new_Error(error::CBOR_INVALID_MAP_KEY, CBORTokenizer::Status(tokenizer).pos),
+                Status::with_error(Error::CBOR_INVALID_MAP_KEY, CBORTokenizer::status(tokenizer).pos),
             );
             return false;
         }
         // Parse value.
-        if !ParseValue(stack_depth, tokenizer, out) {
+        if !parse_value(stack_depth, tokenizer, out) {
             return false;
         }
     }
-    ((**(out as *const *const ParserHandler_vtable)).HandleMapEnd)(out);
-    CBORTokenizer::Next(tokenizer);
+    ((**(out as *const *const ParserHandlerVtable)).handle_map_end)(out);
+    CBORTokenizer::next(tokenizer);
     true
 }
 
 // =============================================================================
-// cbor::ParseCBOR - for receiving streaming parser events for CBOR messages
+// cbor::parse_cbor - for receiving streaming parser events for CBOR messages
 // =============================================================================
 
 /// Parses a CBOR encoded message from |bytes|, sending events to
-/// |out|. If an error occurs, sends |out->HandleError|, and parsing stops.
+/// |out|. If an error occurs, sends |out->handle_error|, and parsing stops.
 /// The client is responsible for discarding the already received information in
 /// that case.
-pub unsafe fn ParseCBOR(bytes: __Cr_span_af3c9<u8, *const u8>, out: *mut ParserHandler) {
+pub unsafe fn parse_cbor(bytes: span<u8, *const u8>, out: *mut ParserHandler) {
     if bytes.empty() {
-        ((**(out as *const *const ParserHandler_vtable)).HandleError)(
+        ((**(out as *const *const ParserHandlerVtable)).handle_error)(
             out,
-            Status::new_Error(error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE, 0),
+            Status::with_error(Error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE, 0),
         );
         return;
     }
-    rt::local!(tokenizer, CBORTokenizer);
-    CBORTokenizer::ctor(tokenizer, bytes);
-    let _tokenizer = rt::guard(tokenizer);
-    if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ERROR_VALUE {
-        ((**(out as *const *const ParserHandler_vtable)).HandleError)(out, CBORTokenizer::Status(tokenizer));
+    rt::object!(tokenizer = CBORTokenizer::construct(bytes));
+    if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ERROR_VALUE) {
+        ((**(out as *const *const ParserHandlerVtable)).handle_error)(out, CBORTokenizer::status(tokenizer));
         return;
     }
-    if !ParseValue(/* stack_depth= */ 0, tokenizer, out) {
+    if !parse_value(/* stack_depth= */ 0, tokenizer, out) {
         return;
     }
-    if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::DONE {
+    if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::DONE) {
         return;
     }
-    if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ERROR_VALUE {
-        ((**(out as *const *const ParserHandler_vtable)).HandleError)(out, CBORTokenizer::Status(tokenizer));
+    if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ERROR_VALUE) {
+        ((**(out as *const *const ParserHandlerVtable)).handle_error)(out, CBORTokenizer::status(tokenizer));
         return;
     }
-    ((**(out as *const *const ParserHandler_vtable)).HandleError)(
+    ((**(out as *const *const ParserHandlerVtable)).handle_error)(
         out,
-        Status::new_Error(error::CBOR_TRAILING_JUNK, CBORTokenizer::Status(tokenizer).pos),
+        Status::with_error(Error::CBOR_TRAILING_JUNK, CBORTokenizer::status(tokenizer).pos),
     );
 }
 
@@ -1394,60 +1499,50 @@ pub unsafe fn ParseCBOR(bytes: __Cr_span_af3c9<u8, *const u8>, out: *mut ParserH
 /// Modifies the |cbor| message by appending a new key/value entry at the end
 /// of the map. Patches up the envelope size; Status.ok() iff successful.
 /// If not successful, |cbor| may be corrupted after this call.
-pub unsafe fn AppendString8EntryToCBORMap(
-    string8_key: __Cr_span_af3c9<u8, *const u8>,
-    string8_value: __Cr_span_af3c9<u8, *const u8>,
-    cbor: *mut vector_JsType,
+pub unsafe fn append_string8_entry_to_cbor_map(
+    string8_key: span<u8, *const u8>,
+    string8_value: span<u8, *const u8>,
+    cbor: *mut VectorWasmType,
 ) -> Status {
-    let bytes = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_465_12c53(cbor);
-    rt::local!(tokenizer, CBORTokenizer);
-    CBORTokenizer::ctor(tokenizer, bytes);
-    let _tokenizer = rt::guard(tokenizer);
-    if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ERROR_VALUE {
-        return CBORTokenizer::Status(tokenizer);
+    let bytes = span::<u8, *const u8>::from_r_vector_ref(cbor);
+    rt::object!(tokenizer = CBORTokenizer::construct(bytes));
+    if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ERROR_VALUE) {
+        return CBORTokenizer::status(tokenizer);
     }
-    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ENVELOPE {
-        return Status::new_Error(error::CBOR_INVALID_ENVELOPE, 0);
+    if !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ENVELOPE) {
+        return Status::with_error(Error::CBOR_INVALID_ENVELOPE, 0);
     }
-    let env_header = *CBORTokenizer::GetEnvelopeHeader(tokenizer);
-    let old_size = vector_JsType::size(cbor);
+    let env_header = *CBORTokenizer::get_envelope_header(tokenizer);
+    let old_size = VectorWasmType::size(cbor);
     if old_size != env_header.outer_size() {
-        return Status::new_Error(error::CBOR_INVALID_ENVELOPE, 0);
+        return Status::with_error(Error::CBOR_INVALID_ENVELOPE, 0);
     }
-    if *CBORTokenizer::GetEnvelopeContents(tokenizer).__Cr_op_index_usize_const_0f167(0)
-        != EncodeIndefiniteLengthMapStart()
-    {
-        return Status::new_Error(error::CBOR_MAP_START_EXPECTED, env_header.header_size());
+    if *CBORTokenizer::get_envelope_contents(tokenizer).index(0) != encode_indefinite_length_map_start() {
+        return Status::with_error(Error::CBOR_MAP_START_EXPECTED, env_header.header_size());
     }
-    if *bytes.__Cr_op_index_usize_const_0f167(bytes.size().wrapping_sub(1)) != EncodeStop() {
-        return Status::new_Error(error::CBOR_MAP_STOP_EXPECTED, vector_JsType::size(cbor).wrapping_sub(1));
+    if *bytes.index(bytes.size().wrapping_sub(1)) != encode_stop() {
+        return Status::with_error(Error::CBOR_MAP_STOP_EXPECTED, VectorWasmType::size(cbor).wrapping_sub(1));
     }
     // We generally accept envelope headers with size specified in all possible
     // widths, but when it comes to modifying, we only support the fixed 4 byte
     // widths that we produce.
-    let byte_string_pos =
-        if *bytes.__Cr_op_index_usize_const_0f167(1) == kCBOREnvelopeTag { 2i32 } else { 1i32 } as usize;
-    if *bytes.__Cr_op_index_usize_const_0f167(byte_string_pos) != kInitialByteFor32BitLengthByteString {
-        return Status::new_Error(error::CBOR_INVALID_ENVELOPE, byte_string_pos);
+    let byte_string_pos = if *bytes.index(1) == CBOR_ENVELOPE_TAG { 2i32 } else { 1i32 } as usize;
+    if *bytes.index(byte_string_pos) != INITIAL_BYTE_FOR32_BIT_LENGTH_BYTE_STRING {
+        return Status::with_error(Error::CBOR_INVALID_ENVELOPE, byte_string_pos);
     }
-    vector_JsType::__Cr_pop_back_a6347(cbor);
-    EncodeString8(string8_key, cbor);
-    EncodeString8(string8_value, cbor);
-    vector_JsType::__Cr_push_back_T_65ae3(cbor, EncodeStop());
-    let new_envelope_size = env_header.content_size().wrapping_add(vector_JsType::size(cbor).wrapping_sub(old_size));
+    VectorWasmType::pop_back(cbor);
+    encode_string8(string8_key, cbor);
+    encode_string8(string8_value, cbor);
+    VectorWasmType::push_back_move_move_4(cbor, encode_stop());
+    let new_envelope_size = env_header.content_size().wrapping_add(VectorWasmType::size(cbor).wrapping_sub(old_size));
     if new_envelope_size > u32::MAX as usize {
-        return Status::new_Error(error::CBOR_ENVELOPE_SIZE_LIMIT_EXCEEDED, 0);
+        return Status::with_error(Error::CBOR_ENVELOPE_SIZE_LIMIT_EXCEEDED, 0);
     }
-    let mut out = vector_JsType::begin(cbor)
-        .__Cr_op_add_isize_const_972f5(env_header.header_size() as isize)
-        .__Cr_op_sub_isize_const_d33c5(size_of::<i32>() as isize);
-    *__wrap_iter::<*mut u8>::__Cr_op_post_inc_i32_623ed(&raw mut out, 0).op_deref() =
-        ((new_envelope_size >> 24) & 0xff) as u8;
-    *__wrap_iter::<*mut u8>::__Cr_op_post_inc_i32_623ed(&raw mut out, 0).op_deref() =
-        ((new_envelope_size >> 16) & 0xff) as u8;
-    *__wrap_iter::<*mut u8>::__Cr_op_post_inc_i32_623ed(&raw mut out, 0).op_deref() =
-        ((new_envelope_size >> 8) & 0xff) as u8;
-    *out.op_deref() = (new_envelope_size & 0xff) as u8;
+    let mut out = VectorWasmType::begin(cbor).add(env_header.header_size() as isize).sub(size_of::<i32>() as isize);
+    *__wrap_iter::<*mut u8>::post_inc(&raw mut out, 0).deref() = ((new_envelope_size >> 24) & 0xff) as u8;
+    *__wrap_iter::<*mut u8>::post_inc(&raw mut out, 0).deref() = ((new_envelope_size >> 16) & 0xff) as u8;
+    *__wrap_iter::<*mut u8>::post_inc(&raw mut out, 0).deref() = ((new_envelope_size >> 8) & 0xff) as u8;
+    *out.deref() = (new_envelope_size & 0xff) as u8;
     Status::new()
 }
 
@@ -1456,55 +1551,53 @@ pub unsafe fn AppendString8EntryToCBORMap(
 /// complex values. If the key is not found, or if it is found more than once,
 /// or if it contains nested maps/arrays, returns an empty span.
 /// Explicitly rejects duplicate keys and non-STRING8 values.
-pub unsafe fn GetString8ValueFromMap(
-    message: __Cr_span_af3c9<u8, *const u8>,
-    string8_key: __Cr_span_af3c9<u8, *const u8>,
-) -> __Cr_span_af3c9<u8, *const u8> {
-    rt::local!(tokenizer, CBORTokenizer);
-    CBORTokenizer::ctor(tokenizer, message);
-    let _tokenizer = rt::guard(tokenizer);
-    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ENVELOPE {
-        return __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
+pub unsafe fn get_string8_value_from_map(
+    message: span<u8, *const u8>,
+    string8_key: span<u8, *const u8>,
+) -> span<u8, *const u8> {
+    rt::object!(tokenizer = CBORTokenizer::construct(message));
+    if !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ENVELOPE) {
+        return span::new();
     }
-    CBORTokenizer::EnterEnvelope(tokenizer);
-    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::MAP_START {
-        return __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
+    CBORTokenizer::enter_envelope(tokenizer);
+    if !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::MAP_START) {
+        return span::new();
     }
-    CBORTokenizer::Next(tokenizer);
-    let mut result = __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
+    CBORTokenizer::next(tokenizer);
+    let mut result = span::<u8, *const u8>::new();
     let mut found_key = false;
     let mut found_value = false;
     let mut is_key = true;
-    while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP
-        && CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::DONE
-        && CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ERROR_VALUE
+    while !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STOP)
+        && !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::DONE)
+        && !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ERROR_VALUE)
     {
-        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::MAP_START
-            || CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ARRAY_START
+        if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::MAP_START)
+            || matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ARRAY_START)
         {
-            return __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
+            return span::new();
         }
         if is_key {
-            if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STRING8
-                && SpanEquals_span_const_u8(CBORTokenizer::GetString8(tokenizer), string8_key)
+            if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STRING8)
+                && span_equals(CBORTokenizer::get_string8(tokenizer), string8_key)
             {
                 if found_key {
                     // Duplicate key
-                    return __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
+                    return span::new();
                 }
                 found_key = true;
             }
         } else if found_key && !found_value {
-            if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STRING8 {
-                result = CBORTokenizer::GetString8(tokenizer);
+            if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STRING8) {
+                result = CBORTokenizer::get_string8(tokenizer);
             }
             found_value = true;
         }
-        CBORTokenizer::Next(tokenizer);
+        CBORTokenizer::next(tokenizer);
         is_key = !is_key;
     }
-    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-        return __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d();
+    if !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STOP) {
+        return span::new();
     }
     result
 }
@@ -1512,24 +1605,22 @@ pub unsafe fn GetString8ValueFromMap(
 /// Safely checks if |key| exists in the top-level of a CBOR encoded map wrapped
 /// in an envelope. Shallow parser that skips nested structures.
 /// Returns true as soon as the key is found at the top level.
-pub unsafe fn HasKeyInMap(message: __Cr_span_af3c9<u8, *const u8>, key: __Cr_span_af3c9<u8, *const u8>) -> bool {
-    rt::local!(tokenizer, CBORTokenizer);
-    CBORTokenizer::ctor(tokenizer, message);
-    let _tokenizer = rt::guard(tokenizer);
-    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ENVELOPE {
+pub unsafe fn has_key_in_map(message: span<u8, *const u8>, key: span<u8, *const u8>) -> bool {
+    rt::object!(tokenizer = CBORTokenizer::construct(message));
+    if !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ENVELOPE) {
         return false;
     }
-    CBORTokenizer::EnterEnvelope(tokenizer);
-    if CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::MAP_START {
+    CBORTokenizer::enter_envelope(tokenizer);
+    if !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::MAP_START) {
         return false;
     }
-    CBORTokenizer::Next(tokenizer);
+    CBORTokenizer::next(tokenizer);
     let mut is_key = true;
     let mut nested_depth: usize = 0;
-    while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::DONE
-        && CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::ERROR_VALUE
+    while !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::DONE)
+        && !matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ERROR_VALUE)
     {
-        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STOP {
+        if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STOP) {
             if nested_depth == 0 {
                 break;
             }
@@ -1537,156 +1628,29 @@ pub unsafe fn HasKeyInMap(message: __Cr_span_af3c9<u8, *const u8>, key: __Cr_spa
             if nested_depth == 0 {
                 is_key = !is_key;
             }
-            CBORTokenizer::Next(tokenizer);
+            CBORTokenizer::next(tokenizer);
             continue;
         }
-        if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::MAP_START
-            || CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::ARRAY_START
+        if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::MAP_START)
+            || matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::ARRAY_START)
         {
             nested_depth = nested_depth.wrapping_add(1);
-            CBORTokenizer::Next(tokenizer);
+            CBORTokenizer::next(tokenizer);
             continue;
         }
         if nested_depth > 0 {
-            CBORTokenizer::Next(tokenizer);
+            CBORTokenizer::next(tokenizer);
             continue;
         }
         if is_key {
-            if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STRING8
-                && SpanEquals_span_const_u8(CBORTokenizer::GetString8(tokenizer), key)
+            if matches!(CBORTokenizer::token_tag(tokenizer), CBORTokenTag::STRING8)
+                && span_equals(CBORTokenizer::get_string8(tokenizer), key)
             {
                 return true;
             }
         }
-        CBORTokenizer::Next(tokenizer);
+        CBORTokenizer::next(tokenizer);
         is_key = !is_key;
     }
     false
-}
-
-// =============================================================================
-// cbor::EnvelopeEncoder - for wrapping submessages
-// =============================================================================
-
-/// An envelope indicates the byte length of a wrapped item.
-/// We use this for maps and array, which allows the decoder
-/// to skip such (nested) values whole sale.
-/// It's implemented as a CBOR tag (major type 6) with additional
-/// info = 24, followed by a byte string with a 32 bit length value;
-/// so the maximal structure that we can wrap is 2^32 bits long.
-/// See also: https://tools.ietf.org/html/rfc7049#section-2.4.4.1
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EnvelopeEncoder {
-    pub byte_size_pos_: usize,
-}
-
-impl EnvelopeEncoder {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { byte_size_pos_: 0 } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EnvelopeHeader {
-    pub header_size_: usize,
-    pub content_size_: usize,
-}
-
-impl EnvelopeHeader {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { header_size_: 0, content_size_: 0 } }
-
-    #[inline]
-    pub unsafe fn header_size(self) -> usize { self.header_size_ }
-
-    #[inline]
-    pub unsafe fn content_size(self) -> usize { self.content_size_ }
-
-    #[inline]
-    pub unsafe fn outer_size(self) -> usize { self.header_size_.wrapping_add(self.content_size_) }
-
-    #[inline]
-    pub unsafe fn new_usize(header_size: usize, content_size: usize) -> Self {
-        Self { header_size_: header_size, content_size_: content_size }
-    }
-}
-
-// =============================================================================
-// cbor::CBORTokenizer - for parsing individual CBOR items
-// =============================================================================
-
-/// Tags for the tokens within a CBOR message that CBORTokenizer understands.
-/// Note that this is not the same terminology as the CBOR spec (RFC 7049),
-/// but rather, our adaptation. For instance, we lump unsigned and signed
-/// major type into INT32 here (and disallow values outside the int32_t range).
-pub type CBORTokenTag = i32;
-pub mod cbor_token_tag {
-    /// Encountered an error in the structure of the message. Consult
-    /// status() for details.
-    pub const ERROR_VALUE: i32 = 0;
-    /// Booleans and NULL.
-    pub const TRUE_VALUE: i32 = 1;
-    pub const FALSE_VALUE: i32 = 2;
-    pub const NULL_VALUE: i32 = 3;
-    /// An int32_t (signed 32 bit integer).
-    pub const INT32: i32 = 4;
-    /// A double (64 bit floating point).
-    pub const DOUBLE: i32 = 5;
-    /// A UTF8 string.
-    pub const STRING8: i32 = 6;
-    /// A UTF16 string.
-    pub const STRING16: i32 = 7;
-    /// A binary string.
-    pub const BINARY: i32 = 8;
-    /// Starts an indefinite length map; after the map start we expect
-    /// alternating keys and values, followed by STOP.
-    pub const MAP_START: i32 = 9;
-    /// Starts an indefinite length array; after the array start we
-    /// expect values, followed by STOP.
-    pub const ARRAY_START: i32 = 10;
-    /// Ends a map or an array.
-    pub const STOP: i32 = 11;
-    /// An envelope indicator, wrapping a map or array.
-    /// Internally this carries the byte length of the wrapped
-    /// map or array. While CBORTokenizer::Next() will read / skip the entire
-    /// envelope, CBORTokenizer::EnterEnvelope() reads the tokens
-    /// inside of it.
-    pub const ENVELOPE: i32 = 12;
-    /// We've reached the end there is nothing else to read.
-    pub const DONE: i32 = 13;
-}
-
-/// The major types from RFC 7049 Section 2.1.
-pub type MajorType = i32;
-pub mod major_type {
-    pub const UNSIGNED: i32 = 0;
-    pub const NEGATIVE: i32 = 1;
-    pub const BYTE_STRING: i32 = 2;
-    pub const STRING: i32 = 3;
-    pub const ARRAY: i32 = 4;
-    pub const MAP: i32 = 5;
-    pub const TAG: i32 = 6;
-    pub const SIMPLE_VALUE: i32 = 7;
-}
-
-/// CBORTokenizer segments a CBOR message, presenting the tokens therein as
-/// numbers, strings, etc. This is not a complete CBOR parser, but makes it much
-/// easier to implement one (e.g. ParseCBOR, above). It can also be used to parse
-/// messages partially.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CBORTokenizer {
-    pub bytes_: __Cr_span_af3c9<u8, *const u8>,
-    pub token_tag_: CBORTokenTag,
-    pub status_: Status,
-    pub token_byte_length_: usize,
-    pub token_start_type_: MajorType,
-    pub token_start_internal_value_: usize,
-    pub envelope_header_: EnvelopeHeader,
-}
-
-impl rt::Destroy for CBORTokenizer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CBORTokenizer) { CBORTokenizer::dtor(this) }
 }

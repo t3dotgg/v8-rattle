@@ -10,14 +10,14 @@
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct numeric_limits_impl_usize_1 {
+pub struct numeric_limits_impl {
     pub _empty: u8,
 }
 
-impl numeric_limits_impl_usize_1 {
-    pub const is_signed: bool = false;
+impl numeric_limits_impl {
+    pub const IS_SIGNED: bool = false;
 
-    pub const digits: i32 = (8 * size_of::<usize>() - Self::is_signed as usize) as i32;
+    pub const DIGITS: i32 = (8 * size_of::<usize>() - Self::IS_SIGNED as usize) as i32;
 
     #[inline]
     pub unsafe fn min() -> usize { 0 }

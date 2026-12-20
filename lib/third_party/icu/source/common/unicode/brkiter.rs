@@ -76,24 +76,33 @@ use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 #[derive(Clone, Copy)]
 pub struct BreakIterator {
     pub base: UObject,
-    pub actualLocale: Locale,
-    pub validLocale: Locale,
-    pub requestLocale: Locale,
+    pub actual_locale: Locale,
+    pub valid_locale: Locale,
+    pub request_locale: Locale,
+}
+
+pub type BreakIteratorEnum = i32;
+impl BreakIterator {
+    /// *
+    /// DONE is returned by previous() and next() after all valid
+    /// boundaries have been returned.
+    /// @stable ICU 2.0
+    pub const DONE: BreakIteratorEnum = -1;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BreakIterator_vtable {
+pub struct BreakIteratorVtable {
     pub destroy: unsafe extern "C" fn(*mut BreakIterator),
     pub delete: unsafe extern "C" fn(*mut BreakIterator),
-    pub getDynamicClassID: unsafe extern "C" fn(*const BreakIterator) -> *mut rt::c_void,
-    pub op_eq: unsafe extern "C" fn(*const BreakIterator, *const BreakIterator) -> bool,
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const BreakIterator) -> *mut rt::c_void,
+    pub eq: unsafe extern "C" fn(*const BreakIterator, *const BreakIterator) -> bool,
     pub clone: unsafe extern "C" fn(*const BreakIterator) -> *mut BreakIterator,
-    pub getText: unsafe extern "C" fn(*const BreakIterator) -> *mut CharacterIterator,
-    pub getUText: unsafe extern "C" fn(*const BreakIterator, *mut UText, *mut UErrorCode) -> *mut UText,
-    pub setText: unsafe extern "C" fn(*mut BreakIterator, *const UnicodeString),
-    pub setText_2: unsafe extern "C" fn(*mut BreakIterator, *mut UText, *mut UErrorCode),
-    pub adoptText: unsafe extern "C" fn(*mut BreakIterator, *mut CharacterIterator),
+    pub get_text: unsafe extern "C" fn(*const BreakIterator) -> *mut CharacterIterator,
+    pub get_u_text: unsafe extern "C" fn(*const BreakIterator, *mut UText, *mut UErrorCode) -> *mut UText,
+    pub set_text: unsafe extern "C" fn(*mut BreakIterator, *const UnicodeString),
+    pub set_text_2: unsafe extern "C" fn(*mut BreakIterator, *mut UText, *mut UErrorCode),
+    pub adopt_text: unsafe extern "C" fn(*mut BreakIterator, *mut CharacterIterator),
     pub first: unsafe extern "C" fn(*mut BreakIterator) -> i32,
     pub last: unsafe extern "C" fn(*mut BreakIterator) -> i32,
     pub previous: unsafe extern "C" fn(*mut BreakIterator) -> i32,
@@ -101,20 +110,11 @@ pub struct BreakIterator_vtable {
     pub current: unsafe extern "C" fn(*const BreakIterator) -> i32,
     pub following: unsafe extern "C" fn(*mut BreakIterator, i32) -> i32,
     pub preceding: unsafe extern "C" fn(*mut BreakIterator, i32) -> i32,
-    pub isBoundary: unsafe extern "C" fn(*mut BreakIterator, i32) -> i8,
+    pub is_boundary: unsafe extern "C" fn(*mut BreakIterator, i32) -> i8,
     pub next_2: unsafe extern "C" fn(*mut BreakIterator, i32) -> i32,
-    pub getRuleStatus: unsafe extern "C" fn(*const BreakIterator) -> i32,
-    pub getRuleStatusVec: unsafe extern "C" fn(*mut BreakIterator, *mut i32, i32, *mut UErrorCode) -> i32,
-    pub createBufferClone:
+    pub get_rule_status: unsafe extern "C" fn(*const BreakIterator) -> i32,
+    pub get_rule_status_vec: unsafe extern "C" fn(*mut BreakIterator, *mut i32, i32, *mut UErrorCode) -> i32,
+    pub create_buffer_clone:
         unsafe extern "C" fn(*mut BreakIterator, *mut rt::c_void, *mut i32, *mut UErrorCode) -> *mut BreakIterator,
-    pub refreshInputText: unsafe extern "C" fn(*mut BreakIterator, *mut UText, *mut UErrorCode) -> *mut BreakIterator,
-}
-
-pub type BreakIterator_Enum = i32;
-impl BreakIterator {
-    /// *
-    /// DONE is returned by previous() and next() after all valid
-    /// boundaries have been returned.
-    /// @stable ICU 2.0
-    pub const DONE: BreakIterator_Enum = -1;
+    pub refresh_input_text: unsafe extern "C" fn(*mut BreakIterator, *mut UText, *mut UErrorCode) -> *mut BreakIterator,
 }

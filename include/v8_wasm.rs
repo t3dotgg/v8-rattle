@@ -4,16 +4,16 @@
 //
 // From include/v8-wasm.h
 
-use crate::include::v8_internal::{ManagedTypeId, managed_type_id};
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Impl_92705, unique_ptr_WasmStreamingImpl, unique_ptr_const_u8_array,
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::include::v8_internal::ManagedTypeId;
+use crate::lib::memory::{
+    UniquePtrU8ArrayConst, UniquePtrWasmModuleCompilationImpl, UniquePtrWasmStreamingImpl, shared_ptr,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::basic_string;
+use crate::lib::span::span;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::src::copies::lib::__utility::exchange::exchange_usize_i32;
+use crate::lib::utility::exchange;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 
 /// *
@@ -21,41 +21,36 @@ use crate::src::wasm::wasm_code_manager::NativeModule;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OwnedBuffer {
-    pub buffer: unique_ptr_const_u8_array,
+    pub buffer: UniquePtrU8ArrayConst,
     pub size: usize,
-}
-
-impl rt::Destroy for OwnedBuffer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OwnedBuffer) { OwnedBuffer::dtor(this) }
 }
 
 impl OwnedBuffer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { buffer: unique_ptr_const_u8_array::__Cr_new_435_25e41(), size: 0 } }
+    pub unsafe fn new() -> Self { Self { buffer: UniquePtrU8ArrayConst::new_2(), size: 0 } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_const_u8_array::__Cr_dtor_a338f(&raw mut (*this).buffer); }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrU8ArrayConst::destroy(&raw mut (*this).buffer); }
 
     #[inline]
-    pub unsafe fn new_unique_ptr_const_u8_array(mut buffer: unique_ptr_const_u8_array, size: usize) -> Self {
+    pub unsafe fn with_buffer(mut buffer: UniquePtrU8ArrayConst, size: usize) -> Self {
         let _buffer = rt::guard(&raw mut buffer);
-        Self { buffer: unique_ptr_const_u8_array::__Cr_new_T_288ed(&raw mut buffer), size }
+        Self { buffer: UniquePtrU8ArrayConst::new_move(&raw mut buffer), size }
     }
 
     #[inline]
-    pub unsafe fn new_OwnedBuffer_ref(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            buffer: unique_ptr_const_u8_array::__Cr_new_T_288ed(&raw mut (*other).buffer),
-            size: exchange_usize_i32(&raw mut (*other).size, 0),
+            buffer: UniquePtrU8ArrayConst::new_move(&raw mut (*other).buffer),
+            size: exchange::<usize, i32, i32>(&raw mut (*other).size, 0),
         }
     }
 
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         if this != other {
-            unique_ptr_const_u8_array::__Cr_op_assign_T_9af7d(&raw mut (*this).buffer, &raw mut (*other).buffer);
-            (*this).size = exchange_usize_i32(&raw mut (*other).size, 0);
+            UniquePtrU8ArrayConst::assign_move(&raw mut (*this).buffer, &raw mut (*other).buffer);
+            (*this).size = exchange::<usize, i32, i32>(&raw mut (*other).size, 0);
         }
         this
     }
@@ -64,9 +59,14 @@ impl OwnedBuffer {
     pub unsafe fn empty(this: *const Self) -> bool { (*this).size == 0 }
 
     #[inline]
-    pub unsafe fn as_span(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> {
-        __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865((*this).buffer.get(), (*this).size)
+    pub unsafe fn as_span(this: *const Self) -> span<u8, *const u8> {
+        span::<u8, *const u8>::with_first((*this).buffer.get(), (*this).size)
     }
+}
+
+impl rt::Destroy for OwnedBuffer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OwnedBuffer) { OwnedBuffer::destroy(this) }
 }
 
 /// *
@@ -75,30 +75,42 @@ impl OwnedBuffer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompiledWasmModule {
-    pub native_module_: shared_ptr<NativeModule>,
-    pub source_url_: basic_string<i8>,
-}
-
-impl rt::Destroy for CompiledWasmModule {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CompiledWasmModule) { CompiledWasmModule::dtor(this) }
+    pub native_module: shared_ptr<NativeModule>,
+    pub source_url: basic_string<i8>,
 }
 
 impl CompiledWasmModule {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        (*this).native_module_ = <shared_ptr<NativeModule>>::__Cr_new_T_d58d3((*p1).native_module_);
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).source_url_, &raw const (*p1).source_url_);
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        (*this).native_module = <shared_ptr<NativeModule>>::new_copy((*p1).native_module);
+        <basic_string<i8>>::construct_copy(&raw mut (*this).source_url, &raw const (*p1).source_url);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).source_url_);
-        <shared_ptr<NativeModule>>::dtor(&raw mut (*this).native_module_);
+    pub unsafe fn destroy(this: *mut Self) {
+        <basic_string<i8>>::destroy(&raw mut (*this).source_url);
+        <shared_ptr<NativeModule>>::destroy(&raw mut (*this).native_module);
     }
+}
 
+impl ConstructCopy<*mut CompiledWasmModule, 0, (), (), (), (), (), (), (), (), (), (), 0> for CompiledWasmModule {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { CompiledWasmModule::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for CompiledWasmModule {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { CompiledWasmModule::destroy(this) }
+}
+
+impl CompiledWasmModule {
     #[inline]
-    pub unsafe fn source_url(this: *const Self) -> *const basic_string<i8> { &raw const (*this).source_url_ }
+    pub unsafe fn source_url(this: *const Self) -> *const basic_string<i8> { &raw const (*this).source_url }
+}
+
+impl rt::Destroy for CompiledWasmModule {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CompiledWasmModule) { CompiledWasmModule::destroy(this) }
 }
 
 /// An instance of WebAssembly.Memory.
@@ -121,7 +133,7 @@ pub struct WasmModuleObject {
 /// constructor (`{ builtins, importedStringConstants }`).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmModuleObject_CompileOptions {
+pub struct WasmModuleObjectCompileOptions {
     /// Bitwise-or of `Builtins` values to enable as compile-time imports.
     pub builtins: i32,
     /// If non-null, enable imported string constants from the named module
@@ -131,7 +143,7 @@ pub struct WasmModuleObject_CompileOptions {
     /// If non-empty, associated with the module's script as its source URL, for
     /// use in stack traces and developer tooling. The string must remain valid
     /// for the duration of the compile call.
-    pub source_url: basic_string_view<i8, char_traits_i8>,
+    pub source_url: basic_string_view<i8, CharTraitsI8>,
 }
 
 /// Builtin compile-time imports, mirroring the strings accepted in the
@@ -139,15 +151,15 @@ pub struct WasmModuleObject_CompileOptions {
 /// Combine values with bitwise-or to enable multiple builtins.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmModuleObject_CompileOptions_Builtins {
+pub struct CompileOptionsBuiltins {
     pub _empty: u8,
 }
 
-pub type WasmModuleObject_CompileOptions_Builtins_Enum = u32;
-impl WasmModuleObject_CompileOptions_Builtins {
-    pub const kNone: WasmModuleObject_CompileOptions_Builtins_Enum = 0;
+pub type BuiltinsEnum = u32;
+impl CompileOptionsBuiltins {
+    pub const NONE: BuiltinsEnum = 0;
     /// "js-string"
-    pub const kJsString: WasmModuleObject_CompileOptions_Builtins_Enum = 1 << 0;
+    pub const JS_STRING: BuiltinsEnum = 1 << 0;
 }
 
 /// *
@@ -158,44 +170,42 @@ impl WasmModuleObject_CompileOptions_Builtins {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmStreaming {
-    pub impl_: unique_ptr_WasmStreamingImpl,
-}
-
-impl WasmStreaming {
-    pub const kTypeID: ManagedTypeId = managed_type_id::kWasmStreaming;
+    pub impl_: UniquePtrWasmStreamingImpl,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmStreaming_ModuleCachingInterface_vtable {
-    pub GetWireBytes: unsafe fn(*const WasmStreaming_ModuleCachingInterface) -> __Cr_span_af3c9<u8, *const u8>,
-    pub SetCachedCompiledModuleBytes:
-        unsafe fn(*mut WasmStreaming_ModuleCachingInterface, __Cr_span_af3c9<u8, *const u8>) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmStreaming_ModuleCachingInterface {
+pub struct ModuleCachingInterface {
     pub vptr: *const rt::Table,
 }
 
-pub static WasmStreaming_ModuleCachingInterface_VTABLE: rt::Const<(
-    rt::VTable<WasmStreaming_ModuleCachingInterface_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WasmStreaming_ModuleCachingInterface_vtable {
-        GetWireBytes: |p0| rt::pure_virtual(),
-        SetCachedCompiledModuleBytes: |p0, p1| rt::pure_virtual(),
-    },
-},));
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ModuleCachingInterfaceVtable {
+    pub get_wire_bytes: unsafe fn(*const ModuleCachingInterface) -> span<u8, *const u8>,
+    pub set_cached_compiled_module_bytes: unsafe fn(*mut ModuleCachingInterface, span<u8, *const u8>) -> bool,
+}
 
-impl WasmStreaming_ModuleCachingInterface {
+impl WasmStreaming {
+    pub const TYPE_ID: ManagedTypeId = ManagedTypeId::WasmStreaming;
+}
+
+impl ModuleCachingInterface {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: &raw const WasmStreaming_ModuleCachingInterface_VTABLE.0.0.slots as *const rt::Table }
+        Self { vptr: &raw const MODULE_CACHING_INTERFACE_VTABLE.0.0.slots as *const rt::Table }
     }
 }
+
+pub static MODULE_CACHING_INTERFACE_VTABLE: rt::Const<(rt::VTable<ModuleCachingInterfaceVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ModuleCachingInterfaceVtable {
+            get_wire_bytes: |p0| rt::pure_virtual(),
+            set_cached_compiled_module_bytes: |p0, p1| rt::pure_virtual(),
+        },
+    },));
 
 /// *
 /// An interface for asynchronous WebAssembly module compilation, to be used e.g.
@@ -205,12 +215,12 @@ impl WasmStreaming_ModuleCachingInterface {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleCompilation {
-    pub impl_: __Cr_unique_ptr_Impl_92705,
+    pub impl_: UniquePtrWasmModuleCompilationImpl,
 }
 
 impl rt::Destroy for WasmModuleCompilation {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmModuleCompilation) { WasmModuleCompilation::dtor(this) }
+    unsafe fn destroy(this: *mut WasmModuleCompilation) { WasmModuleCompilation::destroy(this) }
 }
 
 /// *

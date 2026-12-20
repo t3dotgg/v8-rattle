@@ -39,25 +39,19 @@ impl Diamond {
             if_false: std::ptr::null_mut::<Node>(),
             merge: std::ptr::null_mut::<Node>(),
         };
-        this.branch = TFGraph::NewNode_Node_ptr_Node_ptr(
+        this.branch = TFGraph::new_node_node_operator_node(
             this.graph,
-            CommonOperatorBuilder::Branch(this.common, hint, semantics),
+            CommonOperatorBuilder::branch(this.common, hint, semantics),
             cond,
             TFGraph::start(this.graph),
         );
-        this.if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        this.if_true =
+            TFGraph::new_node_operator_node(this.graph, CommonOperatorBuilder::if_true(this.common), this.branch);
+        this.if_false =
+            TFGraph::new_node_operator_node(this.graph, CommonOperatorBuilder::if_false(this.common), this.branch);
+        this.merge = TFGraph::new_node_node_operator_node(
             this.graph,
-            CommonOperatorBuilder::IfTrue(this.common),
-            this.branch,
-        );
-        this.if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            this.graph,
-            CommonOperatorBuilder::IfFalse(this.common),
-            this.branch,
-        );
-        this.merge = TFGraph::NewNode_Node_ptr_Node_ptr(
-            this.graph,
-            CommonOperatorBuilder::Merge(this.common, 2),
+            CommonOperatorBuilder::merge(this.common, 2),
             this.if_true,
             this.if_false,
         );
@@ -66,31 +60,29 @@ impl Diamond {
 
     /// Place {this} after {that} in control flow order.
     #[inline]
-    pub unsafe fn Chain_Diamond_ref(this: *mut Self, that: *const Self) {
-        Node::ReplaceInput((*this).branch, 1, (*that).merge);
-    }
+    pub unsafe fn chain(this: *mut Self, that: *const Self) { Node::replace_input((*this).branch, 1, (*that).merge); }
 
     /// Place {this} after {that} in control flow order.
     #[inline]
-    pub unsafe fn Chain(this: *mut Self, that: *mut Node) { Node::ReplaceInput((*this).branch, 1, that); }
+    pub unsafe fn chain_node(this: *mut Self, that: *mut Node) { Node::replace_input((*this).branch, 1, that); }
 
     /// Nest {this} into either the if_true or if_false branch of {that}.
     #[inline]
-    pub unsafe fn Nest(this: *mut Self, that: *const Self, cond: bool) {
+    pub unsafe fn nest(this: *mut Self, that: *const Self, cond: bool) {
         if cond {
-            Node::ReplaceInput((*this).branch, 1, (*that).if_true);
-            Node::ReplaceInput((*that).merge, 0, (*this).merge);
+            Node::replace_input((*this).branch, 1, (*that).if_true);
+            Node::replace_input((*that).merge, 0, (*this).merge);
         } else {
-            Node::ReplaceInput((*this).branch, 1, (*that).if_false);
-            Node::ReplaceInput((*that).merge, 1, (*this).merge);
+            Node::replace_input((*this).branch, 1, (*that).if_false);
+            Node::replace_input((*that).merge, 1, (*this).merge);
         }
     }
 
     #[inline]
-    pub unsafe fn Phi(this: *mut Self, rep: MachineRepresentation, tv: *mut Node, fv: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+    pub unsafe fn phi(this: *mut Self, rep: MachineRepresentation, tv: *mut Node, fv: *mut Node) -> *mut Node {
+        TFGraph::new_node_node_node_operator_3(
             (*this).graph,
-            CommonOperatorBuilder::Phi((*this).common, rep, 2),
+            CommonOperatorBuilder::phi((*this).common, rep, 2),
             tv,
             fv,
             (*this).merge,
@@ -98,10 +90,10 @@ impl Diamond {
     }
 
     #[inline]
-    pub unsafe fn EffectPhi(this: *mut Self, tv: *mut Node, fv: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+    pub unsafe fn effect_phi(this: *mut Self, tv: *mut Node, fv: *mut Node) -> *mut Node {
+        TFGraph::new_node_node_node_operator_3(
             (*this).graph,
-            CommonOperatorBuilder::EffectPhi((*this).common, 2),
+            CommonOperatorBuilder::effect_phi((*this).common, 2),
             tv,
             fv,
             (*this).merge,

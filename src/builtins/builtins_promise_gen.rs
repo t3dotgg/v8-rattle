@@ -6,40 +6,14 @@
 
 use crate::include::v8_promise::Promise;
 use crate::src::base::flags::Flags;
-use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, code_stub_assembler_allocation_flag};
-use crate::src::codegen::tnode::{TNode, internal_MachineRepresentationOf_01265};
-use crate::src::common::globals::{kEmbedderDataSlotSize, kTaggedSize};
+use crate::src::codegen::code_stub_assembler::{AllocationFlag, CodeStubAssembler};
+use crate::src::codegen::tnode::{MachineRepresentationOf, TNode};
+use crate::src::common::globals::{EMBEDDER_DATA_SLOT_SIZE, TAGGED_SIZE};
 use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::smi::Smi;
-
-impl PromiseBuiltinsAssembler {
-    pub unsafe fn ZeroOutEmbedderOffsets(this: *mut Self, promise: TNode<JSPromise>) {
-        let mut offset = size_of::<JSPromise>() as i32;
-        while offset < size_of::<JSPromise>() as i32 + Promise::kEmbedderFieldCount * kEmbedderDataSlotSize {
-            CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
-                Smi,
-                { internal_MachineRepresentationOf_01265::<Smi>::value },
-            >(
-                this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::new_T::<JSPromise>(promise),
-                offset,
-                CodeAssembler::SmiConstant_Tagged_Smi(&raw mut (*this).base.base_CodeAssembler, Smi::zero()),
-            );
-            offset += kTaggedSize;
-        }
-    }
-
-    pub unsafe fn AllocateJSPromise(this: *mut Self, context: TNode<Context>) -> TNode<HeapObject> {
-        CodeStubAssembler::Allocate(
-            this as *mut CodeStubAssembler,
-            (size_of::<JSPromise>() as i32).wrapping_add(Promise::kEmbedderFieldCount * kEmbedderDataSlotSize),
-            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
-        )
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -47,17 +21,43 @@ pub struct PromiseBuiltinsAssembler {
     pub base: CodeStubAssembler,
 }
 
+impl PromiseBuiltinsAssembler {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
+        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    }
+}
+
 impl rt::Destroy for PromiseBuiltinsAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PromiseBuiltinsAssembler) { PromiseBuiltinsAssembler::dtor(this) }
+    unsafe fn destroy(this: *mut PromiseBuiltinsAssembler) { PromiseBuiltinsAssembler::destroy(this) }
 }
 
 impl PromiseBuiltinsAssembler {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CodeStubAssembler::dtor(this as *mut CodeStubAssembler); }
+    pub unsafe fn zero_out_embedder_offsets(this: *mut Self, promise: TNode<JSPromise>) {
+        let mut offset = size_of::<JSPromise>() as i32;
+        while offset < size_of::<JSPromise>() as i32 + Promise::EMBEDDER_FIELD_COUNT * EMBEDDER_DATA_SLOT_SIZE {
+            CodeStubAssembler::store_object_field_no_write_barrier_i32::<
+                Smi,
+                { MachineRepresentationOf::<Smi>::VALUE as u8 },
+            >(
+                this as *mut CodeStubAssembler,
+                TNode::<HeapObject>::from_t_node_js_promise(promise),
+                offset,
+                CodeAssembler::smi_constant_smi(&raw mut (*this).base.base_code_assembler, Smi::zero()),
+            );
+            offset += TAGGED_SIZE;
+        }
+    }
 
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+    pub unsafe fn allocate_js_promise(this: *mut Self, context: TNode<Context>) -> TNode<HeapObject> {
+        CodeStubAssembler::allocate_i32(
+            this as *mut CodeStubAssembler,
+            (size_of::<JSPromise>() as i32).wrapping_add(Promise::EMBEDDER_FIELD_COUNT * EMBEDDER_DATA_SLOT_SIZE),
+            <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
+        )
     }
 }

@@ -9,65 +9,64 @@
 //
 // From third_party/libc++/src/include/span
 
-use crate::lib::__ranges::data::data;
-use crate::lib::__ranges::size::size;
-use crate::lib::__vector::vector::vector_JsType;
+use crate::include::v8_context::Context;
+use crate::include::v8_local_handle::{Local, LocalVector};
+use crate::include::v8_value::Value;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::ranges::{DATA, SIZE};
+use crate::lib::span::{SpanContext, SpanValue, span};
+use crate::lib::vector::VectorWasmType;
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::handles::handles::{DirectHandle, DirectHandleSmallVector, DirectHandleVector};
-use crate::src::objects::map::Map;
+use crate::src::objects::js_duration_format::FieldStyle;
 
-impl __Cr_span_af3c9<u8, *const u8> {
+impl span<u8, *const u8> {
     #[inline]
-    pub unsafe fn new_vector_u8_ref(__r: *const vector_JsType) -> Self {
+    pub unsafe fn from_r_u8_vector(__r: *const VectorWasmType) -> Self {
         Self {
-            __data_: data.call_vector_u8_ref(__r),
-            __size_: size.call_vector_u8_ref(__r),
+            __data: DATA.call::<*const VectorWasmType, *const u8, VectorWasmType>(__r),
+            __size: SIZE.call_t_u8_vector(__r),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn new_UniqueArray_const_u8_ref(__r: *mut UniqueArray<u8, *const u8>) -> Self {
+    pub unsafe fn from_r_u8_unique_array_ref(__r: *mut UniqueArray<u8, *const u8>) -> Self {
         Self {
-            __data_: data.call_UniqueArray_const_u8_ref(__r),
-            __size_: size.call_UniqueArray_const_u8_ref(__r),
+            __data: DATA.call_ref::<UniqueArray<u8, *const u8>, *const u8>(__r),
+            __size: SIZE.call_t_ref::<UniqueArray<u8, *const u8>>(__r),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn __Cr_size_bytes_const_2662f(self) -> usize { self.__size_ * size_of::<u8>() }
+    pub unsafe fn size_bytes_u8(self) -> usize { self.__size * size_of::<u8>() }
 }
 
-impl __Cr_span_af3c9<i32, *const i32> {
+impl SpanContext {
     #[inline]
-    pub unsafe fn new_initializer_list_FieldStyle_ref(__r: initializer_list<i32>) -> Self {
+    pub unsafe fn from_r_context(__r: *mut LocalVector<Context>) -> Self {
         Self {
-            __data_: data.call_initializer_list_FieldStyle_ref(__r),
-            __size_: size.call_initializer_list_FieldStyle_ref(__r),
+            __data: DATA.call::<*mut LocalVector<Context>, *mut Local<Context>, LocalVector<Context>>(__r),
+            __size: SIZE.call_t_ref::<LocalVector<Context>>(__r),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl __Cr_span_af3c9<DirectHandle<Map>> {
+impl SpanValue {
     #[inline]
-    pub unsafe fn new_MapHandles_ref(__r: *mut DirectHandleSmallVector<Map, 4>) -> Self {
+    pub unsafe fn from_r_value(__r: *mut LocalVector<Value>) -> Self {
         Self {
-            __data_: data.call_MapHandles_ref(__r),
-            __size_: size.call_MapHandles_ref(__r),
+            __data: DATA.call::<*mut LocalVector<Value>, *mut Local<Value>, LocalVector<Value>>(__r),
+            __size: SIZE.call_t_ref::<LocalVector<Value>>(__r),
             _of: std::marker::PhantomData,
         }
     }
+}
 
+impl span<FieldStyle, *const FieldStyle> {
     #[inline]
-    pub unsafe fn new_DirectHandleVector_Map_ref(__r: *mut DirectHandleVector<Map>) -> Self {
-        Self {
-            __data_: data.call_DirectHandleVector_Map_ref(__r),
-            __size_: size.call_DirectHandleVector_Map_ref(__r),
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn from_r_field_style(__r: initializer_list<FieldStyle>) -> Self {
+        Self { __data: DATA.call_field_style(__r), __size: SIZE.call_t_field_style(__r), _of: std::marker::PhantomData }
     }
 }

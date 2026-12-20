@@ -4,18 +4,17 @@
 //
 // From src/utils/boxed-float.h
 
-use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::str_format_internal_FormatSpecTemplate_9b98b;
-use crate::lib::third_party::abseil_cpp::absl::strings::str_format::{FormatRawSink, FormatSink};
+use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate_2;
+use crate::lib::absl::strings::str_format::{FormatRawSink, FormatSink, format_format_raw_sink};
 use crate::src::utils::boxed_float::Float32;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::Format_f32_u32;
 
 /// absl stringify support, enabling e.g. FuzzTest outputting Float32 values
 /// instead of printing "unprintable value".
 #[inline]
-pub unsafe fn AbslStringify_FormatSink(sink: *mut FormatSink, f: Float32) {
-    Format_f32_u32(
-        FormatRawSink::new_FormatSink_void(sink),
-        &str_format_internal_FormatSpecTemplate_9b98b::<0x9fe00, 655355>::new(c"%f (0x%08x)".as_ptr()),
+pub unsafe fn absl_stringify(sink: *mut FormatSink, f: Float32) {
+    format_format_raw_sink::<0x9fe00, 655355, f32, u32>(
+        FormatRawSink::new::<FormatSink>(sink),
+        &FormatSpecTemplate_2::<0x9fe00, 655355>::new(c"%f (0x%08x)".as_ptr()),
         &Float32::get_scalar(&raw const f),
         &f.get_bits(),
     );

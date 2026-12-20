@@ -4,7 +4,7 @@
 //
 // From src/base/platform/memory.h
 
-use crate::src::base::platform::memory::{AllocationResult, Malloc, MallocUsableSize};
+use crate::src::base::platform::memory::{AllocationResult, malloc, malloc_usable_size};
 
 impl AllocationResult<*mut i8> {
     #[inline]
@@ -14,9 +14,9 @@ impl AllocationResult<*mut i8> {
 /// Allocates at least `n * sizeof(T)` uninitialized storage but may allocate
 /// more which is indicated by the return value. Mimics C++23
 /// `allocate_at_least()`.
-pub unsafe fn AllocateAtLeast_i8(n: usize) -> AllocationResult<*mut i8> {
+pub unsafe fn allocate_at_least(n: usize) -> AllocationResult<*mut i8> {
     let min_wanted_size = n * size_of::<i8>();
-    let memory = Malloc(min_wanted_size) as *mut i8;
-    let usable_size = MallocUsableSize(memory as *mut rt::c_void);
+    let memory = malloc(min_wanted_size) as *mut i8;
+    let usable_size = malloc_usable_size(memory as *mut rt::c_void);
     AllocationResult::<*mut i8> { ptr: memory, count: usable_size }
 }

@@ -5,6 +5,8 @@ garbage collector, WebAssembly, regular expressions, Intl, the inspector, the sn
 and tools. The builtins are V8's own, in Torque's language (`.tq`), and are compiled by the Torque and the compilers in this tree. Functions that none of these programs can reach
 aren't here: about a tenth of V8's, among them some of its API.
 
+It isn't V8 as Google ships it: changes that make the engine faster are in this source, and `CHANGES.md` lists them.
+
 No C++ of V8 is here, and none is needed to build it. What is in C and C++ are libraries of others in `third_party/` (ICU, abseil, zlib and so on, as V8 uses them), and a few
 files for what Linux wants from C (`rt/native/`, `natives.c`).
 
@@ -118,3 +120,4 @@ In an optimized build `tools/layout` also changes what the compiler wrote, and a
 ## License
 
 V8's: see `LICENSE`, and the first lines of each file. Libraries have their own in their folders.
+The finished programs also contain Rattle's library (Apache 2.0) and glibc (LGPL 2.1), which aren't in this repository.

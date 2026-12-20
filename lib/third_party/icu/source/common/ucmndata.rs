@@ -16,7 +16,7 @@ use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MappedData {
-    pub headerSize: u16,
+    pub header_size: u16,
     pub magic1: u8,
     pub magic2: u8,
 }
@@ -24,14 +24,14 @@ pub struct MappedData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DataHeader {
-    pub dataHeader: MappedData,
+    pub data_header: MappedData,
     pub info: UDataInfo,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct commonDataFuncs {
-    pub Lookup:
+pub struct CommonDataFuncs {
+    pub lookup:
         Option<unsafe extern "C" fn(*const UDataMemory, *const i8, *mut i32, *mut UErrorCode) -> *const DataHeader>,
-    pub NumEntries: Option<unsafe extern "C" fn(*const UDataMemory) -> u32>,
+    pub num_entries: Option<unsafe extern "C" fn(*const UDataMemory) -> u32>,
 }

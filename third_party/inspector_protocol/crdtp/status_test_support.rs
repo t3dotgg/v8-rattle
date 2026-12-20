@@ -4,14 +4,11 @@
 //
 // From third_party/inspector_protocol/crdtp/status_test_support.cc
 
-use crate::copies::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
-};
 use crate::lib::ios::{dec, hex};
+use crate::lib::ostream::{basic_ostream, print_str, print_string};
 use crate::lib::string::basic_string;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MakeMatcher_Status;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    MatchResultListener, Matcher, MatcherDescriberInterface, MatcherInterface,
+    MatchResultListener, Matcher, MatcherDescriberInterface, MatcherInterfaceVtable, make_matcher,
 };
 use crate::third_party::inspector_protocol::crdtp::status::{Error, Status};
 
@@ -19,30 +16,27 @@ use crate::third_party::inspector_protocol::crdtp::status::{Error, Status};
 // get useful error messages when tests fail.
 // Typically used with EXPECT_THAT, e.g.
 //
-// EXPECT_THAT(status, StatusIs(Error::JSON_PARSER_COLON_EXPECTED, 42));
+// EXPECT_THAT(status, status_is(Error::JSON_PARSER_COLON_EXPECTED, 42));
 //
-// EXPECT_THAT(status, StatusIsOk());
+// EXPECT_THAT(status, status_is_ok());
 
 /// Prints a |status|, including its generated error message, error code, and
 /// position. This is used by gtest for pretty printing actual vs. expected.
-pub unsafe fn PrintTo(status: *const Status, os: *mut ostream) {
+pub unsafe fn print_to(status: *const Status, os: *mut basic_ostream) {
     {
-        rt::temp!(t_1, basic_string<i8>);
-        Status::ToASCIIString(t_1.p(), status);
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_usize(
-                ostream::__Cr_op_shl_fn_912af(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_i32(
-                                ostream::__Cr_op_shl_fn_912af(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live()),
-                                        c" (error: 0x".as_ptr(),
-                                    ),
+        rt::temp!(t, basic_string<i8>);
+        Status::to_ascii_string(t.p(), status);
+        print_str(
+            basic_ostream::shl_usize(
+                basic_ostream::shl_2(
+                    print_str(
+                        print_str(
+                            basic_ostream::shl_i32(
+                                basic_ostream::shl_2(
+                                    print_str(print_string(os, t.live()), c" (error: 0x".as_ptr()),
                                     Some(hex),
                                 ),
-                                (*status).error,
+                                (*status).error as i32,
                             ),
                             c", ".as_ptr(),
                         ),
@@ -60,136 +54,134 @@ pub unsafe fn PrintTo(status: *const Status, os: *mut ostream) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusIsMatcher {
-    pub base: MatcherInterface<Status>,
-    pub expected_: Status,
+    pub base: MatcherInterfaceVtable<Status>,
+    pub expected: Status,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StatusIsMatcher_vtable {
-    pub destroy: unsafe fn(*mut StatusIsMatcher),
-    pub delete: unsafe fn(*mut StatusIsMatcher),
-    pub DescribeTo: unsafe fn(*const StatusIsMatcher, *mut ostream),
-    pub DescribeNegationTo: unsafe fn(*const StatusIsMatcher, *mut ostream),
-    pub MatchAndExplain: unsafe fn(*const StatusIsMatcher, Status, *mut MatchResultListener) -> bool,
-}
-
-pub static StatusIsMatcher_VTABLE: rt::Const<(rt::VTable<StatusIsMatcher_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StatusIsMatcher_vtable {
-        destroy: StatusIsMatcher::dtor,
-        delete: |p0| unsafe {
-            StatusIsMatcher::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        DescribeTo: StatusIsMatcher::DescribeTo,
-        DescribeNegationTo: |p0, p1| unsafe {
-            MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
-        },
-        MatchAndExplain: StatusIsMatcher::MatchAndExplain,
-    },
-},));
 
 impl StatusIsMatcher {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        MatcherInterface::<Status>::testing_dtor_d769f(this as *mut MatcherInterface<Status>);
+    pub unsafe fn destroy(this: *mut Self) {
+        MatcherInterfaceVtable::<Status>::destroy(this as *mut MatcherInterfaceVtable<Status>);
     }
 
     #[inline]
     pub unsafe fn new(status: Status) -> Self {
-        let mut this = Self { base: MatcherInterface::<Status>::testing_new_26c59(), expected_: status };
-        this.base.base.vptr = &raw const StatusIsMatcher_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: MatcherInterfaceVtable::<Status>::new(), expected: status };
+        this.base.base.vptr = &raw const STATUS_IS_MATCHER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn MatchAndExplain(this: *const Self, status: Status, listener: *mut MatchResultListener) -> bool {
-        status.error == (*this).expected_.error && status.pos == (*this).expected_.pos
+    pub unsafe fn match_and_explain(this: *const Self, status: Status, listener: *mut MatchResultListener) -> bool {
+        status.error == (*this).expected.error && status.pos == (*this).expected.pos
     }
 
     #[inline]
-    pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
-        op_shl_char_traits_i8_i8_ptr(os, c"equals to ".as_ptr());
-        PrintTo(&raw const (*this).expected_, os);
+    pub unsafe fn describe_to(this: *const Self, os: *mut basic_ostream) {
+        print_str(os, c"equals to ".as_ptr());
+        print_to(&raw const (*this).expected, os);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StatusIsMatcherVtable {
+    pub destroy: unsafe fn(*mut StatusIsMatcher),
+    pub delete: unsafe fn(*mut StatusIsMatcher),
+    pub describe_to: unsafe fn(*const StatusIsMatcher, *mut basic_ostream),
+    pub describe_negation_to: unsafe fn(*const StatusIsMatcher, *mut basic_ostream),
+    pub match_and_explain: unsafe fn(*const StatusIsMatcher, Status, *mut MatchResultListener) -> bool,
+}
+
+pub static STATUS_IS_MATCHER_VTABLE: rt::Const<(rt::VTable<StatusIsMatcherVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StatusIsMatcherVtable {
+        destroy: StatusIsMatcher::destroy,
+        delete: |p0| unsafe {
+            StatusIsMatcher::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        describe_to: StatusIsMatcher::describe_to,
+        describe_negation_to: |p0, p1| unsafe {
+            MatcherDescriberInterface::describe_negation_to(p0 as *const MatcherDescriberInterface, p1)
+        },
+        match_and_explain: StatusIsMatcher::match_and_explain,
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusIsOkMatcher {
-    pub base: MatcherInterface<Status>,
+    pub base: MatcherInterfaceVtable<Status>,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StatusIsOkMatcher_vtable {
-    pub destroy: unsafe fn(*mut StatusIsOkMatcher),
-    pub delete: unsafe fn(*mut StatusIsOkMatcher),
-    pub DescribeTo: unsafe fn(*const StatusIsOkMatcher, *mut ostream),
-    pub DescribeNegationTo: unsafe fn(*const StatusIsOkMatcher, *mut ostream),
-    pub MatchAndExplain: unsafe fn(*const StatusIsOkMatcher, Status, *mut MatchResultListener) -> bool,
-}
-
-pub static StatusIsOkMatcher_VTABLE: rt::Const<(rt::VTable<StatusIsOkMatcher_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StatusIsOkMatcher_vtable {
-            destroy: StatusIsOkMatcher::dtor,
-            delete: |p0| unsafe {
-                StatusIsOkMatcher::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            DescribeTo: StatusIsOkMatcher::DescribeTo,
-            DescribeNegationTo: |p0, p1| unsafe {
-                MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
-            },
-            MatchAndExplain: StatusIsOkMatcher::MatchAndExplain,
-        },
-    },));
 
 impl StatusIsOkMatcher {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: MatcherInterface::<Status>::testing_new_26c59() };
-        this.base.base.vptr = &raw const StatusIsOkMatcher_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: MatcherInterfaceVtable::<Status>::new() };
+        this.base.base.vptr = &raw const STATUS_IS_OK_MATCHER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        MatcherInterface::<Status>::testing_dtor_d769f(this as *mut MatcherInterface<Status>);
+    pub unsafe fn destroy(this: *mut Self) {
+        MatcherInterfaceVtable::<Status>::destroy(this as *mut MatcherInterfaceVtable<Status>);
     }
 
     #[inline]
-    pub unsafe fn MatchAndExplain(this: *const Self, status: Status, listener: *mut MatchResultListener) -> bool {
+    pub unsafe fn match_and_explain(this: *const Self, status: Status, listener: *mut MatchResultListener) -> bool {
         status.ok()
     }
 
     #[inline]
-    pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
-        op_shl_char_traits_i8_i8_ptr(os, c"is ok".as_ptr());
-    }
+    pub unsafe fn describe_to(this: *const Self, os: *mut basic_ostream) { print_str(os, c"is ok".as_ptr()); }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StatusIsOkMatcherVtable {
+    pub destroy: unsafe fn(*mut StatusIsOkMatcher),
+    pub delete: unsafe fn(*mut StatusIsOkMatcher),
+    pub describe_to: unsafe fn(*const StatusIsOkMatcher, *mut basic_ostream),
+    pub describe_negation_to: unsafe fn(*const StatusIsOkMatcher, *mut basic_ostream),
+    pub match_and_explain: unsafe fn(*const StatusIsOkMatcher, Status, *mut MatchResultListener) -> bool,
+}
+
+pub static STATUS_IS_OK_MATCHER_VTABLE: rt::Const<(rt::VTable<StatusIsOkMatcherVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StatusIsOkMatcherVtable {
+            destroy: StatusIsOkMatcher::destroy,
+            delete: |p0| unsafe {
+                StatusIsOkMatcher::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            describe_to: StatusIsOkMatcher::describe_to,
+            describe_negation_to: |p0, p1| unsafe {
+                MatcherDescriberInterface::describe_negation_to(p0 as *const MatcherDescriberInterface, p1)
+            },
+            match_and_explain: StatusIsOkMatcher::match_and_explain,
+        },
+    },));
+
 /// Matches any status with |status.ok()|.
-pub unsafe fn StatusIsOk(ret: *mut Matcher<Status>) {
-    MakeMatcher_Status(
+pub unsafe fn status_is_ok(ret: *mut Matcher<Status>) {
+    make_matcher::<Status>(
         ret,
         rt::new_at(rt::operator_new(size_of::<StatusIsOkMatcher>()) as *mut StatusIsOkMatcher, StatusIsOkMatcher::new())
-            as *const MatcherInterface<Status>,
+            as *const MatcherInterfaceVtable<Status>,
     );
 }
 
 /// Matches any status with |error| and |pos|.
-pub unsafe fn StatusIs(ret: *mut Matcher<Status>, error: Error, pos: usize) {
-    MakeMatcher_Status(
+pub unsafe fn status_is(ret: *mut Matcher<Status>, error: Error, pos: usize) {
+    make_matcher::<Status>(
         ret,
         rt::new_at(
             rt::operator_new(size_of::<StatusIsMatcher>()) as *mut StatusIsMatcher,
-            StatusIsMatcher::new(Status::new_Error(error, pos)),
-        ) as *const MatcherInterface<Status>,
+            StatusIsMatcher::new(Status::with_error(error, pos)),
+        ) as *const MatcherInterfaceVtable<Status>,
     );
 }

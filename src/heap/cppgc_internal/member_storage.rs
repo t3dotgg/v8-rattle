@@ -4,10 +4,23 @@
 //
 // From src/heap/cppgc-internal/member-storage.cc, src/heap/cppgc-internal/member-storage.h
 
-use crate::include::cppgc::internal::member_storage::{CageBaseGlobal, CageBaseGlobal_Base, CompressedPointer};
+use crate::include::cppgc::internal::member_storage::{CageBaseGlobal, CageBaseGlobalBase, CompressedPointer};
 use crate::include::cppgc::member::MemberBase;
 
-pub static CageBaseGlobal_g_base_: rt::Global<CageBaseGlobal_Base> = rt::Global::new(CageBaseGlobal_Base {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CageBaseGlobalUpdater {
+    pub _empty: u8,
+}
+
+impl CageBaseGlobalUpdater {
+    #[inline]
+    pub unsafe fn update_cage_base(cage_base: usize) {
+        *(*G_BASE.p()).base() = cage_base | CageBaseGlobal::LOWER_HALF_WORD_MASK;
+    }
+}
+
+pub static G_BASE: rt::Global<CageBaseGlobalBase> = rt::Global::new(CageBaseGlobalBase {
     cache_line: [
         -1, -1, -1, -1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -23,12 +36,12 @@ pub static CageBaseGlobal_g_base_: rt::Global<CageBaseGlobal_Base> = rt::Global:
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_cppgc_internal_Decompress_Compressed_Pointer")]
-pub unsafe extern "C" fn _cppgc_internal_Decompress_Compressed_Pointer_c(p0: u32) -> *mut rt::c_void {
-    _cppgc_internal_Decompress_Compressed_Pointer(p0)
+pub unsafe extern "C" fn _cppgc_internal_decompress_compressed_pointer_c(p0: u32) -> *mut rt::c_void {
+    _cppgc_internal_decompress_compressed_pointer(p0)
 }
 
-pub unsafe fn _cppgc_internal_Decompress_Compressed_Pointer(cmprsd: u32) -> *mut rt::c_void {
-    CompressedPointer::Decompress(cmprsd)
+pub unsafe fn _cppgc_internal_decompress_compressed_pointer(cmprsd: u32) -> *mut rt::c_void {
+    CompressedPointer::decompress(cmprsd)
 }
 
 #[repr(C)]
@@ -39,8 +52,8 @@ pub struct MemberDebugHelper {
 
 impl MemberDebugHelper {
     #[inline]
-    pub unsafe fn Uncompress(m: *mut MemberBase<CompressedPointer>) -> *mut rt::c_void {
-        MemberBase::<CompressedPointer>::internal_GetRaw_const_a1a07(m) as *mut rt::c_void
+    pub unsafe fn uncompress(m: *mut MemberBase<CompressedPointer>) -> *mut rt::c_void {
+        MemberBase::<CompressedPointer>::get_raw(m) as *mut rt::c_void
     }
 }
 
@@ -53,23 +66,10 @@ impl MemberDebugHelper {
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_cppgc_internal_Uncompress_Member")]
-pub unsafe extern "C" fn _cppgc_internal_Uncompress_Member_c(p0: *mut rt::c_void) -> *mut rt::c_void {
-    _cppgc_internal_Uncompress_Member(p0)
+pub unsafe extern "C" fn _cppgc_internal_uncompress_member_c(p0: *mut rt::c_void) -> *mut rt::c_void {
+    _cppgc_internal_uncompress_member(p0)
 }
 
-pub unsafe fn _cppgc_internal_Uncompress_Member(m: *mut rt::c_void) -> *mut rt::c_void {
-    MemberDebugHelper::Uncompress(m as *mut MemberBase<CompressedPointer>)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CageBaseGlobalUpdater {
-    pub _empty: u8,
-}
-
-impl CageBaseGlobalUpdater {
-    #[inline]
-    pub unsafe fn UpdateCageBase(cage_base: usize) {
-        *(*CageBaseGlobal_g_base_.p()).base() = cage_base | CageBaseGlobal::kLowerHalfWordMask;
-    }
+pub unsafe fn _cppgc_internal_uncompress_member(m: *mut rt::c_void) -> *mut rt::c_void {
+    MemberDebugHelper::uncompress(m as *mut MemberBase<CompressedPointer>)
 }

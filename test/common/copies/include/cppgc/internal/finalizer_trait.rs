@@ -4,26 +4,26 @@
 //
 // From include/cppgc/internal/finalizer-trait.h
 
-use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImpl, FinalizerTraitImpl_Destructor};
-use crate::test_::inspector::devtools_session::{DevToolsSession, DevToolsSession_vtable};
+use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImpl, FinalizerTraitImplDestructor};
+use crate::test_::inspector::devtools_session::{DevToolsSession, DevToolsSessionVtable};
 
-impl FinalizerTraitImpl_Destructor<DevToolsSession> {
+impl FinalizerTraitImplDestructor<DevToolsSession> {
     #[inline]
-    pub unsafe fn internal_Call_void_ptr_5ff5c(obj: *mut rt::c_void) {
-        ((**(obj as *const *const DevToolsSession_vtable)).destroy)(obj as *mut DevToolsSession);
+    pub unsafe fn call_dev_tools_session(obj: *mut rt::c_void) {
+        ((**(obj as *const *const DevToolsSessionVtable)).destroy)(obj as *mut DevToolsSession);
     }
 }
 
 impl FinalizerTraitImpl<DevToolsSession> {
     #[inline]
-    pub unsafe fn internal_Finalize_void_ptr_c45fa(obj: *mut rt::c_void) {
-        FinalizerTraitImpl_Destructor::<DevToolsSession>::internal_Call_void_ptr_5ff5c(obj);
+    pub unsafe fn finalize_dev_tools_session(obj: *mut rt::c_void) {
+        FinalizerTraitImplDestructor::<DevToolsSession>::call_dev_tools_session(obj);
     }
 }
 
 impl FinalizerTrait<DevToolsSession> {
     #[inline]
-    pub unsafe fn internal_Finalize_void_ptr_9c402(obj: *mut rt::c_void) {
-        FinalizerTraitImpl::<DevToolsSession>::internal_Finalize_void_ptr_c45fa(obj);
+    pub unsafe fn finalize_dev_tools_session(obj: *mut rt::c_void) {
+        FinalizerTraitImpl::<DevToolsSession>::finalize_dev_tools_session(obj);
     }
 }

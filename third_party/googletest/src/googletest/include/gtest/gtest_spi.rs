@@ -31,7 +31,7 @@
 
 use crate::lib::string::basic_string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::{
-    TestPartResult, TestPartResultArray, TestPartResultReporterInterface, TestPartResult_Type,
+    TestPartResult, TestPartResultArray, TestPartResultReporterInterface, TestPartResultType,
 };
 
 /// This helper class can be used to mock out Google Test failure reporting
@@ -47,41 +47,43 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_
 #[derive(Clone, Copy)]
 pub struct ScopedFakeTestPartResultReporter {
     pub base: TestPartResultReporterInterface,
-    pub intercept_mode_: ScopedFakeTestPartResultReporter_InterceptMode,
-    pub old_reporter_: *mut TestPartResultReporterInterface,
-    pub result_: *mut TestPartResultArray,
+    pub intercept_mode: InterceptMode,
+    pub old_reporter: *mut TestPartResultReporterInterface,
+    pub result: *mut TestPartResultArray,
+}
+
+/// The two possible mocking modes of this object.
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum InterceptMode {
+    /// Intercepts only thread local failures.
+    INTERCEPT_ONLY_CURRENT_THREAD,
+    /// Intercepts all failures.
+    INTERCEPT_ALL_THREADS,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScopedFakeTestPartResultReporter_vtable {
+pub struct ScopedFakeTestPartResultReporterVtable {
     pub destroy: unsafe fn(*mut ScopedFakeTestPartResultReporter),
     pub delete: unsafe fn(*mut ScopedFakeTestPartResultReporter),
-    pub ReportTestPartResult: unsafe fn(*mut ScopedFakeTestPartResultReporter, *const TestPartResult),
+    pub report_test_part_result: unsafe fn(*mut ScopedFakeTestPartResultReporter, *const TestPartResult),
 }
 
-pub static ScopedFakeTestPartResultReporter_VTABLE: rt::Const<(rt::VTable<ScopedFakeTestPartResultReporter_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ScopedFakeTestPartResultReporter_vtable {
-            destroy: ScopedFakeTestPartResultReporter::dtor,
-            delete: |p0| unsafe {
-                ScopedFakeTestPartResultReporter::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            ReportTestPartResult: ScopedFakeTestPartResultReporter::ReportTestPartResult,
+pub static SCOPED_FAKE_TEST_PART_RESULT_REPORTER_VTABLE: rt::Const<(
+    rt::VTable<ScopedFakeTestPartResultReporterVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ScopedFakeTestPartResultReporterVtable {
+        destroy: ScopedFakeTestPartResultReporter::destroy,
+        delete: |p0| unsafe {
+            ScopedFakeTestPartResultReporter::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
-
-/// The two possible mocking modes of this object.
-pub type ScopedFakeTestPartResultReporter_InterceptMode = u32;
-impl ScopedFakeTestPartResultReporter {
-    /// Intercepts only thread local failures.
-    pub const INTERCEPT_ONLY_CURRENT_THREAD: ScopedFakeTestPartResultReporter_InterceptMode = 0;
-    /// Intercepts all failures.
-    pub const INTERCEPT_ALL_THREADS: ScopedFakeTestPartResultReporter_InterceptMode = 1;
-}
+        report_test_part_result: ScopedFakeTestPartResultReporter::report_test_part_result,
+    },
+},));
 
 /// A helper class for implementing EXPECT_FATAL_FAILURE() and
 /// EXPECT_NONFATAL_FAILURE().  Its destructor verifies that the given
@@ -91,7 +93,7 @@ impl ScopedFakeTestPartResultReporter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SingleFailureChecker {
-    pub results_: *const TestPartResultArray,
-    pub type_: TestPartResult_Type,
-    pub substr_: basic_string<i8>,
+    pub results: *const TestPartResultArray,
+    pub type_: TestPartResultType,
+    pub substr: basic_string<i8>,
 }

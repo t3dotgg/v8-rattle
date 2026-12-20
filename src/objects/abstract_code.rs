@@ -5,159 +5,21 @@
 // From src/objects/abstract-code-inl.h, src/objects/abstract-code.cc, src/objects/abstract-code.h
 
 use crate::builtin_definitions::builtin;
-use crate::include::v8_source_location::SourceLocation;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{
-    SbxCast_BytecodeArray_3dec, SbxCast_Code_TrustedObject_Tagged, TrustedCast, TrustedCast_be84,
-};
+use crate::src::objects::casting::{sbx_cast, trusted_cast_ptr};
 use crate::src::objects::code::Code;
-use crate::src::objects::code_kind::{CodeKind, code_kind};
+use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::IsCode;
+use crate::src::objects::instance_type::is_code_map;
+use crate::src::objects::objects::{CastTraitsBytecodeArray, CastTraitsCode};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_Union_Code_BytecodeArray, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedCode};
 use crate::src::objects::trusted_object::TrustedObject;
+use crate::src::objects::union::Union;
 use crate::src::utils::utils::BytecodeOffset;
-
-impl AbstractCode {
-    // Include the non-inl header before the rest of the headers.
-
-    // Has to be the last include (doesn't have include guards):
-
-    #[inline]
-    pub unsafe fn InstructionSize(this: *mut Self) -> i32 {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) {
-            Code::instruction_size(Self::GetCode(this).op_arrow())
-        } else {
-            BytecodeArray::length(Self::GetBytecodeArray(this).op_arrow())
-        }
-    }
-
-    /// Return the source position table for interpreter code.
-    #[inline]
-    pub unsafe fn SourcePositionTable(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
-    ) -> internal_Tagged_c3d49<TrustedByteArray> {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) {
-            Code::SourcePositionTable(Self::GetCode(this).op_arrow(), isolate, sfi)
-        } else {
-            BytecodeArray::SourcePositionTable(Self::GetBytecodeArray(this).op_arrow())
-        }
-    }
-
-    /// Returns the size of instructions and the metadata.
-    #[inline]
-    pub unsafe fn SizeIncludingMetadata(this: *mut Self) -> i32 {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) {
-            Code::SizeIncludingMetadata(Self::GetCode(this).op_arrow())
-        } else {
-            BytecodeArray::SizeIncludingMetadata(Self::GetBytecodeArray(this).op_arrow())
-        }
-    }
-
-    #[inline]
-    pub unsafe fn InstructionStart(this: *mut Self) -> usize {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) {
-            Code::instruction_start(Self::GetCode(this).op_arrow())
-        } else {
-            BytecodeArray::GetFirstBytecodeAddress(Self::GetBytecodeArray(this).op_arrow())
-        }
-    }
-
-    #[inline]
-    pub unsafe fn InstructionEnd(this: *mut Self) -> usize {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) {
-            Code::instruction_end(Self::GetCode(this).op_arrow())
-        } else {
-            let bytecode_array = Self::GetBytecodeArray(this);
-            BytecodeArray::GetFirstBytecodeAddress(bytecode_array.op_arrow())
-                .wrapping_add(BytecodeArray::length(bytecode_array.op_arrow()) as usize)
-        }
-    }
-
-    /// Returns true if pc is inside this object's instructions.
-    #[inline]
-    pub unsafe fn contains(this: *mut Self, isolate: *mut Isolate, inner_pointer: usize) -> bool {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) {
-            Code::contains(Self::GetCode(this).op_arrow(), isolate, inner_pointer)
-        } else {
-            HeapObject::address(this as *const HeapObject) <= inner_pointer
-                && inner_pointer
-                    <= HeapObject::address(this as *const HeapObject)
-                        .wrapping_add(HeapObject::Size(this as *const HeapObject) as usize)
-        }
-    }
-
-    /// Returns the kind of the code.
-    #[inline]
-    pub unsafe fn kind(this: *mut Self) -> CodeKind {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) { Code::kind(Self::GetCode(this).op_arrow()) } else { code_kind::INTERPRETED_FUNCTION }
-    }
-
-    #[inline]
-    pub unsafe fn builtin_id(this: *mut Self) -> Builtin {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) { Code::builtin_id(Self::GetCode(this).op_arrow()) } else { builtin::NoBuiltinId }
-    }
-
-    #[inline]
-    pub unsafe fn has_instruction_stream(this: *mut Self) -> bool {
-        Code::has_instruction_stream(Self::GetCode(this).op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn GetCode(this: *mut Self) -> internal_Tagged_c3d49<Code> {
-        SbxCast_Code_TrustedObject_Tagged(TrustedCast::<Self, TrustedObject>(this), SourceLocation::CurrentIfDebug())
-    }
-
-    #[inline]
-    pub unsafe fn GetBytecodeArray(this: *mut Self) -> internal_Tagged_c3d49<BytecodeArray> {
-        SbxCast_BytecodeArray_3dec(TrustedCast::<Self, TrustedObject>(this), SourceLocation::CurrentIfDebug())
-    }
-
-    #[inline]
-    pub unsafe fn ToUnionType(this: *mut Self) -> Tagged_Union_Code_BytecodeArray { TrustedCast_be84(this) }
-
-    pub unsafe fn SourcePosition(this: *mut Self, isolate: *mut Isolate, offset: i32) -> i32 {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) {
-            Code::SourcePosition(Self::GetCode(this).op_arrow(), offset)
-        } else {
-            BytecodeArray::SourcePosition(Self::GetBytecodeArray(this).op_arrow(), offset)
-        }
-    }
-
-    pub unsafe fn SourceStatementPosition(this: *mut Self, isolate: *mut Isolate, offset: i32) -> i32 {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) {
-            Code::SourceStatementPosition(Self::GetCode(this).op_arrow(), offset)
-        } else {
-            BytecodeArray::SourceStatementPosition(Self::GetBytecodeArray(this).op_arrow(), offset)
-        }
-    }
-
-    pub unsafe fn is_context_specialized(this: *mut Self) -> bool {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) { Code::is_context_specialized(Self::GetCode(this).op_arrow()) } else { false }
-    }
-
-    pub unsafe fn osr_offset(this: *mut Self) -> BytecodeOffset {
-        let map_object = HeapObject::map(this as *const HeapObject);
-        if IsCode(map_object) { Code::osr_offset(Self::GetCode(this).op_arrow()) } else { BytecodeOffset::None_() }
-    }
-}
 
 /// AbstractCode is a helper wrapper around {Code|BytecodeArray}.
 /// TODO(jgruber): Consider removing this wrapper as it's mainly used for
@@ -170,6 +32,155 @@ pub struct AbstractCode {
 }
 
 #[inline]
-pub unsafe fn op_eq(lhs: internal_Tagged_c3d49<AbstractCode>, rhs: internal_Tagged_c3d49<AbstractCode>) -> bool {
+pub unsafe fn eq(lhs: Tagged<AbstractCode>, rhs: Tagged<AbstractCode>) -> bool {
     lhs.base.base.ptr() == rhs.base.base.ptr()
+}
+
+impl AbstractCode {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    #[inline]
+    pub unsafe fn instruction_size(this: *mut Self) -> i32 {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) {
+            Code::instruction_size(Self::get_code(this).arrow())
+        } else {
+            BytecodeArray::length(Self::get_bytecode_array(this).arrow())
+        }
+    }
+
+    /// Return the source position table for interpreter code.
+    #[inline]
+    pub unsafe fn source_position_table(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        sfi: Tagged<SharedFunctionInfo>,
+    ) -> Tagged<TrustedByteArray> {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) {
+            Code::source_position_table_with_isolate(Self::get_code(this).arrow(), isolate, sfi)
+        } else {
+            BytecodeArray::source_position_table(Self::get_bytecode_array(this).arrow())
+        }
+    }
+
+    /// Returns the size of instructions and the metadata.
+    #[inline]
+    pub unsafe fn size_including_metadata(this: *mut Self) -> i32 {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) {
+            Code::size_including_metadata(Self::get_code(this).arrow())
+        } else {
+            BytecodeArray::size_including_metadata(Self::get_bytecode_array(this).arrow())
+        }
+    }
+
+    #[inline]
+    pub unsafe fn instruction_start(this: *mut Self) -> usize {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) {
+            Code::instruction_start(Self::get_code(this).arrow())
+        } else {
+            BytecodeArray::get_first_bytecode_address(Self::get_bytecode_array(this).arrow())
+        }
+    }
+
+    #[inline]
+    pub unsafe fn instruction_end(this: *mut Self) -> usize {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) {
+            Code::instruction_end(Self::get_code(this).arrow())
+        } else {
+            let bytecode_array = Self::get_bytecode_array(this);
+            BytecodeArray::get_first_bytecode_address(bytecode_array.arrow())
+                .wrapping_add(BytecodeArray::length(bytecode_array.arrow()) as usize)
+        }
+    }
+
+    /// Returns true if pc is inside this object's instructions.
+    #[inline]
+    pub unsafe fn contains(this: *mut Self, isolate: *mut Isolate, inner_pointer: usize) -> bool {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) {
+            Code::contains(Self::get_code(this).arrow(), isolate, inner_pointer)
+        } else {
+            HeapObject::address(this as *const HeapObject) <= inner_pointer
+                && inner_pointer
+                    <= HeapObject::address(this as *const HeapObject)
+                        .wrapping_add(HeapObject::size(this as *const HeapObject) as usize)
+        }
+    }
+
+    /// Returns the kind of the code.
+    #[inline]
+    pub unsafe fn kind(this: *mut Self) -> CodeKind {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) { Code::kind(Self::get_code(this).arrow()) } else { CodeKind::INTERPRETED_FUNCTION }
+    }
+
+    #[inline]
+    pub unsafe fn builtin_id(this: *mut Self) -> Builtin {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) { Code::builtin_id(Self::get_code(this).arrow()) } else { builtin::NoBuiltinId }
+    }
+
+    #[inline]
+    pub unsafe fn has_instruction_stream(this: *mut Self) -> bool {
+        Code::has_instruction_stream(Self::get_code(this).arrow())
+    }
+
+    #[inline]
+    pub unsafe fn get_code(this: *mut Self) -> Tagged<Code> {
+        sbx_cast::<TrustedObject, Code, CastTraitsCode>(trusted_cast_ptr::<
+            Self,
+            Tagged<TrustedObject>,
+            Tagged<Self>,
+            TrustedObject,
+        >(this))
+    }
+
+    #[inline]
+    pub unsafe fn get_bytecode_array(this: *mut Self) -> Tagged<BytecodeArray> {
+        sbx_cast::<TrustedObject, BytecodeArray, CastTraitsBytecodeArray>(trusted_cast_ptr::<
+            Self,
+            Tagged<TrustedObject>,
+            Tagged<Self>,
+            TrustedObject,
+        >(this))
+    }
+
+    #[inline]
+    pub unsafe fn to_union_type(this: *mut Self) -> TaggedCode {
+        trusted_cast_ptr::<Self, TaggedCode, Tagged<Self>, Union<Code, BytecodeArray>>(this)
+    }
+
+    pub unsafe fn source_position(this: *mut Self, isolate: *mut Isolate, offset: i32) -> i32 {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) {
+            Code::source_position(Self::get_code(this).arrow(), offset)
+        } else {
+            BytecodeArray::source_position(Self::get_bytecode_array(this).arrow(), offset)
+        }
+    }
+
+    pub unsafe fn source_statement_position(this: *mut Self, isolate: *mut Isolate, offset: i32) -> i32 {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) {
+            Code::source_statement_position(Self::get_code(this).arrow(), offset)
+        } else {
+            BytecodeArray::source_statement_position(Self::get_bytecode_array(this).arrow(), offset)
+        }
+    }
+
+    pub unsafe fn is_context_specialized(this: *mut Self) -> bool {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) { Code::is_context_specialized(Self::get_code(this).arrow()) } else { false }
+    }
+
+    pub unsafe fn osr_offset(this: *mut Self) -> BytecodeOffset {
+        let map_object = HeapObject::map(this as *const HeapObject);
+        if is_code_map(map_object) { Code::osr_offset(Self::get_code(this).arrow()) } else { BytecodeOffset::none() }
+    }
 }

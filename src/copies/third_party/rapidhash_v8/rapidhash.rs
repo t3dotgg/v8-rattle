@@ -34,7 +34,7 @@
 //
 // From third_party/rapidhash-v8/rapidhash.h
 
-use crate::lib::__utility::pair::pair;
+use crate::lib::utility::pair;
 use crate::src::strings::string_hasher::ConvertTo8BitHashReader;
 use crate::third_party::rapidhash_v8::rapidhash::{PlainHashReader, rapid_mix, rapid_mul128};
 
@@ -58,9 +58,14 @@ use crate::third_party::rapidhash_v8::rapidhash::{PlainHashReader, rapid_mix, ra
 ///
 /// No other reads from memory take place. No writes to memory take place.
 #[inline(always)]
-pub unsafe fn rapidhash_PlainHashReader(mut p: *const u8, len: usize, mut seed: usize, secret: *const usize) -> usize {
+pub unsafe fn rapidhash_plain_hash_reader(
+    mut p: *const u8,
+    len: usize,
+    mut seed: usize,
+    secret: *const usize,
+) -> usize {
     // For brevity.
-    let x = PlainHashReader::kCompressionFactor;
+    let x = PlainHashReader::COMPRESSION_FACTOR;
     seed ^= rapid_mix(seed ^ *secret.add(0), *secret.add(1)) ^ len;
     let mut a: usize;
     let mut b: usize;
@@ -68,14 +73,14 @@ pub unsafe fn rapidhash_PlainHashReader(mut p: *const u8, len: usize, mut seed: 
         if len >= 4 {
             // Read the first and last 32 bits (they may overlap).
             let plast = p.add((len - 4) * x as usize);
-            a = (PlainHashReader::Read32(p) << 32) | PlainHashReader::Read32(plast);
+            a = (PlainHashReader::read32(p) << 32) | PlainHashReader::read32(plast);
             // This is equivalent to: delta = (len >= 8) ? 4 : 0;
             let delta = ((len & 24) >> (len >> 3)) * x as usize;
-            b = (PlainHashReader::Read32(p.add(delta)) << 32)
-                | PlainHashReader::Read32(plast.offset((delta as isize).wrapping_neg()));
+            b = (PlainHashReader::read32(p.add(delta)) << 32)
+                | PlainHashReader::read32(plast.offset((delta as isize).wrapping_neg()));
         } else if len > 0 {
             // 1, 2 or 3 bytes.
-            a = PlainHashReader::ReadSmall(p, len);
+            a = PlainHashReader::read_small(p, len);
             b = 0;
         } else {
             b = 0;
@@ -88,30 +93,30 @@ pub unsafe fn rapidhash_PlainHashReader(mut p: *const u8, len: usize, mut seed: 
             let mut see2 = seed;
             loop {
                 seed = rapid_mix(
-                    PlainHashReader::Read64(p) ^ *secret.add(0),
-                    PlainHashReader::Read64(p.offset(
-                        (8 * PlainHashReader::kCompressionFactor / PlainHashReader::kExpansionFactor) as isize,
+                    PlainHashReader::read64(p) ^ *secret.add(0),
+                    PlainHashReader::read64(p.offset(
+                        (8 * PlainHashReader::COMPRESSION_FACTOR / PlainHashReader::EXPANSION_FACTOR) as isize,
                     )) ^ seed,
                 );
                 see1 = rapid_mix(
-                    PlainHashReader::Read64(p.offset(
-                        (16 * PlainHashReader::kCompressionFactor / PlainHashReader::kExpansionFactor) as isize,
+                    PlainHashReader::read64(p.offset(
+                        (16 * PlainHashReader::COMPRESSION_FACTOR / PlainHashReader::EXPANSION_FACTOR) as isize,
                     )) ^ *secret.add(1),
-                    PlainHashReader::Read64(p.offset(
-                        (24 * PlainHashReader::kCompressionFactor / PlainHashReader::kExpansionFactor) as isize,
+                    PlainHashReader::read64(p.offset(
+                        (24 * PlainHashReader::COMPRESSION_FACTOR / PlainHashReader::EXPANSION_FACTOR) as isize,
                     )) ^ see1,
                 );
                 see2 = rapid_mix(
-                    PlainHashReader::Read64(p.offset(
-                        (32 * PlainHashReader::kCompressionFactor / PlainHashReader::kExpansionFactor) as isize,
+                    PlainHashReader::read64(p.offset(
+                        (32 * PlainHashReader::COMPRESSION_FACTOR / PlainHashReader::EXPANSION_FACTOR) as isize,
                     )) ^ *secret.add(2),
-                    PlainHashReader::Read64(p.offset(
-                        (40 * PlainHashReader::kCompressionFactor / PlainHashReader::kExpansionFactor) as isize,
+                    PlainHashReader::read64(p.offset(
+                        (40 * PlainHashReader::COMPRESSION_FACTOR / PlainHashReader::EXPANSION_FACTOR) as isize,
                     )) ^ see2,
                 );
-                p = p.offset((48 * PlainHashReader::kCompressionFactor / PlainHashReader::kExpansionFactor) as isize);
+                p = p.offset((48 * PlainHashReader::COMPRESSION_FACTOR / PlainHashReader::EXPANSION_FACTOR) as isize);
                 i = i.wrapping_sub(48);
-                if i < 48 {
+                if !(i >= 48) {
                     break;
                 }
             }
@@ -119,19 +124,19 @@ pub unsafe fn rapidhash_PlainHashReader(mut p: *const u8, len: usize, mut seed: 
         }
         if i > 16 {
             seed = rapid_mix(
-                PlainHashReader::Read64(p) ^ *secret.add(2),
-                PlainHashReader::Read64(
-                    p.offset((8 * PlainHashReader::kCompressionFactor / PlainHashReader::kExpansionFactor) as isize),
+                PlainHashReader::read64(p) ^ *secret.add(2),
+                PlainHashReader::read64(
+                    p.offset((8 * PlainHashReader::COMPRESSION_FACTOR / PlainHashReader::EXPANSION_FACTOR) as isize),
                 ) ^ seed
                     ^ *secret.add(1),
             );
             if i > 32 {
                 seed = rapid_mix(
-                    PlainHashReader::Read64(p.offset(
-                        (16 * PlainHashReader::kCompressionFactor / PlainHashReader::kExpansionFactor) as isize,
+                    PlainHashReader::read64(p.offset(
+                        (16 * PlainHashReader::COMPRESSION_FACTOR / PlainHashReader::EXPANSION_FACTOR) as isize,
                     )) ^ *secret.add(2),
-                    PlainHashReader::Read64(p.offset(
-                        (24 * PlainHashReader::kCompressionFactor / PlainHashReader::kExpansionFactor) as isize,
+                    PlainHashReader::read64(p.offset(
+                        (24 * PlainHashReader::COMPRESSION_FACTOR / PlainHashReader::EXPANSION_FACTOR) as isize,
                     )) ^ seed,
                 );
             }
@@ -140,8 +145,8 @@ pub unsafe fn rapidhash_PlainHashReader(mut p: *const u8, len: usize, mut seed: 
         // this must be a signed quantity (or the division would become
         // unsigned, possibly moving the sign bit down into the address).
         // Similarly for x.
-        a = PlainHashReader::Read64(p.offset((i as isize).wrapping_sub(16) * x as i32 as isize));
-        b = PlainHashReader::Read64(p.offset((i as isize).wrapping_sub(8) * x as i32 as isize));
+        a = PlainHashReader::read64(p.offset((i as isize).wrapping_sub(16) * x as i32 as isize));
+        b = PlainHashReader::read64(p.offset((i as isize).wrapping_sub(8) * x as i32 as isize));
     }
     a ^= *secret.add(1);
     b ^= seed;
@@ -150,14 +155,14 @@ pub unsafe fn rapidhash_PlainHashReader(mut p: *const u8, len: usize, mut seed: 
 }
 
 #[inline(always)]
-pub unsafe fn rapidhash_ConvertTo8BitHashReader(
+pub unsafe fn rapidhash_convert_to8_bit_hash_reader(
     mut p: *const u8,
     len: usize,
     mut seed: usize,
     secret: *const usize,
 ) -> usize {
     // For brevity.
-    let x = ConvertTo8BitHashReader::kCompressionFactor;
+    let x = ConvertTo8BitHashReader::COMPRESSION_FACTOR;
     seed ^= rapid_mix(seed ^ *secret.add(0), *secret.add(1)) ^ len;
     let mut a: usize;
     let mut b: usize;
@@ -165,14 +170,14 @@ pub unsafe fn rapidhash_ConvertTo8BitHashReader(
         if len >= 4 {
             // Read the first and last 32 bits (they may overlap).
             let plast = p.add((len - 4) * x as usize);
-            a = (ConvertTo8BitHashReader::Read32(p) << 32) | ConvertTo8BitHashReader::Read32(plast);
+            a = (ConvertTo8BitHashReader::read32(p) << 32) | ConvertTo8BitHashReader::read32(plast);
             // This is equivalent to: delta = (len >= 8) ? 4 : 0;
             let delta = ((len & 24) >> (len >> 3)) * x as usize;
-            b = (ConvertTo8BitHashReader::Read32(p.add(delta)) << 32)
-                | ConvertTo8BitHashReader::Read32(plast.offset((delta as isize).wrapping_neg()));
+            b = (ConvertTo8BitHashReader::read32(p.add(delta)) << 32)
+                | ConvertTo8BitHashReader::read32(plast.offset((delta as isize).wrapping_neg()));
         } else if len > 0 {
             // 1, 2 or 3 bytes.
-            a = ConvertTo8BitHashReader::ReadSmall(p, len);
+            a = ConvertTo8BitHashReader::read_small(p, len);
             b = 0;
         } else {
             b = 0;
@@ -185,38 +190,38 @@ pub unsafe fn rapidhash_ConvertTo8BitHashReader(
             let mut see2 = seed;
             loop {
                 seed = rapid_mix(
-                    ConvertTo8BitHashReader::Read64(p) ^ *secret.add(0),
-                    ConvertTo8BitHashReader::Read64(p.offset(
-                        (8 * ConvertTo8BitHashReader::kCompressionFactor / ConvertTo8BitHashReader::kExpansionFactor)
+                    ConvertTo8BitHashReader::read64(p) ^ *secret.add(0),
+                    ConvertTo8BitHashReader::read64(p.offset(
+                        (8 * ConvertTo8BitHashReader::COMPRESSION_FACTOR / ConvertTo8BitHashReader::EXPANSION_FACTOR)
                             as isize,
                     )) ^ seed,
                 );
                 see1 = rapid_mix(
-                    ConvertTo8BitHashReader::Read64(p.offset(
-                        (16 * ConvertTo8BitHashReader::kCompressionFactor / ConvertTo8BitHashReader::kExpansionFactor)
+                    ConvertTo8BitHashReader::read64(p.offset(
+                        (16 * ConvertTo8BitHashReader::COMPRESSION_FACTOR / ConvertTo8BitHashReader::EXPANSION_FACTOR)
                             as isize,
                     )) ^ *secret.add(1),
-                    ConvertTo8BitHashReader::Read64(p.offset(
-                        (24 * ConvertTo8BitHashReader::kCompressionFactor / ConvertTo8BitHashReader::kExpansionFactor)
+                    ConvertTo8BitHashReader::read64(p.offset(
+                        (24 * ConvertTo8BitHashReader::COMPRESSION_FACTOR / ConvertTo8BitHashReader::EXPANSION_FACTOR)
                             as isize,
                     )) ^ see1,
                 );
                 see2 = rapid_mix(
-                    ConvertTo8BitHashReader::Read64(p.offset(
-                        (32 * ConvertTo8BitHashReader::kCompressionFactor / ConvertTo8BitHashReader::kExpansionFactor)
+                    ConvertTo8BitHashReader::read64(p.offset(
+                        (32 * ConvertTo8BitHashReader::COMPRESSION_FACTOR / ConvertTo8BitHashReader::EXPANSION_FACTOR)
                             as isize,
                     )) ^ *secret.add(2),
-                    ConvertTo8BitHashReader::Read64(p.offset(
-                        (40 * ConvertTo8BitHashReader::kCompressionFactor / ConvertTo8BitHashReader::kExpansionFactor)
+                    ConvertTo8BitHashReader::read64(p.offset(
+                        (40 * ConvertTo8BitHashReader::COMPRESSION_FACTOR / ConvertTo8BitHashReader::EXPANSION_FACTOR)
                             as isize,
                     )) ^ see2,
                 );
                 p = p.offset(
-                    (48 * ConvertTo8BitHashReader::kCompressionFactor / ConvertTo8BitHashReader::kExpansionFactor)
+                    (48 * ConvertTo8BitHashReader::COMPRESSION_FACTOR / ConvertTo8BitHashReader::EXPANSION_FACTOR)
                         as isize,
                 );
                 i = i.wrapping_sub(48);
-                if i < 48 {
+                if !(i >= 48) {
                     break;
                 }
             }
@@ -224,21 +229,21 @@ pub unsafe fn rapidhash_ConvertTo8BitHashReader(
         }
         if i > 16 {
             seed = rapid_mix(
-                ConvertTo8BitHashReader::Read64(p) ^ *secret.add(2),
-                ConvertTo8BitHashReader::Read64(p.offset(
-                    (8 * ConvertTo8BitHashReader::kCompressionFactor / ConvertTo8BitHashReader::kExpansionFactor)
+                ConvertTo8BitHashReader::read64(p) ^ *secret.add(2),
+                ConvertTo8BitHashReader::read64(p.offset(
+                    (8 * ConvertTo8BitHashReader::COMPRESSION_FACTOR / ConvertTo8BitHashReader::EXPANSION_FACTOR)
                         as isize,
                 )) ^ seed
                     ^ *secret.add(1),
             );
             if i > 32 {
                 seed = rapid_mix(
-                    ConvertTo8BitHashReader::Read64(p.offset(
-                        (16 * ConvertTo8BitHashReader::kCompressionFactor / ConvertTo8BitHashReader::kExpansionFactor)
+                    ConvertTo8BitHashReader::read64(p.offset(
+                        (16 * ConvertTo8BitHashReader::COMPRESSION_FACTOR / ConvertTo8BitHashReader::EXPANSION_FACTOR)
                             as isize,
                     )) ^ *secret.add(2),
-                    ConvertTo8BitHashReader::Read64(p.offset(
-                        (24 * ConvertTo8BitHashReader::kCompressionFactor / ConvertTo8BitHashReader::kExpansionFactor)
+                    ConvertTo8BitHashReader::read64(p.offset(
+                        (24 * ConvertTo8BitHashReader::COMPRESSION_FACTOR / ConvertTo8BitHashReader::EXPANSION_FACTOR)
                             as isize,
                     )) ^ seed,
                 );
@@ -248,8 +253,8 @@ pub unsafe fn rapidhash_ConvertTo8BitHashReader(
         // this must be a signed quantity (or the division would become
         // unsigned, possibly moving the sign bit down into the address).
         // Similarly for x.
-        a = ConvertTo8BitHashReader::Read64(p.offset((i as isize).wrapping_sub(16).wrapping_mul(x as i32 as isize)));
-        b = ConvertTo8BitHashReader::Read64(p.offset((i as isize).wrapping_sub(8).wrapping_mul(x as i32 as isize)));
+        a = ConvertTo8BitHashReader::read64(p.offset((i as isize).wrapping_sub(16).wrapping_mul(x as i32 as isize)));
+        b = ConvertTo8BitHashReader::read64(p.offset((i as isize).wrapping_sub(8).wrapping_mul(x as i32 as isize)));
     }
     a ^= *secret.add(1);
     b ^= seed;

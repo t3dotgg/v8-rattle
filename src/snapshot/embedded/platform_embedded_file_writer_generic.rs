@@ -4,225 +4,115 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-generic.cc, src/snapshot/embedded/platform-embedded-file-writer-generic.h
 
-use crate::lib::__algorithm::replace::replace;
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::algorithm::replace;
+use crate::lib::memory::allocator;
 use crate::lib::string::basic_string;
-use crate::src::base::logging::V8_Fatal;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
-    DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase, embedded_target_arch,
-    embedded_target_os, kByte, kLong, kOcta, kQuad,
+    DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase,
 };
-
-pub unsafe fn DirectiveAsString(directive: DataDirective) -> *const i8 {
-    match directive {
-        kByte => return c".byte".as_ptr(),
-        kLong => return c".long".as_ptr(),
-        kQuad => return c".quad".as_ptr(),
-        kOcta => return c".octa".as_ptr(),
-        _ => {}
-    }
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-impl PlatformEmbeddedFileWriterGeneric {
-    pub unsafe fn SectionText(this: *mut Self) {
-        if (*this).target_os_ == embedded_target_os::kChromeOS {
-            rt::fprintf((*this).base.fp_, c".section .text.hot.embedded\n".as_ptr(), rt::va!());
-        } else {
-            rt::fprintf((*this).base.fp_, c".section .text\n".as_ptr(), rt::va!());
-        }
-    }
-
-    pub unsafe fn SectionRoData(this: *mut Self) {
-        rt::fprintf((*this).base.fp_, c".section .rodata\n".as_ptr(), rt::va!());
-    }
-
-    pub unsafe fn DeclareUint32(this: *mut Self, name: *const i8, value: u32) {
-        Self::DeclareSymbolGlobal(this, name);
-        Self::DeclareLabel(this, name);
-        Self::IndentedDataDirective(this, kLong);
-        rt::fprintf((*this).base.fp_, c"%d".as_ptr(), rt::va!(value));
-        PlatformEmbeddedFileWriterBase::Newline(this as *mut PlatformEmbeddedFileWriterBase);
-    }
-
-    pub unsafe fn DeclareSymbolGlobal(this: *mut Self, name: *const i8) {
-        rt::fprintf((*this).base.fp_, c".global %s%s\n".as_ptr(), rt::va!(rt::EMPTY.as_ptr(), name));
-        // These symbols are not visible outside of the final binary, this allows for
-        // reduced binary size, and less work for the dynamic linker.
-        rt::fprintf((*this).base.fp_, c".hidden %s\n".as_ptr(), rt::va!(name));
-    }
-
-    pub unsafe fn AlignToCodeAlignment(this: *mut Self) {
-        rt::fprintf((*this).base.fp_, c".balign 4096\n".as_ptr(), rt::va!());
-    }
-
-    pub unsafe fn AlignToPageSizeIfNeeded(this: *mut Self) {
-        rt::fprintf((*this).base.fp_, c".balign 4096\n".as_ptr(), rt::va!());
-    }
-
-    pub unsafe fn AlignToDataAlignment(this: *mut Self) {
-        // On Windows ARM64, s390, PPC and possibly more platforms, aligned load
-        // instructions are used to retrieve v8_Default_embedded_blob_ and/or
-        // v8_Default_embedded_blob_size_. The generated instructions require the
-        // load target to be aligned at 8 bytes (2^3).
-        const { assert!(8 >= InstructionStream::kMetadataAlignment) };
-        rt::fprintf((*this).base.fp_, c".balign 8\n".as_ptr(), rt::va!());
-    }
-
-    pub unsafe fn Comment(this: *mut Self, string: *const i8) {
-        rt::fprintf((*this).base.fp_, c"// %s\n".as_ptr(), rt::va!(string));
-    }
-
-    pub unsafe fn DeclareLabel(this: *mut Self, name: *const i8) {
-        rt::fprintf((*this).base.fp_, c"%s%s:\n".as_ptr(), rt::va!(rt::EMPTY.as_ptr(), name));
-    }
-
-    pub unsafe fn SourceInfo(this: *mut Self, fileid: i32, filename: *const i8, line: i32) {
-        rt::fprintf((*this).base.fp_, c".loc %d %d\n".as_ptr(), rt::va!(fileid, line));
-    }
-
-    pub unsafe fn DeclareFunctionBegin(this: *mut Self, name: *const i8, size: u32) {
-        Self::DeclareSymbolGlobal(this, name);
-        Self::DeclareLabel(this, name);
-        if (*this).target_arch_ == embedded_target_arch::kArm || (*this).target_arch_ == embedded_target_arch::kArm64 {
-            // ELF format binaries on ARM use ".type <function name>, %function"
-            // to create a DWARF subprogram entry.
-            rt::fprintf((*this).base.fp_, c".type %s, %%function\n".as_ptr(), rt::va!(name));
-        } else {
-            // Other ELF Format binaries use ".type <function name>, @function"
-            // to create a DWARF subprogram entry.
-            rt::fprintf((*this).base.fp_, c".type %s, @function\n".as_ptr(), rt::va!(name));
-        }
-        rt::fprintf((*this).base.fp_, c".size %s, %u\n".as_ptr(), rt::va!(name, size));
-    }
-
-    pub unsafe fn DeclareFunctionEnd(this: *mut Self, name: *const i8) {}
-
-    pub unsafe fn FilePrologue(this: *mut Self) {}
-
-    pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {
-        // Replace any Windows style paths (backslashes) with forward
-        // slashes.
-        rt::local!(fixed_filename, basic_string<i8>);
-        <basic_string<i8>>::ctor_0(fixed_filename, filename, rt::zeroed!(allocator<i8>));
-        let _fixed_filename = rt::guard(fixed_filename);
-        replace(
-            <basic_string<i8>>::__Cr_begin_97e26(fixed_filename),
-            <basic_string<i8>>::end(fixed_filename),
-            &92,
-            &(b'/' as i8),
-        );
-        rt::fprintf(
-            (*this).base.fp_,
-            c".file %d \"%s\"\n".as_ptr(),
-            rt::va!(fileid, <basic_string<i8>>::__Cr_c_str_const_e0295(fixed_filename)),
-        );
-    }
-
-    pub unsafe fn FileEpilogue(this: *mut Self) {
-        // Omitting this section can imply an executable stack, which is usually
-        // a linker warning/error. C++ compilers add these automatically, but
-        // compiling assembly requires the .note.GNU-stack section to be inserted
-        // manually.
-        // Additional documentation:
-        // https://wiki.gentoo.org/wiki/Hardened/GNU_stack_quickstart
-        rt::fprintf((*this).base.fp_, c".section .note.GNU-stack,\"\",%%progbits\n".as_ptr(), rt::va!());
-    }
-
-    pub unsafe fn IndentedDataDirective(this: *mut Self, directive: DataDirective) -> i32 {
-        rt::fprintf((*this).base.fp_, c"  %s ".as_ptr(), rt::va!(DirectiveAsString(directive)))
-    }
-
-    pub unsafe fn ByteChunkDataDirective(this: *const Self) -> DataDirective {
-        // Other ISAs just listen to the base
-        PlatformEmbeddedFileWriterBase::ByteChunkDataDirective(this as *const PlatformEmbeddedFileWriterBase)
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformEmbeddedFileWriterGeneric {
     pub base: PlatformEmbeddedFileWriterBase,
-    pub target_arch_: EmbeddedTargetArch,
-    pub target_os_: EmbeddedTargetOs,
+    pub target_arch: EmbeddedTargetArch,
+    pub target_os: EmbeddedTargetOs,
+}
+
+impl PlatformEmbeddedFileWriterGeneric {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        PlatformEmbeddedFileWriterBase::destroy(this as *mut PlatformEmbeddedFileWriterBase);
+    }
+
+    #[inline]
+    pub unsafe fn new(target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) -> Self {
+        let mut this = Self { base: PlatformEmbeddedFileWriterBase::new(), target_arch, target_os };
+        this.base.vptr = &raw const PLATFORM_EMBEDDED_FILE_WRITER_GENERIC_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PlatformEmbeddedFileWriterGeneric_vtable {
+pub struct PlatformEmbeddedFileWriterGenericVtable {
     pub destroy: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
     pub delete: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
-    pub SectionText: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
-    pub SectionRoData: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
-    pub AlignToCodeAlignment: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
-    pub AlignToPageSizeIfNeeded: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
-    pub AlignToDataAlignment: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
-    pub DeclareUint32: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8, u32),
-    pub DeclareSymbolGlobal: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8),
-    pub DeclareLabel: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8),
-    pub DeclareLabelProlog: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8),
-    pub DeclareLabelEpilogue: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
-    pub SourceInfo: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, i32, *const i8, i32),
-    pub DeclareFunctionBegin: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8, u32),
-    pub DeclareFunctionEnd: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8),
-    pub HexLiteral: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, usize) -> i32,
-    pub Comment: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8),
-    pub Newline: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
-    pub FilePrologue: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
-    pub DeclareExternalFilename: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, i32, *const i8),
-    pub FileEpilogue: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
-    pub IndentedDataDirective: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, DataDirective) -> i32,
-    pub ByteChunkDataDirective: unsafe fn(*const PlatformEmbeddedFileWriterGeneric) -> DataDirective,
-    pub WriteByteChunk: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const u8) -> i32,
-    pub MaybeEmitUnwindData:
+    pub section_text: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
+    pub section_ro_data: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
+    pub align_to_code_alignment: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
+    pub align_to_page_size_if_needed: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
+    pub align_to_data_alignment: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
+    pub declare_uint32: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8, u32),
+    pub declare_symbol_global: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8),
+    pub declare_label: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8),
+    pub declare_label_prolog: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8),
+    pub declare_label_epilogue: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
+    pub source_info: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, i32, *const i8, i32),
+    pub declare_function_begin: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8, u32),
+    pub declare_function_end: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8),
+    pub hex_literal: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, usize) -> i32,
+    pub comment: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8),
+    pub newline: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
+    pub file_prologue: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
+    pub declare_external_filename: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, i32, *const i8),
+    pub file_epilogue: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric),
+    pub indented_data_directive: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, u32) -> i32,
+    pub byte_chunk_data_directive: unsafe fn(*const PlatformEmbeddedFileWriterGeneric) -> u32,
+    pub write_byte_chunk: unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const u8) -> i32,
+    pub maybe_emit_unwind_data:
         unsafe fn(*mut PlatformEmbeddedFileWriterGeneric, *const i8, *const i8, *const EmbeddedData, *const rt::c_void),
 }
 
-pub static PlatformEmbeddedFileWriterGeneric_VTABLE: rt::Const<
-    (rt::VTable<PlatformEmbeddedFileWriterGeneric_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static PLATFORM_EMBEDDED_FILE_WRITER_GENERIC_VTABLE: rt::Const<(
+    rt::VTable<PlatformEmbeddedFileWriterGenericVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: PlatformEmbeddedFileWriterGeneric_vtable {
-        destroy: PlatformEmbeddedFileWriterGeneric::dtor,
+    slots: PlatformEmbeddedFileWriterGenericVtable {
+        destroy: PlatformEmbeddedFileWriterGeneric::destroy,
         delete: |p0| unsafe {
-            PlatformEmbeddedFileWriterGeneric::dtor(p0);
+            PlatformEmbeddedFileWriterGeneric::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SectionText: PlatformEmbeddedFileWriterGeneric::SectionText,
-        SectionRoData: PlatformEmbeddedFileWriterGeneric::SectionRoData,
-        AlignToCodeAlignment: PlatformEmbeddedFileWriterGeneric::AlignToCodeAlignment,
-        AlignToPageSizeIfNeeded: PlatformEmbeddedFileWriterGeneric::AlignToPageSizeIfNeeded,
-        AlignToDataAlignment: PlatformEmbeddedFileWriterGeneric::AlignToDataAlignment,
-        DeclareUint32: PlatformEmbeddedFileWriterGeneric::DeclareUint32,
-        DeclareSymbolGlobal: PlatformEmbeddedFileWriterGeneric::DeclareSymbolGlobal,
-        DeclareLabel: PlatformEmbeddedFileWriterGeneric::DeclareLabel,
-        DeclareLabelProlog: |p0, p1| unsafe {
-            PlatformEmbeddedFileWriterBase::DeclareLabelProlog(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
+        section_text: PlatformEmbeddedFileWriterGeneric::section_text,
+        section_ro_data: PlatformEmbeddedFileWriterGeneric::section_ro_data,
+        align_to_code_alignment: PlatformEmbeddedFileWriterGeneric::align_to_code_alignment,
+        align_to_page_size_if_needed: PlatformEmbeddedFileWriterGeneric::align_to_page_size_if_needed,
+        align_to_data_alignment: PlatformEmbeddedFileWriterGeneric::align_to_data_alignment,
+        declare_uint32: PlatformEmbeddedFileWriterGeneric::declare_uint32,
+        declare_symbol_global: PlatformEmbeddedFileWriterGeneric::declare_symbol_global,
+        declare_label: PlatformEmbeddedFileWriterGeneric::declare_label,
+        declare_label_prolog: |p0, p1| unsafe {
+            PlatformEmbeddedFileWriterBase::declare_label_prolog(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
         },
-        DeclareLabelEpilogue: |p0| unsafe {
-            PlatformEmbeddedFileWriterBase::DeclareLabelEpilogue(p0 as *mut PlatformEmbeddedFileWriterBase)
+        declare_label_epilogue: |p0| unsafe {
+            PlatformEmbeddedFileWriterBase::declare_label_epilogue(p0 as *mut PlatformEmbeddedFileWriterBase)
         },
-        SourceInfo: PlatformEmbeddedFileWriterGeneric::SourceInfo,
-        DeclareFunctionBegin: PlatformEmbeddedFileWriterGeneric::DeclareFunctionBegin,
-        DeclareFunctionEnd: PlatformEmbeddedFileWriterGeneric::DeclareFunctionEnd,
-        HexLiteral: |p0, p1| unsafe {
-            PlatformEmbeddedFileWriterBase::HexLiteral(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
+        source_info: PlatformEmbeddedFileWriterGeneric::source_info,
+        declare_function_begin: PlatformEmbeddedFileWriterGeneric::declare_function_begin,
+        declare_function_end: PlatformEmbeddedFileWriterGeneric::declare_function_end,
+        hex_literal: |p0, p1| unsafe {
+            PlatformEmbeddedFileWriterBase::hex_literal(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
         },
-        Comment: PlatformEmbeddedFileWriterGeneric::Comment,
-        Newline: |p0| unsafe { PlatformEmbeddedFileWriterBase::Newline(p0 as *mut PlatformEmbeddedFileWriterBase) },
-        FilePrologue: PlatformEmbeddedFileWriterGeneric::FilePrologue,
-        DeclareExternalFilename: PlatformEmbeddedFileWriterGeneric::DeclareExternalFilename,
-        FileEpilogue: PlatformEmbeddedFileWriterGeneric::FileEpilogue,
-        IndentedDataDirective: PlatformEmbeddedFileWriterGeneric::IndentedDataDirective,
-        ByteChunkDataDirective: PlatformEmbeddedFileWriterGeneric::ByteChunkDataDirective,
-        WriteByteChunk: |p0, p1| unsafe {
-            PlatformEmbeddedFileWriterBase::WriteByteChunk(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
+        comment: PlatformEmbeddedFileWriterGeneric::comment,
+        newline: |p0| unsafe { PlatformEmbeddedFileWriterBase::newline(p0 as *mut PlatformEmbeddedFileWriterBase) },
+        file_prologue: PlatformEmbeddedFileWriterGeneric::file_prologue,
+        declare_external_filename: PlatformEmbeddedFileWriterGeneric::declare_external_filename,
+        file_epilogue: PlatformEmbeddedFileWriterGeneric::file_epilogue,
+        indented_data_directive: |p0, p1| unsafe {
+            PlatformEmbeddedFileWriterGeneric::indented_data_directive(p0, DataDirective::data_directive(p1))
         },
-        MaybeEmitUnwindData: |p0, p1, p2, p3, p4| unsafe {
-            PlatformEmbeddedFileWriterBase::MaybeEmitUnwindData(
+        byte_chunk_data_directive: |p0| unsafe {
+            PlatformEmbeddedFileWriterGeneric::byte_chunk_data_directive(p0) as u32
+        },
+        write_byte_chunk: |p0, p1| unsafe {
+            PlatformEmbeddedFileWriterBase::write_byte_chunk(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
+        },
+        maybe_emit_unwind_data: |p0, p1, p2, p3, p4| unsafe {
+            PlatformEmbeddedFileWriterBase::maybe_emit_unwind_data(
                 p0 as *mut PlatformEmbeddedFileWriterBase,
                 p1,
                 p2,
@@ -233,17 +123,122 @@ pub static PlatformEmbeddedFileWriterGeneric_VTABLE: rt::Const<
     },
 },));
 
+pub unsafe fn directive_as_string(directive: DataDirective) -> *const i8 {
+    match directive {
+        DataDirective::Byte => c".byte".as_ptr(),
+        DataDirective::Long => c".long".as_ptr(),
+        DataDirective::Quad => c".quad".as_ptr(),
+        DataDirective::Octa => c".octa".as_ptr(),
+    }
+}
+
 impl PlatformEmbeddedFileWriterGeneric {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        PlatformEmbeddedFileWriterBase::dtor(this as *mut PlatformEmbeddedFileWriterBase);
+    pub unsafe fn section_text(this: *mut Self) {
+        if matches!((*this).target_os, EmbeddedTargetOs::ChromeOS) {
+            rt::fprintf((*this).base.fp, c".section .text.hot.embedded\n".as_ptr(), rt::va!());
+        } else {
+            rt::fprintf((*this).base.fp, c".section .text\n".as_ptr(), rt::va!());
+        }
     }
 
-    #[inline]
-    pub unsafe fn new(target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) -> Self {
-        let mut this =
-            Self { base: PlatformEmbeddedFileWriterBase::new(), target_arch_: target_arch, target_os_: target_os };
-        this.base.vptr = &raw const PlatformEmbeddedFileWriterGeneric_VTABLE.0.0.slots as *const rt::Table;
-        this
+    pub unsafe fn section_ro_data(this: *mut Self) {
+        rt::fprintf((*this).base.fp, c".section .rodata\n".as_ptr(), rt::va!());
+    }
+
+    pub unsafe fn declare_uint32(this: *mut Self, name: *const i8, value: u32) {
+        Self::declare_symbol_global(this, name);
+        Self::declare_label(this, name);
+        Self::indented_data_directive(this, DataDirective::Long);
+        rt::fprintf((*this).base.fp, c"%d".as_ptr(), rt::va!(value));
+        PlatformEmbeddedFileWriterBase::newline(this as *mut PlatformEmbeddedFileWriterBase);
+    }
+
+    pub unsafe fn declare_symbol_global(this: *mut Self, name: *const i8) {
+        rt::fprintf((*this).base.fp, c".global %s%s\n".as_ptr(), rt::va!(rt::EMPTY.as_ptr(), name));
+        // These symbols are not visible outside of the final binary, this allows for
+        // reduced binary size, and less work for the dynamic linker.
+        rt::fprintf((*this).base.fp, c".hidden %s\n".as_ptr(), rt::va!(name));
+    }
+
+    pub unsafe fn align_to_code_alignment(this: *mut Self) {
+        rt::fprintf((*this).base.fp, c".balign 4096\n".as_ptr(), rt::va!());
+    }
+
+    pub unsafe fn align_to_page_size_if_needed(this: *mut Self) {
+        rt::fprintf((*this).base.fp, c".balign 4096\n".as_ptr(), rt::va!());
+    }
+
+    pub unsafe fn align_to_data_alignment(this: *mut Self) {
+        // On Windows ARM64, s390, PPC and possibly more platforms, aligned load
+        // instructions are used to retrieve v8_Default_embedded_blob_ and/or
+        // v8_Default_embedded_blob_size_. The generated instructions require the
+        // load target to be aligned at 8 bytes (2^3).
+        const { assert!(8 >= InstructionStream::METADATA_ALIGNMENT) };
+        rt::fprintf((*this).base.fp, c".balign 8\n".as_ptr(), rt::va!());
+    }
+
+    pub unsafe fn comment(this: *mut Self, string: *const i8) {
+        rt::fprintf((*this).base.fp, c"// %s\n".as_ptr(), rt::va!(string));
+    }
+
+    pub unsafe fn declare_label(this: *mut Self, name: *const i8) {
+        rt::fprintf((*this).base.fp, c"%s%s:\n".as_ptr(), rt::va!(rt::EMPTY.as_ptr(), name));
+    }
+
+    pub unsafe fn source_info(this: *mut Self, fileid: i32, filename: *const i8, line: i32) {
+        rt::fprintf((*this).base.fp, c".loc %d %d\n".as_ptr(), rt::va!(fileid, line));
+    }
+
+    pub unsafe fn declare_function_begin(this: *mut Self, name: *const i8, size: u32) {
+        Self::declare_symbol_global(this, name);
+        Self::declare_label(this, name);
+        if matches!((*this).target_arch, EmbeddedTargetArch::Arm | EmbeddedTargetArch::Arm64) {
+            // ELF format binaries on ARM use ".type <function name>, %function"
+            // to create a DWARF subprogram entry.
+            rt::fprintf((*this).base.fp, c".type %s, %%function\n".as_ptr(), rt::va!(name));
+        } else {
+            // Other ELF Format binaries use ".type <function name>, @function"
+            // to create a DWARF subprogram entry.
+            rt::fprintf((*this).base.fp, c".type %s, @function\n".as_ptr(), rt::va!(name));
+        }
+        rt::fprintf((*this).base.fp, c".size %s, %u\n".as_ptr(), rt::va!(name, size));
+    }
+
+    pub unsafe fn declare_function_end(this: *mut Self, name: *const i8) {}
+
+    pub unsafe fn file_prologue(this: *mut Self) {}
+
+    pub unsafe fn declare_external_filename(this: *mut Self, fileid: i32, filename: *const i8) {
+        // Replace any Windows style paths (backslashes) with forward
+        // slashes.
+        rt::object!(
+            basic_string<i8>,
+            fixed_filename = <basic_string<i8>>::construct_with_s(filename, rt::zeroed!(allocator<i8>))
+        );
+        replace(<basic_string<i8>>::begin(fixed_filename), <basic_string<i8>>::end(fixed_filename), &92, &(b'/' as i8));
+        rt::fprintf(
+            (*this).base.fp,
+            c".file %d \"%s\"\n".as_ptr(),
+            rt::va!(fileid, <basic_string<i8>>::c_str(fixed_filename)),
+        );
+    }
+
+    pub unsafe fn file_epilogue(this: *mut Self) {
+        // Omitting this section can imply an executable stack, which is usually
+        // a linker warning/error. C++ compilers add these automatically, but
+        // compiling assembly requires the .note.GNU-stack section to be inserted
+        // manually.
+        // Additional documentation:
+        // https://wiki.gentoo.org/wiki/Hardened/GNU_stack_quickstart
+        rt::fprintf((*this).base.fp, c".section .note.GNU-stack,\"\",%%progbits\n".as_ptr(), rt::va!());
+    }
+
+    pub unsafe fn indented_data_directive(this: *mut Self, directive: DataDirective) -> i32 {
+        rt::fprintf((*this).base.fp, c"  %s ".as_ptr(), rt::va!(directive_as_string(directive)))
+    }
+
+    pub unsafe fn byte_chunk_data_directive(this: *const Self) -> DataDirective {
+        // Other ISAs just listen to the base
+        PlatformEmbeddedFileWriterBase::byte_chunk_data_directive(this as *const PlatformEmbeddedFileWriterBase)
     }
 }

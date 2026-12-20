@@ -1,10 +1,9 @@
 pub mod assembler;
 pub mod branch_elimination_reducer;
-pub mod call_descriptors_util;
 pub mod copying_phase;
 pub mod dead_code_elimination_reducer;
 pub mod duplication_optimization_reducer;
-pub mod graph;
+pub mod index;
 pub mod instruction_selection_normalization_reducer;
 pub mod late_load_elimination_reducer;
 pub mod load_store_simplification_reducer;

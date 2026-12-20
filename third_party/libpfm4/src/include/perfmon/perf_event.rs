@@ -21,7 +21,7 @@
 //
 // From third_party/libpfm4/src/include/perfmon/perf_event.h
 
-use crate::imports::syscall_09786;
+use crate::imports::syscall;
 use crate::lib::linux::perf_event::perf_event_attr;
 
 // CoreSight PMU AUX buffer formats
@@ -37,5 +37,5 @@ pub unsafe fn perf_event_open(
     group_fd: i32,
     flags: usize,
 ) -> i32 {
-    syscall_09786(298, hw_event_uptr, pid, cpu, group_fd, flags) as i32
+    syscall(298, hw_event_uptr, pid, cpu, group_fd, flags) as i32
 }

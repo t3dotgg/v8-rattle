@@ -12,7 +12,7 @@ use crate::src::wasm::wasm_module::WasmModuleSignatureStorage;
 
 impl WasmModuleSignatureStorage {
     #[inline]
-    pub unsafe fn New_StructType_04a1(
+    pub unsafe fn make_u32(
         this: *mut Self,
         args: *const u32,
         args_2: *mut *mut u32,
@@ -21,7 +21,7 @@ impl WasmModuleSignatureStorage {
         args_5: *const bool,
         args_6: *const StrongAlias<SharedFlagTag, bool>,
     ) -> *mut StructType {
-        let memory = Self::AllocateArray::<StructType>(this, 1);
+        let memory = Self::allocate_array::<StructType>(this, 1);
         rt::new_at(memory, StructType::new(*args, *args_2, *args_3, *args_4, *args_5, *args_6))
     }
 }

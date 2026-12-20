@@ -56,10 +56,8 @@
 //
 // From third_party/abseil-cpp/absl/container/btree_map.h
 
-use crate::third_party::abseil_cpp::absl::container::internal::btree_container::btree_map_container_2152;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    map_slot_policy_u32_SmallVector_u8_8, map_slot_type_u32_SmallVector_u8_8,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::btree_container::btree_map_container;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{MapSlotPolicyU8, MapSlotTypeU8};
 
 /// absl::btree_map<>
 ///
@@ -78,13 +76,13 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 ///
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct btree_map_u32_SmallVector_u8_8 {
-    pub base: btree_map_container_2152,
+pub struct btree_map {
+    pub base: btree_map_container,
 }
 
-impl btree_map_u32_SmallVector_u8_8 {
+impl btree_map {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { btree_map_container_2152::dtor(this as *mut btree_map_container_2152); }
+    pub unsafe fn destroy(this: *mut Self) { btree_map_container::destroy(this as *mut btree_map_container); }
 
     /// Constructors and Assignment Operators
     ///
@@ -125,20 +123,18 @@ impl btree_map_u32_SmallVector_u8_8 {
     ///   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
     ///   absl::btree_map<int, std::string> map7(v.begin(), v.end());
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: btree_map_container_2152::new() } }
+    pub unsafe fn new() -> Self { Self { base: btree_map_container::new() } }
 }
 
 /// A parameters structure for holding the type parameters for a btree_map.
 /// Compare and Alloc should be nothrow copy-constructible.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct map_params_impl_u32_SmallVector_u8_8 {
+pub struct map_params_impl {
     pub _empty: u8,
 }
 
-impl map_params_impl_u32_SmallVector_u8_8 {
+impl map_params_impl {
     #[inline]
-    pub unsafe fn key(s: *const map_slot_type_u32_SmallVector_u8_8) -> *const u32 {
-        map_slot_policy_u32_SmallVector_u8_8::key(s)
-    }
+    pub unsafe fn key(s: *const MapSlotTypeU8) -> *const u32 { MapSlotPolicyU8::key(s) }
 }

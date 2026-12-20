@@ -4,329 +4,325 @@
 //
 // From test/unittests/compiler/js-typed-lowering-unittest.cc
 
-use crate::lib::__math::traits::isnan_f64;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_1f06_b1f06, __Cr_unique_ptr_48bb_148bb, __Cr_unique_ptr_9ffd_69ffd, __Cr_unique_ptr_c394_9c394,
-    make_unique_T_712, unique_ptr_0457, unique_ptr_0738, unique_ptr_17db, unique_ptr_1f09, unique_ptr_237b,
-    unique_ptr_239f, unique_ptr_2550, unique_ptr_329a, unique_ptr_4bf9, unique_ptr_4d17, unique_ptr_5510,
-    unique_ptr_55e6, unique_ptr_58ce, unique_ptr_6086, unique_ptr_61de, unique_ptr_6596, unique_ptr_67b7,
-    unique_ptr_6ed7, unique_ptr_7129, unique_ptr_8cd1, unique_ptr_8d43, unique_ptr_8f48, unique_ptr_9519,
-    unique_ptr_9b68, unique_ptr_9c77, unique_ptr_a7b1, unique_ptr_a839, unique_ptr_a8dc, unique_ptr_c008,
-    unique_ptr_c3b9, unique_ptr_c596, unique_ptr_c6a1, unique_ptr_cd33, unique_ptr_d991, unique_ptr_d9be,
-    unique_ptr_dad0, unique_ptr_f56f, unique_ptr_fb96, unique_ptr_fd94,
+use crate::lib::math::isnan_f64;
+use crate::lib::memory::{
+    UniquePtrJSTypedLoweringTestJSAddWithStringTest, UniquePtrJSTypedLoweringTestJSHasContextExtensionTest,
+    UniquePtrJSTypedLoweringTestJSLoadContextNoCellTest, UniquePtrJSTypedLoweringTestJSLoadNamedStringLengthTest,
+    UniquePtrJSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest,
+    UniquePtrJSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test,
+    UniquePtrJSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest,
+    UniquePtrJSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test,
+    UniquePtrJSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest,
+    UniquePtrJSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test,
+    UniquePtrJSTypedLoweringTestJSStoreContextNoCellTest, UniquePtrJSTypedLoweringTestJSStrictEqualWithTheHoleTest,
+    UniquePtrJSTypedLoweringTestJSStrictEqualWithUniqueTest, UniquePtrJSTypedLoweringTestJSToNameWithAnyTest,
+    UniquePtrJSTypedLoweringTestJSToNameWithStringTest, UniquePtrJSTypedLoweringTestJSToNameWithSymbolTest,
+    UniquePtrJSTypedLoweringTestJSToNumberWithPlainPrimitiveTest, UniquePtrJSTypedLoweringTestJSToObjectWithAnyTest,
+    UniquePtrJSTypedLoweringTestJSToObjectWithReceiverTest, UniquePtrJSTypedLoweringTestJSToStringWithBooleanTest,
+    UniquePtrJSTypedLoweringTesterTestAddNumber1Test, UniquePtrJSTypedLoweringTesterTestEqualityForNumbersTest,
+    UniquePtrJSTypedLoweringTesterTestInt32AddNarrowingTest, UniquePtrJSTypedLoweringTesterTestInt32BinopEffectsTest,
+    UniquePtrJSTypedLoweringTesterTestInt32BitwiseBinopsTest, UniquePtrJSTypedLoweringTesterTestInt32BitwiseShiftsTest,
+    UniquePtrJSTypedLoweringTesterTestInt32ComparisonsTest, UniquePtrJSTypedLoweringTesterTestJSToNumber1Test,
+    UniquePtrJSTypedLoweringTesterTestJSToNumberOfConstantTest,
+    UniquePtrJSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest,
+    UniquePtrJSTypedLoweringTesterTestJSToNumberReplacementTest, UniquePtrJSTypedLoweringTesterTestJSToString1Test,
+    UniquePtrJSTypedLoweringTesterTestJSToStringReplacementTest,
+    UniquePtrJSTypedLoweringTesterTestMixedComparison1Test, UniquePtrJSTypedLoweringTesterTestNumberBinopsTest,
+    UniquePtrJSTypedLoweringTesterTestNumberComparisonTest,
+    UniquePtrJSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest,
+    UniquePtrJSTypedLoweringTesterTestRemoveToNumberEffectsTest,
+    UniquePtrJSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest,
+    UniquePtrJSTypedLoweringTesterTestStrictEqualityForUniqueTest, UniquePtrJSTypedLoweringTesterTestStringBinopsTest,
+    UniquePtrJSTypedLoweringTesterTestStringComparisonTest, UniquePtrJSTypedLoweringTesterTestStringEqualityTest,
+    allocator, make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::__Cr_vector_Node_ptr_6063a;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::VectorNodePtrAllocator_2;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{
-    CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
-    base_CmpEQImpl_T_T_424_a67a9, base_CmpEQImpl_T_T_424_c67f9, base_CmpEQImpl_T_T_424_eb435,
+    check, check_eq, check_lt, check_ne_2, cmp_eq_impl, cmp_eq_impl_5, cmp_eq_impl_ptr_2, v8_fatal,
 };
-use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation};
+use crate::src::base::macros::arraysize;
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tick_counter::TickCounter;
-use crate::src::common::globals::branch_hint;
+use crate::src::common::globals::BranchHint;
 use crate::src::compiler::access_builder::AccessBuilder;
-use crate::src::compiler::common_operator::{CommonOperatorBuilder, HeapConstantOf, SparseInputMask, branch_semantics};
+use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder, SparseInputMask, heap_constant_of};
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::frame_states::{OutputFrameStateCombine, frame_state_type};
-use crate::src::compiler::graph_reducer::{AdvancedReducer_Editor, GraphReducer, Reduction};
+use crate::src::compiler::frame_states::{FrameStateType, OutputFrameStateCombine};
+use crate::src::compiler::graph_reducer::{AdvancedReducerEditor, GraphReducer, Reduction};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::js_operator::{JSOperator, JSOperatorBuilder};
 use crate::src::compiler::js_typed_lowering::JSTypedLowering;
-use crate::src::compiler::machine_operator::{MachineOperatorBuilder, MachineOperatorBuilder_AlignmentRequirements};
+use crate::src::compiler::machine_operator::{AlignmentRequirements, MachineOperatorBuilder};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::ObserveNodeManager;
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
-use crate::src::compiler::operator::{OpEqualTo_f64, OpHash_f64, OpParameter, Operator};
+use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::compiler::operator::{OpEqualToF64, OpHashF64, Operator, op_parameter};
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::simplified_operator::{FieldAccess, SimplifiedOperatorBuilder};
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::compiler::turbofan_typer::Typer;
+use crate::src::compiler::turbofan_typer::{Typer, TyperFlag};
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::base::logging::CmpNEImpl_Node_ptr_Node_ptr;
+use crate::src::copies::base::logging::cmp_eq_impl_ir_opcode_value;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::numbers::conversions::{FastD2I, FastD2UI};
+use crate::src::numbers::conversions::{fast_d2_i, fast_d2_ui};
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::ContextField;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::InternalizedString;
-use crate::src::objects::type_hints::compare_operation_hint;
+use crate::src::objects::type_hints::CompareOperationHint;
 use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot};
 use crate::src::zone::zone::Zone;
-use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
+use crate::test_::common::copies::src::base::logging::cmp_eq_impl_f64;
 use crate::test_::unittests::compiler::graph_unittest::{GraphTest, TypedGraphTest};
 use crate::test_::unittests::compiler::js_heap_broker_base::JSHeapBrokerTestBase;
 use crate::test_::unittests::compiler::node_test_utils::{
-    IsHeapConstant, IsLoadField, IsNumberConstant, IsNumberShiftLeft, IsNumberShiftRight, IsNumberShiftRightLogical,
-    IsPhi, IsPlainPrimitiveToNumber, IsReferenceEqual, IsSelect, IsStoreField, IsStringConcat, IsStringLength,
+    is_heap_constant, is_load_field, is_number_constant, is_number_shift_left, is_number_shift_right,
+    is_number_shift_right_logical, is_phi, is_plain_primitive_to_number, is_reference_equal, is_select, is_store_field,
+    is_string_concat, is_string_length,
 };
-use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_b471;
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Node_ptr;
+use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_heap_object_heap_object;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_JSTypedLoweringTest, GetTypeId_TestWithNativeContextAndZone,
+    get_type_id_js_typed_lowering_test, get_type_id_test_with_native_context_and_zone,
 };
 use crate::test_::unittests::test_utils::{
-    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+    WithInternalIsolateMixinTestWithContext, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable, WithZoneMixin,
 };
-use crate::testing::gmock_support::{BitEq, BitEqMatcherP};
+use crate::testing::gmock_support::{BitEqMatcherP, bit_eq};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MatcherBaseImpl_BitEqMatcherP_f64, PredicateFormatterFromMatcher, unused__,
+    AnythingMatcher, MatcherBaseImplF64, MatcherCastImplNodePtrMatcherNode, PredicateFormatterFromMatcher, __STATIC,
+    make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
-pub static kIndices: rt::Const<[usize; 5]> = rt::Const::new([0, 1, 42, 100, 1024]);
+pub static INDICES: rt::Const<[usize; 5]> = rt::Const::new([0, 1, 42, 100, 1024]);
 
-pub static kJSTypes: rt::Late<[Type; 6]> = rt::Late::zeroed();
+pub static JS_TYPES: rt::Late<[Type; 6]> = rt::Late::zeroed();
 
-pub unsafe fn start_kJSTypes() {
-    *kJSTypes.start() =
-        [Type::Undefined(), Type::Null(), Type::Boolean(), Type::Number(), Type::String_(), Type::Object()];
+pub unsafe fn start_js_types() {
+    *JS_TYPES.start() =
+        [Type::undefined(), Type::null(), Type::boolean(), Type::number(), Type::string(), Type::object()];
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest {
     pub base: TypedGraphTest,
-    pub javascript_: JSOperatorBuilder,
-    pub deps_: CompilationDependencies,
+    pub javascript: JSOperatorBuilder,
+    pub deps: CompilationDependencies,
+}
+
+impl JSTypedLoweringTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        TypedGraphTest::construct(this as *mut TypedGraphTest, 3);
+        *(this as *mut *const rt::Table) = &raw const JS_TYPED_LOWERING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        JSOperatorBuilder::construct(
+            &raw mut (*this).javascript,
+            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+            ),
+        );
+        CompilationDependencies::construct(
+            &raw mut (*this).deps,
+            GraphTest::broker(this as *mut GraphTest),
+            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+            ),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const JS_TYPED_LOWERING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        CompilationDependencies::destroy(&raw mut (*this).deps);
+        TypedGraphTest::destroy(this as *mut TypedGraphTest);
+    }
+
+    #[inline]
+    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::local!(
+            machine = MachineOperatorBuilder::construct(
+                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                ),
+                MachineType::PointerRepresentation(),
+                MachineOperatorBuilder::NO_FLAGS,
+                AlignmentRequirements::full_unaligned_access_support()
+            )
+        );
+        rt::local!(
+            simplified =
+                SimplifiedOperatorBuilder::construct(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                ))
+        );
+        rt::object!(
+            jsgraph = JSGraph::construct(
+                WithInternalIsolateMixinTestWithContext::isolate(
+                    this as *const WithInternalIsolateMixinTestWithContext
+                ),
+                GraphTest::graph(this as *mut GraphTest),
+                GraphTest::common(this as *mut GraphTest),
+                Self::javascript(this),
+                simplified,
+                machine
+            )
+        );
+        rt::object!(
+            graph_reducer = GraphReducer::construct(
+                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                ),
+                GraphTest::graph(this as *mut GraphTest),
+                GraphTest::tick_counter(this as *mut GraphTest),
+                GraphTest::broker(this as *mut GraphTest),
+                std::ptr::null_mut::<Node>(),
+                std::ptr::null_mut::<ObserveNodeManager>()
+            )
+        );
+        rt::local!(
+            reducer = JSTypedLowering::construct(
+                graph_reducer as *mut AdvancedReducerEditor,
+                jsgraph,
+                GraphTest::broker(this as *mut GraphTest),
+                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                )
+            )
+        );
+        JSTypedLowering::reduce(reducer, node)
+    }
+
+    #[inline]
+    pub unsafe fn javascript(this: *mut Self) -> *mut JSOperatorBuilder { &raw mut (*this).javascript }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_vtable {
+pub struct JSTypedLoweringTestVtable {
     pub destroy: unsafe fn(*mut JSTypedLoweringTest),
     pub delete: unsafe fn(*mut JSTypedLoweringTest),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub set_up: unsafe fn(*mut JSTypedLoweringTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static JSTypedLoweringTest_VTABLE: rt::Const<(rt::VTable<JSTypedLoweringTest_vtable>,)> =
+pub static JS_TYPED_LOWERING_TEST_VTABLE: rt::Const<(rt::VTable<JSTypedLoweringTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: JSTypedLoweringTest_vtable {
-            destroy: JSTypedLoweringTest::dtor,
+        slots: JSTypedLoweringTestVtable {
+            destroy: JSTypedLoweringTest::destroy,
             delete: |p0| unsafe {
-                JSTypedLoweringTest::dtor(p0);
+                JSTypedLoweringTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
-
-impl JSTypedLoweringTest {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TypedGraphTest::ctor(this as *mut TypedGraphTest, 3);
-        *(this as *mut *const rt::Table) = &raw const JSTypedLoweringTest_VTABLE.0.0.slots as *const rt::Table;
-        JSOperatorBuilder::ctor(
-            &raw mut (*this).javascript_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        CompilationDependencies::ctor(
-            &raw mut (*this).deps_,
-            GraphTest::broker(this as *mut GraphTest),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const JSTypedLoweringTest_VTABLE.0.0.slots as *const rt::Table;
-        CompilationDependencies::dtor(&raw mut (*this).deps_);
-        TypedGraphTest::dtor(this as *mut TypedGraphTest);
-    }
-
-    #[inline]
-    pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::local!(machine, MachineOperatorBuilder);
-        MachineOperatorBuilder::ctor(
-            machine,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            MachineType::PointerRepresentation(),
-            MachineOperatorBuilder::kNoFlags,
-            MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
-        );
-        rt::local!(simplified, SimplifiedOperatorBuilder);
-        SimplifiedOperatorBuilder::ctor(
-            simplified,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        rt::local!(jsgraph, JSGraph);
-        JSGraph::ctor(
-            jsgraph,
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-            ),
-            GraphTest::graph(this as *mut GraphTest),
-            GraphTest::common(this as *mut GraphTest),
-            Self::javascript(this),
-            simplified,
-            machine,
-        );
-        let _jsgraph = rt::guard(jsgraph);
-        rt::local!(graph_reducer, GraphReducer);
-        GraphReducer::ctor(
-            graph_reducer,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            GraphTest::graph(this as *mut GraphTest),
-            GraphTest::tick_counter(this as *mut GraphTest),
-            GraphTest::broker(this as *mut GraphTest),
-            std::ptr::null_mut::<Node>(),
-            std::ptr::null_mut::<ObserveNodeManager>(),
-        );
-        let _graph_reducer = rt::guard(graph_reducer);
-        rt::local!(reducer, JSTypedLowering);
-        JSTypedLowering::ctor(
-            reducer,
-            graph_reducer as *mut AdvancedReducer_Editor,
-            jsgraph,
-            GraphTest::broker(this as *mut GraphTest),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        JSTypedLowering::Reduce(reducer, node)
-    }
-
-    #[inline]
-    pub unsafe fn javascript(this: *mut Self) -> *mut JSOperatorBuilder { &raw mut (*this).javascript_ }
-}
 
 // -----------------------------------------------------------------------------
 // JSToName
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToNameWithString_Test {
+pub struct JSTypedLoweringTestJSToNameWithStringTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToNameWithString_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithString_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithString_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithString_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithString_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithString_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithString_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSToNameWithString_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSToNameWithString_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSToNameWithString_Test_vtable {
-        destroy: JSTypedLoweringTest_JSToNameWithString_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSToNameWithString_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSToNameWithString_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSToNameWithString_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSToNameWithString_Test_VTABLE.0.0.slots as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSToName
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let input = GraphTest::Parameter_Type(this as *mut GraphTest, Type::String_(), 0);
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
+impl JSTypedLoweringTestJSToNameWithStringTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let input = GraphTest::parameter_type(this as *mut GraphTest, Type::string(), 0);
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 1);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_6ece(
+            TFGraph::new_node_node_node_node_15(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::ToName(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
+                JSOperatorBuilder::to_name(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
                 input,
                 context,
-                GraphTest::EmptyFrameState(this as *mut GraphTest),
+                GraphTest::empty_frame_state(this as *mut GraphTest),
                 effect,
                 control,
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         84,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
+            EqHelper::compare::<*mut Node, *mut Node>(
                 &raw mut gtest_ar,
                 c"input".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -336,43 +332,43 @@ impl JSTypedLoweringTest_JSToNameWithString_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         85,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSToNameWithString_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSToNameWithString_Test_test_info_() {
-    *JSTypedLoweringTest_JSToNameWithString_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4d17);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSToNameWithStringTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToNameWithString".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -383,131 +379,133 @@ pub unsafe fn start_JSTypedLoweringTest_JSToNameWithString_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 77,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 77,
             ),
-            unique_ptr_4d17::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSToNameWithString_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSToNameWithString_Test>::internal_new_fb0e4(),
-                );
+            UniquePtrJSTypedLoweringTestJSToNameWithStringTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSToNameWithStringTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSToNameWithStringTest>::new_js_typed_lowering_test_js_to_name_with_string_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSToNameWithString_Test {
+impl JSTypedLoweringTestJSToNameWithStringTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_TO_NAME_WITH_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSToName
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToNameWithSymbol_Test {
-    pub base: JSTypedLoweringTest,
+pub struct JSTypedLoweringTestJSToNameWithStringTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSToNameWithStringTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSToNameWithStringTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSToNameWithStringTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSToNameWithStringTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSToNameWithStringTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSToNameWithStringTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToNameWithSymbol_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithSymbol_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithSymbol_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithSymbol_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithSymbol_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithSymbol_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithSymbol_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSToNameWithSymbol_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSToNameWithSymbol_Test_vtable>,
+pub static JS_TYPED_LOWERING_TEST_JS_TO_NAME_WITH_STRING_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSToNameWithStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSToNameWithSymbol_Test_vtable {
-        destroy: JSTypedLoweringTest_JSToNameWithSymbol_Test::dtor,
+    slots: JSTypedLoweringTestJSToNameWithStringTestVtable {
+        destroy: JSTypedLoweringTestJSToNameWithStringTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTest_JSToNameWithSymbol_Test::dtor(p0);
+            JSTypedLoweringTestJSToNameWithStringTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSToNameWithSymbol_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSToNameWithStringTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTest_JSToNameWithSymbol_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSToNameWithSymbol_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSToNameWithSymbolTest {
+    pub base: JSTypedLoweringTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let input = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Symbol(), 0);
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
+impl JSTypedLoweringTestJSToNameWithSymbolTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let input = GraphTest::parameter_type(this as *mut GraphTest, Type::symbol(), 0);
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 1);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_6ece(
+            TFGraph::new_node_node_node_node_15(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::ToName(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
+                JSOperatorBuilder::to_name(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
                 input,
                 context,
-                GraphTest::EmptyFrameState(this as *mut GraphTest),
+                GraphTest::empty_frame_state(this as *mut GraphTest),
                 effect,
                 control,
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         95,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
+            EqHelper::compare::<*mut Node, *mut Node>(
                 &raw mut gtest_ar,
                 c"input".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -517,43 +515,43 @@ impl JSTypedLoweringTest_JSToNameWithSymbol_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         96,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSToNameWithSymbol_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_TO_NAME_WITH_SYMBOL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSToNameWithSymbol_Test_test_info_() {
-    *JSTypedLoweringTest_JSToNameWithSymbol_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_to_name_with_symbol_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_TO_NAME_WITH_SYMBOL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_67b7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSToNameWithSymbolTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToNameWithSymbol".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -564,124 +562,124 @@ pub unsafe fn start_JSTypedLoweringTest_JSToNameWithSymbol_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 88,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 88,
             ),
-            unique_ptr_67b7::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSToNameWithSymbol_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSToNameWithSymbol_Test>::internal_new_19e18(),
-                );
+            UniquePtrJSTypedLoweringTestJSToNameWithSymbolTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSToNameWithSymbolTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSToNameWithSymbolTest>::new_js_typed_lowering_test_js_to_name_with_symbol_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSToNameWithSymbol_Test {
+impl JSTypedLoweringTestJSToNameWithSymbolTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_TO_NAME_WITH_SYMBOL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToNameWithAny_Test {
-    pub base: JSTypedLoweringTest,
+pub struct JSTypedLoweringTestJSToNameWithSymbolTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSToNameWithSymbolTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSToNameWithSymbolTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSToNameWithSymbolTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSToNameWithSymbolTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSToNameWithSymbolTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSToNameWithSymbolTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToNameWithAny_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithAny_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithAny_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithAny_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithAny_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithAny_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTest_JSToNameWithAny_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSToNameWithAny_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSToNameWithAny_Test_vtable>,
+pub static JS_TYPED_LOWERING_TEST_JS_TO_NAME_WITH_SYMBOL_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSToNameWithSymbolTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSToNameWithAny_Test_vtable {
-        destroy: JSTypedLoweringTest_JSToNameWithAny_Test::dtor,
+    slots: JSTypedLoweringTestJSToNameWithSymbolTestVtable {
+        destroy: JSTypedLoweringTestJSToNameWithSymbolTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTest_JSToNameWithAny_Test::dtor(p0);
+            JSTypedLoweringTestJSToNameWithSymbolTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSToNameWithAny_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSToNameWithSymbolTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTest_JSToNameWithAny_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSToNameWithAny_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSToNameWithAnyTest {
+    pub base: JSTypedLoweringTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let input = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
+impl JSTypedLoweringTestJSToNameWithAnyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let input = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 0);
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 1);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_6ece(
+            TFGraph::new_node_node_node_node_15(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::ToName(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
+                JSOperatorBuilder::to_name(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
                 input,
                 context,
-                GraphTest::EmptyFrameState(this as *mut GraphTest),
+                GraphTest::empty_frame_state(this as *mut GraphTest),
                 effect,
                 control,
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         106,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -689,161 +687,156 @@ impl JSTypedLoweringTest_JSToNameWithAny_Test {
     }
 }
 
-pub static JSTypedLoweringTest_JSToNameWithAny_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_TO_NAME_WITH_ANY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSToNameWithAny_Test_test_info_() {
-    *JSTypedLoweringTest_JSToNameWithAny_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_fb96);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"JSToNameWithAny".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        99,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_JSTypedLoweringTest(),
-                SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+pub unsafe fn start_js_typed_lowering_test_js_to_name_with_any_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_TO_NAME_WITH_ANY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSToNameWithAnyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"JSToNameWithAny".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     99,
-                ),
-                SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                    99,
-                ),
-                unique_ptr_fb96::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSToNameWithAny_Test>>(
-                        TestFactoryImpl::<JSTypedLoweringTest_JSToNameWithAny_Test>::internal_new_69049(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                99,
+            ),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                99,
+            ),
+            UniquePtrJSTypedLoweringTestJSToNameWithAnyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSToNameWithAnyTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSToNameWithAnyTest>::new_js_typed_lowering_test_js_to_name_with_any_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl JSTypedLoweringTest_JSToNameWithAny_Test {
+impl JSTypedLoweringTestJSToNameWithAnyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_TO_NAME_WITH_ANY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSToNameWithAnyTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSToNameWithAnyTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSToNameWithAnyTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSToNameWithAnyTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSToNameWithAnyTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSToNameWithAnyTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSToNameWithAnyTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_TO_NAME_WITH_ANY_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSToNameWithAnyTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSToNameWithAnyTestVtable {
+        destroy: JSTypedLoweringTestJSToNameWithAnyTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSToNameWithAnyTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSToNameWithAnyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSToNumber
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test {
+pub struct JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test_vtable {
-        destroy: JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test_VTABLE.0.0.slots as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSToNumber
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let input = GraphTest::Parameter_Type(this as *mut GraphTest, Type::PlainPrimitive(), 0);
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
+impl JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let input = GraphTest::parameter_type(this as *mut GraphTest, Type::plain_primitive(), 0);
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 1);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_6ece(
+            TFGraph::new_node_node_node_node_15(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::ToNumber(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
+                JSOperatorBuilder::to_number(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
                 input,
                 context,
-                GraphTest::EmptyFrameState(this as *mut GraphTest),
+                GraphTest::empty_frame_state(this as *mut GraphTest),
                 effect,
                 control,
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         120,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -851,59 +844,64 @@ impl JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
-                    IsPlainPrimitiveToNumber(t_6.p(), {
-                        <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), input);
-                        t_7.live()
+                rt::temp!(t, Matcher<*mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node>);
+                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
+                    is_plain_primitive_to_number(t_2.p(), {
+                        <Matcher<*mut Node>>::construct_from_value(t.p(), input);
+                        t.live()
                     });
-                    t_6.live()
+                    t_2.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         121,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TEST_JS_TO_NUMBER_WITH_PLAIN_PRIMITIVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test_test_info_() {
-    *JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_to_number_with_plain_primitive_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_TO_NUMBER_WITH_PLAIN_PRIMITIVE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_61de);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSToNumberWithPlainPrimitiveTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToNumberWithPlainPrimitive".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -914,89 +912,89 @@ pub unsafe fn start_JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 112,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 112,
             ),
-            unique_ptr_61de::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test>::internal_new_77aad(),
-                );
+            UniquePtrJSTypedLoweringTestJSToNumberWithPlainPrimitiveTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest>::new_js_typed_lowering_test_js_to_number_with_plain_primitive_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test {
+impl JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_TO_NUMBER_WITH_PLAIN_PRIMITIVE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSToNumber
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSToNumberWithPlainPrimitiveTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest),
+    pub setup:
+        unsafe fn(*mut JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_TO_NUMBER_WITH_PLAIN_PRIMITIVE_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSToNumberWithPlainPrimitiveTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSToNumberWithPlainPrimitiveTestVtable {
+        destroy: JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSToNumberWithPlainPrimitiveTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSToObject
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToObjectWithAny_Test {
+pub struct JSTypedLoweringTestJSToObjectWithAnyTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToObjectWithAny_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithAny_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithAny_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithAny_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithAny_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithAny_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithAny_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSToObjectWithAny_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSToObjectWithAny_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSToObjectWithAny_Test_vtable {
-        destroy: JSTypedLoweringTest_JSToObjectWithAny_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSToObjectWithAny_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSToObjectWithAny_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSToObjectWithAny_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSToObjectWithAny_Test_VTABLE.0.0.slots as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSToObject
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let input = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
-        let frame_state = GraphTest::EmptyFrameState(this as *mut GraphTest);
+impl JSTypedLoweringTestJSToObjectWithAnyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let input = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 0);
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 1);
+        let frame_state = GraphTest::empty_frame_state(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_6ece(
+            TFGraph::new_node_node_node_node_15(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::ToObject(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
+                JSOperatorBuilder::to_object(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
                 input,
                 context,
                 frame_state,
@@ -1005,39 +1003,41 @@ impl JSTypedLoweringTest_JSToObjectWithAny_Test {
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         137,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -1045,88 +1045,93 @@ impl JSTypedLoweringTest_JSToObjectWithAny_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<MachineRepresentation>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t, Matcher<MachineRepresentation>);
+                rt::temp!(t_2, Matcher<*mut Node>);
+                rt::temp!(t_3, Matcher<*mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node>);
                 rt::temp!(t_6, Matcher<*mut Node>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
-                    IsPhi(
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
+                    is_phi(
                         t_6.p(),
                         {
-                            <Matcher<MachineRepresentation>>::ctor_MachineRepresentation(
-                                t_7.p(),
-                                machine_representation::kTagged,
+                            <Matcher<MachineRepresentation>>::construct_from_value(
+                                t.p(),
+                                MachineRepresentation::Tagged,
                             );
-                            t_7.live()
+                            t.live()
                         },
                         {
-                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
-                                t_8.p(),
-                                unused__.p(),
+                            <Matcher<*mut Node>>::construct_from_m::<*const AnythingMatcher, *const AnythingMatcher, ()>(
+                                t_2.p(),
+                                __STATIC.p(),
                             );
-                            t_8.live()
+                            t_2.live()
                         },
                         {
-                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
-                                t_9.p(),
-                                unused__.p(),
+                            <Matcher<*mut Node>>::construct_from_m::<*const AnythingMatcher, *const AnythingMatcher, ()>(
+                                t_3.p(),
+                                __STATIC.p(),
                             );
-                            t_9.live()
+                            t_3.live()
                         },
                         {
-                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
-                                t_10.p(),
-                                unused__.p(),
+                            <Matcher<*mut Node>>::construct_from_m::<*const AnythingMatcher, *const AnythingMatcher, ()>(
+                                t_4.p(),
+                                __STATIC.p(),
                             );
-                            t_10.live()
+                            t_4.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         138,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSToObjectWithAny_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_TO_OBJECT_WITH_ANY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSToObjectWithAny_Test_test_info_() {
-    *JSTypedLoweringTest_JSToObjectWithAny_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_to_object_with_any_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_TO_OBJECT_WITH_ANY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7129);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSToObjectWithAnyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToObjectWithAny".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1137,85 +1142,84 @@ pub unsafe fn start_JSTypedLoweringTest_JSToObjectWithAny_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 129,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 129,
             ),
-            unique_ptr_7129::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSToObjectWithAny_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSToObjectWithAny_Test>::internal_new_8b195(),
-                );
+            UniquePtrJSTypedLoweringTestJSToObjectWithAnyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSToObjectWithAnyTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSToObjectWithAnyTest>::new_js_typed_lowering_test_js_to_object_with_any_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSToObjectWithAny_Test {
+impl JSTypedLoweringTestJSToObjectWithAnyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_TO_OBJECT_WITH_ANY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSToObject
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToObjectWithReceiver_Test {
-    pub base: JSTypedLoweringTest,
+pub struct JSTypedLoweringTestJSToObjectWithAnyTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithAnyTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithAnyTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithAnyTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithAnyTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithAnyTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithAnyTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToObjectWithReceiver_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithReceiver_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithReceiver_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithReceiver_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithReceiver_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithReceiver_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTest_JSToObjectWithReceiver_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSToObjectWithReceiver_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSToObjectWithReceiver_Test_vtable>,
+pub static JS_TYPED_LOWERING_TEST_JS_TO_OBJECT_WITH_ANY_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSToObjectWithAnyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSToObjectWithReceiver_Test_vtable {
-        destroy: JSTypedLoweringTest_JSToObjectWithReceiver_Test::dtor,
+    slots: JSTypedLoweringTestJSToObjectWithAnyTestVtable {
+        destroy: JSTypedLoweringTestJSToObjectWithAnyTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTest_JSToObjectWithReceiver_Test::dtor(p0);
+            JSTypedLoweringTestJSToObjectWithAnyTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSToObjectWithReceiver_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSToObjectWithAnyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTest_JSToObjectWithReceiver_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSToObjectWithReceiver_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSToObjectWithReceiverTest {
+    pub base: JSTypedLoweringTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let input = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Receiver(), 0);
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
-        let frame_state = GraphTest::EmptyFrameState(this as *mut GraphTest);
+impl JSTypedLoweringTestJSToObjectWithReceiverTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let input = GraphTest::parameter_type(this as *mut GraphTest, Type::receiver(), 0);
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 1);
+        let frame_state = GraphTest::empty_frame_state(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_6ece(
+            TFGraph::new_node_node_node_node_15(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::ToObject(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
+                JSOperatorBuilder::to_object(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
                 input,
                 context,
                 frame_state,
@@ -1224,46 +1228,48 @@ impl JSTypedLoweringTest_JSToObjectWithReceiver_Test {
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         150,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
+            EqHelper::compare::<*mut Node, *mut Node>(
                 &raw mut gtest_ar,
                 c"input".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -1273,43 +1279,44 @@ impl JSTypedLoweringTest_JSToObjectWithReceiver_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         151,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSToObjectWithReceiver_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_TO_OBJECT_WITH_RECEIVER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSToObjectWithReceiver_Test_test_info_() {
-    *JSTypedLoweringTest_JSToObjectWithReceiver_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_to_object_with_receiver_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_TO_OBJECT_WITH_RECEIVER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_55e6);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSToObjectWithReceiverTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToObjectWithReceiver".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1320,90 +1327,85 @@ pub unsafe fn start_JSTypedLoweringTest_JSToObjectWithReceiver_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 142,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 142,
             ),
-            unique_ptr_55e6::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSToObjectWithReceiver_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSToObjectWithReceiver_Test>::internal_new_61d52(),
-                );
+            UniquePtrJSTypedLoweringTestJSToObjectWithReceiverTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSToObjectWithReceiverTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSToObjectWithReceiverTest>::new_js_typed_lowering_test_js_to_object_with_receiver_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSToObjectWithReceiver_Test {
+impl JSTypedLoweringTestJSToObjectWithReceiverTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_TO_OBJECT_WITH_RECEIVER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSToObjectWithReceiverTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithReceiverTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithReceiverTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithReceiverTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithReceiverTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithReceiverTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSToObjectWithReceiverTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_TO_OBJECT_WITH_RECEIVER_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSToObjectWithReceiverTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSToObjectWithReceiverTestVtable {
+        destroy: JSTypedLoweringTestJSToObjectWithReceiverTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSToObjectWithReceiverTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSToObjectWithReceiverTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSToString
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToStringWithBoolean_Test {
+pub struct JSTypedLoweringTestJSToStringWithBooleanTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSToStringWithBoolean_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSToStringWithBoolean_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSToStringWithBoolean_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSToStringWithBoolean_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSToStringWithBoolean_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSToStringWithBoolean_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTest_JSToStringWithBoolean_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSToStringWithBoolean_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSToStringWithBoolean_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSToStringWithBoolean_Test_vtable {
-        destroy: JSTypedLoweringTest_JSToStringWithBoolean_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSToStringWithBoolean_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSToStringWithBoolean_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSToStringWithBoolean_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSToStringWithBoolean_Test_VTABLE.0.0.slots as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSToString
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let input = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Boolean(), 0);
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 1);
-        let frame_state = GraphTest::EmptyFrameState(this as *mut GraphTest);
+impl JSTypedLoweringTestJSToStringWithBooleanTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let input = GraphTest::parameter_type(this as *mut GraphTest, Type::boolean(), 0);
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 1);
+        let frame_state = GraphTest::empty_frame_state(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_6ece(
+            TFGraph::new_node_node_node_node_15(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::ToString(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
+                JSOperatorBuilder::to_string(JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest)),
                 input,
                 context,
                 frame_state,
@@ -1412,39 +1414,41 @@ impl JSTypedLoweringTest_JSToStringWithBoolean_Test {
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         167,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -1452,103 +1456,103 @@ impl JSTypedLoweringTest_JSToStringWithBoolean_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<MachineRepresentation>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t, Matcher<MachineRepresentation>);
+                rt::temp!(t_2, Matcher<*mut Node>);
+                rt::temp!(t_3, Matcher<*mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node>);
                 rt::temp!(t_6, Matcher<*mut Node>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
-                    IsSelect(
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
+                    is_select(
                         t_6.p(),
                         {
-                            <Matcher<MachineRepresentation>>::ctor_MachineRepresentation(
-                                t_7.p(),
-                                machine_representation::kTagged,
+                            <Matcher<MachineRepresentation>>::construct_from_value(
+                                t.p(),
+                                MachineRepresentation::Tagged,
                             );
-                            t_7.live()
+                            t.live()
                         },
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), input);
-                            t_8.live()
+                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), input);
+                            t_2.live()
                         },
                         {
-                            IsHeapConstant(
-                                t_9.p(),
-                                Handle::<HeapObject>::new_T_172::<InternalizedString>(
-                                    FactoryBase::<Factory>::internal_true_string_f8266(WithInternalIsolateMixin::<
-                                        WithContextMixin<TestWithIsolate>,
-                                    >::factory::<
-                                        WithDefaultPlatformMixin<Test>,
-                                    >(
-                                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-                                    )
-                                        as *mut FactoryBase<Factory>),
+                            is_heap_constant(
+                                t_3.p(),
+                                Handle::<HeapObject>::from_handle::<InternalizedString>(
+                                    FactoryBase::<Factory>::true_string::<Isolate>(
+                                        WithInternalIsolateMixinTestWithContext::factory(
+                                            this as *const WithInternalIsolateMixinTestWithContext,
+                                        ) as *mut FactoryBase<Factory>,
+                                    ),
                                 ),
                             );
-                            t_9.live()
+                            t_3.live()
                         },
                         {
-                            IsHeapConstant(
-                                t_10.p(),
-                                Handle::<HeapObject>::new_T_172::<InternalizedString>(
-                                    FactoryBase::<Factory>::internal_false_string_6386e(WithInternalIsolateMixin::<
-                                        WithContextMixin<TestWithIsolate>,
-                                    >::factory::<
-                                        WithDefaultPlatformMixin<Test>,
-                                    >(
-                                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-                                    )
-                                        as *mut FactoryBase<Factory>),
+                            is_heap_constant(
+                                t_4.p(),
+                                Handle::<HeapObject>::from_handle::<InternalizedString>(
+                                    FactoryBase::<Factory>::false_string::<Isolate>(
+                                        WithInternalIsolateMixinTestWithContext::factory(
+                                            this as *const WithInternalIsolateMixinTestWithContext,
+                                        ) as *mut FactoryBase<Factory>,
+                                    ),
                                 ),
                             );
-                            t_10.live()
+                            t_4.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         171,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSToStringWithBoolean_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_TO_STRING_WITH_BOOLEAN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSToStringWithBoolean_Test_test_info_() {
-    *JSTypedLoweringTest_JSToStringWithBoolean_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_to_string_with_boolean_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_TO_STRING_WITH_BOOLEAN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a7b1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSToStringWithBooleanTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToStringWithBoolean".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1559,121 +1563,119 @@ pub unsafe fn start_JSTypedLoweringTest_JSToStringWithBoolean_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 159,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 159,
             ),
-            unique_ptr_a7b1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSToStringWithBoolean_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSToStringWithBoolean_Test>::internal_new_f498e(),
-                );
+            UniquePtrJSTypedLoweringTestJSToStringWithBooleanTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSToStringWithBooleanTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSToStringWithBooleanTest>::new_js_typed_lowering_test_js_to_string_with_boolean_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSToStringWithBoolean_Test {
+impl JSTypedLoweringTestJSToStringWithBooleanTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_TO_STRING_WITH_BOOLEAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSToString
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSToStringWithBooleanTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSToStringWithBooleanTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSToStringWithBooleanTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSToStringWithBooleanTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSToStringWithBooleanTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSToStringWithBooleanTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSToStringWithBooleanTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_TO_STRING_WITH_BOOLEAN_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSToStringWithBooleanTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSToStringWithBooleanTestVtable {
+        destroy: JSTypedLoweringTestJSToStringWithBooleanTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSToStringWithBooleanTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSToStringWithBooleanTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSStrictEqual
 
-pub unsafe fn FeedbackSourceWithOneBinarySlot(R: *mut JSTypedLoweringTest) -> FeedbackSource {
-    rt::local!(v_1, FeedbackSource);
-    FeedbackSource::ctor_Handle_FeedbackVector(
-        v_1,
-        FeedbackVector::NewWithOneBinarySlotForTesting(
-            TestWithNativeContextAndZone::zone(R as *mut TestWithNativeContextAndZone),
-            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                R as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+pub unsafe fn feedback_source_with_one_binary_slot(r: *mut JSTypedLoweringTest) -> FeedbackSource {
+    rt::local!(
+        v = FeedbackSource::construct(
+            FeedbackVector::new_with_one_binary_slot_for_testing(
+                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                    r as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                ),
+                WithInternalIsolateMixinTestWithContext::isolate(r as *const WithInternalIsolateMixinTestWithContext)
             ),
-        ),
-        FeedbackSlot::new_i32(0),
+            FeedbackSlot::with_id(0)
+        )
     );
-    *v_1
+    *v
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSStrictEqualWithTheHole_Test {
+pub struct JSTypedLoweringTestJSStrictEqualWithTheHoleTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSStrictEqualWithTheHole_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithTheHole_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithTheHole_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithTheHole_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithTheHole_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithTheHole_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithTheHole_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSStrictEqualWithTheHole_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSStrictEqualWithTheHole_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSStrictEqualWithTheHole_Test_vtable {
-        destroy: JSTypedLoweringTest_JSStrictEqualWithTheHole_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSStrictEqualWithTheHole_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSStrictEqualWithTheHole_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSStrictEqualWithTheHole_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSStrictEqualWithTheHole_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let the_hole = GraphTest::HeapConstantHole(
+impl JSTypedLoweringTestJSStrictEqualWithTheHoleTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let the_hole = GraphTest::heap_constant_hole(
             this as *mut GraphTest,
-            &Handle::<HeapObject>::new_T_172::<TheHole>(FactoryBase::<Factory>::internal_the_hole_value_53af7(
-                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-                ) as *mut FactoryBase<Factory>,
+            &Handle::<HeapObject>::from_handle::<TheHole>(FactoryBase::<Factory>::the_hole_value(
+                WithInternalIsolateMixinTestWithContext::factory(this as *const WithInternalIsolateMixinTestWithContext)
+                    as *mut FactoryBase<Factory>,
             )),
         );
-        let context = GraphTest::UndefinedConstant(this as *mut GraphTest);
+        let context = GraphTest::undefined_constant(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        for type_ in rt::values_in(kJSTypes.p()) {
+        for type_ in rt::values_in(JS_TYPES.p()) {
             let mut type_done = false;
             while !type_done {
                 {
-                    rt::local!(gtest_trace_193, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_1, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_193,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             193,
-                            Message::op_shl_Type(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<5>(
+                            Message::shl_3::<Type>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<5>(
                                         {
-                                            Message::ctor(t_1.p());
-                                            t_1.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"type\0"),
                                     ),
@@ -1683,16 +1685,16 @@ impl JSTypedLoweringTest_JSStrictEqualWithTheHole_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_193 = rt::guard(gtest_trace_193);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !type_done {
-                        let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, type_, 0);
-                        let r = JSTypedLoweringTest::Reduce(
+                        let lhs = GraphTest::parameter_type(this as *mut GraphTest, type_, 0);
+                        let r = JSTypedLoweringTest::reduce(
                             this as *mut JSTypedLoweringTest,
-                            TFGraph::NewNode_Node_ptr_6ece(
+                            TFGraph::new_node_node_node_node_15(
                                 GraphTest::graph(this as *mut GraphTest),
-                                JSOperatorBuilder::StrictEqual(
+                                JSOperatorBuilder::strict_equal(
                                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
-                                    compare_operation_hint::kNone,
+                                    CompareOperationHint::None,
                                 ),
                                 lhs,
                                 the_hole,
@@ -1702,40 +1704,42 @@ impl JSTypedLoweringTest_JSStrictEqualWithTheHole_Test {
                             ),
                         );
                         {
-                            let mut gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                                expected_result: false,
-                            };
-                            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                            rt::scoped!(
+                                AssertionResultExpectation,
+                                gtest_are_ = AssertionResultExpectation {
+                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                    expected_result: false
+                                }
+                            );
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
-                                    rt::temp!(t_2, Message);
-                                    rt::temp!(t_5, basic_string<i8>);
-                                    rt::temp!(t_4, AssertHelper);
-                                    Message::ctor(t_2.p());
-                                    let a_3 = t_2.live() as *const Message;
-                                    AssertHelper::ctor_string_view(
-                                        t_4.p(),
-                                        TestPartResult::kFatalFailure,
-                                        basic_string_view::<i8, char_traits_i8> {
-                                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, basic_string<i8>);
+                                    rt::temp!(t_3, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct_string_view(
+                                        t_3.p(),
+                                        TestPartResultType::FatalFailure,
+                                        basic_string_view::<i8, CharTraitsI8> {
+                                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
                                                 .as_ptr(),
-                                            __size_: 59,
+                                            __size: 59,
                                             _of: std::marker::PhantomData,
                                         },
                                         198,
                                         <basic_string<i8>>::to_string_view({
-                                            GetBoolAssertionFailureMessage(
-                                                t_5.p(),
+                                            get_bool_assertion_failure_message(
+                                                t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
                                                 c"r.Changed()".as_ptr(),
                                                 c"true".as_ptr(),
                                                 c"false".as_ptr(),
                                             );
-                                            t_5.live()
+                                            t_2.live()
                                         }),
                                     );
-                                    AssertHelper::op_assign(t_4.live(), a_3);
+                                    AssertHelper::assign(t_3.live(), a);
                                 }
                                 return;
                             }
@@ -1748,25 +1752,26 @@ impl JSTypedLoweringTest_JSStrictEqualWithTheHole_Test {
     }
 }
 
-pub static JSTypedLoweringTest_JSStrictEqualWithTheHole_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_STRICT_EQUAL_WITH_THE_HOLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSStrictEqualWithTheHole_Test_test_info_() {
-    *JSTypedLoweringTest_JSStrictEqualWithTheHole_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_strict_equal_with_the_hole_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_STRICT_EQUAL_WITH_THE_HOLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_9ffd_69ffd);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSStrictEqualWithTheHoleTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSStrictEqualWithTheHole".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1777,87 +1782,84 @@ pub unsafe fn start_JSTypedLoweringTest_JSStrictEqualWithTheHole_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 188,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 188,
             ),
-            __Cr_unique_ptr_9ffd_69ffd::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSStrictEqualWithTheHole_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSStrictEqualWithTheHole_Test>::internal_new_6a25e(),
-                );
+            UniquePtrJSTypedLoweringTestJSStrictEqualWithTheHoleTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSStrictEqualWithTheHoleTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSStrictEqualWithTheHoleTest>::new_js_typed_lowering_test_js_strict_equal_with_the_hole_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSStrictEqualWithTheHole_Test {
+impl JSTypedLoweringTestJSStrictEqualWithTheHoleTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_STRICT_EQUAL_WITH_THE_HOLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSStrictEqualWithUnique_Test {
-    pub base: JSTypedLoweringTest,
+pub struct JSTypedLoweringTestJSStrictEqualWithTheHoleTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithTheHoleTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithTheHoleTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithTheHoleTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithTheHoleTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithTheHoleTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithTheHoleTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSStrictEqualWithUnique_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithUnique_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithUnique_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithUnique_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithUnique_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithUnique_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTest_JSStrictEqualWithUnique_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSStrictEqualWithUnique_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSStrictEqualWithUnique_Test_vtable>,
+pub static JS_TYPED_LOWERING_TEST_JS_STRICT_EQUAL_WITH_THE_HOLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSStrictEqualWithTheHoleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSStrictEqualWithUnique_Test_vtable {
-        destroy: JSTypedLoweringTest_JSStrictEqualWithUnique_Test::dtor,
+    slots: JSTypedLoweringTestJSStrictEqualWithTheHoleTestVtable {
+        destroy: JSTypedLoweringTestJSStrictEqualWithTheHoleTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTest_JSStrictEqualWithUnique_Test::dtor(p0);
+            JSTypedLoweringTestJSStrictEqualWithTheHoleTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSStrictEqualWithUnique_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSStrictEqualWithTheHoleTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTest_JSStrictEqualWithUnique_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSStrictEqualWithUnique_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSStrictEqualWithUniqueTest {
+    pub base: JSTypedLoweringTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Unique(), 0);
-        let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Unique(), 1);
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 2);
+impl JSTypedLoweringTestJSStrictEqualWithUniqueTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let lhs = GraphTest::parameter_type(this as *mut GraphTest, Type::unique(), 0);
+        let rhs = GraphTest::parameter_type(this as *mut GraphTest, Type::unique(), 1);
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 2);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_6ece(
+            TFGraph::new_node_node_node_node_15(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::StrictEqual(
+                JSOperatorBuilder::strict_equal(
                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
-                    compare_operation_hint::kNone,
+                    CompareOperationHint::None,
                 ),
                 lhs,
                 rhs,
@@ -1867,39 +1869,41 @@ impl JSTypedLoweringTest_JSStrictEqualWithUnique_Test {
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         212,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -1907,66 +1911,72 @@ impl JSTypedLoweringTest_JSStrictEqualWithUnique_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
-                    IsReferenceEqual(
-                        t_6.p(),
+                rt::temp!(t, Matcher<*mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node>);
+                rt::temp!(t_3, Matcher<*mut Node>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
+                    is_reference_equal(
+                        t_3.p(),
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), lhs);
-                            t_7.live()
+                            <Matcher<*mut Node>>::construct_from_value(t.p(), lhs);
+                            t.live()
                         },
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), rhs);
-                            t_8.live()
+                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), rhs);
+                            t_2.live()
                         },
                     );
-                    t_6.live()
+                    t_3.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         213,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSStrictEqualWithUnique_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_STRICT_EQUAL_WITH_UNIQUE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSStrictEqualWithUnique_Test_test_info_() {
-    *JSTypedLoweringTest_JSStrictEqualWithUnique_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_strict_equal_with_unique_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_STRICT_EQUAL_WITH_UNIQUE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_17db);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSStrictEqualWithUniqueTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSStrictEqualWithUnique".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1977,84 +1987,78 @@ pub unsafe fn start_JSTypedLoweringTest_JSStrictEqualWithUnique_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 203,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 203,
             ),
-            unique_ptr_17db::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSStrictEqualWithUnique_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSStrictEqualWithUnique_Test>::internal_new_57a2c(),
-                );
+            UniquePtrJSTypedLoweringTestJSStrictEqualWithUniqueTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSStrictEqualWithUniqueTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSStrictEqualWithUniqueTest>::new_js_typed_lowering_test_js_strict_equal_with_unique_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSStrictEqualWithUnique_Test {
+impl JSTypedLoweringTestJSStrictEqualWithUniqueTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_STRICT_EQUAL_WITH_UNIQUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSStrictEqualWithUniqueTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithUniqueTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithUniqueTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithUniqueTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithUniqueTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithUniqueTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSStrictEqualWithUniqueTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_STRICT_EQUAL_WITH_UNIQUE_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSStrictEqualWithUniqueTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSStrictEqualWithUniqueTestVtable {
+        destroy: JSTypedLoweringTestJSStrictEqualWithUniqueTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSStrictEqualWithUniqueTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSStrictEqualWithUniqueTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSShiftLeft
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
+pub struct JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test_vtable {
-        destroy: JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test_VTABLE.0.0.slots as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSShiftLeft
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Signed32(), 0);
-        let feedback = GraphTest::UndefinedConstant(this as *mut GraphTest);
-        let context = GraphTest::UndefinedConstant(this as *mut GraphTest);
+impl JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let lhs = GraphTest::parameter_type(this as *mut GraphTest, Type::signed32(), 0);
+        let feedback = GraphTest::undefined_constant(this as *mut GraphTest);
+        let context = GraphTest::undefined_constant(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let mut rhs_i: f64 = 0.0;
@@ -2064,19 +2068,19 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
                 let rhs = rhs_i;
                 while !rhs_done {
                     {
-                        rt::local!(gtest_trace_226, ScopedTrace);
+                        rt::local!(gtest_trace, ScopedTrace);
                         {
-                            rt::temp!(t_1, Message);
-                            ScopedTrace::ctor_Message(
-                                gtest_trace_226,
+                            rt::temp!(t, Message);
+                            ScopedTrace::construct_message(
+                                gtest_trace,
                                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                 226,
-                                Message::op_shl_f64(
-                                    Message::op_shl_i8_array_ref::<4>(
-                                        Message::op_shl_i8_array_ref::<4>(
+                                Message::shl::<f64>(
+                                    Message::shl_i8_array::<4>(
+                                        Message::shl_i8_array::<4>(
                                             {
-                                                Message::ctor(t_1.p());
-                                                t_1.live()
+                                                Message::construct(t.p());
+                                                t.live()
                                             },
                                             rt::literal(b"rhs\0"),
                                         ),
@@ -2086,60 +2090,62 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_226 = rt::guard(gtest_trace_226);
+                        let _gtest_trace = rt::guard(gtest_trace);
                         while !rhs_done {
-                            let r = JSTypedLoweringTest::Reduce(
+                            let r = JSTypedLoweringTest::reduce(
                                 this as *mut JSTypedLoweringTest,
-                                TFGraph::NewNode_Node_ptr_c434(
+                                TFGraph::new_node_node_node_node_13(
                                     GraphTest::graph(this as *mut GraphTest),
-                                    JSOperatorBuilder::ShiftLeft(
+                                    JSOperatorBuilder::shift_left(
                                         JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
-                                        &FeedbackSourceWithOneBinarySlot(this as *mut JSTypedLoweringTest),
+                                        &feedback_source_with_one_binary_slot(this as *mut JSTypedLoweringTest),
                                     ),
                                     lhs,
-                                    GraphTest::NumberConstant(this as *mut GraphTest, rhs),
+                                    GraphTest::number_constant(this as *mut GraphTest, rhs),
                                     feedback,
                                     context,
-                                    GraphTest::EmptyFrameState(this as *mut GraphTest),
+                                    GraphTest::empty_frame_state(this as *mut GraphTest),
                                     effect,
                                     control,
                                 ),
                             );
                             {
-                                let mut gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                                    expected_result: true,
-                                };
-                                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                                rt::scoped!(
+                                    AssertionResultExpectation,
+                                    gtest_are_ = AssertionResultExpectation {
+                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        expected_result: true
+                                    }
+                                );
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
-                                        rt::temp!(t_2, Message);
-                                        rt::temp!(t_5, basic_string<i8>);
-                                        rt::temp!(t_4, AssertHelper);
-                                        Message::ctor(t_2.p());
-                                        let a_3 = t_2.live() as *const Message;
-                                        AssertHelper::ctor_string_view(
-                                            t_4.p(),
-                                            TestPartResult::kFatalFailure,
-                                            basic_string_view::<i8, char_traits_i8> {
-                                                __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
+                                        rt::temp!(t, Message);
+                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_3, AssertHelper);
+                                        Message::construct(t.p());
+                                        let a = t.live() as *const Message;
+                                        AssertHelper::construct_string_view(
+                                            t_3.p(),
+                                            TestPartResultType::FatalFailure,
+                                            basic_string_view::<i8, CharTraitsI8> {
+                                                __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
                                                     .as_ptr(),
-                                                __size_: 59,
+                                                __size: 59,
                                                 _of: std::marker::PhantomData,
                                             },
                                             231,
                                             <basic_string<i8>>::to_string_view({
-                                                GetBoolAssertionFailureMessage(
-                                                    t_5.p(),
+                                                get_bool_assertion_failure_message(
+                                                    t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
                                                     c"r.Changed()".as_ptr(),
                                                     c"false".as_ptr(),
                                                     c"true".as_ptr(),
                                                 );
-                                                t_5.live()
+                                                t_2.live()
                                             }),
                                         );
-                                        AssertHelper::op_assign(t_4.live(), a_3);
+                                        AssertHelper::assign(t_3.live(), a);
                                     }
                                     return;
                                 }
@@ -2147,49 +2153,56 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 {
-                                    rt::temp!(t_8, Matcher<*mut Node>);
-                                    let mut t_11 = rt::room!(BitEqMatcherP<f64>);
-                                    rt::temp!(t_10, Matcher<f64>);
-                                    rt::temp!(t_9, Matcher<*mut Node>);
-                                    rt::temp!(t_7, Matcher<*mut Node>);
+                                    rt::temp!(t, Matcher<*mut Node>);
+                                    let mut t_2 = rt::room!(BitEqMatcherP<f64>);
+                                    rt::temp!(t_3, Matcher<f64>);
+                                    rt::temp!(t_4, Matcher<*mut Node>);
+                                    rt::temp!(t_5, Matcher<*mut Node>);
                                     rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                                    MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
-                                        IsNumberShiftLeft(
-                                            t_7.p(),
+                                    make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_6.p(), {
+                                        is_number_shift_left(
+                                            t_5.p(),
                                             {
-                                                <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), lhs);
-                                                t_8.live()
+                                                <Matcher<*mut Node>>::construct_from_value(t.p(), lhs);
+                                                t.live()
                                             },
                                             {
-                                                IsNumberConstant(t_9.p(), {
-                                                    MatcherBaseImpl_BitEqMatcherP_f64::to_Matcher_f64_f64(t_10.p(), {
-                                                        t_11 = BitEq::<f64>(rhs);
-                                                        &raw const t_11.base
+                                                is_number_constant(t_4.p(), {
+                                                    MatcherBaseImplF64::to_f64_matcher_2(t_3.p(), {
+                                                        t_2 = bit_eq::<f64>(rhs);
+                                                        &raw const t_2.base
                                                     });
-                                                    t_10.live()
+                                                    t_3.live()
                                                 });
-                                                t_9.live()
+                                                t_4.live()
                                             },
                                         );
-                                        t_7.live()
+                                        t_5.live()
                                     });
-                                    PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                                    PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                                        *mut Node,
+                                        *mut Node,
+                                        0,
+                                        MatcherCastImplNodePtrMatcherNode,
+                                    >(
+                                        &raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement()
+                                    );
                                 }
                                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                                     {
-                                        rt::temp!(t_12, Message);
-                                        rt::temp!(t_14, AssertHelper);
-                                        Message::ctor(t_12.p());
-                                        let a_13 = t_12.live() as *const Message;
-                                        AssertHelper::ctor(
-                                            t_14.p(),
-                                            TestPartResult::kNonFatalFailure,
+                                        rt::temp!(t, Message);
+                                        rt::temp!(t_2, AssertHelper);
+                                        Message::construct(t.p());
+                                        let a = t.live() as *const Message;
+                                        AssertHelper::construct(
+                                            t_2.p(),
+                                            TestPartResultType::NonFatalFailure,
                                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                             233,
                                             AssertionResult::failure_message(&raw const gtest_ar),
                                         );
-                                        AssertHelper::op_assign(t_14.live(), a_13);
+                                        AssertHelper::assign(t_2.live(), a);
                                     }
                                 }
                             }
@@ -2203,26 +2216,26 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
     }
 }
 
-pub static JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_LEFT_WITH_SIGNED32_AND_CONSTANT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test_test_info_() {
-    *JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_shift_left_with_signed32_and_constant_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_SHIFT_LEFT_WITH_SIGNED32_AND_CONSTANT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_239f);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSShiftLeftWithSigned32AndConstant".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2233,136 +2246,140 @@ pub unsafe fn start_JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test_
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 220,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 220,
             ),
-            unique_ptr_239f::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test>,
-                >(TestFactoryImpl::<
-                    JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test,
-                >::internal_new_0f456());
+            UniquePtrJSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest>,
+                >(TestFactoryImplVtable::<
+                    JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest,
+                >::new_js_typed_lowering_test_js_shift_left_with_signed32_and_constant_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
+impl JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_SHIFT_LEFT_WITH_SIGNED32_AND_CONSTANT_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSShiftLeft
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test {
-    pub base: JSTypedLoweringTest,
+pub struct JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest),
+    pub setup:
+        unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test_vtable>,
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_LEFT_WITH_SIGNED32_AND_CONSTANT_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test_vtable {
-        destroy: JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test::dtor,
+    slots: JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTestVtable {
+        destroy: JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test::dtor(p0);
+            JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSShiftLeftWithSigned32AndConstantTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test {
+    pub base: JSTypedLoweringTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Signed32(), 0);
-        let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Unsigned32(), 0);
-        let feedback = GraphTest::UndefinedConstant(this as *mut GraphTest);
-        let context = GraphTest::UndefinedConstant(this as *mut GraphTest);
+impl JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let lhs = GraphTest::parameter_type(this as *mut GraphTest, Type::signed32(), 0);
+        let rhs = GraphTest::parameter_type(this as *mut GraphTest, Type::unsigned32(), 0);
+        let feedback = GraphTest::undefined_constant(this as *mut GraphTest);
+        let context = GraphTest::undefined_constant(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_c434(
+            TFGraph::new_node_node_node_node_13(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::ShiftLeft(
+                JSOperatorBuilder::shift_left(
                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
-                    &FeedbackSourceWithOneBinarySlot(this as *mut JSTypedLoweringTest),
+                    &feedback_source_with_one_binary_slot(this as *mut JSTypedLoweringTest),
                 ),
                 lhs,
                 rhs,
                 feedback,
                 context,
-                GraphTest::EmptyFrameState(this as *mut GraphTest),
+                GraphTest::empty_frame_state(this as *mut GraphTest),
                 effect,
                 control,
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         247,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -2370,67 +2387,72 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
-                    IsNumberShiftLeft(
-                        t_6.p(),
+                rt::temp!(t, Matcher<*mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node>);
+                rt::temp!(t_3, Matcher<*mut Node>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
+                    is_number_shift_left(
+                        t_3.p(),
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), lhs);
-                            t_7.live()
+                            <Matcher<*mut Node>>::construct_from_value(t.p(), lhs);
+                            t.live()
                         },
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), rhs);
-                            t_8.live()
+                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), rhs);
+                            t_2.live()
                         },
                     );
-                    t_6.live()
+                    t_3.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         248,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_LEFT_WITH_SIGNED32_AND_UNSIGNED32_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test_test_info_() {
-    *JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_shift_left_with_signed32_and_unsigned32_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_SHIFT_LEFT_WITH_SIGNED32_AND_UNSIGNED32_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_1f06_b1f06);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSShiftLeftWithSigned32AndUnsigned32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2441,87 +2463,81 @@ pub unsafe fn start_JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Tes
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 237,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 237,
             ),
-            __Cr_unique_ptr_1f06_b1f06::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test>,
-                >(TestFactoryImpl::<
-                    JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test,
-                >::internal_new_2fa67());
+            UniquePtrJSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test>>(TestFactoryImplVtable::<JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test>::new_js_typed_lowering_test_js_shift_left_with_signed32_and_unsigned32_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test {
+impl JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_SHIFT_LEFT_WITH_SIGNED32_AND_UNSIGNED32_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32TestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test),
+    pub setup: unsafe fn(
+        *mut JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_LEFT_WITH_SIGNED32_AND_UNSIGNED32_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32TestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32TestVtable {
+        destroy: JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSShiftLeftWithSigned32AndUnsigned32Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSShiftRight
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
+pub struct JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test_vtable {
-        destroy: JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSShiftRight
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Signed32(), 0);
-        let feedback = GraphTest::UndefinedConstant(this as *mut GraphTest);
-        let context = GraphTest::UndefinedConstant(this as *mut GraphTest);
+impl JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let lhs = GraphTest::parameter_type(this as *mut GraphTest, Type::signed32(), 0);
+        let feedback = GraphTest::undefined_constant(this as *mut GraphTest);
+        let context = GraphTest::undefined_constant(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let mut rhs_i: f64 = 0.0;
@@ -2531,19 +2547,19 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
                 let rhs = rhs_i;
                 while !rhs_done {
                     {
-                        rt::local!(gtest_trace_262, ScopedTrace);
+                        rt::local!(gtest_trace, ScopedTrace);
                         {
-                            rt::temp!(t_1, Message);
-                            ScopedTrace::ctor_Message(
-                                gtest_trace_262,
+                            rt::temp!(t, Message);
+                            ScopedTrace::construct_message(
+                                gtest_trace,
                                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                 262,
-                                Message::op_shl_f64(
-                                    Message::op_shl_i8_array_ref::<4>(
-                                        Message::op_shl_i8_array_ref::<4>(
+                                Message::shl::<f64>(
+                                    Message::shl_i8_array::<4>(
+                                        Message::shl_i8_array::<4>(
                                             {
-                                                Message::ctor(t_1.p());
-                                                t_1.live()
+                                                Message::construct(t.p());
+                                                t.live()
                                             },
                                             rt::literal(b"rhs\0"),
                                         ),
@@ -2553,60 +2569,62 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_262 = rt::guard(gtest_trace_262);
+                        let _gtest_trace = rt::guard(gtest_trace);
                         while !rhs_done {
-                            let r = JSTypedLoweringTest::Reduce(
+                            let r = JSTypedLoweringTest::reduce(
                                 this as *mut JSTypedLoweringTest,
-                                TFGraph::NewNode_Node_ptr_c434(
+                                TFGraph::new_node_node_node_node_13(
                                     GraphTest::graph(this as *mut GraphTest),
-                                    JSOperatorBuilder::ShiftRight(
+                                    JSOperatorBuilder::shift_right(
                                         JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
-                                        &FeedbackSourceWithOneBinarySlot(this as *mut JSTypedLoweringTest),
+                                        &feedback_source_with_one_binary_slot(this as *mut JSTypedLoweringTest),
                                     ),
                                     lhs,
-                                    GraphTest::NumberConstant(this as *mut GraphTest, rhs),
+                                    GraphTest::number_constant(this as *mut GraphTest, rhs),
                                     feedback,
                                     context,
-                                    GraphTest::EmptyFrameState(this as *mut GraphTest),
+                                    GraphTest::empty_frame_state(this as *mut GraphTest),
                                     effect,
                                     control,
                                 ),
                             );
                             {
-                                let mut gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                                    expected_result: true,
-                                };
-                                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                                rt::scoped!(
+                                    AssertionResultExpectation,
+                                    gtest_are_ = AssertionResultExpectation {
+                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        expected_result: true
+                                    }
+                                );
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
-                                        rt::temp!(t_2, Message);
-                                        rt::temp!(t_5, basic_string<i8>);
-                                        rt::temp!(t_4, AssertHelper);
-                                        Message::ctor(t_2.p());
-                                        let a_3 = t_2.live() as *const Message;
-                                        AssertHelper::ctor_string_view(
-                                            t_4.p(),
-                                            TestPartResult::kFatalFailure,
-                                            basic_string_view::<i8, char_traits_i8> {
-                                                __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
+                                        rt::temp!(t, Message);
+                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_3, AssertHelper);
+                                        Message::construct(t.p());
+                                        let a = t.live() as *const Message;
+                                        AssertHelper::construct_string_view(
+                                            t_3.p(),
+                                            TestPartResultType::FatalFailure,
+                                            basic_string_view::<i8, CharTraitsI8> {
+                                                __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
                                                     .as_ptr(),
-                                                __size_: 59,
+                                                __size: 59,
                                                 _of: std::marker::PhantomData,
                                             },
                                             267,
                                             <basic_string<i8>>::to_string_view({
-                                                GetBoolAssertionFailureMessage(
-                                                    t_5.p(),
+                                                get_bool_assertion_failure_message(
+                                                    t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
                                                     c"r.Changed()".as_ptr(),
                                                     c"false".as_ptr(),
                                                     c"true".as_ptr(),
                                                 );
-                                                t_5.live()
+                                                t_2.live()
                                             }),
                                         );
-                                        AssertHelper::op_assign(t_4.live(), a_3);
+                                        AssertHelper::assign(t_3.live(), a);
                                     }
                                     return;
                                 }
@@ -2614,49 +2632,56 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 {
-                                    rt::temp!(t_8, Matcher<*mut Node>);
-                                    let mut t_11 = rt::room!(BitEqMatcherP<f64>);
-                                    rt::temp!(t_10, Matcher<f64>);
-                                    rt::temp!(t_9, Matcher<*mut Node>);
-                                    rt::temp!(t_7, Matcher<*mut Node>);
+                                    rt::temp!(t, Matcher<*mut Node>);
+                                    let mut t_2 = rt::room!(BitEqMatcherP<f64>);
+                                    rt::temp!(t_3, Matcher<f64>);
+                                    rt::temp!(t_4, Matcher<*mut Node>);
+                                    rt::temp!(t_5, Matcher<*mut Node>);
                                     rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                                    MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
-                                        IsNumberShiftRight(
-                                            t_7.p(),
+                                    make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_6.p(), {
+                                        is_number_shift_right(
+                                            t_5.p(),
                                             {
-                                                <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), lhs);
-                                                t_8.live()
+                                                <Matcher<*mut Node>>::construct_from_value(t.p(), lhs);
+                                                t.live()
                                             },
                                             {
-                                                IsNumberConstant(t_9.p(), {
-                                                    MatcherBaseImpl_BitEqMatcherP_f64::to_Matcher_f64_f64(t_10.p(), {
-                                                        t_11 = BitEq::<f64>(rhs);
-                                                        &raw const t_11.base
+                                                is_number_constant(t_4.p(), {
+                                                    MatcherBaseImplF64::to_f64_matcher_2(t_3.p(), {
+                                                        t_2 = bit_eq::<f64>(rhs);
+                                                        &raw const t_2.base
                                                     });
-                                                    t_10.live()
+                                                    t_3.live()
                                                 });
-                                                t_9.live()
+                                                t_4.live()
                                             },
                                         );
-                                        t_7.live()
+                                        t_5.live()
                                     });
-                                    PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                                    PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                                        *mut Node,
+                                        *mut Node,
+                                        0,
+                                        MatcherCastImplNodePtrMatcherNode,
+                                    >(
+                                        &raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement()
+                                    );
                                 }
                                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                                     {
-                                        rt::temp!(t_12, Message);
-                                        rt::temp!(t_14, AssertHelper);
-                                        Message::ctor(t_12.p());
-                                        let a_13 = t_12.live() as *const Message;
-                                        AssertHelper::ctor(
-                                            t_14.p(),
-                                            TestPartResult::kNonFatalFailure,
+                                        rt::temp!(t, Message);
+                                        rt::temp!(t_2, AssertHelper);
+                                        Message::construct(t.p());
+                                        let a = t.live() as *const Message;
+                                        AssertHelper::construct(
+                                            t_2.p(),
+                                            TestPartResultType::NonFatalFailure,
                                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                             269,
                                             AssertionResult::failure_message(&raw const gtest_ar),
                                         );
-                                        AssertHelper::op_assign(t_14.live(), a_13);
+                                        AssertHelper::assign(t_2.live(), a);
                                     }
                                 }
                             }
@@ -2670,26 +2695,26 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
     }
 }
 
-pub static JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_WITH_SIGNED32_AND_CONSTANT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test_test_info_() {
-    *JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_shift_right_with_signed32_and_constant_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_WITH_SIGNED32_AND_CONSTANT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6086);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSShiftRightWithSigned32AndConstant".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2700,136 +2725,141 @@ pub unsafe fn start_JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 256,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 256,
             ),
-            unique_ptr_6086::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test>,
-                >(TestFactoryImpl::<
-                    JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test,
-                >::internal_new_2670f());
+            UniquePtrJSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest>,
+                >(TestFactoryImplVtable::<
+                    JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest,
+                >::new_js_typed_lowering_test_js_shift_right_with_signed32_and_constant_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
+impl JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_WITH_SIGNED32_AND_CONSTANT_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSShiftRight
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test {
-    pub base: JSTypedLoweringTest,
+pub struct JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest),
+    pub setup: unsafe fn(
+        *mut JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test_vtable>,
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_WITH_SIGNED32_AND_CONSTANT_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test_vtable {
-        destroy: JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test::dtor,
+    slots: JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTestVtable {
+        destroy: JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test::dtor(p0);
+            JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSShiftRightWithSigned32AndConstantTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test {
+    pub base: JSTypedLoweringTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Signed32(), 0);
-        let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Unsigned32(), 0);
-        let feedback = GraphTest::UndefinedConstant(this as *mut GraphTest);
-        let context = GraphTest::UndefinedConstant(this as *mut GraphTest);
+impl JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let lhs = GraphTest::parameter_type(this as *mut GraphTest, Type::signed32(), 0);
+        let rhs = GraphTest::parameter_type(this as *mut GraphTest, Type::unsigned32(), 0);
+        let feedback = GraphTest::undefined_constant(this as *mut GraphTest);
+        let context = GraphTest::undefined_constant(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_c434(
+            TFGraph::new_node_node_node_node_13(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::ShiftRight(
+                JSOperatorBuilder::shift_right(
                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
-                    &FeedbackSourceWithOneBinarySlot(this as *mut JSTypedLoweringTest),
+                    &feedback_source_with_one_binary_slot(this as *mut JSTypedLoweringTest),
                 ),
                 lhs,
                 rhs,
                 feedback,
                 context,
-                GraphTest::EmptyFrameState(this as *mut GraphTest),
+                GraphTest::empty_frame_state(this as *mut GraphTest),
                 effect,
                 control,
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         284,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -2837,67 +2867,72 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
-                    IsNumberShiftRight(
-                        t_6.p(),
+                rt::temp!(t, Matcher<*mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node>);
+                rt::temp!(t_3, Matcher<*mut Node>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
+                    is_number_shift_right(
+                        t_3.p(),
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), lhs);
-                            t_7.live()
+                            <Matcher<*mut Node>>::construct_from_value(t.p(), lhs);
+                            t.live()
                         },
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), rhs);
-                            t_8.live()
+                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), rhs);
+                            t_2.live()
                         },
                     );
-                    t_6.live()
+                    t_3.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         285,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_WITH_SIGNED32_AND_UNSIGNED32_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test_test_info_() {
-    *JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_shift_right_with_signed32_and_unsigned32_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_WITH_SIGNED32_AND_UNSIGNED32_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_cd33);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSShiftRightWithSigned32AndUnsigned32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2908,87 +2943,81 @@ pub unsafe fn start_JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Te
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 274,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 274,
             ),
-            unique_ptr_cd33::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test>,
-                >(TestFactoryImpl::<
-                    JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test,
-                >::internal_new_b8264());
+            UniquePtrJSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test>>(TestFactoryImplVtable::<JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test>::new_js_typed_lowering_test_js_shift_right_with_signed32_and_unsigned32_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test {
+impl JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_WITH_SIGNED32_AND_UNSIGNED32_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32TestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test),
+    pub setup: unsafe fn(
+        *mut JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_WITH_SIGNED32_AND_UNSIGNED32_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32TestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32TestVtable {
+        destroy: JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSShiftRightWithSigned32AndUnsigned32Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSShiftRightLogical
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
+pub struct JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test_vtable {
-        destroy: JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSShiftRightLogical
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Unsigned32(), 0);
-        let feedback = GraphTest::UndefinedConstant(this as *mut GraphTest);
-        let context = GraphTest::UndefinedConstant(this as *mut GraphTest);
+impl JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let lhs = GraphTest::parameter_type(this as *mut GraphTest, Type::unsigned32(), 0);
+        let feedback = GraphTest::undefined_constant(this as *mut GraphTest);
+        let context = GraphTest::undefined_constant(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let mut rhs_i: f64 = 0.0;
@@ -2998,19 +3027,19 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
                 let rhs = rhs_i;
                 while !rhs_done {
                     {
-                        rt::local!(gtest_trace_300, ScopedTrace);
+                        rt::local!(gtest_trace, ScopedTrace);
                         {
-                            rt::temp!(t_1, Message);
-                            ScopedTrace::ctor_Message(
-                                gtest_trace_300,
+                            rt::temp!(t, Message);
+                            ScopedTrace::construct_message(
+                                gtest_trace,
                                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                 300,
-                                Message::op_shl_f64(
-                                    Message::op_shl_i8_array_ref::<4>(
-                                        Message::op_shl_i8_array_ref::<4>(
+                                Message::shl::<f64>(
+                                    Message::shl_i8_array::<4>(
+                                        Message::shl_i8_array::<4>(
                                             {
-                                                Message::ctor(t_1.p());
-                                                t_1.live()
+                                                Message::construct(t.p());
+                                                t.live()
                                             },
                                             rt::literal(b"rhs\0"),
                                         ),
@@ -3020,60 +3049,62 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
                                 ),
                             );
                         }
-                        let _gtest_trace_300 = rt::guard(gtest_trace_300);
+                        let _gtest_trace = rt::guard(gtest_trace);
                         while !rhs_done {
-                            let r = JSTypedLoweringTest::Reduce(
+                            let r = JSTypedLoweringTest::reduce(
                                 this as *mut JSTypedLoweringTest,
-                                TFGraph::NewNode_Node_ptr_c434(
+                                TFGraph::new_node_node_node_node_13(
                                     GraphTest::graph(this as *mut GraphTest),
-                                    JSOperatorBuilder::ShiftRightLogical(
+                                    JSOperatorBuilder::shift_right_logical(
                                         JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
-                                        &FeedbackSourceWithOneBinarySlot(this as *mut JSTypedLoweringTest),
+                                        &feedback_source_with_one_binary_slot(this as *mut JSTypedLoweringTest),
                                     ),
                                     lhs,
-                                    GraphTest::NumberConstant(this as *mut GraphTest, rhs),
+                                    GraphTest::number_constant(this as *mut GraphTest, rhs),
                                     feedback,
                                     context,
-                                    GraphTest::EmptyFrameState(this as *mut GraphTest),
+                                    GraphTest::empty_frame_state(this as *mut GraphTest),
                                     effect,
                                     control,
                                 ),
                             );
                             {
-                                let mut gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                                    expected_result: true,
-                                };
-                                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                                rt::scoped!(
+                                    AssertionResultExpectation,
+                                    gtest_are_ = AssertionResultExpectation {
+                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        expected_result: true
+                                    }
+                                );
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
-                                        rt::temp!(t_2, Message);
-                                        rt::temp!(t_5, basic_string<i8>);
-                                        rt::temp!(t_4, AssertHelper);
-                                        Message::ctor(t_2.p());
-                                        let a_3 = t_2.live() as *const Message;
-                                        AssertHelper::ctor_string_view(
-                                            t_4.p(),
-                                            TestPartResult::kFatalFailure,
-                                            basic_string_view::<i8, char_traits_i8> {
-                                                __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
+                                        rt::temp!(t, Message);
+                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_3, AssertHelper);
+                                        Message::construct(t.p());
+                                        let a = t.live() as *const Message;
+                                        AssertHelper::construct_string_view(
+                                            t_3.p(),
+                                            TestPartResultType::FatalFailure,
+                                            basic_string_view::<i8, CharTraitsI8> {
+                                                __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
                                                     .as_ptr(),
-                                                __size_: 59,
+                                                __size: 59,
                                                 _of: std::marker::PhantomData,
                                             },
                                             305,
                                             <basic_string<i8>>::to_string_view({
-                                                GetBoolAssertionFailureMessage(
-                                                    t_5.p(),
+                                                get_bool_assertion_failure_message(
+                                                    t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
                                                     c"r.Changed()".as_ptr(),
                                                     c"false".as_ptr(),
                                                     c"true".as_ptr(),
                                                 );
-                                                t_5.live()
+                                                t_2.live()
                                             }),
                                         );
-                                        AssertHelper::op_assign(t_4.live(), a_3);
+                                        AssertHelper::assign(t_3.live(), a);
                                     }
                                     return;
                                 }
@@ -3081,49 +3112,56 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 {
-                                    rt::temp!(t_8, Matcher<*mut Node>);
-                                    let mut t_11 = rt::room!(BitEqMatcherP<f64>);
-                                    rt::temp!(t_10, Matcher<f64>);
-                                    rt::temp!(t_9, Matcher<*mut Node>);
-                                    rt::temp!(t_7, Matcher<*mut Node>);
+                                    rt::temp!(t, Matcher<*mut Node>);
+                                    let mut t_2 = rt::room!(BitEqMatcherP<f64>);
+                                    rt::temp!(t_3, Matcher<f64>);
+                                    rt::temp!(t_4, Matcher<*mut Node>);
+                                    rt::temp!(t_5, Matcher<*mut Node>);
                                     rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                                    MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_6.p(), {
-                                        IsNumberShiftRightLogical(
-                                            t_7.p(),
+                                    make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_6.p(), {
+                                        is_number_shift_right_logical(
+                                            t_5.p(),
                                             {
-                                                <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), lhs);
-                                                t_8.live()
+                                                <Matcher<*mut Node>>::construct_from_value(t.p(), lhs);
+                                                t.live()
                                             },
                                             {
-                                                IsNumberConstant(t_9.p(), {
-                                                    MatcherBaseImpl_BitEqMatcherP_f64::to_Matcher_f64_f64(t_10.p(), {
-                                                        t_11 = BitEq::<f64>(rhs);
-                                                        &raw const t_11.base
+                                                is_number_constant(t_4.p(), {
+                                                    MatcherBaseImplF64::to_f64_matcher_2(t_3.p(), {
+                                                        t_2 = bit_eq::<f64>(rhs);
+                                                        &raw const t_2.base
                                                     });
-                                                    t_10.live()
+                                                    t_3.live()
                                                 });
-                                                t_9.live()
+                                                t_4.live()
                                             },
                                         );
-                                        t_7.live()
+                                        t_5.live()
                                     });
-                                    PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                                    PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                                        *mut Node,
+                                        *mut Node,
+                                        0,
+                                        MatcherCastImplNodePtrMatcherNode,
+                                    >(
+                                        &raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement()
+                                    );
                                 }
                                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                                     {
-                                        rt::temp!(t_12, Message);
-                                        rt::temp!(t_14, AssertHelper);
-                                        Message::ctor(t_12.p());
-                                        let a_13 = t_12.live() as *const Message;
-                                        AssertHelper::ctor(
-                                            t_14.p(),
-                                            TestPartResult::kNonFatalFailure,
+                                        rt::temp!(t, Message);
+                                        rt::temp!(t_2, AssertHelper);
+                                        Message::construct(t.p());
+                                        let a = t.live() as *const Message;
+                                        AssertHelper::construct(
+                                            t_2.p(),
+                                            TestPartResultType::NonFatalFailure,
                                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                             307,
                                             AssertionResult::failure_message(&raw const gtest_ar),
                                         );
-                                        AssertHelper::op_assign(t_14.live(), a_13);
+                                        AssertHelper::assign(t_2.live(), a);
                                     }
                                 }
                             }
@@ -3137,26 +3175,27 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
     }
 }
 
-pub static JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_LOGICAL_WITH_UNSIGNED32_AND_CONSTANT_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test_test_info_() {
-    *JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_shift_right_logical_with_unsigned32_and_constant_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_LOGICAL_WITH_UNSIGNED32_AND_CONSTANT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0738);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSShiftRightLogicalWithUnsigned32AndConstant".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3167,136 +3206,136 @@ pub unsafe fn start_JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndCons
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 294,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 294,
             ),
-            unique_ptr_0738::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test>,
-                >(TestFactoryImpl::<
-                    JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test,
-                >::internal_new_61858());
+            UniquePtrJSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest>::new_js_typed_lowering_test_js_shift_right_logical_with_unsigned32_and_constant_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
+impl JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_LOGICAL_WITH_UNSIGNED32_AND_CONSTANT_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSShiftRightLogical
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test {
-    pub base: JSTypedLoweringTest,
+pub struct JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest),
+    pub setup: unsafe fn(
+        *mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test_vtable>,
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_LOGICAL_WITH_UNSIGNED32_AND_CONSTANT_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test_vtable {
-        destroy: JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test::dtor,
+    slots: JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTestVtable {
+        destroy: JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test::dtor(p0);
+            JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndConstantTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test {
+    pub base: JSTypedLoweringTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Unsigned32(), 0);
-        let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Unsigned32(), 0);
-        let feedback = GraphTest::UndefinedConstant(this as *mut GraphTest);
-        let context = GraphTest::UndefinedConstant(this as *mut GraphTest);
+impl JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let lhs = GraphTest::parameter_type(this as *mut GraphTest, Type::unsigned32(), 0);
+        let rhs = GraphTest::parameter_type(this as *mut GraphTest, Type::unsigned32(), 0);
+        let feedback = GraphTest::undefined_constant(this as *mut GraphTest);
+        let context = GraphTest::undefined_constant(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_c434(
+            TFGraph::new_node_node_node_node_13(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::ShiftRightLogical(
+                JSOperatorBuilder::shift_right_logical(
                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
-                    &FeedbackSourceWithOneBinarySlot(this as *mut JSTypedLoweringTest),
+                    &feedback_source_with_one_binary_slot(this as *mut JSTypedLoweringTest),
                 ),
                 lhs,
                 rhs,
                 feedback,
                 context,
-                GraphTest::EmptyFrameState(this as *mut GraphTest),
+                GraphTest::empty_frame_state(this as *mut GraphTest),
                 effect,
                 control,
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         322,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -3304,67 +3343,73 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
-                    IsNumberShiftRightLogical(
-                        t_6.p(),
+                rt::temp!(t, Matcher<*mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node>);
+                rt::temp!(t_3, Matcher<*mut Node>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
+                    is_number_shift_right_logical(
+                        t_3.p(),
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), lhs);
-                            t_7.live()
+                            <Matcher<*mut Node>>::construct_from_value(t.p(), lhs);
+                            t.live()
                         },
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), rhs);
-                            t_8.live()
+                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), rhs);
+                            t_2.live()
                         },
                     );
-                    t_6.live()
+                    t_3.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         323,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_LOGICAL_WITH_UNSIGNED32_AND_UNSIGNED32_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test_test_info_() {
-    *JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_shift_right_logical_with_unsigned32_and_unsigned32_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_LOGICAL_WITH_UNSIGNED32_AND_UNSIGNED32_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d991);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSShiftRightLogicalWithUnsigned32AndUnsigned32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3375,102 +3420,100 @@ pub unsafe fn start_JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsi
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 312,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 312,
             ),
-            unique_ptr_d991::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test>,
-                >(TestFactoryImpl::<
-                    JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test,
-                >::internal_new_986aa());
+            UniquePtrJSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test>>(TestFactoryImplVtable::<JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test>::new_js_typed_lowering_test_js_shift_right_logical_with_unsigned32_and_unsigned32_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test {
+impl JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_LOGICAL_WITH_UNSIGNED32_AND_UNSIGNED32_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32TestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test),
+    pub setup: unsafe fn(
+        *mut JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_SHIFT_RIGHT_LOGICAL_WITH_UNSIGNED32_AND_UNSIGNED32_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32TestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32TestVtable {
+        destroy: JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSShiftRightLogicalWithUnsigned32AndUnsigned32Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSHasContextExtension
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSHasContextExtension_Test {
+pub struct JSTypedLoweringTestJSHasContextExtensionTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSHasContextExtension_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSHasContextExtension_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSHasContextExtension_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSHasContextExtension_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSHasContextExtension_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSHasContextExtension_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTest_JSHasContextExtension_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSHasContextExtension_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSHasContextExtension_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSHasContextExtension_Test_vtable {
-        destroy: JSTypedLoweringTest_JSHasContextExtension_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSHasContextExtension_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSHasContextExtension_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSHasContextExtension_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSHasContextExtension_Test_VTABLE.0.0.slots as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSHasContextExtension
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
+impl JSTypedLoweringTestJSHasContextExtensionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 0);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let branch = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let branch = TFGraph::new_node_node_operator_node(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 GraphTest::common(this as *mut GraphTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
-            GraphTest::Parameter_Type(this as *mut GraphTest, Type::Boolean(), 1),
+            GraphTest::parameter_type(this as *mut GraphTest, Type::boolean(), 1),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let control = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let control = TFGraph::new_node_operator_node(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
+            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
-        let has_ext0 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let has_ext0 = TFGraph::new_node_node_node_operator_3(
             GraphTest::graph(this as *mut GraphTest),
-            JSOperatorBuilder::HasContextExtension(
+            JSOperatorBuilder::has_context_extension(
                 JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
                 0,
             ),
@@ -3478,47 +3521,49 @@ impl JSTypedLoweringTest_JSHasContextExtension_Test {
             effect,
             control,
         );
-        let sentinel0 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let sentinel0 = TFGraph::new_node_node_operator_node(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::EffectPhi(GraphTest::common(this as *mut GraphTest), 1),
+            CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 1),
             has_ext0,
             control,
         );
-        let r0 = JSTypedLoweringTest::Reduce(this as *mut JSTypedLoweringTest, has_ext0);
+        let r0 = JSTypedLoweringTest::reduce(this as *mut JSTypedLoweringTest, has_ext0);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r0.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r0.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         341,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r0.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -3526,85 +3571,95 @@ impl JSTypedLoweringTest_JSHasContextExtension_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<FieldAccess>);
-                rt::temp!(t_9, Matcher<FieldAccess>);
-                rt::temp!(t_10, Matcher<*mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node>);
-                rt::temp!(t_12, Matcher<*mut Node>);
+                rt::temp!(t, Matcher<FieldAccess>);
+                rt::temp!(t_2, Matcher<FieldAccess>);
+                rt::temp!(t_3, Matcher<*mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
                 rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_13, Matcher<*mut Node>);
-                rt::temp!(t_14, Matcher<*mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
                 rt::temp!(t_6, Matcher<*mut Node>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
-                    IsLoadField(
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
+                    is_load_field(
                         t_6.p(),
                         {
-                            <Matcher<FieldAccess>>::ctor_FieldAccess(t_7.p(), AccessBuilder::ForScopeInfoFlags());
-                            t_7.live()
+                            <Matcher<FieldAccess>>::construct_from_value(t.p(), AccessBuilder::for_scope_info_flags());
+                            t.live()
                         },
                         {
-                            IsLoadField(
+                            is_load_field(
                                 t_8.p(),
                                 {
-                                    <Matcher<FieldAccess>>::ctor_FieldAccess(
-                                        t_9.p(),
-                                        AccessBuilder::ForContextSlot(Context::SCOPE_INFO_INDEX as usize),
+                                    <Matcher<FieldAccess>>::construct_from_value(
+                                        t_2.p(),
+                                        AccessBuilder::for_context_slot(ContextField::SCOPE_INFO_INDEX as usize),
                                     );
-                                    t_9.live()
+                                    t_2.live()
                                 },
                                 {
-                                    <Matcher<*mut Node>>::ctor_Node_ptr(t_10.p(), context);
-                                    t_10.live()
+                                    <Matcher<*mut Node>>::construct_from_value(t_3.p(), context);
+                                    t_3.live()
                                 },
                                 {
-                                    <Matcher<*mut Node>>::ctor_Node_ptr(t_11.p(), effect);
-                                    t_11.live()
+                                    <Matcher<*mut Node>>::construct_from_value(t_4.p(), effect);
+                                    t_4.live()
                                 },
                                 {
-                                    <Matcher<*mut Node>>::ctor_Node_ptr(t_12.p(), control);
-                                    t_12.live()
+                                    <Matcher<*mut Node>>::construct_from_value(t_7.p(), control);
+                                    t_7.live()
                                 },
                             );
                             t_8.live()
                         },
                         {
-                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
-                                t_13.p(),
-                                unused__.p(),
+                            <Matcher<*mut Node>>::construct_from_m::<*const AnythingMatcher, *const AnythingMatcher, ()>(
+                                t_9.p(),
+                                __STATIC.p(),
                             );
-                            t_13.live()
+                            t_9.live()
                         },
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_14.p(), control);
-                            t_14.live()
+                            <Matcher<*mut Node>>::construct_from_value(t_10.p(), control);
+                            t_10.live()
                         },
                     );
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"NodeProperties::GetEffectInput(sentinel0)".as_ptr(), &NodeProperties::GetEffectInput(sentinel0, 0));
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(
+                    &raw mut gtest_ar,
+                    t_5.live(),
+                    c"NodeProperties::GetEffectInput(sentinel0)".as_ptr(),
+                    &NodeProperties::get_effect_input(sentinel0, 0),
+                );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_17.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         348,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let has_ext1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let has_ext1 = TFGraph::new_node_node_node_operator_3(
             GraphTest::graph(this as *mut GraphTest),
-            JSOperatorBuilder::HasContextExtension(
+            JSOperatorBuilder::has_context_extension(
                 JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
                 1,
             ),
@@ -3612,47 +3667,49 @@ impl JSTypedLoweringTest_JSHasContextExtension_Test {
             effect,
             control,
         );
-        let sentinel1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let sentinel1 = TFGraph::new_node_node_operator_node(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::EffectPhi(GraphTest::common(this as *mut GraphTest), 1),
+            CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 1),
             has_ext1,
             control,
         );
-        let r1 = JSTypedLoweringTest::Reduce(this as *mut JSTypedLoweringTest, has_ext1);
+        let r1 = JSTypedLoweringTest::reduce(this as *mut JSTypedLoweringTest, has_ext1);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r1.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r1.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_18, Message);
-                    rt::temp!(t_21, basic_string<i8>);
-                    rt::temp!(t_20, AssertHelper);
-                    Message::ctor(t_18.p());
-                    let a_19 = t_18.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_20.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         355,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_21.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r1.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_21.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_20.live(), a_19);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -3660,131 +3717,145 @@ impl JSTypedLoweringTest_JSHasContextExtension_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_24, Matcher<FieldAccess>);
-                rt::temp!(t_26, Matcher<FieldAccess>);
-                rt::temp!(t_28, Matcher<FieldAccess>);
-                rt::temp!(t_29, Matcher<*mut Node>);
-                rt::temp!(t_30, Matcher<*mut Node>);
-                rt::temp!(t_31, Matcher<*mut Node>);
-                rt::temp!(t_27, Matcher<*mut Node>);
-                rt::temp!(t_32, Matcher<*mut Node>);
-                rt::temp!(t_33, Matcher<*mut Node>);
-                rt::temp!(t_25, Matcher<*mut Node>);
-                rt::temp!(t_34, Matcher<*mut Node>);
-                rt::temp!(t_35, Matcher<*mut Node>);
-                rt::temp!(t_23, Matcher<*mut Node>);
-                rt::temp!(t_22, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_22.p(), {
-                    IsLoadField(
-                        t_23.p(),
+                rt::temp!(t, Matcher<FieldAccess>);
+                rt::temp!(t_2, Matcher<FieldAccess>);
+                rt::temp!(t_3, Matcher<FieldAccess>);
+                rt::temp!(t_4, Matcher<*mut Node>);
+                rt::temp!(t_5, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node>);
+                rt::temp!(t_11, Matcher<*mut Node>);
+                rt::temp!(t_12, Matcher<*mut Node>);
+                rt::temp!(t_13, Matcher<*mut Node>);
+                rt::temp!(t_14, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_14.p(), {
+                    is_load_field(
+                        t_13.p(),
                         {
-                            <Matcher<FieldAccess>>::ctor_FieldAccess(t_24.p(), AccessBuilder::ForScopeInfoFlags());
-                            t_24.live()
+                            <Matcher<FieldAccess>>::construct_from_value(t.p(), AccessBuilder::for_scope_info_flags());
+                            t.live()
                         },
                         {
-                            IsLoadField(
-                                t_25.p(),
+                            is_load_field(
+                                t_10.p(),
                                 {
-                                    <Matcher<FieldAccess>>::ctor_FieldAccess(
-                                        t_26.p(),
-                                        AccessBuilder::ForContextSlot(Context::SCOPE_INFO_INDEX as usize),
+                                    <Matcher<FieldAccess>>::construct_from_value(
+                                        t_2.p(),
+                                        AccessBuilder::for_context_slot(ContextField::SCOPE_INFO_INDEX as usize),
                                     );
-                                    t_26.live()
+                                    t_2.live()
                                 },
                                 {
-                                    IsLoadField(
-                                        t_27.p(),
+                                    is_load_field(
+                                        t_7.p(),
                                         {
-                                            <Matcher<FieldAccess>>::ctor_FieldAccess(
-                                                t_28.p(),
-                                                AccessBuilder::ForContextSlotKnownPointer(
-                                                    Context::PREVIOUS_INDEX as usize,
+                                            <Matcher<FieldAccess>>::construct_from_value(
+                                                t_3.p(),
+                                                AccessBuilder::for_context_slot_known_pointer(
+                                                    ContextField::PREVIOUS_INDEX as usize,
                                                 ),
                                             );
-                                            t_28.live()
+                                            t_3.live()
                                         },
                                         {
-                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_29.p(), context);
-                                            t_29.live()
+                                            <Matcher<*mut Node>>::construct_from_value(t_4.p(), context);
+                                            t_4.live()
                                         },
                                         {
-                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_30.p(), effect);
-                                            t_30.live()
+                                            <Matcher<*mut Node>>::construct_from_value(t_5.p(), effect);
+                                            t_5.live()
                                         },
                                         {
-                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_31.p(), control);
-                                            t_31.live()
+                                            <Matcher<*mut Node>>::construct_from_value(t_6.p(), control);
+                                            t_6.live()
                                         },
                                     );
-                                    t_27.live()
+                                    t_7.live()
                                 },
                                 {
-                                    <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_32.p(), unused__.p());
-                                    t_32.live()
+                                    <Matcher<*mut Node>>::construct_from_m::<
+                                        *const AnythingMatcher,
+                                        *const AnythingMatcher,
+                                        (),
+                                    >(t_8.p(), __STATIC.p());
+                                    t_8.live()
                                 },
                                 {
-                                    <Matcher<*mut Node>>::ctor_Node_ptr(t_33.p(), control);
-                                    t_33.live()
+                                    <Matcher<*mut Node>>::construct_from_value(t_9.p(), control);
+                                    t_9.live()
                                 },
                             );
-                            t_25.live()
+                            t_10.live()
                         },
                         {
-                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
-                                t_34.p(),
-                                unused__.p(),
+                            <Matcher<*mut Node>>::construct_from_m::<*const AnythingMatcher, *const AnythingMatcher, ()>(
+                                t_11.p(),
+                                __STATIC.p(),
                             );
-                            t_34.live()
+                            t_11.live()
                         },
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_35.p(), control);
-                            t_35.live()
+                            <Matcher<*mut Node>>::construct_from_value(t_12.p(), control);
+                            t_12.live()
                         },
                     );
-                    t_23.live()
+                    t_13.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_22.live(), c"NodeProperties::GetEffectInput(sentinel1)".as_ptr(), &NodeProperties::GetEffectInput(sentinel1, 0));
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(
+                    &raw mut gtest_ar,
+                    t_14.live(),
+                    c"NodeProperties::GetEffectInput(sentinel1)".as_ptr(),
+                    &NodeProperties::get_effect_input(sentinel1, 0),
+                );
             }
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_36, Message);
-                    rt::temp!(t_38, AssertHelper);
-                    Message::ctor(t_36.p());
-                    let a_37 = t_36.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_38.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         365,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_38.live(), a_37);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSHasContextExtension_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_HAS_CONTEXT_EXTENSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSHasContextExtension_Test_test_info_() {
-    *JSTypedLoweringTest_JSHasContextExtension_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_has_context_extension_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_HAS_CONTEXT_EXTENSION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_c394_9c394);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSHasContextExtensionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSHasContextExtension".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3795,113 +3866,111 @@ pub unsafe fn start_JSTypedLoweringTest_JSHasContextExtension_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 329,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 329,
             ),
-            __Cr_unique_ptr_c394_9c394::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSHasContextExtension_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSHasContextExtension_Test>::internal_new_43063(),
-                );
+            UniquePtrJSTypedLoweringTestJSHasContextExtensionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSHasContextExtensionTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSHasContextExtensionTest>::new_js_typed_lowering_test_js_has_context_extension_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSHasContextExtension_Test {
+impl JSTypedLoweringTestJSHasContextExtensionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_HAS_CONTEXT_EXTENSION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSHasContextExtension
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSHasContextExtensionTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSHasContextExtensionTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSHasContextExtensionTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSHasContextExtensionTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSHasContextExtensionTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSHasContextExtensionTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSHasContextExtensionTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_HAS_CONTEXT_EXTENSION_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSHasContextExtensionTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSHasContextExtensionTestVtable {
+        destroy: JSTypedLoweringTestJSHasContextExtensionTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSHasContextExtensionTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSHasContextExtensionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSLoadContextNoCell
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSLoadContextNoCell_Test {
+pub struct JSTypedLoweringTestJSLoadContextNoCellTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSLoadContextNoCell_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSLoadContextNoCell_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSLoadContextNoCell_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSLoadContextNoCell_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSLoadContextNoCell_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSLoadContextNoCell_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTest_JSLoadContextNoCell_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSLoadContextNoCell_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSLoadContextNoCell_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSLoadContextNoCell_Test_vtable {
-        destroy: JSTypedLoweringTest_JSLoadContextNoCell_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSLoadContextNoCell_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSLoadContextNoCell_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSLoadContextNoCell_Test_VTABLE.0.0.slots as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSLoadContextNoCell
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
+impl JSTypedLoweringTestJSLoadContextNoCellTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 0);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let branch = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let branch = TFGraph::new_node_node_operator_node(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 GraphTest::common(this as *mut GraphTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
-            GraphTest::Parameter_Type(this as *mut GraphTest, Type::Boolean(), 1),
+            GraphTest::parameter_type(this as *mut GraphTest, Type::boolean(), 1),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let control = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let control = TFGraph::new_node_operator_node(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
+            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
-        for index in rt::values_in(kIndices.p()) {
+        for index in rt::values_in(INDICES.p()) {
             let mut index_done = false;
             while !index_done {
                 {
-                    rt::local!(gtest_trace_378, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_1, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_378,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             378,
-                            Message::op_shl_usize(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<6>(
+                            Message::shl::<usize>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<6>(
                                         {
-                                            Message::ctor(t_1.p());
-                                            t_1.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"index\0"),
                                     ),
@@ -3911,27 +3980,25 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_378 = rt::guard(gtest_trace_378);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !index_done {
-                        for immutable in
-                            rt::values_in(JSTypedLoweringTest_JSLoadContextNoCell_Test_TestBody_kBooleans.p())
-                        {
+                        for immutable in rt::values_in(TEST_BODY_BOOLEANS.p()) {
                             let mut immutable_done = false;
                             while !immutable_done {
                                 {
-                                    rt::local!(gtest_trace_379, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_2, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_379,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                             379,
-                                            Message::op_shl_bool(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<10>(
+                                            Message::shl_bool(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<10>(
                                                         {
-                                                            Message::ctor(t_2.p());
-                                                            t_2.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"immutable\0"),
                                                     ),
@@ -3941,13 +4008,13 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_379 = rt::guard(gtest_trace_379);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !immutable_done {
-                                        let r1 = JSTypedLoweringTest::Reduce(
+                                        let r1 = JSTypedLoweringTest::reduce(
                                             this as *mut JSTypedLoweringTest,
-                                            TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                                            TFGraph::new_node_node_node_operator_3(
                                                 GraphTest::graph(this as *mut GraphTest),
-                                                JSOperatorBuilder::LoadContextNoCell(
+                                                JSOperatorBuilder::load_context_no_cell(
                                                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
                                                     0,
                                                     index,
@@ -3959,23 +4026,25 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                                             ),
                                         );
                                         {
-                                            let mut gtest_are_ = AssertionResultExpectation {
-                                                assertion_result: AssertionResult::new_bool_0(r1.Changed()),
-                                                expected_result: true,
-                                            };
-                                            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                                            rt::scoped!(
+                                                AssertionResultExpectation,
+                                                gtest_are_ = AssertionResultExpectation {
+                                                    assertion_result: AssertionResult::from_bool(r1.changed()),
+                                                    expected_result: true
+                                                }
+                                            );
                                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                                 {
-                                                    rt::temp!(t_3, Message);
-                                                    rt::temp!(t_6, basic_string<i8>);
-                                                    rt::temp!(t_5, AssertHelper);
-                                                    Message::ctor(t_3.p());
-                                                    let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(), __size_: 59, _of: std::marker::PhantomData }, 383, <basic_string<i8>>::to_string_view({
-                                                        GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                                        t_6.live()
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, basic_string<i8>);
+                                                    rt::temp!(t_3, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(), __size: 59, _of: std::marker::PhantomData }, 383, <basic_string<i8>>::to_string_view({
+                                                        get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
+                                                        t_2.live()
                                                     }));
-                                                    AssertHelper::op_assign(t_5.live(), a_4);
+                                                    AssertHelper::assign(t_3.live(), a);
                                                 }
                                                 return;
                                             }
@@ -3983,63 +4052,79 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
-                                                rt::temp!(t_9, Matcher<FieldAccess>);
-                                                rt::temp!(t_10, Matcher<*mut Node>);
-                                                rt::temp!(t_11, Matcher<*mut Node>);
-                                                rt::temp!(t_12, Matcher<*mut Node>);
-                                                rt::temp!(t_8, Matcher<*mut Node>);
-                                                rt::temp!(t_7, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                                                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_7.p(), {
-                                                    IsLoadField(
-                                                        t_8.p(),
+                                                rt::temp!(t, Matcher<FieldAccess>);
+                                                rt::temp!(t_2, Matcher<*mut Node>);
+                                                rt::temp!(t_3, Matcher<*mut Node>);
+                                                rt::temp!(t_4, Matcher<*mut Node>);
+                                                rt::temp!(t_5, Matcher<*mut Node>);
+                                                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                                                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_6.p(), {
+                                                    is_load_field(
+                                                        t_5.p(),
                                                         {
-                                                            <Matcher<FieldAccess>>::ctor_FieldAccess(
-                                                                t_9.p(),
-                                                                AccessBuilder::ForContextSlot(index),
+                                                            <Matcher<FieldAccess>>::construct_from_value(
+                                                                t.p(),
+                                                                AccessBuilder::for_context_slot(index),
                                                             );
-                                                            t_9.live()
+                                                            t.live()
                                                         },
                                                         {
-                                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_10.p(), context);
-                                                            t_10.live()
+                                                            <Matcher<*mut Node>>::construct_from_value(
+                                                                t_2.p(),
+                                                                context,
+                                                            );
+                                                            t_2.live()
                                                         },
                                                         {
-                                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_11.p(), effect);
-                                                            t_11.live()
+                                                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), effect);
+                                                            t_3.live()
                                                         },
                                                         {
-                                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_12.p(), control);
-                                                            t_12.live()
+                                                            <Matcher<*mut Node>>::construct_from_value(
+                                                                t_4.p(),
+                                                                control,
+                                                            );
+                                                            t_4.live()
                                                         },
                                                     );
-                                                    t_8.live()
+                                                    t_5.live()
                                                 });
-                                                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_7.live(), c"r1.replacement()".as_ptr(), &r1.replacement());
+                                                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                                                    *mut Node,
+                                                    *mut Node,
+                                                    0,
+                                                    MatcherCastImplNodePtrMatcherNode,
+                                                >(
+                                                    &raw mut gtest_ar,
+                                                    t_6.live(),
+                                                    c"r1.replacement()".as_ptr(),
+                                                    &r1.replacement(),
+                                                );
                                             }
                                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_13, Message);
-                                                    rt::temp!(t_15, AssertHelper);
-                                                    Message::ctor(t_13.p());
-                                                    let a_14 = t_13.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_15.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
                                                             .as_ptr(),
                                                         386,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_15.live(), a_14);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
-                                        let r2 = JSTypedLoweringTest::Reduce(
+                                        let r2 = JSTypedLoweringTest::reduce(
                                             this as *mut JSTypedLoweringTest,
-                                            TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                                            TFGraph::new_node_node_node_operator_3(
                                                 GraphTest::graph(this as *mut GraphTest),
-                                                JSOperatorBuilder::LoadContextNoCell(
+                                                JSOperatorBuilder::load_context_no_cell(
                                                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
                                                     1,
                                                     index,
@@ -4051,23 +4136,25 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                                             ),
                                         );
                                         {
-                                            let mut gtest_are_ = AssertionResultExpectation {
-                                                assertion_result: AssertionResult::new_bool_0(r2.Changed()),
-                                                expected_result: true,
-                                            };
-                                            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                                            rt::scoped!(
+                                                AssertionResultExpectation,
+                                                gtest_are_ = AssertionResultExpectation {
+                                                    assertion_result: AssertionResult::from_bool(r2.changed()),
+                                                    expected_result: true
+                                                }
+                                            );
                                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                                 {
-                                                    rt::temp!(t_16, Message);
-                                                    rt::temp!(t_19, basic_string<i8>);
-                                                    rt::temp!(t_18, AssertHelper);
-                                                    Message::ctor(t_16.p());
-                                                    let a_17 = t_16.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_18.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(), __size_: 59, _of: std::marker::PhantomData }, 391, <basic_string<i8>>::to_string_view({
-                                                        GetBoolAssertionFailureMessage(t_19.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                                        t_19.live()
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, basic_string<i8>);
+                                                    rt::temp!(t_3, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(), __size: 59, _of: std::marker::PhantomData }, 391, <basic_string<i8>>::to_string_view({
+                                                        get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
+                                                        t_2.live()
                                                     }));
-                                                    AssertHelper::op_assign(t_18.live(), a_17);
+                                                    AssertHelper::assign(t_3.live(), a);
                                                 }
                                                 return;
                                             }
@@ -4075,91 +4162,108 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
-                                                rt::temp!(t_22, Matcher<FieldAccess>);
-                                                rt::temp!(t_24, Matcher<FieldAccess>);
-                                                rt::temp!(t_25, Matcher<*mut Node>);
-                                                rt::temp!(t_26, Matcher<*mut Node>);
-                                                rt::temp!(t_27, Matcher<*mut Node>);
-                                                rt::temp!(t_23, Matcher<*mut Node>);
-                                                rt::temp!(t_28, Matcher<*mut Node>);
-                                                rt::temp!(t_29, Matcher<*mut Node>);
-                                                rt::temp!(t_21, Matcher<*mut Node>);
-                                                rt::temp!(t_20, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                                                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
-                                                    IsLoadField(
-                                                        t_21.p(),
-                                                        {
-                                                            <Matcher<FieldAccess>>::ctor_FieldAccess(
-                                                                t_22.p(),
-                                                                AccessBuilder::ForContextSlot(index),
-                                                            );
-                                                            t_22.live()
-                                                        },
-                                                        {
-                                                            IsLoadField(
-                                                                t_23.p(),
-                                                                {
-                                                                    <Matcher<FieldAccess>>::ctor_FieldAccess(
-                                                                        t_24.p(),
-                                                                        AccessBuilder::ForContextSlotKnownPointer(
-                                                                            Context::PREVIOUS_INDEX as usize,
-                                                                        ),
-                                                                    );
-                                                                    t_24.live()
-                                                                },
-                                                                {
-                                                                    <Matcher<*mut Node>>::ctor_Node_ptr(
-                                                                        t_25.p(),
-                                                                        context,
-                                                                    );
-                                                                    t_25.live()
-                                                                },
-                                                                {
-                                                                    <Matcher<*mut Node>>::ctor_Node_ptr(
-                                                                        t_26.p(),
-                                                                        effect,
-                                                                    );
-                                                                    t_26.live()
-                                                                },
-                                                                {
-                                                                    <Matcher<*mut Node>>::ctor_Node_ptr(
-                                                                        t_27.p(),
-                                                                        control,
-                                                                    );
-                                                                    t_27.live()
-                                                                },
-                                                            );
-                                                            t_23.live()
-                                                        },
-                                                        {
-                                                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_28.p(), unused__.p());
-                                                            t_28.live()
-                                                        },
-                                                        {
-                                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_29.p(), control);
-                                                            t_29.live()
-                                                        },
-                                                    );
-                                                    t_21.live()
-                                                });
-                                                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
+                                                rt::temp!(t, Matcher<FieldAccess>);
+                                                rt::temp!(t_2, Matcher<FieldAccess>);
+                                                rt::temp!(t_3, Matcher<*mut Node>);
+                                                rt::temp!(t_4, Matcher<*mut Node>);
+                                                rt::temp!(t_5, Matcher<*mut Node>);
+                                                rt::temp!(t_6, Matcher<*mut Node>);
+                                                rt::temp!(t_7, Matcher<*mut Node>);
+                                                rt::temp!(t_8, Matcher<*mut Node>);
+                                                rt::temp!(t_9, Matcher<*mut Node>);
+                                                rt::temp!(t_10, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                                                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(
+                                                    t_10.p(),
+                                                    {
+                                                        is_load_field(
+                                                            t_9.p(),
+                                                            {
+                                                                <Matcher<FieldAccess>>::construct_from_value(
+                                                                    t.p(),
+                                                                    AccessBuilder::for_context_slot(index),
+                                                                );
+                                                                t.live()
+                                                            },
+                                                            {
+                                                                is_load_field(
+                                                                    t_6.p(),
+                                                                    {
+                                                                        <Matcher<FieldAccess>>::construct_from_value(t_2.p(), AccessBuilder::for_context_slot_known_pointer(ContextField::PREVIOUS_INDEX as usize));
+                                                                        t_2.live()
+                                                                    },
+                                                                    {
+                                                                        <Matcher<*mut Node>>::construct_from_value(
+                                                                            t_3.p(),
+                                                                            context,
+                                                                        );
+                                                                        t_3.live()
+                                                                    },
+                                                                    {
+                                                                        <Matcher<*mut Node>>::construct_from_value(
+                                                                            t_4.p(),
+                                                                            effect,
+                                                                        );
+                                                                        t_4.live()
+                                                                    },
+                                                                    {
+                                                                        <Matcher<*mut Node>>::construct_from_value(
+                                                                            t_5.p(),
+                                                                            control,
+                                                                        );
+                                                                        t_5.live()
+                                                                    },
+                                                                );
+                                                                t_6.live()
+                                                            },
+                                                            {
+                                                                <Matcher<*mut Node>>::construct_from_m::<
+                                                                    *const AnythingMatcher,
+                                                                    *const AnythingMatcher,
+                                                                    (),
+                                                                >(
+                                                                    t_7.p(), __STATIC.p()
+                                                                );
+                                                                t_7.live()
+                                                            },
+                                                            {
+                                                                <Matcher<*mut Node>>::construct_from_value(
+                                                                    t_8.p(),
+                                                                    control,
+                                                                );
+                                                                t_8.live()
+                                                            },
+                                                        );
+                                                        t_9.live()
+                                                    },
+                                                );
+                                                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                                                    *mut Node,
+                                                    *mut Node,
+                                                    0,
+                                                    MatcherCastImplNodePtrMatcherNode,
+                                                >(
+                                                    &raw mut gtest_ar,
+                                                    t_10.live(),
+                                                    c"r2.replacement()".as_ptr(),
+                                                    &r2.replacement(),
+                                                );
                                             }
-                                            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
                                                             .as_ptr(),
                                                         398,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -4176,25 +4280,25 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
     }
 }
 
-pub static JSTypedLoweringTest_JSLoadContextNoCell_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_LOAD_CONTEXT_NO_CELL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSLoadContextNoCell_Test_test_info_() {
-    *JSTypedLoweringTest_JSLoadContextNoCell_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_load_context_no_cell_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_LOAD_CONTEXT_NO_CELL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_58ce);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSLoadContextNoCellTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSLoadContextNoCell".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4205,116 +4309,113 @@ pub unsafe fn start_JSTypedLoweringTest_JSLoadContextNoCell_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 371,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 371,
             ),
-            unique_ptr_58ce::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSLoadContextNoCell_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSLoadContextNoCell_Test>::internal_new_31c0d(),
-                );
+            UniquePtrJSTypedLoweringTestJSLoadContextNoCellTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSLoadContextNoCellTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSLoadContextNoCellTest>::new_js_typed_lowering_test_js_load_context_no_cell_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
+pub static TEST_BODY_BOOLEANS: rt::Global<[bool; 2]> = rt::Global::new([false, true]);
+
+impl JSTypedLoweringTestJSLoadContextNoCellTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_LOAD_CONTEXT_NO_CELL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSLoadContextNoCell
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
 
-pub static JSTypedLoweringTest_JSLoadContextNoCell_Test_TestBody_kBooleans: rt::Global<[bool; 2]> =
-    rt::Global::new([false, true]);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSLoadContextNoCellTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSLoadContextNoCellTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSLoadContextNoCellTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSLoadContextNoCellTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSLoadContextNoCellTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSLoadContextNoCellTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSLoadContextNoCellTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_LOAD_CONTEXT_NO_CELL_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSLoadContextNoCellTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSLoadContextNoCellTestVtable {
+        destroy: JSTypedLoweringTestJSLoadContextNoCellTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSLoadContextNoCellTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSLoadContextNoCellTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSStoreContextNoCell
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSStoreContextNoCell_Test {
+pub struct JSTypedLoweringTestJSStoreContextNoCellTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSStoreContextNoCell_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSStoreContextNoCell_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSStoreContextNoCell_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSStoreContextNoCell_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSStoreContextNoCell_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSStoreContextNoCell_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTest_JSStoreContextNoCell_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSStoreContextNoCell_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSStoreContextNoCell_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSStoreContextNoCell_Test_vtable {
-        destroy: JSTypedLoweringTest_JSStoreContextNoCell_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSStoreContextNoCell_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSStoreContextNoCell_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSStoreContextNoCell_Test_VTABLE.0.0.slots as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSStoreContextNoCell
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 0);
+impl JSTypedLoweringTestJSStoreContextNoCellTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 0);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let branch = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let branch = TFGraph::new_node_node_operator_node(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 GraphTest::common(this as *mut GraphTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
-            GraphTest::Parameter_Type(this as *mut GraphTest, Type::Boolean(), 1),
+            GraphTest::parameter_type(this as *mut GraphTest, Type::boolean(), 1),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let control = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let control = TFGraph::new_node_operator_node(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
+            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
-        for index in rt::values_in(kIndices.p()) {
+        for index in rt::values_in(INDICES.p()) {
             let mut index_done = false;
             while !index_done {
                 {
-                    rt::local!(gtest_trace_412, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_1, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_412,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             412,
-                            Message::op_shl_usize(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<6>(
+                            Message::shl::<usize>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<6>(
                                         {
-                                            Message::ctor(t_1.p());
-                                            t_1.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"index\0"),
                                     ),
@@ -4324,25 +4425,25 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_412 = rt::guard(gtest_trace_412);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !index_done {
-                        for type_ in rt::values_in(kJSTypes.p()) {
+                        for type_ in rt::values_in(JS_TYPES.p()) {
                             let mut type_done = false;
                             while !type_done {
                                 {
-                                    rt::local!(gtest_trace_413, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_2, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_413,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                                             413,
-                                            Message::op_shl_Type(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<5>(
+                                            Message::shl_3::<Type>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<5>(
                                                         {
-                                                            Message::ctor(t_2.p());
-                                                            t_2.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"type\0"),
                                                     ),
@@ -4352,14 +4453,14 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_413 = rt::guard(gtest_trace_413);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !type_done {
-                                        let value = GraphTest::Parameter_Type(this as *mut GraphTest, type_, 0);
-                                        let r1 = JSTypedLoweringTest::Reduce(
+                                        let value = GraphTest::parameter_type(this as *mut GraphTest, type_, 0);
+                                        let r1 = JSTypedLoweringTest::reduce(
                                             this as *mut JSTypedLoweringTest,
-                                            TFGraph::NewNode_Node_ptr_7d0a(
+                                            TFGraph::new_node_node_node_node_16(
                                                 GraphTest::graph(this as *mut GraphTest),
-                                                JSOperatorBuilder::StoreContextNoCell(
+                                                JSOperatorBuilder::store_context_no_cell(
                                                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
                                                     0,
                                                     index,
@@ -4371,23 +4472,25 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
                                             ),
                                         );
                                         {
-                                            let mut gtest_are_ = AssertionResultExpectation {
-                                                assertion_result: AssertionResult::new_bool_0(r1.Changed()),
-                                                expected_result: true,
-                                            };
-                                            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                                            rt::scoped!(
+                                                AssertionResultExpectation,
+                                                gtest_are_ = AssertionResultExpectation {
+                                                    assertion_result: AssertionResult::from_bool(r1.changed()),
+                                                    expected_result: true
+                                                }
+                                            );
                                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                                 {
-                                                    rt::temp!(t_3, Message);
-                                                    rt::temp!(t_6, basic_string<i8>);
-                                                    rt::temp!(t_5, AssertHelper);
-                                                    Message::ctor(t_3.p());
-                                                    let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(), __size_: 59, _of: std::marker::PhantomData }, 419, <basic_string<i8>>::to_string_view({
-                                                        GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                                        t_6.live()
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, basic_string<i8>);
+                                                    rt::temp!(t_3, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(), __size: 59, _of: std::marker::PhantomData }, 419, <basic_string<i8>>::to_string_view({
+                                                        get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
+                                                        t_2.live()
                                                     }));
-                                                    AssertHelper::op_assign(t_5.live(), a_4);
+                                                    AssertHelper::assign(t_3.live(), a);
                                                 }
                                                 return;
                                             }
@@ -4395,68 +4498,84 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
-                                                rt::temp!(t_9, Matcher<FieldAccess>);
-                                                rt::temp!(t_10, Matcher<*mut Node>);
-                                                rt::temp!(t_11, Matcher<*mut Node>);
-                                                rt::temp!(t_12, Matcher<*mut Node>);
-                                                rt::temp!(t_13, Matcher<*mut Node>);
-                                                rt::temp!(t_8, Matcher<*mut Node>);
+                                                rt::temp!(t, Matcher<FieldAccess>);
+                                                rt::temp!(t_2, Matcher<*mut Node>);
+                                                rt::temp!(t_3, Matcher<*mut Node>);
+                                                rt::temp!(t_4, Matcher<*mut Node>);
+                                                rt::temp!(t_5, Matcher<*mut Node>);
+                                                rt::temp!(t_6, Matcher<*mut Node>);
                                                 rt::temp!(t_7, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                                                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_7.p(), {
-                                                    IsStoreField(
-                                                        t_8.p(),
+                                                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_7.p(), {
+                                                    is_store_field(
+                                                        t_6.p(),
                                                         {
-                                                            <Matcher<FieldAccess>>::ctor_FieldAccess(
-                                                                t_9.p(),
-                                                                AccessBuilder::ForContextSlot(index),
+                                                            <Matcher<FieldAccess>>::construct_from_value(
+                                                                t.p(),
+                                                                AccessBuilder::for_context_slot(index),
                                                             );
-                                                            t_9.live()
+                                                            t.live()
                                                         },
                                                         {
-                                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_10.p(), context);
-                                                            t_10.live()
+                                                            <Matcher<*mut Node>>::construct_from_value(
+                                                                t_2.p(),
+                                                                context,
+                                                            );
+                                                            t_2.live()
                                                         },
                                                         {
-                                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_11.p(), value);
-                                                            t_11.live()
+                                                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), value);
+                                                            t_3.live()
                                                         },
                                                         {
-                                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_12.p(), effect);
-                                                            t_12.live()
+                                                            <Matcher<*mut Node>>::construct_from_value(t_4.p(), effect);
+                                                            t_4.live()
                                                         },
                                                         {
-                                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_13.p(), control);
-                                                            t_13.live()
+                                                            <Matcher<*mut Node>>::construct_from_value(
+                                                                t_5.p(),
+                                                                control,
+                                                            );
+                                                            t_5.live()
                                                         },
                                                     );
-                                                    t_8.live()
+                                                    t_6.live()
                                                 });
-                                                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_7.live(), c"r1.replacement()".as_ptr(), &r1.replacement());
+                                                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                                                    *mut Node,
+                                                    *mut Node,
+                                                    0,
+                                                    MatcherCastImplNodePtrMatcherNode,
+                                                >(
+                                                    &raw mut gtest_ar,
+                                                    t_7.live(),
+                                                    c"r1.replacement()".as_ptr(),
+                                                    &r1.replacement(),
+                                                );
                                             }
                                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_14, Message);
-                                                    rt::temp!(t_16, AssertHelper);
-                                                    Message::ctor(t_14.p());
-                                                    let a_15 = t_14.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_16.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
                                                             .as_ptr(),
                                                         422,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_16.live(), a_15);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
-                                        let r2 = JSTypedLoweringTest::Reduce(
+                                        let r2 = JSTypedLoweringTest::reduce(
                                             this as *mut JSTypedLoweringTest,
-                                            TFGraph::NewNode_Node_ptr_7d0a(
+                                            TFGraph::new_node_node_node_node_16(
                                                 GraphTest::graph(this as *mut GraphTest),
-                                                JSOperatorBuilder::StoreContextNoCell(
+                                                JSOperatorBuilder::store_context_no_cell(
                                                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
                                                     1,
                                                     index,
@@ -4468,23 +4587,25 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
                                             ),
                                         );
                                         {
-                                            let mut gtest_are_ = AssertionResultExpectation {
-                                                assertion_result: AssertionResult::new_bool_0(r2.Changed()),
-                                                expected_result: true,
-                                            };
-                                            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                                            rt::scoped!(
+                                                AssertionResultExpectation,
+                                                gtest_are_ = AssertionResultExpectation {
+                                                    assertion_result: AssertionResult::from_bool(r2.changed()),
+                                                    expected_result: true
+                                                }
+                                            );
                                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                                 {
-                                                    rt::temp!(t_17, Message);
-                                                    rt::temp!(t_20, basic_string<i8>);
-                                                    rt::temp!(t_19, AssertHelper);
-                                                    Message::ctor(t_17.p());
-                                                    let a_18 = t_17.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(), __size_: 59, _of: std::marker::PhantomData }, 427, <basic_string<i8>>::to_string_view({
-                                                        GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                                        t_20.live()
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, basic_string<i8>);
+                                                    rt::temp!(t_3, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(), __size: 59, _of: std::marker::PhantomData }, 427, <basic_string<i8>>::to_string_view({
+                                                        get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
+                                                        t_2.live()
                                                     }));
-                                                    AssertHelper::op_assign(t_19.live(), a_18);
+                                                    AssertHelper::assign(t_3.live(), a);
                                                 }
                                                 return;
                                             }
@@ -4492,96 +4613,116 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
-                                                rt::temp!(t_23, Matcher<FieldAccess>);
-                                                rt::temp!(t_25, Matcher<FieldAccess>);
-                                                rt::temp!(t_26, Matcher<*mut Node>);
-                                                rt::temp!(t_27, Matcher<*mut Node>);
-                                                rt::temp!(t_28, Matcher<*mut Node>);
-                                                rt::temp!(t_24, Matcher<*mut Node>);
-                                                rt::temp!(t_29, Matcher<*mut Node>);
-                                                rt::temp!(t_30, Matcher<*mut Node>);
-                                                rt::temp!(t_31, Matcher<*mut Node>);
-                                                rt::temp!(t_22, Matcher<*mut Node>);
-                                                rt::temp!(t_21, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                                                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_21.p(), {
-                                                    IsStoreField(
-                                                        t_22.p(),
-                                                        {
-                                                            <Matcher<FieldAccess>>::ctor_FieldAccess(
-                                                                t_23.p(),
-                                                                AccessBuilder::ForContextSlot(index),
-                                                            );
-                                                            t_23.live()
-                                                        },
-                                                        {
-                                                            IsLoadField(
-                                                                t_24.p(),
-                                                                {
-                                                                    <Matcher<FieldAccess>>::ctor_FieldAccess(
-                                                                        t_25.p(),
-                                                                        AccessBuilder::ForContextSlotKnownPointer(
-                                                                            Context::PREVIOUS_INDEX as usize,
-                                                                        ),
-                                                                    );
-                                                                    t_25.live()
-                                                                },
-                                                                {
-                                                                    <Matcher<*mut Node>>::ctor_Node_ptr(
-                                                                        t_26.p(),
-                                                                        context,
-                                                                    );
-                                                                    t_26.live()
-                                                                },
-                                                                {
-                                                                    <Matcher<*mut Node>>::ctor_Node_ptr(
-                                                                        t_27.p(),
-                                                                        effect,
-                                                                    );
-                                                                    t_27.live()
-                                                                },
-                                                                {
-                                                                    <Matcher<*mut Node>>::ctor_Node_ptr(
-                                                                        t_28.p(),
-                                                                        control,
-                                                                    );
-                                                                    t_28.live()
-                                                                },
-                                                            );
-                                                            t_24.live()
-                                                        },
-                                                        {
-                                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_29.p(), value);
-                                                            t_29.live()
-                                                        },
-                                                        {
-                                                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_30.p(), unused__.p());
-                                                            t_30.live()
-                                                        },
-                                                        {
-                                                            <Matcher<*mut Node>>::ctor_Node_ptr(t_31.p(), control);
-                                                            t_31.live()
-                                                        },
-                                                    );
-                                                    t_22.live()
-                                                });
-                                                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_21.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
+                                                rt::temp!(t, Matcher<FieldAccess>);
+                                                rt::temp!(t_2, Matcher<FieldAccess>);
+                                                rt::temp!(t_3, Matcher<*mut Node>);
+                                                rt::temp!(t_4, Matcher<*mut Node>);
+                                                rt::temp!(t_5, Matcher<*mut Node>);
+                                                rt::temp!(t_6, Matcher<*mut Node>);
+                                                rt::temp!(t_7, Matcher<*mut Node>);
+                                                rt::temp!(t_8, Matcher<*mut Node>);
+                                                rt::temp!(t_9, Matcher<*mut Node>);
+                                                rt::temp!(t_10, Matcher<*mut Node>);
+                                                rt::temp!(t_11, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                                                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(
+                                                    t_11.p(),
+                                                    {
+                                                        is_store_field(
+                                                            t_10.p(),
+                                                            {
+                                                                <Matcher<FieldAccess>>::construct_from_value(
+                                                                    t.p(),
+                                                                    AccessBuilder::for_context_slot(index),
+                                                                );
+                                                                t.live()
+                                                            },
+                                                            {
+                                                                is_load_field(
+                                                                    t_6.p(),
+                                                                    {
+                                                                        <Matcher<FieldAccess>>::construct_from_value(t_2.p(), AccessBuilder::for_context_slot_known_pointer(ContextField::PREVIOUS_INDEX as usize));
+                                                                        t_2.live()
+                                                                    },
+                                                                    {
+                                                                        <Matcher<*mut Node>>::construct_from_value(
+                                                                            t_3.p(),
+                                                                            context,
+                                                                        );
+                                                                        t_3.live()
+                                                                    },
+                                                                    {
+                                                                        <Matcher<*mut Node>>::construct_from_value(
+                                                                            t_4.p(),
+                                                                            effect,
+                                                                        );
+                                                                        t_4.live()
+                                                                    },
+                                                                    {
+                                                                        <Matcher<*mut Node>>::construct_from_value(
+                                                                            t_5.p(),
+                                                                            control,
+                                                                        );
+                                                                        t_5.live()
+                                                                    },
+                                                                );
+                                                                t_6.live()
+                                                            },
+                                                            {
+                                                                <Matcher<*mut Node>>::construct_from_value(
+                                                                    t_7.p(),
+                                                                    value,
+                                                                );
+                                                                t_7.live()
+                                                            },
+                                                            {
+                                                                <Matcher<*mut Node>>::construct_from_m::<
+                                                                    *const AnythingMatcher,
+                                                                    *const AnythingMatcher,
+                                                                    (),
+                                                                >(
+                                                                    t_8.p(), __STATIC.p()
+                                                                );
+                                                                t_8.live()
+                                                            },
+                                                            {
+                                                                <Matcher<*mut Node>>::construct_from_value(
+                                                                    t_9.p(),
+                                                                    control,
+                                                                );
+                                                                t_9.live()
+                                                            },
+                                                        );
+                                                        t_10.live()
+                                                    },
+                                                );
+                                                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                                                    *mut Node,
+                                                    *mut Node,
+                                                    0,
+                                                    MatcherCastImplNodePtrMatcherNode,
+                                                >(
+                                                    &raw mut gtest_ar,
+                                                    t_11.live(),
+                                                    c"r2.replacement()".as_ptr(),
+                                                    &r2.replacement(),
+                                                );
                                             }
-                                            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_32, Message);
-                                                    rt::temp!(t_34, AssertHelper);
-                                                    Message::ctor(t_32.p());
-                                                    let a_33 = t_32.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_34.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc"
                                                             .as_ptr(),
                                                         434,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_34.live(), a_33);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -4598,25 +4739,25 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
     }
 }
 
-pub static JSTypedLoweringTest_JSStoreContextNoCell_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_STORE_CONTEXT_NO_CELL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSStoreContextNoCell_Test_test_info_() {
-    *JSTypedLoweringTest_JSStoreContextNoCell_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_store_context_no_cell_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_STORE_CONTEXT_NO_CELL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9519);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSStoreContextNoCellTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSStoreContextNoCell".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4627,91 +4768,88 @@ pub unsafe fn start_JSTypedLoweringTest_JSStoreContextNoCell_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 406,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 406,
             ),
-            unique_ptr_9519::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSStoreContextNoCell_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSStoreContextNoCell_Test>::internal_new_55b1d(),
-                );
+            UniquePtrJSTypedLoweringTestJSStoreContextNoCellTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSStoreContextNoCellTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSStoreContextNoCellTest>::new_js_typed_lowering_test_js_store_context_no_cell_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
+impl JSTypedLoweringTestJSStoreContextNoCellTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_STORE_CONTEXT_NO_CELL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSStoreContextNoCell
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSStoreContextNoCellTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSStoreContextNoCellTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSStoreContextNoCellTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSStoreContextNoCellTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSStoreContextNoCellTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSStoreContextNoCellTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSStoreContextNoCellTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_STORE_CONTEXT_NO_CELL_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSStoreContextNoCellTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSStoreContextNoCellTestVtable {
+        destroy: JSTypedLoweringTestJSStoreContextNoCellTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSStoreContextNoCellTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSStoreContextNoCellTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSLoadNamed
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSLoadNamedStringLength_Test {
+pub struct JSTypedLoweringTestJSLoadNamedStringLengthTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSLoadNamedStringLength_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSLoadNamedStringLength_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSLoadNamedStringLength_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSLoadNamedStringLength_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSLoadNamedStringLength_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSLoadNamedStringLength_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTest_JSLoadNamedStringLength_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSLoadNamedStringLength_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSLoadNamedStringLength_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSLoadNamedStringLength_Test_vtable {
-        destroy: JSTypedLoweringTest_JSLoadNamedStringLength_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSLoadNamedStringLength_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSLoadNamedStringLength_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSLoadNamedStringLength_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSLoadNamedStringLength_Test_VTABLE.0.0.slots as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSLoadNamed
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl JSTypedLoweringTestJSLoadNamedStringLengthTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let name = JSHeapBroker::length_string(GraphTest::broker(this as *mut GraphTest)).base.base;
-        let receiver = GraphTest::Parameter_Type(this as *mut GraphTest, Type::String_(), 0);
-        let feedback = GraphTest::UndefinedConstant(this as *mut GraphTest);
-        let context = GraphTest::UndefinedConstant(this as *mut GraphTest);
+        let receiver = GraphTest::parameter_type(this as *mut GraphTest, Type::string(), 0);
+        let feedback = GraphTest::undefined_constant(this as *mut GraphTest);
+        let context = GraphTest::undefined_constant(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_8d33(
+            TFGraph::new_node_node_node_node_14(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::LoadNamed(
+                JSOperatorBuilder::load_named(
                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
                     name,
                     &FeedbackSource::new(),
@@ -4719,45 +4857,47 @@ impl JSTypedLoweringTest_JSLoadNamedStringLength_Test {
                 receiver,
                 feedback,
                 context,
-                GraphTest::EmptyFrameState(this as *mut GraphTest),
+                GraphTest::empty_frame_state(this as *mut GraphTest),
                 effect,
                 control,
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         453,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -4765,58 +4905,64 @@ impl JSTypedLoweringTest_JSLoadNamedStringLength_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
-                    IsStringLength(t_6.p(), {
-                        <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), receiver);
-                        t_7.live()
+                rt::temp!(t, Matcher<*mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node>);
+                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
+                    is_string_length(t_2.p(), {
+                        <Matcher<*mut Node>>::construct_from_value(t.p(), receiver);
+                        t.live()
                     });
-                    t_6.live()
+                    t_2.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         454,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSLoadNamedStringLength_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_LOAD_NAMED_STRING_LENGTH_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSLoadNamedStringLength_Test_test_info_() {
-    *JSTypedLoweringTest_JSLoadNamedStringLength_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_test_js_load_named_string_length_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_LOAD_NAMED_STRING_LENGTH_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9c77);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSLoadNamedStringLengthTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSLoadNamedStringLength".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4827,93 +4973,91 @@ pub unsafe fn start_JSTypedLoweringTest_JSLoadNamedStringLength_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_JSTypedLoweringTest(),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 443,
             ),
-            SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 443,
             ),
-            unique_ptr_9c77::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSLoadNamedStringLength_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTest_JSLoadNamedStringLength_Test>::internal_new_b0d9e(),
-                );
+            UniquePtrJSTypedLoweringTestJSLoadNamedStringLengthTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSLoadNamedStringLengthTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSLoadNamedStringLengthTest>::new_js_typed_lowering_test_js_load_named_string_length_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTest_JSLoadNamedStringLength_Test {
+impl JSTypedLoweringTestJSLoadNamedStringLengthTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_LOAD_NAMED_STRING_LENGTH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSLoadNamed
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSLoadNamedStringLengthTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSLoadNamedStringLengthTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSLoadNamedStringLengthTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSLoadNamedStringLengthTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSLoadNamedStringLengthTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSLoadNamedStringLengthTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSLoadNamedStringLengthTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_LOAD_NAMED_STRING_LENGTH_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSLoadNamedStringLengthTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSLoadNamedStringLengthTestVtable {
+        destroy: JSTypedLoweringTestJSLoadNamedStringLengthTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSLoadNamedStringLengthTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSLoadNamedStringLengthTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // -----------------------------------------------------------------------------
 // JSAdd
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSAddWithString_Test {
+pub struct JSTypedLoweringTestJSAddWithStringTest {
     pub base: JSTypedLoweringTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTest_JSAddWithString_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTest_JSAddWithString_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTest_JSAddWithString_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTest_JSAddWithString_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTest_JSAddWithString_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTest_JSAddWithString_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTest_JSAddWithString_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTest_JSAddWithString_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTest_JSAddWithString_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTest_JSAddWithString_Test_vtable {
-        destroy: JSTypedLoweringTest_JSAddWithString_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTest_JSAddWithString_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTest_JSAddWithString_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTest_JSAddWithString_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTest_JSAddWithString_Test_VTABLE.0.0.slots as *const rt::Table;
-        // -----------------------------------------------------------------------------
-        // JSAdd
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let lhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::String_(), 0);
-        let rhs = GraphTest::Parameter_Type(this as *mut GraphTest, Type::String_(), 1);
-        let feedback = GraphTest::UndefinedConstant(this as *mut GraphTest);
-        let context = GraphTest::Parameter_Type(this as *mut GraphTest, Type::Any(), 2);
-        let frame_state = GraphTest::EmptyFrameState(this as *mut GraphTest);
+impl JSTypedLoweringTestJSAddWithStringTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let lhs = GraphTest::parameter_type(this as *mut GraphTest, Type::string(), 0);
+        let rhs = GraphTest::parameter_type(this as *mut GraphTest, Type::string(), 1);
+        let feedback = GraphTest::undefined_constant(this as *mut GraphTest);
+        let context = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 2);
+        let frame_state = GraphTest::empty_frame_state(this as *mut GraphTest);
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let r = JSTypedLoweringTest::Reduce(
+        let r = JSTypedLoweringTest::reduce(
             this as *mut JSTypedLoweringTest,
-            TFGraph::NewNode_Node_ptr_c434(
+            TFGraph::new_node_node_node_node_13(
                 GraphTest::graph(this as *mut GraphTest),
-                JSOperatorBuilder::Add(
+                JSOperatorBuilder::add(
                     JSTypedLoweringTest::javascript(this as *mut JSTypedLoweringTest),
-                    &FeedbackSourceWithOneBinarySlot(this as *mut JSTypedLoweringTest),
+                    &feedback_source_with_one_binary_slot(this as *mut JSTypedLoweringTest),
                 ),
                 lhs,
                 rhs,
@@ -4925,39 +5069,41 @@ impl JSTypedLoweringTest_JSAddWithString_Test {
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(r.Changed()),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         473,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -4965,115 +5111,155 @@ impl JSTypedLoweringTest_JSAddWithString_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t, Matcher<*mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node>);
+                rt::temp!(t_3, Matcher<*mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node>);
                 rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
-                    IsStringConcat(
-                        t_6.p(),
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
+                    is_string_concat(
+                        t_4.p(),
                         {
-                            <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
-                                t_7.p(),
-                                unused__.p(),
+                            <Matcher<*mut Node>>::construct_from_m::<*const AnythingMatcher, *const AnythingMatcher, ()>(
+                                t.p(),
+                                __STATIC.p(),
                             );
-                            t_7.live()
+                            t.live()
                         },
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), lhs);
-                            t_8.live()
+                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), lhs);
+                            t_2.live()
                         },
                         {
-                            <Matcher<*mut Node>>::ctor_Node_ptr(t_9.p(), rhs);
-                            t_9.live()
+                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), rhs);
+                            t_3.live()
                         },
                     );
-                    t_6.live()
+                    t_4.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
+                    *mut Node,
+                    *mut Node,
+                    0,
+                    MatcherCastImplNodePtrMatcherNode,
+                >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                         474,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSTypedLoweringTest_JSAddWithString_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TEST_JS_ADD_WITH_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTest_JSAddWithString_Test_test_info_() {
-    *JSTypedLoweringTest_JSAddWithString_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_f56f);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"JSAddWithString".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        462,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_JSTypedLoweringTest(),
-                SuiteApiResolver::<JSTypedLoweringTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+pub unsafe fn start_js_typed_lowering_test_js_add_with_string_test_test_info() {
+    *JS_TYPED_LOWERING_TEST_JS_ADD_WITH_STRING_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTestJSAddWithStringTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"JSAddWithString".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     462,
-                ),
-                SuiteApiResolver::<JSTypedLoweringTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                    462,
-                ),
-                unique_ptr_f56f::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTest_JSAddWithString_Test>>(
-                        TestFactoryImpl::<JSTypedLoweringTest_JSAddWithString_Test>::internal_new_5f7f9(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_js_typed_lowering_test(),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                462,
+            ),
+            SuiteApiResolver::<JSTypedLoweringTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                462,
+            ),
+            UniquePtrJSTypedLoweringTestJSAddWithStringTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTestJSAddWithStringTest>>(TestFactoryImplVtable::<JSTypedLoweringTestJSAddWithStringTest>::new_js_typed_lowering_test_js_add_with_string_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl JSTypedLoweringTest_JSAddWithString_Test {
+impl JSTypedLoweringTestJSAddWithStringTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        JSTypedLoweringTest::construct(this as *mut JSTypedLoweringTest);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TEST_JS_ADD_WITH_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSAdd
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTest::destroy(this as *mut JSTypedLoweringTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTestJSAddWithStringTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTestJSAddWithStringTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTestJSAddWithStringTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTestJSAddWithStringTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTestJSAddWithStringTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTestJSAddWithStringTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTestJSAddWithStringTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TEST_JS_ADD_WITH_STRING_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTestJSAddWithStringTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTestJSAddWithStringTestVtable {
+        destroy: JSTypedLoweringTestJSAddWithStringTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTestJSAddWithStringTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTestJSAddWithStringTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTester {
     pub base: JSHeapBrokerTestBase,
     pub isolate: *mut Isolate,
-    pub zone_: *mut Zone,
+    pub zone: *mut Zone,
     pub tick_counter: TickCounter,
     pub binop: *const Operator,
     pub unop: *const Operator,
@@ -5087,134 +5273,128 @@ pub struct JSTypedLoweringTester {
     pub deps: CompilationDependencies,
 }
 
-impl rt::Destroy for JSTypedLoweringTester {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSTypedLoweringTester) { JSTypedLoweringTester::dtor(this) }
-}
-
 impl JSTypedLoweringTester {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        CompilationDependencies::dtor(&raw mut (*this).deps);
-        Typer::dtor(&raw mut (*this).typer);
-        JSHeapBrokerTestBase::dtor(this as *mut JSHeapBrokerTestBase);
+    pub unsafe fn destroy(this: *mut Self) {
+        CompilationDependencies::destroy(&raw mut (*this).deps);
+        Typer::destroy(&raw mut (*this).typer);
+        JSHeapBrokerTestBase::destroy(this as *mut JSHeapBrokerTestBase);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, num_parameters: i32) {
-        JSHeapBrokerTestBase::ctor(this as *mut JSHeapBrokerTestBase, isolate, zone);
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, num_parameters: i32) {
+        JSHeapBrokerTestBase::construct(this as *mut JSHeapBrokerTestBase, isolate, zone);
         (*this).isolate = isolate;
-        (*this).zone_ = zone;
+        (*this).zone = zone;
         (*this).tick_counter = TickCounter::new();
         (*this).binop = std::ptr::null::<Operator>();
         (*this).unop = std::ptr::null::<Operator>();
-        JSOperatorBuilder::ctor(&raw mut (*this).javascript, zone);
-        MachineOperatorBuilder::ctor(
+        JSOperatorBuilder::construct(&raw mut (*this).javascript, zone);
+        MachineOperatorBuilder::construct(
             &raw mut (*this).machine,
             zone,
             MachineType::PointerRepresentation(),
-            MachineOperatorBuilder::kNoFlags,
-            MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
+            MachineOperatorBuilder::NO_FLAGS,
+            AlignmentRequirements::full_unaligned_access_support(),
         );
-        SimplifiedOperatorBuilder::ctor(&raw mut (*this).simplified, zone);
-        CommonOperatorBuilder::ctor(&raw mut (*this).common, zone);
-        TFGraph::ctor(&raw mut (*this).graph, zone);
-        Typer::ctor(
+        SimplifiedOperatorBuilder::construct(&raw mut (*this).simplified, zone);
+        CommonOperatorBuilder::construct(&raw mut (*this).common, zone);
+        TFGraph::construct(&raw mut (*this).graph, zone);
+        Typer::construct(
             &raw mut (*this).typer,
             JSHeapBrokerTestBase::broker(this as *mut JSHeapBrokerTestBase),
-            <Flags<u8>>::base_new_T_a7beb(Typer::kNoFlags),
+            <Flags<TyperFlag, u8>>::from_flag_typer_flag(TyperFlag::NoFlags),
             &raw mut (*this).graph,
             &raw mut (*this).tick_counter,
         );
         (*this).context_node = std::ptr::null_mut::<Node>();
-        CompilationDependencies::ctor(
+        CompilationDependencies::construct(
             &raw mut (*this).deps,
             JSHeapBrokerTestBase::broker(this as *mut JSHeapBrokerTestBase),
             zone,
         );
-        TFGraph::SetStart(
+        TFGraph::set_start(
             &raw mut (*this).graph,
-            TFGraph::NewNode(
+            TFGraph::new_node_2(
                 &raw mut (*this).graph,
-                CommonOperatorBuilder::Start(&raw mut (*this).common, num_parameters),
+                CommonOperatorBuilder::start(&raw mut (*this).common, num_parameters),
             ),
         );
-        TFGraph::SetEnd(
+        TFGraph::set_end(
             &raw mut (*this).graph,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 &raw mut (*this).graph,
-                CommonOperatorBuilder::End(&raw mut (*this).common, 1),
+                CommonOperatorBuilder::end(&raw mut (*this).common, 1),
                 TFGraph::start(&raw const (*this).graph),
             ),
         );
-        Typer::Run(&raw mut (*this).typer);
+        Typer::run(&raw mut (*this).typer);
     }
 
     #[inline]
     pub unsafe fn main_isolate(this: *mut Self) -> *mut Isolate { (*this).isolate }
 
     #[inline]
-    pub unsafe fn main_zone(this: *mut Self) -> *mut Zone { (*this).zone_ }
+    pub unsafe fn main_zone(this: *mut Self) -> *mut Zone { (*this).zone }
 
     #[inline]
-    pub unsafe fn Parameter(this: *mut Self, t: Type, index: i32) -> *mut Node {
-        let n = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+    pub unsafe fn parameter(this: *mut Self, t: Type, index: i32) -> *mut Node {
+        let n = TFGraph::new_node_operator_node(
             &raw mut (*this).graph,
-            CommonOperatorBuilder::Parameter(&raw mut (*this).common, index, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(&raw mut (*this).common, index, std::ptr::null::<i8>()),
             TFGraph::start(&raw const (*this).graph),
         );
-        NodeProperties::SetType(n, t);
+        NodeProperties::set_type(n, t);
         n
     }
 
     #[inline]
-    pub unsafe fn UndefinedConstant(this: *mut Self) -> *mut Node {
-        let value =
-            Handle::<HeapObject>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-            ));
-        TFGraph::NewNode(
+    pub unsafe fn undefined_constant(this: *mut Self) -> *mut Node {
+        let value = Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+        ));
+        TFGraph::new_node_2(
             &raw mut (*this).graph,
-            CommonOperatorBuilder::HeapConstant(&raw mut (*this).common, &raw const value),
+            CommonOperatorBuilder::heap_constant(&raw mut (*this).common, &raw const value),
         )
     }
 
     #[inline]
-    pub unsafe fn EmptyFrameState(this: *mut Self, context: *mut Node) -> *mut Node {
-        let parameters = TFGraph::NewNode(
+    pub unsafe fn empty_frame_state(this: *mut Self, context: *mut Node) -> *mut Node {
+        let parameters = TFGraph::new_node_2(
             &raw mut (*this).graph,
-            CommonOperatorBuilder::StateValues(&raw mut (*this).common, 0, SparseInputMask::Dense()),
+            CommonOperatorBuilder::state_values(&raw mut (*this).common, 0, SparseInputMask::dense()),
         );
-        let locals = TFGraph::NewNode(
+        let locals = TFGraph::new_node_2(
             &raw mut (*this).graph,
-            CommonOperatorBuilder::StateValues(&raw mut (*this).common, 0, SparseInputMask::Dense()),
+            CommonOperatorBuilder::state_values(&raw mut (*this).common, 0, SparseInputMask::dense()),
         );
-        let stack = TFGraph::NewNode(
+        let stack = TFGraph::new_node_2(
             &raw mut (*this).graph,
-            CommonOperatorBuilder::StateValues(&raw mut (*this).common, 0, SparseInputMask::Dense()),
+            CommonOperatorBuilder::state_values(&raw mut (*this).common, 0, SparseInputMask::dense()),
         );
-        let function_info = CommonOperatorBuilder::CreateFrameStateFunctionInfo(
+        let function_info = CommonOperatorBuilder::create_frame_state_function_info(
             &raw mut (*this).common,
-            frame_state_type::kUnoptimizedFunction,
+            FrameStateType::UnoptimizedFunction,
             0,
             0,
             0,
             Handle::<SharedFunctionInfo>::new(),
             Handle::<BytecodeArray>::new(),
         );
-        let state_node = TFGraph::NewNode_Node_ptr_8d33(
+        let state_node = TFGraph::new_node_node_node_node_14(
             &raw mut (*this).graph,
-            CommonOperatorBuilder::FrameState(
+            CommonOperatorBuilder::frame_state(
                 &raw mut (*this).common,
-                BytecodeOffset::None_(),
-                OutputFrameStateCombine::Ignore(),
+                BytecodeOffset::none(),
+                OutputFrameStateCombine::ignore(),
                 function_info,
             ),
             parameters,
             locals,
             stack,
             context,
-            Self::UndefinedConstant(this),
+            Self::undefined_constant(this),
             TFGraph::start(&raw const (*this).graph),
         );
         state_node
@@ -5222,38 +5402,36 @@ impl JSTypedLoweringTester {
 
     #[inline]
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> *mut Node {
-        rt::local!(jsgraph, JSGraph);
-        JSGraph::ctor(
-            jsgraph,
-            Self::main_isolate(this),
-            &raw mut (*this).graph,
-            &raw mut (*this).common,
-            &raw mut (*this).javascript,
-            &raw mut (*this).simplified,
-            &raw mut (*this).machine,
+        rt::object!(
+            jsgraph = JSGraph::construct(
+                Self::main_isolate(this),
+                &raw mut (*this).graph,
+                &raw mut (*this).common,
+                &raw mut (*this).javascript,
+                &raw mut (*this).simplified,
+                &raw mut (*this).machine
+            )
         );
-        let _jsgraph = rt::guard(jsgraph);
-        rt::local!(graph_reducer, GraphReducer);
-        GraphReducer::ctor(
-            graph_reducer,
-            Self::main_zone(this),
-            &raw mut (*this).graph,
-            &raw mut (*this).tick_counter,
-            JSHeapBrokerTestBase::broker(this as *mut JSHeapBrokerTestBase),
-            std::ptr::null_mut::<Node>(),
-            std::ptr::null_mut::<ObserveNodeManager>(),
+        rt::object!(
+            graph_reducer = GraphReducer::construct(
+                Self::main_zone(this),
+                &raw mut (*this).graph,
+                &raw mut (*this).tick_counter,
+                JSHeapBrokerTestBase::broker(this as *mut JSHeapBrokerTestBase),
+                std::ptr::null_mut::<Node>(),
+                std::ptr::null_mut::<ObserveNodeManager>()
+            )
         );
-        let _graph_reducer = rt::guard(graph_reducer);
-        rt::local!(reducer, JSTypedLowering);
-        JSTypedLowering::ctor(
-            reducer,
-            graph_reducer as *mut AdvancedReducer_Editor,
-            jsgraph,
-            JSHeapBrokerTestBase::broker(this as *mut JSHeapBrokerTestBase),
-            Self::main_zone(this),
+        rt::local!(
+            reducer = JSTypedLowering::construct(
+                graph_reducer as *mut AdvancedReducerEditor,
+                jsgraph,
+                JSHeapBrokerTestBase::broker(this as *mut JSHeapBrokerTestBase),
+                Self::main_zone(this)
+            )
         );
-        let reduction = JSTypedLowering::Reduce(reducer, node);
-        if reduction.Changed() {
+        let reduction = JSTypedLowering::reduce(reducer, node);
+        if reduction.changed() {
             return reduction.replacement();
         }
         node
@@ -5265,9 +5443,9 @@ impl JSTypedLoweringTester {
     #[inline]
     pub unsafe fn context(this: *mut Self) -> *mut Node {
         if (*this).context_node.is_null() {
-            (*this).context_node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            (*this).context_node = TFGraph::new_node_operator_node(
                 &raw mut (*this).graph,
-                CommonOperatorBuilder::Parameter(&raw mut (*this).common, -1, std::ptr::null::<i8>()),
+                CommonOperatorBuilder::parameter(&raw mut (*this).common, -1, std::ptr::null::<i8>()),
                 TFGraph::start(&raw const (*this).graph),
             );
         }
@@ -5278,75 +5456,77 @@ impl JSTypedLoweringTester {
     pub unsafe fn control(this: *mut Self) -> *mut Node { Self::start(this) }
 
     #[inline]
-    pub unsafe fn CheckBinop(this: *mut Self, expected: IrOpcode_Value, node: *mut Node) {
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(expected, Node::opcode(node));
-        rt::check!(_cmp, V8_Fatal, c"expected == node->opcode()");
+    pub unsafe fn check_binop(this: *mut Self, expected: IrOpcodeValue, node: *mut Node) {
+        let _cmp = cmp_eq_impl_ir_opcode_value(expected, Node::opcode(node));
+        rt::check!(_cmp, v8_fatal, c"expected == node->opcode()");
     }
 
     #[inline]
-    pub unsafe fn CheckBinop_Operator_ptr(this: *mut Self, expected: *const Operator, node: *mut Node) {
-        let _cmp = base_CmpEQImpl_T_T_424_eb435(Operator::opcode(expected), Operator::opcode(Node::op(node)));
-        rt::check!(_cmp, V8_Fatal, c"expected->opcode() == node->op()->opcode()");
+    pub unsafe fn check_binop_operator(this: *mut Self, expected: *const Operator, node: *mut Node) {
+        let _cmp = cmp_eq_impl(Operator::opcode(expected), Operator::opcode(Node::op(node)));
+        rt::check!(_cmp, v8_fatal, c"expected->opcode() == node->op()->opcode()");
     }
 
     #[inline]
-    pub unsafe fn ReduceUnop(this: *mut Self, op: *const Operator, input_type: Type) -> *mut Node {
-        Self::reduce(this, Self::Unop(this, op, Self::Parameter(this, input_type, 0)))
+    pub unsafe fn reduce_unop(this: *mut Self, op: *const Operator, input_type: Type) -> *mut Node {
+        Self::reduce(this, Self::unop(this, op, Self::parameter(this, input_type, 0)))
     }
 
     #[inline]
-    pub unsafe fn Binop(this: *mut Self, op: *const Operator, left: *mut Node, right: *mut Node) -> *mut Node {
+    pub unsafe fn binop(this: *mut Self, op: *const Operator, left: *mut Node, right: *mut Node) -> *mut Node {
         // JS binops also require context, effect, and control
-        let mut inputs = __Cr_vector_Node_ptr_6063a::new();
-        let _inputs = rt::guard(&raw mut inputs);
-        __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut inputs, left);
-        __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut inputs, right);
-        if JSOperator::IsBinaryWithFeedback(Operator::opcode(op)) {
-            __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut inputs, Self::UndefinedConstant(this)); // Feedback vector.
+        rt::scoped!(VectorNodePtrAllocator_2, inputs = VectorNodePtrAllocator_2::new());
+        VectorNodePtrAllocator_2::push_back(&raw mut inputs, left);
+        VectorNodePtrAllocator_2::push_back(&raw mut inputs, right);
+        if JSOperator::is_binary_with_feedback(Operator::opcode(op)) {
+            VectorNodePtrAllocator_2::push_back_move_move(&raw mut inputs, Self::undefined_constant(this)); // Feedback vector.
         }
-        if OperatorProperties::HasContextInput(op) {
-            __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut inputs, Self::context(this));
+        if OperatorProperties::has_context_input(op) {
+            VectorNodePtrAllocator_2::push_back_move_move(&raw mut inputs, Self::context(this));
         }
         let mut i: i32 = 0;
-        while i < OperatorProperties::GetFrameStateInputCount(op) {
-            __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(
+        while i < OperatorProperties::get_frame_state_input_count(op) {
+            VectorNodePtrAllocator_2::push_back_move_move(
                 &raw mut inputs,
-                Self::EmptyFrameState(this, Self::context(this)),
+                Self::empty_frame_state(this, Self::context(this)),
             );
             i += 1;
         }
-        if Operator::EffectInputCount(op) > 0 {
-            __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut inputs, Self::start(this));
+        if Operator::effect_input_count(op) > 0 {
+            VectorNodePtrAllocator_2::push_back_move_move(&raw mut inputs, Self::start(this));
         }
-        if Operator::ControlInputCount(op) > 0 {
-            __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut inputs, Self::control(this));
+        if Operator::control_input_count(op) > 0 {
+            VectorNodePtrAllocator_2::push_back_move_move(&raw mut inputs, Self::control(this));
         }
-        TFGraph::NewNode_i32(
+        TFGraph::new_node_with_input_count(
             &raw mut (*this).graph,
             op,
-            __Cr_vector_Node_ptr_6063a::size(&raw const inputs) as i32,
-            __Cr_vector_Node_ptr_6063a::front(&raw mut inputs),
+            VectorNodePtrAllocator_2::size(&raw const inputs) as i32,
+            VectorNodePtrAllocator_2::front(&raw mut inputs),
             false,
         )
     }
 
     #[inline]
-    pub unsafe fn Unop(this: *mut Self, op: *const Operator, input: *mut Node) -> *mut Node {
+    pub unsafe fn unop(this: *mut Self, op: *const Operator, input: *mut Node) -> *mut Node {
         // JS unops also require context, effect, and control
-        if OperatorProperties::GetFrameStateInputCount(op) > 0 {
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(1, OperatorProperties::GetFrameStateInputCount(op));
-            rt::check!(_cmp, V8_Fatal, c"1 == OperatorProperties::GetFrameStateInputCount(op)");
-            TFGraph::NewNode_Node_ptr_6ece(
+        if OperatorProperties::get_frame_state_input_count(op) > 0 {
+            check_eq!(
+                1,
+                OperatorProperties::get_frame_state_input_count(op),
+                c"1 == OperatorProperties::GetFrameStateInputCount(op)"
+            );
+            TFGraph::new_node_node_node_node_15(
                 &raw mut (*this).graph,
                 op,
                 input,
                 Self::context(this),
-                Self::EmptyFrameState(this, Self::context(this)),
+                Self::empty_frame_state(this, Self::context(this)),
                 Self::start(this),
                 Self::control(this),
             )
         } else {
-            TFGraph::NewNode_Node_ptr_7d0a(
+            TFGraph::new_node_node_node_node_16(
                 &raw mut (*this).graph,
                 op,
                 input,
@@ -5358,183 +5538,145 @@ impl JSTypedLoweringTester {
     }
 
     #[inline]
-    pub unsafe fn UseForEffect(this: *mut Self, node: *mut Node) -> *mut Node {
-        let merge = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+    pub unsafe fn use_for_effect(this: *mut Self, node: *mut Node) -> *mut Node {
+        let merge = TFGraph::new_node_operator_node(
             &raw mut (*this).graph,
-            CommonOperatorBuilder::Merge(&raw mut (*this).common, 1),
+            CommonOperatorBuilder::merge(&raw mut (*this).common, 1),
             Self::start(this),
         );
-        TFGraph::NewNode_Node_ptr_Node_ptr(
+        TFGraph::new_node_node_operator_node(
             &raw mut (*this).graph,
-            CommonOperatorBuilder::EffectPhi(&raw mut (*this).common, 1),
+            CommonOperatorBuilder::effect_phi(&raw mut (*this).common, 1),
             node,
             merge,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckEffectInput(this: *mut Self, effect: *mut Node, use_: *mut Node) {
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(effect, NodeProperties::GetEffectInput(use_, 0));
-        rt::check!(_cmp, V8_Fatal, c"effect == NodeProperties::GetEffectInput(use)");
+    pub unsafe fn check_effect_input(this: *mut Self, effect: *mut Node, use_: *mut Node) {
+        let _cmp = cmp_eq_impl_ptr_2::<Node>(effect, NodeProperties::get_effect_input(use_, 0));
+        rt::check!(_cmp, v8_fatal, c"effect == NodeProperties::GetEffectInput(use)");
     }
 
     #[inline]
-    pub unsafe fn CheckNumberConstant(this: *mut Self, expected: f64, result: *mut Node) {
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kNumberConstant, Node::opcode(result));
-        rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberConstant == result->opcode()");
-        let _cmp = CmpEQImpl_f64_f64(expected, *OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(result)));
-        rt::check!(_cmp, V8_Fatal, c"expected == OpParameter<double>(result->op())");
+    pub unsafe fn check_number_constant(this: *mut Self, expected: f64, result: *mut Node) {
+        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberConstant, Node::opcode(result));
+        rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberConstant == result->opcode()");
+        let _cmp = cmp_eq_impl_f64(expected, *op_parameter::<f64, OpEqualToF64, OpHashF64>(Node::op(result)));
+        rt::check!(_cmp, v8_fatal, c"expected == OpParameter<double>(result->op())");
     }
 
     #[inline]
-    pub unsafe fn CheckNaN(this: *mut Self, result: *mut Node) {
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kNumberConstant, Node::opcode(result));
-        rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberConstant == result->opcode()");
-        let value = *OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(result));
-        rt::check!(isnan_f64(value), V8_Fatal, c"std::isnan(value)");
+    pub unsafe fn check_nan(this: *mut Self, result: *mut Node) {
+        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberConstant, Node::opcode(result));
+        rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberConstant == result->opcode()");
+        let value = *op_parameter::<f64, OpEqualToF64, OpHashF64>(Node::op(result));
+        check!(isnan_f64(value), c"std::isnan(value)");
     }
 
     #[inline]
-    pub unsafe fn CheckHandle(this: *mut Self, expected: DirectHandle<HeapObject>, result: *mut Node) {
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kHeapConstant, Node::opcode(result));
-        rt::check!(_cmp, V8_Fatal, c"IrOpcode::kHeapConstant == result->opcode()");
-        let value = DirectHandle::<HeapObject>::internal_new_T_674_f08ef(HeapConstantOf(Node::op(result)));
-        let _cmp = CmpEQImpl_b471(expected.internal_op_deref_const_e170f(), value.internal_op_deref_const_e170f());
-        rt::check!(_cmp, V8_Fatal, c"*expected == *value");
+    pub unsafe fn check_handle(this: *mut Self, expected: DirectHandle<HeapObject>, result: *mut Node) {
+        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::HeapConstant, Node::opcode(result));
+        rt::check!(_cmp, v8_fatal, c"IrOpcode::kHeapConstant == result->opcode()");
+        let value = DirectHandle::<HeapObject>::from_handle(heap_constant_of(Node::op(result)));
+        let _cmp = cmp_eq_impl_heap_object_heap_object(expected.deref_heap_object(), value.deref_heap_object());
+        rt::check!(_cmp, v8_fatal, c"*expected == *value");
     }
 }
 
-pub static kStringTypes: rt::Global<[Type; 2]> = rt::Global::zeroed();
+impl rt::Destroy for JSTypedLoweringTester {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JSTypedLoweringTester) { JSTypedLoweringTester::destroy(this) }
+}
 
-pub unsafe fn start_kStringTypes() { *kStringTypes.p() = [Type::InternalizedString(), Type::String_()]; }
+pub static STRING_TYPES: rt::Global<[Type; 2]> = rt::Global::zeroed();
 
-pub static kInt32Types: rt::Global<[Type; 7]> = rt::Global::zeroed();
+pub unsafe fn start_string_types() { *STRING_TYPES.p() = [Type::internalized_string(), Type::string()]; }
 
-pub unsafe fn start_kInt32Types() {
-    *kInt32Types.p() = [
-        Type::UnsignedSmall(),
-        Type::Negative32(),
-        Type::Unsigned31(),
-        Type::SignedSmall(),
-        Type::Signed32(),
-        Type::Unsigned32(),
-        Type::Integral32(),
+pub static INT32_TYPES: rt::Global<[Type; 7]> = rt::Global::zeroed();
+
+pub unsafe fn start_int32_types() {
+    *INT32_TYPES.p() = [
+        Type::unsigned_small(),
+        Type::negative32(),
+        Type::unsigned31(),
+        Type::signed_small(),
+        Type::signed32(),
+        Type::unsigned32(),
+        Type::integral32(),
     ];
 }
 
-pub static kNumberTypes: rt::Global<[Type; 12]> = rt::Global::zeroed();
+pub static NUMBER_TYPES: rt::Global<[Type; 12]> = rt::Global::zeroed();
 
-pub unsafe fn start_kNumberTypes() {
-    *kNumberTypes.p() = [
-        Type::UnsignedSmall(),
-        Type::Negative32(),
-        Type::Unsigned31(),
-        Type::SignedSmall(),
-        Type::Signed32(),
-        Type::Unsigned32(),
-        Type::Integral32(),
-        Type::MinusZero(),
-        Type::NaN(),
-        Type::OrderedNumber(),
-        Type::PlainNumber(),
-        Type::Number(),
+pub unsafe fn start_number_types() {
+    *NUMBER_TYPES.p() = [
+        Type::unsigned_small(),
+        Type::negative32(),
+        Type::unsigned31(),
+        Type::signed_small(),
+        Type::signed32(),
+        Type::unsigned32(),
+        Type::integral32(),
+        Type::minus_zero(),
+        Type::nan(),
+        Type::ordered_number(),
+        Type::plain_number(),
+        Type::number(),
     ];
 }
 
-pub unsafe fn I32Type(is_signed: bool) -> Type { if is_signed { Type::Signed32() } else { Type::Unsigned32() } }
+pub unsafe fn i32_type(is_signed: bool) -> Type { if is_signed { Type::signed32() } else { Type::unsigned32() } }
 
-pub unsafe fn NumberToI32(is_signed: bool) -> IrOpcode_Value {
-    if is_signed { IrOpcode::kNumberToInt32 } else { IrOpcode::kNumberToUint32 }
+pub unsafe fn number_to_i32(is_signed: bool) -> IrOpcodeValue {
+    if is_signed { IrOpcodeValue::NumberToInt32 } else { IrOpcodeValue::NumberToUint32 }
 }
 
-pub unsafe fn FeedbackSourceWithOneBinarySlot_JSTypedLoweringTester_ptr(
-    R: *mut JSTypedLoweringTester,
+pub unsafe fn feedback_source_with_one_binary_slot_js_typed_lowering_tester(
+    r: *mut JSTypedLoweringTester,
 ) -> FeedbackSource {
-    rt::local!(v_1, FeedbackSource);
-    FeedbackSource::ctor_Handle_FeedbackVector(
-        v_1,
-        FeedbackVector::NewWithOneBinarySlotForTesting(
-            JSTypedLoweringTester::main_zone(R),
-            JSTypedLoweringTester::main_isolate(R),
-        ),
-        FeedbackSlot::new_i32(0),
+    rt::local!(
+        v = FeedbackSource::construct(
+            FeedbackVector::new_with_one_binary_slot_for_testing(
+                JSTypedLoweringTester::main_zone(r),
+                JSTypedLoweringTester::main_isolate(r)
+            ),
+            FeedbackSlot::with_id(0)
+        )
     );
-    *v_1
+    *v
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_StringBinops_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestStringBinopsTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_StringBinops_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_StringBinops_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_StringBinops_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_StringBinops_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_StringBinops_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_StringBinops_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTesterTest_StringBinops_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_StringBinops_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_StringBinops_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_StringBinops_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_StringBinops_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_StringBinops_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_StringBinops_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTesterTest_StringBinops_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_StringBinops_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
+impl JSTypedLoweringTesterTestStringBinopsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
         let mut i: usize = 0;
-        while i < rt::len(kStringTypes.p()) {
-            let p0 = JSTypedLoweringTester::Parameter(R, *(kStringTypes.p() as *mut Type).add(i), 0);
+        while i < rt::len(STRING_TYPES.p()) {
+            let p0 = JSTypedLoweringTester::parameter(r, *(STRING_TYPES.p() as *mut Type).add(i), 0);
             let mut j: usize = 0;
-            while j < rt::len(kStringTypes.p()) {
-                let p1 = JSTypedLoweringTester::Parameter(R, *(kStringTypes.p() as *mut Type).add(j), 1);
-                let add = JSTypedLoweringTester::Binop(
-                    R,
-                    JSOperatorBuilder::Add(
-                        &raw mut (*R).javascript,
-                        &FeedbackSourceWithOneBinarySlot_JSTypedLoweringTester_ptr(R),
+            while j < rt::len(STRING_TYPES.p()) {
+                let p1 = JSTypedLoweringTester::parameter(r, *(STRING_TYPES.p() as *mut Type).add(j), 1);
+                let add = JSTypedLoweringTester::binop(
+                    r,
+                    JSOperatorBuilder::add(
+                        &raw mut (*r).javascript,
+                        &feedback_source_with_one_binary_slot_js_typed_lowering_tester(r),
                     ),
                     p0,
                     p1,
                 );
-                let r = JSTypedLoweringTester::reduce(R, add);
-                JSTypedLoweringTester::CheckBinop(R, IrOpcode::kStringConcat, r);
-                let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p0, Node::InputAt(r, 1));
-                rt::check!(_cmp, V8_Fatal, c"p0 == r->InputAt(1)");
-                let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 2));
-                rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(2)");
+                let r_2 = JSTypedLoweringTester::reduce(r, add);
+                JSTypedLoweringTester::check_binop(r, IrOpcodeValue::StringConcat, r_2);
+                let _cmp = cmp_eq_impl_ptr_2::<Node>(p0, Node::input_at(r_2, 1));
+                rt::check!(_cmp, v8_fatal, c"p0 == r->InputAt(1)");
+                let _cmp = cmp_eq_impl_ptr_2::<Node>(p1, Node::input_at(r_2, 2));
+                rt::check!(_cmp, v8_fatal, c"p1 == r->InputAt(2)");
                 j += 1;
             }
             i += 1;
@@ -5542,25 +5684,25 @@ impl JSTypedLoweringTesterTest_StringBinops_Test {
     }
 }
 
-pub static JSTypedLoweringTesterTest_StringBinops_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_STRING_BINOPS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_StringBinops_Test_test_info_() {
-    *JSTypedLoweringTesterTest_StringBinops_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_string_binops_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_STRING_BINOPS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_48bb_148bb);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestStringBinopsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringBinops".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5571,248 +5713,237 @@ pub unsafe fn start_JSTypedLoweringTesterTest_StringBinops_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 688,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 688,
             ),
-            __Cr_unique_ptr_48bb_148bb::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_StringBinops_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_StringBinops_Test>::internal_new_7c96f(),
-                );
+            UniquePtrJSTypedLoweringTesterTestStringBinopsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestStringBinopsTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestStringBinopsTest>::new_js_typed_lowering_tester_test_string_binops_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_StringBinops_Test {
+impl JSTypedLoweringTesterTestStringBinopsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_STRING_BINOPS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_AddNumber1_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestStringBinopsTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestStringBinopsTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestStringBinopsTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestStringBinopsTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestStringBinopsTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestStringBinopsTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestStringBinopsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_AddNumber1_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_AddNumber1_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_AddNumber1_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_AddNumber1_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_AddNumber1_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_AddNumber1_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTesterTest_AddNumber1_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_AddNumber1_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_AddNumber1_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_STRING_BINOPS_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestStringBinopsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_AddNumber1_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_AddNumber1_Test::dtor,
+    slots: JSTypedLoweringTesterTestStringBinopsTestVtable {
+        destroy: JSTypedLoweringTesterTestStringBinopsTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_AddNumber1_Test::dtor(p0);
+            JSTypedLoweringTesterTestStringBinopsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_AddNumber1_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestStringBinopsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_AddNumber1_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_AddNumber1_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestAddNumber1Test {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
+impl JSTypedLoweringTesterTestAddNumber1Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
         let mut i: usize = 0;
-        while i < rt::len(kNumberTypes.p()) {
-            let p0 = JSTypedLoweringTester::Parameter(R, *(kNumberTypes.p() as *mut Type).add(i), 0);
-            let p1 = JSTypedLoweringTester::Parameter(R, *(kNumberTypes.p() as *mut Type).add(i), 1);
-            let add = JSTypedLoweringTester::Binop(
-                R,
-                JSOperatorBuilder::Add(
-                    &raw mut (*R).javascript,
-                    &FeedbackSourceWithOneBinarySlot_JSTypedLoweringTester_ptr(R),
+        while i < rt::len(NUMBER_TYPES.p()) {
+            let p0 = JSTypedLoweringTester::parameter(r, *(NUMBER_TYPES.p() as *mut Type).add(i), 0);
+            let p1 = JSTypedLoweringTester::parameter(r, *(NUMBER_TYPES.p() as *mut Type).add(i), 1);
+            let add = JSTypedLoweringTester::binop(
+                r,
+                JSOperatorBuilder::add(
+                    &raw mut (*r).javascript,
+                    &feedback_source_with_one_binary_slot_js_typed_lowering_tester(r),
                 ),
                 p0,
                 p1,
             );
-            let r = JSTypedLoweringTester::reduce(R, add);
-            JSTypedLoweringTester::CheckBinop(R, IrOpcode::kNumberAdd, r);
-            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p0, Node::InputAt(r, 0));
-            rt::check!(_cmp, V8_Fatal, c"p0 == r->InputAt(0)");
-            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 1));
-            rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(1)");
+            let r_2 = JSTypedLoweringTester::reduce(r, add);
+            JSTypedLoweringTester::check_binop(r, IrOpcodeValue::NumberAdd, r_2);
+            let _cmp = cmp_eq_impl_ptr_2::<Node>(p0, Node::input_at(r_2, 0));
+            rt::check!(_cmp, v8_fatal, c"p0 == r->InputAt(0)");
+            let _cmp = cmp_eq_impl_ptr_2::<Node>(p1, Node::input_at(r_2, 1));
+            rt::check!(_cmp, v8_fatal, c"p1 == r->InputAt(1)");
             i += 1;
         }
     }
 }
 
-pub static JSTypedLoweringTesterTest_AddNumber1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_ADD_NUMBER1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_AddNumber1_Test_test_info_() {
-    *JSTypedLoweringTesterTest_AddNumber1_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_fd94);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"AddNumber1".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        708,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithNativeContextAndZone(),
-                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+pub unsafe fn start_js_typed_lowering_tester_test_add_number1_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_ADD_NUMBER1_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestAddNumber1Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"AddNumber1".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     708,
-                ),
-                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
-                    708,
-                ),
-                unique_ptr_fd94::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_AddNumber1_Test>>(
-                        TestFactoryImpl::<JSTypedLoweringTesterTest_AddNumber1_Test>::internal_new_8f0fb(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                708,
+            ),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
+                708,
+            ),
+            UniquePtrJSTypedLoweringTesterTestAddNumber1Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestAddNumber1Test>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestAddNumber1Test>::new_js_typed_lowering_tester_test_add_number1_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl JSTypedLoweringTesterTest_AddNumber1_Test {
+impl JSTypedLoweringTesterTestAddNumber1Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_ADD_NUMBER1_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_NumberBinops_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestAddNumber1TestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestAddNumber1Test),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestAddNumber1Test),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestAddNumber1Test),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestAddNumber1Test),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestAddNumber1Test),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestAddNumber1Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_NumberBinops_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_NumberBinops_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_NumberBinops_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_NumberBinops_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_NumberBinops_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_NumberBinops_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTesterTest_NumberBinops_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_NumberBinops_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_NumberBinops_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_ADD_NUMBER1_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestAddNumber1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_NumberBinops_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_NumberBinops_Test::dtor,
+    slots: JSTypedLoweringTesterTestAddNumber1TestVtable {
+        destroy: JSTypedLoweringTesterTestAddNumber1Test::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_NumberBinops_Test::dtor(p0);
+            JSTypedLoweringTesterTestAddNumber1Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_NumberBinops_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestAddNumber1Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_NumberBinops_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_NumberBinops_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestNumberBinopsTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let feedback_source = FeedbackSourceWithOneBinarySlot_JSTypedLoweringTester_ptr(R);
+impl JSTypedLoweringTesterTestNumberBinopsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let feedback_source = feedback_source_with_one_binary_slot_js_typed_lowering_tester(r);
         let mut ops: [*const Operator; 10] = [
-            JSOperatorBuilder::Add(&raw mut (*R).javascript, &raw const feedback_source),
-            SimplifiedOperatorBuilder::NumberAdd(&raw mut (*R).simplified),
-            JSOperatorBuilder::Subtract(&raw mut (*R).javascript, &raw const feedback_source),
-            SimplifiedOperatorBuilder::NumberSubtract(&raw mut (*R).simplified),
-            JSOperatorBuilder::Multiply(&raw mut (*R).javascript, &raw const feedback_source),
-            SimplifiedOperatorBuilder::NumberMultiply(&raw mut (*R).simplified),
-            JSOperatorBuilder::Divide(&raw mut (*R).javascript, &raw const feedback_source),
-            SimplifiedOperatorBuilder::NumberDivide(&raw mut (*R).simplified),
-            JSOperatorBuilder::Modulus(&raw mut (*R).javascript, &raw const feedback_source),
-            SimplifiedOperatorBuilder::NumberModulus(&raw mut (*R).simplified),
+            JSOperatorBuilder::add(&raw mut (*r).javascript, &raw const feedback_source),
+            SimplifiedOperatorBuilder::number_add(&raw mut (*r).simplified),
+            JSOperatorBuilder::subtract(&raw mut (*r).javascript, &raw const feedback_source),
+            SimplifiedOperatorBuilder::number_subtract(&raw mut (*r).simplified),
+            JSOperatorBuilder::multiply(&raw mut (*r).javascript, &raw const feedback_source),
+            SimplifiedOperatorBuilder::number_multiply(&raw mut (*r).simplified),
+            JSOperatorBuilder::divide(&raw mut (*r).javascript, &raw const feedback_source),
+            SimplifiedOperatorBuilder::number_divide(&raw mut (*r).simplified),
+            JSOperatorBuilder::modulus(&raw mut (*r).javascript, &raw const feedback_source),
+            SimplifiedOperatorBuilder::number_modulus(&raw mut (*r).simplified),
         ];
         let mut i: usize = 0;
-        while i < rt::len(kNumberTypes.p()) {
-            let p0 = JSTypedLoweringTester::Parameter(R, *(kNumberTypes.p() as *mut Type).add(i), 0);
+        while i < rt::len(NUMBER_TYPES.p()) {
+            let p0 = JSTypedLoweringTester::parameter(r, *(NUMBER_TYPES.p() as *mut Type).add(i), 0);
             let mut j: usize = 0;
-            while j < rt::len(kNumberTypes.p()) {
-                let p1 = JSTypedLoweringTester::Parameter(R, *(kNumberTypes.p() as *mut Type).add(j), 1);
+            while j < rt::len(NUMBER_TYPES.p()) {
+                let p1 = JSTypedLoweringTester::parameter(r, *(NUMBER_TYPES.p() as *mut Type).add(j), 1);
                 let mut k: usize = 0;
-                while k < rt::len(&raw const ops) {
-                    let add = JSTypedLoweringTester::Binop(R, *(&raw mut ops as *mut *const Operator).add(k), p0, p1);
-                    let r = JSTypedLoweringTester::reduce(R, add);
-                    JSTypedLoweringTester::CheckBinop_Operator_ptr(
-                        R,
-                        *(&raw mut ops as *mut *const Operator).add(k + 1),
+                while k < arraysize!(ops) {
+                    let add = JSTypedLoweringTester::binop(r, *(&raw mut ops as *mut *const Operator).add(k), p0, p1);
+                    let r_2 = JSTypedLoweringTester::reduce(r, add);
+                    JSTypedLoweringTester::check_binop_operator(
                         r,
+                        *(&raw mut ops as *mut *const Operator).add(k + 1),
+                        r_2,
                     );
-                    let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p0, Node::InputAt(r, 0));
-                    rt::check!(_cmp, V8_Fatal, c"p0 == r->InputAt(0)");
-                    let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 1));
-                    rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(1)");
+                    let _cmp = cmp_eq_impl_ptr_2::<Node>(p0, Node::input_at(r_2, 0));
+                    rt::check!(_cmp, v8_fatal, c"p0 == r->InputAt(0)");
+                    let _cmp = cmp_eq_impl_ptr_2::<Node>(p1, Node::input_at(r_2, 1));
+                    rt::check!(_cmp, v8_fatal, c"p1 == r->InputAt(1)");
                     k += 2;
                 }
                 j += 1;
@@ -5822,25 +5953,25 @@ impl JSTypedLoweringTesterTest_NumberBinops_Test {
     }
 }
 
-pub static JSTypedLoweringTesterTest_NumberBinops_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_NUMBER_BINOPS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_NumberBinops_Test_test_info_() {
-    *JSTypedLoweringTesterTest_NumberBinops_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_number_binops_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_NUMBER_BINOPS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_dad0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestNumberBinopsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NumberBinops".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5851,45 +5982,83 @@ pub unsafe fn start_JSTypedLoweringTesterTest_NumberBinops_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 723,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 723,
             ),
-            unique_ptr_dad0::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_NumberBinops_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_NumberBinops_Test>::internal_new_3a8f9(),
-                );
+            UniquePtrJSTypedLoweringTesterTestNumberBinopsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestNumberBinopsTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestNumberBinopsTest>::new_js_typed_lowering_tester_test_number_binops_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_NumberBinops_Test {
+impl JSTypedLoweringTesterTestNumberBinopsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_NUMBER_BINOPS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
-pub unsafe fn CheckToI32(old_input: *mut Node, new_input: *mut Node, is_signed: bool) {
-    let old_type = NodeProperties::GetType(old_input);
-    let new_type = NodeProperties::GetType(new_input);
-    let expected_type = I32Type(is_signed);
-    rt::check!(Type::Is(&raw const new_type, expected_type), V8_Fatal, c"new_type.Is(expected_type)");
-    if Type::Is(&raw const old_type, expected_type) {
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(old_input, new_input);
-        rt::check!(_cmp, V8_Fatal, c"old_input == new_input");
-    } else if Node::opcode(new_input) == IrOpcode::kNumberConstant {
-        let v = *OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(new_input));
-        let e = if is_signed { FastD2I(v) as u32 } else { FastD2UI(v) } as f64;
-        let _cmp = CmpEQImpl_f64_f64(e, v);
-        rt::check!(_cmp, V8_Fatal, c"e == v");
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestNumberBinopsTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestNumberBinopsTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestNumberBinopsTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestNumberBinopsTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestNumberBinopsTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestNumberBinopsTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestNumberBinopsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TESTER_TEST_NUMBER_BINOPS_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestNumberBinopsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTesterTestNumberBinopsTestVtable {
+        destroy: JSTypedLoweringTesterTestNumberBinopsTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTesterTestNumberBinopsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestNumberBinopsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub unsafe fn check_to_i32(old_input: *mut Node, new_input: *mut Node, is_signed: bool) {
+    let old_type = NodeProperties::get_type(old_input);
+    let new_type = NodeProperties::get_type(new_input);
+    let expected_type = i32_type(is_signed);
+    check!(Type::is(&raw const new_type, expected_type), c"new_type.Is(expected_type)");
+    if Type::is(&raw const old_type, expected_type) {
+        let _cmp = cmp_eq_impl_ptr_2::<Node>(old_input, new_input);
+        rt::check!(_cmp, v8_fatal, c"old_input == new_input");
+    } else if matches!(Node::opcode(new_input), IrOpcodeValue::NumberConstant) {
+        let v = *op_parameter::<f64, OpEqualToF64, OpHashF64>(Node::op(new_input));
+        let e = if is_signed { fast_d2_i(v) as u32 } else { fast_d2_ui(v) } as f64;
+        let _cmp = cmp_eq_impl_f64(e, v);
+        rt::check!(_cmp, v8_fatal, c"e == v");
     }
 }
 
@@ -5898,55 +6067,55 @@ pub unsafe fn CheckToI32(old_input: *mut Node, new_input: *mut Node, is_signed: 
 #[derive(Clone, Copy)]
 pub struct JSBitwiseShiftTypedLoweringTester {
     pub base: JSTypedLoweringTester,
-    pub ops: [*const Operator; JSBitwiseShiftTypedLoweringTester::kNumberOps as usize],
-    pub signedness: [bool; JSBitwiseShiftTypedLoweringTester::kNumberOps as usize],
-}
-
-impl rt::Destroy for JSBitwiseShiftTypedLoweringTester {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSBitwiseShiftTypedLoweringTester) { JSBitwiseShiftTypedLoweringTester::dtor(this) }
+    pub ops: [*const Operator; JSBitwiseShiftTypedLoweringTester::NUMBER_OPS as usize],
+    pub signedness: [bool; JSBitwiseShiftTypedLoweringTester::NUMBER_OPS as usize],
 }
 
 impl JSBitwiseShiftTypedLoweringTester {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTester::dtor(this as *mut JSTypedLoweringTester); }
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTester::destroy(this as *mut JSTypedLoweringTester); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        JSTypedLoweringTester::ctor(this as *mut JSTypedLoweringTester, isolate, zone, 0);
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        JSTypedLoweringTester::construct(this as *mut JSTypedLoweringTester, isolate, zone, 0);
         let mut i: i32 = 0;
         let feedback_source =
-            FeedbackSourceWithOneBinarySlot_JSTypedLoweringTester_ptr(this as *mut JSTypedLoweringTester);
+            feedback_source_with_one_binary_slot_js_typed_lowering_tester(this as *mut JSTypedLoweringTester);
         Self::set(
             this,
             i,
-            JSOperatorBuilder::ShiftLeft(&raw mut (*this).base.javascript, &raw const feedback_source),
+            JSOperatorBuilder::shift_left(&raw mut (*this).base.javascript, &raw const feedback_source),
             true,
         );
         i = i.wrapping_add(1);
-        Self::set(this, i, SimplifiedOperatorBuilder::NumberShiftLeft(&raw mut (*this).base.simplified), false);
+        Self::set(this, i, SimplifiedOperatorBuilder::number_shift_left(&raw mut (*this).base.simplified), false);
         i = i.wrapping_add(1);
         Self::set(
             this,
             i,
-            JSOperatorBuilder::ShiftRight(&raw mut (*this).base.javascript, &raw const feedback_source),
+            JSOperatorBuilder::shift_right(&raw mut (*this).base.javascript, &raw const feedback_source),
             true,
         );
         i = i.wrapping_add(1);
-        Self::set(this, i, SimplifiedOperatorBuilder::NumberShiftRight(&raw mut (*this).base.simplified), false);
+        Self::set(this, i, SimplifiedOperatorBuilder::number_shift_right(&raw mut (*this).base.simplified), false);
         i = i.wrapping_add(1);
         Self::set(
             this,
             i,
-            JSOperatorBuilder::ShiftRightLogical(&raw mut (*this).base.javascript, &raw const feedback_source),
+            JSOperatorBuilder::shift_right_logical(&raw mut (*this).base.javascript, &raw const feedback_source),
             false,
         );
         i = i.wrapping_add(1);
-        Self::set(this, i, SimplifiedOperatorBuilder::NumberShiftRightLogical(&raw mut (*this).base.simplified), false);
+        Self::set(
+            this,
+            i,
+            SimplifiedOperatorBuilder::number_shift_right_logical(&raw mut (*this).base.simplified),
+            false,
+        );
         i = i.wrapping_add(1);
     }
 
-    pub const kNumberOps: i32 = 6;
+    pub const NUMBER_OPS: i32 = 6;
 
     #[inline]
     pub unsafe fn set(this: *mut Self, idx: i32, op: *const Operator, s: bool) {
@@ -5955,106 +6124,68 @@ impl JSBitwiseShiftTypedLoweringTester {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32BitwiseShifts_Test {
-    pub base: TestWithNativeContextAndZone,
+impl rt::Destroy for JSBitwiseShiftTypedLoweringTester {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JSBitwiseShiftTypedLoweringTester) { JSBitwiseShiftTypedLoweringTester::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32BitwiseShifts_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseShifts_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseShifts_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseShifts_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseShifts_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseShifts_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseShifts_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct JSTypedLoweringTesterTestInt32BitwiseShiftsTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
 }
 
-pub static JSTypedLoweringTesterTest_Int32BitwiseShifts_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_Int32BitwiseShifts_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_Int32BitwiseShifts_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_Int32BitwiseShifts_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_Int32BitwiseShifts_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_Int32BitwiseShifts_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTesterTest_Int32BitwiseShifts_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_Int32BitwiseShifts_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSBitwiseShiftTypedLoweringTester);
-        JSBitwiseShiftTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let _R = rt::guard(R);
+impl JSTypedLoweringTesterTestInt32BitwiseShiftsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSBitwiseShiftTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>)));
         let mut types: [Type; 14] = [
-            Type::SignedSmall(),
-            Type::UnsignedSmall(),
-            Type::Negative32(),
-            Type::Unsigned31(),
-            Type::Unsigned32(),
-            Type::Signed32(),
-            Type::MinusZero(),
-            Type::NaN(),
-            Type::Undefined(),
-            Type::Null(),
-            Type::Boolean(),
-            Type::Number(),
-            Type::PlainNumber(),
-            Type::String_(),
+            Type::signed_small(),
+            Type::unsigned_small(),
+            Type::negative32(),
+            Type::unsigned31(),
+            Type::unsigned32(),
+            Type::signed32(),
+            Type::minus_zero(),
+            Type::nan(),
+            Type::undefined(),
+            Type::null(),
+            Type::boolean(),
+            Type::number(),
+            Type::plain_number(),
+            Type::string(),
         ];
         let mut i: usize = 0;
-        while i < rt::len(&raw const types) {
-            let p0 = JSTypedLoweringTester::Parameter(
-                R as *mut JSTypedLoweringTester,
+        while i < arraysize!(types) {
+            let p0 = JSTypedLoweringTester::parameter(
+                r as *mut JSTypedLoweringTester,
                 *(&raw mut types as *mut Type).add(i),
                 0,
             );
             let mut j: usize = 0;
-            while j < rt::len(&raw const types) {
-                let p1 = JSTypedLoweringTester::Parameter(
-                    R as *mut JSTypedLoweringTester,
+            while j < arraysize!(types) {
+                let p1 = JSTypedLoweringTester::parameter(
+                    r as *mut JSTypedLoweringTester,
                     *(&raw mut types as *mut Type).add(j),
                     1,
                 );
                 let mut k: i32 = 0;
-                while k < JSBitwiseShiftTypedLoweringTester::kNumberOps {
-                    let add = JSTypedLoweringTester::Binop(
-                        R as *mut JSTypedLoweringTester,
-                        *(&raw mut (*R).ops as *mut *const Operator).offset(k as isize),
+                while k < JSBitwiseShiftTypedLoweringTester::NUMBER_OPS {
+                    let add = JSTypedLoweringTester::binop(
+                        r as *mut JSTypedLoweringTester,
+                        *(&raw mut (*r).ops as *mut *const Operator).offset(k as isize),
                         p0,
                         p1,
                     );
-                    let r = JSTypedLoweringTester::reduce(R as *mut JSTypedLoweringTester, add);
-                    JSTypedLoweringTester::CheckBinop_Operator_ptr(
-                        R as *mut JSTypedLoweringTester,
-                        *(&raw mut (*R).ops as *mut *const Operator).offset((k + 1) as isize),
-                        r,
+                    let r_2 = JSTypedLoweringTester::reduce(r as *mut JSTypedLoweringTester, add);
+                    JSTypedLoweringTester::check_binop_operator(
+                        r as *mut JSTypedLoweringTester,
+                        *(&raw mut (*r).ops as *mut *const Operator).offset((k + 1) as isize),
+                        r_2,
                     );
-                    let r0 = Node::InputAt(r, 0);
-                    let r1 = Node::InputAt(r, 1);
-                    CheckToI32(p0, r0, *(&raw mut (*R).signedness as *mut bool).offset(k as isize));
-                    CheckToI32(p1, r1, false);
+                    let r0 = Node::input_at(r_2, 0);
+                    let r1 = Node::input_at(r_2, 1);
+                    check_to_i32(p0, r0, *(&raw mut (*r).signedness as *mut bool).offset(k as isize));
+                    check_to_i32(p1, r1, false);
                     k += 2;
                 }
                 j += 1;
@@ -6064,25 +6195,26 @@ impl JSTypedLoweringTesterTest_Int32BitwiseShifts_Test {
     }
 }
 
-pub static JSTypedLoweringTesterTest_Int32BitwiseShifts_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_INT32_BITWISE_SHIFTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_Int32BitwiseShifts_Test_test_info_() {
-    *JSTypedLoweringTesterTest_Int32BitwiseShifts_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_int32_bitwise_shifts_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_INT32_BITWISE_SHIFTS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6ed7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestInt32BitwiseShiftsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Int32BitwiseShifts".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6093,86 +6225,119 @@ pub unsafe fn start_JSTypedLoweringTesterTest_Int32BitwiseShifts_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 791,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 791,
             ),
-            unique_ptr_6ed7::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_Int32BitwiseShifts_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_Int32BitwiseShifts_Test>::internal_new_89cdb(),
-                );
+            UniquePtrJSTypedLoweringTesterTestInt32BitwiseShiftsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestInt32BitwiseShiftsTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestInt32BitwiseShiftsTest>::new_js_typed_lowering_tester_test_int32_bitwise_shifts_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_Int32BitwiseShifts_Test {
+impl JSTypedLoweringTesterTestInt32BitwiseShiftsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_INT32_BITWISE_SHIFTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestInt32BitwiseShiftsTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseShiftsTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseShiftsTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseShiftsTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseShiftsTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseShiftsTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseShiftsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TESTER_TEST_INT32_BITWISE_SHIFTS_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestInt32BitwiseShiftsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTesterTestInt32BitwiseShiftsTestVtable {
+        destroy: JSTypedLoweringTesterTestInt32BitwiseShiftsTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTesterTestInt32BitwiseShiftsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestInt32BitwiseShiftsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 /// A helper class for testing lowering of bitwise operators.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSBitwiseTypedLoweringTester {
     pub base: JSTypedLoweringTester,
-    pub ops: [*const Operator; JSBitwiseTypedLoweringTester::kNumberOps as usize],
-    pub signedness: [bool; JSBitwiseTypedLoweringTester::kNumberOps as usize],
-}
-
-impl rt::Destroy for JSBitwiseTypedLoweringTester {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSBitwiseTypedLoweringTester) { JSBitwiseTypedLoweringTester::dtor(this) }
+    pub ops: [*const Operator; JSBitwiseTypedLoweringTester::NUMBER_OPS as usize],
+    pub signedness: [bool; JSBitwiseTypedLoweringTester::NUMBER_OPS as usize],
 }
 
 impl JSBitwiseTypedLoweringTester {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTester::dtor(this as *mut JSTypedLoweringTester); }
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTester::destroy(this as *mut JSTypedLoweringTester); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        JSTypedLoweringTester::ctor(this as *mut JSTypedLoweringTester, isolate, zone, 0);
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        JSTypedLoweringTester::construct(this as *mut JSTypedLoweringTester, isolate, zone, 0);
         let mut i: i32 = 0;
         let feedback_source =
-            FeedbackSourceWithOneBinarySlot_JSTypedLoweringTester_ptr(this as *mut JSTypedLoweringTester);
+            feedback_source_with_one_binary_slot_js_typed_lowering_tester(this as *mut JSTypedLoweringTester);
         Self::set(
             this,
             i,
-            JSOperatorBuilder::BitwiseOr(&raw mut (*this).base.javascript, &raw const feedback_source),
+            JSOperatorBuilder::bitwise_or(&raw mut (*this).base.javascript, &raw const feedback_source),
             true,
         );
         i = i.wrapping_add(1);
-        Self::set(this, i, SimplifiedOperatorBuilder::NumberBitwiseOr(&raw mut (*this).base.simplified), true);
-        i = i.wrapping_add(1);
-        Self::set(
-            this,
-            i,
-            JSOperatorBuilder::BitwiseXor(&raw mut (*this).base.javascript, &raw const feedback_source),
-            true,
-        );
-        i = i.wrapping_add(1);
-        Self::set(this, i, SimplifiedOperatorBuilder::NumberBitwiseXor(&raw mut (*this).base.simplified), true);
+        Self::set(this, i, SimplifiedOperatorBuilder::number_bitwise_or(&raw mut (*this).base.simplified), true);
         i = i.wrapping_add(1);
         Self::set(
             this,
             i,
-            JSOperatorBuilder::BitwiseAnd(&raw mut (*this).base.javascript, &raw const feedback_source),
+            JSOperatorBuilder::bitwise_xor(&raw mut (*this).base.javascript, &raw const feedback_source),
             true,
         );
         i = i.wrapping_add(1);
-        Self::set(this, i, SimplifiedOperatorBuilder::NumberBitwiseAnd(&raw mut (*this).base.simplified), true);
+        Self::set(this, i, SimplifiedOperatorBuilder::number_bitwise_xor(&raw mut (*this).base.simplified), true);
+        i = i.wrapping_add(1);
+        Self::set(
+            this,
+            i,
+            JSOperatorBuilder::bitwise_and(&raw mut (*this).base.javascript, &raw const feedback_source),
+            true,
+        );
+        i = i.wrapping_add(1);
+        Self::set(this, i, SimplifiedOperatorBuilder::number_bitwise_and(&raw mut (*this).base.simplified), true);
         i = i.wrapping_add(1);
     }
 
-    pub const kNumberOps: i32 = 6;
+    pub const NUMBER_OPS: i32 = 6;
 
     #[inline]
     pub unsafe fn set(this: *mut Self, idx: i32, op: *const Operator, s: bool) {
@@ -6181,106 +6346,72 @@ impl JSBitwiseTypedLoweringTester {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32BitwiseBinops_Test {
-    pub base: TestWithNativeContextAndZone,
+impl rt::Destroy for JSBitwiseTypedLoweringTester {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JSBitwiseTypedLoweringTester) { JSBitwiseTypedLoweringTester::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32BitwiseBinops_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseBinops_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseBinops_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseBinops_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseBinops_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseBinops_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_Int32BitwiseBinops_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct JSTypedLoweringTesterTestInt32BitwiseBinopsTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
 }
 
-pub static JSTypedLoweringTesterTest_Int32BitwiseBinops_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_Int32BitwiseBinops_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_Int32BitwiseBinops_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_Int32BitwiseBinops_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_Int32BitwiseBinops_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_Int32BitwiseBinops_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTesterTest_Int32BitwiseBinops_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_Int32BitwiseBinops_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSBitwiseTypedLoweringTester);
-        JSBitwiseTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let _R = rt::guard(R);
+impl JSTypedLoweringTesterTestInt32BitwiseBinopsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSBitwiseTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>)));
         let mut types: [Type; 13] = [
-            Type::SignedSmall(),
-            Type::UnsignedSmall(),
-            Type::Unsigned32(),
-            Type::Signed32(),
-            Type::MinusZero(),
-            Type::NaN(),
-            Type::OrderedNumber(),
-            Type::PlainNumber(),
-            Type::Undefined(),
-            Type::Null(),
-            Type::Boolean(),
-            Type::Number(),
-            Type::String_(),
+            Type::signed_small(),
+            Type::unsigned_small(),
+            Type::unsigned32(),
+            Type::signed32(),
+            Type::minus_zero(),
+            Type::nan(),
+            Type::ordered_number(),
+            Type::plain_number(),
+            Type::undefined(),
+            Type::null(),
+            Type::boolean(),
+            Type::number(),
+            Type::string(),
         ];
         let mut i: usize = 0;
-        while i < rt::len(&raw const types) {
-            let p0 = JSTypedLoweringTester::Parameter(
-                R as *mut JSTypedLoweringTester,
+        while i < arraysize!(types) {
+            let p0 = JSTypedLoweringTester::parameter(
+                r as *mut JSTypedLoweringTester,
                 *(&raw mut types as *mut Type).add(i),
                 0,
             );
             let mut j: usize = 0;
-            while j < rt::len(&raw const types) {
-                let p1 = JSTypedLoweringTester::Parameter(
-                    R as *mut JSTypedLoweringTester,
+            while j < arraysize!(types) {
+                let p1 = JSTypedLoweringTester::parameter(
+                    r as *mut JSTypedLoweringTester,
                     *(&raw mut types as *mut Type).add(j),
                     1,
                 );
                 let mut k: i32 = 0;
-                while k < JSBitwiseTypedLoweringTester::kNumberOps {
-                    let add = JSTypedLoweringTester::Binop(
-                        R as *mut JSTypedLoweringTester,
-                        *(&raw mut (*R).ops as *mut *const Operator).offset(k as isize),
+                while k < JSBitwiseTypedLoweringTester::NUMBER_OPS {
+                    let add = JSTypedLoweringTester::binop(
+                        r as *mut JSTypedLoweringTester,
+                        *(&raw mut (*r).ops as *mut *const Operator).offset(k as isize),
                         p0,
                         p1,
                     );
-                    let r = JSTypedLoweringTester::reduce(R as *mut JSTypedLoweringTester, add);
-                    JSTypedLoweringTester::CheckBinop_Operator_ptr(
-                        R as *mut JSTypedLoweringTester,
-                        *(&raw mut (*R).ops as *mut *const Operator).offset((k + 1) as isize),
-                        r,
+                    let r_2 = JSTypedLoweringTester::reduce(r as *mut JSTypedLoweringTester, add);
+                    JSTypedLoweringTester::check_binop_operator(
+                        r as *mut JSTypedLoweringTester,
+                        *(&raw mut (*r).ops as *mut *const Operator).offset((k + 1) as isize),
+                        r_2,
                     );
-                    CheckToI32(p0, Node::InputAt(r, 0), *(&raw mut (*R).signedness as *mut bool).offset(k as isize));
-                    CheckToI32(
+                    check_to_i32(
+                        p0,
+                        Node::input_at(r_2, 0),
+                        *(&raw mut (*r).signedness as *mut bool).offset(k as isize),
+                    );
+                    check_to_i32(
                         p1,
-                        Node::InputAt(r, 1),
-                        *(&raw mut (*R).signedness as *mut bool).offset((k + 1) as isize),
+                        Node::input_at(r_2, 1),
+                        *(&raw mut (*r).signedness as *mut bool).offset((k + 1) as isize),
                     );
                     k += 2;
                 }
@@ -6291,25 +6422,26 @@ impl JSTypedLoweringTesterTest_Int32BitwiseBinops_Test {
     }
 }
 
-pub static JSTypedLoweringTesterTest_Int32BitwiseBinops_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_INT32_BITWISE_BINOPS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_Int32BitwiseBinops_Test_test_info_() {
-    *JSTypedLoweringTesterTest_Int32BitwiseBinops_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_int32_bitwise_binops_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_INT32_BITWISE_BINOPS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d9be);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestInt32BitwiseBinopsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Int32BitwiseBinops".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6320,121 +6452,114 @@ pub unsafe fn start_JSTypedLoweringTesterTest_Int32BitwiseBinops_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 847,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 847,
             ),
-            unique_ptr_d9be::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_Int32BitwiseBinops_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_Int32BitwiseBinops_Test>::internal_new_7a64b(),
-                );
+            UniquePtrJSTypedLoweringTesterTestInt32BitwiseBinopsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestInt32BitwiseBinopsTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestInt32BitwiseBinopsTest>::new_js_typed_lowering_tester_test_int32_bitwise_binops_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_Int32BitwiseBinops_Test {
+impl JSTypedLoweringTesterTestInt32BitwiseBinopsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_INT32_BITWISE_BINOPS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToNumber1_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestInt32BitwiseBinopsTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseBinopsTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseBinopsTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseBinopsTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseBinopsTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseBinopsTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestInt32BitwiseBinopsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToNumber1_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber1_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber1_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber1_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber1_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber1_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber1_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_JSToNumber1_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_JSToNumber1_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_INT32_BITWISE_BINOPS_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestInt32BitwiseBinopsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_JSToNumber1_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_JSToNumber1_Test::dtor,
+    slots: JSTypedLoweringTesterTestInt32BitwiseBinopsTestVtable {
+        destroy: JSTypedLoweringTesterTestInt32BitwiseBinopsTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_JSToNumber1_Test::dtor(p0);
+            JSTypedLoweringTesterTestInt32BitwiseBinopsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_JSToNumber1_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestInt32BitwiseBinopsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_JSToNumber1_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_JSToNumber1_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestJSToNumber1Test {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let ton = JSOperatorBuilder::ToNumber(&raw mut (*R).javascript);
+impl JSTypedLoweringTesterTestJSToNumber1Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let ton = JSOperatorBuilder::to_number(&raw mut (*r).javascript);
         let mut i: usize = 0;
-        while i < rt::len(kNumberTypes.p()) {
+        while i < rt::len(NUMBER_TYPES.p()) {
             // ToNumber(number)
-            let r = JSTypedLoweringTester::ReduceUnop(R, ton, *(kNumberTypes.p() as *mut Type).add(i));
-            let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kParameter, Node::opcode(r));
-            rt::check!(_cmp, V8_Fatal, c"IrOpcode::kParameter == r->opcode()");
+            let r_2 = JSTypedLoweringTester::reduce_unop(r, ton, *(NUMBER_TYPES.p() as *mut Type).add(i));
+            let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::Parameter, Node::opcode(r_2));
+            rt::check!(_cmp, v8_fatal, c"IrOpcode::kParameter == r->opcode()");
             i += 1;
         }
         // ToNumber(undefined)
-        let r = JSTypedLoweringTester::ReduceUnop(R, ton, Type::Undefined());
-        JSTypedLoweringTester::CheckNaN(R, r);
+        JSTypedLoweringTester::check_nan(r, JSTypedLoweringTester::reduce_unop(r, ton, Type::undefined()));
         // ToNumber(null)
-        let r = JSTypedLoweringTester::ReduceUnop(R, ton, Type::Null());
-        JSTypedLoweringTester::CheckNumberConstant(R, 0.0, r);
+        JSTypedLoweringTester::check_number_constant(r, 0.0, JSTypedLoweringTester::reduce_unop(r, ton, Type::null()));
     }
 }
 
-pub static JSTypedLoweringTesterTest_JSToNumber1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_JSToNumber1_Test_test_info_() {
-    *JSTypedLoweringTesterTest_JSToNumber1_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_js_to_number1_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER1_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c6a1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestJSToNumber1Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToNumber1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6445,145 +6570,138 @@ pub unsafe fn start_JSTypedLoweringTesterTest_JSToNumber1_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 876,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 876,
             ),
-            unique_ptr_c6a1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_JSToNumber1_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_JSToNumber1_Test>::internal_new_ad803(),
-                );
+            UniquePtrJSTypedLoweringTesterTestJSToNumber1Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestJSToNumber1Test>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestJSToNumber1Test>::new_js_typed_lowering_tester_test_js_to_number1_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_JSToNumber1_Test {
+impl JSTypedLoweringTesterTestJSToNumber1Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER1_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToNumber_replacement_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestJSToNumber1TestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumber1Test),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumber1Test),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumber1Test),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumber1Test),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumber1Test),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumber1Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToNumber_replacement_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber_replacement_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber_replacement_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber_replacement_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber_replacement_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumber_replacement_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTesterTest_JSToNumber_replacement_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_JSToNumber_replacement_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_JSToNumber_replacement_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER1_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestJSToNumber1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_JSToNumber_replacement_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_JSToNumber_replacement_Test::dtor,
+    slots: JSTypedLoweringTesterTestJSToNumber1TestVtable {
+        destroy: JSTypedLoweringTesterTestJSToNumber1Test::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_JSToNumber_replacement_Test::dtor(p0);
+            JSTypedLoweringTesterTestJSToNumber1Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_JSToNumber_replacement_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestJSToNumber1Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_JSToNumber_replacement_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_JSToNumber_replacement_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestJSToNumberReplacementTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let mut types: [Type; 3] = [Type::Null(), Type::Undefined(), Type::Number()];
+impl JSTypedLoweringTesterTestJSToNumberReplacementTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let mut types: [Type; 3] = [Type::null(), Type::undefined(), Type::number()];
         let mut i: usize = 0;
-        while i < rt::len(&raw const types) {
-            let n = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(i), 0);
-            let c = TFGraph::NewNode_Node_ptr_6ece(
-                &raw mut (*R).graph,
-                JSOperatorBuilder::ToNumber(&raw mut (*R).javascript),
+        while i < arraysize!(types) {
+            let n = JSTypedLoweringTester::parameter(r, *(&raw mut types as *mut Type).add(i), 0);
+            let c = TFGraph::new_node_node_node_node_15(
+                &raw mut (*r).graph,
+                JSOperatorBuilder::to_number(&raw mut (*r).javascript),
                 n,
-                JSTypedLoweringTester::context(R),
-                JSTypedLoweringTester::EmptyFrameState(R, JSTypedLoweringTester::context(R)),
-                JSTypedLoweringTester::start(R),
-                JSTypedLoweringTester::start(R),
+                JSTypedLoweringTester::context(r),
+                JSTypedLoweringTester::empty_frame_state(r, JSTypedLoweringTester::context(r)),
+                JSTypedLoweringTester::start(r),
+                JSTypedLoweringTester::start(r),
             );
-            let effect_use = JSTypedLoweringTester::UseForEffect(R, c);
-            let add = TFGraph::NewNode_Node_ptr_Node_ptr(
-                &raw mut (*R).graph,
-                SimplifiedOperatorBuilder::ReferenceEqual(&raw mut (*R).simplified),
+            let effect_use = JSTypedLoweringTester::use_for_effect(r, c);
+            let add = TFGraph::new_node_node_operator_node(
+                &raw mut (*r).graph,
+                SimplifiedOperatorBuilder::reference_equal(&raw mut (*r).simplified),
                 n,
                 c,
             );
-            JSTypedLoweringTester::CheckEffectInput(R, c, effect_use);
-            let r = JSTypedLoweringTester::reduce(R, c);
-            if Type::Is((&raw mut types as *mut Type).add(i), Type::Number()) {
-                let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(n, r);
-                rt::check!(_cmp, V8_Fatal, c"n == r");
+            JSTypedLoweringTester::check_effect_input(r, c, effect_use);
+            let r_2 = JSTypedLoweringTester::reduce(r, c);
+            if Type::is((&raw mut types as *mut Type).add(i), Type::number()) {
+                let _cmp = cmp_eq_impl_ptr_2::<Node>(n, r_2);
+                rt::check!(_cmp, v8_fatal, c"n == r");
             } else {
-                let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kNumberConstant, Node::opcode(r));
-                rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberConstant == r->opcode()");
+                let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberConstant, Node::opcode(r_2));
+                rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberConstant == r->opcode()");
             }
-            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(n, Node::InputAt(add, 0));
-            rt::check!(_cmp, V8_Fatal, c"n == add->InputAt(0)");
-            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(r, Node::InputAt(add, 1));
-            rt::check!(_cmp, V8_Fatal, c"r == add->InputAt(1)");
-            JSTypedLoweringTester::CheckEffectInput(R, JSTypedLoweringTester::start(R), effect_use);
+            let _cmp = cmp_eq_impl_ptr_2::<Node>(n, Node::input_at(add, 0));
+            rt::check!(_cmp, v8_fatal, c"n == add->InputAt(0)");
+            let _cmp = cmp_eq_impl_ptr_2::<Node>(r_2, Node::input_at(add, 1));
+            rt::check!(_cmp, v8_fatal, c"r == add->InputAt(1)");
+            JSTypedLoweringTester::check_effect_input(r, JSTypedLoweringTester::start(r), effect_use);
             i += 1;
         }
     }
 }
 
-pub static JSTypedLoweringTesterTest_JSToNumber_replacement_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_REPLACEMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_JSToNumber_replacement_Test_test_info_() {
-    *JSTypedLoweringTesterTest_JSToNumber_replacement_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_js_to_number_replacement_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_REPLACEMENT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2550);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestJSToNumberReplacementTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToNumber_replacement".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6594,133 +6712,128 @@ pub unsafe fn start_JSTypedLoweringTesterTest_JSToNumber_replacement_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 896,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 896,
             ),
-            unique_ptr_2550::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_JSToNumber_replacement_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_JSToNumber_replacement_Test>::internal_new_235b4(),
-                );
+            UniquePtrJSTypedLoweringTesterTestJSToNumberReplacementTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestJSToNumberReplacementTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestJSToNumberReplacementTest>::new_js_typed_lowering_tester_test_js_to_number_replacement_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_JSToNumber_replacement_Test {
+impl JSTypedLoweringTesterTestJSToNumberReplacementTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_REPLACEMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToNumberOfConstant_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestJSToNumberReplacementTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberReplacementTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberReplacementTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberReplacementTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberReplacementTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberReplacementTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberReplacementTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToNumberOfConstant_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfConstant_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfConstant_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfConstant_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfConstant_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfConstant_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfConstant_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_JSToNumberOfConstant_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_JSToNumberOfConstant_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_REPLACEMENT_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestJSToNumberReplacementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_JSToNumberOfConstant_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_JSToNumberOfConstant_Test::dtor,
+    slots: JSTypedLoweringTesterTestJSToNumberReplacementTestVtable {
+        destroy: JSTypedLoweringTesterTestJSToNumberReplacementTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_JSToNumberOfConstant_Test::dtor(p0);
+            JSTypedLoweringTesterTestJSToNumberReplacementTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_JSToNumberOfConstant_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestJSToNumberReplacementTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_JSToNumberOfConstant_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_JSToNumberOfConstant_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestJSToNumberOfConstantTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
+impl JSTypedLoweringTesterTestJSToNumberOfConstantTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
         let mut ops: [*const Operator; 3] = [
-            CommonOperatorBuilder::NumberConstant(&raw mut (*R).common, 0.0),
-            CommonOperatorBuilder::NumberConstant(&raw mut (*R).common, -1.0),
-            CommonOperatorBuilder::NumberConstant(&raw mut (*R).common, 0.1),
+            CommonOperatorBuilder::number_constant(&raw mut (*r).common, 0.0),
+            CommonOperatorBuilder::number_constant(&raw mut (*r).common, -1.0),
+            CommonOperatorBuilder::number_constant(&raw mut (*r).common, 0.1),
         ];
         let mut i: usize = 0;
-        while i < rt::len(&raw const ops) {
-            let n = TFGraph::NewNode(&raw mut (*R).graph, *(&raw mut ops as *mut *const Operator).add(i));
-            let convert = JSTypedLoweringTester::Unop(R, JSOperatorBuilder::ToNumber(&raw mut (*R).javascript), n);
-            let r = JSTypedLoweringTester::reduce(R, convert);
+        while i < arraysize!(ops) {
+            let n = TFGraph::new_node_2(&raw mut (*r).graph, *(&raw mut ops as *mut *const Operator).add(i));
+            let convert = JSTypedLoweringTester::unop(r, JSOperatorBuilder::to_number(&raw mut (*r).javascript), n);
+            let r_2 = JSTypedLoweringTester::reduce(r, convert);
             // Note that either outcome below is correct. It only depends on whether
             // the types of constants are eagerly computed or only computed by the
             // typing pass.
-            if Type::Is(&NodeProperties::GetType(n), Type::Number()) {
+            if Type::is(&NodeProperties::get_type(n), Type::number()) {
                 // If number constants are eagerly typed, then reduction should
                 // remove the ToNumber.
-                let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(n, r);
-                rt::check!(_cmp, V8_Fatal, c"n == r");
+                let _cmp = cmp_eq_impl_ptr_2::<Node>(n, r_2);
+                rt::check!(_cmp, v8_fatal, c"n == r");
             } else {
                 // Otherwise, type-based lowering should only look at the type, and
                 // *not* try to constant fold.
-                let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(convert, r);
-                rt::check!(_cmp, V8_Fatal, c"convert == r");
+                let _cmp = cmp_eq_impl_ptr_2::<Node>(convert, r_2);
+                rt::check!(_cmp, v8_fatal, c"convert == r");
             }
             i += 1;
         }
     }
 }
 
-pub static JSTypedLoweringTesterTest_JSToNumberOfConstant_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_OF_CONSTANT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_JSToNumberOfConstant_Test_test_info_() {
-    *JSTypedLoweringTesterTest_JSToNumberOfConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_js_to_number_of_constant_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_OF_CONSTANT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6596);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestJSToNumberOfConstantTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToNumberOfConstant".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6731,123 +6844,116 @@ pub unsafe fn start_JSTypedLoweringTesterTest_JSToNumberOfConstant_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 924,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 924,
             ),
-            unique_ptr_6596::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_JSToNumberOfConstant_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_JSToNumberOfConstant_Test>::internal_new_17ea9(),
-                );
+            UniquePtrJSTypedLoweringTesterTestJSToNumberOfConstantTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestJSToNumberOfConstantTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestJSToNumberOfConstantTest>::new_js_typed_lowering_tester_test_js_to_number_of_constant_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_JSToNumberOfConstant_Test {
+impl JSTypedLoweringTesterTestJSToNumberOfConstantTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_OF_CONSTANT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestJSToNumberOfConstantTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfConstantTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfConstantTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfConstantTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfConstantTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfConstantTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfConstantTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_OF_CONSTANT_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestJSToNumberOfConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test::dtor,
+    slots: JSTypedLoweringTesterTestJSToNumberOfConstantTestVtable {
+        destroy: JSTypedLoweringTesterTestJSToNumberOfConstantTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test::dtor(p0);
+            JSTypedLoweringTesterTestJSToNumberOfConstantTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestJSToNumberOfConstantTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let mut others: [Type; 4] = [Type::Undefined(), Type::Null(), Type::Boolean(), Type::String_()];
+impl JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let mut others: [Type; 4] = [Type::undefined(), Type::null(), Type::boolean(), Type::string()];
         let mut i: usize = 0;
-        while i < rt::len(&raw const others) {
-            let t = Type::Union(
-                Type::Number(),
+        while i < arraysize!(others) {
+            let t = Type::union_(
+                Type::number(),
                 *(&raw mut others as *mut Type).add(i),
-                JSTypedLoweringTester::main_zone(R),
+                JSTypedLoweringTester::main_zone(r),
             );
-            let r = JSTypedLoweringTester::ReduceUnop(R, JSOperatorBuilder::ToNumber(&raw mut (*R).javascript), t);
-            let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kPlainPrimitiveToNumber, Node::opcode(r));
-            rt::check!(_cmp, V8_Fatal, c"IrOpcode::kPlainPrimitiveToNumber == r->opcode()");
+            let r_2 = JSTypedLoweringTester::reduce_unop(r, JSOperatorBuilder::to_number(&raw mut (*r).javascript), t);
+            let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::PlainPrimitiveToNumber, Node::opcode(r_2));
+            rt::check!(_cmp, v8_fatal, c"IrOpcode::kPlainPrimitiveToNumber == r->opcode()");
             i += 1;
         }
     }
 }
 
-pub static JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_OF_NUMBER_OR_OTHER_PRIMITIVE_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test_test_info_() {
-    *JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_js_to_number_of_number_or_other_primitive_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_OF_NUMBER_OR_OTHER_PRIMITIVE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8cd1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToNumberOfNumberOrOtherPrimitive".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6858,160 +6964,154 @@ pub unsafe fn start_JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 950,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 950,
             ),
-            unique_ptr_8cd1::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test>,
-                >(TestFactoryImpl::<
-                    JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test,
-                >::internal_new_e68bd());
+            UniquePtrJSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest>::new_js_typed_lowering_tester_test_js_to_number_of_number_or_other_primitive_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test {
+impl JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_OF_NUMBER_OR_OTHER_PRIMITIVE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToString1_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest),
+    pub setup: unsafe fn(
+        *mut JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToString1_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString1_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString1_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString1_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString1_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString1_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString1_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_JSToString1_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_JSToString1_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_NUMBER_OF_NUMBER_OR_OTHER_PRIMITIVE_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_JSToString1_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_JSToString1_Test::dtor,
+    slots: JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTestVtable {
+        destroy: JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_JSToString1_Test::dtor(p0);
+            JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_JSToString1_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestJSToNumberOfNumberOrOtherPrimitiveTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_JSToString1_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_JSToString1_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestJSToString1Test {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
+impl JSTypedLoweringTesterTestJSToString1Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
         let mut i: usize = 0;
-        while i < rt::len(kStringTypes.p()) {
-            let r = JSTypedLoweringTester::ReduceUnop(
-                R,
-                JSOperatorBuilder::ToString(&raw mut (*R).javascript),
-                *(kStringTypes.p() as *mut Type).add(i),
+        while i < rt::len(STRING_TYPES.p()) {
+            let r_2 = JSTypedLoweringTester::reduce_unop(
+                r,
+                JSOperatorBuilder::to_string(&raw mut (*r).javascript),
+                *(STRING_TYPES.p() as *mut Type).add(i),
             );
-            let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kParameter, Node::opcode(r));
-            rt::check!(_cmp, V8_Fatal, c"IrOpcode::kParameter == r->opcode()");
+            let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::Parameter, Node::opcode(r_2));
+            rt::check!(_cmp, v8_fatal, c"IrOpcode::kParameter == r->opcode()");
             i += 1;
         }
-        let op = JSOperatorBuilder::ToString(&raw mut (*R).javascript);
+        let op = JSOperatorBuilder::to_string(&raw mut (*r).javascript);
         // ToString(undefined) => "undefined"
-        let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::Undefined());
-        JSTypedLoweringTester::CheckHandle(
-            R,
-            DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                    Isolate::factory((*R).isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
+        let r_2 = JSTypedLoweringTester::reduce_unop(r, op, Type::undefined());
+        JSTypedLoweringTester::check_handle(
             r,
+            DirectHandle::<HeapObject>::from_handle_internalized_string(FactoryBase::<Factory>::undefined_string(
+                Isolate::factory((*r).isolate) as *mut FactoryBase<Factory>,
+            )),
+            r_2,
         );
         // ToString(null) => "null"
-        let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::Null());
-        JSTypedLoweringTester::CheckHandle(
-            R,
-            DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_null_string_26a5c(
-                    Isolate::factory((*R).isolate) as *mut FactoryBase<Factory>
+        let r_2 = JSTypedLoweringTester::reduce_unop(r, op, Type::null());
+        JSTypedLoweringTester::check_handle(
+            r,
+            DirectHandle::<HeapObject>::from_handle_internalized_string(
+                FactoryBase::<Factory>::null_string::<Isolate>(
+                    Isolate::factory((*r).isolate) as *mut FactoryBase<Factory>
                 ),
             ),
-            r,
+            r_2,
         );
         // ToString(boolean)
-        let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::Boolean());
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kSelect, Node::opcode(r));
-        rt::check!(_cmp, V8_Fatal, c"IrOpcode::kSelect == r->opcode()");
+        let r_2 = JSTypedLoweringTester::reduce_unop(r, op, Type::boolean());
+        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::Select, Node::opcode(r_2));
+        rt::check!(_cmp, v8_fatal, c"IrOpcode::kSelect == r->opcode()");
         // ToString(number)
-        let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::Number());
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kNumberToString, Node::opcode(r));
-        rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberToString == r->opcode()");
+        let r_2 = JSTypedLoweringTester::reduce_unop(r, op, Type::number());
+        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberToString, Node::opcode(r_2));
+        rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberToString == r->opcode()");
         // ToString(string)
-        let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::String_());
+        let r_2 = JSTypedLoweringTester::reduce_unop(r, op, Type::string());
         // No-op
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kParameter, Node::opcode(r));
-        rt::check!(_cmp, V8_Fatal, c"IrOpcode::kParameter == r->opcode()");
+        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::Parameter, Node::opcode(r_2));
+        rt::check!(_cmp, v8_fatal, c"IrOpcode::kParameter == r->opcode()");
         // ToString(object)
-        let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::Object());
+        let r_2 = JSTypedLoweringTester::reduce_unop(r, op, Type::object());
         // No reduction.
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kJSToString, Node::opcode(r));
-        rt::check!(_cmp, V8_Fatal, c"IrOpcode::kJSToString == r->opcode()");
+        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::JSToString, Node::opcode(r_2));
+        rt::check!(_cmp, v8_fatal, c"IrOpcode::kJSToString == r->opcode()");
     }
 }
 
-pub static JSTypedLoweringTesterTest_JSToString1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_STRING1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_JSToString1_Test_test_info_() {
-    *JSTypedLoweringTesterTest_JSToString1_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_js_to_string1_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_JS_TO_STRING1_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8f48);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestJSToString1Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToString1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7022,145 +7122,138 @@ pub unsafe fn start_JSTypedLoweringTesterTest_JSToString1_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 962,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 962,
             ),
-            unique_ptr_8f48::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_JSToString1_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_JSToString1_Test>::internal_new_a1faa(),
-                );
+            UniquePtrJSTypedLoweringTesterTestJSToString1Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestJSToString1Test>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestJSToString1Test>::new_js_typed_lowering_tester_test_js_to_string1_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_JSToString1_Test {
+impl JSTypedLoweringTesterTestJSToString1Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_JS_TO_STRING1_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToString_replacement_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestJSToString1TestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestJSToString1Test),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestJSToString1Test),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestJSToString1Test),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestJSToString1Test),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestJSToString1Test),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestJSToString1Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_JSToString_replacement_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString_replacement_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString_replacement_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString_replacement_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString_replacement_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_JSToString_replacement_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTesterTest_JSToString_replacement_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_JSToString_replacement_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_JSToString_replacement_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_STRING1_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestJSToString1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_JSToString_replacement_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_JSToString_replacement_Test::dtor,
+    slots: JSTypedLoweringTesterTestJSToString1TestVtable {
+        destroy: JSTypedLoweringTesterTestJSToString1Test::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_JSToString_replacement_Test::dtor(p0);
+            JSTypedLoweringTesterTestJSToString1Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_JSToString_replacement_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestJSToString1Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_JSToString_replacement_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_JSToString_replacement_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestJSToStringReplacementTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let mut types: [Type; 3] = [Type::Null(), Type::Undefined(), Type::String_()];
+impl JSTypedLoweringTesterTestJSToStringReplacementTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let mut types: [Type; 3] = [Type::null(), Type::undefined(), Type::string()];
         let mut i: usize = 0;
-        while i < rt::len(&raw const types) {
-            let n = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(i), 0);
-            let c = TFGraph::NewNode_Node_ptr_6ece(
-                &raw mut (*R).graph,
-                JSOperatorBuilder::ToString(&raw mut (*R).javascript),
+        while i < arraysize!(types) {
+            let n = JSTypedLoweringTester::parameter(r, *(&raw mut types as *mut Type).add(i), 0);
+            let c = TFGraph::new_node_node_node_node_15(
+                &raw mut (*r).graph,
+                JSOperatorBuilder::to_string(&raw mut (*r).javascript),
                 n,
-                JSTypedLoweringTester::context(R),
-                JSTypedLoweringTester::EmptyFrameState(R, JSTypedLoweringTester::context(R)),
-                JSTypedLoweringTester::start(R),
-                JSTypedLoweringTester::start(R),
+                JSTypedLoweringTester::context(r),
+                JSTypedLoweringTester::empty_frame_state(r, JSTypedLoweringTester::context(r)),
+                JSTypedLoweringTester::start(r),
+                JSTypedLoweringTester::start(r),
             );
-            let effect_use = JSTypedLoweringTester::UseForEffect(R, c);
-            let add = TFGraph::NewNode_Node_ptr_Node_ptr(
-                &raw mut (*R).graph,
-                SimplifiedOperatorBuilder::ReferenceEqual(&raw mut (*R).simplified),
+            let effect_use = JSTypedLoweringTester::use_for_effect(r, c);
+            let add = TFGraph::new_node_node_operator_node(
+                &raw mut (*r).graph,
+                SimplifiedOperatorBuilder::reference_equal(&raw mut (*r).simplified),
                 n,
                 c,
             );
-            JSTypedLoweringTester::CheckEffectInput(R, c, effect_use);
-            let r = JSTypedLoweringTester::reduce(R, c);
-            if Type::Is((&raw mut types as *mut Type).add(i), Type::String_()) {
-                let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(n, r);
-                rt::check!(_cmp, V8_Fatal, c"n == r");
+            JSTypedLoweringTester::check_effect_input(r, c, effect_use);
+            let r_2 = JSTypedLoweringTester::reduce(r, c);
+            if Type::is((&raw mut types as *mut Type).add(i), Type::string()) {
+                let _cmp = cmp_eq_impl_ptr_2::<Node>(n, r_2);
+                rt::check!(_cmp, v8_fatal, c"n == r");
             } else {
-                let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kHeapConstant, Node::opcode(r));
-                rt::check!(_cmp, V8_Fatal, c"IrOpcode::kHeapConstant == r->opcode()");
+                let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::HeapConstant, Node::opcode(r_2));
+                rt::check!(_cmp, v8_fatal, c"IrOpcode::kHeapConstant == r->opcode()");
             }
-            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(n, Node::InputAt(add, 0));
-            rt::check!(_cmp, V8_Fatal, c"n == add->InputAt(0)");
-            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(r, Node::InputAt(add, 1));
-            rt::check!(_cmp, V8_Fatal, c"r == add->InputAt(1)");
-            JSTypedLoweringTester::CheckEffectInput(R, JSTypedLoweringTester::start(R), effect_use);
+            let _cmp = cmp_eq_impl_ptr_2::<Node>(n, Node::input_at(add, 0));
+            rt::check!(_cmp, v8_fatal, c"n == add->InputAt(0)");
+            let _cmp = cmp_eq_impl_ptr_2::<Node>(r_2, Node::input_at(add, 1));
+            rt::check!(_cmp, v8_fatal, c"r == add->InputAt(1)");
+            JSTypedLoweringTester::check_effect_input(r, JSTypedLoweringTester::start(r), effect_use);
             i += 1;
         }
     }
 }
 
-pub static JSTypedLoweringTesterTest_JSToString_replacement_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_STRING_REPLACEMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_JSToString_replacement_Test_test_info_() {
-    *JSTypedLoweringTesterTest_JSToString_replacement_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_js_to_string_replacement_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_JS_TO_STRING_REPLACEMENT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a839);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestJSToStringReplacementTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JSToString_replacement".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7171,122 +7264,116 @@ pub unsafe fn start_JSTypedLoweringTesterTest_JSToString_replacement_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1003,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1003,
             ),
-            unique_ptr_a839::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_JSToString_replacement_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_JSToString_replacement_Test>::internal_new_60ee5(),
-                );
+            UniquePtrJSTypedLoweringTesterTestJSToStringReplacementTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestJSToStringReplacementTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestJSToStringReplacementTest>::new_js_typed_lowering_tester_test_js_to_string_replacement_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_JSToString_replacement_Test {
+impl JSTypedLoweringTesterTestJSToStringReplacementTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_JS_TO_STRING_REPLACEMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_StringComparison_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestJSToStringReplacementTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestJSToStringReplacementTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestJSToStringReplacementTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestJSToStringReplacementTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestJSToStringReplacementTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestJSToStringReplacementTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestJSToStringReplacementTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_StringComparison_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_StringComparison_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_StringComparison_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_StringComparison_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_StringComparison_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_StringComparison_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_StringComparison_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_StringComparison_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_StringComparison_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_JS_TO_STRING_REPLACEMENT_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestJSToStringReplacementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_StringComparison_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_StringComparison_Test::dtor,
+    slots: JSTypedLoweringTesterTestJSToStringReplacementTestVtable {
+        destroy: JSTypedLoweringTesterTestJSToStringReplacementTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_StringComparison_Test::dtor(p0);
+            JSTypedLoweringTesterTestJSToStringReplacementTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_StringComparison_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestJSToStringReplacementTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_StringComparison_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_StringComparison_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestStringComparisonTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
+impl JSTypedLoweringTesterTestStringComparisonTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
         let mut ops: [*const Operator; 8] = [
-            JSOperatorBuilder::LessThan(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::StringLessThan(&raw mut (*R).simplified),
-            JSOperatorBuilder::LessThanOrEqual(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::StringLessThanOrEqual(&raw mut (*R).simplified),
-            JSOperatorBuilder::GreaterThan(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::StringLessThan(&raw mut (*R).simplified),
-            JSOperatorBuilder::GreaterThanOrEqual(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::StringLessThanOrEqual(&raw mut (*R).simplified),
+            JSOperatorBuilder::less_than(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::string_less_than(&raw mut (*r).simplified),
+            JSOperatorBuilder::less_than_or_equal(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::string_less_than_or_equal(&raw mut (*r).simplified),
+            JSOperatorBuilder::greater_than(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::string_less_than(&raw mut (*r).simplified),
+            JSOperatorBuilder::greater_than_or_equal(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::string_less_than_or_equal(&raw mut (*r).simplified),
         ];
         let mut i: usize = 0;
-        while i < rt::len(kStringTypes.p()) {
-            let p0 = JSTypedLoweringTester::Parameter(R, *(kStringTypes.p() as *mut Type).add(i), 0);
+        while i < rt::len(STRING_TYPES.p()) {
+            let p0 = JSTypedLoweringTester::parameter(r, *(STRING_TYPES.p() as *mut Type).add(i), 0);
             let mut j: usize = 0;
-            while j < rt::len(kStringTypes.p()) {
-                let p1 = JSTypedLoweringTester::Parameter(R, *(kStringTypes.p() as *mut Type).add(j), 1);
+            while j < rt::len(STRING_TYPES.p()) {
+                let p1 = JSTypedLoweringTester::parameter(r, *(STRING_TYPES.p() as *mut Type).add(j), 1);
                 let mut k: usize = 0;
-                while k < rt::len(&raw const ops) {
-                    let cmp = JSTypedLoweringTester::Binop(R, *(&raw mut ops as *mut *const Operator).add(k), p0, p1);
-                    let r = JSTypedLoweringTester::reduce(R, cmp);
-                    JSTypedLoweringTester::CheckBinop_Operator_ptr(
-                        R,
-                        *(&raw mut ops as *mut *const Operator).add(k + 1),
+                while k < arraysize!(ops) {
+                    let cmp = JSTypedLoweringTester::binop(r, *(&raw mut ops as *mut *const Operator).add(k), p0, p1);
+                    let r_2 = JSTypedLoweringTester::reduce(r, cmp);
+                    JSTypedLoweringTester::check_binop_operator(
                         r,
+                        *(&raw mut ops as *mut *const Operator).add(k + 1),
+                        r_2,
                     );
                     if k >= 4 {
                         // GreaterThan and GreaterThanOrEqual commute the inputs
                         // and use the LessThan and LessThanOrEqual operators.
-                        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 0));
-                        rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(0)");
-                        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p0, Node::InputAt(r, 1));
-                        rt::check!(_cmp, V8_Fatal, c"p0 == r->InputAt(1)");
+                        let _cmp = cmp_eq_impl_ptr_2::<Node>(p1, Node::input_at(r_2, 0));
+                        rt::check!(_cmp, v8_fatal, c"p1 == r->InputAt(0)");
+                        let _cmp = cmp_eq_impl_ptr_2::<Node>(p0, Node::input_at(r_2, 1));
+                        rt::check!(_cmp, v8_fatal, c"p0 == r->InputAt(1)");
                     } else {
-                        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p0, Node::InputAt(r, 0));
-                        rt::check!(_cmp, V8_Fatal, c"p0 == r->InputAt(0)");
-                        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 1));
-                        rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(1)");
+                        let _cmp = cmp_eq_impl_ptr_2::<Node>(p0, Node::input_at(r_2, 0));
+                        rt::check!(_cmp, v8_fatal, c"p0 == r->InputAt(0)");
+                        let _cmp = cmp_eq_impl_ptr_2::<Node>(p1, Node::input_at(r_2, 1));
+                        rt::check!(_cmp, v8_fatal, c"p1 == r->InputAt(1)");
                     }
                     k += 2;
                 }
@@ -7297,25 +7384,25 @@ impl JSTypedLoweringTesterTest_StringComparison_Test {
     }
 }
 
-pub static JSTypedLoweringTesterTest_StringComparison_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_STRING_COMPARISON_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_StringComparison_Test_test_info_() {
-    *JSTypedLoweringTesterTest_StringComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_string_comparison_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_STRING_COMPARISON_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c3b9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestStringComparisonTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringComparison".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7326,149 +7413,143 @@ pub unsafe fn start_JSTypedLoweringTesterTest_StringComparison_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1031,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1031,
             ),
-            unique_ptr_c3b9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_StringComparison_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_StringComparison_Test>::internal_new_5ff79(),
-                );
+            UniquePtrJSTypedLoweringTesterTestStringComparisonTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestStringComparisonTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestStringComparisonTest>::new_js_typed_lowering_tester_test_string_comparison_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_StringComparison_Test {
+impl JSTypedLoweringTesterTestStringComparisonTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_STRING_COMPARISON_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
-}
 
-pub unsafe fn CheckIsConvertedToNumber(val: *mut Node, converted: *mut Node) {
-    if Type::Is(&NodeProperties::GetType(val), Type::Number()) {
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(val, converted);
-        rt::check!(_cmp, V8_Fatal, c"val == converted");
-    } else {
-        if Node::opcode(converted) == IrOpcode::kNumberConstant {
-            return;
-        }
-        rt::check!(IrOpcode::kJSToNumber == Node::opcode(converted) || IrOpcode::kJSToNumberConvertBigInt == Node::opcode(converted), V8_Fatal, c"IrOpcode::kJSToNumber == converted->opcode() || IrOpcode::kJSToNumberConvertBigInt == converted->opcode()");
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(val, Node::InputAt(converted, 0));
-        rt::check!(_cmp, V8_Fatal, c"val == converted->InputAt(0)");
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_NumberComparison_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestStringComparisonTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestStringComparisonTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestStringComparisonTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestStringComparisonTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestStringComparisonTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestStringComparisonTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestStringComparisonTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_NumberComparison_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_NumberComparison_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_NumberComparison_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_NumberComparison_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_NumberComparison_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_NumberComparison_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_NumberComparison_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_NumberComparison_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_NumberComparison_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_STRING_COMPARISON_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestStringComparisonTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_NumberComparison_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_NumberComparison_Test::dtor,
+    slots: JSTypedLoweringTesterTestStringComparisonTestVtable {
+        destroy: JSTypedLoweringTesterTestStringComparisonTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_NumberComparison_Test::dtor(p0);
+            JSTypedLoweringTesterTestStringComparisonTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_NumberComparison_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestStringComparisonTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_NumberComparison_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_NumberComparison_Test_VTABLE.0.0.slots as *const rt::Table;
+pub unsafe fn check_is_converted_to_number(val: *mut Node, converted: *mut Node) {
+    if Type::is(&NodeProperties::get_type(val), Type::number()) {
+        let _cmp = cmp_eq_impl_ptr_2::<Node>(val, converted);
+        rt::check!(_cmp, v8_fatal, c"val == converted");
+    } else {
+        if matches!(Node::opcode(converted), IrOpcodeValue::NumberConstant) {
+            return;
+        }
+        check!(matches!(Node::opcode(converted), IrOpcodeValue::JSToNumber) || matches!(Node::opcode(converted), IrOpcodeValue::JSToNumberConvertBigInt), c"IrOpcode::kJSToNumber == converted->opcode() || IrOpcode::kJSToNumberConvertBigInt == converted->opcode()");
+        let _cmp = cmp_eq_impl_ptr_2::<Node>(val, Node::input_at(converted, 0));
+        rt::check!(_cmp, v8_fatal, c"val == converted->InputAt(0)");
     }
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestNumberComparisonTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
+
+impl JSTypedLoweringTesterTestNumberComparisonTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
         let mut ops: [*const Operator; 8] = [
-            JSOperatorBuilder::LessThan(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::NumberLessThan(&raw mut (*R).simplified),
-            JSOperatorBuilder::LessThanOrEqual(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::NumberLessThanOrEqual(&raw mut (*R).simplified),
-            JSOperatorBuilder::GreaterThan(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::NumberLessThan(&raw mut (*R).simplified),
-            JSOperatorBuilder::GreaterThanOrEqual(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::NumberLessThanOrEqual(&raw mut (*R).simplified),
+            JSOperatorBuilder::less_than(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::number_less_than(&raw mut (*r).simplified),
+            JSOperatorBuilder::less_than_or_equal(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::number_less_than_or_equal(&raw mut (*r).simplified),
+            JSOperatorBuilder::greater_than(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::number_less_than(&raw mut (*r).simplified),
+            JSOperatorBuilder::greater_than_or_equal(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::number_less_than_or_equal(&raw mut (*r).simplified),
         ];
-        let p0 = JSTypedLoweringTester::Parameter(R, Type::Number(), 0);
-        let p1 = JSTypedLoweringTester::Parameter(R, Type::Number(), 1);
+        let p0 = JSTypedLoweringTester::parameter(r, Type::number(), 0);
+        let p1 = JSTypedLoweringTester::parameter(r, Type::number(), 1);
         let mut k: usize = 0;
-        while k < rt::len(&raw const ops) {
-            let cmp = JSTypedLoweringTester::Binop(R, *(&raw mut ops as *mut *const Operator).add(k), p0, p1);
-            let r = JSTypedLoweringTester::reduce(R, cmp);
-            JSTypedLoweringTester::CheckBinop_Operator_ptr(R, *(&raw mut ops as *mut *const Operator).add(k + 1), r);
+        while k < arraysize!(ops) {
+            let cmp = JSTypedLoweringTester::binop(r, *(&raw mut ops as *mut *const Operator).add(k), p0, p1);
+            let r_2 = JSTypedLoweringTester::reduce(r, cmp);
+            JSTypedLoweringTester::check_binop_operator(r, *(&raw mut ops as *mut *const Operator).add(k + 1), r_2);
             if k >= 4 {
                 // GreaterThan and GreaterThanOrEqual commute the inputs
                 // and use the LessThan and LessThanOrEqual operators.
-                CheckIsConvertedToNumber(p1, Node::InputAt(r, 0));
-                CheckIsConvertedToNumber(p0, Node::InputAt(r, 1));
+                check_is_converted_to_number(p1, Node::input_at(r_2, 0));
+                check_is_converted_to_number(p0, Node::input_at(r_2, 1));
             } else {
-                CheckIsConvertedToNumber(p0, Node::InputAt(r, 0));
-                CheckIsConvertedToNumber(p1, Node::InputAt(r, 1));
+                check_is_converted_to_number(p0, Node::input_at(r_2, 0));
+                check_is_converted_to_number(p1, Node::input_at(r_2, 1));
             }
             k += 2;
         }
     }
 }
 
-pub static JSTypedLoweringTesterTest_NumberComparison_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_NUMBER_COMPARISON_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_NumberComparison_Test_test_info_() {
-    *JSTypedLoweringTesterTest_NumberComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_number_comparison_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_NUMBER_COMPARISON_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1f09);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestNumberComparisonTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NumberComparison".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7479,121 +7560,115 @@ pub unsafe fn start_JSTypedLoweringTesterTest_NumberComparison_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1079,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1079,
             ),
-            unique_ptr_1f09::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_NumberComparison_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_NumberComparison_Test>::internal_new_d7e77(),
-                );
+            UniquePtrJSTypedLoweringTesterTestNumberComparisonTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestNumberComparisonTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestNumberComparisonTest>::new_js_typed_lowering_tester_test_number_comparison_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_NumberComparison_Test {
+impl JSTypedLoweringTesterTestNumberComparisonTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_NUMBER_COMPARISON_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_MixedComparison1_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestNumberComparisonTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestNumberComparisonTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestNumberComparisonTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestNumberComparisonTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestNumberComparisonTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestNumberComparisonTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestNumberComparisonTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_MixedComparison1_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_MixedComparison1_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_MixedComparison1_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_MixedComparison1_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_MixedComparison1_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_MixedComparison1_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_MixedComparison1_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_MixedComparison1_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_MixedComparison1_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_NUMBER_COMPARISON_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestNumberComparisonTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_MixedComparison1_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_MixedComparison1_Test::dtor,
+    slots: JSTypedLoweringTesterTestNumberComparisonTestVtable {
+        destroy: JSTypedLoweringTesterTestNumberComparisonTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_MixedComparison1_Test::dtor(p0);
+            JSTypedLoweringTesterTestNumberComparisonTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_MixedComparison1_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestNumberComparisonTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_MixedComparison1_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_MixedComparison1_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestMixedComparison1Test {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
+impl JSTypedLoweringTesterTestMixedComparison1Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
         let mut types: [Type; 3] = [
-            Type::Number(),
-            Type::String_(),
-            Type::Union(Type::Number(), Type::String_(), JSTypedLoweringTester::main_zone(R)),
+            Type::number(),
+            Type::string(),
+            Type::union_(Type::number(), Type::string(), JSTypedLoweringTester::main_zone(r)),
         ];
         let mut i: usize = 0;
-        while i < rt::len(&raw const types) {
-            let p0 = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(i), 0);
+        while i < arraysize!(types) {
+            let p0 = JSTypedLoweringTester::parameter(r, *(&raw mut types as *mut Type).add(i), 0);
             let mut j: usize = 0;
-            while j < rt::len(&raw const types) {
-                let p1 = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(j), 1);
-                let less_than = JSOperatorBuilder::LessThan(&raw mut (*R).javascript, compare_operation_hint::kNone);
-                let cmp = JSTypedLoweringTester::Binop(R, less_than, p0, p1);
-                let r = JSTypedLoweringTester::reduce(R, cmp);
-                if Type::Is((&raw mut types as *mut Type).add(i), Type::String_())
-                    && Type::Is((&raw mut types as *mut Type).add(j), Type::String_())
+            while j < arraysize!(types) {
+                let p1 = JSTypedLoweringTester::parameter(r, *(&raw mut types as *mut Type).add(j), 1);
+                let less_than = JSOperatorBuilder::less_than(&raw mut (*r).javascript, CompareOperationHint::None);
+                let cmp = JSTypedLoweringTester::binop(r, less_than, p0, p1);
+                let r_2 = JSTypedLoweringTester::reduce(r, cmp);
+                if Type::is((&raw mut types as *mut Type).add(i), Type::string())
+                    && Type::is((&raw mut types as *mut Type).add(j), Type::string())
                 {
-                    JSTypedLoweringTester::CheckBinop_Operator_ptr(
-                        R,
-                        SimplifiedOperatorBuilder::StringLessThan(&raw mut (*R).simplified),
+                    JSTypedLoweringTester::check_binop_operator(
                         r,
+                        SimplifiedOperatorBuilder::string_less_than(&raw mut (*r).simplified),
+                        r_2,
                     );
-                } else if (Type::Is((&raw mut types as *mut Type).add(i), Type::Number())
-                    && Type::Is((&raw mut types as *mut Type).add(j), Type::Number()))
-                    || (!Type::Maybe((&raw mut types as *mut Type).add(i), Type::String_())
-                        || !Type::Maybe((&raw mut types as *mut Type).add(j), Type::String_()))
+                } else if (Type::is((&raw mut types as *mut Type).add(i), Type::number())
+                    && Type::is((&raw mut types as *mut Type).add(j), Type::number()))
+                    || (!Type::maybe((&raw mut types as *mut Type).add(i), Type::string())
+                        || !Type::maybe((&raw mut types as *mut Type).add(j), Type::string()))
                 {
-                    JSTypedLoweringTester::CheckBinop_Operator_ptr(
-                        R,
-                        SimplifiedOperatorBuilder::NumberLessThan(&raw mut (*R).simplified),
+                    JSTypedLoweringTester::check_binop_operator(
                         r,
+                        SimplifiedOperatorBuilder::number_less_than(&raw mut (*r).simplified),
+                        r_2,
                     );
                 } else {
                     // No reduction of mixed types.
-                    let _cmp = base_CmpEQImpl_T_T_424_c67f9::<Operator>(Node::op(r), less_than);
-                    rt::check!(_cmp, V8_Fatal, c"r->op() == less_than");
+                    let _cmp = cmp_eq_impl_5::<Operator>(Node::op(r_2), less_than);
+                    rt::check!(_cmp, v8_fatal, c"r->op() == less_than");
                 }
                 j += 1;
             }
@@ -7602,25 +7677,25 @@ impl JSTypedLoweringTesterTest_MixedComparison1_Test {
     }
 }
 
-pub static JSTypedLoweringTesterTest_MixedComparison1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_MIXED_COMPARISON1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_MixedComparison1_Test_test_info_() {
-    *JSTypedLoweringTesterTest_MixedComparison1_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_mixed_comparison1_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_MIXED_COMPARISON1_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9b68);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestMixedComparison1Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"MixedComparison1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7631,240 +7706,227 @@ pub unsafe fn start_JSTypedLoweringTesterTest_MixedComparison1_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1112,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1112,
             ),
-            unique_ptr_9b68::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_MixedComparison1_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_MixedComparison1_Test>::internal_new_9e1ec(),
-                );
+            UniquePtrJSTypedLoweringTesterTestMixedComparison1Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestMixedComparison1Test>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestMixedComparison1Test>::new_js_typed_lowering_tester_test_mixed_comparison1_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_MixedComparison1_Test {
+impl JSTypedLoweringTesterTestMixedComparison1Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_MIXED_COMPARISON1_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_RemoveToNumberEffects_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestMixedComparison1TestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestMixedComparison1Test),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestMixedComparison1Test),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestMixedComparison1Test),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestMixedComparison1Test),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestMixedComparison1Test),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestMixedComparison1Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_RemoveToNumberEffects_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_RemoveToNumberEffects_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_RemoveToNumberEffects_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_RemoveToNumberEffects_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_RemoveToNumberEffects_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_RemoveToNumberEffects_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_RemoveToNumberEffects_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_RemoveToNumberEffects_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_RemoveToNumberEffects_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_MIXED_COMPARISON1_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestMixedComparison1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_RemoveToNumberEffects_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_RemoveToNumberEffects_Test::dtor,
+    slots: JSTypedLoweringTesterTestMixedComparison1TestVtable {
+        destroy: JSTypedLoweringTesterTestMixedComparison1Test::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_RemoveToNumberEffects_Test::dtor(p0);
+            JSTypedLoweringTesterTestMixedComparison1Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_RemoveToNumberEffects_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestMixedComparison1Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_RemoveToNumberEffects_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_RemoveToNumberEffects_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestRemoveToNumberEffectsTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let feedback_source = FeedbackSourceWithOneBinarySlot_JSTypedLoweringTester_ptr(R);
-        let feedback = JSTypedLoweringTester::UndefinedConstant(R);
+impl JSTypedLoweringTesterTestRemoveToNumberEffectsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let feedback_source = feedback_source_with_one_binary_slot_js_typed_lowering_tester(r);
+        let feedback = JSTypedLoweringTester::undefined_constant(r);
         let mut effect_use: *mut Node = std::ptr::null_mut::<Node>();
         let zero =
-            TFGraph::NewNode(&raw mut (*R).graph, CommonOperatorBuilder::NumberConstant(&raw mut (*R).common, 0.0));
+            TFGraph::new_node_2(&raw mut (*r).graph, CommonOperatorBuilder::number_constant(&raw mut (*r).common, 0.0));
         for i in 0..10i32 {
-            let p0 = JSTypedLoweringTester::Parameter(R, Type::Number(), 0);
-            let ton = JSTypedLoweringTester::Unop(R, JSOperatorBuilder::ToNumber(&raw mut (*R).javascript), p0);
-            let frame_state = JSTypedLoweringTester::EmptyFrameState(R, JSTypedLoweringTester::context(R));
+            let p0 = JSTypedLoweringTester::parameter(r, Type::number(), 0);
+            let ton = JSTypedLoweringTester::unop(r, JSOperatorBuilder::to_number(&raw mut (*r).javascript), p0);
+            let frame_state = JSTypedLoweringTester::empty_frame_state(r, JSTypedLoweringTester::context(r));
             effect_use = std::ptr::null_mut::<Node>();
             match i {
                 0 => {
-                    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                    check_eq!(
                         1,
-                        OperatorProperties::GetFrameStateInputCount(JSOperatorBuilder::ToNumber(
-                            &raw mut (*R).javascript,
+                        OperatorProperties::get_frame_state_input_count(JSOperatorBuilder::to_number(
+                            &raw mut (*r).javascript
                         )),
-                    );
-                    rt::check!(
-                        _cmp,
-                        V8_Fatal,
                         c"1 == OperatorProperties::GetFrameStateInputCount( R.javascript.ToNumber())"
                     );
-                    effect_use = TFGraph::NewNode_Node_ptr_6ece(
-                        &raw mut (*R).graph,
-                        JSOperatorBuilder::ToNumber(&raw mut (*R).javascript),
+                    effect_use = TFGraph::new_node_node_node_node_15(
+                        &raw mut (*r).graph,
+                        JSOperatorBuilder::to_number(&raw mut (*r).javascript),
                         p0,
-                        JSTypedLoweringTester::context(R),
+                        JSTypedLoweringTester::context(r),
                         frame_state,
                         ton,
-                        JSTypedLoweringTester::start(R),
+                        JSTypedLoweringTester::start(r),
                     );
                 }
                 1 => {
-                    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                    check_eq!(
                         1,
-                        OperatorProperties::GetFrameStateInputCount(JSOperatorBuilder::ToNumber(
-                            &raw mut (*R).javascript,
+                        OperatorProperties::get_frame_state_input_count(JSOperatorBuilder::to_number(
+                            &raw mut (*r).javascript
                         )),
-                    );
-                    rt::check!(
-                        _cmp,
-                        V8_Fatal,
                         c"1 == OperatorProperties::GetFrameStateInputCount( R.javascript.ToNumber())"
                     );
-                    effect_use = TFGraph::NewNode_Node_ptr_6ece(
-                        &raw mut (*R).graph,
-                        JSOperatorBuilder::ToNumber(&raw mut (*R).javascript),
+                    effect_use = TFGraph::new_node_node_node_node_15(
+                        &raw mut (*r).graph,
+                        JSOperatorBuilder::to_number(&raw mut (*r).javascript),
                         ton,
-                        JSTypedLoweringTester::context(R),
+                        JSTypedLoweringTester::context(r),
                         frame_state,
                         ton,
-                        JSTypedLoweringTester::start(R),
+                        JSTypedLoweringTester::start(r),
                     );
                 }
                 2 => {
-                    effect_use = TFGraph::NewNode_Node_ptr_Node_ptr(
-                        &raw mut (*R).graph,
-                        CommonOperatorBuilder::EffectPhi(&raw mut (*R).common, 1),
+                    effect_use = TFGraph::new_node_node_operator_node(
+                        &raw mut (*r).graph,
+                        CommonOperatorBuilder::effect_phi(&raw mut (*r).common, 1),
                         ton,
-                        JSTypedLoweringTester::start(R),
+                        JSTypedLoweringTester::start(r),
                     );
                 }
                 3 => {
-                    effect_use = TFGraph::NewNode_Node_ptr_c434(
-                        &raw mut (*R).graph,
-                        JSOperatorBuilder::Add(&raw mut (*R).javascript, &raw const feedback_source),
+                    effect_use = TFGraph::new_node_node_node_node_13(
+                        &raw mut (*r).graph,
+                        JSOperatorBuilder::add(&raw mut (*r).javascript, &raw const feedback_source),
                         ton,
                         ton,
                         feedback,
-                        JSTypedLoweringTester::context(R),
+                        JSTypedLoweringTester::context(r),
                         frame_state,
                         ton,
-                        JSTypedLoweringTester::start(R),
+                        JSTypedLoweringTester::start(r),
                     );
                 }
                 4 => {
-                    effect_use = TFGraph::NewNode_Node_ptr_c434(
-                        &raw mut (*R).graph,
-                        JSOperatorBuilder::Add(&raw mut (*R).javascript, &raw const feedback_source),
+                    effect_use = TFGraph::new_node_node_node_node_13(
+                        &raw mut (*r).graph,
+                        JSOperatorBuilder::add(&raw mut (*r).javascript, &raw const feedback_source),
                         p0,
                         p0,
                         feedback,
-                        JSTypedLoweringTester::context(R),
+                        JSTypedLoweringTester::context(r),
                         frame_state,
                         ton,
-                        JSTypedLoweringTester::start(R),
+                        JSTypedLoweringTester::start(r),
                     );
                 }
                 5 => {
-                    effect_use = TFGraph::NewNode_Node_ptr_7d0a(
-                        &raw mut (*R).graph,
-                        CommonOperatorBuilder::Return(&raw mut (*R).common, 1),
+                    effect_use = TFGraph::new_node_node_node_node_16(
+                        &raw mut (*r).graph,
+                        CommonOperatorBuilder::return_(&raw mut (*r).common, 1),
                         zero,
                         p0,
                         ton,
-                        JSTypedLoweringTester::start(R),
+                        JSTypedLoweringTester::start(r),
                     );
                 }
                 6 => {
-                    effect_use = TFGraph::NewNode_Node_ptr_7d0a(
-                        &raw mut (*R).graph,
-                        CommonOperatorBuilder::Return(&raw mut (*R).common, 1),
+                    effect_use = TFGraph::new_node_node_node_node_16(
+                        &raw mut (*r).graph,
+                        CommonOperatorBuilder::return_(&raw mut (*r).common, 1),
                         zero,
                         ton,
                         ton,
-                        JSTypedLoweringTester::start(R),
+                        JSTypedLoweringTester::start(r),
                     );
                 }
                 _ => {}
             }
-            JSTypedLoweringTester::CheckEffectInput(R, JSTypedLoweringTester::start(R), ton);
+            JSTypedLoweringTester::check_effect_input(r, JSTypedLoweringTester::start(r), ton);
             if !effect_use.is_null() {
-                JSTypedLoweringTester::CheckEffectInput(R, ton, effect_use);
+                JSTypedLoweringTester::check_effect_input(r, ton, effect_use);
             }
-            let r = JSTypedLoweringTester::reduce(R, ton);
-            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p0, r);
-            rt::check!(_cmp, V8_Fatal, c"p0 == r");
-            let _cmp = CmpNEImpl_Node_ptr_Node_ptr(JSTypedLoweringTester::start(R), r);
-            rt::check!(_cmp, V8_Fatal, c"R.start() != r");
+            let r_2 = JSTypedLoweringTester::reduce(r, ton);
+            let _cmp = cmp_eq_impl_ptr_2::<Node>(p0, r_2);
+            rt::check!(_cmp, v8_fatal, c"p0 == r");
+            check_ne_2!(JSTypedLoweringTester::start(r), r_2, c"R.start() != r");
             if !effect_use.is_null() {
-                JSTypedLoweringTester::CheckEffectInput(R, JSTypedLoweringTester::start(R), effect_use);
+                JSTypedLoweringTester::check_effect_input(r, JSTypedLoweringTester::start(r), effect_use);
                 // Check that value uses of ToNumber() do not go to start().
-                for j in 0..Operator::ValueInputCount(Node::op(effect_use)) {
-                    let _cmp =
-                        CmpNEImpl_Node_ptr_Node_ptr(JSTypedLoweringTester::start(R), Node::InputAt(effect_use, j));
-                    rt::check!(_cmp, V8_Fatal, c"R.start() != effect_use->InputAt(j)");
+                for j in 0..Operator::value_input_count(Node::op(effect_use)) {
+                    check_ne_2!(
+                        JSTypedLoweringTester::start(r),
+                        Node::input_at(effect_use, j),
+                        c"R.start() != effect_use->InputAt(j)"
+                    );
                 }
             }
         }
         // should have done all cases above.
-        rt::check!(effect_use.is_null(), V8_Fatal, c"!effect_use");
+        rt::check!(effect_use.is_null(), v8_fatal, c"!effect_use");
     }
 }
 
-pub static JSTypedLoweringTesterTest_RemoveToNumberEffects_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TESTER_TEST_REMOVE_TO_NUMBER_EFFECTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_RemoveToNumberEffects_Test_test_info_() {
-    *JSTypedLoweringTesterTest_RemoveToNumberEffects_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_remove_to_number_effects_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_REMOVE_TO_NUMBER_EFFECTS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c008);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestRemoveToNumberEffectsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RemoveToNumberEffects".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7875,37 +7937,75 @@ pub unsafe fn start_JSTypedLoweringTesterTest_RemoveToNumberEffects_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1144,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1144,
             ),
-            unique_ptr_c008::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_RemoveToNumberEffects_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_RemoveToNumberEffects_Test>::internal_new_8f114(),
-                );
+            UniquePtrJSTypedLoweringTesterTestRemoveToNumberEffectsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestRemoveToNumberEffectsTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestRemoveToNumberEffectsTest>::new_js_typed_lowering_tester_test_remove_to_number_effects_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_RemoveToNumberEffects_Test {
+impl JSTypedLoweringTesterTestRemoveToNumberEffectsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_REMOVE_TO_NUMBER_EFFECTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestRemoveToNumberEffectsTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestRemoveToNumberEffectsTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestRemoveToNumberEffectsTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestRemoveToNumberEffectsTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestRemoveToNumberEffectsTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestRemoveToNumberEffectsTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestRemoveToNumberEffectsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_TYPED_LOWERING_TESTER_TEST_REMOVE_TO_NUMBER_EFFECTS_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestRemoveToNumberEffectsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTesterTestRemoveToNumberEffectsTestVtable {
+        destroy: JSTypedLoweringTesterTestRemoveToNumberEffectsTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTesterTestRemoveToNumberEffectsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestRemoveToNumberEffectsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 /// Helper class for testing the reduction of a single binop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinopEffectsTester {
-    pub R: JSTypedLoweringTester,
+    pub r: JSTypedLoweringTester,
     pub p0: *mut Node,
     pub p1: *mut Node,
     pub binop: *mut Node,
@@ -7913,17 +8013,12 @@ pub struct BinopEffectsTester {
     pub result: *mut Node,
 }
 
-impl rt::Destroy for BinopEffectsTester {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BinopEffectsTester) { BinopEffectsTester::dtor(this) }
-}
-
 impl BinopEffectsTester {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTester::dtor(&raw mut (*this).R); }
+    pub unsafe fn destroy(this: *mut Self) { JSTypedLoweringTester::destroy(&raw mut (*this).r); }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -7931,150 +8026,114 @@ impl BinopEffectsTester {
         t0: Type,
         t1: Type,
     ) {
-        JSTypedLoweringTester::ctor(&raw mut (*this).R, isolate, zone, 0);
-        (*this).p0 = JSTypedLoweringTester::Parameter(&raw mut (*this).R, t0, 0);
-        (*this).p1 = JSTypedLoweringTester::Parameter(&raw mut (*this).R, t1, 1);
-        (*this).binop = JSTypedLoweringTester::Binop(&raw mut (*this).R, op, (*this).p0, (*this).p1);
-        (*this).effect_use = TFGraph::NewNode_Node_ptr_Node_ptr(
-            &raw mut (*this).R.graph,
-            CommonOperatorBuilder::EffectPhi(&raw mut (*this).R.common, 1),
+        JSTypedLoweringTester::construct(&raw mut (*this).r, isolate, zone, 0);
+        (*this).p0 = JSTypedLoweringTester::parameter(&raw mut (*this).r, t0, 0);
+        (*this).p1 = JSTypedLoweringTester::parameter(&raw mut (*this).r, t1, 1);
+        (*this).binop = JSTypedLoweringTester::binop(&raw mut (*this).r, op, (*this).p0, (*this).p1);
+        (*this).effect_use = TFGraph::new_node_node_operator_node(
+            &raw mut (*this).r.graph,
+            CommonOperatorBuilder::effect_phi(&raw mut (*this).r.common, 1),
             (*this).binop,
-            JSTypedLoweringTester::start(&raw mut (*this).R),
+            JSTypedLoweringTester::start(&raw mut (*this).r),
         );
         // Effects should be ordered start -> binop -> effect_use
-        JSTypedLoweringTester::CheckEffectInput(
-            &raw mut (*this).R,
-            JSTypedLoweringTester::start(&raw mut (*this).R),
+        JSTypedLoweringTester::check_effect_input(
+            &raw mut (*this).r,
+            JSTypedLoweringTester::start(&raw mut (*this).r),
             (*this).binop,
         );
-        JSTypedLoweringTester::CheckEffectInput(&raw mut (*this).R, (*this).binop, (*this).effect_use);
-        (*this).result = JSTypedLoweringTester::reduce(&raw mut (*this).R, (*this).binop);
+        JSTypedLoweringTester::check_effect_input(&raw mut (*this).r, (*this).binop, (*this).effect_use);
+        (*this).result = JSTypedLoweringTester::reduce(&raw mut (*this).r, (*this).binop);
     }
 
     #[inline]
-    pub unsafe fn CheckEffectsRemoved(this: *mut Self) {
-        JSTypedLoweringTester::CheckEffectInput(
-            &raw mut (*this).R,
-            JSTypedLoweringTester::start(&raw mut (*this).R),
+    pub unsafe fn check_effects_removed(this: *mut Self) {
+        JSTypedLoweringTester::check_effect_input(
+            &raw mut (*this).r,
+            JSTypedLoweringTester::start(&raw mut (*this).r),
             (*this).effect_use,
         );
     }
 
     #[inline]
-    pub unsafe fn CheckConvertedInput(this: *mut Self, opcode: IrOpcode_Value, which: i32, effects: bool) -> *mut Node {
-        Self::CheckConverted(this, opcode, Node::InputAt((*this).result, which), effects)
+    pub unsafe fn check_converted_input(
+        this: *mut Self,
+        opcode: IrOpcodeValue,
+        which: i32,
+        effects: bool,
+    ) -> *mut Node {
+        Self::check_converted(this, opcode, Node::input_at((*this).result, which), effects)
     }
 
     #[inline]
-    pub unsafe fn CheckConverted(this: *mut Self, opcode: IrOpcode_Value, node: *mut Node, effects: bool) -> *mut Node {
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(opcode, Node::opcode(node));
-        rt::check!(_cmp, V8_Fatal, c"opcode == node->opcode()");
+    pub unsafe fn check_converted(this: *mut Self, opcode: IrOpcodeValue, node: *mut Node, effects: bool) -> *mut Node {
+        let _cmp = cmp_eq_impl_ir_opcode_value(opcode, Node::opcode(node));
+        rt::check!(_cmp, v8_fatal, c"opcode == node->opcode()");
         if effects {
-            let _cmp = CmpLTImpl_i32_i32(0, Operator::EffectInputCount(Node::op(node)));
-            rt::check!(_cmp, V8_Fatal, c"0 < node->op()->EffectInputCount()");
+            check_lt!(0, Operator::effect_input_count(Node::op(node)), c"0 < node->op()->EffectInputCount()");
         } else {
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, Operator::EffectInputCount(Node::op(node)));
-            rt::check!(_cmp, V8_Fatal, c"0 == node->op()->EffectInputCount()");
+            check_eq!(0, Operator::effect_input_count(Node::op(node)), c"0 == node->op()->EffectInputCount()");
         }
         node
     }
 
     #[inline]
-    pub unsafe fn CheckNoOp(this: *mut Self, which: i32) -> *mut Node {
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(
+    pub unsafe fn check_no_op(this: *mut Self, which: i32) -> *mut Node {
+        let _cmp = cmp_eq_impl_ptr_2::<Node>(
             if which == 0 { (*this).p0 } else { (*this).p1 },
-            Node::InputAt((*this).result, which),
+            Node::input_at((*this).result, which),
         );
-        rt::check!(_cmp, V8_Fatal, c"which == 0 ? p0 : p1 == result->InputAt(which)");
-        Node::InputAt((*this).result, which)
+        rt::check!(_cmp, v8_fatal, c"which == 0 ? p0 : p1 == result->InputAt(which)");
+        Node::input_at((*this).result, which)
     }
+}
+
+impl rt::Destroy for BinopEffectsTester {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut BinopEffectsTester) { BinopEffectsTester::destroy(this) }
 }
 
 /// Helper function for strict and non-strict equality reductions.
-pub unsafe fn CheckEqualityReduction(
-    R: *mut JSTypedLoweringTester,
+pub unsafe fn check_equality_reduction(
+    r: *mut JSTypedLoweringTester,
     strict: bool,
     l: *mut Node,
-    r: *mut Node,
-    expected: IrOpcode_Value,
+    r_2: *mut Node,
+    expected: IrOpcodeValue,
 ) {
     for j in 0..2i32 {
-        let p0: *mut Node = if j == 0 { l } else { r };
-        let p1: *mut Node = if j == 1 { l } else { r };
+        let p0: *mut Node = if j == 0 { l } else { r_2 };
+        let p1: *mut Node = if j == 1 { l } else { r_2 };
         let op: *const Operator = if strict {
-            JSOperatorBuilder::StrictEqual(&raw mut (*R).javascript, compare_operation_hint::kNone)
+            JSOperatorBuilder::strict_equal(&raw mut (*r).javascript, CompareOperationHint::None)
         } else {
-            JSOperatorBuilder::Equal(&raw mut (*R).javascript, compare_operation_hint::kNone)
+            JSOperatorBuilder::equal(&raw mut (*r).javascript, CompareOperationHint::None)
         };
-        let eq = JSTypedLoweringTester::Binop(R, op, p0, p1);
-        let reduced = JSTypedLoweringTester::reduce(R, eq);
-        JSTypedLoweringTester::CheckBinop(R, expected, reduced);
+        let eq = JSTypedLoweringTester::binop(r, op, p0, p1);
+        let reduced = JSTypedLoweringTester::reduce(r, eq);
+        JSTypedLoweringTester::check_binop(r, expected, reduced);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_EqualityForNumbers_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestEqualityForNumbersTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_EqualityForNumbers_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_EqualityForNumbers_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_EqualityForNumbers_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_EqualityForNumbers_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_EqualityForNumbers_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_EqualityForNumbers_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_EqualityForNumbers_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_EqualityForNumbers_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_EqualityForNumbers_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_EqualityForNumbers_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_EqualityForNumbers_Test::dtor,
-        delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_EqualityForNumbers_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_EqualityForNumbers_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl JSTypedLoweringTesterTest_EqualityForNumbers_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_EqualityForNumbers_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
+impl JSTypedLoweringTesterTestEqualityForNumbersTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
         let mut simple_number_types: [Type; 5] =
-            [Type::UnsignedSmall(), Type::SignedSmall(), Type::Signed32(), Type::Unsigned32(), Type::Number()];
+            [Type::unsigned_small(), Type::signed_small(), Type::signed32(), Type::unsigned32(), Type::number()];
         let mut i: usize = 0;
-        while i < rt::len(&raw const simple_number_types) {
-            let p0 = JSTypedLoweringTester::Parameter(R, *(&raw mut simple_number_types as *mut Type).add(i), 0);
+        while i < arraysize!(simple_number_types) {
+            let p0 = JSTypedLoweringTester::parameter(r, *(&raw mut simple_number_types as *mut Type).add(i), 0);
             let mut j: usize = 0;
-            while j < rt::len(&raw const simple_number_types) {
-                let p1 = JSTypedLoweringTester::Parameter(R, *(&raw mut simple_number_types as *mut Type).add(j), 1);
-                CheckEqualityReduction(R, true, p0, p1, IrOpcode::kNumberEqual);
-                CheckEqualityReduction(R, false, p0, p1, IrOpcode::kNumberEqual);
+            while j < arraysize!(simple_number_types) {
+                let p1 = JSTypedLoweringTester::parameter(r, *(&raw mut simple_number_types as *mut Type).add(j), 1);
+                check_equality_reduction(r, true, p0, p1, IrOpcodeValue::NumberEqual);
+                check_equality_reduction(r, false, p0, p1, IrOpcodeValue::NumberEqual);
                 j += 1;
             }
             i += 1;
@@ -8082,25 +8141,26 @@ impl JSTypedLoweringTesterTest_EqualityForNumbers_Test {
     }
 }
 
-pub static JSTypedLoweringTesterTest_EqualityForNumbers_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_EQUALITY_FOR_NUMBERS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_EqualityForNumbers_Test_test_info_() {
-    *JSTypedLoweringTesterTest_EqualityForNumbers_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_equality_for_numbers_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_EQUALITY_FOR_NUMBERS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5510);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestEqualityForNumbersTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"EqualityForNumbers".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8111,118 +8171,110 @@ pub unsafe fn start_JSTypedLoweringTesterTest_EqualityForNumbers_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1285,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1285,
             ),
-            unique_ptr_5510::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_EqualityForNumbers_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_EqualityForNumbers_Test>::internal_new_118f5(),
-                );
+            UniquePtrJSTypedLoweringTesterTestEqualityForNumbersTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestEqualityForNumbersTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestEqualityForNumbersTest>::new_js_typed_lowering_tester_test_equality_for_numbers_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_EqualityForNumbers_Test {
+impl JSTypedLoweringTesterTestEqualityForNumbersTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_EQUALITY_FOR_NUMBERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestEqualityForNumbersTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestEqualityForNumbersTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestEqualityForNumbersTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestEqualityForNumbersTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestEqualityForNumbersTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestEqualityForNumbersTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestEqualityForNumbersTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_EQUALITY_FOR_NUMBERS_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestEqualityForNumbersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test::dtor,
+    slots: JSTypedLoweringTesterTestEqualityForNumbersTestVtable {
+        destroy: JSTypedLoweringTesterTestEqualityForNumbersTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test::dtor(p0);
+            JSTypedLoweringTesterTestEqualityForNumbersTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestEqualityForNumbersTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let mut types: [Type; 5] = [Type::Undefined(), Type::Null(), Type::Boolean(), Type::Object(), Type::Receiver()];
-        let p0 = JSTypedLoweringTester::Parameter(R, Type::Any(), 0);
+impl JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let mut types: [Type; 5] = [Type::undefined(), Type::null(), Type::boolean(), Type::object(), Type::receiver()];
+        let p0 = JSTypedLoweringTester::parameter(r, Type::any(), 0);
         let mut i: usize = 0;
-        while i < rt::len(&raw const types) {
-            let p1 = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(i), 0);
-            CheckEqualityReduction(R, true, p0, p1, IrOpcode::kReferenceEqual);
+        while i < arraysize!(types) {
+            let p1 = JSTypedLoweringTester::parameter(r, *(&raw mut types as *mut Type).add(i), 0);
+            check_equality_reduction(r, true, p0, p1, IrOpcodeValue::ReferenceEqual);
             i += 1;
         }
     }
 }
 
-pub static JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TESTER_TEST_STRICT_EQUALITY_FOR_REF_EQUAL_TYPES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test_test_info_() {
-    *JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_strict_equality_for_ref_equal_types_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_STRICT_EQUALITY_FOR_REF_EQUAL_TYPES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4bf9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StrictEqualityForRefEqualTypes".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8233,115 +8285,109 @@ pub unsafe fn start_JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Tes
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1304,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1304,
             ),
-            unique_ptr_4bf9::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test>,
-                >(TestFactoryImpl::<
-                    JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test,
-                >::internal_new_711a9());
+            UniquePtrJSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest>::new_js_typed_lowering_tester_test_strict_equality_for_ref_equal_types_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test {
+impl JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_STRICT_EQUALITY_FOR_REF_EQUAL_TYPES_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_StrictEqualityForUnique_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest),
+    pub setup: unsafe fn(
+        *mut JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_StrictEqualityForUnique_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_StrictEqualityForUnique_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_StrictEqualityForUnique_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_StrictEqualityForUnique_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_StrictEqualityForUnique_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_StrictEqualityForUnique_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTesterTest_StrictEqualityForUnique_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_StrictEqualityForUnique_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_StrictEqualityForUnique_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_STRICT_EQUALITY_FOR_REF_EQUAL_TYPES_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_StrictEqualityForUnique_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_StrictEqualityForUnique_Test::dtor,
+    slots: JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTestVtable {
+        destroy: JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_StrictEqualityForUnique_Test::dtor(p0);
+            JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_StrictEqualityForUnique_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestStrictEqualityForRefEqualTypesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_StrictEqualityForUnique_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_StrictEqualityForUnique_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestStrictEqualityForUniqueTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let p0 = JSTypedLoweringTester::Parameter(R, Type::Unique(), 0);
-        let p1 = JSTypedLoweringTester::Parameter(R, Type::Unique(), 0);
-        CheckEqualityReduction(R, true, p0, p1, IrOpcode::kReferenceEqual);
-        CheckEqualityReduction(R, true, p1, p0, IrOpcode::kReferenceEqual);
+impl JSTypedLoweringTesterTestStrictEqualityForUniqueTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let p0 = JSTypedLoweringTester::parameter(r, Type::unique(), 0);
+        let p1 = JSTypedLoweringTester::parameter(r, Type::unique(), 0);
+        check_equality_reduction(r, true, p0, p1, IrOpcodeValue::ReferenceEqual);
+        check_equality_reduction(r, true, p1, p0, IrOpcodeValue::ReferenceEqual);
     }
 }
 
-pub static JSTypedLoweringTesterTest_StrictEqualityForUnique_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TESTER_TEST_STRICT_EQUALITY_FOR_UNIQUE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_StrictEqualityForUnique_Test_test_info_() {
-    *JSTypedLoweringTesterTest_StrictEqualityForUnique_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_strict_equality_for_unique_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_STRICT_EQUALITY_FOR_UNIQUE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_329a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestStrictEqualityForUniqueTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StrictEqualityForUnique".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8352,110 +8398,107 @@ pub unsafe fn start_JSTypedLoweringTesterTest_StrictEqualityForUnique_Test_test_
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1317,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1317,
             ),
-            unique_ptr_329a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_StrictEqualityForUnique_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_StrictEqualityForUnique_Test>::internal_new_53159(),
-                );
+            UniquePtrJSTypedLoweringTesterTestStrictEqualityForUniqueTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestStrictEqualityForUniqueTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestStrictEqualityForUniqueTest>::new_js_typed_lowering_tester_test_strict_equality_for_unique_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_StrictEqualityForUnique_Test {
+impl JSTypedLoweringTesterTestStrictEqualityForUniqueTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_STRICT_EQUALITY_FOR_UNIQUE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_StringEquality_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestStrictEqualityForUniqueTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForUniqueTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForUniqueTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForUniqueTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForUniqueTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForUniqueTest),
+    pub setup:
+        unsafe fn(*mut JSTypedLoweringTesterTestStrictEqualityForUniqueTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_StringEquality_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_StringEquality_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_StringEquality_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_StringEquality_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_StringEquality_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_StringEquality_Test),
-    pub Setup: unsafe fn(*mut JSTypedLoweringTesterTest_StringEquality_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_StringEquality_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_StringEquality_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_STRICT_EQUALITY_FOR_UNIQUE_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestStrictEqualityForUniqueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_StringEquality_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_StringEquality_Test::dtor,
+    slots: JSTypedLoweringTesterTestStrictEqualityForUniqueTestVtable {
+        destroy: JSTypedLoweringTesterTestStrictEqualityForUniqueTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_StringEquality_Test::dtor(p0);
+            JSTypedLoweringTesterTestStrictEqualityForUniqueTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_StringEquality_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestStrictEqualityForUniqueTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_StringEquality_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_StringEquality_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestStringEqualityTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let p0 = JSTypedLoweringTester::Parameter(R, Type::String_(), 0);
-        let p1 = JSTypedLoweringTester::Parameter(R, Type::String_(), 0);
-        CheckEqualityReduction(R, true, p0, p1, IrOpcode::kStringEqual);
-        CheckEqualityReduction(R, false, p0, p1, IrOpcode::kStringEqual);
+impl JSTypedLoweringTesterTestStringEqualityTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let p0 = JSTypedLoweringTester::parameter(r, Type::string(), 0);
+        let p1 = JSTypedLoweringTester::parameter(r, Type::string(), 0);
+        check_equality_reduction(r, true, p0, p1, IrOpcodeValue::StringEqual);
+        check_equality_reduction(r, false, p0, p1, IrOpcodeValue::StringEqual);
     }
 }
 
-pub static JSTypedLoweringTesterTest_StringEquality_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_STRING_EQUALITY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_StringEquality_Test_test_info_() {
-    *JSTypedLoweringTesterTest_StringEquality_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_string_equality_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_STRING_EQUALITY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_237b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestStringEqualityTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringEquality".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8466,153 +8509,154 @@ pub unsafe fn start_JSTypedLoweringTesterTest_StringEquality_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1326,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1326,
             ),
-            unique_ptr_237b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_StringEquality_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_StringEquality_Test>::internal_new_43503(),
-                );
+            UniquePtrJSTypedLoweringTesterTestStringEqualityTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestStringEqualityTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestStringEqualityTest>::new_js_typed_lowering_tester_test_string_equality_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_StringEquality_Test {
+impl JSTypedLoweringTesterTestStringEqualityTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_STRING_EQUALITY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestStringEqualityTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestStringEqualityTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestStringEqualityTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestStringEqualityTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestStringEqualityTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestStringEqualityTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestStringEqualityTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test),
-    pub Setup: unsafe fn(
-        *mut JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_STRING_EQUALITY_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestStringEqualityTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test::dtor,
+    slots: JSTypedLoweringTesterTestStringEqualityTestVtable {
+        destroy: JSTypedLoweringTesterTestStringEqualityTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test::dtor(p0);
+            JSTypedLoweringTesterTestStringEqualityTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestStringEqualityTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let binary_source = FeedbackSourceWithOneBinarySlot_JSTypedLoweringTester_ptr(R);
+impl JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let binary_source = feedback_source_with_one_binary_slot_js_typed_lowering_tester(r);
         let mut ops: [*const Operator; 16] = [
-            JSOperatorBuilder::Equal(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::NumberEqual(&raw mut (*R).simplified),
-            JSOperatorBuilder::Add(&raw mut (*R).javascript, &raw const binary_source),
-            SimplifiedOperatorBuilder::NumberAdd(&raw mut (*R).simplified),
-            JSOperatorBuilder::Subtract(&raw mut (*R).javascript, &raw const binary_source),
-            SimplifiedOperatorBuilder::NumberSubtract(&raw mut (*R).simplified),
-            JSOperatorBuilder::Multiply(&raw mut (*R).javascript, &raw const binary_source),
-            SimplifiedOperatorBuilder::NumberMultiply(&raw mut (*R).simplified),
-            JSOperatorBuilder::Divide(&raw mut (*R).javascript, &raw const binary_source),
-            SimplifiedOperatorBuilder::NumberDivide(&raw mut (*R).simplified),
-            JSOperatorBuilder::Modulus(&raw mut (*R).javascript, &raw const binary_source),
-            SimplifiedOperatorBuilder::NumberModulus(&raw mut (*R).simplified),
-            JSOperatorBuilder::LessThan(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::NumberLessThan(&raw mut (*R).simplified),
-            JSOperatorBuilder::LessThanOrEqual(&raw mut (*R).javascript, compare_operation_hint::kNone),
-            SimplifiedOperatorBuilder::NumberLessThanOrEqual(&raw mut (*R).simplified),
+            JSOperatorBuilder::equal(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::number_equal(&raw mut (*r).simplified),
+            JSOperatorBuilder::add(&raw mut (*r).javascript, &raw const binary_source),
+            SimplifiedOperatorBuilder::number_add(&raw mut (*r).simplified),
+            JSOperatorBuilder::subtract(&raw mut (*r).javascript, &raw const binary_source),
+            SimplifiedOperatorBuilder::number_subtract(&raw mut (*r).simplified),
+            JSOperatorBuilder::multiply(&raw mut (*r).javascript, &raw const binary_source),
+            SimplifiedOperatorBuilder::number_multiply(&raw mut (*r).simplified),
+            JSOperatorBuilder::divide(&raw mut (*r).javascript, &raw const binary_source),
+            SimplifiedOperatorBuilder::number_divide(&raw mut (*r).simplified),
+            JSOperatorBuilder::modulus(&raw mut (*r).javascript, &raw const binary_source),
+            SimplifiedOperatorBuilder::number_modulus(&raw mut (*r).simplified),
+            JSOperatorBuilder::less_than(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::number_less_than(&raw mut (*r).simplified),
+            JSOperatorBuilder::less_than_or_equal(&raw mut (*r).javascript, CompareOperationHint::None),
+            SimplifiedOperatorBuilder::number_less_than_or_equal(&raw mut (*r).simplified),
         ];
         let mut j: usize = 0;
-        while j < rt::len(&raw const ops) {
+        while j < arraysize!(ops) {
             {
-                rt::local!(B, BinopEffectsTester);
-                BinopEffectsTester::ctor(
-                    B,
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                    *(&raw mut ops as *mut *const Operator).add(j),
-                    Type::Number(),
-                    Type::Number(),
+                rt::object!(
+                    b =
+                        BinopEffectsTester::construct(
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::i_isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >
+                            ),
+                            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                            ),
+                            *(&raw mut ops as *mut *const Operator).add(j),
+                            Type::number(),
+                            Type::number()
+                        )
                 );
-                let _B = rt::guard(B);
-                let _cmp = base_CmpEQImpl_T_T_424_eb435(
+                let _cmp = cmp_eq_impl(
                     Operator::opcode(*(&raw mut ops as *mut *const Operator).add(j + 1)),
-                    Operator::opcode(Node::op((*B).result)),
+                    Operator::opcode(Node::op((*b).result)),
                 );
-                rt::check!(_cmp, V8_Fatal, c"ops[j + 1]->opcode() == B.result->op()->opcode()");
-                JSTypedLoweringTester::CheckBinop(&raw mut (*B).R, Node::opcode((*B).result), (*B).result);
-                BinopEffectsTester::CheckNoOp(B, 0);
-                BinopEffectsTester::CheckNoOp(B, 1);
-                BinopEffectsTester::CheckEffectsRemoved(B);
+                rt::check!(_cmp, v8_fatal, c"ops[j + 1]->opcode() == B.result->op()->opcode()");
+                JSTypedLoweringTester::check_binop(&raw mut (*b).r, Node::opcode((*b).result), (*b).result);
+                BinopEffectsTester::check_no_op(b, 0);
+                BinopEffectsTester::check_no_op(b, 1);
+                BinopEffectsTester::check_effects_removed(b);
             }
             j += 2;
         }
     }
 }
 
-pub static JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static JS_TYPED_LOWERING_TESTER_TEST_REMOVE_PURE_NUMBER_BINOP_EFFECTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test_test_info_() {
-    *JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_remove_pure_number_binop_effects_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_REMOVE_PURE_NUMBER_BINOP_EFFECTS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a8dc);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RemovePureNumberBinopEffects".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8623,224 +8667,265 @@ pub unsafe fn start_JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test_
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1335,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1335,
             ),
-            unique_ptr_a8dc::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test>,
-                >(TestFactoryImpl::<
-                    JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test,
-                >::internal_new_cb54d());
+            UniquePtrJSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest>,
+                >(TestFactoryImplVtable::<
+                    JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest,
+                >::new_js_typed_lowering_tester_test_remove_pure_number_binop_effects_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test {
+impl JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_REMOVE_PURE_NUMBER_BINOP_EFFECTS_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32BinopEffects_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest),
+    pub setup:
+        unsafe fn(*mut JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32BinopEffects_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BinopEffects_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BinopEffects_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BinopEffects_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BinopEffects_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_Int32BinopEffects_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_Int32BinopEffects_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_Int32BinopEffects_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_Int32BinopEffects_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_REMOVE_PURE_NUMBER_BINOP_EFFECTS_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_Int32BinopEffects_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_Int32BinopEffects_Test::dtor,
+    slots: JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTestVtable {
+        destroy: JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_Int32BinopEffects_Test::dtor(p0);
+            JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_Int32BinopEffects_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestRemovePureNumberBinopEffectsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_Int32BinopEffects_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestInt32BinopEffectsTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSBitwiseTypedLoweringTester);
-        JSBitwiseTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-        );
-        let _R = rt::guard(R);
+impl JSTypedLoweringTesterTestInt32BinopEffectsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSBitwiseTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>)));
         let mut j: i32 = 0;
-        while j < JSBitwiseTypedLoweringTester::kNumberOps {
+        while j < JSBitwiseTypedLoweringTester::NUMBER_OPS {
             {
-                let signed_left = *(&raw mut (*R).signedness as *mut bool).offset(j as isize);
-                let signed_right = *(&raw mut (*R).signedness as *mut bool).offset((j + 1) as isize);
-                rt::local!(B, BinopEffectsTester);
-                BinopEffectsTester::ctor(
-                    B,
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                    *(&raw mut (*R).ops as *mut *const Operator).offset(j as isize),
-                    I32Type(signed_left),
-                    I32Type(signed_right),
+                let signed_left = *(&raw mut (*r).signedness as *mut bool).offset(j as isize);
+                let signed_right = *(&raw mut (*r).signedness as *mut bool).offset((j + 1) as isize);
+                rt::object!(
+                    b =
+                        BinopEffectsTester::construct(
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::i_isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >
+                            ),
+                            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                            ),
+                            *(&raw mut (*r).ops as *mut *const Operator).offset(j as isize),
+                            i32_type(signed_left),
+                            i32_type(signed_right)
+                        )
                 );
-                let _B = rt::guard(B);
-                let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                    Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset((j + 1) as isize)),
-                    Operator::opcode(Node::op((*B).result)),
+                let _cmp = cmp_eq_impl(
+                    Operator::opcode(*(&raw mut (*r).ops as *mut *const Operator).offset((j + 1) as isize)),
+                    Operator::opcode(Node::op((*b).result)),
                 );
-                rt::check!(_cmp, V8_Fatal, c"R.ops[j + 1]->opcode() == B.result->op()->opcode()");
-                JSTypedLoweringTester::CheckBinop(&raw mut (*B).R, Node::opcode((*B).result), (*B).result);
-                BinopEffectsTester::CheckNoOp(B, 0);
-                BinopEffectsTester::CheckNoOp(B, 1);
-                BinopEffectsTester::CheckEffectsRemoved(B);
+                rt::check!(_cmp, v8_fatal, c"R.ops[j + 1]->opcode() == B.result->op()->opcode()");
+                JSTypedLoweringTester::check_binop(&raw mut (*b).r, Node::opcode((*b).result), (*b).result);
+                BinopEffectsTester::check_no_op(b, 0);
+                BinopEffectsTester::check_no_op(b, 1);
+                BinopEffectsTester::check_effects_removed(b);
             }
             j += 2;
         }
         let mut j: i32 = 0;
-        while j < JSBitwiseTypedLoweringTester::kNumberOps {
+        while j < JSBitwiseTypedLoweringTester::NUMBER_OPS {
             {
-                let signed_left = *(&raw mut (*R).signedness as *mut bool).offset(j as isize);
-                let signed_right = *(&raw mut (*R).signedness as *mut bool).offset((j + 1) as isize);
-                rt::local!(B, BinopEffectsTester);
-                BinopEffectsTester::ctor(
-                    B,
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                    *(&raw mut (*R).ops as *mut *const Operator).offset(j as isize),
-                    Type::Number(),
-                    Type::Number(),
+                let signed_left = *(&raw mut (*r).signedness as *mut bool).offset(j as isize);
+                let signed_right = *(&raw mut (*r).signedness as *mut bool).offset((j + 1) as isize);
+                rt::object!(
+                    b =
+                        BinopEffectsTester::construct(
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::i_isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >
+                            ),
+                            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                            ),
+                            *(&raw mut (*r).ops as *mut *const Operator).offset(j as isize),
+                            Type::number(),
+                            Type::number()
+                        )
                 );
-                let _B_2 = rt::guard(B);
-                let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                    Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset((j + 1) as isize)),
-                    Operator::opcode(Node::op((*B).result)),
+                let _cmp = cmp_eq_impl(
+                    Operator::opcode(*(&raw mut (*r).ops as *mut *const Operator).offset((j + 1) as isize)),
+                    Operator::opcode(Node::op((*b).result)),
                 );
-                rt::check!(_cmp, V8_Fatal, c"R.ops[j + 1]->opcode() == B.result->op()->opcode()");
-                JSTypedLoweringTester::CheckBinop(&raw mut (*B).R, Node::opcode((*B).result), (*B).result);
-                BinopEffectsTester::CheckConvertedInput(B, NumberToI32(signed_left), 0, false);
-                BinopEffectsTester::CheckConvertedInput(B, NumberToI32(signed_right), 1, false);
-                BinopEffectsTester::CheckEffectsRemoved(B);
+                rt::check!(_cmp, v8_fatal, c"R.ops[j + 1]->opcode() == B.result->op()->opcode()");
+                JSTypedLoweringTester::check_binop(&raw mut (*b).r, Node::opcode((*b).result), (*b).result);
+                BinopEffectsTester::check_converted_input(b, number_to_i32(signed_left), 0, false);
+                BinopEffectsTester::check_converted_input(b, number_to_i32(signed_right), 1, false);
+                BinopEffectsTester::check_effects_removed(b);
             }
             j += 2;
         }
         let mut j: i32 = 0;
-        while j < JSBitwiseTypedLoweringTester::kNumberOps {
+        while j < JSBitwiseTypedLoweringTester::NUMBER_OPS {
             {
-                let signed_left = *(&raw mut (*R).signedness as *mut bool).offset(j as isize);
-                rt::local!(B, BinopEffectsTester);
-                BinopEffectsTester::ctor(
-                    B,
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                    *(&raw mut (*R).ops as *mut *const Operator).offset(j as isize),
-                    Type::Number(),
-                    Type::Boolean(),
+                let signed_left = *(&raw mut (*r).signedness as *mut bool).offset(j as isize);
+                rt::object!(
+                    b =
+                        BinopEffectsTester::construct(
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::i_isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >
+                            ),
+                            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                            ),
+                            *(&raw mut (*r).ops as *mut *const Operator).offset(j as isize),
+                            Type::number(),
+                            Type::boolean()
+                        )
                 );
-                let _B_3 = rt::guard(B);
-                JSTypedLoweringTester::CheckBinop(&raw mut (*B).R, Node::opcode((*B).result), (*B).result);
-                BinopEffectsTester::CheckConvertedInput(B, NumberToI32(signed_left), 0, false);
-                BinopEffectsTester::CheckConvertedInput(B, IrOpcode::kPlainPrimitiveToNumber, 1, false);
-                BinopEffectsTester::CheckEffectsRemoved(B);
+                JSTypedLoweringTester::check_binop(&raw mut (*b).r, Node::opcode((*b).result), (*b).result);
+                BinopEffectsTester::check_converted_input(b, number_to_i32(signed_left), 0, false);
+                BinopEffectsTester::check_converted_input(b, IrOpcodeValue::PlainPrimitiveToNumber, 1, false);
+                BinopEffectsTester::check_effects_removed(b);
             }
             j += 2;
         }
         let mut j: i32 = 0;
-        while j < JSBitwiseTypedLoweringTester::kNumberOps {
+        while j < JSBitwiseTypedLoweringTester::NUMBER_OPS {
             {
-                let signed_right = *(&raw mut (*R).signedness as *mut bool).offset((j + 1) as isize);
-                rt::local!(B, BinopEffectsTester);
-                BinopEffectsTester::ctor(
-                    B,
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                    *(&raw mut (*R).ops as *mut *const Operator).offset(j as isize),
-                    Type::Boolean(),
-                    Type::Number(),
+                let signed_right = *(&raw mut (*r).signedness as *mut bool).offset((j + 1) as isize);
+                rt::object!(
+                    b =
+                        BinopEffectsTester::construct(
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::i_isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >
+                            ),
+                            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                            ),
+                            *(&raw mut (*r).ops as *mut *const Operator).offset(j as isize),
+                            Type::boolean(),
+                            Type::number()
+                        )
                 );
-                let _B_4 = rt::guard(B);
-                JSTypedLoweringTester::CheckBinop(&raw mut (*B).R, Node::opcode((*B).result), (*B).result);
-                BinopEffectsTester::CheckConvertedInput(B, IrOpcode::kPlainPrimitiveToNumber, 0, false);
-                BinopEffectsTester::CheckConvertedInput(B, NumberToI32(signed_right), 1, false);
-                BinopEffectsTester::CheckEffectsRemoved(B);
+                JSTypedLoweringTester::check_binop(&raw mut (*b).r, Node::opcode((*b).result), (*b).result);
+                BinopEffectsTester::check_converted_input(b, IrOpcodeValue::PlainPrimitiveToNumber, 0, false);
+                BinopEffectsTester::check_converted_input(b, number_to_i32(signed_right), 1, false);
+                BinopEffectsTester::check_effects_removed(b);
             }
             j += 2;
         }
         let mut j: i32 = 0;
-        while j < JSBitwiseTypedLoweringTester::kNumberOps {
+        while j < JSBitwiseTypedLoweringTester::NUMBER_OPS {
             {
-                rt::local!(B, BinopEffectsTester);
-                BinopEffectsTester::ctor(
-                    B,
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                    *(&raw mut (*R).ops as *mut *const Operator).offset(j as isize),
-                    Type::Boolean(),
-                    Type::Boolean(),
+                rt::object!(
+                    b =
+                        BinopEffectsTester::construct(
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::i_isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >
+                            ),
+                            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                            ),
+                            *(&raw mut (*r).ops as *mut *const Operator).offset(j as isize),
+                            Type::boolean(),
+                            Type::boolean()
+                        )
                 );
-                let _B_5 = rt::guard(B);
-                JSTypedLoweringTester::CheckBinop(&raw mut (*B).R, Node::opcode((*B).result), (*B).result);
-                BinopEffectsTester::CheckConvertedInput(B, IrOpcode::kPlainPrimitiveToNumber, 0, false);
-                BinopEffectsTester::CheckConvertedInput(B, IrOpcode::kPlainPrimitiveToNumber, 1, false);
-                BinopEffectsTester::CheckEffectsRemoved(B);
+                JSTypedLoweringTester::check_binop(&raw mut (*b).r, Node::opcode((*b).result), (*b).result);
+                BinopEffectsTester::check_converted_input(b, IrOpcodeValue::PlainPrimitiveToNumber, 0, false);
+                BinopEffectsTester::check_converted_input(b, IrOpcodeValue::PlainPrimitiveToNumber, 1, false);
+                BinopEffectsTester::check_effects_removed(b);
             }
             j += 2;
         }
     }
 }
 
-pub static JSTypedLoweringTesterTest_Int32BinopEffects_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_INT32_BINOP_EFFECTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_Int32BinopEffects_Test_test_info_() {
-    *JSTypedLoweringTesterTest_Int32BinopEffects_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_int32_binop_effects_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_INT32_BINOP_EFFECTS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0457);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestInt32BinopEffectsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Int32BinopEffects".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8851,126 +8936,121 @@ pub unsafe fn start_JSTypedLoweringTesterTest_Int32BinopEffects_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1372,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1372,
             ),
-            unique_ptr_0457::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_Int32BinopEffects_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_Int32BinopEffects_Test>::internal_new_2261d(),
-                );
+            UniquePtrJSTypedLoweringTesterTestInt32BinopEffectsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestInt32BinopEffectsTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestInt32BinopEffectsTest>::new_js_typed_lowering_tester_test_int32_binop_effects_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_Int32BinopEffects_Test {
+impl JSTypedLoweringTesterTestInt32BinopEffectsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_INT32_BINOP_EFFECTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestInt32BinopEffectsTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestInt32BinopEffectsTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestInt32BinopEffectsTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestInt32BinopEffectsTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestInt32BinopEffectsTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestInt32BinopEffectsTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestInt32BinopEffectsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32AddNarrowing_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_Int32AddNarrowing_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_Int32AddNarrowing_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_Int32AddNarrowing_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_Int32AddNarrowing_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_Int32AddNarrowing_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_Int32AddNarrowing_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_Int32AddNarrowing_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_Int32AddNarrowing_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_INT32_BINOP_EFFECTS_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestInt32BinopEffectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_Int32AddNarrowing_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_Int32AddNarrowing_Test::dtor,
+    slots: JSTypedLoweringTesterTestInt32BinopEffectsTestVtable {
+        destroy: JSTypedLoweringTesterTestInt32BinopEffectsTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_Int32AddNarrowing_Test::dtor(p0);
+            JSTypedLoweringTesterTestInt32BinopEffectsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_Int32AddNarrowing_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestInt32BinopEffectsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_Int32AddNarrowing_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestInt32AddNarrowingTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl JSTypedLoweringTesterTestInt32AddNarrowingTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            rt::local!(R, JSBitwiseTypedLoweringTester);
-            JSBitwiseTypedLoweringTester::ctor(
-                R,
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            );
-            let _R = rt::guard(R);
+            rt::object!(r = JSBitwiseTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>)));
             let mut o: i32 = 0;
-            while o < JSBitwiseTypedLoweringTester::kNumberOps {
+            while o < JSBitwiseTypedLoweringTester::NUMBER_OPS {
                 let mut i: usize = 0;
-                while i < rt::len(kInt32Types.p()) {
-                    let n0 = JSTypedLoweringTester::Parameter(
-                        R as *mut JSTypedLoweringTester,
-                        *(kInt32Types.p() as *mut Type).add(i),
+                while i < rt::len(INT32_TYPES.p()) {
+                    let n0 = JSTypedLoweringTester::parameter(
+                        r as *mut JSTypedLoweringTester,
+                        *(INT32_TYPES.p() as *mut Type).add(i),
                         0,
                     );
                     let mut j: usize = 0;
-                    while j < rt::len(kInt32Types.p()) {
-                        let n1 = JSTypedLoweringTester::Parameter(
-                            R as *mut JSTypedLoweringTester,
-                            *(kInt32Types.p() as *mut Type).add(j),
+                    while j < rt::len(INT32_TYPES.p()) {
+                        let n1 = JSTypedLoweringTester::parameter(
+                            r as *mut JSTypedLoweringTester,
+                            *(INT32_TYPES.p() as *mut Type).add(j),
                             0,
                         );
-                        let one = TFGraph::NewNode(
-                            &raw mut (*R).base.graph,
-                            CommonOperatorBuilder::NumberConstant(&raw mut (*R).base.common, 1.0),
+                        let one = TFGraph::new_node_2(
+                            &raw mut (*r).base.graph,
+                            CommonOperatorBuilder::number_constant(&raw mut (*r).base.common, 1.0),
                         );
                         for l in 0..2i32 {
-                            let add_node = JSTypedLoweringTester::Binop(
-                                R as *mut JSTypedLoweringTester,
-                                SimplifiedOperatorBuilder::NumberAdd(&raw mut (*R).base.simplified),
+                            let add_node = JSTypedLoweringTester::binop(
+                                r as *mut JSTypedLoweringTester,
+                                SimplifiedOperatorBuilder::number_add(&raw mut (*r).base.simplified),
                                 n0,
                                 n1,
                             );
-                            let or_node = JSTypedLoweringTester::Binop(
-                                R as *mut JSTypedLoweringTester,
-                                *(&raw mut (*R).ops as *mut *const Operator).offset(o as isize),
+                            let or_node = JSTypedLoweringTester::binop(
+                                r as *mut JSTypedLoweringTester,
+                                *(&raw mut (*r).ops as *mut *const Operator).offset(o as isize),
                                 if l != 0 { add_node } else { one },
                                 if l != 0 { one } else { add_node },
                             );
-                            let r = JSTypedLoweringTester::reduce(R as *mut JSTypedLoweringTester, or_node);
-                            let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                                Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset((o + 1) as isize)),
-                                Operator::opcode(Node::op(r)),
+                            let r_2 = JSTypedLoweringTester::reduce(r as *mut JSTypedLoweringTester, or_node);
+                            let _cmp = cmp_eq_impl(
+                                Operator::opcode(*(&raw mut (*r).ops as *mut *const Operator).offset((o + 1) as isize)),
+                                Operator::opcode(Node::op(r_2)),
                             );
-                            rt::check!(_cmp, V8_Fatal, c"R.ops[o + 1]->opcode() == r->op()->opcode()");
-                            let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kNumberAdd, Node::opcode(add_node));
-                            rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberAdd == add_node->opcode()");
+                            rt::check!(_cmp, v8_fatal, c"R.ops[o + 1]->opcode() == r->op()->opcode()");
+                            let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberAdd, Node::opcode(add_node));
+                            rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberAdd == add_node->opcode()");
                         }
                         j += 1;
                     }
@@ -8980,54 +9060,48 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
             }
         }
         {
-            rt::local!(R, JSBitwiseShiftTypedLoweringTester);
-            JSBitwiseShiftTypedLoweringTester::ctor(
-                R,
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            );
-            let _R_2 = rt::guard(R);
+            rt::object!(r = JSBitwiseShiftTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>)));
             let mut o: i32 = 0;
-            while o < JSBitwiseShiftTypedLoweringTester::kNumberOps {
+            while o < JSBitwiseShiftTypedLoweringTester::NUMBER_OPS {
                 let mut i: usize = 0;
-                while i < rt::len(kInt32Types.p()) {
-                    let n0 = JSTypedLoweringTester::Parameter(
-                        R as *mut JSTypedLoweringTester,
-                        *(kInt32Types.p() as *mut Type).add(i),
+                while i < rt::len(INT32_TYPES.p()) {
+                    let n0 = JSTypedLoweringTester::parameter(
+                        r as *mut JSTypedLoweringTester,
+                        *(INT32_TYPES.p() as *mut Type).add(i),
                         0,
                     );
                     let mut j: usize = 0;
-                    while j < rt::len(kInt32Types.p()) {
-                        let n1 = JSTypedLoweringTester::Parameter(
-                            R as *mut JSTypedLoweringTester,
-                            *(kInt32Types.p() as *mut Type).add(j),
+                    while j < rt::len(INT32_TYPES.p()) {
+                        let n1 = JSTypedLoweringTester::parameter(
+                            r as *mut JSTypedLoweringTester,
+                            *(INT32_TYPES.p() as *mut Type).add(j),
                             0,
                         );
-                        let one = TFGraph::NewNode(
-                            &raw mut (*R).base.graph,
-                            CommonOperatorBuilder::NumberConstant(&raw mut (*R).base.common, 1.0),
+                        let one = TFGraph::new_node_2(
+                            &raw mut (*r).base.graph,
+                            CommonOperatorBuilder::number_constant(&raw mut (*r).base.common, 1.0),
                         );
                         for l in 0..2i32 {
-                            let add_node = JSTypedLoweringTester::Binop(
-                                R as *mut JSTypedLoweringTester,
-                                SimplifiedOperatorBuilder::NumberAdd(&raw mut (*R).base.simplified),
+                            let add_node = JSTypedLoweringTester::binop(
+                                r as *mut JSTypedLoweringTester,
+                                SimplifiedOperatorBuilder::number_add(&raw mut (*r).base.simplified),
                                 n0,
                                 n1,
                             );
-                            let or_node = JSTypedLoweringTester::Binop(
-                                R as *mut JSTypedLoweringTester,
-                                *(&raw mut (*R).ops as *mut *const Operator).offset(o as isize),
+                            let or_node = JSTypedLoweringTester::binop(
+                                r as *mut JSTypedLoweringTester,
+                                *(&raw mut (*r).ops as *mut *const Operator).offset(o as isize),
                                 if l != 0 { add_node } else { one },
                                 if l != 0 { one } else { add_node },
                             );
-                            let r = JSTypedLoweringTester::reduce(R as *mut JSTypedLoweringTester, or_node);
-                            let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                                Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset((o + 1) as isize)),
-                                Operator::opcode(Node::op(r)),
+                            let r_2 = JSTypedLoweringTester::reduce(r as *mut JSTypedLoweringTester, or_node);
+                            let _cmp = cmp_eq_impl(
+                                Operator::opcode(*(&raw mut (*r).ops as *mut *const Operator).offset((o + 1) as isize)),
+                                Operator::opcode(Node::op(r_2)),
                             );
-                            rt::check!(_cmp, V8_Fatal, c"R.ops[o + 1]->opcode() == r->op()->opcode()");
-                            let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kNumberAdd, Node::opcode(add_node));
-                            rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberAdd == add_node->opcode()");
+                            rt::check!(_cmp, v8_fatal, c"R.ops[o + 1]->opcode() == r->op()->opcode()");
+                            let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberAdd, Node::opcode(add_node));
+                            rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberAdd == add_node->opcode()");
                         }
                         j += 1;
                     }
@@ -9037,88 +9111,91 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
             }
         }
         {
-            rt::local!(R, JSBitwiseTypedLoweringTester);
-            JSBitwiseTypedLoweringTester::ctor(
-                R,
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            );
-            let _R_3 = rt::guard(R);
+            rt::object!(r = JSBitwiseTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>)));
             let mut o: i32 = 0;
-            while o < JSBitwiseTypedLoweringTester::kNumberOps {
-                let n0 = JSTypedLoweringTester::Parameter(
-                    R as *mut JSTypedLoweringTester,
-                    I32Type(*(&raw mut (*R).signedness as *mut bool).offset(o as isize)),
+            while o < JSBitwiseTypedLoweringTester::NUMBER_OPS {
+                let n0 = JSTypedLoweringTester::parameter(
+                    r as *mut JSTypedLoweringTester,
+                    i32_type(*(&raw mut (*r).signedness as *mut bool).offset(o as isize)),
                     0,
                 );
-                let n1 = JSTypedLoweringTester::Parameter(
-                    R as *mut JSTypedLoweringTester,
-                    I32Type(*(&raw mut (*R).signedness as *mut bool).offset((o + 1) as isize)),
+                let n1 = JSTypedLoweringTester::parameter(
+                    r as *mut JSTypedLoweringTester,
+                    i32_type(*(&raw mut (*r).signedness as *mut bool).offset((o + 1) as isize)),
                     0,
                 );
-                let one = TFGraph::NewNode(
-                    &raw mut (*R).base.graph,
-                    CommonOperatorBuilder::NumberConstant(&raw mut (*R).base.common, 1.0),
+                let one = TFGraph::new_node_2(
+                    &raw mut (*r).base.graph,
+                    CommonOperatorBuilder::number_constant(&raw mut (*r).base.common, 1.0),
                 );
-                let add_node = JSTypedLoweringTester::Binop(
-                    R as *mut JSTypedLoweringTester,
-                    SimplifiedOperatorBuilder::NumberAdd(&raw mut (*R).base.simplified),
+                let add_node = JSTypedLoweringTester::binop(
+                    r as *mut JSTypedLoweringTester,
+                    SimplifiedOperatorBuilder::number_add(&raw mut (*r).base.simplified),
                     n0,
                     n1,
                 );
-                let or_node = JSTypedLoweringTester::Binop(
-                    R as *mut JSTypedLoweringTester,
-                    *(&raw mut (*R).ops as *mut *const Operator).offset(o as isize),
+                let or_node = JSTypedLoweringTester::binop(
+                    r as *mut JSTypedLoweringTester,
+                    *(&raw mut (*r).ops as *mut *const Operator).offset(o as isize),
                     add_node,
                     one,
                 );
-                let other_use = JSTypedLoweringTester::Binop(
-                    R as *mut JSTypedLoweringTester,
-                    SimplifiedOperatorBuilder::NumberAdd(&raw mut (*R).base.simplified),
+                let other_use = JSTypedLoweringTester::binop(
+                    r as *mut JSTypedLoweringTester,
+                    SimplifiedOperatorBuilder::number_add(&raw mut (*r).base.simplified),
                     add_node,
                     one,
                 );
-                let r = JSTypedLoweringTester::reduce(R as *mut JSTypedLoweringTester, or_node);
-                let _cmp = base_CmpEQImpl_T_T_424_eb435(
-                    Operator::opcode(*(&raw mut (*R).ops as *mut *const Operator).offset((o + 1) as isize)),
-                    Operator::opcode(Node::op(r)),
+                let r_2 = JSTypedLoweringTester::reduce(r as *mut JSTypedLoweringTester, or_node);
+                let _cmp = cmp_eq_impl(
+                    Operator::opcode(*(&raw mut (*r).ops as *mut *const Operator).offset((o + 1) as isize)),
+                    Operator::opcode(Node::op(r_2)),
                 );
-                rt::check!(_cmp, V8_Fatal, c"R.ops[o + 1]->opcode() == r->op()->opcode()");
-                let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kNumberAdd, Node::opcode(add_node));
-                rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberAdd == add_node->opcode()");
+                rt::check!(_cmp, v8_fatal, c"R.ops[o + 1]->opcode() == r->op()->opcode()");
+                let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberAdd, Node::opcode(add_node));
+                rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberAdd == add_node->opcode()");
                 // Conversion to int32 should be done.
-                CheckToI32(add_node, Node::InputAt(r, 0), *(&raw mut (*R).signedness as *mut bool).offset(o as isize));
-                CheckToI32(one, Node::InputAt(r, 1), *(&raw mut (*R).signedness as *mut bool).offset((o + 1) as isize));
+                check_to_i32(
+                    add_node,
+                    Node::input_at(r_2, 0),
+                    *(&raw mut (*r).signedness as *mut bool).offset(o as isize),
+                );
+                check_to_i32(
+                    one,
+                    Node::input_at(r_2, 1),
+                    *(&raw mut (*r).signedness as *mut bool).offset((o + 1) as isize),
+                );
                 // The other use should also not be touched.
-                let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(add_node, Node::InputAt(other_use, 0));
-                rt::check!(_cmp, V8_Fatal, c"add_node == other_use->InputAt(0)");
-                let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(one, Node::InputAt(other_use, 1));
-                rt::check!(_cmp, V8_Fatal, c"one == other_use->InputAt(1)");
+                let _cmp = cmp_eq_impl_ptr_2::<Node>(add_node, Node::input_at(other_use, 0));
+                rt::check!(_cmp, v8_fatal, c"add_node == other_use->InputAt(0)");
+                let _cmp = cmp_eq_impl_ptr_2::<Node>(one, Node::input_at(other_use, 1));
+                rt::check!(_cmp, v8_fatal, c"one == other_use->InputAt(1)");
                 o += 2;
             }
         }
     }
 }
 
-pub static JSTypedLoweringTesterTest_Int32AddNarrowing_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_INT32_ADD_NARROWING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_Int32AddNarrowing_Test_test_info_() {
-    *JSTypedLoweringTesterTest_Int32AddNarrowing_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_int32_add_narrowing_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_INT32_ADD_NARROWING_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c596);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestInt32AddNarrowingTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Int32AddNarrowing".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9129,143 +9206,129 @@ pub unsafe fn start_JSTypedLoweringTesterTest_Int32AddNarrowing_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1441,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1441,
             ),
-            unique_ptr_c596::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_Int32AddNarrowing_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_Int32AddNarrowing_Test>::internal_new_1c574(),
-                );
+            UniquePtrJSTypedLoweringTesterTestInt32AddNarrowingTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestInt32AddNarrowingTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestInt32AddNarrowingTest>::new_js_typed_lowering_tester_test_int32_add_narrowing_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
+impl JSTypedLoweringTesterTestInt32AddNarrowingTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_INT32_ADD_NARROWING_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32Comparisons_Test {
-    pub base: TestWithNativeContextAndZone,
+pub struct JSTypedLoweringTesterTestInt32AddNarrowingTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestInt32AddNarrowingTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestInt32AddNarrowingTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestInt32AddNarrowingTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestInt32AddNarrowingTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestInt32AddNarrowingTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestInt32AddNarrowingTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32Comparisons_Test_vtable {
-    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTest_Int32Comparisons_Test),
-    pub delete: unsafe fn(*mut JSTypedLoweringTesterTest_Int32Comparisons_Test),
-    pub SetUp: unsafe fn(*mut JSTypedLoweringTesterTest_Int32Comparisons_Test),
-    pub TearDown: unsafe fn(*mut JSTypedLoweringTesterTest_Int32Comparisons_Test),
-    pub TestBody: unsafe fn(*mut JSTypedLoweringTesterTest_Int32Comparisons_Test),
-    pub Setup:
-        unsafe fn(*mut JSTypedLoweringTesterTest_Int32Comparisons_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSTypedLoweringTesterTest_Int32Comparisons_Test_VTABLE: rt::Const<(
-    rt::VTable<JSTypedLoweringTesterTest_Int32Comparisons_Test_vtable>,
+pub static JS_TYPED_LOWERING_TESTER_TEST_INT32_ADD_NARROWING_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestInt32AddNarrowingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSTypedLoweringTesterTest_Int32Comparisons_Test_vtable {
-        destroy: JSTypedLoweringTesterTest_Int32Comparisons_Test::dtor,
+    slots: JSTypedLoweringTesterTestInt32AddNarrowingTestVtable {
+        destroy: JSTypedLoweringTesterTestInt32AddNarrowingTest::destroy,
         delete: |p0| unsafe {
-            JSTypedLoweringTesterTest_Int32Comparisons_Test::dtor(p0);
+            JSTypedLoweringTesterTestInt32AddNarrowingTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSTypedLoweringTesterTest_Int32Comparisons_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestInt32AddNarrowingTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSTypedLoweringTesterTest_Int32Comparisons_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            &raw const JSTypedLoweringTesterTest_Int32Comparisons_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSTypedLoweringTesterTestInt32ComparisonsTest {
+    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(R, JSTypedLoweringTester);
-        JSTypedLoweringTester::ctor(
-            R,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            0,
-        );
-        let _R = rt::guard(R);
-        let mut ops: [JSTypedLoweringTesterTest_Int32Comparisons_Test_TestBody_Entry; 4] = [
-            JSTypedLoweringTesterTest_Int32Comparisons_Test_TestBody_Entry {
-                js_op: JSOperatorBuilder::LessThan(&raw mut (*R).javascript, compare_operation_hint::kNone),
-                num_op: SimplifiedOperatorBuilder::NumberLessThan(&raw mut (*R).simplified),
+impl JSTypedLoweringTesterTestInt32ComparisonsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(r = JSTypedLoweringTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), 0));
+        let mut ops: [TestBodyEntry; 4] = [
+            TestBodyEntry {
+                js_op: JSOperatorBuilder::less_than(&raw mut (*r).javascript, CompareOperationHint::None),
+                num_op: SimplifiedOperatorBuilder::number_less_than(&raw mut (*r).simplified),
                 commute: false,
             },
-            JSTypedLoweringTesterTest_Int32Comparisons_Test_TestBody_Entry {
-                js_op: JSOperatorBuilder::LessThanOrEqual(&raw mut (*R).javascript, compare_operation_hint::kNone),
-                num_op: SimplifiedOperatorBuilder::NumberLessThanOrEqual(&raw mut (*R).simplified),
+            TestBodyEntry {
+                js_op: JSOperatorBuilder::less_than_or_equal(&raw mut (*r).javascript, CompareOperationHint::None),
+                num_op: SimplifiedOperatorBuilder::number_less_than_or_equal(&raw mut (*r).simplified),
                 commute: false,
             },
-            JSTypedLoweringTesterTest_Int32Comparisons_Test_TestBody_Entry {
-                js_op: JSOperatorBuilder::GreaterThan(&raw mut (*R).javascript, compare_operation_hint::kNone),
-                num_op: SimplifiedOperatorBuilder::NumberLessThan(&raw mut (*R).simplified),
+            TestBodyEntry {
+                js_op: JSOperatorBuilder::greater_than(&raw mut (*r).javascript, CompareOperationHint::None),
+                num_op: SimplifiedOperatorBuilder::number_less_than(&raw mut (*r).simplified),
                 commute: true,
             },
-            JSTypedLoweringTesterTest_Int32Comparisons_Test_TestBody_Entry {
-                js_op: JSOperatorBuilder::GreaterThanOrEqual(&raw mut (*R).javascript, compare_operation_hint::kNone),
-                num_op: SimplifiedOperatorBuilder::NumberLessThanOrEqual(&raw mut (*R).simplified),
+            TestBodyEntry {
+                js_op: JSOperatorBuilder::greater_than_or_equal(&raw mut (*r).javascript, CompareOperationHint::None),
+                num_op: SimplifiedOperatorBuilder::number_less_than_or_equal(&raw mut (*r).simplified),
                 commute: true,
             },
         ];
         let mut o: usize = 0;
-        while o < rt::len(&raw const ops) {
+        while o < arraysize!(ops) {
             let mut i: usize = 0;
-            while i < rt::len(kNumberTypes.p()) {
-                let t0 = *(kNumberTypes.p() as *mut Type).add(i);
-                let p0 = JSTypedLoweringTester::Parameter(R, t0, 0);
+            while i < rt::len(NUMBER_TYPES.p()) {
+                let t0 = *(NUMBER_TYPES.p() as *mut Type).add(i);
+                let p0 = JSTypedLoweringTester::parameter(r, t0, 0);
                 let mut j: usize = 0;
-                while j < rt::len(kNumberTypes.p()) {
-                    let t1 = *(kNumberTypes.p() as *mut Type).add(j);
-                    let p1 = JSTypedLoweringTester::Parameter(R, t1, 1);
-                    let cmp = JSTypedLoweringTester::Binop(
-                        R,
-                        (*(&raw mut ops as *mut JSTypedLoweringTesterTest_Int32Comparisons_Test_TestBody_Entry).add(o))
-                            .js_op,
-                        p0,
-                        p1,
-                    );
-                    let r = JSTypedLoweringTester::reduce(R, cmp);
-                    JSTypedLoweringTester::CheckBinop_Operator_ptr(
-                        R,
-                        (*(&raw mut ops as *mut JSTypedLoweringTesterTest_Int32Comparisons_Test_TestBody_Entry).add(o))
-                            .num_op,
+                while j < rt::len(NUMBER_TYPES.p()) {
+                    let t1 = *(NUMBER_TYPES.p() as *mut Type).add(j);
+                    let p1 = JSTypedLoweringTester::parameter(r, t1, 1);
+                    let cmp =
+                        JSTypedLoweringTester::binop(r, (*(&raw mut ops as *mut TestBodyEntry).add(o)).js_op, p0, p1);
+                    let r_2 = JSTypedLoweringTester::reduce(r, cmp);
+                    JSTypedLoweringTester::check_binop_operator(
                         r,
+                        (*(&raw mut ops as *mut TestBodyEntry).add(o)).num_op,
+                        r_2,
                     );
-                    if (*(&raw mut ops as *mut JSTypedLoweringTesterTest_Int32Comparisons_Test_TestBody_Entry).add(o))
-                        .commute
-                    {
-                        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 0));
-                        rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(0)");
-                        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p0, Node::InputAt(r, 1));
-                        rt::check!(_cmp, V8_Fatal, c"p0 == r->InputAt(1)");
+                    if (*(&raw mut ops as *mut TestBodyEntry).add(o)).commute {
+                        let _cmp = cmp_eq_impl_ptr_2::<Node>(p1, Node::input_at(r_2, 0));
+                        rt::check!(_cmp, v8_fatal, c"p1 == r->InputAt(0)");
+                        let _cmp = cmp_eq_impl_ptr_2::<Node>(p0, Node::input_at(r_2, 1));
+                        rt::check!(_cmp, v8_fatal, c"p0 == r->InputAt(1)");
                     } else {
-                        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p0, Node::InputAt(r, 0));
-                        rt::check!(_cmp, V8_Fatal, c"p0 == r->InputAt(0)");
-                        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 1));
-                        rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(1)");
+                        let _cmp = cmp_eq_impl_ptr_2::<Node>(p0, Node::input_at(r_2, 0));
+                        rt::check!(_cmp, v8_fatal, c"p0 == r->InputAt(0)");
+                        let _cmp = cmp_eq_impl_ptr_2::<Node>(p1, Node::input_at(r_2, 1));
+                        rt::check!(_cmp, v8_fatal, c"p1 == r->InputAt(1)");
                     }
                     j += 1;
                 }
@@ -9276,25 +9339,25 @@ impl JSTypedLoweringTesterTest_Int32Comparisons_Test {
     }
 }
 
-pub static JSTypedLoweringTesterTest_Int32Comparisons_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_TYPED_LOWERING_TESTER_TEST_INT32_COMPARISONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSTypedLoweringTesterTest_Int32Comparisons_Test_test_info_() {
-    *JSTypedLoweringTesterTest_Int32Comparisons_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_js_typed_lowering_tester_test_int32_comparisons_test_test_info() {
+    *JS_TYPED_LOWERING_TESTER_TEST_INT32_COMPARISONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8d43);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSTypedLoweringTesterTestInt32ComparisonsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"JSTypedLoweringTesterTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Int32Comparisons".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9305,36 +9368,74 @@ pub unsafe fn start_JSTypedLoweringTesterTest_Int32Comparisons_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_native_context_and_zone(),
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1512,
             ),
-            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-typed-lowering-unittest.cc".as_ptr(),
                 1512,
             ),
-            unique_ptr_8d43::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSTypedLoweringTesterTest_Int32Comparisons_Test>>(
-                    TestFactoryImpl::<JSTypedLoweringTesterTest_Int32Comparisons_Test>::internal_new_2453c(),
-                );
+            UniquePtrJSTypedLoweringTesterTestInt32ComparisonsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSTypedLoweringTesterTestInt32ComparisonsTest>>(TestFactoryImplVtable::<JSTypedLoweringTesterTestInt32ComparisonsTest>::new_js_typed_lowering_tester_test_int32_comparisons_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSTypedLoweringTesterTest_Int32Comparisons_Test {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestBodyEntry {
+    pub js_op: *const Operator,
+    pub num_op: *const Operator,
+    pub commute: bool,
+}
+
+impl JSTypedLoweringTesterTestInt32ComparisonsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const JS_TYPED_LOWERING_TESTER_TEST_INT32_COMPARISONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
+            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSTypedLoweringTesterTest_Int32Comparisons_Test_TestBody_Entry {
-    pub js_op: *const Operator,
-    pub num_op: *const Operator,
-    pub commute: bool,
+pub struct JSTypedLoweringTesterTestInt32ComparisonsTestVtable {
+    pub destroy: unsafe fn(*mut JSTypedLoweringTesterTestInt32ComparisonsTest),
+    pub delete: unsafe fn(*mut JSTypedLoweringTesterTestInt32ComparisonsTest),
+    pub set_up: unsafe fn(*mut JSTypedLoweringTesterTestInt32ComparisonsTest),
+    pub tear_down: unsafe fn(*mut JSTypedLoweringTesterTestInt32ComparisonsTest),
+    pub test_body: unsafe fn(*mut JSTypedLoweringTesterTestInt32ComparisonsTest),
+    pub setup: unsafe fn(*mut JSTypedLoweringTesterTestInt32ComparisonsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
+
+pub static JS_TYPED_LOWERING_TESTER_TEST_INT32_COMPARISONS_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSTypedLoweringTesterTestInt32ComparisonsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSTypedLoweringTesterTestInt32ComparisonsTestVtable {
+        destroy: JSTypedLoweringTesterTestInt32ComparisonsTest::destroy,
+        delete: |p0| unsafe {
+            JSTypedLoweringTesterTestInt32ComparisonsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSTypedLoweringTesterTestInt32ComparisonsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

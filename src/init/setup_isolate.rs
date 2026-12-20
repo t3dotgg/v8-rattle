@@ -21,40 +21,18 @@ use crate::src::execution::isolate::Isolate;
 /// linked in by the latter two Delegate implementations.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SetupIsolateDelegate_vtable {
-    pub destroy: unsafe fn(*mut SetupIsolateDelegate),
-    pub delete: unsafe fn(*mut SetupIsolateDelegate),
-    pub SetupHeap: unsafe fn(*mut SetupIsolateDelegate, *mut Isolate, bool) -> bool,
-    pub SetupBuiltins: unsafe fn(*mut SetupIsolateDelegate, *mut Isolate, bool),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct SetupIsolateDelegate {
     pub vptr: *const rt::Table,
 }
 
-pub static SetupIsolateDelegate_VTABLE: rt::Const<(rt::VTable<SetupIsolateDelegate_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: SetupIsolateDelegate_vtable {
-            destroy: SetupIsolateDelegate::dtor,
-            delete: |p0| unsafe {
-                SetupIsolateDelegate::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetupHeap: SetupIsolateDelegate::SetupHeap,
-            SetupBuiltins: SetupIsolateDelegate::SetupBuiltins,
-        },
-    },));
-
 impl SetupIsolateDelegate {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const SetupIsolateDelegate_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const SETUP_ISOLATE_DELEGATE_VTABLE.0.0.slots as *const rt::Table }
+    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     #[cfg(any(
         feature = "v8_heap_base_unittests",
@@ -64,7 +42,7 @@ impl SetupIsolateDelegate {
         feature = "libv8_debug_helper.so",
         feature = "metagen"
     ))]
-    pub unsafe fn SetupHeap(p0: *mut Self, p1: *mut Isolate, p2: bool) -> bool {
+    pub unsafe fn setup_heap(p0: *mut Self, p1: *mut Isolate, p2: bool) -> bool {
         rt::gap("never defined: v8::internal::SetupIsolateDelegate::SetupHeap, src/init/setup-isolate.h:39")
     }
 
@@ -76,7 +54,31 @@ impl SetupIsolateDelegate {
         feature = "libv8_debug_helper.so",
         feature = "metagen"
     ))]
-    pub unsafe fn SetupBuiltins(p0: *mut Self, p1: *mut Isolate, p2: bool) {
+    pub unsafe fn setup_builtins(p0: *mut Self, p1: *mut Isolate, p2: bool) {
         rt::gap("never defined: v8::internal::SetupIsolateDelegate::SetupBuiltins, src/init/setup-isolate.h:40")
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SetupIsolateDelegateVtable {
+    pub destroy: unsafe fn(*mut SetupIsolateDelegate),
+    pub delete: unsafe fn(*mut SetupIsolateDelegate),
+    pub setup_heap: unsafe fn(*mut SetupIsolateDelegate, *mut Isolate, bool) -> bool,
+    pub setup_builtins: unsafe fn(*mut SetupIsolateDelegate, *mut Isolate, bool),
+}
+
+pub static SETUP_ISOLATE_DELEGATE_VTABLE: rt::Const<(rt::VTable<SetupIsolateDelegateVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: SetupIsolateDelegateVtable {
+            destroy: SetupIsolateDelegate::destroy,
+            delete: |p0| unsafe {
+                SetupIsolateDelegate::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            setup_heap: SetupIsolateDelegate::setup_heap,
+            setup_builtins: SetupIsolateDelegate::setup_builtins,
+        },
+    },));

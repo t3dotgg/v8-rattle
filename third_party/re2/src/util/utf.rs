@@ -17,8 +17,8 @@
 // From third_party/re2/src/util/utf.h
 
 pub type Enum = u32;
-pub const UTFmax: Enum = 4;
-pub const Runesync: Enum = 0x80;
-pub const Runeself: Enum = 0x80;
-pub const Runeerror: Enum = 0xFFFD;
-pub const Runemax: Enum = 0x10FFFF;
+pub const UT_FMAX: Enum = 4;
+pub const RUNESYNC: Enum = 0x80;
+pub const RUNESELF: Enum = 0x80;
+pub const RUNEERROR: Enum = 0xFFFD;
+pub const RUNEMAX: Enum = 0x10FFFF;

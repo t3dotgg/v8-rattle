@@ -4,17 +4,12 @@
 //
 // From src/compiler/turboshaft/csa-late-escape-analysis-phase.cc, src/compiler/turboshaft/csa-late-escape-analysis-phase.h
 
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
-use crate::src::compiler::turboshaft::copying_phase::turboshaft_CopyingPhase_b9965;
+use crate::src::compiler::turboshaft::block_instrumentation_phase::{PhaseName, Run, SynchronizationPointName};
+use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_3;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::zone::zone::Zone;
-
-impl CsaLateEscapeAnalysisPhase {
-    pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        turboshaft_CopyingPhase_b9965::turboshaft_Run_PipelineData_ptr_Zone_ptr_43dba(data, temp_zone);
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -27,11 +22,36 @@ impl CsaLateEscapeAnalysisPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftCsaLateEscapeAnalysis".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"TurboshaftCsaLateEscapeAnalysis".as_ptr(),
-            __size_: 31,
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"TurboshaftCsaLateEscapeAnalysis".as_ptr(),
+            __size: 31,
             _of: std::marker::PhantomData,
         }
+    }
+}
+
+impl PhaseName for CsaLateEscapeAnalysisPhase {
+    #[inline(always)]
+    unsafe fn phase_name() -> *const i8 { CsaLateEscapeAnalysisPhase::phase_name() }
+}
+
+impl SynchronizationPointName for CsaLateEscapeAnalysisPhase {
+    #[inline(always)]
+    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
+        CsaLateEscapeAnalysisPhase::synchronization_point_name()
+    }
+}
+
+impl CsaLateEscapeAnalysisPhase {
+    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
+        CopyingPhase_3::run_late_escape_analysis_reducer(data, temp_zone);
+    }
+}
+
+impl Run for CsaLateEscapeAnalysisPhase {
+    #[inline(always)]
+    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
+        CsaLateEscapeAnalysisPhase::run(this, data, temp_zone)
     }
 }

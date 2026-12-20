@@ -7,7 +7,7 @@
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::memory_chunk::MemoryChunk;
-use crate::src::objects::tagged::Tagged_HeapObject;
+use crate::src::objects::tagged::TaggedHeapObject;
 
 // Include the non-inl header before the rest of the headers.
 
@@ -15,12 +15,12 @@ use crate::src::objects::tagged::Tagged_HeapObject;
 /// If it fails then the object is definitely a read-only object but it may also
 /// succeed for read only objects if pointer compression is enabled.
 #[inline(always)]
-pub unsafe fn GetIsolateFromHeapObject(object: Tagged_HeapObject, isolate: *mut *mut Isolate) -> bool {
-    let chunk = MemoryChunk::FromHeapObject_HeapObject(object);
-    if MemoryChunk::InReadOnlySpace(chunk) {
+pub unsafe fn get_isolate_from_heap_object(object: TaggedHeapObject, isolate: *mut *mut Isolate) -> bool {
+    let chunk = MemoryChunk::from_heap_object_heap_object(object);
+    if MemoryChunk::in_read_only_space(chunk) {
         *isolate = std::ptr::null_mut::<Isolate>();
         return false;
     }
-    *isolate = Isolate::FromHeap(BasePage::heap(MemoryChunk::Metadata(chunk)));
+    *isolate = Isolate::from_heap(BasePage::heap(MemoryChunk::metadata(chunk)));
     true
 }

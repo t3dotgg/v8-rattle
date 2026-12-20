@@ -8,5 +8,5 @@ use crate::src::compiler::backend::register_allocator::DoubleEndedSplitVector;
 
 impl DoubleEndedSplitVector<i32> {
     #[inline]
-    pub unsafe fn op_index(this: *mut Self, position: usize) -> *mut i32 { (*this).data_begin_.add(position) }
+    pub unsafe fn index(this: *mut Self, position: usize) -> *mut i32 { (*this).data_begin.add(position) }
 }

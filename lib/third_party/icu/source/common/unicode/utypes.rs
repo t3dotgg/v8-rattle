@@ -417,10 +417,10 @@ pub const U_ERROR_LIMIT: UErrorCode = U_PLUGIN_ERROR_LIMIT;
 /// Does the error code indicate success?
 /// @stable ICU 2.0
 #[inline]
-pub unsafe fn U_SUCCESS(code: UErrorCode) -> i8 { (code <= U_ZERO_ERROR) as i8 }
+pub unsafe fn u_success(code: UErrorCode) -> i8 { (code <= U_ZERO_ERROR) as i8 }
 
 /// *
 /// Does the error code indicate a failure?
 /// @stable ICU 2.0
 #[inline]
-pub unsafe fn U_FAILURE(code: UErrorCode) -> i8 { (code > U_ZERO_ERROR) as i8 }
+pub unsafe fn u_failure(code: UErrorCode) -> i8 { (code > U_ZERO_ERROR) as i8 }

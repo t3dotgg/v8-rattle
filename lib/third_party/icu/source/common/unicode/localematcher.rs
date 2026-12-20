@@ -3,7 +3,7 @@
 //
 // From third_party/icu/source/common/unicode/localematcher.h
 
-use crate::imports::{icu_78_dtor_25f6a, icu_78_dtor_d9943, icu_78_dtor_db829};
+use crate::imports::{destroy_7, destroy_8, destroy_9};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_ZERO_ERROR};
 use crate::opaque::{LSR, LikelySubtags, LocaleDistance, UHashtable, UVector};
@@ -149,31 +149,26 @@ pub const ULOCMATCH_DIRECTION_ONLY_TWO_WAY: ULocMatchDirection = 1;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocaleMatcher {
-    pub likelySubtags: *const LikelySubtags,
-    pub localeDistance: *const LocaleDistance,
-    pub thresholdDistance: i32,
-    pub demotionPerDesiredLocale: i32,
-    pub favorSubtag: ULocMatchFavorSubtag,
+    pub likely_subtags: *const LikelySubtags,
+    pub locale_distance: *const LocaleDistance,
+    pub threshold_distance: i32,
+    pub demotion_per_desired_locale: i32,
+    pub favor_subtag: ULocMatchFavorSubtag,
     pub direction: ULocMatchDirection,
     /// These are in input order.
-    pub supportedLocales: *mut *const Locale,
+    pub supported_locales: *mut *const Locale,
     pub lsrs: *mut LSR,
-    pub supportedLocalesLength: i32,
+    pub supported_locales_length: i32,
     /// These are in preference order: 1. Default locale 2. paradigm locales 3. others.
     /// Map<LSR, Integer>
-    pub supportedLsrToIndex: *mut UHashtable,
+    pub supported_lsr_to_index: *mut UHashtable,
     /// Array versions of the supportedLsrToIndex keys and values.
     /// The distance lookup loops over the supportedLSRs and returns the index of the best match.
-    pub supportedLSRs: *mut *const LSR,
-    pub supportedIndexes: *mut i32,
-    pub supportedLSRsLength: i32,
-    pub ownedDefaultLocale: *mut Locale,
-    pub defaultLocale: *const Locale,
-}
-
-impl rt::Destroy for LocaleMatcher {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut LocaleMatcher) { icu_78_dtor_d9943(this) }
+    pub supported_lsrs: *mut *const LSR,
+    pub supported_indexes: *mut i32,
+    pub supported_lsrs_length: i32,
+    pub owned_default_locale: *mut Locale,
+    pub default_locale: *const Locale,
 }
 
 /// *
@@ -183,20 +178,15 @@ impl rt::Destroy for LocaleMatcher {
 /// @stable ICU 65
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LocaleMatcher_Result_ {
-    pub desiredLocale: *const Locale,
-    pub supportedLocale: *const Locale,
-    pub desiredIndex: i32,
-    pub supportedIndex: i32,
-    pub desiredIsOwned: i8,
+pub struct LocaleMatcherResult {
+    pub desired_locale: *const Locale,
+    pub supported_locale: *const Locale,
+    pub desired_index: i32,
+    pub supported_index: i32,
+    pub desired_is_owned: i8,
 }
 
-impl rt::Destroy for LocaleMatcher_Result_ {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut LocaleMatcher_Result_) { icu_78_dtor_db829(this) }
-}
-
-impl LocaleMatcher_Result_ {
+impl LocaleMatcherResult {
     /// *
     /// Returns the index of the best-matching supported locale in the
     /// constructor’s or builder’s input order (“set” Collection plus “added” locales).
@@ -207,7 +197,12 @@ impl LocaleMatcher_Result_ {
     /// @return the index of the best-matching supported locale, or -1.
     /// @stable ICU 65
     #[inline]
-    pub unsafe fn getSupportedIndex(this: *const Self) -> i32 { (*this).supportedIndex }
+    pub unsafe fn get_supported_index(this: *const Self) -> i32 { (*this).supported_index }
+}
+
+impl rt::Destroy for LocaleMatcherResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LocaleMatcherResult) { destroy_7(this) }
 }
 
 /// *
@@ -217,25 +212,20 @@ impl LocaleMatcher_Result_ {
 /// @stable ICU 65
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LocaleMatcher_Builder {
-    pub errorCode_: UErrorCode,
-    pub supportedLocales_: *mut UVector,
-    pub thresholdDistance_: i32,
-    pub demotion_: ULocMatchDemotion,
-    pub defaultLocale_: *mut Locale,
-    pub withDefault_: bool,
-    pub favor_: ULocMatchFavorSubtag,
-    pub direction_: ULocMatchDirection,
-    pub maxDistanceDesired_: *mut Locale,
-    pub maxDistanceSupported_: *mut Locale,
+pub struct LocaleMatcherBuilder {
+    pub error_code: UErrorCode,
+    pub supported_locales: *mut UVector,
+    pub threshold_distance: i32,
+    pub demotion: ULocMatchDemotion,
+    pub default_locale: *mut Locale,
+    pub with_default: bool,
+    pub favor: ULocMatchFavorSubtag,
+    pub direction: ULocMatchDirection,
+    pub max_distance_desired: *mut Locale,
+    pub max_distance_supported: *mut Locale,
 }
 
-impl rt::Destroy for LocaleMatcher_Builder {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut LocaleMatcher_Builder) { icu_78_dtor_25f6a(this) }
-}
-
-impl LocaleMatcher_Builder {
+impl LocaleMatcherBuilder {
     /// *
     /// Constructs a builder used in chaining parameters for building a LocaleMatcher.
     ///
@@ -244,16 +234,26 @@ impl LocaleMatcher_Builder {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            errorCode_: U_ZERO_ERROR,
-            supportedLocales_: std::ptr::null_mut::<UVector>(),
-            thresholdDistance_: -1,
-            demotion_: ULOCMATCH_DEMOTION_REGION,
-            defaultLocale_: std::ptr::null_mut::<Locale>(),
-            withDefault_: true,
-            favor_: ULOCMATCH_FAVOR_LANGUAGE,
-            direction_: ULOCMATCH_DIRECTION_WITH_ONE_WAY,
-            maxDistanceDesired_: std::ptr::null_mut::<Locale>(),
-            maxDistanceSupported_: std::ptr::null_mut::<Locale>(),
+            error_code: U_ZERO_ERROR,
+            supported_locales: std::ptr::null_mut::<UVector>(),
+            threshold_distance: -1,
+            demotion: ULOCMATCH_DEMOTION_REGION,
+            default_locale: std::ptr::null_mut::<Locale>(),
+            with_default: true,
+            favor: ULOCMATCH_FAVOR_LANGUAGE,
+            direction: ULOCMATCH_DIRECTION_WITH_ONE_WAY,
+            max_distance_desired: std::ptr::null_mut::<Locale>(),
+            max_distance_supported: std::ptr::null_mut::<Locale>(),
         }
     }
+}
+
+impl rt::Destroy for LocaleMatcherBuilder {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LocaleMatcherBuilder) { destroy_8(this) }
+}
+
+impl rt::Destroy for LocaleMatcher {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LocaleMatcher) { destroy_9(this) }
 }

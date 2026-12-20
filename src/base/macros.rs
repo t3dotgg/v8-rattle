@@ -4,9 +4,31 @@
 //
 // From src/base/macros.h
 
-use crate::lib::__bit::bit_cast::{__Cr_bit_cast_T_34_6f73d, __Cr_bit_cast_T_34_bdc0d};
+use crate::lib::bit;
 #[cfg(feature = "v8")]
 use crate::src::codegen::tnode::TNode;
+#[cfg(feature = "v8")]
+use crate::src::copies::base::macros::{
+    round_down_1048576, round_down_16, round_down_2, round_down_4294967296, round_down_64_usize, round_down_8,
+};
+
+// The arraysize(arr) macro returns the # of elements in an array arr.
+// The expression is a compile-time constant, and therefore can be
+// used in defining new arrays, for example.  If you use arraysize on
+// a pointer by mistake, you will get a compile-time error.
+macro_rules! arraysize {
+    ($array:expr) => {
+        rt::len(&raw const $array)
+    };
+}
+pub(crate) use arraysize;
+
+macro_rules! arraysize_2 {
+    ($array:expr) => {
+        rt::len(&raw const $array) as i32
+    };
+}
+pub(crate) use arraysize_2;
 
 // -- Copied from chromium's "base/bit_cast.h", but uses `std::bit_cast` instead
 // of `__builtin_bit_cast`.
@@ -22,14 +44,12 @@ use crate::src::codegen::tnode::TNode;
 // probably UB also.
 
 #[inline(always)]
-pub unsafe fn base_bit_cast_T_144_2b5b3<Source: Copy, Dest: Copy>(source: *const Source) -> Dest {
-    __Cr_bit_cast_T_34_6f73d::<Source, Dest>(source)
+pub unsafe fn bit_cast<Source: Copy, Dest: Copy>(source: *const Source) -> Dest {
+    bit::bit_cast::<Source, Dest>(source)
 }
 
 #[inline(always)]
-pub unsafe fn base_bit_cast_T_144_78137<Dest: Copy>(source: *const Dest) -> Dest {
-    __Cr_bit_cast_T_34_bdc0d::<Dest>(source)
-}
+pub unsafe fn bit_cast_2<Dest: Copy>(source: *const Dest) -> Dest { bit::bit_cast_2::<Dest>(source) }
 
 /// The USE(x, ...) template is used to silence C++ compiler warnings
 /// issued for (yet) unused variables (typically parameters).
@@ -45,6 +65,23 @@ impl Use {
     #[inline]
     pub unsafe fn new<T: Copy>(p1: *mut T) -> Self { Self { _empty: 0 } }
 }
+
+macro_rules! use_ {
+    ($a:expr) => {{
+        let unused_tmp_array_for_use_macro: [crate::src::base::macros::Use; 1] = [$a];
+    }};
+    ($a:expr, $a_2:expr) => {{
+        let unused_tmp_array_for_use_macro: [crate::src::base::macros::Use; 2] = [$a, $a_2];
+    }};
+}
+pub(crate) use use_;
+
+macro_rules! use_2 {
+    ($a:expr) => {
+        let unused_tmp_array_for_use_macro: [crate::src::base::macros::Use; 1] = [$a];
+    };
+}
+pub(crate) use use_2;
 
 /// implicit_cast<A>(x) triggers an implicit cast from {x} to type {A}. This is
 /// useful in situations where static_cast<A>(x) would do too much.
@@ -67,30 +104,80 @@ pub unsafe fn make_uint64(high: u32, low: u32) -> usize { ((high as usize) << 32
 
 /// Return the largest multiple of m which is <= x.
 #[inline]
-pub unsafe fn RoundDown_usize(x: usize, m: isize) -> usize {
+pub unsafe fn round_down_usize(x: usize, m: isize) -> usize {
     // m must be a power of two.
     x & m.wrapping_neg() as usize
 }
 
+pub trait RoundDown<const M: isize>: Sized {
+    unsafe fn round_down(x: usize) -> usize;
+}
+
 #[inline]
-pub unsafe fn RoundDown<const N: i32>(x: i32) -> i32 {
+pub unsafe fn round_down<const N: i32>(x: i32) -> i32 {
     // m must be a power of two.
     x & N
 }
 
+#[cfg(feature = "v8")]
+impl RoundDown<1048576> for usize {
+    #[inline(always)]
+    unsafe fn round_down(x: Self) -> Self { round_down_1048576(x) }
+}
+
+#[cfg(feature = "v8")]
+impl RoundDown<16> for usize {
+    #[inline(always)]
+    unsafe fn round_down(x: Self) -> Self { round_down_16(x) }
+}
+
+#[cfg(feature = "v8")]
+impl RoundDown<2> for usize {
+    #[inline(always)]
+    unsafe fn round_down(x: Self) -> Self { round_down_2(x) }
+}
+
+#[cfg(feature = "v8")]
+impl RoundDown<4294967296> for usize {
+    #[inline(always)]
+    unsafe fn round_down(x: Self) -> Self { round_down_4294967296(x) }
+}
+
+#[cfg(feature = "v8")]
+impl RoundDown<64> for usize {
+    #[inline(always)]
+    unsafe fn round_down(x: Self) -> Self { round_down_64_usize(x) }
+}
+
+#[cfg(feature = "v8")]
+impl RoundDown<8> for usize {
+    #[inline(always)]
+    unsafe fn round_down(x: Self) -> Self { round_down_8(x) }
+}
+
 /// Return the smallest multiple of m which is >= x.
 #[inline]
-pub unsafe fn RoundUp_usize(x: usize, m: isize) -> usize {
-    RoundDown_usize(x.wrapping_add(m.wrapping_sub(1) as usize), m)
+pub unsafe fn round_up_usize(x: usize, m: isize) -> usize {
+    round_down_usize(x.wrapping_add(m.wrapping_sub(1) as usize), m)
 }
 
 #[inline]
-pub unsafe fn RoundUp<const N: i32, const M: isize>(x: i32) -> i32 { RoundDown::<N>((x as isize + (M - 1)) as i32) }
+pub unsafe fn round_up<const M: isize>(x: usize) -> usize
+where
+    usize: RoundDown<M>,
+{
+    <usize as RoundDown<M>>::round_down(x.wrapping_add((M - 1) as usize))
+}
 
 #[inline]
-pub unsafe fn IsAligned_usize_usize(value: usize, alignment: usize) -> bool { (value & alignment.wrapping_sub(1)) == 0 }
+pub unsafe fn round_up_i32<const N: i32, const M: isize>(x: i32) -> i32 {
+    round_down::<N>((x as isize + (M - 1)) as i32)
+}
 
 #[inline]
-pub unsafe fn AlignedAddress_void(address: *mut rt::c_void, alignment: usize) -> *mut rt::c_void {
-    RoundDown_usize(address as usize, alignment as isize) as *mut rt::c_void
+pub unsafe fn is_aligned(value: usize, alignment: usize) -> bool { (value & alignment.wrapping_sub(1)) == 0 }
+
+#[inline]
+pub unsafe fn aligned_address(address: *mut rt::c_void, alignment: usize) -> *mut rt::c_void {
+    round_down_usize(address as usize, alignment as isize) as *mut rt::c_void
 }

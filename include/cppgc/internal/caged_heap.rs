@@ -5,9 +5,9 @@
 // From include/cppgc/internal/caged-heap.h
 
 use crate::include::cppgc::internal::api_constants::{
-    kCagedHeapMaxReservationSize, kCagedHeapReservationAlignment, kPointerCompressionShift,
+    CAGED_HEAP_MAX_RESERVATION_SIZE, CAGED_HEAP_RESERVATION_ALIGNMENT, POINTER_COMPRESSION_SHIFT,
 };
-use crate::src::heap::cppgc_internal::caged_heap::{CagedHeapBase_g_age_table_size_, CagedHeapBase_g_heap_base_};
+use crate::src::heap::cppgc_internal::caged_heap::{G_AGE_TABLE_SIZE, G_HEAP_BASE};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -17,30 +17,28 @@ pub struct CagedHeapBase {
 
 impl CagedHeapBase {
     #[inline(always)]
-    pub unsafe fn OffsetFromAddress(address: *const rt::c_void) -> usize {
-        address as usize & (kCagedHeapReservationAlignment - 1)
+    pub unsafe fn offset_from_address(address: *const rt::c_void) -> usize {
+        address as usize & (CAGED_HEAP_RESERVATION_ALIGNMENT - 1)
     }
 
     #[inline(always)]
-    pub unsafe fn IsWithinCage(address: *const rt::c_void) -> bool {
-        (address as usize & !(kCagedHeapReservationAlignment - 1)) == *CagedHeapBase_g_heap_base_.p()
+    pub unsafe fn is_within_cage(address: *const rt::c_void) -> bool {
+        (address as usize & !(CAGED_HEAP_RESERVATION_ALIGNMENT - 1)) == *G_HEAP_BASE.p()
     }
 
     #[inline(always)]
-    pub unsafe fn AreWithinCage(addr1: *const rt::c_void, addr2: *const rt::c_void) -> bool {
-        const { assert!(1 << (31 + kPointerCompressionShift) as usize == kCagedHeapMaxReservationSize) };
-        ((addr1 as usize ^ *CagedHeapBase_g_heap_base_.p()) | (addr2 as usize ^ *CagedHeapBase_g_heap_base_.p()))
-            >> CagedHeapBase_AreWithinCage_kHeapBaseShift
-            == 0
+    pub unsafe fn are_within_cage(addr1: *const rt::c_void, addr2: *const rt::c_void) -> bool {
+        const { assert!(1 << (31 + POINTER_COMPRESSION_SHIFT) as usize == CAGED_HEAP_MAX_RESERVATION_SIZE) };
+        ((addr1 as usize ^ *G_HEAP_BASE.p()) | (addr2 as usize ^ *G_HEAP_BASE.p())) >> HEAP_BASE_SHIFT == 0
     }
 }
 
-pub const CagedHeapBase_AreWithinCage_kHeapBaseShift: usize = (31 + kPointerCompressionShift) as usize;
+pub const HEAP_BASE_SHIFT: usize = (31 + POINTER_COMPRESSION_SHIFT) as usize;
 
 impl CagedHeapBase {
     #[inline(always)]
-    pub unsafe fn GetBase() -> usize { *CagedHeapBase_g_heap_base_.p() }
+    pub unsafe fn get_base() -> usize { *G_HEAP_BASE.p() }
 
     #[inline(always)]
-    pub unsafe fn GetAgeTableSize() -> usize { *CagedHeapBase_g_age_table_size_.p() }
+    pub unsafe fn get_age_table_size() -> usize { *G_AGE_TABLE_SIZE.p() }
 }

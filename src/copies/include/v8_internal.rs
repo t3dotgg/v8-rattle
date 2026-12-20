@@ -4,69 +4,60 @@
 //
 // From include/v8-internal.h
 
-use crate::include::v8_internal::{Internals, PlatformSmiTagging, WrappedIterator_ec79};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::include::v8_internal::{Internals, SmiTagging, WrappedIteratorJSGeneratorObject};
+use crate::lib::optional::optional;
 
-impl PlatformSmiTagging {
+impl SmiTagging {
     #[inline(always)]
-    pub unsafe fn IsValidSmi_i32(value: i32) -> bool {
-        // Is value in range [kSmiMinValue, kSmiMaxValue].
+    pub unsafe fn is_valid_smi(value: i32) -> bool {
+        // Is value in range [SMI_MIN_VALUE, SMI_MAX_VALUE].
         // Use unsigned operations in order to avoid undefined behaviour in case of
         // signed integer overflow.
-        (value as usize).wrapping_sub(Self::kSmiMinValue as usize)
-            <= (Self::kSmiMaxValue as usize).wrapping_sub(Self::kSmiMinValue as usize)
+        (value as usize).wrapping_sub(Self::SMI_MIN_VALUE as usize)
+            <= (Self::SMI_MAX_VALUE as usize).wrapping_sub(Self::SMI_MIN_VALUE as usize)
     }
 
     #[inline(always)]
-    pub unsafe fn IsValidSmi_u32(value: u32) -> bool { value as usize <= Self::kSmiMaxValue as usize }
+    pub unsafe fn is_valid_smi_u32(value: u32) -> bool { value as usize <= Self::SMI_MAX_VALUE as usize }
 }
 
 impl Internals {
     #[inline(always)]
-    pub unsafe fn IntegralToSmi_i32(value: i32) -> usize { Self::AddressToSmi(value as usize) }
+    pub unsafe fn integral_to_smi_i32(value: i32) -> usize { Self::address_to_smi(value as usize) }
 
     #[inline(always)]
-    pub unsafe fn IntegralToSmi_u32(value: u32) -> usize { Self::AddressToSmi(value as usize) }
-
-    #[inline(always)]
-    pub unsafe fn IsValidSmi_i32(value: i32) -> bool { PlatformSmiTagging::IsValidSmi_i32(value) }
-
-    #[inline(always)]
-    pub unsafe fn IsValidSmi_isize(value: isize) -> bool { PlatformSmiTagging::IsValidSmi(value) }
-
-    #[inline(always)]
-    pub unsafe fn IsValidSmi_u32(value: u32) -> bool { PlatformSmiTagging::IsValidSmi_u32(value) }
+    pub unsafe fn integral_to_smi_u32(value: u32) -> usize { Self::address_to_smi(value as usize) }
 
     #[inline]
-    pub unsafe fn TryIntegralToSmi_i32(value: i32) -> __Cr_optional_15d95<usize> {
-        if PlatformSmiTagging::IsValidSmi_i32(value) {
-            return __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(Self::AddressToSmi(value as usize));
+    pub unsafe fn try_integral_to_smi_i32(value: i32) -> optional<usize> {
+        if SmiTagging::is_valid_smi(value) {
+            return optional::from_v(Self::address_to_smi(value as usize));
         }
-        __Cr_optional_15d95::<usize>::__Cr_new_2e22f()
+        optional::<usize>::new_2()
     }
 
     #[inline]
-    pub unsafe fn TryIntegralToSmi_isize(value: isize) -> __Cr_optional_15d95<usize> {
-        if PlatformSmiTagging::IsValidSmi(value) {
-            return __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(Self::AddressToSmi(value as usize));
+    pub unsafe fn try_integral_to_smi_isize(value: isize) -> optional<usize> {
+        if SmiTagging::is_valid_smi_isize(value) {
+            return optional::from_v(Self::address_to_smi(value as usize));
         }
-        __Cr_optional_15d95::<usize>::__Cr_new_2e22f()
+        optional::<usize>::new_2()
     }
 
     #[inline]
-    pub unsafe fn TryIntegralToSmi_u32(value: u32) -> __Cr_optional_15d95<usize> {
-        if PlatformSmiTagging::IsValidSmi_u32(value) {
-            return __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(Self::AddressToSmi(value as usize));
+    pub unsafe fn try_integral_to_smi_u32(value: u32) -> optional<usize> {
+        if SmiTagging::is_valid_smi_u32(value) {
+            return optional::from_v(Self::address_to_smi(value as usize));
         }
-        __Cr_optional_15d95::<usize>::__Cr_new_2e22f()
+        optional::<usize>::new_2()
     }
 }
 
-impl WrappedIterator_ec79 {
+impl WrappedIteratorJSGeneratorObject {
     #[inline]
-    pub unsafe fn op_post_inc(this: *mut Self, p1: i32) -> Self {
+    pub unsafe fn post_inc(this: *mut Self, p1: i32) -> Self {
         let result = *this;
-        Self::internal_op_inc_2ec0d(this);
+        Self::inc_2(this);
         result
     }
 }

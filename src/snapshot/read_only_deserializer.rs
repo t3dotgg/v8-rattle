@@ -5,383 +5,468 @@
 // From src/snapshot/read-only-deserializer.cc, src/snapshot/read-only-deserializer.h
 
 use crate::include::v8_internal::{
-    ExternalPointerTag, TagRange, kAccessorInfoGetterTag, kAccessorInfoSetterTag,
-    kApiIndexedPropertyDefinerCallbackTag, kApiIndexedPropertyDeleterCallbackTag,
-    kApiIndexedPropertyDescriptorCallbackTag, kApiIndexedPropertyEnumeratorCallbackTag,
-    kApiIndexedPropertyGetterCallbackTag, kApiIndexedPropertyIndexOfCallbackTag,
-    kApiIndexedPropertyIterableToListCallbackTag, kApiIndexedPropertyQueryCallbackTag,
-    kApiIndexedPropertySetterCallbackTag, kApiNamedPropertyDefinerCallbackTag, kApiNamedPropertyDeleterCallbackTag,
-    kApiNamedPropertyDescriptorCallbackTag, kApiNamedPropertyEnumeratorCallbackTag, kApiNamedPropertyGetterCallbackTag,
-    kApiNamedPropertyQueryCallbackTag, kApiNamedPropertySetterCallbackTag, kNullAddress,
+    ACCESSOR_INFO_GETTER_TAG, ACCESSOR_INFO_SETTER_TAG, API_INDEXED_PROPERTY_DEFINER_CALLBACK_TAG,
+    API_INDEXED_PROPERTY_DELETER_CALLBACK_TAG, API_INDEXED_PROPERTY_DESCRIPTOR_CALLBACK_TAG,
+    API_INDEXED_PROPERTY_ENUMERATOR_CALLBACK_TAG, API_INDEXED_PROPERTY_GETTER_CALLBACK_TAG,
+    API_INDEXED_PROPERTY_INDEX_OF_CALLBACK_TAG, API_INDEXED_PROPERTY_ITERABLE_TO_LIST_CALLBACK_TAG,
+    API_INDEXED_PROPERTY_QUERY_CALLBACK_TAG, API_INDEXED_PROPERTY_SETTER_CALLBACK_TAG,
+    API_NAMED_PROPERTY_DEFINER_CALLBACK_TAG, API_NAMED_PROPERTY_DELETER_CALLBACK_TAG,
+    API_NAMED_PROPERTY_DESCRIPTOR_CALLBACK_TAG, API_NAMED_PROPERTY_ENUMERATOR_CALLBACK_TAG,
+    API_NAMED_PROPERTY_GETTER_CALLBACK_TAG, API_NAMED_PROPERTY_QUERY_CALLBACK_TAG,
+    API_NAMED_PROPERTY_SETTER_CALLBACK_TAG, ExternalPointerTag, HEAP_OBJECT_TAG, NULL_ADDRESS, TagRange,
 };
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__vector::vector::{
-    vector_ExternalPointerRegistryEntry, vector_ExternalPointerSlot, vector_ReadOnlyPage_ptr,
-    vector_TrustedPointerRegistryEntry,
+use crate::lib::split_buffer::__split_buffer;
+use crate::lib::vector::{
+    VectorExternalPointerRegistryEntry, VectorExternalPointerSlot, VectorReadOnlyPage,
+    VectorTrustedPointerRegistryEntry,
 };
 use crate::opaque::SharedFlagTag;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_usize_usize, CmpLEImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{check_eq_3, check_eq_4, check_le, fatal, unreachable, v8_fatal};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
-use crate::src::common::globals::GarbageCollector;
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::globals::TAGGED_SIZE;
+use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::copies::base::logging::{cmp_eq_impl_u8_2, cmp_le_impl_usize_3};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{HandleScope, direct_handle_HeapObject};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{HandleScope, direct_handle_tagged};
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::read_only_heap::{ReadOnlyHeap, ReadOnlyHeapObjectIterator};
 use crate::src::heap::read_only_spaces::{ReadOnlyArtifacts, ReadOnlyPage, ReadOnlySpace};
 use crate::src::logging::counters::Counters;
 use crate::src::logging::counters_scopes::NestedTimedHistogramScope;
+use crate::src::logging::log::V8FileLogger;
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
-use crate::src::objects::casting::{
-    TrustedCast_Tagged_HeapObject, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
-};
+use crate::src::objects::casting::{cast, trusted_cast};
 use crate::src::objects::code::{Code, CodeWrapper};
-use crate::src::objects::heap_object::{HeapObject, IsExposedTrustedObject};
+use crate::src::objects::heap_object::{HeapObject, is_exposed_trusted_object};
 use crate::src::objects::instance_type::{
-    InstanceType, IsAccessorInfo_InstanceType, IsCode_InstanceType, IsFunctionTemplateInfo_InstanceType,
-    IsInterceptorInfo_InstanceType, IsJSExternalObject_InstanceType, IsString_InstanceType,
+    InstanceType, is_accessor_info, is_code, is_function_template_info, is_interceptor_info, is_js_external_object,
+    is_string,
 };
-use crate::src::objects::js_objects::{JSExternalObject, kExternalObjectValueTagRange};
+use crate::src::objects::js_objects::{EXTERNAL_OBJECT_VALUE_TAG_RANGE, JSExternalObject};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
-use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
-use crate::src::objects::oddball_predicates::IsInaccessible;
+use crate::src::objects::objects::WriteBarrierMode;
+use crate::src::objects::oddball_predicates::is_inaccessible;
 use crate::src::objects::slots::ExternalPointerSlot;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::trusted_object::ExposedTrustedObject;
-use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag};
+use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::sandbox::segmented_table::SegmentedTableBase_UnsealReadOnlySegmentScope;
-use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTagFromInstanceType;
-use crate::src::snapshot::deserializer::{Deserializer, deserializer_snapshot_trust_level};
+use crate::src::sandbox::segmented_table::UnsealReadOnlySegmentScope;
+use crate::src::sandbox::trusted_pointer_tag::{TrustedPointerTag, trusted_pointer_tag_from_instance_type};
+use crate::src::snapshot::deserializer::{Deserializer, SnapshotTrustLevel};
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
-use crate::src::snapshot::read_only_serializer_deserializer::{
-    Bytecode, EncodedExternalReference, kAllocatePage, kAllocatePageAt, kFinalizeReadOnlySpace, kReadOnlyRootsTable,
-    kRelocateSegment, kSegment,
-};
+use crate::src::snapshot::read_only_serializer_deserializer::{BitSet, Bytecode, EncodedExternalReference, EncodedTagged};
 use crate::src::snapshot::snapshot_data::{SerializedData, SnapshotData};
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSource;
-use crate::src::utils::utils::PrintF;
+use crate::src::utils::utils::print_f;
 use rt::offset_of;
+
+/// Deserializes the read-only blob and creates the read-only roots table.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ReadOnlyDeserializer {
+    pub base: Deserializer<Isolate>,
+}
+
+impl ReadOnlyDeserializer {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Deserializer::<Isolate>::destroy(this as *mut Deserializer<Isolate>); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ReadOnlyDeserializerVtable {
+    pub destroy: unsafe fn(*mut ReadOnlyDeserializer),
+    pub delete: unsafe fn(*mut ReadOnlyDeserializer),
+    pub visit_root_pointers: unsafe fn(*mut ReadOnlyDeserializer, i32, *const i8, usize, usize),
+    pub visit_root_pointer: unsafe fn(*mut ReadOnlyDeserializer, i32, *const i8, usize),
+    pub visit_compressed_root_pointers: unsafe fn(*mut ReadOnlyDeserializer, i32, *const i8, usize, usize),
+    pub visit_running_code: unsafe fn(*mut ReadOnlyDeserializer, usize, usize),
+    pub synchronize: unsafe fn(*mut ReadOnlyDeserializer, u32),
+    pub collector: unsafe fn(*const ReadOnlyDeserializer) -> i32,
+}
+
+impl rt::Destroy for ReadOnlyDeserializer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ReadOnlyDeserializer) { ReadOnlyDeserializer::destroy(this) }
+}
+
+pub static READ_ONLY_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ReadOnlyDeserializerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ReadOnlyDeserializerVtable {
+            destroy: ReadOnlyDeserializer::destroy,
+            delete: |p0| unsafe {
+                ReadOnlyDeserializer::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
+                Deserializer::<Isolate>::visit_root_pointers::<V8FileLogger>(
+                    p0 as *mut Deserializer<Isolate>,
+                    Root::root(p1),
+                    p2,
+                    rt::same_bytes(p3),
+                    rt::same_bytes(p4),
+                )
+            },
+            visit_root_pointer: |p0, p1, p2, p3| unsafe {
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+            },
+            visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
+                RootVisitor::visit_compressed_root_pointers(
+                    p0 as *mut RootVisitor,
+                    Root::root(p1),
+                    p2,
+                    rt::same_bytes(p3),
+                    rt::same_bytes(p4),
+                )
+            },
+            visit_running_code: |p0, p1, p2| unsafe {
+                RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+            },
+            synchronize: |p0, p1| unsafe {
+                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::sync_tag(p1))
+            },
+            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlyHeapImageDeserializer {
-    pub source_: *mut SnapshotByteSource,
-    pub isolate_: *mut Isolate,
+    pub source: *mut SnapshotByteSource,
+    pub isolate: *mut Isolate,
 }
 
 impl ReadOnlyHeapImageDeserializer {
     #[inline]
-    pub unsafe fn Deserialize(isolate: *mut Isolate, source: *mut SnapshotByteSource) {
-        Self::DeserializeImpl(&mut Self::new(isolate, source));
+    pub unsafe fn deserialize(isolate: *mut Isolate, source: *mut SnapshotByteSource) {
+        Self::deserialize_impl(&mut Self::new(isolate, source));
     }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, source: *mut SnapshotByteSource) -> Self {
-        Self { source_: source, isolate_: isolate }
-    }
+    pub unsafe fn new(isolate: *mut Isolate, source: *mut SnapshotByteSource) -> Self { Self { source, isolate } }
 
     #[inline]
-    pub unsafe fn DeserializeImpl(this: *mut Self) {
+    pub unsafe fn deserialize_impl(this: *mut Self) {
         loop {
-            let bytecode_as_int = SnapshotByteSource::Get((*this).source_) as i32;
-            match bytecode_as_int as Bytecode {
-                kAllocatePage => {
-                    Self::AllocatePage(this, false);
+            let bytecode_as_int = SnapshotByteSource::get((*this).source) as i32;
+            match Bytecode::bytecode(bytecode_as_int as u32) {
+                Bytecode::AllocatePage => {
+                    Self::allocate_page(this, false);
                 }
-                kAllocatePageAt => {
-                    Self::AllocatePage(this, true);
+                Bytecode::AllocatePageAt => {
+                    Self::allocate_page(this, true);
                 }
-                kSegment => {
-                    Self::DeserializeSegment(this);
+                Bytecode::Segment => {
+                    Self::deserialize_segment(this);
                 }
-                kRelocateSegment => {
-                    // Handled together with kSegment.
-                    rt::fatal!(V8_Fatal, c"unreachable code");
+                Bytecode::RelocateSegment => {
+                    // Handled together with Segment.
+                    unreachable!();
                 }
-                kReadOnlyRootsTable => {
-                    Self::DeserializeReadOnlyRootsTable(this);
+                Bytecode::ReadOnlyRootsTable => {
+                    Self::deserialize_read_only_roots_table(this);
                 }
-                kFinalizeReadOnlySpace => {
-                    ReadOnlySpace::FinalizeSpaceForDeserialization(
+                Bytecode::FinalizeReadOnlySpace => {
+                    ReadOnlySpace::finalize_space_for_deserialization(
                         (*this).ro_space(),
-                        SnapshotByteSource::GetUint30((*this).source_) as i32,
+                        SnapshotByteSource::get_uint30((*this).source) as i32,
                     );
                     return;
                 }
-                _ => {}
             }
         }
     }
 
     #[inline]
-    pub unsafe fn AllocatePage(this: *mut Self, fixed_offset: bool) {
-        let _cmp = CmpEQImpl_bool_bool(true, fixed_offset);
-        rt::check!(_cmp, V8_Fatal, c"true == fixed_offset");
-        let expected_page_index = SnapshotByteSource::GetUint30((*this).source_) as usize;
-        let area_size_in_bytes = SnapshotByteSource::GetUint30((*this).source_) as usize;
+    pub unsafe fn allocate_page(this: *mut Self, fixed_offset: bool) {
+        check_eq_4!(true, fixed_offset, c"true == fixed_offset");
+        let expected_page_index = SnapshotByteSource::get_uint30((*this).source) as usize;
+        let area_size_in_bytes = SnapshotByteSource::get_uint30((*this).source) as usize;
         let actual_page_index: usize = if fixed_offset {
-            let compressed_page_addr = SnapshotByteSource::GetUint32((*this).source_);
-            let pos = Isolate::cage_base((*this).isolate_).wrapping_add(compressed_page_addr as usize);
-            ReadOnlySpace::AllocateNextPageAt((*this).ro_space(), pos)
+            let compressed_page_addr = SnapshotByteSource::get_uint32((*this).source);
+            let pos = Isolate::cage_base((*this).isolate).wrapping_add(compressed_page_addr as usize);
+            ReadOnlySpace::allocate_next_page_at((*this).ro_space(), pos)
         } else {
-            ReadOnlySpace::AllocateNextPage((*this).ro_space())
+            ReadOnlySpace::allocate_next_page((*this).ro_space())
         };
-        let _cmp = CmpEQImpl_usize_usize(actual_page_index, expected_page_index);
-        rt::check!(_cmp, V8_Fatal, c"actual_page_index == expected_page_index");
-        ReadOnlySpace::InitializePageForDeserialization(
+        check_eq_3!(actual_page_index, expected_page_index, c"actual_page_index == expected_page_index");
+        ReadOnlySpace::initialize_page_for_deserialization(
             (*this).ro_space(),
-            (*this).PageAt(actual_page_index),
+            (*this).page_at(actual_page_index),
             area_size_in_bytes,
         );
     }
 
     #[inline]
-    pub unsafe fn DeserializeSegment(this: *mut Self) {
-        let page_index = SnapshotByteSource::GetUint30((*this).source_);
-        let page = (*this).PageAt(page_index as usize);
+    pub unsafe fn deserialize_segment(this: *mut Self) {
+        let page_index = SnapshotByteSource::get_uint30((*this).source);
+        let page = (*this).page_at(page_index as usize);
         // Copy over raw contents.
         let start = BasePage::area_start(page as *const BasePage)
-            .wrapping_add(SnapshotByteSource::GetUint30((*this).source_) as usize);
-        let size_in_bytes = SnapshotByteSource::GetUint30((*this).source_) as i32;
-        let _cmp = CmpLEImpl_usize_usize(
+            .wrapping_add(SnapshotByteSource::get_uint30((*this).source) as usize);
+        let size_in_bytes = SnapshotByteSource::get_uint30((*this).source) as i32;
+        check_le!(
             start.wrapping_add(size_in_bytes as usize),
             BasePage::area_end(page as *const BasePage),
+            c"start + size_in_bytes <= page->area_end()"
         );
-        rt::check!(_cmp, V8_Fatal, c"start + size_in_bytes <= page->area_end()");
-        SnapshotByteSource::CopyRaw((*this).source_, start as *mut rt::c_void, size_in_bytes as usize);
+        SnapshotByteSource::copy_raw((*this).source, start as *mut rt::c_void, size_in_bytes as usize);
+        if !true {
+            let relocate_marker_bytecode = SnapshotByteSource::get((*this).source);
+            let _cmp = cmp_eq_impl_u8_2(relocate_marker_bytecode, Bytecode::RelocateSegment);
+            rt::check!(_cmp, v8_fatal, c"relocate_marker_bytecode == Bytecode::kRelocateSegment");
+            let tagged_slots_size_in_bits = size_in_bytes / TAGGED_SIZE;
+            // The const_cast is unfortunate, but we promise not to mutate data.
+            let data =
+                SnapshotByteSource::data((*this).source).add(SnapshotByteSource::position((*this).source)) as *mut u8;
+            rt::scoped!(BitSet, tagged_slots = BitSet::with_data(data, tagged_slots_size_in_bits as usize));
+            Self::decode_tagged_slots(this, start, &raw const tagged_slots);
+            let _cmp = cmp_le_impl_usize_3(BitSet::size_in_bytes(&raw const tagged_slots), i32::MAX);
+            rt::check!(_cmp, v8_fatal, c"tagged_slots.size_in_bytes() <= std::numeric_limits<int>::max()");
+            SnapshotByteSource::advance((*this).source, BitSet::size_in_bytes(&raw const tagged_slots) as i32);
+        }
     }
 
     #[inline]
-    pub unsafe fn PageAt(self, index: usize) -> *mut ReadOnlyPage {
-        *vector_ReadOnlyPage_ptr::op_index_const(ReadOnlySpace::pages(self.ro_space()), index)
+    pub unsafe fn decode(self, encoded: EncodedTagged) -> usize {
+        let page = self.page_at(encoded.page_index() as usize);
+        ReadOnlyPage::offset_to_address(page, (encoded.offset() as i32 * TAGGED_SIZE) as usize)
     }
 
     #[inline]
-    pub unsafe fn DeserializeReadOnlyRootsTable(this: *mut Self) {
-        let mut roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
-        ReadOnlyRoots::InitFromStaticRootsTable(&raw mut roots, Isolate::cage_base((*this).isolate_));
+    pub unsafe fn decode_tagged_slots(this: *mut Self, segment_start: usize, tagged_slots: *const BitSet) {
+        let mut i: usize = 0;
+        while i < BitSet::size_in_bits(tagged_slots) {
+            'next: {
+                // TODO(jgruber): Depending on sparseness, different iteration methods
+                // could be more efficient.
+                if !BitSet::contains(tagged_slots, i as i32) {
+                    break 'next;
+                }
+                let slot_addr = segment_start.wrapping_add(i.wrapping_mul(TAGGED_SIZE as usize));
+                let obj_addr = (*this).decode(EncodedTagged::from_address(slot_addr));
+                let obj_ptr = obj_addr.wrapping_add(HEAP_OBJECT_TAG as usize);
+                let dst = slot_addr as *mut u32;
+                *dst = V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj_ptr);
+            }
+            i += 1;
+        }
+    }
+
+    #[inline]
+    pub unsafe fn page_at(self, index: usize) -> *mut ReadOnlyPage {
+        *VectorReadOnlyPage::index_const(ReadOnlySpace::pages(self.ro_space()), index)
+    }
+
+    #[inline]
+    pub unsafe fn deserialize_read_only_roots_table(this: *mut Self) {
+        let mut roots = ReadOnlyRoots::from_isolate((*this).isolate);
+        ReadOnlyRoots::init_from_static_roots_table(&raw mut roots, Isolate::cage_base((*this).isolate));
     }
 
     #[inline]
     pub unsafe fn ro_space(self) -> *mut ReadOnlySpace {
-        ReadOnlyHeap::read_only_space(Isolate::read_only_heap(self.isolate_))
+        ReadOnlyHeap::read_only_space(Isolate::read_only_heap(self.isolate))
     }
 }
 
 impl ReadOnlyDeserializer {
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, data: *const SnapshotData, can_rehash: bool) {
-        Deserializer::<Isolate>::ctor(
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, data: *const SnapshotData, can_rehash: bool) {
+        Deserializer::<Isolate>::construct(
             this as *mut Deserializer<Isolate>,
             isolate,
-            SnapshotData::UntrustedPayload(data),
-            SnapshotData::TrustedPayload(data),
-            SerializedData::GetMagicNumber(data as *const SerializedData),
+            SnapshotData::untrusted_payload(data),
+            SnapshotData::trusted_payload(data),
+            SerializedData::get_magic_number(data as *const SerializedData),
             /* deserializing_user_code */ false,
             can_rehash,
-            deserializer_snapshot_trust_level::kTrusted,
+            SnapshotTrustLevel::Trusted,
         );
-        *(this as *mut *const rt::Table) = &raw const ReadOnlyDeserializer_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = &raw const READ_ONLY_DESERIALIZER_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn DeserializeIntoIsolate(this: *mut Self) {
+    pub unsafe fn deserialize_into_isolate(this: *mut Self) {
         let mut timer = ElapsedTimer::new();
-        if (*v8_flags.p()).profile_deserialization.to_bool() {
-            ElapsedTimer::Start(&raw mut timer);
+        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+            ElapsedTimer::start(&raw mut timer);
         }
-        rt::local!(histogram_timer, NestedTimedHistogramScope);
-        NestedTimedHistogramScope::ctor(
-            histogram_timer,
-            Counters::snapshot_deserialize_rospace(Isolate::counters(Deserializer::<Isolate>::isolate(
-                this as *const Deserializer<Isolate>,
-            ))),
-            std::ptr::null_mut::<Isolate>(),
+        rt::object!(
+            histogram_timer = NestedTimedHistogramScope::construct(
+                Counters::snapshot_deserialize_rospace(Isolate::counters(Deserializer::<Isolate>::isolate(
+                    this as *const Deserializer<Isolate>
+                ))),
+                std::ptr::null_mut::<Isolate>()
+            )
         );
-        let _histogram_timer = rt::guard(histogram_timer);
         let _scope =
             rt::scoped(HandleScope::new(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)));
-        ReadOnlyHeapImageDeserializer::Deserialize(
+        ReadOnlyHeapImageDeserializer::deserialize(
             Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>),
             Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>),
         );
         if Deserializer::<Isolate>::should_rehash(this as *const Deserializer<Isolate>) {
-            HashSeed::InitializeRoots(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>));
+            HashSeed::initialize_roots(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>));
         }
-        Self::PostProcessNewObjects(this);
-        let roots =
-            ReadOnlyRoots::new_Isolate_ptr(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>));
-        ReadOnlyRoots::VerifyNameForProtectorsPages(&raw const roots);
+        Self::post_process_new_objects(this);
+        let roots = ReadOnlyRoots::from_isolate(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>));
+        ReadOnlyRoots::verify_name_for_protectors_pages(&raw const roots);
         if Deserializer::<Isolate>::should_rehash(this as *const Deserializer<Isolate>) {
-            Deserializer::<Isolate>::internal_Rehash_dc94b(this as *mut Deserializer<Isolate>);
+            Deserializer::<Isolate>::rehash(this as *mut Deserializer<Isolate>);
         }
-        if (*v8_flags.p()).profile_deserialization.to_bool() {
+        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
             // ATTENTION: The Memory.json benchmark greps for this exact output. Do not
             // change it without also updating Memory.json.
             let bytes = SnapshotByteSource::length(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>));
-            let ms = TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer));
-            PrintF(c"[Deserializing read-only space (%zu bytes) took %0.3f ms]\n".as_ptr(), rt::va!(bytes, ms));
+            let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
+            print_f(c"[Deserializing read-only space (%zu bytes) took %0.3f ms]\n".as_ptr(), rt::va!(bytes, ms));
         }
     }
 }
 
-pub unsafe fn NoExternalReferencesCallback() {
+pub unsafe fn no_external_references_callback() {
     // The following check will trigger if a function or object template with
     // references to native functions have been deserialized from snapshot, but
     // no actual external references were provided when the isolate was created.
-    rt::fatal!(V8_Fatal, c"No external references provided via API")
+    fatal!(c"No external references provided via API")
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectPostProcessor {
-    pub isolate_: *mut Isolate,
-    pub embedded_data_: EmbeddedData,
-    pub external_pointer_slots_: vector_ExternalPointerSlot,
-}
-
-impl rt::Destroy for ObjectPostProcessor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ObjectPostProcessor) { ObjectPostProcessor::dtor(this) }
+    pub isolate: *mut Isolate,
+    pub embedded_data: EmbeddedData,
+    pub external_pointer_slots: VectorExternalPointerSlot,
 }
 
 impl ObjectPostProcessor {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_ExternalPointerSlot::__Cr_dtor_6810b(&raw mut (*this).external_pointer_slots_);
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorExternalPointerSlot::destroy(&raw mut (*this).external_pointer_slots);
     }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         let mut this = Self {
-            isolate_: isolate,
-            embedded_data_: rt::room!(EmbeddedData),
-            external_pointer_slots_: rt::room!(vector_ExternalPointerSlot),
+            isolate,
+            embedded_data: rt::room!(EmbeddedData),
+            external_pointer_slots: rt::room!(VectorExternalPointerSlot),
         };
-        this.embedded_data_ = EmbeddedData::FromBlob_Isolate_ptr(this.isolate_);
-        this.external_pointer_slots_ = vector_ExternalPointerSlot::new();
+        this.embedded_data = EmbeddedData::from_blob_with_isolate(this.isolate);
+        this.external_pointer_slots = VectorExternalPointerSlot::new();
         this
     }
 
     #[inline]
-    pub unsafe fn Finalize(this: *mut Self) {
+    pub unsafe fn finalize(this: *mut Self) {
         if Builtins::kCodeObjectsAreInROSpace {
-            Builtins::MarkInitialized(Isolate::builtins((*this).isolate_));
+            Builtins::MarkInitialized(Isolate::builtins((*this).isolate));
         }
-        let mut registry = vector_ExternalPointerRegistryEntry::new();
-        let _registry = rt::guard(&raw mut registry);
-        vector_ExternalPointerRegistryEntry::__Cr_reserve_usize_4df19(
+        rt::scoped!(VectorExternalPointerRegistryEntry, registry = VectorExternalPointerRegistryEntry::new());
+        VectorExternalPointerRegistryEntry::reserve(
             &raw mut registry,
-            vector_ExternalPointerSlot::size(&raw const (*this).external_pointer_slots_),
+            VectorExternalPointerSlot::size(&raw const (*this).external_pointer_slots),
         );
         for slot in rt::each(
-            vector_ExternalPointerSlot::begin(&raw mut (*this).external_pointer_slots_).__i_,
-            vector_ExternalPointerSlot::end(&raw mut (*this).external_pointer_slots_).__i_,
+            VectorExternalPointerSlot::begin(&raw mut (*this).external_pointer_slots).__i,
+            VectorExternalPointerSlot::end(&raw mut (*this).external_pointer_slots).__i,
         ) {
-            vector_ExternalPointerRegistryEntry::emplace_back_u32_usize_ExternalPointerTag(
+            VectorExternalPointerRegistryEntry::emplace_back_21::<u32, usize, ExternalPointerTag>(
                 &raw mut registry,
-                (*slot).Relaxed_LoadHandle(),
-                ExternalPointerSlot::load(slot, IsolateForSandbox::new_Isolate((*this).isolate_)),
+                (*slot).relaxed_load_handle(),
+                ExternalPointerSlot::load(slot, IsolateForSandbox::new::<Isolate>((*this).isolate)),
                 (*slot).exact_tag(),
             );
         }
         ReadOnlyArtifacts::set_external_pointer_registry(
-            Isolate::read_only_artifacts((*this).isolate_),
+            Isolate::read_only_artifacts((*this).isolate),
             &raw mut registry,
         );
     }
 
     #[inline(always)]
-    pub unsafe fn PostProcessIfNeeded(this: *mut Self, o: Tagged_HeapObject, instance_type: InstanceType) {
-        if IsAccessorInfo_InstanceType(instance_type) {
-            Self::PostProcessAccessorInfo(
+    pub unsafe fn post_process_if_needed(this: *mut Self, o: TaggedHeapObject, instance_type: InstanceType) {
+        if is_accessor_info(instance_type) {
+            Self::post_process_accessor_info(
                 this,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<AccessorInfo>(
-                    o,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<TaggedHeapObject, Tagged<AccessorInfo>, AccessorInfo, HeapObject>(o),
             );
             return;
         }
-        if IsInterceptorInfo_InstanceType(instance_type) {
-            Self::PostProcessInterceptorInfo(
+        if is_interceptor_info(instance_type) {
+            Self::post_process_interceptor_info(
                 this,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<InterceptorInfo>(
-                    o,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<TaggedHeapObject, Tagged<InterceptorInfo>, InterceptorInfo, HeapObject>(o),
             );
             return;
         }
-        if IsJSExternalObject_InstanceType(instance_type) {
-            Self::PostProcessJSExternalObject(
+        if is_js_external_object(instance_type) {
+            Self::post_process_js_external_object(
                 this,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSExternalObject>(
-                    o,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<TaggedHeapObject, Tagged<JSExternalObject>, JSExternalObject, HeapObject>(o),
             );
             return;
         }
-        if IsFunctionTemplateInfo_InstanceType(instance_type) {
-            Self::PostProcessFunctionTemplateInfo(
+        if is_function_template_info(instance_type) {
+            Self::post_process_function_template_info(
                 this,
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FunctionTemplateInfo>(
-                    o,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<TaggedHeapObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, HeapObject>(o),
             );
             return;
         }
-        if IsCode_InstanceType(instance_type) {
-            Self::PostProcessCode(this, TrustedCast_Tagged_HeapObject::<Code>(o, SourceLocation::CurrentIfDebug()));
+        if is_code(instance_type) {
+            Self::post_process_code(this, trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(o));
             return;
         }
         // If we reach here, no postprocessing is needed for this object.
     }
 
     #[inline]
-    pub unsafe fn GetAnyExternalReferenceAt(this: *const Self, index: i32, is_api_reference: bool) -> usize {
+    pub unsafe fn get_any_external_reference_at(this: *const Self, index: i32, is_api_reference: bool) -> usize {
         if is_api_reference {
-            let refs = Isolate::api_external_references((*this).isolate_);
+            let refs = Isolate::api_external_references((*this).isolate);
             let address: usize = if refs.is_null() {
-                rt::fn_address(NoExternalReferencesCallback as unsafe fn())
+                rt::fn_address(no_external_references_callback as unsafe fn())
             } else {
                 *refs.offset(index as isize) as usize
             };
             return address;
         }
-        // Note we allow `address` to be kNullAddress since some of our tests
+        // Note we allow `address` to be NULL_ADDRESS since some of our tests
         // rely on this (e.g. when testing an incompletely initialized ER table).
-        ExternalReferenceTable::address(Isolate::external_reference_table_unsafe((*this).isolate_), index as u32)
+        ExternalReferenceTable::address(Isolate::external_reference_table_unsafe((*this).isolate), index as u32)
     }
 
     #[inline]
-    pub unsafe fn DecodeExternalPointerSlot(this: *mut Self, host: Tagged_HeapObject, mut slot: ExternalPointerSlot) {
+    pub unsafe fn decode_external_pointer_slot(this: *mut Self, host: TaggedHeapObject, mut slot: ExternalPointerSlot) {
         // Constructing no_gc here is not the intended use pattern (instead we
         // should pass it along the entire callchain); but there's little point of
         // doing that here - all of the code in this file relies on GC being
         // disabled, and that's guarded at entry points.
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let encoded = EncodedExternalReference::FromUint32(ExternalPointerSlot::GetContentAsIndexAfterDeserialization(
-            &raw mut slot,
-            no_gc,
-        ));
-        let slot_value = Self::GetAnyExternalReferenceAt(this, encoded.index() as i32, encoded.is_api_reference() != 0);
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let encoded = EncodedExternalReference::from_uint32(
+            ExternalPointerSlot::get_content_as_index_after_deserialization(&raw mut slot, no_gc),
+        );
+        let slot_value =
+            Self::get_any_external_reference_at(this, encoded.index() as i32, encoded.is_api_reference() != 0);
         let tag = encoded.tag() as ExternalPointerTag;
         ExternalPointerSlot::init(
             &raw mut slot,
-            IsolateForSandbox::new_Isolate((*this).isolate_),
+            IsolateForSandbox::new::<Isolate>((*this).isolate),
             host,
             slot_value,
             tag,
@@ -394,35 +479,35 @@ impl ObjectPostProcessor {
         //
         // We have to create a new ExternalPointerSlot here because the incoming
         // ExternalPointerSlot has a tag range, but here we need an exact tag.
-        vector_ExternalPointerSlot::__Cr_emplace_back_T_1091_2584d(
-            &raw mut (*this).external_pointer_slots_,
-            ExternalPointerSlot::new(slot.base.address(), tag),
+        VectorExternalPointerSlot::emplace_back_4::<__split_buffer<ExternalPointerSlot>>(
+            &raw mut (*this).external_pointer_slots,
+            ExternalPointerSlot::with_ptr(slot.base.address(), tag),
         );
     }
 
     #[inline]
-    pub unsafe fn DecodeLazilyInitializedExternalPointerSlot(
+    pub unsafe fn decode_lazily_initialized_external_pointer_slot(
         this: *mut Self,
-        host: Tagged_HeapObject,
+        host: TaggedHeapObject,
         mut slot: ExternalPointerSlot,
     ) {
         // Constructing no_gc here is not the intended use pattern (instead we
         // should pass it along the entire callchain); but there's little point of
         // doing that here - all of the code in this file relies on GC being
         // disabled, and that's guarded at entry points.
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let encoded = EncodedExternalReference::FromUint32(ExternalPointerSlot::GetContentAsIndexAfterDeserialization(
-            &raw mut slot,
-            no_gc,
-        ));
-        let slot_value = Self::GetAnyExternalReferenceAt(this, encoded.index() as i32, encoded.is_api_reference() != 0);
-        if slot_value == kNullAddress {
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let encoded = EncodedExternalReference::from_uint32(
+            ExternalPointerSlot::get_content_as_index_after_deserialization(&raw mut slot, no_gc),
+        );
+        let slot_value =
+            Self::get_any_external_reference_at(this, encoded.index() as i32, encoded.is_api_reference() != 0);
+        if slot_value == NULL_ADDRESS {
             ExternalPointerSlot::init_lazily_initialized(&raw mut slot);
         } else {
             let tag = encoded.tag() as ExternalPointerTag;
             ExternalPointerSlot::init(
                 &raw mut slot,
-                IsolateForSandbox::new_Isolate((*this).isolate_),
+                IsolateForSandbox::new::<Isolate>((*this).isolate),
                 host,
                 slot_value,
                 tag,
@@ -435,245 +520,250 @@ impl ObjectPostProcessor {
             //
             // We have to create a new ExternalPointerSlot here because the incoming
             // ExternalPointerSlot has a tag range, but here we need an exact tag.
-            vector_ExternalPointerSlot::__Cr_emplace_back_T_1091_2584d(
-                &raw mut (*this).external_pointer_slots_,
-                ExternalPointerSlot::new(slot.base.address(), tag),
+            VectorExternalPointerSlot::emplace_back_4::<__split_buffer<ExternalPointerSlot>>(
+                &raw mut (*this).external_pointer_slots,
+                ExternalPointerSlot::with_ptr(slot.base.address(), tag),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn PostProcessAccessorInfo(this: *mut Self, o: internal_Tagged_c3d49<AccessorInfo>) {
-        Self::DecodeExternalPointerSlot(
+    pub unsafe fn post_process_accessor_info(this: *mut Self, o: Tagged<AccessorInfo>) {
+        Self::decode_external_pointer_slot(
             this,
             o.base,
-            HeapObject::RawExternalPointerField(
-                o.op_arrow() as *const HeapObject,
-                offset_of!(AccessorInfo, setter_) as i32,
-                TagRange::new(kAccessorInfoSetterTag),
+            HeapObject::raw_external_pointer_field(
+                o.arrow() as *const HeapObject,
+                offset_of!(AccessorInfo, setter) as i32,
+                TagRange::new(ACCESSOR_INFO_SETTER_TAG),
             ),
         );
-        Self::DecodeExternalPointerSlot(
+        Self::decode_external_pointer_slot(
             this,
             o.base,
-            HeapObject::RawExternalPointerField(
-                o.op_arrow() as *const HeapObject,
-                offset_of!(AccessorInfo, getter_) as i32,
-                TagRange::new(kAccessorInfoGetterTag),
+            HeapObject::raw_external_pointer_field(
+                o.arrow() as *const HeapObject,
+                offset_of!(AccessorInfo, getter) as i32,
+                TagRange::new(ACCESSOR_INFO_GETTER_TAG),
             ),
         );
-        AccessorInfo::RestoreCallbackRedirectionAfterDeserialization(
-            o.op_arrow(),
-            IsolateForSandbox::new_Isolate((*this).isolate_),
+        AccessorInfo::restore_callback_redirection_after_deserialization(
+            o.arrow(),
+            IsolateForSandbox::new::<Isolate>((*this).isolate),
         );
     }
 
     #[inline]
-    pub unsafe fn PostProcessInterceptorInfo(this: *mut Self, o: internal_Tagged_c3d49<InterceptorInfo>) {
-        let is_named = InterceptorInfo::is_named(o.op_arrow());
+    pub unsafe fn post_process_interceptor_info(this: *mut Self, o: Tagged<InterceptorInfo>) {
+        let is_named = InterceptorInfo::is_named(o.arrow());
         if is_named {
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, getter_) as i32,
-                    TagRange::new(kApiNamedPropertyGetterCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, getter) as i32,
+                    TagRange::new(API_NAMED_PROPERTY_GETTER_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, setter_) as i32,
-                    TagRange::new(kApiNamedPropertySetterCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, setter) as i32,
+                    TagRange::new(API_NAMED_PROPERTY_SETTER_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, query_) as i32,
-                    TagRange::new(kApiNamedPropertyQueryCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, query) as i32,
+                    TagRange::new(API_NAMED_PROPERTY_QUERY_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, descriptor_) as i32,
-                    TagRange::new(kApiNamedPropertyDescriptorCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, descriptor) as i32,
+                    TagRange::new(API_NAMED_PROPERTY_DESCRIPTOR_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, deleter_) as i32,
-                    TagRange::new(kApiNamedPropertyDeleterCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, deleter) as i32,
+                    TagRange::new(API_NAMED_PROPERTY_DELETER_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, enumerator_) as i32,
-                    TagRange::new(kApiNamedPropertyEnumeratorCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, enumerator) as i32,
+                    TagRange::new(API_NAMED_PROPERTY_ENUMERATOR_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, definer_) as i32,
-                    TagRange::new(kApiNamedPropertyDefinerCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, definer) as i32,
+                    TagRange::new(API_NAMED_PROPERTY_DEFINER_CALLBACK_TAG),
                 ),
             );
         } else {
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, getter_) as i32,
-                    TagRange::new(kApiIndexedPropertyGetterCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, getter) as i32,
+                    TagRange::new(API_INDEXED_PROPERTY_GETTER_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, setter_) as i32,
-                    TagRange::new(kApiIndexedPropertySetterCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, setter) as i32,
+                    TagRange::new(API_INDEXED_PROPERTY_SETTER_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, query_) as i32,
-                    TagRange::new(kApiIndexedPropertyQueryCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, query) as i32,
+                    TagRange::new(API_INDEXED_PROPERTY_QUERY_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, descriptor_) as i32,
-                    TagRange::new(kApiIndexedPropertyDescriptorCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, descriptor) as i32,
+                    TagRange::new(API_INDEXED_PROPERTY_DESCRIPTOR_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, deleter_) as i32,
-                    TagRange::new(kApiIndexedPropertyDeleterCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, deleter) as i32,
+                    TagRange::new(API_INDEXED_PROPERTY_DELETER_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, enumerator_) as i32,
-                    TagRange::new(kApiIndexedPropertyEnumeratorCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, enumerator) as i32,
+                    TagRange::new(API_INDEXED_PROPERTY_ENUMERATOR_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, definer_) as i32,
-                    TagRange::new(kApiIndexedPropertyDefinerCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, definer) as i32,
+                    TagRange::new(API_INDEXED_PROPERTY_DEFINER_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, index_of_) as i32,
-                    TagRange::new(kApiIndexedPropertyIndexOfCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, index_of) as i32,
+                    TagRange::new(API_INDEXED_PROPERTY_INDEX_OF_CALLBACK_TAG),
                 ),
             );
-            Self::DecodeLazilyInitializedExternalPointerSlot(
+            Self::decode_lazily_initialized_external_pointer_slot(
                 this,
                 o.base,
-                HeapObject::RawExternalPointerField(
-                    o.op_arrow() as *const HeapObject,
-                    offset_of!(InterceptorInfo, iterable_to_list_) as i32,
-                    TagRange::new(kApiIndexedPropertyIterableToListCallbackTag),
+                HeapObject::raw_external_pointer_field(
+                    o.arrow() as *const HeapObject,
+                    offset_of!(InterceptorInfo, iterable_to_list) as i32,
+                    TagRange::new(API_INDEXED_PROPERTY_ITERABLE_TO_LIST_CALLBACK_TAG),
                 ),
             );
         }
-        InterceptorInfo::RestoreCallbackRedirectionAfterDeserialization(
-            o.op_arrow(),
-            IsolateForSandbox::new_Isolate((*this).isolate_),
+        InterceptorInfo::restore_callback_redirection_after_deserialization(
+            o.arrow(),
+            IsolateForSandbox::new::<Isolate>((*this).isolate),
         );
     }
 
     #[inline]
-    pub unsafe fn PostProcessJSExternalObject(this: *mut Self, o: internal_Tagged_c3d49<JSExternalObject>) {
-        Self::DecodeExternalPointerSlot(
+    pub unsafe fn post_process_js_external_object(this: *mut Self, o: Tagged<JSExternalObject>) {
+        Self::decode_external_pointer_slot(
             this,
             o.base,
-            ExternalPointerSlot::new_T(&raw mut (*o.op_arrow()).value_, kExternalObjectValueTagRange),
+            ExternalPointerSlot::with_tag_range(&raw mut (*o.arrow()).value, EXTERNAL_OBJECT_VALUE_TAG_RANGE),
         );
     }
 
     #[inline]
-    pub unsafe fn PostProcessFunctionTemplateInfo(this: *mut Self, o: internal_Tagged_c3d49<FunctionTemplateInfo>) {
-        Self::DecodeExternalPointerSlot(
+    pub unsafe fn post_process_function_template_info(this: *mut Self, o: Tagged<FunctionTemplateInfo>) {
+        Self::decode_external_pointer_slot(
             this,
             o.base,
-            ExternalPointerSlot::new_58_58(&raw mut (*o.op_arrow()).callback_),
+            ExternalPointerSlot::from_58_58(&raw mut (*o.arrow()).callback),
         );
-        FunctionTemplateInfo::RestoreCallbackRedirectionAfterDeserialization(
-            o.op_arrow(),
-            IsolateForSandbox::new_Isolate((*this).isolate_),
+        FunctionTemplateInfo::restore_callback_redirection_after_deserialization(
+            o.arrow(),
+            IsolateForSandbox::new::<Isolate>((*this).isolate),
         );
     }
 
     #[inline]
-    pub unsafe fn PostProcessCode(this: *mut Self, o: internal_Tagged_c3d49<Code>) {
-        ExposedTrustedObject::InitAndPublish(o.op_arrow() as *mut ExposedTrustedObject, (*this).isolate_);
-        CodeWrapper::set_code(Code::wrapper(o.op_arrow()).op_arrow(), o, UPDATE_WRITE_BARRIER);
+    pub unsafe fn post_process_code(this: *mut Self, o: Tagged<Code>) {
+        ExposedTrustedObject::init_and_publish(o.arrow() as *mut ExposedTrustedObject, (*this).isolate);
+        CodeWrapper::set_code(Code::wrapper(o.arrow()).arrow(), o, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         // RO space only contains builtin Code objects which don't have an
         // attached InstructionStream.
-        let builtin = Code::builtin_id(o.op_arrow());
-        Builtins::set_code(Isolate::builtins((*this).isolate_), builtin, o);
+        let builtin = Code::builtin_id(o.arrow());
+        Builtins::set_code(Isolate::builtins((*this).isolate), builtin, o);
         // Mark disabled builtins as such (RO space serializer resets this flag).
         if Builtins::IsDisabled(builtin) {
-            Code::set_is_disabled_builtin(o.op_arrow(), true);
+            Code::set_is_disabled_builtin(o.arrow(), true);
         }
-        Code::SetInstructionStartForOffHeapBuiltin(
-            o.op_arrow(),
-            IsolateForSandbox::new_Isolate((*this).isolate_),
-            EmbeddedData::InstructionStartOf(&raw const (*this).embedded_data_, builtin),
+        Code::set_instruction_start_for_off_heap_builtin(
+            o.arrow(),
+            IsolateForSandbox::new::<Isolate>((*this).isolate),
+            EmbeddedData::instruction_start_of(&raw const (*this).embedded_data, builtin),
         );
     }
 }
 
+impl rt::Destroy for ObjectPostProcessor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ObjectPostProcessor) { ObjectPostProcessor::destroy(this) }
+}
+
 impl ReadOnlyDeserializer {
-    pub unsafe fn PostProcessNewObjects(this: *mut Self) {
+    pub unsafe fn post_process_new_objects(this: *mut Self) {
         // Since we are not deserializing individual objects we need to scan the
         // heap and search for objects that need post-processing.
         //
-        // See also Deserializer<IsolateT>::PostProcessNewObject.
+        // See also Deserializer<IsolateT>::post_process_new_object.
 
-        let _unseal_scope = rt::scoped(SegmentedTableBase_UnsealReadOnlySegmentScope::new(
+        let _unseal_scope = rt::scoped(UnsealReadOnlySegmentScope::new(
             &raw mut (*Isolate::external_pointer_table(Deserializer::<Isolate>::isolate(
                 this as *const Deserializer<Isolate>,
             )))
@@ -682,7 +772,7 @@ impl ReadOnlyDeserializer {
             .base
             .base,
         ));
-        let _trusted_unseal_scope = rt::scoped(SegmentedTableBase_UnsealReadOnlySegmentScope::new(
+        let _trusted_unseal_scope = rt::scoped(UnsealReadOnlySegmentScope::new(
             &raw mut (*Isolate::trusted_pointer_table(Deserializer::<Isolate>::isolate(
                 this as *const Deserializer<Isolate>,
             )))
@@ -690,53 +780,58 @@ impl ReadOnlyDeserializer {
             .base
             .base,
         ));
-        let mut post_processor =
-            ObjectPostProcessor::new(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>));
-        let _post_processor = rt::guard(&raw mut post_processor);
-        rt::local!(it, ReadOnlyHeapObjectIterator);
-        ReadOnlyHeapObjectIterator::ctor(
-            it,
-            Isolate::read_only_heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
+        rt::scoped!(
+            ObjectPostProcessor,
+            post_processor =
+                ObjectPostProcessor::new(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>))
         );
-        let mut trusted_pointer_entries = vector_TrustedPointerRegistryEntry::new();
-        let _trusted_pointer_entries = rt::guard(&raw mut trusted_pointer_entries);
-        vector_TrustedPointerRegistryEntry::__Cr_reserve_usize_4df19(
+        rt::local!(
+            it = ReadOnlyHeapObjectIterator::construct(Isolate::read_only_heap(Deserializer::<Isolate>::isolate(
+                this as *const Deserializer<Isolate>
+            )))
+        );
+        rt::scoped!(
+            VectorTrustedPointerRegistryEntry,
+            trusted_pointer_entries = VectorTrustedPointerRegistryEntry::new()
+        );
+        VectorTrustedPointerRegistryEntry::reserve(
             &raw mut trusted_pointer_entries,
             crate::builtin_definitions::COUNT as usize,
         );
-        let mut o = ReadOnlyHeapObjectIterator::Next(it);
+        let mut o = ReadOnlyHeapObjectIterator::next(it);
         while !o.is_null() {
             'next: {
-                if IsInaccessible(o) {
+                if is_inaccessible(o) {
                     break 'next;
                 }
-                let instance_type = Map::instance_type(HeapObject::map(o.op_arrow()).op_arrow());
+                let instance_type = Map::instance_type(HeapObject::map(o.arrow()).arrow());
                 if Deserializer::<Isolate>::should_rehash(this as *const Deserializer<Isolate>) {
-                    if IsString_InstanceType(instance_type) {
-                        let str_ = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<String_>(
-                            o,
-                            SourceLocation::CurrentIfDebug(),
-                        );
-                        Name::set_raw_hash_field(str_.op_arrow() as *mut Name, Name::kEmptyHashField as u32);
-                        Name::EnsureHash(str_.op_arrow() as *mut Name);
-                    } else if HeapObject::NeedsRehashing_InstanceType(o.op_arrow(), instance_type) {
-                        Deserializer::<Isolate>::PushObjectToRehash(
+                    if is_string(instance_type) {
+                        let str_ = cast::<TaggedHeapObject, Tagged<String>, String, HeapObject>(o);
+                        Name::set_raw_hash_field(str_.arrow() as *mut Name, Name::EMPTY_HASH_FIELD as u32);
+                        Name::ensure_hash(str_.arrow() as *mut Name);
+                    } else if HeapObject::needs_rehashing_with_instance_type(o.arrow(), instance_type) {
+                        Deserializer::<Isolate>::push_object_to_rehash(
                             this as *mut Deserializer<Isolate>,
-                            direct_handle_HeapObject(
+                            direct_handle_tagged::<TaggedHeapObject, HeapObject>(
                                 o,
                                 Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>),
                             ),
                         );
                     }
                 }
-                ObjectPostProcessor::PostProcessIfNeeded(&raw mut post_processor, o, instance_type);
-                if IsExposedTrustedObject(o) {
-                    let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(HeapLayout::InAnySharedSpace(o));
-                    let tag = TrustedPointerTagFromInstanceType(instance_type, shared);
-                    let exposed =
-                        TrustedCast_Tagged_HeapObject::<ExposedTrustedObject>(o, SourceLocation::CurrentIfDebug());
-                    let handle = ExposedTrustedObject::self_trusted_pointer_handle(exposed.op_arrow());
-                    vector_TrustedPointerRegistryEntry::emplace_back_u32_ref_usize_a6fe(
+                ObjectPostProcessor::post_process_if_needed(&raw mut post_processor, o, instance_type);
+                if is_exposed_trusted_object(o) {
+                    let shared = StrongAlias::<SharedFlagTag, bool>::from_move(HeapLayout::in_any_shared_space(o));
+                    let tag = trusted_pointer_tag_from_instance_type(instance_type, shared);
+                    let exposed = trusted_cast::<
+                        TaggedHeapObject,
+                        Tagged<ExposedTrustedObject>,
+                        ExposedTrustedObject,
+                        HeapObject,
+                    >(o);
+                    let handle = ExposedTrustedObject::self_trusted_pointer_handle(exposed.arrow());
+                    VectorTrustedPointerRegistryEntry::emplace_back_21::<u32, usize, TrustedPointerTag>(
                         &raw mut trusted_pointer_entries,
                         handle,
                         exposed.base.base.ptr(),
@@ -744,85 +839,12 @@ impl ReadOnlyDeserializer {
                     );
                 }
             }
-            o = ReadOnlyHeapObjectIterator::Next(it);
+            o = ReadOnlyHeapObjectIterator::next(it);
         }
-        ObjectPostProcessor::Finalize(&raw mut post_processor);
+        ObjectPostProcessor::finalize(&raw mut post_processor);
         ReadOnlyArtifacts::set_trusted_pointer_registry(
             Isolate::read_only_artifacts(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             &raw mut trusted_pointer_entries,
         );
-    }
-}
-
-/// Deserializes the read-only blob and creates the read-only roots table.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReadOnlyDeserializer {
-    pub base: Deserializer<Isolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReadOnlyDeserializer_vtable {
-    pub destroy: unsafe fn(*mut ReadOnlyDeserializer),
-    pub delete: unsafe fn(*mut ReadOnlyDeserializer),
-    pub VisitRootPointers: unsafe fn(*mut ReadOnlyDeserializer, Root, *const i8, usize, usize),
-    pub VisitRootPointer: unsafe fn(*mut ReadOnlyDeserializer, Root, *const i8, usize),
-    pub VisitCompressedRootPointers: unsafe fn(*mut ReadOnlyDeserializer, Root, *const i8, usize, usize),
-    pub VisitRunningCode: unsafe fn(*mut ReadOnlyDeserializer, usize, usize),
-    pub Synchronize: unsafe fn(*mut ReadOnlyDeserializer, VisitorSynchronization_SyncTag),
-    pub collector: unsafe fn(*const ReadOnlyDeserializer) -> GarbageCollector,
-}
-
-impl rt::Destroy for ReadOnlyDeserializer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ReadOnlyDeserializer) { ReadOnlyDeserializer::dtor(this) }
-}
-
-pub static ReadOnlyDeserializer_VTABLE: rt::Const<(rt::VTable<ReadOnlyDeserializer_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ReadOnlyDeserializer_vtable {
-            destroy: ReadOnlyDeserializer::dtor,
-            delete: |p0| unsafe {
-                ReadOnlyDeserializer::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            VisitRootPointers: |p0, p1, p2, p3, p4| unsafe {
-                Deserializer::<Isolate>::internal_VisitRootPointers_Root_i8_ptr_FullObjectSlot_FullObjectSlot_2479d(
-                    p0 as *mut Deserializer<Isolate>,
-                    p1,
-                    p2,
-                    rt::same_bytes(p3),
-                    rt::same_bytes(p4),
-                )
-            },
-            VisitRootPointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::VisitRootPointer(p0 as *mut RootVisitor, p1, p2, rt::same_bytes(p3))
-            },
-            VisitCompressedRootPointers: |p0, p1, p2, p3, p4| unsafe {
-                RootVisitor::VisitCompressedRootPointers(
-                    p0 as *mut RootVisitor,
-                    p1,
-                    p2,
-                    rt::same_bytes(p3),
-                    rt::same_bytes(p4),
-                )
-            },
-            VisitRunningCode: |p0, p1, p2| unsafe {
-                RootVisitor::VisitRunningCode(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            Synchronize: |p0, p1| unsafe {
-                Deserializer::<Isolate>::internal_Synchronize_SyncTag_70fcf(p0 as *mut Deserializer<Isolate>, p1)
-            },
-            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) },
-        },
-    },));
-
-impl ReadOnlyDeserializer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Deserializer::<Isolate>::internal_dtor_3c613(this as *mut Deserializer<Isolate>);
     }
 }

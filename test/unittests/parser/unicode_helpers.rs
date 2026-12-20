@@ -7,8 +7,8 @@
 use crate::src::strings::unicode::Utf8;
 use crate::third_party::utf8_decoder::utf8_decoder::Utf8DfaDecoder;
 
-pub unsafe fn Ucs2CharLength(c: u32) -> i32 {
-    if c == Utf8::kIncomplete || c == Utf8::kBufferEmpty {
+pub unsafe fn ucs2_char_length(c: u32) -> i32 {
+    if c == Utf8::INCOMPLETE || c == Utf8::BUFFER_EMPTY {
         0
     } else if c < 0xFFFF {
         1
@@ -17,16 +17,16 @@ pub unsafe fn Ucs2CharLength(c: u32) -> i32 {
     }
 }
 
-pub unsafe fn Utf8LengthHelper(s: *const i8) -> i32 {
-    let mut buffer = Utf8::kBufferEmpty;
-    let mut state = Utf8DfaDecoder::kAccept;
+pub unsafe fn utf8_length_helper(s: *const i8) -> i32 {
+    let mut buffer = Utf8::BUFFER_EMPTY;
+    let mut state = Utf8DfaDecoder::ACCEPT;
     let mut length: i32 = 0;
     let mut c = s as *const u8;
     while *c != 0 {
-        let tmp = Utf8::ValueOfIncremental(&raw mut c, &raw mut state, &raw mut buffer);
-        length = length.wrapping_add(Ucs2CharLength(tmp));
+        let tmp = Utf8::value_of_incremental(&raw mut c, &raw mut state, &raw mut buffer);
+        length = length.wrapping_add(ucs2_char_length(tmp));
     }
-    let tmp = Utf8::ValueOfIncrementalFinish(&raw mut state);
-    length = length.wrapping_add(Ucs2CharLength(tmp));
+    let tmp = Utf8::value_of_incremental_finish(&raw mut state);
+    length = length.wrapping_add(ucs2_char_length(tmp));
     length
 }

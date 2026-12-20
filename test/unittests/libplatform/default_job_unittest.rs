@@ -4,169 +4,130 @@
 //
 // From test/unittests/libplatform/default-job-unittest.cc
 
-use crate::include::libplatform::libplatform::{idle_task_support, priority_mode};
-use crate::include::v8_platform::{JobDelegate, JobDelegate_vtable, JobTask, task_priority};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::shared_ptr::{
-    __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__587c3,
-    __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d,
-};
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_33c1_333c1, __Cr_unique_ptr_6f06_86f06, __Cr_unique_ptr_TracingController_f7ec3, make_unique_T_712,
-    unique_ptr_2061, unique_ptr_6e2b, unique_ptr_b7eb, unique_ptr_dc0b, unique_ptr_f27c,
+use crate::experimental::fuzztests::modules_fuzztest::Construct;
+use crate::include::libplatform::libplatform::{IdleTaskSupport, PriorityMode};
+use crate::include::v8_platform::{JobDelegate, JobDelegateVtable, JobTask, TaskPriority};
+use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_RELAXED};
+use crate::lib::memory::{
+    UniquePtrDefaultJobHandle, UniquePtrDefaultJobTestAcquireTaskIdTest, UniquePtrDefaultJobTestCancelJobTest,
+    UniquePtrDefaultJobTestFinishBeforeJoinTest, UniquePtrDefaultJobTestJobNotifyConcurrencyIncreaseTest,
+    UniquePtrDefaultJobTestJoinJobContributesTest, UniquePtrDefaultJobTestLeakHandleTest,
+    UniquePtrDefaultJobTestWorkerCountTest, UniquePtrJobTest, UniquePtrJobTest_2, UniquePtrJobTest_3,
+    UniquePtrJobTest_4, UniquePtrJobTest_5, UniquePtrJobTest_6, UniquePtrJobTest_7, UniquePtrTracingController,
+    allocator, make_shared_3, make_unique, make_unique_3, make_unique_with_args_move_2, shared_ptr,
 };
 use crate::lib::string::basic_string;
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::OS;
-use crate::src::copies::lib::__memory::unique_ptr::make_unique_DefaultJobHandle_09ce;
 use crate::src::libplatform::default_job::{DefaultJobHandle, DefaultJobState};
 use crate::src::libplatform::default_platform::DefaultPlatform;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_JobTest_0_712_7773b, __Cr_make_unique_JobTest_0_712_8631b, __Cr_make_unique_JobTest_0_712_8aabd,
-    __Cr_make_unique_JobTest_0_712_9692b, __Cr_make_unique_JobTest_0_712_dd85d,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_i32_i32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_i32;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
-/// Verify that Cancel() on a job stops running the worker task and causes
+/// Verify that cancel() on a job stops running the worker task and causes
 /// current workers to yield.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_CancelJob_Test {
+pub struct DefaultJobTestCancelJobTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_CancelJob_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_CancelJob_Test),
-    pub delete: unsafe fn(*mut DefaultJobTest_CancelJob_Test),
-    pub SetUp: unsafe fn(*mut DefaultJobTest_CancelJob_Test),
-    pub TearDown: unsafe fn(*mut DefaultJobTest_CancelJob_Test),
-    pub TestBody: unsafe fn(*mut DefaultJobTest_CancelJob_Test),
-    pub Setup: unsafe fn(*mut DefaultJobTest_CancelJob_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultJobTest_CancelJob_Test_VTABLE: rt::Const<(rt::VTable<DefaultJobTest_CancelJob_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: DefaultJobTest_CancelJob_Test_vtable {
-            destroy: DefaultJobTest_CancelJob_Test::dtor,
-            delete: |p0| unsafe {
-                DefaultJobTest_CancelJob_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: DefaultJobTest_CancelJob_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl DefaultJobTest_CancelJob_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DefaultJobTest_CancelJob_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Verify that Cancel() on a job stops running the worker task and causes
-        // current workers to yield.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(platform, DefaultPlatform);
-        DefaultPlatform::ctor(
-            platform,
-            DefaultJobTest_CancelJob_Test_TestBody_kMaxTask as i32,
-            idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-            priority_mode::kDontApply,
+impl DefaultJobTestCancelJobTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            platform = DefaultPlatform::construct(
+                MAX_TASK as i32,
+                IdleTaskSupport::Disabled,
+                UniquePtrTracingController::new(),
+                PriorityMode::DontApply
+            )
         );
-        let _platform = rt::guard(platform);
         // This Job notifies |threads_running| once started and loops until
-        // ShouldYield() returns true, and then returns.
-        let mut job = __Cr_make_unique_JobTest_0_712_8aabd();
-        let _job = rt::guard(&raw mut job);
+        // should_yield() returns true, and then returns.
+        rt::scoped!(UniquePtrJobTest_2, job = make_unique_3::<DefaultJobTestCancelJobTestTestBodyJobTest>());
         let job_raw = job.get();
-        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d::<
-            DefaultJobTest_CancelJob_Test_TestBody_JobTest,
-        >(
-            platform,
-            &raw mut job,
-            &mut task_priority::kUserVisible,
-            DefaultJobTest_CancelJob_Test_TestBody_kMaxTask_.p(),
+        rt::scoped!(
+            shared_ptr<DefaultJobState>,
+            state = make_shared_3::<
+                *mut DefaultPlatform,
+                *mut UniquePtrJobTest_2,
+                *mut TaskPriority,
+                *const usize,
+                DefaultJobState,
+                DefaultPlatform,
+                UniquePtrJobTest_2,
+                TaskPriority,
+                *const usize,
+            >(platform, &raw mut job, &mut TaskPriority::UserVisible, MAX_TASK_STATIC.p())
         );
-        let _state = rt::guard(&raw mut state);
-        DefaultJobState::NotifyConcurrencyIncrease(state.op_arrow());
+        DefaultJobState::notify_concurrency_increase(state.arrow());
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*job_raw).mutex));
-            while (*job_raw).worker_count < DefaultJobTest_CancelJob_Test_TestBody_kMaxTask {
-                ConditionVariable::Wait(&raw mut (*job_raw).threads_running, &raw mut (*job_raw).mutex);
+            while (*job_raw).worker_count < MAX_TASK {
+                ConditionVariable::wait(&raw mut (*job_raw).threads_running, &raw mut (*job_raw).mutex);
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"kMaxTask".as_ptr(),
                     c"job_raw->worker_count".as_ptr(),
-                    DefaultJobTest_CancelJob_Test_TestBody_kMaxTask_.p(),
+                    MAX_TASK_STATIC.p(),
                     &raw const (*job_raw).worker_count,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_3.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             60,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        DefaultJobState::CancelAndWait(state.op_arrow());
+        DefaultJobState::cancel_and_wait(state.arrow());
         // Workers should return and this test should not hang.
     }
 }
 
-pub static DefaultJobTest_CancelJob_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultJobTest_CancelJob_Test_test_info_() {
-    *DefaultJobTest_CancelJob_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_dc0b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultJobTestCancelJobTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CancelJob".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -177,192 +138,194 @@ pub unsafe fn start_DefaultJobTest_CancelJob_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 18,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 18,
             ),
-            unique_ptr_dc0b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_CancelJob_Test>>(TestFactoryImpl::<
-                    DefaultJobTest_CancelJob_Test,
-                >::internal_new_97540(
-                ));
+            UniquePtrDefaultJobTestCancelJobTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultJobTestCancelJobTest>>(
+                    TestFactoryImplVtable::<DefaultJobTestCancelJobTest>::new_default_job_test_cancel_job_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultJobTest_CancelJob_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
+pub const TOO_MANY_TASKS: usize = 1000;
 
-pub const DefaultJobTest_CancelJob_Test_TestBody_kTooManyTasks: usize = 1000;
+pub const MAX_TASK: usize = 4;
 
-pub const DefaultJobTest_CancelJob_Test_TestBody_kMaxTask: usize = 4;
-
-pub static DefaultJobTest_CancelJob_Test_TestBody_kMaxTask_: rt::Const<usize> =
-    rt::Const::new(DefaultJobTest_CancelJob_Test_TestBody_kMaxTask);
+pub static MAX_TASK_STATIC: rt::Const<usize> = rt::Const::new(MAX_TASK);
 
 /// This Job notifies |threads_running| once started and loops until
-/// ShouldYield() returns true, and then returns.
+/// should_yield() returns true, and then returns.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_CancelJob_Test_TestBody_JobTest {
+pub struct DefaultJobTestCancelJobTestTestBodyJobTest {
     pub base: JobTask,
     pub mutex: Mutex,
     pub threads_running: ConditionVariable,
     pub worker_count: usize,
-    pub max_concurrency: atomic_usize,
+    pub max_concurrency: AtomicUsize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_CancelJob_Test_TestBody_JobTest_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_CancelJob_Test_TestBody_JobTest),
-    pub delete: unsafe fn(*mut DefaultJobTest_CancelJob_Test_TestBody_JobTest),
-    pub Run: unsafe fn(*mut DefaultJobTest_CancelJob_Test_TestBody_JobTest, *mut JobDelegate),
-    pub GetMaxConcurrency: unsafe fn(*const DefaultJobTest_CancelJob_Test_TestBody_JobTest, usize) -> usize,
-}
-
-pub static DefaultJobTest_CancelJob_Test_TestBody_JobTest_VTABLE: rt::Const<(
-    rt::VTable<DefaultJobTest_CancelJob_Test_TestBody_JobTest_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DefaultJobTest_CancelJob_Test_TestBody_JobTest_vtable {
-        destroy: DefaultJobTest_CancelJob_Test_TestBody_JobTest::dtor,
-        delete: |p0| unsafe {
-            DefaultJobTest_CancelJob_Test_TestBody_JobTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: DefaultJobTest_CancelJob_Test_TestBody_JobTest::Run,
-        GetMaxConcurrency: DefaultJobTest_CancelJob_Test_TestBody_JobTest::GetMaxConcurrency,
-    },
-},));
-
-impl DefaultJobTest_CancelJob_Test_TestBody_JobTest {
+impl DefaultJobTestCancelJobTestTestBodyJobTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         *(this as *mut JobTask) = JobTask::new();
         (*this).base.vptr =
-            &raw const DefaultJobTest_CancelJob_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
-        Mutex::ctor(&raw mut (*this).mutex);
-        ConditionVariable::ctor(&raw mut (*this).threads_running);
+            &raw const DEFAULT_JOB_TEST_CANCEL_JOB_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        Mutex::construct(&raw mut (*this).mutex);
+        ConditionVariable::construct(&raw mut (*this).threads_running);
         (*this).worker_count = 0;
-        (*this).max_concurrency = atomic_usize::__Cr_new_T_c444d(DefaultJobTest_CancelJob_Test_TestBody_kTooManyTasks);
+        (*this).max_concurrency = AtomicUsize::from_d(TOO_MANY_TASKS);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr =
-            &raw const DefaultJobTest_CancelJob_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
-        ConditionVariable::dtor(&raw mut (*this).threads_running);
-        Mutex::dtor(&raw mut (*this).mutex);
-        JobTask::dtor(this as *mut JobTask);
+            &raw const DEFAULT_JOB_TEST_CANCEL_JOB_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        ConditionVariable::destroy(&raw mut (*this).threads_running);
+        Mutex::destroy(&raw mut (*this).mutex);
+        JobTask::destroy(this as *mut JobTask);
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
             (*this).worker_count = (*this).worker_count.wrapping_add(1);
         }
-        ConditionVariable::NotifyOne(&raw mut (*this).threads_running);
-        while !((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate) {}
+        ConditionVariable::notify_one(&raw mut (*this).threads_running);
+        while !((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {}
     }
 
     #[inline]
-    pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).max_concurrency.base.base,
-            memory_order_relaxed,
-        )
+    pub unsafe fn get_max_concurrency(this: *const Self, p1: usize) -> usize {
+        AtomicBaseUsize::load(&raw const (*this).max_concurrency.base.base, MEMORY_ORDER_RELAXED)
     }
 }
 
-/// Verify that Join() on a job contributes to max concurrency and waits for all
-/// workers to return.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_JoinJobContributes_Test {
-    pub base: Test,
+pub struct DefaultJobTestCancelJobTestTestBodyJobTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestCancelJobTestTestBodyJobTest),
+    pub delete: unsafe fn(*mut DefaultJobTestCancelJobTestTestBodyJobTest),
+    pub run: unsafe fn(*mut DefaultJobTestCancelJobTestTestBodyJobTest, *mut JobDelegate),
+    pub get_max_concurrency: unsafe fn(*const DefaultJobTestCancelJobTestTestBodyJobTest, usize) -> usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_JoinJobContributes_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_JoinJobContributes_Test),
-    pub delete: unsafe fn(*mut DefaultJobTest_JoinJobContributes_Test),
-    pub SetUp: unsafe fn(*mut DefaultJobTest_JoinJobContributes_Test),
-    pub TearDown: unsafe fn(*mut DefaultJobTest_JoinJobContributes_Test),
-    pub TestBody: unsafe fn(*mut DefaultJobTest_JoinJobContributes_Test),
-    pub Setup: unsafe fn(*mut DefaultJobTest_JoinJobContributes_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultJobTest_JoinJobContributes_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultJobTest_JoinJobContributes_Test_vtable>,
+pub static DEFAULT_JOB_TEST_CANCEL_JOB_TEST_TEST_BODY_JOB_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestCancelJobTestTestBodyJobTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultJobTest_JoinJobContributes_Test_vtable {
-        destroy: DefaultJobTest_JoinJobContributes_Test::dtor,
+    slots: DefaultJobTestCancelJobTestTestBodyJobTestVtable {
+        destroy: DefaultJobTestCancelJobTestTestBodyJobTest::destroy,
         delete: |p0| unsafe {
-            DefaultJobTest_JoinJobContributes_Test::dtor(p0);
+            DefaultJobTestCancelJobTestTestBodyJobTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultJobTest_JoinJobContributes_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        run: DefaultJobTestCancelJobTestTestBodyJobTest::run,
+        get_max_concurrency: DefaultJobTestCancelJobTestTestBodyJobTest::get_max_concurrency,
     },
 },));
 
-impl DefaultJobTest_JoinJobContributes_Test {
+impl DefaultJobTestCancelJobTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DefaultJobTest_JoinJobContributes_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Verify that Join() on a job contributes to max concurrency and waits for all
-        // workers to return.
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DEFAULT_JOB_TEST_CANCEL_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that cancel() on a job stops running the worker task and causes
+        // current workers to yield.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(platform, DefaultPlatform);
-        DefaultPlatform::ctor(
-            platform,
-            DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask as i32,
-            idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-            priority_mode::kDontApply,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestCancelJobTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestCancelJobTest),
+    pub delete: unsafe fn(*mut DefaultJobTestCancelJobTest),
+    pub set_up: unsafe fn(*mut DefaultJobTestCancelJobTest),
+    pub tear_down: unsafe fn(*mut DefaultJobTestCancelJobTest),
+    pub test_body: unsafe fn(*mut DefaultJobTestCancelJobTest),
+    pub setup: unsafe fn(*mut DefaultJobTestCancelJobTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_JOB_TEST_CANCEL_JOB_TEST_VTABLE: rt::Const<(rt::VTable<DefaultJobTestCancelJobTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DefaultJobTestCancelJobTestVtable {
+            destroy: DefaultJobTestCancelJobTest::destroy,
+            delete: |p0| unsafe {
+                DefaultJobTestCancelJobTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: DefaultJobTestCancelJobTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+impl Construct for DefaultJobTestCancelJobTestTestBodyJobTest {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { DefaultJobTestCancelJobTestTestBodyJobTest::construct(this) }
+}
+
+/// Verify that join() on a job contributes to max concurrency and waits for all
+/// workers to return.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestJoinJobContributesTest {
+    pub base: Test,
+}
+
+impl DefaultJobTestJoinJobContributesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            platform = DefaultPlatform::construct(
+                TEST_BODY_MAX_TASK as i32,
+                IdleTaskSupport::Disabled,
+                UniquePtrTracingController::new(),
+                PriorityMode::DontApply
+            )
         );
-        let _platform = rt::guard(platform);
         // This Job notifies |threads_running| once started and blocks on a barrier
         // until kMaxTask + 1 threads reach that point, and then returns.
-        let mut job = __Cr_make_unique_JobTest_0_712_8631b();
-        let _job = rt::guard(&raw mut job);
+        rt::scoped!(UniquePtrJobTest, job = make_unique_3::<DefaultJobTestJoinJobContributesTestTestBodyJobTest>());
         let job_raw = job.get();
-        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d::<
-            DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest,
-        >(
-            platform,
-            &raw mut job,
-            &mut task_priority::kUserVisible,
-            DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask_.p(),
+        rt::scoped!(
+            shared_ptr<DefaultJobState>,
+            state = make_shared_3::<
+                *mut DefaultPlatform,
+                *mut UniquePtrJobTest,
+                *mut TaskPriority,
+                *const usize,
+                DefaultJobState,
+                DefaultPlatform,
+                UniquePtrJobTest,
+                TaskPriority,
+                *const usize,
+            >(platform, &raw mut job, &mut TaskPriority::UserVisible, TEST_BODY_MAX_TASK_STATIC.p())
         );
-        let _state = rt::guard(&raw mut state);
-        DefaultJobState::NotifyConcurrencyIncrease(state.op_arrow());
+        DefaultJobState::notify_concurrency_increase(state.arrow());
         // The main thread contributing is necessary for |worker_count| to reach
-        // kMaxTask + 1 thus, Join() should not hang.
-        DefaultJobState::Join(state.op_arrow());
+        // kMaxTask + 1 thus, join() should not hang.
+        DefaultJobState::join(state.arrow());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_atomic_usize(
+            EqHelper::compare::<u32, AtomicUsize>(
                 &raw mut gtest_ar,
                 c"0U".as_ptr(),
                 c"job_raw->max_concurrency".as_ptr(),
@@ -372,235 +335,242 @@ impl DefaultJobTest_JoinJobContributes_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static DefaultJobTest_JoinJobContributes_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DEFAULT_JOB_TEST_JOIN_JOB_CONTRIBUTES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultJobTest_JoinJobContributes_Test_test_info_() {
-    *DefaultJobTest_JoinJobContributes_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_6e2b);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"JoinJobContributes".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        68,
-                    );
-                    t_2.live()
-                },
-                GetTestTypeId(),
-                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
+pub unsafe fn start_default_job_test_join_job_contributes_test_test_info() {
+    *DEFAULT_JOB_TEST_JOIN_JOB_CONTRIBUTES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrDefaultJobTestJoinJobContributesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"JoinJobContributes".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     68,
-                ),
-                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
-                    68,
-                ),
-                unique_ptr_6e2b::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_JoinJobContributes_Test>>(
-                        TestFactoryImpl::<DefaultJobTest_JoinJobContributes_Test>::internal_new_af41b(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
+                68,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
+                68,
+            ),
+            UniquePtrDefaultJobTestJoinJobContributesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultJobTestJoinJobContributesTest>>(TestFactoryImplVtable::<DefaultJobTestJoinJobContributesTest>::new_default_job_test_join_job_contributes_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl DefaultJobTest_JoinJobContributes_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
+pub const TEST_BODY_MAX_TASK: usize = 4;
 
-pub const DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask: usize = 4;
-
-pub static DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask_: rt::Const<usize> =
-    rt::Const::new(DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask);
+pub static TEST_BODY_MAX_TASK_STATIC: rt::Const<usize> = rt::Const::new(TEST_BODY_MAX_TASK);
 
 /// This Job notifies |threads_running| once started and blocks on a barrier
 /// until kMaxTask + 1 threads reach that point, and then returns.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest {
+pub struct DefaultJobTestJoinJobContributesTestTestBodyJobTest {
     pub base: JobTask,
     pub mutex: Mutex,
     pub threads_running: ConditionVariable,
     pub worker_count: usize,
-    pub max_concurrency: atomic_usize,
+    pub max_concurrency: AtomicUsize,
+}
+
+impl DefaultJobTestJoinJobContributesTestTestBodyJobTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        *(this as *mut JobTask) = JobTask::new();
+        (*this).base.vptr = &raw const DEFAULT_JOB_TEST_JOIN_JOB_CONTRIBUTES_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots
+            as *const rt::Table;
+        Mutex::construct(&raw mut (*this).mutex);
+        ConditionVariable::construct(&raw mut (*this).threads_running);
+        (*this).worker_count = 0;
+        (*this).max_concurrency = AtomicUsize::from_d(4 + 1);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const DEFAULT_JOB_TEST_JOIN_JOB_CONTRIBUTES_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots
+            as *const rt::Table;
+        ConditionVariable::destroy(&raw mut (*this).threads_running);
+        Mutex::destroy(&raw mut (*this).mutex);
+        JobTask::destroy(this as *mut JobTask);
+    }
+
+    #[inline]
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        (*this).worker_count = (*this).worker_count.wrapping_add(1);
+        ConditionVariable::notify_all(&raw mut (*this).threads_running);
+        while (*this).worker_count < 4 + 1 {
+            ConditionVariable::wait(&raw mut (*this).threads_running, &raw mut (*this).mutex);
+        }
+        AtomicBaseTrue::<usize>::dec(&raw mut (*this).max_concurrency.base);
+    }
+
+    #[inline]
+    pub unsafe fn get_max_concurrency(this: *const Self, p1: usize) -> usize {
+        AtomicBaseUsize::load(&raw const (*this).max_concurrency.base.base, MEMORY_ORDER_RELAXED)
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest),
-    pub delete: unsafe fn(*mut DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest),
-    pub Run: unsafe fn(*mut DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest, *mut JobDelegate),
-    pub GetMaxConcurrency: unsafe fn(*const DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest, usize) -> usize,
+pub struct DefaultJobTestJoinJobContributesTestTestBodyJobTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestJoinJobContributesTestTestBodyJobTest),
+    pub delete: unsafe fn(*mut DefaultJobTestJoinJobContributesTestTestBodyJobTest),
+    pub run: unsafe fn(*mut DefaultJobTestJoinJobContributesTestTestBodyJobTest, *mut JobDelegate),
+    pub get_max_concurrency: unsafe fn(*const DefaultJobTestJoinJobContributesTestTestBodyJobTest, usize) -> usize,
 }
 
-pub static DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest_VTABLE: rt::Const<(
-    rt::VTable<DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest_vtable>,
+pub static DEFAULT_JOB_TEST_JOIN_JOB_CONTRIBUTES_TEST_TEST_BODY_JOB_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestJoinJobContributesTestTestBodyJobTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest_vtable {
-        destroy: DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest::dtor,
+    slots: DefaultJobTestJoinJobContributesTestTestBodyJobTestVtable {
+        destroy: DefaultJobTestJoinJobContributesTestTestBodyJobTest::destroy,
         delete: |p0| unsafe {
-            DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest::dtor(p0);
+            DefaultJobTestJoinJobContributesTestTestBodyJobTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest::Run,
-        GetMaxConcurrency: DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest::GetMaxConcurrency,
+        run: DefaultJobTestJoinJobContributesTestTestBodyJobTest::run,
+        get_max_concurrency: DefaultJobTestJoinJobContributesTestTestBodyJobTest::get_max_concurrency,
     },
 },));
 
-impl DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest {
+impl DefaultJobTestJoinJobContributesTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        *(this as *mut JobTask) = JobTask::new();
-        (*this).base.vptr =
-            &raw const DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
-        Mutex::ctor(&raw mut (*this).mutex);
-        ConditionVariable::ctor(&raw mut (*this).threads_running);
-        (*this).worker_count = 0;
-        (*this).max_concurrency = atomic_usize::__Cr_new_T_c444d(4 + 1);
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DEFAULT_JOB_TEST_JOIN_JOB_CONTRIBUTES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that join() on a job contributes to max concurrency and waits for all
+        // workers to return.
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
-        ConditionVariable::dtor(&raw mut (*this).threads_running);
-        Mutex::dtor(&raw mut (*this).mutex);
-        JobTask::dtor(this as *mut JobTask);
-    }
-
-    #[inline]
-    pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        (*this).worker_count = (*this).worker_count.wrapping_add(1);
-        ConditionVariable::NotifyAll(&raw mut (*this).threads_running);
-        while (*this).worker_count < 4 + 1 {
-            ConditionVariable::Wait(&raw mut (*this).threads_running, &raw mut (*this).mutex);
-        }
-        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_dec_c1eef(&raw mut (*this).max_concurrency.base);
-    }
-
-    #[inline]
-    pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).max_concurrency.base.base,
-            memory_order_relaxed,
-        )
-    }
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
-/// Verify that Join() on a job that uses |worker_count| eventually converges
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestJoinJobContributesTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestJoinJobContributesTest),
+    pub delete: unsafe fn(*mut DefaultJobTestJoinJobContributesTest),
+    pub set_up: unsafe fn(*mut DefaultJobTestJoinJobContributesTest),
+    pub tear_down: unsafe fn(*mut DefaultJobTestJoinJobContributesTest),
+    pub test_body: unsafe fn(*mut DefaultJobTestJoinJobContributesTest),
+    pub setup: unsafe fn(*mut DefaultJobTestJoinJobContributesTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_JOB_TEST_JOIN_JOB_CONTRIBUTES_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestJoinJobContributesTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultJobTestJoinJobContributesTestVtable {
+        destroy: DefaultJobTestJoinJobContributesTest::destroy,
+        delete: |p0| unsafe {
+            DefaultJobTestJoinJobContributesTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultJobTestJoinJobContributesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+impl Construct for DefaultJobTestJoinJobContributesTestTestBodyJobTest {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { DefaultJobTestJoinJobContributesTestTestBodyJobTest::construct(this) }
+}
+
+/// Verify that join() on a job that uses |worker_count| eventually converges
 /// and doesn't hang.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_WorkerCount_Test {
+pub struct DefaultJobTestWorkerCountTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_WorkerCount_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_WorkerCount_Test),
-    pub delete: unsafe fn(*mut DefaultJobTest_WorkerCount_Test),
-    pub SetUp: unsafe fn(*mut DefaultJobTest_WorkerCount_Test),
-    pub TearDown: unsafe fn(*mut DefaultJobTest_WorkerCount_Test),
-    pub TestBody: unsafe fn(*mut DefaultJobTest_WorkerCount_Test),
-    pub Setup: unsafe fn(*mut DefaultJobTest_WorkerCount_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultJobTest_WorkerCount_Test_VTABLE: rt::Const<(rt::VTable<DefaultJobTest_WorkerCount_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: DefaultJobTest_WorkerCount_Test_vtable {
-            destroy: DefaultJobTest_WorkerCount_Test::dtor,
-            delete: |p0| unsafe {
-                DefaultJobTest_WorkerCount_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: DefaultJobTest_WorkerCount_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl DefaultJobTest_WorkerCount_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DefaultJobTest_WorkerCount_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Verify that Join() on a job that uses |worker_count| eventually converges
-        // and doesn't hang.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(platform, DefaultPlatform);
-        DefaultPlatform::ctor(
-            platform,
-            DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask as i32,
-            idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-            priority_mode::kDontApply,
+impl DefaultJobTestWorkerCountTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            platform = DefaultPlatform::construct(
+                DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_BODY_MAX_TASK as i32,
+                IdleTaskSupport::Disabled,
+                UniquePtrTracingController::new(),
+                PriorityMode::DontApply
+            )
         );
-        let _platform = rt::guard(platform);
         // This Job spawns a workers until the first worker task completes.
-        let mut job = __Cr_make_unique_JobTest_0_712_7773b();
-        let _job = rt::guard(&raw mut job);
+        rt::scoped!(UniquePtrJobTest_6, job = make_unique_3::<DefaultJobTestWorkerCountTestTestBodyJobTest>());
         let job_raw = job.get();
-        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d::<
-            DefaultJobTest_WorkerCount_Test_TestBody_JobTest,
-        >(
-            platform,
-            &raw mut job,
-            &mut task_priority::kUserVisible,
-            DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask_.p(),
+        rt::scoped!(
+            shared_ptr<DefaultJobState>,
+            state = make_shared_3::<
+                *mut DefaultPlatform,
+                *mut UniquePtrJobTest_6,
+                *mut TaskPriority,
+                *const usize,
+                DefaultJobState,
+                DefaultPlatform,
+                UniquePtrJobTest_6,
+                TaskPriority,
+                *const usize,
+            >(
+                platform,
+                &raw mut job,
+                &mut TaskPriority::UserVisible,
+                DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_BODY_MAX_TASK_STATIC.p()
+            )
         );
-        let _state = rt::guard(&raw mut state);
-        DefaultJobState::NotifyConcurrencyIncrease(state.op_arrow());
-        // GetMaxConcurrency() eventually returns 0 thus, Join() should not hang.
-        DefaultJobState::Join(state.op_arrow());
+        DefaultJobState::notify_concurrency_increase(state.arrow());
+        // get_max_concurrency() eventually returns 0 thus, join() should not hang.
+        DefaultJobState::join(state.arrow());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_atomic_usize(
+            EqHelper::compare::<u32, AtomicUsize>(
                 &raw mut gtest_ar,
                 c"0U".as_ptr(),
                 c"job_raw->max_concurrency".as_ptr(),
@@ -610,43 +580,43 @@ impl DefaultJobTest_WorkerCount_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         140,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static DefaultJobTest_WorkerCount_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultJobTest_WorkerCount_Test_test_info_() {
-    *DefaultJobTest_WorkerCount_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_job_test_worker_count_test_test_info() {
+    *DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b7eb);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultJobTestWorkerCountTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"WorkerCount".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -657,186 +627,196 @@ pub unsafe fn start_DefaultJobTest_WorkerCount_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 110,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 110,
             ),
-            unique_ptr_b7eb::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_WorkerCount_Test>>(TestFactoryImpl::<
-                    DefaultJobTest_WorkerCount_Test,
-                >::internal_new_daaf3(
-                ));
+            UniquePtrDefaultJobTestWorkerCountTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultJobTestWorkerCountTest>>(
+                    TestFactoryImplVtable::<DefaultJobTestWorkerCountTest>::new_default_job_test_worker_count_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultJobTest_WorkerCount_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
+pub const DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_BODY_MAX_TASK: usize = 4;
 
-pub const DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask: usize = 4;
-
-pub static DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask_: rt::Const<usize> =
-    rt::Const::new(DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask);
+pub static DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_BODY_MAX_TASK_STATIC: rt::Const<usize> =
+    rt::Const::new(DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_BODY_MAX_TASK);
 
 /// This Job spawns a workers until the first worker task completes.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_WorkerCount_Test_TestBody_JobTest {
+pub struct DefaultJobTestWorkerCountTestTestBodyJobTest {
     pub base: JobTask,
     pub mutex: Mutex,
-    pub max_concurrency: atomic_usize,
+    pub max_concurrency: AtomicUsize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_WorkerCount_Test_TestBody_JobTest_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_WorkerCount_Test_TestBody_JobTest),
-    pub delete: unsafe fn(*mut DefaultJobTest_WorkerCount_Test_TestBody_JobTest),
-    pub Run: unsafe fn(*mut DefaultJobTest_WorkerCount_Test_TestBody_JobTest, *mut JobDelegate),
-    pub GetMaxConcurrency: unsafe fn(*const DefaultJobTest_WorkerCount_Test_TestBody_JobTest, usize) -> usize,
-}
-
-pub static DefaultJobTest_WorkerCount_Test_TestBody_JobTest_VTABLE: rt::Const<(
-    rt::VTable<DefaultJobTest_WorkerCount_Test_TestBody_JobTest_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DefaultJobTest_WorkerCount_Test_TestBody_JobTest_vtable {
-        destroy: DefaultJobTest_WorkerCount_Test_TestBody_JobTest::dtor,
-        delete: |p0| unsafe {
-            DefaultJobTest_WorkerCount_Test_TestBody_JobTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: DefaultJobTest_WorkerCount_Test_TestBody_JobTest::Run,
-        GetMaxConcurrency: DefaultJobTest_WorkerCount_Test_TestBody_JobTest::GetMaxConcurrency,
-    },
-},));
-
-impl DefaultJobTest_WorkerCount_Test_TestBody_JobTest {
+impl DefaultJobTestWorkerCountTestTestBodyJobTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         *(this as *mut JobTask) = JobTask::new();
         (*this).base.vptr =
-            &raw const DefaultJobTest_WorkerCount_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
-        Mutex::ctor(&raw mut (*this).mutex);
-        (*this).max_concurrency = atomic_usize::__Cr_new_T_c444d(DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask);
+            &raw const DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        Mutex::construct(&raw mut (*this).mutex);
+        (*this).max_concurrency = AtomicUsize::from_d(DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_BODY_MAX_TASK);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr =
-            &raw const DefaultJobTest_WorkerCount_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
-        Mutex::dtor(&raw mut (*this).mutex);
-        JobTask::dtor(this as *mut JobTask);
+            &raw const DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        Mutex::destroy(&raw mut (*this).mutex);
+        JobTask::destroy(this as *mut JobTask);
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        if <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).max_concurrency.base.base) > 0 {
-            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_dec_c1eef(&raw mut (*this).max_concurrency.base);
+        if AtomicBaseUsize::to_usize(&raw const (*this).max_concurrency.base.base) > 0 {
+            AtomicBaseTrue::<usize>::dec(&raw mut (*this).max_concurrency.base);
         }
     }
 
     #[inline]
-    pub unsafe fn GetMaxConcurrency(this: *const Self, worker_count: usize) -> usize {
-        worker_count.wrapping_add(<__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).max_concurrency.base.base,
-            memory_order_relaxed,
-        ))
+    pub unsafe fn get_max_concurrency(this: *const Self, worker_count: usize) -> usize {
+        worker_count
+            .wrapping_add(AtomicBaseUsize::load(&raw const (*this).max_concurrency.base.base, MEMORY_ORDER_RELAXED))
     }
 }
 
-/// Verify that calling NotifyConcurrencyIncrease() (re-)schedules tasks with the
-/// intended concurrency.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
-    pub base: Test,
+pub struct DefaultJobTestWorkerCountTestTestBodyJobTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestWorkerCountTestTestBodyJobTest),
+    pub delete: unsafe fn(*mut DefaultJobTestWorkerCountTestTestBodyJobTest),
+    pub run: unsafe fn(*mut DefaultJobTestWorkerCountTestTestBodyJobTest, *mut JobDelegate),
+    pub get_max_concurrency: unsafe fn(*const DefaultJobTestWorkerCountTestTestBodyJobTest, usize) -> usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_JobNotifyConcurrencyIncrease_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test),
-    pub delete: unsafe fn(*mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test),
-    pub SetUp: unsafe fn(*mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test),
-    pub TearDown: unsafe fn(*mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test),
-    pub TestBody: unsafe fn(*mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test),
-    pub Setup:
-        unsafe fn(*mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultJobTest_JobNotifyConcurrencyIncrease_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultJobTest_JobNotifyConcurrencyIncrease_Test_vtable>,
+pub static DEFAULT_JOB_TEST_WORKER_COUNT_TEST_TEST_BODY_JOB_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestWorkerCountTestTestBodyJobTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultJobTest_JobNotifyConcurrencyIncrease_Test_vtable {
-        destroy: DefaultJobTest_JobNotifyConcurrencyIncrease_Test::dtor,
+    slots: DefaultJobTestWorkerCountTestTestBodyJobTestVtable {
+        destroy: DefaultJobTestWorkerCountTestTestBodyJobTest::destroy,
         delete: |p0| unsafe {
-            DefaultJobTest_JobNotifyConcurrencyIncrease_Test::dtor(p0);
+            DefaultJobTestWorkerCountTestTestBodyJobTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultJobTest_JobNotifyConcurrencyIncrease_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        run: DefaultJobTestWorkerCountTestTestBodyJobTest::run,
+        get_max_concurrency: DefaultJobTestWorkerCountTestTestBodyJobTest::get_max_concurrency,
     },
 },));
 
-impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
+impl DefaultJobTestWorkerCountTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DefaultJobTest_JobNotifyConcurrencyIncrease_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Verify that calling NotifyConcurrencyIncrease() (re-)schedules tasks with the
-        // intended concurrency.
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DEFAULT_JOB_TEST_WORKER_COUNT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that join() on a job that uses |worker_count| eventually converges
+        // and doesn't hang.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(platform, DefaultPlatform);
-        DefaultPlatform::ctor(
-            platform,
-            DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask as i32,
-            idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-            priority_mode::kDontApply,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestWorkerCountTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestWorkerCountTest),
+    pub delete: unsafe fn(*mut DefaultJobTestWorkerCountTest),
+    pub set_up: unsafe fn(*mut DefaultJobTestWorkerCountTest),
+    pub tear_down: unsafe fn(*mut DefaultJobTestWorkerCountTest),
+    pub test_body: unsafe fn(*mut DefaultJobTestWorkerCountTest),
+    pub setup: unsafe fn(*mut DefaultJobTestWorkerCountTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_JOB_TEST_WORKER_COUNT_TEST_VTABLE: rt::Const<(rt::VTable<DefaultJobTestWorkerCountTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DefaultJobTestWorkerCountTestVtable {
+            destroy: DefaultJobTestWorkerCountTest::destroy,
+            delete: |p0| unsafe {
+                DefaultJobTestWorkerCountTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: DefaultJobTestWorkerCountTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+impl Construct for DefaultJobTestWorkerCountTestTestBodyJobTest {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { DefaultJobTestWorkerCountTestTestBodyJobTest::construct(this) }
+}
+
+/// Verify that calling notify_concurrency_increase() (re-)schedules tasks with the
+/// intended concurrency.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestJobNotifyConcurrencyIncreaseTest {
+    pub base: Test,
+}
+
+impl DefaultJobTestJobNotifyConcurrencyIncreaseTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            platform = DefaultPlatform::construct(
+                DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_BODY_MAX_TASK as i32,
+                IdleTaskSupport::Disabled,
+                UniquePtrTracingController::new(),
+                PriorityMode::DontApply
+            )
         );
-        let _platform = rt::guard(platform);
         // This Job notifies |threads_running| once started and blocks on a barrier
         // until kMaxTask threads reach that point, and then returns.
-        let mut job = __Cr_make_unique_JobTest_0_712_9692b();
-        let _job = rt::guard(&raw mut job);
-        let job_raw = job.get();
-        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d::<
-            DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest,
-        >(
-            platform,
-            &raw mut job,
-            &mut task_priority::kUserVisible,
-            DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask_.p(),
+        rt::scoped!(
+            UniquePtrJobTest_4,
+            job = make_unique_3::<DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest>()
         );
-        let _state = rt::guard(&raw mut state);
-        DefaultJobState::NotifyConcurrencyIncrease(state.op_arrow());
+        let job_raw = job.get();
+        rt::scoped!(
+            shared_ptr<DefaultJobState>,
+            state = make_shared_3::<
+                *mut DefaultPlatform,
+                *mut UniquePtrJobTest_4,
+                *mut TaskPriority,
+                *const usize,
+                DefaultJobState,
+                DefaultPlatform,
+                UniquePtrJobTest_4,
+                TaskPriority,
+                *const usize,
+            >(
+                platform,
+                &raw mut job,
+                &mut TaskPriority::UserVisible,
+                DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_BODY_MAX_TASK_STATIC.p()
+            )
+        );
+        DefaultJobState::notify_concurrency_increase(state.arrow());
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*job_raw).mutex));
             while (*job_raw).worker_count < 4 / 2 {
-                ConditionVariable::Wait(&raw mut (*job_raw).threads_running, &raw mut (*job_raw).mutex);
+                ConditionVariable::wait(&raw mut (*job_raw).threads_running, &raw mut (*job_raw).mutex);
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"kMaxTask / 2".as_ptr(),
                     c"job_raw->worker_count".as_ptr(),
@@ -846,79 +826,80 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_3.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             186,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
-            atomic_usize::op_assign(
+            AtomicUsize::assign(
                 &raw mut (*job_raw).max_concurrency,
-                DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask,
+                DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_BODY_MAX_TASK,
             );
         }
-        DefaultJobState::NotifyConcurrencyIncrease(state.op_arrow());
-        // Workers should reach |continue_flag| and eventually return thus, Join()
+        DefaultJobState::notify_concurrency_increase(state.arrow());
+        // Workers should reach |continue_flag| and eventually return thus, join()
         // should not hang.
-        DefaultJobState::Join(state.op_arrow());
+        DefaultJobState::join(state.arrow());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_atomic_usize(
+            EqHelper::compare::<u32, AtomicUsize>(
                 &raw mut gtest_ar,
                 c"0U".as_ptr(),
                 c"job_raw->max_concurrency".as_ptr(),
                 &0,
                 &raw const (*job_raw).max_concurrency,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         194,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_() {
-    *DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_job_test_job_notify_concurrency_increase_test_test_info() {
+    *DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_33c1_333c1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultJobTestJobNotifyConcurrencyIncreaseTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"JobNotifyConcurrencyIncrease".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -929,195 +910,207 @@ pub unsafe fn start_DefaultJobTest_JobNotifyConcurrencyIncrease_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 145,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 145,
             ),
-            __Cr_unique_ptr_33c1_333c1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_JobNotifyConcurrencyIncrease_Test>>(
-                    TestFactoryImpl::<DefaultJobTest_JobNotifyConcurrencyIncrease_Test>::internal_new_3f313(),
-                );
+            UniquePtrDefaultJobTestJobNotifyConcurrencyIncreaseTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultJobTestJobNotifyConcurrencyIncreaseTest>>(TestFactoryImplVtable::<DefaultJobTestJobNotifyConcurrencyIncreaseTest>::new_default_job_test_job_notify_concurrency_increase_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
+pub const DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_BODY_MAX_TASK: usize = 4;
 
-pub const DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask: usize = 4;
-
-pub static DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask_: rt::Const<usize> =
-    rt::Const::new(DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask);
+pub static DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_BODY_MAX_TASK_STATIC: rt::Const<usize> =
+    rt::Const::new(DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_BODY_MAX_TASK);
 
 /// This Job notifies |threads_running| once started and blocks on a barrier
 /// until kMaxTask threads reach that point, and then returns.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest {
+pub struct DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest {
     pub base: JobTask,
     pub mutex: Mutex,
     pub threads_running: ConditionVariable,
     pub continue_flag: bool,
     pub worker_count: usize,
-    pub max_concurrency: atomic_usize,
+    pub max_concurrency: AtomicUsize,
+}
+
+impl DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        *(this as *mut JobTask) = JobTask::new();
+        (*this).base.vptr =
+            &raw const DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        Mutex::construct(&raw mut (*this).mutex);
+        ConditionVariable::construct(&raw mut (*this).threads_running);
+        (*this).continue_flag = false;
+        (*this).worker_count = 0;
+        (*this).max_concurrency = AtomicUsize::from_d(4 / 2);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr =
+            &raw const DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        ConditionVariable::destroy(&raw mut (*this).threads_running);
+        Mutex::destroy(&raw mut (*this).mutex);
+        JobTask::destroy(this as *mut JobTask);
+    }
+
+    #[inline]
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        (*this).worker_count = (*this).worker_count.wrapping_add(1);
+        ConditionVariable::notify_all(&raw mut (*this).threads_running);
+        // Wait synchronously until |kMaxTask| workers reach this point.
+        while (*this).worker_count < DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_BODY_MAX_TASK {
+            ConditionVariable::wait(&raw mut (*this).threads_running, &raw mut (*this).mutex);
+        }
+        AtomicBaseTrue::<usize>::dec(&raw mut (*this).max_concurrency.base);
+    }
+
+    #[inline]
+    pub unsafe fn get_max_concurrency(this: *const Self, p1: usize) -> usize {
+        AtomicBaseUsize::load(&raw const (*this).max_concurrency.base.base, MEMORY_ORDER_RELAXED)
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest),
-    pub delete: unsafe fn(*mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest),
-    pub Run: unsafe fn(*mut DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest, *mut JobDelegate),
-    pub GetMaxConcurrency:
-        unsafe fn(*const DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest, usize) -> usize,
+pub struct DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest),
+    pub delete: unsafe fn(*mut DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest),
+    pub run: unsafe fn(*mut DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest, *mut JobDelegate),
+    pub get_max_concurrency:
+        unsafe fn(*const DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest, usize) -> usize,
 }
 
-pub static DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest_VTABLE: rt::Const<(
-    rt::VTable<DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest_vtable>,
+pub static DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_TEST_BODY_JOB_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest_vtable {
-        destroy: DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest::dtor,
+    slots: DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTestVtable {
+        destroy: DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest::destroy,
         delete: |p0| unsafe {
-            DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest::dtor(p0);
+            DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest::Run,
-        GetMaxConcurrency: DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest::GetMaxConcurrency,
+        run: DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest::run,
+        get_max_concurrency: DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest::get_max_concurrency,
     },
 },));
 
-impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest {
+impl DefaultJobTestJobNotifyConcurrencyIncreaseTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        *(this as *mut JobTask) = JobTask::new();
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
         (*this).base.vptr =
-            &raw const DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest_VTABLE.0.0.slots
-                as *const rt::Table;
-        Mutex::ctor(&raw mut (*this).mutex);
-        ConditionVariable::ctor(&raw mut (*this).threads_running);
-        (*this).continue_flag = false;
-        (*this).worker_count = 0;
-        (*this).max_concurrency = atomic_usize::__Cr_new_T_c444d(4 / 2);
+            &raw const DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that calling notify_concurrency_increase() (re-)schedules tasks with the
+        // intended concurrency.
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest_VTABLE.0.0.slots
-                as *const rt::Table;
-        ConditionVariable::dtor(&raw mut (*this).threads_running);
-        Mutex::dtor(&raw mut (*this).mutex);
-        JobTask::dtor(this as *mut JobTask);
-    }
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
 
-    #[inline]
-    pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        (*this).worker_count = (*this).worker_count.wrapping_add(1);
-        ConditionVariable::NotifyAll(&raw mut (*this).threads_running);
-        // Wait synchronously until |kMaxTask| workers reach this point.
-        while (*this).worker_count < DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask {
-            ConditionVariable::Wait(&raw mut (*this).threads_running, &raw mut (*this).mutex);
-        }
-        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_dec_c1eef(&raw mut (*this).max_concurrency.base);
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestJobNotifyConcurrencyIncreaseTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestJobNotifyConcurrencyIncreaseTest),
+    pub delete: unsafe fn(*mut DefaultJobTestJobNotifyConcurrencyIncreaseTest),
+    pub set_up: unsafe fn(*mut DefaultJobTestJobNotifyConcurrencyIncreaseTest),
+    pub tear_down: unsafe fn(*mut DefaultJobTestJobNotifyConcurrencyIncreaseTest),
+    pub test_body: unsafe fn(*mut DefaultJobTestJobNotifyConcurrencyIncreaseTest),
+    pub setup: unsafe fn(*mut DefaultJobTestJobNotifyConcurrencyIncreaseTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-    #[inline]
-    pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).max_concurrency.base.base,
-            memory_order_relaxed,
-        )
+pub static DEFAULT_JOB_TEST_JOB_NOTIFY_CONCURRENCY_INCREASE_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestJobNotifyConcurrencyIncreaseTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultJobTestJobNotifyConcurrencyIncreaseTestVtable {
+        destroy: DefaultJobTestJobNotifyConcurrencyIncreaseTest::destroy,
+        delete: |p0| unsafe {
+            DefaultJobTestJobNotifyConcurrencyIncreaseTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultJobTestJobNotifyConcurrencyIncreaseTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+impl Construct for DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) {
+        DefaultJobTestJobNotifyConcurrencyIncreaseTestTestBodyJobTest::construct(this)
     }
 }
 
-/// Verify that Join() doesn't contribute if the Job is already finished.
+/// Verify that join() doesn't contribute if the Job is already finished.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_FinishBeforeJoin_Test {
+pub struct DefaultJobTestFinishBeforeJoinTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_FinishBeforeJoin_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_FinishBeforeJoin_Test),
-    pub delete: unsafe fn(*mut DefaultJobTest_FinishBeforeJoin_Test),
-    pub SetUp: unsafe fn(*mut DefaultJobTest_FinishBeforeJoin_Test),
-    pub TearDown: unsafe fn(*mut DefaultJobTest_FinishBeforeJoin_Test),
-    pub TestBody: unsafe fn(*mut DefaultJobTest_FinishBeforeJoin_Test),
-    pub Setup: unsafe fn(*mut DefaultJobTest_FinishBeforeJoin_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultJobTest_FinishBeforeJoin_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultJobTest_FinishBeforeJoin_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DefaultJobTest_FinishBeforeJoin_Test_vtable {
-        destroy: DefaultJobTest_FinishBeforeJoin_Test::dtor,
-        delete: |p0| unsafe {
-            DefaultJobTest_FinishBeforeJoin_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultJobTest_FinishBeforeJoin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl DefaultJobTest_FinishBeforeJoin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DefaultJobTest_FinishBeforeJoin_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Verify that Join() doesn't contribute if the Job is already finished.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(platform, DefaultPlatform);
-        DefaultPlatform::ctor(
-            platform,
-            DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask as i32,
-            idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-            priority_mode::kDontApply,
+impl DefaultJobTestFinishBeforeJoinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            platform = DefaultPlatform::construct(
+                DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_TEST_BODY_MAX_TASK as i32,
+                IdleTaskSupport::Disabled,
+                UniquePtrTracingController::new(),
+                PriorityMode::DontApply
+            )
         );
-        let _platform = rt::guard(platform);
         // This Job notifies |threads_running| once started and returns.
-        let mut job = __Cr_make_unique_JobTest_0_712_dd85d();
-        let _job = rt::guard(&raw mut job);
+        rt::scoped!(UniquePtrJobTest_7, job = make_unique_3::<DefaultJobTestFinishBeforeJoinTestTestBodyJobTest>());
         let job_raw = job.get();
-        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f6b1d::<
-            DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest,
-        >(
-            platform,
-            &raw mut job,
-            &mut task_priority::kUserVisible,
-            DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask_.p(),
+        rt::scoped!(
+            shared_ptr<DefaultJobState>,
+            state = make_shared_3::<
+                *mut DefaultPlatform,
+                *mut UniquePtrJobTest_7,
+                *mut TaskPriority,
+                *const usize,
+                DefaultJobState,
+                DefaultPlatform,
+                UniquePtrJobTest_7,
+                TaskPriority,
+                *const usize,
+            >(
+                platform,
+                &raw mut job,
+                &mut TaskPriority::UserVisible,
+                DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_TEST_BODY_MAX_TASK_STATIC.p()
+            )
         );
-        let _state = rt::guard(&raw mut state);
-        DefaultJobState::NotifyConcurrencyIncrease(state.op_arrow());
+        DefaultJobState::notify_concurrency_increase(state.arrow());
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*job_raw).mutex));
             while (*job_raw).worker_count < 4 * 5 {
-                ConditionVariable::Wait(&raw mut (*job_raw).worker_ran, &raw mut (*job_raw).mutex);
+                ConditionVariable::wait(&raw mut (*job_raw).worker_ran, &raw mut (*job_raw).mutex);
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"kMaxTask * 5".as_ptr(),
                     c"job_raw->worker_count".as_ptr(),
@@ -1127,72 +1120,72 @@ impl DefaultJobTest_FinishBeforeJoin_Test {
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_3.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             238,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        DefaultJobState::Join(state.op_arrow());
+        DefaultJobState::join(state.arrow());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_atomic_usize(
+            EqHelper::compare::<u32, AtomicUsize>(
                 &raw mut gtest_ar,
                 c"0U".as_ptr(),
                 c"job_raw->max_concurrency".as_ptr(),
                 &0,
                 &raw const (*job_raw).max_concurrency,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         242,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static DefaultJobTest_FinishBeforeJoin_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultJobTest_FinishBeforeJoin_Test_test_info_() {
-    *DefaultJobTest_FinishBeforeJoin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_job_test_finish_before_join_test_test_info() {
+    *DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f27c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultJobTestFinishBeforeJoinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FinishBeforeJoin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1203,230 +1196,241 @@ pub unsafe fn start_DefaultJobTest_FinishBeforeJoin_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 198,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 198,
             ),
-            unique_ptr_f27c::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<DefaultJobTest_FinishBeforeJoin_Test>>(TestFactoryImpl::<
-                        DefaultJobTest_FinishBeforeJoin_Test,
-                    >::internal_new_dbc4e(
-                    ));
+            UniquePtrDefaultJobTestFinishBeforeJoinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultJobTestFinishBeforeJoinTest>>(TestFactoryImplVtable::<DefaultJobTestFinishBeforeJoinTest>::new_default_job_test_finish_before_join_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultJobTest_FinishBeforeJoin_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
+pub const DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_TEST_BODY_MAX_TASK: usize = 4;
 
-pub const DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask: usize = 4;
-
-pub static DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask_: rt::Const<usize> =
-    rt::Const::new(DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask);
+pub static DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_TEST_BODY_MAX_TASK_STATIC: rt::Const<usize> =
+    rt::Const::new(DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_TEST_BODY_MAX_TASK);
 
 /// This Job notifies |threads_running| once started and returns.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
+pub struct DefaultJobTestFinishBeforeJoinTestTestBodyJobTest {
     pub base: JobTask,
     pub main_thread_id: i32,
     pub mutex: Mutex,
     pub worker_ran: ConditionVariable,
     pub worker_count: usize,
-    pub max_concurrency: atomic_usize,
+    pub max_concurrency: AtomicUsize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest),
-    pub delete: unsafe fn(*mut DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest),
-    pub Run: unsafe fn(*mut DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest, *mut JobDelegate),
-    pub GetMaxConcurrency: unsafe fn(*const DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest, usize) -> usize,
-}
-
-pub static DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest_VTABLE: rt::Const<(
-    rt::VTable<DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest_vtable {
-        destroy: DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest::dtor,
-        delete: |p0| unsafe {
-            DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest::Run,
-        GetMaxConcurrency: DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest::GetMaxConcurrency,
-    },
-},));
-
-impl DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
+impl DefaultJobTestFinishBeforeJoinTestTestBodyJobTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         *(this as *mut JobTask) = JobTask::new();
         (*this).base.vptr =
-            &raw const DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).main_thread_id = OS::GetCurrentThreadId();
-        Mutex::ctor(&raw mut (*this).mutex);
-        ConditionVariable::ctor(&raw mut (*this).worker_ran);
+            &raw const DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).main_thread_id = OS::get_current_thread_id();
+        Mutex::construct(&raw mut (*this).mutex);
+        ConditionVariable::construct(&raw mut (*this).worker_ran);
         (*this).worker_count = 0;
-        (*this).max_concurrency = atomic_usize::__Cr_new_T_c444d(4 * 5);
+        (*this).max_concurrency = AtomicUsize::from_d(4 * 5);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr =
-            &raw const DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
-        ConditionVariable::dtor(&raw mut (*this).worker_ran);
-        Mutex::dtor(&raw mut (*this).mutex);
-        JobTask::dtor(this as *mut JobTask);
+            &raw const DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        ConditionVariable::destroy(&raw mut (*this).worker_ran);
+        Mutex::destroy(&raw mut (*this).mutex);
+        JobTask::destroy(this as *mut JobTask);
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
         (*this).worker_count = (*this).worker_count.wrapping_add(1);
         // Assert that main thread doesn't contribute in this test.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_i32_i32(
+            cmp_helper_ne_i32(
                 &raw mut gtest_ar,
                 c"main_thread_id".as_ptr(),
                 c"base::OS::GetCurrentThreadId()".as_ptr(),
                 &raw const (*this).main_thread_id,
-                &OS::GetCurrentThreadId(),
+                &OS::get_current_thread_id(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         211,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        ConditionVariable::NotifyAll(&raw mut (*this).worker_ran);
-        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_dec_c1eef(&raw mut (*this).max_concurrency.base);
+        ConditionVariable::notify_all(&raw mut (*this).worker_ran);
+        AtomicBaseTrue::<usize>::dec(&raw mut (*this).max_concurrency.base);
     }
 
     #[inline]
-    pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).max_concurrency.base.base,
-            memory_order_relaxed,
-        )
+    pub unsafe fn get_max_concurrency(this: *const Self, p1: usize) -> usize {
+        AtomicBaseUsize::load(&raw const (*this).max_concurrency.base.base, MEMORY_ORDER_RELAXED)
     }
 }
 
-/// Verify that destroying a DefaultJobHandle triggers a DCHECK if neither Join()
-/// or Cancel() was called.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_LeakHandle_Test {
+pub struct DefaultJobTestFinishBeforeJoinTestTestBodyJobTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestFinishBeforeJoinTestTestBodyJobTest),
+    pub delete: unsafe fn(*mut DefaultJobTestFinishBeforeJoinTestTestBodyJobTest),
+    pub run: unsafe fn(*mut DefaultJobTestFinishBeforeJoinTestTestBodyJobTest, *mut JobDelegate),
+    pub get_max_concurrency: unsafe fn(*const DefaultJobTestFinishBeforeJoinTestTestBodyJobTest, usize) -> usize,
+}
+
+pub static DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_TEST_BODY_JOB_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestFinishBeforeJoinTestTestBodyJobTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultJobTestFinishBeforeJoinTestTestBodyJobTestVtable {
+        destroy: DefaultJobTestFinishBeforeJoinTestTestBodyJobTest::destroy,
+        delete: |p0| unsafe {
+            DefaultJobTestFinishBeforeJoinTestTestBodyJobTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: DefaultJobTestFinishBeforeJoinTestTestBodyJobTest::run,
+        get_max_concurrency: DefaultJobTestFinishBeforeJoinTestTestBodyJobTest::get_max_concurrency,
+    },
+},));
+
+impl DefaultJobTestFinishBeforeJoinTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that join() doesn't contribute if the Job is already finished.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestFinishBeforeJoinTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestFinishBeforeJoinTest),
+    pub delete: unsafe fn(*mut DefaultJobTestFinishBeforeJoinTest),
+    pub set_up: unsafe fn(*mut DefaultJobTestFinishBeforeJoinTest),
+    pub tear_down: unsafe fn(*mut DefaultJobTestFinishBeforeJoinTest),
+    pub test_body: unsafe fn(*mut DefaultJobTestFinishBeforeJoinTest),
+    pub setup: unsafe fn(*mut DefaultJobTestFinishBeforeJoinTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_JOB_TEST_FINISH_BEFORE_JOIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestFinishBeforeJoinTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultJobTestFinishBeforeJoinTestVtable {
+        destroy: DefaultJobTestFinishBeforeJoinTest::destroy,
+        delete: |p0| unsafe {
+            DefaultJobTestFinishBeforeJoinTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultJobTestFinishBeforeJoinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+impl Construct for DefaultJobTestFinishBeforeJoinTestTestBodyJobTest {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { DefaultJobTestFinishBeforeJoinTestTestBodyJobTest::construct(this) }
+}
+
+/// Verify that destroying a DefaultJobHandle triggers a DCHECK if neither join()
+/// or cancel() was called.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestLeakHandleTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_LeakHandle_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_LeakHandle_Test),
-    pub delete: unsafe fn(*mut DefaultJobTest_LeakHandle_Test),
-    pub SetUp: unsafe fn(*mut DefaultJobTest_LeakHandle_Test),
-    pub TearDown: unsafe fn(*mut DefaultJobTest_LeakHandle_Test),
-    pub TestBody: unsafe fn(*mut DefaultJobTest_LeakHandle_Test),
-    pub Setup: unsafe fn(*mut DefaultJobTest_LeakHandle_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultJobTest_LeakHandle_Test_VTABLE: rt::Const<(rt::VTable<DefaultJobTest_LeakHandle_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: DefaultJobTest_LeakHandle_Test_vtable {
-            destroy: DefaultJobTest_LeakHandle_Test::dtor,
-            delete: |p0| unsafe {
-                DefaultJobTest_LeakHandle_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: DefaultJobTest_LeakHandle_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl DefaultJobTest_LeakHandle_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DefaultJobTest_LeakHandle_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Verify that destroying a DefaultJobHandle triggers a DCHECK if neither Join()
-        // or Cancel() was called.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(platform, DefaultPlatform);
-        DefaultPlatform::ctor(
-            platform,
-            0,
-            idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-            priority_mode::kDontApply,
+impl DefaultJobTestLeakHandleTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            platform = DefaultPlatform::construct(
+                0,
+                IdleTaskSupport::Disabled,
+                UniquePtrTracingController::new(),
+                PriorityMode::DontApply
+            )
         );
-        let _platform = rt::guard(platform);
-        let mut job = make_unique_T_712::<DefaultJobTest_LeakHandle_Test_TestBody_JobTest>(
-            DefaultJobTest_LeakHandle_Test_TestBody_JobTest::new(),
+        rt::scoped!(
+            UniquePtrJobTest_3,
+            job = make_unique::<DefaultJobTestLeakHandleTestTestBodyJobTest>(
+                DefaultJobTestLeakHandleTestTestBodyJobTest::new()
+            )
         );
-        let _job = rt::guard(&raw mut job);
-        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__587c3::<
-            DefaultJobTest_LeakHandle_Test_TestBody_JobTest,
-        >(platform, &raw mut job, &mut task_priority::kUserVisible, &mut 1);
-        let _state = rt::guard(&raw mut state);
-        let mut handle = make_unique_DefaultJobHandle_09ce(&raw mut state);
-        let _handle = rt::guard(&raw mut handle);
-        let this_1 = handle.op_arrow();
-        DefaultJobHandle::Join(this_1);
+        rt::scoped!(
+            shared_ptr<DefaultJobState>,
+            state = make_shared_3::<
+                *mut DefaultPlatform,
+                *mut UniquePtrJobTest_3,
+                *mut TaskPriority,
+                *mut i32,
+                DefaultJobState,
+                DefaultPlatform,
+                UniquePtrJobTest_3,
+                TaskPriority,
+                i32,
+            >(platform, &raw mut job, &mut TaskPriority::UserVisible, &mut 1)
+        );
+        rt::scoped!(
+            UniquePtrDefaultJobHandle,
+            handle = make_unique_with_args_move_2::<shared_ptr<DefaultJobState>, DefaultJobHandle>(&raw mut state)
+        );
+        let object = handle.arrow();
+        DefaultJobHandle::join(object);
     }
 }
 
-pub static DefaultJobTest_LeakHandle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DEFAULT_JOB_TEST_LEAK_HANDLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultJobTest_LeakHandle_Test_test_info_() {
-    *DefaultJobTest_LeakHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_job_test_leak_handle_test_test_info() {
+    *DEFAULT_JOB_TEST_LEAK_HANDLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2061);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultJobTestLeakHandleTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"LeakHandle".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1437,381 +1441,392 @@ pub unsafe fn start_DefaultJobTest_LeakHandle_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 247,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 247,
             ),
-            unique_ptr_2061::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_LeakHandle_Test>>(TestFactoryImpl::<
-                    DefaultJobTest_LeakHandle_Test,
-                >::internal_new_5d6d9(
-                ));
+            UniquePtrDefaultJobTestLeakHandleTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultJobTestLeakHandleTest>>(
+                    TestFactoryImplVtable::<DefaultJobTestLeakHandleTest>::new_default_job_test_leak_handle_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultJobTest_LeakHandle_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_LeakHandle_Test_TestBody_JobTest {
+pub struct DefaultJobTestLeakHandleTestTestBodyJobTest {
     pub base: JobTask,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_LeakHandle_Test_TestBody_JobTest_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_LeakHandle_Test_TestBody_JobTest),
-    pub delete: unsafe fn(*mut DefaultJobTest_LeakHandle_Test_TestBody_JobTest),
-    pub Run: unsafe fn(*mut DefaultJobTest_LeakHandle_Test_TestBody_JobTest, *mut JobDelegate),
-    pub GetMaxConcurrency: unsafe fn(*const DefaultJobTest_LeakHandle_Test_TestBody_JobTest, usize) -> usize,
-}
-
-pub static DefaultJobTest_LeakHandle_Test_TestBody_JobTest_VTABLE: rt::Const<(
-    rt::VTable<DefaultJobTest_LeakHandle_Test_TestBody_JobTest_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DefaultJobTest_LeakHandle_Test_TestBody_JobTest_vtable {
-        destroy: DefaultJobTest_LeakHandle_Test_TestBody_JobTest::dtor,
-        delete: |p0| unsafe {
-            DefaultJobTest_LeakHandle_Test_TestBody_JobTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: DefaultJobTest_LeakHandle_Test_TestBody_JobTest::Run,
-        GetMaxConcurrency: DefaultJobTest_LeakHandle_Test_TestBody_JobTest::GetMaxConcurrency,
-    },
-},));
-
-impl DefaultJobTest_LeakHandle_Test_TestBody_JobTest {
+impl DefaultJobTestLeakHandleTestTestBodyJobTest {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: JobTask::new() };
         this.base.vptr =
-            &raw const DefaultJobTest_LeakHandle_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
+            &raw const DEFAULT_JOB_TEST_LEAK_HANDLE_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JobTask::dtor(this as *mut JobTask); }
+    pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {}
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {}
 
     #[inline]
-    pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize { 0 }
+    pub unsafe fn get_max_concurrency(this: *const Self, p1: usize) -> usize { 0 }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_AcquireTaskId_Test {
-    pub base: Test,
+pub struct DefaultJobTestLeakHandleTestTestBodyJobTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestLeakHandleTestTestBodyJobTest),
+    pub delete: unsafe fn(*mut DefaultJobTestLeakHandleTestTestBodyJobTest),
+    pub run: unsafe fn(*mut DefaultJobTestLeakHandleTestTestBodyJobTest, *mut JobDelegate),
+    pub get_max_concurrency: unsafe fn(*const DefaultJobTestLeakHandleTestTestBodyJobTest, usize) -> usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_AcquireTaskId_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_AcquireTaskId_Test),
-    pub delete: unsafe fn(*mut DefaultJobTest_AcquireTaskId_Test),
-    pub SetUp: unsafe fn(*mut DefaultJobTest_AcquireTaskId_Test),
-    pub TearDown: unsafe fn(*mut DefaultJobTest_AcquireTaskId_Test),
-    pub TestBody: unsafe fn(*mut DefaultJobTest_AcquireTaskId_Test),
-    pub Setup: unsafe fn(*mut DefaultJobTest_AcquireTaskId_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultJobTest_AcquireTaskId_Test_VTABLE: rt::Const<
-    (rt::VTable<DefaultJobTest_AcquireTaskId_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static DEFAULT_JOB_TEST_LEAK_HANDLE_TEST_TEST_BODY_JOB_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestLeakHandleTestTestBodyJobTestVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultJobTest_AcquireTaskId_Test_vtable {
-        destroy: DefaultJobTest_AcquireTaskId_Test::dtor,
+    slots: DefaultJobTestLeakHandleTestTestBodyJobTestVtable {
+        destroy: DefaultJobTestLeakHandleTestTestBodyJobTest::destroy,
         delete: |p0| unsafe {
-            DefaultJobTest_AcquireTaskId_Test::dtor(p0);
+            DefaultJobTestLeakHandleTestTestBodyJobTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultJobTest_AcquireTaskId_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        run: DefaultJobTestLeakHandleTestTestBodyJobTest::run,
+        get_max_concurrency: DefaultJobTestLeakHandleTestTestBodyJobTest::get_max_concurrency,
     },
 },));
 
-impl DefaultJobTest_AcquireTaskId_Test {
+impl DefaultJobTestLeakHandleTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DefaultJobTest_AcquireTaskId_Test_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DEFAULT_JOB_TEST_LEAK_HANDLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that destroying a DefaultJobHandle triggers a DCHECK if neither join()
+        // or cancel() was called.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(platform, DefaultPlatform);
-        DefaultPlatform::ctor(
-            platform,
-            0,
-            idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-            priority_mode::kDontApply,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestLeakHandleTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestLeakHandleTest),
+    pub delete: unsafe fn(*mut DefaultJobTestLeakHandleTest),
+    pub set_up: unsafe fn(*mut DefaultJobTestLeakHandleTest),
+    pub tear_down: unsafe fn(*mut DefaultJobTestLeakHandleTest),
+    pub test_body: unsafe fn(*mut DefaultJobTestLeakHandleTest),
+    pub setup: unsafe fn(*mut DefaultJobTestLeakHandleTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_JOB_TEST_LEAK_HANDLE_TEST_VTABLE: rt::Const<(rt::VTable<DefaultJobTestLeakHandleTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DefaultJobTestLeakHandleTestVtable {
+            destroy: DefaultJobTestLeakHandleTest::destroy,
+            delete: |p0| unsafe {
+                DefaultJobTestLeakHandleTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: DefaultJobTestLeakHandleTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestAcquireTaskIdTest {
+    pub base: Test,
+}
+
+impl DefaultJobTestAcquireTaskIdTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            platform = DefaultPlatform::construct(
+                0,
+                IdleTaskSupport::Disabled,
+                UniquePtrTracingController::new(),
+                PriorityMode::DontApply
+            )
         );
-        let _platform = rt::guard(platform);
-        let mut job = make_unique_T_712::<DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest>(
-            DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest::new(),
+        rt::scoped!(
+            UniquePtrJobTest_5,
+            job = make_unique::<DefaultJobTestAcquireTaskIdTestTestBodyJobTest>(
+                DefaultJobTestAcquireTaskIdTestTestBodyJobTest::new()
+            )
         );
-        let _job = rt::guard(&raw mut job);
-        let mut state = __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__587c3::<
-            DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest,
-        >(platform, &raw mut job, &mut task_priority::kUserVisible, &mut 1);
-        let _state = rt::guard(&raw mut state);
+        rt::scoped!(
+            shared_ptr<DefaultJobState>,
+            state = make_shared_3::<
+                *mut DefaultPlatform,
+                *mut UniquePtrJobTest_5,
+                *mut TaskPriority,
+                *mut i32,
+                DefaultJobState,
+                DefaultPlatform,
+                UniquePtrJobTest_5,
+                TaskPriority,
+                i32,
+            >(platform, &raw mut job, &mut TaskPriority::UserVisible, &mut 1)
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u8(
+            EqHelper::compare::<u32, u8>(
                 &raw mut gtest_ar,
                 c"0U".as_ptr(),
                 c"state->AcquireTaskId()".as_ptr(),
                 &0,
-                &DefaultJobState::AcquireTaskId(state.op_arrow()),
+                &DefaultJobState::acquire_task_id(state.arrow()),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         287,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u8(
+            EqHelper::compare::<u32, u8>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"state->AcquireTaskId()".as_ptr(),
                 &1,
-                &DefaultJobState::AcquireTaskId(state.op_arrow()),
+                &DefaultJobState::acquire_task_id(state.arrow()),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         288,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u8(
+            EqHelper::compare::<u32, u8>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"state->AcquireTaskId()".as_ptr(),
                 &2,
-                &DefaultJobState::AcquireTaskId(state.op_arrow()),
+                &DefaultJobState::acquire_task_id(state.arrow()),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         289,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u8(
+            EqHelper::compare::<u32, u8>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"state->AcquireTaskId()".as_ptr(),
                 &3,
-                &DefaultJobState::AcquireTaskId(state.op_arrow()),
+                &DefaultJobState::acquire_task_id(state.arrow()),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         290,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u8(
+            EqHelper::compare::<u32, u8>(
                 &raw mut gtest_ar,
                 c"4U".as_ptr(),
                 c"state->AcquireTaskId()".as_ptr(),
                 &4,
-                &DefaultJobState::AcquireTaskId(state.op_arrow()),
+                &DefaultJobState::acquire_task_id(state.arrow()),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         291,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        DefaultJobState::ReleaseTaskId(state.op_arrow(), 1);
-        DefaultJobState::ReleaseTaskId(state.op_arrow(), 3);
+        DefaultJobState::release_task_id(state.arrow(), 1);
+        DefaultJobState::release_task_id(state.arrow(), 3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u8(
+            EqHelper::compare::<u32, u8>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"state->AcquireTaskId()".as_ptr(),
                 &1,
-                &DefaultJobState::AcquireTaskId(state.op_arrow()),
+                &DefaultJobState::acquire_task_id(state.arrow()),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         294,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u8(
+            EqHelper::compare::<u32, u8>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"state->AcquireTaskId()".as_ptr(),
                 &3,
-                &DefaultJobState::AcquireTaskId(state.op_arrow()),
+                &DefaultJobState::acquire_task_id(state.arrow()),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         295,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u8(
+            EqHelper::compare::<u32, u8>(
                 &raw mut gtest_ar,
                 c"5U".as_ptr(),
                 c"state->AcquireTaskId()".as_ptr(),
                 &5,
-                &DefaultJobState::AcquireTaskId(state.op_arrow()),
+                &DefaultJobState::acquire_task_id(state.arrow()),
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                         296,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static DefaultJobTest_AcquireTaskId_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DEFAULT_JOB_TEST_ACQUIRE_TASK_ID_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultJobTest_AcquireTaskId_Test_test_info_() {
-    *DefaultJobTest_AcquireTaskId_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_job_test_acquire_task_id_test_test_info() {
+    *DEFAULT_JOB_TEST_ACQUIRE_TASK_ID_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_6f06_86f06);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultJobTestAcquireTaskIdTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DefaultJobTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AcquireTaskId".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1822,77 +1837,112 @@ pub unsafe fn start_DefaultJobTest_AcquireTaskId_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 270,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-job-unittest.cc".as_ptr(),
                 270,
             ),
-            __Cr_unique_ptr_6f06_86f06::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultJobTest_AcquireTaskId_Test>>(TestFactoryImpl::<
-                    DefaultJobTest_AcquireTaskId_Test,
-                >::internal_new_32b56(
-                ));
+            UniquePtrDefaultJobTestAcquireTaskIdTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultJobTestAcquireTaskIdTest>>(
+                    TestFactoryImplVtable::<DefaultJobTestAcquireTaskIdTest>::new_default_job_test_acquire_task_id_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultJobTest_AcquireTaskId_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest {
+pub struct DefaultJobTestAcquireTaskIdTestTestBodyJobTest {
     pub base: JobTask,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest_vtable {
-    pub destroy: unsafe fn(*mut DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest),
-    pub delete: unsafe fn(*mut DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest),
-    pub Run: unsafe fn(*mut DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest, *mut JobDelegate),
-    pub GetMaxConcurrency: unsafe fn(*const DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest, usize) -> usize,
-}
-
-pub static DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest_VTABLE: rt::Const<(
-    rt::VTable<DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest_vtable {
-        destroy: DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest::dtor,
-        delete: |p0| unsafe {
-            DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest::Run,
-        GetMaxConcurrency: DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest::GetMaxConcurrency,
-    },
-},));
-
-impl DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest {
+impl DefaultJobTestAcquireTaskIdTestTestBodyJobTest {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: JobTask::new() };
         this.base.vptr =
-            &raw const DefaultJobTest_AcquireTaskId_Test_TestBody_JobTest_VTABLE.0.0.slots as *const rt::Table;
+            &raw const DEFAULT_JOB_TEST_ACQUIRE_TASK_ID_TEST_TEST_BODY_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JobTask::dtor(this as *mut JobTask); }
+    pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {}
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {}
 
     #[inline]
-    pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize { 0 }
+    pub unsafe fn get_max_concurrency(this: *const Self, p1: usize) -> usize { 0 }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestAcquireTaskIdTestTestBodyJobTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestAcquireTaskIdTestTestBodyJobTest),
+    pub delete: unsafe fn(*mut DefaultJobTestAcquireTaskIdTestTestBodyJobTest),
+    pub run: unsafe fn(*mut DefaultJobTestAcquireTaskIdTestTestBodyJobTest, *mut JobDelegate),
+    pub get_max_concurrency: unsafe fn(*const DefaultJobTestAcquireTaskIdTestTestBodyJobTest, usize) -> usize,
+}
+
+pub static DEFAULT_JOB_TEST_ACQUIRE_TASK_ID_TEST_TEST_BODY_JOB_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestAcquireTaskIdTestTestBodyJobTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultJobTestAcquireTaskIdTestTestBodyJobTestVtable {
+        destroy: DefaultJobTestAcquireTaskIdTestTestBodyJobTest::destroy,
+        delete: |p0| unsafe {
+            DefaultJobTestAcquireTaskIdTestTestBodyJobTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: DefaultJobTestAcquireTaskIdTestTestBodyJobTest::run,
+        get_max_concurrency: DefaultJobTestAcquireTaskIdTestTestBodyJobTest::get_max_concurrency,
+    },
+},));
+
+impl DefaultJobTestAcquireTaskIdTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DEFAULT_JOB_TEST_ACQUIRE_TASK_ID_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultJobTestAcquireTaskIdTestVtable {
+    pub destroy: unsafe fn(*mut DefaultJobTestAcquireTaskIdTest),
+    pub delete: unsafe fn(*mut DefaultJobTestAcquireTaskIdTest),
+    pub set_up: unsafe fn(*mut DefaultJobTestAcquireTaskIdTest),
+    pub tear_down: unsafe fn(*mut DefaultJobTestAcquireTaskIdTest),
+    pub test_body: unsafe fn(*mut DefaultJobTestAcquireTaskIdTest),
+    pub setup: unsafe fn(*mut DefaultJobTestAcquireTaskIdTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_JOB_TEST_ACQUIRE_TASK_ID_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultJobTestAcquireTaskIdTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultJobTestAcquireTaskIdTestVtable {
+        destroy: DefaultJobTestAcquireTaskIdTest::destroy,
+        delete: |p0| unsafe {
+            DefaultJobTestAcquireTaskIdTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultJobTestAcquireTaskIdTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

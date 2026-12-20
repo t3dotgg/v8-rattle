@@ -4,14 +4,14 @@
 //
 // From src/wasm/std-object-sizes.h
 
-use crate::lib::__functional::operations::{__Cr_equal_to_7c429, __Cr_less_755af};
-use crate::lib::__hash_table::__Cr___hash_table_761e3;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::__Cr_vector_a38e9;
-use crate::lib::map::__Cr_map_a2b55;
-use crate::lib::unordered_map::__Cr_unordered_map_1adad;
+use crate::lib::functional::{equal_to, less};
+use crate::lib::hash_table::__hash_table;
+use crate::lib::map::map;
+use crate::lib::memory::allocator;
+use crate::lib::unordered_map::unordered_map;
 use crate::lib::unordered_set::unordered_set;
+use crate::lib::utility::pair;
+use crate::lib::vector::vector;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::wasm::wasm_module::CallSiteFeedback;
 
@@ -21,32 +21,32 @@ use crate::src::wasm::wasm_module::CallSiteFeedback;
 // typically included in the size of the containing element.
 
 #[inline]
-pub unsafe fn ContentSize<T: Copy>(vector: *const __Cr_vector_a38e9<T, allocator<T>>) -> usize {
+pub unsafe fn content_size<T: Copy>(vector: *const vector<T, allocator<T>>) -> usize {
     // We use {capacity()} rather than {size()} because we want to compute
     // actual memory consumption.
-    __Cr_vector_a38e9::<T, allocator<T>>::capacity(vector).wrapping_mul(size_of::<T>())
+    vector::<T, allocator<T>>::capacity(vector).wrapping_mul(size_of::<T>())
 }
 
 #[inline]
-pub unsafe fn ContentSize_CallSiteFeedback(vector: *const UniqueArray<CallSiteFeedback>) -> usize {
+pub unsafe fn content_size_call_site_feedback(vector: *const UniqueArray<CallSiteFeedback>) -> usize {
     <UniqueArray<CallSiteFeedback>>::size(vector).wrapping_mul(size_of::<CallSiteFeedback>())
 }
 
 #[inline]
-pub unsafe fn ContentSize_40<Key: Copy, T: Copy>(
-    map: *const __Cr_map_a2b55<Key, T, __Cr_less_755af<Key>, allocator<pair<Key, T>>>,
+pub unsafe fn content_size_map<Key: Copy, T: Copy>(
+    map: *const map<Key, T, less<Key>, allocator<pair<Key, T>>>,
 ) -> usize {
     // Very rough lower bound approximation: two internal pointers per entry.
-    __Cr_map_a2b55::<Key, T, __Cr_less_755af<Key>, allocator<pair<Key, T>>>::size(map)
+    map::<Key, T, less<Key>, allocator<pair<Key, T>>>::size(map)
         .wrapping_mul(size_of::<Key>() + size_of::<T>() + 2 * size_of::<*mut rt::c_void>())
 }
 
 #[inline]
-pub unsafe fn ContentSize_46<Key: Copy, T: Copy, Hash: Copy>(
-    map: *const __Cr_unordered_map_1adad<Key, T, Hash, __Cr_equal_to_7c429<Key>>,
+pub unsafe fn content_size_map_2<Key: Copy, T: Copy, Hash: Copy>(
+    map: *const unordered_map<Key, T, Hash, equal_to<Key>>,
 ) -> usize {
     // Very rough lower bound approximation: two internal pointers per entry.
-    let raw = __Cr_unordered_map_1adad::<Key, T, Hash, __Cr_equal_to_7c429<Key>>::size(map)
+    let raw = unordered_map::<Key, T, Hash, equal_to<Key>>::size(map)
         .wrapping_mul(size_of::<Key>() + size_of::<T>() + 2 * size_of::<*mut rt::c_void>());
     // In the spirit of computing lower bounds of definitely-used memory,
     // we assume a 75% fill ratio.
@@ -54,24 +54,12 @@ pub unsafe fn ContentSize_46<Key: Copy, T: Copy, Hash: Copy>(
 }
 
 #[inline]
-pub unsafe fn ContentSize_55<T: Copy, Hash: Copy>(
-    set: *const unordered_set<
-        T,
-        Hash,
-        __Cr_equal_to_7c429<T>,
-        allocator<T>,
-        __Cr___hash_table_761e3<T, Hash, __Cr_equal_to_7c429<T>>,
-    >,
+pub unsafe fn content_size_unordered_set<T: Copy, Hash: Copy>(
+    set: *const unordered_set<T, Hash, equal_to<T>, allocator<T>, __hash_table<T, Hash, equal_to<T>>>,
 ) -> usize {
     // Very rough lower bound approximation: two internal pointers per entry.
-    let raw = unordered_set::<
-        T,
-        Hash,
-        __Cr_equal_to_7c429<T>,
-        allocator<T>,
-        __Cr___hash_table_761e3<T, Hash, __Cr_equal_to_7c429<T>>,
-    >::__Cr_size_const_25261(set)
-    .wrapping_mul(size_of::<T>() + 2 * size_of::<*mut rt::c_void>());
+    let raw = unordered_set::<T, Hash, equal_to<T>, allocator<T>, __hash_table<T, Hash, equal_to<T>>>::size(set)
+        .wrapping_mul(size_of::<T>() + 2 * size_of::<*mut rt::c_void>());
     // In the spirit of computing lower bounds of definitely-used memory,
     // we assume a 75% fill ratio.
     raw.wrapping_mul(4) / 3

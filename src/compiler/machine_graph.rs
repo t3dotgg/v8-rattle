@@ -4,45 +4,119 @@
 //
 // From src/compiler/machine-graph.cc, src/compiler/machine-graph.h
 
-use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::macros::bit_cast;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::codegen::reloc_info::{RelocInfo, RelocInfo_Mode};
-use crate::src::common::globals::kSystemPointerSize;
+use crate::src::codegen::reloc_info::RelocInfoMode;
+use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::compiler::common_node_cache::CommonNodeCache;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_aux_data::NodeAuxDataMap_i32_m1;
+use crate::src::compiler::node_aux_data::NodeAuxDataMap;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::runtime::runtime::Runtime_FunctionId;
+use crate::src::runtime::runtime::FunctionId;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
 
+/// Implements a facade on a TFGraph, enhancing the graph with machine-specific
+/// notions, including a builder for common and machine operators, as well
+/// as caching primitive constants.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MachineGraph {
+    pub graph: *mut TFGraph,
+    pub common: *mut CommonOperatorBuilder,
+    pub machine: *mut MachineOperatorBuilder,
+    pub cache: CommonNodeCache,
+    pub call_counts: NodeAuxDataMap,
+    pub dead: *mut Node,
+}
+
 impl MachineGraph {
-    /// Creates a new (unique) Int32Constant node.
-    pub unsafe fn UniqueInt32Constant(this: *mut Self, value: i32) -> *mut Node {
-        TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::Int32Constant(Self::common(this), value))
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        NodeAuxDataMap::destroy(&raw mut (*this).call_counts);
+        CommonNodeCache::destroy(&raw mut (*this).cache);
     }
 
-    pub unsafe fn UniqueInt64Constant(this: *mut Self, value: isize) -> *mut Node {
-        TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::Int64Constant(Self::common(this), value))
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        graph: *mut TFGraph,
+        common: *mut CommonOperatorBuilder,
+        machine: *mut MachineOperatorBuilder,
+    ) {
+        (*this).graph = graph;
+        (*this).common = common;
+        (*this).machine = machine;
+        CommonNodeCache::construct(&raw mut (*this).cache, Self::zone(this));
+        NodeAuxDataMap::construct(&raw mut (*this).call_counts, Self::zone(this));
+        (*this).dead = std::ptr::null_mut::<Node>();
     }
 
-    /// Creates an Int32Constant node, usually canonicalized.
-    pub unsafe fn Int32Constant(this: *mut Self, value: i32) -> *mut Node {
-        let loc = CommonNodeCache::FindInt32Constant(&raw mut (*this).cache_, value);
+    #[inline]
+    pub unsafe fn uint32_constant(this: *mut Self, value: u32) -> *mut Node {
+        Self::int32_constant(this, bit_cast::<u32, i32>(&raw const value))
+    }
+
+    #[inline]
+    pub unsafe fn uint64_constant(this: *mut Self, value: usize) -> *mut Node {
+        Self::int64_constant(this, bit_cast::<usize, isize>(&raw const value))
+    }
+
+    #[inline]
+    pub unsafe fn pointer_constant(this: *mut Self, value: *mut rt::c_void) -> *mut Node {
+        Self::pointer_constant_isize(this, value as usize as isize)
+    }
+
+    /// Global cache of the dead node.
+    #[inline]
+    pub unsafe fn dead(this: *mut Self) -> *mut Node {
+        if !(*this).dead.is_null() {
+            (*this).dead
+        } else {
+            (*this).dead = TFGraph::new_node_2((*this).graph, CommonOperatorBuilder::dead((*this).common));
+            (*this).dead
+        }
+    }
+
+    #[inline]
+    pub unsafe fn common(this: *const Self) -> *mut CommonOperatorBuilder { (*this).common }
+
+    #[inline]
+    pub unsafe fn machine(this: *const Self) -> *mut MachineOperatorBuilder { (*this).machine }
+
+    #[inline]
+    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { (*this).graph }
+
+    #[inline]
+    pub unsafe fn zone(this: *const Self) -> *mut Zone { TFGraph::zone(Self::graph(this)) }
+
+    /// Creates a new (unique) int32_constant node.
+    pub unsafe fn unique_int32_constant(this: *mut Self, value: i32) -> *mut Node {
+        TFGraph::new_node_2(Self::graph(this), CommonOperatorBuilder::int32_constant(Self::common(this), value))
+    }
+
+    pub unsafe fn unique_int64_constant(this: *mut Self, value: isize) -> *mut Node {
+        TFGraph::new_node_2(Self::graph(this), CommonOperatorBuilder::int64_constant(Self::common(this), value))
+    }
+
+    /// Creates an int32_constant node, usually canonicalized.
+    pub unsafe fn int32_constant(this: *mut Self, value: i32) -> *mut Node {
+        let loc = CommonNodeCache::find_int32_constant(&raw mut (*this).cache, value);
         if (*loc).is_null() {
-            *loc = Self::UniqueInt32Constant(this, value);
+            *loc = Self::unique_int32_constant(this, value);
         }
         *loc
     }
 
-    /// Creates a Int64Constant node, usually canonicalized.
-    pub unsafe fn Int64Constant(this: *mut Self, value: isize) -> *mut Node {
-        let loc = CommonNodeCache::FindInt64Constant(&raw mut (*this).cache_, value);
+    /// Creates a int64_constant node, usually canonicalized.
+    pub unsafe fn int64_constant(this: *mut Self, value: isize) -> *mut Node {
+        let loc = CommonNodeCache::find_int64_constant(&raw mut (*this).cache, value);
         if (*loc).is_null() {
-            *loc = Self::UniqueInt64Constant(this, value);
+            *loc = Self::unique_int64_constant(this, value);
         }
         *loc
     }
@@ -51,204 +125,129 @@ impl MachineGraph {
     /// the target machine.
     /// TODO(turbofan): Code using Int32Constant/Int64Constant to store pointer
     /// constants is probably not serializable.
-    pub unsafe fn IntPtrConstant(this: *mut Self, value: isize) -> *mut Node {
-        if MachineOperatorBuilder::Is32(Self::machine(this)) {
-            Self::Int32Constant(this, value as i32)
+    pub unsafe fn int_ptr_constant(this: *mut Self, value: isize) -> *mut Node {
+        if MachineOperatorBuilder::is32(Self::machine(this)) {
+            Self::int32_constant(this, value as i32)
         } else {
-            Self::Int64Constant(this, value)
+            Self::int64_constant(this, value)
         }
     }
 
-    pub unsafe fn UintPtrConstant(this: *mut Self, value: usize) -> *mut Node {
-        if MachineOperatorBuilder::Is32(Self::machine(this)) {
-            Self::Uint32Constant(this, value as u32)
+    pub unsafe fn uint_ptr_constant(this: *mut Self, value: usize) -> *mut Node {
+        if MachineOperatorBuilder::is32(Self::machine(this)) {
+            Self::uint32_constant(this, value as u32)
         } else {
-            Self::Uint64Constant(this, value)
+            Self::uint64_constant(this, value)
         }
     }
 
-    pub unsafe fn UniqueIntPtrConstant(this: *mut Self, value: isize) -> *mut Node {
-        if MachineOperatorBuilder::Is32(Self::machine(this)) {
-            Self::UniqueInt32Constant(this, value as i32)
+    pub unsafe fn unique_int_ptr_constant(this: *mut Self, value: isize) -> *mut Node {
+        if MachineOperatorBuilder::is32(Self::machine(this)) {
+            Self::unique_int32_constant(this, value as i32)
         } else {
-            Self::UniqueInt64Constant(this, value)
+            Self::unique_int64_constant(this, value)
         }
     }
 
-    pub unsafe fn TaggedIndexConstant(this: *mut Self, value: isize) -> *mut Node {
+    pub unsafe fn tagged_index_constant(this: *mut Self, value: isize) -> *mut Node {
         let value32 = value as i32;
-        let loc = CommonNodeCache::FindTaggedIndexConstant(&raw mut (*this).cache_, value32);
+        let loc = CommonNodeCache::find_tagged_index_constant(&raw mut (*this).cache, value32);
         if (*loc).is_null() {
-            *loc = TFGraph::NewNode(
+            *loc = TFGraph::new_node_2(
                 Self::graph(this),
-                CommonOperatorBuilder::TaggedIndexConstant(Self::common(this), value32),
+                CommonOperatorBuilder::tagged_index_constant(Self::common(this), value32),
             );
         }
         *loc
     }
 
-    pub unsafe fn RelocatableInt32Constant(this: *mut Self, value: i32, rmode: RelocInfo_Mode) -> *mut Node {
-        let loc = CommonNodeCache::FindRelocatableInt32Constant(&raw mut (*this).cache_, value, rmode);
+    pub unsafe fn relocatable_int32_constant(this: *mut Self, value: i32, rmode: RelocInfoMode) -> *mut Node {
+        let loc = CommonNodeCache::find_relocatable_int32_constant(&raw mut (*this).cache, value, rmode as i8);
         if (*loc).is_null() {
-            *loc = TFGraph::NewNode(
+            *loc = TFGraph::new_node_2(
                 Self::graph(this),
-                CommonOperatorBuilder::RelocatableInt32Constant(Self::common(this), value, rmode),
+                CommonOperatorBuilder::relocatable_int32_constant(Self::common(this), value, rmode),
             );
         }
         *loc
     }
 
-    pub unsafe fn RelocatableInt64Constant(this: *mut Self, value: isize, rmode: RelocInfo_Mode) -> *mut Node {
-        let loc = CommonNodeCache::FindRelocatableInt64Constant(&raw mut (*this).cache_, value, rmode);
+    pub unsafe fn relocatable_int64_constant(this: *mut Self, value: isize, rmode: RelocInfoMode) -> *mut Node {
+        let loc = CommonNodeCache::find_relocatable_int64_constant(&raw mut (*this).cache, value, rmode as i8);
         if (*loc).is_null() {
-            *loc = TFGraph::NewNode(
+            *loc = TFGraph::new_node_2(
                 Self::graph(this),
-                CommonOperatorBuilder::RelocatableInt64Constant(Self::common(this), value, rmode),
+                CommonOperatorBuilder::relocatable_int64_constant(Self::common(this), value, rmode),
             );
         }
         *loc
     }
 
-    pub unsafe fn RelocatableIntPtrConstant(this: *mut Self, value: isize, rmode: RelocInfo_Mode) -> *mut Node {
-        if kSystemPointerSize == 8 {
-            Self::RelocatableInt64Constant(this, value, rmode)
+    pub unsafe fn relocatable_int_ptr_constant(this: *mut Self, value: isize, rmode: RelocInfoMode) -> *mut Node {
+        if SYSTEM_POINTER_SIZE == 8 {
+            Self::relocatable_int64_constant(this, value, rmode)
         } else {
-            Self::RelocatableInt32Constant(this, value as i32, rmode)
+            Self::relocatable_int32_constant(this, value as i32, rmode)
         }
     }
 
-    pub unsafe fn RelocatableWasmBuiltinCallTarget(this: *mut Self, builtin: Builtin) -> *mut Node {
-        Self::RelocatableIntPtrConstant(this, builtin as isize, RelocInfo::WASM_STUB_CALL)
+    pub unsafe fn relocatable_wasm_builtin_call_target(this: *mut Self, builtin: Builtin) -> *mut Node {
+        Self::relocatable_int_ptr_constant(this, builtin as isize, RelocInfoMode::WASM_STUB_CALL)
     }
 
-    /// Creates a Float32Constant node, usually canonicalized.
-    pub unsafe fn Float32Constant(this: *mut Self, value: f32) -> *mut Node {
-        let loc = CommonNodeCache::FindFloat32Constant(&raw mut (*this).cache_, value);
+    /// Creates a float32_constant node, usually canonicalized.
+    pub unsafe fn float32_constant(this: *mut Self, value: f32) -> *mut Node {
+        let loc = CommonNodeCache::find_float32_constant(&raw mut (*this).cache, value);
         if (*loc).is_null() {
-            *loc =
-                TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::Float32Constant(Self::common(this), value));
-        }
-        *loc
-    }
-
-    /// Creates a Float64Constant node, usually canonicalized.
-    pub unsafe fn Float64Constant(this: *mut Self, value: f64) -> *mut Node {
-        Self::Float64Constant_Float64(
-            this,
-            Float64::FromBits(base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value)),
-        )
-    }
-
-    pub unsafe fn Float64Constant_Float64(this: *mut Self, value: Float64) -> *mut Node {
-        let loc = CommonNodeCache::FindFloat64Constant(&raw mut (*this).cache_, value);
-        if (*loc).is_null() {
-            *loc = TFGraph::NewNode(
+            *loc = TFGraph::new_node_2(
                 Self::graph(this),
-                CommonOperatorBuilder::Float64Constant_Float64(Self::common(this), value),
+                CommonOperatorBuilder::float32_constant(Self::common(this), value),
             );
         }
         *loc
     }
 
-    /// Creates a PointerConstant node.
-    pub unsafe fn PointerConstant(this: *mut Self, value: isize) -> *mut Node {
-        let loc = CommonNodeCache::FindPointerConstant(&raw mut (*this).cache_, value);
+    /// Creates a float64_constant node, usually canonicalized.
+    pub unsafe fn float64_constant(this: *mut Self, value: f64) -> *mut Node {
+        Self::float64_constant_float64(this, Float64::from_bits(bit_cast::<f64, usize>(&raw const value)))
+    }
+
+    pub unsafe fn float64_constant_float64(this: *mut Self, value: Float64) -> *mut Node {
+        let loc = CommonNodeCache::find_float64_constant(&raw mut (*this).cache, value);
         if (*loc).is_null() {
-            *loc =
-                TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::PointerConstant(Self::common(this), value));
+            *loc = TFGraph::new_node_2(
+                Self::graph(this),
+                CommonOperatorBuilder::float64_constant_float64(Self::common(this), value),
+            );
+        }
+        *loc
+    }
+
+    /// Creates a pointer_constant node.
+    pub unsafe fn pointer_constant_isize(this: *mut Self, value: isize) -> *mut Node {
+        let loc = CommonNodeCache::find_pointer_constant(&raw mut (*this).cache, value);
+        if (*loc).is_null() {
+            *loc = TFGraph::new_node_2(
+                Self::graph(this),
+                CommonOperatorBuilder::pointer_constant(Self::common(this), value),
+            );
         }
         *loc
     }
 
     /// Creates an ExternalConstant node, usually canonicalized.
-    pub unsafe fn ExternalConstant_ExternalReference(this: *mut Self, reference: ExternalReference) -> *mut Node {
-        let loc = CommonNodeCache::FindExternalConstant(&raw mut (*this).cache_, reference);
+    pub unsafe fn external_constant(this: *mut Self, reference: ExternalReference) -> *mut Node {
+        let loc = CommonNodeCache::find_external_constant(&raw mut (*this).cache, reference);
         if (*loc).is_null() {
-            *loc = TFGraph::NewNode(
+            *loc = TFGraph::new_node_2(
                 Self::graph(this),
-                CommonOperatorBuilder::ExternalConstant(Self::common(this), &raw const reference),
+                CommonOperatorBuilder::external_constant(Self::common(this), &raw const reference),
             );
         }
         *loc
     }
 
-    pub unsafe fn ExternalConstant(this: *mut Self, function_id: Runtime_FunctionId) -> *mut Node {
-        Self::ExternalConstant_ExternalReference(this, ExternalReference::Create(function_id))
+    pub unsafe fn external_constant_function_id(this: *mut Self, function_id: FunctionId) -> *mut Node {
+        Self::external_constant(this, ExternalReference::create_function_id(function_id))
     }
-}
-
-/// Implements a facade on a TFGraph, enhancing the graph with machine-specific
-/// notions, including a builder for common and machine operators, as well
-/// as caching primitive constants.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MachineGraph {
-    pub graph_: *mut TFGraph,
-    pub common_: *mut CommonOperatorBuilder,
-    pub machine_: *mut MachineOperatorBuilder,
-    pub cache_: CommonNodeCache,
-    pub call_counts_: NodeAuxDataMap_i32_m1,
-    pub Dead_: *mut Node,
-}
-
-impl MachineGraph {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        NodeAuxDataMap_i32_m1::dtor(&raw mut (*this).call_counts_);
-        CommonNodeCache::dtor(&raw mut (*this).cache_);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        graph: *mut TFGraph,
-        common: *mut CommonOperatorBuilder,
-        machine: *mut MachineOperatorBuilder,
-    ) {
-        (*this).graph_ = graph;
-        (*this).common_ = common;
-        (*this).machine_ = machine;
-        CommonNodeCache::ctor(&raw mut (*this).cache_, Self::zone(this));
-        NodeAuxDataMap_i32_m1::ctor(&raw mut (*this).call_counts_, Self::zone(this));
-        (*this).Dead_ = std::ptr::null_mut::<Node>();
-    }
-
-    #[inline]
-    pub unsafe fn Uint32Constant(this: *mut Self, value: u32) -> *mut Node {
-        Self::Int32Constant(this, base_bit_cast_T_144_2b5b3::<u32, i32>(&raw const value))
-    }
-
-    #[inline]
-    pub unsafe fn Uint64Constant(this: *mut Self, value: usize) -> *mut Node {
-        Self::Int64Constant(this, base_bit_cast_T_144_2b5b3::<usize, isize>(&raw const value))
-    }
-
-    #[inline]
-    pub unsafe fn PointerConstant_void(this: *mut Self, value: *mut rt::c_void) -> *mut Node {
-        Self::PointerConstant(this, value as usize as isize)
-    }
-
-    /// Global cache of the dead node.
-    #[inline]
-    pub unsafe fn Dead(this: *mut Self) -> *mut Node {
-        if !(*this).Dead_.is_null() {
-            (*this).Dead_
-        } else {
-            (*this).Dead_ = TFGraph::NewNode((*this).graph_, CommonOperatorBuilder::Dead((*this).common_));
-            (*this).Dead_
-        }
-    }
-
-    #[inline]
-    pub unsafe fn common(this: *const Self) -> *mut CommonOperatorBuilder { (*this).common_ }
-
-    #[inline]
-    pub unsafe fn machine(this: *const Self) -> *mut MachineOperatorBuilder { (*this).machine_ }
-
-    #[inline]
-    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { (*this).graph_ }
-
-    #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { TFGraph::zone(Self::graph(this)) }
 }

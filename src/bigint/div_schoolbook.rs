@@ -25,14 +25,14 @@ use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits};
 //
 // [1] https://golang.org/LICENSE
 
-/// Returns whether (factor1 * factor2) > (high << kDigitBits) + low.
-pub unsafe fn ProductGreaterThan(factor1: usize, factor2: usize, high: usize, low: usize) -> bool {
+/// Returns whether (factor1 * factor2) > (high << DIGIT_BITS) + low.
+pub unsafe fn product_greater_than(factor1: usize, factor2: usize, high: usize, low: usize) -> bool {
     let mut result_high: usize = 0;
     let result_low = digit_mul(factor1, factor2, &raw mut result_high);
     result_high > high || (result_high == high && result_low > low)
 }
 
-/// {DivideSchoolbook} below performs 2-by-1 digit divisions. On arm/arm64, there
+/// {divide_schoolbook} below performs 2-by-1 digit divisions. On arm/arm64, there
 /// is no matching machine instruction for that, and the fallback is slow.
 /// Fortunately, the divisor is always the same, so a faster alternative is to
 /// precompute its modular multiplicative inverse, and then replace the division
@@ -40,17 +40,17 @@ pub unsafe fn ProductGreaterThan(factor1: usize, factor2: usize, high: usize, lo
 /// On x64 this is approximately as fast as using {digit_div} directly.
 /// Note: this relies on {divisor} being left-shifted such that its most
 /// significant bit is set, making this technique difficult to apply to
-/// {DivideSingle}.
+/// {divide_single}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MultiplicativeDigitDiv {
-    pub divisor_: usize,
-    pub inverse_: usize,
+    pub divisor: usize,
+    pub inverse: usize,
 }
 
 impl MultiplicativeDigitDiv {
     #[inline]
-    pub unsafe fn new(divisor: usize) -> Self { Self { divisor_: divisor, inverse_: Self::ComputeInverse(divisor) } }
+    pub unsafe fn new(divisor: usize) -> Self { Self { divisor, inverse: Self::compute_inverse(divisor) } }
 
     /// Reference:
     /// https://gmplib.org/~tege/division-paper.pdf, "Algorithm 4".
@@ -60,7 +60,7 @@ impl MultiplicativeDigitDiv {
         // "mod β" means "truncate to digit_t width".
         // 1. <q1, q0> ← v*u1
         let mut q1: usize = 0;
-        let mut q0 = digit_mul(high, (*this).inverse_, &raw mut q1);
+        let mut q0 = digit_mul(high, (*this).inverse, &raw mut q1);
         // 2. <q1, q0> ← <q1, q0> + <u1, u0>
         let mut carry: usize = 0;
         q0 = digit_add2(q0, low, &raw mut carry);
@@ -68,20 +68,20 @@ impl MultiplicativeDigitDiv {
         // 3. q1 ← (q1 + 1) mod β
         q1 = q1.wrapping_add(1);
         // 4. r ← (u0 − q1*d) mod β
-        let mut r = low.wrapping_sub(q1.wrapping_mul((*this).divisor_));
+        let mut r = low.wrapping_sub(q1.wrapping_mul((*this).divisor));
         // 5. if r > q0:  // Unpredictable condition
         if r > q0 {
             // 6. q1 ← (q1 − 1) mod β
             q1 = q1.wrapping_sub(1);
             // 7. r ← (r + d) mod β
-            r = r.wrapping_add((*this).divisor_);
+            r = r.wrapping_add((*this).divisor);
         }
         // 8 if r >= d:  // Unlikely condition
-        if r >= (*this).divisor_ {
+        if r >= (*this).divisor {
             // 9. q1 ← q1 + 1
             q1 = q1.wrapping_add(1);
             // 10. r ← r − d
-            r = r.wrapping_sub((*this).divisor_);
+            r = r.wrapping_sub((*this).divisor);
         }
         // 11. return q1, r
         *remainder = r;
@@ -89,7 +89,7 @@ impl MultiplicativeDigitDiv {
     }
 
     #[inline]
-    pub unsafe fn ComputeInverse(divisor: usize) -> usize {
+    pub unsafe fn compute_inverse(divisor: usize) -> usize {
         let high = !divisor;
         let low: usize = !0;
         // Single {div} machine instruction via inline assembly.
@@ -106,7 +106,7 @@ impl ProcessorImpl {
     // If Q is present, its length must be at least A.len - B.len + 1.
     // If R is present, its length must be at least B.len.
     // See Knuth, Volume 2, section 4.3.1, Algorithm D.
-    pub unsafe fn DivideSchoolbook(
+    pub unsafe fn divide_schoolbook(
         this: *mut Self,
         Q: *mut RWDigits,
         R: *mut RWDigits,
@@ -114,13 +114,13 @@ impl ProcessorImpl {
         B: *mut Digits,
     ) {
         let processor = this as *mut Processor;
-        let needed_scratch_space = (*A).len_.wrapping_add((*B).len_).wrapping_add(1);
+        let needed_scratch_space = (*A).len.wrapping_add((*B).len).wrapping_add(1);
         // Try to avoid allocations by caching some scratch memory on the processor.
-        if needed_scratch_space <= Processor::kSmallScratchSize {
-            divide(this, *Q, *R, *A, *B, at(Processor::GetSmallScratch(processor).base.digits_));
+        if needed_scratch_space <= Processor::SMALL_SCRATCH_SIZE {
+            divide(this, *Q, *R, *A, *B, at(Processor::get_small_scratch(processor).base.digits));
         } else {
             let scratch = rt::scoped(ScratchDigits::new(needed_scratch_space, Processor::platform(processor)));
-            divide(this, *Q, *R, *A, *B, at(scratch.0.base.base.digits_));
+            divide(this, *Q, *R, *A, *B, at(scratch.0.base.base.digits));
         }
     }
 }
@@ -201,9 +201,9 @@ unsafe fn divide(processor: *mut ProcessorImpl, Q: RWDigits, R: RWDigits, A: Dig
     // Knuth's book, as well as with Go's implementation of this algorithm.
     // Maintaining this consistency is probably more useful than trying to
     // come up with more descriptive names for them.
-    let n = B.len_ as usize;
-    let a_len = A.len_ as usize;
-    let q_len = Q.base.len_ as usize;
+    let n = B.len as usize;
+    let a_len = A.len as usize;
+    let q_len = Q.base.len as usize;
     let m = a_len.wrapping_sub(n);
 
     // D1.
@@ -211,14 +211,14 @@ unsafe fn divide(processor: *mut ProcessorImpl, Q: RWDigits, R: RWDigits, A: Dig
     // to prevent the digit-wise divisions (see {vn1_divisor.div()} below) from
     // overflowing (they take a two digits wide input, and return a one digit
     // result).
-    let shift = get(at(B.digits_), n.wrapping_sub(1)).leading_zeros();
+    let shift = get(at(B.digits), n.wrapping_sub(1)).leading_zeros();
     // {b} is B normalized. Don't use {B} past this point!
     let b = scratch;
-    shift_left(b, at(B.digits_), n, shift);
+    shift_left(b, at(B.digits), n, shift);
     // {u} holds the (continuously updated) remaining part of the dividend, which
     // eventually becomes the remainder.
     let u = scratch.add(n);
-    let top = shift_left(u, at(A.digits_), a_len, shift);
+    let top = shift_left(u, at(A.digits), a_len, shift);
     set(u, a_len, top);
 
     // D2.
@@ -248,7 +248,7 @@ unsafe fn divide(processor: *mut ProcessorImpl, Q: RWDigits, R: RWDigits, A: Dig
             // digit, i.e. by testing whether
             // qhat * v_{n-2} > (rhat << kDigitBits) + u_{j+n-2}.
             let ujn2 = get(uj, n.wrapping_sub(2));
-            while ProductGreaterThan(qhat, vn2, rhat, ujn2) {
+            while product_greater_than(qhat, vn2, rhat, ujn2) {
                 qhat = qhat.wrapping_sub(1);
                 let (sum, over) = rhat.overflowing_add(vn1);
                 rhat = sum;
@@ -265,7 +265,7 @@ unsafe fn divide(processor: *mut ProcessorImpl, Q: RWDigits, R: RWDigits, A: Dig
         // was one too high, so we must correct it and undo one subtraction of
         // the (shifted) divisor.
         if qhat != 0 {
-            ProcessorImpl::AddWorkEstimate(processor, n);
+            ProcessorImpl::add_work_estimate(processor, n);
             if subtract_product(uj, b, n, qhat) {
                 add_back(uj, b, n);
                 qhat = qhat.wrapping_sub(1);
@@ -273,22 +273,22 @@ unsafe fn divide(processor: *mut ProcessorImpl, Q: RWDigits, R: RWDigits, A: Dig
         }
 
         if j < q_len {
-            set(at(Q.base.digits_), j, qhat);
+            set(at(Q.base.digits), j, qhat);
         }
         if j == 0 {
             break;
         }
         j = j.wrapping_sub(1);
     }
-    let r_len = R.base.len_ as usize;
+    let r_len = R.base.len as usize;
     if r_len != 0 {
-        shift_right(at(R.base.digits_), u, n, shift);
+        shift_right(at(R.base.digits), u, n, shift);
         for i in n..r_len {
-            set(at(R.base.digits_), i, 0);
+            set(at(R.base.digits), i, 0);
         }
     }
     // If Q has extra storage, clear it.
     for i in m.wrapping_add(1)..q_len {
-        set(at(Q.base.digits_), i, 0);
+        set(at(Q.base.digits), i, 0);
     }
 }

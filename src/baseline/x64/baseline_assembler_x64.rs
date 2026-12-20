@@ -4,33 +4,30 @@
 //
 // From src/baseline/x64/baseline-assembler-x64-inl.h
 
-use crate::include::v8_internal::{SmiValuesAre31Bits, kSmiShiftSize, kSmiTag, kSmiTagMask, kSmiTagSize};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::baseline::baseline_assembler::{
-    BaselineAssembler, BaselineAssembler_CompressionMode, baseline_assembler_compression_mode,
-};
+use crate::include::v8_internal::{SMI_SHIFT_SIZE, SMI_TAG, SMI_TAG_MASK, SMI_TAG_SIZE, smi_values_are31_bits};
+use crate::src::base::logging::unreachable;
+use crate::src::baseline::baseline_assembler::{BaselineAssembler, CompressionMode, Move};
 use crate::src::codegen::assembler::SlotDescriptor;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{BaselineLeaveFrameDescriptor, WriteBarrierDescriptor};
-use crate::src::codegen::label::{Label, Label_Distance};
-use crate::src::codegen::macro_assembler::{read_only_check, smi_check};
-use crate::src::codegen::reloc_info::RelocInfo;
-use crate::src::codegen::x64::assembler_x64::{
-    Assembler, Condition, Immediate, Operand, greater_equal, kEqual, kLessThan, kNotEqual, kOverflow, kUnsignedLessThan,
-};
-use crate::src::codegen::x64::macro_assembler_x64::{FieldOperand, FieldOperand_TaggedRegister, MacroAssembler};
+use crate::src::codegen::label::{Label, LabelDistance};
+use crate::src::codegen::macro_assembler::{ReadOnlyCheck, SmiCheck};
+use crate::src::codegen::reloc_info::RelocInfoMode;
+use crate::src::codegen::x64::assembler_x64::{Assembler, Condition, Immediate, Operand};
+use crate::src::codegen::x64::macro_assembler_x64::{MacroAssembler, field_operand, field_operand_tagged_register};
 use crate::src::codegen::x64::register_x64::{
-    Register, TaggedRegister, kContextRegister, kInterpreterAccumulatorRegister, kPtrComprCageBaseRegister, r11, r12,
-    r15, r8, r9, rbp,
+    CONTEXT_REGISTER, INTERPRETER_ACCUMULATOR_REGISTER, PTR_COMPR_CAGE_BASE_REGISTER, R11, R12, R15, R8, R9, RBP,
+    Register, TaggedRegister,
 };
-use crate::src::common::globals::{kSystemPointerSize, kTaggedSize, save_fp_regs_mode};
-use crate::src::common::operation::{Operation, operation};
+use crate::src::common::globals::{SYSTEM_POINTER_SIZE, SaveFPRegsMode, TAGGED_SIZE};
+use crate::src::common::operation::Operation;
 use crate::src::execution::frame_constants::{BaselineFrameConstants, StandardFrameConstants, UnoptimizedFrameConstants};
 use crate::src::execution::frames::StackFrame;
 use crate::src::handles::handles::Handle;
+use crate::src::interpreter::bytecode_register;
 use crate::src::interpreter::bytecode_register::RegisterList;
 use crate::src::objects::cell::Cell;
-use crate::src::objects::code_kind::code_kind;
+use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::fixed_array::FixedArray;
@@ -43,336 +40,319 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
-use crate::src::objects::tagged::{Tagged_Smi, Tagged_TaggedIndex};
+use crate::src::objects::tagged::{TaggedSmi, TaggedTaggedIndex};
 use crate::src::roots::roots::RootIndex;
-use crate::src::runtime::runtime::Runtime;
+use crate::src::runtime::runtime::FunctionId;
 use crate::src::utils::utils::FeedbackSlot;
 use rt::offset_of;
 
-/// Avoid using kScratchRegister(==r10) since the macro-assembler doesn't use
+/// Avoid using SCRATCH_REGISTER(==r10) since the macro-assembler doesn't use
 /// this scope and will conflict.
-pub static kScratchRegisters: rt::Const<[Register; 5]> = rt::Const::new([r8, r9, r11, r12, r15]);
+pub static SCRATCH_REGISTERS: rt::Const<[Register; 5]> = rt::Const::new([R8, R9, R11, R12, R15]);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BaselineAssembler_ScratchRegisterScope {
-    pub assembler_: *mut BaselineAssembler,
-    pub prev_scope_: *mut BaselineAssembler_ScratchRegisterScope,
-    pub registers_used_: i32,
+pub struct ScratchRegisterScope {
+    pub assembler: *mut BaselineAssembler,
+    pub prev_scope: *mut ScratchRegisterScope,
+    pub registers_used: i32,
 }
 
-impl rt::Destroy for BaselineAssembler_ScratchRegisterScope {
+impl ScratchRegisterScope {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, assembler: *mut BaselineAssembler) {
+        (*this).assembler = assembler;
+        (*this).prev_scope = (*assembler).scratch_register_scope;
+        (*this).registers_used = if (*this).prev_scope.is_null() { 0 } else { (*(*this).prev_scope).registers_used };
+        (*(*this).assembler).scratch_register_scope = this;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).scratch_register_scope = (*this).prev_scope; }
+
+    #[inline]
+    pub unsafe fn acquire_scratch(this: *mut Self) -> Register {
+        let v = (*this).registers_used;
+        (*this).registers_used = v.wrapping_add(1);
+        *(SCRATCH_REGISTERS.p() as *const Register).offset(v as isize)
+    }
+}
+
+impl rt::Destroy for ScratchRegisterScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BaselineAssembler_ScratchRegisterScope) {
-        BaselineAssembler_ScratchRegisterScope::dtor(this)
-    }
-}
-
-impl BaselineAssembler_ScratchRegisterScope {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, assembler: *mut BaselineAssembler) {
-        (*this).assembler_ = assembler;
-        (*this).prev_scope_ = (*assembler).scratch_register_scope_;
-        (*this).registers_used_ =
-            if (*this).prev_scope_.is_null() { 0 } else { (*(*this).prev_scope_).registers_used_ };
-        (*(*this).assembler_).scratch_register_scope_ = this;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { (*(*this).assembler_).scratch_register_scope_ = (*this).prev_scope_; }
-
-    #[inline]
-    pub unsafe fn AcquireScratch(this: *mut Self) -> Register {
-        let v_1 = (*this).registers_used_;
-        (*this).registers_used_ = v_1.wrapping_add(1);
-        *(kScratchRegisters.p() as *const Register).offset(v_1 as isize)
-    }
+    unsafe fn destroy(this: *mut ScratchRegisterScope) { ScratchRegisterScope::destroy(this) }
 }
 
 impl BaselineAssembler {
     #[inline]
-    pub unsafe fn RegisterFrameOperand(
-        interpreter_register: crate::src::interpreter::bytecode_register::Register,
-    ) -> Operand {
-        rt::local!(v_1, Operand);
-        Operand::ctor_Register_i32(v_1, rbp, interpreter_register.ToOperand().wrapping_mul(kSystemPointerSize));
-        *v_1
+    pub unsafe fn register_frame_operand(interpreter_register: bytecode_register::Register) -> Operand {
+        rt::local!(v = Operand::construct(RBP, interpreter_register.to_operand().wrapping_mul(SYSTEM_POINTER_SIZE)));
+        *v
     }
 
     #[inline]
-    pub unsafe fn RegisterFrameAddress(
+    pub unsafe fn register_frame_address(
         this: *mut Self,
-        interpreter_register: crate::src::interpreter::bytecode_register::Register,
+        interpreter_register: bytecode_register::Register,
         rscratch: Register,
     ) {
-        Assembler::leaq_Register_Operand((*this).masm_ as *mut Assembler, rscratch, {
-            rt::local!(v_1, Operand);
-            Operand::ctor_Register_i32(v_1, rbp, interpreter_register.ToOperand().wrapping_mul(kSystemPointerSize));
-            *v_1
+        Assembler::leaq((*this).masm as *mut Assembler, rscratch, {
+            rt::local!(
+                v = Operand::construct(RBP, interpreter_register.to_operand().wrapping_mul(SYSTEM_POINTER_SIZE))
+            );
+            *v
         });
     }
 
     #[inline]
-    pub unsafe fn FeedbackVectorOperand(this: *mut Self) -> Operand {
-        rt::local!(v_1, Operand);
-        Operand::ctor_Register_i32(v_1, rbp, UnoptimizedFrameConstants::kFeedbackVectorFromFp);
-        *v_1
+    pub unsafe fn feedback_vector_operand(this: *mut Self) -> Operand {
+        rt::local!(v = Operand::construct(RBP, UnoptimizedFrameConstants::FEEDBACK_VECTOR_FROM_FP));
+        *v
     }
 
     #[inline]
-    pub unsafe fn FeedbackCellOperand(this: *mut Self) -> Operand {
-        rt::local!(v_1, Operand);
-        Operand::ctor_Register_i32(v_1, rbp, BaselineFrameConstants::kFeedbackCellFromFp);
-        *v_1
+    pub unsafe fn feedback_cell_operand(this: *mut Self) -> Operand {
+        rt::local!(v = Operand::construct(RBP, BaselineFrameConstants::FEEDBACK_CELL_FROM_FP));
+        *v
     }
 
     #[inline]
-    pub unsafe fn Bind(this: *mut Self, label: *mut Label) { Assembler::bind((*this).masm_ as *mut Assembler, label); }
+    pub unsafe fn bind(this: *mut Self, label: *mut Label) { Assembler::bind((*this).masm as *mut Assembler, label); }
 
     /// Marks the current position as a valid jump target on CFI enabled
     /// architectures.
     #[inline]
-    pub unsafe fn JumpTarget(this: *mut Self) { Assembler::endbr64((*this).masm_ as *mut Assembler); }
+    pub unsafe fn jump_target(this: *mut Self) { Assembler::endbr64((*this).masm as *mut Assembler); }
 
     #[inline]
-    pub unsafe fn Jump(this: *mut Self, target: *mut Label, distance: Label_Distance) {
-        Assembler::jmp_Label_ptr((*this).masm_ as *mut Assembler, target, distance);
+    pub unsafe fn jump(this: *mut Self, target: *mut Label, distance: LabelDistance) {
+        Assembler::jmp((*this).masm as *mut Assembler, target, distance);
     }
 
     #[inline]
-    pub unsafe fn JumpIfRoot(
+    pub unsafe fn jump_if_root(
         this: *mut Self,
         value: Register,
         index: RootIndex,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        MacroAssembler::JumpIfRoot((*this).masm_, value, index, target, distance);
+        MacroAssembler::jump_if_root((*this).masm, value, index, target, distance);
     }
 
     #[inline]
-    pub unsafe fn JumpIfNotRoot(
+    pub unsafe fn jump_if_not_root(
         this: *mut Self,
         value: Register,
         index: RootIndex,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        MacroAssembler::JumpIfNotRoot((*this).masm_, value, index, target, distance);
+        MacroAssembler::jump_if_not_root((*this).masm, value, index, target, distance);
     }
 
     #[inline]
-    pub unsafe fn JumpIfSmi(this: *mut Self, value: Register, target: *mut Label, distance: Label_Distance) {
-        MacroAssembler::JumpIfSmi((*this).masm_, value, target, distance);
+    pub unsafe fn jump_if_smi(this: *mut Self, value: Register, target: *mut Label, distance: LabelDistance) {
+        MacroAssembler::jump_if_smi((*this).masm, value, target, distance);
     }
 
     #[inline]
-    pub unsafe fn JumpIfNotSmi(this: *mut Self, value: Register, target: *mut Label, distance: Label_Distance) {
-        MacroAssembler::JumpIfNotSmi_Register((*this).masm_, value, target, distance);
+    pub unsafe fn jump_if_not_smi(this: *mut Self, value: Register, target: *mut Label, distance: LabelDistance) {
+        MacroAssembler::jump_if_not_smi((*this).masm, value, target, distance);
     }
 
     #[inline]
-    pub unsafe fn TestAndBranch(
+    pub unsafe fn test_and_branch(
         this: *mut Self,
         value: Register,
         mask: i32,
         cc: Condition,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
         if (mask & 0xff) == mask {
-            Assembler::testb_Register_Immediate((*this).masm_ as *mut Assembler, value, Immediate::new(mask));
+            Assembler::testb_immediate((*this).masm as *mut Assembler, value, Immediate::new(mask));
         } else {
-            Assembler::testl_Register_Immediate((*this).masm_ as *mut Assembler, value, Immediate::new(mask));
+            Assembler::testl::<Register, Immediate>((*this).masm as *mut Assembler, value, Immediate::new(mask));
         }
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
+        Assembler::j((*this).masm as *mut Assembler, cc, target, distance);
     }
 
     /// Fast JS_RECEIVER test which assumes to receive either a primitive object or
     /// a js receiver.
     #[inline]
-    pub unsafe fn JumpIfJSAnyIsPrimitive(
+    pub unsafe fn jump_if_js_any_is_primitive(
         this: *mut Self,
         heap_object: Register,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        rt::local!(temps, BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(temps, this);
-        let _temps = rt::guard(temps);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
-        MacroAssembler::JumpIfJSAnyIsPrimitive((*this).masm_, heap_object, scratch, target, distance);
+        rt::object!(temps = ScratchRegisterScope::construct(this));
+        let scratch = ScratchRegisterScope::acquire_scratch(temps);
+        MacroAssembler::jump_if_js_any_is_primitive((*this).masm, heap_object, scratch, target, distance);
     }
 
     /// Might not load the map into the scratch register.
     #[inline]
-    pub unsafe fn JumpIfObjectTypeFast(
+    pub unsafe fn jump_if_object_type_fast(
         this: *mut Self,
         cc: Condition,
         object: Register,
         instance_type: InstanceType,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        rt::local!(temps, BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(temps, this);
-        let _temps = rt::guard(temps);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
-        if cc == kEqual || cc == kNotEqual {
-            MacroAssembler::IsObjectType((*this).masm_, object, instance_type, scratch);
+        rt::object!(temps = ScratchRegisterScope::construct(this));
+        let scratch = ScratchRegisterScope::acquire_scratch(temps);
+        if matches!(cc, Condition::Equal | Condition::NotEqual) {
+            MacroAssembler::is_object_type((*this).masm, object, instance_type, scratch);
         } else {
-            MacroAssembler::CmpObjectType((*this).masm_, object, instance_type, scratch);
+            MacroAssembler::cmp_object_type((*this).masm, object, instance_type, scratch);
         }
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
+        Assembler::j((*this).masm as *mut Assembler, cc, target, distance);
     }
 
     #[inline]
-    pub unsafe fn JumpIfObjectType(
+    pub unsafe fn jump_if_object_type(
         this: *mut Self,
         cc: Condition,
         object: Register,
         instance_type: InstanceType,
         map: Register,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        MacroAssembler::CmpObjectType((*this).masm_, object, instance_type, map);
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
+        MacroAssembler::cmp_object_type((*this).masm, object, instance_type, map);
+        Assembler::j((*this).masm as *mut Assembler, cc, target, distance);
     }
 
     #[inline]
-    pub unsafe fn JumpIfSmi_Condition(
+    pub unsafe fn jump_if_smi_condition(
         this: *mut Self,
         cc: Condition,
         lhs: Register,
-        smi: Tagged_Smi,
+        smi: TaggedSmi,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        MacroAssembler::SmiCompare_Register_Tagged_Smi((*this).masm_, lhs, smi);
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
+        MacroAssembler::smi_compare_smi((*this).masm, lhs, smi);
+        Assembler::j((*this).masm as *mut Assembler, cc, target, distance);
     }
 
     /// Jumps to |target| unless both |lhs| and |rhs| are Smis, using a single
     /// merged tag test.
     #[inline]
-    pub unsafe fn JumpIfNotBothSmi(
+    pub unsafe fn jump_if_not_both_smi(
         this: *mut Self,
         lhs: Register,
         rhs: Register,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        rt::local!(temps, BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(temps, this);
-        let _temps = rt::guard(temps);
-        let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(temps);
-        Assembler::movq_Register_Register((*this).masm_ as *mut Assembler, tmp, lhs);
-        Assembler::orq_Register_Register((*this).masm_ as *mut Assembler, tmp, rhs);
-        MacroAssembler::JumpIfNotSmi_Register((*this).masm_, tmp, target, distance);
+        rt::object!(temps = ScratchRegisterScope::construct(this));
+        let tmp = ScratchRegisterScope::acquire_scratch(temps);
+        Assembler::movq::<Register, Register>((*this).masm as *mut Assembler, tmp, lhs);
+        Assembler::orq_register::<Register>((*this).masm as *mut Assembler, tmp, rhs);
+        MacroAssembler::jump_if_not_smi((*this).masm, tmp, target, distance);
     }
 
     /// Compares two tagged values without asserting that they are Smis.
     #[inline]
-    pub unsafe fn JumpIfTagged_Condition_Register_Register_Label_ptr_Distance(
+    pub unsafe fn jump_if_tagged(
         this: *mut Self,
         cc: Condition,
         lhs: Register,
         rhs: Register,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        Assembler::cmp_tagged_Register_Register((*this).masm_ as *mut Assembler, lhs, rhs);
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
+        Assembler::cmp_tagged::<Register, Register>((*this).masm as *mut Assembler, lhs, rhs);
+        Assembler::j((*this).masm as *mut Assembler, cc, target, distance);
     }
 
     /// value := value + Smi(constant). Jumps to |overflow| when the result is not
     /// a valid Smi.
     #[inline]
-    pub unsafe fn SmiAddConstantAndJumpIfOverflow(
+    pub unsafe fn smi_add_constant_and_jump_if_overflow(
         this: *mut Self,
         value: Register,
         constant: i32,
         overflow: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(scope, this);
-        let _scope = rt::guard(scope);
-        let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
-        if SmiValuesAre31Bits() {
-            Assembler::movl_Register_Register((*this).masm_ as *mut Assembler, tmp, value);
-            Assembler::addl_Register_Immediate(
-                (*this).masm_ as *mut Assembler,
+        rt::object!(scope = ScratchRegisterScope::construct(this));
+        let tmp = ScratchRegisterScope::acquire_scratch(scope);
+        if smi_values_are31_bits() {
+            Assembler::movl::<Register, Register>((*this).masm as *mut Assembler, tmp, value);
+            Assembler::addl::<Register, Immediate>(
+                (*this).masm as *mut Assembler,
                 tmp,
-                Immediate::new_Tagged_Smi(Smi::FromInt(constant)),
+                Immediate::from_smi(Smi::from_int(constant)),
             );
-            Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kOverflow, overflow, distance);
-            Assembler::movsxlq_Register((*this).masm_ as *mut Assembler, value, tmp);
+            Assembler::j((*this).masm as *mut Assembler, Condition::Overflow, overflow, distance);
+            Assembler::movsxlq((*this).masm as *mut Assembler, value, tmp);
         } else {
-            MacroAssembler::Move_Register_Tagged_Smi((*this).masm_, tmp, Smi::FromInt(constant));
-            Assembler::addq_Register_Register((*this).masm_ as *mut Assembler, tmp, value);
-            Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kOverflow, overflow, distance);
-            Assembler::movq_Register_Register((*this).masm_ as *mut Assembler, value, tmp);
+            MacroAssembler::move_smi((*this).masm, tmp, Smi::from_int(constant));
+            Assembler::addq::<Register, Register>((*this).masm as *mut Assembler, tmp, value);
+            Assembler::j((*this).masm as *mut Assembler, Condition::Overflow, overflow, distance);
+            Assembler::movq::<Register, Register>((*this).masm as *mut Assembler, value, tmp);
         }
     }
 
     /// Computes a tagged Smi Add/Sub into |output|. |output| may alias |lhs|.
     /// Jumps to |overflow| without modifying |lhs| when the result is not a Smi.
     #[inline]
-    pub unsafe fn SmiAddSubAndJumpIfOverflow(
+    pub unsafe fn smi_add_sub_and_jump_if_overflow(
         this: *mut Self,
         output: Register,
         lhs: Register,
-        rhs: Tagged_Smi,
+        rhs: TaggedSmi,
         operation: Operation,
         overflow: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(scope, this);
-        let _scope = rt::guard(scope);
-        let result = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
-        if SmiValuesAre31Bits() {
-            Assembler::movl_Register_Register((*this).masm_ as *mut Assembler, result, lhs);
+        rt::object!(scope = ScratchRegisterScope::construct(this));
+        let result = ScratchRegisterScope::acquire_scratch(scope);
+        if smi_values_are31_bits() {
+            Assembler::movl::<Register, Register>((*this).masm as *mut Assembler, result, lhs);
             match operation {
-                operation::kAdd => {
-                    Assembler::addl_Register_Immediate(
-                        (*this).masm_ as *mut Assembler,
+                Operation::Add => {
+                    Assembler::addl::<Register, Immediate>(
+                        (*this).masm as *mut Assembler,
                         result,
-                        Immediate::new_Tagged_Smi(rhs),
+                        Immediate::from_smi(rhs),
                     );
                 }
-                operation::kSubtract => {
-                    Assembler::subl_Register_Immediate(
-                        (*this).masm_ as *mut Assembler,
+                Operation::Subtract => {
+                    Assembler::subl::<Register, Immediate>(
+                        (*this).masm as *mut Assembler,
                         result,
-                        Immediate::new_Tagged_Smi(rhs),
+                        Immediate::from_smi(rhs),
                     );
                 }
                 _ => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
+                    unreachable!();
                 }
             }
-            Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kOverflow, overflow, distance);
-            Assembler::movl_Register_Register((*this).masm_ as *mut Assembler, output, result);
+            Assembler::j((*this).masm as *mut Assembler, Condition::Overflow, overflow, distance);
+            Assembler::movl::<Register, Register>((*this).masm as *mut Assembler, output, result);
         } else {
-            let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
-            MacroAssembler::Move_Register_Tagged_Smi((*this).masm_, tmp, rhs);
-            Assembler::movq_Register_Register((*this).masm_ as *mut Assembler, result, lhs);
+            let tmp = ScratchRegisterScope::acquire_scratch(scope);
+            MacroAssembler::move_smi((*this).masm, tmp, rhs);
+            Assembler::movq::<Register, Register>((*this).masm as *mut Assembler, result, lhs);
             match operation {
-                operation::kAdd => {
-                    Assembler::addq_Register_Register((*this).masm_ as *mut Assembler, result, tmp);
+                Operation::Add => {
+                    Assembler::addq::<Register, Register>((*this).masm as *mut Assembler, result, tmp);
                 }
-                operation::kSubtract => {
-                    Assembler::subq_Register_Register((*this).masm_ as *mut Assembler, result, tmp);
+                Operation::Subtract => {
+                    Assembler::subq_ps::<Register, Register>((*this).masm as *mut Assembler, result, tmp);
                 }
                 _ => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
+                    unreachable!();
                 }
             }
-            Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kOverflow, overflow, distance);
-            Assembler::movq_Register_Register((*this).masm_ as *mut Assembler, output, result);
+            Assembler::j((*this).masm as *mut Assembler, Condition::Overflow, overflow, distance);
+            Assembler::movq::<Register, Register>((*this).masm as *mut Assembler, output, result);
         }
     }
 
@@ -381,86 +361,80 @@ impl BaselineAssembler {
     /// checks. They are currently omitted because their results can exceed the Smi
     /// range.
     #[inline]
-    pub unsafe fn SmiBitwiseOp(this: *mut Self, lhs: Register, rhs: Tagged_Smi, operation: Operation) {
-        if SmiValuesAre31Bits() {
+    pub unsafe fn smi_bitwise_op(this: *mut Self, lhs: Register, rhs: TaggedSmi, operation: Operation) {
+        if smi_values_are31_bits() {
             match operation {
-                operation::kShiftRight => {
+                Operation::ShiftRight => {
                     let shift = rhs.value() & 31;
                     if shift == 0 {
                         return;
                     }
                     // Shift the tagged value, then clear the bit shifted into the Smi tag.
-                    const { assert!(kSmiTag == 0) };
-                    Assembler::sarl_Register((*this).masm_ as *mut Assembler, lhs, Immediate::new(shift));
-                    Assembler::andl_Register_Immediate(
-                        (*this).masm_ as *mut Assembler,
+                    const { assert!(SMI_TAG == 0) };
+                    Assembler::sarl_register((*this).masm as *mut Assembler, lhs, Immediate::new(shift));
+                    Assembler::andl_register::<Immediate>(
+                        (*this).masm as *mut Assembler,
                         lhs,
-                        Immediate::new(!kSmiTagMask as i32),
+                        Immediate::new(!SMI_TAG_MASK as i32),
                     );
                 }
-                operation::kBitwiseAnd => {
-                    Assembler::andl_Register_Immediate(
-                        (*this).masm_ as *mut Assembler,
+                Operation::BitwiseAnd => {
+                    Assembler::andl_register::<Immediate>(
+                        (*this).masm as *mut Assembler,
                         lhs,
-                        Immediate::new_Tagged_Smi(rhs),
+                        Immediate::from_smi(rhs),
                     );
                 }
-                operation::kBitwiseOr => {
-                    Assembler::orl_Register_Immediate(
-                        (*this).masm_ as *mut Assembler,
-                        lhs,
-                        Immediate::new_Tagged_Smi(rhs),
-                    );
+                Operation::BitwiseOr => {
+                    Assembler::orl_register::<Immediate>((*this).masm as *mut Assembler, lhs, Immediate::from_smi(rhs));
                 }
-                operation::kBitwiseXor => {
-                    Assembler::xorl_Register_Immediate(
-                        (*this).masm_ as *mut Assembler,
+                Operation::BitwiseXor => {
+                    Assembler::xorl_register::<Immediate>(
+                        (*this).masm as *mut Assembler,
                         lhs,
-                        Immediate::new_Tagged_Smi(rhs),
+                        Immediate::from_smi(rhs),
                     );
                 }
                 _ => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
+                    unreachable!();
                 }
             }
         } else {
-            rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
-            BaselineAssembler_ScratchRegisterScope::ctor(scope, this);
-            let _scope = rt::guard(scope);
-            let tmp = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
+            rt::object!(scope = ScratchRegisterScope::construct(this));
+            let tmp = ScratchRegisterScope::acquire_scratch(scope);
             match operation {
-                operation::kShiftRight => {
+                Operation::ShiftRight => {
                     let shift = rhs.value() & 31;
                     if shift == 0 {
                         return;
                     }
                     // Combine untagging with the shift, then restore the Smi tag and
                     // padding.
-                    Assembler::sarq_Register(
-                        (*this).masm_ as *mut Assembler,
+                    Assembler::sarq_register(
+                        (*this).masm as *mut Assembler,
                         lhs,
-                        Immediate::new(kSmiShiftSize + kSmiTagSize + shift),
+                        Immediate::new(SMI_SHIFT_SIZE + SMI_TAG_SIZE + shift),
                     );
-                    Assembler::shlq_Register(
-                        (*this).masm_ as *mut Assembler,
+                    Assembler::shlq_register(
+                        (*this).masm as *mut Assembler,
                         lhs,
-                        Immediate::new(kSmiShiftSize + kSmiTagSize),
+                        Immediate::new(SMI_SHIFT_SIZE + SMI_TAG_SIZE),
                     );
                 }
-                operation::kBitwiseAnd => {
-                    MacroAssembler::Move_Register_Tagged_Smi((*this).masm_, tmp, rhs);
-                    Assembler::andq_Register_Register((*this).masm_ as *mut Assembler, lhs, tmp);
+                Operation::BitwiseAnd => {
+                    MacroAssembler::move_smi((*this).masm, tmp, rhs);
+                    Assembler::andq_register::<Register>((*this).masm as *mut Assembler, lhs, tmp);
                 }
-                operation::kBitwiseOr => {
-                    MacroAssembler::Move_Register_Tagged_Smi((*this).masm_, tmp, rhs);
-                    Assembler::orq_Register_Register((*this).masm_ as *mut Assembler, lhs, tmp);
+                Operation::BitwiseOr => {
+                    MacroAssembler::move_smi((*this).masm, tmp, rhs);
+                    Assembler::orq_register::<Register>((*this).masm as *mut Assembler, lhs, tmp);
                 }
-                operation::kBitwiseXor => {
-                    MacroAssembler::Move_Register_Tagged_Smi((*this).masm_, tmp, rhs);
-                    Assembler::xorq_Register_Register((*this).masm_ as *mut Assembler, lhs, tmp);
+                Operation::BitwiseXor => {
+                    MacroAssembler::move_smi((*this).masm, tmp, rhs);
+                    Assembler::xorq_register::<Register>((*this).masm as *mut Assembler, lhs, tmp);
                 }
                 _ => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
+                    unreachable!();
                 }
             }
         }
@@ -468,41 +442,41 @@ impl BaselineAssembler {
 
     /// cmp_tagged
     #[inline]
-    pub unsafe fn JumpIfTagged_Condition_Register_Operand_Label_ptr_Distance(
+    pub unsafe fn jump_if_tagged_operand(
         this: *mut Self,
         cc: Condition,
         value: Register,
         operand: Operand,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        Assembler::cmp_tagged_Register_Operand((*this).masm_ as *mut Assembler, value, operand);
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
+        Assembler::cmp_tagged::<Register, Operand>((*this).masm as *mut Assembler, value, operand);
+        Assembler::j((*this).masm as *mut Assembler, cc, target, distance);
     }
 
     #[inline]
-    pub unsafe fn JumpIfTagged(
+    pub unsafe fn jump_if_tagged_operand_operand(
         this: *mut Self,
         cc: Condition,
         operand: Operand,
         value: Register,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        Assembler::cmp_tagged_Operand_Register((*this).masm_ as *mut Assembler, operand, value);
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
+        Assembler::cmp_tagged::<Operand, Register>((*this).masm as *mut Assembler, operand, value);
+        Assembler::j((*this).masm as *mut Assembler, cc, target, distance);
     }
 
     /// Jumps to the true or false target if the value is a static root known to by
     /// truthy/falsy, fallthrough otherwise.
     #[inline]
-    pub unsafe fn JumpIfStaticRootToBoolean(
+    pub unsafe fn jump_if_static_root_to_boolean(
         this: *mut Self,
         value: Register,
         true_target: *mut Label,
-        true_distance: Label_Distance,
+        true_distance: LabelDistance,
         false_target: *mut Label,
-        false_distance: Label_Distance,
+        false_distance: LabelDistance,
     ) {
         const {
             assert!(
@@ -517,109 +491,156 @@ impl BaselineAssembler {
             )
         };
         // Smi zero is falsey.
-        MacroAssembler::Cmp_Tagged_Smi((*this).masm_, value, Smi::zero());
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kEqual, false_target, false_distance);
+        MacroAssembler::cmp_smi((*this).masm, value, Smi::zero());
+        Assembler::j((*this).masm as *mut Assembler, Condition::Equal, false_target, false_distance);
         // Other Smis are true.
-        MacroAssembler::JumpIfSmi((*this).masm_, value, true_target, true_distance);
+        MacroAssembler::jump_if_smi((*this).masm, value, true_target, true_distance);
         // The falsey static roots are at the start of the cage, just before the true
         // value.
-        Assembler::cmp_tagged_Register_Immediate(
-            (*this).masm_ as *mut Assembler,
+        Assembler::cmp_tagged::<Register, Immediate>(
+            (*this).masm as *mut Assembler,
             value,
             Immediate::new(crate::static_roots::TrueValue as i32),
         );
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kUnsignedLessThan, false_target, false_distance);
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kEqual, true_target, true_distance);
+        Assembler::j((*this).masm as *mut Assembler, Condition::UnsignedLessThan, false_target, false_distance);
+        Assembler::j((*this).masm as *mut Assembler, Condition::Equal, true_target, true_distance);
         // Fallthrough for more complex cases.
     }
 
     #[inline]
-    pub unsafe fn JumpIfByte(
+    pub unsafe fn jump_if_byte(
         this: *mut Self,
         cc: Condition,
         value: Register,
         byte: i32,
         target: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        MacroAssembler::Cmpb((*this).masm_, value, byte);
-        Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
+        MacroAssembler::cmpb((*this).masm, value, byte);
+        Assembler::j((*this).masm as *mut Assembler, cc, target, distance);
     }
 
     #[inline]
-    pub unsafe fn baseline_Move_Register_Register_98329(
-        this: *mut Self,
-        output: crate::src::interpreter::bytecode_register::Register,
-        source: Register,
-    ) {
-        Assembler::movq_Operand_Register((*this).masm_ as *mut Assembler, Self::RegisterFrameOperand(output), source);
-    }
-
-    #[inline]
-    pub unsafe fn Move_Tagged_TaggedIndex(this: *mut Self, output: Register, value: Tagged_TaggedIndex) {
-        MacroAssembler::Move_Register_Tagged_TaggedIndex((*this).masm_, output, value);
-    }
-
-    #[inline]
-    pub unsafe fn Move_Operand_Register(this: *mut Self, output: Operand, source: Register) {
-        Assembler::movq_Operand_Register((*this).masm_ as *mut Assembler, output, source);
-    }
-
-    #[inline]
-    pub unsafe fn Move_ExternalReference(this: *mut Self, output: Register, reference: ExternalReference) {
-        MacroAssembler::Move_Register_ExternalReference((*this).masm_, output, reference);
-    }
-
-    #[inline]
-    pub unsafe fn Move_Handle_HeapObject(this: *mut Self, output: Register, value: Handle<HeapObject>) {
-        MacroAssembler::Move_Register_Handle_HeapObject_Mode(
-            (*this).masm_,
-            output,
-            value,
-            RelocInfo::FULL_EMBEDDED_OBJECT,
+    pub unsafe fn move__3(this: *mut Self, output: bytecode_register::Register, source: Register) {
+        Assembler::movq::<Operand, Register>(
+            (*this).masm as *mut Assembler,
+            Self::register_frame_operand(output),
+            source,
         );
     }
 
     #[inline]
-    pub unsafe fn Move(this: *mut Self, output: Register, value: i32) {
-        MacroAssembler::Move_Register_isize((*this).masm_, output, value as isize);
+    pub unsafe fn move_tagged_index(this: *mut Self, output: Register, value: TaggedTaggedIndex) {
+        MacroAssembler::move_tagged_index((*this).masm, output, value);
     }
 }
 
-#[inline]
-pub unsafe fn PushSingle_RootIndex(masm: *mut MacroAssembler, source: RootIndex) {
-    MacroAssembler::PushRoot(masm, source);
+impl Move<TaggedTaggedIndex> for BaselineAssembler {
+    #[inline(always)]
+    unsafe fn move_(this: *mut Self, output: Register, value: TaggedTaggedIndex) {
+        BaselineAssembler::move_tagged_index(this, output, value)
+    }
+}
+
+impl BaselineAssembler {
+    #[inline]
+    pub unsafe fn move_operand_operand(this: *mut Self, output: Operand, source: Register) {
+        Assembler::movq::<Operand, Register>((*this).masm as *mut Assembler, output, source);
+    }
+
+    #[inline]
+    pub unsafe fn move_external_reference(this: *mut Self, output: Register, reference: ExternalReference) {
+        MacroAssembler::move_external_reference((*this).masm, output, reference);
+    }
+
+    #[inline]
+    pub unsafe fn move_heap_object(this: *mut Self, output: Register, value: Handle<HeapObject>) {
+        MacroAssembler::move_heap_object((*this).masm, output, value, RelocInfoMode::FULL_EMBEDDED_OBJECT);
+    }
+}
+
+impl Move<Handle<HeapObject>> for BaselineAssembler {
+    #[inline(always)]
+    unsafe fn move_(this: *mut Self, output: Register, value: Handle<HeapObject>) {
+        BaselineAssembler::move_heap_object(this, output, value)
+    }
+}
+
+impl BaselineAssembler {
+    #[inline]
+    pub unsafe fn move_i32(this: *mut Self, output: Register, value: i32) {
+        MacroAssembler::move_((*this).masm, output, value as isize);
+    }
+}
+
+impl Move<i32> for BaselineAssembler {
+    #[inline(always)]
+    unsafe fn move_(this: *mut Self, output: Register, value: i32) { BaselineAssembler::move_i32(this, output, value) }
+}
+
+pub trait PushSingle<T>: Sized {
+    unsafe fn push_single(masm: *mut MacroAssembler, value: T);
 }
 
 #[inline]
-pub unsafe fn detail_PushSingle_MacroAssembler_ptr_Register_4e1e1(masm: *mut MacroAssembler, reg: Register) {
-    MacroAssembler::Push_Register(masm, reg);
+pub unsafe fn push_single(masm: *mut MacroAssembler, source: RootIndex) { MacroAssembler::push_root(masm, source); }
+
+impl PushSingle<RootIndex> for *mut MacroAssembler {
+    #[inline(always)]
+    unsafe fn push_single(masm: Self, source: RootIndex) { push_single(masm, source) }
 }
 
 #[inline]
-pub unsafe fn PushSingle_Tagged_TaggedIndex(masm: *mut MacroAssembler, value: Tagged_TaggedIndex) {
-    MacroAssembler::Push_Tagged_TaggedIndex(masm, value);
+pub unsafe fn push_single_register(masm: *mut MacroAssembler, reg: Register) {
+    MacroAssembler::push_register(masm, reg);
+}
+
+impl PushSingle<Register> for *mut MacroAssembler {
+    #[inline(always)]
+    unsafe fn push_single(masm: Self, reg: Register) { push_single_register(masm, reg) }
 }
 
 #[inline]
-pub unsafe fn PushSingle_Tagged_Smi(masm: *mut MacroAssembler, value: Tagged_Smi) {
-    MacroAssembler::Push_Tagged_Smi(masm, value);
+pub unsafe fn push_single_tagged_index(masm: *mut MacroAssembler, value: TaggedTaggedIndex) {
+    MacroAssembler::push(masm, value);
+}
+
+impl PushSingle<TaggedTaggedIndex> for *mut MacroAssembler {
+    #[inline(always)]
+    unsafe fn push_single(masm: Self, value: TaggedTaggedIndex) { push_single_tagged_index(masm, value) }
 }
 
 #[inline]
-pub unsafe fn PushSingle_Handle_HeapObject(masm: *mut MacroAssembler, object: Handle<HeapObject>) {
-    MacroAssembler::Push_Handle_HeapObject(masm, object);
+pub unsafe fn push_single_smi(masm: *mut MacroAssembler, value: TaggedSmi) { MacroAssembler::push_smi(masm, value); }
+
+impl PushSingle<TaggedSmi> for *mut MacroAssembler {
+    #[inline(always)]
+    unsafe fn push_single(masm: Self, value: TaggedSmi) { push_single_smi(masm, value) }
 }
 
 #[inline]
-pub unsafe fn PushSingle(masm: *mut MacroAssembler, operand: Operand) { MacroAssembler::Push(masm, operand); }
+pub unsafe fn push_single_heap_object(masm: *mut MacroAssembler, object: Handle<HeapObject>) {
+    MacroAssembler::push_heap_object(masm, object);
+}
 
 #[inline]
-pub unsafe fn detail_PushSingle_MacroAssembler_ptr_Register_c7c1e(
-    masm: *mut MacroAssembler,
-    source: crate::src::interpreter::bytecode_register::Register,
-) {
-    PushSingle(masm, BaselineAssembler::RegisterFrameOperand(source));
+pub unsafe fn push_single_operand(masm: *mut MacroAssembler, operand: Operand) {
+    MacroAssembler::push_operand(masm, operand);
+}
+
+impl PushSingle<Operand> for *mut MacroAssembler {
+    #[inline(always)]
+    unsafe fn push_single(masm: Self, operand: Operand) { push_single_operand(masm, operand) }
+}
+
+#[inline]
+pub unsafe fn push_single_register_2(masm: *mut MacroAssembler, source: bytecode_register::Register) {
+    push_single_operand(masm, BaselineAssembler::register_frame_operand(source));
+}
+
+impl PushSingle<bytecode_register::Register> for *mut MacroAssembler {
+    #[inline(always)]
+    unsafe fn push_single(masm: Self, source: bytecode_register::Register) { push_single_register_2(masm, source) }
 }
 
 #[repr(C)]
@@ -631,598 +652,315 @@ pub struct PushHelper<Arg> {
 
 impl<T: Copy> PushHelper<Handle<T>> {
     #[inline]
-    pub unsafe fn Push(basm: *mut BaselineAssembler, arg: Handle<T>) -> i32 {
-        PushSingle_Handle_HeapObject(BaselineAssembler::masm(basm), Handle::<HeapObject>::new_T_172::<T>(arg));
+    pub unsafe fn push_handle(basm: *mut BaselineAssembler, arg: Handle<T>) -> i32 {
+        push_single_heap_object(BaselineAssembler::masm(basm), Handle::<HeapObject>::from_handle::<T>(arg));
         1
     }
 }
 
-impl PushHelper<Operand> {
+impl<Arg: Copy> PushHelper<Arg> {
     #[inline]
-    pub unsafe fn Push_Operand(basm: *mut BaselineAssembler, arg: Operand) -> i32 {
-        PushSingle(BaselineAssembler::masm(basm), arg);
+    pub unsafe fn push(basm: *mut BaselineAssembler, arg: Arg) -> i32
+    where
+        *mut MacroAssembler: PushSingle<Arg>,
+    {
+        <*mut MacroAssembler as PushSingle<Arg>>::push_single(BaselineAssembler::masm(basm), arg);
         1
     }
 
     #[inline]
-    pub unsafe fn PushReverse(basm: *mut BaselineAssembler, arg: Operand) -> i32 { Self::Push_Operand(basm, arg) }
-}
-
-impl PushHelper<Register> {
-    #[inline]
-    pub unsafe fn detail_Push_BaselineAssembler_ptr_Register_fb207(basm: *mut BaselineAssembler, arg: Register) -> i32 {
-        detail_PushSingle_MacroAssembler_ptr_Register_4e1e1(BaselineAssembler::masm(basm), arg);
-        1
-    }
-}
-
-impl PushHelper<RootIndex> {
-    #[inline]
-    pub unsafe fn Push_RootIndex(basm: *mut BaselineAssembler, arg: RootIndex) -> i32 {
-        PushSingle_RootIndex(BaselineAssembler::masm(basm), arg);
-        1
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_RootIndex(basm: *mut BaselineAssembler, arg: RootIndex) -> i32 {
-        Self::Push_RootIndex(basm, arg)
+    pub unsafe fn push_reverse(basm: *mut BaselineAssembler, arg: Arg) -> i32
+    where
+        *mut MacroAssembler: PushSingle<Arg>,
+    {
+        Self::push(basm, arg)
     }
 }
 
-impl PushHelper<Tagged_Smi> {
-    #[inline]
-    pub unsafe fn Push_Tagged_Smi(basm: *mut BaselineAssembler, arg: Tagged_Smi) -> i32 {
-        PushSingle_Tagged_Smi(BaselineAssembler::masm(basm), arg);
-        1
+pub trait Push<T>: Sized {
+    unsafe fn push(basm: *mut BaselineAssembler, arg: T) -> i32;
+}
+
+impl<T: Copy> Push<Handle<T>> for PushHelper<Handle<T>> {
+    #[inline(always)]
+    unsafe fn push(basm: *mut BaselineAssembler, arg: Handle<T>) -> i32 {
+        PushHelper::<Handle<T>>::push_handle(basm, arg)
     }
 }
 
-impl PushHelper<Tagged_TaggedIndex> {
-    #[inline]
-    pub unsafe fn Push_Tagged_TaggedIndex(basm: *mut BaselineAssembler, arg: Tagged_TaggedIndex) -> i32 {
-        PushSingle_Tagged_TaggedIndex(BaselineAssembler::masm(basm), arg);
-        1
+impl Push<Operand> for PushHelper<Operand> {
+    #[inline(always)]
+    unsafe fn push(basm: *mut BaselineAssembler, arg: Operand) -> i32 { PushHelper::<Operand>::push(basm, arg) }
+}
+
+impl Push<Register> for PushHelper<Register> {
+    #[inline(always)]
+    unsafe fn push(basm: *mut BaselineAssembler, arg: Register) -> i32 { PushHelper::<Register>::push(basm, arg) }
+}
+
+impl Push<RootIndex> for PushHelper<RootIndex> {
+    #[inline(always)]
+    unsafe fn push(basm: *mut BaselineAssembler, arg: RootIndex) -> i32 { PushHelper::<RootIndex>::push(basm, arg) }
+}
+
+impl Push<TaggedSmi> for PushHelper<TaggedSmi> {
+    #[inline(always)]
+    unsafe fn push(basm: *mut BaselineAssembler, arg: TaggedSmi) -> i32 { PushHelper::<TaggedSmi>::push(basm, arg) }
+}
+
+impl Push<TaggedTaggedIndex> for PushHelper<TaggedTaggedIndex> {
+    #[inline(always)]
+    unsafe fn push(basm: *mut BaselineAssembler, arg: TaggedTaggedIndex) -> i32 {
+        PushHelper::<TaggedTaggedIndex>::push(basm, arg)
     }
 }
 
-impl PushHelper<crate::src::interpreter::bytecode_register::Register> {
-    #[inline]
-    pub unsafe fn detail_Push_BaselineAssembler_ptr_Register_2b026(
-        basm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        detail_PushSingle_MacroAssembler_ptr_Register_c7c1e(BaselineAssembler::masm(basm), arg);
-        1
+impl Push<bytecode_register::Register> for PushHelper<bytecode_register::Register> {
+    #[inline(always)]
+    unsafe fn push(basm: *mut BaselineAssembler, arg: bytecode_register::Register) -> i32 {
+        PushHelper::<bytecode_register::Register>::push(basm, arg)
     }
+}
 
-    #[inline]
-    pub unsafe fn PushReverse_Register(
-        basm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        Self::detail_Push_BaselineAssembler_ptr_Register_2b026(basm, arg)
-    }
+pub trait PushReverse<T>: Sized {
+    unsafe fn push_reverse(basm: *mut BaselineAssembler, arg: T) -> i32;
+}
+
+impl<Arg: Copy> PushReverse<Arg> for PushHelper<Arg>
+where
+    *mut MacroAssembler: PushSingle<Arg>,
+{
+    #[inline(always)]
+    unsafe fn push_reverse(basm: *mut BaselineAssembler, arg: Arg) -> i32 { PushHelper::<Arg>::push_reverse(basm, arg) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushHelper_RegisterList {
+pub struct PushHelperRegisterList {
     pub _empty: u8,
 }
 
-impl PushHelper_RegisterList {
+impl PushHelperRegisterList {
     #[inline]
-    pub unsafe fn Push(basm: *mut BaselineAssembler, list: RegisterList) -> i32 {
+    pub unsafe fn push(basm: *mut BaselineAssembler, list: RegisterList) -> i32 {
         for reg_index in 0..list.register_count() {
-            detail_PushSingle_MacroAssembler_ptr_Register_c7c1e(
-                BaselineAssembler::masm(basm),
-                list.op_index(reg_index as usize),
-            );
+            push_single_register_2(BaselineAssembler::masm(basm), list.index(reg_index as usize));
         }
         list.register_count()
     }
 
     #[inline]
-    pub unsafe fn PushReverse(basm: *mut BaselineAssembler, list: RegisterList) -> i32 {
+    pub unsafe fn push_reverse(basm: *mut BaselineAssembler, list: RegisterList) -> i32 {
         let mut reg_index = list.register_count().wrapping_sub(1);
         while reg_index >= 0 {
-            detail_PushSingle_MacroAssembler_ptr_Register_c7c1e(
-                BaselineAssembler::masm(basm),
-                list.op_index(reg_index as usize),
-            );
+            push_single_register_2(BaselineAssembler::masm(basm), list.index(reg_index as usize));
             reg_index -= 1;
         }
         list.register_count()
     }
 }
 
+impl Push<RegisterList> for PushHelperRegisterList {
+    #[inline(always)]
+    unsafe fn push(basm: *mut BaselineAssembler, list: RegisterList) -> i32 { PushHelperRegisterList::push(basm, list) }
+}
+
+impl PushReverse<RegisterList> for PushHelperRegisterList {
+    #[inline(always)]
+    unsafe fn push_reverse(basm: *mut BaselineAssembler, list: RegisterList) -> i32 {
+        PushHelperRegisterList::push_reverse(basm, list)
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_PushAllHelper_9f20a {
+pub struct PushAllHelper_4 {
     pub _empty: u8,
 }
 
-impl detail_PushAllHelper_9f20a {
+impl PushAllHelper_4 {
     #[inline]
-    pub unsafe fn Push(masm: *mut BaselineAssembler) -> i32 { 0 }
+    pub unsafe fn push(masm: *mut BaselineAssembler) -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn PushReverse(masm: *mut BaselineAssembler) -> i32 { 0 }
+    pub unsafe fn push_reverse(masm: *mut BaselineAssembler) -> i32 { 0 }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_PushAllHelper_8081d<Args0, Args1> {
+pub struct PushAllHelper<Args0, Args1> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Args0, Args1)>,
 }
 
-pub type PushAllHelper_Handle_Name_Register = detail_PushAllHelper_8081d<Handle<Name>, Register>;
+pub type PushAllHelperName = PushAllHelper<Handle<Name>, Register>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_PushAllHelper_39e15<Args0> {
+pub struct PushAllHelper_3<Args0> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Args0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_PushAllHelper_79daf<Args0, Args1, Args2> {
+pub struct PushAllHelper_2<Args0, Args1, Args2> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Args0, Args1, Args2)>,
 }
 
-pub type PushAllHelper_b3c7 = detail_PushAllHelper_79daf<Handle<ObjectBoilerplateDescription>, Register, Tagged_Smi>;
+pub type PushAllHelperObjectBoilerplateDescription =
+    PushAllHelper_2<Handle<ObjectBoilerplateDescription>, Register, TaggedSmi>;
 
-pub type PushAllHelper_dffd = detail_PushAllHelper_8081d<Handle<SharedFunctionInfo>, Register>;
+pub type PushAllHelperSharedFunctionInfo = PushAllHelper<Handle<SharedFunctionInfo>, Register>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_PushAllHelper_c9985<Args1, Args2, Args3> {
+pub struct PushAllHelperRegisterTagged<Args1, Args2, Args3> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Args1, Args2, Args3)>,
 }
 
-pub type PushAllHelper_Register_8808 =
-    detail_PushAllHelper_c9985<Handle<ObjectBoilerplateDescription>, Register, Tagged_Smi>;
+pub type PushAllHelperRegisterSmiObjectBoilerplateDescription =
+    PushAllHelperRegisterTagged<Handle<ObjectBoilerplateDescription>, Register, TaggedSmi>;
 
-pub type PushAllHelper_Register_6f2d = detail_PushAllHelper_c9985<Tagged_Smi, Operand, Tagged_TaggedIndex>;
+pub type PushAllHelperRegisterTaggedIndex = PushAllHelperRegisterTagged<TaggedSmi, Operand, TaggedTaggedIndex>;
 
-pub type PushAllHelper_RootIndex_Register_Register = detail_PushAllHelper_79daf<
-    RootIndex,
-    crate::src::interpreter::bytecode_register::Register,
-    crate::src::interpreter::bytecode_register::Register,
->;
+pub type PushAllHelperRootIndex = PushAllHelper_2<RootIndex, bytecode_register::Register, bytecode_register::Register>;
 
-pub type PushAllHelper_Tagged_Smi_5669 = detail_PushAllHelper_79daf<Tagged_Smi, Operand, Tagged_TaggedIndex>;
+pub type PushAllHelperSmi = PushAllHelper_2<TaggedSmi, Operand, TaggedTaggedIndex>;
 
-pub type PushAllHelper_Register_Handle_ScopeInfo =
-    detail_PushAllHelper_8081d<crate::src::interpreter::bytecode_register::Register, Handle<ScopeInfo>>;
+pub type PushAllHelperRegisterScopeInfo = PushAllHelper<bytecode_register::Register, Handle<ScopeInfo>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelper_Register_c8c9 {
+pub struct PushAllHelperRegisterOperand {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelper_Register_bc7e {
+pub struct PushAllHelperRegisterSmiRegister {
     pub _empty: u8,
 }
 
-pub type PushAllHelper_Register_Register_Register = detail_PushAllHelper_79daf<
-    crate::src::interpreter::bytecode_register::Register,
-    crate::src::interpreter::bytecode_register::Register,
-    crate::src::interpreter::bytecode_register::Register,
->;
+pub type PushAllHelperRegister =
+    PushAllHelper_2<bytecode_register::Register, bytecode_register::Register, bytecode_register::Register>;
 
-impl<T: Copy> detail_PushAllHelper_8081d<Handle<T>, Register> {
+impl<Args0: Copy, Args1: Copy> PushAllHelper<Args0, Args1> {
     #[inline]
-    pub unsafe fn Push(masm: *mut BaselineAssembler, arg: Handle<T>, args: Register) -> i32 {
-        let nargs = PushHelper::<Handle<T>>::Push(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_39e15::<Register>::detail_Push_BaselineAssembler_ptr_Register_2d891(
-            masm, args,
-        ))
+    pub unsafe fn push<T: Copy>(masm: *mut BaselineAssembler, arg: Args0, args: Args1) -> i32
+    where
+        PushHelper<Args0>: Push<Args0>,
+        T: Push<Args1>,
+    {
+        let nargs = <PushHelper<Args0> as Push<Args0>>::push(masm, arg);
+        nargs.wrapping_add(PushAllHelper_3::<Args1>::push::<T>(masm, args))
+    }
+
+    #[inline]
+    pub unsafe fn push_reverse<T: Copy>(masm: *mut BaselineAssembler, arg: Args0, args: Args1) -> i32
+    where
+        T: PushReverse<Args1>,
+        *mut MacroAssembler: PushSingle<Args0>,
+    {
+        let nargs = PushAllHelper_3::<Args1>::push_reverse::<T>(masm, args);
+        nargs.wrapping_add(PushHelper::<Args0>::push_reverse(masm, arg))
     }
 }
 
-impl<T: Copy> detail_PushAllHelper_39e15<Handle<T>> {
+impl<Args0: Copy> PushAllHelper_3<Args0> {
     #[inline]
-    pub unsafe fn Push(masm: *mut BaselineAssembler, arg: Handle<T>) -> i32 {
-        let nargs = PushHelper::<Handle<T>>::Push(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_9f20a::Push(masm))
+    pub unsafe fn push<T: Copy>(masm: *mut BaselineAssembler, arg: Args0) -> i32
+    where
+        T: Push<Args0>,
+    {
+        let nargs = <T as Push<Args0>>::push(masm, arg);
+        nargs.wrapping_add(PushAllHelper_4::push(masm))
+    }
+
+    #[inline]
+    pub unsafe fn push_reverse<T: Copy>(masm: *mut BaselineAssembler, arg: Args0) -> i32
+    where
+        T: PushReverse<Args0>,
+    {
+        let nargs = PushAllHelper_4::push_reverse(masm);
+        nargs.wrapping_add(<T as PushReverse<Args0>>::push_reverse(masm, arg))
     }
 }
 
-impl PushAllHelper_b3c7 {
+impl<Args0: Copy, Args1: Copy, Args2: Copy> PushAllHelper_2<Args0, Args1, Args2> {
     #[inline]
-    pub unsafe fn Push_Handle_ObjectBoilerplateDescription(
+    pub unsafe fn push(masm: *mut BaselineAssembler, arg: Args0, args: Args1, args_4: Args2) -> i32
+    where
+        PushHelper<Args0>: Push<Args0>,
+        PushHelper<Args1>: Push<Args1>,
+        PushHelper<Args2>: Push<Args2>,
+    {
+        let nargs = <PushHelper<Args0> as Push<Args0>>::push(masm, arg);
+        nargs.wrapping_add(PushAllHelper::<Args1, Args2>::push::<PushHelper<Args2>>(masm, args, args_4))
+    }
+}
+
+impl<Args1: Copy, Args2: Copy, Args3: Copy> PushAllHelperRegisterTagged<Args1, Args2, Args3> {
+    #[inline]
+    pub unsafe fn push(masm: *mut BaselineAssembler, arg: Register, args: Args1, args_4: Args2, args_5: Args3) -> i32
+    where
+        PushHelper<Args1>: Push<Args1>,
+        PushHelper<Args2>: Push<Args2>,
+        PushHelper<Args3>: Push<Args3>,
+    {
+        let nargs = PushHelper::<Register>::push(masm, arg);
+        nargs.wrapping_add(PushAllHelper_2::<Args1, Args2, Args3>::push(masm, args, args_4, args_5))
+    }
+}
+
+impl PushAllHelperRegisterOperand {
+    #[inline]
+    pub unsafe fn push(
         masm: *mut BaselineAssembler,
-        arg: Handle<ObjectBoilerplateDescription>,
+        arg: bytecode_register::Register,
         args: Register,
-        args_4: Tagged_Smi,
-    ) -> i32 {
-        let nargs = PushHelper::<Handle<ObjectBoilerplateDescription>>::Push(masm, arg);
-        nargs.wrapping_add(
-            detail_PushAllHelper_8081d::<Register, Tagged_Smi>::Push_BaselineAssembler_ptr_Register_Tagged_Smi(
-                masm, args, args_4,
-            ),
-        )
-    }
-}
-
-impl detail_PushAllHelper_8081d<Operand, Tagged_TaggedIndex> {
-    #[inline]
-    pub unsafe fn Push_Operand(masm: *mut BaselineAssembler, arg: Operand, args: Tagged_TaggedIndex) -> i32 {
-        let nargs = PushHelper::<Operand>::Push_Operand(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_39e15::<Tagged_TaggedIndex>::Push_Tagged_TaggedIndex(masm, args))
-    }
-}
-
-impl detail_PushAllHelper_39e15<Operand> {
-    #[inline]
-    pub unsafe fn Push_Operand(masm: *mut BaselineAssembler, arg: Operand) -> i32 {
-        let nargs = PushHelper::<Operand>::Push_Operand(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_9f20a::Push(masm))
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse(masm: *mut BaselineAssembler, arg: Operand) -> i32 {
-        let nargs = detail_PushAllHelper_9f20a::PushReverse(masm);
-        nargs.wrapping_add(PushHelper::<Operand>::PushReverse(masm, arg))
-    }
-}
-
-impl PushAllHelper_Register_8808 {
-    #[inline]
-    pub unsafe fn Push_Handle_ObjectBoilerplateDescription(
-        masm: *mut BaselineAssembler,
-        arg: Register,
-        args: Handle<ObjectBoilerplateDescription>,
-        args_4: Register,
-        args_5: Tagged_Smi,
-    ) -> i32 {
-        let nargs = PushHelper::<Register>::detail_Push_BaselineAssembler_ptr_Register_fb207(masm, arg);
-        nargs.wrapping_add(PushAllHelper_b3c7::Push_Handle_ObjectBoilerplateDescription(masm, args, args_4, args_5))
-    }
-}
-
-impl detail_PushAllHelper_8081d<Register, Operand> {
-    #[inline]
-    pub unsafe fn Push_BaselineAssembler_ptr_Register_Operand(
-        masm: *mut BaselineAssembler,
-        arg: Register,
-        args: Operand,
-    ) -> i32 {
-        let nargs = PushHelper::<Register>::detail_Push_BaselineAssembler_ptr_Register_fb207(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_39e15::<Operand>::Push_Operand(masm, args))
-    }
-}
-
-impl detail_PushAllHelper_8081d<Register, Register> {
-    #[inline]
-    pub unsafe fn detail_Push_BaselineAssembler_ptr_Register_Register_ee80f(
-        masm: *mut BaselineAssembler,
-        arg: Register,
-        args: Register,
-    ) -> i32 {
-        let nargs = PushHelper::<Register>::detail_Push_BaselineAssembler_ptr_Register_fb207(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_39e15::<Register>::detail_Push_BaselineAssembler_ptr_Register_2d891(
-            masm, args,
-        ))
-    }
-}
-
-impl PushAllHelper_Register_6f2d {
-    #[inline]
-    pub unsafe fn Push(
-        masm: *mut BaselineAssembler,
-        arg: Register,
-        args: Tagged_Smi,
-        args_4: Operand,
-        args_5: Tagged_TaggedIndex,
-    ) -> i32 {
-        let nargs = PushHelper::<Register>::detail_Push_BaselineAssembler_ptr_Register_fb207(masm, arg);
-        nargs.wrapping_add(PushAllHelper_Tagged_Smi_5669::Push_Tagged_Smi(masm, args, args_4, args_5))
-    }
-}
-
-impl detail_PushAllHelper_8081d<Register, Tagged_Smi> {
-    #[inline]
-    pub unsafe fn Push_BaselineAssembler_ptr_Register_Tagged_Smi(
-        masm: *mut BaselineAssembler,
-        arg: Register,
-        args: Tagged_Smi,
-    ) -> i32 {
-        let nargs = PushHelper::<Register>::detail_Push_BaselineAssembler_ptr_Register_fb207(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_39e15::<Tagged_Smi>::Push_Tagged_Smi(masm, args))
-    }
-}
-
-impl detail_PushAllHelper_39e15<Register> {
-    #[inline]
-    pub unsafe fn detail_Push_BaselineAssembler_ptr_Register_2d891(masm: *mut BaselineAssembler, arg: Register) -> i32 {
-        let nargs = PushHelper::<Register>::detail_Push_BaselineAssembler_ptr_Register_fb207(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_9f20a::Push(masm))
-    }
-}
-
-impl PushAllHelper_RootIndex_Register_Register {
-    #[inline]
-    pub unsafe fn Push_RootIndex(
-        masm: *mut BaselineAssembler,
-        arg: RootIndex,
-        args: crate::src::interpreter::bytecode_register::Register,
-        args_4: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        let nargs = PushHelper::<RootIndex>::Push_RootIndex(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_8081d::<
-            crate::src::interpreter::bytecode_register::Register,
-            crate::src::interpreter::bytecode_register::Register,
-        >::detail_Push_BaselineAssembler_ptr_Register_Register_67fc8(masm, args, args_4))
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_RootIndex(
-        masm: *mut BaselineAssembler,
-        arg: RootIndex,
-        args: crate::src::interpreter::bytecode_register::Register,
-        args_4: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        let nargs = detail_PushAllHelper_8081d::<
-            crate::src::interpreter::bytecode_register::Register,
-            crate::src::interpreter::bytecode_register::Register,
-        >::PushReverse(masm, args, args_4);
-        nargs.wrapping_add(PushHelper::<RootIndex>::PushReverse_RootIndex(masm, arg))
-    }
-}
-
-impl detail_PushAllHelper_8081d<RootIndex, crate::src::interpreter::bytecode_register::Register> {
-    #[inline]
-    pub unsafe fn Push_BaselineAssembler_ptr_RootIndex_Register(
-        masm: *mut BaselineAssembler,
-        arg: RootIndex,
-        args: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        let nargs = PushHelper::<RootIndex>::Push_RootIndex(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_39e15::<crate::src::interpreter::bytecode_register::Register>::detail_Push_BaselineAssembler_ptr_Register_bf757(masm, args))
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_BaselineAssembler_ptr_RootIndex_Register(
-        masm: *mut BaselineAssembler,
-        arg: RootIndex,
-        args: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        let nargs =
-            detail_PushAllHelper_39e15::<crate::src::interpreter::bytecode_register::Register>::PushReverse_Register(
-                masm, args,
-            );
-        nargs.wrapping_add(PushHelper::<RootIndex>::PushReverse_RootIndex(masm, arg))
-    }
-}
-
-impl detail_PushAllHelper_8081d<RootIndex, RegisterList> {
-    #[inline]
-    pub unsafe fn Push_BaselineAssembler_ptr_RootIndex_RegisterList(
-        masm: *mut BaselineAssembler,
-        arg: RootIndex,
-        args: RegisterList,
-    ) -> i32 {
-        let nargs = PushHelper::<RootIndex>::Push_RootIndex(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_39e15::<RegisterList>::Push_RegisterList(masm, args))
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_BaselineAssembler_ptr_RootIndex_RegisterList(
-        masm: *mut BaselineAssembler,
-        arg: RootIndex,
-        args: RegisterList,
-    ) -> i32 {
-        let nargs = detail_PushAllHelper_39e15::<RegisterList>::PushReverse_RegisterList(masm, args);
-        nargs.wrapping_add(PushHelper::<RootIndex>::PushReverse_RootIndex(masm, arg))
-    }
-}
-
-impl detail_PushAllHelper_39e15<RootIndex> {
-    #[inline]
-    pub unsafe fn Push_RootIndex(masm: *mut BaselineAssembler, arg: RootIndex) -> i32 {
-        let nargs = PushHelper::<RootIndex>::Push_RootIndex(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_9f20a::Push(masm))
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_RootIndex(masm: *mut BaselineAssembler, arg: RootIndex) -> i32 {
-        let nargs = detail_PushAllHelper_9f20a::PushReverse(masm);
-        nargs.wrapping_add(PushHelper::<RootIndex>::PushReverse_RootIndex(masm, arg))
-    }
-}
-
-impl PushAllHelper_Tagged_Smi_5669 {
-    #[inline]
-    pub unsafe fn Push_Tagged_Smi(
-        masm: *mut BaselineAssembler,
-        arg: Tagged_Smi,
-        args: Operand,
-        args_4: Tagged_TaggedIndex,
-    ) -> i32 {
-        let nargs = PushHelper::<Tagged_Smi>::Push_Tagged_Smi(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_8081d::<Operand, Tagged_TaggedIndex>::Push_Operand(masm, args, args_4))
-    }
-}
-
-impl detail_PushAllHelper_39e15<Tagged_Smi> {
-    #[inline]
-    pub unsafe fn Push_Tagged_Smi(masm: *mut BaselineAssembler, arg: Tagged_Smi) -> i32 {
-        let nargs = PushHelper::<Tagged_Smi>::Push_Tagged_Smi(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_9f20a::Push(masm))
-    }
-}
-
-impl detail_PushAllHelper_39e15<Tagged_TaggedIndex> {
-    #[inline]
-    pub unsafe fn Push_Tagged_TaggedIndex(masm: *mut BaselineAssembler, arg: Tagged_TaggedIndex) -> i32 {
-        let nargs = PushHelper::<Tagged_TaggedIndex>::Push_Tagged_TaggedIndex(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_9f20a::Push(masm))
-    }
-}
-
-impl PushAllHelper_Register_Handle_ScopeInfo {
-    #[inline]
-    pub unsafe fn Push_BaselineAssembler_ptr_Register_Handle_ScopeInfo(
-        masm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-        args: Handle<ScopeInfo>,
-    ) -> i32 {
-        let nargs = PushHelper::<crate::src::interpreter::bytecode_register::Register>::detail_Push_BaselineAssembler_ptr_Register_2b026(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_39e15::<Handle<ScopeInfo>>::Push(masm, args))
-    }
-}
-
-impl PushAllHelper_Register_c8c9 {
-    #[inline]
-    pub unsafe fn Push(
-        masm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-        args: Register,
-        args_4: Tagged_Smi,
+        args_4: TaggedSmi,
         args_5: Operand,
-        args_6: Tagged_TaggedIndex,
+        args_6: TaggedTaggedIndex,
     ) -> i32 {
-        let nargs = PushHelper::<crate::src::interpreter::bytecode_register::Register>::detail_Push_BaselineAssembler_ptr_Register_2b026(masm, arg);
-        nargs.wrapping_add(PushAllHelper_Register_6f2d::Push(masm, args, args_4, args_5, args_6))
+        let nargs = PushHelper::<bytecode_register::Register>::push(masm, arg);
+        nargs.wrapping_add(PushAllHelperRegisterTaggedIndex::push(masm, args, args_4, args_5, args_6))
     }
 }
 
-impl detail_PushAllHelper_8081d<crate::src::interpreter::bytecode_register::Register, Register> {
+impl PushAllHelperRegisterSmiRegister {
     #[inline]
-    pub unsafe fn detail_Push_BaselineAssembler_ptr_Register_Register_a05cd(
+    pub unsafe fn push(
         masm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-        args: Register,
-    ) -> i32 {
-        let nargs = PushHelper::<crate::src::interpreter::bytecode_register::Register>::detail_Push_BaselineAssembler_ptr_Register_2b026(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_39e15::<Register>::detail_Push_BaselineAssembler_ptr_Register_2d891(
-            masm, args,
-        ))
-    }
-}
-
-impl PushAllHelper_Register_bc7e {
-    #[inline]
-    pub unsafe fn Push(
-        masm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-        args: crate::src::interpreter::bytecode_register::Register,
+        arg: bytecode_register::Register,
+        args: bytecode_register::Register,
         args_4: Register,
-        args_5: Tagged_Smi,
+        args_5: TaggedSmi,
         args_6: Operand,
-        args_7: Tagged_TaggedIndex,
+        args_7: TaggedTaggedIndex,
     ) -> i32 {
-        let nargs = PushHelper::<crate::src::interpreter::bytecode_register::Register>::detail_Push_BaselineAssembler_ptr_Register_2b026(masm, arg);
-        nargs.wrapping_add(PushAllHelper_Register_c8c9::Push(masm, args, args_4, args_5, args_6, args_7))
+        let nargs = PushHelper::<bytecode_register::Register>::push(masm, arg);
+        nargs.wrapping_add(PushAllHelperRegisterOperand::push(masm, args, args_4, args_5, args_6, args_7))
     }
 }
 
-impl PushAllHelper_Register_Register_Register {
+impl<Args0: Copy> PushAllHelper_2<Args0, bytecode_register::Register, bytecode_register::Register> {
     #[inline]
-    pub unsafe fn Push(
+    pub unsafe fn push_reverse(
         masm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-        args: crate::src::interpreter::bytecode_register::Register,
-        args_4: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        let nargs = PushHelper::<crate::src::interpreter::bytecode_register::Register>::detail_Push_BaselineAssembler_ptr_Register_2b026(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_8081d::<
-            crate::src::interpreter::bytecode_register::Register,
-            crate::src::interpreter::bytecode_register::Register,
-        >::detail_Push_BaselineAssembler_ptr_Register_Register_67fc8(masm, args, args_4))
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-        args: crate::src::interpreter::bytecode_register::Register,
-        args_4: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        let nargs = detail_PushAllHelper_8081d::<
-            crate::src::interpreter::bytecode_register::Register,
-            crate::src::interpreter::bytecode_register::Register,
-        >::PushReverse(masm, args, args_4);
-        nargs.wrapping_add(PushHelper::<crate::src::interpreter::bytecode_register::Register>::PushReverse_Register(
-            masm, arg,
-        ))
-    }
-}
-
-impl
-    detail_PushAllHelper_8081d<
-        crate::src::interpreter::bytecode_register::Register,
-        crate::src::interpreter::bytecode_register::Register,
-    >
-{
-    #[inline]
-    pub unsafe fn detail_Push_BaselineAssembler_ptr_Register_Register_67fc8(
-        masm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-        args: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        let nargs = PushHelper::<crate::src::interpreter::bytecode_register::Register>::detail_Push_BaselineAssembler_ptr_Register_2b026(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_39e15::<crate::src::interpreter::bytecode_register::Register>::detail_Push_BaselineAssembler_ptr_Register_bf757(masm, args))
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse(
-        masm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-        args: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        let nargs =
-            detail_PushAllHelper_39e15::<crate::src::interpreter::bytecode_register::Register>::PushReverse_Register(
-                masm, args,
-            );
-        nargs.wrapping_add(PushHelper::<crate::src::interpreter::bytecode_register::Register>::PushReverse_Register(
-            masm, arg,
-        ))
-    }
-}
-
-impl detail_PushAllHelper_39e15<crate::src::interpreter::bytecode_register::Register> {
-    #[inline]
-    pub unsafe fn detail_Push_BaselineAssembler_ptr_Register_bf757(
-        masm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        let nargs = PushHelper::<crate::src::interpreter::bytecode_register::Register>::detail_Push_BaselineAssembler_ptr_Register_2b026(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_9f20a::Push(masm))
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_Register(
-        masm: *mut BaselineAssembler,
-        arg: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        let nargs = detail_PushAllHelper_9f20a::PushReverse(masm);
-        nargs.wrapping_add(PushHelper::<crate::src::interpreter::bytecode_register::Register>::PushReverse_Register(
-            masm, arg,
-        ))
-    }
-}
-
-impl detail_PushAllHelper_39e15<RegisterList> {
-    #[inline]
-    pub unsafe fn Push_RegisterList(masm: *mut BaselineAssembler, arg: RegisterList) -> i32 {
-        let nargs = PushHelper_RegisterList::Push(masm, arg);
-        nargs.wrapping_add(detail_PushAllHelper_9f20a::Push(masm))
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_RegisterList(masm: *mut BaselineAssembler, arg: RegisterList) -> i32 {
-        let nargs = detail_PushAllHelper_9f20a::PushReverse(masm);
-        nargs.wrapping_add(PushHelper_RegisterList::PushReverse(masm, arg))
+        arg: Args0,
+        args: bytecode_register::Register,
+        args_4: bytecode_register::Register,
+    ) -> i32
+    where
+        *mut MacroAssembler: PushSingle<Args0>,
+    {
+        let nargs = PushAllHelper::<bytecode_register::Register, bytecode_register::Register>::push_reverse::<
+            PushHelper<bytecode_register::Register>,
+        >(masm, args, args_4);
+        nargs.wrapping_add(PushHelper::<Args0>::push_reverse(masm, arg))
     }
 }
 
@@ -1237,157 +975,38 @@ impl BaselineAssembler {
     /// The total number of values pushed is returned. Note that this might be
     /// different from sizeof(T...), specifically if there was a RegisterList.
     #[inline]
-    pub unsafe fn Push(this: *mut Self) -> i32 { detail_PushAllHelper_9f20a::Push(this) }
+    pub unsafe fn push_2(this: *mut Self) -> i32 { PushAllHelper_4::push(this) }
 
     #[inline]
-    pub unsafe fn Push_T_Register_482<T: Copy>(this: *mut Self, vals: Handle<T>, vals_2: Register) -> i32 {
-        detail_PushAllHelper_8081d::<Handle<T>, Register>::Push(this, vals, vals_2)
+    pub unsafe fn push_3<T0: Copy, T1: Copy, T: Copy>(this: *mut Self, vals: T0, vals_2: T1) -> i32
+    where
+        PushHelper<T0>: Push<T0>,
+        T: Push<T1>,
+    {
+        PushAllHelper::<T0, T1>::push::<T>(this, vals, vals_2)
     }
 
     #[inline]
-    pub unsafe fn Push_T_482<T: Copy>(this: *mut Self, vals: Handle<T>) -> i32 {
-        detail_PushAllHelper_39e15::<Handle<T>>::Push(this, vals)
+    pub unsafe fn push<T0: Copy, T: Copy>(this: *mut Self, vals: T0) -> i32
+    where
+        T: Push<T0>,
+    {
+        PushAllHelper_3::<T0>::push::<T>(this, vals)
     }
 
     #[inline]
-    pub unsafe fn Push_Operand(this: *mut Self, vals: Operand) -> i32 {
-        detail_PushAllHelper_39e15::<Operand>::Push_Operand(this, vals)
-    }
-
-    #[inline]
-    pub unsafe fn Push_Register_6d1c(
+    pub unsafe fn push_register<T0: Copy>(
         this: *mut Self,
-        vals: Register,
-        vals_2: Handle<ObjectBoilerplateDescription>,
-        vals_3: Register,
-        vals_4: Tagged_Smi,
-    ) -> i32 {
-        PushAllHelper_Register_8808::Push_Handle_ObjectBoilerplateDescription(this, vals, vals_2, vals_3, vals_4)
-    }
-
-    #[inline]
-    pub unsafe fn Push_Register_Operand(this: *mut Self, vals: Register, vals_2: Operand) -> i32 {
-        detail_PushAllHelper_8081d::<Register, Operand>::Push_BaselineAssembler_ptr_Register_Operand(this, vals, vals_2)
-    }
-
-    #[inline]
-    pub unsafe fn baseline_Push_Register_Register_Register_Register_482_cc29f(
-        this: *mut Self,
-        vals: Register,
-        vals_2: Register,
-    ) -> i32 {
-        detail_PushAllHelper_8081d::<Register, Register>::detail_Push_BaselineAssembler_ptr_Register_Register_ee80f(
-            this, vals, vals_2,
+        vals: T0,
+        vals_2: bytecode_register::Register,
+        vals_3: bytecode_register::Register,
+    ) -> i32
+    where
+        PushHelper<T0>: Push<T0>,
+    {
+        PushAllHelper_2::<T0, bytecode_register::Register, bytecode_register::Register>::push(
+            this, vals, vals_2, vals_3,
         )
-    }
-
-    #[inline]
-    pub unsafe fn baseline_Push_Register_Register_482_1706e(this: *mut Self, vals: Register) -> i32 {
-        detail_PushAllHelper_39e15::<Register>::detail_Push_BaselineAssembler_ptr_Register_2d891(this, vals)
-    }
-
-    #[inline]
-    pub unsafe fn Push_RootIndex_Register_Register(
-        this: *mut Self,
-        vals: RootIndex,
-        vals_2: crate::src::interpreter::bytecode_register::Register,
-        vals_3: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        PushAllHelper_RootIndex_Register_Register::Push_RootIndex(this, vals, vals_2, vals_3)
-    }
-
-    #[inline]
-    pub unsafe fn Push_RootIndex_Register(
-        this: *mut Self,
-        vals: RootIndex,
-        vals_2: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        detail_PushAllHelper_8081d::<RootIndex, crate::src::interpreter::bytecode_register::Register>::Push_BaselineAssembler_ptr_RootIndex_Register(this, vals, vals_2)
-    }
-
-    #[inline]
-    pub unsafe fn Push_RootIndex_RegisterList(this: *mut Self, vals: RootIndex, vals_2: RegisterList) -> i32 {
-        detail_PushAllHelper_8081d::<RootIndex, RegisterList>::Push_BaselineAssembler_ptr_RootIndex_RegisterList(
-            this, vals, vals_2,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Push_RootIndex(this: *mut Self, vals: RootIndex) -> i32 {
-        detail_PushAllHelper_39e15::<RootIndex>::Push_RootIndex(this, vals)
-    }
-
-    #[inline]
-    pub unsafe fn Push_Tagged_Smi(this: *mut Self, vals: Tagged_Smi) -> i32 {
-        detail_PushAllHelper_39e15::<Tagged_Smi>::Push_Tagged_Smi(this, vals)
-    }
-
-    #[inline]
-    pub unsafe fn Push_Register_Handle_ScopeInfo(
-        this: *mut Self,
-        vals: crate::src::interpreter::bytecode_register::Register,
-        vals_2: Handle<ScopeInfo>,
-    ) -> i32 {
-        PushAllHelper_Register_Handle_ScopeInfo::Push_BaselineAssembler_ptr_Register_Handle_ScopeInfo(
-            this, vals, vals_2,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn baseline_Push_Register_Register_Register_Register_482_be191(
-        this: *mut Self,
-        vals: crate::src::interpreter::bytecode_register::Register,
-        vals_2: Register,
-    ) -> i32 {
-        detail_PushAllHelper_8081d::<crate::src::interpreter::bytecode_register::Register, Register>::detail_Push_BaselineAssembler_ptr_Register_Register_a05cd(this, vals, vals_2)
-    }
-
-    #[inline]
-    pub unsafe fn Push_Register_b20f(
-        this: *mut Self,
-        vals: crate::src::interpreter::bytecode_register::Register,
-        vals_2: crate::src::interpreter::bytecode_register::Register,
-        vals_3: Register,
-        vals_4: Tagged_Smi,
-        vals_5: Operand,
-        vals_6: Tagged_TaggedIndex,
-    ) -> i32 {
-        PushAllHelper_Register_bc7e::Push(this, vals, vals_2, vals_3, vals_4, vals_5, vals_6)
-    }
-
-    #[inline]
-    pub unsafe fn Push_Register_Register_Register(
-        this: *mut Self,
-        vals: crate::src::interpreter::bytecode_register::Register,
-        vals_2: crate::src::interpreter::bytecode_register::Register,
-        vals_3: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        PushAllHelper_Register_Register_Register::Push(this, vals, vals_2, vals_3)
-    }
-
-    #[inline]
-    pub unsafe fn baseline_Push_Register_Register_Register_Register_482_54f68(
-        this: *mut Self,
-        vals: crate::src::interpreter::bytecode_register::Register,
-        vals_2: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        detail_PushAllHelper_8081d::<
-            crate::src::interpreter::bytecode_register::Register,
-            crate::src::interpreter::bytecode_register::Register,
-        >::detail_Push_BaselineAssembler_ptr_Register_Register_67fc8(this, vals, vals_2)
-    }
-
-    #[inline]
-    pub unsafe fn baseline_Push_Register_Register_482_5cb59(
-        this: *mut Self,
-        vals: crate::src::interpreter::bytecode_register::Register,
-    ) -> i32 {
-        detail_PushAllHelper_39e15::<crate::src::interpreter::bytecode_register::Register>::detail_Push_BaselineAssembler_ptr_Register_bf757(this, vals)
-    }
-
-    #[inline]
-    pub unsafe fn Push_RegisterList(this: *mut Self, vals: RegisterList) -> i32 {
-        detail_PushAllHelper_39e15::<RegisterList>::Push_RegisterList(this, vals)
     }
 
     /// Like Push(vals...), but pushes in reverse order, to support our reversed
@@ -1397,73 +1016,58 @@ impl BaselineAssembler {
     /// Note that padding is still inserted before the first pushed value (i.e. the
     /// last value).
     #[inline]
-    pub unsafe fn PushReverse_Operand(this: *mut Self, vals: Operand) {
-        detail_PushAllHelper_39e15::<Operand>::PushReverse(this, vals);
+    pub unsafe fn push_reverse<T0: Copy, T: Copy>(this: *mut Self, vals: T0)
+    where
+        T: PushReverse<T0>,
+    {
+        PushAllHelper_3::<T0>::push_reverse::<T>(this, vals);
     }
 
     #[inline]
-    pub unsafe fn PushReverse_RootIndex_Register_Register(
+    pub unsafe fn push_reverse_register<T0: Copy>(
         this: *mut Self,
-        vals: RootIndex,
-        vals_2: crate::src::interpreter::bytecode_register::Register,
-        vals_3: crate::src::interpreter::bytecode_register::Register,
-    ) {
-        PushAllHelper_RootIndex_Register_Register::PushReverse_RootIndex(this, vals, vals_2, vals_3);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_RootIndex_Register(
-        this: *mut Self,
-        vals: RootIndex,
-        vals_2: crate::src::interpreter::bytecode_register::Register,
-    ) {
-        detail_PushAllHelper_8081d::<RootIndex, crate::src::interpreter::bytecode_register::Register>::PushReverse_BaselineAssembler_ptr_RootIndex_Register(this, vals, vals_2);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_RootIndex_RegisterList(this: *mut Self, vals: RootIndex, vals_2: RegisterList) {
-        detail_PushAllHelper_8081d::<RootIndex, RegisterList>::PushReverse_BaselineAssembler_ptr_RootIndex_RegisterList(
-            this, vals, vals_2,
+        vals: T0,
+        vals_2: bytecode_register::Register,
+        vals_3: bytecode_register::Register,
+    ) where
+        *mut MacroAssembler: PushSingle<T0>,
+    {
+        PushAllHelper_2::<T0, bytecode_register::Register, bytecode_register::Register>::push_reverse(
+            this, vals, vals_2, vals_3,
         );
     }
 
     #[inline]
-    pub unsafe fn PushReverse_RootIndex(this: *mut Self, vals: RootIndex) {
-        detail_PushAllHelper_39e15::<RootIndex>::PushReverse_RootIndex(this, vals);
+    pub unsafe fn push_reverse_2<T0: Copy, T1: Copy, T: Copy>(this: *mut Self, vals: T0, vals_2: T1)
+    where
+        T: PushReverse<T1>,
+        *mut MacroAssembler: PushSingle<T0>,
+    {
+        PushAllHelper::<T0, T1>::push_reverse::<T>(this, vals, vals_2);
     }
 
     #[inline]
-    pub unsafe fn PushReverse_Register_Register_Register(
+    pub unsafe fn push_object_boilerplate_description(
         this: *mut Self,
-        vals: crate::src::interpreter::bytecode_register::Register,
-        vals_2: crate::src::interpreter::bytecode_register::Register,
-        vals_3: crate::src::interpreter::bytecode_register::Register,
-    ) {
-        PushAllHelper_Register_Register_Register::PushReverse(this, vals, vals_2, vals_3);
+        vals: Register,
+        vals_2: Handle<ObjectBoilerplateDescription>,
+        vals_3: Register,
+        vals_4: TaggedSmi,
+    ) -> i32 {
+        PushAllHelperRegisterSmiObjectBoilerplateDescription::push(this, vals, vals_2, vals_3, vals_4)
     }
 
     #[inline]
-    pub unsafe fn PushReverse_Register_Register(
+    pub unsafe fn push_register_register(
         this: *mut Self,
-        vals: crate::src::interpreter::bytecode_register::Register,
-        vals_2: crate::src::interpreter::bytecode_register::Register,
-    ) {
-        detail_PushAllHelper_8081d::<
-            crate::src::interpreter::bytecode_register::Register,
-            crate::src::interpreter::bytecode_register::Register,
-        >::PushReverse(this, vals, vals_2);
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_Register(this: *mut Self, vals: crate::src::interpreter::bytecode_register::Register) {
-        detail_PushAllHelper_39e15::<crate::src::interpreter::bytecode_register::Register>::PushReverse_Register(
-            this, vals,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn PushReverse_RegisterList(this: *mut Self, vals: RegisterList) {
-        detail_PushAllHelper_39e15::<RegisterList>::PushReverse_RegisterList(this, vals);
+        vals: bytecode_register::Register,
+        vals_2: bytecode_register::Register,
+        vals_3: Register,
+        vals_4: TaggedSmi,
+        vals_5: Operand,
+        vals_6: TaggedTaggedIndex,
+    ) -> i32 {
+        PushAllHelperRegisterSmiRegister::push(this, vals, vals_2, vals_3, vals_4, vals_5, vals_6)
     }
 
     /// Pop values off the stack into the given registers.
@@ -1480,50 +1084,53 @@ impl BaselineAssembler {
     /// register. This the behaviour of Push, which means that the above code still
     /// works even if the number of registers doesn't match stack alignment.
     #[inline]
-    pub unsafe fn Pop_Register_Register(this: *mut Self, registers: Register, registers_2: Register) {
-        MacroAssembler::Pop_Register((*this).masm_, registers);
-        MacroAssembler::Pop_Register((*this).masm_, registers_2);
+    pub unsafe fn pop_register(this: *mut Self, registers: Register, registers_2: Register) {
+        MacroAssembler::pop((*this).masm, registers);
+        MacroAssembler::pop((*this).masm, registers_2);
     }
 
     #[inline]
-    pub unsafe fn Pop_Register(this: *mut Self, registers: Register) {
-        MacroAssembler::Pop_Register((*this).masm_, registers);
+    pub unsafe fn pop(this: *mut Self, registers: Register) { MacroAssembler::pop((*this).masm, registers); }
+
+    #[inline]
+    pub unsafe fn load_tagged_field(this: *mut Self, output: Register, source: Register, offset: i32) {
+        MacroAssembler::load_tagged_field((*this).masm, output, field_operand(source, offset));
     }
 
     #[inline]
-    pub unsafe fn LoadTaggedField(this: *mut Self, output: Register, source: Register, offset: i32) {
-        MacroAssembler::LoadTaggedField((*this).masm_, output, FieldOperand(source, offset));
+    pub unsafe fn load_tagged_signed_field_and_untag(this: *mut Self, output: Register, source: Register, offset: i32) {
+        MacroAssembler::smi_untag_field((*this).masm, output, field_operand(source, offset));
     }
 
     #[inline]
-    pub unsafe fn LoadTaggedSignedFieldAndUntag(this: *mut Self, output: Register, source: Register, offset: i32) {
-        MacroAssembler::SmiUntagField((*this).masm_, output, FieldOperand(source, offset));
+    pub unsafe fn load_word8_field(this: *mut Self, output: Register, source: Register, offset: i32) {
+        Assembler::movb((*this).masm as *mut Assembler, output, field_operand(source, offset));
     }
 
     #[inline]
-    pub unsafe fn LoadWord8Field(this: *mut Self, output: Register, source: Register, offset: i32) {
-        Assembler::movb_Register_Operand((*this).masm_ as *mut Assembler, output, FieldOperand(source, offset));
+    pub unsafe fn store_tagged_signed_field(this: *mut Self, target: Register, offset: i32, value: TaggedSmi) {
+        MacroAssembler::store_tagged_signed_field((*this).masm, field_operand(target, offset), value);
     }
 
     #[inline]
-    pub unsafe fn StoreTaggedSignedField(this: *mut Self, target: Register, offset: i32, value: Tagged_Smi) {
-        MacroAssembler::StoreTaggedSignedField((*this).masm_, FieldOperand(target, offset), value);
-    }
-
-    #[inline]
-    pub unsafe fn StoreTaggedFieldWithWriteBarrier(this: *mut Self, target: Register, offset: i32, value: Register) {
-        let scratch = WriteBarrierDescriptor::SlotAddressRegister();
-        MacroAssembler::StoreTaggedField((*this).masm_, FieldOperand(target, offset), value);
-        MacroAssembler::RecordWriteField(
-            (*this).masm_,
+    pub unsafe fn store_tagged_field_with_write_barrier(
+        this: *mut Self,
+        target: Register,
+        offset: i32,
+        value: Register,
+    ) {
+        let scratch = WriteBarrierDescriptor::slot_address_register();
+        MacroAssembler::store_tagged_field_register((*this).masm, field_operand(target, offset), value);
+        MacroAssembler::record_write_field(
+            (*this).masm,
             target,
             offset,
             value,
             scratch,
-            save_fp_regs_mode::kIgnore,
-            smi_check::kInline,
-            read_only_check::kInline,
-            SlotDescriptor::ForDirectPointerSlot(),
+            SaveFPRegsMode::Ignore,
+            SmiCheck::Inline,
+            ReadOnlyCheck::Inline,
+            SlotDescriptor::for_direct_pointer_slot(),
         );
     }
 
@@ -1532,84 +1139,84 @@ impl BaselineAssembler {
     // [%compressed_base + %r1 + K].
 
     #[inline]
-    pub unsafe fn LoadTaggedField_TaggedRegister_Register_i32(
+    pub unsafe fn load_tagged_field_tagged_register(
         this: *mut Self,
         output: TaggedRegister,
         source: Register,
         offset: i32,
     ) {
-        MacroAssembler::LoadTaggedField_TaggedRegister((*this).masm_, output, FieldOperand(source, offset));
+        MacroAssembler::load_tagged_field_tagged_register((*this).masm, output, field_operand(source, offset));
     }
 
     #[inline]
-    pub unsafe fn LoadTaggedField_TaggedRegister_TaggedRegister_i32(
+    pub unsafe fn load_tagged_field_tagged_register_tagged_register(
         this: *mut Self,
         output: TaggedRegister,
         source: TaggedRegister,
         offset: i32,
     ) {
-        MacroAssembler::LoadTaggedField_TaggedRegister(
-            (*this).masm_,
+        MacroAssembler::load_tagged_field_tagged_register(
+            (*this).masm,
             output,
-            FieldOperand_TaggedRegister(source, offset),
+            field_operand_tagged_register(source, offset),
         );
     }
 
     #[inline]
-    pub unsafe fn LoadTaggedField_Register_TaggedRegister_i32(
+    pub unsafe fn load_tagged_field_tagged_register_register(
         this: *mut Self,
         output: Register,
         source: TaggedRegister,
         offset: i32,
     ) {
-        MacroAssembler::LoadTaggedField((*this).masm_, output, FieldOperand_TaggedRegister(source, offset));
+        MacroAssembler::load_tagged_field((*this).masm, output, field_operand_tagged_register(source, offset));
     }
 
     #[inline]
-    pub unsafe fn LoadFixedArrayElement_Register_TaggedRegister_i32(
+    pub unsafe fn load_fixed_array_element_tagged_register(
         this: *mut Self,
         output: Register,
         array: TaggedRegister,
         index: i32,
     ) {
-        Self::LoadTaggedField_Register_TaggedRegister_i32(
+        Self::load_tagged_field_tagged_register_register(
             this,
             output,
             array,
-            FixedArray::OffsetOfDataStart_FixedArray().wrapping_add(index.wrapping_mul(kTaggedSize)),
+            FixedArray::offset_of_data_start_fixed_array().wrapping_add(index.wrapping_mul(TAGGED_SIZE)),
         );
     }
 
     #[inline]
-    pub unsafe fn LoadFixedArrayElement_TaggedRegister_TaggedRegister_i32(
+    pub unsafe fn load_fixed_array_element_tagged_register_tagged_register(
         this: *mut Self,
         output: TaggedRegister,
         array: TaggedRegister,
         index: i32,
     ) {
-        Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(
+        Self::load_tagged_field_tagged_register_tagged_register(
             this,
             output,
             array,
-            FixedArray::OffsetOfDataStart_FixedArray().wrapping_add(index.wrapping_mul(kTaggedSize)),
+            FixedArray::offset_of_data_start_fixed_array().wrapping_add(index.wrapping_mul(TAGGED_SIZE)),
         );
     }
 
     /// Falls through and sets scratch_and_result to 0 on failure, jumps to
     /// on_result on success.
     #[inline]
-    pub unsafe fn TryLoadOptimizedOsrCode(
+    pub unsafe fn try_load_optimized_osr_code(
         this: *mut Self,
         scratch_and_result: Register,
         feedback_vector: Register,
         slot: FeedbackSlot,
         on_result: *mut Label,
-        distance: Label_Distance,
+        distance: LabelDistance,
     ) {
-        MacroAssembler::TryLoadOptimizedOsrCode(
-            (*this).masm_,
+        MacroAssembler::try_load_optimized_osr_code(
+            (*this).masm,
             scratch_and_result,
-            code_kind::MAGLEV,
+            CodeKind::MAGLEV,
             feedback_vector,
             slot,
             on_result,
@@ -1620,54 +1227,60 @@ impl BaselineAssembler {
     /// Loads the feedback cell from the function, and sets flags on add so that
     /// we can compare afterward.
     #[inline]
-    pub unsafe fn AddToInterruptBudgetAndJumpIfNotExceeded(
+    pub unsafe fn add_to_interrupt_budget_and_jump_if_not_exceeded(
         this: *mut Self,
         weight: i32,
         skip_interrupt_label: *mut Label,
     ) {
-        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, this);
-        let _scratch_scope = rt::guard(scratch_scope);
-        let feedback_cell = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
-        Self::LoadFeedbackCell(this, feedback_cell);
-        Assembler::addl_Operand_Immediate(
-            (*this).masm_ as *mut Assembler,
-            FieldOperand(feedback_cell, offset_of!(FeedbackCell, interrupt_budget_) as i32),
+        rt::object!(scratch_scope = ScratchRegisterScope::construct(this));
+        let feedback_cell = ScratchRegisterScope::acquire_scratch(scratch_scope);
+        Self::load_feedback_cell(this, feedback_cell);
+        Assembler::addl::<Operand, Immediate>(
+            (*this).masm as *mut Assembler,
+            field_operand(feedback_cell, offset_of!(FeedbackCell, interrupt_budget) as i32),
             Immediate::new(weight),
         );
         if !skip_interrupt_label.is_null() {
-            Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, greater_equal, skip_interrupt_label, Label::kFar);
+            Assembler::j(
+                (*this).masm as *mut Assembler,
+                Condition::greater_equal,
+                skip_interrupt_label,
+                LabelDistance::Far,
+            );
         }
     }
 
     #[inline]
-    pub unsafe fn AddToInterruptBudgetAndJumpIfNotExceeded_Register(
+    pub unsafe fn add_to_interrupt_budget_and_jump_if_not_exceeded_register(
         this: *mut Self,
         weight: Register,
         skip_interrupt_label: *mut Label,
     ) {
-        rt::local!(scratch_scope, BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(scratch_scope, this);
-        let _scratch_scope = rt::guard(scratch_scope);
-        let feedback_cell = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
-        Self::LoadFeedbackCell(this, feedback_cell);
-        Assembler::addl_Operand_Register(
-            (*this).masm_ as *mut Assembler,
-            FieldOperand(feedback_cell, offset_of!(FeedbackCell, interrupt_budget_) as i32),
+        rt::object!(scratch_scope = ScratchRegisterScope::construct(this));
+        let feedback_cell = ScratchRegisterScope::acquire_scratch(scratch_scope);
+        Self::load_feedback_cell(this, feedback_cell);
+        Assembler::addl::<Operand, Register>(
+            (*this).masm as *mut Assembler,
+            field_operand(feedback_cell, offset_of!(FeedbackCell, interrupt_budget) as i32),
             weight,
         );
         if !skip_interrupt_label.is_null() {
-            Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, greater_equal, skip_interrupt_label, Label::kFar);
+            Assembler::j(
+                (*this).masm as *mut Assembler,
+                Condition::greater_equal,
+                skip_interrupt_label,
+                LabelDistance::Far,
+            );
         }
     }
 
     #[inline]
-    pub unsafe fn LdaContextSlotNoCell(
+    pub unsafe fn lda_context_slot_no_cell(
         this: *mut Self,
         context: Register,
         index: u32,
         mut depth: u32,
-        compression_mode: BaselineAssembler_CompressionMode,
+        compression_mode: CompressionMode,
         output: Register,
     ) {
         // [context] is coming from interpreter frame so it is already decompressed
@@ -1675,33 +1288,33 @@ impl BaselineAssembler {
         // addressing mode, any intermediate context pointer is loaded in compressed
         // form.
         if depth == 0 {
-            Self::LoadTaggedField(this, output, context, Context::OffsetOfElementAt(index as i32));
+            Self::load_tagged_field(this, output, context, Context::offset_of_element_at(index as i32));
         } else {
             let mut tagged = TaggedRegister::new(context);
-            Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kPreviousOffset);
+            Self::load_tagged_field_tagged_register(this, tagged, context, Context::PREVIOUS_OFFSET);
             depth -= 1;
             while depth > 0 {
-                Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kPreviousOffset);
+                Self::load_tagged_field_tagged_register_tagged_register(this, tagged, tagged, Context::PREVIOUS_OFFSET);
                 depth -= 1;
             }
-            Self::LoadTaggedField_Register_TaggedRegister_i32(
+            Self::load_tagged_field_tagged_register_register(
                 this,
                 output,
                 tagged,
-                Context::OffsetOfElementAt(index as i32),
+                Context::offset_of_element_at(index as i32),
             );
-            if compression_mode == baseline_assembler_compression_mode::kForceDecompression {
-                Assembler::orq_Register_Register(
-                    (*this).masm_ as *mut Assembler,
+            if matches!(compression_mode, CompressionMode::ForceDecompression) {
+                Assembler::orq_register::<Register>(
+                    (*this).masm as *mut Assembler,
                     TaggedRegister::reg(&raw mut tagged),
-                    kPtrComprCageBaseRegister,
+                    PTR_COMPR_CAGE_BASE_REGISTER,
                 );
             }
         }
     }
 
     #[inline]
-    pub unsafe fn StaContextSlotNoCell(
+    pub unsafe fn sta_context_slot_no_cell(
         this: *mut Self,
         context: Register,
         value: Register,
@@ -1714,69 +1327,69 @@ impl BaselineAssembler {
         // form.
         if depth > 0 {
             let mut tagged = TaggedRegister::new(context);
-            Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kPreviousOffset);
+            Self::load_tagged_field_tagged_register(this, tagged, context, Context::PREVIOUS_OFFSET);
             depth -= 1;
             while depth > 0 {
-                Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kPreviousOffset);
+                Self::load_tagged_field_tagged_register_tagged_register(this, tagged, tagged, Context::PREVIOUS_OFFSET);
                 depth -= 1;
             }
             // Decompress tagged pointer.
-            Assembler::orq_Register_Register(
-                (*this).masm_ as *mut Assembler,
+            Assembler::orq_register::<Register>(
+                (*this).masm as *mut Assembler,
                 TaggedRegister::reg(&raw mut tagged),
-                kPtrComprCageBaseRegister,
+                PTR_COMPR_CAGE_BASE_REGISTER,
             );
         }
-        Self::StoreTaggedFieldWithWriteBarrier(this, context, Context::OffsetOfElementAt(index as i32), value);
+        Self::store_tagged_field_with_write_barrier(this, context, Context::offset_of_element_at(index as i32), value);
     }
 
     #[inline]
-    pub unsafe fn LdaModuleVariable(this: *mut Self, context: Register, mut cell_index: i32, mut depth: u32) {
+    pub unsafe fn lda_module_variable(this: *mut Self, context: Register, mut cell_index: i32, mut depth: u32) {
         // [context] is coming from interpreter frame so it is already decompressed.
         // In order to make use of complex addressing mode when pointer compression is
         // enabled, any intermediate context pointer is loaded in compressed form.
         let tagged = TaggedRegister::new(context);
         if depth == 0 {
-            Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kExtensionOffset);
+            Self::load_tagged_field_tagged_register(this, tagged, context, Context::EXTENSION_OFFSET);
         } else {
-            Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kPreviousOffset);
+            Self::load_tagged_field_tagged_register(this, tagged, context, Context::PREVIOUS_OFFSET);
             depth -= 1;
             while depth > 0 {
-                Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kPreviousOffset);
+                Self::load_tagged_field_tagged_register_tagged_register(this, tagged, tagged, Context::PREVIOUS_OFFSET);
                 depth -= 1;
             }
-            Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kExtensionOffset);
+            Self::load_tagged_field_tagged_register_tagged_register(this, tagged, tagged, Context::EXTENSION_OFFSET);
         }
         if cell_index > 0 {
-            Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(
+            Self::load_tagged_field_tagged_register_tagged_register(
                 this,
                 tagged,
                 tagged,
-                offset_of!(SourceTextModule, regular_exports_) as i32,
+                offset_of!(SourceTextModule, regular_exports) as i32,
             );
             // The actual array index is (cell_index - 1).
             cell_index -= 1;
         } else {
-            Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(
+            Self::load_tagged_field_tagged_register_tagged_register(
                 this,
                 tagged,
                 tagged,
-                offset_of!(SourceTextModule, regular_imports_) as i32,
+                offset_of!(SourceTextModule, regular_imports) as i32,
             );
             // The actual array index is (-cell_index - 1).
             cell_index = cell_index.wrapping_neg().wrapping_sub(1);
         }
-        Self::LoadFixedArrayElement_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, cell_index);
-        Self::LoadTaggedField_Register_TaggedRegister_i32(
+        Self::load_fixed_array_element_tagged_register_tagged_register(this, tagged, tagged, cell_index);
+        Self::load_tagged_field_tagged_register_register(
             this,
-            kInterpreterAccumulatorRegister,
+            INTERPRETER_ACCUMULATOR_REGISTER,
             tagged,
-            offset_of!(Cell, maybe_value_) as i32,
+            offset_of!(Cell, maybe_value) as i32,
         );
     }
 
     #[inline]
-    pub unsafe fn StaModuleVariable(
+    pub unsafe fn sta_module_variable(
         this: *mut Self,
         context: Register,
         value: Register,
@@ -1788,47 +1401,45 @@ impl BaselineAssembler {
         // enabled, any intermediate context pointer is loaded in compressed form.
         let tagged = TaggedRegister::new(context);
         if depth == 0 {
-            Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kExtensionOffset);
+            Self::load_tagged_field_tagged_register(this, tagged, context, Context::EXTENSION_OFFSET);
         } else {
-            Self::LoadTaggedField_TaggedRegister_Register_i32(this, tagged, context, Context::kPreviousOffset);
+            Self::load_tagged_field_tagged_register(this, tagged, context, Context::PREVIOUS_OFFSET);
             depth -= 1;
             while depth > 0 {
-                Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kPreviousOffset);
+                Self::load_tagged_field_tagged_register_tagged_register(this, tagged, tagged, Context::PREVIOUS_OFFSET);
                 depth -= 1;
             }
-            Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kExtensionOffset);
+            Self::load_tagged_field_tagged_register_tagged_register(this, tagged, tagged, Context::EXTENSION_OFFSET);
         }
-        Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(
+        Self::load_tagged_field_tagged_register_tagged_register(
             this,
             tagged,
             tagged,
-            offset_of!(SourceTextModule, regular_exports_) as i32,
+            offset_of!(SourceTextModule, regular_exports) as i32,
         );
         // The actual array index is (cell_index - 1).
         cell_index = cell_index.wrapping_sub(1);
-        Self::LoadFixedArrayElement_Register_TaggedRegister_i32(this, context, tagged, cell_index);
-        Self::StoreTaggedFieldWithWriteBarrier(this, context, offset_of!(Cell, maybe_value_) as i32, value);
+        Self::load_fixed_array_element_tagged_register(this, context, tagged, cell_index);
+        Self::store_tagged_field_with_write_barrier(this, context, offset_of!(Cell, maybe_value) as i32, value);
     }
 
     #[inline]
-    pub unsafe fn IncrementSmi(this: *mut Self, lhs: Operand) {
-        MacroAssembler::SmiAddConstant((*this).masm_, lhs, Smi::FromInt(1));
+    pub unsafe fn increment_smi(this: *mut Self, lhs: Operand) {
+        MacroAssembler::smi_add_constant((*this).masm, lhs, Smi::from_int(1));
     }
 
     #[inline]
-    pub unsafe fn Switch(
+    pub unsafe fn switch(
         this: *mut Self,
         reg: Register,
         case_value_base: i32,
         labels: *mut *mut Label,
         num_labels: i32,
     ) {
-        rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(scope, this);
-        let _scope = rt::guard(scope);
-        MacroAssembler::Switch(
-            (*this).masm_,
-            BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope),
+        rt::object!(scope = ScratchRegisterScope::construct(this));
+        MacroAssembler::switch(
+            (*this).masm,
+            ScratchRegisterScope::acquire_scratch(scope),
             reg,
             case_value_base,
             labels,
@@ -1837,52 +1448,56 @@ impl BaselineAssembler {
     }
 
     #[inline]
-    pub unsafe fn EmitReturn(masm: *mut MacroAssembler) {
+    pub unsafe fn emit_return(masm: *mut MacroAssembler) {
         let mut basm = Self::new(masm);
-        let weight = BaselineLeaveFrameDescriptor::WeightRegister();
-        let params_size = BaselineLeaveFrameDescriptor::ParamsSizeRegister();
+        let weight = BaselineLeaveFrameDescriptor::weight_register();
+        let params_size = BaselineLeaveFrameDescriptor::params_size_register();
         let mut skip_interrupt_label = Label::new();
-        Self::AddToInterruptBudgetAndJumpIfNotExceeded_Register(&raw mut basm, weight, &raw mut skip_interrupt_label);
-        MacroAssembler::SmiTag(Self::masm(&raw mut basm), params_size);
-        Self::baseline_Push_Register_Register_Register_Register_482_cc29f(
+        Self::add_to_interrupt_budget_and_jump_if_not_exceeded_register(
+            &raw mut basm,
+            weight,
+            &raw mut skip_interrupt_label,
+        );
+        MacroAssembler::smi_tag(Self::masm(&raw mut basm), params_size);
+        Self::push_3::<Register, Register, PushHelper<Register>>(
             &raw mut basm,
             params_size,
-            kInterpreterAccumulatorRegister,
+            INTERPRETER_ACCUMULATOR_REGISTER,
         );
-        Self::LoadContext(&raw mut basm, kContextRegister);
-        Self::Push_Operand(&raw mut basm, {
-            rt::local!(v_1, Operand);
-            Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kFunctionOffset);
-            *v_1
+        Self::load_context(&raw mut basm, CONTEXT_REGISTER);
+        Self::push::<Operand, PushHelper<Operand>>(&raw mut basm, {
+            rt::local!(v = Operand::construct(RBP, StandardFrameConstants::FUNCTION_OFFSET));
+            *v
         });
-        Self::CallRuntime(&raw mut basm, Runtime::kBytecodeBudgetInterrupt_Sparkplug, 1);
-        Self::Pop_Register_Register(&raw mut basm, kInterpreterAccumulatorRegister, params_size);
-        MacroAssembler::SmiUntagUnsigned(Self::masm(&raw mut basm), params_size);
-        Self::Bind(&raw mut basm, &raw mut skip_interrupt_label);
-        rt::local!(scope, BaselineAssembler_ScratchRegisterScope);
-        BaselineAssembler_ScratchRegisterScope::ctor(scope, &raw mut basm);
-        let _scope = rt::guard(scope);
-        let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
+        Self::call_runtime(&raw mut basm, FunctionId::BytecodeBudgetInterrupt_Sparkplug, 1);
+        Self::pop_register(&raw mut basm, INTERPRETER_ACCUMULATOR_REGISTER, params_size);
+        MacroAssembler::smi_untag_unsigned(Self::masm(&raw mut basm), params_size);
+        Self::bind(&raw mut basm, &raw mut skip_interrupt_label);
+        rt::object!(scope = ScratchRegisterScope::construct(&raw mut basm));
+        let scratch = ScratchRegisterScope::acquire_scratch(scope);
         let actual_params_size = scratch;
         // Compute the size of the actual parameters + receiver.
-        Assembler::movq_Register_Operand(Self::masm(&raw mut basm) as *mut Assembler, actual_params_size, {
-            rt::local!(v_2, Operand);
-            Operand::ctor_Register_i32(v_2, rbp, StandardFrameConstants::kArgCOffset);
-            *v_2
+        Assembler::movq::<Register, Operand>(Self::masm(&raw mut basm) as *mut Assembler, actual_params_size, {
+            rt::local!(v = Operand::construct(RBP, StandardFrameConstants::ARG_C_OFFSET));
+            *v
         });
         // If actual is bigger than formal, then we should use it to free up the stack
         // arguments.
-        Assembler::cmpq_Register_Register(Self::masm(&raw mut basm) as *mut Assembler, params_size, actual_params_size);
-        Assembler::cmovq_Register(
+        Assembler::cmpq::<Register, Register>(
             Self::masm(&raw mut basm) as *mut Assembler,
-            kLessThan,
+            params_size,
+            actual_params_size,
+        );
+        Assembler::cmovq(
+            Self::masm(&raw mut basm) as *mut Assembler,
+            Condition::LessThan,
             params_size,
             actual_params_size,
         );
         // Leave the frame (also dropping the register file).
-        MacroAssembler::LeaveFrame(Self::masm(&raw mut basm), StackFrame::BASELINE);
+        MacroAssembler::leave_frame(Self::masm(&raw mut basm), StackFrame::BASELINE);
         // Drop receiver + arguments.
-        MacroAssembler::DropArguments_Register(Self::masm(&raw mut basm), params_size, scratch);
-        MacroAssembler::Ret(Self::masm(&raw mut basm));
+        MacroAssembler::drop_arguments_with_scratch(Self::masm(&raw mut basm), params_size, scratch);
+        MacroAssembler::ret(Self::masm(&raw mut basm));
     }
 }

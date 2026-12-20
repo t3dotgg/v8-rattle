@@ -18,7 +18,7 @@
 //
 // From third_party/icu/source/common/unicode/bytestream.h
 
-use crate::imports::{ByteSink_VTABLE, GetAppendBuffer, icu_78_Flush, icu_78_dtor_0db2e, op_delete};
+use crate::imports::{byte_sink_vtable, destroy_5, flush_2, get_append_buffer, operator_delete};
 use crate::lib::string::basic_string;
 
 /// *
@@ -35,7 +35,7 @@ impl ByteSink {
     /// Default constructor.
     /// @stable ICU 4.2
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: (ByteSink_VTABLE.p() as *const usize).add(2) as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: (byte_sink_vtable.p() as *const usize).add(2) as *const rt::Table } }
 }
 
 /// *
@@ -48,63 +48,14 @@ impl ByteSink {
 /// @stable ICU 4.2
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringByteSink_string {
+pub struct StringByteSink {
     pub base: ByteSink,
-    pub dest_: *mut basic_string<i8>,
+    pub dest: *mut basic_string<i8>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringByteSink_string_vtable {
-    pub destroy: unsafe extern "C" fn(*mut StringByteSink_string),
-    pub delete: unsafe extern "C" fn(*mut StringByteSink_string),
-    pub Append: unsafe extern "C" fn(*mut StringByteSink_string, *const i8, i32),
-    pub GetAppendBuffer: unsafe extern "C" fn(*mut StringByteSink_string, i32, i32, *mut i8, i32, *mut i32) -> *mut i8,
-    pub Flush: unsafe extern "C" fn(*mut StringByteSink_string),
-}
-
-impl rt::Destroy for StringByteSink_string {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut StringByteSink_string) { StringByteSink_string::dtor(this) }
-}
-
-unsafe extern "C" fn StringByteSink_string_VTABLE_0(p0: *mut StringByteSink_string) { StringByteSink_string::dtor(p0) }
-unsafe extern "C" fn StringByteSink_string_VTABLE_1(p0: *mut StringByteSink_string) {
-    StringByteSink_string::dtor(p0);
-    op_delete(p0 as *mut rt::c_void);
-}
-unsafe extern "C" fn StringByteSink_string_VTABLE_2(p0: *mut StringByteSink_string, p1: *const i8, p2: i32) {
-    StringByteSink_string::Append(p0, p1, p2)
-}
-unsafe extern "C" fn StringByteSink_string_VTABLE_3(
-    p0: *mut StringByteSink_string,
-    p1: i32,
-    p2: i32,
-    p3: *mut i8,
-    p4: i32,
-    p5: *mut i32,
-) -> *mut i8 {
-    GetAppendBuffer(p0 as *mut ByteSink, p1, p2, p3, p4, p5)
-}
-unsafe extern "C" fn StringByteSink_string_VTABLE_4(p0: *mut StringByteSink_string) {
-    icu_78_Flush(p0 as *mut ByteSink)
-}
-pub static StringByteSink_string_VTABLE: rt::Const<(rt::VTable<StringByteSink_string_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StringByteSink_string_vtable {
-            destroy: StringByteSink_string_VTABLE_0,
-            delete: StringByteSink_string_VTABLE_1,
-            Append: StringByteSink_string_VTABLE_2,
-            GetAppendBuffer: StringByteSink_string_VTABLE_3,
-            Flush: StringByteSink_string_VTABLE_4,
-        },
-    },));
-
-impl StringByteSink_string {
+impl StringByteSink {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { icu_78_dtor_0db2e(this as *mut ByteSink); }
+    pub unsafe fn destroy(this: *mut Self) { destroy_5(this as *mut ByteSink); }
 
     /// *
     /// Constructs a ByteSink that will append bytes to the dest string.
@@ -112,8 +63,8 @@ impl StringByteSink_string {
     /// @stable ICU 4.2
     #[inline]
     pub unsafe fn new(dest: *mut basic_string<i8>) -> Self {
-        let mut this = Self { base: ByteSink::new(), dest_: dest };
-        this.base.vptr = &raw const StringByteSink_string_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: ByteSink::new(), dest };
+        this.base.vptr = &raw const STRING_BYTE_SINK_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
@@ -124,17 +75,17 @@ impl StringByteSink_string {
     /// @param initialAppendCapacity capacity beyond dest->length() to be reserve()d
     /// @stable ICU 60
     #[inline]
-    pub unsafe fn new_i32(dest: *mut basic_string<i8>, initialAppendCapacity: i32) -> Self {
-        let mut this = Self { base: ByteSink::new(), dest_: dest };
-        this.base.vptr = &raw const StringByteSink_string_VTABLE.0.0.slots as *const rt::Table;
-        if initialAppendCapacity > 0
-            && initialAppendCapacity as u32 as usize
-                > <basic_string<i8>>::__Cr_capacity_const_ace72(dest)
-                    .wrapping_sub(<basic_string<i8>>::__Cr_length_const_f9999(dest))
+    pub unsafe fn with_initial_append_capacity(dest: *mut basic_string<i8>, initial_append_capacity: i32) -> Self {
+        let mut this = Self { base: ByteSink::new(), dest };
+        this.base.vptr = &raw const STRING_BYTE_SINK_VTABLE.0.0.slots as *const rt::Table;
+        if initial_append_capacity > 0
+            && initial_append_capacity as u32 as usize
+                > <basic_string<i8>>::capacity::<{ <basic_string<i8>>::MIN_CAP }>(dest)
+                    .wrapping_sub(<basic_string<i8>>::length(dest))
         {
-            <basic_string<i8>>::__Cr_reserve_usize_7eeac(
+            <basic_string<i8>>::reserve(
                 dest,
-                <basic_string<i8>>::__Cr_length_const_f9999(dest).wrapping_add(initialAppendCapacity as usize),
+                <basic_string<i8>>::length(dest).wrapping_add(initial_append_capacity as usize),
             );
         }
         this
@@ -146,7 +97,53 @@ impl StringByteSink_string {
     /// @param n the number of bytes; must be non-negative
     /// @stable ICU 4.2
     #[inline]
-    pub unsafe fn Append(this: *mut Self, data: *const i8, n: i32) {
-        <basic_string<i8>>::append_i8_ptr_usize((*this).dest_, data, n as usize);
+    pub unsafe fn append(this: *mut Self, data: *const i8, n: i32) {
+        <basic_string<i8>>::append_with_n((*this).dest, data, n as usize);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringByteSinkVtable {
+    pub destroy: unsafe extern "C" fn(*mut StringByteSink),
+    pub delete: unsafe extern "C" fn(*mut StringByteSink),
+    pub append: unsafe extern "C" fn(*mut StringByteSink, *const i8, i32),
+    pub get_append_buffer: unsafe extern "C" fn(*mut StringByteSink, i32, i32, *mut i8, i32, *mut i32) -> *mut i8,
+    pub flush: unsafe extern "C" fn(*mut StringByteSink),
+}
+
+impl rt::Destroy for StringByteSink {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut StringByteSink) { StringByteSink::destroy(this) }
+}
+
+unsafe extern "C" fn string_byte_sink_vtable_destroy(p0: *mut StringByteSink) { StringByteSink::destroy(p0) }
+unsafe extern "C" fn string_byte_sink_vtable_delete(p0: *mut StringByteSink) {
+    StringByteSink::destroy(p0);
+    operator_delete(p0 as *mut rt::c_void);
+}
+unsafe extern "C" fn string_byte_sink_vtable_append(p0: *mut StringByteSink, p1: *const i8, p2: i32) {
+    StringByteSink::append(p0, p1, p2)
+}
+unsafe extern "C" fn string_byte_sink_vtable_get_append_buffer(
+    p0: *mut StringByteSink,
+    p1: i32,
+    p2: i32,
+    p3: *mut i8,
+    p4: i32,
+    p5: *mut i32,
+) -> *mut i8 {
+    get_append_buffer(p0 as *mut ByteSink, p1, p2, p3, p4, p5)
+}
+unsafe extern "C" fn string_byte_sink_vtable_flush(p0: *mut StringByteSink) { flush_2(p0 as *mut ByteSink) }
+pub static STRING_BYTE_SINK_VTABLE: rt::Const<(rt::VTable<StringByteSinkVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringByteSinkVtable {
+        destroy: string_byte_sink_vtable_destroy,
+        delete: string_byte_sink_vtable_delete,
+        append: string_byte_sink_vtable_append,
+        get_append_buffer: string_byte_sink_vtable_get_append_buffer,
+        flush: string_byte_sink_vtable_flush,
+    },
+},));

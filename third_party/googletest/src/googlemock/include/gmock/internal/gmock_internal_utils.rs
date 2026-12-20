@@ -29,66 +29,90 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/internal/gmock-internal-utils.h
 
-use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_8eaa9, __policy_storage};
-use crate::lib::__utility::integer_sequence::{__Cr_integer_sequence_b4991, integer_sequence_usize_0};
+use crate::include::v8_array_buffer::SharedArrayBuffer;
+use crate::include::v8_isolate::Isolate;
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
+use crate::include::v8_source_location::SourceLocation;
+use crate::lib::functional::{__policy_storage, function, function_2, function_3, function_4, function_5, function_7};
+use crate::lib::memory::{UniquePtrTask, default_delete, unique_ptr};
 use crate::lib::string::basic_string;
-use crate::lib::tuple::{__Cr_get_T_1102_891b9, __Cr_tuple_39ed7, __Cr_tuple_ae173};
+use crate::lib::tuple::{get_move, get_move_0_tuple_move_3, get_move_1, get_move_1_3, tuple, tuple_2, tuple_3, tuple_5};
+use crate::lib::utility::{IntegerSequence0, IntegerSequenceUsize, integer_sequence, integer_sequence_2};
+use crate::src::base::functional::function_ref::FunctionRef;
+use crate::src::compiler::node::Node;
 use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::{
-    GetFailureReporter, GoogleTestFailureReporter,
+    GoogleTestFailureReporter, get_failure_reporter,
 };
+#[cfg(feature = "unittests")]
+use crate::lib::functional::{function_111, function_112, function_113, function_15, function_44, function_78};
+#[cfg(feature = "unittests")]
+use crate::lib::tuple::{TupleF64Task, TupleFn, TupleNodePtrNodeNode_3, TupleNodePtrNodeU32};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{apply_impl_fn,
+apply_impl_node_fn, apply_impl_node_node, apply_impl_task, apply_node};
 
 /// This interface knows how to report a Google Mock failure (either
 /// non-fatal or fatal).
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FailureReporterInterface_vtable {
-    pub destroy: unsafe fn(*mut FailureReporterInterface),
-    pub delete: unsafe fn(*mut FailureReporterInterface),
-    pub ReportFailure: unsafe fn(
-        *mut FailureReporterInterface,
-        FailureReporterInterface_FailureType,
-        *const i8,
-        i32,
-        *const basic_string<i8>,
-    ),
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FailureReporterInterface {
     pub vptr: *const rt::Table,
 }
 
-pub static FailureReporterInterface_VTABLE: rt::Const<(rt::VTable<FailureReporterInterface_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: FailureReporterInterface_vtable {
-            destroy: FailureReporterInterface::dtor,
-            delete: |p0| unsafe {
-                FailureReporterInterface::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            ReportFailure: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-        },
-    },));
-
 impl FailureReporterInterface {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: &raw const FailureReporterInterface_VTABLE.0.0.slots as *const rt::Table }
+        Self { vptr: &raw const FAILURE_REPORTER_INTERFACE_VTABLE.0.0.slots as *const rt::Table }
     }
 }
 
 /// The type of a failure (either non-fatal or fatal).
-pub type FailureReporterInterface_FailureType = u32;
-impl FailureReporterInterface {
-    pub const kNonfatal: FailureReporterInterface_FailureType = 0;
-    pub const kFatal: FailureReporterInterface_FailureType = 1;
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FailureType {
+    Nonfatal,
+    Fatal,
 }
+
+impl FailureType {
+    #[inline(always)]
+    pub const fn failure_type(number: u32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl FailureReporterInterface {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FailureReporterInterfaceVtable {
+    pub destroy: unsafe fn(*mut FailureReporterInterface),
+    pub delete: unsafe fn(*mut FailureReporterInterface),
+    pub report_failure: unsafe fn(*mut FailureReporterInterface, u32, *const i8, i32, *const basic_string<i8>),
+}
+
+pub static FAILURE_REPORTER_INTERFACE_VTABLE: rt::Const<(rt::VTable<FailureReporterInterfaceVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: FailureReporterInterfaceVtable {
+            destroy: FailureReporterInterface::destroy,
+            delete: |p0| unsafe {
+                FailureReporterInterface::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            report_failure: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        },
+    },));
 
 /// Asserts that condition is true; aborts the process with the given
 /// message if condition is false.  We cannot use LOG(FATAL) or CHECK()
@@ -96,12 +120,12 @@ impl FailureReporterInterface {
 /// inline this function to prevent it from showing up in the stack
 /// trace.
 #[inline]
-pub unsafe fn Assert(condition: bool, file: *const i8, line: i32, msg: *const basic_string<i8>) {
+pub unsafe fn assert_(condition: bool, file: *const i8, line: i32, msg: *const basic_string<i8>) {
     if !condition {
-        let this_1 = GetFailureReporter();
-        GoogleTestFailureReporter::ReportFailure(
-            this_1 as *mut GoogleTestFailureReporter,
-            FailureReporterInterface::kFatal,
+        let object = get_failure_reporter();
+        GoogleTestFailureReporter::report_failure(
+            object as *mut GoogleTestFailureReporter,
+            FailureType::Fatal,
             file,
             line,
             msg,
@@ -112,12 +136,12 @@ pub unsafe fn Assert(condition: bool, file: *const i8, line: i32, msg: *const ba
 /// Verifies that condition is true; generates a non-fatal failure if
 /// condition is false.
 #[inline]
-pub unsafe fn Expect(condition: bool, file: *const i8, line: i32, msg: *const basic_string<i8>) {
+pub unsafe fn expect(condition: bool, file: *const i8, line: i32, msg: *const basic_string<i8>) {
     if !condition {
-        let this_1 = GetFailureReporter();
-        GoogleTestFailureReporter::ReportFailure(
-            this_1 as *mut GoogleTestFailureReporter,
-            FailureReporterInterface::kNonfatal,
+        let object = get_failure_reporter();
+        GoogleTestFailureReporter::report_failure(
+            object as *mut GoogleTestFailureReporter,
+            FailureType::Nonfatal,
             file,
             line,
             msg,
@@ -126,20 +150,23 @@ pub unsafe fn Expect(condition: bool, file: *const i8, line: i32, msg: *const ba
 }
 
 /// Severity level of a log.
-pub type LogSeverity = u32;
-pub const kInfo: LogSeverity = 0;
-pub const kWarning: LogSeverity = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LogSeverity {
+    Info = 0,
+    Warning = 1,
+}
 
 // Valid values for the --gmock_verbose flag.
 
 /// All logs (informational and warnings) are printed.
-pub static kInfoVerbosity: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"info"));
+pub static INFO_VERBOSITY: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"info"));
 
 /// Only warnings are printed.
-pub static kWarningVerbosity: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"warning"));
+pub static WARNING_VERBOSITY: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"warning"));
 
 /// No logs are printed.
-pub static kErrorVerbosity: rt::Const<[i8; 6]> = rt::Const::new(rt::chars(b"error"));
+pub static ERROR_VERBOSITY: rt::Const<[i8; 6]> = rt::Const::new(rt::chars(b"error"));
 
 /// A marker class that is used to resolve parameterless expectations to the
 /// correct overload. This must not be instantiable, to prevent client code from
@@ -153,55 +180,248 @@ pub struct WithoutMatchers {
     pub _empty: u8,
 }
 
-pub unsafe fn internal_ApplyImpl_function_fn_ref_T_integer_sequence_usize_0_432_54e73<T: Copy, U: Copy>(
-    f: *const __Cr_function_8eaa9<*mut T, U>,
-    args: *mut __Cr_tuple_39ed7<*mut T>,
-    p3: integer_sequence_usize_0,
+pub unsafe fn apply_impl_ptr_tuple<T: Copy, U: Copy>(
+    f: *const function_3<*mut T, U>,
+    args: *mut tuple<*mut T>,
+    p3: IntegerSequenceUsize,
 ) -> U {
-    __Cr_function_8eaa9::<*mut T, U>::__Cr_call_T_const_a7ced(f, *__Cr_get_T_1102_891b9::<*mut T>(args))
+    function_3::<*mut T, U>::call(f, *get_move_0_tuple_move_3::<*mut T>(args))
 }
 
-pub unsafe fn ApplyImpl_tuple_ref<T: Copy>(
-    f: *const __Cr_function_7c2b3<T>,
-    args: __Cr_tuple_ae173,
-    p3: __Cr_integer_sequence_b4991<usize>,
-) -> T {
-    __Cr_function_7c2b3::<T>::call(f)
+pub trait ApplyImpl<T, U, Tuple>: Sized {
+    unsafe fn apply_impl(f: Self, args: *mut Tuple, p3: IntegerSequenceUsize) -> U;
 }
 
-pub unsafe fn internal_ApplyImpl_function_fn_ref_T_integer_sequence_usize_0_432_cf413<T: Copy>(
-    f: *const __Cr_function_703b7<*const __policy_storage, T>,
-    args: *mut __Cr_tuple_39ed7<T>,
-    p3: integer_sequence_usize_0,
-) {
-    __Cr_function_703b7::<*const __policy_storage, T>::__Cr_call_T_const_fdabb(f, *__Cr_get_T_1102_891b9::<T>(args));
+pub unsafe fn apply_impl<T: Copy>(f: *const function_2<T>, args: tuple_5, p3: integer_sequence<usize>) -> T {
+    function_2::<T>::call(f)
 }
 
-/// Apply the function to a tuple of arguments.
-pub unsafe fn internal_Apply_function_fn_ref_T_440_e3561<T: Copy, U: Copy>(
-    f: *const __Cr_function_8eaa9<*mut T, U>,
-    args: *mut __Cr_tuple_39ed7<*mut T>,
-) -> U {
-    internal_ApplyImpl_function_fn_ref_T_integer_sequence_usize_0_432_54e73::<T, U>(
+pub unsafe fn apply_impl_isolate<T: Copy, U: Copy>(
+    f: *const function_4<*mut Isolate, *mut Local<T>, Maybe<U>>,
+    args: *mut tuple_2<*mut Isolate, Local<T>>,
+    p3: IntegerSequence0<usize>,
+) -> Maybe<U> {
+    function_4::<*mut Isolate, *mut Local<T>, Maybe<U>>::call_3(
         f,
-        args,
-        rt::zeroed!(integer_sequence_usize_0),
+        *get_move::<*mut Isolate, Local<T>>(args),
+        *get_move_1_3::<*mut Isolate, Local<T>>(args),
     )
 }
 
-pub unsafe fn Apply_tuple_ref<T: Copy>(f: *const __Cr_function_7c2b3<T>, args: __Cr_tuple_ae173) -> T {
-    ApplyImpl_tuple_ref::<T>(f, args, rt::zeroed!(__Cr_integer_sequence_b4991<usize>))
+pub trait ApplyImpl_2<T, U, Tuple>: Sized {
+    unsafe fn apply_impl(f: Self, args: *mut Tuple, p3: IntegerSequence0<usize>) -> U;
 }
 
-pub unsafe fn internal_Apply_function_fn_ref_T_440_589d3<T: Copy>(
-    f: *const __Cr_function_703b7<*const __policy_storage, T>,
-    args: *mut __Cr_tuple_39ed7<T>,
+pub unsafe fn apply_impl_tuple<T: Copy>(
+    f: *const function<*const __policy_storage, T>,
+    args: *mut tuple<T>,
+    p3: IntegerSequenceUsize,
 ) {
-    internal_ApplyImpl_function_fn_ref_T_integer_sequence_usize_0_432_cf413::<T>(
+    function::<*const __policy_storage, T>::call_3(f, *get_move_0_tuple_move_3::<T>(args));
+}
+
+#[cfg(feature = "unittests")]
+pub unsafe fn apply_impl_unique_ptr_tuple<T: Copy>(
+    f: *const function_5<*const __policy_storage, *mut unique_ptr<T, default_delete<T>>, *const SourceLocation>,
+    args: *mut tuple_2<unique_ptr<T, default_delete<T>>, *const SourceLocation>,
+    p3: IntegerSequence0<usize>,
+) where
+    unique_ptr<T, default_delete<T>>: rt::Destroy,
+{
+    function_5::<*const __policy_storage, *mut unique_ptr<T, default_delete<T>>, *const SourceLocation>::call_source_location(f, unique_ptr::<T, default_delete<T>>::new_move(get_move::<unique_ptr<T, default_delete<T>>, *const SourceLocation>(args)), get_move_1::<unique_ptr<T, default_delete<T>>, *const SourceLocation>(args));
+}
+
+pub trait ApplyImpl_3<T, U, Tuple>: Sized {
+    unsafe fn apply_impl(f: Self, args: *mut Tuple, p3: IntegerSequence0<usize>);
+}
+
+pub trait ApplyImpl_4<T, U, V, Tuple>: Sized {
+    unsafe fn apply_impl(f: Self, args: *mut Tuple, p3: integer_sequence_2<usize>);
+}
+
+impl<T: Copy, U: Copy> ApplyImpl<*mut T, U, tuple<*mut T>> for *const function_3<*mut T, U> {
+    #[inline(always)]
+    unsafe fn apply_impl(f: Self, args: *mut tuple<*mut T>, p3: IntegerSequenceUsize) -> U {
+        apply_impl_ptr_tuple::<T, U>(f, args, p3)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl ApplyImpl<FunctionRef<unsafe fn(usize) -> bool>, bool, TupleFn> for *const function_15 {
+    #[inline(always)]
+    unsafe fn apply_impl(f: Self, args: *mut TupleFn, p3: IntegerSequenceUsize) -> bool { apply_impl_fn(f, args, p3) }
+}
+
+impl<T: Copy, U: Copy> ApplyImpl_2<Local<T>, Maybe<U>, tuple_2<*mut Isolate, Local<T>>>
+    for *const function_4<*mut Isolate, *mut Local<T>, Maybe<U>>
+{
+    #[inline(always)]
+    unsafe fn apply_impl(f: Self, args: *mut tuple_2<*mut Isolate, Local<T>>, p3: IntegerSequence0<usize>) -> Maybe<U> {
+        apply_impl_isolate::<T, U>(f, args, p3)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl ApplyImpl_2<u32, MaybeLocal<SharedArrayBuffer>, tuple_2<*mut Isolate, u32>> for *const function_44 {
+    #[inline(always)]
+    unsafe fn apply_impl(
+        f: Self,
+        args: *mut tuple_2<*mut Isolate, u32>,
+        p3: IntegerSequence0<usize>,
+    ) -> MaybeLocal<SharedArrayBuffer> {
+        gmock_internal_utils::apply_impl_isolate(f, args, p3)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    ApplyImpl_3<
+        unique_ptr<T, default_delete<T>>,
+        *const SourceLocation,
+        tuple_2<unique_ptr<T, default_delete<T>>, *const SourceLocation>,
+    > for *const function_5<*const __policy_storage, *mut unique_ptr<T, default_delete<T>>, *const SourceLocation>
+where
+    unique_ptr<T, default_delete<T>>: rt::Destroy,
+{
+    #[inline(always)]
+    unsafe fn apply_impl(
+        f: Self,
+        args: *mut tuple_2<unique_ptr<T, default_delete<T>>, *const SourceLocation>,
+        p3: IntegerSequence0<usize>,
+    ) {
+        apply_impl_unique_ptr_tuple::<T>(f, args, p3)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl ApplyImpl_4<UniquePtrTask, f64, *const SourceLocation, TupleF64Task> for *const function_78 {
+    #[inline(always)]
+    unsafe fn apply_impl(f: Self, args: *mut TupleF64Task, p3: integer_sequence_2<usize>) {
+        apply_impl_task(f, args, p3)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl ApplyImpl_3<*mut Node, *mut Node, tuple_2<*mut Node, *mut Node>> for *const function_111 {
+    #[inline(always)]
+    unsafe fn apply_impl(f: Self, args: *mut tuple_2<*mut Node, *mut Node>, p3: IntegerSequence0<usize>) {
+        apply_impl_node_node(f, args, p3)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl ApplyImpl_4<*mut Node, *mut Node, u32, TupleNodePtrNodeU32> for *const function_112 {
+    #[inline(always)]
+    unsafe fn apply_impl(f: Self, args: *mut TupleNodePtrNodeU32, p3: integer_sequence_2<usize>) {
+        apply_impl_node_fn(f, args, p3)
+    }
+}
+
+/// Apply the function to a tuple of arguments.
+pub unsafe fn apply<T: Copy, U: Copy, V: Copy>(f: *const function_3<*mut T, U>, args: *mut tuple<V>) -> U
+where
+    *const function_3<*mut T, U>: ApplyImpl<V, U, tuple<V>>,
+{
+    <*const function_3<*mut T, U> as ApplyImpl<V, U, tuple<V>>>::apply_impl(f, args, rt::zeroed!(IntegerSequenceUsize))
+}
+
+pub trait Apply_2<Tuple, T>: Sized {
+    unsafe fn apply(f: Self, args: *mut Tuple) -> T;
+}
+
+pub unsafe fn apply_tuple_4<T: Copy>(f: *const function_2<T>, args: tuple_5) -> T {
+    apply_impl::<T>(f, args, rt::zeroed!(integer_sequence<usize>))
+}
+
+pub unsafe fn apply_isolate<T: Copy, U: Copy, V: Copy>(
+    f: *const function_4<*mut Isolate, T, U>,
+    args: *mut tuple_2<*mut Isolate, V>,
+) -> U
+where
+    *const function_4<*mut Isolate, T, U>: ApplyImpl_2<V, U, tuple_2<*mut Isolate, V>>,
+{
+    <*const function_4<*mut Isolate, T, U> as ApplyImpl_2<V, U, tuple_2<*mut Isolate, V>>>::apply_impl(
         f,
         args,
-        rt::zeroed!(integer_sequence_usize_0),
+        rt::zeroed!(IntegerSequence0<usize>),
+    )
+}
+
+pub unsafe fn apply_tuple<T: Copy>(f: *const function<*const __policy_storage, T>, args: *mut tuple<T>) {
+    apply_impl_tuple::<T>(f, args, rt::zeroed!(IntegerSequenceUsize));
+}
+
+pub trait Apply<Tuple>: Sized {
+    unsafe fn apply(f: Self, args: *mut Tuple);
+}
+
+pub unsafe fn apply_tuple_2<T: Copy, U: Copy, V: Copy>(
+    f: *const function_5<*const __policy_storage, *mut T, U>,
+    args: *mut tuple_2<V, U>,
+) where
+    *const function_5<*const __policy_storage, *mut T, U>: ApplyImpl_3<V, U, tuple_2<V, U>>,
+{
+    <*const function_5<*const __policy_storage, *mut T, U> as ApplyImpl_3<V, U, tuple_2<V, U>>>::apply_impl(
+        f,
+        args,
+        rt::zeroed!(IntegerSequence0<usize>),
     );
+}
+
+pub unsafe fn apply_tuple_3<T: Copy, U: Copy, V: Copy, W: Copy>(
+    f: *const function_7<*mut T, U, V>,
+    args: *mut tuple_3<W, U, V>,
+) where
+    *const function_7<*mut T, U, V>: ApplyImpl_4<W, U, V, tuple_3<W, U, V>>,
+{
+    <*const function_7<*mut T, U, V> as ApplyImpl_4<W, U, V, tuple_3<W, U, V>>>::apply_impl(
+        f,
+        args,
+        rt::zeroed!(integer_sequence_2<usize>),
+    );
+}
+
+impl<V: Copy, U: Copy, T: Copy> Apply_2<tuple<V>, U> for *const function_3<*mut T, U>
+where
+    Self: ApplyImpl<V, U, tuple<V>>,
+{
+    #[inline(always)]
+    unsafe fn apply(f: Self, args: *mut tuple<V>) -> U { apply::<T, U, V>(f, args) }
+}
+
+impl<V: Copy, U: Copy, T: Copy> Apply_2<tuple_2<*mut Isolate, V>, U> for *const function_4<*mut Isolate, T, U>
+where
+    Self: ApplyImpl_2<V, U, tuple_2<*mut Isolate, V>>,
+{
+    #[inline(always)]
+    unsafe fn apply(f: Self, args: *mut tuple_2<*mut Isolate, V>) -> U { apply_isolate::<T, U, V>(f, args) }
+}
+
+impl<T: Copy> Apply<tuple<T>> for *const function<*const __policy_storage, T> {
+    #[inline(always)]
+    unsafe fn apply(f: Self, args: *mut tuple<T>) { apply_tuple::<T>(f, args) }
+}
+
+impl<V: Copy, U: Copy, T: Copy> Apply<tuple_2<V, U>> for *const function_5<*const __policy_storage, *mut T, U>
+where
+    Self: ApplyImpl_3<V, U, tuple_2<V, U>>,
+{
+    #[inline(always)]
+    unsafe fn apply(f: Self, args: *mut tuple_2<V, U>) { apply_tuple_2::<T, U, V>(f, args) }
+}
+
+impl<W: Copy, U: Copy, V: Copy, T: Copy> Apply<tuple_3<W, U, V>> for *const function_7<*mut T, U, V>
+where
+    Self: ApplyImpl_4<W, U, V, tuple_3<W, U, V>>,
+{
+    #[inline(always)]
+    unsafe fn apply(f: Self, args: *mut tuple_3<W, U, V>) { apply_tuple_3::<T, U, V, W>(f, args) }
+}
+
+#[cfg(feature = "unittests")]
+impl Apply<TupleNodePtrNodeNode_3> for *const function_113 {
+    #[inline(always)]
+    unsafe fn apply(f: Self, args: *mut TupleNodePtrNodeNode_3) { apply_node(f, args) }
 }
 
 #[repr(C)]

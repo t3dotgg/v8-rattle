@@ -4,2388 +4,57 @@
 //
 // From src/objects/transitions-inl.h, src/objects/transitions.cc, src/objects/transitions.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__algorithm::ranges_lower_bound::lower_bound;
-use crate::lib::__functional::function::__Cr_function_fn_4630d;
-use crate::lib::__functional::operations::__Cr_less_8c751;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__ranges::iota_view::iota;
-use crate::lib::__utility::pair::pair_Handle_String__Handle_Map;
+use crate::experimental::redline::commands::minimize_command::Call;
+use crate::lib::algorithm::LOWER_BOUND;
+use crate::lib::functional::{LessVoid, function_107};
+use crate::lib::optional::optional;
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ranges::IOTA;
+use crate::lib::utility::PairStringHandleMap;
 use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_a50cb};
+use crate::src::base::logging::{check, cmp_le_impl_i32, unreachable, v8_fatal};
 use crate::src::base::platform::mutex::{LockGuard, Mutex, MutexGuardIf};
-use crate::src::base::small_vector::{SmallVector_Tagged_Map_16, base_kInlineSize_d7631};
+use crate::src::base::small_vector::SmallVectorMapTaggedAllocator16;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::base_Vector_d161b;
-use crate::src::common::assert_scope::{AllowJSObjectModification, internal_PerThreadAssertScopeEmpty_a2f5d};
-use crate::src::common::globals::{allocation_type, kAcquireLoad, kNotFound, kReleaseStore};
+use crate::src::base::vector::ConstVector;
+use crate::src::common::assert_scope::{AllowJSObjectModification, PerThreadAssertScopeEmpty};
+use crate::src::common::globals::{ACQUIRE_LOAD, AllocationType, HeapObjectReferenceType, NOT_FOUND, RELEASE_STORE};
+use crate::src::common::ptr_compr::MainCage;
+use crate::src::copies::base::logging::cmp_eq_impl_i32_2;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle, Handle, direct_handle_Smi, internal_direct_handle_T_Isolate_ptr_140_6c2a3,
-    internal_handle_T_Isolate_ptr_72_3c72b,
-};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_22055, internal_Cast_T_SourceLocation_520_d1ea1,
-    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
+use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::{CompressedHeapObjectSlot, CompressedMaybeObjectSlot};
-use crate::src::objects::descriptor_array::DescriptorArray;
-use crate::src::objects::fixed_array::{TaggedArrayBase, WeakFixedArray, kDefaultMode};
+use crate::src::objects::descriptor_array::{DescriptorArray, ToKeyIndex};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, TaggedArrayBase, WeakFixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{
-    IsPrototypeInfo_Tagged_HeapObject, IsPrototypeSharedClosureInfo_Tagged_HeapObject, IsString_Tagged_HeapObject,
-    IsSymbol_Tagged_HeapObject, IsTransitionArray,
+    HeapObject, is_prototype_info_heap_object, is_prototype_shared_closure_info_heap_object, is_string_heap_object,
+    is_symbol_heap_object, is_transition_array,
 };
-use crate::src::objects::map::{Map, Map_DeprecateTransitionTreeImpl_Lambda};
-use crate::src::objects::map_updater::{MapUpdater_UpdateFieldType_Lambda_1297, MapUpdater_UpdateFieldType_Lambda_1298};
+use crate::src::objects::map::{DeprecateTransitionTreeImplClosure, Map};
+use crate::src::objects::map_updater::{MapUpdaterUpdateFieldTypeClosure, MapUpdaterUpdateFieldTypeClosure_2};
 use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::objects::{
-    Object, SIMPLE_PROPERTY_TRANSITION, SPECIAL_TRANSITION, TransitionKindFlag, UPDATE_WRITE_BARRIER,
-};
+use crate::src::objects::objects::{Object, TransitionKindFlag, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
-use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
+use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::property_details::{
-    FROZEN, NONE, PropertyAttributes, PropertyDetails, PropertyKind, SEALED, property_cell_type, property_kind,
-    property_location,
+    FROZEN, NONE, PropertyAttributes, PropertyCellType, PropertyDetails, PropertyKind, PropertyLocation, SEALED,
 };
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
+use crate::src::objects::string::{EqualityType, String};
 use crate::src::objects::tagged::{
-    MakeWeak, MakeWeakOrSmi_Object, Tagged_9f24, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi,
-    Tagged_a6bc, internal_Tagged_c3d49,
+    ReadOnly, Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedSmiUnionMapTransitionArray,
+    TaggedSymbol, TaggedTransitionArray, make_weak, make_weak_or_smi,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::{MaybeObject, Union_Smi_Map_Weak_Map_07c1, Union_TransitionArray_Map_Weak_Map};
-use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
-
-impl TransitionsAccessor {
-    // Include the non-inl header before the rest of the headers.
-
-    // Has to be the last include (doesn't have include guards):
-
-    #[inline]
-    pub unsafe fn GetTransitionArray_Tagged_MaybeObject(
-        isolate: *mut Isolate,
-        raw_transitions: Tagged_MaybeObject,
-    ) -> internal_Tagged_c3d49<TransitionArray> {
-        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<TransitionArray>(
-            raw_transitions.base.GetHeapObjectAssumeStrong(),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetTransitionArray(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-    ) -> internal_Tagged_c3d49<TransitionArray> {
-        let raw_transitions = Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(
-            Map::raw_transitions_AcquireLoadTag(
-                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                kAcquireLoad,
-            ),
-        );
-        Self::GetTransitionArray_Tagged_MaybeObject(isolate, raw_transitions)
-    }
-
-    #[inline]
-    pub unsafe fn transitions(this: *mut Self) -> internal_Tagged_c3d49<TransitionArray> {
-        Self::GetTransitionArray_Tagged_MaybeObject((*this).isolate_, (*this).raw_transitions_)
-    }
-}
-
-impl TransitionArray {
-    #[inline]
-    pub unsafe fn HasPrototypeTransitions(this: *mut Self) -> bool {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_AcquireLoadTag_const_546b8(
-            &raw const (*this).base.base,
-            Self::kPrototypeTransitionsIndex as u32,
-            kAcquireLoad,
-        )
-        .base
-        .op_ne::<1>(Smi::zero().base)
-    }
-
-    #[inline]
-    pub unsafe fn GetPrototypeTransitions(this: *mut Self) -> internal_Tagged_c3d49<WeakFixedArray> {
-        let prototype_transitions = Tagged_Object::new_TaggedImpl_1_usize(
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_AcquireLoadTag_const_546b8(
-                &raw const (*this).base.base,
-                Self::kPrototypeTransitionsIndex as u32,
-                kAcquireLoad,
-            )
-            .base
-            .GetHeapObjectAssumeStrong()
-            .base,
-        );
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<WeakFixedArray>(
-            prototype_transitions,
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    /// Accessors for side-step transitions.
-    #[inline]
-    pub unsafe fn HasSideStepTransitions(this: *mut Self) -> bool {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-            &raw const (*this).base.base,
-            Self::kSideStepTransitionsIndex as u32,
-        )
-        .base
-        .op_ne::<1>(Smi::zero().base)
-    }
-}
-
-impl TransitionsAccessor {
-    #[inline]
-    pub unsafe fn HasSideStepTransitions(this: *mut Self) -> bool {
-        if Self::encoding(this) != Self::kFullTransitionArray {
-            return false;
-        }
-        TransitionArray::HasSideStepTransitions(Self::transitions(this).op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn GetSideStepTransition(this: *mut Self, kind: SideStepTransition_Kind) -> Tagged_Object {
-        let res = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-            TransitionArray::GetSideStepTransitions(Self::transitions(this).op_arrow()).op_arrow()
-                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            SideStepTransition::index_of(kind) as u32,
-        );
-        if res.base.internal_IsSmi_const_be119() {
-            return Tagged_Object::new_TaggedImpl_1_usize(res.base.ToSmi().base);
-        }
-        let mut target = Tagged_HeapObject::new();
-        if res.base.GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut target) {
-            return Tagged_Object::new_TaggedImpl_1_usize(target.base);
-        }
-        Tagged_Object::new_TaggedImpl_1_usize(SideStepTransition::Empty.base)
-    }
-
-    #[inline]
-    pub unsafe fn SetSideStepTransition(this: *mut Self, kind: SideStepTransition_Kind, object: Tagged_Object) {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            TransitionArray::GetSideStepTransitions(Self::transitions(this).op_arrow()).op_arrow()
-                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            SideStepTransition::index_of(kind) as u32,
-            MakeWeakOrSmi_Object(object),
-            kDefaultMode,
-        );
-    }
-}
-
-impl TransitionArray {
-    #[inline]
-    pub unsafe fn GetSideStepTransitions(this: *mut Self) -> internal_Tagged_c3d49<WeakFixedArray> {
-        let transitions = Tagged_Object::new_TaggedImpl_1_usize(
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-                &raw const (*this).base.base,
-                Self::kSideStepTransitionsIndex as u32,
-            )
-            .base
-            .GetHeapObjectAssumeStrong()
-            .base,
-        );
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<WeakFixedArray>(
-            transitions,
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn SetSideStepTransitions(this: *mut Self, transitions: internal_Tagged_c3d49<WeakFixedArray>) {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            this as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            Self::kSideStepTransitionsIndex as u32,
-            Tagged_MaybeObject::internal_new_T_674_e6ea9::<WeakFixedArray>(transitions),
-            kDefaultMode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetKeySlot(this: *mut Self, transition_number: i32) -> CompressedHeapObjectSlot {
-        CompressedHeapObjectSlot::new_T::<CompressedMaybeObjectSlot>(
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_RawFieldOfElementAt_u32_const_8fc37(
-                &raw const (*this).base.base,
-                Self::ToKeyIndex(transition_number) as u32,
-            )
-            .base,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn SetPrototypeTransitions(this: *mut Self, transitions: internal_Tagged_c3d49<WeakFixedArray>) {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_ReleaseStoreTag_WriteBar_6ede2(this as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, Self::kPrototypeTransitionsIndex as u32, Tagged_MaybeObject::internal_new_T_674_e6ea9::<WeakFixedArray>(transitions), kReleaseStore, kDefaultMode);
-    }
-
-    #[inline]
-    pub unsafe fn NumberOfPrototypeTransitions(proto_transitions: internal_Tagged_c3d49<WeakFixedArray>) -> u32 {
-        if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            proto_transitions.op_arrow() as *const FixedArrayBase,
-        )) == 0
-        {
-            return 0;
-        }
-        let raw = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-            proto_transitions.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            Self::kProtoTransitionNumberOfEntriesOffset,
-        );
-        let transitions = raw.base.ToSmi().value();
-        transitions as u32
-    }
-
-    #[inline]
-    pub unsafe fn GetKey(this: *mut Self, transition_number: i32) -> internal_Tagged_c3d49<Name> {
-        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Name>(
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-                &raw const (*this).base.base,
-                Self::ToKeyIndex(transition_number) as u32,
-            )
-            .base
-            .GetHeapObjectAssumeStrong(),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-}
-
-impl TransitionsAccessor {
-    #[inline]
-    pub unsafe fn GetKey(this: *mut Self, transition_number: i32) -> internal_Tagged_c3d49<Name> {
-        match Self::encoding(this) {
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            Self::kWeakRef => {
-                let map = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this)
-                        .raw_transitions_
-                        .base
-                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                return Self::GetSimpleTransitionKey(map);
-            }
-            Self::kFullTransitionArray => {
-                return TransitionArray::GetKey(Self::transitions(this).op_arrow(), transition_number);
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl TransitionArray {
-    /// Accessors for fetching instance transition at transition number.
-    #[inline]
-    pub unsafe fn SetKey(this: *mut Self, transition_number: i32, key: internal_Tagged_c3d49<Name>) {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            this as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            Self::ToKeyIndex(transition_number) as u32,
-            Tagged_MaybeObject::internal_new_T_674_e6ea9::<Name>(key),
-            kDefaultMode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetTargetSlot(this: *mut Self, transition_number: i32) -> CompressedHeapObjectSlot {
-        CompressedHeapObjectSlot::new_T::<CompressedMaybeObjectSlot>(
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_RawFieldOfElementAt_u32_const_8fc37(
-                &raw const (*this).base.base,
-                Self::ToTargetIndex(transition_number) as u32,
-            )
-            .base,
-        )
-    }
-}
-
-impl TransitionsAccessor {
-    #[inline]
-    pub unsafe fn GetTargetDetails(
-        name: internal_Tagged_c3d49<Name>,
-        target: internal_Tagged_c3d49<Map>,
-    ) -> PropertyDetails {
-        let descriptor = Map::LastAdded(target.op_arrow());
-        let descriptors = Map::instance_descriptors_AcquireLoadTag(target.op_arrow(), kAcquireLoad);
-        // Transitions are allowed only for the last added property.
-        DescriptorArray::GetDetails(descriptors.op_arrow(), descriptor)
-    }
-
-    #[inline]
-    pub unsafe fn GetSimpleTargetDetails(this: *mut Self, transition: internal_Tagged_c3d49<Map>) -> PropertyDetails {
-        Map::GetLastDescriptorDetails(transition.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn GetSimpleTransitionKey(transition: internal_Tagged_c3d49<Map>) -> internal_Tagged_c3d49<Name> {
-        let descriptor = Map::LastAdded(transition.op_arrow());
-        DescriptorArray::GetKey(Map::instance_descriptors(transition.op_arrow()).op_arrow(), descriptor)
-    }
-
-    #[inline]
-    pub unsafe fn GetTargetFromRaw(raw: Tagged_MaybeObject) -> internal_Tagged_c3d49<Map> {
-        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-            raw.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-}
-
-impl TransitionArray {
-    #[inline]
-    pub unsafe fn GetRawTarget(this: *mut Self, transition_number: i32) -> Tagged_MaybeObject {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-            &raw const (*this).base.base,
-            Self::ToTargetIndex(transition_number) as u32,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetTarget(this: *mut Self, transition_number: i32) -> internal_Tagged_c3d49<Map> {
-        let raw = Self::GetRawTarget(this, transition_number);
-        TransitionsAccessor::GetTargetFromRaw(raw)
-    }
-}
-
-impl TransitionsAccessor {
-    #[inline]
-    pub unsafe fn GetTarget(this: *mut Self, transition_number: i32) -> internal_Tagged_c3d49<Map> {
-        match Self::encoding(this) {
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            Self::kWeakRef => {
-                return internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this)
-                        .raw_transitions_
-                        .base
-                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                    SourceLocation::CurrentIfDebug(),
-                );
-            }
-            Self::kFullTransitionArray => {
-                return TransitionArray::GetTarget(Self::transitions(this).op_arrow(), transition_number);
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl TransitionArray {
-    #[inline]
-    pub unsafe fn SetRawTarget(this: *mut Self, transition_number: i32, value: Tagged_MaybeObject) {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            this as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            Self::ToTargetIndex(transition_number) as u32,
-            value,
-            kDefaultMode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetTargetIfExists(
-        this: *mut Self,
-        transition_number: i32,
-        isolate: *mut Isolate,
-        target: *mut internal_Tagged_c3d49<Map>,
-    ) -> bool {
-        let raw = Self::GetRawTarget(this, transition_number);
-        let mut heap_object = Tagged_HeapObject::new();
-        // If the raw target is a Smi, then this TransitionArray is in the process of
-        // being deserialized, and doesn't yet have an initialized entry for this
-        // transition.
-        if raw.base.internal_IsSmi_const_be119() {
-            return false;
-        }
-        if raw.base.GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            && IsUndefined_Tagged_HeapObject(heap_object)
-        {
-            return false;
-        }
-        *target = TransitionsAccessor::GetTargetFromRaw(raw);
-        true
-    }
-
-    #[inline]
-    pub unsafe fn SearchNameForTesting(
-        this: *mut Self,
-        name: internal_Tagged_c3d49<Name>,
-        out_insertion_index: *mut i32,
-    ) -> i32 {
-        Self::SearchName(this, name, /* concurrent_search= */ false, out_insertion_index)
-    }
-
-    #[inline]
-    pub unsafe fn SearchAndGetTargetForTesting(
-        this: *mut Self,
-        kind: PropertyKind,
-        name: internal_Tagged_c3d49<Name>,
-        attributes: PropertyAttributes,
-    ) -> internal_Tagged_c3d49<Map> {
-        Self::SearchAndGetTarget(this, kind, name, attributes)
-    }
-
-    /// Search a non-property transition (like elements kind, observe or frozen
-    /// transitions).
-    #[inline]
-    pub unsafe fn SearchSpecial(
-        this: *mut Self,
-        symbol: internal_Tagged_c3d49<Symbol>,
-        concurrent_search: bool,
-        out_insertion_index: *mut i32,
-    ) -> i32 {
-        Self::SearchName(
-            this,
-            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<Symbol>(symbol),
-            concurrent_search,
-            out_insertion_index,
-        )
-    }
-
-    /// Search a first transition for a given property name.
-    #[inline]
-    pub unsafe fn SearchName(
-        this: *mut Self,
-        name: internal_Tagged_c3d49<Name>,
-        concurrent_search: bool,
-        out_insertion_index: *mut i32,
-    ) -> i32 {
-        if Self::number_of_transitions(this) == 0 {
-            if !out_insertion_index.is_null() {
-                *out_insertion_index = 0;
-            }
-            return Self::kNotFound;
-        }
-        if Self::number_of_transitions(this) <= Self::kMaxElementsForLinearSearch || concurrent_search {
-            return Self::LinearSearchName(this, name, out_insertion_index);
-        }
-        Self::BinarySearchName(this, name, out_insertion_index)
-    }
-
-    #[inline]
-    pub unsafe fn BinarySearchName(
-        this: *mut Self,
-        name: internal_Tagged_c3d49<Name>,
-        out_insertion_index: *mut i32,
-    ) -> i32 {
-        let end = Self::number_of_transitions(this);
-        // Binary search must not be used for small number of descriptors since
-        // the descriptor array is not sorted yet.
-        let hash = Name::hash(name.op_arrow());
-        // Find the first index whose key's hash is greater-than-or-equal-to the
-        // search hash.
-        let mut i = lower_bound
-            .call_2ca2(
-                iota.call(0, end),
-                &raw const hash,
-                rt::zeroed!(__Cr_less_8c751),
-                TransitionArray_BinarySearchName_Lambda { this_: this },
-            )
-            .op_deref();
-        // There may have been hash collisions, so search for the name from the first
-        // index until the first non-matching hash.
-        while i < end {
-            let entry = Self::GetKey(this, i);
-            if entry.base.base.op_eq::<1>(name.base.base) {
-                return i;
-            }
-            let entry_hash = Name::hash(entry.op_arrow());
-            if entry_hash != hash {
-                if !out_insertion_index.is_null() {
-                    *out_insertion_index = i + if entry_hash > hash { 0 } else { 1 };
-                }
-                return Self::kNotFound;
-            }
-            i += 1;
-        }
-        if !out_insertion_index.is_null() {
-            *out_insertion_index = end;
-        }
-        Self::kNotFound
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TransitionArray_BinarySearchName_Lambda {
-    pub this_: *mut TransitionArray,
-}
-
-impl TransitionArray_BinarySearchName_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: i32) -> u32 {
-        let entry = TransitionArray::GetKey((*this).this_, i);
-        Name::hash(entry.op_arrow())
-    }
-}
-
-impl TransitionArray {
-    #[inline]
-    pub unsafe fn LinearSearchName(
-        this: *mut Self,
-        name: internal_Tagged_c3d49<Name>,
-        out_insertion_index: *mut i32,
-    ) -> i32 {
-        let len = Self::number_of_transitions(this);
-        for i in 0..len {
-            if Self::GetKey(this, i).base.base.op_eq::<1>(name.base.base) {
-                return i;
-            }
-        }
-        if !out_insertion_index.is_null() {
-            *out_insertion_index = len;
-        }
-        Self::kNotFound
-    }
-}
-
-impl TransitionsAccessor {
-    /// {concurrent_access} signals that the TransitionsAccessor will only be used
-    /// in background threads. It acquires a reader lock for critical paths, as
-    /// well as blocking the accessor from modifying the TransitionsArray.
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, map: internal_Tagged_c3d49<Map>, concurrent_access: bool) -> Self {
-        let mut this = Self {
-            isolate_: isolate,
-            map_: map,
-            raw_transitions_: Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(
-                Map::raw_transitions_AcquireLoadTag(map.op_arrow(), kAcquireLoad),
-            ),
-            encoding_: 0,
-            concurrent_access_: false,
-        };
-        this.encoding_ = Self::GetEncoding_Tagged_MaybeObject(this.isolate_, this.raw_transitions_);
-        this.concurrent_access_ = concurrent_access;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn Capacity(this: *mut Self) -> i32 { TransitionArray::Capacity(Self::transitions(this).op_arrow()) }
-
-    #[inline]
-    pub unsafe fn GetEncoding_Tagged_MaybeObject(
-        isolate: *mut Isolate,
-        raw_transitions: Tagged_MaybeObject,
-    ) -> TransitionsAccessor_Encoding {
-        let mut heap_object = Tagged_HeapObject::new();
-        if raw_transitions.base.internal_IsSmi_const_be119()
-            || raw_transitions.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
-        {
-            Self::kUninitialized
-        } else if raw_transitions.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-            Self::kWeakRef
-        } else if raw_transitions
-            .base
-            .GetHeapObjectIfStrong_Isolate_ptr::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
-                isolate,
-                &raw mut heap_object,
-            )
-        {
-            if IsTransitionArray(heap_object) {
-                Self::kFullTransitionArray
-            } else if IsPrototypeInfo_Tagged_HeapObject(heap_object) {
-                Self::kPrototypeInfo
-            } else if IsPrototypeSharedClosureInfo_Tagged_HeapObject(heap_object) {
-                Self::kPrototypeSharedClosureInfo
-            } else {
-                Self::kMigrationTarget
-            }
-        } else {
-            rt::fatal!(V8_Fatal, c"unreachable code")
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetEncoding(isolate: *mut Isolate, map: DirectHandle<Map>) -> TransitionsAccessor_Encoding {
-        let raw_transitions = Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(
-            Map::raw_transitions_AcquireLoadTag(
-                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                kAcquireLoad,
-            ),
-        );
-        Self::GetEncoding_Tagged_MaybeObject(isolate, raw_transitions)
-    }
-
-    #[inline]
-    pub unsafe fn SearchTransition_Isolate_ptr(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        name: internal_Tagged_c3d49<Name>,
-        kind: PropertyKind,
-        attributes: PropertyAttributes,
-    ) -> MaybeHandle<Map> {
-        let result = Self::SearchTransition(
-            &mut Self::new(isolate, map.internal_op_deref_const_6bcd5(), false),
-            name,
-            kind,
-            attributes,
-        );
-        if result.base.is_null() {
-            return MaybeHandle::<Map>::new();
-        }
-        MaybeHandle::<Map>::new_T_Isolate_ptr(result, isolate)
-    }
-
-    #[inline]
-    pub unsafe fn SearchSpecial_Isolate_ptr(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        name: internal_Tagged_c3d49<Symbol>,
-    ) -> MaybeHandle<Map> {
-        let result = Self::SearchSpecial(&mut Self::new(isolate, map.internal_op_deref_const_6bcd5(), false), name);
-        if result.base.is_null() {
-            return MaybeHandle::<Map>::new();
-        }
-        MaybeHandle::<Map>::new_T_Isolate_ptr(result, isolate)
-    }
-
-    /// Convenient helper for calling from the main thread, for other cases
-    /// use the instance method above.
-    #[inline]
-    pub unsafe fn GetPrototypeTransition_Isolate_ptr(
-        isolate: *mut Isolate,
-        map: internal_Tagged_c3d49<Map>,
-        prototype: Tagged_Object,
-    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<Map>> {
-        // This helper is supposed to be used only from the main thread.
-        Self::GetPrototypeTransition(&mut Self::new(isolate, map, false), prototype)
-    }
-}
-
-impl TransitionArray {
-    /// TODO(375937549): Convert to uint32_t.
-    #[inline]
-    pub unsafe fn number_of_transitions(this: *const Self) -> i32 {
-        if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            &raw const (*this).base.base.base,
-        )) < Self::kFirstIndex
-        {
-            return 0;
-        }
-        let transitions = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-            &raw const (*this).base.base,
-            Self::kTransitionLengthIndex as u32,
-        )
-        .base
-        .ToSmi()
-        .value();
-        transitions
-    }
-
-    /// Compares two tuples <key, kind, attributes>, returns -1 if
-    /// tuple1 is "less" than tuple2, 0 if tuple1 equal to tuple2 and 1 otherwise.
-    #[inline]
-    pub unsafe fn CompareKeys(
-        key1: internal_Tagged_c3d49<Name>,
-        hash1: u32,
-        kind1: PropertyKind,
-        attributes1: PropertyAttributes,
-        key2: internal_Tagged_c3d49<Name>,
-        hash2: u32,
-        kind2: PropertyKind,
-        attributes2: PropertyAttributes,
-    ) -> i32 {
-        let cmp = Self::CompareNames(key1, hash1, key2, hash2);
-        if cmp != 0 {
-            return cmp;
-        }
-        Self::CompareDetails(kind1, attributes1, kind2, attributes2)
-    }
-
-    /// Compares keys, returns -1 if key1 is "less" than key2,
-    /// 0 if key1 equal to key2 and 1 otherwise.
-    #[inline]
-    pub unsafe fn CompareNames(
-        key1: internal_Tagged_c3d49<Name>,
-        hash1: u32,
-        key2: internal_Tagged_c3d49<Name>,
-        hash2: u32,
-    ) -> i32 {
-        if key1.base.base.op_ne::<1>(key2.base.base) {
-            // In case of hash collisions key1 is always "less" than key2.
-            return if hash1 <= hash2 { -1 } else { 1 };
-        }
-        0
-    }
-
-    /// Compares two details, returns -1 if details1 is "less" than details2,
-    /// 0 if details1 equal to details2 and 1 otherwise.
-    #[inline]
-    pub unsafe fn CompareDetails(
-        kind1: PropertyKind,
-        attributes1: PropertyAttributes,
-        kind2: PropertyKind,
-        attributes2: PropertyAttributes,
-    ) -> i32 {
-        if kind1 != kind2 {
-            return if kind1 < kind2 { -1 } else { 1 };
-        }
-        if attributes1 != attributes2 {
-            return if (attributes1 as i32) < attributes2 as i32 { -1 } else { 1 };
-        }
-        0
-    }
-
-    #[inline]
-    pub unsafe fn Set(
-        this: *mut Self,
-        transition_number: i32,
-        key: internal_Tagged_c3d49<Name>,
-        target: Tagged_MaybeObject,
-    ) {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            this as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            Self::ToKeyIndex(transition_number) as u32,
-            Tagged_MaybeObject::internal_new_T_674_e6ea9::<Name>(key),
-            kDefaultMode,
-        );
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            this as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            Self::ToTargetIndex(transition_number) as u32,
-            target,
-            kDefaultMode,
-        );
-    }
-
-    /// TODO(375937549): Convert to uint32_t.
-    #[inline]
-    pub unsafe fn Capacity(this: *mut Self) -> i32 {
-        let len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            &raw const (*this).base.base.base,
-        ));
-        if len <= Self::kFirstIndex {
-            return 0;
-        }
-        ((len - Self::kFirstIndex) / Self::kEntrySize as u32) as i32
-    }
-
-    #[inline]
-    pub unsafe fn SetNumberOfTransitions(this: *mut Self, number_of_transitions: i32) {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_MaybeObject_enable_if_0(
-            this as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            Self::kTransitionLengthIndex as u32,
-            Smi::FromInt(number_of_transitions),
-        );
-    }
-}
-
-impl TransitionsAccessor {
-    #[inline]
-    pub unsafe fn IsExpectedTransition_u8(
-        this: *mut Self,
-        transition_name: internal_Tagged_c3d49<Name>,
-        transition_target: internal_Tagged_c3d49<Map>,
-        key_chars: base_Vector_d161b<u8>,
-    ) -> bool {
-        if Map::NumberOfOwnDescriptors(transition_target.op_arrow()) == 0 {
-            return false;
-        }
-        let details = Self::GetSimpleTargetDetails(this, transition_target);
-        if details.location() != property_location::kField {
-            return false;
-        }
-        if details.attributes() != NONE {
-            return false;
-        }
-        if !IsString_Tagged_HeapObject(transition_name.base) {
-            return false;
-        }
-        if !String_::IsEqualTo_0_u8(
-            internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
-                transition_name,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
-            key_chars,
-        ) {
-            return false;
-        }
-        true
-    }
-
-    #[inline]
-    pub unsafe fn IsExpectedTransition_u16(
-        this: *mut Self,
-        transition_name: internal_Tagged_c3d49<Name>,
-        transition_target: internal_Tagged_c3d49<Map>,
-        key_chars: base_Vector_d161b<u16>,
-    ) -> bool {
-        if Map::NumberOfOwnDescriptors(transition_target.op_arrow()) == 0 {
-            return false;
-        }
-        let details = Self::GetSimpleTargetDetails(this, transition_target);
-        if details.location() != property_location::kField {
-            return false;
-        }
-        if details.attributes() != NONE {
-            return false;
-        }
-        if !IsString_Tagged_HeapObject(transition_name.base) {
-            return false;
-        }
-        if !String_::IsEqualTo_0_u16(
-            internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
-                transition_name,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
-            key_chars,
-        ) {
-            return false;
-        }
-        true
-    }
-
-    #[inline]
-    pub unsafe fn ExpectedTransition_u8(
-        this: *mut Self,
-        key_chars: base_Vector_d161b<u8>,
-    ) -> pair_Handle_String__Handle_Map {
-        match Self::encoding(this) {
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget => {
-                return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                    Handle::<String_>::null(),
-                    Handle::<Map>::null(),
-                );
-            }
-            Self::kWeakRef => {
-                let target = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this)
-                        .raw_transitions_
-                        .base
-                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let name = Self::GetSimpleTransitionKey(target);
-                if Self::IsExpectedTransition_u8(this, name, target, key_chars) {
-                    return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                        internal_handle_T_Isolate_ptr_72_3c72b::<String_>(
-                            internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
-                                name,
-                                SourceLocation::CurrentIfDebug(),
-                            ),
-                            (*this).isolate_,
-                        ),
-                        internal_handle_T_Isolate_ptr_72_3c72b::<Map>(target, (*this).isolate_),
-                    );
-                }
-                return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                    Handle::<String_>::null(),
-                    Handle::<Map>::null(),
-                );
-            }
-            Self::kFullTransitionArray => {
-                let array = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<TransitionArray>(
-                    (*this).raw_transitions_.base.GetHeapObjectAssumeStrong(),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let entries = TransitionArray::number_of_transitions(array.op_arrow());
-                // Do linear search for small entries.
-                let kMaxEntriesForLinearSearch: i32 = 8;
-                if entries > kMaxEntriesForLinearSearch {
-                    return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                        Handle::<String_>::null(),
-                        Handle::<Map>::null(),
-                    );
-                }
-                let mut i = entries.wrapping_sub(1);
-                while i >= 0 {
-                    let name = TransitionArray::GetKey(array.op_arrow(), i);
-                    let target = TransitionArray::GetTarget(array.op_arrow(), i);
-                    if Self::IsExpectedTransition_u8(this, name, target, key_chars) {
-                        return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                            internal_handle_T_Isolate_ptr_72_3c72b::<String_>(
-                                internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
-                                    name,
-                                    SourceLocation::CurrentIfDebug(),
-                                ),
-                                (*this).isolate_,
-                            ),
-                            internal_handle_T_Isolate_ptr_72_3c72b::<Map>(Self::GetTarget(this, i), (*this).isolate_),
-                        );
-                    }
-                    i -= 1;
-                }
-                return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                    Handle::<String_>::null(),
-                    Handle::<Map>::null(),
-                );
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    #[inline]
-    pub unsafe fn ExpectedTransition_u16(
-        this: *mut Self,
-        key_chars: base_Vector_d161b<u16>,
-    ) -> pair_Handle_String__Handle_Map {
-        match Self::encoding(this) {
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget => {
-                return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                    Handle::<String_>::null(),
-                    Handle::<Map>::null(),
-                );
-            }
-            Self::kWeakRef => {
-                let target = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this)
-                        .raw_transitions_
-                        .base
-                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let name = Self::GetSimpleTransitionKey(target);
-                if Self::IsExpectedTransition_u16(this, name, target, key_chars) {
-                    return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                        internal_handle_T_Isolate_ptr_72_3c72b::<String_>(
-                            internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
-                                name,
-                                SourceLocation::CurrentIfDebug(),
-                            ),
-                            (*this).isolate_,
-                        ),
-                        internal_handle_T_Isolate_ptr_72_3c72b::<Map>(target, (*this).isolate_),
-                    );
-                }
-                return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                    Handle::<String_>::null(),
-                    Handle::<Map>::null(),
-                );
-            }
-            Self::kFullTransitionArray => {
-                let array = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<TransitionArray>(
-                    (*this).raw_transitions_.base.GetHeapObjectAssumeStrong(),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let entries = TransitionArray::number_of_transitions(array.op_arrow());
-                // Do linear search for small entries.
-                let kMaxEntriesForLinearSearch: i32 = 8;
-                if entries > kMaxEntriesForLinearSearch {
-                    return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                        Handle::<String_>::null(),
-                        Handle::<Map>::null(),
-                    );
-                }
-                let mut i = entries.wrapping_sub(1);
-                while i >= 0 {
-                    let name = TransitionArray::GetKey(array.op_arrow(), i);
-                    let target = TransitionArray::GetTarget(array.op_arrow(), i);
-                    if Self::IsExpectedTransition_u16(this, name, target, key_chars) {
-                        return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                            internal_handle_T_Isolate_ptr_72_3c72b::<String_>(
-                                internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
-                                    name,
-                                    SourceLocation::CurrentIfDebug(),
-                                ),
-                                (*this).isolate_,
-                            ),
-                            internal_handle_T_Isolate_ptr_72_3c72b::<Map>(Self::GetTarget(this, i), (*this).isolate_),
-                        );
-                    }
-                    i -= 1;
-                }
-                return pair_Handle_String__Handle_Map::__Cr_new_T_T_155_a811d(
-                    Handle::<String_>::null(),
-                    Handle::<Map>::null(),
-                );
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    pub unsafe fn ForEachTransitionWithKey_Lambda_Lambda_Lambda_0(
-        this: *mut Self,
-        no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-        callback: MapUpdater_UpdateFieldType_Lambda_1297,
-        proto_transition_callback: MapUpdater_UpdateFieldType_Lambda_1297,
-        side_step_transition_callback: MapUpdater_UpdateFieldType_Lambda_1298,
-    ) {
-        match Self::encoding(this) {
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget => return,
-            Self::kWeakRef => {
-                let target = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this)
-                        .raw_transitions_
-                        .base
-                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                MapUpdater_UpdateFieldType_Lambda_1297::call(&raw const callback, target);
-                return;
-            }
-            Self::kFullTransitionArray => {
-                rt::local!(scope, MutexGuardIf);
-                MutexGuardIf::ctor(
-                    scope,
-                    Isolate::full_transition_array_access((*this).isolate_),
-                    (*this).concurrent_access_,
-                );
-                let _scope = rt::guard(scope);
-                let transition_array = Self::transitions(this);
-                let num_transitions = TransitionArray::number_of_transitions(transition_array.op_arrow());
-                for i in 0..num_transitions {
-                    MapUpdater_UpdateFieldType_Lambda_1297::call(&raw const callback, Self::GetTarget(this, i));
-                }
-                if TransitionArray::HasPrototypeTransitions(Self::transitions(this).op_arrow()) {
-                    let cache = TransitionArray::GetPrototypeTransitions(Self::transitions(this).op_arrow());
-                    let length = TransitionArray::NumberOfPrototypeTransitions(cache);
-                    for i in 0..length {
-                        let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-                            cache.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                            TransitionArray::kProtoTransitionHeaderSize + i,
-                        );
-                        let mut heap_object = Tagged_HeapObject::new();
-                        if target.base.GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
-                            &raw mut heap_object,
-                        ) {
-                            MapUpdater_UpdateFieldType_Lambda_1297::call(
-                                &raw const proto_transition_callback,
-                                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                                    heap_object,
-                                    SourceLocation::CurrentIfDebug(),
-                                ),
-                            );
-                        }
-                    }
-                }
-                if TransitionArray::HasSideStepTransitions(Self::transitions(this).op_arrow()) {
-                    let cache = TransitionArray::GetSideStepTransitions(Self::transitions(this).op_arrow());
-                    let mut i = SideStepTransition::kFirstMapIdx;
-                    while i <= SideStepTransition::kLastMapIdx {
-                        let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-                            cache.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                            i,
-                        );
-                        if target.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
-                            || target.base.op_eq::<1>(SideStepTransition::Unreachable.base)
-                        {
-                            MapUpdater_UpdateFieldType_Lambda_1298::call(
-                                &raw const side_step_transition_callback,
-                                target
-                                    .base
-                                    .GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                            );
-                        }
-                        i += 1;
-                    }
-                }
-                return;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    pub unsafe fn ForEachTransitionWithKey_Lambda_Lambda_mutrtcvoid_0(
-        this: *mut Self,
-        no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-        callback: Map_DeprecateTransitionTreeImpl_Lambda,
-        proto_transition_callback: Map_DeprecateTransitionTreeImpl_Lambda,
-        side_step_transition_callback: *mut rt::c_void,
-    ) {
-        match Self::encoding(this) {
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget => return,
-            Self::kWeakRef => {
-                let target = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this)
-                        .raw_transitions_
-                        .base
-                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                Map_DeprecateTransitionTreeImpl_Lambda::call(&raw const callback, target);
-                return;
-            }
-            Self::kFullTransitionArray => {
-                rt::local!(scope, MutexGuardIf);
-                MutexGuardIf::ctor(
-                    scope,
-                    Isolate::full_transition_array_access((*this).isolate_),
-                    (*this).concurrent_access_,
-                );
-                let _scope = rt::guard(scope);
-                let transition_array = Self::transitions(this);
-                let num_transitions = TransitionArray::number_of_transitions(transition_array.op_arrow());
-                for i in 0..num_transitions {
-                    Map_DeprecateTransitionTreeImpl_Lambda::call(&raw const callback, Self::GetTarget(this, i));
-                }
-                if TransitionArray::HasPrototypeTransitions(Self::transitions(this).op_arrow()) {
-                    let cache = TransitionArray::GetPrototypeTransitions(Self::transitions(this).op_arrow());
-                    let length = TransitionArray::NumberOfPrototypeTransitions(cache);
-                    for i in 0..length {
-                        let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-                            cache.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                            TransitionArray::kProtoTransitionHeaderSize + i,
-                        );
-                        let mut heap_object = Tagged_HeapObject::new();
-                        if target.base.GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
-                            &raw mut heap_object,
-                        ) {
-                            Map_DeprecateTransitionTreeImpl_Lambda::call(
-                                &raw const proto_transition_callback,
-                                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                                    heap_object,
-                                    SourceLocation::CurrentIfDebug(),
-                                ),
-                            );
-                        }
-                    }
-                }
-                return;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    #[inline]
-    pub unsafe fn GetSimpleTransition(isolate: *mut Isolate, map: DirectHandle<Map>) -> internal_Tagged_c3d49<Map> {
-        let raw_transitions = Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(
-            Map::raw_transitions_AcquireLoadTag(
-                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                kAcquireLoad,
-            ),
-        );
-        match Self::GetEncoding_Tagged_MaybeObject(isolate, raw_transitions) {
-            Self::kWeakRef => internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                raw_transitions.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            _ => <internal_Tagged_c3d49<Map>>::new(),
-        }
-    }
-
-    pub unsafe fn HasSimpleTransitionTo(this: *mut Self, map: internal_Tagged_c3d49<Map>) -> bool {
-        match Self::encoding(this) {
-            Self::kWeakRef => {
-                return (*this)
-                    .raw_transitions_
-                    .base
-                    .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
-                    .base
-                    .op_eq::<1>(map.base.base);
-            }
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget
-            | Self::kFullTransitionArray => return false,
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    pub unsafe fn InsertHelper(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        name: DirectHandle<Name>,
-        target: DirectHandle<Map>,
-        flag: TransitionKindFlag,
-    ) {
-        let encoding = Self::GetEncoding(isolate, map);
-        Map::SetBackPointer(
-            target.internal_op_deref_const_6bcd5().op_arrow(),
-            map.internal_op_deref_const_6bcd5().base,
-            UPDATE_WRITE_BARRIER,
-        );
-        // If the map doesn't have any transitions at all yet, install the new one.
-        if encoding == Self::kUninitialized || encoding == Self::kMigrationTarget {
-            if flag == SIMPLE_PROPERTY_TRANSITION {
-                Self::ReplaceTransitions(
-                    isolate,
-                    map,
-                    Tagged_a6bc::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                        target.internal_op_deref_const_6bcd5(),
-                    )),
-                );
-                return;
-            }
-            // If the flag requires a full TransitionArray, allocate one.
-            let result = Factory::NewTransitionArray(Isolate::factory(isolate), 1, 0);
-            TransitionArray::Set(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                0,
-                name.internal_op_deref_const_6bcd5(),
-                Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                    target.internal_op_deref_const_6bcd5(),
-                )),
-            );
-            Self::ReplaceTransitions_DirectHandle_TransitionArray(isolate, map, result);
-            return;
-        }
-        if encoding == Self::kWeakRef {
-            let mut simple_transition = Self::GetSimpleTransition(isolate, map);
-            if flag == SIMPLE_PROPERTY_TRANSITION {
-                let key = Self::GetSimpleTransitionKey(simple_transition);
-                let old_details = Map::GetLastDescriptorDetails(simple_transition.op_arrow());
-                let new_details = Self::GetTargetDetails(
-                    name.internal_op_deref_const_6bcd5(),
-                    target.internal_op_deref_const_6bcd5(),
-                );
-                if Name::Equals(key.op_arrow(), name.internal_op_deref_const_6bcd5())
-                    && old_details.kind() == new_details.kind()
-                    && old_details.attributes() == new_details.attributes()
-                {
-                    Self::ReplaceTransitions(
-                        isolate,
-                        map,
-                        Tagged_a6bc::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                            target.internal_op_deref_const_6bcd5(),
-                        )),
-                    );
-                    return;
-                }
-            }
-            // Otherwise allocate a full TransitionArray with slack for a new entry.
-            let result = Factory::NewTransitionArray(Isolate::factory(isolate), 1, 1);
-            // Reload `simple_transition`. Allocations might have caused it to be
-            // cleared.
-            simple_transition = Self::GetSimpleTransition(isolate, map);
-            if simple_transition.base.is_null() {
-                TransitionArray::Set(
-                    result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    0,
-                    name.internal_op_deref_const_6bcd5(),
-                    Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                        target.internal_op_deref_const_6bcd5(),
-                    )),
-                );
-                Self::ReplaceTransitions_DirectHandle_TransitionArray(isolate, map, result);
-                return;
-            }
-            // Insert the original transition in index 0.
-            TransitionArray::Set(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                0,
-                Self::GetSimpleTransitionKey(simple_transition),
-                Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(simple_transition)),
-            );
-            // Search for the correct index to insert the new transition.
-            let mut insertion_index: i32 = 0;
-            let index: i32 = if flag == SPECIAL_TRANSITION {
-                TransitionArray::SearchSpecial(
-                    result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    internal_Cast_T_SourceLocation_520_d1ea1::<Name, Symbol>(
-                        name.internal_op_deref_const_6bcd5(),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                    false,
-                    &raw mut insertion_index,
-                )
-            } else {
-                let details = Self::GetTargetDetails(
-                    name.internal_op_deref_const_6bcd5(),
-                    target.internal_op_deref_const_6bcd5(),
-                );
-                TransitionArray::Search(
-                    result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    details.kind(),
-                    name.internal_op_deref_const_6bcd5(),
-                    details.attributes(),
-                    &raw mut insertion_index,
-                )
-            };
-            TransitionArray::SetNumberOfTransitions(result.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 2);
-            if insertion_index == 0 {
-                // If the new transition will be inserted in index 0, move the original
-                // transition to index 1.
-                TransitionArray::Set(
-                    result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    1,
-                    Self::GetSimpleTransitionKey(simple_transition),
-                    Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(simple_transition)),
-                );
-            }
-            TransitionArray::SetKey(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                insertion_index,
-                name.internal_op_deref_const_6bcd5(),
-            );
-            TransitionArray::SetRawTarget(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                insertion_index,
-                Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                    target.internal_op_deref_const_6bcd5(),
-                )),
-            );
-            Self::ReplaceTransitions_DirectHandle_TransitionArray(isolate, map, result);
-            return;
-        }
-        // At this point, we know that the map has a full TransitionArray.
-        let mut insertion_index = kNotFound;
-        let is_special_transition = flag == SPECIAL_TRANSITION;
-        let details: PropertyDetails = if is_special_transition {
-            PropertyDetails::Empty(property_cell_type::kNoCell)
-        } else {
-            Self::GetTargetDetails(name.internal_op_deref_const_6bcd5(), target.internal_op_deref_const_6bcd5())
-        };
-        let array = Self::GetTransitionArray(isolate, map);
-        let mut number_of_transitions = TransitionArray::number_of_transitions(array.op_arrow());
-        let index: i32 = if is_special_transition {
-            TransitionArray::SearchSpecial(
-                array.op_arrow(),
-                internal_Cast_T_SourceLocation_520_d1ea1::<Name, Symbol>(
-                    name.internal_op_deref_const_6bcd5(),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                false,
-                &raw mut insertion_index,
-            )
-        } else {
-            TransitionArray::Search(
-                array.op_arrow(),
-                details.kind(),
-                name.internal_op_deref_const_6bcd5(),
-                details.attributes(),
-                &raw mut insertion_index,
-            )
-        };
-        // If an existing entry was found, overwrite it and return.
-        if index != kNotFound {
-            let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::full_transition_array_access(isolate)));
-            TransitionArray::SetRawTarget(
-                array.op_arrow(),
-                index,
-                Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                    target.internal_op_deref_const_6bcd5(),
-                )),
-            );
-            return;
-        }
-        let mut new_nof = number_of_transitions.wrapping_add(1);
-        let _cmp = CmpLEImpl_i32_i32(new_nof, Self::kMaxNumberOfTransitions);
-        rt::check!(_cmp, V8_Fatal, c"new_nof <= kMaxNumberOfTransitions");
-        // If there is enough capacity, insert new entry into the existing array.
-        if new_nof <= TransitionArray::Capacity(array.op_arrow()) {
-            let _mutex_guard_2 = rt::scoped(LockGuard::<Mutex>::new(Isolate::full_transition_array_access(isolate)));
-            TransitionArray::SetNumberOfTransitions(array.op_arrow(), new_nof);
-            let mut i = number_of_transitions;
-            while i > insertion_index {
-                TransitionArray::SetKey(array.op_arrow(), i, TransitionArray::GetKey(array.op_arrow(), i - 1));
-                TransitionArray::SetRawTarget(
-                    array.op_arrow(),
-                    i,
-                    TransitionArray::GetRawTarget(array.op_arrow(), i - 1),
-                );
-                i -= 1;
-            }
-            TransitionArray::SetKey(array.op_arrow(), insertion_index, name.internal_op_deref_const_6bcd5());
-            TransitionArray::SetRawTarget(
-                array.op_arrow(),
-                insertion_index,
-                Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                    target.internal_op_deref_const_6bcd5(),
-                )),
-            );
-            // The new size exceeds the threshold for linear search, sort the array
-            // for binary search later.
-            if new_nof == TransitionArray::kMaxElementsForLinearSearch + 1 {
-                TransitionArray::Sort(array.op_arrow(), false);
-            }
-            return;
-        }
-        // We're gonna need a bigger TransitionArray.
-        let slack = Map::SlackForArraySize(number_of_transitions, Self::kMaxNumberOfTransitions);
-        // TODO(375937549): Convert these to uint32_t.
-        let result = Factory::NewTransitionArray(Isolate::factory(isolate), new_nof as u32, slack as u32);
-        // The map's transition array may have shrunk during the allocation above as
-        // it was weakly traversed, though it is guaranteed not to disappear. Trim the
-        // result copy if needed, and recompute variables.
-        let array = Self::GetTransitionArray(isolate, map);
-        if TransitionArray::number_of_transitions(array.op_arrow()) != number_of_transitions {
-            let index: i32 = if is_special_transition {
-                TransitionArray::SearchSpecial(
-                    array.op_arrow(),
-                    internal_Cast_T_SourceLocation_520_d1ea1::<Name, Symbol>(
-                        name.internal_op_deref_const_6bcd5(),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                    false,
-                    &raw mut insertion_index,
-                )
-            } else {
-                TransitionArray::Search(
-                    array.op_arrow(),
-                    details.kind(),
-                    name.internal_op_deref_const_6bcd5(),
-                    details.attributes(),
-                    &raw mut insertion_index,
-                )
-            };
-            let _cmp = base_CmpEQImpl_T_T_424_a50cb(index, kNotFound);
-            rt::check!(_cmp, V8_Fatal, c"index == kNotFound");
-            number_of_transitions = TransitionArray::number_of_transitions(array.op_arrow());
-            new_nof = number_of_transitions.wrapping_add(1);
-            TransitionArray::SetNumberOfTransitions(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                new_nof,
-            );
-        }
-        if TransitionArray::HasPrototypeTransitions(array.op_arrow()) {
-            TransitionArray::SetPrototypeTransitions(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                TransitionArray::GetPrototypeTransitions(array.op_arrow()),
-            );
-        }
-        if TransitionArray::HasSideStepTransitions(array.op_arrow()) {
-            TransitionArray::SetSideStepTransitions(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                TransitionArray::GetSideStepTransitions(array.op_arrow()),
-            );
-        }
-        let mut i: i32 = 0;
-        while i < insertion_index {
-            TransitionArray::Set(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                i,
-                TransitionArray::GetKey(array.op_arrow(), i),
-                TransitionArray::GetRawTarget(array.op_arrow(), i),
-            );
-            i += 1;
-        }
-        TransitionArray::Set(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            insertion_index,
-            name.internal_op_deref_const_6bcd5(),
-            Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                target.internal_op_deref_const_6bcd5(),
-            )),
-        );
-        for i in insertion_index..number_of_transitions {
-            TransitionArray::Set(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                i + 1,
-                TransitionArray::GetKey(array.op_arrow(), i),
-                TransitionArray::GetRawTarget(array.op_arrow(), i),
-            );
-        }
-        // The new size exceeds the threshold for linear search, sort the array
-        // for binary search later.
-        if new_nof == TransitionArray::kMaxElementsForLinearSearch + 1 {
-            TransitionArray::Sort(result.op_arrow().internal_op_arrow_const_e867b().op_arrow(), false);
-        }
-        Self::ReplaceTransitions_DirectHandle_TransitionArray(isolate, map, result);
-    }
-
-    pub unsafe fn SearchTransition(
-        this: *mut Self,
-        name: internal_Tagged_c3d49<Name>,
-        kind: PropertyKind,
-        attributes: PropertyAttributes,
-    ) -> internal_Tagged_c3d49<Map> {
-        match Self::encoding(this) {
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget => return <internal_Tagged_c3d49<Map>>::new(),
-            Self::kWeakRef => {
-                let map = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this)
-                        .raw_transitions_
-                        .base
-                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                if !Self::IsMatchingMap(map, name, kind, attributes) {
-                    return <internal_Tagged_c3d49<Map>>::new();
-                }
-                return map;
-            }
-            Self::kFullTransitionArray => {
-                rt::local!(guard, MutexGuardIf);
-                MutexGuardIf::ctor(
-                    guard,
-                    Isolate::full_transition_array_access((*this).isolate_),
-                    (*this).concurrent_access_,
-                );
-                let _guard = rt::guard(guard);
-                return TransitionArray::SearchAndGetTarget(Self::transitions(this).op_arrow(), kind, name, attributes);
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    /// Searches for a transition with a special symbol.
-    pub unsafe fn SearchSpecial(this: *mut Self, name: internal_Tagged_c3d49<Symbol>) -> internal_Tagged_c3d49<Map> {
-        if Self::encoding(this) != Self::kFullTransitionArray {
-            return <internal_Tagged_c3d49<Map>>::new();
-        }
-        rt::local!(guard, MutexGuardIf);
-        MutexGuardIf::ctor(guard, Isolate::full_transition_array_access((*this).isolate_), (*this).concurrent_access_);
-        let _guard = rt::guard(guard);
-        let transition = TransitionArray::SearchSpecial(
-            Self::transitions(this).op_arrow(),
-            name,
-            (*this).concurrent_access_,
-            std::ptr::null_mut::<i32>(),
-        );
-        if transition == kNotFound {
-            return <internal_Tagged_c3d49<Map>>::new();
-        }
-        TransitionArray::GetTarget(Self::transitions(this).op_arrow(), transition)
-    }
-
-    /// Returns true for non-property transitions like elements kind, or
-    /// or frozen/sealed transitions.
-    pub unsafe fn IsSpecialTransition(roots: ReadOnlyRoots, name: internal_Tagged_c3d49<Name>) -> bool {
-        if !IsSymbol_Tagged_HeapObject(name.base) {
-            return false;
-        }
-        name.base.base.op_eq::<1>(roots.nonextensible_symbol().base.base.base)
-            || name.base.base.op_eq::<1>(roots.sealed_symbol().base.base.base)
-            || name.base.base.op_eq::<1>(roots.frozen_symbol().base.base.base)
-            || name.base.base.op_eq::<1>(roots.elements_transition_symbol().base.base.base)
-            || name.base.base.op_eq::<1>(roots.detached_symbol().base.base.base)
-    }
-
-    pub unsafe fn FindTransitionToField(this: *mut Self, name: DirectHandle<String_>) -> MaybeHandle<Map> {
-        let target = Self::SearchTransition(
-            this,
-            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(name.internal_op_deref_const_6bcd5()),
-            property_kind::kData,
-            NONE,
-        );
-        if target.base.is_null() {
-            return MaybeHandle::<Map>::new();
-        }
-        MaybeHandle::<Map>::new_T_39::<Map>(Handle::<Map>::internal_new_T_Isolate_ptr_8d6f3(target, (*this).isolate_))
-    }
-
-    /// Find all transitions with given name and calls the callback.
-    /// Neither GCs nor operations requiring Isolate::full_transition_array_access
-    /// lock are allowed inside the callback.
-    /// If any of the GC- or lock-requiring processing is necessary, it has to be
-    /// done outside of the callback.
-    pub unsafe fn ForEachTransitionTo(
-        this: *mut Self,
-        name: internal_Tagged_c3d49<Name>,
-        callback: *const __Cr_function_fn_4630d,
-        no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-    ) {
-        match Self::encoding(this) {
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget => return,
-            Self::kWeakRef => {
-                let target = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this)
-                        .raw_transitions_
-                        .base
-                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let descriptor = Map::LastAdded(target.op_arrow());
-                let descriptors = Map::instance_descriptors_AcquireLoadTag(target.op_arrow(), kAcquireLoad);
-                let key = DescriptorArray::GetKey(descriptors.op_arrow(), descriptor);
-                if key.base.base.op_eq::<1>(name.base.base) {
-                    __Cr_function_fn_4630d::__Cr_call_T_const_031c3(callback, target);
-                }
-                return;
-            }
-            Self::kFullTransitionArray => {
-                rt::local!(guard, MutexGuardIf);
-                MutexGuardIf::ctor(
-                    guard,
-                    Isolate::full_transition_array_access((*this).isolate_),
-                    (*this).concurrent_access_,
-                );
-                let _guard = rt::guard(guard);
-                TransitionArray::ForEachTransitionTo(Self::transitions(this).op_arrow(), name, callback);
-                return;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    pub unsafe fn CanHaveMoreTransitions(isolate: *mut Isolate, map: DirectHandle<Map>) -> bool {
-        if Map::is_dictionary_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            return false;
-        }
-        let raw_transitions = Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(
-            Map::raw_transitions_AcquireLoadTag(
-                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                kAcquireLoad,
-            ),
-        );
-        if Self::GetEncoding_Tagged_MaybeObject(isolate, raw_transitions) == Self::kFullTransitionArray {
-            return TransitionArray::number_of_transitions(
-                Self::GetTransitionArray_Tagged_MaybeObject(isolate, raw_transitions).op_arrow(),
-            ) < Self::kMaxNumberOfTransitions;
-        }
-        true
-    }
-
-    pub unsafe fn IsMatchingMap(
-        target: internal_Tagged_c3d49<Map>,
-        name: internal_Tagged_c3d49<Name>,
-        kind: PropertyKind,
-        attributes: PropertyAttributes,
-    ) -> bool {
-        let descriptor = Map::LastAdded(target.op_arrow());
-        let descriptors = Map::instance_descriptors_AcquireLoadTag(target.op_arrow(), kAcquireLoad);
-        let key = DescriptorArray::GetKey(descriptors.op_arrow(), descriptor);
-        if key.base.base.op_ne::<1>(name.base.base) {
-            return false;
-        }
-        PropertyDetails::HasKindAndAttributes(
-            &mut DescriptorArray::GetDetails(descriptors.op_arrow(), descriptor),
-            kind,
-            attributes,
-        )
-    }
-}
-
-impl TransitionArray {
-    pub unsafe fn CompactPrototypeTransitionArray(
-        isolate: *mut Isolate,
-        array: internal_Tagged_c3d49<WeakFixedArray>,
-    ) -> bool {
-        let header = Self::kProtoTransitionHeaderSize;
-        let number_of_transitions = Self::NumberOfPrototypeTransitions(array);
-        if number_of_transitions == 0 {
-            // Empty array cannot be compacted.
-            return false;
-        }
-        let mut new_number_of_transitions: u32 = 0;
-        for i in 0..number_of_transitions {
-            let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-                array.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                header + i,
-            );
-            if !target.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-                if new_number_of_transitions != i {
-                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, header.wrapping_add(new_number_of_transitions), target, kDefaultMode);
-                }
-                new_number_of_transitions = new_number_of_transitions.wrapping_add(1);
-            }
-        }
-        // Fill slots that became free with undefined value.
-        let undefined = Tagged_MaybeObject::internal_new_T_674_e6ea9::<Undefined>(
-            FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            )
-            .internal_op_deref_const_a21ff(),
-        );
-        for i in new_number_of_transitions..number_of_transitions {
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                header + i,
-                undefined,
-                kDefaultMode,
-            );
-        }
-        if number_of_transitions != new_number_of_transitions {
-            Self::SetNumberOfPrototypeTransitions(array, new_number_of_transitions);
-        }
-        new_number_of_transitions < number_of_transitions
-    }
-
-    pub unsafe fn GrowPrototypeTransitionArray(
-        array: DirectHandle<WeakFixedArray>,
-        mut new_capacity: u32,
-        isolate: *mut Isolate,
-    ) -> DirectHandle<WeakFixedArray> {
-        // Grow array by factor 2 up to MaxCachedPrototypeTransitions.
-        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
-        ));
-        let capacity: u32 = if array_len >= Self::kProtoTransitionHeaderSize {
-            array_len - Self::kProtoTransitionHeaderSize
-        } else {
-            0
-        };
-        new_capacity = Self::kMaxCachedPrototypeTransitions.min(new_capacity);
-        let grow_by = new_capacity.wrapping_sub(capacity);
-        let new_array = Factory::CopyWeakFixedArrayAndGrow(Isolate::factory(isolate), array, grow_by);
-        if capacity == 0 {
-            // There was no prototype transitions array before, so the size
-            // couldn't be copied. Initialize it explicitly.
-            Self::SetNumberOfPrototypeTransitions(new_array.internal_op_deref_const_6bcd5(), 0);
-        }
-        new_array
-    }
-}
-
-impl TransitionsAccessor {
-    /// ===== PROTOTYPE TRANSITIONS =====
-    /// When you set the prototype of an object using the __proto__ accessor you
-    /// need a new map for the object (the prototype is stored in the map).  In
-    /// order not to multiply maps unnecessarily we store these as transitions in
-    /// the original map.  That way we can transition to the same map if the same
-    /// prototype is set, rather than creating a new map every time.  The
-    /// transitions are in the form of a map where the keys are prototype objects
-    /// and the values are the maps they transition to.
-    /// PutPrototypeTransition can trigger GC.
-    pub unsafe fn PutPrototypeTransition(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        prototype: DirectHandle<Object>,
-        target_map: DirectHandle<Map>,
-    ) -> bool {
-        rt::check!(
-            AllowJSObjectModification::IsAllowed(isolate),
-            V8_Fatal,
-            c"AllowJSObjectModification::IsAllowed(isolate)"
-        );
-        // Only the main thread should write to transition arrays.
-        // It's OK to read the transition array without holding the
-        // full_transition_array_access lock in read mode, since this is only called
-        // in the main thread, and the main thread is the only writer. In addition, we
-        // shouldn't GC while holding the lock, because it will cause a deadlock if a
-        // background thread is waiting for the shared mutex outside of a safepoint.
-
-        // Don't cache prototype transition if this map is either shared, or a map of
-        // a prototype.
-        if Map::is_prototype_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            return false;
-        }
-        if Map::is_dictionary_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            || !(*v8_flags.p()).cache_prototype_transitions.to_bool()
-        {
-            return false;
-        }
-        let header = TransitionArray::kProtoTransitionHeaderSize;
-        let mut cache = DirectHandle::<WeakFixedArray>::internal_new_T_Isolate_ptr_439a9(
-            Self::GetPrototypeTransitions(&mut Self::new(isolate, map.internal_op_deref_const_6bcd5(), false)),
-            isolate,
-        );
-        let cache_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
-        ));
-        let capacity: u32 = if cache_len >= header { cache_len - header } else { 0 };
-        let transitions =
-            TransitionArray::NumberOfPrototypeTransitions(cache.internal_op_deref_const_6bcd5()).wrapping_add(1);
-        if transitions > capacity {
-            // Grow the array if compacting it doesn't free space.
-            let compacted: bool = {
-                let _guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::full_transition_array_access(isolate)));
-                TransitionArray::CompactPrototypeTransitionArray(isolate, cache.internal_op_deref_const_6bcd5())
-            };
-            if !compacted {
-                if capacity == TransitionArray::kMaxCachedPrototypeTransitions {
-                    return false;
-                }
-                cache = TransitionArray::GrowPrototypeTransitionArray(cache, 2u32.wrapping_mul(transitions), isolate);
-                Self::SetPrototypeTransitions(isolate, map, cache);
-            }
-        }
-        Map::SetBackPointer(
-            target_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            map.internal_op_deref_const_6bcd5().base,
-            UPDATE_WRITE_BARRIER,
-        );
-        // Reload number of transitions as they might have been compacted.
-        let last = TransitionArray::NumberOfPrototypeTransitions(cache.internal_op_deref_const_6bcd5());
-        let entry = header.wrapping_add(last);
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(Isolate::full_transition_array_access(isolate)));
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                entry,
-                Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                    target_map.internal_op_deref_const_6bcd5(),
-                )),
-                kDefaultMode,
-            );
-            TransitionArray::SetNumberOfPrototypeTransitions(
-                cache.internal_op_deref_const_6bcd5(),
-                last.wrapping_add(1),
-            );
-        }
-        true
-    }
-
-    pub unsafe fn GetPrototypeTransition(
-        this: *mut Self,
-        prototype: Tagged_Object,
-    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<Map>> {
-        if Self::encoding(this) != Self::kFullTransitionArray {
-            return __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_0c043();
-        }
-        rt::local!(guard, MutexGuardIf);
-        MutexGuardIf::ctor(guard, Isolate::full_transition_array_access((*this).isolate_), (*this).concurrent_access_);
-        let _guard = rt::guard(guard);
-        let cache = Self::GetPrototypeTransitions(this);
-        let length = TransitionArray::NumberOfPrototypeTransitions(cache);
-        for i in 0..length {
-            let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-                cache.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                TransitionArray::kProtoTransitionHeaderSize + i,
-            );
-            let mut heap_object = Tagged_HeapObject::new();
-            if target
-                .base
-                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
-            {
-                let target_map = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    heap_object,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                if Map::prototype(target_map.op_arrow()).base.base.op_eq::<1>(prototype.base) {
-                    return __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_T_389_124fd(target_map);
-                }
-            }
-        }
-        __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_0c043()
-    }
-
-    pub unsafe fn GetPrototypeTransitions(this: *mut Self) -> internal_Tagged_c3d49<WeakFixedArray> {
-        if !Self::HasPrototypeTransitions(this) {
-            return <internal_Tagged_c3d49<WeakFixedArray>>::internal_new_T_768_ad19d::<WeakFixedArray>(
-                ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).empty_weak_fixed_array(),
-            );
-        }
-        TransitionArray::GetPrototypeTransitions(Self::transitions(this).op_arrow())
-    }
-}
-
-impl TransitionArray {
-    pub unsafe fn SetNumberOfPrototypeTransitions(
-        proto_transitions: internal_Tagged_c3d49<WeakFixedArray>,
-        value: u32,
-    ) {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_MaybeObject_enable_if_0(
-            proto_transitions.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-            Self::kProtoTransitionNumberOfEntriesOffset,
-            Smi::FromUInt(value),
-        );
-    }
-}
-
-impl TransitionsAccessor {
-    pub unsafe fn NumberOfTransitions(this: *mut Self) -> i32 {
-        match Self::encoding(this) {
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget => return 0,
-            Self::kWeakRef => return 1,
-            Self::kFullTransitionArray => {
-                return TransitionArray::number_of_transitions(Self::transitions(this).op_arrow());
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    pub unsafe fn HasPrototypeTransitions(this: *mut Self) -> bool {
-        match Self::encoding(this) {
-            Self::kPrototypeInfo
-            | Self::kPrototypeSharedClosureInfo
-            | Self::kUninitialized
-            | Self::kMigrationTarget
-            | Self::kWeakRef => return false,
-            Self::kFullTransitionArray => {
-                return TransitionArray::HasPrototypeTransitions(Self::transitions(this).op_arrow());
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    /// During the first-time Map::Update and Map::TryUpdate, the migration target
-    /// map could be cached in the raw_transitions slot of the old map that is
-    /// deprecated from the map transition tree. The next time old map is updated,
-    /// we will check this cache slot as a shortcut to get the migration target
-    /// map.
-    pub unsafe fn SetMigrationTarget(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        migration_target: internal_Tagged_c3d49<Map>,
-    ) {
-        // We only cache the migration target for maps with empty transitions for GC's
-        // sake.
-        if Self::GetEncoding(isolate, map) != Self::kUninitialized {
-            return;
-        }
-        Map::set_raw_transitions_ReleaseStoreTag(
-            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            Tagged_9f24::internal_new_T_674_e6ea9::<Map>(migration_target),
-            kReleaseStore,
-            UPDATE_WRITE_BARRIER,
-        );
-    }
-
-    pub unsafe fn GetMigrationTarget(this: *mut Self) -> internal_Tagged_c3d49<Map> {
-        if Self::encoding(this) == Self::kMigrationTarget {
-            return internal_Cast_T_SourceLocation_520_22055::<Union_Smi_Map_Weak_Map_07c1, Map>(
-                Map::raw_transitions_AcquireLoadTag((*this).map_.op_arrow(), kAcquireLoad),
-                SourceLocation::CurrentIfDebug(),
-            );
-        }
-        <internal_Tagged_c3d49<Map>>::new()
-    }
-
-    #[inline]
-    pub unsafe fn ReplaceTransitions(isolate: *mut Isolate, map: DirectHandle<Map>, new_transitions: Tagged_a6bc) {
-        Map::set_raw_transitions_ReleaseStoreTag(
-            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            Tagged_9f24::internal_new_T_674_85e65::<Union_TransitionArray_Map_Weak_Map>(new_transitions),
-            kReleaseStore,
-            UPDATE_WRITE_BARRIER,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ReplaceTransitions_DirectHandle_TransitionArray(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        new_transitions: DirectHandle<TransitionArray>,
-    ) {
-        Self::ReplaceTransitions(
-            isolate,
-            map,
-            Tagged_a6bc::internal_new_T_674_e6ea9::<TransitionArray>(new_transitions.internal_op_deref_const_6bcd5()),
-        );
-    }
-
-    pub unsafe fn SetPrototypeTransitions(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        proto_transitions: DirectHandle<WeakFixedArray>,
-    ) {
-        Self::EnsureHasFullTransitionArray(isolate, map);
-        TransitionArray::SetPrototypeTransitions(
-            Self::GetTransitionArray_Tagged_MaybeObject(
-                isolate,
-                Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(
-                    Map::raw_transitions_AcquireLoadTag(
-                        map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        kAcquireLoad,
-                    ),
-                ),
-            )
-            .op_arrow(),
-            proto_transitions.internal_op_deref_const_6bcd5(),
-        );
-    }
-
-    pub unsafe fn EnsureHasFullTransitionArray(isolate: *mut Isolate, map: DirectHandle<Map>) {
-        let mut encoding = Self::GetEncoding_Tagged_MaybeObject(
-            isolate,
-            Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(
-                Map::raw_transitions_AcquireLoadTag(
-                    map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    kAcquireLoad,
-                ),
-            ),
-        );
-        if encoding == Self::kFullTransitionArray {
-            return;
-        }
-        let nof =
-            if encoding == Self::kUninitialized || encoding == Self::kMigrationTarget { 0i32 } else { 1i32 } as u32;
-        let result = Factory::NewTransitionArray(Isolate::factory(isolate), nof, 0);
-        // Reload encoding after possible GC.
-        encoding = Self::GetEncoding_Tagged_MaybeObject(
-            isolate,
-            Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(
-                Map::raw_transitions_AcquireLoadTag(
-                    map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    kAcquireLoad,
-                ),
-            ),
-        );
-        if nof == 1 {
-            if encoding == Self::kUninitialized {
-                // If allocation caused GC and cleared the target, trim the new array.
-                TransitionArray::SetNumberOfTransitions(
-                    result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    0,
-                );
-            } else {
-                // Otherwise populate the new array.
-                let target = Self::GetSimpleTransition(isolate, map);
-                let key = Self::GetSimpleTransitionKey(target);
-                TransitionArray::Set(
-                    result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    0,
-                    key,
-                    Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(target)),
-                );
-            }
-        }
-        Self::ReplaceTransitions_DirectHandle_TransitionArray(isolate, map, result);
-    }
-
-    pub unsafe fn TraverseTransitionTreeInternal(
-        this: *mut Self,
-        callback: *const __Cr_function_fn_4630d,
-        no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-    ) {
-        // Mostly arbitrary but more than enough to run the test suite in static
-        // memory.
-        rt::local!(stack, SmallVector_Tagged_Map_16);
-        SmallVector_Tagged_Map_16::ctor::<{ base_kInlineSize_d7631 }>(stack);
-        let _stack = rt::guard(stack);
-        SmallVector_Tagged_Map_16::base_emplace_back_T_219_b70d1(stack, &raw mut (*this).map_);
-        // Pre-order iterative depth-first-search.
-        while !SmallVector_Tagged_Map_16::empty(stack) {
-            let current_map = *SmallVector_Tagged_Map_16::back(stack);
-            SmallVector_Tagged_Map_16::base_pop_back_usize_7af63(stack, 1);
-            __Cr_function_fn_4630d::__Cr_call_T_const_031c3(callback, current_map);
-            let raw_transitions = Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(
-                Map::raw_transitions_AcquireLoadTag(current_map.op_arrow(), kAcquireLoad),
-            );
-            let encoding = Self::GetEncoding_Tagged_MaybeObject((*this).isolate_, raw_transitions);
-            match encoding {
-                Self::kPrototypeInfo
-                | Self::kPrototypeSharedClosureInfo
-                | Self::kUninitialized
-                | Self::kMigrationTarget => {}
-                Self::kWeakRef => {
-                    SmallVector_Tagged_Map_16::base_emplace_back_T_219_b70d1(
-                        stack,
-                        &mut internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                            raw_transitions
-                                .base
-                                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-                            SourceLocation::CurrentIfDebug(),
-                        ),
-                    );
-                }
-                Self::kFullTransitionArray => {
-                    let transitions = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<TransitionArray>(
-                        raw_transitions.base.GetHeapObjectAssumeStrong(),
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                    if TransitionArray::HasPrototypeTransitions(transitions.op_arrow()) {
-                        let proto_trans = TransitionArray::GetPrototypeTransitions(transitions.op_arrow());
-                        let length = TransitionArray::NumberOfPrototypeTransitions(proto_trans);
-                        for i in 0..length {
-                            let index = TransitionArray::kProtoTransitionHeaderSize + i;
-                            let target = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
-                                proto_trans.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                                index,
-                            );
-                            let mut heap_object = Tagged_HeapObject::new();
-                            if target.base.GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
-                                &raw mut heap_object,
-                            ) {
-                                SmallVector_Tagged_Map_16::base_emplace_back_T_219_b70d1(
-                                    stack,
-                                    &mut internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                                        heap_object,
-                                        SourceLocation::CurrentIfDebug(),
-                                    ),
-                                );
-                            }
-                        }
-                    }
-                    let mut i: i32 = 0;
-                    while i < TransitionArray::number_of_transitions(transitions.op_arrow()) {
-                        SmallVector_Tagged_Map_16::base_emplace_back_T_219_b70d1(
-                            stack,
-                            &mut TransitionArray::GetTarget(transitions.op_arrow(), i),
-                        );
-                        i += 1;
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-}
-
-impl TransitionArray {
-    // Private non-static helper functions (operating on full transition arrays).
-
-    pub unsafe fn SearchDetails(
-        this: *mut Self,
-        mut transition: i32,
-        kind: PropertyKind,
-        attributes: PropertyAttributes,
-        out_insertion_index: *mut i32,
-    ) -> i32 {
-        let nof_transitions = Self::number_of_transitions(this);
-        let key = Self::GetKey(this, transition);
-        while transition < nof_transitions && Self::GetKey(this, transition).base.base.op_eq::<1>(key.base.base) {
-            let target = Self::GetTarget(this, transition);
-            let target_details = TransitionsAccessor::GetTargetDetails(key, target);
-            let cmp = Self::CompareDetails(kind, attributes, target_details.kind(), target_details.attributes());
-            if cmp == 0 {
-                return transition;
-            } else if cmp < 0 {
-                break;
-            }
-            transition += 1;
-        }
-        if !out_insertion_index.is_null() {
-            *out_insertion_index = transition;
-        }
-        Self::kNotFound
-    }
-
-    pub unsafe fn SearchDetailsAndGetTarget(
-        this: *mut Self,
-        mut transition: i32,
-        kind: PropertyKind,
-        attributes: PropertyAttributes,
-    ) -> internal_Tagged_c3d49<Map> {
-        let nof_transitions = Self::number_of_transitions(this);
-        let key = Self::GetKey(this, transition);
-        while transition < nof_transitions && Self::GetKey(this, transition).base.base.op_eq::<1>(key.base.base) {
-            let target = Self::GetTarget(this, transition);
-            let target_details = TransitionsAccessor::GetTargetDetails(key, target);
-            let cmp = Self::CompareDetails(kind, attributes, target_details.kind(), target_details.attributes());
-            if cmp == 0 {
-                return target;
-            } else if cmp < 0 {
-                break;
-            }
-            transition += 1;
-        }
-        <internal_Tagged_c3d49<Map>>::new()
-    }
-
-    /// Search a  transition for a given kind, property name and attributes.
-    pub unsafe fn Search(
-        this: *mut Self,
-        kind: PropertyKind,
-        name: internal_Tagged_c3d49<Name>,
-        attributes: PropertyAttributes,
-        out_insertion_index: *mut i32,
-    ) -> i32 {
-        let transition = Self::SearchName(this, name, false, out_insertion_index);
-        if transition == Self::kNotFound {
-            return Self::kNotFound;
-        }
-        Self::SearchDetails(this, transition, kind, attributes, out_insertion_index)
-    }
-
-    pub unsafe fn SearchAndGetTarget(
-        this: *mut Self,
-        kind: PropertyKind,
-        name: internal_Tagged_c3d49<Name>,
-        attributes: PropertyAttributes,
-    ) -> internal_Tagged_c3d49<Map> {
-        let transition = Self::SearchName(this, name, false, std::ptr::null_mut::<i32>());
-        if transition == Self::kNotFound {
-            return <internal_Tagged_c3d49<Map>>::new();
-        }
-        Self::SearchDetailsAndGetTarget(this, transition, kind, attributes)
-    }
-
-    /// Find all transitions with given name and calls the callback.
-    pub unsafe fn ForEachTransitionTo(
-        this: *mut Self,
-        name: internal_Tagged_c3d49<Name>,
-        callback: *const __Cr_function_fn_4630d,
-    ) {
-        let mut transition = Self::SearchName(this, name, false, std::ptr::null_mut::<i32>());
-        if transition == Self::kNotFound {
-            return;
-        }
-        let nof_transitions = Self::number_of_transitions(this);
-        let key = Self::GetKey(this, transition);
-        while transition < nof_transitions && Self::GetKey(this, transition).base.base.op_eq::<1>(key.base.base) {
-            let target = Self::GetTarget(this, transition);
-            __Cr_function_fn_4630d::__Cr_call_T_const_031c3(callback, target);
-            transition += 1;
-        }
-    }
-
-    pub unsafe fn Sort(this: *mut Self, force: bool) {
-        // In-place insertion sort.
-        let length = Self::number_of_transitions(this);
-        // After rehashing, the arrays are no longer in hash-sorted order.
-        // In this case, we need to force a re-sort even for small arrays,
-        // so that subsequent linear searches can find the correct transition
-        // and avoid inserting duplicates.
-        if !force && length <= Self::kMaxElementsForLinearSearch {
-            return;
-        }
-        let roots = GetReadOnlyRoots();
-        for i in 1..length {
-            let key = Self::GetKey(this, i);
-            let target = Self::GetRawTarget(this, i);
-            let mut kind = property_kind::kData;
-            let mut attributes = NONE;
-            if !TransitionsAccessor::IsSpecialTransition(roots, key) {
-                let target_map = TransitionsAccessor::GetTargetFromRaw(target);
-                let details = TransitionsAccessor::GetTargetDetails(key, target_map);
-                kind = details.kind();
-                attributes = details.attributes();
-            }
-            let mut j = i - 1;
-            while j >= 0 {
-                let temp_key = Self::GetKey(this, j);
-                let temp_target = Self::GetRawTarget(this, j);
-                let mut temp_kind = property_kind::kData;
-                let mut temp_attributes = NONE;
-                if !TransitionsAccessor::IsSpecialTransition(roots, temp_key) {
-                    let temp_target_map = TransitionsAccessor::GetTargetFromRaw(temp_target);
-                    let details = TransitionsAccessor::GetTargetDetails(temp_key, temp_target_map);
-                    temp_kind = details.kind();
-                    temp_attributes = details.attributes();
-                }
-                let cmp = Self::CompareKeys(
-                    temp_key,
-                    Name::hash(temp_key.op_arrow()),
-                    temp_kind,
-                    temp_attributes,
-                    key,
-                    Name::hash(key.op_arrow()),
-                    kind,
-                    attributes,
-                );
-                if cmp > 0 {
-                    Self::SetKey(this, j.wrapping_add(1), temp_key);
-                    Self::SetRawTarget(this, j.wrapping_add(1), temp_target);
-                } else {
-                    break;
-                }
-                j -= 1;
-            }
-            Self::SetKey(this, j.wrapping_add(1), key);
-            Self::SetRawTarget(this, j.wrapping_add(1), target);
-        }
-    }
-}
-
-impl TransitionsAccessor {
-    pub unsafe fn HasIntegrityLevelTransitionTo(
-        this: *mut Self,
-        to: internal_Tagged_c3d49<Map>,
-        out_symbol: *mut internal_Tagged_c3d49<Symbol>,
-        out_integrity_level: *mut PropertyAttributes,
-    ) -> bool {
-        let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
-        if Self::SearchSpecial(
-            this,
-            <internal_Tagged_c3d49<Symbol>>::internal_new_T_768_ad19d::<Symbol>(roots.frozen_symbol()),
-        )
-        .base
-        .base
-        .op_eq::<1>(to.base.base)
-        {
-            if !out_integrity_level.is_null() {
-                *out_integrity_level = FROZEN;
-            }
-            if !out_symbol.is_null() {
-                <internal_Tagged_c3d49<Symbol>>::internal_op_assign_T_758_6858d::<Symbol>(
-                    out_symbol,
-                    roots.frozen_symbol(),
-                );
-            }
-        } else if Self::SearchSpecial(
-            this,
-            <internal_Tagged_c3d49<Symbol>>::internal_new_T_768_ad19d::<Symbol>(roots.sealed_symbol()),
-        )
-        .base
-        .base
-        .op_eq::<1>(to.base.base)
-        {
-            if !out_integrity_level.is_null() {
-                *out_integrity_level = SEALED;
-            }
-            if !out_symbol.is_null() {
-                <internal_Tagged_c3d49<Symbol>>::internal_op_assign_T_758_6858d::<Symbol>(
-                    out_symbol,
-                    roots.sealed_symbol(),
-                );
-            }
-        } else if Self::SearchSpecial(
-            this,
-            <internal_Tagged_c3d49<Symbol>>::internal_new_T_768_ad19d::<Symbol>(roots.nonextensible_symbol()),
-        )
-        .base
-        .base
-        .op_eq::<1>(to.base.base)
-        {
-            if !out_integrity_level.is_null() {
-                *out_integrity_level = NONE;
-            }
-            if !out_symbol.is_null() {
-                <internal_Tagged_c3d49<Symbol>>::internal_op_assign_T_758_6858d::<Symbol>(
-                    out_symbol,
-                    roots.nonextensible_symbol(),
-                );
-            }
-        } else {
-            return false;
-        }
-        true
-    }
-
-    pub unsafe fn EnsureHasSideStepTransitions(isolate: *mut Isolate, map: DirectHandle<Map>) {
-        Self::EnsureHasFullTransitionArray(isolate, map);
-        let transitions = Self::GetTransitionArray_Tagged_MaybeObject(
-            isolate,
-            Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(Map::raw_transitions(
-                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            )),
-        );
-        if TransitionArray::HasSideStepTransitions(transitions.op_arrow()) {
-            return;
-        }
-        TransitionArray::CreateSideStepTransitions(
-            isolate,
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<TransitionArray>(transitions, isolate),
-        );
-    }
-}
-
-impl TransitionArray {
-    pub unsafe fn CreateSideStepTransitions(isolate: *mut Isolate, transitions: DirectHandle<Self>) {
-        let result = DirectHandle::<WeakFixedArray>::internal_new_T_674_f08ef(WeakFixedArray::New_Isolate(
-            isolate,
-            SideStepTransition::kSize,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<Object>::new_T_259::<Smi>(direct_handle_Smi(SideStepTransition::Empty, isolate)),
-        ));
-        Self::SetSideStepTransitions(
-            transitions.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            result.internal_op_deref_const_6bcd5(),
-        );
-    }
-}
-
-pub unsafe fn op_shl(os: *mut ostream, sidestep: SideStepTransition_Kind) -> *mut ostream {
-    match sidestep {
-        side_step_transition_kind::kObjectAssignValidityCell => {
-            op_shl_char_traits_i8_i8_ptr(os, c"Object.assign-validity-cell".as_ptr());
-        }
-        side_step_transition_kind::kObjectAssign => {
-            op_shl_char_traits_i8_i8_ptr(os, c"Object.assign-map".as_ptr());
-        }
-        side_step_transition_kind::kCloneObject => {
-            op_shl_char_traits_i8_i8_ptr(os, c"Clone-object-IC-map".as_ptr());
-        }
-        _ => {}
-    }
-    os
-}
+use crate::src::objects::union::{UnionHeapObject, UnionMapTransitionArray, UnionMapTransitionArray_2};
+use crate::src::roots::roots::{ReadOnlyRoots, get_read_only_roots};
+use crate::src::utils::utils::CompareCharsEqual;
 
 /// Descriptor for the contents of special side-step transition arrays.
 /// Side-step transitions are accessed through the TransitionsAccessor which
@@ -2397,26 +66,40 @@ pub struct SideStepTransition {
     pub _empty: u8,
 }
 
-pub type SideStepTransition_Kind = u32;
-pub mod side_step_transition_kind {
-    pub const kCloneObject: u32 = 0;
-    pub const kObjectAssign: u32 = 1;
-    pub const kObjectAssignValidityCell: u32 = 2;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SideStepTransitionKind {
+    CloneObject,
+    ObjectAssign,
+    ObjectAssignValidityCell,
+}
+
+impl SideStepTransitionKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn kind(number: u32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 impl SideStepTransition {
-    pub const kSize: u32 = side_step_transition_kind::kObjectAssignValidityCell + 1;
+    pub const SIZE: u32 = SideStepTransitionKind::ObjectAssignValidityCell as u32 + 1;
 
-    pub const Empty: Tagged_Smi = Tagged_Smi { base: TaggedImpl::<1, usize> { ptr_: 0 } };
+    pub const EMPTY: TaggedSmi =
+        TaggedSmi { base: TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize> { ptr: 0 } };
 
-    pub const Unreachable: Tagged_Smi = Tagged_Smi { base: TaggedImpl::<1, usize> { ptr_: 2 } };
+    pub const UNREACHABLE: TaggedSmi =
+        TaggedSmi { base: TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize> { ptr: 2 } };
 
     #[inline]
-    pub unsafe fn index_of(kind: SideStepTransition_Kind) -> i32 { kind as i32 }
+    pub unsafe fn index_of(kind: SideStepTransitionKind) -> i32 { kind as i32 }
 
-    pub const kFirstMapIdx: u32 = side_step_transition_kind::kCloneObject;
+    pub const FIRST_MAP_IDX: u32 = SideStepTransitionKind::CloneObject as u32;
 
-    pub const kLastMapIdx: u32 = side_step_transition_kind::kObjectAssign;
+    pub const LAST_MAP_IDX: u32 = SideStepTransitionKind::ObjectAssign as u32;
 }
 
 /// TransitionsAccessor is a helper class to encapsulate access to the various
@@ -2439,35 +122,47 @@ impl SideStepTransition {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionsAccessor {
-    pub isolate_: *mut Isolate,
-    pub map_: internal_Tagged_c3d49<Map>,
-    pub raw_transitions_: Tagged_MaybeObject,
-    pub encoding_: TransitionsAccessor_Encoding,
-    pub concurrent_access_: bool,
+    pub isolate: *mut Isolate,
+    pub map: Tagged<Map>,
+    pub raw_transitions: TaggedMaybeObject,
+    pub encoding: TransitionsAccessorEncoding,
+    pub concurrent_access: bool,
+}
+
+/// Allow tests to use inheritance to access internals.
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TransitionsAccessorEncoding {
+    PrototypeInfo,
+    Uninitialized,
+    MigrationTarget,
+    WeakRef,
+    FullTransitionArray,
+    PrototypeSharedClosureInfo,
 }
 
 impl TransitionsAccessor {
     /// Insert a new transition into |map|'s transition array, extending it
     /// as necessary. This can trigger GC.
     #[inline]
-    pub unsafe fn Insert(
+    pub unsafe fn insert(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
         name: DirectHandle<Name>,
         target: DirectHandle<Map>,
         flag: TransitionKindFlag,
     ) {
-        Self::InsertHelper(isolate, map, name, target, flag);
+        Self::insert_helper(isolate, map, name, target, flag);
     }
 
     #[inline]
-    pub unsafe fn ForEachTransition_Lambda_Lambda(
+    pub unsafe fn for_each_transition_update_field_type_closure(
         this: *mut Self,
-        no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-        callback: MapUpdater_UpdateFieldType_Lambda_1297,
-        side_step_transition_callback: MapUpdater_UpdateFieldType_Lambda_1298,
+        no_gc: *mut PerThreadAssertScopeEmpty<false>,
+        callback: MapUpdaterUpdateFieldTypeClosure,
+        side_step_transition_callback: MapUpdaterUpdateFieldTypeClosure_2,
     ) {
-        Self::ForEachTransitionWithKey_Lambda_Lambda_Lambda_0(
+        Self::for_each_transition_with_key_update_field_type_closure(
             this,
             no_gc,
             callback,
@@ -2477,13 +172,13 @@ impl TransitionsAccessor {
     }
 
     #[inline]
-    pub unsafe fn ForEachTransition_Lambda_mutrtcvoid(
+    pub unsafe fn for_each_transition_deprecate_transition_tree_impl_closure(
         this: *mut Self,
-        no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-        callback: Map_DeprecateTransitionTreeImpl_Lambda,
+        no_gc: *mut PerThreadAssertScopeEmpty<false>,
+        callback: DeprecateTransitionTreeImplClosure,
         side_step_transition_callback: *mut rt::c_void,
     ) {
-        Self::ForEachTransitionWithKey_Lambda_Lambda_mutrtcvoid_0(
+        Self::for_each_transition_with_key_deprecate_transition_tree_impl_closure(
             this,
             no_gc,
             callback,
@@ -2493,38 +188,26 @@ impl TransitionsAccessor {
     }
 
     /// The size of transition arrays are limited so they do not end up in large
-    /// object space. Otherwise ClearNonLiveReferences would leak memory while
+    /// object space. Otherwise clear_non_live_references would leak memory while
     /// applying in-place right trimming.
-    pub const kMaxNumberOfTransitions: i32 = 1024 + 512;
+    pub const MAX_NUMBER_OF_TRANSITIONS: i32 = 1024 + 512;
 
     /// Traverse the transition tree in preorder.
     #[inline]
-    pub unsafe fn TraverseTransitionTree(this: *mut Self, callback: *const __Cr_function_fn_4630d) {
+    pub unsafe fn traverse_transition_tree(this: *mut Self, callback: *const function_107) {
         // Make sure that we do not allocate in the callback.
-        let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        rt::local!(mutex_guard, MutexGuardIf);
-        MutexGuardIf::ctor(
-            mutex_guard,
-            Isolate::full_transition_array_access((*this).isolate_),
-            (*this).concurrent_access_,
+        let mut no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        rt::object!(
+            mutex_guard = MutexGuardIf::construct(
+                Isolate::full_transition_array_access((*this).isolate),
+                (*this).concurrent_access
+            )
         );
-        let _mutex_guard = rt::guard(mutex_guard);
-        Self::TraverseTransitionTreeInternal(this, callback, &raw mut no_gc);
+        Self::traverse_transition_tree_internal(this, callback, &raw mut no_gc);
     }
-}
-
-/// Allow tests to use inheritance to access internals.
-pub type TransitionsAccessor_Encoding = u32;
-impl TransitionsAccessor {
-    pub const kPrototypeInfo: TransitionsAccessor_Encoding = 0;
-    pub const kUninitialized: TransitionsAccessor_Encoding = 1;
-    pub const kMigrationTarget: TransitionsAccessor_Encoding = 2;
-    pub const kWeakRef: TransitionsAccessor_Encoding = 3;
-    pub const kFullTransitionArray: TransitionsAccessor_Encoding = 4;
-    pub const kPrototypeSharedClosureInfo: TransitionsAccessor_Encoding = 5;
 
     #[inline]
-    pub unsafe fn encoding(this: *mut Self) -> TransitionsAccessor_Encoding { (*this).encoding_ }
+    pub unsafe fn encoding(this: *mut Self) -> TransitionsAccessorEncoding { (*this).encoding }
 }
 
 #[repr(C)]
@@ -2532,63 +215,2002 @@ impl TransitionsAccessor {
 pub struct TransitionArray {
     pub base: WeakFixedArray,
 }
-const _: () = assert!(TransitionArray::kProtoTransitionHeaderSize == 1);
+const _: () = assert!(TransitionArray::PROTO_TRANSITION_HEADER_SIZE == 1);
 
 impl TransitionArray {
     /// Do linear search for small arrays, and for searches in the background
     /// thread.
-    pub const kMaxElementsForLinearSearch: i32 = 32;
+    pub const MAX_ELEMENTS_FOR_LINEAR_SEARCH: i32 = 32;
 
-    pub const kNotFound: i32 = -1;
+    pub const NOT_FOUND: i32 = -1;
 
     /// Layout for full transition arrays.
-    pub const kPrototypeTransitionsIndex: i32 = 0;
+    pub const PROTOTYPE_TRANSITIONS_INDEX: i32 = 0;
 
-    pub const kSideStepTransitionsIndex: i32 = 1;
+    pub const SIDE_STEP_TRANSITIONS_INDEX: i32 = 1;
 
-    pub const kTransitionLengthIndex: i32 = 2;
+    pub const TRANSITION_LENGTH_INDEX: i32 = 2;
 
-    pub const kFirstIndex: u32 = 3;
+    pub const FIRST_INDEX: u32 = 3;
 
     /// Layout of map transition entries in full transition arrays.
-    pub const kEntryKeyIndex: i32 = 0;
+    pub const ENTRY_KEY_INDEX: i32 = 0;
 
-    pub const kEntryTargetIndex: i32 = 1;
+    pub const ENTRY_TARGET_INDEX: i32 = 1;
 
-    pub const kEntrySize: i32 = 2;
+    pub const ENTRY_SIZE: i32 = 2;
 
     /// Conversion from transition number to array indices.
     #[inline]
-    pub unsafe fn ToKeyIndex(transition_number: i32) -> i32 {
+    pub unsafe fn to_key_index(transition_number: i32) -> i32 {
         // TODO(375937549): Consider returning uint32_t.
-        (Self::kFirstIndex as i32)
-            .wrapping_add(transition_number.wrapping_mul(Self::kEntrySize))
-            .wrapping_add(Self::kEntryKeyIndex)
+        (Self::FIRST_INDEX as i32)
+            .wrapping_add(transition_number.wrapping_mul(Self::ENTRY_SIZE))
+            .wrapping_add(Self::ENTRY_KEY_INDEX)
     }
 
     #[inline]
-    pub unsafe fn ToTargetIndex(transition_number: i32) -> i32 {
+    pub unsafe fn to_target_index(transition_number: i32) -> i32 {
         // TODO(375937549): Consider returning uint32_t.
-        (Self::kFirstIndex as i32)
-            .wrapping_add(transition_number.wrapping_mul(Self::kEntrySize))
-            .wrapping_add(Self::kEntryTargetIndex)
+        (Self::FIRST_INDEX as i32)
+            .wrapping_add(transition_number.wrapping_mul(Self::ENTRY_SIZE))
+            .wrapping_add(Self::ENTRY_TARGET_INDEX)
     }
 
     /// ===== PROTOTYPE TRANSITIONS =====
     /// Cache format:
     ///    0: finger - index of the first free cell in the cache
     ///    1 + i: target map
-    pub const kProtoTransitionHeaderSize: u32 = 1;
+    pub const PROTO_TRANSITION_HEADER_SIZE: u32 = 1;
 
-    pub const kMaxCachedPrototypeTransitions: u32 = 256;
+    pub const MAX_CACHED_PROTOTYPE_TRANSITIONS: u32 = 256;
 
-    pub const kProtoTransitionNumberOfEntriesOffset: u32 = 0;
+    pub const PROTO_TRANSITION_NUMBER_OF_ENTRIES_OFFSET: u32 = 0;
 
     /// Returns the fixed array length required to hold number_of_transitions
     /// transitions.
     #[inline]
-    pub unsafe fn LengthFor(number_of_transitions: i32) -> i32 {
+    pub unsafe fn length_for(number_of_transitions: i32) -> i32 {
         // TODO(375937549): Consider returning uint32_t.
-        Self::ToKeyIndex(number_of_transitions)
+        Self::to_key_index(number_of_transitions)
     }
+}
+
+impl ToKeyIndex for TransitionArray {
+    #[inline(always)]
+    unsafe fn to_key_index(transition_number: i32) -> i32 { TransitionArray::to_key_index(transition_number) }
+}
+
+impl TransitionsAccessor {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    #[inline]
+    pub unsafe fn get_transition_array(
+        isolate: *mut Isolate,
+        raw_transitions: TaggedMaybeObject,
+    ) -> Tagged<TransitionArray> {
+        cast::<TaggedHeapObject, Tagged<TransitionArray>, TransitionArray, HeapObject>(
+            raw_transitions.base.get_heap_object_assume_strong(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn get_transition_array_map(isolate: *mut Isolate, map: DirectHandle<Map>) -> Tagged<TransitionArray> {
+        let raw_transitions = TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(
+            Map::raw_transitions_with_acquire_load_tag(map.arrow().arrow().arrow(), ACQUIRE_LOAD),
+        );
+        Self::get_transition_array(isolate, raw_transitions)
+    }
+
+    #[inline]
+    pub unsafe fn transitions(this: *mut Self) -> Tagged<TransitionArray> {
+        Self::get_transition_array((*this).isolate, (*this).raw_transitions)
+    }
+}
+
+impl TransitionArray {
+    #[inline]
+    pub unsafe fn has_prototype_transitions(this: *mut Self) -> bool {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_with_acquire_load_tag::<TaggedMaybeObject>(
+            &raw const (*this).base.base,
+            Self::PROTOTYPE_TRANSITIONS_INDEX as u32,
+            ACQUIRE_LOAD,
+        )
+        .base
+        .ne_strong(Smi::zero().base)
+    }
+
+    #[inline]
+    pub unsafe fn get_prototype_transitions(this: *mut Self) -> Tagged<WeakFixedArray> {
+        let prototype_transitions = TaggedObject::from_tagged_impl(
+            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_with_acquire_load_tag::<TaggedMaybeObject>(
+                &raw const (*this).base.base,
+                Self::PROTOTYPE_TRANSITIONS_INDEX as u32,
+                ACQUIRE_LOAD,
+            )
+            .base
+            .get_heap_object_assume_strong()
+            .base,
+        );
+        cast::<TaggedObject, Tagged<WeakFixedArray>, WeakFixedArray, Object>(prototype_transitions)
+    }
+
+    /// Accessors for side-step transitions.
+    #[inline]
+    pub unsafe fn has_side_step_transitions(this: *mut Self) -> bool {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+            &raw const (*this).base.base,
+            Self::SIDE_STEP_TRANSITIONS_INDEX as u32,
+        )
+        .base
+        .ne_strong(Smi::zero().base)
+    }
+}
+
+impl TransitionsAccessor {
+    #[inline]
+    pub unsafe fn has_side_step_transitions(this: *mut Self) -> bool {
+        if !matches!(Self::encoding(this), TransitionsAccessorEncoding::FullTransitionArray) {
+            return false;
+        }
+        TransitionArray::has_side_step_transitions(Self::transitions(this).arrow())
+    }
+
+    #[inline]
+    pub unsafe fn get_side_step_transition(this: *mut Self, kind: SideStepTransitionKind) -> TaggedObject {
+        let res = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+            TransitionArray::get_side_step_transitions(Self::transitions(this).arrow()).arrow()
+                as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            SideStepTransition::index_of(kind) as u32,
+        );
+        if res.base.is_smi() {
+            return TaggedObject::from_tagged_impl(res.base.to_smi().base);
+        }
+        let mut target = TaggedHeapObject::new();
+        if res.base.get_heap_object_if_weak(&raw mut target) {
+            return TaggedObject::from_tagged_impl(target.base);
+        }
+        TaggedObject::from_tagged_impl(SideStepTransition::EMPTY.base)
+    }
+
+    #[inline]
+    pub unsafe fn set_side_step_transition(this: *mut Self, kind: SideStepTransitionKind, object: TaggedObject) {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+            TransitionArray::get_side_step_transitions(Self::transitions(this).arrow()).arrow()
+                as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            SideStepTransition::index_of(kind) as u32,
+            make_weak_or_smi(object),
+            DEFAULT_MODE,
+        );
+    }
+}
+
+impl TransitionArray {
+    #[inline]
+    pub unsafe fn get_side_step_transitions(this: *mut Self) -> Tagged<WeakFixedArray> {
+        let transitions = TaggedObject::from_tagged_impl(
+            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                &raw const (*this).base.base,
+                Self::SIDE_STEP_TRANSITIONS_INDEX as u32,
+            )
+            .base
+            .get_heap_object_assume_strong()
+            .base,
+        );
+        cast::<TaggedObject, Tagged<WeakFixedArray>, WeakFixedArray, Object>(transitions)
+    }
+
+    #[inline]
+    pub unsafe fn set_side_step_transitions(this: *mut Self, transitions: Tagged<WeakFixedArray>) {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+            this as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::SIDE_STEP_TRANSITIONS_INDEX as u32,
+            TaggedMaybeObject::from_tagged::<WeakFixedArray>(transitions),
+            DEFAULT_MODE,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get_key_slot(this: *mut Self, transition_number: i32) -> CompressedHeapObjectSlot {
+        CompressedHeapObjectSlot::with_slot::<CompressedMaybeObjectSlot>(
+            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::raw_field_of_element_at::<
+                CompressedMaybeObjectSlot,
+                MainCage,
+            >(&raw const (*this).base.base, Self::to_key_index(transition_number) as u32)
+            .base,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_prototype_transitions(this: *mut Self, transitions: Tagged<WeakFixedArray>) {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_release_store_tag::<TaggedMaybeObject>(
+            this as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::PROTOTYPE_TRANSITIONS_INDEX as u32,
+            TaggedMaybeObject::from_tagged::<WeakFixedArray>(transitions),
+            RELEASE_STORE,
+            DEFAULT_MODE,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn number_of_prototype_transitions(proto_transitions: Tagged<WeakFixedArray>) -> u32 {
+        if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            proto_transitions.arrow() as *const FixedArrayBase
+        )) == 0
+        {
+            return 0;
+        }
+        let raw = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+            proto_transitions.arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::PROTO_TRANSITION_NUMBER_OF_ENTRIES_OFFSET,
+        );
+        let transitions = raw.base.to_smi().value();
+        transitions as u32
+    }
+
+    #[inline]
+    pub unsafe fn get_key(this: *mut Self, transition_number: i32) -> Tagged<Name> {
+        cast::<TaggedHeapObject, Tagged<Name>, Name, HeapObject>(
+            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                &raw const (*this).base.base,
+                Self::to_key_index(transition_number) as u32,
+            )
+            .base
+            .get_heap_object_assume_strong(),
+        )
+    }
+}
+
+impl TransitionsAccessor {
+    #[inline]
+    pub unsafe fn get_key(this: *mut Self, transition_number: i32) -> Tagged<Name> {
+        match Self::encoding(this) {
+            TransitionsAccessorEncoding::PrototypeInfo
+            | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+            | TransitionsAccessorEncoding::Uninitialized
+            | TransitionsAccessorEncoding::MigrationTarget => unreachable!(),
+            TransitionsAccessorEncoding::WeakRef => {
+                let map = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
+                    (*this).raw_transitions.base.get_heap_object_assume_weak(),
+                );
+                Self::get_simple_transition_key(map)
+            }
+            TransitionsAccessorEncoding::FullTransitionArray => {
+                TransitionArray::get_key(Self::transitions(this).arrow(), transition_number)
+            }
+        }
+    }
+}
+
+impl TransitionArray {
+    /// Accessors for fetching instance transition at transition number.
+    #[inline]
+    pub unsafe fn set_key(this: *mut Self, transition_number: i32, key: Tagged<Name>) {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+            this as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::to_key_index(transition_number) as u32,
+            TaggedMaybeObject::from_tagged::<Name>(key),
+            DEFAULT_MODE,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get_target_slot(this: *mut Self, transition_number: i32) -> CompressedHeapObjectSlot {
+        CompressedHeapObjectSlot::with_slot::<CompressedMaybeObjectSlot>(
+            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::raw_field_of_element_at::<
+                CompressedMaybeObjectSlot,
+                MainCage,
+            >(&raw const (*this).base.base, Self::to_target_index(transition_number) as u32)
+            .base,
+        )
+    }
+}
+
+impl TransitionsAccessor {
+    #[inline]
+    pub unsafe fn get_target_details(name: Tagged<Name>, target: Tagged<Map>) -> PropertyDetails {
+        let descriptor = Map::last_added(target.arrow());
+        let descriptors = Map::instance_descriptors_with_acquire_load_tag(target.arrow(), ACQUIRE_LOAD);
+        // Transitions are allowed only for the last added property.
+        DescriptorArray::get_details(descriptors.arrow(), descriptor)
+    }
+
+    #[inline]
+    pub unsafe fn get_simple_target_details(this: *mut Self, transition: Tagged<Map>) -> PropertyDetails {
+        Map::get_last_descriptor_details(transition.arrow())
+    }
+
+    #[inline]
+    pub unsafe fn get_simple_transition_key(transition: Tagged<Map>) -> Tagged<Name> {
+        let descriptor = Map::last_added(transition.arrow());
+        DescriptorArray::get_key(Map::instance_descriptors(transition.arrow()).arrow(), descriptor)
+    }
+
+    #[inline]
+    pub unsafe fn get_target_from_raw(raw: TaggedMaybeObject) -> Tagged<Map> {
+        cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(raw.base.get_heap_object_assume_weak())
+    }
+}
+
+impl TransitionArray {
+    #[inline]
+    pub unsafe fn get_raw_target(this: *mut Self, transition_number: i32) -> TaggedMaybeObject {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+            &raw const (*this).base.base,
+            Self::to_target_index(transition_number) as u32,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn get_target(this: *mut Self, transition_number: i32) -> Tagged<Map> {
+        let raw = Self::get_raw_target(this, transition_number);
+        TransitionsAccessor::get_target_from_raw(raw)
+    }
+}
+
+impl TransitionsAccessor {
+    #[inline]
+    pub unsafe fn get_target(this: *mut Self, transition_number: i32) -> Tagged<Map> {
+        match Self::encoding(this) {
+            TransitionsAccessorEncoding::PrototypeInfo
+            | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+            | TransitionsAccessorEncoding::Uninitialized
+            | TransitionsAccessorEncoding::MigrationTarget => unreachable!(),
+            TransitionsAccessorEncoding::WeakRef => cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
+                (*this).raw_transitions.base.get_heap_object_assume_weak(),
+            ),
+            TransitionsAccessorEncoding::FullTransitionArray => {
+                TransitionArray::get_target(Self::transitions(this).arrow(), transition_number)
+            }
+        }
+    }
+}
+
+impl TransitionArray {
+    #[inline]
+    pub unsafe fn set_raw_target(this: *mut Self, transition_number: i32, value: TaggedMaybeObject) {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+            this as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::to_target_index(transition_number) as u32,
+            value,
+            DEFAULT_MODE,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get_target_if_exists(
+        this: *mut Self,
+        transition_number: i32,
+        isolate: *mut Isolate,
+        target: *mut Tagged<Map>,
+    ) -> bool {
+        let raw = Self::get_raw_target(this, transition_number);
+        let mut heap_object = TaggedHeapObject::new();
+        // If the raw target is a Smi, then this TransitionArray is in the process of
+        // being deserialized, and doesn't yet have an initialized entry for this
+        // transition.
+        if raw.base.is_smi() {
+            return false;
+        }
+        if raw.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) && is_undefined(heap_object) {
+            return false;
+        }
+        *target = TransitionsAccessor::get_target_from_raw(raw);
+        true
+    }
+
+    #[inline]
+    pub unsafe fn search_name_for_testing(this: *mut Self, name: Tagged<Name>, out_insertion_index: *mut i32) -> i32 {
+        Self::search_name(this, name, /* concurrent_search= */ false, out_insertion_index)
+    }
+
+    #[inline]
+    pub unsafe fn search_and_get_target_for_testing(
+        this: *mut Self,
+        kind: PropertyKind,
+        name: Tagged<Name>,
+        attributes: PropertyAttributes,
+    ) -> Tagged<Map> {
+        Self::search_and_get_target(this, kind, name, attributes)
+    }
+
+    /// Search a non-property transition (like elements kind, observe or frozen
+    /// transitions).
+    #[inline]
+    pub unsafe fn search_special(
+        this: *mut Self,
+        symbol: Tagged<Symbol>,
+        concurrent_search: bool,
+        out_insertion_index: *mut i32,
+    ) -> i32 {
+        Self::search_name(this, <Tagged<Name>>::from_tagged::<Symbol>(symbol), concurrent_search, out_insertion_index)
+    }
+
+    /// Search a first transition for a given property name.
+    #[inline]
+    pub unsafe fn search_name(
+        this: *mut Self,
+        name: Tagged<Name>,
+        concurrent_search: bool,
+        out_insertion_index: *mut i32,
+    ) -> i32 {
+        if Self::number_of_transitions(this) == 0 {
+            if !out_insertion_index.is_null() {
+                *out_insertion_index = 0;
+            }
+            return Self::NOT_FOUND;
+        }
+        if Self::number_of_transitions(this) <= Self::MAX_ELEMENTS_FOR_LINEAR_SEARCH || concurrent_search {
+            return Self::linear_search_name(this, name, out_insertion_index);
+        }
+        Self::binary_search_name(this, name, out_insertion_index)
+    }
+
+    #[inline]
+    pub unsafe fn binary_search_name(this: *mut Self, name: Tagged<Name>, out_insertion_index: *mut i32) -> i32 {
+        let end = Self::number_of_transitions(this);
+        // Binary search must not be used for small number of descriptors since
+        // the descriptor array is not sorted yet.
+        let hash = Name::hash(name.arrow());
+        // Find the first index whose key's hash is greater-than-or-equal-to the
+        // search hash.
+        let mut i = LOWER_BOUND
+            .call_i32(
+                IOTA.call(0, end),
+                &raw const hash,
+                rt::zeroed!(LessVoid),
+                BinarySearchNameClosure { this_: this },
+            )
+            .deref();
+        // There may have been hash collisions, so search for the name from the first
+        // index until the first non-matching hash.
+        while i < end {
+            let entry = Self::get_key(this, i);
+            if entry.base.base.eq(name.base.base) {
+                return i;
+            }
+            let entry_hash = Name::hash(entry.arrow());
+            if entry_hash != hash {
+                if !out_insertion_index.is_null() {
+                    *out_insertion_index = i + if entry_hash > hash { 0 } else { 1 };
+                }
+                return Self::NOT_FOUND;
+            }
+            i += 1;
+        }
+        if !out_insertion_index.is_null() {
+            *out_insertion_index = end;
+        }
+        Self::NOT_FOUND
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BinarySearchNameClosure {
+    pub this_: *mut TransitionArray,
+}
+
+impl BinarySearchNameClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self, i: i32) -> u32 {
+        let entry = TransitionArray::get_key((*this).this_, i);
+        Name::hash(entry.arrow())
+    }
+}
+
+impl Call<i32, u32, 0, (), 0> for BinarySearchNameClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: i32) -> u32 { BinarySearchNameClosure::call(this, i) }
+}
+
+impl TransitionArray {
+    #[inline]
+    pub unsafe fn linear_search_name(this: *mut Self, name: Tagged<Name>, out_insertion_index: *mut i32) -> i32 {
+        let len = Self::number_of_transitions(this);
+        for i in 0..len {
+            if Self::get_key(this, i).base.base.eq(name.base.base) {
+                return i;
+            }
+        }
+        if !out_insertion_index.is_null() {
+            *out_insertion_index = len;
+        }
+        Self::NOT_FOUND
+    }
+}
+
+impl TransitionsAccessor {
+    /// {concurrent_access} signals that the TransitionsAccessor will only be used
+    /// in background threads. It acquires a reader lock for critical paths, as
+    /// well as blocking the accessor from modifying the TransitionsArray.
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, map: Tagged<Map>, concurrent_access: bool) -> Self {
+        let mut this = Self {
+            isolate,
+            map,
+            raw_transitions: TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(
+                Map::raw_transitions_with_acquire_load_tag(map.arrow(), ACQUIRE_LOAD),
+            ),
+            encoding: TransitionsAccessorEncoding::PrototypeInfo,
+            concurrent_access: false,
+        };
+        this.encoding = Self::get_encoding(this.isolate, this.raw_transitions);
+        this.concurrent_access = concurrent_access;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn capacity(this: *mut Self) -> i32 { TransitionArray::capacity(Self::transitions(this).arrow()) }
+
+    #[inline]
+    pub unsafe fn get_encoding(
+        isolate: *mut Isolate,
+        raw_transitions: TaggedMaybeObject,
+    ) -> TransitionsAccessorEncoding {
+        let mut heap_object = TaggedHeapObject::new();
+        if raw_transitions.base.is_smi() || raw_transitions.base.is_cleared() { TransitionsAccessorEncoding::Uninitialized } else if raw_transitions.base.is_weak() { TransitionsAccessorEncoding::WeakRef } else if raw_transitions.base.get_heap_object_if_strong_isolate::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(isolate, &raw mut heap_object) {
+            if is_transition_array(heap_object) { TransitionsAccessorEncoding::FullTransitionArray } else if is_prototype_info_heap_object(heap_object) { TransitionsAccessorEncoding::PrototypeInfo } else if is_prototype_shared_closure_info_heap_object(heap_object) { TransitionsAccessorEncoding::PrototypeSharedClosureInfo } else { TransitionsAccessorEncoding::MigrationTarget }
+        } else { unreachable!() }
+    }
+
+    #[inline]
+    pub unsafe fn get_encoding_map(isolate: *mut Isolate, map: DirectHandle<Map>) -> TransitionsAccessorEncoding {
+        let raw_transitions = TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(
+            Map::raw_transitions_with_acquire_load_tag(map.arrow().arrow().arrow(), ACQUIRE_LOAD),
+        );
+        Self::get_encoding(isolate, raw_transitions)
+    }
+
+    #[inline]
+    pub unsafe fn search_transition_isolate(
+        isolate: *mut Isolate,
+        map: DirectHandle<Map>,
+        name: Tagged<Name>,
+        kind: PropertyKind,
+        attributes: PropertyAttributes,
+    ) -> MaybeHandle<Map> {
+        let result = Self::search_transition(&mut Self::new(isolate, map.deref(), false), name, kind, attributes);
+        if result.base.is_null() {
+            return MaybeHandle::new();
+        }
+        MaybeHandle::<Map>::with_object::<Tagged<Map>>(result, isolate)
+    }
+
+    #[inline]
+    pub unsafe fn search_special_isolate(
+        isolate: *mut Isolate,
+        map: DirectHandle<Map>,
+        name: Tagged<Symbol>,
+    ) -> MaybeHandle<Map> {
+        let result = Self::search_special(&mut Self::new(isolate, map.deref(), false), name);
+        if result.base.is_null() {
+            return MaybeHandle::new();
+        }
+        MaybeHandle::<Map>::with_object::<Tagged<Map>>(result, isolate)
+    }
+
+    /// Convenient helper for calling from the main thread, for other cases
+    /// use the instance method above.
+    #[inline]
+    pub unsafe fn get_prototype_transition_isolate(
+        isolate: *mut Isolate,
+        map: Tagged<Map>,
+        prototype: TaggedObject,
+    ) -> optional<Tagged<Map>> {
+        // This helper is supposed to be used only from the main thread.
+        Self::get_prototype_transition(&mut Self::new(isolate, map, false), prototype)
+    }
+}
+
+impl TransitionArray {
+    /// TODO(375937549): Convert to uint32_t.
+    #[inline]
+    pub unsafe fn number_of_transitions(this: *const Self) -> i32 {
+        if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            &raw const (*this).base.base.base,
+        )) < Self::FIRST_INDEX
+        {
+            return 0;
+        }
+        let transitions = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+            &raw const (*this).base.base,
+            Self::TRANSITION_LENGTH_INDEX as u32,
+        )
+        .base
+        .to_smi()
+        .value();
+        transitions
+    }
+
+    /// Compares two tuples <key, kind, attributes>, returns -1 if
+    /// tuple1 is "less" than tuple2, 0 if tuple1 equal to tuple2 and 1 otherwise.
+    #[inline]
+    pub unsafe fn compare_keys(
+        key1: Tagged<Name>,
+        hash1: u32,
+        kind1: PropertyKind,
+        attributes1: PropertyAttributes,
+        key2: Tagged<Name>,
+        hash2: u32,
+        kind2: PropertyKind,
+        attributes2: PropertyAttributes,
+    ) -> i32 {
+        let cmp = Self::compare_names(key1, hash1, key2, hash2);
+        if cmp != 0 {
+            return cmp;
+        }
+        Self::compare_details(kind1, attributes1, kind2, attributes2)
+    }
+
+    /// Compares keys, returns -1 if key1 is "less" than key2,
+    /// 0 if key1 equal to key2 and 1 otherwise.
+    #[inline]
+    pub unsafe fn compare_names(key1: Tagged<Name>, hash1: u32, key2: Tagged<Name>, hash2: u32) -> i32 {
+        if key1.base.base.ne(key2.base.base) {
+            // In case of hash collisions key1 is always "less" than key2.
+            return if hash1 <= hash2 { -1 } else { 1 };
+        }
+        0
+    }
+
+    /// Compares two details, returns -1 if details1 is "less" than details2,
+    /// 0 if details1 equal to details2 and 1 otherwise.
+    #[inline]
+    pub unsafe fn compare_details(
+        kind1: PropertyKind,
+        attributes1: PropertyAttributes,
+        kind2: PropertyKind,
+        attributes2: PropertyAttributes,
+    ) -> i32 {
+        if kind1 != kind2 {
+            return if (kind1 as i32) < kind2 as i32 { -1 } else { 1 };
+        }
+        if attributes1 != attributes2 {
+            return if (attributes1 as i32) < attributes2 as i32 { -1 } else { 1 };
+        }
+        0
+    }
+
+    #[inline]
+    pub unsafe fn set(this: *mut Self, transition_number: i32, key: Tagged<Name>, target: TaggedMaybeObject) {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+            this as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::to_key_index(transition_number) as u32,
+            TaggedMaybeObject::from_tagged::<Name>(key),
+            DEFAULT_MODE,
+        );
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+            this as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::to_target_index(transition_number) as u32,
+            target,
+            DEFAULT_MODE,
+        );
+    }
+
+    /// TODO(375937549): Convert to uint32_t.
+    #[inline]
+    pub unsafe fn capacity(this: *mut Self) -> i32 {
+        let len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            &raw const (*this).base.base.base,
+        ));
+        if len <= Self::FIRST_INDEX {
+            return 0;
+        }
+        ((len - Self::FIRST_INDEX) / Self::ENTRY_SIZE as u32) as i32
+    }
+
+    #[inline]
+    pub unsafe fn set_number_of_transitions(this: *mut Self, number_of_transitions: i32) {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_union(
+            this as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::TRANSITION_LENGTH_INDEX as u32,
+            Smi::from_int(number_of_transitions),
+        );
+    }
+}
+
+impl TransitionsAccessor {
+    #[inline]
+    pub unsafe fn is_expected_transition<Char: Copy>(
+        this: *mut Self,
+        transition_name: Tagged<Name>,
+        transition_target: Tagged<Map>,
+        key_chars: ConstVector<Char>,
+    ) -> bool
+    where
+        *const u8: CompareCharsEqual<Char>,
+        *const u16: CompareCharsEqual<Char>,
+    {
+        if Map::number_of_own_descriptors(transition_target.arrow()) == 0 {
+            return false;
+        }
+        let details = Self::get_simple_target_details(this, transition_target);
+        if !matches!(details.location(), PropertyLocation::Field) {
+            return false;
+        }
+        if details.attributes() != NONE {
+            return false;
+        }
+        if !is_string_heap_object(transition_name.base) {
+            return false;
+        }
+        if !String::is_equal_to::<Char, { EqualityType::WholeString as i32 }>(
+            cast::<Tagged<Name>, Tagged<String>, String, Name>(transition_name).arrow(),
+            key_chars,
+        ) {
+            return false;
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn expected_transition<Char: Copy>(this: *mut Self, key_chars: ConstVector<Char>) -> PairStringHandleMap
+    where
+        *const u8: CompareCharsEqual<Char>,
+        *const u16: CompareCharsEqual<Char>,
+    {
+        match Self::encoding(this) {
+            TransitionsAccessorEncoding::PrototypeInfo
+            | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+            | TransitionsAccessorEncoding::Uninitialized
+            | TransitionsAccessorEncoding::MigrationTarget => {
+                PairStringHandleMap::with_u1(Handle::<String>::null(), Handle::<Map>::null())
+            }
+            TransitionsAccessorEncoding::WeakRef => {
+                let target = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
+                    (*this).raw_transitions.base.get_heap_object_assume_weak(),
+                );
+                let name = Self::get_simple_transition_key(target);
+                if Self::is_expected_transition::<Char>(this, name, target, key_chars) {
+                    return PairStringHandleMap::with_u1(
+                        handle::<Tagged<String>, String>(
+                            cast::<Tagged<Name>, Tagged<String>, String, Name>(name),
+                            (*this).isolate,
+                        ),
+                        handle::<Tagged<Map>, Map>(target, (*this).isolate),
+                    );
+                }
+                PairStringHandleMap::with_u1(Handle::<String>::null(), Handle::<Map>::null())
+            }
+            TransitionsAccessorEncoding::FullTransitionArray => {
+                let array = cast::<TaggedHeapObject, Tagged<TransitionArray>, TransitionArray, HeapObject>(
+                    (*this).raw_transitions.base.get_heap_object_assume_strong(),
+                );
+                let entries = TransitionArray::number_of_transitions(array.arrow());
+                // Do linear search for small entries.
+                let max_entries_for_linear_search: i32 = 8;
+                if entries > max_entries_for_linear_search {
+                    return PairStringHandleMap::with_u1(Handle::<String>::null(), Handle::<Map>::null());
+                }
+                let mut i = entries.wrapping_sub(1);
+                while i >= 0 {
+                    let name = TransitionArray::get_key(array.arrow(), i);
+                    let target = TransitionArray::get_target(array.arrow(), i);
+                    if Self::is_expected_transition::<Char>(this, name, target, key_chars) {
+                        return PairStringHandleMap::with_u1(
+                            handle::<Tagged<String>, String>(
+                                cast::<Tagged<Name>, Tagged<String>, String, Name>(name),
+                                (*this).isolate,
+                            ),
+                            handle::<Tagged<Map>, Map>(Self::get_target(this, i), (*this).isolate),
+                        );
+                    }
+                    i -= 1;
+                }
+                PairStringHandleMap::with_u1(Handle::<String>::null(), Handle::<Map>::null())
+            }
+        }
+    }
+
+    pub unsafe fn for_each_transition_with_key_update_field_type_closure(
+        this: *mut Self,
+        no_gc: *mut PerThreadAssertScopeEmpty<false>,
+        callback: MapUpdaterUpdateFieldTypeClosure,
+        proto_transition_callback: MapUpdaterUpdateFieldTypeClosure,
+        side_step_transition_callback: MapUpdaterUpdateFieldTypeClosure_2,
+    ) {
+        match Self::encoding(this) {
+            TransitionsAccessorEncoding::PrototypeInfo
+            | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+            | TransitionsAccessorEncoding::Uninitialized
+            | TransitionsAccessorEncoding::MigrationTarget => {}
+            TransitionsAccessorEncoding::WeakRef => {
+                let target = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
+                    (*this).raw_transitions.base.get_heap_object_assume_weak(),
+                );
+                MapUpdaterUpdateFieldTypeClosure::call(&raw const callback, target);
+            }
+            TransitionsAccessorEncoding::FullTransitionArray => {
+                rt::object!(
+                    scope = MutexGuardIf::construct(
+                        Isolate::full_transition_array_access((*this).isolate),
+                        (*this).concurrent_access
+                    )
+                );
+                let transition_array = Self::transitions(this);
+                let num_transitions = TransitionArray::number_of_transitions(transition_array.arrow());
+                for i in 0..num_transitions {
+                    MapUpdaterUpdateFieldTypeClosure::call(&raw const callback, Self::get_target(this, i));
+                }
+                if TransitionArray::has_prototype_transitions(Self::transitions(this).arrow()) {
+                    let cache = TransitionArray::get_prototype_transitions(Self::transitions(this).arrow());
+                    let length = TransitionArray::number_of_prototype_transitions(cache);
+                    for i in 0..length {
+                        let target = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                            cache.arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                            TransitionArray::PROTO_TRANSITION_HEADER_SIZE + i,
+                        );
+                        let mut heap_object = TaggedHeapObject::new();
+                        if target.base.get_heap_object_if_weak(&raw mut heap_object) {
+                            MapUpdaterUpdateFieldTypeClosure::call(
+                                &raw const proto_transition_callback,
+                                cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(heap_object),
+                            );
+                        }
+                    }
+                }
+                if TransitionArray::has_side_step_transitions(Self::transitions(this).arrow()) {
+                    let cache = TransitionArray::get_side_step_transitions(Self::transitions(this).arrow());
+                    let mut i = SideStepTransition::FIRST_MAP_IDX;
+                    while i <= SideStepTransition::LAST_MAP_IDX {
+                        let target = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                            cache.arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                            i,
+                        );
+                        if target.base.is_weak() || target.base.eq_weak(SideStepTransition::UNREACHABLE.base) {
+                            MapUpdaterUpdateFieldTypeClosure_2::call(
+                                &raw const side_step_transition_callback,
+                                target.base.get_heap_object_or_smi(),
+                            );
+                        }
+                        i += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    pub unsafe fn for_each_transition_with_key_deprecate_transition_tree_impl_closure(
+        this: *mut Self,
+        no_gc: *mut PerThreadAssertScopeEmpty<false>,
+        callback: DeprecateTransitionTreeImplClosure,
+        proto_transition_callback: DeprecateTransitionTreeImplClosure,
+        side_step_transition_callback: *mut rt::c_void,
+    ) {
+        match Self::encoding(this) {
+            TransitionsAccessorEncoding::PrototypeInfo
+            | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+            | TransitionsAccessorEncoding::Uninitialized
+            | TransitionsAccessorEncoding::MigrationTarget => {}
+            TransitionsAccessorEncoding::WeakRef => {
+                let target = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
+                    (*this).raw_transitions.base.get_heap_object_assume_weak(),
+                );
+                DeprecateTransitionTreeImplClosure::call(&raw const callback, target);
+            }
+            TransitionsAccessorEncoding::FullTransitionArray => {
+                rt::object!(
+                    scope = MutexGuardIf::construct(
+                        Isolate::full_transition_array_access((*this).isolate),
+                        (*this).concurrent_access
+                    )
+                );
+                let transition_array = Self::transitions(this);
+                let num_transitions = TransitionArray::number_of_transitions(transition_array.arrow());
+                for i in 0..num_transitions {
+                    DeprecateTransitionTreeImplClosure::call(&raw const callback, Self::get_target(this, i));
+                }
+                if TransitionArray::has_prototype_transitions(Self::transitions(this).arrow()) {
+                    let cache = TransitionArray::get_prototype_transitions(Self::transitions(this).arrow());
+                    let length = TransitionArray::number_of_prototype_transitions(cache);
+                    for i in 0..length {
+                        let target = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                            cache.arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                            TransitionArray::PROTO_TRANSITION_HEADER_SIZE + i,
+                        );
+                        let mut heap_object = TaggedHeapObject::new();
+                        if target.base.get_heap_object_if_weak(&raw mut heap_object) {
+                            DeprecateTransitionTreeImplClosure::call(
+                                &raw const proto_transition_callback,
+                                cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(heap_object),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn get_simple_transition(isolate: *mut Isolate, map: DirectHandle<Map>) -> Tagged<Map> {
+        let raw_transitions = TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(
+            Map::raw_transitions_with_acquire_load_tag(map.arrow().arrow().arrow(), ACQUIRE_LOAD),
+        );
+        match Self::get_encoding(isolate, raw_transitions) {
+            TransitionsAccessorEncoding::WeakRef => cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
+                raw_transitions.base.get_heap_object_assume_weak(),
+            ),
+            _ => <Tagged<Map>>::new(),
+        }
+    }
+
+    pub unsafe fn has_simple_transition_to(this: *mut Self, map: Tagged<Map>) -> bool {
+        match Self::encoding(this) {
+            TransitionsAccessorEncoding::WeakRef => {
+                (*this).raw_transitions.base.get_heap_object_assume_weak().base.eq(map.base.base)
+            }
+            TransitionsAccessorEncoding::PrototypeInfo
+            | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+            | TransitionsAccessorEncoding::Uninitialized
+            | TransitionsAccessorEncoding::MigrationTarget
+            | TransitionsAccessorEncoding::FullTransitionArray => false,
+        }
+    }
+
+    pub unsafe fn insert_helper(
+        isolate: *mut Isolate,
+        map: DirectHandle<Map>,
+        name: DirectHandle<Name>,
+        target: DirectHandle<Map>,
+        flag: TransitionKindFlag,
+    ) {
+        let encoding = Self::get_encoding_map(isolate, map);
+        Map::set_back_pointer(target.deref().arrow(), map.deref().base, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        // If the map doesn't have any transitions at all yet, install the new one.
+        if matches!(encoding, TransitionsAccessorEncoding::Uninitialized | TransitionsAccessorEncoding::MigrationTarget)
+        {
+            if matches!(flag, TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION) {
+                Self::replace_transitions(
+                    isolate,
+                    map,
+                    TaggedTransitionArray::from_tagged_weak::<Map>(make_weak::<Map>(target.deref())),
+                );
+                return;
+            }
+            // If the flag requires a full TransitionArray, allocate one.
+            let result = Factory::new_transition_array(Isolate::factory(isolate), 1, 0);
+            TransitionArray::set(
+                result.arrow().arrow().arrow(),
+                0,
+                name.deref(),
+                TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(target.deref())),
+            );
+            Self::replace_transitions_direct_handle(isolate, map, result);
+            return;
+        }
+        if matches!(encoding, TransitionsAccessorEncoding::WeakRef) {
+            let mut simple_transition = Self::get_simple_transition(isolate, map);
+            if matches!(flag, TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION) {
+                let key = Self::get_simple_transition_key(simple_transition);
+                let old_details = Map::get_last_descriptor_details(simple_transition.arrow());
+                let new_details = Self::get_target_details(name.deref(), target.deref());
+                if Name::equals(key.arrow(), name.deref())
+                    && old_details.kind() == new_details.kind()
+                    && old_details.attributes() == new_details.attributes()
+                {
+                    Self::replace_transitions(
+                        isolate,
+                        map,
+                        TaggedTransitionArray::from_tagged_weak::<Map>(make_weak::<Map>(target.deref())),
+                    );
+                    return;
+                }
+            }
+            // Otherwise allocate a full TransitionArray with slack for a new entry.
+            let result = Factory::new_transition_array(Isolate::factory(isolate), 1, 1);
+            // Reload `simple_transition`. Allocations might have caused it to be
+            // cleared.
+            simple_transition = Self::get_simple_transition(isolate, map);
+            if simple_transition.base.is_null() {
+                TransitionArray::set(
+                    result.arrow().arrow().arrow(),
+                    0,
+                    name.deref(),
+                    TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(target.deref())),
+                );
+                Self::replace_transitions_direct_handle(isolate, map, result);
+                return;
+            }
+            // Insert the original transition in index 0.
+            TransitionArray::set(
+                result.arrow().arrow().arrow(),
+                0,
+                Self::get_simple_transition_key(simple_transition),
+                TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(simple_transition)),
+            );
+            // Search for the correct index to insert the new transition.
+            let mut insertion_index: i32 = 0;
+            let index: i32 = if matches!(flag, TransitionKindFlag::SPECIAL_TRANSITION) {
+                TransitionArray::search_special(
+                    result.arrow().arrow().arrow(),
+                    cast::<Tagged<Name>, Tagged<Symbol>, Symbol, Name>(name.deref()),
+                    false,
+                    &raw mut insertion_index,
+                )
+            } else {
+                let details = Self::get_target_details(name.deref(), target.deref());
+                TransitionArray::search(
+                    result.arrow().arrow().arrow(),
+                    details.kind(),
+                    name.deref(),
+                    details.attributes(),
+                    &raw mut insertion_index,
+                )
+            };
+            TransitionArray::set_number_of_transitions(result.arrow().arrow().arrow(), 2);
+            if insertion_index == 0 {
+                // If the new transition will be inserted in index 0, move the original
+                // transition to index 1.
+                TransitionArray::set(
+                    result.arrow().arrow().arrow(),
+                    1,
+                    Self::get_simple_transition_key(simple_transition),
+                    TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(simple_transition)),
+                );
+            }
+            TransitionArray::set_key(result.arrow().arrow().arrow(), insertion_index, name.deref());
+            TransitionArray::set_raw_target(
+                result.arrow().arrow().arrow(),
+                insertion_index,
+                TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(target.deref())),
+            );
+            Self::replace_transitions_direct_handle(isolate, map, result);
+            return;
+        }
+        // At this point, we know that the map has a full TransitionArray.
+        let mut insertion_index = NOT_FOUND;
+        let is_special_transition = matches!(flag, TransitionKindFlag::SPECIAL_TRANSITION);
+        let details: PropertyDetails = if is_special_transition {
+            PropertyDetails::empty(PropertyCellType::NoCell)
+        } else {
+            Self::get_target_details(name.deref(), target.deref())
+        };
+        let array = Self::get_transition_array_map(isolate, map);
+        let mut number_of_transitions = TransitionArray::number_of_transitions(array.arrow());
+        let index: i32 = if is_special_transition {
+            TransitionArray::search_special(
+                array.arrow(),
+                cast::<Tagged<Name>, Tagged<Symbol>, Symbol, Name>(name.deref()),
+                false,
+                &raw mut insertion_index,
+            )
+        } else {
+            TransitionArray::search(
+                array.arrow(),
+                details.kind(),
+                name.deref(),
+                details.attributes(),
+                &raw mut insertion_index,
+            )
+        };
+        // If an existing entry was found, overwrite it and return.
+        if index != NOT_FOUND {
+            let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::full_transition_array_access(isolate)));
+            TransitionArray::set_raw_target(
+                array.arrow(),
+                index,
+                TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(target.deref())),
+            );
+            return;
+        }
+        let mut new_nof = number_of_transitions.wrapping_add(1);
+        let _cmp = cmp_le_impl_i32(new_nof, Self::MAX_NUMBER_OF_TRANSITIONS);
+        rt::check!(_cmp, v8_fatal, c"new_nof <= kMaxNumberOfTransitions");
+        // If there is enough capacity, insert new entry into the existing array.
+        if new_nof <= TransitionArray::capacity(array.arrow()) {
+            let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::full_transition_array_access(isolate)));
+            TransitionArray::set_number_of_transitions(array.arrow(), new_nof);
+            let mut i = number_of_transitions;
+            while i > insertion_index {
+                TransitionArray::set_key(array.arrow(), i, TransitionArray::get_key(array.arrow(), i - 1));
+                TransitionArray::set_raw_target(
+                    array.arrow(),
+                    i,
+                    TransitionArray::get_raw_target(array.arrow(), i - 1),
+                );
+                i -= 1;
+            }
+            TransitionArray::set_key(array.arrow(), insertion_index, name.deref());
+            TransitionArray::set_raw_target(
+                array.arrow(),
+                insertion_index,
+                TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(target.deref())),
+            );
+            // The new size exceeds the threshold for linear search, sort the array
+            // for binary search later.
+            if new_nof == TransitionArray::MAX_ELEMENTS_FOR_LINEAR_SEARCH + 1 {
+                TransitionArray::sort(array.arrow(), false);
+            }
+            return;
+        }
+        // We're gonna need a bigger TransitionArray.
+        let slack = Map::slack_for_array_size(number_of_transitions, Self::MAX_NUMBER_OF_TRANSITIONS);
+        // TODO(375937549): Convert these to uint32_t.
+        let result = Factory::new_transition_array(Isolate::factory(isolate), new_nof as u32, slack as u32);
+        // The map's transition array may have shrunk during the allocation above as
+        // it was weakly traversed, though it is guaranteed not to disappear. Trim the
+        // result copy if needed, and recompute variables.
+        let array = Self::get_transition_array_map(isolate, map);
+        if TransitionArray::number_of_transitions(array.arrow()) != number_of_transitions {
+            let index: i32 = if is_special_transition {
+                TransitionArray::search_special(
+                    array.arrow(),
+                    cast::<Tagged<Name>, Tagged<Symbol>, Symbol, Name>(name.deref()),
+                    false,
+                    &raw mut insertion_index,
+                )
+            } else {
+                TransitionArray::search(
+                    array.arrow(),
+                    details.kind(),
+                    name.deref(),
+                    details.attributes(),
+                    &raw mut insertion_index,
+                )
+            };
+            let _cmp = cmp_eq_impl_i32_2(index, NOT_FOUND);
+            rt::check!(_cmp, v8_fatal, c"index == kNotFound");
+            number_of_transitions = TransitionArray::number_of_transitions(array.arrow());
+            new_nof = number_of_transitions.wrapping_add(1);
+            TransitionArray::set_number_of_transitions(result.arrow().arrow().arrow(), new_nof);
+        }
+        if TransitionArray::has_prototype_transitions(array.arrow()) {
+            TransitionArray::set_prototype_transitions(
+                result.arrow().arrow().arrow(),
+                TransitionArray::get_prototype_transitions(array.arrow()),
+            );
+        }
+        if TransitionArray::has_side_step_transitions(array.arrow()) {
+            TransitionArray::set_side_step_transitions(
+                result.arrow().arrow().arrow(),
+                TransitionArray::get_side_step_transitions(array.arrow()),
+            );
+        }
+        let mut i: i32 = 0;
+        while i < insertion_index {
+            TransitionArray::set(
+                result.arrow().arrow().arrow(),
+                i,
+                TransitionArray::get_key(array.arrow(), i),
+                TransitionArray::get_raw_target(array.arrow(), i),
+            );
+            i += 1;
+        }
+        TransitionArray::set(
+            result.arrow().arrow().arrow(),
+            insertion_index,
+            name.deref(),
+            TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(target.deref())),
+        );
+        for i in insertion_index..number_of_transitions {
+            TransitionArray::set(
+                result.arrow().arrow().arrow(),
+                i + 1,
+                TransitionArray::get_key(array.arrow(), i),
+                TransitionArray::get_raw_target(array.arrow(), i),
+            );
+        }
+        // The new size exceeds the threshold for linear search, sort the array
+        // for binary search later.
+        if new_nof == TransitionArray::MAX_ELEMENTS_FOR_LINEAR_SEARCH + 1 {
+            TransitionArray::sort(result.arrow().arrow().arrow(), false);
+        }
+        Self::replace_transitions_direct_handle(isolate, map, result);
+    }
+
+    pub unsafe fn search_transition(
+        this: *mut Self,
+        name: Tagged<Name>,
+        kind: PropertyKind,
+        attributes: PropertyAttributes,
+    ) -> Tagged<Map> {
+        match Self::encoding(this) {
+            TransitionsAccessorEncoding::PrototypeInfo
+            | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+            | TransitionsAccessorEncoding::Uninitialized
+            | TransitionsAccessorEncoding::MigrationTarget => <Tagged<Map>>::new(),
+            TransitionsAccessorEncoding::WeakRef => {
+                let map = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
+                    (*this).raw_transitions.base.get_heap_object_assume_weak(),
+                );
+                if !Self::is_matching_map(map, name, kind, attributes) {
+                    return <Tagged<Map>>::new();
+                }
+                map
+            }
+            TransitionsAccessorEncoding::FullTransitionArray => {
+                rt::object!(
+                    guard = MutexGuardIf::construct(
+                        Isolate::full_transition_array_access((*this).isolate),
+                        (*this).concurrent_access
+                    )
+                );
+                TransitionArray::search_and_get_target(Self::transitions(this).arrow(), kind, name, attributes)
+            }
+        }
+    }
+
+    /// Searches for a transition with a special symbol.
+    pub unsafe fn search_special(this: *mut Self, name: Tagged<Symbol>) -> Tagged<Map> {
+        if !matches!(Self::encoding(this), TransitionsAccessorEncoding::FullTransitionArray) {
+            return <Tagged<Map>>::new();
+        }
+        rt::object!(
+            guard = MutexGuardIf::construct(
+                Isolate::full_transition_array_access((*this).isolate),
+                (*this).concurrent_access
+            )
+        );
+        let transition = TransitionArray::search_special(
+            Self::transitions(this).arrow(),
+            name,
+            (*this).concurrent_access,
+            std::ptr::null_mut::<i32>(),
+        );
+        if transition == NOT_FOUND {
+            return <Tagged<Map>>::new();
+        }
+        TransitionArray::get_target(Self::transitions(this).arrow(), transition)
+    }
+
+    /// Returns true for non-property transitions like elements kind, or
+    /// or frozen/sealed transitions.
+    pub unsafe fn is_special_transition(roots: ReadOnlyRoots, name: Tagged<Name>) -> bool {
+        if !is_symbol_heap_object(name.base) {
+            return false;
+        }
+        name.base.base.eq(roots.nonextensible_symbol().base.base.base)
+            || name.base.base.eq(roots.sealed_symbol().base.base.base)
+            || name.base.base.eq(roots.frozen_symbol().base.base.base)
+            || name.base.base.eq(roots.elements_transition_symbol().base.base.base)
+            || name.base.base.eq(roots.detached_symbol().base.base.base)
+    }
+
+    pub unsafe fn find_transition_to_field(this: *mut Self, name: DirectHandle<String>) -> MaybeHandle<Map> {
+        let target = Self::search_transition(
+            this,
+            <Tagged<Name>>::from_tagged::<String>(name.deref()),
+            PropertyKind::Data,
+            NONE,
+        );
+        if target.base.is_null() {
+            return MaybeHandle::new();
+        }
+        MaybeHandle::from_handle::<Map>(Handle::<Map>::with_object(target, (*this).isolate))
+    }
+
+    /// Find all transitions with given name and calls the callback.
+    /// Neither GCs nor operations requiring Isolate::full_transition_array_access
+    /// lock are allowed inside the callback.
+    /// If any of the GC- or lock-requiring processing is necessary, it has to be
+    /// done outside of the callback.
+    pub unsafe fn for_each_transition_to(
+        this: *mut Self,
+        name: Tagged<Name>,
+        callback: *const function_107,
+        no_gc: *mut PerThreadAssertScopeEmpty<false>,
+    ) {
+        match Self::encoding(this) {
+            TransitionsAccessorEncoding::PrototypeInfo
+            | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+            | TransitionsAccessorEncoding::Uninitialized
+            | TransitionsAccessorEncoding::MigrationTarget => {}
+            TransitionsAccessorEncoding::WeakRef => {
+                let target = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
+                    (*this).raw_transitions.base.get_heap_object_assume_weak(),
+                );
+                let descriptor = Map::last_added(target.arrow());
+                let descriptors = Map::instance_descriptors_with_acquire_load_tag(target.arrow(), ACQUIRE_LOAD);
+                let key = DescriptorArray::get_key(descriptors.arrow(), descriptor);
+                if key.base.base.eq(name.base.base) {
+                    function_107::call(callback, target);
+                }
+            }
+            TransitionsAccessorEncoding::FullTransitionArray => {
+                rt::object!(
+                    guard = MutexGuardIf::construct(
+                        Isolate::full_transition_array_access((*this).isolate),
+                        (*this).concurrent_access
+                    )
+                );
+                TransitionArray::for_each_transition_to(Self::transitions(this).arrow(), name, callback);
+            }
+        }
+    }
+
+    pub unsafe fn can_have_more_transitions(isolate: *mut Isolate, map: DirectHandle<Map>) -> bool {
+        if Map::is_dictionary_map(map.arrow().arrow().arrow()) {
+            return false;
+        }
+        let raw_transitions = TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(
+            Map::raw_transitions_with_acquire_load_tag(map.arrow().arrow().arrow(), ACQUIRE_LOAD),
+        );
+        if matches!(Self::get_encoding(isolate, raw_transitions), TransitionsAccessorEncoding::FullTransitionArray) {
+            return TransitionArray::number_of_transitions(
+                Self::get_transition_array(isolate, raw_transitions).arrow(),
+            ) < Self::MAX_NUMBER_OF_TRANSITIONS;
+        }
+        true
+    }
+
+    pub unsafe fn is_matching_map(
+        target: Tagged<Map>,
+        name: Tagged<Name>,
+        kind: PropertyKind,
+        attributes: PropertyAttributes,
+    ) -> bool {
+        let descriptor = Map::last_added(target.arrow());
+        let descriptors = Map::instance_descriptors_with_acquire_load_tag(target.arrow(), ACQUIRE_LOAD);
+        let key = DescriptorArray::get_key(descriptors.arrow(), descriptor);
+        if key.base.base.ne(name.base.base) {
+            return false;
+        }
+        PropertyDetails::has_kind_and_attributes(
+            &mut DescriptorArray::get_details(descriptors.arrow(), descriptor),
+            kind,
+            attributes,
+        )
+    }
+}
+
+impl TransitionArray {
+    pub unsafe fn compact_prototype_transition_array(isolate: *mut Isolate, array: Tagged<WeakFixedArray>) -> bool {
+        let header = Self::PROTO_TRANSITION_HEADER_SIZE;
+        let number_of_transitions = Self::number_of_prototype_transitions(array);
+        if number_of_transitions == 0 {
+            // Empty array cannot be compacted.
+            return false;
+        }
+        let mut new_number_of_transitions: u32 = 0;
+        for i in 0..number_of_transitions {
+            let target = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                array.arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                header + i,
+            );
+            if !target.base.is_cleared() {
+                if new_number_of_transitions != i {
+                    <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+                        array.arrow() as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                        header.wrapping_add(new_number_of_transitions),
+                        target,
+                        DEFAULT_MODE,
+                    );
+                }
+                new_number_of_transitions = new_number_of_transitions.wrapping_add(1);
+            }
+        }
+        // Fill slots that became free with undefined value.
+        let undefined = TaggedMaybeObject::from_tagged::<Undefined>(
+            FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>).deref(),
+        );
+        for i in new_number_of_transitions..number_of_transitions {
+            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+                array.arrow() as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                header + i,
+                undefined,
+                DEFAULT_MODE,
+            );
+        }
+        if number_of_transitions != new_number_of_transitions {
+            Self::set_number_of_prototype_transitions(array, new_number_of_transitions);
+        }
+        new_number_of_transitions < number_of_transitions
+    }
+
+    pub unsafe fn grow_prototype_transition_array(
+        array: DirectHandle<WeakFixedArray>,
+        mut new_capacity: u32,
+        isolate: *mut Isolate,
+    ) -> DirectHandle<WeakFixedArray> {
+        // Grow array by factor 2 up to MaxCachedPrototypeTransitions.
+        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            array.arrow().arrow().arrow() as *const FixedArrayBase,
+        ));
+        let capacity: u32 = if array_len >= Self::PROTO_TRANSITION_HEADER_SIZE {
+            array_len - Self::PROTO_TRANSITION_HEADER_SIZE
+        } else {
+            0
+        };
+        new_capacity = Self::MAX_CACHED_PROTOTYPE_TRANSITIONS.min(new_capacity);
+        let grow_by = new_capacity.wrapping_sub(capacity);
+        let new_array = Factory::copy_weak_fixed_array_and_grow(Isolate::factory(isolate), array, grow_by);
+        if capacity == 0 {
+            // There was no prototype transitions array before, so the size
+            // couldn't be copied. Initialize it explicitly.
+            Self::set_number_of_prototype_transitions(new_array.deref(), 0);
+        }
+        new_array
+    }
+}
+
+impl TransitionsAccessor {
+    /// ===== PROTOTYPE TRANSITIONS =====
+    /// When you set the prototype of an object using the __proto__ accessor you
+    /// need a new map for the object (the prototype is stored in the map).  In
+    /// order not to multiply maps unnecessarily we store these as transitions in
+    /// the original map.  That way we can transition to the same map if the same
+    /// prototype is set, rather than creating a new map every time.  The
+    /// transitions are in the form of a map where the keys are prototype objects
+    /// and the values are the maps they transition to.
+    /// put_prototype_transition can trigger GC.
+    pub unsafe fn put_prototype_transition(
+        isolate: *mut Isolate,
+        map: DirectHandle<Map>,
+        prototype: DirectHandle<Object>,
+        target_map: DirectHandle<Map>,
+    ) -> bool {
+        check!(AllowJSObjectModification::is_allowed(isolate), c"AllowJSObjectModification::IsAllowed(isolate)");
+        // Only the main thread should write to transition arrays.
+        // It's OK to read the transition array without holding the
+        // full_transition_array_access lock in read mode, since this is only called
+        // in the main thread, and the main thread is the only writer. In addition, we
+        // shouldn't GC while holding the lock, because it will cause a deadlock if a
+        // background thread is waiting for the shared mutex outside of a safepoint.
+
+        // Don't cache prototype transition if this map is either shared, or a map of
+        // a prototype.
+        if Map::is_prototype_map(map.arrow().arrow().arrow()) {
+            return false;
+        }
+        if Map::is_dictionary_map(map.arrow().arrow().arrow()) || !(*V8_FLAGS.p()).cache_prototype_transitions.to_bool()
+        {
+            return false;
+        }
+        let header = TransitionArray::PROTO_TRANSITION_HEADER_SIZE;
+        let mut cache = DirectHandle::<WeakFixedArray>::with_object(
+            Self::get_prototype_transitions(&mut Self::new(isolate, map.deref(), false)),
+            isolate,
+        );
+        let cache_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            cache.arrow().arrow().arrow() as *const FixedArrayBase,
+        ));
+        let capacity: u32 = if cache_len >= header { cache_len - header } else { 0 };
+        let transitions = TransitionArray::number_of_prototype_transitions(cache.deref()).wrapping_add(1);
+        if transitions > capacity {
+            // Grow the array if compacting it doesn't free space.
+            let compacted: bool = {
+                let _guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::full_transition_array_access(isolate)));
+                TransitionArray::compact_prototype_transition_array(isolate, cache.deref())
+            };
+            if !compacted {
+                if capacity == TransitionArray::MAX_CACHED_PROTOTYPE_TRANSITIONS {
+                    return false;
+                }
+                cache =
+                    TransitionArray::grow_prototype_transition_array(cache, 2u32.wrapping_mul(transitions), isolate);
+                Self::set_prototype_transitions(isolate, map, cache);
+            }
+        }
+        Map::set_back_pointer(
+            target_map.arrow().arrow().arrow(),
+            map.deref().base,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
+        // Reload number of transitions as they might have been compacted.
+        let last = TransitionArray::number_of_prototype_transitions(cache.deref());
+        let entry = header.wrapping_add(last);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::full_transition_array_access(isolate)));
+            <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_u32(
+                cache.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                entry,
+                TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(target_map.deref())),
+                DEFAULT_MODE,
+            );
+            TransitionArray::set_number_of_prototype_transitions(cache.deref(), last.wrapping_add(1));
+        }
+        true
+    }
+
+    pub unsafe fn get_prototype_transition(this: *mut Self, prototype: TaggedObject) -> optional<Tagged<Map>> {
+        if !matches!(Self::encoding(this), TransitionsAccessorEncoding::FullTransitionArray) {
+            return optional::new();
+        }
+        rt::object!(
+            guard = MutexGuardIf::construct(
+                Isolate::full_transition_array_access((*this).isolate),
+                (*this).concurrent_access
+            )
+        );
+        let cache = Self::get_prototype_transitions(this);
+        let length = TransitionArray::number_of_prototype_transitions(cache);
+        for i in 0..length {
+            let target = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                cache.arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                TransitionArray::PROTO_TRANSITION_HEADER_SIZE + i,
+            );
+            let mut heap_object = TaggedHeapObject::new();
+            if target.base.get_heap_object_if_weak(&raw mut heap_object) {
+                let target_map = cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(heap_object);
+                if Map::prototype(target_map.arrow()).base.base.eq(prototype.base) {
+                    return optional::from_v(target_map);
+                }
+            }
+        }
+        optional::new()
+    }
+
+    pub unsafe fn get_prototype_transitions(this: *mut Self) -> Tagged<WeakFixedArray> {
+        if !Self::has_prototype_transitions(this) {
+            return <Tagged<WeakFixedArray>>::from_tagged_read_only(
+                ReadOnlyRoots::from_isolate((*this).isolate).empty_weak_fixed_array(),
+            );
+        }
+        TransitionArray::get_prototype_transitions(Self::transitions(this).arrow())
+    }
+}
+
+impl TransitionArray {
+    pub unsafe fn set_number_of_prototype_transitions(proto_transitions: Tagged<WeakFixedArray>, value: u32) {
+        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_union(
+            proto_transitions.arrow() as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            Self::PROTO_TRANSITION_NUMBER_OF_ENTRIES_OFFSET,
+            Smi::from_uint(value),
+        );
+    }
+}
+
+impl TransitionsAccessor {
+    pub unsafe fn number_of_transitions(this: *mut Self) -> i32 {
+        match Self::encoding(this) {
+            TransitionsAccessorEncoding::PrototypeInfo
+            | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+            | TransitionsAccessorEncoding::Uninitialized
+            | TransitionsAccessorEncoding::MigrationTarget => 0,
+            TransitionsAccessorEncoding::WeakRef => 1,
+            TransitionsAccessorEncoding::FullTransitionArray => {
+                TransitionArray::number_of_transitions(Self::transitions(this).arrow())
+            }
+        }
+    }
+
+    pub unsafe fn has_prototype_transitions(this: *mut Self) -> bool {
+        match Self::encoding(this) {
+            TransitionsAccessorEncoding::PrototypeInfo
+            | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+            | TransitionsAccessorEncoding::Uninitialized
+            | TransitionsAccessorEncoding::MigrationTarget
+            | TransitionsAccessorEncoding::WeakRef => false,
+            TransitionsAccessorEncoding::FullTransitionArray => {
+                TransitionArray::has_prototype_transitions(Self::transitions(this).arrow())
+            }
+        }
+    }
+
+    /// During the first-time Map::Update and Map::try_update, the migration target
+    /// map could be cached in the raw_transitions slot of the old map that is
+    /// deprecated from the map transition tree. The next time old map is updated,
+    /// we will check this cache slot as a shortcut to get the migration target
+    /// map.
+    pub unsafe fn set_migration_target(isolate: *mut Isolate, map: DirectHandle<Map>, migration_target: Tagged<Map>) {
+        // We only cache the migration target for maps with empty transitions for GC's
+        // sake.
+        if !matches!(Self::get_encoding_map(isolate, map), TransitionsAccessorEncoding::Uninitialized) {
+            return;
+        }
+        Map::set_raw_transitions_release_store_tag(
+            map.arrow().arrow().arrow(),
+            TaggedSmiUnionMapTransitionArray::from_tagged::<Map>(migration_target),
+            RELEASE_STORE,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
+    }
+
+    pub unsafe fn get_migration_target(this: *mut Self) -> Tagged<Map> {
+        if matches!(Self::encoding(this), TransitionsAccessorEncoding::MigrationTarget) {
+            return cast::<TaggedSmiUnionMapTransitionArray, Tagged<Map>, Map, UnionMapTransitionArray>(
+                Map::raw_transitions_with_acquire_load_tag((*this).map.arrow(), ACQUIRE_LOAD),
+            );
+        }
+        <Tagged<Map>>::new()
+    }
+
+    #[inline]
+    pub unsafe fn replace_transitions(
+        isolate: *mut Isolate,
+        map: DirectHandle<Map>,
+        new_transitions: TaggedTransitionArray,
+    ) {
+        Map::set_raw_transitions_release_store_tag(
+            map.arrow().arrow().arrow(),
+            TaggedSmiUnionMapTransitionArray::from_tagged_union_3::<UnionMapTransitionArray_2>(new_transitions),
+            RELEASE_STORE,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn replace_transitions_direct_handle(
+        isolate: *mut Isolate,
+        map: DirectHandle<Map>,
+        new_transitions: DirectHandle<TransitionArray>,
+    ) {
+        Self::replace_transitions(
+            isolate,
+            map,
+            TaggedTransitionArray::from_tagged::<TransitionArray>(new_transitions.deref()),
+        );
+    }
+
+    pub unsafe fn set_prototype_transitions(
+        isolate: *mut Isolate,
+        map: DirectHandle<Map>,
+        proto_transitions: DirectHandle<WeakFixedArray>,
+    ) {
+        Self::ensure_has_full_transition_array(isolate, map);
+        TransitionArray::set_prototype_transitions(
+            Self::get_transition_array(
+                isolate,
+                TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(
+                    Map::raw_transitions_with_acquire_load_tag(map.arrow().arrow().arrow(), ACQUIRE_LOAD),
+                ),
+            )
+            .arrow(),
+            proto_transitions.deref(),
+        );
+    }
+
+    pub unsafe fn ensure_has_full_transition_array(isolate: *mut Isolate, map: DirectHandle<Map>) {
+        let mut encoding = Self::get_encoding(
+            isolate,
+            TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(
+                Map::raw_transitions_with_acquire_load_tag(map.arrow().arrow().arrow(), ACQUIRE_LOAD),
+            ),
+        );
+        if matches!(encoding, TransitionsAccessorEncoding::FullTransitionArray) {
+            return;
+        }
+        let nof = if matches!(
+            encoding,
+            TransitionsAccessorEncoding::Uninitialized | TransitionsAccessorEncoding::MigrationTarget
+        ) {
+            0i32
+        } else {
+            1i32
+        } as u32;
+        let result = Factory::new_transition_array(Isolate::factory(isolate), nof, 0);
+        // Reload encoding after possible GC.
+        encoding = Self::get_encoding(
+            isolate,
+            TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(
+                Map::raw_transitions_with_acquire_load_tag(map.arrow().arrow().arrow(), ACQUIRE_LOAD),
+            ),
+        );
+        if nof == 1 {
+            if matches!(encoding, TransitionsAccessorEncoding::Uninitialized) {
+                // If allocation caused GC and cleared the target, trim the new array.
+                TransitionArray::set_number_of_transitions(result.arrow().arrow().arrow(), 0);
+            } else {
+                // Otherwise populate the new array.
+                let target = Self::get_simple_transition(isolate, map);
+                let key = Self::get_simple_transition_key(target);
+                TransitionArray::set(
+                    result.arrow().arrow().arrow(),
+                    0,
+                    key,
+                    TaggedMaybeObject::from_tagged_weak::<Map>(make_weak::<Map>(target)),
+                );
+            }
+        }
+        Self::replace_transitions_direct_handle(isolate, map, result);
+    }
+
+    pub unsafe fn traverse_transition_tree_internal(
+        this: *mut Self,
+        callback: *const function_107,
+        no_gc: *mut PerThreadAssertScopeEmpty<false>,
+    ) {
+        // Mostly arbitrary but more than enough to run the test suite in static
+        // memory.
+        rt::object!(stack = SmallVectorMapTaggedAllocator16::construct());
+        SmallVectorMapTaggedAllocator16::emplace_back(stack, &raw mut (*this).map);
+        // Pre-order iterative depth-first-search.
+        while !SmallVectorMapTaggedAllocator16::empty(stack) {
+            let current_map = *SmallVectorMapTaggedAllocator16::back(stack);
+            SmallVectorMapTaggedAllocator16::pop_back(stack, 1);
+            function_107::call(callback, current_map);
+            let raw_transitions = TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(
+                Map::raw_transitions_with_acquire_load_tag(current_map.arrow(), ACQUIRE_LOAD),
+            );
+            let encoding = Self::get_encoding((*this).isolate, raw_transitions);
+            match encoding {
+                TransitionsAccessorEncoding::PrototypeInfo
+                | TransitionsAccessorEncoding::PrototypeSharedClosureInfo
+                | TransitionsAccessorEncoding::Uninitialized
+                | TransitionsAccessorEncoding::MigrationTarget => {}
+                TransitionsAccessorEncoding::WeakRef => {
+                    SmallVectorMapTaggedAllocator16::emplace_back(
+                        stack,
+                        &mut cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(
+                            raw_transitions.base.get_heap_object_assume_weak(),
+                        ),
+                    );
+                }
+                TransitionsAccessorEncoding::FullTransitionArray => {
+                    let transitions = cast::<TaggedHeapObject, Tagged<TransitionArray>, TransitionArray, HeapObject>(
+                        raw_transitions.base.get_heap_object_assume_strong(),
+                    );
+                    if TransitionArray::has_prototype_transitions(transitions.arrow()) {
+                        let proto_trans = TransitionArray::get_prototype_transitions(transitions.arrow());
+                        let length = TransitionArray::number_of_prototype_transitions(proto_trans);
+                        for i in 0..length {
+                            let index = TransitionArray::PROTO_TRANSITION_HEADER_SIZE + i;
+                            let target = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                                proto_trans.arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                                index,
+                            );
+                            let mut heap_object = TaggedHeapObject::new();
+                            if target.base.get_heap_object_if_weak(&raw mut heap_object) {
+                                SmallVectorMapTaggedAllocator16::emplace_back(
+                                    stack,
+                                    &mut cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(heap_object),
+                                );
+                            }
+                        }
+                    }
+                    let mut i: i32 = 0;
+                    while i < TransitionArray::number_of_transitions(transitions.arrow()) {
+                        SmallVectorMapTaggedAllocator16::emplace_back(
+                            stack,
+                            &mut TransitionArray::get_target(transitions.arrow(), i),
+                        );
+                        i += 1;
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl TransitionArray {
+    // Private non-static helper functions (operating on full transition arrays).
+
+    pub unsafe fn search_details(
+        this: *mut Self,
+        mut transition: i32,
+        kind: PropertyKind,
+        attributes: PropertyAttributes,
+        out_insertion_index: *mut i32,
+    ) -> i32 {
+        let nof_transitions = Self::number_of_transitions(this);
+        let key = Self::get_key(this, transition);
+        while transition < nof_transitions && Self::get_key(this, transition).base.base.eq(key.base.base) {
+            let target = Self::get_target(this, transition);
+            let target_details = TransitionsAccessor::get_target_details(key, target);
+            let cmp = Self::compare_details(kind, attributes, target_details.kind(), target_details.attributes());
+            if cmp == 0 {
+                return transition;
+            } else if cmp < 0 {
+                break;
+            }
+            transition += 1;
+        }
+        if !out_insertion_index.is_null() {
+            *out_insertion_index = transition;
+        }
+        Self::NOT_FOUND
+    }
+
+    pub unsafe fn search_details_and_get_target(
+        this: *mut Self,
+        mut transition: i32,
+        kind: PropertyKind,
+        attributes: PropertyAttributes,
+    ) -> Tagged<Map> {
+        let nof_transitions = Self::number_of_transitions(this);
+        let key = Self::get_key(this, transition);
+        while transition < nof_transitions && Self::get_key(this, transition).base.base.eq(key.base.base) {
+            let target = Self::get_target(this, transition);
+            let target_details = TransitionsAccessor::get_target_details(key, target);
+            let cmp = Self::compare_details(kind, attributes, target_details.kind(), target_details.attributes());
+            if cmp == 0 {
+                return target;
+            } else if cmp < 0 {
+                break;
+            }
+            transition += 1;
+        }
+        <Tagged<Map>>::new()
+    }
+
+    /// Search a  transition for a given kind, property name and attributes.
+    pub unsafe fn search(
+        this: *mut Self,
+        kind: PropertyKind,
+        name: Tagged<Name>,
+        attributes: PropertyAttributes,
+        out_insertion_index: *mut i32,
+    ) -> i32 {
+        let transition = Self::search_name(this, name, false, out_insertion_index);
+        if transition == Self::NOT_FOUND {
+            return Self::NOT_FOUND;
+        }
+        Self::search_details(this, transition, kind, attributes, out_insertion_index)
+    }
+
+    pub unsafe fn search_and_get_target(
+        this: *mut Self,
+        kind: PropertyKind,
+        name: Tagged<Name>,
+        attributes: PropertyAttributes,
+    ) -> Tagged<Map> {
+        let transition = Self::search_name(this, name, false, std::ptr::null_mut::<i32>());
+        if transition == Self::NOT_FOUND {
+            return <Tagged<Map>>::new();
+        }
+        Self::search_details_and_get_target(this, transition, kind, attributes)
+    }
+
+    /// Find all transitions with given name and calls the callback.
+    pub unsafe fn for_each_transition_to(this: *mut Self, name: Tagged<Name>, callback: *const function_107) {
+        let mut transition = Self::search_name(this, name, false, std::ptr::null_mut::<i32>());
+        if transition == Self::NOT_FOUND {
+            return;
+        }
+        let nof_transitions = Self::number_of_transitions(this);
+        let key = Self::get_key(this, transition);
+        while transition < nof_transitions && Self::get_key(this, transition).base.base.eq(key.base.base) {
+            let target = Self::get_target(this, transition);
+            function_107::call(callback, target);
+            transition += 1;
+        }
+    }
+
+    pub unsafe fn sort(this: *mut Self, force: bool) {
+        // In-place insertion sort.
+        let length = Self::number_of_transitions(this);
+        // After rehashing, the arrays are no longer in hash-sorted order.
+        // In this case, we need to force a re-sort even for small arrays,
+        // so that subsequent linear searches can find the correct transition
+        // and avoid inserting duplicates.
+        if !force && length <= Self::MAX_ELEMENTS_FOR_LINEAR_SEARCH {
+            return;
+        }
+        let roots = get_read_only_roots();
+        for i in 1..length {
+            let key = Self::get_key(this, i);
+            let target = Self::get_raw_target(this, i);
+            let mut kind = PropertyKind::Data;
+            let mut attributes = NONE;
+            if !TransitionsAccessor::is_special_transition(roots, key) {
+                let target_map = TransitionsAccessor::get_target_from_raw(target);
+                let details = TransitionsAccessor::get_target_details(key, target_map);
+                kind = details.kind();
+                attributes = details.attributes();
+            }
+            let mut j = i - 1;
+            while j >= 0 {
+                let temp_key = Self::get_key(this, j);
+                let temp_target = Self::get_raw_target(this, j);
+                let mut temp_kind = PropertyKind::Data;
+                let mut temp_attributes = NONE;
+                if !TransitionsAccessor::is_special_transition(roots, temp_key) {
+                    let temp_target_map = TransitionsAccessor::get_target_from_raw(temp_target);
+                    let details = TransitionsAccessor::get_target_details(temp_key, temp_target_map);
+                    temp_kind = details.kind();
+                    temp_attributes = details.attributes();
+                }
+                let cmp = Self::compare_keys(
+                    temp_key,
+                    Name::hash(temp_key.arrow()),
+                    temp_kind,
+                    temp_attributes,
+                    key,
+                    Name::hash(key.arrow()),
+                    kind,
+                    attributes,
+                );
+                if cmp > 0 {
+                    Self::set_key(this, j.wrapping_add(1), temp_key);
+                    Self::set_raw_target(this, j.wrapping_add(1), temp_target);
+                } else {
+                    break;
+                }
+                j -= 1;
+            }
+            Self::set_key(this, j.wrapping_add(1), key);
+            Self::set_raw_target(this, j.wrapping_add(1), target);
+        }
+    }
+}
+
+impl TransitionsAccessor {
+    pub unsafe fn has_integrity_level_transition_to(
+        this: *mut Self,
+        to: Tagged<Map>,
+        out_symbol: *mut Tagged<Symbol>,
+        out_integrity_level: *mut PropertyAttributes,
+    ) -> bool {
+        let roots = ReadOnlyRoots::from_isolate((*this).isolate);
+        if Self::search_special(this, <Tagged<Symbol>>::from_tagged_read_only(roots.frozen_symbol()))
+            .base
+            .base
+            .eq(to.base.base)
+        {
+            if !out_integrity_level.is_null() {
+                *out_integrity_level = FROZEN;
+            }
+            if !out_symbol.is_null() {
+                <Tagged<Symbol>>::assign::<TaggedSymbol, ReadOnly<Symbol>>(out_symbol, roots.frozen_symbol());
+            }
+        } else if Self::search_special(this, <Tagged<Symbol>>::from_tagged_read_only(roots.sealed_symbol()))
+            .base
+            .base
+            .eq(to.base.base)
+        {
+            if !out_integrity_level.is_null() {
+                *out_integrity_level = SEALED;
+            }
+            if !out_symbol.is_null() {
+                <Tagged<Symbol>>::assign::<TaggedSymbol, ReadOnly<Symbol>>(out_symbol, roots.sealed_symbol());
+            }
+        } else if Self::search_special(this, <Tagged<Symbol>>::from_tagged_read_only(roots.nonextensible_symbol()))
+            .base
+            .base
+            .eq(to.base.base)
+        {
+            if !out_integrity_level.is_null() {
+                *out_integrity_level = NONE;
+            }
+            if !out_symbol.is_null() {
+                <Tagged<Symbol>>::assign::<TaggedSymbol, ReadOnly<Symbol>>(out_symbol, roots.nonextensible_symbol());
+            }
+        } else {
+            return false;
+        }
+        true
+    }
+
+    pub unsafe fn ensure_has_side_step_transitions(isolate: *mut Isolate, map: DirectHandle<Map>) {
+        Self::ensure_has_full_transition_array(isolate, map);
+        let transitions = Self::get_transition_array(
+            isolate,
+            TaggedMaybeObject::from_tagged_union_3::<UnionMapTransitionArray>(Map::raw_transitions(
+                map.arrow().arrow().arrow(),
+            )),
+        );
+        if TransitionArray::has_side_step_transitions(transitions.arrow()) {
+            return;
+        }
+        TransitionArray::create_side_step_transitions(
+            isolate,
+            direct_handle_tagged::<Tagged<TransitionArray>, TransitionArray>(transitions, isolate),
+        );
+    }
+}
+
+impl TransitionArray {
+    pub unsafe fn create_side_step_transitions(isolate: *mut Isolate, transitions: DirectHandle<Self>) {
+        let result = DirectHandle::<WeakFixedArray>::from_handle(WeakFixedArray::make_isolate(
+            isolate,
+            SideStepTransition::SIZE,
+            AllocationType::Young,
+            MaybeDirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                SideStepTransition::EMPTY,
+                isolate,
+            )),
+        ));
+        Self::set_side_step_transitions(transitions.arrow().arrow().arrow(), result.deref());
+    }
+}
+
+pub unsafe fn print_side_step_transition_kind(
+    os: *mut basic_ostream,
+    sidestep: SideStepTransitionKind,
+) -> *mut basic_ostream {
+    match sidestep {
+        SideStepTransitionKind::ObjectAssignValidityCell => {
+            print_str(os, c"Object.assign-validity-cell".as_ptr());
+        }
+        SideStepTransitionKind::ObjectAssign => {
+            print_str(os, c"Object.assign-map".as_ptr());
+        }
+        SideStepTransitionKind::CloneObject => {
+            print_str(os, c"Clone-object-IC-map".as_ptr());
+        }
+    }
+    os
 }

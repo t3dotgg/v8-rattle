@@ -4,12 +4,13 @@
 //
 // From src/base/memcopy.h
 
-use crate::lib::__atomic::atomic_ref::atomic_ref;
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, atomic_ref};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::src::base::memcopy::{relaxed_memset_i32, relaxed_memset_u16, relaxed_memset_u8};
 
 /// Copy memory area to disjoint memory area.
 #[inline(always)]
-pub unsafe fn MemCopy(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
+pub unsafe fn mem_copy(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
     // Fast path for small sizes. The compiler will expand the `memcpy()` for
     // small fixed sizes to a sequence of move instructions. This avoids the
     // overhead of the general `memcpy()` function.
@@ -70,7 +71,7 @@ pub unsafe fn MemCopy(dest: *mut rt::c_void, src: *const rt::c_void, size: usize
 }
 
 #[inline(always)]
-pub unsafe fn MemMove(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
+pub unsafe fn mem_move(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
     // Fast path for small sizes. The compiler will expand the `memmove()` for
     // small fixed sizes to a sequence of move instructions. This avoids the
     // overhead of the general `memmove()` function.
@@ -132,35 +133,63 @@ pub unsafe fn MemMove(dest: *mut rt::c_void, src: *const rt::c_void, size: usize
 
 /// Helper to replicate an integral `value` across all bytes of a uintptr_t word.
 #[inline]
-pub unsafe fn ReplicateValueWord_u32(value: u32) -> usize {
-    let kMultiplier: usize = usize::MAX / u32::MAX as usize;
-    value as usize * kMultiplier
+pub unsafe fn replicate_value_word(value: u32) -> usize {
+    let multiplier: usize = usize::MAX / u32::MAX as usize;
+    value as usize * multiplier
+}
+
+pub trait RelaxedMemset<T>: Sized {
+    unsafe fn relaxed_memset(destination: Self, value: T, count: usize);
 }
 
 /// Fills `destination` with `count` `value`s.
 #[inline(always)]
-pub unsafe fn Relaxed_Memset_u32(mut destination: *mut u32, value: u32, mut count: usize) {
-    let kElementsPerWord: usize = size_of::<usize>() / size_of::<u32>();
+pub unsafe fn relaxed_memset(mut destination: *mut u32, value: u32, mut count: usize) {
+    let elements_per_word: usize = size_of::<usize>() / size_of::<u32>();
     // Prologue: store elements until `destination` is word-aligned.
     while destination as usize % size_of::<usize>() != 0 && count > 0 {
-        atomic_ref::<u32>::new_u32_ref(destination).base.store_u32(value, memory_order_relaxed);
+        atomic_ref::<u32>::new::<4>(destination).base.store(value, MEMORY_ORDER_RELAXED);
         destination = destination.add(1);
         count -= 1;
     }
     // Main loop: store word-sized chunks using may_alias attribute and
     // __atomic_store_n.
-    let word_val = ReplicateValueWord_u32(value);
+    let word_val = replicate_value_word(value);
     let word_dest = destination as *mut usize;
-    let words = count / kElementsPerWord;
+    let words = count / elements_per_word;
     for w in 0..words {
         rt::atomic_store(word_dest.add(w), word_val, 0i32);
     }
-    destination = destination.add(words * kElementsPerWord);
-    count = count.wrapping_sub(words * kElementsPerWord);
+    destination = destination.add(words * elements_per_word);
+    count = count.wrapping_sub(words * elements_per_word);
     // Epilogue: store remaining trailing elements.
     while count > 0 {
-        atomic_ref::<u32>::new_u32_ref(destination).base.store_u32(value, memory_order_relaxed);
+        atomic_ref::<u32>::new::<4>(destination).base.store(value, MEMORY_ORDER_RELAXED);
         destination = destination.add(1);
         count -= 1;
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl RelaxedMemset<i32> for *mut i32 {
+    #[inline(always)]
+    unsafe fn relaxed_memset(destination: Self, value: i32, count: usize) {
+        relaxed_memset_i32(destination, value, count)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl RelaxedMemset<u8> for *mut u8 {
+    #[inline(always)]
+    unsafe fn relaxed_memset(destination: Self, value: u8, count: usize) {
+        relaxed_memset_u8(destination, value, count)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl RelaxedMemset<u16> for *mut u16 {
+    #[inline(always)]
+    unsafe fn relaxed_memset(destination: Self, value: u16, count: usize) {
+        relaxed_memset_u16(destination, value, count)
     }
 }

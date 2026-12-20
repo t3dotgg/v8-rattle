@@ -19,7 +19,7 @@
 //
 // From third_party/icu/source/i18n/unicode/dtfmtsym.h
 
-use crate::imports::icu_78_dtor_f0315;
+use crate::imports::destroy_16;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
@@ -66,130 +66,130 @@ pub struct DateFormatSymbols {
     pub base: UObject,
     /// *
     /// Abbreviated era strings. For example: "AD" and "BC".
-    pub fEras: *mut UnicodeString,
-    pub fErasCount: i32,
+    pub f_eras: *mut UnicodeString,
+    pub f_eras_count: i32,
     /// *
     /// Era name strings. For example: "Anno Domini" and "Before Christ".
-    pub fEraNames: *mut UnicodeString,
-    pub fEraNamesCount: i32,
+    pub f_era_names: *mut UnicodeString,
+    pub f_era_names_count: i32,
     /// *
     /// Narrow era strings. For example: "A" and "B".
-    pub fNarrowEras: *mut UnicodeString,
-    pub fNarrowErasCount: i32,
+    pub f_narrow_eras: *mut UnicodeString,
+    pub f_narrow_eras_count: i32,
     /// *
     /// Month strings. For example: "January", "February", etc.
-    pub fMonths: *mut UnicodeString,
-    pub fMonthsCount: i32,
+    pub f_months: *mut UnicodeString,
+    pub f_months_count: i32,
     /// *
     /// Short month strings. For example: "Jan", "Feb", etc.
-    pub fShortMonths: *mut UnicodeString,
-    pub fShortMonthsCount: i32,
+    pub f_short_months: *mut UnicodeString,
+    pub f_short_months_count: i32,
     /// *
     /// Narrow month strings. For example: "J", "F", etc.
-    pub fNarrowMonths: *mut UnicodeString,
-    pub fNarrowMonthsCount: i32,
+    pub f_narrow_months: *mut UnicodeString,
+    pub f_narrow_months_count: i32,
     /// *
     /// Standalone Month strings. For example: "January", "February", etc.
-    pub fStandaloneMonths: *mut UnicodeString,
-    pub fStandaloneMonthsCount: i32,
+    pub f_standalone_months: *mut UnicodeString,
+    pub f_standalone_months_count: i32,
     /// *
     /// Standalone Short month strings. For example: "Jan", "Feb", etc.
-    pub fStandaloneShortMonths: *mut UnicodeString,
-    pub fStandaloneShortMonthsCount: i32,
+    pub f_standalone_short_months: *mut UnicodeString,
+    pub f_standalone_short_months_count: i32,
     /// *
     /// Standalone Narrow month strings. For example: "J", "F", etc.
-    pub fStandaloneNarrowMonths: *mut UnicodeString,
-    pub fStandaloneNarrowMonthsCount: i32,
+    pub f_standalone_narrow_months: *mut UnicodeString,
+    pub f_standalone_narrow_months_count: i32,
     /// *
     /// CLDR-style format wide weekday strings. For example: "Sunday", "Monday", etc.
-    pub fWeekdays: *mut UnicodeString,
-    pub fWeekdaysCount: i32,
+    pub f_weekdays: *mut UnicodeString,
+    pub f_weekdays_count: i32,
     /// *
     /// CLDR-style format abbreviated (not short) weekday strings. For example: "Sun", "Mon", etc.
-    pub fShortWeekdays: *mut UnicodeString,
-    pub fShortWeekdaysCount: i32,
+    pub f_short_weekdays: *mut UnicodeString,
+    pub f_short_weekdays_count: i32,
     /// *
     /// CLDR-style format short weekday strings. For example: "Su", "Mo", etc.
-    pub fShorterWeekdays: *mut UnicodeString,
-    pub fShorterWeekdaysCount: i32,
+    pub f_shorter_weekdays: *mut UnicodeString,
+    pub f_shorter_weekdays_count: i32,
     /// *
     /// CLDR-style format narrow weekday strings. For example: "S", "M", etc.
-    pub fNarrowWeekdays: *mut UnicodeString,
-    pub fNarrowWeekdaysCount: i32,
+    pub f_narrow_weekdays: *mut UnicodeString,
+    pub f_narrow_weekdays_count: i32,
     /// *
     /// CLDR-style standalone wide weekday strings. For example: "Sunday", "Monday", etc.
-    pub fStandaloneWeekdays: *mut UnicodeString,
-    pub fStandaloneWeekdaysCount: i32,
+    pub f_standalone_weekdays: *mut UnicodeString,
+    pub f_standalone_weekdays_count: i32,
     /// *
     /// CLDR-style standalone abbreviated (not short) weekday strings. For example: "Sun", "Mon", etc.
-    pub fStandaloneShortWeekdays: *mut UnicodeString,
-    pub fStandaloneShortWeekdaysCount: i32,
+    pub f_standalone_short_weekdays: *mut UnicodeString,
+    pub f_standalone_short_weekdays_count: i32,
     /// *
     /// CLDR-style standalone short weekday strings. For example: "Su", "Mo", etc.
-    pub fStandaloneShorterWeekdays: *mut UnicodeString,
-    pub fStandaloneShorterWeekdaysCount: i32,
+    pub f_standalone_shorter_weekdays: *mut UnicodeString,
+    pub f_standalone_shorter_weekdays_count: i32,
     /// *
     /// Standalone Narrow weekday strings. For example: "Sun", "Mon", etc.
-    pub fStandaloneNarrowWeekdays: *mut UnicodeString,
-    pub fStandaloneNarrowWeekdaysCount: i32,
+    pub f_standalone_narrow_weekdays: *mut UnicodeString,
+    pub f_standalone_narrow_weekdays_count: i32,
     /// *
     /// Ampm strings. For example: "AM" and "PM".
-    pub fAmPms: *mut UnicodeString,
-    pub fAmPmsCount: i32,
+    pub f_am_pms: *mut UnicodeString,
+    pub f_am_pms_count: i32,
     /// *
     /// Wide Ampm strings. For example: "ante meridiem" and "post meridiem".
     /// These strings are uncommon but exist in a handful of locales.
-    pub fWideAmPms: *mut UnicodeString,
-    pub fWideAmPmsCount: i32,
+    pub f_wide_am_pms: *mut UnicodeString,
+    pub f_wide_am_pms_count: i32,
     /// *
     /// Narrow Ampm strings. For example: "a" and "p".
-    pub fNarrowAmPms: *mut UnicodeString,
-    pub fNarrowAmPmsCount: i32,
+    pub f_narrow_am_pms: *mut UnicodeString,
+    pub f_narrow_am_pms_count: i32,
     /// *
     /// Time separator string. For example: ":".
-    pub fTimeSeparator: UnicodeString,
+    pub f_time_separator: UnicodeString,
     /// *
     /// Quarter strings. For example: "1st quarter", "2nd quarter", etc.
-    pub fQuarters: *mut UnicodeString,
-    pub fQuartersCount: i32,
+    pub f_quarters: *mut UnicodeString,
+    pub f_quarters_count: i32,
     /// *
     /// Short quarters. For example: "Q1", "Q2", etc.
-    pub fShortQuarters: *mut UnicodeString,
-    pub fShortQuartersCount: i32,
+    pub f_short_quarters: *mut UnicodeString,
+    pub f_short_quarters_count: i32,
     /// *
     /// Narrow quarters. For example: "1", "2", etc.
     /// (In many, but not all, locales, this is the same as "Q", but there are locales for which this isn't true.)
-    pub fNarrowQuarters: *mut UnicodeString,
-    pub fNarrowQuartersCount: i32,
+    pub f_narrow_quarters: *mut UnicodeString,
+    pub f_narrow_quarters_count: i32,
     /// *
     /// Standalone quarter strings. For example: "1st quarter", "2nd quarter", etc.
-    pub fStandaloneQuarters: *mut UnicodeString,
-    pub fStandaloneQuartersCount: i32,
+    pub f_standalone_quarters: *mut UnicodeString,
+    pub f_standalone_quarters_count: i32,
     /// *
     /// Standalone short quarter strings. For example: "Q1", "Q2", etc.
-    pub fStandaloneShortQuarters: *mut UnicodeString,
-    pub fStandaloneShortQuartersCount: i32,
+    pub f_standalone_short_quarters: *mut UnicodeString,
+    pub f_standalone_short_quarters_count: i32,
     /// *
     /// Standalone narrow quarter strings. For example: "1", "2", etc.
     /// (In many, but not all, locales, this is the same as "q", but there are locales for which this isn't true.)
-    pub fStandaloneNarrowQuarters: *mut UnicodeString,
-    pub fStandaloneNarrowQuartersCount: i32,
+    pub f_standalone_narrow_quarters: *mut UnicodeString,
+    pub f_standalone_narrow_quarters_count: i32,
     /// *
     /// All leap month patterns, for example "{0}bis".
-    pub fLeapMonthPatterns: *mut UnicodeString,
-    pub fLeapMonthPatternsCount: i32,
+    pub f_leap_month_patterns: *mut UnicodeString,
+    pub f_leap_month_patterns_count: i32,
     /// *
     /// Cyclic year names, for example: "jia-zi", "yi-chou", ... "gui-hai";
     /// currently we only have data for format/abbreviated.
     /// For the others, just get from format/abbreviated, ignore set.
-    pub fShortYearNames: *mut UnicodeString,
-    pub fShortYearNamesCount: i32,
+    pub f_short_year_names: *mut UnicodeString,
+    pub f_short_year_names_count: i32,
     /// *
     /// Cyclic zodiac names, for example "Rat", "Ox", "Tiger", etc.;
     /// currently we only have data for format/abbreviated.
     /// For the others, just get from format/abbreviated, ignore set.
-    pub fShortZodiacNames: *mut UnicodeString,
-    pub fShortZodiacNamesCount: i32,
+    pub f_short_zodiac_names: *mut UnicodeString,
+    pub f_short_zodiac_names_count: i32,
     /// *
     /// Localized names of time zones in this locale.  This is a
     /// two-dimensional array of strings of size n by m,
@@ -227,80 +227,80 @@ pub struct DateFormatSymbols {
     /// instance.  But we still need to support the old way of customizing
     /// localized zone names, so we keep this field for the purpose.
     /// Zone string array set by setZoneStrings
-    pub fZoneStrings: *mut *mut UnicodeString,
+    pub f_zone_strings: *mut *mut UnicodeString,
     /// Zone string array created by the locale
-    pub fLocaleZoneStrings: *mut *mut UnicodeString,
-    pub fZoneStringsRowCount: i32,
-    pub fZoneStringsColCount: i32,
+    pub f_locale_zone_strings: *mut *mut UnicodeString,
+    pub f_zone_strings_row_count: i32,
+    pub f_zone_strings_col_count: i32,
     /// Locale used for getting ZoneStringFormat
-    pub fZSFLocale: Locale,
+    pub f_zsf_locale: Locale,
     /// *
     /// Localized date-time pattern characters. For example: use 'u' as 'y'.
-    pub fLocalPatternChars: UnicodeString,
+    pub f_local_pattern_chars: UnicodeString,
     /// *
     /// Capitalization transforms. For each usage type, the first array element indicates
     /// whether to titlecase for uiListOrMenu context, the second indicates whether to
     /// titlecase for stand-alone context.
-    pub fCapitalization: [[i8; 2]; DateFormatSymbols::kCapContextUsageTypeCount as usize],
+    pub f_capitalization: [[i8; 2]; DateFormatSymbols::CAP_CONTEXT_USAGE_TYPE_COUNT as usize],
     /// *
     /// Abbreviated (== short) day period strings.
-    pub fAbbreviatedDayPeriods: *mut UnicodeString,
-    pub fAbbreviatedDayPeriodsCount: i32,
+    pub f_abbreviated_day_periods: *mut UnicodeString,
+    pub f_abbreviated_day_periods_count: i32,
     /// *
     /// Wide day period strings.
-    pub fWideDayPeriods: *mut UnicodeString,
-    pub fWideDayPeriodsCount: i32,
+    pub f_wide_day_periods: *mut UnicodeString,
+    pub f_wide_day_periods_count: i32,
     /// *
     /// Narrow day period strings.
-    pub fNarrowDayPeriods: *mut UnicodeString,
-    pub fNarrowDayPeriodsCount: i32,
+    pub f_narrow_day_periods: *mut UnicodeString,
+    pub f_narrow_day_periods_count: i32,
     /// *
     /// Stand-alone abbreviated (== short) day period strings.
-    pub fStandaloneAbbreviatedDayPeriods: *mut UnicodeString,
-    pub fStandaloneAbbreviatedDayPeriodsCount: i32,
+    pub f_standalone_abbreviated_day_periods: *mut UnicodeString,
+    pub f_standalone_abbreviated_day_periods_count: i32,
     /// *
     /// Stand-alone wide day period strings.
-    pub fStandaloneWideDayPeriods: *mut UnicodeString,
-    pub fStandaloneWideDayPeriodsCount: i32,
+    pub f_standalone_wide_day_periods: *mut UnicodeString,
+    pub f_standalone_wide_day_periods_count: i32,
     /// *
     /// Stand-alone narrow day period strings.
-    pub fStandaloneNarrowDayPeriods: *mut UnicodeString,
-    pub fStandaloneNarrowDayPeriodsCount: i32,
+    pub f_standalone_narrow_day_periods: *mut UnicodeString,
+    pub f_standalone_narrow_day_periods_count: i32,
     /// * valid/actual locale information
     /// these are always ICU locales, so the length should not be a problem
-    pub validLocale: Locale,
-    pub actualLocale: Locale,
+    pub valid_locale: Locale,
+    pub actual_locale: Locale,
 }
 
-impl rt::Destroy for DateFormatSymbols {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut DateFormatSymbols) { icu_78_dtor_f0315(this) }
-}
-
-/// The following type and kCapContextUsageTypeCount cannot be #ifndef U_HIDE_INTERNAL_API,
+/// The following type and CAP_CONTEXT_USAGE_TYPE_COUNT cannot be #ifndef U_HIDE_INTERNAL_API,
 /// they are needed for .h file declarations. */
 /// *
 /// Constants for capitalization context usage types.
 /// @internal
-pub type DateFormatSymbols_ECapitalizationContextUsageType = u32;
+pub type ECapitalizationContextUsageType = u32;
 impl DateFormatSymbols {
-    pub const kCapContextUsageOther: DateFormatSymbols_ECapitalizationContextUsageType = 0;
+    pub const CAP_CONTEXT_USAGE_OTHER: ECapitalizationContextUsageType = 0;
     /// except narrow
-    pub const kCapContextUsageMonthFormat: DateFormatSymbols_ECapitalizationContextUsageType = 1;
+    pub const CAP_CONTEXT_USAGE_MONTH_FORMAT: ECapitalizationContextUsageType = 1;
     /// except narrow
-    pub const kCapContextUsageMonthStandalone: DateFormatSymbols_ECapitalizationContextUsageType = 2;
-    pub const kCapContextUsageMonthNarrow: DateFormatSymbols_ECapitalizationContextUsageType = 3;
+    pub const CAP_CONTEXT_USAGE_MONTH_STANDALONE: ECapitalizationContextUsageType = 2;
+    pub const CAP_CONTEXT_USAGE_MONTH_NARROW: ECapitalizationContextUsageType = 3;
     /// except narrow
-    pub const kCapContextUsageDayFormat: DateFormatSymbols_ECapitalizationContextUsageType = 4;
+    pub const CAP_CONTEXT_USAGE_DAY_FORMAT: ECapitalizationContextUsageType = 4;
     /// except narrow
-    pub const kCapContextUsageDayStandalone: DateFormatSymbols_ECapitalizationContextUsageType = 5;
-    pub const kCapContextUsageDayNarrow: DateFormatSymbols_ECapitalizationContextUsageType = 6;
-    pub const kCapContextUsageEraWide: DateFormatSymbols_ECapitalizationContextUsageType = 7;
-    pub const kCapContextUsageEraAbbrev: DateFormatSymbols_ECapitalizationContextUsageType = 8;
-    pub const kCapContextUsageEraNarrow: DateFormatSymbols_ECapitalizationContextUsageType = 9;
-    pub const kCapContextUsageZoneLong: DateFormatSymbols_ECapitalizationContextUsageType = 10;
-    pub const kCapContextUsageZoneShort: DateFormatSymbols_ECapitalizationContextUsageType = 11;
-    pub const kCapContextUsageMetazoneLong: DateFormatSymbols_ECapitalizationContextUsageType = 12;
-    pub const kCapContextUsageMetazoneShort: DateFormatSymbols_ECapitalizationContextUsageType = 13;
-    pub const kCapContextUsageTypeCount: DateFormatSymbols_ECapitalizationContextUsageType = 14;
+    pub const CAP_CONTEXT_USAGE_DAY_STANDALONE: ECapitalizationContextUsageType = 5;
+    pub const CAP_CONTEXT_USAGE_DAY_NARROW: ECapitalizationContextUsageType = 6;
+    pub const CAP_CONTEXT_USAGE_ERA_WIDE: ECapitalizationContextUsageType = 7;
+    pub const CAP_CONTEXT_USAGE_ERA_ABBREV: ECapitalizationContextUsageType = 8;
+    pub const CAP_CONTEXT_USAGE_ERA_NARROW: ECapitalizationContextUsageType = 9;
+    pub const CAP_CONTEXT_USAGE_ZONE_LONG: ECapitalizationContextUsageType = 10;
+    pub const CAP_CONTEXT_USAGE_ZONE_SHORT: ECapitalizationContextUsageType = 11;
+    pub const CAP_CONTEXT_USAGE_METAZONE_LONG: ECapitalizationContextUsageType = 12;
+    pub const CAP_CONTEXT_USAGE_METAZONE_SHORT: ECapitalizationContextUsageType = 13;
+    pub const CAP_CONTEXT_USAGE_TYPE_COUNT: ECapitalizationContextUsageType = 14;
+}
+
+impl rt::Destroy for DateFormatSymbols {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DateFormatSymbols) { destroy_16(this) }
 }

@@ -15,4 +15,4 @@ pub struct in_place_t {
     pub _empty: u8,
 }
 
-pub const in_place: in_place_t = in_place_t { _empty: 0 };
+pub const IN_PLACE: in_place_t = in_place_t { _empty: 0 };

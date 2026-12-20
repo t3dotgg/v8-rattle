@@ -33,11 +33,11 @@
 /// - 58 bits for h1
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProbedItem4Bytes {
+pub struct ProbedItemImpl32 {
     pub bits: u32,
 }
 
-impl ProbedItem4Bytes {
+impl ProbedItemImpl32 {
     #[inline(always)]
     pub unsafe fn h2(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 7) as u32 }
 
@@ -59,12 +59,12 @@ impl ProbedItem4Bytes {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProbedItem16Bytes {
+pub struct ProbedItemImpl122 {
     pub bits_0: u64,
     pub bits_8: u64,
 }
 
-impl ProbedItem16Bytes {
+impl ProbedItemImpl122 {
     #[inline(always)]
     pub unsafe fn h2(&self) -> usize { rt::bits_get(&raw const self.bits_0, 0, 7) as usize }
 
@@ -86,11 +86,11 @@ impl ProbedItem16Bytes {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProbedItem8Bytes {
+pub struct ProbedItemImpl64 {
     pub bits: u64,
 }
 
-impl ProbedItem8Bytes {
+impl ProbedItemImpl64 {
     #[inline(always)]
     pub unsafe fn h2(&self) -> usize { rt::bits_get(&raw const self.bits, 0, 7) as usize }
 
@@ -110,15 +110,15 @@ impl ProbedItem8Bytes {
     pub unsafe fn set_h1(&mut self, value: usize) { rt::bits_set(&raw mut self.bits, 35, 29, value as u64) }
 }
 
-impl ProbedItem4Bytes {
-    pub const kH2Bits: u32 = 7;
+impl ProbedItemImpl32 {
+    pub const H2_BITS: u32 = 7;
 
-    pub const kMaxOldBits: u32 = ((32 - Self::kH2Bits as usize) / 2) as u32;
+    pub const MAX_OLD_BITS: u32 = ((32 - Self::H2_BITS as usize) / 2) as u32;
 
     /// We always have one bit more for h1.
-    pub const kMaxNewBits: u32 = Self::kMaxOldBits + 1;
+    pub const MAX_NEW_BITS: u32 = Self::MAX_OLD_BITS + 1;
 
-    pub const kMaxNewCapacity: u32 = (1 << Self::kMaxNewBits) - 1;
+    pub const MAX_NEW_CAPACITY: u32 = (1 << Self::MAX_NEW_BITS) - 1;
 
     #[inline]
     pub unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
@@ -130,14 +130,14 @@ impl ProbedItem4Bytes {
     }
 }
 
-impl ProbedItem8Bytes {
-    pub const kH2Bits: usize = 7;
+impl ProbedItemImpl64 {
+    pub const H2_BITS: usize = 7;
 
-    pub const kMaxOldBits: usize = (64 - Self::kH2Bits) / 2;
+    pub const MAX_OLD_BITS: usize = (64 - Self::H2_BITS) / 2;
 
-    pub const kMaxNewBits: usize = Self::kMaxOldBits + 1;
+    pub const MAX_NEW_BITS: usize = Self::MAX_OLD_BITS + 1;
 
-    pub const kMaxNewCapacity: usize = (1 << Self::kMaxNewBits) - 1;
+    pub const MAX_NEW_CAPACITY: usize = (1 << Self::MAX_NEW_BITS) - 1;
 
     #[inline]
     pub unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
@@ -149,7 +149,7 @@ impl ProbedItem8Bytes {
     }
 }
 
-impl ProbedItem16Bytes {
+impl ProbedItemImpl122 {
     #[inline]
     pub unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
         let mut this = Self { bits_0: 0, bits_8: 0 };
@@ -160,8 +160,33 @@ impl ProbedItem16Bytes {
     }
 }
 
-const _: () = assert!(size_of::<ProbedItem4Bytes>() == 4);
+pub trait New: Sized {
+    unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self;
+}
 
-const _: () = assert!(size_of::<ProbedItem8Bytes>() == 8);
+impl New for ProbedItemImpl32 {
+    #[inline(always)]
+    unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
+        ProbedItemImpl32::new(h2_arg, source_offset_arg, h1_arg)
+    }
+}
 
-const _: () = assert!(size_of::<ProbedItem16Bytes>() == 16);
+impl New for ProbedItemImpl122 {
+    #[inline(always)]
+    unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
+        ProbedItemImpl122::new(h2_arg, source_offset_arg, h1_arg)
+    }
+}
+
+impl New for ProbedItemImpl64 {
+    #[inline(always)]
+    unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
+        ProbedItemImpl64::new(h2_arg, source_offset_arg, h1_arg)
+    }
+}
+
+const _: () = assert!(size_of::<ProbedItemImpl32>() == 4);
+
+const _: () = assert!(size_of::<ProbedItemImpl64>() == 8);
+
+const _: () = assert!(size_of::<ProbedItemImpl122>() == 16);

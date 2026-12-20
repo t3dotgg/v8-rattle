@@ -5,187 +5,413 @@
 //
 // From src/objects/keys.cc, src/objects/keys.h
 
-use crate::include::v8_maybe::{Maybe, kNullMaybe, v8_Just_T_148_b0ff5, v8_Nothing_135_9b137};
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__algorithm::sort::{sort_AtomicSlot_9ce9, sort_AtomicSlot_bd54};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move, nothing_bool};
+use crate::lib::algorithm::{UnwrapIterImplFalse, sort_with_comp};
+use crate::lib::optional::optional;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api_arguments::PropertyCallbackArguments;
-use crate::src::base::hashmap::{TemplateHashMapImpl_Handle_Name_i32_54ca, kDefaultHashMapCapacity};
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
+use crate::src::base::hashmap::{DEFAULT_HASH_MAP_CAPACITY, TemplateHashMapImplNameComparator};
+use crate::src::base::logging::{check, check_eq_2};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::base_VectorOf_T_256_260ef;
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
+use crate::src::base::vector::vector_of_array_ref;
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
 use crate::src::common::globals::{
-    AllocationHint, AllocationType, ExceptionStatus, USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, exception_status,
-    kAcquireLoad, kStartAtPrototype, kStartAtReceiver, op_lnot,
+    ACQUIRE_LOAD, AllocationHint, AllocationType, ExceptionStatus, MinimumCapacity, WhereToStart, not,
 };
-use crate::src::common::message_template::message_template;
+use crate::src::common::message_template::MessageTemplate;
+use crate::src::common::ptr_compr::MainCage;
 use crate::src::execution::execution::Execution;
-use crate::src::execution::isolate::{Isolate, StackLimitCheck};
+use crate::src::execution::isolate::{
+    Isolate, assign_return_on_exception_2, assign_return_on_exception_3, maybe_return, stack_check,
+};
 use crate::src::execution::messages::MessageLocation;
-use crate::src::execution::stack_guard::stack_guard_interrupt_level;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandle_JSObjectOrUndefined, Handle, direct_handle_Object,
-    internal_direct_handle_T_Isolate_ptr_140_6c2a3, internal_handle_T_Isolate_ptr_72_3c72b,
+    DirectHandle, DirectHandleUndefinedJSObjectOrUndefined, Handle, direct_handle_tagged, handle,
 };
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::logging::counters::{Counters, StatsCounter};
-use crate::src::objects::api_callbacks::{AccessCheckInfo, GetHolderForApi, InterceptorInfo};
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_7b03b,
-    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
-    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
-    internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
+use crate::src::objects::{dictionary, property_details};
+use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo, get_holder_for_api};
+use crate::src::objects::casting::cast;
+use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
 use crate::src::objects::dictionary::{
-    Dictionary, EnumIndexComparator, GlobalDictionary, GlobalDictionaryShape, NameDictionary, NameDictionaryShape,
-    kIsOrderedDictionaryType,
+    DetailsAt, Dictionary, EnumIndexComparator, GlobalDictionary, GlobalDictionaryShape, IS_ORDERED_DICTIONARY_TYPE,
+    NameAt, NameDictionary, NameDictionaryShape, Unwrap,
 };
-use crate::src::objects::elements::{ElementsAccessor, ElementsAccessor_vtable};
+use crate::src::objects::elements::{ElementsAccessor, ElementsAccessorVtable};
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::{HashTable, HashTableBase, ObjectHashSet, ObjectHashSetShape};
-use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::heap_object::{
-    HeapObject, IsFixedArray, IsJSDeferredModuleNamespace_Tagged_HeapObject, IsJSGlobalObject_Tagged_HeapObject,
-    IsJSModuleNamespace_Tagged_HeapObject, IsJSObject_Tagged_HeapObject, IsJSProxy_Tagged_HeapObject, IsName, IsString,
-    IsSymbol, IsSymbol_Tagged_HeapObject, IsWasmObject_Tagged_HeapObject,
+use crate::src::objects::hash_table::{
+    BaseShape, EntryToIndex, HashTable, HashTableBase, ObjectHashSet, ObjectHashSetShape,
 };
-use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
+use crate::src::objects::heap_object::{
+    HeapObject, is_fixed_array, is_js_deferred_module_namespace_heap_object, is_js_global_object_heap_object,
+    is_js_module_namespace_heap_object, is_js_object_heap_object, is_js_proxy_heap_object, is_name, is_string,
+    is_symbol, is_symbol_heap_object, is_wasm_object_heap_object,
+};
+use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_objects::{JSGlobalObject, JSObject, JSReceiver};
 use crate::src::objects::js_proxy::JSProxy;
 use crate::src::objects::map::Map;
-use crate::src::objects::module::{JSDeferredModuleNamespace, JSModuleNamespace, Module};
+use crate::src::objects::module::{JSDeferredModuleNamespace, JSModuleNamespace, Module, ModuleStatus};
 use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
+use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::{
-    IsAccessCheckNeeded_Tagged_HeapObject, IsCustomElementsReceiverMap, Object, UPDATE_WRITE_BARRIER, element_types,
+    ElementTypes, Object, WriteBarrierMode, is_access_check_needed_heap_object, is_custom_elements_receiver_map,
 };
 use crate::src::objects::oddball::{Null, Undefined};
-use crate::src::objects::oddball_predicates::{IsUndefined, IsUndefined_Tagged_HeapObject};
+use crate::src::objects::oddball_predicates::{is_undefined, is_undefined_object};
 use crate::src::objects::ordered_hash_table::{OrderedHashSet, OrderedHashTable};
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::property_details::{
-    ALL_PROPERTIES, DONT_ENUM, ENUMERABLE_STRINGS, ONLY_ENUMERABLE, PRIVATE_NAMES_ONLY, PropertyFilter, SKIP_STRINGS,
-    kInvalidEnumCacheSentinel, property_location,
+    ALL_PROPERTIES, DONT_ENUM, ENUMERABLE_STRINGS, INVALID_ENUM_CACHE_SENTINEL, ONLY_ENUMERABLE, PRIVATE_NAMES_ONLY,
+    PropertyFilter, PropertyLocation, SKIP_STRINGS,
 };
-use crate::src::objects::prototype::{PrototypeIterator, PrototypeIterator_WhereToEnd};
+use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::slots_atomic::AtomicSlot;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
-use crate::src::objects::union::{
-    Union_Smi_4234, Union_Smi_FixedArray_Undefined, Union_Smi_InterceptorInfo_Undefined, internal_Union_e13b5,
-};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedJSPrototype, TaggedObject, TaggedUnion};
+use crate::src::objects::union::{Union, UnionFixedArraySmiUndefined, UnionInterceptorInfo, UnionPrototypeInfoSmi};
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::src::utils::utils::PrintF;
+use crate::src::utils::utils::print_f;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 
-pub unsafe fn AddKey(
-    key: Tagged_Object,
+impl AddKeyConversion {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn add_key_conversion(number: u32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AddKeyConversion {
+    DO_NOT_CONVERT,
+    CONVERT_TO_ARRAY_INDEX,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GetKeysConversion {
+    KeepNumbers = 1,
+    ConvertToString = 0,
+    NoNumbers = 2,
+}
+
+impl GetKeysConversion {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn get_keys_conversion(number: i32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum KeyCollectionMode {
+    OwnOnly = 0,
+    IncludePrototypes = 1,
+}
+
+impl KeyCollectionMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn key_collection_mode(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+/// This is a helper class for JSReceiver::get_keys which collects and sorts keys.
+/// get_keys needs to sort keys per prototype level, first showing the integer
+/// indices from elements then the strings from the properties. However, this
+/// does not apply to proxies which are in full control of how the keys are
+/// sorted.
+///
+/// For performance reasons the KeyAccumulator internally separates integer keys
+/// in |elements| into sorted lists per prototype level. String keys are
+/// collected in |string_properties|, a single OrderedHashSet (similar for
+/// Symbols in |symbol_properties|. To separate the keys per level later when
+/// assembling the final list, |levelLengths_| keeps track of the number of
+/// String and Symbol keys per level.
+///
+/// Only unique keys are kept by the KeyAccumulator, strings are stored in a
+/// HashSet for inexpensive lookups. Integer keys are kept in sorted lists which
+/// are more compact and allow for reasonably fast includes check.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct KeyAccumulator {
+    pub isolate: *mut Isolate,
+    pub keys: Handle<OrderedHashSet>,
+    pub first_prototype_map: DirectHandle<Map>,
+    pub receiver: DirectHandle<JSReceiver>,
+    pub last_non_empty_prototype: DirectHandle<JSReceiver>,
+    pub shadowing_keys: Handle<ObjectHashSet>,
+    pub mode: KeyCollectionMode,
+    pub filter: PropertyFilter,
+    pub is_for_in: bool,
+    pub skip_indices: bool,
+    /// For all the keys on the first receiver adding a shadowing key we can skip
+    /// the shadow check.
+    pub skip_shadow_check: bool,
+    pub may_have_elements: bool,
+    pub try_prototype_info_cache: bool,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IndexedOrNamed {
+    Indexed,
+    Named,
+}
+
+impl KeyAccumulator {
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, mode: KeyCollectionMode, filter: PropertyFilter) -> Self {
+        Self {
+            isolate,
+            keys: Handle::<OrderedHashSet>::new(),
+            first_prototype_map: DirectHandle::<Map>::new(),
+            receiver: DirectHandle::<JSReceiver>::new(),
+            last_non_empty_prototype: DirectHandle::<JSReceiver>::new(),
+            shadowing_keys: Handle::<ObjectHashSet>::new(),
+            mode,
+            filter,
+            is_for_in: false,
+            skip_indices: false,
+            skip_shadow_check: true,
+            may_have_elements: true,
+            try_prototype_info_cache: false,
+        }
+    }
+
+    /// Jump to the next level, pushing the current |levelLength_| to
+    /// |levelLengths_| and adding a new list to |elements|.
+    #[inline]
+    pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate }
+
+    /// Filter keys based on their property descriptors.
+    #[inline]
+    pub unsafe fn filter(this: *mut Self) -> PropertyFilter { (*this).filter }
+
+    /// The collection mode defines whether we collect the keys from the prototype
+    /// chain or only look at the receiver.
+    #[inline]
+    pub unsafe fn mode(this: *mut Self) -> KeyCollectionMode { (*this).mode }
+
+    #[inline]
+    pub unsafe fn set_skip_indices(this: *mut Self, value: bool) { (*this).skip_indices = value; }
+
+    /// In case of for-in loops we have to treat JSProxy keys differently and
+    /// deduplicate them. Additionally we convert JSProxy keys back to array
+    /// indices.
+    #[inline]
+    pub unsafe fn set_is_for_in(this: *mut Self, value: bool) { (*this).is_for_in = value; }
+
+    #[inline]
+    pub unsafe fn set_first_prototype_map(this: *mut Self, value: DirectHandle<Map>) {
+        (*this).first_prototype_map = value;
+    }
+
+    #[inline]
+    pub unsafe fn set_try_prototype_info_cache(this: *mut Self, value: bool) {
+        (*this).try_prototype_info_cache = value;
+    }
+
+    #[inline]
+    pub unsafe fn set_receiver(this: *mut Self, object: DirectHandle<JSReceiver>) { (*this).receiver = object; }
+
+    /// The last_non_empty_prototype is used to limit the prototypes for which
+    /// we have to keep track of non-enumerable keys that can shadow keys
+    /// repeated on the prototype chain.
+    #[inline]
+    pub unsafe fn set_last_non_empty_prototype(this: *mut Self, object: DirectHandle<JSReceiver>) {
+        (*this).last_non_empty_prototype = object;
+    }
+
+    #[inline]
+    pub unsafe fn set_may_have_elements(this: *mut Self, value: bool) { (*this).may_have_elements = value; }
+}
+
+/// The FastKeyAccumulator handles the cases where there are no elements on the
+/// prototype chain and forwards the complex/slow cases to the normal
+/// KeyAccumulator. This significantly speeds up the cases where the OWN_ONLY
+/// case where we do not have to walk the prototype chain.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastKeyAccumulator {
+    pub isolate: *mut Isolate,
+    pub receiver: DirectHandle<JSReceiver>,
+    pub first_prototype_map: DirectHandle<Map>,
+    pub first_prototype: DirectHandle<JSReceiver>,
+    pub last_non_empty_prototype: DirectHandle<JSReceiver>,
+    pub mode: KeyCollectionMode,
+    pub filter: PropertyFilter,
+    pub is_for_in: bool,
+    pub skip_indices: bool,
+    pub has_initialized_and_usable_enum_cache: bool,
+    pub has_empty_prototype: bool,
+    pub may_have_elements: bool,
+    pub has_prototype_info_cache: bool,
+    pub try_prototype_info_cache: bool,
+    pub only_own_has_simple_elements: bool,
+}
+
+impl FastKeyAccumulator {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        receiver: DirectHandle<JSReceiver>,
+        mode: KeyCollectionMode,
+        filter: PropertyFilter,
+        is_for_in: bool,
+        skip_indices: bool,
+    ) {
+        (*this).isolate = isolate;
+        (*this).receiver = receiver;
+        (*this).first_prototype_map = DirectHandle::<Map>::new();
+        (*this).first_prototype = DirectHandle::<JSReceiver>::new();
+        (*this).last_non_empty_prototype = DirectHandle::<JSReceiver>::new();
+        (*this).mode = mode;
+        (*this).filter = filter;
+        (*this).is_for_in = is_for_in;
+        (*this).skip_indices = skip_indices;
+        (*this).has_initialized_and_usable_enum_cache = false;
+        (*this).has_empty_prototype = false;
+        (*this).may_have_elements = true;
+        (*this).has_prototype_info_cache = false;
+        (*this).try_prototype_info_cache = false;
+        (*this).only_own_has_simple_elements = false;
+        Self::prepare(this);
+    }
+
+    #[inline]
+    pub unsafe fn has_initialized_and_usable_enum_cache(this: *mut Self) -> bool {
+        (*this).has_initialized_and_usable_enum_cache
+    }
+
+    #[inline]
+    pub unsafe fn has_empty_prototype(this: *mut Self) -> bool { (*this).has_empty_prototype }
+
+    #[inline]
+    pub unsafe fn may_have_elements(this: *mut Self) -> bool { (*this).may_have_elements }
+}
+
+macro_rules! return_nothing_if_not_successful {
+    ($call:expr) => {
+        if crate::src::common::globals::not($call) {
+            return crate::include::v8_maybe::nothing_bool();
+        }
+    };
+}
+pub(crate) use return_nothing_if_not_successful;
+
+pub unsafe fn add_key(
+    key: TaggedObject,
     combined_keys: DirectHandle<FixedArray>,
     descs: DirectHandle<DescriptorArray>,
     nof_descriptors: i32,
     target: i32,
 ) -> i32 {
-    let mut range_1 = InternalIndex_Range::new(nof_descriptors as usize);
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
-        let i = InternalIndex::op_deref(&raw mut begin_1);
-        if DescriptorArray::GetKey(descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i)
-            .base
-            .base
-            .op_eq::<1>(key.base)
-        {
+    let mut range = InternalIndexRange::new(nof_descriptors as usize);
+    let mut begin = InternalIndexRange::begin(&raw mut range);
+    let end = InternalIndexRange::end(&raw mut range);
+    while begin.ne(end) {
+        let i = InternalIndex::deref(&raw mut begin);
+        if DescriptorArray::get_key(descs.arrow().arrow().arrow(), i).base.base.eq(key.base) {
             return 0;
         }
-        InternalIndex::op_inc(&raw mut begin_1);
+        InternalIndex::inc(&raw mut begin);
     }
-    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        combined_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+    <TaggedArrayBase<FixedArray, Object>>::set_value(
+        combined_keys.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         target as u32,
         key,
-        kDefaultMode,
+        DEFAULT_MODE,
     );
     1
 }
 
-pub unsafe fn CombineKeys(
+pub unsafe fn combine_keys(
     isolate: *mut Isolate,
     own_keys: Handle<FixedArray>,
     prototype_chain_keys: Handle<FixedArray>,
     receiver: DirectHandle<JSReceiver>,
     may_have_elements: bool,
 ) -> Handle<FixedArray> {
-    let prototype_chain_keys_length =
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            prototype_chain_keys.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
-        ));
+    let prototype_chain_keys_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        prototype_chain_keys.arrow().arrow() as *const FixedArrayBase,
+    ));
     if prototype_chain_keys_length == 0 {
         return own_keys;
     }
-    let map = HeapObject::map(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
-    let nof_descriptors = Map::NumberOfOwnDescriptors(map.op_arrow());
+    let map = HeapObject::map(receiver.arrow().arrow().arrow() as *const HeapObject);
+    let nof_descriptors = Map::number_of_own_descriptors(map.arrow());
     if nof_descriptors == 0 && !may_have_elements {
         return prototype_chain_keys;
     }
-    let descs = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
-        Map::instance_descriptors(map.op_arrow()),
-        isolate,
-    );
+    let descs = DirectHandle::<DescriptorArray>::with_object(Map::instance_descriptors(map.arrow()), isolate);
     let own_keys_length: u32 = if own_keys.base.is_null() {
         0
     } else {
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            own_keys.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            own_keys.arrow().arrow() as *const FixedArrayBase
         ))
     };
-    let combined_keys = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+    let combined_keys = FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         own_keys_length.wrapping_add(prototype_chain_keys_length),
-        allocation_type::kYoung,
+        AllocationType::Young,
         AllocationHint::new(),
     );
     if own_keys_length != 0 {
-        <TaggedArrayBase<FixedArray, Object>>::CopyElements_Tagged_FixedArray(
+        <TaggedArrayBase<FixedArray, Object>>::copy_elements::<CompressedObjectSlot>(
             isolate,
-            combined_keys.internal_op_deref_const_a21ff(),
+            combined_keys.deref(),
             0,
-            own_keys.internal_op_deref_const_a21ff(),
+            own_keys.deref(),
             0,
             own_keys_length,
-            kDefaultMode,
+            DEFAULT_MODE,
         );
     }
     let mut target_keys_length = own_keys_length;
     for i in 0..prototype_chain_keys_length {
-        target_keys_length = target_keys_length.wrapping_add(AddKey(
-            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                prototype_chain_keys.internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase<FixedArray, Object>,
+        target_keys_length = target_keys_length.wrapping_add(add_key(
+            <TaggedArrayBase<FixedArray, Object>>::get(
+                prototype_chain_keys.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
-            DirectHandle::<FixedArray>::internal_new_T_674_f08ef(combined_keys),
+            DirectHandle::<FixedArray>::from_handle(combined_keys),
             descs,
             nof_descriptors,
             target_keys_length as i32,
         ) as u32);
     }
-    FixedArray::RightTrimOrEmpty_Handle(isolate, combined_keys, target_keys_length)
+    FixedArray::right_trim_or_empty_handle(isolate, combined_keys, target_keys_length)
 }
 
 impl KeyAccumulator {
-    pub unsafe fn GetKeys_Isolate_ptr(
+    pub unsafe fn get_keys_isolate(
         isolate: *mut Isolate,
         object: DirectHandle<JSReceiver>,
         mode: KeyCollectionMode,
@@ -194,192 +420,171 @@ impl KeyAccumulator {
         is_for_in: bool,
         skip_indices: bool,
     ) -> MaybeHandle<FixedArray> {
-        rt::local!(accumulator, FastKeyAccumulator);
-        FastKeyAccumulator::ctor(accumulator, isolate, object, mode, filter, is_for_in, skip_indices);
+        rt::local!(accumulator = FastKeyAccumulator::construct(isolate, object, mode, filter, is_for_in, skip_indices));
         let mut is_from_enum_cache = false;
-        let maybe_keys = FastKeyAccumulator::GetKeys(accumulator, keys_conversion, &raw mut is_from_enum_cache);
+        let maybe_keys = FastKeyAccumulator::get_keys(accumulator, keys_conversion, &raw mut is_from_enum_cache);
         let mut keys = Handle::<FixedArray>::new();
-        if !maybe_keys.internal_To_T_const_80_722a3(&raw mut keys) {
-            return MaybeHandle::<FixedArray>::new_NullMaybeType(kNullMaybe);
+        if !maybe_keys.to(&raw mut keys) {
+            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if is_from_enum_cache {
-            keys = Factory::CopyFixedArray(Isolate::factory(isolate), keys);
+            keys = Factory::copy_fixed_array(Isolate::factory(isolate), keys);
         }
-        MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(keys)
+        MaybeHandle::from_handle::<FixedArray>(keys)
     }
 
-    pub unsafe fn GetKeys(this: *mut Self, convert: GetKeysConversion) -> Handle<FixedArray> {
-        if (*this).keys_.base.is_null() {
-            return FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
-                Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+    pub unsafe fn get_keys(this: *mut Self, convert: GetKeysConversion) -> Handle<FixedArray> {
+        if (*this).keys.base.is_null() {
+            return FactoryBase::<Factory>::empty_fixed_array(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
             );
         }
-        let result = OrderedHashSet::ConvertToKeysArray(Self::isolate(this), Self::keys(this), convert);
-        if (*this).try_prototype_info_cache_ && !(*this).first_prototype_map_.is_null() {
+        let result = OrderedHashSet::convert_to_keys_array(Self::isolate(this), Self::keys(this), convert);
+        if (*this).try_prototype_info_cache && !(*this).first_prototype_map.is_null() {
             let mut prototype_info = DirectHandle::<PrototypeInfo>::new();
-            Map::GetOrCreatePrototypeChainValidityCell(
-                (*this).first_prototype_map_,
-                (*this).isolate_,
+            Map::get_or_create_prototype_chain_validity_cell(
+                (*this).first_prototype_map,
+                (*this).isolate,
                 &raw mut prototype_info,
             );
             PrototypeInfo::set_prototype_chain_enum_cache(
-                prototype_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                internal_Tagged_351e1::<Union_Smi_FixedArray_Undefined, Tagged_Object>::internal_new_T_674_97d97::<
-                    FixedArray,
-                >(result.internal_op_deref_const_a21ff()),
-                UPDATE_WRITE_BARRIER,
+                prototype_info.arrow().arrow().arrow(),
+                TaggedUnion::<UnionFixedArraySmiUndefined, TaggedObject>::from_tagged::<FixedArray>(result.deref()),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
         result
     }
 
     pub unsafe fn keys(this: *mut Self) -> Handle<OrderedHashSet> {
-        internal_Cast_T_SourceLocation_520_d4b93::<OrderedHashSet, OrderedHashSet>(
-            (*this).keys_,
-            SourceLocation::CurrentIfDebug(),
-        )
+        cast::<Handle<OrderedHashSet>, Handle<OrderedHashSet>, OrderedHashSet, OrderedHashSet>((*this).keys)
     }
 
-    pub unsafe fn AddKey(this: *mut Self, key: Tagged_Object, convert: AddKeyConversion) -> ExceptionStatus {
-        Self::AddKey_DirectHandle_Object(this, direct_handle_Object(key, (*this).isolate_), convert)
+    pub unsafe fn add_key(this: *mut Self, key: TaggedObject, convert: AddKeyConversion) -> ExceptionStatus {
+        Self::add_key_direct_handle(this, direct_handle_tagged::<TaggedObject, Object>(key, (*this).isolate), convert)
     }
 
-    pub unsafe fn AddKey_DirectHandle_Object(
+    pub unsafe fn add_key_direct_handle(
         this: *mut Self,
         mut key: DirectHandle<Object>,
         convert: AddKeyConversion,
     ) -> ExceptionStatus {
-        if (*this).filter_ == PRIVATE_NAMES_ONLY {
-            if !IsSymbol(key.internal_op_deref_const_1a7e3()) {
-                return exception_status::kSuccess;
+        if (*this).filter == PRIVATE_NAMES_ONLY {
+            if !is_symbol(key.deref_object()) {
+                return ExceptionStatus::Success;
             }
             if !Symbol::is_any_private_name(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Symbol>(
-                    key.internal_op_deref_const_1a7e3(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
+                cast::<TaggedObject, Tagged<Symbol>, Symbol, Object>(key.deref_object()).arrow(),
             ) {
-                return exception_status::kSuccess;
+                return ExceptionStatus::Success;
             }
-        } else if IsSymbol(key.internal_op_deref_const_1a7e3()) {
-            if ((*this).filter_ & crate::src::objects::property_details::SKIP_SYMBOLS) as i32 != 0 {
-                return exception_status::kSuccess;
+        } else if is_symbol(key.deref_object()) {
+            if ((*this).filter & property_details::SKIP_SYMBOLS) as i32 != 0 {
+                return ExceptionStatus::Success;
             }
-            if Symbol::is_any_private(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Symbol>(
-                    key.internal_op_deref_const_1a7e3(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            ) {
-                return exception_status::kSuccess;
+            if Symbol::is_any_private(cast::<TaggedObject, Tagged<Symbol>, Symbol, Object>(key.deref_object()).arrow())
+            {
+                return ExceptionStatus::Success;
             }
-        } else if ((*this).filter_ & SKIP_STRINGS) as i32 != 0 {
-            return exception_status::kSuccess;
+        } else if ((*this).filter & SKIP_STRINGS) as i32 != 0 {
+            return ExceptionStatus::Success;
         }
-        if Self::IsShadowed(this, key) {
-            return exception_status::kSuccess;
+        if Self::is_shadowed(this, key) {
+            return ExceptionStatus::Success;
         }
-        if (*this).keys_.base.is_null() {
-            (*this).keys_ =
-                OrderedHashSet::Allocate_Isolate((*this).isolate_, 16, allocation_type::kYoung).ToHandleChecked();
+        if (*this).keys.base.is_null() {
+            (*this).keys = OrderedHashSet::allocate((*this).isolate, 16, AllocationType::Young).to_handle_checked();
         }
         let mut index: u32 = 0;
-        if convert == CONVERT_TO_ARRAY_INDEX
-            && IsString(key.internal_op_deref_const_1a7e3())
-            && String_::AsArrayIndex(
-                internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(key, SourceLocation::CurrentIfDebug())
-                    .op_arrow()
-                    .internal_op_arrow_const_e867b()
-                    .op_arrow(),
+        if matches!(convert, AddKeyConversion::CONVERT_TO_ARRAY_INDEX)
+            && is_string(key.deref_object())
+            && String::as_array_index(
+                cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(key).arrow().arrow().arrow(),
                 &raw mut index,
             )
         {
-            key = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-                FactoryBase::<Factory>::NewNumberFromUint::<0>(
-                    Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
-                    index,
-                ),
-            );
+            key = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
+                Isolate,
+                { AllocationType::Young as u8 },
+            >(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                index,
+            ));
         }
-        let new_set_candidate = OrderedHashSet::Add_Handle(Self::isolate(this), Self::keys(this), key);
+        let new_set_candidate = OrderedHashSet::add_handle(Self::isolate(this), Self::keys(this), key);
         let mut new_set = Handle::<OrderedHashSet>::new();
-        if !new_set_candidate.internal_ToHandle_T_const_64_1503d(&raw mut new_set) {
-            // Replace generic RangeError exception with a more descriptive one.
-            Isolate::clear_exception((*this).isolate_);
-            let isolate = (*this).isolate_;
-            Isolate::Throw(
+        if !new_set_candidate.to_handle(&raw mut new_set) {
+            // Replace generic range_error exception with a more descriptive one.
+            Isolate::clear_exception((*this).isolate);
+            let isolate = (*this).isolate;
+            Isolate::throw(
                 isolate,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyProperties)
-                        .internal_op_deref_const_a21ff()
+                TaggedObject::from_tagged_impl(
+                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::TooManyProperties)
+                        .deref()
                         .base
                         .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return exception_status::kException;
+            return ExceptionStatus::Exception;
         }
-        if new_set
-            .internal_op_deref_const_a21ff()
-            .base
-            .base
-            .op_ne::<1>((*this).keys_.internal_op_deref_const_a21ff().base.base)
-        {
-            // The keys_ Set is converted directly to a FixedArray in GetKeys which can
+        if new_set.deref().base.base.ne((*this).keys.deref().base.base) {
+            // The keys Set is converted directly to a FixedArray in get_keys which can
             // be left-trimmer. Hence the previous Set should not keep a pointer to the
             // new one.
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                (*this).keys_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                OrderedHashTable::<OrderedHashSet, 1>::NextTableIndex::<{ OrderedHashSet::kPrefixSize }>() as u32,
+            <TaggedArrayBase<FixedArray, Object>>::set(
+                (*this).keys.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                OrderedHashTable::<OrderedHashSet, 1>::next_table_index::<{ OrderedHashSet::PREFIX_SIZE }>() as u32,
                 Smi::zero(),
             );
-            (*this).keys_ = new_set;
+            (*this).keys = new_set;
         }
-        exception_status::kSuccess
+        ExceptionStatus::Success
     }
 
-    pub unsafe fn AddKeys_DirectHandle_FixedArray(
+    pub unsafe fn add_keys(
         this: *mut Self,
         array: DirectHandle<FixedArray>,
         convert: AddKeyConversion,
     ) -> ExceptionStatus {
-        let add_length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        let add_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            array.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..add_length {
-            let current = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
+            let current = DirectHandle::<Object>::with_object_object(
+                <TaggedArrayBase<FixedArray, Object>>::get(
+                    array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
-                (*this).isolate_,
+                (*this).isolate,
             );
-            let status_enum_result = Self::AddKey_DirectHandle_Object(this, current, convert);
-            if op_lnot(status_enum_result) {
+            let status_enum_result = Self::add_key_direct_handle(this, current, convert);
+            if not(status_enum_result) {
                 return status_enum_result;
             }
         }
-        exception_status::kSuccess
+        ExceptionStatus::Success
     }
 
-    pub unsafe fn AddKeys(this: *mut Self, array: DirectHandle<JSArray>, convert: AddKeyConversion) -> ExceptionStatus {
-        let accessor = JSObject::GetElementsAccessor(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject
-        );
-        ((**(accessor as *const *const ElementsAccessor_vtable)).AddElementsToKeyAccumulator)(
+    pub unsafe fn add_keys_js_array(
+        this: *mut Self,
+        array: DirectHandle<JSArray>,
+        convert: AddKeyConversion,
+    ) -> ExceptionStatus {
+        let accessor = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
+        ExceptionStatus::exception_status(((**(accessor as *const *const ElementsAccessorVtable))
+            .add_elements_to_key_accumulator)(
             accessor,
-            rt::same_bytes(DirectHandle::<JSObject>::new_T_669::<JSArray>(array)),
+            rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_array(array)),
             this,
-            convert,
-        )
+            convert as u32,
+        ))
     }
 }
 
-pub unsafe fn FilterProxyKeys(
+pub unsafe fn filter_proxy_keys(
     accumulator: *mut KeyAccumulator,
     owner: DirectHandle<JSProxy>,
     keys: DirectHandle<FixedArray>,
@@ -388,376 +593,337 @@ pub unsafe fn FilterProxyKeys(
 ) -> MaybeDirectHandle<FixedArray> {
     if filter == ALL_PROPERTIES {
         // Nothing to do.
-        return MaybeDirectHandle::<FixedArray>::new_T_259::<FixedArray>(keys);
+        return MaybeDirectHandle::from_direct_handle(keys);
     }
     let isolate = KeyAccumulator::isolate(accumulator);
     let mut store_position: u32 = 0;
-    let keys_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-        keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    let keys_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        keys.arrow().arrow().arrow() as *const FixedArrayBase,
     ));
     for i in 0..keys_len {
-        let key = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        let key = DirectHandle::<Name>::with_object(
+            cast::<TaggedObject, Tagged<Name>, Name, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                i,
+            )),
             isolate,
         );
-        if Object::FilterKey(
-            Tagged_Object::new_TaggedImpl_1_usize(key.internal_op_deref_const_6bcd5().base.base),
-            filter,
-        ) {
+        if Object::filter_key(TaggedObject::from_tagged_impl(key.deref().base.base), filter) {
             // Skip this key.
             continue;
         }
         if skip_indices {
             let mut index: u32 = 0;
-            if Name::AsArrayIndex(key.op_arrow().internal_op_arrow_const_e867b().op_arrow(), &raw mut index) {
+            if Name::as_array_index(key.arrow().arrow().arrow(), &raw mut index) {
                 // Skip this key.
                 continue;
             }
         }
         if (filter & ONLY_ENUMERABLE) as i32 != 0 {
             let mut desc = PropertyDescriptor::new();
-            let found = JSProxy::GetOwnPropertyDescriptor(isolate, owner, key, &raw mut desc);
-            if found.v8_IsEmpty_const_ccf13() {
-                return MaybeDirectHandle::<FixedArray>::new();
-            }
-            if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+            let found = JSProxy::get_own_property_descriptor(isolate, owner, key, &raw mut desc);
+            maybe_return!(found, MaybeDirectHandle::<FixedArray>::new());
+            if !Maybe::<bool>::from_just(&raw const found) {
                 continue;
             }
             if !PropertyDescriptor::enumerable(&raw const desc) {
-                KeyAccumulator::AddShadowingKey(accumulator, DirectHandle::<Object>::new_T_669::<Name>(key));
+                KeyAccumulator::add_shadowing_key(accumulator, DirectHandle::<Object>::from_direct_handle_name(key));
                 continue;
             }
         }
         // Keep this key.
         if store_position != i {
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                keys.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 store_position,
-                Tagged_Object::new_TaggedImpl_1_usize(key.internal_op_deref_const_6bcd5().base.base),
-                kDefaultMode,
+                TaggedObject::from_tagged_impl(key.deref().base.base),
+                DEFAULT_MODE,
             );
         }
         store_position = store_position.wrapping_add(1);
     }
-    MaybeDirectHandle::<FixedArray>::new_T_259::<FixedArray>(FixedArray::RightTrimOrEmpty_DirectHandle(
-        isolate,
-        keys,
-        store_position,
-    ))
+    MaybeDirectHandle::from_direct_handle(FixedArray::right_trim_or_empty_direct_handle(isolate, keys, store_position))
 }
 
 impl KeyAccumulator {
     /// Returns "nothing" in case of exception, "true" on success.
-    pub unsafe fn AddKeysFromJSProxy(
+    pub unsafe fn add_keys_from_js_proxy(
         this: *mut Self,
         proxy: DirectHandle<JSProxy>,
         mut keys: DirectHandle<FixedArray>,
     ) -> Maybe<bool> {
         // Postpone the enumerable check for for-in to the ForInFilter step.
-        if !(*this).is_for_in_ {
-            if !FilterProxyKeys(this, proxy, keys, (*this).filter_, (*this).skip_indices_)
-                .internal_To_T_const_289_0bbc7(&raw mut keys)
-            {
-                return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
-            }
+        if !(*this).is_for_in {
+            assign_return_on_exception_3!(
+                &raw mut keys,
+                filter_proxy_keys(this, proxy, keys, (*this).filter, (*this).skip_indices)
+            );
         }
         // https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-ownpropertykeys
         // As of 10.5.11.9 says, the keys collected from Proxy should not contain
         // any duplicates. And the order of the keys is preserved by the
         // OrderedHashTable.
-        if op_lnot(Self::AddKeys_DirectHandle_FixedArray(this, keys, CONVERT_TO_ARRAY_INDEX)) {
-            return v8_Nothing_135_9b137();
-        }
-        v8_Just_T_148_b0ff5::<bool>(true)
+        return_nothing_if_not_successful!(Self::add_keys(this, keys, AddKeyConversion::CONVERT_TO_ARRAY_INDEX));
+        just_move::<bool>(true)
     }
 
-    pub unsafe fn CollectKeys(
+    pub unsafe fn collect_keys(
         this: *mut Self,
         receiver: DirectHandle<JSReceiver>,
         object: DirectHandle<JSReceiver>,
     ) -> Maybe<bool> {
         // Proxies have no hidden prototype and we should not trigger the
         // [[GetPrototypeOf]] trap on the last iteration when using
-        // AdvanceFollowingProxies.
-        if (*this).mode_ == key_collection_mode::kOwnOnly
-            && IsJSProxy_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base)
-        {
-            if Self::CollectOwnJSProxyKeys(
-                this,
-                receiver,
-                internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSProxy>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
+        // advance_following_proxies.
+        if matches!((*this).mode, KeyCollectionMode::OwnOnly) && is_js_proxy_heap_object(object.deref().base) {
+            maybe_return!(
+                Self::collect_own_js_proxy_keys(
+                    this,
+                    receiver,
+                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSProxy>, JSProxy, JSReceiver>(object)
                 ),
-            )
-            .v8_IsEmpty_const_ccf13()
-            {
-                return v8_Nothing_135_9b137();
-            }
-            return v8_Just_T_148_b0ff5::<bool>(true);
+                nothing_bool()
+            );
+            return just_move::<bool>(true);
         }
-        let end: PrototypeIterator_WhereToEnd = if (*this).mode_ == key_collection_mode::kOwnOnly {
-            PrototypeIterator::END_AT_NON_HIDDEN
+        let end: WhereToEnd = if matches!((*this).mode, KeyCollectionMode::OwnOnly) {
+            WhereToEnd::END_AT_NON_HIDDEN
         } else {
-            PrototypeIterator::END_AT_NULL
+            WhereToEnd::END_AT_NULL
         };
         {
-            rt::local!(iter, PrototypeIterator);
-            PrototypeIterator::ctor_DirectHandle_JSReceiver(iter, (*this).isolate_, object, kStartAtReceiver, end);
-            while !PrototypeIterator::IsAtEnd(iter) {
+            rt::local!(
+                iter = PrototypeIterator::construct((*this).isolate, object, WhereToStart::StartAtReceiver, end)
+            );
+            while !PrototypeIterator::is_at_end(iter) {
                 // Start the shadow checks only after the first prototype has added
                 // shadowing keys.
-                if Self::HasShadowingKeys(this) {
-                    (*this).skip_shadow_check_ = false;
+                if Self::has_shadowing_keys(this) {
+                    (*this).skip_shadow_check = false;
                 }
-                let current = PrototypeIterator::GetCurrent_PrototypeIterator_ref::<JSReceiver>(iter);
-                let mut result = v8_Just_T_148_b0ff5::<bool>(false); // Dummy initialization.
-                if IsJSProxy_Tagged_HeapObject(current.internal_op_deref_const_6bcd5().base) {
-                    result = Self::CollectOwnJSProxyKeys(
+                let current = PrototypeIterator::get_current_with_iterator::<JSReceiver>(iter);
+                let mut result = just_move::<bool>(false); // Dummy initialization.
+                if is_js_proxy_heap_object(current.deref().base) {
+                    result = Self::collect_own_js_proxy_keys(
                         this,
                         receiver,
-                        internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSProxy>(
-                            current,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
+                        cast::<DirectHandle<JSReceiver>, DirectHandle<JSProxy>, JSProxy, JSReceiver>(current),
                     );
-                } else if IsWasmObject_Tagged_HeapObject(current.internal_op_deref_const_6bcd5().base) {
-                    if (*this).mode_ == key_collection_mode::kIncludePrototypes {
+                } else if is_wasm_object_heap_object(current.deref().base) {
+                    if matches!((*this).mode, KeyCollectionMode::IncludePrototypes) {
                         // No keys to report, also no reason to stop iterating.
-                        result = v8_Just_T_148_b0ff5::<bool>(true);
+                        result = just_move::<bool>(true);
                     }
                 } else {
-                    result = Self::CollectOwnKeys(
+                    result = Self::collect_own_keys(
                         this,
-                        internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-                            current,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
+                        cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(current),
                     );
                 }
-                if result.v8_IsEmpty_const_ccf13() {
-                    return v8_Nothing_135_9b137();
-                }
-                if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result) {
+                maybe_return!(result, nothing_bool());
+                if !Maybe::<bool>::from_just(&raw const result) {
                     // |false| means "stop iterating".
                     break;
                 }
                 // Iterate through proxies but ignore access checks case on API objects for
-                // OWN_ONLY keys handled in CollectOwnKeys.
-                if !PrototypeIterator::AdvanceFollowingProxiesIgnoringAccessChecks(iter) {
-                    return v8_Nothing_135_9b137();
+                // OWN_ONLY keys handled in collect_own_keys.
+                if !PrototypeIterator::advance_following_proxies_ignoring_access_checks(iter) {
+                    return nothing_bool();
                 }
-                if !(*this).last_non_empty_prototype_.is_null()
-                    && (*this)
-                        .last_non_empty_prototype_
-                        .internal_op_deref_const_6bcd5()
-                        .base
-                        .base
-                        .op_eq::<1>(current.internal_op_deref_const_6bcd5().base.base)
+                if !(*this).last_non_empty_prototype.is_null()
+                    && (*this).last_non_empty_prototype.deref().base.base.eq(current.deref().base.base)
                 {
                     break;
                 }
             }
         }
-        v8_Just_T_148_b0ff5::<bool>(true)
+        just_move::<bool>(true)
     }
 
-    pub unsafe fn HasShadowingKeys(this: *mut Self) -> bool { !(*this).shadowing_keys_.base.is_null() }
+    pub unsafe fn has_shadowing_keys(this: *mut Self) -> bool { !(*this).shadowing_keys.base.is_null() }
 
-    pub unsafe fn IsShadowed(this: *mut Self, key: DirectHandle<Object>) -> bool {
-        if !Self::HasShadowingKeys(this) || (*this).skip_shadow_check_ {
+    pub unsafe fn is_shadowed(this: *mut Self, key: DirectHandle<Object>) -> bool {
+        if !Self::has_shadowing_keys(this) || (*this).skip_shadow_check {
             return false;
         }
-        ObjectHashSet::Has((*this).shadowing_keys_.internal_op_arrow_const_e867b().op_arrow(), (*this).isolate_, key)
+        ObjectHashSet::has((*this).shadowing_keys.arrow().arrow(), (*this).isolate, key)
     }
 
     /// Shadowing keys are used to filter keys. This happens when non-enumerable
     /// keys appear again on the prototype chain.
-    pub unsafe fn AddShadowingKey_Tagged_Object(
+    pub unsafe fn add_shadowing_key_tagged(
         this: *mut Self,
-        key: Tagged_Object,
-        allow_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<true>,
+        key: TaggedObject,
+        allow_gc: *mut PerThreadAssertScopeEmpty<true>,
     ) {
-        if (*this).mode_ == key_collection_mode::kOwnOnly {
+        if matches!((*this).mode, KeyCollectionMode::OwnOnly) {
             return;
         }
-        Self::AddShadowingKey(this, direct_handle_Object(key, (*this).isolate_));
+        Self::add_shadowing_key(this, direct_handle_tagged::<TaggedObject, Object>(key, (*this).isolate));
     }
 
-    pub unsafe fn AddShadowingKey(this: *mut Self, key: DirectHandle<Object>) {
-        if (*this).mode_ == key_collection_mode::kOwnOnly {
+    pub unsafe fn add_shadowing_key(this: *mut Self, key: DirectHandle<Object>) {
+        if matches!((*this).mode, KeyCollectionMode::OwnOnly) {
             return;
         }
-        if (*this).shadowing_keys_.base.is_null() {
-            (*this).shadowing_keys_ = HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_New_Isolate_ptr_u32_AllocationType_MinimumCapacity__1737d::<{ HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_kEntrySize_12a2c }, { HashTable::<ObjectHashSet, ObjectHashSetShape>::internal_kElementsStartIndex_d7850 }>((*this).isolate_, 16, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
+        if (*this).shadowing_keys.base.is_null() {
+            (*this).shadowing_keys = HashTable::<ObjectHashSet, ObjectHashSetShape>::make(
+                (*this).isolate,
+                16,
+                AllocationType::Young,
+                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+            );
         }
-        (*this).shadowing_keys_ = ObjectHashSet::Add(Self::isolate(this), (*this).shadowing_keys_, key);
+        (*this).shadowing_keys = ObjectHashSet::add(Self::isolate(this), (*this).shadowing_keys, key);
     }
 }
 
-pub unsafe fn TrySettingEmptyEnumCache(object: internal_Tagged_c3d49<JSReceiver>) {
-    let map = HeapObject::map(object.op_arrow() as *const HeapObject);
-    if !Map::OnlyHasSimpleProperties(map.op_arrow()) {
+pub unsafe fn try_setting_empty_enum_cache(object: Tagged<JSReceiver>) {
+    let map = HeapObject::map(object.arrow() as *const HeapObject);
+    if !Map::only_has_simple_properties(map.arrow()) {
         return;
     }
-    if Map::NumberOfEnumerableProperties(map.op_arrow()) > 0 {
+    if Map::number_of_enumerable_properties(map.arrow()) > 0 {
         return;
     }
-    Map::SetEnumLength(map.op_arrow(), 0);
+    Map::set_enum_length(map.arrow(), 0);
 }
 
-pub unsafe fn CheckAndInitializeEmptyEnumCache(object: internal_Tagged_c3d49<JSReceiver>) -> bool {
-    if Map::EnumLength(HeapObject::map(object.op_arrow() as *const HeapObject).op_arrow()) == kInvalidEnumCacheSentinel
-    {
-        TrySettingEmptyEnumCache(object);
+pub unsafe fn check_and_initialize_empty_enum_cache(object: Tagged<JSReceiver>) -> bool {
+    if Map::enum_length(HeapObject::map(object.arrow() as *const HeapObject).arrow()) == INVALID_ENUM_CACHE_SENTINEL {
+        try_setting_empty_enum_cache(object);
     }
-    if Map::EnumLength(HeapObject::map(object.op_arrow() as *const HeapObject).op_arrow()) != 0 {
+    if Map::enum_length(HeapObject::map(object.arrow() as *const HeapObject).arrow()) != 0 {
         return false;
     }
-    !JSObject::HasEnumerableElements(
-        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(object, SourceLocation::CurrentIfDebug())
-            .op_arrow(),
+    !JSObject::has_enumerable_elements(
+        cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(object).arrow(),
     )
 }
 
 impl FastKeyAccumulator {
-    pub unsafe fn Prepare(this: *mut Self) {
+    pub unsafe fn prepare(this: *mut Self) {
         // Directly go for the fast path for OWN_ONLY keys.
-        if (*this).mode_ == key_collection_mode::kOwnOnly {
+        if matches!((*this).mode, KeyCollectionMode::OwnOnly) {
             return;
         }
         // Fully walk the prototype chain and find the last prototype with keys.
-        (*this).has_initialized_and_usable_enum_cache_ = false;
-        (*this).has_empty_prototype_ = true;
-        (*this).only_own_has_simple_elements_ = !IsCustomElementsReceiverMap(HeapObject::map(
-            (*this).receiver_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
+        (*this).has_initialized_and_usable_enum_cache = false;
+        (*this).has_empty_prototype = true;
+        (*this).only_own_has_simple_elements = !is_custom_elements_receiver_map(HeapObject::map(
+            (*this).receiver.arrow().arrow().arrow() as *const HeapObject,
         ));
-        let mut last_prototype = <internal_Tagged_c3d49<JSReceiver>>::new();
-        (*this).may_have_elements_ = Self::MayHaveElements(this, (*this).receiver_.internal_op_deref_const_6bcd5());
+        let mut last_prototype = <Tagged<JSReceiver>>::new();
+        (*this).may_have_elements = Self::may_have_elements_with_receiver(this, (*this).receiver.deref());
         {
-            rt::local!(iter, PrototypeIterator);
-            PrototypeIterator::ctor(
-                iter,
-                (*this).isolate_,
-                (*this).receiver_.internal_op_deref_const_6bcd5(),
-                kStartAtPrototype,
-                PrototypeIterator::END_AT_NULL,
+            rt::local!(
+                iter = PrototypeIterator::construct_tagged(
+                    (*this).isolate,
+                    (*this).receiver.deref(),
+                    WhereToStart::StartAtPrototype,
+                    WhereToEnd::END_AT_NULL
+                )
             );
-            while !PrototypeIterator::IsAtEnd(iter) {
+            while !PrototypeIterator::is_at_end(iter) {
                 'next: {
-                    let current = PrototypeIterator::GetCurrent::<JSReceiver>(iter);
-                    if !(*this).may_have_elements_ || (*this).only_own_has_simple_elements_ {
-                        if Self::MayHaveElements(this, current) {
-                            (*this).may_have_elements_ = true;
-                            (*this).only_own_has_simple_elements_ = false;
+                    let current = PrototypeIterator::get_current::<Tagged<JSReceiver>, JSReceiver>(iter);
+                    if !(*this).may_have_elements || (*this).only_own_has_simple_elements {
+                        if Self::may_have_elements_with_receiver(this, current) {
+                            (*this).may_have_elements = true;
+                            (*this).only_own_has_simple_elements = false;
                         }
                     }
-                    let has_no_properties = CheckAndInitializeEmptyEnumCache(current);
+                    let has_no_properties = check_and_initialize_empty_enum_cache(current);
                     if has_no_properties {
                         break 'next;
                     }
                     last_prototype = current;
-                    (*this).has_empty_prototype_ = false;
+                    (*this).has_empty_prototype = false;
                 }
-                PrototypeIterator::Advance(iter);
+                PrototypeIterator::advance(iter);
             }
         }
         // Check if we should try to create/use prototype info cache.
-        (*this).try_prototype_info_cache_ = Self::TryPrototypeInfoCache(this, (*this).receiver_);
-        if (*this).has_prototype_info_cache_ {
+        (*this).try_prototype_info_cache = Self::try_prototype_info_cache(this, (*this).receiver);
+        if (*this).has_prototype_info_cache {
             return;
         }
-        if (*this).has_empty_prototype_ {
-            (*this).has_initialized_and_usable_enum_cache_ = Map::EnumLength(
-                HeapObject::map(
-                    (*this).receiver_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                )
-                .op_arrow(),
-            ) != kInvalidEnumCacheSentinel
-                && !(*this).may_have_elements_;
+        if (*this).has_empty_prototype {
+            (*this).has_initialized_and_usable_enum_cache = Map::enum_length(
+                HeapObject::map((*this).receiver.arrow().arrow().arrow() as *const HeapObject).arrow(),
+            ) != INVALID_ENUM_CACHE_SENTINEL
+                && !(*this).may_have_elements;
         } else if !last_prototype.base.is_null() {
-            (*this).last_non_empty_prototype_ =
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSReceiver>(last_prototype, (*this).isolate_);
+            (*this).last_non_empty_prototype =
+                direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(last_prototype, (*this).isolate);
         }
     }
 }
 
-pub unsafe fn ReduceFixedArrayTo(
+pub unsafe fn reduce_fixed_array_to(
     isolate: *mut Isolate,
     array: Handle<FixedArray>,
     length: u32,
     used_same_array: *mut bool,
 ) -> Handle<FixedArray> {
-    let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-        array.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        array.arrow().arrow() as *const FixedArrayBase,
     ));
     if array_len == length {
         *used_same_array = true;
         return array;
     }
-    Factory::CopyFixedArrayUpTo(
+    Factory::copy_fixed_array_up_to(
         Isolate::factory(isolate),
-        DirectHandle::<FixedArray>::internal_new_T_674_f08ef(array),
+        DirectHandle::<FixedArray>::from_handle(array),
         length,
-        allocation_type::kYoung,
+        AllocationType::Young,
     )
 }
 
 /// Initializes and directly returns the enum cache. Users of this function
 /// have to make sure to never directly leak the enum cache (check the value
 /// of the out parameter is_from_enum_cache).
-pub unsafe fn GetFastEnumPropertyKeys(
+pub unsafe fn get_fast_enum_property_keys(
     isolate: *mut Isolate,
     object: DirectHandle<JSObject>,
     is_from_enum_cache: *mut bool,
 ) -> Handle<FixedArray> {
-    let map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-        HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
-        isolate,
-    );
-    let keys = Handle::<FixedArray>::internal_new_T_Isolate_ptr_8d6f3(
+    let map =
+        DirectHandle::<Map>::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate);
+    let keys = Handle::<FixedArray>::with_object(
         EnumCache::keys(
-            DescriptorArray::enum_cache(
-                Map::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-            )
-            .op_arrow(),
+            DescriptorArray::enum_cache(Map::instance_descriptors(map.arrow().arrow().arrow()).arrow()).arrow(),
         ),
         isolate,
     );
     // Check if the {map} has a valid enum length, which implies that it
     // must have a valid enum cache as well.
-    let mut enum_length = Map::EnumLength(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    if enum_length != kInvalidEnumCacheSentinel {
-        StatsCounter::Increment(Counters::enum_cache_hits(Isolate::counters(isolate)), 1);
-        return ReduceFixedArrayTo(isolate, keys, enum_length as u32, is_from_enum_cache);
+    let mut enum_length = Map::enum_length(map.arrow().arrow().arrow());
+    if enum_length != INVALID_ENUM_CACHE_SENTINEL {
+        StatsCounter::increment(Counters::enum_cache_hits(Isolate::counters(isolate)), 1);
+        return reduce_fixed_array_to(isolate, keys, enum_length as u32, is_from_enum_cache);
     }
     // Determine the actual number of enumerable properties of the {map}.
-    enum_length = Map::NumberOfEnumerableProperties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+    enum_length = Map::number_of_enumerable_properties(map.arrow().arrow().arrow());
     // Check if there's already a shared enum cache on the {map}s
     // DescriptorArray with sufficient number of entries.
     if enum_length as u32
-        <= *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            keys.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        <= *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            keys.arrow().arrow() as *const FixedArrayBase
         ))
     {
-        if Map::OnlyHasSimpleProperties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            Map::SetEnumLength(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), enum_length);
+        if Map::only_has_simple_properties(map.arrow().arrow().arrow()) {
+            Map::set_enum_length(map.arrow().arrow().arrow(), enum_length);
         }
-        StatsCounter::Increment(Counters::enum_cache_hits(Isolate::counters(isolate)), 1);
-        return ReduceFixedArrayTo(isolate, keys, enum_length as u32, is_from_enum_cache);
+        StatsCounter::increment(Counters::enum_cache_hits(Isolate::counters(isolate)), 1);
+        return reduce_fixed_array_to(isolate, keys, enum_length as u32, is_from_enum_cache);
     }
     *is_from_enum_cache = true;
-    FastKeyAccumulator::InitializeFastPropertyEnumCache(isolate, map, enum_length, allocation_type::kOld)
+    FastKeyAccumulator::initialize_fast_property_enum_cache(isolate, map, enum_length, AllocationType::Old)
 }
 
-pub unsafe fn GetOwnKeysWithElements_0(
+pub unsafe fn get_own_keys_with_elements_no_fast_properties(
     isolate: *mut Isolate,
     object: DirectHandle<JSObject>,
     convert: GetKeysConversion,
@@ -765,40 +931,36 @@ pub unsafe fn GetOwnKeysWithElements_0(
     is_from_enum_cache: *mut bool,
 ) -> MaybeHandle<FixedArray> {
     // TODO(cbruni): preallocate big enough array to also hold elements.
-    let keys = KeyAccumulator::GetOwnEnumPropertyKeys(isolate, object, is_from_enum_cache);
+    let keys = KeyAccumulator::get_own_enum_property_keys(isolate, object, is_from_enum_cache);
     let result: MaybeHandle<FixedArray>;
     if skip_indices {
-        result = MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(keys);
+        result = MaybeHandle::<FixedArray>::from_handle::<FixedArray>(keys);
     } else {
-        let accessor = JSObject::GetElementsAccessor(object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        result = ElementsAccessor::PrependElementIndices(
+        let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
+        result = ElementsAccessor::prepend_element_indices(
             accessor,
             isolate,
             object,
-            DirectHandle::<FixedArray>::internal_new_T_674_f08ef(keys),
+            DirectHandle::<FixedArray>::from_handle(keys),
             convert,
             ONLY_ENUMERABLE,
         );
-        // PrependElementIndices always returns a new array.
+        // prepend_element_indices always returns a new array.
         *is_from_enum_cache = false;
     }
     let mut result_array = Handle::<FixedArray>::new();
-    if (*v8_flags.p()).trace_for_in_enumerate.to_bool()
-        && result.internal_ToHandle_T_const_64_1503d(&raw mut result_array)
-    {
-        PrintF(
+    if (*V8_FLAGS.p()).trace_for_in_enumerate.to_bool() && result.to_handle(&raw mut result_array) {
+        print_f(
             c"| strings=%d symbols=0 elements=%u || prototypes>=1 ||\n".as_ptr(),
             rt::va!(
-                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                    keys.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase
+                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    keys.arrow().arrow() as *const FixedArrayBase
                 )),
-                (*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                    result_array.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase
+                (*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    result_array.arrow().arrow() as *const FixedArrayBase
                 )))
-                .wrapping_sub(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-                    &mut FixedArrayBase::ulength(
-                        keys.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase
-                    )
+                .wrapping_sub(*StrongAlias::<HeapObjectSizeTag, u32>::value_2(
+                    &mut FixedArrayBase::ulength(keys.arrow().arrow() as *const FixedArrayBase)
                 ))
             ),
         );
@@ -806,47 +968,43 @@ pub unsafe fn GetOwnKeysWithElements_0(
     result
 }
 
-pub unsafe fn GetOwnKeysWithElements_1(
+pub unsafe fn get_own_keys_with_elements_fast_properties(
     isolate: *mut Isolate,
     object: DirectHandle<JSObject>,
     convert: GetKeysConversion,
     skip_indices: bool,
     is_from_enum_cache: *mut bool,
 ) -> MaybeHandle<FixedArray> {
-    let keys = GetFastEnumPropertyKeys(isolate, object, is_from_enum_cache);
+    let keys = get_fast_enum_property_keys(isolate, object, is_from_enum_cache);
     let result: MaybeHandle<FixedArray>;
     if skip_indices {
-        result = MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(keys);
+        result = MaybeHandle::<FixedArray>::from_handle::<FixedArray>(keys);
     } else {
-        let accessor = JSObject::GetElementsAccessor(object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        result = ElementsAccessor::PrependElementIndices(
+        let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
+        result = ElementsAccessor::prepend_element_indices(
             accessor,
             isolate,
             object,
-            DirectHandle::<FixedArray>::internal_new_T_674_f08ef(keys),
+            DirectHandle::<FixedArray>::from_handle(keys),
             convert,
             ONLY_ENUMERABLE,
         );
-        // PrependElementIndices always returns a new array.
+        // prepend_element_indices always returns a new array.
         *is_from_enum_cache = false;
     }
     let mut result_array = Handle::<FixedArray>::new();
-    if (*v8_flags.p()).trace_for_in_enumerate.to_bool()
-        && result.internal_ToHandle_T_const_64_1503d(&raw mut result_array)
-    {
-        PrintF(
+    if (*V8_FLAGS.p()).trace_for_in_enumerate.to_bool() && result.to_handle(&raw mut result_array) {
+        print_f(
             c"| strings=%d symbols=0 elements=%u || prototypes>=1 ||\n".as_ptr(),
             rt::va!(
-                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                    keys.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase
+                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    keys.arrow().arrow() as *const FixedArrayBase
                 )),
-                (*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                    result_array.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase
+                (*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    result_array.arrow().arrow() as *const FixedArrayBase
                 )))
-                .wrapping_sub(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-                    &mut FixedArrayBase::ulength(
-                        keys.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase
-                    )
+                .wrapping_sub(*StrongAlias::<HeapObjectSizeTag, u32>::value_2(
+                    &mut FixedArrayBase::ulength(keys.arrow().arrow() as *const FixedArrayBase)
                 ))
             ),
         );
@@ -855,64 +1013,54 @@ pub unsafe fn GetOwnKeysWithElements_1(
 }
 
 impl FastKeyAccumulator {
-    pub unsafe fn GetKeys(
+    pub unsafe fn get_keys(
         this: *mut Self,
         keys_conversion: GetKeysConversion,
         is_from_enum_cache: *mut bool,
     ) -> MaybeHandle<FixedArray> {
-        // TODO(v8:9401): We should extend the fast path of KeyAccumulator::GetKeys to
+        // TODO(v8:9401): We should extend the fast path of KeyAccumulator::get_keys to
         // also use fast path even when filter = SKIP_SYMBOLS. We used to pass wrong
         // filter to use fast path in cases where we tried to verify all properties
         // are enumerable. However these checks weren't correct and passing the wrong
         // filter led to wrong behaviour.
-        if (*this).filter_ == ENUMERABLE_STRINGS {
+        if (*this).filter == ENUMERABLE_STRINGS {
             let mut keys = Handle::<FixedArray>::new();
-            if Self::GetKeysFast(this, keys_conversion, is_from_enum_cache)
-                .internal_ToHandle_T_const_64_1503d(&raw mut keys)
-            {
-                return MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(keys);
+            if Self::get_keys_fast(this, keys_conversion, is_from_enum_cache).to_handle(&raw mut keys) {
+                return MaybeHandle::from_handle::<FixedArray>(keys);
             }
-            if Isolate::has_exception((*this).isolate_) {
-                return MaybeHandle::<FixedArray>::new();
+            if Isolate::has_exception((*this).isolate) {
+                return MaybeHandle::new();
             }
-        } else if (*this).filter_ == SKIP_STRINGS && !Self::MayHaveSymbols(this) {
-            return MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(
-                FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
-                    Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
-                ),
-            );
+        } else if (*this).filter == SKIP_STRINGS && !Self::may_have_symbols(this) {
+            return MaybeHandle::from_handle::<FixedArray>(FactoryBase::<Factory>::empty_fixed_array(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            ));
         }
-        if (*this).try_prototype_info_cache_ {
-            return Self::GetKeysWithPrototypeInfoCache(this, keys_conversion, is_from_enum_cache);
+        if (*this).try_prototype_info_cache {
+            return Self::get_keys_with_prototype_info_cache(this, keys_conversion, is_from_enum_cache);
         }
-        Self::GetKeysSlow(this, keys_conversion)
+        Self::get_keys_slow(this, keys_conversion)
     }
 
-    pub unsafe fn MayHaveSymbols(this: *mut Self) -> bool {
-        let own_only = (*this).has_empty_prototype_ || (*this).mode_ == key_collection_mode::kOwnOnly;
-        let map = HeapObject::map(
-            (*this).receiver_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-        );
-        if !own_only || IsCustomElementsReceiverMap(map) {
+    pub unsafe fn may_have_symbols(this: *mut Self) -> bool {
+        let own_only = (*this).has_empty_prototype || matches!((*this).mode, KeyCollectionMode::OwnOnly);
+        let map = HeapObject::map((*this).receiver.arrow().arrow().arrow() as *const HeapObject);
+        if !own_only || is_custom_elements_receiver_map(map) {
             return true;
         }
         // From this point on we are certain to only collect own keys.
-        if Map::is_dictionary_map(map.op_arrow()) {
+        if Map::is_dictionary_map(map.arrow()) {
             // TODO(olivf): Keep a bit in the dictionary to remember if we have any
             // symbols.
             return true;
         }
-        let num = Map::NumberOfOwnDescriptors(map.op_arrow());
+        let num = Map::number_of_own_descriptors(map.arrow());
         if num == 0 {
             return false;
         }
-        let enum_length = Map::EnumLength(
-            HeapObject::map(
-                (*this).receiver_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-            )
-            .op_arrow(),
-        );
-        if enum_length != kInvalidEnumCacheSentinel {
+        let enum_length =
+            Map::enum_length(HeapObject::map((*this).receiver.arrow().arrow().arrow() as *const HeapObject).arrow());
+        if enum_length != INVALID_ENUM_CACHE_SENTINEL {
             return enum_length != num;
         }
         // TODO(olivf): Keep a bit in the descriptor to remember if we have any
@@ -920,69 +1068,55 @@ impl FastKeyAccumulator {
         true
     }
 
-    pub unsafe fn GetKeysFast(
+    pub unsafe fn get_keys_fast(
         this: *mut Self,
         keys_conversion: GetKeysConversion,
         is_from_enum_cache: *mut bool,
     ) -> MaybeHandle<FixedArray> {
-        let own_only = (*this).has_empty_prototype_ || (*this).mode_ == key_collection_mode::kOwnOnly;
-        let map = HeapObject::map(
-            (*this).receiver_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-        );
-        if !own_only || IsCustomElementsReceiverMap(map) {
-            return MaybeHandle::<FixedArray>::new();
+        let own_only = (*this).has_empty_prototype || matches!((*this).mode, KeyCollectionMode::OwnOnly);
+        let map = HeapObject::map((*this).receiver.arrow().arrow().arrow() as *const HeapObject);
+        if !own_only || is_custom_elements_receiver_map(map) {
+            return MaybeHandle::new();
         }
         // From this point on we are certain to only collect own keys.
-        let object = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-            (*this).receiver_,
-            SourceLocation::CurrentIfDebug(),
-        );
+        let object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).receiver);
         // Do not try to use the enum-cache for dict-mode objects.
-        if Map::is_dictionary_map(map.op_arrow()) {
-            return GetOwnKeysWithElements_0(
-                (*this).isolate_,
+        if Map::is_dictionary_map(map.arrow()) {
+            return get_own_keys_with_elements_no_fast_properties(
+                (*this).isolate,
                 object,
                 keys_conversion,
-                (*this).skip_indices_ || !(*this).may_have_elements_,
+                (*this).skip_indices || !(*this).may_have_elements,
                 is_from_enum_cache,
             );
         }
-        let enum_length = Map::EnumLength(
-            HeapObject::map(
-                (*this).receiver_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-            )
-            .op_arrow(),
-        );
-        if enum_length == kInvalidEnumCacheSentinel {
+        let enum_length =
+            Map::enum_length(HeapObject::map((*this).receiver.arrow().arrow().arrow() as *const HeapObject).arrow());
+        if enum_length == INVALID_ENUM_CACHE_SENTINEL {
             let mut keys = Handle::<FixedArray>::new();
             // Try initializing the enum cache and return own properties.
-            if Self::GetOwnKeysWithUninitializedEnumLength(this, is_from_enum_cache)
-                .internal_ToHandle_T_const_64_1503d(&raw mut keys)
-            {
-                if (*v8_flags.p()).trace_for_in_enumerate.to_bool() {
-                    PrintF(
+            if Self::get_own_keys_with_uninitialized_enum_length(this, is_from_enum_cache).to_handle(&raw mut keys) {
+                if (*V8_FLAGS.p()).trace_for_in_enumerate.to_bool() {
+                    print_f(
                         c"| strings=%d symbols=0 elements=0 || prototypes>=1 ||\n".as_ptr(),
-                        rt::va!(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-                            &mut FixedArrayBase::ulength(
-                                keys.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase
-                            )
-                        )),
+                        rt::va!(*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                            keys.arrow().arrow() as *const FixedArrayBase
+                        ))),
                     );
                 }
-                (*this).has_initialized_and_usable_enum_cache_ = Map::EnumLength(
-                    HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
-                ) != kInvalidEnumCacheSentinel;
-                return MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(keys);
+                (*this).has_initialized_and_usable_enum_cache =
+                    Map::enum_length(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow())
+                        != INVALID_ENUM_CACHE_SENTINEL;
+                return MaybeHandle::from_handle::<FixedArray>(keys);
             }
         }
         // The properties-only case failed because there were probably elements on the
         // receiver.
-        GetOwnKeysWithElements_1(
-            (*this).isolate_,
+        get_own_keys_with_elements_fast_properties(
+            (*this).isolate,
             object,
             keys_conversion,
-            (*this).skip_indices_ || !(*this).may_have_elements_,
+            (*this).skip_indices || !(*this).may_have_elements,
             is_from_enum_cache,
         )
     }
@@ -996,623 +1130,575 @@ impl FastKeyAccumulator {
     /// when the caller has already computed it.
     ///
     /// Returns the keys.
-    pub unsafe fn InitializeFastPropertyEnumCache(
+    pub unsafe fn initialize_fast_property_enum_cache(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
         enum_length: i32,
         allocation: AllocationType,
     ) -> Handle<FixedArray> {
-        let descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
-            Map::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        let descriptors = DirectHandle::<DescriptorArray>::with_object(
+            Map::instance_descriptors(map.arrow().arrow().arrow()),
             isolate,
         );
         // The enum cache should have been a hit if the number of enumerable
         // properties is fewer than what's already in the cache.
-        StatsCounter::Increment(Counters::enum_cache_misses(Isolate::counters(isolate)), 1);
+        StatsCounter::increment(Counters::enum_cache_misses(Isolate::counters(isolate)), 1);
         // Create the keys array.
         let mut index: u32 = 0;
         let mut fields_only = true;
-        let keys = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+        let keys = FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             enum_length as u32,
             allocation,
             AllocationHint::new(),
         );
-        let mut range_1 = Map::IterateOwnDescriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
+        let mut range = Map::iterate_own_descriptors(map.arrow().arrow().arrow());
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
             'next: {
-                let i = InternalIndex::op_deref(&raw mut begin_1);
-                let details =
-                    DescriptorArray::GetDetails(descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
-                if details.IsDontEnum() {
+                let i = InternalIndex::deref(&raw mut begin);
+                let details = DescriptorArray::get_details(descriptors.arrow().arrow().arrow(), i);
+                if details.is_dont_enum() {
                     break 'next;
                 }
-                let key = Tagged_Object::new_TaggedImpl_1_usize(
-                    DescriptorArray::GetKey(descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i)
-                        .base
-                        .base,
+                let key = TaggedObject::from_tagged_impl(
+                    DescriptorArray::get_key(descriptors.arrow().arrow().arrow(), i).base.base,
                 );
-                if IsSymbol(key) {
+                if is_symbol(key) {
                     break 'next;
                 }
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    keys.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                <TaggedArrayBase<FixedArray, Object>>::set_value(
+                    keys.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     index,
                     key,
-                    kDefaultMode,
+                    DEFAULT_MODE,
                 );
-                if details.location() != property_location::kField {
+                if !matches!(details.location(), PropertyLocation::Field) {
                     fields_only = false;
                 }
                 index = index.wrapping_add(1);
             }
-            InternalIndex::op_inc(&raw mut begin_1);
+            InternalIndex::inc(&raw mut begin);
         }
         // Optionally also create the indices array.
-        let mut indices = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        );
+        let mut indices = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::empty_fixed_array(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
         if fields_only {
-            indices = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    enum_length as u32,
-                    allocation,
-                    AllocationHint::new(),
-                ),
-            );
+            indices = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                enum_length as u32,
+                allocation,
+                AllocationHint::new(),
+            ));
             index = 0;
-            let raw_map = map.internal_op_deref_const_6bcd5();
-            let raw_indices = indices.internal_op_deref_const_6bcd5();
-            let raw_descriptors = descriptors.internal_op_deref_const_6bcd5();
-            let mut range_2 = Map::IterateOwnDescriptors(raw_map.op_arrow());
-            let mut begin_2 = InternalIndex_Range::begin(&raw mut range_2);
-            let end_2 = InternalIndex_Range::end(&raw mut range_2);
-            while begin_2.op_ne(end_2) {
+            let raw_map = map.deref();
+            let raw_indices = indices.deref();
+            let raw_descriptors = descriptors.deref();
+            let mut range_2 = Map::iterate_own_descriptors(raw_map.arrow());
+            let mut begin_2 = InternalIndexRange::begin(&raw mut range_2);
+            let end_2 = InternalIndexRange::end(&raw mut range_2);
+            while begin_2.ne(end_2) {
                 'next: {
-                    let i = InternalIndex::op_deref(&raw mut begin_2);
-                    let details = DescriptorArray::GetDetails(raw_descriptors.op_arrow(), i);
-                    if details.IsDontEnum() {
+                    let i = InternalIndex::deref(&raw mut begin_2);
+                    let details = DescriptorArray::get_details(raw_descriptors.arrow(), i);
+                    if details.is_dont_enum() {
                         break 'next;
                     }
-                    let key = Tagged_Object::new_TaggedImpl_1_usize(
-                        DescriptorArray::GetKey(raw_descriptors.op_arrow(), i).base.base,
-                    );
-                    if IsSymbol(key) {
+                    let key =
+                        TaggedObject::from_tagged_impl(DescriptorArray::get_key(raw_descriptors.arrow(), i).base.base);
+                    if is_symbol(key) {
                         break 'next;
                     }
-                    let field_index = FieldIndex::ForDetails(raw_map, details);
-                    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                        raw_indices.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                    let field_index = FieldIndex::for_details(raw_map, details);
+                    <TaggedArrayBase<FixedArray, Object>>::set(
+                        raw_indices.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         index,
-                        Smi::FromInt(field_index.GetLoadByFieldIndex()),
+                        Smi::from_int(field_index.get_load_by_field_index()),
                     );
                     index = index.wrapping_add(1);
                 }
-                InternalIndex::op_inc(&raw mut begin_2);
+                InternalIndex::inc(&raw mut begin_2);
             }
         }
-        DescriptorArray::InitializeOrChangeEnumCache(
+        DescriptorArray::initialize_or_change_enum_cache(
             descriptors,
             isolate,
-            DirectHandle::<FixedArray>::internal_new_T_674_f08ef(keys),
+            DirectHandle::<FixedArray>::from_handle(keys),
             indices,
             allocation,
         );
-        if Map::OnlyHasSimpleProperties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            Map::SetEnumLength(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), enum_length);
+        if Map::only_has_simple_properties(map.arrow().arrow().arrow()) {
+            Map::set_enum_length(map.arrow().arrow().arrow(), enum_length);
         }
         keys
     }
 
-    pub unsafe fn GetOwnKeysWithUninitializedEnumLength(
+    pub unsafe fn get_own_keys_with_uninitialized_enum_length(
         this: *mut Self,
         is_from_enum_cache: *mut bool,
     ) -> MaybeHandle<FixedArray> {
-        let object = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-            (*this).receiver_,
-            SourceLocation::CurrentIfDebug(),
-        );
+        let object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).receiver);
         // Uninitialized enum length
-        let map = HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
-        if (*this).may_have_elements_
-            && JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .base
-                .base
-                .op_ne::<1>(ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).empty_fixed_array().base.base.base)
-            && JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base.op_ne::<1>(
-                ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).empty_slow_element_dictionary().base.base.base,
+        let map = HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject);
+        if (*this).may_have_elements
+            && JSObject::elements(object.arrow().arrow().arrow()).base.base.ne(ReadOnlyRoots::from_isolate(
+                (*this).isolate,
             )
+            .empty_fixed_array()
+            .base
+            .base
+            .base)
+            && JSObject::elements(object.arrow().arrow().arrow()).base.base.ne(ReadOnlyRoots::from_isolate(
+                (*this).isolate,
+            )
+            .empty_slow_element_dictionary()
+            .base
+            .base
+            .base)
         {
             // Assume that there are elements.
-            return MaybeHandle::<FixedArray>::new();
+            return MaybeHandle::new();
         }
-        let number_of_own_descriptors = Map::NumberOfOwnDescriptors(map.op_arrow());
+        let number_of_own_descriptors = Map::number_of_own_descriptors(map.arrow());
         if number_of_own_descriptors == 0 {
-            Map::SetEnumLength(map.op_arrow(), 0);
-            return MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(
-                FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
-                    Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
-                ),
-            );
+            Map::set_enum_length(map.arrow(), 0);
+            return MaybeHandle::from_handle::<FixedArray>(FactoryBase::<Factory>::empty_fixed_array(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            ));
         }
         // We have no elements but possibly enumerable property keys, hence we can
         // directly initialize the enum cache.
-        MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(GetFastEnumPropertyKeys(
-            (*this).isolate_,
-            object,
-            is_from_enum_cache,
-        ))
+        MaybeHandle::from_handle::<FixedArray>(get_fast_enum_property_keys((*this).isolate, object, is_from_enum_cache))
     }
 
-    pub unsafe fn GetKeysSlow(this: *mut Self, keys_conversion: GetKeysConversion) -> MaybeHandle<FixedArray> {
-        let mut accumulator = KeyAccumulator::new((*this).isolate_, (*this).mode_, (*this).filter_);
-        KeyAccumulator::set_is_for_in(&raw mut accumulator, (*this).is_for_in_);
-        KeyAccumulator::set_skip_indices(&raw mut accumulator, (*this).skip_indices_);
-        KeyAccumulator::set_last_non_empty_prototype(&raw mut accumulator, (*this).last_non_empty_prototype_);
-        KeyAccumulator::set_may_have_elements(&raw mut accumulator, (*this).may_have_elements_);
-        KeyAccumulator::set_first_prototype_map(&raw mut accumulator, (*this).first_prototype_map_);
-        KeyAccumulator::set_try_prototype_info_cache(&raw mut accumulator, (*this).try_prototype_info_cache_);
-        if KeyAccumulator::CollectKeys(&raw mut accumulator, (*this).receiver_, (*this).receiver_)
-            .v8_IsEmpty_const_ccf13()
-        {
-            return MaybeHandle::<FixedArray>::new();
-        }
-        MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(KeyAccumulator::GetKeys(
-            &raw mut accumulator,
-            keys_conversion,
-        ))
+    pub unsafe fn get_keys_slow(this: *mut Self, keys_conversion: GetKeysConversion) -> MaybeHandle<FixedArray> {
+        let mut accumulator = KeyAccumulator::new((*this).isolate, (*this).mode, (*this).filter);
+        KeyAccumulator::set_is_for_in(&raw mut accumulator, (*this).is_for_in);
+        KeyAccumulator::set_skip_indices(&raw mut accumulator, (*this).skip_indices);
+        KeyAccumulator::set_last_non_empty_prototype(&raw mut accumulator, (*this).last_non_empty_prototype);
+        KeyAccumulator::set_may_have_elements(&raw mut accumulator, (*this).may_have_elements);
+        KeyAccumulator::set_first_prototype_map(&raw mut accumulator, (*this).first_prototype_map);
+        KeyAccumulator::set_try_prototype_info_cache(&raw mut accumulator, (*this).try_prototype_info_cache);
+        maybe_return!(
+            KeyAccumulator::collect_keys(&raw mut accumulator, (*this).receiver, (*this).receiver),
+            MaybeHandle::<FixedArray>::new()
+        );
+        MaybeHandle::from_handle::<FixedArray>(KeyAccumulator::get_keys(&raw mut accumulator, keys_conversion))
     }
 
-    pub unsafe fn GetKeysWithPrototypeInfoCache(
+    pub unsafe fn get_keys_with_prototype_info_cache(
         this: *mut Self,
         keys_conversion: GetKeysConversion,
         is_from_enum_cache: *mut bool,
     ) -> MaybeHandle<FixedArray> {
         let mut own_keys = Handle::<FixedArray>::new();
         let mut own_keys_is_from_enum_cache = false;
-        if (*this).may_have_elements_ {
+        if (*this).may_have_elements {
             let maybe_own_keys: MaybeHandle<FixedArray> = if Map::is_dictionary_map(
-                HeapObject::map(
-                    (*this).receiver_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                )
-                .op_arrow(),
+                HeapObject::map((*this).receiver.arrow().arrow().arrow() as *const HeapObject).arrow(),
             ) {
-                GetOwnKeysWithElements_0(
-                    (*this).isolate_,
-                    internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-                        (*this).receiver_,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                get_own_keys_with_elements_no_fast_properties(
+                    (*this).isolate,
+                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).receiver),
                     keys_conversion,
-                    (*this).skip_indices_,
+                    (*this).skip_indices,
                     &raw mut own_keys_is_from_enum_cache,
                 )
             } else {
-                GetOwnKeysWithElements_1(
-                    (*this).isolate_,
-                    internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-                        (*this).receiver_,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                get_own_keys_with_elements_fast_properties(
+                    (*this).isolate,
+                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).receiver),
                     keys_conversion,
-                    (*this).skip_indices_,
+                    (*this).skip_indices,
                     &raw mut own_keys_is_from_enum_cache,
                 )
             };
-            if !maybe_own_keys.internal_To_T_const_80_722a3(&raw mut own_keys) {
-                return MaybeHandle::<FixedArray>::new_NullMaybeType(kNullMaybe);
+            if !maybe_own_keys.to(&raw mut own_keys) {
+                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
             }
         } else {
-            own_keys = KeyAccumulator::GetOwnEnumPropertyKeys(
-                (*this).isolate_,
-                internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-                    (*this).receiver_,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+            own_keys = KeyAccumulator::get_own_enum_property_keys(
+                (*this).isolate,
+                cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).receiver),
                 &raw mut own_keys_is_from_enum_cache,
             );
         }
-        let prototype_chain_keys: Handle<FixedArray> = if (*this).has_prototype_info_cache_ {
-            internal_handle_T_Isolate_ptr_72_3c72b::<FixedArray>(
-                internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_FixedArray_Undefined, FixedArray>(
-                    PrototypeInfo::prototype_chain_enum_cache(
-                        internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_4234, PrototypeInfo>(
-                            Map::prototype_info(
-                                (*this).first_prototype_map_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                            ),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                (*this).isolate_,
+        let prototype_chain_keys: Handle<FixedArray> = if (*this).has_prototype_info_cache {
+            handle::<Tagged<FixedArray>, FixedArray>(
+                cast::<
+                    TaggedUnion<UnionFixedArraySmiUndefined, TaggedObject>,
+                    Tagged<FixedArray>,
+                    FixedArray,
+                    UnionFixedArraySmiUndefined,
+                >(PrototypeInfo::prototype_chain_enum_cache(
+                    cast::<
+                        TaggedUnion<UnionPrototypeInfoSmi, TaggedObject>,
+                        Tagged<PrototypeInfo>,
+                        PrototypeInfo,
+                        UnionPrototypeInfoSmi,
+                    >(Map::prototype_info((*this).first_prototype_map.arrow().arrow().arrow()))
+                    .arrow(),
+                )),
+                (*this).isolate,
             )
         } else {
-            let mut accumulator = KeyAccumulator::new((*this).isolate_, (*this).mode_, (*this).filter_);
-            KeyAccumulator::set_is_for_in(&raw mut accumulator, (*this).is_for_in_);
-            KeyAccumulator::set_skip_indices(&raw mut accumulator, (*this).skip_indices_);
-            KeyAccumulator::set_last_non_empty_prototype(&raw mut accumulator, (*this).last_non_empty_prototype_);
-            KeyAccumulator::set_may_have_elements(&raw mut accumulator, (*this).may_have_elements_);
-            KeyAccumulator::set_receiver(&raw mut accumulator, (*this).receiver_);
-            KeyAccumulator::set_first_prototype_map(&raw mut accumulator, (*this).first_prototype_map_);
-            KeyAccumulator::set_try_prototype_info_cache(&raw mut accumulator, (*this).try_prototype_info_cache_);
-            if KeyAccumulator::CollectKeys(&raw mut accumulator, (*this).first_prototype_, (*this).first_prototype_)
-                .v8_IsEmpty_const_ccf13()
-            {
-                return MaybeHandle::<FixedArray>::new();
-            }
-            KeyAccumulator::GetKeys(&raw mut accumulator, keys_conversion)
+            let mut accumulator = KeyAccumulator::new((*this).isolate, (*this).mode, (*this).filter);
+            KeyAccumulator::set_is_for_in(&raw mut accumulator, (*this).is_for_in);
+            KeyAccumulator::set_skip_indices(&raw mut accumulator, (*this).skip_indices);
+            KeyAccumulator::set_last_non_empty_prototype(&raw mut accumulator, (*this).last_non_empty_prototype);
+            KeyAccumulator::set_may_have_elements(&raw mut accumulator, (*this).may_have_elements);
+            KeyAccumulator::set_receiver(&raw mut accumulator, (*this).receiver);
+            KeyAccumulator::set_first_prototype_map(&raw mut accumulator, (*this).first_prototype_map);
+            KeyAccumulator::set_try_prototype_info_cache(&raw mut accumulator, (*this).try_prototype_info_cache);
+            maybe_return!(
+                KeyAccumulator::collect_keys(&raw mut accumulator, (*this).first_prototype, (*this).first_prototype),
+                MaybeHandle::<FixedArray>::new()
+            );
+            KeyAccumulator::get_keys(&raw mut accumulator, keys_conversion)
         };
-        let result = CombineKeys(
-            (*this).isolate_,
-            own_keys,
-            prototype_chain_keys,
-            (*this).receiver_,
-            (*this).may_have_elements_,
-        );
-        *is_from_enum_cache = own_keys_is_from_enum_cache && own_keys.base.is_identical_to(result.base);
-        MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(result)
+        let result =
+            combine_keys((*this).isolate, own_keys, prototype_chain_keys, (*this).receiver, (*this).may_have_elements);
+        *is_from_enum_cache = own_keys_is_from_enum_cache && own_keys.base.is_identical_to_handle_base(result.base);
+        MaybeHandle::from_handle::<FixedArray>(result)
     }
 
-    pub unsafe fn MayHaveElements(this: *mut Self, receiver: internal_Tagged_c3d49<JSReceiver>) -> bool {
-        if !IsJSObject_Tagged_HeapObject(receiver.base) {
-            if IsWasmObject_Tagged_HeapObject(receiver.base) {
+    pub unsafe fn may_have_elements_with_receiver(this: *mut Self, receiver: Tagged<JSReceiver>) -> bool {
+        if !is_js_object_heap_object(receiver.base) {
+            if is_wasm_object_heap_object(receiver.base) {
                 return false;
             }
             return true;
         }
-        let object = internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
-            receiver,
-            SourceLocation::CurrentIfDebug(),
-        );
-        if JSObject::HasEnumerableElements(object.op_arrow()) {
+        let object = cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(receiver);
+        if JSObject::has_enumerable_elements(object.arrow()) {
             return true;
         }
-        if JSObject::HasIndexedInterceptor(object.op_arrow()) {
+        if JSObject::has_indexed_interceptor(object.arrow()) {
             return true;
         }
         false
     }
 
-    pub unsafe fn TryPrototypeInfoCache(this: *mut Self, receiver: DirectHandle<JSReceiver>) -> bool {
-        if (*this).may_have_elements_ && !(*this).only_own_has_simple_elements_ {
+    pub unsafe fn try_prototype_info_cache(this: *mut Self, receiver: DirectHandle<JSReceiver>) -> bool {
+        if (*this).may_have_elements && !(*this).only_own_has_simple_elements {
             return false;
         }
-        if IsWasmObject_Tagged_HeapObject(receiver.internal_op_deref_const_6bcd5().base) {
+        if is_wasm_object_heap_object(receiver.deref().base) {
             return false;
         }
-        let object = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-            receiver,
-            SourceLocation::CurrentIfDebug(),
-        );
-        if !JSReceiver::HasFastProperties(
-            object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-        ) {
+        let object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(receiver);
+        if !JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver) {
             return false;
         }
-        if JSObject::HasNamedInterceptor(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+        if JSObject::has_named_interceptor(object.arrow().arrow().arrow()) {
             return false;
         }
-        if IsAccessCheckNeeded_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base)
-            && !Isolate::MayAccess(
-                (*this).isolate_,
-                DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context((*this).isolate_)),
+        if is_access_check_needed_heap_object(object.deref().base)
+            && !Isolate::may_access(
+                (*this).isolate,
+                DirectHandle::<NativeContext>::from_handle(Isolate::native_context((*this).isolate)),
                 object,
             )
         {
             return false;
         }
-        let prototype = Map::prototype(
-            HeapObject::map(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                .op_arrow(),
-        )
-        .base;
+        let prototype =
+            Map::prototype(HeapObject::map(receiver.arrow().arrow().arrow() as *const HeapObject).arrow()).base;
         if prototype.is_null() {
             return false;
         }
-        let maybe_proto_map = HeapObject::map(prototype.op_arrow());
-        if !Map::is_prototype_map(maybe_proto_map.op_arrow()) {
+        let maybe_proto_map = HeapObject::map(prototype.arrow());
+        if !Map::is_prototype_map(maybe_proto_map.arrow()) {
             return false;
         }
-        let mut prototype_info = <internal_Tagged_c3d49<PrototypeInfo>>::new();
-        if !Map::TryGetPrototypeInfo(maybe_proto_map.op_arrow(), &raw mut prototype_info) {
+        let mut prototype_info = <Tagged<PrototypeInfo>>::new();
+        if !Map::try_get_prototype_info(maybe_proto_map.arrow(), &raw mut prototype_info) {
             return false;
         }
-        (*this).first_prototype_ = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSReceiver>(
-            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSReceiver>(
-                prototype,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            (*this).isolate_,
+        (*this).first_prototype = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(
+            cast::<TaggedHeapObject, Tagged<JSReceiver>, JSReceiver, HeapObject>(prototype),
+            (*this).isolate,
         );
-        (*this).first_prototype_map_ =
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(maybe_proto_map, (*this).isolate_);
-        (*this).has_prototype_info_cache_ = Map::IsPrototypeValidityCellValid(maybe_proto_map.op_arrow())
-            && IsFixedArray(PrototypeInfo::prototype_chain_enum_cache(prototype_info.op_arrow()).base);
+        (*this).first_prototype_map = direct_handle_tagged::<Tagged<Map>, Map>(maybe_proto_map, (*this).isolate);
+        (*this).has_prototype_info_cache = Map::is_prototype_validity_cell_valid(maybe_proto_map.arrow())
+            && is_fixed_array(PrototypeInfo::prototype_chain_enum_cache(prototype_info.arrow()).base);
         true
     }
 }
 
 impl KeyAccumulator {
-    pub unsafe fn FilterForEnumerableProperties(
+    pub unsafe fn filter_for_enumerable_properties(
         this: *mut Self,
         args: *mut PropertyCallbackArguments,
         interceptor: DirectHandle<InterceptorInfo>,
         result: DirectHandle<JSArray>,
-        type_: KeyAccumulator_IndexedOrNamed,
+        type_: IndexedOrNamed,
     ) -> ExceptionStatus {
-        let accessor = JSObject::GetElementsAccessor(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject
-        );
-        let length: usize = ((**(accessor as *const *const ElementsAccessor_vtable)).GetCapacity)(
+        let accessor = JSObject::get_elements_accessor(result.arrow().arrow().arrow() as *const JSObject);
+        let length: usize = ((**(accessor as *const *const ElementsAccessorVtable)).get_capacity)(
             accessor,
-            rt::same_bytes(<internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
-                result.internal_op_deref_const_6bcd5(),
-            )),
-            rt::same_bytes(JSObject::elements(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject
-            )),
+            rt::same_bytes(<Tagged<JSObject>>::from_tagged::<JSArray>(result.deref())),
+            rt::same_bytes(JSObject::elements(result.arrow().arrow().arrow() as *const JSObject)),
         );
-        let mut range_1 = InternalIndex_Range::new(length);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
+        let mut range = InternalIndexRange::new(length);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
             'next: {
-                let entry = InternalIndex::op_deref(&raw mut begin_1);
-                if !((**(accessor as *const *const ElementsAccessor_vtable)).HasEntry)(
+                let entry = InternalIndex::deref(&raw mut begin);
+                if !((**(accessor as *const *const ElementsAccessorVtable)).has_entry)(
                     accessor,
-                    (*this).isolate_,
-                    rt::same_bytes(<internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
-                        result.internal_op_deref_const_6bcd5(),
-                    )),
+                    (*this).isolate,
+                    rt::same_bytes(<Tagged<JSObject>>::from_tagged::<JSArray>(result.deref())),
                     rt::same_bytes(entry),
                 ) {
                     break 'next;
                 }
                 // Query callbacks are not expected to have side effects.
-                let element = DirectHandle::<Object>::internal_new_T_674_f08ef(((**(accessor
-                    as *const *const ElementsAccessor_vtable))
-                    .Get)(
-                    accessor,
-                    (*this).isolate_,
-                    rt::same_bytes(DirectHandle::<JSObject>::new_T_669::<JSArray>(result)),
-                    rt::same_bytes(entry),
-                ));
-                let attributes: DirectHandle<Object> = if type_ == Self::kIndexed {
+                let element =
+                    DirectHandle::<Object>::from_handle(((**(accessor as *const *const ElementsAccessorVtable)).get)(
+                        accessor,
+                        (*this).isolate,
+                        rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_array(result)),
+                        rt::same_bytes(entry),
+                    ));
+                let attributes: DirectHandle<Object> = if matches!(type_, IndexedOrNamed::Indexed) {
                     let mut number: u32 = 0;
-                    rt::check!(
-                        Object::ToUint32(element.internal_op_deref_const_1a7e3(), &raw mut number),
-                        V8_Fatal,
+                    check!(
+                        Object::to_uint32(element.deref_object(), &raw mut number),
                         c"Object::ToUint32(*element, &number)"
                     );
-                    PropertyCallbackArguments::CallIndexedQuery(args, (*this).isolate_, interceptor, number)
+                    PropertyCallbackArguments::call_indexed_query(args, (*this).isolate, interceptor, number)
                 } else {
-                    rt::check!(IsName(element.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsName(*element)");
-                    PropertyCallbackArguments::CallNamedQuery(
+                    check!(is_name(element.deref_object()), c"IsName(*element)");
+                    PropertyCallbackArguments::call_named_query(
                         args,
-                        (*this).isolate_,
+                        (*this).isolate,
                         interceptor,
-                        internal_Cast_T_SourceLocation_520_cef79::<Object, Name>(
-                            element,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
+                        cast::<DirectHandle<Object>, DirectHandle<Name>, Name, Object>(element),
                     )
                 };
                 // An exception was thrown in the interceptor. Propagate.
-                let isolate = (*this).isolate_;
+                let isolate = (*this).isolate;
                 if Isolate::has_exception(isolate) {
-                    return exception_status::kException;
+                    return ExceptionStatus::Exception;
                 }
                 if !attributes.is_null() {
                     let mut value: i32 = 0;
-                    rt::check!(
-                        Object::ToInt32(attributes.internal_op_deref_const_1a7e3(), &raw mut value),
-                        V8_Fatal,
+                    check!(
+                        Object::to_int32_object(attributes.deref_object(), &raw mut value),
                         c"Object::ToInt32(*attributes, &value)"
                     );
                     if (value & DONT_ENUM as i32) == 0 {
-                        let status_enum_result = Self::AddKey_DirectHandle_Object(this, element, DO_NOT_CONVERT);
-                        if op_lnot(status_enum_result) {
+                        let status_enum_result =
+                            Self::add_key_direct_handle(this, element, AddKeyConversion::DO_NOT_CONVERT);
+                        if not(status_enum_result) {
                             return status_enum_result;
                         }
                     }
                 }
             }
-            InternalIndex::op_inc(&raw mut begin_1);
+            InternalIndex::inc(&raw mut begin);
         }
-        exception_status::kSuccess
+        ExceptionStatus::Success
     }
 
     /// Returns |true| on success, |nothing| on exception.
-    pub unsafe fn CollectInterceptorKeysInternal(
+    pub unsafe fn collect_interceptor_keys_internal(
         this: *mut Self,
         object: DirectHandle<JSObject>,
         interceptor: DirectHandle<InterceptorInfo>,
-        type_: KeyAccumulator_IndexedOrNamed,
+        type_: IndexedOrNamed,
     ) -> Maybe<bool> {
-        rt::local!(args, PropertyCallbackArguments);
-        PropertyCallbackArguments::ctor(
-            args,
-            (*this).isolate_,
-            GetHolderForApi(object.internal_op_deref_const_6bcd5()),
-        );
-        let _args = rt::guard(args);
-        if !InterceptorInfo::has_enumerator(interceptor.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            return v8_Just_T_148_b0ff5::<bool>(true);
+        rt::object!(args = PropertyCallbackArguments::construct((*this).isolate, get_holder_for_api(object.deref())));
+        if !InterceptorInfo::has_enumerator(interceptor.arrow().arrow().arrow()) {
+            return just_move::<bool>(true);
         }
-        let maybe_result: DirectHandle_JSObjectOrUndefined = if type_ == Self::kIndexed {
-            PropertyCallbackArguments::CallIndexedEnumerator(args, (*this).isolate_, interceptor)
+        let maybe_result: DirectHandleUndefinedJSObjectOrUndefined = if matches!(type_, IndexedOrNamed::Indexed) {
+            PropertyCallbackArguments::call_indexed_enumerator(args, (*this).isolate, interceptor)
         } else {
-            PropertyCallbackArguments::CallNamedEnumerator(args, (*this).isolate_, interceptor)
+            PropertyCallbackArguments::call_named_enumerator(args, (*this).isolate, interceptor)
         };
         // An exception was thrown in the interceptor. Propagate.
-        let isolate = (*this).isolate_;
+        let isolate = (*this).isolate;
         if Isolate::has_exception(isolate) {
-            return v8_Nothing_135_9b137();
+            return nothing_bool();
         }
-        if IsUndefined_Tagged_HeapObject(maybe_result.internal_op_deref_const_5a375().base) {
-            return v8_Just_T_148_b0ff5::<bool>(true);
+        if is_undefined(maybe_result.deref_2().base) {
+            return just_move::<bool>(true);
         }
-        let mut result = internal_Cast_T_SourceLocation_520_cef79::<internal_Union_e13b5<JSObject, Undefined>, JSArray>(
-            maybe_result,
-            SourceLocation::CurrentIfDebug(),
-        );
+        let mut result = cast::<
+            DirectHandleUndefinedJSObjectOrUndefined,
+            DirectHandle<JSArray>,
+            JSArray,
+            Union<JSObject, Undefined>,
+        >(maybe_result);
         // Request was successfully intercepted, so accept potential side effects
         // happened up to this point.
-        if ((*this).filter_ & ONLY_ENUMERABLE) as i32 != 0
-            && InterceptorInfo::has_query(interceptor.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+        if ((*this).filter & ONLY_ENUMERABLE) as i32 != 0
+            && InterceptorInfo::has_query(interceptor.arrow().arrow().arrow())
         {
             // Create a new handle for the result object, since we are going to reuse
             // |args| object where |result| handle is currently located.
-            result = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSArray>(
-                result.internal_op_deref_const_6bcd5(),
-                (*this).isolate_,
-            );
-            if op_lnot(Self::FilterForEnumerableProperties(this, args, interceptor, result, type_)) {
-                return v8_Nothing_135_9b137();
-            }
-        } else if op_lnot(Self::AddKeys(
+            result = direct_handle_tagged::<Tagged<JSArray>, JSArray>(result.deref(), (*this).isolate);
+            return_nothing_if_not_successful!(Self::filter_for_enumerable_properties(
+                this,
+                args,
+                interceptor,
+                result,
+                type_
+            ));
+        } else if not(Self::add_keys_js_array(
             this,
             result,
-            if type_ == Self::kIndexed { CONVERT_TO_ARRAY_INDEX } else { DO_NOT_CONVERT },
+            if matches!(type_, IndexedOrNamed::Indexed) {
+                AddKeyConversion::CONVERT_TO_ARRAY_INDEX
+            } else {
+                AddKeyConversion::DO_NOT_CONVERT
+            },
         )) {
-            return v8_Nothing_135_9b137();
+            return nothing_bool();
         }
-        v8_Just_T_148_b0ff5::<bool>(true)
+        just_move::<bool>(true)
     }
 
-    pub unsafe fn CollectInterceptorKeys(
+    pub unsafe fn collect_interceptor_keys(
         this: *mut Self,
         object: DirectHandle<JSObject>,
-        type_: KeyAccumulator_IndexedOrNamed,
+        type_: IndexedOrNamed,
     ) -> Maybe<bool> {
-        if type_ == Self::kIndexed {
-            if !JSObject::HasIndexedInterceptor(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-                return v8_Just_T_148_b0ff5::<bool>(true);
+        if matches!(type_, IndexedOrNamed::Indexed) {
+            if !JSObject::has_indexed_interceptor(object.arrow().arrow().arrow()) {
+                return just_move::<bool>(true);
             }
-        } else if !JSObject::HasNamedInterceptor(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            return v8_Just_T_148_b0ff5::<bool>(true);
+        } else if !JSObject::has_named_interceptor(object.arrow().arrow().arrow()) {
+            return just_move::<bool>(true);
         }
-        let interceptor = DirectHandle::<InterceptorInfo>::internal_new_T_Isolate_ptr_439a9(
-            if type_ == Self::kIndexed {
-                JSObject::GetIndexedInterceptor(object.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+        let interceptor = DirectHandle::<InterceptorInfo>::with_object(
+            if matches!(type_, IndexedOrNamed::Indexed) {
+                JSObject::get_indexed_interceptor(object.arrow().arrow().arrow())
             } else {
-                JSObject::GetNamedInterceptor(object.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                JSObject::get_named_interceptor(object.arrow().arrow().arrow())
             },
-            (*this).isolate_,
+            (*this).isolate,
         );
-        Self::CollectInterceptorKeysInternal(this, object, interceptor, type_)
+        Self::collect_interceptor_keys_internal(this, object, interceptor, type_)
     }
 
-    pub unsafe fn CollectOwnElementIndices(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
-        if ((*this).filter_ & SKIP_STRINGS) as i32 != 0 || (*this).skip_indices_ {
-            return v8_Just_T_148_b0ff5::<bool>(true);
+    pub unsafe fn collect_own_element_indices(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
+        if ((*this).filter & SKIP_STRINGS) as i32 != 0 || (*this).skip_indices {
+            return just_move::<bool>(true);
         }
-        let accessor = JSObject::GetElementsAccessor(object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        if op_lnot(ElementsAccessor::CollectElementIndices(accessor, object, this)) {
-            return v8_Nothing_135_9b137();
-        }
-        Self::CollectInterceptorKeys(this, object, Self::kIndexed)
+        let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
+        return_nothing_if_not_successful!(ElementsAccessor::collect_element_indices(accessor, object, this));
+        Self::collect_interceptor_keys(this, object, IndexedOrNamed::Indexed)
     }
 }
 
-pub unsafe fn CollectOwnPropertyNamesInternal<const SKIP_SYMBOLS: bool>(
+pub unsafe fn collect_own_property_names_internal<const SKIP_SYMBOLS: bool>(
     object: DirectHandle<JSObject>,
     keys: *mut KeyAccumulator,
     descs: DirectHandle<DescriptorArray>,
     start_index: i32,
     limit: i32,
-) -> __Cr_optional_15d95<i32> {
-    let mut allow_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<true>::new();
+) -> optional<i32> {
+    let mut allow_gc = PerThreadAssertScopeEmpty::<true>::new();
     let mut first_skipped: i32 = -1;
     let filter = KeyAccumulator::filter(keys);
     let mode = KeyAccumulator::mode(keys);
-    let mut range_1 = InternalIndex_Range::new_usize(start_index as usize, limit as usize);
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
+    let mut range = InternalIndexRange::with_max(start_index as usize, limit as usize);
+    let mut begin = InternalIndexRange::begin(&raw mut range);
+    let end = InternalIndexRange::end(&raw mut range);
+    while begin.ne(end) {
         'next: {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
+            let i = InternalIndex::deref(&raw mut begin);
             let mut is_shadowing_key = false;
-            let details = DescriptorArray::GetDetails(descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
+            let details = DescriptorArray::get_details(descs.arrow().arrow().arrow(), i);
             if (details.attributes() & filter) != 0 {
-                if mode == key_collection_mode::kIncludePrototypes {
+                if matches!(mode, KeyCollectionMode::IncludePrototypes) {
                     is_shadowing_key = true;
                 } else {
                     break 'next;
                 }
             }
-            let key = DescriptorArray::GetKey(descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
-            if SKIP_SYMBOLS == IsSymbol_Tagged_HeapObject(key.base) {
+            let key = DescriptorArray::get_key(descs.arrow().arrow().arrow(), i);
+            if SKIP_SYMBOLS == is_symbol_heap_object(key.base) {
                 if first_skipped == -1 {
                     first_skipped = i.as_int();
                 }
                 break 'next;
             }
-            if Object::FilterKey(Tagged_Object::new_TaggedImpl_1_usize(key.base.base), KeyAccumulator::filter(keys)) {
+            if Object::filter_key(TaggedObject::from_tagged_impl(key.base.base), KeyAccumulator::filter(keys)) {
                 break 'next;
             }
             if is_shadowing_key {
                 // This might allocate, but {key} is not used afterwards.
-                KeyAccumulator::AddShadowingKey_Tagged_Object(
+                KeyAccumulator::add_shadowing_key_tagged(
                     keys,
-                    Tagged_Object::new_TaggedImpl_1_usize(key.base.base),
+                    TaggedObject::from_tagged_impl(key.base.base),
                     &raw mut allow_gc,
                 );
-            } else if KeyAccumulator::AddKey(keys, Tagged_Object::new_TaggedImpl_1_usize(key.base.base), DO_NOT_CONVERT)
-                != exception_status::kSuccess
-            {
-                return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+            } else if !matches!(
+                KeyAccumulator::add_key(
+                    keys,
+                    TaggedObject::from_tagged_impl(key.base.base),
+                    AddKeyConversion::DO_NOT_CONVERT
+                ),
+                ExceptionStatus::Success
+            ) {
+                return optional::<i32>::new_2();
             }
         }
-        InternalIndex::op_inc(&raw mut begin_1);
+        InternalIndex::inc(&raw mut begin);
     }
-    __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(first_skipped)
+    optional::from_v(first_skipped)
 }
 
-/// Logic shared between different specializations of CopyEnumKeysTo.
-pub unsafe fn CommonCopyEnumKeysTo_GlobalDictionary(
+/// Logic shared between different specializations of copy_enum_keys_to.
+pub unsafe fn common_copy_enum_keys_to<Dictionary: Copy, T: Copy, U: Copy>(
     isolate: *mut Isolate,
-    dictionary: DirectHandle<GlobalDictionary>,
+    dictionary: DirectHandle<Dictionary>,
     storage: DirectHandle<FixedArray>,
     mode: KeyCollectionMode,
     accumulator: *mut KeyAccumulator,
-) {
-    let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-        storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+) where
+    HashTable<Dictionary, T>: EntryToIndex,
+    U: Unwrap,
+    dictionary::Dictionary<Dictionary, T>: DetailsAt,
+{
+    let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        storage.arrow().arrow().arrow() as *const FixedArrayBase,
     ));
     let mut properties: u32 = 0;
-    let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-    let mut allow_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<true>::new();
-    let mut range_1 = HashTableBase::IterateEntries(
-        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    );
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    'outer: while begin_1.op_ne(end_1) {
+    let roots = ReadOnlyRoots::from_isolate(isolate);
+    let mut allow_gc = PerThreadAssertScopeEmpty::<true>::new();
+    let mut range = HashTableBase::iterate_entries(dictionary.arrow().arrow().arrow() as *const HashTableBase);
+    let mut begin = InternalIndexRange::begin(&raw mut range);
+    let end = InternalIndexRange::end(&raw mut range);
+    'outer: while begin.ne(end) {
         'next: {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let mut key = Tagged_Object::new();
-            if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_636b0(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>, roots, i, &raw mut key) {
+            let i = InternalIndex::deref(&raw mut begin);
+            let mut key = TaggedObject::new();
+            if !HashTable::<Dictionary, T>::to_key_read_only_roots::<U>(
+                dictionary.arrow().arrow().arrow() as *mut HashTable<Dictionary, T>,
+                roots,
+                i,
+                &raw mut key,
+            ) {
                 break 'next;
             }
             let mut is_shadowing_key = false;
-            if IsSymbol(key) {
+            if is_symbol(key) {
                 break 'next;
             }
-            let details = Dictionary::<GlobalDictionary, GlobalDictionaryShape>::internal_DetailsAt_InternalIndex_8087a(
-                dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<GlobalDictionary, GlobalDictionaryShape>,
+            let details = <dictionary::Dictionary<Dictionary, T> as DetailsAt>::details_at(
+                dictionary.arrow().arrow().arrow() as *mut dictionary::Dictionary<Dictionary, T>,
                 i,
             );
-            if details.IsDontEnum() {
-                if mode == key_collection_mode::kIncludePrototypes {
+            if details.is_dont_enum() {
+                if matches!(mode, KeyCollectionMode::IncludePrototypes) {
                     is_shadowing_key = true;
                 } else {
                     break 'next;
@@ -1620,278 +1706,116 @@ pub unsafe fn CommonCopyEnumKeysTo_GlobalDictionary(
             }
             if is_shadowing_key {
                 // This might allocate, but {key} is not used afterwards.
-                KeyAccumulator::AddShadowingKey_Tagged_Object(accumulator, key, &raw mut allow_gc);
+                KeyAccumulator::add_shadowing_key_tagged(accumulator, key, &raw mut allow_gc);
                 break 'next;
-            } else if kIsOrderedDictionaryType {
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase<FixedArray, Object>,
+            } else if IS_ORDERED_DICTIONARY_TYPE {
+                <TaggedArrayBase<FixedArray, Object>>::set_value(
+                    storage.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     properties,
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                            key,
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .base
-                        .base,
-                    ),
-                    kDefaultMode,
+                    TaggedObject::from_tagged_impl(cast::<TaggedObject, Tagged<Name>, Name, Object>(key).base.base),
+                    DEFAULT_MODE,
                 );
             } else {
                 // If the dictionary does not store elements in enumeration order,
-                // we need to sort it afterwards in CopyEnumKeysTo. To enable this we
+                // we need to sort it afterwards in copy_enum_keys_to. To enable this we
                 // need to store indices at this point, rather than the values at the
                 // given indices.
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                    storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase<FixedArray, Object>,
+                <TaggedArrayBase<FixedArray, Object>>::set(
+                    storage.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     properties,
-                    Smi::FromInt(i.as_int()),
+                    Smi::from_int(i.as_int()),
                 );
             }
             properties = properties.wrapping_add(1);
-            if mode == key_collection_mode::kOwnOnly && properties == length {
+            if matches!(mode, KeyCollectionMode::OwnOnly) && properties == length {
                 break 'outer;
             }
         }
-        InternalIndex::op_inc(&raw mut begin_1);
+        InternalIndex::inc(&raw mut begin);
     }
-    let _cmp = base_CmpEQImpl_T_T_424_88ed3(length, properties);
-    rt::check!(_cmp, V8_Fatal, c"length == properties");
-}
-
-pub unsafe fn CommonCopyEnumKeysTo_NameDictionary(
-    isolate: *mut Isolate,
-    dictionary: DirectHandle<NameDictionary>,
-    storage: DirectHandle<FixedArray>,
-    mode: KeyCollectionMode,
-    accumulator: *mut KeyAccumulator,
-) {
-    let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-        storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
-    ));
-    let mut properties: u32 = 0;
-    let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-    let mut allow_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<true>::new();
-    let mut range_1 = HashTableBase::IterateEntries(
-        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    );
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    'outer: while begin_1.op_ne(end_1) {
-        'next: {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let mut key = Tagged_Object::new();
-            if !HashTable::<NameDictionary, NameDictionaryShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_2025b::<DirectHandle<Name>, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>, roots, i, &raw mut key) {
-                break 'next;
-            }
-            let mut is_shadowing_key = false;
-            if IsSymbol(key) {
-                break 'next;
-            }
-            let details = Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
-                DirectHandle<Name>,
-                { NameDictionary::kEntryDetailsIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                i,
-            );
-            if details.IsDontEnum() {
-                if mode == key_collection_mode::kIncludePrototypes {
-                    is_shadowing_key = true;
-                } else {
-                    break 'next;
-                }
-            }
-            if is_shadowing_key {
-                // This might allocate, but {key} is not used afterwards.
-                KeyAccumulator::AddShadowingKey_Tagged_Object(accumulator, key, &raw mut allow_gc);
-                break 'next;
-            } else if kIsOrderedDictionaryType {
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase<FixedArray, Object>,
-                    properties,
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                            key,
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .base
-                        .base,
-                    ),
-                    kDefaultMode,
-                );
-            } else {
-                // If the dictionary does not store elements in enumeration order,
-                // we need to sort it afterwards in CopyEnumKeysTo. To enable this we
-                // need to store indices at this point, rather than the values at the
-                // given indices.
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                    storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase<FixedArray, Object>,
-                    properties,
-                    Smi::FromInt(i.as_int()),
-                );
-            }
-            properties = properties.wrapping_add(1);
-            if mode == key_collection_mode::kOwnOnly && properties == length {
-                break 'outer;
-            }
-        }
-        InternalIndex::op_inc(&raw mut begin_1);
-    }
-    let _cmp = base_CmpEQImpl_T_T_424_88ed3(length, properties);
-    rt::check!(_cmp, V8_Fatal, c"length == properties");
+    check_eq_2!(length, properties, c"length == properties");
 }
 
 /// Copies enumerable keys to preallocated fixed array.
 /// Does not throw for uninitialized exports in module namespace objects, so
 /// this has to be checked separately.
-pub unsafe fn CopyEnumKeysTo_GlobalDictionary(
+pub unsafe fn copy_enum_keys_to<Dictionary: Copy, T: Copy, U: Copy>(
     isolate: *mut Isolate,
-    dictionary: DirectHandle<GlobalDictionary>,
+    dictionary: DirectHandle<Dictionary>,
     storage: DirectHandle<FixedArray>,
     mode: KeyCollectionMode,
     accumulator: *mut KeyAccumulator,
-) {
-    CommonCopyEnumKeysTo_GlobalDictionary(isolate, dictionary, storage, mode, accumulator);
-    let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-        storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+) where
+    HashTable<Dictionary, T>: EntryToIndex,
+    U: Unwrap,
+    dictionary::Dictionary<Dictionary, T>: DetailsAt,
+    Dictionary: NameAt,
+{
+    common_copy_enum_keys_to::<Dictionary, T, U>(isolate, dictionary, storage, mode, accumulator);
+    let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        storage.arrow().arrow().arrow() as *const FixedArrayBase,
     ));
-    let raw_dictionary = dictionary.internal_op_deref_const_6bcd5();
-    let raw_storage = storage.internal_op_deref_const_6bcd5();
-    let cmp = EnumIndexComparator::<GlobalDictionary>::new(raw_dictionary);
+    let raw_dictionary = dictionary.deref();
+    let raw_storage = storage.deref();
+    let cmp = EnumIndexComparator::<Dictionary>::new(raw_dictionary);
     // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
     // store operations that are safe for concurrent marking.
-    let start = AtomicSlot::new_CompressedObjectSlot(
-        <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
-            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-        ),
+    let start =
+        AtomicSlot::from_compressed_object_slot(<TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<
+            CompressedObjectSlot,
+            MainCage,
+        >(
+            storage.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>
+        ));
+    sort_with_comp::<AtomicSlot, EnumIndexComparator<Dictionary>, AtomicSlot, T, UnwrapIterImplFalse<AtomicSlot>>(
+        start,
+        start.base.add(length),
+        cmp,
     );
-    sort_AtomicSlot_9ce9(start, start.base.internal_op_add_u32_const_32ef9(length), cmp);
     for i in 0..length {
-        let index = InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-            raw_storage.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+        let index = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+            raw_storage.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i,
         )) as usize);
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_storage.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        <TaggedArrayBase<FixedArray, Object>>::set_value(
+            raw_storage.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
-            Tagged_Object::new_TaggedImpl_1_usize(GlobalDictionary::NameAt(raw_dictionary.op_arrow(), index).base.base),
-            kDefaultMode,
+            TaggedObject::from_tagged_impl(<Dictionary as NameAt>::name_at(raw_dictionary.arrow(), index).base.base),
+            DEFAULT_MODE,
         );
     }
 }
 
-pub unsafe fn CopyEnumKeysTo_NameDictionary(
-    isolate: *mut Isolate,
-    dictionary: DirectHandle<NameDictionary>,
-    storage: DirectHandle<FixedArray>,
-    mode: KeyCollectionMode,
-    accumulator: *mut KeyAccumulator,
-) {
-    CommonCopyEnumKeysTo_NameDictionary(isolate, dictionary, storage, mode, accumulator);
-    let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-        storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
-    ));
-    let raw_dictionary = dictionary.internal_op_deref_const_6bcd5();
-    let raw_storage = storage.internal_op_deref_const_6bcd5();
-    let cmp = EnumIndexComparator::<NameDictionary>::new(raw_dictionary);
-    // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
-    // store operations that are safe for concurrent marking.
-    let start = AtomicSlot::new_CompressedObjectSlot(
-        <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
-            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-        ),
-    );
-    sort_AtomicSlot_bd54(start, start.base.internal_op_add_u32_const_32ef9(length), cmp);
-    for i in 0..length {
-        let index = InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-            raw_storage.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            i,
-        )) as usize);
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_storage.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            i,
-            Tagged_Object::new_TaggedImpl_1_usize(NameDictionary::NameAt(raw_dictionary.op_arrow(), index).base.base),
-            kDefaultMode,
-        );
-    }
-}
-
-pub unsafe fn GetOwnEnumPropertyDictionaryKeys_GlobalDictionary(
+pub unsafe fn get_own_enum_property_dictionary_keys<T: Copy, U: Copy, V: Copy>(
     isolate: *mut Isolate,
     mode: KeyCollectionMode,
     accumulator: *mut KeyAccumulator,
     object: DirectHandle<JSObject>,
-    raw_dictionary: internal_Tagged_c3d49<GlobalDictionary>,
-) -> Handle<FixedArray> {
-    let dictionary = DirectHandle::<GlobalDictionary>::internal_new_T_Isolate_ptr_439a9(raw_dictionary, isolate);
-    if HashTableBase::NumberOfElements(
-        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    ) == 0
-    {
-        return FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        );
+    raw_dictionary: Tagged<T>,
+) -> Handle<FixedArray>
+where
+    HashTable<T, U>: EntryToIndex,
+    V: Unwrap,
+    Dictionary<T, U>: DetailsAt,
+    T: NameAt,
+{
+    let dictionary = DirectHandle::<T>::with_object(raw_dictionary, isolate);
+    if HashTableBase::number_of_elements(dictionary.arrow().arrow().arrow() as *const HashTableBase) == 0 {
+        return FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
     }
-    let length = Dictionary::<GlobalDictionary, GlobalDictionaryShape>::internal_NumberOfEnumerableProperties_3a246(
-        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-            as *mut Dictionary<GlobalDictionary, GlobalDictionaryShape>,
+    let length = Dictionary::<T, U>::number_of_enumerable_properties::<V>(
+        dictionary.arrow().arrow().arrow() as *mut Dictionary<T, U>
     );
-    let storage = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+    let storage = FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         length as u32,
-        allocation_type::kYoung,
+        AllocationType::Young,
         AllocationHint::new(),
     );
-    CopyEnumKeysTo_GlobalDictionary(
+    copy_enum_keys_to::<T, U, V>(
         isolate,
         dictionary,
-        DirectHandle::<FixedArray>::internal_new_T_674_f08ef(storage),
-        mode,
-        accumulator,
-    );
-    storage
-}
-
-pub unsafe fn GetOwnEnumPropertyDictionaryKeys_NameDictionary(
-    isolate: *mut Isolate,
-    mode: KeyCollectionMode,
-    accumulator: *mut KeyAccumulator,
-    object: DirectHandle<JSObject>,
-    raw_dictionary: internal_Tagged_c3d49<NameDictionary>,
-) -> Handle<FixedArray> {
-    let dictionary = DirectHandle::<NameDictionary>::internal_new_T_Isolate_ptr_439a9(raw_dictionary, isolate);
-    if HashTableBase::NumberOfElements(
-        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    ) == 0
-    {
-        return FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        );
-    }
-    let length = Dictionary::<NameDictionary, NameDictionaryShape>::internal_NumberOfEnumerableProperties_38561::<
-        DirectHandle<Name>,
-        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-        { NameDictionary::kEntryDetailsIndex },
-    >(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-        as *mut Dictionary<NameDictionary, NameDictionaryShape>);
-    let storage = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        length as u32,
-        allocation_type::kYoung,
-        AllocationHint::new(),
-    );
-    CopyEnumKeysTo_NameDictionary(
-        isolate,
-        dictionary,
-        DirectHandle::<FixedArray>::internal_new_T_674_f08ef(storage),
+        DirectHandle::<FixedArray>::from_handle(storage),
         mode,
         accumulator,
     );
@@ -1900,645 +1824,486 @@ pub unsafe fn GetOwnEnumPropertyDictionaryKeys_NameDictionary(
 
 /// Collect the keys from |dictionary| into |keys|, in ascending chronological
 /// order of property creation.
-pub unsafe fn CollectKeysFromDictionary_GlobalDictionary(
-    dictionary: DirectHandle<GlobalDictionary>,
+pub unsafe fn collect_keys_from_dictionary<Dictionary: Copy, T: Copy, U: Copy>(
+    dictionary: DirectHandle<Dictionary>,
     keys: *mut KeyAccumulator,
-) -> ExceptionStatus {
+) -> ExceptionStatus
+where
+    HashTable<Dictionary, T>: EntryToIndex,
+    U: Unwrap,
+    dictionary::Dictionary<Dictionary, T>: DetailsAt,
+    Dictionary: NameAt,
+{
     let isolate = KeyAccumulator::isolate(keys);
-    let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
+    let roots = ReadOnlyRoots::from_isolate(isolate);
     // TODO(jkummerow): Consider using a std::unique_ptr<InternalIndex[]> instead.
-    let array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            HashTableBase::NumberOfElements(
-                dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-            ),
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ),
-    );
+    let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        HashTableBase::number_of_elements(dictionary.arrow().arrow().arrow() as *const HashTableBase),
+        AllocationType::Young,
+        AllocationHint::new(),
+    ));
     let mut array_size: i32 = 0;
     let filter = KeyAccumulator::filter(keys);
-    // Handle enumerable strings in CopyEnumKeysTo.
-    let mut range_1 = HashTableBase::IterateEntries(
-        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    );
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
+    // Handle enumerable strings in copy_enum_keys_to.
+    let mut range = HashTableBase::iterate_entries(dictionary.arrow().arrow().arrow() as *const HashTableBase);
+    let mut begin = InternalIndexRange::begin(&raw mut range);
+    let end = InternalIndexRange::end(&raw mut range);
+    while begin.ne(end) {
         'next: {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let mut key = Tagged_Object::new();
-            let raw_dictionary = dictionary.internal_op_deref_const_6bcd5();
-            if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_636b0(raw_dictionary.op_arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>, roots, i, &raw mut key) {
+            let i = InternalIndex::deref(&raw mut begin);
+            let mut key = TaggedObject::new();
+            let raw_dictionary = dictionary.deref();
+            if !HashTable::<Dictionary, T>::to_key_read_only_roots::<U>(
+                raw_dictionary.arrow() as *mut HashTable<Dictionary, T>,
+                roots,
+                i,
+                &raw mut key,
+            ) {
                 break 'next;
             }
-            if Object::FilterKey(key, filter) {
+            if Object::filter_key(key, filter) {
                 break 'next;
             }
-            let details = Dictionary::<GlobalDictionary, GlobalDictionaryShape>::internal_DetailsAt_InternalIndex_8087a(
-                raw_dictionary.op_arrow() as *mut Dictionary<GlobalDictionary, GlobalDictionaryShape>,
+            let details = <dictionary::Dictionary<Dictionary, T> as DetailsAt>::details_at(
+                raw_dictionary.arrow() as *mut dictionary::Dictionary<Dictionary, T>,
                 i,
             );
             if (details.attributes() & filter) != 0 {
-                let mut gc = internal_PerThreadAssertScopeEmpty_a2f5d::<true>::new();
+                let mut gc = PerThreadAssertScopeEmpty::<true>::new();
                 // This might allocate, but {key} is not used afterwards.
-                KeyAccumulator::AddShadowingKey_Tagged_Object(keys, key, &raw mut gc);
+                KeyAccumulator::add_shadowing_key_tagged(keys, key, &raw mut gc);
                 break 'next;
             }
             // TODO(emrich): consider storing keys instead of indices into the array
             // in case of ordered dictionary type.
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set(
+                array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 array_size as u32,
-                Smi::FromInt(i.as_int()),
+                Smi::from_int(i.as_int()),
             );
             array_size = array_size.wrapping_add(1);
         }
-        InternalIndex::op_inc(&raw mut begin_1);
+        InternalIndex::inc(&raw mut begin);
     }
-    if !kIsOrderedDictionaryType {
+    if !IS_ORDERED_DICTIONARY_TYPE {
         // Sorting only needed if it's an unordered dictionary,
         // otherwise we traversed elements in insertion order
 
-        let cmp = EnumIndexComparator::<GlobalDictionary>::new(dictionary.internal_op_deref_const_6bcd5());
+        let cmp = EnumIndexComparator::<Dictionary>::new(dictionary.deref());
         // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
         // store operations that are safe for concurrent marking.
-        let start = AtomicSlot::new_CompressedObjectSlot(
-            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase<FixedArray, Object>,
+        let start = AtomicSlot::from_compressed_object_slot(
+            <TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
             ),
         );
-        sort_AtomicSlot_9ce9(start, start.base.internal_op_add_u32_const_32ef9(array_size as u32), cmp);
+        sort_with_comp::<AtomicSlot, EnumIndexComparator<Dictionary>, AtomicSlot, T, UnwrapIterImplFalse<AtomicSlot>>(
+            start,
+            start.base.add(array_size as u32),
+            cmp,
+        );
     }
     let mut has_seen_symbol = false;
     for i in 0..array_size {
-        let index = InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+        let index = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+            array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i as u32,
         )) as usize);
-        let mut key = Tagged_Object::new_TaggedImpl_1_usize(
-            GlobalDictionary::NameAt(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index).base.base,
+        let mut key = TaggedObject::from_tagged_impl(
+            <Dictionary as NameAt>::name_at(dictionary.arrow().arrow().arrow(), index).base.base,
         );
-        if IsSymbol(key) {
+        if is_symbol(key) {
             has_seen_symbol = true;
             continue;
         }
-        let status = KeyAccumulator::AddKey(keys, key, DO_NOT_CONVERT);
-        if op_lnot(status) {
+        let status = KeyAccumulator::add_key(keys, key, AddKeyConversion::DO_NOT_CONVERT);
+        if not(status) {
             return status;
         }
     }
     if has_seen_symbol {
         for i in 0..array_size {
-            let index =
-                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i as u32,
-                )) as usize);
-            let mut key = Tagged_Object::new_TaggedImpl_1_usize(
-                GlobalDictionary::NameAt(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index)
-                    .base
-                    .base,
+            let index = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+                array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                i as u32,
+            )) as usize);
+            let mut key = TaggedObject::from_tagged_impl(
+                <Dictionary as NameAt>::name_at(dictionary.arrow().arrow().arrow(), index).base.base,
             );
-            if !IsSymbol(key) {
+            if !is_symbol(key) {
                 continue;
             }
-            let status = KeyAccumulator::AddKey(keys, key, DO_NOT_CONVERT);
-            if op_lnot(status) {
+            let status = KeyAccumulator::add_key(keys, key, AddKeyConversion::DO_NOT_CONVERT);
+            if not(status) {
                 return status;
             }
         }
     }
-    exception_status::kSuccess
-}
-
-pub unsafe fn CollectKeysFromDictionary_NameDictionary(
-    dictionary: DirectHandle<NameDictionary>,
-    keys: *mut KeyAccumulator,
-) -> ExceptionStatus {
-    let isolate = KeyAccumulator::isolate(keys);
-    let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-    // TODO(jkummerow): Consider using a std::unique_ptr<InternalIndex[]> instead.
-    let array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            HashTableBase::NumberOfElements(
-                dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-            ),
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ),
-    );
-    let mut array_size: i32 = 0;
-    let filter = KeyAccumulator::filter(keys);
-    // Handle enumerable strings in CopyEnumKeysTo.
-    let mut range_1 = HashTableBase::IterateEntries(
-        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    );
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
-        'next: {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let mut key = Tagged_Object::new();
-            let raw_dictionary = dictionary.internal_op_deref_const_6bcd5();
-            if !HashTable::<NameDictionary, NameDictionaryShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_2025b::<DirectHandle<Name>, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(raw_dictionary.op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>, roots, i, &raw mut key) {
-                break 'next;
-            }
-            if Object::FilterKey(key, filter) {
-                break 'next;
-            }
-            let details =
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
-                    DirectHandle<Name>,
-                    { NameDictionary::kEntryDetailsIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(raw_dictionary.op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, i);
-            if (details.attributes() & filter) != 0 {
-                let mut gc = internal_PerThreadAssertScopeEmpty_a2f5d::<true>::new();
-                // This might allocate, but {key} is not used afterwards.
-                KeyAccumulator::AddShadowingKey_Tagged_Object(keys, key, &raw mut gc);
-                break 'next;
-            }
-            // TODO(emrich): consider storing keys instead of indices into the array
-            // in case of ordered dictionary type.
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                array_size as u32,
-                Smi::FromInt(i.as_int()),
-            );
-            array_size = array_size.wrapping_add(1);
-        }
-        InternalIndex::op_inc(&raw mut begin_1);
-    }
-    if !kIsOrderedDictionaryType {
-        // Sorting only needed if it's an unordered dictionary,
-        // otherwise we traversed elements in insertion order
-
-        let cmp = EnumIndexComparator::<NameDictionary>::new(dictionary.internal_op_deref_const_6bcd5());
-        // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
-        // store operations that are safe for concurrent marking.
-        let start = AtomicSlot::new_CompressedObjectSlot(
-            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase<FixedArray, Object>,
-            ),
-        );
-        sort_AtomicSlot_bd54(start, start.base.internal_op_add_u32_const_32ef9(array_size as u32), cmp);
-    }
-    let mut has_seen_symbol = false;
-    for i in 0..array_size {
-        let index = InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            i as u32,
-        )) as usize);
-        let mut key = Tagged_Object::new_TaggedImpl_1_usize(
-            NameDictionary::NameAt(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index).base.base,
-        );
-        if IsSymbol(key) {
-            has_seen_symbol = true;
-            continue;
-        }
-        let status = KeyAccumulator::AddKey(keys, key, DO_NOT_CONVERT);
-        if op_lnot(status) {
-            return status;
-        }
-    }
-    if has_seen_symbol {
-        for i in 0..array_size {
-            let index =
-                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i as u32,
-                )) as usize);
-            let mut key = Tagged_Object::new_TaggedImpl_1_usize(
-                NameDictionary::NameAt(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index)
-                    .base
-                    .base,
-            );
-            if !IsSymbol(key) {
-                continue;
-            }
-            let status = KeyAccumulator::AddKey(keys, key, DO_NOT_CONVERT);
-            if op_lnot(status) {
-                return status;
-            }
-        }
-    }
-    exception_status::kSuccess
+    ExceptionStatus::Success
 }
 
 impl KeyAccumulator {
-    pub unsafe fn CollectOwnPropertyNames(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
-        if (*this).filter_ == ENUMERABLE_STRINGS {
+    pub unsafe fn collect_own_property_names(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
+        if (*this).filter == ENUMERABLE_STRINGS {
             let mut is_from_enum_cache = false;
             let enum_keys: DirectHandle<FixedArray>;
-            if JSReceiver::HasFastProperties(
-                object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-            ) {
-                enum_keys = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(Self::GetOwnEnumPropertyKeys(
-                    (*this).isolate_,
+            if JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver) {
+                enum_keys = DirectHandle::<FixedArray>::from_handle(Self::get_own_enum_property_keys(
+                    (*this).isolate,
                     object,
                     &raw mut is_from_enum_cache,
                 ));
                 // If the number of properties equals the length of enumerable properties
                 // we do not have to filter out non-enumerable ones
-                let map =
-                    HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
-                let nof_descriptors = Map::NumberOfOwnDescriptors(map.op_arrow());
-                if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                    enum_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+                let map = HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject);
+                let nof_descriptors = Map::number_of_own_descriptors(map.arrow());
+                if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    enum_keys.arrow().arrow().arrow() as *const FixedArrayBase,
                 )) != nof_descriptors as u32
                 {
-                    if Map::prototype(map.op_arrow())
+                    if Map::prototype(map.arrow()).base.base.ne(ReadOnlyRoots::from_isolate((*this).isolate)
+                        .null_value()
                         .base
                         .base
-                        .op_ne::<1>(ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).null_value().base.base.base)
+                        .base)
                     {
-                        let mut allow_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<true>::new();
-                        let descs = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
-                            Map::instance_descriptors(map.op_arrow()),
-                            (*this).isolate_,
+                        let mut allow_gc = PerThreadAssertScopeEmpty::<true>::new();
+                        let descs = DirectHandle::<DescriptorArray>::with_object(
+                            Map::instance_descriptors(map.arrow()),
+                            (*this).isolate,
                         );
-                        let mut range_1 = InternalIndex_Range::new(nof_descriptors as usize);
-                        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-                        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-                        while begin_1.op_ne(end_1) {
+                        let mut range = InternalIndexRange::new(nof_descriptors as usize);
+                        let mut begin = InternalIndexRange::begin(&raw mut range);
+                        let end = InternalIndexRange::end(&raw mut range);
+                        while begin.ne(end) {
                             'next: {
-                                let i = InternalIndex::op_deref(&raw mut begin_1);
-                                let details = DescriptorArray::GetDetails(
-                                    descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                                    i,
-                                );
-                                if !details.IsDontEnum() {
+                                let i = InternalIndex::deref(&raw mut begin);
+                                let details = DescriptorArray::get_details(descs.arrow().arrow().arrow(), i);
+                                if !details.is_dont_enum() {
                                     break 'next;
                                 }
-                                Self::AddShadowingKey_Tagged_Object(
+                                Self::add_shadowing_key_tagged(
                                     this,
-                                    Tagged_Object::new_TaggedImpl_1_usize(
-                                        DescriptorArray::GetKey(
-                                            descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                                            i,
-                                        )
-                                        .base
-                                        .base,
+                                    TaggedObject::from_tagged_impl(
+                                        DescriptorArray::get_key(descs.arrow().arrow().arrow(), i).base.base,
                                     ),
                                     &raw mut allow_gc,
                                 );
                             }
-                            InternalIndex::op_inc(&raw mut begin_1);
+                            InternalIndex::inc(&raw mut begin);
                         }
                     }
                 }
-            } else if IsJSGlobalObject_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base) {
-                enum_keys = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-                    GetOwnEnumPropertyDictionaryKeys_GlobalDictionary(
-                        (*this).isolate_,
-                        (*this).mode_,
-                        this,
-                        object,
-                        JSGlobalObject::global_dictionary(
-                            internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSGlobalObject>(
-                                object.internal_op_deref_const_6bcd5(),
-                                SourceLocation::CurrentIfDebug(),
-                            )
-                            .op_arrow(),
-                            kAcquireLoad,
-                        ),
+            } else if is_js_global_object_heap_object(object.deref().base) {
+                enum_keys = DirectHandle::<FixedArray>::from_handle(get_own_enum_property_dictionary_keys::<
+                    GlobalDictionary,
+                    GlobalDictionaryShape,
+                    GlobalDictionaryShape,
+                >(
+                    (*this).isolate,
+                    (*this).mode,
+                    this,
+                    object,
+                    JSGlobalObject::global_dictionary(
+                        cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(object.deref())
+                            .arrow(),
+                        ACQUIRE_LOAD,
                     ),
-                );
+                ));
             } else {
-                enum_keys = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-                    GetOwnEnumPropertyDictionaryKeys_NameDictionary(
-                        (*this).isolate_,
-                        (*this).mode_,
-                        this,
-                        object,
-                        JSReceiver::property_dictionary(
-                            object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-                        ),
-                    ),
-                );
+                enum_keys = DirectHandle::<FixedArray>::from_handle(get_own_enum_property_dictionary_keys::<
+                    NameDictionary,
+                    NameDictionaryShape,
+                    BaseShape<DirectHandle<Name>>,
+                >(
+                    (*this).isolate,
+                    (*this).mode,
+                    this,
+                    object,
+                    JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
+                ));
             }
-            if IsJSModuleNamespace_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base) {
+            if is_js_module_namespace_heap_object(object.deref().base) {
                 // Simulate [[GetOwnProperty]] for establishing enumerability, which
                 // throws for uninitialized exports.
-                let enum_keys_len =
-                    *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                        enum_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
-                    ));
+                let enum_keys_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    enum_keys.arrow().arrow().arrow() as *const FixedArrayBase,
+                ));
                 for i in 0..enum_keys_len {
-                    let key = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                                enum_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase<FixedArray, Object>,
+                    let key = DirectHandle::<String>::with_object(
+                        cast::<TaggedObject, Tagged<String>, String, Object>(
+                            <TaggedArrayBase<FixedArray, Object>>::get(
+                                enum_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
-                            SourceLocation::CurrentIfDebug(),
                         ),
-                        (*this).isolate_,
+                        (*this).isolate,
                     );
-                    if JSModuleNamespace::GetExport(
-                        internal_Cast_T_SourceLocation_520_cef79::<JSObject, JSModuleNamespace>(
+                    if JSModuleNamespace::get_export(
+                        cast::<DirectHandle<JSObject>, DirectHandle<JSModuleNamespace>, JSModuleNamespace, JSObject>(
                             object,
-                            SourceLocation::CurrentIfDebug(),
                         )
-                        .op_arrow()
-                        .internal_op_arrow_const_e867b()
-                        .op_arrow(),
+                        .arrow()
+                        .arrow()
+                        .arrow(),
                         Self::isolate(this),
                         key,
                     )
                     .is_null()
                     {
-                        return v8_Nothing_135_9b137();
+                        return nothing_bool();
                     }
                 }
             }
             // This won't leak the enum cache FixedArray even if is_from_enum_cache is
             // true.
-            if op_lnot(Self::AddKeys_DirectHandle_FixedArray(this, enum_keys, DO_NOT_CONVERT)) {
-                return v8_Nothing_135_9b137();
-            }
-        } else if JSReceiver::HasFastProperties(
-            object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-        ) {
-            let limit = Map::NumberOfOwnDescriptors(
-                HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
+            return_nothing_if_not_successful!(Self::add_keys(this, enum_keys, AddKeyConversion::DO_NOT_CONVERT));
+        } else if JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver) {
+            let limit = Map::number_of_own_descriptors(
+                HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow(),
             );
-            let descs = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
-                Map::instance_descriptors(
-                    HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
-                ),
-                (*this).isolate_,
+            let descs = DirectHandle::<DescriptorArray>::with_object(
+                Map::instance_descriptors(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
+                (*this).isolate,
             );
             // First collect the strings,
-            let mut first_symbol = CollectOwnPropertyNamesInternal::<true>(object, this, descs, 0, limit);
+            let mut first_symbol = collect_own_property_names_internal::<true>(object, this, descs, 0, limit);
             // then the symbols.
-            if !first_symbol.__Cr_to_bool_const_b2e93() {
-                return v8_Nothing_135_9b137();
+            if !first_symbol.to_bool() {
+                return nothing_bool();
             }
-            if *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut first_symbol) != -1 {
-                if !CollectOwnPropertyNamesInternal::<false>(
+            if *optional::<i32>::value_mut(&raw mut first_symbol) != -1 {
+                if !collect_own_property_names_internal::<false>(
                     object,
                     this,
                     descs,
-                    *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut first_symbol),
+                    *optional::<i32>::value_mut(&raw mut first_symbol),
                     limit,
                 )
-                .__Cr_to_bool_const_b2e93()
+                .to_bool()
                 {
-                    return v8_Nothing_135_9b137();
+                    return nothing_bool();
                 }
             }
-        } else if IsJSGlobalObject_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base) {
-            if op_lnot(CollectKeysFromDictionary_GlobalDictionary(
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<GlobalDictionary>(
+        } else if is_js_global_object_heap_object(object.deref().base) {
+            return_nothing_if_not_successful!(collect_keys_from_dictionary::<
+                GlobalDictionary,
+                GlobalDictionaryShape,
+                GlobalDictionaryShape,
+            >(
+                direct_handle_tagged::<Tagged<GlobalDictionary>, GlobalDictionary>(
                     JSGlobalObject::global_dictionary(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSGlobalObject>(
-                            object.internal_op_deref_const_6bcd5(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                        kAcquireLoad,
+                        cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(object.deref())
+                            .arrow(),
+                        ACQUIRE_LOAD
                     ),
-                    (*this).isolate_,
+                    (*this).isolate
+                ),
+                this
+            ));
+        } else if not(
+            collect_keys_from_dictionary::<NameDictionary, NameDictionaryShape, BaseShape<DirectHandle<Name>>>(
+                direct_handle_tagged::<Tagged<NameDictionary>, NameDictionary>(
+                    JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
+                    (*this).isolate,
                 ),
                 this,
-            )) {
-                return v8_Nothing_135_9b137();
-            }
-        } else if op_lnot(CollectKeysFromDictionary_NameDictionary(
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NameDictionary>(
-                JSReceiver::property_dictionary(
-                    object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-                ),
-                (*this).isolate_,
             ),
-            this,
-        )) {
-            return v8_Nothing_135_9b137();
+        ) {
+            return nothing_bool();
         }
         // Add the property keys from the interceptor.
-        Self::CollectInterceptorKeys(this, object, Self::kNamed)
+        Self::collect_interceptor_keys(this, object, IndexedOrNamed::Named)
     }
 
-    pub unsafe fn CollectPrivateNames(this: *mut Self, object: DirectHandle<JSObject>) -> ExceptionStatus {
-        if JSReceiver::HasFastProperties(
-            object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-        ) {
-            let limit = Map::NumberOfOwnDescriptors(
-                HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
+    pub unsafe fn collect_private_names(this: *mut Self, object: DirectHandle<JSObject>) -> ExceptionStatus {
+        if JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver) {
+            let limit = Map::number_of_own_descriptors(
+                HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow(),
             );
-            let descs = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
-                Map::instance_descriptors(
-                    HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                        .op_arrow(),
-                ),
-                (*this).isolate_,
+            let descs = DirectHandle::<DescriptorArray>::with_object(
+                Map::instance_descriptors(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
+                (*this).isolate,
             );
-            CollectOwnPropertyNamesInternal::<false>(object, this, descs, 0, limit);
-        } else if IsJSGlobalObject_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base) {
-            let status_enum_result = CollectKeysFromDictionary_GlobalDictionary(
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<GlobalDictionary>(
-                    JSGlobalObject::global_dictionary(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSGlobalObject>(
-                            object.internal_op_deref_const_6bcd5(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                        kAcquireLoad,
+            collect_own_property_names_internal::<false>(object, this, descs, 0, limit);
+        } else if is_js_global_object_heap_object(object.deref().base) {
+            let status_enum_result =
+                collect_keys_from_dictionary::<GlobalDictionary, GlobalDictionaryShape, GlobalDictionaryShape>(
+                    direct_handle_tagged::<Tagged<GlobalDictionary>, GlobalDictionary>(
+                        JSGlobalObject::global_dictionary(
+                            cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(object.deref())
+                                .arrow(),
+                            ACQUIRE_LOAD,
+                        ),
+                        (*this).isolate,
                     ),
-                    (*this).isolate_,
-                ),
-                this,
-            );
-            if op_lnot(status_enum_result) {
+                    this,
+                );
+            if not(status_enum_result) {
                 return status_enum_result;
             }
         } else {
-            let status_enum_result = CollectKeysFromDictionary_NameDictionary(
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NameDictionary>(
-                    JSReceiver::property_dictionary(
-                        object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+            let status_enum_result =
+                collect_keys_from_dictionary::<NameDictionary, NameDictionaryShape, BaseShape<DirectHandle<Name>>>(
+                    direct_handle_tagged::<Tagged<NameDictionary>, NameDictionary>(
+                        JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
+                        (*this).isolate,
                     ),
-                    (*this).isolate_,
-                ),
-                this,
-            );
-            if op_lnot(status_enum_result) {
+                    this,
+                );
+            if not(status_enum_result) {
                 return status_enum_result;
             }
         }
-        exception_status::kSuccess
+        ExceptionStatus::Success
     }
 
-    pub unsafe fn CollectAccessCheckInterceptorKeys(
+    pub unsafe fn collect_access_check_interceptor_keys(
         this: *mut Self,
         access_check_info: DirectHandle<AccessCheckInfo>,
         object: DirectHandle<JSObject>,
     ) -> Maybe<bool> {
-        if !(*this).skip_indices_ {
-            if Self::CollectInterceptorKeysInternal(
+        if !(*this).skip_indices {
+            if Self::collect_interceptor_keys_internal(
                 this,
                 object,
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<InterceptorInfo>(
-                    internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_InterceptorInfo_Undefined, InterceptorInfo>(
-                        AccessCheckInfo::indexed_interceptor(
-                            access_check_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        ),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
-                    (*this).isolate_,
+                direct_handle_tagged::<Tagged<InterceptorInfo>, InterceptorInfo>(
+                    cast::<
+                        TaggedUnion<UnionInterceptorInfo, TaggedObject>,
+                        Tagged<InterceptorInfo>,
+                        InterceptorInfo,
+                        UnionInterceptorInfo,
+                    >(AccessCheckInfo::indexed_interceptor(
+                        access_check_info.arrow().arrow().arrow(),
+                    )),
+                    (*this).isolate,
                 ),
-                Self::kIndexed,
+                IndexedOrNamed::Indexed,
             )
-            .v8_IsEmpty_const_ccf13()
+            .is_empty()
             {
-                return v8_Nothing_135_9b137();
+                return nothing_bool();
             }
         }
-        if Self::CollectInterceptorKeysInternal(
+        if Self::collect_interceptor_keys_internal(
             this,
             object,
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<InterceptorInfo>(
-                internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_InterceptorInfo_Undefined, InterceptorInfo>(
-                    AccessCheckInfo::named_interceptor(
-                        access_check_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                (*this).isolate_,
+            direct_handle_tagged::<Tagged<InterceptorInfo>, InterceptorInfo>(
+                cast::<
+                    TaggedUnion<UnionInterceptorInfo, TaggedObject>,
+                    Tagged<InterceptorInfo>,
+                    InterceptorInfo,
+                    UnionInterceptorInfo,
+                >(AccessCheckInfo::named_interceptor(access_check_info.arrow().arrow().arrow())),
+                (*this).isolate,
             ),
-            Self::kNamed,
+            IndexedOrNamed::Named,
         )
-        .v8_IsEmpty_const_ccf13()
+        .is_empty()
         {
-            return v8_Nothing_135_9b137();
+            return nothing_bool();
         }
-        v8_Just_T_148_b0ff5::<bool>(true)
+        just_move::<bool>(true)
     }
 
     /// Returns |true| on success, |false| if prototype walking should be stopped,
     /// |nothing| if an exception was thrown.
-    pub unsafe fn CollectOwnKeys(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
+    pub unsafe fn collect_own_keys(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
         // Check access rights if required.
-        if IsAccessCheckNeeded_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base)
-            && !Isolate::MayAccess(
-                (*this).isolate_,
-                DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context((*this).isolate_)),
+        if is_access_check_needed_heap_object(object.deref().base)
+            && !Isolate::may_access(
+                (*this).isolate,
+                DirectHandle::<NativeContext>::from_handle(Isolate::native_context((*this).isolate)),
                 object,
             )
         {
             // The cross-origin spec says that [[Enumerate]] shall return an empty
             // iterator when it doesn't have access...
-            if (*this).mode_ == key_collection_mode::kIncludePrototypes {
-                return v8_Just_T_148_b0ff5::<bool>(false);
+            if matches!((*this).mode, KeyCollectionMode::IncludePrototypes) {
+                return just_move::<bool>(false);
             }
-            // ...whereas [[OwnPropertyKeys]] shall return allowlisted properties.
+            // ...whereas [[own_property_keys]] shall return allowlisted properties.
             let mut access_check_info = DirectHandle::<AccessCheckInfo>::new();
-            let maybe_info = AccessCheckInfo::Get((*this).isolate_, object);
+            let maybe_info = AccessCheckInfo::get((*this).isolate, object);
             if !maybe_info.base.is_null() {
                 access_check_info =
-                    internal_direct_handle_T_Isolate_ptr_140_6c2a3::<AccessCheckInfo>(maybe_info, (*this).isolate_);
+                    direct_handle_tagged::<Tagged<AccessCheckInfo>, AccessCheckInfo>(maybe_info, (*this).isolate);
             }
             // We always have both kinds of interceptors or none.
             if !access_check_info.is_null()
-                && AccessCheckInfo::named_interceptor(
-                    access_check_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                )
-                .base
-                .base
-                .op_ne::<1>(Tagged_Object::new().base)
+                && AccessCheckInfo::named_interceptor(access_check_info.arrow().arrow().arrow())
+                    .base
+                    .base
+                    .ne(TaggedObject::new().base)
             {
-                if Self::CollectAccessCheckInterceptorKeys(this, access_check_info, object).v8_IsEmpty_const_ccf13() {
-                    return v8_Nothing_135_9b137();
-                }
+                maybe_return!(
+                    Self::collect_access_check_interceptor_keys(this, access_check_info, object),
+                    nothing_bool()
+                );
             }
-            return v8_Just_T_148_b0ff5::<bool>(false);
+            return just_move::<bool>(false);
         }
-        if ((*this).filter_ & PRIVATE_NAMES_ONLY) as i32 != 0 {
-            if op_lnot(Self::CollectPrivateNames(this, object)) {
-                return v8_Nothing_135_9b137();
-            }
-            return v8_Just_T_148_b0ff5::<bool>(true);
+        if ((*this).filter & PRIVATE_NAMES_ONLY) as i32 != 0 {
+            return_nothing_if_not_successful!(Self::collect_private_names(this, object));
+            return just_move::<bool>(true);
         }
-        if IsJSDeferredModuleNamespace_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base) {
-            let ns = internal_Cast_T_SourceLocation_520_cef79::<JSObject, JSDeferredModuleNamespace>(
-                object,
-                SourceLocation::CurrentIfDebug(),
-            );
-            if Module::status(
-                JSModuleNamespace::module(
-                    ns.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSModuleNamespace
-                )
-                .op_arrow(),
-            ) != Module::kEvaluated
-            {
-                JSDeferredModuleNamespace::EvaluateModuleSync((*this).isolate_, ns);
-                let isolate = (*this).isolate_;
+        if is_js_deferred_module_namespace_heap_object(object.deref().base) {
+            let ns = cast::<
+                DirectHandle<JSObject>,
+                DirectHandle<JSDeferredModuleNamespace>,
+                JSDeferredModuleNamespace,
+                JSObject,
+            >(object);
+            if !matches!(
+                Module::status(
+                    JSModuleNamespace::module(ns.arrow().arrow().arrow() as *const JSModuleNamespace).arrow()
+                ),
+                ModuleStatus::Evaluated
+            ) {
+                JSDeferredModuleNamespace::evaluate_module_sync((*this).isolate, ns);
+                let isolate = (*this).isolate;
                 if Isolate::has_exception(isolate) {
-                    return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
+                    return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
                 }
             }
         }
-        if (*this).may_have_elements_ {
-            if Self::CollectOwnElementIndices(this, object).v8_IsEmpty_const_ccf13() {
-                return v8_Nothing_135_9b137();
-            }
+        if (*this).may_have_elements {
+            maybe_return!(Self::collect_own_element_indices(this, object), nothing_bool());
         }
-        if Self::CollectOwnPropertyNames(this, object).v8_IsEmpty_const_ccf13() {
-            return v8_Nothing_135_9b137();
-        }
-        v8_Just_T_148_b0ff5::<bool>(true)
+        maybe_return!(Self::collect_own_property_names(this, object), nothing_bool());
+        just_move::<bool>(true)
     }
 
     /// Might return directly the object's enum_cache, copy the result before using
     /// as an elements backing store for a JSObject.
     /// Does not throw for uninitialized exports in module namespace objects, so
     /// this has to be checked separately.
-    pub unsafe fn GetOwnEnumPropertyKeys(
+    pub unsafe fn get_own_enum_property_keys(
         isolate: *mut Isolate,
         object: DirectHandle<JSObject>,
         is_from_enum_cache: *mut bool,
     ) -> Handle<FixedArray> {
-        if JSReceiver::HasFastProperties(
-            object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-        ) {
-            GetFastEnumPropertyKeys(isolate, object, is_from_enum_cache)
-        } else if IsJSGlobalObject_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base) {
-            GetOwnEnumPropertyDictionaryKeys_GlobalDictionary(
+        if JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver) {
+            get_fast_enum_property_keys(isolate, object, is_from_enum_cache)
+        } else if is_js_global_object_heap_object(object.deref().base) {
+            get_own_enum_property_dictionary_keys::<GlobalDictionary, GlobalDictionaryShape, GlobalDictionaryShape>(
                 isolate,
-                key_collection_mode::kOwnOnly,
+                KeyCollectionMode::OwnOnly,
                 std::ptr::null_mut::<Self>(),
                 object,
                 JSGlobalObject::global_dictionary(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSGlobalObject>(
-                        object.internal_op_deref_const_6bcd5(),
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
-                    kAcquireLoad,
+                    cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(object.deref()).arrow(),
+                    ACQUIRE_LOAD,
                 ),
             )
         } else {
-            GetOwnEnumPropertyDictionaryKeys_NameDictionary(
+            get_own_enum_property_dictionary_keys::<NameDictionary, NameDictionaryShape, BaseShape<DirectHandle<Name>>>(
                 isolate,
-                key_collection_mode::kOwnOnly,
+                KeyCollectionMode::OwnOnly,
                 std::ptr::null_mut::<Self>(),
                 object,
-                JSReceiver::property_dictionary(
-                    object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-                ),
+                JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
             )
         }
     }
@@ -2547,253 +2312,222 @@ impl KeyAccumulator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameComparator {
-    pub isolate_: *mut Isolate,
+    pub isolate: *mut Isolate,
 }
 
 impl NameComparator {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate_: isolate } }
+    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate } }
 
     #[inline]
     pub unsafe fn call(self, hash1: u32, hash2: u32, key1: DirectHandle<Name>, key2: DirectHandle<Name>) -> bool {
-        Name::Equals_Isolate_ptr(self.isolate_, key1, key2)
+        Name::equals_isolate(self.isolate, key1, key2)
     }
 }
 
 impl KeyAccumulator {
     /// https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-ownpropertykeys
     /// Returns |true| on success, |nothing| in case of exception.
-    pub unsafe fn CollectOwnJSProxyKeys(
+    pub unsafe fn collect_own_js_proxy_keys(
         this: *mut Self,
         receiver: DirectHandle<JSReceiver>,
         proxy: DirectHandle<JSProxy>,
     ) -> Maybe<bool> {
-        let mut stack_check = StackLimitCheck::new((*this).isolate_);
-        if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
-            && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
-        {
-            return v8_Nothing_135_9b137();
-        }
-        if (*this).filter_ == PRIVATE_NAMES_ONLY {
-            if op_lnot(CollectKeysFromDictionary_NameDictionary(
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NameDictionary>(
-                    JSReceiver::property_dictionary(
-                        proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-                    ),
-                    (*this).isolate_,
+        stack_check!((*this).isolate, nothing_bool());
+        if (*this).filter == PRIVATE_NAMES_ONLY {
+            return_nothing_if_not_successful!(collect_keys_from_dictionary::<
+                NameDictionary,
+                NameDictionaryShape,
+                BaseShape<DirectHandle<Name>>,
+            >(
+                direct_handle_tagged::<Tagged<NameDictionary>, NameDictionary>(
+                    JSReceiver::property_dictionary(proxy.arrow().arrow().arrow() as *const JSReceiver),
+                    (*this).isolate
                 ),
-                this,
-            )) {
-                return v8_Nothing_135_9b137();
-            }
-            return v8_Just_T_148_b0ff5::<bool>(true);
+                this
+            ));
+            return just_move::<bool>(true);
         }
         // 1. Let handler be the value of the [[ProxyHandler]] internal slot of O.
-        let handler = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            Tagged_Object::new_TaggedImpl_1_usize(
-                JSProxy::handler(proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,
-            ),
-            (*this).isolate_,
+        let handler = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(JSProxy::handler(proxy.arrow().arrow().arrow()).base.base),
+            (*this).isolate,
         );
         // 2. If handler is null, throw a TypeError exception.
         // 3. Assert: Type(handler) is Object.
-        if JSProxy::IsRevoked(proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            Isolate::Throw(
-                (*this).isolate_,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                        Isolate::factory((*this).isolate_),
-                        message_template::kProxyRevoked,
-                        FactoryBase::<Factory>::internal_ownKeys_string_8202b(
-                            Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+        if JSProxy::is_revoked(proxy.arrow().arrow().arrow()) {
+            Isolate::throw(
+                (*this).isolate,
+                TaggedObject::from_tagged_impl(
+                    Factory::new_type_error_with_args_internalized_string(
+                        Isolate::factory((*this).isolate),
+                        MessageTemplate::ProxyRevoked,
+                        FactoryBase::<Factory>::own_keys_string::<Isolate>(
+                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
                         ),
                     )
-                    .internal_op_deref_const_a21ff()
+                    .deref()
                     .base
                     .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return v8_Nothing_135_9b137();
+            return nothing_bool();
         }
         // 4. Let target be the value of the [[ProxyTarget]] internal slot of O.
-        let target = DirectHandle::<JSReceiver>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSReceiver, Null>, JSReceiver>(
-                JSProxy::target(proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            (*this).isolate_,
+        let target = DirectHandle::<JSReceiver>::with_object(
+            cast::<TaggedJSPrototype, Tagged<JSReceiver>, JSReceiver, Union<JSReceiver, Null>>(JSProxy::target(
+                proxy.arrow().arrow().arrow(),
+            )),
+            (*this).isolate,
         );
         // 5. Let trap be ? GetMethod(handler, "ownKeys").
         let mut trap = DirectHandle::<Object>::new();
-        if !Object::GetMethod(
-            (*this).isolate_,
-            internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(handler, SourceLocation::CurrentIfDebug()),
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_ownKeys_string_8202b(
-                    Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
-                ),
-            ),
-        )
-        .internal_To_T_const_289_0bbc7(&raw mut trap)
-        {
-            return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
-        }
+        assign_return_on_exception_3!(
+            &raw mut trap,
+            Object::get_method(
+                (*this).isolate,
+                cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(handler),
+                DirectHandle::<Name>::from_handle_internalized_string(
+                    FactoryBase::<Factory>::own_keys_string::<Isolate>(
+                        Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
+                    )
+                )
+            )
+        );
         // 6. If trap is undefined, then
-        if IsUndefined(trap.internal_op_deref_const_1a7e3()) {
+        if is_undefined_object(trap.deref_object()) {
             // 6a. Return target.[[OwnPropertyKeys]]().
-            return Self::CollectOwnJSProxyTargetKeys(this, proxy, target);
+            return Self::collect_own_js_proxy_target_keys(this, proxy, target);
         }
         // 7. Let trapResultArray be Call(trap, handler, «target»).
         let mut trap_result_array = DirectHandle::<Object>::new();
-        let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::new_T_669::<JSReceiver>(target)];
-        if !Execution::Call(
-            (*this).isolate_,
-            trap,
-            handler,
-            base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut args)
-                .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
-        )
-        .internal_To_T_const_85_50569(&raw mut trap_result_array)
-        {
-            return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
-        }
+        let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_js_receiver(target)];
+        assign_return_on_exception_2!(
+            &raw mut trap_result_array,
+            Execution::call(
+                (*this).isolate,
+                trap,
+                handler,
+                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector()
+            )
+        );
         // 8. Let trapResult be ? CreateListFromArrayLike(trapResultArray,
         //    «String, Symbol»).
         let mut trap_result = DirectHandle::<FixedArray>::new();
-        if !Object::CreateListFromArrayLike((*this).isolate_, trap_result_array, element_types::kStringAndSymbol)
-            .internal_To_T_const_289_0bbc7(&raw mut trap_result)
-        {
-            return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
-        }
+        assign_return_on_exception_3!(
+            &raw mut trap_result,
+            Object::create_list_from_array_like((*this).isolate, trap_result_array, ElementTypes::StringAndSymbol)
+        );
         // 9. If trapResult contains any duplicate entries, throw a TypeError
         // exception. Combine with step 18
         // 18. Let uncheckedResultKeys be a new List which is a copy of trapResult.
-        rt::local!(set_zone, Zone);
-        Zone::ctor(set_zone, Isolate::allocator((*this).isolate_), c"CollectOwnJSProxyKeys".as_ptr());
-        let _set_zone = rt::guard(set_zone);
-        let kPresent: i32 = 1;
-        let kGone: i32 = 0;
-        rt::local!(unchecked_result_keys, TemplateHashMapImpl_Handle_Name_i32_54ca);
-        TemplateHashMapImpl_Handle_Name_i32_54ca::ctor_u32_NameComparator_ZoneAllocationPolicy(
-            unchecked_result_keys,
-            kDefaultHashMapCapacity,
-            NameComparator::new((*this).isolate_),
-            ZoneAllocationPolicy::new_Zone_ptr(set_zone),
+        rt::object!(set_zone = Zone::construct(Isolate::allocator((*this).isolate), c"CollectOwnJSProxyKeys".as_ptr()));
+        let present: i32 = 1;
+        let gone: i32 = 0;
+        rt::local!(
+            unchecked_result_keys = TemplateHashMapImplNameComparator::construct_with_initial_capacity(
+                DEFAULT_HASH_MAP_CAPACITY,
+                NameComparator::new((*this).isolate),
+                ZoneAllocationPolicy::with_zone(set_zone)
+            )
         );
         let mut unchecked_result_keys_size: i32 = 0;
-        let trap_result_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            trap_result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        let trap_result_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            trap_result.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..trap_result_len {
-            let key = Handle::<Name>::internal_new_T_Isolate_ptr_8d6f3(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        trap_result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                (*this).isolate_,
+            let key = Handle::<Name>::with_object(
+                cast::<TaggedObject, Tagged<Name>, Name, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    trap_result.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
+                (*this).isolate,
             );
-            let entry = TemplateHashMapImpl_Handle_Name_i32_54ca::LookupOrInsert_Handle_Name_ref(
+            let entry = TemplateHashMapImplNameComparator::lookup_or_insert_2::<0>(
                 unchecked_result_keys,
                 &raw const key,
-                Name::EnsureHash(key.internal_op_arrow_const_e867b().op_arrow()),
+                Name::ensure_hash(key.arrow().arrow()),
             );
-            if (*entry).value != kPresent {
-                (*entry).value = kPresent;
+            if (*entry).value != present {
+                (*entry).value = present;
                 unchecked_result_keys_size = unchecked_result_keys_size.wrapping_add(1);
             } else {
                 // found dupes, throw exception
-                Isolate::Throw(
-                    (*this).isolate_,
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(
-                            Isolate::factory((*this).isolate_),
-                            message_template::kProxyOwnKeysDuplicateEntries,
+                Isolate::throw(
+                    (*this).isolate,
+                    TaggedObject::from_tagged_impl(
+                        Factory::new_type_error(
+                            Isolate::factory((*this).isolate),
+                            MessageTemplate::ProxyOwnKeysDuplicateEntries,
                         )
-                        .internal_op_deref_const_a21ff()
+                        .deref()
                         .base
                         .base,
                     ),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return v8_Nothing_135_9b137();
+                return nothing_bool();
             }
         }
         // 10. Let extensibleTarget be ? IsExtensible(target).
-        let maybe_extensible = JSReceiver::IsExtensible((*this).isolate_, target);
-        if maybe_extensible.v8_IsEmpty_const_ccf13() {
-            return v8_Nothing_135_9b137();
-        }
-        let extensible_target = Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_extensible);
+        let maybe_extensible = JSReceiver::is_extensible((*this).isolate, target);
+        maybe_return!(maybe_extensible, nothing_bool());
+        let extensible_target = Maybe::<bool>::from_just(&raw const maybe_extensible);
         // 11. Let targetKeys be ? target.[[OwnPropertyKeys]]().
         let mut target_keys = DirectHandle::<FixedArray>::new();
-        if !JSReceiver::OwnPropertyKeys((*this).isolate_, target).internal_To_T_const_289_0bbc7(&raw mut target_keys) {
-            return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
-        }
+        assign_return_on_exception_3!(&raw mut target_keys, JSReceiver::own_property_keys((*this).isolate, target));
         // 12, 13. (Assert)
         // 14. Let targetConfigurableKeys be an empty List.
         // To save memory, we're reusing target_keys and will modify it in-place.
         let target_configurable_keys = target_keys;
         // 15. Let targetNonconfigurableKeys be an empty List.
-        let target_keys_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            target_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        let target_keys_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            target_keys.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        let target_nonconfigurable_keys = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
+        let target_nonconfigurable_keys =
+            DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                 target_keys_len,
-                allocation_type::kYoung,
+                AllocationType::Young,
                 AllocationHint::new(),
-            ),
-        );
+            ));
         let mut nonconfigurable_keys_length: u32 = 0;
         // 16. Repeat, for each element key of targetKeys:
         for i in 0..target_keys_len {
             // 16a. Let desc be ? target.[[GetOwnProperty]](key).
             let mut desc = PropertyDescriptor::new();
-            let found = JSReceiver::GetOwnPropertyDescriptor_Isolate_ptr(
-                (*this).isolate_,
+            let found = JSReceiver::get_own_property_descriptor_isolate(
+                (*this).isolate,
                 target,
-                direct_handle_Object(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        target_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase<FixedArray, Object>,
+                direct_handle_tagged::<TaggedObject, Object>(
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        target_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
-                    (*this).isolate_,
+                    (*this).isolate,
                 ),
                 &raw mut desc,
             );
-            if found.v8_IsEmpty_const_ccf13() {
-                return v8_Nothing_135_9b137();
-            }
+            maybe_return!(found, nothing_bool());
             // 16b. If desc is not undefined and desc.[[Configurable]] is false, then
-            if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found)
-                && !PropertyDescriptor::configurable(&raw const desc)
-            {
+            if Maybe::<bool>::from_just(&raw const found) && !PropertyDescriptor::configurable(&raw const desc) {
                 // 16b i. Append key as an element of targetNonconfigurableKeys.
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    target_nonconfigurable_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase<FixedArray, Object>,
+                <TaggedArrayBase<FixedArray, Object>>::set_value(
+                    target_nonconfigurable_keys.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     nonconfigurable_keys_length,
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        target_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase<FixedArray, Object>,
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        target_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
-                    kDefaultMode,
+                    DEFAULT_MODE,
                 );
                 nonconfigurable_keys_length = nonconfigurable_keys_length.wrapping_add(1);
                 // The key was moved, null it out in the original list.
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                    target_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase<FixedArray, Object>,
+                <TaggedArrayBase<FixedArray, Object>>::set(
+                    target_keys.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     Smi::zero(),
                 );
@@ -2807,336 +2541,136 @@ impl KeyAccumulator {
         //     then:
         if extensible_target && nonconfigurable_keys_length == 0 {
             // 17a. Return trapResult.
-            return Self::AddKeysFromJSProxy(this, proxy, trap_result);
+            return Self::add_keys_from_js_proxy(this, proxy, trap_result);
         }
         // 18. (Done in step 9)
         // 19. Repeat, for each key that is an element of targetNonconfigurableKeys:
         for i in 0..nonconfigurable_keys_length {
-            let raw_key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                target_nonconfigurable_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase<FixedArray, Object>,
+            let raw_key = <TaggedArrayBase<FixedArray, Object>>::get(
+                target_nonconfigurable_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             );
-            let key = Handle::<Name>::internal_new_T_Isolate_ptr_8d6f3(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(raw_key, SourceLocation::CurrentIfDebug()),
-                (*this).isolate_,
-            );
+            let key =
+                Handle::<Name>::with_object(cast::<TaggedObject, Tagged<Name>, Name, Object>(raw_key), (*this).isolate);
             // 19a. If key is not an element of uncheckedResultKeys, throw a
-            //      TypeError exception.
-            let found = TemplateHashMapImpl_Handle_Name_i32_54ca::Lookup_Handle_Name_ref(
+            //      type_error exception.
+            let found = TemplateHashMapImplNameComparator::lookup_2(
                 unchecked_result_keys,
                 &raw const key,
-                Name::hash(key.internal_op_arrow_const_e867b().op_arrow()),
+                Name::hash(key.arrow().arrow()),
             );
-            if found.is_null() || (*found).value == kGone {
-                Isolate::Throw(
-                    (*this).isolate_,
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Name>(
-                            Isolate::factory((*this).isolate_),
-                            message_template::kProxyOwnKeysMissing,
+            if found.is_null() || (*found).value == gone {
+                Isolate::throw(
+                    (*this).isolate,
+                    TaggedObject::from_tagged_impl(
+                        Factory::new_type_error_with_args_name(
+                            Isolate::factory((*this).isolate),
+                            MessageTemplate::ProxyOwnKeysMissing,
                             key,
                         )
-                        .internal_op_deref_const_a21ff()
+                        .deref()
                         .base
                         .base,
                     ),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return v8_Nothing_135_9b137();
+                return nothing_bool();
             }
             // 19b. Remove key from uncheckedResultKeys.
-            (*found).value = kGone;
+            (*found).value = gone;
             unchecked_result_keys_size = unchecked_result_keys_size.wrapping_sub(1);
         }
         // 20. If extensibleTarget is true, return trapResult.
         if extensible_target {
-            return Self::AddKeysFromJSProxy(this, proxy, trap_result);
+            return Self::add_keys_from_js_proxy(this, proxy, trap_result);
         }
         // 21. Repeat, for each key that is an element of targetConfigurableKeys:
-        let target_configurable_keys_len =
-            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                target_configurable_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
-            ));
+        let target_configurable_keys_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(
+            &mut FixedArrayBase::ulength(target_configurable_keys.arrow().arrow().arrow() as *const FixedArrayBase),
+        );
         for i in 0..target_configurable_keys_len {
-            let raw_key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                target_configurable_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase<FixedArray, Object>,
+            let raw_key = <TaggedArrayBase<FixedArray, Object>>::get(
+                target_configurable_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             );
-            if IsSmi_Tagged_Object(raw_key) {
+            if is_smi_object(raw_key) {
                 // Zapped entry, was nonconfigurable.
                 continue;
             }
-            let key = Handle::<Name>::internal_new_T_Isolate_ptr_8d6f3(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(raw_key, SourceLocation::CurrentIfDebug()),
-                (*this).isolate_,
-            );
+            let key =
+                Handle::<Name>::with_object(cast::<TaggedObject, Tagged<Name>, Name, Object>(raw_key), (*this).isolate);
             // 21a. If key is not an element of uncheckedResultKeys, throw a
-            //      TypeError exception.
-            let found = TemplateHashMapImpl_Handle_Name_i32_54ca::Lookup_Handle_Name_ref(
+            //      type_error exception.
+            let found = TemplateHashMapImplNameComparator::lookup_2(
                 unchecked_result_keys,
                 &raw const key,
-                Name::hash(key.internal_op_arrow_const_e867b().op_arrow()),
+                Name::hash(key.arrow().arrow()),
             );
-            if found.is_null() || (*found).value == kGone {
-                Isolate::Throw(
-                    (*this).isolate_,
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Name>(
-                            Isolate::factory((*this).isolate_),
-                            message_template::kProxyOwnKeysMissing,
+            if found.is_null() || (*found).value == gone {
+                Isolate::throw(
+                    (*this).isolate,
+                    TaggedObject::from_tagged_impl(
+                        Factory::new_type_error_with_args_name(
+                            Isolate::factory((*this).isolate),
+                            MessageTemplate::ProxyOwnKeysMissing,
                             key,
                         )
-                        .internal_op_deref_const_a21ff()
+                        .deref()
                         .base
                         .base,
                     ),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return v8_Nothing_135_9b137();
+                return nothing_bool();
             }
             // 21b. Remove key from uncheckedResultKeys.
-            (*found).value = kGone;
+            (*found).value = gone;
             unchecked_result_keys_size = unchecked_result_keys_size.wrapping_sub(1);
         }
         // 22. If uncheckedResultKeys is not empty, throw a TypeError exception.
         if unchecked_result_keys_size != 0 {
-            Isolate::Throw(
-                (*this).isolate_,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(
-                        Isolate::factory((*this).isolate_),
-                        message_template::kProxyOwnKeysNonExtensible,
+            Isolate::throw(
+                (*this).isolate,
+                TaggedObject::from_tagged_impl(
+                    Factory::new_type_error(
+                        Isolate::factory((*this).isolate),
+                        MessageTemplate::ProxyOwnKeysNonExtensible,
                     )
-                    .internal_op_deref_const_a21ff()
+                    .deref()
                     .base
                     .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return v8_Nothing_135_9b137();
+            return nothing_bool();
         }
         // 23. Return trapResult.
-        Self::AddKeysFromJSProxy(this, proxy, trap_result)
+        Self::add_keys_from_js_proxy(this, proxy, trap_result)
     }
 
-    pub unsafe fn CollectOwnJSProxyTargetKeys(
+    pub unsafe fn collect_own_js_proxy_target_keys(
         this: *mut Self,
         proxy: DirectHandle<JSProxy>,
         target: DirectHandle<JSReceiver>,
     ) -> Maybe<bool> {
         // TODO(cbruni): avoid creating another KeyAccumulator
         let mut keys = DirectHandle::<FixedArray>::new();
-        if !Self::GetKeys_Isolate_ptr(
-            (*this).isolate_,
-            target,
-            key_collection_mode::kOwnOnly,
-            ALL_PROPERTIES,
-            get_keys_conversion::kConvertToString,
-            (*this).is_for_in_,
-            (*this).skip_indices_,
-        )
-        .internal_To_T_const_85_50569(&raw mut keys)
-        {
-            return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
-        }
-        let result = Self::AddKeysFromJSProxy(this, proxy, keys);
+        assign_return_on_exception_2!(
+            &raw mut keys,
+            Self::get_keys_isolate(
+                (*this).isolate,
+                target,
+                KeyCollectionMode::OwnOnly,
+                ALL_PROPERTIES,
+                GetKeysConversion::ConvertToString,
+                (*this).is_for_in,
+                (*this).skip_indices
+            )
+        );
+        let result = Self::add_keys_from_js_proxy(this, proxy, keys);
         result
     }
-}
-
-pub type AddKeyConversion = u32;
-pub const DO_NOT_CONVERT: AddKeyConversion = 0;
-pub const CONVERT_TO_ARRAY_INDEX: AddKeyConversion = 1;
-
-pub type GetKeysConversion = i32;
-pub mod get_keys_conversion {
-    pub const kKeepNumbers: i32 = 1;
-    pub const kConvertToString: i32 = 0;
-    pub const kNoNumbers: i32 = 2;
-}
-
-pub type KeyCollectionMode = i32;
-pub mod key_collection_mode {
-    pub const kOwnOnly: i32 = 0;
-    pub const kIncludePrototypes: i32 = 1;
-}
-
-/// This is a helper class for JSReceiver::GetKeys which collects and sorts keys.
-/// GetKeys needs to sort keys per prototype level, first showing the integer
-/// indices from elements then the strings from the properties. However, this
-/// does not apply to proxies which are in full control of how the keys are
-/// sorted.
-///
-/// For performance reasons the KeyAccumulator internally separates integer keys
-/// in |elements_| into sorted lists per prototype level. String keys are
-/// collected in |string_properties_|, a single OrderedHashSet (similar for
-/// Symbols in |symbol_properties_|. To separate the keys per level later when
-/// assembling the final list, |levelLengths_| keeps track of the number of
-/// String and Symbol keys per level.
-///
-/// Only unique keys are kept by the KeyAccumulator, strings are stored in a
-/// HashSet for inexpensive lookups. Integer keys are kept in sorted lists which
-/// are more compact and allow for reasonably fast includes check.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KeyAccumulator {
-    pub isolate_: *mut Isolate,
-    pub keys_: Handle<OrderedHashSet>,
-    pub first_prototype_map_: DirectHandle<Map>,
-    pub receiver_: DirectHandle<JSReceiver>,
-    pub last_non_empty_prototype_: DirectHandle<JSReceiver>,
-    pub shadowing_keys_: Handle<ObjectHashSet>,
-    pub mode_: KeyCollectionMode,
-    pub filter_: PropertyFilter,
-    pub is_for_in_: bool,
-    pub skip_indices_: bool,
-    /// For all the keys on the first receiver adding a shadowing key we can skip
-    /// the shadow check.
-    pub skip_shadow_check_: bool,
-    pub may_have_elements_: bool,
-    pub try_prototype_info_cache_: bool,
-}
-
-impl KeyAccumulator {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, mode: KeyCollectionMode, filter: PropertyFilter) -> Self {
-        Self {
-            isolate_: isolate,
-            keys_: Handle::<OrderedHashSet>::new(),
-            first_prototype_map_: DirectHandle::<Map>::new(),
-            receiver_: DirectHandle::<JSReceiver>::new(),
-            last_non_empty_prototype_: DirectHandle::<JSReceiver>::new(),
-            shadowing_keys_: Handle::<ObjectHashSet>::new(),
-            mode_: mode,
-            filter_: filter,
-            is_for_in_: false,
-            skip_indices_: false,
-            skip_shadow_check_: true,
-            may_have_elements_: true,
-            try_prototype_info_cache_: false,
-        }
-    }
-
-    /// Jump to the next level, pushing the current |levelLength_| to
-    /// |levelLengths_| and adding a new list to |elements_|.
-    #[inline]
-    pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate_ }
-
-    /// Filter keys based on their property descriptors.
-    #[inline]
-    pub unsafe fn filter(this: *mut Self) -> PropertyFilter { (*this).filter_ }
-
-    /// The collection mode defines whether we collect the keys from the prototype
-    /// chain or only look at the receiver.
-    #[inline]
-    pub unsafe fn mode(this: *mut Self) -> KeyCollectionMode { (*this).mode_ }
-
-    #[inline]
-    pub unsafe fn set_skip_indices(this: *mut Self, value: bool) { (*this).skip_indices_ = value; }
-}
-
-pub type KeyAccumulator_IndexedOrNamed = u32;
-impl KeyAccumulator {
-    pub const kIndexed: KeyAccumulator_IndexedOrNamed = 0;
-    pub const kNamed: KeyAccumulator_IndexedOrNamed = 1;
-
-    /// In case of for-in loops we have to treat JSProxy keys differently and
-    /// deduplicate them. Additionally we convert JSProxy keys back to array
-    /// indices.
-    #[inline]
-    pub unsafe fn set_is_for_in(this: *mut Self, value: bool) { (*this).is_for_in_ = value; }
-
-    #[inline]
-    pub unsafe fn set_first_prototype_map(this: *mut Self, value: DirectHandle<Map>) {
-        (*this).first_prototype_map_ = value;
-    }
-
-    #[inline]
-    pub unsafe fn set_try_prototype_info_cache(this: *mut Self, value: bool) {
-        (*this).try_prototype_info_cache_ = value;
-    }
-
-    #[inline]
-    pub unsafe fn set_receiver(this: *mut Self, object: DirectHandle<JSReceiver>) { (*this).receiver_ = object; }
-
-    /// The last_non_empty_prototype is used to limit the prototypes for which
-    /// we have to keep track of non-enumerable keys that can shadow keys
-    /// repeated on the prototype chain.
-    #[inline]
-    pub unsafe fn set_last_non_empty_prototype(this: *mut Self, object: DirectHandle<JSReceiver>) {
-        (*this).last_non_empty_prototype_ = object;
-    }
-
-    #[inline]
-    pub unsafe fn set_may_have_elements(this: *mut Self, value: bool) { (*this).may_have_elements_ = value; }
-}
-
-/// The FastKeyAccumulator handles the cases where there are no elements on the
-/// prototype chain and forwards the complex/slow cases to the normal
-/// KeyAccumulator. This significantly speeds up the cases where the OWN_ONLY
-/// case where we do not have to walk the prototype chain.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastKeyAccumulator {
-    pub isolate_: *mut Isolate,
-    pub receiver_: DirectHandle<JSReceiver>,
-    pub first_prototype_map_: DirectHandle<Map>,
-    pub first_prototype_: DirectHandle<JSReceiver>,
-    pub last_non_empty_prototype_: DirectHandle<JSReceiver>,
-    pub mode_: KeyCollectionMode,
-    pub filter_: PropertyFilter,
-    pub is_for_in_: bool,
-    pub skip_indices_: bool,
-    pub has_initialized_and_usable_enum_cache_: bool,
-    pub has_empty_prototype_: bool,
-    pub may_have_elements_: bool,
-    pub has_prototype_info_cache_: bool,
-    pub try_prototype_info_cache_: bool,
-    pub only_own_has_simple_elements_: bool,
-}
-
-impl FastKeyAccumulator {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        receiver: DirectHandle<JSReceiver>,
-        mode: KeyCollectionMode,
-        filter: PropertyFilter,
-        is_for_in: bool,
-        skip_indices: bool,
-    ) {
-        (*this).isolate_ = isolate;
-        (*this).receiver_ = receiver;
-        (*this).first_prototype_map_ = DirectHandle::<Map>::new();
-        (*this).first_prototype_ = DirectHandle::<JSReceiver>::new();
-        (*this).last_non_empty_prototype_ = DirectHandle::<JSReceiver>::new();
-        (*this).mode_ = mode;
-        (*this).filter_ = filter;
-        (*this).is_for_in_ = is_for_in;
-        (*this).skip_indices_ = skip_indices;
-        (*this).has_initialized_and_usable_enum_cache_ = false;
-        (*this).has_empty_prototype_ = false;
-        (*this).may_have_elements_ = true;
-        (*this).has_prototype_info_cache_ = false;
-        (*this).try_prototype_info_cache_ = false;
-        (*this).only_own_has_simple_elements_ = false;
-        Self::Prepare(this);
-    }
-
-    #[inline]
-    pub unsafe fn has_initialized_and_usable_enum_cache(this: *mut Self) -> bool {
-        (*this).has_initialized_and_usable_enum_cache_
-    }
-
-    #[inline]
-    pub unsafe fn has_empty_prototype(this: *mut Self) -> bool { (*this).has_empty_prototype_ }
-
-    #[inline]
-    pub unsafe fn may_have_elements(this: *mut Self) -> bool { (*this).may_have_elements_ }
 }

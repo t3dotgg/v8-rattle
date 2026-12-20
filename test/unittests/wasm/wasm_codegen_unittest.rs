@@ -5,37 +5,42 @@
 // From test/unittests/wasm/wasm-codegen-unittest.cc
 
 use crate::imports::stderr;
-use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, BackingStore, backing_store_initialization_mode};
+use crate::include::v8_isolate;
+use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, BackingStore, BackingStoreInitializationMode};
 use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_object::Object;
-use crate::include::v8_primitive::{String_, new_string_type};
+use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_072e, unique_ptr_3798};
-use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::memory::{
+    UniquePtrWasmCodegenTestPropertiesOfCodegenCallbacksTest,
+    UniquePtrWasmCodegenTestWasmModuleObjectCompileFailureTest, allocator, make_unique,
+};
+use crate::lib::span::span;
 use crate::lib::string::basic_string;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal};
+use crate::src::base::logging::{check, check_eq_4};
+use crate::src::base::macros::arraysize_2;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::HandleScope;
+use crate::src::objects::contexts::NativeContext;
 use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, ZoneBuffer};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCodegenTest;
-use crate::test_::unittests::heap::heap_utils::TestWithHeapInternals;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_codegen_test;
+use crate::test_::unittests::heap::heap_utils::WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin;
 use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin,
+    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithCppHeap, WithIsolateScopeMixinVtable,
 };
 use crate::test_::unittests::wasm::wasm_runner::WithWasmTrapHandlerMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 // Tests effects of (CSP) "unsafe-eval" and "wasm-eval" callback functions.
 //
@@ -45,265 +50,228 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodegenTest {
-    pub base: WithWasmTrapHandlerMixin<WithContextMixin<TestWithHeapInternals>>,
+    pub base: WithWasmTrapHandlerMixin<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl WasmCodegenTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithWasmTrapHandlerMixin::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithWasmTrapHandlerMixin<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) = &raw const WASM_CODEGEN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithWasmTrapHandlerMixin::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithWasmTrapHandlerMixin<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmCodegenTest_vtable {
+pub struct WasmCodegenTestVtable {
     pub destroy: unsafe fn(*mut WasmCodegenTest),
     pub delete: unsafe fn(*mut WasmCodegenTest),
-    pub SetUp: unsafe fn(*mut WasmCodegenTest),
-    pub TearDown: unsafe fn(*mut WasmCodegenTest),
-    pub TestBody: unsafe fn(*mut WasmCodegenTest),
-    pub Setup: unsafe fn(*mut WasmCodegenTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub set_up: unsafe fn(*mut WasmCodegenTest),
+    pub tear_down: unsafe fn(*mut WasmCodegenTest),
+    pub test_body: unsafe fn(*mut WasmCodegenTest),
+    pub setup: unsafe fn(*mut WasmCodegenTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static WasmCodegenTest_VTABLE: rt::Const<(rt::VTable<WasmCodegenTest_vtable>,)> = rt::Const::new((rt::VTable {
+pub static WASM_CODEGEN_TEST_VTABLE: rt::Const<(rt::VTable<WasmCodegenTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WasmCodegenTest_vtable {
-        destroy: WasmCodegenTest::dtor,
+    slots: WasmCodegenTestVtable {
+        destroy: WasmCodegenTest::destroy,
         delete: |p0| unsafe {
-            WasmCodegenTest::dtor(p0);
+            WasmCodegenTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl WasmCodegenTest {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithWasmTrapHandlerMixin::<WithContextMixin<TestWithHeapInternals>>::wasm_ctor_b331d(
-            this as *mut WithWasmTrapHandlerMixin<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const WasmCodegenTest_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithWasmTrapHandlerMixin::<WithContextMixin<TestWithHeapInternals>>::wasm_dtor_1556d(
-            this as *mut WithWasmTrapHandlerMixin<WithContextMixin<TestWithHeapInternals>>,
-        );
-    }
+/// Possible values for callback pointers.
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TestValue {
+    /// no callback.
+    TestUsingNull,
+    /// callback returning false.
+    TestUsingFalse,
+    /// callbacl returning true.
+    TestUsingTrue,
 }
 
-/// Possible values for callback pointers.
-pub type TestValue = u32;
-/// no callback.
-pub const kTestUsingNull: TestValue = 0;
-/// callback returning false.
-pub const kTestUsingFalse: TestValue = 1;
-/// callbacl returning true.
-pub const kTestUsingTrue: TestValue = 2;
+pub const NUM_TEST_VALUES: i32 = 3;
 
-pub const kNumTestValues: i32 = 3;
-
-pub static TestValueName: rt::Global<[*const i8; kNumTestValues as usize]> =
+pub static TEST_VALUE_NAME: rt::Global<[*const i8; NUM_TEST_VALUES as usize]> =
     rt::Global::new([c"null".as_ptr(), c"false".as_ptr(), c"true".as_ptr()]);
 
 /// Defined to simplify iterating over TestValues;
-pub static AllTestValues: rt::Const<[TestValue; kNumTestValues as usize]> =
-    rt::Const::new([kTestUsingNull, kTestUsingFalse, kTestUsingTrue]);
+pub static ALL_TEST_VALUES: rt::Const<[TestValue; NUM_TEST_VALUES as usize]> =
+    rt::Const::new([TestValue::TestUsingNull, TestValue::TestUsingFalse, TestValue::TestUsingTrue]);
 
 /// This list holds the results of setting allow_wasm_code_gen_callback using
 /// TestValue's. The value in the list is true if code gen is
 /// allowed, and false otherwise.
-pub static ExpectedResults: rt::Const<[bool; kNumTestValues as usize]> = rt::Const::new([true, false, true]);
+pub static EXPECTED_RESULTS: rt::Const<[bool; NUM_TEST_VALUES as usize]> = rt::Const::new([true, false, true]);
 
-pub unsafe fn TrueCallback_plain(p0: usize, p1: usize) -> bool { TrueCallback(rt::same_bytes(p0), rt::same_bytes(p1)) }
-
-pub unsafe fn TrueCallback(p1: Local<Context>, p2: Local<String_>) -> bool { true }
-
-pub unsafe fn FalseCallback_plain(p0: usize, p1: usize) -> bool {
-    FalseCallback(rt::same_bytes(p0), rt::same_bytes(p1))
+pub unsafe fn true_callback_plain(p0: usize, p1: usize) -> bool {
+    true_callback(rt::same_bytes(p0), rt::same_bytes(p1))
 }
 
-pub unsafe fn FalseCallback(p1: Local<Context>, p2: Local<String_>) -> bool { false }
+pub unsafe fn true_callback(p1: Local<Context>, p2: Local<String>) -> bool { true }
+
+pub unsafe fn false_callback_plain(p0: usize, p1: usize) -> bool {
+    false_callback(rt::same_bytes(p0), rt::same_bytes(p1))
+}
+
+pub unsafe fn false_callback(p1: Local<Context>, p2: Local<String>) -> bool { false }
 
 /// Defines the Callback to use for the corresponding TestValue.
-pub static Callback: rt::Global<[Option<unsafe fn(usize, usize) -> bool>; kNumTestValues as usize]> =
+pub static CALLBACK: rt::Global<[Option<unsafe fn(usize, usize) -> bool>; NUM_TEST_VALUES as usize]> =
     rt::Global::new([
         None,
-        Some(FalseCallback_plain as unsafe fn(usize, usize) -> bool),
-        Some(TrueCallback_plain as unsafe fn(usize, usize) -> bool),
+        Some(false_callback_plain as unsafe fn(usize, usize) -> bool),
+        Some(true_callback_plain as unsafe fn(usize, usize) -> bool),
     ]);
 
-pub unsafe fn BuildTrivialModule(zone: *mut Zone, buffer: *mut ZoneBuffer) {
-    let builder = Zone::New_WasmModuleBuilder(zone, zone);
-    WasmModuleBuilder::WriteTo(builder, buffer);
+pub unsafe fn build_trivial_module(zone: *mut Zone, buffer: *mut ZoneBuffer) {
+    let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+    WasmModuleBuilder::write_to(builder, buffer);
 }
 
-pub unsafe fn TestModule(isolate: *mut Isolate, wire_bytes: __Cr_span_af3c9<u8, *const u8>) -> bool {
+pub unsafe fn test_module(isolate: *mut Isolate, wire_bytes: span<u8, *const u8>) -> bool {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
-    let context = Utils::ToLocal_Handle_NativeContext(Isolate::native_context(isolate));
+    let v8_isolate = isolate as *mut v8_isolate::Isolate;
+    let context = Utils::to_local::<NativeContext, Context>(Isolate::native_context(isolate));
     // Get the "WebAssembly.Module" function.
-    let get_property = TestModule_Lambda { context, v8_isolate };
-    let wasm_class = TestModule_Lambda::call(
+    let get_property = TestModuleClosure { context, v8_isolate };
+    let wasm_class = TestModuleClosure::call(
         &raw const get_property,
-        Context::Global(Local::<Context>::op_arrow(&raw const context)),
+        Context::global(Local::<Context>::arrow(&raw const context)),
         c"WebAssembly".as_ptr(),
     );
-    let module_class = TestModule_Lambda::call(&raw const get_property, wasm_class, c"Module".as_ptr());
+    let module_class = TestModuleClosure::call(&raw const get_property, wasm_class, c"Module".as_ptr());
     // Create an arraybuffer with the wire bytes.
-    let buf =
-        ArrayBuffer::New_usize(v8_isolate, wire_bytes.size(), backing_store_initialization_mode::kZeroInitialized);
+    let buf = ArrayBuffer::make_usize(v8_isolate, wire_bytes.size(), BackingStoreInitializationMode::ZeroInitialized);
     rt::memcpy(
-        BackingStore::Data(
-            rt::scoped(ArrayBufferBase::GetBackingStore(
-                Local::<ArrayBuffer>::op_arrow(&raw const buf) as *mut ArrayBufferBase
+        BackingStore::data(
+            rt::scoped(ArrayBufferBase::get_backing_store(
+                Local::<ArrayBuffer>::arrow(&raw const buf) as *mut ArrayBufferBase
             ))
             .0
-            .op_arrow(),
+            .arrow(),
         ),
         wire_bytes.data() as *const rt::c_void,
         wire_bytes.size(),
     );
     // Now call the "WebAssembly.Module" function with the array buffer. Return
     // true if this succeeded, false otherwise.
-    rt::local!(try_catch, TryCatch);
-    TryCatch::ctor(try_catch, v8_isolate);
-    let _try_catch = rt::guard(try_catch);
-    let mut args: [Local<Value>; 1] = [Local::<Value>::new_T_373::<ArrayBuffer>(buf)];
-    let module_object = Object::CallAsConstructor(
-        Local::<Object>::op_arrow(&raw const module_class),
+    rt::object!(try_catch = TryCatch::construct(v8_isolate));
+    let mut args: [Local<Value>; 1] = [Local::<Value>::from_local_array_buffer(buf)];
+    let module_object = Object::call_as_constructor(
+        Local::<Object>::arrow(&raw const module_class),
         context,
-        rt::len(&raw const args) as i32,
+        arraysize_2!(args),
         &raw mut args as *mut Local<Value>,
     );
-    let _cmp = CmpEQImpl_bool_bool(TryCatch::HasCaught(try_catch), module_object.IsEmpty());
-    rt::check!(_cmp, V8_Fatal, c"try_catch.HasCaught() == module_object.IsEmpty()");
-    !module_object.IsEmpty()
+    check_eq_4!(
+        TryCatch::has_caught(try_catch),
+        module_object.is_empty(),
+        c"try_catch.HasCaught() == module_object.IsEmpty()"
+    );
+    !module_object.is_empty()
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestModule_Lambda {
+pub struct TestModuleClosure {
     pub context: Local<Context>,
-    pub v8_isolate: *mut crate::include::v8_isolate::Isolate,
+    pub v8_isolate: *mut v8_isolate::Isolate,
 }
 
-impl TestModule_Lambda {
+impl TestModuleClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: Local<Object>, property_name: *const i8) -> Local<Object> {
-        let name = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+        let name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
             (*this).v8_isolate,
             property_name,
-            new_string_type::kInternalized,
+            NewStringType::Internalized,
             -1,
         ));
-        MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local::<Object>::op_arrow(&raw const obj),
+        MaybeLocal::<Value>::to_local_checked(&mut Object::get(
+            Local::<Object>::arrow(&raw const obj),
             (*this).context,
-            Local::<Value>::new_T_373::<String_>(name),
+            Local::<Value>::from_local(name),
         ))
-        .v8_As_const_432_fa655::<Object>()
+        .as_()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmCodegenTest_PropertiesOfCodegenCallbacks_Test {
+pub struct WasmCodegenTestPropertiesOfCodegenCallbacksTest {
     pub base: WasmCodegenTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmCodegenTest_PropertiesOfCodegenCallbacks_Test_vtable {
-    pub destroy: unsafe fn(*mut WasmCodegenTest_PropertiesOfCodegenCallbacks_Test),
-    pub delete: unsafe fn(*mut WasmCodegenTest_PropertiesOfCodegenCallbacks_Test),
-    pub SetUp: unsafe fn(*mut WasmCodegenTest_PropertiesOfCodegenCallbacks_Test),
-    pub TearDown: unsafe fn(*mut WasmCodegenTest_PropertiesOfCodegenCallbacks_Test),
-    pub TestBody: unsafe fn(*mut WasmCodegenTest_PropertiesOfCodegenCallbacks_Test),
-    pub Setup:
-        unsafe fn(*mut WasmCodegenTest_PropertiesOfCodegenCallbacks_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WasmCodegenTest_PropertiesOfCodegenCallbacks_Test_VTABLE: rt::Const<(
-    rt::VTable<WasmCodegenTest_PropertiesOfCodegenCallbacks_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WasmCodegenTest_PropertiesOfCodegenCallbacks_Test_vtable {
-        destroy: WasmCodegenTest_PropertiesOfCodegenCallbacks_Test::dtor,
-        delete: |p0| unsafe {
-            WasmCodegenTest_PropertiesOfCodegenCallbacks_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: WasmCodegenTest_PropertiesOfCodegenCallbacks_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl WasmCodegenTest_PropertiesOfCodegenCallbacks_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(allocator, AccountingAllocator);
-        AccountingAllocator::ctor(allocator);
-        let _allocator = rt::guard(allocator);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(zone);
-        let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
-        BuildTrivialModule(zone, &raw mut buffer);
-        let wire_bytes = __Cr_span_af3c9::<u8, *const u8>::new_ZoneBuffer_ref(&raw mut buffer);
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+impl WasmCodegenTestPropertiesOfCodegenCallbacksTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(allocator = AccountingAllocator::construct());
+        rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+        let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
+        build_trivial_module(zone, &raw mut buffer);
+        let wire_bytes = span::<u8, *const u8>::from_r_zone_buffer(&raw mut buffer);
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
-        for wasm_codegen in rt::values_in(AllTestValues.p()) {
+        for wasm_codegen in rt::values_in(ALL_TEST_VALUES.p()) {
             rt::fprintf(
                 *stderr.p(),
                 c"Test wasm_codegen = %s\n".as_ptr(),
-                rt::va!(*(TestValueName.p() as *mut *const i8).offset(wasm_codegen as isize)),
+                rt::va!(*(TEST_VALUE_NAME.p() as *mut *const i8).offset(wasm_codegen as isize)),
             );
-            crate::include::v8_isolate::Isolate::SetAllowWasmCodeGenerationCallback(
-                WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            v8_isolate::Isolate::set_allow_wasm_code_generation_callback(
+                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 ),
-                *(Callback.p() as *mut Option<unsafe fn(usize, usize) -> bool>).offset(wasm_codegen as isize),
+                *(CALLBACK.p() as *mut Option<unsafe fn(usize, usize) -> bool>).offset(wasm_codegen as isize),
             );
-            let found = TestModule(isolate, wire_bytes);
-            let expected = *(ExpectedResults.p() as *const bool).offset(wasm_codegen as isize);
-            let _cmp = CmpEQImpl_bool_bool(expected, found);
-            rt::check!(_cmp, V8_Fatal, c"expected == found");
-            TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
+            let found = test_module(isolate, wire_bytes);
+            let expected = *(EXPECTED_RESULTS.p() as *const bool).offset(wasm_codegen as isize);
+            check_eq_4!(expected, found, c"expected == found");
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_memory_reducing_major_gcs(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
         }
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmCodegenTest::ctor(this as *mut WasmCodegenTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WasmCodegenTest_PropertiesOfCodegenCallbacks_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-pub static WasmCodegenTest_PropertiesOfCodegenCallbacks_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_WasmCodegenTest_PropertiesOfCodegenCallbacks_Test_test_info_() {
-    *WasmCodegenTest_PropertiesOfCodegenCallbacks_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_072e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrWasmCodegenTestPropertiesOfCodegenCallbacksTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"PropertiesOfCodegenCallbacks".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -314,111 +282,103 @@ pub unsafe fn start_WasmCodegenTest_PropertiesOfCodegenCallbacks_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_WasmCodegenTest(),
-            SuiteApiResolver::<WasmCodegenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_codegen_test(),
+            SuiteApiResolver::<WasmCodegenTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
                 99,
             ),
-            SuiteApiResolver::<WasmCodegenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmCodegenTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
                 99,
             ),
-            unique_ptr_072e::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCodegenTest_PropertiesOfCodegenCallbacks_Test>>(
-                    TestFactoryImpl::<WasmCodegenTest_PropertiesOfCodegenCallbacks_Test>::internal_new_18750(),
-                );
+            UniquePtrWasmCodegenTestPropertiesOfCodegenCallbacksTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCodegenTestPropertiesOfCodegenCallbacksTest>>(TestFactoryImplVtable::<WasmCodegenTestPropertiesOfCodegenCallbacksTest>::new_wasm_codegen_test_properties_of_codegen_callbacks_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl WasmCodegenTest_PropertiesOfCodegenCallbacks_Test {
+impl WasmCodegenTestPropertiesOfCodegenCallbacksTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmCodegenTest::dtor(this as *mut WasmCodegenTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmCodegenTest::construct(this as *mut WasmCodegenTest);
+        *(this as *mut *const rt::Table) =
+            &raw const WASM_CODEGEN_TEST_PROPERTIES_OF_CODEGEN_CALLBACKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmCodegenTest::destroy(this as *mut WasmCodegenTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmCodegenTest_WasmModuleObjectCompileFailure_Test {
-    pub base: WasmCodegenTest,
+pub struct WasmCodegenTestPropertiesOfCodegenCallbacksTestVtable {
+    pub destroy: unsafe fn(*mut WasmCodegenTestPropertiesOfCodegenCallbacksTest),
+    pub delete: unsafe fn(*mut WasmCodegenTestPropertiesOfCodegenCallbacksTest),
+    pub set_up: unsafe fn(*mut WasmCodegenTestPropertiesOfCodegenCallbacksTest),
+    pub tear_down: unsafe fn(*mut WasmCodegenTestPropertiesOfCodegenCallbacksTest),
+    pub test_body: unsafe fn(*mut WasmCodegenTestPropertiesOfCodegenCallbacksTest),
+    pub setup: unsafe fn(*mut WasmCodegenTestPropertiesOfCodegenCallbacksTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmCodegenTest_WasmModuleObjectCompileFailure_Test_vtable {
-    pub destroy: unsafe fn(*mut WasmCodegenTest_WasmModuleObjectCompileFailure_Test),
-    pub delete: unsafe fn(*mut WasmCodegenTest_WasmModuleObjectCompileFailure_Test),
-    pub SetUp: unsafe fn(*mut WasmCodegenTest_WasmModuleObjectCompileFailure_Test),
-    pub TearDown: unsafe fn(*mut WasmCodegenTest_WasmModuleObjectCompileFailure_Test),
-    pub TestBody: unsafe fn(*mut WasmCodegenTest_WasmModuleObjectCompileFailure_Test),
-    pub Setup:
-        unsafe fn(*mut WasmCodegenTest_WasmModuleObjectCompileFailure_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WasmCodegenTest_WasmModuleObjectCompileFailure_Test_VTABLE: rt::Const<(
-    rt::VTable<WasmCodegenTest_WasmModuleObjectCompileFailure_Test_vtable>,
+pub static WASM_CODEGEN_TEST_PROPERTIES_OF_CODEGEN_CALLBACKS_TEST_VTABLE: rt::Const<(
+    rt::VTable<WasmCodegenTestPropertiesOfCodegenCallbacksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WasmCodegenTest_WasmModuleObjectCompileFailure_Test_vtable {
-        destroy: WasmCodegenTest_WasmModuleObjectCompileFailure_Test::dtor,
+    slots: WasmCodegenTestPropertiesOfCodegenCallbacksTestVtable {
+        destroy: WasmCodegenTestPropertiesOfCodegenCallbacksTest::destroy,
         delete: |p0| unsafe {
-            WasmCodegenTest_WasmModuleObjectCompileFailure_Test::dtor(p0);
+            WasmCodegenTestPropertiesOfCodegenCallbacksTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: WasmCodegenTest_WasmModuleObjectCompileFailure_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: WasmCodegenTestPropertiesOfCodegenCallbacksTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl WasmCodegenTest_WasmModuleObjectCompileFailure_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmCodegenTestWasmModuleObjectCompileFailureTest {
+    pub base: WasmCodegenTest,
+}
+
+impl WasmCodegenTestWasmModuleObjectCompileFailureTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
-        rt::check!(
-            !TestModule(
-                isolate,
-                __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_452_73aef::<4>(
-                    WasmCodegenTest_WasmModuleObjectCompileFailure_Test_TestBody_wire_bytes.p()
-                )
-            ),
-            V8_Fatal,
+        check!(
+            !test_module(isolate, span::<u8, *const u8>::from_arr::<4>(WIRE_BYTES.p())),
             c"!TestModule(isolate, wire_bytes)"
         );
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmCodegenTest::ctor(this as *mut WasmCodegenTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WasmCodegenTest_WasmModuleObjectCompileFailure_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static WasmCodegenTest_WasmModuleObjectCompileFailure_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_CODEGEN_TEST_WASM_MODULE_OBJECT_COMPILE_FAILURE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_WasmCodegenTest_WasmModuleObjectCompileFailure_Test_test_info_() {
-    *WasmCodegenTest_WasmModuleObjectCompileFailure_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_wasm_codegen_test_wasm_module_object_compile_failure_test_test_info() {
+    *WASM_CODEGEN_TEST_WASM_MODULE_OBJECT_COMPILE_FAILURE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3798);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrWasmCodegenTestWasmModuleObjectCompileFailureTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"WasmModuleObjectCompileFailure".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -429,29 +389,62 @@ pub unsafe fn start_WasmCodegenTest_WasmModuleObjectCompileFailure_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_WasmCodegenTest(),
-            SuiteApiResolver::<WasmCodegenTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_codegen_test(),
+            SuiteApiResolver::<WasmCodegenTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
                 118,
             ),
-            SuiteApiResolver::<WasmCodegenTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmCodegenTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
                 118,
             ),
-            unique_ptr_3798::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCodegenTest_WasmModuleObjectCompileFailure_Test>>(
-                    TestFactoryImpl::<WasmCodegenTest_WasmModuleObjectCompileFailure_Test>::internal_new_7a53c(),
-                );
+            UniquePtrWasmCodegenTestWasmModuleObjectCompileFailureTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCodegenTestWasmModuleObjectCompileFailureTest>>(TestFactoryImplVtable::<WasmCodegenTestWasmModuleObjectCompileFailureTest>::new_wasm_codegen_test_wasm_module_object_compile_failure_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl WasmCodegenTest_WasmModuleObjectCompileFailure_Test {
+pub static WIRE_BYTES: rt::Const<[u8; 4]> = rt::Const::new([0xDE, 0xAD, 0xBE, 0xEF]);
+
+impl WasmCodegenTestWasmModuleObjectCompileFailureTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmCodegenTest::dtor(this as *mut WasmCodegenTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmCodegenTest::construct(this as *mut WasmCodegenTest);
+        *(this as *mut *const rt::Table) =
+            &raw const WASM_CODEGEN_TEST_WASM_MODULE_OBJECT_COMPILE_FAILURE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmCodegenTest::destroy(this as *mut WasmCodegenTest); }
 }
 
-pub static WasmCodegenTest_WasmModuleObjectCompileFailure_Test_TestBody_wire_bytes: rt::Const<[u8; 4]> =
-    rt::Const::new([0xDE, 0xAD, 0xBE, 0xEF]);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmCodegenTestWasmModuleObjectCompileFailureTestVtable {
+    pub destroy: unsafe fn(*mut WasmCodegenTestWasmModuleObjectCompileFailureTest),
+    pub delete: unsafe fn(*mut WasmCodegenTestWasmModuleObjectCompileFailureTest),
+    pub set_up: unsafe fn(*mut WasmCodegenTestWasmModuleObjectCompileFailureTest),
+    pub tear_down: unsafe fn(*mut WasmCodegenTestWasmModuleObjectCompileFailureTest),
+    pub test_body: unsafe fn(*mut WasmCodegenTestWasmModuleObjectCompileFailureTest),
+    pub setup: unsafe fn(*mut WasmCodegenTestWasmModuleObjectCompileFailureTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static WASM_CODEGEN_TEST_WASM_MODULE_OBJECT_COMPILE_FAILURE_TEST_VTABLE: rt::Const<(
+    rt::VTable<WasmCodegenTestWasmModuleObjectCompileFailureTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WasmCodegenTestWasmModuleObjectCompileFailureTestVtable {
+        destroy: WasmCodegenTestWasmModuleObjectCompileFailureTest::destroy,
+        delete: |p0| unsafe {
+            WasmCodegenTestWasmModuleObjectCompileFailureTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: WasmCodegenTestWasmModuleObjectCompileFailureTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

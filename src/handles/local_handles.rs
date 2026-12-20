@@ -6,62 +6,84 @@
 //
 // From src/handles/local-handles-inl.h, src/handles/local-handles.cc, src/handles/local-handles.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_internal::HandleScopeData;
-use crate::lib::__vector::vector::vector_usize_ptr;
+use crate::lib::vector::VectorUsizePtrAllocator;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handle_scope_implementer::kHandleBlockSize;
+use crate::src::handles::handle_scope_implementer::HANDLE_BLOCK_SIZE;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::heap::Heap;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::literal_objects::ClassBoilerplate;
 use crate::src::objects::slots::FullObjectSlot;
-use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
-use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
+use crate::src::objects::tagged::TaggedHeapObject;
+use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
+use crate::src::utils::allocation::{delete_array, new_array};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LocalHandles {
+    pub scope: HandleScopeData,
+    pub blocks: VectorUsizePtrAllocator,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LocalHandleScope {
+    pub local_heap: *mut LocalHeap,
+    pub prev_limit: *mut usize,
+    pub prev_next: *mut usize,
+}
+
+impl rt::Destroy for LocalHandleScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LocalHandleScope) { LocalHandleScope::destroy(this) }
+}
 
 impl LocalHandleScope {
     // Include the non-inl header before the rest of the headers.
 
     #[inline(always)]
-    pub unsafe fn GetHandle(local_heap: *mut LocalHeap, value: usize) -> *mut usize {
+    pub unsafe fn get_handle(local_heap: *mut LocalHeap, value: usize) -> *mut usize {
         if LocalHeap::is_main_thread(local_heap) {
-            return Self::GetMainThreadHandle(local_heap, value);
+            return Self::get_main_thread_handle(local_heap, value);
         }
         let handles = LocalHeap::handles(local_heap);
-        let mut result = (*handles).scope_.next;
-        if result == (*handles).scope_.limit {
-            result = LocalHandles::AddBlock(handles);
+        let mut result = (*handles).scope.next;
+        if result == (*handles).scope.limit {
+            result = LocalHandles::add_block(handles);
         }
-        (*handles).scope_.next = (*handles).scope_.next.add(1);
+        (*handles).scope.next = (*handles).scope.next.add(1);
         *result = value;
         result
     }
 
     #[inline]
-    pub unsafe fn ctor_LocalIsolate_ptr(this: *mut Self, local_isolate: *mut LocalIsolate) {
-        Self::ctor(this, LocalIsolate::heap(local_isolate));
+    pub unsafe fn construct(this: *mut Self, local_isolate: *mut LocalIsolate) {
+        Self::construct_from_local_heap(this, LocalIsolate::heap(local_isolate));
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, local_heap: *mut LocalHeap) {
+    pub unsafe fn construct_from_local_heap(this: *mut Self, local_heap: *mut LocalHeap) {
         if LocalHeap::is_main_thread(local_heap) {
-            Self::OpenMainThreadScope(this, local_heap);
+            Self::open_main_thread_scope(this, local_heap);
         } else {
             let handles = LocalHeap::handles(local_heap);
-            (*this).local_heap_ = local_heap;
-            (*this).prev_next_ = (*handles).scope_.next;
-            (*this).prev_limit_ = (*handles).scope_.limit;
-            (*handles).scope_.level_ = (*handles).scope_.level_.wrapping_add(1);
+            (*this).local_heap = local_heap;
+            (*this).prev_next = (*handles).scope.next;
+            (*this).prev_limit = (*handles).scope.limit;
+            (*handles).scope.level_ = (*handles).scope.level_.wrapping_add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if LocalHeap::is_main_thread((*this).local_heap_) {
-            Self::CloseMainThreadScope((*this).local_heap_, (*this).prev_next_, (*this).prev_limit_);
+    pub unsafe fn destroy(this: *mut Self) {
+        if LocalHeap::is_main_thread((*this).local_heap) {
+            Self::close_main_thread_scope((*this).local_heap, (*this).prev_next, (*this).prev_limit);
         } else {
-            Self::CloseScope((*this).local_heap_, (*this).prev_next_, (*this).prev_limit_);
+            Self::close_scope((*this).local_heap, (*this).prev_next, (*this).prev_limit);
         }
     }
 
@@ -70,162 +92,150 @@ impl LocalHandleScope {
     /// closes the scope (which is done by the scope's destructor anyway)
     /// and returns its parameter. This will be cleaned up after direct
     /// handles ship.
-    pub unsafe fn CloseAndEscape_ClassBoilerplate_Handle(
+    pub unsafe fn close_and_escape_class_boilerplate(
         this: *mut Self,
         handle_value: Handle<ClassBoilerplate>,
     ) -> Handle<ClassBoilerplate> {
-        let value = handle_value.internal_op_deref_const_a21ff();
+        let value = handle_value.deref();
         // Throw away all handles in the current scope.
         let current: *mut HandleScopeData;
-        if LocalHeap::is_main_thread((*this).local_heap_) {
-            current = Isolate::handle_scope_data(Heap::isolate(LocalHeap::heap((*this).local_heap_)));
-            Self::CloseMainThreadScope((*this).local_heap_, (*this).prev_next_, (*this).prev_limit_);
+        if LocalHeap::is_main_thread((*this).local_heap) {
+            current = Isolate::handle_scope_data(Heap::isolate(LocalHeap::heap((*this).local_heap)));
+            Self::close_main_thread_scope((*this).local_heap, (*this).prev_next, (*this).prev_limit);
         } else {
-            current = &raw mut (*LocalHeap::handles((*this).local_heap_)).scope_;
-            Self::CloseScope((*this).local_heap_, (*this).prev_next_, (*this).prev_limit_);
+            current = &raw mut (*LocalHeap::handles((*this).local_heap)).scope;
+            Self::close_scope((*this).local_heap, (*this).prev_next, (*this).prev_limit);
         }
         // Allocate one handle in the parent scope.
-        let result = Handle::<ClassBoilerplate>::new_T_LocalHeap_ptr(value, (*this).local_heap_);
+        let result = Handle::<ClassBoilerplate>::with_object_and_local_heap(value, (*this).local_heap);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
-        (*this).prev_next_ = (*current).next;
-        (*this).prev_limit_ = (*current).limit;
+        (*this).prev_next = (*current).next;
+        (*this).prev_limit = (*current).limit;
         (*current).level_ = (*current).level_.wrapping_add(1);
         result
     }
 
-    pub unsafe fn CloseAndEscape_HeapObject_DirectHandle(
+    pub unsafe fn close_and_escape_heap_object(
         this: *mut Self,
         handle_value: DirectHandle<HeapObject>,
     ) -> DirectHandle<HeapObject> {
-        let value = handle_value.internal_op_deref_const_e170f();
+        let value = handle_value.deref_heap_object();
         // Throw away all handles in the current scope.
         let current: *mut HandleScopeData;
-        if LocalHeap::is_main_thread((*this).local_heap_) {
-            current = Isolate::handle_scope_data(Heap::isolate(LocalHeap::heap((*this).local_heap_)));
-            Self::CloseMainThreadScope((*this).local_heap_, (*this).prev_next_, (*this).prev_limit_);
+        if LocalHeap::is_main_thread((*this).local_heap) {
+            current = Isolate::handle_scope_data(Heap::isolate(LocalHeap::heap((*this).local_heap)));
+            Self::close_main_thread_scope((*this).local_heap, (*this).prev_next, (*this).prev_limit);
         } else {
-            current = &raw mut (*LocalHeap::handles((*this).local_heap_)).scope_;
-            Self::CloseScope((*this).local_heap_, (*this).prev_next_, (*this).prev_limit_);
+            current = &raw mut (*LocalHeap::handles((*this).local_heap)).scope;
+            Self::close_scope((*this).local_heap, (*this).prev_next, (*this).prev_limit);
         }
         // Allocate one handle in the parent scope.
-        let result = DirectHandle::<HeapObject>::new_Tagged_HeapObject_LocalHeap_ptr(value, (*this).local_heap_);
+        let result =
+            DirectHandle::<HeapObject>::with_object_and_local_heap::<TaggedHeapObject>(value, (*this).local_heap);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
-        (*this).prev_next_ = (*current).next;
-        (*this).prev_limit_ = (*current).limit;
+        (*this).prev_next = (*current).next;
+        (*this).prev_limit = (*current).limit;
         (*current).level_ = (*current).level_.wrapping_add(1);
         result
     }
 
     /// Close the handle scope resetting limits to a previous state.
     #[inline]
-    pub unsafe fn CloseScope(local_heap: *mut LocalHeap, prev_next: *mut usize, prev_limit: *mut usize) {
+    pub unsafe fn close_scope(local_heap: *mut LocalHeap, prev_next: *mut usize, prev_limit: *mut usize) {
         let handles = LocalHeap::handles(local_heap);
-        let mut old_limit = (*handles).scope_.limit;
-        (*handles).scope_.next = prev_next;
-        (*handles).scope_.limit = prev_limit;
-        (*handles).scope_.level_ = (*handles).scope_.level_.wrapping_sub(1);
-        if old_limit != (*handles).scope_.limit {
-            LocalHandles::RemoveUnusedBlocks(handles);
-            old_limit = (*handles).scope_.limit;
+        let mut old_limit = (*handles).scope.limit;
+        (*handles).scope.next = prev_next;
+        (*handles).scope.limit = prev_limit;
+        (*handles).scope.level_ = (*handles).scope.level_.wrapping_sub(1);
+        if old_limit != (*handles).scope.limit {
+            LocalHandles::remove_unused_blocks(handles);
+            old_limit = (*handles).scope.limit;
         }
     }
 
-    pub unsafe fn GetMainThreadHandle(local_heap: *mut LocalHeap, value: usize) -> *mut usize {
+    pub unsafe fn get_main_thread_handle(local_heap: *mut LocalHeap, value: usize) -> *mut usize {
         let isolate = Heap::isolate(LocalHeap::heap(local_heap));
-        HandleScope::CreateHandle(isolate, value)
+        HandleScope::create_handle(isolate, value)
     }
 
-    pub unsafe fn OpenMainThreadScope(this: *mut Self, local_heap: *mut LocalHeap) {
+    pub unsafe fn open_main_thread_scope(this: *mut Self, local_heap: *mut LocalHeap) {
         let isolate = Heap::isolate(LocalHeap::heap(local_heap));
         let data = Isolate::handle_scope_data(isolate);
-        (*this).local_heap_ = local_heap;
-        (*this).prev_next_ = (*data).next;
-        (*this).prev_limit_ = (*data).limit;
+        (*this).local_heap = local_heap;
+        (*this).prev_next = (*data).next;
+        (*this).prev_limit = (*data).limit;
         (*data).level_ = (*data).level_.wrapping_add(1);
     }
 
-    pub unsafe fn CloseMainThreadScope(local_heap: *mut LocalHeap, prev_next: *mut usize, prev_limit: *mut usize) {
+    pub unsafe fn close_main_thread_scope(local_heap: *mut LocalHeap, prev_next: *mut usize, prev_limit: *mut usize) {
         let isolate = Heap::isolate(LocalHeap::heap(local_heap));
-        HandleScope::CloseScope(isolate, prev_next, prev_limit);
+        HandleScope::close_scope(isolate, prev_next, prev_limit);
     }
 }
 
 impl LocalHandles {
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).blocks_ = vector_usize_ptr::new();
-        HandleScopeData::Initialize(&raw mut (*this).scope_);
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).blocks = VectorUsizePtrAllocator::new();
+        HandleScopeData::initialize(&raw mut (*this).scope);
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).scope_.limit = std::ptr::null_mut::<usize>();
-        Self::RemoveUnusedBlocks(this);
-        vector_usize_ptr::__Cr_dtor_6810b(&raw mut (*this).blocks_);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).scope.limit = std::ptr::null_mut::<usize>();
+        Self::remove_unused_blocks(this);
+        VectorUsizePtrAllocator::destroy(&raw mut (*this).blocks);
     }
+}
 
-    pub unsafe fn Iterate(this: *mut Self, visitor: *mut RootVisitor) {
+impl Destroy<(), (), (), 0, 0, 0> for LocalHandles {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { LocalHandles::destroy(this) }
+}
+
+impl LocalHandles {
+    pub unsafe fn iterate(this: *mut Self, visitor: *mut RootVisitor) {
         let mut i: i32 = 0;
-        while i < (vector_usize_ptr::size(&raw const (*this).blocks_) as i32).wrapping_sub(1) {
-            let block = *vector_usize_ptr::op_index(&raw mut (*this).blocks_, i as usize);
-            ((**(visitor as *const *const RootVisitor_vtable)).VisitRootPointers)(
+        while i < (VectorUsizePtrAllocator::size(&raw const (*this).blocks) as i32).wrapping_sub(1) {
+            let block = *VectorUsizePtrAllocator::index(&raw mut (*this).blocks, i as usize);
+            ((**(visitor as *const *const RootVisitorVtable)).visit_root_pointers)(
                 visitor,
-                root::kHandleScope,
+                Root::HandleScope as i32,
                 std::ptr::null::<i8>(),
-                rt::same_bytes(FullObjectSlot::new_usize_ptr(block)),
-                rt::same_bytes(FullObjectSlot::new_usize_ptr(block.offset(kHandleBlockSize as isize))),
+                rt::same_bytes(FullObjectSlot::with_ptr_ptr(block)),
+                rt::same_bytes(FullObjectSlot::with_ptr_ptr(block.offset(HANDLE_BLOCK_SIZE as isize))),
             );
             i += 1;
         }
-        if !vector_usize_ptr::empty(&raw const (*this).blocks_) {
-            let block = *vector_usize_ptr::back(&raw mut (*this).blocks_);
-            ((**(visitor as *const *const RootVisitor_vtable)).VisitRootPointers)(
+        if !VectorUsizePtrAllocator::empty(&raw const (*this).blocks) {
+            let block = *VectorUsizePtrAllocator::back(&raw mut (*this).blocks);
+            ((**(visitor as *const *const RootVisitorVtable)).visit_root_pointers)(
                 visitor,
-                root::kHandleScope,
+                Root::HandleScope as i32,
                 std::ptr::null::<i8>(),
-                rt::same_bytes(FullObjectSlot::new_usize_ptr(block)),
-                rt::same_bytes(FullObjectSlot::new_usize_ptr((*this).scope_.next)),
+                rt::same_bytes(FullObjectSlot::with_ptr_ptr(block)),
+                rt::same_bytes(FullObjectSlot::with_ptr_ptr((*this).scope.next)),
             );
         }
     }
 
-    pub unsafe fn AddBlock(this: *mut Self) -> *mut usize {
-        let block = NewArray::<usize>(kHandleBlockSize as usize);
-        vector_usize_ptr::__Cr_push_back_T_7444b(&raw mut (*this).blocks_, block);
-        (*this).scope_.next = block;
-        (*this).scope_.limit = block.offset(kHandleBlockSize as isize);
+    pub unsafe fn add_block(this: *mut Self) -> *mut usize {
+        let block = new_array::<usize>(HANDLE_BLOCK_SIZE as usize);
+        VectorUsizePtrAllocator::push_back(&raw mut (*this).blocks, block);
+        (*this).scope.next = block;
+        (*this).scope.limit = block.offset(HANDLE_BLOCK_SIZE as isize);
         block
     }
 
-    pub unsafe fn RemoveUnusedBlocks(this: *mut Self) {
-        while !vector_usize_ptr::empty(&raw const (*this).blocks_) {
-            let block_start = *vector_usize_ptr::back(&raw mut (*this).blocks_);
-            let block_limit = block_start.offset(kHandleBlockSize as isize);
-            if block_limit == (*this).scope_.limit {
+    pub unsafe fn remove_unused_blocks(this: *mut Self) {
+        while !VectorUsizePtrAllocator::empty(&raw const (*this).blocks) {
+            let block_start = *VectorUsizePtrAllocator::back(&raw mut (*this).blocks);
+            let block_limit = block_start.offset(HANDLE_BLOCK_SIZE as isize);
+            if block_limit == (*this).scope.limit {
                 break;
             }
-            vector_usize_ptr::__Cr_pop_back_a6347(&raw mut (*this).blocks_);
-            internal_DeleteArray_T_63_f1433::<usize>(block_start);
+            VectorUsizePtrAllocator::pop_back(&raw mut (*this).blocks);
+            delete_array::<usize>(block_start);
         }
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHandles {
-    pub scope_: HandleScopeData,
-    pub blocks_: vector_usize_ptr,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHandleScope {
-    pub local_heap_: *mut LocalHeap,
-    pub prev_limit_: *mut usize,
-    pub prev_next_: *mut usize,
-}
-
-impl rt::Destroy for LocalHandleScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut LocalHandleScope) { LocalHandleScope::dtor(this) }
 }

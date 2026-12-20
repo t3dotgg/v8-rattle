@@ -5,220 +5,3761 @@
 // From src/maglev/maglev-known-node-aspects.cc, src/maglev/maglev-known-node-aspects.h
 
 use crate::builtin_definitions::builtin;
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::experimental::fuzztests::modules_fuzztest::New;
+use crate::experimental::redline::commands::minimize_command;
 use crate::imports::cout;
-use crate::lib::__algorithm::any_of::{
-    __Cr_any_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_35_e5dab,
-    __Cr_any_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_35_ea0aa, any_of_const_MapRef_ptr_Lambda,
-};
-use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185};
-use crate::lib::__functional::operations::__Cr_less_755af;
-use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_3dab3;
-use crate::lib::__optional::optional::{
-    __Cr_optional_695cf, __optional_move_base_LoopInvariantPropertyFilter_1,
-    __optional_storage_base_LoopInvariantPropertyFilter, __optional_storage_base_b722, optional_c414,
-};
-use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::lib::__tree::{
-    __Cr___tree_07227, __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator, __tree_const_iterator_9905,
-    __tree_const_iterator_PropertyKey_d7fb, __tree_const_iterator_ValueNode_ptr_3da6,
-};
-use crate::lib::__utility::pair::{
-    __Cr_make_pair_T_T_525_9be21, __Cr_pair_iterator_bool_5d894, __Cr_pair_iterator_bool_7aaf2, pair,
-};
-use crate::lib::array::{__Cr_array_92459, __Cr_array_b7f31};
+use crate::lib::tuple;
+use crate::lib::algorithm::{any_of_const_iterator, any_of_ptr};
+use crate::lib::array::{Array0_2, array};
+use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering_2};
+use crate::lib::functional::{LessVoid, less};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{dec, hex};
-use crate::lib::set::{set, set_3e82, set_PropertyKey_060a, set_ValueNode_ptr_02b1};
+use crate::lib::memory::unique_ptr;
+use crate::lib::optional::{
+    OptionalMoveBaseLoopInvariantPropertyFilter, OptionalMoveBaseValueNodePtrTupleIgnoreListCursor,
+    OptionalStorageBaseLoopInvariantPropertyFilter, OptionalStorageBaseValueNodePtrTupleIgnoreListCursor, optional_2,
+};
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::set::{SetPropertyKey, SetValueNodePtrTupleZoneAllocator, SetValueNodePtrZoneAllocator, set};
+use crate::lib::tree::{
+    TreeConstIteratorPropertyKey, TreeConstIteratorValueNodePtr, TreeConstIteratorValueNodePtrTuple,
+    TreeNodeI32ValueNode, __tree_2, __tree_const_iterator, __tree_node, ne_tree_const_iterator,
+};
 use crate::lib::tuple::{
-    __Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, __Cr_op_eq_T_T_1165_2de97,
-    __Cr_op_eq_T_T_1165_361cb, __Cr_op_eq_T_T_1165_49d13, __Cr_op_eq_T_T_1165_781c5, __Cr_op_eq_T_T_1165_dc5ed,
-    __Cr_op_eq_T_T_1165_e6113, forward_as_tuple, forward_as_tuple_AssertCondition_ref, forward_as_tuple_Float64_ref,
-    forward_as_tuple_HeapObjectRef_ref, forward_as_tuple_InternalizedStringRef_ref,
-    forward_as_tuple_i32_ref_DeoptimizeReason_ref_1154,
-    forward_as_tuple_i32_ref_NodeType_ref_PropertyConstness_ref_Prop, op_eq_tuple_AssertCondition_DeoptimizeReason_ref,
-    op_eq_tuple_HeapObjectRef_DeoptimizeReason_ref, op_eq_tuple_Register_NodeType_ref,
-    op_eq_tuple_i32_MaybeAssignedFlag_ref, op_eq_tuple_i32_NodeType_3e5d_ref, tuple_ValueNode_ptr_i32,
+    Eq, Eq_2, ForwardAsTuple, ForwardAsTuple_2, ForwardAsTuple_3, ForwardAsTuple_4, TupleCompareEqual,
+    TupleCompareEqual_2, TupleImpl1_2, TupleInstanceTypeCheckType_2, TupleNodeType,
+    TupleWeakHomomorphicFixedArrayRefCheckType, TupleWeakHomomorphicFixedArrayRefMove, eq_tuple, forward_as_tuple_10,
+    forward_as_tuple_2, forward_as_tuple_7, get_t_0_tuple_2, get_t_1_tuple_2, get_value_node, tuple_2, tuple_5,
+    tuple_9,
 };
+use crate::lib::utility::{PairKnaMapIterator_4, PairValueNodePtrTuple, __lazy_synth_three_way_comparator, make_pair, pair};
 use crate::opaque::UpdateTypeOnContradictionTag;
-use crate::src::base::functional::function_ref::base_FunctionRef_fn_a95f1;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{base_SmallVector_cb3a9, base_SmallVector_fb147, base_kInlineSize_ff5f3};
+use crate::src::base::address_region::PrintOpcode;
+use crate::src::base::functional::function_ref::FunctionRef_2;
+use crate::src::base::logging::{check, check_3, check_not_null, unreachable};
+use crate::src::base::small_vector::{Begin, Construct_2, End, SmallVector, SmallVectorValueNodePtrTupleZoneAllocator};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::base_Vector_d161b;
+use crate::src::base::vector::ConstVector;
 use crate::src::builtins::builtins::Builtin;
-use crate::src::codegen::bailout_reason::AbortReason;
-use crate::src::common::globals::{
-    ExternalArrayType, MaybeAssignedFlag, TypedArrayAccessMode, kMaybeAssigned, kNotAssigned,
-};
-use crate::src::common::operation::Operation;
+use crate::src::common::globals::{ExternalArrayType, HeapObjectReferenceType, MaybeAssignedFlag};
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
-use crate::src::compiler::heap_refs::{
-    HeapObjectRef, InternalizedStringRef, JSTypedArrayRef, MapRef, NameRef, ObjectData, ObjectRef, OptionalRef,
-    ScopeInfoRef, WeakHomomorphicFixedArrayRef,
-};
+use crate::src::compiler::heap_refs::{MapRef, NameRef, ObjectRef, OptionalRef, ScopeInfoRef, WeakHomomorphicFixedArrayRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
-use crate::src::copies::lib::__algorithm::find::{find_const_MapRef_ptr_MapRef, find_const_iterator_MapRef};
-use crate::src::copies::lib::array::op_eq_ValueNode_ptr_6;
-use crate::src::copies::lib::tuple::{
-    __Cr_op_eq_NameRef_NameRef_ref_tuple_NameRef_ref_tuple_NameRef_ref_ref_1165_21352,
-    __Cr_op_eq_NameRef_NameRef_ref_tuple_NameRef_ref_tuple_NameRef_ref_ref_1165_ad141,
-    __Cr_op_eq_bool_bool_ref_tuple_bool_ref_tuple_bool_ref_ref_1165_35576,
-    __Cr_op_eq_bool_bool_ref_tuple_bool_ref_tuple_bool_ref_ref_1165_98a48, forward_as_tuple_1da2,
-    forward_as_tuple_9917, forward_as_tuple_AssertCondition_AbortReason,
-    forward_as_tuple_AssertCondition_DeoptimizeReason, forward_as_tuple_CheckType_9040,
-    forward_as_tuple_CheckType_ref_4363, forward_as_tuple_HeapObjectRef_DeoptimizeReason,
-    forward_as_tuple_NameRef_0991, forward_as_tuple_Register_NodeType, forward_as_tuple_Register_ref_NodeType_ref,
-    forward_as_tuple_i32_ref_MaybeAssignedFlag, forward_as_tuple_i32_ref_MaybeAssignedFlag_ref,
-    forward_as_tuple_u32_ref_3252, get_0_ValueNode_ptr_i32_1094, get_1_ValueNode_ptr_i32_1094,
-    get_ValueNode_ptr_ValueNode_ptr_i32, get_i32_ValueNode_ptr_i32, op_cmp_ValueNode_ptr_3f89, op_eq_30a3, op_eq_339f,
-    op_eq_97dc, op_eq_AssertCondition_5410, op_eq_AssertCondition_9ab8, op_eq_AssertCondition_d658,
-    op_eq_CheckType_090f, op_eq_CheckType_5550, op_eq_Float64_276c, op_eq_Float64_7ffe, op_eq_HeapObjectRef_ce3c,
-    op_eq_JSTypedArrayRef_0a2d, op_eq_NameRef_f06d, op_eq_ValueNode_ptr_51f4, op_eq_b9d1, op_eq_i32_3b68,
-    op_eq_i32_NodeType_efec, op_eq_i32_ae9c,
-};
-use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
+use crate::src::copies::base::small_vector::INLINE_SIZE_8;
+use crate::src::copies::lib::algorithm::{find_const_iterator, find_map_ref};
+use crate::src::copies::lib::array::eq;
+use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::tuple::{cmp_value_node, eq_i32};
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::flags::flags::v8_flags;
-use crate::src::interpreter::bytecode_flags_and_tokens::TestTypeOfFlags_LiteralFlag;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::interpreter::bytecode_register::Register;
+use crate::src::maglev::{maglev_graph_builder, maglev_kna_map};
 use crate::src::maglev::maglev_graph::Graph;
-use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder;
-use crate::src::maglev::maglev_graph_labeller::{PrintNode, PrintNodeLabel, op_shl_PrintNodeLabel_ref};
-use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer};
+use crate::src::maglev::maglev_graph_builder::{GetDeoptFrameForEagerDeopt, IsTracing, MarkPossibleSideEffect};
+use crate::src::maglev::maglev_graph_labeller::{PrintNode, PrintNodeLabel, print_print_node, print_print_node_label};
 use crate::src::maglev::maglev_interpreter_frame_state::{LoopEffects, MergePointInterpreterFrameState};
 use crate::src::maglev::maglev_ir::{
-    AssertCondition, AssertInt32, AssertPeeled, AssumeMap, BigIntBinaryOperation, BigIntCompare,
-    BuiltinStringPrototypeCharCodeOrCodePointAt, BuiltinStringPrototypeCharCodeOrCodePointAt_Mode, CallBuiltin,
-    CheckDetectableCallable, CheckDynamicValue, CheckFloat64SameValue, CheckHomomorphicMap, CheckInstanceType,
-    CheckInt32Condition, CheckJSDataViewBounds, CheckJSReceiverOrNullOrUndefined, CheckMaglevType,
-    CheckMapsWithAlreadyLoadedMap, CheckMapsWithMigration, CheckMapsWithMigrationAndDeopt, CheckNumber, CheckString,
-    CheckStringOrOddball, CheckStringOrStringWrapper, CheckSymbol, CheckType, CheckTypedArrayValid, CheckValue,
-    CheckValueEqualsInt32, CheckValueEqualsString, CheckedInternalizedString, CheckedNumberOrOddballToFloat64,
-    CheckedNumberOrOddballToHoleyFloat64, CheckedObjectToIndex, EnsureWritableFastElements, Float64Compare,
-    Float64Ieee754Binary, Float64Ieee754Binary_Ieee754Function, Float64Ieee754Unary,
-    Float64Ieee754Unary_Ieee754Function, Float64Round, Float64Round_Kind, Float64ToBoolean, Float64ToSilencedFloat64,
-    Float64ToTagged, GetContinuationPreservedEmbedderData, HoleyFloat64ToTagged, InitialValue, Int32Compare,
-    Int32ToBoolean, Int32ToNumber, IntPtrToBoolean, IsArrayLength, LoadContextSlot, LoadContextSlotNoCells,
-    LoadDataViewByteLength, LoadDataViewDataPointer, LoadDoubleConstantTypedArrayElement, LoadDoubleDataViewElement,
-    LoadDoubleTypedArrayElement, LoadFixedArrayElement, LoadFloat64, LoadInt32, LoadInt32DataViewElement,
-    LoadSignedIntConstantTypedArrayElement, LoadSignedIntTypedArrayElement, LoadTaggedField, LoadType,
-    LoadTypedArrayLength, LoadUint32DataViewElement, LoadUnsignedIntConstantTypedArrayElement,
-    LoadUnsignedIntTypedArrayElement, MaybeGrowFastElements, MigrateMapIfNeeded, NewConsString, Node, NodeBase,
-    NumberConversionMode, Opcode, Phi, PropertyKey, RestLength, RootConstant, StoreMap, StringEqual,
-    StringEqualInputMode, TestTypeOf, TestUndetectable, ThrowReferenceErrorIfTdzHole, ToBoolean, ToBooleanLogicalNot,
-    TransitionElementsKind, TransitionElementsKindOrCheckMap, TruncateCheckedNumberOrOddballToInt32,
-    TruncateUnsafeNumberOrOddballToInt32, UnsafeNumberOrOddballToFloat64, UnsafeNumberOrOddballToHoleyFloat64,
-    UseRepresentation, ValueNode, VirtualObjectList, op_shl_PropertyKey, opcode, use_representation,
+    CallBuiltin, CheckHomomorphicMap, CheckInstanceType, CheckType, CheckedSmiUntag, EnsureWritableFastElements,
+    Float64ToSilencedFloat64, Float64ToTagged, GetContinuationPreservedEmbedderData, HoleyFloat64ToTagged,
+    InitialValue, Int32ToNumber, IntPtrToNumber, IsArrayLength, LoadContextSlotNoCells, LoadFixedArrayElement,
+    LoadTaggedField, MaybeGrowFastElements, NewConsString, Node, NodeBase, Opcode, Options, Options_2, Phi,
+    PropertyKey, ReceiverInput, RootConstant, StoreMap, TransitionSources, Uint32ToNumber, UnsafeSmiTagFloat64,
+    UnsafeSmiTagHoleyFloat64, UnsafeSmiTagInt32, UnsafeSmiTagIntPtr, UnsafeSmiTagUint32, UnsafeSmiUntag,
+    UseRepresentation, ValueNode, VirtualObjectList, print_property_key,
 };
 use crate::src::maglev::maglev_kna_map::{
-    DefaultMergeFunc, KnaMap_0f6e, KnaMap_0f6e_Pool, KnaMap_0f6e_const_iterator, KnaMap_58f6, KnaMap_58f6_Pool,
-    KnaMap_58f6_const_iterator, KnaMap_PropertyKey_959f, KnaMap_PropertyKey_959f_Pool,
-    KnaMap_PropertyKey_959f_const_iterator, KnaMap_ValueNode_ptr_NodeInfo, KnaMap_ValueNode_ptr_NodeInfo_Pool,
-    KnaMap_ValueNode_ptr_NodeInfo_const_iterator, KnaMap_ValueNode_ptr_ValueNode_ptr,
-    KnaMap_ValueNode_ptr_ValueNode_ptr_Pool, KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator, KnaMap_iterator,
-    KnaMap_u32_AvailableExpression, KnaMap_u32_AvailableExpression_Pool, KnaMap_u32_AvailableExpression_const_iterator,
-    NeverKeepLhsOnly,
+    Call_10, DefaultMergeFunc, DestructivelyMergeWith, Includes, KnaMap, KnaMapAvailableExpression,
+    KnaMapConstIteratorAvailableExpression, KnaMapConstIteratorNodeInfo, KnaMapConstIteratorValueNodePtrKnaMap,
+    KnaMapConstIteratorValueNodePtrValueNodePtr, KnaMapConstIteratorValueNodePtrValueNodePtrPair,
+    KnaMapConstIteratorValueNodePtrValueNodePtrTuple, KnaMapIterator, KnaMapIteratorValueNodePtrTuple, KnaMapNodeInfo,
+    KnaMapPoolAvailableExpression, KnaMapPoolNodeInfo, KnaMapPoolValueNodePtrKnaMap,
+    KnaMapPoolValueNodePtrValueNodePtr, KnaMapPoolValueNodePtrValueNodePtrPair,
+    KnaMapPoolValueNodePtrValueNodePtrTuple, KnaMapValueNodePtrKnaMap, KnaMapValueNodePtrValueNodePtr,
+    KnaMapValueNodePtrValueNodePtrPair, KnaMapValueNodePtrValueNodePtrTuple, NeverKeepLhsOnly,
 };
 use crate::src::maglev::maglev_node_type::{
-    EmptyNodeType, IntersectType, IsEmptyNodeType, IsInstanceOfNodeType, NodeType, NodeTypeCanBe, NodeTypeIs,
-    NodeTypeIsSmi, NodeTypeMayBeNullOrUndefined, StaticTypeForMap, UnionType, node_type, node_type_is_variant,
+    NodeType, NodeTypeIsVariant, empty_node_type, intersect_type, is_empty_node_type, is_instance_of_node_type,
+    node_type, node_type_can_be, node_type_is, node_type_is_smi, node_type_may_be_null_or_undefined, print_node_type,
+    static_type_for_map, union_type,
 };
-use crate::src::maglev::maglev_reducer::MaglevReducer_GetInt32ElementIndex_Lambda;
-use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::instance_type::InstanceType;
-use crate::src::objects::objects::{Brief, Object_Conversion};
-use crate::src::objects::property_details::{PropertyConstness, property_constness};
-use crate::src::roots::roots::root_index;
-use crate::src::utils::boxed_float::Float64;
+use crate::src::maglev::maglev_reducer::{
+    AddNewNodeNoInputConversion, AttachExtraInfoAndAddToGraph, EmitUnconditionalDeopt, GetFloat64ForToNumber,
+    GetHoleyFloat64ForToNumber, GetInt32, GetInt32ElementIndexClosure, MaglevReducer,
+    MaglevReducerEagerDeoptFrameScope, MaglevReducerLazyDeoptFrameScope,
+};
+use crate::src::objects::objects::{Brief, print_brief};
+use crate::src::objects::property_details::PropertyConstness;
+use crate::src::roots::roots::RootIndex;
+use crate::src::zone::zone_compact_set;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::ZoneAllocator;
-use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator, op_eq};
-use crate::src::zone::zone_containers::{SmallZoneVector, ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq, ZoneSet, ZoneVector};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
+use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetConstIterator};
+use crate::src::zone::zone_containers::{SmallZoneVectorValueNodePtrTuple, ZoneAbslFlatHashMapPhiPtr, ZoneSet, ZoneVector};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Eq, HashEq_Hash};
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_const_iterator_ref_const_iterator_ref_646c5, raw_hash_set_20a8,
-    raw_hash_set_20a8_const_iterator,
+    RawHashSetConstIteratorPhiPtrFlatHashMapPolicyPhi, RawHashSetPhiPtrPairZoneAllocatorPhi, ne_const_iterator,
 };
 
-pub static kRed: rt::Global<*const i8> = rt::Global::new(c"\x1b[31m".as_ptr());
-
-pub static kGreen: rt::Global<*const i8> = rt::Global::new(c"\x1b[32m".as_ptr());
-
-pub static kYellow: rt::Global<*const i8> = rt::Global::new(c"\x1b[33m".as_ptr());
-
-pub static kCyan: rt::Global<*const i8> = rt::Global::new(c"\x1b[36m".as_ptr());
-
-pub static kReset: rt::Global<*const i8> = rt::Global::new(c"\x1b[0m".as_ptr());
-
-pub static kBold: rt::Global<*const i8> = rt::Global::new(c"\x1b[1m".as_ptr());
-
-pub unsafe fn PrintPossibleMaps(os: *mut ostream, maps: *const ZoneCompactSet<MapRef>) {
-    op_shl_char_traits_i8_i8_ptr(os, c"{ ".as_ptr());
-    let mut first = true;
-    let mut begin_1 = ZoneCompactSet::<MapRef>::begin(maps);
-    let end_1 = ZoneCompactSet::<MapRef>::end(maps);
-    while begin_1.op_ne(end_1) {
-        let map = begin_1.op_deref();
-        if !first {
-            op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
-        }
-        first = false;
-        crate::src::objects::objects::op_shl(
-            os,
-            &Brief::new::<1>(MapRef::object(&raw const map).internal_op_deref_const_a21ff().base.base),
-        );
-        ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
-    }
-    op_shl_char_traits_i8_i8_ptr(os, c" }".as_ptr());
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum EnsureTypeResult {
+    AlreadyHadType,
+    TypeUpdated,
+    Contradiction,
 }
 
-pub unsafe fn TraceMerge(node: *mut ValueNode, lhs: *mut NodeInfo, rhs: *const NodeInfo) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NodeInfo {
+    pub type_: NodeType,
+    pub any_map_is_unstable: bool,
+    pub maps_are_stale: bool,
+    /// Maps for a node. Sets of maps that only contain stable maps are valid
+    /// across side-effecting calls, as long as we install a dependency, otherwise
+    /// they are cleared on side-effects.
+    /// TODO(v8:7700): Investigate a better data structure to use than ZoneMap.
+    pub possible_maps_are_known: bool,
+    pub possible_maps: ZoneCompactSet<MapRef>,
+    pub alternative: AlternativeNodes,
+}
+
+/// Optional alternative nodes with the equivalent value but a different
+/// representation.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AlternativeNodes {
+    /// TODO(leszeks): At least one of these is redundant for every node,
+    /// consider a more compressed form or even linked list.
+    pub store: array<*mut ValueNode, 6>,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AlternativeNodesKind {
+    Tagged,
+    Int32,
+    TruncatedInt32ToNumber,
+    Float64,
+    HoleyFloat64,
+    CheckedValue,
+    NumberOfAlternatives,
+}
+
+impl AlternativeNodes {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        array::<*mut ValueNode, 6>::fill(&raw mut (*this).store, &std::ptr::null_mut::<ValueNode>());
+    }
+
+    #[inline]
+    pub unsafe fn d_check_alternative_overwrite(
+        kind: AlternativeNodesKind,
+        old_alt: *mut ValueNode,
+        new_alt: *mut ValueNode,
+    ) {
+    }
+
+    #[inline]
+    pub unsafe fn checked_value(this: *const Self) -> *mut ValueNode {
+        if (*array::<*mut ValueNode, 6>::index_const(
+            &raw const (*this).store,
+            AlternativeNodesKind::CheckedValue as usize,
+        ))
+        .is_null()
+        {
+            return std::ptr::null_mut::<ValueNode>();
+        }
+        ValueNode::unwrap_identities(*array::<*mut ValueNode, 6>::index_const(
+            &raw const (*this).store,
+            AlternativeNodesKind::CheckedValue as usize,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn float64(this: *const Self) -> *mut ValueNode {
+        if (*array::<*mut ValueNode, 6>::index_const(&raw const (*this).store, AlternativeNodesKind::Float64 as usize))
+            .is_null()
+        {
+            return std::ptr::null_mut::<ValueNode>();
+        }
+        ValueNode::unwrap_identities(*array::<*mut ValueNode, 6>::index_const(
+            &raw const (*this).store,
+            AlternativeNodesKind::Float64 as usize,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn get_or_set_int32<T: Copy, U: Copy>(
+        this: *mut Self,
+        create: GetInt32ElementIndexClosure<T, U>,
+    ) -> *mut ValueNode
+    where
+        T: maglev_graph_builder::KnownNodeAspects
+            + GetDeoptFrameForEagerDeopt
+            + IsTracing
+            + MarkPossibleSideEffect<CheckedSmiUntag>,
+        MaglevReducer<T, MaglevReducerLazyDeoptFrameScope<T, U>, MaglevReducerEagerDeoptFrameScope<T, U>, U>:
+            EmitUnconditionalDeopt
+                + AddNewNodeNoInputConversion<UnsafeSmiUntag>
+                + AddNewNodeNoInputConversion<UnsafeSmiTagInt32>
+                + AttachExtraInfoAndAddToGraph<Int32ToNumber>
+                + AddNewNodeNoInputConversion<UnsafeSmiTagUint32>
+                + AttachExtraInfoAndAddToGraph<Uint32ToNumber>
+                + AddNewNodeNoInputConversion<UnsafeSmiTagFloat64>
+                + AttachExtraInfoAndAddToGraph<Float64ToTagged>
+                + AddNewNodeNoInputConversion<UnsafeSmiTagHoleyFloat64>
+                + AttachExtraInfoAndAddToGraph<HoleyFloat64ToTagged>
+                + AddNewNodeNoInputConversion<UnsafeSmiTagIntPtr>
+                + AttachExtraInfoAndAddToGraph<IntPtrToNumber>
+                + GetInt32
+                + GetFloat64ForToNumber
+                + GetHoleyFloat64ForToNumber,
+    {
+        let existing_alt = Self::int32(this);
+        if !existing_alt.is_null() {
+            return existing_alt;
+        }
+        let new_alt = GetInt32ElementIndexClosure::<T, U>::call(&raw const create);
+        if !new_alt.is_null() {
+            return Self::set_int32(this, new_alt);
+        }
+        std::ptr::null_mut::<ValueNode>()
+    }
+
+    #[inline]
+    pub unsafe fn holey_float64(this: *const Self) -> *mut ValueNode {
+        if (*array::<*mut ValueNode, 6>::index_const(
+            &raw const (*this).store,
+            AlternativeNodesKind::HoleyFloat64 as usize,
+        ))
+        .is_null()
+        {
+            return std::ptr::null_mut::<ValueNode>();
+        }
+        ValueNode::unwrap_identities(*array::<*mut ValueNode, 6>::index_const(
+            &raw const (*this).store,
+            AlternativeNodesKind::HoleyFloat64 as usize,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn int32(this: *const Self) -> *mut ValueNode {
+        if (*array::<*mut ValueNode, 6>::index_const(&raw const (*this).store, AlternativeNodesKind::Int32 as usize))
+            .is_null()
+        {
+            return std::ptr::null_mut::<ValueNode>();
+        }
+        ValueNode::unwrap_identities(*array::<*mut ValueNode, 6>::index_const(
+            &raw const (*this).store,
+            AlternativeNodesKind::Int32 as usize,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn set_checked_value(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
+        Self::d_check_alternative_overwrite(AlternativeNodesKind::CheckedValue, Self::checked_value(this), val);
+        let p = array::<*mut ValueNode, 6>::index(&raw mut (*this).store, AlternativeNodesKind::CheckedValue as usize);
+        *p = val;
+        *p
+    }
+
+    #[inline]
+    pub unsafe fn set_float64(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
+        Self::d_check_alternative_overwrite(AlternativeNodesKind::Float64, Self::float64(this), val);
+        let p = array::<*mut ValueNode, 6>::index(&raw mut (*this).store, AlternativeNodesKind::Float64 as usize);
+        *p = val;
+        *p
+    }
+
+    #[inline]
+    pub unsafe fn set_holey_float64(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
+        Self::d_check_alternative_overwrite(AlternativeNodesKind::HoleyFloat64, Self::holey_float64(this), val);
+        let p = array::<*mut ValueNode, 6>::index(&raw mut (*this).store, AlternativeNodesKind::HoleyFloat64 as usize);
+        *p = val;
+        *p
+    }
+
+    #[inline]
+    pub unsafe fn set_int32(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
+        Self::d_check_alternative_overwrite(AlternativeNodesKind::Int32, Self::int32(this), val);
+        let p = array::<*mut ValueNode, 6>::index(&raw mut (*this).store, AlternativeNodesKind::Int32 as usize);
+        *p = val;
+        *p
+    }
+
+    #[inline]
+    pub unsafe fn set_tagged(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
+        Self::d_check_alternative_overwrite(AlternativeNodesKind::Tagged, Self::tagged(this), val);
+        let p = array::<*mut ValueNode, 6>::index(&raw mut (*this).store, AlternativeNodesKind::Tagged as usize);
+        *p = val;
+        *p
+    }
+
+    #[inline]
+    pub unsafe fn set_truncated_int32_to_number(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
+        Self::d_check_alternative_overwrite(
+            AlternativeNodesKind::TruncatedInt32ToNumber,
+            Self::truncated_int32_to_number(this),
+            val,
+        );
+        let p = array::<*mut ValueNode, 6>::index(
+            &raw mut (*this).store,
+            AlternativeNodesKind::TruncatedInt32ToNumber as usize,
+        );
+        *p = val;
+        *p
+    }
+
+    #[inline]
+    pub unsafe fn tagged(this: *const Self) -> *mut ValueNode {
+        if (*array::<*mut ValueNode, 6>::index_const(&raw const (*this).store, AlternativeNodesKind::Tagged as usize))
+            .is_null()
+        {
+            return std::ptr::null_mut::<ValueNode>();
+        }
+        ValueNode::unwrap_identities(*array::<*mut ValueNode, 6>::index_const(
+            &raw const (*this).store,
+            AlternativeNodesKind::Tagged as usize,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn truncated_int32_to_number(this: *const Self) -> *mut ValueNode {
+        if (*array::<*mut ValueNode, 6>::index_const(
+            &raw const (*this).store,
+            AlternativeNodesKind::TruncatedInt32ToNumber as usize,
+        ))
+        .is_null()
+        {
+            return std::ptr::null_mut::<ValueNode>();
+        }
+        ValueNode::unwrap_identities(*array::<*mut ValueNode, 6>::index_const(
+            &raw const (*this).store,
+            AlternativeNodesKind::TruncatedInt32ToNumber as usize,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn get(this: *const Self, repr: UseRepresentation) -> *mut ValueNode {
+        match repr {
+            UseRepresentation::Tagged | UseRepresentation::TaggedForNumberToString => Self::tagged(this),
+            UseRepresentation::Int32 => Self::int32(this),
+            UseRepresentation::TruncatedInt32 => Self::truncated_int32_to_number(this),
+            UseRepresentation::Float64 => Self::float64(this),
+            UseRepresentation::HoleyFloat64 => Self::holey_float64(this),
+            UseRepresentation::Uint32 | UseRepresentation::NonTruncated => unreachable!(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn has_none(this: *const Self) -> bool {
+        rt::local!(t = Self::construct());
+        eq(&raw const (*this).store, &raw const (*t).store)
+    }
+
+    #[inline]
+    pub unsafe fn eq(this: *const Self, p1: *const Self) -> bool {
+        eq(&raw const (*this).store, &raw const (*p1).store)
+    }
+
+    #[inline]
+    pub unsafe fn merge_with(this: *mut Self, other: *const Self) {
+        for i in 0..AlternativeNodesKind::NumberOfAlternatives as usize {
+            if !(*array::<*mut ValueNode, 6>::index(&raw mut (*this).store, i)).is_null()
+                && *array::<*mut ValueNode, 6>::index(&raw mut (*this).store, i)
+                    != *array::<*mut ValueNode, 6>::index_const(&raw const (*other).store, i)
+            {
+                *array::<*mut ValueNode, 6>::index(&raw mut (*this).store, i) = std::ptr::null_mut::<ValueNode>();
+            }
+        }
+    }
+
+    /// Fills in alternatives we don't have from `other`. Only valid when both
+    /// alternative sets describe the same underlying value.
+    #[inline]
+    pub unsafe fn fill_missing_from(this: *mut Self, other: *const Self) {
+        for i in 0..AlternativeNodesKind::NumberOfAlternatives as usize {
+            if (*array::<*mut ValueNode, 6>::index(&raw mut (*this).store, i)).is_null() {
+                *array::<*mut ValueNode, 6>::index(&raw mut (*this).store, i) =
+                    *array::<*mut ValueNode, 6>::index_const(&raw const (*other).store, i);
+            }
+        }
+    }
+}
+
+impl NodeInfo {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).type_ = node_type::UNKNOWN;
+        (*this).any_map_is_unstable = false;
+        (*this).maps_are_stale = false;
+        (*this).possible_maps_are_known = false;
+        (*this).possible_maps = ZoneCompactSet::<MapRef>::new();
+        AlternativeNodes::construct(&raw mut (*this).alternative);
+    }
+
+    #[inline]
+    pub unsafe fn type_(this: *const Self) -> NodeType { (*this).type_ }
+
+    #[inline]
+    pub unsafe fn set_type(this: *mut Self, type_: NodeType) { (*this).type_ = type_; }
+
+    #[inline]
+    pub unsafe fn intersect_type(this: *mut Self, other: NodeType) -> NodeType {
+        (*this).type_ = intersect_type((*this).type_, other);
+        (*this).type_
+    }
+
+    #[inline]
+    pub unsafe fn union_type(this: *mut Self, other: NodeType) -> NodeType {
+        (*this).type_ = union_type((*this).type_, other);
+        (*this).type_
+    }
+
+    #[inline]
+    pub unsafe fn alternative(this: *const Self) -> *const AlternativeNodes { &raw const (*this).alternative }
+
+    #[inline]
+    pub unsafe fn alternative_mut(this: *mut Self) -> *mut AlternativeNodes { &raw mut (*this).alternative }
+
+    #[inline]
+    pub unsafe fn no_info_available(this: *const Self) -> bool {
+        (*this).type_ == node_type::UNKNOWN
+            && AlternativeNodes::has_none(&raw const (*this).alternative)
+            && !(*this).possible_maps_are_known
+    }
+
+    #[inline]
+    pub unsafe fn is_smi(this: *const Self) -> bool { node_type_is_smi((*this).type_, NodeTypeIsVariant::AllowNone) }
+
+    /// Mutate this node info by merging in another node info, with the result
+    /// being a node info that is the subset of information valid in both inputs.
+    #[inline]
+    pub unsafe fn merge_with(
+        this: *mut Self,
+        other: *const Self,
+        zone: *mut Zone,
+        side_effects_require_invalidation: *mut bool,
+    ) {
+        AlternativeNodes::merge_with(&raw mut (*this).alternative, &raw const (*other).alternative);
+        Self::merge_type_and_maps(this, other, zone, side_effects_require_invalidation);
+    }
+
+    #[inline]
+    pub unsafe fn merge_type_and_maps(
+        this: *mut Self,
+        other: *const Self,
+        zone: *mut Zone,
+        side_effects_require_invalidation: *mut bool,
+    ) {
+        Self::union_type(this, (*other).type_);
+        if (*this).possible_maps_are_known {
+            if (*other).possible_maps_are_known {
+                // Map sets are the set of _possible_ maps, so on a merge we need to
+                // _union_ them together (i.e. intersect the set of impossible maps).
+                ZoneCompactSet::<MapRef>::union_(
+                    &raw mut (*this).possible_maps,
+                    &raw const (*other).possible_maps,
+                    zone,
+                );
+                // If either path is stale, the result is stale.
+                (*this).maps_are_stale = (*this).maps_are_stale || (*other).maps_are_stale;
+            } else {
+                ZoneCompactSet::<MapRef>::clear(&raw mut (*this).possible_maps);
+                (*this).possible_maps_are_known = false;
+                (*this).maps_are_stale = false;
+            }
+        }
+        (*this).any_map_is_unstable =
+            (*this).possible_maps_are_known && ((*this).any_map_is_unstable || (*other).any_map_is_unstable);
+        if (*this).any_map_is_unstable && !(*this).maps_are_stale {
+            *side_effects_require_invalidation = true;
+        }
+    }
+
+    /// Combines info from `other`, which (after key-normalization) describes the
+    /// same underlying value as `this`. Every fact in either entry is valid, so we
+    /// keep the most precise type and the union of conversion alternatives.
+    /// TODO(victorgomes): also union possible_maps on collision (needs a zone).
+    #[inline]
+    pub unsafe fn combine_same_value_from(this: *mut Self, other: *const Self) {
+        Self::intersect_type(this, (*other).type_);
+        AlternativeNodes::fill_missing_from(&raw mut (*this).alternative, &raw const (*other).alternative);
+    }
+
+    #[inline]
+    pub unsafe fn on_side_effect(this: *mut Self) {
+        if (*this).any_map_is_unstable {
+            (*this).maps_are_stale = true;
+        }
+    }
+
+    #[inline]
+    pub unsafe fn mark_maps_stale_if_any<Function: Copy>(this: *mut Self, condition: *const Function) -> bool
+    where
+        Function: minimize_command::Call<MapRef, bool, 0, (), 0>,
+    {
+        if !(*this).any_map_is_unstable {
+            return false;
+        }
+        let mut begin = ZoneCompactSet::<MapRef>::begin(&raw const (*this).possible_maps);
+        let end = ZoneCompactSet::<MapRef>::end(&raw const (*this).possible_maps);
+        while begin.ne(end) {
+            let map = begin.deref();
+            if <Function as minimize_command::Call<MapRef, bool, 0, (), 0>>::call(condition, map) {
+                (*this).maps_are_stale = true;
+                return true;
+            }
+            ZoneCompactSetConstIterator::inc(&raw mut begin);
+        }
+        false
+    }
+
+    #[inline]
+    pub unsafe fn possible_maps_are_known(this: *const Self) -> bool { (*this).possible_maps_are_known }
+
+    #[inline]
+    pub unsafe fn possible_maps(this: *const Self) -> *const ZoneCompactSet<MapRef> {
+        // If !possible_maps_are_known then every map is possible and using the
+        // (probably empty) possible_maps set is definitely wrong.
+        check!((*this).possible_maps_are_known, c"possible_maps_are_known_");
+        &raw const (*this).possible_maps
+    }
+
+    #[inline]
+    pub unsafe fn set_possible_maps(
+        this: *mut Self,
+        possible_maps: *const ZoneCompactSet<MapRef>,
+        any_map_is_unstable: bool,
+        possible_type: NodeType,
+        broker: *mut JSHeapBroker,
+        known_node_aspects: *const KnownNodeAspects,
+    ) -> bool {
+        if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() {
+            Self::trace_set_possible_maps(known_node_aspects, this, possible_maps);
+        }
+        (*this).possible_maps = *possible_maps;
+        (*this).possible_maps_are_known = true;
+        (*this).any_map_is_unstable = any_map_is_unstable;
+        (*this).maps_are_stale = false;
+        Self::intersect_type(this, possible_type);
+        !is_empty_node_type((*this).type_)
+    }
+
+    /// "Stale" means that 1. we've seen unstable maps, and 2. a side effect may
+    /// have occurred in the meantime.
+    #[inline]
+    pub unsafe fn mark_fresh(this: *mut Self) { (*this).maps_are_stale = false; }
+
+    #[inline]
+    pub unsafe fn maps_are_stale(this: *const Self) -> bool { (*this).maps_are_stale }
+
+    /// Objects with "unstable" maps may transition and thus need protection with
+    /// map checks. (Objects with "stable" maps invalidate compilation
+    /// dependencies when transitioning.)
+    #[inline]
+    pub unsafe fn any_map_is_unstable(this: *const Self) -> bool { (*this).any_map_is_unstable }
+
+    #[inline]
+    pub unsafe fn eq(this: *const Self, p1: *const Self) -> bool {
+        (*this).type_ == (*p1).type_
+            && ((*this).any_map_is_unstable == (*p1).any_map_is_unstable
+                && ((*this).maps_are_stale == (*p1).maps_are_stale
+                    && ((*this).possible_maps_are_known == (*p1).possible_maps_are_known
+                        && (zone_compact_set::eq((*this).possible_maps, (*p1).possible_maps)
+                            && AlternativeNodes::eq(&raw const (*this).alternative, &raw const (*p1).alternative)))))
+    }
+}
+
+impl Construct_2 for NodeInfo {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { NodeInfo::construct(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct KnownNodeAspects {
+    pub pool: *mut KNAPool,
+    /// Valid across side-effecting calls, as long as we install a dependency.
+    pub loaded_constant_properties: KnaMapValueNodePtrKnaMap,
+    /// Flushed after side-effecting calls.
+    pub loaded_properties: KnaMapValueNodePtrKnaMap,
+    pub loaded_tagged_keyed_properties: KnaMapValueNodePtrValueNodePtrPair,
+    /// Unconditionally valid across side-effecting calls.
+    pub loaded_context_constants: KnaMapValueNodePtrValueNodePtrTuple,
+    /// Flushed after side-effecting calls.
+    pub loaded_context_slots: KnaMapValueNodePtrValueNodePtrTuple,
+    /// For CSE.
+    pub available_expressions: KnaMapAvailableExpression,
+    /// This is an optimization. We track whether any NodeInfos require work on
+    /// side effects. If not, we don't even iterate over NodeInfos.
+    pub side_effects_require_invalidation: bool,
+    /// This field indicates if the current state of loaded_context_slots might
+    /// contain contexts aliases. If that is the case, then we need to be more
+    /// conservative about updating the state on stores.
+    pub may_have_aliasing_contexts: ContextSlotLoadsAlias,
+    pub effect_epoch: u32,
+    pub node_infos: KnaMapNodeInfo,
+    pub virtual_objects: VirtualObjectList,
+}
+
+impl KnownNodeAspects {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        KnaMapNodeInfo::destroy(&raw mut (*this).node_infos);
+        KnaMapAvailableExpression::destroy(&raw mut (*this).available_expressions);
+        KnaMapValueNodePtrValueNodePtrTuple::destroy(&raw mut (*this).loaded_context_slots);
+        KnaMapValueNodePtrValueNodePtrTuple::destroy(&raw mut (*this).loaded_context_constants);
+        KnaMapValueNodePtrValueNodePtrPair::destroy(&raw mut (*this).loaded_tagged_keyed_properties);
+        KnaMapValueNodePtrKnaMap::destroy(&raw mut (*this).loaded_properties);
+        KnaMapValueNodePtrKnaMap::destroy(&raw mut (*this).loaded_constant_properties);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AvailableExpression {
+    pub node: *mut NodeBase,
+    pub effect_epoch: u32,
+}
+
+impl AvailableExpression {
+    #[inline]
+    pub unsafe fn eq(self, p1: Self) -> bool { self.node == p1.node && self.effect_epoch == p1.effect_epoch }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct KnownNodeAspectsDeleter {
+    pub _empty: u8,
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ContextSlotLoadsAlias {
+    Never,
+    OnlyLoadsRelativeToCurrentContext,
+    OnlyLoadsRelativeToConstant,
+    Always,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ContextStoreResult {
+    pub type_: ContextStoreResultType,
+    pub aliased_slots: SmallZoneVectorValueNodePtrTuple,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ContextStoreResultType {
+    None,
+    UpdatedValue,
+    SetNewValue,
+}
+
+/// Shared per-compilation pool container for KnownNodeAspects and its KnaMap
+/// instances, allowing destroyed or merged KnownNodeAspects to recycle storage
+/// across basic blocks.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct KNAPool {
+    pub zone: *mut Zone,
+    pub free_kna: *mut FreeKna,
+    pub node_infos_pool: KnaMapPoolNodeInfo,
+    pub property_object_pool: KnaMapPoolValueNodePtrValueNodePtr,
+    pub loaded_property_pool: KnaMapPoolValueNodePtrKnaMap,
+    pub tagged_keyed_pool: KnaMapPoolValueNodePtrValueNodePtrPair,
+    pub context_slots_pool: KnaMapPoolValueNodePtrValueNodePtrTuple,
+    pub available_expressions_pool: KnaMapPoolAvailableExpression,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FreeKna {
+    pub next: *mut FreeKna,
+}
+
+impl KNAPool {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
+        (*this).zone = zone;
+        (*this).free_kna = std::ptr::null_mut::<FreeKna>();
+        (*this).node_infos_pool = KnaMapPoolNodeInfo::new(zone);
+        (*this).property_object_pool = KnaMapPoolValueNodePtrValueNodePtr::new(zone);
+        (*this).loaded_property_pool = KnaMapPoolValueNodePtrKnaMap::new(zone);
+        (*this).tagged_keyed_pool = KnaMapPoolValueNodePtrValueNodePtrPair::new(zone);
+        (*this).context_slots_pool = KnaMapPoolValueNodePtrValueNodePtrTuple::new(zone);
+        (*this).available_expressions_pool = KnaMapPoolAvailableExpression::new(zone);
+    }
+
+    #[inline]
+    pub unsafe fn make_bool(
+        this: *mut Self,
+        args: *const KnownNodeAspects,
+        args_2: *mut bool,
+        args_3: *mut *mut LoopEffects,
+    ) -> unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter> {
+        let mem: *mut rt::c_void;
+        if !(*this).free_kna.is_null() {
+            mem = (*this).free_kna as *mut rt::c_void;
+            (*this).free_kna = (*(*this).free_kna).next;
+        } else {
+            mem = Zone::allocate((*this).zone, size_of::<KnownNodeAspects>());
+        }
+        let p = mem as *mut KnownNodeAspects;
+        KnownNodeAspects::construct_with_other(p, args, *args_2, *args_3);
+        unique_ptr::with_p(p)
+    }
+
+    #[inline]
+    pub unsafe fn make_known_node_aspects(
+        this: *mut Self,
+        args: *const KnownNodeAspects,
+    ) -> unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter> {
+        let mem: *mut rt::c_void;
+        if !(*this).free_kna.is_null() {
+            mem = (*this).free_kna as *mut rt::c_void;
+            (*this).free_kna = (*(*this).free_kna).next;
+        } else {
+            mem = Zone::allocate((*this).zone, size_of::<KnownNodeAspects>());
+        }
+        let p = mem as *mut KnownNodeAspects;
+        KnownNodeAspects::construct_copy(p, args);
+        unique_ptr::with_p(p)
+    }
+
+    #[inline]
+    pub unsafe fn make_kna_pool(
+        this: *mut Self,
+        args: *mut *mut Self,
+    ) -> unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter> {
+        let mem: *mut rt::c_void;
+        if !(*this).free_kna.is_null() {
+            mem = (*this).free_kna as *mut rt::c_void;
+            (*this).free_kna = (*(*this).free_kna).next;
+        } else {
+            mem = Zone::allocate((*this).zone, size_of::<KnownNodeAspects>());
+        }
+        let p = mem as *mut KnownNodeAspects;
+        KnownNodeAspects::construct(p, *args);
+        unique_ptr::with_p(p)
+    }
+
+    #[inline]
+    pub unsafe fn free(this: *mut Self, kna: *mut KnownNodeAspects) {
+        const { assert!(size_of::<KnownNodeAspects>() >= size_of::<FreeKna>()) };
+        const { assert!(align_of::<KnownNodeAspects>() >= align_of::<FreeKna>()) };
+        const { assert!(align_of::<KnownNodeAspects>() <= 8) };
+        (*this).free_kna = rt::new_at(kna as *mut FreeKna, FreeKna { next: (*this).free_kna });
+    }
+}
+
+impl KnownNodeAspects {
+    #[inline]
+    pub unsafe fn on_side_effect(this: *mut Self) {
+        // A side effect could change existing objects' maps. For stable maps we
+        // know this hasn't happened (because we added a dependency on the maps
+        // staying stable and therefore not possible to transition away from), but
+        // we can no longer assume that objects with unstable maps still have the
+        // same map. Unstable maps can also transition to stable ones, so we have to
+        // clear _all_ maps for a node if it had _any_ unstable map.
+        if !(*this).side_effects_require_invalidation {
+            return;
+        }
+        KnaMapNodeInfo::mutate_values::<OnSideEffectClosure>(
+            &raw mut (*this).node_infos,
+            &mut OnSideEffectClosure { _empty: 0 },
+        );
+        (*this).side_effects_require_invalidation = false;
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct OnSideEffectClosure {
+    pub _empty: u8,
+}
+
+impl OnSideEffectClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self, p1: *mut ValueNode, info: *mut NodeInfo) { NodeInfo::on_side_effect(info); }
+}
+
+impl KnownNodeAspects {
+    #[inline]
+    pub unsafe fn mark_maps_stale_if_any<Function: Copy>(this: *mut Self, condition: *const Function) -> bool
+    where
+        Function: minimize_command::Call<MapRef, bool, 0, (), 0>,
+    {
+        if !(*this).side_effects_require_invalidation {
+            return false;
+        }
+        let mut any_stale = false;
+        KnaMapNodeInfo::mutate_values::<MarkMapsStaleIfAnyClosure<Function>>(
+            &raw mut (*this).node_infos,
+            &mut MarkMapsStaleIfAnyClosure::<Function> { any_stale: &raw mut any_stale, condition },
+        );
+        any_stale
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_u32_4<NodeT: Copy, const N: u16>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut Array0_2<*mut ValueNode>,
+    ) -> *mut NodeT {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check =
+            NodeBase::is::<N>(candidate) && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = true;
+        if sanity_check && epoch_check {
+            if tuple::eq::<tuple_5, tuple_5, 0, tuple_5, tuple_5>(NodeBase::options(candidate), forward_as_tuple_2()) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(Array0_2::<*mut ValueNode>::begin(inputs).__i, Array0_2::<*mut ValueNode>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression<const N: usize, NodeT: Copy, const M: u16>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, N>,
+    ) -> *mut NodeT {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check =
+            NodeBase::is::<M>(candidate) && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = true;
+        if sanity_check && epoch_check {
+            if tuple::eq::<tuple_5, tuple_5, 0, tuple_5, tuple_5>(NodeBase::options(candidate), forward_as_tuple_2()) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, N>::begin(inputs).__i, array::<*mut ValueNode, N>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_2<
+        const N: usize,
+        T: Copy,
+        U: Copy,
+        NodeT: Copy,
+        const M: u16,
+        V: Copy,
+        W: Copy,
+        Args0: Copy,
+        Args1: Copy,
+    >(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, N>,
+        args: T,
+        args_4: U,
+    ) -> *mut NodeT
+    where
+        *const tuple_2<V, W>: Eq<*const tuple_2<T, U>>,
+        NodeT: Options<tuple_2<V, W>>,
+        T: ForwardAsTuple_2<U, Args0, Args1>,
+    {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check =
+            NodeBase::is::<M>(candidate) && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = true;
+        if sanity_check && epoch_check {
+            if <*const tuple_2<V, W> as Eq<*const tuple_2<T, U>>>::eq(
+                &<NodeT as Options<tuple_2<V, W>>>::options(candidate as *const NodeT),
+                &<T as ForwardAsTuple_2<U, Args0, Args1>>::forward_as_tuple(args, args_4),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, N>::begin(inputs).__i, array::<*mut ValueNode, N>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_u32<T: Copy, NodeT: Copy, const N: u16, U: Copy, Args0: Copy>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut Array0_2<*mut ValueNode>,
+        args: T,
+    ) -> *mut NodeT
+    where
+        *const tuple::tuple<U>: Eq<*const tuple::tuple<T>>,
+        NodeT: Options<tuple::tuple<U>>,
+        T: ForwardAsTuple<Args0>,
+    {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check =
+            NodeBase::is::<N>(candidate) && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = true;
+        if sanity_check && epoch_check {
+            if <*const tuple::tuple<U> as Eq<*const tuple::tuple<T>>>::eq(
+                &<NodeT as Options<tuple::tuple<U>>>::options(candidate as *const NodeT),
+                &<T as ForwardAsTuple<Args0>>::forward_as_tuple(args),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(Array0_2::<*mut ValueNode>::begin(inputs).__i, Array0_2::<*mut ValueNode>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_u32_2<
+        const N: usize,
+        T: Copy,
+        NodeT: Copy,
+        const M: u16,
+        const K: u16,
+        U: Copy,
+        Args0: Copy,
+    >(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, N>,
+        args: T,
+    ) -> *mut NodeT
+    where
+        *const tuple::tuple<U>: Eq<*const tuple::tuple<T>>,
+        NodeT: Options<tuple::tuple<U>>,
+        T: ForwardAsTuple<Args0>,
+    {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check =
+            NodeBase::is::<M>(candidate) && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = !Node::needs_epoch_check(Opcode::opcode(K))
+            || (*this).effect_epoch
+                <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
+        if sanity_check && epoch_check {
+            if <*const tuple::tuple<U> as Eq<*const tuple::tuple<T>>>::eq(
+                &<NodeT as Options<tuple::tuple<U>>>::options(candidate as *const NodeT),
+                &<T as ForwardAsTuple<Args0>>::forward_as_tuple(args),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, N>::begin(inputs).__i, array::<*mut ValueNode, N>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_u32_3<const N: usize, T: Copy, NodeT: Copy, const M: u16, U: Copy, Args0: Copy>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, N>,
+        args: T,
+    ) -> *mut NodeT
+    where
+        *const tuple::tuple<U>: Eq<*const tuple::tuple<T>>,
+        NodeT: Options<tuple::tuple<U>>,
+        T: ForwardAsTuple<Args0>,
+    {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check =
+            NodeBase::is::<M>(candidate) && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = true;
+        if sanity_check && epoch_check {
+            if <*const tuple::tuple<U> as Eq<*const tuple::tuple<T>>>::eq(
+                &<NodeT as Options<tuple::tuple<U>>>::options(candidate as *const NodeT),
+                &<T as ForwardAsTuple<Args0>>::forward_as_tuple(args),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, N>::begin(inputs).__i, array::<*mut ValueNode, N>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_u32_5<const N: usize, NodeT: Copy, const M: u16, const K: u16>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, N>,
+    ) -> *mut NodeT {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check =
+            NodeBase::is::<M>(candidate) && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = !Node::needs_epoch_check(Opcode::opcode(K))
+            || (*this).effect_epoch
+                <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
+        if sanity_check && epoch_check {
+            if tuple::eq::<tuple_5, tuple_5, 0, tuple_5, tuple_5>(NodeBase::options(candidate), forward_as_tuple_2()) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, N>::begin(inputs).__i, array::<*mut ValueNode, N>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_check_instance_type<T: Copy, Args1: Copy, Args0: Copy>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, 1>,
+        args: T,
+        args_4: Args1,
+        args_5: Args1,
+    ) -> *mut CheckInstanceType
+    where
+        *const TupleInstanceTypeCheckType_2: Eq_2<T, Args1>,
+        T: ForwardAsTuple_4<Args1, Args1, Args0, Args1, Args1>,
+    {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<CheckInstanceType>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<CheckInstanceType>();
+        }
+        let sanity_check = NodeBase::is::<{ NodeBase::OPCODE_OF_CHECK_INSTANCE_TYPE as u16 }>(candidate)
+            && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = true;
+        if sanity_check && epoch_check {
+            if <*const TupleInstanceTypeCheckType_2 as Eq_2<T, Args1>>::eq(
+                &CheckInstanceType::options(candidate as *const CheckInstanceType),
+                &<T as ForwardAsTuple_4<Args1, Args1, Args0, Args1, Args1>>::forward_as_tuple(args, args_4, args_5),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, 1>::begin(inputs).__i, array::<*mut ValueNode, 1>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut CheckInstanceType;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<CheckInstanceType>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_initial_value<Args0: Copy, Args1: Copy>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut Array0_2<*mut ValueNode>,
+        args: *mut Register,
+        args_4: *mut NodeType,
+    ) -> *mut InitialValue
+    where
+        *mut Register: ForwardAsTuple_2<*mut NodeType, Args0, Args1>,
+    {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<InitialValue>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<InitialValue>();
+        }
+        let sanity_check = NodeBase::is::<{ NodeBase::OPCODE_OF_INITIAL_VALUE as u16 }>(candidate)
+            && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = true;
+        if sanity_check && epoch_check {
+            if tuple::eq::<
+                *const tuple_2<Register, NodeType>,
+                *const tuple_2<*mut Register, *mut u32>,
+                2,
+                tuple_2<Register, NodeType>,
+                tuple_2<*mut Register, *mut u32>,
+            >(
+                &InitialValue::options(candidate as *const InitialValue),
+                &<*mut Register as ForwardAsTuple_2<*mut NodeType, Args0, Args1>>::forward_as_tuple(args, args_4),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(Array0_2::<*mut ValueNode>::begin(inputs).__i, Array0_2::<*mut ValueNode>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut InitialValue;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<InitialValue>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_ref<T: Copy, U: Copy, NodeT: Copy, const N: u16, const M: u16, Args1: Copy>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, 1>,
+        args: *mut T,
+        args_4: *mut U,
+    ) -> *mut NodeT
+    where
+        *const tuple_2<T, U>:
+            TupleCompareEqual<*const tuple_2<*mut T, *mut U>, 2, tuple_2<T, U>, tuple_2<*mut T, *mut U>>,
+        NodeT: Options<tuple_2<T, U>>,
+        *mut T: ForwardAsTuple_2<*mut U, *mut T, Args1>,
+    {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check =
+            NodeBase::is::<N>(candidate) && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = !Node::needs_epoch_check(Opcode::opcode(M))
+            || (*this).effect_epoch
+                <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
+        if sanity_check && epoch_check {
+            if tuple::eq::<
+                *const tuple_2<T, U>,
+                *const tuple_2<*mut T, *mut U>,
+                2,
+                tuple_2<T, U>,
+                tuple_2<*mut T, *mut U>,
+            >(
+                &<NodeT as Options<tuple_2<T, U>>>::options(candidate as *const NodeT),
+                &<*mut T as ForwardAsTuple_2<*mut U, *mut T, Args1>>::forward_as_tuple(args, args_4),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, 1>::begin(inputs).__i, array::<*mut ValueNode, 1>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_u32_6<NodeT: Copy, const N: u16, const M: u16>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, 1>,
+    ) -> *mut NodeT
+    where
+        NodeT: Options_2,
+    {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check =
+            NodeBase::is::<N>(candidate) && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = !Node::needs_epoch_check(Opcode::opcode(M))
+            || (*this).effect_epoch
+                <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
+        if sanity_check && epoch_check {
+            if tuple::eq::<tuple_5, tuple_5, 0, tuple_5, tuple_5>(
+                <NodeT as Options_2>::options(candidate as *const NodeT),
+                forward_as_tuple_2(),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, 1>::begin(inputs).__i, array::<*mut ValueNode, 1>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_external_array_type<NodeT: Copy, const N: u16, const M: u16>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, 4>,
+        args: *mut ExternalArrayType,
+    ) -> *mut NodeT
+    where
+        NodeT: Options<tuple::tuple<u32>>,
+    {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check = NodeBase::is::<N>(candidate)
+            && NodeBase::input_count(candidate) as usize == array::<*mut ValueNode, 4>::size_2(inputs);
+        let epoch_check = !Node::needs_epoch_check(Opcode::opcode(M))
+            || (*this).effect_epoch
+                <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
+        if sanity_check && epoch_check {
+            if eq_tuple(
+                &<NodeT as Options<tuple::tuple<u32>>>::options(candidate as *const NodeT),
+                &forward_as_tuple_10::<*mut ExternalArrayType>(args),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, 4>::begin(inputs).__i, array::<*mut ValueNode, 4>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == array::<*mut ValueNode, 4>::size_2(inputs) {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_load_tagged_field<
+        T: Copy,
+        Args0: Copy,
+        Args1: Copy,
+        Args2: Copy,
+        Args3: Copy,
+        Args4: Copy,
+        Args5: Copy,
+    >(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, 1>,
+        args: *mut T,
+        args_4: *mut NodeType,
+        args_5: *mut PropertyConstness,
+        args_6: *mut PropertyKey,
+        args_7: *mut IsArrayLength,
+        args_8: *mut OptionalRef<MapRef>,
+    ) -> *mut LoadTaggedField
+    where
+        *const TupleNodeType: TupleCompareEqual_2<
+                T,
+                tuple_9<
+                    *mut T,
+                    *mut NodeType,
+                    *mut PropertyConstness,
+                    *mut PropertyKey,
+                    *mut IsArrayLength,
+                    *mut OptionalRef<MapRef>,
+                    TupleImpl1_2<
+                        *mut T,
+                        *mut NodeType,
+                        *mut PropertyConstness,
+                        *mut PropertyKey,
+                        *mut IsArrayLength,
+                        *mut OptionalRef<MapRef>,
+                    >,
+                >,
+            >,
+        *mut T: ForwardAsTuple_3<
+                NodeType,
+                PropertyConstness,
+                PropertyKey,
+                IsArrayLength,
+                OptionalRef<MapRef>,
+                Args0,
+                Args1,
+                Args2,
+                Args3,
+                Args4,
+                Args5,
+            >,
+    {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<LoadTaggedField>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<LoadTaggedField>();
+        }
+        let sanity_check = NodeBase::is::<{ NodeBase::OPCODE_OF_LOAD_TAGGED_FIELD as u16 }>(candidate)
+            && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = !Node::needs_epoch_check(FIND_EXPRESSION_OP_LOAD_TAGGED_FIELD)
+            || (*this).effect_epoch
+                <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
+        if sanity_check && epoch_check {
+            if tuple::eq::<
+                *const TupleNodeType,
+                *const tuple_9<
+                    *mut T,
+                    *mut NodeType,
+                    *mut PropertyConstness,
+                    *mut PropertyKey,
+                    *mut IsArrayLength,
+                    *mut OptionalRef<MapRef>,
+                    TupleImpl1_2<
+                        *mut T,
+                        *mut NodeType,
+                        *mut PropertyConstness,
+                        *mut PropertyKey,
+                        *mut IsArrayLength,
+                        *mut OptionalRef<MapRef>,
+                    >,
+                >,
+                6,
+                TupleNodeType,
+                tuple_9<
+                    *mut T,
+                    *mut NodeType,
+                    *mut PropertyConstness,
+                    *mut PropertyKey,
+                    *mut IsArrayLength,
+                    *mut OptionalRef<MapRef>,
+                    TupleImpl1_2<
+                        *mut T,
+                        *mut NodeType,
+                        *mut PropertyConstness,
+                        *mut PropertyKey,
+                        *mut IsArrayLength,
+                        *mut OptionalRef<MapRef>,
+                    >,
+                >,
+            >(
+                &LoadTaggedField::options(candidate as *const LoadTaggedField),
+                &<*mut T as ForwardAsTuple_3<
+                    NodeType,
+                    PropertyConstness,
+                    PropertyKey,
+                    IsArrayLength,
+                    OptionalRef<MapRef>,
+                    Args0,
+                    Args1,
+                    Args2,
+                    Args3,
+                    Args4,
+                    Args5,
+                >>::forward_as_tuple(args, args_4, args_5, args_6, args_7, args_8),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, 1>::begin(inputs).__i, array::<*mut ValueNode, 1>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut LoadTaggedField;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<LoadTaggedField>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_u32_7<NodeT: Copy, const N: u16, const M: u16>(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, 3>,
+    ) -> *mut NodeT {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NodeT>();
+        }
+        let sanity_check = NodeBase::is::<N>(candidate)
+            && NodeBase::input_count(candidate) as usize == array::<*mut ValueNode, 3>::size_2(inputs);
+        let epoch_check = !Node::needs_epoch_check(Opcode::opcode(M))
+            || (*this).effect_epoch
+                <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
+        if sanity_check && epoch_check {
+            if tuple::eq::<tuple_5, tuple_5, 0, tuple_5, tuple_5>(NodeBase::options(candidate), forward_as_tuple_2()) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, 3>::begin(inputs).__i, array::<*mut ValueNode, 3>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == array::<*mut ValueNode, 3>::size_2(inputs) {
+                    return candidate as *mut NodeT;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NodeT>()
+    }
+
+    #[inline]
+    pub unsafe fn add_expression<NodeT: Copy, const N: u16>(this: *mut Self, hash: u32, node: *mut NodeT) {
+        let epoch: u32 = if Node::needs_epoch_check(Opcode::opcode(N)) {
+            (*this).effect_epoch
+        } else {
+            Self::EFFECT_EPOCH_FOR_PURE_INSTRUCTIONS
+        };
+        if epoch == Self::EFFECT_EPOCH_OVERFLOW {
+            return;
+        }
+        KnaMapAvailableExpression::emplace_k::<AvailableExpression, AvailableExpression>(
+            &raw mut (*this).available_expressions,
+            &raw const hash,
+            &mut AvailableExpression { node: node as *mut NodeBase, effect_epoch: epoch },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn mark_possible_side_effect_2<NodeT: Copy>(
+        this: *mut Self,
+        node: *mut NodeT,
+        broker: *mut JSHeapBroker,
+        is_tracing_enabled: bool,
+    ) {
+        // Don't do anything for nodes without side effects.
+    }
+
+    #[inline]
+    pub unsafe fn mark_possible_side_effect<NodeT: Copy>(
+        this: *mut Self,
+        node: *mut NodeT,
+        broker: *mut JSHeapBroker,
+        is_tracing_enabled: bool,
+    ) {
+        // Don't do anything for nodes without side effects.
+        Self::increment_effect_epoch(this);
+        KnaMapValueNodePtrValueNodePtrPair::clear(&raw mut (*this).loaded_tagged_keyed_properties);
+        // Don't change known node aspects for simple field stores. The only
+        // relevant side effect on these is writes to objects which invalidate
+        // loaded properties and context slots, and we invalidate these already as
+        // part of emitting the store.
+        Self::clear_unstable_node_aspects(this, is_tracing_enabled);
+    }
+
+    #[inline]
+    pub unsafe fn mark_possible_side_effect_3<NodeT: Copy>(
+        this: *mut Self,
+        node: *mut NodeT,
+        broker: *mut JSHeapBroker,
+        is_tracing_enabled: bool,
+    ) where
+        NodeT: ReceiverInput,
+    {
+        // Don't do anything for nodes without side effects.
+        Self::increment_effect_epoch(this);
+        KnaMapValueNodePtrValueNodePtrPair::clear(&raw mut (*this).loaded_tagged_keyed_properties);
+        Self::clear_unstable_node_aspects_for_migration(
+            this,
+            <NodeT as ReceiverInput>::receiver_input(node).node(),
+            is_tracing_enabled,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn mark_possible_side_effect_4<NodeT: Copy>(
+        this: *mut Self,
+        node: *mut NodeT,
+        broker: *mut JSHeapBroker,
+        is_tracing_enabled: bool,
+    ) {
+        // Don't do anything for nodes without side effects.
+        Self::increment_effect_epoch(this);
+        KnaMapValueNodePtrValueNodePtrPair::clear(&raw mut (*this).loaded_tagged_keyed_properties);
+    }
+
+    #[inline]
+    pub unsafe fn mark_possible_side_effect_5<NodeT: Copy>(
+        this: *mut Self,
+        node: *mut NodeT,
+        broker: *mut JSHeapBroker,
+        is_tracing_enabled: bool,
+    ) {
+        // Don't do anything for nodes without side effects.
+        Self::increment_effect_epoch(this);
+    }
+
+    #[inline]
+    pub unsafe fn mark_possible_side_effect_6<NodeT: Copy>(
+        this: *mut Self,
+        node: *mut NodeT,
+        broker: *mut JSHeapBroker,
+        is_tracing_enabled: bool,
+    ) where
+        NodeT: TransitionSources,
+    {
+        // Don't do anything for nodes without side effects.
+        Self::increment_effect_epoch(this);
+        Self::clear_unstable_node_aspects_for_elements_transition(
+            this,
+            <NodeT as TransitionSources>::transition_sources(node),
+            is_tracing_enabled,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkMapsStaleIfAnyClosure<Function> {
+    pub any_stale: *mut bool,
+    pub condition: *const Function,
+}
+
+impl<Function: Copy> MarkMapsStaleIfAnyClosure<Function> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, p1: *mut ValueNode, info: *mut NodeInfo)
+    where
+        Function: minimize_command::Call<MapRef, bool, 0, (), 0>,
+    {
+        *(*this).any_stale |= NodeInfo::mark_maps_stale_if_any::<Function>(info, (*this).condition);
+    }
+}
+
+impl KnownNodeAspects {
+    #[inline]
+    pub unsafe fn clear_available_expressions(this: *mut Self) {
+        KnaMapAvailableExpression::clear(&raw mut (*this).available_expressions);
+    }
+
+    /// Returned `NodeInfo*` pointers (from `try_get_info_for`,
+    /// `try_get_mutable_info_for`, and `get_or_create_info_for`) point directly into
+    /// `node_infos` storage and are invalidated by any subsequent insertion,
+    /// erasure, merge, or `Clone()` on this `KnownNodeAspects` (including emitted
+    /// IR nodes that trigger `MarkPossibleSideEffect`).
+    #[inline]
+    pub unsafe fn try_get_info_for(this: *const Self, node: *mut ValueNode) -> *const NodeInfo {
+        let mut info_it = Self::find_info_const(this, node);
+        if !Self::is_valid_const_iterator(this, &raw mut info_it) {
+            return std::ptr::null::<NodeInfo>();
+        }
+        &raw const (*KnaMapConstIteratorNodeInfo::arrow(&raw const info_it)).second
+    }
+
+    #[inline]
+    pub unsafe fn try_get_mutable_info_for(this: *mut Self, node: *mut ValueNode) -> *mut NodeInfo {
+        let info_it = Self::find_info(this, node);
+        if !Self::is_valid(this, info_it) {
+            return std::ptr::null_mut::<NodeInfo>();
+        }
+        &raw mut (*info_it.arrow()).second
+    }
+
+    /// Slow linear lookup, for debug code only.
+    #[inline]
+    pub unsafe fn find_node(this: *const Self, info: *const NodeInfo) -> *mut ValueNode {
+        let mut begin = KnaMapNodeInfo::begin(&raw const (*this).node_infos);
+        let end = KnaMapNodeInfo::end(&raw const (*this).node_infos);
+        while KnaMapConstIteratorNodeInfo::ne(&raw const begin, &raw const end) {
+            let pair = KnaMapConstIteratorNodeInfo::deref(&raw const begin);
+            if &raw const (*pair).second == info {
+                return (*pair).first;
+            }
+            KnaMapConstIteratorNodeInfo::inc(&raw mut begin);
+        }
+        std::ptr::null_mut::<ValueNode>()
+    }
+
+    /// Note: the returned `NodeInfo*` is invalidated by subsequent insertions,
+    /// erasures, merges, or `Clone()` on `KnownNodeAspects`.
+    #[inline]
+    pub unsafe fn get_or_create_info_for(
+        this: *mut Self,
+        broker: *mut JSHeapBroker,
+        mut node: *mut ValueNode,
+    ) -> *mut NodeInfo {
+        node = Self::get_canonical(node);
+        let PairKnaMapIterator_4 { first: info_it, second: inserted } =
+            KnaMapNodeInfo::try_emplace_value_node(&raw mut (*this).node_infos, &raw const node);
+        let res = &raw mut (*info_it.arrow()).second;
+        if inserted {
+            NodeInfo::intersect_type(res, ValueNode::get_static_type(node, broker));
+        }
+        res
+    }
+
+    #[inline]
+    pub unsafe fn try_get_alternative_for(
+        this: *const Self,
+        node: *mut ValueNode,
+        repr: UseRepresentation,
+    ) -> *mut ValueNode {
+        let mut info_it = Self::find_info_const(this, node);
+        if !Self::is_valid_const_iterator(this, &raw mut info_it) {
+            return std::ptr::null_mut::<ValueNode>();
+        }
+        AlternativeNodes::get(
+            NodeInfo::alternative(&raw const (*KnaMapConstIteratorNodeInfo::arrow(&raw const info_it)).second),
+            repr,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn check_type(
+        this: *const Self,
+        broker: *mut JSHeapBroker,
+        node: *mut ValueNode,
+        type_: NodeType,
+        current_type: *mut NodeType,
+    ) -> bool {
+        if current_type.is_null() && ValueNode::static_type_is(node, broker, type_) {
+            return true;
+        }
+        let known_type = Self::get_type_unchecked(this, broker, node);
+        if !current_type.is_null() {
+            *current_type = known_type;
+        }
+        node_type_is(known_type, type_, NodeTypeIsVariant::AllowNone)
+    }
+
+    #[inline]
+    pub unsafe fn check_types(
+        this: *const Self,
+        broker: *mut JSHeapBroker,
+        node: *mut ValueNode,
+        types: initializer_list<u32>,
+    ) -> NodeType {
+        let known_type = Self::get_type_unchecked(this, broker, node);
+        for type_ in rt::values(types.begin(), types.end()) {
+            if node_type_is(known_type, type_, NodeTypeIsVariant::AllowNone) {
+                return type_;
+            }
+        }
+        node_type::UNKNOWN
+    }
+
+    #[inline]
+    pub unsafe fn may_be_null_or_undefined(this: *const Self, broker: *mut JSHeapBroker, node: *mut ValueNode) -> bool {
+        if !node_type_may_be_null_or_undefined(ValueNode::get_static_type(node, broker)) {
+            return false;
+        }
+        node_type_may_be_null_or_undefined(Self::get_type_unchecked(this, broker, node))
+    }
+
+    #[inline]
+    pub unsafe fn is_empty_node_type(this: *const Self, type_: NodeType) -> bool { is_empty_node_type(type_) }
+
+    #[inline]
+    pub unsafe fn ensure_type(
+        this: *mut Self,
+        broker: *mut JSHeapBroker,
+        node: *mut ValueNode,
+        type_: NodeType,
+        old_type: *mut NodeType,
+    ) -> EnsureTypeResult {
+        Self::ensure_type_helper(
+            this,
+            broker,
+            node,
+            type_,
+            old_type,
+            StrongAlias::<UpdateTypeOnContradictionTag, bool>::from_move(true),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn try_ensure_type(
+        this: *mut Self,
+        broker: *mut JSHeapBroker,
+        node: *mut ValueNode,
+        type_: NodeType,
+        old_type: *mut NodeType,
+    ) -> EnsureTypeResult {
+        Self::ensure_type_helper(
+            this,
+            broker,
+            node,
+            type_,
+            old_type,
+            StrongAlias::<UpdateTypeOnContradictionTag, bool>::from_move(false),
+        )
+    }
+
+    /// Side effects can require invalidation e.g. if unstable maps or node types
+    /// (which are two different conceps) have been recorded.
+    #[inline]
+    pub unsafe fn mark_side_effects_require_invalidation(this: *mut Self) {
+        (*this).side_effects_require_invalidation = true;
+    }
+
+    #[inline]
+    pub unsafe fn virtual_objects(this: *mut Self) -> *mut VirtualObjectList { &raw mut (*this).virtual_objects }
+
+    #[inline]
+    pub unsafe fn virtual_objects_const(this: *const Self) -> *const VirtualObjectList {
+        &raw const (*this).virtual_objects
+    }
+
+    #[inline]
+    pub unsafe fn try_find_loaded_property(
+        this: *const Self,
+        lookup_start_object: *mut ValueNode,
+        name: PropertyKey,
+    ) -> *mut ValueNode {
+        Self::try_find_loaded_property_property_key(
+            this,
+            &raw const (*this).loaded_properties,
+            lookup_start_object,
+            name,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn try_find_loaded_constant_property(
+        this: *const Self,
+        lookup_start_object: *mut ValueNode,
+        name: PropertyKey,
+    ) -> *mut ValueNode {
+        Self::try_find_loaded_property_property_key(
+            this,
+            &raw const (*this).loaded_constant_properties,
+            lookup_start_object,
+            name,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn try_find_loaded_property_with_constness(
+        this: *const Self,
+        lookup_start_object: *mut ValueNode,
+        name: PropertyKey,
+        constness: PropertyConstness,
+    ) -> *mut ValueNode {
+        match constness {
+            PropertyConstness::Const => Self::try_find_loaded_constant_property(this, lookup_start_object, name),
+            PropertyConstness::Mutable => Self::try_find_loaded_property(this, lookup_start_object, name),
+        }
+    }
+
+    /// Note: the returned `PropertyObjectMap&` reference is invalidated by
+    /// subsequent insertions, erasures, merges, or `Clone()` on the outer
+    /// `LoadedPropertyMap`.
+    #[inline]
+    pub unsafe fn get_loaded_properties_for_key(
+        this: *mut Self,
+        constness: PropertyConstness,
+        key: PropertyKey,
+    ) -> *mut KnaMapValueNodePtrValueNodePtr {
+        let properties: *mut KnaMapValueNodePtrKnaMap = if matches!(constness, PropertyConstness::Const) {
+            &raw mut (*this).loaded_constant_properties
+        } else {
+            &raw mut (*this).loaded_properties
+        };
+        // Try to get loaded_properties[key] if it already exists, otherwise
+        // construct loaded_properties[key] = PropertyObjectMap{pool}.
+        &raw mut (*KnaMapValueNodePtrKnaMap::try_emplace::<
+            *mut *mut KnaMapPoolValueNodePtrValueNodePtr,
+            *mut KnaMapPoolValueNodePtrValueNodePtr,
+        >(properties, &raw const key, &mut &raw mut (*(*this).pool).property_object_pool)
+        .first
+        .arrow())
+        .second
+    }
+
+    #[inline]
+    pub unsafe fn clear_loaded_properties_for_key(this: *mut Self, key: PropertyKey) -> bool {
+        let it = KnaMapValueNodePtrKnaMap::find(&raw const (*this).loaded_properties, &raw const key);
+        if KnaMapConstIteratorValueNodePtrKnaMap::ne(
+            &raw const it,
+            &KnaMapValueNodePtrKnaMap::end(&raw const (*this).loaded_properties),
+        ) {
+            if !KnaMapValueNodePtrValueNodePtr::empty(
+                &raw const (*KnaMapConstIteratorValueNodePtrKnaMap::arrow(&raw const it)).second,
+            ) {
+                KnaMapValueNodePtrValueNodePtr::clear(
+                    &raw mut (*KnaMapValueNodePtrKnaMap::find_mut(&raw mut (*this).loaded_properties, &raw const key)
+                        .arrow())
+                    .second,
+                );
+            }
+            return true;
+        }
+        false
+    }
+
+    /// Cache of LoadFixedArrayElement results keyed by (elements, index). Any
+    /// write that does not pass PreservesTaggedKeyedProperties clears it.
+    #[inline]
+    pub unsafe fn try_find_tagged_keyed_property(
+        this: *const Self,
+        elements: *mut ValueNode,
+        index: *mut ValueNode,
+    ) -> *mut LoadFixedArrayElement {
+        let it = KnaMapValueNodePtrValueNodePtrPair::find(
+            &raw const (*this).loaded_tagged_keyed_properties,
+            &pair::<*mut ValueNode, *mut ValueNode>::with_u1(
+                ValueNode::unwrap_identities(elements),
+                ValueNode::unwrap_identities(index),
+            ),
+        );
+        if KnaMapConstIteratorValueNodePtrValueNodePtrPair::eq(
+            &raw const it,
+            &KnaMapValueNodePtrValueNodePtrPair::end(&raw const (*this).loaded_tagged_keyed_properties),
+        ) {
+            return std::ptr::null_mut::<LoadFixedArrayElement>();
+        }
+        NodeBase::try_cast::<LoadFixedArrayElement, { NodeBase::OPCODE_OF_LOAD_FIXED_ARRAY_ELEMENT as u16 }>(
+            &raw mut (*ValueNode::unwrap_identities(
+                (*KnaMapConstIteratorValueNodePtrValueNodePtrPair::arrow(&raw const it)).second,
+            ))
+            .base
+            .base,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn record_tagged_keyed_property(
+        this: *mut Self,
+        elements: *mut ValueNode,
+        index: *mut ValueNode,
+        mut load: *mut LoadFixedArrayElement,
+    ) {
+        let key = pair::<*mut ValueNode, *mut ValueNode>::with_u1(
+            ValueNode::unwrap_identities(elements),
+            ValueNode::unwrap_identities(index),
+        );
+        let it = KnaMapValueNodePtrValueNodePtrPair::find_mut(
+            &raw mut (*this).loaded_tagged_keyed_properties,
+            &raw const key,
+        );
+        if it.ne::<9>(&KnaMapValueNodePtrValueNodePtrPair::end(&raw const (*this).loaded_tagged_keyed_properties)) {
+            (*it.arrow()).second = &raw mut (*load).base.base.base.base;
+            return;
+        }
+        if KnaMapValueNodePtrValueNodePtrPair::size(&raw const (*this).loaded_tagged_keyed_properties)
+            >= Self::MAX_TAGGED_KEYED_PROPERTIES
+        {
+            return;
+        }
+        KnaMapValueNodePtrValueNodePtrPair::emplace_k::<*mut LoadFixedArrayElement, *mut *mut LoadFixedArrayElement>(
+            &raw mut (*this).loaded_tagged_keyed_properties,
+            &raw const key,
+            &raw mut load,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn clear_tagged_keyed_properties(this: *mut Self) {
+        KnaMapValueNodePtrValueNodePtrPair::clear(&raw mut (*this).loaded_tagged_keyed_properties);
+    }
+
+    #[inline]
+    pub unsafe fn increment_effect_epoch(this: *mut Self) {
+        if (*this).effect_epoch < Self::EFFECT_EPOCH_OVERFLOW {
+            (*this).effect_epoch = (*this).effect_epoch.wrapping_add(1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_check_homomorphic_map(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, 1>,
+        args: *mut NameRef,
+        args_4: *mut WeakHomomorphicFixedArrayRef,
+        args_5: *mut i32,
+        args_6: *mut CheckType,
+    ) -> *mut CheckHomomorphicMap {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<CheckHomomorphicMap>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<CheckHomomorphicMap>();
+        }
+        let sanity_check = NodeBase::is::<{ NodeBase::OPCODE_OF_CHECK_HOMOMORPHIC_MAP as u16 }>(candidate)
+            && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = !Node::needs_epoch_check(FIND_EXPRESSION_OP_CHECK_HOMOMORPHIC_MAP)
+            || (*this).effect_epoch
+                <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
+        if sanity_check && epoch_check {
+            if tuple::eq::<
+                *const TupleWeakHomomorphicFixedArrayRefCheckType,
+                *const TupleWeakHomomorphicFixedArrayRefMove,
+                4,
+                TupleWeakHomomorphicFixedArrayRefCheckType,
+                TupleWeakHomomorphicFixedArrayRefMove,
+            >(
+                &CheckHomomorphicMap::options(candidate as *const CheckHomomorphicMap),
+                &forward_as_tuple_7::<*mut NameRef, *mut WeakHomomorphicFixedArrayRef, *mut i32, *mut CheckType>(
+                    args, args_4, args_5, args_6,
+                ),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, 1>::begin(inputs).__i, array::<*mut ValueNode, 1>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut CheckHomomorphicMap;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<CheckHomomorphicMap>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_float64_to_silenced_float64(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, 1>,
+    ) -> *mut Float64ToSilencedFloat64 {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<Float64ToSilencedFloat64>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<Float64ToSilencedFloat64>();
+        }
+        let sanity_check = NodeBase::is::<{ NodeBase::OPCODE_OF_FLOAT64_TO_SILENCED_FLOAT64 as u16 }>(candidate)
+            && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = true;
+        if sanity_check && epoch_check {
+            if tuple::eq::<tuple_5, tuple_5, 0, tuple_5, tuple_5>(
+                Float64ToSilencedFloat64::options(candidate as *const Float64ToSilencedFloat64),
+                forward_as_tuple_2(),
+            ) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, 1>::begin(inputs).__i, array::<*mut ValueNode, 1>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut Float64ToSilencedFloat64;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<Float64ToSilencedFloat64>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_get_continuation_preserved_embedder_data(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut Array0_2<*mut ValueNode>,
+    ) -> *mut GetContinuationPreservedEmbedderData {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<GetContinuationPreservedEmbedderData>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<GetContinuationPreservedEmbedderData>();
+        }
+        let sanity_check =
+            NodeBase::is::<{ NodeBase::OPCODE_OF_GET_CONTINUATION_PRESERVED_EMBEDDER_DATA as u16 }>(candidate)
+                && NodeBase::input_count(candidate) as usize == (*inputs).size();
+        let epoch_check = !Node::needs_epoch_check(FIND_EXPRESSION_OP_GET_CONTINUATION_PRESERVED_EMBEDDER_DATA)
+            || (*this).effect_epoch
+                <= (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.effect_epoch;
+        if sanity_check && epoch_check {
+            if tuple::eq::<tuple_5, tuple_5, 0, tuple_5, tuple_5>(NodeBase::options(candidate), forward_as_tuple_2()) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(Array0_2::<*mut ValueNode>::begin(inputs).__i, Array0_2::<*mut ValueNode>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == (*inputs).size() {
+                    return candidate as *mut GetContinuationPreservedEmbedderData;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<GetContinuationPreservedEmbedderData>()
+    }
+
+    #[inline]
+    pub unsafe fn find_expression_new_cons_string(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, 3>,
+    ) -> *mut NewConsString {
+        let it = KnaMapAvailableExpression::find(&raw const (*this).available_expressions, &raw const hash);
+        if KnaMapConstIteratorAvailableExpression::eq(
+            &raw const it,
+            &KnaMapAvailableExpression::end(&raw const (*this).available_expressions),
+        ) {
+            return std::ptr::null_mut::<NewConsString>();
+        }
+        let candidate = (*KnaMapConstIteratorAvailableExpression::arrow(&raw const it)).second.node;
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(candidate) {
+            // This expression was removed from the graph. Do not reuse it.
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+            return std::ptr::null_mut::<NewConsString>();
+        }
+        let sanity_check = NodeBase::is::<{ NodeBase::OPCODE_OF_NEW_CONS_STRING as u16 }>(candidate)
+            && NodeBase::input_count(candidate) as usize == array::<*mut ValueNode, 3>::size_2(inputs);
+        let epoch_check = true;
+        if sanity_check && epoch_check {
+            if tuple::eq::<tuple_5, tuple_5, 0, tuple_5, tuple_5>(NodeBase::options(candidate), forward_as_tuple_2()) {
+                let mut i: i32 = 0;
+                for inp in
+                    rt::each(array::<*mut ValueNode, 3>::begin(inputs).__i, array::<*mut ValueNode, 3>::end(inputs).__i)
+                {
+                    if ValueNode::unwrap_identities(*inp)
+                        != ValueNode::unwrap_identities(NodeBase::input(candidate, i).node())
+                    {
+                        break;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if i as usize == array::<*mut ValueNode, 3>::size_2(inputs) {
+                    return candidate as *mut NewConsString;
+                }
+            }
+        }
+        if !epoch_check {
+            KnaMapAvailableExpression::erase(&raw mut (*this).available_expressions, &raw const hash);
+        }
+        std::ptr::null_mut::<NewConsString>()
+    }
+}
+
+pub const FIND_EXPRESSION_OP_LOAD_UNSIGNED_INT_CONSTANT_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_UNSIGNED_INT_CONSTANT_TYPED_ARRAY_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_STRING_INDEX_OF: Opcode = NodeBase::OPCODE_OF_STRING_INDEX_OF;
+
+pub const FIND_EXPRESSION_OP_LOAD_DATA_VIEW_BYTE_LENGTH: Opcode = NodeBase::OPCODE_OF_LOAD_DATA_VIEW_BYTE_LENGTH;
+
+pub const FIND_EXPRESSION_OP_STRING_LENGTH: Opcode = NodeBase::OPCODE_OF_STRING_LENGTH;
+
+pub const FIND_EXPRESSION_OP_LOAD_CONTEXT_SLOT_NO_CELLS: Opcode = NodeBase::OPCODE_OF_LOAD_CONTEXT_SLOT_NO_CELLS;
+
+pub const FIND_EXPRESSION_OP_LOAD_SIGNED_INT_CONSTANT_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_SIGNED_INT_CONSTANT_TYPED_ARRAY_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_ASSUME_MAP: Opcode = NodeBase::OPCODE_OF_ASSUME_MAP;
+
+pub const FIND_EXPRESSION_OP_OBJECT_IS_ARRAY: Opcode = NodeBase::OPCODE_OF_OBJECT_IS_ARRAY;
+
+pub const FIND_EXPRESSION_OP_BUILTIN_STRING_PROTOTYPE_CHAR_CODE_OR_CODE_POINT_AT: Opcode =
+    NodeBase::OPCODE_OF_BUILTIN_STRING_PROTOTYPE_CHAR_CODE_OR_CODE_POINT_AT;
+
+pub const FIND_EXPRESSION_OP_LOAD_SIGNED_INT_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_SIGNED_INT_TYPED_ARRAY_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_STRING_SLICE: Opcode = NodeBase::OPCODE_OF_STRING_SLICE;
+
+pub const FIND_EXPRESSION_OP_CHECK_MAGLEV_TYPE: Opcode = NodeBase::OPCODE_OF_CHECK_MAGLEV_TYPE;
+
+pub const FIND_EXPRESSION_OP_LOAD_UINT32_DATA_VIEW_ELEMENT: Opcode = NodeBase::OPCODE_OF_LOAD_UINT32_DATA_VIEW_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_CHECK_TYPED_ARRAY_VALID: Opcode = NodeBase::OPCODE_OF_CHECK_TYPED_ARRAY_VALID;
+
+pub const FIND_EXPRESSION_OP_CHECK_HOMOMORPHIC_MAP: Opcode = NodeBase::OPCODE_OF_CHECK_HOMOMORPHIC_MAP;
+
+pub const FIND_EXPRESSION_OP_LOAD_FIXED_ARRAY_ELEMENT: Opcode = NodeBase::OPCODE_OF_LOAD_FIXED_ARRAY_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_LOAD_INT32_DATA_VIEW_ELEMENT: Opcode = NodeBase::OPCODE_OF_LOAD_INT32_DATA_VIEW_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_LOAD_FIXED_DOUBLE_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_FIXED_DOUBLE_ARRAY_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_LOAD_DOUBLE_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_DOUBLE_TYPED_ARRAY_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_STRING_AT: Opcode = NodeBase::OPCODE_OF_STRING_AT;
+
+pub const FIND_EXPRESSION_OP_CHECK_CACHE_INDICES_NOT_CLEARED: Opcode =
+    NodeBase::OPCODE_OF_CHECK_CACHE_INDICES_NOT_CLEARED;
+
+pub const FIND_EXPRESSION_OP_WEAK_MAP_PROTOTYPE_GET: Opcode = NodeBase::OPCODE_OF_WEAK_MAP_PROTOTYPE_GET;
+
+pub const FIND_EXPRESSION_OP_CHECK_MAPS_WITH_ALREADY_LOADED_MAP: Opcode =
+    NodeBase::OPCODE_OF_CHECK_MAPS_WITH_ALREADY_LOADED_MAP;
+
+pub const FIND_EXPRESSION_OP_STRING_SUBSTRING: Opcode = NodeBase::OPCODE_OF_STRING_SUBSTRING;
+
+pub const FIND_EXPRESSION_OP_LOAD_CONTEXT_SLOT: Opcode = NodeBase::OPCODE_OF_LOAD_CONTEXT_SLOT;
+
+pub const FIND_EXPRESSION_OP_LOAD_INT32: Opcode = NodeBase::OPCODE_OF_LOAD_INT32;
+
+pub const FIND_EXPRESSION_OP_LOAD_DATA_VIEW_DATA_POINTER: Opcode = NodeBase::OPCODE_OF_LOAD_DATA_VIEW_DATA_POINTER;
+
+pub const FIND_EXPRESSION_OP_LOAD_HOLEY_FIXED_DOUBLE_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_HOLEY_FIXED_DOUBLE_ARRAY_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_LOAD_ENUM_CACHE_LENGTH: Opcode = NodeBase::OPCODE_OF_LOAD_ENUM_CACHE_LENGTH;
+
+pub const FIND_EXPRESSION_OP_LOAD_TAGGED_FIELD: Opcode = NodeBase::OPCODE_OF_LOAD_TAGGED_FIELD;
+
+pub const FIND_EXPRESSION_OP_LOAD_UNSIGNED_INT_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_UNSIGNED_INT_TYPED_ARRAY_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_LOAD_DOUBLE_CONSTANT_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_DOUBLE_CONSTANT_TYPED_ARRAY_ELEMENT;
+
+pub const FIND_EXPRESSION_OP_LOAD_FLOAT64: Opcode = NodeBase::OPCODE_OF_LOAD_FLOAT64;
+
+pub const FIND_EXPRESSION_OP_LOAD_TAGGED_FIELD_BY_FIELD_INDEX: Opcode =
+    NodeBase::OPCODE_OF_LOAD_TAGGED_FIELD_BY_FIELD_INDEX;
+
+pub const FIND_EXPRESSION_OP_LOAD_TYPED_ARRAY_LENGTH: Opcode = NodeBase::OPCODE_OF_LOAD_TYPED_ARRAY_LENGTH;
+
+pub const FIND_EXPRESSION_OP_MAP_PROTOTYPE_GET_INT32_KEY: Opcode = NodeBase::OPCODE_OF_MAP_PROTOTYPE_GET_INT32_KEY;
+
+pub const FIND_EXPRESSION_OP_GET_CONTINUATION_PRESERVED_EMBEDDER_DATA: Opcode =
+    NodeBase::OPCODE_OF_GET_CONTINUATION_PRESERVED_EMBEDDER_DATA;
+
+pub const FIND_EXPRESSION_OP_LOAD_DOUBLE_DATA_VIEW_ELEMENT: Opcode = NodeBase::OPCODE_OF_LOAD_DOUBLE_DATA_VIEW_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_ROUND_TO_FLOAT32: Opcode = NodeBase::OPCODE_OF_FLOAT64_ROUND_TO_FLOAT32;
+
+pub const ADD_EXPRESSION_OP_HOLEY_FLOAT64_TO_TAGGED: Opcode = NodeBase::OPCODE_OF_HOLEY_FLOAT64_TO_TAGGED;
+
+pub const ADD_EXPRESSION_OP_INT32_COUNT_LEADING_ZEROS: Opcode = NodeBase::OPCODE_OF_INT32_COUNT_LEADING_ZEROS;
+
+pub const ADD_EXPRESSION_OP_CHECK_DETECTABLE_CALLABLE: Opcode = NodeBase::OPCODE_OF_CHECK_DETECTABLE_CALLABLE;
+
+pub const ADD_EXPRESSION_OP_INT32_BITWISE_AND: Opcode = NodeBase::OPCODE_OF_INT32_BITWISE_AND;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_SMI_TAG_FLOAT64: Opcode = NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_CHECK_HEAP_OBJECT: Opcode = NodeBase::OPCODE_OF_CHECK_HEAP_OBJECT;
+
+pub const ADD_EXPRESSION_OP_INT32_MULTIPLY: Opcode = NodeBase::OPCODE_OF_INT32_MULTIPLY;
+
+pub const ADD_EXPRESSION_OP_INT32_TO_BOOLEAN: Opcode = NodeBase::OPCODE_OF_INT32_TO_BOOLEAN;
+
+pub const ADD_EXPRESSION_OP_LOAD_UNSIGNED_INT_CONSTANT_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_UNSIGNED_INT_CONSTANT_TYPED_ARRAY_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_ASSERT_INT32: Opcode = NodeBase::OPCODE_OF_ASSERT_INT32;
+
+pub const ADD_EXPRESSION_OP_TRUNCATE_HOLEY_FLOAT64_TO_INT32: Opcode =
+    NodeBase::OPCODE_OF_TRUNCATE_HOLEY_FLOAT64_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_NEW_CONS_STRING: Opcode = NodeBase::OPCODE_OF_NEW_CONS_STRING;
+
+pub const ADD_EXPRESSION_OP_TO_BOOLEAN: Opcode = NodeBase::OPCODE_OF_TO_BOOLEAN;
+
+pub const ADD_EXPRESSION_OP_CHECKED_NUMBER_TO_FLOAT64: Opcode = NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_INT32_BITWISE_XOR: Opcode = NodeBase::OPCODE_OF_INT32_BITWISE_XOR;
+
+pub const ADD_EXPRESSION_OP_UNWRAP_STRING_WRAPPER: Opcode = NodeBase::OPCODE_OF_UNWRAP_STRING_WRAPPER;
+
+pub const ADD_EXPRESSION_OP_CHECKED_NUMBER_TO_INT32: Opcode = NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_SMI_TAG_INT32: Opcode = NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_INT32;
+
+pub const ADD_EXPRESSION_OP_SMI_TO_STRING: Opcode = NodeBase::OPCODE_OF_SMI_TO_STRING;
+
+pub const ADD_EXPRESSION_OP_BIGINT_COMPARE: Opcode = NodeBase::OPCODE_OF_BIGINT_COMPARE;
+
+pub const ADD_EXPRESSION_OP_STRING_INDEX_OF: Opcode = NodeBase::OPCODE_OF_STRING_INDEX_OF;
+
+pub const ADD_EXPRESSION_OP_TAGGED_EQUAL: Opcode = NodeBase::OPCODE_OF_TAGGED_EQUAL;
+
+pub const ADD_EXPRESSION_OP_CHECK_NOT_UNDEFINED: Opcode = NodeBase::OPCODE_OF_CHECK_NOT_UNDEFINED;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_SMI_UNTAG: Opcode = NodeBase::OPCODE_OF_UNSAFE_SMI_UNTAG;
+
+pub const ADD_EXPRESSION_OP_CHECKED_FLOAT64_TO_INT32: Opcode = NodeBase::OPCODE_OF_CHECKED_FLOAT64_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_IEEE754_UNARY: Opcode = NodeBase::OPCODE_OF_FLOAT64_IEEE754_UNARY;
+
+pub const ADD_EXPRESSION_OP_CHECK_STRING_OR_ODDBALL: Opcode = NodeBase::OPCODE_OF_CHECK_STRING_OR_ODDBALL;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_SPECULATE_SAFE_ADD: Opcode = NodeBase::OPCODE_OF_FLOAT64_SPECULATE_SAFE_ADD;
+
+pub const ADD_EXPRESSION_OP_CHANGE_INT32_TO_FLOAT64: Opcode = NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_EXPONENTIATE: Opcode = NodeBase::OPCODE_OF_FLOAT64_EXPONENTIATE;
+
+pub const ADD_EXPRESSION_OP_INT32_BITWISE_OR: Opcode = NodeBase::OPCODE_OF_INT32_BITWISE_OR;
+
+pub const ADD_EXPRESSION_OP_CHECKED_HOLEY_FLOAT64_TO_SMI_SIZED_INT32: Opcode =
+    NodeBase::OPCODE_OF_CHECKED_HOLEY_FLOAT64_TO_SMI_SIZED_INT32;
+
+pub const ADD_EXPRESSION_OP_THROW_SUPER_ALREADY_CALLED_IF_NOT_TDZ_HOLE: Opcode =
+    NodeBase::OPCODE_OF_THROW_SUPER_ALREADY_CALLED_IF_NOT_TDZ_HOLE;
+
+pub const ADD_EXPRESSION_OP_THROW_REFERENCE_ERROR_IF_TDZ_HOLE: Opcode =
+    NodeBase::OPCODE_OF_THROW_REFERENCE_ERROR_IF_TDZ_HOLE;
+
+pub const ADD_EXPRESSION_OP_INT_PTR_TO_BOOLEAN: Opcode = NodeBase::OPCODE_OF_INT_PTR_TO_BOOLEAN;
+
+pub const ADD_EXPRESSION_OP_TRUNCATE_CHECKED_NUMBER_OR_ODDBALL_TO_INT32: Opcode =
+    NodeBase::OPCODE_OF_TRUNCATE_CHECKED_NUMBER_OR_ODDBALL_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_CHECKED_SMI_SIZED_INT32: Opcode = NodeBase::OPCODE_OF_CHECKED_SMI_SIZED_INT32;
+
+pub const ADD_EXPRESSION_OP_CHECK_DYNAMIC_VALUE: Opcode = NodeBase::OPCODE_OF_CHECK_DYNAMIC_VALUE;
+
+pub const ADD_EXPRESSION_OP_INT32_MULTIPLY_WITH_OVERFLOW: Opcode = NodeBase::OPCODE_OF_INT32_MULTIPLY_WITH_OVERFLOW;
+
+pub const ADD_EXPRESSION_OP_STRING_EQUAL: Opcode = NodeBase::OPCODE_OF_STRING_EQUAL;
+
+pub const ADD_EXPRESSION_OP_ASSERT_RANGE_INT32: Opcode = NodeBase::OPCODE_OF_ASSERT_RANGE_INT32;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_SAME_VALUE: Opcode = NodeBase::OPCODE_OF_FLOAT64_SAME_VALUE;
+
+pub const ADD_EXPRESSION_OP_TEST_UNDETECTABLE: Opcode = NodeBase::OPCODE_OF_TEST_UNDETECTABLE;
+
+pub const ADD_EXPRESSION_OP_CHECK_INSTANCE_TYPE: Opcode = NodeBase::OPCODE_OF_CHECK_INSTANCE_TYPE;
+
+pub const ADD_EXPRESSION_OP_CHECKED_SMI_UNTAG: Opcode = NodeBase::OPCODE_OF_CHECKED_SMI_UNTAG;
+
+pub const ADD_EXPRESSION_OP_CHECK_HOLEY_FLOAT64_NOT_HOLE_OR_UNDEFINED: Opcode =
+    NodeBase::OPCODE_OF_CHECK_HOLEY_FLOAT64_NOT_HOLE_OR_UNDEFINED;
+
+pub const ADD_EXPRESSION_OP_LOAD_DATA_VIEW_BYTE_LENGTH: Opcode = NodeBase::OPCODE_OF_LOAD_DATA_VIEW_BYTE_LENGTH;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_ROUND: Opcode = NodeBase::OPCODE_OF_FLOAT64_ROUND;
+
+pub const ADD_EXPRESSION_OP_INT32_DIVIDE: Opcode = NodeBase::OPCODE_OF_INT32_DIVIDE;
+
+pub const ADD_EXPRESSION_OP_CHECKED_HOLEY_FLOAT64_TO_UINT32: Opcode =
+    NodeBase::OPCODE_OF_CHECKED_HOLEY_FLOAT64_TO_UINT32;
+
+pub const ADD_EXPRESSION_OP_CONVERT_HOLE_TO_UNDEFINED: Opcode = NodeBase::OPCODE_OF_CONVERT_HOLE_TO_UNDEFINED;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_SUBTRACT: Opcode = NodeBase::OPCODE_OF_FLOAT64_SUBTRACT;
+
+pub const ADD_EXPRESSION_OP_CHECK_VALUE: Opcode = NodeBase::OPCODE_OF_CHECK_VALUE;
+
+pub const ADD_EXPRESSION_OP_NUMBER_TO_STRING: Opcode = NodeBase::OPCODE_OF_NUMBER_TO_STRING;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_TO_TAGGED: Opcode = NodeBase::OPCODE_OF_FLOAT64_TO_TAGGED;
+
+pub const ADD_EXPRESSION_OP_TAGGED_NOT_EQUAL: Opcode = NodeBase::OPCODE_OF_TAGGED_NOT_EQUAL;
+
+pub const ADD_EXPRESSION_OP_UINT32_TO_UINT8_CLAMPED: Opcode = NodeBase::OPCODE_OF_UINT32_TO_UINT8_CLAMPED;
+
+pub const ADD_EXPRESSION_OP_CHECK_CONSTRUCT_RESULT: Opcode = NodeBase::OPCODE_OF_CHECK_CONSTRUCT_RESULT;
+
+pub const ADD_EXPRESSION_OP_CHECK_JS_DATA_VIEW_BOUNDS: Opcode = NodeBase::OPCODE_OF_CHECK_JS_DATA_VIEW_BOUNDS;
+
+pub const ADD_EXPRESSION_OP_BIGINT_BINARY_OPERATION: Opcode = NodeBase::OPCODE_OF_BIGINT_BINARY_OPERATION;
+
+pub const ADD_EXPRESSION_OP_TRUNCATE_UNSAFE_NUMBER_AS_SAFE_INT_TO_INT32: Opcode =
+    NodeBase::OPCODE_OF_TRUNCATE_UNSAFE_NUMBER_AS_SAFE_INT_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_INT32_NEGATE_WITH_OVERFLOW: Opcode = NodeBase::OPCODE_OF_INT32_NEGATE_WITH_OVERFLOW;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_SMI_TAG_HOLEY_FLOAT64: Opcode = NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_HOLEY_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_CHECKED_UINT32_TO_INT32: Opcode = NodeBase::OPCODE_OF_CHECKED_UINT32_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_STRING_LENGTH: Opcode = NodeBase::OPCODE_OF_STRING_LENGTH;
+
+pub const ADD_EXPRESSION_OP_CHECKED_HOLEY_FLOAT64_TO_FLOAT64: Opcode =
+    NodeBase::OPCODE_OF_CHECKED_HOLEY_FLOAT64_TO_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_NUMBER_OR_ODDBALL_TO_HOLEY_FLOAT64: Opcode =
+    NodeBase::OPCODE_OF_UNSAFE_NUMBER_OR_ODDBALL_TO_HOLEY_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_LOAD_CONTEXT_SLOT_NO_CELLS: Opcode = NodeBase::OPCODE_OF_LOAD_CONTEXT_SLOT_NO_CELLS;
+
+pub const ADD_EXPRESSION_OP_LOAD_SIGNED_INT_CONSTANT_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_SIGNED_INT_CONSTANT_TYPED_ARRAY_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_HOLEY_FLOAT64_TO_INT32: Opcode = NodeBase::OPCODE_OF_UNSAFE_HOLEY_FLOAT64_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_TRUNCATE_HOLEY_FLOAT64_AS_SAFE_INT_TO_INT32: Opcode =
+    NodeBase::OPCODE_OF_TRUNCATE_HOLEY_FLOAT64_AS_SAFE_INT_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_CHECKED_SMI_TAG_FLOAT64: Opcode = NodeBase::OPCODE_OF_CHECKED_SMI_TAG_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_ASSUME_MAP: Opcode = NodeBase::OPCODE_OF_ASSUME_MAP;
+
+pub const ADD_EXPRESSION_OP_OBJECT_IS_ARRAY: Opcode = NodeBase::OPCODE_OF_OBJECT_IS_ARRAY;
+
+pub const ADD_EXPRESSION_OP_CHECKED_NUMBER_OR_ODDBALL_TO_UINT8_CLAMPED: Opcode =
+    NodeBase::OPCODE_OF_CHECKED_NUMBER_OR_ODDBALL_TO_UINT8_CLAMPED;
+
+pub const ADD_EXPRESSION_OP_INT32_BITWISE_NOT: Opcode = NodeBase::OPCODE_OF_INT32_BITWISE_NOT;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_SMI_TAG_UINT32: Opcode = NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_UINT32;
+
+pub const ADD_EXPRESSION_OP_INT32_DECREMENT: Opcode = NodeBase::OPCODE_OF_INT32_DECREMENT;
+
+pub const ADD_EXPRESSION_OP_INT32_SUBTRACT: Opcode = NodeBase::OPCODE_OF_INT32_SUBTRACT;
+
+pub const ADD_EXPRESSION_OP_BUILTIN_STRING_PROTOTYPE_CHAR_CODE_OR_CODE_POINT_AT: Opcode =
+    NodeBase::OPCODE_OF_BUILTIN_STRING_PROTOTYPE_CHAR_CODE_OR_CODE_POINT_AT;
+
+pub const ADD_EXPRESSION_OP_LOAD_SIGNED_INT_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_SIGNED_INT_TYPED_ARRAY_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_STRING_SLICE: Opcode = NodeBase::OPCODE_OF_STRING_SLICE;
+
+pub const ADD_EXPRESSION_OP_CHECK_MAGLEV_TYPE: Opcode = NodeBase::OPCODE_OF_CHECK_MAGLEV_TYPE;
+
+pub const ADD_EXPRESSION_OP_CHECKED_NUMBER_OR_ODDBALL_TO_FLOAT64: Opcode =
+    NodeBase::OPCODE_OF_CHECKED_NUMBER_OR_ODDBALL_TO_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_INT32_SHIFT_LEFT: Opcode = NodeBase::OPCODE_OF_INT32_SHIFT_LEFT;
+
+pub const ADD_EXPRESSION_OP_INT32_SUBTRACT_WITH_OVERFLOW: Opcode = NodeBase::OPCODE_OF_INT32_SUBTRACT_WITH_OVERFLOW;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_NUMBER_OR_ODDBALL_TO_FLOAT64: Opcode =
+    NodeBase::OPCODE_OF_UNSAFE_NUMBER_OR_ODDBALL_TO_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_STRING_CONCAT: Opcode = NodeBase::OPCODE_OF_STRING_CONCAT;
+
+pub const ADD_EXPRESSION_OP_TRAP: Opcode = NodeBase::OPCODE_OF_TRAP;
+
+pub const ADD_EXPRESSION_OP_LOAD_UINT32_DATA_VIEW_ELEMENT: Opcode = NodeBase::OPCODE_OF_LOAD_UINT32_DATA_VIEW_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_TO_BOOLEAN_LOGICAL_NOT: Opcode = NodeBase::OPCODE_OF_TO_BOOLEAN_LOGICAL_NOT;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_ABS: Opcode = NodeBase::OPCODE_OF_FLOAT64_ABS;
+
+pub const ADD_EXPRESSION_OP_THROW_IF_NOT_CALLABLE: Opcode = NodeBase::OPCODE_OF_THROW_IF_NOT_CALLABLE;
+
+pub const ADD_EXPRESSION_OP_CHECK_TYPED_ARRAY_VALID: Opcode = NodeBase::OPCODE_OF_CHECK_TYPED_ARRAY_VALID;
+
+pub const ADD_EXPRESSION_OP_CHECK_HOMOMORPHIC_MAP: Opcode = NodeBase::OPCODE_OF_CHECK_HOMOMORPHIC_MAP;
+
+pub const ADD_EXPRESSION_OP_CHECKED_SMI_DECREMENT: Opcode = NodeBase::OPCODE_OF_CHECKED_SMI_DECREMENT;
+
+pub const ADD_EXPRESSION_OP_CHANGE_UINT32_TO_HOLEY_FLOAT64: Opcode = NodeBase::OPCODE_OF_CHANGE_UINT32_TO_HOLEY_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_INT_PTR_TO_NUMBER: Opcode = NodeBase::OPCODE_OF_INT_PTR_TO_NUMBER;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_COMPARE: Opcode = NodeBase::OPCODE_OF_FLOAT64_COMPARE;
+
+pub const ADD_EXPRESSION_OP_LOAD_FIXED_ARRAY_ELEMENT: Opcode = NodeBase::OPCODE_OF_LOAD_FIXED_ARRAY_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_CHECK_NUMBER: Opcode = NodeBase::OPCODE_OF_CHECK_NUMBER;
+
+pub const ADD_EXPRESSION_OP_CHECK_INT_PTR_IS_SMI: Opcode = NodeBase::OPCODE_OF_CHECK_INT_PTR_IS_SMI;
+
+pub const ADD_EXPRESSION_OP_LOAD_INT32_DATA_VIEW_ELEMENT: Opcode = NodeBase::OPCODE_OF_LOAD_INT32_DATA_VIEW_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_LOAD_FIXED_DOUBLE_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_FIXED_DOUBLE_ARRAY_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_THROW_SUPER_NOT_CALLED_IF_TDZ_HOLE: Opcode =
+    NodeBase::OPCODE_OF_THROW_SUPER_NOT_CALLED_IF_TDZ_HOLE;
+
+pub const ADD_EXPRESSION_OP_CHECKED_OBJECT_TO_INDEX: Opcode = NodeBase::OPCODE_OF_CHECKED_OBJECT_TO_INDEX;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_DIVIDE: Opcode = NodeBase::OPCODE_OF_FLOAT64_DIVIDE;
+
+pub const ADD_EXPRESSION_OP_INT32_MULTIPLY_OVERFLOWN_BITS: Opcode = NodeBase::OPCODE_OF_INT32_MULTIPLY_OVERFLOWN_BITS;
+
+pub const ADD_EXPRESSION_OP_INT32_COMPARE: Opcode = NodeBase::OPCODE_OF_INT32_COMPARE;
+
+pub const ADD_EXPRESSION_OP_UINT32_TO_NUMBER: Opcode = NodeBase::OPCODE_OF_UINT32_TO_NUMBER;
+
+pub const ADD_EXPRESSION_OP_LOAD_DOUBLE_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_DOUBLE_TYPED_ARRAY_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_STRING_AT: Opcode = NodeBase::OPCODE_OF_STRING_AT;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_MULTIPLY: Opcode = NodeBase::OPCODE_OF_FLOAT64_MULTIPLY;
+
+pub const ADD_EXPRESSION_OP_TURBOFAN_STATIC_ASSERT: Opcode = NodeBase::OPCODE_OF_TURBOFAN_STATIC_ASSERT;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_MIN: Opcode = NodeBase::OPCODE_OF_FLOAT64_MIN;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_SQRT: Opcode = NodeBase::OPCODE_OF_FLOAT64_SQRT;
+
+pub const ADD_EXPRESSION_OP_CHECK_CACHE_INDICES_NOT_CLEARED: Opcode =
+    NodeBase::OPCODE_OF_CHECK_CACHE_INDICES_NOT_CLEARED;
+
+pub const ADD_EXPRESSION_OP_GAP_MOVE: Opcode = NodeBase::OPCODE_OF_GAP_MOVE;
+
+pub const ADD_EXPRESSION_OP_WEAK_MAP_PROTOTYPE_GET: Opcode = NodeBase::OPCODE_OF_WEAK_MAP_PROTOTYPE_GET;
+
+pub const ADD_EXPRESSION_OP_CHECK_MAPS_WITH_ALREADY_LOADED_MAP: Opcode =
+    NodeBase::OPCODE_OF_CHECK_MAPS_WITH_ALREADY_LOADED_MAP;
+
+pub const ADD_EXPRESSION_OP_INT32_ADD: Opcode = NodeBase::OPCODE_OF_INT32_ADD;
+
+pub const ADD_EXPRESSION_OP_CHECK_DERIVED_CONSTRUCT_RESULT: Opcode = NodeBase::OPCODE_OF_CHECK_DERIVED_CONSTRUCT_RESULT;
+
+pub const ADD_EXPRESSION_OP_TRUNCATE_CHECKED_NUMBER_AS_SAFE_INT_TO_INT32: Opcode =
+    NodeBase::OPCODE_OF_TRUNCATE_CHECKED_NUMBER_AS_SAFE_INT_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_TRUNCATE_FLOAT64_TO_INT32: Opcode = NodeBase::OPCODE_OF_TRUNCATE_FLOAT64_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_TO_BOOLEAN: Opcode = NodeBase::OPCODE_OF_FLOAT64_TO_BOOLEAN;
+
+pub const ADD_EXPRESSION_OP_STRING_SUBSTRING: Opcode = NodeBase::OPCODE_OF_STRING_SUBSTRING;
+
+pub const ADD_EXPRESSION_OP_CHECK_SYMBOL: Opcode = NodeBase::OPCODE_OF_CHECK_SYMBOL;
+
+pub const ADD_EXPRESSION_OP_HOLEY_FLOAT64_IS_UNDEFINED_OR_HOLE: Opcode =
+    NodeBase::OPCODE_OF_HOLEY_FLOAT64_IS_UNDEFINED_OR_HOLE;
+
+pub const ADD_EXPRESSION_OP_INT32_TO_NUMBER: Opcode = NodeBase::OPCODE_OF_INT32_TO_NUMBER;
+
+pub const ADD_EXPRESSION_OP_LOAD_CONTEXT_SLOT: Opcode = NodeBase::OPCODE_OF_LOAD_CONTEXT_SLOT;
+
+pub const ADD_EXPRESSION_OP_CHECKED_SMI_INCREMENT: Opcode = NodeBase::OPCODE_OF_CHECKED_SMI_INCREMENT;
+
+pub const ADD_EXPRESSION_OP_CHECK_INT32_CONDITION: Opcode = NodeBase::OPCODE_OF_CHECK_INT32_CONDITION;
+
+pub const ADD_EXPRESSION_OP_CHECK_NOT_HOLE: Opcode = NodeBase::OPCODE_OF_CHECK_NOT_HOLE;
+
+pub const ADD_EXPRESSION_OP_CONSTANT_GAP_MOVE: Opcode = NodeBase::OPCODE_OF_CONSTANT_GAP_MOVE;
+
+pub const ADD_EXPRESSION_OP_CHECK_STRING_OR_STRING_WRAPPER: Opcode = NodeBase::OPCODE_OF_CHECK_STRING_OR_STRING_WRAPPER;
+
+pub const ADD_EXPRESSION_OP_CHECKED_INTERNALIZED_STRING: Opcode = NodeBase::OPCODE_OF_CHECKED_INTERNALIZED_STRING;
+
+pub const ADD_EXPRESSION_OP_CHECK_VALUE_EQUALS_INT32: Opcode = NodeBase::OPCODE_OF_CHECK_VALUE_EQUALS_INT32;
+
+pub const ADD_EXPRESSION_OP_INT32_MODULUS_WITH_OVERFLOW: Opcode = NodeBase::OPCODE_OF_INT32_MODULUS_WITH_OVERFLOW;
+
+pub const ADD_EXPRESSION_OP_INT32_INCREMENT_WITH_OVERFLOW: Opcode = NodeBase::OPCODE_OF_INT32_INCREMENT_WITH_OVERFLOW;
+
+pub const ADD_EXPRESSION_OP_LOAD_INT32: Opcode = NodeBase::OPCODE_OF_LOAD_INT32;
+
+pub const ADD_EXPRESSION_OP_CHECK_TYPED_ARRAY_BOUNDS: Opcode = NodeBase::OPCODE_OF_CHECK_TYPED_ARRAY_BOUNDS;
+
+pub const ADD_EXPRESSION_OP_TRUNCATE_FLOAT64_AS_SAFE_INT_TO_INT32: Opcode =
+    NodeBase::OPCODE_OF_TRUNCATE_FLOAT64_AS_SAFE_INT_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_CHANGE_INT_PTR_TO_FLOAT64: Opcode = NodeBase::OPCODE_OF_CHANGE_INT_PTR_TO_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_CHECKED_SMI_TAG_UINT32: Opcode = NodeBase::OPCODE_OF_CHECKED_SMI_TAG_UINT32;
+
+pub const ADD_EXPRESSION_OP_CHECKED_FLOAT64_TO_UINT32: Opcode = NodeBase::OPCODE_OF_CHECKED_FLOAT64_TO_UINT32;
+
+pub const ADD_EXPRESSION_OP_LOAD_DATA_VIEW_DATA_POINTER: Opcode = NodeBase::OPCODE_OF_LOAD_DATA_VIEW_DATA_POINTER;
+
+pub const ADD_EXPRESSION_OP_INITIAL_VALUE: Opcode = NodeBase::OPCODE_OF_INITIAL_VALUE;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_TO_UINT8_CLAMPED: Opcode = NodeBase::OPCODE_OF_FLOAT64_TO_UINT8_CLAMPED;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_SMI_TAG_INT_PTR: Opcode = NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_INT_PTR;
+
+pub const ADD_EXPRESSION_OP_CONS_STRING_MAP: Opcode = NodeBase::OPCODE_OF_CONS_STRING_MAP;
+
+pub const ADD_EXPRESSION_OP_LOAD_HOLEY_FIXED_DOUBLE_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_HOLEY_FIXED_DOUBLE_ARRAY_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_LOAD_ENUM_CACHE_LENGTH: Opcode = NodeBase::OPCODE_OF_LOAD_ENUM_CACHE_LENGTH;
+
+pub const ADD_EXPRESSION_OP_LOAD_TAGGED_FIELD: Opcode = NodeBase::OPCODE_OF_LOAD_TAGGED_FIELD;
+
+pub const ADD_EXPRESSION_OP_LOAD_UNSIGNED_INT_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_UNSIGNED_INT_TYPED_ARRAY_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_NUMBER_TO_FLOAT64: Opcode = NodeBase::OPCODE_OF_UNSAFE_NUMBER_TO_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_LOAD_DOUBLE_CONSTANT_TYPED_ARRAY_ELEMENT: Opcode =
+    NodeBase::OPCODE_OF_LOAD_DOUBLE_CONSTANT_TYPED_ARRAY_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_TO_STRING: Opcode = NodeBase::OPCODE_OF_FLOAT64_TO_STRING;
+
+pub const ADD_EXPRESSION_OP_CHECKED_NUMBER_OR_ODDBALL_TO_HOLEY_FLOAT64: Opcode =
+    NodeBase::OPCODE_OF_CHECKED_NUMBER_OR_ODDBALL_TO_HOLEY_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_ASSERT_ESCAPE_ANALYSIS_ELIDED: Opcode = NodeBase::OPCODE_OF_ASSERT_ESCAPE_ANALYSIS_ELIDED;
+
+pub const ADD_EXPRESSION_OP_CHECKED_FLOAT64_TO_SMI_SIZED_INT32: Opcode =
+    NodeBase::OPCODE_OF_CHECKED_FLOAT64_TO_SMI_SIZED_INT32;
+
+pub const ADD_EXPRESSION_OP_TAGGED_COUNT_LEADING_ZEROS: Opcode = NodeBase::OPCODE_OF_TAGGED_COUNT_LEADING_ZEROS;
+
+pub const ADD_EXPRESSION_OP_CHECK_HOLEY_FLOAT64_IS_SMI: Opcode = NodeBase::OPCODE_OF_CHECK_HOLEY_FLOAT64_IS_SMI;
+
+pub const ADD_EXPRESSION_OP_CHECKED_INT_PTR_TO_INT32: Opcode = NodeBase::OPCODE_OF_CHECKED_INT_PTR_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_CHANGE_FLOAT64_TO_HOLEY_FLOAT64: Opcode =
+    NodeBase::OPCODE_OF_CHANGE_FLOAT64_TO_HOLEY_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_CHECKED_HOLEY_FLOAT64_TO_INT32: Opcode = NodeBase::OPCODE_OF_CHECKED_HOLEY_FLOAT64_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_INT32_SHIFT_RIGHT_LOGICAL: Opcode = NodeBase::OPCODE_OF_INT32_SHIFT_RIGHT_LOGICAL;
+
+pub const ADD_EXPRESSION_OP_CHECK_UINT32_IS_SMI: Opcode = NodeBase::OPCODE_OF_CHECK_UINT32_IS_SMI;
+
+pub const ADD_EXPRESSION_OP_CHANGE_UINT32_TO_FLOAT64: Opcode = NodeBase::OPCODE_OF_CHANGE_UINT32_TO_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_INT32_TO_STRING: Opcode = NodeBase::OPCODE_OF_INT32_TO_STRING;
+
+pub const ADD_EXPRESSION_OP_CHECKED_INT32_TO_UINT32: Opcode = NodeBase::OPCODE_OF_CHECKED_INT32_TO_UINT32;
+
+pub const ADD_EXPRESSION_OP_DEAD: Opcode = NodeBase::OPCODE_OF_DEAD;
+
+pub const ADD_EXPRESSION_OP_ASSERT_RANGE_FLOAT64: Opcode = NodeBase::OPCODE_OF_ASSERT_RANGE_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_TO_SILENCED_FLOAT64: Opcode = NodeBase::OPCODE_OF_FLOAT64_TO_SILENCED_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_REST_LENGTH: Opcode = NodeBase::OPCODE_OF_REST_LENGTH;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_FLOAT64_TO_INT32: Opcode = NodeBase::OPCODE_OF_UNSAFE_FLOAT64_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_LOAD_FLOAT64: Opcode = NodeBase::OPCODE_OF_LOAD_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_CHECKED_SMI_TAG_INT32: Opcode = NodeBase::OPCODE_OF_CHECKED_SMI_TAG_INT32;
+
+pub const ADD_EXPRESSION_OP_LOAD_TAGGED_FIELD_BY_FIELD_INDEX: Opcode =
+    NodeBase::OPCODE_OF_LOAD_TAGGED_FIELD_BY_FIELD_INDEX;
+
+pub const ADD_EXPRESSION_OP_INT32_ABS_WITH_OVERFLOW: Opcode = NodeBase::OPCODE_OF_INT32_ABS_WITH_OVERFLOW;
+
+pub const ADD_EXPRESSION_OP_CHECKED_SMI_TAG_INT_PTR: Opcode = NodeBase::OPCODE_OF_CHECKED_SMI_TAG_INT_PTR;
+
+pub const ADD_EXPRESSION_OP_BIGINT_NEGATE: Opcode = NodeBase::OPCODE_OF_BIGINT_NEGATE;
+
+pub const ADD_EXPRESSION_OP_INT32_ADD_WITH_OVERFLOW: Opcode = NodeBase::OPCODE_OF_INT32_ADD_WITH_OVERFLOW;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_COUNT_LEADING_ZEROS: Opcode = NodeBase::OPCODE_OF_FLOAT64_COUNT_LEADING_ZEROS;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_ADD: Opcode = NodeBase::OPCODE_OF_FLOAT64_ADD;
+
+pub const ADD_EXPRESSION_OP_TRUNCATE_UNSAFE_NUMBER_OR_ODDBALL_TO_INT32: Opcode =
+    NodeBase::OPCODE_OF_TRUNCATE_UNSAFE_NUMBER_OR_ODDBALL_TO_INT32;
+
+pub const ADD_EXPRESSION_OP_LOAD_TYPED_ARRAY_LENGTH: Opcode = NodeBase::OPCODE_OF_LOAD_TYPED_ARRAY_LENGTH;
+
+pub const ADD_EXPRESSION_OP_CHECK_FLOAT64_SAME_VALUE: Opcode = NodeBase::OPCODE_OF_CHECK_FLOAT64_SAME_VALUE;
+
+pub const ADD_EXPRESSION_OP_MAP_PROTOTYPE_GET_INT32_KEY: Opcode = NodeBase::OPCODE_OF_MAP_PROTOTYPE_GET_INT32_KEY;
+
+pub const ADD_EXPRESSION_OP_UNSAFE_INT32_TO_UINT32: Opcode = NodeBase::OPCODE_OF_UNSAFE_INT32_TO_UINT32;
+
+pub const ADD_EXPRESSION_OP_CHECK_JS_RECEIVER_OR_NULL_OR_UNDEFINED: Opcode =
+    NodeBase::OPCODE_OF_CHECK_JS_RECEIVER_OR_NULL_OR_UNDEFINED;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_IEEE754_BINARY: Opcode = NodeBase::OPCODE_OF_FLOAT64_IEEE754_BINARY;
+
+pub const ADD_EXPRESSION_OP_ASSERT_PEELED: Opcode = NodeBase::OPCODE_OF_ASSERT_PEELED;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_MODULUS: Opcode = NodeBase::OPCODE_OF_FLOAT64_MODULUS;
+
+pub const ADD_EXPRESSION_OP_INT32_SHIFT_RIGHT: Opcode = NodeBase::OPCODE_OF_INT32_SHIFT_RIGHT;
+
+pub const ADD_EXPRESSION_OP_TEST_TYPE_OF: Opcode = NodeBase::OPCODE_OF_TEST_TYPE_OF;
+
+pub const ADD_EXPRESSION_OP_GET_CONTINUATION_PRESERVED_EMBEDDER_DATA: Opcode =
+    NodeBase::OPCODE_OF_GET_CONTINUATION_PRESERVED_EMBEDDER_DATA;
+
+pub const ADD_EXPRESSION_OP_INT32_DIVIDE_WITH_OVERFLOW: Opcode = NodeBase::OPCODE_OF_INT32_DIVIDE_WITH_OVERFLOW;
+
+pub const ADD_EXPRESSION_OP_CHECK_SMI: Opcode = NodeBase::OPCODE_OF_CHECK_SMI;
+
+pub const ADD_EXPRESSION_OP_INT32_TO_UINT8_CLAMPED: Opcode = NodeBase::OPCODE_OF_INT32_TO_UINT8_CLAMPED;
+
+pub const ADD_EXPRESSION_OP_BUILTIN_STRING_FROM_CHAR_CODE: Opcode = NodeBase::OPCODE_OF_BUILTIN_STRING_FROM_CHAR_CODE;
+
+pub const ADD_EXPRESSION_OP_CHECKED_INT_PTR_TO_UINT32: Opcode = NodeBase::OPCODE_OF_CHECKED_INT_PTR_TO_UINT32;
+
+pub const ADD_EXPRESSION_OP_LOGICAL_NOT: Opcode = NodeBase::OPCODE_OF_LOGICAL_NOT;
+
+pub const ADD_EXPRESSION_OP_ARGUMENTS_LENGTH: Opcode = NodeBase::OPCODE_OF_ARGUMENTS_LENGTH;
+
+pub const ADD_EXPRESSION_OP_CHECK_INT32_IS_SMI: Opcode = NodeBase::OPCODE_OF_CHECK_INT32_IS_SMI;
+
+pub const ADD_EXPRESSION_OP_LOAD_DOUBLE_DATA_VIEW_ELEMENT: Opcode = NodeBase::OPCODE_OF_LOAD_DOUBLE_DATA_VIEW_ELEMENT;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_NEGATE: Opcode = NodeBase::OPCODE_OF_FLOAT64_NEGATE;
+
+pub const ADD_EXPRESSION_OP_FLOAT64_MAX: Opcode = NodeBase::OPCODE_OF_FLOAT64_MAX;
+
+pub const ADD_EXPRESSION_OP_INT32_DECREMENT_WITH_OVERFLOW: Opcode = NodeBase::OPCODE_OF_INT32_DECREMENT_WITH_OVERFLOW;
+
+pub const ADD_EXPRESSION_OP_CHECKED_SMI_TAG_HOLEY_FLOAT64: Opcode = NodeBase::OPCODE_OF_CHECKED_SMI_TAG_HOLEY_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_CHECK_VALUE_EQUALS_STRING: Opcode = NodeBase::OPCODE_OF_CHECK_VALUE_EQUALS_STRING;
+
+pub const ADD_EXPRESSION_OP_THROW_IF_NOT_SUPER_CONSTRUCTOR: Opcode = NodeBase::OPCODE_OF_THROW_IF_NOT_SUPER_CONSTRUCTOR;
+
+pub const ADD_EXPRESSION_OP_CHECK_FLOAT64_IS_SMI: Opcode = NodeBase::OPCODE_OF_CHECK_FLOAT64_IS_SMI;
+
+pub const ADD_EXPRESSION_OP_CHANGE_INT32_TO_HOLEY_FLOAT64: Opcode = NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64;
+
+pub const ADD_EXPRESSION_OP_INT32_INCREMENT: Opcode = NodeBase::OPCODE_OF_INT32_INCREMENT;
+
+pub const ADD_EXPRESSION_OP_CHECK_STRING: Opcode = NodeBase::OPCODE_OF_CHECK_STRING;
+
+impl KnownNodeAspects {
+    #[inline]
+    pub unsafe fn may_have_aliasing_contexts(this: *const Self) -> ContextSlotLoadsAlias {
+        (*this).may_have_aliasing_contexts
+    }
+
+    #[inline]
+    pub unsafe fn context_slot_loads_alias_merge(
+        m1: ContextSlotLoadsAlias,
+        m2: ContextSlotLoadsAlias,
+    ) -> ContextSlotLoadsAlias {
+        if m1 == m2 {
+            return m1;
+        }
+        if matches!(m1, ContextSlotLoadsAlias::Never) {
+            return m2;
+        }
+        if matches!(m2, ContextSlotLoadsAlias::Never) {
+            return m1;
+        }
+        ContextSlotLoadsAlias::Always
+    }
+
+    /// Returns the value in the cache if exists without adding a new cache entry.
+    #[inline]
+    pub unsafe fn try_get_context_cached_value(
+        this: *mut Self,
+        context: *mut ValueNode,
+        offset: i32,
+        assigned: MaybeAssignedFlag,
+    ) -> *mut ValueNode {
+        let map: *mut KnaMapValueNodePtrValueNodePtrTuple = if matches!(assigned, MaybeAssignedFlag::MaybeAssigned) {
+            &raw mut (*this).loaded_context_slots
+        } else {
+            &raw mut (*this).loaded_context_constants
+        };
+        let it =
+            KnaMapValueNodePtrValueNodePtrTuple::find(map, &tuple_2::<*mut ValueNode, i32>::with_u(context, offset));
+        if KnaMapConstIteratorValueNodePtrValueNodePtrTuple::eq(
+            &raw const it,
+            &KnaMapValueNodePtrValueNodePtrTuple::end(map),
+        ) {
+            return std::ptr::null_mut::<ValueNode>();
+        }
+        let value = (*KnaMapConstIteratorValueNodePtrValueNodePtrTuple::arrow(&raw const it)).second;
+        if !value.is_null() {
+            let unwrapped = ValueNode::unwrap_identities(value);
+            if unwrapped != value {
+                (*KnaMapValueNodePtrValueNodePtrTuple::find_mut(
+                    map,
+                    &tuple_2::<*mut ValueNode, i32>::with_u(context, offset),
+                )
+                .arrow())
+                .second = unwrapped;
+                return unwrapped;
+            }
+        }
+        value
+    }
+
+    /// Returns a reference to the cached value, inserting a default entry if not
+    /// present. The returned `ValueNode*&` reference is invalidated by subsequent
+    /// insertions, erasures, merges, or `Clone()` on the context cache map.
+    #[inline]
+    pub unsafe fn get_context_cached_value(
+        this: *mut Self,
+        context: *mut ValueNode,
+        offset: i32,
+        assigned: MaybeAssignedFlag,
+    ) -> *mut *mut ValueNode {
+        let cached_value: *mut *mut ValueNode = if matches!(assigned, MaybeAssignedFlag::MaybeAssigned) {
+            KnaMapValueNodePtrValueNodePtrTuple::index(
+                &raw mut (*this).loaded_context_slots,
+                &tuple_2::<*mut ValueNode, i32>::with_u(context, offset),
+            )
+        } else {
+            KnaMapValueNodePtrValueNodePtrTuple::index(
+                &raw mut (*this).loaded_context_constants,
+                &tuple_2::<*mut ValueNode, i32>::with_u(context, offset),
+            )
+        };
+        if !(*cached_value).is_null() {
+            *cached_value = ValueNode::unwrap_identities(*cached_value);
+        }
+        cached_value
+    }
+
+    #[inline]
+    pub unsafe fn builtin_invalidates_kna(builtin: Builtin) -> bool {
+        match builtin {
+            // TODO(victorgomes): Add more builtins to the list!
+            builtin::CloneFastJSArray => false,
+            _ => true,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn mark_possible_side_effect_call_builtin(
+        this: *mut Self,
+        node: *mut CallBuiltin,
+        broker: *mut JSHeapBroker,
+        is_tracing_enabled: bool,
+    ) {
+        // Don't do anything for nodes without side effects.
+        Self::increment_effect_epoch(this);
+        KnaMapValueNodePtrValueNodePtrPair::clear(&raw mut (*this).loaded_tagged_keyed_properties);
+        if !Self::builtin_invalidates_kna(CallBuiltin::builtin(node)) {
+            return;
+        }
+        // Don't change known node aspects for simple field stores. The only
+        // relevant side effect on these is writes to objects which invalidate
+        // loaded properties and context slots, and we invalidate these already as
+        // part of emitting the store.
+        Self::clear_unstable_node_aspects(this, is_tracing_enabled);
+    }
+
+    #[inline]
+    pub unsafe fn mark_possible_side_effect_ensure_writable_fast_elements(
+        this: *mut Self,
+        node: *mut EnsureWritableFastElements,
+        broker: *mut JSHeapBroker,
+        is_tracing_enabled: bool,
+    ) {
+        // Don't do anything for nodes without side effects.
+        Self::increment_effect_epoch(this);
+        KnaMapValueNodePtrValueNodePtrPair::clear(&raw mut (*this).loaded_tagged_keyed_properties);
+        if Self::clear_loaded_properties_for_key(this, PropertyKey::elements()) {
+            if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
+                print_str(cout.p(), c"  * Removing non-constant cached [Elements]".as_ptr());
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn mark_possible_side_effect_maybe_grow_fast_elements(
+        this: *mut Self,
+        node: *mut MaybeGrowFastElements,
+        broker: *mut JSHeapBroker,
+        is_tracing_enabled: bool,
+    ) {
+        // Don't do anything for nodes without side effects.
+        Self::increment_effect_epoch(this);
+        KnaMapValueNodePtrValueNodePtrPair::clear(&raw mut (*this).loaded_tagged_keyed_properties);
+        if Self::clear_loaded_properties_for_key(this, PropertyKey::new(JSHeapBroker::length_string(broker).base.base))
+        {
+            if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
+                print_str(cout.p(), c"  * Removing non-constant cached \"length\" property".as_ptr());
+            }
+        }
+        if Self::clear_loaded_properties_for_key(this, PropertyKey::elements()) {
+            if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
+                print_str(cout.p(), c"  * Removing non-constant cached [Elements]".as_ptr());
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn mark_possible_side_effect_store_map(
+        this: *mut Self,
+        node: *mut StoreMap,
+        broker: *mut JSHeapBroker,
+        is_tracing_enabled: bool,
+    ) {
+        // Don't do anything for nodes without side effects.
+        Self::increment_effect_epoch(this);
+        KnaMapValueNodePtrValueNodePtrPair::clear(&raw mut (*this).loaded_tagged_keyed_properties);
+        Self::clear_unstable_node_aspects_for_store_map(this, node, is_tracing_enabled);
+    }
+
+    #[inline]
+    pub unsafe fn ensure_type_helper(
+        this: *mut Self,
+        broker: *mut JSHeapBroker,
+        node: *mut ValueNode,
+        type_: NodeType,
+        old_type: *mut NodeType,
+        update_type_on_contradiction: StrongAlias<UpdateTypeOnContradictionTag, bool>,
+    ) -> EnsureTypeResult {
+        let current_type = Self::get_type_unchecked(this, broker, node);
+        if !old_type.is_null() {
+            *old_type = current_type;
+        }
+        let new_type = intersect_type(current_type, type_);
+        if Self::is_empty_node_type(this, new_type) {
+            if *StrongAlias::<UpdateTypeOnContradictionTag, bool>::to_bool(&raw const update_type_on_contradiction) {
+                NodeInfo::set_type(Self::get_or_create_info_for(this, broker, node), node_type::NONE);
+            }
+            return EnsureTypeResult::Contradiction;
+        }
+        if node_type_is(current_type, type_, NodeTypeIsVariant::AllowNone) {
+            return EnsureTypeResult::AlreadyHadType;
+        }
+        NodeInfo::intersect_type(Self::get_or_create_info_for(this, broker, node), new_type);
+        EnsureTypeResult::TypeUpdated
+    }
+
+    pub const EFFECT_EPOCH_FOR_PURE_INSTRUCTIONS: u32 = u32::MAX;
+
+    pub const EFFECT_EPOCH_OVERFLOW: u32 = Self::EFFECT_EPOCH_FOR_PURE_INSTRUCTIONS - 1;
+
+    #[inline]
+    pub unsafe fn get_type_unchecked(this: *const Self, broker: *mut JSHeapBroker, node: *mut ValueNode) -> NodeType {
+        // We first check the KnownNodeAspects in order to return the most precise
+        // type possible.
+        let info = Self::try_get_info_for(this, node);
+        if info.is_null() {
+            // If this node has no NodeInfo (or not known type in its NodeInfo), we
+            // fall back to its static type.
+            return ValueNode::get_static_type(node, broker);
+        }
+        let mut actual_type = intersect_type(NodeInfo::type_(info), ValueNode::get_static_type(node, broker));
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_RETURNED_VALUE as u16 }>(&raw const (*node).base.base) {
+            // The returned value might be more precise than the one stored in the
+            // node info.
+            actual_type = intersect_type(
+                actual_type,
+                Self::get_type_unchecked(this, broker, NodeBase::input_node(&raw mut (*node).base.base, 0)),
+            );
+        }
+        actual_type
+    }
+
+    /// (elements, index) -> LoadFixedArrayElement. Flushed by any write that
+    /// does not pass PreservesTaggedKeyedProperties. Bounded by
+    /// MAX_TAGGED_KEYED_PROPERTIES, since the map is copied at every clone.
+    pub const MAX_TAGGED_KEYED_PROPERTIES: usize = 100;
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, pool: *mut KNAPool) {
+        (*this).pool = pool;
+        (*this).loaded_constant_properties =
+            KnaMapValueNodePtrKnaMap::new(&raw mut (*(*this).pool).loaded_property_pool);
+        (*this).loaded_properties = KnaMapValueNodePtrKnaMap::new(&raw mut (*(*this).pool).loaded_property_pool);
+        (*this).loaded_tagged_keyed_properties =
+            KnaMapValueNodePtrValueNodePtrPair::new(&raw mut (*(*this).pool).tagged_keyed_pool);
+        (*this).loaded_context_constants =
+            KnaMapValueNodePtrValueNodePtrTuple::new(&raw mut (*(*this).pool).context_slots_pool);
+        (*this).loaded_context_slots =
+            KnaMapValueNodePtrValueNodePtrTuple::new(&raw mut (*(*this).pool).context_slots_pool);
+        (*this).available_expressions =
+            KnaMapAvailableExpression::new(&raw mut (*(*this).pool).available_expressions_pool);
+        (*this).side_effects_require_invalidation = false;
+        (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Never;
+        (*this).effect_epoch = 0;
+        (*this).node_infos = KnaMapNodeInfo::new(&raw mut (*(*this).pool).node_infos_pool);
+        (*this).virtual_objects = VirtualObjectList::new();
+    }
+
+    /// Copy constructor is defaulted but private so that we explicitly call the
+    /// Clone method.
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        (*this).pool = (*other).pool;
+        (*this).loaded_constant_properties =
+            KnaMapValueNodePtrKnaMap::new_copy(&raw const (*other).loaded_constant_properties);
+        (*this).loaded_properties = KnaMapValueNodePtrKnaMap::new_copy(&raw const (*other).loaded_properties);
+        (*this).loaded_tagged_keyed_properties =
+            KnaMapValueNodePtrValueNodePtrPair::new_copy(&raw const (*other).loaded_tagged_keyed_properties);
+        (*this).loaded_context_constants =
+            KnaMapValueNodePtrValueNodePtrTuple::new_copy(&raw const (*other).loaded_context_constants);
+        (*this).loaded_context_slots =
+            KnaMapValueNodePtrValueNodePtrTuple::new_copy(&raw const (*other).loaded_context_slots);
+        (*this).available_expressions = KnaMapAvailableExpression::new_copy(&raw const (*other).available_expressions);
+        (*this).side_effects_require_invalidation = (*other).side_effects_require_invalidation;
+        (*this).may_have_aliasing_contexts = (*other).may_have_aliasing_contexts;
+        (*this).effect_epoch = (*other).effect_epoch;
+        (*this).node_infos = KnaMapNodeInfo::new_copy(&raw const (*other).node_infos);
+        (*this).virtual_objects = (*other).virtual_objects;
+    }
+
+    #[inline]
+    pub unsafe fn try_find_loaded_property_property_key(
+        this: *const Self,
+        properties: *const KnaMapValueNodePtrKnaMap,
+        lookup_start_object: *mut ValueNode,
+        name: PropertyKey,
+    ) -> *mut ValueNode {
+        let props_for_name = KnaMapValueNodePtrKnaMap::find(properties, &raw const name);
+        if KnaMapConstIteratorValueNodePtrKnaMap::eq(
+            &raw const props_for_name,
+            &KnaMapValueNodePtrKnaMap::end(properties),
+        ) {
+            return std::ptr::null_mut::<ValueNode>();
+        }
+        let it = KnaMapValueNodePtrValueNodePtr::find(
+            &raw const (*KnaMapConstIteratorValueNodePtrKnaMap::arrow(&raw const props_for_name)).second,
+            &raw const lookup_start_object,
+        );
+        if KnaMapConstIteratorValueNodePtrValueNodePtr::eq(
+            &raw const it,
+            &KnaMapValueNodePtrValueNodePtr::end(
+                &raw const (*KnaMapConstIteratorValueNodePtrKnaMap::arrow(&raw const props_for_name)).second,
+            ),
+        ) {
+            return std::ptr::null_mut::<ValueNode>();
+        }
+        ValueNode::unwrap_identities((*KnaMapConstIteratorValueNodePtrValueNodePtr::arrow(&raw const it)).second)
+    }
+
+    /// get_canonical is used to ensure that nodes in the same conversion chain (eg,
+    /// a `number_to_int32` flowing into a `Int32ToFloat64` for instance) share the
+    /// same NodeInfo. To do so, get_canonical Unwraps identities and conversions.
+    /// There is a subteltly though: get_canonical doesn't Unwrap through Tagged
+    /// nodes, because information about one tagged node at the end of a
+    /// conversion/identity-chain doesn't necessarily apply to tagged nodes at the
+    /// beginning of the chain. For instance, consider:
+    ///
+    ///   n1: Param
+    ///   n2: number_to_int32(n1)
+    ///   n3: CheckedSmiTagInt32(n2)
+    ///
+    /// Here, n3 has NodeType::SMI, but propagating to n1 would be wrong, since n1
+    /// could be a smi-ranged HeapNumber.
+    /// TODO(496266449): Simply use `Unwrap` once `kTagged` is split into
+    /// `kTaggedSigned` and `kTaggedPointer` representations.
+    #[inline]
+    pub unsafe fn get_canonical(mut node: *mut ValueNode) -> *mut ValueNode {
+        node = ValueNode::unwrap_identities_and_returned_values(node);
+        if ValueNode::is_tagged(node) {
+            return node;
+        }
+        while NodeBase::is_conversion(&raw const (*node).base.base) {
+            let input =
+                ValueNode::unwrap_identities_and_returned_values(NodeBase::input_node(&raw mut (*node).base.base, 0));
+            if ValueNode::is_tagged(input) {
+                break;
+            }
+            node = input;
+        }
+        node
+    }
+
+    #[inline]
+    pub unsafe fn find_info(this: *mut Self, mut node: *mut ValueNode) -> KnaMapIterator<*mut ValueNode, NodeInfo> {
+        node = Self::get_canonical(node);
+        KnaMapNodeInfo::find_mut(&raw mut (*this).node_infos, &raw const node)
+    }
+
+    #[inline]
+    pub unsafe fn find_info_const(this: *const Self, mut node: *mut ValueNode) -> KnaMapConstIteratorNodeInfo {
+        node = Self::get_canonical(node);
+        KnaMapNodeInfo::find(&raw const (*this).node_infos, &raw const node)
+    }
+
+    #[inline]
+    pub unsafe fn is_valid(this: *mut Self, it: KnaMapIterator<*mut ValueNode, NodeInfo>) -> bool {
+        it.ne::<9>(&KnaMapNodeInfo::end(&raw const (*this).node_infos))
+    }
+
+    #[inline]
+    pub unsafe fn is_valid_const_iterator(this: *const Self, it: *mut KnaMapConstIteratorNodeInfo) -> bool {
+        KnaMapConstIteratorNodeInfo::ne(it, &KnaMapNodeInfo::end(&raw const (*this).node_infos))
+    }
+}
+
+impl Call_4 for OnSideEffectClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, p1: *mut ValueNode, info: *mut NodeInfo) {
+        OnSideEffectClosure::call(this, p1, info)
+    }
+}
+
+impl<Function: Copy> Call_4 for MarkMapsStaleIfAnyClosure<Function>
+where
+    Function: minimize_command::Call<MapRef, bool, 0, (), 0>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, p1: *mut ValueNode, info: *mut NodeInfo) {
+        MarkMapsStaleIfAnyClosure::<Function>::call(this, p1, info)
+    }
+}
+
+pub trait FindExpression<T, NodeT, const N: u16>: Sized {
+    unsafe fn find_expression(this: *mut KnownNodeAspects, hash: u32, inputs: *mut T) -> *mut NodeT;
+}
+
+pub trait FindExpression_2<T, U, NodeT, Args0, const N: u16, V>: Sized {
+    unsafe fn find_expression(this: *mut KnownNodeAspects, hash: u32, inputs: *mut T, args: U) -> *mut NodeT;
+}
+
+impl<NodeT: Copy, const N: u16> FindExpression<Array0_2<*mut ValueNode>, NodeT, N> for KnownNodeAspects {
+    #[inline(always)]
+    unsafe fn find_expression(this: *mut Self, hash: u32, inputs: *mut Array0_2<*mut ValueNode>) -> *mut NodeT {
+        KnownNodeAspects::find_expression_u32_4::<NodeT, N>(this, hash, inputs)
+    }
+}
+
+impl<const N: usize, NodeT: Copy, const M: u16> FindExpression<array<*mut ValueNode, N>, NodeT, M>
+    for KnownNodeAspects
+{
+    #[inline(always)]
+    unsafe fn find_expression(this: *mut Self, hash: u32, inputs: *mut array<*mut ValueNode, N>) -> *mut NodeT {
+        KnownNodeAspects::find_expression::<N, NodeT, M>(this, hash, inputs)
+    }
+}
+
+impl<T: Copy, NodeT: Copy, Args0: Copy, const N: u16, U: Copy>
+    FindExpression_2<Array0_2<*mut ValueNode>, T, NodeT, Args0, N, U> for KnownNodeAspects
+where
+    *const tuple::tuple<U>: Eq<*const tuple::tuple<T>>,
+    NodeT: Options<tuple::tuple<U>>,
+    T: ForwardAsTuple<Args0>,
+{
+    #[inline(always)]
+    unsafe fn find_expression(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut Array0_2<*mut ValueNode>,
+        args: T,
+    ) -> *mut NodeT {
+        KnownNodeAspects::find_expression_u32::<T, NodeT, N, U, Args0>(this, hash, inputs, args)
+    }
+}
+
+impl<const N: usize, T: Copy, NodeT: Copy, Args0: Copy, const M: u16, U: Copy>
+    FindExpression_2<array<*mut ValueNode, N>, T, NodeT, Args0, M, U> for KnownNodeAspects
+where
+    *const tuple::tuple<U>: Eq<*const tuple::tuple<T>>,
+    NodeT: Options<tuple::tuple<U>>,
+    T: ForwardAsTuple<Args0>,
+{
+    #[inline(always)]
+    unsafe fn find_expression(
+        this: *mut Self,
+        hash: u32,
+        inputs: *mut array<*mut ValueNode, N>,
+        args: T,
+    ) -> *mut NodeT {
+        KnownNodeAspects::find_expression_u32_3::<N, T, NodeT, M, U, Args0>(this, hash, inputs, args)
+    }
+}
+
+impl KnownNodeAspectsDeleter {
+    #[inline]
+    pub unsafe fn call(self, kna: *mut KnownNodeAspects) {
+        let pool = (*kna).pool;
+        KnownNodeAspects::destroy(kna);
+        KNAPool::free(pool, kna);
+    }
+}
+
+impl KnownNodeAspects {
+    #[inline]
+    pub unsafe fn make(mut pool: *mut KNAPool) -> unique_ptr<Self, KnownNodeAspectsDeleter> {
+        KNAPool::make_kna_pool(pool, &raw mut pool)
+    }
+
+    #[inline]
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, KnownNodeAspectsDeleter> {
+        KNAPool::make_known_node_aspects((*this).pool, this)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct KnownMapsMerger<MapContainer> {
+    pub broker: *mut JSHeapBroker,
+    pub zone: *mut Zone,
+    pub requested_maps: *const MapContainer,
+    pub intersect_set: ZoneCompactSet<MapRef>,
+    pub known_maps_are_subset_of_requested_maps: bool,
+    pub existing_known_maps_found: bool,
+    pub emit_check_with_migration: bool,
+    pub any_map_is_unstable: bool,
+    pub node_type: NodeType,
+}
+
+pub type KnownMapsMergerMapRef = KnownMapsMerger<SmallVector<MapRef, 1>>;
+
+impl<MapContainer: Copy> KnownMapsMerger<MapContainer> {
+    #[inline]
+    pub unsafe fn new(broker: *mut JSHeapBroker, zone: *mut Zone, requested_maps: *const MapContainer) -> Self {
+        Self {
+            broker,
+            zone,
+            requested_maps,
+            intersect_set: ZoneCompactSet::<MapRef>::new(),
+            known_maps_are_subset_of_requested_maps: true,
+            existing_known_maps_found: true,
+            emit_check_with_migration: false,
+            any_map_is_unstable: false,
+            node_type: empty_node_type(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn intersect_with_known_node_aspects(
+        this: *mut Self,
+        object: *mut ValueNode,
+        known_node_aspects: *const KnownNodeAspects,
+    ) where
+        MapContainer: Begin<*const MapContainer, *const MapRef> + End<*const MapContainer, *const MapRef>,
+    {
+        let node_info = KnownNodeAspects::try_get_info_for(known_node_aspects, object);
+        let type_: NodeType = if !node_info.is_null() { NodeInfo::type_(node_info) } else { node_type::UNKNOWN };
+        // KnownMapsMerger is for avoiding map checks that we've already done, so
+        // only consider non-stale maps here.
+        if !node_info.is_null() && NodeInfo::possible_maps_are_known(node_info) && !NodeInfo::maps_are_stale(node_info)
+        {
+            // TODO(v8:7700): Make intersection non-quadratic.
+            let range = NodeInfo::possible_maps(node_info);
+            let mut begin = ZoneCompactSet::<MapRef>::begin(range);
+            let end = ZoneCompactSet::<MapRef>::end(range);
+            while begin.ne(end) {
+                let possible_map = begin.deref();
+                if find_map_ref(
+                    <MapContainer as Begin<*const MapContainer, *const MapRef>>::begin((*this).requested_maps),
+                    <MapContainer as End<*const MapContainer, *const MapRef>>::end((*this).requested_maps),
+                    &raw const possible_map,
+                ) != <MapContainer as End<*const MapContainer, *const MapRef>>::end((*this).requested_maps)
+                {
+                    // No need to add dependencies, we already have them for all known
+                    // possible maps.
+                    // Filter maps which are impossible given this objects type. Since we
+                    // want to prove that an object with map `map` is not an instance of
+                    // `type`, we cannot use `static_type_for_map`, as it only provides an
+                    // approximation. This filtering is done to avoid creating
+                    // non-sensical types later (e.g. if we think only a non-string map
+                    // is possible, after a string check).
+                    if is_instance_of_node_type(possible_map, type_, (*this).broker)
+                        || (MapRef::is_heap_number_map(&raw const possible_map)
+                            && node_type_can_be(type_, node_type::SMI))
+                    {
+                        Self::insert_map(this, possible_map);
+                    }
+                } else {
+                    (*this).known_maps_are_subset_of_requested_maps = false;
+                }
+                ZoneCompactSetConstIterator::inc(&raw mut begin);
+            }
+            if (*this).intersect_set.is_empty() {
+                // TODO(marja): Refactor to return false here explicitly.
+                (*this).node_type = empty_node_type();
+            }
+        } else {
+            // A missing entry here means the universal set, i.e., we don't know
+            // anything about the possible maps of the object. Intersect with the
+            // universal set, which means just insert all requested maps.
+            (*this).known_maps_are_subset_of_requested_maps = false;
+            (*this).existing_known_maps_found = false;
+            for map in rt::values(
+                <MapContainer as Begin<*const MapContainer, *const MapRef>>::begin((*this).requested_maps),
+                <MapContainer as End<*const MapContainer, *const MapRef>>::end((*this).requested_maps),
+            ) {
+                Self::insert_map(this, map);
+            }
+        }
+    }
+
+    /// Returns false if the object now has the empty type, true otherwise.
+    #[inline]
+    pub unsafe fn update_known_node_aspects(
+        this: *mut Self,
+        object: *mut ValueNode,
+        known_node_aspects: *mut KnownNodeAspects,
+    ) -> bool {
+        // Update known maps.
+        let node_info = KnownNodeAspects::get_or_create_info_for(known_node_aspects, (*this).broker, object);
+        if !NodeInfo::set_possible_maps(
+            node_info,
+            &raw const (*this).intersect_set,
+            (*this).any_map_is_unstable,
+            (*this).node_type,
+            (*this).broker,
+            known_node_aspects,
+        ) {
+            return false;
+        }
+        // Make sure known_node_aspects.side_effects_require_invalidation is updated
+        // in case any_map_is_unstable changed to true for this object
+        // -- this can happen if this was an intersection with the universal set
+        // which added new possible unstable maps.
+        if (*this).any_map_is_unstable {
+            KnownNodeAspects::mark_side_effects_require_invalidation(known_node_aspects);
+        }
+        // At this point, known_node_aspects.side_effects_require_invalidation may
+        // be true despite there no longer being any unstable maps for any nodes (if
+        // this was the only node with unstable maps and this intersection removed
+        // those). This is ok, because that's at worst just an overestimate -- we
+        // could track whether this node's any_map_is_unstable flipped
+        // from true to false, but this is likely overkill. Insert stable map
+        // dependencies which weren't inserted yet. This is only needed if our set
+        // of known maps was empty and we created it anew based on maps we checked.
+        if !(*this).existing_known_maps_found {
+            let mut begin = ZoneCompactSet::<MapRef>::begin(&raw const (*this).intersect_set);
+            let end = ZoneCompactSet::<MapRef>::end(&raw const (*this).intersect_set);
+            while begin.ne(end) {
+                let map = begin.deref();
+                if MapRef::is_stable(&raw const map) {
+                    CompilationDependencies::depend_on_stable_map(JSHeapBroker::dependencies((*this).broker), map);
+                }
+                ZoneCompactSetConstIterator::inc(&raw mut begin);
+            }
+        } else {
+            // TODO(victorgomes): Add a DCHECK_SLOW that checks if the maps already
+            // exist in the CompilationDependencySet.
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn known_maps_are_subset_of_requested_maps(this: *const Self) -> bool {
+        (*this).known_maps_are_subset_of_requested_maps
+    }
+
+    #[inline]
+    pub unsafe fn intersect_set(this: *const Self) -> *const ZoneCompactSet<MapRef> { &raw const (*this).intersect_set }
+
+    #[inline]
+    pub unsafe fn node_type(this: *const Self) -> NodeType { (*this).node_type }
+
+    #[inline]
+    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+
+    #[inline]
+    pub unsafe fn insert_map(this: *mut Self, map: MapRef) {
+        if MapRef::is_migration_target(&raw const map) {
+            (*this).emit_check_with_migration = true;
+        }
+        let mut new_type = static_type_for_map(map, (*this).broker);
+        if new_type == node_type::HEAP_NUMBER {
+            new_type = union_type(new_type, node_type::SMI);
+        }
+        (*this).node_type = union_type((*this).node_type, new_type);
+        if !MapRef::is_stable(&raw const map) {
+            (*this).any_map_is_unstable = true;
+        }
+        ZoneCompactSet::<MapRef>::insert(&raw mut (*this).intersect_set, map, Self::zone(this));
+    }
+}
+
+impl KnownMapsMerger<ConstVector<MapRef>> {
+    #[inline]
+    pub unsafe fn intersect_with_known_node_aspects_map_ref_vector(
+        this: *mut Self,
+        object: *mut ValueNode,
+        known_node_aspects: *const KnownNodeAspects,
+    ) {
+        let node_info = KnownNodeAspects::try_get_info_for(known_node_aspects, object);
+        let type_: NodeType = if !node_info.is_null() { NodeInfo::type_(node_info) } else { node_type::UNKNOWN };
+        // KnownMapsMerger is for avoiding map checks that we've already done, so
+        // only consider non-stale maps here.
+        if !node_info.is_null() && NodeInfo::possible_maps_are_known(node_info) && !NodeInfo::maps_are_stale(node_info)
+        {
+            // TODO(v8:7700): Make intersection non-quadratic.
+            let range = NodeInfo::possible_maps(node_info);
+            let mut begin = ZoneCompactSet::<MapRef>::begin(range);
+            let end = ZoneCompactSet::<MapRef>::end(range);
+            while begin.ne(end) {
+                let possible_map = begin.deref();
+                if find_map_ref(
+                    (*(*this).requested_maps).begin(),
+                    (*(*this).requested_maps).end(),
+                    &raw const possible_map,
+                ) != (*(*this).requested_maps).end()
+                {
+                    // No need to add dependencies, we already have them for all known
+                    // possible maps.
+                    // Filter maps which are impossible given this objects type. Since we
+                    // want to prove that an object with map `map` is not an instance of
+                    // `type`, we cannot use `static_type_for_map`, as it only provides an
+                    // approximation. This filtering is done to avoid creating
+                    // non-sensical types later (e.g. if we think only a non-string map
+                    // is possible, after a string check).
+                    if is_instance_of_node_type(possible_map, type_, (*this).broker)
+                        || (MapRef::is_heap_number_map(&raw const possible_map)
+                            && node_type_can_be(type_, node_type::SMI))
+                    {
+                        Self::insert_map(this, possible_map);
+                    }
+                } else {
+                    (*this).known_maps_are_subset_of_requested_maps = false;
+                }
+                ZoneCompactSetConstIterator::inc(&raw mut begin);
+            }
+            if (*this).intersect_set.is_empty() {
+                // TODO(marja): Refactor to return false here explicitly.
+                (*this).node_type = empty_node_type();
+            }
+        } else {
+            // A missing entry here means the universal set, i.e., we don't know
+            // anything about the possible maps of the object. Intersect with the
+            // universal set, which means just insert all requested maps.
+            (*this).known_maps_are_subset_of_requested_maps = false;
+            (*this).existing_known_maps_found = false;
+            for map in rt::values((*(*this).requested_maps).begin(), (*(*this).requested_maps).end()) {
+                Self::insert_map(this, map);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_check_with_migration(this: *const Self) -> bool { (*this).emit_check_with_migration }
+
+    #[inline]
+    pub unsafe fn requested_maps_admit_smis(this: *const Self) -> bool {
+        any_of_ptr::<MapRef, RequestedMapsAdmitSmisClosure<ConstVector<MapRef>>>(
+            (*(*this).requested_maps).begin(),
+            (*(*this).requested_maps).end(),
+            RequestedMapsAdmitSmisClosure::<ConstVector<MapRef>> { _empty: 0, _of: std::marker::PhantomData },
+        )
+    }
+}
+
+impl KnownMapsMerger<ZoneCompactSet<MapRef>> {
+    #[inline]
+    pub unsafe fn intersect_with_known_node_aspects_map_ref_zone_compact_set(
+        this: *mut Self,
+        object: *mut ValueNode,
+        known_node_aspects: *const KnownNodeAspects,
+    ) {
+        let node_info = KnownNodeAspects::try_get_info_for(known_node_aspects, object);
+        let type_: NodeType = if !node_info.is_null() { NodeInfo::type_(node_info) } else { node_type::UNKNOWN };
+        // KnownMapsMerger is for avoiding map checks that we've already done, so
+        // only consider non-stale maps here.
+        if !node_info.is_null() && NodeInfo::possible_maps_are_known(node_info) && !NodeInfo::maps_are_stale(node_info)
+        {
+            // TODO(v8:7700): Make intersection non-quadratic.
+            let range = NodeInfo::possible_maps(node_info);
+            let mut begin = ZoneCompactSet::<MapRef>::begin(range);
+            let end = ZoneCompactSet::<MapRef>::end(range);
+            while begin.ne(end) {
+                let possible_map = begin.deref();
+                if find_const_iterator(
+                    ZoneCompactSet::<MapRef>::begin((*this).requested_maps),
+                    ZoneCompactSet::<MapRef>::end((*this).requested_maps),
+                    &raw const possible_map,
+                )
+                .ne(ZoneCompactSet::<MapRef>::end((*this).requested_maps))
+                {
+                    // No need to add dependencies, we already have them for all known
+                    // possible maps.
+                    // Filter maps which are impossible given this objects type. Since we
+                    // want to prove that an object with map `map` is not an instance of
+                    // `type`, we cannot use `static_type_for_map`, as it only provides an
+                    // approximation. This filtering is done to avoid creating
+                    // non-sensical types later (e.g. if we think only a non-string map
+                    // is possible, after a string check).
+                    if is_instance_of_node_type(possible_map, type_, (*this).broker)
+                        || (MapRef::is_heap_number_map(&raw const possible_map)
+                            && node_type_can_be(type_, node_type::SMI))
+                    {
+                        Self::insert_map(this, possible_map);
+                    }
+                } else {
+                    (*this).known_maps_are_subset_of_requested_maps = false;
+                }
+                ZoneCompactSetConstIterator::inc(&raw mut begin);
+            }
+            if (*this).intersect_set.is_empty() {
+                // TODO(marja): Refactor to return false here explicitly.
+                (*this).node_type = empty_node_type();
+            }
+        } else {
+            // A missing entry here means the universal set, i.e., we don't know
+            // anything about the possible maps of the object. Intersect with the
+            // universal set, which means just insert all requested maps.
+            (*this).known_maps_are_subset_of_requested_maps = false;
+            (*this).existing_known_maps_found = false;
+            let mut begin = ZoneCompactSet::<MapRef>::begin((*this).requested_maps);
+            let end = ZoneCompactSet::<MapRef>::end((*this).requested_maps);
+            while begin.ne(end) {
+                let map = begin.deref();
+                Self::insert_map(this, map);
+                ZoneCompactSetConstIterator::inc(&raw mut begin);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn requested_maps_admit_smis(this: *const Self) -> bool {
+        any_of_const_iterator::<RequestedMapsAdmitSmisClosure<ZoneCompactSet<MapRef>>>(
+            ZoneCompactSet::<MapRef>::begin((*this).requested_maps),
+            ZoneCompactSet::<MapRef>::end((*this).requested_maps),
+            RequestedMapsAdmitSmisClosure::<ZoneCompactSet<MapRef>> { _empty: 0, _of: std::marker::PhantomData },
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RequestedMapsAdmitSmisClosure<MapContainer> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<MapContainer>,
+}
+
+impl<MapContainer: Copy> RequestedMapsAdmitSmisClosure<MapContainer> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, map: MapRef) -> bool { MapRef::is_heap_number_map(&raw const map) }
+}
+
+impl<MapContainer: Copy> minimize_command::Call<MapRef, bool, 0, (), 0>
+    for RequestedMapsAdmitSmisClosure<MapContainer>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, map: MapRef) -> bool {
+        RequestedMapsAdmitSmisClosure::<MapContainer>::call(this, map)
+    }
+}
+
+pub static RED: rt::Global<*const i8> = rt::Global::new(c"\x1b[31m".as_ptr());
+
+pub static GREEN: rt::Global<*const i8> = rt::Global::new(c"\x1b[32m".as_ptr());
+
+pub static YELLOW: rt::Global<*const i8> = rt::Global::new(c"\x1b[33m".as_ptr());
+
+pub static CYAN: rt::Global<*const i8> = rt::Global::new(c"\x1b[36m".as_ptr());
+
+pub static RESET: rt::Global<*const i8> = rt::Global::new(c"\x1b[0m".as_ptr());
+
+pub static BOLD: rt::Global<*const i8> = rt::Global::new(c"\x1b[1m".as_ptr());
+
+pub unsafe fn print_possible_maps(os: *mut basic_ostream, maps: *const ZoneCompactSet<MapRef>) {
+    print_str(os, c"{ ".as_ptr());
+    let mut first = true;
+    let mut begin = ZoneCompactSet::<MapRef>::begin(maps);
+    let end = ZoneCompactSet::<MapRef>::end(maps);
+    while begin.ne(end) {
+        let map = begin.deref();
+        if !first {
+            print_str(os, c", ".as_ptr());
+        }
+        first = false;
+        print_brief(
+            os,
+            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(MapRef::object(&raw const map).deref().base.base),
+        );
+        ZoneCompactSetConstIterator::inc(&raw mut begin);
+    }
+    print_str(os, c" }".as_ptr());
+}
+
+pub unsafe fn trace_merge(node: *mut ValueNode, lhs: *mut NodeInfo, rhs: *const NodeInfo) {
     // Only print if there is something interesting to merge.
     if !NodeInfo::possible_maps_are_known(lhs) && !NodeInfo::possible_maps_are_known(rhs) {
         return;
     }
-    op_shl_char_traits_i8_i8_ptr(
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_PrintNodeLabel_ref(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(cout.p(), *kYellow.p()),
-                    c"[KNA] Merge: ".as_ptr(),
-                ),
+    print_str(
+        print_str(
+            print_print_node_label(
+                print_str(print_str(cout.p(), *YELLOW.p()), c"[KNA] Merge: ".as_ptr()),
                 &PrintNodeLabel::new(&raw const (*node).base.base),
             ),
             c" ".as_ptr(),
         ),
-        *kReset.p(),
+        *RESET.p(),
     );
     if NodeInfo::possible_maps_are_known(lhs) {
-        PrintPossibleMaps(cout.p(), NodeInfo::possible_maps(lhs));
+        print_possible_maps(cout.p(), NodeInfo::possible_maps(lhs));
     } else {
-        op_shl_char_traits_i8_i8_ptr(cout.p(), c"<unknown>".as_ptr());
+        print_str(cout.p(), c"<unknown>".as_ptr());
     }
-    op_shl_char_traits_i8_i8_ptr(
-        ostream::op_shl_bool(
-            op_shl_char_traits_i8_i8_ptr(cout.p(), c" (stale=".as_ptr()),
-            NodeInfo::maps_are_stale(lhs),
-        ),
+    print_str(
+        basic_ostream::shl_bool(print_str(cout.p(), c" (stale=".as_ptr()), NodeInfo::maps_are_stale(lhs)),
         c") U ".as_ptr(),
     );
     if NodeInfo::possible_maps_are_known(rhs) {
-        PrintPossibleMaps(cout.p(), NodeInfo::possible_maps(rhs));
+        print_possible_maps(cout.p(), NodeInfo::possible_maps(rhs));
     } else {
-        op_shl_char_traits_i8_i8_ptr(cout.p(), c"<unknown>".as_ptr());
+        print_str(cout.p(), c"<unknown>".as_ptr());
     }
-    ostream::__Cr_op_shl_fn_54236(
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_bool(
-                op_shl_char_traits_i8_i8_ptr(cout.p(), c" (stale=".as_ptr()),
-                NodeInfo::maps_are_stale(rhs),
-            ),
+    basic_ostream::shl(
+        print_str(
+            basic_ostream::shl_bool(print_str(cout.p(), c" (stale=".as_ptr()), NodeInfo::maps_are_stale(rhs)),
             c")".as_ptr(),
         ),
-        Some(endl_i8_char_traits_i8),
+        Some(endl),
     );
 }
 
@@ -229,49 +3770,15 @@ pub unsafe fn TraceMerge(node: *mut ValueNode, lhs: *mut NodeInfo, rhs: *const N
 /// which may also mutate the value and decides whether the entry survives;
 /// entries only in the right map are dropped. Both functors see keys in
 /// ascending order.
-pub unsafe fn DestructivelyMerge_e25d(
-    lhs_map: *mut KnaMap_58f6,
-    rhs_map: *const KnaMap_58f6,
-    merge: *mut DefaultMergeFunc,
-    keep_lhs_only: *mut NeverKeepLhsOnly,
-) {
-    KnaMap_58f6::DestructivelyMergeWith_DefaultMergeFunc_882d(lhs_map, rhs_map, merge, keep_lhs_only);
-}
-
-pub unsafe fn DestructivelyMerge_17d8(
-    lhs_map: *mut KnaMap_0f6e,
-    rhs_map: *const KnaMap_0f6e,
-    merge: *mut KnownNodeAspects_MergeForLoop_Lambda_407,
-    keep_lhs_only: *mut NeverKeepLhsOnly,
-) {
-    KnaMap_0f6e::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_0f6e_ref_Lambda_ref_NeverKeepLhsOnly_ref_4b5e9(lhs_map, rhs_map, merge, keep_lhs_only);
-}
-
-pub unsafe fn DestructivelyMerge_3cac(
-    lhs_map: *mut KnaMap_0f6e,
-    rhs_map: *const KnaMap_0f6e,
-    merge: *mut KnownNodeAspects_MergeForLoop_Lambda_431,
-    keep_lhs_only: *mut NeverKeepLhsOnly,
-) {
-    KnaMap_0f6e::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_0f6e_ref_Lambda_ref_NeverKeepLhsOnly_ref_b91e0(lhs_map, rhs_map, merge, keep_lhs_only);
-}
-
-pub unsafe fn DestructivelyMerge_cf87(
-    lhs_map: *mut KnaMap_0f6e,
-    rhs_map: *const KnaMap_0f6e,
-    merge: *mut DefaultMergeFunc,
-    keep_lhs_only: *mut NeverKeepLhsOnly,
-) {
-    KnaMap_0f6e::DestructivelyMergeWith_DefaultMergeFunc_99da(lhs_map, rhs_map, merge, keep_lhs_only);
-}
-
-pub unsafe fn DestructivelyMerge_u32_8d12(
-    lhs_map: *mut KnaMap_u32_AvailableExpression,
-    rhs_map: *const KnaMap_u32_AvailableExpression,
-    merge: *mut KnownNodeAspects_Merge_Lambda_274,
-    keep_lhs_only: *mut NeverKeepLhsOnly,
-) {
-    KnaMap_u32_AvailableExpression::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_u32_AvailableExpression_ref(
+pub unsafe fn destructively_merge<Key: Copy, Value: Copy, T: Copy, U: Copy, MergeFunc: Copy, KeepLhsOnlyFunc: Copy>(
+    lhs_map: *mut KnaMap<Key, Value, 8, 9>,
+    rhs_map: *const KnaMap<Key, Value, 8, 9>,
+    merge: *mut T,
+    keep_lhs_only: *mut U,
+) where
+    KnaMap<Key, Value, 8, 9>: DestructivelyMergeWith<T, U, MergeFunc, KeepLhsOnlyFunc>,
+{
+    <KnaMap<Key, Value, 8, 9> as DestructivelyMergeWith<T, U, MergeFunc, KeepLhsOnlyFunc>>::destructively_merge_with(
         lhs_map,
         rhs_map,
         merge,
@@ -279,40 +3786,13 @@ pub unsafe fn DestructivelyMerge_u32_8d12(
     );
 }
 
-pub unsafe fn DestructivelyMerge_PropertyKey_cccc(
-    lhs_map: *mut KnaMap_PropertyKey_959f,
-    rhs_map: *const KnaMap_PropertyKey_959f,
-    merge: *mut KnownNodeAspects_Merge_Lambda_289,
+pub unsafe fn destructively_merge_value_node_ptr_tuple(
+    lhs_map: *mut KnaMapValueNodePtrValueNodePtrTuple,
+    rhs_map: *const KnaMapValueNodePtrValueNodePtrTuple,
+    merge: *mut DefaultMergeFunc,
     keep_lhs_only: *mut NeverKeepLhsOnly,
 ) {
-    KnaMap_PropertyKey_959f::maglev_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_KnaMap_PropertyKey_959f_ref_Lambda_ref_NeverKee_5653c(lhs_map, rhs_map, merge, keep_lhs_only);
-}
-
-pub unsafe fn DestructivelyMerge_PropertyKey_ee32(
-    lhs_map: *mut KnaMap_PropertyKey_959f,
-    rhs_map: *const KnaMap_PropertyKey_959f,
-    merge: *mut KnownNodeAspects_MergeForLoop_Lambda_350,
-    keep_lhs_only: *mut NeverKeepLhsOnly,
-) {
-    KnaMap_PropertyKey_959f::maglev_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_KnaMap_PropertyKey_959f_ref_Lambda_ref_NeverKee_30c0e(lhs_map, rhs_map, merge, keep_lhs_only);
-}
-
-pub unsafe fn DestructivelyMerge_PropertyKey_0894(
-    lhs_map: *mut KnaMap_PropertyKey_959f,
-    rhs_map: *const KnaMap_PropertyKey_959f,
-    merge: *mut KnownNodeAspects_MergeForLoop_Lambda_381,
-    keep_lhs_only: *mut KnownNodeAspects_MergeForLoop_Lambda_387,
-) {
-    KnaMap_PropertyKey_959f::DestructivelyMergeWith_Lambda_ref_Lambda_ref(lhs_map, rhs_map, merge, keep_lhs_only);
-}
-
-pub unsafe fn DestructivelyMerge_ValueNode_ptr_a4fd(
-    lhs_map: *mut KnaMap_ValueNode_ptr_NodeInfo,
-    rhs_map: *const KnaMap_ValueNode_ptr_NodeInfo,
-    merge: *mut KnownNodeAspects_Merge_Lambda_261,
-    keep_lhs_only: *mut NeverKeepLhsOnly,
-) {
-    KnaMap_ValueNode_ptr_NodeInfo::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_ValueNode_ptr_NodeInfo_ref(
+    KnaMapValueNodePtrValueNodePtrTuple::destructively_merge_with_value_node_ptr_tuple(
         lhs_map,
         rhs_map,
         merge,
@@ -320,31 +3800,13 @@ pub unsafe fn DestructivelyMerge_ValueNode_ptr_a4fd(
     );
 }
 
-pub unsafe fn DestructivelyMerge_ValueNode_ptr_d820(
-    lhs_map: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-    rhs_map: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
-    merge: *mut KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353,
-    keep_lhs_only: *mut NeverKeepLhsOnly,
-) {
-    KnaMap_ValueNode_ptr_ValueNode_ptr::DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_ValueNode_ptr_ValueNode_ptr_ref(lhs_map, rhs_map, merge, keep_lhs_only);
-}
-
-pub unsafe fn DestructivelyMerge_ValueNode_ptr_6cba(
-    lhs_map: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-    rhs_map: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
-    merge: *mut KnownNodeAspects_MergeForLoop_Lambda_375,
-    keep_lhs_only: *mut KnownNodeAspects_MergeForLoop_Lambda_371,
-) {
-    KnaMap_ValueNode_ptr_ValueNode_ptr::DestructivelyMergeWith_Lambda_ref_Lambda_ref_KnaMap_ValueNode_ptr_ValueNode_ptr_ref(lhs_map, rhs_map, merge, keep_lhs_only);
-}
-
-pub unsafe fn DestructivelyMerge_ValueNode_ptr_8217(
-    lhs_map: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-    rhs_map: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+pub unsafe fn destructively_merge_value_node_ptr(
+    lhs_map: *mut KnaMapValueNodePtrValueNodePtr,
+    rhs_map: *const KnaMapValueNodePtrValueNodePtr,
     merge: *mut DefaultMergeFunc,
     keep_lhs_only: *mut NeverKeepLhsOnly,
 ) {
-    KnaMap_ValueNode_ptr_ValueNode_ptr::DestructivelyMergeWith_DefaultMergeFunc_a509(
+    KnaMapValueNodePtrValueNodePtr::destructively_merge_with_value_node_ptr_default_merge_func(
         lhs_map,
         rhs_map,
         merge,
@@ -356,84 +3818,35 @@ pub unsafe fn DestructivelyMerge_ValueNode_ptr_8217(
 /// left map is mutated to become the result of the intersection. Values that
 /// are in both maps are passed to the merging function to be merged with each
 /// other -- again, the LHS here is expected to be mutated.
-pub unsafe fn DestructivelyIntersect_c5de(
-    lhs_map: *mut KnaMap_58f6,
-    rhs_map: *const KnaMap_58f6,
+pub unsafe fn destructively_intersect<Key: Copy, Value: Copy, T: Copy, MergeFunc: Copy>(
+    lhs_map: *mut KnaMap<Key, Value, 8, 9>,
+    rhs_map: *const KnaMap<Key, Value, 8, 9>,
+    func: *mut T,
+) where
+    KnaMap<Key, Value, 8, 9>: DestructivelyMergeWith<T, NeverKeepLhsOnly, MergeFunc, NeverKeepLhsOnly>,
+{
+    destructively_merge::<Key, Value, T, NeverKeepLhsOnly, MergeFunc, NeverKeepLhsOnly>(
+        lhs_map,
+        rhs_map,
+        func,
+        &mut rt::zeroed!(NeverKeepLhsOnly),
+    );
+}
+
+pub unsafe fn destructively_intersect_value_node_ptr_tuple(
+    lhs_map: *mut KnaMapValueNodePtrValueNodePtrTuple,
+    rhs_map: *const KnaMapValueNodePtrValueNodePtrTuple,
     func: *mut DefaultMergeFunc,
 ) {
-    DestructivelyMerge_e25d(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
+    destructively_merge_value_node_ptr_tuple(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
 }
 
-pub unsafe fn DestructivelyIntersect_448f(
-    lhs_map: *mut KnaMap_0f6e,
-    rhs_map: *const KnaMap_0f6e,
-    func: *mut KnownNodeAspects_MergeForLoop_Lambda_407,
-) {
-    DestructivelyMerge_17d8(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
-}
-
-pub unsafe fn DestructivelyIntersect_4239(
-    lhs_map: *mut KnaMap_0f6e,
-    rhs_map: *const KnaMap_0f6e,
-    func: *mut KnownNodeAspects_MergeForLoop_Lambda_431,
-) {
-    DestructivelyMerge_3cac(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
-}
-
-pub unsafe fn DestructivelyIntersect_af34(
-    lhs_map: *mut KnaMap_0f6e,
-    rhs_map: *const KnaMap_0f6e,
+pub unsafe fn destructively_intersect_value_node_ptr(
+    lhs_map: *mut KnaMapValueNodePtrValueNodePtr,
+    rhs_map: *const KnaMapValueNodePtrValueNodePtr,
     func: *mut DefaultMergeFunc,
 ) {
-    DestructivelyMerge_cf87(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
-}
-
-pub unsafe fn DestructivelyIntersect_u32_AvailableExpression_Lambda(
-    lhs_map: *mut KnaMap_u32_AvailableExpression,
-    rhs_map: *const KnaMap_u32_AvailableExpression,
-    func: *mut KnownNodeAspects_Merge_Lambda_274,
-) {
-    DestructivelyMerge_u32_8d12(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
-}
-
-pub unsafe fn DestructivelyIntersect_PropertyKey_8150(
-    lhs_map: *mut KnaMap_PropertyKey_959f,
-    rhs_map: *const KnaMap_PropertyKey_959f,
-    func: *mut KnownNodeAspects_Merge_Lambda_289,
-) {
-    DestructivelyMerge_PropertyKey_cccc(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
-}
-
-pub unsafe fn DestructivelyIntersect_PropertyKey_c8c3(
-    lhs_map: *mut KnaMap_PropertyKey_959f,
-    rhs_map: *const KnaMap_PropertyKey_959f,
-    func: *mut KnownNodeAspects_MergeForLoop_Lambda_350,
-) {
-    DestructivelyMerge_PropertyKey_ee32(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
-}
-
-pub unsafe fn DestructivelyIntersect_ValueNode_ptr_NodeInfo_Lambda(
-    lhs_map: *mut KnaMap_ValueNode_ptr_NodeInfo,
-    rhs_map: *const KnaMap_ValueNode_ptr_NodeInfo,
-    func: *mut KnownNodeAspects_Merge_Lambda_261,
-) {
-    DestructivelyMerge_ValueNode_ptr_a4fd(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
-}
-
-pub unsafe fn DestructivelyIntersect_ValueNode_ptr_4ba3(
-    lhs_map: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-    rhs_map: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
-    func: *mut KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353,
-) {
-    DestructivelyMerge_ValueNode_ptr_d820(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
-}
-
-pub unsafe fn DestructivelyIntersect_ValueNode_ptr_a57b(
-    lhs_map: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-    rhs_map: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
-    func: *mut DefaultMergeFunc,
-) {
-    DestructivelyMerge_ValueNode_ptr_8217(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
+    destructively_merge_value_node_ptr(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
 }
 
 // LINT.IfChange(LoopInvariantFacts)
@@ -444,37 +3857,29 @@ pub unsafe fn DestructivelyIntersect_ValueNode_ptr_a57b(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IgnoreListCursor<Key> {
-    pub set_: *const ZoneSet<Key>,
-    pub it_: __tree_const_iterator<Key, *mut __Cr___tree_node_c55ed<Key, Key>>,
+    pub set: *const ZoneSet<Key>,
+    pub it: __tree_const_iterator<Key, *mut __tree_node<Key, Key>>,
     pub _of: std::marker::PhantomData<Key>,
 }
+
+pub type IgnoreListCursorValueNode = IgnoreListCursor<tuple_2<*mut ValueNode, i32>>;
 
 impl<Key: Copy> IgnoreListCursor<Key> {
     #[inline]
     pub unsafe fn new(set: *const ZoneSet<Key>) -> Self {
         Self {
-            set_: set,
-            it_: set::<
+            set,
+            it: set::<
                 Key,
-                __Cr_less_755af<Key>,
+                less<Key>,
                 ZoneAllocator<Key>,
-                __Cr___tree_07227<
-                    Key,
-                    __Cr_less_755af<Key>,
-                    ZoneAllocator<Key>,
-                    ZoneAllocator<__Cr___tree_node_c55ed<Key, Key>>,
-                >,
-            >::__Cr_begin_const_02dad(
+                __tree_2<Key, less<Key>, ZoneAllocator<Key>, ZoneAllocator<__tree_node<Key, Key>>>,
+            >::begin_const(
                 set as *const set<
                     Key,
-                    __Cr_less_755af<Key>,
+                    less<Key>,
                     ZoneAllocator<Key>,
-                    __Cr___tree_07227<
-                        Key,
-                        __Cr_less_755af<Key>,
-                        ZoneAllocator<Key>,
-                        ZoneAllocator<__Cr___tree_node_c55ed<Key, Key>>,
-                    >,
+                    __tree_2<Key, less<Key>, ZoneAllocator<Key>, ZoneAllocator<__tree_node<Key, Key>>>,
                 >,
             ),
             _of: std::marker::PhantomData,
@@ -482,86 +3887,87 @@ impl<Key: Copy> IgnoreListCursor<Key> {
     }
 }
 
-impl IgnoreListCursor<tuple_ValueNode_ptr_i32> {
+impl IgnoreListCursorValueNode {
     #[inline]
-    pub unsafe fn Contains_tuple_ValueNode_ptr_i32_ref(this: *mut Self, key: *const tuple_ValueNode_ptr_i32) -> bool {
-        while __Cr_op_ne_T_T_76893::<
-            tuple_ValueNode_ptr_i32,
-            __Cr___tree_node_c55ed<tuple_ValueNode_ptr_i32, tuple_ValueNode_ptr_i32>,
-        >((*this).it_, set_3e82::__Cr_end_const_c1a97((*this).set_ as *const set_3e82))
-            && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
-                op_cmp_ValueNode_ptr_3f89(
-                    __tree_const_iterator_9905::__Cr_op_deref_const_5e1ef(&raw const (*this).it_),
-                    key,
-                ),
-                _CmpUnspecifiedParam { _empty: 0 },
-            )
-        {
-            __tree_const_iterator_9905::op_inc(&raw mut (*this).it_);
-        }
-        __Cr_op_ne_T_T_76893::<
-            tuple_ValueNode_ptr_i32,
-            __Cr___tree_node_c55ed<tuple_ValueNode_ptr_i32, tuple_ValueNode_ptr_i32>,
-        >((*this).it_, set_3e82::__Cr_end_const_c1a97((*this).set_ as *const set_3e82))
-            && op_eq_ValueNode_ptr_51f4(
-                __tree_const_iterator_9905::__Cr_op_deref_const_5e1ef(&raw const (*this).it_),
+    pub unsafe fn contains(this: *mut Self, key: *const tuple_2<*mut ValueNode, i32>) -> bool {
+        while ne_tree_const_iterator::<tuple_2<*mut ValueNode, i32>, TreeNodeI32ValueNode>(
+            (*this).it,
+            SetValueNodePtrTupleZoneAllocator::end_const((*this).set as *const SetValueNodePtrTupleZoneAllocator),
+        ) && lt_strong_ordering_2(
+            cmp_value_node(
+                TreeConstIteratorValueNodePtrTuple::deref::<tuple_2<*mut ValueNode, i32>>(&raw const (*this).it),
                 key,
-            )
+            ),
+            CmpUnspecifiedParam { _empty: 0 },
+        ) {
+            TreeConstIteratorValueNodePtrTuple::inc(&raw mut (*this).it);
+        }
+        ne_tree_const_iterator::<tuple_2<*mut ValueNode, i32>, TreeNodeI32ValueNode>(
+            (*this).it,
+            SetValueNodePtrTupleZoneAllocator::end_const((*this).set as *const SetValueNodePtrTupleZoneAllocator),
+        ) && eq_i32(
+            TreeConstIteratorValueNodePtrTuple::deref::<tuple_2<*mut ValueNode, i32>>(&raw const (*this).it),
+            key,
+        )
     }
 }
 
 impl IgnoreListCursor<PropertyKey> {
     #[inline]
-    pub unsafe fn Contains(this: *mut Self, key: *const PropertyKey) -> bool {
-        while __Cr_op_ne_T_T_76893::<PropertyKey, __Cr___tree_node_c55ed<PropertyKey, PropertyKey>>(
-            (*this).it_,
-            set_PropertyKey_060a::__Cr_end_const_c1a97((*this).set_ as *const set_PropertyKey_060a),
-        ) && (*__tree_const_iterator_PropertyKey_d7fb::__Cr_op_deref_const_5e1ef(&raw const (*this).it_))
-            .op_lt(*key)
+    pub unsafe fn contains(this: *mut Self, key: *const PropertyKey) -> bool {
+        while ne_tree_const_iterator::<PropertyKey, __tree_node<PropertyKey, PropertyKey>>(
+            (*this).it,
+            SetPropertyKey::end_const((*this).set as *const SetPropertyKey),
+        ) && (*TreeConstIteratorPropertyKey::deref::<PropertyKey>(&raw const (*this).it)).lt(*key)
         {
-            __tree_const_iterator_PropertyKey_d7fb::op_inc(&raw mut (*this).it_);
+            TreeConstIteratorPropertyKey::inc(&raw mut (*this).it);
         }
-        __Cr_op_ne_T_T_76893::<PropertyKey, __Cr___tree_node_c55ed<PropertyKey, PropertyKey>>(
-            (*this).it_,
-            set_PropertyKey_060a::__Cr_end_const_c1a97((*this).set_ as *const set_PropertyKey_060a),
-        ) && (*__tree_const_iterator_PropertyKey_d7fb::__Cr_op_deref_const_5e1ef(&raw const (*this).it_)).op_eq(*key)
+        ne_tree_const_iterator::<PropertyKey, __tree_node<PropertyKey, PropertyKey>>(
+            (*this).it,
+            SetPropertyKey::end_const((*this).set as *const SetPropertyKey),
+        ) && (*TreeConstIteratorPropertyKey::deref::<PropertyKey>(&raw const (*this).it)).eq(*key)
     }
 }
 
 impl IgnoreListCursor<*mut ValueNode> {
     #[inline]
-    pub unsafe fn Contains_ValueNode_ptr_ref(this: *mut Self, key: *const *mut ValueNode) -> bool {
-        while __Cr_op_ne_T_T_76893::<*mut ValueNode, __Cr___tree_node_c55ed<*mut ValueNode, *mut ValueNode>>(
-            (*this).it_,
-            set_ValueNode_ptr_02b1::__Cr_end_const_c1a97((*this).set_ as *const set_ValueNode_ptr_02b1),
-        ) && *__tree_const_iterator_ValueNode_ptr_3da6::__Cr_op_deref_const_5e1ef(&raw const (*this).it_) < *key
+    pub unsafe fn contains(this: *mut Self, key: *const *mut ValueNode) -> bool {
+        while ne_tree_const_iterator::<*mut ValueNode, __tree_node<*mut ValueNode, *mut ValueNode>>(
+            (*this).it,
+            SetValueNodePtrZoneAllocator::end_const((*this).set as *const SetValueNodePtrZoneAllocator),
+        ) && *TreeConstIteratorValueNodePtr::deref::<*mut ValueNode>(&raw const (*this).it) < *key
         {
-            __tree_const_iterator_ValueNode_ptr_3da6::op_inc(&raw mut (*this).it_);
+            TreeConstIteratorValueNodePtr::inc(&raw mut (*this).it);
         }
-        __Cr_op_ne_T_T_76893::<*mut ValueNode, __Cr___tree_node_c55ed<*mut ValueNode, *mut ValueNode>>(
-            (*this).it_,
-            set_ValueNode_ptr_02b1::__Cr_end_const_c1a97((*this).set_ as *const set_ValueNode_ptr_02b1),
-        ) && *__tree_const_iterator_ValueNode_ptr_3da6::__Cr_op_deref_const_5e1ef(&raw const (*this).it_) == *key
+        ne_tree_const_iterator::<*mut ValueNode, __tree_node<*mut ValueNode, *mut ValueNode>>(
+            (*this).it,
+            SetValueNodePtrZoneAllocator::end_const((*this).set as *const SetValueNodePtrZoneAllocator),
+        ) && *TreeConstIteratorValueNodePtr::deref::<*mut ValueNode>(&raw const (*this).it) == *key
     }
 
     #[inline]
-    pub unsafe fn Reset(this: *mut Self) {
-        (*this).it_ = set_ValueNode_ptr_02b1::__Cr_begin_const_02dad((*this).set_ as *const set_ValueNode_ptr_02b1);
+    pub unsafe fn reset(this: *mut Self) {
+        (*this).it = SetValueNodePtrZoneAllocator::begin_const((*this).set as *const SetValueNodePtrZoneAllocator);
     }
 }
 
+impl<Key: Copy> New<*const ZoneSet<Key>, false, (), (), (), false> for IgnoreListCursor<Key> {
+    #[inline(always)]
+    unsafe fn new(set: *const ZoneSet<Key>) -> Self { IgnoreListCursor::<Key>::new(set) }
+}
+
 /// Decides whether a cached property fact provably survives a loop whose
-/// writes are summarized by `loop_effects`. StartKey must be called with
-/// ascending keys, and ObjectInvariant with ascending objects per key.
+/// writes are summarized by `loop_effects`. start_key must be called with
+/// ascending keys, and object_invariant with ascending objects per key.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopInvariantPropertyFilter {
-    pub loop_effects_: *const LoopEffects,
-    pub keys_cleared_: IgnoreListCursor<PropertyKey>,
-    pub objects_written_: IgnoreListCursor<*mut ValueNode>,
-    pub aspects_: *const KnownNodeAspects,
-    pub key_cleared_: bool,
-    pub check_elements_transition_: bool,
+    pub loop_effects: *const LoopEffects,
+    pub keys_cleared: IgnoreListCursor<PropertyKey>,
+    pub objects_written: IgnoreListCursor<*mut ValueNode>,
+    pub aspects: *const KnownNodeAspects,
+    pub key_cleared: bool,
+    pub check_elements_transition: bool,
 }
 
 impl LoopInvariantPropertyFilter {
@@ -572,38 +3978,34 @@ impl LoopInvariantPropertyFilter {
         aspects: *const KnownNodeAspects,
     ) -> Self {
         Self {
-            loop_effects_: loop_effects,
-            keys_cleared_: IgnoreListCursor::<PropertyKey>::new(&raw const (*loop_effects).keys_cleared),
-            objects_written_: IgnoreListCursor::<*mut ValueNode>::new(objects_written),
-            aspects_: aspects,
-            key_cleared_: false,
-            check_elements_transition_: false,
+            loop_effects,
+            keys_cleared: IgnoreListCursor::<PropertyKey>::new(&raw const (*loop_effects).keys_cleared),
+            objects_written: IgnoreListCursor::<*mut ValueNode>::new(objects_written),
+            aspects,
+            key_cleared: false,
+            check_elements_transition: false,
         }
     }
 
     #[inline]
-    pub unsafe fn StartKey(this: *mut Self, key: PropertyKey) -> bool {
-        (*this).key_cleared_ =
-            IgnoreListCursor::<PropertyKey>::Contains(&raw mut (*this).keys_cleared_, &raw const key);
-        (*this).check_elements_transition_ =
-            (*(*this).loop_effects_).elements_kind_transitioned && key.op_eq(PropertyKey::Elements());
-        IgnoreListCursor::<*mut ValueNode>::Reset(&raw mut (*this).objects_written_);
-        !(*this).key_cleared_
+    pub unsafe fn start_key(this: *mut Self, key: PropertyKey) -> bool {
+        (*this).key_cleared = IgnoreListCursor::<PropertyKey>::contains(&raw mut (*this).keys_cleared, &raw const key);
+        (*this).check_elements_transition =
+            (*(*this).loop_effects).elements_kind_transitioned && key.eq(PropertyKey::elements());
+        IgnoreListCursor::<*mut ValueNode>::reset(&raw mut (*this).objects_written);
+        !(*this).key_cleared
     }
 
     #[inline]
-    pub unsafe fn ObjectInvariant(this: *mut Self, obj: *mut ValueNode) -> bool {
-        if (*this).key_cleared_ {
+    pub unsafe fn object_invariant(this: *mut Self, obj: *mut ValueNode) -> bool {
+        if (*this).key_cleared {
             return false;
         }
-        if IgnoreListCursor::<*mut ValueNode>::Contains_ValueNode_ptr_ref(
-            &raw mut (*this).objects_written_,
-            &raw const obj,
-        ) {
+        if IgnoreListCursor::<*mut ValueNode>::contains(&raw mut (*this).objects_written, &raw const obj) {
             return false;
         }
-        if (*this).check_elements_transition_
-            && KnownNodeAspects::TryGetInfoWithFreshMaps((*this).aspects_, obj).is_null()
+        if (*this).check_elements_transition
+            && KnownNodeAspects::try_get_info_with_fresh_maps((*this).aspects, obj).is_null()
         {
             return false;
         }
@@ -611,92 +4013,90 @@ impl LoopInvariantPropertyFilter {
     }
 }
 
-// LINT.ThenChange(:IsCompatibleWithLoopHeader)
+// LINT.ThenChange(:is_compatible_with_loop_header)
 
 /// Takes two ordered maps and ensures that every element in `as` is
 ///  * also present in `bs` and
 ///  * `Compare(a, b)` holds for each value.
-pub unsafe fn AspectIncludes_1b66(
-    as_: *const KnaMap_0f6e,
-    bs: *const KnaMap_0f6e,
-    Compare: Option<unsafe fn(*mut ValueNode, *mut ValueNode) -> bool>,
-    IsEmpty: MaybeNullAspectIncludes_20ac_Lambda,
-) -> bool {
-    KnaMap_0f6e::Includes_fn_Lambda(as_, bs, Compare, IsEmpty)
+pub unsafe fn aspect_includes<T: Copy, U: Copy, V: Copy, IsEmptyFunction: Copy>(
+    as_: *const KnaMap<T, U, 8, 9>,
+    bs: *const KnaMap<T, U, 8, 9>,
+    compare: Option<unsafe fn(V, V) -> bool>,
+    is_empty: IsEmptyFunction,
+) -> bool
+where
+    KnaMap<T, U, 8, 9>: Includes<V, IsEmptyFunction>,
+{
+    <KnaMap<T, U, 8, 9> as Includes<V, IsEmptyFunction>>::includes(as_, bs, compare, is_empty)
 }
 
-pub unsafe fn AspectIncludes_9d3c(
-    as_: *const KnaMap_PropertyKey_959f,
-    bs: *const KnaMap_PropertyKey_959f,
-    Compare: *const KnownNodeAspects_IsCompatibleWithLoopHeader_Lambda,
-    IsEmpty: MaybeEmptyAspectIncludes_4200_Lambda,
+pub unsafe fn aspect_includes_property_key(
+    as_: *const KnaMapValueNodePtrKnaMap,
+    bs: *const KnaMapValueNodePtrKnaMap,
+    compare: *const IsCompatibleWithLoopHeaderClosure,
+    is_empty: MaybeEmptyAspectIncludesClosure,
 ) -> bool {
-    KnaMap_PropertyKey_959f::Includes_Lambda_Lambda(as_, bs, Compare, IsEmpty)
+    KnaMapValueNodePtrKnaMap::includes(as_, bs, compare, is_empty)
 }
 
-pub unsafe fn AspectIncludes_40e9(
-    as_: *const KnaMap_ValueNode_ptr_NodeInfo,
-    bs: *const KnaMap_ValueNode_ptr_NodeInfo,
-    Compare: Option<unsafe fn(*const NodeInfo, *const NodeInfo) -> bool>,
-    IsEmpty: Option<unsafe fn(*const NodeInfo) -> bool>,
+pub unsafe fn aspect_includes_value_node(
+    as_: *const KnaMapValueNodePtrValueNodePtr,
+    bs: *const KnaMapValueNodePtrValueNodePtr,
+    compare: Option<unsafe fn(*mut ValueNode, *mut ValueNode) -> bool>,
 ) -> bool {
-    KnaMap_ValueNode_ptr_NodeInfo::Includes_fn_fn(as_, bs, Compare, IsEmpty)
-}
-
-pub unsafe fn AspectIncludes_fd87(
-    as_: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
-    bs: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
-    Compare: Option<unsafe fn(*mut ValueNode, *mut ValueNode) -> bool>,
-    IsEmpty: *mut rt::c_void,
-) -> bool {
-    KnaMap_ValueNode_ptr_ValueNode_ptr::Includes_fn_mutrtcvoid(as_, bs, Compare, std::ptr::null_mut::<rt::c_void>())
+    KnaMapValueNodePtrValueNodePtr::includes(as_, bs, compare)
 }
 
 /// Same as above but allows `as` to contain empty collections as values, which
 /// do not need to be present in `bs`.
-pub unsafe fn MaybeEmptyAspectIncludes_4200(
-    as_: *const KnaMap_PropertyKey_959f,
-    bs: *const KnaMap_PropertyKey_959f,
-    Compare: *const KnownNodeAspects_IsCompatibleWithLoopHeader_Lambda,
+pub unsafe fn maybe_empty_aspect_includes(
+    as_: *const KnaMapValueNodePtrKnaMap,
+    bs: *const KnaMapValueNodePtrKnaMap,
+    compare: *const IsCompatibleWithLoopHeaderClosure,
 ) -> bool {
-    AspectIncludes_9d3c(as_, bs, Compare, MaybeEmptyAspectIncludes_4200_Lambda { _empty: 0 })
+    aspect_includes_property_key(as_, bs, compare, MaybeEmptyAspectIncludesClosure { _empty: 0 })
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaybeEmptyAspectIncludes_4200_Lambda {
+pub struct MaybeEmptyAspectIncludesClosure {
     pub _empty: u8,
 }
 
-impl MaybeEmptyAspectIncludes_4200_Lambda {
+impl MaybeEmptyAspectIncludesClosure {
     #[inline]
-    pub unsafe fn call_17b0(this: *const Self, x: *const KnaMap_ValueNode_ptr_ValueNode_ptr) -> bool {
-        KnaMap_ValueNode_ptr_ValueNode_ptr::empty(x)
+    pub unsafe fn call(this: *const Self, x: *const KnaMapValueNodePtrValueNodePtr) -> bool {
+        KnaMapValueNodePtrValueNodePtr::empty(x)
     }
 }
 
-pub unsafe fn MaybeNullAspectIncludes_20ac(
-    as_: *const KnaMap_0f6e,
-    bs: *const KnaMap_0f6e,
-    Compare: Option<unsafe fn(*mut ValueNode, *mut ValueNode) -> bool>,
+pub unsafe fn maybe_null_aspect_includes(
+    as_: *const KnaMapValueNodePtrValueNodePtrTuple,
+    bs: *const KnaMapValueNodePtrValueNodePtrTuple,
+    compare: Option<unsafe fn(*mut ValueNode, *mut ValueNode) -> bool>,
 ) -> bool {
-    AspectIncludes_1b66(as_, bs, Compare, MaybeNullAspectIncludes_20ac_Lambda { _empty: 0 })
+    aspect_includes::<tuple_2<*mut ValueNode, i32>, *mut ValueNode, *mut ValueNode, MaybeNullAspectIncludesClosure>(
+        as_,
+        bs,
+        compare,
+        MaybeNullAspectIncludesClosure { _empty: 0 },
+    )
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaybeNullAspectIncludes_20ac_Lambda {
+pub struct MaybeNullAspectIncludesClosure {
     pub _empty: u8,
 }
 
-impl MaybeNullAspectIncludes_20ac_Lambda {
+impl MaybeNullAspectIncludesClosure {
     #[inline]
-    pub unsafe fn call_ValueNode_ptr(this: *const Self, x: *mut ValueNode) -> bool { x.is_null() }
+    pub unsafe fn call(this: *const Self, x: *mut ValueNode) -> bool { x.is_null() }
 }
 
-pub unsafe fn LoopHeaderCompatibleWithBackEdge(loop_header: *const NodeInfo, backedge: *const NodeInfo) -> bool {
+pub unsafe fn loop_header_compatible_with_back_edge(loop_header: *const NodeInfo, backedge: *const NodeInfo) -> bool {
     // TODO(428667907): Ideally we should bail out early for the kNone type.
-    if !NodeTypeIs(NodeInfo::type_(backedge), NodeInfo::type_(loop_header), node_type_is_variant::kAllowNone) {
+    if !node_type_is(NodeInfo::type_(backedge), NodeInfo::type_(loop_header), NodeTypeIsVariant::AllowNone) {
         return false;
     }
     if NodeInfo::possible_maps_are_known(loop_header) && NodeInfo::any_map_is_unstable(loop_header) {
@@ -706,108 +4106,123 @@ pub unsafe fn LoopHeaderCompatibleWithBackEdge(loop_header: *const NodeInfo, bac
         if !NodeInfo::maps_are_stale(loop_header) && NodeInfo::maps_are_stale(backedge) {
             return false;
         }
-        if !(*NodeInfo::possible_maps(loop_header)).contains::<ObjectData>(*NodeInfo::possible_maps(backedge)) {
+        if !(*NodeInfo::possible_maps(loop_header)).contains(*NodeInfo::possible_maps(backedge)) {
             return false;
         }
     }
     true
 }
 
-pub unsafe fn NodeInfoIsEmpty(info: *const NodeInfo) -> bool {
-    NodeInfo::type_(info) == node_type::kUnknown && !NodeInfo::possible_maps_are_known(info)
+pub unsafe fn node_info_is_empty(info: *const NodeInfo) -> bool {
+    NodeInfo::type_(info) == node_type::UNKNOWN && !NodeInfo::possible_maps_are_known(info)
 }
 
-pub unsafe fn NodeInfoTypeIs(before: *const NodeInfo, after: *const NodeInfo) -> bool {
+pub unsafe fn node_info_type_is(before: *const NodeInfo, after: *const NodeInfo) -> bool {
     // TODO(428667907): Ideally we should bail out early for the kNone type.
-    NodeTypeIs(NodeInfo::type_(after), NodeInfo::type_(before), node_type_is_variant::kAllowNone)
+    node_type_is(NodeInfo::type_(after), NodeInfo::type_(before), NodeTypeIsVariant::AllowNone)
 }
 
-pub unsafe fn SameValue(before: *mut ValueNode, after: *mut ValueNode) -> bool {
+pub unsafe fn same_value(before: *mut ValueNode, after: *mut ValueNode) -> bool {
     // Nodes from loop headers can contain identities since the KnownNodeAspects
-    // constructor used in CloneForLoopHeader does not unwrap them.
-    before == after || (!before.is_null() && ValueNode::UnwrapIdentities(before) == after)
+    // constructor used in clone_for_loop_header does not unwrap them.
+    before == after || (!before.is_null() && ValueNode::unwrap_identities(before) == after)
 }
 
 impl NodeInfo {
-    pub unsafe fn TraceSetPossibleMaps(
+    pub unsafe fn trace_set_possible_maps(
         known_node_aspects: *const KnownNodeAspects,
         node_info: *const Self,
         possible_maps: *const ZoneCompactSet<MapRef>,
     ) {
-        rt::check!((*v8_flags.p()).trace_maglev_kna.to_bool(), V8_Fatal, c"v8_flags.trace_maglev_kna");
-        let node = KnownNodeAspects::FindNode(known_node_aspects, node_info);
-        rt::check!(!node.is_null(), V8_Fatal, c"(node) != nullptr");
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_PrintNodeLabel_ref(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(cout.p(), *kGreen.p()),
-                        c"[KNA] Set maps: ".as_ptr(),
-                    ),
+        check_3!((*V8_FLAGS.p()).trace_maglev_kna, c"v8_flags.trace_maglev_kna");
+        let node = KnownNodeAspects::find_node(known_node_aspects, node_info);
+        check_not_null!(node, c"(node) != nullptr");
+        print_str(
+            print_str(
+                print_print_node_label(
+                    print_str(print_str(cout.p(), *GREEN.p()), c"[KNA] Set maps: ".as_ptr()),
                     &PrintNodeLabel::new(&raw const (*node).base.base),
                 ),
                 c" ".as_ptr(),
             ),
-            *kReset.p(),
+            *RESET.p(),
         );
-        PrintPossibleMaps(cout.p(), possible_maps);
-        ostream::__Cr_op_shl_fn_54236(cout.p(), Some(endl_i8_char_traits_i8));
+        print_possible_maps(cout.p(), possible_maps);
+        basic_ostream::shl(cout.p(), Some(endl));
     }
 }
 
 impl KnownNodeAspects {
     /// Note: `KnaMap::CanSkipSharedRange` skips shared roots and leaves during
-    /// `DestructivelyIntersect` based on the survival and side-effect invariants of
+    /// `destructively_intersect` based on the survival and side-effect invariants of
     /// the merge callbacks below; keep `CanSkipSharedRange` in sync if these
     /// callbacks change.
     /// LINT.IfChange(KnaMergeSkipShared)
-    pub unsafe fn Merge(this: *mut Self, other: *const Self, mut zone: *mut Zone) {
+    pub unsafe fn merge(this: *mut Self, other: *const Self, mut zone: *mut Zone) {
         let mut side_effects_require_invalidation = false;
-        DestructivelyIntersect_ValueNode_ptr_NodeInfo_Lambda(
-            &raw mut (*this).node_infos_,
-            &raw const (*other).node_infos_,
-            &mut KnownNodeAspects_Merge_Lambda_261 {
+        destructively_intersect::<*mut ValueNode, NodeInfo, KnownNodeAspectsMergeClosure, KnownNodeAspectsMergeClosure>(
+            &raw mut (*this).node_infos,
+            &raw const (*other).node_infos,
+            &mut KnownNodeAspectsMergeClosure {
                 zone: &raw mut zone,
                 side_effects_require_invalidation: &raw mut side_effects_require_invalidation,
             },
         );
-        if (*this).effect_epoch_ != (*other).effect_epoch_ {
-            (*this).effect_epoch_ = (*this).effect_epoch_.max((*other).effect_epoch_).wrapping_add(1);
+        if (*this).effect_epoch != (*other).effect_epoch {
+            (*this).effect_epoch = (*this).effect_epoch.max((*other).effect_epoch).wrapping_add(1);
         }
-        DestructivelyIntersect_u32_AvailableExpression_Lambda(
-            &raw mut (*this).available_expressions_,
-            &raw const (*other).available_expressions_,
-            &mut KnownNodeAspects_Merge_Lambda_274 { this_: this },
+        destructively_intersect::<
+            u32,
+            AvailableExpression,
+            KnownNodeAspectsMergeClosure_2,
+            KnownNodeAspectsMergeClosure_2,
+        >(
+            &raw mut (*this).available_expressions,
+            &raw const (*other).available_expressions,
+            &mut KnownNodeAspectsMergeClosure_2 { this_: this },
         );
-        (*this).side_effects_require_invalidation_ = side_effects_require_invalidation;
-        let mut merge_loaded_properties = KnownNodeAspects_Merge_Lambda_289 { _empty: 0 };
-        DestructivelyIntersect_PropertyKey_8150(
-            &raw mut (*this).loaded_constant_properties_,
-            &raw const (*other).loaded_constant_properties_,
+        (*this).side_effects_require_invalidation = side_effects_require_invalidation;
+        let mut merge_loaded_properties = KnownNodeAspectsMergeClosure_3 { _empty: 0 };
+        destructively_intersect::<
+            PropertyKey,
+            KnaMapValueNodePtrValueNodePtr,
+            KnownNodeAspectsMergeClosure_3,
+            *mut KnownNodeAspectsMergeClosure_3,
+        >(
+            &raw mut (*this).loaded_constant_properties,
+            &raw const (*other).loaded_constant_properties,
             &raw mut merge_loaded_properties,
         );
-        DestructivelyIntersect_PropertyKey_8150(
-            &raw mut (*this).loaded_properties_,
-            &raw const (*other).loaded_properties_,
-            &raw mut merge_loaded_properties,
+        destructively_intersect::<
+            PropertyKey,
+            KnaMapValueNodePtrValueNodePtr,
+            KnownNodeAspectsMergeClosure_3,
+            *mut KnownNodeAspectsMergeClosure_3,
+        >(
+            &raw mut (*this).loaded_properties, &raw const (*other).loaded_properties, &raw mut merge_loaded_properties
         );
-        DestructivelyIntersect_c5de(
-            &raw mut (*this).loaded_tagged_keyed_properties_,
-            &raw const (*other).loaded_tagged_keyed_properties_,
+        destructively_intersect::<
+            pair<*mut ValueNode, *mut ValueNode>,
+            *mut ValueNode,
+            DefaultMergeFunc,
+            DefaultMergeFunc,
+        >(
+            &raw mut (*this).loaded_tagged_keyed_properties,
+            &raw const (*other).loaded_tagged_keyed_properties,
             &mut rt::zeroed!(DefaultMergeFunc),
         );
-        DestructivelyIntersect_af34(
-            &raw mut (*this).loaded_context_constants_,
-            &raw const (*other).loaded_context_constants_,
+        destructively_intersect_value_node_ptr_tuple(
+            &raw mut (*this).loaded_context_constants,
+            &raw const (*other).loaded_context_constants,
             &mut rt::zeroed!(DefaultMergeFunc),
         );
-        (*this).may_have_aliasing_contexts_ = Self::ContextSlotLoadsAliasMerge(
-            (*this).may_have_aliasing_contexts_,
+        (*this).may_have_aliasing_contexts = Self::context_slot_loads_alias_merge(
+            (*this).may_have_aliasing_contexts,
             Self::may_have_aliasing_contexts(other),
         );
-        DestructivelyIntersect_af34(
-            &raw mut (*this).loaded_context_slots_,
-            &raw const (*other).loaded_context_slots_,
+        destructively_intersect_value_node_ptr_tuple(
+            &raw mut (*this).loaded_context_slots,
+            &raw const (*other).loaded_context_slots,
             &mut rt::zeroed!(DefaultMergeFunc),
         );
     }
@@ -815,60 +4230,92 @@ impl KnownNodeAspects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_Merge_Lambda_261 {
+pub struct KnownNodeAspectsMergeClosure {
     pub zone: *mut *mut Zone,
     pub side_effects_require_invalidation: *mut bool,
 }
 
-impl KnownNodeAspects_Merge_Lambda_261 {
+impl KnownNodeAspectsMergeClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, node: *mut ValueNode, lhs: *mut NodeInfo, rhs: *const NodeInfo) -> bool {
-        if (*v8_flags.p()).trace_maglev_kna.to_bool() {
-            TraceMerge(node, lhs, rhs);
+        if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() {
+            trace_merge(node, lhs, rhs);
         }
-        NodeInfo::MergeWith(lhs, rhs, *(*this).zone, (*this).side_effects_require_invalidation);
+        NodeInfo::merge_with(lhs, rhs, *(*this).zone, (*this).side_effects_require_invalidation);
         !NodeInfo::no_info_available(lhs)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_Merge_Lambda_274 {
+pub struct KnownNodeAspectsMergeClosure_2 {
     pub this_: *mut KnownNodeAspects,
 }
 
-impl KnownNodeAspects_Merge_Lambda_274 {
+impl KnownNodeAspectsMergeClosure_2 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         hash: u32,
-        lhs: KnownNodeAspects_AvailableExpression,
-        rhs: *const KnownNodeAspects_AvailableExpression,
+        lhs: AvailableExpression,
+        rhs: *const AvailableExpression,
     ) -> bool {
-        !NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(lhs.node)
+        !NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(lhs.node)
             && lhs.node == (*rhs).node
-            && lhs.effect_epoch >= (*(*this).this_).effect_epoch_
+            && lhs.effect_epoch >= (*(*this).this_).effect_epoch
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_Merge_Lambda_289 {
+pub struct KnownNodeAspectsMergeClosure_3 {
     pub _empty: u8,
 }
 
-impl KnownNodeAspects_Merge_Lambda_289 {
+impl KnownNodeAspectsMergeClosure_3 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         key: PropertyKey,
-        lhs: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-        rhs: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        lhs: *mut KnaMapValueNodePtrValueNodePtr,
+        rhs: *const KnaMapValueNodePtrValueNodePtr,
     ) -> bool {
         // Loaded properties are maps of maps, so just do the destructive
         // intersection recursively.
-        DestructivelyIntersect_ValueNode_ptr_a57b(lhs, rhs, &mut rt::zeroed!(DefaultMergeFunc));
-        !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(lhs)
+        destructively_intersect_value_node_ptr(lhs, rhs, &mut rt::zeroed!(DefaultMergeFunc));
+        !KnaMapValueNodePtrValueNodePtr::empty(lhs)
+    }
+}
+
+pub trait Call<T, U, V>: Sized {
+    unsafe fn call(this: *const Self, p1: T, lhs: U, rhs: V) -> bool;
+}
+
+impl Call<*mut ValueNode, *mut NodeInfo, *const NodeInfo> for KnownNodeAspectsMergeClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut ValueNode, lhs: *mut NodeInfo, rhs: *const NodeInfo) -> bool {
+        KnownNodeAspectsMergeClosure::call(this, node, lhs, rhs)
+    }
+}
+
+impl Call<u32, AvailableExpression, *const AvailableExpression> for KnownNodeAspectsMergeClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, hash: u32, lhs: AvailableExpression, rhs: *const AvailableExpression) -> bool {
+        KnownNodeAspectsMergeClosure_2::call(this, hash, lhs, rhs)
+    }
+}
+
+impl Call<PropertyKey, *mut KnaMapValueNodePtrValueNodePtr, *const KnaMapValueNodePtrValueNodePtr>
+    for KnownNodeAspectsMergeClosure_3
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        key: PropertyKey,
+        lhs: *mut KnaMapValueNodePtrValueNodePtr,
+        rhs: *const KnaMapValueNodePtrValueNodePtr,
+    ) -> bool {
+        KnownNodeAspectsMergeClosure_3::call(this, key, lhs, rhs)
     }
 }
 
@@ -880,118 +4327,140 @@ impl KnownNodeAspects {
     /// intersecting with the backedge by pointer equality (which drops the
     /// loop-invariant values the peeler cloned), invalidating only what the loop
     /// body can change.
-    pub unsafe fn MergeForLoop(
+    pub unsafe fn merge_for_loop(
         this: *mut Self,
         backedge: *const Self,
         zone: *mut Zone,
         mut loop_effects: *const LoopEffects,
         mut loop_has_effects: bool,
     ) {
-        if (*this).side_effects_require_invalidation_
+        if (*this).side_effects_require_invalidation
             && (loop_effects.is_null()
                 || (*loop_effects).unstable_aspects_cleared
                 || (*loop_effects).elements_kind_transitioned)
         {
-            Self::OnSideEffect(this);
+            Self::on_side_effect(this);
         }
         // TODO(jgruber): Recompute loop effects after lazy inlining, which can
         // replace effectful calls with pure operations.
         if loop_has_effects {
             Self::increment_effect_epoch(this);
         }
-        KnaMap_u32_AvailableExpression::maglev_EraseIf_Lambda_Lambda_ref_382_0561e(
-            &raw mut (*this).available_expressions_,
-            &mut KnownNodeAspects_MergeForLoop_Lambda_329 { loop_has_effects: &raw mut loop_has_effects, this_: this },
+        KnaMapAvailableExpression::erase_if::<KnownNodeAspectsMergeForLoopClosure_10>(
+            &raw mut (*this).available_expressions,
+            &mut KnownNodeAspectsMergeForLoopClosure_10 { loop_has_effects: &raw mut loop_has_effects, this_: this },
         );
         let keep_invariant_loads = !loop_effects.is_null() && !(*loop_effects).unstable_aspects_cleared;
-        let mut same_load = KnownNodeAspects_MergeForLoop_Lambda_345 { _empty: 0 };
-        let mut merge_constant_properties = KnownNodeAspects_MergeForLoop_Lambda_350 { same_load: &raw mut same_load };
-        rt::local!(objects_written, ZoneSet<*mut ValueNode>);
-        <ZoneSet<*mut ValueNode>>::ctor(objects_written, zone);
-        let _objects_written = rt::guard(objects_written);
+        let mut same_load = KnownNodeAspectsMergeForLoopClosure_11 { _empty: 0 };
+        let mut merge_constant_properties = KnownNodeAspectsMergeForLoopClosure_5 { same_load: &raw mut same_load };
+        rt::object!(ZoneSet<*mut ValueNode>, objects_written = <ZoneSet<*mut ValueNode>>::construct(zone));
         if keep_invariant_loads {
-            let mut begin_1 =
-                set_ValueNode_ptr_02b1::__Cr_begin_const_02dad(&raw const (*loop_effects).objects_written.base);
-            let end_1 = set_ValueNode_ptr_02b1::__Cr_end_const_c1a97(&raw const (*loop_effects).objects_written.base);
-            while __Cr_op_ne_T_T_76893::<*mut ValueNode, __Cr___tree_node_c55ed<*mut ValueNode, *mut ValueNode>>(
-                begin_1, end_1,
-            ) {
-                let obj = *__tree_const_iterator_ValueNode_ptr_3da6::__Cr_op_deref_const_5e1ef(&raw const begin_1);
-                set_ValueNode_ptr_02b1::insert_ValueNode_ptr_ref(
-                    objects_written as *mut set_ValueNode_ptr_02b1,
-                    &mut ValueNode::UnwrapIdentities(obj),
+            let mut begin = SetValueNodePtrZoneAllocator::begin_const(&raw const (*loop_effects).objects_written.base);
+            let end = SetValueNodePtrZoneAllocator::end_const(&raw const (*loop_effects).objects_written.base);
+            while ne_tree_const_iterator::<*mut ValueNode, __tree_node<*mut ValueNode, *mut ValueNode>>(begin, end) {
+                let obj = *TreeConstIteratorValueNodePtr::deref::<*mut ValueNode>(&raw const begin);
+                SetValueNodePtrZoneAllocator::insert_move_move_2::<
+                    __tree_node<*mut ValueNode, *mut ValueNode>,
+                    LessVoid,
+                    __lazy_synth_three_way_comparator<LessVoid, *mut ValueNode>,
+                    (),
+                >(
+                    objects_written as *mut SetValueNodePtrZoneAllocator, &mut ValueNode::unwrap_identities(obj)
                 );
-                __tree_const_iterator_ValueNode_ptr_3da6::op_inc(&raw mut begin_1);
+                TreeConstIteratorValueNodePtr::inc(&raw mut begin);
             }
         }
-        let mut filter = __Cr_optional_695cf::<
-            LoopInvariantPropertyFilter,
-            __optional_move_base_LoopInvariantPropertyFilter_1,
-        >::__Cr_new_9b70d();
+        let mut filter = optional_2::<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter>::new();
         if keep_invariant_loads {
-            __Cr_optional_695cf::<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>::emplace_daf2(&raw mut filter, &raw mut loop_effects, objects_written, &mut { this });
+            optional_2::<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter>::emplace_loop_effects(&raw mut filter, &raw mut loop_effects, objects_written, &mut { this });
         }
-        let mut entry_invariant = KnownNodeAspects_MergeForLoop_Lambda_368 { filter: &raw mut filter };
-        let mut keep_forward_fact =
-            KnownNodeAspects_MergeForLoop_Lambda_371 { entry_invariant: &raw mut entry_invariant };
-        let mut merge_object_fact = KnownNodeAspects_MergeForLoop_Lambda_375 {
+        let mut entry_invariant = KnownNodeAspectsMergeForLoopClosure_12 { filter: &raw mut filter };
+        let mut keep_forward_fact = KnownNodeAspectsMergeForLoopClosure_2 { entry_invariant: &raw mut entry_invariant };
+        let mut merge_object_fact = KnownNodeAspectsMergeForLoopClosure_3 {
             entry_invariant: &raw mut entry_invariant,
             same_load: &raw mut same_load,
         };
-        let mut merge_properties_of_key = KnownNodeAspects_MergeForLoop_Lambda_381 {
+        let mut merge_properties_of_key = KnownNodeAspectsMergeForLoopClosure {
             filter: &raw mut filter,
             merge_object_fact: &raw mut merge_object_fact,
             keep_forward_fact: &raw mut keep_forward_fact,
         };
-        let mut keep_forward_properties_of_key = KnownNodeAspects_MergeForLoop_Lambda_387 {
+        let mut keep_forward_properties_of_key = KnownNodeAspectsMergeForLoopClosure_4 {
             filter: &raw mut filter,
             keep_forward_fact: &raw mut keep_forward_fact,
         };
-        DestructivelyIntersect_PropertyKey_c8c3(
-            &raw mut (*this).loaded_constant_properties_,
-            &raw const (*backedge).loaded_constant_properties_,
+        destructively_intersect::<
+            PropertyKey,
+            KnaMapValueNodePtrValueNodePtr,
+            KnownNodeAspectsMergeForLoopClosure_5,
+            *mut KnownNodeAspectsMergeForLoopClosure_5,
+        >(
+            &raw mut (*this).loaded_constant_properties,
+            &raw const (*backedge).loaded_constant_properties,
             &raw mut merge_constant_properties,
         );
         // The forward predecessor dominates the loop body and the loop effects
         // summarize every write in the body, so a forward fact provably untouched
         // by the loop is kept even without a matching backedge entry.
-        DestructivelyMerge_PropertyKey_0894(
-            &raw mut (*this).loaded_properties_,
-            &raw const (*backedge).loaded_properties_,
+        destructively_merge::<
+            PropertyKey,
+            KnaMapValueNodePtrValueNodePtr,
+            KnownNodeAspectsMergeForLoopClosure,
+            KnownNodeAspectsMergeForLoopClosure_4,
+            *mut KnownNodeAspectsMergeForLoopClosure,
+            *mut KnownNodeAspectsMergeForLoopClosure_4,
+        >(
+            &raw mut (*this).loaded_properties,
+            &raw const (*backedge).loaded_properties,
             &raw mut merge_properties_of_key,
             &raw mut keep_forward_properties_of_key,
         );
-        DestructivelyIntersect_c5de(
-            &raw mut (*this).loaded_tagged_keyed_properties_,
-            &raw const (*backedge).loaded_tagged_keyed_properties_,
+        destructively_intersect::<
+            pair<*mut ValueNode, *mut ValueNode>,
+            *mut ValueNode,
+            DefaultMergeFunc,
+            DefaultMergeFunc,
+        >(
+            &raw mut (*this).loaded_tagged_keyed_properties,
+            &raw const (*backedge).loaded_tagged_keyed_properties,
             &mut rt::zeroed!(DefaultMergeFunc),
         );
-        DestructivelyIntersect_448f(
-            &raw mut (*this).loaded_context_constants_,
-            &raw const (*backedge).loaded_context_constants_,
-            &mut KnownNodeAspects_MergeForLoop_Lambda_407 { same_load: &raw mut same_load },
+        destructively_intersect::<
+            tuple_2<*mut ValueNode, i32>,
+            *mut ValueNode,
+            KnownNodeAspectsMergeForLoopClosure_7,
+            KnownNodeAspectsMergeForLoopClosure_7,
+        >(
+            &raw mut (*this).loaded_context_constants,
+            &raw const (*backedge).loaded_context_constants,
+            &mut KnownNodeAspectsMergeForLoopClosure_7 { same_load: &raw mut same_load },
         );
-        (*this).may_have_aliasing_contexts_ = Self::ContextSlotLoadsAliasMerge(
-            (*this).may_have_aliasing_contexts_,
+        (*this).may_have_aliasing_contexts = Self::context_slot_loads_alias_merge(
+            (*this).may_have_aliasing_contexts,
             Self::may_have_aliasing_contexts(backedge),
         );
-        let context_stores_may_alias =
-            (*this).may_have_aliasing_contexts_ != known_node_aspects_context_slot_loads_alias::kNever;
-        let mut slot_written = optional_c414::__Cr_new_9b70d();
+        let context_stores_may_alias = !matches!((*this).may_have_aliasing_contexts, ContextSlotLoadsAlias::Never);
+        let mut slot_written =
+            optional_2::<IgnoreListCursorValueNode, OptionalMoveBaseValueNodePtrTupleIgnoreListCursor>::new();
         if keep_invariant_loads && !(*loop_effects).may_have_aliasing_contexts {
-            optional_c414::emplace_f74f(&raw mut slot_written, &raw const (*loop_effects).context_slot_written);
+            optional_2::<IgnoreListCursorValueNode, OptionalMoveBaseValueNodePtrTupleIgnoreListCursor>::emplace_value_node(&raw mut slot_written, &raw const (*loop_effects).context_slot_written);
         }
-        let mut context_slot_invariant = KnownNodeAspects_MergeForLoop_Lambda_418 {
+        let mut context_slot_invariant = KnownNodeAspectsMergeForLoopClosure_13 {
             slot_written: &raw mut slot_written,
             context_stores_may_alias: &raw const context_stores_may_alias,
             loop_effects: &raw mut loop_effects,
         };
-        // TODO(victorgomes): Like loaded_properties_ above, an invariant forward
+        // TODO(victorgomes): Like loaded_properties above, an invariant forward
         // context slot could be kept without a backedge witness.
-        DestructivelyIntersect_4239(
-            &raw mut (*this).loaded_context_slots_,
-            &raw const (*backedge).loaded_context_slots_,
-            &mut KnownNodeAspects_MergeForLoop_Lambda_431 {
+        destructively_intersect::<
+            tuple_2<*mut ValueNode, i32>,
+            *mut ValueNode,
+            KnownNodeAspectsMergeForLoopClosure_8,
+            KnownNodeAspectsMergeForLoopClosure_8,
+        >(
+            &raw mut (*this).loaded_context_slots,
+            &raw const (*backedge).loaded_context_slots,
+            &mut KnownNodeAspectsMergeForLoopClosure_8 {
                 context_slot_invariant: &raw mut context_slot_invariant,
                 same_load: &raw mut same_load,
             },
@@ -1001,18 +4470,18 @@ impl KnownNodeAspects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_329 {
+pub struct KnownNodeAspectsMergeForLoopClosure_10 {
     pub loop_has_effects: *mut bool,
     pub this_: *mut KnownNodeAspects,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_329 {
+impl KnownNodeAspectsMergeForLoopClosure_10 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: u32, expr: KnownNodeAspects_AvailableExpression) -> bool {
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(expr.node) {
+    pub unsafe fn call(this: *const Self, p1: u32, expr: AvailableExpression) -> bool {
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(expr.node) {
             return true;
         }
-        if expr.effect_epoch == KnownNodeAspects::kEffectEpochForPureInstructions {
+        if expr.effect_epoch == KnownNodeAspects::EFFECT_EPOCH_FOR_PURE_INSTRUCTIONS {
             return false;
         }
         // The graph builder's backedge epoch is not comparable with the recomputed
@@ -1020,221 +4489,249 @@ impl KnownNodeAspects_MergeForLoop_Lambda_329 {
         if *(*this).loop_has_effects {
             return true;
         }
-        expr.effect_epoch < (*(*this).this_).effect_epoch_
+        expr.effect_epoch < (*(*this).this_).effect_epoch
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_345 {
+pub struct KnownNodeAspectsMergeForLoopClosure_11 {
     pub _empty: u8,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_345 {
+impl KnownNodeAspectsMergeForLoopClosure_11 {
     #[inline]
     pub unsafe fn call(this: *const Self, lhs: *mut ValueNode, rhs: *mut ValueNode) -> bool {
         !lhs.is_null()
             && !rhs.is_null()
-            && NodeBase::IsStructurallyEqualTo(
-                &raw const (*ValueNode::UnwrapIdentities(lhs)).base.base,
-                &raw const (*ValueNode::UnwrapIdentities(rhs)).base.base,
+            && NodeBase::is_structurally_equal_to(
+                &raw const (*ValueNode::unwrap_identities(lhs)).base.base,
+                &raw const (*ValueNode::unwrap_identities(rhs)).base.base,
             )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_350 {
-    pub same_load: *mut KnownNodeAspects_MergeForLoop_Lambda_345,
+pub struct KnownNodeAspectsMergeForLoopClosure_5 {
+    pub same_load: *mut KnownNodeAspectsMergeForLoopClosure_11,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_350 {
+impl KnownNodeAspectsMergeForLoopClosure_5 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         key: PropertyKey,
-        lhs: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-        rhs: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        lhs: *mut KnaMapValueNodePtrValueNodePtr,
+        rhs: *const KnaMapValueNodePtrValueNodePtr,
     ) -> bool {
-        DestructivelyIntersect_ValueNode_ptr_4ba3(
-            lhs,
-            rhs,
-            &mut KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353 { same_load: (*this).same_load },
-        );
-        !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(lhs)
+        destructively_intersect::<
+            *mut ValueNode,
+            *mut ValueNode,
+            KnownNodeAspectsMergeForLoopClosure_6,
+            KnownNodeAspectsMergeForLoopClosure_6,
+        >(lhs, rhs, &mut KnownNodeAspectsMergeForLoopClosure_6 { same_load: (*this).same_load });
+        !KnaMapValueNodePtrValueNodePtr::empty(lhs)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353 {
-    pub same_load: *mut KnownNodeAspects_MergeForLoop_Lambda_345,
+pub struct KnownNodeAspectsMergeForLoopClosure_6 {
+    pub same_load: *mut KnownNodeAspectsMergeForLoopClosure_11,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353 {
+impl KnownNodeAspectsMergeForLoopClosure_6 {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut ValueNode, l: *mut ValueNode, r: *mut ValueNode) -> bool {
-        l == r || KnownNodeAspects_MergeForLoop_Lambda_345::call((*this).same_load, l, r)
+        l == r || KnownNodeAspectsMergeForLoopClosure_11::call((*this).same_load, l, r)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_368 {
-    pub filter:
-        *mut __Cr_optional_695cf<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>,
+pub struct KnownNodeAspectsMergeForLoopClosure_12 {
+    pub filter: *mut optional_2<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter>,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_368 {
+impl KnownNodeAspectsMergeForLoopClosure_12 {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut ValueNode) -> bool {
-        __optional_storage_base_LoopInvariantPropertyFilter::__Cr_has_value_const_8f61d(&raw const (*(*this).filter).base.base.base.base.base) && LoopInvariantPropertyFilter::ObjectInvariant(__Cr_optional_695cf::<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>::__Cr_op_arrow_27cff((*this).filter), obj)
+        OptionalStorageBaseLoopInvariantPropertyFilter::has_value_3(
+            &raw const (*(*this).filter).base.base.base.base.base,
+        ) && LoopInvariantPropertyFilter::object_invariant(
+            optional_2::<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter>::arrow_mut_4(
+                (*this).filter,
+            ),
+            obj,
+        )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_371 {
-    pub entry_invariant: *mut KnownNodeAspects_MergeForLoop_Lambda_368,
+pub struct KnownNodeAspectsMergeForLoopClosure_2 {
+    pub entry_invariant: *mut KnownNodeAspectsMergeForLoopClosure_12,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_371 {
+impl KnownNodeAspectsMergeForLoopClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut ValueNode, l: *mut *mut ValueNode) -> bool {
         if !(*l).is_null() {
-            *l = ValueNode::UnwrapIdentities(*l);
+            *l = ValueNode::unwrap_identities(*l);
         }
-        !(*l).is_null() && KnownNodeAspects_MergeForLoop_Lambda_368::call((*this).entry_invariant, obj)
+        !(*l).is_null() && KnownNodeAspectsMergeForLoopClosure_12::call((*this).entry_invariant, obj)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_375 {
-    pub entry_invariant: *mut KnownNodeAspects_MergeForLoop_Lambda_368,
-    pub same_load: *mut KnownNodeAspects_MergeForLoop_Lambda_345,
+pub struct KnownNodeAspectsMergeForLoopClosure_3 {
+    pub entry_invariant: *mut KnownNodeAspectsMergeForLoopClosure_12,
+    pub same_load: *mut KnownNodeAspectsMergeForLoopClosure_11,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_375 {
+impl KnownNodeAspectsMergeForLoopClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut ValueNode, l: *mut *mut ValueNode, mut r: *mut ValueNode) -> bool {
         if !(*l).is_null() {
-            *l = ValueNode::UnwrapIdentities(*l);
+            *l = ValueNode::unwrap_identities(*l);
         }
         if !r.is_null() {
-            r = ValueNode::UnwrapIdentities(r);
+            r = ValueNode::unwrap_identities(r);
         }
         if r.is_null() {
-            return !(*l).is_null() && KnownNodeAspects_MergeForLoop_Lambda_368::call((*this).entry_invariant, obj);
+            return !(*l).is_null() && KnownNodeAspectsMergeForLoopClosure_12::call((*this).entry_invariant, obj);
         }
         *l == r
-            || (KnownNodeAspects_MergeForLoop_Lambda_368::call((*this).entry_invariant, obj)
-                && KnownNodeAspects_MergeForLoop_Lambda_345::call((*this).same_load, *l, r))
+            || (KnownNodeAspectsMergeForLoopClosure_12::call((*this).entry_invariant, obj)
+                && KnownNodeAspectsMergeForLoopClosure_11::call((*this).same_load, *l, r))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_381 {
-    pub filter:
-        *mut __Cr_optional_695cf<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>,
-    pub merge_object_fact: *mut KnownNodeAspects_MergeForLoop_Lambda_375,
-    pub keep_forward_fact: *mut KnownNodeAspects_MergeForLoop_Lambda_371,
+pub struct KnownNodeAspectsMergeForLoopClosure {
+    pub filter: *mut optional_2<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter>,
+    pub merge_object_fact: *mut KnownNodeAspectsMergeForLoopClosure_3,
+    pub keep_forward_fact: *mut KnownNodeAspectsMergeForLoopClosure_2,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_381 {
+impl KnownNodeAspectsMergeForLoopClosure {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         key: PropertyKey,
-        lhs: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-        rhs: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        lhs: *mut KnaMapValueNodePtrValueNodePtr,
+        rhs: *const KnaMapValueNodePtrValueNodePtr,
     ) -> bool {
-        if __Cr_optional_695cf::<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>::__Cr_to_bool_const_f2ef7((*this).filter) {
-            LoopInvariantPropertyFilter::StartKey(__Cr_optional_695cf::<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>::__Cr_op_arrow_27cff((*this).filter), key);
+        if optional_2::<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter>::to_bool_4(
+            (*this).filter,
+        ) {
+            LoopInvariantPropertyFilter::start_key(
+                optional_2::<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter>::arrow_mut_4(
+                    (*this).filter,
+                ),
+                key,
+            );
         }
-        DestructivelyMerge_ValueNode_ptr_6cba(lhs, rhs, (*this).merge_object_fact, (*this).keep_forward_fact);
-        !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(lhs)
+        destructively_merge::<
+            *mut ValueNode,
+            *mut ValueNode,
+            KnownNodeAspectsMergeForLoopClosure_3,
+            KnownNodeAspectsMergeForLoopClosure_2,
+            *mut KnownNodeAspectsMergeForLoopClosure_3,
+            *mut KnownNodeAspectsMergeForLoopClosure_2,
+        >(lhs, rhs, (*this).merge_object_fact, (*this).keep_forward_fact);
+        !KnaMapValueNodePtrValueNodePtr::empty(lhs)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_387 {
-    pub filter:
-        *mut __Cr_optional_695cf<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>,
-    pub keep_forward_fact: *mut KnownNodeAspects_MergeForLoop_Lambda_371,
+pub struct KnownNodeAspectsMergeForLoopClosure_4 {
+    pub filter: *mut optional_2<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter>,
+    pub keep_forward_fact: *mut KnownNodeAspectsMergeForLoopClosure_2,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_387 {
+impl KnownNodeAspectsMergeForLoopClosure_4 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: PropertyKey, lhs: *mut KnaMap_ValueNode_ptr_ValueNode_ptr) -> bool {
-        if !__Cr_optional_695cf::<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>::__Cr_to_bool_const_f2ef7((*this).filter) || !LoopInvariantPropertyFilter::StartKey(__Cr_optional_695cf::<LoopInvariantPropertyFilter, __optional_move_base_LoopInvariantPropertyFilter_1>::__Cr_op_arrow_27cff((*this).filter), key) {
+    pub unsafe fn call(this: *const Self, key: PropertyKey, lhs: *mut KnaMapValueNodePtrValueNodePtr) -> bool {
+        if !optional_2::<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter>::to_bool_4(
+            (*this).filter,
+        ) || !LoopInvariantPropertyFilter::start_key(
+            optional_2::<LoopInvariantPropertyFilter, OptionalMoveBaseLoopInvariantPropertyFilter>::arrow_mut_4(
+                (*this).filter,
+            ),
+            key,
+        ) {
             return false;
         }
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_EraseIf_Lambda_Lambda_ref_382_ceac1(
+        KnaMapValueNodePtrValueNodePtr::erase_if::<KnownNodeAspectsMergeForLoopClosure_9>(
             lhs,
-            &mut KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_390 { keep_forward_fact: (*this).keep_forward_fact },
+            &mut KnownNodeAspectsMergeForLoopClosure_9 { keep_forward_fact: (*this).keep_forward_fact },
         );
-        !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(lhs)
+        !KnaMapValueNodePtrValueNodePtr::empty(lhs)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_390 {
-    pub keep_forward_fact: *mut KnownNodeAspects_MergeForLoop_Lambda_371,
+pub struct KnownNodeAspectsMergeForLoopClosure_9 {
+    pub keep_forward_fact: *mut KnownNodeAspectsMergeForLoopClosure_2,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_390 {
+impl KnownNodeAspectsMergeForLoopClosure_9 {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut ValueNode, val: *mut *mut ValueNode) -> bool {
-        !KnownNodeAspects_MergeForLoop_Lambda_371::call((*this).keep_forward_fact, obj, val)
+        !KnownNodeAspectsMergeForLoopClosure_2::call((*this).keep_forward_fact, obj, val)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_407 {
-    pub same_load: *mut KnownNodeAspects_MergeForLoop_Lambda_345,
+pub struct KnownNodeAspectsMergeForLoopClosure_7 {
+    pub same_load: *mut KnownNodeAspectsMergeForLoopClosure_11,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_407 {
+impl KnownNodeAspectsMergeForLoopClosure_7 {
     #[inline]
-    pub unsafe fn call_tuple_ValueNode_ptr_i32(
+    pub unsafe fn call(
         this: *const Self,
-        key: tuple_ValueNode_ptr_i32,
+        key: tuple_2<*mut ValueNode, i32>,
         l: *mut ValueNode,
         r: *mut ValueNode,
     ) -> bool {
-        l == r || KnownNodeAspects_MergeForLoop_Lambda_345::call((*this).same_load, l, r)
+        l == r || KnownNodeAspectsMergeForLoopClosure_11::call((*this).same_load, l, r)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_418 {
-    pub slot_written: *mut optional_c414,
+pub struct KnownNodeAspectsMergeForLoopClosure_13 {
+    pub slot_written: *mut optional_2<IgnoreListCursorValueNode, OptionalMoveBaseValueNodePtrTupleIgnoreListCursor>,
     pub context_stores_may_alias: *const bool,
     pub loop_effects: *mut *const LoopEffects,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_418 {
+impl KnownNodeAspectsMergeForLoopClosure_13 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: *const tuple_ValueNode_ptr_i32) -> bool {
-        if !__optional_storage_base_b722::__Cr_has_value_const_8f61d(
+    pub unsafe fn call(this: *const Self, key: *const tuple_2<*mut ValueNode, i32>) -> bool {
+        if !OptionalStorageBaseValueNodePtrTupleIgnoreListCursor::has_value_3(
             &raw const (*(*this).slot_written).base.base.base.base.base,
         ) {
             return false;
         }
-        if IgnoreListCursor::<tuple_ValueNode_ptr_i32>::Contains_tuple_ValueNode_ptr_i32_ref(
-            optional_c414::__Cr_op_arrow_27cff((*this).slot_written),
+        if IgnoreListCursorValueNode::contains(
+            optional_2::<IgnoreListCursorValueNode, OptionalMoveBaseValueNodePtrTupleIgnoreListCursor>::arrow_mut_4(
+                (*this).slot_written,
+            ),
             key,
         ) {
             return false;
         }
         if *(*this).context_stores_may_alias
-            && LoopEffects::WritesContextSlotOffset(*(*this).loop_effects, *get_i32_ValueNode_ptr_i32(key))
+            && LoopEffects::writes_context_slot_offset(*(*this).loop_effects, *get_value_node::<i32, 1>(key))
         {
             return false;
         }
@@ -1244,143 +4741,242 @@ impl KnownNodeAspects_MergeForLoop_Lambda_418 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MergeForLoop_Lambda_431 {
-    pub context_slot_invariant: *mut KnownNodeAspects_MergeForLoop_Lambda_418,
-    pub same_load: *mut KnownNodeAspects_MergeForLoop_Lambda_345,
+pub struct KnownNodeAspectsMergeForLoopClosure_8 {
+    pub context_slot_invariant: *mut KnownNodeAspectsMergeForLoopClosure_13,
+    pub same_load: *mut KnownNodeAspectsMergeForLoopClosure_11,
 }
 
-impl KnownNodeAspects_MergeForLoop_Lambda_431 {
+impl KnownNodeAspectsMergeForLoopClosure_8 {
     #[inline]
-    pub unsafe fn call_tuple_ValueNode_ptr_i32(
+    pub unsafe fn call(
         this: *const Self,
-        key: tuple_ValueNode_ptr_i32,
+        key: tuple_2<*mut ValueNode, i32>,
         l: *mut ValueNode,
         r: *mut ValueNode,
     ) -> bool {
         l == r
-            || (KnownNodeAspects_MergeForLoop_Lambda_418::call((*this).context_slot_invariant, &raw const key)
-                && KnownNodeAspects_MergeForLoop_Lambda_345::call((*this).same_load, l, r))
+            || (KnownNodeAspectsMergeForLoopClosure_13::call((*this).context_slot_invariant, &raw const key)
+                && KnownNodeAspectsMergeForLoopClosure_11::call((*this).same_load, l, r))
+    }
+}
+
+pub trait Call_5<T, U>: Sized {
+    unsafe fn call(this: *const Self, obj: T, val: U) -> bool;
+}
+
+impl Call_5<u32, AvailableExpression> for KnownNodeAspectsMergeForLoopClosure_10 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, p1: u32, expr: AvailableExpression) -> bool {
+        KnownNodeAspectsMergeForLoopClosure_10::call(this, p1, expr)
+    }
+}
+
+impl Call<PropertyKey, *mut KnaMapValueNodePtrValueNodePtr, *const KnaMapValueNodePtrValueNodePtr>
+    for KnownNodeAspectsMergeForLoopClosure_5
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        key: PropertyKey,
+        lhs: *mut KnaMapValueNodePtrValueNodePtr,
+        rhs: *const KnaMapValueNodePtrValueNodePtr,
+    ) -> bool {
+        KnownNodeAspectsMergeForLoopClosure_5::call(this, key, lhs, rhs)
+    }
+}
+
+pub trait Call_6<T, U>: Sized {
+    unsafe fn call(this: *const Self, k: T, lhs: *mut U) -> bool;
+}
+
+impl Call_6<*mut ValueNode, *mut ValueNode> for KnownNodeAspectsMergeForLoopClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, obj: *mut ValueNode, l: *mut *mut ValueNode) -> bool {
+        KnownNodeAspectsMergeForLoopClosure_2::call(this, obj, l)
+    }
+}
+
+impl Call<PropertyKey, *mut KnaMapValueNodePtrValueNodePtr, *const KnaMapValueNodePtrValueNodePtr>
+    for KnownNodeAspectsMergeForLoopClosure
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        key: PropertyKey,
+        lhs: *mut KnaMapValueNodePtrValueNodePtr,
+        rhs: *const KnaMapValueNodePtrValueNodePtr,
+    ) -> bool {
+        KnownNodeAspectsMergeForLoopClosure::call(this, key, lhs, rhs)
+    }
+}
+
+impl Call_6<PropertyKey, KnaMapValueNodePtrValueNodePtr> for KnownNodeAspectsMergeForLoopClosure_4 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, key: PropertyKey, lhs: *mut KnaMapValueNodePtrValueNodePtr) -> bool {
+        KnownNodeAspectsMergeForLoopClosure_4::call(this, key, lhs)
+    }
+}
+
+impl maglev_kna_map::Call_5<*mut ValueNode, *mut ValueNode> for KnownNodeAspectsMergeForLoopClosure_9 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, obj: *mut ValueNode, val: *mut *mut ValueNode) -> bool {
+        KnownNodeAspectsMergeForLoopClosure_9::call(this, obj, val)
+    }
+}
+
+pub trait Call_3: Sized {
+    unsafe fn call(this: *const Self, key: tuple_2<*mut ValueNode, i32>, l: *mut ValueNode, r: *mut ValueNode) -> bool;
+}
+
+impl Call_3 for KnownNodeAspectsMergeForLoopClosure_7 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, key: tuple_2<*mut ValueNode, i32>, l: *mut ValueNode, r: *mut ValueNode) -> bool {
+        KnownNodeAspectsMergeForLoopClosure_7::call(this, key, l, r)
+    }
+}
+
+impl Call_3 for KnownNodeAspectsMergeForLoopClosure_8 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, key: tuple_2<*mut ValueNode, i32>, l: *mut ValueNode, r: *mut ValueNode) -> bool {
+        KnownNodeAspectsMergeForLoopClosure_8::call(this, key, l, r)
     }
 }
 
 impl KnownNodeAspects {
-    pub unsafe fn RemapPropertyAndContextNodes_0_Lambda_ref(
+    pub unsafe fn remap_property_and_context_nodes_no_remap_values(
         this: *mut Self,
-        remap: *mut KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470,
+        remap: *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
     ) {
-        let remap_loaded_properties = KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_442 { remap };
-        KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_442::call(
+        let remap_loaded_properties =
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure_2 { remap };
+        KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure_2::call(
             &raw const remap_loaded_properties,
-            &raw mut (*this).loaded_properties_,
+            &raw mut (*this).loaded_properties,
         );
-        KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_442::call(
+        KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure_2::call(
             &raw const remap_loaded_properties,
-            &raw mut (*this).loaded_constant_properties_,
+            &raw mut (*this).loaded_constant_properties,
         );
-        KnaMap_58f6::maglev_RemapKeys_Lambda_Lambda_ref_372_37bb0(
-            &raw mut (*this).loaded_tagged_keyed_properties_,
-            &mut KnownNodeAspects_RemapPropertyAndContextNodes_Lambda::<
+        KnaMapValueNodePtrValueNodePtrPair::remap_keys::<
+            KnownNodeAspectsRemapPropertyAndContextNodesClosure<
                 false,
-                *mut KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470,
+                *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
+            >,
+            KnownNodeAspectsRemapPropertyAndContextNodesClosure<
+                false,
+                *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
+            >,
+        >(
+            &raw mut (*this).loaded_tagged_keyed_properties,
+            &mut KnownNodeAspectsRemapPropertyAndContextNodesClosure::<
+                false,
+                *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
             > {
                 remap,
             },
         );
-        let remap_context_slots = KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_459 { remap };
-        KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_459::call(
+        let remap_context_slots =
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure_3 { remap };
+        KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure_3::call(
             &raw const remap_context_slots,
-            &raw mut (*this).loaded_context_constants_,
+            &raw mut (*this).loaded_context_constants,
         );
-        KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_459::call(
+        KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure_3::call(
             &raw const remap_context_slots,
-            &raw mut (*this).loaded_context_slots_,
+            &raw mut (*this).loaded_context_slots,
         );
     }
 
-    pub unsafe fn RemapPropertyAndContextNodes_1_Lambda_ref(
+    pub unsafe fn remap_property_and_context_nodes_remap_values(
         this: *mut Self,
-        remap: *mut KnownNodeAspects_RemapLoopHeaderPhis_Lambda,
+        remap: *mut RemapLoopHeaderPhisClosure,
     ) {
-        let mut remap_value = KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_438 { remap };
-        let remap_loaded_properties = KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_442 {
+        let mut remap_value = KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure { remap };
+        let remap_loaded_properties = KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_3 {
             remap,
             remap_value: &raw mut remap_value,
         };
-        KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_442::call(
+        KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_3::call(
             &raw const remap_loaded_properties,
-            &raw mut (*this).loaded_properties_,
+            &raw mut (*this).loaded_properties,
         );
-        KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_442::call(
+        KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_3::call(
             &raw const remap_loaded_properties,
-            &raw mut (*this).loaded_constant_properties_,
+            &raw mut (*this).loaded_constant_properties,
         );
-        KnaMap_58f6::maglev_RemapKeys_Lambda_Lambda_ref_372_498c6(
-            &raw mut (*this).loaded_tagged_keyed_properties_,
-            &mut KnownNodeAspects_RemapPropertyAndContextNodes_Lambda::<
-                true,
-                *mut KnownNodeAspects_RemapLoopHeaderPhis_Lambda,
-            > {
-                remap,
-            },
+        KnaMapValueNodePtrValueNodePtrPair::remap_keys::<
+            KnownNodeAspectsRemapPropertyAndContextNodesClosure<true, *mut RemapLoopHeaderPhisClosure>,
+            KnownNodeAspectsRemapPropertyAndContextNodesClosure<true, *mut RemapLoopHeaderPhisClosure>,
+        >(
+            &raw mut (*this).loaded_tagged_keyed_properties,
+            &mut KnownNodeAspectsRemapPropertyAndContextNodesClosure::<true, *mut RemapLoopHeaderPhisClosure> { remap },
         );
-        KnaMap_58f6::MutateValues(&raw mut (*this).loaded_tagged_keyed_properties_, &raw mut remap_value);
-        let remap_context_slots = KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_459 {
+        KnaMapValueNodePtrValueNodePtrPair::mutate_values::<
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure,
+        >(&raw mut (*this).loaded_tagged_keyed_properties, &raw mut remap_value);
+        let remap_context_slots = KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_4 {
             remap,
             remap_value: &raw mut remap_value,
         };
-        KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_459::call(
+        KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_4::call(
             &raw const remap_context_slots,
-            &raw mut (*this).loaded_context_constants_,
+            &raw mut (*this).loaded_context_constants,
         );
-        KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_459::call(
+        KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_4::call(
             &raw const remap_context_slots,
-            &raw mut (*this).loaded_context_slots_,
+            &raw mut (*this).loaded_context_slots,
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_438 {
-    pub remap: *mut KnownNodeAspects_RemapLoopHeaderPhis_Lambda,
+pub struct KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure {
+    pub remap: *mut RemapLoopHeaderPhisClosure,
 }
 
-impl KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_438 {
+impl KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure {
     #[inline]
     pub unsafe fn call<auto_1: Copy>(this: *const Self, p1: *const auto_1, value: *mut *mut ValueNode) {
-        *value = KnownNodeAspects_RemapLoopHeaderPhis_Lambda::call((*this).remap, *value);
+        *value = RemapLoopHeaderPhisClosure::call((*this).remap, *value);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_442 {
-    pub remap: *mut KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470,
+pub struct KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure_2 {
+    pub remap: *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_442 {
-    pub remap: *mut KnownNodeAspects_RemapLoopHeaderPhis_Lambda,
-    pub remap_value: *mut KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_438,
+pub struct KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_3 {
+    pub remap: *mut RemapLoopHeaderPhisClosure,
+    pub remap_value: *mut KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure,
 }
 
-impl KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_442 {
+impl KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, map: *mut KnaMap_PropertyKey_959f) {
-        KnaMap_PropertyKey_959f::maglev_MutateValues_Lambda_Lambda_ref_340_23dc9(
+    pub unsafe fn call(this: *const Self, map: *mut KnaMapValueNodePtrKnaMap) {
+        KnaMapValueNodePtrKnaMap::mutate_values::<
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure,
+        >(
             map,
-            &mut KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_call_Lambda { remap: (*this).remap },
+            &mut KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure {
+                remap: (*this).remap,
+            },
         );
     }
 }
 
-impl KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_442 {
+impl KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, map: *mut KnaMap_PropertyKey_959f) {
-        KnaMap_PropertyKey_959f::maglev_MutateValues_Lambda_Lambda_ref_340_16bf1(
+    pub unsafe fn call(this: *const Self, map: *mut KnaMapValueNodePtrKnaMap) {
+        KnaMapValueNodePtrKnaMap::mutate_values::<
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_2,
+        >(
             map,
-            &mut KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_call_Lambda {
+            &mut KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_2 {
                 remap: (*this).remap,
                 remap_value: (*this).remap_value,
             },
@@ -1390,90 +4986,92 @@ impl KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_442 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_call_Lambda {
-    pub remap: *mut KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470,
+pub struct KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure {
+    pub remap: *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_call_Lambda {
-    pub remap: *mut KnownNodeAspects_RemapLoopHeaderPhis_Lambda,
-    pub remap_value: *mut KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_438,
+pub struct KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_2 {
+    pub remap: *mut RemapLoopHeaderPhisClosure,
+    pub remap_value: *mut KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure,
 }
 
-impl KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_call_Lambda {
+impl KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMap_ValueNode_ptr_ValueNode_ptr) {
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_RemapKeys_Lambda_ref_Lambda_ref_372_904ab(objects, (*this).remap);
+    pub unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMapValueNodePtrValueNodePtr) {
+        KnaMapValueNodePtrValueNodePtr::remap_keys::<
+            KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
+            *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
+        >(objects, (*this).remap);
     }
 }
 
-impl KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_call_Lambda {
+impl KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMap_ValueNode_ptr_ValueNode_ptr) {
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_RemapKeys_Lambda_ref_Lambda_ref_372_d2d46(objects, (*this).remap);
-        KnaMap_ValueNode_ptr_ValueNode_ptr::MutateValues(objects, (*this).remap_value);
+    pub unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMapValueNodePtrValueNodePtr) {
+        KnaMapValueNodePtrValueNodePtr::remap_keys::<RemapLoopHeaderPhisClosure, *mut RemapLoopHeaderPhisClosure>(
+            objects,
+            (*this).remap,
+        );
+        KnaMapValueNodePtrValueNodePtr::mutate_values::<
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure,
+        >(objects, (*this).remap_value);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemapPropertyAndContextNodes_Lambda<const kRemapValues: bool, RemapFn> {
+pub struct KnownNodeAspectsRemapPropertyAndContextNodesClosure<const REMAP_VALUES: bool, RemapFn> {
     pub remap: RemapFn,
 }
 
-impl
-    KnownNodeAspects_RemapPropertyAndContextNodes_Lambda<
-        false,
-        *mut KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470,
-    >
-{
+impl<const REMAP_VALUES: bool, T: Copy> KnownNodeAspectsRemapPropertyAndContextNodesClosure<REMAP_VALUES, *mut T> {
     #[inline]
-    pub unsafe fn maglev_call_pair_ValueNode_ptr_ValueNode_ptr_const_06934(
+    pub unsafe fn call(
         this: *const Self,
         key: pair<*mut ValueNode, *mut ValueNode>,
-    ) -> pair<*mut ValueNode, *mut ValueNode> {
-        __Cr_make_pair_T_T_525_9be21::<*mut ValueNode, *mut ValueNode>(
-            KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470::call((*this).remap, key.first),
-            KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470::call((*this).remap, key.second),
-        )
-    }
-}
-
-impl KnownNodeAspects_RemapPropertyAndContextNodes_Lambda<true, *mut KnownNodeAspects_RemapLoopHeaderPhis_Lambda> {
-    #[inline]
-    pub unsafe fn maglev_call_pair_ValueNode_ptr_ValueNode_ptr_const_a6e81(
-        this: *const Self,
-        key: pair<*mut ValueNode, *mut ValueNode>,
-    ) -> pair<*mut ValueNode, *mut ValueNode> {
-        __Cr_make_pair_T_T_525_9be21::<*mut ValueNode, *mut ValueNode>(
-            KnownNodeAspects_RemapLoopHeaderPhis_Lambda::call((*this).remap, key.first),
-            KnownNodeAspects_RemapLoopHeaderPhis_Lambda::call((*this).remap, key.second),
+    ) -> pair<*mut ValueNode, *mut ValueNode>
+    where
+        T: Call_2,
+    {
+        make_pair::<*mut ValueNode, *mut ValueNode>(
+            <T as Call_2>::call((*this).remap, key.first),
+            <T as Call_2>::call((*this).remap, key.second),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_459 {
-    pub remap: *mut KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470,
+pub struct KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure_3 {
+    pub remap: *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_459 {
-    pub remap: *mut KnownNodeAspects_RemapLoopHeaderPhis_Lambda,
-    pub remap_value: *mut KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_438,
+pub struct KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_4 {
+    pub remap: *mut RemapLoopHeaderPhisClosure,
+    pub remap_value: *mut KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure,
 }
 
-impl KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_459 {
+impl KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: *mut KnaMap_0f6e) {
-        KnaMap_0f6e::maglev_RemapKeys_Lambda_Lambda_ref_372_aba25(
-            m,
-            &mut KnownNodeAspects_RemapPropertyAndContextNodes_Lambda_call_Lambda::<
+    pub unsafe fn call(this: *const Self, m: *mut KnaMapValueNodePtrValueNodePtrTuple) {
+        KnaMapValueNodePtrValueNodePtrTuple::remap_keys::<
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureRef<
                 false,
-                *mut KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470,
+                *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
+            >,
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureRef<
+                false,
+                *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
+            >,
+        >(
+            m,
+            &mut KnownNodeAspectsRemapPropertyAndContextNodesClosureRef::<
+                false,
+                *mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure,
             > {
                 remap: (*this).remap,
             },
@@ -1481,117 +5079,122 @@ impl KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_459 {
     }
 }
 
-impl KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_459 {
+impl KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_4 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: *mut KnaMap_0f6e) {
-        KnaMap_0f6e::maglev_RemapKeys_Lambda_Lambda_ref_372_7a633(
+    pub unsafe fn call(this: *const Self, m: *mut KnaMapValueNodePtrValueNodePtrTuple) {
+        KnaMapValueNodePtrValueNodePtrTuple::remap_keys::<
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureRef<true, *mut RemapLoopHeaderPhisClosure>,
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureRef<true, *mut RemapLoopHeaderPhisClosure>,
+        >(
             m,
-            &mut KnownNodeAspects_RemapPropertyAndContextNodes_Lambda_call_Lambda::<
-                true,
-                *mut KnownNodeAspects_RemapLoopHeaderPhis_Lambda,
-            > {
+            &mut KnownNodeAspectsRemapPropertyAndContextNodesClosureRef::<true, *mut RemapLoopHeaderPhisClosure> {
                 remap: (*this).remap,
             },
         );
-        KnaMap_0f6e::MutateValues(m, (*this).remap_value);
+        KnaMapValueNodePtrValueNodePtrTuple::mutate_values::<
+            KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure,
+        >(m, (*this).remap_value);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemapPropertyAndContextNodes_Lambda_call_Lambda<const kRemapValues: bool, RemapFn> {
+pub struct KnownNodeAspectsRemapPropertyAndContextNodesClosureRef<const REMAP_VALUES: bool, RemapFn> {
     pub remap: RemapFn,
 }
 
-impl
-    KnownNodeAspects_RemapPropertyAndContextNodes_Lambda_call_Lambda<
-        false,
-        *mut KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470,
-    >
-{
+impl<const REMAP_VALUES: bool, T: Copy> KnownNodeAspectsRemapPropertyAndContextNodesClosureRef<REMAP_VALUES, *mut T> {
     #[inline]
-    pub unsafe fn maglev_call_tuple_ValueNode_ptr_i32_ref_const_55323(
-        this: *const Self,
-        key: *const tuple_ValueNode_ptr_i32,
-    ) -> tuple_ValueNode_ptr_i32 {
-        tuple_ValueNode_ptr_i32::new_ValueNode_ptr_ref(
-            KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470::call(
-                (*this).remap,
-                *get_0_ValueNode_ptr_i32_1094(key),
-            ),
-            *get_1_ValueNode_ptr_i32_1094(key),
+    pub unsafe fn call(this: *const Self, key: *const tuple_2<*mut ValueNode, i32>) -> tuple_2<*mut ValueNode, i32>
+    where
+        T: Call_2,
+    {
+        tuple_2::<*mut ValueNode, i32>::with_u(
+            <T as Call_2>::call((*this).remap, *get_t_0_tuple_2::<*mut ValueNode, i32>(key)),
+            *get_t_1_tuple_2::<*mut ValueNode, i32>(key),
         )
     }
 }
 
-impl
-    KnownNodeAspects_RemapPropertyAndContextNodes_Lambda_call_Lambda<
-        true,
-        *mut KnownNodeAspects_RemapLoopHeaderPhis_Lambda,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_tuple_ValueNode_ptr_i32_ref_const_02170(
-        this: *const Self,
-        key: *const tuple_ValueNode_ptr_i32,
-    ) -> tuple_ValueNode_ptr_i32 {
-        tuple_ValueNode_ptr_i32::new_ValueNode_ptr_ref(
-            KnownNodeAspects_RemapLoopHeaderPhis_Lambda::call((*this).remap, *get_0_ValueNode_ptr_i32_1094(key)),
-            *get_1_ValueNode_ptr_i32_1094(key),
-        )
+pub trait Call_7: Sized {
+    unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMapValueNodePtrValueNodePtr);
+}
+
+impl Call_7 for KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMapValueNodePtrValueNodePtr) {
+        KnownNodeAspectsRemapPropertyAndContextNodesClosureUnwrapIdentitiesAndPhisInKeysClosure::call(this, p1, objects)
+    }
+}
+
+impl Call_7 for KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMapValueNodePtrValueNodePtr) {
+        KnownNodeAspectsRemapPropertyAndContextNodesClosureRemapLoopHeaderPhisClosure_2::call(this, p1, objects)
     }
 }
 
 impl KnownNodeAspects {
     /// Unwraps identities and single-input phis in the node-valued keys of the
-    /// aspect maps (node_infos_ keys, loaded-property object keys and context-slot
+    /// aspect maps (node_infos keys, loaded-property object keys and context-slot
     /// context keys), rebuilding them and combining node_infos entries whose keys
     /// collide afterwards. Used at loop headers to normalize the cached backedge
     /// KNA before merging it into the forward KNA.
-    pub unsafe fn UnwrapIdentitiesAndPhisInKeys(this: *mut Self) {
-        let mut unwrap = KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470 { _empty: 0 };
-        // node_infos_ is keyed by value node.
-        // TODO(victorgomes): MergeForLoop no longer reads backedge node_infos_.
+    pub unsafe fn unwrap_identities_and_phis_in_keys(this: *mut Self) {
+        let mut unwrap = KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure { _empty: 0 };
+        // node_infos is keyed by value node.
+        // TODO(victorgomes): merge_for_loop no longer reads backedge node_infos.
         // Remove this in a follow-up along with an invariant check (e.g. drop
-        // node_infos_ and available_expressions_ from the saved backedge KNA and
-        // DCHECK it in MergeForLoop).
-        KnaMap_ValueNode_ptr_NodeInfo::maglev_RemapKeys_Lambda_ref_Lambda_Lambda_ref_Lambda_ref_351_13298(
-            &raw mut (*this).node_infos_,
+        // node_infos and available_expressions from the saved backedge KNA and
+        // DCHECK it in merge_for_loop).
+        KnaMapNodeInfo::remap_keys_with_combine(
+            &raw mut (*this).node_infos,
             &raw mut unwrap,
-            &mut KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_479 { _empty: 0 },
+            &mut KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure_2 { _empty: 0 },
         );
         // Values are left as-is (the merge already unwraps identities on value
-        // comparison, and available_expressions_ is not remapped at all).
+        // comparison, and available_expressions is not remapped at all).
         // kRemapValues=
-        Self::RemapPropertyAndContextNodes_0_Lambda_ref(this, &raw mut unwrap);
+        Self::remap_property_and_context_nodes_no_remap_values(this, &raw mut unwrap);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470 {
+pub struct KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure {
     pub _empty: u8,
 }
 
-impl KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470 {
+impl KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, node: *mut ValueNode) -> *mut ValueNode {
-        if node.is_null() { std::ptr::null_mut::<ValueNode>() } else { ValueNode::UnwrapIdentitiesAndPhis(node) }
+        if node.is_null() { std::ptr::null_mut::<ValueNode>() } else { ValueNode::unwrap_identities_and_phis(node) }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_479 {
+pub struct KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure_2 {
     pub _empty: u8,
 }
 
-impl KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_479 {
+impl KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, dst: *mut NodeInfo, src: *const NodeInfo) {
         // A phi and its single input normalize to the same node; both entries
         // then describe the same value, so combine their facts.
-        NodeInfo::CombineSameValueFrom(dst, src);
+        NodeInfo::combine_same_value_from(dst, src);
+    }
+}
+
+pub trait Call_2: Sized {
+    unsafe fn call(this: *const Self, node: *mut ValueNode) -> *mut ValueNode;
+}
+
+impl Call_2 for KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut ValueNode) -> *mut ValueNode {
+        KnownNodeAspectsUnwrapIdentitiesAndPhisInKeysClosure::call(this, node)
     }
 }
 
@@ -1599,122 +5202,128 @@ impl KnownNodeAspects {
     /// Rewrites references to replaced loop-header phis (keys and cached values)
     /// in a peeled loop's saved backedge KNA before the old phis are overwritten
     /// with identities to the peel-exit-merge phis.
-    pub unsafe fn RemapLoopHeaderPhis(
-        this: *mut Self,
-        replacements: *const ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq,
-    ) {
-        if raw_hash_set_20a8::empty(&raw const (*replacements).base.base.base) {
+    pub unsafe fn remap_loop_header_phis(this: *mut Self, replacements: *const ZoneAbslFlatHashMapPhiPtr) {
+        if RawHashSetPhiPtrPairZoneAllocatorPhi::empty(&raw const (*replacements).base.base.base) {
             return;
         }
-        let mut remap = KnownNodeAspects_RemapLoopHeaderPhis_Lambda { replacements };
-        // MergeForLoop only reads the property and context maps from the saved
-        // backedge KNA (not node_infos_ or available_expressions_).
+        let mut remap = RemapLoopHeaderPhisClosure { replacements };
+        // merge_for_loop only reads the property and context maps from the saved
+        // backedge KNA (not node_infos or available_expressions).
         // kRemapValues=
-        Self::RemapPropertyAndContextNodes_1_Lambda_ref(this, &raw mut remap);
+        Self::remap_property_and_context_nodes_remap_values(this, &raw mut remap);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemapLoopHeaderPhis_Lambda {
-    pub replacements: *const ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq,
+pub struct RemapLoopHeaderPhisClosure {
+    pub replacements: *const ZoneAbslFlatHashMapPhiPtr,
 }
 
-impl KnownNodeAspects_RemapLoopHeaderPhis_Lambda {
+impl RemapLoopHeaderPhisClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, node: *mut ValueNode) -> *mut ValueNode {
         if node.is_null() {
             return std::ptr::null_mut::<ValueNode>();
         }
-        let unwrapped = ValueNode::UnwrapIdentitiesAndPhis(node);
-        let phi = NodeBase::TryCast::<Phi, { NodeBase::opcode_of_Phi }>(&raw mut (*unwrapped).base.base);
+        let unwrapped = ValueNode::unwrap_identities_and_phis(node);
+        let phi = NodeBase::try_cast::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(&raw mut (*unwrapped).base.base);
         if !phi.is_null() {
-            let it = raw_hash_set_20a8::container_internal_find_T_const_3522_104d1(
-                &raw const (*(*this).replacements).base.base.base,
-                &raw const phi,
-            );
-            if container_internal_op_ne_const_iterator_ref_const_iterator_ref_646c5::<
+            let it = RawHashSetPhiPtrPairZoneAllocatorPhi::find_const::<
+                *mut Phi,
+                map_slot_type<*mut Phi, *mut Phi>,
+                FlatHashMapPolicyBase,
+            >(&raw const (*(*this).replacements).base.base.base, &raw const phi);
+            if ne_const_iterator::<
                 FlatHashMapPolicy<*mut Phi, *mut Phi>,
-                HashEq_Hash<*mut Phi>,
-                HashEq_Eq<*mut Phi>,
+                HashEqHash<*mut Phi>,
+                HashEqEq<*mut Phi>,
                 pair<*mut Phi, *mut Phi>,
                 map_slot_type<*mut Phi, *mut Phi>,
             >(
                 &raw const it,
-                &raw_hash_set_20a8::end_const::<map_slot_type<*mut Phi, *mut Phi>>(
+                &RawHashSetPhiPtrPairZoneAllocatorPhi::end_const::<map_slot_type<*mut Phi, *mut Phi>>(
                     &raw const (*(*this).replacements).base.base.base,
                 ),
             ) {
-                return (*raw_hash_set_20a8_const_iterator::op_arrow(&raw const it)).second as *mut ValueNode;
+                return (*RawHashSetConstIteratorPhiPtrFlatHashMapPolicyPhi::arrow(&raw const it)).second
+                    as *mut ValueNode;
             }
         }
         node
     }
 }
 
+impl Call_2 for RemapLoopHeaderPhisClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut ValueNode) -> *mut ValueNode {
+        RemapLoopHeaderPhisClosure::call(this, node)
+    }
+}
+
 impl KnownNodeAspects {
     /// Removes entries from a saved backedge KNA that reference any node matching
     /// `should_remove_node` (directly or along `Unwrap()` chains).
-    pub unsafe fn RemoveBackedgeNodesIf(this: *mut Self, mut should_remove_node: base_FunctionRef_fn_a95f1) {
-        let mut is_wrapper = KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_509 { _empty: 0 };
-        let mut should_remove_slow = KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_521 {
+    pub unsafe fn remove_backedge_nodes_if(this: *mut Self, mut should_remove_node: FunctionRef_2) {
+        let mut is_wrapper = KnownNodeAspectsRemoveBackedgeNodesIfClosure_6 { _empty: 0 };
+        let mut should_remove_slow = KnownNodeAspectsRemoveBackedgeNodesIfClosure_7 {
             should_remove_node: &raw mut should_remove_node,
             is_wrapper: &raw mut is_wrapper,
         };
-        let mut should_remove = KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532 {
+        let mut should_remove = KnownNodeAspectsRemoveBackedgeNodesIfClosure_2 {
             is_wrapper: &raw mut is_wrapper,
             should_remove_slow: &raw mut should_remove_slow,
             should_remove_node: &raw mut should_remove_node,
         };
         let erase_loaded_properties =
-            KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_540 { should_remove: &raw mut should_remove };
-        KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_540::call(
+            KnownNodeAspectsRemoveBackedgeNodesIfClosure_8 { should_remove: &raw mut should_remove };
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure_8::call(
             &raw const erase_loaded_properties,
-            &raw mut (*this).loaded_properties_,
+            &raw mut (*this).loaded_properties,
         );
-        KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_540::call(
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure_8::call(
             &raw const erase_loaded_properties,
-            &raw mut (*this).loaded_constant_properties_,
+            &raw mut (*this).loaded_constant_properties,
         );
-        KnaMap_58f6::maglev_EraseIf_Lambda_Lambda_ref_382_a8077(
-            &raw mut (*this).loaded_tagged_keyed_properties_,
-            &mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_552 { should_remove: &raw mut should_remove },
+        KnaMapValueNodePtrValueNodePtrPair::erase_if::<KnownNodeAspectsRemoveBackedgeNodesIfClosure_4>(
+            &raw mut (*this).loaded_tagged_keyed_properties,
+            &mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_4 { should_remove: &raw mut should_remove },
         );
         let erase_context_slots =
-            KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_557 { should_remove: &raw mut should_remove };
-        KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_557::call(
+            KnownNodeAspectsRemoveBackedgeNodesIfClosure_9 { should_remove: &raw mut should_remove };
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure_9::call(
             &raw const erase_context_slots,
-            &raw mut (*this).loaded_context_constants_,
+            &raw mut (*this).loaded_context_constants,
         );
-        KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_557::call(
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure_9::call(
             &raw const erase_context_slots,
-            &raw mut (*this).loaded_context_slots_,
+            &raw mut (*this).loaded_context_slots,
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_509 {
+pub struct KnownNodeAspectsRemoveBackedgeNodesIfClosure_6 {
     pub _empty: u8,
 }
 
-impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_509 {
+impl KnownNodeAspectsRemoveBackedgeNodesIfClosure_6 {
     #[inline]
     pub unsafe fn call(this: *const Self, node: *mut ValueNode) -> bool {
         if NodeBase::is_conversion(&raw const (*node).base.base)
-            || NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(&raw const (*node).base.base)
-            || NodeBase::Is::<{ NodeBase::opcode_of_ReturnedValue }>(&raw const (*node).base.base)
+            || NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(&raw const (*node).base.base)
+            || NodeBase::is::<{ NodeBase::OPCODE_OF_RETURNED_VALUE as u16 }>(&raw const (*node).base.base)
         {
             return true;
         }
-        if NodeBase::Is::<{ NodeBase::opcode_of_Phi }>(&raw const (*node).base.base)
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_PHI as u16 }>(&raw const (*node).base.base)
             && NodeBase::input_count(&raw const (*node).base.base) == 1
         {
-            let phi = NodeBase::Cast::<Phi>(&raw mut (*node).base.base);
+            let phi = NodeBase::cast::<Phi>(&raw mut (*node).base.base);
             return !Phi::is_exception_phi(phi)
                 && !(Phi::is_loop_phi(phi)
-                    && MergePointInterpreterFrameState::is_resumable_loop(Phi::merge_state(phi)));
+                    && MergePointInterpreterFrameState::is_resumable_loop(Phi::merge_state_mut(phi)));
         }
         false
     }
@@ -1722,19 +5331,19 @@ impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_509 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_521 {
-    pub should_remove_node: *mut base_FunctionRef_fn_a95f1,
-    pub is_wrapper: *mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_509,
+pub struct KnownNodeAspectsRemoveBackedgeNodesIfClosure_7 {
+    pub should_remove_node: *mut FunctionRef_2,
+    pub is_wrapper: *mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_6,
 }
 
-impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_521 {
+impl KnownNodeAspectsRemoveBackedgeNodesIfClosure_7 {
     #[inline]
     pub unsafe fn call(this: *const Self, mut node: *mut ValueNode) -> bool {
         while !node.is_null() {
-            if (*(*this).should_remove_node).call_T(node) {
+            if (*(*this).should_remove_node).call_2(node) {
                 return true;
             }
-            if KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_509::call((*this).is_wrapper, node) {
+            if KnownNodeAspectsRemoveBackedgeNodesIfClosure_6::call((*this).is_wrapper, node) {
                 node = NodeBase::input_node(&raw mut (*node).base.base, 0);
             } else {
                 return false;
@@ -1746,143 +5355,175 @@ impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_521 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532 {
-    pub is_wrapper: *mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_509,
-    pub should_remove_slow: *mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_521,
-    pub should_remove_node: *mut base_FunctionRef_fn_a95f1,
+pub struct KnownNodeAspectsRemoveBackedgeNodesIfClosure_2 {
+    pub is_wrapper: *mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_6,
+    pub should_remove_slow: *mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_7,
+    pub should_remove_node: *mut FunctionRef_2,
 }
 
-impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532 {
+impl KnownNodeAspectsRemoveBackedgeNodesIfClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, node: *mut ValueNode) -> bool {
         if node.is_null() {
             return false;
         }
-        if KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_509::call((*this).is_wrapper, node) {
-            return KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_521::call((*this).should_remove_slow, node);
+        if KnownNodeAspectsRemoveBackedgeNodesIfClosure_6::call((*this).is_wrapper, node) {
+            return KnownNodeAspectsRemoveBackedgeNodesIfClosure_7::call((*this).should_remove_slow, node);
         }
-        (*(*this).should_remove_node).call_T(node)
+        (*(*this).should_remove_node).call_2(node)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_540 {
-    pub should_remove: *mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532,
+pub struct KnownNodeAspectsRemoveBackedgeNodesIfClosure_8 {
+    pub should_remove: *mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_2,
 }
 
-impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_540 {
+impl KnownNodeAspectsRemoveBackedgeNodesIfClosure_8 {
     #[inline]
-    pub unsafe fn call(this: *const Self, map: *mut KnaMap_PropertyKey_959f) {
-        KnaMap_PropertyKey_959f::maglev_EraseIf_Lambda_Lambda_ref_382_f02d9(
+    pub unsafe fn call(this: *const Self, map: *mut KnaMapValueNodePtrKnaMap) {
+        KnaMapValueNodePtrKnaMap::erase_if_2::<KnownNodeAspectsRemoveBackedgeNodesIfClosure_3>(
             map,
-            &mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541 { should_remove: (*this).should_remove },
+            &mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_3 { should_remove: (*this).should_remove },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541 {
-    pub should_remove: *mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532,
+pub struct KnownNodeAspectsRemoveBackedgeNodesIfClosure_3 {
+    pub should_remove: *mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_2,
 }
 
-impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541 {
+impl KnownNodeAspectsRemoveBackedgeNodesIfClosure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMap_ValueNode_ptr_ValueNode_ptr) -> bool {
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_EraseIf_Lambda_Lambda_ref_382_8d5af(
+    pub unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMapValueNodePtrValueNodePtr) -> bool {
+        KnaMapValueNodePtrValueNodePtr::erase_if::<KnownNodeAspectsRemoveBackedgeNodesIfClosure>(
             objects,
-            &mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_call_Lambda {
-                should_remove: (*this).should_remove,
-            },
+            &mut KnownNodeAspectsRemoveBackedgeNodesIfClosure { should_remove: (*this).should_remove },
         );
-        KnaMap_ValueNode_ptr_ValueNode_ptr::empty(objects)
+        KnaMapValueNodePtrValueNodePtr::empty(objects)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_call_Lambda {
-    pub should_remove: *mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532,
+pub struct KnownNodeAspectsRemoveBackedgeNodesIfClosure {
+    pub should_remove: *mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_2,
 }
 
-impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_call_Lambda {
+impl KnownNodeAspectsRemoveBackedgeNodesIfClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut ValueNode, val: *mut ValueNode) -> bool {
-        KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532::call((*this).should_remove, obj)
-            || KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532::call((*this).should_remove, val)
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure_2::call((*this).should_remove, obj)
+            || KnownNodeAspectsRemoveBackedgeNodesIfClosure_2::call((*this).should_remove, val)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_552 {
-    pub should_remove: *mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532,
+pub struct KnownNodeAspectsRemoveBackedgeNodesIfClosure_4 {
+    pub should_remove: *mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_2,
 }
 
-impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_552 {
+impl KnownNodeAspectsRemoveBackedgeNodesIfClosure_4 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         key: *const pair<*mut ValueNode, *mut ValueNode>,
         val: *mut ValueNode,
     ) -> bool {
-        KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532::call((*this).should_remove, (*key).first)
-            || KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532::call((*this).should_remove, (*key).second)
-            || KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532::call((*this).should_remove, val)
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure_2::call((*this).should_remove, (*key).first)
+            || KnownNodeAspectsRemoveBackedgeNodesIfClosure_2::call((*this).should_remove, (*key).second)
+            || KnownNodeAspectsRemoveBackedgeNodesIfClosure_2::call((*this).should_remove, val)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_557 {
-    pub should_remove: *mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532,
+pub struct KnownNodeAspectsRemoveBackedgeNodesIfClosure_9 {
+    pub should_remove: *mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_2,
 }
 
-impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_557 {
+impl KnownNodeAspectsRemoveBackedgeNodesIfClosure_9 {
     #[inline]
-    pub unsafe fn call(this: *const Self, map: *mut KnaMap_0f6e) {
-        KnaMap_0f6e::maglev_EraseIf_Lambda_Lambda_ref_382_05eb1(
+    pub unsafe fn call(this: *const Self, map: *mut KnaMapValueNodePtrValueNodePtrTuple) {
+        KnaMapValueNodePtrValueNodePtrTuple::erase_if::<KnownNodeAspectsRemoveBackedgeNodesIfClosure_5>(
             map,
-            &mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_558 { should_remove: (*this).should_remove },
+            &mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_5 { should_remove: (*this).should_remove },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_558 {
-    pub should_remove: *mut KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532,
+pub struct KnownNodeAspectsRemoveBackedgeNodesIfClosure_5 {
+    pub should_remove: *mut KnownNodeAspectsRemoveBackedgeNodesIfClosure_2,
 }
 
-impl KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_558 {
+impl KnownNodeAspectsRemoveBackedgeNodesIfClosure_5 {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: *const tuple_ValueNode_ptr_i32, val: *mut ValueNode) -> bool {
-        KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532::call(
+    pub unsafe fn call(this: *const Self, key: *const tuple_2<*mut ValueNode, i32>, val: *mut ValueNode) -> bool {
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure_2::call(
             (*this).should_remove,
-            *get_0_ValueNode_ptr_i32_1094(key),
-        ) || KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_532::call((*this).should_remove, val)
+            *get_t_0_tuple_2::<*mut ValueNode, i32>(key),
+        ) || KnownNodeAspectsRemoveBackedgeNodesIfClosure_2::call((*this).should_remove, val)
+    }
+}
+
+impl maglev_kna_map::Call_5<PropertyKey, KnaMapValueNodePtrValueNodePtr>
+    for KnownNodeAspectsRemoveBackedgeNodesIfClosure_3
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, p1: PropertyKey, objects: *mut KnaMapValueNodePtrValueNodePtr) -> bool {
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure_3::call(this, p1, objects)
+    }
+}
+
+impl Call_5<*mut ValueNode, *mut ValueNode> for KnownNodeAspectsRemoveBackedgeNodesIfClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, obj: *mut ValueNode, val: *mut ValueNode) -> bool {
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure::call(this, obj, val)
+    }
+}
+
+pub trait Call_8<T>: Sized {
+    unsafe fn call(this: *const Self, key: *const T, val: *mut ValueNode) -> bool;
+}
+
+impl Call_8<pair<*mut ValueNode, *mut ValueNode>> for KnownNodeAspectsRemoveBackedgeNodesIfClosure_4 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, key: *const pair<*mut ValueNode, *mut ValueNode>, val: *mut ValueNode) -> bool {
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure_4::call(this, key, val)
+    }
+}
+
+impl Call_8<tuple_2<*mut ValueNode, i32>> for KnownNodeAspectsRemoveBackedgeNodesIfClosure_5 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, key: *const tuple_2<*mut ValueNode, i32>, val: *mut ValueNode) -> bool {
+        KnownNodeAspectsRemoveBackedgeNodesIfClosure_5::call(this, key, val)
     }
 }
 
 impl KnownNodeAspects {
-    pub unsafe fn UpdateMayHaveAliasingContexts(
+    pub unsafe fn update_may_have_aliasing_contexts(
         this: *mut Self,
         broker: *mut JSHeapBroker,
         local_isolate: *mut LocalIsolate,
         mut context: *mut ValueNode,
     ) {
-        if (*this).may_have_aliasing_contexts_ == known_node_aspects_context_slot_loads_alias::kAlways {
+        if matches!((*this).may_have_aliasing_contexts, ContextSlotLoadsAlias::Always) {
             return;
         }
-        let on_2 = NodeBase::opcode(&raw const (*context).base.base);
-        match on_2 {
-            opcode::kLoadContextSlotNoCells | opcode::kInitialValue => 'switch: {
-                if on_2 == opcode::kLoadContextSlotNoCells {
+        let on = NodeBase::opcode(&raw const (*context).base.base);
+        match on {
+            Opcode::LoadContextSlotNoCells | Opcode::InitialValue => 'switch: {
+                if on == Opcode::LoadContextSlotNoCells {
                     loop {
-                        let load_prev_ctxt = NodeBase::Cast::<LoadContextSlotNoCells>(&raw mut (*context).base.base);
+                        let load_prev_ctxt = NodeBase::cast::<LoadContextSlotNoCells>(&raw mut (*context).base.base);
                         context = NodeBase::input(&raw mut (*load_prev_ctxt).base.base, 0).node();
-                        if !NodeBase::Is::<{ NodeBase::opcode_of_LoadContextSlotNoCells }>(
+                        if !NodeBase::is::<{ NodeBase::OPCODE_OF_LOAD_CONTEXT_SLOT_NO_CELLS as u16 }>(
                             &raw const (*context).base.base,
                         ) {
                             break;
@@ -1892,105 +5533,103 @@ impl KnownNodeAspects {
                     // incoming context InitialValue, since any other root (such as an
                     // allocated context or a HeapConstant) can have its parent context
                     // represented directly by a distinct ValueNode in the graph.
-                    if !NodeBase::Is::<{ NodeBase::opcode_of_InitialValue }>(&raw const (*context).base.base) {
-                        (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
+                    if !NodeBase::is::<{ NodeBase::OPCODE_OF_INITIAL_VALUE as u16 }>(&raw const (*context).base.base) {
+                        (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Always;
                         break 'switch;
                     }
                 }
                 // In OSR, local registers also start as InitialValues and may hold outer
-                // contexts saved by PushContext, which can alias PREVIOUS_INDEX loads
+                // contexts saved by push_context, which can alias PREVIOUS_INDEX loads
                 // from the incoming context.
-                if InitialValue::source(NodeBase::Cast::<InitialValue>(&raw mut (*context).base.base))
-                    .op_eq(Register::current_context())
+                if InitialValue::source(NodeBase::cast::<InitialValue>(&raw mut (*context).base.base))
+                    .eq(Register::current_context())
                 {
-                    (*this).may_have_aliasing_contexts_ = Self::ContextSlotLoadsAliasMerge(
-                        (*this).may_have_aliasing_contexts_,
-                        known_node_aspects_context_slot_loads_alias::kOnlyLoadsRelativeToCurrentContext,
+                    (*this).may_have_aliasing_contexts = Self::context_slot_loads_alias_merge(
+                        (*this).may_have_aliasing_contexts,
+                        ContextSlotLoadsAlias::OnlyLoadsRelativeToCurrentContext,
                     );
                 } else {
-                    (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
+                    (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Always;
                 }
             }
-            opcode::kHeapConstant => {
-                (*this).may_have_aliasing_contexts_ = Self::ContextSlotLoadsAliasMerge(
-                    (*this).may_have_aliasing_contexts_,
-                    known_node_aspects_context_slot_loads_alias::kOnlyLoadsRelativeToConstant,
+            Opcode::HeapConstant => {
+                (*this).may_have_aliasing_contexts = Self::context_slot_loads_alias_merge(
+                    (*this).may_have_aliasing_contexts,
+                    ContextSlotLoadsAlias::OnlyLoadsRelativeToConstant,
                 );
             }
-            opcode::kCreateFunctionContext | opcode::kInlinedAllocation => {
+            Opcode::CreateFunctionContext | Opcode::InlinedAllocation => {
                 // These can be precisely tracked.
             }
-            opcode::kLoadTaggedField => {
+            Opcode::LoadTaggedField => {
                 // Currently, the only way to leak a context via load tagged field is with
                 // JSFunction or JSGeneratorObject.
-                (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
+                (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Always;
             }
-            opcode::kCallRuntime => {
-                (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
+            Opcode::CallRuntime => {
+                (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Always;
             }
-            opcode::kGeneratorRestoreRegister => {
-                (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
+            Opcode::GeneratorRestoreRegister => {
+                (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Always;
             }
-            opcode::kPhi => {
-                (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
+            Opcode::Phi => {
+                (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Always;
             }
             _ => {
                 // This DCHECK only shows which kind of nodes can be a context, even if
                 // this DCHECK fails, it is always safe to set aliasing context mode to
-                // kAlways.
-                (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
+                // Always.
+                (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Always;
             }
         }
     }
 
-    pub unsafe fn ClearUnstableNodeAspectsForStoreMap(this: *mut Self, node: *mut StoreMap, is_tracing_enabled: bool) {
+    pub unsafe fn clear_unstable_node_aspects_for_store_map(
+        this: *mut Self,
+        node: *mut StoreMap,
+        is_tracing_enabled: bool,
+    ) {
         if !StoreMap::is_transitioning(node) {
             return;
         }
-        if Self::MarkSingleMapAsStale(this, StoreMap::ValueInput(node).node(), is_tracing_enabled) {
+        if Self::mark_single_map_as_stale(this, StoreMap::value_input(node).node(), is_tracing_enabled) {
             return;
         }
         // TODO(olivf): Only invalidate nodes with the same type.
-        Self::OnSideEffect(this);
-        if (*v8_flags.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
-            ostream::__Cr_op_shl_fn_54236(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(cout.p(), *kRed.p()),
-                        c"[KNA] StoreMap: Invalidate all unstable maps".as_ptr(),
-                    ),
-                    *kReset.p(),
+        Self::on_side_effect(this);
+        if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
+            basic_ostream::shl(
+                print_str(
+                    print_str(print_str(cout.p(), *RED.p()), c"[KNA] StoreMap: Invalidate all unstable maps".as_ptr()),
+                    *RESET.p(),
                 ),
-                Some(endl_i8_char_traits_i8),
+                Some(endl),
             );
         }
     }
 
-    pub unsafe fn ClearUnstableNodeAspectsForMigration(
+    pub unsafe fn clear_unstable_node_aspects_for_migration(
         this: *mut Self,
         object: *mut ValueNode,
         is_tracing_enabled: bool,
     ) {
-        if Self::MarkSingleMapAsStale(this, object, is_tracing_enabled) {
+        if Self::mark_single_map_as_stale(this, object, is_tracing_enabled) {
             return;
         }
         // TODO(olivf): Only invalidate nodes with the same type.
-        Self::OnSideEffect(this);
-        if (*v8_flags.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
-            ostream::__Cr_op_shl_fn_54236(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(cout.p(), *kRed.p()),
-                        c"[KNA] StoreMap: Invalidate all unstable maps".as_ptr(),
-                    ),
-                    *kReset.p(),
+        Self::on_side_effect(this);
+        if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
+            basic_ostream::shl(
+                print_str(
+                    print_str(print_str(cout.p(), *RED.p()), c"[KNA] StoreMap: Invalidate all unstable maps".as_ptr()),
+                    *RESET.p(),
                 ),
-                Some(endl_i8_char_traits_i8),
+                Some(endl),
             );
         }
     }
 
-    pub unsafe fn ClearUnstableNodeAspectsForElementsTransition(
+    pub unsafe fn clear_unstable_node_aspects_for_elements_transition(
         this: *mut Self,
         transition_sources: *const ZoneVector<MapRef>,
         is_tracing_enabled: bool,
@@ -1998,59 +5637,57 @@ impl KnownNodeAspects {
         // The transition only fires on objects whose current map is one of the
         // sources, so only facts about nodes that may hold such an object can go
         // stale; everything else survives.
-        let mut MaybeAliases =
-            KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_680 { transition_sources };
-        if Self::maglev_MarkMapsStaleIfAny_Lambda_Lambda_ref_457_dfe19(this, &raw const MaybeAliases) {
-            if (*v8_flags.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), *kRed.p()),
+        let mut maybe_aliases =
+            KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure_2 { transition_sources };
+        if Self::mark_maps_stale_if_any::<KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure_2>(
+            this,
+            &raw const maybe_aliases,
+        ) {
+            if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
+                basic_ostream::shl(
+                    print_str(
+                        print_str(
+                            print_str(cout.p(), *RED.p()),
                             c"[KNA] ElementsTransition: Invalidate source-map aliases".as_ptr(),
                         ),
-                        *kReset.p(),
+                        *RESET.p(),
                     ),
-                    Some(endl_i8_char_traits_i8),
+                    Some(endl),
                 );
             }
         }
         // A transitioning object's elements store may be reallocated; drop cached
         // elements for any node that may alias a source-mapped object (including
         // nodes whose map is unknown or already stale).
-        let const_it = KnaMap_PropertyKey_959f::find_PropertyKey_ref_const(
-            &raw const (*this).loaded_properties_,
-            &PropertyKey::Elements(),
-        );
-        if KnaMap_PropertyKey_959f_const_iterator::op_eq(
+        let const_it = KnaMapValueNodePtrKnaMap::find(&raw const (*this).loaded_properties, &PropertyKey::elements());
+        if KnaMapConstIteratorValueNodePtrKnaMap::eq(
             &raw const const_it,
-            &KnaMap_PropertyKey_959f::end(&raw const (*this).loaded_properties_),
-        ) || KnaMap_ValueNode_ptr_ValueNode_ptr::empty(
-            &raw const (*KnaMap_PropertyKey_959f_const_iterator::maglev_op_arrow_const_5eb29(&raw const const_it))
-                .second,
+            &KnaMapValueNodePtrKnaMap::end(&raw const (*this).loaded_properties),
+        ) || KnaMapValueNodePtrValueNodePtr::empty(
+            &raw const (*KnaMapConstIteratorValueNodePtrKnaMap::arrow(&raw const const_it)).second,
         ) {
             return;
         }
-        let it = KnaMap_PropertyKey_959f::find_PropertyKey_ref(
-            &raw mut (*this).loaded_properties_,
-            &PropertyKey::Elements(),
-        );
-        let dropped_any = KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_EraseIf_Lambda_Lambda_ref_382_df26d(
-            &raw mut (*it.op_arrow()).second,
-            &mut KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_700 {
+        let it = KnaMapValueNodePtrKnaMap::find_mut(&raw mut (*this).loaded_properties, &PropertyKey::elements());
+        let dropped_any = KnaMapValueNodePtrValueNodePtr::erase_if::<
+            KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure,
+        >(
+            &raw mut (*it.arrow()).second,
+            &mut KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure {
                 this_: this,
-                MaybeAliases: &raw mut MaybeAliases,
+                maybe_aliases: &raw mut maybe_aliases,
             },
         ) > 0;
-        if dropped_any && ((*v8_flags.p()).trace_maglev_kna.to_bool() && is_tracing_enabled) {
-            ostream::__Cr_op_shl_fn_54236(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(cout.p(), *kRed.p()),
+        if dropped_any && ((*V8_FLAGS.p()).trace_maglev_kna.to_bool() && is_tracing_enabled) {
+            basic_ostream::shl(
+                print_str(
+                    print_str(
+                        print_str(cout.p(), *RED.p()),
                         c"[KNA] ElementsTransition: Drop aliased [Elements]".as_ptr(),
                     ),
-                    *kReset.p(),
+                    *RESET.p(),
                 ),
-                Some(endl_i8_char_traits_i8),
+                Some(endl),
             );
         }
     }
@@ -2058,11 +5695,11 @@ impl KnownNodeAspects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_680 {
+pub struct KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure_2 {
     pub transition_sources: *const ZoneVector<MapRef>,
 }
 
-impl KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_680 {
+impl KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
         for source in rt::values(
@@ -2079,24 +5716,40 @@ impl KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_680 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_700 {
+pub struct KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure {
     pub this_: *mut KnownNodeAspects,
-    pub MaybeAliases: *mut KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_680,
+    pub maybe_aliases: *mut KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure_2,
 }
 
-impl KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_700 {
+impl KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut ValueNode, p2: *const *mut ValueNode) -> bool {
-        let info = KnownNodeAspects::TryGetInfoWithFreshMaps((*this).this_, obj);
+        let info = KnownNodeAspects::try_get_info_with_fresh_maps((*this).this_, obj);
         if info.is_null() {
             return true;
         }
         let maps = NodeInfo::possible_maps(info);
-        __Cr_any_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_35_ea0aa(
+        any_of_const_iterator::<KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure_2>(
             ZoneCompactSet::<MapRef>::begin(maps),
             ZoneCompactSet::<MapRef>::end(maps),
-            *(*this).MaybeAliases,
+            *(*this).maybe_aliases,
         )
+    }
+}
+
+impl minimize_command::Call<MapRef, bool, 0, (), 0>
+    for KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure_2
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, map: MapRef) -> bool {
+        KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure_2::call(this, map)
+    }
+}
+
+impl Call_10<*mut ValueNode, *mut ValueNode> for KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, obj: *mut ValueNode, p2: *const *mut ValueNode) -> bool {
+        KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure::call(this, obj, p2)
     }
 }
 
@@ -2105,208 +5758,196 @@ impl KnownNodeAspects {
     /// stale, otherwise nullptr. Cached [Elements] facts survive an elements-kind
     /// transition only for such objects: stale or unknown maps mean the object
     /// may alias a transition source, whose elements store can be reallocated.
-    pub unsafe fn TryGetInfoWithFreshMaps(this: *const Self, object: *mut ValueNode) -> *const NodeInfo {
-        let info = Self::TryGetInfoFor(this, object);
+    pub unsafe fn try_get_info_with_fresh_maps(this: *const Self, object: *mut ValueNode) -> *const NodeInfo {
+        let info = Self::try_get_info_for(this, object);
         if info.is_null() || !NodeInfo::possible_maps_are_known(info) || NodeInfo::maps_are_stale(info) {
             return std::ptr::null::<NodeInfo>();
         }
         info
     }
 
-    pub unsafe fn ClearUnstableNodeAspects(this: *mut Self, is_tracing_enabled: bool) {
-        if (*v8_flags.p()).trace_maglev_kna.to_bool() {
-            ostream::__Cr_op_shl_fn_54236(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(cout.p(), *kRed.p()),
-                        c"[KNA] Invalidate: all unstable aspects".as_ptr(),
-                    ),
-                    *kReset.p(),
+    pub unsafe fn clear_unstable_node_aspects(this: *mut Self, is_tracing_enabled: bool) {
+        if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() {
+            basic_ostream::shl(
+                print_str(
+                    print_str(print_str(cout.p(), *RED.p()), c"[KNA] Invalidate: all unstable aspects".as_ptr()),
+                    *RESET.p(),
                 ),
-                Some(endl_i8_char_traits_i8),
+                Some(endl),
             );
         }
-        Self::OnSideEffect(this);
+        Self::on_side_effect(this);
         // Side-effects can change object contents, so we have to clear
         // our known loaded properties -- however, constant properties are known
         // to not change (and we added a dependency on this), so we don't have to
         // clear those.
-        KnaMap_PropertyKey_959f::maglev_clear_2ddf5(&raw mut (*this).loaded_properties_);
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-        KnaMap_0f6e::maglev_clear_d65ad(&raw mut (*this).loaded_context_slots_);
-        (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kNever;
+        KnaMapValueNodePtrKnaMap::clear(&raw mut (*this).loaded_properties);
+        KnaMapValueNodePtrValueNodePtrPair::clear(&raw mut (*this).loaded_tagged_keyed_properties);
+        KnaMapValueNodePtrValueNodePtrTuple::clear(&raw mut (*this).loaded_context_slots);
+        (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Never;
     }
 
     /// Loop headers can safely clone the node types, since those won't be
     /// invalidated in the loop body, and similarly stable maps will have
     /// dependencies installed. Unstable maps however might be invalidated by
     /// calls, and we don't know about these until it's too late.
-    pub unsafe fn CloneForLoopHeader(
+    pub unsafe fn clone_for_loop_header(
         this: *const Self,
         mut optimistic: bool,
         mut loop_effects: *mut LoopEffects,
-    ) -> __Cr_unique_ptr_3dab3<Self, KnownNodeAspects_Deleter> {
-        KnownNodeAspects_KNAPool::New_db45((*this).pool_, this, &raw mut optimistic, &raw mut loop_effects)
+    ) -> unique_ptr<Self, KnownNodeAspectsDeleter> {
+        KNAPool::make_bool((*this).pool, this, &raw mut optimistic, &raw mut loop_effects)
     }
 
-    /// Copy constructor for CloneForLoopHeader.
-    pub unsafe fn ctor_KnownNodeAspects_ref_bool_LoopEffects_ptr(
+    /// Copy constructor for clone_for_loop_header.
+    pub unsafe fn construct_with_other(
         this: *mut Self,
         other: *const Self,
         optimistic_initial_state: bool,
         loop_effects: *mut LoopEffects,
     ) {
-        (*this).pool_ = (*other).pool_;
-        (*this).loaded_constant_properties_ =
-            KnaMap_PropertyKey_959f::new(&raw const (*other).loaded_constant_properties_);
-        (*this).loaded_properties_ =
-            KnaMap_PropertyKey_959f::new_Pool_ptr(&raw mut (*(*this).pool_).loaded_property_pool);
-        (*this).loaded_tagged_keyed_properties_ =
-            KnaMap_58f6::new_Pool_ptr(&raw mut (*(*this).pool_).tagged_keyed_pool);
-        (*this).loaded_context_constants_ = KnaMap_0f6e::new(&raw const (*other).loaded_context_constants_);
-        (*this).loaded_context_slots_ = KnaMap_0f6e::new_Pool_ptr(&raw mut (*(*this).pool_).context_slots_pool);
-        (*this).available_expressions_ =
-            KnaMap_u32_AvailableExpression::new_Pool_ptr(&raw mut (*(*this).pool_).available_expressions_pool);
-        (*this).side_effects_require_invalidation_ = false;
-        (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kNever;
-        (*this).effect_epoch_ = (*other).effect_epoch_;
-        (*this).node_infos_ = KnaMap_ValueNode_ptr_NodeInfo::new_Pool_ptr(&raw mut (*(*this).pool_).node_infos_pool);
-        (*this).virtual_objects_ = (*other).virtual_objects_;
-        if !(*other).side_effects_require_invalidation_ {
-            KnaMap_ValueNode_ptr_NodeInfo::maglev_op_assign_T_2b14b(
-                &raw mut (*this).node_infos_,
-                &raw const (*other).node_infos_,
-            );
+        (*this).pool = (*other).pool;
+        (*this).loaded_constant_properties =
+            KnaMapValueNodePtrKnaMap::new_copy(&raw const (*other).loaded_constant_properties);
+        (*this).loaded_properties = KnaMapValueNodePtrKnaMap::new(&raw mut (*(*this).pool).loaded_property_pool);
+        (*this).loaded_tagged_keyed_properties =
+            KnaMapValueNodePtrValueNodePtrPair::new(&raw mut (*(*this).pool).tagged_keyed_pool);
+        (*this).loaded_context_constants =
+            KnaMapValueNodePtrValueNodePtrTuple::new_copy(&raw const (*other).loaded_context_constants);
+        (*this).loaded_context_slots =
+            KnaMapValueNodePtrValueNodePtrTuple::new(&raw mut (*(*this).pool).context_slots_pool);
+        (*this).available_expressions =
+            KnaMapAvailableExpression::new(&raw mut (*(*this).pool).available_expressions_pool);
+        (*this).side_effects_require_invalidation = false;
+        (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Never;
+        (*this).effect_epoch = (*other).effect_epoch;
+        (*this).node_infos = KnaMapNodeInfo::new(&raw mut (*(*this).pool).node_infos_pool);
+        (*this).virtual_objects = (*other).virtual_objects;
+        if !(*other).side_effects_require_invalidation {
+            KnaMapNodeInfo::assign(&raw mut (*this).node_infos, &raw const (*other).node_infos);
         } else if optimistic_initial_state
             && !(*loop_effects).unstable_aspects_cleared
             && !(*loop_effects).elements_kind_transitioned
         {
-            KnaMap_ValueNode_ptr_NodeInfo::maglev_op_assign_T_2b14b(
-                &raw mut (*this).node_infos_,
-                &raw const (*other).node_infos_,
-            );
-            (*this).side_effects_require_invalidation_ = (*other).side_effects_require_invalidation_;
+            KnaMapNodeInfo::assign(&raw mut (*this).node_infos, &raw const (*other).node_infos);
+            (*this).side_effects_require_invalidation = (*other).side_effects_require_invalidation;
         } else {
             {
-                let mut t_2 = rt::room!(KnownNodeAspects_ctor_Lambda_773);
-                rt::temp!(t_1, KnaMap_ValueNode_ptr_NodeInfo);
-                KnaMap_ValueNode_ptr_NodeInfo::ctor_Lambda(t_1.p(), &raw const (*other).node_infos_, {
-                    t_2 = KnownNodeAspects_ctor_Lambda_773 { _empty: 0 };
-                    &raw mut t_2
+                let mut t = rt::room!(KnownNodeAspectsClosure_3);
+                rt::temp!(t_2, KnaMapNodeInfo);
+                KnaMapNodeInfo::construct(t_2.p(), &raw const (*other).node_infos, {
+                    t = KnownNodeAspectsClosure_3 { _empty: 0 };
+                    &raw mut t
                 });
-                KnaMap_ValueNode_ptr_NodeInfo::maglev_op_assign_T_33d05(&raw mut (*this).node_infos_, t_1.live());
+                KnaMapNodeInfo::assign_move(&raw mut (*this).node_infos, t_2.live());
             }
         }
-        // LINT.IfChange(CloneForLoopHeader)
+        // LINT.IfChange(clone_for_loop_header)
         if optimistic_initial_state && !(*loop_effects).unstable_aspects_cleared {
             // IMPORTANT: Whatever we clone here needs to be checked for consistency
-            // in when we try to terminate the loop in `IsCompatibleWithLoopHeader`.
-            if set_ValueNode_ptr_02b1::__Cr_empty_const_455a9(&raw const (*loop_effects).objects_written.base)
-                && set_PropertyKey_060a::__Cr_empty_const_455a9(&raw const (*loop_effects).keys_cleared.base)
+            // in when we try to terminate the loop in `is_compatible_with_loop_header`.
+            if SetValueNodePtrZoneAllocator::empty(&raw const (*loop_effects).objects_written.base)
+                && SetPropertyKey::empty(&raw const (*loop_effects).keys_cleared.base)
                 && !(*loop_effects).elements_kind_transitioned
             {
-                KnaMap_PropertyKey_959f::op_assign_KnaMap_PropertyKey_959f_ref(
-                    &raw mut (*this).loaded_properties_,
-                    &raw const (*other).loaded_properties_,
+                KnaMapValueNodePtrKnaMap::assign(
+                    &raw mut (*this).loaded_properties,
+                    &raw const (*other).loaded_properties,
                 );
             } else {
                 let mut filter =
                     LoopInvariantPropertyFilter::new(loop_effects, &raw const (*loop_effects).objects_written, this);
-                KnaMap_PropertyKey_959f::op_assign_KnaMap_PropertyKey_959f_ref(
-                    &raw mut (*this).loaded_properties_,
-                    &raw const (*other).loaded_properties_,
+                KnaMapValueNodePtrKnaMap::assign(
+                    &raw mut (*this).loaded_properties,
+                    &raw const (*other).loaded_properties,
                 );
-                KnaMap_PropertyKey_959f::maglev_EraseIf_Lambda_Lambda_ref_382_e3643(
-                    &raw mut (*this).loaded_properties_,
-                    &mut KnownNodeAspects_ctor_Lambda_790 { filter: &raw mut filter },
+                KnaMapValueNodePtrKnaMap::erase_if_2::<KnownNodeAspectsClosure_2>(
+                    &raw mut (*this).loaded_properties,
+                    &mut KnownNodeAspectsClosure_2 { filter: &raw mut filter },
                 );
             }
-            if set_3e82::__Cr_empty_const_455a9(&raw const (*loop_effects).context_slot_written.base) {
-                KnaMap_0f6e::maglev_op_assign_T_2b14b(
-                    &raw mut (*this).loaded_context_slots_,
-                    &raw const (*other).loaded_context_slots_,
+            if SetValueNodePtrTupleZoneAllocator::empty(&raw const (*loop_effects).context_slot_written.base) {
+                KnaMapValueNodePtrValueNodePtrTuple::assign(
+                    &raw mut (*this).loaded_context_slots,
+                    &raw const (*other).loaded_context_slots,
                 );
             } else {
-                let mut slot_written =
-                    IgnoreListCursor::<tuple_ValueNode_ptr_i32>::new(&raw const (*loop_effects).context_slot_written);
-                let mut begin_1 = KnaMap_0f6e::begin(&raw const (*other).loaded_context_slots_);
-                let end_1 = KnaMap_0f6e::end(&raw const (*other).loaded_context_slots_);
-                while KnaMap_0f6e_const_iterator::op_ne(&raw const begin_1, &raw const end_1) {
+                let mut slot_written = IgnoreListCursorValueNode::new(&raw const (*loop_effects).context_slot_written);
+                let mut begin = KnaMapValueNodePtrValueNodePtrTuple::begin(&raw const (*other).loaded_context_slots);
+                let end = KnaMapValueNodePtrValueNodePtrTuple::end(&raw const (*other).loaded_context_slots);
+                while KnaMapConstIteratorValueNodePtrValueNodePtrTuple::ne(&raw const begin, &raw const end) {
                     'next: {
-                        let mut loaded = *KnaMap_0f6e_const_iterator::maglev_op_deref_const_b1e77(&raw const begin_1);
+                        let mut loaded = *KnaMapConstIteratorValueNodePtrValueNodePtrTuple::deref(&raw const begin);
                         if loaded.second.is_null() {
                             break 'next;
                         }
-                        loaded.second = ValueNode::UnwrapIdentities(loaded.second);
-                        if !IgnoreListCursor::<tuple_ValueNode_ptr_i32>::Contains_tuple_ValueNode_ptr_i32_ref(
-                            &raw mut slot_written,
-                            &raw const loaded.first,
-                        ) {
-                            KnaMap_0f6e::emplace(&raw mut (*this).loaded_context_slots_, &raw const loaded);
+                        loaded.second = ValueNode::unwrap_identities(loaded.second);
+                        if !IgnoreListCursorValueNode::contains(&raw mut slot_written, &raw const loaded.first) {
+                            KnaMapValueNodePtrValueNodePtrTuple::emplace(
+                                &raw mut (*this).loaded_context_slots,
+                                &raw const loaded,
+                            );
                         }
                     }
-                    KnaMap_0f6e_const_iterator::maglev_op_inc_0c633(&raw mut begin_1);
+                    KnaMapConstIteratorValueNodePtrValueNodePtrTuple::inc(&raw mut begin);
                 }
             }
-            if !KnaMap_0f6e::empty(&raw const (*this).loaded_context_slots_) {
+            if !KnaMapValueNodePtrValueNodePtrTuple::empty(&raw const (*this).loaded_context_slots) {
                 if (*loop_effects).may_have_aliasing_contexts {
-                    (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
+                    (*this).may_have_aliasing_contexts = ContextSlotLoadsAlias::Always;
                 } else {
-                    (*this).may_have_aliasing_contexts_ = Self::may_have_aliasing_contexts(other);
+                    (*this).may_have_aliasing_contexts = Self::may_have_aliasing_contexts(other);
                 }
             }
         }
-        // LINT.ThenChange(:IsCompatibleWithLoopHeader)
+        // LINT.ThenChange(:is_compatible_with_loop_header)
 
         // To account for the back-jump we must not allow effects to be reshuffled
         // across loop headers.
         // TODO(olivf): Only do this if the loop contains write effects.
         Self::increment_effect_epoch(this);
-        let mut begin_2 = KnaMap_u32_AvailableExpression::begin(&raw const (*other).available_expressions_);
-        let end_2 = KnaMap_u32_AvailableExpression::end(&raw const (*other).available_expressions_);
-        while KnaMap_u32_AvailableExpression_const_iterator::op_ne(&raw const begin_2, &raw const end_2) {
-            let e = KnaMap_u32_AvailableExpression_const_iterator::maglev_op_deref_const_b1e77(&raw const begin_2);
-            if (*e).second.effect_epoch >= (*this).effect_epoch_ {
-                KnaMap_u32_AvailableExpression::emplace_pair_u32_AvailableExpression_ref(
-                    &raw mut (*this).available_expressions_,
-                    e,
-                );
+        let mut begin = KnaMapAvailableExpression::begin(&raw const (*other).available_expressions);
+        let end = KnaMapAvailableExpression::end(&raw const (*other).available_expressions);
+        while KnaMapConstIteratorAvailableExpression::ne(&raw const begin, &raw const end) {
+            let e = KnaMapConstIteratorAvailableExpression::deref(&raw const begin);
+            if (*e).second.effect_epoch >= (*this).effect_epoch {
+                KnaMapAvailableExpression::emplace(&raw mut (*this).available_expressions, e);
             }
-            KnaMap_u32_AvailableExpression_const_iterator::maglev_op_inc_0c633(&raw mut begin_2);
+            KnaMapConstIteratorAvailableExpression::inc(&raw mut begin);
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_ctor_Lambda_773 {
+pub struct KnownNodeAspectsClosure_3 {
     pub _empty: u8,
 }
 
-impl KnownNodeAspects_ctor_Lambda_773 {
+impl KnownNodeAspectsClosure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut ValueNode, info: *mut NodeInfo) { NodeInfo::OnSideEffect(info); }
+    pub unsafe fn call(this: *const Self, p1: *mut ValueNode, info: *mut NodeInfo) { NodeInfo::on_side_effect(info); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_ctor_Lambda_790 {
+pub struct KnownNodeAspectsClosure_2 {
     pub filter: *mut LoopInvariantPropertyFilter,
 }
 
-impl KnownNodeAspects_ctor_Lambda_790 {
+impl KnownNodeAspectsClosure_2 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         key: PropertyKey,
-        props_for_key: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
+        props_for_key: *mut KnaMapValueNodePtrValueNodePtr,
     ) -> bool {
-        if !LoopInvariantPropertyFilter::StartKey((*this).filter, key) {
+        if !LoopInvariantPropertyFilter::start_key((*this).filter, key) {
             return true;
         }
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_EraseIf_Lambda_Lambda_ref_382_9c65f(
+        KnaMapValueNodePtrValueNodePtr::erase_if::<KnownNodeAspectsClosure>(
             props_for_key,
-            &mut KnownNodeAspects_ctor_Lambda_call_Lambda { filter: (*this).filter },
+            &mut KnownNodeAspectsClosure { filter: (*this).filter },
         );
         false
     }
@@ -2314,49 +5955,71 @@ impl KnownNodeAspects_ctor_Lambda_790 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_ctor_Lambda_call_Lambda {
+pub struct KnownNodeAspectsClosure {
     pub filter: *mut LoopInvariantPropertyFilter,
 }
 
-impl KnownNodeAspects_ctor_Lambda_call_Lambda {
+impl KnownNodeAspectsClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut ValueNode, val: *mut ValueNode) -> bool {
-        !LoopInvariantPropertyFilter::ObjectInvariant((*this).filter, obj)
+        !LoopInvariantPropertyFilter::object_invariant((*this).filter, obj)
+    }
+}
+
+pub trait Call_4: Sized {
+    unsafe fn call(this: *const Self, p1: *mut ValueNode, info: *mut NodeInfo);
+}
+
+impl Call_4 for KnownNodeAspectsClosure_3 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, p1: *mut ValueNode, info: *mut NodeInfo) {
+        KnownNodeAspectsClosure_3::call(this, p1, info)
+    }
+}
+
+impl maglev_kna_map::Call_5<PropertyKey, KnaMapValueNodePtrValueNodePtr> for KnownNodeAspectsClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, key: PropertyKey, props_for_key: *mut KnaMapValueNodePtrValueNodePtr) -> bool {
+        KnownNodeAspectsClosure_2::call(this, key, props_for_key)
+    }
+}
+
+impl Call_5<*mut ValueNode, *mut ValueNode> for KnownNodeAspectsClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, obj: *mut ValueNode, val: *mut ValueNode) -> bool {
+        KnownNodeAspectsClosure::call(this, obj, val)
     }
 }
 
 impl KnownNodeAspects {
-    /// If IsCompatibleWithLoopHeader(other) returns true, it means that
+    /// If is_compatible_with_loop_header(other) returns true, it means that
     /// Merge(other) would not remove any information from `this`.
-    /// LINT.IfChange(IsCompatibleWithLoopHeader)
-    pub unsafe fn IsCompatibleWithLoopHeader(this: *const Self, loop_header: *const Self) -> bool {
+    /// LINT.IfChange(is_compatible_with_loop_header)
+    pub unsafe fn is_compatible_with_loop_header(this: *const Self, loop_header: *const Self) -> bool {
         // Analysis state can change with loads.
-        if !KnaMap_0f6e::empty(&raw const (*loop_header).loaded_context_slots_)
-            && Self::may_have_aliasing_contexts(loop_header) != known_node_aspects_context_slot_loads_alias::kAlways
+        if !KnaMapValueNodePtrValueNodePtrTuple::empty(&raw const (*loop_header).loaded_context_slots)
+            && !matches!(Self::may_have_aliasing_contexts(loop_header), ContextSlotLoadsAlias::Always)
             && Self::may_have_aliasing_contexts(loop_header) != Self::may_have_aliasing_contexts(this)
-            && Self::may_have_aliasing_contexts(this) != known_node_aspects_context_slot_loads_alias::kNever
+            && !matches!(Self::may_have_aliasing_contexts(this), ContextSlotLoadsAlias::Never)
         {
-            if (*v8_flags.p()).trace_maglev_loop_speeling.to_bool() {
-                op_shl_char_traits_i8_i8_ptr(
+            if (*V8_FLAGS.p()).trace_maglev_loop_speeling.to_bool() {
+                print_str(
                     cout.p(),
                     c"KNA after loop has incompatible loop_header.may_have_aliasing_contexts\n".as_ptr(),
                 );
             }
             return false;
         }
-        let had_effects = (*this).effect_epoch_ != (*loop_header).effect_epoch_;
+        let had_effects = (*this).effect_epoch != (*loop_header).effect_epoch;
         if !had_effects {
-            if !AspectIncludes_40e9(
-                &raw const (*loop_header).node_infos_,
-                &raw const (*this).node_infos_,
-                Some(NodeInfoTypeIs),
-                Some(NodeInfoIsEmpty),
+            if !aspect_includes::<*mut ValueNode, NodeInfo, *const NodeInfo, Option<unsafe fn(*const NodeInfo) -> bool>>(
+                &raw const (*loop_header).node_infos,
+                &raw const (*this).node_infos,
+                Some(node_info_type_is),
+                Some(node_info_is_empty),
             ) {
-                if (*v8_flags.p()).trace_maglev_loop_speeling.to_bool() {
-                    op_shl_char_traits_i8_i8_ptr(
-                        cout.p(),
-                        c"KNA after effectless loop has incompatible node_infos\n".as_ptr(),
-                    );
+                if (*V8_FLAGS.p()).trace_maglev_loop_speeling.to_bool() {
+                    print_str(cout.p(), c"KNA after effectless loop has incompatible node_infos\n".as_ptr());
                 }
                 return false;
             }
@@ -2365,17 +6028,17 @@ impl KnownNodeAspects {
 
             return true;
         }
-        if !AspectIncludes_40e9(
-            &raw const (*loop_header).node_infos_,
-            &raw const (*this).node_infos_,
-            Some(LoopHeaderCompatibleWithBackEdge),
-            Some(NodeInfoIsEmpty),
+        if !aspect_includes::<*mut ValueNode, NodeInfo, *const NodeInfo, Option<unsafe fn(*const NodeInfo) -> bool>>(
+            &raw const (*loop_header).node_infos,
+            &raw const (*this).node_infos,
+            Some(loop_header_compatible_with_back_edge),
+            Some(node_info_is_empty),
         ) {
-            if (*v8_flags.p()).trace_maglev_loop_speeling.to_bool() {
-                op_shl_char_traits_i8_i8_ptr(cout.p(), c"KNA after loop has incompatible node_infos\n".as_ptr());
+            if (*V8_FLAGS.p()).trace_maglev_loop_speeling.to_bool() {
+                print_str(cout.p(), c"KNA after loop has incompatible node_infos\n".as_ptr());
             }
-            // When `!had_effects`, LoopHeaderCompatibleWithBackEdge only runs as
-            // debug-mode verification of effect_epoch_ maintenance. However, there are
+            // When `!had_effects`, loop_header_compatible_with_back_edge only runs as
+            // debug-mode verification of effect_epoch maintenance. However, there are
             // semantic differences between the epoch and NodeInfo, which means that the
             // two can occasionally disagree and *both are correct*.
             //
@@ -2393,14 +6056,14 @@ impl KnownNodeAspects {
             //
             // That means the following check, which we originally had here, does not
             // hold in general wrt the expectation that `!had_effects ->
-            // LoopHeaderCompatibleWithBackEdge`. It *is* possible for the latter to be
+            // loop_header_compatible_with_back_edge`. It *is* possible for the latter to be
             // `false`, while the epoch says "no side effects occurred".
             //
             // Disable this check for now, BUT come back soon and find a better
             // solution.
             //
-            // Note that when `had_effects == true`, LoopHeaderCompatibleWithBackEdge
-            // is NOT just for verification. Instead, it detects when node_infos_
+            // Note that when `had_effects == true`, loop_header_compatible_with_back_edge
+            // is NOT just for verification. Instead, it detects when node_infos
             // indicate relevant side effects.
             //
             // TODO(jgruber,olivf): Investigate further what an appropriate check could
@@ -2409,26 +6072,23 @@ impl KnownNodeAspects {
             // DCHECK(had_effects);
             return false;
         }
-        if !MaybeEmptyAspectIncludes_4200(
-            &raw const (*loop_header).loaded_properties_,
-            &raw const (*this).loaded_properties_,
-            &KnownNodeAspects_IsCompatibleWithLoopHeader_Lambda { _empty: 0 },
+        if !maybe_empty_aspect_includes(
+            &raw const (*loop_header).loaded_properties,
+            &raw const (*this).loaded_properties,
+            &IsCompatibleWithLoopHeaderClosure { _empty: 0 },
         ) {
-            if (*v8_flags.p()).trace_maglev_loop_speeling.to_bool() {
-                op_shl_char_traits_i8_i8_ptr(cout.p(), c"KNA after loop has incompatible loaded_properties\n".as_ptr());
+            if (*V8_FLAGS.p()).trace_maglev_loop_speeling.to_bool() {
+                print_str(cout.p(), c"KNA after loop has incompatible loaded_properties\n".as_ptr());
             }
             return false;
         }
-        if !MaybeNullAspectIncludes_20ac(
-            &raw const (*loop_header).loaded_context_slots_,
-            &raw const (*this).loaded_context_slots_,
-            Some(SameValue),
+        if !maybe_null_aspect_includes(
+            &raw const (*loop_header).loaded_context_slots,
+            &raw const (*this).loaded_context_slots,
+            Some(same_value),
         ) {
-            if (*v8_flags.p()).trace_maglev_loop_speeling.to_bool() {
-                op_shl_char_traits_i8_i8_ptr(
-                    cout.p(),
-                    c"KNA after loop has incompatible loaded_context_slots\n".as_ptr(),
-                );
+            if (*V8_FLAGS.p()).trace_maglev_loop_speeling.to_bool() {
+                print_str(cout.p(), c"KNA after loop has incompatible loaded_context_slots\n".as_ptr());
             }
             return false;
         }
@@ -2438,43 +6098,43 @@ impl KnownNodeAspects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_IsCompatibleWithLoopHeader_Lambda {
+pub struct IsCompatibleWithLoopHeaderClosure {
     pub _empty: u8,
 }
 
-impl KnownNodeAspects_IsCompatibleWithLoopHeader_Lambda {
+impl IsCompatibleWithLoopHeaderClosure {
     #[inline]
-    pub unsafe fn call_051c(
+    pub unsafe fn call(
         this: *const Self,
-        a: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
-        b: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        a: *const KnaMapValueNodePtrValueNodePtr,
+        b: *const KnaMapValueNodePtrValueNodePtr,
     ) -> bool {
-        AspectIncludes_fd87(a, b, Some(SameValue), std::ptr::null_mut::<rt::c_void>())
+        aspect_includes_value_node(a, b, Some(same_value))
     }
 }
 
 impl KnownNodeAspects {
-    // LINT.ThenChange(:LoopInvariantFacts, :CloneForLoopHeader)
+    // LINT.ThenChange(:LoopInvariantFacts, :clone_for_loop_header)
 
-    pub unsafe fn ClearAliasedContextSlotsFor(
-        ret: *mut SmallZoneVector<tuple_ValueNode_ptr_i32, 8>,
+    pub unsafe fn clear_aliased_context_slots_for(
+        ret: *mut SmallZoneVectorValueNodePtrTuple,
         this: *mut Self,
         mut graph: *mut Graph,
         mut context: *mut ValueNode,
         mut offset: i32,
         mut value: *mut ValueNode,
     ) {
-        SmallZoneVector::<tuple_ValueNode_ptr_i32, 8>::ctor::<{ base_kInlineSize_ff5f3 }>(ret, Graph::zone(graph));
-        Self::UpdateMayHaveAliasingContexts(
+        SmallZoneVectorValueNodePtrTuple::construct::<{ INLINE_SIZE_8 }>(ret, Graph::zone(graph));
+        Self::update_may_have_aliasing_contexts(
             this,
             Graph::broker(graph),
             JSHeapBroker::local_isolate(Graph::broker(graph)),
             context,
         );
-        if Self::may_have_aliasing_contexts(this) == known_node_aspects_context_slot_loads_alias::kAlways {
-            KnaMap_0f6e::maglev_MutateValues_Lambda_Lambda_ref_340_14d4e(
-                &raw mut (*this).loaded_context_slots_,
-                &mut KnownNodeAspects_ClearAliasedContextSlotsFor_Lambda {
+        if matches!(Self::may_have_aliasing_contexts(this), ContextSlotLoadsAlias::Always) {
+            KnaMapValueNodePtrValueNodePtrTuple::mutate_values::<ClearAliasedContextSlotsForClosure>(
+                &raw mut (*this).loaded_context_slots,
+                &mut ClearAliasedContextSlotsForClosure {
                     offset: &raw mut offset,
                     context: &raw mut context,
                     value: &raw mut value,
@@ -2488,34 +6148,34 @@ impl KnownNodeAspects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_ClearAliasedContextSlotsFor_Lambda {
+pub struct ClearAliasedContextSlotsForClosure {
     pub offset: *mut i32,
     pub context: *mut *mut ValueNode,
     pub value: *mut *mut ValueNode,
     pub graph: *mut *mut Graph,
-    pub aliased_slots_: *mut SmallZoneVector<tuple_ValueNode_ptr_i32, 8>,
+    pub aliased_slots_: *mut SmallZoneVectorValueNodePtrTuple,
 }
 
-impl KnownNodeAspects_ClearAliasedContextSlotsFor_Lambda {
+impl ClearAliasedContextSlotsForClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: *const tuple_ValueNode_ptr_i32, cached_val: *mut *mut ValueNode) {
-        let cached_offset = *get_i32_ValueNode_ptr_i32(key);
-        let cached_context = *get_ValueNode_ptr_ValueNode_ptr_i32(key);
+    pub unsafe fn call(this: *const Self, key: *const tuple_2<*mut ValueNode, i32>, cached_val: *mut *mut ValueNode) {
+        let cached_offset = *get_value_node::<i32, 1>(key);
+        let cached_context = *get_value_node::<*mut ValueNode, 0>(key);
         if cached_offset == *(*this).offset
             && cached_context != *(*this).context
             && *cached_val != *(*this).value
-            && Graph::ContextMayAlias(*(*this).graph, cached_context, OptionalRef::<ScopeInfoRef>::new())
+            && Graph::context_may_alias(*(*this).graph, cached_context, OptionalRef::<ScopeInfoRef>::new())
         {
-            if (*v8_flags.p()).trace_maglev_kna.to_bool() {
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_char_traits_i8_i8_ptr(
-                        crate::src::maglev::maglev_graph_labeller::op_shl(
-                            op_shl_char_traits_i8_i8_ptr(
-                                ostream::op_shl_i32(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_PrintNodeLabel_ref(
-                                            op_shl_char_traits_i8_i8_ptr(
-                                                op_shl_char_traits_i8_i8_ptr(cout.p(), *kRed.p()),
+            if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() {
+                basic_ostream::shl(
+                    print_str(
+                        print_print_node(
+                            print_str(
+                                basic_ostream::shl_i32(
+                                    print_str(
+                                        print_print_node_label(
+                                            print_str(
+                                                print_str(cout.p(), *RED.p()),
                                                 c"[KNA] Clear context slot: ".as_ptr(),
                                             ),
                                             &PrintNodeLabel::new(&raw const (*cached_context).base.base),
@@ -2528,14 +6188,14 @@ impl KnownNodeAspects_ClearAliasedContextSlotsFor_Lambda {
                             ),
                             &PrintNode::new(&raw const (**(*this).value).base.base, false, false),
                         ),
-                        *kReset.p(),
+                        *RESET.p(),
                     ),
-                    Some(endl_i8_char_traits_i8),
+                    Some(endl),
                 );
             }
             *cached_val = std::ptr::null_mut::<ValueNode>();
-            base_SmallVector_cb3a9::<tuple_ValueNode_ptr_i32, 8>::push_back(
-                (*this).aliased_slots_ as *mut base_SmallVector_cb3a9<tuple_ValueNode_ptr_i32, 8>,
+            SmallVectorValueNodePtrTupleZoneAllocator::push_back(
+                (*this).aliased_slots_ as *mut SmallVectorValueNodePtrTupleZoneAllocator,
                 *key,
             );
         }
@@ -2543,48 +6203,47 @@ impl KnownNodeAspects_ClearAliasedContextSlotsFor_Lambda {
 }
 
 impl KnownNodeAspects {
-    pub unsafe fn SetContextCachedValue(
+    pub unsafe fn set_context_cached_value(
         this: *mut Self,
         context: *mut ValueNode,
         offset: i32,
         mut value: *mut ValueNode,
         assigned: MaybeAssignedFlag,
     ) -> bool {
-        value = ValueNode::UnwrapIdentities(value);
-        if assigned == kNotAssigned {
-            let root_const =
-                NodeBase::TryCast::<RootConstant, { NodeBase::opcode_of_RootConstant }>(&raw mut (*value).base.base);
+        value = ValueNode::unwrap_identities(value);
+        if matches!(assigned, MaybeAssignedFlag::NotAssigned) {
+            let root_const = NodeBase::try_cast::<RootConstant, { NodeBase::OPCODE_OF_ROOT_CONSTANT as u16 }>(
+                &raw mut (*value).base.base,
+            );
             if !root_const.is_null() {
-                if RootConstant::index(root_const) == root_index::kTdzHoleValue {
-                    KnaMap_0f6e::erase_tuple_ValueNode_ptr_i32_ref(
-                        &raw mut (*this).loaded_context_constants_,
-                        &tuple_ValueNode_ptr_i32::new_ValueNode_ptr_ref(context, offset),
+                if matches!(RootConstant::index(root_const), RootIndex::TdzHoleValue) {
+                    KnaMapValueNodePtrValueNodePtrTuple::erase(
+                        &raw mut (*this).loaded_context_constants,
+                        &tuple_2::<*mut ValueNode, i32>::with_u(context, offset),
                     );
                     return false;
                 }
             }
         }
-        let target_map: *mut KnaMap_0f6e = if assigned == kMaybeAssigned {
-            &raw mut (*this).loaded_context_slots_
-        } else {
-            &raw mut (*this).loaded_context_constants_
-        };
-        let __Cr_pair_iterator_bool_7aaf2 { first: it, second: inserted } = KnaMap_0f6e::insert(
+        let target_map: *mut KnaMapValueNodePtrValueNodePtrTuple =
+            if matches!(assigned, MaybeAssignedFlag::MaybeAssigned) {
+                &raw mut (*this).loaded_context_slots
+            } else {
+                &raw mut (*this).loaded_context_constants
+            };
+        let pair { first: it, second: inserted } = KnaMapValueNodePtrValueNodePtrTuple::insert(
             target_map,
-            &pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::__Cr_new_T_T_141_d5787(
-                tuple_ValueNode_ptr_i32::new_ValueNode_ptr_ref(context, offset),
-                value,
-            ),
+            &PairValueNodePtrTuple::with_t1(tuple_2::<*mut ValueNode, i32>::with_u(context, offset), value),
         );
         if !inserted {
-            (*it.op_arrow()).second = value;
+            (*it.arrow()).second = value;
             return false;
         }
         true
     }
 
-    pub unsafe fn RecordContextSlotStore(
-        ret: *mut KnownNodeAspects_ContextStoreResult,
+    pub unsafe fn record_context_slot_store(
+        ret: *mut ContextStoreResult,
         this: *mut Self,
         graph: *mut Graph,
         context: *mut ValueNode,
@@ -2592,50 +6251,52 @@ impl KnownNodeAspects {
         value: *mut ValueNode,
         assigned: MaybeAssignedFlag,
     ) {
-        rt::local!(aliased_slots, SmallZoneVector<tuple_ValueNode_ptr_i32, 8>);
-        Self::ClearAliasedContextSlotsFor(aliased_slots, this, graph, context, offset, value);
-        let inserted_or_updated = Self::SetContextCachedValue(this, context, offset, value, assigned);
+        rt::local!(
+            SmallZoneVectorValueNodePtrTuple,
+            aliased_slots = Self::clear_aliased_context_slots_for(this, graph, context, offset, value)
+        );
+        let inserted_or_updated = Self::set_context_cached_value(this, context, offset, value, assigned);
         if !inserted_or_updated {
-            (*ret).type_ = KnownNodeAspects_ContextStoreResult::kNone;
-            SmallZoneVector::<tuple_ValueNode_ptr_i32, 8>::ctor_SmallZoneVector_tuple_ValueNode_ptr_i32_8_ref(
+            (*ret).type_ = ContextStoreResultType::None;
+            SmallZoneVectorValueNodePtrTuple::construct_move::<{ INLINE_SIZE_8 }>(
                 &raw mut (*ret).aliased_slots,
                 aliased_slots,
             );
             return;
         }
-        (*ret).type_ = KnownNodeAspects_ContextStoreResult::kSetNewValue;
-        SmallZoneVector::<tuple_ValueNode_ptr_i32, 8>::ctor_SmallZoneVector_tuple_ValueNode_ptr_i32_8_ref(
+        (*ret).type_ = ContextStoreResultType::SetNewValue;
+        SmallZoneVectorValueNodePtrTuple::construct_move::<{ INLINE_SIZE_8 }>(
             &raw mut (*ret).aliased_slots,
             aliased_slots,
         );
     }
 
-    pub unsafe fn MarkSingleMapAsStale(this: *mut Self, node: *mut ValueNode, is_tracing_enabled: bool) -> bool {
-        let node_info = Self::TryGetInfoFor(this, node);
+    pub unsafe fn mark_single_map_as_stale(this: *mut Self, node: *mut ValueNode, is_tracing_enabled: bool) -> bool {
+        let node_info = Self::try_get_info_for(this, node);
         if !node_info.is_null() {
             if NodeInfo::possible_maps_are_known(node_info)
                 && !NodeInfo::maps_are_stale(node_info)
-                && (*NodeInfo::possible_maps(node_info)).size::<ObjectData>() == 1
+                && (*NodeInfo::possible_maps(node_info)).size() == 1
             {
-                let mut old_map = (*NodeInfo::possible_maps(node_info)).internal_at_usize_const_2c610(0);
-                let MaybeAliases = KnownNodeAspects_MarkSingleMapAsStale_Lambda { old_map: &raw mut old_map };
+                let mut old_map = (*NodeInfo::possible_maps(node_info)).at(0);
+                let maybe_aliases = MarkSingleMapAsStaleClosure { old_map: &raw mut old_map };
                 // Mark aliasing maps as stale.
-                if Self::maglev_MarkMapsStaleIfAny_Lambda_Lambda_ref_457_1e733(this, &raw const MaybeAliases) {
-                    if (*v8_flags.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
-                        ostream::__Cr_op_shl_fn_54236(
-                            op_shl_char_traits_i8_i8_ptr(
-                                crate::src::objects::objects::op_shl(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_char_traits_i8_i8_ptr(cout.p(), *kRed.p()),
+                if Self::mark_maps_stale_if_any::<MarkSingleMapAsStaleClosure>(this, &raw const maybe_aliases) {
+                    if (*V8_FLAGS.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
+                        basic_ostream::shl(
+                            print_str(
+                                print_brief(
+                                    print_str(
+                                        print_str(cout.p(), *RED.p()),
                                         c"[KNA]: MarkSingleMapAsStale: Invalidate alias ".as_ptr(),
                                     ),
-                                    &Brief::new::<1>(
-                                        MapRef::object(&raw const old_map).internal_op_deref_const_a21ff().base.base,
+                                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                                        MapRef::object(&raw const old_map).deref().base.base,
                                     ),
                                 ),
-                                *kReset.p(),
+                                *RESET.p(),
                             ),
-                            Some(endl_i8_char_traits_i8),
+                            Some(endl),
                         );
                     }
                 }
@@ -2648,208 +6309,184 @@ impl KnownNodeAspects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MarkSingleMapAsStale_Lambda {
+pub struct MarkSingleMapAsStaleClosure {
     pub old_map: *mut MapRef,
 }
 
-impl KnownNodeAspects_MarkSingleMapAsStale_Lambda {
+impl MarkSingleMapAsStaleClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
         ObjectRef::equals(&raw const map.base.base, (*(*this).old_map).base.base)
     }
 }
 
+impl minimize_command::Call<MapRef, bool, 0, (), 0> for MarkSingleMapAsStaleClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, map: MapRef) -> bool { MarkSingleMapAsStaleClosure::call(this, map) }
+}
+
 impl KnownNodeAspects {
-    pub unsafe fn Print(this: *const Self, os: *mut ostream) {
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_bool(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    ostream::op_shl_u32(
-                                        op_shl_char_traits_i8_i8_ptr(
-                                            op_shl_char_traits_i8_i8_ptr(
-                                                op_shl_char_traits_i8_i8_ptr(os, *kBold.p()),
-                                                *kCyan.p(),
-                                            ),
+    pub unsafe fn print(this: *const Self, os: *mut basic_ostream) {
+        print_str(
+            print_str(
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(
+                            basic_ostream::shl_bool(
+                                print_str(
+                                    basic_ostream::shl_u32(
+                                        print_str(
+                                            print_str(print_str(os, *BOLD.p()), *CYAN.p()),
                                             c"=== KnownNodeAspects (epoch: ".as_ptr(),
                                         ),
-                                        (*this).effect_epoch_,
+                                        (*this).effect_epoch,
                                     ),
                                     c", side_effects_require_invalidation: ".as_ptr(),
                                 ),
-                                (*this).side_effects_require_invalidation_,
+                                (*this).side_effects_require_invalidation,
                             ),
                             c", aliasing_contexts: ".as_ptr(),
                         ),
-                        (*this).may_have_aliasing_contexts_ as i32,
+                        (*this).may_have_aliasing_contexts as i32,
                     ),
                     c") ===".as_ptr(),
                 ),
-                *kReset.p(),
+                *RESET.p(),
             ),
             c"\n".as_ptr(),
         );
-        if !KnaMap_ValueNode_ptr_NodeInfo::empty(&raw const (*this).node_infos_) {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, *kBold.p()), c"Node Infos:".as_ptr()),
-                    *kReset.p(),
-                ),
+        if !KnaMapNodeInfo::empty(&raw const (*this).node_infos) {
+            print_str(
+                print_str(print_str(print_str(os, *BOLD.p()), c"Node Infos:".as_ptr()), *RESET.p()),
                 c"\n".as_ptr(),
             );
-            let mut begin_1 = KnaMap_ValueNode_ptr_NodeInfo::begin(&raw const (*this).node_infos_);
-            let end_1 = KnaMap_ValueNode_ptr_NodeInfo::end(&raw const (*this).node_infos_);
-            while KnaMap_ValueNode_ptr_NodeInfo_const_iterator::op_ne(&raw const begin_1, &raw const end_1) {
-                let parts =
-                    KnaMap_ValueNode_ptr_NodeInfo_const_iterator::maglev_op_deref_const_b1e77(&raw const begin_1);
+            let mut begin = KnaMapNodeInfo::begin(&raw const (*this).node_infos);
+            let end = KnaMapNodeInfo::end(&raw const (*this).node_infos);
+            while KnaMapConstIteratorNodeInfo::ne(&raw const begin, &raw const end) {
+                let parts = KnaMapConstIteratorNodeInfo::deref(&raw const begin);
                 let node = &raw const (*parts).first;
                 let info = &raw const (*parts).second;
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::maglev::maglev_node_type::op_shl(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_PrintNodeLabel_ref(
-                                        op_shl_char_traits_i8_i8_ptr(
-                                            op_shl_char_traits_i8_i8_ptr(os, c"  - ".as_ptr()),
-                                            *kGreen.p(),
-                                        ),
+                print_str(
+                    print_node_type(
+                        print_str(
+                            print_str(
+                                print_str(
+                                    print_print_node_label(
+                                        print_str(print_str(os, c"  - ".as_ptr()), *GREEN.p()),
                                         &PrintNodeLabel::new(&raw const (**node).base.base),
                                     ),
-                                    *kReset.p(),
+                                    *RESET.p(),
                                 ),
                                 c": type=".as_ptr(),
                             ),
-                            *kYellow.p(),
+                            *YELLOW.p(),
                         ),
                         &NodeInfo::type_(info),
                     ),
-                    *kReset.p(),
+                    *RESET.p(),
                 );
                 if NodeInfo::possible_maps_are_known(info) {
-                    op_shl_char_traits_i8_i8_ptr(os, c", maps=".as_ptr());
-                    PrintPossibleMaps(os, NodeInfo::possible_maps(info));
+                    print_str(os, c", maps=".as_ptr());
+                    print_possible_maps(os, NodeInfo::possible_maps(info));
                     if NodeInfo::maps_are_stale(info) {
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()),
-                                    *kRed.p(),
-                                ),
-                                c"[stale]".as_ptr(),
-                            ),
-                            *kReset.p(),
+                        print_str(
+                            print_str(print_str(print_str(os, c" ".as_ptr()), *RED.p()), c"[stale]".as_ptr()),
+                            *RESET.p(),
                         );
                     }
                 }
                 if NodeInfo::any_map_is_unstable(info) {
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()), *kRed.p()),
-                            c"[unstable]".as_ptr(),
-                        ),
-                        *kReset.p(),
+                    print_str(
+                        print_str(print_str(print_str(os, c" ".as_ptr()), *RED.p()), c"[unstable]".as_ptr()),
+                        *RESET.p(),
                     );
                 }
-                if !NodeInfo_AlternativeNodes::has_none(NodeInfo::alternative_const(info)) {
-                    op_shl_char_traits_i8_i8_ptr(os, c", alternatives={".as_ptr());
+                if !AlternativeNodes::has_none(NodeInfo::alternative(info)) {
+                    print_str(os, c", alternatives={".as_ptr());
                     let mut first_alt = true;
-                    let print_alt = KnownNodeAspects_Print_Lambda_1059 { first_alt: &raw mut first_alt, os };
-                    KnownNodeAspects_Print_Lambda_1059::call(
+                    let print_alt = KnownNodeAspectsPrintClosure { first_alt: &raw mut first_alt, os };
+                    KnownNodeAspectsPrintClosure::call(
                         &raw const print_alt,
                         c"tagged".as_ptr(),
-                        NodeInfo_AlternativeNodes::tagged(NodeInfo::alternative_const(info)),
+                        AlternativeNodes::tagged(NodeInfo::alternative(info)),
                     );
-                    KnownNodeAspects_Print_Lambda_1059::call(
+                    KnownNodeAspectsPrintClosure::call(
                         &raw const print_alt,
                         c"int32".as_ptr(),
-                        NodeInfo_AlternativeNodes::int32(NodeInfo::alternative_const(info)),
+                        AlternativeNodes::int32(NodeInfo::alternative(info)),
                     );
-                    KnownNodeAspects_Print_Lambda_1059::call(
+                    KnownNodeAspectsPrintClosure::call(
                         &raw const print_alt,
                         c"truncated_int32_to_number".as_ptr(),
-                        NodeInfo_AlternativeNodes::truncated_int32_to_number(NodeInfo::alternative_const(info)),
+                        AlternativeNodes::truncated_int32_to_number(NodeInfo::alternative(info)),
                     );
-                    KnownNodeAspects_Print_Lambda_1059::call(
+                    KnownNodeAspectsPrintClosure::call(
                         &raw const print_alt,
                         c"float64".as_ptr(),
-                        NodeInfo_AlternativeNodes::float64(NodeInfo::alternative_const(info)),
+                        AlternativeNodes::float64(NodeInfo::alternative(info)),
                     );
-                    KnownNodeAspects_Print_Lambda_1059::call(
+                    KnownNodeAspectsPrintClosure::call(
                         &raw const print_alt,
                         c"holey_float64".as_ptr(),
-                        NodeInfo_AlternativeNodes::holey_float64(NodeInfo::alternative_const(info)),
+                        AlternativeNodes::holey_float64(NodeInfo::alternative(info)),
                     );
-                    KnownNodeAspects_Print_Lambda_1059::call(
+                    KnownNodeAspectsPrintClosure::call(
                         &raw const print_alt,
                         c"checked_value".as_ptr(),
-                        NodeInfo_AlternativeNodes::checked_value(NodeInfo::alternative_const(info)),
+                        AlternativeNodes::checked_value(NodeInfo::alternative(info)),
                     );
-                    op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr());
+                    print_str(os, c"}".as_ptr());
                 }
-                op_shl_char_traits_i8_i8_ptr(os, c"\n".as_ptr());
-                KnaMap_ValueNode_ptr_NodeInfo_const_iterator::maglev_op_inc_0c633(&raw mut begin_1);
+                print_str(os, c"\n".as_ptr());
+                KnaMapConstIteratorNodeInfo::inc(&raw mut begin);
             }
         }
-        let print_properties = KnownNodeAspects_Print_Lambda_1079 { os };
-        KnownNodeAspects_Print_Lambda_1079::call(
+        let print_properties = KnownNodeAspectsPrintClosure_2 { os };
+        KnownNodeAspectsPrintClosure_2::call(
             &raw const print_properties,
             c"Loaded Constant Properties".as_ptr(),
-            &raw const (*this).loaded_constant_properties_,
+            &raw const (*this).loaded_constant_properties,
         );
-        KnownNodeAspects_Print_Lambda_1079::call(
+        KnownNodeAspectsPrintClosure_2::call(
             &raw const print_properties,
             c"Loaded Properties".as_ptr(),
-            &raw const (*this).loaded_properties_,
+            &raw const (*this).loaded_properties,
         );
-        let print_context_slots = KnownNodeAspects_Print_Lambda_1099 { os };
-        KnownNodeAspects_Print_Lambda_1099::call(
+        let print_context_slots = KnownNodeAspectsPrintClosure_3 { os };
+        KnownNodeAspectsPrintClosure_3::call(
             &raw const print_context_slots,
             c"Loaded Context Constants".as_ptr(),
-            &raw const (*this).loaded_context_constants_,
+            &raw const (*this).loaded_context_constants,
         );
-        KnownNodeAspects_Print_Lambda_1099::call(
+        KnownNodeAspectsPrintClosure_3::call(
             &raw const print_context_slots,
             c"Loaded Context Slots".as_ptr(),
-            &raw const (*this).loaded_context_slots_,
+            &raw const (*this).loaded_context_slots,
         );
-        if !KnaMap_u32_AvailableExpression::empty(&raw const (*this).available_expressions_) {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(os, *kBold.p()),
-                        c"Available Expressions:".as_ptr(),
-                    ),
-                    *kReset.p(),
-                ),
+        if !KnaMapAvailableExpression::empty(&raw const (*this).available_expressions) {
+            print_str(
+                print_str(print_str(print_str(os, *BOLD.p()), c"Available Expressions:".as_ptr()), *RESET.p()),
                 c"\n".as_ptr(),
             );
-            let mut begin_2 = KnaMap_u32_AvailableExpression::begin(&raw const (*this).available_expressions_);
-            let end_2 = KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_);
-            while KnaMap_u32_AvailableExpression_const_iterator::op_ne(&raw const begin_2, &raw const end_2) {
-                let parts_2 =
-                    KnaMap_u32_AvailableExpression_const_iterator::maglev_op_deref_const_b1e77(&raw const begin_2);
-                let hash = &raw const (*parts_2).first;
-                let expr = &raw const (*parts_2).second;
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_u32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_PrintNodeLabel_ref(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_char_traits_i8_i8_ptr(
-                                            op_shl_char_traits_i8_i8_ptr(
-                                                ostream::__Cr_op_shl_fn_912af(
-                                                    ostream::op_shl_u32(
-                                                        ostream::__Cr_op_shl_fn_912af(
-                                                            op_shl_char_traits_i8_i8_ptr(
-                                                                op_shl_char_traits_i8_i8_ptr(
-                                                                    op_shl_char_traits_i8_i8_ptr(os, c"  - ".as_ptr()),
-                                                                    *kYellow.p(),
-                                                                ),
+            let mut begin = KnaMapAvailableExpression::begin(&raw const (*this).available_expressions);
+            let end = KnaMapAvailableExpression::end(&raw const (*this).available_expressions);
+            while KnaMapConstIteratorAvailableExpression::ne(&raw const begin, &raw const end) {
+                let parts = KnaMapConstIteratorAvailableExpression::deref(&raw const begin);
+                let hash = &raw const (*parts).first;
+                let expr = &raw const (*parts).second;
+                print_str(
+                    basic_ostream::shl_u32(
+                        print_str(
+                            print_str(
+                                print_print_node_label(
+                                    print_str(
+                                        print_str(
+                                            print_str(
+                                                basic_ostream::shl_2(
+                                                    basic_ostream::shl_u32(
+                                                        basic_ostream::shl_2(
+                                                            print_str(
+                                                                print_str(print_str(os, c"  - ".as_ptr()), *YELLOW.p()),
                                                                 c"0x".as_ptr(),
                                                             ),
                                                             Some(hex),
@@ -2858,15 +6495,15 @@ impl KnownNodeAspects {
                                                     ),
                                                     Some(dec),
                                                 ),
-                                                *kReset.p(),
+                                                *RESET.p(),
                                             ),
                                             c": ".as_ptr(),
                                         ),
-                                        *kGreen.p(),
+                                        *GREEN.p(),
                                     ),
                                     &PrintNodeLabel::new((*expr).node),
                                 ),
-                                *kReset.p(),
+                                *RESET.p(),
                             ),
                             c" (epoch: ".as_ptr(),
                         ),
@@ -2874,49 +6511,40 @@ impl KnownNodeAspects {
                     ),
                     c")\n".as_ptr(),
                 );
-                KnaMap_u32_AvailableExpression_const_iterator::maglev_op_inc_0c633(&raw mut begin_2);
+                KnaMapConstIteratorAvailableExpression::inc(&raw mut begin);
             }
         }
-        if !(*this).virtual_objects_.is_empty() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(os, *kBold.p()),
-                        c"Virtual Objects:".as_ptr(),
-                    ),
-                    *kReset.p(),
-                ),
+        if !(*this).virtual_objects.is_empty() {
+            print_str(
+                print_str(print_str(print_str(os, *BOLD.p()), c"Virtual Objects:".as_ptr()), *RESET.p()),
                 c"\n".as_ptr(),
             );
-            VirtualObjectList::Print(&raw const (*this).virtual_objects_, os, c"  ".as_ptr());
+            VirtualObjectList::print(&raw const (*this).virtual_objects, os, c"  ".as_ptr());
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_Print_Lambda_1059 {
+pub struct KnownNodeAspectsPrintClosure {
     pub first_alt: *mut bool,
-    pub os: *mut ostream,
+    pub os: *mut basic_ostream,
 }
 
-impl KnownNodeAspects_Print_Lambda_1059 {
+impl KnownNodeAspectsPrintClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, name: *const i8, alt_node: *mut ValueNode) {
         if !alt_node.is_null() {
             if !*(*this).first_alt {
-                op_shl_char_traits_i8_i8_ptr((*this).os, c", ".as_ptr());
+                print_str((*this).os, c", ".as_ptr());
             }
             *(*this).first_alt = false;
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_PrintNodeLabel_ref(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((*this).os, name), c": ".as_ptr()),
-                        *kGreen.p(),
-                    ),
+            print_str(
+                print_print_node_label(
+                    print_str(print_str(print_str((*this).os, name), c": ".as_ptr()), *GREEN.p()),
                     &PrintNodeLabel::new(&raw const (*alt_node).base.base),
                 ),
-                *kReset.p(),
+                *RESET.p(),
             );
         }
     }
@@ -2924,9916 +6552,141 @@ impl KnownNodeAspects_Print_Lambda_1059 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_Print_Lambda_1079 {
-    pub os: *mut ostream,
+pub struct KnownNodeAspectsPrintClosure_2 {
+    pub os: *mut basic_ostream,
 }
 
-impl KnownNodeAspects_Print_Lambda_1079 {
+impl KnownNodeAspectsPrintClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, label: *const i8, properties: *const KnaMap_PropertyKey_959f) {
-        if KnaMap_PropertyKey_959f::empty(properties) {
+    pub unsafe fn call(this: *const Self, label: *const i8, properties: *const KnaMapValueNodePtrKnaMap) {
+        if KnaMapValueNodePtrKnaMap::empty(properties) {
             return;
         }
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((*this).os, *kBold.p()), label),
-                    c":".as_ptr(),
-                ),
-                *kReset.p(),
-            ),
+        print_str(
+            print_str(print_str(print_str(print_str((*this).os, *BOLD.p()), label), c":".as_ptr()), *RESET.p()),
             c"\n".as_ptr(),
         );
-        let mut begin_1 = KnaMap_PropertyKey_959f::begin(properties);
-        let end_1 = KnaMap_PropertyKey_959f::end(properties);
-        while KnaMap_PropertyKey_959f_const_iterator::op_ne(&raw const begin_1, &raw const end_1) {
-            let parts = KnaMap_PropertyKey_959f_const_iterator::maglev_op_deref_const_b1e77(&raw const begin_1);
+        let mut begin = KnaMapValueNodePtrKnaMap::begin(properties);
+        let end = KnaMapValueNodePtrKnaMap::end(properties);
+        while KnaMapConstIteratorValueNodePtrKnaMap::ne(&raw const begin, &raw const end) {
+            let parts = KnaMapConstIteratorValueNodePtrKnaMap::deref(&raw const begin);
             let key = &raw const (*parts).first;
             let map = &raw const (*parts).second;
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_PropertyKey(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr((*this).os, c"  - ".as_ptr()),
-                            *kYellow.p(),
-                        ),
-                        *key,
-                    ),
-                    *kReset.p(),
+            print_str(
+                print_str(
+                    print_property_key(print_str(print_str((*this).os, c"  - ".as_ptr()), *YELLOW.p()), *key),
+                    *RESET.p(),
                 ),
                 c": { ".as_ptr(),
             );
             let mut is_first = true;
-            let mut begin_2 = KnaMap_ValueNode_ptr_ValueNode_ptr::begin(map);
-            let end_2 = KnaMap_ValueNode_ptr_ValueNode_ptr::end(map);
-            while KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator::op_ne(&raw const begin_2, &raw const end_2) {
-                let parts_2 =
-                    KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator::maglev_op_deref_const_b1e77(&raw const begin_2);
+            let mut begin_2 = KnaMapValueNodePtrValueNodePtr::begin(map);
+            let end_2 = KnaMapValueNodePtrValueNodePtr::end(map);
+            while KnaMapConstIteratorValueNodePtrValueNodePtr::ne(&raw const begin_2, &raw const end_2) {
+                let parts_2 = KnaMapConstIteratorValueNodePtrValueNodePtr::deref(&raw const begin_2);
                 let object = &raw const (*parts_2).first;
                 let value = &raw const (*parts_2).second;
                 if !is_first {
-                    op_shl_char_traits_i8_i8_ptr((*this).os, c", ".as_ptr());
+                    print_str((*this).os, c", ".as_ptr());
                 }
                 is_first = false;
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_PrintNodeLabel_ref(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_PrintNodeLabel_ref(
-                                        op_shl_char_traits_i8_i8_ptr((*this).os, *kGreen.p()),
+                print_str(
+                    print_print_node_label(
+                        print_str(
+                            print_str(
+                                print_str(
+                                    print_print_node_label(
+                                        print_str((*this).os, *GREEN.p()),
                                         &PrintNodeLabel::new(&raw const (**object).base.base),
                                     ),
-                                    *kReset.p(),
+                                    *RESET.p(),
                                 ),
                                 c" => ".as_ptr(),
                             ),
-                            *kGreen.p(),
+                            *GREEN.p(),
                         ),
                         &PrintNodeLabel::new(&raw const (**value).base.base),
                     ),
-                    *kReset.p(),
+                    *RESET.p(),
                 );
-                KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator::maglev_op_inc_0c633(&raw mut begin_2);
+                KnaMapConstIteratorValueNodePtrValueNodePtr::inc(&raw mut begin_2);
             }
-            op_shl_char_traits_i8_i8_ptr((*this).os, c" }\n".as_ptr());
-            KnaMap_PropertyKey_959f_const_iterator::maglev_op_inc_0c633(&raw mut begin_1);
+            print_str((*this).os, c" }\n".as_ptr());
+            KnaMapConstIteratorValueNodePtrKnaMap::inc(&raw mut begin);
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnownNodeAspects_Print_Lambda_1099 {
-    pub os: *mut ostream,
+pub struct KnownNodeAspectsPrintClosure_3 {
+    pub os: *mut basic_ostream,
 }
 
-impl KnownNodeAspects_Print_Lambda_1099 {
+impl KnownNodeAspectsPrintClosure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, label: *const i8, slots: *const KnaMap_0f6e) {
-        if KnaMap_0f6e::empty(slots) {
+    pub unsafe fn call(this: *const Self, label: *const i8, slots: *const KnaMapValueNodePtrValueNodePtrTuple) {
+        if KnaMapValueNodePtrValueNodePtrTuple::empty(slots) {
             return;
         }
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr((*this).os, *kBold.p()), label),
-                    c":".as_ptr(),
-                ),
-                *kReset.p(),
-            ),
+        print_str(
+            print_str(print_str(print_str(print_str((*this).os, *BOLD.p()), label), c":".as_ptr()), *RESET.p()),
             c"\n".as_ptr(),
         );
-        let mut begin_1 = KnaMap_0f6e::begin(slots);
-        let end_1 = KnaMap_0f6e::end(slots);
-        while KnaMap_0f6e_const_iterator::op_ne(&raw const begin_1, &raw const end_1) {
+        let mut begin = KnaMapValueNodePtrValueNodePtrTuple::begin(slots);
+        let end = KnaMapValueNodePtrValueNodePtrTuple::end(slots);
+        while KnaMapConstIteratorValueNodePtrValueNodePtrTuple::ne(&raw const begin, &raw const end) {
             'next: {
-                let parts = KnaMap_0f6e_const_iterator::maglev_op_deref_const_b1e77(&raw const begin_1);
+                let parts = KnaMapConstIteratorValueNodePtrValueNodePtrTuple::deref(&raw const begin);
                 let key = &raw const (*parts).first;
                 let object = &raw const (*parts).second;
                 if (*object).is_null() {
                     break 'next;
                 }
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_PrintNodeLabel_ref(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    ostream::op_shl_i32(
-                                        op_shl_char_traits_i8_i8_ptr(
-                                            op_shl_char_traits_i8_i8_ptr(
-                                                op_shl_PrintNodeLabel_ref(
-                                                    op_shl_char_traits_i8_i8_ptr(
-                                                        op_shl_char_traits_i8_i8_ptr((*this).os, c"  - ".as_ptr()),
-                                                        *kGreen.p(),
-                                                    ),
+                print_str(
+                    print_str(
+                        print_print_node_label(
+                            print_str(
+                                print_str(
+                                    basic_ostream::shl_i32(
+                                        print_str(
+                                            print_str(
+                                                print_print_node_label(
+                                                    print_str(print_str((*this).os, c"  - ".as_ptr()), *GREEN.p()),
                                                     &PrintNodeLabel::new(
-                                                        &raw const (**get_ValueNode_ptr_ValueNode_ptr_i32(key))
+                                                        &raw const (**get_value_node::<*mut ValueNode, 0>(key))
                                                             .base
                                                             .base,
                                                     ),
                                                 ),
-                                                *kReset.p(),
+                                                *RESET.p(),
                                             ),
                                             c"@".as_ptr(),
                                         ),
-                                        *get_i32_ValueNode_ptr_i32(key),
+                                        *get_value_node::<i32, 1>(key),
                                     ),
                                     c" => ".as_ptr(),
                                 ),
-                                *kGreen.p(),
+                                *GREEN.p(),
                             ),
                             &PrintNodeLabel::new(&raw const (**object).base.base),
                         ),
-                        *kReset.p(),
+                        *RESET.p(),
                     ),
                     c"\n".as_ptr(),
                 );
             }
-            KnaMap_0f6e_const_iterator::maglev_op_inc_0c633(&raw mut begin_1);
+            KnaMapConstIteratorValueNodePtrValueNodePtrTuple::inc(&raw mut begin);
         }
     }
 }
 
-pub unsafe fn op_shl(os: *mut ostream, aspects: *const KnownNodeAspects) -> *mut ostream {
-    KnownNodeAspects::Print(aspects, os);
+pub unsafe fn print_known_node_aspects(os: *mut basic_ostream, aspects: *const KnownNodeAspects) -> *mut basic_ostream {
+    KnownNodeAspects::print(aspects, os);
     os
 }
 
-pub type EnsureTypeResult = i32;
-pub mod ensure_type_result {
-    pub const kAlreadyHadType: i32 = 0;
-    pub const kTypeUpdated: i32 = 1;
-    pub const kContradiction: i32 = 2;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NodeInfo {
-    pub type_: NodeType,
-    pub any_map_is_unstable_: bool,
-    pub maps_are_stale_: bool,
-    /// Maps for a node. Sets of maps that only contain stable maps are valid
-    /// across side-effecting calls, as long as we install a dependency, otherwise
-    /// they are cleared on side-effects.
-    /// TODO(v8:7700): Investigate a better data structure to use than ZoneMap.
-    pub possible_maps_are_known_: bool,
-    pub possible_maps_: ZoneCompactSet<MapRef>,
-    pub alternative_: NodeInfo_AlternativeNodes,
-}
-
-impl NodeInfo {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).type_ = node_type::kUnknown;
-        (*this).any_map_is_unstable_ = false;
-        (*this).maps_are_stale_ = false;
-        (*this).possible_maps_are_known_ = false;
-        (*this).possible_maps_ = ZoneCompactSet::<MapRef>::new();
-        NodeInfo_AlternativeNodes::ctor(&raw mut (*this).alternative_);
-    }
-
-    #[inline]
-    pub unsafe fn type_(this: *const Self) -> NodeType { (*this).type_ }
-
-    #[inline]
-    pub unsafe fn set_type(this: *mut Self, type_: NodeType) { (*this).type_ = type_; }
-
-    #[inline]
-    pub unsafe fn IntersectType(this: *mut Self, other: NodeType) -> NodeType {
-        (*this).type_ = IntersectType((*this).type_, other);
-        (*this).type_
-    }
-
-    #[inline]
-    pub unsafe fn UnionType(this: *mut Self, other: NodeType) -> NodeType {
-        (*this).type_ = UnionType((*this).type_, other);
-        (*this).type_
-    }
-}
-
-/// Optional alternative nodes with the equivalent value but a different
-/// representation.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NodeInfo_AlternativeNodes {
-    /// TODO(leszeks): At least one of these is redundant for every node,
-    /// consider a more compressed form or even linked list.
-    pub store_: __Cr_array_b7f31<*mut ValueNode, 6>,
-}
-
-impl NodeInfo_AlternativeNodes {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        __Cr_array_b7f31::<*mut ValueNode, 6>::fill(&raw mut (*this).store_, &std::ptr::null_mut::<ValueNode>());
-    }
-}
-
-pub type NodeInfo_AlternativeNodes_Kind = u32;
-impl NodeInfo_AlternativeNodes {
-    pub const kTagged: NodeInfo_AlternativeNodes_Kind = 0;
-    pub const kInt32: NodeInfo_AlternativeNodes_Kind = 1;
-    pub const kTruncatedInt32ToNumber: NodeInfo_AlternativeNodes_Kind = 2;
-    pub const kFloat64: NodeInfo_AlternativeNodes_Kind = 3;
-    pub const kHoleyFloat64: NodeInfo_AlternativeNodes_Kind = 4;
-    pub const kCheckedValue: NodeInfo_AlternativeNodes_Kind = 5;
-    pub const kNumberOfAlternatives: NodeInfo_AlternativeNodes_Kind = 6;
-
-    #[inline]
-    pub unsafe fn DCheckAlternativeOverwrite(
-        kind: NodeInfo_AlternativeNodes_Kind,
-        old_alt: *mut ValueNode,
-        new_alt: *mut ValueNode,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn checked_value(this: *const Self) -> *mut ValueNode {
-        if (*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(
-            &raw const (*this).store_,
-            Self::kCheckedValue as usize,
-        ))
-        .is_null()
-        {
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        ValueNode::UnwrapIdentities(*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(
-            &raw const (*this).store_,
-            Self::kCheckedValue as usize,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn float64(this: *const Self) -> *mut ValueNode {
-        if (*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(&raw const (*this).store_, Self::kFloat64 as usize))
-            .is_null()
-        {
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        ValueNode::UnwrapIdentities(*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(
-            &raw const (*this).store_,
-            Self::kFloat64 as usize,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn maglev_get_or_set_int32_Lambda_Lambda_169_5c2ba(
-        this: *mut Self,
-        create: MaglevReducer_GetInt32ElementIndex_Lambda<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>,
-    ) -> *mut ValueNode {
-        let existing_alt = Self::int32(this);
-        if !existing_alt.is_null() {
-            return existing_alt;
-        }
-        let new_alt = MaglevReducer_GetInt32ElementIndex_Lambda::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>::maglev_call_const_99aff(&raw const create);
-        if !new_alt.is_null() {
-            return Self::set_int32(this, new_alt);
-        }
-        std::ptr::null_mut::<ValueNode>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_get_or_set_int32_Lambda_Lambda_169_cd56c(
-        this: *mut Self,
-        create: MaglevReducer_GetInt32ElementIndex_Lambda<MaglevGraphBuilder>,
-    ) -> *mut ValueNode {
-        let existing_alt = Self::int32(this);
-        if !existing_alt.is_null() {
-            return existing_alt;
-        }
-        let new_alt =
-            <MaglevReducer_GetInt32ElementIndex_Lambda<MaglevGraphBuilder>>::maglev_call_const_d16da(&raw const create);
-        if !new_alt.is_null() {
-            return Self::set_int32(this, new_alt);
-        }
-        std::ptr::null_mut::<ValueNode>()
-    }
-
-    #[inline]
-    pub unsafe fn holey_float64(this: *const Self) -> *mut ValueNode {
-        if (*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(
-            &raw const (*this).store_,
-            Self::kHoleyFloat64 as usize,
-        ))
-        .is_null()
-        {
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        ValueNode::UnwrapIdentities(*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(
-            &raw const (*this).store_,
-            Self::kHoleyFloat64 as usize,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn int32(this: *const Self) -> *mut ValueNode {
-        if (*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(&raw const (*this).store_, Self::kInt32 as usize))
-            .is_null()
-        {
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        ValueNode::UnwrapIdentities(*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(
-            &raw const (*this).store_,
-            Self::kInt32 as usize,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn set_checked_value(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
-        Self::DCheckAlternativeOverwrite(Self::kCheckedValue, Self::checked_value(this), val);
-        let p_1 =
-            __Cr_array_b7f31::<*mut ValueNode, 6>::op_index(&raw mut (*this).store_, Self::kCheckedValue as usize);
-        *p_1 = val;
-        *p_1
-    }
-
-    #[inline]
-    pub unsafe fn set_float64(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
-        Self::DCheckAlternativeOverwrite(Self::kFloat64, Self::float64(this), val);
-        let p_1 = __Cr_array_b7f31::<*mut ValueNode, 6>::op_index(&raw mut (*this).store_, Self::kFloat64 as usize);
-        *p_1 = val;
-        *p_1
-    }
-
-    #[inline]
-    pub unsafe fn set_holey_float64(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
-        Self::DCheckAlternativeOverwrite(Self::kHoleyFloat64, Self::holey_float64(this), val);
-        let p_1 =
-            __Cr_array_b7f31::<*mut ValueNode, 6>::op_index(&raw mut (*this).store_, Self::kHoleyFloat64 as usize);
-        *p_1 = val;
-        *p_1
-    }
-
-    #[inline]
-    pub unsafe fn set_int32(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
-        Self::DCheckAlternativeOverwrite(Self::kInt32, Self::int32(this), val);
-        let p_1 = __Cr_array_b7f31::<*mut ValueNode, 6>::op_index(&raw mut (*this).store_, Self::kInt32 as usize);
-        *p_1 = val;
-        *p_1
-    }
-
-    #[inline]
-    pub unsafe fn set_tagged(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
-        Self::DCheckAlternativeOverwrite(Self::kTagged, Self::tagged(this), val);
-        let p_1 = __Cr_array_b7f31::<*mut ValueNode, 6>::op_index(&raw mut (*this).store_, Self::kTagged as usize);
-        *p_1 = val;
-        *p_1
-    }
-
-    #[inline]
-    pub unsafe fn set_truncated_int32_to_number(this: *mut Self, val: *mut ValueNode) -> *mut ValueNode {
-        Self::DCheckAlternativeOverwrite(Self::kTruncatedInt32ToNumber, Self::truncated_int32_to_number(this), val);
-        let p_1 = __Cr_array_b7f31::<*mut ValueNode, 6>::op_index(
-            &raw mut (*this).store_,
-            Self::kTruncatedInt32ToNumber as usize,
-        );
-        *p_1 = val;
-        *p_1
-    }
-
-    #[inline]
-    pub unsafe fn tagged(this: *const Self) -> *mut ValueNode {
-        if (*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(&raw const (*this).store_, Self::kTagged as usize))
-            .is_null()
-        {
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        ValueNode::UnwrapIdentities(*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(
-            &raw const (*this).store_,
-            Self::kTagged as usize,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn truncated_int32_to_number(this: *const Self) -> *mut ValueNode {
-        if (*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(
-            &raw const (*this).store_,
-            Self::kTruncatedInt32ToNumber as usize,
-        ))
-        .is_null()
-        {
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        ValueNode::UnwrapIdentities(*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(
-            &raw const (*this).store_,
-            Self::kTruncatedInt32ToNumber as usize,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn get(this: *const Self, repr: UseRepresentation) -> *mut ValueNode {
-        match repr {
-            use_representation::kTagged | use_representation::kTaggedForNumberToString => return Self::tagged(this),
-            use_representation::kInt32 => return Self::int32(this),
-            use_representation::kTruncatedInt32 => return Self::truncated_int32_to_number(this),
-            use_representation::kFloat64 => return Self::float64(this),
-            use_representation::kHoleyFloat64 => return Self::holey_float64(this),
-            use_representation::kUint32 | use_representation::kNonTruncated => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    #[inline]
-    pub unsafe fn has_none(this: *const Self) -> bool {
-        rt::local!(t_1, Self);
-        Self::ctor(t_1);
-        op_eq_ValueNode_ptr_6(&raw const (*this).store_, &raw const (*t_1).store_)
-    }
-
-    #[inline]
-    pub unsafe fn op_eq(this: *const Self, p1: *const Self) -> bool {
-        op_eq_ValueNode_ptr_6(&raw const (*this).store_, &raw const (*p1).store_)
-    }
-
-    #[inline]
-    pub unsafe fn MergeWith(this: *mut Self, other: *const Self) {
-        for i in 0..Self::kNumberOfAlternatives as usize {
-            if !(*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index(&raw mut (*this).store_, i)).is_null()
-                && *__Cr_array_b7f31::<*mut ValueNode, 6>::op_index(&raw mut (*this).store_, i)
-                    != *__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(&raw const (*other).store_, i)
-            {
-                *__Cr_array_b7f31::<*mut ValueNode, 6>::op_index(&raw mut (*this).store_, i) =
-                    std::ptr::null_mut::<ValueNode>();
-            }
-        }
-    }
-
-    /// Fills in alternatives we don't have from `other`. Only valid when both
-    /// alternative sets describe the same underlying value.
-    #[inline]
-    pub unsafe fn FillMissingFrom(this: *mut Self, other: *const Self) {
-        for i in 0..Self::kNumberOfAlternatives as usize {
-            if (*__Cr_array_b7f31::<*mut ValueNode, 6>::op_index(&raw mut (*this).store_, i)).is_null() {
-                *__Cr_array_b7f31::<*mut ValueNode, 6>::op_index(&raw mut (*this).store_, i) =
-                    *__Cr_array_b7f31::<*mut ValueNode, 6>::op_index_const(&raw const (*other).store_, i);
-            }
-        }
-    }
-}
-
-impl NodeInfo {
-    #[inline]
-    pub unsafe fn alternative_const(this: *const Self) -> *const NodeInfo_AlternativeNodes {
-        &raw const (*this).alternative_
-    }
-
-    #[inline]
-    pub unsafe fn alternative(this: *mut Self) -> *mut NodeInfo_AlternativeNodes { &raw mut (*this).alternative_ }
-
-    #[inline]
-    pub unsafe fn no_info_available(this: *const Self) -> bool {
-        (*this).type_ == node_type::kUnknown
-            && NodeInfo_AlternativeNodes::has_none(&raw const (*this).alternative_)
-            && !(*this).possible_maps_are_known_
-    }
-
-    #[inline]
-    pub unsafe fn is_smi(this: *const Self) -> bool { NodeTypeIsSmi((*this).type_, node_type_is_variant::kAllowNone) }
-
-    /// Mutate this node info by merging in another node info, with the result
-    /// being a node info that is the subset of information valid in both inputs.
-    #[inline]
-    pub unsafe fn MergeWith(
-        this: *mut Self,
-        other: *const Self,
-        zone: *mut Zone,
-        side_effects_require_invalidation: *mut bool,
-    ) {
-        NodeInfo_AlternativeNodes::MergeWith(&raw mut (*this).alternative_, &raw const (*other).alternative_);
-        Self::MergeTypeAndMaps(this, other, zone, side_effects_require_invalidation);
-    }
-
-    #[inline]
-    pub unsafe fn MergeTypeAndMaps(
-        this: *mut Self,
-        other: *const Self,
-        zone: *mut Zone,
-        side_effects_require_invalidation: *mut bool,
-    ) {
-        Self::UnionType(this, (*other).type_);
-        if (*this).possible_maps_are_known_ {
-            if (*other).possible_maps_are_known_ {
-                // Map sets are the set of _possible_ maps, so on a merge we need to
-                // _union_ them together (i.e. intersect the set of impossible maps).
-                ZoneCompactSet::<MapRef>::Union(
-                    &raw mut (*this).possible_maps_,
-                    &raw const (*other).possible_maps_,
-                    zone,
-                );
-                // If either path is stale, the result is stale.
-                (*this).maps_are_stale_ = (*this).maps_are_stale_ || (*other).maps_are_stale_;
-            } else {
-                ZoneCompactSet::<MapRef>::clear(&raw mut (*this).possible_maps_);
-                (*this).possible_maps_are_known_ = false;
-                (*this).maps_are_stale_ = false;
-            }
-        }
-        (*this).any_map_is_unstable_ =
-            (*this).possible_maps_are_known_ && ((*this).any_map_is_unstable_ || (*other).any_map_is_unstable_);
-        if (*this).any_map_is_unstable_ && !(*this).maps_are_stale_ {
-            *side_effects_require_invalidation = true;
-        }
-    }
-
-    /// Combines info from `other`, which (after key-normalization) describes the
-    /// same underlying value as `this`. Every fact in either entry is valid, so we
-    /// keep the most precise type and the union of conversion alternatives.
-    /// TODO(victorgomes): also union possible_maps_ on collision (needs a zone).
-    #[inline]
-    pub unsafe fn CombineSameValueFrom(this: *mut Self, other: *const Self) {
-        Self::IntersectType(this, (*other).type_);
-        NodeInfo_AlternativeNodes::FillMissingFrom(&raw mut (*this).alternative_, &raw const (*other).alternative_);
-    }
-
-    #[inline]
-    pub unsafe fn OnSideEffect(this: *mut Self) {
-        if (*this).any_map_is_unstable_ {
-            (*this).maps_are_stale_ = true;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_MarkMapsStaleIfAny_Lambda_Lambda_ref_288_8a011(
-        this: *mut Self,
-        condition: *const KnownNodeAspects_MarkSingleMapAsStale_Lambda,
-    ) -> bool {
-        if !(*this).any_map_is_unstable_ {
-            return false;
-        }
-        let mut begin_1 = ZoneCompactSet::<MapRef>::begin(&raw const (*this).possible_maps_);
-        let end_1 = ZoneCompactSet::<MapRef>::end(&raw const (*this).possible_maps_);
-        while begin_1.op_ne(end_1) {
-            let map = begin_1.op_deref();
-            if KnownNodeAspects_MarkSingleMapAsStale_Lambda::call(condition, map) {
-                (*this).maps_are_stale_ = true;
-                return true;
-            }
-            ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
-        }
-        false
-    }
-
-    #[inline]
-    pub unsafe fn maglev_MarkMapsStaleIfAny_Lambda_Lambda_ref_288_92b23(
-        this: *mut Self,
-        condition: *const KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_680,
-    ) -> bool {
-        if !(*this).any_map_is_unstable_ {
-            return false;
-        }
-        let mut begin_1 = ZoneCompactSet::<MapRef>::begin(&raw const (*this).possible_maps_);
-        let end_1 = ZoneCompactSet::<MapRef>::end(&raw const (*this).possible_maps_);
-        while begin_1.op_ne(end_1) {
-            let map = begin_1.op_deref();
-            if KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_680::call(condition, map) {
-                (*this).maps_are_stale_ = true;
-                return true;
-            }
-            ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
-        }
-        false
-    }
-
-    #[inline]
-    pub unsafe fn possible_maps_are_known(this: *const Self) -> bool { (*this).possible_maps_are_known_ }
-
-    #[inline]
-    pub unsafe fn possible_maps(this: *const Self) -> *const ZoneCompactSet<MapRef> {
-        // If !possible_maps_are_known_ then every map is possible and using the
-        // (probably empty) possible_maps_ set is definitely wrong.
-        rt::check!((*this).possible_maps_are_known_, V8_Fatal, c"possible_maps_are_known_");
-        &raw const (*this).possible_maps_
-    }
-
-    #[inline]
-    pub unsafe fn SetPossibleMaps(
-        this: *mut Self,
-        possible_maps: *const ZoneCompactSet<MapRef>,
-        any_map_is_unstable: bool,
-        possible_type: NodeType,
-        broker: *mut JSHeapBroker,
-        known_node_aspects: *const KnownNodeAspects,
-    ) -> bool {
-        if (*v8_flags.p()).trace_maglev_kna.to_bool() {
-            Self::TraceSetPossibleMaps(known_node_aspects, this, possible_maps);
-        }
-        (*this).possible_maps_ = *possible_maps;
-        (*this).possible_maps_are_known_ = true;
-        (*this).any_map_is_unstable_ = any_map_is_unstable;
-        (*this).maps_are_stale_ = false;
-        Self::IntersectType(this, possible_type);
-        !IsEmptyNodeType((*this).type_)
-    }
-
-    /// "Stale" means that 1. we've seen unstable maps, and 2. a side effect may
-    /// have occurred in the meantime.
-    #[inline]
-    pub unsafe fn MarkFresh(this: *mut Self) { (*this).maps_are_stale_ = false; }
-
-    #[inline]
-    pub unsafe fn maps_are_stale(this: *const Self) -> bool { (*this).maps_are_stale_ }
-
-    /// Objects with "unstable" maps may transition and thus need protection with
-    /// map checks. (Objects with "stable" maps invalidate compilation
-    /// dependencies when transitioning.)
-    #[inline]
-    pub unsafe fn any_map_is_unstable(this: *const Self) -> bool { (*this).any_map_is_unstable_ }
-
-    #[inline]
-    pub unsafe fn op_eq(this: *const Self, p1: *const Self) -> bool {
-        (*this).type_ == (*p1).type_
-            && ((*this).any_map_is_unstable_ == (*p1).any_map_is_unstable_
-                && ((*this).maps_are_stale_ == (*p1).maps_are_stale_
-                    && ((*this).possible_maps_are_known_ == (*p1).possible_maps_are_known_
-                        && (op_eq((*this).possible_maps_, (*p1).possible_maps_)
-                            && NodeInfo_AlternativeNodes::op_eq(
-                                &raw const (*this).alternative_,
-                                &raw const (*p1).alternative_,
-                            )))))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnownNodeAspects {
-    pub pool_: *mut KnownNodeAspects_KNAPool,
-    /// Valid across side-effecting calls, as long as we install a dependency.
-    pub loaded_constant_properties_: KnaMap_PropertyKey_959f,
-    /// Flushed after side-effecting calls.
-    pub loaded_properties_: KnaMap_PropertyKey_959f,
-    pub loaded_tagged_keyed_properties_: KnaMap_58f6,
-    /// Unconditionally valid across side-effecting calls.
-    pub loaded_context_constants_: KnaMap_0f6e,
-    /// Flushed after side-effecting calls.
-    pub loaded_context_slots_: KnaMap_0f6e,
-    /// For CSE.
-    pub available_expressions_: KnaMap_u32_AvailableExpression,
-    /// This is an optimization. We track whether any NodeInfos require work on
-    /// side effects. If not, we don't even iterate over NodeInfos.
-    pub side_effects_require_invalidation_: bool,
-    /// This field indicates if the current state of loaded_context_slots might
-    /// contain contexts aliases. If that is the case, then we need to be more
-    /// conservative about updating the state on stores.
-    pub may_have_aliasing_contexts_: KnownNodeAspects_ContextSlotLoadsAlias,
-    pub effect_epoch_: u32,
-    pub node_infos_: KnaMap_ValueNode_ptr_NodeInfo,
-    pub virtual_objects_: VirtualObjectList,
-}
-
-impl KnownNodeAspects {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        KnaMap_ValueNode_ptr_NodeInfo::maglev_dtor_5368f(&raw mut (*this).node_infos_);
-        KnaMap_u32_AvailableExpression::maglev_dtor_5368f(&raw mut (*this).available_expressions_);
-        KnaMap_0f6e::maglev_dtor_5368f(&raw mut (*this).loaded_context_slots_);
-        KnaMap_0f6e::maglev_dtor_5368f(&raw mut (*this).loaded_context_constants_);
-        KnaMap_58f6::maglev_dtor_5368f(&raw mut (*this).loaded_tagged_keyed_properties_);
-        KnaMap_PropertyKey_959f::maglev_dtor_b0c79(&raw mut (*this).loaded_properties_);
-        KnaMap_PropertyKey_959f::maglev_dtor_b0c79(&raw mut (*this).loaded_constant_properties_);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnownNodeAspects_AvailableExpression {
-    pub node: *mut NodeBase,
-    pub effect_epoch: u32,
-}
-
-impl KnownNodeAspects_AvailableExpression {
-    #[inline]
-    pub unsafe fn op_eq(self, p1: Self) -> bool { self.node == p1.node && self.effect_epoch == p1.effect_epoch }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnownNodeAspects_Deleter {
-    pub _empty: u8,
-}
-
-impl KnownNodeAspects {
-    #[inline]
-    pub unsafe fn OnSideEffect(this: *mut Self) {
-        // A side effect could change existing objects' maps. For stable maps we
-        // know this hasn't happened (because we added a dependency on the maps
-        // staying stable and therefore not possible to transition away from), but
-        // we can no longer assume that objects with unstable maps still have the
-        // same map. Unstable maps can also transition to stable ones, so we have to
-        // clear _all_ maps for a node if it had _any_ unstable map.
-        if !(*this).side_effects_require_invalidation_ {
-            return;
-        }
-        KnaMap_ValueNode_ptr_NodeInfo::maglev_MutateValues_Lambda_Lambda_ref_340_7d9fb(
-            &raw mut (*this).node_infos_,
-            &mut KnownNodeAspects_OnSideEffect_Lambda { _empty: 0 },
-        );
-        (*this).side_effects_require_invalidation_ = false;
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnownNodeAspects_OnSideEffect_Lambda {
-    pub _empty: u8,
-}
-
-impl KnownNodeAspects_OnSideEffect_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut ValueNode, info: *mut NodeInfo) { NodeInfo::OnSideEffect(info); }
-}
-
-impl KnownNodeAspects {
-    #[inline]
-    pub unsafe fn maglev_MarkMapsStaleIfAny_Lambda_Lambda_ref_457_1e733(
-        this: *mut Self,
-        condition: *const KnownNodeAspects_MarkSingleMapAsStale_Lambda,
-    ) -> bool {
-        if !(*this).side_effects_require_invalidation_ {
-            return false;
-        }
-        let mut any_stale = false;
-        KnaMap_ValueNode_ptr_NodeInfo::maglev_MutateValues_Lambda_Lambda_ref_340_f0838(
-            &raw mut (*this).node_infos_,
-            &mut KnownNodeAspects_MarkMapsStaleIfAny_Lambda::<KnownNodeAspects_MarkSingleMapAsStale_Lambda> {
-                any_stale: &raw mut any_stale,
-                condition,
-            },
-        );
-        any_stale
-    }
-
-    #[inline]
-    pub unsafe fn maglev_MarkMapsStaleIfAny_Lambda_Lambda_ref_457_dfe19(
-        this: *mut Self,
-        condition: *const KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_680,
-    ) -> bool {
-        if !(*this).side_effects_require_invalidation_ {
-            return false;
-        }
-        let mut any_stale = false;
-        KnaMap_ValueNode_ptr_NodeInfo::maglev_MutateValues_Lambda_Lambda_ref_340_d45e6(
-            &raw mut (*this).node_infos_,
-            &mut KnownNodeAspects_MarkMapsStaleIfAny_Lambda::<
-                KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_680,
-            > {
-                any_stale: &raw mut any_stale,
-                condition,
-            },
-        );
-        any_stale
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnownNodeAspects_MarkMapsStaleIfAny_Lambda<Function> {
-    pub any_stale: *mut bool,
-    pub condition: *const Function,
-}
-
-impl KnownNodeAspects_MarkMapsStaleIfAny_Lambda<KnownNodeAspects_MarkSingleMapAsStale_Lambda> {
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_NodeInfo_ref_const_cd109(
-        this: *const Self,
-        p1: *mut ValueNode,
-        info: *mut NodeInfo,
-    ) {
-        *(*this).any_stale |= NodeInfo::maglev_MarkMapsStaleIfAny_Lambda_Lambda_ref_288_8a011(info, (*this).condition);
-    }
-}
-
-impl
-    KnownNodeAspects_MarkMapsStaleIfAny_Lambda<
-        KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_680,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_NodeInfo_ref_const_05d2d(
-        this: *const Self,
-        p1: *mut ValueNode,
-        info: *mut NodeInfo,
-    ) {
-        *(*this).any_stale |= NodeInfo::maglev_MarkMapsStaleIfAny_Lambda_Lambda_ref_288_92b23(info, (*this).condition);
-    }
-}
-
-impl KnownNodeAspects {
-    #[inline]
-    pub unsafe fn ClearAvailableExpressions(this: *mut Self) {
-        KnaMap_u32_AvailableExpression::maglev_clear_d65ad(&raw mut (*this).available_expressions_);
-    }
-
-    /// Returned `NodeInfo*` pointers (from `TryGetInfoFor`,
-    /// `TryGetMutableInfoFor`, and `GetOrCreateInfoFor`) point directly into
-    /// `node_infos_` storage and are invalidated by any subsequent insertion,
-    /// erasure, merge, or `Clone()` on this `KnownNodeAspects` (including emitted
-    /// IR nodes that trigger `MarkPossibleSideEffect`).
-    #[inline]
-    pub unsafe fn TryGetInfoFor(this: *const Self, node: *mut ValueNode) -> *const NodeInfo {
-        let mut info_it = Self::FindInfo_const(this, node);
-        if !Self::IsValid_const_iterator_ref(this, &raw mut info_it) {
-            return std::ptr::null::<NodeInfo>();
-        }
-        &raw const (*KnaMap_ValueNode_ptr_NodeInfo_const_iterator::maglev_op_arrow_const_5eb29(&raw const info_it))
-            .second
-    }
-
-    #[inline]
-    pub unsafe fn TryGetMutableInfoFor(this: *mut Self, node: *mut ValueNode) -> *mut NodeInfo {
-        let info_it = Self::FindInfo(this, node);
-        if !Self::IsValid(this, info_it) {
-            return std::ptr::null_mut::<NodeInfo>();
-        }
-        &raw mut (*info_it.op_arrow()).second
-    }
-
-    /// Slow linear lookup, for debug code only.
-    #[inline]
-    pub unsafe fn FindNode(this: *const Self, info: *const NodeInfo) -> *mut ValueNode {
-        let mut begin_1 = KnaMap_ValueNode_ptr_NodeInfo::begin(&raw const (*this).node_infos_);
-        let end_1 = KnaMap_ValueNode_ptr_NodeInfo::end(&raw const (*this).node_infos_);
-        while KnaMap_ValueNode_ptr_NodeInfo_const_iterator::op_ne(&raw const begin_1, &raw const end_1) {
-            let pair = KnaMap_ValueNode_ptr_NodeInfo_const_iterator::maglev_op_deref_const_b1e77(&raw const begin_1);
-            if &raw const (*pair).second == info {
-                return (*pair).first;
-            }
-            KnaMap_ValueNode_ptr_NodeInfo_const_iterator::maglev_op_inc_0c633(&raw mut begin_1);
-        }
-        std::ptr::null_mut::<ValueNode>()
-    }
-
-    /// Note: the returned `NodeInfo*` is invalidated by subsequent insertions,
-    /// erasures, merges, or `Clone()` on `KnownNodeAspects`.
-    #[inline]
-    pub unsafe fn GetOrCreateInfoFor(
-        this: *mut Self,
-        broker: *mut JSHeapBroker,
-        mut node: *mut ValueNode,
-    ) -> *mut NodeInfo {
-        node = Self::GetCanonical(node);
-        let __Cr_pair_iterator_bool_5d894 { first: info_it, second: inserted } =
-            KnaMap_ValueNode_ptr_NodeInfo::try_emplace(&raw mut (*this).node_infos_, &raw const node);
-        let res = &raw mut (*info_it.op_arrow()).second;
-        if inserted {
-            NodeInfo::IntersectType(res, ValueNode::GetStaticType(node, broker));
-        }
-        res
-    }
-
-    #[inline]
-    pub unsafe fn TryGetAlternativeFor(
-        this: *const Self,
-        node: *mut ValueNode,
-        repr: UseRepresentation,
-    ) -> *mut ValueNode {
-        let mut info_it = Self::FindInfo_const(this, node);
-        if !Self::IsValid_const_iterator_ref(this, &raw mut info_it) {
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        NodeInfo_AlternativeNodes::get(
-            NodeInfo::alternative_const(
-                &raw const (*KnaMap_ValueNode_ptr_NodeInfo_const_iterator::maglev_op_arrow_const_5eb29(
-                    &raw const info_it,
-                ))
-                .second,
-            ),
-            repr,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn CheckType(
-        this: *const Self,
-        broker: *mut JSHeapBroker,
-        node: *mut ValueNode,
-        type_: NodeType,
-        current_type: *mut NodeType,
-    ) -> bool {
-        if current_type.is_null() && ValueNode::StaticTypeIs(node, broker, type_) {
-            return true;
-        }
-        let known_type = Self::GetTypeUnchecked(this, broker, node);
-        if !current_type.is_null() {
-            *current_type = known_type;
-        }
-        NodeTypeIs(known_type, type_, node_type_is_variant::kAllowNone)
-    }
-
-    #[inline]
-    pub unsafe fn CheckTypes(
-        this: *const Self,
-        broker: *mut JSHeapBroker,
-        node: *mut ValueNode,
-        types: initializer_list<u32>,
-    ) -> NodeType {
-        let known_type = Self::GetTypeUnchecked(this, broker, node);
-        for type_ in rt::values(types.begin(), types.end()) {
-            if NodeTypeIs(known_type, type_, node_type_is_variant::kAllowNone) {
-                return type_;
-            }
-        }
-        node_type::kUnknown
-    }
-
-    #[inline]
-    pub unsafe fn MayBeNullOrUndefined(this: *const Self, broker: *mut JSHeapBroker, node: *mut ValueNode) -> bool {
-        if !NodeTypeMayBeNullOrUndefined(ValueNode::GetStaticType(node, broker)) {
-            return false;
-        }
-        NodeTypeMayBeNullOrUndefined(Self::GetTypeUnchecked(this, broker, node))
-    }
-
-    #[inline]
-    pub unsafe fn IsEmptyNodeType(this: *const Self, type_: NodeType) -> bool { IsEmptyNodeType(type_) }
-
-    #[inline]
-    pub unsafe fn EnsureType(
-        this: *mut Self,
-        broker: *mut JSHeapBroker,
-        node: *mut ValueNode,
-        type_: NodeType,
-        old_type: *mut NodeType,
-    ) -> EnsureTypeResult {
-        Self::EnsureTypeHelper(
-            this,
-            broker,
-            node,
-            type_,
-            old_type,
-            StrongAlias::<UpdateTypeOnContradictionTag, bool>::base_new_T_68e01(true),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn TryEnsureType(
-        this: *mut Self,
-        broker: *mut JSHeapBroker,
-        node: *mut ValueNode,
-        type_: NodeType,
-        old_type: *mut NodeType,
-    ) -> EnsureTypeResult {
-        Self::EnsureTypeHelper(
-            this,
-            broker,
-            node,
-            type_,
-            old_type,
-            StrongAlias::<UpdateTypeOnContradictionTag, bool>::base_new_T_68e01(false),
-        )
-    }
-
-    /// Side effects can require invalidation e.g. if unstable maps or node types
-    /// (which are two different conceps) have been recorded.
-    #[inline]
-    pub unsafe fn MarkSideEffectsRequireInvalidation(this: *mut Self) {
-        (*this).side_effects_require_invalidation_ = true;
-    }
-
-    #[inline]
-    pub unsafe fn virtual_objects(this: *mut Self) -> *mut VirtualObjectList { &raw mut (*this).virtual_objects_ }
-
-    #[inline]
-    pub unsafe fn virtual_objects_const(this: *const Self) -> *const VirtualObjectList {
-        &raw const (*this).virtual_objects_
-    }
-
-    #[inline]
-    pub unsafe fn TryFindLoadedProperty(
-        this: *const Self,
-        lookup_start_object: *mut ValueNode,
-        name: PropertyKey,
-    ) -> *mut ValueNode {
-        Self::TryFindLoadedProperty_KnaMap_PropertyKey_959f_ref(
-            this,
-            &raw const (*this).loaded_properties_,
-            lookup_start_object,
-            name,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn TryFindLoadedConstantProperty(
-        this: *const Self,
-        lookup_start_object: *mut ValueNode,
-        name: PropertyKey,
-    ) -> *mut ValueNode {
-        Self::TryFindLoadedProperty_KnaMap_PropertyKey_959f_ref(
-            this,
-            &raw const (*this).loaded_constant_properties_,
-            lookup_start_object,
-            name,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn TryFindLoadedProperty_PropertyConstness(
-        this: *const Self,
-        lookup_start_object: *mut ValueNode,
-        name: PropertyKey,
-        constness: PropertyConstness,
-    ) -> *mut ValueNode {
-        match constness {
-            property_constness::kConst => return Self::TryFindLoadedConstantProperty(this, lookup_start_object, name),
-            property_constness::kMutable => return Self::TryFindLoadedProperty(this, lookup_start_object, name),
-            _ => {}
-        }
-        rt::unreachable()
-    }
-
-    /// Note: the returned `PropertyObjectMap&` reference is invalidated by
-    /// subsequent insertions, erasures, merges, or `Clone()` on the outer
-    /// `LoadedPropertyMap`.
-    #[inline]
-    pub unsafe fn GetLoadedPropertiesForKey(
-        this: *mut Self,
-        constness: PropertyConstness,
-        key: PropertyKey,
-    ) -> *mut KnaMap_ValueNode_ptr_ValueNode_ptr {
-        let properties: *mut KnaMap_PropertyKey_959f = if constness == property_constness::kConst {
-            &raw mut (*this).loaded_constant_properties_
-        } else {
-            &raw mut (*this).loaded_properties_
-        };
-        // Try to get loaded_properties[key] if it already exists, otherwise
-        // construct loaded_properties[key] = PropertyObjectMap{pool}.
-        &raw mut (*KnaMap_PropertyKey_959f::try_emplace_Pool_ptr_PropertyKey_ref(
-            properties,
-            &raw const key,
-            &mut &raw mut (*(*this).pool_).property_object_pool,
-        )
-        .first
-        .op_arrow())
-        .second
-    }
-
-    #[inline]
-    pub unsafe fn ClearLoadedPropertiesForKey(this: *mut Self, key: PropertyKey) -> bool {
-        let it =
-            KnaMap_PropertyKey_959f::find_PropertyKey_ref_const(&raw const (*this).loaded_properties_, &raw const key);
-        if KnaMap_PropertyKey_959f_const_iterator::op_ne(
-            &raw const it,
-            &KnaMap_PropertyKey_959f::end(&raw const (*this).loaded_properties_),
-        ) {
-            if !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(
-                &raw const (*KnaMap_PropertyKey_959f_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second,
-            ) {
-                KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_clear_d65ad(
-                    &raw mut (*KnaMap_PropertyKey_959f::find_PropertyKey_ref(
-                        &raw mut (*this).loaded_properties_,
-                        &raw const key,
-                    )
-                    .op_arrow())
-                    .second,
-                );
-            }
-            return true;
-        }
-        false
-    }
-
-    /// Cache of LoadFixedArrayElement results keyed by (elements, index). Any
-    /// write that does not pass PreservesTaggedKeyedProperties clears it.
-    #[inline]
-    pub unsafe fn TryFindTaggedKeyedProperty(
-        this: *const Self,
-        elements: *mut ValueNode,
-        index: *mut ValueNode,
-    ) -> *mut LoadFixedArrayElement {
-        let it = KnaMap_58f6::find_pair_ValueNode_ptr_ValueNode_ptr_ref_const(
-            &raw const (*this).loaded_tagged_keyed_properties_,
-            &pair::<*mut ValueNode, *mut ValueNode>::__Cr_new_T_T_155_a811d(
-                ValueNode::UnwrapIdentities(elements),
-                ValueNode::UnwrapIdentities(index),
-            ),
-        );
-        if KnaMap_58f6_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_58f6::end(&raw const (*this).loaded_tagged_keyed_properties_),
-        ) {
-            return std::ptr::null_mut::<LoadFixedArrayElement>();
-        }
-        NodeBase::TryCast::<LoadFixedArrayElement, { NodeBase::opcode_of_LoadFixedArrayElement }>(
-            &raw mut (*ValueNode::UnwrapIdentities(
-                (*KnaMap_58f6_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second,
-            ))
-            .base
-            .base,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn RecordTaggedKeyedProperty(
-        this: *mut Self,
-        elements: *mut ValueNode,
-        index: *mut ValueNode,
-        mut load: *mut LoadFixedArrayElement,
-    ) {
-        let key = pair::<*mut ValueNode, *mut ValueNode>::__Cr_new_T_T_155_a811d(
-            ValueNode::UnwrapIdentities(elements),
-            ValueNode::UnwrapIdentities(index),
-        );
-        let it = KnaMap_58f6::find_pair_ValueNode_ptr_ValueNode_ptr_ref(
-            &raw mut (*this).loaded_tagged_keyed_properties_,
-            &raw const key,
-        );
-        if it.op_ne::<9>(&KnaMap_58f6::end(&raw const (*this).loaded_tagged_keyed_properties_)) {
-            (*it.op_arrow()).second = &raw mut (*load).base.base.base.base;
-            return;
-        }
-        if KnaMap_58f6::size(&raw const (*this).loaded_tagged_keyed_properties_) >= Self::kMaxTaggedKeyedProperties {
-            return;
-        }
-        KnaMap_58f6::emplace_LoadFixedArrayElement_ptr_ref(
-            &raw mut (*this).loaded_tagged_keyed_properties_,
-            &raw const key,
-            &raw mut load,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ClearTaggedKeyedProperties(this: *mut Self) {
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-    }
-
-    #[inline]
-    pub unsafe fn increment_effect_epoch(this: *mut Self) {
-        if (*this).effect_epoch_ < Self::kEffectEpochOverflow {
-            (*this).effect_epoch_ = (*this).effect_epoch_.wrapping_add(1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_array_ValueNode_ptr_0_ref<NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_92459<*mut ValueNode>,
-    ) -> *mut NodeT {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<NodeT>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<NodeT>();
-        }
-        let sanity_check =
-            NodeBase::Is::<N>(candidate) && NodeBase::input_count(candidate) as usize == (*inputs).size();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if crate::src::copies::lib::tuple::op_eq(NodeBase::options(candidate), forward_as_tuple()) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_92459::<*mut ValueNode>::begin(inputs).__i_,
-                    __Cr_array_92459::<*mut ValueNode>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).size() {
-                    return candidate as *mut NodeT;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<NodeT>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_FindExpression_u32_T_693_fba23<const N: usize, NodeT: Copy, const M: u16>(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, N>,
-    ) -> *mut NodeT {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<NodeT>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<NodeT>();
-        }
-        let sanity_check = NodeBase::Is::<M>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if crate::src::copies::lib::tuple::op_eq(NodeBase::options(candidate), forward_as_tuple()) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, N>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, N>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut NodeT;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<NodeT>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_FindExpression_u32_T_693_72445<const N: usize, NodeT: Copy, const M: u16, const K: u16>(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, N>,
-    ) -> *mut NodeT {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<NodeT>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<NodeT>();
-        }
-        let sanity_check = NodeBase::Is::<M>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(K)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if crate::src::copies::lib::tuple::op_eq(NodeBase::options(candidate), forward_as_tuple()) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, N>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, N>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut NodeT;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<NodeT>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_array_ValueNode_ptr_1_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut i32,
-        args_4: *mut NodeType,
-        args_5: *mut PropertyConstness,
-        args_6: *mut PropertyKey,
-        args_7: *mut IsArrayLength,
-        args_8: *mut OptionalRef<MapRef>,
-    ) -> *mut LoadTaggedField {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadTaggedField>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadTaggedField>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadTaggedField }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(maglev_KnownNodeAspects_FindExpression_op_699_d5e94)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_tuple_i32_NodeType_3e5d_ref(
-                &LoadTaggedField::options(candidate as *const LoadTaggedField),
-                &forward_as_tuple_i32_ref_NodeType_ref_PropertyConstness_ref_Prop(
-                    args, args_4, args_5, args_6, args_7, args_8,
-                ),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadTaggedField;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadTaggedField>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_array_ValueNode_ptr_3_ref<NodeT: Copy, const N: u16, const M: u16>(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 3>,
-    ) -> *mut NodeT {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<NodeT>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<NodeT>();
-        }
-        let sanity_check = NodeBase::Is::<N>(candidate)
-            && NodeBase::input_count(candidate) as usize
-                == __Cr_array_b7f31::<*mut ValueNode, 3>::__Cr_size_const_4e757(inputs);
-        let epoch_check = !Node::needs_epoch_check(M)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if crate::src::copies::lib::tuple::op_eq(NodeBase::options(candidate), forward_as_tuple()) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 3>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 3>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == __Cr_array_b7f31::<*mut ValueNode, 3>::__Cr_size_const_4e757(inputs) {
-                    return candidate as *mut NodeT;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<NodeT>()
-    }
-
-    #[inline]
-    pub unsafe fn AddExpression<NodeT: Copy, const N: u16>(this: *mut Self, hash: u32, node: *mut NodeT) {
-        let epoch: u32 =
-            if Node::needs_epoch_check(N) { (*this).effect_epoch_ } else { Self::kEffectEpochForPureInstructions };
-        if epoch == Self::kEffectEpochOverflow {
-            return;
-        }
-        KnaMap_u32_AvailableExpression::emplace_AvailableExpression(
-            &raw mut (*this).available_expressions_,
-            &raw const hash,
-            &mut KnownNodeAspects_AvailableExpression { node: node as *mut NodeBase, effect_epoch: epoch },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_MarkPossibleSideEffect_T_JSHeapBroker_ptr_bool_834_2f281<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-    }
-
-    #[inline]
-    pub unsafe fn maglev_MarkPossibleSideEffect_T_JSHeapBroker_ptr_bool_834_5aae9<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-        // Don't change known node aspects for simple field stores. The only
-        // relevant side effect on these is writes to objects which invalidate
-        // loaded properties and context slots, and we invalidate these already as
-        // part of emitting the store.
-        Self::ClearUnstableNodeAspects(this, is_tracing_enabled);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_MarkPossibleSideEffect_T_JSHeapBroker_ptr_bool_834_40737<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_MarkPossibleSideEffect_T_JSHeapBroker_ptr_bool_834_46983<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_AssertInt32_f766(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const AssertCondition,
-        args_4: *const AbortReason,
-    ) -> *mut AssertInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<AssertInt32>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<AssertInt32>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssertInt32 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_AssertCondition_9ab8(
-                &AssertInt32::options(candidate as *const AssertInt32),
-                &forward_as_tuple_9917(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut AssertInt32;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<AssertInt32>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_AssertInt32_e5c8(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut AssertCondition,
-        args_4: *mut AbortReason,
-    ) -> *mut AssertInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<AssertInt32>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<AssertInt32>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssertInt32 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_AssertCondition_d658(
-                &AssertInt32::options(candidate as *const AssertInt32),
-                &forward_as_tuple_AssertCondition_AbortReason(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut AssertInt32;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<AssertInt32>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_AssertPeeled_bool(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_92459<*mut ValueNode>,
-        args: *mut bool,
-    ) -> *mut AssertPeeled {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<AssertPeeled>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<AssertPeeled>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssertPeeled }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).size();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_bool_bool_ref_tuple_bool_ref_tuple_bool_ref_ref_1165_98a48(
-                &AssertPeeled::options(candidate as *const AssertPeeled),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut bool>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_92459::<*mut ValueNode>::begin(inputs).__i_,
-                    __Cr_array_92459::<*mut ValueNode>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).size() {
-                    return candidate as *mut AssertPeeled;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<AssertPeeled>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_AssertPeeled_bool_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_92459<*mut ValueNode>,
-        args: *const bool,
-    ) -> *mut AssertPeeled {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<AssertPeeled>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<AssertPeeled>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssertPeeled }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).size();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_bool_bool_ref_tuple_bool_ref_tuple_bool_ref_ref_1165_35576(
-                &AssertPeeled::options(candidate as *const AssertPeeled),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const bool>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_92459::<*mut ValueNode>::begin(inputs).__i_,
-                    __Cr_array_92459::<*mut ValueNode>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).size() {
-                    return candidate as *mut AssertPeeled;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<AssertPeeled>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_AssumeMap_44e6(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const ZoneCompactSet<MapRef>,
-    ) -> *mut AssumeMap {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<AssumeMap>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<AssumeMap>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssumeMap }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(maglev_KnownNodeAspects_FindExpression_op_699_02787)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_b9d1(
-                &AssumeMap::options(candidate as *const AssumeMap),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const ZoneCompactSet<MapRef>>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut AssumeMap;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<AssumeMap>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_AssumeMap_ZoneCompactSet_MapRef(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut ZoneCompactSet<MapRef>,
-    ) -> *mut AssumeMap {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<AssumeMap>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<AssumeMap>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_AssumeMap }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(maglev_KnownNodeAspects_FindExpression_op_699_02787)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_30a3(
-                &AssumeMap::options(candidate as *const AssumeMap),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut ZoneCompactSet<MapRef>>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut AssumeMap;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<AssumeMap>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_BigIntBinaryOperation_Operation(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut Operation,
-    ) -> *mut BigIntBinaryOperation {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<BigIntBinaryOperation>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<BigIntBinaryOperation>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_BigIntBinaryOperation }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &BigIntBinaryOperation::options(candidate as *const BigIntBinaryOperation),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut Operation>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut BigIntBinaryOperation;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<BigIntBinaryOperation>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_531e(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const Operation,
-    ) -> *mut BigIntBinaryOperation {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<BigIntBinaryOperation>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<BigIntBinaryOperation>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_BigIntBinaryOperation }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_2de97(
-                &BigIntBinaryOperation::options(candidate as *const BigIntBinaryOperation),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const Operation>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut BigIntBinaryOperation;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<BigIntBinaryOperation>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_FindExpression_BigIntCompare_Operation_ref_u32_array_ValueNode_ptr_2_ref_Operation_ref_693_fedc0(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut Operation,
-    ) -> *mut BigIntCompare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<BigIntCompare>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<BigIntCompare>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_BigIntCompare }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &BigIntCompare::options(candidate as *const BigIntCompare),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut Operation>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut BigIntCompare;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<BigIntCompare>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_FindExpression_BigIntCompare_Operation_ref_u32_array_ValueNode_ptr_2_ref_Operation_ref_693_a2ff9(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const Operation,
-    ) -> *mut BigIntCompare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<BigIntCompare>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<BigIntCompare>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_BigIntCompare }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_2de97(
-                &BigIntCompare::options(candidate as *const BigIntCompare),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const Operation>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut BigIntCompare;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<BigIntCompare>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_f949(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut BuiltinStringPrototypeCharCodeOrCodePointAt_Mode,
-    ) -> *mut BuiltinStringPrototypeCharCodeOrCodePointAt {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<BuiltinStringPrototypeCharCodeOrCodePointAt>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<BuiltinStringPrototypeCharCodeOrCodePointAt>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_fc53 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_f949_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &BuiltinStringPrototypeCharCodeOrCodePointAt::options(
-                    candidate as *const BuiltinStringPrototypeCharCodeOrCodePointAt,
-                ),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut BuiltinStringPrototypeCharCodeOrCodePointAt_Mode>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut BuiltinStringPrototypeCharCodeOrCodePointAt;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<BuiltinStringPrototypeCharCodeOrCodePointAt>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_d341(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut CheckDetectableCallable {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckDetectableCallable>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckDetectableCallable>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckDetectableCallable }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &CheckDetectableCallable::options(candidate as *const CheckDetectableCallable),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckDetectableCallable;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckDetectableCallable>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_86f9(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut CheckDetectableCallable {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckDetectableCallable>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckDetectableCallable>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckDetectableCallable }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckDetectableCallable::options(candidate as *const CheckDetectableCallable),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckDetectableCallable;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckDetectableCallable>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_0e08(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const DeoptimizeReason,
-    ) -> *mut CheckDynamicValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckDynamicValue>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckDynamicValue>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckDynamicValue }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_2de97(
-                &CheckDynamicValue::options(candidate as *const CheckDynamicValue),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const DeoptimizeReason>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckDynamicValue;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckDynamicValue>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_b6b0(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut DeoptimizeReason,
-    ) -> *mut CheckDynamicValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckDynamicValue>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckDynamicValue>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckDynamicValue }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &CheckDynamicValue::options(candidate as *const CheckDynamicValue),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut DeoptimizeReason>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckDynamicValue;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckDynamicValue>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_23a9(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const Float64,
-        args_4: *const DeoptimizeReason,
-    ) -> *mut CheckFloat64SameValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckFloat64SameValue>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckFloat64SameValue>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckFloat64SameValue }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_Float64_7ffe(
-                &CheckFloat64SameValue::options(candidate as *const CheckFloat64SameValue),
-                &forward_as_tuple_Float64_ref::<*const Float64, *const DeoptimizeReason>(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckFloat64SameValue;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckFloat64SameValue>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_a5d6(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut Float64,
-        args_4: *mut DeoptimizeReason,
-    ) -> *mut CheckFloat64SameValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckFloat64SameValue>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckFloat64SameValue>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckFloat64SameValue }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_Float64_276c(
-                &CheckFloat64SameValue::options(candidate as *const CheckFloat64SameValue),
-                &forward_as_tuple_Float64_ref::<*mut Float64, *mut DeoptimizeReason>(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckFloat64SameValue;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckFloat64SameValue>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_c2fb(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NameRef,
-        args_4: *mut WeakHomomorphicFixedArrayRef,
-        args_5: *mut i32,
-        args_6: *mut CheckType,
-    ) -> *mut CheckHomomorphicMap {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckHomomorphicMap>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckHomomorphicMap>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckHomomorphicMap }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_c2fb_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_NameRef_f06d(
-                &CheckHomomorphicMap::options(candidate as *const CheckHomomorphicMap),
-                &forward_as_tuple_NameRef_0991(args, args_4, args_5, args_6),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckHomomorphicMap;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckHomomorphicMap>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_e9c1(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-        args_4: *const InstanceType,
-        args_5: *const InstanceType,
-    ) -> *mut CheckInstanceType {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckInstanceType>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckInstanceType>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckInstanceType }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_CheckType_090f(
-                &CheckInstanceType::options(candidate as *const CheckInstanceType),
-                &forward_as_tuple_CheckType_ref_4363(args, args_4, args_5),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckInstanceType;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckInstanceType>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_c5dc(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-        args_4: *mut InstanceType,
-        args_5: *mut InstanceType,
-    ) -> *mut CheckInstanceType {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckInstanceType>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckInstanceType>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckInstanceType }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_CheckType_5550(
-                &CheckInstanceType::options(candidate as *const CheckInstanceType),
-                &forward_as_tuple_CheckType_9040(args, args_4, args_5),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckInstanceType;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckInstanceType>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_da3b(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const AssertCondition,
-        args_4: *const DeoptimizeReason,
-    ) -> *mut CheckInt32Condition {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckInt32Condition>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckInt32Condition>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckInt32Condition }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_AssertCondition_5410(
-                &CheckInt32Condition::options(candidate as *const CheckInt32Condition),
-                &forward_as_tuple_AssertCondition_ref::<*const AssertCondition, *const DeoptimizeReason>(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckInt32Condition;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckInt32Condition>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_b793(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut AssertCondition,
-        args_4: *mut DeoptimizeReason,
-    ) -> *mut CheckInt32Condition {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckInt32Condition>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckInt32Condition>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckInt32Condition }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_tuple_AssertCondition_DeoptimizeReason_ref(
-                &CheckInt32Condition::options(candidate as *const CheckInt32Condition),
-                &forward_as_tuple_AssertCondition_ref::<*mut AssertCondition, *mut DeoptimizeReason>(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckInt32Condition;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckInt32Condition>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_541f(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut AssertCondition,
-        args_4: *mut DeoptimizeReason,
-    ) -> *mut CheckInt32Condition {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckInt32Condition>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckInt32Condition>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckInt32Condition }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_tuple_AssertCondition_DeoptimizeReason_ref(
-                &CheckInt32Condition::options(candidate as *const CheckInt32Condition),
-                &forward_as_tuple_AssertCondition_DeoptimizeReason(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckInt32Condition;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckInt32Condition>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_f816(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const ExternalArrayType,
-    ) -> *mut CheckJSDataViewBounds {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckJSDataViewBounds>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckJSDataViewBounds>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckJSDataViewBounds }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_361cb(
-                &CheckJSDataViewBounds::options(candidate as *const CheckJSDataViewBounds),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const ExternalArrayType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckJSDataViewBounds;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckJSDataViewBounds>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_54e5(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut ExternalArrayType,
-    ) -> *mut CheckJSDataViewBounds {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckJSDataViewBounds>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckJSDataViewBounds>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckJSDataViewBounds }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &CheckJSDataViewBounds::options(candidate as *const CheckJSDataViewBounds),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut ExternalArrayType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckJSDataViewBounds;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckJSDataViewBounds>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_0cb2(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut CheckJSReceiverOrNullOrUndefined {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckJSReceiverOrNullOrUndefined }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &CheckJSReceiverOrNullOrUndefined::options(candidate as *const CheckJSReceiverOrNullOrUndefined),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckJSReceiverOrNullOrUndefined;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_d512(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut CheckJSReceiverOrNullOrUndefined {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckJSReceiverOrNullOrUndefined }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckJSReceiverOrNullOrUndefined::options(candidate as *const CheckJSReceiverOrNullOrUndefined),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckJSReceiverOrNullOrUndefined;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckJSReceiverOrNullOrUndefined>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckMaglevType_NodeType_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NodeType,
-    ) -> *mut CheckMaglevType {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckMaglevType>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckMaglevType>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckMaglevType }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_CheckMaglevType_NodeType_ref_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &CheckMaglevType::options(candidate as *const CheckMaglevType),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckMaglevType;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckMaglevType>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_3ca6(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const ZoneCompactSet<MapRef>,
-    ) -> *mut CheckMapsWithAlreadyLoadedMap {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckMapsWithAlreadyLoadedMap>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckMapsWithAlreadyLoadedMap>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckMapsWithAlreadyLoadedMap }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_3ca6_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_b9d1(
-                &CheckMapsWithAlreadyLoadedMap::options(candidate as *const CheckMapsWithAlreadyLoadedMap),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const ZoneCompactSet<MapRef>>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckMapsWithAlreadyLoadedMap;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckMapsWithAlreadyLoadedMap>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_FindExpression_CheckNumber_Conversion_ref_u32_array_ValueNode_ptr_1_ref_Conversion_ref_69_e94a9(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const Object_Conversion,
-    ) -> *mut CheckNumber {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckNumber>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckNumber>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckNumber }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &CheckNumber::options(candidate as *const CheckNumber),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const Object_Conversion>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckNumber;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckNumber>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_FindExpression_CheckNumber_Conversion_ref_u32_array_ValueNode_ptr_1_ref_Conversion_ref_69_de243(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut Object_Conversion,
-    ) -> *mut CheckNumber {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckNumber>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckNumber>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckNumber }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckNumber::options(candidate as *const CheckNumber),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut Object_Conversion>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckNumber;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckNumber>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckNumber_Conversion(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut Object_Conversion,
-    ) -> *mut CheckNumber {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckNumber>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckNumber>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckNumber }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckNumber::options(candidate as *const CheckNumber),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut Object_Conversion>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckNumber;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckNumber>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckString_CheckType_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut CheckString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckString>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckString>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckString }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &CheckString::options(candidate as *const CheckString),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckString;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckString>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckString_CheckType(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut CheckString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckString>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckString>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckString }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckString::options(candidate as *const CheckString),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckString;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckString>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_6c03(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut CheckStringOrOddball {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckStringOrOddball>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckStringOrOddball>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckStringOrOddball }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &CheckStringOrOddball::options(candidate as *const CheckStringOrOddball),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckStringOrOddball;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckStringOrOddball>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckStringOrOddball_CheckType(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut CheckStringOrOddball {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckStringOrOddball>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckStringOrOddball>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckStringOrOddball }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckStringOrOddball::options(candidate as *const CheckStringOrOddball),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckStringOrOddball;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckStringOrOddball>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_5956(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut CheckStringOrStringWrapper {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckStringOrStringWrapper>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckStringOrStringWrapper>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckStringOrStringWrapper }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &CheckStringOrStringWrapper::options(candidate as *const CheckStringOrStringWrapper),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckStringOrStringWrapper;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckStringOrStringWrapper>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_4693(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut CheckStringOrStringWrapper {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckStringOrStringWrapper>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckStringOrStringWrapper>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckStringOrStringWrapper }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckStringOrStringWrapper::options(candidate as *const CheckStringOrStringWrapper),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckStringOrStringWrapper;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckStringOrStringWrapper>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckSymbol_CheckType_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut CheckSymbol {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckSymbol>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckSymbol>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckSymbol }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &CheckSymbol::options(candidate as *const CheckSymbol),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckSymbol;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckSymbol>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckSymbol_CheckType(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut CheckSymbol {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckSymbol>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckSymbol>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckSymbol }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckSymbol::options(candidate as *const CheckSymbol),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckSymbol;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckSymbol>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_25a1(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut TypedArrayAccessMode,
-    ) -> *mut CheckTypedArrayValid {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckTypedArrayValid>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckTypedArrayValid>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckTypedArrayValid }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_25a1_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckTypedArrayValid::options(candidate as *const CheckTypedArrayValid),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut TypedArrayAccessMode>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckTypedArrayValid;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckTypedArrayValid>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckValue_5993(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const HeapObjectRef,
-        args_4: *const DeoptimizeReason,
-    ) -> *mut CheckValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckValue>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckValue>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValue }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_HeapObjectRef_ce3c(
-                &CheckValue::options(candidate as *const CheckValue),
-                &forward_as_tuple_HeapObjectRef_ref::<*const HeapObjectRef, *const DeoptimizeReason>(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckValue;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckValue>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckValue_435f(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut HeapObjectRef,
-        args_4: *mut DeoptimizeReason,
-    ) -> *mut CheckValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckValue>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckValue>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValue }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_tuple_HeapObjectRef_DeoptimizeReason_ref(
-                &CheckValue::options(candidate as *const CheckValue),
-                &forward_as_tuple_HeapObjectRef_ref::<*mut HeapObjectRef, *mut DeoptimizeReason>(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckValue;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckValue>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckValue_801c(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut HeapObjectRef,
-        args_4: *mut DeoptimizeReason,
-    ) -> *mut CheckValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckValue>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckValue>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValue }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_tuple_HeapObjectRef_DeoptimizeReason_ref(
-                &CheckValue::options(candidate as *const CheckValue),
-                &forward_as_tuple_HeapObjectRef_DeoptimizeReason(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckValue;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckValue>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_8a7d(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const i32,
-        args_4: *const DeoptimizeReason,
-    ) -> *mut CheckValueEqualsInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckValueEqualsInt32>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckValueEqualsInt32>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValueEqualsInt32 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_i32_3b68(
-                &CheckValueEqualsInt32::options(candidate as *const CheckValueEqualsInt32),
-                &forward_as_tuple_i32_ref_DeoptimizeReason_ref_1154::<*const i32, *const DeoptimizeReason>(
-                    args, args_4,
-                ),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckValueEqualsInt32;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckValueEqualsInt32>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_2d2e(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut i32,
-        args_4: *mut DeoptimizeReason,
-    ) -> *mut CheckValueEqualsInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckValueEqualsInt32>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckValueEqualsInt32>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValueEqualsInt32 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_i32_ae9c(
-                &CheckValueEqualsInt32::options(candidate as *const CheckValueEqualsInt32),
-                &forward_as_tuple_i32_ref_DeoptimizeReason_ref_1154::<*mut i32, *mut DeoptimizeReason>(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckValueEqualsInt32;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckValueEqualsInt32>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_4b55(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const InternalizedStringRef,
-        args_4: *const DeoptimizeReason,
-    ) -> *mut CheckValueEqualsString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckValueEqualsString>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckValueEqualsString>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValueEqualsString }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_339f(
-                &CheckValueEqualsString::options(candidate as *const CheckValueEqualsString),
-                &forward_as_tuple_InternalizedStringRef_ref::<*const InternalizedStringRef, *const DeoptimizeReason>(
-                    args, args_4,
-                ),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckValueEqualsString;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckValueEqualsString>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_9408(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut InternalizedStringRef,
-        args_4: *mut DeoptimizeReason,
-    ) -> *mut CheckValueEqualsString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckValueEqualsString>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckValueEqualsString>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckValueEqualsString }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_97dc(
-                &CheckValueEqualsString::options(candidate as *const CheckValueEqualsString),
-                &forward_as_tuple_InternalizedStringRef_ref::<*mut InternalizedStringRef, *mut DeoptimizeReason>(
-                    args, args_4,
-                ),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckValueEqualsString;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckValueEqualsString>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_226b(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut CheckedInternalizedString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckedInternalizedString>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckedInternalizedString>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedInternalizedString }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &CheckedInternalizedString::options(candidate as *const CheckedInternalizedString),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckedInternalizedString;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckedInternalizedString>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_dcd2(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut CheckedInternalizedString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckedInternalizedString>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckedInternalizedString>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedInternalizedString }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckedInternalizedString::options(candidate as *const CheckedInternalizedString),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckedInternalizedString;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckedInternalizedString>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_4be9(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const NodeType,
-    ) -> *mut CheckedNumberOrOddballToFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedNumberOrOddballToFloat64 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_361cb(
-                &CheckedNumberOrOddballToFloat64::options(candidate as *const CheckedNumberOrOddballToFloat64),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckedNumberOrOddballToFloat64;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_296c(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NodeType,
-    ) -> *mut CheckedNumberOrOddballToFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedNumberOrOddballToFloat64 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &CheckedNumberOrOddballToFloat64::options(candidate as *const CheckedNumberOrOddballToFloat64),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckedNumberOrOddballToFloat64;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckedNumberOrOddballToFloat64>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_020e(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const NodeType,
-    ) -> *mut CheckedNumberOrOddballToHoleyFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_c34b }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_361cb(
-                &CheckedNumberOrOddballToHoleyFloat64::options(
-                    candidate as *const CheckedNumberOrOddballToHoleyFloat64,
-                ),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckedNumberOrOddballToHoleyFloat64;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_5afc(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NodeType,
-    ) -> *mut CheckedNumberOrOddballToHoleyFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_c34b }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &CheckedNumberOrOddballToHoleyFloat64::options(
-                    candidate as *const CheckedNumberOrOddballToHoleyFloat64,
-                ),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckedNumberOrOddballToHoleyFloat64;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckedNumberOrOddballToHoleyFloat64>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_5b5c(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut CheckedObjectToIndex {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckedObjectToIndex>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckedObjectToIndex>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedObjectToIndex }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &CheckedObjectToIndex::options(candidate as *const CheckedObjectToIndex),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckedObjectToIndex;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckedObjectToIndex>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_CheckedObjectToIndex_CheckType(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut CheckedObjectToIndex {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<CheckedObjectToIndex>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<CheckedObjectToIndex>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_CheckedObjectToIndex }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &CheckedObjectToIndex::options(candidate as *const CheckedObjectToIndex),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut CheckedObjectToIndex;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<CheckedObjectToIndex>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Float64Compare_Operation(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut Operation,
-    ) -> *mut Float64Compare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64Compare>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64Compare>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Compare }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &Float64Compare::options(candidate as *const Float64Compare),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut Operation>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64Compare;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64Compare>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Float64Compare_Operation_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const Operation,
-    ) -> *mut Float64Compare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64Compare>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64Compare>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Compare }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_2de97(
-                &Float64Compare::options(candidate as *const Float64Compare),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const Operation>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64Compare;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64Compare>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_027d(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const Float64Ieee754Binary_Ieee754Function,
-    ) -> *mut Float64Ieee754Binary {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64Ieee754Binary>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64Ieee754Binary>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Ieee754Binary }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_2de97(
-                &Float64Ieee754Binary::options(candidate as *const Float64Ieee754Binary),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const Float64Ieee754Binary_Ieee754Function>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64Ieee754Binary;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64Ieee754Binary>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_44a0(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut Float64Ieee754Binary_Ieee754Function,
-    ) -> *mut Float64Ieee754Binary {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64Ieee754Binary>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64Ieee754Binary>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Ieee754Binary }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &Float64Ieee754Binary::options(candidate as *const Float64Ieee754Binary),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut Float64Ieee754Binary_Ieee754Function>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64Ieee754Binary;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64Ieee754Binary>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_b70b(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const Float64Ieee754Unary_Ieee754Function,
-    ) -> *mut Float64Ieee754Unary {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64Ieee754Unary>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64Ieee754Unary>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Ieee754Unary }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_2de97(
-                &Float64Ieee754Unary::options(candidate as *const Float64Ieee754Unary),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const Float64Ieee754Unary_Ieee754Function>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64Ieee754Unary;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64Ieee754Unary>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_dd9b(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut Float64Ieee754Unary_Ieee754Function,
-    ) -> *mut Float64Ieee754Unary {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64Ieee754Unary>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64Ieee754Unary>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Ieee754Unary }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &Float64Ieee754Unary::options(candidate as *const Float64Ieee754Unary),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut Float64Ieee754Unary_Ieee754Function>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64Ieee754Unary;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64Ieee754Unary>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_FindExpression_Float64Round_Kind_ref_u32_array_ValueNode_ptr_1_ref_Kind_ref_693_84c2f(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const Float64Round_Kind,
-    ) -> *mut Float64Round {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64Round>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64Round>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Round }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &Float64Round::options(candidate as *const Float64Round),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const Float64Round_Kind>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64Round;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64Round>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_FindExpression_Float64Round_Kind_ref_u32_array_ValueNode_ptr_1_ref_Kind_ref_693_d3186(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut Float64Round_Kind,
-    ) -> *mut Float64Round {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64Round>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64Round>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Round }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &Float64Round::options(candidate as *const Float64Round),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut Float64Round_Kind>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64Round;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64Round>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Float64Round_Kind(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut Float64Round_Kind,
-    ) -> *mut Float64Round {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64Round>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64Round>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64Round }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &Float64Round::options(candidate as *const Float64Round),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut Float64Round_Kind>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64Round;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64Round>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Float64ToBoolean_bool(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut bool,
-    ) -> *mut Float64ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64ToBoolean>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64ToBoolean>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64ToBoolean }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_bool_bool_ref_tuple_bool_ref_tuple_bool_ref_ref_1165_98a48(
-                &Float64ToBoolean::options(candidate as *const Float64ToBoolean),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut bool>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64ToBoolean;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64ToBoolean>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Float64ToBoolean_bool_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const bool,
-    ) -> *mut Float64ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64ToBoolean>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64ToBoolean>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64ToBoolean }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_bool_bool_ref_tuple_bool_ref_tuple_bool_ref_ref_1165_35576(
-                &Float64ToBoolean::options(candidate as *const Float64ToBoolean),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const bool>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64ToBoolean;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64ToBoolean>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Float64ToSilencedFloat64(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-    ) -> *mut Float64ToSilencedFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64ToSilencedFloat64>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64ToSilencedFloat64>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64ToSilencedFloat64 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if crate::src::copies::lib::tuple::op_eq(
-                Float64ToSilencedFloat64::options(candidate as *const Float64ToSilencedFloat64),
-                forward_as_tuple(),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64ToSilencedFloat64;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64ToSilencedFloat64>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Float64ToTagged_6f35(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const NumberConversionMode,
-    ) -> *mut Float64ToTagged {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64ToTagged>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64ToTagged>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64ToTagged }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &Float64ToTagged::options(candidate as *const Float64ToTagged),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const NumberConversionMode>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64ToTagged;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64ToTagged>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Float64ToTagged_fe80(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NumberConversionMode,
-    ) -> *mut Float64ToTagged {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Float64ToTagged>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Float64ToTagged>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Float64ToTagged }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &Float64ToTagged::options(candidate as *const Float64ToTagged),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut NumberConversionMode>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Float64ToTagged;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Float64ToTagged>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_43de(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_92459<*mut ValueNode>,
-    ) -> *mut GetContinuationPreservedEmbedderData {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<GetContinuationPreservedEmbedderData>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<GetContinuationPreservedEmbedderData>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_1ed2 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).size();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_43de_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if crate::src::copies::lib::tuple::op_eq(NodeBase::options(candidate), forward_as_tuple()) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_92459::<*mut ValueNode>::begin(inputs).__i_,
-                    __Cr_array_92459::<*mut ValueNode>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).size() {
-                    return candidate as *mut GetContinuationPreservedEmbedderData;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<GetContinuationPreservedEmbedderData>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_1739(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const NumberConversionMode,
-    ) -> *mut HoleyFloat64ToTagged {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<HoleyFloat64ToTagged>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<HoleyFloat64ToTagged>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_HoleyFloat64ToTagged }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &HoleyFloat64ToTagged::options(candidate as *const HoleyFloat64ToTagged),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const NumberConversionMode>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut HoleyFloat64ToTagged;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<HoleyFloat64ToTagged>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_a241(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NumberConversionMode,
-    ) -> *mut HoleyFloat64ToTagged {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<HoleyFloat64ToTagged>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<HoleyFloat64ToTagged>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_HoleyFloat64ToTagged }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &HoleyFloat64ToTagged::options(candidate as *const HoleyFloat64ToTagged),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut NumberConversionMode>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut HoleyFloat64ToTagged;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<HoleyFloat64ToTagged>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_InitialValue_3f7f(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_92459<*mut ValueNode>,
-        args: *mut Register,
-        args_4: *mut NodeType,
-    ) -> *mut InitialValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<InitialValue>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<InitialValue>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_InitialValue }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).size();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_tuple_Register_NodeType_ref(
-                &InitialValue::options(candidate as *const InitialValue),
-                &forward_as_tuple_Register_ref_NodeType_ref(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_92459::<*mut ValueNode>::begin(inputs).__i_,
-                    __Cr_array_92459::<*mut ValueNode>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).size() {
-                    return candidate as *mut InitialValue;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<InitialValue>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_InitialValue_Register_NodeType(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_92459<*mut ValueNode>,
-        args: *mut Register,
-        args_4: *mut NodeType,
-    ) -> *mut InitialValue {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<InitialValue>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<InitialValue>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_InitialValue }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).size();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if op_eq_tuple_Register_NodeType_ref(
-                &InitialValue::options(candidate as *const InitialValue),
-                &forward_as_tuple_Register_NodeType(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_92459::<*mut ValueNode>::begin(inputs).__i_,
-                    __Cr_array_92459::<*mut ValueNode>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).size() {
-                    return candidate as *mut InitialValue;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<InitialValue>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Int32Compare_Operation(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut Operation,
-    ) -> *mut Int32Compare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Int32Compare>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Int32Compare>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32Compare }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &Int32Compare::options(candidate as *const Int32Compare),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut Operation>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Int32Compare;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Int32Compare>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Int32Compare_Operation_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const Operation,
-    ) -> *mut Int32Compare {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Int32Compare>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Int32Compare>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32Compare }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_2de97(
-                &Int32Compare::options(candidate as *const Int32Compare),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const Operation>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Int32Compare;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Int32Compare>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Int32ToBoolean_bool(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut bool,
-    ) -> *mut Int32ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Int32ToBoolean>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Int32ToBoolean>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32ToBoolean }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_bool_bool_ref_tuple_bool_ref_tuple_bool_ref_ref_1165_98a48(
-                &Int32ToBoolean::options(candidate as *const Int32ToBoolean),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut bool>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Int32ToBoolean;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Int32ToBoolean>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Int32ToBoolean_bool_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const bool,
-    ) -> *mut Int32ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Int32ToBoolean>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Int32ToBoolean>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32ToBoolean }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_bool_bool_ref_tuple_bool_ref_tuple_bool_ref_ref_1165_35576(
-                &Int32ToBoolean::options(candidate as *const Int32ToBoolean),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const bool>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Int32ToBoolean;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Int32ToBoolean>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Int32ToNumber_6cca(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const NumberConversionMode,
-    ) -> *mut Int32ToNumber {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Int32ToNumber>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Int32ToNumber>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32ToNumber }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &Int32ToNumber::options(candidate as *const Int32ToNumber),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const NumberConversionMode>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Int32ToNumber;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Int32ToNumber>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_Int32ToNumber_0dae(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NumberConversionMode,
-    ) -> *mut Int32ToNumber {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<Int32ToNumber>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<Int32ToNumber>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_Int32ToNumber }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &Int32ToNumber::options(candidate as *const Int32ToNumber),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut NumberConversionMode>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut Int32ToNumber;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<Int32ToNumber>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_IntPtrToBoolean_bool(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut bool,
-    ) -> *mut IntPtrToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<IntPtrToBoolean>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<IntPtrToBoolean>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_IntPtrToBoolean }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_bool_bool_ref_tuple_bool_ref_tuple_bool_ref_ref_1165_98a48(
-                &IntPtrToBoolean::options(candidate as *const IntPtrToBoolean),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut bool>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut IntPtrToBoolean;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<IntPtrToBoolean>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_IntPtrToBoolean_bool_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const bool,
-    ) -> *mut IntPtrToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<IntPtrToBoolean>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<IntPtrToBoolean>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_IntPtrToBoolean }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_bool_bool_ref_tuple_bool_ref_tuple_bool_ref_ref_1165_35576(
-                &IntPtrToBoolean::options(candidate as *const IntPtrToBoolean),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const bool>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut IntPtrToBoolean;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<IntPtrToBoolean>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_LoadContextSlot_i32_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut i32,
-    ) -> *mut LoadContextSlot {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadContextSlot>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadContextSlot>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadContextSlot }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_LoadContextSlot_i32_ref_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &LoadContextSlot::options(candidate as *const LoadContextSlot),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut i32>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadContextSlot;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadContextSlot>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_6eec(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut i32,
-        args_4: *mut MaybeAssignedFlag,
-    ) -> *mut LoadContextSlotNoCells {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadContextSlotNoCells>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadContextSlotNoCells>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadContextSlotNoCells }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(maglev_KnownNodeAspects_FindExpression_op_699_749d8)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_tuple_i32_MaybeAssignedFlag_ref(
-                &LoadContextSlotNoCells::options(candidate as *const LoadContextSlotNoCells),
-                &forward_as_tuple_i32_ref_MaybeAssignedFlag_ref(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadContextSlotNoCells;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadContextSlotNoCells>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_0faa(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut i32,
-        args_4: *mut MaybeAssignedFlag,
-    ) -> *mut LoadContextSlotNoCells {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadContextSlotNoCells>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadContextSlotNoCells>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadContextSlotNoCells }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(maglev_KnownNodeAspects_FindExpression_op_699_749d8)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_tuple_i32_MaybeAssignedFlag_ref(
-                &LoadContextSlotNoCells::options(candidate as *const LoadContextSlotNoCells),
-                &forward_as_tuple_i32_ref_MaybeAssignedFlag(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadContextSlotNoCells;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadContextSlotNoCells>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_LoadDataViewByteLength(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-    ) -> *mut LoadDataViewByteLength {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadDataViewByteLength>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadDataViewByteLength>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadDataViewByteLength }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_LoadDataViewByteLength_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if crate::src::copies::lib::tuple::op_eq(
-                LoadDataViewByteLength::options(candidate as *const LoadDataViewByteLength),
-                forward_as_tuple(),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadDataViewByteLength;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadDataViewByteLength>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_LoadDataViewDataPointer(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-    ) -> *mut LoadDataViewDataPointer {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadDataViewDataPointer>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadDataViewDataPointer>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadDataViewDataPointer }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_LoadDataViewDataPointer_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if crate::src::copies::lib::tuple::op_eq(
-                LoadDataViewDataPointer::options(candidate as *const LoadDataViewDataPointer),
-                forward_as_tuple(),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadDataViewDataPointer;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadDataViewDataPointer>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_2268(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut JSTypedArrayRef,
-        args_4: *mut ElementsKind,
-    ) -> *mut LoadDoubleConstantTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadDoubleConstantTypedArrayElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadDoubleConstantTypedArrayElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_d31b }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_2268_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_JSTypedArrayRef_0a2d(
-                &LoadDoubleConstantTypedArrayElement::options(candidate as *const LoadDoubleConstantTypedArrayElement),
-                &forward_as_tuple_1da2(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadDoubleConstantTypedArrayElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadDoubleConstantTypedArrayElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_45a6(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 4>,
-        args: *mut ExternalArrayType,
-    ) -> *mut LoadDoubleDataViewElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadDoubleDataViewElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadDoubleDataViewElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadDoubleDataViewElement }>(candidate)
-            && NodeBase::input_count(candidate) as usize
-                == __Cr_array_b7f31::<*mut ValueNode, 4>::__Cr_size_const_4e757(inputs);
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_45a6_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &LoadDoubleDataViewElement::options(candidate as *const LoadDoubleDataViewElement),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut ExternalArrayType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 4>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 4>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == __Cr_array_b7f31::<*mut ValueNode, 4>::__Cr_size_const_4e757(inputs) {
-                    return candidate as *mut LoadDoubleDataViewElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadDoubleDataViewElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_3144(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut ElementsKind,
-    ) -> *mut LoadDoubleTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadDoubleTypedArrayElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadDoubleTypedArrayElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadDoubleTypedArrayElement }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_3144_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &LoadDoubleTypedArrayElement::options(candidate as *const LoadDoubleTypedArrayElement),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut ElementsKind>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadDoubleTypedArrayElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadDoubleTypedArrayElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_911a(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut LoadType,
-    ) -> *mut LoadFixedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadFixedArrayElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadFixedArrayElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadFixedArrayElement }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(maglev_KnownNodeAspects_FindExpression_op_699_6fdb2)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &LoadFixedArrayElement::options(candidate as *const LoadFixedArrayElement),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut LoadType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadFixedArrayElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadFixedArrayElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_LoadFixedArrayElement_LoadType(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut LoadType,
-    ) -> *mut LoadFixedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadFixedArrayElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadFixedArrayElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadFixedArrayElement }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(maglev_KnownNodeAspects_FindExpression_op_699_6fdb2)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &LoadFixedArrayElement::options(candidate as *const LoadFixedArrayElement),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut LoadType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadFixedArrayElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadFixedArrayElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_LoadFloat64_i32(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut i32,
-    ) -> *mut LoadFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadFloat64>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadFloat64>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadFloat64 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_LoadFloat64_i32_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &LoadFloat64::options(candidate as *const LoadFloat64),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut i32>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadFloat64;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadFloat64>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_LoadInt32_i32(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut i32,
-    ) -> *mut LoadInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadInt32>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadInt32>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadInt32 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_LoadInt32_i32_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &LoadInt32::options(candidate as *const LoadInt32),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut i32>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadInt32;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadInt32>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_bef5(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 4>,
-        args: *mut ExternalArrayType,
-    ) -> *mut LoadInt32DataViewElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadInt32DataViewElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadInt32DataViewElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadInt32DataViewElement }>(candidate)
-            && NodeBase::input_count(candidate) as usize
-                == __Cr_array_b7f31::<*mut ValueNode, 4>::__Cr_size_const_4e757(inputs);
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_bef5_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &LoadInt32DataViewElement::options(candidate as *const LoadInt32DataViewElement),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut ExternalArrayType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 4>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 4>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == __Cr_array_b7f31::<*mut ValueNode, 4>::__Cr_size_const_4e757(inputs) {
-                    return candidate as *mut LoadInt32DataViewElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadInt32DataViewElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_e804(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut JSTypedArrayRef,
-        args_4: *mut ElementsKind,
-    ) -> *mut LoadSignedIntConstantTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadSignedIntConstantTypedArrayElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadSignedIntConstantTypedArrayElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_845e }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_e804_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_JSTypedArrayRef_0a2d(
-                &LoadSignedIntConstantTypedArrayElement::options(
-                    candidate as *const LoadSignedIntConstantTypedArrayElement,
-                ),
-                &forward_as_tuple_1da2(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadSignedIntConstantTypedArrayElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadSignedIntConstantTypedArrayElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_5109(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut ElementsKind,
-    ) -> *mut LoadSignedIntTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadSignedIntTypedArrayElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadSignedIntTypedArrayElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadSignedIntTypedArrayElement }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_5109_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &LoadSignedIntTypedArrayElement::options(candidate as *const LoadSignedIntTypedArrayElement),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut ElementsKind>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadSignedIntTypedArrayElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadSignedIntTypedArrayElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_LoadTaggedField_c79d(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut u32,
-        args_4: *mut NodeType,
-        args_5: *mut PropertyConstness,
-        args_6: *mut PropertyKey,
-        args_7: *mut IsArrayLength,
-        args_8: *mut OptionalRef<MapRef>,
-    ) -> *mut LoadTaggedField {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadTaggedField>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadTaggedField>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadTaggedField }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(maglev_KnownNodeAspects_FindExpression_op_699_d5e94)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_i32_NodeType_efec(
-                &LoadTaggedField::options(candidate as *const LoadTaggedField),
-                &forward_as_tuple_u32_ref_3252(args, args_4, args_5, args_6, args_7, args_8),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadTaggedField;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadTaggedField>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_b537(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut ElementsKind,
-    ) -> *mut LoadTypedArrayLength {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadTypedArrayLength>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadTypedArrayLength>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadTypedArrayLength }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_b537_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &LoadTypedArrayLength::options(candidate as *const LoadTypedArrayLength),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut ElementsKind>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadTypedArrayLength;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadTypedArrayLength>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_f2c8(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 4>,
-        args: *mut ExternalArrayType,
-    ) -> *mut LoadUint32DataViewElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadUint32DataViewElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadUint32DataViewElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadUint32DataViewElement }>(candidate)
-            && NodeBase::input_count(candidate) as usize
-                == __Cr_array_b7f31::<*mut ValueNode, 4>::__Cr_size_const_4e757(inputs);
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_f2c8_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &LoadUint32DataViewElement::options(candidate as *const LoadUint32DataViewElement),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut ExternalArrayType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 4>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 4>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == __Cr_array_b7f31::<*mut ValueNode, 4>::__Cr_size_const_4e757(inputs) {
-                    return candidate as *mut LoadUint32DataViewElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadUint32DataViewElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_278c(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut JSTypedArrayRef,
-        args_4: *mut ElementsKind,
-    ) -> *mut LoadUnsignedIntConstantTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadUnsignedIntConstantTypedArrayElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadUnsignedIntConstantTypedArrayElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_d467 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_278c_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if op_eq_JSTypedArrayRef_0a2d(
-                &LoadUnsignedIntConstantTypedArrayElement::options(
-                    candidate as *const LoadUnsignedIntConstantTypedArrayElement,
-                ),
-                &forward_as_tuple_1da2(args, args_4),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadUnsignedIntConstantTypedArrayElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadUnsignedIntConstantTypedArrayElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_df10(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut ElementsKind,
-    ) -> *mut LoadUnsignedIntTypedArrayElement {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<LoadUnsignedIntTypedArrayElement>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<LoadUnsignedIntTypedArrayElement>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_LoadUnsignedIntTypedArrayElement }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = !Node::needs_epoch_check(KnownNodeAspects_FindExpression_df10_op)
-            || (*this).effect_epoch_
-                <= (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it))
-                    .second
-                    .effect_epoch;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_dc5ed(
-                &LoadUnsignedIntTypedArrayElement::options(candidate as *const LoadUnsignedIntTypedArrayElement),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut ElementsKind>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut LoadUnsignedIntTypedArrayElement;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<LoadUnsignedIntTypedArrayElement>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_NewConsString(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 3>,
-    ) -> *mut NewConsString {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<NewConsString>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<NewConsString>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_NewConsString }>(candidate)
-            && NodeBase::input_count(candidate) as usize
-                == __Cr_array_b7f31::<*mut ValueNode, 3>::__Cr_size_const_4e757(inputs);
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if crate::src::copies::lib::tuple::op_eq(NodeBase::options(candidate), forward_as_tuple()) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 3>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 3>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == __Cr_array_b7f31::<*mut ValueNode, 3>::__Cr_size_const_4e757(inputs) {
-                    return candidate as *mut NewConsString;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<NewConsString>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_RestLength_i32(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_92459<*mut ValueNode>,
-        args: *mut i32,
-    ) -> *mut RestLength {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<RestLength>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<RestLength>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_RestLength }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).size();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &RestLength::options(candidate as *const RestLength),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut i32>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_92459::<*mut ValueNode>::begin(inputs).__i_,
-                    __Cr_array_92459::<*mut ValueNode>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).size() {
-                    return candidate as *mut RestLength;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<RestLength>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_StringEqual_66ca(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *const StringEqualInputMode,
-    ) -> *mut StringEqual {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<StringEqual>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<StringEqual>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_StringEqual }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &StringEqual::options(candidate as *const StringEqual),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const StringEqualInputMode>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut StringEqual;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<StringEqual>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_StringEqual_StringEqualInputMode(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>,
-        args: *mut StringEqualInputMode,
-    ) -> *mut StringEqual {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<StringEqual>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<StringEqual>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_StringEqual }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &StringEqual::options(candidate as *const StringEqual),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut StringEqualInputMode>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 2>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut StringEqual;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<StringEqual>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_TestTypeOf_LiteralFlag_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const TestTypeOfFlags_LiteralFlag,
-    ) -> *mut TestTypeOf {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<TestTypeOf>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<TestTypeOf>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_TestTypeOf }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_2de97(
-                &TestTypeOf::options(candidate as *const TestTypeOf),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const TestTypeOfFlags_LiteralFlag>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut TestTypeOf;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<TestTypeOf>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_FindExpression_TestUndetectable_CheckType_ref_u32_array_ValueNode_ptr_1_ref_CheckType_ref_693_8e49d(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut TestUndetectable {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<TestUndetectable>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<TestUndetectable>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_TestUndetectable }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &TestUndetectable::options(candidate as *const TestUndetectable),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut TestUndetectable;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<TestUndetectable>()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_FindExpression_TestUndetectable_CheckType_ref_u32_array_ValueNode_ptr_1_ref_CheckType_ref_693_196c8(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut TestUndetectable {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<TestUndetectable>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<TestUndetectable>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_TestUndetectable }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &TestUndetectable::options(candidate as *const TestUndetectable),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut TestUndetectable;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<TestUndetectable>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_TestUndetectable_CheckType(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut TestUndetectable {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<TestUndetectable>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<TestUndetectable>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_TestUndetectable }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &TestUndetectable::options(candidate as *const TestUndetectable),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut TestUndetectable;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<TestUndetectable>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_0860(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const NameRef,
-    ) -> *mut ThrowReferenceErrorIfTdzHole {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ThrowReferenceErrorIfTdzHole }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_NameRef_NameRef_ref_tuple_NameRef_ref_tuple_NameRef_ref_ref_1165_21352(
-                &ThrowReferenceErrorIfTdzHole::options(candidate as *const ThrowReferenceErrorIfTdzHole),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const NameRef>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut ThrowReferenceErrorIfTdzHole;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_bff7(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NameRef,
-    ) -> *mut ThrowReferenceErrorIfTdzHole {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ThrowReferenceErrorIfTdzHole }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_NameRef_NameRef_ref_tuple_NameRef_ref_tuple_NameRef_ref_ref_1165_ad141(
-                &ThrowReferenceErrorIfTdzHole::options(candidate as *const ThrowReferenceErrorIfTdzHole),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut NameRef>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut ThrowReferenceErrorIfTdzHole;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<ThrowReferenceErrorIfTdzHole>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_ToBoolean_CheckType_ref(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<ToBoolean>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<ToBoolean>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ToBoolean }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &ToBoolean::options(candidate as *const ToBoolean),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut ToBoolean;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<ToBoolean>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_ToBoolean_CheckType(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut ToBoolean {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<ToBoolean>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<ToBoolean>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ToBoolean }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &ToBoolean::options(candidate as *const ToBoolean),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut ToBoolean;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<ToBoolean>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_c56d(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const CheckType,
-    ) -> *mut ToBooleanLogicalNot {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<ToBooleanLogicalNot>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<ToBooleanLogicalNot>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ToBooleanLogicalNot }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_781c5(
-                &ToBooleanLogicalNot::options(candidate as *const ToBooleanLogicalNot),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut ToBooleanLogicalNot;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<ToBooleanLogicalNot>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_ToBooleanLogicalNot_CheckType(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut CheckType,
-    ) -> *mut ToBooleanLogicalNot {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<ToBooleanLogicalNot>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<ToBooleanLogicalNot>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ToBooleanLogicalNot }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_49d13(
-                &ToBooleanLogicalNot::options(candidate as *const ToBooleanLogicalNot),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut CheckType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut ToBooleanLogicalNot;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<ToBooleanLogicalNot>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_1f9a(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const NodeType,
-    ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_45c8 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_361cb(
-                &TruncateCheckedNumberOrOddballToInt32::options(
-                    candidate as *const TruncateCheckedNumberOrOddballToInt32,
-                ),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut TruncateCheckedNumberOrOddballToInt32;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_78fb(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NodeType,
-    ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_45c8 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &TruncateCheckedNumberOrOddballToInt32::options(
-                    candidate as *const TruncateCheckedNumberOrOddballToInt32,
-                ),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut TruncateCheckedNumberOrOddballToInt32;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<TruncateCheckedNumberOrOddballToInt32>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_d182(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const NodeType,
-    ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_c1d8 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_361cb(
-                &TruncateUnsafeNumberOrOddballToInt32::options(
-                    candidate as *const TruncateUnsafeNumberOrOddballToInt32,
-                ),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut TruncateUnsafeNumberOrOddballToInt32;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_162a(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NodeType,
-    ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_c1d8 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &TruncateUnsafeNumberOrOddballToInt32::options(
-                    candidate as *const TruncateUnsafeNumberOrOddballToInt32,
-                ),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut TruncateUnsafeNumberOrOddballToInt32;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_d557(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NodeType,
-    ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_c1d8 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &TruncateUnsafeNumberOrOddballToInt32::options(
-                    candidate as *const TruncateUnsafeNumberOrOddballToInt32,
-                ),
-                &__Cr_forward_as_tuple_T_1154_70407::<*mut NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut TruncateUnsafeNumberOrOddballToInt32;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<TruncateUnsafeNumberOrOddballToInt32>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_71b6(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const NodeType,
-    ) -> *mut UnsafeNumberOrOddballToFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_UnsafeNumberOrOddballToFloat64 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_361cb(
-                &UnsafeNumberOrOddballToFloat64::options(candidate as *const UnsafeNumberOrOddballToFloat64),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut UnsafeNumberOrOddballToFloat64;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_55c0(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NodeType,
-    ) -> *mut UnsafeNumberOrOddballToFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_UnsafeNumberOrOddballToFloat64 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &UnsafeNumberOrOddballToFloat64::options(candidate as *const UnsafeNumberOrOddballToFloat64),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut UnsafeNumberOrOddballToFloat64;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<UnsafeNumberOrOddballToFloat64>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_23e7(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *const NodeType,
-    ) -> *mut UnsafeNumberOrOddballToHoleyFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ba20 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_361cb(
-                &UnsafeNumberOrOddballToHoleyFloat64::options(candidate as *const UnsafeNumberOrOddballToHoleyFloat64),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*const NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut UnsafeNumberOrOddballToHoleyFloat64;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>()
-    }
-
-    #[inline]
-    pub unsafe fn FindExpression_ddc8(
-        this: *mut Self,
-        hash: u32,
-        inputs: *mut __Cr_array_b7f31<*mut ValueNode, 1>,
-        args: *mut NodeType,
-    ) -> *mut UnsafeNumberOrOddballToHoleyFloat64 {
-        let it =
-            KnaMap_u32_AvailableExpression::find_u32_ref(&raw const (*this).available_expressions_, &raw const hash);
-        if KnaMap_u32_AvailableExpression_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_u32_AvailableExpression::end(&raw const (*this).available_expressions_),
-        ) {
-            return std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>();
-        }
-        let candidate =
-            (*KnaMap_u32_AvailableExpression_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second.node;
-        if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(candidate) {
-            // This expression was removed from the graph. Do not reuse it.
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-            return std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>();
-        }
-        let sanity_check = NodeBase::Is::<{ NodeBase::opcode_of_ba20 }>(candidate)
-            && NodeBase::input_count(candidate) as usize == (*inputs).__Cr_size_const_2ee19();
-        let epoch_check = true;
-        if sanity_check && epoch_check {
-            if __Cr_op_eq_T_T_1165_e6113(
-                &UnsafeNumberOrOddballToHoleyFloat64::options(candidate as *const UnsafeNumberOrOddballToHoleyFloat64),
-                &__Cr_forward_as_tuple_T_1154_3845f::<*mut NodeType>(args),
-            ) {
-                let mut i: i32 = 0;
-                for inp in rt::each(
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::begin(inputs).__i_,
-                    __Cr_array_b7f31::<*mut ValueNode, 1>::end(inputs).__i_,
-                ) {
-                    if ValueNode::UnwrapIdentities(*inp)
-                        != ValueNode::UnwrapIdentities(NodeBase::input(candidate, i).node())
-                    {
-                        break;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                if i as usize == (*inputs).__Cr_size_const_2ee19() {
-                    return candidate as *mut UnsafeNumberOrOddballToHoleyFloat64;
-                }
-            }
-        }
-        if !epoch_check {
-            KnaMap_u32_AvailableExpression::erase(&raw mut (*this).available_expressions_, &raw const hash);
-        }
-        std::ptr::null_mut::<UnsafeNumberOrOddballToHoleyFloat64>()
-    }
-}
-
-pub const KnownNodeAspects_FindExpression_278c_op: Opcode = NodeBase::opcode_of_d467;
-
-pub const KnownNodeAspects_FindExpression_StringIndexOf_op: Opcode = NodeBase::opcode_of_StringIndexOf;
-
-pub const KnownNodeAspects_FindExpression_LoadDataViewByteLength_op: Opcode =
-    NodeBase::opcode_of_LoadDataViewByteLength;
-
-pub const KnownNodeAspects_FindExpression_StringLength_op: Opcode = NodeBase::opcode_of_StringLength;
-
-pub const maglev_KnownNodeAspects_FindExpression_op_699_749d8: Opcode = NodeBase::opcode_of_LoadContextSlotNoCells;
-
-pub const KnownNodeAspects_FindExpression_e804_op: Opcode = NodeBase::opcode_of_845e;
-
-pub const maglev_KnownNodeAspects_FindExpression_op_699_02787: Opcode = NodeBase::opcode_of_AssumeMap;
-
-pub const KnownNodeAspects_FindExpression_ObjectIsArray_op: Opcode = NodeBase::opcode_of_ObjectIsArray;
-
-pub const KnownNodeAspects_FindExpression_f949_op: Opcode = NodeBase::opcode_of_fc53;
-
-pub const KnownNodeAspects_FindExpression_5109_op: Opcode = NodeBase::opcode_of_LoadSignedIntTypedArrayElement;
-
-pub const KnownNodeAspects_FindExpression_StringSlice_op: Opcode = NodeBase::opcode_of_StringSlice;
-
-pub const KnownNodeAspects_FindExpression_CheckMaglevType_NodeType_ref_op: Opcode = NodeBase::opcode_of_CheckMaglevType;
-
-pub const KnownNodeAspects_FindExpression_f2c8_op: Opcode = NodeBase::opcode_of_LoadUint32DataViewElement;
-
-pub const KnownNodeAspects_FindExpression_25a1_op: Opcode = NodeBase::opcode_of_CheckTypedArrayValid;
-
-pub const KnownNodeAspects_FindExpression_c2fb_op: Opcode = NodeBase::opcode_of_CheckHomomorphicMap;
-
-pub const maglev_KnownNodeAspects_FindExpression_op_699_6fdb2: Opcode = NodeBase::opcode_of_LoadFixedArrayElement;
-
-pub const KnownNodeAspects_FindExpression_bef5_op: Opcode = NodeBase::opcode_of_LoadInt32DataViewElement;
-
-pub const KnownNodeAspects_FindExpression_LoadFixedDoubleArrayElement_op: Opcode =
-    NodeBase::opcode_of_LoadFixedDoubleArrayElement;
-
-pub const KnownNodeAspects_FindExpression_3144_op: Opcode = NodeBase::opcode_of_LoadDoubleTypedArrayElement;
-
-pub const KnownNodeAspects_FindExpression_StringAt_op: Opcode = NodeBase::opcode_of_StringAt;
-
-pub const KnownNodeAspects_FindExpression_CheckCacheIndicesNotCleared_op: Opcode =
-    NodeBase::opcode_of_CheckCacheIndicesNotCleared;
-
-pub const KnownNodeAspects_FindExpression_WeakMapPrototypeGet_op: Opcode = NodeBase::opcode_of_WeakMapPrototypeGet;
-
-pub const KnownNodeAspects_FindExpression_3ca6_op: Opcode = NodeBase::opcode_of_CheckMapsWithAlreadyLoadedMap;
-
-pub const KnownNodeAspects_FindExpression_StringSubstring_op: Opcode = NodeBase::opcode_of_StringSubstring;
-
-pub const KnownNodeAspects_FindExpression_LoadContextSlot_i32_ref_op: Opcode = NodeBase::opcode_of_LoadContextSlot;
-
-pub const KnownNodeAspects_FindExpression_LoadInt32_i32_op: Opcode = NodeBase::opcode_of_LoadInt32;
-
-pub const KnownNodeAspects_FindExpression_LoadDataViewDataPointer_op: Opcode =
-    NodeBase::opcode_of_LoadDataViewDataPointer;
-
-pub const KnownNodeAspects_FindExpression_LoadHoleyFixedDoubleArrayElement_op: Opcode =
-    NodeBase::opcode_of_LoadHoleyFixedDoubleArrayElement;
-
-pub const KnownNodeAspects_FindExpression_LoadEnumCacheLength_op: Opcode = NodeBase::opcode_of_LoadEnumCacheLength;
-
-pub const maglev_KnownNodeAspects_FindExpression_op_699_d5e94: Opcode = NodeBase::opcode_of_LoadTaggedField;
-
-pub const KnownNodeAspects_FindExpression_df10_op: Opcode = NodeBase::opcode_of_LoadUnsignedIntTypedArrayElement;
-
-pub const KnownNodeAspects_FindExpression_2268_op: Opcode = NodeBase::opcode_of_d31b;
-
-pub const KnownNodeAspects_FindExpression_LoadFloat64_i32_op: Opcode = NodeBase::opcode_of_LoadFloat64;
-
-pub const KnownNodeAspects_FindExpression_LoadTaggedFieldByFieldIndex_op: Opcode =
-    NodeBase::opcode_of_LoadTaggedFieldByFieldIndex;
-
-pub const KnownNodeAspects_FindExpression_b537_op: Opcode = NodeBase::opcode_of_LoadTypedArrayLength;
-
-pub const KnownNodeAspects_FindExpression_MapPrototypeGetInt32Key_op: Opcode =
-    NodeBase::opcode_of_MapPrototypeGetInt32Key;
-
-pub const KnownNodeAspects_FindExpression_43de_op: Opcode = NodeBase::opcode_of_1ed2;
-
-pub const KnownNodeAspects_FindExpression_45a6_op: Opcode = NodeBase::opcode_of_LoadDoubleDataViewElement;
-
-pub const KnownNodeAspects_AddExpression_Float64RoundToFloat32_op: Opcode = NodeBase::opcode_of_Float64RoundToFloat32;
-
-pub const KnownNodeAspects_AddExpression_HoleyFloat64ToTagged_op: Opcode = NodeBase::opcode_of_HoleyFloat64ToTagged;
-
-pub const KnownNodeAspects_AddExpression_Int32CountLeadingZeros_op: Opcode = NodeBase::opcode_of_Int32CountLeadingZeros;
-
-pub const KnownNodeAspects_AddExpression_CheckDetectableCallable_op: Opcode =
-    NodeBase::opcode_of_CheckDetectableCallable;
-
-pub const KnownNodeAspects_AddExpression_Int32BitwiseAnd_op: Opcode = NodeBase::opcode_of_Int32BitwiseAnd;
-
-pub const KnownNodeAspects_AddExpression_UnsafeSmiTagFloat64_op: Opcode = NodeBase::opcode_of_UnsafeSmiTagFloat64;
-
-pub const KnownNodeAspects_AddExpression_CheckHeapObject_op: Opcode = NodeBase::opcode_of_CheckHeapObject;
-
-pub const KnownNodeAspects_AddExpression_Int32Multiply_op: Opcode = NodeBase::opcode_of_Int32Multiply;
-
-pub const KnownNodeAspects_AddExpression_Int32ToBoolean_op: Opcode = NodeBase::opcode_of_Int32ToBoolean;
-
-pub const KnownNodeAspects_AddExpression_316e_op: Opcode = NodeBase::opcode_of_d467;
-
-pub const KnownNodeAspects_AddExpression_AssertInt32_op: Opcode = NodeBase::opcode_of_AssertInt32;
-
-pub const KnownNodeAspects_AddExpression_TruncateHoleyFloat64ToInt32_op: Opcode =
-    NodeBase::opcode_of_TruncateHoleyFloat64ToInt32;
-
-pub const KnownNodeAspects_AddExpression_NewConsString_op: Opcode = NodeBase::opcode_of_NewConsString;
-
-pub const KnownNodeAspects_AddExpression_ToBoolean_op: Opcode = NodeBase::opcode_of_ToBoolean;
-
-pub const KnownNodeAspects_AddExpression_CheckedNumberToFloat64_op: Opcode = NodeBase::opcode_of_CheckedNumberToFloat64;
-
-pub const KnownNodeAspects_AddExpression_Int32BitwiseXor_op: Opcode = NodeBase::opcode_of_Int32BitwiseXor;
-
-pub const KnownNodeAspects_AddExpression_UnwrapStringWrapper_op: Opcode = NodeBase::opcode_of_UnwrapStringWrapper;
-
-pub const KnownNodeAspects_AddExpression_CheckedNumberToInt32_op: Opcode = NodeBase::opcode_of_CheckedNumberToInt32;
-
-pub const KnownNodeAspects_AddExpression_UnsafeSmiTagInt32_op: Opcode = NodeBase::opcode_of_UnsafeSmiTagInt32;
-
-pub const KnownNodeAspects_AddExpression_SmiToString_op: Opcode = NodeBase::opcode_of_SmiToString;
-
-pub const KnownNodeAspects_AddExpression_BigIntCompare_op: Opcode = NodeBase::opcode_of_BigIntCompare;
-
-pub const KnownNodeAspects_AddExpression_StringIndexOf_op: Opcode = NodeBase::opcode_of_StringIndexOf;
-
-pub const KnownNodeAspects_AddExpression_TaggedEqual_op: Opcode = NodeBase::opcode_of_TaggedEqual;
-
-pub const KnownNodeAspects_AddExpression_CheckNotUndefined_op: Opcode = NodeBase::opcode_of_CheckNotUndefined;
-
-pub const KnownNodeAspects_AddExpression_UnsafeSmiUntag_op: Opcode = NodeBase::opcode_of_UnsafeSmiUntag;
-
-pub const KnownNodeAspects_AddExpression_CheckedFloat64ToInt32_op: Opcode = NodeBase::opcode_of_CheckedFloat64ToInt32;
-
-pub const KnownNodeAspects_AddExpression_Float64Ieee754Unary_op: Opcode = NodeBase::opcode_of_Float64Ieee754Unary;
-
-pub const KnownNodeAspects_AddExpression_CheckStringOrOddball_op: Opcode = NodeBase::opcode_of_CheckStringOrOddball;
-
-pub const KnownNodeAspects_AddExpression_Float64SpeculateSafeAdd_op: Opcode =
-    NodeBase::opcode_of_Float64SpeculateSafeAdd;
-
-pub const KnownNodeAspects_AddExpression_ChangeInt32ToFloat64_op: Opcode = NodeBase::opcode_of_ChangeInt32ToFloat64;
-
-pub const KnownNodeAspects_AddExpression_Float64Exponentiate_op: Opcode = NodeBase::opcode_of_Float64Exponentiate;
-
-pub const KnownNodeAspects_AddExpression_Int32BitwiseOr_op: Opcode = NodeBase::opcode_of_Int32BitwiseOr;
-
-pub const KnownNodeAspects_AddExpression_df52_op: Opcode = NodeBase::opcode_of_d992;
-
-pub const KnownNodeAspects_AddExpression_eeba_op: Opcode = NodeBase::opcode_of_2eeb;
-
-pub const KnownNodeAspects_AddExpression_ThrowReferenceErrorIfTdzHole_op: Opcode =
-    NodeBase::opcode_of_ThrowReferenceErrorIfTdzHole;
-
-pub const KnownNodeAspects_AddExpression_IntPtrToBoolean_op: Opcode = NodeBase::opcode_of_IntPtrToBoolean;
-
-pub const KnownNodeAspects_AddExpression_7fb3_op: Opcode = NodeBase::opcode_of_45c8;
-
-pub const KnownNodeAspects_AddExpression_CheckedSmiSizedInt32_op: Opcode = NodeBase::opcode_of_CheckedSmiSizedInt32;
-
-pub const KnownNodeAspects_AddExpression_CheckDynamicValue_op: Opcode = NodeBase::opcode_of_CheckDynamicValue;
-
-pub const KnownNodeAspects_AddExpression_Int32MultiplyWithOverflow_op: Opcode =
-    NodeBase::opcode_of_Int32MultiplyWithOverflow;
-
-pub const KnownNodeAspects_AddExpression_StringEqual_op: Opcode = NodeBase::opcode_of_StringEqual;
-
-pub const KnownNodeAspects_AddExpression_AssertRangeInt32_op: Opcode = NodeBase::opcode_of_AssertRangeInt32;
-
-pub const KnownNodeAspects_AddExpression_Float64SameValue_op: Opcode = NodeBase::opcode_of_Float64SameValue;
-
-pub const KnownNodeAspects_AddExpression_TestUndetectable_op: Opcode = NodeBase::opcode_of_TestUndetectable;
-
-pub const KnownNodeAspects_AddExpression_CheckInstanceType_op: Opcode = NodeBase::opcode_of_CheckInstanceType;
-
-pub const KnownNodeAspects_AddExpression_CheckedSmiUntag_op: Opcode = NodeBase::opcode_of_CheckedSmiUntag;
-
-pub const KnownNodeAspects_AddExpression_1ffe_op: Opcode = NodeBase::opcode_of_f7b6;
-
-pub const KnownNodeAspects_AddExpression_LoadDataViewByteLength_op: Opcode = NodeBase::opcode_of_LoadDataViewByteLength;
-
-pub const KnownNodeAspects_AddExpression_Float64Round_op: Opcode = NodeBase::opcode_of_Float64Round;
-
-pub const KnownNodeAspects_AddExpression_Int32Divide_op: Opcode = NodeBase::opcode_of_Int32Divide;
-
-pub const KnownNodeAspects_AddExpression_CheckedHoleyFloat64ToUint32_op: Opcode =
-    NodeBase::opcode_of_CheckedHoleyFloat64ToUint32;
-
-pub const KnownNodeAspects_AddExpression_ConvertHoleToUndefined_op: Opcode = NodeBase::opcode_of_ConvertHoleToUndefined;
-
-pub const KnownNodeAspects_AddExpression_Float64Subtract_op: Opcode = NodeBase::opcode_of_Float64Subtract;
-
-pub const KnownNodeAspects_AddExpression_CheckValue_op: Opcode = NodeBase::opcode_of_CheckValue;
-
-pub const KnownNodeAspects_AddExpression_NumberToString_op: Opcode = NodeBase::opcode_of_NumberToString;
-
-pub const KnownNodeAspects_AddExpression_Float64ToTagged_op: Opcode = NodeBase::opcode_of_Float64ToTagged;
-
-pub const KnownNodeAspects_AddExpression_TaggedNotEqual_op: Opcode = NodeBase::opcode_of_TaggedNotEqual;
-
-pub const KnownNodeAspects_AddExpression_Uint32ToUint8Clamped_op: Opcode = NodeBase::opcode_of_Uint32ToUint8Clamped;
-
-pub const KnownNodeAspects_AddExpression_CheckConstructResult_op: Opcode = NodeBase::opcode_of_CheckConstructResult;
-
-pub const KnownNodeAspects_AddExpression_CheckJSDataViewBounds_op: Opcode = NodeBase::opcode_of_CheckJSDataViewBounds;
-
-pub const KnownNodeAspects_AddExpression_BigIntBinaryOperation_op: Opcode = NodeBase::opcode_of_BigIntBinaryOperation;
-
-pub const KnownNodeAspects_AddExpression_4a3c_op: Opcode = NodeBase::opcode_of_9ed0;
-
-pub const KnownNodeAspects_AddExpression_Int32NegateWithOverflow_op: Opcode =
-    NodeBase::opcode_of_Int32NegateWithOverflow;
-
-pub const KnownNodeAspects_AddExpression_UnsafeSmiTagHoleyFloat64_op: Opcode =
-    NodeBase::opcode_of_UnsafeSmiTagHoleyFloat64;
-
-pub const KnownNodeAspects_AddExpression_CheckedUint32ToInt32_op: Opcode = NodeBase::opcode_of_CheckedUint32ToInt32;
-
-pub const KnownNodeAspects_AddExpression_StringLength_op: Opcode = NodeBase::opcode_of_StringLength;
-
-pub const KnownNodeAspects_AddExpression_CheckedHoleyFloat64ToFloat64_op: Opcode =
-    NodeBase::opcode_of_CheckedHoleyFloat64ToFloat64;
-
-pub const KnownNodeAspects_AddExpression_fdc0_op: Opcode = NodeBase::opcode_of_ba20;
-
-pub const KnownNodeAspects_AddExpression_LoadContextSlotNoCells_op: Opcode = NodeBase::opcode_of_LoadContextSlotNoCells;
-
-pub const KnownNodeAspects_AddExpression_6b51_op: Opcode = NodeBase::opcode_of_845e;
-
-pub const KnownNodeAspects_AddExpression_UnsafeHoleyFloat64ToInt32_op: Opcode =
-    NodeBase::opcode_of_UnsafeHoleyFloat64ToInt32;
-
-pub const KnownNodeAspects_AddExpression_7f1c_op: Opcode = NodeBase::opcode_of_bb2b;
-
-pub const KnownNodeAspects_AddExpression_CheckedSmiTagFloat64_op: Opcode = NodeBase::opcode_of_CheckedSmiTagFloat64;
-
-pub const KnownNodeAspects_AddExpression_AssumeMap_op: Opcode = NodeBase::opcode_of_AssumeMap;
-
-pub const KnownNodeAspects_AddExpression_ObjectIsArray_op: Opcode = NodeBase::opcode_of_ObjectIsArray;
-
-pub const KnownNodeAspects_AddExpression_3a67_op: Opcode = NodeBase::opcode_of_ae48;
-
-pub const KnownNodeAspects_AddExpression_Int32BitwiseNot_op: Opcode = NodeBase::opcode_of_Int32BitwiseNot;
-
-pub const KnownNodeAspects_AddExpression_UnsafeSmiTagUint32_op: Opcode = NodeBase::opcode_of_UnsafeSmiTagUint32;
-
-pub const KnownNodeAspects_AddExpression_Int32Decrement_op: Opcode = NodeBase::opcode_of_Int32Decrement;
-
-pub const KnownNodeAspects_AddExpression_Int32Subtract_op: Opcode = NodeBase::opcode_of_Int32Subtract;
-
-pub const KnownNodeAspects_AddExpression_0633_op: Opcode = NodeBase::opcode_of_fc53;
-
-pub const KnownNodeAspects_AddExpression_LoadSignedIntTypedArrayElement_op: Opcode =
-    NodeBase::opcode_of_LoadSignedIntTypedArrayElement;
-
-pub const KnownNodeAspects_AddExpression_StringSlice_op: Opcode = NodeBase::opcode_of_StringSlice;
-
-pub const KnownNodeAspects_AddExpression_CheckMaglevType_op: Opcode = NodeBase::opcode_of_CheckMaglevType;
-
-pub const KnownNodeAspects_AddExpression_CheckedNumberOrOddballToFloat64_op: Opcode =
-    NodeBase::opcode_of_CheckedNumberOrOddballToFloat64;
-
-pub const KnownNodeAspects_AddExpression_Int32ShiftLeft_op: Opcode = NodeBase::opcode_of_Int32ShiftLeft;
-
-pub const KnownNodeAspects_AddExpression_Int32SubtractWithOverflow_op: Opcode =
-    NodeBase::opcode_of_Int32SubtractWithOverflow;
-
-pub const KnownNodeAspects_AddExpression_UnsafeNumberOrOddballToFloat64_op: Opcode =
-    NodeBase::opcode_of_UnsafeNumberOrOddballToFloat64;
-
-pub const KnownNodeAspects_AddExpression_StringConcat_op: Opcode = NodeBase::opcode_of_StringConcat;
-
-pub const KnownNodeAspects_AddExpression_Trap_op: Opcode = NodeBase::opcode_of_Trap;
-
-pub const KnownNodeAspects_AddExpression_LoadUint32DataViewElement_op: Opcode =
-    NodeBase::opcode_of_LoadUint32DataViewElement;
-
-pub const KnownNodeAspects_AddExpression_ToBooleanLogicalNot_op: Opcode = NodeBase::opcode_of_ToBooleanLogicalNot;
-
-pub const KnownNodeAspects_AddExpression_Float64Abs_op: Opcode = NodeBase::opcode_of_Float64Abs;
-
-pub const KnownNodeAspects_AddExpression_ThrowIfNotCallable_op: Opcode = NodeBase::opcode_of_ThrowIfNotCallable;
-
-pub const KnownNodeAspects_AddExpression_CheckTypedArrayValid_op: Opcode = NodeBase::opcode_of_CheckTypedArrayValid;
-
-pub const KnownNodeAspects_AddExpression_CheckHomomorphicMap_op: Opcode = NodeBase::opcode_of_CheckHomomorphicMap;
-
-pub const KnownNodeAspects_AddExpression_CheckedSmiDecrement_op: Opcode = NodeBase::opcode_of_CheckedSmiDecrement;
-
-pub const KnownNodeAspects_AddExpression_ChangeUint32ToHoleyFloat64_op: Opcode =
-    NodeBase::opcode_of_ChangeUint32ToHoleyFloat64;
-
-pub const KnownNodeAspects_AddExpression_IntPtrToNumber_op: Opcode = NodeBase::opcode_of_IntPtrToNumber;
-
-pub const KnownNodeAspects_AddExpression_Float64Compare_op: Opcode = NodeBase::opcode_of_Float64Compare;
-
-pub const KnownNodeAspects_AddExpression_LoadFixedArrayElement_op: Opcode = NodeBase::opcode_of_LoadFixedArrayElement;
-
-pub const KnownNodeAspects_AddExpression_CheckNumber_op: Opcode = NodeBase::opcode_of_CheckNumber;
-
-pub const KnownNodeAspects_AddExpression_CheckIntPtrIsSmi_op: Opcode = NodeBase::opcode_of_CheckIntPtrIsSmi;
-
-pub const KnownNodeAspects_AddExpression_LoadInt32DataViewElement_op: Opcode =
-    NodeBase::opcode_of_LoadInt32DataViewElement;
-
-pub const KnownNodeAspects_AddExpression_LoadFixedDoubleArrayElement_op: Opcode =
-    NodeBase::opcode_of_LoadFixedDoubleArrayElement;
-
-pub const KnownNodeAspects_AddExpression_ThrowSuperNotCalledIfTdzHole_op: Opcode =
-    NodeBase::opcode_of_ThrowSuperNotCalledIfTdzHole;
-
-pub const KnownNodeAspects_AddExpression_CheckedObjectToIndex_op: Opcode = NodeBase::opcode_of_CheckedObjectToIndex;
-
-pub const KnownNodeAspects_AddExpression_Float64Divide_op: Opcode = NodeBase::opcode_of_Float64Divide;
-
-pub const KnownNodeAspects_AddExpression_Int32MultiplyOverflownBits_op: Opcode =
-    NodeBase::opcode_of_Int32MultiplyOverflownBits;
-
-pub const KnownNodeAspects_AddExpression_Int32Compare_op: Opcode = NodeBase::opcode_of_Int32Compare;
-
-pub const KnownNodeAspects_AddExpression_Uint32ToNumber_op: Opcode = NodeBase::opcode_of_Uint32ToNumber;
-
-pub const KnownNodeAspects_AddExpression_LoadDoubleTypedArrayElement_op: Opcode =
-    NodeBase::opcode_of_LoadDoubleTypedArrayElement;
-
-pub const KnownNodeAspects_AddExpression_StringAt_op: Opcode = NodeBase::opcode_of_StringAt;
-
-pub const KnownNodeAspects_AddExpression_Float64Multiply_op: Opcode = NodeBase::opcode_of_Float64Multiply;
-
-pub const KnownNodeAspects_AddExpression_TurbofanStaticAssert_op: Opcode = NodeBase::opcode_of_TurbofanStaticAssert;
-
-pub const KnownNodeAspects_AddExpression_Float64Min_op: Opcode = NodeBase::opcode_of_Float64Min;
-
-pub const KnownNodeAspects_AddExpression_Float64Sqrt_op: Opcode = NodeBase::opcode_of_Float64Sqrt;
-
-pub const KnownNodeAspects_AddExpression_CheckCacheIndicesNotCleared_op: Opcode =
-    NodeBase::opcode_of_CheckCacheIndicesNotCleared;
-
-pub const KnownNodeAspects_AddExpression_GapMove_op: Opcode = NodeBase::opcode_of_GapMove;
-
-pub const KnownNodeAspects_AddExpression_WeakMapPrototypeGet_op: Opcode = NodeBase::opcode_of_WeakMapPrototypeGet;
-
-pub const KnownNodeAspects_AddExpression_CheckMapsWithAlreadyLoadedMap_op: Opcode =
-    NodeBase::opcode_of_CheckMapsWithAlreadyLoadedMap;
-
-pub const KnownNodeAspects_AddExpression_Int32Add_op: Opcode = NodeBase::opcode_of_Int32Add;
-
-pub const KnownNodeAspects_AddExpression_CheckDerivedConstructResult_op: Opcode =
-    NodeBase::opcode_of_CheckDerivedConstructResult;
-
-pub const KnownNodeAspects_AddExpression_68a1_op: Opcode = NodeBase::opcode_of_9f02;
-
-pub const KnownNodeAspects_AddExpression_TruncateFloat64ToInt32_op: Opcode = NodeBase::opcode_of_TruncateFloat64ToInt32;
-
-pub const KnownNodeAspects_AddExpression_Float64ToBoolean_op: Opcode = NodeBase::opcode_of_Float64ToBoolean;
-
-pub const KnownNodeAspects_AddExpression_StringSubstring_op: Opcode = NodeBase::opcode_of_StringSubstring;
-
-pub const KnownNodeAspects_AddExpression_CheckSymbol_op: Opcode = NodeBase::opcode_of_CheckSymbol;
-
-pub const KnownNodeAspects_AddExpression_HoleyFloat64IsUndefinedOrHole_op: Opcode =
-    NodeBase::opcode_of_HoleyFloat64IsUndefinedOrHole;
-
-pub const KnownNodeAspects_AddExpression_Int32ToNumber_op: Opcode = NodeBase::opcode_of_Int32ToNumber;
-
-pub const KnownNodeAspects_AddExpression_LoadContextSlot_op: Opcode = NodeBase::opcode_of_LoadContextSlot;
-
-pub const KnownNodeAspects_AddExpression_CheckedSmiIncrement_op: Opcode = NodeBase::opcode_of_CheckedSmiIncrement;
-
-pub const KnownNodeAspects_AddExpression_CheckInt32Condition_op: Opcode = NodeBase::opcode_of_CheckInt32Condition;
-
-pub const KnownNodeAspects_AddExpression_CheckNotHole_op: Opcode = NodeBase::opcode_of_CheckNotHole;
-
-pub const KnownNodeAspects_AddExpression_ConstantGapMove_op: Opcode = NodeBase::opcode_of_ConstantGapMove;
-
-pub const KnownNodeAspects_AddExpression_CheckStringOrStringWrapper_op: Opcode =
-    NodeBase::opcode_of_CheckStringOrStringWrapper;
-
-pub const KnownNodeAspects_AddExpression_CheckedInternalizedString_op: Opcode =
-    NodeBase::opcode_of_CheckedInternalizedString;
-
-pub const KnownNodeAspects_AddExpression_CheckValueEqualsInt32_op: Opcode = NodeBase::opcode_of_CheckValueEqualsInt32;
-
-pub const KnownNodeAspects_AddExpression_Int32ModulusWithOverflow_op: Opcode =
-    NodeBase::opcode_of_Int32ModulusWithOverflow;
-
-pub const KnownNodeAspects_AddExpression_Int32IncrementWithOverflow_op: Opcode =
-    NodeBase::opcode_of_Int32IncrementWithOverflow;
-
-pub const KnownNodeAspects_AddExpression_LoadInt32_op: Opcode = NodeBase::opcode_of_LoadInt32;
-
-pub const KnownNodeAspects_AddExpression_CheckTypedArrayBounds_op: Opcode = NodeBase::opcode_of_CheckTypedArrayBounds;
-
-pub const KnownNodeAspects_AddExpression_TruncateFloat64AsSafeIntToInt32_op: Opcode =
-    NodeBase::opcode_of_TruncateFloat64AsSafeIntToInt32;
-
-pub const KnownNodeAspects_AddExpression_ChangeIntPtrToFloat64_op: Opcode = NodeBase::opcode_of_ChangeIntPtrToFloat64;
-
-pub const KnownNodeAspects_AddExpression_CheckedSmiTagUint32_op: Opcode = NodeBase::opcode_of_CheckedSmiTagUint32;
-
-pub const KnownNodeAspects_AddExpression_CheckedFloat64ToUint32_op: Opcode = NodeBase::opcode_of_CheckedFloat64ToUint32;
-
-pub const KnownNodeAspects_AddExpression_LoadDataViewDataPointer_op: Opcode =
-    NodeBase::opcode_of_LoadDataViewDataPointer;
-
-pub const KnownNodeAspects_AddExpression_InitialValue_op: Opcode = NodeBase::opcode_of_InitialValue;
-
-pub const KnownNodeAspects_AddExpression_Float64ToUint8Clamped_op: Opcode = NodeBase::opcode_of_Float64ToUint8Clamped;
-
-pub const KnownNodeAspects_AddExpression_UnsafeSmiTagIntPtr_op: Opcode = NodeBase::opcode_of_UnsafeSmiTagIntPtr;
-
-pub const KnownNodeAspects_AddExpression_ConsStringMap_op: Opcode = NodeBase::opcode_of_ConsStringMap;
-
-pub const KnownNodeAspects_AddExpression_LoadHoleyFixedDoubleArrayElement_op: Opcode =
-    NodeBase::opcode_of_LoadHoleyFixedDoubleArrayElement;
-
-pub const KnownNodeAspects_AddExpression_LoadEnumCacheLength_op: Opcode = NodeBase::opcode_of_LoadEnumCacheLength;
-
-pub const KnownNodeAspects_AddExpression_LoadTaggedField_op: Opcode = NodeBase::opcode_of_LoadTaggedField;
-
-pub const KnownNodeAspects_AddExpression_LoadUnsignedIntTypedArrayElement_op: Opcode =
-    NodeBase::opcode_of_LoadUnsignedIntTypedArrayElement;
-
-pub const KnownNodeAspects_AddExpression_UnsafeNumberToFloat64_op: Opcode = NodeBase::opcode_of_UnsafeNumberToFloat64;
-
-pub const KnownNodeAspects_AddExpression_7c2c_op: Opcode = NodeBase::opcode_of_d31b;
-
-pub const KnownNodeAspects_AddExpression_Float64ToString_op: Opcode = NodeBase::opcode_of_Float64ToString;
-
-pub const KnownNodeAspects_AddExpression_04e8_op: Opcode = NodeBase::opcode_of_c34b;
-
-pub const KnownNodeAspects_AddExpression_AssertEscapeAnalysisElided_op: Opcode =
-    NodeBase::opcode_of_AssertEscapeAnalysisElided;
-
-pub const KnownNodeAspects_AddExpression_CheckedFloat64ToSmiSizedInt32_op: Opcode =
-    NodeBase::opcode_of_CheckedFloat64ToSmiSizedInt32;
-
-pub const KnownNodeAspects_AddExpression_TaggedCountLeadingZeros_op: Opcode =
-    NodeBase::opcode_of_TaggedCountLeadingZeros;
-
-pub const KnownNodeAspects_AddExpression_CheckHoleyFloat64IsSmi_op: Opcode = NodeBase::opcode_of_CheckHoleyFloat64IsSmi;
-
-pub const KnownNodeAspects_AddExpression_CheckedIntPtrToInt32_op: Opcode = NodeBase::opcode_of_CheckedIntPtrToInt32;
-
-pub const KnownNodeAspects_AddExpression_ChangeFloat64ToHoleyFloat64_op: Opcode =
-    NodeBase::opcode_of_ChangeFloat64ToHoleyFloat64;
-
-pub const KnownNodeAspects_AddExpression_CheckedHoleyFloat64ToInt32_op: Opcode =
-    NodeBase::opcode_of_CheckedHoleyFloat64ToInt32;
-
-pub const KnownNodeAspects_AddExpression_Int32ShiftRightLogical_op: Opcode = NodeBase::opcode_of_Int32ShiftRightLogical;
-
-pub const KnownNodeAspects_AddExpression_CheckUint32IsSmi_op: Opcode = NodeBase::opcode_of_CheckUint32IsSmi;
-
-pub const KnownNodeAspects_AddExpression_ChangeUint32ToFloat64_op: Opcode = NodeBase::opcode_of_ChangeUint32ToFloat64;
-
-pub const KnownNodeAspects_AddExpression_Int32ToString_op: Opcode = NodeBase::opcode_of_Int32ToString;
-
-pub const KnownNodeAspects_AddExpression_CheckedInt32ToUint32_op: Opcode = NodeBase::opcode_of_CheckedInt32ToUint32;
-
-pub const KnownNodeAspects_AddExpression_Dead_op: Opcode = NodeBase::opcode_of_Dead;
-
-pub const KnownNodeAspects_AddExpression_AssertRangeFloat64_op: Opcode = NodeBase::opcode_of_AssertRangeFloat64;
-
-pub const KnownNodeAspects_AddExpression_Float64ToSilencedFloat64_op: Opcode =
-    NodeBase::opcode_of_Float64ToSilencedFloat64;
-
-pub const KnownNodeAspects_AddExpression_RestLength_op: Opcode = NodeBase::opcode_of_RestLength;
-
-pub const KnownNodeAspects_AddExpression_UnsafeFloat64ToInt32_op: Opcode = NodeBase::opcode_of_UnsafeFloat64ToInt32;
-
-pub const KnownNodeAspects_AddExpression_LoadFloat64_op: Opcode = NodeBase::opcode_of_LoadFloat64;
-
-pub const KnownNodeAspects_AddExpression_CheckedSmiTagInt32_op: Opcode = NodeBase::opcode_of_CheckedSmiTagInt32;
-
-pub const KnownNodeAspects_AddExpression_LoadTaggedFieldByFieldIndex_op: Opcode =
-    NodeBase::opcode_of_LoadTaggedFieldByFieldIndex;
-
-pub const KnownNodeAspects_AddExpression_Int32AbsWithOverflow_op: Opcode = NodeBase::opcode_of_Int32AbsWithOverflow;
-
-pub const KnownNodeAspects_AddExpression_CheckedSmiTagIntPtr_op: Opcode = NodeBase::opcode_of_CheckedSmiTagIntPtr;
-
-pub const KnownNodeAspects_AddExpression_BigIntNegate_op: Opcode = NodeBase::opcode_of_BigIntNegate;
-
-pub const KnownNodeAspects_AddExpression_Int32AddWithOverflow_op: Opcode = NodeBase::opcode_of_Int32AddWithOverflow;
-
-pub const KnownNodeAspects_AddExpression_Float64CountLeadingZeros_op: Opcode =
-    NodeBase::opcode_of_Float64CountLeadingZeros;
-
-pub const KnownNodeAspects_AddExpression_Float64Add_op: Opcode = NodeBase::opcode_of_Float64Add;
-
-pub const KnownNodeAspects_AddExpression_39a3_op: Opcode = NodeBase::opcode_of_c1d8;
-
-pub const KnownNodeAspects_AddExpression_LoadTypedArrayLength_op: Opcode = NodeBase::opcode_of_LoadTypedArrayLength;
-
-pub const KnownNodeAspects_AddExpression_CheckFloat64SameValue_op: Opcode = NodeBase::opcode_of_CheckFloat64SameValue;
-
-pub const KnownNodeAspects_AddExpression_MapPrototypeGetInt32Key_op: Opcode =
-    NodeBase::opcode_of_MapPrototypeGetInt32Key;
-
-pub const KnownNodeAspects_AddExpression_UnsafeInt32ToUint32_op: Opcode = NodeBase::opcode_of_UnsafeInt32ToUint32;
-
-pub const KnownNodeAspects_AddExpression_CheckJSReceiverOrNullOrUndefined_op: Opcode =
-    NodeBase::opcode_of_CheckJSReceiverOrNullOrUndefined;
-
-pub const KnownNodeAspects_AddExpression_Float64Ieee754Binary_op: Opcode = NodeBase::opcode_of_Float64Ieee754Binary;
-
-pub const KnownNodeAspects_AddExpression_AssertPeeled_op: Opcode = NodeBase::opcode_of_AssertPeeled;
-
-pub const KnownNodeAspects_AddExpression_Float64Modulus_op: Opcode = NodeBase::opcode_of_Float64Modulus;
-
-pub const KnownNodeAspects_AddExpression_Int32ShiftRight_op: Opcode = NodeBase::opcode_of_Int32ShiftRight;
-
-pub const KnownNodeAspects_AddExpression_TestTypeOf_op: Opcode = NodeBase::opcode_of_TestTypeOf;
-
-pub const KnownNodeAspects_AddExpression_86b6_op: Opcode = NodeBase::opcode_of_1ed2;
-
-pub const KnownNodeAspects_AddExpression_Int32DivideWithOverflow_op: Opcode =
-    NodeBase::opcode_of_Int32DivideWithOverflow;
-
-pub const KnownNodeAspects_AddExpression_CheckSmi_op: Opcode = NodeBase::opcode_of_CheckSmi;
-
-pub const KnownNodeAspects_AddExpression_Int32ToUint8Clamped_op: Opcode = NodeBase::opcode_of_Int32ToUint8Clamped;
-
-pub const KnownNodeAspects_AddExpression_BuiltinStringFromCharCode_op: Opcode =
-    NodeBase::opcode_of_BuiltinStringFromCharCode;
-
-pub const KnownNodeAspects_AddExpression_CheckedIntPtrToUint32_op: Opcode = NodeBase::opcode_of_CheckedIntPtrToUint32;
-
-pub const KnownNodeAspects_AddExpression_LogicalNot_op: Opcode = NodeBase::opcode_of_LogicalNot;
-
-pub const KnownNodeAspects_AddExpression_ArgumentsLength_op: Opcode = NodeBase::opcode_of_ArgumentsLength;
-
-pub const KnownNodeAspects_AddExpression_CheckInt32IsSmi_op: Opcode = NodeBase::opcode_of_CheckInt32IsSmi;
-
-pub const KnownNodeAspects_AddExpression_LoadDoubleDataViewElement_op: Opcode =
-    NodeBase::opcode_of_LoadDoubleDataViewElement;
-
-pub const KnownNodeAspects_AddExpression_Float64Negate_op: Opcode = NodeBase::opcode_of_Float64Negate;
-
-pub const KnownNodeAspects_AddExpression_Float64Max_op: Opcode = NodeBase::opcode_of_Float64Max;
-
-pub const KnownNodeAspects_AddExpression_Int32DecrementWithOverflow_op: Opcode =
-    NodeBase::opcode_of_Int32DecrementWithOverflow;
-
-pub const KnownNodeAspects_AddExpression_CheckedSmiTagHoleyFloat64_op: Opcode =
-    NodeBase::opcode_of_CheckedSmiTagHoleyFloat64;
-
-pub const KnownNodeAspects_AddExpression_CheckValueEqualsString_op: Opcode = NodeBase::opcode_of_CheckValueEqualsString;
-
-pub const KnownNodeAspects_AddExpression_ThrowIfNotSuperConstructor_op: Opcode =
-    NodeBase::opcode_of_ThrowIfNotSuperConstructor;
-
-pub const KnownNodeAspects_AddExpression_CheckFloat64IsSmi_op: Opcode = NodeBase::opcode_of_CheckFloat64IsSmi;
-
-pub const KnownNodeAspects_AddExpression_ChangeInt32ToHoleyFloat64_op: Opcode =
-    NodeBase::opcode_of_ChangeInt32ToHoleyFloat64;
-
-pub const KnownNodeAspects_AddExpression_Int32Increment_op: Opcode = NodeBase::opcode_of_Int32Increment;
-
-pub const KnownNodeAspects_AddExpression_CheckString_op: Opcode = NodeBase::opcode_of_CheckString;
-
-pub type KnownNodeAspects_ContextSlotLoadsAlias = u8;
-pub mod known_node_aspects_context_slot_loads_alias {
-    pub const kNever: u8 = 0;
-    pub const kOnlyLoadsRelativeToCurrentContext: u8 = 1;
-    pub const kOnlyLoadsRelativeToConstant: u8 = 2;
-    pub const kAlways: u8 = 3;
-}
-
-impl KnownNodeAspects {
-    #[inline]
-    pub unsafe fn may_have_aliasing_contexts(this: *const Self) -> KnownNodeAspects_ContextSlotLoadsAlias {
-        (*this).may_have_aliasing_contexts_
-    }
-
-    #[inline]
-    pub unsafe fn ContextSlotLoadsAliasMerge(
-        m1: KnownNodeAspects_ContextSlotLoadsAlias,
-        m2: KnownNodeAspects_ContextSlotLoadsAlias,
-    ) -> KnownNodeAspects_ContextSlotLoadsAlias {
-        if m1 == m2 {
-            return m1;
-        }
-        if m1 == known_node_aspects_context_slot_loads_alias::kNever {
-            return m2;
-        }
-        if m2 == known_node_aspects_context_slot_loads_alias::kNever {
-            return m1;
-        }
-        known_node_aspects_context_slot_loads_alias::kAlways
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnownNodeAspects_ContextStoreResult {
-    pub type_: KnownNodeAspects_ContextStoreResult_Type,
-    pub aliased_slots: SmallZoneVector<tuple_ValueNode_ptr_i32, 8>,
-}
-
-pub type KnownNodeAspects_ContextStoreResult_Type = u32;
-impl KnownNodeAspects_ContextStoreResult {
-    pub const kNone: KnownNodeAspects_ContextStoreResult_Type = 0;
-    pub const kUpdatedValue: KnownNodeAspects_ContextStoreResult_Type = 1;
-    pub const kSetNewValue: KnownNodeAspects_ContextStoreResult_Type = 2;
-}
-
-impl KnownNodeAspects {
-    /// Returns the value in the cache if exists without adding a new cache entry.
-    #[inline]
-    pub unsafe fn TryGetContextCachedValue(
-        this: *mut Self,
-        context: *mut ValueNode,
-        offset: i32,
-        assigned: MaybeAssignedFlag,
-    ) -> *mut ValueNode {
-        let map: *mut KnaMap_0f6e = if assigned == kMaybeAssigned {
-            &raw mut (*this).loaded_context_slots_
-        } else {
-            &raw mut (*this).loaded_context_constants_
-        };
-        let it = KnaMap_0f6e::find_tuple_ValueNode_ptr_i32_ref_const(
-            map,
-            &tuple_ValueNode_ptr_i32::new_ValueNode_ptr_ref(context, offset),
-        );
-        if KnaMap_0f6e_const_iterator::op_eq(&raw const it, &KnaMap_0f6e::end(map)) {
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        let value = (*KnaMap_0f6e_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second;
-        if !value.is_null() {
-            let unwrapped = ValueNode::UnwrapIdentities(value);
-            if unwrapped != value {
-                (*KnaMap_0f6e::find_tuple_ValueNode_ptr_i32_ref(
-                    map,
-                    &tuple_ValueNode_ptr_i32::new_ValueNode_ptr_ref(context, offset),
-                )
-                .op_arrow())
-                .second = unwrapped;
-                return unwrapped;
-            }
-        }
-        value
-    }
-
-    /// Returns a reference to the cached value, inserting a default entry if not
-    /// present. The returned `ValueNode*&` reference is invalidated by subsequent
-    /// insertions, erasures, merges, or `Clone()` on the context cache map.
-    #[inline]
-    pub unsafe fn GetContextCachedValue(
-        this: *mut Self,
-        context: *mut ValueNode,
-        offset: i32,
-        assigned: MaybeAssignedFlag,
-    ) -> *mut *mut ValueNode {
-        let cached_value: *mut *mut ValueNode = if assigned == kMaybeAssigned {
-            KnaMap_0f6e::op_index_tuple_ValueNode_ptr_i32_ref(
-                &raw mut (*this).loaded_context_slots_,
-                &tuple_ValueNode_ptr_i32::new_ValueNode_ptr_ref(context, offset),
-            )
-        } else {
-            KnaMap_0f6e::op_index_tuple_ValueNode_ptr_i32_ref(
-                &raw mut (*this).loaded_context_constants_,
-                &tuple_ValueNode_ptr_i32::new_ValueNode_ptr_ref(context, offset),
-            )
-        };
-        if !(*cached_value).is_null() {
-            *cached_value = ValueNode::UnwrapIdentities(*cached_value);
-        }
-        cached_value
-    }
-
-    #[inline]
-    pub unsafe fn BuiltinInvalidatesKNA(builtin: Builtin) -> bool {
-        match builtin {
-            // TODO(victorgomes): Add more builtins to the list!
-            builtin::CloneFastJSArray => false,
-            _ => true,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn MarkPossibleSideEffect_CallBuiltin(
-        this: *mut Self,
-        node: *mut CallBuiltin,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-        if !Self::BuiltinInvalidatesKNA(CallBuiltin::builtin(node)) {
-            return;
-        }
-        // Don't change known node aspects for simple field stores. The only
-        // relevant side effect on these is writes to objects which invalidate
-        // loaded properties and context slots, and we invalidate these already as
-        // part of emitting the store.
-        Self::ClearUnstableNodeAspects(this, is_tracing_enabled);
-    }
-
-    #[inline]
-    pub unsafe fn MarkPossibleSideEffect_CheckMapsWithMigration(
-        this: *mut Self,
-        node: *mut CheckMapsWithMigration,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-        Self::ClearUnstableNodeAspectsForMigration(
-            this,
-            CheckMapsWithMigration::ReceiverInput(node).node(),
-            is_tracing_enabled,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn MarkPossibleSideEffect_CheckMapsWithMigrationAndDeopt(
-        this: *mut Self,
-        node: *mut CheckMapsWithMigrationAndDeopt,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-        Self::ClearUnstableNodeAspectsForMigration(
-            this,
-            CheckMapsWithMigrationAndDeopt::ReceiverInput(node).node(),
-            is_tracing_enabled,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn MarkPossibleSideEffect_EnsureWritableFastElements(
-        this: *mut Self,
-        node: *mut EnsureWritableFastElements,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-        if Self::ClearLoadedPropertiesForKey(this, PropertyKey::Elements()) {
-            if (*v8_flags.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
-                op_shl_char_traits_i8_i8_ptr(cout.p(), c"  * Removing non-constant cached [Elements]".as_ptr());
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn MarkPossibleSideEffect_MaybeGrowFastElements(
-        this: *mut Self,
-        node: *mut MaybeGrowFastElements,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-        if Self::ClearLoadedPropertiesForKey(
-            this,
-            PropertyKey::new_NameRef(JSHeapBroker::length_string(broker).base.base),
-        ) {
-            if (*v8_flags.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
-                op_shl_char_traits_i8_i8_ptr(
-                    cout.p(),
-                    c"  * Removing non-constant cached \"length\" property".as_ptr(),
-                );
-            }
-        }
-        if Self::ClearLoadedPropertiesForKey(this, PropertyKey::Elements()) {
-            if (*v8_flags.p()).trace_maglev_kna.to_bool() && is_tracing_enabled {
-                op_shl_char_traits_i8_i8_ptr(cout.p(), c"  * Removing non-constant cached [Elements]".as_ptr());
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn MarkPossibleSideEffect_MigrateMapIfNeeded(
-        this: *mut Self,
-        node: *mut MigrateMapIfNeeded,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-        Self::ClearUnstableNodeAspectsForMigration(
-            this,
-            MigrateMapIfNeeded::ReceiverInput(node).node(),
-            is_tracing_enabled,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn MarkPossibleSideEffect_StoreMap(
-        this: *mut Self,
-        node: *mut StoreMap,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        KnaMap_58f6::maglev_clear_d65ad(&raw mut (*this).loaded_tagged_keyed_properties_);
-        Self::ClearUnstableNodeAspectsForStoreMap(this, node, is_tracing_enabled);
-    }
-
-    #[inline]
-    pub unsafe fn MarkPossibleSideEffect_TransitionElementsKind(
-        this: *mut Self,
-        node: *mut TransitionElementsKind,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        Self::ClearUnstableNodeAspectsForElementsTransition(
-            this,
-            TransitionElementsKind::transition_sources(node),
-            is_tracing_enabled,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn MarkPossibleSideEffect_TransitionElementsKindOrCheckMap(
-        this: *mut Self,
-        node: *mut TransitionElementsKindOrCheckMap,
-        broker: *mut JSHeapBroker,
-        is_tracing_enabled: bool,
-    ) {
-        // Don't do anything for nodes without side effects.
-        Self::increment_effect_epoch(this);
-        Self::ClearUnstableNodeAspectsForElementsTransition(
-            this,
-            TransitionElementsKindOrCheckMap::transition_sources(node),
-            is_tracing_enabled,
-        );
-    }
-}
-
-/// Shared per-compilation pool container for KnownNodeAspects and its KnaMap
-/// instances, allowing destroyed or merged KnownNodeAspects to recycle storage
-/// across basic blocks.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnownNodeAspects_KNAPool {
-    pub zone: *mut Zone,
-    pub free_kna: *mut KnownNodeAspects_KNAPool_FreeKna,
-    pub node_infos_pool: KnaMap_ValueNode_ptr_NodeInfo_Pool,
-    pub property_object_pool: KnaMap_ValueNode_ptr_ValueNode_ptr_Pool,
-    pub loaded_property_pool: KnaMap_PropertyKey_959f_Pool,
-    pub tagged_keyed_pool: KnaMap_58f6_Pool,
-    pub context_slots_pool: KnaMap_0f6e_Pool,
-    pub available_expressions_pool: KnaMap_u32_AvailableExpression_Pool,
-}
-
-impl KnownNodeAspects_KNAPool {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        (*this).zone = zone;
-        (*this).free_kna = std::ptr::null_mut::<KnownNodeAspects_KNAPool_FreeKna>();
-        (*this).node_infos_pool = KnaMap_ValueNode_ptr_NodeInfo_Pool::new(zone);
-        (*this).property_object_pool = KnaMap_ValueNode_ptr_ValueNode_ptr_Pool::new(zone);
-        (*this).loaded_property_pool = KnaMap_PropertyKey_959f_Pool::new(zone);
-        (*this).tagged_keyed_pool = KnaMap_58f6_Pool::new(zone);
-        (*this).context_slots_pool = KnaMap_0f6e_Pool::new(zone);
-        (*this).available_expressions_pool = KnaMap_u32_AvailableExpression_Pool::new(zone);
-    }
-
-    #[inline]
-    pub unsafe fn New_db45(
-        this: *mut Self,
-        args: *const KnownNodeAspects,
-        args_2: *mut bool,
-        args_3: *mut *mut LoopEffects,
-    ) -> __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter> {
-        let mem: *mut rt::c_void;
-        if !(*this).free_kna.is_null() {
-            mem = (*this).free_kna as *mut rt::c_void;
-            (*this).free_kna = (*(*this).free_kna).next;
-        } else {
-            mem = Zone::Allocate((*this).zone, size_of::<KnownNodeAspects>());
-        }
-        let p_1 = mem as *mut KnownNodeAspects;
-        KnownNodeAspects::ctor_KnownNodeAspects_ref_bool_LoopEffects_ptr(p_1, args, *args_2, *args_3);
-        __Cr_unique_ptr_3dab3::<KnownNodeAspects, KnownNodeAspects_Deleter>::new_165(p_1)
-    }
-
-    #[inline]
-    pub unsafe fn New_KnownNodeAspects_ref(
-        this: *mut Self,
-        args: *const KnownNodeAspects,
-    ) -> __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter> {
-        let mem: *mut rt::c_void;
-        if !(*this).free_kna.is_null() {
-            mem = (*this).free_kna as *mut rt::c_void;
-            (*this).free_kna = (*(*this).free_kna).next;
-        } else {
-            mem = Zone::Allocate((*this).zone, size_of::<KnownNodeAspects>());
-        }
-        let p_1 = mem as *mut KnownNodeAspects;
-        KnownNodeAspects::ctor_KnownNodeAspects_ref(p_1, args);
-        __Cr_unique_ptr_3dab3::<KnownNodeAspects, KnownNodeAspects_Deleter>::new_165(p_1)
-    }
-
-    #[inline]
-    pub unsafe fn New_KNAPool_ptr_ref(
-        this: *mut Self,
-        args: *mut *mut Self,
-    ) -> __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter> {
-        let mem: *mut rt::c_void;
-        if !(*this).free_kna.is_null() {
-            mem = (*this).free_kna as *mut rt::c_void;
-            (*this).free_kna = (*(*this).free_kna).next;
-        } else {
-            mem = Zone::Allocate((*this).zone, size_of::<KnownNodeAspects>());
-        }
-        let p_1 = mem as *mut KnownNodeAspects;
-        KnownNodeAspects::ctor(p_1, *args);
-        __Cr_unique_ptr_3dab3::<KnownNodeAspects, KnownNodeAspects_Deleter>::new_165(p_1)
-    }
-
-    #[inline]
-    pub unsafe fn Free(this: *mut Self, kna: *mut KnownNodeAspects) {
-        const { assert!(size_of::<KnownNodeAspects>() >= size_of::<KnownNodeAspects_KNAPool_FreeKna>()) };
-        const { assert!(align_of::<KnownNodeAspects>() >= align_of::<KnownNodeAspects_KNAPool_FreeKna>()) };
-        const { assert!(align_of::<KnownNodeAspects>() <= 8) };
-        (*this).free_kna = rt::new_at(
-            kna as *mut KnownNodeAspects_KNAPool_FreeKna,
-            KnownNodeAspects_KNAPool_FreeKna { next: (*this).free_kna },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnownNodeAspects_KNAPool_FreeKna {
-    pub next: *mut KnownNodeAspects_KNAPool_FreeKna,
-}
-
-impl KnownNodeAspects {
-    #[inline]
-    pub unsafe fn EnsureTypeHelper(
-        this: *mut Self,
-        broker: *mut JSHeapBroker,
-        node: *mut ValueNode,
-        type_: NodeType,
-        old_type: *mut NodeType,
-        update_type_on_contradiction: StrongAlias<UpdateTypeOnContradictionTag, bool>,
-    ) -> EnsureTypeResult {
-        let current_type = Self::GetTypeUnchecked(this, broker, node);
-        if !old_type.is_null() {
-            *old_type = current_type;
-        }
-        let new_type = IntersectType(current_type, type_);
-        if Self::IsEmptyNodeType(this, new_type) {
-            if *StrongAlias::<UpdateTypeOnContradictionTag, bool>::to_bool_ref(&raw const update_type_on_contradiction)
-            {
-                NodeInfo::set_type(Self::GetOrCreateInfoFor(this, broker, node), node_type::kNone);
-            }
-            return ensure_type_result::kContradiction;
-        }
-        if NodeTypeIs(current_type, type_, node_type_is_variant::kAllowNone) {
-            return ensure_type_result::kAlreadyHadType;
-        }
-        NodeInfo::IntersectType(Self::GetOrCreateInfoFor(this, broker, node), new_type);
-        ensure_type_result::kTypeUpdated
-    }
-
-    pub const kEffectEpochForPureInstructions: u32 = u32::MAX;
-
-    pub const kEffectEpochOverflow: u32 = Self::kEffectEpochForPureInstructions - 1;
-
-    #[inline]
-    pub unsafe fn GetTypeUnchecked(this: *const Self, broker: *mut JSHeapBroker, node: *mut ValueNode) -> NodeType {
-        // We first check the KnownNodeAspects in order to return the most precise
-        // type possible.
-        let info = Self::TryGetInfoFor(this, node);
-        if info.is_null() {
-            // If this node has no NodeInfo (or not known type in its NodeInfo), we
-            // fall back to its static type.
-            return ValueNode::GetStaticType(node, broker);
-        }
-        let mut actual_type = IntersectType(NodeInfo::type_(info), ValueNode::GetStaticType(node, broker));
-        if NodeBase::Is::<{ NodeBase::opcode_of_ReturnedValue }>(&raw const (*node).base.base) {
-            // The returned value might be more precise than the one stored in the
-            // node info.
-            actual_type = IntersectType(
-                actual_type,
-                Self::GetTypeUnchecked(this, broker, NodeBase::input_node(&raw mut (*node).base.base, 0)),
-            );
-        }
-        actual_type
-    }
-
-    /// (elements, index) -> LoadFixedArrayElement. Flushed by any write that
-    /// does not pass PreservesTaggedKeyedProperties. Bounded by
-    /// kMaxTaggedKeyedProperties, since the map is copied at every clone.
-    pub const kMaxTaggedKeyedProperties: usize = 100;
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, pool: *mut KnownNodeAspects_KNAPool) {
-        (*this).pool_ = pool;
-        (*this).loaded_constant_properties_ =
-            KnaMap_PropertyKey_959f::new_Pool_ptr(&raw mut (*(*this).pool_).loaded_property_pool);
-        (*this).loaded_properties_ =
-            KnaMap_PropertyKey_959f::new_Pool_ptr(&raw mut (*(*this).pool_).loaded_property_pool);
-        (*this).loaded_tagged_keyed_properties_ =
-            KnaMap_58f6::new_Pool_ptr(&raw mut (*(*this).pool_).tagged_keyed_pool);
-        (*this).loaded_context_constants_ = KnaMap_0f6e::new_Pool_ptr(&raw mut (*(*this).pool_).context_slots_pool);
-        (*this).loaded_context_slots_ = KnaMap_0f6e::new_Pool_ptr(&raw mut (*(*this).pool_).context_slots_pool);
-        (*this).available_expressions_ =
-            KnaMap_u32_AvailableExpression::new_Pool_ptr(&raw mut (*(*this).pool_).available_expressions_pool);
-        (*this).side_effects_require_invalidation_ = false;
-        (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kNever;
-        (*this).effect_epoch_ = 0;
-        (*this).node_infos_ = KnaMap_ValueNode_ptr_NodeInfo::new_Pool_ptr(&raw mut (*(*this).pool_).node_infos_pool);
-        (*this).virtual_objects_ = VirtualObjectList::new();
-    }
-
-    /// Copy constructor is defaulted but private so that we explicitly call the
-    /// Clone method.
-    #[inline]
-    pub unsafe fn ctor_KnownNodeAspects_ref(this: *mut Self, other: *const Self) {
-        (*this).pool_ = (*other).pool_;
-        (*this).loaded_constant_properties_ =
-            KnaMap_PropertyKey_959f::new(&raw const (*other).loaded_constant_properties_);
-        (*this).loaded_properties_ = KnaMap_PropertyKey_959f::new(&raw const (*other).loaded_properties_);
-        (*this).loaded_tagged_keyed_properties_ = KnaMap_58f6::new(&raw const (*other).loaded_tagged_keyed_properties_);
-        (*this).loaded_context_constants_ = KnaMap_0f6e::new(&raw const (*other).loaded_context_constants_);
-        (*this).loaded_context_slots_ = KnaMap_0f6e::new(&raw const (*other).loaded_context_slots_);
-        (*this).available_expressions_ =
-            KnaMap_u32_AvailableExpression::new(&raw const (*other).available_expressions_);
-        (*this).side_effects_require_invalidation_ = (*other).side_effects_require_invalidation_;
-        (*this).may_have_aliasing_contexts_ = (*other).may_have_aliasing_contexts_;
-        (*this).effect_epoch_ = (*other).effect_epoch_;
-        (*this).node_infos_ = KnaMap_ValueNode_ptr_NodeInfo::new(&raw const (*other).node_infos_);
-        (*this).virtual_objects_ = (*other).virtual_objects_;
-    }
-
-    #[inline]
-    pub unsafe fn TryFindLoadedProperty_KnaMap_PropertyKey_959f_ref(
-        this: *const Self,
-        properties: *const KnaMap_PropertyKey_959f,
-        lookup_start_object: *mut ValueNode,
-        name: PropertyKey,
-    ) -> *mut ValueNode {
-        let props_for_name = KnaMap_PropertyKey_959f::find_PropertyKey_ref_const(properties, &raw const name);
-        if KnaMap_PropertyKey_959f_const_iterator::op_eq(
-            &raw const props_for_name,
-            &KnaMap_PropertyKey_959f::end(properties),
-        ) {
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        let it = KnaMap_ValueNode_ptr_ValueNode_ptr::find_ValueNode_ptr_ref_const(
-            &raw const (*KnaMap_PropertyKey_959f_const_iterator::maglev_op_arrow_const_5eb29(
-                &raw const props_for_name,
-            ))
-            .second,
-            &raw const lookup_start_object,
-        );
-        if KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator::op_eq(
-            &raw const it,
-            &KnaMap_ValueNode_ptr_ValueNode_ptr::end(
-                &raw const (*KnaMap_PropertyKey_959f_const_iterator::maglev_op_arrow_const_5eb29(
-                    &raw const props_for_name,
-                ))
-                .second,
-            ),
-        ) {
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        ValueNode::UnwrapIdentities(
-            (*KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator::maglev_op_arrow_const_5eb29(&raw const it)).second,
-        )
-    }
-
-    /// GetCanonical is used to ensure that nodes in the same conversion chain (eg,
-    /// a `NumberToInt32` flowing into a `Int32ToFloat64` for instance) share the
-    /// same NodeInfo. To do so, GetCanonical Unwraps identities and conversions.
-    /// There is a subteltly though: GetCanonical doesn't Unwrap through Tagged
-    /// nodes, because information about one tagged node at the end of a
-    /// conversion/identity-chain doesn't necessarily apply to tagged nodes at the
-    /// beginning of the chain. For instance, consider:
-    ///
-    ///   n1: Param
-    ///   n2: NumberToInt32(n1)
-    ///   n3: CheckedSmiTagInt32(n2)
-    ///
-    /// Here, n3 has NodeType::kSmi, but propagating to n1 would be wrong, since n1
-    /// could be a smi-ranged HeapNumber.
-    /// TODO(496266449): Simply use `Unwrap` once `kTagged` is split into
-    /// `kTaggedSigned` and `kTaggedPointer` representations.
-    #[inline]
-    pub unsafe fn GetCanonical(mut node: *mut ValueNode) -> *mut ValueNode {
-        node = ValueNode::UnwrapIdentitiesAndReturnedValues(node);
-        if ValueNode::is_tagged(node) {
-            return node;
-        }
-        while NodeBase::is_conversion(&raw const (*node).base.base) {
-            let input =
-                ValueNode::UnwrapIdentitiesAndReturnedValues(NodeBase::input_node(&raw mut (*node).base.base, 0));
-            if ValueNode::is_tagged(input) {
-                break;
-            }
-            node = input;
-        }
-        node
-    }
-
-    #[inline]
-    pub unsafe fn FindInfo(this: *mut Self, mut node: *mut ValueNode) -> KnaMap_iterator<*mut ValueNode, NodeInfo> {
-        node = Self::GetCanonical(node);
-        KnaMap_ValueNode_ptr_NodeInfo::find_ValueNode_ptr_ref(&raw mut (*this).node_infos_, &raw const node)
-    }
-
-    #[inline]
-    pub unsafe fn FindInfo_const(
-        this: *const Self,
-        mut node: *mut ValueNode,
-    ) -> KnaMap_ValueNode_ptr_NodeInfo_const_iterator {
-        node = Self::GetCanonical(node);
-        KnaMap_ValueNode_ptr_NodeInfo::find_ValueNode_ptr_ref_const(&raw const (*this).node_infos_, &raw const node)
-    }
-
-    #[inline]
-    pub unsafe fn IsValid(this: *mut Self, it: KnaMap_iterator<*mut ValueNode, NodeInfo>) -> bool {
-        it.op_ne::<9>(&KnaMap_ValueNode_ptr_NodeInfo::end(&raw const (*this).node_infos_))
-    }
-
-    #[inline]
-    pub unsafe fn IsValid_const_iterator_ref(
-        this: *const Self,
-        it: *mut KnaMap_ValueNode_ptr_NodeInfo_const_iterator,
-    ) -> bool {
-        KnaMap_ValueNode_ptr_NodeInfo_const_iterator::op_ne(
-            it,
-            &KnaMap_ValueNode_ptr_NodeInfo::end(&raw const (*this).node_infos_),
-        )
-    }
-}
-
-impl KnownNodeAspects_Deleter {
-    #[inline]
-    pub unsafe fn call(self, kna: *mut KnownNodeAspects) {
-        let pool = (*kna).pool_;
-        KnownNodeAspects::dtor(kna);
-        KnownNodeAspects_KNAPool::Free(pool, kna);
-    }
-}
-
-impl KnownNodeAspects {
-    #[inline]
-    pub unsafe fn New(
-        mut pool: *mut KnownNodeAspects_KNAPool,
-    ) -> __Cr_unique_ptr_3dab3<Self, KnownNodeAspects_Deleter> {
-        KnownNodeAspects_KNAPool::New_KNAPool_ptr_ref(pool, &raw mut pool)
-    }
-
-    #[inline]
-    pub unsafe fn Clone_(this: *const Self) -> __Cr_unique_ptr_3dab3<Self, KnownNodeAspects_Deleter> {
-        KnownNodeAspects_KNAPool::New_KnownNodeAspects_ref((*this).pool_, this)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnownMapsMerger<MapContainer> {
-    pub broker_: *mut JSHeapBroker,
-    pub zone_: *mut Zone,
-    pub requested_maps_: *const MapContainer,
-    pub intersect_set_: ZoneCompactSet<MapRef>,
-    pub known_maps_are_subset_of_requested_maps_: bool,
-    pub existing_known_maps_found_: bool,
-    pub emit_check_with_migration_: bool,
-    pub any_map_is_unstable_: bool,
-    pub node_type_: NodeType,
-}
-
-pub type KnownMapsMerger_SmallVector_MapRef_1 = KnownMapsMerger<base_SmallVector_fb147<MapRef, 1>>;
-
-impl<MapContainer: Copy> KnownMapsMerger<MapContainer> {
-    #[inline]
-    pub unsafe fn new(broker: *mut JSHeapBroker, zone: *mut Zone, requested_maps: *const MapContainer) -> Self {
-        Self {
-            broker_: broker,
-            zone_: zone,
-            requested_maps_: requested_maps,
-            intersect_set_: ZoneCompactSet::<MapRef>::new(),
-            known_maps_are_subset_of_requested_maps_: true,
-            existing_known_maps_found_: true,
-            emit_check_with_migration_: false,
-            any_map_is_unstable_: false,
-            node_type_: EmptyNodeType(),
-        }
-    }
-
-    /// Returns false if the object now has the empty type, true otherwise.
-    #[inline]
-    pub unsafe fn UpdateKnownNodeAspects(
-        this: *mut Self,
-        object: *mut ValueNode,
-        known_node_aspects: *mut KnownNodeAspects,
-    ) -> bool {
-        // Update known maps.
-        let node_info = KnownNodeAspects::GetOrCreateInfoFor(known_node_aspects, (*this).broker_, object);
-        if !NodeInfo::SetPossibleMaps(
-            node_info,
-            &raw const (*this).intersect_set_,
-            (*this).any_map_is_unstable_,
-            (*this).node_type_,
-            (*this).broker_,
-            known_node_aspects,
-        ) {
-            return false;
-        }
-        // Make sure known_node_aspects.side_effects_require_invalidation is updated
-        // in case any_map_is_unstable changed to true for this object
-        // -- this can happen if this was an intersection with the universal set
-        // which added new possible unstable maps.
-        if (*this).any_map_is_unstable_ {
-            KnownNodeAspects::MarkSideEffectsRequireInvalidation(known_node_aspects);
-        }
-        // At this point, known_node_aspects.side_effects_require_invalidation may
-        // be true despite there no longer being any unstable maps for any nodes (if
-        // this was the only node with unstable maps and this intersection removed
-        // those). This is ok, because that's at worst just an overestimate -- we
-        // could track whether this node's any_map_is_unstable flipped
-        // from true to false, but this is likely overkill. Insert stable map
-        // dependencies which weren't inserted yet. This is only needed if our set
-        // of known maps was empty and we created it anew based on maps we checked.
-        if !(*this).existing_known_maps_found_ {
-            let mut begin_1 = ZoneCompactSet::<MapRef>::begin(&raw const (*this).intersect_set_);
-            let end_1 = ZoneCompactSet::<MapRef>::end(&raw const (*this).intersect_set_);
-            while begin_1.op_ne(end_1) {
-                let map = begin_1.op_deref();
-                if MapRef::is_stable(&raw const map) {
-                    CompilationDependencies::DependOnStableMap(JSHeapBroker::dependencies((*this).broker_), map);
-                }
-                ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
-            }
-        } else {
-            // TODO(victorgomes): Add a DCHECK_SLOW that checks if the maps already
-            // exist in the CompilationDependencySet.
-        }
-        true
-    }
-
-    #[inline]
-    pub unsafe fn known_maps_are_subset_of_requested_maps(this: *const Self) -> bool {
-        (*this).known_maps_are_subset_of_requested_maps_
-    }
-
-    #[inline]
-    pub unsafe fn intersect_set(this: *const Self) -> *const ZoneCompactSet<MapRef> {
-        &raw const (*this).intersect_set_
-    }
-
-    #[inline]
-    pub unsafe fn node_type(this: *const Self) -> NodeType { (*this).node_type_ }
-
-    #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone_ }
-
-    #[inline]
-    pub unsafe fn InsertMap(this: *mut Self, map: MapRef) {
-        if MapRef::is_migration_target(&raw const map) {
-            (*this).emit_check_with_migration_ = true;
-        }
-        let mut new_type = StaticTypeForMap(map, (*this).broker_);
-        if new_type == node_type::kHeapNumber {
-            new_type = UnionType(new_type, node_type::kSmi);
-        }
-        (*this).node_type_ = UnionType((*this).node_type_, new_type);
-        if !MapRef::is_stable(&raw const map) {
-            (*this).any_map_is_unstable_ = true;
-        }
-        ZoneCompactSet::<MapRef>::insert(&raw mut (*this).intersect_set_, map, Self::zone(this));
-    }
-}
-
-impl KnownMapsMerger_SmallVector_MapRef_1 {
-    #[inline]
-    pub unsafe fn maglev_IntersectWithKnownNodeAspects_ValueNode_ptr_KnownNodeAspects_ref_0aad7(
-        this: *mut Self,
-        object: *mut ValueNode,
-        known_node_aspects: *const KnownNodeAspects,
-    ) {
-        let node_info = KnownNodeAspects::TryGetInfoFor(known_node_aspects, object);
-        let type_: NodeType = if !node_info.is_null() { NodeInfo::type_(node_info) } else { node_type::kUnknown };
-        // KnownMapsMerger is for avoiding map checks that we've already done, so
-        // only consider non-stale maps here.
-        if !node_info.is_null() && NodeInfo::possible_maps_are_known(node_info) && !NodeInfo::maps_are_stale(node_info)
-        {
-            // TODO(v8:7700): Make intersection non-quadratic.
-            let range_1 = NodeInfo::possible_maps(node_info);
-            let mut begin_1 = ZoneCompactSet::<MapRef>::begin(range_1);
-            let end_1 = ZoneCompactSet::<MapRef>::end(range_1);
-            while begin_1.op_ne(end_1) {
-                let possible_map = begin_1.op_deref();
-                if find_const_MapRef_ptr_MapRef(
-                    <base_SmallVector_fb147<MapRef, 1>>::begin_const((*this).requested_maps_),
-                    <base_SmallVector_fb147<MapRef, 1>>::end_const((*this).requested_maps_),
-                    &raw const possible_map,
-                ) != <base_SmallVector_fb147<MapRef, 1>>::end_const((*this).requested_maps_)
-                {
-                    // No need to add dependencies, we already have them for all known
-                    // possible maps.
-                    // Filter maps which are impossible given this objects type. Since we
-                    // want to prove that an object with map `map` is not an instance of
-                    // `type`, we cannot use `StaticTypeForMap`, as it only provides an
-                    // approximation. This filtering is done to avoid creating
-                    // non-sensical types later (e.g. if we think only a non-string map
-                    // is possible, after a string check).
-                    if IsInstanceOfNodeType(possible_map, type_, (*this).broker_)
-                        || (MapRef::IsHeapNumberMap(&raw const possible_map) && NodeTypeCanBe(type_, node_type::kSmi))
-                    {
-                        Self::InsertMap(this, possible_map);
-                    }
-                } else {
-                    (*this).known_maps_are_subset_of_requested_maps_ = false;
-                }
-                ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
-            }
-            if (*this).intersect_set_.is_empty() {
-                // TODO(marja): Refactor to return false here explicitly.
-                (*this).node_type_ = EmptyNodeType();
-            }
-        } else {
-            // A missing entry here means the universal set, i.e., we don't know
-            // anything about the possible maps of the object. Intersect with the
-            // universal set, which means just insert all requested maps.
-            (*this).known_maps_are_subset_of_requested_maps_ = false;
-            (*this).existing_known_maps_found_ = false;
-            for map in rt::values(
-                <base_SmallVector_fb147<MapRef, 1>>::begin_const((*this).requested_maps_),
-                <base_SmallVector_fb147<MapRef, 1>>::end_const((*this).requested_maps_),
-            ) {
-                Self::InsertMap(this, map);
-            }
-        }
-    }
-}
-
-impl KnownMapsMerger<base_Vector_d161b<MapRef>> {
-    #[inline]
-    pub unsafe fn maglev_IntersectWithKnownNodeAspects_ValueNode_ptr_KnownNodeAspects_ref_64bc3(
-        this: *mut Self,
-        object: *mut ValueNode,
-        known_node_aspects: *const KnownNodeAspects,
-    ) {
-        let node_info = KnownNodeAspects::TryGetInfoFor(known_node_aspects, object);
-        let type_: NodeType = if !node_info.is_null() { NodeInfo::type_(node_info) } else { node_type::kUnknown };
-        // KnownMapsMerger is for avoiding map checks that we've already done, so
-        // only consider non-stale maps here.
-        if !node_info.is_null() && NodeInfo::possible_maps_are_known(node_info) && !NodeInfo::maps_are_stale(node_info)
-        {
-            // TODO(v8:7700): Make intersection non-quadratic.
-            let range_1 = NodeInfo::possible_maps(node_info);
-            let mut begin_1 = ZoneCompactSet::<MapRef>::begin(range_1);
-            let end_1 = ZoneCompactSet::<MapRef>::end(range_1);
-            while begin_1.op_ne(end_1) {
-                let possible_map = begin_1.op_deref();
-                if find_const_MapRef_ptr_MapRef(
-                    (*(*this).requested_maps_).begin(),
-                    (*(*this).requested_maps_).end(),
-                    &raw const possible_map,
-                ) != (*(*this).requested_maps_).end()
-                {
-                    // No need to add dependencies, we already have them for all known
-                    // possible maps.
-                    // Filter maps which are impossible given this objects type. Since we
-                    // want to prove that an object with map `map` is not an instance of
-                    // `type`, we cannot use `StaticTypeForMap`, as it only provides an
-                    // approximation. This filtering is done to avoid creating
-                    // non-sensical types later (e.g. if we think only a non-string map
-                    // is possible, after a string check).
-                    if IsInstanceOfNodeType(possible_map, type_, (*this).broker_)
-                        || (MapRef::IsHeapNumberMap(&raw const possible_map) && NodeTypeCanBe(type_, node_type::kSmi))
-                    {
-                        Self::InsertMap(this, possible_map);
-                    }
-                } else {
-                    (*this).known_maps_are_subset_of_requested_maps_ = false;
-                }
-                ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
-            }
-            if (*this).intersect_set_.is_empty() {
-                // TODO(marja): Refactor to return false here explicitly.
-                (*this).node_type_ = EmptyNodeType();
-            }
-        } else {
-            // A missing entry here means the universal set, i.e., we don't know
-            // anything about the possible maps of the object. Intersect with the
-            // universal set, which means just insert all requested maps.
-            (*this).known_maps_are_subset_of_requested_maps_ = false;
-            (*this).existing_known_maps_found_ = false;
-            for map in rt::values((*(*this).requested_maps_).begin(), (*(*this).requested_maps_).end()) {
-                Self::InsertMap(this, map);
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_check_with_migration(this: *const Self) -> bool { (*this).emit_check_with_migration_ }
-
-    #[inline]
-    pub unsafe fn maglev_RequestedMapsAdmitSmis_const_74372(this: *const Self) -> bool {
-        any_of_const_MapRef_ptr_Lambda(
-            (*(*this).requested_maps_).begin(),
-            (*(*this).requested_maps_).end(),
-            KnownMapsMerger_RequestedMapsAdmitSmis_Lambda::<base_Vector_d161b<MapRef>> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-        )
-    }
-}
-
-impl KnownMapsMerger<ZoneCompactSet<MapRef>> {
-    #[inline]
-    pub unsafe fn maglev_IntersectWithKnownNodeAspects_ValueNode_ptr_KnownNodeAspects_ref_98794(
-        this: *mut Self,
-        object: *mut ValueNode,
-        known_node_aspects: *const KnownNodeAspects,
-    ) {
-        let node_info = KnownNodeAspects::TryGetInfoFor(known_node_aspects, object);
-        let type_: NodeType = if !node_info.is_null() { NodeInfo::type_(node_info) } else { node_type::kUnknown };
-        // KnownMapsMerger is for avoiding map checks that we've already done, so
-        // only consider non-stale maps here.
-        if !node_info.is_null() && NodeInfo::possible_maps_are_known(node_info) && !NodeInfo::maps_are_stale(node_info)
-        {
-            // TODO(v8:7700): Make intersection non-quadratic.
-            let range_1 = NodeInfo::possible_maps(node_info);
-            let mut begin_1 = ZoneCompactSet::<MapRef>::begin(range_1);
-            let end_1 = ZoneCompactSet::<MapRef>::end(range_1);
-            while begin_1.op_ne(end_1) {
-                let possible_map = begin_1.op_deref();
-                if find_const_iterator_MapRef(
-                    ZoneCompactSet::<MapRef>::begin((*this).requested_maps_),
-                    ZoneCompactSet::<MapRef>::end((*this).requested_maps_),
-                    &raw const possible_map,
-                )
-                .op_ne(ZoneCompactSet::<MapRef>::end((*this).requested_maps_))
-                {
-                    // No need to add dependencies, we already have them for all known
-                    // possible maps.
-                    // Filter maps which are impossible given this objects type. Since we
-                    // want to prove that an object with map `map` is not an instance of
-                    // `type`, we cannot use `StaticTypeForMap`, as it only provides an
-                    // approximation. This filtering is done to avoid creating
-                    // non-sensical types later (e.g. if we think only a non-string map
-                    // is possible, after a string check).
-                    if IsInstanceOfNodeType(possible_map, type_, (*this).broker_)
-                        || (MapRef::IsHeapNumberMap(&raw const possible_map) && NodeTypeCanBe(type_, node_type::kSmi))
-                    {
-                        Self::InsertMap(this, possible_map);
-                    }
-                } else {
-                    (*this).known_maps_are_subset_of_requested_maps_ = false;
-                }
-                ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
-            }
-            if (*this).intersect_set_.is_empty() {
-                // TODO(marja): Refactor to return false here explicitly.
-                (*this).node_type_ = EmptyNodeType();
-            }
-        } else {
-            // A missing entry here means the universal set, i.e., we don't know
-            // anything about the possible maps of the object. Intersect with the
-            // universal set, which means just insert all requested maps.
-            (*this).known_maps_are_subset_of_requested_maps_ = false;
-            (*this).existing_known_maps_found_ = false;
-            let mut begin_2 = ZoneCompactSet::<MapRef>::begin((*this).requested_maps_);
-            let end_2 = ZoneCompactSet::<MapRef>::end((*this).requested_maps_);
-            while begin_2.op_ne(end_2) {
-                let map = begin_2.op_deref();
-                Self::InsertMap(this, map);
-                ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_2);
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_RequestedMapsAdmitSmis_const_8a1cc(this: *const Self) -> bool {
-        __Cr_any_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_35_e5dab(
-            ZoneCompactSet::<MapRef>::begin((*this).requested_maps_),
-            ZoneCompactSet::<MapRef>::end((*this).requested_maps_),
-            KnownMapsMerger_RequestedMapsAdmitSmis_Lambda::<ZoneCompactSet<MapRef>> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-        )
-    }
-}
-
-impl KnownMapsMerger<ZoneVector<MapRef>> {
-    #[inline]
-    pub unsafe fn maglev_IntersectWithKnownNodeAspects_ValueNode_ptr_KnownNodeAspects_ref_baec4(
-        this: *mut Self,
-        object: *mut ValueNode,
-        known_node_aspects: *const KnownNodeAspects,
-    ) {
-        let node_info = KnownNodeAspects::TryGetInfoFor(known_node_aspects, object);
-        let type_: NodeType = if !node_info.is_null() { NodeInfo::type_(node_info) } else { node_type::kUnknown };
-        // KnownMapsMerger is for avoiding map checks that we've already done, so
-        // only consider non-stale maps here.
-        if !node_info.is_null() && NodeInfo::possible_maps_are_known(node_info) && !NodeInfo::maps_are_stale(node_info)
-        {
-            // TODO(v8:7700): Make intersection non-quadratic.
-            let range_1 = NodeInfo::possible_maps(node_info);
-            let mut begin_1 = ZoneCompactSet::<MapRef>::begin(range_1);
-            let end_1 = ZoneCompactSet::<MapRef>::end(range_1);
-            while begin_1.op_ne(end_1) {
-                let possible_map = begin_1.op_deref();
-                if find_const_MapRef_ptr_MapRef(
-                    ZoneVector::<MapRef>::begin_const((*this).requested_maps_),
-                    ZoneVector::<MapRef>::end_const((*this).requested_maps_),
-                    &raw const possible_map,
-                ) != ZoneVector::<MapRef>::end_const((*this).requested_maps_)
-                {
-                    // No need to add dependencies, we already have them for all known
-                    // possible maps.
-                    // Filter maps which are impossible given this objects type. Since we
-                    // want to prove that an object with map `map` is not an instance of
-                    // `type`, we cannot use `StaticTypeForMap`, as it only provides an
-                    // approximation. This filtering is done to avoid creating
-                    // non-sensical types later (e.g. if we think only a non-string map
-                    // is possible, after a string check).
-                    if IsInstanceOfNodeType(possible_map, type_, (*this).broker_)
-                        || (MapRef::IsHeapNumberMap(&raw const possible_map) && NodeTypeCanBe(type_, node_type::kSmi))
-                    {
-                        Self::InsertMap(this, possible_map);
-                    }
-                } else {
-                    (*this).known_maps_are_subset_of_requested_maps_ = false;
-                }
-                ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
-            }
-            if (*this).intersect_set_.is_empty() {
-                // TODO(marja): Refactor to return false here explicitly.
-                (*this).node_type_ = EmptyNodeType();
-            }
-        } else {
-            // A missing entry here means the universal set, i.e., we don't know
-            // anything about the possible maps of the object. Intersect with the
-            // universal set, which means just insert all requested maps.
-            (*this).known_maps_are_subset_of_requested_maps_ = false;
-            (*this).existing_known_maps_found_ = false;
-            for map in rt::values(
-                ZoneVector::<MapRef>::begin_const((*this).requested_maps_),
-                ZoneVector::<MapRef>::end_const((*this).requested_maps_),
-            ) {
-                Self::InsertMap(this, map);
-            }
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnownMapsMerger_RequestedMapsAdmitSmis_Lambda<MapContainer> {
-    pub _empty: u8,
-    pub _of: std::marker::PhantomData<MapContainer>,
-}
-
-impl<MapContainer: Copy> KnownMapsMerger_RequestedMapsAdmitSmis_Lambda<MapContainer> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, map: MapRef) -> bool { MapRef::IsHeapNumberMap(&raw const map) }
+impl PrintOpcode<*const KnownNodeAspects> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, aspects: *const KnownNodeAspects) -> Self { print_known_node_aspects(os, aspects) }
 }

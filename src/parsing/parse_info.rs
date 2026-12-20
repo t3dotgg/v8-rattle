@@ -4,150 +4,852 @@
 //
 // From src/parsing/parse-info.cc, src/parsing/parse-info.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_message::ScriptOriginOptions;
-use crate::include::v8_script::{ScriptType, script_type};
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::unique_ptr::{
-    unique_ptr_AstValueFactory, unique_ptr_ConsumedPreparseData, unique_ptr_Utf16CharacterStream,
-};
+use crate::include::v8_script::ScriptType;
+use crate::lib::memory::{UniquePtrAstValueFactory, UniquePtrConsumedPreparseData, UniquePtrUtf16CharacterStream};
 use crate::src::ast::ast::FunctionLiteral;
 use crate::src::ast::ast_source_ranges::SourceRangeMap;
 use crate::src::ast::ast_value_factory::{AstRawString, AstStringConstants, AstValueFactory};
 use crate::src::ast::scopes::DeclarationScope;
 use crate::src::base::bit_field::{
-    BitField_bool_0_1, BitField_bool_10_1, BitField_bool_11_1, BitField_bool_12_1, BitField_bool_13_1,
-    BitField_bool_14_1, BitField_bool_15_1, BitField_bool_16_1, BitField_bool_17_1, BitField_bool_18_1,
-    BitField_bool_19_1, BitField_bool_1_1, BitField_bool_20_1, BitField_bool_21_1, BitField_bool_22_1,
-    BitField_bool_23_1, BitField_bool_24_1, BitField_bool_25_1, BitField_bool_26_1, BitField_bool_2_1,
-    BitField_bool_3_1, BitField_bool_4_1, BitField_bool_5_1, BitField_bool_6_1, BitField_bool_7_1, BitField_bool_8_1,
-    BitField_bool_9_1, base_kShift_0b8df, base_kShift_148a0, base_kShift_185f4, base_kShift_195f7, base_kShift_1b599,
-    base_kShift_20d63, base_kShift_21828, base_kShift_26d4c, base_kShift_28f21, base_kShift_2d3a5, base_kShift_39a91,
-    base_kShift_41d33, base_kShift_45334, base_kShift_46c08, base_kShift_55e82, base_kShift_59609, base_kShift_65137,
-    base_kShift_6949d, base_kShift_a1b38, base_kShift_ac8b2, base_kShift_af837, base_kShift_c9e3a, base_kShift_caed2,
-    base_kShift_e82a8, base_kShift_f0bc7, base_kShift_f2d60,
+    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_11, BIT_FIELD_SHIFT_12,
+    BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_14, BIT_FIELD_SHIFT_15, BIT_FIELD_SHIFT_16, BIT_FIELD_SHIFT_17,
+    BIT_FIELD_SHIFT_18, BIT_FIELD_SHIFT_19, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_20, BIT_FIELD_SHIFT_21,
+    BIT_FIELD_SHIFT_22, BIT_FIELD_SHIFT_23, BIT_FIELD_SHIFT_24, BIT_FIELD_SHIFT_25, BIT_FIELD_SHIFT_26,
+    BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SHIFT_8, BIT_FIELD_SHIFT_9,
+    BitFieldBool0U32, BitFieldBool10U32, BitFieldBool11U32, BitFieldBool12, BitFieldBool13U32, BitFieldBool14,
+    BitFieldBool15U32, BitFieldBool16, BitFieldBool17, BitFieldBool18, BitFieldBool19, BitFieldBool1U32,
+    BitFieldBool20, BitFieldBool21, BitFieldBool22, BitFieldBool23, BitFieldBool24, BitFieldBool25, BitFieldBool26,
+    BitFieldBool2U32, BitFieldBool3U32, BitFieldBool6U32, BitFieldBool7U32, BitFieldBool8U32, BitFieldBool9U32,
+    BitFieldLanguageMode4, BitFieldParseRestriction,
 };
+use crate::src::baseline::baseline_batch_compiler::Construct;
 use crate::src::common::globals::{
-    EXTENSION_CODE, INSPECTOR_CODE, LanguageMode, NOT_NATIVES_CODE, NativesFlag, ONLY_SINGLE_FUNCTION_LITERAL,
-    ParseRestriction, ParsingWhileDebugging, REPLMode, construct_repl_mode, kInvalidInfoId, kNoSourcePosition,
-    parsing_while_debugging, repl_mode, script_event_type, stricter_language_mode,
+    INVALID_INFO_ID, LanguageMode, NO_SOURCE_POSITION, NativesFlag, ParseRestriction, ParsingWhileDebugging, REPLMode,
+    ScriptEventType, construct_repl_mode, stricter_language_mode,
 };
 use crate::src::compiler_dispatcher::lazy_compile_dispatcher::LazyCompileDispatcher;
-use crate::src::execution::isolate::Isolate;
+use crate::src::execution::isolate::{Factory, Isolate};
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::execution::stack_guard::StackGuard;
-use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle, DirectHandle_Union_String__Undefined, Handle};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{DirectHandle, DirectHandleUndefinedString, DirectHandle_3, Handle, IndirectHandle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::local_factory::LocalFactory;
+use crate::src::heap::factory_base;
+use crate::src::heap::factory::{AllocateRaw, ProcessNewScript};
+use crate::src::heap::factory_base::{FactoryBase, ReadOnlyRoots};
 use crate::src::logging::counters::Counters;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::numbers::hash_seed::HashSeed;
+use crate::src::objects::script;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15;
+use crate::src::objects::casting::cast;
 use crate::src::objects::fixed_array::FixedArray;
-use crate::src::objects::function_kind::{FunctionKind, function_kind};
-use crate::src::objects::function_syntax_kind::{FunctionSyntaxKind, function_syntax_kind};
-use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
-use crate::src::objects::script::{Script, script_compilation_kind};
+use crate::src::objects::function_kind::FunctionKind;
+use crate::src::objects::function_syntax_kind::FunctionSyntaxKind;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::WriteBarrierMode;
+use crate::src::objects::script::{CompilationKind, Script};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler;
 use crate::src::parsing::preparse_data::ConsumedPreparseData;
 use crate::src::parsing::scanner::Utf16CharacterStream;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnoptimizedCompileFlags {
+    pub flags: u32,
+    pub script_id: i32,
+    pub function_kind: FunctionKind,
+    pub function_syntax_kind: FunctionSyntaxKind,
+    pub parsing_while_debugging: ParsingWhileDebugging,
+}
+
 impl UnoptimizedCompileFlags {
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, script_id: i32) {
-        (*this).flags_ = 0;
-        (*this).script_id_ = script_id;
-        (*this).function_kind_ = function_kind::kNormalFunction;
-        (*this).function_syntax_kind_ = function_syntax_kind::kDeclaration;
-        (*this).parsing_while_debugging_ = parsing_while_debugging::kNo;
+    #[inline]
+    pub unsafe fn allow_heap_allocation(self) -> bool {
+        BitFieldBool26::decode::<{ BitFieldBool26::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn allow_lazy_compile(self) -> bool {
+        BitFieldBool16::decode::<{ BitFieldBool16::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn allow_lazy_parsing(self) -> bool {
+        BitFieldBool7U32::decode::<{ BitFieldBool7U32::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn allow_natives_syntax(self) -> bool {
+        BitFieldBool15U32::decode::<{ BitFieldBool15U32::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn block_coverage_enabled(self) -> bool {
+        BitFieldBool10U32::decode::<{ BitFieldBool10U32::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn class_initializer_allows_await(self) -> bool {
+        BitFieldBool25::decode::<{ BitFieldBool25::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn class_scope_has_private_brand(self) -> bool {
+        BitFieldBool11U32::decode::<{ BitFieldBool11U32::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn collect_source_positions(self) -> bool {
+        BitFieldBool19::decode::<{ BitFieldBool19::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn compile_hints_magic_enabled(self) -> bool {
+        BitFieldBool22::decode::<{ BitFieldBool22::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn compile_hints_per_function_magic_enabled(self) -> bool {
+        BitFieldBool23::decode::<{ BitFieldBool23::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn coverage_enabled(self) -> bool {
+        BitFieldBool9U32::decode::<{ BitFieldBool9U32::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn has_static_private_methods_or_accessors(self) -> bool {
+        BitFieldBool14::decode::<{ BitFieldBool14::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn is_eager(self) -> bool { BitFieldBool1U32::decode::<{ BitFieldBool1U32::MASK_BOOL }>(self.flags) }
+
+    #[inline]
+    pub unsafe fn is_eval(self) -> bool { BitFieldBool2U32::decode::<{ BitFieldBool2U32::MASK_BOOL }>(self.flags) }
+
+    #[inline]
+    pub unsafe fn is_hoisted_in_context(self) -> bool {
+        BitFieldBool24::decode::<{ BitFieldBool24::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn is_lazy_compile(self) -> bool {
+        BitFieldBool8U32::decode::<{ BitFieldBool8U32::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn is_module(self) -> bool { BitFieldBool6U32::decode::<{ BitFieldBool6U32::MASK_BOOL }>(self.flags) }
+
+    #[inline]
+    pub unsafe fn is_reparse(self) -> bool { BitFieldBool3U32::decode::<{ BitFieldBool3U32::MASK_BOOL }>(self.flags) }
+
+    #[inline]
+    pub unsafe fn is_repl_mode(self) -> bool { BitFieldBool20::decode::<{ BitFieldBool20::MASK_BOOL }>(self.flags) }
+
+    #[inline]
+    pub unsafe fn is_toplevel(self) -> bool { BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>(self.flags) }
+
+    #[inline]
+    pub unsafe fn outer_language_mode(self) -> LanguageMode {
+        BitFieldLanguageMode4::decode_u32_13::<{ BitFieldLanguageMode4::MASK_LANGUAGE_MODE }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn parse_restriction(self) -> ParseRestriction {
+        BitFieldParseRestriction::decode_parse_restriction(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn post_parallel_compile_tasks_for_eager_toplevel(self) -> bool {
+        BitFieldBool17::decode::<{ BitFieldBool17::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn post_parallel_compile_tasks_for_lazy(self) -> bool {
+        BitFieldBool18::decode::<{ BitFieldBool18::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn private_name_lookup_skips_outer_class(self) -> bool {
+        BitFieldBool12::decode::<{ BitFieldBool12::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn produce_compile_hints(self) -> bool {
+        BitFieldBool21::decode::<{ BitFieldBool21::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn requires_instance_members_initializer(self) -> bool {
+        BitFieldBool13U32::decode::<{ BitFieldBool13U32::MASK_BOOL }>(self.flags)
+    }
+
+    #[inline]
+    pub unsafe fn set_allow_heap_allocation(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool26::update::<{ BitFieldBool26::MASK_BOOL }, { BIT_FIELD_SHIFT_26 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_allow_lazy_compile(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool16::update::<{ BitFieldBool16::MASK_BOOL }, { BIT_FIELD_SHIFT_16 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_allow_lazy_parsing(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool7U32::update::<{ BitFieldBool7U32::MASK_BOOL }, { BIT_FIELD_SHIFT_7 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_allow_natives_syntax(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags = BitFieldBool15U32::update::<{ BitFieldBool15U32::MASK_BOOL }, { BIT_FIELD_SHIFT_15 }, 0>(
+            (*this).flags,
+            value,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_block_coverage_enabled(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags = BitFieldBool10U32::update::<{ BitFieldBool10U32::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }, 0>(
+            (*this).flags,
+            value,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_class_initializer_allows_await(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool25::update::<{ BitFieldBool25::MASK_BOOL }, { BIT_FIELD_SHIFT_25 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_class_scope_has_private_brand(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags = BitFieldBool11U32::update::<{ BitFieldBool11U32::MASK_BOOL }, { BIT_FIELD_SHIFT_11 }, 0>(
+            (*this).flags,
+            value,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_collect_source_positions(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool19::update::<{ BitFieldBool19::MASK_BOOL }, { BIT_FIELD_SHIFT_19 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_compile_hints_magic_enabled(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool22::update::<{ BitFieldBool22::MASK_BOOL }, { BIT_FIELD_SHIFT_22 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_compile_hints_per_function_magic_enabled(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool23::update::<{ BitFieldBool23::MASK_BOOL }, { BIT_FIELD_SHIFT_23 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_coverage_enabled(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool9U32::update::<{ BitFieldBool9U32::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_has_static_private_methods_or_accessors(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool14::update::<{ BitFieldBool14::MASK_BOOL }, { BIT_FIELD_SHIFT_14 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_is_eager(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool1U32::update::<{ BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_is_eval(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool2U32::update::<{ BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_is_hoisted_in_context(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool24::update::<{ BitFieldBool24::MASK_BOOL }, { BIT_FIELD_SHIFT_24 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_is_lazy_compile(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool8U32::update::<{ BitFieldBool8U32::MASK_BOOL }, { BIT_FIELD_SHIFT_8 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_is_module(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool6U32::update::<{ BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_is_reparse(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool3U32::update::<{ BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_is_repl_mode(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool20::update::<{ BitFieldBool20::MASK_BOOL }, { BIT_FIELD_SHIFT_20 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_is_toplevel(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool0U32::update::<{ BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_outer_language_mode(this: *mut Self, value: LanguageMode) -> *mut Self {
+        (*this).flags = BitFieldLanguageMode4::update_u32_language_mode::<
+            { BitFieldLanguageMode4::MASK_LANGUAGE_MODE },
+            { BIT_FIELD_SHIFT_4 },
+        >((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_parse_restriction(this: *mut Self, value: ParseRestriction) -> *mut Self {
+        (*this).flags = BitFieldParseRestriction::update_parse_restriction((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_post_parallel_compile_tasks_for_eager_toplevel(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool17::update::<{ BitFieldBool17::MASK_BOOL }, { BIT_FIELD_SHIFT_17 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_post_parallel_compile_tasks_for_lazy(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool18::update::<{ BitFieldBool18::MASK_BOOL }, { BIT_FIELD_SHIFT_18 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_private_name_lookup_skips_outer_class(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool12::update::<{ BitFieldBool12::MASK_BOOL }, { BIT_FIELD_SHIFT_12 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_produce_compile_hints(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags =
+            BitFieldBool21::update::<{ BitFieldBool21::MASK_BOOL }, { BIT_FIELD_SHIFT_21 }, 0>((*this).flags, value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_requires_instance_members_initializer(this: *mut Self, value: bool) -> *mut Self {
+        (*this).flags = BitFieldBool13U32::update::<{ BitFieldBool13U32::MASK_BOOL }, { BIT_FIELD_SHIFT_13 }, 0>(
+            (*this).flags,
+            value,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn script_id(self) -> i32 { self.script_id }
+
+    #[inline]
+    pub unsafe fn set_script_id(this: *mut Self, value: i32) -> *mut Self {
+        (*this).script_id = value;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn function_kind(self) -> FunctionKind { self.function_kind }
+
+    #[inline]
+    pub unsafe fn set_function_kind(this: *mut Self, value: FunctionKind) -> *mut Self {
+        (*this).function_kind = value;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn function_syntax_kind(self) -> FunctionSyntaxKind { self.function_syntax_kind }
+
+    #[inline]
+    pub unsafe fn set_function_syntax_kind(this: *mut Self, value: FunctionSyntaxKind) -> *mut Self {
+        (*this).function_syntax_kind = value;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn parsing_while_debugging(self) -> ParsingWhileDebugging { self.parsing_while_debugging }
+
+    #[inline]
+    pub unsafe fn set_parsing_while_debugging(this: *mut Self, value: ParsingWhileDebugging) -> *mut Self {
+        (*this).parsing_while_debugging = value;
+        this
+    }
+}
+
+/// The mutable state for a parse + unoptimized compile operation.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnoptimizedCompileState {
+    pub pending_error_handler: PendingCompilationErrorHandler,
+}
+
+impl UnoptimizedCompileState {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { pending_error_handler: PendingCompilationErrorHandler::new() } }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        PendingCompilationErrorHandler::destroy(&raw mut (*this).pending_error_handler);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for UnoptimizedCompileState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { UnoptimizedCompileState::destroy(this) }
+}
+
+impl UnoptimizedCompileState {
+    #[inline]
+    pub unsafe fn pending_error_handler(this: *const Self) -> *const PendingCompilationErrorHandler {
+        &raw const (*this).pending_error_handler
+    }
+
+    #[inline]
+    pub unsafe fn pending_error_handler_mut(this: *mut Self) -> *mut PendingCompilationErrorHandler {
+        &raw mut (*this).pending_error_handler
+    }
+}
+
+impl rt::Destroy for UnoptimizedCompileState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnoptimizedCompileState) { UnoptimizedCompileState::destroy(this) }
+}
+
+/// A container for ParseInfo fields that are reusable across multiple parses and
+/// unoptimized compiles.
+///
+/// Note that this is different from UnoptimizedCompileState, which has mutable
+/// state for a single compilation that is not reusable across multiple
+/// compilations.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ReusableUnoptimizedCompileState {
+    pub hash_seed: HashSeed,
+    pub allocator: *mut AccountingAllocator,
+    pub v8_file_logger: *mut V8FileLogger,
+    pub dispatcher: *mut LazyCompileDispatcher,
+    pub ast_string_constants: *const AstStringConstants,
+    pub ast_raw_string_zone: Zone,
+    pub single_parse_zone: Zone,
+    pub ast_value_factory: UniquePtrAstValueFactory,
+}
+
+impl ReusableUnoptimizedCompileState {
+    /// The AstRawString Zone stores the AstRawStrings in the AstValueFactory that
+    /// can be reused across parses, and thereforce should stay alive between
+    /// parses that reuse this reusable state and its AstValueFactory.
+    #[inline]
+    pub unsafe fn ast_raw_string_zone(this: *mut Self) -> *mut Zone { &raw mut (*this).ast_raw_string_zone }
+
+    /// The single parse Zone stores the data of a single parse, and can be cleared
+    /// when that parse completes.
+    ///
+    /// This is in "reusable" state despite being wiped per-parse, because it
+    /// allows us to reuse the Zone itself, and e.g. keep the same single parse
+    /// Zone pointer in the AstValueFactory.
+    #[inline]
+    pub unsafe fn single_parse_zone(this: *mut Self) -> *mut Zone { &raw mut (*this).single_parse_zone }
+
+    #[inline]
+    pub unsafe fn notify_single_parse_completed(this: *mut Self) { Zone::reset(&raw mut (*this).single_parse_zone); }
+
+    #[inline]
+    pub unsafe fn ast_value_factory(this: *const Self) -> *mut AstValueFactory { (*this).ast_value_factory.get() }
+
+    #[inline]
+    pub unsafe fn hash_seed(this: *const Self) -> HashSeed { (*this).hash_seed }
+
+    #[inline]
+    pub unsafe fn allocator(this: *const Self) -> *mut AccountingAllocator { (*this).allocator }
+
+    #[inline]
+    pub unsafe fn ast_string_constants(this: *const Self) -> *const AstStringConstants { (*this).ast_string_constants }
+
+    /// TODO(cbruni): Switch this back to the main logger.
+    #[inline]
+    pub unsafe fn v8_file_logger(this: *const Self) -> *mut V8FileLogger { (*this).v8_file_logger }
+
+    #[inline]
+    pub unsafe fn dispatcher(this: *const Self) -> *mut LazyCompileDispatcher { (*this).dispatcher }
+}
+
+impl rt::Destroy for ReusableUnoptimizedCompileState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ReusableUnoptimizedCompileState) { ReusableUnoptimizedCompileState::destroy(this) }
+}
+
+/// A container for the inputs, configuration options, and outputs of parsing.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParseInfo {
+    /// ------------- Inputs to parsing and scope analysis -----------------------
+    pub flags: UnoptimizedCompileFlags,
+    pub state: *mut UnoptimizedCompileState,
+    pub reusable_state: *mut ReusableUnoptimizedCompileState,
+    pub extension: *mut Extension,
+    pub script_scope: *mut DeclarationScope,
+    pub stack_limit: usize,
+    pub parameters_end_pos: i32,
+    pub max_info_id: i32,
+    pub compile_hint_callback: Option<unsafe fn(i32, *mut rt::c_void) -> bool>,
+    pub compile_hint_callback_data: *mut rt::c_void,
+    /// ----------- Inputs+Outputs of parsing and scope analysis -----------------
+    pub character_stream: UniquePtrUtf16CharacterStream,
+    pub consumed_preparse_data: UniquePtrConsumedPreparseData,
+    pub function_name: *const AstRawString,
+    pub runtime_call_stats: *mut RuntimeCallStats,
+    /// Used when block coverage is enabled.
+    pub source_range_map: *mut SourceRangeMap,
+    /// ----------- Output of parsing and scope analysis ------------------------
+    pub literal: *mut FunctionLiteral,
+    pub bits: u8,
+}
+
+impl ParseInfo {
+    #[inline(always)]
+    pub unsafe fn allow_eval_cache_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 0, 1) != 0 }
+
+    #[inline(always)]
+    pub unsafe fn set_allow_eval_cache_bits(&mut self, value: bool) {
+        rt::bits_set(&raw mut self.bits, 0, 1, value as u8)
+    }
+
+    #[inline(always)]
+    pub unsafe fn language_mode_bit(&self) -> LanguageMode {
+        LanguageMode::language_mode(rt::bits_get(&raw const self.bits, 1, 1) as u8)
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_language_mode_bits(&mut self, value: LanguageMode) {
+        rt::bits_set(&raw mut self.bits, 1, 1, value as u8)
+    }
+
+    #[inline(always)]
+    pub unsafe fn is_background_compilation_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 2, 1) != 0 }
+
+    #[inline(always)]
+    pub unsafe fn set_is_background_compilation_bits(&mut self, value: bool) {
+        rt::bits_set(&raw mut self.bits, 2, 1, value as u8)
+    }
+
+    #[inline(always)]
+    pub unsafe fn is_streaming_compilation_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 3, 1) != 0 }
+
+    #[inline(always)]
+    pub unsafe fn set_is_streaming_compilation_bits(&mut self, value: bool) {
+        rt::bits_set(&raw mut self.bits, 3, 1, value as u8)
+    }
+
+    #[inline(always)]
+    pub unsafe fn has_module_in_scope_chain_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 4, 1) != 0 }
+
+    #[inline(always)]
+    pub unsafe fn set_has_module_in_scope_chain_bits(&mut self, value: bool) {
+        rt::bits_set(&raw mut self.bits, 4, 1, value as u8)
+    }
+}
+
+impl ParseInfo {
+    #[inline]
+    pub unsafe fn zone(this: *const Self) -> *mut Zone {
+        ReusableUnoptimizedCompileState::single_parse_zone((*this).reusable_state)
+    }
+
+    #[inline]
+    pub unsafe fn flags(this: *const Self) -> *const UnoptimizedCompileFlags { &raw const (*this).flags }
+
+    #[inline]
+    pub unsafe fn ast_string_constants(this: *const Self) -> *const AstStringConstants {
+        ReusableUnoptimizedCompileState::ast_string_constants((*this).reusable_state)
+    }
+
+    #[inline]
+    pub unsafe fn v8_file_logger(this: *const Self) -> *mut V8FileLogger {
+        ReusableUnoptimizedCompileState::v8_file_logger((*this).reusable_state)
+    }
+
+    #[inline]
+    pub unsafe fn dispatcher(this: *const Self) -> *mut LazyCompileDispatcher {
+        ReusableUnoptimizedCompileState::dispatcher((*this).reusable_state)
+    }
+
+    #[inline]
+    pub unsafe fn state(this: *const Self) -> *const UnoptimizedCompileState { (*this).state }
+
+    /// Getters for state.
+    #[inline]
+    pub unsafe fn pending_error_handler(this: *mut Self) -> *mut PendingCompilationErrorHandler {
+        UnoptimizedCompileState::pending_error_handler_mut((*this).state)
+    }
+
+    /// Accessors for per-thread state.
+    #[inline]
+    pub unsafe fn stack_limit(this: *const Self) -> usize { (*this).stack_limit }
+
+    #[inline]
+    pub unsafe fn runtime_call_stats(this: *const Self) -> *mut RuntimeCallStats { (*this).runtime_call_stats }
+
+    /// Accessor methods for output flags.
+    #[inline]
+    pub unsafe fn allow_eval_cache(this: *const Self) -> bool { (*this).allow_eval_cache_bit() }
+
+    #[inline]
+    pub unsafe fn set_allow_eval_cache(this: *mut Self, value: bool) { (*this).set_allow_eval_cache_bits(value); }
+
+    #[inline]
+    pub unsafe fn language_mode(this: *const Self) -> LanguageMode { (*this).language_mode_bit() }
+
+    #[inline]
+    pub unsafe fn set_language_mode(this: *mut Self, value: LanguageMode) { (*this).set_language_mode_bits(value); }
+
+    #[inline]
+    pub unsafe fn character_stream(this: *const Self) -> *mut Utf16CharacterStream { (*this).character_stream.get() }
+
+    #[inline]
+    pub unsafe fn extension(this: *const Self) -> *mut Extension { (*this).extension }
+
+    #[inline]
+    pub unsafe fn set_extension(this: *mut Self, extension: *mut Extension) { (*this).extension = extension; }
+
+    #[inline]
+    pub unsafe fn set_consumed_preparse_data(this: *mut Self, mut data: UniquePtrConsumedPreparseData) {
+        let _data = rt::guard(&raw mut data);
+        UniquePtrConsumedPreparseData::swap(&raw mut (*this).consumed_preparse_data, &raw mut data);
+    }
+
+    #[inline]
+    pub unsafe fn consumed_preparse_data(this: *mut Self) -> *mut ConsumedPreparseData {
+        (*this).consumed_preparse_data.get()
+    }
+
+    #[inline]
+    pub unsafe fn script_scope(this: *const Self) -> *mut DeclarationScope { (*this).script_scope }
+
+    #[inline]
+    pub unsafe fn set_script_scope(this: *mut Self, script_scope: *mut DeclarationScope) {
+        (*this).script_scope = script_scope;
+    }
+
+    #[inline]
+    pub unsafe fn ast_value_factory(this: *const Self) -> *mut AstValueFactory {
+        ReusableUnoptimizedCompileState::ast_value_factory((*this).reusable_state)
+    }
+
+    #[inline]
+    pub unsafe fn function_name(this: *const Self) -> *const AstRawString { (*this).function_name }
+
+    #[inline]
+    pub unsafe fn set_function_name(this: *mut Self, function_name: *const AstRawString) {
+        (*this).function_name = function_name;
+    }
+
+    #[inline]
+    pub unsafe fn literal(this: *const Self) -> *mut FunctionLiteral { (*this).literal }
+
+    #[inline]
+    pub unsafe fn set_literal(this: *mut Self, literal: *mut FunctionLiteral) { (*this).literal = literal; }
+
+    #[inline]
+    pub unsafe fn parameters_end_pos(this: *const Self) -> i32 { (*this).parameters_end_pos }
+
+    #[inline]
+    pub unsafe fn set_parameters_end_pos(this: *mut Self, parameters_end_pos: i32) {
+        (*this).parameters_end_pos = parameters_end_pos;
+    }
+
+    #[inline]
+    pub unsafe fn is_wrapped_as_function(this: *const Self) -> bool {
+        matches!((*Self::flags(this)).function_syntax_kind(), FunctionSyntaxKind::Wrapped)
+    }
+
+    #[inline]
+    pub unsafe fn max_info_id(this: *const Self) -> i32 { (*this).max_info_id }
+
+    #[inline]
+    pub unsafe fn set_max_info_id(this: *mut Self, max_info_id: i32) { (*this).max_info_id = max_info_id; }
+
+    #[inline]
+    pub unsafe fn source_range_map(this: *const Self) -> *mut SourceRangeMap { (*this).source_range_map }
+
+    #[inline]
+    pub unsafe fn set_source_range_map(this: *mut Self, source_range_map: *mut SourceRangeMap) {
+        (*this).source_range_map = source_range_map;
+    }
+
+    #[inline]
+    pub unsafe fn is_background_compilation(this: *const Self) -> bool { (*this).is_background_compilation_bit() }
+
+    #[inline]
+    pub unsafe fn is_streaming_compilation(this: *const Self) -> bool { (*this).is_streaming_compilation_bit() }
+
+    #[inline]
+    pub unsafe fn set_is_streaming_compilation(this: *mut Self) { (*this).set_is_streaming_compilation_bits(true); }
+
+    #[inline]
+    pub unsafe fn has_module_in_scope_chain(this: *const Self) -> bool { (*this).has_module_in_scope_chain_bit() }
+
+    #[inline]
+    pub unsafe fn set_has_module_in_scope_chain(this: *mut Self) { (*this).set_has_module_in_scope_chain_bits(true); }
+
+    #[inline]
+    pub unsafe fn set_compile_hint_callback_and_data(
+        this: *mut Self,
+        callback: Option<unsafe fn(i32, *mut rt::c_void) -> bool>,
+        data: *mut rt::c_void,
+    ) {
+        (*this).compile_hint_callback = callback;
+        (*this).compile_hint_callback_data = data;
+    }
+
+    #[inline]
+    pub unsafe fn compile_hint_callback(this: *const Self) -> Option<unsafe fn(i32, *mut rt::c_void) -> bool> {
+        (*this).compile_hint_callback
+    }
+
+    #[inline]
+    pub unsafe fn compile_hint_callback_data(this: *const Self) -> *mut rt::c_void {
+        (*this).compile_hint_callback_data
+    }
+}
+
+impl rt::Destroy for ParseInfo {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ParseInfo) { ParseInfo::destroy(this) }
+}
+
+impl UnoptimizedCompileFlags {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, script_id: i32) {
+        (*this).flags = 0;
+        (*this).script_id = script_id;
+        (*this).function_kind = FunctionKind::NormalFunction;
+        (*this).function_syntax_kind = FunctionSyntaxKind::Declaration;
+        (*this).parsing_while_debugging = ParsingWhileDebugging::No;
         Self::set_coverage_enabled(this, Isolate::requires_bytecode_for_code_coverage(isolate));
         Self::set_block_coverage_enabled(this, Isolate::is_block_code_coverage(isolate));
-        Self::set_allow_natives_syntax(this, (*v8_flags.p()).allow_natives_syntax.to_bool());
+        Self::set_allow_natives_syntax(this, (*V8_FLAGS.p()).allow_natives_syntax.to_bool());
         Self::set_allow_lazy_compile(this, true);
         Self::set_collect_source_positions(
             this,
-            !(*v8_flags.p()).enable_lazy_source_positions.to_bool()
-                || Isolate::NeedsDetailedOptimizedCodeLineInfo(isolate),
+            !(*V8_FLAGS.p()).enable_lazy_source_positions.to_bool()
+                || Isolate::needs_detailed_optimized_code_line_info(isolate),
         );
         Self::set_post_parallel_compile_tasks_for_eager_toplevel(
             this,
-            (*v8_flags.p()).parallel_compile_tasks_for_eager_toplevel.to_bool(),
+            (*V8_FLAGS.p()).parallel_compile_tasks_for_eager_toplevel.to_bool(),
         );
-        Self::set_post_parallel_compile_tasks_for_lazy(this, (*v8_flags.p()).parallel_compile_tasks_for_lazy.to_bool());
+        Self::set_post_parallel_compile_tasks_for_lazy(this, (*V8_FLAGS.p()).parallel_compile_tasks_for_lazy.to_bool());
         Self::set_allow_heap_allocation(this, true);
     }
 
     /// Set-up flags for a compiling a particular function (either a lazy compile
     /// or a recompile).
-    pub unsafe fn ForFunctionCompile(isolate: *mut Isolate, shared: internal_Tagged_c3d49<SharedFunctionInfo>) -> Self {
-        let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
-            SharedFunctionInfo::script(shared.op_arrow()),
-            SourceLocation::CurrentIfDebug(),
-        );
-        rt::local!(flags, Self);
-        Self::ctor(flags, isolate, Script::id(script.op_arrow()));
-        Self::SetFlagsFromFunction_Tagged_SharedFunctionInfo(flags, shared);
-        Self::SetFlagsForFunctionFromScript(flags, script);
-        if SharedFunctionInfo::HasBytecodeArray(shared.op_arrow()) {
-            let bytecode = SharedFunctionInfo::GetBytecodeArray_Isolate(shared.op_arrow(), isolate);
-            if !BytecodeArray::HasSourcePositionTable(bytecode.op_arrow()) {
+    pub unsafe fn for_function_compile(isolate: *mut Isolate, shared: Tagged<SharedFunctionInfo>) -> Self {
+        let script =
+            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(shared.arrow()));
+        rt::local!(flags = Self::construct(isolate, Script::id(script.arrow())));
+        Self::set_flags_from_function_shared_function_info(flags, shared);
+        Self::set_flags_for_function_from_script(flags, script);
+        if SharedFunctionInfo::has_bytecode_array(shared.arrow()) {
+            let bytecode = SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow(), isolate);
+            if !BytecodeArray::has_source_position_table(bytecode.arrow()) {
                 Self::set_coverage_enabled(
                     flags,
-                    BytecodeArray::coverage_enabled_for_source_positions(bytecode.op_arrow()),
+                    BytecodeArray::coverage_enabled_for_source_positions(bytecode.arrow()),
                 );
                 Self::set_block_coverage_enabled(
                     flags,
-                    BytecodeArray::block_coverage_enabled_for_source_positions(bytecode.op_arrow()),
+                    BytecodeArray::block_coverage_enabled_for_source_positions(bytecode.arrow()),
                 );
             }
         }
         Self::set_allow_lazy_parsing(flags, true);
         Self::set_is_lazy_compile(flags, true);
-        Self::set_is_repl_mode(flags, Script::is_repl_mode(script.op_arrow()));
+        Self::set_is_repl_mode(flags, Script::is_repl_mode(script.arrow()));
         Self::set_class_initializer_allows_await(
             flags,
-            SharedFunctionInfo::class_initializer_allows_await(shared.op_arrow()),
+            SharedFunctionInfo::class_initializer_allows_await(shared.arrow()),
         );
         // Do not support re-parsing top-level function of a wrapped script.
         *flags
     }
 
     /// Set-up flags for a full compilation of a given script.
-    pub unsafe fn ForScriptCompile(isolate: *mut Isolate, script: internal_Tagged_c3d49<Script>) -> Self {
-        rt::local!(flags, Self);
-        Self::ctor(flags, isolate, Script::id(script.op_arrow()));
-        Self::SetFlagsForToplevelCompile(
+    pub unsafe fn for_script_compile(isolate: *mut Isolate, script: Tagged<Script>) -> Self {
+        rt::local!(flags = Self::construct(isolate, Script::id(script.arrow())));
+        Self::set_flags_for_toplevel_compile(
             flags,
-            Script::IsUserJavaScript(script.op_arrow()),
-            Script::outer_language_mode(script.op_arrow()),
-            construct_repl_mode(Script::is_repl_mode(script.op_arrow())),
-            if Script::origin_options(script.op_arrow()).IsModule() {
-                script_type::kModule
-            } else {
-                script_type::kClassic
-            },
-            (*v8_flags.p()).lazy.to_bool(),
+            Script::is_user_java_script(script.arrow()),
+            Script::outer_language_mode(script.arrow()),
+            construct_repl_mode(Script::is_repl_mode(script.arrow())),
+            if Script::origin_options(script.arrow()).is_module() { ScriptType::Module } else { ScriptType::Classic },
+            (*V8_FLAGS.p()).lazy.to_bool(),
         );
-        Self::set_outer_language_mode(flags, Script::outer_language_mode(script.op_arrow()));
-        Self::SetFlagsForFunctionFromScript(flags, script);
-        if Script::is_wrapped(script.op_arrow()) {
-            Self::set_function_syntax_kind(flags, function_syntax_kind::kWrapped);
+        Self::set_outer_language_mode(flags, Script::outer_language_mode(script.arrow()));
+        Self::set_flags_for_function_from_script(flags, script);
+        if Script::is_wrapped(script.arrow()) {
+            Self::set_function_syntax_kind(flags, FunctionSyntaxKind::Wrapped);
             Self::set_is_eval(flags, true);
         }
         *flags
     }
 
     /// Set-up flags for a toplevel compilation.
-    pub unsafe fn ForToplevelCompile(
+    pub unsafe fn for_toplevel_compile(
         isolate: *mut Isolate,
         is_user_javascript: bool,
         language_mode: LanguageMode,
@@ -155,13 +857,12 @@ impl UnoptimizedCompileFlags {
         type_: ScriptType,
         lazy: bool,
     ) -> Self {
-        rt::local!(flags, Self);
-        Self::ctor(flags, isolate, Isolate::GetNextScriptId(isolate));
-        Self::SetFlagsForToplevelCompile(flags, is_user_javascript, language_mode, repl_mode, type_, lazy);
-        if (*v8_flags.p()).log.to_bool() {
-            V8FileLogger::ScriptEvent(
+        rt::local!(flags = Self::construct(isolate, Isolate::get_next_script_id(isolate)));
+        Self::set_flags_for_toplevel_compile(flags, is_user_javascript, language_mode, repl_mode, type_, lazy);
+        if (*V8_FLAGS.p()).log.to_bool() {
+            V8FileLogger::script_event(
                 Isolate::v8_file_logger(isolate),
-                script_event_type::kReserveId,
+                ScriptEventType::ReserveId,
                 (*flags).script_id(),
             );
         }
@@ -170,23 +871,22 @@ impl UnoptimizedCompileFlags {
 
     /// Set-up flags for a parallel toplevel function compilation, based on the
     /// flags of an existing toplevel compilation.
-    pub unsafe fn ForToplevelFunction(toplevel_flags: Self, literal: *const FunctionLiteral) -> Self {
+    pub unsafe fn for_toplevel_function(toplevel_flags: Self, literal: *const FunctionLiteral) -> Self {
         // Replicate the toplevel flags, then setup the function-specific flags.
         let mut flags = toplevel_flags;
-        Self::SetFlagsFromFunction_const_FunctionLiteral_ptr(&raw mut flags, literal);
+        Self::set_flags_from_function_function_literal(&raw mut flags, literal);
         flags
     }
 
     /// Create flags for a test.
-    pub unsafe fn ForTest(isolate: *mut Isolate) -> Self {
-        rt::local!(v_1, Self);
-        Self::ctor(v_1, isolate, Script::kTemporaryScriptId);
-        *v_1
+    pub unsafe fn for_test(isolate: *mut Isolate) -> Self {
+        rt::local!(v = Self::construct(isolate, Script::TEMPORARY_SCRIPT_ID));
+        *v
     }
 
     /// Set function info flags based on those in either FunctionLiteral or
     /// SharedFunctionInfo |function|
-    pub unsafe fn SetFlagsFromFunction_const_FunctionLiteral_ptr(this: *mut Self, function: *const FunctionLiteral) {
+    pub unsafe fn set_flags_from_function_function_literal(this: *mut Self, function: *const FunctionLiteral) {
         Self::set_outer_language_mode(this, FunctionLiteral::language_mode(function));
         Self::set_function_kind(this, FunctionLiteral::kind(function));
         Self::set_function_syntax_kind(this, FunctionLiteral::syntax_kind(function));
@@ -207,34 +907,31 @@ impl UnoptimizedCompileFlags {
         Self::set_is_hoisted_in_context(this, FunctionLiteral::is_hoisted_in_context(function));
     }
 
-    pub unsafe fn SetFlagsFromFunction_Tagged_SharedFunctionInfo(
-        this: *mut Self,
-        function: internal_Tagged_c3d49<SharedFunctionInfo>,
-    ) {
-        Self::set_outer_language_mode(this, SharedFunctionInfo::language_mode(function.op_arrow()));
-        Self::set_function_kind(this, SharedFunctionInfo::kind(function.op_arrow()));
-        Self::set_function_syntax_kind(this, SharedFunctionInfo::syntax_kind(function.op_arrow()));
+    pub unsafe fn set_flags_from_function_shared_function_info(this: *mut Self, function: Tagged<SharedFunctionInfo>) {
+        Self::set_outer_language_mode(this, SharedFunctionInfo::language_mode(function.arrow()));
+        Self::set_function_kind(this, SharedFunctionInfo::kind(function.arrow()));
+        Self::set_function_syntax_kind(this, SharedFunctionInfo::syntax_kind(function.arrow()));
         Self::set_requires_instance_members_initializer(
             this,
-            SharedFunctionInfo::requires_instance_members_initializer(function.op_arrow()),
+            SharedFunctionInfo::requires_instance_members_initializer(function.arrow()),
         );
         Self::set_class_scope_has_private_brand(
             this,
-            SharedFunctionInfo::class_scope_has_private_brand(function.op_arrow()),
+            SharedFunctionInfo::class_scope_has_private_brand(function.arrow()),
         );
         Self::set_has_static_private_methods_or_accessors(
             this,
-            SharedFunctionInfo::has_static_private_methods_or_accessors(function.op_arrow()),
+            SharedFunctionInfo::has_static_private_methods_or_accessors(function.arrow()),
         );
         Self::set_private_name_lookup_skips_outer_class(
             this,
-            SharedFunctionInfo::private_name_lookup_skips_outer_class(function.op_arrow()),
+            SharedFunctionInfo::private_name_lookup_skips_outer_class(function.arrow()),
         );
-        Self::set_is_toplevel(this, SharedFunctionInfo::is_toplevel(function.op_arrow()));
-        Self::set_is_hoisted_in_context(this, SharedFunctionInfo::is_hoisted_in_context(function.op_arrow()));
+        Self::set_is_toplevel(this, SharedFunctionInfo::is_toplevel(function.arrow()));
+        Self::set_is_hoisted_in_context(this, SharedFunctionInfo::is_hoisted_in_context(function.arrow()));
     }
 
-    pub unsafe fn SetFlagsForToplevelCompile(
+    pub unsafe fn set_flags_for_toplevel_compile(
         this: *mut Self,
         is_user_javascript: bool,
         language_mode: LanguageMode,
@@ -246,82 +943,104 @@ impl UnoptimizedCompileFlags {
         Self::set_allow_lazy_parsing(this, lazy);
         Self::set_allow_lazy_compile(this, lazy);
         Self::set_outer_language_mode(this, stricter_language_mode((*this).outer_language_mode(), language_mode));
-        Self::set_is_repl_mode(this, repl_mode == repl_mode::kYes);
-        Self::set_is_module(this, type_ == script_type::kModule);
+        Self::set_is_repl_mode(this, matches!(repl_mode, REPLMode::Yes));
+        Self::set_is_module(this, matches!(type_, ScriptType::Module));
         Self::set_block_coverage_enabled(this, (*this).block_coverage_enabled() && is_user_javascript);
     }
 
-    pub unsafe fn SetFlagsForFunctionFromScript(this: *mut Self, script: internal_Tagged_c3d49<Script>) {
-        Self::set_is_eval(this, (*this).is_toplevel() && Script::has_eval_origin(script.op_arrow()));
-        Self::set_is_module(this, Script::origin_options(script.op_arrow()).IsModule());
+    pub unsafe fn set_flags_for_function_from_script(this: *mut Self, script: Tagged<Script>) {
+        Self::set_is_eval(this, (*this).is_toplevel() && Script::has_eval_origin(script.arrow()));
+        Self::set_is_module(this, Script::origin_options(script.arrow()).is_module());
         Self::set_block_coverage_enabled(
             this,
-            (*this).block_coverage_enabled() && Script::IsUserJavaScript(script.op_arrow()),
+            (*this).block_coverage_enabled() && Script::is_user_java_script(script.arrow()),
         );
         if (*this).is_toplevel()
-            && Script::compilation_kind(script.op_arrow()) == script_compilation_kind::kFunctionConstructor
+            && matches!(Script::compilation_kind(script.arrow()), CompilationKind::FunctionConstructor)
         {
-            Self::set_parse_restriction(this, ONLY_SINGLE_FUNCTION_LITERAL);
+            Self::set_parse_restriction(this, ParseRestriction::ONLY_SINGLE_FUNCTION_LITERAL);
         }
     }
 }
 
 impl ReusableUnoptimizedCompileState {
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        (*this).hash_seed_ = HashSeed::new_Isolate_ptr(isolate);
-        (*this).allocator_ = Isolate::allocator(isolate);
-        (*this).v8_file_logger_ = Isolate::v8_file_logger(isolate);
-        (*this).dispatcher_ = Isolate::lazy_compile_dispatcher(isolate);
-        (*this).ast_string_constants_ = Isolate::ast_string_constants(isolate);
-        Zone::ctor(
-            &raw mut (*this).ast_raw_string_zone_,
-            (*this).allocator_,
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        (*this).hash_seed = HashSeed::from_isolate(isolate);
+        (*this).allocator = Isolate::allocator(isolate);
+        (*this).v8_file_logger = Isolate::v8_file_logger(isolate);
+        (*this).dispatcher = Isolate::lazy_compile_dispatcher(isolate);
+        (*this).ast_string_constants = Isolate::ast_string_constants(isolate);
+        Zone::construct(
+            &raw mut (*this).ast_raw_string_zone,
+            (*this).allocator,
             c"unoptimized-compile-ast-raw-string-zone".as_ptr(),
         );
-        Zone::ctor(&raw mut (*this).single_parse_zone_, (*this).allocator_, c"unoptimized-compile-parse-zone".as_ptr());
-        let p_1 = rt::operator_new(size_of::<AstValueFactory>()) as *mut AstValueFactory;
-        AstValueFactory::ctor_Zone_ptr(
-            p_1,
+        Zone::construct(
+            &raw mut (*this).single_parse_zone,
+            (*this).allocator,
+            c"unoptimized-compile-parse-zone".as_ptr(),
+        );
+        let p = rt::operator_new(size_of::<AstValueFactory>()) as *mut AstValueFactory;
+        AstValueFactory::construct_with_single_parse_zone(
+            p,
             Self::ast_raw_string_zone(this),
             Self::single_parse_zone(this),
             Self::ast_string_constants(this),
             Self::hash_seed(this),
         );
-        (*this).ast_value_factory_ = unique_ptr_AstValueFactory::new_165(p_1);
-    }
-
-    pub unsafe fn ctor_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) {
-        (*this).hash_seed_ = HashSeed::new_LocalIsolate_ptr(isolate);
-        (*this).allocator_ = LocalIsolate::allocator(isolate);
-        (*this).v8_file_logger_ = LocalIsolate::main_thread_logger(isolate);
-        (*this).dispatcher_ = LocalIsolate::lazy_compile_dispatcher(isolate);
-        (*this).ast_string_constants_ = LocalIsolate::ast_string_constants(isolate);
-        Zone::ctor(
-            &raw mut (*this).ast_raw_string_zone_,
-            (*this).allocator_,
-            c"unoptimized-compile-ast-raw-string-zone".as_ptr(),
-        );
-        Zone::ctor(&raw mut (*this).single_parse_zone_, (*this).allocator_, c"unoptimized-compile-parse-zone".as_ptr());
-        let p_1 = rt::operator_new(size_of::<AstValueFactory>()) as *mut AstValueFactory;
-        AstValueFactory::ctor_Zone_ptr(
-            p_1,
-            Self::ast_raw_string_zone(this),
-            Self::single_parse_zone(this),
-            Self::ast_string_constants(this),
-            Self::hash_seed(this),
-        );
-        (*this).ast_value_factory_ = unique_ptr_AstValueFactory::new_165(p_1);
-    }
-
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_AstValueFactory::__Cr_dtor_085bc(&raw mut (*this).ast_value_factory_);
-        Zone::dtor(&raw mut (*this).single_parse_zone_);
-        Zone::dtor(&raw mut (*this).ast_raw_string_zone_);
+        (*this).ast_value_factory = UniquePtrAstValueFactory::with_p(p);
     }
 }
 
+impl Construct<Isolate> for ReusableUnoptimizedCompileState {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        ReusableUnoptimizedCompileState::construct(this, isolate)
+    }
+}
+
+impl ReusableUnoptimizedCompileState {
+    pub unsafe fn construct_from_local_isolate(this: *mut Self, isolate: *mut LocalIsolate) {
+        (*this).hash_seed = HashSeed::from_local_isolate(isolate);
+        (*this).allocator = LocalIsolate::allocator(isolate);
+        (*this).v8_file_logger = LocalIsolate::main_thread_logger(isolate);
+        (*this).dispatcher = LocalIsolate::lazy_compile_dispatcher(isolate);
+        (*this).ast_string_constants = LocalIsolate::ast_string_constants(isolate);
+        Zone::construct(
+            &raw mut (*this).ast_raw_string_zone,
+            (*this).allocator,
+            c"unoptimized-compile-ast-raw-string-zone".as_ptr(),
+        );
+        Zone::construct(
+            &raw mut (*this).single_parse_zone,
+            (*this).allocator,
+            c"unoptimized-compile-parse-zone".as_ptr(),
+        );
+        let p = rt::operator_new(size_of::<AstValueFactory>()) as *mut AstValueFactory;
+        AstValueFactory::construct_with_single_parse_zone(
+            p,
+            Self::ast_raw_string_zone(this),
+            Self::single_parse_zone(this),
+            Self::ast_string_constants(this),
+            Self::hash_seed(this),
+        );
+        (*this).ast_value_factory = UniquePtrAstValueFactory::with_p(p);
+    }
+
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrAstValueFactory::destroy_2::<()>(&raw mut (*this).ast_value_factory);
+        Zone::destroy(&raw mut (*this).single_parse_zone);
+        Zone::destroy(&raw mut (*this).ast_raw_string_zone);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for ReusableUnoptimizedCompileState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ReusableUnoptimizedCompileState::destroy(this) }
+}
+
 impl ParseInfo {
-    pub unsafe fn ctor_UnoptimizedCompileFlags(
+    pub unsafe fn construct_with_flags(
         this: *mut Self,
         flags: UnoptimizedCompileFlags,
         state: *mut UnoptimizedCompileState,
@@ -329,40 +1048,40 @@ impl ParseInfo {
         stack_limit: usize,
         runtime_call_stats: *mut RuntimeCallStats,
     ) {
-        (*this).flags_ = flags;
-        (*this).state_ = state;
-        (*this).reusable_state_ = reusable_state;
-        (*this).extension_ = std::ptr::null_mut::<Extension>();
-        (*this).script_scope_ = std::ptr::null_mut::<DeclarationScope>();
-        (*this).stack_limit_ = stack_limit;
-        (*this).parameters_end_pos_ = kNoSourcePosition;
-        (*this).max_info_id_ = kInvalidInfoId;
-        (*this).compile_hint_callback_ = None;
-        (*this).compile_hint_callback_data_ = std::ptr::null_mut::<rt::c_void>();
-        (*this).character_stream_ = unique_ptr_Utf16CharacterStream::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
-        (*this).consumed_preparse_data_ = unique_ptr_ConsumedPreparseData::new_157();
-        (*this).function_name_ = std::ptr::null::<AstRawString>();
-        (*this).runtime_call_stats_ = runtime_call_stats;
-        (*this).source_range_map_ = std::ptr::null_mut::<SourceRangeMap>();
-        (*this).literal_ = std::ptr::null_mut::<FunctionLiteral>();
+        (*this).flags = flags;
+        (*this).state = state;
+        (*this).reusable_state = reusable_state;
+        (*this).extension = std::ptr::null_mut::<Extension>();
+        (*this).script_scope = std::ptr::null_mut::<DeclarationScope>();
+        (*this).stack_limit = stack_limit;
+        (*this).parameters_end_pos = NO_SOURCE_POSITION;
+        (*this).max_info_id = INVALID_INFO_ID;
+        (*this).compile_hint_callback = None;
+        (*this).compile_hint_callback_data = std::ptr::null_mut::<rt::c_void>();
+        (*this).character_stream = UniquePtrUtf16CharacterStream::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        (*this).consumed_preparse_data = UniquePtrConsumedPreparseData::new();
+        (*this).function_name = std::ptr::null::<AstRawString>();
+        (*this).runtime_call_stats = runtime_call_stats;
+        (*this).source_range_map = std::ptr::null_mut::<SourceRangeMap>();
+        (*this).literal = std::ptr::null_mut::<FunctionLiteral>();
         (*this).bits = 0;
-        (*this).set_language_mode_(flags.outer_language_mode());
-        (*this).set_is_background_compilation_(false);
-        (*this).set_is_streaming_compilation_(false);
-        (*this).set_has_module_in_scope_chain_(flags.is_module());
+        (*this).set_language_mode_bits(flags.outer_language_mode());
+        (*this).set_is_background_compilation_bits(false);
+        (*this).set_is_streaming_compilation_bits(false);
+        (*this).set_has_module_in_scope_chain_bits(flags.is_module());
         if flags.block_coverage_enabled() {
-            Self::AllocateSourceRangeMap(this);
+            Self::allocate_source_range_map(this);
         }
     }
 
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
         flags: UnoptimizedCompileFlags,
         state: *mut UnoptimizedCompileState,
         reusable_state: *mut ReusableUnoptimizedCompileState,
     ) {
-        Self::ctor_UnoptimizedCompileFlags(
+        Self::construct_with_flags(
             this,
             flags,
             state,
@@ -372,7 +1091,7 @@ impl ParseInfo {
         );
     }
 
-    pub unsafe fn ctor_LocalIsolate_ptr(
+    pub unsafe fn construct_local_isolate(
         this: *mut Self,
         isolate: *mut LocalIsolate,
         flags: UnoptimizedCompileFlags,
@@ -380,7 +1099,7 @@ impl ParseInfo {
         reusable_state: *mut ReusableUnoptimizedCompileState,
         stack_limit: usize,
     ) {
-        Self::ctor_UnoptimizedCompileFlags(
+        Self::construct_with_flags(
             this,
             flags,
             state,
@@ -390,898 +1109,103 @@ impl ParseInfo {
         );
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        ReusableUnoptimizedCompileState::NotifySingleParseCompleted((*this).reusable_state_);
-        unique_ptr_ConsumedPreparseData::__Cr_dtor_b43ad(&raw mut (*this).consumed_preparse_data_);
-        unique_ptr_Utf16CharacterStream::__Cr_dtor_fa80b(&raw mut (*this).character_stream_);
+    pub unsafe fn destroy(this: *mut Self) {
+        ReusableUnoptimizedCompileState::notify_single_parse_completed((*this).reusable_state);
+        UniquePtrConsumedPreparseData::destroy::<(), (), ()>(&raw mut (*this).consumed_preparse_data);
+        UniquePtrUtf16CharacterStream::destroy::<(), (), ()>(&raw mut (*this).character_stream);
     }
+}
 
+impl Destroy<(), (), (), 0, 0, 0> for ParseInfo {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ParseInfo::destroy(this) }
+}
+
+impl ParseInfo {
     pub unsafe fn scope(this: *const Self) -> *mut DeclarationScope { FunctionLiteral::scope(Self::literal(this)) }
 
-    pub unsafe fn CreateScript_Isolate(
+    pub unsafe fn create_script<IsolateT: Copy, T: Copy>(
         this: *mut Self,
-        isolate: *mut Isolate,
-        source: DirectHandle<String_>,
+        isolate: *mut IsolateT,
+        source: DirectHandle<String>,
         maybe_wrapped_arguments: MaybeDirectHandle<FixedArray>,
         origin_options: ScriptOriginOptions,
         natives: NativesFlag,
-    ) -> Handle<Script> {
+    ) -> Handle<Script>
+    where
+        DirectHandle<Script>: IndirectHandle<IsolateT, Script>,
+        T: AllocateRaw + ProcessNewScript,
+        FactoryBase<T>: ReadOnlyRoots + factory_base::Isolate<IsolateT>,
+        *const Script: DirectHandle_3<IsolateT, Script>,
+        IsolateT: Factory<T>,
+    {
         // Create a script object describing the script to be compiled.
-        let mut event = script_event_type::kCreate;
+        let mut event = ScriptEventType::Create;
         if Self::is_streaming_compilation(this) {
             event = if Self::is_background_compilation(this) {
-                script_event_type::kStreamingCompileBackground
+                ScriptEventType::StreamingCompileBackground
             } else {
-                script_event_type::kStreamingCompileForeground
+                ScriptEventType::StreamingCompileForeground
             };
         } else if Self::is_background_compilation(this) {
-            event = script_event_type::kBackgroundCompile;
+            event = ScriptEventType::BackgroundCompile;
         }
-        let script =
-            FactoryBase::<Factory>::internal_NewScriptWithId_DirectHandle_Union_String__Undefined_i32_Script_0cafb(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                DirectHandle_Union_String__Undefined::new_T_669::<String_>(source),
-                (*Self::flags(this)).script_id(),
-                event,
-            );
-        let raw_script = script.internal_op_deref_const_a21ff();
+        let script = FactoryBase::<T>::new_script_with_id::<IsolateT>(
+            <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+            DirectHandleUndefinedString::from_direct_handle(source),
+            (*Self::flags(this)).script_id(),
+            event,
+        );
+        let raw_script = script.deref();
         match natives {
-            EXTENSION_CODE => {
-                Script::set_type(raw_script.op_arrow(), crate::src::objects::script::script_type::kExtension);
+            NativesFlag::EXTENSION_CODE => {
+                Script::set_type(raw_script.arrow(), script::ScriptType::Extension);
             }
-            INSPECTOR_CODE => {
-                Script::set_type(raw_script.op_arrow(), crate::src::objects::script::script_type::kInspector);
+            NativesFlag::INSPECTOR_CODE => {
+                Script::set_type(raw_script.arrow(), script::ScriptType::Inspector);
             }
-            NOT_NATIVES_CODE => {}
-            _ => {}
+            NativesFlag::NOT_NATIVES_CODE => {}
         }
-        Script::set_origin_options(raw_script.op_arrow(), origin_options);
-        Script::set_is_repl_mode(raw_script.op_arrow(), (*Self::flags(this)).is_repl_mode());
-        Script::set_outer_language_mode(raw_script.op_arrow(), (*Self::flags(this)).outer_language_mode());
+        Script::set_origin_options(raw_script.arrow(), origin_options);
+        Script::set_is_repl_mode(raw_script.arrow(), (*Self::flags(this)).is_repl_mode());
+        Script::set_outer_language_mode(raw_script.arrow(), (*Self::flags(this)).outer_language_mode());
         if Self::is_wrapped_as_function(this) {
-            Script::set_compilation_kind(raw_script.op_arrow(), script_compilation_kind::kWrapped);
+            Script::set_compilation_kind(raw_script.arrow(), CompilationKind::Wrapped);
             Script::set_wrapped_arguments(
-                raw_script.op_arrow(),
-                maybe_wrapped_arguments.ToHandleChecked().internal_op_deref_const_6bcd5(),
-                UPDATE_WRITE_BARRIER,
+                raw_script.arrow(),
+                maybe_wrapped_arguments.to_handle_checked().deref(),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else if (*Self::flags(this)).is_eval() {
-            Script::set_compilation_kind(raw_script.op_arrow(), script_compilation_kind::kDirectEval);
+            Script::set_compilation_kind(raw_script.arrow(), CompilationKind::DirectEval);
         }
-        Self::CheckFlagsForToplevelCompileFromScript(this, raw_script);
+        Self::check_flags_for_toplevel_compile_from_script(this, raw_script);
         script
     }
 
-    pub unsafe fn CreateScript_LocalIsolate(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-        source: DirectHandle<String_>,
-        maybe_wrapped_arguments: MaybeDirectHandle<FixedArray>,
-        origin_options: ScriptOriginOptions,
-        natives: NativesFlag,
-    ) -> Handle<Script> {
-        // Create a script object describing the script to be compiled.
-        let mut event = script_event_type::kCreate;
-        if Self::is_streaming_compilation(this) {
-            event = if Self::is_background_compilation(this) {
-                script_event_type::kStreamingCompileBackground
-            } else {
-                script_event_type::kStreamingCompileForeground
-            };
-        } else if Self::is_background_compilation(this) {
-            event = script_event_type::kBackgroundCompile;
-        }
-        let script =
-            FactoryBase::<LocalFactory>::internal_NewScriptWithId_DirectHandle_Union_String__Undefined_i32_Script_25085(
-                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
-                DirectHandle_Union_String__Undefined::new_T_669::<String_>(source),
-                (*Self::flags(this)).script_id(),
-                event,
-            );
-        let raw_script = script.internal_op_deref_const_a21ff();
-        match natives {
-            EXTENSION_CODE => {
-                Script::set_type(raw_script.op_arrow(), crate::src::objects::script::script_type::kExtension);
-            }
-            INSPECTOR_CODE => {
-                Script::set_type(raw_script.op_arrow(), crate::src::objects::script::script_type::kInspector);
-            }
-            NOT_NATIVES_CODE => {}
-            _ => {}
-        }
-        Script::set_origin_options(raw_script.op_arrow(), origin_options);
-        Script::set_is_repl_mode(raw_script.op_arrow(), (*Self::flags(this)).is_repl_mode());
-        Script::set_outer_language_mode(raw_script.op_arrow(), (*Self::flags(this)).outer_language_mode());
-        if Self::is_wrapped_as_function(this) {
-            Script::set_compilation_kind(raw_script.op_arrow(), script_compilation_kind::kWrapped);
-            Script::set_wrapped_arguments(
-                raw_script.op_arrow(),
-                maybe_wrapped_arguments.ToHandleChecked().internal_op_deref_const_6bcd5(),
-                UPDATE_WRITE_BARRIER,
-            );
-        } else if (*Self::flags(this)).is_eval() {
-            Script::set_compilation_kind(raw_script.op_arrow(), script_compilation_kind::kDirectEval);
-        }
-        Self::CheckFlagsForToplevelCompileFromScript(this, raw_script);
-        script
+    pub unsafe fn allocate_source_range_map(this: *mut Self) {
+        Self::set_source_range_map(this, Zone::make_zone::<SourceRangeMap>(Self::zone(this), Self::zone(this)));
     }
 
-    pub unsafe fn AllocateSourceRangeMap(this: *mut Self) {
-        Self::set_source_range_map(this, Zone::New_SourceRangeMap(Self::zone(this), Self::zone(this)));
-    }
-
-    pub unsafe fn ResetCharacterStream(this: *mut Self) {
-        unique_ptr_Utf16CharacterStream::reset_Utf16CharacterStream_ptr(
-            &raw mut (*this).character_stream_,
+    pub unsafe fn reset_character_stream(this: *mut Self) {
+        UniquePtrUtf16CharacterStream::reset_utf16_character_stream(
+            &raw mut (*this).character_stream,
             std::ptr::null_mut::<Utf16CharacterStream>(),
         );
     }
 
-    pub unsafe fn set_character_stream(this: *mut Self, mut character_stream: unique_ptr_Utf16CharacterStream) {
+    pub unsafe fn set_character_stream(this: *mut Self, mut character_stream: UniquePtrUtf16CharacterStream) {
         let _character_stream = rt::guard(&raw mut character_stream);
-        unique_ptr_Utf16CharacterStream::swap(&raw mut (*this).character_stream_, &raw mut character_stream);
+        UniquePtrUtf16CharacterStream::swap(&raw mut (*this).character_stream, &raw mut character_stream);
     }
 
-    pub unsafe fn CheckFlagsForToplevelCompileFromScript(this: *mut Self, script: internal_Tagged_c3d49<Script>) {
-        Self::CheckFlagsForFunctionFromScript(this, script);
-        Script::is_wrapped(script.op_arrow());
+    pub unsafe fn check_flags_for_toplevel_compile_from_script(this: *mut Self, script: Tagged<Script>) {
+        Self::check_flags_for_function_from_script(this, script);
+        Script::is_wrapped(script.arrow());
     }
 
-    pub unsafe fn CheckFlagsForFunctionFromScript(this: *mut Self, script: internal_Tagged_c3d49<Script>) {
+    pub unsafe fn check_flags_for_function_from_script(this: *mut Self, script: Tagged<Script>) {
         // We set "is_eval" for wrapped scripts to get an outer declaration scope.
         // This is a bit hacky, but ok since we can't be both eval and wrapped.
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnoptimizedCompileFlags {
-    pub flags_: u32,
-    pub script_id_: i32,
-    pub function_kind_: FunctionKind,
-    pub function_syntax_kind_: FunctionSyntaxKind,
-    pub parsing_while_debugging_: ParsingWhileDebugging,
-}
-
-impl UnoptimizedCompileFlags {
-    #[inline]
-    pub unsafe fn allow_heap_allocation(self) -> bool {
-        BitField_bool_26_1::base_decode_u32_37bc9::<{ BitField_bool_26_1::base_kMask_f0dde }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn allow_lazy_compile(self) -> bool {
-        BitField_bool_16_1::base_decode_u32_37bc9::<{ BitField_bool_16_1::base_kMask_9e95b }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn allow_lazy_parsing(self) -> bool {
-        BitField_bool_7_1::base_decode_u32_37bc9::<{ BitField_bool_7_1::base_kMask_b92b5 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn allow_natives_syntax(self) -> bool {
-        BitField_bool_15_1::base_decode_u32_37bc9::<{ BitField_bool_15_1::base_kMask_bceab }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn block_coverage_enabled(self) -> bool {
-        BitField_bool_10_1::base_decode_u32_37bc9::<{ BitField_bool_10_1::base_kMask_687a2 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn class_initializer_allows_await(self) -> bool {
-        BitField_bool_25_1::base_decode_u32_37bc9::<{ BitField_bool_25_1::base_kMask_c768b }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn class_scope_has_private_brand(self) -> bool {
-        BitField_bool_11_1::base_decode_u32_37bc9::<{ BitField_bool_11_1::base_kMask_6d536 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn collect_source_positions(self) -> bool {
-        BitField_bool_19_1::base_decode_u32_37bc9::<{ BitField_bool_19_1::base_kMask_01560 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn compile_hints_magic_enabled(self) -> bool {
-        BitField_bool_22_1::base_decode_u32_37bc9::<{ BitField_bool_22_1::base_kMask_ff123 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn compile_hints_per_function_magic_enabled(self) -> bool {
-        BitField_bool_23_1::base_decode_u32_37bc9::<{ BitField_bool_23_1::base_kMask_d28f5 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn coverage_enabled(self) -> bool {
-        BitField_bool_9_1::base_decode_u32_37bc9::<{ BitField_bool_9_1::base_kMask_fa0a0 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn has_static_private_methods_or_accessors(self) -> bool {
-        BitField_bool_14_1::base_decode_u32_37bc9::<{ BitField_bool_14_1::base_kMask_c30cd }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn is_eager(self) -> bool {
-        BitField_bool_1_1::base_decode_u32_37bc9::<{ BitField_bool_1_1::base_kMask_abb4b }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn is_eval(self) -> bool {
-        BitField_bool_2_1::base_decode_u32_37bc9::<{ BitField_bool_2_1::base_kMask_79836 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn is_hoisted_in_context(self) -> bool {
-        BitField_bool_24_1::base_decode_u32_37bc9::<{ BitField_bool_24_1::base_kMask_19afd }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn is_lazy_compile(self) -> bool {
-        BitField_bool_8_1::base_decode_u32_37bc9::<{ BitField_bool_8_1::base_kMask_60a10 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn is_module(self) -> bool {
-        BitField_bool_6_1::base_decode_u32_37bc9::<{ BitField_bool_6_1::base_kMask_f0941 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn is_reparse(self) -> bool {
-        BitField_bool_3_1::base_decode_u32_37bc9::<{ BitField_bool_3_1::base_kMask_5ca20 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn is_repl_mode(self) -> bool {
-        BitField_bool_20_1::base_decode_u32_37bc9::<{ BitField_bool_20_1::base_kMask_411ae }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn is_toplevel(self) -> bool {
-        BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn outer_language_mode(self) -> LanguageMode {
-        BitField_bool_4_1::base_decode_u32_37bc9::<{ BitField_bool_4_1::base_kMask_db543 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn parse_restriction(self) -> ParseRestriction {
-        BitField_bool_5_1::base_decode_u32_37bc9::<{ BitField_bool_5_1::base_kMask_4eb8e }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn post_parallel_compile_tasks_for_eager_toplevel(self) -> bool {
-        BitField_bool_17_1::base_decode_u32_37bc9::<{ BitField_bool_17_1::base_kMask_11d7b }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn post_parallel_compile_tasks_for_lazy(self) -> bool {
-        BitField_bool_18_1::base_decode_u32_37bc9::<{ BitField_bool_18_1::base_kMask_2aca7 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn private_name_lookup_skips_outer_class(self) -> bool {
-        BitField_bool_12_1::base_decode_u32_37bc9::<{ BitField_bool_12_1::base_kMask_30aef }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn produce_compile_hints(self) -> bool {
-        BitField_bool_21_1::base_decode_u32_37bc9::<{ BitField_bool_21_1::base_kMask_2f521 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn requires_instance_members_initializer(self) -> bool {
-        BitField_bool_13_1::base_decode_u32_37bc9::<{ BitField_bool_13_1::base_kMask_b12a8 }>(self.flags_)
-    }
-
-    #[inline]
-    pub unsafe fn set_allow_heap_allocation(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_26_1::update_u32_bool::<
-            { BitField_bool_26_1::base_kMask_f0dde },
-            { base_kShift_39a91 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_allow_lazy_compile(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_16_1::update_u32_bool::<
-            { BitField_bool_16_1::base_kMask_9e95b },
-            { base_kShift_21828 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_allow_lazy_parsing(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_7_1::update_u32_bool::<
-            { BitField_bool_7_1::base_kMask_b92b5 },
-            { base_kShift_0b8df },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_allow_natives_syntax(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_15_1::update_u32_bool::<
-            { BitField_bool_15_1::base_kMask_bceab },
-            { base_kShift_c9e3a },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_block_coverage_enabled(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_10_1::update_u32_bool::<
-            { BitField_bool_10_1::base_kMask_687a2 },
-            { base_kShift_f0bc7 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_class_initializer_allows_await(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_25_1::update_u32_bool::<
-            { BitField_bool_25_1::base_kMask_c768b },
-            { base_kShift_65137 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_class_scope_has_private_brand(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_11_1::update_u32_bool::<
-            { BitField_bool_11_1::base_kMask_6d536 },
-            { base_kShift_59609 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_collect_source_positions(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_19_1::update_u32_bool::<
-            { BitField_bool_19_1::base_kMask_01560 },
-            { base_kShift_55e82 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_compile_hints_magic_enabled(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_22_1::update_u32_bool::<
-            { BitField_bool_22_1::base_kMask_ff123 },
-            { base_kShift_a1b38 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_compile_hints_per_function_magic_enabled(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_23_1::update_u32_bool::<
-            { BitField_bool_23_1::base_kMask_d28f5 },
-            { base_kShift_ac8b2 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_coverage_enabled(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_9_1::update_u32_bool::<
-            { BitField_bool_9_1::base_kMask_fa0a0 },
-            { base_kShift_2d3a5 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_has_static_private_methods_or_accessors(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_14_1::update_u32_bool::<
-            { BitField_bool_14_1::base_kMask_c30cd },
-            { base_kShift_af837 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_is_eager(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_1_1::update_u32_bool::<
-            { BitField_bool_1_1::base_kMask_abb4b },
-            { base_kShift_41d33 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_is_eval(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_2_1::update_u32_bool::<
-            { BitField_bool_2_1::base_kMask_79836 },
-            { base_kShift_e82a8 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_is_hoisted_in_context(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_24_1::update_u32_bool::<
-            { BitField_bool_24_1::base_kMask_19afd },
-            { base_kShift_caed2 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_is_lazy_compile(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_8_1::update_u32_bool::<
-            { BitField_bool_8_1::base_kMask_60a10 },
-            { base_kShift_20d63 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_is_module(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_6_1::update_u32_bool::<
-            { BitField_bool_6_1::base_kMask_f0941 },
-            { base_kShift_1b599 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_is_reparse(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_3_1::update_u32_bool::<
-            { BitField_bool_3_1::base_kMask_5ca20 },
-            { base_kShift_26d4c },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_is_repl_mode(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_20_1::update_u32_bool::<
-            { BitField_bool_20_1::base_kMask_411ae },
-            { base_kShift_195f7 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_is_toplevel(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_0_1::update_u32_bool::<
-            { BitField_bool_0_1::base_kMask_7f9bd },
-            { base_kShift_185f4 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_outer_language_mode(this: *mut Self, value: LanguageMode) -> *mut Self {
-        (*this).flags_ = BitField_bool_4_1::update_u32_LanguageMode::<
-            { BitField_bool_4_1::base_kMask_db543 },
-            { base_kShift_148a0 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_parse_restriction(this: *mut Self, value: ParseRestriction) -> *mut Self {
-        (*this).flags_ = BitField_bool_5_1::update_u32_ParseRestriction((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_post_parallel_compile_tasks_for_eager_toplevel(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_17_1::update_u32_bool::<
-            { BitField_bool_17_1::base_kMask_11d7b },
-            { base_kShift_45334 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_post_parallel_compile_tasks_for_lazy(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_18_1::update_u32_bool::<
-            { BitField_bool_18_1::base_kMask_2aca7 },
-            { base_kShift_28f21 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_private_name_lookup_skips_outer_class(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_12_1::update_u32_bool::<
-            { BitField_bool_12_1::base_kMask_30aef },
-            { base_kShift_46c08 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_produce_compile_hints(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_21_1::update_u32_bool::<
-            { BitField_bool_21_1::base_kMask_2f521 },
-            { base_kShift_f2d60 },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_requires_instance_members_initializer(this: *mut Self, value: bool) -> *mut Self {
-        (*this).flags_ = BitField_bool_13_1::update_u32_bool::<
-            { BitField_bool_13_1::base_kMask_b12a8 },
-            { base_kShift_6949d },
-        >((*this).flags_, value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn script_id(self) -> i32 { self.script_id_ }
-
-    #[inline]
-    pub unsafe fn set_script_id(this: *mut Self, value: i32) -> *mut Self {
-        (*this).script_id_ = value;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn function_kind(self) -> FunctionKind { self.function_kind_ }
-
-    #[inline]
-    pub unsafe fn set_function_kind(this: *mut Self, value: FunctionKind) -> *mut Self {
-        (*this).function_kind_ = value;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn function_syntax_kind(self) -> FunctionSyntaxKind { self.function_syntax_kind_ }
-
-    #[inline]
-    pub unsafe fn set_function_syntax_kind(this: *mut Self, value: FunctionSyntaxKind) -> *mut Self {
-        (*this).function_syntax_kind_ = value;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn parsing_while_debugging(self) -> ParsingWhileDebugging { self.parsing_while_debugging_ }
-
-    #[inline]
-    pub unsafe fn set_parsing_while_debugging(this: *mut Self, value: ParsingWhileDebugging) -> *mut Self {
-        (*this).parsing_while_debugging_ = value;
-        this
-    }
-}
-
-/// The mutable state for a parse + unoptimized compile operation.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnoptimizedCompileState {
-    pub pending_error_handler_: PendingCompilationErrorHandler,
-}
-
-impl rt::Destroy for UnoptimizedCompileState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UnoptimizedCompileState) { UnoptimizedCompileState::dtor(this) }
-}
-
-impl UnoptimizedCompileState {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { pending_error_handler_: PendingCompilationErrorHandler::new() } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        PendingCompilationErrorHandler::dtor(&raw mut (*this).pending_error_handler_);
-    }
-
-    #[inline]
-    pub unsafe fn pending_error_handler_const(this: *const Self) -> *const PendingCompilationErrorHandler {
-        &raw const (*this).pending_error_handler_
-    }
-
-    #[inline]
-    pub unsafe fn pending_error_handler(this: *mut Self) -> *mut PendingCompilationErrorHandler {
-        &raw mut (*this).pending_error_handler_
-    }
-}
-
-/// A container for ParseInfo fields that are reusable across multiple parses and
-/// unoptimized compiles.
-///
-/// Note that this is different from UnoptimizedCompileState, which has mutable
-/// state for a single compilation that is not reusable across multiple
-/// compilations.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReusableUnoptimizedCompileState {
-    pub hash_seed_: HashSeed,
-    pub allocator_: *mut AccountingAllocator,
-    pub v8_file_logger_: *mut V8FileLogger,
-    pub dispatcher_: *mut LazyCompileDispatcher,
-    pub ast_string_constants_: *const AstStringConstants,
-    pub ast_raw_string_zone_: Zone,
-    pub single_parse_zone_: Zone,
-    pub ast_value_factory_: unique_ptr_AstValueFactory,
-}
-
-impl rt::Destroy for ReusableUnoptimizedCompileState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ReusableUnoptimizedCompileState) { ReusableUnoptimizedCompileState::dtor(this) }
-}
-
-impl ReusableUnoptimizedCompileState {
-    /// The AstRawString Zone stores the AstRawStrings in the AstValueFactory that
-    /// can be reused across parses, and thereforce should stay alive between
-    /// parses that reuse this reusable state and its AstValueFactory.
-    #[inline]
-    pub unsafe fn ast_raw_string_zone(this: *mut Self) -> *mut Zone { &raw mut (*this).ast_raw_string_zone_ }
-
-    /// The single parse Zone stores the data of a single parse, and can be cleared
-    /// when that parse completes.
-    ///
-    /// This is in "reusable" state despite being wiped per-parse, because it
-    /// allows us to reuse the Zone itself, and e.g. keep the same single parse
-    /// Zone pointer in the AstValueFactory.
-    #[inline]
-    pub unsafe fn single_parse_zone(this: *mut Self) -> *mut Zone { &raw mut (*this).single_parse_zone_ }
-
-    #[inline]
-    pub unsafe fn NotifySingleParseCompleted(this: *mut Self) { Zone::Reset(&raw mut (*this).single_parse_zone_); }
-
-    #[inline]
-    pub unsafe fn ast_value_factory(this: *const Self) -> *mut AstValueFactory { (*this).ast_value_factory_.get() }
-
-    #[inline]
-    pub unsafe fn hash_seed(this: *const Self) -> HashSeed { (*this).hash_seed_ }
-
-    #[inline]
-    pub unsafe fn allocator(this: *const Self) -> *mut AccountingAllocator { (*this).allocator_ }
-
-    #[inline]
-    pub unsafe fn ast_string_constants(this: *const Self) -> *const AstStringConstants { (*this).ast_string_constants_ }
-
-    /// TODO(cbruni): Switch this back to the main logger.
-    #[inline]
-    pub unsafe fn v8_file_logger(this: *const Self) -> *mut V8FileLogger { (*this).v8_file_logger_ }
-
-    #[inline]
-    pub unsafe fn dispatcher(this: *const Self) -> *mut LazyCompileDispatcher { (*this).dispatcher_ }
-}
-
-/// A container for the inputs, configuration options, and outputs of parsing.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParseInfo {
-    /// ------------- Inputs to parsing and scope analysis -----------------------
-    pub flags_: UnoptimizedCompileFlags,
-    pub state_: *mut UnoptimizedCompileState,
-    pub reusable_state_: *mut ReusableUnoptimizedCompileState,
-    pub extension_: *mut Extension,
-    pub script_scope_: *mut DeclarationScope,
-    pub stack_limit_: usize,
-    pub parameters_end_pos_: i32,
-    pub max_info_id_: i32,
-    pub compile_hint_callback_: Option<unsafe fn(i32, *mut rt::c_void) -> bool>,
-    pub compile_hint_callback_data_: *mut rt::c_void,
-    /// ----------- Inputs+Outputs of parsing and scope analysis -----------------
-    pub character_stream_: unique_ptr_Utf16CharacterStream,
-    pub consumed_preparse_data_: unique_ptr_ConsumedPreparseData,
-    pub function_name_: *const AstRawString,
-    pub runtime_call_stats_: *mut RuntimeCallStats,
-    /// Used when block coverage is enabled.
-    pub source_range_map_: *mut SourceRangeMap,
-    /// ----------- Output of parsing and scope analysis ------------------------
-    pub literal_: *mut FunctionLiteral,
-    pub bits: u8,
-}
-
-impl ParseInfo {
-    #[inline(always)]
-    pub unsafe fn allow_eval_cache_(&self) -> bool { rt::bits_get(&raw const self.bits, 0, 1) != 0 }
-
-    #[inline(always)]
-    pub unsafe fn set_allow_eval_cache_(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 0, 1, value as u8) }
-
-    #[inline(always)]
-    pub unsafe fn language_mode_(&self) -> LanguageMode { rt::bits_get(&raw const self.bits, 1, 1) != 0 }
-
-    #[inline(always)]
-    pub unsafe fn set_language_mode_(&mut self, value: LanguageMode) {
-        rt::bits_set(&raw mut self.bits, 1, 1, value as u8)
-    }
-
-    #[inline(always)]
-    pub unsafe fn is_background_compilation_(&self) -> bool { rt::bits_get(&raw const self.bits, 2, 1) != 0 }
-
-    #[inline(always)]
-    pub unsafe fn set_is_background_compilation_(&mut self, value: bool) {
-        rt::bits_set(&raw mut self.bits, 2, 1, value as u8)
-    }
-
-    #[inline(always)]
-    pub unsafe fn is_streaming_compilation_(&self) -> bool { rt::bits_get(&raw const self.bits, 3, 1) != 0 }
-
-    #[inline(always)]
-    pub unsafe fn set_is_streaming_compilation_(&mut self, value: bool) {
-        rt::bits_set(&raw mut self.bits, 3, 1, value as u8)
-    }
-
-    #[inline(always)]
-    pub unsafe fn has_module_in_scope_chain_(&self) -> bool { rt::bits_get(&raw const self.bits, 4, 1) != 0 }
-
-    #[inline(always)]
-    pub unsafe fn set_has_module_in_scope_chain_(&mut self, value: bool) {
-        rt::bits_set(&raw mut self.bits, 4, 1, value as u8)
-    }
-}
-
-impl rt::Destroy for ParseInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ParseInfo) { ParseInfo::dtor(this) }
-}
-
-impl ParseInfo {
-    #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone {
-        ReusableUnoptimizedCompileState::single_parse_zone((*this).reusable_state_)
-    }
-
-    #[inline]
-    pub unsafe fn flags(this: *const Self) -> *const UnoptimizedCompileFlags { &raw const (*this).flags_ }
-
-    #[inline]
-    pub unsafe fn ast_string_constants(this: *const Self) -> *const AstStringConstants {
-        ReusableUnoptimizedCompileState::ast_string_constants((*this).reusable_state_)
-    }
-
-    #[inline]
-    pub unsafe fn v8_file_logger(this: *const Self) -> *mut V8FileLogger {
-        ReusableUnoptimizedCompileState::v8_file_logger((*this).reusable_state_)
-    }
-
-    #[inline]
-    pub unsafe fn dispatcher(this: *const Self) -> *mut LazyCompileDispatcher {
-        ReusableUnoptimizedCompileState::dispatcher((*this).reusable_state_)
-    }
-
-    #[inline]
-    pub unsafe fn state(this: *const Self) -> *const UnoptimizedCompileState { (*this).state_ }
-
-    /// Getters for state.
-    #[inline]
-    pub unsafe fn pending_error_handler(this: *mut Self) -> *mut PendingCompilationErrorHandler {
-        UnoptimizedCompileState::pending_error_handler((*this).state_)
-    }
-
-    /// Accessors for per-thread state.
-    #[inline]
-    pub unsafe fn stack_limit(this: *const Self) -> usize { (*this).stack_limit_ }
-
-    #[inline]
-    pub unsafe fn runtime_call_stats(this: *const Self) -> *mut RuntimeCallStats { (*this).runtime_call_stats_ }
-
-    /// Accessor methods for output flags.
-    #[inline]
-    pub unsafe fn allow_eval_cache(this: *const Self) -> bool { (*this).allow_eval_cache_() }
-
-    #[inline]
-    pub unsafe fn set_allow_eval_cache(this: *mut Self, value: bool) { (*this).set_allow_eval_cache_(value); }
-
-    #[inline]
-    pub unsafe fn language_mode(this: *const Self) -> LanguageMode { (*this).language_mode_() }
-
-    #[inline]
-    pub unsafe fn set_language_mode(this: *mut Self, value: LanguageMode) { (*this).set_language_mode_(value); }
-
-    #[inline]
-    pub unsafe fn character_stream(this: *const Self) -> *mut Utf16CharacterStream { (*this).character_stream_.get() }
-
-    #[inline]
-    pub unsafe fn extension(this: *const Self) -> *mut Extension { (*this).extension_ }
-
-    #[inline]
-    pub unsafe fn set_extension(this: *mut Self, extension: *mut Extension) { (*this).extension_ = extension; }
-
-    #[inline]
-    pub unsafe fn set_consumed_preparse_data(this: *mut Self, mut data: unique_ptr_ConsumedPreparseData) {
-        let _data = rt::guard(&raw mut data);
-        unique_ptr_ConsumedPreparseData::swap(&raw mut (*this).consumed_preparse_data_, &raw mut data);
-    }
-
-    #[inline]
-    pub unsafe fn consumed_preparse_data(this: *mut Self) -> *mut ConsumedPreparseData {
-        (*this).consumed_preparse_data_.get()
-    }
-
-    #[inline]
-    pub unsafe fn script_scope(this: *const Self) -> *mut DeclarationScope { (*this).script_scope_ }
-
-    #[inline]
-    pub unsafe fn set_script_scope(this: *mut Self, script_scope: *mut DeclarationScope) {
-        (*this).script_scope_ = script_scope;
-    }
-
-    #[inline]
-    pub unsafe fn ast_value_factory(this: *const Self) -> *mut AstValueFactory {
-        ReusableUnoptimizedCompileState::ast_value_factory((*this).reusable_state_)
-    }
-
-    #[inline]
-    pub unsafe fn function_name(this: *const Self) -> *const AstRawString { (*this).function_name_ }
-
-    #[inline]
-    pub unsafe fn set_function_name(this: *mut Self, function_name: *const AstRawString) {
-        (*this).function_name_ = function_name;
-    }
-
-    #[inline]
-    pub unsafe fn literal(this: *const Self) -> *mut FunctionLiteral { (*this).literal_ }
-
-    #[inline]
-    pub unsafe fn set_literal(this: *mut Self, literal: *mut FunctionLiteral) { (*this).literal_ = literal; }
-
-    #[inline]
-    pub unsafe fn parameters_end_pos(this: *const Self) -> i32 { (*this).parameters_end_pos_ }
-
-    #[inline]
-    pub unsafe fn set_parameters_end_pos(this: *mut Self, parameters_end_pos: i32) {
-        (*this).parameters_end_pos_ = parameters_end_pos;
-    }
-
-    #[inline]
-    pub unsafe fn is_wrapped_as_function(this: *const Self) -> bool {
-        (*Self::flags(this)).function_syntax_kind() == function_syntax_kind::kWrapped
-    }
-
-    #[inline]
-    pub unsafe fn max_info_id(this: *const Self) -> i32 { (*this).max_info_id_ }
-
-    #[inline]
-    pub unsafe fn set_max_info_id(this: *mut Self, max_info_id: i32) { (*this).max_info_id_ = max_info_id; }
-
-    #[inline]
-    pub unsafe fn source_range_map(this: *const Self) -> *mut SourceRangeMap { (*this).source_range_map_ }
-
-    #[inline]
-    pub unsafe fn set_source_range_map(this: *mut Self, source_range_map: *mut SourceRangeMap) {
-        (*this).source_range_map_ = source_range_map;
-    }
-
-    #[inline]
-    pub unsafe fn is_background_compilation(this: *const Self) -> bool { (*this).is_background_compilation_() }
-
-    #[inline]
-    pub unsafe fn is_streaming_compilation(this: *const Self) -> bool { (*this).is_streaming_compilation_() }
-
-    #[inline]
-    pub unsafe fn set_is_streaming_compilation(this: *mut Self) { (*this).set_is_streaming_compilation_(true); }
-
-    #[inline]
-    pub unsafe fn has_module_in_scope_chain(this: *const Self) -> bool { (*this).has_module_in_scope_chain_() }
-
-    #[inline]
-    pub unsafe fn set_has_module_in_scope_chain(this: *mut Self) { (*this).set_has_module_in_scope_chain_(true); }
-
-    #[inline]
-    pub unsafe fn SetCompileHintCallbackAndData(
-        this: *mut Self,
-        callback: Option<unsafe fn(i32, *mut rt::c_void) -> bool>,
-        data: *mut rt::c_void,
-    ) {
-        (*this).compile_hint_callback_ = callback;
-        (*this).compile_hint_callback_data_ = data;
-    }
-
-    #[inline]
-    pub unsafe fn compile_hint_callback(this: *const Self) -> Option<unsafe fn(i32, *mut rt::c_void) -> bool> {
-        (*this).compile_hint_callback_
-    }
-
-    #[inline]
-    pub unsafe fn compile_hint_callback_data(this: *const Self) -> *mut rt::c_void {
-        (*this).compile_hint_callback_data_
     }
 }

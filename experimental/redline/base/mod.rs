@@ -1,8 +1,15 @@
+#[cfg(feature = "redline")]
 pub mod file_util;
+#[cfg(feature = "redline")]
 pub mod flags;
+#[cfg(feature = "redline")]
 pub mod json;
 pub mod json_parser;
+#[cfg(feature = "redline")]
 pub mod log;
+#[cfg(feature = "redline")]
 pub mod subprocess;
+#[cfg(feature = "redline")]
 pub mod time_util;
+#[cfg(feature = "redline")]
 pub mod v8_runtime;

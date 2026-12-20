@@ -4,632 +4,90 @@
 //
 // From src/compiler/loop-variable-optimizer.cc, src/compiler/loop-variable-optimizer.h
 
-use crate::copies::lib::__ostream::basic_ostream::ostream;
-use crate::lib::__ostream::basic_ostream::{
-    endl_i8_char_traits_i8, op_shl_StdoutStream_Node_0, op_shl_i8_array_ref, op_shl_u32_ref,
-};
-use crate::lib::__tree::{__tree_iterator_d127, __tree_node_3004};
-use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_3f10};
-use crate::lib::queue::queue_Node_ptr_ZoneDeque_Node_ptr;
-use crate::src::codegen::machine_type::machine_representation;
+use crate::lib::map::{MapInductionVariable, __map_iterator, ne};
+use crate::lib::ostream::{basic_ostream, shl, shl_3, shl_4};
+use crate::lib::queue::QueueNodePtrZoneDeque;
+use crate::lib::tree::{TreeIteratorInductionVariable, TreeNodeInductionVariable};
+use crate::src::codegen::machine_type::MachineRepresentation;
+use crate::src::compiler::branch_elimination::Ne;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
-use crate::src::compiler::functional_list::{FunctionalList, FunctionalList_iterator};
-use crate::src::compiler::node::{Node, Node_UseEdges_iterator, Node_Uses_const_iterator};
+use crate::src::compiler::functional_list::{FunctionalList, FunctionalListIterator};
+use crate::src::compiler::node::{Node, UseEdgesIterator, UsesConstIterator};
 use crate::src::compiler::node_aux_data::NodeAuxData;
 use crate::src::compiler::node_marker::NodeMarker;
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
+use crate::src::copies::lib::ostream::endl;
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::utils::utils::PrintF;
+use crate::src::utils::utils::print_f;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneQueue, ZoneVector, internal_ZoneMap_b5bd3};
-
-impl LoopVariableOptimizer {
-    pub unsafe fn ctor(this: *mut Self, graph: *mut TFGraph, common: *mut CommonOperatorBuilder, zone: *mut Zone) {
-        (*this).kAssumedLoopEntryIndex = 0;
-        (*this).kFirstBackedge = 1;
-        (*this).graph_ = graph;
-        (*this).common_ = common;
-        (*this).zone_ = zone;
-        (*this).limits_ =
-            NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::compiler_new_usize_Zone_ptr_76235(
-                TFGraph::NodeCount(graph),
-                zone,
-            );
-        (*this).reduced_ = NodeAuxData::<bool>::compiler_new_usize_Zone_ptr_b5fa9(TFGraph::NodeCount(graph), zone);
-        <internal_ZoneMap_b5bd3<i32, *mut InductionVariable>>::ctor(&raw mut (*this).induction_vars_, zone);
-    }
-
-    pub unsafe fn Run(this: *mut Self) {
-        let mut queue = ZoneQueue::<*mut Node>::new(Self::zone(this));
-        let _queue = rt::guard(&raw mut queue);
-        queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_69f69::<64>(
-            &raw mut queue.base,
-            &mut TFGraph::start(Self::graph(this)),
-        );
-        rt::local!(queued, NodeMarker<bool>);
-        NodeMarker::<bool>::ctor(queued, Self::graph(this), 2);
-        while !queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_58325(&raw const queue.base) {
-            let node = *queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_front_c336d::<64>(&raw mut queue.base);
-            queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_pop_d05ad::<64>(&raw mut queue.base);
-            NodeMarker::<bool>::Set(queued, node, false);
-            let mut all_inputs_visited = true;
-            let inputs_end: i32 = if Node::opcode(node) == IrOpcode::kLoop {
-                (*this).kFirstBackedge
-            } else {
-                Operator::ControlInputCount(Node::op(node))
-            };
-            for i in 0..inputs_end {
-                if !NodeAuxData::<bool>::compiler_Get_Node_ptr_const_9407c(
-                    &raw const (*this).reduced_,
-                    NodeProperties::GetControlInput(node, i),
-                ) {
-                    all_inputs_visited = false;
-                    break;
-                }
-            }
-            if !all_inputs_visited {
-                continue;
-            }
-            Self::VisitNode(this, node);
-            NodeAuxData::<bool>::Set_Node_ptr_bool_ref(&raw mut (*this).reduced_, node, &true);
-            // Queue control outputs.
-            let range_1 = Node::use_edges(node);
-            let mut begin_1 = range_1.begin();
-            let end_1 = range_1.end();
-            while begin_1.op_ne(end_1) {
-                let edge = begin_1.op_deref();
-                if NodeProperties::IsControlEdge(edge) && Operator::ControlOutputCount(Node::op(edge.from())) > 0 {
-                    let use_ = edge.from();
-                    if Node::opcode(use_) == IrOpcode::kLoop && edge.index() != (*this).kAssumedLoopEntryIndex {
-                        Self::VisitBackedge(this, node, use_);
-                    } else if !NodeMarker::<bool>::compiler_Get_Node_ptr_4777c(queued, use_) {
-                        queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_64019(&raw mut queue.base, &raw const use_);
-                        NodeMarker::<bool>::Set(queued, use_, true);
-                    }
-                }
-                Node_UseEdges_iterator::op_inc(&raw mut begin_1);
-            }
-        }
-    }
-}
-
-impl InductionVariable {
-    pub unsafe fn AddUpperBound(this: *mut Self, bound: *mut Node, kind: InductionVariable_ConstraintKind) {
-        if FlagValues::trace_turbo_loop.to_bool() {
-            {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_Node_0(
-                        op_shl_i8_array_ref::<StdoutStream, 4>(
-                            op_shl_u32_ref::<StdoutStream>(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(
-                                    op_shl_u32_ref::<StdoutStream>(
-                                        op_shl_i8_array_ref::<StdoutStream, 21>(
-                                            t_1.live(),
-                                            rt::literal(b"New upper bound for \0"),
-                                        ),
-                                        Node::id(Self::phi(this)),
-                                    ),
-                                    rt::literal(b" (loop \0"),
-                                ),
-                                Node::id(NodeProperties::GetControlInput(Self::phi(this), 0)),
-                            ),
-                            rt::literal(b"): \0"),
-                        ),
-                        bound,
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
-                );
-            }
-        }
-        ZoneVector::<InductionVariable_Bound>::internal_push_back_T_ed28d(
-            &raw mut (*this).upper_bounds_,
-            &mut InductionVariable_Bound::new(bound, kind),
-        );
-    }
-
-    pub unsafe fn AddLowerBound(this: *mut Self, bound: *mut Node, kind: InductionVariable_ConstraintKind) {
-        if FlagValues::trace_turbo_loop.to_bool() {
-            {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                op_shl_StdoutStream_Node_0(
-                    op_shl_i8_array_ref::<StdoutStream, 4>(
-                        op_shl_u32_ref::<StdoutStream>(
-                            op_shl_i8_array_ref::<StdoutStream, 8>(
-                                op_shl_u32_ref::<StdoutStream>(
-                                    op_shl_i8_array_ref::<StdoutStream, 21>(
-                                        t_1.live(),
-                                        rt::literal(b"New lower bound for \0"),
-                                    ),
-                                    Node::id(Self::phi(this)),
-                                ),
-                                rt::literal(b" (loop \0"),
-                            ),
-                            Node::id(NodeProperties::GetControlInput(Self::phi(this), 0)),
-                        ),
-                        rt::literal(b"): \0"),
-                    ),
-                    bound,
-                );
-            }
-        }
-        ZoneVector::<InductionVariable_Bound>::internal_push_back_T_ed28d(
-            &raw mut (*this).lower_bounds_,
-            &mut InductionVariable_Bound::new(bound, kind),
-        );
-    }
-}
-
-impl LoopVariableOptimizer {
-    pub unsafe fn VisitBackedge(this: *mut Self, from: *mut Node, loop_: *mut Node) {
-        if Operator::ControlInputCount(Node::op(loop_)) != 2 {
-            return;
-        }
-        // Go through the constraints, and update the induction variables in
-        // this loop if they are involved in the constraint.
-        let range_1 =
-            NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::compiler_Get_Node_ptr_const_97646(
-                &raw const (*this).limits_,
-                from,
-            );
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let constraint = *begin_1.op_deref();
-            if Node::opcode(constraint.left) == IrOpcode::kPhi
-                && NodeProperties::GetControlInput(constraint.left, 0) == loop_
-            {
-                let var = map_i32_3f10::__Cr_find_i32_ref_c8631(
-                    &raw mut (*this).induction_vars_.base,
-                    &(Node::id(constraint.left) as i32),
-                );
-                if __Cr_op_ne_T_T_c0603::<i32, *mut InductionVariable, __tree_node_3004>(
-                    var,
-                    map_i32_3f10::end(&raw mut (*this).induction_vars_.base),
-                ) {
-                    InductionVariable::AddUpperBound(
-                        (*__map_iterator::<__tree_iterator_d127>::__Cr_op_arrow_const_f7497(&raw const var)).second,
-                        constraint.right,
-                        constraint.kind,
-                    );
-                }
-            }
-            if Node::opcode(constraint.right) == IrOpcode::kPhi
-                && NodeProperties::GetControlInput(constraint.right, 0) == loop_
-            {
-                let var = map_i32_3f10::__Cr_find_i32_ref_c8631(
-                    &raw mut (*this).induction_vars_.base,
-                    &(Node::id(constraint.right) as i32),
-                );
-                if __Cr_op_ne_T_T_c0603::<i32, *mut InductionVariable, __tree_node_3004>(
-                    var,
-                    map_i32_3f10::end(&raw mut (*this).induction_vars_.base),
-                ) {
-                    InductionVariable::AddLowerBound(
-                        (*__map_iterator::<__tree_iterator_d127>::__Cr_op_arrow_const_f7497(&raw const var)).second,
-                        constraint.left,
-                        constraint.kind,
-                    );
-                }
-            }
-            FunctionalList_iterator::<LoopVariableOptimizer_Constraint>::op_inc(&raw mut begin_1);
-        }
-    }
-
-    pub unsafe fn VisitNode(this: *mut Self, node: *mut Node) {
-        match Node::opcode(node) {
-            IrOpcode::kMerge => {
-                Self::VisitMerge(this, node);
-            }
-            IrOpcode::kLoop => {
-                Self::VisitLoop(this, node);
-            }
-            IrOpcode::kIfFalse => {
-                Self::VisitIf(this, node, false);
-            }
-            IrOpcode::kIfTrue => {
-                Self::VisitIf(this, node, true);
-            }
-            IrOpcode::kStart => {
-                Self::VisitStart(this, node);
-            }
-            IrOpcode::kLoopExit => {
-                Self::VisitLoopExit(this, node);
-            }
-            _ => {
-                Self::VisitOtherControl(this, node);
-            }
-        }
-    }
-
-    pub unsafe fn VisitMerge(this: *mut Self, node: *mut Node) {
-        // Merge the limits of all incoming edges.
-        let mut merged =
-            NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::compiler_Get_Node_ptr_const_97646(
-                &raw const (*this).limits_,
-                Node::InputAt(node, 0),
-            );
-        let mut i: i32 = 1;
-        while i < Node::InputCount(node) {
-            FunctionalList::<LoopVariableOptimizer_Constraint>::ResetToCommonAncestor(
-                &raw mut merged,
-                NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::compiler_Get_Node_ptr_const_97646(
-                    &raw const (*this).limits_,
-                    Node::InputAt(node, i),
-                ),
-            );
-            i += 1;
-        }
-        NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::Set_Node_ptr_FunctionalList_Constraint_ref(
-            &raw mut (*this).limits_,
-            node,
-            &raw const merged,
-        );
-    }
-
-    pub unsafe fn VisitLoop(this: *mut Self, node: *mut Node) {
-        Self::DetectInductionVariables(this, node);
-        // Conservatively take the limits from the loop entry here.
-        Self::TakeConditionsFromFirstControl(this, node);
-    }
-
-    pub unsafe fn VisitIf(this: *mut Self, node: *mut Node, polarity: bool) {
-        let branch = Node::InputAt(node, 0);
-        let cond = Node::InputAt(branch, 0);
-        let mut limits =
-            NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::compiler_Get_Node_ptr_const_97646(
-                &raw const (*this).limits_,
-                branch,
-            );
-        // Normalize to less than comparison.
-        match Node::opcode(cond) {
-            IrOpcode::kJSLessThan | IrOpcode::kNumberLessThan | IrOpcode::kSpeculativeNumberLessThan => {
-                Self::AddCmpToLimits(this, &raw mut limits, cond, InductionVariable::kStrict, polarity);
-            }
-            IrOpcode::kJSGreaterThan => {
-                Self::AddCmpToLimits(this, &raw mut limits, cond, InductionVariable::kNonStrict, !polarity);
-            }
-            IrOpcode::kJSLessThanOrEqual
-            | IrOpcode::kNumberLessThanOrEqual
-            | IrOpcode::kSpeculativeNumberLessThanOrEqual => {
-                Self::AddCmpToLimits(this, &raw mut limits, cond, InductionVariable::kNonStrict, polarity);
-            }
-            IrOpcode::kJSGreaterThanOrEqual => {
-                Self::AddCmpToLimits(this, &raw mut limits, cond, InductionVariable::kStrict, !polarity);
-            }
-            _ => {}
-        }
-        NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::Set_Node_ptr_FunctionalList_Constraint_ref(
-            &raw mut (*this).limits_,
-            node,
-            &raw const limits,
-        );
-    }
-
-    pub unsafe fn AddCmpToLimits(
-        this: *mut Self,
-        limits: *mut FunctionalList<LoopVariableOptimizer_Constraint>,
-        node: *mut Node,
-        mut kind: InductionVariable_ConstraintKind,
-        polarity: bool,
-    ) {
-        let left = Node::InputAt(node, 0);
-        let right = Node::InputAt(node, 1);
-        if !Self::FindInductionVariable(this, left).is_null() || !Self::FindInductionVariable(this, right).is_null() {
-            if polarity {
-                FunctionalList::<LoopVariableOptimizer_Constraint>::PushFront(
-                    limits,
-                    LoopVariableOptimizer_Constraint { left, kind, right },
-                    Self::zone(this),
-                );
-            } else {
-                kind = if kind == InductionVariable::kStrict {
-                    InductionVariable::kNonStrict
-                } else {
-                    InductionVariable::kStrict
-                };
-                FunctionalList::<LoopVariableOptimizer_Constraint>::PushFront(
-                    limits,
-                    LoopVariableOptimizer_Constraint { left: right, kind, right: left },
-                    Self::zone(this),
-                );
-            }
-        }
-    }
-
-    pub unsafe fn VisitStart(this: *mut Self, node: *mut Node) {
-        NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::Set_Node_ptr_FunctionalList_Constraint_ref(
-            &raw mut (*this).limits_,
-            node,
-            &FunctionalList::<LoopVariableOptimizer_Constraint>::new(),
-        );
-    }
-
-    pub unsafe fn VisitLoopExit(this: *mut Self, node: *mut Node) { Self::TakeConditionsFromFirstControl(this, node); }
-
-    pub unsafe fn VisitOtherControl(this: *mut Self, node: *mut Node) {
-        Self::TakeConditionsFromFirstControl(this, node);
-    }
-
-    pub unsafe fn TakeConditionsFromFirstControl(this: *mut Self, node: *mut Node) {
-        NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::Set_Node_ptr_FunctionalList_Constraint_ref(
-            &raw mut (*this).limits_,
-            node,
-            &NodeAuxData::<FunctionalList<LoopVariableOptimizer_Constraint>>::compiler_Get_Node_ptr_const_97646(
-                &raw const (*this).limits_,
-                NodeProperties::GetControlInput(node, 0),
-            ),
-        );
-    }
-
-    pub unsafe fn FindInductionVariable(this: *mut Self, node: *mut Node) -> *const InductionVariable {
-        let var =
-            map_i32_3f10::__Cr_find_i32_ref_c8631(&raw mut (*this).induction_vars_.base, &(Node::id(node) as i32));
-        if __Cr_op_ne_T_T_c0603::<i32, *mut InductionVariable, __tree_node_3004>(
-            var,
-            map_i32_3f10::end(&raw mut (*this).induction_vars_.base),
-        ) {
-            return (*__map_iterator::<__tree_iterator_d127>::__Cr_op_arrow_const_f7497(&raw const var)).second;
-        }
-        std::ptr::null::<InductionVariable>()
-    }
-
-    pub unsafe fn TryGetInductionVariable(this: *mut Self, phi: *mut Node) -> *mut InductionVariable {
-        let loop_ = NodeProperties::GetControlInput(phi, 0);
-        let initial = Node::InputAt(phi, 0);
-        let arith = Node::InputAt(phi, 1);
-        let arithmeticType: InductionVariable_ArithmeticType = if Node::opcode(arith) == IrOpcode::kJSAdd
-            || Node::opcode(arith) == IrOpcode::kNumberAdd
-            || Node::opcode(arith) == IrOpcode::kSpeculativeNumberAdd
-            || Node::opcode(arith) == IrOpcode::kSpeculativeAdditiveSafeIntegerAdd
-            || Node::opcode(arith) == IrOpcode::kSpeculativeSmallIntegerAdd
-        {
-            InductionVariable::kAddition
-        } else if Node::opcode(arith) == IrOpcode::kJSSubtract
-            || Node::opcode(arith) == IrOpcode::kNumberSubtract
-            || Node::opcode(arith) == IrOpcode::kSpeculativeNumberSubtract
-            || Node::opcode(arith) == IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract
-            || Node::opcode(arith) == IrOpcode::kSpeculativeSmallIntegerSubtract
-        {
-            InductionVariable::kSubtraction
-        } else {
-            return std::ptr::null_mut::<InductionVariable>();
-        };
-        // We allow a few additional conversions on the lhs of the arithmetic
-        // operation. This needs to be kept in sync with the corresponding code in
-        // {Typer::Visitor::InductionVariablePhiTypeIsPrefixedPoint}.
-        // TODO(jarin) Support both sides.
-        let mut input = Node::InputAt(arith, 0);
-        if Node::opcode(input) == IrOpcode::kSpeculativeToNumber
-            || Node::opcode(input) == IrOpcode::kJSToNumber
-            || Node::opcode(input) == IrOpcode::kJSToNumberConvertBigInt
-        {
-            input = Node::InputAt(input, 0);
-        }
-        if input != phi {
-            return std::ptr::null_mut::<InductionVariable>();
-        }
-        let mut effect_phi: *mut Node = std::ptr::null_mut::<Node>();
-        let range_1 = Node::uses(loop_);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let use_ = begin_1.op_deref();
-            if Node::opcode(use_) == IrOpcode::kEffectPhi {
-                effect_phi = use_;
-            }
-            Node_Uses_const_iterator::op_inc(&raw mut begin_1);
-        }
-        if effect_phi.is_null() {
-            return std::ptr::null_mut::<InductionVariable>();
-        }
-        let incr = Node::InputAt(arith, 1);
-        Zone::internal_New_T_102_41a51::<InductionVariable>(
-            Self::zone(this),
-            InductionVariable::new(phi, effect_phi, arith, incr, initial, Self::zone(this), arithmeticType),
-        )
-    }
-
-    pub unsafe fn DetectInductionVariables(this: *mut Self, loop_: *mut Node) {
-        if Operator::ControlInputCount(Node::op(loop_)) != 2 {
-            return;
-        }
-        if FlagValues::trace_turbo_loop.to_bool() {
-            PrintF(c"Loop variables for loop %i:".as_ptr(), rt::va!(Node::id(loop_)));
-        }
-        let range_1 = Node::use_edges(loop_);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let edge = begin_1.op_deref();
-            if NodeProperties::IsControlEdge(edge) && Node::opcode(edge.from()) == IrOpcode::kPhi {
-                let phi = edge.from();
-                let induction_var = Self::TryGetInductionVariable(this, phi);
-                if !induction_var.is_null() {
-                    *map_i32_3f10::__Cr_op_index_i32_ref_9a5ea(
-                        &raw mut (*this).induction_vars_.base,
-                        &mut (Node::id(phi) as i32),
-                    ) = induction_var;
-                    if FlagValues::trace_turbo_loop.to_bool() {
-                        PrintF(c" %i".as_ptr(), rt::va!(Node::id(InductionVariable::phi(induction_var))));
-                    }
-                }
-            }
-            Node_UseEdges_iterator::op_inc(&raw mut begin_1);
-        }
-        if FlagValues::trace_turbo_loop.to_bool() {
-            PrintF(c"\n".as_ptr(), rt::va!());
-        }
-    }
-
-    pub unsafe fn ChangeToInductionVariablePhis(this: *mut Self) {
-        let mut begin_1 = map_i32_3f10::begin(&raw mut (*this).induction_vars_.base);
-        let end_1 = map_i32_3f10::end(&raw mut (*this).induction_vars_.base);
-        while __Cr_op_ne_T_T_c0603::<i32, *mut InductionVariable, __tree_node_3004>(begin_1, end_1) {
-            'next: {
-                let entry = *__map_iterator::<__tree_iterator_d127>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
-                // It only make sense to analyze the induction variables if
-                // there is a bound.
-                let induction_var = entry.second;
-                if ZoneVector::<InductionVariable_Bound>::empty(InductionVariable::upper_bounds(induction_var))
-                    && ZoneVector::<InductionVariable_Bound>::empty(InductionVariable::lower_bounds(induction_var))
-                {
-                    break 'next;
-                }
-                // Insert the increment value to the value inputs.
-                Node::InsertInput(
-                    InductionVariable::phi(induction_var),
-                    TFGraph::zone(Self::graph(this)),
-                    Node::InputCount(InductionVariable::phi(induction_var)).wrapping_sub(1),
-                    InductionVariable::increment(induction_var),
-                );
-                // Insert the bound inputs to the value inputs.
-                let range_2 = InductionVariable::lower_bounds(induction_var);
-                for bound in rt::values(
-                    ZoneVector::<InductionVariable_Bound>::begin_const(range_2),
-                    ZoneVector::<InductionVariable_Bound>::end_const(range_2),
-                ) {
-                    Node::InsertInput(
-                        InductionVariable::phi(induction_var),
-                        TFGraph::zone(Self::graph(this)),
-                        Node::InputCount(InductionVariable::phi(induction_var)).wrapping_sub(1),
-                        bound.bound,
-                    );
-                }
-                let range_3 = InductionVariable::upper_bounds(induction_var);
-                for bound in rt::values(
-                    ZoneVector::<InductionVariable_Bound>::begin_const(range_3),
-                    ZoneVector::<InductionVariable_Bound>::end_const(range_3),
-                ) {
-                    Node::InsertInput(
-                        InductionVariable::phi(induction_var),
-                        TFGraph::zone(Self::graph(this)),
-                        Node::InputCount(InductionVariable::phi(induction_var)).wrapping_sub(1),
-                        bound.bound,
-                    );
-                }
-                NodeProperties::ChangeOp(
-                    InductionVariable::phi(induction_var),
-                    CommonOperatorBuilder::InductionVariablePhi(
-                        Self::common(this),
-                        Node::InputCount(InductionVariable::phi(induction_var)).wrapping_sub(1),
-                    ),
-                );
-            }
-            __map_iterator::<__tree_iterator_d127>::op_inc(&raw mut begin_1);
-        }
-    }
-
-    pub unsafe fn ChangeToPhisAndInsertGuards(this: *mut Self) {
-        let mut begin_1 = map_i32_3f10::begin(&raw mut (*this).induction_vars_.base);
-        let end_1 = map_i32_3f10::end(&raw mut (*this).induction_vars_.base);
-        while __Cr_op_ne_T_T_c0603::<i32, *mut InductionVariable, __tree_node_3004>(begin_1, end_1) {
-            let entry = *__map_iterator::<__tree_iterator_d127>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
-            let induction_var = entry.second;
-            if Node::opcode(InductionVariable::phi(induction_var)) == IrOpcode::kInductionVariablePhi {
-                // Turn the induction variable phi back to normal phi.
-                let value_count: i32 = 2;
-                let control = NodeProperties::GetControlInput(InductionVariable::phi(induction_var), 0);
-                Node::TrimInputCount(InductionVariable::phi(induction_var), value_count + 1);
-                Node::ReplaceInput(InductionVariable::phi(induction_var), value_count, control);
-                NodeProperties::ChangeOp(
-                    InductionVariable::phi(induction_var),
-                    CommonOperatorBuilder::Phi(Self::common(this), machine_representation::kTagged, value_count),
-                );
-                // If the backedge is not a subtype of the phi's type, we insert a sigma
-                // to get the typing right.
-                let backedge_value = Node::InputAt(InductionVariable::phi(induction_var), 1);
-                let backedge_type = NodeProperties::GetType(backedge_value);
-                let phi_type = NodeProperties::GetType(InductionVariable::phi(induction_var));
-                if !Type::Is(&raw const backedge_type, phi_type) {
-                    let loop_ = NodeProperties::GetControlInput(InductionVariable::phi(induction_var), 0);
-                    let backedge_control = Node::InputAt(loop_, 1);
-                    let backedge_effect =
-                        NodeProperties::GetEffectInput(InductionVariable::effect_phi(induction_var), 1);
-                    let rename = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        CommonOperatorBuilder::TypeGuard(Self::common(this), phi_type),
-                        backedge_value,
-                        backedge_effect,
-                        backedge_control,
-                    );
-                    Node::ReplaceInput(InductionVariable::effect_phi(induction_var), 1, rename);
-                    Node::ReplaceInput(InductionVariable::phi(induction_var), 1, rename);
-                }
-            }
-            __map_iterator::<__tree_iterator_d127>::op_inc(&raw mut begin_1);
-        }
-    }
-}
+use crate::src::zone::zone_containers::{ZoneMap, ZoneQueue, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InductionVariable {
-    pub phi_: *mut Node,
-    pub effect_phi_: *mut Node,
-    pub arith_: *mut Node,
-    pub increment_: *mut Node,
-    pub init_value_: *mut Node,
-    pub lower_bounds_: ZoneVector<InductionVariable_Bound>,
-    pub upper_bounds_: ZoneVector<InductionVariable_Bound>,
-    pub arithmeticType_: InductionVariable_ArithmeticType,
+    pub phi: *mut Node,
+    pub effect_phi: *mut Node,
+    pub arith: *mut Node,
+    pub increment: *mut Node,
+    pub init_value: *mut Node,
+    pub lower_bounds: ZoneVector<InductionVariableBound>,
+    pub upper_bounds: ZoneVector<InductionVariableBound>,
+    pub arithmetic_type: ArithmeticType,
 }
 
-impl InductionVariable {
-    #[inline]
-    pub unsafe fn phi(this: *const Self) -> *mut Node { (*this).phi_ }
-
-    #[inline]
-    pub unsafe fn effect_phi(this: *const Self) -> *mut Node { (*this).effect_phi_ }
-
-    #[inline]
-    pub unsafe fn increment(this: *const Self) -> *mut Node { (*this).increment_ }
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ConstraintKind {
+    Strict,
+    NonStrict,
 }
 
-pub type InductionVariable_ConstraintKind = u32;
-impl InductionVariable {
-    pub const kStrict: InductionVariable_ConstraintKind = 0;
-    pub const kNonStrict: InductionVariable_ConstraintKind = 1;
-}
-
-pub type InductionVariable_ArithmeticType = u32;
-impl InductionVariable {
-    pub const kAddition: InductionVariable_ArithmeticType = 0;
-    pub const kSubtraction: InductionVariable_ArithmeticType = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ArithmeticType {
+    Addition,
+    Subtraction,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InductionVariable_Bound {
+pub struct InductionVariableBound {
     pub bound: *mut Node,
-    pub kind: InductionVariable_ConstraintKind,
+    pub kind: ConstraintKind,
 }
 
-impl InductionVariable_Bound {
+impl InductionVariableBound {
     #[inline]
-    pub unsafe fn new(bound: *mut Node, kind: InductionVariable_ConstraintKind) -> Self { Self { bound, kind } }
+    pub unsafe fn new(bound: *mut Node, kind: ConstraintKind) -> Self { Self { bound, kind } }
 }
 
 impl InductionVariable {
     #[inline]
-    pub unsafe fn lower_bounds(this: *mut Self) -> *const ZoneVector<InductionVariable_Bound> {
-        &raw const (*this).lower_bounds_
+    pub unsafe fn phi(this: *const Self) -> *mut Node { (*this).phi }
+
+    #[inline]
+    pub unsafe fn effect_phi(this: *const Self) -> *mut Node { (*this).effect_phi }
+
+    #[inline]
+    pub unsafe fn increment(this: *const Self) -> *mut Node { (*this).increment }
+
+    #[inline]
+    pub unsafe fn lower_bounds(this: *mut Self) -> *const ZoneVector<InductionVariableBound> {
+        &raw const (*this).lower_bounds
     }
 
     #[inline]
-    pub unsafe fn upper_bounds(this: *mut Self) -> *const ZoneVector<InductionVariable_Bound> {
-        &raw const (*this).upper_bounds_
+    pub unsafe fn upper_bounds(this: *mut Self) -> *const ZoneVector<InductionVariableBound> {
+        &raw const (*this).upper_bounds
     }
 
     #[inline]
-    pub unsafe fn Type(this: *mut Self) -> InductionVariable_ArithmeticType { (*this).arithmeticType_ }
+    pub unsafe fn type_(this: *mut Self) -> ArithmeticType { (*this).arithmetic_type }
 
     #[inline]
     pub unsafe fn new(
@@ -639,17 +97,17 @@ impl InductionVariable {
         increment: *mut Node,
         init_value: *mut Node,
         zone: *mut Zone,
-        arithmeticType: InductionVariable_ArithmeticType,
+        arithmetic_type: ArithmeticType,
     ) -> Self {
         Self {
-            phi_: phi,
-            effect_phi_: effect_phi,
-            arith_: arith,
-            increment_: increment,
-            init_value_: init_value,
-            lower_bounds_: ZoneVector::<InductionVariable_Bound>::new(zone),
-            upper_bounds_: ZoneVector::<InductionVariable_Bound>::new(zone),
-            arithmeticType_: arithmeticType,
+            phi,
+            effect_phi,
+            arith,
+            increment,
+            init_value,
+            lower_bounds: ZoneVector::<InductionVariableBound>::new(zone),
+            upper_bounds: ZoneVector::<InductionVariableBound>::new(zone),
+            arithmetic_type,
         }
     }
 }
@@ -657,55 +115,584 @@ impl InductionVariable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopVariableOptimizer {
-    pub kAssumedLoopEntryIndex: i32,
-    pub kFirstBackedge: i32,
-    pub graph_: *mut TFGraph,
-    pub common_: *mut CommonOperatorBuilder,
-    pub zone_: *mut Zone,
-    pub limits_: NodeAuxData<FunctionalList<LoopVariableOptimizer_Constraint>>,
-    pub reduced_: NodeAuxData<bool>,
-    pub induction_vars_: internal_ZoneMap_b5bd3<i32, *mut InductionVariable>,
-}
-
-impl rt::Destroy for LoopVariableOptimizer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut LoopVariableOptimizer) { LoopVariableOptimizer::dtor(this) }
+    pub assumed_loop_entry_index: i32,
+    pub first_backedge: i32,
+    pub graph: *mut TFGraph,
+    pub common: *mut CommonOperatorBuilder,
+    pub zone: *mut Zone,
+    pub limits: NodeAuxData<FunctionalList<LoopVariableOptimizerConstraint>>,
+    pub reduced: NodeAuxData<bool>,
+    pub induction_vars: ZoneMap<i32, *mut InductionVariable>,
 }
 
 impl LoopVariableOptimizer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <internal_ZoneMap_b5bd3<i32, *mut InductionVariable>>::dtor(&raw mut (*this).induction_vars_);
-    }
-
-    #[inline]
-    pub unsafe fn induction_variables(this: *mut Self) -> *const internal_ZoneMap_b5bd3<i32, *mut InductionVariable> {
-        &raw const (*this).induction_vars_
+    pub unsafe fn destroy(this: *mut Self) {
+        <ZoneMap<i32, *mut InductionVariable>>::destroy(&raw mut (*this).induction_vars);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LoopVariableOptimizer_Constraint {
+pub struct LoopVariableOptimizerConstraint {
     pub left: *mut Node,
-    pub kind: InductionVariable_ConstraintKind,
+    pub kind: ConstraintKind,
     pub right: *mut Node,
 }
 
-impl LoopVariableOptimizer_Constraint {
+impl LoopVariableOptimizerConstraint {
     #[inline]
-    pub unsafe fn op_ne(this: *const Self, other: *const Self) -> bool {
+    pub unsafe fn ne(this: *const Self, other: *const Self) -> bool {
         (*this).left != (*other).left || (*this).kind != (*other).kind || (*this).right != (*other).right
     }
 }
 
 impl LoopVariableOptimizer {
     #[inline]
-    pub unsafe fn graph(this: *mut Self) -> *mut TFGraph { (*this).graph_ }
+    pub unsafe fn induction_variables(this: *mut Self) -> *const ZoneMap<i32, *mut InductionVariable> {
+        &raw const (*this).induction_vars
+    }
 
     #[inline]
-    pub unsafe fn common(this: *mut Self) -> *mut CommonOperatorBuilder { (*this).common_ }
+    pub unsafe fn graph(this: *mut Self) -> *mut TFGraph { (*this).graph }
 
     #[inline]
-    pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*this).zone_ }
+    pub unsafe fn common(this: *mut Self) -> *mut CommonOperatorBuilder { (*this).common }
+
+    #[inline]
+    pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*this).zone }
+}
+
+impl rt::Destroy for LoopVariableOptimizer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LoopVariableOptimizer) { LoopVariableOptimizer::destroy(this) }
+}
+
+impl Ne for LoopVariableOptimizerConstraint {
+    #[inline(always)]
+    unsafe fn ne(this: *const Self, other: *const Self) -> bool { LoopVariableOptimizerConstraint::ne(this, other) }
+}
+
+impl LoopVariableOptimizer {
+    pub unsafe fn construct(this: *mut Self, graph: *mut TFGraph, common: *mut CommonOperatorBuilder, zone: *mut Zone) {
+        (*this).assumed_loop_entry_index = 0;
+        (*this).first_backedge = 1;
+        (*this).graph = graph;
+        (*this).common = common;
+        (*this).zone = zone;
+        (*this).limits = NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::with_initial_size(
+            TFGraph::node_count(graph),
+            zone,
+        );
+        (*this).reduced = NodeAuxData::<bool>::with_initial_size_bool(TFGraph::node_count(graph), zone);
+        <ZoneMap<i32, *mut InductionVariable>>::construct(&raw mut (*this).induction_vars, zone);
+    }
+
+    pub unsafe fn run(this: *mut Self) {
+        rt::scoped!(ZoneQueue<*mut Node>, queue = ZoneQueue::<*mut Node>::new(Self::zone(this)));
+        QueueNodePtrZoneDeque::push_move_move::<64>(&raw mut queue.base, &mut TFGraph::start(Self::graph(this)));
+        rt::local!(queued = NodeMarker::<bool>::construct(Self::graph(this), 2));
+        while !QueueNodePtrZoneDeque::empty_2(&raw const queue.base) {
+            let node = *QueueNodePtrZoneDeque::front_2(&raw mut queue.base);
+            QueueNodePtrZoneDeque::pop::<64>(&raw mut queue.base);
+            NodeMarker::<bool>::set(queued, node, false);
+            let mut all_inputs_visited = true;
+            let inputs_end: i32 = if matches!(Node::opcode(node), IrOpcodeValue::Loop) {
+                (*this).first_backedge
+            } else {
+                Operator::control_input_count(Node::op(node))
+            };
+            for i in 0..inputs_end {
+                if !NodeAuxData::<bool>::get(&raw const (*this).reduced, NodeProperties::get_control_input(node, i)) {
+                    all_inputs_visited = false;
+                    break;
+                }
+            }
+            if !all_inputs_visited {
+                continue;
+            }
+            Self::visit_node(this, node);
+            NodeAuxData::<bool>::set(&raw mut (*this).reduced, node, &true);
+            // Queue control outputs.
+            let range = Node::use_edges(node);
+            let mut begin = range.begin();
+            let end = range.end();
+            while begin.ne(end) {
+                let edge = begin.deref();
+                if NodeProperties::is_control_edge(edge) && Operator::control_output_count(Node::op(edge.from())) > 0 {
+                    let use_ = edge.from();
+                    if matches!(Node::opcode(use_), IrOpcodeValue::Loop)
+                        && edge.index() != (*this).assumed_loop_entry_index
+                    {
+                        Self::visit_backedge(this, node, use_);
+                    } else if !NodeMarker::<bool>::get(queued, use_) {
+                        QueueNodePtrZoneDeque::push(&raw mut queue.base, &raw const use_);
+                        NodeMarker::<bool>::set(queued, use_, true);
+                    }
+                }
+                UseEdgesIterator::inc(&raw mut begin);
+            }
+        }
+    }
+}
+
+impl InductionVariable {
+    pub unsafe fn add_upper_bound(this: *mut Self, bound: *mut Node, kind: ConstraintKind) {
+        if FlagValues::TRACE_TURBO_LOOP.to_bool() {
+            {
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_4::<StdoutStream, *const Node>(
+                        shl::<StdoutStream, 4>(
+                            shl_3::<StdoutStream, u32>(
+                                shl::<StdoutStream, 8>(
+                                    shl_3::<StdoutStream, u32>(
+                                        shl::<StdoutStream, 21>(t.live(), rt::literal(b"New upper bound for \0")),
+                                        Node::id(Self::phi(this)),
+                                    ),
+                                    rt::literal(b" (loop \0"),
+                                ),
+                                Node::id(NodeProperties::get_control_input(Self::phi(this), 0)),
+                            ),
+                            rt::literal(b"): \0"),
+                        ),
+                        bound,
+                    ) as *mut basic_ostream,
+                    Some(endl),
+                );
+            }
+        }
+        ZoneVector::<InductionVariableBound>::push_back_move(
+            &raw mut (*this).upper_bounds,
+            &mut InductionVariableBound::new(bound, kind),
+        );
+    }
+
+    pub unsafe fn add_lower_bound(this: *mut Self, bound: *mut Node, kind: ConstraintKind) {
+        if FlagValues::TRACE_TURBO_LOOP.to_bool() {
+            {
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                shl_4::<StdoutStream, *const Node>(
+                    shl::<StdoutStream, 4>(
+                        shl_3::<StdoutStream, u32>(
+                            shl::<StdoutStream, 8>(
+                                shl_3::<StdoutStream, u32>(
+                                    shl::<StdoutStream, 21>(t.live(), rt::literal(b"New lower bound for \0")),
+                                    Node::id(Self::phi(this)),
+                                ),
+                                rt::literal(b" (loop \0"),
+                            ),
+                            Node::id(NodeProperties::get_control_input(Self::phi(this), 0)),
+                        ),
+                        rt::literal(b"): \0"),
+                    ),
+                    bound,
+                );
+            }
+        }
+        ZoneVector::<InductionVariableBound>::push_back_move(
+            &raw mut (*this).lower_bounds,
+            &mut InductionVariableBound::new(bound, kind),
+        );
+    }
+}
+
+impl LoopVariableOptimizer {
+    pub unsafe fn visit_backedge(this: *mut Self, from: *mut Node, loop_: *mut Node) {
+        if Operator::control_input_count(Node::op(loop_)) != 2 {
+            return;
+        }
+        // Go through the constraints, and update the induction variables in
+        // this loop if they are involved in the constraint.
+        let range =
+            NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::get(&raw const (*this).limits, from);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let constraint = *begin.deref();
+            if matches!(Node::opcode(constraint.left), IrOpcodeValue::Phi)
+                && NodeProperties::get_control_input(constraint.left, 0) == loop_
+            {
+                let var = MapInductionVariable::find(
+                    &raw mut (*this).induction_vars.base,
+                    &(Node::id(constraint.left) as i32),
+                );
+                if ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(
+                    var,
+                    MapInductionVariable::end(&raw mut (*this).induction_vars.base),
+                ) {
+                    InductionVariable::add_upper_bound(
+                        (*__map_iterator::<TreeIteratorInductionVariable>::arrow(&raw const var)).second,
+                        constraint.right,
+                        constraint.kind,
+                    );
+                }
+            }
+            if matches!(Node::opcode(constraint.right), IrOpcodeValue::Phi)
+                && NodeProperties::get_control_input(constraint.right, 0) == loop_
+            {
+                let var = MapInductionVariable::find(
+                    &raw mut (*this).induction_vars.base,
+                    &(Node::id(constraint.right) as i32),
+                );
+                if ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(
+                    var,
+                    MapInductionVariable::end(&raw mut (*this).induction_vars.base),
+                ) {
+                    InductionVariable::add_lower_bound(
+                        (*__map_iterator::<TreeIteratorInductionVariable>::arrow(&raw const var)).second,
+                        constraint.left,
+                        constraint.kind,
+                    );
+                }
+            }
+            FunctionalListIterator::<LoopVariableOptimizerConstraint>::inc(&raw mut begin);
+        }
+    }
+
+    pub unsafe fn visit_node(this: *mut Self, node: *mut Node) {
+        match Node::opcode(node) {
+            IrOpcodeValue::Merge => {
+                Self::visit_merge(this, node);
+            }
+            IrOpcodeValue::Loop => {
+                Self::visit_loop(this, node);
+            }
+            IrOpcodeValue::IfFalse => {
+                Self::visit_if(this, node, false);
+            }
+            IrOpcodeValue::IfTrue => {
+                Self::visit_if(this, node, true);
+            }
+            IrOpcodeValue::Start => {
+                Self::visit_start(this, node);
+            }
+            IrOpcodeValue::LoopExit => {
+                Self::visit_loop_exit(this, node);
+            }
+            _ => {
+                Self::visit_other_control(this, node);
+            }
+        }
+    }
+
+    pub unsafe fn visit_merge(this: *mut Self, node: *mut Node) {
+        // Merge the limits of all incoming edges.
+        let mut merged = NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::get(
+            &raw const (*this).limits,
+            Node::input_at(node, 0),
+        );
+        let mut i: i32 = 1;
+        while i < Node::input_count(node) {
+            FunctionalList::<LoopVariableOptimizerConstraint>::reset_to_common_ancestor(
+                &raw mut merged,
+                NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::get(
+                    &raw const (*this).limits,
+                    Node::input_at(node, i),
+                ),
+            );
+            i += 1;
+        }
+        NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::set(
+            &raw mut (*this).limits,
+            node,
+            &raw const merged,
+        );
+    }
+
+    pub unsafe fn visit_loop(this: *mut Self, node: *mut Node) {
+        Self::detect_induction_variables(this, node);
+        // Conservatively take the limits from the loop entry here.
+        Self::take_conditions_from_first_control(this, node);
+    }
+
+    pub unsafe fn visit_if(this: *mut Self, node: *mut Node, polarity: bool) {
+        let branch = Node::input_at(node, 0);
+        let cond = Node::input_at(branch, 0);
+        let mut limits =
+            NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::get(&raw const (*this).limits, branch);
+        // Normalize to less than comparison.
+        match Node::opcode(cond) {
+            IrOpcodeValue::JSLessThan | IrOpcodeValue::NumberLessThan | IrOpcodeValue::SpeculativeNumberLessThan => {
+                Self::add_cmp_to_limits(this, &raw mut limits, cond, ConstraintKind::Strict, polarity);
+            }
+            IrOpcodeValue::JSGreaterThan => {
+                Self::add_cmp_to_limits(this, &raw mut limits, cond, ConstraintKind::NonStrict, !polarity);
+            }
+            IrOpcodeValue::JSLessThanOrEqual
+            | IrOpcodeValue::NumberLessThanOrEqual
+            | IrOpcodeValue::SpeculativeNumberLessThanOrEqual => {
+                Self::add_cmp_to_limits(this, &raw mut limits, cond, ConstraintKind::NonStrict, polarity);
+            }
+            IrOpcodeValue::JSGreaterThanOrEqual => {
+                Self::add_cmp_to_limits(this, &raw mut limits, cond, ConstraintKind::Strict, !polarity);
+            }
+            _ => {}
+        }
+        NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::set(
+            &raw mut (*this).limits,
+            node,
+            &raw const limits,
+        );
+    }
+
+    pub unsafe fn add_cmp_to_limits(
+        this: *mut Self,
+        limits: *mut FunctionalList<LoopVariableOptimizerConstraint>,
+        node: *mut Node,
+        mut kind: ConstraintKind,
+        polarity: bool,
+    ) {
+        let left = Node::input_at(node, 0);
+        let right = Node::input_at(node, 1);
+        if !Self::find_induction_variable(this, left).is_null() || !Self::find_induction_variable(this, right).is_null()
+        {
+            if polarity {
+                FunctionalList::<LoopVariableOptimizerConstraint>::push_front(
+                    limits,
+                    LoopVariableOptimizerConstraint { left, kind, right },
+                    Self::zone(this),
+                );
+            } else {
+                kind = if matches!(kind, ConstraintKind::Strict) {
+                    ConstraintKind::NonStrict
+                } else {
+                    ConstraintKind::Strict
+                };
+                FunctionalList::<LoopVariableOptimizerConstraint>::push_front(
+                    limits,
+                    LoopVariableOptimizerConstraint { left: right, kind, right: left },
+                    Self::zone(this),
+                );
+            }
+        }
+    }
+
+    pub unsafe fn visit_start(this: *mut Self, node: *mut Node) {
+        NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::set(
+            &raw mut (*this).limits,
+            node,
+            &FunctionalList::<LoopVariableOptimizerConstraint>::new(),
+        );
+    }
+
+    pub unsafe fn visit_loop_exit(this: *mut Self, node: *mut Node) {
+        Self::take_conditions_from_first_control(this, node);
+    }
+
+    pub unsafe fn visit_other_control(this: *mut Self, node: *mut Node) {
+        Self::take_conditions_from_first_control(this, node);
+    }
+
+    pub unsafe fn take_conditions_from_first_control(this: *mut Self, node: *mut Node) {
+        NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::set(
+            &raw mut (*this).limits,
+            node,
+            &NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::get(
+                &raw const (*this).limits,
+                NodeProperties::get_control_input(node, 0),
+            ),
+        );
+    }
+
+    pub unsafe fn find_induction_variable(this: *mut Self, node: *mut Node) -> *const InductionVariable {
+        let var = MapInductionVariable::find(&raw mut (*this).induction_vars.base, &(Node::id(node) as i32));
+        if ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(
+            var,
+            MapInductionVariable::end(&raw mut (*this).induction_vars.base),
+        ) {
+            return (*__map_iterator::<TreeIteratorInductionVariable>::arrow(&raw const var)).second;
+        }
+        std::ptr::null::<InductionVariable>()
+    }
+
+    pub unsafe fn try_get_induction_variable(this: *mut Self, phi: *mut Node) -> *mut InductionVariable {
+        let loop_ = NodeProperties::get_control_input(phi, 0);
+        let initial = Node::input_at(phi, 0);
+        let arith = Node::input_at(phi, 1);
+        let mut arithmetic_type = ArithmeticType::Addition;
+        if matches!(Node::opcode(arith), IrOpcodeValue::JSAdd)
+            || matches!(Node::opcode(arith), IrOpcodeValue::NumberAdd)
+            || matches!(Node::opcode(arith), IrOpcodeValue::SpeculativeNumberAdd)
+            || matches!(Node::opcode(arith), IrOpcodeValue::SpeculativeAdditiveSafeIntegerAdd)
+            || matches!(Node::opcode(arith), IrOpcodeValue::SpeculativeSmallIntegerAdd)
+        {
+            arithmetic_type = ArithmeticType::Addition;
+        } else if matches!(Node::opcode(arith), IrOpcodeValue::JSSubtract)
+            || matches!(Node::opcode(arith), IrOpcodeValue::NumberSubtract)
+            || matches!(Node::opcode(arith), IrOpcodeValue::SpeculativeNumberSubtract)
+            || matches!(Node::opcode(arith), IrOpcodeValue::SpeculativeAdditiveSafeIntegerSubtract)
+            || matches!(Node::opcode(arith), IrOpcodeValue::SpeculativeSmallIntegerSubtract)
+        {
+            arithmetic_type = ArithmeticType::Subtraction;
+        } else {
+            return std::ptr::null_mut::<InductionVariable>();
+        }
+        // We allow a few additional conversions on the lhs of the arithmetic
+        // operation. This needs to be kept in sync with the corresponding code in
+        // {Typer::Visitor::induction_variable_phi_type_is_prefixed_point}.
+        // TODO(jarin) Support both sides.
+        let mut input = Node::input_at(arith, 0);
+        if matches!(Node::opcode(input), IrOpcodeValue::SpeculativeToNumber)
+            || matches!(Node::opcode(input), IrOpcodeValue::JSToNumber)
+            || matches!(Node::opcode(input), IrOpcodeValue::JSToNumberConvertBigInt)
+        {
+            input = Node::input_at(input, 0);
+        }
+        if input != phi {
+            return std::ptr::null_mut::<InductionVariable>();
+        }
+        let mut effect_phi: *mut Node = std::ptr::null_mut::<Node>();
+        let range = Node::uses(loop_);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let use_ = begin.deref();
+            if matches!(Node::opcode(use_), IrOpcodeValue::EffectPhi) {
+                effect_phi = use_;
+            }
+            UsesConstIterator::inc(&raw mut begin);
+        }
+        if effect_phi.is_null() {
+            return std::ptr::null_mut::<InductionVariable>();
+        }
+        let incr = Node::input_at(arith, 1);
+        Zone::make::<InductionVariable>(
+            Self::zone(this),
+            InductionVariable::new(phi, effect_phi, arith, incr, initial, Self::zone(this), arithmetic_type),
+        )
+    }
+
+    pub unsafe fn detect_induction_variables(this: *mut Self, loop_: *mut Node) {
+        if Operator::control_input_count(Node::op(loop_)) != 2 {
+            return;
+        }
+        if FlagValues::TRACE_TURBO_LOOP.to_bool() {
+            print_f(c"Loop variables for loop %i:".as_ptr(), rt::va!(Node::id(loop_)));
+        }
+        let range = Node::use_edges(loop_);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let edge = begin.deref();
+            if NodeProperties::is_control_edge(edge) && matches!(Node::opcode(edge.from()), IrOpcodeValue::Phi) {
+                let phi = edge.from();
+                let induction_var = Self::try_get_induction_variable(this, phi);
+                if !induction_var.is_null() {
+                    *MapInductionVariable::index_move(
+                        &raw mut (*this).induction_vars.base,
+                        &mut (Node::id(phi) as i32),
+                    ) = induction_var;
+                    if FlagValues::TRACE_TURBO_LOOP.to_bool() {
+                        print_f(c" %i".as_ptr(), rt::va!(Node::id(InductionVariable::phi(induction_var))));
+                    }
+                }
+            }
+            UseEdgesIterator::inc(&raw mut begin);
+        }
+        if FlagValues::TRACE_TURBO_LOOP.to_bool() {
+            print_f(c"\n".as_ptr(), rt::va!());
+        }
+    }
+
+    pub unsafe fn change_to_induction_variable_phis(this: *mut Self) {
+        let mut begin = MapInductionVariable::begin(&raw mut (*this).induction_vars.base);
+        let end = MapInductionVariable::end(&raw mut (*this).induction_vars.base);
+        while ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(begin, end) {
+            'next: {
+                let entry = *__map_iterator::<TreeIteratorInductionVariable>::deref(&raw const begin);
+                // It only make sense to analyze the induction variables if
+                // there is a bound.
+                let induction_var = entry.second;
+                if ZoneVector::<InductionVariableBound>::empty(InductionVariable::upper_bounds(induction_var))
+                    && ZoneVector::<InductionVariableBound>::empty(InductionVariable::lower_bounds(induction_var))
+                {
+                    break 'next;
+                }
+                // Insert the increment value to the value inputs.
+                Node::insert_input(
+                    InductionVariable::phi(induction_var),
+                    TFGraph::zone(Self::graph(this)),
+                    Node::input_count(InductionVariable::phi(induction_var)).wrapping_sub(1),
+                    InductionVariable::increment(induction_var),
+                );
+                // Insert the bound inputs to the value inputs.
+                let range = InductionVariable::lower_bounds(induction_var);
+                for bound in rt::values(
+                    ZoneVector::<InductionVariableBound>::begin_const(range),
+                    ZoneVector::<InductionVariableBound>::end_const(range),
+                ) {
+                    Node::insert_input(
+                        InductionVariable::phi(induction_var),
+                        TFGraph::zone(Self::graph(this)),
+                        Node::input_count(InductionVariable::phi(induction_var)).wrapping_sub(1),
+                        bound.bound,
+                    );
+                }
+                let range_2 = InductionVariable::upper_bounds(induction_var);
+                for bound in rt::values(
+                    ZoneVector::<InductionVariableBound>::begin_const(range_2),
+                    ZoneVector::<InductionVariableBound>::end_const(range_2),
+                ) {
+                    Node::insert_input(
+                        InductionVariable::phi(induction_var),
+                        TFGraph::zone(Self::graph(this)),
+                        Node::input_count(InductionVariable::phi(induction_var)).wrapping_sub(1),
+                        bound.bound,
+                    );
+                }
+                NodeProperties::change_op(
+                    InductionVariable::phi(induction_var),
+                    CommonOperatorBuilder::induction_variable_phi(
+                        Self::common(this),
+                        Node::input_count(InductionVariable::phi(induction_var)).wrapping_sub(1),
+                    ),
+                );
+            }
+            __map_iterator::<TreeIteratorInductionVariable>::inc(&raw mut begin);
+        }
+    }
+
+    pub unsafe fn change_to_phis_and_insert_guards(this: *mut Self) {
+        let mut begin = MapInductionVariable::begin(&raw mut (*this).induction_vars.base);
+        let end = MapInductionVariable::end(&raw mut (*this).induction_vars.base);
+        while ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(begin, end) {
+            let entry = *__map_iterator::<TreeIteratorInductionVariable>::deref(&raw const begin);
+            let induction_var = entry.second;
+            if matches!(Node::opcode(InductionVariable::phi(induction_var)), IrOpcodeValue::InductionVariablePhi) {
+                // Turn the induction variable phi back to normal phi.
+                let value_count: i32 = 2;
+                let control = NodeProperties::get_control_input(InductionVariable::phi(induction_var), 0);
+                Node::trim_input_count(InductionVariable::phi(induction_var), value_count + 1);
+                Node::replace_input(InductionVariable::phi(induction_var), value_count, control);
+                NodeProperties::change_op(
+                    InductionVariable::phi(induction_var),
+                    CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Tagged, value_count),
+                );
+                // If the backedge is not a subtype of the phi's type, we insert a sigma
+                // to get the typing right.
+                let backedge_value = Node::input_at(InductionVariable::phi(induction_var), 1);
+                let backedge_type = NodeProperties::get_type(backedge_value);
+                let phi_type = NodeProperties::get_type(InductionVariable::phi(induction_var));
+                if !Type::is(&raw const backedge_type, phi_type) {
+                    let loop_ = NodeProperties::get_control_input(InductionVariable::phi(induction_var), 0);
+                    let backedge_control = Node::input_at(loop_, 1);
+                    let backedge_effect =
+                        NodeProperties::get_effect_input(InductionVariable::effect_phi(induction_var), 1);
+                    let rename = TFGraph::new_node_node_node_operator_3(
+                        Self::graph(this),
+                        CommonOperatorBuilder::type_guard(Self::common(this), phi_type),
+                        backedge_value,
+                        backedge_effect,
+                        backedge_control,
+                    );
+                    Node::replace_input(InductionVariable::effect_phi(induction_var), 1, rename);
+                    Node::replace_input(InductionVariable::phi(induction_var), 1, rename);
+                }
+            }
+            __map_iterator::<TreeIteratorInductionVariable>::inc(&raw mut begin);
+        }
+    }
 }

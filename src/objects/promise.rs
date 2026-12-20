@@ -11,188 +11,21 @@ use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::microtask::Microtask;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{
-    Tagged_Object, Tagged_Union_JSReceiver_Undefined, Tagged_Union_Smi_PromiseReaction, internal_Tagged_351e1,
-    internal_Tagged_c3d49,
+use crate::src::objects::tagged::{Tagged, TaggedJSReceiver, TaggedObject, TaggedSmiUnionPromiseReaction, TaggedUnion};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberJSReceiver, TaggedMemberSmiPromiseReaction};
+use crate::src::objects::union::{
+    UnionHeapNumberBigInt, UnionJSFunctionJSGeneratorObject, UnionJSGeneratorObjectUndefined, UnionPromiseCapability,
 };
-use crate::src::objects::tagged_field::{
-    TaggedMember, TaggedMember_Union_JSReceiver_Undefined, TaggedMember_Union_Smi_PromiseReaction,
-};
-use crate::src::objects::union::{JSAny, Union_JSBoundFunction_845e, Union_JSPromise_98dd, Union_Undefined_7b86};
 use rt::offset_of;
-
-impl PromiseReactionJobTask {
-    #[inline]
-    pub unsafe fn set_argument(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::store_Tagged_Object(
-            &raw mut (*this).argument_,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context> {
-        (*this).context_.internal_load_const_2c95f()
-    }
-
-    #[inline]
-    pub unsafe fn set_context(this: *mut Self, value: internal_Tagged_c3d49<Context>, mode: WriteBarrierMode) {
-        <TaggedMember<Context>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).context_,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn handler(this: *const Self) -> internal_Tagged_351e1<Union_Undefined_7b86> {
-        (*this).handler_.internal_load_const_f543d()
-    }
-
-    #[inline]
-    pub unsafe fn set_handler(
-        this: *mut Self,
-        value: internal_Tagged_351e1<Union_Undefined_7b86>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<Union_Undefined_7b86>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).handler_,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn promise_or_capability(this: *const Self) -> internal_Tagged_351e1<Union_JSPromise_98dd> {
-        (*this).promise_or_capability_.internal_load_const_f543d()
-    }
-}
-
-impl PromiseResolveThenableJobTask {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        promise_to_resolve: internal_Tagged_c3d49<JSPromise>,
-        thenable: internal_Tagged_c3d49<JSReceiver>,
-        then: internal_Tagged_c3d49<JSReceiver>,
-        context: internal_Tagged_c3d49<Context>,
-        continuation_preserved_embedder_data: Tagged_Object,
-    ) {
-        Microtask::ctor(
-            this as *mut Microtask,
-            witness,
-            AllocationWitness::roots(witness).promise_resolve_thenable_job_task_map(),
-            continuation_preserved_embedder_data,
-        );
-        <TaggedMember<Context>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).context_,
-            witness,
-            context,
-        );
-        <TaggedMember<JSPromise>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).promise_to_resolve_,
-            witness,
-            promise_to_resolve,
-        );
-        <TaggedMember<JSReceiver>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).thenable_,
-            witness,
-            thenable,
-        );
-        <TaggedMember<JSReceiver>>::internal_ctor_AllocationWitness_ref_T_b078b(&raw mut (*this).then_, witness, then);
-    }
-
-    #[inline]
-    pub unsafe fn promise_to_resolve(this: *const Self) -> internal_Tagged_c3d49<JSPromise> {
-        (*this).promise_to_resolve_.internal_load_const_2c95f()
-    }
-}
-
-impl PromiseCapability {
-    /// PromiseCapability
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        promise: Tagged_Union_JSReceiver_Undefined,
-        resolve: internal_Tagged_351e1<JSAny, Tagged_Object>,
-        reject: internal_Tagged_351e1<JSAny, Tagged_Object>,
-    ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).promise_capability_map());
-        TaggedMember_Union_JSReceiver_Undefined::internal_ctor_AllocationWitness_ref_T_e5ded(
-            &raw mut (*this).promise_,
-            witness,
-            promise,
-        );
-        <TaggedMember<JSAny>>::internal_ctor_AllocationWitness_ref_T_f6ca3(&raw mut (*this).resolve_, witness, resolve);
-        <TaggedMember<JSAny>>::internal_ctor_AllocationWitness_ref_T_f6ca3(&raw mut (*this).reject_, witness, reject);
-    }
-
-    #[inline]
-    pub unsafe fn promise(this: *const Self) -> Tagged_Union_JSReceiver_Undefined {
-        (*this).promise_.internal_load_const_f543d()
-    }
-
-    #[inline]
-    pub unsafe fn resolve(this: *const Self) -> internal_Tagged_351e1<JSAny, Tagged_Object> {
-        (*this).resolve_.internal_load_const_8b84d()
-    }
-
-    #[inline]
-    pub unsafe fn reject(this: *const Self) -> internal_Tagged_351e1<JSAny, Tagged_Object> {
-        (*this).reject_.internal_load_const_8b84d()
-    }
-}
-
-impl PromiseReaction {
-    #[inline]
-    pub unsafe fn next(this: *const Self) -> Tagged_Union_Smi_PromiseReaction {
-        (*this).next_.internal_load_const_8b84d()
-    }
-
-    #[inline]
-    pub unsafe fn set_next(this: *mut Self, value: Tagged_Union_Smi_PromiseReaction, mode: WriteBarrierMode) {
-        TaggedMember_Union_Smi_PromiseReaction::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
-            &raw mut (*this).next_,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn reject_handler(this: *const Self) -> internal_Tagged_351e1<Union_JSBoundFunction_845e> {
-        <internal_Tagged_351e1<Union_JSBoundFunction_845e>>::internal_new_T_674_03053::<Union_Undefined_7b86>(
-            (*this).reject_handler_.internal_load_const_f543d(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn fulfill_handler(this: *const Self) -> internal_Tagged_351e1<Union_JSBoundFunction_845e> {
-        <internal_Tagged_351e1<Union_JSBoundFunction_845e>>::internal_new_T_674_03053::<Union_Undefined_7b86>(
-            (*this).fulfill_handler_.internal_load_const_f543d(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn promise_or_capability(this: *const Self) -> internal_Tagged_351e1<Union_JSPromise_98dd> {
-        (*this).promise_or_capability_.internal_load_const_f543d()
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PromiseReactionJobTask {
     pub base: Microtask,
-    pub argument_: TaggedMember<Object>,
-    pub context_: TaggedMember<Context>,
-    pub handler_: TaggedMember<Union_Undefined_7b86>,
-    pub promise_or_capability_: TaggedMember<Union_JSPromise_98dd>,
+    pub argument: TaggedMember<Object>,
+    pub context: TaggedMember<Context>,
+    pub handler: TaggedMember<UnionJSGeneratorObjectUndefined>,
+    pub promise_or_capability: TaggedMember<UnionPromiseCapability>,
 }
 
 #[repr(C)]
@@ -211,61 +44,208 @@ pub struct PromiseRejectReactionJobTask {
 #[derive(Clone, Copy)]
 pub struct PromiseResolveThenableJobTask {
     pub base: Microtask,
-    pub context_: TaggedMember<Context>,
-    pub promise_to_resolve_: TaggedMember<JSPromise>,
-    pub thenable_: TaggedMember<JSReceiver>,
-    pub then_: TaggedMember<JSReceiver>,
+    pub context: TaggedMember<Context>,
+    pub promise_to_resolve: TaggedMember<JSPromise>,
+    pub thenable: TaggedMember<JSReceiver>,
+    pub then: TaggedMember<JSReceiver>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PromiseCapability {
     pub base: Struct,
-    pub promise_: TaggedMember_Union_JSReceiver_Undefined,
-    pub resolve_: TaggedMember<JSAny>,
-    pub reject_: TaggedMember<JSAny>,
+    pub promise: TaggedMemberJSReceiver,
+    pub resolve: TaggedMember<UnionHeapNumberBigInt>,
+    pub reject: TaggedMember<UnionHeapNumberBigInt>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PromiseReaction {
     pub base: Struct,
-    pub continuation_preserved_embedder_data_: TaggedMember<Object>,
-    pub next_: TaggedMember_Union_Smi_PromiseReaction,
-    pub reject_handler_: TaggedMember<Union_Undefined_7b86>,
-    pub fulfill_handler_: TaggedMember<Union_Undefined_7b86>,
-    pub promise_or_capability_: TaggedMember<Union_JSPromise_98dd>,
+    pub continuation_preserved_embedder_data: TaggedMember<Object>,
+    pub next: TaggedMemberSmiPromiseReaction,
+    pub reject_handler: TaggedMember<UnionJSGeneratorObjectUndefined>,
+    pub fulfill_handler: TaggedMember<UnionJSGeneratorObjectUndefined>,
+    pub promise_or_capability: TaggedMember<UnionPromiseCapability>,
 }
 
-pub type PromiseReaction_Type = u32;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PromiseReactionType {
+    Fulfill,
+    Reject,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectTraitsPromiseReaction {
+    pub _empty: u8,
+}
+
+impl ObjectTraitsPromiseReaction {
+    pub const FULFILL_HANDLER_OFFSET: i32 = offset_of!(PromiseReaction, fulfill_handler) as i32;
+
+    pub const PROMISE_OR_CAPABILITY_OFFSET: i32 = offset_of!(PromiseReaction, promise_or_capability) as i32;
+
+    pub const CONTINUATION_PRESERVED_EMBEDDER_DATA_OFFSET: i32 =
+        offset_of!(PromiseReaction, continuation_preserved_embedder_data) as i32;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectTraitsPromiseReactionJobTask {
+    pub _empty: u8,
+}
+
+impl ObjectTraitsPromiseReactionJobTask {
+    pub const HANDLER_OFFSET: i32 = offset_of!(PromiseReactionJobTask, handler) as i32;
+
+    pub const PROMISE_OR_CAPABILITY_OFFSET: i32 = offset_of!(PromiseReactionJobTask, promise_or_capability) as i32;
+}
+
+impl PromiseReactionJobTask {
+    #[inline]
+    pub unsafe fn set_argument(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
+        <TaggedMember<Object>>::store_object(&raw mut (*this).argument, &raw mut (*this).base.base.base, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn context(this: *const Self) -> Tagged<Context> { (*this).context.load() }
+
+    #[inline]
+    pub unsafe fn set_context(this: *mut Self, value: Tagged<Context>, mode: WriteBarrierMode) {
+        <TaggedMember<Context>>::store(&raw mut (*this).context, &raw mut (*this).base.base.base, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn handler(this: *const Self) -> TaggedUnion<UnionJSGeneratorObjectUndefined> {
+        (*this).handler.load_2()
+    }
+
+    #[inline]
+    pub unsafe fn set_handler(
+        this: *mut Self,
+        value: TaggedUnion<UnionJSGeneratorObjectUndefined>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<UnionJSGeneratorObjectUndefined>>::store_heap_object_ptr(
+            &raw mut (*this).handler,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn promise_or_capability(this: *const Self) -> TaggedUnion<UnionPromiseCapability> {
+        (*this).promise_or_capability.load_2()
+    }
+}
+
+impl PromiseResolveThenableJobTask {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        promise_to_resolve: Tagged<JSPromise>,
+        thenable: Tagged<JSReceiver>,
+        then: Tagged<JSReceiver>,
+        context: Tagged<Context>,
+        continuation_preserved_embedder_data: TaggedObject,
+    ) {
+        Microtask::construct(
+            this as *mut Microtask,
+            witness,
+            AllocationWitness::roots(witness).promise_resolve_thenable_job_task_map(),
+            continuation_preserved_embedder_data,
+        );
+        <TaggedMember<Context>>::construct_with_witness::<Tagged<Context>>(&raw mut (*this).context, witness, context);
+        <TaggedMember<JSPromise>>::construct_with_witness::<Tagged<JSPromise>>(
+            &raw mut (*this).promise_to_resolve,
+            witness,
+            promise_to_resolve,
+        );
+        <TaggedMember<JSReceiver>>::construct_with_witness::<Tagged<JSReceiver>>(
+            &raw mut (*this).thenable,
+            witness,
+            thenable,
+        );
+        <TaggedMember<JSReceiver>>::construct_with_witness::<Tagged<JSReceiver>>(&raw mut (*this).then, witness, then);
+    }
+
+    #[inline]
+    pub unsafe fn promise_to_resolve(this: *const Self) -> Tagged<JSPromise> { (*this).promise_to_resolve.load() }
+}
+
+impl PromiseCapability {
+    /// PromiseCapability
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        promise: TaggedJSReceiver,
+        resolve: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+        reject: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+    ) {
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).promise_capability_map());
+        TaggedMemberJSReceiver::construct_with_witness::<TaggedJSReceiver>(&raw mut (*this).promise, witness, promise);
+        <TaggedMember<UnionHeapNumberBigInt>>::construct_with_witness::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>>(
+            &raw mut (*this).resolve,
+            witness,
+            resolve,
+        );
+        <TaggedMember<UnionHeapNumberBigInt>>::construct_with_witness::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>>(
+            &raw mut (*this).reject,
+            witness,
+            reject,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn promise(this: *const Self) -> TaggedJSReceiver { (*this).promise.load_2() }
+
+    #[inline]
+    pub unsafe fn resolve(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
+        (*this).resolve.load_3()
+    }
+
+    #[inline]
+    pub unsafe fn reject(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
+        (*this).reject.load_3()
+    }
+}
+
 impl PromiseReaction {
-    pub const kFulfill: PromiseReaction_Type = 0;
-    pub const kReject: PromiseReaction_Type = 1;
-}
+    #[inline]
+    pub unsafe fn next(this: *const Self) -> TaggedSmiUnionPromiseReaction { (*this).next.load_3() }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectTraits_PromiseReaction {
-    pub _empty: u8,
-}
+    #[inline]
+    pub unsafe fn set_next(this: *mut Self, value: TaggedSmiUnionPromiseReaction, mode: WriteBarrierMode) {
+        TaggedMemberSmiPromiseReaction::store_heap_object_ptr_2(
+            &raw mut (*this).next,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
+    }
 
-impl ObjectTraits_PromiseReaction {
-    pub const kFulfillHandlerOffset: i32 = offset_of!(PromiseReaction, fulfill_handler_) as i32;
+    #[inline]
+    pub unsafe fn reject_handler(this: *const Self) -> TaggedUnion<UnionJSFunctionJSGeneratorObject> {
+        <TaggedUnion<UnionJSFunctionJSGeneratorObject>>::from_tagged_union::<UnionJSGeneratorObjectUndefined>(
+            (*this).reject_handler.load_2(),
+        )
+    }
 
-    pub const kPromiseOrCapabilityOffset: i32 = offset_of!(PromiseReaction, promise_or_capability_) as i32;
+    #[inline]
+    pub unsafe fn fulfill_handler(this: *const Self) -> TaggedUnion<UnionJSFunctionJSGeneratorObject> {
+        <TaggedUnion<UnionJSFunctionJSGeneratorObject>>::from_tagged_union::<UnionJSGeneratorObjectUndefined>(
+            (*this).fulfill_handler.load_2(),
+        )
+    }
 
-    pub const kContinuationPreservedEmbedderDataOffset: i32 =
-        offset_of!(PromiseReaction, continuation_preserved_embedder_data_) as i32;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectTraits_PromiseReactionJobTask {
-    pub _empty: u8,
-}
-
-impl ObjectTraits_PromiseReactionJobTask {
-    pub const kHandlerOffset: i32 = offset_of!(PromiseReactionJobTask, handler_) as i32;
-
-    pub const kPromiseOrCapabilityOffset: i32 = offset_of!(PromiseReactionJobTask, promise_or_capability_) as i32;
+    #[inline]
+    pub unsafe fn promise_or_capability(this: *const Self) -> TaggedUnion<UnionPromiseCapability> {
+        (*this).promise_or_capability.load_2()
+    }
 }

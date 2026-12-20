@@ -14,74 +14,93 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/sysinfo.h
 
-use crate::lib::__vector::vector::{vector_CacheInfo, vector_f64};
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::lib::string::basic_string;
+use crate::lib::vector::{VectorCacheInfo, VectorF64Allocator};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CPUInfo {
     pub num_cpus: i32,
-    pub scaling: CPUInfo_Scaling,
+    pub scaling: CPUInfoScaling,
     pub cycles_per_second: f64,
-    pub caches: vector_CacheInfo,
-    pub load_avg: vector_f64,
+    pub caches: VectorCacheInfo,
+    pub load_avg: VectorF64Allocator,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CPUInfo_CacheInfo {
+pub struct CacheInfo {
     pub type_: basic_string<i8>,
     pub level_: i32,
     pub size: i32,
     pub num_sharing: i32,
 }
 
-impl rt::Destroy for CPUInfo_CacheInfo {
+impl rt::Destroy for CacheInfo {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CPUInfo_CacheInfo) { CPUInfo_CacheInfo::dtor(this) }
+    unsafe fn destroy(this: *mut CacheInfo) { CacheInfo::destroy(this) }
 }
 
-impl CPUInfo_CacheInfo {
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CPUInfoScaling {
+    UNKNOWN,
+    ENABLED,
+    DISABLED,
+}
+
+impl CacheInfo {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { <basic_string<i8>>::ctor(&raw mut (*this).type_); }
+    pub unsafe fn construct(this: *mut Self) { <basic_string<i8>>::construct(&raw mut (*this).type_); }
 
     #[inline]
-    pub unsafe fn benchmark_ctor_CacheInfo_ref_13c62(this: *mut Self, p1: *const Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, &raw const (*p1).type_);
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        <basic_string<i8>>::construct_copy(&raw mut (*this).type_, &raw const (*p1).type_);
         (*this).level_ = (*p1).level_;
         (*this).size = (*p1).size;
         (*this).num_sharing = (*p1).num_sharing;
     }
 
     #[inline]
-    pub unsafe fn benchmark_ctor_CacheInfo_ref_deb8e(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, &raw mut (*p1).type_);
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        <basic_string<i8>>::construct_move(&raw mut (*this).type_, &raw mut (*p1).type_);
         (*this).level_ = (*p1).level_;
         (*this).size = (*p1).size;
         (*this).num_sharing = (*p1).num_sharing;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).type_); }
+    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).type_); }
 }
 
-pub type CPUInfo_Scaling = u32;
-impl CPUInfo {
-    pub const UNKNOWN: CPUInfo_Scaling = 0;
-    pub const ENABLED: CPUInfo_Scaling = 1;
-    pub const DISABLED: CPUInfo_Scaling = 2;
+impl ConstructCopy<*const CacheInfo, 0, (), (), (), (), (), (), (), (), (), (), 0> for CacheInfo {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { CacheInfo::construct_copy(this, p1) }
+}
+
+impl ConstructCopy<*mut CacheInfo, 0, (), (), (), (), (), (), (), (), (), (), 0> for CacheInfo {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { CacheInfo::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for CacheInfo {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { CacheInfo::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SystemInfo {
     pub name: basic_string<i8>,
-    pub ASLRStatus: SystemInfo_ASLR,
+    pub aslr_status: SystemInfoASLR,
 }
 
-pub type SystemInfo_ASLR = i32;
-pub mod system_info_aslr {
-    pub const UNKNOWN: i32 = 0;
-    pub const ENABLED: i32 = 1;
-    pub const DISABLED: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SystemInfoASLR {
+    UNKNOWN,
+    ENABLED,
+    DISABLED,
 }

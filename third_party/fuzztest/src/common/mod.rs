@@ -2,6 +2,7 @@ pub mod bazel;
 pub mod blob_file;
 pub mod crashing_input_filename;
 pub mod defs;
+pub mod fuzztest_status_macros;
 pub mod hash;
 pub mod remote_file;
 pub mod remote_file_oss;

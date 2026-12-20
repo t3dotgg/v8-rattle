@@ -7,13 +7,13 @@
 use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_promise::Promise;
 use crate::src::common::globals::WasmCodePointer;
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase, MixingHashState};
 
-pub unsafe fn FUNCTION_CAST_fn(addr: usize) -> Option<unsafe fn(usize, usize) -> MaybeLocal<Promise>> {
+pub unsafe fn function_cast(addr: usize) -> Option<unsafe fn(usize, usize) -> MaybeLocal<Promise>> {
     rt::fn_from_address(addr)
 }
 
 #[inline]
-pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, code_pointer: WasmCodePointer) -> MixingHashState {
-    HashStateBase_MixingHashState::hash_internal_combine_MixingHashState_T_1676_a7deb::<u32>(h, &code_pointer.value())
+pub unsafe fn absl_hash_value(h: MixingHashState, code_pointer: WasmCodePointer) -> MixingHashState {
+    HashStateBase::combine_with_value::<u32>(h, &code_pointer.value())
 }

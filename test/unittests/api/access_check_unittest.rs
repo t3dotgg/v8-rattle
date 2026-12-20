@@ -6,7 +6,7 @@
 
 use crate::include::v8_callbacks::AccessType;
 use crate::include::v8_container::Array;
-use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_external::External;
@@ -18,270 +18,307 @@ use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_object::{DontDelete, None_, Object, side_effect_type};
-use crate::include::v8_primitive::{Boolean, Int32, Integer, Name, String_, new_string_type};
+use crate::include::v8_object::{DONT_DELETE, NONE, Object, SideEffectType};
+use crate::include::v8_primitive::{Boolean, Int32, Integer, Name, NewStringType, String};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::{
-    FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted, NamedPropertyHandlerConfiguration,
-    ObjectTemplate, Signature, Template, constructor_behavior, intercepted, property_handler_flags,
+    ConstructorBehavior, FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted,
+    NamedPropertyHandlerConfiguration, ObjectTemplate, Signature, Template, property_handler_flags,
 };
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_9b21_29b21, __Cr_unique_ptr_cfbb_ecfbb, make_unique_T_712, unique_ptr_1b38, unique_ptr_1d2b,
-    unique_ptr_2c20, unique_ptr_345a, unique_ptr_4476, unique_ptr_faf7,
+use crate::lib::memory::{
+    UniquePtrAccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest,
+    UniquePtrAccessCheckTestAccessCheckWithInterceptorTest,
+    UniquePtrAccessCheckTestCallFunctionWithRemoteContextReceiverTest,
+    UniquePtrAccessCheckTestGetOwnPropertyDescriptorTest, UniquePtrAccessCheckTestNewRemoteContextTest,
+    UniquePtrAccessCheckTestNewRemoteInstanceTest,
+    UniquePtrAccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest,
+    UniquePtrAccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest, allocator, make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::debug::debug::Debug;
-use crate::src::handles::handles::{DirectHandle, internal_handle_T_Isolate_ptr_72_3c72b};
+use crate::src::base::logging::{check, check_eq, unreachable};
+use crate::src::debug::debug::{BreakPointKind, Debug};
+use crate::src::execution::isolate;
+use crate::src::handles::handles::{DirectHandle, handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
+use crate::src::objects::string;
+use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::NativeContext;
-use crate::src::objects::heap_object::IsJSFunction_Tagged_HeapObject;
+use crate::src::objects::heap_object::is_js_function_heap_object;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::string::InternalizedString;
+use crate::src::objects::tagged::Tagged;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_AccessCheckTest, GetTypeId_AccessRegressionTest,
+    get_type_id_access_check_test, get_type_id_access_regression_test,
 };
-use crate::test_::unittests::test_utils::TestWithIsolate;
-use crate::testing::gmock_support::{
-    IsInt32MatcherP_i32, IsInt32_i32, IsStringMatcherP_const_i8_ptr, IsString_const_i8_ptr,
+use crate::test_::unittests::test_utils::{
+    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
 };
+use crate::testing::gmock_support::{IsInt32MatcherP, IsStringMatcherP, is_int32, is_string};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher, internal_MakePredicateFormatterFromMatcher_T_1737_827cb,
+    PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
-pub static g_cross_context_int: rt::Global<i32> = rt::Global::new(0);
+pub static G_CROSS_CONTEXT_INT: rt::Global<i32> = rt::Global::new(0);
 
-pub static g_expect_interceptor_call: rt::Global<bool> = rt::Global::new(false);
+pub static G_EXPECT_INTERCEPTOR_CALL: rt::Global<bool> = rt::Global::new(false);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessCheckTest {
-    pub base: TestWithIsolate,
+    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessCheckTest_vtable {
-    pub destroy: unsafe fn(*mut AccessCheckTest),
-    pub delete: unsafe fn(*mut AccessCheckTest),
-    pub SetUp: unsafe fn(*mut AccessCheckTest),
-    pub TearDown: unsafe fn(*mut AccessCheckTest),
-    pub TestBody: unsafe fn(*mut AccessCheckTest),
-    pub Setup: unsafe fn(*mut AccessCheckTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static AccessCheckTest_VTABLE: rt::Const<(rt::VTable<AccessCheckTest_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: AccessCheckTest_vtable {
-        destroy: AccessCheckTest::dtor,
-        delete: |p0| unsafe {
-            AccessCheckTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
 
 impl AccessCheckTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) = &raw const AccessCheckTest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+        *(this as *mut *const rt::Table) = &raw const ACCESS_CHECK_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
+    pub unsafe fn destroy(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+    }
 
     #[inline]
-    pub unsafe fn CheckCanRunScriptInContext(this: *mut Self, context: Local<Context>) {
-        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, context);
-        let _context_scope = rt::guard(context_scope);
-        *g_expect_interceptor_call.p() = false;
-        *g_cross_context_int.p() = 0;
+    pub unsafe fn check_can_run_script_in_context(this: *mut Self, context: Local<Context>) {
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::object!(context_scope = ContextScope::construct(context));
+        *G_EXPECT_INTERCEPTOR_CALL.p() = false;
+        *G_CROSS_CONTEXT_INT.p() = 0;
         // Running script in this context should work.
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"this.foo = 42; this[23] = true;".as_ptr());
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"this.cross_context_int = 23".as_ptr());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(*g_cross_context_int.p(), 23);
-        rt::check!(_cmp, V8_Fatal, c"g_cross_context_int == 23");
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            c"this.foo = 42; this[23] = true;".as_ptr(),
+        );
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            c"this.cross_context_int = 23".as_ptr(),
+        );
+        check_eq!(*G_CROSS_CONTEXT_INT.p(), 23, c"g_cross_context_int == 23");
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(23)), c"RunJS(\"this.cross_context_int\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"this.cross_context_int".as_ptr()));
+            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(&raw mut gtest_ar, &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(23)), c"RunJS(\"this.cross_context_int\")".as_ptr(), &WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"this.cross_context_int".as_ptr()));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                         39,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 
     #[inline]
-    pub unsafe fn CheckCrossContextAccess(
+    pub unsafe fn check_cross_context_access(
         this: *mut Self,
         accessing_context: Local<Context>,
         accessed_object: Local<Object>,
     ) {
-        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const accessing_context))),
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const accessing_context))),
             accessing_context,
-            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"other".as_ptr(),
             )),
-            Local::<Value>::new_T_373::<Object>(accessed_object),
+            Local::<Value>::from_local_object(accessed_object),
         ));
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, accessing_context);
-        let _context_scope = rt::guard(context_scope);
-        *g_expect_interceptor_call.p() = false;
+        rt::object!(context_scope = ContextScope::construct(accessing_context));
+        *G_EXPECT_INTERCEPTOR_CALL.p() = false;
         {
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _try_catch = rt::guard(try_catch);
-            rt::check!(Object::SetNativeDataProperty(Local::<Object>::op_arrow(&raw const accessed_object), accessing_context, Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, c"foo".as_ptr())), AccessCheckTest_CheckCrossContextAccess_Lambda_53::to_fn(&AccessCheckTest_CheckCrossContextAccess_Lambda_53 { _empty: 0 }), None, Local::<Data>::new(), None_, side_effect_type::kHasSideEffect, side_effect_type::kHasSideEffect).v8_IsNothing_const_179c1(), V8_Fatal, c"accessed_object ->SetNativeDataProperty( accessing_context, NewString(\"foo\"), [](Local<Name>, const PropertyCallbackInfo<Value>&) { FAIL(); }) .IsNothing()");
-            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-        }
-        {
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _try_catch_2 = rt::guard(try_catch);
-            rt::check!(Object::SetLazyDataProperty(Local::<Object>::op_arrow(&raw const accessed_object), accessing_context, Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, c"foo".as_ptr())), AccessCheckTest_CheckCrossContextAccess_Lambda_64::to_fn(&AccessCheckTest_CheckCrossContextAccess_Lambda_64 { _empty: 0 }), Local::<Data>::new(), None_, side_effect_type::kHasSideEffect, side_effect_type::kHasSideEffect).v8_IsNothing_const_179c1(), V8_Fatal, c"accessed_object ->SetLazyDataProperty( accessing_context, NewString(\"foo\"), [](Local<Name>, const PropertyCallbackInfo<Value>&) { FAIL(); }) .IsNothing()");
-            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-        }
-        {
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _try_catch_3 = rt::guard(try_catch);
-            rt::check!(Object::CreateDataProperty_Local_Name(Local::<Object>::op_arrow(&raw const accessed_object), accessing_context, Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, c"foo".as_ptr())), Local::<Value>::new_T_373::<Integer>(Integer::New(TestWithIsolate::isolate(this as *const TestWithIsolate), 42))).v8_IsNothing_const_179c1(), V8_Fatal, c"accessed_object ->CreateDataProperty(accessing_context, NewString(\"foo\"), v8::Integer::New(isolate(), 42)) .IsNothing()");
-            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-        }
-        *g_expect_interceptor_call.p() = true;
-        *g_cross_context_int.p() = 23;
-        {
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _try_catch_4 = rt::guard(try_catch);
-            rt::check!(
-                TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"this.other.foo".as_ptr()).IsEmpty(),
-                V8_Fatal,
-                c"TryRunJS(\"this.other.foo\").IsEmpty()"
+            rt::object!(
+                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
             );
+            check!(Object::set_native_data_property(Local::<Object>::arrow(&raw const accessed_object), accessing_context, Local::<Name>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"foo".as_ptr())), AccessCheckTestCheckCrossContextAccessClosure::to_fn(&AccessCheckTestCheckCrossContextAccessClosure { _empty: 0 }), None, Local::<Data>::new(), NONE, SideEffectType::HasSideEffect, SideEffectType::HasSideEffect).is_nothing(), c"accessed_object ->SetNativeDataProperty( accessing_context, NewString(\"foo\"), [](Local<Name>, const PropertyCallbackInfo<Value>&) { FAIL(); }) .IsNothing()");
+            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
         }
         {
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _try_catch_5 = rt::guard(try_catch);
-            rt::check!(
-                TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"this.other[23]".as_ptr()).IsEmpty(),
-                V8_Fatal,
-                c"TryRunJS(\"this.other[23]\").IsEmpty()"
+            rt::object!(
+                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
             );
+            check!(Object::set_lazy_data_property(Local::<Object>::arrow(&raw const accessed_object), accessing_context, Local::<Name>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"foo".as_ptr())), AccessCheckTestCheckCrossContextAccessClosure_2::to_fn(&AccessCheckTestCheckCrossContextAccessClosure_2 { _empty: 0 }), Local::<Data>::new(), NONE, SideEffectType::HasSideEffect, SideEffectType::HasSideEffect).is_nothing(), c"accessed_object ->SetLazyDataProperty( accessing_context, NewString(\"foo\"), [](Local<Name>, const PropertyCallbackInfo<Value>&) { FAIL(); }) .IsNothing()");
+            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
+        }
+        {
+            rt::object!(
+                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
+            );
+            check!(Object::create_data_property(Local::<Object>::arrow(&raw const accessed_object), accessing_context, Local::<Name>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"foo".as_ptr())), Local::<Value>::from_local_integer(Integer::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 42))).is_nothing(), c"accessed_object ->CreateDataProperty(accessing_context, NewString(\"foo\"), v8::Integer::New(isolate(), 42)) .IsNothing()");
+            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
+        }
+        *G_EXPECT_INTERCEPTOR_CALL.p() = true;
+        *G_CROSS_CONTEXT_INT.p() = 23;
+        {
+            rt::object!(
+                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
+            );
+            check!(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"this.other.foo".as_ptr()).is_empty(), c"TryRunJS(\"this.other.foo\").IsEmpty()");
+        }
+        {
+            rt::object!(
+                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
+            );
+            check!(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"this.other[23]".as_ptr()).is_empty(), c"TryRunJS(\"this.other[23]\").IsEmpty()");
         }
         // Intercepted properties are accessible, however.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(23)), c"RunJS(\"this.other.cross_context_int\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"this.other.cross_context_int".as_ptr()));
+            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(&raw mut gtest_ar, &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(23)), c"RunJS(\"this.other.cross_context_int\")".as_ptr(), &WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"this.other.cross_context_int".as_ptr()));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                         95,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"this.other.cross_context_int = 42".as_ptr());
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            c"this.other.cross_context_int = 42".as_ptr(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(42)), c"RunJS(\"this.other[7]\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"this.other[7]".as_ptr()));
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(&raw mut gtest_ar, &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(42)), c"RunJS(\"this.other[7]\")".as_ptr(), &WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"this.other[7]".as_ptr()));
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                         97,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsStringMatcherP_const_i8_ptr>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_f5b12(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsStringMatcherP_const_i8_ptr>(IsString_const_i8_ptr(c"[\"7\",\"cross_context_int\"]".as_ptr())), c"RunJS(\"JSON.stringify(Object.getOwnPropertyNames(this.other))\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify(Object.getOwnPropertyNames(this.other))".as_ptr()));
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, 0, ()>(&raw mut gtest_ar, &make_predicate_formatter_from_matcher_2::<IsStringMatcherP>(is_string(c"[\"7\",\"cross_context_int\"]".as_ptr())), c"RunJS(\"JSON.stringify(Object.getOwnPropertyNames(this.other))\")".as_ptr(), &WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify(Object.getOwnPropertyNames(this.other))".as_ptr()));
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                         99,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -290,11 +327,11 @@ impl AccessCheckTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_CheckCrossContextAccess_Lambda_53 {
+pub struct AccessCheckTestCheckCrossContextAccessClosure {
     pub _empty: u8,
 }
 
-impl AccessCheckTest_CheckCrossContextAccess_Lambda_53 {
+impl AccessCheckTestCheckCrossContextAccessClosure {
     #[inline]
     pub unsafe fn __invoke(p1: Local<Name>, p2: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), p1, p2);
@@ -312,29 +349,30 @@ impl AccessCheckTest_CheckCrossContextAccess_Lambda_53 {
     #[inline]
     pub unsafe fn call(this: *const Self, p1: Local<Name>, p2: *const PropertyCallbackInfo<Value>) {
         {
-            rt::temp!(t_1, Message);
-            rt::temp!(t_3, AssertHelper);
-            Message::ctor(t_1.p());
-            let a_2 = t_1.live() as *const Message;
-            AssertHelper::ctor(
-                t_3.p(),
-                TestPartResult::kFatalFailure,
+            rt::temp!(t, Message);
+            rt::temp!(t_2, AssertHelper);
+            Message::construct(t.p());
+            let a = t.live() as *const Message;
+            AssertHelper::construct(
+                t_2.p(),
+                TestPartResultType::FatalFailure,
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 57,
                 c"Failed".as_ptr(),
             );
-            AssertHelper::op_assign(t_3.live(), a_2);
+            AssertHelper::assign(t_2.live(), a);
         }
+        return;
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_CheckCrossContextAccess_Lambda_64 {
+pub struct AccessCheckTestCheckCrossContextAccessClosure_2 {
     pub _empty: u8,
 }
 
-impl AccessCheckTest_CheckCrossContextAccess_Lambda_64 {
+impl AccessCheckTestCheckCrossContextAccessClosure_2 {
     #[inline]
     pub unsafe fn __invoke(p1: Local<Name>, p2: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), p1, p2);
@@ -352,157 +390,225 @@ impl AccessCheckTest_CheckCrossContextAccess_Lambda_64 {
     #[inline]
     pub unsafe fn call(this: *const Self, p1: Local<Name>, p2: *const PropertyCallbackInfo<Value>) {
         {
-            rt::temp!(t_1, Message);
-            rt::temp!(t_3, AssertHelper);
-            Message::ctor(t_1.p());
-            let a_2 = t_1.live() as *const Message;
-            AssertHelper::ctor(
-                t_3.p(),
-                TestPartResult::kFatalFailure,
+            rt::temp!(t, Message);
+            rt::temp!(t_2, AssertHelper);
+            Message::construct(t.p());
+            let a = t.live() as *const Message;
+            AssertHelper::construct(
+                t_2.p(),
+                TestPartResultType::FatalFailure,
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 68,
                 c"Failed".as_ptr(),
             );
-            AssertHelper::op_assign(t_3.live(), a_2);
+            AssertHelper::assign(t_2.live(), a);
         }
+        return;
     }
 }
 
 impl AccessCheckTest {
     #[inline]
-    pub unsafe fn CheckCrossContextAccessWithException(
+    pub unsafe fn check_cross_context_access_with_exception(
         this: *mut Self,
         accessing_context: Local<Context>,
         accessed_object: Local<Object>,
     ) {
-        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const accessing_context))),
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const accessing_context))),
             accessing_context,
-            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"other".as_ptr(),
             )),
-            Local::<Value>::new_T_373::<Object>(accessed_object),
+            Local::<Value>::from_local_object(accessed_object),
         ));
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, accessing_context);
-        let _context_scope = rt::guard(context_scope);
+        rt::object!(context_scope = ContextScope::construct(accessing_context));
         {
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _try_catch = rt::guard(try_catch);
-            TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"this.other.should_throw".as_ptr());
-            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            rt::check!(
-                Value::IsString(Local::<Value>::op_arrow(&TryCatch::Exception(try_catch))),
-                V8_Fatal,
+            rt::object!(
+                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
+            );
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"this.other.should_throw".as_ptr());
+            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
+            check!(
+                Value::is_string(Local::<Value>::arrow(&TryCatch::exception(try_catch))),
                 c"try_catch.Exception()->IsString()"
             );
-            rt::check!(
-                Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
-                        this as *mut TestWithIsolate,
+            check!(
+                Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Local::<String>::arrow(&WithIsolateScopeMixinVtable::<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >::new_string(
+                        this as *mut WithIsolateScopeMixinVtable<
+                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                        >,
                         c"exception".as_ptr()
                     )) as *const Value,
                     accessing_context,
-                    TryCatch::Exception(try_catch)
+                    TryCatch::exception(try_catch)
                 )),
-                V8_Fatal,
                 c"NewString(\"exception\") ->Equals(accessing_context, try_catch.Exception()) .FromJust()"
             );
         }
         {
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _try_catch_2 = rt::guard(try_catch);
-            TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"this.other.should_throw = 8".as_ptr());
-            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            rt::check!(
-                Value::IsString(Local::<Value>::op_arrow(&TryCatch::Exception(try_catch))),
-                V8_Fatal,
+            rt::object!(
+                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
+            );
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"this.other.should_throw = 8".as_ptr());
+            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
+            check!(
+                Value::is_string(Local::<Value>::arrow(&TryCatch::exception(try_catch))),
                 c"try_catch.Exception()->IsString()"
             );
-            rt::check!(
-                Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
-                        this as *mut TestWithIsolate,
+            check!(
+                Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Local::<String>::arrow(&WithIsolateScopeMixinVtable::<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >::new_string(
+                        this as *mut WithIsolateScopeMixinVtable<
+                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                        >,
                         c"exception".as_ptr()
                     )) as *const Value,
                     accessing_context,
-                    TryCatch::Exception(try_catch)
+                    TryCatch::exception(try_catch)
                 )),
-                V8_Fatal,
                 c"NewString(\"exception\") ->Equals(accessing_context, try_catch.Exception()) .FromJust()"
             );
         }
         {
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _try_catch_3 = rt::guard(try_catch);
-            TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"this.other[42]".as_ptr());
-            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            rt::check!(
-                Value::IsString(Local::<Value>::op_arrow(&TryCatch::Exception(try_catch))),
-                V8_Fatal,
+            rt::object!(
+                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
+            );
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"this.other[42]".as_ptr());
+            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
+            check!(
+                Value::is_string(Local::<Value>::arrow(&TryCatch::exception(try_catch))),
                 c"try_catch.Exception()->IsString()"
             );
-            rt::check!(
-                Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
-                        this as *mut TestWithIsolate,
+            check!(
+                Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Local::<String>::arrow(&WithIsolateScopeMixinVtable::<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >::new_string(
+                        this as *mut WithIsolateScopeMixinVtable<
+                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                        >,
                         c"exception".as_ptr()
                     )) as *const Value,
                     accessing_context,
-                    TryCatch::Exception(try_catch)
+                    TryCatch::exception(try_catch)
                 )),
-                V8_Fatal,
                 c"NewString(\"exception\") ->Equals(accessing_context, try_catch.Exception()) .FromJust()"
             );
         }
         {
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _try_catch_4 = rt::guard(try_catch);
-            TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"this.other[42] = 8".as_ptr());
-            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            rt::check!(
-                Value::IsString(Local::<Value>::op_arrow(&TryCatch::Exception(try_catch))),
-                V8_Fatal,
+            rt::object!(
+                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
+            );
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"this.other[42] = 8".as_ptr());
+            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
+            check!(
+                Value::is_string(Local::<Value>::arrow(&TryCatch::exception(try_catch))),
                 c"try_catch.Exception()->IsString()"
             );
-            rt::check!(
-                Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                    Local::<String_>::op_arrow(&TestWithIsolate::NewString(
-                        this as *mut TestWithIsolate,
+            check!(
+                Maybe::<bool>::from_just_mut(&mut Value::equals(
+                    Local::<String>::arrow(&WithIsolateScopeMixinVtable::<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >::new_string(
+                        this as *mut WithIsolateScopeMixinVtable<
+                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                        >,
                         c"exception".as_ptr()
                     )) as *const Value,
                     accessing_context,
-                    TryCatch::Exception(try_catch)
+                    TryCatch::exception(try_catch)
                 )),
-                V8_Fatal,
                 c"NewString(\"exception\") ->Equals(accessing_context, try_catch.Exception()) .FromJust()"
             );
         }
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessCheckTestVtable {
+    pub destroy: unsafe fn(*mut AccessCheckTest),
+    pub delete: unsafe fn(*mut AccessCheckTest),
+    pub set_up: unsafe fn(*mut AccessCheckTest),
+    pub tear_down: unsafe fn(*mut AccessCheckTest),
+    pub test_body: unsafe fn(*mut AccessCheckTest),
+    pub setup: unsafe fn(*mut AccessCheckTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static ACCESS_CHECK_TEST_VTABLE: rt::Const<(rt::VTable<AccessCheckTestVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: AccessCheckTestVtable {
+        destroy: AccessCheckTest::destroy,
+        delete: |p0| unsafe {
+            AccessCheckTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
 #[inline]
-pub unsafe fn v8_str(x: *const i8) -> Local<String_> {
-    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-        Isolate::GetCurrent(),
+pub unsafe fn v8_str(x: *const i8) -> Local<String> {
+    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        Isolate::get_current(),
         x,
-        new_string_type::kNormal,
+        NewStringType::Normal,
         -1,
     ))
 }
 
 #[inline]
-pub unsafe fn v8_str_Isolate_ptr(isolate: *mut Isolate, x: *const i8) -> Local<String_> {
-    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, x, new_string_type::kNormal, -1))
+pub unsafe fn v8_str_isolate(isolate: *mut Isolate, x: *const i8) -> Local<String> {
+    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, x, NewStringType::Normal, -1))
 }
 
-pub unsafe fn AccessCheck(
+pub unsafe fn access_check(
     accessing_context: Local<Context>,
     accessed_object: Local<Object>,
     data: Local<Value>,
@@ -510,261 +616,266 @@ pub unsafe fn AccessCheck(
     false
 }
 
-pub unsafe fn AccessCheck_plain(p0: usize, p1: usize, p2: usize) -> bool {
-    AccessCheck(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
+pub unsafe fn access_check_plain(p0: usize, p1: usize, p2: usize) -> bool {
+    access_check(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
-pub unsafe fn CompileRun(isolate: *mut Isolate, source: *const i8) -> MaybeLocal<Value> {
-    let source_string = v8_str_Isolate_ptr(isolate, source);
-    let context = Isolate::GetCurrentContext(isolate);
-    let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+pub unsafe fn compile_run(isolate: *mut Isolate, source: *const i8) -> MaybeLocal<Value> {
+    let source_string = v8_str_isolate(isolate, source);
+    let context = Isolate::get_current_context(isolate);
+    let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
         context,
         source_string,
         std::ptr::null_mut::<ScriptOrigin>(),
     ));
-    Script::Run(Local::<Script>::op_arrow(&raw const script), context)
+    Script::run(Local::<Script>::arrow(&raw const script), context)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_GetOwnPropertyDescriptor_Test {
+pub struct AccessCheckTestGetOwnPropertyDescriptorTest {
     pub base: AccessCheckTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessCheckTest_GetOwnPropertyDescriptor_Test_vtable {
-    pub destroy: unsafe fn(*mut AccessCheckTest_GetOwnPropertyDescriptor_Test),
-    pub delete: unsafe fn(*mut AccessCheckTest_GetOwnPropertyDescriptor_Test),
-    pub SetUp: unsafe fn(*mut AccessCheckTest_GetOwnPropertyDescriptor_Test),
-    pub TearDown: unsafe fn(*mut AccessCheckTest_GetOwnPropertyDescriptor_Test),
-    pub TestBody: unsafe fn(*mut AccessCheckTest_GetOwnPropertyDescriptor_Test),
-    pub Setup: unsafe fn(*mut AccessCheckTest_GetOwnPropertyDescriptor_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static AccessCheckTest_GetOwnPropertyDescriptor_Test_VTABLE: rt::Const<(
-    rt::VTable<AccessCheckTest_GetOwnPropertyDescriptor_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: AccessCheckTest_GetOwnPropertyDescriptor_Test_vtable {
-        destroy: AccessCheckTest_GetOwnPropertyDescriptor_Test::dtor,
-        delete: |p0| unsafe {
-            AccessCheckTest_GetOwnPropertyDescriptor_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: AccessCheckTest_GetOwnPropertyDescriptor_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl AccessCheckTest_GetOwnPropertyDescriptor_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        AccessCheckTest::ctor(this as *mut AccessCheckTest);
-        *(this as *mut *const rt::Table) =
-            &raw const AccessCheckTest_GetOwnPropertyDescriptor_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        Isolate::SetFailedAccessCheckCallbackFunction(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_179::to_fn(
-                &AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_179 { _empty: 0 },
+impl AccessCheckTestGetOwnPropertyDescriptorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        Isolate::set_failed_access_check_callback_function(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure::to_fn(
+                &AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure { _empty: 0 },
             ),
         );
-        let global_template = ObjectTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let global_template = ObjectTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             Local::<FunctionTemplate>::new(),
         );
-        ObjectTemplate::SetAccessCheckCallback(
-            Local::<ObjectTemplate>::op_arrow(&raw const global_template),
-            Some(AccessCheck_plain),
+        ObjectTemplate::set_access_check_callback(
+            Local::<ObjectTemplate>::arrow(&raw const global_template),
+            Some(access_check_plain),
             Local::<Value>::new(),
         );
-        let getter_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_185::to_fn(
-                &AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_185 { _empty: 0 },
+        let getter_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure_2::to_fn(
+                &AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure_2 { _empty: 0 },
             ),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetAcceptAnyReceiver(Local::<FunctionTemplate>::op_arrow(&raw const getter_template), false);
-        let setter_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_188::to_fn(
-                &AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_188 { _empty: 0 },
+        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const getter_template), false);
+        let setter_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure_3::to_fn(
+                &AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure_3 { _empty: 0 },
             ),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetAcceptAnyReceiver(Local::<FunctionTemplate>::op_arrow(&raw const setter_template), false);
-        Template::SetAccessorProperty(
-            Local::<ObjectTemplate>::op_arrow(&raw const global_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const setter_template), false);
+        Template::set_accessor_property(
+            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"property".as_ptr(),
             )),
             getter_template,
             setter_template,
-            None_,
+            NONE,
         );
-        let target_context = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let target_context = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<ObjectTemplate>::from_local(global_template),
             MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let accessing_context = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let accessing_context = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<ObjectTemplate>::from_local(global_template),
             MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const accessing_context))),
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const accessing_context))),
             accessing_context,
-            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"other".as_ptr(),
             )),
-            Local::<Value>::new_T_373::<Object>(Context::Global(Local::<Context>::op_arrow(&raw const target_context))),
+            Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const target_context))),
         ));
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, accessing_context);
-        let _context_scope = rt::guard(context_scope);
-        let no_access_str = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"no access".as_ptr());
-        let mut result = MaybeLocal::<Value>::ToLocalChecked(&mut CompileRun(TestWithIsolate::isolate(this as *const TestWithIsolate), c"var m = null; try {  Object.getOwnPropertyDescriptor(this, 'property')      .get.call(other);} catch(e) {  m = e.message;};m".as_ptr()));
+        rt::object!(context_scope = ContextScope::construct(accessing_context));
+        let no_access_str = WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::new_string(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            c"no access".as_ptr(),
+        );
+        let mut result = MaybeLocal::<Value>::to_local_checked(&mut compile_run(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"var m = null; try {  Object.getOwnPropertyDescriptor(this, 'property')      .get.call(other);} catch(e) {  m = e.message;};m".as_ptr()));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                    Local::<String_>::op_arrow(&raw const no_access_str) as *const Value,
-                    accessing_context,
-                    result,
-                ))),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_mut(&mut Value::equals(
+                        Local::<String>::arrow(&raw const no_access_str) as *const Value,
+                        accessing_context,
+                        result
+                    ))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
-                            __size_: 49,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
+                            __size: 49,
                             _of: std::marker::PhantomData,
                         },
                         215,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"no_access_str->Equals(accessing_context, result).FromJust()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        result = MaybeLocal::<Value>::ToLocalChecked(&mut CompileRun(TestWithIsolate::isolate(this as *const TestWithIsolate), c"var m = null; try {  Object.getOwnPropertyDescriptor(this, 'property')      .set.call(other, 42);} catch(e) {  m = e.message;};m".as_ptr()));
+        result = MaybeLocal::<Value>::to_local_checked(&mut compile_run(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"var m = null; try {  Object.getOwnPropertyDescriptor(this, 'property')      .set.call(other, 42);} catch(e) {  m = e.message;};m".as_ptr()));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                    Local::<String_>::op_arrow(&raw const no_access_str) as *const Value,
-                    accessing_context,
-                    result,
-                ))),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_mut(&mut Value::equals(
+                        Local::<String>::arrow(&raw const no_access_str) as *const Value,
+                        accessing_context,
+                        result
+                    ))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
-                            __size_: 49,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
+                            __size: 49,
                             _of: std::marker::PhantomData,
                         },
                         227,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"no_access_str->Equals(accessing_context, result).FromJust()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static AccessCheckTest_GetOwnPropertyDescriptor_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_AccessCheckTest_GetOwnPropertyDescriptor_Test_test_info_() {
-    *AccessCheckTest_GetOwnPropertyDescriptor_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1b38);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrAccessCheckTestGetOwnPropertyDescriptorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"GetOwnPropertyDescriptor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -775,48 +886,41 @@ pub unsafe fn start_AccessCheckTest_GetOwnPropertyDescriptor_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_AccessCheckTest(),
-            SuiteApiResolver::<AccessCheckTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_access_check_test(),
+            SuiteApiResolver::<AccessCheckTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 177,
             ),
-            SuiteApiResolver::<AccessCheckTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<AccessCheckTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 177,
             ),
-            unique_ptr_1b38::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AccessCheckTest_GetOwnPropertyDescriptor_Test>>(
-                    TestFactoryImpl::<AccessCheckTest_GetOwnPropertyDescriptor_Test>::internal_new_3508c(),
-                );
+            UniquePtrAccessCheckTestGetOwnPropertyDescriptorTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<AccessCheckTestGetOwnPropertyDescriptorTest>>(TestFactoryImplVtable::<AccessCheckTestGetOwnPropertyDescriptorTest>::new_access_check_test_get_own_property_descriptor_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl AccessCheckTest_GetOwnPropertyDescriptor_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AccessCheckTest::dtor(this as *mut AccessCheckTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_179 {
+pub struct AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure {
     pub _empty: u8,
 }
 
-impl AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_179 {
+impl AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure {
     #[inline]
     pub unsafe fn __invoke(host: Local<Object>, type_: AccessType, data: Local<Value>) {
         Self::call(std::ptr::null::<Self>(), host, type_, data);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: AccessType, p2: usize) {
-        Self::__invoke(rt::same_bytes(p0), p1, rt::same_bytes(p2))
+    pub unsafe fn __invoke_plain(p0: usize, p1: u32, p2: usize) {
+        Self::__invoke(rt::same_bytes(p0), AccessType::access_type(p1), rt::same_bytes(p2))
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, AccessType, usize)> { Some(Self::__invoke_plain) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, u32, usize)> { Some(Self::__invoke_plain) }
 
     #[inline]
     pub unsafe fn call(this: *const Self, host: Local<Object>, type_: AccessType, data: Local<Value>) {}
@@ -824,11 +928,11 @@ impl AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_179 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_185 {
+pub struct AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure_2 {
     pub _empty: u8,
 }
 
-impl AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_185 {
+impl AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
@@ -840,29 +944,30 @@ impl AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_185 {
     #[inline]
     pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
         {
-            rt::temp!(t_1, Message);
-            rt::temp!(t_3, AssertHelper);
-            Message::ctor(t_1.p());
-            let a_2 = t_1.live() as *const Message;
-            AssertHelper::ctor(
-                t_3.p(),
-                TestPartResult::kFatalFailure,
+            rt::temp!(t, Message);
+            rt::temp!(t_2, AssertHelper);
+            Message::construct(t.p());
+            let a = t.live() as *const Message;
+            AssertHelper::construct(
+                t_2.p(),
+                TestPartResultType::FatalFailure,
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 185,
                 c"Failed".as_ptr(),
             );
-            AssertHelper::op_assign(t_3.live(), a_2);
+            AssertHelper::assign(t_2.live(), a);
         }
+        return;
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_188 {
+pub struct AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure_3 {
     pub _empty: u8,
 }
 
-impl AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_188 {
+impl AccessCheckTestGetOwnPropertyDescriptorTestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
@@ -874,21 +979,63 @@ impl AccessCheckTest_GetOwnPropertyDescriptor_Test_TestBody_Lambda_188 {
     #[inline]
     pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
         {
-            rt::temp!(t_1, Message);
-            rt::temp!(t_3, AssertHelper);
-            Message::ctor(t_1.p());
-            let a_2 = t_1.live() as *const Message;
-            AssertHelper::ctor(
-                t_3.p(),
-                TestPartResult::kFatalFailure,
+            rt::temp!(t, Message);
+            rt::temp!(t_2, AssertHelper);
+            Message::construct(t.p());
+            let a = t.live() as *const Message;
+            AssertHelper::construct(
+                t_2.p(),
+                TestPartResultType::FatalFailure,
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 188,
                 c"Failed".as_ptr(),
             );
-            AssertHelper::op_assign(t_3.live(), a_2);
+            AssertHelper::assign(t_2.live(), a);
         }
+        return;
     }
 }
+
+impl AccessCheckTestGetOwnPropertyDescriptorTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        AccessCheckTest::construct(this as *mut AccessCheckTest);
+        *(this as *mut *const rt::Table) =
+            &raw const ACCESS_CHECK_TEST_GET_OWN_PROPERTY_DESCRIPTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AccessCheckTest::destroy(this as *mut AccessCheckTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessCheckTestGetOwnPropertyDescriptorTestVtable {
+    pub destroy: unsafe fn(*mut AccessCheckTestGetOwnPropertyDescriptorTest),
+    pub delete: unsafe fn(*mut AccessCheckTestGetOwnPropertyDescriptorTest),
+    pub set_up: unsafe fn(*mut AccessCheckTestGetOwnPropertyDescriptorTest),
+    pub tear_down: unsafe fn(*mut AccessCheckTestGetOwnPropertyDescriptorTest),
+    pub test_body: unsafe fn(*mut AccessCheckTestGetOwnPropertyDescriptorTest),
+    pub setup: unsafe fn(*mut AccessCheckTestGetOwnPropertyDescriptorTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static ACCESS_CHECK_TEST_GET_OWN_PROPERTY_DESCRIPTOR_TEST_VTABLE: rt::Const<(
+    rt::VTable<AccessCheckTestGetOwnPropertyDescriptorTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: AccessCheckTestGetOwnPropertyDescriptorTestVtable {
+        destroy: AccessCheckTestGetOwnPropertyDescriptorTest::destroy,
+        delete: |p0| unsafe {
+            AccessCheckTestGetOwnPropertyDescriptorTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: AccessCheckTestGetOwnPropertyDescriptorTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -896,246 +1043,228 @@ pub struct AccessRegressionTest {
     pub base: AccessCheckTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessRegressionTest_vtable {
-    pub destroy: unsafe fn(*mut AccessRegressionTest),
-    pub delete: unsafe fn(*mut AccessRegressionTest),
-    pub SetUp: unsafe fn(*mut AccessRegressionTest),
-    pub TearDown: unsafe fn(*mut AccessRegressionTest),
-    pub TestBody: unsafe fn(*mut AccessRegressionTest),
-    pub Setup: unsafe fn(*mut AccessRegressionTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static AccessRegressionTest_VTABLE: rt::Const<(rt::VTable<AccessRegressionTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: AccessRegressionTest_vtable {
-            destroy: AccessRegressionTest::dtor,
-            delete: |p0| unsafe {
-                AccessRegressionTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
 impl AccessRegressionTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        AccessCheckTest::ctor(this as *mut AccessCheckTest);
-        *(this as *mut *const rt::Table) = &raw const AccessRegressionTest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        AccessCheckTest::construct(this as *mut AccessCheckTest);
+        *(this as *mut *const rt::Table) = &raw const ACCESS_REGRESSION_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AccessCheckTest::dtor(this as *mut AccessCheckTest); }
+    pub unsafe fn destroy(this: *mut Self) { AccessCheckTest::destroy(this as *mut AccessCheckTest); }
 
     #[inline]
-    pub unsafe fn RetrieveFunctionFrom(
+    pub unsafe fn retrieve_function_from(
         this: *mut Self,
         context: Local<Context>,
         script: *const i8,
     ) -> DirectHandle<JSFunction> {
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, context);
-        let _context_scope = rt::guard(context_scope);
-        let getter = MaybeLocal::<Value>::ToLocalChecked(&mut CompileRun(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        rt::object!(context_scope = ContextScope::construct(context));
+        let getter = MaybeLocal::<Value>::to_local_checked(&mut compile_run(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             script,
         ));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsFunction(Local::<Value>::op_arrow(
-                    &raw const getter,
-                ))),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Value::is_function(Local::<Value>::arrow(
+                        &raw const getter
+                    ))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
-                            __size_: 49,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
+                            __size: 49,
                             _of: std::marker::PhantomData,
                         },
                         236,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"getter->IsFunction()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        let r = Utils::OpenDirectHandle_Function_ptr(
-            Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(getter)),
-            false,
-        );
+        let r = Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(getter)));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsJSFunction_Tagged_HeapObject(
-                    r.internal_op_deref_const_6bcd5().base,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_js_function_heap_object(r.deref().base)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
-                            __size_: 49,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
+                            __size: 49,
                             _of: std::marker::PhantomData,
                         },
                         240,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"IsJSFunction(*r)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(r, SourceLocation::CurrentIfDebug())
+        cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(r)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test {
+pub struct AccessRegressionTestVtable {
+    pub destroy: unsafe fn(*mut AccessRegressionTest),
+    pub delete: unsafe fn(*mut AccessRegressionTest),
+    pub set_up: unsafe fn(*mut AccessRegressionTest),
+    pub tear_down: unsafe fn(*mut AccessRegressionTest),
+    pub test_body: unsafe fn(*mut AccessRegressionTest),
+    pub setup: unsafe fn(*mut AccessRegressionTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static ACCESS_REGRESSION_TEST_VTABLE: rt::Const<(rt::VTable<AccessRegressionTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: AccessRegressionTestVtable {
+            destroy: AccessRegressionTest::destroy,
+            delete: |p0| unsafe {
+                AccessRegressionTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest {
     pub base: AccessRegressionTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_vtable {
-    pub destroy: unsafe fn(*mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test),
-    pub delete: unsafe fn(*mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test),
-    pub SetUp: unsafe fn(*mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test),
-    pub TearDown: unsafe fn(*mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test),
-    pub TestBody: unsafe fn(*mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test),
-    pub Setup: unsafe fn(
-        *mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_VTABLE: rt::Const<(
-    rt::VTable<AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_vtable {
-        destroy: AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test::dtor,
-        delete: |p0| unsafe {
-            AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        AccessRegressionTest::ctor(this as *mut AccessRegressionTest);
-        *(this as *mut *const rt::Table) =
-            &raw const AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // The setup creates two contexts and sets an object created
         // in context 1 on the global of context 2.
         // The object has an accessor pair {property}. Accessing the
         // property descriptor of {property} causes instantiation of the
         // accessor pair. The test checks that the access pair has the
         // correct native context.
-        let getter_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_TestBody_Lambda_254::to_fn(
-                &AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_TestBody_Lambda_254 {
+        let getter_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestTestBodyClosure::to_fn(
+                &AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestTestBodyClosure {
                     _empty: 0,
                 },
             ),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        let setter_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_TestBody_Lambda_256::to_fn(
-                &AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_TestBody_Lambda_256 {
+        let setter_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestTestBodyClosure_2::to_fn(
+                &AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestTestBodyClosure_2 {
                     _empty: 0,
                 },
             ),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        let object_template = ObjectTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let object_template = ObjectTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             Local::<FunctionTemplate>::new(),
         );
-        Template::SetAccessorProperty(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+        Template::set_accessor_property(
+            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"property".as_ptr(),
             )),
             getter_template,
             setter_template,
-            None_,
+            NONE,
         );
-        let context1 = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let context1 = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -1144,8 +1273,12 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let context2 = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let context2 = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -1154,50 +1287,53 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let object = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
+        let object = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::<ObjectTemplate>::arrow(&raw const object_template),
             context1,
         ));
-        Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context2))),
+        Object::set(
+            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context2))),
             context2,
-            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"object_from_context1".as_ptr(),
             )),
-            Local::<Value>::new_T_373::<Object>(object),
+            Local::<Value>::from_local_object(object),
         )
-        .Check();
-        let getter = AccessRegressionTest::RetrieveFunctionFrom(
+        .check();
+        let getter = AccessRegressionTest::retrieve_function_from(
             this as *mut AccessRegressionTest,
             context2,
             c"Object.getOwnPropertyDescriptor(object_from_context1, 'property').get".as_ptr(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<NativeContext, NativeContext>(
+            EqHelper::compare::<Tagged<NativeContext>, Tagged<NativeContext>>(
                 &raw mut gtest_ar,
                 c"getter->native_context()".as_ptr(),
                 c"*Utils::OpenDirectHandle(*context1)".as_ptr(),
-                &JSFunction::native_context(getter.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                &Utils::OpenDirectHandle_Context_ptr(Local::<Context>::op_deref(&raw const context1), false)
-                    .internal_op_deref_const_6bcd5(),
+                &JSFunction::native_context(getter.arrow().arrow().arrow()),
+                &Utils::open_direct_handle_context(Local::<Context>::deref(&raw const context1)).deref(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                         275,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -1205,27 +1341,27 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_
     }
 }
 
-pub static AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+pub static ACCESS_REGRESSION_TEST_INSTANTIATED_LAZY_ACCESSOR_PAIRS_HAVE_CORRECT_NATIVE_CONTEXT_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_test_info_() {
-    *AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_access_regression_test_instantiated_lazy_accessor_pairs_have_correct_native_context_test_test_info()
+{
+    *ACCESS_REGRESSION_TEST_INSTANTIATED_LAZY_ACCESSOR_PAIRS_HAVE_CORRECT_NATIVE_CONTEXT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1d2b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessRegressionTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrAccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"AccessRegressionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InstantiatedLazyAccessorPairsHaveCorrectNativeContext".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1236,39 +1372,39 @@ pub unsafe fn start_AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrec
                 );
                 t_2.live()
             },
-            GetTypeId_AccessRegressionTest(),
-            SuiteApiResolver::<AccessRegressionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_access_regression_test(),
+            SuiteApiResolver::<AccessRegressionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 246,
             ),
-            SuiteApiResolver::<AccessRegressionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<AccessRegressionTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 246,
             ),
-            unique_ptr_1d2b::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test>,
-                >(TestFactoryImpl::<
-                    AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test,
-                >::internal_new_46ef4());
+            UniquePtrAccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<
+                        AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest,
+                    >,
+                >(
+                    TestFactoryImplVtable::<
+                        AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest,
+                    >::new_access_regression_test_instantiated_lazy_accessor_pairs_have_correct_native_context_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AccessRegressionTest::dtor(this as *mut AccessRegressionTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_TestBody_Lambda_254 {
+pub struct AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestTestBodyClosure {
     pub _empty: u8,
 }
 
-impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_TestBody_Lambda_254 {
+impl AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestTestBodyClosure {
     #[inline]
     pub unsafe fn __invoke(p1: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), p1); }
 
@@ -1280,29 +1416,30 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *const FunctionCallbackInfo<Value>) {
         {
-            rt::temp!(t_1, Message);
-            rt::temp!(t_3, AssertHelper);
-            Message::ctor(t_1.p());
-            let a_2 = t_1.live() as *const Message;
-            AssertHelper::ctor(
-                t_3.p(),
-                TestPartResult::kFatalFailure,
+            rt::temp!(t, Message);
+            rt::temp!(t_2, AssertHelper);
+            Message::construct(t.p());
+            let a = t.live() as *const Message;
+            AssertHelper::construct(
+                t_2.p(),
+                TestPartResultType::FatalFailure,
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 254,
                 c"Failed".as_ptr(),
             );
-            AssertHelper::op_assign(t_3.live(), a_2);
+            AssertHelper::assign(t_2.live(), a);
         }
+        return;
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_TestBody_Lambda_256 {
+pub struct AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestTestBodyClosure_2 {
     pub _empty: u8,
 }
 
-impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_Test_TestBody_Lambda_256 {
+impl AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn __invoke(p1: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), p1); }
 
@@ -1314,73 +1451,78 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *const FunctionCallbackInfo<Value>) {
         {
-            rt::temp!(t_1, Message);
-            rt::temp!(t_3, AssertHelper);
-            Message::ctor(t_1.p());
-            let a_2 = t_1.live() as *const Message;
-            AssertHelper::ctor(
-                t_3.p(),
-                TestPartResult::kFatalFailure,
+            rt::temp!(t, Message);
+            rt::temp!(t_2, AssertHelper);
+            Message::construct(t.p());
+            let a = t.live() as *const Message;
+            AssertHelper::construct(
+                t_2.p(),
+                TestPartResultType::FatalFailure,
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 256,
                 c"Failed".as_ptr(),
             );
-            AssertHelper::op_assign(t_3.live(), a_2);
+            AssertHelper::assign(t_2.live(), a);
         }
+        return;
     }
 }
+
+impl AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        AccessRegressionTest::construct(this as *mut AccessRegressionTest);
+        *(this as *mut *const rt::Table) =
+            &raw const ACCESS_REGRESSION_TEST_INSTANTIATED_LAZY_ACCESSOR_PAIRS_HAVE_CORRECT_NATIVE_CONTEXT_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AccessRegressionTest::destroy(this as *mut AccessRegressionTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestVtable {
+    pub destroy: unsafe fn(*mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest),
+    pub delete: unsafe fn(*mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest),
+    pub set_up: unsafe fn(*mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest),
+    pub tear_down: unsafe fn(*mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest),
+    pub test_body: unsafe fn(*mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest),
+    pub setup: unsafe fn(
+        *mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static ACCESS_REGRESSION_TEST_INSTANTIATED_LAZY_ACCESSOR_PAIRS_HAVE_CORRECT_NATIVE_CONTEXT_TEST_VTABLE: rt::Const<
+    (rt::VTable<AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestVtable>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTestVtable {
+        destroy: AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest::destroy,
+        delete: |p0| unsafe {
+            AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 /// Regression test for https://crbug.com/986063.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test {
+pub struct AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest {
     pub base: AccessRegressionTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_vtable {
-    pub destroy: unsafe fn(*mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test),
-    pub delete: unsafe fn(*mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test),
-    pub SetUp: unsafe fn(*mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test),
-    pub TearDown: unsafe fn(*mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test),
-    pub TestBody: unsafe fn(*mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test),
-    pub Setup: unsafe fn(
-        *mut AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_VTABLE: rt::Const<(
-    rt::VTable<AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_vtable {
-        destroy: AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test::dtor,
-        delete: |p0| unsafe {
-            AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        AccessRegressionTest::ctor(this as *mut AccessRegressionTest);
-        *(this as *mut *const rt::Table) =
-            &raw const AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
-        // Regression test for https://crbug.com/986063.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // The setup creates two contexts and installs an object "object"
         // on the global this for each context.
         // The object consists of:
@@ -1392,11 +1534,75 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextD
         // accessor pair. The test verifies afterwards that the respective
         // JSFunction of the getter have the correct native context.
 
-        let getter_template = FunctionTemplate::New(TestWithIsolate::isolate(this as *const TestWithIsolate), AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_293::to_fn(&AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_293 { _empty: 0 }), Local::<Data>::new(), Local::<Signature>::new(), 0, constructor_behavior::kAllow, side_effect_type::kHasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0);
-        let setter_template = FunctionTemplate::New(TestWithIsolate::isolate(this as *const TestWithIsolate), AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_295::to_fn(&AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_295 { _empty: 0 }), Local::<Data>::new(), Local::<Signature>::new(), 0, constructor_behavior::kAllow, side_effect_type::kHasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0);
-        let break_template = FunctionTemplate::New(TestWithIsolate::isolate(this as *const TestWithIsolate), AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_297::to_fn(&AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_297 { _empty: 0 }), Local::<Data>::new(), Local::<Signature>::new(), 0, constructor_behavior::kAllow, side_effect_type::kHasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0);
-        let context1 = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let getter_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure::to_fn(
+                &AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure {
+                    _empty: 0,
+                },
+            ),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
+            0,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
+            std::ptr::null::<CFunction>(),
+            0,
+            0,
+            0,
+        );
+        let setter_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure_2::to_fn(
+                &AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure_2 {
+                    _empty: 0,
+                },
+            ),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
+            0,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
+            std::ptr::null::<CFunction>(),
+            0,
+            0,
+            0,
+        );
+        let break_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure_3::to_fn(
+                &AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure_3 {
+                    _empty: 0,
+                },
+            ),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
+            0,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
+            std::ptr::null::<CFunction>(),
+            0,
+            0,
+            0,
+        );
+        let context1 = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -1405,8 +1611,12 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextD
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let context2 = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let context2 = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -1415,224 +1625,241 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextD
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let object_template = ObjectTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let object_template = ObjectTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             Local::<FunctionTemplate>::new(),
         );
-        Template::Set_Isolate_ptr(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        Template::set_isolate(
+            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             c"breakfn".as_ptr(),
-            Local::<Data>::new_T_373::<FunctionTemplate>(break_template),
-            None_,
+            Local::<Data>::from_local_function_template(break_template),
+            NONE,
         );
-        Template::SetAccessorProperty(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+        Template::set_accessor_property(
+            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"property".as_ptr(),
             )),
             getter_template,
             setter_template,
-            None_,
+            NONE,
         );
-        let object1 = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
+        let object1 = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::<ObjectTemplate>::arrow(&raw const object_template),
             context1,
         ));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    Object::Set_Local_Context_Local_Value_Local_Value(
-                        Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context1))),
-                        context1,
-                        Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
-                            this as *mut TestWithIsolate,
-                            c"object".as_ptr(),
-                        )),
-                        Local::<Value>::new_T_373::<Object>(object1),
-                    )
-                    .v8_IsJust_const_90e4f(),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        Object::set(
+                            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context1))),
+                            context1,
+                            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::new_string(
+                                this as *mut WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >,
+                                c"object".as_ptr()
+                            )),
+                            Local::<Value>::from_local_object(object1)
+                        )
+                        .is_just()
+                    ),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
-                            __size_: 49,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
+                            __size: 49,
                             _of: std::marker::PhantomData,
                         },
                         310,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"context1->Global()->Set(context1, NewString(\"object\"), object1).IsJust()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        let object2 = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
+        let object2 = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::<ObjectTemplate>::arrow(&raw const object_template),
             context2,
         ));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    Object::Set_Local_Context_Local_Value_Local_Value(
-                        Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context2))),
-                        context2,
-                        Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
-                            this as *mut TestWithIsolate,
-                            c"object".as_ptr(),
-                        )),
-                        Local::<Value>::new_T_373::<Object>(object2),
-                    )
-                    .v8_IsJust_const_90e4f(),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        Object::set(
+                            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context2))),
+                            context2,
+                            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::new_string(
+                                this as *mut WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >,
+                                c"object".as_ptr()
+                            )),
+                            Local::<Value>::from_local_object(object2)
+                        )
+                        .is_just()
+                    ),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
-                            __size_: 49,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
+                            __size: 49,
                             _of: std::marker::PhantomData,
                         },
                         315,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"context2->Global()->Set(context2, NewString(\"object\"), object2).IsJust()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         // Force instantiation of the JSFunction for the getter and setter
         // of {object.property} by setting a break point on {object.breakfn}
         {
-            rt::local!(context_scope, Context_Scope);
-            Context_Scope::ctor(context_scope, context1);
-            let _context_scope = rt::guard(context_scope);
-            let iso = TestWithIsolate::isolate(this as *const TestWithIsolate)
-                as *mut crate::src::execution::isolate::Isolate;
-            let break_fn = AccessRegressionTest::RetrieveFunctionFrom(
+            rt::object!(context_scope = ContextScope::construct(context1));
+            let iso = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>) as *mut isolate::Isolate;
+            let break_fn = AccessRegressionTest::retrieve_function_from(
                 this as *mut AccessRegressionTest,
                 context1,
                 c"object.breakfn".as_ptr(),
             );
             let mut id: i32 = 0;
-            Debug::SetBreakpointForFunction(
-                crate::src::execution::isolate::Isolate::debug(iso),
-                internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
-                    JSFunction::shared(break_fn.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            Debug::set_breakpoint_for_function(
+                isolate::Isolate::debug(iso),
+                handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+                    JSFunction::shared(break_fn.arrow().arrow().arrow()),
                     iso,
                 ),
-                DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_empty_string_2ea47(
-                        crate::src::execution::isolate::Isolate::factory(iso) as *mut FactoryBase<Factory>,
-                    ),
-                ),
+                DirectHandle::<string::String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                    isolate::Isolate::factory(iso) as *mut FactoryBase<Factory>,
+                )),
                 &raw mut id,
-                Debug::kRegular,
+                BreakPointKind::Regular,
             );
         }
-        let getter_c1 = AccessRegressionTest::RetrieveFunctionFrom(
+        let getter_c1 = AccessRegressionTest::retrieve_function_from(
             this as *mut AccessRegressionTest,
             context1,
             c"Object.getOwnPropertyDescriptor(object, 'property').get".as_ptr(),
         );
-        let getter_c2 = AccessRegressionTest::RetrieveFunctionFrom(
+        let getter_c2 = AccessRegressionTest::retrieve_function_from(
             this as *mut AccessRegressionTest,
             context2,
             c"Object.getOwnPropertyDescriptor(object, 'property').get".as_ptr(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<NativeContext, NativeContext>(
+            EqHelper::compare::<Tagged<NativeContext>, Tagged<NativeContext>>(
                 &raw mut gtest_ar,
                 c"getter_c1->native_context()".as_ptr(),
                 c"*Utils::OpenDirectHandle(*context1)".as_ptr(),
-                &JSFunction::native_context(getter_c1.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                &Utils::OpenDirectHandle_Context_ptr(Local::<Context>::op_deref(&raw const context1), false)
-                    .internal_op_deref_const_6bcd5(),
+                &JSFunction::native_context(getter_c1.arrow().arrow().arrow()),
+                &Utils::open_direct_handle_context(Local::<Context>::deref(&raw const context1)).deref(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_11.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                         335,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<NativeContext, NativeContext>(
+            EqHelper::compare::<Tagged<NativeContext>, Tagged<NativeContext>>(
                 &raw mut gtest_ar,
                 c"getter_c2->native_context()".as_ptr(),
                 c"*Utils::OpenDirectHandle(*context2)".as_ptr(),
-                &JSFunction::native_context(getter_c2.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                &Utils::OpenDirectHandle_Context_ptr(Local::<Context>::op_deref(&raw const context2), false)
-                    .internal_op_deref_const_6bcd5(),
+                &JSFunction::native_context(getter_c2.arrow().arrow().arrow()),
+                &Utils::open_direct_handle_context(Local::<Context>::deref(&raw const context2)).deref(),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                         336,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -1640,27 +1867,27 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextD
     }
 }
 
-pub static AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+pub static ACCESS_REGRESSION_TEST_INSTANTIATED_LAZY_ACCESSOR_PAIRS_HAVE_CORRECT_NATIVE_CONTEXT_DEBUG_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_test_info_() {
-    *AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_access_regression_test_instantiated_lazy_accessor_pairs_have_correct_native_context_debug_test_test_info()
+ {
+    *ACCESS_REGRESSION_TEST_INSTANTIATED_LAZY_ACCESSOR_PAIRS_HAVE_CORRECT_NATIVE_CONTEXT_DEBUG_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_cfbb_ecfbb);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessRegressionTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrAccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"AccessRegressionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1671,41 +1898,30 @@ pub unsafe fn start_AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrec
                 );
                 t_2.live()
             },
-            GetTypeId_AccessRegressionTest(),
-            SuiteApiResolver::<AccessRegressionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_access_regression_test(),
+            SuiteApiResolver::<AccessRegressionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 280,
             ),
-            SuiteApiResolver::<AccessRegressionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<AccessRegressionTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 280,
             ),
-            __Cr_unique_ptr_cfbb_ecfbb::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<
-                        AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test,
-                    >,
-                >(TestFactoryImpl::<
-                    AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test,
-                >::internal_new_6b7b8());
+            UniquePtrAccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest>>(TestFactoryImplVtable::<AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest>::new_access_regression_test_instantiated_lazy_accessor_pairs_have_correct_native_context_debug_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AccessRegressionTest::dtor(this as *mut AccessRegressionTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_293 {
+pub struct AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure {
     pub _empty: u8,
 }
 
-impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_293 {
+impl AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure {
     #[inline]
     pub unsafe fn __invoke(p1: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), p1); }
 
@@ -1717,29 +1933,30 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextD
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *const FunctionCallbackInfo<Value>) {
         {
-            rt::temp!(t_1, Message);
-            rt::temp!(t_3, AssertHelper);
-            Message::ctor(t_1.p());
-            let a_2 = t_1.live() as *const Message;
-            AssertHelper::ctor(
-                t_3.p(),
-                TestPartResult::kFatalFailure,
+            rt::temp!(t, Message);
+            rt::temp!(t_2, AssertHelper);
+            Message::construct(t.p());
+            let a = t.live() as *const Message;
+            AssertHelper::construct(
+                t_2.p(),
+                TestPartResultType::FatalFailure,
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 293,
                 c"Failed".as_ptr(),
             );
-            AssertHelper::op_assign(t_3.live(), a_2);
+            AssertHelper::assign(t_2.live(), a);
         }
+        return;
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_295 {
+pub struct AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure_2 {
     pub _empty: u8,
 }
 
-impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_295 {
+impl AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn __invoke(p1: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), p1); }
 
@@ -1751,29 +1968,30 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextD
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *const FunctionCallbackInfo<Value>) {
         {
-            rt::temp!(t_1, Message);
-            rt::temp!(t_3, AssertHelper);
-            Message::ctor(t_1.p());
-            let a_2 = t_1.live() as *const Message;
-            AssertHelper::ctor(
-                t_3.p(),
-                TestPartResult::kFatalFailure,
+            rt::temp!(t, Message);
+            rt::temp!(t_2, AssertHelper);
+            Message::construct(t.p());
+            let a = t.live() as *const Message;
+            AssertHelper::construct(
+                t_2.p(),
+                TestPartResultType::FatalFailure,
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 295,
                 c"Failed".as_ptr(),
             );
-            AssertHelper::op_assign(t_3.live(), a_2);
+            AssertHelper::assign(t_2.live(), a);
         }
+        return;
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_297 {
+pub struct AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure_3 {
     pub _empty: u8,
 }
 
-impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_297 {
+impl AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn __invoke(p1: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), p1); }
 
@@ -1785,536 +2003,483 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextD
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *const FunctionCallbackInfo<Value>) {
         {
-            rt::temp!(t_1, Message);
-            rt::temp!(t_3, AssertHelper);
-            Message::ctor(t_1.p());
-            let a_2 = t_1.live() as *const Message;
-            AssertHelper::ctor(
-                t_3.p(),
-                TestPartResult::kFatalFailure,
+            rt::temp!(t, Message);
+            rt::temp!(t_2, AssertHelper);
+            Message::construct(t.p());
+            let a = t.live() as *const Message;
+            AssertHelper::construct(
+                t_2.p(),
+                TestPartResultType::FatalFailure,
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 297,
                 c"Failed".as_ptr(),
             );
-            AssertHelper::op_assign(t_3.live(), a_2);
+            AssertHelper::assign(t_2.live(), a);
         }
+        return;
     }
 }
 
-pub unsafe fn NamedGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    NamedGetter(rt::same_bytes(p0), p1)
+impl AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        AccessRegressionTest::construct(this as *mut AccessRegressionTest);
+        *(this as *mut *const rt::Table) = &raw const ACCESS_REGRESSION_TEST_INSTANTIATED_LAZY_ACCESSOR_PAIRS_HAVE_CORRECT_NATIVE_CONTEXT_DEBUG_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for https://crbug.com/986063.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AccessRegressionTest::destroy(this as *mut AccessRegressionTest); }
 }
 
-pub unsafe fn NamedGetter(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    rt::check!(*g_expect_interceptor_call.p(), V8_Fatal, c"g_expect_interceptor_call");
-    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
-    if !Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-        Local::<Name>::op_arrow(&raw const property) as *const Value,
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestVtable {
+    pub destroy: unsafe fn(*mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest),
+    pub delete: unsafe fn(*mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest),
+    pub set_up: unsafe fn(*mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest),
+    pub tear_down: unsafe fn(*mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest),
+    pub test_body: unsafe fn(*mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest),
+    pub setup: unsafe fn(
+        *mut AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static ACCESS_REGRESSION_TEST_INSTANTIATED_LAZY_ACCESSOR_PAIRS_HAVE_CORRECT_NATIVE_CONTEXT_DEBUG_TEST_VTABLE:
+    rt::Const<(rt::VTable<AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTestVtable {
+            destroy: AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest::destroy,
+            delete: |p0| unsafe {
+                AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: AccessRegressionTestInstantiatedLazyAccessorPairsHaveCorrectNativeContextDebugTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+    named_getter(rt::same_bytes(p0), p1) as u32
+}
+
+pub unsafe fn named_getter(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    check!(*G_EXPECT_INTERCEPTOR_CALL.p(), c"g_expect_interceptor_call");
+    let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
+    if !Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Local::<Name>::arrow(&raw const property) as *const Value,
         context,
-        Local::<Value>::new_T_373::<String_>(v8_str(c"cross_context_int".as_ptr())),
+        Local::<Value>::from_local(v8_str(c"cross_context_int".as_ptr())),
     )) {
-        return intercepted::kNo;
+        return Intercepted::No;
     }
-    ReturnValue::<Value>::Set_i32(
-        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        *g_cross_context_int.p(),
-    );
-    intercepted::kYes
+    ReturnValue::<Value>::set_i32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), *G_CROSS_CONTEXT_INT.p());
+    Intercepted::Yes
 }
 
-pub unsafe fn NamedSetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
-    NamedSetter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+pub unsafe fn named_setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) -> u32 {
+    named_setter(rt::same_bytes(p0), rt::same_bytes(p1), p2) as u32
 }
 
-pub unsafe fn NamedSetter(
+pub unsafe fn named_setter(
     property: Local<Name>,
     value: Local<Value>,
     info: *const PropertyCallbackInfo<Boolean>,
 ) -> Intercepted {
-    rt::check!(*g_expect_interceptor_call.p(), V8_Fatal, c"g_expect_interceptor_call");
-    let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-        { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
-    if !Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-        Local::<Name>::op_arrow(&raw const property) as *const Value,
+    check!(*G_EXPECT_INTERCEPTOR_CALL.p(), c"g_expect_interceptor_call");
+    let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
+    if !Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Local::<Name>::arrow(&raw const property) as *const Value,
         context,
-        Local::<Value>::new_T_373::<String_>(v8_str(c"cross_context_int".as_ptr())),
+        Local::<Value>::from_local(v8_str(c"cross_context_int".as_ptr())),
     )) {
-        return intercepted::kNo;
+        return Intercepted::No;
     }
-    if Value::IsInt32(Local::<Value>::op_arrow(&raw const value)) {
-        *g_cross_context_int.p() = Int32::Value(Local::<Int32>::op_arrow(&MaybeLocal::<Int32>::ToLocalChecked(
-            &mut Value::ToInt32(Local::<Value>::op_arrow(&raw const value), context),
+    if Value::is_int32(Local::<Value>::arrow(&raw const value)) {
+        *G_CROSS_CONTEXT_INT.p() = Int32::value(Local::<Int32>::arrow(&MaybeLocal::<Int32>::to_local_checked(
+            &mut Value::to_int32(Local::<Value>::arrow(&raw const value), context),
         )));
     }
-    intercepted::kYes
+    Intercepted::Yes
 }
 
-pub unsafe fn NamedQuery_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-    NamedQuery(rt::same_bytes(p0), p1)
+pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+    named_query(rt::same_bytes(p0), p1) as u32
 }
 
-pub unsafe fn NamedQuery(property: Local<Name>, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-    rt::check!(*g_expect_interceptor_call.p(), V8_Fatal, c"g_expect_interceptor_call");
-    let isolate = PropertyCallbackInfo::<Integer>::GetIsolate::<
-        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
-    if !Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-        Local::<Name>::op_arrow(&raw const property) as *const Value,
+pub unsafe fn named_query(property: Local<Name>, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
+    check!(*G_EXPECT_INTERCEPTOR_CALL.p(), c"g_expect_interceptor_call");
+    let isolate = PropertyCallbackInfo::<Integer>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
+    if !Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Local::<Name>::arrow(&raw const property) as *const Value,
         context,
-        Local::<Value>::new_T_373::<String_>(v8_str(c"cross_context_int".as_ptr())),
+        Local::<Value>::from_local(v8_str(c"cross_context_int".as_ptr())),
     )) {
-        return intercepted::kNo;
+        return Intercepted::No;
     }
-    ReturnValue::<Integer>::Set_i32(
-        &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-        >(info),
-        DontDelete as i32,
-    );
-    intercepted::kYes
+    ReturnValue::<Integer>::set_i32(&mut PropertyCallbackInfo::<Integer>::get_return_value(info), DONT_DELETE as i32);
+    Intercepted::Yes
 }
 
-pub unsafe fn NamedDeleter_plain(p0: usize, p1: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
-    NamedDeleter(rt::same_bytes(p0), p1)
+pub unsafe fn named_deleter_plain(p0: usize, p1: *const PropertyCallbackInfo<Boolean>) -> u32 {
+    named_deleter(rt::same_bytes(p0), p1) as u32
 }
 
-pub unsafe fn NamedDeleter(property: Local<Name>, info: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
-    rt::check!(*g_expect_interceptor_call.p(), V8_Fatal, c"g_expect_interceptor_call");
-    let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-        { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
-    if !Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-        Local::<Name>::op_arrow(&raw const property) as *const Value,
+pub unsafe fn named_deleter(property: Local<Name>, info: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
+    check!(*G_EXPECT_INTERCEPTOR_CALL.p(), c"g_expect_interceptor_call");
+    let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
+    if !Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Local::<Name>::arrow(&raw const property) as *const Value,
         context,
-        Local::<Value>::new_T_373::<String_>(v8_str(c"cross_context_int".as_ptr())),
+        Local::<Value>::from_local(v8_str(c"cross_context_int".as_ptr())),
     )) {
-        return intercepted::kNo;
+        return Intercepted::No;
     }
-    ReturnValue::<Boolean>::Set_bool(
-        &mut PropertyCallbackInfo::<Boolean>::GetReturnValue::<
-            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex },
-        >(info),
-        false,
-    );
-    intercepted::kYes
+    ReturnValue::<Boolean>::set_bool(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info), false);
+    Intercepted::Yes
 }
 
-pub unsafe fn NamedEnumerator(info: *const PropertyCallbackInfo<Array>) {
-    rt::check!(*g_expect_interceptor_call.p(), V8_Fatal, c"g_expect_interceptor_call");
-    let isolate = PropertyCallbackInfo::<Array>::GetIsolate::<
-        { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
-    let names = Array::New(isolate, 1);
-    Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
-        Local::<Array>::op_arrow(&raw const names) as *mut Object,
+pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
+    check!(*G_EXPECT_INTERCEPTOR_CALL.p(), c"g_expect_interceptor_call");
+    let isolate = PropertyCallbackInfo::<Array>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
+    let names = Array::make(isolate, 1);
+    Maybe::<bool>::from_just_mut(&mut Object::set_u32(
+        Local::<Array>::arrow(&raw const names) as *mut Object,
         context,
         0,
-        Local::<Value>::new_T_373::<String_>(v8_str(c"cross_context_int".as_ptr())),
+        Local::<Value>::from_local(v8_str(c"cross_context_int".as_ptr())),
     ));
-    ReturnValue::<Array>::Set_T::<Array>(
-        &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-        >(info),
-        names,
-    );
+    ReturnValue::<Array>::set_local::<Array>(&mut PropertyCallbackInfo::<Array>::get_return_value(info), names);
 }
 
-pub unsafe fn IndexedGetter(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    rt::check!(*g_expect_interceptor_call.p(), V8_Fatal, c"g_expect_interceptor_call");
+pub unsafe fn indexed_getter(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    check!(*G_EXPECT_INTERCEPTOR_CALL.p(), c"g_expect_interceptor_call");
     if index == 7 {
-        ReturnValue::<Value>::Set_i32(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            *g_cross_context_int.p(),
+        ReturnValue::<Value>::set_i32(
+            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+            *G_CROSS_CONTEXT_INT.p(),
         );
-        return intercepted::kYes;
+        return Intercepted::Yes;
     }
-    intercepted::kNo
+    Intercepted::No
 }
 
-pub unsafe fn IndexedSetter(
+pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+    indexed_getter(p0, p1) as u32
+}
+
+pub unsafe fn indexed_setter(
     index: u32,
     value: Local<Value>,
     info: *const PropertyCallbackInfo<Boolean>,
 ) -> Intercepted {
-    rt::check!(*g_expect_interceptor_call.p(), V8_Fatal, c"g_expect_interceptor_call");
+    check!(*G_EXPECT_INTERCEPTOR_CALL.p(), c"g_expect_interceptor_call");
     if index == 7 {
-        let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-        >(info);
-        let context = Isolate::GetCurrentContext(isolate);
-        if Value::IsInt32(Local::<Value>::op_arrow(&raw const value)) {
-            *g_cross_context_int.p() = Int32::Value(Local::<Int32>::op_arrow(&MaybeLocal::<Int32>::ToLocalChecked(
-                &mut Value::ToInt32(Local::<Value>::op_arrow(&raw const value), context),
+        let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info);
+        let context = Isolate::get_current_context(isolate);
+        if Value::is_int32(Local::<Value>::arrow(&raw const value)) {
+            *G_CROSS_CONTEXT_INT.p() = Int32::value(Local::<Int32>::arrow(&MaybeLocal::<Int32>::to_local_checked(
+                &mut Value::to_int32(Local::<Value>::arrow(&raw const value), context),
             )));
         }
-        return intercepted::kYes;
+        return Intercepted::Yes;
     }
-    intercepted::kNo
+    Intercepted::No
 }
 
-pub unsafe fn IndexedSetter_plain(p0: u32, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
-    IndexedSetter(p0, rt::same_bytes(p1), p2)
+pub unsafe fn indexed_setter_plain(p0: u32, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) -> u32 {
+    indexed_setter(p0, rt::same_bytes(p1), p2) as u32
 }
 
-pub unsafe fn IndexedQuery(index: u32, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-    rt::check!(*g_expect_interceptor_call.p(), V8_Fatal, c"g_expect_interceptor_call");
+pub unsafe fn indexed_query(index: u32, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
+    check!(*G_EXPECT_INTERCEPTOR_CALL.p(), c"g_expect_interceptor_call");
     if index == 7 {
-        ReturnValue::<Integer>::Set_i32(
-            &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-            >(info),
-            DontDelete as i32,
+        ReturnValue::<Integer>::set_i32(
+            &mut PropertyCallbackInfo::<Integer>::get_return_value(info),
+            DONT_DELETE as i32,
         );
-        return intercepted::kYes;
+        return Intercepted::Yes;
     }
-    intercepted::kNo
+    Intercepted::No
 }
 
-pub unsafe fn IndexedDeleter(index: u32, info: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
-    rt::check!(*g_expect_interceptor_call.p(), V8_Fatal, c"g_expect_interceptor_call");
+pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+    indexed_query(p0, p1) as u32
+}
+
+pub unsafe fn indexed_deleter(index: u32, info: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
+    check!(*G_EXPECT_INTERCEPTOR_CALL.p(), c"g_expect_interceptor_call");
     if index == 7 {
-        ReturnValue::<Boolean>::Set_bool(
-            &mut PropertyCallbackInfo::<Boolean>::GetReturnValue::<
-                { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex },
-            >(info),
-            false,
-        );
-        return intercepted::kYes;
+        ReturnValue::<Boolean>::set_bool(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info), false);
+        return Intercepted::Yes;
     }
-    intercepted::kNo
+    Intercepted::No
 }
 
-pub unsafe fn IndexedEnumerator(info: *const PropertyCallbackInfo<Array>) {
-    rt::check!(*g_expect_interceptor_call.p(), V8_Fatal, c"g_expect_interceptor_call");
-    let isolate = PropertyCallbackInfo::<Array>::GetIsolate::<
-        { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
-    let names = Array::New(isolate, 1);
-    Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
-        Local::<Array>::op_arrow(&raw const names) as *mut Object,
+pub unsafe fn indexed_deleter_plain(p0: u32, p1: *const PropertyCallbackInfo<Boolean>) -> u32 {
+    indexed_deleter(p0, p1) as u32
+}
+
+pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
+    check!(*G_EXPECT_INTERCEPTOR_CALL.p(), c"g_expect_interceptor_call");
+    let isolate = PropertyCallbackInfo::<Array>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
+    let names = Array::make(isolate, 1);
+    Maybe::<bool>::from_just_mut(&mut Object::set_u32(
+        Local::<Array>::arrow(&raw const names) as *mut Object,
         context,
         0,
-        Local::<Value>::new_T_373::<String_>(v8_str_Isolate_ptr(isolate, c"7".as_ptr())),
+        Local::<Value>::from_local(v8_str_isolate(isolate, c"7".as_ptr())),
     ));
-    ReturnValue::<Array>::Set_T::<Array>(
-        &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-        >(info),
-        names,
-    );
+    ReturnValue::<Array>::set_local::<Array>(&mut PropertyCallbackInfo::<Array>::get_return_value(info), names);
 }
 
 /// This tag value has been picked arbitrarily between 0 and
 /// V8_EXTERNAL_POINTER_TAG_COUNT.
-pub const kFunctionTemplateTag: u16 = 24;
+pub const FUNCTION_TEMPLATE_TAG: u16 = 24;
 
-pub unsafe fn MethodGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    MethodGetter(rt::same_bytes(p0), p1)
+pub unsafe fn method_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+    method_getter(rt::same_bytes(p0), p1) as u32
 }
 
-pub unsafe fn MethodGetter(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
-    let data = PropertyCallbackInfo::<Value>::DataV2::<
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex },
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info)
-    .v8_As_const_432_fa655::<External>();
-    let function_template = External::Value(Local::<External>::op_arrow(&raw const data), kFunctionTemplateTag)
+pub unsafe fn method_getter(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
+    let data = PropertyCallbackInfo::<Value>::data_v2::<{ PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX }>(info)
+        .as_external();
+    let function_template = External::value(Local::<External>::arrow(&raw const data), FUNCTION_TEMPLATE_TAG)
         as *mut Local<FunctionTemplate>;
-    ReturnValue::<Value>::Set_T::<Function>(
-        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(function_template),
+    ReturnValue::<Value>::set_local::<Function>(
+        &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+        MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(function_template),
             context,
         )),
     );
-    intercepted::kYes
+    Intercepted::Yes
 }
 
-pub unsafe fn MethodCallback(info: *const FunctionCallbackInfo<Value>) {
-    ReturnValue::<Value>::Set_i32(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        8,
-    );
+pub unsafe fn method_callback(info: *const FunctionCallbackInfo<Value>) {
+    ReturnValue::<Value>::set_i32(&mut FunctionCallbackInfo::<Value>::get_return_value(info), 8);
 }
 
-pub unsafe fn NamedGetterThrowsException_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    NamedGetterThrowsException(rt::same_bytes(p0), p1)
+pub unsafe fn named_getter_throws_exception_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+    named_getter_throws_exception(rt::same_bytes(p0), p1) as u32
 }
 
-pub unsafe fn NamedGetterThrowsException(
+pub unsafe fn named_getter_throws_exception(
     property: Local<Name>,
     info: *const PropertyCallbackInfo<Value>,
 ) -> Intercepted {
-    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    Isolate::ThrowException(
-        isolate,
-        Local::<Value>::new_T_373::<String_>(v8_str_Isolate_ptr(isolate, c"exception".as_ptr())),
-    );
-    intercepted::kYes
+    let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
+    Isolate::throw_exception(isolate, Local::<Value>::from_local(v8_str_isolate(isolate, c"exception".as_ptr())));
+    Intercepted::Yes
 }
 
-pub unsafe fn NamedSetterThrowsException_plain(
+pub unsafe fn named_setter_throws_exception_plain(
     p0: usize,
     p1: usize,
     p2: *const PropertyCallbackInfo<Boolean>,
-) -> Intercepted {
-    NamedSetterThrowsException(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+) -> u32 {
+    named_setter_throws_exception(rt::same_bytes(p0), rt::same_bytes(p1), p2) as u32
 }
 
-pub unsafe fn NamedSetterThrowsException(
+pub unsafe fn named_setter_throws_exception(
     property: Local<Name>,
     value: Local<Value>,
     info: *const PropertyCallbackInfo<Boolean>,
 ) -> Intercepted {
-    let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-        { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-    >(info);
-    Isolate::ThrowException(
-        isolate,
-        Local::<Value>::new_T_373::<String_>(v8_str_Isolate_ptr(isolate, c"exception".as_ptr())),
-    );
-    intercepted::kYes
+    let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info);
+    Isolate::throw_exception(isolate, Local::<Value>::from_local(v8_str_isolate(isolate, c"exception".as_ptr())));
+    Intercepted::Yes
 }
 
-pub unsafe fn IndexedGetterThrowsException(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    Isolate::ThrowException(
-        isolate,
-        Local::<Value>::new_T_373::<String_>(v8_str_Isolate_ptr(isolate, c"exception".as_ptr())),
-    );
-    intercepted::kYes
+pub unsafe fn indexed_getter_throws_exception(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
+    Isolate::throw_exception(isolate, Local::<Value>::from_local(v8_str_isolate(isolate, c"exception".as_ptr())));
+    Intercepted::Yes
 }
 
-pub unsafe fn IndexedSetterThrowsException(
+pub unsafe fn indexed_getter_throws_exception_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+    indexed_getter_throws_exception(p0, p1) as u32
+}
+
+pub unsafe fn indexed_setter_throws_exception(
     index: u32,
     value: Local<Value>,
     info: *const PropertyCallbackInfo<Boolean>,
 ) -> Intercepted {
-    let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-        { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-    >(info);
-    Isolate::ThrowException(
-        isolate,
-        Local::<Value>::new_T_373::<String_>(v8_str_Isolate_ptr(isolate, c"exception".as_ptr())),
-    );
-    intercepted::kYes
+    let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info);
+    Isolate::throw_exception(isolate, Local::<Value>::from_local(v8_str_isolate(isolate, c"exception".as_ptr())));
+    Intercepted::Yes
 }
 
-pub unsafe fn IndexedSetterThrowsException_plain(
+pub unsafe fn indexed_setter_throws_exception_plain(
     p0: u32,
     p1: usize,
     p2: *const PropertyCallbackInfo<Boolean>,
-) -> Intercepted {
-    IndexedSetterThrowsException(p0, rt::same_bytes(p1), p2)
+) -> u32 {
+    indexed_setter_throws_exception(p0, rt::same_bytes(p1), p2) as u32
 }
 
-pub unsafe fn GetCrossContextInt_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-    GetCrossContextInt(rt::same_bytes(p0), p1)
+pub unsafe fn get_cross_context_int_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+    get_cross_context_int(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn GetCrossContextInt(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
-    rt::check!(!*g_expect_interceptor_call.p(), V8_Fatal, c"!g_expect_interceptor_call");
-    ReturnValue::<Value>::Set_i32(
-        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        *g_cross_context_int.p(),
-    );
+pub unsafe fn get_cross_context_int(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
+    check!(!*G_EXPECT_INTERCEPTOR_CALL.p(), c"!g_expect_interceptor_call");
+    ReturnValue::<Value>::set_i32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), *G_CROSS_CONTEXT_INT.p());
 }
 
-pub unsafe fn SetCrossContextInt_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
-    SetCrossContextInt(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+pub unsafe fn set_cross_context_int_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
+    set_cross_context_int(rt::same_bytes(p0), rt::same_bytes(p1), p2)
 }
 
-pub unsafe fn SetCrossContextInt(
+pub unsafe fn set_cross_context_int(
     property: Local<Name>,
     value: Local<Value>,
     info: *const PropertyCallbackInfo<Boolean>,
 ) {
-    rt::check!(!*g_expect_interceptor_call.p(), V8_Fatal, c"!g_expect_interceptor_call");
-    let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-        { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
-    if Value::IsInt32(Local::<Value>::op_arrow(&raw const value)) {
-        *g_cross_context_int.p() = Int32::Value(Local::<Int32>::op_arrow(&MaybeLocal::<Int32>::ToLocalChecked(
-            &mut Value::ToInt32(Local::<Value>::op_arrow(&raw const value), context),
+    check!(!*G_EXPECT_INTERCEPTOR_CALL.p(), c"!g_expect_interceptor_call");
+    let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
+    if Value::is_int32(Local::<Value>::arrow(&raw const value)) {
+        *G_CROSS_CONTEXT_INT.p() = Int32::value(Local::<Int32>::arrow(&MaybeLocal::<Int32>::to_local_checked(
+            &mut Value::to_int32(Local::<Value>::arrow(&raw const value), context),
         )));
     }
 }
 
-pub unsafe fn Return42(property: Local<String_>, info: *const PropertyCallbackInfo<Value>) {
-    ReturnValue::<Value>::Set_i32(
-        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        42,
-    );
+pub unsafe fn return42(property: Local<String>, info: *const PropertyCallbackInfo<Value>) {
+    ReturnValue::<Value>::set_i32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), 42);
 }
 
-pub unsafe fn Ctor(info: *const FunctionCallbackInfo<Value>) {
-    rt::check!(FunctionCallbackInfo::<Value>::IsConstructCall(info), V8_Fatal, c"info.IsConstructCall()");
+pub unsafe fn ctor(info: *const FunctionCallbackInfo<Value>) {
+    check!(FunctionCallbackInfo::<Value>::is_construct_call(info), c"info.IsConstructCall()");
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_AccessCheckWithInterceptor_Test {
+pub struct AccessCheckTestAccessCheckWithInterceptorTest {
     pub base: AccessCheckTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessCheckTest_AccessCheckWithInterceptor_Test_vtable {
-    pub destroy: unsafe fn(*mut AccessCheckTest_AccessCheckWithInterceptor_Test),
-    pub delete: unsafe fn(*mut AccessCheckTest_AccessCheckWithInterceptor_Test),
-    pub SetUp: unsafe fn(*mut AccessCheckTest_AccessCheckWithInterceptor_Test),
-    pub TearDown: unsafe fn(*mut AccessCheckTest_AccessCheckWithInterceptor_Test),
-    pub TestBody: unsafe fn(*mut AccessCheckTest_AccessCheckWithInterceptor_Test),
-    pub Setup:
-        unsafe fn(*mut AccessCheckTest_AccessCheckWithInterceptor_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static AccessCheckTest_AccessCheckWithInterceptor_Test_VTABLE: rt::Const<(
-    rt::VTable<AccessCheckTest_AccessCheckWithInterceptor_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: AccessCheckTest_AccessCheckWithInterceptor_Test_vtable {
-        destroy: AccessCheckTest_AccessCheckWithInterceptor_Test::dtor,
-        delete: |p0| unsafe {
-            AccessCheckTest_AccessCheckWithInterceptor_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: AccessCheckTest_AccessCheckWithInterceptor_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl AccessCheckTest_AccessCheckWithInterceptor_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        AccessCheckTest::ctor(this as *mut AccessCheckTest);
-        *(this as *mut *const rt::Table) =
-            &raw const AccessCheckTest_AccessCheckWithInterceptor_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let global_template = ObjectTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+impl AccessCheckTestAccessCheckWithInterceptorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let global_template = ObjectTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             Local::<FunctionTemplate>::new(),
         );
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&raw const global_template),
-            Some(AccessCheck_plain),
+        ObjectTemplate::set_access_check_callback_and_handler(
+            Local::<ObjectTemplate>::arrow(&raw const global_template),
+            Some(access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetter_plain),
-                Some(NamedSetter_plain),
-                Some(NamedQuery_plain),
-                Some(NamedDeleter_plain),
-                Some(NamedEnumerator),
+                Some(named_getter_plain),
+                Some(named_setter_plain),
+                Some(named_query_plain),
+                Some(named_deleter_plain),
+                Some(named_enumerator),
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             &IndexedPropertyHandlerConfiguration::new(
-                Some(IndexedGetter),
-                Some(IndexedSetter_plain),
-                Some(IndexedQuery),
-                Some(IndexedDeleter),
-                Some(IndexedEnumerator),
+                Some(indexed_getter_plain),
+                Some(indexed_setter_plain),
+                Some(indexed_query_plain),
+                Some(indexed_deleter_plain),
+                Some(indexed_enumerator),
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             Local::<Value>::new(),
         );
-        Template::SetNativeDataProperty(
-            Local::<ObjectTemplate>::op_arrow(&raw const global_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+        Template::set_native_data_property(
+            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"cross_context_int".as_ptr(),
             )),
-            Some(GetCrossContextInt_plain),
-            Some(SetCrossContextInt_plain),
+            Some(get_cross_context_int_plain),
+            Some(set_cross_context_int_plain),
             Local::<Data>::new(),
-            None_,
-            side_effect_type::kHasSideEffect,
-            side_effect_type::kHasSideEffect,
+            NONE,
+            SideEffectType::HasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        let context0 = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let context0 = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<ObjectTemplate>::from_local(global_template),
             MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        AccessCheckTest::CheckCanRunScriptInContext(this as *mut AccessCheckTest, context0);
+        AccessCheckTest::check_can_run_script_in_context(this as *mut AccessCheckTest, context0);
         // Create another context.
-        let context1 = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let context1 = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<ObjectTemplate>::from_local(global_template),
             MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        AccessCheckTest::CheckCrossContextAccess(
+        AccessCheckTest::check_cross_context_access(
             this as *mut AccessCheckTest,
             context1,
-            Context::Global(Local::<Context>::op_arrow(&raw const context0)),
+            Context::global(Local::<Context>::arrow(&raw const context0)),
         );
     }
 }
 
-pub static AccessCheckTest_AccessCheckWithInterceptor_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ACCESS_CHECK_TEST_ACCESS_CHECK_WITH_INTERCEPTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_AccessCheckTest_AccessCheckWithInterceptor_Test_test_info_() {
-    *AccessCheckTest_AccessCheckWithInterceptor_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_access_check_test_access_check_with_interceptor_test_test_info() {
+    *ACCESS_CHECK_TEST_ACCESS_CHECK_WITH_INTERCEPTOR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4476);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrAccessCheckTestAccessCheckWithInterceptorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AccessCheckWithInterceptor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2325,220 +2490,209 @@ pub unsafe fn start_AccessCheckTest_AccessCheckWithInterceptor_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_AccessCheckTest(),
-            SuiteApiResolver::<AccessCheckTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_access_check_test(),
+            SuiteApiResolver::<AccessCheckTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 528,
             ),
-            SuiteApiResolver::<AccessCheckTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<AccessCheckTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 528,
             ),
-            unique_ptr_4476::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AccessCheckTest_AccessCheckWithInterceptor_Test>>(
-                    TestFactoryImpl::<AccessCheckTest_AccessCheckWithInterceptor_Test>::internal_new_8a96a(),
-                );
+            UniquePtrAccessCheckTestAccessCheckWithInterceptorTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<AccessCheckTestAccessCheckWithInterceptorTest>>(TestFactoryImplVtable::<AccessCheckTestAccessCheckWithInterceptorTest>::new_access_check_test_access_check_with_interceptor_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl AccessCheckTest_AccessCheckWithInterceptor_Test {
+impl AccessCheckTestAccessCheckWithInterceptorTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AccessCheckTest::dtor(this as *mut AccessCheckTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        AccessCheckTest::construct(this as *mut AccessCheckTest);
+        *(this as *mut *const rt::Table) =
+            &raw const ACCESS_CHECK_TEST_ACCESS_CHECK_WITH_INTERCEPTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AccessCheckTest::destroy(this as *mut AccessCheckTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test {
-    pub base: AccessCheckTest,
+pub struct AccessCheckTestAccessCheckWithInterceptorTestVtable {
+    pub destroy: unsafe fn(*mut AccessCheckTestAccessCheckWithInterceptorTest),
+    pub delete: unsafe fn(*mut AccessCheckTestAccessCheckWithInterceptorTest),
+    pub set_up: unsafe fn(*mut AccessCheckTestAccessCheckWithInterceptorTest),
+    pub tear_down: unsafe fn(*mut AccessCheckTestAccessCheckWithInterceptorTest),
+    pub test_body: unsafe fn(*mut AccessCheckTestAccessCheckWithInterceptorTest),
+    pub setup: unsafe fn(*mut AccessCheckTestAccessCheckWithInterceptorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test_vtable {
-    pub destroy: unsafe fn(*mut AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test),
-    pub delete: unsafe fn(*mut AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test),
-    pub SetUp: unsafe fn(*mut AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test),
-    pub TearDown: unsafe fn(*mut AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test),
-    pub TestBody: unsafe fn(*mut AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test),
-    pub Setup: unsafe fn(
-        *mut AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test_VTABLE: rt::Const<(
-    rt::VTable<AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test_vtable>,
+pub static ACCESS_CHECK_TEST_ACCESS_CHECK_WITH_INTERCEPTOR_TEST_VTABLE: rt::Const<(
+    rt::VTable<AccessCheckTestAccessCheckWithInterceptorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test_vtable {
-        destroy: AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test::dtor,
+    slots: AccessCheckTestAccessCheckWithInterceptorTestVtable {
+        destroy: AccessCheckTestAccessCheckWithInterceptorTest::destroy,
         delete: |p0| unsafe {
-            AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test::dtor(p0);
+            AccessCheckTestAccessCheckWithInterceptorTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: AccessCheckTestAccessCheckWithInterceptorTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        AccessCheckTest::ctor(this as *mut AccessCheckTest);
-        *(this as *mut *const rt::Table) =
-            &raw const AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessCheckTestCallFunctionWithRemoteContextReceiverTest {
+    pub base: AccessCheckTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let global_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+impl AccessCheckTestCallFunctionWithRemoteContextReceiverTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        let global_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        let signature = Signature::New(TestWithIsolate::isolate(this as *const TestWithIsolate), global_template);
+        let signature = Signature::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            global_template,
+        );
         let mut function_template = rt::room!(Local<FunctionTemplate>);
-        function_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(MethodCallback),
-            Local::<Data>::new_T_373::<External>(External::New(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                &raw mut function_template as *mut rt::c_void,
-                kFunctionTemplateTag,
-            )),
-            signature,
-            0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
-            std::ptr::null::<CFunction>(),
-            0,
-            0,
-            0,
-        );
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const global_template),
-            )),
-            Some(AccessCheck_plain),
-            &NamedPropertyHandlerConfiguration::new(
-                Some(MethodGetter_plain),
-                None,
-                None,
-                None,
-                None,
-                Local::<Data>::new_T_373::<External>(External::New(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    &raw mut function_template as *mut rt::c_void,
-                    kFunctionTemplateTag,
-                )),
-                property_handler_flags::kNone,
+        function_template = FunctionTemplate::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(method_callback), Local::<Data>::from_local_external(External::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), &raw mut function_template as *mut rt::c_void, FUNCTION_TEMPLATE_TAG)), signature, 0, ConstructorBehavior::Allow, SideEffectType::HasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0);
+        ObjectTemplate::set_access_check_callback_and_handler(Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const global_template))), Some(access_check_plain), &NamedPropertyHandlerConfiguration::new(Some(method_getter_plain), None, None, None, None, Local::<Data>::from_local_external(External::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), &raw mut function_template as *mut rt::c_void, FUNCTION_TEMPLATE_TAG)), property_handler_flags::NONE), &IndexedPropertyHandlerConfiguration::new(None, None, None, None, None, Local::<Data>::new(), property_handler_flags::NONE), Local::<Value>::new());
+        let accessed_object = MaybeLocal::<Object>::to_local_checked(&mut Context::new_remote_context(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
             ),
-            &IndexedPropertyHandlerConfiguration::new(
-                None,
-                None,
-                None,
-                None,
-                None,
-                Local::<Data>::new(),
-                property_handler_flags::kNone,
-            ),
-            Local::<Value>::new(),
-        );
-        let accessed_object = MaybeLocal::<Object>::ToLocalChecked(&mut Context::NewRemoteContext(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const global_template)),
+            FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const global_template)),
             MaybeLocal::<Value>::new(),
         ));
-        let accessing_context = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let accessing_context = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(FunctionTemplate::InstanceTemplate(Local::<
-                FunctionTemplate,
-            >::op_arrow(
-                &raw const global_template,
-            ))),
+            MaybeLocal::<ObjectTemplate>::from_local(FunctionTemplate::instance_template(
+                Local::<FunctionTemplate>::arrow(&raw const global_template),
+            )),
             MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const accessing_context))),
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const accessing_context))),
             accessing_context,
-            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"other".as_ptr(),
             )),
-            Local::<Value>::new_T_373::<Object>(accessed_object),
+            Local::<Value>::from_local_object(accessed_object),
         ));
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, accessing_context);
-        let _context_scope = rt::guard(context_scope);
+        rt::object!(context_scope = ContextScope::construct(accessing_context));
         {
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _try_catch = rt::guard(try_catch);
+            rt::object!(
+                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
+            );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(8)), c"RunJS(\"this.other.method()\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"this.other.method()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP>::call::<Local<Value>, IsInt32MatcherP, 0, ()>(&raw mut gtest_ar, &make_predicate_formatter_from_matcher_2::<IsInt32MatcherP>(is_int32(8)), c"RunJS(\"this.other.method()\")".as_ptr(), &WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"this.other.method()".as_ptr()));
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_3.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                             579,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
-            rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+            check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
         }
     }
 }
 
-pub static AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static ACCESS_CHECK_TEST_CALL_FUNCTION_WITH_REMOTE_CONTEXT_RECEIVER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test_test_info_() {
-    *AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_access_check_test_call_function_with_remote_context_receiver_test_test_info() {
+    *ACCESS_CHECK_TEST_CALL_FUNCTION_WITH_REMOTE_CONTEXT_RECEIVER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_faf7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrAccessCheckTestCallFunctionWithRemoteContextReceiverTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CallFunctionWithRemoteContextReceiver".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2549,161 +2703,172 @@ pub unsafe fn start_AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test_t
                 );
                 t_2.live()
             },
-            GetTypeId_AccessCheckTest(),
-            SuiteApiResolver::<AccessCheckTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_access_check_test(),
+            SuiteApiResolver::<AccessCheckTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 548,
             ),
-            SuiteApiResolver::<AccessCheckTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<AccessCheckTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 548,
             ),
-            unique_ptr_faf7::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test>,
-                >(TestFactoryImpl::<
-                    AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test,
-                >::internal_new_d1fc9());
+            UniquePtrAccessCheckTestCallFunctionWithRemoteContextReceiverTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<AccessCheckTestCallFunctionWithRemoteContextReceiverTest>>(TestFactoryImplVtable::<AccessCheckTestCallFunctionWithRemoteContextReceiverTest>::new_access_check_test_call_function_with_remote_context_receiver_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl AccessCheckTest_CallFunctionWithRemoteContextReceiver_Test {
+impl AccessCheckTestCallFunctionWithRemoteContextReceiverTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AccessCheckTest::dtor(this as *mut AccessCheckTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test {
-    pub base: AccessCheckTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_vtable {
-    pub destroy: unsafe fn(*mut AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test),
-    pub delete: unsafe fn(*mut AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test),
-    pub SetUp: unsafe fn(*mut AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test),
-    pub TearDown: unsafe fn(*mut AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test),
-    pub TestBody: unsafe fn(*mut AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test),
-    pub Setup: unsafe fn(
-        *mut AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_VTABLE: rt::Const<(
-    rt::VTable<AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_vtable {
-        destroy: AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test::dtor,
-        delete: |p0| unsafe {
-            AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        AccessCheckTest::ctor(this as *mut AccessCheckTest);
+    pub unsafe fn construct(this: *mut Self) {
+        AccessCheckTest::construct(this as *mut AccessCheckTest);
         *(this as *mut *const rt::Table) =
-            &raw const AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_VTABLE.0.0.slots
+            &raw const ACCESS_CHECK_TEST_CALL_FUNCTION_WITH_REMOTE_CONTEXT_RECEIVER_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        Isolate::SetFailedAccessCheckCallbackFunction(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_TestBody_Lambda::to_fn(
-                &AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_TestBody_Lambda { _empty: 0 },
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AccessCheckTest::destroy(this as *mut AccessCheckTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessCheckTestCallFunctionWithRemoteContextReceiverTestVtable {
+    pub destroy: unsafe fn(*mut AccessCheckTestCallFunctionWithRemoteContextReceiverTest),
+    pub delete: unsafe fn(*mut AccessCheckTestCallFunctionWithRemoteContextReceiverTest),
+    pub set_up: unsafe fn(*mut AccessCheckTestCallFunctionWithRemoteContextReceiverTest),
+    pub tear_down: unsafe fn(*mut AccessCheckTestCallFunctionWithRemoteContextReceiverTest),
+    pub test_body: unsafe fn(*mut AccessCheckTestCallFunctionWithRemoteContextReceiverTest),
+    pub setup:
+        unsafe fn(*mut AccessCheckTestCallFunctionWithRemoteContextReceiverTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static ACCESS_CHECK_TEST_CALL_FUNCTION_WITH_REMOTE_CONTEXT_RECEIVER_TEST_VTABLE: rt::Const<(
+    rt::VTable<AccessCheckTestCallFunctionWithRemoteContextReceiverTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: AccessCheckTestCallFunctionWithRemoteContextReceiverTestVtable {
+        destroy: AccessCheckTestCallFunctionWithRemoteContextReceiverTest::destroy,
+        delete: |p0| unsafe {
+            AccessCheckTestCallFunctionWithRemoteContextReceiverTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: AccessCheckTestCallFunctionWithRemoteContextReceiverTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest {
+    pub base: AccessCheckTest,
+}
+
+impl AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        Isolate::set_failed_access_check_callback_function(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTestTestBodyClosure::to_fn(
+                &AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTestTestBodyClosure { _empty: 0 },
             ),
         );
-        let global_template = ObjectTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let global_template = ObjectTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             Local::<FunctionTemplate>::new(),
         );
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&raw const global_template),
-            Some(AccessCheck_plain),
+        ObjectTemplate::set_access_check_callback_and_handler(
+            Local::<ObjectTemplate>::arrow(&raw const global_template),
+            Some(access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetterThrowsException_plain),
-                Some(NamedSetterThrowsException_plain),
+                Some(named_getter_throws_exception_plain),
+                Some(named_setter_throws_exception_plain),
                 None,
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             &IndexedPropertyHandlerConfiguration::new(
-                Some(IndexedGetterThrowsException),
-                Some(IndexedSetterThrowsException_plain),
+                Some(indexed_getter_throws_exception_plain),
+                Some(indexed_setter_throws_exception_plain),
                 None,
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             Local::<Value>::new(),
         );
         // Create two contexts.
-        let context0 = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let context0 = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<ObjectTemplate>::from_local(global_template),
             MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let context1 = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let context1 = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<ObjectTemplate>::from_local(global_template),
             MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        AccessCheckTest::CheckCrossContextAccessWithException(
+        AccessCheckTest::check_cross_context_access_with_exception(
             this as *mut AccessCheckTest,
             context1,
-            Context::Global(Local::<Context>::op_arrow(&raw const context0)),
+            Context::global(Local::<Context>::arrow(&raw const context0)),
         );
     }
 }
 
-pub static AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static ACCESS_CHECK_TEST_ACCESS_CHECK_WITH_EXCEPTION_THROWING_INTERCEPTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_test_info_() {
-    *AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_access_check_test_access_check_with_exception_throwing_interceptor_test_test_info() {
+    *ACCESS_CHECK_TEST_ACCESS_CHECK_WITH_EXCEPTION_THROWING_INTERCEPTOR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_9b21_29b21);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrAccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AccessCheckWithExceptionThrowingInterceptor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2714,245 +2879,225 @@ pub unsafe fn start_AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_
                 );
                 t_2.live()
             },
-            GetTypeId_AccessCheckTest(),
-            SuiteApiResolver::<AccessCheckTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_access_check_test(),
+            SuiteApiResolver::<AccessCheckTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 584,
             ),
-            SuiteApiResolver::<AccessCheckTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<AccessCheckTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 584,
             ),
-            __Cr_unique_ptr_9b21_29b21::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test>,
-                >(TestFactoryImpl::<
-                    AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test,
-                >::internal_new_14520());
+            UniquePtrAccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest>>(TestFactoryImplVtable::<AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest>::new_access_check_test_access_check_with_exception_throwing_interceptor_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AccessCheckTest::dtor(this as *mut AccessCheckTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_TestBody_Lambda {
+pub struct AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTestTestBodyClosure {
     pub _empty: u8,
 }
 
-impl AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_TestBody_Lambda {
+impl AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTestTestBodyClosure {
     #[inline]
     pub unsafe fn __invoke(target: Local<Object>, type_: AccessType, data: Local<Value>) {
         Self::call(std::ptr::null::<Self>(), target, type_, data);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: AccessType, p2: usize) {
-        Self::__invoke(rt::same_bytes(p0), p1, rt::same_bytes(p2))
+    pub unsafe fn __invoke_plain(p0: usize, p1: u32, p2: usize) {
+        Self::__invoke(rt::same_bytes(p0), AccessType::access_type(p1), rt::same_bytes(p2))
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, AccessType, usize)> { Some(Self::__invoke_plain) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, u32, usize)> { Some(Self::__invoke_plain) }
 
     #[inline]
     pub unsafe fn call(this: *const Self, target: Local<Object>, type_: AccessType, data: Local<Value>) {
         // This should never be called.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessCheckTest_NewRemoteContext_Test {
-    pub base: AccessCheckTest,
+impl AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        AccessCheckTest::construct(this as *mut AccessCheckTest);
+        *(this as *mut *const rt::Table) =
+            &raw const ACCESS_CHECK_TEST_ACCESS_CHECK_WITH_EXCEPTION_THROWING_INTERCEPTOR_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AccessCheckTest::destroy(this as *mut AccessCheckTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_NewRemoteContext_Test_vtable {
-    pub destroy: unsafe fn(*mut AccessCheckTest_NewRemoteContext_Test),
-    pub delete: unsafe fn(*mut AccessCheckTest_NewRemoteContext_Test),
-    pub SetUp: unsafe fn(*mut AccessCheckTest_NewRemoteContext_Test),
-    pub TearDown: unsafe fn(*mut AccessCheckTest_NewRemoteContext_Test),
-    pub TestBody: unsafe fn(*mut AccessCheckTest_NewRemoteContext_Test),
-    pub Setup: unsafe fn(*mut AccessCheckTest_NewRemoteContext_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTestVtable {
+    pub destroy: unsafe fn(*mut AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest),
+    pub delete: unsafe fn(*mut AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest),
+    pub set_up: unsafe fn(*mut AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest),
+    pub tear_down: unsafe fn(*mut AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest),
+    pub test_body: unsafe fn(*mut AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest),
+    pub setup: unsafe fn(
+        *mut AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static AccessCheckTest_NewRemoteContext_Test_VTABLE: rt::Const<(
-    rt::VTable<AccessCheckTest_NewRemoteContext_Test_vtable>,
+pub static ACCESS_CHECK_TEST_ACCESS_CHECK_WITH_EXCEPTION_THROWING_INTERCEPTOR_TEST_VTABLE: rt::Const<(
+    rt::VTable<AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AccessCheckTest_NewRemoteContext_Test_vtable {
-        destroy: AccessCheckTest_NewRemoteContext_Test::dtor,
+    slots: AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTestVtable {
+        destroy: AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest::destroy,
         delete: |p0| unsafe {
-            AccessCheckTest_NewRemoteContext_Test::dtor(p0);
+            AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: AccessCheckTest_NewRemoteContext_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: AccessCheckTestAccessCheckWithExceptionThrowingInterceptorTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl AccessCheckTest_NewRemoteContext_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        AccessCheckTest::ctor(this as *mut AccessCheckTest);
-        *(this as *mut *const rt::Table) =
-            &raw const AccessCheckTest_NewRemoteContext_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessCheckTestNewRemoteContextTest {
+    pub base: AccessCheckTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let global_template = ObjectTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+impl AccessCheckTestNewRemoteContextTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let global_template = ObjectTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             Local::<FunctionTemplate>::new(),
         );
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&raw const global_template),
-            Some(AccessCheck_plain),
+        ObjectTemplate::set_access_check_callback_and_handler(
+            Local::<ObjectTemplate>::arrow(&raw const global_template),
+            Some(access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetter_plain),
-                Some(NamedSetter_plain),
-                Some(NamedQuery_plain),
-                Some(NamedDeleter_plain),
-                Some(NamedEnumerator),
+                Some(named_getter_plain),
+                Some(named_setter_plain),
+                Some(named_query_plain),
+                Some(named_deleter_plain),
+                Some(named_enumerator),
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             &IndexedPropertyHandlerConfiguration::new(
-                Some(IndexedGetter),
-                Some(IndexedSetter_plain),
-                Some(IndexedQuery),
-                Some(IndexedDeleter),
-                Some(IndexedEnumerator),
+                Some(indexed_getter_plain),
+                Some(indexed_setter_plain),
+                Some(indexed_query_plain),
+                Some(indexed_deleter_plain),
+                Some(indexed_enumerator),
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             Local::<Value>::new(),
         );
-        Template::SetNativeDataProperty(
-            Local::<ObjectTemplate>::op_arrow(&raw const global_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+        Template::set_native_data_property(
+            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"cross_context_int".as_ptr(),
             )),
-            Some(GetCrossContextInt_plain),
-            Some(SetCrossContextInt_plain),
+            Some(get_cross_context_int_plain),
+            Some(set_cross_context_int_plain),
             Local::<Data>::new(),
-            None_,
-            side_effect_type::kHasSideEffect,
-            side_effect_type::kHasSideEffect,
+            NONE,
+            SideEffectType::HasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        let global0 = MaybeLocal::<Object>::ToLocalChecked(&mut Context::NewRemoteContext(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let global0 = MaybeLocal::<Object>::to_local_checked(&mut Context::new_remote_context(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             global_template,
             MaybeLocal::<Value>::new(),
         ));
         // Create a real context.
         {
-            let _other_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            let context1 = Context::New(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            );
-            AccessCheckTest::CheckCrossContextAccess(this as *mut AccessCheckTest, context1, global0);
+            let _other_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            )));
+            let context1 = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::from_local(global_template), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            AccessCheckTest::check_cross_context_access(this as *mut AccessCheckTest, context1, global0);
         }
         // Create a context using the detached global.
         {
-            let _other_scope_2 = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            let context2 = Context::New(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
-                MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Object>(global0),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            );
-            AccessCheckTest::CheckCanRunScriptInContext(this as *mut AccessCheckTest, context2);
+            let _other_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            )));
+            let context2 = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::from_local(global_template), MaybeLocal::<Value>::from_local_2::<Object>(global0), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            AccessCheckTest::check_can_run_script_in_context(this as *mut AccessCheckTest, context2);
         }
         // Turn a regular context into a remote context.
         {
-            let _other_scope_3 = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-            let context3 = Context::New(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            );
-            AccessCheckTest::CheckCanRunScriptInContext(this as *mut AccessCheckTest, context3);
+            let _other_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            )));
+            let context3 = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::from_local(global_template), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            AccessCheckTest::check_can_run_script_in_context(this as *mut AccessCheckTest, context3);
             // Turn the global object into a remote context, and try to access it.
-            let context3_global = Context::Global(Local::<Context>::op_arrow(&raw const context3));
-            Context::DetachGlobal(Local::<Context>::op_arrow(&raw const context3));
-            let global3 = MaybeLocal::<Object>::ToLocalChecked(&mut Context::NewRemoteContext(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                global_template,
-                MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Object>(context3_global),
-            ));
-            let context4 = Context::New(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            );
-            AccessCheckTest::CheckCrossContextAccess(this as *mut AccessCheckTest, context4, global3);
+            let context3_global = Context::global(Local::<Context>::arrow(&raw const context3));
+            Context::detach_global(Local::<Context>::arrow(&raw const context3));
+            let global3 = MaybeLocal::<Object>::to_local_checked(&mut Context::new_remote_context(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), global_template, MaybeLocal::<Value>::from_local_2::<Object>(context3_global)));
+            let context4 = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::from_local(global_template), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            AccessCheckTest::check_cross_context_access(this as *mut AccessCheckTest, context4, global3);
             // Turn it back into a regular context.
-            let context5 = Context::New(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
-                MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Object>(global3),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            );
-            AccessCheckTest::CheckCanRunScriptInContext(this as *mut AccessCheckTest, context5);
+            let context5 = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::from_local(global_template), MaybeLocal::<Value>::from_local_2::<Object>(global3), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            AccessCheckTest::check_can_run_script_in_context(this as *mut AccessCheckTest, context5);
         }
     }
 }
 
-pub static AccessCheckTest_NewRemoteContext_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ACCESS_CHECK_TEST_NEW_REMOTE_CONTEXT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_AccessCheckTest_NewRemoteContext_Test_test_info_() {
-    *AccessCheckTest_NewRemoteContext_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_access_check_test_new_remote_context_test_test_info() {
+    *ACCESS_CHECK_TEST_NEW_REMOTE_CONTEXT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_345a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrAccessCheckTestNewRemoteContextTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NewRemoteContext".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2963,119 +3108,123 @@ pub unsafe fn start_AccessCheckTest_NewRemoteContext_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_AccessCheckTest(),
-            SuiteApiResolver::<AccessCheckTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_access_check_test(),
+            SuiteApiResolver::<AccessCheckTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 605,
             ),
-            SuiteApiResolver::<AccessCheckTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<AccessCheckTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
                 605,
             ),
-            unique_ptr_345a::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<AccessCheckTest_NewRemoteContext_Test>>(TestFactoryImpl::<
-                        AccessCheckTest_NewRemoteContext_Test,
-                    >::internal_new_02fad(
-                    ));
+            UniquePtrAccessCheckTestNewRemoteContextTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<AccessCheckTestNewRemoteContextTest>>(TestFactoryImplVtable::<AccessCheckTestNewRemoteContextTest>::new_access_check_test_new_remote_context_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl AccessCheckTest_NewRemoteContext_Test {
+impl AccessCheckTestNewRemoteContextTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AccessCheckTest::dtor(this as *mut AccessCheckTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        AccessCheckTest::construct(this as *mut AccessCheckTest);
+        *(this as *mut *const rt::Table) =
+            &raw const ACCESS_CHECK_TEST_NEW_REMOTE_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AccessCheckTest::destroy(this as *mut AccessCheckTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AccessCheckTest_NewRemoteInstance_Test {
-    pub base: AccessCheckTest,
+pub struct AccessCheckTestNewRemoteContextTestVtable {
+    pub destroy: unsafe fn(*mut AccessCheckTestNewRemoteContextTest),
+    pub delete: unsafe fn(*mut AccessCheckTestNewRemoteContextTest),
+    pub set_up: unsafe fn(*mut AccessCheckTestNewRemoteContextTest),
+    pub tear_down: unsafe fn(*mut AccessCheckTestNewRemoteContextTest),
+    pub test_body: unsafe fn(*mut AccessCheckTestNewRemoteContextTest),
+    pub setup: unsafe fn(*mut AccessCheckTestNewRemoteContextTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AccessCheckTest_NewRemoteInstance_Test_vtable {
-    pub destroy: unsafe fn(*mut AccessCheckTest_NewRemoteInstance_Test),
-    pub delete: unsafe fn(*mut AccessCheckTest_NewRemoteInstance_Test),
-    pub SetUp: unsafe fn(*mut AccessCheckTest_NewRemoteInstance_Test),
-    pub TearDown: unsafe fn(*mut AccessCheckTest_NewRemoteInstance_Test),
-    pub TestBody: unsafe fn(*mut AccessCheckTest_NewRemoteInstance_Test),
-    pub Setup: unsafe fn(*mut AccessCheckTest_NewRemoteInstance_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static AccessCheckTest_NewRemoteInstance_Test_VTABLE: rt::Const<(
-    rt::VTable<AccessCheckTest_NewRemoteInstance_Test_vtable>,
+pub static ACCESS_CHECK_TEST_NEW_REMOTE_CONTEXT_TEST_VTABLE: rt::Const<(
+    rt::VTable<AccessCheckTestNewRemoteContextTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AccessCheckTest_NewRemoteInstance_Test_vtable {
-        destroy: AccessCheckTest_NewRemoteInstance_Test::dtor,
+    slots: AccessCheckTestNewRemoteContextTestVtable {
+        destroy: AccessCheckTestNewRemoteContextTest::destroy,
         delete: |p0| unsafe {
-            AccessCheckTest_NewRemoteInstance_Test::dtor(p0);
+            AccessCheckTestNewRemoteContextTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: AccessCheckTest_NewRemoteInstance_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: AccessCheckTestNewRemoteContextTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl AccessCheckTest_NewRemoteInstance_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        AccessCheckTest::ctor(this as *mut AccessCheckTest);
-        *(this as *mut *const rt::Table) =
-            &raw const AccessCheckTest_NewRemoteInstance_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessCheckTestNewRemoteInstanceTest {
+    pub base: AccessCheckTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let tmpl = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(Ctor),
+impl AccessCheckTestNewRemoteInstanceTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let tmpl = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            Some(ctor),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        let instance = FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const tmpl));
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&raw const instance),
-            Some(AccessCheck_plain),
+        let instance = FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const tmpl));
+        ObjectTemplate::set_access_check_callback_and_handler(
+            Local::<ObjectTemplate>::arrow(&raw const instance),
+            Some(access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetter_plain),
-                Some(NamedSetter_plain),
-                Some(NamedQuery_plain),
-                Some(NamedDeleter_plain),
-                Some(NamedEnumerator),
+                Some(named_getter_plain),
+                Some(named_setter_plain),
+                Some(named_query_plain),
+                Some(named_deleter_plain),
+                Some(named_enumerator),
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             &IndexedPropertyHandlerConfiguration::new(
-                Some(IndexedGetter),
-                Some(IndexedSetter_plain),
-                Some(IndexedQuery),
-                Some(IndexedDeleter),
-                Some(IndexedEnumerator),
+                Some(indexed_getter_plain),
+                Some(indexed_setter_plain),
+                Some(indexed_query_plain),
+                Some(indexed_deleter_plain),
+                Some(indexed_enumerator),
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             Local::<Value>::new(),
         );
         let obj =
-            MaybeLocal::<Object>::ToLocalChecked(&mut FunctionTemplate::NewRemoteInstance(
-                Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
+            MaybeLocal::<Object>::to_local_checked(&mut FunctionTemplate::new_remote_instance(
+                Local::<FunctionTemplate>::arrow(&raw const tmpl),
             ));
-        let context = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let context = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3084,60 +3233,93 @@ impl AccessCheckTest_NewRemoteInstance_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        AccessCheckTest::CheckCrossContextAccess(this as *mut AccessCheckTest, context, obj);
+        AccessCheckTest::check_cross_context_access(this as *mut AccessCheckTest, context, obj);
     }
 }
 
-pub static AccessCheckTest_NewRemoteInstance_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ACCESS_CHECK_TEST_NEW_REMOTE_INSTANCE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_AccessCheckTest_NewRemoteInstance_Test_test_info_() {
-    *AccessCheckTest_NewRemoteInstance_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_2c20);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"NewRemoteInstance".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        662,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_AccessCheckTest(),
-                SuiteApiResolver::<AccessCheckTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
+pub unsafe fn start_access_check_test_new_remote_instance_test_test_info() {
+    *ACCESS_CHECK_TEST_NEW_REMOTE_INSTANCE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrAccessCheckTestNewRemoteInstanceTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"AccessCheckTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"NewRemoteInstance".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     662,
-                ),
-                SuiteApiResolver::<AccessCheckTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
-                    662,
-                ),
-                unique_ptr_2c20::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AccessCheckTest_NewRemoteInstance_Test>>(
-                        TestFactoryImpl::<AccessCheckTest_NewRemoteInstance_Test>::internal_new_a7005(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_access_check_test(),
+            SuiteApiResolver::<AccessCheckTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
+                662,
+            ),
+            SuiteApiResolver::<AccessCheckTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/api/access-check-unittest.cc".as_ptr(),
+                662,
+            ),
+            UniquePtrAccessCheckTestNewRemoteInstanceTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<AccessCheckTestNewRemoteInstanceTest>>(TestFactoryImplVtable::<AccessCheckTestNewRemoteInstanceTest>::new_access_check_test_new_remote_instance_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl AccessCheckTest_NewRemoteInstance_Test {
+impl AccessCheckTestNewRemoteInstanceTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AccessCheckTest::dtor(this as *mut AccessCheckTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        AccessCheckTest::construct(this as *mut AccessCheckTest);
+        *(this as *mut *const rt::Table) =
+            &raw const ACCESS_CHECK_TEST_NEW_REMOTE_INSTANCE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AccessCheckTest::destroy(this as *mut AccessCheckTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AccessCheckTestNewRemoteInstanceTestVtable {
+    pub destroy: unsafe fn(*mut AccessCheckTestNewRemoteInstanceTest),
+    pub delete: unsafe fn(*mut AccessCheckTestNewRemoteInstanceTest),
+    pub set_up: unsafe fn(*mut AccessCheckTestNewRemoteInstanceTest),
+    pub tear_down: unsafe fn(*mut AccessCheckTestNewRemoteInstanceTest),
+    pub test_body: unsafe fn(*mut AccessCheckTestNewRemoteInstanceTest),
+    pub setup: unsafe fn(*mut AccessCheckTestNewRemoteInstanceTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static ACCESS_CHECK_TEST_NEW_REMOTE_INSTANCE_TEST_VTABLE: rt::Const<(
+    rt::VTable<AccessCheckTestNewRemoteInstanceTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: AccessCheckTestNewRemoteInstanceTestVtable {
+        destroy: AccessCheckTestNewRemoteInstanceTest::destroy,
+        delete: |p0| unsafe {
+            AccessCheckTestNewRemoteInstanceTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: AccessCheckTestNewRemoteInstanceTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

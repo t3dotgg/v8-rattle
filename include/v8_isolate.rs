@@ -4,16 +4,18 @@
 //
 // From include/v8-isolate.h
 
-use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_callbacks::{JitCodeEvent, OOMDetails};
 use crate::include::v8_cppgc::CppHeap;
-use crate::include::v8_internal::{Internals, ValueHelper_kEmpty};
+use crate::include::v8_internal::{Internals, VALUE_HELPER_EMPTY};
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_primitive::{String_, new_string_type};
+use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_snapshot::StartupData;
 use crate::include::v8_value::Value;
-use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::memory::shared_ptr;
+use crate::src::execution::isolate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
+use crate::src::init::isolate_group;
 
 /// *
 /// A set of constraints that specifies the limits of the runtime's memory use.
@@ -31,33 +33,33 @@ use crate::src::execution::microtask_queue::MicrotaskQueue;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResourceConstraints {
-    pub code_range_size_: usize,
-    pub max_old_generation_size_: usize,
-    pub max_young_generation_size_: usize,
-    pub initial_old_generation_size_: usize,
-    pub initial_young_generation_size_: usize,
-    pub physical_memory_size_: usize,
-    pub stack_limit_: *mut u32,
+    pub code_range_size: usize,
+    pub max_old_generation_size: usize,
+    pub max_young_generation_size: usize,
+    pub initial_old_generation_size: usize,
+    pub initial_young_generation_size: usize,
+    pub physical_memory_size: usize,
+    pub stack_limit: *mut u32,
 }
 
 impl ResourceConstraints {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            code_range_size_: 0,
-            max_old_generation_size_: 0,
-            max_young_generation_size_: 0,
-            initial_old_generation_size_: 0,
-            initial_young_generation_size_: 0,
-            physical_memory_size_: 0,
-            stack_limit_: std::ptr::null_mut::<u32>(),
+            code_range_size: 0,
+            max_old_generation_size: 0,
+            max_young_generation_size: 0,
+            initial_old_generation_size: 0,
+            initial_young_generation_size: 0,
+            physical_memory_size: 0,
+            stack_limit: std::ptr::null_mut::<u32>(),
         }
     }
 
     /// *
     /// The address beyond which the VM's stack may not grow.
     #[inline]
-    pub unsafe fn stack_limit(this: *const Self) -> *mut u32 { (*this).stack_limit_ }
+    pub unsafe fn stack_limit(this: *const Self) -> *mut u32 { (*this).stack_limit }
 
     /// *
     /// The amount of virtual memory reserved for generated code. This is relevant
@@ -68,23 +70,23 @@ impl ResourceConstraints {
     /// configure that shared code range when the first Isolate is
     /// created. Subsequent Isolates ignore this value.
     #[inline]
-    pub unsafe fn code_range_size_in_bytes(this: *const Self) -> usize { (*this).code_range_size_ }
+    pub unsafe fn code_range_size_in_bytes(this: *const Self) -> usize { (*this).code_range_size }
 
     #[inline]
-    pub unsafe fn set_code_range_size_in_bytes(this: *mut Self, limit: usize) { (*this).code_range_size_ = limit; }
+    pub unsafe fn set_code_range_size_in_bytes(this: *mut Self, limit: usize) { (*this).code_range_size = limit; }
 
     /// *
     /// The maximum size of the old generation.
     /// When the old generation approaches this limit, V8 will perform series of
-    /// garbage collections and invoke the NearHeapLimitCallback.
+    /// garbage collections and invoke the near_heap_limit_callback.
     /// If the garbage collections do not help and the callback does not
-    /// increase the limit, then V8 will crash with V8::FatalProcessOutOfMemory.
+    /// increase the limit, then V8 will crash with V8::fatal_process_out_of_memory.
     #[inline]
-    pub unsafe fn max_old_generation_size_in_bytes(this: *const Self) -> usize { (*this).max_old_generation_size_ }
+    pub unsafe fn max_old_generation_size_in_bytes(this: *const Self) -> usize { (*this).max_old_generation_size }
 
     #[inline]
     pub unsafe fn set_max_old_generation_size_in_bytes(this: *mut Self, limit: usize) {
-        (*this).max_old_generation_size_ = limit;
+        (*this).max_old_generation_size = limit;
     }
 
     /// *
@@ -92,61 +94,63 @@ impl ResourceConstraints {
     /// and a large object space. This affects frequency of Scavenge garbage
     /// collections and should be typically much smaller that the old generation.
     #[inline]
-    pub unsafe fn max_young_generation_size_in_bytes(this: *const Self) -> usize { (*this).max_young_generation_size_ }
+    pub unsafe fn max_young_generation_size_in_bytes(this: *const Self) -> usize { (*this).max_young_generation_size }
 
     #[inline]
     pub unsafe fn set_max_young_generation_size_in_bytes(this: *mut Self, limit: usize) {
-        (*this).max_young_generation_size_ = limit;
+        (*this).max_young_generation_size = limit;
     }
 
     #[inline]
     pub unsafe fn initial_old_generation_size_in_bytes(this: *const Self) -> usize {
-        (*this).initial_old_generation_size_
+        (*this).initial_old_generation_size
     }
 
     #[inline]
     pub unsafe fn set_initial_old_generation_size_in_bytes(this: *mut Self, initial_size: usize) {
-        (*this).initial_old_generation_size_ = initial_size;
+        (*this).initial_old_generation_size = initial_size;
     }
 
     #[inline]
     pub unsafe fn initial_young_generation_size_in_bytes(this: *const Self) -> usize {
-        (*this).initial_young_generation_size_
+        (*this).initial_young_generation_size
     }
 
     #[inline]
     pub unsafe fn set_initial_young_generation_size_in_bytes(this: *mut Self, initial_size: usize) {
-        (*this).initial_young_generation_size_ = initial_size;
+        (*this).initial_young_generation_size = initial_size;
     }
 
     #[inline]
-    pub unsafe fn physical_memory_size_in_bytes(this: *const Self) -> usize { (*this).physical_memory_size_ }
+    pub unsafe fn physical_memory_size_in_bytes(this: *const Self) -> usize { (*this).physical_memory_size }
 }
 
 /// *
-/// Memory pressure level for the MemoryPressureNotification.
+/// Memory pressure level for the memory_pressure_notification.
 /// kNone hints V8 that there is no memory pressure.
-/// kModerate hints V8 to speed up incremental garbage collection at the cost of
+/// Moderate hints V8 to speed up incremental garbage collection at the cost of
 /// of higher latency due to garbage collection pauses.
-/// kCritical hints V8 to free memory as soon as possible. Garbage collection
+/// Critical hints V8 to free memory as soon as possible. Garbage collection
 /// pauses at this level will be large.
-pub type MemoryPressureLevel = i32;
-pub mod memory_pressure_level {
-    pub const kNone: i32 = 0;
-    pub const kModerate: i32 = 1;
-    pub const kCritical: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MemoryPressureLevel {
+    None,
+    Moderate,
+    Critical,
 }
 
 /// *
 /// Signal for dependants of contexts. Useful for
-/// `ContextDisposedNotification()` to implement different strategies.
-pub type ContextDependants = i32;
-pub mod context_dependants {
+/// `context_disposed_notification()` to implement different strategies.
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ContextDependants {
     /// * Context has no dependants. These are usually top-level contexts.
-    pub const kNoDependants: i32 = 0;
+    NoDependants,
     /// * Context has some dependants, i.e., it may depend on other contexts. This
     /// is usually the case for inner contexts.
-    pub const kSomeDependants: i32 = 1;
+    SomeDependants,
 }
 
 /// *
@@ -175,19 +179,17 @@ pub mod context_dependants {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateGroup {
-    pub isolate_group_: *mut crate::src::init::isolate_group::IsolateGroup,
-}
-
-impl rt::Destroy for IsolateGroup {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut IsolateGroup) { IsolateGroup::dtor(this) }
+    pub isolate_group: *mut isolate_group::IsolateGroup,
 }
 
 impl IsolateGroup {
     #[inline]
-    pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
-        (*this).isolate_group_ == (*other).isolate_group_
-    }
+    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool { (*this).isolate_group == (*other).isolate_group }
+}
+
+impl rt::Destroy for IsolateGroup {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut IsolateGroup) { IsolateGroup::destroy(this) }
 }
 
 /// *
@@ -207,7 +209,7 @@ pub struct Isolate {
 /// Initial configuration parameters for a new Isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Isolate_CreateParams {
+pub struct CreateParams {
     /// *
     /// Allows the host application to provide the address of a function that is
     /// notified each time code is added, moved or removed.
@@ -225,8 +227,8 @@ pub struct Isolate_CreateParams {
     pub counter_lookup_callback: Option<unsafe fn(*const i8) -> *mut i32>,
     /// *
     /// Enables the host application to provide a mechanism for recording
-    /// histograms. The CreateHistogram function returns a
-    /// histogram which will later be passed to the AddHistogramSample
+    /// histograms. The create_histogram function returns a
+    /// histogram which will later be passed to the add_histogram_sample
     /// function.
     pub create_histogram_callback: Option<unsafe fn(*const i8, i32, i32, usize) -> *mut rt::c_void>,
     pub add_histogram_sample_callback: Option<unsafe fn(*mut rt::c_void, i32)>,
@@ -238,8 +240,8 @@ pub struct Isolate_CreateParams {
     /// |BackingStore| allocated using this allocator hold a std::shared_ptr
     /// to the allocator, in order to facilitate lifetime
     /// management for the allocator instance.
-    pub array_buffer_allocator: *mut ArrayBuffer_Allocator,
-    pub array_buffer_allocator_shared: shared_ptr<ArrayBuffer_Allocator>,
+    pub array_buffer_allocator: *mut ArrayBufferAllocator,
+    pub array_buffer_allocator_shared: shared_ptr<ArrayBufferAllocator>,
     /// *
     /// Specifies an optional nullptr-terminated array of raw addresses in the
     /// embedder that V8 can match against during serialization and use for
@@ -248,7 +250,7 @@ pub struct Isolate_CreateParams {
     pub external_references: *const isize,
     /// *
     /// Whether calling Atomics.wait (a function that may block) is allowed in
-    /// this isolate. This can also be configured via SetAllowAtomicsWait.
+    /// this isolate. This can also be configured via set_allow_atomics_wait.
     pub allow_atomics_wait: bool,
     /// *
     /// Callbacks to invoke in case of fatal or OOM errors.
@@ -260,14 +262,9 @@ pub struct Isolate_CreateParams {
     pub cpp_heap: *mut CppHeap,
 }
 
-impl rt::Destroy for Isolate_CreateParams {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Isolate_CreateParams) { Isolate_CreateParams::dtor(this) }
-}
-
-impl Isolate_CreateParams {
+impl CreateParams {
     #[inline]
-    pub unsafe fn v8_ctor_CreateParams_ref_9ecc7(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         (*this).code_event_handler = (*p1).code_event_handler;
         (*this).constraints = (*p1).constraints;
         (*this).snapshot_blob = (*p1).snapshot_blob;
@@ -276,7 +273,7 @@ impl Isolate_CreateParams {
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
         (*this).array_buffer_allocator_shared =
-            <shared_ptr<ArrayBuffer_Allocator>>::__Cr_new_T_d58d3((*p1).array_buffer_allocator_shared);
+            <shared_ptr<ArrayBufferAllocator>>::new_copy((*p1).array_buffer_allocator_shared);
         (*this).external_references = (*p1).external_references;
         (*this).allow_atomics_wait = (*p1).allow_atomics_wait;
         (*this).fatal_error_callback = (*p1).fatal_error_callback;
@@ -285,7 +282,7 @@ impl Isolate_CreateParams {
     }
 
     #[inline]
-    pub unsafe fn v8_ctor_CreateParams_ref_fe9f0(this: *mut Self, p1: *mut Self) {
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
         (*this).code_event_handler = (*p1).code_event_handler;
         (*this).constraints = (*p1).constraints;
         (*this).snapshot_blob = (*p1).snapshot_blob;
@@ -294,7 +291,7 @@ impl Isolate_CreateParams {
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
         (*this).array_buffer_allocator_shared =
-            <shared_ptr<ArrayBuffer_Allocator>>::__Cr_new_T_8c1f9(&raw mut (*p1).array_buffer_allocator_shared);
+            <shared_ptr<ArrayBufferAllocator>>::new_move(&raw mut (*p1).array_buffer_allocator_shared);
         (*this).external_references = (*p1).external_references;
         (*this).allow_atomics_wait = (*p1).allow_atomics_wait;
         (*this).fatal_error_callback = (*p1).fatal_error_callback;
@@ -304,7 +301,7 @@ impl Isolate_CreateParams {
 
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn v8_op_assign_CreateParams_ref_0abb9(this: *mut Self, p1: *const Self) -> *mut Self {
+    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
         (*this).code_event_handler = (*p1).code_event_handler;
         (*this).constraints = (*p1).constraints;
         (*this).snapshot_blob = (*p1).snapshot_blob;
@@ -312,7 +309,7 @@ impl Isolate_CreateParams {
         (*this).create_histogram_callback = (*p1).create_histogram_callback;
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
-        <shared_ptr<ArrayBuffer_Allocator>>::__Cr_op_assign_T_ad9e7(
+        <shared_ptr<ArrayBufferAllocator>>::assign(
             &raw mut (*this).array_buffer_allocator_shared,
             (*p1).array_buffer_allocator_shared,
         );
@@ -325,7 +322,7 @@ impl Isolate_CreateParams {
     }
 
     #[inline]
-    pub unsafe fn v8_op_assign_CreateParams_ref_a0d29(this: *mut Self, p1: *mut Self) -> *mut Self {
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).code_event_handler = (*p1).code_event_handler;
         (*this).constraints = (*p1).constraints;
         (*this).snapshot_blob = (*p1).snapshot_blob;
@@ -333,7 +330,7 @@ impl Isolate_CreateParams {
         (*this).create_histogram_callback = (*p1).create_histogram_callback;
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
-        <shared_ptr<ArrayBuffer_Allocator>>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<ArrayBufferAllocator>>::assign_move(
             &raw mut (*this).array_buffer_allocator_shared,
             &raw mut (*p1).array_buffer_allocator_shared,
         );
@@ -346,72 +343,74 @@ impl Isolate_CreateParams {
     }
 }
 
+impl rt::Destroy for CreateParams {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CreateParams) { CreateParams::destroy(this) }
+}
+
 /// *
 /// Stack-allocated class which sets the isolate for all operations
 /// executed within a local scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Isolate_Scope {
-    pub v8_isolate_: *mut Isolate,
+pub struct IsolateScope {
+    pub v8_isolate: *mut Isolate,
 }
 
-impl rt::Destroy for Isolate_Scope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Isolate_Scope) { Isolate_Scope::dtor(this) }
-}
-
-impl Isolate_Scope {
+impl IsolateScope {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        let this = Self { v8_isolate_: isolate };
-        Isolate::Enter(this.v8_isolate_);
+        let this = Self { v8_isolate: isolate };
+        Isolate::enter(this.v8_isolate);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Isolate::Exit((*this).v8_isolate_); }
+    pub unsafe fn destroy(this: *mut Self) { Isolate::exit((*this).v8_isolate); }
+}
+
+impl rt::Destroy for IsolateScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut IsolateScope) { IsolateScope::destroy(this) }
 }
 
 /// *
 /// Assert that no Javascript code is invoked.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Isolate_DisallowJavascriptExecutionScope {
-    pub v8_isolate_: *mut Isolate,
-    pub on_failure_: Isolate_DisallowJavascriptExecutionScope_OnFailure,
-    pub was_execution_allowed_: bool,
+pub struct DisallowJavascriptExecutionScope {
+    pub v8_isolate: *mut Isolate,
+    pub on_failure: OnFailure,
+    pub was_execution_allowed: bool,
 }
 
-impl rt::Destroy for Isolate_DisallowJavascriptExecutionScope {
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum OnFailure {
+    CRASH_ON_FAILURE,
+    THROW_ON_FAILURE,
+    DUMP_ON_FAILURE,
+}
+
+impl rt::Destroy for DisallowJavascriptExecutionScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Isolate_DisallowJavascriptExecutionScope) {
-        Isolate_DisallowJavascriptExecutionScope::dtor(this)
-    }
-}
-
-pub type Isolate_DisallowJavascriptExecutionScope_OnFailure = u32;
-impl Isolate_DisallowJavascriptExecutionScope {
-    pub const CRASH_ON_FAILURE: Isolate_DisallowJavascriptExecutionScope_OnFailure = 0;
-    pub const THROW_ON_FAILURE: Isolate_DisallowJavascriptExecutionScope_OnFailure = 1;
-    pub const DUMP_ON_FAILURE: Isolate_DisallowJavascriptExecutionScope_OnFailure = 2;
+    unsafe fn destroy(this: *mut DisallowJavascriptExecutionScope) { DisallowJavascriptExecutionScope::destroy(this) }
 }
 
 /// *
 /// Introduce exception to DisallowJavascriptExecutionScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Isolate_AllowJavascriptExecutionScope {
-    pub v8_isolate_: *mut Isolate,
-    pub was_execution_allowed_assert_: bool,
-    pub was_execution_allowed_throws_: bool,
-    pub was_execution_allowed_dump_: bool,
+pub struct AllowJavascriptExecutionScope {
+    pub v8_isolate: *mut Isolate,
+    pub was_execution_allowed_assert: bool,
+    pub was_execution_allowed_throws: bool,
+    pub was_execution_allowed_dump: bool,
 }
 
-impl rt::Destroy for Isolate_AllowJavascriptExecutionScope {
+impl rt::Destroy for AllowJavascriptExecutionScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Isolate_AllowJavascriptExecutionScope) {
-        Isolate_AllowJavascriptExecutionScope::dtor(this)
-    }
+    unsafe fn destroy(this: *mut AllowJavascriptExecutionScope) { AllowJavascriptExecutionScope::destroy(this) }
 }
 
 /// *
@@ -419,275 +418,306 @@ impl rt::Destroy for Isolate_AllowJavascriptExecutionScope {
 /// automatically executed otherwise.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Isolate_SuppressMicrotaskExecutionScope {
-    pub i_isolate_: *mut crate::src::execution::isolate::Isolate,
-    pub microtask_queue_: *mut MicrotaskQueue,
-    pub previous_stack_height_: usize,
+pub struct SuppressMicrotaskExecutionScope {
+    pub i_isolate: *mut isolate::Isolate,
+    pub microtask_queue: *mut MicrotaskQueue,
+    pub previous_stack_height: usize,
 }
 
-impl rt::Destroy for Isolate_SuppressMicrotaskExecutionScope {
+impl rt::Destroy for SuppressMicrotaskExecutionScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Isolate_SuppressMicrotaskExecutionScope) {
-        Isolate_SuppressMicrotaskExecutionScope::dtor(this)
-    }
+    unsafe fn destroy(this: *mut SuppressMicrotaskExecutionScope) { SuppressMicrotaskExecutionScope::destroy(this) }
 }
 
 /// *
 /// Types of garbage collections that can be requested via
-/// RequestGarbageCollectionForTesting.
-pub type Isolate_GarbageCollectionType = u32;
-impl Isolate {
-    pub const kFullGarbageCollection: Isolate_GarbageCollectionType = 0;
-    pub const kMinorGarbageCollection: Isolate_GarbageCollectionType = 1;
+/// request_garbage_collection_for_testing.
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GarbageCollectionType {
+    FullGarbageCollection,
+    MinorGarbageCollection,
 }
 
 /// *
-/// Features reported via the SetUseCounterCallback callback. Do not change
+/// Features reported via the set_use_counter_callback callback. Do not change
 /// assigned numbers of existing items; add new features to the end of this
 /// list.
 /// Dead features can be marked `V8_DEPRECATE_SOON`, then `V8_DEPRECATED`, and
 /// then finally be renamed to `kOBSOLETE_...` to stop embedders from using
 /// them.
-pub type Isolate_UseCounterFeature = u32;
-impl Isolate {
-    pub const kUseAsm: Isolate_UseCounterFeature = 0;
-    pub const kBreakIterator: Isolate_UseCounterFeature = 1;
-    pub const kOBSOLETE_LegacyConst: Isolate_UseCounterFeature = 2;
-    pub const kOBSOLETE_MarkDequeOverflow: Isolate_UseCounterFeature = 3;
-    pub const kOBSOLETE_StoreBufferOverflow: Isolate_UseCounterFeature = 4;
-    pub const kOBSOLETE_SlotsBufferOverflow: Isolate_UseCounterFeature = 5;
-    pub const kOBSOLETE_ObjectObserve: Isolate_UseCounterFeature = 6;
-    pub const kForcedGC: Isolate_UseCounterFeature = 7;
-    pub const kSloppyMode: Isolate_UseCounterFeature = 8;
-    pub const kStrictMode: Isolate_UseCounterFeature = 9;
-    pub const kOBSOLETE_StrongMode: Isolate_UseCounterFeature = 10;
-    pub const kRegExpPrototypeStickyGetter: Isolate_UseCounterFeature = 11;
-    pub const kRegExpPrototypeToString: Isolate_UseCounterFeature = 12;
-    pub const kRegExpPrototypeUnicodeGetter: Isolate_UseCounterFeature = 13;
-    pub const kOBSOLETE_IntlV8Parse: Isolate_UseCounterFeature = 14;
-    pub const kOBSOLETE_IntlPattern: Isolate_UseCounterFeature = 15;
-    pub const kOBSOLETE_IntlResolved: Isolate_UseCounterFeature = 16;
-    pub const kOBSOLETE_PromiseChain: Isolate_UseCounterFeature = 17;
-    pub const kOBSOLETE_PromiseAccept: Isolate_UseCounterFeature = 18;
-    pub const kOBSOLETE_PromiseDefer: Isolate_UseCounterFeature = 19;
-    pub const kHtmlCommentInExternalScript: Isolate_UseCounterFeature = 20;
-    pub const kHtmlComment: Isolate_UseCounterFeature = 21;
-    pub const kSloppyModeBlockScopedFunctionRedefinition: Isolate_UseCounterFeature = 22;
-    pub const kForInInitializer: Isolate_UseCounterFeature = 23;
-    pub const kOBSOLETE_ArrayProtectorDirtied: Isolate_UseCounterFeature = 24;
-    pub const kArraySpeciesModified: Isolate_UseCounterFeature = 25;
-    pub const kArrayPrototypeConstructorModified: Isolate_UseCounterFeature = 26;
-    pub const kOBSOLETE_ArrayInstanceProtoModified: Isolate_UseCounterFeature = 27;
-    pub const kArrayInstanceConstructorModified: Isolate_UseCounterFeature = 28;
-    pub const kOBSOLETE_LegacyFunctionDeclaration: Isolate_UseCounterFeature = 29;
-    pub const kOBSOLETE_RegExpPrototypeSourceGetter: Isolate_UseCounterFeature = 30;
-    pub const kOBSOLETE_RegExpPrototypeOldFlagGetter: Isolate_UseCounterFeature = 31;
-    pub const kDecimalWithLeadingZeroInStrictMode: Isolate_UseCounterFeature = 32;
-    pub const kLegacyDateParser: Isolate_UseCounterFeature = 33;
-    pub const kDefineGetterOrSetterWouldThrow: Isolate_UseCounterFeature = 34;
-    pub const kFunctionConstructorReturnedUndefined: Isolate_UseCounterFeature = 35;
-    pub const kAssigmentExpressionLHSIsCallInSloppy: Isolate_UseCounterFeature = 36;
-    pub const kAssigmentExpressionLHSIsCallInStrict: Isolate_UseCounterFeature = 37;
-    pub const kPromiseConstructorReturnedUndefined: Isolate_UseCounterFeature = 38;
-    pub const kOBSOLETE_ConstructorNonUndefinedPrimitiveReturn: Isolate_UseCounterFeature = 39;
-    pub const kOBSOLETE_LabeledExpressionStatement: Isolate_UseCounterFeature = 40;
-    pub const kOBSOLETE_LineOrParagraphSeparatorAsLineTerminator: Isolate_UseCounterFeature = 41;
-    pub const kIndexAccessor: Isolate_UseCounterFeature = 42;
-    pub const kErrorCaptureStackTrace: Isolate_UseCounterFeature = 43;
-    pub const kErrorPrepareStackTrace: Isolate_UseCounterFeature = 44;
-    pub const kErrorStackTraceLimit: Isolate_UseCounterFeature = 45;
-    pub const kWebAssemblyInstantiation: Isolate_UseCounterFeature = 46;
-    pub const kDeoptimizerDisableSpeculation: Isolate_UseCounterFeature = 47;
-    pub const kOBSOLETE_ArrayPrototypeSortJSArrayModifiedPrototype: Isolate_UseCounterFeature = 48;
-    pub const kFunctionTokenOffsetTooLongForToString: Isolate_UseCounterFeature = 49;
-    pub const kWasmSharedMemory: Isolate_UseCounterFeature = 50;
-    pub const kWasmThreadOpcodes: Isolate_UseCounterFeature = 51;
-    pub const kOBSOLETE_AtomicsNotify: Isolate_UseCounterFeature = 52;
-    pub const kOBSOLETE_AtomicsWake: Isolate_UseCounterFeature = 53;
-    pub const kCollator: Isolate_UseCounterFeature = 54;
-    pub const kNumberFormat: Isolate_UseCounterFeature = 55;
-    pub const kDateTimeFormat: Isolate_UseCounterFeature = 56;
-    pub const kPluralRules: Isolate_UseCounterFeature = 57;
-    pub const kRelativeTimeFormat: Isolate_UseCounterFeature = 58;
-    pub const kLocale: Isolate_UseCounterFeature = 59;
-    pub const kListFormat: Isolate_UseCounterFeature = 60;
-    pub const kSegmenter: Isolate_UseCounterFeature = 61;
-    pub const kStringLocaleCompare: Isolate_UseCounterFeature = 62;
-    pub const kOBSOLETE_StringToLocaleUpperCase: Isolate_UseCounterFeature = 63;
-    pub const kStringToLocaleLowerCase: Isolate_UseCounterFeature = 64;
-    pub const kNumberToLocaleString: Isolate_UseCounterFeature = 65;
-    pub const kDateToLocaleString: Isolate_UseCounterFeature = 66;
-    pub const kDateToLocaleDateString: Isolate_UseCounterFeature = 67;
-    pub const kDateToLocaleTimeString: Isolate_UseCounterFeature = 68;
-    pub const kAttemptOverrideReadOnlyOnPrototypeSloppy: Isolate_UseCounterFeature = 69;
-    pub const kAttemptOverrideReadOnlyOnPrototypeStrict: Isolate_UseCounterFeature = 70;
-    pub const kOBSOLETE_OptimizedFunctionWithOneShotBytecode: Isolate_UseCounterFeature = 71;
-    pub const kRegExpMatchIsTrueishOnNonJSRegExp: Isolate_UseCounterFeature = 72;
-    pub const kRegExpMatchIsFalseishOnJSRegExp: Isolate_UseCounterFeature = 73;
-    pub const kOBSOLETE_DateGetTimezoneOffset: Isolate_UseCounterFeature = 74;
-    pub const kStringNormalize: Isolate_UseCounterFeature = 75;
-    pub const kCallSiteAPIGetFunctionSloppyCall: Isolate_UseCounterFeature = 76;
-    pub const kCallSiteAPIGetThisSloppyCall: Isolate_UseCounterFeature = 77;
-    pub const kOBSOLETE_RegExpMatchAllWithNonGlobalRegExp: Isolate_UseCounterFeature = 78;
-    pub const kRegExpExecCalledOnSlowRegExp: Isolate_UseCounterFeature = 79;
-    pub const kRegExpReplaceCalledOnSlowRegExp: Isolate_UseCounterFeature = 80;
-    pub const kDisplayNames: Isolate_UseCounterFeature = 81;
-    pub const kSharedArrayBufferConstructed: Isolate_UseCounterFeature = 82;
-    pub const kArrayPrototypeHasElements: Isolate_UseCounterFeature = 83;
-    pub const kObjectPrototypeHasElements: Isolate_UseCounterFeature = 84;
-    pub const kNumberFormatStyleUnit: Isolate_UseCounterFeature = 85;
-    pub const kDateTimeFormatRange: Isolate_UseCounterFeature = 86;
-    pub const kDateTimeFormatDateTimeStyle: Isolate_UseCounterFeature = 87;
-    pub const kBreakIteratorTypeWord: Isolate_UseCounterFeature = 88;
-    pub const kBreakIteratorTypeLine: Isolate_UseCounterFeature = 89;
-    pub const kInvalidatedArrayBufferDetachingProtector: Isolate_UseCounterFeature = 90;
-    pub const kInvalidatedArrayConstructorProtector: Isolate_UseCounterFeature = 91;
-    pub const kInvalidatedArrayIteratorLookupChainProtector: Isolate_UseCounterFeature = 92;
-    pub const kInvalidatedArraySpeciesLookupChainProtector: Isolate_UseCounterFeature = 93;
-    pub const kInvalidatedIsConcatSpreadableLookupChainProtector: Isolate_UseCounterFeature = 94;
-    pub const kInvalidatedMapIteratorLookupChainProtector: Isolate_UseCounterFeature = 95;
-    pub const kInvalidatedNoElementsProtector: Isolate_UseCounterFeature = 96;
-    pub const kInvalidatedPromiseHookProtector: Isolate_UseCounterFeature = 97;
-    pub const kInvalidatedPromiseResolveLookupChainProtector: Isolate_UseCounterFeature = 98;
-    pub const kInvalidatedPromiseSpeciesLookupChainProtector: Isolate_UseCounterFeature = 99;
-    pub const kInvalidatedPromiseThenLookupChainProtector: Isolate_UseCounterFeature = 100;
-    pub const kInvalidatedRegExpSpeciesLookupChainProtector: Isolate_UseCounterFeature = 101;
-    pub const kInvalidatedSetIteratorLookupChainProtector: Isolate_UseCounterFeature = 102;
-    pub const kInvalidatedStringIteratorLookupChainProtector: Isolate_UseCounterFeature = 103;
-    pub const kInvalidatedStringLengthOverflowLookupChainProtector: Isolate_UseCounterFeature = 104;
-    pub const kInvalidatedTypedArraySpeciesLookupChainProtector: Isolate_UseCounterFeature = 105;
-    pub const kWasmSimdOpcodes: Isolate_UseCounterFeature = 106;
-    pub const kVarRedeclaredCatchBinding: Isolate_UseCounterFeature = 107;
-    pub const kWasmRefTypes: Isolate_UseCounterFeature = 108;
-    pub const kWasmBulkMemory: Isolate_UseCounterFeature = 109;
-    pub const kWasmMultiValue: Isolate_UseCounterFeature = 110;
-    pub const kWasmExceptionHandling: Isolate_UseCounterFeature = 111;
-    pub const kInvalidatedMegaDOMProtector: Isolate_UseCounterFeature = 112;
-    pub const kFunctionPrototypeArguments: Isolate_UseCounterFeature = 113;
-    pub const kFunctionPrototypeCaller: Isolate_UseCounterFeature = 114;
-    pub const kTurboFanOsrCompileStarted: Isolate_UseCounterFeature = 115;
-    pub const kAsyncStackTaggingCreateTaskCall: Isolate_UseCounterFeature = 116;
-    pub const kDurationFormat: Isolate_UseCounterFeature = 117;
-    pub const kInvalidatedNumberStringNotRegexpLikeProtector: Isolate_UseCounterFeature = 118;
-    pub const kOBSOLETE_RegExpUnicodeSetIncompatibilitiesWithUnicodeMode: Isolate_UseCounterFeature = 119;
-    pub const kOBSOLETE_ImportAssertionDeprecatedSyntax: Isolate_UseCounterFeature = 120;
-    pub const kLocaleInfoObsoletedGetters: Isolate_UseCounterFeature = 121;
-    pub const kLocaleInfoFunctions: Isolate_UseCounterFeature = 122;
-    pub const kCompileHintsMagicAll: Isolate_UseCounterFeature = 123;
-    pub const kInvalidatedNoProfilingProtector: Isolate_UseCounterFeature = 124;
-    pub const kWasmMemory64: Isolate_UseCounterFeature = 125;
-    pub const kWasmMultiMemory: Isolate_UseCounterFeature = 126;
-    pub const kWasmGC: Isolate_UseCounterFeature = 127;
-    pub const kWasmImportedStrings: Isolate_UseCounterFeature = 128;
-    pub const kSourceMappingUrlMagicCommentAtSign: Isolate_UseCounterFeature = 129;
-    pub const kTemporalObject: Isolate_UseCounterFeature = 130;
-    pub const kWasmModuleCompilation: Isolate_UseCounterFeature = 131;
-    pub const kInvalidatedNoUndetectableObjectsProtector: Isolate_UseCounterFeature = 132;
-    pub const kWasmJavaScriptPromiseIntegration: Isolate_UseCounterFeature = 133;
-    pub const kWasmReturnCall: Isolate_UseCounterFeature = 134;
-    pub const kWasmExtendedConst: Isolate_UseCounterFeature = 135;
-    pub const kWasmRelaxedSimd: Isolate_UseCounterFeature = 136;
-    pub const kWasmTypeReflection: Isolate_UseCounterFeature = 137;
-    pub const kWasmExnRef: Isolate_UseCounterFeature = 138;
-    pub const kWasmTypedFuncRef: Isolate_UseCounterFeature = 139;
-    pub const kInvalidatedStringWrapperToPrimitiveProtector: Isolate_UseCounterFeature = 140;
-    pub const kDocumentAllLegacyCall: Isolate_UseCounterFeature = 141;
-    pub const kDocumentAllLegacyConstruct: Isolate_UseCounterFeature = 142;
-    pub const kConsoleContext: Isolate_UseCounterFeature = 143;
-    pub const kWasmImportedStringsUtf8: Isolate_UseCounterFeature = 144;
-    pub const kResizableArrayBuffer: Isolate_UseCounterFeature = 145;
-    pub const kGrowableSharedArrayBuffer: Isolate_UseCounterFeature = 146;
-    pub const kArrayByCopy: Isolate_UseCounterFeature = 147;
-    pub const kArrayFromAsync: Isolate_UseCounterFeature = 148;
-    pub const kIteratorMethods: Isolate_UseCounterFeature = 149;
-    pub const kPromiseAny: Isolate_UseCounterFeature = 150;
-    pub const kSetMethods: Isolate_UseCounterFeature = 151;
-    pub const kArrayFindLast: Isolate_UseCounterFeature = 152;
-    pub const kArrayGroup: Isolate_UseCounterFeature = 153;
-    pub const kArrayBufferTransfer: Isolate_UseCounterFeature = 154;
-    pub const kPromiseWithResolvers: Isolate_UseCounterFeature = 155;
-    pub const kAtomicsWaitAsync: Isolate_UseCounterFeature = 156;
-    pub const kExtendingNonExtensibleWithPrivate: Isolate_UseCounterFeature = 157;
-    pub const kPromiseTry: Isolate_UseCounterFeature = 158;
-    pub const kStringReplaceAll: Isolate_UseCounterFeature = 159;
-    pub const kStringWellFormed: Isolate_UseCounterFeature = 160;
-    pub const kWeakReferences: Isolate_UseCounterFeature = 161;
-    pub const kErrorIsError: Isolate_UseCounterFeature = 162;
-    pub const kInvalidatedTypedArrayLengthLookupChainProtector: Isolate_UseCounterFeature = 163;
-    pub const kRegExpEscape: Isolate_UseCounterFeature = 164;
-    pub const kFloat16Array: Isolate_UseCounterFeature = 165;
-    pub const kExplicitResourceManagement: Isolate_UseCounterFeature = 166;
-    pub const kWasmBranchHinting: Isolate_UseCounterFeature = 167;
-    pub const kWasmMutableGlobals: Isolate_UseCounterFeature = 168;
-    pub const kUint8ArrayToFromBase64AndHex: Isolate_UseCounterFeature = 169;
-    pub const kAtomicsPause: Isolate_UseCounterFeature = 170;
-    pub const kTopLevelAwait: Isolate_UseCounterFeature = 171;
-    pub const kLogicalAssignment: Isolate_UseCounterFeature = 172;
-    pub const kNullishCoalescing: Isolate_UseCounterFeature = 173;
-    pub const kInvalidatedNoDateTimeConfigurationChangeProtector: Isolate_UseCounterFeature = 174;
-    pub const kWasmNonTrappingFloatToInt: Isolate_UseCounterFeature = 175;
-    pub const kWasmSignExtensionOps: Isolate_UseCounterFeature = 176;
-    pub const kRegExpCompile: Isolate_UseCounterFeature = 177;
-    pub const kRegExpStaticProperties: Isolate_UseCounterFeature = 178;
-    pub const kRegExpStaticPropertiesWithLastMatch: Isolate_UseCounterFeature = 179;
-    pub const kWithStatement: Isolate_UseCounterFeature = 180;
-    pub const kHtmlWrapperMethods: Isolate_UseCounterFeature = 181;
-    pub const kWasmCustomDescriptors: Isolate_UseCounterFeature = 182;
-    pub const kOBSOLETE_WasmResizableBuffers: Isolate_UseCounterFeature = 183;
-    pub const kInvalidatedArrayBufferMutableProtector: Isolate_UseCounterFeature = 184;
-    pub const kHoleyArrayReadthrough: Isolate_UseCounterFeature = 185;
-    pub const kWasmGCAllocation: Isolate_UseCounterFeature = 186;
-    pub const kModuleNamespaceMissingDefaultWithStarExport: Isolate_UseCounterFeature = 187;
-    pub const kRegExpMatcherFlagsMismatch: Isolate_UseCounterFeature = 188;
-    pub const kRegExpCustomSpecies: Isolate_UseCounterFeature = 189;
-    pub const kWasmWideArithmetic: Isolate_UseCounterFeature = 190;
-    pub const kBigInt: Isolate_UseCounterFeature = 191;
-    pub const kExtendingNonExtensibleWithPrivateProxyTrap: Isolate_UseCounterFeature = 192;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum UseCounterFeature {
+    UseAsm = 0,
+    BreakIterator = 1,
+    OBSOLETE_LegacyConst = 2,
+    OBSOLETE_MarkDequeOverflow = 3,
+    OBSOLETE_StoreBufferOverflow = 4,
+    OBSOLETE_SlotsBufferOverflow = 5,
+    OBSOLETE_ObjectObserve = 6,
+    ForcedGC = 7,
+    SloppyMode = 8,
+    StrictMode = 9,
+    OBSOLETE_StrongMode = 10,
+    RegExpPrototypeStickyGetter = 11,
+    RegExpPrototypeToString = 12,
+    RegExpPrototypeUnicodeGetter = 13,
+    OBSOLETE_IntlV8Parse = 14,
+    OBSOLETE_IntlPattern = 15,
+    OBSOLETE_IntlResolved = 16,
+    OBSOLETE_PromiseChain = 17,
+    OBSOLETE_PromiseAccept = 18,
+    OBSOLETE_PromiseDefer = 19,
+    HtmlCommentInExternalScript = 20,
+    HtmlComment = 21,
+    SloppyModeBlockScopedFunctionRedefinition = 22,
+    ForInInitializer = 23,
+    OBSOLETE_ArrayProtectorDirtied = 24,
+    ArraySpeciesModified = 25,
+    ArrayPrototypeConstructorModified = 26,
+    OBSOLETE_ArrayInstanceProtoModified = 27,
+    ArrayInstanceConstructorModified = 28,
+    OBSOLETE_LegacyFunctionDeclaration = 29,
+    OBSOLETE_RegExpPrototypeSourceGetter = 30,
+    OBSOLETE_RegExpPrototypeOldFlagGetter = 31,
+    DecimalWithLeadingZeroInStrictMode = 32,
+    LegacyDateParser = 33,
+    DefineGetterOrSetterWouldThrow = 34,
+    FunctionConstructorReturnedUndefined = 35,
+    AssigmentExpressionLHSIsCallInSloppy = 36,
+    AssigmentExpressionLHSIsCallInStrict = 37,
+    PromiseConstructorReturnedUndefined = 38,
+    OBSOLETE_ConstructorNonUndefinedPrimitiveReturn = 39,
+    OBSOLETE_LabeledExpressionStatement = 40,
+    OBSOLETE_LineOrParagraphSeparatorAsLineTerminator = 41,
+    IndexAccessor = 42,
+    ErrorCaptureStackTrace = 43,
+    ErrorPrepareStackTrace = 44,
+    ErrorStackTraceLimit = 45,
+    WebAssemblyInstantiation = 46,
+    DeoptimizerDisableSpeculation = 47,
+    OBSOLETE_ArrayPrototypeSortJSArrayModifiedPrototype = 48,
+    FunctionTokenOffsetTooLongForToString = 49,
+    WasmSharedMemory = 50,
+    WasmThreadOpcodes = 51,
+    OBSOLETE_AtomicsNotify = 52,
+    OBSOLETE_AtomicsWake = 53,
+    Collator = 54,
+    NumberFormat = 55,
+    DateTimeFormat = 56,
+    PluralRules = 57,
+    RelativeTimeFormat = 58,
+    Locale = 59,
+    ListFormat = 60,
+    Segmenter = 61,
+    StringLocaleCompare = 62,
+    OBSOLETE_StringToLocaleUpperCase = 63,
+    StringToLocaleLowerCase = 64,
+    NumberToLocaleString = 65,
+    DateToLocaleString = 66,
+    DateToLocaleDateString = 67,
+    DateToLocaleTimeString = 68,
+    AttemptOverrideReadOnlyOnPrototypeSloppy = 69,
+    AttemptOverrideReadOnlyOnPrototypeStrict = 70,
+    OBSOLETE_OptimizedFunctionWithOneShotBytecode = 71,
+    RegExpMatchIsTrueishOnNonJSRegExp = 72,
+    RegExpMatchIsFalseishOnJSRegExp = 73,
+    OBSOLETE_DateGetTimezoneOffset = 74,
+    StringNormalize = 75,
+    CallSiteAPIGetFunctionSloppyCall = 76,
+    CallSiteAPIGetThisSloppyCall = 77,
+    OBSOLETE_RegExpMatchAllWithNonGlobalRegExp = 78,
+    RegExpExecCalledOnSlowRegExp = 79,
+    RegExpReplaceCalledOnSlowRegExp = 80,
+    DisplayNames = 81,
+    SharedArrayBufferConstructed = 82,
+    ArrayPrototypeHasElements = 83,
+    ObjectPrototypeHasElements = 84,
+    NumberFormatStyleUnit = 85,
+    DateTimeFormatRange = 86,
+    DateTimeFormatDateTimeStyle = 87,
+    BreakIteratorTypeWord = 88,
+    BreakIteratorTypeLine = 89,
+    InvalidatedArrayBufferDetachingProtector = 90,
+    InvalidatedArrayConstructorProtector = 91,
+    InvalidatedArrayIteratorLookupChainProtector = 92,
+    InvalidatedArraySpeciesLookupChainProtector = 93,
+    InvalidatedIsConcatSpreadableLookupChainProtector = 94,
+    InvalidatedMapIteratorLookupChainProtector = 95,
+    InvalidatedNoElementsProtector = 96,
+    InvalidatedPromiseHookProtector = 97,
+    InvalidatedPromiseResolveLookupChainProtector = 98,
+    InvalidatedPromiseSpeciesLookupChainProtector = 99,
+    InvalidatedPromiseThenLookupChainProtector = 100,
+    InvalidatedRegExpSpeciesLookupChainProtector = 101,
+    InvalidatedSetIteratorLookupChainProtector = 102,
+    InvalidatedStringIteratorLookupChainProtector = 103,
+    InvalidatedStringLengthOverflowLookupChainProtector = 104,
+    InvalidatedTypedArraySpeciesLookupChainProtector = 105,
+    WasmSimdOpcodes = 106,
+    VarRedeclaredCatchBinding = 107,
+    WasmRefTypes = 108,
+    WasmBulkMemory = 109,
+    WasmMultiValue = 110,
+    WasmExceptionHandling = 111,
+    InvalidatedMegaDOMProtector = 112,
+    FunctionPrototypeArguments = 113,
+    FunctionPrototypeCaller = 114,
+    TurboFanOsrCompileStarted = 115,
+    AsyncStackTaggingCreateTaskCall = 116,
+    DurationFormat = 117,
+    InvalidatedNumberStringNotRegexpLikeProtector = 118,
+    OBSOLETE_RegExpUnicodeSetIncompatibilitiesWithUnicodeMode = 119,
+    OBSOLETE_ImportAssertionDeprecatedSyntax = 120,
+    LocaleInfoObsoletedGetters = 121,
+    LocaleInfoFunctions = 122,
+    CompileHintsMagicAll = 123,
+    InvalidatedNoProfilingProtector = 124,
+    WasmMemory64 = 125,
+    WasmMultiMemory = 126,
+    WasmGC = 127,
+    WasmImportedStrings = 128,
+    SourceMappingUrlMagicCommentAtSign = 129,
+    TemporalObject = 130,
+    WasmModuleCompilation = 131,
+    InvalidatedNoUndetectableObjectsProtector = 132,
+    WasmJavaScriptPromiseIntegration = 133,
+    WasmReturnCall = 134,
+    WasmExtendedConst = 135,
+    WasmRelaxedSimd = 136,
+    WasmTypeReflection = 137,
+    WasmExnRef = 138,
+    WasmTypedFuncRef = 139,
+    InvalidatedStringWrapperToPrimitiveProtector = 140,
+    DocumentAllLegacyCall = 141,
+    DocumentAllLegacyConstruct = 142,
+    ConsoleContext = 143,
+    WasmImportedStringsUtf8 = 144,
+    ResizableArrayBuffer = 145,
+    GrowableSharedArrayBuffer = 146,
+    ArrayByCopy = 147,
+    ArrayFromAsync = 148,
+    IteratorMethods = 149,
+    PromiseAny = 150,
+    SetMethods = 151,
+    ArrayFindLast = 152,
+    ArrayGroup = 153,
+    ArrayBufferTransfer = 154,
+    PromiseWithResolvers = 155,
+    AtomicsWaitAsync = 156,
+    ExtendingNonExtensibleWithPrivate = 157,
+    PromiseTry = 158,
+    StringReplaceAll = 159,
+    StringWellFormed = 160,
+    WeakReferences = 161,
+    ErrorIsError = 162,
+    InvalidatedTypedArrayLengthLookupChainProtector = 163,
+    RegExpEscape = 164,
+    Float16Array = 165,
+    ExplicitResourceManagement = 166,
+    WasmBranchHinting = 167,
+    WasmMutableGlobals = 168,
+    Uint8ArrayToFromBase64AndHex = 169,
+    AtomicsPause = 170,
+    TopLevelAwait = 171,
+    LogicalAssignment = 172,
+    NullishCoalescing = 173,
+    InvalidatedNoDateTimeConfigurationChangeProtector = 174,
+    WasmNonTrappingFloatToInt = 175,
+    WasmSignExtensionOps = 176,
+    RegExpCompile = 177,
+    RegExpStaticProperties = 178,
+    RegExpStaticPropertiesWithLastMatch = 179,
+    WithStatement = 180,
+    HtmlWrapperMethods = 181,
+    WasmCustomDescriptors = 182,
+    OBSOLETE_WasmResizableBuffers = 183,
+    InvalidatedArrayBufferMutableProtector = 184,
+    HoleyArrayReadthrough = 185,
+    WasmGCAllocation = 186,
+    ModuleNamespaceMissingDefaultWithStarExport = 187,
+    RegExpMatcherFlagsMismatch = 188,
+    RegExpCustomSpecies = 189,
+    WasmWideArithmetic = 190,
+    BigInt = 191,
+    ExtendingNonExtensibleWithPrivateProxyTrap = 192,
     /// If you add new values here, you'll also need to update Chromium's:
     /// web_feature.mojom, use_counter_callback.cc, and enums.xml. V8 changes to
     /// this list need to be landed first, then changes on the Chromium side.
     /// This enum value must be last.
-    pub const kUseCounterFeatureCount: Isolate_UseCounterFeature = 193;
+    UseCounterFeatureCount,
 }
 
-pub type Isolate_MessageErrorLevel = u32;
+pub type MessageErrorLevel = u32;
 impl Isolate {
-    pub const kMessageLog: Isolate_MessageErrorLevel = 1 << 0;
-    pub const kMessageDebug: Isolate_MessageErrorLevel = 1 << 1;
-    pub const kMessageInfo: Isolate_MessageErrorLevel = 1 << 2;
-    pub const kMessageError: Isolate_MessageErrorLevel = 1 << 3;
-    pub const kMessageWarning: Isolate_MessageErrorLevel = 1 << 4;
-    pub const kMessageAll: Isolate_MessageErrorLevel =
-        Self::kMessageLog | Self::kMessageDebug | Self::kMessageInfo | Self::kMessageError | Self::kMessageWarning;
+    pub const MESSAGE_LOG: MessageErrorLevel = 1 << 0;
+    pub const MESSAGE_DEBUG: MessageErrorLevel = 1 << 1;
+    pub const MESSAGE_INFO: MessageErrorLevel = 1 << 2;
+    pub const MESSAGE_ERROR: MessageErrorLevel = 1 << 3;
+    pub const MESSAGE_WARNING: MessageErrorLevel = 1 << 4;
+    pub const MESSAGE_ALL: MessageErrorLevel =
+        Self::MESSAGE_LOG | Self::MESSAGE_DEBUG | Self::MESSAGE_INFO | Self::MESSAGE_ERROR | Self::MESSAGE_WARNING;
 }
 
 /// The different priorities that an isolate can have.
-pub type Isolate_Priority = i32;
-pub mod isolate_priority {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IsolatePriority {
     /// The isolate does not relate to content that is currently important
     /// to the user. Lowest priority.
-    pub const kBestEffort: i32 = 0;
+    BestEffort,
     /// The isolate contributes to content that is visible to the user, like a
     /// visible iframe that's not interacted directly with. High priority.
-    pub const kUserVisible: i32 = 1;
+    UserVisible,
     /// The isolate contributes to content that is of the utmost importance to
     /// the user, like visible content in the focused window. Highest priority.
-    pub const kUserBlocking: i32 = 2;
+    UserBlocking,
+}
+
+/// *
+/// Time zone redetection indicator for
+/// date_time_configuration_change_notification.
+///
+/// Skip indicates V8 that the notification should not trigger redetecting
+/// host time zone. Redetect indicates V8 that host time zone should be
+/// redetected, and used to set the default time zone.
+///
+/// The host time zone detection may require file system access or similar
+/// operations unlikely to be available inside a sandbox. If v8 is run inside a
+/// sandbox, the host time zone has to be detected outside the sandbox before
+/// calling date_time_configuration_change_notification function.
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IsolateTimeZoneDetection {
+    Skip,
+    Redetect,
+}
+
+impl UseCounterFeature {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn use_counter_feature(number: u32) -> Self {
+        if !matches!(number, 0..=193) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 impl Isolate {
     /// *
     /// Schedules a v8::Exception::Error with the given message.
-    /// See ThrowException for more details. Templatized to provide compile-time
-    /// errors in case of too long strings (see v8::String::NewFromUtf8Literal).
+    /// See throw_exception for more details. Templatized to provide compile-time
+    /// errors in case of too long strings (see v8::String::new_from_utf8_literal).
     #[inline]
-    pub unsafe fn ThrowError_i8_array_ref<const N: usize, const N_2: i32>(
+    pub unsafe fn throw_error<const N: usize, const N_2: i32>(
         this: *mut Self,
         message: *const [i8; N],
     ) -> Local<Value> {
-        Self::ThrowError(
+        Self::throw_error_string(
             this,
-            String_::NewFromUtf8Literal_i8_array_ref::<N, N_2>(this, message, new_string_type::kNormal),
+            String::new_from_utf8_literal_with_type::<N, N_2>(this, message, NewStringType::Normal),
         )
     }
 
@@ -695,54 +725,35 @@ impl Isolate {
     /// Return data that was previously attached to the isolate snapshot via
     /// SnapshotCreator, and removes the reference to it.
     /// Repeated call with the same index returns an empty MaybeLocal.
+    #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn GetDataFromSnapshotOnce_1962<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
-        let repr = Self::GetDataFromSnapshotOnce(this, index);
-        if repr != *ValueHelper_kEmpty.p() {
-            return MaybeLocal::<T>::v8_new_T_741_65e77(Local::<T>::FromRepr(repr));
+    pub unsafe fn get_data_from_snapshot_once<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
+        let repr = Self::get_data_from_snapshot_once_2(this, index);
+        if repr != *VALUE_HELPER_EMPTY.p() {
+            return MaybeLocal::from_local(Local::<T>::from_repr(repr));
         }
-        MaybeLocal::<T>::new()
+        MaybeLocal::new()
     }
 
-    pub const kMinCodePagesBufferSize: usize = 32;
-}
+    pub const MIN_CODE_PAGES_BUFFER_SIZE: usize = 32;
 
-/// *
-/// Time zone redetection indicator for
-/// DateTimeConfigurationChangeNotification.
-///
-/// kSkip indicates V8 that the notification should not trigger redetecting
-/// host time zone. kRedetect indicates V8 that host time zone should be
-/// redetected, and used to set the default time zone.
-///
-/// The host time zone detection may require file system access or similar
-/// operations unlikely to be available inside a sandbox. If v8 is run inside a
-/// sandbox, the host time zone has to be detected outside the sandbox before
-/// calling DateTimeConfigurationChangeNotification function.
-pub type Isolate_TimeZoneDetection = i32;
-pub mod isolate_time_zone_detection {
-    pub const kSkip: i32 = 0;
-    pub const kRedetect: i32 = 1;
-}
-
-impl Isolate {
     /// *
     /// Associate embedder-specific data with the isolate. |slot| has to be
-    /// between 0 and GetNumberOfDataSlots() - 1.
+    /// between 0 and get_number_of_data_slots() - 1.
     #[inline(always)]
-    pub unsafe fn SetData(this: *mut Self, slot: u32, data: *mut rt::c_void) {
-        Internals::SetEmbedderData(this, slot, data);
+    pub unsafe fn set_data(this: *mut Self, slot: u32, data: *mut rt::c_void) {
+        Internals::set_embedder_data(this, slot, data);
     }
 
     /// *
     /// Retrieve embedder-specific data from the isolate.
-    /// Returns NULL if SetData has never been called for the given |slot|.
+    /// Returns NULL if set_data has never been called for the given |slot|.
     #[inline(always)]
-    pub unsafe fn GetData(this: *mut Self, slot: u32) -> *mut rt::c_void { Internals::GetEmbedderData(this, slot) }
+    pub unsafe fn get_data(this: *mut Self, slot: u32) -> *mut rt::c_void { Internals::get_embedder_data(this, slot) }
 
     /// *
     /// Returns the maximum number of available embedder data slots. Valid slots
-    /// are in the range of 0 - GetNumberOfDataSlots() - 1.
+    /// are in the range of 0 - get_number_of_data_slots() - 1.
     #[inline(always)]
-    pub unsafe fn GetNumberOfDataSlots() -> u32 { Internals::kNumIsolateDataSlots }
+    pub unsafe fn get_number_of_data_slots() -> u32 { Internals::NUM_ISOLATE_DATA_SLOTS }
 }

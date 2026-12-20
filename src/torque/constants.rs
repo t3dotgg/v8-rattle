@@ -4,10 +4,9 @@
 //
 // From src/torque/constants.h
 
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8};
+use crate::lib::string::{CharTraitsI8, add_str, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::src::torque::copies::lib::string_view::op_eq_i8_char_traits_i8_1;
+use crate::src::torque::copies::lib::string_view::eq;
 
 pub static CONSTEXPR_TYPE_PREFIX: rt::Const<*const i8> = rt::Const::new(c"constexpr ".as_ptr());
 
@@ -190,7 +189,7 @@ pub static ANNOTATION_CPP_RELEASE_STORE: rt::Const<*const i8> = rt::Const::new(c
 /// Generate C++ accessors with acquire load semantics.
 pub static ANNOTATION_CPP_ACQUIRE_LOAD: rt::Const<*const i8> = rt::Const::new(c"@cppAcquireLoad".as_ptr());
 
-/// Generate BodyDescriptor using IterateCustomWeakPointers.
+/// Generate BodyDescriptor using iterate_custom_weak_pointers.
 pub static ANNOTATION_CUSTOM_WEAK_MARKING: rt::Const<*const i8> = rt::Const::new(c"@customWeakMarking".as_ptr());
 
 /// Do not generate an interface descriptor for this builtin.
@@ -204,66 +203,67 @@ pub static ANNOTATION_INCREMENT_USE_COUNTER: rt::Const<*const i8> = rt::Const::n
 pub static ANNOTATION_SUPPORTS_TSA: rt::Const<*const i8> = rt::Const::new(c"@supportsTSA".as_ptr());
 
 #[inline]
-pub unsafe fn IsConstexprName(name: basic_string_view<i8, char_traits_i8>) -> bool {
-    op_eq_i8_char_traits_i8_1(
-        name.__Cr_substr_usize_usize_const_c71a1(0, 10),
-        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_5b92d(*CONSTEXPR_TYPE_PREFIX.p()),
-    )
+pub unsafe fn is_constexpr_name(name: basic_string_view<i8, CharTraitsI8>) -> bool {
+    eq(name.substr(0, 10), basic_string_view::<i8, CharTraitsI8>::from_s_i8(*CONSTEXPR_TYPE_PREFIX.p()))
 }
 
 #[inline]
-pub unsafe fn GetNonConstexprName(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
-    if !IsConstexprName(<basic_string<i8>>::to_string_view(name)) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, name);
+pub unsafe fn get_non_constexpr_name(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
+    if !is_constexpr_name(<basic_string<i8>>::to_string_view(name)) {
+        <basic_string<i8>>::construct_copy(ret, name);
         return;
     }
-    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(ret, name, 10, usize::MAX);
+    <basic_string<i8>>::substr(ret, name, 10, usize::MAX);
 }
 
 #[inline]
-pub unsafe fn GetConstexprName(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
-    if IsConstexprName(<basic_string<i8>>::to_string_view(name)) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, name);
+pub unsafe fn get_constexpr_name(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
+    if is_constexpr_name(<basic_string<i8>>::to_string_view(name)) {
+        <basic_string<i8>>::construct_copy(ret, name);
         return;
     }
-    op_add_i8_char_traits_i8_allocator_i8(ret, *CONSTEXPR_TYPE_PREFIX.p(), name);
+    add_str(ret, *CONSTEXPR_TYPE_PREFIX.p(), name);
 }
 
-pub type AbstractTypeFlag = i32;
-pub mod abstract_type_flag {
-    pub const kNone: i32 = 0;
-    pub const kTransient: i32 = 1 << 0;
-    pub const kConstexpr: i32 = 1 << 1;
-    pub const kUseParentTypeChecker: i32 = 1 << 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AbstractTypeFlag {
+    None = 0,
+    Transient = 1 << 0,
+    Constexpr = 1 << 1,
+    UseParentTypeChecker = 1 << 2,
 }
 
-pub type ClassFlag = i32;
-pub mod class_flag {
-    pub const kNone: i32 = 0;
-    pub const kExtern: i32 = 1 << 0;
-    pub const kTransient: i32 = 1 << 1;
-    pub const kAbstract: i32 = 1 << 2;
-    pub const kIsShape: i32 = 1 << 3;
-    pub const kHasSameInstanceTypeAsParent: i32 = 1 << 4;
-    pub const kGenerateCppClassDefinitions: i32 = 1 << 5;
-    pub const kHighestInstanceTypeWithinParent: i32 = 1 << 6;
-    pub const kLowestInstanceTypeWithinParent: i32 = 1 << 7;
-    pub const kUndefinedLayout: i32 = 1 << 8;
-    pub const kExport: i32 = 1 << 9;
-    pub const kDoNotGenerateCast: i32 = 1 << 10;
-    pub const kDoNotGenerateInstanceTypeCheck: i32 = 1 << 11;
-    pub const kCppObjectLayoutDefinition: i32 = 1 << 12;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ClassFlag {
+    None = 0,
+    Extern = 1 << 0,
+    Transient = 1 << 1,
+    Abstract = 1 << 2,
+    IsShape = 1 << 3,
+    HasSameInstanceTypeAsParent = 1 << 4,
+    GenerateCppClassDefinitions = 1 << 5,
+    HighestInstanceTypeWithinParent = 1 << 6,
+    LowestInstanceTypeWithinParent = 1 << 7,
+    UndefinedLayout = 1 << 8,
+    Export = 1 << 9,
+    DoNotGenerateCast = 1 << 10,
+    DoNotGenerateInstanceTypeCheck = 1 << 11,
+    CppObjectLayoutDefinition = 1 << 12,
 }
 
-pub type StructFlag = i32;
-pub mod struct_flag {
-    pub const kNone: i32 = 0;
-    pub const kExport: i32 = 1 << 0;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StructFlag {
+    None = 0,
+    Export = 1 << 0,
 }
 
-pub type FieldSynchronization = i32;
-pub mod field_synchronization {
-    pub const kNone: i32 = 0;
-    pub const kRelaxed: i32 = 1;
-    pub const kAcquireRelease: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FieldSynchronization {
+    None,
+    Relaxed,
+    AcquireRelease,
 }

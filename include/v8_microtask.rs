@@ -4,16 +4,21 @@
 //
 // From include/v8-microtask.h
 
-/// *
-/// Policy for running microtasks:
-///  - explicit: microtasks are invoked with the
-///              Isolate::PerformMicrotaskCheckpoint() method;
-///  - scoped: microtasks invocation is controlled by MicrotasksScope objects;
-///  - auto: microtasks are invoked when the script call depth decrements
-///          to zero.
-pub type MicrotasksPolicy = i32;
-pub mod microtasks_policy {
-    pub const kExplicit: i32 = 0;
-    pub const kScoped: i32 = 1;
-    pub const kAuto: i32 = 2;
+impl MicrotasksPolicy {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn microtasks_policy(number: i32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MicrotasksPolicy {
+    Explicit,
+    Scoped,
+    Auto,
 }

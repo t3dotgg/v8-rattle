@@ -8,16 +8,14 @@ pub mod baseline;
 #[cfg(feature = "v8")]
 pub mod bigint;
 pub mod builtins;
-#[cfg(feature = "v8")]
 pub mod codegen;
 pub mod common;
-#[cfg(feature = "v8")]
 pub mod compiler;
 #[cfg(feature = "v8")]
 pub mod compiler_dispatcher;
 #[cfg(feature = "v8")]
 pub mod copies;
-#[cfg(feature = "shell")]
+#[cfg(feature = "v8")]
 pub mod d8;
 #[cfg(feature = "v8")]
 pub mod date;
@@ -36,7 +34,6 @@ pub mod flags;
 #[cfg(feature = "v8")]
 #[path = "gen/mod.rs"]
 pub mod gen_;
-#[cfg(feature = "v8")]
 pub mod handles;
 pub mod heap;
 #[cfg(feature = "v8")]
@@ -67,7 +64,6 @@ pub mod regexp;
 pub mod roots;
 #[cfg(feature = "v8")]
 pub mod runtime;
-#[cfg(feature = "v8")]
 pub mod sandbox;
 #[cfg(feature = "v8")]
 pub mod snapshot;
@@ -83,5 +79,4 @@ pub mod trap_handler;
 #[cfg(feature = "v8")]
 pub mod utils;
 pub mod wasm;
-#[cfg(feature = "v8")]
 pub mod zone;

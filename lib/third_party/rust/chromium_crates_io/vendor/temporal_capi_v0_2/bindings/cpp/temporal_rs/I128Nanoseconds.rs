@@ -1,10 +1,10 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/I128Nanoseconds.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/I128Nanoseconds.hpp
 
-use crate::imports::temporal_rs_I128Nanoseconds_is_valid;
+use crate::imports::temporal_rs_i128_nanoseconds_is_valid;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct capi_I128Nanoseconds {
+pub struct CapiI128Nanoseconds {
     pub high: usize,
     pub low: usize,
 }
@@ -18,27 +18,27 @@ pub struct capi_I128Nanoseconds {
 /// This could potentially instead be a bit-by-bit split, or something else
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_I128Nanoseconds {
+pub struct I128Nanoseconds {
     pub high: usize,
     pub low: usize,
 }
 
-impl temporal_rs_I128Nanoseconds {
+impl I128Nanoseconds {
     #[inline]
     pub unsafe fn is_valid(self) -> bool {
-        let result = temporal_rs_I128Nanoseconds_is_valid(self.AsFFI());
+        let result = temporal_rs_i128_nanoseconds_is_valid(self.as_ffi());
         result
     }
 
     #[inline]
-    pub unsafe fn AsFFI(self) -> capi_I128Nanoseconds {
+    pub unsafe fn as_ffi(self) -> CapiI128Nanoseconds {
         // .high =
         // .low =
-        capi_I128Nanoseconds { high: self.high, low: self.low }
+        CapiI128Nanoseconds { high: self.high, low: self.low }
     }
 
     #[inline]
-    pub unsafe fn FromFFI(c_struct: capi_I128Nanoseconds) -> Self {
+    pub unsafe fn from_ffi(c_struct: CapiI128Nanoseconds) -> Self {
         // .high =
         // .low =
         Self { high: c_struct.high, low: c_struct.low }

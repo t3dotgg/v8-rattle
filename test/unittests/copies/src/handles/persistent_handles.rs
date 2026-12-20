@@ -7,14 +7,14 @@
 use crate::src::handles::handles::Handle;
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::objects::string::InternalizedString;
-use crate::src::objects::tagged::{ReadOnly, Tagged_ReadOnly_InternalizedString};
+use crate::src::objects::tagged::{ReadOnly, TaggedInternalizedString};
 
 impl PersistentHandles {
     #[inline]
-    pub unsafe fn NewHandle_ReadOnly_InternalizedString(
+    pub unsafe fn new_handle_internalized_string(
         this: *mut Self,
-        obj: Tagged_ReadOnly_InternalizedString,
+        obj: TaggedInternalizedString,
     ) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::<ReadOnly<InternalizedString>>::new_usize_ptr(Self::GetHandle(this, obj.base.base.base.ptr()))
+        Handle::<ReadOnly<InternalizedString>>::with_location(Self::get_handle(this, obj.base.base.base.ptr()))
     }
 }

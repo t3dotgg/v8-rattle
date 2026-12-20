@@ -6,41 +6,41 @@
 
 use crate::instance_types;
 use crate::include::v8_internal::{
-    Internals, IsSharedExternalPointerType, TagRange, kExternalPointerIndexShift, kExternalPointerPayloadMask,
-    kExternalPointerTableEntrySizeLog2, kExternalPointerTagMask, kExternalPointerTagShift, kHeapObjectTag,
-    kSmiShiftSize, kSmiTag, kSmiTagMask, kSmiTagSize,
+    EXTERNAL_POINTER_INDEX_SHIFT, EXTERNAL_POINTER_PAYLOAD_MASK, EXTERNAL_POINTER_TABLE_ENTRY_SIZE_LOG2,
+    EXTERNAL_POINTER_TAG_MASK, EXTERNAL_POINTER_TAG_SHIFT, HEAP_OBJECT_TAG, Internals, SMI_SHIFT_SIZE, SMI_TAG,
+    SMI_TAG_MASK, SMI_TAG_SIZE, TagRange, is_shared_external_pointer_type,
 };
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_function_fn_e5b47;
+use crate::lib::array::{Array0, Array0_2};
+use crate::lib::optional::{NULLOPT, OptionalFn_20};
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::logging::unreachable;
+use crate::src::base::macros::bit_cast;
 use crate::src::builtins::builtins::{Builtin, Builtins};
-use crate::src::codegen::bailout_reason::abort_reason;
+use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::codegen::machine_type::{ElementSizeInBytes, MachineType, machine_representation};
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, element_size_in_bytes};
 use crate::src::codegen::tnode::{BoolT, SloppyTNode, Uint32T, Word32T};
-use crate::src::common::globals::{
-    BranchHint, StubCallMode, allocation_type, branch_hint, kInt32Size, kTaggedSize, kTaggedSizeLog2, stub_call_mode,
-};
+use crate::src::common::globals::{AllocationType, BranchHint, INT32_SIZE, StubCallMode, TAGGED_SIZE, TAGGED_SIZE_LOG2};
 use crate::src::compiler::access_builder::AccessBuilder;
-use crate::src::compiler::common_operator::{CommonOperatorBuilder, TrapId, branch_semantics};
+use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder, TrapId};
 use crate::src::compiler::diamond::Diamond;
-use crate::src::compiler::graph_assembler::{GraphAssembler, GraphAssemblerLabel_0};
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
+use crate::src::compiler::graph_assembler::{GraphAssembler, GraphAssemblerLabel0};
+use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, Linkage};
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_matchers::{IntMatcher, ValueMatcher};
 use crate::src::compiler::node_properties::NodeProperties;
+use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::simplified_operator::{ObjectAccess, SimplifiedOperatorBuilder};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeCheckConfig};
-use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kMapWriteBarrier, kNoWriteBarrier};
+use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::objects::fixed_array::{
-    FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBase_a8fc, WeakFixedArray,
+    FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBaseProtectedFixedArray, WeakFixedArray,
 };
 use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::heap_object::HeapObject;
@@ -51,7 +51,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::sandbox::trusted_pointer_tag::{
-    kWasmExportedFunctionDataTrustedPointerTag, kWasmTrustedInstanceDataTrustedPointerTag,
+    WASM_EXPORTED_FUNCTION_DATA_TRUSTED_POINTER_TAG, WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG,
 };
 use crate::src::wasm::struct_types::{ArrayType, StructType};
 use crate::src::wasm::value_type::ValueType;
@@ -60,64 +60,301 @@ use crate::src::wasm::wasm_objects::{WasmArray, WasmInstanceObject, WasmStruct};
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
 
-pub unsafe fn GetBuiltinCallDescriptor(
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmGraphAssembler {
+    pub base: GraphAssembler,
+    pub simplified: SimplifiedOperatorBuilder,
+    pub common: CommonOperatorBuilder,
+}
+
+impl WasmGraphAssembler {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { GraphAssembler::destroy(this as *mut GraphAssembler); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, mcgraph: *mut MachineGraph, zone: *mut Zone) {
+        GraphAssembler::construct(
+            this as *mut GraphAssembler,
+            mcgraph,
+            zone,
+            BranchSemantics::Machine,
+            &mut rt::scoped(OptionalFn_20::from_nullopt_t(NULLOPT)).0,
+            false,
+        );
+        (*this).base.vptr = &raw const WASM_GRAPH_ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        SimplifiedOperatorBuilder::construct(&raw mut (*this).simplified, zone);
+        CommonOperatorBuilder::construct(&raw mut (*this).common, zone);
+    }
+
+    #[inline]
+    pub unsafe fn get_builtin_pointer_target(this: *mut Self, builtin: Builtin) -> *mut Node {
+        Self::number_constant(this, builtin as f64)
+    }
+
+    #[inline]
+    pub unsafe fn call_builtin(
+        this: *mut Self,
+        name: Builtin,
+        properties: Flags<OperatorProperty, u8>,
+        args: *mut Node,
+    ) -> *mut Node {
+        Self::call_builtin_impl(this, name, false, properties, args)
+    }
+
+    #[inline]
+    pub unsafe fn number_constant(this: *mut Self, value: f64) -> *mut Node {
+        TFGraph::new_node_2(
+            GraphAssembler::graph(this as *const GraphAssembler),
+            CommonOperatorBuilder::number_constant(
+                MachineGraph::common(GraphAssembler::mcgraph(this as *const GraphAssembler)),
+                value,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn smi_constant(this: *mut Self, value: u32) -> *mut Node {
+        let tagged_value = Internals::integral_to_smi_i32(value as i32);
+        if TAGGED_SIZE == INT32_SIZE {
+            GraphAssembler::int32_constant(this as *mut GraphAssembler, tagged_value as i32)
+        } else {
+            GraphAssembler::int64_constant(this as *mut GraphAssembler, tagged_value as isize)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_control_to_end(this: *mut Self, control: *mut Node) {
+        NodeProperties::merge_control_to_end(
+            GraphAssembler::graph(this as *const GraphAssembler),
+            GraphAssembler::common(this as *const GraphAssembler),
+            control,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn load_from_object(this: *mut Self, type_: MachineType, base: *mut Node, offset: i32) -> *mut Node {
+        Self::load_from_object_node(
+            this,
+            type_,
+            base,
+            GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, offset as isize),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn load_protected_pointer_from_object(this: *mut Self, object: *mut Node, offset: i32) -> *mut Node {
+        Self::load_protected_pointer_from_object_node(
+            this,
+            object,
+            GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, offset as isize),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn load_immutable_from_object(
+        this: *mut Self,
+        type_: MachineType,
+        base: *mut Node,
+        offset: i32,
+    ) -> *mut Node {
+        Self::load_immutable_from_object_node(
+            this,
+            type_,
+            base,
+            GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, offset as isize),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn load_immutable(this: *mut Self, rep: MachineType, base: *mut Node, offset: i32) -> *mut Node {
+        Self::load_immutable_node(
+            this,
+            rep,
+            base,
+            GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, offset as isize),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn store_to_object(
+        this: *mut Self,
+        access: ObjectAccess,
+        base: *mut Node,
+        offset: i32,
+        value: *mut Node,
+    ) -> *mut Node {
+        Self::store_to_object_node(
+            this,
+            access,
+            base,
+            GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, offset as isize),
+            value,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initialize_immutable_in_object(
+        this: *mut Self,
+        access: ObjectAccess,
+        base: *mut Node,
+        offset: i32,
+        value: *mut Node,
+    ) -> *mut Node {
+        Self::initialize_immutable_in_object_node(
+            this,
+            access,
+            base,
+            GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, offset as isize),
+            value,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn trap_if(this: *mut Self, condition: *mut Node, reason: TrapId) {
+        // Initially wasm traps don't have a FrameState.
+        let has_frame_state = false;
+        GraphAssembler::add_node_2(
+            this as *mut GraphAssembler,
+            TFGraph::new_node_effect_node_control(
+                GraphAssembler::graph(this as *const GraphAssembler),
+                CommonOperatorBuilder::trap_if(
+                    MachineGraph::common(GraphAssembler::mcgraph(this as *const GraphAssembler)),
+                    reason,
+                    has_frame_state,
+                ),
+                condition,
+                GraphAssembler::effect(this as *const GraphAssembler),
+                GraphAssembler::control(this as *const GraphAssembler),
+            ),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn trap_unless(this: *mut Self, condition: *mut Node, reason: TrapId) {
+        // Initially wasm traps don't have a FrameState.
+        let has_frame_state = false;
+        GraphAssembler::add_node_2(
+            this as *mut GraphAssembler,
+            TFGraph::new_node_effect_node_control(
+                GraphAssembler::graph(this as *const GraphAssembler),
+                CommonOperatorBuilder::trap_unless(
+                    MachineGraph::common(GraphAssembler::mcgraph(this as *const GraphAssembler)),
+                    reason,
+                    has_frame_state,
+                ),
+                condition,
+                GraphAssembler::effect(this as *const GraphAssembler),
+                GraphAssembler::control(this as *const GraphAssembler),
+            ),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn simplified(this: *mut Self) -> *mut SimplifiedOperatorBuilder { &raw mut (*this).simplified }
+
+    #[inline]
+    pub unsafe fn call_builtin_impl(
+        this: *mut Self,
+        name: Builtin,
+        needs_frame_state: bool,
+        properties: Flags<OperatorProperty, u8>,
+        args: *mut Node,
+    ) -> *mut Node {
+        let call_descriptor = get_builtin_call_descriptor(
+            name,
+            GraphAssembler::temp_zone(this as *const GraphAssembler),
+            StubCallMode::CallBuiltinPointer,
+            needs_frame_state,
+            properties,
+        );
+        let call_target = Self::get_builtin_pointer_target(this, name);
+        GraphAssembler::call_node(this as *mut GraphAssembler, call_descriptor, call_target, args).to_node_ptr()
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmGraphAssemblerVtable {
+    pub destroy: unsafe fn(*mut WasmGraphAssembler),
+    pub delete: unsafe fn(*mut WasmGraphAssembler),
+    pub simplified: unsafe fn(*mut WasmGraphAssembler) -> *mut SimplifiedOperatorBuilder,
+}
+
+pub static WASM_GRAPH_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<WasmGraphAssemblerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WasmGraphAssemblerVtable {
+            destroy: WasmGraphAssembler::destroy,
+            delete: |p0| unsafe {
+                WasmGraphAssembler::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            simplified: WasmGraphAssembler::simplified,
+        },
+    },));
+
+pub unsafe fn get_builtin_call_descriptor(
     name: Builtin,
     zone: *mut Zone,
     stub_mode: StubCallMode,
     needs_frame_state: bool,
-    properties: Flags<u8>,
+    properties: Flags<OperatorProperty, u8>,
 ) -> *mut CallDescriptor {
     let interface_descriptor = Builtins::CallInterfaceDescriptorFor(name);
     // stub call mode
-    Linkage::GetStubCallDescriptor(
+    Linkage::get_stub_call_descriptor(
         /* zone */ zone,
         /* descriptor */ &raw const interface_descriptor,
-        /* stack parameter count */ interface_descriptor.GetStackParameterCount(),
-        <Flags<u32>>::base_new_T_a7beb(/* flags */ if needs_frame_state {
-            CallDescriptor::kNeedsFrameState
+        /* stack parameter count */ interface_descriptor.get_stack_parameter_count(),
+        <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(/* flags */ if needs_frame_state {
+            CallDescriptorFlag::NeedsFrameState
         } else {
-            CallDescriptor::kNoFlags
+            CallDescriptorFlag::NoFlags
         }),
         /* properties */ properties,
         stub_mode,
     )
 }
 
-pub unsafe fn ObjectAccessForGCStores(type_: ValueType) -> ObjectAccess {
+pub unsafe fn object_access_for_gc_stores(type_: ValueType) -> ObjectAccess {
     ObjectAccess::new(
         MachineType::TypeForRepresentation(type_.base.machine_representation(), !type_.base.is_packed()),
-        if type_.base.is_ref() { kFullWriteBarrier } else { kNoWriteBarrier },
+        if type_.base.is_ref() { WriteBarrierKind::FullWriteBarrier } else { WriteBarrierKind::NoWriteBarrier },
     )
 }
 
 impl WasmGraphAssembler {
     /// Sets {true_node} and {false_node} to their corresponding Branch outputs.
     /// Returns the Branch node. Does not change control().
-    pub unsafe fn Branch(
+    pub unsafe fn branch(
         this: *mut Self,
         cond: *mut Node,
         true_node: *mut *mut Node,
         false_node: *mut *mut Node,
         hint: BranchHint,
     ) -> *mut Node {
-        let branch = TFGraph::NewNode_Node_ptr_Control(
+        let branch = TFGraph::new_node_control_node(
             GraphAssembler::graph(this as *const GraphAssembler),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 MachineGraph::common(GraphAssembler::mcgraph(this as *const GraphAssembler)),
                 hint,
-                branch_semantics::kUnspecified,
+                BranchSemantics::Unspecified,
             ),
             cond,
             GraphAssembler::control(this as *const GraphAssembler),
         );
-        *true_node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        *true_node = TFGraph::new_node_operator_node(
             GraphAssembler::graph(this as *const GraphAssembler),
-            CommonOperatorBuilder::IfTrue(MachineGraph::common(GraphAssembler::mcgraph(this as *const GraphAssembler))),
+            CommonOperatorBuilder::if_true(MachineGraph::common(GraphAssembler::mcgraph(
+                this as *const GraphAssembler,
+            ))),
             branch,
         );
-        *false_node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        *false_node = TFGraph::new_node_operator_node(
             GraphAssembler::graph(this as *const GraphAssembler),
-            CommonOperatorBuilder::IfFalse(MachineGraph::common(GraphAssembler::mcgraph(
+            CommonOperatorBuilder::if_false(MachineGraph::common(GraphAssembler::mcgraph(
                 this as *const GraphAssembler,
             ))),
             branch,
@@ -126,95 +363,101 @@ impl WasmGraphAssembler {
     }
 
     /// Numeric conversions
-    pub unsafe fn BuildTruncateIntPtrToInt32(this: *mut Self, value: *mut Node) -> *mut Node {
-        if MachineOperatorBuilder::Is64(MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler))) {
-            GraphAssembler::TruncateInt64ToInt32(this as *mut GraphAssembler, value)
+    pub unsafe fn build_truncate_int_ptr_to_int32(this: *mut Self, value: *mut Node) -> *mut Node {
+        if MachineOperatorBuilder::is64(MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler))) {
+            GraphAssembler::truncate_int64_to_int32(this as *mut GraphAssembler, value)
         } else {
             value
         }
     }
 
-    pub unsafe fn BuildChangeInt32ToIntPtr(this: *mut Self, value: *mut Node) -> *mut Node {
-        if MachineOperatorBuilder::Is64(MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler))) {
-            GraphAssembler::ChangeInt32ToInt64(this as *mut GraphAssembler, value)
+    pub unsafe fn build_change_int32_to_int_ptr(this: *mut Self, value: *mut Node) -> *mut Node {
+        if MachineOperatorBuilder::is64(MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler))) {
+            GraphAssembler::change_int32_to_int64(this as *mut GraphAssembler, value)
         } else {
             value
         }
     }
 
-    pub unsafe fn BuildChangeIntPtrToInt64(this: *mut Self, value: *mut Node) -> *mut Node {
-        if MachineOperatorBuilder::Is32(MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler))) {
-            GraphAssembler::ChangeInt32ToInt64(this as *mut GraphAssembler, value)
+    pub unsafe fn build_change_int_ptr_to_int64(this: *mut Self, value: *mut Node) -> *mut Node {
+        if MachineOperatorBuilder::is32(MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler))) {
+            GraphAssembler::change_int32_to_int64(this as *mut GraphAssembler, value)
         } else {
             value
         }
     }
 
-    pub unsafe fn BuildChangeUint32ToUintPtr(this: *mut Self, node: *mut Node) -> *mut Node {
-        if MachineOperatorBuilder::Is32(MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler))) {
+    pub unsafe fn build_change_uint32_to_uint_ptr(this: *mut Self, node: *mut Node) -> *mut Node {
+        if MachineOperatorBuilder::is32(MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler))) {
             return node;
         }
         // Fold instances of ChangeUint32ToUint64(IntConstant) directly.
-        let matcher = IntMatcher::<u32, 27>::compiler_new_Node_ptr_d60cc(node);
-        if matcher.base.compiler_HasResolvedValue_const_a8ed3() {
-            let value = *ValueMatcher::<u32, 27>::compiler_ResolvedValue_const_d18cd(&raw const matcher.base) as usize;
-            return MachineGraph::IntPtrConstant(
+        let matcher = IntMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::new(node);
+        if matcher.base.has_resolved_value_2() {
+            let value = *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                &raw const matcher.base,
+            ) as usize;
+            return MachineGraph::int_ptr_constant(
                 GraphAssembler::mcgraph(this as *const GraphAssembler),
-                base_bit_cast_T_144_2b5b3::<usize, isize>(&raw const value),
+                bit_cast::<usize, isize>(&raw const value),
             );
         }
-        GraphAssembler::ChangeUint32ToUint64(this as *mut GraphAssembler, node)
+        GraphAssembler::change_uint32_to_uint64(this as *mut GraphAssembler, node)
     }
 
-    pub unsafe fn BuildSmiShiftBitsConstant(this: *mut Self) -> *mut Node {
-        GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, (kSmiShiftSize + kSmiTagSize) as isize)
+    pub unsafe fn build_smi_shift_bits_constant(this: *mut Self) -> *mut Node {
+        GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, (SMI_SHIFT_SIZE + SMI_TAG_SIZE) as isize)
     }
 
-    pub unsafe fn BuildSmiShiftBitsConstant32(this: *mut Self) -> *mut Node {
-        GraphAssembler::Int32Constant(this as *mut GraphAssembler, kSmiShiftSize + kSmiTagSize)
+    pub unsafe fn build_smi_shift_bits_constant32(this: *mut Self) -> *mut Node {
+        GraphAssembler::int32_constant(this as *mut GraphAssembler, SMI_SHIFT_SIZE + SMI_TAG_SIZE)
     }
 
-    pub unsafe fn BuildChangeInt32ToSmi(this: *mut Self, value: *mut Node) -> *mut Node {
+    pub unsafe fn build_change_int32_to_smi(this: *mut Self, value: *mut Node) -> *mut Node {
         // With pointer compression, only the lower 32 bits are used.
-        GraphAssembler::ChangeUint32ToUint64(
+        GraphAssembler::change_uint32_to_uint64(
             this as *mut GraphAssembler,
-            GraphAssembler::Word32Shl(this as *mut GraphAssembler, value, Self::BuildSmiShiftBitsConstant32(this)),
+            GraphAssembler::word32_shl(this as *mut GraphAssembler, value, Self::build_smi_shift_bits_constant32(this)),
         )
     }
 
-    pub unsafe fn BuildChangeUint31ToSmi(this: *mut Self, value: *mut Node) -> *mut Node {
-        GraphAssembler::Word32Shl(this as *mut GraphAssembler, value, Self::BuildSmiShiftBitsConstant32(this))
+    pub unsafe fn build_change_uint31_to_smi(this: *mut Self, value: *mut Node) -> *mut Node {
+        GraphAssembler::word32_shl(this as *mut GraphAssembler, value, Self::build_smi_shift_bits_constant32(this))
     }
 
-    pub unsafe fn BuildChangeSmiToInt32(this: *mut Self, value: *mut Node) -> *mut Node {
-        GraphAssembler::Word32Sar(this as *mut GraphAssembler, value, Self::BuildSmiShiftBitsConstant32(this))
+    pub unsafe fn build_change_smi_to_int32(this: *mut Self, value: *mut Node) -> *mut Node {
+        GraphAssembler::word32_sar(this as *mut GraphAssembler, value, Self::build_smi_shift_bits_constant32(this))
     }
 
-    pub unsafe fn BuildConvertUint32ToSmiWithSaturation(this: *mut Self, value: *mut Node, maxval: u32) -> *mut Node {
-        let max = MachineGraph::Uint32Constant(GraphAssembler::mcgraph(this as *const GraphAssembler), maxval);
-        let check = GraphAssembler::Uint32LessThanOrEqual(
+    pub unsafe fn build_convert_uint32_to_smi_with_saturation(
+        this: *mut Self,
+        value: *mut Node,
+        maxval: u32,
+    ) -> *mut Node {
+        let max = MachineGraph::uint32_constant(GraphAssembler::mcgraph(this as *const GraphAssembler), maxval);
+        let check = GraphAssembler::uint32_less_than_or_equal(
             this as *mut GraphAssembler,
             SloppyTNode::<Uint32T>::new(value),
             SloppyTNode::<Uint32T>::new(max),
         )
-        .to_Node_ptr();
-        let valsmi = Self::BuildChangeUint31ToSmi(this, value);
-        let maxsmi = Self::NumberConstant(this, maxval as f64);
+        .to_node_ptr();
+        let valsmi = Self::build_change_uint31_to_smi(this, value);
+        let maxsmi = Self::number_constant(this, maxval as f64);
         let mut d = Diamond::new(
             GraphAssembler::graph(this as *const GraphAssembler),
             MachineGraph::common(GraphAssembler::mcgraph(this as *const GraphAssembler)),
             check,
-            branch_hint::kTrue,
-            branch_semantics::kUnspecified,
+            BranchHint::True,
+            BranchSemantics::Unspecified,
         );
-        Diamond::Chain(&raw mut d, GraphAssembler::control(this as *const GraphAssembler).base.to_Node_ptr());
-        Diamond::Phi(&raw mut d, machine_representation::kTagged, valsmi, maxsmi)
+        Diamond::chain_node(&raw mut d, GraphAssembler::control(this as *const GraphAssembler).base.to_node_ptr());
+        Diamond::phi(&raw mut d, MachineRepresentation::Tagged, valsmi, maxsmi)
     }
 
-    pub unsafe fn BuildChangeSmiToIntPtr(this: *mut Self, value: *mut Node) -> *mut Node {
-        Self::BuildChangeInt32ToIntPtr(
+    pub unsafe fn build_change_smi_to_int_ptr(this: *mut Self, value: *mut Node) -> *mut Node {
+        Self::build_change_int32_to_int_ptr(
             this,
-            GraphAssembler::Word32Sar(this as *mut GraphAssembler, value, Self::BuildSmiShiftBitsConstant32(this)),
+            GraphAssembler::word32_sar(this as *mut GraphAssembler, value, Self::build_smi_shift_bits_constant32(this)),
         )
     }
 
@@ -226,19 +469,19 @@ impl WasmGraphAssembler {
     // Rule of thumb: if access to a given field in an object is required in
     // at least two places, put a helper function here.
 
-    pub unsafe fn Allocate(this: *mut Self, size: i32) -> *mut Node {
-        Self::Allocate_Node_ptr(this, GraphAssembler::Int32Constant(this as *mut GraphAssembler, size))
+    pub unsafe fn allocate(this: *mut Self, size: i32) -> *mut Node {
+        Self::allocate_node(this, GraphAssembler::int32_constant(this as *mut GraphAssembler, size))
     }
 
-    pub unsafe fn Allocate_Node_ptr(this: *mut Self, size: *mut Node) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn allocate_node(this: *mut Self, size: *mut Node) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::AllocateRaw(
-                    &raw mut (*this).simplified_,
-                    Type::Any(),
-                    allocation_type::kYoung,
+                SimplifiedOperatorBuilder::allocate_raw(
+                    &raw mut (*this).simplified,
+                    Type::any(),
+                    AllocationType::Young,
                 ),
                 size,
                 GraphAssembler::effect(this as *const GraphAssembler),
@@ -247,19 +490,19 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn LoadFromObject_Node_ptr(
+    pub unsafe fn load_from_object_node(
         this: *mut Self,
         type_: MachineType,
         base: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::LoadFromObject(
-                    &raw mut (*this).simplified_,
-                    &ObjectAccess::new(type_, kNoWriteBarrier),
+                SimplifiedOperatorBuilder::load_from_object(
+                    &raw mut (*this).simplified,
+                    &ObjectAccess::new(type_, WriteBarrierKind::NoWriteBarrier),
                 ),
                 base,
                 offset,
@@ -269,35 +512,35 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn LoadProtectedPointerFromObject_Node_ptr(
+    pub unsafe fn load_protected_pointer_from_object_node(
         this: *mut Self,
         object: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
-        Self::LoadFromObject_Node_ptr(this, MachineType::ProtectedPointer(), object, offset)
+        Self::load_from_object_node(this, MachineType::ProtectedPointer(), object, offset)
     }
 
-    pub unsafe fn LoadImmutableProtectedPointerFromObject(
+    pub unsafe fn load_immutable_protected_pointer_from_object(
         this: *mut Self,
         object: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
-        Self::LoadImmutableFromObject_Node_ptr(this, MachineType::ProtectedPointer(), object, offset)
+        Self::load_immutable_from_object_node(this, MachineType::ProtectedPointer(), object, offset)
     }
 
-    pub unsafe fn LoadImmutableFromObject_Node_ptr(
+    pub unsafe fn load_immutable_from_object_node(
         this: *mut Self,
         type_: MachineType,
         base: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::LoadImmutableFromObject(
-                    &raw mut (*this).simplified_,
-                    &ObjectAccess::new(type_, kNoWriteBarrier),
+                SimplifiedOperatorBuilder::load_immutable_from_object(
+                    &raw mut (*this).simplified,
+                    &ObjectAccess::new(type_, WriteBarrierKind::NoWriteBarrier),
                 ),
                 base,
                 offset,
@@ -307,17 +550,17 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn LoadImmutable_Node_ptr(
+    pub unsafe fn load_immutable_node(
         this: *mut Self,
         rep: MachineType,
         base: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                MachineOperatorBuilder::LoadImmutable(
+                MachineOperatorBuilder::load_immutable(
                     MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler)),
                     rep,
                 ),
@@ -327,22 +570,25 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn LoadWasmCodePointer(this: *mut Self, code_pointer: *mut Node) -> *mut Node {
-        let table_entry = GraphAssembler::IntAdd(
+    pub unsafe fn load_wasm_code_pointer(this: *mut Self, code_pointer: *mut Node) -> *mut Node {
+        let table_entry = GraphAssembler::int_add(
             this as *mut GraphAssembler,
-            GraphAssembler::ExternalConstant(this as *mut GraphAssembler, ExternalReference::wasm_code_pointer_table()),
-            GraphAssembler::IntMul(
+            GraphAssembler::external_constant(
                 this as *mut GraphAssembler,
-                Self::BuildChangeUint32ToUintPtr(this, code_pointer),
-                GraphAssembler::UintPtrConstant(this as *mut GraphAssembler, size_of::<WasmCodePointerTableEntry>())
-                    .to_Node_ptr(),
+                ExternalReference::wasm_code_pointer_table(),
+            ),
+            GraphAssembler::int_mul(
+                this as *mut GraphAssembler,
+                Self::build_change_uint32_to_uint_ptr(this, code_pointer),
+                GraphAssembler::uint_ptr_constant(this as *mut GraphAssembler, size_of::<WasmCodePointerTableEntry>())
+                    .to_node_ptr(),
             ),
         );
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                MachineOperatorBuilder::Load(
+                MachineOperatorBuilder::load(
                     MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler)),
                     MachineType::UintPtr(),
                 ),
@@ -351,18 +597,18 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn StoreToObject_Node_ptr(
+    pub unsafe fn store_to_object_node(
         this: *mut Self,
         access: ObjectAccess,
         base: *mut Node,
         offset: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_8bc6(
+            TFGraph::new_node_node_node_effect_2(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::StoreToObject(&raw mut (*this).simplified_, &raw const access),
+                SimplifiedOperatorBuilder::store_to_object(&raw mut (*this).simplified, &raw const access),
                 base,
                 offset,
                 value,
@@ -372,18 +618,21 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn InitializeImmutableInObject_Node_ptr(
+    pub unsafe fn initialize_immutable_in_object_node(
         this: *mut Self,
         access: ObjectAccess,
         base: *mut Node,
         offset: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_8bc6(
+            TFGraph::new_node_node_node_effect_2(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::InitializeImmutableInObject(&raw mut (*this).simplified_, &raw const access),
+                SimplifiedOperatorBuilder::initialize_immutable_in_object(
+                    &raw mut (*this).simplified,
+                    &raw const access,
+                ),
                 base,
                 offset,
                 value,
@@ -393,99 +642,101 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn BuildDecodeSandboxedExternalPointer(
+    pub unsafe fn build_decode_sandboxed_external_pointer(
         this: *mut Self,
         handle: *mut Node,
         tag_range: TagRange,
         isolate_root: *mut Node,
     ) -> *mut Node {
-        let index = GraphAssembler::Word32Shr(
+        let index = GraphAssembler::word32_shr(
             this as *mut GraphAssembler,
             SloppyTNode::<Word32T>::new(handle),
-            SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
+            SloppyTNode::<Word32T>::new(GraphAssembler::int32_constant(
                 this as *mut GraphAssembler,
-                kExternalPointerIndexShift as i32,
+                EXTERNAL_POINTER_INDEX_SHIFT as i32,
             )),
         )
-        .to_Node_ptr();
-        let offset = GraphAssembler::ChangeUint32ToUint64(
+        .to_node_ptr();
+        let offset = GraphAssembler::change_uint32_to_uint64(
             this as *mut GraphAssembler,
-            GraphAssembler::Word32Shl(
+            GraphAssembler::word32_shl(
                 this as *mut GraphAssembler,
                 index,
-                GraphAssembler::Int32Constant(this as *mut GraphAssembler, kExternalPointerTableEntrySizeLog2),
+                GraphAssembler::int32_constant(this as *mut GraphAssembler, EXTERNAL_POINTER_TABLE_ENTRY_SIZE_LOG2),
             ),
         );
-        let table: *mut Node = if IsSharedExternalPointerType(tag_range) {
-            let table_address = GraphAssembler::Load(
+        let table: *mut Node = if is_shared_external_pointer_type(tag_range) {
+            let table_address = GraphAssembler::load_i32(
                 this as *mut GraphAssembler,
                 MachineType::Pointer(),
                 isolate_root,
                 IsolateData::shared_external_pointer_table_offset(),
             );
-            GraphAssembler::Load(
+            GraphAssembler::load_i32(
                 this as *mut GraphAssembler,
                 MachineType::Pointer(),
                 table_address,
-                Internals::kExternalEntityTableBasePointerOffset,
+                Internals::EXTERNAL_ENTITY_TABLE_BASE_POINTER_OFFSET,
             )
         } else {
-            GraphAssembler::Load(
+            GraphAssembler::load_i32(
                 this as *mut GraphAssembler,
                 MachineType::Pointer(),
                 isolate_root,
-                IsolateData::external_pointer_table_offset() + Internals::kExternalEntityTableBasePointerOffset,
+                IsolateData::external_pointer_table_offset() + Internals::EXTERNAL_ENTITY_TABLE_BASE_POINTER_OFFSET,
             )
         };
         // We don't expect to see empty fields here. If this is ever needed, consider
         // using an dedicated empty value entry for those tags instead (i.e. an entry
         // with the right tag and nullptr payload).
-        let entry = GraphAssembler::Load_Node_ptr(this as *mut GraphAssembler, MachineType::Pointer(), table, offset);
-        if tag_range.Size() == 1 {
+        let entry = GraphAssembler::load(this as *mut GraphAssembler, MachineType::Pointer(), table, offset);
+        if tag_range.size() == 1 {
             // The common and simple case: we expect exactly one tag.
-            let mut actual_tag = GraphAssembler::WordAnd(
+            let mut actual_tag = GraphAssembler::word_and(
                 this as *mut GraphAssembler,
                 entry,
-                GraphAssembler::UintPtrConstant(this as *mut GraphAssembler, kExternalPointerTagMask).to_Node_ptr(),
+                GraphAssembler::uint_ptr_constant(this as *mut GraphAssembler, EXTERNAL_POINTER_TAG_MASK).to_node_ptr(),
             );
-            actual_tag = GraphAssembler::TruncateInt64ToInt32(
+            actual_tag = GraphAssembler::truncate_int64_to_int32(
                 this as *mut GraphAssembler,
-                GraphAssembler::WordShr(
+                GraphAssembler::word_shr(
                     this as *mut GraphAssembler,
                     actual_tag,
-                    GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, kExternalPointerTagShift as isize),
+                    GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, EXTERNAL_POINTER_TAG_SHIFT as isize),
                 ),
             );
-            let expected_tag = GraphAssembler::Int32Constant(this as *mut GraphAssembler, tag_range.first as i32);
-            let pointer = GraphAssembler::WordAnd(
+            let expected_tag = GraphAssembler::int32_constant(this as *mut GraphAssembler, tag_range.first as i32);
+            let pointer = GraphAssembler::word_and(
                 this as *mut GraphAssembler,
                 entry,
-                GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, kExternalPointerPayloadMask as isize),
+                GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, EXTERNAL_POINTER_PAYLOAD_MASK as isize),
             );
-            rt::local!(ok, GraphAssemblerLabel_0);
-            GraphAssembler::MakeLabel(ok, this as *mut GraphAssembler);
-            GraphAssembler::GotoIf_BranchHint(
+            rt::local!(GraphAssemblerLabel0, ok = GraphAssembler::make_label(this as *mut GraphAssembler));
+            GraphAssembler::goto_if_with_hint_branch_hint(
                 this as *mut GraphAssembler,
-                GraphAssembler::Word32Equal(
+                GraphAssembler::word32_equal(
                     this as *mut GraphAssembler,
                     SloppyTNode::<Word32T>::new(actual_tag),
                     SloppyTNode::<Word32T>::new(expected_tag),
                 )
-                .to_Node_ptr(),
+                .to_node_ptr(),
                 ok,
-                branch_hint::kTrue,
+                BranchHint::True,
             );
-            GraphAssembler::RuntimeAbort(this as *mut GraphAssembler, abort_reason::kExternalPointerTagMismatch);
-            GraphAssembler::Goto(this as *mut GraphAssembler, ok); // Unreachable, but needed for graph coherency.
-            GraphAssembler::Bind_0(this as *mut GraphAssembler, ok);
+            GraphAssembler::runtime_abort(this as *mut GraphAssembler, AbortReason::ExternalPointerTagMismatch);
+            GraphAssembler::goto_graph_assembler_label(this as *mut GraphAssembler, ok); // Unreachable, but needed for graph coherency.
+            GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+                this as *mut GraphAssembler,
+                ok,
+            );
             pointer
         } else {
             // Not currently supported. Implement once needed.
-            rt::fatal!(V8_Fatal, c"unreachable code")
+            unreachable!()
         }
     }
 
-    pub unsafe fn BuildLoadExternalPointerFromObject(
+    pub unsafe fn build_load_external_pointer_from_object(
         this: *mut Self,
         object: *mut Node,
         field_offset: i32,
@@ -493,206 +744,205 @@ impl WasmGraphAssembler {
         isolate_root: *mut Node,
     ) -> *mut Node {
         let handle =
-            Self::LoadFromObject(this, MachineType::Uint32(), object, field_offset.wrapping_sub(kHeapObjectTag));
-        Self::BuildDecodeSandboxedExternalPointer(this, handle, tag_range, isolate_root)
+            Self::load_from_object(this, MachineType::Uint32(), object, field_offset.wrapping_sub(HEAP_OBJECT_TAG));
+        Self::build_decode_sandboxed_external_pointer(this, handle, tag_range, isolate_root)
     }
 
-    pub unsafe fn IsSmi(this: *mut Self, object: *mut Node) -> *mut Node {
-        GraphAssembler::Word32Equal(
+    pub unsafe fn is_smi(this: *mut Self, object: *mut Node) -> *mut Node {
+        GraphAssembler::word32_equal(
             this as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_79adf(GraphAssembler::Word32And(
+            SloppyTNode::<Word32T>::from_t_node(GraphAssembler::word32_and(
                 this as *mut GraphAssembler,
                 SloppyTNode::<Word32T>::new(object),
-                SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Word32T>::new(GraphAssembler::int32_constant(
                     this as *mut GraphAssembler,
-                    kSmiTagMask as i32,
+                    SMI_TAG_MASK as i32,
                 )),
             )),
-            SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(this as *mut GraphAssembler, kSmiTag)),
+            SloppyTNode::<Word32T>::new(GraphAssembler::int32_constant(this as *mut GraphAssembler, SMI_TAG)),
         )
-        .to_Node_ptr()
+        .to_node_ptr()
     }
 
     // Maps and their contents.
 
     /// Maps and their contents.
-    pub unsafe fn LoadMap(this: *mut Self, object: *mut Node) -> *mut Node {
-        let map_word = Self::LoadImmutableFromObject(
+    pub unsafe fn load_map(this: *mut Self, object: *mut Node) -> *mut Node {
+        let map_word = Self::load_immutable_from_object(
             this,
             MachineType::TaggedPointer(),
             object,
-            offset_of!(HeapObject, map_) as i32 - kHeapObjectTag,
+            offset_of!(HeapObject, map) as i32 - HEAP_OBJECT_TAG,
         );
         map_word
     }
 
-    pub unsafe fn StoreMap(this: *mut Self, heap_object: *mut Node, map: *mut Node) {
-        let access = ObjectAccess::new(MachineType::TaggedPointer(), kMapWriteBarrier);
-        Self::InitializeImmutableInObject(
+    pub unsafe fn store_map(this: *mut Self, heap_object: *mut Node, map: *mut Node) {
+        let access = ObjectAccess::new(MachineType::TaggedPointer(), WriteBarrierKind::MapWriteBarrier);
+        Self::initialize_immutable_in_object(
             this,
             access,
             heap_object,
-            offset_of!(HeapObject, map_) as i32 - kHeapObjectTag,
+            offset_of!(HeapObject, map) as i32 - HEAP_OBJECT_TAG,
             map,
         );
     }
 
-    pub unsafe fn LoadInstanceType(this: *mut Self, map: *mut Node) -> *mut Node {
-        Self::LoadImmutableFromObject(
+    pub unsafe fn load_instance_type(this: *mut Self, map: *mut Node) -> *mut Node {
+        Self::load_immutable_from_object(
             this,
             MachineType::Uint16(),
             map,
-            (offset_of!(Map, instance_type_) as i32).wrapping_sub(kHeapObjectTag),
+            (offset_of!(Map, instance_type) as i32).wrapping_sub(HEAP_OBJECT_TAG),
         )
     }
 
-    pub unsafe fn LoadWasmTypeInfo(this: *mut Self, map: *mut Node) -> *mut Node {
-        let offset = offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32;
-        Self::LoadImmutableFromObject(this, MachineType::TaggedPointer(), map, offset.wrapping_sub(kHeapObjectTag))
+    pub unsafe fn load_wasm_type_info(this: *mut Self, map: *mut Node) -> *mut Node {
+        let offset = offset_of!(Map, constructor_or_back_pointer_or_native_context) as i32;
+        Self::load_immutable_from_object(this, MachineType::TaggedPointer(), map, offset.wrapping_sub(HEAP_OBJECT_TAG))
     }
 
     // FixedArrays.
 
     // FixedArrays.
 
-    pub unsafe fn LoadFixedArrayElement_Node_ptr(
+    pub unsafe fn load_fixed_array_element(
         this: *mut Self,
         fixed_array: *mut Node,
         index_intptr: *mut Node,
         type_: MachineType,
     ) -> *mut Node {
-        let offset = GraphAssembler::IntAdd(
+        let offset = GraphAssembler::int_add(
             this as *mut GraphAssembler,
-            GraphAssembler::IntMul(
+            GraphAssembler::int_mul(
                 this as *mut GraphAssembler,
                 index_intptr,
-                GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, kTaggedSize as isize),
+                GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, TAGGED_SIZE as isize),
             ),
-            GraphAssembler::IntPtrConstant(
+            GraphAssembler::int_ptr_constant(
                 this as *mut GraphAssembler,
-                FixedArray::OffsetOfDataStart_FixedArray().wrapping_sub(kHeapObjectTag) as isize,
+                FixedArray::offset_of_data_start_fixed_array().wrapping_sub(HEAP_OBJECT_TAG) as isize,
             ),
         );
-        Self::LoadFromObject_Node_ptr(this, type_, fixed_array, offset)
+        Self::load_from_object_node(this, type_, fixed_array, offset)
     }
 
-    pub unsafe fn LoadWeakFixedArrayElement(
+    pub unsafe fn load_weak_fixed_array_element(
         this: *mut Self,
         fixed_array: *mut Node,
         index_intptr: *mut Node,
     ) -> *mut Node {
-        let offset = GraphAssembler::IntAdd(
+        let offset = GraphAssembler::int_add(
             this as *mut GraphAssembler,
-            GraphAssembler::IntMul(
+            GraphAssembler::int_mul(
                 this as *mut GraphAssembler,
                 index_intptr,
-                GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, kTaggedSize as isize),
+                GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, TAGGED_SIZE as isize),
             ),
-            GraphAssembler::IntPtrConstant(
+            GraphAssembler::int_ptr_constant(
                 this as *mut GraphAssembler,
-                WeakFixedArray::OffsetOfDataStart_WeakFixedArray().wrapping_sub(kHeapObjectTag) as isize,
+                WeakFixedArray::offset_of_data_start_weak_fixed_array().wrapping_sub(HEAP_OBJECT_TAG) as isize,
             ),
         );
-        Self::LoadFromObject_Node_ptr(this, MachineType::AnyTagged(), fixed_array, offset)
+        Self::load_from_object_node(this, MachineType::AnyTagged(), fixed_array, offset)
     }
 
-    pub unsafe fn LoadImmutableFixedArrayElement(
+    pub unsafe fn load_immutable_fixed_array_element(
         this: *mut Self,
         fixed_array: *mut Node,
         index_intptr: *mut Node,
         type_: MachineType,
     ) -> *mut Node {
-        let offset = GraphAssembler::IntAdd(
+        let offset = GraphAssembler::int_add(
             this as *mut GraphAssembler,
-            GraphAssembler::IntMul(
+            GraphAssembler::int_mul(
                 this as *mut GraphAssembler,
                 index_intptr,
-                GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, kTaggedSize as isize),
+                GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, TAGGED_SIZE as isize),
             ),
-            GraphAssembler::IntPtrConstant(
+            GraphAssembler::int_ptr_constant(
                 this as *mut GraphAssembler,
-                FixedArray::OffsetOfDataStart_FixedArray().wrapping_sub(kHeapObjectTag) as isize,
+                FixedArray::offset_of_data_start_fixed_array().wrapping_sub(HEAP_OBJECT_TAG) as isize,
             ),
         );
-        Self::LoadImmutableFromObject_Node_ptr(this, type_, fixed_array, offset)
+        Self::load_immutable_from_object_node(this, type_, fixed_array, offset)
     }
 
-    pub unsafe fn LoadFixedArrayElement(
+    pub unsafe fn load_fixed_array_element_i32(
         this: *mut Self,
         array: *mut Node,
         index: i32,
         type_: MachineType,
     ) -> *mut Node {
-        Self::LoadFromObject(
+        Self::load_from_object(
             this,
             type_,
             array,
-            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index)
-                .wrapping_sub(kHeapObjectTag),
+            <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(index).wrapping_sub(HEAP_OBJECT_TAG),
         )
     }
 
-    pub unsafe fn LoadProtectedFixedArrayElement(this: *mut Self, array: *mut Node, index: i32) -> *mut Node {
-        Self::LoadProtectedPointerFromObject(
+    pub unsafe fn load_protected_fixed_array_element(this: *mut Self, array: *mut Node, index: i32) -> *mut Node {
+        Self::load_protected_pointer_from_object(
             this,
             array,
-            TaggedArrayBase_a8fc::internal_OffsetOfElementAt_i32_9ffee(index).wrapping_sub(kHeapObjectTag),
+            TaggedArrayBaseProtectedFixedArray::offset_of_element_at(index).wrapping_sub(HEAP_OBJECT_TAG),
         )
     }
 
-    pub unsafe fn LoadProtectedFixedArrayElement_Node_ptr(
+    pub unsafe fn load_protected_fixed_array_element_node(
         this: *mut Self,
         array: *mut Node,
         index_intptr: *mut Node,
     ) -> *mut Node {
-        let offset = GraphAssembler::IntAdd(
+        let offset = GraphAssembler::int_add(
             this as *mut GraphAssembler,
-            GraphAssembler::WordShl(
+            GraphAssembler::word_shl(
                 this as *mut GraphAssembler,
                 index_intptr,
-                GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, kTaggedSizeLog2 as isize),
+                GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, TAGGED_SIZE_LOG2 as isize),
             ),
-            GraphAssembler::IntPtrConstant(
+            GraphAssembler::int_ptr_constant(
                 this as *mut GraphAssembler,
-                ProtectedFixedArray::OffsetOfDataStart_ProtectedFixedArray().wrapping_sub(kHeapObjectTag) as isize,
+                ProtectedFixedArray::offset_of_data_start().wrapping_sub(HEAP_OBJECT_TAG) as isize,
             ),
         );
-        Self::LoadProtectedPointerFromObject_Node_ptr(this, array, offset)
+        Self::load_protected_pointer_from_object_node(this, array, offset)
     }
 
-    pub unsafe fn LoadByteArrayElement(
+    pub unsafe fn load_byte_array_element(
         this: *mut Self,
         byte_array: *mut Node,
         index_intptr: *mut Node,
         type_: MachineType,
     ) -> *mut Node {
-        let element_size = ElementSizeInBytes(type_.representation());
-        let offset = GraphAssembler::IntAdd(
+        let element_size = element_size_in_bytes(type_.representation());
+        let offset = GraphAssembler::int_add(
             this as *mut GraphAssembler,
-            GraphAssembler::IntMul(
+            GraphAssembler::int_mul(
                 this as *mut GraphAssembler,
                 index_intptr,
-                GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, element_size as isize),
+                GraphAssembler::int_ptr_constant(this as *mut GraphAssembler, element_size as isize),
             ),
-            GraphAssembler::IntPtrConstant(
+            GraphAssembler::int_ptr_constant(
                 this as *mut GraphAssembler,
-                ByteArray::OffsetOfDataStart_ByteArray().wrapping_sub(kHeapObjectTag) as isize,
+                ByteArray::offset_of_data_start().wrapping_sub(HEAP_OBJECT_TAG) as isize,
             ),
         );
-        Self::LoadFromObject_Node_ptr(this, type_, byte_array, offset)
+        Self::load_from_object_node(this, type_, byte_array, offset)
     }
 
-    pub unsafe fn LoadTrustedPointerFromObject(
+    pub unsafe fn load_trusted_pointer_from_object(
         this: *mut Self,
         object: *mut Node,
         field_offset: i32,
         tag: TagRange,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                CommonOperatorBuilder::LoadTrustedPointer(&raw mut (*this).common_, field_offset, tag),
+                CommonOperatorBuilder::load_trusted_pointer(&raw mut (*this).common, field_offset, tag),
                 object,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -700,19 +950,18 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn StoreFixedArrayElement(
+    pub unsafe fn store_fixed_array_element(
         this: *mut Self,
         array: *mut Node,
         index: i32,
         value: *mut Node,
         access: ObjectAccess,
     ) -> *mut Node {
-        Self::StoreToObject(
+        Self::store_to_object(
             this,
             access,
             array,
-            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index)
-                .wrapping_sub(kHeapObjectTag),
+            <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(index).wrapping_sub(HEAP_OBJECT_TAG),
             value,
         )
     }
@@ -721,31 +970,31 @@ impl WasmGraphAssembler {
 
     // Functions, SharedFunctionInfos, FunctionData.
 
-    pub unsafe fn LoadSharedFunctionInfo(this: *mut Self, js_function: *mut Node) -> *mut Node {
-        Self::LoadImmutableFromObject(
+    pub unsafe fn load_shared_function_info(this: *mut Self, js_function: *mut Node) -> *mut Node {
+        Self::load_immutable_from_object(
             this,
             MachineType::TaggedPointer(),
             js_function,
-            (offset_of!(JSFunction, shared_function_info_) as i32).wrapping_sub(kHeapObjectTag),
+            (offset_of!(JSFunction, shared_function_info) as i32).wrapping_sub(HEAP_OBJECT_TAG),
         )
     }
 
-    pub unsafe fn LoadContextNoCellFromJSFunction(this: *mut Self, js_function: *mut Node) -> *mut Node {
-        Self::LoadFromObject(
+    pub unsafe fn load_context_no_cell_from_js_function(this: *mut Self, js_function: *mut Node) -> *mut Node {
+        Self::load_from_object(
             this,
             MachineType::TaggedPointer(),
             js_function,
-            (offset_of!(JSFunction, context_) as i32).wrapping_sub(kHeapObjectTag),
+            (offset_of!(JSFunction, context) as i32).wrapping_sub(HEAP_OBJECT_TAG),
         )
     }
 
-    pub unsafe fn LoadFunctionDataFromJSFunction(this: *mut Self, js_function: *mut Node) -> *mut Node {
-        let shared = Self::LoadSharedFunctionInfo(this, js_function);
-        Self::LoadTrustedPointerFromObject(
+    pub unsafe fn load_function_data_from_js_function(this: *mut Self, js_function: *mut Node) -> *mut Node {
+        let shared = Self::load_shared_function_info(this, js_function);
+        Self::load_trusted_pointer_from_object(
             this,
             shared,
-            (offset_of!(SharedFunctionInfo, trusted_function_data_) as i32).wrapping_sub(kHeapObjectTag),
-            TagRange::new(kWasmExportedFunctionDataTrustedPointerTag),
+            (offset_of!(SharedFunctionInfo, trusted_function_data) as i32).wrapping_sub(HEAP_OBJECT_TAG),
+            TagRange::new(WASM_EXPORTED_FUNCTION_DATA_TRUSTED_POINTER_TAG),
         )
     }
 
@@ -753,44 +1002,44 @@ impl WasmGraphAssembler {
 
     // JavaScript objects.
 
-    pub unsafe fn LoadJSArrayElements(this: *mut Self, js_array: *mut Node) -> *mut Node {
-        Self::LoadFromObject(
+    pub unsafe fn load_js_array_elements(this: *mut Self, js_array: *mut Node) -> *mut Node {
+        Self::load_from_object(
             this,
             MachineType::AnyTagged(),
             js_array,
-            (offset_of!(JSObject, elements_) as i32).wrapping_sub(kHeapObjectTag),
+            (offset_of!(JSObject, elements) as i32).wrapping_sub(HEAP_OBJECT_TAG),
         )
     }
 
-    // WasmGC objects.
+    // wasm_gc objects.
 
-    // WasmGC objects.
+    // wasm_gc objects.
 
-    pub unsafe fn FieldOffset(this: *mut Self, type_: *const StructType, field_index: u32) -> *mut Node {
-        GraphAssembler::IntPtrConstant(
+    pub unsafe fn field_offset(this: *mut Self, type_: *const StructType, field_index: u32) -> *mut Node {
+        GraphAssembler::int_ptr_constant(
             this as *mut GraphAssembler,
-            WasmStruct::FieldOffset(type_, field_index as i32).wrapping_sub(kHeapObjectTag) as isize,
+            WasmStruct::field_offset(type_, field_index as i32).wrapping_sub(HEAP_OBJECT_TAG) as isize,
         )
     }
 
-    pub unsafe fn WasmArrayElementOffset(this: *mut Self, index: *mut Node, type_: *const ArrayType) -> *mut Node {
-        let index_intptr: *mut Node = if MachineOperatorBuilder::Is64(MachineGraph::machine(GraphAssembler::mcgraph(
+    pub unsafe fn wasm_array_element_offset(this: *mut Self, index: *mut Node, type_: *const ArrayType) -> *mut Node {
+        let index_intptr: *mut Node = if MachineOperatorBuilder::is64(MachineGraph::machine(GraphAssembler::mcgraph(
             this as *const GraphAssembler,
         ))) {
-            GraphAssembler::ChangeInt32ToInt64(this as *mut GraphAssembler, index)
+            GraphAssembler::change_int32_to_int64(this as *mut GraphAssembler, index)
         } else {
             index
         };
-        GraphAssembler::IntAdd(
+        GraphAssembler::int_add(
             this as *mut GraphAssembler,
-            GraphAssembler::IntPtrConstant(
+            GraphAssembler::int_ptr_constant(
                 this as *mut GraphAssembler,
-                WasmArray::HeaderSize((*type_).base.is_shared()).wrapping_sub(kHeapObjectTag) as isize,
+                WasmArray::header_size_with_is_shared((*type_).base.is_shared()).wrapping_sub(HEAP_OBJECT_TAG) as isize,
             ),
-            GraphAssembler::IntMul(
+            GraphAssembler::int_mul(
                 this as *mut GraphAssembler,
                 index_intptr,
-                GraphAssembler::IntPtrConstant(
+                GraphAssembler::int_ptr_constant(
                     this as *mut GraphAssembler,
                     (*type_).element_type().base.value_kind_size() as isize,
                 ),
@@ -798,51 +1047,51 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn IsDataRefMap(this: *mut Self, map: *mut Node) -> *mut Node {
-        let instance_type = Self::LoadInstanceType(this, map);
+    pub unsafe fn is_data_ref_map(this: *mut Self, map: *mut Node) -> *mut Node {
+        let instance_type = Self::load_instance_type(this, map);
         // We're going to test a range of WasmObject instance types with a single
         // unsigned comparison.
-        let comparison_value = GraphAssembler::Int32Sub(
+        let comparison_value = GraphAssembler::int32_sub(
             this as *mut GraphAssembler,
             instance_type,
-            GraphAssembler::Int32Constant(this as *mut GraphAssembler, instance_types::FIRST_WASM_OBJECT_TYPE as i32),
+            GraphAssembler::int32_constant(this as *mut GraphAssembler, instance_types::FIRST_WASM_OBJECT_TYPE as i32),
         );
         // Computing both conditions and OR-ing them isn't the most efficient
         // approach, but this code is deprecated anyway (only used for Wasm-into-JS
         // inlining currently, slated to be replaced by Turboshaft).
-        GraphAssembler::Word32Or(
+        GraphAssembler::word32_or(
             this as *mut GraphAssembler,
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::Uint32LessThanOrEqual(
+            SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::uint32_less_than_or_equal(
                 this as *mut GraphAssembler,
                 SloppyTNode::<Uint32T>::new(comparison_value),
-                SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Uint32T>::new(GraphAssembler::int32_constant(
                     this as *mut GraphAssembler,
                     instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
                 )),
             )),
-            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::Word32Equal(
+            SloppyTNode::<Word32T>::from_t_node_2::<BoolT>(GraphAssembler::word32_equal(
                 this as *mut GraphAssembler,
                 SloppyTNode::<Word32T>::new(comparison_value),
-                SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Word32T>::new(GraphAssembler::int32_constant(
                     this as *mut GraphAssembler,
                     instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
                 )),
             )),
         )
-        .to_Node_ptr()
+        .to_node_ptr()
     }
 
-    pub unsafe fn WasmTypeCheck(
+    pub unsafe fn wasm_type_check(
         this: *mut Self,
         object: *mut Node,
         rtt: *mut Node,
         config: WasmTypeCheckConfig,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmTypeCheck(&raw mut (*this).simplified_, config),
+                SimplifiedOperatorBuilder::wasm_type_check(&raw mut (*this).simplified, config),
                 object,
                 rtt,
                 GraphAssembler::effect(this as *const GraphAssembler),
@@ -851,12 +1100,16 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn WasmTypeCheckAbstract(this: *mut Self, object: *mut Node, config: WasmTypeCheckConfig) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn wasm_type_check_abstract(
+        this: *mut Self,
+        object: *mut Node,
+        config: WasmTypeCheckConfig,
+    ) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmTypeCheckAbstract(&raw mut (*this).simplified_, config),
+                SimplifiedOperatorBuilder::wasm_type_check_abstract(&raw mut (*this).simplified, config),
                 object,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -864,17 +1117,17 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn WasmTypeCast(
+    pub unsafe fn wasm_type_cast(
         this: *mut Self,
         object: *mut Node,
         rtt: *mut Node,
         config: WasmTypeCheckConfig,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmTypeCast(&raw mut (*this).simplified_, config),
+                SimplifiedOperatorBuilder::wasm_type_cast(&raw mut (*this).simplified, config),
                 object,
                 rtt,
                 GraphAssembler::effect(this as *const GraphAssembler),
@@ -883,12 +1136,16 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn WasmTypeCastAbstract(this: *mut Self, object: *mut Node, config: WasmTypeCheckConfig) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn wasm_type_cast_abstract(
+        this: *mut Self,
+        object: *mut Node,
+        config: WasmTypeCheckConfig,
+    ) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmTypeCastAbstract(&raw mut (*this).simplified_, config),
+                SimplifiedOperatorBuilder::wasm_type_cast_abstract(&raw mut (*this).simplified, config),
                 object,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -896,59 +1153,46 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn Null(this: *mut Self, type_: ValueType) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn null(this: *mut Self, type_: ValueType) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode(
+            TFGraph::new_node_2(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::Null(&raw mut (*this).simplified_, type_),
+                SimplifiedOperatorBuilder::null(&raw mut (*this).simplified, type_),
             ),
         )
     }
 
-    pub unsafe fn IsNull(this: *mut Self, object: *mut Node, type_: ValueType) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn is_null(this: *mut Self, object: *mut Node, type_: ValueType) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Control(
+            TFGraph::new_node_control_node(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::IsNull(&raw mut (*this).simplified_, type_),
+                SimplifiedOperatorBuilder::is_null(&raw mut (*this).simplified, type_),
                 object,
                 GraphAssembler::control(this as *const GraphAssembler),
             ),
         )
     }
 
-    pub unsafe fn IsNotNull(this: *mut Self, object: *mut Node, type_: ValueType) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn is_not_null(this: *mut Self, object: *mut Node, type_: ValueType) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Control(
+            TFGraph::new_node_control_node(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::IsNotNull(&raw mut (*this).simplified_, type_),
+                SimplifiedOperatorBuilder::is_not_null(&raw mut (*this).simplified, type_),
                 object,
                 GraphAssembler::control(this as *const GraphAssembler),
             ),
         )
     }
 
-    pub unsafe fn AssertNotNull(this: *mut Self, object: *mut Node, type_: ValueType, trap_id: TrapId) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn assert_not_null(this: *mut Self, object: *mut Node, type_: ValueType, trap_id: TrapId) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::AssertNotNull(&raw mut (*this).simplified_, type_, trap_id),
-                object,
-                GraphAssembler::effect(this as *const GraphAssembler),
-                GraphAssembler::control(this as *const GraphAssembler),
-            ),
-        )
-    }
-
-    pub unsafe fn WasmAnyConvertExtern(this: *mut Self, object: *mut Node) -> *mut Node {
-        GraphAssembler::AddNode(
-            this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
-                GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmAnyConvertExtern(&raw mut (*this).simplified_),
+                SimplifiedOperatorBuilder::assert_not_null(&raw mut (*this).simplified, type_, trap_id),
                 object,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -956,12 +1200,12 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn WasmExternConvertAny(this: *mut Self, object: *mut Node) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn wasm_any_convert_extern(this: *mut Self, object: *mut Node) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmExternConvertAny(&raw mut (*this).simplified_),
+                SimplifiedOperatorBuilder::wasm_any_convert_extern(&raw mut (*this).simplified),
                 object,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -969,7 +1213,20 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn StructGet(
+    pub unsafe fn wasm_extern_convert_any(this: *mut Self, object: *mut Node) -> *mut Node {
+        GraphAssembler::add_node_2(
+            this as *mut GraphAssembler,
+            TFGraph::new_node_effect_node_control(
+                GraphAssembler::graph(this as *const GraphAssembler),
+                SimplifiedOperatorBuilder::wasm_extern_convert_any(&raw mut (*this).simplified),
+                object,
+                GraphAssembler::effect(this as *const GraphAssembler),
+                GraphAssembler::control(this as *const GraphAssembler),
+            ),
+        )
+    }
+
+    pub unsafe fn struct_get(
         this: *mut Self,
         object: *mut Node,
         type_: *const StructType,
@@ -977,12 +1234,12 @@ impl WasmGraphAssembler {
         is_signed: bool,
         null_check: CheckForNull,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmStructGet(
-                    &raw mut (*this).simplified_,
+                SimplifiedOperatorBuilder::wasm_struct_get(
+                    &raw mut (*this).simplified,
                     type_,
                     field_index,
                     is_signed,
@@ -995,7 +1252,7 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn StructSet(
+    pub unsafe fn struct_set(
         this: *mut Self,
         object: *mut Node,
         value: *mut Node,
@@ -1003,11 +1260,11 @@ impl WasmGraphAssembler {
         field_index: i32,
         null_check: CheckForNull,
     ) {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmStructSet(&raw mut (*this).simplified_, type_, field_index, null_check),
+                SimplifiedOperatorBuilder::wasm_struct_set(&raw mut (*this).simplified, type_, field_index, null_check),
                 object,
                 value,
                 GraphAssembler::effect(this as *const GraphAssembler),
@@ -1016,18 +1273,18 @@ impl WasmGraphAssembler {
         );
     }
 
-    pub unsafe fn ArrayGet(
+    pub unsafe fn array_get(
         this: *mut Self,
         array: *mut Node,
         index: *mut Node,
         type_: *const ArrayType,
         is_signed: bool,
     ) -> *mut Node {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmArrayGet(&raw mut (*this).simplified_, type_, is_signed),
+                SimplifiedOperatorBuilder::wasm_array_get(&raw mut (*this).simplified, type_, is_signed),
                 array,
                 index,
                 GraphAssembler::effect(this as *const GraphAssembler),
@@ -1036,18 +1293,18 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn ArraySet(
+    pub unsafe fn array_set(
         this: *mut Self,
         array: *mut Node,
         index: *mut Node,
         value: *mut Node,
         type_: *const ArrayType,
     ) {
-        GraphAssembler::AddNode(
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_8bc6(
+            TFGraph::new_node_node_node_effect_2(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmArraySet(&raw mut (*this).simplified_, type_),
+                SimplifiedOperatorBuilder::wasm_array_set(&raw mut (*this).simplified, type_),
                 array,
                 index,
                 value,
@@ -1057,12 +1314,12 @@ impl WasmGraphAssembler {
         );
     }
 
-    pub unsafe fn ArrayLength(this: *mut Self, array: *mut Node, null_check: CheckForNull) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn array_length(this: *mut Self, array: *mut Node, null_check: CheckForNull) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmArrayLength(&raw mut (*this).simplified_, null_check),
+                SimplifiedOperatorBuilder::wasm_array_length(&raw mut (*this).simplified, null_check),
                 array,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -1070,12 +1327,12 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn ArrayInitializeLength(this: *mut Self, array: *mut Node, length: *mut Node) {
-        GraphAssembler::AddNode(
+    pub unsafe fn array_initialize_length(this: *mut Self, array: *mut Node, length: *mut Node) {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
+            TFGraph::new_node_node_effect(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::WasmArrayInitializeLength(&raw mut (*this).simplified_),
+                SimplifiedOperatorBuilder::wasm_array_initialize_length(&raw mut (*this).simplified),
                 array,
                 length,
                 GraphAssembler::effect(this as *const GraphAssembler),
@@ -1084,21 +1341,21 @@ impl WasmGraphAssembler {
         );
     }
 
-    pub unsafe fn LoadStringLength(this: *mut Self, string: *mut Node) -> *mut Node {
-        Self::LoadImmutableFromObject(
+    pub unsafe fn load_string_length(this: *mut Self, string: *mut Node) -> *mut Node {
+        Self::load_immutable_from_object(
             this,
             MachineType::Int32(),
             string,
-            AccessBuilder::ForStringLength().offset.wrapping_sub(kHeapObjectTag),
+            AccessBuilder::for_string_length().offset.wrapping_sub(HEAP_OBJECT_TAG),
         )
     }
 
-    pub unsafe fn StringAsWtf16(this: *mut Self, string: *mut Node) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn string_as_wtf16(this: *mut Self, string: *mut Node) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::StringAsWtf16(&raw mut (*this).simplified_),
+                SimplifiedOperatorBuilder::string_as_wtf16(&raw mut (*this).simplified),
                 string,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -1106,12 +1363,12 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn StringPrepareForGetCodeunit(this: *mut Self, string: *mut Node) -> *mut Node {
-        GraphAssembler::AddNode(
+    pub unsafe fn string_prepare_for_get_codeunit(this: *mut Self, string: *mut Node) -> *mut Node {
+        GraphAssembler::add_node_2(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
+            TFGraph::new_node_effect_node_control(
                 GraphAssembler::graph(this as *const GraphAssembler),
-                SimplifiedOperatorBuilder::StringPrepareForGetCodeunit(&raw mut (*this).simplified_),
+                SimplifiedOperatorBuilder::string_prepare_for_get_codeunit(&raw mut (*this).simplified),
                 string,
                 GraphAssembler::effect(this as *const GraphAssembler),
                 GraphAssembler::control(this as *const GraphAssembler),
@@ -1119,12 +1376,12 @@ impl WasmGraphAssembler {
         )
     }
 
-    pub unsafe fn LoadTrustedDataFromInstanceObject(this: *mut Self, instance_object: *mut Node) -> *mut Node {
-        Self::LoadTrustedPointerFromObject(
+    pub unsafe fn load_trusted_data_from_instance_object(this: *mut Self, instance_object: *mut Node) -> *mut Node {
+        Self::load_trusted_pointer_from_object(
             this,
             instance_object,
-            (offset_of!(WasmInstanceObject, trusted_data_) as i32).wrapping_sub(kHeapObjectTag),
-            TagRange::new(kWasmTrustedInstanceDataTrustedPointerTag),
+            (offset_of!(WasmInstanceObject, trusted_data) as i32).wrapping_sub(HEAP_OBJECT_TAG),
+            TagRange::new(WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG),
         )
     }
 
@@ -1132,289 +1389,48 @@ impl WasmGraphAssembler {
 
     // Generic HeapObject helpers.
 
-    pub unsafe fn HasInstanceType(this: *mut Self, heap_object: *mut Node, type_: InstanceType) -> *mut Node {
-        let map = Self::LoadMap(this, heap_object);
-        let instance_type = Self::LoadInstanceType(this, map);
-        GraphAssembler::Word32Equal(
+    pub unsafe fn has_instance_type(this: *mut Self, heap_object: *mut Node, type_: InstanceType) -> *mut Node {
+        let map = Self::load_map(this, heap_object);
+        let instance_type = Self::load_instance_type(this, map);
+        GraphAssembler::word32_equal(
             this as *mut GraphAssembler,
             SloppyTNode::<Word32T>::new(instance_type),
-            SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(this as *mut GraphAssembler, type_ as i32)),
+            SloppyTNode::<Word32T>::new(GraphAssembler::int32_constant(this as *mut GraphAssembler, type_ as i32)),
         )
-        .to_Node_ptr()
+        .to_node_ptr()
     }
 
-    pub unsafe fn HasInstanceTypeInRange(
+    pub unsafe fn has_instance_type_in_range(
         this: *mut Self,
         heap_object: *mut Node,
         lower_limit: InstanceType,
         higher_limit: InstanceType,
     ) -> *mut Node {
-        let map = Self::LoadMap(this, heap_object);
-        let instance_type = Self::LoadInstanceType(this, map);
+        let map = Self::load_map(this, heap_object);
+        let instance_type = Self::load_instance_type(this, map);
         if lower_limit == 0 {
-            return GraphAssembler::Uint32LessThanOrEqual(
+            return GraphAssembler::uint32_less_than_or_equal(
                 this as *mut GraphAssembler,
                 SloppyTNode::<Uint32T>::new(instance_type),
-                SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Uint32T>::new(GraphAssembler::int32_constant(
                     this as *mut GraphAssembler,
                     higher_limit as i32,
                 )),
             )
-            .to_Node_ptr();
+            .to_node_ptr();
         }
-        GraphAssembler::Uint32LessThanOrEqual(
+        GraphAssembler::uint32_less_than_or_equal(
             this as *mut GraphAssembler,
-            SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Sub(
+            SloppyTNode::<Uint32T>::new(GraphAssembler::int32_sub(
                 this as *mut GraphAssembler,
                 instance_type,
-                GraphAssembler::Int32Constant(this as *mut GraphAssembler, lower_limit as i32),
+                GraphAssembler::int32_constant(this as *mut GraphAssembler, lower_limit as i32),
             )),
-            SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Constant(
+            SloppyTNode::<Uint32T>::new(GraphAssembler::int32_constant(
                 this as *mut GraphAssembler,
                 higher_limit as i32 - lower_limit as i32,
             )),
         )
-        .to_Node_ptr()
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmGraphAssembler {
-    pub base: GraphAssembler,
-    pub simplified_: SimplifiedOperatorBuilder,
-    pub common_: CommonOperatorBuilder,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmGraphAssembler_vtable {
-    pub destroy: unsafe fn(*mut WasmGraphAssembler),
-    pub delete: unsafe fn(*mut WasmGraphAssembler),
-    pub simplified: unsafe fn(*mut WasmGraphAssembler) -> *mut SimplifiedOperatorBuilder,
-}
-
-pub static WasmGraphAssembler_VTABLE: rt::Const<(rt::VTable<WasmGraphAssembler_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WasmGraphAssembler_vtable {
-            destroy: WasmGraphAssembler::dtor,
-            delete: |p0| unsafe {
-                WasmGraphAssembler::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            simplified: WasmGraphAssembler::simplified,
-        },
-    },));
-
-impl WasmGraphAssembler {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { GraphAssembler::dtor(this as *mut GraphAssembler); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, mcgraph: *mut MachineGraph, zone: *mut Zone) {
-        GraphAssembler::ctor(
-            this as *mut GraphAssembler,
-            mcgraph,
-            zone,
-            branch_semantics::kMachine,
-            &mut rt::scoped(__Cr_optional_function_fn_e5b47::__Cr_new_nullopt_t_77985(nullopt)).0,
-            false,
-        );
-        (*this).base.vptr = &raw const WasmGraphAssembler_VTABLE.0.0.slots as *const rt::Table;
-        SimplifiedOperatorBuilder::ctor(&raw mut (*this).simplified_, zone);
-        CommonOperatorBuilder::ctor(&raw mut (*this).common_, zone);
-    }
-
-    #[inline]
-    pub unsafe fn GetBuiltinPointerTarget(this: *mut Self, builtin: Builtin) -> *mut Node {
-        Self::NumberConstant(this, builtin as f64)
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_Node_ptr(
-        this: *mut Self,
-        name: Builtin,
-        properties: Flags<u8>,
-        args: *mut Node,
-    ) -> *mut Node {
-        Self::CallBuiltinImpl_Node_ptr(this, name, false, properties, args)
-    }
-
-    #[inline]
-    pub unsafe fn NumberConstant(this: *mut Self, value: f64) -> *mut Node {
-        TFGraph::NewNode(
-            GraphAssembler::graph(this as *const GraphAssembler),
-            CommonOperatorBuilder::NumberConstant(
-                MachineGraph::common(GraphAssembler::mcgraph(this as *const GraphAssembler)),
-                value,
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn SmiConstant(this: *mut Self, value: u32) -> *mut Node {
-        let tagged_value = Internals::IntegralToSmi_i32(value as i32);
-        if kTaggedSize == kInt32Size {
-            GraphAssembler::Int32Constant(this as *mut GraphAssembler, tagged_value as i32)
-        } else {
-            GraphAssembler::Int64Constant(this as *mut GraphAssembler, tagged_value as isize)
-        }
-    }
-
-    #[inline]
-    pub unsafe fn MergeControlToEnd(this: *mut Self, control: *mut Node) {
-        NodeProperties::MergeControlToEnd(
-            GraphAssembler::graph(this as *const GraphAssembler),
-            GraphAssembler::common(this as *const GraphAssembler),
-            control,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn LoadFromObject(this: *mut Self, type_: MachineType, base: *mut Node, offset: i32) -> *mut Node {
-        Self::LoadFromObject_Node_ptr(
-            this,
-            type_,
-            base,
-            GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, offset as isize),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn LoadProtectedPointerFromObject(this: *mut Self, object: *mut Node, offset: i32) -> *mut Node {
-        Self::LoadProtectedPointerFromObject_Node_ptr(
-            this,
-            object,
-            GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, offset as isize),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn LoadImmutableFromObject(
-        this: *mut Self,
-        type_: MachineType,
-        base: *mut Node,
-        offset: i32,
-    ) -> *mut Node {
-        Self::LoadImmutableFromObject_Node_ptr(
-            this,
-            type_,
-            base,
-            GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, offset as isize),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn LoadImmutable(this: *mut Self, rep: MachineType, base: *mut Node, offset: i32) -> *mut Node {
-        Self::LoadImmutable_Node_ptr(
-            this,
-            rep,
-            base,
-            GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, offset as isize),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn StoreToObject(
-        this: *mut Self,
-        access: ObjectAccess,
-        base: *mut Node,
-        offset: i32,
-        value: *mut Node,
-    ) -> *mut Node {
-        Self::StoreToObject_Node_ptr(
-            this,
-            access,
-            base,
-            GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, offset as isize),
-            value,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn InitializeImmutableInObject(
-        this: *mut Self,
-        access: ObjectAccess,
-        base: *mut Node,
-        offset: i32,
-        value: *mut Node,
-    ) -> *mut Node {
-        Self::InitializeImmutableInObject_Node_ptr(
-            this,
-            access,
-            base,
-            GraphAssembler::IntPtrConstant(this as *mut GraphAssembler, offset as isize),
-            value,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn TrapIf(this: *mut Self, condition: *mut Node, reason: TrapId) {
-        // Initially wasm traps don't have a FrameState.
-        let has_frame_state = false;
-        GraphAssembler::AddNode(
-            this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
-                GraphAssembler::graph(this as *const GraphAssembler),
-                CommonOperatorBuilder::TrapIf(
-                    MachineGraph::common(GraphAssembler::mcgraph(this as *const GraphAssembler)),
-                    reason,
-                    has_frame_state,
-                ),
-                condition,
-                GraphAssembler::effect(this as *const GraphAssembler),
-                GraphAssembler::control(this as *const GraphAssembler),
-            ),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn TrapUnless(this: *mut Self, condition: *mut Node, reason: TrapId) {
-        // Initially wasm traps don't have a FrameState.
-        let has_frame_state = false;
-        GraphAssembler::AddNode(
-            this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
-                GraphAssembler::graph(this as *const GraphAssembler),
-                CommonOperatorBuilder::TrapUnless(
-                    MachineGraph::common(GraphAssembler::mcgraph(this as *const GraphAssembler)),
-                    reason,
-                    has_frame_state,
-                ),
-                condition,
-                GraphAssembler::effect(this as *const GraphAssembler),
-                GraphAssembler::control(this as *const GraphAssembler),
-            ),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn simplified(this: *mut Self) -> *mut SimplifiedOperatorBuilder { &raw mut (*this).simplified_ }
-
-    #[inline]
-    pub unsafe fn CallBuiltinImpl_Node_ptr(
-        this: *mut Self,
-        name: Builtin,
-        needs_frame_state: bool,
-        properties: Flags<u8>,
-        args: *mut Node,
-    ) -> *mut Node {
-        let call_descriptor = GetBuiltinCallDescriptor(
-            name,
-            GraphAssembler::temp_zone(this as *const GraphAssembler),
-            stub_call_mode::kCallBuiltinPointer,
-            needs_frame_state,
-            properties,
-        );
-        let call_target = Self::GetBuiltinPointerTarget(this, name);
-        GraphAssembler::Call_Node_ptr_CallDescriptor_ptr(
-            this as *mut GraphAssembler,
-            call_descriptor,
-            call_target,
-            args,
-        )
-        .to_Node_ptr()
+        .to_node_ptr()
     }
 }

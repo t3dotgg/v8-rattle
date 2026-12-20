@@ -4,51 +4,66 @@
 //
 // From tools/debug_helper/debug-helper.h
 
-use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_3dab3;
+use crate::lib::memory::unique_ptr;
+use crate::src::bigint::bigint::Call;
 use crate::tools::debug_helper::get_object_properties::{
-    _v8_debug_helper_Free_ObjectPropertiesResult, _v8_debug_helper_Free_StackFrameResult,
-    _v8_debug_helper_GetObjectProperties, _v8_debug_helper_GetStackFrame,
+    _v8_debug_helper_free_object_properties_result, _v8_debug_helper_free_stack_frame_result,
+    _v8_debug_helper_get_object_properties, _v8_debug_helper_get_stack_frame,
 };
 
 // This file defines the public interface to v8_debug_helper.
 
 /// Possible results when attempting to fetch memory from the debuggee.
-pub type MemoryAccessResult = i32;
-pub mod memory_access_result {
-    pub const kOk: i32 = 0;
-    pub const kAddressNotValid: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MemoryAccessResult {
+    Ok,
+    AddressNotValid,
     /// Possible in incomplete dump.
-    pub const kAddressValidButInaccessible: i32 = 2;
+    AddressValidButInaccessible,
+}
+
+impl MemoryAccessResult {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn memory_access_result(number: i32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 /// Information about how this tool discovered the type of the object.
-pub type TypeCheckResult = i32;
-pub mod type_check_result {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TypeCheckResult {
     /// Success cases:
-    pub const kSmi: i32 = 0;
-    pub const kWeakRef: i32 = 1;
-    pub const kUsedMap: i32 = 2;
-    pub const kKnownMapPointer: i32 = 3;
-    pub const kUsedTypeHint: i32 = 4;
+    Smi,
+    WeakRef,
+    UsedMap,
+    KnownMapPointer,
+    UsedTypeHint,
     /// Failure cases:
     /// Caller must provide the heap range somehow.
-    pub const kUnableToDecompress: i32 = 5;
-    pub const kObjectPointerInvalid: i32 = 6;
+    UnableToDecompress,
+    ObjectPointerInvalid,
     /// Possible in incomplete dump.
-    pub const kObjectPointerValidButInaccessible: i32 = 7;
-    pub const kMapPointerInvalid: i32 = 8;
+    ObjectPointerValidButInaccessible,
+    MapPointerInvalid,
     /// Possible in incomplete dump.
-    pub const kMapPointerValidButInaccessible: i32 = 9;
-    pub const kUnknownInstanceType: i32 = 10;
-    pub const kUnknownTypeHint: i32 = 11;
+    MapPointerValidButInaccessible,
+    UnknownInstanceType,
+    UnknownTypeHint,
 }
 
-pub type PropertyKind = i32;
-pub mod property_kind {
-    pub const kSingle: i32 = 0;
-    pub const kArrayOfKnownSize: i32 = 1;
-    pub const kArrayOfUnknownSizeDueToInvalidMemory: i32 = 2;
-    pub const kArrayOfUnknownSizeDueToValidButInaccessibleMemory: i32 = 3;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PropertyKind {
+    Single,
+    ArrayOfKnownSize,
+    ArrayOfUnknownSizeDueToInvalidMemory,
+    ArrayOfUnknownSizeDueToValidButInaccessibleMemory,
 }
 
 #[repr(C)]
@@ -90,7 +105,7 @@ pub struct ObjectProperty {
     /// If kind indicates an array of unknown size, num_values will be 0 and debug
     /// tools should display this property as a raw pointer. Note that there is a
     /// semantic difference between num_values=1 and kind=kSingle (normal property)
-    /// versus num_values=1 and kind=kArrayOfKnownSize (one-element array).
+    /// versus num_values=1 and kind=ArrayOfKnownSize (one-element array).
     pub num_values: usize,
     /// The number of bytes occupied by a single instance of the value type for
     /// this property. This can also be used as the array stride because arrays are
@@ -113,7 +128,7 @@ pub struct ObjectPropertiesResult {
     pub type_: *const i8,
     pub num_properties: usize,
     pub properties: *mut *mut ObjectProperty,
-    /// If not all relevant memory is available, GetObjectProperties may respond
+    /// If not all relevant memory is available, get_object_properties may respond
     /// with a technically correct but uninteresting type such as HeapObject, and
     /// use other heuristics to make reasonable guesses about what specific type
     /// the object actually is. You may request data about the same object again
@@ -131,7 +146,7 @@ pub struct StackFrameResult {
     pub properties: *mut *mut ObjectProperty,
 }
 
-/// Additional data that can help GetObjectProperties to be more accurate. Any
+/// Additional data that can help get_object_properties to be more accurate. Any
 /// fields you don't know can be set to zero and this library will do the best it
 /// can with the information available.
 #[repr(C)]
@@ -143,9 +158,9 @@ pub struct HeapAddresses {
     /// Otherwise, they can be obtained as follows:
     /// 1. Get the Isolate pointer for the current thread. It might be somewhere on
     ///    the stack, or it might be accessible from thread-local storage with the
-    ///    key stored in v8::internal::Isolate::isolate_key_.
+    ///    key stored in v8::internal::Isolate::isolate_key.
     /// 2. Get isolate->heap_.map_space_->memory_chunk_list_.front_ and similar for
-    ///    old_space_ and read_only_space_. If those aren't available, set isolate,
+    ///    old_space and read_only_space. If those aren't available, set isolate,
     ///    and the debug helper will read them from the roots table.
     pub map_space_first_page: usize,
     pub old_space_first_page: usize,
@@ -155,12 +170,12 @@ pub struct HeapAddresses {
     /// other data above is not provided.
     pub any_heap_pointer: usize,
     /// A pointer to the static array
-    /// v8::internal::MemoryChunk::metadata_pointer_table_.
+    /// v8::internal::MemoryChunk::metadata_pointer_table.
     pub metadata_pointer_table: usize,
-    /// The offset of the heap_ member within the Isolate class. This is needed
+    /// The offset of the heap member within the Isolate class. This is needed
     /// because the offset can vary between builds due to compilation differences.
     /// Should be obtained from debug symbols (PDB, DWARF, etc.) in the debugger.
-    /// If zero, the library will attempt to use Isolate::FromHeap() which may
+    /// If zero, the library will attempt to use Isolate::from_heap() which may
     /// fail if the offset differs between the debugger build and target build.
     pub isolate_heap_member_offset: usize,
     /// The Isolate, if available. This allows the helper to locate the heap spaces
@@ -178,7 +193,14 @@ pub struct DebugHelperObjectPropertiesResultDeleter {
 impl DebugHelperObjectPropertiesResultDeleter {
     #[inline]
     pub unsafe fn call(this: *mut Self, ptr: *mut ObjectPropertiesResult) {
-        _v8_debug_helper_Free_ObjectPropertiesResult(ptr);
+        _v8_debug_helper_free_object_properties_result(ptr);
+    }
+}
+
+impl Call<ObjectPropertiesResult> for DebugHelperObjectPropertiesResultDeleter {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, ptr: *mut ObjectPropertiesResult) {
+        DebugHelperObjectPropertiesResultDeleter::call(this, ptr)
     }
 }
 
@@ -192,14 +214,14 @@ impl DebugHelperObjectPropertiesResultDeleter {
 /// v8::internal::Object.
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn GetObjectProperties(
+pub unsafe fn get_object_properties(
     object: usize,
-    memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
+    memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     heap_addresses: *const HeapAddresses,
     type_hint: *const i8,
-) -> __Cr_unique_ptr_3dab3<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter> {
-    __Cr_unique_ptr_3dab3::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::new_165(
-        _v8_debug_helper_GetObjectProperties(object, memory_accessor, heap_addresses, type_hint),
+) -> unique_ptr<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter> {
+    unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::with_p(
+        _v8_debug_helper_get_object_properties(object, memory_accessor, heap_addresses, type_hint),
     )
 }
 
@@ -211,16 +233,22 @@ pub struct DebugHelperStackFrameResultDeleter {
 
 impl DebugHelperStackFrameResultDeleter {
     #[inline]
-    pub unsafe fn call(this: *mut Self, ptr: *mut StackFrameResult) { _v8_debug_helper_Free_StackFrameResult(ptr); }
+    pub unsafe fn call(this: *mut Self, ptr: *mut StackFrameResult) { _v8_debug_helper_free_stack_frame_result(ptr); }
+}
+
+impl Call<StackFrameResult> for DebugHelperStackFrameResultDeleter {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, ptr: *mut StackFrameResult) { DebugHelperStackFrameResultDeleter::call(this, ptr) }
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn GetStackFrame(
+pub unsafe fn get_stack_frame(
     frame_pointer: usize,
-    memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
-) -> __Cr_unique_ptr_3dab3<StackFrameResult, DebugHelperStackFrameResultDeleter> {
-    __Cr_unique_ptr_3dab3::<StackFrameResult, DebugHelperStackFrameResultDeleter>::new_165(
-        _v8_debug_helper_GetStackFrame(frame_pointer, memory_accessor),
-    )
+    memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
+) -> unique_ptr<StackFrameResult, DebugHelperStackFrameResultDeleter> {
+    unique_ptr::<StackFrameResult, DebugHelperStackFrameResultDeleter>::with_p(_v8_debug_helper_get_stack_frame(
+        frame_pointer,
+        memory_accessor,
+    ))
 }

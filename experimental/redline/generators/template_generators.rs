@@ -4,85 +4,81 @@
 //
 // From experimental/redline/generators/template_generators.cc
 
-use crate::experimental::redline::copies::lib::__algorithm::find::find_d83f;
+use crate::experimental::redline::core_::ast_builder;
 use crate::experimental::redline::core_::ast_builder::{
-    Array, Arrow, ArrowExpr, Assign, Binary, Block, Bool, Call, CallMethod, ClassDecl, ClassField, ClassMethod, Const,
-    CountedLoop, ForOf, Function, FunctionDecl, Id, Index, Let, Member, Native, New, Null, Num, Object, Prop, Return,
-    Spread, Str, This, Try, Undefined,
+    array, arrow, arrow_expr, assign, binary, block, bool_, call, call_method, class_decl, class_field, class_method,
+    const_, counted_loop, for_of, function, function_decl, id, index, let_, make, member, native, null, num, object,
+    prop, return_, spread, str_, this_, try_, undefined,
 };
-use crate::experimental::redline::core_::builder::{Builder, JsType, js_type};
+use crate::experimental::redline::core_::builder::{Builder, JsType};
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::tunable::Tunable;
 use crate::experimental::redline::fast::ast::{
-    Expression, FunctionDeclaration, Identifier, MemberExpression, Node, ObjectExpression, Statement, assign_op,
-    binary_op, method_kind, variable_kind,
+    AssignOp, BinaryOp, Expression, FunctionDeclaration, Identifier, MemberExpression, MethodKind, Node,
+    ObjectExpression, Statement, VariableKind,
 };
 use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::generators::codegen::CodeGen;
-use crate::experimental::redline::generators::generator::{GenContext, kNoRequirement, kRecursive};
+use crate::experimental::redline::generators::generator::{GenContext, GenRequirement};
 use crate::experimental::redline::generators::shapes_generators::ShapesGenerator;
-use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_end_T_28_45b61};
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{
-    __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, __Cr_vector_Statement_ptr_35b77, vector_JsType,
-    vector_ShapesGenerator, vector_Variable, vector_f64, vector_string_view,
-};
-use crate::lib::initializer_list::{initializer_list, initializer_list_string_view};
+use crate::lib::algorithm::find_ptr___wrap_iter;
+use crate::lib::initializer_list::{InitializerListStringView, initializer_list};
+use crate::lib::iterator::{__wrap_iter, begin_const, end_const, eq_wrap_iter};
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::{
+    VectorExpressionPtrAllocator, VectorF64Allocator, VectorJsType, VectorNodePtrAllocator, VectorShapesGenerator,
+    VectorStatementPtrAllocator, VectorStringViewAllocator, VectorVariableAllocator,
+};
 
-pub unsafe fn T(ctx: *mut GenContext) -> *mut Tree { GenContext::tree(ctx) }
+pub unsafe fn t(ctx: *mut GenContext) -> *mut Tree { GenContext::tree(ctx) }
 
-pub unsafe fn Push(out: *mut __Cr_vector_Statement_ptr_35b77, s: *mut Statement) {
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(out, s);
+pub unsafe fn push(out: *mut VectorStatementPtrAllocator, s: *mut Statement) {
+    VectorStatementPtrAllocator::push_back(out, s);
 }
 
-pub unsafe fn PushAll(out: *mut __Cr_vector_Statement_ptr_35b77, statements: *const __Cr_vector_Statement_ptr_35b77) {
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_3e311(
+pub unsafe fn push_all(out: *mut VectorStatementPtrAllocator, statements: *const VectorStatementPtrAllocator) {
+    VectorStatementPtrAllocator::insert_with_last_ptr___wrap_iter_ptr___wrap_iter(
         out,
-        __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(out)),
-        __Cr_vector_Statement_ptr_35b77::begin_const(statements),
-        __Cr_vector_Statement_ptr_35b77::end_const(statements),
+        __wrap_iter::<*const *mut Statement>::from_ptr(VectorStatementPtrAllocator::end(out)),
+        VectorStatementPtrAllocator::begin_const(statements),
+        VectorStatementPtrAllocator::end_const(statements),
     );
 }
 
-/// The name that the last cg.Declare() or cg.DeclareGuarded() registered.
-pub unsafe fn LastDeclared(ctx: *const GenContext) -> basic_string_view<i8, char_traits_i8> {
-    (*vector_Variable::front_const(&raw const (*ctx).visible)).name
+/// The name that the last cg.Declare() or cg.declare_guarded() registered.
+pub unsafe fn last_declared(ctx: *const GenContext) -> basic_string_view<i8, CharTraitsI8> {
+    (*VectorVariableAllocator::front_const(&raw const (*ctx).visible)).name
 }
 
 /// `try { body } catch (e) {}` with a fresh name for the exception.
-pub unsafe fn Guarded(ctx: *mut GenContext, body: *mut __Cr_vector_Statement_ptr_35b77) -> *mut Statement {
-    Try(
-        T(ctx),
-        &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(body)).0,
-        Builder::FreshName(
+pub unsafe fn guarded(ctx: *mut GenContext, body: *mut VectorStatementPtrAllocator) -> *mut Statement {
+    try_(
+        t(ctx),
+        &mut rt::scoped(VectorStatementPtrAllocator::new_move(body)).0,
+        Builder::fresh_name(
             (*ctx).builder,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"e".as_ptr(),
-                __size_: 1,
-                _of: std::marker::PhantomData,
-            },
+            basic_string_view::<i8, CharTraitsI8> { __data: c"e".as_ptr(), __size: 1, _of: std::marker::PhantomData },
         ),
-        &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::new()).0,
-        std::ptr::null_mut::<__Cr_vector_Statement_ptr_35b77>(),
+        &mut rt::scoped(VectorStatementPtrAllocator::new()).0,
+        std::ptr::null_mut::<VectorStatementPtrAllocator>(),
     ) as *mut Statement
 }
 
 /// At least one statement, and at most `max` statements.
-pub unsafe fn BodySize(r: *mut Random, max: i32) -> i32 {
-    1i32.wrapping_add(Random::SmallCount(r, max.wrapping_sub(1).max(0), 0.5))
+pub unsafe fn body_size(r: *mut Random, max: i32) -> i32 {
+    1i32.wrapping_add(Random::small_count(r, max.wrapping_sub(1).max(0), 0.5))
 }
 
 /// `Symbol.<name>`.
-pub unsafe fn WellKnownSymbol(t: *mut Tree, name: basic_string_view<i8, char_traits_i8>) -> *mut Expression {
-    Member(
+pub unsafe fn well_known_symbol(t: *mut Tree, name: basic_string_view<i8, CharTraitsI8>) -> *mut Expression {
+    member(
         t,
-        Id(
+        id(
             t,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"Symbol".as_ptr(),
-                __size_: 6,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"Symbol".as_ptr(),
+                __size: 6,
                 _of: std::marker::PhantomData,
             },
         ) as *mut Expression,
@@ -93,112 +89,112 @@ pub unsafe fn WellKnownSymbol(t: *mut Tree, name: basic_string_view<i8, char_tra
 /// A name from the first `size` names of a small shared pool, like Fuzzilli's
 /// custom property names (JavaScriptEnvironment.swift:307). Objects that use
 /// names of one small pool often share maps and transitions.
-pub unsafe fn PoolName(r: *mut Random, size: i32) -> basic_string_view<i8, char_traits_i8> {
-    let kPoolSize = (size_of::<[basic_string_view<i8, char_traits_i8>; 8]>()
-        / size_of::<basic_string_view<i8, char_traits_i8>>()) as i32;
-    *(PoolName_kPool.p() as *const basic_string_view<i8, char_traits_i8>)
-        .add(Random::Index(r, rt::clamp(size, 1i32, kPoolSize) as usize))
+pub unsafe fn pool_name(r: *mut Random, size: i32) -> basic_string_view<i8, CharTraitsI8> {
+    let pool_size = (size_of::<[basic_string_view<i8, CharTraitsI8>; 8]>()
+        / size_of::<basic_string_view<i8, CharTraitsI8>>()) as i32;
+    *(POOL_NAME_POOL.p() as *const basic_string_view<i8, CharTraitsI8>)
+        .add(Random::index(r, rt::clamp(size, 1i32, pool_size) as usize))
 }
 
-pub static PoolName_kPool: rt::Const<[basic_string_view<i8, char_traits_i8>; 8]> = rt::Const::new([
-    basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
-    basic_string_view::<i8, char_traits_i8> { __data_: c"b".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
-    basic_string_view::<i8, char_traits_i8> { __data_: c"c".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
-    basic_string_view::<i8, char_traits_i8> { __data_: c"d".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
-    basic_string_view::<i8, char_traits_i8> { __data_: c"e".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
-    basic_string_view::<i8, char_traits_i8> { __data_: c"f".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
-    basic_string_view::<i8, char_traits_i8> { __data_: c"g".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
-    basic_string_view::<i8, char_traits_i8> { __data_: c"h".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+pub static POOL_NAME_POOL: rt::Const<[basic_string_view<i8, CharTraitsI8>; 8]> = rt::Const::new([
+    basic_string_view::<i8, CharTraitsI8> { __data: c"a".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, CharTraitsI8> { __data: c"b".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, CharTraitsI8> { __data: c"c".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, CharTraitsI8> { __data: c"d".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, CharTraitsI8> { __data: c"e".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, CharTraitsI8> { __data: c"f".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, CharTraitsI8> { __data: c"g".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, CharTraitsI8> { __data: c"h".as_ptr(), __size: 1, _of: std::marker::PhantomData },
 ]);
 
 // --- RegExpPaths ------------------------------------------------------------
 
-pub static kRegExpPathsEdgeLastIndexChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static REGEXP_PATHS_EDGE_LAST_INDEX_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kRegExpPathsEdgeLastIndexChance() {
-    Tunable::ctor(kRegExpPathsEdgeLastIndexChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.RegExpPaths.edge_last_index_chance".as_ptr(), __size_: 45, _of: std::marker::PhantomData }, 0.9, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that lastIndex is an integer from the edge-case list rather than undefined, NaN or a string".as_ptr(), __size_: 103, _of: std::marker::PhantomData });
+pub unsafe fn start_regexp_paths_edge_last_index_chance() {
+    Tunable::construct(REGEXP_PATHS_EDGE_LAST_INDEX_CHANCE.p(), basic_string_view::<i8, CharTraitsI8> { __data: c"generators.RegExpPaths.edge_last_index_chance".as_ptr(), __size: 45, _of: std::marker::PhantomData }, 0.9, 0.0, 1.0, basic_string_view::<i8, CharTraitsI8> { __data: c"probability that lastIndex is an integer from the edge-case list rather than undefined, NaN or a string".as_ptr(), __size: 103, _of: std::marker::PhantomData });
 }
 
-pub static kRegExpPathsTwoByteSubjectChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static REGEXP_PATHS_TWO_BYTE_SUBJECT_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kRegExpPathsTwoByteSubjectChance() {
-    Tunable::ctor(
-        kRegExpPathsTwoByteSubjectChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.RegExpPaths.two_byte_subject_chance".as_ptr(),
-            __size_: 46,
+pub unsafe fn start_regexp_paths_two_byte_subject_chance() {
+    Tunable::construct(
+        REGEXP_PATHS_TWO_BYTE_SUBJECT_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.RegExpPaths.two_byte_subject_chance".as_ptr(),
+            __size: 46,
             _of: std::marker::PhantomData,
         },
         0.1,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that the subject is the fixed two-byte string".as_ptr(),
-            __size_: 57,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that the subject is the fixed two-byte string".as_ptr(),
+            __size: 57,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kRegExpPathsSpreadMatchAllChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static REGEXP_PATHS_SPREAD_MATCH_ALL_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kRegExpPathsSpreadMatchAllChance() {
-    Tunable::ctor(
-        kRegExpPathsSpreadMatchAllChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.RegExpPaths.spread_match_all_chance".as_ptr(),
-            __size_: 46,
+pub unsafe fn start_regexp_paths_spread_match_all_chance() {
+    Tunable::construct(
+        REGEXP_PATHS_SPREAD_MATCH_ALL_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.RegExpPaths.spread_match_all_chance".as_ptr(),
+            __size: 46,
             _of: std::marker::PhantomData,
         },
         0.5,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that the iterator of Symbol.matchAll is spread into an array".as_ptr(),
-            __size_: 72,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that the iterator of Symbol.matchAll is spread into an array".as_ptr(),
+            __size: 72,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kRegExpPathsSplitNumericLimitChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static REGEXP_PATHS_SPLIT_NUMERIC_LIMIT_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kRegExpPathsSplitNumericLimitChance() {
-    Tunable::ctor(
-        kRegExpPathsSplitNumericLimitChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.RegExpPaths.split_numeric_limit_chance".as_ptr(),
-            __size_: 49,
+pub unsafe fn start_regexp_paths_split_numeric_limit_chance() {
+    Tunable::construct(
+        REGEXP_PATHS_SPLIT_NUMERIC_LIMIT_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.RegExpPaths.split_numeric_limit_chance".as_ptr(),
+            __size: 49,
             _of: std::marker::PhantomData,
         },
         0.9,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that the limit of Symbol.split is undefined or an integer rather than a string"
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that the limit of Symbol.split is undefined or an integer rather than a string"
                 .as_ptr(),
-            __size_: 90,
+            __size: 90,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kRegExpPathsMaxStatements: rt::Global<Tunable> = rt::Global::zeroed();
+pub static REGEXP_PATHS_MAX_STATEMENTS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kRegExpPathsMaxStatements() {
-    Tunable::ctor(
-        kRegExpPathsMaxStatements.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.RegExpPaths.max_statements".as_ptr(),
-            __size_: 37,
+pub unsafe fn start_regexp_paths_max_statements() {
+    Tunable::construct(
+        REGEXP_PATHS_MAX_STATEMENTS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.RegExpPaths.max_statements".as_ptr(),
+            __size: 37,
             _of: std::marker::PhantomData,
         },
         3.0,
         1.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most generated statements after the regexp call, and in a replacer function".as_ptr(),
-            __size_: 75,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most generated statements after the regexp call, and in a replacer function".as_ptr(),
+            __size: 75,
             _of: std::marker::PhantomData,
         },
     );
@@ -206,36 +202,36 @@ pub unsafe fn start_kRegExpPathsMaxStatements() {
 
 /// The replacement argument of Symbol.replace (V8CommonProfile.swift:713-738):
 /// a string, a pattern with `$` substitutions or a function.
-pub unsafe fn RegExpReplacement(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
+pub unsafe fn regexp_replacement(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
-    let t = T(ctx);
-    match Random::Index(r, 3) {
-        0 => return CodeGen::String_(cg),
+    let t = self::t(ctx);
+    match Random::index(r, 3) {
+        0 => return CodeGen::string(cg),
         1 => {
-            return Str(
+            return str_(
                 t,
-                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(Random::Pick_87::<*const i8>(
+                basic_string_view::<i8, CharTraitsI8>::from_s(Random::pick_initializer_list::<*const i8>(
                     r,
                     initializer_list::<*const i8> {
-                        __begin_: &[c"X".as_ptr(), c"$1$2$3".as_ptr(), c"$$$&$`$' $1".as_ptr()] as *const [*const i8; 3]
+                        __begin: &[c"X".as_ptr(), c"$1$2$3".as_ptr(), c"$$$&$`$' $1".as_ptr()] as *const [*const i8; 3]
                             as *const *const i8,
-                        __size_: 3,
+                        __size: 3,
                     },
                 )),
             ) as *mut Expression;
         }
         _ => {}
     }
-    match Random::Index(r, 3) {
+    match Random::index(r, 3) {
         0 => {
-            return ArrowExpr(
+            return arrow_expr(
                 t,
-                &mut rt::scoped(vector_string_view::new()).0,
-                Str(
+                &mut rt::scoped(VectorStringViewAllocator::new()).0,
+                str_(
                     t,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"X".as_ptr(),
-                        __size_: 1,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"X".as_ptr(),
+                        __size: 1,
                         _of: std::marker::PhantomData,
                     },
                 ) as *mut Expression,
@@ -243,116 +239,118 @@ pub unsafe fn RegExpReplacement(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut 
             ) as *mut Expression;
         }
         1 => {
-            return ArrowExpr(t, &mut rt::scoped(vector_string_view::new()).0, Num(t, 42.0) as *mut Expression, false)
-                as *mut Expression;
+            return arrow_expr(
+                t,
+                &mut rt::scoped(VectorStringViewAllocator::new()).0,
+                num(t, 42.0) as *mut Expression,
+                false,
+            ) as *mut Expression;
         }
         _ => {}
     }
     // A replacer with five parameters and a generated body.
-    rt::local!(nested, GenContext);
-    GenContext::Nested(nested, ctx, true, true, false, false);
-    let _nested = rt::guard(nested);
-    let mut params = vector_string_view::new();
-    let _params = rt::guard(&raw mut params);
+    rt::object!(nested = GenContext::nested(ctx, true, true, false, false));
+    rt::scoped!(VectorStringViewAllocator, params = VectorStringViewAllocator::new());
     for _ in 0..5i32 {
-        vector_string_view::__Cr_push_back_T_780bf(
+        VectorStringViewAllocator::push_back_move_move(
             &raw mut params,
-            Builder::FreshName(
+            Builder::fresh_name(
                 (*ctx).builder,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"a".as_ptr(),
-                    __size_: 1,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"a".as_ptr(),
+                    __size: 1,
                     _of: std::marker::PhantomData,
                 },
             ),
         );
-        GenContext::Declare(nested, *vector_string_view::back(&raw mut params), js_type::kUnknown, false);
+        GenContext::declare(nested, *VectorStringViewAllocator::back(&raw mut params), JsType::Unknown, false);
     }
     let mut inner = CodeGen::new(nested);
-    rt::local!(body, __Cr_vector_Statement_ptr_35b77);
-    CodeGen::Body(body, &raw mut inner, nested, BodySize(r, Tunable::AsInt(kRegExpPathsMaxStatements.p())));
-    let _body = rt::guard(body);
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
-        body,
-        Return(t, CodeGen::Value(&raw mut inner, js_type::kUnknown, 1)) as *mut Statement,
+    rt::object!(
+        VectorStatementPtrAllocator,
+        body = CodeGen::body(&raw mut inner, nested, body_size(r, Tunable::as_int(REGEXP_PATHS_MAX_STATEMENTS.p())))
     );
-    Arrow(
+    VectorStatementPtrAllocator::push_back_move_move(
+        body,
+        return_(t, CodeGen::value(&raw mut inner, JsType::Unknown, 1)) as *mut Statement,
+    );
+    arrow(
         t,
-        &mut rt::scoped(vector_string_view::__Cr_new_T_8c437(&raw mut params)).0,
-        &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(body)).0,
+        &mut rt::scoped(VectorStringViewAllocator::new_move(&raw mut params)).0,
+        &mut rt::scoped(VectorStatementPtrAllocator::new_move(body)).0,
         false,
     ) as *mut Expression
 }
 
 /// One call of a regexp method on `re` (V8CommonProfile.swift:687-773).
-pub unsafe fn RegExpMethodCall(
+pub unsafe fn regexp_method_call(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
-    mut re: basic_string_view<i8, char_traits_i8>,
-    mut subject: basic_string_view<i8, char_traits_i8>,
+    mut re: basic_string_view<i8, CharTraitsI8>,
+    mut subject: basic_string_view<i8, CharTraitsI8>,
 ) -> *mut Expression {
     let r = GenContext::rng(ctx);
-    let mut t = T(ctx);
-    let symbol_call = RegExpMethodCall_Lambda { t: &raw mut t, subject: &raw mut subject, re: &raw mut re };
-    match Random::Index(r, 7) {
+    let mut t = self::t(ctx);
+    let symbol_call = RegExpMethodCallClosure { t: &raw mut t, subject: &raw mut subject, re: &raw mut re };
+    match Random::index(r, 7) {
         0 => {
             let mut t_2 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
-            CallMethod(
+            rt::temp!(t_3, VectorExpressionPtrAllocator);
+            call_method(
                 t,
-                Id(t, re) as *mut Expression,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"exec".as_ptr(),
-                    __size_: 4,
+                id(t, re) as *mut Expression,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"exec".as_ptr(),
+                    __size: 4,
                     _of: std::marker::PhantomData,
                 },
                 {
-                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                        t_1.p(),
+                    VectorExpressionPtrAllocator::construct_from_initializer_list(
+                        t_3.p(),
                         initializer_list::<*mut Expression> {
-                            __begin_: {
-                                t_2 = [Id(t, subject) as *mut Expression];
+                            __begin: {
+                                t_2 = [id(t, subject) as *mut Expression];
                                 &raw const t_2
                             } as *const *mut Expression,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_1.live()
+                    t_3.live()
                 },
             ) as *mut Expression
         }
-        1 => RegExpMethodCall_Lambda::call(
+        1 => RegExpMethodCallClosure::call(
             &raw const symbol_call,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"match".as_ptr(),
-                __size_: 5,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"match".as_ptr(),
+                __size: 5,
                 _of: std::marker::PhantomData,
             },
-            &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::new()).0,
+            &mut rt::scoped(VectorExpressionPtrAllocator::new()).0,
         ),
         2 => {
-            let it = RegExpMethodCall_Lambda::call(
+            let it = RegExpMethodCallClosure::call(
                 &raw const symbol_call,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"matchAll".as_ptr(),
-                    __size_: 8,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"matchAll".as_ptr(),
+                    __size: 8,
                     _of: std::marker::PhantomData,
                 },
-                &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::new()).0,
+                &mut rt::scoped(VectorExpressionPtrAllocator::new()).0,
             );
-            if Random::Chance(r, Tunable::call(kRegExpPathsSpreadMatchAllChance.p())) {
+            if Random::chance(r, Tunable::call(REGEXP_PATHS_SPREAD_MATCH_ALL_CHANCE.p())) {
                 return {
-                    let mut t_4 = rt::room!([*mut Expression; 1]);
-                    rt::temp!(t_3, __Cr_vector_Expression_ptr_1a37f);
-                    Array(t, {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
+                    let mut t_2 = rt::room!([*mut Expression; 1]);
+                    rt::temp!(t_3, VectorExpressionPtrAllocator);
+                    array(t, {
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
                             t_3.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_4 = [Spread(t, it) as *mut Expression];
-                                    &raw const t_4
+                                __begin: {
+                                    t_2 = [spread(t, it) as *mut Expression];
+                                    &raw const t_2
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
                         t_3.live()
@@ -362,103 +360,104 @@ pub unsafe fn RegExpMethodCall(
             it
         }
         3 => {
-            let mut t_6 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_5, __Cr_vector_Expression_ptr_1a37f);
-            RegExpMethodCall_Lambda::call(
+            let mut t_2 = rt::room!([*mut Expression; 1]);
+            rt::temp!(t_3, VectorExpressionPtrAllocator);
+            RegExpMethodCallClosure::call(
                 &raw const symbol_call,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"replace".as_ptr(),
-                    __size_: 7,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"replace".as_ptr(),
+                    __size: 7,
                     _of: std::marker::PhantomData,
                 },
                 {
-                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                        t_5.p(),
+                    VectorExpressionPtrAllocator::construct_from_initializer_list(
+                        t_3.p(),
                         initializer_list::<*mut Expression> {
-                            __begin_: {
-                                t_6 = [RegExpReplacement(ctx, cg)];
-                                &raw const t_6
+                            __begin: {
+                                t_2 = [regexp_replacement(ctx, cg)];
+                                &raw const t_2
                             } as *const *mut Expression,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_5.live()
+                    t_3.live()
                 },
             )
         }
-        4 => RegExpMethodCall_Lambda::call(
+        4 => RegExpMethodCallClosure::call(
             &raw const symbol_call,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"search".as_ptr(),
-                __size_: 6,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"search".as_ptr(),
+                __size: 6,
                 _of: std::marker::PhantomData,
             },
-            &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::new()).0,
+            &mut rt::scoped(VectorExpressionPtrAllocator::new()).0,
         ),
         5 => {
-            let limit: *mut Expression = if !Random::Chance(r, Tunable::call(kRegExpPathsSplitNumericLimitChance.p())) {
-                Str(
-                    t,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"not a number".as_ptr(),
-                        __size_: 12,
-                        _of: std::marker::PhantomData,
-                    },
-                ) as *mut Expression
-            } else if Random::Coin(r) {
-                Undefined(t) as *mut Expression
-            } else {
-                CodeGen::Integer(cg)
-            };
+            let limit: *mut Expression =
+                if !Random::chance(r, Tunable::call(REGEXP_PATHS_SPLIT_NUMERIC_LIMIT_CHANCE.p())) {
+                    str_(
+                        t,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"not a number".as_ptr(),
+                            __size: 12,
+                            _of: std::marker::PhantomData,
+                        },
+                    ) as *mut Expression
+                } else if Random::coin(r) {
+                    undefined(t) as *mut Expression
+                } else {
+                    CodeGen::integer(cg)
+                };
             {
-                let mut t_8 = rt::room!([*mut Expression; 1]);
-                rt::temp!(t_7, __Cr_vector_Expression_ptr_1a37f);
-                RegExpMethodCall_Lambda::call(
+                let mut t_2 = rt::room!([*mut Expression; 1]);
+                rt::temp!(t_3, VectorExpressionPtrAllocator);
+                RegExpMethodCallClosure::call(
                     &raw const symbol_call,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"split".as_ptr(),
-                        __size_: 5,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"split".as_ptr(),
+                        __size: 5,
                         _of: std::marker::PhantomData,
                     },
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                            t_7.p(),
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
+                            t_3.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_8 = [limit];
-                                    &raw const t_8
+                                __begin: {
+                                    t_2 = [limit];
+                                    &raw const t_2
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
-                        t_7.live()
+                        t_3.live()
                     },
                 )
             }
         }
         _ => {
-            let mut t_10 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_9, __Cr_vector_Expression_ptr_1a37f);
-            CallMethod(
+            let mut t_2 = rt::room!([*mut Expression; 1]);
+            rt::temp!(t_3, VectorExpressionPtrAllocator);
+            call_method(
                 t,
-                Id(t, re) as *mut Expression,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"test".as_ptr(),
-                    __size_: 4,
+                id(t, re) as *mut Expression,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"test".as_ptr(),
+                    __size: 4,
                     _of: std::marker::PhantomData,
                 },
                 {
-                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                        t_9.p(),
+                    VectorExpressionPtrAllocator::construct_from_initializer_list(
+                        t_3.p(),
                         initializer_list::<*mut Expression> {
-                            __begin_: {
-                                t_10 = [Id(t, subject) as *mut Expression];
-                                &raw const t_10
+                            __begin: {
+                                t_2 = [id(t, subject) as *mut Expression];
+                                &raw const t_2
                             } as *const *mut Expression,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_9.live()
+                    t_3.live()
                 },
             ) as *mut Expression
         }
@@ -467,29 +466,29 @@ pub unsafe fn RegExpMethodCall(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegExpMethodCall_Lambda {
+pub struct RegExpMethodCallClosure {
     pub t: *mut *mut Tree,
-    pub subject: *mut basic_string_view<i8, char_traits_i8>,
-    pub re: *mut basic_string_view<i8, char_traits_i8>,
+    pub subject: *mut basic_string_view<i8, CharTraitsI8>,
+    pub re: *mut basic_string_view<i8, CharTraitsI8>,
 }
 
-impl RegExpMethodCall_Lambda {
+impl RegExpMethodCallClosure {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        symbol: basic_string_view<i8, char_traits_i8>,
-        args: *mut __Cr_vector_Expression_ptr_1a37f,
+        symbol: basic_string_view<i8, CharTraitsI8>,
+        args: *mut VectorExpressionPtrAllocator,
     ) -> *mut Expression {
-        __Cr_vector_Expression_ptr_1a37f::__Cr_insert_T_T_500a3(
+        VectorExpressionPtrAllocator::insert_move(
             args,
-            __wrap_iter::<*const *mut Expression>::new_T_56(__Cr_vector_Expression_ptr_1a37f::begin(args)),
-            &mut (Id(*(*this).t, *(*this).subject) as *mut Expression),
+            __wrap_iter::<*const *mut Expression>::from_ptr(VectorExpressionPtrAllocator::begin(args)),
+            &mut (id(*(*this).t, *(*this).subject) as *mut Expression),
         );
-        Call(
+        call(
             *(*this).t,
-            Index(*(*this).t, Id(*(*this).t, *(*this).re) as *mut Expression, WellKnownSymbol(*(*this).t, symbol))
+            index(*(*this).t, id(*(*this).t, *(*this).re) as *mut Expression, well_known_symbol(*(*this).t, symbol))
                 as *mut Expression,
-            &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(args)).0,
+            &mut rt::scoped(VectorExpressionPtrAllocator::new_move(args)).0,
         ) as *mut Expression
     }
 }
@@ -498,255 +497,241 @@ impl RegExpMethodCall_Lambda {
 /// a regexp, sets an edge-case lastIndex and calls one regexp method in a try
 /// block. The program calls the function twice on the fast path. Then it calls
 /// the function once more under %SetForceSlowPath(true).
-pub unsafe fn GenRegExpPaths(
-    ctx: *mut GenContext,
-    cg: *mut CodeGen,
-    out: *mut __Cr_vector_Statement_ptr_35b77,
-) -> bool {
+pub unsafe fn gen_regexp_paths(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut VectorStatementPtrAllocator) -> bool {
     let r = GenContext::rng(ctx);
-    let t = T(ctx);
-    let fn_name = Builder::FreshName(
+    let t = self::t(ctx);
+    let fn_name = Builder::fresh_name(
         (*ctx).builder,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"f".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"f".as_ptr(), __size: 1, _of: std::marker::PhantomData },
     );
-    rt::local!(f_ctx, GenContext);
-    GenContext::Nested(f_ctx, ctx, true, false, false, false);
-    let _f_ctx = rt::guard(f_ctx);
+    rt::object!(f_ctx = GenContext::nested(ctx, true, false, false, false));
     let mut f_cg = CodeGen::new(f_ctx);
-    let mut body = __Cr_vector_Statement_ptr_35b77::new();
-    let _body = rt::guard(&raw mut body);
-    let re = Builder::FreshName(
+    rt::scoped!(VectorStatementPtrAllocator, body = VectorStatementPtrAllocator::new());
+    let re = Builder::fresh_name(
         (*ctx).builder,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"re".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"re".as_ptr(), __size: 2, _of: std::marker::PhantomData },
     );
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    VectorStatementPtrAllocator::push_back_move_move(
         &raw mut body,
-        Const(t, re, CodeGen::RegExp(&raw mut f_cg)) as *mut Statement,
+        const_(t, re, CodeGen::regexp(&raw mut f_cg)) as *mut Statement,
     );
-    GenContext::Declare(f_ctx, re, js_type::kRegExp, true);
+    GenContext::declare(f_ctx, re, JsType::RegExp, true);
     // V8CommonProfile.swift:654-675.
-    let last_index: *mut Expression = if Random::Chance(r, Tunable::call(kRegExpPathsEdgeLastIndexChance.p())) {
-        Num(
-            t,
-            *(GenRegExpPaths_kLastIndex.p() as *const f64)
-                .add(Random::Index(r, size_of::<[f64; 15]>() / size_of::<f64>())),
-        ) as *mut Expression
+    let last_index: *mut Expression = if Random::chance(r, Tunable::call(REGEXP_PATHS_EDGE_LAST_INDEX_CHANCE.p())) {
+        num(t, *(LAST_INDEX.p() as *const f64).add(Random::index(r, size_of::<[f64; 15]>() / size_of::<f64>())))
+            as *mut Expression
     } else {
-        match Random::Index(r, 3) {
-            0 => Undefined(t) as *mut Expression,
-            1 => Id(
+        match Random::index(r, 3) {
+            0 => undefined(t) as *mut Expression,
+            1 => id(
                 t,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"NaN".as_ptr(),
-                    __size_: 3,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"NaN".as_ptr(),
+                    __size: 3,
                     _of: std::marker::PhantomData,
                 },
             ) as *mut Expression,
-            _ => Str(
+            _ => str_(
                 t,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"Not a Number".as_ptr(),
-                    __size_: 12,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"Not a Number".as_ptr(),
+                    __size: 12,
                     _of: std::marker::PhantomData,
                 },
             ) as *mut Expression,
         }
     };
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    VectorStatementPtrAllocator::push_back_move_move(
         &raw mut body,
-        CodeGen::Stmt(
+        CodeGen::stmt(
             &raw mut f_cg,
-            Assign(
+            assign(
                 t,
-                Member(
+                member(
                     t,
-                    Id(t, re) as *mut Expression,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"lastIndex".as_ptr(),
-                        __size_: 9,
+                    id(t, re) as *mut Expression,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"lastIndex".as_ptr(),
+                        __size: 9,
                         _of: std::marker::PhantomData,
                     },
                 ) as *mut Expression,
                 last_index,
-                assign_op::kAssign,
+                AssignOp::Assign,
             ) as *mut Expression,
         ),
     );
     // V8CommonProfile.swift:646 and :677-683.
-    let subject = Builder::FreshName(
+    let subject = Builder::fresh_name(
         (*ctx).builder,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"s".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"s".as_ptr(), __size: 1, _of: std::marker::PhantomData },
     );
-    let subject_value: *mut Expression = if Random::Chance(r, Tunable::call(kRegExpPathsTwoByteSubjectChance.p())) {
-        Str(
+    let subject_value: *mut Expression = if Random::chance(r, Tunable::call(REGEXP_PATHS_TWO_BYTE_SUBJECT_CHANCE.p())) {
+        str_(
             t,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"f💩ba☃".as_ptr(),
-                __size_: 10,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"f💩ba☃".as_ptr(),
+                __size: 10,
                 _of: std::marker::PhantomData,
             },
         ) as *mut Expression
     } else {
-        CodeGen::Value(&raw mut f_cg, js_type::kString, 1)
+        CodeGen::value(&raw mut f_cg, JsType::String, 1)
     };
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    VectorStatementPtrAllocator::push_back_move_move(
         &raw mut body,
-        Const(t, subject, subject_value) as *mut Statement,
+        const_(t, subject, subject_value) as *mut Statement,
     );
-    GenContext::Declare(f_ctx, subject, js_type::kString, true);
-    let result = Builder::FreshName(
+    GenContext::declare(f_ctx, subject, JsType::String, true);
+    let result = Builder::fresh_name(
         (*ctx).builder,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"r".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"r".as_ptr(), __size: 1, _of: std::marker::PhantomData },
     );
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    VectorStatementPtrAllocator::push_back_move_move(
         &raw mut body,
-        Let(t, result, Null(t) as *mut Expression) as *mut Statement,
+        let_(t, result, null(t) as *mut Expression) as *mut Statement,
     );
     {
         let mut t_2 = rt::room!([*mut Statement; 1]);
-        rt::temp!(t_1, __Cr_vector_Statement_ptr_35b77);
-        __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
-            t_1.p(),
+        rt::temp!(t_3, VectorStatementPtrAllocator);
+        VectorStatementPtrAllocator::construct_from_initializer_list(
+            t_3.p(),
             initializer_list::<*mut Statement> {
-                __begin_: {
-                    t_2 = [CodeGen::Stmt(
+                __begin: {
+                    t_2 = [CodeGen::stmt(
                         &raw mut f_cg,
-                        Assign(
+                        assign(
                             t,
-                            Id(t, result) as *mut Expression,
-                            RegExpMethodCall(f_ctx, &raw mut f_cg, re, subject),
-                            assign_op::kAssign,
+                            id(t, result) as *mut Expression,
+                            regexp_method_call(f_ctx, &raw mut f_cg, re, subject),
+                            AssignOp::Assign,
                         ) as *mut Expression,
                     )];
                     &raw const t_2
                 } as *const *mut Statement,
-                __size_: 1,
+                __size: 1,
             },
         );
-        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(&raw mut body, Guarded(ctx, t_1.live()));
+        VectorStatementPtrAllocator::push_back_move_move(&raw mut body, guarded(ctx, t_3.live()));
     }
-    GenContext::Declare(f_ctx, result, js_type::kUnknown, false);
+    GenContext::declare(f_ctx, result, JsType::Unknown, false);
     // V8CommonProfile.swift:778-780.
     {
-        rt::temp!(t_3, __Cr_vector_Statement_ptr_35b77);
-        CodeGen::Body(t_3.p(), &raw mut f_cg, f_ctx, BodySize(r, Tunable::AsInt(kRegExpPathsMaxStatements.p())));
-        PushAll(&raw mut body, t_3.live());
+        rt::temp!(t_3, VectorStatementPtrAllocator);
+        CodeGen::body(t_3.p(), &raw mut f_cg, f_ctx, body_size(r, Tunable::as_int(REGEXP_PATHS_MAX_STATEMENTS.p())));
+        push_all(&raw mut body, t_3.live());
     }
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    VectorStatementPtrAllocator::push_back_move_move(
         &raw mut body,
-        Return(t, Id(t, result) as *mut Expression) as *mut Statement,
+        return_(t, id(t, result) as *mut Expression) as *mut Statement,
     );
-    Push(
+    push(
         out,
-        FunctionDecl(
+        function_decl(
             t,
             fn_name,
-            &mut rt::scoped(vector_string_view::new()).0,
-            &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(&raw mut body)).0,
+            &mut rt::scoped(VectorStringViewAllocator::new()).0,
+            &mut rt::scoped(VectorStatementPtrAllocator::new_move(&raw mut body)).0,
             false,
             false,
         ) as *mut Statement,
     );
-    GenContext::Declare(ctx, fn_name, js_type::kFunction, false);
+    GenContext::declare(ctx, fn_name, JsType::Function, false);
     // V8CommonProfile.swift:783-789. The calls are guarded, so that the slow
     // path is always switched off again.
     for _ in 0..2i32 {
         {
-            rt::temp!(t_5, __Cr_vector_Expression_ptr_1a37f);
-            rt::temp!(t_4, __Cr_vector_Statement_ptr_35b77);
-            CodeGen::DeclareGuarded(
-                t_4.p(),
+            rt::temp!(t_2, VectorExpressionPtrAllocator);
+            rt::temp!(t_3, VectorStatementPtrAllocator);
+            CodeGen::declare_guarded(
+                t_3.p(),
                 cg,
-                Call(t, Id(t, fn_name) as *mut Expression, {
-                    *t_5.p() = __Cr_vector_Expression_ptr_1a37f::new();
-                    t_5.live()
+                call(t, id(t, fn_name) as *mut Expression, {
+                    *t_2.p() = VectorExpressionPtrAllocator::new();
+                    t_2.live()
                 }) as *mut Expression,
-                js_type::kUnknown,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"r".as_ptr(),
-                    __size_: 1,
+                JsType::Unknown,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"r".as_ptr(),
+                    __size: 1,
                     _of: std::marker::PhantomData,
                 },
             );
-            PushAll(out, t_4.live());
+            push_all(out, t_3.live());
         }
     }
     {
-        let mut t_7 = rt::room!([*mut Expression; 1]);
-        rt::temp!(t_6, __Cr_vector_Expression_ptr_1a37f);
-        Push(
+        let mut t_2 = rt::room!([*mut Expression; 1]);
+        rt::temp!(t_3, VectorExpressionPtrAllocator);
+        push(
             out,
-            CodeGen::Stmt(
+            CodeGen::stmt(
                 cg,
-                Native(
+                native(
                     t,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"SetForceSlowPath".as_ptr(),
-                        __size_: 16,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"SetForceSlowPath".as_ptr(),
+                        __size: 16,
                         _of: std::marker::PhantomData,
                     },
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                            t_6.p(),
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
+                            t_3.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_7 = [Bool(t, true) as *mut Expression];
-                                    &raw const t_7
+                                __begin: {
+                                    t_2 = [bool_(t, true) as *mut Expression];
+                                    &raw const t_2
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
-                        t_6.live()
+                        t_3.live()
                     },
                 ) as *mut Expression,
             ),
         );
     }
     {
-        rt::temp!(t_9, __Cr_vector_Expression_ptr_1a37f);
-        rt::temp!(t_8, __Cr_vector_Statement_ptr_35b77);
-        CodeGen::DeclareGuarded(
-            t_8.p(),
+        rt::temp!(t_2, VectorExpressionPtrAllocator);
+        rt::temp!(t_3, VectorStatementPtrAllocator);
+        CodeGen::declare_guarded(
+            t_3.p(),
             cg,
-            Call(t, Id(t, fn_name) as *mut Expression, {
-                *t_9.p() = __Cr_vector_Expression_ptr_1a37f::new();
-                t_9.live()
+            call(t, id(t, fn_name) as *mut Expression, {
+                *t_2.p() = VectorExpressionPtrAllocator::new();
+                t_2.live()
             }) as *mut Expression,
-            js_type::kUnknown,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"r".as_ptr(),
-                __size_: 1,
-                _of: std::marker::PhantomData,
-            },
+            JsType::Unknown,
+            basic_string_view::<i8, CharTraitsI8> { __data: c"r".as_ptr(), __size: 1, _of: std::marker::PhantomData },
         );
-        PushAll(out, t_8.live());
+        push_all(out, t_3.live());
     }
     {
-        let mut t_11 = rt::room!([*mut Expression; 1]);
-        rt::temp!(t_10, __Cr_vector_Expression_ptr_1a37f);
-        Push(
+        let mut t_2 = rt::room!([*mut Expression; 1]);
+        rt::temp!(t_3, VectorExpressionPtrAllocator);
+        push(
             out,
-            CodeGen::Stmt(
+            CodeGen::stmt(
                 cg,
-                Native(
+                native(
                     t,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"SetForceSlowPath".as_ptr(),
-                        __size_: 16,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"SetForceSlowPath".as_ptr(),
+                        __size: 16,
                         _of: std::marker::PhantomData,
                     },
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                            t_10.p(),
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
+                            t_3.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_11 = [Bool(t, false) as *mut Expression];
-                                    &raw const t_11
+                                __begin: {
+                                    t_2 = [bool_(t, false) as *mut Expression];
+                                    &raw const t_2
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
-                        t_10.live()
+                        t_3.live()
                     },
                 ) as *mut Expression,
             ),
@@ -755,7 +740,7 @@ pub unsafe fn GenRegExpPaths(
     true
 }
 
-pub static GenRegExpPaths_kLastIndex: rt::Const<[f64; 15]> = rt::Const::new([
+pub static LAST_INDEX: rt::Const<[f64; 15]> = rt::Const::new([
     -1.0,
     0.0,
     1.0,
@@ -775,112 +760,112 @@ pub static GenRegExpPaths_kLastIndex: rt::Const<[f64; 15]> = rt::Const::new([
 
 // --- SerializerRoundTrip ----------------------------------------------------
 
-pub static kSerializerRoundTripVariableChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static SERIALIZER_ROUND_TRIP_VARIABLE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kSerializerRoundTripVariableChance() {
-    Tunable::ctor(
-        kSerializerRoundTripVariableChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.SerializerRoundTrip.variable_chance".as_ptr(),
-            __size_: 46,
+pub unsafe fn start_serializer_round_trip_variable_chance() {
+    Tunable::construct(
+        SERIALIZER_ROUND_TRIP_VARIABLE_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.SerializerRoundTrip.variable_chance".as_ptr(),
+            __size: 46,
             _of: std::marker::PhantomData,
         },
         0.6,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability to serialize a visible variable rather than a new value".as_ptr(),
-            __size_: 67,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability to serialize a visible variable rather than a new value".as_ptr(),
+            __size: 67,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kSerializerRoundTripFlipChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static SERIALIZER_ROUND_TRIP_FLIP_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kSerializerRoundTripFlipChance() {
-    Tunable::ctor(
-        kSerializerRoundTripFlipChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.SerializerRoundTrip.flip_chance".as_ptr(),
-            __size_: 42,
+pub unsafe fn start_serializer_round_trip_flip_chance() {
+    Tunable::construct(
+        SERIALIZER_ROUND_TRIP_FLIP_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.SerializerRoundTrip.flip_chance".as_ptr(),
+            __size: 42,
             _of: std::marker::PhantomData,
         },
         0.5,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that a change flips one bit rather than replaces the byte".as_ptr(),
-            __size_: 69,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that a change flips one bit rather than replaces the byte".as_ptr(),
+            __size: 69,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kSerializerRoundTripMaxIndex: rt::Global<Tunable> = rt::Global::zeroed();
+pub static SERIALIZER_ROUND_TRIP_MAX_INDEX: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kSerializerRoundTripMaxIndex() {
-    Tunable::ctor(
-        kSerializerRoundTripMaxIndex.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.SerializerRoundTrip.max_index".as_ptr(),
-            __size_: 40,
+pub unsafe fn start_serializer_round_trip_max_index() {
+    Tunable::construct(
+        SERIALIZER_ROUND_TRIP_MAX_INDEX.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.SerializerRoundTrip.max_index".as_ptr(),
+            __size: 40,
             _of: std::marker::PhantomData,
         },
         99.0,
         0.0,
         4095.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"largest index of a changed byte".as_ptr(),
-            __size_: 31,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"largest index of a changed byte".as_ptr(),
+            __size: 31,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kSerializerRoundTripSmallIndexChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static SERIALIZER_ROUND_TRIP_SMALL_INDEX_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kSerializerRoundTripSmallIndexChance() {
-    Tunable::ctor(kSerializerRoundTripSmallIndexChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.SerializerRoundTrip.small_index_chance".as_ptr(), __size_: 49, _of: std::marker::PhantomData }, 0.5, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that the index of a changed byte is at most small_index_max, because small values have short encodings".as_ptr(), __size_: 114, _of: std::marker::PhantomData });
+pub unsafe fn start_serializer_round_trip_small_index_chance() {
+    Tunable::construct(SERIALIZER_ROUND_TRIP_SMALL_INDEX_CHANCE.p(), basic_string_view::<i8, CharTraitsI8> { __data: c"generators.SerializerRoundTrip.small_index_chance".as_ptr(), __size: 49, _of: std::marker::PhantomData }, 0.5, 0.0, 1.0, basic_string_view::<i8, CharTraitsI8> { __data: c"probability that the index of a changed byte is at most small_index_max, because small values have short encodings".as_ptr(), __size: 114, _of: std::marker::PhantomData });
 }
 
-pub static kSerializerRoundTripSmallIndexMax: rt::Global<Tunable> = rt::Global::zeroed();
+pub static SERIALIZER_ROUND_TRIP_SMALL_INDEX_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kSerializerRoundTripSmallIndexMax() {
-    Tunable::ctor(
-        kSerializerRoundTripSmallIndexMax.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.SerializerRoundTrip.small_index_max".as_ptr(),
-            __size_: 46,
+pub unsafe fn start_serializer_round_trip_small_index_max() {
+    Tunable::construct(
+        SERIALIZER_ROUND_TRIP_SMALL_INDEX_MAX.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.SerializerRoundTrip.small_index_max".as_ptr(),
+            __size: 46,
             _of: std::marker::PhantomData,
         },
         15.0,
         0.0,
         4095.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"largest small index of a changed byte".as_ptr(),
-            __size_: 37,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"largest small index of a changed byte".as_ptr(),
+            __size: 37,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kSerializerRoundTripMaxExtraChanges: rt::Global<Tunable> = rt::Global::zeroed();
+pub static SERIALIZER_ROUND_TRIP_MAX_EXTRA_CHANGES: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kSerializerRoundTripMaxExtraChanges() {
-    Tunable::ctor(
-        kSerializerRoundTripMaxExtraChanges.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.SerializerRoundTrip.max_extra_changes".as_ptr(),
-            __size_: 48,
+pub unsafe fn start_serializer_round_trip_max_extra_changes() {
+    Tunable::construct(
+        SERIALIZER_ROUND_TRIP_MAX_EXTRA_CHANGES.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.SerializerRoundTrip.max_extra_changes".as_ptr(),
+            __size: 48,
             _of: std::marker::PhantomData,
         },
         1.0,
         0.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"changes of the buffer after the first one (geometric)".as_ptr(),
-            __size_: 53,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"changes of the buffer after the first one (geometric)".as_ptr(),
+            __size: 53,
             _of: std::marker::PhantomData,
         },
     );
@@ -888,34 +873,34 @@ pub unsafe fn start_kSerializerRoundTripMaxExtraChanges() {
 
 /// A new value for the serializer: a literal, or an object of a builtin type
 /// that the serializer knows.
-pub unsafe fn SerializableValue(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
+pub unsafe fn serializable_value(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
-    match Random::Index(r, 4) {
-        0 => CodeGen::ObjectLiteral(cg, 1),
-        1 => CodeGen::ArrayLiteral(cg, 1),
+    match Random::index(r, 4) {
+        0 => CodeGen::object_literal(cg, 1),
+        1 => CodeGen::array_literal(cg, 1),
         2 => {
-            let type_ = Random::Pick_87::<JsType>(
+            let type_ = Random::pick_initializer_list::<JsType>(
                 r,
-                initializer_list::<u8> {
-                    __begin_: &[
-                        js_type::kMap,
-                        js_type::kSet,
-                        js_type::kTypedArray,
-                        js_type::kArrayBuffer,
-                        js_type::kDate,
-                        js_type::kRegExp,
-                        js_type::kError,
+                initializer_list::<JsType> {
+                    __begin: &[
+                        JsType::Map,
+                        JsType::Set,
+                        JsType::TypedArray,
+                        JsType::ArrayBuffer,
+                        JsType::Date,
+                        JsType::RegExp,
+                        JsType::Error,
                     ] as *const [JsType; 7] as *const JsType,
-                    __size_: 7,
+                    __size: 7,
                 },
             );
-            let e = CodeGen::Construct(cg, type_);
+            let e = CodeGen::construct(cg, type_);
             if !e.is_null() {
                 return e;
             }
-            CodeGen::Literal(cg, type_)
+            CodeGen::literal(cg, type_)
         }
-        _ => CodeGen::Value(cg, js_type::kUnknown, 1),
+        _ => CodeGen::value(cg, JsType::Unknown, 1),
     }
 }
 
@@ -923,353 +908,345 @@ pub unsafe fn SerializableValue(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut 
 /// d8.serializer.serialize() writes a value to an ArrayBuffer. The program
 /// flips a bit or replaces a byte through a Uint8Array view, and then
 /// deserializes the buffer. Both calls can throw, so they are guarded.
-pub unsafe fn GenSerializerRoundTrip(
+pub unsafe fn gen_serializer_round_trip(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
-    out: *mut __Cr_vector_Statement_ptr_35b77,
+    out: *mut VectorStatementPtrAllocator,
 ) -> bool {
     let r = GenContext::rng(ctx);
-    let mut t = T(ctx);
-    let serializer = GenSerializerRoundTrip_Lambda { t: &raw mut t };
+    let mut t = self::t(ctx);
+    let serializer = GenSerializerRoundTripClosure { t: &raw mut t };
     let mut value: *mut Expression = std::ptr::null_mut::<Expression>();
-    if Random::Chance(r, Tunable::call(kSerializerRoundTripVariableChance.p())) {
-        value = CodeGen::Variable(cg, js_type::kUnknown) as *mut Expression;
+    if Random::chance(r, Tunable::call(SERIALIZER_ROUND_TRIP_VARIABLE_CHANCE.p())) {
+        value = CodeGen::variable(cg, JsType::Unknown) as *mut Expression;
     }
     if value.is_null() {
-        value = SerializableValue(ctx, cg);
+        value = serializable_value(ctx, cg);
     }
     {
         let mut t_3 = rt::room!([*mut Expression; 1]);
-        rt::temp!(t_2, __Cr_vector_Expression_ptr_1a37f);
-        rt::temp!(t_1, __Cr_vector_Statement_ptr_35b77);
-        CodeGen::DeclareGuarded(
-            t_1.p(),
+        rt::temp!(t_2, VectorExpressionPtrAllocator);
+        rt::temp!(t_4, VectorStatementPtrAllocator);
+        CodeGen::declare_guarded(
+            t_4.p(),
             cg,
-            CallMethod(
+            call_method(
                 t,
-                GenSerializerRoundTrip_Lambda::call(&raw const serializer) as *mut Expression,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"serialize".as_ptr(),
-                    __size_: 9,
+                GenSerializerRoundTripClosure::call(&raw const serializer) as *mut Expression,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"serialize".as_ptr(),
+                    __size: 9,
                     _of: std::marker::PhantomData,
                 },
                 {
-                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
+                    VectorExpressionPtrAllocator::construct_from_initializer_list(
                         t_2.p(),
                         initializer_list::<*mut Expression> {
-                            __begin_: {
+                            __begin: {
                                 t_3 = [value];
                                 &raw const t_3
                             } as *const *mut Expression,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
                     t_2.live()
                 },
             ) as *mut Expression,
-            js_type::kArrayBuffer,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"buf".as_ptr(),
-                __size_: 3,
-                _of: std::marker::PhantomData,
-            },
+            JsType::ArrayBuffer,
+            basic_string_view::<i8, CharTraitsI8> { __data: c"buf".as_ptr(), __size: 3, _of: std::marker::PhantomData },
         );
-        PushAll(out, t_1.live());
+        push_all(out, t_4.live());
     }
-    let buffer = LastDeclared(ctx);
+    let buffer = last_declared(ctx);
     // A missing buffer (serialize threw) gives an empty view.
     {
-        let mut t_5 = rt::room!([*mut Expression; 1]);
-        rt::temp!(t_4, __Cr_vector_Expression_ptr_1a37f);
-        Push(
+        let mut t_2 = rt::room!([*mut Expression; 1]);
+        rt::temp!(t_4, VectorExpressionPtrAllocator);
+        push(
             out,
-            CodeGen::Declare(
+            CodeGen::declare(
                 cg,
-                New(
+                make(
                     t,
-                    Id(
+                    id(
                         t,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"Uint8Array".as_ptr(),
-                            __size_: 10,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"Uint8Array".as_ptr(),
+                            __size: 10,
                             _of: std::marker::PhantomData,
                         },
                     ) as *mut Expression,
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
                             t_4.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_5 = [Id(t, buffer) as *mut Expression];
-                                    &raw const t_5
+                                __begin: {
+                                    t_2 = [id(t, buffer) as *mut Expression];
+                                    &raw const t_2
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
                         t_4.live()
                     },
                 ) as *mut Expression,
-                js_type::kTypedArray,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"u8".as_ptr(),
-                    __size_: 2,
+                JsType::TypedArray,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"u8".as_ptr(),
+                    __size: 2,
                     _of: std::marker::PhantomData,
                 },
             ),
         );
     }
-    let view = LastDeclared(ctx);
+    let view = last_declared(ctx);
     // V8CommonProfile.swift:621-633.
     let changes: i32 =
-        1i32.wrapping_add(Random::SmallCount(r, Tunable::AsInt(kSerializerRoundTripMaxExtraChanges.p()), 0.5));
+        1i32.wrapping_add(Random::small_count(r, Tunable::as_int(SERIALIZER_ROUND_TRIP_MAX_EXTRA_CHANGES.p()), 0.5));
     for _ in 0..changes {
-        let max_index: i32 = if Random::Chance(r, Tunable::call(kSerializerRoundTripSmallIndexChance.p())) {
-            Tunable::AsInt(kSerializerRoundTripSmallIndexMax.p())
+        let max_index: i32 = if Random::chance(r, Tunable::call(SERIALIZER_ROUND_TRIP_SMALL_INDEX_CHANCE.p())) {
+            Tunable::as_int(SERIALIZER_ROUND_TRIP_SMALL_INDEX_MAX.p())
         } else {
-            Tunable::AsInt(kSerializerRoundTripMaxIndex.p())
+            Tunable::as_int(SERIALIZER_ROUND_TRIP_MAX_INDEX.p())
         };
-        let element = Index(
+        let element = index(
             t,
-            Id(t, view) as *mut Expression,
-            Num(t, Random::Range(r, 0, max_index as isize) as f64) as *mut Expression,
+            id(t, view) as *mut Expression,
+            num(t, Random::range(r, 0, max_index as isize) as f64) as *mut Expression,
         ) as *mut Expression;
-        if Random::Chance(r, Tunable::call(kSerializerRoundTripFlipChance.p())) {
-            Push(
+        if Random::chance(r, Tunable::call(SERIALIZER_ROUND_TRIP_FLIP_CHANCE.p())) {
+            push(
                 out,
-                CodeGen::Stmt(
+                CodeGen::stmt(
                     cg,
-                    Assign(
+                    assign(
                         t,
                         element,
-                        Num(t, 1i32.wrapping_shl(Random::Index(r, 8) as u32) as f64) as *mut Expression,
-                        assign_op::kBitXorAssign,
+                        num(t, 1i32.wrapping_shl(Random::index(r, 8) as u32) as f64) as *mut Expression,
+                        AssignOp::BitXorAssign,
                     ) as *mut Expression,
                 ),
             );
         } else {
-            Push(
+            push(
                 out,
-                CodeGen::Stmt(
+                CodeGen::stmt(
                     cg,
-                    Assign(t, element, Num(t, Random::Index(r, 256) as f64) as *mut Expression, assign_op::kAssign)
+                    assign(t, element, num(t, Random::index(r, 256) as f64) as *mut Expression, AssignOp::Assign)
                         as *mut Expression,
                 ),
             );
         }
     }
     {
-        let mut t_8 = rt::room!([*mut Expression; 1]);
-        rt::temp!(t_7, __Cr_vector_Expression_ptr_1a37f);
-        rt::temp!(t_6, __Cr_vector_Statement_ptr_35b77);
-        CodeGen::DeclareGuarded(
-            t_6.p(),
+        let mut t_2 = rt::room!([*mut Expression; 1]);
+        rt::temp!(t_3, VectorExpressionPtrAllocator);
+        rt::temp!(t_4, VectorStatementPtrAllocator);
+        CodeGen::declare_guarded(
+            t_4.p(),
             cg,
-            CallMethod(
+            call_method(
                 t,
-                GenSerializerRoundTrip_Lambda::call(&raw const serializer) as *mut Expression,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"deserialize".as_ptr(),
-                    __size_: 11,
+                GenSerializerRoundTripClosure::call(&raw const serializer) as *mut Expression,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"deserialize".as_ptr(),
+                    __size: 11,
                     _of: std::marker::PhantomData,
                 },
                 {
-                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                        t_7.p(),
+                    VectorExpressionPtrAllocator::construct_from_initializer_list(
+                        t_3.p(),
                         initializer_list::<*mut Expression> {
-                            __begin_: {
-                                t_8 = [Id(t, buffer) as *mut Expression];
-                                &raw const t_8
+                            __begin: {
+                                t_2 = [id(t, buffer) as *mut Expression];
+                                &raw const t_2
                             } as *const *mut Expression,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_7.live()
+                    t_3.live()
                 },
             ) as *mut Expression,
-            js_type::kUnknown,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"v".as_ptr(),
-                __size_: 1,
-                _of: std::marker::PhantomData,
-            },
+            JsType::Unknown,
+            basic_string_view::<i8, CharTraitsI8> { __data: c"v".as_ptr(), __size: 1, _of: std::marker::PhantomData },
         );
-        PushAll(out, t_6.live());
+        push_all(out, t_4.live());
     }
     true
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GenSerializerRoundTrip_Lambda {
+pub struct GenSerializerRoundTripClosure {
     pub t: *mut *mut Tree,
 }
 
-impl GenSerializerRoundTrip_Lambda {
+impl GenSerializerRoundTripClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut MemberExpression {
-        Member(
+        member(
             *(*this).t,
-            Id(
+            id(
                 *(*this).t,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"d8".as_ptr(),
-                    __size_: 2,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"d8".as_ptr(),
+                    __size: 2,
                     _of: std::marker::PhantomData,
                 },
             ) as *mut Expression,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"serializer".as_ptr(),
-                __size_: 10,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"serializer".as_ptr(),
+                __size: 10,
                 _of: std::marker::PhantomData,
             },
         )
     }
 }
 
-// --- FastApiCall ------------------------------------------------------------
+// --- fast_api_call ------------------------------------------------------------
 
-pub static kFastApiCallNoParamsChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static FAST_API_CALL_NO_PARAMS_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kFastApiCallNoParamsChance() {
-    Tunable::ctor(
-        kFastApiCallNoParamsChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.FastApiCall.no_params_chance".as_ptr(),
-            __size_: 39,
+pub unsafe fn start_fast_api_call_no_params_chance() {
+    Tunable::construct(
+        FAST_API_CALL_NO_PARAMS_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.FastApiCall.no_params_chance".as_ptr(),
+            __size: 39,
             _of: std::marker::PhantomData,
         },
         0.5,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that the calling function has no parameters".as_ptr(),
-            __size_: 55,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that the calling function has no parameters".as_ptr(),
+            __size: 55,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kFastApiCallMaxParams: rt::Global<Tunable> = rt::Global::zeroed();
+pub static FAST_API_CALL_MAX_PARAMS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kFastApiCallMaxParams() {
-    Tunable::ctor(
-        kFastApiCallMaxParams.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.FastApiCall.max_params".as_ptr(),
-            __size_: 33,
+pub unsafe fn start_fast_api_call_max_params() {
+    Tunable::construct(
+        FAST_API_CALL_MAX_PARAMS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.FastApiCall.max_params".as_ptr(),
+            __size: 33,
             _of: std::marker::PhantomData,
         },
         4.0,
         1.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most parameters of the calling function".as_ptr(),
-            __size_: 39,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most parameters of the calling function".as_ptr(),
+            __size: 39,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kFastApiCallParamArgumentChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static FAST_API_CALL_PARAM_ARGUMENT_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kFastApiCallParamArgumentChance() {
-    Tunable::ctor(
-        kFastApiCallParamArgumentChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.FastApiCall.param_argument_chance".as_ptr(),
-            __size_: 44,
+pub unsafe fn start_fast_api_call_param_argument_chance() {
+    Tunable::construct(
+        FAST_API_CALL_PARAM_ARGUMENT_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.FastApiCall.param_argument_chance".as_ptr(),
+            __size: 44,
             _of: std::marker::PhantomData,
         },
         0.3,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that an argument of the API call is a parameter of the calling function".as_ptr(),
-            __size_: 83,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that an argument of the API call is a parameter of the calling function".as_ptr(),
+            __size: 83,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kFastApiCallEdgeValueChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static FAST_API_CALL_EDGE_VALUE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kFastApiCallEdgeValueChance() {
-    Tunable::ctor(
-        kFastApiCallEdgeValueChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.FastApiCall.edge_value_chance".as_ptr(),
-            __size_: 40,
+pub unsafe fn start_fast_api_call_edge_value_chance() {
+    Tunable::construct(
+        FAST_API_CALL_EDGE_VALUE_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.FastApiCall.edge_value_chance".as_ptr(),
+            __size: 40,
             _of: std::marker::PhantomData,
         },
         0.3,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that a numeric argument is an edge value of the C integer and float types".as_ptr(),
-            __size_: 85,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that a numeric argument is an edge value of the C integer and float types".as_ptr(),
+            __size: 85,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kFastApiCallMaxStatements: rt::Global<Tunable> = rt::Global::zeroed();
+pub static FAST_API_CALL_MAX_STATEMENTS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kFastApiCallMaxStatements() {
-    Tunable::ctor(
-        kFastApiCallMaxStatements.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.FastApiCall.max_statements".as_ptr(),
-            __size_: 37,
+pub unsafe fn start_fast_api_call_max_statements() {
+    Tunable::construct(
+        FAST_API_CALL_MAX_STATEMENTS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.FastApiCall.max_statements".as_ptr(),
+            __size: 37,
             _of: std::marker::PhantomData,
         },
         3.0,
         1.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most generated statements in the calling function before the API call".as_ptr(),
-            __size_: 69,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most generated statements in the calling function before the API call".as_ptr(),
+            __size: 69,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kFastApiCallGuardCallsChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static FAST_API_CALL_GUARD_CALLS_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kFastApiCallGuardCallsChance() {
-    Tunable::ctor(
-        kFastApiCallGuardCallsChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.FastApiCall.guard_calls_chance".as_ptr(),
-            __size_: 41,
+pub unsafe fn start_fast_api_call_guard_calls_chance() {
+    Tunable::construct(
+        FAST_API_CALL_GUARD_CALLS_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.FastApiCall.guard_calls_chance".as_ptr(),
+            __size: 41,
             _of: std::marker::PhantomData,
         },
         0.5,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that the calls of the calling function are guarded".as_ptr(),
-            __size_: 62,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that the calls of the calling function are guarded".as_ptr(),
+            __size: 62,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kFastApiCallTurbofanChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static FAST_API_CALL_TURBOFAN_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kFastApiCallTurbofanChance() {
-    Tunable::ctor(
-        kFastApiCallTurbofanChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.FastApiCall.turbofan_chance".as_ptr(),
-            __size_: 38,
+pub unsafe fn start_fast_api_call_turbofan_chance() {
+    Tunable::construct(
+        FAST_API_CALL_TURBOFAN_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.FastApiCall.turbofan_chance".as_ptr(),
+            __size: 38,
             _of: std::marker::PhantomData,
         },
         0.6,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability of %OptimizeFunctionOnNextCall rather than %OptimizeMaglevOnNextCall".as_ptr(),
-            __size_: 80,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability of %OptimizeFunctionOnNextCall rather than %OptimizeMaglevOnNextCall".as_ptr(),
+            __size: 80,
             _of: std::marker::PhantomData,
         },
     );
@@ -1286,7 +1263,7 @@ pub struct FastApiMethod {
     pub typed_array: *const i8,
 }
 
-pub static kFastApiMethods: rt::Const<[FastApiMethod; 42]> = rt::Const::new([
+pub static FAST_API_METHODS: rt::Const<[FastApiMethod; 42]> = rt::Const::new([
     FastApiMethod { name: c"add_32bit_int".as_ptr(), args: c"iu".as_ptr(), typed_array: std::ptr::null::<i8>() },
     FastApiMethod { name: c"add_all".as_ptr(), args: c"iulwfd".as_ptr(), typed_array: std::ptr::null::<i8>() },
     FastApiMethod {
@@ -1417,20 +1394,20 @@ pub static kFastApiMethods: rt::Const<[FastApiMethod; 42]> = rt::Const::new([
 
 /// A number for an argument of C type `kind`: often an edge value of the C
 /// types, else a generated number.
-pub unsafe fn FastApiNumber(cg: *mut CodeGen, kind: i8) -> *mut Expression {
+pub unsafe fn fast_api_number(cg: *mut CodeGen, kind: i8) -> *mut Expression {
     let r = CodeGen::rng(cg);
     let t = CodeGen::tree(cg);
-    if !Random::Chance(r, Tunable::call(kFastApiCallEdgeValueChance.p())) {
+    if !Random::chance(r, Tunable::call(FAST_API_CALL_EDGE_VALUE_CHANCE.p())) {
         if kind as u8 == b'f' || kind as u8 == b'd' {
-            return CodeGen::Value(cg, js_type::kNumber, 1);
+            return CodeGen::value(cg, JsType::Number, 1);
         }
-        return CodeGen::Integer(cg);
+        return CodeGen::integer(cg);
     }
-    Num(t, *(FastApiNumber_kEdges.p() as *const f64).add(Random::Index(r, size_of::<[f64; 20]>() / size_of::<f64>())))
+    num(t, *(FAST_API_NUMBER_EDGES.p() as *const f64).add(Random::index(r, size_of::<[f64; 20]>() / size_of::<f64>())))
         as *mut Expression
 }
 
-pub static FastApiNumber_kEdges: rt::Const<[f64; 20]> = rt::Const::new([
+pub static FAST_API_NUMBER_EDGES: rt::Const<[f64; 20]> = rt::Const::new([
     0.0,
     -0.0,
     1.0,
@@ -1454,83 +1431,81 @@ pub static FastApiNumber_kEdges: rt::Const<[f64; 20]> = rt::Const::new([
 ]);
 
 /// An argument of `kind` for a FastCAPI method. `api` is the receiver.
-pub unsafe fn FastApiArgument(
+pub unsafe fn fast_api_argument(
     cg: *mut CodeGen,
     kind: i8,
     method: *const FastApiMethod,
-    api: basic_string_view<i8, char_traits_i8>,
+    api: basic_string_view<i8, CharTraitsI8>,
 ) -> *mut Expression {
     let r = CodeGen::rng(cg);
     let t = CodeGen::tree(cg);
-    let small_numbers = FastApiArgument_Lambda { r, cg };
+    let small_numbers = FastApiArgumentClosure { r, cg };
     match kind as u8 {
-        b'b' => CodeGen::Boolean(cg),
-        b'n' => CodeGen::BigInt(cg),
-        b's' => CodeGen::Value(cg, js_type::kString, 1),
+        b'b' => CodeGen::boolean(cg),
+        b'n' => CodeGen::bigint(cg),
+        b's' => CodeGen::value(cg, JsType::String, 1),
         b'U' => {
             let mut t_2 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
-            New(
+            rt::temp!(t_3, VectorExpressionPtrAllocator);
+            make(
                 t,
-                Id(
+                id(
                     t,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Uint8Array".as_ptr(),
-                        __size_: 10,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"Uint8Array".as_ptr(),
+                        __size: 10,
                         _of: std::marker::PhantomData,
                     },
                 ) as *mut Expression,
                 {
-                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                        t_1.p(),
+                    VectorExpressionPtrAllocator::construct_from_initializer_list(
+                        t_3.p(),
                         initializer_list::<*mut Expression> {
-                            __begin_: {
-                                t_2 = [Num(t, Random::Range(r, 0, 64) as f64) as *mut Expression];
+                            __begin: {
+                                t_2 = [num(t, Random::range(r, 0, 64) as f64) as *mut Expression];
                                 &raw const t_2
                             } as *const *mut Expression,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_1.live()
+                    t_3.live()
                 },
             ) as *mut Expression
         }
         b'A' => {
-            rt::temp!(t_3, __Cr_vector_Expression_ptr_1a37f);
-            FastApiArgument_Lambda::call(t_3.p(), &raw const small_numbers);
-            Array(t, t_3.live()) as *mut Expression
+            rt::temp!(t_3, VectorExpressionPtrAllocator);
+            FastApiArgumentClosure::call(t_3.p(), &raw const small_numbers);
+            array(t, t_3.live()) as *mut Expression
         }
         b'T' => {
-            let mut elements = __Cr_vector_Expression_ptr_1a37f::new();
-            let _elements = rt::guard(&raw mut elements);
-            let big = basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49((*method).typed_array)
-                .__Cr_find_i8_ptr_usize_const_47807(c"Big".as_ptr(), 0)
+            rt::scoped!(VectorExpressionPtrAllocator, elements = VectorExpressionPtrAllocator::new());
+            let big = basic_string_view::<i8, CharTraitsI8>::from_s((*method).typed_array)
+                .find_str_2(c"Big".as_ptr(), 0)
                 == 0;
-            let n = Random::SmallCount(r, Tunable::AsInt(kFastApiCallMaxParams.p()).wrapping_mul(2), 0.5);
+            let n = Random::small_count(r, Tunable::as_int(FAST_API_CALL_MAX_PARAMS.p()).wrapping_mul(2), 0.5);
             for _ in 0..n {
-                __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
+                VectorExpressionPtrAllocator::push_back_move_move(
                     &raw mut elements,
-                    if big { CodeGen::BigInt(cg) } else { FastApiNumber(cg, b'd' as i8) },
+                    if big { CodeGen::bigint(cg) } else { fast_api_number(cg, b'd' as i8) },
                 );
             }
             {
-                rt::temp!(t_5, __Cr_vector_Expression_ptr_1a37f);
-                let mut t_6 = rt::room!([*mut Expression; 1]);
-                rt::temp!(t_4, __Cr_vector_Expression_ptr_1a37f);
-                New(
+                rt::temp!(t_2, VectorExpressionPtrAllocator);
+                let mut t_3 = rt::room!([*mut Expression; 1]);
+                rt::temp!(t_4, VectorExpressionPtrAllocator);
+                make(
                     t,
-                    Id(t, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49((*method).typed_array))
-                        as *mut Expression,
+                    id(t, basic_string_view::<i8, CharTraitsI8>::from_s((*method).typed_array)) as *mut Expression,
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
                             t_4.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    *t_5.p() = __Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut elements);
-                                    t_6 = [Array(t, t_5.live()) as *mut Expression];
-                                    &raw const t_6
+                                __begin: {
+                                    *t_2.p() = VectorExpressionPtrAllocator::new_move(&raw mut elements);
+                                    t_3 = [array(t, t_2.live()) as *mut Expression];
+                                    &raw const t_3
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
                         t_4.live()
@@ -1539,41 +1514,41 @@ pub unsafe fn FastApiArgument(
             }
         }
         b'p' => {
-            if Random::Coin(r) {
-                CallMethod(
+            if Random::coin(r) {
+                call_method(
                     t,
-                    Id(t, api) as *mut Expression,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"get_pointer".as_ptr(),
-                        __size_: 11,
+                    id(t, api) as *mut Expression,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"get_pointer".as_ptr(),
+                        __size: 11,
                         _of: std::marker::PhantomData,
                     },
-                    &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::new()).0,
+                    &mut rt::scoped(VectorExpressionPtrAllocator::new()).0,
                 ) as *mut Expression
             } else {
-                Null(t) as *mut Expression
+                null(t) as *mut Expression
             }
         }
-        b'x' => CodeGen::Value(cg, js_type::kUnknown, 1),
-        _ => FastApiNumber(cg, kind),
+        b'x' => CodeGen::value(cg, JsType::Unknown, 1),
+        _ => fast_api_number(cg, kind),
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastApiArgument_Lambda {
+pub struct FastApiArgumentClosure {
     pub r: *mut Random,
     pub cg: *mut CodeGen,
 }
 
-impl FastApiArgument_Lambda {
+impl FastApiArgumentClosure {
     #[inline]
-    pub unsafe fn call(ret: *mut __Cr_vector_Expression_ptr_1a37f, this: *const Self) {
-        *ret = __Cr_vector_Expression_ptr_1a37f::new();
+    pub unsafe fn call(ret: *mut VectorExpressionPtrAllocator, this: *const Self) {
+        *ret = VectorExpressionPtrAllocator::new();
         let _elements = rt::guard(ret);
-        let n = Random::SmallCount((*this).r, Tunable::AsInt(kFastApiCallMaxParams.p()).wrapping_mul(2), 0.5);
+        let n = Random::small_count((*this).r, Tunable::as_int(FAST_API_CALL_MAX_PARAMS.p()).wrapping_mul(2), 0.5);
         for _ in 0..n {
-            __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(ret, FastApiNumber((*this).cg, b'd' as i8));
+            VectorExpressionPtrAllocator::push_back_move_move(ret, fast_api_number((*this).cg, b'd' as i8));
         }
         core::mem::forget(_elements);
     }
@@ -1585,214 +1560,206 @@ impl FastApiArgument_Lambda {
 /// prepares the function, calls it twice, optimizes it and calls it again.
 /// This port knows more methods than Fuzzilli: all the methods of
 /// src/d8/d8-test.cc that work without Wasm, and the fast attribute.
-pub unsafe fn GenFastApiCall(
+pub unsafe fn gen_fast_api_call(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
-    mut out: *mut __Cr_vector_Statement_ptr_35b77,
+    mut out: *mut VectorStatementPtrAllocator,
 ) -> bool {
     let r = GenContext::rng(ctx);
-    let mut t = T(ctx);
-    Push(
+    let mut t = self::t(ctx);
+    push(
         out,
-        CodeGen::Declare(
+        CodeGen::declare(
             cg,
-            New(
+            make(
                 t,
-                Member(
+                member(
                     t,
-                    Member(
+                    member(
                         t,
-                        Id(
+                        id(
                             t,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"d8".as_ptr(),
-                                __size_: 2,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"d8".as_ptr(),
+                                __size: 2,
                                 _of: std::marker::PhantomData,
                             },
                         ) as *mut Expression,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"test".as_ptr(),
-                            __size_: 4,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"test".as_ptr(),
+                            __size: 4,
                             _of: std::marker::PhantomData,
                         },
                     ) as *mut Expression,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"FastCAPI".as_ptr(),
-                        __size_: 8,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"FastCAPI".as_ptr(),
+                        __size: 8,
                         _of: std::marker::PhantomData,
                     },
                 ) as *mut Expression,
-                &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::new()).0,
+                &mut rt::scoped(VectorExpressionPtrAllocator::new()).0,
             ) as *mut Expression,
-            js_type::kObject,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"api".as_ptr(),
-                __size_: 3,
-                _of: std::marker::PhantomData,
-            },
+            JsType::Object,
+            basic_string_view::<i8, CharTraitsI8> { __data: c"api".as_ptr(), __size: 3, _of: std::marker::PhantomData },
         ),
     );
-    let api = LastDeclared(ctx);
-    let mut fn_name = Builder::FreshName(
+    let api = last_declared(ctx);
+    let mut fn_name = Builder::fresh_name(
         (*ctx).builder,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"f".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"f".as_ptr(), __size: 1, _of: std::marker::PhantomData },
     );
-    rt::local!(f_ctx, GenContext);
-    GenContext::Nested(f_ctx, ctx, true, false, false, false);
-    let _f_ctx = rt::guard(f_ctx);
-    let param_count: i32 = if Random::Chance(r, Tunable::call(kFastApiCallNoParamsChance.p())) {
+    rt::object!(f_ctx = GenContext::nested(ctx, true, false, false, false));
+    let param_count: i32 = if Random::chance(r, Tunable::call(FAST_API_CALL_NO_PARAMS_CHANCE.p())) {
         0
     } else {
-        Random::Range(r, 1, Tunable::AsInt(kFastApiCallMaxParams.p()) as isize) as i32
+        Random::range(r, 1, Tunable::as_int(FAST_API_CALL_MAX_PARAMS.p()) as isize) as i32
     };
-    let mut params = vector_string_view::new();
-    let _params = rt::guard(&raw mut params);
+    rt::scoped!(VectorStringViewAllocator, params = VectorStringViewAllocator::new());
     for _ in 0..param_count {
-        vector_string_view::__Cr_push_back_T_780bf(
+        VectorStringViewAllocator::push_back_move_move(
             &raw mut params,
-            Builder::FreshName(
+            Builder::fresh_name(
                 (*ctx).builder,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"a".as_ptr(),
-                    __size_: 1,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"a".as_ptr(),
+                    __size: 1,
                     _of: std::marker::PhantomData,
                 },
             ),
         );
-        GenContext::Declare(f_ctx, *vector_string_view::back(&raw mut params), js_type::kUnknown, false);
+        GenContext::declare(f_ctx, *VectorStringViewAllocator::back(&raw mut params), JsType::Unknown, false);
     }
     let mut f_cg = CodeGen::new(f_ctx);
-    rt::local!(body, __Cr_vector_Statement_ptr_35b77);
-    CodeGen::Body(body, &raw mut f_cg, f_ctx, BodySize(r, Tunable::AsInt(kFastApiCallMaxStatements.p())));
-    let _body = rt::guard(body);
+    rt::object!(
+        VectorStatementPtrAllocator,
+        body = CodeGen::body(&raw mut f_cg, f_ctx, body_size(r, Tunable::as_int(FAST_API_CALL_MAX_STATEMENTS.p())))
+    );
     // The API call. A setter of the fast attribute has no result.
-    let kMethods: usize = size_of::<[FastApiMethod; 42]>() / size_of::<FastApiMethod>();
-    let result = Builder::FreshName(
+    let methods: usize = size_of::<[FastApiMethod; 42]>() / size_of::<FastApiMethod>();
+    let result = Builder::fresh_name(
         (*ctx).builder,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"r".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"r".as_ptr(), __size: 1, _of: std::marker::PhantomData },
     );
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    VectorStatementPtrAllocator::push_back_move_move(
         body,
-        Let(t, result, std::ptr::null_mut::<Expression>()) as *mut Statement,
+        let_(t, result, std::ptr::null_mut::<Expression>()) as *mut Statement,
     );
-    let pick = Random::Index(r, size_of::<[FastApiMethod; 42]>() / size_of::<FastApiMethod>() + 1);
-    let call: *mut Expression = if pick == kMethods {
-        let attribute = Member(
+    let pick = Random::index(r, size_of::<[FastApiMethod; 42]>() / size_of::<FastApiMethod>() + 1);
+    let call: *mut Expression = if pick == methods {
+        let attribute = member(
             t,
-            Id(t, api) as *mut Expression,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"fast_attribute".as_ptr(),
-                __size_: 14,
+            id(t, api) as *mut Expression,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"fast_attribute".as_ptr(),
+                __size: 14,
                 _of: std::marker::PhantomData,
             },
         ) as *mut Expression;
-        if Random::Coin(r) {
+        if Random::coin(r) {
             attribute
         } else {
-            Assign(t, attribute, FastApiNumber(&raw mut f_cg, b'i' as i8), assign_op::kAssign) as *mut Expression
+            assign(t, attribute, fast_api_number(&raw mut f_cg, b'i' as i8), AssignOp::Assign) as *mut Expression
         }
     } else {
-        let method = (kFastApiMethods.p() as *const FastApiMethod).add(pick);
-        let mut args = __Cr_vector_Expression_ptr_1a37f::new();
-        let _args = rt::guard(&raw mut args);
+        let method = (FAST_API_METHODS.p() as *const FastApiMethod).add(pick);
+        rt::scoped!(VectorExpressionPtrAllocator, args = VectorExpressionPtrAllocator::new());
         let mut k = (*method).args;
         while *k != 0 {
-            if !vector_string_view::empty(&raw const params)
-                && Random::Chance(r, Tunable::call(kFastApiCallParamArgumentChance.p()))
+            if !VectorStringViewAllocator::empty(&raw const params)
+                && Random::chance(r, Tunable::call(FAST_API_CALL_PARAM_ARGUMENT_CHANCE.p()))
             {
-                __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
+                VectorExpressionPtrAllocator::push_back_move_move(
                     &raw mut args,
-                    Id(t, *Random::Pick_83::<basic_string_view<i8, char_traits_i8>>(r, &raw mut params))
+                    id(t, *Random::pick_ref::<basic_string_view<i8, CharTraitsI8>>(r, &raw mut params))
                         as *mut Expression,
                 );
             } else {
-                __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
+                VectorExpressionPtrAllocator::push_back_move_move(
                     &raw mut args,
-                    FastApiArgument(&raw mut f_cg, *k, method, api),
+                    fast_api_argument(&raw mut f_cg, *k, method, api),
                 );
             }
             k = k.add(1);
         }
-        CallMethod(
+        call_method(
             t,
-            Id(t, api) as *mut Expression,
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49((*method).name),
-            &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut args)).0,
+            id(t, api) as *mut Expression,
+            basic_string_view::<i8, CharTraitsI8>::from_s((*method).name),
+            &mut rt::scoped(VectorExpressionPtrAllocator::new_move(&raw mut args)).0,
         ) as *mut Expression
     };
     {
         let mut t_2 = rt::room!([*mut Statement; 1]);
-        rt::temp!(t_1, __Cr_vector_Statement_ptr_35b77);
-        __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
-            t_1.p(),
+        rt::temp!(t_3, VectorStatementPtrAllocator);
+        VectorStatementPtrAllocator::construct_from_initializer_list(
+            t_3.p(),
             initializer_list::<*mut Statement> {
-                __begin_: {
-                    t_2 = [CodeGen::Stmt(
+                __begin: {
+                    t_2 = [CodeGen::stmt(
                         &raw mut f_cg,
-                        Assign(t, Id(t, result) as *mut Expression, call, assign_op::kAssign) as *mut Expression,
+                        assign(t, id(t, result) as *mut Expression, call, AssignOp::Assign) as *mut Expression,
                     )];
                     &raw const t_2
                 } as *const *mut Statement,
-                __size_: 1,
+                __size: 1,
             },
         );
-        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(body, Guarded(ctx, t_1.live()));
+        VectorStatementPtrAllocator::push_back_move_move(body, guarded(ctx, t_3.live()));
     }
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    VectorStatementPtrAllocator::push_back_move_move(
         body,
-        Return(t, Id(t, result) as *mut Expression) as *mut Statement,
+        return_(t, id(t, result) as *mut Expression) as *mut Statement,
     );
     let fn_: *mut FunctionDeclaration = {
-        rt::temp!(t_3, vector_string_view);
-        rt::temp!(t_4, __Cr_vector_Statement_ptr_35b77);
-        FunctionDecl(
+        rt::temp!(t_3, VectorStringViewAllocator);
+        rt::temp!(t_2, VectorStatementPtrAllocator);
+        function_decl(
             t,
             fn_name,
             {
-                vector_string_view::__Cr_ctor_T_b7b0f(t_3.p(), &raw const params);
+                VectorStringViewAllocator::construct_copy(t_3.p(), &raw const params);
                 t_3.live()
             },
             {
-                *t_4.p() = __Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(body);
-                t_4.live()
+                *t_2.p() = VectorStatementPtrAllocator::new_move(body);
+                t_2.live()
             },
             false,
             false,
         )
     };
-    Push(out, fn_ as *mut Statement);
-    GenContext::Declare(ctx, fn_name, js_type::kFunction, false);
+    push(out, fn_ as *mut Statement);
+    GenContext::declare(ctx, fn_name, JsType::Function, false);
     // The same arguments for each call (V8CommonProfile.swift:1204-1215).
-    let mut arg_names = vector_string_view::new();
-    let _arg_names = rt::guard(&raw mut arg_names);
-    let arg_count = Random::Range(r, 0, param_count.wrapping_add(1) as isize) as i32;
+    rt::scoped!(VectorStringViewAllocator, arg_names = VectorStringViewAllocator::new());
+    let arg_count = Random::range(r, 0, param_count.wrapping_add(1) as isize) as i32;
     for _ in 0..arg_count {
-        Push(
+        push(
             out,
-            CodeGen::Declare(
+            CodeGen::declare(
                 cg,
-                FastApiNumber(
+                fast_api_number(
                     cg,
-                    Random::Pick_87::<i8>(
+                    Random::pick_initializer_list::<i8>(
                         r,
                         initializer_list::<i8> {
-                            __begin_: &[b'i' as i8, b'd' as i8] as *const [i8; 2] as *const i8,
-                            __size_: 2,
+                            __begin: &[b'i' as i8, b'd' as i8] as *const [i8; 2] as *const i8,
+                            __size: 2,
                         },
                     ),
                 ),
-                js_type::kNumber,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"x".as_ptr(),
-                    __size_: 1,
+                JsType::Number,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"x".as_ptr(),
+                    __size: 1,
                     _of: std::marker::PhantomData,
                 },
             ),
         );
-        vector_string_view::__Cr_push_back_T_780bf(&raw mut arg_names, LastDeclared(ctx));
+        VectorStringViewAllocator::push_back_move_move(&raw mut arg_names, last_declared(ctx));
     }
-    let guard_calls = Random::Chance(r, Tunable::call(kFastApiCallGuardCallsChance.p()));
-    let call_fn = GenFastApiCall_Lambda {
+    let guard_calls = Random::chance(r, Tunable::call(FAST_API_CALL_GUARD_CALLS_CHANCE.p()));
+    let call_fn = GenFastApiCallClosure {
         arg_names: &raw mut arg_names,
         t: &raw mut t,
         cg,
@@ -1801,135 +1768,131 @@ pub unsafe fn GenFastApiCall(
         guard_calls: &raw const guard_calls,
         ctx,
     };
-    GenFastApiCall_Lambda::call(&raw const call_fn);
+    GenFastApiCallClosure::call(&raw const call_fn);
     {
-        let mut t_6 = rt::room!([*mut Expression; 1]);
-        rt::temp!(t_5, __Cr_vector_Expression_ptr_1a37f);
-        Push(
+        let mut t_2 = rt::room!([*mut Expression; 1]);
+        rt::temp!(t_3, VectorExpressionPtrAllocator);
+        push(
             out,
-            CodeGen::Stmt(
+            CodeGen::stmt(
                 cg,
-                Native(
+                native(
                     t,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"PrepareFunctionForOptimization".as_ptr(),
-                        __size_: 30,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"PrepareFunctionForOptimization".as_ptr(),
+                        __size: 30,
                         _of: std::marker::PhantomData,
                     },
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                            t_5.p(),
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
+                            t_3.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_6 = [Id(t, fn_name) as *mut Expression];
-                                    &raw const t_6
+                                __begin: {
+                                    t_2 = [id(t, fn_name) as *mut Expression];
+                                    &raw const t_2
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
-                        t_5.live()
+                        t_3.live()
                     },
                 ) as *mut Expression,
             ),
         );
     }
-    GenFastApiCall_Lambda::call(&raw const call_fn);
-    GenFastApiCall_Lambda::call(&raw const call_fn);
+    GenFastApiCallClosure::call(&raw const call_fn);
+    GenFastApiCallClosure::call(&raw const call_fn);
     {
-        let mut t_8 = rt::room!([*mut Expression; 1]);
-        rt::temp!(t_7, __Cr_vector_Expression_ptr_1a37f);
-        Push(
+        let mut t_2 = rt::room!([*mut Expression; 1]);
+        rt::temp!(t_3, VectorExpressionPtrAllocator);
+        push(
             out,
-            CodeGen::Stmt(
+            CodeGen::stmt(
                 cg,
-                Native(
+                native(
                     t,
-                    if Random::Chance(r, Tunable::call(kFastApiCallTurbofanChance.p())) {
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"OptimizeFunctionOnNextCall".as_ptr(),
-                            __size_: 26,
+                    if Random::chance(r, Tunable::call(FAST_API_CALL_TURBOFAN_CHANCE.p())) {
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"OptimizeFunctionOnNextCall".as_ptr(),
+                            __size: 26,
                             _of: std::marker::PhantomData,
                         }
                     } else {
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"OptimizeMaglevOnNextCall".as_ptr(),
-                            __size_: 24,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"OptimizeMaglevOnNextCall".as_ptr(),
+                            __size: 24,
                             _of: std::marker::PhantomData,
                         }
                     },
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                            t_7.p(),
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
+                            t_3.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_8 = [Id(t, fn_name) as *mut Expression];
-                                    &raw const t_8
+                                __begin: {
+                                    t_2 = [id(t, fn_name) as *mut Expression];
+                                    &raw const t_2
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
-                        t_7.live()
+                        t_3.live()
                     },
                 ) as *mut Expression,
             ),
         );
     }
-    GenFastApiCall_Lambda::call(&raw const call_fn);
+    GenFastApiCallClosure::call(&raw const call_fn);
     true
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GenFastApiCall_Lambda {
-    pub arg_names: *mut vector_string_view,
+pub struct GenFastApiCallClosure {
+    pub arg_names: *mut VectorStringViewAllocator,
     pub t: *mut *mut Tree,
     pub cg: *mut CodeGen,
-    pub fn_name: *mut basic_string_view<i8, char_traits_i8>,
-    pub out: *mut *mut __Cr_vector_Statement_ptr_35b77,
+    pub fn_name: *mut basic_string_view<i8, CharTraitsI8>,
+    pub out: *mut *mut VectorStatementPtrAllocator,
     pub guard_calls: *const bool,
     pub ctx: *mut GenContext,
 }
 
-impl GenFastApiCall_Lambda {
+impl GenFastApiCallClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let mut args = __Cr_vector_Expression_ptr_1a37f::new();
-        let _args = rt::guard(&raw mut args);
+        rt::scoped!(VectorExpressionPtrAllocator, args = VectorExpressionPtrAllocator::new());
         for a in rt::values(
-            vector_string_view::begin((*this).arg_names).__i_,
-            vector_string_view::end((*this).arg_names).__i_,
+            VectorStringViewAllocator::begin((*this).arg_names).__i,
+            VectorStringViewAllocator::end((*this).arg_names).__i,
         ) {
-            __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
-                &raw mut args,
-                Id(*(*this).t, a) as *mut Expression,
-            );
+            VectorExpressionPtrAllocator::push_back_move_move(&raw mut args, id(*(*this).t, a) as *mut Expression);
         }
-        let s = CodeGen::Stmt(
+        let s = CodeGen::stmt(
             (*this).cg,
-            Call(
+            call(
                 *(*this).t,
-                Id(*(*this).t, *(*this).fn_name) as *mut Expression,
-                &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut args)).0,
+                id(*(*this).t, *(*this).fn_name) as *mut Expression,
+                &mut rt::scoped(VectorExpressionPtrAllocator::new_move(&raw mut args)).0,
             ) as *mut Expression,
         );
         {
-            let mut t_2 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_1, __Cr_vector_Statement_ptr_35b77);
-            Push(
+            let mut t = rt::room!([*mut Statement; 1]);
+            rt::temp!(t_2, VectorStatementPtrAllocator);
+            push(
                 *(*this).out,
                 if *(*this).guard_calls {
-                    Guarded((*this).ctx, {
-                        __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
-                            t_1.p(),
+                    guarded((*this).ctx, {
+                        VectorStatementPtrAllocator::construct_from_initializer_list(
+                            t_2.p(),
                             initializer_list::<*mut Statement> {
-                                __begin_: {
-                                    t_2 = [s];
-                                    &raw const t_2
+                                __begin: {
+                                    t = [s];
+                                    &raw const t
                                 } as *const *mut Statement,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
-                        t_1.live()
+                        t_2.live()
                     })
                 } else {
                     s
@@ -1941,148 +1904,148 @@ impl GenFastApiCall_Lambda {
 
 // --- HomomorphicFeedback ----------------------------------------------------
 
-pub static kHomomorphicFeedbackMinObjects: rt::Global<Tunable> = rt::Global::zeroed();
+pub static HOMOMORPHIC_FEEDBACK_MIN_OBJECTS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kHomomorphicFeedbackMinObjects() {
-    Tunable::ctor(
-        kHomomorphicFeedbackMinObjects.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.HomomorphicFeedback.min_objects".as_ptr(),
-            __size_: 42,
+pub unsafe fn start_homomorphic_feedback_min_objects() {
+    Tunable::construct(
+        HOMOMORPHIC_FEEDBACK_MIN_OBJECTS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.HomomorphicFeedback.min_objects".as_ptr(),
+            __size: 42,
             _of: std::marker::PhantomData,
         },
         5.0,
         2.0,
         32.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"fewest objects".as_ptr(),
-            __size_: 14,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"fewest objects".as_ptr(),
+            __size: 14,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kHomomorphicFeedbackMaxObjects: rt::Global<Tunable> = rt::Global::zeroed();
+pub static HOMOMORPHIC_FEEDBACK_MAX_OBJECTS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kHomomorphicFeedbackMaxObjects() {
-    Tunable::ctor(
-        kHomomorphicFeedbackMaxObjects.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.HomomorphicFeedback.max_objects".as_ptr(),
-            __size_: 42,
+pub unsafe fn start_homomorphic_feedback_max_objects() {
+    Tunable::construct(
+        HOMOMORPHIC_FEEDBACK_MAX_OBJECTS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.HomomorphicFeedback.max_objects".as_ptr(),
+            __size: 42,
             _of: std::marker::PhantomData,
         },
         8.0,
         2.0,
         32.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most objects".as_ptr(),
-            __size_: 12,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most objects".as_ptr(),
+            __size: 12,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kHomomorphicFeedbackWarmupObjects: rt::Global<Tunable> = rt::Global::zeroed();
+pub static HOMOMORPHIC_FEEDBACK_WARMUP_OBJECTS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kHomomorphicFeedbackWarmupObjects() {
-    Tunable::ctor(
-        kHomomorphicFeedbackWarmupObjects.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.HomomorphicFeedback.warmup_objects".as_ptr(),
-            __size_: 45,
+pub unsafe fn start_homomorphic_feedback_warmup_objects() {
+    Tunable::construct(
+        HOMOMORPHIC_FEEDBACK_WARMUP_OBJECTS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.HomomorphicFeedback.warmup_objects".as_ptr(),
+            __size: 45,
             _of: std::marker::PhantomData,
         },
         5.0,
         1.0,
         32.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"objects passed to the consumer before the optimization request".as_ptr(),
-            __size_: 62,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"objects passed to the consumer before the optimization request".as_ptr(),
+            __size: 62,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kHomomorphicFeedbackPoolSize: rt::Global<Tunable> = rt::Global::zeroed();
+pub static HOMOMORPHIC_FEEDBACK_POOL_SIZE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kHomomorphicFeedbackPoolSize() {
-    Tunable::ctor(
-        kHomomorphicFeedbackPoolSize.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.HomomorphicFeedback.pool_size".as_ptr(),
-            __size_: 40,
+pub unsafe fn start_homomorphic_feedback_pool_size() {
+    Tunable::construct(
+        HOMOMORPHIC_FEEDBACK_POOL_SIZE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.HomomorphicFeedback.pool_size".as_ptr(),
+            __size: 40,
             _of: std::marker::PhantomData,
         },
         6.0,
         1.0,
         8.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"property names in the shared pool".as_ptr(),
-            __size_: 33,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"property names in the shared pool".as_ptr(),
+            __size: 33,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kHomomorphicFeedbackLoadChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static HOMOMORPHIC_FEEDBACK_LOAD_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kHomomorphicFeedbackLoadChance() {
-    Tunable::ctor(
-        kHomomorphicFeedbackLoadChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.HomomorphicFeedback.load_chance".as_ptr(),
-            __size_: 42,
+pub unsafe fn start_homomorphic_feedback_load_chance() {
+    Tunable::construct(
+        HOMOMORPHIC_FEEDBACK_LOAD_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.HomomorphicFeedback.load_chance".as_ptr(),
+            __size: 42,
             _of: std::marker::PhantomData,
         },
         0.7,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that the consumer loads the common property first".as_ptr(),
-            __size_: 61,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that the consumer loads the common property first".as_ptr(),
+            __size: 61,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kHomomorphicFeedbackMaxStatements: rt::Global<Tunable> = rt::Global::zeroed();
+pub static HOMOMORPHIC_FEEDBACK_MAX_STATEMENTS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kHomomorphicFeedbackMaxStatements() {
-    Tunable::ctor(
-        kHomomorphicFeedbackMaxStatements.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.HomomorphicFeedback.max_statements".as_ptr(),
-            __size_: 45,
+pub unsafe fn start_homomorphic_feedback_max_statements() {
+    Tunable::construct(
+        HOMOMORPHIC_FEEDBACK_MAX_STATEMENTS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.HomomorphicFeedback.max_statements".as_ptr(),
+            __size: 45,
             _of: std::marker::PhantomData,
         },
         3.0,
         1.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most generated statements in the consumer".as_ptr(),
-            __size_: 41,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most generated statements in the consumer".as_ptr(),
+            __size: 41,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kHomomorphicFeedbackGuardChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static HOMOMORPHIC_FEEDBACK_GUARD_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kHomomorphicFeedbackGuardChance() {
-    Tunable::ctor(
-        kHomomorphicFeedbackGuardChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.HomomorphicFeedback.guard_chance".as_ptr(),
-            __size_: 43,
+pub unsafe fn start_homomorphic_feedback_guard_chance() {
+    Tunable::construct(
+        HOMOMORPHIC_FEEDBACK_GUARD_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.HomomorphicFeedback.guard_chance".as_ptr(),
+            __size: 43,
             _of: std::marker::PhantomData,
         },
         0.5,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that the calls in the loops are guarded".as_ptr(),
-            __size_: 51,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that the calls in the loops are guarded".as_ptr(),
+            __size: 51,
             _of: std::marker::PhantomData,
         },
     );
@@ -2094,155 +2057,152 @@ pub unsafe fn start_kHomomorphicFeedbackGuardChance() {
 /// objects share a map. A consumer loads the common property. It warms up on
 /// some objects, is optimized and then runs on all objects. The homomorphic
 /// mode of ShapeChange (generators.cc) is similar, with fresh names.
-pub unsafe fn GenHomomorphicFeedback(
+pub unsafe fn gen_homomorphic_feedback(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
-    mut out: *mut __Cr_vector_Statement_ptr_35b77,
+    mut out: *mut VectorStatementPtrAllocator,
 ) -> bool {
     let r = GenContext::rng(ctx);
-    let mut t = T(ctx);
-    let pool = Tunable::AsInt(kHomomorphicFeedbackPoolSize.p());
-    let min_objects = Tunable::AsInt(kHomomorphicFeedbackMinObjects.p());
-    let total = Random::Range(
+    let mut t = self::t(ctx);
+    let pool = Tunable::as_int(HOMOMORPHIC_FEEDBACK_POOL_SIZE.p());
+    let min_objects = Tunable::as_int(HOMOMORPHIC_FEEDBACK_MIN_OBJECTS.p());
+    let total = Random::range(
         r,
         min_objects as isize,
-        min_objects.max(Tunable::AsInt(kHomomorphicFeedbackMaxObjects.p())) as isize,
+        min_objects.max(Tunable::as_int(HOMOMORPHIC_FEEDBACK_MAX_OBJECTS.p())) as isize,
     ) as i32;
-    let common = PoolName(r, pool);
-    let mut objects = vector_string_view::new();
-    let _objects = rt::guard(&raw mut objects);
+    let common = pool_name(r, pool);
+    rt::scoped!(VectorStringViewAllocator, objects = VectorStringViewAllocator::new());
     for _ in 0..total {
         {
             let mut t_2 = rt::room!([*mut Node; 1]);
-            rt::temp!(t_1, __Cr_vector_Node_ptr_bfb49);
-            Push(
+            rt::temp!(t_3, VectorNodePtrAllocator);
+            push(
                 out,
-                CodeGen::Declare(
+                CodeGen::declare(
                     cg,
-                    Object(t, {
-                        __Cr_vector_Node_ptr_bfb49::__Cr_ctor_T_494ed(
-                            t_1.p(),
+                    object(t, {
+                        VectorNodePtrAllocator::construct_from_initializer_list(
+                            t_3.p(),
                             initializer_list::<*mut Node> {
-                                __begin_: {
-                                    t_2 = [Prop(t, PoolName(r, pool), CodeGen::Value(cg, js_type::kUnknown, 1))
+                                __begin: {
+                                    t_2 = [prop(t, pool_name(r, pool), CodeGen::value(cg, JsType::Unknown, 1))
                                         as *mut Node];
                                     &raw const t_2
                                 } as *const *mut Node,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
-                        t_1.live()
+                        t_3.live()
                     }) as *mut Expression,
-                    js_type::kObject,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"o".as_ptr(),
-                        __size_: 1,
+                    JsType::Object,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"o".as_ptr(),
+                        __size: 1,
                         _of: std::marker::PhantomData,
                     },
                 ),
             );
         }
-        vector_string_view::__Cr_push_back_T_780bf(&raw mut objects, LastDeclared(ctx));
+        VectorStringViewAllocator::push_back_move_move(&raw mut objects, last_declared(ctx));
     }
     for pass in 0..2i32 {
-        for o in
-            rt::values(vector_string_view::begin(&raw mut objects).__i_, vector_string_view::end(&raw mut objects).__i_)
-        {
-            let name: basic_string_view<i8, char_traits_i8> = if pass == 0 { common } else { PoolName(r, pool) };
-            Push(
+        for o in rt::values(
+            VectorStringViewAllocator::begin(&raw mut objects).__i,
+            VectorStringViewAllocator::end(&raw mut objects).__i,
+        ) {
+            let name: basic_string_view<i8, CharTraitsI8> = if pass == 0 { common } else { pool_name(r, pool) };
+            push(
                 out,
-                CodeGen::Stmt(
+                CodeGen::stmt(
                     cg,
-                    Assign(
+                    assign(
                         t,
-                        Member(t, Id(t, o) as *mut Expression, name) as *mut Expression,
-                        CodeGen::Value(cg, js_type::kUnknown, 1),
-                        assign_op::kAssign,
+                        member(t, id(t, o) as *mut Expression, name) as *mut Expression,
+                        CodeGen::value(cg, JsType::Unknown, 1),
+                        AssignOp::Assign,
                     ) as *mut Expression,
                 ),
             );
         }
     }
     // V8CommonProfile.swift:819-828.
-    let mut fn_name = Builder::FreshName(
+    let mut fn_name = Builder::fresh_name(
         (*ctx).builder,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"f".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"f".as_ptr(), __size: 1, _of: std::marker::PhantomData },
     );
-    let param = Builder::FreshName(
+    let param = Builder::fresh_name(
         (*ctx).builder,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"o".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"o".as_ptr(), __size: 1, _of: std::marker::PhantomData },
     );
-    rt::local!(f_ctx, GenContext);
-    GenContext::Nested(f_ctx, ctx, true, false, false, false);
-    let _f_ctx = rt::guard(f_ctx);
-    GenContext::Declare(f_ctx, param, js_type::kObject, false);
+    rt::object!(f_ctx = GenContext::nested(ctx, true, false, false, false));
+    GenContext::declare(f_ctx, param, JsType::Object, false);
     let mut f_cg = CodeGen::new(f_ctx);
-    let mut body = __Cr_vector_Statement_ptr_35b77::new();
-    let _body = rt::guard(&raw mut body);
-    if Random::Chance(r, Tunable::call(kHomomorphicFeedbackLoadChance.p())) {
-        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    rt::scoped!(VectorStatementPtrAllocator, body = VectorStatementPtrAllocator::new());
+    if Random::chance(r, Tunable::call(HOMOMORPHIC_FEEDBACK_LOAD_CHANCE.p())) {
+        VectorStatementPtrAllocator::push_back_move_move(
             &raw mut body,
-            CodeGen::Declare(
+            CodeGen::declare(
                 &raw mut f_cg,
-                Member(t, Id(t, param) as *mut Expression, common) as *mut Expression,
-                js_type::kUnknown,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"v".as_ptr(),
-                    __size_: 1,
+                member(t, id(t, param) as *mut Expression, common) as *mut Expression,
+                JsType::Unknown,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"v".as_ptr(),
+                    __size: 1,
                     _of: std::marker::PhantomData,
                 },
             ),
         );
     }
     {
-        rt::temp!(t_3, __Cr_vector_Statement_ptr_35b77);
-        CodeGen::Body(
+        rt::temp!(t_3, VectorStatementPtrAllocator);
+        CodeGen::body(
             t_3.p(),
             &raw mut f_cg,
             f_ctx,
-            BodySize(r, Tunable::AsInt(kHomomorphicFeedbackMaxStatements.p())),
+            body_size(r, Tunable::as_int(HOMOMORPHIC_FEEDBACK_MAX_STATEMENTS.p())),
         );
-        PushAll(&raw mut body, t_3.live());
+        push_all(&raw mut body, t_3.live());
     }
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    VectorStatementPtrAllocator::push_back_move_move(
         &raw mut body,
-        Return(t, CodeGen::Value(&raw mut f_cg, js_type::kUnknown, 1)) as *mut Statement,
+        return_(t, CodeGen::value(&raw mut f_cg, JsType::Unknown, 1)) as *mut Statement,
     );
     {
-        let mut t_5 = rt::room!([basic_string_view<i8, char_traits_i8>; 1]);
-        rt::temp!(t_4, vector_string_view);
-        rt::temp!(t_6, __Cr_vector_Statement_ptr_35b77);
-        Push(
+        let mut t_2 = rt::room!([basic_string_view<i8, CharTraitsI8>; 1]);
+        rt::temp!(t_3, VectorStringViewAllocator);
+        rt::temp!(t_4, VectorStatementPtrAllocator);
+        push(
             out,
-            FunctionDecl(
+            function_decl(
                 t,
                 fn_name,
                 {
-                    vector_string_view::__Cr_ctor_T_494ed(
-                        t_4.p(),
-                        initializer_list_string_view {
-                            __begin_: {
-                                t_5 = [param];
-                                &raw const t_5
-                            } as *const basic_string_view<i8, char_traits_i8>,
-                            __size_: 1,
+                    VectorStringViewAllocator::construct_from_initializer_list(
+                        t_3.p(),
+                        InitializerListStringView {
+                            __begin: {
+                                t_2 = [param];
+                                &raw const t_2
+                            } as *const basic_string_view<i8, CharTraitsI8>,
+                            __size: 1,
                         },
                     );
-                    t_4.live()
+                    t_3.live()
                 },
                 {
-                    *t_6.p() = __Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(&raw mut body);
-                    t_6.live()
+                    *t_4.p() = VectorStatementPtrAllocator::new_move(&raw mut body);
+                    t_4.live()
                 },
                 false,
                 false,
             ) as *mut Statement,
         );
     }
-    GenContext::Declare(ctx, fn_name, js_type::kFunction, false);
+    GenContext::declare(ctx, fn_name, JsType::Function, false);
     // V8CommonProfile.swift:830-848.
-    let guard = Random::Chance(r, Tunable::call(kHomomorphicFeedbackGuardChance.p()));
-    let loop_ = GenHomomorphicFeedback_Lambda {
+    let guard = Random::chance(r, Tunable::call(HOMOMORPHIC_FEEDBACK_GUARD_CHANCE.p()));
+    let loop_ = GenHomomorphicFeedbackClosure {
         t: &raw mut t,
         objects: &raw mut objects,
         ctx,
@@ -2252,158 +2212,153 @@ pub unsafe fn GenHomomorphicFeedback(
         guard: &raw const guard,
     };
     {
-        let mut t_8 = rt::room!([*mut Expression; 1]);
-        rt::temp!(t_7, __Cr_vector_Expression_ptr_1a37f);
-        Push(
+        let mut t_2 = rt::room!([*mut Expression; 1]);
+        rt::temp!(t_3, VectorExpressionPtrAllocator);
+        push(
             out,
-            CodeGen::Stmt(
+            CodeGen::stmt(
                 cg,
-                Native(
+                native(
                     t,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"PrepareFunctionForOptimization".as_ptr(),
-                        __size_: 30,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"PrepareFunctionForOptimization".as_ptr(),
+                        __size: 30,
                         _of: std::marker::PhantomData,
                     },
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                            t_7.p(),
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
+                            t_3.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_8 = [Id(t, fn_name) as *mut Expression];
-                                    &raw const t_8
+                                __begin: {
+                                    t_2 = [id(t, fn_name) as *mut Expression];
+                                    &raw const t_2
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
-                        t_7.live()
+                        t_3.live()
                     },
                 ) as *mut Expression,
             ),
         );
     }
-    GenHomomorphicFeedback_Lambda::call(
+    GenHomomorphicFeedbackClosure::call(
         &raw const loop_,
-        total.min(Tunable::AsInt(kHomomorphicFeedbackWarmupObjects.p())),
+        total.min(Tunable::as_int(HOMOMORPHIC_FEEDBACK_WARMUP_OBJECTS.p())),
     );
     {
-        let mut t_10 = rt::room!([*mut Expression; 1]);
-        rt::temp!(t_9, __Cr_vector_Expression_ptr_1a37f);
-        Push(
+        let mut t_2 = rt::room!([*mut Expression; 1]);
+        rt::temp!(t_3, VectorExpressionPtrAllocator);
+        push(
             out,
-            CodeGen::Stmt(
+            CodeGen::stmt(
                 cg,
-                Native(
+                native(
                     t,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"OptimizeFunctionOnNextCall".as_ptr(),
-                        __size_: 26,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"OptimizeFunctionOnNextCall".as_ptr(),
+                        __size: 26,
                         _of: std::marker::PhantomData,
                     },
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                            t_9.p(),
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
+                            t_3.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_10 = [Id(t, fn_name) as *mut Expression];
-                                    &raw const t_10
+                                __begin: {
+                                    t_2 = [id(t, fn_name) as *mut Expression];
+                                    &raw const t_2
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
-                        t_9.live()
+                        t_3.live()
                     },
                 ) as *mut Expression,
             ),
         );
     }
-    GenHomomorphicFeedback_Lambda::call(&raw const loop_, total);
+    GenHomomorphicFeedbackClosure::call(&raw const loop_, total);
     true
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GenHomomorphicFeedback_Lambda {
+pub struct GenHomomorphicFeedbackClosure {
     pub t: *mut *mut Tree,
-    pub objects: *mut vector_string_view,
+    pub objects: *mut VectorStringViewAllocator,
     pub ctx: *mut GenContext,
     pub cg: *mut CodeGen,
-    pub fn_name: *mut basic_string_view<i8, char_traits_i8>,
-    pub out: *mut *mut __Cr_vector_Statement_ptr_35b77,
+    pub fn_name: *mut basic_string_view<i8, CharTraitsI8>,
+    pub out: *mut *mut VectorStatementPtrAllocator,
     pub guard: *const bool,
 }
 
-impl GenHomomorphicFeedback_Lambda {
+impl GenHomomorphicFeedbackClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, count: i32) {
-        let mut elements = __Cr_vector_Expression_ptr_1a37f::new();
-        let _elements = rt::guard(&raw mut elements);
+        rt::scoped!(VectorExpressionPtrAllocator, elements = VectorExpressionPtrAllocator::new());
         for i in 0..count {
-            __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
+            VectorExpressionPtrAllocator::push_back_move_move(
                 &raw mut elements,
-                Id(*(*this).t, *vector_string_view::op_index((*this).objects, i as usize)) as *mut Expression,
+                id(*(*this).t, *VectorStringViewAllocator::index((*this).objects, i as usize)) as *mut Expression,
             );
         }
-        let x = Builder::FreshName(
+        let x = Builder::fresh_name(
             (*(*this).ctx).builder,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"x".as_ptr(),
-                __size_: 1,
-                _of: std::marker::PhantomData,
-            },
+            basic_string_view::<i8, CharTraitsI8> { __data: c"x".as_ptr(), __size: 1, _of: std::marker::PhantomData },
         );
         let call: *mut Statement = {
-            let mut t_2 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
-            CodeGen::Stmt(
+            let mut t = rt::room!([*mut Expression; 1]);
+            rt::temp!(t_2, VectorExpressionPtrAllocator);
+            CodeGen::stmt(
                 (*this).cg,
-                Call(*(*this).t, Id(*(*this).t, *(*this).fn_name) as *mut Expression, {
-                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                        t_1.p(),
+                ast_builder::call(*(*this).t, id(*(*this).t, *(*this).fn_name) as *mut Expression, {
+                    VectorExpressionPtrAllocator::construct_from_initializer_list(
+                        t_2.p(),
                         initializer_list::<*mut Expression> {
-                            __begin_: {
-                                t_2 = [Id(*(*this).t, x) as *mut Expression];
-                                &raw const t_2
+                            __begin: {
+                                t = [id(*(*this).t, x) as *mut Expression];
+                                &raw const t
                             } as *const *mut Expression,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_1.live()
+                    t_2.live()
                 }) as *mut Expression,
             )
         };
         {
-            rt::temp!(t_5, __Cr_vector_Expression_ptr_1a37f);
-            let mut t_6 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_4, __Cr_vector_Statement_ptr_35b77);
-            let mut t_7 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_3, __Cr_vector_Statement_ptr_35b77);
-            Push(
+            rt::temp!(t, VectorExpressionPtrAllocator);
+            let mut t_2 = rt::room!([*mut Statement; 1]);
+            rt::temp!(t_4, VectorStatementPtrAllocator);
+            let mut t_5 = rt::room!([*mut Statement; 1]);
+            rt::temp!(t_3, VectorStatementPtrAllocator);
+            push(
                 *(*this).out,
-                ForOf(
+                for_of(
                     *(*this).t,
-                    variable_kind::kConst,
+                    VariableKind::Const,
                     x,
-                    Array(*(*this).t, {
-                        *t_5.p() = __Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut elements);
-                        t_5.live()
+                    array(*(*this).t, {
+                        *t.p() = VectorExpressionPtrAllocator::new_move(&raw mut elements);
+                        t.live()
                     }) as *mut Expression,
-                    Block(*(*this).t, {
-                        __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
+                    block(*(*this).t, {
+                        VectorStatementPtrAllocator::construct_from_initializer_list(
                             t_3.p(),
                             initializer_list::<*mut Statement> {
-                                __begin_: {
-                                    t_7 = [if *(*this).guard {
-                                        Guarded((*this).ctx, {
-                                            __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
+                                __begin: {
+                                    t_5 = [if *(*this).guard {
+                                        guarded((*this).ctx, {
+                                            VectorStatementPtrAllocator::construct_from_initializer_list(
                                                 t_4.p(),
                                                 initializer_list::<*mut Statement> {
-                                                    __begin_: {
-                                                        t_6 = [call];
-                                                        &raw const t_6
+                                                    __begin: {
+                                                        t_2 = [call];
+                                                        &raw const t_2
                                                     }
                                                         as *const *mut Statement,
-                                                    __size_: 1,
+                                                    __size: 1,
                                                 },
                                             );
                                             t_4.live()
@@ -2411,9 +2366,9 @@ impl GenHomomorphicFeedback_Lambda {
                                     } else {
                                         call
                                     }];
-                                    &raw const t_7
+                                    &raw const t_5
                                 } as *const *mut Statement,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
                         t_3.live()
@@ -2427,128 +2382,128 @@ impl GenHomomorphicFeedback_Lambda {
 
 // --- ProtoAssignSeq ---------------------------------------------------------
 
-pub static kProtoAssignSeqMinStores: rt::Global<Tunable> = rt::Global::zeroed();
+pub static PROTO_ASSIGN_SEQ_MIN_STORES: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kProtoAssignSeqMinStores() {
-    Tunable::ctor(
-        kProtoAssignSeqMinStores.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.ProtoAssignSeq.min_stores".as_ptr(),
-            __size_: 36,
+pub unsafe fn start_proto_assign_seq_min_stores() {
+    Tunable::construct(
+        PROTO_ASSIGN_SEQ_MIN_STORES.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.ProtoAssignSeq.min_stores".as_ptr(),
+            __size: 36,
             _of: std::marker::PhantomData,
         },
         2.0,
         1.0,
         64.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"fewest stores to the prototype in a row".as_ptr(),
-            __size_: 39,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"fewest stores to the prototype in a row".as_ptr(),
+            __size: 39,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kProtoAssignSeqMaxStores: rt::Global<Tunable> = rt::Global::zeroed();
+pub static PROTO_ASSIGN_SEQ_MAX_STORES: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kProtoAssignSeqMaxStores() {
-    Tunable::ctor(
-        kProtoAssignSeqMaxStores.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.ProtoAssignSeq.max_stores".as_ptr(),
-            __size_: 36,
+pub unsafe fn start_proto_assign_seq_max_stores() {
+    Tunable::construct(
+        PROTO_ASSIGN_SEQ_MAX_STORES.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.ProtoAssignSeq.max_stores".as_ptr(),
+            __size: 36,
             _of: std::marker::PhantomData,
         },
         1e01,
         1.0,
         64.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most stores to the prototype in a row".as_ptr(),
-            __size_: 37,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most stores to the prototype in a row".as_ptr(),
+            __size: 37,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kProtoAssignSeqPoolSize: rt::Global<Tunable> = rt::Global::zeroed();
+pub static PROTO_ASSIGN_SEQ_POOL_SIZE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kProtoAssignSeqPoolSize() {
-    Tunable::ctor(
-        kProtoAssignSeqPoolSize.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.ProtoAssignSeq.pool_size".as_ptr(),
-            __size_: 35,
+pub unsafe fn start_proto_assign_seq_pool_size() {
+    Tunable::construct(
+        PROTO_ASSIGN_SEQ_POOL_SIZE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.ProtoAssignSeq.pool_size".as_ptr(),
+            __size: 35,
             _of: std::marker::PhantomData,
         },
         6.0,
         1.0,
         8.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"property names in the shared pool".as_ptr(),
-            __size_: 33,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"property names in the shared pool".as_ptr(),
+            __size: 33,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kProtoAssignSeqMaxParams: rt::Global<Tunable> = rt::Global::zeroed();
+pub static PROTO_ASSIGN_SEQ_MAX_PARAMS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kProtoAssignSeqMaxParams() {
-    Tunable::ctor(
-        kProtoAssignSeqMaxParams.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.ProtoAssignSeq.max_params".as_ptr(),
-            __size_: 36,
+pub unsafe fn start_proto_assign_seq_max_params() {
+    Tunable::construct(
+        PROTO_ASSIGN_SEQ_MAX_PARAMS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.ProtoAssignSeq.max_params".as_ptr(),
+            __size: 36,
             _of: std::marker::PhantomData,
         },
         2.0,
         0.0,
         8.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most parameters of the containing function and of the function that gets the prototype stores"
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most parameters of the containing function and of the function that gets the prototype stores"
                 .as_ptr(),
-            __size_: 93,
+            __size: 93,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kProtoAssignSeqMaxStatements: rt::Global<Tunable> = rt::Global::zeroed();
+pub static PROTO_ASSIGN_SEQ_MAX_STATEMENTS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kProtoAssignSeqMaxStatements() {
-    Tunable::ctor(
-        kProtoAssignSeqMaxStatements.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.ProtoAssignSeq.max_statements".as_ptr(),
-            __size_: 40,
+pub unsafe fn start_proto_assign_seq_max_statements() {
+    Tunable::construct(
+        PROTO_ASSIGN_SEQ_MAX_STATEMENTS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.ProtoAssignSeq.max_statements".as_ptr(),
+            __size: 40,
             _of: std::marker::PhantomData,
         },
         3.0,
         1.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most generated statements in each body of the template".as_ptr(),
-            __size_: 54,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most generated statements in each body of the template".as_ptr(),
+            __size: 54,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kProtoAssignSeqSuperClassChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static PROTO_ASSIGN_SEQ_SUPER_CLASS_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kProtoAssignSeqSuperClassChance() {
-    Tunable::ctor(
-        kProtoAssignSeqSuperClassChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.ProtoAssignSeq.super_class_chance".as_ptr(),
-            __size_: 44,
+pub unsafe fn start_proto_assign_seq_super_class_chance() {
+    Tunable::construct(
+        PROTO_ASSIGN_SEQ_SUPER_CLASS_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.ProtoAssignSeq.super_class_chance".as_ptr(),
+            __size: 44,
             _of: std::marker::PhantomData,
         },
         0.5,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that a class extends a visible class or a builtin constructor".as_ptr(),
-            __size_: 73,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that a class extends a visible class or a builtin constructor".as_ptr(),
+            __size: 73,
             _of: std::marker::PhantomData,
         },
     );
@@ -2561,53 +2516,50 @@ pub unsafe fn start_kProtoAssignSeqSuperClassChance() {
 /// `new` in a try block. Arrows, generators and async functions are not
 /// constructors. The proto_seq mode of ShapeChange (generators.cc) is a
 /// simpler version.
-pub unsafe fn GenProtoAssignSeq(
+pub unsafe fn gen_proto_assign_seq(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
-    out: *mut __Cr_vector_Statement_ptr_35b77,
+    out: *mut VectorStatementPtrAllocator,
 ) -> bool {
     let r = GenContext::rng(ctx);
-    let t = T(ctx);
-    let pool = Tunable::AsInt(kProtoAssignSeqPoolSize.p());
-    let max_statements = Tunable::AsInt(kProtoAssignSeqMaxStatements.p());
-    let outer_name = Builder::FreshName(
+    let t = self::t(ctx);
+    let pool = Tunable::as_int(PROTO_ASSIGN_SEQ_POOL_SIZE.p());
+    let max_statements = Tunable::as_int(PROTO_ASSIGN_SEQ_MAX_STATEMENTS.p());
+    let outer_name = Builder::fresh_name(
         (*ctx).builder,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"f".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"f".as_ptr(), __size: 1, _of: std::marker::PhantomData },
     );
-    rt::local!(o_ctx, GenContext);
-    GenContext::Nested(o_ctx, ctx, true, false, false, false);
-    let _o_ctx = rt::guard(o_ctx);
-    rt::local!(outer_params, __Cr_vector_Expression_ptr_1a37f);
-    CodeGen::Parameters(
-        outer_params,
-        cg,
-        o_ctx,
-        Random::Range(r, 0, Tunable::AsInt(kProtoAssignSeqMaxParams.p()) as isize) as i32,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
-        std::ptr::null_mut::<vector_string_view>(),
-        std::ptr::null_mut::<vector_JsType>(),
+    rt::object!(o_ctx = GenContext::nested(ctx, true, false, false, false));
+    rt::object!(
+        VectorExpressionPtrAllocator,
+        outer_params = CodeGen::parameters(
+            cg,
+            o_ctx,
+            Random::range(r, 0, Tunable::as_int(PROTO_ASSIGN_SEQ_MAX_PARAMS.p()) as isize) as i32,
+            basic_string_view::<i8, CharTraitsI8> { __data: c"a".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+            std::ptr::null_mut::<VectorStringViewAllocator>(),
+            std::ptr::null_mut::<VectorJsType>()
+        )
     );
-    let _outer_params = rt::guard(outer_params);
     let mut o_cg = CodeGen::new(o_ctx);
-    let mut outer = __Cr_vector_Statement_ptr_35b77::new();
-    let _outer = rt::guard(&raw mut outer);
+    rt::scoped!(VectorStatementPtrAllocator, outer = VectorStatementPtrAllocator::new());
     // V8CommonProfile.swift:1225-1241.
-    let fn_ = Builder::FreshName(
+    let fn_ = Builder::fresh_name(
         (*ctx).builder,
-        basic_string_view::<i8, char_traits_i8> { __data_: c"g".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"g".as_ptr(), __size: 1, _of: std::marker::PhantomData },
     );
-    let kind = Random::Index(r, 6);
+    let kind = Random::index(r, 6);
     if kind == 5 {
         let mut super_class: *mut Expression = std::ptr::null_mut::<Expression>();
-        if Random::Chance(r, Tunable::call(kProtoAssignSeqSuperClassChance.p())) {
-            super_class = CodeGen::Variable(&raw mut o_cg, js_type::kClass) as *mut Expression;
+        if Random::chance(r, Tunable::call(PROTO_ASSIGN_SEQ_SUPER_CLASS_CHANCE.p())) {
+            super_class = CodeGen::variable(&raw mut o_cg, JsType::Class) as *mut Expression;
             if super_class.is_null() {
-                super_class = Id(
+                super_class = id(
                     t,
-                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(Random::Pick_87::<*const i8>(
+                    basic_string_view::<i8, CharTraitsI8>::from_s(Random::pick_initializer_list::<*const i8>(
                         r,
                         initializer_list::<*const i8> {
-                            __begin_: &[
+                            __begin: &[
                                 c"Object".as_ptr(),
                                 c"Array".as_ptr(),
                                 c"Error".as_ptr(),
@@ -2615,474 +2567,455 @@ pub unsafe fn GenProtoAssignSeq(
                                 c"Promise".as_ptr(),
                                 c"Uint8Array".as_ptr(),
                             ] as *const [*const i8; 6] as *const *const i8,
-                            __size_: 6,
+                            __size: 6,
                         },
                     )),
                 ) as *mut Expression;
             }
         }
-        let mut members = __Cr_vector_Node_ptr_bfb49::new();
-        let _members = rt::guard(&raw mut members);
-        let fields = Random::SmallCount(r, max_statements, 0.5);
+        rt::scoped!(VectorNodePtrAllocator, members = VectorNodePtrAllocator::new());
+        let fields = Random::small_count(r, max_statements, 0.5);
         for _ in 0..fields {
-            rt::local!(f_ctx, GenContext);
-            GenContext::Nested(f_ctx, o_ctx, true, true, false, false);
-            let _f_ctx = rt::guard(f_ctx);
+            rt::object!(f_ctx = GenContext::nested(o_ctx, true, true, false, false));
             (*f_ctx).syntax.strict = true;
             (*f_ctx).syntax.in_class_field = true;
             (*f_ctx).syntax.has_arguments = false;
             (*f_ctx).syntax.in_method = true;
             let mut f_cg = CodeGen::new(f_ctx);
-            __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(
+            VectorNodePtrAllocator::push_back_move_move(
                 &raw mut members,
-                ClassField(t, PoolName(r, pool), CodeGen::Value(&raw mut f_cg, js_type::kUnknown, 1), false)
+                class_field(t, pool_name(r, pool), CodeGen::value(&raw mut f_cg, JsType::Unknown, 1), false)
                     as *mut Node,
             );
         }
-        if Random::Coin(r) {
-            rt::local!(m_ctx, GenContext);
-            GenContext::Nested(m_ctx, o_ctx, true, false, false, false);
-            let _m_ctx = rt::guard(m_ctx);
+        if Random::coin(r) {
+            rt::object!(m_ctx = GenContext::nested(o_ctx, true, false, false, false));
             (*m_ctx).syntax.strict = true;
             (*m_ctx).syntax.in_method = true;
             (*m_ctx).syntax.has_super_class = !super_class.is_null();
             let mut m_cg = CodeGen::new(m_ctx);
-            rt::local!(m_body, __Cr_vector_Statement_ptr_35b77);
-            CodeGen::Body(m_body, &raw mut m_cg, m_ctx, BodySize(r, max_statements));
-            let _m_body = rt::guard(m_body);
-            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
-                m_body,
-                Return(t, CodeGen::Value(&raw mut m_cg, js_type::kUnknown, 1)) as *mut Statement,
+            rt::object!(
+                VectorStatementPtrAllocator,
+                m_body = CodeGen::body(&raw mut m_cg, m_ctx, body_size(r, max_statements))
             );
-            __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(
+            VectorStatementPtrAllocator::push_back_move_move(
+                m_body,
+                return_(t, CodeGen::value(&raw mut m_cg, JsType::Unknown, 1)) as *mut Statement,
+            );
+            VectorNodePtrAllocator::push_back_move_move(
                 &raw mut members,
-                ClassMethod(
+                class_method(
                     t,
-                    PoolName(r, pool),
-                    Function(
+                    pool_name(r, pool),
+                    function(
                         t,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: rt::EMPTY.as_ptr(),
-                            __size_: 0,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: rt::EMPTY.as_ptr(),
+                            __size: 0,
                             _of: std::marker::PhantomData,
                         },
-                        &mut rt::scoped(vector_string_view::new()).0,
-                        &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(m_body)).0,
+                        &mut rt::scoped(VectorStringViewAllocator::new()).0,
+                        &mut rt::scoped(VectorStatementPtrAllocator::new_move(m_body)).0,
                         false,
                         false,
                     ),
-                    method_kind::kMethod,
+                    MethodKind::Method,
                     false,
                 ) as *mut Node,
             );
         }
-        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+        VectorStatementPtrAllocator::push_back_move_move(
             &raw mut outer,
-            ClassDecl(
-                t,
-                fn_,
-                super_class,
-                &mut rt::scoped(__Cr_vector_Node_ptr_bfb49::__Cr_new_T_8c437(&raw mut members)).0,
-            ) as *mut Statement,
+            class_decl(t, fn_, super_class, &mut rt::scoped(VectorNodePtrAllocator::new_move(&raw mut members)).0)
+                as *mut Statement,
         );
-        GenContext::Declare(o_ctx, fn_, js_type::kClass, true);
+        GenContext::declare(o_ctx, fn_, JsType::Class, true);
     } else {
         let is_arrow = kind == 1;
         let is_generator = kind == 2;
         let is_async = kind == 3;
-        rt::local!(g_ctx, GenContext);
-        GenContext::Nested(g_ctx, o_ctx, true, is_arrow, is_async, is_generator);
-        let _g_ctx = rt::guard(g_ctx);
-        rt::local!(params, __Cr_vector_Expression_ptr_1a37f);
-        CodeGen::Parameters(
-            params,
-            &raw mut o_cg,
-            g_ctx,
-            Random::Range(r, 0, Tunable::AsInt(kProtoAssignSeqMaxParams.p()) as isize) as i32,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"a".as_ptr(),
-                __size_: 1,
-                _of: std::marker::PhantomData,
-            },
-            std::ptr::null_mut::<vector_string_view>(),
-            std::ptr::null_mut::<vector_JsType>(),
+        rt::object!(g_ctx = GenContext::nested(o_ctx, true, is_arrow, is_async, is_generator));
+        rt::object!(
+            VectorExpressionPtrAllocator,
+            params = CodeGen::parameters(
+                &raw mut o_cg,
+                g_ctx,
+                Random::range(r, 0, Tunable::as_int(PROTO_ASSIGN_SEQ_MAX_PARAMS.p()) as isize) as i32,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"a".as_ptr(),
+                    __size: 1,
+                    _of: std::marker::PhantomData
+                },
+                std::ptr::null_mut::<VectorStringViewAllocator>(),
+                std::ptr::null_mut::<VectorJsType>()
+            )
         );
-        let _params = rt::guard(params);
         let mut g_cg = CodeGen::new(g_ctx);
-        let mut body = __Cr_vector_Statement_ptr_35b77::new();
-        let _body = rt::guard(&raw mut body);
+        rt::scoped!(VectorStatementPtrAllocator, body = VectorStatementPtrAllocator::new());
         if kind == 4 {
             // A constructor stores to `this` (V8CommonProfile.swift:1235).
-            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+            VectorStatementPtrAllocator::push_back_move_move(
                 &raw mut body,
-                CodeGen::Stmt(
+                CodeGen::stmt(
                     &raw mut g_cg,
-                    Assign(
+                    assign(
                         t,
-                        Member(t, This(t) as *mut Expression, PoolName(r, pool)) as *mut Expression,
-                        CodeGen::Value(&raw mut g_cg, js_type::kUnknown, 1),
-                        assign_op::kAssign,
+                        member(t, this_(t) as *mut Expression, pool_name(r, pool)) as *mut Expression,
+                        CodeGen::value(&raw mut g_cg, JsType::Unknown, 1),
+                        AssignOp::Assign,
                     ) as *mut Expression,
                 ),
             );
         }
         {
-            rt::temp!(t_1, __Cr_vector_Statement_ptr_35b77);
-            CodeGen::Body(t_1.p(), &raw mut g_cg, g_ctx, BodySize(r, max_statements));
-            PushAll(&raw mut body, t_1.live());
+            rt::temp!(t_2, VectorStatementPtrAllocator);
+            CodeGen::body(t_2.p(), &raw mut g_cg, g_ctx, body_size(r, max_statements));
+            push_all(&raw mut body, t_2.live());
         }
-        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+        VectorStatementPtrAllocator::push_back_move_move(
             &raw mut body,
-            Return(t, CodeGen::Value(&raw mut g_cg, js_type::kUnknown, 1)) as *mut Statement,
+            return_(t, CodeGen::value(&raw mut g_cg, JsType::Unknown, 1)) as *mut Statement,
         );
         if is_arrow {
-            let arrow = Arrow(
+            let arrow = ast_builder::arrow(
                 t,
-                &mut rt::scoped(vector_string_view::new()).0,
-                &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(&raw mut body)).0,
+                &mut rt::scoped(VectorStringViewAllocator::new()).0,
+                &mut rt::scoped(VectorStatementPtrAllocator::new_move(&raw mut body)).0,
                 false,
             );
-            __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(
-                &raw mut (*arrow).base_FunctionData.params,
-                params,
-            );
-            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+            VectorExpressionPtrAllocator::assign_move(&raw mut (*arrow).base_function_data.params, params);
+            VectorStatementPtrAllocator::push_back_move_move(
                 &raw mut outer,
-                Const(t, fn_, arrow as *mut Expression) as *mut Statement,
+                const_(t, fn_, arrow as *mut Expression) as *mut Statement,
             );
-            GenContext::Declare(o_ctx, fn_, js_type::kFunction, true);
+            GenContext::declare(o_ctx, fn_, JsType::Function, true);
         } else {
-            let decl = FunctionDecl(
+            let decl = function_decl(
                 t,
                 fn_,
-                &mut rt::scoped(vector_string_view::new()).0,
-                &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(&raw mut body)).0,
+                &mut rt::scoped(VectorStringViewAllocator::new()).0,
+                &mut rt::scoped(VectorStatementPtrAllocator::new_move(&raw mut body)).0,
                 is_async,
                 is_generator,
             );
-            __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(&raw mut (*decl).base_FunctionData.params, params);
-            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(&raw mut outer, decl as *mut Statement);
-            GenContext::Declare(o_ctx, fn_, if kind == 4 { js_type::kClass } else { js_type::kFunction }, false);
+            VectorExpressionPtrAllocator::assign_move(&raw mut (*decl).base_function_data.params, params);
+            VectorStatementPtrAllocator::push_back_move_move(&raw mut outer, decl as *mut Statement);
+            GenContext::declare(o_ctx, fn_, if kind == 4 { JsType::Class } else { JsType::Function }, false);
         }
     }
     // V8CommonProfile.swift:1242-1253. Arrows and async functions have no
     // prototype, so the stores then go to a new object.
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    VectorStatementPtrAllocator::push_back_move_move(
         &raw mut outer,
-        CodeGen::Declare(
+        CodeGen::declare(
             &raw mut o_cg,
-            Member(
+            member(
                 t,
-                Id(t, fn_) as *mut Expression,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"prototype".as_ptr(),
-                    __size_: 9,
+                id(t, fn_) as *mut Expression,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"prototype".as_ptr(),
+                    __size: 9,
                     _of: std::marker::PhantomData,
                 },
             ) as *mut Expression,
-            js_type::kUnknown,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"proto".as_ptr(),
-                __size_: 5,
+            JsType::Unknown,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"proto".as_ptr(),
+                __size: 5,
                 _of: std::marker::PhantomData,
             },
         ),
     );
     if kind == 1 || kind == 3 {
-        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+        VectorStatementPtrAllocator::push_back_move_move(
             &raw mut outer,
-            CodeGen::Stmt(
+            CodeGen::stmt(
                 &raw mut o_cg,
-                Assign(
+                assign(
                     t,
-                    Member(
+                    member(
                         t,
-                        Id(t, fn_) as *mut Expression,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"prototype".as_ptr(),
-                            __size_: 9,
+                        id(t, fn_) as *mut Expression,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"prototype".as_ptr(),
+                            __size: 9,
                             _of: std::marker::PhantomData,
                         },
                     ) as *mut Expression,
-                    Object(t, &mut rt::scoped(__Cr_vector_Node_ptr_bfb49::new()).0) as *mut Expression,
-                    assign_op::kAssign,
+                    object(t, &mut rt::scoped(VectorNodePtrAllocator::new()).0) as *mut Expression,
+                    AssignOp::Assign,
                 ) as *mut Expression,
             ),
         );
     }
     {
-        rt::temp!(t_2, __Cr_vector_Statement_ptr_35b77);
-        CodeGen::Body(t_2.p(), &raw mut o_cg, o_ctx, Random::SmallCount(r, max_statements, 0.5));
-        PushAll(&raw mut outer, t_2.live());
+        rt::temp!(t_2, VectorStatementPtrAllocator);
+        CodeGen::body(t_2.p(), &raw mut o_cg, o_ctx, Random::small_count(r, max_statements, 0.5));
+        push_all(&raw mut outer, t_2.live());
     }
-    let min_stores = Tunable::AsInt(kProtoAssignSeqMinStores.p());
-    let stores =
-        Random::Range(r, min_stores as isize, min_stores.max(Tunable::AsInt(kProtoAssignSeqMaxStores.p())) as isize)
-            as i32;
+    let min_stores = Tunable::as_int(PROTO_ASSIGN_SEQ_MIN_STORES.p());
+    let stores = Random::range(
+        r,
+        min_stores as isize,
+        min_stores.max(Tunable::as_int(PROTO_ASSIGN_SEQ_MAX_STORES.p())) as isize,
+    ) as i32;
     for _ in 0..stores {
-        let type_ = Random::Pick_87::<JsType>(
+        let type_ = Random::pick_initializer_list::<JsType>(
             r,
-            initializer_list::<u8> {
-                __begin_: &[js_type::kNumber, js_type::kString, js_type::kBoolean, js_type::kBigInt, js_type::kNullish]
+            initializer_list::<JsType> {
+                __begin: &[JsType::Number, JsType::String, JsType::Boolean, JsType::BigInt, JsType::Nullish]
                     as *const [JsType; 5] as *const JsType,
-                __size_: 5,
+                __size: 5,
             },
         );
-        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+        VectorStatementPtrAllocator::push_back_move_move(
             &raw mut outer,
-            CodeGen::Stmt(
+            CodeGen::stmt(
                 &raw mut o_cg,
-                Assign(
+                assign(
                     t,
-                    Member(
+                    member(
                         t,
-                        Member(
+                        member(
                             t,
-                            Id(t, fn_) as *mut Expression,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"prototype".as_ptr(),
-                                __size_: 9,
+                            id(t, fn_) as *mut Expression,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"prototype".as_ptr(),
+                                __size: 9,
                                 _of: std::marker::PhantomData,
                             },
                         ) as *mut Expression,
-                        PoolName(r, pool),
+                        pool_name(r, pool),
                     ) as *mut Expression,
-                    CodeGen::Value(&raw mut o_cg, type_, 1),
-                    assign_op::kAssign,
+                    CodeGen::value(&raw mut o_cg, type_, 1),
+                    AssignOp::Assign,
                 ) as *mut Expression,
             ),
         );
     }
     // V8CommonProfile.swift:1254-1261.
     {
-        rt::temp!(t_3, __Cr_vector_Statement_ptr_35b77);
-        CodeGen::Body(t_3.p(), &raw mut o_cg, o_ctx, Random::SmallCount(r, max_statements, 0.5));
-        PushAll(&raw mut outer, t_3.live());
+        rt::temp!(t_2, VectorStatementPtrAllocator);
+        CodeGen::body(t_2.p(), &raw mut o_cg, o_ctx, Random::small_count(r, max_statements, 0.5));
+        push_all(&raw mut outer, t_2.live());
     }
     {
-        rt::temp!(t_5, __Cr_vector_Expression_ptr_1a37f);
-        rt::temp!(t_4, __Cr_vector_Statement_ptr_35b77);
-        CodeGen::DeclareGuarded(
-            t_4.p(),
+        rt::temp!(t_2, VectorExpressionPtrAllocator);
+        rt::temp!(t_3, VectorStatementPtrAllocator);
+        CodeGen::declare_guarded(
+            t_3.p(),
             &raw mut o_cg,
-            New(t, Id(t, fn_) as *mut Expression, {
-                CodeGen::Arguments_i32(t_5.p(), &raw mut o_cg, 0, 2);
-                t_5.live()
+            make(t, id(t, fn_) as *mut Expression, {
+                CodeGen::arguments_i32(t_2.p(), &raw mut o_cg, 0, 2);
+                t_2.live()
             }) as *mut Expression,
-            js_type::kObject,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"o".as_ptr(),
-                __size_: 1,
-                _of: std::marker::PhantomData,
-            },
+            JsType::Object,
+            basic_string_view::<i8, CharTraitsI8> { __data: c"o".as_ptr(), __size: 1, _of: std::marker::PhantomData },
         );
-        PushAll(&raw mut outer, t_4.live());
+        push_all(&raw mut outer, t_3.live());
     }
     {
-        rt::temp!(t_6, __Cr_vector_Statement_ptr_35b77);
-        CodeGen::Body(t_6.p(), &raw mut o_cg, o_ctx, Random::SmallCount(r, max_statements, 0.5));
-        PushAll(&raw mut outer, t_6.live());
+        rt::temp!(t_2, VectorStatementPtrAllocator);
+        CodeGen::body(t_2.p(), &raw mut o_cg, o_ctx, Random::small_count(r, max_statements, 0.5));
+        push_all(&raw mut outer, t_2.live());
     }
-    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+    VectorStatementPtrAllocator::push_back_move_move(
         &raw mut outer,
-        Return(t, CodeGen::Value(&raw mut o_cg, js_type::kUnknown, 1)) as *mut Statement,
+        return_(t, CodeGen::value(&raw mut o_cg, JsType::Unknown, 1)) as *mut Statement,
     );
-    let decl = FunctionDecl(
+    let decl = function_decl(
         t,
         outer_name,
-        &mut rt::scoped(vector_string_view::new()).0,
-        &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(&raw mut outer)).0,
+        &mut rt::scoped(VectorStringViewAllocator::new()).0,
+        &mut rt::scoped(VectorStatementPtrAllocator::new_move(&raw mut outer)).0,
         false,
         false,
     );
-    let outer_arity = __Cr_vector_Expression_ptr_1a37f::size(outer_params);
-    __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(&raw mut (*decl).base_FunctionData.params, outer_params);
-    Push(out, decl as *mut Statement);
-    GenContext::Declare(ctx, outer_name, js_type::kFunction, false);
+    let outer_arity = VectorExpressionPtrAllocator::size(outer_params);
+    VectorExpressionPtrAllocator::assign_move(&raw mut (*decl).base_function_data.params, outer_params);
+    push(out, decl as *mut Statement);
+    GenContext::declare(ctx, outer_name, JsType::Function, false);
     // V8CommonProfile.swift:1263-1264.
     {
-        rt::temp!(t_7, __Cr_vector_Statement_ptr_35b77);
-        CodeGen::DeclareGuarded(
-            t_7.p(),
+        rt::temp!(t_2, VectorStatementPtrAllocator);
+        CodeGen::declare_guarded(
+            t_2.p(),
             cg,
-            CodeGen::CallWithArguments(cg, Id(t, outer_name) as *mut Expression, outer_arity as i32) as *mut Expression,
-            js_type::kUnknown,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"r".as_ptr(),
-                __size_: 1,
-                _of: std::marker::PhantomData,
-            },
+            CodeGen::call_with_arguments(cg, id(t, outer_name) as *mut Expression, outer_arity as i32)
+                as *mut Expression,
+            JsType::Unknown,
+            basic_string_view::<i8, CharTraitsI8> { __data: c"r".as_ptr(), __size: 1, _of: std::marker::PhantomData },
         );
-        PushAll(out, t_7.live());
+        push_all(out, t_2.live());
     }
     true
 }
 
 // --- MapTransitionFocus -----------------------------------------------------
 
-pub static kMapTransitionFocusMinSteps: rt::Global<Tunable> = rt::Global::zeroed();
+pub static MAP_TRANSITION_FOCUS_MIN_STEPS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kMapTransitionFocusMinSteps() {
-    Tunable::ctor(
-        kMapTransitionFocusMinSteps.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.MapTransitionFocus.min_steps".as_ptr(),
-            __size_: 39,
+pub unsafe fn start_map_transition_focus_min_steps() {
+    Tunable::construct(
+        MAP_TRANSITION_FOCUS_MIN_STEPS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.MapTransitionFocus.min_steps".as_ptr(),
+            __size: 39,
             _of: std::marker::PhantomData,
         },
         4.0,
         1.0,
         64.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"fewest focused steps in the block".as_ptr(),
-            __size_: 33,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"fewest focused steps in the block".as_ptr(),
+            __size: 33,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kMapTransitionFocusMaxSteps: rt::Global<Tunable> = rt::Global::zeroed();
+pub static MAP_TRANSITION_FOCUS_MAX_STEPS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kMapTransitionFocusMaxSteps() {
-    Tunable::ctor(
-        kMapTransitionFocusMaxSteps.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.MapTransitionFocus.max_steps".as_ptr(),
-            __size_: 39,
+pub unsafe fn start_map_transition_focus_max_steps() {
+    Tunable::construct(
+        MAP_TRANSITION_FOCUS_MAX_STEPS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.MapTransitionFocus.max_steps".as_ptr(),
+            __size: 39,
             _of: std::marker::PhantomData,
         },
         1e01,
         1.0,
         64.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most focused steps in the block".as_ptr(),
-            __size_: 31,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most focused steps in the block".as_ptr(),
+            __size: 31,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kMapTransitionFocusPoolSize: rt::Global<Tunable> = rt::Global::zeroed();
+pub static MAP_TRANSITION_FOCUS_POOL_SIZE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kMapTransitionFocusPoolSize() {
-    Tunable::ctor(
-        kMapTransitionFocusPoolSize.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.MapTransitionFocus.pool_size".as_ptr(),
-            __size_: 39,
+pub unsafe fn start_map_transition_focus_pool_size() {
+    Tunable::construct(
+        MAP_TRANSITION_FOCUS_POOL_SIZE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.MapTransitionFocus.pool_size".as_ptr(),
+            __size: 39,
             _of: std::marker::PhantomData,
         },
         6.0,
         1.0,
         8.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"property names in the shared pool".as_ptr(),
-            __size_: 33,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"property names in the shared pool".as_ptr(),
+            __size: 33,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kMapTransitionFocusMaxExtraProps: rt::Global<Tunable> = rt::Global::zeroed();
+pub static MAP_TRANSITION_FOCUS_MAX_EXTRA_PROPS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kMapTransitionFocusMaxExtraProps() {
-    Tunable::ctor(
-        kMapTransitionFocusMaxExtraProps.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.MapTransitionFocus.max_extra_props".as_ptr(),
-            __size_: 45,
+pub unsafe fn start_map_transition_focus_max_extra_props() {
+    Tunable::construct(
+        MAP_TRANSITION_FOCUS_MAX_EXTRA_PROPS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.MapTransitionFocus.max_extra_props".as_ptr(),
+            __size: 45,
             _of: std::marker::PhantomData,
         },
         3.0,
         0.0,
         8.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"properties of a new object after the first one".as_ptr(),
-            __size_: 46,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"properties of a new object after the first one".as_ptr(),
+            __size: 46,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kMapTransitionFocusMaxStores: rt::Global<Tunable> = rt::Global::zeroed();
+pub static MAP_TRANSITION_FOCUS_MAX_STORES: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kMapTransitionFocusMaxStores() {
-    Tunable::ctor(
-        kMapTransitionFocusMaxStores.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.MapTransitionFocus.max_stores".as_ptr(),
-            __size_: 40,
+pub unsafe fn start_map_transition_focus_max_stores() {
+    Tunable::construct(
+        MAP_TRANSITION_FOCUS_MAX_STORES.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.MapTransitionFocus.max_stores".as_ptr(),
+            __size: 40,
             _of: std::marker::PhantomData,
         },
         3.0,
         1.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most stores in one store step".as_ptr(),
-            __size_: 29,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most stores in one store step".as_ptr(),
+            __size: 29,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kMapTransitionFocusMakerCalls: rt::Global<Tunable> = rt::Global::zeroed();
+pub static MAP_TRANSITION_FOCUS_MAKER_CALLS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kMapTransitionFocusMakerCalls() {
-    Tunable::ctor(
-        kMapTransitionFocusMakerCalls.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.MapTransitionFocus.maker_calls".as_ptr(),
-            __size_: 41,
+pub unsafe fn start_map_transition_focus_maker_calls() {
+    Tunable::construct(
+        MAP_TRANSITION_FOCUS_MAKER_CALLS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.MapTransitionFocus.maker_calls".as_ptr(),
+            __size: 41,
             _of: std::marker::PhantomData,
         },
         3.0,
         1.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"objects made by each object maker, constructor or class".as_ptr(),
-            __size_: 55,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"objects made by each object maker, constructor or class".as_ptr(),
+            __size: 55,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kMapTransitionFocusLoopCount: rt::Global<Tunable> = rt::Global::zeroed();
+pub static MAP_TRANSITION_FOCUS_LOOP_COUNT: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kMapTransitionFocusLoopCount() {
-    Tunable::ctor(
-        kMapTransitionFocusLoopCount.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.MapTransitionFocus.loop_count".as_ptr(),
-            __size_: 40,
+pub unsafe fn start_map_transition_focus_loop_count() {
+    Tunable::construct(
+        MAP_TRANSITION_FOCUS_LOOP_COUNT.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.MapTransitionFocus.loop_count".as_ptr(),
+            __size: 40,
             _of: std::marker::PhantomData,
         },
         1e02,
         1.0,
         1e04,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"iterations of the loop that calls a function with objects".as_ptr(),
-            __size_: 57,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"iterations of the loop that calls a function with objects".as_ptr(),
+            __size: 57,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kMapTransitionFocusMaxStatements: rt::Global<Tunable> = rt::Global::zeroed();
+pub static MAP_TRANSITION_FOCUS_MAX_STATEMENTS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kMapTransitionFocusMaxStatements() {
-    Tunable::ctor(
-        kMapTransitionFocusMaxStatements.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.MapTransitionFocus.max_statements".as_ptr(),
-            __size_: 44,
+pub unsafe fn start_map_transition_focus_max_statements() {
+    Tunable::construct(
+        MAP_TRANSITION_FOCUS_MAX_STATEMENTS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.MapTransitionFocus.max_statements".as_ptr(),
+            __size: 44,
             _of: std::marker::PhantomData,
         },
         3.0,
         1.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most generated statements in a function of the block".as_ptr(),
-            __size_: 52,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most generated statements in a function of the block".as_ptr(),
+            __size: 52,
             _of: std::marker::PhantomData,
         },
     );
@@ -3091,70 +3024,71 @@ pub unsafe fn start_kMapTransitionFocusMaxStatements() {
 /// The weights of Fuzzilli's focused generators (V8CommonProfile.swift:575-588),
 /// in the order of the cases in MapTransitionFocus. The last step merges the
 /// function definition and the function call generators.
-pub static kMapTransitionStepWeights: rt::Const<[f64; 9]> =
+pub static MAP_TRANSITION_STEP_WEIGHTS: rt::Const<[f64; 9]> =
     rt::Const::new([2.0, 1.0, 1.0, 1.0, 1.0, 1e01, 1e01, 5.0, 4.0]);
 
 /// Fuzzilli's MapTransitionFuzzer (V8CommonProfile.swift:415-604). A block of
 /// focused steps works on a few objects and a small shared name pool. The steps
 /// make literals, makers, constructors and classes, and load, store or
 /// configure properties. Then %HeapObjectVerify checks each object of the block.
-pub unsafe fn GenMapTransitionFocus(
+pub unsafe fn gen_map_transition_focus(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
-    mut out: *mut __Cr_vector_Statement_ptr_35b77,
+    mut out: *mut VectorStatementPtrAllocator,
 ) -> bool {
     let r = GenContext::rng(ctx);
-    let mut t = T(ctx);
-    let pool = Tunable::AsInt(kMapTransitionFocusPoolSize.p());
-    let max_statements = Tunable::AsInt(kMapTransitionFocusMaxStatements.p());
-    let mut objects = vector_string_view::new();
-    let _objects = rt::guard(&raw mut objects);
+    let mut t = self::t(ctx);
+    let pool = Tunable::as_int(MAP_TRANSITION_FOCUS_POOL_SIZE.p());
+    let max_statements = Tunable::as_int(MAP_TRANSITION_FOCUS_MAX_STATEMENTS.p());
+    rt::scoped!(VectorStringViewAllocator, objects = VectorStringViewAllocator::new());
     // Property names "a" and up to max_extra_props names more, without
     // duplicates (V8CommonProfile.swift:430-446).
-    let mut names = GenMapTransitionFocus_Lambda_897 { r, pool: &raw const pool };
+    let mut names = GenMapTransitionFocusClosure { r, pool: &raw const pool };
     // A literal of `names` with values that `vcg` makes.
-    let mut literal = GenMapTransitionFocus_Lambda_910 { names: &raw mut names, t: &raw mut t };
-    let mut some_object = GenMapTransitionFocus_Lambda_917 { objects: &raw mut objects, t: &raw mut t, r };
+    let mut literal = GenMapTransitionFocusClosure_2 { names: &raw mut names, t: &raw mut t };
+    let mut some_object = GenMapTransitionFocusClosure_3 { objects: &raw mut objects, t: &raw mut t, r };
     // `count` objects from `new C()` or `maker()`.
     let make_objects =
-        GenMapTransitionFocus_Lambda_924 { t: &raw mut t, cg, out: &raw mut out, objects: &raw mut objects, ctx };
-    let min_steps = Tunable::AsInt(kMapTransitionFocusMinSteps.p());
-    let steps =
-        Random::Range(r, min_steps as isize, min_steps.max(Tunable::AsInt(kMapTransitionFocusMaxSteps.p())) as isize)
-            as i32;
-    rt::local!(weights, vector_f64);
-    vector_f64::__Cr_ctor_T_T_211_ffbdf(
-        weights,
-        __Cr_begin_T_23_2e67b::<f64, 9>(kMapTransitionStepWeights.p()),
-        __Cr_end_T_28_45b61::<f64, 9>(kMapTransitionStepWeights.p()),
+        GenMapTransitionFocusClosure_5 { t: &raw mut t, cg, out: &raw mut out, objects: &raw mut objects, ctx };
+    let min_steps = Tunable::as_int(MAP_TRANSITION_FOCUS_MIN_STEPS.p());
+    let steps = Random::range(
+        r,
+        min_steps as isize,
+        min_steps.max(Tunable::as_int(MAP_TRANSITION_FOCUS_MAX_STEPS.p())) as isize,
+    ) as i32;
+    rt::object!(
+        VectorF64Allocator,
+        weights = VectorF64Allocator::construct_with_first_first::<*const f64, *const f64>(
+            begin_const::<f64, 9>(MAP_TRANSITION_STEP_WEIGHTS.p()),
+            end_const::<f64, 9>(MAP_TRANSITION_STEP_WEIGHTS.p())
+        )
     );
-    let _weights = rt::guard(weights);
     for _ in 0..steps {
-        let mut kind = Random::Weighted(r, weights);
+        let mut kind = Random::weighted(r, weights);
         // Loads, stores and defineProperty need an object of the block.
-        if vector_string_view::empty(&raw const objects) && kind >= 5 && kind <= 7 {
+        if VectorStringViewAllocator::empty(&raw const objects) && kind >= 5 && kind <= 7 {
             kind = 1;
         }
         match kind {
             0 => {
                 // A primitive value (V8CommonProfile.swift:449-463).
-                let type_ = Random::Pick_87::<JsType>(
+                let type_ = Random::pick_initializer_list::<JsType>(
                     r,
-                    initializer_list::<u8> {
-                        __begin_: &[js_type::kNumber, js_type::kNumber, js_type::kString] as *const [JsType; 3]
+                    initializer_list::<JsType> {
+                        __begin: &[JsType::Number, JsType::Number, JsType::String] as *const [JsType; 3]
                             as *const JsType,
-                        __size_: 3,
+                        __size: 3,
                     },
                 );
-                Push(
+                push(
                     out,
-                    CodeGen::Declare(
+                    CodeGen::declare(
                         cg,
-                        if type_ == js_type::kString { CodeGen::String_(cg) } else { CodeGen::Number(cg) },
+                        if matches!(type_, JsType::String) { CodeGen::string(cg) } else { CodeGen::number(cg) },
                         type_,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"v".as_ptr(),
-                            __size_: 1,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"v".as_ptr(),
+                            __size: 1,
                             _of: std::marker::PhantomData,
                         },
                     ),
@@ -3162,259 +3096,244 @@ pub unsafe fn GenMapTransitionFocus(
             }
             1 => {
                 // An object literal (:464-471).
-                Push(
+                push(
                     out,
-                    CodeGen::Declare(
+                    CodeGen::declare(
                         cg,
-                        GenMapTransitionFocus_Lambda_910::call(&raw const literal, cg) as *mut Expression,
-                        js_type::kObject,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"o".as_ptr(),
-                            __size_: 1,
+                        GenMapTransitionFocusClosure_2::call(&raw const literal, cg) as *mut Expression,
+                        JsType::Object,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"o".as_ptr(),
+                            __size: 1,
                             _of: std::marker::PhantomData,
                         },
                     ),
                 );
-                vector_string_view::__Cr_push_back_T_780bf(&raw mut objects, LastDeclared(ctx));
+                VectorStringViewAllocator::push_back_move_move(&raw mut objects, last_declared(ctx));
             }
             2 => {
                 // An object maker called several times (:472-483).
-                let fn_ = Builder::FreshName(
+                let fn_ = Builder::fresh_name(
                     (*ctx).builder,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"mk".as_ptr(),
-                        __size_: 2,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"mk".as_ptr(),
+                        __size: 2,
                         _of: std::marker::PhantomData,
                     },
                 );
-                rt::local!(f_ctx, GenContext);
-                GenContext::Nested(f_ctx, ctx, true, false, false, false);
-                let _f_ctx = rt::guard(f_ctx);
-                rt::local!(params, __Cr_vector_Expression_ptr_1a37f);
-                CodeGen::Parameters(
-                    params,
-                    cg,
-                    f_ctx,
-                    Random::Index(r, 3) as i32,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"a".as_ptr(),
-                        __size_: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    std::ptr::null_mut::<vector_string_view>(),
-                    std::ptr::null_mut::<vector_JsType>(),
+                rt::object!(f_ctx = GenContext::nested(ctx, true, false, false, false));
+                rt::object!(
+                    VectorExpressionPtrAllocator,
+                    params = CodeGen::parameters(
+                        cg,
+                        f_ctx,
+                        Random::index(r, 3) as i32,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"a".as_ptr(),
+                            __size: 1,
+                            _of: std::marker::PhantomData
+                        },
+                        std::ptr::null_mut::<VectorStringViewAllocator>(),
+                        std::ptr::null_mut::<VectorJsType>()
+                    )
                 );
-                let _params = rt::guard(params);
-                let arity = __Cr_vector_Expression_ptr_1a37f::size(params) as i32;
+                let arity = VectorExpressionPtrAllocator::size(params) as i32;
                 let mut f_cg = CodeGen::new(f_ctx);
                 let decl: *mut FunctionDeclaration = {
-                    rt::temp!(t_2, vector_string_view);
+                    rt::temp!(t_2, VectorStringViewAllocator);
                     let mut t_3 = rt::room!([*mut Statement; 1]);
-                    rt::temp!(t_1, __Cr_vector_Statement_ptr_35b77);
-                    FunctionDecl(
+                    rt::temp!(t_4, VectorStatementPtrAllocator);
+                    function_decl(
                         t,
                         fn_,
                         {
-                            *t_2.p() = vector_string_view::new();
+                            *t_2.p() = VectorStringViewAllocator::new();
                             t_2.live()
                         },
                         {
-                            __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
-                                t_1.p(),
+                            VectorStatementPtrAllocator::construct_from_initializer_list(
+                                t_4.p(),
                                 initializer_list::<*mut Statement> {
-                                    __begin_: {
-                                        t_3 = [Return(
+                                    __begin: {
+                                        t_3 = [return_(
                                             t,
-                                            GenMapTransitionFocus_Lambda_910::call(&raw const literal, &raw mut f_cg)
+                                            GenMapTransitionFocusClosure_2::call(&raw const literal, &raw mut f_cg)
                                                 as *mut Expression,
                                         ) as *mut Statement];
                                         &raw const t_3
                                     } as *const *mut Statement,
-                                    __size_: 1,
+                                    __size: 1,
                                 },
                             );
-                            t_1.live()
+                            t_4.live()
                         },
                         false,
                         false,
                     )
                 };
-                __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(
-                    &raw mut (*decl).base_FunctionData.params,
-                    params,
-                );
-                Push(out, decl as *mut Statement);
-                GenContext::Declare(ctx, fn_, js_type::kFunction, false);
-                GenMapTransitionFocus_Lambda_924::call(&raw const make_objects, fn_, false, arity);
+                VectorExpressionPtrAllocator::assign_move(&raw mut (*decl).base_function_data.params, params);
+                push(out, decl as *mut Statement);
+                GenContext::declare(ctx, fn_, JsType::Function, false);
+                GenMapTransitionFocusClosure_5::call(&raw const make_objects, fn_, false, arity);
             }
             3 => {
                 // A constructor function that stores to `this` (:484-496).
-                let fn_ = Builder::FreshName(
+                let fn_ = Builder::fresh_name(
                     (*ctx).builder,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"C".as_ptr(),
-                        __size_: 1,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"C".as_ptr(),
+                        __size: 1,
                         _of: std::marker::PhantomData,
                     },
                 );
-                rt::local!(f_ctx, GenContext);
-                GenContext::Nested(f_ctx, ctx, true, false, false, false);
-                let _f_ctx_2 = rt::guard(f_ctx);
-                rt::local!(params, __Cr_vector_Expression_ptr_1a37f);
-                CodeGen::Parameters(
-                    params,
-                    cg,
-                    f_ctx,
-                    Random::Index(r, 3) as i32,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"a".as_ptr(),
-                        __size_: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    std::ptr::null_mut::<vector_string_view>(),
-                    std::ptr::null_mut::<vector_JsType>(),
+                rt::object!(f_ctx = GenContext::nested(ctx, true, false, false, false));
+                rt::object!(
+                    VectorExpressionPtrAllocator,
+                    params = CodeGen::parameters(
+                        cg,
+                        f_ctx,
+                        Random::index(r, 3) as i32,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"a".as_ptr(),
+                            __size: 1,
+                            _of: std::marker::PhantomData
+                        },
+                        std::ptr::null_mut::<VectorStringViewAllocator>(),
+                        std::ptr::null_mut::<VectorJsType>()
+                    )
                 );
-                let _params_2 = rt::guard(params);
-                let arity = __Cr_vector_Expression_ptr_1a37f::size(params) as i32;
+                let arity = VectorExpressionPtrAllocator::size(params) as i32;
                 let mut f_cg = CodeGen::new(f_ctx);
-                let mut body = __Cr_vector_Statement_ptr_35b77::new();
-                let _body = rt::guard(&raw mut body);
+                rt::scoped!(VectorStatementPtrAllocator, body = VectorStatementPtrAllocator::new());
                 {
-                    let mut range_1 = rt::room!(vector_string_view);
-                    GenMapTransitionFocus_Lambda_897::call(&raw mut range_1, &raw const names);
-                    let _range_1 = rt::guard(&raw mut range_1);
+                    let mut range = rt::room!(VectorStringViewAllocator);
+                    GenMapTransitionFocusClosure::call(&raw mut range, &raw const names);
+                    let _range = rt::guard(&raw mut range);
                     for name in rt::values(
-                        vector_string_view::begin(&raw mut range_1).__i_,
-                        vector_string_view::end(&raw mut range_1).__i_,
+                        VectorStringViewAllocator::begin(&raw mut range).__i,
+                        VectorStringViewAllocator::end(&raw mut range).__i,
                     ) {
-                        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+                        VectorStatementPtrAllocator::push_back_move_move(
                             &raw mut body,
-                            CodeGen::Stmt(
+                            CodeGen::stmt(
                                 &raw mut f_cg,
-                                Assign(
+                                assign(
                                     t,
-                                    Member(t, This(t) as *mut Expression, name) as *mut Expression,
-                                    CodeGen::Value(&raw mut f_cg, js_type::kUnknown, 1),
-                                    assign_op::kAssign,
+                                    member(t, this_(t) as *mut Expression, name) as *mut Expression,
+                                    CodeGen::value(&raw mut f_cg, JsType::Unknown, 1),
+                                    AssignOp::Assign,
                                 ) as *mut Expression,
                             ),
                         );
                     }
                 }
-                let decl = FunctionDecl(
+                let decl = function_decl(
                     t,
                     fn_,
-                    &mut rt::scoped(vector_string_view::new()).0,
-                    &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(&raw mut body)).0,
+                    &mut rt::scoped(VectorStringViewAllocator::new()).0,
+                    &mut rt::scoped(VectorStatementPtrAllocator::new_move(&raw mut body)).0,
                     false,
                     false,
                 );
-                __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(
-                    &raw mut (*decl).base_FunctionData.params,
-                    params,
-                );
-                Push(out, decl as *mut Statement);
-                GenContext::Declare(ctx, fn_, js_type::kClass, false);
-                GenMapTransitionFocus_Lambda_924::call(&raw const make_objects, fn_, true, arity);
+                VectorExpressionPtrAllocator::assign_move(&raw mut (*decl).base_function_data.params, params);
+                push(out, decl as *mut Statement);
+                GenContext::declare(ctx, fn_, JsType::Class, false);
+                GenMapTransitionFocusClosure_5::call(&raw const make_objects, fn_, true, arity);
             }
             4 => {
                 // A class with instance fields, sometimes a subclass (:497-511).
-                let fn_ = Builder::FreshName(
+                let fn_ = Builder::fresh_name(
                     (*ctx).builder,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"C".as_ptr(),
-                        __size_: 1,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"C".as_ptr(),
+                        __size: 1,
                         _of: std::marker::PhantomData,
                     },
                 );
-                let super_class = if Random::Coin(r) {
-                    CodeGen::Variable(cg, js_type::kClass)
+                let super_class = if Random::coin(r) {
+                    CodeGen::variable(cg, JsType::Class)
                 } else {
                     std::ptr::null_mut::<Identifier>()
                 } as *mut Expression;
-                rt::local!(f_ctx, GenContext);
-                GenContext::Nested(f_ctx, ctx, true, true, false, false);
-                let _f_ctx_3 = rt::guard(f_ctx);
+                rt::object!(f_ctx = GenContext::nested(ctx, true, true, false, false));
                 (*f_ctx).syntax.strict = true;
                 (*f_ctx).syntax.in_class_field = true;
                 (*f_ctx).syntax.has_arguments = false;
                 (*f_ctx).syntax.in_method = true;
                 let mut f_cg = CodeGen::new(f_ctx);
-                let mut members = __Cr_vector_Node_ptr_bfb49::new();
-                let _members = rt::guard(&raw mut members);
+                rt::scoped!(VectorNodePtrAllocator, members = VectorNodePtrAllocator::new());
                 {
-                    let mut range_2 = rt::room!(vector_string_view);
-                    GenMapTransitionFocus_Lambda_897::call(&raw mut range_2, &raw const names);
-                    let _range_2 = rt::guard(&raw mut range_2);
+                    let mut range = rt::room!(VectorStringViewAllocator);
+                    GenMapTransitionFocusClosure::call(&raw mut range, &raw const names);
+                    let _range = rt::guard(&raw mut range);
                     for name in rt::values(
-                        vector_string_view::begin(&raw mut range_2).__i_,
-                        vector_string_view::end(&raw mut range_2).__i_,
+                        VectorStringViewAllocator::begin(&raw mut range).__i,
+                        VectorStringViewAllocator::end(&raw mut range).__i,
                     ) {
-                        __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(
+                        VectorNodePtrAllocator::push_back_move_move(
                             &raw mut members,
-                            ClassField(t, name, CodeGen::Value(&raw mut f_cg, js_type::kUnknown, 1), false)
-                                as *mut Node,
+                            class_field(t, name, CodeGen::value(&raw mut f_cg, JsType::Unknown, 1), false) as *mut Node,
                         );
                     }
                 }
-                Push(
+                push(
                     out,
-                    ClassDecl(
+                    class_decl(
                         t,
                         fn_,
                         super_class,
-                        &mut rt::scoped(__Cr_vector_Node_ptr_bfb49::__Cr_new_T_8c437(&raw mut members)).0,
+                        &mut rt::scoped(VectorNodePtrAllocator::new_move(&raw mut members)).0,
                     ) as *mut Statement,
                 );
-                GenContext::Declare(ctx, fn_, js_type::kClass, true);
+                GenContext::declare(ctx, fn_, JsType::Class, true);
                 // A visible class can need arguments, so these objects are guarded.
-                let count = Tunable::AsInt(kMapTransitionFocusMakerCalls.p());
+                let count = Tunable::as_int(MAP_TRANSITION_FOCUS_MAKER_CALLS.p());
                 for _ in 0..count {
                     {
-                        rt::temp!(t_5, __Cr_vector_Expression_ptr_1a37f);
-                        rt::temp!(t_4, __Cr_vector_Statement_ptr_35b77);
-                        PushAll(out, {
-                            CodeGen::DeclareGuarded(
+                        rt::temp!(t_2, VectorExpressionPtrAllocator);
+                        rt::temp!(t_4, VectorStatementPtrAllocator);
+                        push_all(out, {
+                            CodeGen::declare_guarded(
                                 t_4.p(),
                                 cg,
-                                New(t, Id(t, fn_) as *mut Expression, {
-                                    *t_5.p() = __Cr_vector_Expression_ptr_1a37f::new();
-                                    t_5.live()
+                                make(t, id(t, fn_) as *mut Expression, {
+                                    *t_2.p() = VectorExpressionPtrAllocator::new();
+                                    t_2.live()
                                 }) as *mut Expression,
-                                js_type::kObject,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"o".as_ptr(),
-                                    __size_: 1,
+                                JsType::Object,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"o".as_ptr(),
+                                    __size: 1,
                                     _of: std::marker::PhantomData,
                                 },
                             );
                             t_4.live()
                         });
                     }
-                    vector_string_view::__Cr_push_back_T_780bf(&raw mut objects, LastDeclared(ctx));
+                    VectorStringViewAllocator::push_back_move_move(&raw mut objects, last_declared(ctx));
                 }
             }
             5 => {
                 // Stores of shared names (:517-524).
-                let stores: i32 = 1i32.wrapping_add(Random::SmallCount(
+                let stores: i32 = 1i32.wrapping_add(Random::small_count(
                     r,
-                    Tunable::AsInt(kMapTransitionFocusMaxStores.p()).wrapping_sub(1),
+                    Tunable::as_int(MAP_TRANSITION_FOCUS_MAX_STORES.p()).wrapping_sub(1),
                     0.5,
                 ));
                 for _ in 0..stores {
-                    Push(
+                    push(
                         out,
-                        CodeGen::Stmt(
+                        CodeGen::stmt(
                             cg,
-                            Assign(
+                            assign(
                                 t,
-                                Member(
+                                member(
                                     t,
-                                    GenMapTransitionFocus_Lambda_917::call(&raw const some_object),
-                                    PoolName(r, pool),
+                                    GenMapTransitionFocusClosure_3::call(&raw const some_object),
+                                    pool_name(r, pool),
                                 ) as *mut Expression,
-                                CodeGen::Value(cg, js_type::kUnknown, 1),
-                                assign_op::kAssign,
+                                CodeGen::value(cg, JsType::Unknown, 1),
+                                AssignOp::Assign,
                             ) as *mut Expression,
                         ),
                     );
@@ -3422,16 +3341,16 @@ pub unsafe fn GenMapTransitionFocus(
             }
             6 => {
                 // A load of a shared name (:512-516).
-                Push(
+                push(
                     out,
-                    CodeGen::Declare(
+                    CodeGen::declare(
                         cg,
-                        Member(t, GenMapTransitionFocus_Lambda_917::call(&raw const some_object), PoolName(r, pool))
+                        member(t, GenMapTransitionFocusClosure_3::call(&raw const some_object), pool_name(r, pool))
                             as *mut Expression,
-                        js_type::kUnknown,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"v".as_ptr(),
-                            __size_: 1,
+                        JsType::Unknown,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"v".as_ptr(),
+                            __size: 1,
                             _of: std::marker::PhantomData,
                         },
                     ),
@@ -3439,249 +3358,243 @@ pub unsafe fn GenMapTransitionFocus(
             }
             7 => {
                 // Object.defineProperty with random flags (:525-531).
-                rt::local!(props, __Cr_vector_Node_ptr_bfb49);
-                __Cr_vector_Node_ptr_bfb49::__Cr_ctor_T_494ed(
-                    props,
-                    initializer_list::<*mut Node> {
-                        __begin_: &[Prop(
+                rt::object!(
+                    props = VectorNodePtrAllocator::construct_from_initializer_list(initializer_list::<*mut Node> {
+                        __begin: &[prop(
                             t,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"value".as_ptr(),
-                                __size_: 5,
-                                _of: std::marker::PhantomData,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"value".as_ptr(),
+                                __size: 5,
+                                _of: std::marker::PhantomData
                             },
-                            CodeGen::Value(cg, js_type::kUnknown, 1),
+                            CodeGen::value(cg, JsType::Unknown, 1)
                         ) as *mut Node] as *const [*mut Node; 1] as *const *mut Node,
-                        __size_: 1,
-                    },
+                        __size: 1
+                    })
                 );
-                let _props = rt::guard(props);
                 {
-                    let mut t_6 = rt::room!([*const i8; 3]);
-                    *(&raw mut t_6 as *mut *const i8) = c"writable".as_ptr();
-                    *(&raw mut t_6 as *mut *const i8).add(1) = c"enumerable".as_ptr();
-                    *(&raw mut t_6 as *mut *const i8).add(2) = c"configurable".as_ptr();
-                    let range_3 =
-                        initializer_list::<*const i8> { __begin_: &raw mut t_6 as *const *const i8, __size_: 3 };
-                    for at_3 in rt::each(range_3.begin(), range_3.end()) {
-                        let flag = basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*at_3);
-                        if Random::Coin(r) {
-                            __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(
+                    let mut t_2 = rt::room!([*const i8; 3]);
+                    *(&raw mut t_2 as *mut *const i8) = c"writable".as_ptr();
+                    *(&raw mut t_2 as *mut *const i8).add(1) = c"enumerable".as_ptr();
+                    *(&raw mut t_2 as *mut *const i8).add(2) = c"configurable".as_ptr();
+                    let mut range =
+                        initializer_list::<*const i8> { __begin: &raw mut t_2 as *const *const i8, __size: 3 };
+                    for at_3 in rt::each(range.begin(), range.end()) {
+                        let flag = basic_string_view::<i8, CharTraitsI8>::from_s(*at_3);
+                        if Random::coin(r) {
+                            VectorNodePtrAllocator::push_back_move_move(
                                 props,
-                                Prop(t, flag, Bool(t, Random::Coin(r)) as *mut Expression) as *mut Node,
+                                prop(t, flag, bool_(t, Random::coin(r)) as *mut Expression) as *mut Node,
                             );
                         }
                     }
                 }
                 // A non-configurable property can make a later redefinition throw.
                 {
-                    rt::temp!(t_9, __Cr_vector_Node_ptr_bfb49);
-                    let mut t_10 = rt::room!([*mut Expression; 3]);
-                    rt::temp!(t_8, __Cr_vector_Expression_ptr_1a37f);
-                    let mut t_11 = rt::room!([*mut Statement; 1]);
-                    rt::temp!(t_7, __Cr_vector_Statement_ptr_35b77);
-                    Push(
+                    rt::temp!(t_2, VectorNodePtrAllocator);
+                    let mut t_3 = rt::room!([*mut Expression; 3]);
+                    rt::temp!(t_4, VectorExpressionPtrAllocator);
+                    let mut t_5 = rt::room!([*mut Statement; 1]);
+                    rt::temp!(t_6, VectorStatementPtrAllocator);
+                    push(
                         out,
-                        Guarded(ctx, {
-                            __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
-                                t_7.p(),
+                        guarded(ctx, {
+                            VectorStatementPtrAllocator::construct_from_initializer_list(
+                                t_6.p(),
                                 initializer_list::<*mut Statement> {
-                                    __begin_: {
-                                        t_11 = [CodeGen::Stmt(
+                                    __begin: {
+                                        t_5 = [CodeGen::stmt(
                                             cg,
-                                            CallMethod(
+                                            call_method(
                                                 t,
-                                                Id(
+                                                id(
                                                     t,
-                                                    basic_string_view::<i8, char_traits_i8> {
-                                                        __data_: c"Object".as_ptr(),
-                                                        __size_: 6,
+                                                    basic_string_view::<i8, CharTraitsI8> {
+                                                        __data: c"Object".as_ptr(),
+                                                        __size: 6,
                                                         _of: std::marker::PhantomData,
                                                     },
                                                 ) as *mut Expression,
-                                                basic_string_view::<i8, char_traits_i8> {
-                                                    __data_: c"defineProperty".as_ptr(),
-                                                    __size_: 14,
+                                                basic_string_view::<i8, CharTraitsI8> {
+                                                    __data: c"defineProperty".as_ptr(),
+                                                    __size: 14,
                                                     _of: std::marker::PhantomData,
                                                 },
                                                 {
-                                                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                                                        t_8.p(),
+                                                    VectorExpressionPtrAllocator::construct_from_initializer_list(
+                                                        t_4.p(),
                                                         initializer_list::<*mut Expression> {
-                                                            __begin_: {
-                                                                t_10 = [
-                                                                    GenMapTransitionFocus_Lambda_917::call(
+                                                            __begin: {
+                                                                t_3 = [
+                                                                    GenMapTransitionFocusClosure_3::call(
                                                                         &raw const some_object,
                                                                     ),
-                                                                    Str(t, PoolName(r, pool)) as *mut Expression,
-                                                                    Object(t, {
-                                                                        *t_9.p() = __Cr_vector_Node_ptr_bfb49::__Cr_new_T_8c437(props);
-                                                                        t_9.live()
+                                                                    str_(t, pool_name(r, pool)) as *mut Expression,
+                                                                    object(t, {
+                                                                        *t_2.p() =
+                                                                            VectorNodePtrAllocator::new_move(props);
+                                                                        t_2.live()
                                                                     })
                                                                         as *mut Expression,
                                                                 ];
-                                                                &raw const t_10
+                                                                &raw const t_3
                                                             }
                                                                 as *const *mut Expression,
-                                                            __size_: 3,
+                                                            __size: 3,
                                                         },
                                                     );
-                                                    t_8.live()
+                                                    t_4.live()
                                                 },
                                             ) as *mut Expression,
                                         )];
-                                        &raw const t_11
+                                        &raw const t_5
                                     } as *const *mut Statement,
-                                    __size_: 1,
+                                    __size: 1,
                                 },
                             );
-                            t_7.live()
+                            t_6.live()
                         }),
                     );
                 }
             }
             _ => {
                 // A function with object parameters, called in a loop (:532-571).
-                let fn_ = Builder::FreshName(
+                let fn_ = Builder::fresh_name(
                     (*ctx).builder,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"f".as_ptr(),
-                        __size_: 1,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"f".as_ptr(),
+                        __size: 1,
                         _of: std::marker::PhantomData,
                     },
                 );
-                let p0 = Builder::FreshName(
+                let p0 = Builder::fresh_name(
                     (*ctx).builder,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"a".as_ptr(),
-                        __size_: 1,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"a".as_ptr(),
+                        __size: 1,
                         _of: std::marker::PhantomData,
                     },
                 );
-                let p1 = Builder::FreshName(
+                let p1 = Builder::fresh_name(
                     (*ctx).builder,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"a".as_ptr(),
-                        __size_: 1,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"a".as_ptr(),
+                        __size: 1,
                         _of: std::marker::PhantomData,
                     },
                 );
-                rt::local!(f_ctx, GenContext);
-                GenContext::Nested(f_ctx, ctx, true, false, false, false);
-                let _f_ctx_4 = rt::guard(f_ctx);
-                GenContext::Declare(f_ctx, p1, js_type::kObject, false);
-                GenContext::Declare(f_ctx, p0, js_type::kObject, false);
+                rt::object!(f_ctx = GenContext::nested(ctx, true, false, false, false));
+                GenContext::declare(f_ctx, p1, JsType::Object, false);
+                GenContext::declare(f_ctx, p0, JsType::Object, false);
                 let mut f_cg = CodeGen::new(f_ctx);
-                rt::local!(body, __Cr_vector_Statement_ptr_35b77);
-                CodeGen::Body(body, &raw mut f_cg, f_ctx, BodySize(r, max_statements));
-                let _body_2 = rt::guard(body);
-                __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
+                rt::object!(
+                    VectorStatementPtrAllocator,
+                    body = CodeGen::body(&raw mut f_cg, f_ctx, body_size(r, max_statements))
+                );
+                VectorStatementPtrAllocator::push_back_move_move(
                     body,
-                    Return(t, CodeGen::Value(&raw mut f_cg, js_type::kUnknown, 1)) as *mut Statement,
+                    return_(t, CodeGen::value(&raw mut f_cg, JsType::Unknown, 1)) as *mut Statement,
                 );
                 {
-                    let mut t_13 = rt::room!([basic_string_view<i8, char_traits_i8>; 2]);
-                    rt::temp!(t_12, vector_string_view);
-                    rt::temp!(t_14, __Cr_vector_Statement_ptr_35b77);
-                    Push(
+                    let mut t_2 = rt::room!([basic_string_view<i8, CharTraitsI8>; 2]);
+                    rt::temp!(t_3, VectorStringViewAllocator);
+                    rt::temp!(t_4, VectorStatementPtrAllocator);
+                    push(
                         out,
-                        FunctionDecl(
+                        function_decl(
                             t,
                             fn_,
                             {
-                                vector_string_view::__Cr_ctor_T_494ed(
-                                    t_12.p(),
-                                    initializer_list_string_view {
-                                        __begin_: {
-                                            t_13 = [p0, p1];
-                                            &raw const t_13
+                                VectorStringViewAllocator::construct_from_initializer_list(
+                                    t_3.p(),
+                                    InitializerListStringView {
+                                        __begin: {
+                                            t_2 = [p0, p1];
+                                            &raw const t_2
                                         }
-                                            as *const basic_string_view<i8, char_traits_i8>,
-                                        __size_: 2,
+                                            as *const basic_string_view<i8, CharTraitsI8>,
+                                        __size: 2,
                                     },
                                 );
-                                t_12.live()
+                                t_3.live()
                             },
                             {
-                                *t_14.p() = __Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(body);
-                                t_14.live()
+                                *t_4.p() = VectorStatementPtrAllocator::new_move(body);
+                                t_4.live()
                             },
                             false,
                             false,
                         ) as *mut Statement,
                     );
                 }
-                GenContext::Declare(ctx, fn_, js_type::kFunction, false);
-                let object_arg = GenMapTransitionFocus_Lambda_1077 {
-                    some_object: &raw mut some_object,
-                    literal: &raw mut literal,
-                    cg,
-                };
-                let i = Builder::FreshName(
+                GenContext::declare(ctx, fn_, JsType::Function, false);
+                let object_arg =
+                    GenMapTransitionFocusClosure_4 { some_object: &raw mut some_object, literal: &raw mut literal, cg };
+                let i = Builder::fresh_name(
                     (*ctx).builder,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"i".as_ptr(),
-                        __size_: 1,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"i".as_ptr(),
+                        __size: 1,
                         _of: std::marker::PhantomData,
                     },
                 );
                 let call: *mut Statement = {
-                    let mut t_16 = rt::room!([*mut Expression; 2]);
-                    rt::temp!(t_15, __Cr_vector_Expression_ptr_1a37f);
-                    CodeGen::Stmt(
+                    let mut t_2 = rt::room!([*mut Expression; 2]);
+                    rt::temp!(t_3, VectorExpressionPtrAllocator);
+                    CodeGen::stmt(
                         cg,
-                        Call(t, Id(t, fn_) as *mut Expression, {
-                            __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                                t_15.p(),
+                        ast_builder::call(t, id(t, fn_) as *mut Expression, {
+                            VectorExpressionPtrAllocator::construct_from_initializer_list(
+                                t_3.p(),
                                 initializer_list::<*mut Expression> {
-                                    __begin_: {
-                                        t_16 = [
-                                            GenMapTransitionFocus_Lambda_1077::call(&raw const object_arg),
-                                            GenMapTransitionFocus_Lambda_1077::call(&raw const object_arg),
+                                    __begin: {
+                                        t_2 = [
+                                            GenMapTransitionFocusClosure_4::call(&raw const object_arg),
+                                            GenMapTransitionFocusClosure_4::call(&raw const object_arg),
                                         ];
-                                        &raw const t_16
+                                        &raw const t_2
                                     } as *const *mut Expression,
-                                    __size_: 2,
+                                    __size: 2,
                                 },
                             );
-                            t_15.live()
+                            t_3.live()
                         }) as *mut Expression,
                     )
                 };
                 {
-                    let mut t_19 = rt::room!([*mut Statement; 1]);
-                    rt::temp!(t_18, __Cr_vector_Statement_ptr_35b77);
-                    let mut t_20 = rt::room!([*mut Statement; 1]);
-                    rt::temp!(t_17, __Cr_vector_Statement_ptr_35b77);
-                    Push(
+                    let mut t_2 = rt::room!([*mut Statement; 1]);
+                    rt::temp!(t_3, VectorStatementPtrAllocator);
+                    let mut t_4 = rt::room!([*mut Statement; 1]);
+                    rt::temp!(t_5, VectorStatementPtrAllocator);
+                    push(
                         out,
-                        CountedLoop(
+                        counted_loop(
                             t,
                             i,
-                            Num(t, Tunable::AsInt(kMapTransitionFocusLoopCount.p()) as f64) as *mut Expression,
-                            Block(t, {
-                                __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
-                                    t_17.p(),
+                            num(t, Tunable::as_int(MAP_TRANSITION_FOCUS_LOOP_COUNT.p()) as f64) as *mut Expression,
+                            block(t, {
+                                VectorStatementPtrAllocator::construct_from_initializer_list(
+                                    t_5.p(),
                                     initializer_list::<*mut Statement> {
-                                        __begin_: {
-                                            __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
-                                                t_18.p(),
+                                        __begin: {
+                                            VectorStatementPtrAllocator::construct_from_initializer_list(
+                                                t_3.p(),
                                                 initializer_list::<*mut Statement> {
-                                                    __begin_: {
-                                                        t_19 = [call];
-                                                        &raw const t_19
+                                                    __begin: {
+                                                        t_2 = [call];
+                                                        &raw const t_2
                                                     }
                                                         as *const *mut Statement,
-                                                    __size_: 1,
+                                                    __size: 1,
                                                 },
                                             );
-                                            t_20 = [Guarded(ctx, t_18.live())];
-                                            &raw const t_20
+                                            t_4 = [guarded(ctx, t_3.live())];
+                                            &raw const t_4
                                         } as *const *mut Statement,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_17.live()
+                                t_5.live()
                             }) as *mut Statement,
                         ) as *mut Statement,
                     );
@@ -3690,35 +3603,36 @@ pub unsafe fn GenMapTransitionFocus(
         }
     }
     // V8CommonProfile.swift:600-603.
-    for o in
-        rt::values(vector_string_view::begin(&raw mut objects).__i_, vector_string_view::end(&raw mut objects).__i_)
-    {
+    for o in rt::values(
+        VectorStringViewAllocator::begin(&raw mut objects).__i,
+        VectorStringViewAllocator::end(&raw mut objects).__i,
+    ) {
         {
-            let mut t_22 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_21, __Cr_vector_Expression_ptr_1a37f);
-            Push(
+            let mut t_2 = rt::room!([*mut Expression; 1]);
+            rt::temp!(t_3, VectorExpressionPtrAllocator);
+            push(
                 out,
-                CodeGen::Stmt(
+                CodeGen::stmt(
                     cg,
-                    Native(
+                    native(
                         t,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"HeapObjectVerify".as_ptr(),
-                            __size_: 16,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"HeapObjectVerify".as_ptr(),
+                            __size: 16,
                             _of: std::marker::PhantomData,
                         },
                         {
-                            __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                                t_21.p(),
+                            VectorExpressionPtrAllocator::construct_from_initializer_list(
+                                t_3.p(),
                                 initializer_list::<*mut Expression> {
-                                    __begin_: {
-                                        t_22 = [Id(t, o) as *mut Expression];
-                                        &raw const t_22
+                                    __begin: {
+                                        t_2 = [id(t, o) as *mut Expression];
+                                        &raw const t_2
                                     } as *const *mut Expression,
-                                    __size_: 1,
+                                    __size: 1,
                                 },
                             );
-                            t_21.live()
+                            t_3.live()
                         },
                     ) as *mut Expression,
                 ),
@@ -3730,35 +3644,39 @@ pub unsafe fn GenMapTransitionFocus(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GenMapTransitionFocus_Lambda_897 {
+pub struct GenMapTransitionFocusClosure {
     pub r: *mut Random,
     pub pool: *const i32,
 }
 
-impl GenMapTransitionFocus_Lambda_897 {
+impl GenMapTransitionFocusClosure {
     #[inline]
-    pub unsafe fn call(ret: *mut vector_string_view, this: *const Self) {
-        vector_string_view::__Cr_ctor_T_494ed(
+    pub unsafe fn call(ret: *mut VectorStringViewAllocator, this: *const Self) {
+        VectorStringViewAllocator::construct_from_initializer_list(
             ret,
-            initializer_list_string_view {
-                __begin_: &[basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"a".as_ptr(),
-                    __size_: 1,
+            InitializerListStringView {
+                __begin: &[basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"a".as_ptr(),
+                    __size: 1,
                     _of: std::marker::PhantomData,
-                }] as *const [basic_string_view<i8, char_traits_i8>; 1]
-                    as *const basic_string_view<i8, char_traits_i8>,
-                __size_: 1,
+                }] as *const [basic_string_view<i8, CharTraitsI8>; 1]
+                    as *const basic_string_view<i8, CharTraitsI8>,
+                __size: 1,
             },
         );
         let _result = rt::guard(ret);
-        let extra = Random::SmallCount((*this).r, Tunable::AsInt(kMapTransitionFocusMaxExtraProps.p()), 0.7);
+        let extra = Random::small_count((*this).r, Tunable::as_int(MAP_TRANSITION_FOCUS_MAX_EXTRA_PROPS.p()), 0.7);
         for _ in 0..extra {
-            let name = PoolName((*this).r, *(*this).pool);
-            if __Cr_op_eq_T_T_bc68b::<basic_string_view<i8, char_traits_i8>>(
-                find_d83f(vector_string_view::begin(ret), vector_string_view::end(ret), &raw const name),
-                vector_string_view::end(ret),
+            let name = pool_name((*this).r, *(*this).pool);
+            if eq_wrap_iter::<basic_string_view<i8, CharTraitsI8>>(
+                find_ptr___wrap_iter::<*mut basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
+                    VectorStringViewAllocator::begin(ret),
+                    VectorStringViewAllocator::end(ret),
+                    &raw const name,
+                ),
+                VectorStringViewAllocator::end(ret),
             ) {
-                vector_string_view::__Cr_push_back_T_7444b(ret, name);
+                VectorStringViewAllocator::push_back(ret, name);
             }
         }
         core::mem::forget(_result);
@@ -3767,250 +3685,249 @@ impl GenMapTransitionFocus_Lambda_897 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GenMapTransitionFocus_Lambda_910 {
-    pub names: *mut GenMapTransitionFocus_Lambda_897,
+pub struct GenMapTransitionFocusClosure_2 {
+    pub names: *mut GenMapTransitionFocusClosure,
     pub t: *mut *mut Tree,
 }
 
-impl GenMapTransitionFocus_Lambda_910 {
+impl GenMapTransitionFocusClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, vcg: *mut CodeGen) -> *mut ObjectExpression {
-        let mut props = __Cr_vector_Node_ptr_bfb49::new();
-        let _props = rt::guard(&raw mut props);
+        rt::scoped!(VectorNodePtrAllocator, props = VectorNodePtrAllocator::new());
         {
-            let mut range_1 = rt::room!(vector_string_view);
-            GenMapTransitionFocus_Lambda_897::call(&raw mut range_1, (*this).names);
-            let _range_1 = rt::guard(&raw mut range_1);
+            let mut range = rt::room!(VectorStringViewAllocator);
+            GenMapTransitionFocusClosure::call(&raw mut range, (*this).names);
+            let _range = rt::guard(&raw mut range);
             for name in rt::values(
-                vector_string_view::begin(&raw mut range_1).__i_,
-                vector_string_view::end(&raw mut range_1).__i_,
+                VectorStringViewAllocator::begin(&raw mut range).__i,
+                VectorStringViewAllocator::end(&raw mut range).__i,
             ) {
-                __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(
+                VectorNodePtrAllocator::push_back_move_move(
                     &raw mut props,
-                    Prop(*(*this).t, name, CodeGen::Value(vcg, js_type::kUnknown, 1)) as *mut Node,
+                    prop(*(*this).t, name, CodeGen::value(vcg, JsType::Unknown, 1)) as *mut Node,
                 );
             }
         }
-        Object(*(*this).t, &mut rt::scoped(__Cr_vector_Node_ptr_bfb49::__Cr_new_T_8c437(&raw mut props)).0)
+        object(*(*this).t, &mut rt::scoped(VectorNodePtrAllocator::new_move(&raw mut props)).0)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GenMapTransitionFocus_Lambda_917 {
-    pub objects: *mut vector_string_view,
+pub struct GenMapTransitionFocusClosure_3 {
+    pub objects: *mut VectorStringViewAllocator,
     pub t: *mut *mut Tree,
     pub r: *mut Random,
 }
 
-impl GenMapTransitionFocus_Lambda_917 {
+impl GenMapTransitionFocusClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut Expression {
-        if vector_string_view::empty((*this).objects) {
+        if VectorStringViewAllocator::empty((*this).objects) {
             return std::ptr::null_mut::<Expression>();
         }
-        Id(*(*this).t, *Random::Pick_83::<basic_string_view<i8, char_traits_i8>>((*this).r, (*this).objects))
+        id(*(*this).t, *Random::pick_ref::<basic_string_view<i8, CharTraitsI8>>((*this).r, (*this).objects))
             as *mut Expression
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GenMapTransitionFocus_Lambda_924 {
+pub struct GenMapTransitionFocusClosure_5 {
     pub t: *mut *mut Tree,
     pub cg: *mut CodeGen,
-    pub out: *mut *mut __Cr_vector_Statement_ptr_35b77,
-    pub objects: *mut vector_string_view,
+    pub out: *mut *mut VectorStatementPtrAllocator,
+    pub objects: *mut VectorStringViewAllocator,
     pub ctx: *mut GenContext,
 }
 
-impl GenMapTransitionFocus_Lambda_924 {
+impl GenMapTransitionFocusClosure_5 {
     #[inline]
-    pub unsafe fn call(this: *const Self, fn_: basic_string_view<i8, char_traits_i8>, construct: bool, arity: i32) {
-        let count = Tunable::AsInt(kMapTransitionFocusMakerCalls.p());
+    pub unsafe fn call(this: *const Self, fn_: basic_string_view<i8, CharTraitsI8>, construct: bool, arity: i32) {
+        let count = Tunable::as_int(MAP_TRANSITION_FOCUS_MAKER_CALLS.p());
         for _ in 0..count {
             let call: *mut Expression = {
-                rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
-                rt::temp!(t_2, __Cr_vector_Expression_ptr_1a37f);
+                rt::temp!(t, VectorExpressionPtrAllocator);
+                rt::temp!(t_2, VectorExpressionPtrAllocator);
                 if construct {
-                    New(*(*this).t, Id(*(*this).t, fn_) as *mut Expression, {
-                        CodeGen::Arguments_i32(t_1.p(), (*this).cg, 0, arity);
-                        t_1.live()
+                    make(*(*this).t, id(*(*this).t, fn_) as *mut Expression, {
+                        CodeGen::arguments_i32(t.p(), (*this).cg, 0, arity);
+                        t.live()
                     }) as *mut Expression
                 } else {
-                    Call(*(*this).t, Id(*(*this).t, fn_) as *mut Expression, {
-                        CodeGen::Arguments_i32(t_2.p(), (*this).cg, 0, arity);
+                    ast_builder::call(*(*this).t, id(*(*this).t, fn_) as *mut Expression, {
+                        CodeGen::arguments_i32(t_2.p(), (*this).cg, 0, arity);
                         t_2.live()
                     }) as *mut Expression
                 }
             };
-            Push(
+            push(
                 *(*this).out,
-                CodeGen::Declare(
+                CodeGen::declare(
                     (*this).cg,
                     call,
-                    js_type::kObject,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"o".as_ptr(),
-                        __size_: 1,
+                    JsType::Object,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"o".as_ptr(),
+                        __size: 1,
                         _of: std::marker::PhantomData,
                     },
                 ),
             );
-            vector_string_view::__Cr_push_back_T_780bf((*this).objects, LastDeclared((*this).ctx));
+            VectorStringViewAllocator::push_back_move_move((*this).objects, last_declared((*this).ctx));
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GenMapTransitionFocus_Lambda_1077 {
-    pub some_object: *mut GenMapTransitionFocus_Lambda_917,
-    pub literal: *mut GenMapTransitionFocus_Lambda_910,
+pub struct GenMapTransitionFocusClosure_4 {
+    pub some_object: *mut GenMapTransitionFocusClosure_3,
+    pub literal: *mut GenMapTransitionFocusClosure_2,
     pub cg: *mut CodeGen,
 }
 
-impl GenMapTransitionFocus_Lambda_1077 {
+impl GenMapTransitionFocusClosure_4 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut Expression {
-        let o = GenMapTransitionFocus_Lambda_917::call((*this).some_object);
+        let o = GenMapTransitionFocusClosure_3::call((*this).some_object);
         if !o.is_null() {
             o
         } else {
-            GenMapTransitionFocus_Lambda_910::call((*this).literal, (*this).cg) as *mut Expression
+            GenMapTransitionFocusClosure_2::call((*this).literal, (*this).cg) as *mut Expression
         }
     }
 }
 
 // --- JsonRoundTrip ----------------------------------------------------------
 
-pub static kJsonRoundTripMaxPayloads: rt::Global<Tunable> = rt::Global::zeroed();
+pub static JSON_ROUND_TRIP_MAX_PAYLOADS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kJsonRoundTripMaxPayloads() {
-    Tunable::ctor(
-        kJsonRoundTripMaxPayloads.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.JsonRoundTrip.max_payloads".as_ptr(),
-            __size_: 37,
+pub unsafe fn start_json_round_trip_max_payloads() {
+    Tunable::construct(
+        JSON_ROUND_TRIP_MAX_PAYLOADS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.JsonRoundTrip.max_payloads".as_ptr(),
+            __size: 37,
             _of: std::marker::PhantomData,
         },
         5.0,
         1.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most values given to JSON.stringify".as_ptr(),
-            __size_: 35,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most values given to JSON.stringify".as_ptr(),
+            __size: 35,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kJsonRoundTripVariableChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static JSON_ROUND_TRIP_VARIABLE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kJsonRoundTripVariableChance() {
-    Tunable::ctor(
-        kJsonRoundTripVariableChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.JsonRoundTrip.variable_chance".as_ptr(),
-            __size_: 40,
+pub unsafe fn start_json_round_trip_variable_chance() {
+    Tunable::construct(
+        JSON_ROUND_TRIP_VARIABLE_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.JsonRoundTrip.variable_chance".as_ptr(),
+            __size: 40,
             _of: std::marker::PhantomData,
         },
         0.6,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability to stringify a visible variable rather than a new value".as_ptr(),
-            __size_: 67,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability to stringify a visible variable rather than a new value".as_ptr(),
+            __size: 67,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kJsonRoundTripChangeChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static JSON_ROUND_TRIP_CHANGE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kJsonRoundTripChangeChance() {
-    Tunable::ctor(
-        kJsonRoundTripChangeChance.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.JsonRoundTrip.change_chance".as_ptr(),
-            __size_: 38,
+pub unsafe fn start_json_round_trip_change_chance() {
+    Tunable::construct(
+        JSON_ROUND_TRIP_CHANGE_CHANCE.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.JsonRoundTrip.change_chance".as_ptr(),
+            __size: 38,
             _of: std::marker::PhantomData,
         },
         0.25,
         0.0,
         1.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"probability that a JSON text gets a one-character change".as_ptr(),
-            __size_: 56,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"probability that a JSON text gets a one-character change".as_ptr(),
+            __size: 56,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kJsonRoundTripParsesPerPayload: rt::Global<Tunable> = rt::Global::zeroed();
+pub static JSON_ROUND_TRIP_PARSES_PER_PAYLOAD: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kJsonRoundTripParsesPerPayload() {
-    Tunable::ctor(
-        kJsonRoundTripParsesPerPayload.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.JsonRoundTrip.parses_per_payload".as_ptr(),
-            __size_: 43,
+pub unsafe fn start_json_round_trip_parses_per_payload() {
+    Tunable::construct(
+        JSON_ROUND_TRIP_PARSES_PER_PAYLOAD.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.JsonRoundTrip.parses_per_payload".as_ptr(),
+            __size: 43,
             _of: std::marker::PhantomData,
         },
         2.0,
         1.0,
         8.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"JSON.parse calls for each JSON text".as_ptr(),
-            __size_: 35,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"JSON.parse calls for each JSON text".as_ptr(),
+            __size: 35,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kJsonRoundTripDataChance: rt::Global<Tunable> = rt::Global::zeroed();
+pub static JSON_ROUND_TRIP_DATA_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kJsonRoundTripDataChance() {
-    Tunable::ctor(kJsonRoundTripDataChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.JsonRoundTrip.data_chance".as_ptr(), __size_: 36, _of: std::marker::PhantomData }, 0.5, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that a new value is plain data (objects, arrays, numbers, strings, booleans and null) that JSON can represent".as_ptr(), __size_: 121, _of: std::marker::PhantomData });
+pub unsafe fn start_json_round_trip_data_chance() {
+    Tunable::construct(JSON_ROUND_TRIP_DATA_CHANCE.p(), basic_string_view::<i8, CharTraitsI8> { __data: c"generators.JsonRoundTrip.data_chance".as_ptr(), __size: 36, _of: std::marker::PhantomData }, 0.5, 0.0, 1.0, basic_string_view::<i8, CharTraitsI8> { __data: c"probability that a new value is plain data (objects, arrays, numbers, strings, booleans and null) that JSON can represent".as_ptr(), __size: 121, _of: std::marker::PhantomData });
 }
 
-pub static kJsonRoundTripMaxDataDepth: rt::Global<Tunable> = rt::Global::zeroed();
+pub static JSON_ROUND_TRIP_MAX_DATA_DEPTH: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kJsonRoundTripMaxDataDepth() {
-    Tunable::ctor(
-        kJsonRoundTripMaxDataDepth.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.JsonRoundTrip.max_data_depth".as_ptr(),
-            __size_: 39,
+pub unsafe fn start_json_round_trip_max_data_depth() {
+    Tunable::construct(
+        JSON_ROUND_TRIP_MAX_DATA_DEPTH.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.JsonRoundTrip.max_data_depth".as_ptr(),
+            __size: 39,
             _of: std::marker::PhantomData,
         },
         3.0,
         0.0,
         8.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"deepest nesting of objects and arrays in plain data".as_ptr(),
-            __size_: 51,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"deepest nesting of objects and arrays in plain data".as_ptr(),
+            __size: 51,
             _of: std::marker::PhantomData,
         },
     );
 }
 
-pub static kJsonRoundTripMaxDataElements: rt::Global<Tunable> = rt::Global::zeroed();
+pub static JSON_ROUND_TRIP_MAX_DATA_ELEMENTS: rt::Global<Tunable> = rt::Global::zeroed();
 
-pub unsafe fn start_kJsonRoundTripMaxDataElements() {
-    Tunable::ctor(
-        kJsonRoundTripMaxDataElements.p(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"generators.JsonRoundTrip.max_data_elements".as_ptr(),
-            __size_: 42,
+pub unsafe fn start_json_round_trip_max_data_elements() {
+    Tunable::construct(
+        JSON_ROUND_TRIP_MAX_DATA_ELEMENTS.p(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"generators.JsonRoundTrip.max_data_elements".as_ptr(),
+            __size: 42,
             _of: std::marker::PhantomData,
         },
         4.0,
         0.0,
         16.0,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"most properties or elements of an object or array in plain data (geometric)".as_ptr(),
-            __size_: 75,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"most properties or elements of an object or array in plain data (geometric)".as_ptr(),
+            __size: 75,
             _of: std::marker::PhantomData,
         },
     );
@@ -4019,41 +3936,37 @@ pub unsafe fn start_kJsonRoundTripMaxDataElements() {
 /// Plain data for JSON.stringify: nested object and array literals with
 /// numbers, strings, booleans and null. BigInts and functions are left out,
 /// because JSON.stringify rejects or drops them.
-pub unsafe fn JsonData(cg: *mut CodeGen, depth: i32) -> *mut Expression {
+pub unsafe fn json_data(cg: *mut CodeGen, depth: i32) -> *mut Expression {
     let r = CodeGen::rng(cg);
     let t = CodeGen::tree(cg);
-    let nest = depth < Tunable::AsInt(kJsonRoundTripMaxDataDepth.p());
-    match Random::Index(r, if nest { 7i32 } else { 5i32 } as usize) {
-        0 => CodeGen::Number(cg),
-        1 => CodeGen::String_(cg),
-        2 => CodeGen::Boolean(cg),
-        3 => Null(t) as *mut Expression,
-        4 => CodeGen::Integer(cg),
+    let nest = depth < Tunable::as_int(JSON_ROUND_TRIP_MAX_DATA_DEPTH.p());
+    match Random::index(r, if nest { 7i32 } else { 5i32 } as usize) {
+        0 => CodeGen::number(cg),
+        1 => CodeGen::string(cg),
+        2 => CodeGen::boolean(cg),
+        3 => null(t) as *mut Expression,
+        4 => CodeGen::integer(cg),
         5 => {
-            let mut elements = __Cr_vector_Expression_ptr_1a37f::new();
-            let _elements = rt::guard(&raw mut elements);
-            let n = Random::SmallCount(r, Tunable::AsInt(kJsonRoundTripMaxDataElements.p()), 0.7);
+            rt::scoped!(VectorExpressionPtrAllocator, elements = VectorExpressionPtrAllocator::new());
+            let n = Random::small_count(r, Tunable::as_int(JSON_ROUND_TRIP_MAX_DATA_ELEMENTS.p()), 0.7);
             for _ in 0..n {
-                __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
+                VectorExpressionPtrAllocator::push_back_move_move(
                     &raw mut elements,
-                    JsonData(cg, depth.wrapping_add(1)),
+                    json_data(cg, depth.wrapping_add(1)),
                 );
             }
-            Array(t, &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut elements)).0)
-                as *mut Expression
+            array(t, &mut rt::scoped(VectorExpressionPtrAllocator::new_move(&raw mut elements)).0) as *mut Expression
         }
         _ => {
-            let mut props = __Cr_vector_Node_ptr_bfb49::new();
-            let _props = rt::guard(&raw mut props);
-            let n = Random::SmallCount(r, Tunable::AsInt(kJsonRoundTripMaxDataElements.p()), 0.7);
+            rt::scoped!(VectorNodePtrAllocator, props = VectorNodePtrAllocator::new());
+            let n = Random::small_count(r, Tunable::as_int(JSON_ROUND_TRIP_MAX_DATA_ELEMENTS.p()), 0.7);
             for _ in 0..n {
-                __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(
+                VectorNodePtrAllocator::push_back_move_move(
                     &raw mut props,
-                    Prop(t, PoolName(r, n.wrapping_add(1)), JsonData(cg, depth.wrapping_add(1))) as *mut Node,
+                    prop(t, pool_name(r, n.wrapping_add(1)), json_data(cg, depth.wrapping_add(1))) as *mut Node,
                 );
             }
-            Object(t, &mut rt::scoped(__Cr_vector_Node_ptr_bfb49::__Cr_new_T_8c437(&raw mut props)).0)
-                as *mut Expression
+            object(t, &mut rt::scoped(VectorNodePtrAllocator::new_move(&raw mut props)).0) as *mut Expression
         }
     }
 }
@@ -4063,318 +3976,323 @@ pub unsafe fn JsonData(cg: *mut CodeGen, depth: i32) -> *mut Expression {
 /// at a fixed fraction of the length is changed with xor. Then guarded
 /// JSON.parse calls read random texts. The results are declared, so that the
 /// next code can use them.
-pub unsafe fn GenJsonRoundTrip(
+pub unsafe fn gen_json_round_trip(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
-    out: *mut __Cr_vector_Statement_ptr_35b77,
+    out: *mut VectorStatementPtrAllocator,
 ) -> bool {
     let r = GenContext::rng(ctx);
-    let mut t = T(ctx);
-    let json = GenJsonRoundTrip_Lambda { t: &raw mut t };
-    let mut texts = vector_string_view::new();
-    let _texts = rt::guard(&raw mut texts);
-    let payloads: i32 =
-        1i32.wrapping_add(Random::SmallCount(r, Tunable::AsInt(kJsonRoundTripMaxPayloads.p()).wrapping_sub(1), 0.5));
+    let mut t = self::t(ctx);
+    let json = GenJsonRoundTripClosure { t: &raw mut t };
+    rt::scoped!(VectorStringViewAllocator, texts = VectorStringViewAllocator::new());
+    let payloads: i32 = 1i32.wrapping_add(Random::small_count(
+        r,
+        Tunable::as_int(JSON_ROUND_TRIP_MAX_PAYLOADS.p()).wrapping_sub(1),
+        0.5,
+    ));
     for _ in 0..payloads {
         let mut value: *mut Expression = std::ptr::null_mut::<Expression>();
-        if Random::Chance(r, Tunable::call(kJsonRoundTripVariableChance.p())) {
-            value = CodeGen::Variable(cg, js_type::kUnknown) as *mut Expression;
+        if Random::chance(r, Tunable::call(JSON_ROUND_TRIP_VARIABLE_CHANCE.p())) {
+            value = CodeGen::variable(cg, JsType::Unknown) as *mut Expression;
         }
         if value.is_null() {
-            value = if Random::Chance(r, Tunable::call(kJsonRoundTripDataChance.p())) {
-                JsonData(cg, 0)
+            value = if Random::chance(r, Tunable::call(JSON_ROUND_TRIP_DATA_CHANCE.p())) {
+                json_data(cg, 0)
             } else {
-                CodeGen::Value(cg, js_type::kUnknown, 1)
+                CodeGen::value(cg, JsType::Unknown, 1)
             };
         }
         // A BigInt or a cyclic object makes JSON.stringify throw.
         {
             let mut t_3 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_2, __Cr_vector_Expression_ptr_1a37f);
-            rt::temp!(t_1, __Cr_vector_Statement_ptr_35b77);
-            CodeGen::DeclareGuarded(
-                t_1.p(),
+            rt::temp!(t_2, VectorExpressionPtrAllocator);
+            rt::temp!(t_4, VectorStatementPtrAllocator);
+            CodeGen::declare_guarded(
+                t_4.p(),
                 cg,
-                CallMethod(
+                call_method(
                     t,
-                    GenJsonRoundTrip_Lambda::call(&raw const json) as *mut Expression,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"stringify".as_ptr(),
-                        __size_: 9,
+                    GenJsonRoundTripClosure::call(&raw const json) as *mut Expression,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"stringify".as_ptr(),
+                        __size: 9,
                         _of: std::marker::PhantomData,
                     },
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
                             t_2.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
+                                __begin: {
                                     t_3 = [value];
                                     &raw const t_3
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
                         t_2.live()
                     },
                 ) as *mut Expression,
-                js_type::kString,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"json".as_ptr(),
-                    __size_: 4,
+                JsType::String,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"json".as_ptr(),
+                    __size: 4,
                     _of: std::marker::PhantomData,
                 },
             );
-            PushAll(out, t_1.live());
+            push_all(out, t_4.live());
         }
-        vector_string_view::__Cr_push_back_T_780bf(&raw mut texts, LastDeclared(ctx));
+        VectorStringViewAllocator::push_back_move_move(&raw mut texts, last_declared(ctx));
     }
     // ProgramTemplates.swift:511-554. Fuzzilli calls a helper function. This
     // port changes the text in place: the index is floor(fraction * length).
-    for text in rt::each(vector_string_view::begin(&raw mut texts).__i_, vector_string_view::end(&raw mut texts).__i_) {
-        if !Random::Chance(r, Tunable::call(kJsonRoundTripChangeChance.p())) {
+    for text in rt::each(
+        VectorStringViewAllocator::begin(&raw mut texts).__i,
+        VectorStringViewAllocator::end(&raw mut texts).__i,
+    ) {
+        if !Random::chance(r, Tunable::call(JSON_ROUND_TRIP_CHANGE_CHANCE.p())) {
             continue;
         }
         {
-            let mut t_5 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_4, __Cr_vector_Expression_ptr_1a37f);
-            Push(
+            let mut t_2 = rt::room!([*mut Expression; 1]);
+            rt::temp!(t_4, VectorExpressionPtrAllocator);
+            push(
                 out,
-                CodeGen::Declare(
+                CodeGen::declare(
                     cg,
-                    CallMethod(
+                    call_method(
                         t,
-                        Id(
+                        id(
                             t,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"Math".as_ptr(),
-                                __size_: 4,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"Math".as_ptr(),
+                                __size: 4,
                                 _of: std::marker::PhantomData,
                             },
                         ) as *mut Expression,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"floor".as_ptr(),
-                            __size_: 5,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"floor".as_ptr(),
+                            __size: 5,
                             _of: std::marker::PhantomData,
                         },
                         {
-                            __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
+                            VectorExpressionPtrAllocator::construct_from_initializer_list(
                                 t_4.p(),
                                 initializer_list::<*mut Expression> {
-                                    __begin_: {
-                                        t_5 = [Binary(
+                                    __begin: {
+                                        t_2 = [binary(
                                             t,
-                                            binary_op::kMul,
-                                            Num(t, Random::Double(r)) as *mut Expression,
-                                            Member(
+                                            BinaryOp::Mul,
+                                            num(t, Random::double(r)) as *mut Expression,
+                                            member(
                                                 t,
-                                                Id(t, *text) as *mut Expression,
-                                                basic_string_view::<i8, char_traits_i8> {
-                                                    __data_: c"length".as_ptr(),
-                                                    __size_: 6,
+                                                id(t, *text) as *mut Expression,
+                                                basic_string_view::<i8, CharTraitsI8> {
+                                                    __data: c"length".as_ptr(),
+                                                    __size: 6,
                                                     _of: std::marker::PhantomData,
                                                 },
                                             ) as *mut Expression,
                                         ) as *mut Expression];
-                                        &raw const t_5
+                                        &raw const t_2
                                     } as *const *mut Expression,
-                                    __size_: 1,
+                                    __size: 1,
                                 },
                             );
                             t_4.live()
                         },
                     ) as *mut Expression,
-                    js_type::kNumber,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"i".as_ptr(),
-                        __size_: 1,
+                    JsType::Number,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"i".as_ptr(),
+                        __size: 1,
                         _of: std::marker::PhantomData,
                     },
                 ),
             );
         }
-        let index = LastDeclared(ctx);
+        let index = last_declared(ctx);
         let prefix: *mut Expression = {
-            let mut t_7 = rt::room!([*mut Expression; 2]);
-            rt::temp!(t_6, __Cr_vector_Expression_ptr_1a37f);
-            CallMethod(
+            let mut t_2 = rt::room!([*mut Expression; 2]);
+            rt::temp!(t_3, VectorExpressionPtrAllocator);
+            call_method(
                 t,
-                Id(t, *text) as *mut Expression,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"substring".as_ptr(),
-                    __size_: 9,
+                id(t, *text) as *mut Expression,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"substring".as_ptr(),
+                    __size: 9,
                     _of: std::marker::PhantomData,
                 },
                 {
-                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                        t_6.p(),
+                    VectorExpressionPtrAllocator::construct_from_initializer_list(
+                        t_3.p(),
                         initializer_list::<*mut Expression> {
-                            __begin_: {
-                                t_7 = [Num(t, 0.0) as *mut Expression, Id(t, index) as *mut Expression];
-                                &raw const t_7
+                            __begin: {
+                                t_2 = [num(t, 0.0) as *mut Expression, id(t, index) as *mut Expression];
+                                &raw const t_2
                             } as *const *mut Expression,
-                            __size_: 2,
+                            __size: 2,
                         },
                     );
-                    t_6.live()
+                    t_3.live()
                 },
             ) as *mut Expression
         };
         let changed: *mut Expression = {
-            let mut t_10 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_9, __Cr_vector_Expression_ptr_1a37f);
-            let mut t_11 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_8, __Cr_vector_Expression_ptr_1a37f);
-            CallMethod(
+            let mut t_2 = rt::room!([*mut Expression; 1]);
+            rt::temp!(t_3, VectorExpressionPtrAllocator);
+            let mut t_4 = rt::room!([*mut Expression; 1]);
+            rt::temp!(t_5, VectorExpressionPtrAllocator);
+            call_method(
                 t,
-                Id(
+                id(
                     t,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"String".as_ptr(),
-                        __size_: 6,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"String".as_ptr(),
+                        __size: 6,
                         _of: std::marker::PhantomData,
                     },
                 ) as *mut Expression,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"fromCharCode".as_ptr(),
-                    __size_: 12,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"fromCharCode".as_ptr(),
+                    __size: 12,
                     _of: std::marker::PhantomData,
                 },
                 {
-                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                        t_8.p(),
+                    VectorExpressionPtrAllocator::construct_from_initializer_list(
+                        t_5.p(),
                         initializer_list::<*mut Expression> {
-                            __begin_: {
-                                t_11 = [Binary(
+                            __begin: {
+                                t_4 = [binary(
                                     t,
-                                    binary_op::kBitXor,
-                                    CallMethod(
+                                    BinaryOp::BitXor,
+                                    call_method(
                                         t,
-                                        Id(t, *text) as *mut Expression,
-                                        basic_string_view::<i8, char_traits_i8> {
-                                            __data_: c"charCodeAt".as_ptr(),
-                                            __size_: 10,
+                                        id(t, *text) as *mut Expression,
+                                        basic_string_view::<i8, CharTraitsI8> {
+                                            __data: c"charCodeAt".as_ptr(),
+                                            __size: 10,
                                             _of: std::marker::PhantomData,
                                         },
                                         {
-                                            __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                                                t_9.p(),
+                                            VectorExpressionPtrAllocator::construct_from_initializer_list(
+                                                t_3.p(),
                                                 initializer_list::<*mut Expression> {
-                                                    __begin_: {
-                                                        t_10 = [Id(t, index) as *mut Expression];
-                                                        &raw const t_10
+                                                    __begin: {
+                                                        t_2 = [id(t, index) as *mut Expression];
+                                                        &raw const t_2
                                                     }
                                                         as *const *mut Expression,
-                                                    __size_: 1,
+                                                    __size: 1,
                                                 },
                                             );
-                                            t_9.live()
+                                            t_3.live()
                                         },
                                     ) as *mut Expression,
-                                    Num(t, Random::Range(r, 1, 127) as f64) as *mut Expression,
+                                    num(t, Random::range(r, 1, 127) as f64) as *mut Expression,
                                 ) as *mut Expression];
-                                &raw const t_11
+                                &raw const t_4
                             } as *const *mut Expression,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_8.live()
+                    t_5.live()
                 },
             ) as *mut Expression
         };
         let suffix: *mut Expression = {
-            let mut t_13 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_12, __Cr_vector_Expression_ptr_1a37f);
-            CallMethod(
+            let mut t_2 = rt::room!([*mut Expression; 1]);
+            rt::temp!(t_3, VectorExpressionPtrAllocator);
+            call_method(
                 t,
-                Id(t, *text) as *mut Expression,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"substring".as_ptr(),
-                    __size_: 9,
+                id(t, *text) as *mut Expression,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"substring".as_ptr(),
+                    __size: 9,
                     _of: std::marker::PhantomData,
                 },
                 {
-                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                        t_12.p(),
+                    VectorExpressionPtrAllocator::construct_from_initializer_list(
+                        t_3.p(),
                         initializer_list::<*mut Expression> {
-                            __begin_: {
-                                t_13 = [Binary(
+                            __begin: {
+                                t_2 = [binary(
                                     t,
-                                    binary_op::kAdd,
-                                    Id(t, index) as *mut Expression,
-                                    Num(t, 1.0) as *mut Expression,
+                                    BinaryOp::Add,
+                                    id(t, index) as *mut Expression,
+                                    num(t, 1.0) as *mut Expression,
                                 ) as *mut Expression];
-                                &raw const t_13
+                                &raw const t_2
                             } as *const *mut Expression,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_12.live()
+                    t_3.live()
                 },
             ) as *mut Expression
         };
         // An undefined text (stringify threw) makes these calls throw.
         {
-            rt::temp!(t_14, __Cr_vector_Statement_ptr_35b77);
-            CodeGen::DeclareGuarded(
-                t_14.p(),
+            rt::temp!(t_2, VectorStatementPtrAllocator);
+            CodeGen::declare_guarded(
+                t_2.p(),
                 cg,
-                Binary(t, binary_op::kAdd, Binary(t, binary_op::kAdd, prefix, changed) as *mut Expression, suffix)
+                binary(t, BinaryOp::Add, binary(t, BinaryOp::Add, prefix, changed) as *mut Expression, suffix)
                     as *mut Expression,
-                js_type::kString,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"json".as_ptr(),
-                    __size_: 4,
+                JsType::String,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"json".as_ptr(),
+                    __size: 4,
                     _of: std::marker::PhantomData,
                 },
             );
-            PushAll(out, t_14.live());
+            push_all(out, t_2.live());
         }
-        *text = LastDeclared(ctx);
+        *text = last_declared(ctx);
     }
     // ProgramTemplates.swift:556-562.
-    let parses = (vector_string_view::size(&raw const texts) as i32)
-        .wrapping_mul(Tunable::AsInt(kJsonRoundTripParsesPerPayload.p()));
+    let parses = (VectorStringViewAllocator::size(&raw const texts) as i32)
+        .wrapping_mul(Tunable::as_int(JSON_ROUND_TRIP_PARSES_PER_PAYLOAD.p()));
     for _ in 0..parses {
         {
-            let mut t_17 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_16, __Cr_vector_Expression_ptr_1a37f);
-            rt::temp!(t_15, __Cr_vector_Statement_ptr_35b77);
-            CodeGen::DeclareGuarded(
-                t_15.p(),
+            let mut t_2 = rt::room!([*mut Expression; 1]);
+            rt::temp!(t_3, VectorExpressionPtrAllocator);
+            rt::temp!(t_4, VectorStatementPtrAllocator);
+            CodeGen::declare_guarded(
+                t_4.p(),
                 cg,
-                CallMethod(
+                call_method(
                     t,
-                    GenJsonRoundTrip_Lambda::call(&raw const json) as *mut Expression,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"parse".as_ptr(),
-                        __size_: 5,
+                    GenJsonRoundTripClosure::call(&raw const json) as *mut Expression,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"parse".as_ptr(),
+                        __size: 5,
                         _of: std::marker::PhantomData,
                     },
                     {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                            t_16.p(),
+                        VectorExpressionPtrAllocator::construct_from_initializer_list(
+                            t_3.p(),
                             initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_17 = [Id(
+                                __begin: {
+                                    t_2 = [id(
                                         t,
-                                        *Random::Pick_83::<basic_string_view<i8, char_traits_i8>>(r, &raw mut texts),
+                                        *Random::pick_ref::<basic_string_view<i8, CharTraitsI8>>(r, &raw mut texts),
                                     ) as *mut Expression];
-                                    &raw const t_17
+                                    &raw const t_2
                                 } as *const *mut Expression,
-                                __size_: 1,
+                                __size: 1,
                             },
                         );
-                        t_16.live()
+                        t_3.live()
                     },
                 ) as *mut Expression,
-                js_type::kUnknown,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"v".as_ptr(),
-                    __size_: 1,
+                JsType::Unknown,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"v".as_ptr(),
+                    __size: 1,
                     _of: std::marker::PhantomData,
                 },
             );
-            PushAll(out, t_15.live());
+            push_all(out, t_4.live());
         }
     }
     true
@@ -4382,18 +4300,18 @@ pub unsafe fn GenJsonRoundTrip(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GenJsonRoundTrip_Lambda {
+pub struct GenJsonRoundTripClosure {
     pub t: *mut *mut Tree,
 }
 
-impl GenJsonRoundTrip_Lambda {
+impl GenJsonRoundTripClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut Identifier {
-        Id(
+        id(
             *(*this).t,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"JSON".as_ptr(),
-                __size_: 4,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"JSON".as_ptr(),
+                __size: 4,
                 _of: std::marker::PhantomData,
             },
         )
@@ -4402,6 +4320,6 @@ impl GenJsonRoundTrip_Lambda {
 
 /// Fuzzilli's program templates (V8CommonProfile.swift, ProgramTemplates.swift)
 /// as generators with a low weight.
-pub unsafe fn TemplateGenerators(ret: *mut vector_ShapesGenerator) {
-    vector_ShapesGenerator::__Cr_ctor_T_494ed(ret, initializer_list::<ShapesGenerator> { __begin_: &[ShapesGenerator { name: c"RegExpPaths".as_ptr(), description: c"regexp with an edge-case lastIndex and Symbol methods, called on the fast path and under %SetForceSlowPath(true)".as_ptr(), weight: 0.4, requirements: kRecursive, fn_: Some(GenRegExpPaths) }, ShapesGenerator { name: c"SerializerRoundTrip".as_ptr(), description: c"d8.serializer.serialize(v), change one byte, d8.serializer.deserialize(buf)".as_ptr(), weight: 0.4, requirements: kNoRequirement, fn_: Some(GenSerializerRoundTrip) }, ShapesGenerator { name: c"FastApiCall".as_ptr(), description: c"function calling a d8.test.FastCAPI method with typed arguments, prepared and optimized".as_ptr(), weight: 0.4, requirements: kRecursive, fn_: Some(GenFastApiCall) }, ShapesGenerator { name: c"HomomorphicFeedback".as_ptr(), description: c"objects {p: v}.c = v .q = v from a small name pool, f(o) loads o.c, warm-up, optimize, call on all objects".as_ptr(), weight: 0.4, requirements: kRecursive, fn_: Some(GenHomomorphicFeedback) }, ShapesGenerator { name: c"ProtoAssignSeq".as_ptr(), description: c"fresh function or class with a row of g.prototype.a = v stores and a guarded new g() inside a called function".as_ptr(), weight: 0.4, requirements: kRecursive, fn_: Some(GenProtoAssignSeq) }, ShapesGenerator { name: c"MapTransitionFocus".as_ptr(), description: c"objects, makers, constructors and classes over names a-f, loads, stores, defineProperty, then %HeapObjectVerify(o)".as_ptr(), weight: 0.4, requirements: kRecursive, fn_: Some(GenMapTransitionFocus) }, ShapesGenerator { name: c"JsonRoundTrip".as_ptr(), description: c"JSON.stringify(v), sometimes one character changed, guarded JSON.parse of the texts".as_ptr(), weight: 0.4, requirements: kNoRequirement, fn_: Some(GenJsonRoundTrip) }] as *const [ShapesGenerator; 7] as *const ShapesGenerator, __size_: 7 });
+pub unsafe fn template_generators(ret: *mut VectorShapesGenerator) {
+    VectorShapesGenerator::construct_from_initializer_list(ret, initializer_list::<ShapesGenerator> { __begin: &[ShapesGenerator { name: c"RegExpPaths".as_ptr(), description: c"regexp with an edge-case lastIndex and Symbol methods, called on the fast path and under %SetForceSlowPath(true)".as_ptr(), weight: 0.4, requirements: GenRequirement::Recursive as u32, fn_: Some(gen_regexp_paths) }, ShapesGenerator { name: c"SerializerRoundTrip".as_ptr(), description: c"d8.serializer.serialize(v), change one byte, d8.serializer.deserialize(buf)".as_ptr(), weight: 0.4, requirements: GenRequirement::NoRequirement as u32, fn_: Some(gen_serializer_round_trip) }, ShapesGenerator { name: c"FastApiCall".as_ptr(), description: c"function calling a d8.test.FastCAPI method with typed arguments, prepared and optimized".as_ptr(), weight: 0.4, requirements: GenRequirement::Recursive as u32, fn_: Some(gen_fast_api_call) }, ShapesGenerator { name: c"HomomorphicFeedback".as_ptr(), description: c"objects {p: v}.c = v .q = v from a small name pool, f(o) loads o.c, warm-up, optimize, call on all objects".as_ptr(), weight: 0.4, requirements: GenRequirement::Recursive as u32, fn_: Some(gen_homomorphic_feedback) }, ShapesGenerator { name: c"ProtoAssignSeq".as_ptr(), description: c"fresh function or class with a row of g.prototype.a = v stores and a guarded new g() inside a called function".as_ptr(), weight: 0.4, requirements: GenRequirement::Recursive as u32, fn_: Some(gen_proto_assign_seq) }, ShapesGenerator { name: c"MapTransitionFocus".as_ptr(), description: c"objects, makers, constructors and classes over names a-f, loads, stores, defineProperty, then %HeapObjectVerify(o)".as_ptr(), weight: 0.4, requirements: GenRequirement::Recursive as u32, fn_: Some(gen_map_transition_focus) }, ShapesGenerator { name: c"JsonRoundTrip".as_ptr(), description: c"JSON.stringify(v), sometimes one character changed, guarded JSON.parse of the texts".as_ptr(), weight: 0.4, requirements: GenRequirement::NoRequirement as u32, fn_: Some(gen_json_round_trip) }] as *const [ShapesGenerator; 7] as *const ShapesGenerator, __size: 7 });
 }

@@ -10,14 +10,14 @@ use crate::include::v8_internal::{GB, MB};
 /// platform/allocator as an inaccessible or read-only zero segment to mitigate
 /// Smi<->HeapObject (and Wasm i31ref<->WasmStruct/WasmCustomMap) confusion bugs
 /// in which a 32-bit value is treated as a pointer and dereferenced.
-pub const kZeroSegmentBaseSize: usize = 4 * GB as usize;
+pub const ZERO_SEGMENT_BASE_SIZE: usize = 4 * GB as usize;
 
-pub const kZeroSegmentPadding: usize = 160048;
+pub const ZERO_SEGMENT_PADDING: usize = 160048;
 
-pub const kMinZeroSegmentSize: usize = kZeroSegmentBaseSize + kZeroSegmentPadding;
+pub const MIN_ZERO_SEGMENT_SIZE: usize = ZERO_SEGMENT_BASE_SIZE + ZERO_SEGMENT_PADDING;
 
 // PartitionAlloc reserves 4GB + 1MB by default
 // (user_space_zero_segment_size_mb = 4097).
-const _: () = assert!(kZeroSegmentPadding <= (1 * MB) as usize);
+const _: () = assert!(ZERO_SEGMENT_PADDING <= (1 * MB) as usize);
 
-const _: () = assert!(kMinZeroSegmentSize <= 4097 * MB as usize);
+const _: () = assert!(MIN_ZERO_SEGMENT_SIZE <= 4097 * MB as usize);

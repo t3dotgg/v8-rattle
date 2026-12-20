@@ -4,124 +4,101 @@
 //
 // From test/unittests/compiler/basic-block-profiler-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0e5b, unique_ptr_417f};
-use crate::lib::list::list_d9b3;
+use crate::lib::list::ListBasicBlockProfilerData;
+use crate::lib::memory::{
+    UniquePtrBasicBlockProfilerTestProfileDiamondTest, UniquePtrBasicBlockProfilerTestProfileLoopTest, allocator,
+    make_unique,
+};
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3};
-use crate::src::codegen::machine_type::{MachineType, machine_representation};
-use crate::src::common::globals::branch_hint;
+use crate::src::base::logging::{check_eq, check_eq_2, check_ne};
+use crate::src::base::macros::arraysize;
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
+use crate::src::common::globals::BranchHint;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::raw_machine_assembler::{RawMachineAssembler, RawMachineLabel};
-use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
+use crate::src::compiler::raw_machine_assembler::{RawMachineAssembler, RawMachineLabel, RawMachineLabelType};
 use crate::src::diagnostics::basic_block_profiler::{BasicBlockProfiler, BasicBlockProfilerData};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::call_tester::CallHelper;
 use crate::test_::common::flag_utils::FlagScope;
-use crate::test_::unittests::compiler::codegen_tester::RawMachineAssemblerTester_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
+use crate::test_::unittests::compiler::codegen_tester::RawMachineAssemblerTesterVtable;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_and_zone;
+use crate::test_::unittests::test_utils::{
+    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
+    WithZoneMixinTestWithIsolate,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicBlockProfilerTester {
-    pub base: RawMachineAssemblerTester_i32,
-    pub flag_scope_: FlagScope<bool>,
+    pub base: RawMachineAssemblerTesterVtable<i32>,
+    pub flag_scope: FlagScope<bool>,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BasicBlockProfilerTester_vtable {
-    pub destroy: unsafe fn(*mut BasicBlockProfilerTester),
-    pub delete: unsafe fn(*mut BasicBlockProfilerTester),
-    pub Generate: unsafe fn(*mut BasicBlockProfilerTester) -> usize,
-}
-
-impl rt::Destroy for BasicBlockProfilerTester {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BasicBlockProfilerTester) { BasicBlockProfilerTester::dtor(this) }
-}
-
-pub static BasicBlockProfilerTester_VTABLE: rt::Const<(rt::VTable<BasicBlockProfilerTester_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: BasicBlockProfilerTester_vtable {
-            destroy: BasicBlockProfilerTester::dtor,
-            delete: |p0| unsafe {
-                BasicBlockProfilerTester::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Generate: |p0| unsafe { RawMachineAssemblerTester_i32::Generate(p0 as *mut RawMachineAssemblerTester_i32) },
-        },
-    },));
 
 impl BasicBlockProfilerTester {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base_CallHelper_i32.vptr =
-            &raw const BasicBlockProfilerTester_VTABLE.0.0.slots as *const rt::Table;
-        FlagScope::<bool>::internal_dtor_04877(&raw mut (*this).flag_scope_);
-        RawMachineAssemblerTester_i32::dtor(this as *mut RawMachineAssemblerTester_i32);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base_call_helper.vptr =
+            &raw const BASIC_BLOCK_PROFILER_TESTER_VTABLE.0.0.slots as *const rt::Table;
+        FlagScope::<bool>::destroy(&raw mut (*this).flag_scope);
+        RawMachineAssemblerTesterVtable::<i32>::destroy(this as *mut RawMachineAssemblerTesterVtable<i32>);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        RawMachineAssemblerTester_i32::ctor_MachineType(
-            this as *mut RawMachineAssemblerTester_i32,
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
+        RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_i32(
+            this as *mut RawMachineAssemblerTesterVtable<i32>,
             isolate,
             zone,
             MachineType::Int32(),
         );
-        (*this).base.base_CallHelper_i32.vptr =
-            &raw const BasicBlockProfilerTester_VTABLE.0.0.slots as *const rt::Table;
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            &raw mut (*this).flag_scope_,
-            &raw mut (*v8_flags.p()).turbo_profiling,
-            true,
+        (*this).base.base_call_helper.vptr =
+            &raw const BASIC_BLOCK_PROFILER_TESTER_VTABLE.0.0.slots as *const rt::Table;
+        FlagScope::<bool>::construct(&raw mut (*this).flag_scope, &raw mut (*V8_FLAGS.p()).turbo_profiling, true);
+    }
+
+    #[inline]
+    pub unsafe fn reset_counts(this: *mut Self) {
+        BasicBlockProfiler::reset_counts(
+            BasicBlockProfiler::get(),
+            RawMachineAssembler::isolate(&raw const (*this).base.base_raw_machine_assembler),
         );
     }
 
     #[inline]
-    pub unsafe fn ResetCounts(this: *mut Self) {
-        BasicBlockProfiler::ResetCounts(
-            BasicBlockProfiler::Get(),
-            RawMachineAssembler::isolate(&raw const (*this).base.base_RawMachineAssembler),
+    pub unsafe fn expect(this: *mut Self, size: usize, expected: *mut u32) {
+        let l = BasicBlockProfiler::data_list(BasicBlockProfiler::get());
+        check_ne!(0, ListBasicBlockProfilerData::size(l) as i32, c"0 != static_cast<int>(l->size())");
+        let data = (*ListBasicBlockProfilerData::back_const(l)).get() as *const BasicBlockProfilerData;
+        check_eq!(
+            size as i32,
+            BasicBlockProfilerData::n_blocks(data) as i32,
+            c"static_cast<int>(size) == static_cast<int>(data->n_blocks())"
         );
-    }
-
-    #[inline]
-    pub unsafe fn Expect(this: *mut Self, size: usize, expected: *mut u32) {
-        let l = BasicBlockProfiler::data_list(BasicBlockProfiler::Get());
-        let _cmp = CmpNEImpl_i32_i32(0, list_d9b3::size(l) as i32);
-        rt::check!(_cmp, V8_Fatal, c"0 != static_cast<int>(l->size())");
-        let data = (*list_d9b3::back_const(l)).get() as *const BasicBlockProfilerData;
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(size as i32, BasicBlockProfilerData::n_blocks(data) as i32);
-        rt::check!(_cmp, V8_Fatal, c"static_cast<int>(size) == static_cast<int>(data->n_blocks())");
         let counts = BasicBlockProfilerData::counts(data);
         for i in 0..size {
-            let _cmp = base_CmpEQImpl_T_T_424_88ed3(*expected.add(i), *counts.add(i));
-            rt::check!(_cmp, V8_Fatal, c"expected[i] == counts[i]");
+            check_eq_2!(*expected.add(i), *counts.add(i), c"expected[i] == counts[i]");
         }
     }
 
     #[inline]
-    pub unsafe fn SetCounts(this: *mut Self, size: usize, new_counts: *mut u32) {
-        let l = BasicBlockProfiler::data_list(BasicBlockProfiler::Get());
-        let _cmp = CmpNEImpl_i32_i32(0, list_d9b3::size(l) as i32);
-        rt::check!(_cmp, V8_Fatal, c"0 != static_cast<int>(l->size())");
-        let data = (*list_d9b3::back_const(l)).get();
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(size as i32, BasicBlockProfilerData::n_blocks(data) as i32);
-        rt::check!(_cmp, V8_Fatal, c"static_cast<int>(size) == static_cast<int>(data->n_blocks())");
+    pub unsafe fn set_counts(this: *mut Self, size: usize, new_counts: *mut u32) {
+        let l = BasicBlockProfiler::data_list(BasicBlockProfiler::get());
+        check_ne!(0, ListBasicBlockProfilerData::size(l) as i32, c"0 != static_cast<int>(l->size())");
+        let data = (*ListBasicBlockProfilerData::back_const(l)).get();
+        check_eq!(
+            size as i32,
+            BasicBlockProfilerData::n_blocks(data) as i32,
+            c"static_cast<int>(size) == static_cast<int>(data->n_blocks())"
+        );
         let counts = BasicBlockProfilerData::counts(data) as *mut u32;
         for i in 0..size {
             *counts.add(i) = *new_counts.add(i);
@@ -131,134 +108,114 @@ impl BasicBlockProfilerTester {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicBlockProfilerTest_ProfileDiamond_Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+pub struct BasicBlockProfilerTesterVtable {
+    pub destroy: unsafe fn(*mut BasicBlockProfilerTester),
+    pub delete: unsafe fn(*mut BasicBlockProfilerTester),
+    pub generate: unsafe fn(*mut BasicBlockProfilerTester) -> usize,
 }
+
+impl rt::Destroy for BasicBlockProfilerTester {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut BasicBlockProfilerTester) { BasicBlockProfilerTester::destroy(this) }
+}
+
+pub static BASIC_BLOCK_PROFILER_TESTER_VTABLE: rt::Const<(rt::VTable<BasicBlockProfilerTesterVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: BasicBlockProfilerTesterVtable {
+            destroy: BasicBlockProfilerTester::destroy,
+            delete: |p0| unsafe {
+                BasicBlockProfilerTester::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            generate: |p0| unsafe {
+                RawMachineAssemblerTesterVtable::<i32>::generate(p0 as *mut RawMachineAssemblerTesterVtable<i32>)
+            },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicBlockProfilerTest_ProfileDiamond_Test_vtable {
-    pub destroy: unsafe fn(*mut BasicBlockProfilerTest_ProfileDiamond_Test),
-    pub delete: unsafe fn(*mut BasicBlockProfilerTest_ProfileDiamond_Test),
-    pub SetUp: unsafe fn(*mut BasicBlockProfilerTest_ProfileDiamond_Test),
-    pub TearDown: unsafe fn(*mut BasicBlockProfilerTest_ProfileDiamond_Test),
-    pub TestBody: unsafe fn(*mut BasicBlockProfilerTest_ProfileDiamond_Test),
-    pub Setup: unsafe fn(*mut BasicBlockProfilerTest_ProfileDiamond_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct BasicBlockProfilerTestProfileDiamondTest {
+    pub base: WithZoneMixinTestWithIsolate,
 }
 
-pub static BasicBlockProfilerTest_ProfileDiamond_Test_VTABLE: rt::Const<(
-    rt::VTable<BasicBlockProfilerTest_ProfileDiamond_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: BasicBlockProfilerTest_ProfileDiamond_Test_vtable {
-        destroy: BasicBlockProfilerTest_ProfileDiamond_Test::dtor,
-        delete: |p0| unsafe {
-            BasicBlockProfilerTest_ProfileDiamond_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BasicBlockProfilerTest_ProfileDiamond_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl BasicBlockProfilerTest_ProfileDiamond_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const BasicBlockProfilerTest_ProfileDiamond_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(m, BasicBlockProfilerTester);
-        BasicBlockProfilerTester::ctor(
-            m,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-        );
-        let _m = rt::guard(m);
-        let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
-        let _blocka = rt::guard(&raw mut blocka);
-        let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
-        let _blockb = rt::guard(&raw mut blockb);
-        let mut end = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
-        RawMachineAssembler::Branch(
-            &raw mut (*m).base.base_RawMachineAssembler,
-            RawMachineAssembler::Parameter(&raw mut (*m).base.base_RawMachineAssembler, 0),
+impl BasicBlockProfilerTestProfileDiamondTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(m = BasicBlockProfilerTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)));
+        rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
+        rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
+        rt::scoped!(RawMachineLabel, end = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
+        RawMachineAssembler::branch(
+            &raw mut (*m).base.base_raw_machine_assembler,
+            RawMachineAssembler::parameter(&raw mut (*m).base.base_raw_machine_assembler, 0),
             &raw mut blocka,
             &raw mut blockb,
-            branch_hint::kNone,
+            BranchHint::None,
         );
-        RawMachineAssembler::Bind(&raw mut (*m).base.base_RawMachineAssembler, &raw mut blocka);
-        RawMachineAssembler::Goto(&raw mut (*m).base.base_RawMachineAssembler, &raw mut end);
-        RawMachineAssembler::Bind(&raw mut (*m).base.base_RawMachineAssembler, &raw mut blockb);
-        RawMachineAssembler::Goto(&raw mut (*m).base.base_RawMachineAssembler, &raw mut end);
-        RawMachineAssembler::Bind(&raw mut (*m).base.base_RawMachineAssembler, &raw mut end);
-        RawMachineAssembler::Return(
-            &raw mut (*m).base.base_RawMachineAssembler,
-            RawMachineAssembler::Int32Constant(&raw mut (*m).base.base_RawMachineAssembler, 0),
+        RawMachineAssembler::bind(&raw mut (*m).base.base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::goto(&raw mut (*m).base.base_raw_machine_assembler, &raw mut end);
+        RawMachineAssembler::bind(&raw mut (*m).base.base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::goto(&raw mut (*m).base.base_raw_machine_assembler, &raw mut end);
+        RawMachineAssembler::bind(&raw mut (*m).base.base_raw_machine_assembler, &raw mut end);
+        RawMachineAssembler::return_(
+            &raw mut (*m).base.base_raw_machine_assembler,
+            RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, 0),
         );
-        RawMachineAssemblerTester_i32::GenerateCode(m as *mut RawMachineAssemblerTester_i32);
+        RawMachineAssemblerTesterVtable::<i32>::generate_code(m as *mut RawMachineAssemblerTesterVtable<i32>);
         {
             let mut expected: [u32; 7] = [0, 0, 0, 0, 0, 0, 0];
-            BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
+            BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
         }
-        CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
+        CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, 0);
         {
             let mut expected: [u32; 7] = [1, 1, 1, 0, 0, 1, 0];
-            BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
+            BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
         }
-        BasicBlockProfilerTester::ResetCounts(m);
-        CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 1);
+        BasicBlockProfilerTester::reset_counts(m);
+        CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, 1);
         {
             let mut expected: [u32; 7] = [1, 0, 0, 1, 1, 1, 0];
-            BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
+            BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
         }
-        CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
+        CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, 0);
         {
             let mut expected: [u32; 7] = [2, 1, 1, 1, 1, 2, 0];
-            BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
+            BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
         }
         // Set the counters very high, to verify that they saturate rather than
         // overflowing.
         let mut near_overflow: [u32; 7] =
             [u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, 0];
-        BasicBlockProfilerTester::SetCounts(m, rt::len(&raw const near_overflow), &raw mut near_overflow as *mut u32);
-        BasicBlockProfilerTester::Expect(m, rt::len(&raw const near_overflow), &raw mut near_overflow as *mut u32);
-        CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
-        CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
+        BasicBlockProfilerTester::set_counts(m, arraysize!(near_overflow), &raw mut near_overflow as *mut u32);
+        BasicBlockProfilerTester::expect(m, arraysize!(near_overflow), &raw mut near_overflow as *mut u32);
+        CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, 0);
+        CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, 0);
         let mut expected: [u32; 7] = [u32::MAX, u32::MAX, u32::MAX, u32::MAX - 1, u32::MAX - 1, u32::MAX, 0];
-        BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
+        BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
     }
 }
 
-pub static BasicBlockProfilerTest_ProfileDiamond_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BasicBlockProfilerTest_ProfileDiamond_Test_test_info_() {
-    *BasicBlockProfilerTest_ProfileDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0e5b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBasicBlockProfilerTestProfileDiamondTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ProfileDiamond".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -269,135 +226,118 @@ pub unsafe fn start_BasicBlockProfilerTest_ProfileDiamond_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_isolate_and_zone(),
+            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                 57,
             ),
-            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
                 57,
             ),
-            unique_ptr_0e5b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BasicBlockProfilerTest_ProfileDiamond_Test>>(
-                    TestFactoryImpl::<BasicBlockProfilerTest_ProfileDiamond_Test>::internal_new_e3451(),
-                );
+            UniquePtrBasicBlockProfilerTestProfileDiamondTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BasicBlockProfilerTestProfileDiamondTest>>(TestFactoryImplVtable::<BasicBlockProfilerTestProfileDiamondTest>::new_basic_block_profiler_test_profile_diamond_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BasicBlockProfilerTest_ProfileDiamond_Test {
+impl BasicBlockProfilerTestProfileDiamondTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const BASIC_BLOCK_PROFILER_TEST_PROFILE_DIAMOND_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicBlockProfilerTest_ProfileLoop_Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+pub struct BasicBlockProfilerTestProfileDiamondTestVtable {
+    pub destroy: unsafe fn(*mut BasicBlockProfilerTestProfileDiamondTest),
+    pub delete: unsafe fn(*mut BasicBlockProfilerTestProfileDiamondTest),
+    pub set_up: unsafe fn(*mut BasicBlockProfilerTestProfileDiamondTest),
+    pub tear_down: unsafe fn(*mut BasicBlockProfilerTestProfileDiamondTest),
+    pub test_body: unsafe fn(*mut BasicBlockProfilerTestProfileDiamondTest),
+    pub setup: unsafe fn(*mut BasicBlockProfilerTestProfileDiamondTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BasicBlockProfilerTest_ProfileLoop_Test_vtable {
-    pub destroy: unsafe fn(*mut BasicBlockProfilerTest_ProfileLoop_Test),
-    pub delete: unsafe fn(*mut BasicBlockProfilerTest_ProfileLoop_Test),
-    pub SetUp: unsafe fn(*mut BasicBlockProfilerTest_ProfileLoop_Test),
-    pub TearDown: unsafe fn(*mut BasicBlockProfilerTest_ProfileLoop_Test),
-    pub TestBody: unsafe fn(*mut BasicBlockProfilerTest_ProfileLoop_Test),
-    pub Setup: unsafe fn(*mut BasicBlockProfilerTest_ProfileLoop_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BasicBlockProfilerTest_ProfileLoop_Test_VTABLE: rt::Const<(
-    rt::VTable<BasicBlockProfilerTest_ProfileLoop_Test_vtable>,
+pub static BASIC_BLOCK_PROFILER_TEST_PROFILE_DIAMOND_TEST_VTABLE: rt::Const<(
+    rt::VTable<BasicBlockProfilerTestProfileDiamondTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BasicBlockProfilerTest_ProfileLoop_Test_vtable {
-        destroy: BasicBlockProfilerTest_ProfileLoop_Test::dtor,
+    slots: BasicBlockProfilerTestProfileDiamondTestVtable {
+        destroy: BasicBlockProfilerTestProfileDiamondTest::destroy,
         delete: |p0| unsafe {
-            BasicBlockProfilerTest_ProfileLoop_Test::dtor(p0);
+            BasicBlockProfilerTestProfileDiamondTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BasicBlockProfilerTest_ProfileLoop_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BasicBlockProfilerTestProfileDiamondTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BasicBlockProfilerTest_ProfileLoop_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const BasicBlockProfilerTest_ProfileLoop_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BasicBlockProfilerTestProfileLoopTest {
+    pub base: WithZoneMixinTestWithIsolate,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(m, BasicBlockProfilerTester);
-        BasicBlockProfilerTester::ctor(
-            m,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-        );
-        let _m = rt::guard(m);
-        let mut header = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
-        let _header = rt::guard(&raw mut header);
-        let mut body = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
-        let _body = rt::guard(&raw mut body);
-        let mut end = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
-        let _end = rt::guard(&raw mut end);
-        let one = RawMachineAssembler::Int32Constant(&raw mut (*m).base.base_RawMachineAssembler, 1);
-        RawMachineAssembler::Goto(&raw mut (*m).base.base_RawMachineAssembler, &raw mut header);
-        RawMachineAssembler::Bind(&raw mut (*m).base.base_RawMachineAssembler, &raw mut header);
-        let count = RawMachineAssembler::Phi_Node_ptr(
-            &raw mut (*m).base.base_RawMachineAssembler,
-            machine_representation::kWord32,
-            RawMachineAssembler::Parameter(&raw mut (*m).base.base_RawMachineAssembler, 0),
+impl BasicBlockProfilerTestProfileLoopTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(m = BasicBlockProfilerTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)));
+        rt::scoped!(RawMachineLabel, header = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
+        rt::scoped!(RawMachineLabel, body = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
+        rt::scoped!(RawMachineLabel, end = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
+        let one = RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, 1);
+        RawMachineAssembler::goto(&raw mut (*m).base.base_raw_machine_assembler, &raw mut header);
+        RawMachineAssembler::bind(&raw mut (*m).base.base_raw_machine_assembler, &raw mut header);
+        let count = RawMachineAssembler::phi(
+            &raw mut (*m).base.base_raw_machine_assembler,
+            MachineRepresentation::Word32,
+            RawMachineAssembler::parameter(&raw mut (*m).base.base_raw_machine_assembler, 0),
             one,
         );
-        RawMachineAssembler::Branch(
-            &raw mut (*m).base.base_RawMachineAssembler,
+        RawMachineAssembler::branch(
+            &raw mut (*m).base.base_raw_machine_assembler,
             count,
             &raw mut body,
             &raw mut end,
-            branch_hint::kNone,
+            BranchHint::None,
         );
-        RawMachineAssembler::Bind(&raw mut (*m).base.base_RawMachineAssembler, &raw mut body);
-        Node::ReplaceInput(
+        RawMachineAssembler::bind(&raw mut (*m).base.base_raw_machine_assembler, &raw mut body);
+        Node::replace_input(
             count,
             1,
-            RawMachineAssembler::Int32Sub(&raw mut (*m).base.base_RawMachineAssembler, count, one),
+            RawMachineAssembler::int32_sub(&raw mut (*m).base.base_raw_machine_assembler, count, one),
         );
-        RawMachineAssembler::Goto(&raw mut (*m).base.base_RawMachineAssembler, &raw mut header);
-        RawMachineAssembler::Bind(&raw mut (*m).base.base_RawMachineAssembler, &raw mut end);
-        RawMachineAssembler::Return(&raw mut (*m).base.base_RawMachineAssembler, one);
-        RawMachineAssemblerTester_i32::GenerateCode(m as *mut RawMachineAssemblerTester_i32);
+        RawMachineAssembler::goto(&raw mut (*m).base.base_raw_machine_assembler, &raw mut header);
+        RawMachineAssembler::bind(&raw mut (*m).base.base_raw_machine_assembler, &raw mut end);
+        RawMachineAssembler::return_(&raw mut (*m).base.base_raw_machine_assembler, one);
+        RawMachineAssemblerTesterVtable::<i32>::generate_code(m as *mut RawMachineAssemblerTesterVtable<i32>);
         {
             let mut expected: [u32; 7] = [0, 0, 0, 0, 0, 0, 0];
-            BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
+            BasicBlockProfilerTester::expect(m, arraysize!(expected), &raw mut expected as *mut u32);
         }
         let mut runs: [u32; 4] = [0, 1, 500, 10000];
         let mut i: usize = 0;
-        while i < rt::len(&raw const runs) {
+        while i < arraysize!(runs) {
             {
-                BasicBlockProfilerTester::ResetCounts(m);
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                BasicBlockProfilerTester::reset_counts(m);
+                check_eq!(
                     1,
-                    CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, *(&raw mut runs as *mut u32).add(i) as i32),
+                    CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, *(&raw mut runs as *mut u32).add(i) as i32),
+                    c"1 == m.Call(static_cast<int>(runs[i]))"
                 );
-                rt::check!(_cmp, V8_Fatal, c"1 == m.Call(static_cast<int>(runs[i]))");
                 let mut expected: [u32; 7] = [
                     1,
                     (*(&raw mut runs as *mut u32).add(i)).wrapping_add(1),
@@ -407,67 +347,98 @@ impl BasicBlockProfilerTest_ProfileLoop_Test {
                     1,
                     0,
                 ];
-                BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
+                BasicBlockProfilerTester::expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
             }
             i += 1;
         }
     }
 }
 
-pub static BasicBlockProfilerTest_ProfileLoop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BASIC_BLOCK_PROFILER_TEST_PROFILE_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BasicBlockProfilerTest_ProfileLoop_Test_test_info_() {
-    *BasicBlockProfilerTest_ProfileLoop_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_417f);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"ProfileLoop".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        117,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
+pub unsafe fn start_basic_block_profiler_test_profile_loop_test_test_info() {
+    *BASIC_BLOCK_PROFILER_TEST_PROFILE_LOOP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrBasicBlockProfilerTestProfileLoopTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BasicBlockProfilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"ProfileLoop".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     117,
-                ),
-                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
-                    117,
-                ),
-                unique_ptr_417f::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BasicBlockProfilerTest_ProfileLoop_Test>>(
-                        TestFactoryImpl::<BasicBlockProfilerTest_ProfileLoop_Test>::internal_new_022fb(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_isolate_and_zone(),
+            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
+                117,
+            ),
+            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/basic-block-profiler-unittest.cc".as_ptr(),
+                117,
+            ),
+            UniquePtrBasicBlockProfilerTestProfileLoopTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BasicBlockProfilerTestProfileLoopTest>>(TestFactoryImplVtable::<BasicBlockProfilerTestProfileLoopTest>::new_basic_block_profiler_test_profile_loop_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl BasicBlockProfilerTest_ProfileLoop_Test {
+impl BasicBlockProfilerTestProfileLoopTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const BASIC_BLOCK_PROFILER_TEST_PROFILE_LOOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BasicBlockProfilerTestProfileLoopTestVtable {
+    pub destroy: unsafe fn(*mut BasicBlockProfilerTestProfileLoopTest),
+    pub delete: unsafe fn(*mut BasicBlockProfilerTestProfileLoopTest),
+    pub set_up: unsafe fn(*mut BasicBlockProfilerTestProfileLoopTest),
+    pub tear_down: unsafe fn(*mut BasicBlockProfilerTestProfileLoopTest),
+    pub test_body: unsafe fn(*mut BasicBlockProfilerTestProfileLoopTest),
+    pub setup: unsafe fn(*mut BasicBlockProfilerTestProfileLoopTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static BASIC_BLOCK_PROFILER_TEST_PROFILE_LOOP_TEST_VTABLE: rt::Const<(
+    rt::VTable<BasicBlockProfilerTestProfileLoopTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: BasicBlockProfilerTestProfileLoopTestVtable {
+        destroy: BasicBlockProfilerTestProfileLoopTest::destroy,
+        delete: |p0| unsafe {
+            BasicBlockProfilerTestProfileLoopTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BasicBlockProfilerTestProfileLoopTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

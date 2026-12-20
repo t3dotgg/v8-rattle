@@ -5,6 +5,6 @@
 // From src/codegen/tnode.h
 
 use crate::src::codegen::machine_type::MachineRepresentation;
-use crate::src::codegen::tnode::internal_value_39b55;
+use crate::src::codegen::tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
-pub const PhiMachineRepresentationOf_SwissNameDictionary: MachineRepresentation = internal_value_39b55;
+pub const PHI_MACHINE_REPRESENTATION_OF: MachineRepresentation = MACHINE_REPRESENTATION_OF_VALUE_2;

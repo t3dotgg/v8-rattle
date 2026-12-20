@@ -19,16 +19,16 @@ pub struct RegExp {
 /// --enable-experimental-regexp-engine.  RegExps with kLinear flag are
 /// guaranteed to be executed in asymptotic linear time wrt. the length of
 /// the subject string.
-pub type RegExp_Flags = u32;
+pub type RegExpFlags = u32;
 impl RegExp {
-    pub const kNone: RegExp_Flags = 0;
-    pub const kGlobal: RegExp_Flags = 1 << 0;
-    pub const kIgnoreCase: RegExp_Flags = 1 << 1;
-    pub const kMultiline: RegExp_Flags = 1 << 2;
-    pub const kSticky: RegExp_Flags = 1 << 3;
-    pub const kUnicode: RegExp_Flags = 1 << 4;
-    pub const kDotAll: RegExp_Flags = 1 << 5;
-    pub const kLinear: RegExp_Flags = 1 << 6;
-    pub const kHasIndices: RegExp_Flags = 1 << 7;
-    pub const kUnicodeSets: RegExp_Flags = 1 << 8;
+    pub const NONE: RegExpFlags = 0;
+    pub const GLOBAL: RegExpFlags = 1 << 0;
+    pub const IGNORE_CASE: RegExpFlags = 1 << 1;
+    pub const MULTILINE: RegExpFlags = 1 << 2;
+    pub const STICKY: RegExpFlags = 1 << 3;
+    pub const UNICODE: RegExpFlags = 1 << 4;
+    pub const DOT_ALL: RegExpFlags = 1 << 5;
+    pub const LINEAR: RegExpFlags = 1 << 6;
+    pub const HAS_INDICES: RegExpFlags = 1 << 7;
+    pub const UNICODE_SETS: RegExpFlags = 1 << 8;
 }

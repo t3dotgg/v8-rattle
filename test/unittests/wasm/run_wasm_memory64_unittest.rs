@@ -4,206 +4,173 @@
 //
 // From test/unittests/wasm/run-wasm-memory64-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_145e_1145e, __Cr_unique_ptr_4fcf_44fcf, make_unique_T_712, unique_ptr_447a, unique_ptr_8bf0,
-    unique_ptr_b0aa, unique_ptr_bd48, unique_ptr_ca39, unique_ptr_ceab,
-};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::memory::{
+    UniquePtrRunWasmMemory64TestRunWasmLiftoffInitExpressionTest, UniquePtrRunWasmMemory64TestRunWasmLiftoffLoadTest,
+    UniquePtrRunWasmMemory64TestRunWasmLiftoffMemoryGrowTest, UniquePtrRunWasmMemory64TestRunWasmLiftoffMemorySizeTest,
+    UniquePtrRunWasmMemory64TestRunWasmTurbofanInitExpressionTest, UniquePtrRunWasmMemory64TestRunWasmTurbofanLoadTest,
+    UniquePtrRunWasmMemory64TestRunWasmTurbofanMemoryGrowTest,
+    UniquePtrRunWasmMemory64TestRunWasmTurbofanMemorySizeTest, allocator, make_unique,
+};
+use crate::lib::optional::optional;
 use crate::lib::string::basic_string;
 use crate::opaque::SharedFlagTag;
-use crate::src::base::logging::{
-    CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_i32_T_443_64a3b,
-};
-use crate::src::base::macros::base_bit_cast_T_144_78137;
+use crate::src::base::logging::{cmp_eq_impl_i32_2, cmp_eq_impl_i32_usize, fatal, v8_fatal};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::base_VectorOf_T_256_28c37;
+use crate::src::base::vector::vector_of_array_2;
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::copies::base::logging::CmpEQImpl_i32_isize;
+use crate::src::copies::base::logging::cmp_eq_impl_isize_i32;
 use crate::src::handles::handles::HandleScope;
-use crate::src::objects::tagged_impl::Print_1_usize;
+use crate::src::objects::tagged_impl::print;
 use crate::src::wasm::wasm_constants::{
-    kDataSectionCode, kMemory64WithMaximum, kMemorySectionCode, kWasmMagic, kWasmPageSize, kWasmVersion,
+    DATA_SECTION_CODE, LimitsFlags, MEMORY_SECTION_CODE, WASM_MAGIC, WASM_PAGE_SIZE, WASM_VERSION,
 };
-use crate::src::wasm::wasm_module::address_type;
-use crate::src::wasm::wasm_opcodes::{kExprEnd, kExprI64Const, kExprLocalGet, kExprMemoryGrow, kExprMemorySize};
+use crate::src::wasm::wasm_module::AddressType;
+use crate::src::wasm::wasm_opcodes::{EXPR_END, EXPR_I64_CONST, EXPR_LOCAL_GET, EXPR_MEMORY_GROW, EXPR_MEMORY_SIZE};
 use crate::src::wasm::wasm_result::ErrorThrower;
-use crate::test_::common::wasm::wasm_macro_gen::LoadStoreOpcodeOf;
-use crate::test_::common::wasm::wasm_module_runner::CompileAndInstantiateForTesting;
+use crate::test_::common::wasm::wasm_macro_gen::{entry_count, load_store_opcode_of};
+use crate::test_::common::wasm::wasm_module_runner::compile_and_instantiate_for_testing;
 use crate::test_::common::wasm::wasm_run_utils::{
-    TestExecutionTier, TestingModuleBuilder, WasmRunnerBase, test_execution_tier, wasm_CommonWasmRunner_43501,
-    wasm_CommonWasmRunner_ed68f,
+    CommonWasmRunner, CommonWasmRunner_3, CreateSig, TestExecutionTier, TestingModuleBuilder, WasmRunnerBase,
+    check_trap_2, test_execution_tier,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmExecutionTestBase;
-use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, wasm_WasmRunner_2f23b, wasm_WasmRunner_97b6d};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_execution_test_base;
+use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner, WasmRunner_2};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Memory64Runner<ReturnType, ParamTypes0> {
-    pub base: wasm_WasmRunner_97b6d<ReturnType, ParamTypes0>,
+    pub base: WasmRunner<ReturnType, ParamTypes0>,
     pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0)>,
-}
-
-impl<ReturnType: Copy, ParamTypes0: Copy> rt::Destroy for Memory64Runner<ReturnType, ParamTypes0> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Memory64Runner<ReturnType, ParamTypes0>) {
-        Memory64Runner::<ReturnType, ParamTypes0>::dtor(this)
-    }
 }
 
 impl<ReturnType: Copy, ParamTypes0: Copy> Memory64Runner<ReturnType, ParamTypes0> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        wasm_WasmRunner_97b6d::<ReturnType, ParamTypes0>::dtor(
-            this as *mut wasm_WasmRunner_97b6d<ReturnType, ParamTypes0>,
+    pub unsafe fn destroy(this: *mut Self) {
+        WasmRunner::<ReturnType, ParamTypes0>::destroy(this as *mut WasmRunner<ReturnType, ParamTypes0>);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier)
+    where
+        WasmRunnerBase: CreateSig<ReturnType, ParamTypes0>,
+    {
+        WasmRunner::<ReturnType, ParamTypes0>::construct_mutrtcvoid(
+            this as *mut WasmRunner<ReturnType, ParamTypes0>,
+            execution_tier,
+            &mut std::ptr::null_mut::<rt::c_void>(),
+            rt::literal(b"main\0"),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Memory64Runner_usize {
-    pub base: wasm_WasmRunner_2f23b<usize>,
+pub struct Memory64RunnerUsize {
+    pub base: WasmRunner_2<usize>,
 }
 
-impl rt::Destroy for Memory64Runner_usize {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Memory64Runner_usize) { Memory64Runner_usize::dtor(this) }
-}
-
-impl Memory64Runner_usize {
+impl Memory64RunnerUsize {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        wasm_WasmRunner_2f23b::<usize>::dtor(this as *mut wasm_WasmRunner_2f23b<usize>);
+    pub unsafe fn destroy(this: *mut Self) { WasmRunner_2::<usize>::destroy(this as *mut WasmRunner_2<usize>); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier) {
+        WasmRunner_2::<usize>::construct_mutrtcvoid(
+            this as *mut WasmRunner_2<usize>,
+            execution_tier,
+            &mut std::ptr::null_mut::<rt::c_void>(),
+            rt::literal(b"main\0"),
+        );
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_WasmRunner_2f23b::<usize>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_1e8c0(this as *mut wasm_WasmRunner_2f23b<usize>, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), rt::literal(b"main\0"));
-    }
-
-    #[inline]
-    pub unsafe fn AddMemoryElems_u8(this: *mut Self, count: u32) -> *mut u8 {
-        TestingModuleBuilder::AddMemoryElems_u8(
+    pub unsafe fn add_memory_elems(this: *mut Self, count: u32) -> *mut u8 {
+        TestingModuleBuilder::add_memory_elems_u8(
             WasmRunnerBase::builder(this as *mut WasmRunnerBase),
             count,
-            address_type::kI64,
-        )
-    }
-}
-
-impl Memory64Runner<isize, isize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_fee6f(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_WasmRunner_97b6d::<isize, isize>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_3d268(this as *mut wasm_WasmRunner_97b6d<isize, isize>, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), rt::literal(b"main\0"));
-    }
-
-    #[inline]
-    pub unsafe fn AddMemory(
-        this: *mut Self,
-        size: u32,
-        max_size: usize,
-        shared: StrongAlias<SharedFlagTag, bool>,
-    ) -> *mut u8 {
-        TestingModuleBuilder::AddMemory(
-            WasmRunnerBase::builder(this as *mut WasmRunnerBase),
-            size,
-            shared,
-            address_type::kI64,
-            __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(max_size),
+            AddressType::I64,
         )
     }
 }
 
 impl Memory64Runner<u32, usize> {
     #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_5681e(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_WasmRunner_97b6d::<u32, usize>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_4d2c0(this as *mut wasm_WasmRunner_97b6d<u32, usize>, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), rt::literal(b"main\0"));
-    }
-
-    #[inline]
-    pub unsafe fn AddMemoryElems_u32(this: *mut Self, count: u32) -> *mut u32 {
-        TestingModuleBuilder::AddMemoryElems::<u32>(
+    pub unsafe fn add_memory_elems(this: *mut Self, count: u32) -> *mut u32 {
+        TestingModuleBuilder::add_memory_elems::<u32>(
             WasmRunnerBase::builder(this as *mut WasmRunnerBase),
             count,
-            address_type::kI64,
+            AddressType::I64,
         )
     }
 }
 
+impl Memory64Runner<isize, isize> {
+    #[inline]
+    pub unsafe fn add_memory(
+        this: *mut Self,
+        size: u32,
+        max_size: usize,
+        shared: StrongAlias<SharedFlagTag, bool>,
+    ) -> *mut u8 {
+        TestingModuleBuilder::add_memory(
+            WasmRunnerBase::builder(this as *mut WasmRunnerBase),
+            size,
+            shared,
+            AddressType::I64,
+            optional::<usize>::from_v_ref(max_size),
+        )
+    }
+}
+
+impl<ReturnType: Copy, ParamTypes0: Copy> rt::Destroy for Memory64Runner<ReturnType, ParamTypes0> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Memory64Runner<ReturnType, ParamTypes0>) {
+        Memory64Runner::<ReturnType, ParamTypes0>::destroy(this)
+    }
+}
+
+impl rt::Destroy for Memory64RunnerUsize {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Memory64RunnerUsize) { Memory64RunnerUsize::destroy(this) }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmLiftoff_Load_Test {
+pub struct RunWasmMemory64TestRunWasmLiftoffLoadTest {
     pub base: WasmExecutionTestBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmLiftoff_Load_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_Load_Test),
-    pub delete: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_Load_Test),
-    pub SetUp: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_Load_Test),
-    pub TearDown: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_Load_Test),
-    pub TestBody: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_Load_Test),
-    pub Setup: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_Load_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl RunWasmMemory64TestRunWasmLiftoffLoadTest {
+    pub unsafe fn test_body(this: *mut Self) { run_wasm_load(test_execution_tier::LIFTOFF); }
 }
 
-pub static RunWasmMemory64Test_RunWasmLiftoff_Load_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmMemory64Test_RunWasmLiftoff_Load_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RunWasmMemory64Test_RunWasmLiftoff_Load_Test_vtable {
-        destroy: RunWasmMemory64Test_RunWasmLiftoff_Load_Test::dtor,
-        delete: |p0| unsafe {
-            RunWasmMemory64Test_RunWasmLiftoff_Load_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmMemory64Test_RunWasmLiftoff_Load_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-impl RunWasmMemory64Test_RunWasmLiftoff_Load_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmMemory64Test_RunWasmLiftoff_Load_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_Load(test_execution_tier::kLiftoff); }
-}
-
-pub static RunWasmMemory64Test_RunWasmLiftoff_Load_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_RunWasmMemory64Test_RunWasmLiftoff_Load_Test_test_info_() {
-    *RunWasmMemory64Test_RunWasmLiftoff_Load_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b0aa);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmMemory64TestRunWasmLiftoffLoadTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RunWasmLiftoff_Load".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -214,95 +181,52 @@ pub unsafe fn start_RunWasmMemory64Test_RunWasmLiftoff_Load_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 34,
             ),
-            unique_ptr_b0aa::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmMemory64Test_RunWasmLiftoff_Load_Test>>(
-                    TestFactoryImpl::<RunWasmMemory64Test_RunWasmLiftoff_Load_Test>::internal_new_75efc5336abca16e(),
-                );
+            UniquePtrRunWasmMemory64TestRunWasmLiftoffLoadTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmMemory64TestRunWasmLiftoffLoadTest>>(TestFactoryImplVtable::<RunWasmMemory64TestRunWasmLiftoffLoadTest>::new_run_wasm_memory64_test_run_wasm_liftoff_load_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmMemory64Test_RunWasmLiftoff_Load_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmTurbofan_Load_Test {
+pub struct RunWasmMemory64TestRunWasmTurbofanLoadTest {
     pub base: WasmExecutionTestBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmTurbofan_Load_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_Load_Test),
-    pub delete: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_Load_Test),
-    pub SetUp: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_Load_Test),
-    pub TearDown: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_Load_Test),
-    pub TestBody: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_Load_Test),
-    pub Setup: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_Load_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl RunWasmMemory64TestRunWasmTurbofanLoadTest {
+    pub unsafe fn test_body(this: *mut Self) { run_wasm_load(test_execution_tier::TURBOFAN); }
 }
 
-pub static RunWasmMemory64Test_RunWasmTurbofan_Load_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmMemory64Test_RunWasmTurbofan_Load_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RunWasmMemory64Test_RunWasmTurbofan_Load_Test_vtable {
-        destroy: RunWasmMemory64Test_RunWasmTurbofan_Load_Test::dtor,
-        delete: |p0| unsafe {
-            RunWasmMemory64Test_RunWasmTurbofan_Load_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmMemory64Test_RunWasmTurbofan_Load_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-impl RunWasmMemory64Test_RunWasmTurbofan_Load_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmMemory64Test_RunWasmTurbofan_Load_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_Load(test_execution_tier::kTurbofan); }
-}
-
-pub static RunWasmMemory64Test_RunWasmTurbofan_Load_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_RunWasmMemory64Test_RunWasmTurbofan_Load_Test_test_info_() {
-    *RunWasmMemory64Test_RunWasmTurbofan_Load_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_memory64_test_run_wasm_turbofan_load_test_test_info() {
+    *RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_LOAD_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_447a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmMemory64TestRunWasmTurbofanLoadTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RunWasmTurbofan_Load".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -313,209 +237,194 @@ pub unsafe fn start_RunWasmMemory64Test_RunWasmTurbofan_Load_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 34,
             ),
-            unique_ptr_447a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmMemory64Test_RunWasmTurbofan_Load_Test>>(
-                    TestFactoryImpl::<RunWasmMemory64Test_RunWasmTurbofan_Load_Test>::internal_new_dc282(),
-                );
+            UniquePtrRunWasmMemory64TestRunWasmTurbofanLoadTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmMemory64TestRunWasmTurbofanLoadTest>>(TestFactoryImplVtable::<RunWasmMemory64TestRunWasmTurbofanLoadTest>::new_run_wasm_memory64_test_run_wasm_turbofan_load_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmMemory64Test_RunWasmTurbofan_Load_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
-pub unsafe fn RunWasm_Load(execution_tier: TestExecutionTier) {
-    rt::local!(r, Memory64Runner<u32, usize>);
-    Memory64Runner::<u32, usize>::wasm_ctor_TestExecutionTier_5681e(r, execution_tier);
-    let _r = rt::guard(r);
-    let memory = Memory64Runner::<u32, usize>::AddMemoryElems_u32(r, (kWasmPageSize / size_of::<i32>()) as u32);
-    WasmRunnerBase::Build_initializer_list_const_u8(
+pub unsafe fn run_wasm_load(execution_tier: TestExecutionTier) {
+    rt::object!(r = Memory64Runner::<u32, usize>::construct(execution_tier));
+    let memory = Memory64Runner::<u32, usize>::add_memory_elems(r, (WASM_PAGE_SIZE / size_of::<i32>()) as u32);
+    WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
-            __begin_: &[kExprLocalGet as u8, 0, LoadStoreOpcodeOf(MachineType::Int32(), false) as u8, 0, 0]
+            __begin: &[EXPR_LOCAL_GET as u8, 0, load_store_opcode_of(MachineType::Int32(), false) as u8, 0, 0]
                 as *const [u8; 5] as *const u8,
-            __size_: 5,
+            __size: 5,
         },
     );
-    let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
-        0,
-        wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            0,
-        ),
-    );
-    rt::check!(_cmp, V8_Fatal, c"0 == r.Call(0)");
+    let _cmp = cmp_eq_impl_i32_2(0, CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, 0));
+    rt::check!(_cmp, v8_fatal, c"0 == r.Call(0)");
     *memory.add(0) = 0x12345678;
-    let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
+    let _cmp = cmp_eq_impl_i32_2(
         0x12345678,
-        wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            0,
-        ),
+        CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, 0),
     );
-    rt::check!(_cmp, V8_Fatal, c"0x12345678 == r.Call(0)");
-    let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
-        0x123456,
-        wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            1,
-        ),
+    rt::check!(_cmp, v8_fatal, c"0x12345678 == r.Call(0)");
+    let _cmp =
+        cmp_eq_impl_i32_2(0x123456, CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, 1));
+    rt::check!(_cmp, v8_fatal, c"0x123456 == r.Call(1)");
+    let _cmp =
+        cmp_eq_impl_i32_2(0x1234, CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, 2));
+    rt::check!(_cmp, v8_fatal, c"0x1234 == r.Call(2)");
+    let _cmp =
+        cmp_eq_impl_i32_2(0x12, CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, 3));
+    rt::check!(_cmp, v8_fatal, c"0x12 == r.Call(3)");
+    let _cmp = cmp_eq_impl_i32_2(0, CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, 4));
+    rt::check!(_cmp, v8_fatal, c"0x0 == r.Call(4)");
+    check_trap_2!(
+        &CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, usize::MAX),
+        c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(-1))) & 0xFFFFFFFF"
     );
-    rt::check!(_cmp, V8_Fatal, c"0x123456 == r.Call(1)");
-    let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
-        0x1234,
-        wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            2,
-        ),
+    check_trap_2!(
+        &CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, WASM_PAGE_SIZE),
+        c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(kWasmPageSize))) & 0xFFFFFFFF"
     );
-    rt::check!(_cmp, V8_Fatal, c"0x1234 == r.Call(2)");
-    let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
-        0x12,
-        wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            3,
-        ),
+    check_trap_2!(
+        &CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, WASM_PAGE_SIZE - 3),
+        c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(kWasmPageSize - 3))) & 0xFFFFFFFF"
     );
-    rt::check!(_cmp, V8_Fatal, c"0x12 == r.Call(3)");
-    let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
+    let _cmp = cmp_eq_impl_i32_2(
         0,
-        wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            4,
-        ),
+        CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, WASM_PAGE_SIZE - 4),
     );
-    rt::check!(_cmp, V8_Fatal, c"0x0 == r.Call(4)");
-    let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-        0xDEADBEEF,
-        base_bit_cast_T_144_78137::<u32>(&wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            usize::MAX,
-        )) & 0xFFFFFFFF,
+    rt::check!(_cmp, v8_fatal, c"0x0 == r.Call(kWasmPageSize - 4)");
+    check_trap_2!(
+        &CommonWasmRunner::<u32, usize>::call_5(r as *mut CommonWasmRunner<u32, usize>, 1 << 32),
+        c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(uint64_t{1} << 32))) & 0xFFFFFFFF"
     );
-    rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(-1))) & 0xFFFFFFFF");
-    let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-        0xDEADBEEF,
-        base_bit_cast_T_144_78137::<u32>(&wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            kWasmPageSize,
-        )) & 0xFFFFFFFF,
-    );
-    rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(kWasmPageSize))) & 0xFFFFFFFF");
-    let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-        0xDEADBEEF,
-        base_bit_cast_T_144_78137::<u32>(&wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            kWasmPageSize - 3,
-        )) & 0xFFFFFFFF,
-    );
-    rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(kWasmPageSize - 3))) & 0xFFFFFFFF");
-    let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
-        0,
-        wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            kWasmPageSize - 4,
-        ),
-    );
-    rt::check!(_cmp, V8_Fatal, c"0x0 == r.Call(kWasmPageSize - 4)");
-    let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-        0xDEADBEEF,
-        base_bit_cast_T_144_78137::<u32>(&wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_Call_usize_4ac64(
-            r as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            1 << 32,
-        )) & 0xFFFFFFFF,
-    );
-    rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(uint64_t{1} << 32))) & 0xFFFFFFFF");
 }
+
+impl RunWasmMemory64TestRunWasmLiftoffLoadTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
+
+impl RunWasmMemory64TestRunWasmTurbofanLoadTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmMemory64TestRunWasmLiftoffLoadTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffLoadTest),
+    pub delete: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffLoadTest),
+    pub set_up: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffLoadTest),
+    pub tear_down: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffLoadTest),
+    pub test_body: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffLoadTest),
+    pub setup: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffLoadTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_LOAD_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmMemory64TestRunWasmLiftoffLoadTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmMemory64TestRunWasmLiftoffLoadTestVtable {
+        destroy: RunWasmMemory64TestRunWasmLiftoffLoadTest::destroy,
+        delete: |p0| unsafe {
+            RunWasmMemory64TestRunWasmLiftoffLoadTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmMemory64TestRunWasmLiftoffLoadTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmMemory64TestRunWasmTurbofanLoadTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanLoadTest),
+    pub delete: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanLoadTest),
+    pub set_up: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanLoadTest),
+    pub tear_down: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanLoadTest),
+    pub test_body: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanLoadTest),
+    pub setup: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanLoadTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_LOAD_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmMemory64TestRunWasmTurbofanLoadTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmMemory64TestRunWasmTurbofanLoadTestVtable {
+        destroy: RunWasmMemory64TestRunWasmTurbofanLoadTest::destroy,
+        delete: |p0| unsafe {
+            RunWasmMemory64TestRunWasmTurbofanLoadTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmMemory64TestRunWasmTurbofanLoadTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // TODO(clemensb): Test atomic instructions.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test {
+pub struct RunWasmMemory64TestRunWasmLiftoffInitExpressionTest {
     pub base: WasmExecutionTestBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test),
-    pub delete: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test),
-    pub SetUp: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test),
-    pub TearDown: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test),
-    pub TestBody: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_vtable {
-        destroy: RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test::dtor,
-        delete: |p0| unsafe {
-            RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_VTABLE.0.0.slots as *const rt::Table;
-        // TODO(clemensb): Test atomic instructions.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmMemory64TestRunWasmLiftoffInitExpressionTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // TODO(clemensb): Test atomic instructions.
 
-        RunWasm_InitExpression(test_execution_tier::kLiftoff);
+        run_wasm_init_expression(test_execution_tier::LIFTOFF);
     }
 }
 
-pub static RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_INIT_EXPRESSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_test_info_() {
-    *RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_memory64_test_run_wasm_liftoff_init_expression_test_test_info() {
+    *RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_INIT_EXPRESSION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_4fcf_44fcf);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmMemory64TestRunWasmLiftoffInitExpressionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RunWasmLiftoff_InitExpression".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -526,103 +435,57 @@ pub unsafe fn start_RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_test_
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 63,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 63,
             ),
-            __Cr_unique_ptr_4fcf_44fcf::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test>>(
-                    TestFactoryImpl::<RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test>::internal_new_ddcd8(),
-                );
+            UniquePtrRunWasmMemory64TestRunWasmLiftoffInitExpressionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmMemory64TestRunWasmLiftoffInitExpressionTest>>(TestFactoryImplVtable::<RunWasmMemory64TestRunWasmLiftoffInitExpressionTest>::new_run_wasm_memory64_test_run_wasm_liftoff_init_expression_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test {
+pub struct RunWasmMemory64TestRunWasmTurbofanInitExpressionTest {
     pub base: WasmExecutionTestBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test),
-    pub delete: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test),
-    pub SetUp: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test),
-    pub TearDown: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test),
-    pub TestBody: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_vtable {
-        destroy: RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test::dtor,
-        delete: |p0| unsafe {
-            RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_VTABLE.0.0.slots as *const rt::Table;
-        // TODO(clemensb): Test atomic instructions.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmMemory64TestRunWasmTurbofanInitExpressionTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // TODO(clemensb): Test atomic instructions.
 
-        RunWasm_InitExpression(test_execution_tier::kTurbofan);
+        run_wasm_init_expression(test_execution_tier::TURBOFAN);
     }
 }
 
-pub static RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_INIT_EXPRESSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_test_info_() {
-    *RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_memory64_test_run_wasm_turbofan_init_expression_test_test_info() {
+    *RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_INIT_EXPRESSION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ceab);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmMemory64TestRunWasmTurbofanInitExpressionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RunWasmTurbofan_InitExpression".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -633,141 +496,184 @@ pub unsafe fn start_RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_test
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 63,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 63,
             ),
-            unique_ptr_ceab::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test>>(
-                    TestFactoryImpl::<RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test>::internal_new_f28cb(),
-                );
+            UniquePtrRunWasmMemory64TestRunWasmTurbofanInitExpressionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmMemory64TestRunWasmTurbofanInitExpressionTest>>(TestFactoryImplVtable::<RunWasmMemory64TestRunWasmTurbofanInitExpressionTest>::new_run_wasm_memory64_test_run_wasm_turbofan_init_expression_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
-pub unsafe fn RunWasm_InitExpression(execution_tier: TestExecutionTier) {
-    let isolate = WasmExecutionTestBase::InitIsolateOnce();
+pub unsafe fn run_wasm_init_expression(execution_tier: TestExecutionTier) {
+    let isolate = WasmExecutionTestBase::init_isolate_once();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(thrower, ErrorThrower);
-    ErrorThrower::ctor(thrower, isolate, c"TestMemory64InitExpression".as_ptr());
-    let _thrower = rt::guard(thrower);
+    rt::object!(thrower = ErrorThrower::construct(isolate, c"TestMemory64InitExpression".as_ptr()));
     //
     //
     //
     //
     //
     let data: [u8; 25] = [
-        kWasmMagic as u8,
-        (kWasmMagic >> 8) as u8,
-        (kWasmMagic >> 16) as u8,
-        (kWasmMagic >> 24) as u8,
-        kWasmVersion as u8,
-        (kWasmVersion >> 8) as u8,
-        (kWasmVersion >> 16) as u8,
-        (kWasmVersion >> 24) as u8,
-        /* maximum size */ kMemorySectionCode as u8,
+        WASM_MAGIC as u8,
+        (WASM_MAGIC >> 8) as u8,
+        (WASM_MAGIC >> 16) as u8,
+        (WASM_MAGIC >> 24) as u8,
+        WASM_VERSION as u8,
+        (WASM_VERSION >> 8) as u8,
+        (WASM_VERSION >> 16) as u8,
+        (WASM_VERSION >> 24) as u8,
+        /* maximum size */ MEMORY_SECTION_CODE as u8,
         4,
-        1 & (1u8 << 7).wrapping_sub(1),
-        /* type */ kMemory64WithMaximum,
+        entry_count!(),
+        /* type */ LimitsFlags::Memory64WithMaximum as u8,
         /* initial size */ 1,
         2,
-        /* data bytes */ kDataSectionCode as u8,
+        /* data bytes */ DATA_SECTION_CODE as u8,
         9,
-        1 & (1u8 << 7).wrapping_sub(1),
+        entry_count!(),
         /* linear memory index */ 0,
-        kExprI64Const as u8,
+        EXPR_I64_CONST as u8,
         (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
         (((0xFFFFisize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
         ((0xFFFFisize >> 14) & ((1 << 7) - 1)) as u8,
-        /* destination offset */ kExprEnd as u8,
+        /* destination offset */ EXPR_END as u8,
         /* source size */ 1 & (1u8 << 7).wrapping_sub(1),
         b'c',
     ];
-    CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 25>(&raw const data));
+    compile_and_instantiate_for_testing(isolate, thrower, vector_of_array_2::<u8, 25>(&raw const data));
     if ErrorThrower::error(thrower) {
-        Print_1_usize(ErrorThrower::Reify(thrower).internal_op_deref_const_6bcd5().base.base);
-        rt::fatal!(V8_Fatal, c"compile or instantiate error");
+        print(ErrorThrower::reify(thrower).deref().base.base);
+        fatal!(c"compile or instantiate error");
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test {
-    pub base: WasmExecutionTestBase,
+impl RunWasmMemory64TestRunWasmLiftoffInitExpressionTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_INIT_EXPRESSION_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // TODO(clemensb): Test atomic instructions.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
+
+impl RunWasmMemory64TestRunWasmTurbofanInitExpressionTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_INIT_EXPRESSION_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // TODO(clemensb): Test atomic instructions.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test),
-    pub delete: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test),
-    pub SetUp: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test),
-    pub TearDown: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test),
-    pub TestBody: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct RunWasmMemory64TestRunWasmLiftoffInitExpressionTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffInitExpressionTest),
+    pub delete: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffInitExpressionTest),
+    pub set_up: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffInitExpressionTest),
+    pub tear_down: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffInitExpressionTest),
+    pub test_body: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffInitExpressionTest),
+    pub setup:
+        unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffInitExpressionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test_vtable>,
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_INIT_EXPRESSION_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmMemory64TestRunWasmLiftoffInitExpressionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test_vtable {
-        destroy: RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test::dtor,
+    slots: RunWasmMemory64TestRunWasmLiftoffInitExpressionTestVtable {
+        destroy: RunWasmMemory64TestRunWasmLiftoffInitExpressionTest::destroy,
         delete: |p0| unsafe {
-            RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test::dtor(p0);
+            RunWasmMemory64TestRunWasmLiftoffInitExpressionTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmMemory64TestRunWasmLiftoffInitExpressionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_MemorySize(test_execution_tier::kLiftoff); }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmMemory64TestRunWasmTurbofanInitExpressionTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanInitExpressionTest),
+    pub delete: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanInitExpressionTest),
+    pub set_up: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanInitExpressionTest),
+    pub tear_down: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanInitExpressionTest),
+    pub test_body: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanInitExpressionTest),
+    pub setup:
+        unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanInitExpressionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_INIT_EXPRESSION_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmMemory64TestRunWasmTurbofanInitExpressionTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmMemory64TestRunWasmTurbofanInitExpressionTestVtable {
+        destroy: RunWasmMemory64TestRunWasmTurbofanInitExpressionTest::destroy,
+        delete: |p0| unsafe {
+            RunWasmMemory64TestRunWasmTurbofanInitExpressionTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmMemory64TestRunWasmTurbofanInitExpressionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
-pub unsafe fn start_RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test_test_info_() {
-    *RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmMemory64TestRunWasmLiftoffMemorySizeTest {
+    pub base: WasmExecutionTestBase,
+}
+
+impl RunWasmMemory64TestRunWasmLiftoffMemorySizeTest {
+    pub unsafe fn test_body(this: *mut Self) { run_wasm_memory_size(test_execution_tier::LIFTOFF); }
+}
+
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_MEMORY_SIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_run_wasm_memory64_test_run_wasm_liftoff_memory_size_test_test_info() {
+    *RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_MEMORY_SIZE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8bf0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmMemory64TestRunWasmLiftoffMemorySizeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RunWasmLiftoff_MemorySize".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -778,96 +684,53 @@ pub unsafe fn start_RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test_test_info
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 92,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 92,
             ),
-            unique_ptr_8bf0::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test>>(
-                    TestFactoryImpl::<RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test>::internal_new_cdcc0(),
-                );
+            UniquePtrRunWasmMemory64TestRunWasmLiftoffMemorySizeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmMemory64TestRunWasmLiftoffMemorySizeTest>>(TestFactoryImplVtable::<RunWasmMemory64TestRunWasmLiftoffMemorySizeTest>::new_run_wasm_memory64_test_run_wasm_liftoff_memory_size_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmMemory64Test_RunWasmLiftoff_MemorySize_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test {
+pub struct RunWasmMemory64TestRunWasmTurbofanMemorySizeTest {
     pub base: WasmExecutionTestBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test),
-    pub delete: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test),
-    pub SetUp: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test),
-    pub TearDown: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test),
-    pub TestBody: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl RunWasmMemory64TestRunWasmTurbofanMemorySizeTest {
+    pub unsafe fn test_body(this: *mut Self) { run_wasm_memory_size(test_execution_tier::TURBOFAN); }
 }
 
-pub static RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test_vtable {
-        destroy: RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test::dtor,
-        delete: |p0| unsafe {
-            RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_MEMORY_SIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-impl RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_MemorySize(test_execution_tier::kTurbofan); }
-}
-
-pub static RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test_test_info_() {
-    *RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_memory64_test_run_wasm_turbofan_memory_size_test_test_info() {
+    *RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_MEMORY_SIZE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ca39);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmMemory64TestRunWasmTurbofanMemorySizeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RunWasmTurbofan_MemorySize".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -878,113 +741,147 @@ pub unsafe fn start_RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 92,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 92,
             ),
-            unique_ptr_ca39::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test>>(
-                    TestFactoryImpl::<RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test>::internal_new_8149d(),
-                );
+            UniquePtrRunWasmMemory64TestRunWasmTurbofanMemorySizeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmMemory64TestRunWasmTurbofanMemorySizeTest>>(TestFactoryImplVtable::<RunWasmMemory64TestRunWasmTurbofanMemorySizeTest>::new_run_wasm_memory64_test_run_wasm_turbofan_memory_size_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmMemory64Test_RunWasmTurbofan_MemorySize_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
-pub unsafe fn RunWasm_MemorySize(execution_tier: TestExecutionTier) {
-    rt::local!(r, Memory64Runner_usize);
-    Memory64Runner_usize::ctor(r, execution_tier);
-    let _r = rt::guard(r);
-    let kNumPages: i32 = 13;
-    Memory64Runner_usize::AddMemoryElems_u8(r, (13 * kWasmPageSize) as u32);
-    WasmRunnerBase::Build_initializer_list_const_u8(
+pub unsafe fn run_wasm_memory_size(execution_tier: TestExecutionTier) {
+    rt::object!(r = Memory64RunnerUsize::construct(execution_tier));
+    let num_pages: i32 = 13;
+    Memory64RunnerUsize::add_memory_elems(r, (13 * WASM_PAGE_SIZE) as u32);
+    WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> { __begin_: &[kExprMemorySize as u8, 0] as *const [u8; 2] as *const u8, __size_: 2 },
+        initializer_list::<u8> { __begin: &[EXPR_MEMORY_SIZE as u8, 0] as *const [u8; 2] as *const u8, __size: 2 },
     );
-    let _cmp = CmpEQImpl_i32_usize(
-        kNumPages,
-        wasm_CommonWasmRunner_43501::<usize>::wasm_Call_49c6f(r as *mut wasm_CommonWasmRunner_43501<usize>),
-    );
-    rt::check!(_cmp, V8_Fatal, c"kNumPages == r.Call()");
+    let _cmp = cmp_eq_impl_i32_usize(num_pages, CommonWasmRunner_3::<usize>::call(r as *mut CommonWasmRunner_3<usize>));
+    rt::check!(_cmp, v8_fatal, c"kNumPages == r.Call()");
+}
+
+impl RunWasmMemory64TestRunWasmLiftoffMemorySizeTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_MEMORY_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
+
+impl RunWasmMemory64TestRunWasmTurbofanMemorySizeTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_MEMORY_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmMemory64TestRunWasmLiftoffMemorySizeTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemorySizeTest),
+    pub delete: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemorySizeTest),
+    pub set_up: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemorySizeTest),
+    pub tear_down: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemorySizeTest),
+    pub test_body: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemorySizeTest),
+    pub setup: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemorySizeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test),
-    pub delete: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test),
-    pub SetUp: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test),
-    pub TearDown: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test),
-    pub TestBody: unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test_vtable>,
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_MEMORY_SIZE_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmMemory64TestRunWasmLiftoffMemorySizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test_vtable {
-        destroy: RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test::dtor,
+    slots: RunWasmMemory64TestRunWasmLiftoffMemorySizeTestVtable {
+        destroy: RunWasmMemory64TestRunWasmLiftoffMemorySizeTest::destroy,
         delete: |p0| unsafe {
-            RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test::dtor(p0);
+            RunWasmMemory64TestRunWasmLiftoffMemorySizeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmMemory64TestRunWasmLiftoffMemorySizeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_MemoryGrow(test_execution_tier::kLiftoff); }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmMemory64TestRunWasmTurbofanMemorySizeTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemorySizeTest),
+    pub delete: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemorySizeTest),
+    pub set_up: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemorySizeTest),
+    pub tear_down: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemorySizeTest),
+    pub test_body: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemorySizeTest),
+    pub setup: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemorySizeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_MEMORY_SIZE_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmMemory64TestRunWasmTurbofanMemorySizeTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmMemory64TestRunWasmTurbofanMemorySizeTestVtable {
+        destroy: RunWasmMemory64TestRunWasmTurbofanMemorySizeTest::destroy,
+        delete: |p0| unsafe {
+            RunWasmMemory64TestRunWasmTurbofanMemorySizeTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmMemory64TestRunWasmTurbofanMemorySizeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
-pub unsafe fn start_RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test_test_info_() {
-    *RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest {
+    pub base: WasmExecutionTestBase,
+}
+
+impl RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest {
+    pub unsafe fn test_body(this: *mut Self) { run_wasm_memory_grow(test_execution_tier::LIFTOFF); }
+}
+
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_MEMORY_GROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_run_wasm_memory64_test_run_wasm_liftoff_memory_grow_test_test_info() {
+    *RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_MEMORY_GROW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bd48);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmMemory64TestRunWasmLiftoffMemoryGrowTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RunWasmLiftoff_MemoryGrow".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -995,96 +892,53 @@ pub unsafe fn start_RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test_test_info
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 102,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 102,
             ),
-            unique_ptr_bd48::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test>>(
-                    TestFactoryImpl::<RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test>::internal_new_fef46(),
-                );
+            UniquePtrRunWasmMemory64TestRunWasmLiftoffMemoryGrowTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest>>(TestFactoryImplVtable::<RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest>::new_run_wasm_memory64_test_run_wasm_liftoff_memory_grow_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmMemory64Test_RunWasmLiftoff_MemoryGrow_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test {
+pub struct RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest {
     pub base: WasmExecutionTestBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test),
-    pub delete: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test),
-    pub SetUp: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test),
-    pub TearDown: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test),
-    pub TestBody: unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest {
+    pub unsafe fn test_body(this: *mut Self) { run_wasm_memory_grow(test_execution_tier::TURBOFAN); }
 }
 
-pub static RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test_vtable {
-        destroy: RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test::dtor,
-        delete: |p0| unsafe {
-            RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_MEMORY_GROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-impl RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_MemoryGrow(test_execution_tier::kTurbofan); }
-}
-
-pub static RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test_test_info_() {
-    *RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_memory64_test_run_wasm_turbofan_memory_grow_test_test_info() {
+    *RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_MEMORY_GROW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_145e_1145e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmMemory64TestRunWasmTurbofanMemoryGrowTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmMemory64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RunWasmTurbofan_MemoryGrow".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1095,119 +949,159 @@ pub unsafe fn start_RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 102,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-memory64-unittest.cc".as_ptr(),
                 102,
             ),
-            __Cr_unique_ptr_145e_1145e::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test>>(
-                    TestFactoryImpl::<RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test>::internal_new_735b9(),
-                );
+            UniquePtrRunWasmMemory64TestRunWasmTurbofanMemoryGrowTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest>>(TestFactoryImplVtable::<RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest>::new_run_wasm_memory64_test_run_wasm_turbofan_memory_grow_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmMemory64Test_RunWasmTurbofan_MemoryGrow_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
-pub unsafe fn RunWasm_MemoryGrow(execution_tier: TestExecutionTier) {
-    rt::local!(r, Memory64Runner<isize, isize>);
-    Memory64Runner::<isize, isize>::wasm_ctor_TestExecutionTier_fee6f(r, execution_tier);
-    let _r = rt::guard(r);
-    Memory64Runner::<isize, isize>::AddMemory(
+pub unsafe fn run_wasm_memory_grow(execution_tier: TestExecutionTier) {
+    rt::object!(r = Memory64Runner::<isize, isize>::construct(execution_tier));
+    Memory64Runner::<isize, isize>::add_memory(
         r,
-        kWasmPageSize as u32,
-        13 * kWasmPageSize,
-        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+        WASM_PAGE_SIZE as u32,
+        13 * WASM_PAGE_SIZE,
+        StrongAlias::<SharedFlagTag, bool>::from_move(false),
     );
-    WasmRunnerBase::Build_initializer_list_const_u8(
+    WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
-            __begin_: &[kExprLocalGet as u8, 0, kExprMemoryGrow as u8, 0] as *const [u8; 4] as *const u8,
-            __size_: 4,
+            __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_MEMORY_GROW as u8, 0] as *const [u8; 4] as *const u8,
+            __size: 4,
         },
     );
-    let _cmp = CmpEQImpl_i32_isize(
-        1,
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
-            r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            6,
-        ),
-    );
-    rt::check!(_cmp, V8_Fatal, c"1 == r.Call(6)");
-    let _cmp = CmpEQImpl_i32_isize(
-        7,
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
-            r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            1,
-        ),
-    );
-    rt::check!(_cmp, V8_Fatal, c"7 == r.Call(1)");
-    let _cmp = CmpEQImpl_i32_isize(
+    let _cmp =
+        cmp_eq_impl_isize_i32(1, CommonWasmRunner::<isize, isize>::call_4(r as *mut CommonWasmRunner<isize, isize>, 6));
+    rt::check!(_cmp, v8_fatal, c"1 == r.Call(6)");
+    let _cmp =
+        cmp_eq_impl_isize_i32(7, CommonWasmRunner::<isize, isize>::call_4(r as *mut CommonWasmRunner<isize, isize>, 1));
+    rt::check!(_cmp, v8_fatal, c"7 == r.Call(1)");
+    let _cmp = cmp_eq_impl_isize_i32(
         -1,
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
-            r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            -1,
-        ),
+        CommonWasmRunner::<isize, isize>::call_4(r as *mut CommonWasmRunner<isize, isize>, -1),
     );
-    rt::check!(_cmp, V8_Fatal, c"-1 == r.Call(-1)");
-    let _cmp = CmpEQImpl_i32_isize(
+    rt::check!(_cmp, v8_fatal, c"-1 == r.Call(-1)");
+    let _cmp = cmp_eq_impl_isize_i32(
         -1,
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
-            r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            1 << 31,
-        ),
+        CommonWasmRunner::<isize, isize>::call_4(r as *mut CommonWasmRunner<isize, isize>, 1 << 31),
     );
-    rt::check!(_cmp, V8_Fatal, c"-1 == r.Call(int64_t{1} << 31)");
-    let _cmp = CmpEQImpl_i32_isize(
+    rt::check!(_cmp, v8_fatal, c"-1 == r.Call(int64_t{1} << 31)");
+    let _cmp = cmp_eq_impl_isize_i32(
         -1,
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
-            r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            1 << 32,
-        ),
+        CommonWasmRunner::<isize, isize>::call_4(r as *mut CommonWasmRunner<isize, isize>, 1 << 32),
     );
-    rt::check!(_cmp, V8_Fatal, c"-1 == r.Call(int64_t{1} << 32)");
-    let _cmp = CmpEQImpl_i32_isize(
+    rt::check!(_cmp, v8_fatal, c"-1 == r.Call(int64_t{1} << 32)");
+    let _cmp = cmp_eq_impl_isize_i32(
         -1,
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
-            r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            1 << 33,
-        ),
+        CommonWasmRunner::<isize, isize>::call_4(r as *mut CommonWasmRunner<isize, isize>, 1 << 33),
     );
-    rt::check!(_cmp, V8_Fatal, c"-1 == r.Call(int64_t{1} << 33)");
-    let _cmp = CmpEQImpl_i32_isize(
+    rt::check!(_cmp, v8_fatal, c"-1 == r.Call(int64_t{1} << 33)");
+    let _cmp = cmp_eq_impl_isize_i32(
         -1,
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
-            r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            1 << 63,
-        ),
+        CommonWasmRunner::<isize, isize>::call_4(r as *mut CommonWasmRunner<isize, isize>, 1 << 63),
     );
-    rt::check!(_cmp, V8_Fatal, c"-1 == r.Call(int64_t{1} << 63)");
+    rt::check!(_cmp, v8_fatal, c"-1 == r.Call(int64_t{1} << 63)");
     // Above the maximum of 13.
-    let _cmp = CmpEQImpl_i32_isize(
+    let _cmp = cmp_eq_impl_isize_i32(
         -1,
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
-            r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            6,
-        ),
+        CommonWasmRunner::<isize, isize>::call_4(r as *mut CommonWasmRunner<isize, isize>, 6),
     );
-    rt::check!(_cmp, V8_Fatal, c"-1 == r.Call(6)");
+    rt::check!(_cmp, v8_fatal, c"-1 == r.Call(6)");
     // Just at the maximum of 13.
-    let _cmp = CmpEQImpl_i32_isize(
-        8,
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
-            r as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            5,
-        ),
-    );
-    rt::check!(_cmp, V8_Fatal, c"8 == r.Call(5)");
+    let _cmp =
+        cmp_eq_impl_isize_i32(8, CommonWasmRunner::<isize, isize>::call_4(r as *mut CommonWasmRunner<isize, isize>, 5));
+    rt::check!(_cmp, v8_fatal, c"8 == r.Call(5)");
 }
+
+impl RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_MEMORY_GROW_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
+
+impl RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_MEMORY_GROW_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmMemory64TestRunWasmLiftoffMemoryGrowTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest),
+    pub delete: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest),
+    pub set_up: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest),
+    pub tear_down: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest),
+    pub test_body: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest),
+    pub setup: unsafe fn(*mut RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_LIFTOFF_MEMORY_GROW_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmMemory64TestRunWasmLiftoffMemoryGrowTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmMemory64TestRunWasmLiftoffMemoryGrowTestVtable {
+        destroy: RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest::destroy,
+        delete: |p0| unsafe {
+            RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmMemory64TestRunWasmLiftoffMemoryGrowTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmMemory64TestRunWasmTurbofanMemoryGrowTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest),
+    pub delete: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest),
+    pub set_up: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest),
+    pub tear_down: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest),
+    pub test_body: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest),
+    pub setup: unsafe fn(*mut RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static RUN_WASM_MEMORY64_TEST_RUN_WASM_TURBOFAN_MEMORY_GROW_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmMemory64TestRunWasmTurbofanMemoryGrowTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmMemory64TestRunWasmTurbofanMemoryGrowTestVtable {
+        destroy: RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest::destroy,
+        delete: |p0| unsafe {
+            RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmMemory64TestRunWasmTurbofanMemoryGrowTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

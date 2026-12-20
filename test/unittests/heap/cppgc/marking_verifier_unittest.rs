@@ -4,66 +4,75 @@
 //
 // From test/unittests/heap/cppgc/marking-verifier-unittest.cc
 
-use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
+use crate::include::cppgc::allocation::{
+    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
+    make_garbage_collected_2, make_garbage_collected_move,
+};
+use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
-use crate::include::cppgc::member::{BasicMember_9364, BasicMember_GCed_3332, BasicMember_GCed_adc7};
+use crate::include::cppgc::member::{
+    BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_8, BasicMemberGCedWeakMemberTag_3,
+    BasicMemberGCedWithCallbackAndChild,
+};
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_742d_4742d, __Cr_unique_ptr_dcc9_fdcc9, make_unique_T_712, unique_ptr_17cd, unique_ptr_24e4,
-    unique_ptr_304a, unique_ptr_89c3, unique_ptr_DeathTest, unique_ptr_cfd2, unique_ptr_e0dd,
+use crate::lib::memory::{
+    UniquePtrDeathTest, UniquePtrMarkingVerifierDeathTestDieOnUnmarkedMemberTest,
+    UniquePtrMarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest,
+    UniquePtrMarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest,
+    UniquePtrMarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest,
+    UniquePtrMarkingVerifierTestDoesNotDieOnMarkedMemberTest,
+    UniquePtrMarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest,
+    UniquePtrMarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest,
+    UniquePtrMarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest, allocator, make_unique,
 };
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::optional::optional;
 use crate::lib::source_location::source_location;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::check;
 use crate::src::heap::base::stack::Stack;
+use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
-use crate::src::heap::cppgc_internal::heap_config::{GCConfig, collection_type};
+use crate::src::heap::cppgc_internal::heap_config::{CollectionType, GCConfig};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::marker::MarkerBase;
 use crate::src::heap::cppgc_internal::marking_verifier::{MarkingVerifier, MarkingVerifierBase};
 use crate::src::heap::cppgc_internal::object_allocator::ObjectAllocator;
-use crate::test_::unittests::copies::include::cppgc::allocation::{
-    MakeGarbageCollected_08f4, MakeGarbageCollected_Holder_GCedWithCallbackAndChild,
-    cppgc_MakeGarbageCollected_GCedWithCallback_Lambda_AllocationHandle_ref_Lambda_ref_336_a75de,
-    cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068,
-};
+use crate::src::objects::string::New;
 use crate::test_::unittests::copies::lib::source_location::{
-    __Cr_source_location___impl_value_0472d, __Cr_source_location___impl_value_363b4,
-    __Cr_source_location___impl_value_57e1f, __Cr_source_location___impl_value_73391,
-    __Cr_source_location___impl_value_b6791,
+    SOURCE_LOCATION_IMPL_172_VALUE, SOURCE_LOCATION_IMPL_412_VALUE, SOURCE_LOCATION_IMPL_451_VALUE,
+    SOURCE_LOCATION_IMPL_547_VALUE, SOURCE_LOCATION_IMPL_599_VALUE,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_MarkingVerifierDeathTest, GetTypeId_MarkingVerifierTest,
+    get_type_id_marking_verifier_death_test, get_type_id_marking_verifier_test,
 };
+use crate::test_::unittests::heap::cppgc::marker_unittest;
+use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::Construct;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_string_ref;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
+    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    AlwaysTrue, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
+    always_true, get_bool_assertion_failure_message, make_and_register_test_info,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
-    DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
+    DeathTestImpl, ForkingDeathTest, exited_unsuccessfully,
 };
 
 #[repr(C)]
@@ -72,136 +81,139 @@ pub struct MarkingVerifierTest {
     pub base: TestWithHeap,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_vtable {
-    pub destroy: unsafe fn(*mut MarkingVerifierTest),
-    pub delete: unsafe fn(*mut MarkingVerifierTest),
-    pub SetUp: unsafe fn(*mut MarkingVerifierTest),
-    pub TearDown: unsafe fn(*mut MarkingVerifierTest),
-    pub TestBody: unsafe fn(*mut MarkingVerifierTest),
-    pub Setup: unsafe fn(*mut MarkingVerifierTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MarkingVerifierTest_VTABLE: rt::Const<(rt::VTable<MarkingVerifierTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MarkingVerifierTest_vtable {
-            destroy: MarkingVerifierTest::dtor,
-            delete: |p0| unsafe {
-                MarkingVerifierTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
 impl MarkingVerifierTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeap::ctor(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const MarkingVerifierTest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        TestWithHeap::construct(this as *mut TestWithHeap);
+        *(this as *mut *const rt::Table) = &raw const MARKING_VERIFIER_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithHeap::dtor(this as *mut TestWithHeap); }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeap::destroy(this as *mut TestWithHeap); }
 
     #[inline(never)]
-    pub unsafe fn VerifyMarking(
+    pub unsafe fn verify_marking(
         this: *mut Self,
         heap: *mut HeapBase,
         stack_state: EmbedderStackState,
         expected_marked_bytes: usize,
     ) {
-        ObjectAllocator::ResetLinearAllocationBuffers(HeapBase::object_allocator(Heap::internal_From_Heap_ptr_ec67b(
-            TestWithHeap::GetHeap(this as *const TestWithHeap),
-        ) as *mut HeapBase));
-        Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_2b9ab(
-            HeapBase::stack(
-                Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(this as *const TestWithHeap)) as *mut HeapBase
-            ),
-            MarkingVerifierTest_VerifyMarking_Lambda { heap, stack_state, expected_marked_bytes },
+        ObjectAllocator::reset_linear_allocation_buffers(HeapBase::object_allocator(
+            Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase,
+        ));
+        Stack::set_marker_and_callback_verify_marking_closure(
+            HeapBase::stack(Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase),
+            VerifyMarkingClosure { heap, stack_state, expected_marked_bytes },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_VerifyMarking_Lambda {
+pub struct VerifyMarkingClosure {
     pub heap: *mut HeapBase,
     pub stack_state: EmbedderStackState,
     pub expected_marked_bytes: usize,
 }
 
-impl MarkingVerifierTest_VerifyMarking_Lambda {
+impl VerifyMarkingClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        rt::local!(verifier, MarkingVerifier);
-        MarkingVerifier::ctor(verifier, (*this).heap, collection_type::kMajor);
-        let _verifier = rt::guard(verifier);
-        MarkingVerifierBase::Run(
+        rt::object!(verifier = MarkingVerifier::construct((*this).heap, CollectionType::Major));
+        MarkingVerifierBase::run(
             verifier as *mut MarkingVerifierBase,
             (*this).stack_state,
-            __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd((*this).expected_marked_bytes),
+            optional::<usize>::from_v_2((*this).expected_marked_bytes),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct MarkingVerifierTestVtable {
+    pub destroy: unsafe fn(*mut MarkingVerifierTest),
+    pub delete: unsafe fn(*mut MarkingVerifierTest),
+    pub set_up: unsafe fn(*mut MarkingVerifierTest),
+    pub tear_down: unsafe fn(*mut MarkingVerifierTest),
+    pub test_body: unsafe fn(*mut MarkingVerifierTest),
+    pub setup: unsafe fn(*mut MarkingVerifierTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MARKING_VERIFIER_TEST_VTABLE: rt::Const<(rt::VTable<MarkingVerifierTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MarkingVerifierTestVtable {
+            destroy: MarkingVerifierTest::destroy,
+            delete: |p0| unsafe {
+                MarkingVerifierTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct GCed {
-    pub child_: BasicMember_GCed_3332,
-    pub weak_child_: BasicMember_GCed_adc7,
+    pub child: BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_8,
+    pub weak_child: BasicMemberGCedWeakMemberTag_3,
 }
 
 impl GCed {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            child_: BasicMember_GCed_3332::internal_new_0c6a5(),
-            weak_child_: BasicMember_GCed_adc7::internal_new_0c6a5(),
+            child: BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_8::new(),
+            weak_child: BasicMemberGCedWeakMemberTag_3::new(),
         }
     }
+}
 
+impl New for GCed {
+    #[inline(always)]
+    unsafe fn new() -> Self { GCed::new() }
+}
+
+impl GCed {
     #[inline]
-    pub unsafe fn SetChild(this: *mut Self, child: *mut Self) {
-        BasicMember_GCed_3332::internal_op_assign_T_b2b1d(&raw mut (*this).child_, child);
+    pub unsafe fn set_child(this: *mut Self, child: *mut Self) {
+        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_8::assign_ptr(&raw mut (*this).child, child);
     }
 
     #[inline]
-    pub unsafe fn SetWeakChild(this: *mut Self, child: *mut Self) {
-        BasicMember_GCed_adc7::internal_op_assign_T_b2b1d(&raw mut (*this).weak_child_, child);
+    pub unsafe fn set_weak_child(this: *mut Self, child: *mut Self) {
+        BasicMemberGCedWeakMemberTag_3::assign_ptr(&raw mut (*this).weak_child, child);
     }
 
     #[inline]
     pub unsafe fn child(this: *const Self) -> *mut Self {
-        BasicMember_GCed_3332::internal_Get_const_8bca7(&raw const (*this).child_)
+        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_8::get(&raw const (*this).child)
     }
 
     #[inline]
     pub unsafe fn weak_child(this: *const Self) -> *mut Self {
-        BasicMember_GCed_adc7::internal_Get_const_8bca7(&raw const (*this).weak_child_)
+        BasicMemberGCedWeakMemberTag_3::get(&raw const (*this).weak_child)
     }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::Trace_GCed_BasicMember_GCed_3332_ref(visitor, &raw const (*this).child_);
-        Visitor::Trace_GCed_BasicMember_GCed_adc7_ref(visitor, &raw const (*this).weak_child_);
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
+        Visitor::trace::<Self>(visitor, &raw const (*this).child);
+        Visitor::trace_g_ced_2(visitor, &raw const (*this).weak_child);
     }
 }
 
 #[inline(never)]
-pub unsafe fn access_GCed_ptr(t: *const *mut GCed) -> *mut GCed { rt::load_volatile::<*mut GCed>(t) }
+pub unsafe fn access(t: *const *mut GCed) -> *mut GCed { rt::load_volatile::<*mut GCed>(t) }
 
-pub unsafe fn MarkHeader(header: *mut HeapObjectHeader) -> bool {
-    if HeapObjectHeader::TryMarkAtomic(header) {
-        BasePage::IncrementMarkedBytes(
-            BasePage::internal_FromPayload_void_ptr_18f29(header as *mut rt::c_void),
-            HeapObjectHeader::AllocatedSize_0(header),
+pub unsafe fn mark_header(header: *mut HeapObjectHeader) -> bool {
+    if HeapObjectHeader::try_mark_atomic(header) {
+        BasePage::increment_marked_bytes(
+            BasePage::from_payload(header as *mut rt::c_void),
+            HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header),
         );
         return true;
     }
@@ -212,123 +224,87 @@ pub unsafe fn MarkHeader(header: *mut HeapObjectHeader) -> bool {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test {
+pub struct MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest {
     pub base: MarkingVerifierTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_vtable {
-    pub destroy: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test),
-    pub delete: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test),
-    pub SetUp: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test),
-    pub TearDown: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test),
-    pub TestBody: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test),
-    pub Setup: unsafe fn(
-        *mut MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_VTABLE: rt::Const<(
-    rt::VTable<MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_vtable {
-        destroy: MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test::dtor,
-        delete: |p0| unsafe {
-            MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MarkingVerifierTest::ctor(this as *mut MarkingVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Following tests should not crash.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let object = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-            &raw const (*this).base.base,
-        ));
-        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object as *mut rt::c_void);
+impl MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let object = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
+        let header = HeapObjectHeader::from_object(object as *mut rt::c_void);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MarkHeader(header)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(mark_header(header)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
-                            __size_: 60,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
+                            __size: 60,
                             _of: std::marker::PhantomData,
                         },
                         72,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"MarkHeader(header)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        MarkingVerifierTest::VerifyMarking(
+        MarkingVerifierTest::verify_marking(
             this as *mut MarkingVerifierTest,
-            Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base))),
-            embedder_stack_state::kMayContainHeapPointers,
-            HeapObjectHeader::AllocatedSize_0(header),
+            Heap::as_base(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base))),
+            EmbedderStackState::MayContainHeapPointers,
+            HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header),
         );
-        access_GCed_ptr(&raw const object);
+        access(&raw const object);
     }
 }
 
-pub static MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_test_info_() {
-    *MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_24e4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DoesNotDieOnMarkedOnStackReference".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -339,206 +315,214 @@ pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_
                 );
                 t_2.live()
             },
-            GetTypeId_MarkingVerifierTest(),
-            SuiteApiResolver::<MarkingVerifierTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_marking_verifier_test(),
+            SuiteApiResolver::<MarkingVerifierTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 69,
             ),
-            SuiteApiResolver::<MarkingVerifierTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MarkingVerifierTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 69,
             ),
-            unique_ptr_24e4::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test>,
-                >(TestFactoryImpl::<
-                    MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test,
-                >::internal_new_874e8());
+            UniquePtrMarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest>,
+                >(TestFactoryImplVtable::<
+                    MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest,
+                >::new_marking_verifier_test_does_not_die_on_marked_on_stack_reference_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test {
+impl MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MarkingVerifierTest::dtor(this as *mut MarkingVerifierTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MarkingVerifierTest::construct(this as *mut MarkingVerifierTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_MARKED_ON_STACK_REFERENCE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // Following tests should not crash.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MarkingVerifierTest::destroy(this as *mut MarkingVerifierTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesNotDieOnMarkedMember_Test {
-    pub base: MarkingVerifierTest,
+pub struct MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTestVtable {
+    pub destroy: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest),
+    pub delete: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest),
+    pub set_up: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest),
+    pub tear_down: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest),
+    pub test_body: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest),
+    pub setup:
+        unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_vtable {
-    pub destroy: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedMember_Test),
-    pub delete: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedMember_Test),
-    pub SetUp: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedMember_Test),
-    pub TearDown: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedMember_Test),
-    pub TestBody: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedMember_Test),
-    pub Setup:
-        unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedMember_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_VTABLE: rt::Const<(
-    rt::VTable<MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_vtable>,
+pub static MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_MARKED_ON_STACK_REFERENCE_TEST_VTABLE: rt::Const<(
+    rt::VTable<MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_vtable {
-        destroy: MarkingVerifierTest_DoesNotDieOnMarkedMember_Test::dtor,
+    slots: MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTestVtable {
+        destroy: MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest::destroy,
         delete: |p0| unsafe {
-            MarkingVerifierTest_DoesNotDieOnMarkedMember_Test::dtor(p0);
+            MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MarkingVerifierTest_DoesNotDieOnMarkedMember_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MarkingVerifierTestDoesNotDieOnMarkedOnStackReferenceTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MarkingVerifierTest_DoesNotDieOnMarkedMember_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MarkingVerifierTest::ctor(this as *mut MarkingVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingVerifierTestDoesNotDieOnMarkedMemberTest {
+    pub base: MarkingVerifierTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(parent, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_e0dd2(
-            parent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-                &raw const (*this).base.base,
-            )),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_73391.p() }),
+impl MarkingVerifierTestDoesNotDieOnMarkedMemberTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            parent = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_451_VALUE.p() })
+            )
         );
-        let _parent = rt::guard(parent);
-        let parent_header =
-            HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                BasicPersistent::<GCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(parent) as *mut rt::c_void,
-            );
+        let parent_header = HeapObjectHeader::from_object(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::get(parent) as *mut rt::c_void
+        );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MarkHeader(parent_header)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(mark_header(parent_header)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
-                            __size_: 60,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
+                            __size: 60,
                             _of: std::marker::PhantomData,
                         },
                         81,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"MarkHeader(parent_header)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        GCed::SetChild(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-                &raw const (*this).base.base,
-            )),
+        GCed::set_child(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
+            make_garbage_collected::<
+                GCed,
+                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                0,
+            >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
         );
-        let child_header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(GCed::child(BasicPersistent::<
-            GCed,
-            StrongPersistentPolicy,
-        >::op_arrow(parent))
-            as *mut rt::c_void);
+        let child_header = HeapObjectHeader::from_object(GCed::child(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
+        ) as *mut rt::c_void);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MarkHeader(child_header)),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(mark_header(child_header)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
-                            __size_: 60,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
+                            __size: 60,
                             _of: std::marker::PhantomData,
                         },
                         84,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"MarkHeader(child_header)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        MarkingVerifierTest::VerifyMarking(
+        MarkingVerifierTest::verify_marking(
             this as *mut MarkingVerifierTest,
-            Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base))),
-            embedder_stack_state::kNoHeapPointers,
-            HeapObjectHeader::AllocatedSize_0(parent_header)
-                .wrapping_add(HeapObjectHeader::AllocatedSize_0(child_header)),
+            Heap::as_base(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base))),
+            EmbedderStackState::NoHeapPointers,
+            HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(parent_header)
+                .wrapping_add(HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(child_header)),
         );
     }
 }
 
-pub static MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_MARKED_MEMBER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_test_info_() {
-    *MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_marking_verifier_test_does_not_die_on_marked_member_test_test_info() {
+    *MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_MARKED_MEMBER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_17cd);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMarkingVerifierTestDoesNotDieOnMarkedMemberTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DoesNotDieOnMarkedMember".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -549,206 +533,206 @@ pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedMember_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_MarkingVerifierTest(),
-            SuiteApiResolver::<MarkingVerifierTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_marking_verifier_test(),
+            SuiteApiResolver::<MarkingVerifierTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 78,
             ),
-            SuiteApiResolver::<MarkingVerifierTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MarkingVerifierTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 78,
             ),
-            unique_ptr_17cd::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkingVerifierTest_DoesNotDieOnMarkedMember_Test>>(
-                    TestFactoryImpl::<MarkingVerifierTest_DoesNotDieOnMarkedMember_Test>::internal_new_a5d12(),
-                );
+            UniquePtrMarkingVerifierTestDoesNotDieOnMarkedMemberTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MarkingVerifierTestDoesNotDieOnMarkedMemberTest>>(TestFactoryImplVtable::<MarkingVerifierTestDoesNotDieOnMarkedMemberTest>::new_marking_verifier_test_does_not_die_on_marked_member_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MarkingVerifierTest_DoesNotDieOnMarkedMember_Test {
+impl MarkingVerifierTestDoesNotDieOnMarkedMemberTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MarkingVerifierTest::dtor(this as *mut MarkingVerifierTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MarkingVerifierTest::construct(this as *mut MarkingVerifierTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_MARKED_MEMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MarkingVerifierTest::destroy(this as *mut MarkingVerifierTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test {
-    pub base: MarkingVerifierTest,
+pub struct MarkingVerifierTestDoesNotDieOnMarkedMemberTestVtable {
+    pub destroy: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedMemberTest),
+    pub delete: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedMemberTest),
+    pub set_up: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedMemberTest),
+    pub tear_down: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedMemberTest),
+    pub test_body: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedMemberTest),
+    pub setup: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedMemberTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_vtable {
-    pub destroy: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test),
-    pub delete: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test),
-    pub SetUp: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test),
-    pub TearDown: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test),
-    pub TestBody: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test),
-    pub Setup: unsafe fn(
-        *mut MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_VTABLE: rt::Const<(
-    rt::VTable<MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_vtable>,
+pub static MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_MARKED_MEMBER_TEST_VTABLE: rt::Const<(
+    rt::VTable<MarkingVerifierTestDoesNotDieOnMarkedMemberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_vtable {
-        destroy: MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test::dtor,
+    slots: MarkingVerifierTestDoesNotDieOnMarkedMemberTestVtable {
+        destroy: MarkingVerifierTestDoesNotDieOnMarkedMemberTest::destroy,
         delete: |p0| unsafe {
-            MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test::dtor(p0);
+            MarkingVerifierTestDoesNotDieOnMarkedMemberTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MarkingVerifierTestDoesNotDieOnMarkedMemberTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MarkingVerifierTest::ctor(this as *mut MarkingVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest {
+    pub base: MarkingVerifierTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(parent, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_e0dd2(
-            parent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-                &raw const (*this).base.base,
-            )),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_363b4.p() }),
+impl MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            parent = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_172_VALUE.p() })
+            )
         );
-        let _parent = rt::guard(parent);
-        let parent_header =
-            HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                BasicPersistent::<GCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(parent) as *mut rt::c_void,
-            );
+        let parent_header = HeapObjectHeader::from_object(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::get(parent) as *mut rt::c_void
+        );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MarkHeader(parent_header)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(mark_header(parent_header)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
-                            __size_: 60,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
+                            __size: 60,
                             _of: std::marker::PhantomData,
                         },
                         92,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"MarkHeader(parent_header)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        GCed::SetWeakChild(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-                &raw const (*this).base.base,
-            )),
-        );
-        let child_header =
-            HeapObjectHeader::internal_FromObject_void_ptr_e86a1(GCed::weak_child(BasicPersistent::<
+        GCed::set_weak_child(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
+            make_garbage_collected::<
                 GCed,
-                StrongPersistentPolicy,
-            >::op_arrow(parent)) as *mut rt::c_void);
+                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                0,
+            >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
+        );
+        let child_header = HeapObjectHeader::from_object(GCed::weak_child(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
+        ) as *mut rt::c_void);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MarkHeader(child_header)),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(mark_header(child_header)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
-                            __size_: 60,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
+                            __size: 60,
                             _of: std::marker::PhantomData,
                         },
                         95,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"MarkHeader(child_header)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        MarkingVerifierTest::VerifyMarking(
+        MarkingVerifierTest::verify_marking(
             this as *mut MarkingVerifierTest,
-            Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base))),
-            embedder_stack_state::kNoHeapPointers,
-            HeapObjectHeader::AllocatedSize_0(parent_header)
-                .wrapping_add(HeapObjectHeader::AllocatedSize_0(child_header)),
+            Heap::as_base(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base))),
+            EmbedderStackState::NoHeapPointers,
+            HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(parent_header)
+                .wrapping_add(HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(child_header)),
         );
     }
 }
 
-pub static MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_MARKED_WEAK_MEMBER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_test_info_() {
-    *MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_marking_verifier_test_does_not_die_on_marked_weak_member_test_test_info() {
+    *MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_MARKED_WEAK_MEMBER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_dcc9_fdcc9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DoesNotDieOnMarkedWeakMember".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -759,29 +743,65 @@ pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_MarkingVerifierTest(),
-            SuiteApiResolver::<MarkingVerifierTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_marking_verifier_test(),
+            SuiteApiResolver::<MarkingVerifierTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 89,
             ),
-            SuiteApiResolver::<MarkingVerifierTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MarkingVerifierTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 89,
             ),
-            __Cr_unique_ptr_dcc9_fdcc9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test>>(
-                    TestFactoryImpl::<MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test>::internal_new_44dc6(),
-                );
+            UniquePtrMarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest>>(TestFactoryImplVtable::<MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest>::new_marking_verifier_test_does_not_die_on_marked_weak_member_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MarkingVerifierTest_DoesNotDieOnMarkedWeakMember_Test {
+impl MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MarkingVerifierTest::dtor(this as *mut MarkingVerifierTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MarkingVerifierTest::construct(this as *mut MarkingVerifierTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_MARKED_WEAK_MEMBER_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MarkingVerifierTest::destroy(this as *mut MarkingVerifierTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTestVtable {
+    pub destroy: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest),
+    pub delete: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest),
+    pub set_up: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest),
+    pub tear_down: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest),
+    pub test_body: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest),
+    pub setup:
+        unsafe fn(*mut MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_MARKED_WEAK_MEMBER_TEST_VTABLE: rt::Const<(
+    rt::VTable<MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTestVtable {
+        destroy: MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest::destroy,
+        delete: |p0| unsafe {
+            MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MarkingVerifierTestDoesNotDieOnMarkedWeakMemberTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -791,87 +811,64 @@ pub struct GCedWithCallback {
 
 impl GCedWithCallback {
     #[inline]
-    pub unsafe fn ctor_Lambda(
+    pub unsafe fn construct(
         this: *mut Self,
-        callback: MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_TestBody_Lambda,
+        callback: MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestTestBodyClosure,
     ) {
-        MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_TestBody_Lambda::call(&raw const callback, this);
+        MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestTestBodyClosure::call(&raw const callback, this);
+    }
+}
+
+impl Construct<MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestTestBodyClosure> for GCedWithCallback {
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        callback: MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestTestBodyClosure,
+    ) {
+        GCedWithCallback::construct(this, callback)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test {
+pub struct MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest {
     pub base: MarkingVerifierTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_vtable {
-    pub destroy: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test),
-    pub delete: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test),
-    pub SetUp: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test),
-    pub TearDown: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test),
-    pub TestBody: unsafe fn(*mut MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test),
-    pub Setup: unsafe fn(
-        *mut MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_VTABLE: rt::Const<(
-    rt::VTable<MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_vtable {
-        destroy: MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test::dtor,
-        delete: |p0| unsafe {
-            MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MarkingVerifierTest::ctor(this as *mut MarkingVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        cppgc_MakeGarbageCollected_GCedWithCallback_Lambda_AllocationHandle_ref_Lambda_ref_336_a75de(
-            TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            &mut MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_TestBody_Lambda { this_: this },
+impl MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        make_garbage_collected_2::<
+            *mut MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestTestBodyClosure,
+            GCedWithCallback,
+            MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestTestBodyClosure,
+            { CanContainMixins::No as i32 },
+        >(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+            &mut MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestTestBodyClosure { this_: this },
         );
     }
 }
 
-pub static MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_IN_CONSTRUCTION_ON_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_test_info_() {
-    *MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_marking_verifier_test_does_not_die_on_in_construction_on_object_test_test_info() {
+    *MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_IN_CONSTRUCTION_ON_OBJECT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_304a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DoesNotDieOnInConstructionOnObject".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -882,197 +879,229 @@ pub unsafe fn start_MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_
                 );
                 t_2.live()
             },
-            GetTypeId_MarkingVerifierTest(),
-            SuiteApiResolver::<MarkingVerifierTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_marking_verifier_test(),
+            SuiteApiResolver::<MarkingVerifierTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 113,
             ),
-            SuiteApiResolver::<MarkingVerifierTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MarkingVerifierTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 113,
             ),
-            unique_ptr_304a::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test>,
-                >(TestFactoryImpl::<
-                    MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test,
-                >::internal_new_a7cb9());
+            UniquePtrMarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest>,
+                >(TestFactoryImplVtable::<
+                    MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest,
+                >::new_marking_verifier_test_does_not_die_on_in_construction_on_object_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MarkingVerifierTest::dtor(this as *mut MarkingVerifierTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_TestBody_Lambda {
-    pub this_: *mut MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test,
+pub struct MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestTestBodyClosure {
+    pub this_: *mut MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest,
 }
 
-impl MarkingVerifierTest_DoesNotDieOnInConstructionOnObject_Test_TestBody_Lambda {
+impl MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallback) {
-        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(obj as *mut rt::c_void);
-        rt::check!(MarkHeader(header), V8_Fatal, c"MarkHeader(header)");
-        MarkingVerifierTest::VerifyMarking(
+        let header = HeapObjectHeader::from_object(obj as *mut rt::c_void);
+        check!(mark_header(header), c"MarkHeader(header)");
+        MarkingVerifierTest::verify_marking(
             (*this).this_ as *mut MarkingVerifierTest,
-            Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                &raw const (*(*this).this_).base.base,
-            ))),
-            embedder_stack_state::kMayContainHeapPointers,
-            HeapObjectHeader::AllocatedSize_0(header),
+            Heap::as_base(Heap::from(TestWithHeap::get_heap(&raw const (*(*this).this_).base.base))),
+            EmbedderStackState::MayContainHeapPointers,
+            HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header),
         );
     }
 }
 
+impl MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        MarkingVerifierTest::construct(this as *mut MarkingVerifierTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_IN_CONSTRUCTION_ON_OBJECT_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MarkingVerifierTest::destroy(this as *mut MarkingVerifierTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestVtable {
+    pub destroy: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest),
+    pub delete: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest),
+    pub set_up: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest),
+    pub tear_down: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest),
+    pub test_body: unsafe fn(*mut MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest),
+    pub setup:
+        unsafe fn(*mut MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MARKING_VERIFIER_TEST_DOES_NOT_DIE_ON_IN_CONSTRUCTION_ON_OBJECT_TEST_VTABLE: rt::Const<(
+    rt::VTable<MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTestVtable {
+        destroy: MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest::destroy,
+        delete: |p0| unsafe {
+            MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MarkingVerifierTestDoesNotDieOnInConstructionOnObjectTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCedWithCallbackAndChild {
-    pub child_: BasicMember_GCed_3332,
+    pub child: BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_8,
 }
 
 impl GCedWithCallbackAndChild {
     #[inline]
-    pub unsafe fn ctor_Lambda(
+    pub unsafe fn construct(
         this: *mut Self,
         gced: *mut GCed,
-        callback: MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_TestBody_Lambda,
+        callback: MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestTestBodyClosure,
     ) {
-        BasicMember_GCed_3332::internal_ctor_T_5f805(&raw mut (*this).child_, gced);
-        MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_TestBody_Lambda::call(
+        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_8::construct(&raw mut (*this).child, gced);
+        MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestTestBodyClosure::call(
             &raw const callback,
             this,
         );
     }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::Trace_GCed_BasicMember_GCed_3332_ref(visitor, &raw const (*this).child_);
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
+        Visitor::trace::<GCed>(visitor, &raw const (*this).child);
+    }
+}
+
+impl
+    marker_unittest::Construct<
+        *mut GCed,
+        MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestTestBodyClosure,
+        MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestTestBodyClosure,
+    > for GCedWithCallbackAndChild
+{
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        gced: *mut GCed,
+        callback: MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestTestBodyClosure,
+    ) {
+        GCedWithCallbackAndChild::construct(this, gced, callback)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Holder_GCedWithCallbackAndChild {
-    pub object: BasicMember_9364,
+pub struct Holder {
+    pub object: BasicMemberGCedWithCallbackAndChild,
 }
 
-impl Holder_GCedWithCallbackAndChild {
+impl Holder {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { object: BasicMember_9364::internal_new_mutrtcvoid_9c509(std::ptr::null_mut::<rt::c_void>()) }
+        Self { object: BasicMemberGCedWithCallbackAndChild::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()) }
     }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::Trace_GCedWithCallbackAndChild(visitor, &raw const (*this).object);
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
+        Visitor::trace::<GCedWithCallbackAndChild>(visitor, &raw const (*this).object);
     }
+}
+
+impl New for Holder {
+    #[inline(always)]
+    unsafe fn new() -> Self { Holder::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test {
+pub struct MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest {
     pub base: MarkingVerifierTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_vtable {
-    pub destroy: unsafe fn(*mut MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test),
-    pub delete: unsafe fn(*mut MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test),
-    pub SetUp: unsafe fn(*mut MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test),
-    pub TearDown: unsafe fn(*mut MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test),
-    pub TestBody: unsafe fn(*mut MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test),
-    pub Setup: unsafe fn(
-        *mut MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_VTABLE: rt::Const<(
-    rt::VTable<MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_vtable {
-        destroy: MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test::dtor,
-        delete: |p0| unsafe {
-            MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MarkingVerifierTest::ctor(this as *mut MarkingVerifierTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Regression test: https://crbug.com/v8/10989.
         // GCedWithCallbackAndChild is marked by write barrier and then discarded by
-        // FlushNotFullyConstructedObjects because it is already marked.
-        rt::local!(persistent, BasicPersistent<Holder_GCedWithCallbackAndChild, StrongPersistentPolicy>);
-        BasicPersistent::<Holder_GCedWithCallbackAndChild, StrongPersistentPolicy>::ctor_Holder_GCedWithCallbackAndChild_ptr(persistent, MakeGarbageCollected_Holder_GCedWithCallbackAndChild(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)), SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0472d.p() }));
-        let _persistent = rt::guard(persistent);
-        let config = GCConfig::PreciseIncrementalConfig();
-        Heap::StartIncrementalGarbageCollection(
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)),
+        // flush_not_fully_constructed_objects because it is already marked.
+        rt::object!(
+            persistent = BasicPersistent::<Holder, StrongPersistentPolicy>::construct_g_ced_with_callback_and_child(
+                make_garbage_collected::<
+                    Holder,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<Holder, { CanContainMixins::No as i32 }>,
+                    0,
+                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_599_VALUE.p() })
+            )
+        );
+        let config = GCConfig::precise_incremental_config();
+        Heap::start_incremental_garbage_collection(
+            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)),
             config,
         );
-        MakeGarbageCollected_08f4(
-            TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
-            &mut cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-                &raw const (*this).base.base,
-            )),
-            &mut MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_TestBody_Lambda {
-                persistent,
-            },
+        make_garbage_collected_move::<
+            *mut GCed,
+            MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestTestBodyClosure,
+            GCedWithCallbackAndChild,
+            MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestTestBodyClosure,
+        >(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+            &mut make_garbage_collected::<
+                GCed,
+                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                0,
+            >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
+            &mut MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestTestBodyClosure { persistent },
         );
-        MarkerBase::IncrementalMarkingStepForTesting(
-            (*TestWithHeap::GetMarkerRef(&raw mut (*this).base.base)).op_arrow(),
-            embedder_stack_state::kNoHeapPointers,
+        MarkerBase::incremental_marking_step_for_testing(
+            (*TestWithHeap::get_marker_ref(&raw mut (*this).base.base)).arrow(),
+            EmbedderStackState::NoHeapPointers,
         );
-        Heap::FinalizeIncrementalGarbageCollectionIfRunning(
-            Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)),
+        Heap::finalize_incremental_garbage_collection_if_running(
+            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)),
             config,
         );
     }
 }
 
-pub static MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_test_info_: rt::Late<
+pub static MARKING_VERIFIER_TEST_DOESNT_DIE_ON_IN_CONSTRUCTION_OBJECT_WITH_WRITE_BARRIER_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_test_info_() {
-    *MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_marking_verifier_test_doesnt_die_on_in_construction_object_with_write_barrier_test_test_info() {
+    *MARKING_VERIFIER_TEST_DOESNT_DIE_ON_IN_CONSTRUCTION_OBJECT_WITH_WRITE_BARRIER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e0dd);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MarkingVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DoesntDieOnInConstructionObjectWithWriteBarrier".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1083,50 +1112,84 @@ pub unsafe fn start_MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWrite
                 );
                 t_2.live()
             },
-            GetTypeId_MarkingVerifierTest(),
-            SuiteApiResolver::<MarkingVerifierTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_marking_verifier_test(),
+            SuiteApiResolver::<MarkingVerifierTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 146,
             ),
-            SuiteApiResolver::<MarkingVerifierTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MarkingVerifierTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 146,
             ),
-            unique_ptr_e0dd::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test>,
-                >(TestFactoryImpl::<
-                    MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test,
-                >::internal_new_8db68());
+            UniquePtrMarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest>>(TestFactoryImplVtable::<MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest>::new_marking_verifier_test_doesnt_die_on_in_construction_object_with_write_barrier_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MarkingVerifierTest::dtor(this as *mut MarkingVerifierTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_TestBody_Lambda {
-    pub persistent: *mut BasicPersistent<Holder_GCedWithCallbackAndChild, StrongPersistentPolicy>,
+pub struct MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestTestBodyClosure {
+    pub persistent: *mut BasicPersistent<Holder, StrongPersistentPolicy>,
 }
 
-impl MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_TestBody_Lambda {
+impl MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallbackAndChild) {
-        BasicMember_9364::internal_op_assign_T_b2b1d(
-            &raw mut (*BasicPersistent::<Holder_GCedWithCallbackAndChild, StrongPersistentPolicy>::op_arrow(
-                (*this).persistent,
-            ))
-            .object,
+        BasicMemberGCedWithCallbackAndChild::assign_ptr(
+            &raw mut (*BasicPersistent::<Holder, StrongPersistentPolicy>::arrow((*this).persistent)).object,
             obj,
         );
     }
 }
+
+impl MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        MarkingVerifierTest::construct(this as *mut MarkingVerifierTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MARKING_VERIFIER_TEST_DOESNT_DIE_ON_IN_CONSTRUCTION_OBJECT_WITH_WRITE_BARRIER_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MarkingVerifierTest::destroy(this as *mut MarkingVerifierTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestVtable {
+    pub destroy: unsafe fn(*mut MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest),
+    pub delete: unsafe fn(*mut MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest),
+    pub set_up: unsafe fn(*mut MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest),
+    pub tear_down: unsafe fn(*mut MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest),
+    pub test_body: unsafe fn(*mut MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest),
+    pub setup: unsafe fn(
+        *mut MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MARKING_VERIFIER_TEST_DOESNT_DIE_ON_IN_CONSTRUCTION_OBJECT_WITH_WRITE_BARRIER_TEST_VTABLE: rt::Const<(
+    rt::VTable<MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTestVtable {
+        destroy: MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest::destroy,
+        delete: |p0| unsafe {
+            MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MarkingVerifierTestDoesntDieOnInConstructionObjectWithWriteBarrierTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 // Death tests.
 
@@ -1136,181 +1199,147 @@ pub struct MarkingVerifierDeathTest {
     pub base: MarkingVerifierTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingVerifierDeathTest_vtable {
-    pub destroy: unsafe fn(*mut MarkingVerifierDeathTest),
-    pub delete: unsafe fn(*mut MarkingVerifierDeathTest),
-    pub SetUp: unsafe fn(*mut MarkingVerifierDeathTest),
-    pub TearDown: unsafe fn(*mut MarkingVerifierDeathTest),
-    pub TestBody: unsafe fn(*mut MarkingVerifierDeathTest),
-    pub Setup: unsafe fn(*mut MarkingVerifierDeathTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl MarkingVerifierDeathTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        MarkingVerifierTest::construct(this as *mut MarkingVerifierTest);
+        *(this as *mut *const rt::Table) = &raw const MARKING_VERIFIER_DEATH_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MarkingVerifierTest::destroy(this as *mut MarkingVerifierTest); }
 }
 
-pub static MarkingVerifierDeathTest_VTABLE: rt::Const<(rt::VTable<MarkingVerifierDeathTest_vtable>,)> =
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingVerifierDeathTestVtable {
+    pub destroy: unsafe fn(*mut MarkingVerifierDeathTest),
+    pub delete: unsafe fn(*mut MarkingVerifierDeathTest),
+    pub set_up: unsafe fn(*mut MarkingVerifierDeathTest),
+    pub tear_down: unsafe fn(*mut MarkingVerifierDeathTest),
+    pub test_body: unsafe fn(*mut MarkingVerifierDeathTest),
+    pub setup: unsafe fn(*mut MarkingVerifierDeathTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MARKING_VERIFIER_DEATH_TEST_VTABLE: rt::Const<(rt::VTable<MarkingVerifierDeathTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MarkingVerifierDeathTest_vtable {
-            destroy: MarkingVerifierDeathTest::dtor,
+        slots: MarkingVerifierDeathTestVtable {
+            destroy: MarkingVerifierDeathTest::destroy,
             delete: |p0| unsafe {
-                MarkingVerifierDeathTest::dtor(p0);
+                MarkingVerifierDeathTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl MarkingVerifierDeathTest {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MarkingVerifierTest::ctor(this as *mut MarkingVerifierTest);
-        *(this as *mut *const rt::Table) = &raw const MarkingVerifierDeathTest_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MarkingVerifierTest::dtor(this as *mut MarkingVerifierTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test {
+pub struct MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest {
     pub base: MarkingVerifierDeathTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_vtable {
-    pub destroy: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test),
-    pub delete: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test),
-    pub SetUp: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test),
-    pub TearDown: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test),
-    pub TestBody: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test),
-    pub Setup: unsafe fn(
-        *mut MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_VTABLE: rt::Const<(
-    rt::VTable<MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_vtable {
-        destroy: MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test::dtor,
-        delete: |p0| unsafe {
-            MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MarkingVerifierDeathTest::ctor(this as *mut MarkingVerifierDeathTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let object = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-            &raw const (*this).base.base.base,
-        ));
-        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object as *mut rt::c_void);
+        let object = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
+        let header = HeapObjectHeader::from_object(object as *mut rt::c_void);
         loop {
-            if jump == 0 && AlwaysTrue() {
+            if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
-                    rt::temp!(t_1, Matcher_string_ref);
-                    !DeathTest::Create(c"VerifyMarking(Heap::From(GetHeap())->AsBase(), StackState::kMayContainHeapPointers, header.AllocatedSize())".as_ptr(), {
-                        MakeDeathTestMatcher(t_1.p(), rt::EMPTY.as_ptr());
-                        t_1.live()
+                    rt::temp!(t, MatcherString);
+                    !DeathTest::create(c"VerifyMarking(Heap::From(GetHeap())->AsBase(), StackState::kMayContainHeapPointers, header.AllocatedSize())".as_ptr(), {
+                        make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
+                        t.live()
                     }, c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(), 183, &raw mut gtest_dt)
                 } {
                     jump = 1;
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
-                    match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
-                        DeathTest::OVERSEE_TEST => {
-                            if !DeathTestImpl::Passed(
+                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
+                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                        TestRole::OVERSEE_TEST => {
+                            if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
-                                ExitedUnsuccessfully(ForkingDeathTest::Wait(gtest_dt as *mut ForkingDeathTest)),
+                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
                             ) {
                                 jump = 1;
                                 continue;
                             }
                         }
-                        DeathTest::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
-                            if AlwaysTrue() {
-                                MarkingVerifierTest::VerifyMarking(
+                        TestRole::EXECUTE_TEST => {
+                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
+                            if always_true() {
+                                MarkingVerifierTest::verify_marking(
                                     &raw mut (*this).base.base,
-                                    Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
+                                    Heap::as_base(Heap::from(TestWithHeap::get_heap(
                                         &raw const (*this).base.base.base,
                                     ))),
-                                    embedder_stack_state::kMayContainHeapPointers,
-                                    HeapObjectHeader::AllocatedSize_0(header),
+                                    EmbedderStackState::MayContainHeapPointers,
+                                    HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header),
                                 );
                             }
-                            DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
+                            DeathTestImpl::abort(
+                                gtest_dt as *mut DeathTestImpl,
+                                DeathTestAbortReason::TEST_DID_NOT_DIE,
+                            );
                         }
-                        _ => {}
                     }
                 }
             } else {
                 jump = 0;
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_4.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                         183,
-                        DeathTest::LastMessage(),
+                        DeathTest::last_message(),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
             break;
         }
-        access_GCed_ptr(&raw const object);
+        access(&raw const object);
     }
 }
 
-pub static MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_ON_STACK_REFERENCE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_test_info_() {
-    *MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_marking_verifier_death_test_die_on_unmarked_on_stack_reference_test_test_info() {
+    *MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_ON_STACK_REFERENCE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_742d_4742d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DieOnUnmarkedOnStackReference".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1321,192 +1350,200 @@ pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test_
                 );
                 t_2.live()
             },
-            GetTypeId_MarkingVerifierDeathTest(),
-            SuiteApiResolver::<MarkingVerifierDeathTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_marking_verifier_death_test(),
+            SuiteApiResolver::<MarkingVerifierDeathTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 176,
             ),
-            SuiteApiResolver::<MarkingVerifierDeathTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MarkingVerifierDeathTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 176,
             ),
-            __Cr_unique_ptr_742d_4742d::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test>,
-                >(TestFactoryImpl::<
-                    MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test,
-                >::internal_new_73326());
+            UniquePtrMarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest>,
+                >(TestFactoryImplVtable::<
+                    MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest,
+                >::new_marking_verifier_death_test_die_on_unmarked_on_stack_reference_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MarkingVerifierDeathTest_DieOnUnmarkedOnStackReference_Test {
+impl MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MarkingVerifierDeathTest::dtor(this as *mut MarkingVerifierDeathTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MarkingVerifierDeathTest::construct(this as *mut MarkingVerifierDeathTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_ON_STACK_REFERENCE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MarkingVerifierDeathTest::destroy(this as *mut MarkingVerifierDeathTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierDeathTest_DieOnUnmarkedMember_Test {
-    pub base: MarkingVerifierDeathTest,
+pub struct MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTestVtable {
+    pub destroy: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest),
+    pub delete: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest),
+    pub set_up: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest),
+    pub tear_down: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest),
+    pub test_body: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest),
+    pub setup:
+        unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_vtable {
-    pub destroy: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedMember_Test),
-    pub delete: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedMember_Test),
-    pub SetUp: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedMember_Test),
-    pub TearDown: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedMember_Test),
-    pub TestBody: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedMember_Test),
-    pub Setup:
-        unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedMember_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_VTABLE: rt::Const<(
-    rt::VTable<MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_vtable>,
+pub static MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_ON_STACK_REFERENCE_TEST_VTABLE: rt::Const<(
+    rt::VTable<MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_vtable {
-        destroy: MarkingVerifierDeathTest_DieOnUnmarkedMember_Test::dtor,
+    slots: MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTestVtable {
+        destroy: MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest::destroy,
         delete: |p0| unsafe {
-            MarkingVerifierDeathTest_DieOnUnmarkedMember_Test::dtor(p0);
+            MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MarkingVerifierDeathTest_DieOnUnmarkedMember_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MarkingVerifierDeathTestDieOnUnmarkedOnStackReferenceTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MarkingVerifierDeathTest_DieOnUnmarkedMember_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MarkingVerifierDeathTest::ctor(this as *mut MarkingVerifierDeathTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingVerifierDeathTestDieOnUnmarkedMemberTest {
+    pub base: MarkingVerifierDeathTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl MarkingVerifierDeathTestDieOnUnmarkedMemberTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        rt::local!(parent, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_e0dd2(
-            parent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-                &raw const (*this).base.base.base,
-            )),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b6791.p() }),
+        rt::object!(
+            parent = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_547_VALUE.p() })
+            )
         );
-        let _parent = rt::guard(parent);
-        let parent_header =
-            HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                BasicPersistent::<GCed, StrongPersistentPolicy>::to_GCed_ptr(parent) as *mut rt::c_void,
-            );
+        let parent_header = HeapObjectHeader::from_object(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(parent) as *mut rt::c_void,
+        );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(parent_header)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::try_mark_atomic(parent_header)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
-                            __size_: 60,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
+                            __size: 60,
                             _of: std::marker::PhantomData,
                         },
                         190,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"parent_header.TryMarkAtomic()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        GCed::SetChild(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-                &raw const (*this).base.base.base,
-            )),
+        GCed::set_child(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
+            make_garbage_collected::<
+                GCed,
+                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                0,
+            >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base)),
         );
         loop {
-            if jump == 0 && AlwaysTrue() {
+            if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
-                    rt::temp!(t_5, Matcher_string_ref);
-                    !DeathTest::Create(c"VerifyMarking(Heap::From(GetHeap())->AsBase(), StackState::kNoHeapPointers, parent_header.AllocatedSize())".as_ptr(), {
-                        MakeDeathTestMatcher(t_5.p(), rt::EMPTY.as_ptr());
-                        t_5.live()
+                    rt::temp!(t, MatcherString);
+                    !DeathTest::create(c"VerifyMarking(Heap::From(GetHeap())->AsBase(), StackState::kNoHeapPointers, parent_header.AllocatedSize())".as_ptr(), {
+                        make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
+                        t.live()
                     }, c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(), 195, &raw mut gtest_dt)
                 } {
                     jump = 1;
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
-                    match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
-                        DeathTest::OVERSEE_TEST => {
-                            if !DeathTestImpl::Passed(
+                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
+                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                        TestRole::OVERSEE_TEST => {
+                            if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
-                                ExitedUnsuccessfully(ForkingDeathTest::Wait(gtest_dt as *mut ForkingDeathTest)),
+                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
                             ) {
                                 jump = 1;
                                 continue;
                             }
                         }
-                        DeathTest::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
-                            if AlwaysTrue() {
-                                MarkingVerifierTest::VerifyMarking(
+                        TestRole::EXECUTE_TEST => {
+                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
+                            if always_true() {
+                                MarkingVerifierTest::verify_marking(
                                     &raw mut (*this).base.base,
-                                    Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
+                                    Heap::as_base(Heap::from(TestWithHeap::get_heap(
                                         &raw const (*this).base.base.base,
                                     ))),
-                                    embedder_stack_state::kNoHeapPointers,
-                                    HeapObjectHeader::AllocatedSize_0(parent_header),
+                                    EmbedderStackState::NoHeapPointers,
+                                    HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(parent_header),
                                 );
                             }
-                            DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
+                            DeathTestImpl::abort(
+                                gtest_dt as *mut DeathTestImpl,
+                                DeathTestAbortReason::TEST_DID_NOT_DIE,
+                            );
                         }
-                        _ => {}
                     }
                 }
             } else {
                 jump = 0;
                 {
-                    rt::temp!(t_6, Message);
-                    rt::temp!(t_8, AssertHelper);
-                    Message::ctor(t_6.p());
-                    let a_7 = t_6.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_8.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                         195,
-                        DeathTest::LastMessage(),
+                        DeathTest::last_message(),
                     );
-                    AssertHelper::op_assign(t_8.live(), a_7);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
             break;
@@ -1514,25 +1551,26 @@ impl MarkingVerifierDeathTest_DieOnUnmarkedMember_Test {
     }
 }
 
-pub static MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_MEMBER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_test_info_() {
-    *MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_marking_verifier_death_test_die_on_unmarked_member_test_test_info() {
+    *MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_MEMBER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_89c3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMarkingVerifierDeathTestDieOnUnmarkedMemberTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DieOnUnmarkedMember".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1543,191 +1581,193 @@ pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedMember_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_MarkingVerifierDeathTest(),
-            SuiteApiResolver::<MarkingVerifierDeathTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_marking_verifier_death_test(),
+            SuiteApiResolver::<MarkingVerifierDeathTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 187,
             ),
-            SuiteApiResolver::<MarkingVerifierDeathTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MarkingVerifierDeathTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 187,
             ),
-            unique_ptr_89c3::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkingVerifierDeathTest_DieOnUnmarkedMember_Test>>(
-                    TestFactoryImpl::<MarkingVerifierDeathTest_DieOnUnmarkedMember_Test>::internal_new_93da6(),
-                );
+            UniquePtrMarkingVerifierDeathTestDieOnUnmarkedMemberTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MarkingVerifierDeathTestDieOnUnmarkedMemberTest>>(TestFactoryImplVtable::<MarkingVerifierDeathTestDieOnUnmarkedMemberTest>::new_marking_verifier_death_test_die_on_unmarked_member_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MarkingVerifierDeathTest_DieOnUnmarkedMember_Test {
+impl MarkingVerifierDeathTestDieOnUnmarkedMemberTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MarkingVerifierDeathTest::dtor(this as *mut MarkingVerifierDeathTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MarkingVerifierDeathTest::construct(this as *mut MarkingVerifierDeathTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_MEMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MarkingVerifierDeathTest::destroy(this as *mut MarkingVerifierDeathTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test {
-    pub base: MarkingVerifierDeathTest,
+pub struct MarkingVerifierDeathTestDieOnUnmarkedMemberTestVtable {
+    pub destroy: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedMemberTest),
+    pub delete: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedMemberTest),
+    pub set_up: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedMemberTest),
+    pub tear_down: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedMemberTest),
+    pub test_body: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedMemberTest),
+    pub setup: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedMemberTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_vtable {
-    pub destroy: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test),
-    pub delete: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test),
-    pub SetUp: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test),
-    pub TearDown: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test),
-    pub TestBody: unsafe fn(*mut MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test),
-    pub Setup: unsafe fn(
-        *mut MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_VTABLE: rt::Const<(
-    rt::VTable<MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_vtable>,
+pub static MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_MEMBER_TEST_VTABLE: rt::Const<(
+    rt::VTable<MarkingVerifierDeathTestDieOnUnmarkedMemberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_vtable {
-        destroy: MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test::dtor,
+    slots: MarkingVerifierDeathTestDieOnUnmarkedMemberTestVtable {
+        destroy: MarkingVerifierDeathTestDieOnUnmarkedMemberTest::destroy,
         delete: |p0| unsafe {
-            MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test::dtor(p0);
+            MarkingVerifierDeathTestDieOnUnmarkedMemberTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MarkingVerifierDeathTestDieOnUnmarkedMemberTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MarkingVerifierDeathTest::ctor(this as *mut MarkingVerifierDeathTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest {
+    pub base: MarkingVerifierDeathTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        rt::local!(parent, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_e0dd2(
-            parent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-                &raw const (*this).base.base.base,
-            )),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_57e1f.p() }),
+        rt::object!(
+            parent = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_412_VALUE.p() })
+            )
         );
-        let _parent = rt::guard(parent);
-        let parent_header =
-            HeapObjectHeader::internal_FromObject_void_ptr_e86a1(
-                BasicPersistent::<GCed, StrongPersistentPolicy>::to_GCed_ptr(parent) as *mut rt::c_void,
-            );
+        let parent_header = HeapObjectHeader::from_object(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(parent) as *mut rt::c_void,
+        );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(parent_header)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::try_mark_atomic(parent_header)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
-                            __size_: 60,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
+                            __size: 60,
                             _of: std::marker::PhantomData,
                         },
                         201,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"parent_header.TryMarkAtomic()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        GCed::SetWeakChild(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::op_arrow(parent),
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_23068(TestWithHeap::GetAllocationHandle(
-                &raw const (*this).base.base.base,
-            )),
+        GCed::set_weak_child(
+            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
+            make_garbage_collected::<
+                GCed,
+                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                0,
+            >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base)),
         );
         loop {
-            if jump == 0 && AlwaysTrue() {
+            if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
-                    rt::temp!(t_5, Matcher_string_ref);
-                    !DeathTest::Create(c"VerifyMarking(Heap::From(GetHeap())->AsBase(), StackState::kNoHeapPointers, parent_header.AllocatedSize())".as_ptr(), {
-                        MakeDeathTestMatcher(t_5.p(), rt::EMPTY.as_ptr());
-                        t_5.live()
+                    rt::temp!(t, MatcherString);
+                    !DeathTest::create(c"VerifyMarking(Heap::From(GetHeap())->AsBase(), StackState::kNoHeapPointers, parent_header.AllocatedSize())".as_ptr(), {
+                        make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
+                        t.live()
                     }, c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(), 206, &raw mut gtest_dt)
                 } {
                     jump = 1;
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
-                    match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
-                        DeathTest::OVERSEE_TEST => {
-                            if !DeathTestImpl::Passed(
+                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
+                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                        TestRole::OVERSEE_TEST => {
+                            if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
-                                ExitedUnsuccessfully(ForkingDeathTest::Wait(gtest_dt as *mut ForkingDeathTest)),
+                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
                             ) {
                                 jump = 1;
                                 continue;
                             }
                         }
-                        DeathTest::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
-                            if AlwaysTrue() {
-                                MarkingVerifierTest::VerifyMarking(
+                        TestRole::EXECUTE_TEST => {
+                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
+                            if always_true() {
+                                MarkingVerifierTest::verify_marking(
                                     &raw mut (*this).base.base,
-                                    Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
+                                    Heap::as_base(Heap::from(TestWithHeap::get_heap(
                                         &raw const (*this).base.base.base,
                                     ))),
-                                    embedder_stack_state::kNoHeapPointers,
-                                    HeapObjectHeader::AllocatedSize_0(parent_header),
+                                    EmbedderStackState::NoHeapPointers,
+                                    HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(parent_header),
                                 );
                             }
-                            DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
+                            DeathTestImpl::abort(
+                                gtest_dt as *mut DeathTestImpl,
+                                DeathTestAbortReason::TEST_DID_NOT_DIE,
+                            );
                         }
-                        _ => {}
                     }
                 }
             } else {
                 jump = 0;
                 {
-                    rt::temp!(t_6, Message);
-                    rt::temp!(t_8, AssertHelper);
-                    Message::ctor(t_6.p());
-                    let a_7 = t_6.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_8.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                         206,
-                        DeathTest::LastMessage(),
+                        DeathTest::last_message(),
                     );
-                    AssertHelper::op_assign(t_8.live(), a_7);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
             break;
@@ -1735,26 +1775,26 @@ impl MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test {
     }
 }
 
-pub static MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_WEAK_MEMBER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_test_info_() {
-    *MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_marking_verifier_death_test_die_on_unmarked_weak_member_test_test_info() {
+    *MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_WEAK_MEMBER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_cfd2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MarkingVerifierDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DieOnUnmarkedWeakMember".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1765,26 +1805,62 @@ pub unsafe fn start_MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_MarkingVerifierDeathTest(),
-            SuiteApiResolver::<MarkingVerifierDeathTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_marking_verifier_death_test(),
+            SuiteApiResolver::<MarkingVerifierDeathTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 198,
             ),
-            SuiteApiResolver::<MarkingVerifierDeathTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MarkingVerifierDeathTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/marking-verifier-unittest.cc".as_ptr(),
                 198,
             ),
-            unique_ptr_cfd2::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test>>(
-                    TestFactoryImpl::<MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test>::internal_new_f3692(),
-                );
+            UniquePtrMarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest>>(TestFactoryImplVtable::<MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest>::new_marking_verifier_death_test_die_on_unmarked_weak_member_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MarkingVerifierDeathTest_DieOnUnmarkedWeakMember_Test {
+impl MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MarkingVerifierDeathTest::dtor(this as *mut MarkingVerifierDeathTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MarkingVerifierDeathTest::construct(this as *mut MarkingVerifierDeathTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_WEAK_MEMBER_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MarkingVerifierDeathTest::destroy(this as *mut MarkingVerifierDeathTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTestVtable {
+    pub destroy: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest),
+    pub delete: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest),
+    pub set_up: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest),
+    pub tear_down: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest),
+    pub test_body: unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest),
+    pub setup:
+        unsafe fn(*mut MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MARKING_VERIFIER_DEATH_TEST_DIE_ON_UNMARKED_WEAK_MEMBER_TEST_VTABLE: rt::Const<(
+    rt::VTable<MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTestVtable {
+        destroy: MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest::destroy,
+        delete: |p0| unsafe {
+            MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MarkingVerifierDeathTestDieOnUnmarkedWeakMemberTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

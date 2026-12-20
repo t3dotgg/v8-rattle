@@ -4,307 +4,262 @@
 //
 // From test/unittests/interpreter/bytecode-array-builder-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_0436, unique_ptr_079e, unique_ptr_2bf4, unique_ptr_3d8c, unique_ptr_52a0,
-    unique_ptr_6ded, unique_ptr_ea0f, unique_ptr_fcdb, unique_ptr_feb3,
+use crate::lib::memory::{
+    UniquePtrBytecodeArrayBuilderTestAllBytecodesGeneratedTest, UniquePtrBytecodeArrayBuilderTestBackwardJumpsTest,
+    UniquePtrBytecodeArrayBuilderTestConstantsTest, UniquePtrBytecodeArrayBuilderTestForwardJumpsTest,
+    UniquePtrBytecodeArrayBuilderTestFrameSizesLookGoodTest, UniquePtrBytecodeArrayBuilderTestParametersTest,
+    UniquePtrBytecodeArrayBuilderTestRegisterValuesTest, UniquePtrBytecodeArrayBuilderTestSmallSwitchTest,
+    UniquePtrBytecodeArrayBuilderTestWideSwitchTest, allocator, make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_i32;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::VectorI32Allocator;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::ast::ast_value_factory::AstValueFactory;
 use crate::src::ast::scopes::{DeclarationScope, Scope};
 use crate::src::ast::variables::Variable;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::{
-    V8_Fatal, base_CmpEQImpl_T_T_424_2e9a3, base_CmpEQImpl_T_T_424_3247d, base_CmpEQImpl_T_T_424_52daf,
-    base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_T_i32_455_c5fa3,
-};
+use crate::src::base::logging::{check, check_eq, check_eq_2, cmp_eq_impl_13, cmp_eq_impl_4, v8_fatal};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::codegen::bailout_reason::abort_reason;
-use crate::src::codegen::source_position_table::SourcePositionTableBuilder;
+use crate::src::codegen::bailout_reason::AbortReason;
+use crate::src::codegen::source_position_table::RecordingMode;
 use crate::src::common::globals::{
-    CONTEXT, FUNCTION_SCOPE, NORMAL_VARIABLE, add_string_constant_and_internalize_variant, allocation_type,
-    context_mode, create_arguments_type, define_keyed_own_property_flag, define_keyed_own_property_in_literal_flag,
-    is_static_flag, kCreatedInitialized, kFeedbackIsEmbedded, kNotAssigned, kRelaxedStore, kSystemPointerSize,
-    language_mode, lookup_hoisting_mode, repl_mode, typeof_mode, variable_mode,
+    AddStringConstantAndInternalizeVariant, AllocationType, ContextMode, CreateArgumentsType,
+    DefineKeyedOwnPropertyFlag, DefineKeyedOwnPropertyInLiteralFlag, FEEDBACK_IS_EMBEDDED, InitializationFlag,
+    IsStaticFlag, LanguageMode, LookupHoistingMode, MaybeAssignedFlag, RELAXED_STORE, REPLMode, SYSTEM_POINTER_SIZE,
+    ScopeType, TypeofMode, VariableKind, VariableLocation, VariableMode,
 };
-use crate::src::copies::base::logging::CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref;
+use crate::src::copies::base::logging::{cmp_eq_impl_bytecode, cmp_eq_impl_smi};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::interpreter::bytecode_array_builder::{BytecodeArrayBuilder, bytecode_array_builder_to_boolean_mode};
+use crate::src::interpreter::bytecode_array_builder::{BytecodeArrayBuilder, ToBooleanMode};
 use crate::src::interpreter::bytecode_array_iterator::{
-    BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsets_iterator,
+    BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsetsIterator,
 };
-use crate::src::interpreter::bytecode_flags_and_tokens::{CreateClosureFlags, test_type_of_flags_literal_flag};
+use crate::src::interpreter::bytecode_flags_and_tokens::{CreateClosureFlags, LiteralFlag};
 use crate::src::interpreter::bytecode_label::{BytecodeLabel, BytecodeLoopHeader};
 use crate::src::interpreter::bytecode_operands::operand_scale;
 use crate::src::interpreter::bytecode_register::{Register, RegisterList};
 use crate::src::interpreter::bytecode_register_allocator::BytecodeRegisterAllocator;
-use crate::src::interpreter::bytecodes::{Bytecodes, bytecode};
+use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::ContextField;
 use crate::src::objects::feedback_vector::FeedbackVectorSpec;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::scope_info::{ScopeInfo, ScopeInfo_Flags};
+use crate::src::objects::scope_info::{ScopeInfo, ScopeInfoFlags};
 use crate::src::objects::smi::Smi;
-use crate::src::parsing::token::Token;
-use crate::src::runtime::runtime::Runtime;
+use crate::src::parsing::token::TokenValue;
+use crate::src::runtime::runtime::FunctionId;
 use crate::test_::common::flag_utils::FlagScope;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGE_i32_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeArrayBuilderTest;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ge_i32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_bytecode_array_builder_test;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
+    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable, WithZoneMixinTestWithIsolate,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayBuilderTest {
-    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+    pub base: WithZoneMixinTestWithIsolate,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_vtable {
-    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest),
-    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest),
-    pub SetUp: unsafe fn(*mut BytecodeArrayBuilderTest),
-    pub TearDown: unsafe fn(*mut BytecodeArrayBuilderTest),
-    pub TestBody: unsafe fn(*mut BytecodeArrayBuilderTest),
-    pub Setup: unsafe fn(*mut BytecodeArrayBuilderTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeArrayBuilderTest_VTABLE: rt::Const<(rt::VTable<BytecodeArrayBuilderTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: BytecodeArrayBuilderTest_vtable {
-            destroy: BytecodeArrayBuilderTest::dtor,
-            delete: |p0| unsafe {
-                BytecodeArrayBuilderTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
 
 impl BytecodeArrayBuilderTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const BytecodeArrayBuilderTest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        *(this as *mut *const rt::Table) = &raw const BYTECODE_ARRAY_BUILDER_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
+pub struct BytecodeArrayBuilderTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest),
+    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest),
+    pub set_up: unsafe fn(*mut BytecodeArrayBuilderTest),
+    pub tear_down: unsafe fn(*mut BytecodeArrayBuilderTest),
+    pub test_body: unsafe fn(*mut BytecodeArrayBuilderTest),
+    pub setup: unsafe fn(*mut BytecodeArrayBuilderTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static BYTECODE_ARRAY_BUILDER_TEST_VTABLE: rt::Const<(rt::VTable<BytecodeArrayBuilderTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: BytecodeArrayBuilderTestVtable {
+            destroy: BytecodeArrayBuilderTest::destroy,
+            delete: |p0| unsafe {
+                BytecodeArrayBuilderTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArrayBuilderTestAllBytecodesGeneratedTest {
     pub base: BytecodeArrayBuilderTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest_AllBytecodesGenerated_Test),
-    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest_AllBytecodesGenerated_Test),
-    pub SetUp: unsafe fn(*mut BytecodeArrayBuilderTest_AllBytecodesGenerated_Test),
-    pub TearDown: unsafe fn(*mut BytecodeArrayBuilderTest_AllBytecodesGenerated_Test),
-    pub TestBody: unsafe fn(*mut BytecodeArrayBuilderTest_AllBytecodesGenerated_Test),
-    pub Setup:
-        unsafe fn(*mut BytecodeArrayBuilderTest_AllBytecodesGenerated_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_vtable {
-        destroy: BytecodeArrayBuilderTest_AllBytecodesGenerated_Test::dtor,
-        delete: |p0| unsafe {
-            BytecodeArrayBuilderTest_AllBytecodesGenerated_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeArrayBuilderTest_AllBytecodesGenerated_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeArrayBuilderTest::ctor(this as *mut BytecodeArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(script_context_cells, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            script_context_cells,
-            &raw mut (*v8_flags.p()).script_context_cells,
-            true,
+impl BytecodeArrayBuilderTestAllBytecodesGeneratedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            script_context_cells = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).script_context_cells, true)
         );
-        let _script_context_cells = rt::guard(script_context_cells);
-        rt::local!(function_context_cells, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            function_context_cells,
-            &raw mut (*v8_flags.p()).function_context_cells,
-            true,
+        rt::object!(
+            function_context_cells =
+                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).function_context_cells, true)
         );
-        let _function_context_cells = rt::guard(function_context_cells);
-        rt::local!(feedback_spec, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(
-            feedback_spec,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
+        rt::local!(
+            feedback_spec = FeedbackVectorSpec::construct(WithZoneMixinTestWithIsolate::zone(
+                this as *mut WithZoneMixinTestWithIsolate
+            ))
         );
-        rt::local!(builder, BytecodeArrayBuilder);
-        BytecodeArrayBuilder::ctor(
-            builder,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            1,
-            131,
-            feedback_spec,
-            SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
+        rt::object!(
+            builder = BytecodeArrayBuilder::construct_with_zone(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                1,
+                131,
+                feedback_spec,
+                RecordingMode::RECORD_SOURCE_POSITIONS
+            )
         );
-        let _builder = rt::guard(builder);
-        let factory = Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(this as *const WithInternalIsolateMixin<TestWithIsolate>));
-        rt::local!(ast_factory, AstValueFactory);
-        AstValueFactory::ctor(
-            ast_factory,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            Isolate::ast_string_constants(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
-            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
+        let factory = Isolate::factory(WithInternalIsolateMixin::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::isolate(
+            this as *const WithInternalIsolateMixin<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        ));
+        rt::object!(
+            ast_factory = AstValueFactory::construct(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                Isolate::ast_string_constants(WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >
+                )),
+                HashSeed::from_isolate(WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >
+                ))
+            )
         );
-        let _ast_factory = rt::guard(ast_factory);
-        rt::local!(scope, DeclarationScope);
-        DeclarationScope::ctor(
-            scope,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            ast_factory,
-            repl_mode::kNo,
+        rt::local!(
+            scope = DeclarationScope::construct(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                ast_factory,
+                REPLMode::No
+            )
         );
-        let scope_info = FactoryBase::<Factory>::internal_NewScopeInfo_i32_AllocationType_d0bfc(
+        let scope_info = FactoryBase::<Factory>::new_scope_info::<Isolate>(
             factory as *mut FactoryBase<Factory>,
             0,
-            allocation_type::kOld,
+            AllocationType::Old,
         );
-        let flags = ScopeInfo_Flags::new().with_has_context_cells(true);
-        ScopeInfo::set_flags(scope_info.internal_op_arrow_const_e867b().op_arrow(), flags, kRelaxedStore);
-        ScopeInfo::set_context_local_count(scope_info.internal_op_arrow_const_e867b().op_arrow(), 0);
-        ScopeInfo::set_parameter_count(scope_info.internal_op_arrow_const_e867b().op_arrow(), 0);
-        ScopeInfo::set_position_info_start(scope_info.internal_op_arrow_const_e867b().op_arrow(), 0);
-        ScopeInfo::set_position_info_end(scope_info.internal_op_arrow_const_e867b().op_arrow(), 0);
-        DeclarationScope::SetScriptScopeInfo(scope, scope_info);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(BytecodeArrayBuilder::locals_count(builder), 131);
-        rt::check!(_cmp, V8_Fatal, c"builder.locals_count() == 131");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(BytecodeArrayBuilder::fixed_register_count(builder), 131);
-        rt::check!(_cmp, V8_Fatal, c"builder.fixed_register_count() == 131");
+        let flags = ScopeInfoFlags::new().with_has_context_cells(true);
+        ScopeInfo::set_flags(scope_info.arrow().arrow(), flags, RELAXED_STORE);
+        ScopeInfo::set_context_local_count(scope_info.arrow().arrow(), 0);
+        ScopeInfo::set_parameter_count(scope_info.arrow().arrow(), 0);
+        ScopeInfo::set_position_info_start(scope_info.arrow().arrow(), 0);
+        ScopeInfo::set_position_info_end(scope_info.arrow().arrow(), 0);
+        DeclarationScope::set_script_scope_info(scope, scope_info);
+        check_eq!(BytecodeArrayBuilder::locals_count(builder), 131, c"builder.locals_count() == 131");
+        check_eq!(BytecodeArrayBuilder::fixed_register_count(builder), 131, c"builder.fixed_register_count() == 131");
         let reg = Register::new(0);
         let other = Register::new(reg.index().wrapping_add(1));
         let wide = Register::new(128);
         let empty = RegisterList::new();
-        let single = BytecodeUtils::NewRegisterList(0, 1);
-        let pair = BytecodeUtils::NewRegisterList(0, 2);
-        let triple = BytecodeUtils::NewRegisterList(0, 3);
-        let reg_list = BytecodeUtils::NewRegisterList(0, 10);
+        let single = BytecodeUtils::new_register_list(0, 1);
+        let pair = BytecodeUtils::new_register_list(0, 2);
+        let triple = BytecodeUtils::new_register_list(0, 3);
+        let reg_list = BytecodeUtils::new_register_list(0, 10);
         // Emit argument creation operations.
-        BytecodeArrayBuilder::CreateArguments(
-            BytecodeArrayBuilder::CreateArguments(
-                BytecodeArrayBuilder::CreateArguments(builder, create_arguments_type::kMappedArguments),
-                create_arguments_type::kUnmappedArguments,
+        BytecodeArrayBuilder::create_arguments(
+            BytecodeArrayBuilder::create_arguments(
+                BytecodeArrayBuilder::create_arguments(builder, CreateArgumentsType::MappedArguments),
+                CreateArgumentsType::UnmappedArguments,
             ),
-            create_arguments_type::kRestParameter,
+            CreateArgumentsType::RestParameter,
         );
         // Emit constant loads.
         // Prevent peephole optimization
         // LdaSmi, Star -> LdrSmi.
-        BytecodeArrayBuilder::StoreAccumulatorInRegister(
-            BytecodeArrayBuilder::LoadFalse(BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                BytecodeArrayBuilder::LoadTrue(BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                    BytecodeArrayBuilder::LoadTdzHole(BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                        BytecodeArrayBuilder::LoadTheHole(BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                            BytecodeArrayBuilder::LoadNull(BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                                BytecodeArrayBuilder::LoadUndefined(BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                                    BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
-                                        BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                                            BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(
-                                                BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                                                    BytecodeArrayBuilder::CompareOperation(
-                                                        BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(
-                                                            BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                                                                BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(
-                                                                    builder,
-                                                                    Smi::zero(),
+        BytecodeArrayBuilder::store_accumulator_in_register(
+            BytecodeArrayBuilder::load_false(BytecodeArrayBuilder::store_accumulator_in_register(
+                BytecodeArrayBuilder::load_true(BytecodeArrayBuilder::store_accumulator_in_register(
+                    BytecodeArrayBuilder::load_tdz_hole(BytecodeArrayBuilder::store_accumulator_in_register(
+                        BytecodeArrayBuilder::load_the_hole(BytecodeArrayBuilder::store_accumulator_in_register(
+                            BytecodeArrayBuilder::load_null(BytecodeArrayBuilder::store_accumulator_in_register(
+                                BytecodeArrayBuilder::load_undefined(
+                                    BytecodeArrayBuilder::store_accumulator_in_register(
+                                        BytecodeArrayBuilder::load_literal_ast_raw_string(
+                                            BytecodeArrayBuilder::store_accumulator_in_register(
+                                                BytecodeArrayBuilder::load_literal(
+                                                    BytecodeArrayBuilder::store_accumulator_in_register(
+                                                        BytecodeArrayBuilder::compare_operation(
+                                                            BytecodeArrayBuilder::load_literal(
+                                                                BytecodeArrayBuilder::store_accumulator_in_register(
+                                                                    BytecodeArrayBuilder::load_literal(
+                                                                        builder,
+                                                                        Smi::zero(),
+                                                                    ),
+                                                                    reg,
                                                                 ),
-                                                                reg,
+                                                                Smi::from_int(8),
                                                             ),
-                                                            Smi::FromInt(8),
+                                                            TokenValue::Eq,
+                                                            reg,
+                                                            FEEDBACK_IS_EMBEDDED,
                                                         ),
-                                                        Token::kEq,
                                                         reg,
-                                                        kFeedbackIsEmbedded,
                                                     ),
-                                                    reg,
+                                                    Smi::from_int(10000000),
                                                 ),
-                                                Smi::FromInt(10000000),
+                                                reg,
                                             ),
-                                            reg,
+                                            AstValueFactory::get_one_byte_string_str(
+                                                ast_factory,
+                                                c"A constant".as_ptr(),
+                                            ),
                                         ),
-                                        AstValueFactory::GetOneByteString(ast_factory, c"A constant".as_ptr()),
+                                        reg,
                                     ),
-                                    reg,
-                                )),
+                                ),
                                 reg,
                             )),
                             reg,
@@ -318,85 +273,86 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             wide,
         );
         // Emit Ldar and Star taking care to foil the register optimizer.
-        BytecodeArrayBuilder::LoadNull(BytecodeArrayBuilder::StoreAccumulatorInRegister(
-            BytecodeArrayBuilder::BinaryOperation(
-                BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, other),
-                Token::kAdd,
+        BytecodeArrayBuilder::load_null(BytecodeArrayBuilder::store_accumulator_in_register(
+            BytecodeArrayBuilder::binary_operation(
+                BytecodeArrayBuilder::load_accumulator_with_register(builder, other),
+                TokenValue::Add,
                 reg,
-                kFeedbackIsEmbedded,
+                FEEDBACK_IS_EMBEDDED,
             ),
             reg,
         ));
         // The above had a lot of Star0, but we must also emit the rest of
         // the short-star codes.
         for i in 1..16i32 {
-            BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, Register::new(i));
+            BytecodeArrayBuilder::store_accumulator_in_register(builder, Register::new(i));
         }
         // Emit register-register transfer.
-        BytecodeArrayBuilder::MoveRegister(builder, reg, other);
-        BytecodeArrayBuilder::MoveRegister(builder, reg, wide);
-        let load_global_slot = FeedbackVectorSpec::AddLoadGlobalICSlot(feedback_spec, typeof_mode::kNotInside);
-        let load_global_typeof_slot = FeedbackVectorSpec::AddLoadGlobalICSlot(feedback_spec, typeof_mode::kInside);
-        let sloppy_store_global_slot = FeedbackVectorSpec::AddStoreGlobalICSlot(feedback_spec, language_mode::kSloppy);
-        let load_slot = FeedbackVectorSpec::AddLoadICSlot(feedback_spec);
-        let call_slot = FeedbackVectorSpec::AddCallICSlot(feedback_spec);
-        let keyed_load_slot = FeedbackVectorSpec::AddKeyedLoadICSlot(feedback_spec);
-        let sloppy_store_slot = FeedbackVectorSpec::AddStoreICSlot(feedback_spec, language_mode::kSloppy);
-        let strict_store_slot = FeedbackVectorSpec::AddStoreICSlot(feedback_spec, language_mode::kStrict);
-        let sloppy_keyed_store_slot = FeedbackVectorSpec::AddKeyedStoreICSlot(feedback_spec, language_mode::kSloppy);
-        let strict_keyed_store_slot = FeedbackVectorSpec::AddKeyedStoreICSlot(feedback_spec, language_mode::kStrict);
-        let define_named_own_slot = FeedbackVectorSpec::AddDefineNamedOwnICSlot(feedback_spec);
-        let store_array_element_slot = FeedbackVectorSpec::AddStoreInArrayLiteralICSlot(feedback_spec);
+        BytecodeArrayBuilder::move_register(builder, reg, other);
+        BytecodeArrayBuilder::move_register(builder, reg, wide);
+        let load_global_slot = FeedbackVectorSpec::add_load_global_ic_slot(feedback_spec, TypeofMode::NotInside);
+        let load_global_typeof_slot = FeedbackVectorSpec::add_load_global_ic_slot(feedback_spec, TypeofMode::Inside);
+        let sloppy_store_global_slot =
+            FeedbackVectorSpec::add_store_global_ic_slot(feedback_spec, LanguageMode::Sloppy);
+        let load_slot = FeedbackVectorSpec::add_load_ic_slot(feedback_spec);
+        let call_slot = FeedbackVectorSpec::add_call_ic_slot(feedback_spec);
+        let keyed_load_slot = FeedbackVectorSpec::add_keyed_load_ic_slot(feedback_spec);
+        let sloppy_store_slot = FeedbackVectorSpec::add_store_ic_slot(feedback_spec, LanguageMode::Sloppy);
+        let strict_store_slot = FeedbackVectorSpec::add_store_ic_slot(feedback_spec, LanguageMode::Strict);
+        let sloppy_keyed_store_slot = FeedbackVectorSpec::add_keyed_store_ic_slot(feedback_spec, LanguageMode::Sloppy);
+        let strict_keyed_store_slot = FeedbackVectorSpec::add_keyed_store_ic_slot(feedback_spec, LanguageMode::Strict);
+        let define_named_own_slot = FeedbackVectorSpec::add_define_named_own_ic_slot(feedback_spec);
+        let store_array_element_slot = FeedbackVectorSpec::add_store_in_array_literal_ic_slot(feedback_spec);
         // Emit global load / store operations.
-        let name = AstValueFactory::GetOneByteString(ast_factory, c"var_name".as_ptr());
-        BytecodeArrayBuilder::StoreGlobal(
-            BytecodeArrayBuilder::LoadGlobal(
-                BytecodeArrayBuilder::LoadGlobal(builder, name, load_global_slot.ToInt(), typeof_mode::kNotInside),
+        let name = AstValueFactory::get_one_byte_string_str(ast_factory, c"var_name".as_ptr());
+        BytecodeArrayBuilder::store_global(
+            BytecodeArrayBuilder::load_global(
+                BytecodeArrayBuilder::load_global(builder, name, load_global_slot.to_int(), TypeofMode::NotInside),
                 name,
-                load_global_typeof_slot.ToInt(),
-                typeof_mode::kInside,
+                load_global_typeof_slot.to_int(),
+                TypeofMode::Inside,
             ),
             name,
-            sloppy_store_global_slot.ToInt(),
+            sloppy_store_global_slot.to_int(),
         );
         // Emit context operations.
         let mut var1 = Variable::new(
             scope as *mut Scope,
             name,
-            variable_mode::kLet,
-            NORMAL_VARIABLE,
-            kCreatedInitialized,
-            kNotAssigned,
-            is_static_flag::kNotStatic,
+            VariableMode::Let,
+            VariableKind::NORMAL_VARIABLE,
+            InitializationFlag::CreatedInitialized,
+            MaybeAssignedFlag::NotAssigned,
+            IsStaticFlag::NotStatic,
         );
-        Variable::AllocateTo(&raw mut var1, CONTEXT, 1);
-        Variable::SetMaybeAssigned(&raw mut var1);
+        Variable::allocate_to(&raw mut var1, VariableLocation::CONTEXT, 1);
+        Variable::set_maybe_assigned_2(&raw mut var1);
         let mut var2 = Variable::new(
             scope as *mut Scope,
             name,
-            variable_mode::kLet,
-            NORMAL_VARIABLE,
-            kCreatedInitialized,
-            kNotAssigned,
-            is_static_flag::kNotStatic,
+            VariableMode::Let,
+            VariableKind::NORMAL_VARIABLE,
+            InitializationFlag::CreatedInitialized,
+            MaybeAssignedFlag::NotAssigned,
+            IsStaticFlag::NotStatic,
         );
-        Variable::AllocateTo(&raw mut var2, CONTEXT, 1);
+        Variable::allocate_to(&raw mut var2, VariableLocation::CONTEXT, 1);
         let mut var3 = Variable::new(
             scope as *mut Scope,
             name,
-            variable_mode::kLet,
-            NORMAL_VARIABLE,
-            kCreatedInitialized,
-            kNotAssigned,
-            is_static_flag::kNotStatic,
+            VariableMode::Let,
+            VariableKind::NORMAL_VARIABLE,
+            InitializationFlag::CreatedInitialized,
+            MaybeAssignedFlag::NotAssigned,
+            IsStaticFlag::NotStatic,
         );
-        Variable::AllocateTo(&raw mut var3, CONTEXT, 3);
+        Variable::allocate_to(&raw mut var3, VariableLocation::CONTEXT, 3);
         // Emit context operations which operate on the script context.
-        BytecodeArrayBuilder::StoreContextSlot(
-            BytecodeArrayBuilder::LoadContextSlot(
-                BytecodeArrayBuilder::StoreContextSlot(
-                    BytecodeArrayBuilder::LoadContextSlot(
-                        BytecodeArrayBuilder::PopContext(BytecodeArrayBuilder::PushContext(builder, reg), reg),
+        BytecodeArrayBuilder::store_context_slot(
+            BytecodeArrayBuilder::load_context_slot(
+                BytecodeArrayBuilder::store_context_slot(
+                    BytecodeArrayBuilder::load_context_slot(
+                        BytecodeArrayBuilder::pop_context(BytecodeArrayBuilder::push_context(builder, reg), reg),
                         reg,
                         &raw mut var1,
                         0,
@@ -414,11 +370,11 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             0,
         );
         // Emit context operations which operate on the local context.
-        BytecodeArrayBuilder::LoadContextSlot(
-            BytecodeArrayBuilder::StoreContextSlot(
-                BytecodeArrayBuilder::LoadContextSlot(
-                    BytecodeArrayBuilder::StoreContextSlot(
-                        BytecodeArrayBuilder::LoadContextSlot(builder, Register::current_context(), &raw mut var1, 0),
+        BytecodeArrayBuilder::load_context_slot(
+            BytecodeArrayBuilder::store_context_slot(
+                BytecodeArrayBuilder::load_context_slot(
+                    BytecodeArrayBuilder::store_context_slot(
+                        BytecodeArrayBuilder::load_context_slot(builder, Register::current_context(), &raw mut var1, 0),
                         Register::current_context(),
                         &raw mut var1,
                         0,
@@ -436,59 +392,57 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             0,
         );
         // Emit context operations.
-        rt::local!(fun_scope, DeclarationScope);
-        DeclarationScope::ctor_ScopeType(
-            fun_scope,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            FUNCTION_SCOPE,
-            ast_factory,
-            scope_info,
+        rt::local!(
+            fun_scope = DeclarationScope::construct_with_scope_type(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                ScopeType::FUNCTION_SCOPE,
+                ast_factory,
+                scope_info
+            )
         );
         let mut fun_var1 = Variable::new(
             fun_scope as *mut Scope,
             name,
-            variable_mode::kVar,
-            NORMAL_VARIABLE,
-            kCreatedInitialized,
-            kNotAssigned,
-            is_static_flag::kNotStatic,
+            VariableMode::Var,
+            VariableKind::NORMAL_VARIABLE,
+            InitializationFlag::CreatedInitialized,
+            MaybeAssignedFlag::NotAssigned,
+            IsStaticFlag::NotStatic,
         );
-        Variable::AllocateTo(&raw mut fun_var1, CONTEXT, 1);
-        Variable::SetMaybeAssigned(&raw mut fun_var1);
+        Variable::allocate_to(&raw mut fun_var1, VariableLocation::CONTEXT, 1);
+        Variable::set_maybe_assigned_2(&raw mut fun_var1);
         let mut fun_var2 = Variable::new(
             fun_scope as *mut Scope,
             name,
-            variable_mode::kVar,
-            NORMAL_VARIABLE,
-            kCreatedInitialized,
-            kNotAssigned,
-            is_static_flag::kNotStatic,
+            VariableMode::Var,
+            VariableKind::NORMAL_VARIABLE,
+            InitializationFlag::CreatedInitialized,
+            MaybeAssignedFlag::NotAssigned,
+            IsStaticFlag::NotStatic,
         );
-        Variable::AllocateTo(&raw mut fun_var2, CONTEXT, 1);
+        Variable::allocate_to(&raw mut fun_var2, VariableLocation::CONTEXT, 1);
         let mut fun_var3 = Variable::new(
             fun_scope as *mut Scope,
             name,
-            variable_mode::kVar,
-            NORMAL_VARIABLE,
-            kCreatedInitialized,
-            kNotAssigned,
-            is_static_flag::kNotStatic,
+            VariableMode::Var,
+            VariableKind::NORMAL_VARIABLE,
+            InitializationFlag::CreatedInitialized,
+            MaybeAssignedFlag::NotAssigned,
+            IsStaticFlag::NotStatic,
         );
-        Variable::AllocateTo(&raw mut fun_var3, CONTEXT, 3);
-        BytecodeArrayBuilder::PopContext(
-            BytecodeArrayBuilder::StoreContextSlot(
-                BytecodeArrayBuilder::LoadContextSlot(
-                    BytecodeArrayBuilder::StoreContextSlot(
-                        BytecodeArrayBuilder::LoadContextSlot(
-                            BytecodeArrayBuilder::PushContext(
-                                BytecodeArrayBuilder::StoreContextSlot(
-                                    BytecodeArrayBuilder::LoadContextSlot(
-                                        BytecodeArrayBuilder::StoreContextSlot(
-                                            BytecodeArrayBuilder::LoadContextSlot(
-                                                BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                                                    BytecodeArrayBuilder::CreateFunctionContext(
+        Variable::allocate_to(&raw mut fun_var3, VariableLocation::CONTEXT, 3);
+        BytecodeArrayBuilder::pop_context(
+            BytecodeArrayBuilder::store_context_slot(
+                BytecodeArrayBuilder::load_context_slot(
+                    BytecodeArrayBuilder::store_context_slot(
+                        BytecodeArrayBuilder::load_context_slot(
+                            BytecodeArrayBuilder::push_context(
+                                BytecodeArrayBuilder::store_context_slot(
+                                    BytecodeArrayBuilder::load_context_slot(
+                                        BytecodeArrayBuilder::store_context_slot(
+                                            BytecodeArrayBuilder::load_context_slot(
+                                                BytecodeArrayBuilder::store_accumulator_in_register(
+                                                    BytecodeArrayBuilder::create_function_context(
                                                         builder,
                                                         fun_scope as *const Scope,
                                                         3,
@@ -531,45 +485,43 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             ),
             reg,
         );
-        let scope_info2 = FactoryBase::<Factory>::internal_NewScopeInfo_i32_AllocationType_d0bfc(
+        let scope_info2 = FactoryBase::<Factory>::new_scope_info::<Isolate>(
             factory as *mut FactoryBase<Factory>,
             0,
-            allocation_type::kOld,
+            AllocationType::Old,
         );
-        let flags2 = ScopeInfo_Flags::new().with_has_context_cells(false);
-        ScopeInfo::set_flags(scope_info2.internal_op_arrow_const_e867b().op_arrow(), flags2, kRelaxedStore);
-        ScopeInfo::set_context_local_count(scope_info2.internal_op_arrow_const_e867b().op_arrow(), 0);
-        ScopeInfo::set_parameter_count(scope_info2.internal_op_arrow_const_e867b().op_arrow(), 0);
-        ScopeInfo::set_position_info_start(scope_info2.internal_op_arrow_const_e867b().op_arrow(), 0);
-        ScopeInfo::set_position_info_end(scope_info2.internal_op_arrow_const_e867b().op_arrow(), 0);
-        rt::local!(fun_scope2, DeclarationScope);
-        DeclarationScope::ctor_ScopeType(
-            fun_scope2,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            FUNCTION_SCOPE,
-            ast_factory,
-            scope_info2,
+        let flags2 = ScopeInfoFlags::new().with_has_context_cells(false);
+        ScopeInfo::set_flags(scope_info2.arrow().arrow(), flags2, RELAXED_STORE);
+        ScopeInfo::set_context_local_count(scope_info2.arrow().arrow(), 0);
+        ScopeInfo::set_parameter_count(scope_info2.arrow().arrow(), 0);
+        ScopeInfo::set_position_info_start(scope_info2.arrow().arrow(), 0);
+        ScopeInfo::set_position_info_end(scope_info2.arrow().arrow(), 0);
+        rt::local!(
+            fun_scope2 = DeclarationScope::construct_with_scope_type(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                ScopeType::FUNCTION_SCOPE,
+                ast_factory,
+                scope_info2
+            )
         );
-        DeclarationScope::SetHasNonSimpleParameters(fun_scope2);
+        DeclarationScope::set_has_non_simple_parameters(fun_scope2);
         let mut fun2_var1 = Variable::new(
             fun_scope2 as *mut Scope,
             name,
-            variable_mode::kVar,
-            NORMAL_VARIABLE,
-            kCreatedInitialized,
-            kNotAssigned,
-            is_static_flag::kNotStatic,
+            VariableMode::Var,
+            VariableKind::NORMAL_VARIABLE,
+            InitializationFlag::CreatedInitialized,
+            MaybeAssignedFlag::NotAssigned,
+            IsStaticFlag::NotStatic,
         );
-        Variable::AllocateTo(&raw mut fun2_var1, CONTEXT, 1);
-        Variable::SetMaybeAssigned(&raw mut fun2_var1);
-        BytecodeArrayBuilder::PopContext(
-            BytecodeArrayBuilder::LoadContextSlot(
-                BytecodeArrayBuilder::PushContext(
-                    BytecodeArrayBuilder::LoadContextSlot(
-                        BytecodeArrayBuilder::StoreAccumulatorInRegister(
-                            BytecodeArrayBuilder::CreateFunctionContext(builder, fun_scope2 as *const Scope, 1),
+        Variable::allocate_to(&raw mut fun2_var1, VariableLocation::CONTEXT, 1);
+        Variable::set_maybe_assigned_2(&raw mut fun2_var1);
+        BytecodeArrayBuilder::pop_context(
+            BytecodeArrayBuilder::load_context_slot(
+                BytecodeArrayBuilder::push_context(
+                    BytecodeArrayBuilder::load_context_slot(
+                        BytecodeArrayBuilder::store_accumulator_in_register(
+                            BytecodeArrayBuilder::create_function_context(builder, fun_scope2 as *const Scope, 1),
                             reg,
                         ),
                         reg,
@@ -584,181 +536,187 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             ),
             reg,
         );
-        let scope_info3 = FactoryBase::<Factory>::internal_NewScopeInfo_i32_AllocationType_d0bfc(
+        let scope_info3 = FactoryBase::<Factory>::new_scope_info::<Isolate>(
             factory as *mut FactoryBase<Factory>,
             0,
-            allocation_type::kOld,
+            AllocationType::Old,
         );
-        let flags3 = ScopeInfo_Flags::new().with_is_hoisted_in_context(true);
-        ScopeInfo::set_flags(scope_info3.internal_op_arrow_const_e867b().op_arrow(), flags3, kRelaxedStore);
-        ScopeInfo::set_context_local_count(scope_info3.internal_op_arrow_const_e867b().op_arrow(), 0);
-        ScopeInfo::set_parameter_count(scope_info3.internal_op_arrow_const_e867b().op_arrow(), 0);
-        ScopeInfo::set_position_info_start(scope_info3.internal_op_arrow_const_e867b().op_arrow(), 0);
-        ScopeInfo::set_position_info_end(scope_info3.internal_op_arrow_const_e867b().op_arrow(), 0);
-        rt::local!(fun_scope3, DeclarationScope);
-        DeclarationScope::ctor_ScopeType(
-            fun_scope3,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            FUNCTION_SCOPE,
-            ast_factory,
-            scope_info3,
+        let flags3 = ScopeInfoFlags::new().with_is_hoisted_in_context(true);
+        ScopeInfo::set_flags(scope_info3.arrow().arrow(), flags3, RELAXED_STORE);
+        ScopeInfo::set_context_local_count(scope_info3.arrow().arrow(), 0);
+        ScopeInfo::set_parameter_count(scope_info3.arrow().arrow(), 0);
+        ScopeInfo::set_position_info_start(scope_info3.arrow().arrow(), 0);
+        ScopeInfo::set_position_info_end(scope_info3.arrow().arrow(), 0);
+        rt::local!(
+            fun_scope3 = DeclarationScope::construct_with_scope_type(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                ScopeType::FUNCTION_SCOPE,
+                ast_factory,
+                scope_info3
+            )
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Scope::is_hoisted_in_context(fun_scope3 as *const Scope)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Scope::is_hoisted_in_context(
+                        fun_scope3 as *const Scope
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            __size_: 67,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                            __size: 67,
                             _of: std::marker::PhantomData,
                         },
                         228,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"fun_scope3.is_hoisted_in_context()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        let flags4 = ScopeInfo_Flags::new().with_is_hoisted_in_context(false);
-        ScopeInfo::set_flags(scope_info3.internal_op_arrow_const_e867b().op_arrow(), flags4, kRelaxedStore);
-        rt::local!(fun_scope4, DeclarationScope);
-        DeclarationScope::ctor_ScopeType(
-            fun_scope4,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            FUNCTION_SCOPE,
-            ast_factory,
-            scope_info3,
+        let flags4 = ScopeInfoFlags::new().with_is_hoisted_in_context(false);
+        ScopeInfo::set_flags(scope_info3.arrow().arrow(), flags4, RELAXED_STORE);
+        rt::local!(
+            fun_scope4 = DeclarationScope::construct_with_scope_type(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                ScopeType::FUNCTION_SCOPE,
+                ast_factory,
+                scope_info3
+            )
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Scope::is_hoisted_in_context(fun_scope4 as *const Scope)),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Scope::is_hoisted_in_context(
+                        fun_scope4 as *const Scope
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                            __size_: 67,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                            __size: 67,
                             _of: std::marker::PhantomData,
                         },
                         234,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"fun_scope4.is_hoisted_in_context()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         // Emit load / store property operations.
-        BytecodeArrayBuilder::SetPrivateField(
-            BytecodeArrayBuilder::GetPrivateField(
-                BytecodeArrayBuilder::StoreInArrayLiteral(
-                    BytecodeArrayBuilder::DefineKeyedOwnProperty(
-                        BytecodeArrayBuilder::DefineNamedOwnPropertyInLiteral(
-                            BytecodeArrayBuilder::DefineNamedOwnProperty(
-                                BytecodeArrayBuilder::SetKeyedProperty(
-                                    BytecodeArrayBuilder::SetNamedProperty_AstRawString_ptr(
-                                        BytecodeArrayBuilder::SetKeyedProperty(
-                                            BytecodeArrayBuilder::SetNamedProperty_AstRawString_ptr(
-                                                BytecodeArrayBuilder::LoadEnumeratedKeyedProperty(
-                                                    BytecodeArrayBuilder::LoadKeyedProperty(
-                                                        BytecodeArrayBuilder::LoadNamedPropertyFromSuper(
-                                                            BytecodeArrayBuilder::LoadNamedProperty(
+        BytecodeArrayBuilder::set_private_field(
+            BytecodeArrayBuilder::get_private_field(
+                BytecodeArrayBuilder::store_in_array_literal(
+                    BytecodeArrayBuilder::define_keyed_own_property(
+                        BytecodeArrayBuilder::define_named_own_property_in_literal(
+                            BytecodeArrayBuilder::define_named_own_property(
+                                BytecodeArrayBuilder::set_keyed_property(
+                                    BytecodeArrayBuilder::set_named_property_ast_raw_string(
+                                        BytecodeArrayBuilder::set_keyed_property(
+                                            BytecodeArrayBuilder::set_named_property_ast_raw_string(
+                                                BytecodeArrayBuilder::load_enumerated_keyed_property(
+                                                    BytecodeArrayBuilder::load_keyed_property(
+                                                        BytecodeArrayBuilder::load_named_property_from_super(
+                                                            BytecodeArrayBuilder::load_named_property(
                                                                 builder,
                                                                 reg,
                                                                 name,
-                                                                load_slot.ToInt(),
+                                                                load_slot.to_int(),
                                                             ),
                                                             reg,
                                                             name,
-                                                            load_slot.ToInt(),
+                                                            load_slot.to_int(),
                                                         ),
                                                         reg,
-                                                        keyed_load_slot.ToInt(),
+                                                        keyed_load_slot.to_int(),
                                                     ),
                                                     reg,
                                                     reg,
                                                     reg,
-                                                    keyed_load_slot.ToInt(),
+                                                    keyed_load_slot.to_int(),
                                                 ),
                                                 reg,
                                                 name,
-                                                sloppy_store_slot.ToInt(),
-                                                language_mode::kSloppy,
+                                                sloppy_store_slot.to_int(),
+                                                LanguageMode::Sloppy,
                                             ),
                                             reg,
                                             reg,
-                                            sloppy_keyed_store_slot.ToInt(),
-                                            language_mode::kSloppy,
+                                            sloppy_keyed_store_slot.to_int(),
+                                            LanguageMode::Sloppy,
                                         ),
                                         reg,
                                         name,
-                                        strict_store_slot.ToInt(),
-                                        language_mode::kStrict,
+                                        strict_store_slot.to_int(),
+                                        LanguageMode::Strict,
                                     ),
                                     reg,
                                     reg,
-                                    strict_keyed_store_slot.ToInt(),
-                                    language_mode::kStrict,
+                                    strict_keyed_store_slot.to_int(),
+                                    LanguageMode::Strict,
                                 ),
                                 reg,
                                 name,
-                                define_named_own_slot.ToInt(),
+                                define_named_own_slot.to_int(),
                             ),
                             reg,
                             name,
-                            define_named_own_slot.ToInt(),
+                            define_named_own_slot.to_int(),
                         ),
                         reg,
                         reg,
-                        <Flags<i32>>::base_new_T_a7beb(define_keyed_own_property_flag::kNoFlags),
-                        define_named_own_slot.ToInt(),
+                        <Flags<DefineKeyedOwnPropertyFlag, i32>>::from_flag_define_keyed_own_property_flag(
+                            DefineKeyedOwnPropertyFlag::NoFlags,
+                        ),
+                        define_named_own_slot.to_int(),
                     ),
                     reg,
                     reg,
-                    store_array_element_slot.ToInt(),
+                    store_array_element_slot.to_int(),
                 ),
                 reg,
                 0,
@@ -773,101 +731,101 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             0,
         );
         // Emit Iterator-protocol operations
-        BytecodeArrayBuilder::GetIterator(builder, reg, load_slot.ToInt(), call_slot.ToInt());
-        BytecodeArrayBuilder::ForOfNext(builder, reg, reg, 1);
-        BytecodeArrayBuilder::ArrayDestructure(builder, pair, 2);
+        BytecodeArrayBuilder::get_iterator(builder, reg, load_slot.to_int(), call_slot.to_int());
+        BytecodeArrayBuilder::for_of_next(builder, reg, reg, 1);
+        BytecodeArrayBuilder::array_destructure(builder, pair, 2);
         // Emit load / store lookup slots.
-        BytecodeArrayBuilder::StoreLookupSlot(
-            BytecodeArrayBuilder::StoreLookupSlot(
-                BytecodeArrayBuilder::StoreLookupSlot(
-                    BytecodeArrayBuilder::LoadLookupSlot(
-                        BytecodeArrayBuilder::LoadLookupSlot(builder, name, typeof_mode::kNotInside),
+        BytecodeArrayBuilder::store_lookup_slot(
+            BytecodeArrayBuilder::store_lookup_slot(
+                BytecodeArrayBuilder::store_lookup_slot(
+                    BytecodeArrayBuilder::load_lookup_slot(
+                        BytecodeArrayBuilder::load_lookup_slot(builder, name, TypeofMode::NotInside),
                         name,
-                        typeof_mode::kInside,
+                        TypeofMode::Inside,
                     ),
                     name,
-                    language_mode::kSloppy,
-                    lookup_hoisting_mode::kNormal,
+                    LanguageMode::Sloppy,
+                    LookupHoistingMode::Normal,
                 ),
                 name,
-                language_mode::kSloppy,
-                lookup_hoisting_mode::kLegacySloppy,
+                LanguageMode::Sloppy,
+                LookupHoistingMode::LegacySloppy,
             ),
             name,
-            language_mode::kStrict,
-            lookup_hoisting_mode::kNormal,
+            LanguageMode::Strict,
+            LookupHoistingMode::Normal,
         );
         // Emit load / store lookup slots with context fast paths.
-        BytecodeArrayBuilder::LoadLookupContextSlot(
-            BytecodeArrayBuilder::LoadLookupContextSlot(
-                BytecodeArrayBuilder::LoadLookupContextSlot(
-                    BytecodeArrayBuilder::LoadLookupContextSlot(
+        BytecodeArrayBuilder::load_lookup_context_slot(
+            BytecodeArrayBuilder::load_lookup_context_slot(
+                BytecodeArrayBuilder::load_lookup_context_slot(
+                    BytecodeArrayBuilder::load_lookup_context_slot(
                         builder,
                         name,
-                        typeof_mode::kNotInside,
-                        context_mode::kNoContextCells,
+                        TypeofMode::NotInside,
+                        ContextMode::NoContextCells,
                         1,
                         0,
                     ),
                     name,
-                    typeof_mode::kInside,
-                    context_mode::kNoContextCells,
+                    TypeofMode::Inside,
+                    ContextMode::NoContextCells,
                     1,
                     0,
                 ),
                 name,
-                typeof_mode::kNotInside,
-                context_mode::kHasContextCells,
+                TypeofMode::NotInside,
+                ContextMode::HasContextCells,
                 1,
                 0,
             ),
             name,
-            typeof_mode::kInside,
-            context_mode::kHasContextCells,
+            TypeofMode::Inside,
+            ContextMode::HasContextCells,
             1,
             0,
         );
         // Emit load / store lookup slots with global fast paths.
-        BytecodeArrayBuilder::LoadLookupGlobalSlot(
-            BytecodeArrayBuilder::LoadLookupGlobalSlot(builder, name, typeof_mode::kNotInside, 1, 0),
+        BytecodeArrayBuilder::load_lookup_global_slot(
+            BytecodeArrayBuilder::load_lookup_global_slot(builder, name, TypeofMode::NotInside, 1, 0),
             name,
-            typeof_mode::kInside,
+            TypeofMode::Inside,
             1,
             0,
         );
         // Emit closure operations.
-        BytecodeArrayBuilder::CreateClosure(builder, 0, 1, CreateClosureFlags::Encode(false) as i32);
+        BytecodeArrayBuilder::create_closure(builder, 0, 1, CreateClosureFlags::encode(false) as i32);
         // Emit create context operation.
-        BytecodeArrayBuilder::CreateBlockContext(builder, scope as *const Scope);
-        BytecodeArrayBuilder::CreateCatchContext(builder, reg, scope as *const Scope);
-        BytecodeArrayBuilder::CreateFunctionContext(builder, scope as *const Scope, 1);
-        BytecodeArrayBuilder::CreateEvalContext(builder, scope as *const Scope, 1);
-        BytecodeArrayBuilder::CreateWithContext(builder, reg, scope as *const Scope);
+        BytecodeArrayBuilder::create_block_context(builder, scope as *const Scope);
+        BytecodeArrayBuilder::create_catch_context(builder, reg, scope as *const Scope);
+        BytecodeArrayBuilder::create_function_context(builder, scope as *const Scope, 1);
+        BytecodeArrayBuilder::create_eval_context(builder, scope as *const Scope, 1);
+        BytecodeArrayBuilder::create_with_context(builder, reg, scope as *const Scope);
         // Emit literal creation operations.
-        BytecodeArrayBuilder::CreateRegExpLiteral(
+        BytecodeArrayBuilder::create_regexp_literal(
             builder,
-            AstValueFactory::GetOneByteString(ast_factory, c"a".as_ptr()),
+            AstValueFactory::get_one_byte_string_str(ast_factory, c"a".as_ptr()),
             0,
             0,
         );
-        BytecodeArrayBuilder::CreateArrayLiteral(builder, 0, 0, 0);
-        BytecodeArrayBuilder::CreateObjectLiteral(builder, 0, 0, 0);
+        BytecodeArrayBuilder::create_array_literal(builder, 0, 0, 0);
+        BytecodeArrayBuilder::create_object_literal(builder, 0, 0, 0);
         // Emit tagged template operations.
-        BytecodeArrayBuilder::GetTemplateObject(builder, 0, 0);
+        BytecodeArrayBuilder::get_template_object(builder, 0, 0);
         // Call operations.
-        BytecodeArrayBuilder::CallWithSpread(
-            BytecodeArrayBuilder::CallJSRuntime(
-                BytecodeArrayBuilder::CallRuntimeForPair_RegisterList(
-                    BytecodeArrayBuilder::CallRuntime_Register(
-                        BytecodeArrayBuilder::CallUndefinedReceiver(
-                            BytecodeArrayBuilder::CallUndefinedReceiver(
-                                BytecodeArrayBuilder::CallUndefinedReceiver(
-                                    BytecodeArrayBuilder::CallUndefinedReceiver(
-                                        BytecodeArrayBuilder::CallProperty(
-                                            BytecodeArrayBuilder::CallProperty(
-                                                BytecodeArrayBuilder::CallProperty(
-                                                    BytecodeArrayBuilder::CallProperty(
-                                                        BytecodeArrayBuilder::CallAnyReceiver(
+        BytecodeArrayBuilder::call_with_spread(
+            BytecodeArrayBuilder::call_js_runtime(
+                BytecodeArrayBuilder::call_runtime_for_pair(
+                    BytecodeArrayBuilder::call_runtime_with_arg(
+                        BytecodeArrayBuilder::call_undefined_receiver(
+                            BytecodeArrayBuilder::call_undefined_receiver(
+                                BytecodeArrayBuilder::call_undefined_receiver(
+                                    BytecodeArrayBuilder::call_undefined_receiver(
+                                        BytecodeArrayBuilder::call_property(
+                                            BytecodeArrayBuilder::call_property(
+                                                BytecodeArrayBuilder::call_property(
+                                                    BytecodeArrayBuilder::call_property(
+                                                        BytecodeArrayBuilder::call_any_receiver(
                                                             builder, reg, reg_list, 1,
                                                         ),
                                                         reg,
@@ -902,14 +860,14 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                             pair,
                             1,
                         ),
-                        Runtime::kIsArray,
+                        FunctionId::IsArray,
                         reg,
                     ),
-                    Runtime::kLoadLookupSlotForCall,
+                    FunctionId::LoadLookupSlotForCall,
                     reg_list,
                     pair,
                 ),
-                Context::PROMISE_THEN_INDEX as i32,
+                ContextField::PROMISE_THEN_INDEX as i32,
                 reg_list,
             ),
             reg,
@@ -917,161 +875,161 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             1,
         );
         // Emit binary operator invocations.
-        BytecodeArrayBuilder::BinaryOperation(
-            BytecodeArrayBuilder::BinaryOperation(
-                BytecodeArrayBuilder::BinaryOperation(
-                    BytecodeArrayBuilder::BinaryOperation(
-                        BytecodeArrayBuilder::BinaryOperation(
-                            BytecodeArrayBuilder::BinaryOperation(builder, Token::kAdd, reg, kFeedbackIsEmbedded),
-                            Token::kSub,
+        BytecodeArrayBuilder::binary_operation(
+            BytecodeArrayBuilder::binary_operation(
+                BytecodeArrayBuilder::binary_operation(
+                    BytecodeArrayBuilder::binary_operation(
+                        BytecodeArrayBuilder::binary_operation(
+                            BytecodeArrayBuilder::binary_operation(builder, TokenValue::Add, reg, FEEDBACK_IS_EMBEDDED),
+                            TokenValue::Sub,
                             reg,
-                            kFeedbackIsEmbedded,
+                            FEEDBACK_IS_EMBEDDED,
                         ),
-                        Token::kMul,
+                        TokenValue::Mul,
                         reg,
-                        kFeedbackIsEmbedded,
+                        FEEDBACK_IS_EMBEDDED,
                     ),
-                    Token::kDiv,
+                    TokenValue::Div,
                     reg,
-                    kFeedbackIsEmbedded,
+                    FEEDBACK_IS_EMBEDDED,
                 ),
-                Token::kMod,
+                TokenValue::Mod,
                 reg,
-                kFeedbackIsEmbedded,
+                FEEDBACK_IS_EMBEDDED,
             ),
-            Token::kExp,
+            TokenValue::Exp,
             reg,
-            kFeedbackIsEmbedded,
+            FEEDBACK_IS_EMBEDDED,
         );
-        BytecodeArrayBuilder::Add_StringConstant_Internalize(
+        BytecodeArrayBuilder::add_string_constant_internalize(
             builder,
-            Token::kAdd,
+            TokenValue::Add,
             reg,
             1,
-            add_string_constant_and_internalize_variant::kLhsIsStringConstant,
+            AddStringConstantAndInternalizeVariant::LhsIsStringConstant,
         );
         // Emit bitwise operator invocations
-        BytecodeArrayBuilder::BinaryOperation(
-            BytecodeArrayBuilder::BinaryOperation(
-                BytecodeArrayBuilder::BinaryOperation(builder, Token::kBitOr, reg, kFeedbackIsEmbedded),
-                Token::kBitXor,
+        BytecodeArrayBuilder::binary_operation(
+            BytecodeArrayBuilder::binary_operation(
+                BytecodeArrayBuilder::binary_operation(builder, TokenValue::BitOr, reg, FEEDBACK_IS_EMBEDDED),
+                TokenValue::BitXor,
                 reg,
-                kFeedbackIsEmbedded,
+                FEEDBACK_IS_EMBEDDED,
             ),
-            Token::kBitAnd,
+            TokenValue::BitAnd,
             reg,
-            kFeedbackIsEmbedded,
+            FEEDBACK_IS_EMBEDDED,
         );
         // Emit shift operator invocations
-        BytecodeArrayBuilder::BinaryOperation(
-            BytecodeArrayBuilder::BinaryOperation(
-                BytecodeArrayBuilder::BinaryOperation(builder, Token::kShl, reg, kFeedbackIsEmbedded),
-                Token::kSar,
+        BytecodeArrayBuilder::binary_operation(
+            BytecodeArrayBuilder::binary_operation(
+                BytecodeArrayBuilder::binary_operation(builder, TokenValue::Shl, reg, FEEDBACK_IS_EMBEDDED),
+                TokenValue::Sar,
                 reg,
-                kFeedbackIsEmbedded,
+                FEEDBACK_IS_EMBEDDED,
             ),
-            Token::kShr,
+            TokenValue::Shr,
             reg,
-            kFeedbackIsEmbedded,
+            FEEDBACK_IS_EMBEDDED,
         );
         // Emit Smi binary operations.
-        BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-            BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-                BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-                    BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-                        BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-                            BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-                                BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-                                    BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-                                        BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-                                            BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-                                                BytecodeArrayBuilder::BinaryOperationSmiLiteral(
-                                                    BytecodeArrayBuilder::BinaryOperationSmiLiteral(
+        BytecodeArrayBuilder::binary_operation_smi_literal(
+            BytecodeArrayBuilder::binary_operation_smi_literal(
+                BytecodeArrayBuilder::binary_operation_smi_literal(
+                    BytecodeArrayBuilder::binary_operation_smi_literal(
+                        BytecodeArrayBuilder::binary_operation_smi_literal(
+                            BytecodeArrayBuilder::binary_operation_smi_literal(
+                                BytecodeArrayBuilder::binary_operation_smi_literal(
+                                    BytecodeArrayBuilder::binary_operation_smi_literal(
+                                        BytecodeArrayBuilder::binary_operation_smi_literal(
+                                            BytecodeArrayBuilder::binary_operation_smi_literal(
+                                                BytecodeArrayBuilder::binary_operation_smi_literal(
+                                                    BytecodeArrayBuilder::binary_operation_smi_literal(
                                                         builder,
-                                                        Token::kAdd,
-                                                        Smi::FromInt(42),
-                                                        kFeedbackIsEmbedded,
+                                                        TokenValue::Add,
+                                                        Smi::from_int(42),
+                                                        FEEDBACK_IS_EMBEDDED,
                                                     ),
-                                                    Token::kSub,
-                                                    Smi::FromInt(42),
-                                                    kFeedbackIsEmbedded,
+                                                    TokenValue::Sub,
+                                                    Smi::from_int(42),
+                                                    FEEDBACK_IS_EMBEDDED,
                                                 ),
-                                                Token::kMul,
-                                                Smi::FromInt(42),
-                                                kFeedbackIsEmbedded,
+                                                TokenValue::Mul,
+                                                Smi::from_int(42),
+                                                FEEDBACK_IS_EMBEDDED,
                                             ),
-                                            Token::kDiv,
-                                            Smi::FromInt(42),
-                                            kFeedbackIsEmbedded,
+                                            TokenValue::Div,
+                                            Smi::from_int(42),
+                                            FEEDBACK_IS_EMBEDDED,
                                         ),
-                                        Token::kMod,
-                                        Smi::FromInt(42),
-                                        kFeedbackIsEmbedded,
+                                        TokenValue::Mod,
+                                        Smi::from_int(42),
+                                        FEEDBACK_IS_EMBEDDED,
                                     ),
-                                    Token::kExp,
-                                    Smi::FromInt(42),
-                                    kFeedbackIsEmbedded,
+                                    TokenValue::Exp,
+                                    Smi::from_int(42),
+                                    FEEDBACK_IS_EMBEDDED,
                                 ),
-                                Token::kBitOr,
-                                Smi::FromInt(42),
-                                kFeedbackIsEmbedded,
+                                TokenValue::BitOr,
+                                Smi::from_int(42),
+                                FEEDBACK_IS_EMBEDDED,
                             ),
-                            Token::kBitXor,
-                            Smi::FromInt(42),
-                            kFeedbackIsEmbedded,
+                            TokenValue::BitXor,
+                            Smi::from_int(42),
+                            FEEDBACK_IS_EMBEDDED,
                         ),
-                        Token::kBitAnd,
-                        Smi::FromInt(42),
-                        kFeedbackIsEmbedded,
+                        TokenValue::BitAnd,
+                        Smi::from_int(42),
+                        FEEDBACK_IS_EMBEDDED,
                     ),
-                    Token::kShl,
-                    Smi::FromInt(42),
-                    kFeedbackIsEmbedded,
+                    TokenValue::Shl,
+                    Smi::from_int(42),
+                    FEEDBACK_IS_EMBEDDED,
                 ),
-                Token::kSar,
-                Smi::FromInt(42),
-                kFeedbackIsEmbedded,
+                TokenValue::Sar,
+                Smi::from_int(42),
+                FEEDBACK_IS_EMBEDDED,
             ),
-            Token::kShr,
-            Smi::FromInt(42),
-            kFeedbackIsEmbedded,
+            TokenValue::Shr,
+            Smi::from_int(42),
+            FEEDBACK_IS_EMBEDDED,
         );
         // Emit unary and count operator invocations.
-        BytecodeArrayBuilder::UnaryOperation(
-            BytecodeArrayBuilder::UnaryOperation(
-                BytecodeArrayBuilder::UnaryOperation(
-                    BytecodeArrayBuilder::UnaryOperation(
-                        BytecodeArrayBuilder::UnaryOperation(builder, Token::kInc, kFeedbackIsEmbedded),
-                        Token::kDec,
-                        kFeedbackIsEmbedded,
+        BytecodeArrayBuilder::unary_operation(
+            BytecodeArrayBuilder::unary_operation(
+                BytecodeArrayBuilder::unary_operation(
+                    BytecodeArrayBuilder::unary_operation(
+                        BytecodeArrayBuilder::unary_operation(builder, TokenValue::Inc, FEEDBACK_IS_EMBEDDED),
+                        TokenValue::Dec,
+                        FEEDBACK_IS_EMBEDDED,
                     ),
-                    Token::kAdd,
+                    TokenValue::Add,
                     1,
                 ),
-                Token::kSub,
-                kFeedbackIsEmbedded,
+                TokenValue::Sub,
+                FEEDBACK_IS_EMBEDDED,
             ),
-            Token::kBitNot,
-            kFeedbackIsEmbedded,
+            TokenValue::BitNot,
+            FEEDBACK_IS_EMBEDDED,
         );
         // Emit unary operator invocations.
-        BytecodeArrayBuilder::TypeOf(
-            BytecodeArrayBuilder::LogicalNot(
-                BytecodeArrayBuilder::LogicalNot(builder, bytecode_array_builder_to_boolean_mode::kConvertToBoolean),
-                bytecode_array_builder_to_boolean_mode::kAlreadyBoolean,
+        BytecodeArrayBuilder::type_of(
+            BytecodeArrayBuilder::logical_not(
+                BytecodeArrayBuilder::logical_not(builder, ToBooleanMode::ConvertToBoolean),
+                ToBooleanMode::AlreadyBoolean,
             ),
             1,
         );
         // Emit delete
-        BytecodeArrayBuilder::Delete(
-            BytecodeArrayBuilder::Delete(builder, reg, language_mode::kSloppy),
+        BytecodeArrayBuilder::delete(
+            BytecodeArrayBuilder::delete(builder, reg, LanguageMode::Sloppy),
             reg,
-            language_mode::kStrict,
+            LanguageMode::Strict,
         );
         // Emit construct.
-        BytecodeArrayBuilder::ConstructForwardAllArgs(
-            BytecodeArrayBuilder::ConstructWithSpread(
-                BytecodeArrayBuilder::Construct(builder, reg, reg_list, 1),
+        BytecodeArrayBuilder::construct_forward_all_args(
+            BytecodeArrayBuilder::construct_with_spread(
+                BytecodeArrayBuilder::construct(builder, reg, reg_list, 1),
                 reg,
                 reg_list,
                 1,
@@ -1080,49 +1038,49 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             1,
         );
         // Emit test operator invocations.
-        BytecodeArrayBuilder::CompareNull(BytecodeArrayBuilder::CompareUndefined(
-            BytecodeArrayBuilder::CompareUndetectable(BytecodeArrayBuilder::CompareReference(
-                BytecodeArrayBuilder::CompareOperation(
-                    BytecodeArrayBuilder::CompareOperation(
-                        BytecodeArrayBuilder::CompareTypeOf(
-                            BytecodeArrayBuilder::CompareOperation(
-                                BytecodeArrayBuilder::CompareOperation(
-                                    BytecodeArrayBuilder::CompareOperation(
-                                        BytecodeArrayBuilder::CompareOperation(
-                                            BytecodeArrayBuilder::CompareOperation(
-                                                BytecodeArrayBuilder::CompareOperation(
+        BytecodeArrayBuilder::compare_null(BytecodeArrayBuilder::compare_undefined(
+            BytecodeArrayBuilder::compare_undetectable(BytecodeArrayBuilder::compare_reference(
+                BytecodeArrayBuilder::compare_operation(
+                    BytecodeArrayBuilder::compare_operation(
+                        BytecodeArrayBuilder::compare_type_of(
+                            BytecodeArrayBuilder::compare_operation(
+                                BytecodeArrayBuilder::compare_operation(
+                                    BytecodeArrayBuilder::compare_operation(
+                                        BytecodeArrayBuilder::compare_operation(
+                                            BytecodeArrayBuilder::compare_operation(
+                                                BytecodeArrayBuilder::compare_operation(
                                                     builder,
-                                                    Token::kEq,
+                                                    TokenValue::Eq,
                                                     reg,
-                                                    kFeedbackIsEmbedded,
+                                                    FEEDBACK_IS_EMBEDDED,
                                                 ),
-                                                Token::kEqStrict,
+                                                TokenValue::EqStrict,
                                                 reg,
-                                                kFeedbackIsEmbedded,
+                                                FEEDBACK_IS_EMBEDDED,
                                             ),
-                                            Token::kLessThan,
+                                            TokenValue::LessThan,
                                             reg,
-                                            kFeedbackIsEmbedded,
+                                            FEEDBACK_IS_EMBEDDED,
                                         ),
-                                        Token::kGreaterThan,
+                                        TokenValue::GreaterThan,
                                         reg,
-                                        kFeedbackIsEmbedded,
+                                        FEEDBACK_IS_EMBEDDED,
                                     ),
-                                    Token::kLessThanEq,
+                                    TokenValue::LessThanEq,
                                     reg,
-                                    kFeedbackIsEmbedded,
+                                    FEEDBACK_IS_EMBEDDED,
                                 ),
-                                Token::kGreaterThanEq,
+                                TokenValue::GreaterThanEq,
                                 reg,
-                                kFeedbackIsEmbedded,
+                                FEEDBACK_IS_EMBEDDED,
                             ),
-                            test_type_of_flags_literal_flag::kNumber,
+                            LiteralFlag::Number,
                         ),
-                        Token::kInstanceOf,
+                        TokenValue::InstanceOf,
                         reg,
                         2,
                     ),
-                    Token::kIn,
+                    TokenValue::In,
                     reg,
                     3,
                 ),
@@ -1130,21 +1088,23 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             )),
         ));
         // Emit conversion operator invocations.
-        BytecodeArrayBuilder::ToBoolean(
-            BytecodeArrayBuilder::ToString(BytecodeArrayBuilder::ToName(BytecodeArrayBuilder::ToObject(
-                BytecodeArrayBuilder::ToNumeric(BytecodeArrayBuilder::ToNumber(builder, 1), 1),
+        BytecodeArrayBuilder::to_boolean(
+            BytecodeArrayBuilder::to_string(BytecodeArrayBuilder::to_name(BytecodeArrayBuilder::to_object(
+                BytecodeArrayBuilder::to_numeric(BytecodeArrayBuilder::to_number(builder, 1), 1),
                 reg,
             ))),
-            bytecode_array_builder_to_boolean_mode::kConvertToBoolean,
+            ToBooleanMode::ConvertToBoolean,
         );
-        // Emit GetSuperConstructor.
-        BytecodeArrayBuilder::GetSuperConstructor(builder, reg);
-        // Constructor check for GetSuperConstructor.
-        BytecodeArrayBuilder::ThrowIfNotSuperConstructor(builder, reg);
+        // Emit get_super_constructor.
+        BytecodeArrayBuilder::get_super_constructor(builder, reg);
+        // Constructor check for get_super_constructor.
+        BytecodeArrayBuilder::throw_if_not_super_constructor(builder, reg);
         // Hole checks.
-        BytecodeArrayBuilder::ThrowSuperNotCalledIfTdzHole(BytecodeArrayBuilder::ThrowSuperAlreadyCalledIfNotTdzHole(
-            BytecodeArrayBuilder::ThrowReferenceErrorIfTdzHole(builder, name),
-        ));
+        BytecodeArrayBuilder::throw_super_not_called_if_tdz_hole(
+            BytecodeArrayBuilder::throw_super_already_called_if_not_tdz_hole(
+                BytecodeArrayBuilder::throw_reference_error_if_tdz_hole(builder, name),
+            ),
+        );
         // Short jumps with Imm8 operands
         let mut loop_header = BytecodeLoopHeader::new();
         let mut after_jump1 = BytecodeLabel::new();
@@ -1160,26 +1120,26 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         let mut after_jump11 = BytecodeLabel::new();
         let mut after_jump12 = BytecodeLabel::new();
         let mut after_loop = BytecodeLabel::new();
-        BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpLoop(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfFalse(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfFalse(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfTrue(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfTrue(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfForInDone(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfJSReceiver(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfUndefinedOrNull(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfNotUndefined(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfUndefined(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfNotNull(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfNull(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::Jump(BytecodeArrayBuilder::Bind_BytecodeLoopHeader_ptr(BytecodeArrayBuilder::JumpIfNull(builder, &raw mut after_loop), &raw mut loop_header), &raw mut after_jump1), &raw mut after_jump1), &raw mut after_jump2), &raw mut after_jump2), &raw mut after_jump3), &raw mut after_jump3), &raw mut after_jump4), &raw mut after_jump4), &raw mut after_jump5), &raw mut after_jump5), &raw mut after_jump6), &raw mut after_jump6), &raw mut after_jump7), &raw mut after_jump7), &raw mut after_jump8, reg, reg), &raw mut after_jump8), bytecode_array_builder_to_boolean_mode::kConvertToBoolean, &raw mut after_jump9), &raw mut after_jump9), bytecode_array_builder_to_boolean_mode::kAlreadyBoolean, &raw mut after_jump10), &raw mut after_jump10), bytecode_array_builder_to_boolean_mode::kConvertToBoolean, &raw mut after_jump11), &raw mut after_jump11), bytecode_array_builder_to_boolean_mode::kAlreadyBoolean, &raw mut after_jump12), &raw mut after_jump12), &raw mut loop_header, 0, 0, 0), &raw mut after_loop);
+        BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_loop(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_false(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_false(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_true(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_true(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_for_in_done(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_js_receiver(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_undefined_or_null(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_not_undefined(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_undefined(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_not_null(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_null(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump(BytecodeArrayBuilder::bind_bytecode_loop_header(BytecodeArrayBuilder::jump_if_null(builder, &raw mut after_loop), &raw mut loop_header), &raw mut after_jump1), &raw mut after_jump1), &raw mut after_jump2), &raw mut after_jump2), &raw mut after_jump3), &raw mut after_jump3), &raw mut after_jump4), &raw mut after_jump4), &raw mut after_jump5), &raw mut after_jump5), &raw mut after_jump6), &raw mut after_jump6), &raw mut after_jump7), &raw mut after_jump7), &raw mut after_jump8, reg, reg), &raw mut after_jump8), ToBooleanMode::ConvertToBoolean, &raw mut after_jump9), &raw mut after_jump9), ToBooleanMode::AlreadyBoolean, &raw mut after_jump10), &raw mut after_jump10), ToBooleanMode::ConvertToBoolean, &raw mut after_jump11), &raw mut after_jump11), ToBooleanMode::AlreadyBoolean, &raw mut after_jump12), &raw mut after_jump12), &raw mut loop_header, 0, 0, 0), &raw mut after_loop);
         rt::local!(end, [BytecodeLabel; 12]);
         rt::construct_array(end as *mut BytecodeLabel, rt::len(end), |e_9| *e_9 = BytecodeLabel::new());
         // Longer jumps with constant operands
         let mut after_jump = BytecodeLabel::new();
-        BytecodeArrayBuilder::JumpIfForInDone(
-            BytecodeArrayBuilder::JumpIfJSReceiver(
-                BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
-                    BytecodeArrayBuilder::JumpIfUndefinedOrNull(
-                        BytecodeArrayBuilder::JumpIfNotUndefined(
-                            BytecodeArrayBuilder::JumpIfUndefined(
-                                BytecodeArrayBuilder::JumpIfNotNull(
-                                    BytecodeArrayBuilder::JumpIfNull(
-                                        BytecodeArrayBuilder::JumpIfFalse(
-                                            BytecodeArrayBuilder::JumpIfFalse(
-                                                BytecodeArrayBuilder::JumpIfTrue(
-                                                    BytecodeArrayBuilder::JumpIfTrue(
-                                                        BytecodeArrayBuilder::Bind(
-                                                            BytecodeArrayBuilder::Jump(
-                                                                BytecodeArrayBuilder::JumpIfNull(
+        BytecodeArrayBuilder::jump_if_for_in_done(
+            BytecodeArrayBuilder::jump_if_js_receiver(
+                BytecodeArrayBuilder::load_literal_ast_raw_string(
+                    BytecodeArrayBuilder::jump_if_undefined_or_null(
+                        BytecodeArrayBuilder::jump_if_not_undefined(
+                            BytecodeArrayBuilder::jump_if_undefined(
+                                BytecodeArrayBuilder::jump_if_not_null(
+                                    BytecodeArrayBuilder::jump_if_null(
+                                        BytecodeArrayBuilder::jump_if_false(
+                                            BytecodeArrayBuilder::jump_if_false(
+                                                BytecodeArrayBuilder::jump_if_true(
+                                                    BytecodeArrayBuilder::jump_if_true(
+                                                        BytecodeArrayBuilder::bind(
+                                                            BytecodeArrayBuilder::jump(
+                                                                BytecodeArrayBuilder::jump_if_null(
                                                                     builder,
                                                                     &raw mut after_jump,
                                                                 ),
@@ -1187,16 +1147,16 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                                                             ),
                                                             &raw mut after_jump,
                                                         ),
-                                                        bytecode_array_builder_to_boolean_mode::kConvertToBoolean,
+                                                        ToBooleanMode::ConvertToBoolean,
                                                         &raw mut (*end)[1],
                                                     ),
-                                                    bytecode_array_builder_to_boolean_mode::kAlreadyBoolean,
+                                                    ToBooleanMode::AlreadyBoolean,
                                                     &raw mut (*end)[2],
                                                 ),
-                                                bytecode_array_builder_to_boolean_mode::kConvertToBoolean,
+                                                ToBooleanMode::ConvertToBoolean,
                                                 &raw mut (*end)[3],
                                             ),
-                                            bytecode_array_builder_to_boolean_mode::kAlreadyBoolean,
+                                            ToBooleanMode::AlreadyBoolean,
                                             &raw mut (*end)[4],
                                         ),
                                         &raw mut (*end)[5],
@@ -1218,29 +1178,29 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             reg,
         );
         // Emit Smi table switch bytecode.
-        let jump_table = BytecodeArrayBuilder::AllocateJumpTable(builder, 1, 0);
-        BytecodeArrayBuilder::Bind_BytecodeJumpTable_ptr(
-            BytecodeArrayBuilder::SwitchOnSmiNoFeedback(builder, jump_table),
+        let jump_table = BytecodeArrayBuilder::allocate_jump_table(builder, 1, 0);
+        BytecodeArrayBuilder::bind_bytecode_jump_table(
+            BytecodeArrayBuilder::switch_on_smi_no_feedback(builder, jump_table),
             jump_table,
             0,
         );
         // Emit set pending message bytecode.
-        BytecodeArrayBuilder::SetPendingMessage(builder);
+        BytecodeArrayBuilder::set_pending_message(builder);
         // Emit throw and re-throw in it's own basic block so that the rest of the
         // code isn't omitted due to being dead.
         let mut after_throw = BytecodeLabel::new();
         let mut after_rethrow = BytecodeLabel::new();
-        BytecodeArrayBuilder::Bind(
-            BytecodeArrayBuilder::Throw(BytecodeArrayBuilder::JumpIfNull(builder, &raw mut after_throw)),
+        BytecodeArrayBuilder::bind(
+            BytecodeArrayBuilder::throw(BytecodeArrayBuilder::jump_if_null(builder, &raw mut after_throw)),
             &raw mut after_throw,
         );
-        BytecodeArrayBuilder::Bind(
-            BytecodeArrayBuilder::ReThrow(BytecodeArrayBuilder::JumpIfNull(builder, &raw mut after_rethrow)),
+        BytecodeArrayBuilder::bind(
+            BytecodeArrayBuilder::re_throw(BytecodeArrayBuilder::jump_if_null(builder, &raw mut after_rethrow)),
             &raw mut after_rethrow,
         );
-        BytecodeArrayBuilder::ForInStep(
-            BytecodeArrayBuilder::ForInNext(
-                BytecodeArrayBuilder::ForInPrepare(BytecodeArrayBuilder::ForInEnumerate(builder, reg), triple, 1),
+        BytecodeArrayBuilder::for_in_step(
+            BytecodeArrayBuilder::for_in_next(
+                BytecodeArrayBuilder::for_in_prepare(BytecodeArrayBuilder::for_in_enumerate(builder, reg), triple, 1),
                 reg,
                 reg,
                 pair,
@@ -1251,66 +1211,68 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         // Wide constant pool loads
         for i in 0..1024i32 {
             // Emit junk in constant pool to force wide constant pool index.
-            BytecodeArrayBuilder::LoadLiteral(builder, 2.5321 + i as f64);
+            BytecodeArrayBuilder::load_literal_f64(builder, 2.5321 + i as f64);
         }
-        BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::FromInt(20000000));
-        let wide_name = AstValueFactory::GetOneByteString(ast_factory, c"var_wide_name".as_ptr());
-        BytecodeArrayBuilder::DefineKeyedOwnPropertyInLiteral(
+        BytecodeArrayBuilder::load_literal(builder, Smi::from_int(20000000));
+        let wide_name = AstValueFactory::get_one_byte_string_str(ast_factory, c"var_wide_name".as_ptr());
+        BytecodeArrayBuilder::define_keyed_own_property_in_literal(
             builder,
             reg,
             reg,
-            <Flags<i32>>::base_new_T_a7beb(define_keyed_own_property_in_literal_flag::kNoFlags),
+            <Flags<DefineKeyedOwnPropertyInLiteralFlag, i32>>::from_flag_define_keyed_own_property_in_literal_flag(
+                DefineKeyedOwnPropertyInLiteralFlag::NoFlags,
+            ),
             0,
         );
         // Emit wide context operations.
         let mut var = Variable::new(
             scope as *mut Scope,
             name,
-            variable_mode::kVar,
-            NORMAL_VARIABLE,
-            kCreatedInitialized,
-            kNotAssigned,
-            is_static_flag::kNotStatic,
+            VariableMode::Var,
+            VariableKind::NORMAL_VARIABLE,
+            InitializationFlag::CreatedInitialized,
+            MaybeAssignedFlag::NotAssigned,
+            IsStaticFlag::NotStatic,
         );
-        Variable::AllocateTo(&raw mut var, CONTEXT, 1024);
-        Variable::SetMaybeAssigned(&raw mut var);
-        BytecodeArrayBuilder::StoreContextSlot(
-            BytecodeArrayBuilder::LoadContextSlot(builder, reg, &raw mut var, 0),
+        Variable::allocate_to(&raw mut var, VariableLocation::CONTEXT, 1024);
+        Variable::set_maybe_assigned_2(&raw mut var);
+        BytecodeArrayBuilder::store_context_slot(
+            BytecodeArrayBuilder::load_context_slot(builder, reg, &raw mut var, 0),
             reg,
             &raw mut var,
             0,
         );
         // Emit wide load / store lookup slots.
-        BytecodeArrayBuilder::StoreLookupSlot(
-            BytecodeArrayBuilder::StoreLookupSlot(
-                BytecodeArrayBuilder::StoreLookupSlot(
-                    BytecodeArrayBuilder::LoadLookupSlot(
-                        BytecodeArrayBuilder::LoadLookupSlot(builder, wide_name, typeof_mode::kNotInside),
+        BytecodeArrayBuilder::store_lookup_slot(
+            BytecodeArrayBuilder::store_lookup_slot(
+                BytecodeArrayBuilder::store_lookup_slot(
+                    BytecodeArrayBuilder::load_lookup_slot(
+                        BytecodeArrayBuilder::load_lookup_slot(builder, wide_name, TypeofMode::NotInside),
                         wide_name,
-                        typeof_mode::kInside,
+                        TypeofMode::Inside,
                     ),
                     wide_name,
-                    language_mode::kSloppy,
-                    lookup_hoisting_mode::kNormal,
+                    LanguageMode::Sloppy,
+                    LookupHoistingMode::Normal,
                 ),
                 wide_name,
-                language_mode::kSloppy,
-                lookup_hoisting_mode::kLegacySloppy,
+                LanguageMode::Sloppy,
+                LookupHoistingMode::LegacySloppy,
             ),
             wide_name,
-            language_mode::kStrict,
-            lookup_hoisting_mode::kNormal,
+            LanguageMode::Strict,
+            LookupHoistingMode::Normal,
         );
         // CreateClosureWide
-        BytecodeArrayBuilder::CreateClosure(builder, 1000, 321, CreateClosureFlags::Encode(false) as i32);
+        BytecodeArrayBuilder::create_closure(builder, 1000, 321, CreateClosureFlags::encode(false) as i32);
         // Emit wide variant of literal creation operations.
-        BytecodeArrayBuilder::CloneObject(
-            BytecodeArrayBuilder::CreateEmptyObjectLiteral(BytecodeArrayBuilder::CreateObjectLiteral(
-                BytecodeArrayBuilder::CreateArrayFromIterable(BytecodeArrayBuilder::CreateEmptyArrayLiteral(
-                    BytecodeArrayBuilder::CreateArrayLiteral(
-                        BytecodeArrayBuilder::CreateRegExpLiteral(
+        BytecodeArrayBuilder::clone_object(
+            BytecodeArrayBuilder::create_empty_object_literal(BytecodeArrayBuilder::create_object_literal(
+                BytecodeArrayBuilder::create_array_from_iterable(BytecodeArrayBuilder::create_empty_array_literal(
+                    BytecodeArrayBuilder::create_array_literal(
+                        BytecodeArrayBuilder::create_regexp_literal(
                             builder,
-                            AstValueFactory::GetOneByteString(ast_factory, c"wide_literal".as_ptr()),
+                            AstValueFactory::get_one_byte_string_str(ast_factory, c"wide_literal".as_ptr()),
                             0,
                             0,
                         ),
@@ -1329,12 +1291,12 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             0,
         );
         // Emit load and store operations for module variables.
-        BytecodeArrayBuilder::StoreModuleVariable(
-            BytecodeArrayBuilder::StoreModuleVariable(
-                BytecodeArrayBuilder::StoreModuleVariable(
-                    BytecodeArrayBuilder::LoadModuleVariable(
-                        BytecodeArrayBuilder::LoadModuleVariable(
-                            BytecodeArrayBuilder::LoadModuleVariable(builder, -1, 42),
+        BytecodeArrayBuilder::store_module_variable(
+            BytecodeArrayBuilder::store_module_variable(
+                BytecodeArrayBuilder::store_module_variable(
+                    BytecodeArrayBuilder::load_module_variable(
+                        BytecodeArrayBuilder::load_module_variable(
+                            BytecodeArrayBuilder::load_module_variable(builder, -1, 42),
                             0,
                             42,
                         ),
@@ -1354,14 +1316,10 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         // We have to skip over suspend because it returns and marks the remaining
         // bytecode dead.
         let mut after_suspend = BytecodeLabel::new();
-        BytecodeArrayBuilder::ResumeGenerator(
-            BytecodeArrayBuilder::Bind(
-                BytecodeArrayBuilder::SuspendGenerator(
-                    BytecodeArrayBuilder::JumpIfTrue(
-                        builder,
-                        bytecode_array_builder_to_boolean_mode::kAlreadyBoolean,
-                        &raw mut after_suspend,
-                    ),
+        BytecodeArrayBuilder::resume_generator(
+            BytecodeArrayBuilder::bind(
+                BytecodeArrayBuilder::suspend_generator(
+                    BytecodeArrayBuilder::jump_if_true(builder, ToBooleanMode::AlreadyBoolean, &raw mut after_suspend),
                     reg,
                     reg_list,
                     0,
@@ -1371,6427 +1329,6491 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             reg,
             reg_list,
         );
-        let gen_jump_table = BytecodeArrayBuilder::AllocateJumpTable(builder, 1, 0);
-        BytecodeArrayBuilder::Bind_BytecodeJumpTable_ptr(
-            BytecodeArrayBuilder::SwitchOnGeneratorState(builder, reg, gen_jump_table),
+        let gen_jump_table = BytecodeArrayBuilder::allocate_jump_table(builder, 1, 0);
+        BytecodeArrayBuilder::bind_bytecode_jump_table(
+            BytecodeArrayBuilder::switch_on_generator_state(builder, reg, gen_jump_table),
             gen_jump_table,
             0,
         );
         // Intrinsics handled by the interpreter.
-        BytecodeArrayBuilder::CallRuntime_RegisterList(builder, Runtime::kInlineAsyncFunctionReject, reg_list);
+        BytecodeArrayBuilder::call_runtime_with_args(builder, FunctionId::InlineAsyncFunctionReject, reg_list);
         // Emit debugger bytecode.
-        BytecodeArrayBuilder::Debugger(builder);
-        // Emit SetPrototypeProperties bytecode.
-        BytecodeArrayBuilder::SetPrototypeProperties(builder, 0, 0);
+        BytecodeArrayBuilder::debugger(builder);
+        // Emit set_prototype_properties bytecode.
+        BytecodeArrayBuilder::set_prototype_properties(builder, 0, 0);
         // Emit abort bytecode.
         let mut after_abort = BytecodeLabel::new();
-        BytecodeArrayBuilder::Bind(
-            BytecodeArrayBuilder::Abort(
-                BytecodeArrayBuilder::JumpIfNull(builder, &raw mut after_abort),
-                abort_reason::kOperandIsASmi,
+        BytecodeArrayBuilder::bind(
+            BytecodeArrayBuilder::abort(
+                BytecodeArrayBuilder::jump_if_null(builder, &raw mut after_abort),
+                AbortReason::OperandIsASmi,
             ),
             &raw mut after_abort,
         );
         // Insert dummy ops to force longer jumps.
         for _ in 0..256i32 {
-            BytecodeArrayBuilder::Debugger(builder);
+            BytecodeArrayBuilder::debugger(builder);
         }
         // Emit block counter increments.
-        BytecodeArrayBuilder::IncBlockCounter(builder, 0);
+        BytecodeArrayBuilder::inc_block_counter(builder, 0);
         // Bind labels for long jumps at the very end.
         let mut i: usize = 0;
         while i < rt::len(end) {
-            BytecodeArrayBuilder::Bind(builder, (end as *mut BytecodeLabel).add(i));
+            BytecodeArrayBuilder::bind(builder, (end as *mut BytecodeLabel).add(i));
             i += 1;
         }
         // Return must be the last instruction.
-        BytecodeArrayBuilder::Return(builder);
+        BytecodeArrayBuilder::return_(builder);
         // Generate BytecodeArray.
-        AstValueFactory::Internalize_Isolate(
+        AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         );
         let the_array =
-            DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
+            DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
                 builder,
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
             ));
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            BytecodeArray::frame_size(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            BytecodeArrayBuilder::total_register_count(builder).wrapping_mul(kSystemPointerSize),
+        check_eq!(
+            BytecodeArray::frame_size(the_array.arrow().arrow().arrow()),
+            BytecodeArrayBuilder::total_register_count(builder).wrapping_mul(SYSTEM_POINTER_SIZE),
+            c"the_array->frame_size() == builder.total_register_count() * kSystemPointerSize"
         );
-        rt::check!(_cmp, V8_Fatal, c"the_array->frame_size() == builder.total_register_count() * kSystemPointerSize");
         // Build scorecard of bytecodes encountered in the BytecodeArray.
-        rt::local!(scorecard, vector_i32);
-        vector_i32::__Cr_ctor_usize_b679f(scorecard, (Bytecodes::ToByte(bytecode::kLast) as i32 + 1) as usize);
-        let _scorecard = rt::guard(scorecard);
-        let mut final_bytecode = bytecode::kLdaZero;
+        rt::object!(
+            scorecard = VectorI32Allocator::construct((Bytecodes::to_byte(Bytecode::Last) as i32 + 1) as usize)
+        );
+        let mut final_bytecode = Bytecode::LdaZero;
         let mut i: i32 = 0;
-        while i < BytecodeArray::length(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            let mut code = BytecodeArray::get(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
-            let p_10 = vector_i32::op_index(scorecard, code as usize);
-            *p_10 = (*p_10).wrapping_add(1);
-            final_bytecode = Bytecodes::FromByte(code);
-            let mut operand_scale = operand_scale::kSingle;
+        while i < BytecodeArray::length(the_array.arrow().arrow().arrow()) {
+            let mut code = BytecodeArray::get(the_array.arrow().arrow().arrow(), i);
+            let p = VectorI32Allocator::index(scorecard, code as usize);
+            *p = (*p).wrapping_add(1);
+            final_bytecode = Bytecodes::from_byte(code);
+            let mut operand_scale = operand_scale::SINGLE;
             let mut prefix_offset: i32 = 0;
-            if Bytecodes::IsPrefixScalingBytecode(final_bytecode) {
-                operand_scale = Bytecodes::PrefixBytecodeToOperandScale(final_bytecode);
+            if Bytecodes::is_prefix_scaling_bytecode(final_bytecode) {
+                operand_scale = Bytecodes::prefix_bytecode_to_operand_scale(final_bytecode);
                 prefix_offset = 1;
-                code = BytecodeArray::get(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i + 1);
-                let p_11 = vector_i32::op_index(scorecard, code as usize);
-                *p_11 = (*p_11).wrapping_add(1);
-                final_bytecode = Bytecodes::FromByte(code);
+                code = BytecodeArray::get(the_array.arrow().arrow().arrow(), i + 1);
+                let p_2 = VectorI32Allocator::index(scorecard, code as usize);
+                *p_2 = (*p_2).wrapping_add(1);
+                final_bytecode = Bytecodes::from_byte(code);
             }
-            i = i.wrapping_add(prefix_offset.wrapping_add(Bytecodes::Size(final_bytecode, operand_scale)));
+            i = i.wrapping_add(prefix_offset.wrapping_add(Bytecodes::size(final_bytecode, operand_scale)));
         }
         // Insert entry for illegal bytecode as this is never willingly emitted.
-        *vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kIllegal) as usize) = 1;
+        *VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Illegal) as usize) = 1;
         // This bytecode is too inconvenient to test manually.
-        *vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kFindNonDefaultConstructorOrConstruct) as usize) =
-            1;
+        *VectorI32Allocator::index(
+            scorecard,
+            Bytecodes::to_byte(Bytecode::FindNonDefaultConstructorOrConstruct) as usize,
+        ) = 1;
         // Check return occurs at the end and only once in the BytecodeArray.
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(final_bytecode, bytecode::kReturn);
-        rt::check!(_cmp, V8_Fatal, c"final_bytecode == Bytecode::kReturn");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            *vector_i32::op_index(scorecard, Bytecodes::ToByte(final_bytecode) as usize),
+        let _cmp = cmp_eq_impl_bytecode(final_bytecode, Bytecode::Return);
+        rt::check!(_cmp, v8_fatal, c"final_bytecode == Bytecode::kReturn");
+        check_eq!(
+            *VectorI32Allocator::index(scorecard, Bytecodes::to_byte(final_bytecode) as usize),
             1,
+            c"scorecard[Bytecodes::ToByte(final_bytecode)] == 1"
         );
-        rt::check!(_cmp, V8_Fatal, c"scorecard[Bytecodes::ToByte(final_bytecode)] == 1");
-        if !Bytecodes::IsDebugBreak(bytecode::kWide) {
+        if !Bytecodes::is_debug_break(Bytecode::Wide) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kWide)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kWide) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Wide) as usize),
                     &1,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_12, Message);
-                        rt::temp!(t_14, AssertHelper);
-                        Message::ctor(t_12.p());
-                        let a_13 = t_12.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_14.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_14.live(), a_13);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kExtraWide) {
+        if !Bytecodes::is_debug_break(Bytecode::ExtraWide) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kExtraWide)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kExtraWide) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ExtraWide) as usize),
                     &1,
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_15, Message);
-                        rt::temp!(t_17, AssertHelper);
-                        Message::ctor(t_15.p());
-                        let a_16 = t_15.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_17.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_17.live(), a_16);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDebugBreakWide) {
+        if !Bytecodes::is_debug_break(Bytecode::DebugBreakWide) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreakWide)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreakWide) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DebugBreakWide) as usize),
                     &1,
                 );
-                let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_18, Message);
-                        rt::temp!(t_20, AssertHelper);
-                        Message::ctor(t_18.p());
-                        let a_19 = t_18.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_20.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_20.live(), a_19);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDebugBreakExtraWide) {
+        if !Bytecodes::is_debug_break(Bytecode::DebugBreakExtraWide) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreakExtraWide)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreakExtraWide) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DebugBreakExtraWide) as usize),
                     &1,
                 );
-                let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_21, Message);
-                        rt::temp!(t_23, AssertHelper);
-                        Message::ctor(t_21.p());
-                        let a_22 = t_21.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_23.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_23.live(), a_22);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDebugBreak0) {
+        if !Bytecodes::is_debug_break(Bytecode::DebugBreak0) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak0)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak0) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DebugBreak0) as usize),
                     &1,
                 );
-                let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_24, Message);
-                        rt::temp!(t_26, AssertHelper);
-                        Message::ctor(t_24.p());
-                        let a_25 = t_24.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_26.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_26.live(), a_25);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDebugBreak1) {
+        if !Bytecodes::is_debug_break(Bytecode::DebugBreak1) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak1)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak1) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DebugBreak1) as usize),
                     &1,
                 );
-                let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_27, Message);
-                        rt::temp!(t_29, AssertHelper);
-                        Message::ctor(t_27.p());
-                        let a_28 = t_27.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_29.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_29.live(), a_28);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDebugBreak2) {
+        if !Bytecodes::is_debug_break(Bytecode::DebugBreak2) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak2)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak2) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DebugBreak2) as usize),
                     &1,
                 );
-                let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_30, Message);
-                        rt::temp!(t_32, AssertHelper);
-                        Message::ctor(t_30.p());
-                        let a_31 = t_30.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_32.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_32.live(), a_31);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDebugBreak3) {
+        if !Bytecodes::is_debug_break(Bytecode::DebugBreak3) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak3)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak3) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DebugBreak3) as usize),
                     &1,
                 );
-                let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_33, Message);
-                        rt::temp!(t_35, AssertHelper);
-                        Message::ctor(t_33.p());
-                        let a_34 = t_33.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_35.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_35.live(), a_34);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDebugBreak4) {
+        if !Bytecodes::is_debug_break(Bytecode::DebugBreak4) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak4)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak4) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DebugBreak4) as usize),
                     &1,
                 );
-                let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_36, Message);
-                        rt::temp!(t_38, AssertHelper);
-                        Message::ctor(t_36.p());
-                        let a_37 = t_36.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_38.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_38.live(), a_37);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDebugBreak5) {
+        if !Bytecodes::is_debug_break(Bytecode::DebugBreak5) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak5)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak5) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DebugBreak5) as usize),
                     &1,
                 );
-                let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_39, Message);
-                        rt::temp!(t_41, AssertHelper);
-                        Message::ctor(t_39.p());
-                        let a_40 = t_39.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_41.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_41.live(), a_40);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDebugBreak6) {
+        if !Bytecodes::is_debug_break(Bytecode::DebugBreak6) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugBreak6)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugBreak6) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DebugBreak6) as usize),
                     &1,
                 );
-                let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_42, Message);
-                        rt::temp!(t_44, AssertHelper);
-                        Message::ctor(t_42.p());
-                        let a_43 = t_42.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_44.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_44.live(), a_43);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdar) {
+        if !Bytecodes::is_debug_break(Bytecode::Ldar) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdar)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdar) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Ldar) as usize),
                     &1,
                 );
-                let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_45, Message);
-                        rt::temp!(t_47, AssertHelper);
-                        Message::ctor(t_45.p());
-                        let a_46 = t_45.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_47.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_47.live(), a_46);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaZero) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaZero) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaZero)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaZero) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaZero) as usize),
                     &1,
                 );
-                let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_48, Message);
-                        rt::temp!(t_50, AssertHelper);
-                        Message::ctor(t_48.p());
-                        let a_49 = t_48.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_50.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_50.live(), a_49);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_51, Message);
-                        rt::temp!(t_53, AssertHelper);
-                        Message::ctor(t_51.p());
-                        let a_52 = t_51.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_53.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_53.live(), a_52);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaUndefined) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaUndefined) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaUndefined)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaUndefined) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaUndefined) as usize),
                     &1,
                 );
-                let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_54, Message);
-                        rt::temp!(t_56, AssertHelper);
-                        Message::ctor(t_54.p());
-                        let a_55 = t_54.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_56.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_56.live(), a_55);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaNull) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaNull) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaNull)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaNull) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaNull) as usize),
                     &1,
                 );
-                let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_57, Message);
-                        rt::temp!(t_59, AssertHelper);
-                        Message::ctor(t_57.p());
-                        let a_58 = t_57.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_59.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_59.live(), a_58);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaTheHole) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaTheHole) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaTheHole)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaTheHole) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaTheHole) as usize),
                     &1,
                 );
-                let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_60, Message);
-                        rt::temp!(t_62, AssertHelper);
-                        Message::ctor(t_60.p());
-                        let a_61 = t_60.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_62.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_62.live(), a_61);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaTdzHole) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaTdzHole) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaTdzHole)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaTdzHole) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaTdzHole) as usize),
                     &1,
                 );
-                let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_63, Message);
-                        rt::temp!(t_65, AssertHelper);
-                        Message::ctor(t_63.p());
-                        let a_64 = t_63.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_65.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_65.live(), a_64);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaTrue) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaTrue) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaTrue)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaTrue) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaTrue) as usize),
                     &1,
                 );
-                let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_66, Message);
-                        rt::temp!(t_68, AssertHelper);
-                        Message::ctor(t_66.p());
-                        let a_67 = t_66.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_68.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_68.live(), a_67);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaFalse) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaFalse) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaFalse)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaFalse) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaFalse) as usize),
                     &1,
                 );
-                let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_69, Message);
-                        rt::temp!(t_71, AssertHelper);
-                        Message::ctor(t_69.p());
-                        let a_70 = t_69.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_71.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_71.live(), a_70);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaConstant) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaConstant) as usize),
                     &1,
                 );
-                let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_72, Message);
-                        rt::temp!(t_74, AssertHelper);
-                        Message::ctor(t_72.p());
-                        let a_73 = t_72.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_74.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_74.live(), a_73);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaContextSlotNoCell) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaContextSlotNoCell) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaContextSlotNoCell)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaContextSlotNoCell) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaContextSlotNoCell) as usize),
                     &1,
                 );
-                let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_75, Message);
-                        rt::temp!(t_77, AssertHelper);
-                        Message::ctor(t_75.p());
-                        let a_76 = t_75.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_77.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_77.live(), a_76);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaContextSlot) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaContextSlot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaContextSlot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaContextSlot) as usize),
                     &1,
                 );
-                let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_78, Message);
-                        rt::temp!(t_80, AssertHelper);
-                        Message::ctor(t_78.p());
-                        let a_79 = t_78.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_80.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_80.live(), a_79);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaImmutableContextSlot) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaImmutableContextSlot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaImmutableContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaImmutableContextSlot) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::LdaImmutableContextSlot) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_81, Message);
-                        rt::temp!(t_83, AssertHelper);
-                        Message::ctor(t_81.p());
-                        let a_82 = t_81.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_83.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_83.live(), a_82);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaCurrentContextSlotNoCell) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaCurrentContextSlotNoCell) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaCurrentContextSlotNoCell)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaCurrentContextSlotNoCell) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::LdaCurrentContextSlotNoCell) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_84, Message);
-                        rt::temp!(t_86, AssertHelper);
-                        Message::ctor(t_84.p());
-                        let a_85 = t_84.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_86.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_86.live(), a_85);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaCurrentContextSlot) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaCurrentContextSlot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaCurrentContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaCurrentContextSlot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaCurrentContextSlot) as usize),
                     &1,
                 );
-                let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_87, Message);
-                        rt::temp!(t_89, AssertHelper);
-                        Message::ctor(t_87.p());
-                        let a_88 = t_87.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_89.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_89.live(), a_88);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaImmutableCurrentContextSlot) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaImmutableCurrentContextSlot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaImmutableCurrentContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaImmutableCurrentContextSlot) as usize,
+                        Bytecodes::to_byte(Bytecode::LdaImmutableCurrentContextSlot) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_90, Message);
-                        rt::temp!(t_92, AssertHelper);
-                        Message::ctor(t_90.p());
-                        let a_91 = t_90.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_92.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_92.live(), a_91);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar) {
+        if !Bytecodes::is_debug_break(Bytecode::Star) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star) as usize),
                     &1,
                 );
-                let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_93, Message);
-                        rt::temp!(t_95, AssertHelper);
-                        Message::ctor(t_93.p());
-                        let a_94 = t_93.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_95.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_95.live(), a_94);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kMov) {
+        if !Bytecodes::is_debug_break(Bytecode::Mov) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kMov)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kMov) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Mov) as usize),
                     &1,
                 );
-                let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_96, Message);
-                        rt::temp!(t_98, AssertHelper);
-                        Message::ctor(t_96.p());
-                        let a_97 = t_96.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_98.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_98.live(), a_97);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kPushContext) {
+        if !Bytecodes::is_debug_break(Bytecode::PushContext) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kPushContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kPushContext) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::PushContext) as usize),
                     &1,
                 );
-                let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_99, Message);
-                        rt::temp!(t_101, AssertHelper);
-                        Message::ctor(t_99.p());
-                        let a_100 = t_99.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_101.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_101.live(), a_100);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kPopContext) {
+        if !Bytecodes::is_debug_break(Bytecode::PopContext) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kPopContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kPopContext) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::PopContext) as usize),
                     &1,
                 );
-                let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_102, Message);
-                        rt::temp!(t_104, AssertHelper);
-                        Message::ctor(t_102.p());
-                        let a_103 = t_102.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_104.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_104.live(), a_103);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestReferenceEqual) {
+        if !Bytecodes::is_debug_break(Bytecode::TestReferenceEqual) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestReferenceEqual)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestReferenceEqual) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestReferenceEqual) as usize),
                     &1,
                 );
-                let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_105, Message);
-                        rt::temp!(t_107, AssertHelper);
-                        Message::ctor(t_105.p());
-                        let a_106 = t_105.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_107.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_107.live(), a_106);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestUndetectable) {
+        if !Bytecodes::is_debug_break(Bytecode::TestUndetectable) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestUndetectable)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestUndetectable) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestUndetectable) as usize),
                     &1,
                 );
-                let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_108, Message);
-                        rt::temp!(t_110, AssertHelper);
-                        Message::ctor(t_108.p());
-                        let a_109 = t_108.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_110.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_110.live(), a_109);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestNull) {
+        if !Bytecodes::is_debug_break(Bytecode::TestNull) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestNull)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestNull) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestNull) as usize),
                     &1,
                 );
-                let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_111, Message);
-                        rt::temp!(t_113, AssertHelper);
-                        Message::ctor(t_111.p());
-                        let a_112 = t_111.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_113.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_113.live(), a_112);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestUndefined) {
+        if !Bytecodes::is_debug_break(Bytecode::TestUndefined) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestUndefined)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestUndefined) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestUndefined) as usize),
                     &1,
                 );
-                let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_114, Message);
-                        rt::temp!(t_116, AssertHelper);
-                        Message::ctor(t_114.p());
-                        let a_115 = t_114.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_116.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_116.live(), a_115);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestTypeOf) {
+        if !Bytecodes::is_debug_break(Bytecode::TestTypeOf) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestTypeOf)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestTypeOf) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestTypeOf) as usize),
                     &1,
                 );
-                let _gtest_ar_36 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_117, Message);
-                        rt::temp!(t_119, AssertHelper);
-                        Message::ctor(t_117.p());
-                        let a_118 = t_117.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_119.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_119.live(), a_118);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaGlobal) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaGlobal) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaGlobal)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaGlobal) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaGlobal) as usize),
                     &1,
                 );
-                let _gtest_ar_37 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_120, Message);
-                        rt::temp!(t_122, AssertHelper);
-                        Message::ctor(t_120.p());
-                        let a_121 = t_120.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_122.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_122.live(), a_121);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaGlobalInsideTypeof) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaGlobalInsideTypeof) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaGlobalInsideTypeof)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaGlobalInsideTypeof) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaGlobalInsideTypeof) as usize),
                     &1,
                 );
-                let _gtest_ar_38 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_123, Message);
-                        rt::temp!(t_125, AssertHelper);
-                        Message::ctor(t_123.p());
-                        let a_124 = t_123.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_125.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_125.live(), a_124);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStaGlobal) {
+        if !Bytecodes::is_debug_break(Bytecode::StaGlobal) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaGlobal)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaGlobal) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::StaGlobal) as usize),
                     &1,
                 );
-                let _gtest_ar_39 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_126, Message);
-                        rt::temp!(t_128, AssertHelper);
-                        Message::ctor(t_126.p());
-                        let a_127 = t_126.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_128.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_128.live(), a_127);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStaContextSlotNoCell) {
+        if !Bytecodes::is_debug_break(Bytecode::StaContextSlotNoCell) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaContextSlotNoCell)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaContextSlotNoCell) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::StaContextSlotNoCell) as usize),
                     &1,
                 );
-                let _gtest_ar_40 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_129, Message);
-                        rt::temp!(t_131, AssertHelper);
-                        Message::ctor(t_129.p());
-                        let a_130 = t_129.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_131.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_131.live(), a_130);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStaCurrentContextSlotNoCell) {
+        if !Bytecodes::is_debug_break(Bytecode::StaCurrentContextSlotNoCell) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaCurrentContextSlotNoCell)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaCurrentContextSlotNoCell) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::StaCurrentContextSlotNoCell) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_41 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_132, Message);
-                        rt::temp!(t_134, AssertHelper);
-                        Message::ctor(t_132.p());
-                        let a_133 = t_132.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_134.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_134.live(), a_133);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStaContextSlot) {
+        if !Bytecodes::is_debug_break(Bytecode::StaContextSlot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaContextSlot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::StaContextSlot) as usize),
                     &1,
                 );
-                let _gtest_ar_42 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_135, Message);
-                        rt::temp!(t_137, AssertHelper);
-                        Message::ctor(t_135.p());
-                        let a_136 = t_135.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_137.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_137.live(), a_136);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStaCurrentContextSlot) {
+        if !Bytecodes::is_debug_break(Bytecode::StaCurrentContextSlot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaCurrentContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaCurrentContextSlot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::StaCurrentContextSlot) as usize),
                     &1,
                 );
-                let _gtest_ar_43 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_138, Message);
-                        rt::temp!(t_140, AssertHelper);
-                        Message::ctor(t_138.p());
-                        let a_139 = t_138.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_140.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_140.live(), a_139);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaLookupSlot) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaLookupSlot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaLookupSlot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaLookupSlot) as usize),
                     &1,
                 );
-                let _gtest_ar_44 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_141, Message);
-                        rt::temp!(t_143, AssertHelper);
-                        Message::ctor(t_141.p());
-                        let a_142 = t_141.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_143.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_143.live(), a_142);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaLookupContextSlotNoCell) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaLookupContextSlotNoCell) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupContextSlotNoCell)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaLookupContextSlotNoCell) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::LdaLookupContextSlotNoCell) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_45 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_144, Message);
-                        rt::temp!(t_146, AssertHelper);
-                        Message::ctor(t_144.p());
-                        let a_145 = t_144.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_146.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_146.live(), a_145);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaLookupContextSlot) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaLookupContextSlot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupContextSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaLookupContextSlot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaLookupContextSlot) as usize),
                     &1,
                 );
-                let _gtest_ar_46 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_147, Message);
-                        rt::temp!(t_149, AssertHelper);
-                        Message::ctor(t_147.p());
-                        let a_148 = t_147.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_149.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_149.live(), a_148);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaLookupGlobalSlot) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaLookupGlobalSlot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupGlobalSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaLookupGlobalSlot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaLookupGlobalSlot) as usize),
                     &1,
                 );
-                let _gtest_ar_47 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_150, Message);
-                        rt::temp!(t_152, AssertHelper);
-                        Message::ctor(t_150.p());
-                        let a_151 = t_150.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_152.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_152.live(), a_151);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaLookupSlotInsideTypeof) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaLookupSlotInsideTypeof) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupSlotInsideTypeof)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaLookupSlotInsideTypeof) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::LdaLookupSlotInsideTypeof) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_48 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_153, Message);
-                        rt::temp!(t_155, AssertHelper);
-                        Message::ctor(t_153.p());
-                        let a_154 = t_153.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_155.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_155.live(), a_154);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaLookupContextSlotNoCellInsideTypeof) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaLookupContextSlotNoCellInsideTypeof) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupContextSlotNoCellInsideTypeof)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaLookupContextSlotNoCellInsideTypeof) as usize,
+                        Bytecodes::to_byte(Bytecode::LdaLookupContextSlotNoCellInsideTypeof) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_49 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_156, Message);
-                        rt::temp!(t_158, AssertHelper);
-                        Message::ctor(t_156.p());
-                        let a_157 = t_156.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_158.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_158.live(), a_157);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaLookupContextSlotInsideTypeof) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaLookupContextSlotInsideTypeof) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupContextSlotInsideTypeof)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaLookupContextSlotInsideTypeof) as usize,
+                        Bytecodes::to_byte(Bytecode::LdaLookupContextSlotInsideTypeof) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_50 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_159, Message);
-                        rt::temp!(t_161, AssertHelper);
-                        Message::ctor(t_159.p());
-                        let a_160 = t_159.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_161.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_161.live(), a_160);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaLookupGlobalSlotInsideTypeof) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaLookupGlobalSlotInsideTypeof) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaLookupGlobalSlotInsideTypeof)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kLdaLookupGlobalSlotInsideTypeof) as usize,
+                        Bytecodes::to_byte(Bytecode::LdaLookupGlobalSlotInsideTypeof) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_51 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_162, Message);
-                        rt::temp!(t_164, AssertHelper);
-                        Message::ctor(t_162.p());
-                        let a_163 = t_162.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_164.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_164.live(), a_163);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStaLookupSlot) {
+        if !Bytecodes::is_debug_break(Bytecode::StaLookupSlot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaLookupSlot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaLookupSlot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::StaLookupSlot) as usize),
                     &1,
                 );
-                let _gtest_ar_52 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_165, Message);
-                        rt::temp!(t_167, AssertHelper);
-                        Message::ctor(t_165.p());
-                        let a_166 = t_165.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_167.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_167.live(), a_166);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kGetNamedProperty) {
+        if !Bytecodes::is_debug_break(Bytecode::GetNamedProperty) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetNamedProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetNamedProperty) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::GetNamedProperty) as usize),
                     &1,
                 );
-                let _gtest_ar_53 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_168, Message);
-                        rt::temp!(t_170, AssertHelper);
-                        Message::ctor(t_168.p());
-                        let a_169 = t_168.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_170.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_170.live(), a_169);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kGetNamedPropertyFromSuper) {
+        if !Bytecodes::is_debug_break(Bytecode::GetNamedPropertyFromSuper) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetNamedPropertyFromSuper)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetNamedPropertyFromSuper) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::GetNamedPropertyFromSuper) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_54 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_171, Message);
-                        rt::temp!(t_173, AssertHelper);
-                        Message::ctor(t_171.p());
-                        let a_172 = t_171.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_173.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_173.live(), a_172);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kGetKeyedProperty) {
+        if !Bytecodes::is_debug_break(Bytecode::GetKeyedProperty) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetKeyedProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetKeyedProperty) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::GetKeyedProperty) as usize),
                     &1,
                 );
-                let _gtest_ar_55 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_174, Message);
-                        rt::temp!(t_176, AssertHelper);
-                        Message::ctor(t_174.p());
-                        let a_175 = t_174.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_176.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_176.live(), a_175);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kGetEnumeratedKeyedProperty) {
+        if !Bytecodes::is_debug_break(Bytecode::GetEnumeratedKeyedProperty) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetEnumeratedKeyedProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetEnumeratedKeyedProperty) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::GetEnumeratedKeyedProperty) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_56 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_177, Message);
-                        rt::temp!(t_179, AssertHelper);
-                        Message::ctor(t_177.p());
-                        let a_178 = t_177.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_179.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_179.live(), a_178);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kGetPrivateField) {
+        if !Bytecodes::is_debug_break(Bytecode::GetPrivateField) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetPrivateField)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetPrivateField) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::GetPrivateField) as usize),
                     &1,
                 );
-                let _gtest_ar_57 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_180, Message);
-                        rt::temp!(t_182, AssertHelper);
-                        Message::ctor(t_180.p());
-                        let a_181 = t_180.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_182.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_182.live(), a_181);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLdaModuleVariable) {
+        if !Bytecodes::is_debug_break(Bytecode::LdaModuleVariable) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLdaModuleVariable)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLdaModuleVariable) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LdaModuleVariable) as usize),
                     &1,
                 );
-                let _gtest_ar_58 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_183, Message);
-                        rt::temp!(t_185, AssertHelper);
-                        Message::ctor(t_183.p());
-                        let a_184 = t_183.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_185.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_185.live(), a_184);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStaModuleVariable) {
+        if !Bytecodes::is_debug_break(Bytecode::StaModuleVariable) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaModuleVariable)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaModuleVariable) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::StaModuleVariable) as usize),
                     &1,
                 );
-                let _gtest_ar_59 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_186, Message);
-                        rt::temp!(t_188, AssertHelper);
-                        Message::ctor(t_186.p());
-                        let a_187 = t_186.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_188.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_188.live(), a_187);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kSetNamedProperty) {
+        if !Bytecodes::is_debug_break(Bytecode::SetNamedProperty) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSetNamedProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSetNamedProperty) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::SetNamedProperty) as usize),
                     &1,
                 );
-                let _gtest_ar_60 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_189, Message);
-                        rt::temp!(t_191, AssertHelper);
-                        Message::ctor(t_189.p());
-                        let a_190 = t_189.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_191.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_191.live(), a_190);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDefineNamedOwnProperty) {
+        if !Bytecodes::is_debug_break(Bytecode::DefineNamedOwnProperty) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDefineNamedOwnProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDefineNamedOwnProperty) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DefineNamedOwnProperty) as usize),
                     &1,
                 );
-                let _gtest_ar_61 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_192, Message);
-                        rt::temp!(t_194, AssertHelper);
-                        Message::ctor(t_192.p());
-                        let a_193 = t_192.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_194.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_194.live(), a_193);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDefineNamedOwnPropertyInLiteral) {
+        if !Bytecodes::is_debug_break(Bytecode::DefineNamedOwnPropertyInLiteral) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDefineNamedOwnPropertyInLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kDefineNamedOwnPropertyInLiteral) as usize,
+                        Bytecodes::to_byte(Bytecode::DefineNamedOwnPropertyInLiteral) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_62 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_195, Message);
-                        rt::temp!(t_197, AssertHelper);
-                        Message::ctor(t_195.p());
-                        let a_196 = t_195.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_197.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_197.live(), a_196);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kSetKeyedProperty) {
+        if !Bytecodes::is_debug_break(Bytecode::SetKeyedProperty) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSetKeyedProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSetKeyedProperty) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::SetKeyedProperty) as usize),
                     &1,
                 );
-                let _gtest_ar_63 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_198, Message);
-                        rt::temp!(t_200, AssertHelper);
-                        Message::ctor(t_198.p());
-                        let a_199 = t_198.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_200.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_200.live(), a_199);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDefineKeyedOwnProperty) {
+        if !Bytecodes::is_debug_break(Bytecode::DefineKeyedOwnProperty) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDefineKeyedOwnProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDefineKeyedOwnProperty) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DefineKeyedOwnProperty) as usize),
                     &1,
                 );
-                let _gtest_ar_64 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_201, Message);
-                        rt::temp!(t_203, AssertHelper);
-                        Message::ctor(t_201.p());
-                        let a_202 = t_201.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_203.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_203.live(), a_202);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStaInArrayLiteral) {
+        if !Bytecodes::is_debug_break(Bytecode::StaInArrayLiteral) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStaInArrayLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStaInArrayLiteral) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::StaInArrayLiteral) as usize),
                     &1,
                 );
-                let _gtest_ar_65 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_204, Message);
-                        rt::temp!(t_206, AssertHelper);
-                        Message::ctor(t_204.p());
-                        let a_205 = t_204.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_206.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_206.live(), a_205);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDefineKeyedOwnPropertyInLiteral) {
+        if !Bytecodes::is_debug_break(Bytecode::DefineKeyedOwnPropertyInLiteral) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDefineKeyedOwnPropertyInLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kDefineKeyedOwnPropertyInLiteral) as usize,
+                        Bytecodes::to_byte(Bytecode::DefineKeyedOwnPropertyInLiteral) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_66 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_207, Message);
-                        rt::temp!(t_209, AssertHelper);
-                        Message::ctor(t_207.p());
-                        let a_208 = t_207.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_209.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_209.live(), a_208);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kSetPrototypeProperties) {
+        if !Bytecodes::is_debug_break(Bytecode::SetPrototypeProperties) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSetPrototypeProperties)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSetPrototypeProperties) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::SetPrototypeProperties) as usize),
                     &1,
                 );
-                let _gtest_ar_67 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_210, Message);
-                        rt::temp!(t_212, AssertHelper);
-                        Message::ctor(t_210.p());
-                        let a_211 = t_210.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_212.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_212.live(), a_211);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kSetPrivateField) {
+        if !Bytecodes::is_debug_break(Bytecode::SetPrivateField) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSetPrivateField)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSetPrivateField) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::SetPrivateField) as usize),
                     &1,
                 );
-                let _gtest_ar_68 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_213, Message);
-                        rt::temp!(t_215, AssertHelper);
-                        Message::ctor(t_213.p());
-                        let a_214 = t_213.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_215.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_215.live(), a_214);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kAdd) {
+        if !Bytecodes::is_debug_break(Bytecode::Add) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kAdd)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kAdd) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Add) as usize),
                     &1,
                 );
-                let _gtest_ar_69 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_216, Message);
-                        rt::temp!(t_218, AssertHelper);
-                        Message::ctor(t_216.p());
-                        let a_217 = t_216.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_218.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_218.live(), a_217);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kSub) {
+        if !Bytecodes::is_debug_break(Bytecode::Sub) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSub)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSub) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Sub) as usize),
                     &1,
                 );
-                let _gtest_ar_70 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_219, Message);
-                        rt::temp!(t_221, AssertHelper);
-                        Message::ctor(t_219.p());
-                        let a_220 = t_219.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_221.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_221.live(), a_220);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kMul) {
+        if !Bytecodes::is_debug_break(Bytecode::Mul) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kMul)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kMul) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Mul) as usize),
                     &1,
                 );
-                let _gtest_ar_71 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_222, Message);
-                        rt::temp!(t_224, AssertHelper);
-                        Message::ctor(t_222.p());
-                        let a_223 = t_222.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_224.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_224.live(), a_223);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDiv) {
+        if !Bytecodes::is_debug_break(Bytecode::Div) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDiv)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDiv) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Div) as usize),
                     &1,
                 );
-                let _gtest_ar_72 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_225, Message);
-                        rt::temp!(t_227, AssertHelper);
-                        Message::ctor(t_225.p());
-                        let a_226 = t_225.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_227.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_227.live(), a_226);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kMod) {
+        if !Bytecodes::is_debug_break(Bytecode::Mod) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kMod)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kMod) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Mod) as usize),
                     &1,
                 );
-                let _gtest_ar_73 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_228, Message);
-                        rt::temp!(t_230, AssertHelper);
-                        Message::ctor(t_228.p());
-                        let a_229 = t_228.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_230.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_230.live(), a_229);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kExp) {
+        if !Bytecodes::is_debug_break(Bytecode::Exp) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kExp)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kExp) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Exp) as usize),
                     &1,
                 );
-                let _gtest_ar_74 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_231, Message);
-                        rt::temp!(t_233, AssertHelper);
-                        Message::ctor(t_231.p());
-                        let a_232 = t_231.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_233.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_233.live(), a_232);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kBitwiseOr) {
+        if !Bytecodes::is_debug_break(Bytecode::BitwiseOr) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseOr)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseOr) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::BitwiseOr) as usize),
                     &1,
                 );
-                let _gtest_ar_75 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_234, Message);
-                        rt::temp!(t_236, AssertHelper);
-                        Message::ctor(t_234.p());
-                        let a_235 = t_234.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_236.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_236.live(), a_235);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kBitwiseXor) {
+        if !Bytecodes::is_debug_break(Bytecode::BitwiseXor) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseXor)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseXor) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::BitwiseXor) as usize),
                     &1,
                 );
-                let _gtest_ar_76 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_237, Message);
-                        rt::temp!(t_239, AssertHelper);
-                        Message::ctor(t_237.p());
-                        let a_238 = t_237.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_239.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_239.live(), a_238);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kBitwiseAnd) {
+        if !Bytecodes::is_debug_break(Bytecode::BitwiseAnd) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseAnd)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseAnd) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::BitwiseAnd) as usize),
                     &1,
                 );
-                let _gtest_ar_77 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_240, Message);
-                        rt::temp!(t_242, AssertHelper);
-                        Message::ctor(t_240.p());
-                        let a_241 = t_240.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_242.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_242.live(), a_241);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kShiftLeft) {
+        if !Bytecodes::is_debug_break(Bytecode::ShiftLeft) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftLeft)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftLeft) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ShiftLeft) as usize),
                     &1,
                 );
-                let _gtest_ar_78 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_243, Message);
-                        rt::temp!(t_245, AssertHelper);
-                        Message::ctor(t_243.p());
-                        let a_244 = t_243.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_245.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_245.live(), a_244);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kShiftRight) {
+        if !Bytecodes::is_debug_break(Bytecode::ShiftRight) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftRight)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftRight) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ShiftRight) as usize),
                     &1,
                 );
-                let _gtest_ar_79 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_246, Message);
-                        rt::temp!(t_248, AssertHelper);
-                        Message::ctor(t_246.p());
-                        let a_247 = t_246.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_248.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_248.live(), a_247);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kShiftRightLogical) {
+        if !Bytecodes::is_debug_break(Bytecode::ShiftRightLogical) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftRightLogical)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftRightLogical) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ShiftRightLogical) as usize),
                     &1,
                 );
-                let _gtest_ar_80 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_249, Message);
-                        rt::temp!(t_251, AssertHelper);
-                        Message::ctor(t_249.p());
-                        let a_250 = t_249.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_251.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_251.live(), a_250);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kAdd_StringConstant_Internalize) {
+        if !Bytecodes::is_debug_break(Bytecode::Add_StringConstant_Internalize) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kAdd_StringConstant_Internalize)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kAdd_StringConstant_Internalize) as usize,
+                        Bytecodes::to_byte(Bytecode::Add_StringConstant_Internalize) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_81 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_252, Message);
-                        rt::temp!(t_254, AssertHelper);
-                        Message::ctor(t_252.p());
-                        let a_253 = t_252.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_254.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_254.live(), a_253);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kAddSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::AddSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kAddSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kAddSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::AddSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_82 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_255, Message);
-                        rt::temp!(t_257, AssertHelper);
-                        Message::ctor(t_255.p());
-                        let a_256 = t_255.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_257.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_257.live(), a_256);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kSubSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::SubSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSubSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSubSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::SubSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_83 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_258, Message);
-                        rt::temp!(t_260, AssertHelper);
-                        Message::ctor(t_258.p());
-                        let a_259 = t_258.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_260.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_260.live(), a_259);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kMulSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::MulSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kMulSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kMulSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::MulSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_84 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_261, Message);
-                        rt::temp!(t_263, AssertHelper);
-                        Message::ctor(t_261.p());
-                        let a_262 = t_261.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_263.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_263.live(), a_262);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDivSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::DivSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDivSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDivSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DivSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_85 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_264, Message);
-                        rt::temp!(t_266, AssertHelper);
-                        Message::ctor(t_264.p());
-                        let a_265 = t_264.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_266.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_266.live(), a_265);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kModSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::ModSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kModSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kModSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ModSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_86 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_267, Message);
-                        rt::temp!(t_269, AssertHelper);
-                        Message::ctor(t_267.p());
-                        let a_268 = t_267.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_269.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_269.live(), a_268);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kExpSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::ExpSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kExpSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kExpSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ExpSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_87 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_270, Message);
-                        rt::temp!(t_272, AssertHelper);
-                        Message::ctor(t_270.p());
-                        let a_271 = t_270.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_272.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_272.live(), a_271);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kBitwiseOrSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::BitwiseOrSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseOrSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseOrSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::BitwiseOrSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_88 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_273, Message);
-                        rt::temp!(t_275, AssertHelper);
-                        Message::ctor(t_273.p());
-                        let a_274 = t_273.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_275.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_275.live(), a_274);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kBitwiseXorSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::BitwiseXorSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseXorSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseXorSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::BitwiseXorSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_89 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_276, Message);
-                        rt::temp!(t_278, AssertHelper);
-                        Message::ctor(t_276.p());
-                        let a_277 = t_276.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_278.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_278.live(), a_277);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kBitwiseAndSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::BitwiseAndSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseAndSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseAndSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::BitwiseAndSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_90 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_279, Message);
-                        rt::temp!(t_281, AssertHelper);
-                        Message::ctor(t_279.p());
-                        let a_280 = t_279.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_281.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_281.live(), a_280);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kShiftLeftSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::ShiftLeftSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftLeftSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftLeftSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ShiftLeftSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_91 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_282, Message);
-                        rt::temp!(t_284, AssertHelper);
-                        Message::ctor(t_282.p());
-                        let a_283 = t_282.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_284.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_284.live(), a_283);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kShiftRightSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::ShiftRightSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftRightSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftRightSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ShiftRightSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_92 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_285, Message);
-                        rt::temp!(t_287, AssertHelper);
-                        Message::ctor(t_285.p());
-                        let a_286 = t_285.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_287.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_287.live(), a_286);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kShiftRightLogicalSmi) {
+        if !Bytecodes::is_debug_break(Bytecode::ShiftRightLogicalSmi) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kShiftRightLogicalSmi)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kShiftRightLogicalSmi) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ShiftRightLogicalSmi) as usize),
                     &1,
                 );
-                let _gtest_ar_93 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_288, Message);
-                        rt::temp!(t_290, AssertHelper);
-                        Message::ctor(t_288.p());
-                        let a_289 = t_288.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_290.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_290.live(), a_289);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kInc) {
+        if !Bytecodes::is_debug_break(Bytecode::Inc) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kInc)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kInc) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Inc) as usize),
                     &1,
                 );
-                let _gtest_ar_94 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_291, Message);
-                        rt::temp!(t_293, AssertHelper);
-                        Message::ctor(t_291.p());
-                        let a_292 = t_291.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_293.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_293.live(), a_292);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDec) {
+        if !Bytecodes::is_debug_break(Bytecode::Dec) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDec)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDec) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Dec) as usize),
                     &1,
                 );
-                let _gtest_ar_95 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_294, Message);
-                        rt::temp!(t_296, AssertHelper);
-                        Message::ctor(t_294.p());
-                        let a_295 = t_294.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_296.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_296.live(), a_295);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kNegate) {
+        if !Bytecodes::is_debug_break(Bytecode::Negate) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kNegate)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kNegate) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Negate) as usize),
                     &1,
                 );
-                let _gtest_ar_96 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_297, Message);
-                        rt::temp!(t_299, AssertHelper);
-                        Message::ctor(t_297.p());
-                        let a_298 = t_297.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_299.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_299.live(), a_298);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kBitwiseNot) {
+        if !Bytecodes::is_debug_break(Bytecode::BitwiseNot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kBitwiseNot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kBitwiseNot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::BitwiseNot) as usize),
                     &1,
                 );
-                let _gtest_ar_97 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_300, Message);
-                        rt::temp!(t_302, AssertHelper);
-                        Message::ctor(t_300.p());
-                        let a_301 = t_300.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_302.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_302.live(), a_301);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kToBooleanLogicalNot) {
+        if !Bytecodes::is_debug_break(Bytecode::ToBooleanLogicalNot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToBooleanLogicalNot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToBooleanLogicalNot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ToBooleanLogicalNot) as usize),
                     &1,
                 );
-                let _gtest_ar_98 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_303, Message);
-                        rt::temp!(t_305, AssertHelper);
-                        Message::ctor(t_303.p());
-                        let a_304 = t_303.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_305.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_305.live(), a_304);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kLogicalNot) {
+        if !Bytecodes::is_debug_break(Bytecode::LogicalNot) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kLogicalNot)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kLogicalNot) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::LogicalNot) as usize),
                     &1,
                 );
-                let _gtest_ar_99 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_306, Message);
-                        rt::temp!(t_308, AssertHelper);
-                        Message::ctor(t_306.p());
-                        let a_307 = t_306.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_308.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_308.live(), a_307);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTypeOf) {
+        if !Bytecodes::is_debug_break(Bytecode::TypeOf) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTypeOf)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTypeOf) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TypeOf) as usize),
                     &1,
                 );
-                let _gtest_ar_100 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_309, Message);
-                        rt::temp!(t_311, AssertHelper);
-                        Message::ctor(t_309.p());
-                        let a_310 = t_309.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_311.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_311.live(), a_310);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDeletePropertyStrict) {
+        if !Bytecodes::is_debug_break(Bytecode::DeletePropertyStrict) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDeletePropertyStrict)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDeletePropertyStrict) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DeletePropertyStrict) as usize),
                     &1,
                 );
-                let _gtest_ar_101 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_312, Message);
-                        rt::temp!(t_314, AssertHelper);
-                        Message::ctor(t_312.p());
-                        let a_313 = t_312.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_314.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_314.live(), a_313);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDeletePropertySloppy) {
+        if !Bytecodes::is_debug_break(Bytecode::DeletePropertySloppy) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDeletePropertySloppy)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDeletePropertySloppy) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::DeletePropertySloppy) as usize),
                     &1,
                 );
-                let _gtest_ar_102 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_315, Message);
-                        rt::temp!(t_317, AssertHelper);
-                        Message::ctor(t_315.p());
-                        let a_316 = t_315.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_317.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_317.live(), a_316);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kGetSuperConstructor) {
+        if !Bytecodes::is_debug_break(Bytecode::GetSuperConstructor) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetSuperConstructor)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetSuperConstructor) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::GetSuperConstructor) as usize),
                     &1,
                 );
-                let _gtest_ar_103 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_318, Message);
-                        rt::temp!(t_320, AssertHelper);
-                        Message::ctor(t_318.p());
-                        let a_319 = t_318.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_320.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_320.live(), a_319);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kFindNonDefaultConstructorOrConstruct) {
+        if !Bytecodes::is_debug_break(Bytecode::FindNonDefaultConstructorOrConstruct) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kFindNonDefaultConstructorOrConstruct)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kFindNonDefaultConstructorOrConstruct) as usize,
+                        Bytecodes::to_byte(Bytecode::FindNonDefaultConstructorOrConstruct) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_104 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_321, Message);
-                        rt::temp!(t_323, AssertHelper);
-                        Message::ctor(t_321.p());
-                        let a_322 = t_321.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_323.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_323.live(), a_322);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallAnyReceiver) {
+        if !Bytecodes::is_debug_break(Bytecode::CallAnyReceiver) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallAnyReceiver)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallAnyReceiver) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallAnyReceiver) as usize),
                     &1,
                 );
-                let _gtest_ar_105 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_324, Message);
-                        rt::temp!(t_326, AssertHelper);
-                        Message::ctor(t_324.p());
-                        let a_325 = t_324.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_326.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_326.live(), a_325);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallProperty) {
+        if !Bytecodes::is_debug_break(Bytecode::CallProperty) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallProperty)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallProperty) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallProperty) as usize),
                     &1,
                 );
-                let _gtest_ar_106 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_327, Message);
-                        rt::temp!(t_329, AssertHelper);
-                        Message::ctor(t_327.p());
-                        let a_328 = t_327.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_329.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_329.live(), a_328);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallProperty0) {
+        if !Bytecodes::is_debug_break(Bytecode::CallProperty0) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallProperty0)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallProperty0) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallProperty0) as usize),
                     &1,
                 );
-                let _gtest_ar_107 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_330, Message);
-                        rt::temp!(t_332, AssertHelper);
-                        Message::ctor(t_330.p());
-                        let a_331 = t_330.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_332.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_332.live(), a_331);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallProperty1) {
+        if !Bytecodes::is_debug_break(Bytecode::CallProperty1) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallProperty1)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallProperty1) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallProperty1) as usize),
                     &1,
                 );
-                let _gtest_ar_108 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_333, Message);
-                        rt::temp!(t_335, AssertHelper);
-                        Message::ctor(t_333.p());
-                        let a_334 = t_333.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_335.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_335.live(), a_334);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallProperty2) {
+        if !Bytecodes::is_debug_break(Bytecode::CallProperty2) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallProperty2)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallProperty2) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallProperty2) as usize),
                     &1,
                 );
-                let _gtest_ar_109 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_336, Message);
-                        rt::temp!(t_338, AssertHelper);
-                        Message::ctor(t_336.p());
-                        let a_337 = t_336.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_338.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_338.live(), a_337);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallUndefinedReceiver) {
+        if !Bytecodes::is_debug_break(Bytecode::CallUndefinedReceiver) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallUndefinedReceiver)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallUndefinedReceiver) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallUndefinedReceiver) as usize),
                     &1,
                 );
-                let _gtest_ar_110 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_339, Message);
-                        rt::temp!(t_341, AssertHelper);
-                        Message::ctor(t_339.p());
-                        let a_340 = t_339.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_341.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_341.live(), a_340);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallUndefinedReceiver0) {
+        if !Bytecodes::is_debug_break(Bytecode::CallUndefinedReceiver0) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallUndefinedReceiver0)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallUndefinedReceiver0) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallUndefinedReceiver0) as usize),
                     &1,
                 );
-                let _gtest_ar_111 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_342, Message);
-                        rt::temp!(t_344, AssertHelper);
-                        Message::ctor(t_342.p());
-                        let a_343 = t_342.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_344.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_344.live(), a_343);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallUndefinedReceiver1) {
+        if !Bytecodes::is_debug_break(Bytecode::CallUndefinedReceiver1) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallUndefinedReceiver1)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallUndefinedReceiver1) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallUndefinedReceiver1) as usize),
                     &1,
                 );
-                let _gtest_ar_112 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_345, Message);
-                        rt::temp!(t_347, AssertHelper);
-                        Message::ctor(t_345.p());
-                        let a_346 = t_345.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_347.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_347.live(), a_346);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallUndefinedReceiver2) {
+        if !Bytecodes::is_debug_break(Bytecode::CallUndefinedReceiver2) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallUndefinedReceiver2)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallUndefinedReceiver2) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallUndefinedReceiver2) as usize),
                     &1,
                 );
-                let _gtest_ar_113 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_348, Message);
-                        rt::temp!(t_350, AssertHelper);
-                        Message::ctor(t_348.p());
-                        let a_349 = t_348.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_350.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_350.live(), a_349);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallWithSpread) {
+        if !Bytecodes::is_debug_break(Bytecode::CallWithSpread) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallWithSpread)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallWithSpread) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallWithSpread) as usize),
                     &1,
                 );
-                let _gtest_ar_114 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_351, Message);
-                        rt::temp!(t_353, AssertHelper);
-                        Message::ctor(t_351.p());
-                        let a_352 = t_351.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_353.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_353.live(), a_352);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallRuntime) {
+        if !Bytecodes::is_debug_break(Bytecode::CallRuntime) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallRuntime)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallRuntime) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallRuntime) as usize),
                     &1,
                 );
-                let _gtest_ar_115 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_354, Message);
-                        rt::temp!(t_356, AssertHelper);
-                        Message::ctor(t_354.p());
-                        let a_355 = t_354.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_356.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_356.live(), a_355);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallRuntimeForPair) {
+        if !Bytecodes::is_debug_break(Bytecode::CallRuntimeForPair) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallRuntimeForPair)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallRuntimeForPair) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallRuntimeForPair) as usize),
                     &1,
                 );
-                let _gtest_ar_116 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_357, Message);
-                        rt::temp!(t_359, AssertHelper);
-                        Message::ctor(t_357.p());
-                        let a_358 = t_357.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_359.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_359.live(), a_358);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCallJSRuntime) {
+        if !Bytecodes::is_debug_break(Bytecode::CallJSRuntime) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCallJSRuntime)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCallJSRuntime) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CallJSRuntime) as usize),
                     &1,
                 );
-                let _gtest_ar_117 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_360, Message);
-                        rt::temp!(t_362, AssertHelper);
-                        Message::ctor(t_360.p());
-                        let a_361 = t_360.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_362.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_362.live(), a_361);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kInvokeIntrinsic) {
+        if !Bytecodes::is_debug_break(Bytecode::InvokeIntrinsic) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kInvokeIntrinsic)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kInvokeIntrinsic) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::InvokeIntrinsic) as usize),
                     &1,
                 );
-                let _gtest_ar_118 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_363, Message);
-                        rt::temp!(t_365, AssertHelper);
-                        Message::ctor(t_363.p());
-                        let a_364 = t_363.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_365.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_365.live(), a_364);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kConstruct) {
+        if !Bytecodes::is_debug_break(Bytecode::Construct) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kConstruct)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kConstruct) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Construct) as usize),
                     &1,
                 );
-                let _gtest_ar_119 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_366, Message);
-                        rt::temp!(t_368, AssertHelper);
-                        Message::ctor(t_366.p());
-                        let a_367 = t_366.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_368.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_368.live(), a_367);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kConstructWithSpread) {
+        if !Bytecodes::is_debug_break(Bytecode::ConstructWithSpread) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kConstructWithSpread)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kConstructWithSpread) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ConstructWithSpread) as usize),
                     &1,
                 );
-                let _gtest_ar_120 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_369, Message);
-                        rt::temp!(t_371, AssertHelper);
-                        Message::ctor(t_369.p());
-                        let a_370 = t_369.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_371.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_371.live(), a_370);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kConstructForwardAllArgs) {
+        if !Bytecodes::is_debug_break(Bytecode::ConstructForwardAllArgs) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kConstructForwardAllArgs)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kConstructForwardAllArgs) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::ConstructForwardAllArgs) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_121 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_372, Message);
-                        rt::temp!(t_374, AssertHelper);
-                        Message::ctor(t_372.p());
-                        let a_373 = t_372.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_374.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_374.live(), a_373);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestEqual) {
+        if !Bytecodes::is_debug_break(Bytecode::TestEqual) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestEqual)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestEqual) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestEqual) as usize),
                     &1,
                 );
-                let _gtest_ar_122 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_375, Message);
-                        rt::temp!(t_377, AssertHelper);
-                        Message::ctor(t_375.p());
-                        let a_376 = t_375.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_377.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_377.live(), a_376);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestEqualStrict) {
+        if !Bytecodes::is_debug_break(Bytecode::TestEqualStrict) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestEqualStrict)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestEqualStrict) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestEqualStrict) as usize),
                     &1,
                 );
-                let _gtest_ar_123 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_378, Message);
-                        rt::temp!(t_380, AssertHelper);
-                        Message::ctor(t_378.p());
-                        let a_379 = t_378.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_380.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_380.live(), a_379);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestLessThan) {
+        if !Bytecodes::is_debug_break(Bytecode::TestLessThan) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestLessThan)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestLessThan) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestLessThan) as usize),
                     &1,
                 );
-                let _gtest_ar_124 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_381, Message);
-                        rt::temp!(t_383, AssertHelper);
-                        Message::ctor(t_381.p());
-                        let a_382 = t_381.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_383.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_383.live(), a_382);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestGreaterThan) {
+        if !Bytecodes::is_debug_break(Bytecode::TestGreaterThan) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestGreaterThan)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestGreaterThan) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestGreaterThan) as usize),
                     &1,
                 );
-                let _gtest_ar_125 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_384, Message);
-                        rt::temp!(t_386, AssertHelper);
-                        Message::ctor(t_384.p());
-                        let a_385 = t_384.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_386.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_386.live(), a_385);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestLessThanOrEqual) {
+        if !Bytecodes::is_debug_break(Bytecode::TestLessThanOrEqual) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestLessThanOrEqual)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestLessThanOrEqual) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestLessThanOrEqual) as usize),
                     &1,
                 );
-                let _gtest_ar_126 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_387, Message);
-                        rt::temp!(t_389, AssertHelper);
-                        Message::ctor(t_387.p());
-                        let a_388 = t_387.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_389.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_389.live(), a_388);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestGreaterThanOrEqual) {
+        if !Bytecodes::is_debug_break(Bytecode::TestGreaterThanOrEqual) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestGreaterThanOrEqual)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestGreaterThanOrEqual) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestGreaterThanOrEqual) as usize),
                     &1,
                 );
-                let _gtest_ar_127 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_390, Message);
-                        rt::temp!(t_392, AssertHelper);
-                        Message::ctor(t_390.p());
-                        let a_391 = t_390.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_392.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_392.live(), a_391);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestInstanceOf) {
+        if !Bytecodes::is_debug_break(Bytecode::TestInstanceOf) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestInstanceOf)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestInstanceOf) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestInstanceOf) as usize),
                     &1,
                 );
-                let _gtest_ar_128 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_393, Message);
-                        rt::temp!(t_395, AssertHelper);
-                        Message::ctor(t_393.p());
-                        let a_394 = t_393.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_395.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_395.live(), a_394);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kTestIn) {
+        if !Bytecodes::is_debug_break(Bytecode::TestIn) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kTestIn)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kTestIn) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::TestIn) as usize),
                     &1,
                 );
-                let _gtest_ar_129 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_396, Message);
-                        rt::temp!(t_398, AssertHelper);
-                        Message::ctor(t_396.p());
-                        let a_397 = t_396.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_398.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_398.live(), a_397);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kToName) {
+        if !Bytecodes::is_debug_break(Bytecode::ToName) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToName)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToName) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ToName) as usize),
                     &1,
                 );
-                let _gtest_ar_130 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_399, Message);
-                        rt::temp!(t_401, AssertHelper);
-                        Message::ctor(t_399.p());
-                        let a_400 = t_399.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_401.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_401.live(), a_400);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kToNumber) {
+        if !Bytecodes::is_debug_break(Bytecode::ToNumber) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToNumber)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToNumber) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ToNumber) as usize),
                     &1,
                 );
-                let _gtest_ar_131 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_402, Message);
-                        rt::temp!(t_404, AssertHelper);
-                        Message::ctor(t_402.p());
-                        let a_403 = t_402.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_404.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_404.live(), a_403);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kToNumeric) {
+        if !Bytecodes::is_debug_break(Bytecode::ToNumeric) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToNumeric)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToNumeric) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ToNumeric) as usize),
                     &1,
                 );
-                let _gtest_ar_132 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_405, Message);
-                        rt::temp!(t_407, AssertHelper);
-                        Message::ctor(t_405.p());
-                        let a_406 = t_405.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_407.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_407.live(), a_406);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kToObject) {
+        if !Bytecodes::is_debug_break(Bytecode::ToObject) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToObject)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToObject) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ToObject) as usize),
                     &1,
                 );
-                let _gtest_ar_133 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_408, Message);
-                        rt::temp!(t_410, AssertHelper);
-                        Message::ctor(t_408.p());
-                        let a_409 = t_408.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_410.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_410.live(), a_409);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kToString) {
+        if !Bytecodes::is_debug_break(Bytecode::ToString) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToString)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToString) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ToString) as usize),
                     &1,
                 );
-                let _gtest_ar_134 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_411, Message);
-                        rt::temp!(t_413, AssertHelper);
-                        Message::ctor(t_411.p());
-                        let a_412 = t_411.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_413.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_413.live(), a_412);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kToBoolean) {
+        if !Bytecodes::is_debug_break(Bytecode::ToBoolean) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kToBoolean)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kToBoolean) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ToBoolean) as usize),
                     &1,
                 );
-                let _gtest_ar_135 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_414, Message);
-                        rt::temp!(t_416, AssertHelper);
-                        Message::ctor(t_414.p());
-                        let a_415 = t_414.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_416.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_416.live(), a_415);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateRegExpLiteral) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateRegExpLiteral) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateRegExpLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateRegExpLiteral) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateRegExpLiteral) as usize),
                     &1,
                 );
-                let _gtest_ar_136 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_417, Message);
-                        rt::temp!(t_419, AssertHelper);
-                        Message::ctor(t_417.p());
-                        let a_418 = t_417.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_419.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_419.live(), a_418);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateArrayLiteral) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateArrayLiteral) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateArrayLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateArrayLiteral) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateArrayLiteral) as usize),
                     &1,
                 );
-                let _gtest_ar_137 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_420, Message);
-                        rt::temp!(t_422, AssertHelper);
-                        Message::ctor(t_420.p());
-                        let a_421 = t_420.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_422.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_422.live(), a_421);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateArrayFromIterable) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateArrayFromIterable) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateArrayFromIterable)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateArrayFromIterable) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::CreateArrayFromIterable) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_138 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_423, Message);
-                        rt::temp!(t_425, AssertHelper);
-                        Message::ctor(t_423.p());
-                        let a_424 = t_423.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_425.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_425.live(), a_424);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateEmptyArrayLiteral) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateEmptyArrayLiteral) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateEmptyArrayLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateEmptyArrayLiteral) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::CreateEmptyArrayLiteral) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_139 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_426, Message);
-                        rt::temp!(t_428, AssertHelper);
-                        Message::ctor(t_426.p());
-                        let a_427 = t_426.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_428.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_428.live(), a_427);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateObjectLiteral) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateObjectLiteral) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateObjectLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateObjectLiteral) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateObjectLiteral) as usize),
                     &1,
                 );
-                let _gtest_ar_140 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_429, Message);
-                        rt::temp!(t_431, AssertHelper);
-                        Message::ctor(t_429.p());
-                        let a_430 = t_429.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_431.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_431.live(), a_430);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateEmptyObjectLiteral) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateEmptyObjectLiteral) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateEmptyObjectLiteral)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateEmptyObjectLiteral) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::CreateEmptyObjectLiteral) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_141 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_432, Message);
-                        rt::temp!(t_434, AssertHelper);
-                        Message::ctor(t_432.p());
-                        let a_433 = t_432.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_434.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_434.live(), a_433);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCloneObject) {
+        if !Bytecodes::is_debug_break(Bytecode::CloneObject) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCloneObject)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCloneObject) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CloneObject) as usize),
                     &1,
                 );
-                let _gtest_ar_142 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_435, Message);
-                        rt::temp!(t_437, AssertHelper);
-                        Message::ctor(t_435.p());
-                        let a_436 = t_435.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_437.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_437.live(), a_436);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kGetTemplateObject) {
+        if !Bytecodes::is_debug_break(Bytecode::GetTemplateObject) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetTemplateObject)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetTemplateObject) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::GetTemplateObject) as usize),
                     &1,
                 );
-                let _gtest_ar_143 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_438, Message);
-                        rt::temp!(t_440, AssertHelper);
-                        Message::ctor(t_438.p());
-                        let a_439 = t_438.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_440.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_440.live(), a_439);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateClosure) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateClosure) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateClosure)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateClosure) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateClosure) as usize),
                     &1,
                 );
-                let _gtest_ar_144 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_441, Message);
-                        rt::temp!(t_443, AssertHelper);
-                        Message::ctor(t_441.p());
-                        let a_442 = t_441.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_443.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_443.live(), a_442);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateBlockContext) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateBlockContext) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateBlockContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateBlockContext) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateBlockContext) as usize),
                     &1,
                 );
-                let _gtest_ar_145 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_444, Message);
-                        rt::temp!(t_446, AssertHelper);
-                        Message::ctor(t_444.p());
-                        let a_445 = t_444.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_446.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_446.live(), a_445);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateCatchContext) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateCatchContext) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateCatchContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateCatchContext) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateCatchContext) as usize),
                     &1,
                 );
-                let _gtest_ar_146 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_447, Message);
-                        rt::temp!(t_449, AssertHelper);
-                        Message::ctor(t_447.p());
-                        let a_448 = t_447.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_449.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_449.live(), a_448);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateFunctionContext) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateFunctionContext) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateFunctionContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateFunctionContext) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateFunctionContext) as usize),
                     &1,
                 );
-                let _gtest_ar_147 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_450, Message);
-                        rt::temp!(t_452, AssertHelper);
-                        Message::ctor(t_450.p());
-                        let a_451 = t_450.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_452.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_452.live(), a_451);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateFunctionContextWithCells) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateFunctionContextWithCells) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateFunctionContextWithCells)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kCreateFunctionContextWithCells) as usize,
+                        Bytecodes::to_byte(Bytecode::CreateFunctionContextWithCells) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_148 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_453, Message);
-                        rt::temp!(t_455, AssertHelper);
-                        Message::ctor(t_453.p());
-                        let a_454 = t_453.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_455.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_455.live(), a_454);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateEvalContext) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateEvalContext) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateEvalContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateEvalContext) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateEvalContext) as usize),
                     &1,
                 );
-                let _gtest_ar_149 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_456, Message);
-                        rt::temp!(t_458, AssertHelper);
-                        Message::ctor(t_456.p());
-                        let a_457 = t_456.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_458.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_458.live(), a_457);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateWithContext) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateWithContext) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateWithContext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateWithContext) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateWithContext) as usize),
                     &1,
                 );
-                let _gtest_ar_150 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_459, Message);
-                        rt::temp!(t_461, AssertHelper);
-                        Message::ctor(t_459.p());
-                        let a_460 = t_459.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_461.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_461.live(), a_460);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateMappedArguments) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateMappedArguments) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateMappedArguments)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateMappedArguments) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateMappedArguments) as usize),
                     &1,
                 );
-                let _gtest_ar_151 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_462, Message);
-                        rt::temp!(t_464, AssertHelper);
-                        Message::ctor(t_462.p());
-                        let a_463 = t_462.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_464.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_464.live(), a_463);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateUnmappedArguments) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateUnmappedArguments) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateUnmappedArguments)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateUnmappedArguments) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::CreateUnmappedArguments) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_152 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_465, Message);
-                        rt::temp!(t_467, AssertHelper);
-                        Message::ctor(t_465.p());
-                        let a_466 = t_465.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_467.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_467.live(), a_466);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kCreateRestParameter) {
+        if !Bytecodes::is_debug_break(Bytecode::CreateRestParameter) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kCreateRestParameter)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kCreateRestParameter) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::CreateRestParameter) as usize),
                     &1,
                 );
-                let _gtest_ar_153 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_468, Message);
-                        rt::temp!(t_470, AssertHelper);
-                        Message::ctor(t_468.p());
-                        let a_469 = t_468.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_470.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_470.live(), a_469);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpLoop) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpLoop) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpLoop)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpLoop) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpLoop) as usize),
                     &1,
                 );
-                let _gtest_ar_154 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_471, Message);
-                        rt::temp!(t_473, AssertHelper);
-                        Message::ctor(t_471.p());
-                        let a_472 = t_471.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_473.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_473.live(), a_472);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJump) {
+        if !Bytecodes::is_debug_break(Bytecode::Jump) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJump)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJump) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Jump) as usize),
                     &1,
                 );
-                let _gtest_ar_155 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_474, Message);
-                        rt::temp!(t_476, AssertHelper);
-                        Message::ctor(t_474.p());
-                        let a_475 = t_474.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_476.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_476.live(), a_475);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpConstant) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpConstant) as usize),
                     &1,
                 );
-                let _gtest_ar_156 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_477, Message);
-                        rt::temp!(t_479, AssertHelper);
-                        Message::ctor(t_477.p());
-                        let a_478 = t_477.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_479.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_479.live(), a_478);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfNullConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfNullConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNullConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNullConstant) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfNullConstant) as usize),
                     &1,
                 );
-                let _gtest_ar_157 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_480, Message);
-                        rt::temp!(t_482, AssertHelper);
-                        Message::ctor(t_480.p());
-                        let a_481 = t_480.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_482.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_482.live(), a_481);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfNotNullConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfNotNullConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNotNullConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNotNullConstant) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfNotNullConstant) as usize),
                     &1,
                 );
-                let _gtest_ar_158 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_483, Message);
-                        rt::temp!(t_485, AssertHelper);
-                        Message::ctor(t_483.p());
-                        let a_484 = t_483.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_485.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_485.live(), a_484);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfUndefinedConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfUndefinedConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfUndefinedConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfUndefinedConstant) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::JumpIfUndefinedConstant) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_159 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_486, Message);
-                        rt::temp!(t_488, AssertHelper);
-                        Message::ctor(t_486.p());
-                        let a_487 = t_486.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_488.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_488.live(), a_487);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfNotUndefinedConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfNotUndefinedConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNotUndefinedConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNotUndefinedConstant) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::JumpIfNotUndefinedConstant) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_160 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_489, Message);
-                        rt::temp!(t_491, AssertHelper);
-                        Message::ctor(t_489.p());
-                        let a_490 = t_489.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_491.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_491.live(), a_490);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfUndefinedOrNullConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfUndefinedOrNullConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfUndefinedOrNullConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfUndefinedOrNullConstant) as usize,
+                        Bytecodes::to_byte(Bytecode::JumpIfUndefinedOrNullConstant) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_161 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_492, Message);
-                        rt::temp!(t_494, AssertHelper);
-                        Message::ctor(t_492.p());
-                        let a_493 = t_492.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_494.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_494.live(), a_493);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfTrueConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfTrueConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfTrueConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfTrueConstant) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfTrueConstant) as usize),
                     &1,
                 );
-                let _gtest_ar_162 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_495, Message);
-                        rt::temp!(t_497, AssertHelper);
-                        Message::ctor(t_495.p());
-                        let a_496 = t_495.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_497.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_497.live(), a_496);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfFalseConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfFalseConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfFalseConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfFalseConstant) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfFalseConstant) as usize),
                     &1,
                 );
-                let _gtest_ar_163 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_498, Message);
-                        rt::temp!(t_500, AssertHelper);
-                        Message::ctor(t_498.p());
-                        let a_499 = t_498.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_500.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_500.live(), a_499);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfJSReceiverConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfJSReceiverConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfJSReceiverConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfJSReceiverConstant) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::JumpIfJSReceiverConstant) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_164 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_501, Message);
-                        rt::temp!(t_503, AssertHelper);
-                        Message::ctor(t_501.p());
-                        let a_502 = t_501.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_503.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_503.live(), a_502);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfForInDoneConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfForInDoneConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfForInDoneConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfForInDoneConstant) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::JumpIfForInDoneConstant) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_165 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_504, Message);
-                        rt::temp!(t_506, AssertHelper);
-                        Message::ctor(t_504.p());
-                        let a_505 = t_504.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_506.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_506.live(), a_505);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfToBooleanTrueConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfToBooleanTrueConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfToBooleanTrueConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfToBooleanTrueConstant) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::JumpIfToBooleanTrueConstant) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_166 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_507, Message);
-                        rt::temp!(t_509, AssertHelper);
-                        Message::ctor(t_507.p());
-                        let a_508 = t_507.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_509.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_509.live(), a_508);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfToBooleanFalseConstant) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfToBooleanFalseConstant) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfToBooleanFalseConstant)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kJumpIfToBooleanFalseConstant) as usize,
+                        Bytecodes::to_byte(Bytecode::JumpIfToBooleanFalseConstant) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_167 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_510, Message);
-                        rt::temp!(t_512, AssertHelper);
-                        Message::ctor(t_510.p());
-                        let a_511 = t_510.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_512.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_512.live(), a_511);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfToBooleanTrue) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfToBooleanTrue) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfToBooleanTrue)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfToBooleanTrue) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfToBooleanTrue) as usize),
                     &1,
                 );
-                let _gtest_ar_168 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_513, Message);
-                        rt::temp!(t_515, AssertHelper);
-                        Message::ctor(t_513.p());
-                        let a_514 = t_513.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_515.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_515.live(), a_514);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfToBooleanFalse) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfToBooleanFalse) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfToBooleanFalse)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfToBooleanFalse) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfToBooleanFalse) as usize),
                     &1,
                 );
-                let _gtest_ar_169 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_516, Message);
-                        rt::temp!(t_518, AssertHelper);
-                        Message::ctor(t_516.p());
-                        let a_517 = t_516.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_518.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_518.live(), a_517);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfTrue) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfTrue) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfTrue)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfTrue) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfTrue) as usize),
                     &1,
                 );
-                let _gtest_ar_170 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_519, Message);
-                        rt::temp!(t_521, AssertHelper);
-                        Message::ctor(t_519.p());
-                        let a_520 = t_519.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_521.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_521.live(), a_520);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfFalse) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfFalse) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfFalse)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfFalse) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfFalse) as usize),
                     &1,
                 );
-                let _gtest_ar_171 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_522, Message);
-                        rt::temp!(t_524, AssertHelper);
-                        Message::ctor(t_522.p());
-                        let a_523 = t_522.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_524.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_524.live(), a_523);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfNull) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfNull) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNull)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNull) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfNull) as usize),
                     &1,
                 );
-                let _gtest_ar_172 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_525, Message);
-                        rt::temp!(t_527, AssertHelper);
-                        Message::ctor(t_525.p());
-                        let a_526 = t_525.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_527.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_527.live(), a_526);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfNotNull) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfNotNull) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNotNull)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNotNull) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfNotNull) as usize),
                     &1,
                 );
-                let _gtest_ar_173 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_528, Message);
-                        rt::temp!(t_530, AssertHelper);
-                        Message::ctor(t_528.p());
-                        let a_529 = t_528.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_530.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_530.live(), a_529);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfUndefined) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfUndefined) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfUndefined)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfUndefined) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfUndefined) as usize),
                     &1,
                 );
-                let _gtest_ar_174 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_531, Message);
-                        rt::temp!(t_533, AssertHelper);
-                        Message::ctor(t_531.p());
-                        let a_532 = t_531.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_533.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_533.live(), a_532);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfNotUndefined) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfNotUndefined) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfNotUndefined)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfNotUndefined) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfNotUndefined) as usize),
                     &1,
                 );
-                let _gtest_ar_175 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_534, Message);
-                        rt::temp!(t_536, AssertHelper);
-                        Message::ctor(t_534.p());
-                        let a_535 = t_534.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_536.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_536.live(), a_535);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfUndefinedOrNull) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfUndefinedOrNull) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfUndefinedOrNull)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfUndefinedOrNull) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfUndefinedOrNull) as usize),
                     &1,
                 );
-                let _gtest_ar_176 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_537, Message);
-                        rt::temp!(t_539, AssertHelper);
-                        Message::ctor(t_537.p());
-                        let a_538 = t_537.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_539.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_539.live(), a_538);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfJSReceiver) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfJSReceiver) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfJSReceiver)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfJSReceiver) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfJSReceiver) as usize),
                     &1,
                 );
-                let _gtest_ar_177 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_540, Message);
-                        rt::temp!(t_542, AssertHelper);
-                        Message::ctor(t_540.p());
-                        let a_541 = t_540.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_542.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_542.live(), a_541);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kJumpIfForInDone) {
+        if !Bytecodes::is_debug_break(Bytecode::JumpIfForInDone) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kJumpIfForInDone)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kJumpIfForInDone) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::JumpIfForInDone) as usize),
                     &1,
                 );
-                let _gtest_ar_178 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_543, Message);
-                        rt::temp!(t_545, AssertHelper);
-                        Message::ctor(t_543.p());
-                        let a_544 = t_543.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_545.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_545.live(), a_544);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kSwitchOnSmiNoFeedback) {
+        if !Bytecodes::is_debug_break(Bytecode::SwitchOnSmiNoFeedback) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSwitchOnSmiNoFeedback)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSwitchOnSmiNoFeedback) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::SwitchOnSmiNoFeedback) as usize),
                     &1,
                 );
-                let _gtest_ar_179 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_546, Message);
-                        rt::temp!(t_548, AssertHelper);
-                        Message::ctor(t_546.p());
-                        let a_547 = t_546.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_548.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_548.live(), a_547);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kForInEnumerate) {
+        if !Bytecodes::is_debug_break(Bytecode::ForInEnumerate) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kForInEnumerate)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kForInEnumerate) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ForInEnumerate) as usize),
                     &1,
                 );
-                let _gtest_ar_180 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_549, Message);
-                        rt::temp!(t_551, AssertHelper);
-                        Message::ctor(t_549.p());
-                        let a_550 = t_549.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_551.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_551.live(), a_550);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kForInPrepare) {
+        if !Bytecodes::is_debug_break(Bytecode::ForInPrepare) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kForInPrepare)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kForInPrepare) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ForInPrepare) as usize),
                     &1,
                 );
-                let _gtest_ar_181 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_552, Message);
-                        rt::temp!(t_554, AssertHelper);
-                        Message::ctor(t_552.p());
-                        let a_553 = t_552.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_554.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_554.live(), a_553);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kForInNext) {
+        if !Bytecodes::is_debug_break(Bytecode::ForInNext) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kForInNext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kForInNext) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ForInNext) as usize),
                     &1,
                 );
-                let _gtest_ar_182 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_555, Message);
-                        rt::temp!(t_557, AssertHelper);
-                        Message::ctor(t_555.p());
-                        let a_556 = t_555.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_557.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_557.live(), a_556);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kForInStep) {
+        if !Bytecodes::is_debug_break(Bytecode::ForInStep) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kForInStep)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kForInStep) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ForInStep) as usize),
                     &1,
                 );
-                let _gtest_ar_183 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_558, Message);
-                        rt::temp!(t_560, AssertHelper);
-                        Message::ctor(t_558.p());
-                        let a_559 = t_558.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_560.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_560.live(), a_559);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kForOfNext) {
+        if !Bytecodes::is_debug_break(Bytecode::ForOfNext) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kForOfNext)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kForOfNext) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ForOfNext) as usize),
                     &1,
                 );
-                let _gtest_ar_184 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_561, Message);
-                        rt::temp!(t_563, AssertHelper);
-                        Message::ctor(t_561.p());
-                        let a_562 = t_561.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_563.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_563.live(), a_562);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kSetPendingMessage) {
+        if !Bytecodes::is_debug_break(Bytecode::SetPendingMessage) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSetPendingMessage)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSetPendingMessage) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::SetPendingMessage) as usize),
                     &1,
                 );
-                let _gtest_ar_185 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_564, Message);
-                        rt::temp!(t_566, AssertHelper);
-                        Message::ctor(t_564.p());
-                        let a_565 = t_564.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_566.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_566.live(), a_565);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kThrow) {
+        if !Bytecodes::is_debug_break(Bytecode::Throw) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kThrow)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kThrow) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Throw) as usize),
                     &1,
                 );
-                let _gtest_ar_186 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_567, Message);
-                        rt::temp!(t_569, AssertHelper);
-                        Message::ctor(t_567.p());
-                        let a_568 = t_567.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_569.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_569.live(), a_568);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kReThrow) {
+        if !Bytecodes::is_debug_break(Bytecode::ReThrow) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kReThrow)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kReThrow) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ReThrow) as usize),
                     &1,
                 );
-                let _gtest_ar_187 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_570, Message);
-                        rt::temp!(t_572, AssertHelper);
-                        Message::ctor(t_570.p());
-                        let a_571 = t_570.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_572.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_572.live(), a_571);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kReturn) {
+        if !Bytecodes::is_debug_break(Bytecode::Return) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kReturn)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kReturn) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Return) as usize),
                     &1,
                 );
-                let _gtest_ar_188 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_573, Message);
-                        rt::temp!(t_575, AssertHelper);
-                        Message::ctor(t_573.p());
-                        let a_574 = t_573.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_575.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_575.live(), a_574);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kThrowReferenceErrorIfTdzHole) {
+        if !Bytecodes::is_debug_break(Bytecode::ThrowReferenceErrorIfTdzHole) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kThrowReferenceErrorIfTdzHole)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kThrowReferenceErrorIfTdzHole) as usize,
+                        Bytecodes::to_byte(Bytecode::ThrowReferenceErrorIfTdzHole) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_189 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_576, Message);
-                        rt::temp!(t_578, AssertHelper);
-                        Message::ctor(t_576.p());
-                        let a_577 = t_576.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_578.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_578.live(), a_577);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kThrowSuperNotCalledIfTdzHole) {
+        if !Bytecodes::is_debug_break(Bytecode::ThrowSuperNotCalledIfTdzHole) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kThrowSuperNotCalledIfTdzHole)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kThrowSuperNotCalledIfTdzHole) as usize,
+                        Bytecodes::to_byte(Bytecode::ThrowSuperNotCalledIfTdzHole) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_190 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_579, Message);
-                        rt::temp!(t_581, AssertHelper);
-                        Message::ctor(t_579.p());
-                        let a_580 = t_579.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_581.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_581.live(), a_580);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kThrowSuperAlreadyCalledIfNotTdzHole) {
+        if !Bytecodes::is_debug_break(Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kThrowSuperAlreadyCalledIfNotTdzHole)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(
+                    VectorI32Allocator::index(
                         scorecard,
-                        Bytecodes::ToByte(bytecode::kThrowSuperAlreadyCalledIfNotTdzHole) as usize,
+                        Bytecodes::to_byte(Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole) as usize,
                     ),
                     &1,
                 );
-                let _gtest_ar_191 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_582, Message);
-                        rt::temp!(t_584, AssertHelper);
-                        Message::ctor(t_582.p());
-                        let a_583 = t_582.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_584.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_584.live(), a_583);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kThrowIfNotSuperConstructor) {
+        if !Bytecodes::is_debug_break(Bytecode::ThrowIfNotSuperConstructor) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kThrowIfNotSuperConstructor)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kThrowIfNotSuperConstructor) as usize),
+                    VectorI32Allocator::index(
+                        scorecard,
+                        Bytecodes::to_byte(Bytecode::ThrowIfNotSuperConstructor) as usize,
+                    ),
                     &1,
                 );
-                let _gtest_ar_192 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_585, Message);
-                        rt::temp!(t_587, AssertHelper);
-                        Message::ctor(t_585.p());
-                        let a_586 = t_585.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_587.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_587.live(), a_586);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kSwitchOnGeneratorState) {
+        if !Bytecodes::is_debug_break(Bytecode::SwitchOnGeneratorState) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSwitchOnGeneratorState)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSwitchOnGeneratorState) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::SwitchOnGeneratorState) as usize),
                     &1,
                 );
-                let _gtest_ar_193 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_588, Message);
-                        rt::temp!(t_590, AssertHelper);
-                        Message::ctor(t_588.p());
-                        let a_589 = t_588.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_590.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_590.live(), a_589);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kSuspendGenerator) {
+        if !Bytecodes::is_debug_break(Bytecode::SuspendGenerator) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kSuspendGenerator)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kSuspendGenerator) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::SuspendGenerator) as usize),
                     &1,
                 );
-                let _gtest_ar_194 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_591, Message);
-                        rt::temp!(t_593, AssertHelper);
-                        Message::ctor(t_591.p());
-                        let a_592 = t_591.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_593.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_593.live(), a_592);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kResumeGenerator) {
+        if !Bytecodes::is_debug_break(Bytecode::ResumeGenerator) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kResumeGenerator)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kResumeGenerator) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ResumeGenerator) as usize),
                     &1,
                 );
-                let _gtest_ar_195 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_594, Message);
-                        rt::temp!(t_596, AssertHelper);
-                        Message::ctor(t_594.p());
-                        let a_595 = t_594.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_596.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_596.live(), a_595);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kGetIterator) {
+        if !Bytecodes::is_debug_break(Bytecode::GetIterator) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kGetIterator)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kGetIterator) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::GetIterator) as usize),
                     &1,
                 );
-                let _gtest_ar_196 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_597, Message);
-                        rt::temp!(t_599, AssertHelper);
-                        Message::ctor(t_597.p());
-                        let a_598 = t_597.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_599.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_599.live(), a_598);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kArrayDestructure) {
+        if !Bytecodes::is_debug_break(Bytecode::ArrayDestructure) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kArrayDestructure)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kArrayDestructure) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::ArrayDestructure) as usize),
                     &1,
                 );
-                let _gtest_ar_197 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_600, Message);
-                        rt::temp!(t_602, AssertHelper);
-                        Message::ctor(t_600.p());
-                        let a_601 = t_600.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_602.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_602.live(), a_601);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kDebugger) {
+        if !Bytecodes::is_debug_break(Bytecode::Debugger) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kDebugger)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kDebugger) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Debugger) as usize),
                     &1,
                 );
-                let _gtest_ar_198 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_603, Message);
-                        rt::temp!(t_605, AssertHelper);
-                        Message::ctor(t_603.p());
-                        let a_604 = t_603.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_605.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_605.live(), a_604);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kIncBlockCounter) {
+        if !Bytecodes::is_debug_break(Bytecode::IncBlockCounter) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kIncBlockCounter)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kIncBlockCounter) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::IncBlockCounter) as usize),
                     &1,
                 );
-                let _gtest_ar_199 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_606, Message);
-                        rt::temp!(t_608, AssertHelper);
-                        Message::ctor(t_606.p());
-                        let a_607 = t_606.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_608.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_608.live(), a_607);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kAbort) {
+        if !Bytecodes::is_debug_break(Bytecode::Abort) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kAbort)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kAbort) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Abort) as usize),
                     &1,
                 );
-                let _gtest_ar_200 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_609, Message);
-                        rt::temp!(t_611, AssertHelper);
-                        Message::ctor(t_609.p());
-                        let a_610 = t_609.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_611.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_611.live(), a_610);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar15) {
+        if !Bytecodes::is_debug_break(Bytecode::Star15) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar15)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar15) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star15) as usize),
                     &1,
                 );
-                let _gtest_ar_201 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_612, Message);
-                        rt::temp!(t_614, AssertHelper);
-                        Message::ctor(t_612.p());
-                        let a_613 = t_612.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_614.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_614.live(), a_613);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar14) {
+        if !Bytecodes::is_debug_break(Bytecode::Star14) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar14)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar14) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star14) as usize),
                     &1,
                 );
-                let _gtest_ar_202 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_615, Message);
-                        rt::temp!(t_617, AssertHelper);
-                        Message::ctor(t_615.p());
-                        let a_616 = t_615.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_617.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_617.live(), a_616);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar13) {
+        if !Bytecodes::is_debug_break(Bytecode::Star13) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar13)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar13) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star13) as usize),
                     &1,
                 );
-                let _gtest_ar_203 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_618, Message);
-                        rt::temp!(t_620, AssertHelper);
-                        Message::ctor(t_618.p());
-                        let a_619 = t_618.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_620.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_620.live(), a_619);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar12) {
+        if !Bytecodes::is_debug_break(Bytecode::Star12) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar12)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar12) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star12) as usize),
                     &1,
                 );
-                let _gtest_ar_204 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_621, Message);
-                        rt::temp!(t_623, AssertHelper);
-                        Message::ctor(t_621.p());
-                        let a_622 = t_621.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_623.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_623.live(), a_622);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar11) {
+        if !Bytecodes::is_debug_break(Bytecode::Star11) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar11)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar11) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star11) as usize),
                     &1,
                 );
-                let _gtest_ar_205 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_624, Message);
-                        rt::temp!(t_626, AssertHelper);
-                        Message::ctor(t_624.p());
-                        let a_625 = t_624.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_626.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_626.live(), a_625);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar10) {
+        if !Bytecodes::is_debug_break(Bytecode::Star10) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar10)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar10) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star10) as usize),
                     &1,
                 );
-                let _gtest_ar_206 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_627, Message);
-                        rt::temp!(t_629, AssertHelper);
-                        Message::ctor(t_627.p());
-                        let a_628 = t_627.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_629.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_629.live(), a_628);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar9) {
+        if !Bytecodes::is_debug_break(Bytecode::Star9) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar9)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar9) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star9) as usize),
                     &1,
                 );
-                let _gtest_ar_207 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_630, Message);
-                        rt::temp!(t_632, AssertHelper);
-                        Message::ctor(t_630.p());
-                        let a_631 = t_630.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_632.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_632.live(), a_631);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar8) {
+        if !Bytecodes::is_debug_break(Bytecode::Star8) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar8)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar8) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star8) as usize),
                     &1,
                 );
-                let _gtest_ar_208 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_633, Message);
-                        rt::temp!(t_635, AssertHelper);
-                        Message::ctor(t_633.p());
-                        let a_634 = t_633.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_635.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_635.live(), a_634);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar7) {
+        if !Bytecodes::is_debug_break(Bytecode::Star7) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar7)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar7) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star7) as usize),
                     &1,
                 );
-                let _gtest_ar_209 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_636, Message);
-                        rt::temp!(t_638, AssertHelper);
-                        Message::ctor(t_636.p());
-                        let a_637 = t_636.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_638.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_638.live(), a_637);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar6) {
+        if !Bytecodes::is_debug_break(Bytecode::Star6) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar6)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar6) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star6) as usize),
                     &1,
                 );
-                let _gtest_ar_210 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_639, Message);
-                        rt::temp!(t_641, AssertHelper);
-                        Message::ctor(t_639.p());
-                        let a_640 = t_639.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_641.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_641.live(), a_640);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar5) {
+        if !Bytecodes::is_debug_break(Bytecode::Star5) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar5)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar5) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star5) as usize),
                     &1,
                 );
-                let _gtest_ar_211 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_642, Message);
-                        rt::temp!(t_644, AssertHelper);
-                        Message::ctor(t_642.p());
-                        let a_643 = t_642.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_644.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_644.live(), a_643);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar4) {
+        if !Bytecodes::is_debug_break(Bytecode::Star4) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar4)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar4) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star4) as usize),
                     &1,
                 );
-                let _gtest_ar_212 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_645, Message);
-                        rt::temp!(t_647, AssertHelper);
-                        Message::ctor(t_645.p());
-                        let a_646 = t_645.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_647.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_647.live(), a_646);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar3) {
+        if !Bytecodes::is_debug_break(Bytecode::Star3) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar3)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar3) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star3) as usize),
                     &1,
                 );
-                let _gtest_ar_213 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_648, Message);
-                        rt::temp!(t_650, AssertHelper);
-                        Message::ctor(t_648.p());
-                        let a_649 = t_648.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_650.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_650.live(), a_649);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar2) {
+        if !Bytecodes::is_debug_break(Bytecode::Star2) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar2)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar2) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star2) as usize),
                     &1,
                 );
-                let _gtest_ar_214 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_651, Message);
-                        rt::temp!(t_653, AssertHelper);
-                        Message::ctor(t_651.p());
-                        let a_652 = t_651.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_653.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_653.live(), a_652);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar1) {
+        if !Bytecodes::is_debug_break(Bytecode::Star1) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar1)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar1) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star1) as usize),
                     &1,
                 );
-                let _gtest_ar_215 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_654, Message);
-                        rt::temp!(t_656, AssertHelper);
-                        Message::ctor(t_654.p());
-                        let a_655 = t_654.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_656.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_656.live(), a_655);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kStar0) {
+        if !Bytecodes::is_debug_break(Bytecode::Star0) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kStar0)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kStar0) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Star0) as usize),
                     &1,
                 );
-                let _gtest_ar_216 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_657, Message);
-                        rt::temp!(t_659, AssertHelper);
-                        Message::ctor(t_657.p());
-                        let a_658 = t_657.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_659.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_659.live(), a_658);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
-        if !Bytecodes::IsDebugBreak(bytecode::kIllegal) {
+        if !Bytecodes::is_debug_break(Bytecode::Illegal) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperGE_i32_i32(
+                cmp_helper_ge_i32(
                     &raw mut gtest_ar,
                     c"scorecard[Bytecodes::ToByte(Bytecode::kIllegal)]".as_ptr(),
                     c"1".as_ptr(),
-                    vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kIllegal) as usize),
+                    VectorI32Allocator::index(scorecard, Bytecodes::to_byte(Bytecode::Illegal) as usize),
                     &1,
                 );
-                let _gtest_ar_217 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_660, Message);
-                        rt::temp!(t_662, AssertHelper);
-                        Message::ctor(t_660.p());
-                        let a_661 = t_660.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_662.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_662.live(), a_661);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -7799,25 +7821,25 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
     }
 }
 
-pub static BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_info_() {
-    *BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3d8c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeArrayBuilderTestAllBytecodesGeneratedTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AllBytecodesGenerated".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7828,141 +7850,143 @@ pub unsafe fn start_BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_array_builder_test(),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 35,
             ),
-            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 35,
             ),
-            unique_ptr_3d8c::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_AllBytecodesGenerated_Test>>(
-                    TestFactoryImpl::<BytecodeArrayBuilderTest_AllBytecodesGenerated_Test>::internal_new_0840f(),
-                );
+            UniquePtrBytecodeArrayBuilderTestAllBytecodesGeneratedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayBuilderTestAllBytecodesGeneratedTest>>(TestFactoryImplVtable::<BytecodeArrayBuilderTestAllBytecodesGeneratedTest>::new_bytecode_array_builder_test_all_bytecodes_generated_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
+impl BytecodeArrayBuilderTestAllBytecodesGeneratedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BytecodeArrayBuilderTest::dtor(this as *mut BytecodeArrayBuilderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeArrayBuilderTest::construct(this as *mut BytecodeArrayBuilderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BYTECODE_ARRAY_BUILDER_TEST_ALL_BYTECODES_GENERATED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { BytecodeArrayBuilderTest::destroy(this as *mut BytecodeArrayBuilderTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_FrameSizesLookGood_Test {
-    pub base: BytecodeArrayBuilderTest,
+pub struct BytecodeArrayBuilderTestAllBytecodesGeneratedTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTestAllBytecodesGeneratedTest),
+    pub delete: unsafe fn(*mut BytecodeArrayBuilderTestAllBytecodesGeneratedTest),
+    pub set_up: unsafe fn(*mut BytecodeArrayBuilderTestAllBytecodesGeneratedTest),
+    pub tear_down: unsafe fn(*mut BytecodeArrayBuilderTestAllBytecodesGeneratedTest),
+    pub test_body: unsafe fn(*mut BytecodeArrayBuilderTestAllBytecodesGeneratedTest),
+    pub setup: unsafe fn(*mut BytecodeArrayBuilderTestAllBytecodesGeneratedTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_FrameSizesLookGood_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest_FrameSizesLookGood_Test),
-    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest_FrameSizesLookGood_Test),
-    pub SetUp: unsafe fn(*mut BytecodeArrayBuilderTest_FrameSizesLookGood_Test),
-    pub TearDown: unsafe fn(*mut BytecodeArrayBuilderTest_FrameSizesLookGood_Test),
-    pub TestBody: unsafe fn(*mut BytecodeArrayBuilderTest_FrameSizesLookGood_Test),
-    pub Setup:
-        unsafe fn(*mut BytecodeArrayBuilderTest_FrameSizesLookGood_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeArrayBuilderTest_FrameSizesLookGood_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeArrayBuilderTest_FrameSizesLookGood_Test_vtable>,
+pub static BYTECODE_ARRAY_BUILDER_TEST_ALL_BYTECODES_GENERATED_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeArrayBuilderTestAllBytecodesGeneratedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BytecodeArrayBuilderTest_FrameSizesLookGood_Test_vtable {
-        destroy: BytecodeArrayBuilderTest_FrameSizesLookGood_Test::dtor,
+    slots: BytecodeArrayBuilderTestAllBytecodesGeneratedTestVtable {
+        destroy: BytecodeArrayBuilderTestAllBytecodesGeneratedTest::destroy,
         delete: |p0| unsafe {
-            BytecodeArrayBuilderTest_FrameSizesLookGood_Test::dtor(p0);
+            BytecodeArrayBuilderTestAllBytecodesGeneratedTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeArrayBuilderTest_FrameSizesLookGood_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeArrayBuilderTestAllBytecodesGeneratedTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BytecodeArrayBuilderTest_FrameSizesLookGood_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeArrayBuilderTest::ctor(this as *mut BytecodeArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BytecodeArrayBuilderTest_FrameSizesLookGood_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArrayBuilderTestFrameSizesLookGoodTest {
+    pub base: BytecodeArrayBuilderTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl BytecodeArrayBuilderTestFrameSizesLookGoodTest {
+    pub unsafe fn test_body(this: *mut Self) {
         for locals in 0..5i32 {
             for temps in 0..3i32 {
-                rt::local!(builder, BytecodeArrayBuilder);
-                BytecodeArrayBuilder::ctor(
-                    builder,
-                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-                    ),
-                    1,
-                    locals,
-                    std::ptr::null_mut::<FeedbackVectorSpec>(),
-                    SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
+                rt::object!(
+                    builder = BytecodeArrayBuilder::construct_with_zone(
+                        WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                        1,
+                        locals,
+                        std::ptr::null_mut::<FeedbackVectorSpec>(),
+                        RecordingMode::RECORD_SOURCE_POSITIONS
+                    )
                 );
-                let _builder = rt::guard(builder);
                 let allocator = BytecodeArrayBuilder::register_allocator(builder);
                 for i in 0..locals {
-                    BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::zero());
-                    BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, Register::new(i));
+                    BytecodeArrayBuilder::load_literal(builder, Smi::zero());
+                    BytecodeArrayBuilder::store_accumulator_in_register(builder, Register::new(i));
                 }
                 for _ in 0..temps {
-                    let temp = BytecodeRegisterAllocator::NewRegister(allocator);
-                    BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::zero());
-                    BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, temp);
+                    let temp = BytecodeRegisterAllocator::new_register(allocator);
+                    BytecodeArrayBuilder::load_literal(builder, Smi::zero());
+                    BytecodeArrayBuilder::store_accumulator_in_register(builder, temp);
                     // Ensure temporaries are used so not optimized away by the
                     // register optimizer.
-                    BytecodeArrayBuilder::StoreAccumulatorInRegister(BytecodeArrayBuilder::ToName(builder), temp);
+                    BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::to_name(builder), temp);
                 }
-                BytecodeArrayBuilder::Return(builder);
-                let the_array = DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(
-                    BytecodeArrayBuilder::ToBytecodeArray_Isolate(
-                        builder,
-                        WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const WithInternalIsolateMixin<TestWithIsolate>,
-                        ),
+                BytecodeArrayBuilder::return_(builder);
+                let the_array = DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayBuilder::to_bytecode_array::<
+                    Isolate,
+                    Factory,
+                >(
+                    builder,
+                    WithInternalIsolateMixin::<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >::isolate(
+                        this as *const WithInternalIsolateMixin<
+                            WithIsolateScopeMixinVtable<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >,
+                        >,
                     ),
-                );
+                ));
                 let total_registers = locals + temps;
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                    BytecodeArray::frame_size(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    total_registers * kSystemPointerSize,
+                check_eq!(
+                    BytecodeArray::frame_size(the_array.arrow().arrow().arrow()),
+                    total_registers * SYSTEM_POINTER_SIZE,
+                    c"the_array->frame_size() == total_registers * kSystemPointerSize"
                 );
-                rt::check!(_cmp, V8_Fatal, c"the_array->frame_size() == total_registers * kSystemPointerSize");
             }
         }
     }
 }
 
-pub static BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BYTECODE_ARRAY_BUILDER_TEST_FRAME_SIZES_LOOK_GOOD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_() {
-    *BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_array_builder_test_frame_sizes_look_good_test_test_info() {
+    *BYTECODE_ARRAY_BUILDER_TEST_FRAME_SIZES_LOOK_GOOD_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_52a0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeArrayBuilderTestFrameSizesLookGoodTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FrameSizesLookGood".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7973,104 +7997,100 @@ pub unsafe fn start_BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_array_builder_test(),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 634,
             ),
-            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 634,
             ),
-            unique_ptr_52a0::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_FrameSizesLookGood_Test>>(
-                    TestFactoryImpl::<BytecodeArrayBuilderTest_FrameSizesLookGood_Test>::internal_new_b6d3d(),
-                );
+            UniquePtrBytecodeArrayBuilderTestFrameSizesLookGoodTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayBuilderTestFrameSizesLookGoodTest>>(TestFactoryImplVtable::<BytecodeArrayBuilderTestFrameSizesLookGoodTest>::new_bytecode_array_builder_test_frame_sizes_look_good_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeArrayBuilderTest_FrameSizesLookGood_Test {
+impl BytecodeArrayBuilderTestFrameSizesLookGoodTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BytecodeArrayBuilderTest::dtor(this as *mut BytecodeArrayBuilderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeArrayBuilderTest::construct(this as *mut BytecodeArrayBuilderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BYTECODE_ARRAY_BUILDER_TEST_FRAME_SIZES_LOOK_GOOD_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { BytecodeArrayBuilderTest::destroy(this as *mut BytecodeArrayBuilderTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_RegisterValues_Test {
-    pub base: BytecodeArrayBuilderTest,
+pub struct BytecodeArrayBuilderTestFrameSizesLookGoodTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTestFrameSizesLookGoodTest),
+    pub delete: unsafe fn(*mut BytecodeArrayBuilderTestFrameSizesLookGoodTest),
+    pub set_up: unsafe fn(*mut BytecodeArrayBuilderTestFrameSizesLookGoodTest),
+    pub tear_down: unsafe fn(*mut BytecodeArrayBuilderTestFrameSizesLookGoodTest),
+    pub test_body: unsafe fn(*mut BytecodeArrayBuilderTestFrameSizesLookGoodTest),
+    pub setup: unsafe fn(*mut BytecodeArrayBuilderTestFrameSizesLookGoodTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_RegisterValues_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest_RegisterValues_Test),
-    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest_RegisterValues_Test),
-    pub SetUp: unsafe fn(*mut BytecodeArrayBuilderTest_RegisterValues_Test),
-    pub TearDown: unsafe fn(*mut BytecodeArrayBuilderTest_RegisterValues_Test),
-    pub TestBody: unsafe fn(*mut BytecodeArrayBuilderTest_RegisterValues_Test),
-    pub Setup: unsafe fn(*mut BytecodeArrayBuilderTest_RegisterValues_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeArrayBuilderTest_RegisterValues_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeArrayBuilderTest_RegisterValues_Test_vtable>,
+pub static BYTECODE_ARRAY_BUILDER_TEST_FRAME_SIZES_LOOK_GOOD_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeArrayBuilderTestFrameSizesLookGoodTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BytecodeArrayBuilderTest_RegisterValues_Test_vtable {
-        destroy: BytecodeArrayBuilderTest_RegisterValues_Test::dtor,
+    slots: BytecodeArrayBuilderTestFrameSizesLookGoodTestVtable {
+        destroy: BytecodeArrayBuilderTestFrameSizesLookGoodTest::destroy,
         delete: |p0| unsafe {
-            BytecodeArrayBuilderTest_RegisterValues_Test::dtor(p0);
+            BytecodeArrayBuilderTestFrameSizesLookGoodTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeArrayBuilderTest_RegisterValues_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeArrayBuilderTestFrameSizesLookGoodTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BytecodeArrayBuilderTest_RegisterValues_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeArrayBuilderTest::ctor(this as *mut BytecodeArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BytecodeArrayBuilderTest_RegisterValues_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArrayBuilderTestRegisterValuesTest {
+    pub base: BytecodeArrayBuilderTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl BytecodeArrayBuilderTestRegisterValuesTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let index: i32 = 1;
         let the_register = Register::new(index);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(the_register.index(), index);
-        rt::check!(_cmp, V8_Fatal, c"the_register.index() == index");
-        let actual_operand = the_register.ToOperand();
-        let actual_index = Register::FromOperand(actual_operand).index();
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(actual_index, index);
-        rt::check!(_cmp, V8_Fatal, c"actual_index == index");
+        check_eq!(the_register.index(), index, c"the_register.index() == index");
+        let actual_operand = the_register.to_operand();
+        let actual_index = Register::from_operand(actual_operand).index();
+        check_eq!(actual_index, index, c"actual_index == index");
     }
 }
 
-pub static BytecodeArrayBuilderTest_RegisterValues_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BYTECODE_ARRAY_BUILDER_TEST_REGISTER_VALUES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeArrayBuilderTest_RegisterValues_Test_test_info_() {
-    *BytecodeArrayBuilderTest_RegisterValues_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_array_builder_test_register_values_test_test_info() {
+    *BYTECODE_ARRAY_BUILDER_TEST_REGISTER_VALUES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0436);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeArrayBuilderTestRegisterValuesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RegisterValues".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8081,233 +8101,224 @@ pub unsafe fn start_BytecodeArrayBuilderTest_RegisterValues_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_array_builder_test(),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 661,
             ),
-            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 661,
             ),
-            unique_ptr_0436::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_RegisterValues_Test>>(
-                    TestFactoryImpl::<BytecodeArrayBuilderTest_RegisterValues_Test>::internal_new_f77a9(),
-                );
+            UniquePtrBytecodeArrayBuilderTestRegisterValuesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayBuilderTestRegisterValuesTest>>(TestFactoryImplVtable::<BytecodeArrayBuilderTestRegisterValuesTest>::new_bytecode_array_builder_test_register_values_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeArrayBuilderTest_RegisterValues_Test {
+impl BytecodeArrayBuilderTestRegisterValuesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BytecodeArrayBuilderTest::dtor(this as *mut BytecodeArrayBuilderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeArrayBuilderTest::construct(this as *mut BytecodeArrayBuilderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BYTECODE_ARRAY_BUILDER_TEST_REGISTER_VALUES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { BytecodeArrayBuilderTest::destroy(this as *mut BytecodeArrayBuilderTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_Parameters_Test {
-    pub base: BytecodeArrayBuilderTest,
+pub struct BytecodeArrayBuilderTestRegisterValuesTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTestRegisterValuesTest),
+    pub delete: unsafe fn(*mut BytecodeArrayBuilderTestRegisterValuesTest),
+    pub set_up: unsafe fn(*mut BytecodeArrayBuilderTestRegisterValuesTest),
+    pub tear_down: unsafe fn(*mut BytecodeArrayBuilderTestRegisterValuesTest),
+    pub test_body: unsafe fn(*mut BytecodeArrayBuilderTestRegisterValuesTest),
+    pub setup: unsafe fn(*mut BytecodeArrayBuilderTestRegisterValuesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_Parameters_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest_Parameters_Test),
-    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest_Parameters_Test),
-    pub SetUp: unsafe fn(*mut BytecodeArrayBuilderTest_Parameters_Test),
-    pub TearDown: unsafe fn(*mut BytecodeArrayBuilderTest_Parameters_Test),
-    pub TestBody: unsafe fn(*mut BytecodeArrayBuilderTest_Parameters_Test),
-    pub Setup: unsafe fn(*mut BytecodeArrayBuilderTest_Parameters_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeArrayBuilderTest_Parameters_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeArrayBuilderTest_Parameters_Test_vtable>,
+pub static BYTECODE_ARRAY_BUILDER_TEST_REGISTER_VALUES_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeArrayBuilderTestRegisterValuesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BytecodeArrayBuilderTest_Parameters_Test_vtable {
-        destroy: BytecodeArrayBuilderTest_Parameters_Test::dtor,
+    slots: BytecodeArrayBuilderTestRegisterValuesTestVtable {
+        destroy: BytecodeArrayBuilderTestRegisterValuesTest::destroy,
         delete: |p0| unsafe {
-            BytecodeArrayBuilderTest_Parameters_Test::dtor(p0);
+            BytecodeArrayBuilderTestRegisterValuesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeArrayBuilderTest_Parameters_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeArrayBuilderTestRegisterValuesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BytecodeArrayBuilderTest_Parameters_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeArrayBuilderTest::ctor(this as *mut BytecodeArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BytecodeArrayBuilderTest_Parameters_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(builder, BytecodeArrayBuilder);
-        BytecodeArrayBuilder::ctor(
-            builder,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            10,
-            0,
-            std::ptr::null_mut::<FeedbackVectorSpec>(),
-            SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
-        );
-        let _builder = rt::guard(builder);
-        let receiver = BytecodeArrayBuilder::Receiver(builder);
-        let param8 = BytecodeArrayBuilder::Parameter(builder, 8);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(receiver.index().wrapping_sub(param8.index()), 9);
-        rt::check!(_cmp, V8_Fatal, c"receiver.index() - param8.index() == 9");
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArrayBuilderTestParametersTest {
+    pub base: BytecodeArrayBuilderTest,
 }
 
-pub static BytecodeArrayBuilderTest_Parameters_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_BytecodeArrayBuilderTest_Parameters_Test_test_info_() {
-    *BytecodeArrayBuilderTest_Parameters_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_feb3);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"Parameters".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        672,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_BytecodeArrayBuilderTest(),
-                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                    672,
-                ),
-                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                    672,
-                ),
-                unique_ptr_feb3::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_Parameters_Test>>(
-                        TestFactoryImpl::<BytecodeArrayBuilderTest_Parameters_Test>::internal_new_54ecf(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
+impl BytecodeArrayBuilderTestParametersTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            builder = BytecodeArrayBuilder::construct_with_zone(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                10,
+                0,
+                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                RecordingMode::RECORD_SOURCE_POSITIONS
             )
-        };
+        );
+        let receiver = BytecodeArrayBuilder::receiver(builder);
+        let param8 = BytecodeArrayBuilder::parameter(builder, 8);
+        check_eq!(receiver.index().wrapping_sub(param8.index()), 9, c"receiver.index() - param8.index() == 9");
+    }
 }
 
-impl BytecodeArrayBuilderTest_Parameters_Test {
+pub static BYTECODE_ARRAY_BUILDER_TEST_PARAMETERS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_bytecode_array_builder_test_parameters_test_test_info() {
+    *BYTECODE_ARRAY_BUILDER_TEST_PARAMETERS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrBytecodeArrayBuilderTestParametersTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"Parameters".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    672,
+                );
+                t_2.live()
+            },
+            get_type_id_bytecode_array_builder_test(),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                672,
+            ),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                672,
+            ),
+            UniquePtrBytecodeArrayBuilderTestParametersTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayBuilderTestParametersTest>>(TestFactoryImplVtable::<BytecodeArrayBuilderTestParametersTest>::new_bytecode_array_builder_test_parameters_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl BytecodeArrayBuilderTestParametersTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BytecodeArrayBuilderTest::dtor(this as *mut BytecodeArrayBuilderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeArrayBuilderTest::construct(this as *mut BytecodeArrayBuilderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BYTECODE_ARRAY_BUILDER_TEST_PARAMETERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { BytecodeArrayBuilderTest::destroy(this as *mut BytecodeArrayBuilderTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_Constants_Test {
-    pub base: BytecodeArrayBuilderTest,
+pub struct BytecodeArrayBuilderTestParametersTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTestParametersTest),
+    pub delete: unsafe fn(*mut BytecodeArrayBuilderTestParametersTest),
+    pub set_up: unsafe fn(*mut BytecodeArrayBuilderTestParametersTest),
+    pub tear_down: unsafe fn(*mut BytecodeArrayBuilderTestParametersTest),
+    pub test_body: unsafe fn(*mut BytecodeArrayBuilderTestParametersTest),
+    pub setup: unsafe fn(*mut BytecodeArrayBuilderTestParametersTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_Constants_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest_Constants_Test),
-    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest_Constants_Test),
-    pub SetUp: unsafe fn(*mut BytecodeArrayBuilderTest_Constants_Test),
-    pub TearDown: unsafe fn(*mut BytecodeArrayBuilderTest_Constants_Test),
-    pub TestBody: unsafe fn(*mut BytecodeArrayBuilderTest_Constants_Test),
-    pub Setup: unsafe fn(*mut BytecodeArrayBuilderTest_Constants_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeArrayBuilderTest_Constants_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeArrayBuilderTest_Constants_Test_vtable>,
+pub static BYTECODE_ARRAY_BUILDER_TEST_PARAMETERS_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeArrayBuilderTestParametersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BytecodeArrayBuilderTest_Constants_Test_vtable {
-        destroy: BytecodeArrayBuilderTest_Constants_Test::dtor,
+    slots: BytecodeArrayBuilderTestParametersTestVtable {
+        destroy: BytecodeArrayBuilderTestParametersTest::destroy,
         delete: |p0| unsafe {
-            BytecodeArrayBuilderTest_Constants_Test::dtor(p0);
+            BytecodeArrayBuilderTestParametersTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeArrayBuilderTest_Constants_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeArrayBuilderTestParametersTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BytecodeArrayBuilderTest_Constants_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeArrayBuilderTest::ctor(this as *mut BytecodeArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BytecodeArrayBuilderTest_Constants_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArrayBuilderTestConstantsTest {
+    pub base: BytecodeArrayBuilderTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(builder, BytecodeArrayBuilder);
-        BytecodeArrayBuilder::ctor(
-            builder,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            1,
-            0,
-            std::ptr::null_mut::<FeedbackVectorSpec>(),
-            SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
-        );
-        let _builder = rt::guard(builder);
-        rt::local!(ast_factory, AstValueFactory);
-        AstValueFactory::ctor(
-            ast_factory,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            Isolate::ast_string_constants(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
-                WithDefaultPlatformMixin<Test>,
+impl BytecodeArrayBuilderTestConstantsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            builder = BytecodeArrayBuilder::construct_with_zone(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                1,
                 0,
-            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
-            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
+                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                RecordingMode::RECORD_SOURCE_POSITIONS
+            )
         );
-        let _ast_factory = rt::guard(ast_factory);
+        rt::object!(
+            ast_factory = AstValueFactory::construct(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                Isolate::ast_string_constants(WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >
+                )),
+                HashSeed::from_isolate(WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >
+                ))
+            )
+        );
         let heap_num_1: f64 = 3.14;
         let heap_num_2: f64 = 5.2;
         let nan: f64 = f64::NAN;
-        let string = AstValueFactory::GetOneByteString(ast_factory, c"foo".as_ptr());
-        let string_copy = AstValueFactory::GetOneByteString(ast_factory, c"foo".as_ptr());
-        BytecodeArrayBuilder::Return(BytecodeArrayBuilder::LoadLiteral(
-            BytecodeArrayBuilder::LoadLiteral(
-                BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
-                    BytecodeArrayBuilder::LoadLiteral(
-                        BytecodeArrayBuilder::LoadLiteral(
-                            BytecodeArrayBuilder::LoadLiteral(
-                                BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
-                                    BytecodeArrayBuilder::LoadLiteral(
-                                        BytecodeArrayBuilder::LoadLiteral(builder, heap_num_1),
+        let string = AstValueFactory::get_one_byte_string_str(ast_factory, c"foo".as_ptr());
+        let string_copy = AstValueFactory::get_one_byte_string_str(ast_factory, c"foo".as_ptr());
+        BytecodeArrayBuilder::return_(BytecodeArrayBuilder::load_literal_f64(
+            BytecodeArrayBuilder::load_literal_f64(
+                BytecodeArrayBuilder::load_literal_ast_raw_string(
+                    BytecodeArrayBuilder::load_literal_f64(
+                        BytecodeArrayBuilder::load_literal_f64(
+                            BytecodeArrayBuilder::load_literal_f64(
+                                BytecodeArrayBuilder::load_literal_ast_raw_string(
+                                    BytecodeArrayBuilder::load_literal_f64(
+                                        BytecodeArrayBuilder::load_literal_f64(builder, heap_num_1),
                                         heap_num_2,
                                     ),
                                     string,
@@ -8324,163 +8335,164 @@ impl BytecodeArrayBuilderTest_Constants_Test {
             ),
             nan,
         ));
-        AstValueFactory::Internalize_Isolate(
+        AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         );
         let array =
-            DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
+            DirectHandle::<BytecodeArray>::from_handle(BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
                 builder,
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
             ));
         // Should only have one entry for each identical constant.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"4u".as_ptr(),
                 c"array->constant_pool()->length().value()".as_ptr(),
                 &4,
-                StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::length(
-                    BytecodeArray::constant_pool(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                        as *const TrustedFixedArrayBase,
+                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(
+                    BytecodeArray::constant_pool(array.arrow().arrow().arrow()).arrow() as *const TrustedFixedArrayBase,
                 )),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                         705,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static BytecodeArrayBuilderTest_Constants_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BYTECODE_ARRAY_BUILDER_TEST_CONSTANTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeArrayBuilderTest_Constants_Test_test_info_() {
-    *BytecodeArrayBuilderTest_Constants_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_079e);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"Constants".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        680,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_BytecodeArrayBuilderTest(),
-                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+pub unsafe fn start_bytecode_array_builder_test_constants_test_test_info() {
+    *BYTECODE_ARRAY_BUILDER_TEST_CONSTANTS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrBytecodeArrayBuilderTestConstantsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"Constants".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     680,
-                ),
-                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                    680,
-                ),
-                unique_ptr_079e::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_Constants_Test>>(
-                        TestFactoryImpl::<BytecodeArrayBuilderTest_Constants_Test>::internal_new_69c2d(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_bytecode_array_builder_test(),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                680,
+            ),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                680,
+            ),
+            UniquePtrBytecodeArrayBuilderTestConstantsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayBuilderTestConstantsTest>>(TestFactoryImplVtable::<BytecodeArrayBuilderTestConstantsTest>::new_bytecode_array_builder_test_constants_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl BytecodeArrayBuilderTest_Constants_Test {
+impl BytecodeArrayBuilderTestConstantsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BytecodeArrayBuilderTest::dtor(this as *mut BytecodeArrayBuilderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeArrayBuilderTest::construct(this as *mut BytecodeArrayBuilderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BYTECODE_ARRAY_BUILDER_TEST_CONSTANTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { BytecodeArrayBuilderTest::destroy(this as *mut BytecodeArrayBuilderTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_ForwardJumps_Test {
-    pub base: BytecodeArrayBuilderTest,
+pub struct BytecodeArrayBuilderTestConstantsTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTestConstantsTest),
+    pub delete: unsafe fn(*mut BytecodeArrayBuilderTestConstantsTest),
+    pub set_up: unsafe fn(*mut BytecodeArrayBuilderTestConstantsTest),
+    pub tear_down: unsafe fn(*mut BytecodeArrayBuilderTestConstantsTest),
+    pub test_body: unsafe fn(*mut BytecodeArrayBuilderTestConstantsTest),
+    pub setup: unsafe fn(*mut BytecodeArrayBuilderTestConstantsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_ForwardJumps_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest_ForwardJumps_Test),
-    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest_ForwardJumps_Test),
-    pub SetUp: unsafe fn(*mut BytecodeArrayBuilderTest_ForwardJumps_Test),
-    pub TearDown: unsafe fn(*mut BytecodeArrayBuilderTest_ForwardJumps_Test),
-    pub TestBody: unsafe fn(*mut BytecodeArrayBuilderTest_ForwardJumps_Test),
-    pub Setup: unsafe fn(*mut BytecodeArrayBuilderTest_ForwardJumps_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeArrayBuilderTest_ForwardJumps_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeArrayBuilderTest_ForwardJumps_Test_vtable>,
+pub static BYTECODE_ARRAY_BUILDER_TEST_CONSTANTS_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeArrayBuilderTestConstantsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BytecodeArrayBuilderTest_ForwardJumps_Test_vtable {
-        destroy: BytecodeArrayBuilderTest_ForwardJumps_Test::dtor,
+    slots: BytecodeArrayBuilderTestConstantsTestVtable {
+        destroy: BytecodeArrayBuilderTestConstantsTest::destroy,
         delete: |p0| unsafe {
-            BytecodeArrayBuilderTest_ForwardJumps_Test::dtor(p0);
+            BytecodeArrayBuilderTestConstantsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeArrayBuilderTest_ForwardJumps_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeArrayBuilderTestConstantsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BytecodeArrayBuilderTest_ForwardJumps_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeArrayBuilderTest::ctor(this as *mut BytecodeArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BytecodeArrayBuilderTest_ForwardJumps_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArrayBuilderTestForwardJumpsTest {
+    pub base: BytecodeArrayBuilderTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(builder, BytecodeArrayBuilder);
-        BytecodeArrayBuilder::ctor(
-            builder,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            1,
-            1,
-            std::ptr::null_mut::<FeedbackVectorSpec>(),
-            SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
+impl BytecodeArrayBuilderTestForwardJumpsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            builder = BytecodeArrayBuilder::construct_with_zone(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                1,
+                1,
+                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                RecordingMode::RECORD_SOURCE_POSITIONS
+            )
         );
-        let _builder = rt::guard(builder);
         let reg = Register::new(0);
         let mut far0 = BytecodeLabel::new();
         let mut far1 = BytecodeLabel::new();
@@ -8494,213 +8506,224 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
         let mut near4 = BytecodeLabel::new();
         let mut after_jump_near0 = BytecodeLabel::new();
         let mut after_jump_far0 = BytecodeLabel::new();
-        BytecodeArrayBuilder::JumpIfFalse(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::JumpIfTrue(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::JumpIfFalse(BytecodeArrayBuilder::CompareOperation(BytecodeArrayBuilder::JumpIfTrue(BytecodeArrayBuilder::CompareOperation(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::Jump(BytecodeArrayBuilder::JumpIfNull(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfFalse(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::JumpIfTrue(BytecodeArrayBuilder::BinaryOperation(BytecodeArrayBuilder::JumpIfFalse(BytecodeArrayBuilder::CompareOperation(BytecodeArrayBuilder::JumpIfTrue(BytecodeArrayBuilder::CompareOperation(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::Jump(BytecodeArrayBuilder::JumpIfNull(builder, &raw mut after_jump_near0), &raw mut near0), &raw mut after_jump_near0), Token::kEq, reg, kFeedbackIsEmbedded), bytecode_array_builder_to_boolean_mode::kAlreadyBoolean, &raw mut near1), Token::kEq, reg, kFeedbackIsEmbedded), bytecode_array_builder_to_boolean_mode::kAlreadyBoolean, &raw mut near2), Token::kAdd, reg, kFeedbackIsEmbedded), bytecode_array_builder_to_boolean_mode::kConvertToBoolean, &raw mut near3), Token::kAdd, reg, kFeedbackIsEmbedded), bytecode_array_builder_to_boolean_mode::kConvertToBoolean, &raw mut near4), &raw mut near0), &raw mut near1), &raw mut near2), &raw mut near3), &raw mut near4), &raw mut after_jump_far0), &raw mut far0), &raw mut after_jump_far0), Token::kEq, reg, kFeedbackIsEmbedded), bytecode_array_builder_to_boolean_mode::kAlreadyBoolean, &raw mut far1), Token::kEq, reg, kFeedbackIsEmbedded), bytecode_array_builder_to_boolean_mode::kAlreadyBoolean, &raw mut far2), Token::kAdd, reg, kFeedbackIsEmbedded), bytecode_array_builder_to_boolean_mode::kConvertToBoolean, &raw mut far3), Token::kAdd, reg, kFeedbackIsEmbedded), bytecode_array_builder_to_boolean_mode::kConvertToBoolean, &raw mut far4);
-        for _ in 0..BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance - 22 {
-            BytecodeArrayBuilder::Debugger(builder);
+        BytecodeArrayBuilder::jump_if_false(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::jump_if_true(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::jump_if_false(BytecodeArrayBuilder::compare_operation(BytecodeArrayBuilder::jump_if_true(BytecodeArrayBuilder::compare_operation(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump(BytecodeArrayBuilder::jump_if_null(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump_if_false(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::jump_if_true(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::jump_if_false(BytecodeArrayBuilder::compare_operation(BytecodeArrayBuilder::jump_if_true(BytecodeArrayBuilder::compare_operation(BytecodeArrayBuilder::bind(BytecodeArrayBuilder::jump(BytecodeArrayBuilder::jump_if_null(builder, &raw mut after_jump_near0), &raw mut near0), &raw mut after_jump_near0), TokenValue::Eq, reg, FEEDBACK_IS_EMBEDDED), ToBooleanMode::AlreadyBoolean, &raw mut near1), TokenValue::Eq, reg, FEEDBACK_IS_EMBEDDED), ToBooleanMode::AlreadyBoolean, &raw mut near2), TokenValue::Add, reg, FEEDBACK_IS_EMBEDDED), ToBooleanMode::ConvertToBoolean, &raw mut near3), TokenValue::Add, reg, FEEDBACK_IS_EMBEDDED), ToBooleanMode::ConvertToBoolean, &raw mut near4), &raw mut near0), &raw mut near1), &raw mut near2), &raw mut near3), &raw mut near4), &raw mut after_jump_far0), &raw mut far0), &raw mut after_jump_far0), TokenValue::Eq, reg, FEEDBACK_IS_EMBEDDED), ToBooleanMode::AlreadyBoolean, &raw mut far1), TokenValue::Eq, reg, FEEDBACK_IS_EMBEDDED), ToBooleanMode::AlreadyBoolean, &raw mut far2), TokenValue::Add, reg, FEEDBACK_IS_EMBEDDED), ToBooleanMode::ConvertToBoolean, &raw mut far3), TokenValue::Add, reg, FEEDBACK_IS_EMBEDDED), ToBooleanMode::ConvertToBoolean, &raw mut far4);
+        for _ in 0..FAR_JUMP_DISTANCE - 22 {
+            BytecodeArrayBuilder::debugger(builder);
         }
-        BytecodeArrayBuilder::Bind(
-            BytecodeArrayBuilder::Bind(
-                BytecodeArrayBuilder::Bind(
-                    BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::Bind(builder, &raw mut far0), &raw mut far1),
+        BytecodeArrayBuilder::bind(
+            BytecodeArrayBuilder::bind(
+                BytecodeArrayBuilder::bind(
+                    BytecodeArrayBuilder::bind(BytecodeArrayBuilder::bind(builder, &raw mut far0), &raw mut far1),
                     &raw mut far2,
                 ),
                 &raw mut far3,
             ),
             &raw mut far4,
         );
-        BytecodeArrayBuilder::Return(builder);
-        let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
+        BytecodeArrayBuilder::return_(builder);
+        let array = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         );
-        rt::local!(iterator, BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(iterator, array, 0);
-        let _iterator = rt::guard(iterator);
-        // Ignore JumpIfNull operation.
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJump);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJump");
-        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 22);
-        rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 22");
-        BytecodeArrayIterator::Advance(iterator);
+        rt::object!(iterator = BytecodeArrayIterator::construct(array, 0));
+        // Ignore jump_if_null operation.
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::Jump);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJump");
+        let _cmp = cmp_eq_impl_13::<u32, i32>(BytecodeArrayIterator::get_unsigned_immediate_operand(iterator, 0), 22);
+        rt::check!(_cmp, v8_fatal, c"iterator.GetUnsignedImmediateOperand(0) == 22");
+        BytecodeArrayIterator::advance(iterator);
         // Ignore compare operation.
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp =
-            base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpIfTrue);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfTrue");
-        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 17);
-        rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 17");
-        BytecodeArrayIterator::Advance(iterator);
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::JumpIfTrue);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfTrue");
+        let _cmp = cmp_eq_impl_13::<u32, i32>(BytecodeArrayIterator::get_unsigned_immediate_operand(iterator, 0), 17);
+        rt::check!(_cmp, v8_fatal, c"iterator.GetUnsignedImmediateOperand(0) == 17");
+        BytecodeArrayIterator::advance(iterator);
         // Ignore compare operation.
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp =
-            base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpIfFalse);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfFalse");
-        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 12);
-        rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 12");
-        BytecodeArrayIterator::Advance(iterator);
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::JumpIfFalse);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfFalse");
+        let _cmp = cmp_eq_impl_13::<u32, i32>(BytecodeArrayIterator::get_unsigned_immediate_operand(iterator, 0), 12);
+        rt::check!(_cmp, v8_fatal, c"iterator.GetUnsignedImmediateOperand(0) == 12");
+        BytecodeArrayIterator::advance(iterator);
         // Ignore add operation.
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            BytecodeArrayIterator::current_bytecode(iterator),
-            bytecode::kJumpIfToBooleanTrue,
-        );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanTrue");
-        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 7);
-        rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 7");
-        BytecodeArrayIterator::Advance(iterator);
-        // Ignore add operation.
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            BytecodeArrayIterator::current_bytecode(iterator),
-            bytecode::kJumpIfToBooleanFalse,
-        );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanFalse");
-        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 2);
-        rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 2");
-        BytecodeArrayIterator::Advance(iterator);
-        // Ignore JumpIfNull operation.
-        BytecodeArrayIterator::Advance(iterator);
+        BytecodeArrayIterator::advance(iterator);
         let _cmp =
-            base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpConstant);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpConstant");
-        let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
-            BytecodeArrayIterator::GetConstantForOperand(
+            cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::JumpIfToBooleanTrue);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanTrue");
+        let _cmp = cmp_eq_impl_13::<u32, i32>(BytecodeArrayIterator::get_unsigned_immediate_operand(iterator, 0), 7);
+        rt::check!(_cmp, v8_fatal, c"iterator.GetUnsignedImmediateOperand(0) == 7");
+        BytecodeArrayIterator::advance(iterator);
+        // Ignore add operation.
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp =
+            cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::JumpIfToBooleanFalse);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanFalse");
+        let _cmp = cmp_eq_impl_13::<u32, i32>(BytecodeArrayIterator::get_unsigned_immediate_operand(iterator, 0), 2);
+        rt::check!(_cmp, v8_fatal, c"iterator.GetUnsignedImmediateOperand(0) == 2");
+        BytecodeArrayIterator::advance(iterator);
+        // Ignore jump_if_null operation.
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::JumpConstant);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpConstant");
+        let _cmp = cmp_eq_impl_smi(
+            BytecodeArrayIterator::get_constant_for_operand(
                 iterator,
                 0,
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
             )
-            .internal_op_deref_const_2e33d(),
-            Smi::FromInt(BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance),
+            .deref_object(),
+            Smi::from_int(FAR_JUMP_DISTANCE),
         );
         rt::check!(
             _cmp,
-            V8_Fatal,
+            v8_fatal,
             c"*(iterator.GetConstantForOperand(0, isolate())) == Smi::FromInt(kFarJumpDistance)"
         );
-        BytecodeArrayIterator::Advance(iterator);
+        BytecodeArrayIterator::advance(iterator);
         // Ignore compare operation.
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            BytecodeArrayIterator::current_bytecode(iterator),
-            bytecode::kJumpIfTrueConstant,
-        );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfTrueConstant");
-        let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
-            BytecodeArrayIterator::GetConstantForOperand(
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp =
+            cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::JumpIfTrueConstant);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfTrueConstant");
+        let _cmp = cmp_eq_impl_smi(
+            BytecodeArrayIterator::get_constant_for_operand(
                 iterator,
                 0,
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
             )
-            .internal_op_deref_const_2e33d(),
-            Smi::FromInt(BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance - 5),
+            .deref_object(),
+            Smi::from_int(FAR_JUMP_DISTANCE - 5),
         );
         rt::check!(
             _cmp,
-            V8_Fatal,
+            v8_fatal,
             c"*(iterator.GetConstantForOperand(0, isolate())) == Smi::FromInt(kFarJumpDistance - 5)"
         );
-        BytecodeArrayIterator::Advance(iterator);
+        BytecodeArrayIterator::advance(iterator);
         // Ignore compare operation.
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            BytecodeArrayIterator::current_bytecode(iterator),
-            bytecode::kJumpIfFalseConstant,
-        );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfFalseConstant");
-        let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
-            BytecodeArrayIterator::GetConstantForOperand(
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp =
+            cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::JumpIfFalseConstant);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfFalseConstant");
+        let _cmp = cmp_eq_impl_smi(
+            BytecodeArrayIterator::get_constant_for_operand(
                 iterator,
                 0,
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
             )
-            .internal_op_deref_const_2e33d(),
-            Smi::FromInt(BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance - 10),
+            .deref_object(),
+            Smi::from_int(FAR_JUMP_DISTANCE - 10),
         );
         rt::check!(
             _cmp,
-            V8_Fatal,
+            v8_fatal,
             c"*(iterator.GetConstantForOperand(0, isolate())) == Smi::FromInt(kFarJumpDistance - 10)"
         );
-        BytecodeArrayIterator::Advance(iterator);
+        BytecodeArrayIterator::advance(iterator);
         // Ignore add operation.
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp = cmp_eq_impl_bytecode(
             BytecodeArrayIterator::current_bytecode(iterator),
-            bytecode::kJumpIfToBooleanTrueConstant,
+            Bytecode::JumpIfToBooleanTrueConstant,
         );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanTrueConstant");
-        let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
-            BytecodeArrayIterator::GetConstantForOperand(
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanTrueConstant");
+        let _cmp = cmp_eq_impl_smi(
+            BytecodeArrayIterator::get_constant_for_operand(
                 iterator,
                 0,
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
             )
-            .internal_op_deref_const_2e33d(),
-            Smi::FromInt(BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance - 15),
+            .deref_object(),
+            Smi::from_int(FAR_JUMP_DISTANCE - 15),
         );
         rt::check!(
             _cmp,
-            V8_Fatal,
+            v8_fatal,
             c"*(iterator.GetConstantForOperand(0, isolate())) == Smi::FromInt(kFarJumpDistance - 15)"
         );
-        BytecodeArrayIterator::Advance(iterator);
+        BytecodeArrayIterator::advance(iterator);
         // Ignore add operation.
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp = cmp_eq_impl_bytecode(
             BytecodeArrayIterator::current_bytecode(iterator),
-            bytecode::kJumpIfToBooleanFalseConstant,
+            Bytecode::JumpIfToBooleanFalseConstant,
         );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanFalseConstant");
-        let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Smi_ref(
-            BytecodeArrayIterator::GetConstantForOperand(
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpIfToBooleanFalseConstant");
+        let _cmp = cmp_eq_impl_smi(
+            BytecodeArrayIterator::get_constant_for_operand(
                 iterator,
                 0,
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
             )
-            .internal_op_deref_const_2e33d(),
-            Smi::FromInt(BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance - 20),
+            .deref_object(),
+            Smi::from_int(FAR_JUMP_DISTANCE - 20),
         );
         rt::check!(
             _cmp,
-            V8_Fatal,
+            v8_fatal,
             c"*(iterator.GetConstantForOperand(0, isolate())) == Smi::FromInt(kFarJumpDistance - 20)"
         );
-        BytecodeArrayIterator::Advance(iterator);
+        BytecodeArrayIterator::advance(iterator);
     }
 }
 
-pub static BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BYTECODE_ARRAY_BUILDER_TEST_FORWARD_JUMPS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_() {
-    *BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_array_builder_test_forward_jumps_test_test_info() {
+    *BYTECODE_ARRAY_BUILDER_TEST_FORWARD_JUMPS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2bf4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeArrayBuilderTestForwardJumpsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ForwardJumps".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8711,99 +8734,94 @@ pub unsafe fn start_BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_array_builder_test(),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 708,
             ),
-            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 708,
             ),
-            unique_ptr_2bf4::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_ForwardJumps_Test>>(
-                    TestFactoryImpl::<BytecodeArrayBuilderTest_ForwardJumps_Test>::internal_new_1dfdd(),
-                );
+            UniquePtrBytecodeArrayBuilderTestForwardJumpsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayBuilderTestForwardJumpsTest>>(TestFactoryImplVtable::<BytecodeArrayBuilderTestForwardJumpsTest>::new_bytecode_array_builder_test_forward_jumps_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeArrayBuilderTest_ForwardJumps_Test {
+pub const FAR_JUMP_DISTANCE: i32 = 256 + 20;
+
+impl BytecodeArrayBuilderTestForwardJumpsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BytecodeArrayBuilderTest::dtor(this as *mut BytecodeArrayBuilderTest); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeArrayBuilderTest::construct(this as *mut BytecodeArrayBuilderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BYTECODE_ARRAY_BUILDER_TEST_FORWARD_JUMPS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub const BytecodeArrayBuilderTest_ForwardJumps_Test_TestBody_kFarJumpDistance: i32 = 256 + 20;
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { BytecodeArrayBuilderTest::destroy(this as *mut BytecodeArrayBuilderTest); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_BackwardJumps_Test {
-    pub base: BytecodeArrayBuilderTest,
+pub struct BytecodeArrayBuilderTestForwardJumpsTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTestForwardJumpsTest),
+    pub delete: unsafe fn(*mut BytecodeArrayBuilderTestForwardJumpsTest),
+    pub set_up: unsafe fn(*mut BytecodeArrayBuilderTestForwardJumpsTest),
+    pub tear_down: unsafe fn(*mut BytecodeArrayBuilderTestForwardJumpsTest),
+    pub test_body: unsafe fn(*mut BytecodeArrayBuilderTestForwardJumpsTest),
+    pub setup: unsafe fn(*mut BytecodeArrayBuilderTestForwardJumpsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_BackwardJumps_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest_BackwardJumps_Test),
-    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest_BackwardJumps_Test),
-    pub SetUp: unsafe fn(*mut BytecodeArrayBuilderTest_BackwardJumps_Test),
-    pub TearDown: unsafe fn(*mut BytecodeArrayBuilderTest_BackwardJumps_Test),
-    pub TestBody: unsafe fn(*mut BytecodeArrayBuilderTest_BackwardJumps_Test),
-    pub Setup: unsafe fn(*mut BytecodeArrayBuilderTest_BackwardJumps_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeArrayBuilderTest_BackwardJumps_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeArrayBuilderTest_BackwardJumps_Test_vtable>,
+pub static BYTECODE_ARRAY_BUILDER_TEST_FORWARD_JUMPS_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeArrayBuilderTestForwardJumpsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BytecodeArrayBuilderTest_BackwardJumps_Test_vtable {
-        destroy: BytecodeArrayBuilderTest_BackwardJumps_Test::dtor,
+    slots: BytecodeArrayBuilderTestForwardJumpsTestVtable {
+        destroy: BytecodeArrayBuilderTestForwardJumpsTest::destroy,
         delete: |p0| unsafe {
-            BytecodeArrayBuilderTest_BackwardJumps_Test::dtor(p0);
+            BytecodeArrayBuilderTestForwardJumpsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeArrayBuilderTest_BackwardJumps_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeArrayBuilderTestForwardJumpsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BytecodeArrayBuilderTest_BackwardJumps_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeArrayBuilderTest::ctor(this as *mut BytecodeArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BytecodeArrayBuilderTest_BackwardJumps_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArrayBuilderTestBackwardJumpsTest {
+    pub base: BytecodeArrayBuilderTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(builder, BytecodeArrayBuilder);
-        BytecodeArrayBuilder::ctor(
-            builder,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            1,
-            1,
-            std::ptr::null_mut::<FeedbackVectorSpec>(),
-            SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
+impl BytecodeArrayBuilderTestBackwardJumpsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            builder = BytecodeArrayBuilder::construct_with_zone(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                1,
+                1,
+                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                RecordingMode::RECORD_SOURCE_POSITIONS
+            )
         );
-        let _builder = rt::guard(builder);
         let mut end = BytecodeLabel::new();
-        BytecodeArrayBuilder::JumpIfNull(builder, &raw mut end);
+        BytecodeArrayBuilder::jump_if_null(builder, &raw mut end);
         let mut after_loop = BytecodeLabel::new();
         // Conditional jump to force the code after the JumpLoop to be live.
         // Technically this jump is illegal because it's jumping into the middle of
         // the subsequent loops, but that's ok for this unit test.
         let mut loop_header = BytecodeLoopHeader::new();
-        BytecodeArrayBuilder::Bind(
-            BytecodeArrayBuilder::JumpLoop(
-                BytecodeArrayBuilder::Bind_BytecodeLoopHeader_ptr(
-                    BytecodeArrayBuilder::JumpIfNull(builder, &raw mut after_loop),
+        BytecodeArrayBuilder::bind(
+            BytecodeArrayBuilder::jump_loop(
+                BytecodeArrayBuilder::bind_bytecode_loop_header(
+                    BytecodeArrayBuilder::jump_if_null(builder, &raw mut after_loop),
                     &raw mut loop_header,
                 ),
                 &raw mut loop_header,
@@ -8816,9 +8834,9 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
         for _ in 0..42i32 {
             let mut also_after_loop = BytecodeLabel::new();
             // Conditional jump to force the code after the JumpLoop to be live.
-            BytecodeArrayBuilder::Bind(
-                BytecodeArrayBuilder::JumpLoop(
-                    BytecodeArrayBuilder::JumpIfNull(builder, &raw mut also_after_loop),
+            BytecodeArrayBuilder::bind(
+                BytecodeArrayBuilder::jump_loop(
+                    BytecodeArrayBuilder::jump_if_null(builder, &raw mut also_after_loop),
                     &raw mut loop_header,
                     0,
                     0,
@@ -8829,97 +8847,94 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
         }
         // Add padding to force wide backwards jumps.
         for _ in 0..256i32 {
-            BytecodeArrayBuilder::Debugger(builder);
+            BytecodeArrayBuilder::debugger(builder);
         }
-        BytecodeArrayBuilder::JumpLoop(builder, &raw mut loop_header, 0, 0, 0);
-        BytecodeArrayBuilder::Bind(builder, &raw mut end);
-        BytecodeArrayBuilder::Return(builder);
-        let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
+        BytecodeArrayBuilder::jump_loop(builder, &raw mut loop_header, 0, 0, 0);
+        BytecodeArrayBuilder::bind(builder, &raw mut end);
+        BytecodeArrayBuilder::return_(builder);
+        let array = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         );
-        rt::local!(iterator, BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(iterator, array, 0);
-        let _iterator = rt::guard(iterator);
-        // Ignore the JumpIfNull to the end
-        BytecodeArrayIterator::Advance(iterator);
-        // Ignore the JumpIfNull to after the first JumpLoop
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
-        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0), 0);
-        rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 0");
-        BytecodeArrayIterator::Advance(iterator);
+        rt::object!(iterator = BytecodeArrayIterator::construct(array, 0));
+        // Ignore the jump_if_null to the end
+        BytecodeArrayIterator::advance(iterator);
+        // Ignore the jump_if_null to after the first JumpLoop
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::JumpLoop);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
+        let _cmp = cmp_eq_impl_13::<u32, i32>(BytecodeArrayIterator::get_unsigned_immediate_operand(iterator, 0), 0);
+        rt::check!(_cmp, v8_fatal, c"iterator.GetUnsignedImmediateOperand(0) == 0");
+        BytecodeArrayIterator::advance(iterator);
         for i in 0..42u32 {
-            // Ignore the JumpIfNull to after the JumpLoop
-            BytecodeArrayIterator::Advance(iterator);
-            let _cmp =
-                base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
-            rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
-            let _cmp = base_CmpEQImpl_T_T_424_2e9a3(
-                BytecodeArrayIterator::current_operand_scale(iterator),
-                operand_scale::kSingle,
+            // Ignore the jump_if_null to after the JumpLoop
+            BytecodeArrayIterator::advance(iterator);
+            let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::JumpLoop);
+            rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
+            let _cmp = cmp_eq_impl_4(BytecodeArrayIterator::current_operand_scale(iterator), operand_scale::SINGLE);
+            rt::check!(_cmp, v8_fatal, c"iterator.current_operand_scale() == OperandScale::kSingle");
+            // offset of 6 (because JumpLoop takes three immediate operands and
+            // jump_if_null takes 1)
+            check_eq!(
+                Bytecodes::number_of_operands(Bytecode::JumpLoop),
+                3,
+                c"Bytecodes::NumberOfOperands(Bytecode::kJumpLoop) == 3"
             );
-            rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kSingle");
-            // offset of 6 (because kJumpLoop takes three immediate operands and
-            // JumpIfNull takes 1)
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(Bytecodes::NumberOfOperands(bytecode::kJumpLoop), 3);
-            rt::check!(_cmp, V8_Fatal, c"Bytecodes::NumberOfOperands(Bytecode::kJumpLoop) == 3");
-            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-                BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0),
+            check_eq_2!(
+                BytecodeArrayIterator::get_unsigned_immediate_operand(iterator, 0),
                 i * 6 + 6,
+                c"iterator.GetUnsignedImmediateOperand(0) == i * 6 + 6"
             );
-            rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == i * 6 + 6");
-            BytecodeArrayIterator::Advance(iterator);
+            BytecodeArrayIterator::advance(iterator);
         }
         // Check padding to force wide backwards jumps.
         for _ in 0..256i32 {
-            let _cmp =
-                base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
-            rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
-            BytecodeArrayIterator::Advance(iterator);
+            let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::Debugger);
+            rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
+            BytecodeArrayIterator::advance(iterator);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kJumpLoop);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
-        let _cmp = base_CmpEQImpl_T_T_424_2e9a3(
-            BytecodeArrayIterator::current_operand_scale(iterator),
-            operand_scale::kDouble,
-        );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kDouble");
-        let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(
-            BytecodeArrayIterator::GetUnsignedImmediateOperand(iterator, 0),
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::JumpLoop);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kJumpLoop");
+        let _cmp = cmp_eq_impl_4(BytecodeArrayIterator::current_operand_scale(iterator), operand_scale::DOUBLE);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_operand_scale() == OperandScale::kDouble");
+        let _cmp = cmp_eq_impl_13::<u32, i32>(
+            BytecodeArrayIterator::get_unsigned_immediate_operand(iterator, 0),
             42 * 6 + 1 + 256 + 4,
         );
-        rt::check!(_cmp, V8_Fatal, c"iterator.GetUnsignedImmediateOperand(0) == 42 * 6 + 1 + 256 + 4");
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
-        BytecodeArrayIterator::Advance(iterator);
-        rt::check!(BytecodeArrayIterator::done(iterator), V8_Fatal, c"iterator.done()");
+        rt::check!(_cmp, v8_fatal, c"iterator.GetUnsignedImmediateOperand(0) == 42 * 6 + 1 + 256 + 4");
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::Return);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
+        BytecodeArrayIterator::advance(iterator);
+        check!(BytecodeArrayIterator::done(iterator), c"iterator.done()");
     }
 }
 
-pub static BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BYTECODE_ARRAY_BUILDER_TEST_BACKWARD_JUMPS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_() {
-    *BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_array_builder_test_backward_jumps_test_test_info() {
+    *BYTECODE_ARRAY_BUILDER_TEST_BACKWARD_JUMPS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_fcdb);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeArrayBuilderTestBackwardJumpsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"BackwardJumps".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8930,386 +8945,402 @@ pub unsafe fn start_BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_BytecodeArrayBuilderTest(),
-            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_bytecode_array_builder_test(),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 833,
             ),
-            SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                 833,
             ),
-            unique_ptr_fcdb::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_BackwardJumps_Test>>(
-                    TestFactoryImpl::<BytecodeArrayBuilderTest_BackwardJumps_Test>::internal_new_ad09a(),
-                );
+            UniquePtrBytecodeArrayBuilderTestBackwardJumpsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayBuilderTestBackwardJumpsTest>>(TestFactoryImplVtable::<BytecodeArrayBuilderTestBackwardJumpsTest>::new_bytecode_array_builder_test_backward_jumps_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeArrayBuilderTest_BackwardJumps_Test {
+impl BytecodeArrayBuilderTestBackwardJumpsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BytecodeArrayBuilderTest::dtor(this as *mut BytecodeArrayBuilderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeArrayBuilderTest::construct(this as *mut BytecodeArrayBuilderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BYTECODE_ARRAY_BUILDER_TEST_BACKWARD_JUMPS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { BytecodeArrayBuilderTest::destroy(this as *mut BytecodeArrayBuilderTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_SmallSwitch_Test {
-    pub base: BytecodeArrayBuilderTest,
+pub struct BytecodeArrayBuilderTestBackwardJumpsTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTestBackwardJumpsTest),
+    pub delete: unsafe fn(*mut BytecodeArrayBuilderTestBackwardJumpsTest),
+    pub set_up: unsafe fn(*mut BytecodeArrayBuilderTestBackwardJumpsTest),
+    pub tear_down: unsafe fn(*mut BytecodeArrayBuilderTestBackwardJumpsTest),
+    pub test_body: unsafe fn(*mut BytecodeArrayBuilderTestBackwardJumpsTest),
+    pub setup: unsafe fn(*mut BytecodeArrayBuilderTestBackwardJumpsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_SmallSwitch_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest_SmallSwitch_Test),
-    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest_SmallSwitch_Test),
-    pub SetUp: unsafe fn(*mut BytecodeArrayBuilderTest_SmallSwitch_Test),
-    pub TearDown: unsafe fn(*mut BytecodeArrayBuilderTest_SmallSwitch_Test),
-    pub TestBody: unsafe fn(*mut BytecodeArrayBuilderTest_SmallSwitch_Test),
-    pub Setup: unsafe fn(*mut BytecodeArrayBuilderTest_SmallSwitch_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeArrayBuilderTest_SmallSwitch_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeArrayBuilderTest_SmallSwitch_Test_vtable>,
+pub static BYTECODE_ARRAY_BUILDER_TEST_BACKWARD_JUMPS_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeArrayBuilderTestBackwardJumpsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BytecodeArrayBuilderTest_SmallSwitch_Test_vtable {
-        destroy: BytecodeArrayBuilderTest_SmallSwitch_Test::dtor,
+    slots: BytecodeArrayBuilderTestBackwardJumpsTestVtable {
+        destroy: BytecodeArrayBuilderTestBackwardJumpsTest::destroy,
         delete: |p0| unsafe {
-            BytecodeArrayBuilderTest_SmallSwitch_Test::dtor(p0);
+            BytecodeArrayBuilderTestBackwardJumpsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeArrayBuilderTest_SmallSwitch_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeArrayBuilderTestBackwardJumpsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BytecodeArrayBuilderTest_SmallSwitch_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeArrayBuilderTest::ctor(this as *mut BytecodeArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BytecodeArrayBuilderTest_SmallSwitch_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArrayBuilderTestSmallSwitchTest {
+    pub base: BytecodeArrayBuilderTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(builder, BytecodeArrayBuilder);
-        BytecodeArrayBuilder::ctor(
-            builder,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            1,
-            1,
-            std::ptr::null_mut::<FeedbackVectorSpec>(),
-            SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
+impl BytecodeArrayBuilderTestSmallSwitchTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            builder = BytecodeArrayBuilder::construct_with_zone(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                1,
+                1,
+                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                RecordingMode::RECORD_SOURCE_POSITIONS
+            )
         );
-        let _builder = rt::guard(builder);
         // Small jump table that fits into the single-size constant pool
         let small_jump_table_size: i32 = 5;
         let small_jump_table_base: i32 = -2;
         let small_jump_table =
-            BytecodeArrayBuilder::AllocateJumpTable(builder, small_jump_table_size, small_jump_table_base);
-        BytecodeArrayBuilder::SwitchOnSmiNoFeedback(
-            BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::FromInt(7)),
+            BytecodeArrayBuilder::allocate_jump_table(builder, small_jump_table_size, small_jump_table_base);
+        BytecodeArrayBuilder::switch_on_smi_no_feedback(
+            BytecodeArrayBuilder::load_literal(builder, Smi::from_int(7)),
             small_jump_table,
         );
         for i in 0..small_jump_table_size {
-            BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::Bind_BytecodeJumpTable_ptr(
+            BytecodeArrayBuilder::debugger(BytecodeArrayBuilder::bind_bytecode_jump_table(
                 builder,
                 small_jump_table,
                 small_jump_table_base + i,
             ));
         }
-        BytecodeArrayBuilder::Return(builder);
-        let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
+        BytecodeArrayBuilder::return_(builder);
+        let array = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         );
-        rt::local!(iterator, BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(iterator, array, 0);
-        let _iterator = rt::guard(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kLdaSmi);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kLdaSmi");
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            BytecodeArrayIterator::current_bytecode(iterator),
-            bytecode::kSwitchOnSmiNoFeedback,
-        );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kSwitchOnSmiNoFeedback");
-        let _cmp = base_CmpEQImpl_T_T_424_2e9a3(
-            BytecodeArrayIterator::current_operand_scale(iterator),
-            operand_scale::kSingle,
-        );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kSingle");
+        rt::object!(iterator = BytecodeArrayIterator::construct(array, 0));
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::LdaSmi);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kLdaSmi");
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp =
+            cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::SwitchOnSmiNoFeedback);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kSwitchOnSmiNoFeedback");
+        let _cmp = cmp_eq_impl_4(BytecodeArrayIterator::current_operand_scale(iterator), operand_scale::SINGLE);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_operand_scale() == OperandScale::kSingle");
         let mut i: i32 = 0;
         let switch_end = BytecodeArrayIterator::current_offset(iterator)
             .wrapping_add(BytecodeArrayIterator::current_bytecode_size(iterator));
-        let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
-        let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
-        let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
-        while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
-            let entry = JumpTableTargetOffsets_iterator::op_deref(&raw mut begin_1);
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(entry.case_value, small_jump_table_base.wrapping_add(i));
-            rt::check!(_cmp, V8_Fatal, c"entry.case_value == small_jump_table_base + i");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(entry.target_offset, switch_end.wrapping_add(i));
-            rt::check!(_cmp, V8_Fatal, c"entry.target_offset == switch_end + i");
+        let range = BytecodeArrayIterator::get_jump_table_target_offsets(iterator);
+        let mut begin = JumpTableTargetOffsets::begin(&raw const range);
+        let end = JumpTableTargetOffsets::end(&raw const range);
+        while JumpTableTargetOffsetsIterator::ne(&raw mut begin, &raw const end) {
+            let entry = JumpTableTargetOffsetsIterator::deref(&raw mut begin);
+            check_eq!(
+                entry.case_value,
+                small_jump_table_base.wrapping_add(i),
+                c"entry.case_value == small_jump_table_base + i"
+            );
+            check_eq!(entry.target_offset, switch_end.wrapping_add(i), c"entry.target_offset == switch_end + i");
             i = i.wrapping_add(1);
-            JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
+            JumpTableTargetOffsetsIterator::inc(&raw mut begin);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(i, small_jump_table_size);
-        rt::check!(_cmp, V8_Fatal, c"i == small_jump_table_size");
-        BytecodeArrayIterator::Advance(iterator);
+        check_eq!(i, small_jump_table_size, c"i == small_jump_table_size");
+        BytecodeArrayIterator::advance(iterator);
         for _ in 0..small_jump_table_size {
-            let _cmp =
-                base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
-            rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
-            BytecodeArrayIterator::Advance(iterator);
+            let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::Debugger);
+            rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
+            BytecodeArrayIterator::advance(iterator);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
-        BytecodeArrayIterator::Advance(iterator);
-        rt::check!(BytecodeArrayIterator::done(iterator), V8_Fatal, c"iterator.done()");
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::Return);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
+        BytecodeArrayIterator::advance(iterator);
+        check!(BytecodeArrayIterator::done(iterator), c"iterator.done()");
     }
 }
 
-pub static BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BYTECODE_ARRAY_BUILDER_TEST_SMALL_SWITCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_() {
-    *BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_ea0f);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"SmallSwitch".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        900,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_BytecodeArrayBuilderTest(),
-                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+pub unsafe fn start_bytecode_array_builder_test_small_switch_test_test_info() {
+    *BYTECODE_ARRAY_BUILDER_TEST_SMALL_SWITCH_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrBytecodeArrayBuilderTestSmallSwitchTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"SmallSwitch".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     900,
-                ),
-                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                    900,
-                ),
-                unique_ptr_ea0f::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_SmallSwitch_Test>>(
-                        TestFactoryImpl::<BytecodeArrayBuilderTest_SmallSwitch_Test>::internal_new_c5a2e(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_bytecode_array_builder_test(),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                900,
+            ),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                900,
+            ),
+            UniquePtrBytecodeArrayBuilderTestSmallSwitchTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayBuilderTestSmallSwitchTest>>(TestFactoryImplVtable::<BytecodeArrayBuilderTestSmallSwitchTest>::new_bytecode_array_builder_test_small_switch_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl BytecodeArrayBuilderTest_SmallSwitch_Test {
+impl BytecodeArrayBuilderTestSmallSwitchTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BytecodeArrayBuilderTest::dtor(this as *mut BytecodeArrayBuilderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeArrayBuilderTest::construct(this as *mut BytecodeArrayBuilderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BYTECODE_ARRAY_BUILDER_TEST_SMALL_SWITCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { BytecodeArrayBuilderTest::destroy(this as *mut BytecodeArrayBuilderTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_WideSwitch_Test {
-    pub base: BytecodeArrayBuilderTest,
+pub struct BytecodeArrayBuilderTestSmallSwitchTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTestSmallSwitchTest),
+    pub delete: unsafe fn(*mut BytecodeArrayBuilderTestSmallSwitchTest),
+    pub set_up: unsafe fn(*mut BytecodeArrayBuilderTestSmallSwitchTest),
+    pub tear_down: unsafe fn(*mut BytecodeArrayBuilderTestSmallSwitchTest),
+    pub test_body: unsafe fn(*mut BytecodeArrayBuilderTestSmallSwitchTest),
+    pub setup: unsafe fn(*mut BytecodeArrayBuilderTestSmallSwitchTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArrayBuilderTest_WideSwitch_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTest_WideSwitch_Test),
-    pub delete: unsafe fn(*mut BytecodeArrayBuilderTest_WideSwitch_Test),
-    pub SetUp: unsafe fn(*mut BytecodeArrayBuilderTest_WideSwitch_Test),
-    pub TearDown: unsafe fn(*mut BytecodeArrayBuilderTest_WideSwitch_Test),
-    pub TestBody: unsafe fn(*mut BytecodeArrayBuilderTest_WideSwitch_Test),
-    pub Setup: unsafe fn(*mut BytecodeArrayBuilderTest_WideSwitch_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeArrayBuilderTest_WideSwitch_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeArrayBuilderTest_WideSwitch_Test_vtable>,
+pub static BYTECODE_ARRAY_BUILDER_TEST_SMALL_SWITCH_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeArrayBuilderTestSmallSwitchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BytecodeArrayBuilderTest_WideSwitch_Test_vtable {
-        destroy: BytecodeArrayBuilderTest_WideSwitch_Test::dtor,
+    slots: BytecodeArrayBuilderTestSmallSwitchTestVtable {
+        destroy: BytecodeArrayBuilderTestSmallSwitchTest::destroy,
         delete: |p0| unsafe {
-            BytecodeArrayBuilderTest_WideSwitch_Test::dtor(p0);
+            BytecodeArrayBuilderTestSmallSwitchTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeArrayBuilderTest_WideSwitch_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeArrayBuilderTestSmallSwitchTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BytecodeArrayBuilderTest_WideSwitch_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BytecodeArrayBuilderTest::ctor(this as *mut BytecodeArrayBuilderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BytecodeArrayBuilderTest_WideSwitch_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArrayBuilderTestWideSwitchTest {
+    pub base: BytecodeArrayBuilderTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(builder, BytecodeArrayBuilder);
-        BytecodeArrayBuilder::ctor(
-            builder,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            1,
-            1,
-            std::ptr::null_mut::<FeedbackVectorSpec>(),
-            SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
+impl BytecodeArrayBuilderTestWideSwitchTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            builder = BytecodeArrayBuilder::construct_with_zone(
+                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                1,
+                1,
+                std::ptr::null_mut::<FeedbackVectorSpec>(),
+                RecordingMode::RECORD_SOURCE_POSITIONS
+            )
         );
-        let _builder = rt::guard(builder);
         // Large jump table that requires a wide Switch bytecode.
         let large_jump_table_size: i32 = 256;
         let large_jump_table_base: i32 = -10;
         let large_jump_table =
-            BytecodeArrayBuilder::AllocateJumpTable(builder, large_jump_table_size, large_jump_table_base);
-        BytecodeArrayBuilder::SwitchOnSmiNoFeedback(
-            BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::FromInt(7)),
+            BytecodeArrayBuilder::allocate_jump_table(builder, large_jump_table_size, large_jump_table_base);
+        BytecodeArrayBuilder::switch_on_smi_no_feedback(
+            BytecodeArrayBuilder::load_literal(builder, Smi::from_int(7)),
             large_jump_table,
         );
         for i in 0..large_jump_table_size {
-            BytecodeArrayBuilder::Debugger(BytecodeArrayBuilder::Bind_BytecodeJumpTable_ptr(
+            BytecodeArrayBuilder::debugger(BytecodeArrayBuilder::bind_bytecode_jump_table(
                 builder,
                 large_jump_table,
                 large_jump_table_base + i,
             ));
         }
-        BytecodeArrayBuilder::Return(builder);
-        let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
+        BytecodeArrayBuilder::return_(builder);
+        let array = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         );
-        rt::local!(iterator, BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(iterator, array, 0);
-        let _iterator = rt::guard(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kLdaSmi);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kLdaSmi");
-        BytecodeArrayIterator::Advance(iterator);
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(
-            BytecodeArrayIterator::current_bytecode(iterator),
-            bytecode::kSwitchOnSmiNoFeedback,
-        );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kSwitchOnSmiNoFeedback");
-        let _cmp = base_CmpEQImpl_T_T_424_2e9a3(
-            BytecodeArrayIterator::current_operand_scale(iterator),
-            operand_scale::kDouble,
-        );
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kDouble");
+        rt::object!(iterator = BytecodeArrayIterator::construct(array, 0));
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::LdaSmi);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kLdaSmi");
+        BytecodeArrayIterator::advance(iterator);
+        let _cmp =
+            cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::SwitchOnSmiNoFeedback);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kSwitchOnSmiNoFeedback");
+        let _cmp = cmp_eq_impl_4(BytecodeArrayIterator::current_operand_scale(iterator), operand_scale::DOUBLE);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_operand_scale() == OperandScale::kDouble");
         let mut i: i32 = 0;
         let switch_end = BytecodeArrayIterator::current_offset(iterator)
             .wrapping_add(BytecodeArrayIterator::current_bytecode_size(iterator));
-        let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
-        let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
-        let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
-        while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
-            let entry = JumpTableTargetOffsets_iterator::op_deref(&raw mut begin_1);
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(entry.case_value, large_jump_table_base.wrapping_add(i));
-            rt::check!(_cmp, V8_Fatal, c"entry.case_value == large_jump_table_base + i");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(entry.target_offset, switch_end.wrapping_add(i));
-            rt::check!(_cmp, V8_Fatal, c"entry.target_offset == switch_end + i");
+        let range = BytecodeArrayIterator::get_jump_table_target_offsets(iterator);
+        let mut begin = JumpTableTargetOffsets::begin(&raw const range);
+        let end = JumpTableTargetOffsets::end(&raw const range);
+        while JumpTableTargetOffsetsIterator::ne(&raw mut begin, &raw const end) {
+            let entry = JumpTableTargetOffsetsIterator::deref(&raw mut begin);
+            check_eq!(
+                entry.case_value,
+                large_jump_table_base.wrapping_add(i),
+                c"entry.case_value == large_jump_table_base + i"
+            );
+            check_eq!(entry.target_offset, switch_end.wrapping_add(i), c"entry.target_offset == switch_end + i");
             i = i.wrapping_add(1);
-            JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
+            JumpTableTargetOffsetsIterator::inc(&raw mut begin);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(i, large_jump_table_size);
-        rt::check!(_cmp, V8_Fatal, c"i == large_jump_table_size");
-        BytecodeArrayIterator::Advance(iterator);
+        check_eq!(i, large_jump_table_size, c"i == large_jump_table_size");
+        BytecodeArrayIterator::advance(iterator);
         for _ in 0..large_jump_table_size {
-            let _cmp =
-                base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kDebugger);
-            rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
-            BytecodeArrayIterator::Advance(iterator);
+            let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::Debugger);
+            rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kDebugger");
+            BytecodeArrayIterator::advance(iterator);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeArrayIterator::current_bytecode(iterator), bytecode::kReturn);
-        rt::check!(_cmp, V8_Fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
-        BytecodeArrayIterator::Advance(iterator);
-        rt::check!(BytecodeArrayIterator::done(iterator), V8_Fatal, c"iterator.done()");
+        let _cmp = cmp_eq_impl_bytecode(BytecodeArrayIterator::current_bytecode(iterator), Bytecode::Return);
+        rt::check!(_cmp, v8_fatal, c"iterator.current_bytecode() == Bytecode::kReturn");
+        BytecodeArrayIterator::advance(iterator);
+        check!(BytecodeArrayIterator::done(iterator), c"iterator.done()");
     }
 }
 
-pub static BytecodeArrayBuilderTest_WideSwitch_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BYTECODE_ARRAY_BUILDER_TEST_WIDE_SWITCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeArrayBuilderTest_WideSwitch_Test_test_info_() {
-    *BytecodeArrayBuilderTest_WideSwitch_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_6ded);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"WideSwitch".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        948,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_BytecodeArrayBuilderTest(),
-                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+pub unsafe fn start_bytecode_array_builder_test_wide_switch_test_test_info() {
+    *BYTECODE_ARRAY_BUILDER_TEST_WIDE_SWITCH_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrBytecodeArrayBuilderTestWideSwitchTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"WideSwitch".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     948,
-                ),
-                SuiteApiResolver::<BytecodeArrayBuilderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
-                    948,
-                ),
-                unique_ptr_6ded::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeArrayBuilderTest_WideSwitch_Test>>(
-                        TestFactoryImpl::<BytecodeArrayBuilderTest_WideSwitch_Test>::internal_new_75154(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_bytecode_array_builder_test(),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                948,
+            ),
+            SuiteApiResolver::<BytecodeArrayBuilderTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
+                948,
+            ),
+            UniquePtrBytecodeArrayBuilderTestWideSwitchTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayBuilderTestWideSwitchTest>>(TestFactoryImplVtable::<BytecodeArrayBuilderTestWideSwitchTest>::new_bytecode_array_builder_test_wide_switch_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl BytecodeArrayBuilderTest_WideSwitch_Test {
+impl BytecodeArrayBuilderTestWideSwitchTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BytecodeArrayBuilderTest::dtor(this as *mut BytecodeArrayBuilderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        BytecodeArrayBuilderTest::construct(this as *mut BytecodeArrayBuilderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BYTECODE_ARRAY_BUILDER_TEST_WIDE_SWITCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { BytecodeArrayBuilderTest::destroy(this as *mut BytecodeArrayBuilderTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArrayBuilderTestWideSwitchTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeArrayBuilderTestWideSwitchTest),
+    pub delete: unsafe fn(*mut BytecodeArrayBuilderTestWideSwitchTest),
+    pub set_up: unsafe fn(*mut BytecodeArrayBuilderTestWideSwitchTest),
+    pub tear_down: unsafe fn(*mut BytecodeArrayBuilderTestWideSwitchTest),
+    pub test_body: unsafe fn(*mut BytecodeArrayBuilderTestWideSwitchTest),
+    pub setup: unsafe fn(*mut BytecodeArrayBuilderTestWideSwitchTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static BYTECODE_ARRAY_BUILDER_TEST_WIDE_SWITCH_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeArrayBuilderTestWideSwitchTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: BytecodeArrayBuilderTestWideSwitchTestVtable {
+        destroy: BytecodeArrayBuilderTestWideSwitchTest::destroy,
+        delete: |p0| unsafe {
+            BytecodeArrayBuilderTestWideSwitchTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeArrayBuilderTestWideSwitchTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

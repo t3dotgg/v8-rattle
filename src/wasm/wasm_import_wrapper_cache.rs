@@ -6,259 +6,36 @@
 // From src/wasm/wasm-import-wrapper-cache.cc, src/wasm/wasm-import-wrapper-cache.h
 
 use crate::builtin_definitions::builtin;
-use crate::include::v8_internal::kNullAddress;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d8969, __atomic_base_WasmCode_ptr_0};
-use crate::lib::__atomic::memory_order::memory_order_acquire;
-use crate::lib::__memory::shared_ptr::{make_shared_usize_ref, shared_ptr, weak_ptr};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__utility::pair::pair;
-use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_a457};
-use crate::src::base::hashing::kCollidingHash;
-use crate::src::base::logging::V8_Fatal;
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_internal::NULL_ADDRESS;
+use crate::lib::atomic::{AtomicBaseWasmCode, AtomicPtr, MEMORY_ORDER_ACQUIRE};
+use crate::lib::memory::{make_shared_0_2, shared_ptr, weak_ptr};
+use crate::lib::optional::optional;
+use crate::lib::unordered_map::{UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey, eq};
+use crate::lib::utility::pair;
+use crate::src::base::hashing::COLLIDING_HASH;
+use crate::src::base::logging::unreachable;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::builtins::builtins::Builtins;
+use crate::src::codegen::signature::Eq;
 use crate::src::compiler::wasm_compiler::{
-    CompileWasmCapiCallWrapper, CompileWasmImportCallWrapper, CompileWasmJSFastCallWrapper,
+    compile_wasm_capi_call_wrapper, compile_wasm_import_call_wrapper, compile_wasm_js_fast_call_wrapper,
 };
-use crate::src::copies::base::hashing::hash_combine_u8_CanonicalTypeIndex_i32;
+use crate::src::copies::base::hashing::hash_combine_u8_canonical_type_index;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::logging::counters::{Counters, StatsCounter};
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::wasm::function_compiler::WasmCompilationResult;
-use crate::src::wasm::module_instantiate::{ImportCallKind, Suspend, import_call_kind};
+use crate::src::wasm::module_instantiate::{ImportCallKind, Suspend};
 use crate::src::wasm::value_type::CanonicalSig;
-use crate::src::wasm::wasm_code_manager::{WasmCode, WasmCode_Kind};
-use crate::src::wasm::wasm_code_pointer_table::{GetProcessWideWasmCodePointerTable, WasmCodePointerTable};
-use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
-use crate::src::wasm::wasm_objects::UseGenericWasmToJSWrapper;
-use crate::src::wasm::wasm_opcodes::IsJSCompatibleSignature;
-use crate::src::wasm::wasm_wrapper_cache::{WasmWrapperCache, WasmWrapperCache_ModificationScope, WasmWrapperHandle};
-
-impl WasmWrapperHandle {
-    pub unsafe fn ctor_WasmCode_ptr(this: *mut Self, code: *mut WasmCode, addr: usize, signature_hash: usize) {
-        (*this).code_pointer_ = WasmCodePointerTable::AllocateAndInitializeEntry(
-            GetProcessWideWasmCodePointerTable(),
-            addr,
-            signature_hash,
-        );
-        (*this).code_ = __Cr_atomic_d8969::<*mut WasmCode>::new_T(code);
-        if !code.is_null() {
-            WasmCode::IncRef(code);
-        }
-    }
-
-    pub unsafe fn ctor(this: *mut Self, addr: usize, signature_hash: usize) {
-        (*this).code_pointer_ = WasmCodePointerTable::AllocateAndInitializeEntry(
-            GetProcessWideWasmCodePointerTable(),
-            addr,
-            signature_hash,
-        );
-        (*this).code_ = __Cr_atomic_d8969::<*mut WasmCode>::new_T(std::ptr::null_mut::<WasmCode>());
-    }
-
-    pub unsafe fn dtor(this: *mut Self) {
-        let wasm_code = __atomic_base_WasmCode_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).code_.base,
-            memory_order_acquire,
-        );
-        if !wasm_code.is_null() {
-            WasmCode::DecRef(wasm_code);
-        }
-        WasmCodePointerTable::FreeEntry(GetProcessWideWasmCodePointerTable(), (*this).code_pointer_);
-    }
-}
-
-impl WasmImportWrapperCache {
-    pub unsafe fn BuiltinForWrapper(this: *mut Self, key: *const ImportWrapperCacheKey) -> __Cr_optional_15d95<i32> {
-        if (*key).kind != import_call_kind::kJSFunction {
-            return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
-        }
-        if !IsJSCompatibleSignature((*key).sig) {
-            return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(builtin::WasmToJsWrapperInvalidSig);
-        }
-        if UseGenericWasmToJSWrapper((*key).kind, (*key).sig, (*key).suspend) {
-            return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(builtin::WasmToJsWrapperAsm);
-        }
-        __Cr_optional_15d95::<i32>::__Cr_new_fc009()
-    }
-
-    pub unsafe fn Get(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        cache_key: *const ImportWrapperCacheKey,
-    ) -> shared_ptr<WasmWrapperHandle> {
-        {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).base.mutex_));
-            // If we have an entry already, just return that.
-            let it = unordered_map_a457::find_ImportWrapperCacheKey_ref(&raw mut (*this).base.entry_map_, cache_key);
-            if !__Cr_op_eq_T_T_95895::<ImportWrapperCacheKey, weak_ptr<WasmWrapperHandle>>(
-                it,
-                unordered_map_a457::end(&raw mut (*this).base.entry_map_),
-            ) {
-                let mut handle = weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.op_arrow()).second);
-                let _handle = rt::guard(&raw mut handle);
-                if handle.__Cr_to_bool_const_8afed() {
-                    core::mem::forget(_handle);
-                    return handle;
-                }
-            }
-            // Check if we should use a builtin.
-            let mut builtin = Self::BuiltinForWrapper(this, cache_key);
-            if builtin.__Cr_to_bool_const_b2e93() {
-                let call_target =
-                    Builtins::EmbeddedEntryOf(*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut builtin));
-                const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
-                let mut wrapper_handle =
-                    make_shared_usize_ref(call_target, CanonicalSig::signature_hash((*cache_key).sig));
-                let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
-                weak_ptr::<WasmWrapperHandle>::op_assign_1228(
-                    unordered_map_a457::op_index_ImportWrapperCacheKey_ref(&raw mut (*this).base.entry_map_, cache_key),
-                    wrapper_handle,
-                );
-                core::mem::forget(_wrapper_handle);
-                return wrapper_handle;
-            }
-        }
-        // Fall back to compile a new wrapper.
-        rt::local!(parts, pair<WasmCompilationResult, WasmCode_Kind>);
-        Self::CompileWrapper(parts, this, isolate, cache_key);
-        let _parts = rt::guard(parts);
-        let result = &raw mut (*parts).first;
-        let code_kind = &raw mut (*parts).second;
-        {
-            rt::temp!(t_1, WasmCompilationResult);
-            WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
-            <WasmWrapperCache<ImportWrapperCacheKey>>::CacheCompiledWrapper(
-                this as *mut WasmWrapperCache<ImportWrapperCacheKey>,
-                isolate,
-                t_1.live(),
-                *code_kind,
-                *cache_key,
-                <shared_ptr<WasmWrapperHandle>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
-            )
-        }
-    }
-
-    pub unsafe fn HasCodeForTesting(
-        this: *mut Self,
-        kind: ImportCallKind,
-        sig: *const CanonicalSig,
-        expected_arity: i32,
-        suspend: Suspend,
-    ) -> bool {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).base.mutex_));
-        let cache_key = ImportWrapperCacheKey::new(kind, sig, expected_arity, suspend);
-        let it =
-            unordered_map_a457::find_ImportWrapperCacheKey_ref(&raw mut (*this).base.entry_map_, &raw const cache_key);
-        if __Cr_op_eq_T_T_95895::<ImportWrapperCacheKey, weak_ptr<WasmWrapperHandle>>(
-            it,
-            unordered_map_a457::end(&raw mut (*this).base.entry_map_),
-        ) {
-            return false;
-        }
-        let mut handle = weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.op_arrow()).second);
-        let _handle = rt::guard(&raw mut handle);
-        if !handle.__Cr_to_bool_const_8afed() {
-            return false;
-        }
-        WasmWrapperHandle::has_code(handle.op_arrow())
-    }
-
-    pub unsafe fn CompileWrapper(
-        ret: *mut pair<WasmCompilationResult, WasmCode_Kind>,
-        this: *mut Self,
-        isolate: *mut Isolate,
-        cache_key: *const ImportWrapperCacheKey,
-    ) {
-        rt::local!(result, WasmCompilationResult);
-        WasmCompilationResult::ctor(result);
-        let _result = rt::guard(result);
-        let mut code_kind: WasmCode_Kind = 0;
-        match (*cache_key).kind {
-            import_call_kind::kLinkError
-            | import_call_kind::kWasmToWasm
-            | import_call_kind::kReexportedJSFunction
-            | import_call_kind::kWasmToJSFastApi => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            import_call_kind::kJSFunction | import_call_kind::kUseCallBuiltin | import_call_kind::kRuntimeTypeError => {
-                {
-                    rt::temp!(t_1, WasmCompilationResult);
-                    CompileWasmImportCallWrapper(
-                        t_1.p(),
-                        (*cache_key).kind,
-                        (*cache_key).sig,
-                        (*cache_key).expected_arity,
-                        (*cache_key).suspend,
-                    );
-                    WasmCompilationResult::op_assign(result, t_1.live());
-                }
-                code_kind = WasmCode::kWasmToJsWrapper;
-            }
-            import_call_kind::kWasmToCapi => {
-                {
-                    rt::temp!(t_2, WasmCompilationResult);
-                    CompileWasmCapiCallWrapper(t_2.p(), (*cache_key).sig);
-                    WasmCompilationResult::op_assign(result, t_2.live());
-                }
-                code_kind = WasmCode::kWasmToCapiWrapper;
-            }
-            _ => {}
-        }
-        pair::<WasmCompilationResult, WasmCode_Kind>::ctor_WasmCompilationResult_ref(ret, result, &raw mut code_kind);
-    }
-
-    pub unsafe fn CompileWasmJsFastCallWrapper(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        callable: DirectHandle<JSReceiver>,
-        sig: *const CanonicalSig,
-    ) -> shared_ptr<WasmWrapperHandle> {
-        // Note: the wrapper we're about to compile is specific to this
-        // instantiation, so it cannot be shared.
-        rt::local!(result, WasmCompilationResult);
-        CompileWasmJSFastCallWrapper(result, sig, callable);
-        let _result = rt::guard(result);
-        let mut wrapper_handle = make_shared_usize_ref(kNullAddress, CanonicalSig::signature_hash(sig));
-        let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
-        let wasm_code: *mut WasmCode = {
-            let mut cache_scope = <WasmWrapperCache_ModificationScope<ImportWrapperCacheKey>>::new(
-                this as *mut WasmWrapperCache<ImportWrapperCacheKey>,
-            );
-            let _cache_scope = rt::guard(&raw mut cache_scope);
-            {
-                rt::temp!(t_1, WasmCompilationResult);
-                WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
-                <WasmWrapperCache_ModificationScope<ImportWrapperCacheKey>>::AddWrapper(
-                    &raw mut cache_scope,
-                    t_1.live(),
-                    WasmCode::kWasmToJsWrapper,
-                    CanonicalSig::signature_hash(sig),
-                    <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_d58d3(wrapper_handle),
-                )
-            }
-        };
-        // To avoid lock order inversion, code printing must happen after the
-        // end of the {cache_scope}.
-        WasmCode::MaybePrint(wasm_code);
-        StatsCounter::Increment(
-            Counters::wasm_generated_code_size(Isolate::counters(isolate)),
-            WasmCode::instructions(wasm_code).length(),
-        );
-        StatsCounter::Increment(
-            Counters::wasm_reloc_size(Isolate::counters(isolate)),
-            WasmCode::reloc_info(wasm_code).length(),
-        );
-        if WasmEngine::LogWrapperCode(GetWasmEngine(), wasm_code) {
-            // Log the code immediately in the current isolate.
-            WasmEngine::LogOutstandingCodesForIsolate(GetWasmEngine(), isolate);
-        }
-        core::mem::forget(_wrapper_handle);
-        wrapper_handle
-    }
-}
+use crate::src::wasm::wasm_code_manager::{WasmCode, WasmCodeKind};
+use crate::src::wasm::wasm_code_pointer_table::{WasmCodePointerTable, get_process_wide_wasm_code_pointer_table};
+use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
+use crate::src::wasm::wasm_objects::use_generic_wasm_to_js_wrapper;
+use crate::src::wasm::wasm_opcodes::is_js_compatible_signature;
+use crate::src::wasm::wasm_wrapper_cache::{ModificationScope, WasmWrapperCache, WasmWrapperHandle};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -269,6 +46,22 @@ pub struct ImportWrapperCacheKey {
     pub suspend: Suspend,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ImportWrapperCacheKeyHash {
+    pub _empty: u8,
+}
+
+impl ImportWrapperCacheKeyHash {
+    #[inline]
+    pub unsafe fn call(self, key: *const ImportWrapperCacheKey) -> usize {
+        if (*V8_FLAGS.p()).hashes_collide.to_bool() {
+            return COLLIDING_HASH as usize;
+        }
+        hash_combine_u8_canonical_type_index((*key).kind as u8, CanonicalSig::index((*key).sig), (*key).expected_arity)
+    }
+}
+
 impl ImportWrapperCacheKey {
     #[inline]
     pub unsafe fn new(kind: ImportCallKind, sig: *const CanonicalSig, expected_arity: i32, suspend: Suspend) -> Self {
@@ -276,38 +69,16 @@ impl ImportWrapperCacheKey {
     }
 
     #[inline]
-    pub unsafe fn op_eq(this: *const Self, rhs: *const Self) -> bool {
+    pub unsafe fn eq(this: *const Self, rhs: *const Self) -> bool {
         (*this).kind == (*rhs).kind
             && ((*this).sig == (*rhs).sig
                 && ((*this).expected_arity == (*rhs).expected_arity && (*this).suspend == (*rhs).suspend))
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ImportWrapperCacheKey_Hash {
-    pub _empty: u8,
-}
-
-impl ImportWrapperCacheKey_Hash {
-    #[inline]
-    pub unsafe fn call(self, key: *const ImportWrapperCacheKey) -> usize {
-        if (*v8_flags.p()).hashes_collide.to_bool() {
-            return kCollidingHash as usize;
-        }
-        hash_combine_u8_CanonicalTypeIndex_i32((*key).kind, CanonicalSig::index((*key).sig), (*key).expected_arity)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmImportWrapperCache_vtable {
-    pub CompileWrapper: unsafe fn(
-        *mut pair<WasmCompilationResult, WasmCode_Kind>,
-        *mut WasmImportWrapperCache,
-        *mut Isolate,
-        *const ImportWrapperCacheKey,
-    ),
+impl Eq for ImportWrapperCacheKey {
+    #[inline(always)]
+    unsafe fn eq(this: *const Self, rhs: *const Self) -> bool { ImportWrapperCacheKey::eq(this, rhs) }
 }
 
 #[repr(C)]
@@ -316,26 +87,274 @@ pub struct WasmImportWrapperCache {
     pub base: WasmWrapperCache<ImportWrapperCacheKey>,
 }
 
-pub static WasmImportWrapperCache_VTABLE: rt::Const<(rt::VTable<WasmImportWrapperCache_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WasmImportWrapperCache_vtable { CompileWrapper: WasmImportWrapperCache::CompileWrapper },
-    },));
-
 impl WasmImportWrapperCache {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        <WasmWrapperCache<ImportWrapperCacheKey>>::wasm_ctor_a62c3(
-            this as *mut WasmWrapperCache<ImportWrapperCacheKey>,
-        );
-        (*this).base.vptr = &raw const WasmImportWrapperCache_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        <WasmWrapperCache<ImportWrapperCacheKey>>::construct(this as *mut WasmWrapperCache<ImportWrapperCacheKey>);
+        (*this).base.vptr = &raw const WASM_IMPORT_WRAPPER_CACHE_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <WasmWrapperCache<ImportWrapperCacheKey>>::wasm_dtor_40a5d(
-            this as *mut WasmWrapperCache<ImportWrapperCacheKey>,
+    pub unsafe fn destroy(this: *mut Self) {
+        <WasmWrapperCache<ImportWrapperCacheKey>>::destroy(this as *mut WasmWrapperCache<ImportWrapperCacheKey>);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmImportWrapperCacheVtable {
+    pub compile_wrapper: unsafe fn(
+        *mut pair<WasmCompilationResult, WasmCodeKind>,
+        *mut WasmImportWrapperCache,
+        *mut Isolate,
+        *const ImportWrapperCacheKey,
+    ),
+}
+
+pub static WASM_IMPORT_WRAPPER_CACHE_VTABLE: rt::Const<(rt::VTable<WasmImportWrapperCacheVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WasmImportWrapperCacheVtable { compile_wrapper: WasmImportWrapperCache::compile_wrapper },
+    },));
+
+impl WasmWrapperHandle {
+    pub unsafe fn construct_with_code(this: *mut Self, code: *mut WasmCode, addr: usize, signature_hash: usize) {
+        (*this).code_pointer = WasmCodePointerTable::allocate_and_initialize_entry(
+            get_process_wide_wasm_code_pointer_table(),
+            addr,
+            signature_hash,
         );
+        (*this).code = AtomicPtr::<*mut WasmCode>::from_d(code);
+        if !code.is_null() {
+            WasmCode::inc_ref(code);
+        }
+    }
+
+    pub unsafe fn construct(this: *mut Self, addr: usize, signature_hash: usize) {
+        (*this).code_pointer = WasmCodePointerTable::allocate_and_initialize_entry(
+            get_process_wide_wasm_code_pointer_table(),
+            addr,
+            signature_hash,
+        );
+        (*this).code = AtomicPtr::<*mut WasmCode>::from_d(std::ptr::null_mut::<WasmCode>());
+    }
+
+    pub unsafe fn destroy(this: *mut Self) {
+        let wasm_code = AtomicBaseWasmCode::load(&raw const (*this).code.base, MEMORY_ORDER_ACQUIRE);
+        if !wasm_code.is_null() {
+            WasmCode::dec_ref(wasm_code);
+        }
+        WasmCodePointerTable::free_entry(get_process_wide_wasm_code_pointer_table(), (*this).code_pointer);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for WasmWrapperHandle {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { WasmWrapperHandle::destroy(this) }
+}
+
+impl WasmImportWrapperCache {
+    pub unsafe fn builtin_for_wrapper(this: *mut Self, key: *const ImportWrapperCacheKey) -> optional<i32> {
+        if !matches!((*key).kind, ImportCallKind::JSFunction) {
+            return optional::<i32>::new_2();
+        }
+        if !is_js_compatible_signature((*key).sig) {
+            return optional::from_v(builtin::WasmToJsWrapperInvalidSig);
+        }
+        if use_generic_wasm_to_js_wrapper((*key).kind, (*key).sig, (*key).suspend) {
+            return optional::from_v(builtin::WasmToJsWrapperAsm);
+        }
+        optional::<i32>::new_2()
+    }
+
+    pub unsafe fn get(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        cache_key: *const ImportWrapperCacheKey,
+    ) -> shared_ptr<WasmWrapperHandle> {
+        {
+            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).base.mutex));
+            // If we have an entry already, just return that.
+            let it = UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::find(
+                &raw mut (*this).base.entry_map,
+                cache_key,
+            );
+            if !eq::<ImportWrapperCacheKey, weak_ptr<WasmWrapperHandle>>(
+                it,
+                UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::end(&raw mut (*this).base.entry_map),
+            ) {
+                let mut handle = weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.arrow()).second);
+                let _handle = rt::guard(&raw mut handle);
+                if handle.to_bool() {
+                    core::mem::forget(_handle);
+                    return handle;
+                }
+            }
+            // Check if we should use a builtin.
+            let mut builtin = Self::builtin_for_wrapper(this, cache_key);
+            if builtin.to_bool() {
+                let call_target = Builtins::EmbeddedEntryOf(*optional::<i32>::deref_mut(&raw mut builtin));
+                const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
+                let mut wrapper_handle = make_shared_0_2::<usize, usize, WasmWrapperHandle, *mut usize, usize>(
+                    call_target,
+                    CanonicalSig::signature_hash((*cache_key).sig),
+                );
+                let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
+                weak_ptr::<WasmWrapperHandle>::assign(
+                    UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::index(
+                        &raw mut (*this).base.entry_map,
+                        cache_key,
+                    ),
+                    wrapper_handle,
+                );
+                core::mem::forget(_wrapper_handle);
+                return wrapper_handle;
+            }
+        }
+        // Fall back to compile a new wrapper.
+        rt::local!(parts, pair<WasmCompilationResult, WasmCodeKind>);
+        Self::compile_wrapper(parts, this, isolate, cache_key);
+        let _parts = rt::guard(parts);
+        let result = &raw mut (*parts).first;
+        let code_kind = &raw mut (*parts).second;
+        {
+            rt::temp!(t, WasmCompilationResult);
+            WasmCompilationResult::construct_move(t.p(), result);
+            <WasmWrapperCache<ImportWrapperCacheKey>>::cache_compiled_wrapper(
+                this as *mut WasmWrapperCache<ImportWrapperCacheKey>,
+                isolate,
+                t.live(),
+                *code_kind,
+                *cache_key,
+                <shared_ptr<WasmWrapperHandle>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            )
+        }
+    }
+
+    pub unsafe fn has_code_for_testing(
+        this: *mut Self,
+        kind: ImportCallKind,
+        sig: *const CanonicalSig,
+        expected_arity: i32,
+        suspend: Suspend,
+    ) -> bool {
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).base.mutex));
+        let cache_key = ImportWrapperCacheKey::new(kind, sig, expected_arity, suspend);
+        let it = UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::find(
+            &raw mut (*this).base.entry_map,
+            &raw const cache_key,
+        );
+        if eq::<ImportWrapperCacheKey, weak_ptr<WasmWrapperHandle>>(
+            it,
+            UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey::end(&raw mut (*this).base.entry_map),
+        ) {
+            return false;
+        }
+        rt::scoped!(
+            shared_ptr<WasmWrapperHandle>,
+            handle = weak_ptr::<WasmWrapperHandle>::lock(&raw const (*it.arrow()).second)
+        );
+        if !handle.to_bool() {
+            return false;
+        }
+        WasmWrapperHandle::has_code(handle.arrow())
+    }
+
+    pub unsafe fn compile_wrapper(
+        ret: *mut pair<WasmCompilationResult, WasmCodeKind>,
+        this: *mut Self,
+        isolate: *mut Isolate,
+        cache_key: *const ImportWrapperCacheKey,
+    ) {
+        rt::object!(result = WasmCompilationResult::construct());
+        let mut code_kind = WasmCodeKind::WasmFunction;
+        match (*cache_key).kind {
+            ImportCallKind::LinkError
+            | ImportCallKind::WasmToWasm
+            | ImportCallKind::ReexportedJSFunction
+            | ImportCallKind::WasmToJSFastApi => {
+                unreachable!();
+            }
+            ImportCallKind::JSFunction | ImportCallKind::UseCallBuiltin | ImportCallKind::RuntimeTypeError => {
+                {
+                    rt::temp!(t, WasmCompilationResult);
+                    compile_wasm_import_call_wrapper(
+                        t.p(),
+                        (*cache_key).kind,
+                        (*cache_key).sig,
+                        (*cache_key).expected_arity,
+                        (*cache_key).suspend,
+                    );
+                    WasmCompilationResult::assign_move(result, t.live());
+                }
+                code_kind = WasmCodeKind::WasmToJsWrapper;
+            }
+            ImportCallKind::WasmToCapi => {
+                {
+                    rt::temp!(t, WasmCompilationResult);
+                    compile_wasm_capi_call_wrapper(t.p(), (*cache_key).sig);
+                    WasmCompilationResult::assign_move(result, t.live());
+                }
+                code_kind = WasmCodeKind::WasmToCapiWrapper;
+            }
+        }
+        pair::<WasmCompilationResult, WasmCodeKind>::construct_with_u1_3::<*mut WasmCompilationResult>(
+            ret,
+            result,
+            &raw mut code_kind,
+        );
+    }
+
+    pub unsafe fn compile_wasm_js_fast_call_wrapper(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        callable: DirectHandle<JSReceiver>,
+        sig: *const CanonicalSig,
+    ) -> shared_ptr<WasmWrapperHandle> {
+        // Note: the wrapper we're about to compile is specific to this
+        // instantiation, so it cannot be shared.
+        rt::object!(WasmCompilationResult, result = compile_wasm_js_fast_call_wrapper(sig, callable));
+        let mut wrapper_handle = make_shared_0_2::<usize, usize, WasmWrapperHandle, *const usize, usize>(
+            NULL_ADDRESS,
+            CanonicalSig::signature_hash(sig),
+        );
+        let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
+        let wasm_code: *mut WasmCode = {
+            rt::scoped!(
+                ModificationScope<ImportWrapperCacheKey>,
+                cache_scope = <ModificationScope<ImportWrapperCacheKey>>::new(
+                    this as *mut WasmWrapperCache<ImportWrapperCacheKey>
+                )
+            );
+            {
+                rt::temp!(t, WasmCompilationResult);
+                WasmCompilationResult::construct_move(t.p(), result);
+                <ModificationScope<ImportWrapperCacheKey>>::add_wrapper(
+                    &raw mut cache_scope,
+                    t.live(),
+                    WasmCodeKind::WasmToJsWrapper,
+                    CanonicalSig::signature_hash(sig),
+                    <shared_ptr<WasmWrapperHandle>>::new_copy(wrapper_handle),
+                )
+            }
+        };
+        // To avoid lock order inversion, code printing must happen after the
+        // end of the {cache_scope}.
+        WasmCode::maybe_print(wasm_code);
+        StatsCounter::increment(
+            Counters::wasm_generated_code_size(Isolate::counters(isolate)),
+            WasmCode::instructions(wasm_code).length(),
+        );
+        StatsCounter::increment(
+            Counters::wasm_reloc_size(Isolate::counters(isolate)),
+            WasmCode::reloc_info(wasm_code).length(),
+        );
+        if WasmEngine::log_wrapper_code(get_wasm_engine(), wasm_code) {
+            // Log the code immediately in the current isolate.
+            WasmEngine::log_outstanding_codes_for_isolate(get_wasm_engine(), isolate);
+        }
+        core::mem::forget(_wrapper_handle);
+        wrapper_handle
     }
 }

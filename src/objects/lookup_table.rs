@@ -8,6 +8,6 @@ use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBas
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LookupTable_10 {
+pub struct LookupTable {
     pub base: FixedIntegerArrayBase<u32, ByteArray>,
 }

@@ -4,101 +4,107 @@
 //
 // From src/heap/cppgc-js/cpp-heap.cc, src/heap/cppgc-js/cpp-heap.h
 
-use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
-use crate::include::cppgc::heap::{
-    Heap_MarkingType, Heap_SweepingType, StackStartMarker, heap_marking_type, heap_stack_support, heap_sweeping_type,
-};
+use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
+use crate::include::{v8_cppgc, v8_isolate};
+use crate::include::cppgc::platform;
+use crate::include::cppgc::common::EmbedderStackState;
+use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType, StackStartMarker, StackSupport};
 use crate::include::cppgc::heap_consistency::{DisallowGarbageCollectionScope, NoGarbageCollectionScope};
 use crate::include::cppgc::heap_handle::HeapHandle;
-use crate::include::cppgc::heap_statistics::{HeapStatistics, HeapStatistics_DetailLevel};
+use crate::include::cppgc::heap_statistics::{DetailLevel, HeapStatistics};
 use crate::include::cppgc::platform::AllocationSampler;
 use crate::include::cppgc::visitor::Visitor;
-use crate::include::v8_callbacks::{kGCCallbackScheduleIdleGarbageCollection, kNoGCCallbackFlags};
-use crate::include::v8_cppgc::{CppHeapCreateParams, CustomSpaceStatisticsReceiver_vtable};
+use crate::include::v8_callbacks::{GC_CALLBACK_SCHEDULE_IDLE_GARBAGE_COLLECTION, NO_GC_CALLBACK_FLAGS};
+use crate::include::v8_cppgc::{CppHeapCreateParams, CustomSpaceStatisticsReceiverVtable};
 use crate::include::v8_internal::KB;
-use crate::include::v8_isolate::Isolate;
+use crate::include::v8_isolate::GarbageCollectionType;
+use crate::include::v8_locker::Construct;
 use crate::include::v8_metrics::{
     GarbageCollectionBatchedEvents, GarbageCollectionFullMainThreadIncrementalMark,
-    GarbageCollectionFullMainThreadIncrementalSweep, Recorder_ContextId,
+    GarbageCollectionFullMainThreadIncrementalSweep, RecorderContextId,
 };
 use crate::include::v8_platform::{
-    PageAllocator, Platform, Platform_vtable, Task, TaskPriority, TaskRunner, TracingController, task_priority,
+    PageAllocator, Platform, PlatformVtable, Task, TaskPriority, TaskRunner, TracingController,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_CppHeap_ec652, __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Task_abff1, make_unique_T_712,
-    unique_ptr_7166, unique_ptr_CppMarkingState, unique_ptr_CustomSpaceStatisticsReceiver,
-    unique_ptr_EmbedderStackStateScope, unique_ptr_HeapProfilerNativeMoveListener, unique_ptr_JobHandle,
-    unique_ptr_MarkerBase, unique_ptr_MetricRecorder, unique_ptr_MinorGCHeapGrowing,
-    unique_ptr_SweepingOnMutatorThreadObserver, unique_ptr_Visitor,
+use crate::lib::algorithm::min;
+use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_RELAXED};
+use crate::lib::memory::{
+    UniquePtrCollectCustomSpaceStatisticsAtLastGCTask, UniquePtrConcurrentUnifiedHeapMarkingVisitor,
+    UniquePtrConservativeTracedHandlesMarkingVisitor, UniquePtrCppHeap, UniquePtrCppMarkingState,
+    UniquePtrCustomSpaceStatisticsReceiver, UniquePtrEmbedderStackStateScope, UniquePtrHeapProfilerNativeMoveListener,
+    UniquePtrIncrementalMarkingSchedule, UniquePtrJobHandle, UniquePtrJobTask, UniquePtrMarkerBase,
+    UniquePtrMarkingStateBase, UniquePtrMetricRecorder, UniquePtrMetricRecorderAdapter, UniquePtrMinorGCHeapGrowing,
+    UniquePtrMoveListenerImpl, UniquePtrSweepingOnMutatorThreadObserver, UniquePtrTask, UniquePtrVisitor,
+    default_delete, make_shared, make_unique, make_unique_8, make_unique_with_args_2, shared_ptr,
 };
-use crate::lib::__numeric::accumulate::accumulate_607e;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr___optional_destruct_base_48189, __Cr___optional_destruct_base_85709, __Cr_optional_15d95, __Cr_optional_695cf,
-    __optional_move_base_38bf, __optional_move_base_84da, __optional_storage_base_GCCycle,
+use crate::lib::numeric::accumulate_base_page;
+use crate::lib::optional::{
+    NULLOPT, OptionalDestructBaseTrue, OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
+    OptionalMoveBaseWeakProcessingForGlobalHandlesScope, OptionalStorageBaseGCCycle, __optional_destruct_base,
+    optional, optional_2,
 };
-use crate::lib::__vector::vector::{vector_06e0, vector_2f5f, vector_CustomSpaceIndex, vector_unique_ptr_CustomSpaceBase};
 use crate::lib::source_location::{
-    __Cr_source_location___impl_value_0b170, __Cr_source_location___impl_value_49c40,
-    __Cr_source_location___impl_value_8dfcd, source_location,
+    SOURCE_LOCATION_IMPL_138_VALUE, SOURCE_LOCATION_IMPL_188_VALUE, SOURCE_LOCATION_IMPL_644_VALUE, source_location,
 };
 use crate::lib::string::basic_string;
+use crate::lib::vector::{
+    VectorCustomSpaceBase, VectorCustomSpaceIndex, VectorGarbageCollectionFullMainThreadIncrementalMark,
+    VectorGarbageCollectionFullMainThreadIncrementalSweep,
+};
 use crate::opaque::{PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
-use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
+use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::functional::function_ref::FunctionRef;
-use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
+use crate::src::base::logging::{check, check_null, unimplemented, v8_fatal};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::common::assert_scope::{DisallowJSObjectModification, DisallowJavascriptExecution};
-use crate::src::common::globals::{OLD_SPACE, allocation_type, garbage_collection_reason};
-use crate::src::copies::lib::__memory::shared_ptr::{make_shared_804c, make_shared_bool_bool_0};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_6348, make_unique_6d0b, make_unique_6ee1, make_unique_740a, make_unique_CppHeap_0,
-    make_unique_CppMarkingState_9d47, make_unique_EmbedderStackStateScope_0, make_unique_MetricRecorderAdapter_0,
-    make_unique_MinorGCHeapGrowing_0, make_unique_b8a0,
+use crate::src::common::globals::{AllocationSpace, AllocationType, GarbageCollectionReason};
+use crate::src::copies::lib::memory::{
+    make_unique_collect_custom_space_statistics_at_last_gc_task, make_unique_concurrent_unified_heap_marking_visitor,
+    make_unique_cpp_heap, make_unique_embedder_stack_state_scope, make_unique_metric_recorder_adapter,
+    make_unique_minor_gc_heap_growing, make_unique_sweeping_on_mutator_thread_for_global_handles_observer,
+    make_unique_unified_heap_marker,
 };
+use crate::src::execution::isolate::Isolate;
 use crate::src::execution::v8threads::ThreadManager;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::handles::traced_handles::TracedHandles;
 use crate::src::heap::base::incremental_marking_schedule::IncrementalMarkingSchedule;
-use crate::src::heap::base::stack::{Stack, StackVisitor, StackVisitor_vtable};
+use crate::src::heap::base::stack::{Stack, StackVisitor, StackVisitorVtable};
 use crate::src::heap::cppgc_internal::compactor::Compactor;
 use crate::src::heap::cppgc_internal::concurrent_marker::ConcurrentMarkerBase;
-use crate::src::heap::cppgc_internal::garbage_collector::{GarbageCollector, GarbageCollector_vtable};
-use crate::src::heap::cppgc_internal::globals::{kMB, kPageSize};
+use crate::src::heap::cppgc_internal::garbage_collector::{GarbageCollector, GarbageCollectorVtable};
+use crate::src::heap::cppgc_internal::globals::{MB, PAGE_SIZE};
 use crate::src::heap::cppgc_internal::heap_base::{
-    ClassNameAsHeapObjectNameScope, HeapBase, MoveListener, MoveListener_vtable,
+    ClassNameAsHeapObjectNameScope, HeapBase, MoveListener, MoveListenerVtable,
 };
 use crate::src::heap::cppgc_internal::heap_config::{
-    CollectionType, GCConfig, MarkingConfig, SweepingConfig, SweepingConfig_CompactableSpaceHandling, collection_type,
-    free_memory_handling, marking_config_is_forced_gc,
+    CollectionType, CompactableSpaceHandling, FreeMemoryHandling, GCConfig, IsForcedGC, MarkingConfig, SweepingConfig,
 };
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::heap_space::BaseSpace;
-use crate::src::heap::cppgc_internal::marker::MarkerBase;
+use crate::src::heap::cppgc_internal::marker::{MarkerBase, MarkerBaseWriteBarrierType};
 use crate::src::heap::cppgc_internal::marking_state::{ConcurrentMarkingState, MarkingStateBase, MutatorMarkingState};
 use crate::src::heap::cppgc_internal::marking_visitor::ConservativeMarkingVisitor;
 use crate::src::heap::cppgc_internal::marking_worklists::MarkingWorklists;
 use crate::src::heap::cppgc_internal::metric_recorder::{
-    MetricRecorder, MetricRecorder_GCCycle, MetricRecorder_MainThreadIncrementalMark,
-    MetricRecorder_MainThreadIncrementalSweep, metric_recorder_gc_cycle_type,
+    GCCycle, GCCycleType, MainThreadIncrementalMark, MainThreadIncrementalSweep, MetricRecorder,
 };
 use crate::src::heap::cppgc_internal::object_allocator::{AllocationHandle, ObjectAllocator};
-use crate::src::heap::cppgc_internal::platform::{FatalOutOfMemoryHandler, GetGlobalOOMHandler, GetGlobalPageAllocator};
+use crate::src::heap::cppgc_internal::platform::{
+    FatalOutOfMemoryHandler, get_global_oom_handler, get_global_page_allocator,
+};
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::src::heap::cppgc_internal::stats_collector::{
-    StatsCollector, StatsCollector_AllocationObserver, StatsCollector_AllocationObserver_vtable,
-    StatsCollector_InternalScope,
+    ScopeContext, StatsCollector, StatsCollectorAllocationObserver, StatsCollectorAllocationObserverVtable,
+    StatsCollectorInternalScope, StatsCollectorScopeId, TraceCategory,
 };
-use crate::src::heap::cppgc_internal::sweeper::{Sweeper, Sweeper_SweepingOnMutatorThreadObserver};
+use crate::src::heap::cppgc_internal::sweeper::{Sweeper, SweepingOnMutatorThreadObserver};
 use crate::src::heap::cppgc_internal::unmarker::SequentialUnmarker;
 use crate::src::heap::cppgc_internal::visitor::ConservativeTracingVisitor;
 use crate::src::heap::cppgc_js::cpp_marking_state::CppMarkingState;
@@ -108,120 +114,497 @@ use crate::src::heap::cppgc_js::unified_heap_marking_visitor::{
     ConcurrentUnifiedHeapMarkingVisitor, MutatorUnifiedHeapMarkingVisitor,
 };
 use crate::src::heap::gc_tracer::GCTracer;
-use crate::src::heap::heap::{EmbedderStackStateScope, GCFlag, Heap, embedder_stack_state_origin, gc_flag};
+use crate::src::heap::heap::{EmbedderStackStateOrigin, EmbedderStackStateScope, GCFlag, Heap};
 use crate::src::heap::heap_allocator::HeapAllocator;
 use crate::src::heap::incremental_marking::IncrementalMarking;
 use crate::src::heap::mark_compact::MarkCompactCollector;
-use crate::src::heap::marking_worklist::MarkingWorklists_Local;
-use crate::src::heap::minor_mark_sweep::{
-    MinorMarkSweepCollector, MinorMarkSweepCollector_MarkRootsFromTracedHandles_Lambda,
-};
+use crate::src::heap::marking_worklist::MarkingWorklistsLocal;
+use crate::src::heap::minor_mark_sweep::{MarkRootsFromTracedHandlesClosure, MinorMarkSweepCollector};
 use crate::src::heap::traced_handles_marking_visitor::ConservativeTracedHandlesMarkingVisitor;
-use crate::src::init::v8::{V8, V8_kNoOOMDetails};
+use crate::src::init::v8::{NO_OOM_DETAILS, V8};
 use crate::src::logging::metrics::Recorder;
 use crate::src::objects::contexts::NativeContext;
-use crate::src::objects::tagged::internal_Tagged_351e1;
-use crate::src::objects::union::Union_JSObject_bc8a;
+use crate::src::objects::tagged::TaggedUnion;
+use crate::src::objects::union::UnionCppHeapExternalObject;
 use crate::src::profiler::heap_profiler::{HeapProfiler, HeapProfilerNativeMoveListener};
 use rt::offset_of;
 
+/// A C++ heap implementation used with V8 to implement unified heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MinorGCHeapGrowing_vtable {
-    pub AllocatedObjectSizeIncreased: unsafe fn(*mut MinorGCHeapGrowing, usize),
-    pub AllocatedObjectSizeDecreased: unsafe fn(*mut MinorGCHeapGrowing, usize),
-    pub ResetAllocatedObjectSize: unsafe fn(*mut MinorGCHeapGrowing, usize),
-    pub AllocatedSizeIncreased: unsafe fn(*mut MinorGCHeapGrowing, usize),
-    pub AllocatedSizeDecreased: unsafe fn(*mut MinorGCHeapGrowing, usize),
-    pub destroy: unsafe fn(*mut MinorGCHeapGrowing),
-    pub delete: unsafe fn(*mut MinorGCHeapGrowing),
+pub struct CppHeap {
+    pub base_heap_base: HeapBase,
+    pub base_cpp_heap: v8_cppgc::CppHeap,
+    pub base_allocation_observer: StatsCollectorAllocationObserver,
+    pub base_garbage_collector: GarbageCollector,
+    pub isolate: *mut Isolate,
+    pub heap: *mut Heap,
+    /// Token to indicate that the isolate is alive. The token is only reset to
+    /// false when the CppHeap gets released from the isolate. Otherwise, the
+    /// CppHeap dies together with the isolate, and therefore the token never has
+    /// to be set to false.
+    pub isolate_alive_token: shared_ptr<bool>,
+    pub marking_done: bool,
+    /// |collection_type| is initialized when marking is in progress.
+    pub collection_type: optional<CollectionType>,
+    pub current_gc_flags: Flags<GarbageCollectionFlagValues, u8>,
+    pub minor_gc_heap_growing: UniquePtrMinorGCHeapGrowing,
+    pub cross_heap_remembered_set: CrossHeapRememberedSet,
+    pub sweeping_on_mutator_thread_observer: UniquePtrSweepingOnMutatorThreadObserver,
+    /// Buffered allocated bytes. Reporting allocated bytes to V8 can trigger a GC
+    /// atomic pause. Allocated bytes are buffer in case this is temporarily
+    /// prohibited.
+    pub buffered_allocated_bytes: isize,
+    pub in_detached_testing_mode: bool,
+    pub force_incremental_marking_for_testing: bool,
+    pub force_incremental_sweeping_for_testing: bool,
+    pub is_in_v8_marking_step: bool,
+    /// Used size of objects. Reported to V8's regular heap growing strategy.
+    pub used_size: AtomicUsize,
+    /// Total bytes allocated. Monotonically increasing value. Used to
+    /// approximate allocation rate.
+    pub allocated_size: usize,
+    /// Limit for |allocated_size| in bytes to avoid checking for starting a GC
+    /// on each increment.
+    pub allocated_size_limit_for_check: usize,
+    pub detached_override_stack_state: optional<EmbedderStackState>,
+    pub override_stack_state_scope: UniquePtrEmbedderStackStateScope,
+    /// Use standalone RNG to avoid initialization order dependency.
+    pub allocation_timeout_rng: optional<RandomNumberGenerator>,
+    pub is_detached: bool,
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GarbageCollectionFlagValues {
+    NoFlags = 0,
+    ReduceMemory = 1 << 1,
+    Forced = 1 << 2,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderAdapter {
+    pub base: MetricRecorder,
+    pub cpp_heap: *mut CppHeap,
+    pub incremental_mark_batched_events: GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalMark>,
+    pub incremental_sweep_batched_events:
+        GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalSweep>,
+    pub last_full_gc_event: optional<GCCycle>,
+    pub last_young_gc_event: optional<GCCycle>,
+    pub last_incremental_mark_event: optional<MainThreadIncrementalMark>,
+}
+
+impl MetricRecorderAdapter {
+    pub const MAX_BATCHED_EVENTS: i32 = 16;
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, cpp_heap: *mut CppHeap) {
+        *(this as *mut MetricRecorder) = MetricRecorder::new();
+        (*this).base.vptr = &raw const METRIC_RECORDER_ADAPTER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).cpp_heap = cpp_heap;
+        (*this).incremental_mark_batched_events =
+            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::new();
+        (*this).incremental_sweep_batched_events =
+            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::new();
+        optional::<GCCycle>::construct(&raw mut (*this).last_full_gc_event);
+        optional::<GCCycle>::construct(&raw mut (*this).last_young_gc_event);
+        (*this).last_incremental_mark_event = optional::<MainThreadIncrementalMark>::new();
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderAdapterVtable {
+    pub destroy: unsafe fn(*mut MetricRecorderAdapter),
+    pub delete: unsafe fn(*mut MetricRecorderAdapter),
+    pub add_main_thread_event: unsafe fn(*mut MetricRecorderAdapter, *const GCCycle),
+    pub add_main_thread_event_2: unsafe fn(*mut MetricRecorderAdapter, *const MainThreadIncrementalMark),
+    pub add_main_thread_event_3: unsafe fn(*mut MetricRecorderAdapter, *const MainThreadIncrementalSweep),
+}
+
+impl MetricRecorderAdapter {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::destroy(
+            &raw mut (*this).incremental_sweep_batched_events,
+        );
+        GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::destroy(
+            &raw mut (*this).incremental_mark_batched_events,
+        );
+        MetricRecorder::destroy(this as *mut MetricRecorder);
+    }
+}
+
+pub static METRIC_RECORDER_ADAPTER_VTABLE: rt::Const<(rt::VTable<MetricRecorderAdapterVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MetricRecorderAdapterVtable {
+            destroy: MetricRecorderAdapter::destroy,
+            delete: |p0| unsafe {
+                MetricRecorderAdapter::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            add_main_thread_event: MetricRecorderAdapter::add_main_thread_event,
+            add_main_thread_event_2: MetricRecorderAdapter::add_main_thread_event_main_thread_incremental_mark,
+            add_main_thread_event_3: MetricRecorderAdapter::add_main_thread_event_main_thread_incremental_sweep,
+        },
+    },));
+
+impl CppHeap {
+    #[inline]
+    pub unsafe fn from(heap: *mut v8_cppgc::CppHeap) -> *mut Self {
+        if heap.is_null() {
+            std::ptr::null_mut::<Self>()
+        } else {
+            (heap as *mut u8).sub(offset_of!(Self, base_cpp_heap)) as *mut Self
+        }
+    }
+
+    #[inline]
+    pub unsafe fn as_base(this: *mut Self) -> *mut HeapBase { this as *mut HeapBase }
+
+    #[inline]
+    pub unsafe fn reset_allocated_object_size(this: *mut Self, p1: usize) {}
+
+    #[inline]
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+
+    #[inline]
+    pub unsafe fn isolate_alive_token(this: *const Self) -> shared_ptr<bool> {
+        <shared_ptr<bool>>::new_copy((*this).isolate_alive_token)
+    }
+
+    #[inline]
+    pub unsafe fn invalidate_isolate_alive_token(this: *mut Self) {
+        *(*this).isolate_alive_token.deref() = false;
+        <shared_ptr<bool>>::reset(&raw mut (*this).isolate_alive_token);
+    }
+
+    #[inline]
+    pub unsafe fn used_size(this: *const Self) -> usize {
+        AtomicBaseUsize::load(&raw const (*this).used_size.base.base, MEMORY_ORDER_RELAXED)
+    }
+
+    #[inline]
+    pub unsafe fn allocated_size(this: *const Self) -> usize { (*this).allocated_size }
+
+    /// Only meaningful for a heap attached to an isolate: compact_and_sweep()
+    /// requires atomic sweeping when there is no isolate.
+    #[inline]
+    pub unsafe fn set_force_incremental_sweeping_for_testing(this: *mut Self, value: bool) {
+        (*this).force_incremental_sweeping_for_testing = value;
+    }
+
+    #[inline]
+    pub unsafe fn finalize_incremental_garbage_collection_if_needed(this: *mut Self, p1: EmbedderStackState) {
+        // For unified heap, CppHeap shouldn't finalize independently (i.e.
+        // finalization is not needed). We only mark marking has done so that V8
+        // can observe that Oilpan is finished.
+        (*this).marking_done = true;
+    }
+
+    #[inline]
+    pub unsafe fn tracing_initialized(this: *const Self) -> bool {
+        (*this).collection_type.base.base.base.base.base.has_value()
+    }
+
+    #[inline]
+    pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CppHeapVtable {
+    pub on_move: unsafe fn(*mut CppHeap, *mut u8, *mut u8, usize),
+    pub destroy: unsafe fn(*mut CppHeap),
+    pub delete: unsafe fn(*mut CppHeap),
+    pub stack: unsafe fn(*mut CppHeap) -> *mut Stack,
+    pub set_override_stack_state: unsafe fn(*mut CppHeap, i32),
+    pub clear_overridden_stack_state: unsafe fn(*mut CppHeap),
+    pub is_gc_forbidden: unsafe fn(*const CppHeap) -> bool,
+    pub start_incremental_garbage_collection_for_testing: unsafe fn(*mut CppHeap),
+    pub finalize_incremental_garbage_collection_for_testing: unsafe fn(*mut CppHeap, i32),
+    pub current_thread_is_heap_thread: unsafe fn(*const CppHeap) -> bool,
+    pub finalize_incremental_garbage_collection_if_needed: unsafe fn(*mut CppHeap, i32),
+    pub is_gc_allowed: unsafe fn(*const CppHeap) -> bool,
+    pub allocated_object_size_increased: unsafe fn(*mut CppHeap, usize),
+    pub allocated_object_size_decreased: unsafe fn(*mut CppHeap, usize),
+    pub reset_allocated_object_size: unsafe fn(*mut CppHeap, usize),
+    pub collect_garbage: unsafe fn(*mut CppHeap, GCConfig),
+    pub overridden_stack_state: unsafe fn(*const CppHeap) -> optional<EmbedderStackState>,
+    pub start_incremental_garbage_collection: unsafe fn(*mut CppHeap, GCConfig),
+    pub retry_allocate: unsafe fn(*mut CppHeap, FunctionRef<unsafe fn(usize) -> bool>) -> bool,
+    pub epoch: unsafe fn(*const CppHeap) -> usize,
+    pub update_allocation_timeout: unsafe fn(*mut CppHeap) -> optional<i32>,
+}
+
+pub static CPP_HEAP_VTABLE: rt::Const<(
+    rt::VTable<CppHeapVtable>,
+    rt::VTable<v8_cppgc::CppHeapVtable>,
+    rt::VTable<StatsCollectorAllocationObserverVtable>,
+    rt::VTable<GarbageCollectorVtable>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: CppHeapVtable {
+            on_move: |p0, p1, p2, p3| unsafe { HeapBase::on_move(p0 as *mut HeapBase, p1, p2, p3) },
+            destroy: CppHeap::destroy,
+            delete: |p0| unsafe {
+                CppHeap::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            stack: CppHeap::stack,
+            set_override_stack_state: |p0, p1| unsafe {
+                CppHeap::set_override_stack_state(p0, EmbedderStackState::embedder_stack_state(p1))
+            },
+            clear_overridden_stack_state: CppHeap::clear_overridden_stack_state,
+            is_gc_forbidden: |p0| unsafe { HeapBase::is_gc_forbidden(p0 as *const HeapBase) },
+            start_incremental_garbage_collection_for_testing: CppHeap::start_incremental_garbage_collection_for_testing,
+            finalize_incremental_garbage_collection_for_testing: |p0, p1| unsafe {
+                CppHeap::finalize_incremental_garbage_collection_for_testing(
+                    p0,
+                    EmbedderStackState::embedder_stack_state(p1),
+                )
+            },
+            current_thread_is_heap_thread: CppHeap::current_thread_is_heap_thread,
+            finalize_incremental_garbage_collection_if_needed: |p0, p1| unsafe {
+                CppHeap::finalize_incremental_garbage_collection_if_needed(
+                    p0,
+                    EmbedderStackState::embedder_stack_state(p1),
+                )
+            },
+            is_gc_allowed: CppHeap::is_gc_allowed,
+            allocated_object_size_increased: CppHeap::allocated_object_size_increased,
+            allocated_object_size_decreased: CppHeap::allocated_object_size_decreased,
+            reset_allocated_object_size: CppHeap::reset_allocated_object_size,
+            collect_garbage: CppHeap::collect_garbage,
+            overridden_stack_state: CppHeap::overridden_stack_state,
+            start_incremental_garbage_collection: CppHeap::start_incremental_garbage_collection,
+            retry_allocate: CppHeap::retry_allocate,
+            epoch: CppHeap::epoch,
+            update_allocation_timeout: CppHeap::update_allocation_timeout,
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(CppHeap, base_cpp_heap) as isize),
+        type_info: std::ptr::null(),
+        slots: v8_cppgc::CppHeapVtable {
+            destroy: |p0| unsafe {
+                CppHeap::destroy((p0 as *mut u8).sub(offset_of!(CppHeap, base_cpp_heap)) as *mut CppHeap)
+            },
+            delete: |p0| unsafe {
+                CppHeap::destroy((p0 as *mut u8).sub(offset_of!(CppHeap, base_cpp_heap)) as *mut CppHeap);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(CppHeap, base_cpp_heap)) as *mut rt::c_void);
+            },
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(CppHeap, base_allocation_observer) as isize),
+        type_info: std::ptr::null(),
+        slots: StatsCollectorAllocationObserverVtable {
+            allocated_object_size_increased: |p0, p1| unsafe {
+                CppHeap::allocated_object_size_increased(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_allocation_observer)) as *mut CppHeap,
+                    p1,
+                )
+            },
+            allocated_object_size_decreased: |p0, p1| unsafe {
+                CppHeap::allocated_object_size_decreased(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_allocation_observer)) as *mut CppHeap,
+                    p1,
+                )
+            },
+            reset_allocated_object_size: |p0, p1| unsafe {
+                CppHeap::reset_allocated_object_size(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_allocation_observer)) as *mut CppHeap,
+                    p1,
+                )
+            },
+            allocated_size_increased: |p0, p1| unsafe {
+                StatsCollectorAllocationObserver::allocated_size_increased(p0, p1)
+            },
+            allocated_size_decreased: |p0, p1| unsafe {
+                StatsCollectorAllocationObserver::allocated_size_decreased(p0, p1)
+            },
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(CppHeap, base_garbage_collector) as isize),
+        type_info: std::ptr::null(),
+        slots: GarbageCollectorVtable {
+            collect_garbage: |p0, p1| unsafe {
+                CppHeap::collect_garbage(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_garbage_collector)) as *mut CppHeap,
+                    p1,
+                )
+            },
+            start_incremental_garbage_collection: |p0, p1| unsafe {
+                CppHeap::start_incremental_garbage_collection(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_garbage_collector)) as *mut CppHeap,
+                    p1,
+                )
+            },
+            retry_allocate: |p0, p1| unsafe {
+                CppHeap::retry_allocate(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_garbage_collector)) as *mut CppHeap,
+                    p1,
+                )
+            },
+            epoch: |p0| unsafe {
+                CppHeap::epoch((p0 as *const u8).sub(offset_of!(CppHeap, base_garbage_collector)) as *const CppHeap)
+            },
+            overridden_stack_state: |p0| unsafe {
+                CppHeap::overridden_stack_state(
+                    (p0 as *const u8).sub(offset_of!(CppHeap, base_garbage_collector)) as *const CppHeap
+                )
+            },
+            set_override_stack_state: |p0, p1| unsafe {
+                CppHeap::set_override_stack_state(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_garbage_collector)) as *mut CppHeap,
+                    EmbedderStackState::embedder_stack_state(p1),
+                )
+            },
+            clear_overridden_stack_state: |p0| unsafe {
+                CppHeap::clear_overridden_stack_state(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_garbage_collector)) as *mut CppHeap
+                )
+            },
+            update_allocation_timeout: |p0| unsafe {
+                CppHeap::update_allocation_timeout(
+                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_garbage_collector)) as *mut CppHeap
+                )
+            },
+        },
+    },
+));
+
+impl CppHeap {
+    #[inline(always)]
+    pub unsafe fn remember_cross_heap_reference_if_needed(
+        this: *mut Self,
+        host_obj: TaggedUnion<UnionCppHeapExternalObject>,
+        value: *mut rt::c_void,
+    ) {
+        if !HeapBase::generational_gc_supported(this as *const HeapBase) {
+            return;
+        }
+        CrossHeapRememberedSet::remember_reference_if_needed(
+            &raw mut (*this).cross_heap_remembered_set,
+            (*this).isolate,
+            host_obj,
+            value,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn visit_cross_heap_remembered_set_if_needed(this: *mut Self, f: MarkRootsFromTracedHandlesClosure) {
+        if !HeapBase::generational_gc_supported(this as *const HeapBase) {
+            return;
+        }
+        CrossHeapRememberedSet::visit(&raw mut (*this).cross_heap_remembered_set, (*this).isolate, f);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MinorGCHeapGrowing {
-    pub base: StatsCollector_AllocationObserver,
-    pub stats_collector_: *mut StatsCollector,
-    pub initial_heap_size_: usize,
-    /// See ConfigureLimit().
-    pub limit_for_atomic_gc_: usize,
+    pub base: StatsCollectorAllocationObserver,
+    pub stats_collector: *mut StatsCollector,
+    pub initial_heap_size: usize,
+    /// See configure_limit().
+    pub limit_for_atomic_gc: usize,
 }
 
-pub static MinorGCHeapGrowing_VTABLE: rt::Const<(rt::VTable<MinorGCHeapGrowing_vtable>,)> =
+impl MinorGCHeapGrowing {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, stats_collector: *mut StatsCollector) {
+        *(this as *mut StatsCollectorAllocationObserver) = StatsCollectorAllocationObserver::new();
+        (*this).base.vptr = &raw const MINOR_GC_HEAP_GROWING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).stats_collector = stats_collector;
+        (*this).initial_heap_size = 1 * MB;
+        (*this).limit_for_atomic_gc = 0;
+        StatsCollector::register_observer(stats_collector, this as *mut StatsCollectorAllocationObserver);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn allocated_object_size_increased(this: *mut Self, p1: usize) {}
+
+    #[inline]
+    pub unsafe fn allocated_object_size_decreased(this: *mut Self, p1: usize) {}
+
+    #[inline]
+    pub unsafe fn reset_allocated_object_size(this: *mut Self, allocated_object_size: usize) {
+        Self::configure_limit(this, allocated_object_size);
+    }
+
+    #[inline]
+    pub unsafe fn configure_limit(this: *mut Self, allocated_object_size: usize) {
+        // Constant growing factor for growing the heap limit.
+        // For smaller heaps, allow allocating at least LAB in each regular space
+        // before triggering GC again.
+        let size = allocated_object_size.max((*this).initial_heap_size);
+        (*this).limit_for_atomic_gc =
+            rt::f64_to_usize(size as f64 * GROWING_FACTOR).max(size.wrapping_add(MIN_LIMIT_INCREASE));
+    }
+}
+
+/// Constant growing factor for growing the heap limit.
+pub const GROWING_FACTOR: f64 = 1.5;
+
+/// For smaller heaps, allow allocating at least LAB in each regular space
+/// before triggering GC again.
+pub const MIN_LIMIT_INCREASE: usize = PAGE_SIZE * RawHeap::NUMBER_OF_REGULAR_SPACES;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MinorGCHeapGrowingVtable {
+    pub allocated_object_size_increased: unsafe fn(*mut MinorGCHeapGrowing, usize),
+    pub allocated_object_size_decreased: unsafe fn(*mut MinorGCHeapGrowing, usize),
+    pub reset_allocated_object_size: unsafe fn(*mut MinorGCHeapGrowing, usize),
+    pub allocated_size_increased: unsafe fn(*mut MinorGCHeapGrowing, usize),
+    pub allocated_size_decreased: unsafe fn(*mut MinorGCHeapGrowing, usize),
+    pub destroy: unsafe fn(*mut MinorGCHeapGrowing),
+    pub delete: unsafe fn(*mut MinorGCHeapGrowing),
+}
+
+pub static MINOR_GC_HEAP_GROWING_VTABLE: rt::Const<(rt::VTable<MinorGCHeapGrowingVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MinorGCHeapGrowing_vtable {
-            AllocatedObjectSizeIncreased: MinorGCHeapGrowing::AllocatedObjectSizeIncreased,
-            AllocatedObjectSizeDecreased: MinorGCHeapGrowing::AllocatedObjectSizeDecreased,
-            ResetAllocatedObjectSize: MinorGCHeapGrowing::ResetAllocatedObjectSize,
-            AllocatedSizeIncreased: |p0, p1| unsafe {
-                StatsCollector_AllocationObserver::AllocatedSizeIncreased(
-                    p0 as *mut StatsCollector_AllocationObserver,
+        slots: MinorGCHeapGrowingVtable {
+            allocated_object_size_increased: MinorGCHeapGrowing::allocated_object_size_increased,
+            allocated_object_size_decreased: MinorGCHeapGrowing::allocated_object_size_decreased,
+            reset_allocated_object_size: MinorGCHeapGrowing::reset_allocated_object_size,
+            allocated_size_increased: |p0, p1| unsafe {
+                StatsCollectorAllocationObserver::allocated_size_increased(
+                    p0 as *mut StatsCollectorAllocationObserver,
                     p1,
                 )
             },
-            AllocatedSizeDecreased: |p0, p1| unsafe {
-                StatsCollector_AllocationObserver::AllocatedSizeDecreased(
-                    p0 as *mut StatsCollector_AllocationObserver,
+            allocated_size_decreased: |p0, p1| unsafe {
+                StatsCollectorAllocationObserver::allocated_size_decreased(
+                    p0 as *mut StatsCollectorAllocationObserver,
                     p1,
                 )
             },
-            destroy: MinorGCHeapGrowing::dtor,
+            destroy: MinorGCHeapGrowing::destroy,
             delete: |p0| unsafe {
-                MinorGCHeapGrowing::dtor(p0);
+                MinorGCHeapGrowing::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
         },
     },));
 
-impl MinorGCHeapGrowing {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, stats_collector: *mut StatsCollector) {
-        *(this as *mut StatsCollector_AllocationObserver) = StatsCollector_AllocationObserver::new();
-        (*this).base.vptr = &raw const MinorGCHeapGrowing_VTABLE.0.0.slots as *const rt::Table;
-        (*this).stats_collector_ = stats_collector;
-        (*this).initial_heap_size_ = 1 * kMB;
-        (*this).limit_for_atomic_gc_ = 0;
-        StatsCollector::RegisterObserver(stats_collector, this as *mut StatsCollector_AllocationObserver);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn AllocatedObjectSizeIncreased(this: *mut Self, p1: usize) {}
-
-    #[inline]
-    pub unsafe fn AllocatedObjectSizeDecreased(this: *mut Self, p1: usize) {}
-
-    #[inline]
-    pub unsafe fn ResetAllocatedObjectSize(this: *mut Self, allocated_object_size: usize) {
-        Self::ConfigureLimit(this, allocated_object_size);
-    }
-
-    #[inline]
-    pub unsafe fn ConfigureLimit(this: *mut Self, allocated_object_size: usize) {
-        // Constant growing factor for growing the heap limit.
-        // For smaller heaps, allow allocating at least LAB in each regular space
-        // before triggering GC again.
-        let size = allocated_object_size.max((*this).initial_heap_size_);
-        (*this).limit_for_atomic_gc_ = rt::f64_to_usize(size as f64 * MinorGCHeapGrowing_ConfigureLimit_kGrowingFactor)
-            .max(size.wrapping_add(MinorGCHeapGrowing_ConfigureLimit_kMinLimitIncrease));
-    }
-}
-
-/// Constant growing factor for growing the heap limit.
-pub const MinorGCHeapGrowing_ConfigureLimit_kGrowingFactor: f64 = 1.5;
-
-/// For smaller heaps, allow allocating at least LAB in each regular space
-/// before triggering GC again.
-pub const MinorGCHeapGrowing_ConfigureLimit_kMinLimitIncrease: usize = kPageSize * RawHeap::kNumberOfRegularSpaces;
-
-impl crate::include::v8_cppgc::CppHeap {
-    pub unsafe fn Create(platform: *mut Platform, params: *const CppHeapCreateParams) -> __Cr_unique_ptr_CppHeap_ec652 {
-        __Cr_unique_ptr_CppHeap_ec652::new_CppHeap_abe2(
-            &mut rt::scoped(make_unique_CppHeap_0(
+impl v8_cppgc::CppHeap {
+    pub unsafe fn create(platform: *mut Platform, params: *const CppHeapCreateParams) -> UniquePtrCppHeap {
+        UniquePtrCppHeap::from_unique_ptr_cpp_heap(
+            &mut rt::scoped(make_unique_cpp_heap(
                 platform,
                 &raw const (*params).custom_spaces,
                 (*params).marking_support,
@@ -236,15 +619,15 @@ impl crate::include::v8_cppgc::CppHeap {
     /// *
     /// \returns the opaque handle for allocating objects using
     /// `MakeGarbageCollected()`.
-    pub unsafe fn GetAllocationHandle(this: *mut Self) -> *mut AllocationHandle {
-        HeapBase::object_allocator(CppHeap::From(this) as *mut HeapBase) as *mut AllocationHandle
+    pub unsafe fn get_allocation_handle(this: *mut Self) -> *mut AllocationHandle {
+        HeapBase::object_allocator(CppHeap::from(this) as *mut HeapBase) as *mut AllocationHandle
     }
 
     /// *
     /// \returns the opaque heap handle which may be used to refer to this heap in
     ///  other APIs. Valid as long as the underlying `CppHeap` is alive.
-    pub unsafe fn GetHeapHandle(this: *mut Self) -> *mut HeapHandle {
-        &raw mut (*CppHeap::From(this)).base_HeapBase.base_HeapHandle
+    pub unsafe fn get_heap_handle(this: *mut Self) -> *mut HeapHandle {
+        &raw mut (*CppHeap::from(this)).base_heap_base.base_heap_handle
     }
 
     /// *
@@ -252,12 +635,8 @@ impl crate::include::v8_cppgc::CppHeap {
     ///  statistics or only brief summary statistics.
     /// \returns current CppHeap statistics regarding memory consumption
     ///  and utilization.
-    pub unsafe fn CollectStatistics(
-        ret: *mut HeapStatistics,
-        this: *mut Self,
-        detail_level: HeapStatistics_DetailLevel,
-    ) {
-        HeapBase::CollectStatistics(ret, CppHeap::AsBase(CppHeap::From(this)), detail_level);
+    pub unsafe fn collect_statistics(ret: *mut HeapStatistics, this: *mut Self, detail_level: DetailLevel) {
+        HeapBase::collect_statistics(ret, CppHeap::as_base(CppHeap::from(this)), detail_level);
     }
 
     /// *
@@ -265,16 +644,16 @@ impl crate::include::v8_cppgc::CppHeap {
     ///
     /// \param custom_spaces a collection of custom space indices.
     /// \param receiver an object that gets the results.
-    pub unsafe fn CollectCustomSpaceStatisticsAtLastGC(
+    pub unsafe fn collect_custom_space_statistics_at_last_gc(
         this: *mut Self,
-        custom_spaces: *mut vector_CustomSpaceIndex,
-        mut receiver: unique_ptr_CustomSpaceStatisticsReceiver,
+        custom_spaces: *mut VectorCustomSpaceIndex,
+        mut receiver: UniquePtrCustomSpaceStatisticsReceiver,
     ) {
         let _receiver = rt::guard(&raw mut receiver);
-        CppHeap::CollectCustomSpaceStatisticsAtLastGC(
-            CppHeap::From(this),
-            &mut rt::scoped(vector_CustomSpaceIndex::__Cr_new_T_8c437(custom_spaces)).0,
-            unique_ptr_CustomSpaceStatisticsReceiver::new(&raw mut receiver),
+        CppHeap::collect_custom_space_statistics_at_last_gc(
+            CppHeap::from(this),
+            &mut rt::scoped(VectorCustomSpaceIndex::new_move(custom_spaces)).0,
+            UniquePtrCustomSpaceStatisticsReceiver::new_move(&raw mut receiver),
         );
     }
 
@@ -282,31 +661,31 @@ impl crate::include::v8_cppgc::CppHeap {
     /// Enables a detached mode that allows testing garbage collection using
     /// `cppgc::testing` APIs. Once used, the heap cannot be attached to an
     /// `Isolate` anymore.
-    pub unsafe fn EnableDetachedGarbageCollectionsForTesting(this: *mut Self) {
-        CppHeap::EnableDetachedGarbageCollectionsForTesting(CppHeap::From(this));
+    pub unsafe fn enable_detached_garbage_collections_for_testing(this: *mut Self) {
+        CppHeap::enable_detached_garbage_collections_for_testing(CppHeap::from(this));
     }
 
     /// *
     /// Performs a stop-the-world garbage collection for testing purposes.
     ///
     /// \param stack_state The stack state to assume for the garbage collection.
-    pub unsafe fn CollectGarbageForTesting(this: *mut Self, stack_state: EmbedderStackState) {
-        CppHeap::CollectGarbageForTesting(CppHeap::From(this), collection_type::kMajor, stack_state);
+    pub unsafe fn collect_garbage_for_testing(this: *mut Self, stack_state: EmbedderStackState) {
+        CppHeap::collect_garbage_for_testing(CppHeap::from(this), CollectionType::Major, stack_state);
     }
 
     /// *
     /// Performs a stop-the-world minor garbage collection for testing purposes.
     ///
     /// \param stack_state The stack state to assume for the garbage collection.
-    pub unsafe fn CollectGarbageInYoungGenerationForTesting(this: *mut Self, stack_state: EmbedderStackState) {
-        CppHeap::CollectGarbageForTesting(CppHeap::From(this), collection_type::kMinor, stack_state);
+    pub unsafe fn collect_garbage_in_young_generation_for_testing(this: *mut Self, stack_state: EmbedderStackState) {
+        CppHeap::collect_garbage_for_testing(CppHeap::from(this), CollectionType::Minor, stack_state);
     }
 
     /// *
     /// Controls whether forced garbage collections sweep atomically.
     ///
     /// A forced garbage collection (including
-    /// `Isolate::RequestGarbageCollectionForTesting()`) normally sweeps
+    /// `Isolate::request_garbage_collection_for_testing()`) normally sweeps
     /// atomically, so finalizers have already run by the time the collection
     /// returns. When this is enabled, forced collections instead sweep according
     /// to the heap's sweeping support, leaving finalization deferred as it would
@@ -315,244 +694,256 @@ impl crate::include::v8_cppgc::CppHeap {
     ///
     /// Note that sweeping may then be concurrent; pass `--single-threaded-gc` for
     /// sweeping that only makes progress on the main thread, and use
-    /// `FinishSweepingForTesting()` to close the window deterministically.
-    pub unsafe fn SetForceIncrementalSweepingForTesting(this: *mut Self, value: bool) {
-        CppHeap::SetForceIncrementalSweepingForTesting(CppHeap::From(this), value);
+    /// `finish_sweeping_for_testing()` to close the window deterministically.
+    pub unsafe fn set_force_incremental_sweeping_for_testing(this: *mut Self, value: bool) {
+        CppHeap::set_force_incremental_sweeping_for_testing(CppHeap::from(this), value);
     }
 
     /// *
     /// Finishes any in-progress sweeping, running the finalizers it discovers.
-    pub unsafe fn FinishSweepingForTesting(this: *mut Self) { CppHeap::FinishSweepingIfRunning(CppHeap::From(this)); }
+    pub unsafe fn finish_sweeping_for_testing(this: *mut Self) {
+        CppHeap::finish_sweeping_if_running(CppHeap::from(this));
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppgcPlatformAdapter {
-    pub base: crate::include::cppgc::platform::Platform,
-    pub platform_: *mut Platform,
-    pub page_allocator_: *mut PageAllocator,
-    pub isolate_: *mut Isolate,
-    pub is_in_detached_mode_: bool,
+    pub base: platform::Platform,
+    pub platform: *mut Platform,
+    pub page_allocator: *mut PageAllocator,
+    pub isolate: *mut v8_isolate::Isolate,
+    pub is_in_detached_mode: bool,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CppgcPlatformAdapter_vtable {
-    pub destroy: unsafe fn(*mut CppgcPlatformAdapter),
-    pub delete: unsafe fn(*mut CppgcPlatformAdapter),
-    pub GetPageAllocator: unsafe fn(*mut CppgcPlatformAdapter) -> *mut PageAllocator,
-    pub MonotonicallyIncreasingTime: unsafe fn(*mut CppgcPlatformAdapter) -> f64,
-    pub GetForegroundTaskRunner: unsafe fn(*mut CppgcPlatformAdapter) -> shared_ptr<TaskRunner>,
-    pub GetForegroundTaskRunner_2: unsafe fn(*mut CppgcPlatformAdapter, TaskPriority) -> shared_ptr<TaskRunner>,
-    pub PostJob: unsafe fn(*mut CppgcPlatformAdapter, TaskPriority, usize) -> unique_ptr_JobHandle,
-    pub GetTracingController: unsafe fn(*mut CppgcPlatformAdapter) -> *mut TracingController,
-}
-
-pub static CppgcPlatformAdapter_VTABLE: rt::Const<(rt::VTable<CppgcPlatformAdapter_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CppgcPlatformAdapter_vtable {
-            destroy: CppgcPlatformAdapter::dtor,
-            delete: |p0| unsafe {
-                CppgcPlatformAdapter::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            GetPageAllocator: CppgcPlatformAdapter::GetPageAllocator,
-            MonotonicallyIncreasingTime: CppgcPlatformAdapter::MonotonicallyIncreasingTime,
-            GetForegroundTaskRunner: |p0| unsafe {
-                crate::include::cppgc::platform::Platform::GetForegroundTaskRunner(
-                    p0 as *mut crate::include::cppgc::platform::Platform,
-                )
-            },
-            GetForegroundTaskRunner_2: CppgcPlatformAdapter::GetForegroundTaskRunner,
-            PostJob: |p0, p1, p2| unsafe { CppgcPlatformAdapter::PostJob(p0, p1, rt::same_bytes(p2)) },
-            GetTracingController: CppgcPlatformAdapter::GetTracingController,
-        },
-    },));
 
 impl CppgcPlatformAdapter {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        crate::include::cppgc::platform::Platform::dtor(this as *mut crate::include::cppgc::platform::Platform);
-    }
+    pub unsafe fn destroy(this: *mut Self) { platform::Platform::destroy(this as *mut platform::Platform); }
 
     #[inline]
     pub unsafe fn new(platform: *mut Platform) -> Self {
         let mut this = Self {
-            base: crate::include::cppgc::platform::Platform::new(),
-            platform_: platform,
-            page_allocator_: if !((**(platform as *const *const Platform_vtable)).GetPageAllocator)(platform).is_null()
+            base: platform::Platform::new(),
+            platform,
+            page_allocator: if !((**(platform as *const *const PlatformVtable)).get_page_allocator)(platform).is_null()
             {
-                ((**(platform as *const *const Platform_vtable)).GetPageAllocator)(platform)
+                ((**(platform as *const *const PlatformVtable)).get_page_allocator)(platform)
             } else {
-                GetGlobalPageAllocator()
+                get_global_page_allocator()
             },
-            isolate_: std::ptr::null_mut::<Isolate>(),
-            is_in_detached_mode_: false,
+            isolate: std::ptr::null_mut::<v8_isolate::Isolate>(),
+            is_in_detached_mode: false,
         };
-        this.base.vptr = &raw const CppgcPlatformAdapter_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const CPPGC_PLATFORM_ADAPTER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn GetPageAllocator(this: *mut Self) -> *mut PageAllocator { (*this).page_allocator_ }
+    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { (*this).page_allocator }
 
     #[inline]
-    pub unsafe fn MonotonicallyIncreasingTime(this: *mut Self) -> f64 {
-        ((**((*this).platform_ as *const *const Platform_vtable)).MonotonicallyIncreasingTime)((*this).platform_)
+    pub unsafe fn monotonically_increasing_time(this: *mut Self) -> f64 {
+        ((**((*this).platform as *const *const PlatformVtable)).monotonically_increasing_time)((*this).platform)
     }
 
     #[inline]
-    pub unsafe fn GetForegroundTaskRunner(this: *mut Self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
+    pub unsafe fn get_foreground_task_runner(this: *mut Self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
         // If no Isolate has been set, there's no task runner to leverage for
         // foreground tasks. In detached mode the original platform handles the
         // task runner retrieval.
-        if (*this).isolate_.is_null() && !(*this).is_in_detached_mode_ {
-            return <shared_ptr<TaskRunner>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
+        if (*this).isolate.is_null() && !(*this).is_in_detached_mode {
+            return <shared_ptr<TaskRunner>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        ((**((*this).platform_ as *const *const Platform_vtable)).GetForegroundTaskRunner)(
-            (*this).platform_,
-            (*this).isolate_,
-            priority,
+        ((**((*this).platform as *const *const PlatformVtable)).get_foreground_task_runner)(
+            (*this).platform,
+            (*this).isolate,
+            priority as u8,
         )
     }
 
     #[inline]
-    pub unsafe fn PostJob(
+    pub unsafe fn post_job(
         this: *mut Self,
         priority: TaskPriority,
-        mut job_task: __Cr_unique_ptr_JobTask_1a2db,
-    ) -> unique_ptr_JobHandle {
+        mut job_task: UniquePtrJobTask,
+    ) -> UniquePtrJobHandle {
         let _job_task = rt::guard(&raw mut job_task);
-        Platform::PostJob(
-            (*this).platform_,
+        Platform::post_job(
+            (*this).platform,
             priority,
-            __Cr_unique_ptr_JobTask_1a2db::new(&raw mut job_task),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8dfcd.p() }),
+            UniquePtrJobTask::new_move(&raw mut job_task),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_188_VALUE.p() }),
         )
     }
 
     #[inline]
-    pub unsafe fn GetTracingController(this: *mut Self) -> *mut TracingController {
-        ((**((*this).platform_ as *const *const Platform_vtable)).GetTracingController)((*this).platform_)
+    pub unsafe fn get_tracing_controller(this: *mut Self) -> *mut TracingController {
+        ((**((*this).platform as *const *const PlatformVtable)).get_tracing_controller)((*this).platform)
     }
 
     #[inline]
-    pub unsafe fn SetIsolate(this: *mut Self, isolate: *mut Isolate) { (*this).isolate_ = isolate; }
+    pub unsafe fn set_isolate(this: *mut Self, isolate: *mut v8_isolate::Isolate) { (*this).isolate = isolate; }
 
     #[inline]
-    pub unsafe fn EnableDetachedModeForTesting(this: *mut Self) { (*this).is_in_detached_mode_ = true; }
+    pub unsafe fn enable_detached_mode_for_testing(this: *mut Self) { (*this).is_in_detached_mode = true; }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CppgcPlatformAdapterVtable {
+    pub destroy: unsafe fn(*mut CppgcPlatformAdapter),
+    pub delete: unsafe fn(*mut CppgcPlatformAdapter),
+    pub get_page_allocator: unsafe fn(*mut CppgcPlatformAdapter) -> *mut PageAllocator,
+    pub monotonically_increasing_time: unsafe fn(*mut CppgcPlatformAdapter) -> f64,
+    pub get_foreground_task_runner: unsafe fn(*mut CppgcPlatformAdapter) -> shared_ptr<TaskRunner>,
+    pub get_foreground_task_runner_2: unsafe fn(*mut CppgcPlatformAdapter, u8) -> shared_ptr<TaskRunner>,
+    pub post_job: unsafe fn(*mut CppgcPlatformAdapter, u8, usize) -> UniquePtrJobHandle,
+    pub get_tracing_controller: unsafe fn(*mut CppgcPlatformAdapter) -> *mut TracingController,
+}
+
+pub static CPPGC_PLATFORM_ADAPTER_VTABLE: rt::Const<(rt::VTable<CppgcPlatformAdapterVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: CppgcPlatformAdapterVtable {
+            destroy: CppgcPlatformAdapter::destroy,
+            delete: |p0| unsafe {
+                CppgcPlatformAdapter::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            get_page_allocator: CppgcPlatformAdapter::get_page_allocator,
+            monotonically_increasing_time: CppgcPlatformAdapter::monotonically_increasing_time,
+            get_foreground_task_runner: |p0| unsafe {
+                platform::Platform::get_foreground_task_runner(p0 as *mut platform::Platform)
+            },
+            get_foreground_task_runner_2: |p0, p1| unsafe {
+                CppgcPlatformAdapter::get_foreground_task_runner(p0, TaskPriority::task_priority(p1))
+            },
+            post_job: |p0, p1, p2| unsafe {
+                CppgcPlatformAdapter::post_job(p0, TaskPriority::task_priority(p1), rt::same_bytes(p2))
+            },
+            get_tracing_controller: CppgcPlatformAdapter::get_tracing_controller,
+        },
+    },));
+
+impl New<*mut Platform, false, (), (), (), false> for CppgcPlatformAdapter {
+    #[inline(always)]
+    unsafe fn new(platform: *mut Platform) -> Self { CppgcPlatformAdapter::new(platform) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapConcurrentMarker {
     pub base: ConcurrentMarkerBase,
-    pub v8_heap_: *mut Heap,
-    pub collection_type_: CollectionType,
+    pub v8_heap: *mut Heap,
+    pub collection_type: CollectionType,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapConcurrentMarker_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapConcurrentMarker),
-    pub delete: unsafe fn(*mut UnifiedHeapConcurrentMarker),
-    pub CreateConcurrentMarkingVisitor:
-        unsafe fn(*const UnifiedHeapConcurrentMarker, *mut ConcurrentMarkingState) -> unique_ptr_Visitor,
-}
-
-pub static UnifiedHeapConcurrentMarker_VTABLE: rt::Const<(rt::VTable<UnifiedHeapConcurrentMarker_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UnifiedHeapConcurrentMarker_vtable {
-            destroy: UnifiedHeapConcurrentMarker::dtor,
-            delete: |p0| unsafe {
-                UnifiedHeapConcurrentMarker::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateConcurrentMarkingVisitor: UnifiedHeapConcurrentMarker::CreateConcurrentMarkingVisitor,
-        },
-    },));
 
 impl UnifiedHeapConcurrentMarker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ConcurrentMarkerBase::dtor(this as *mut ConcurrentMarkerBase); }
+    pub unsafe fn destroy(this: *mut Self) { ConcurrentMarkerBase::destroy(this as *mut ConcurrentMarkerBase); }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         heap: *mut HeapBase,
         v8_heap: *mut Heap,
         marking_worklists: *mut MarkingWorklists,
         incremental_marking_schedule: *mut IncrementalMarkingSchedule,
-        platform: *mut crate::include::cppgc::platform::Platform,
+        platform: *mut platform::Platform,
         unified_heap_marking_state: *mut UnifiedHeapMarkingState,
         collection_type: CollectionType,
     ) {
-        ConcurrentMarkerBase::ctor(
+        ConcurrentMarkerBase::construct(
             this as *mut ConcurrentMarkerBase,
             heap,
             marking_worklists,
             incremental_marking_schedule,
             platform,
         );
-        (*this).base.vptr = &raw const UnifiedHeapConcurrentMarker_VTABLE.0.0.slots as *const rt::Table;
-        (*this).v8_heap_ = v8_heap;
-        (*this).collection_type_ = collection_type;
+        (*this).base.vptr = &raw const UNIFIED_HEAP_CONCURRENT_MARKER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).v8_heap = v8_heap;
+        (*this).collection_type = collection_type;
     }
+}
 
-    pub unsafe fn CreateConcurrentMarkingVisitor(
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapConcurrentMarkerVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapConcurrentMarker),
+    pub delete: unsafe fn(*mut UnifiedHeapConcurrentMarker),
+    pub create_concurrent_marking_visitor:
+        unsafe fn(*const UnifiedHeapConcurrentMarker, *mut ConcurrentMarkingState) -> UniquePtrVisitor,
+}
+
+pub static UNIFIED_HEAP_CONCURRENT_MARKER_VTABLE: rt::Const<(rt::VTable<UnifiedHeapConcurrentMarkerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UnifiedHeapConcurrentMarkerVtable {
+            destroy: UnifiedHeapConcurrentMarker::destroy,
+            delete: |p0| unsafe {
+                UnifiedHeapConcurrentMarker::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            create_concurrent_marking_visitor: UnifiedHeapConcurrentMarker::create_concurrent_marking_visitor,
+        },
+    },));
+
+impl UnifiedHeapConcurrentMarker {
+    pub unsafe fn create_concurrent_marking_visitor(
         this: *const Self,
         marking_state: *mut ConcurrentMarkingState,
-    ) -> unique_ptr_Visitor {
-        unique_ptr_Visitor::__Cr_new_T_192_5224d::<ConcurrentUnifiedHeapMarkingVisitor>(
-            &mut rt::scoped(make_unique_6348(
+    ) -> UniquePtrVisitor {
+        UniquePtrVisitor::from_unique_ptr::<
+            UniquePtrConcurrentUnifiedHeapMarkingVisitor,
+            ConcurrentUnifiedHeapMarkingVisitor,
+        >(
+            &mut rt::scoped(make_unique_concurrent_unified_heap_marking_visitor(
                 ConcurrentMarkerBase::heap(this as *const ConcurrentMarkerBase),
-                (*this).v8_heap_,
+                (*this).v8_heap,
                 marking_state,
-                (*this).collection_type_,
+                (*this).collection_type,
             ))
             .0,
         )
     }
 }
 
-pub unsafe fn FatalOutOfMemoryHandlerImpl_plain(p0: *const basic_string<i8>, p1: usize, p2: *mut HeapBase) {
-    FatalOutOfMemoryHandlerImpl(p0, rt::same_bytes(p1), p2)
+pub unsafe fn fatal_out_of_memory_handler_impl_plain(p0: *const basic_string<i8>, p1: usize, p2: *mut HeapBase) {
+    fatal_out_of_memory_handler_impl(p0, rt::same_bytes(p1), p2)
 }
 
-pub unsafe fn FatalOutOfMemoryHandlerImpl(reason: *const basic_string<i8>, p2: SourceLocation, heap: *mut HeapBase) {
-    let cpp_heap = heap as *mut CppHeap;
-    let isolate = CppHeap::isolate(cpp_heap);
-    if (*v8_flags.p()).heap_snapshot_on_oom.to_bool()
-        && !crate::src::execution::isolate::Isolate::has_active_deserializer(isolate)
-    {
-        rt::local!(names_scope, ClassNameAsHeapObjectNameScope);
-        ClassNameAsHeapObjectNameScope::ctor(names_scope, CppHeap::AsBase(cpp_heap));
-        let _names_scope = rt::guard(names_scope);
-        HeapProfiler::WriteSnapshotToDiskAfterGC(
-            Heap::heap_profiler(crate::src::execution::isolate::Isolate::heap(isolate)),
-            HeapProfiler::GetDefaultHeapSnapshotOptionsForTestingUsage(),
-        );
-    }
-    V8::FatalProcessOutOfMemory(isolate, <basic_string<i8>>::__Cr_c_str_const_e0295(reason), V8_kNoOOMDetails.p())
-}
-
-pub unsafe fn GlobalFatalOutOfMemoryHandlerImpl_plain(p0: *const basic_string<i8>, p1: usize, p2: *mut HeapBase) {
-    GlobalFatalOutOfMemoryHandlerImpl(p0, rt::same_bytes(p1), p2)
-}
-
-pub unsafe fn GlobalFatalOutOfMemoryHandlerImpl(
+pub unsafe fn fatal_out_of_memory_handler_impl(
     reason: *const basic_string<i8>,
     p2: SourceLocation,
     heap: *mut HeapBase,
 ) {
-    V8::FatalProcessOutOfMemory(
-        std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
-        <basic_string<i8>>::__Cr_c_str_const_e0295(reason),
-        V8_kNoOOMDetails.p(),
+    let cpp_heap = heap as *mut CppHeap;
+    let isolate = CppHeap::isolate(cpp_heap);
+    if (*V8_FLAGS.p()).heap_snapshot_on_oom.to_bool() && !Isolate::has_active_deserializer(isolate) {
+        rt::object!(names_scope = ClassNameAsHeapObjectNameScope::construct(CppHeap::as_base(cpp_heap)));
+        HeapProfiler::write_snapshot_to_disk_after_gc(
+            Heap::heap_profiler(Isolate::heap(isolate)),
+            HeapProfiler::get_default_heap_snapshot_options_for_testing_usage(),
+        );
+    }
+    V8::fatal_process_out_of_memory(isolate, <basic_string<i8>>::c_str(reason), NO_OOM_DETAILS.p())
+}
+
+pub unsafe fn global_fatal_out_of_memory_handler_impl_plain(p0: *const basic_string<i8>, p1: usize, p2: *mut HeapBase) {
+    global_fatal_out_of_memory_handler_impl(p0, rt::same_bytes(p1), p2)
+}
+
+pub unsafe fn global_fatal_out_of_memory_handler_impl(
+    reason: *const basic_string<i8>,
+    p2: SourceLocation,
+    heap: *mut HeapBase,
+) {
+    V8::fatal_process_out_of_memory(
+        std::ptr::null_mut::<Isolate>(),
+        <basic_string<i8>>::c_str(reason),
+        NO_OOM_DETAILS.p(),
     )
 }
 
@@ -560,80 +951,128 @@ pub unsafe fn GlobalFatalOutOfMemoryHandlerImpl(
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapConservativeMarkingVisitor {
     pub base: ConservativeMarkingVisitor,
-    pub marking_visitor_: unique_ptr_7166,
+    pub marking_visitor: UniquePtrConservativeTracedHandlesMarkingVisitor,
+}
+
+impl UnifiedHeapConservativeMarkingVisitor {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        heap: *mut HeapBase,
+        mutator_marking_state: *mut MutatorMarkingState,
+        visitor: *mut Visitor,
+    ) {
+        ConservativeMarkingVisitor::construct(
+            this as *mut ConservativeMarkingVisitor,
+            heap,
+            mutator_marking_state,
+            visitor,
+        );
+        (*this).base.base_conservative_tracing_visitor.vptr =
+            &raw const UNIFIED_HEAP_CONSERVATIVE_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_stack_visitor.vptr =
+            &raw const UNIFIED_HEAP_CONSERVATIVE_MARKING_VISITOR_VTABLE.0.1.slots as *const rt::Table;
+        (*this).marking_visitor = UniquePtrConservativeTracedHandlesMarkingVisitor::new();
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrConservativeTracedHandlesMarkingVisitor::destroy::<(), (), ()>(&raw mut (*this).marking_visitor);
+        ConservativeMarkingVisitor::destroy(this as *mut ConservativeMarkingVisitor);
+    }
+
+    #[inline]
+    pub unsafe fn set_conservative_traced_handles_marking_visitor(
+        this: *mut Self,
+        mut global_handle_marking_visitor: UniquePtrConservativeTracedHandlesMarkingVisitor,
+    ) {
+        let _global_handle_marking_visitor = rt::guard(&raw mut global_handle_marking_visitor);
+        UniquePtrConservativeTracedHandlesMarkingVisitor::assign_move::<(), ()>(
+            &raw mut (*this).marking_visitor,
+            &raw mut global_handle_marking_visitor,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn trace_conservatively_if_needed(this: *mut Self, address: *const rt::c_void) {
+        ConservativeTracingVisitor::trace_conservatively_if_needed(this as *mut ConservativeTracingVisitor, address);
+        if (*this).marking_visitor.to_bool() {
+            ConservativeTracedHandlesMarkingVisitor::visit_pointer((*this).marking_visitor.arrow(), address);
+        }
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapConservativeMarkingVisitor_vtable {
+pub struct UnifiedHeapConservativeMarkingVisitorVtable {
     pub destroy: unsafe fn(*mut UnifiedHeapConservativeMarkingVisitor),
     pub delete: unsafe fn(*mut UnifiedHeapConservativeMarkingVisitor),
-    pub TraceConservativelyIfNeeded: unsafe fn(*mut UnifiedHeapConservativeMarkingVisitor, *const rt::c_void),
-    pub VisitFullyConstructedConservatively:
+    pub trace_conservatively_if_needed: unsafe fn(*mut UnifiedHeapConservativeMarkingVisitor, *const rt::c_void),
+    pub visit_fully_constructed_conservatively:
         unsafe fn(*mut UnifiedHeapConservativeMarkingVisitor, *mut HeapObjectHeader),
-    pub VisitInConstructionConservatively: unsafe fn(
+    pub visit_in_construction_conservatively: unsafe fn(
         *mut UnifiedHeapConservativeMarkingVisitor,
         *mut HeapObjectHeader,
         Option<unsafe fn(*mut ConservativeTracingVisitor, *const HeapObjectHeader)>,
     ),
-    pub VisitPointer: unsafe fn(*mut UnifiedHeapConservativeMarkingVisitor, *const rt::c_void),
+    pub visit_pointer: unsafe fn(*mut UnifiedHeapConservativeMarkingVisitor, *const rt::c_void),
 }
 
-pub static UnifiedHeapConservativeMarkingVisitor_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapConservativeMarkingVisitor_vtable>,
-    rt::VTable<StackVisitor_vtable>,
+pub static UNIFIED_HEAP_CONSERVATIVE_MARKING_VISITOR_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapConservativeMarkingVisitorVtable>,
+    rt::VTable<StackVisitorVtable>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UnifiedHeapConservativeMarkingVisitor_vtable {
-            destroy: UnifiedHeapConservativeMarkingVisitor::dtor,
+        slots: UnifiedHeapConservativeMarkingVisitorVtable {
+            destroy: UnifiedHeapConservativeMarkingVisitor::destroy,
             delete: |p0| unsafe {
-                UnifiedHeapConservativeMarkingVisitor::dtor(p0);
+                UnifiedHeapConservativeMarkingVisitor::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            TraceConservativelyIfNeeded: UnifiedHeapConservativeMarkingVisitor::TraceConservativelyIfNeeded,
-            VisitFullyConstructedConservatively: |p0, p1| unsafe {
-                ConservativeMarkingVisitor::VisitFullyConstructedConservatively(
+            trace_conservatively_if_needed: UnifiedHeapConservativeMarkingVisitor::trace_conservatively_if_needed,
+            visit_fully_constructed_conservatively: |p0, p1| unsafe {
+                ConservativeMarkingVisitor::visit_fully_constructed_conservatively(
                     p0 as *mut ConservativeMarkingVisitor,
                     p1,
                 )
             },
-            VisitInConstructionConservatively: |p0, p1, p2| unsafe {
-                ConservativeMarkingVisitor::VisitInConstructionConservatively(
+            visit_in_construction_conservatively: |p0, p1, p2| unsafe {
+                ConservativeMarkingVisitor::visit_in_construction_conservatively(
                     p0 as *mut ConservativeMarkingVisitor,
                     p1,
                     p2,
                 )
             },
-            VisitPointer: |p0, p1| unsafe {
-                ConservativeMarkingVisitor::VisitPointer(p0 as *mut ConservativeMarkingVisitor, p1)
+            visit_pointer: |p0, p1| unsafe {
+                ConservativeMarkingVisitor::visit_pointer(p0 as *mut ConservativeMarkingVisitor, p1)
             },
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_StackVisitor) as isize),
+        offset_to_top: -(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_stack_visitor) as isize),
         type_info: std::ptr::null(),
-        slots: StackVisitor_vtable {
+        slots: StackVisitorVtable {
             destroy: |p0| unsafe {
-                UnifiedHeapConservativeMarkingVisitor::dtor(
-                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_StackVisitor))
+                UnifiedHeapConservativeMarkingVisitor::destroy(
+                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_stack_visitor))
                         as *mut UnifiedHeapConservativeMarkingVisitor,
                 )
             },
             delete: |p0| unsafe {
-                UnifiedHeapConservativeMarkingVisitor::dtor(
-                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_StackVisitor))
+                UnifiedHeapConservativeMarkingVisitor::destroy(
+                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_stack_visitor))
                         as *mut UnifiedHeapConservativeMarkingVisitor,
                 );
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_StackVisitor))
+                    (p0 as *mut u8).sub(offset_of!(UnifiedHeapConservativeMarkingVisitor, base.base_stack_visitor))
                         as *mut rt::c_void,
                 );
             },
-            VisitPointer: |p0, p1| unsafe {
-                ConservativeMarkingVisitor::VisitPointer(
-                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_StackVisitor))
+            visit_pointer: |p0, p1| unsafe {
+                ConservativeMarkingVisitor::visit_pointer(
+                    (p0 as *mut u8).sub(offset_of!(ConservativeMarkingVisitor, base_stack_visitor))
                         as *mut ConservativeMarkingVisitor,
                     p1,
                 )
@@ -642,161 +1081,84 @@ pub static UnifiedHeapConservativeMarkingVisitor_VTABLE: rt::Const<(
     },
 ));
 
-impl UnifiedHeapConservativeMarkingVisitor {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        heap: *mut HeapBase,
-        mutator_marking_state: *mut MutatorMarkingState,
-        visitor: *mut Visitor,
-    ) {
-        ConservativeMarkingVisitor::ctor(this as *mut ConservativeMarkingVisitor, heap, mutator_marking_state, visitor);
-        (*this).base.base_ConservativeTracingVisitor.vptr =
-            &raw const UnifiedHeapConservativeMarkingVisitor_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_StackVisitor.vptr =
-            &raw const UnifiedHeapConservativeMarkingVisitor_VTABLE.0.1.slots as *const rt::Table;
-        (*this).marking_visitor_ = unique_ptr_7166::new_157();
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_7166::__Cr_dtor_f9610(&raw mut (*this).marking_visitor_);
-        ConservativeMarkingVisitor::dtor(this as *mut ConservativeMarkingVisitor);
-    }
-
-    #[inline]
-    pub unsafe fn SetConservativeTracedHandlesMarkingVisitor(
-        this: *mut Self,
-        mut global_handle_marking_visitor: unique_ptr_7166,
-    ) {
-        let _global_handle_marking_visitor = rt::guard(&raw mut global_handle_marking_visitor);
-        unique_ptr_7166::op_assign_unique_ptr_7166_ref(
-            &raw mut (*this).marking_visitor_,
-            &raw mut global_handle_marking_visitor,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn TraceConservativelyIfNeeded(this: *mut Self, address: *const rt::c_void) {
-        ConservativeTracingVisitor::TraceConservativelyIfNeeded(this as *mut ConservativeTracingVisitor, address);
-        if (*this).marking_visitor_.to_bool() {
-            ConservativeTracedHandlesMarkingVisitor::VisitPointer((*this).marking_visitor_.op_arrow(), address);
-        }
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapMarker {
     pub base: MarkerBase,
-    pub mutator_unified_heap_marking_state_: UnifiedHeapMarkingState,
-    pub marking_visitor_: MutatorUnifiedHeapMarkingVisitor,
-    pub conservative_marking_visitor_: UnifiedHeapConservativeMarkingVisitor,
-    pub schedule_: shared_ptr<IncrementalMarkingSchedule>,
-    pub concurrent_marker_: UnifiedHeapConcurrentMarker,
+    pub mutator_unified_heap_marking_state: UnifiedHeapMarkingState,
+    pub marking_visitor: MutatorUnifiedHeapMarkingVisitor,
+    pub conservative_marking_visitor: UnifiedHeapConservativeMarkingVisitor,
+    pub schedule: shared_ptr<IncrementalMarkingSchedule>,
+    pub concurrent_marker: UnifiedHeapConcurrentMarker,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapMarker_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapMarker),
-    pub delete: unsafe fn(*mut UnifiedHeapMarker),
-    pub visitor: unsafe fn(*mut UnifiedHeapMarker) -> *mut Visitor,
-    pub conservative_visitor: unsafe fn(*mut UnifiedHeapMarker) -> *mut UnifiedHeapConservativeMarkingVisitor,
-    pub stack_visitor: unsafe fn(*mut UnifiedHeapMarker) -> *mut StackVisitor,
-    pub concurrent_marker: unsafe fn(*mut UnifiedHeapMarker) -> *mut ConcurrentMarkerBase,
-    pub schedule: unsafe fn(*mut UnifiedHeapMarker) -> *mut IncrementalMarkingSchedule,
-    pub ScheduleIncrementalMarkingTask: unsafe fn(*mut UnifiedHeapMarker),
-    pub AdvanceMarkingOnAllocationImpl: unsafe fn(*mut UnifiedHeapMarker),
-}
-
-pub static UnifiedHeapMarker_VTABLE: rt::Const<(rt::VTable<UnifiedHeapMarker_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UnifiedHeapMarker_vtable {
-            destroy: UnifiedHeapMarker::dtor,
-            delete: |p0| unsafe {
-                UnifiedHeapMarker::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            visitor: UnifiedHeapMarker::visitor,
-            conservative_visitor: UnifiedHeapMarker::conservative_visitor,
-            stack_visitor: UnifiedHeapMarker::stack_visitor,
-            concurrent_marker: UnifiedHeapMarker::concurrent_marker,
-            schedule: UnifiedHeapMarker::schedule,
-            ScheduleIncrementalMarkingTask: UnifiedHeapMarker::ScheduleIncrementalMarkingTask,
-            AdvanceMarkingOnAllocationImpl: UnifiedHeapMarker::AdvanceMarkingOnAllocationImpl,
-        },
-    },));
 
 impl UnifiedHeapMarker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        UnifiedHeapConcurrentMarker::dtor(&raw mut (*this).concurrent_marker_);
-        <shared_ptr<IncrementalMarkingSchedule>>::dtor(&raw mut (*this).schedule_);
-        UnifiedHeapConservativeMarkingVisitor::dtor(&raw mut (*this).conservative_marking_visitor_);
-        MutatorUnifiedHeapMarkingVisitor::dtor(&raw mut (*this).marking_visitor_);
-        MarkerBase::dtor(this as *mut MarkerBase);
+    pub unsafe fn destroy(this: *mut Self) {
+        UnifiedHeapConcurrentMarker::destroy(&raw mut (*this).concurrent_marker);
+        <shared_ptr<IncrementalMarkingSchedule>>::destroy(&raw mut (*this).schedule);
+        UnifiedHeapConservativeMarkingVisitor::destroy(&raw mut (*this).conservative_marking_visitor);
+        MutatorUnifiedHeapMarkingVisitor::destroy(&raw mut (*this).marking_visitor);
+        MarkerBase::destroy(this as *mut MarkerBase);
     }
 
     #[inline]
-    pub unsafe fn GetMarkingWorklists(this: *mut Self) -> *mut MarkingWorklists {
-        &raw mut (*this).base.marking_worklists_
+    pub unsafe fn get_marking_worklists(this: *mut Self) -> *mut MarkingWorklists {
+        &raw mut (*this).base.marking_worklists
     }
 
     #[inline]
-    pub unsafe fn GetMutatorMarkingState(this: *mut Self) -> *mut MutatorMarkingState {
-        (*this).marking_visitor_.base.marking_state_ as *mut MutatorMarkingState
+    pub unsafe fn get_mutator_marking_state(this: *mut Self) -> *mut MutatorMarkingState {
+        (*this).marking_visitor.base.marking_state as *mut MutatorMarkingState
     }
 
     #[inline]
-    pub unsafe fn GetMutatorUnifiedHeapMarkingState(this: *mut Self) -> *mut UnifiedHeapMarkingState {
-        &raw mut (*this).mutator_unified_heap_marking_state_
+    pub unsafe fn get_mutator_unified_heap_marking_state(this: *mut Self) -> *mut UnifiedHeapMarkingState {
+        &raw mut (*this).mutator_unified_heap_marking_state
     }
 
     #[inline]
     pub unsafe fn conservative_visitor(this: *mut Self) -> *mut UnifiedHeapConservativeMarkingVisitor {
-        &raw mut (*this).conservative_marking_visitor_
+        &raw mut (*this).conservative_marking_visitor
     }
 
     #[inline]
-    pub unsafe fn ScheduleIncrementalMarkingTask(this: *mut Self) {
-        if (*v8_flags.p()).incremental_marking_unified_schedule.to_bool() {
+    pub unsafe fn schedule_incremental_marking_task(this: *mut Self) {
+        if (*V8_FLAGS.p()).incremental_marking_unified_schedule.to_bool() {
             // Not using stand-alone task from CppHeap.
             return;
         }
-        MarkerBase::ScheduleIncrementalMarkingTask(this as *mut MarkerBase);
+        MarkerBase::schedule_incremental_marking_task(this as *mut MarkerBase);
     }
 
     #[inline]
-    pub unsafe fn AdvanceMarkingOnAllocationImpl(this: *mut Self) {
-        if (*v8_flags.p()).incremental_marking_unified_schedule.to_bool() {
-            IncrementalMarking::AdvanceOnAllocation(Heap::incremental_marking(UnifiedHeapMarkingState::heap(
-                &raw const (*this).mutator_unified_heap_marking_state_,
+    pub unsafe fn advance_marking_on_allocation_impl(this: *mut Self) {
+        if (*V8_FLAGS.p()).incremental_marking_unified_schedule.to_bool() {
+            IncrementalMarking::advance_on_allocation(Heap::incremental_marking(UnifiedHeapMarkingState::heap(
+                &raw const (*this).mutator_unified_heap_marking_state,
             )));
             return;
         }
-        MarkerBase::AdvanceMarkingOnAllocationImpl(this as *mut MarkerBase);
+        MarkerBase::advance_marking_on_allocation_impl(this as *mut MarkerBase);
     }
 
     #[inline]
-    pub unsafe fn AdvanceMarkingOnStep(
+    pub unsafe fn advance_marking_on_step(
         this: *mut Self,
         max_duration: TimeDelta,
-        mut marked_bytes_limit: __Cr_optional_15d95<usize>,
+        mut marked_bytes_limit: optional<usize>,
         stack_state: EmbedderStackState,
     ) -> bool {
-        // This is similar to MarkerBase::IncrementalMarkingStep() with the
+        // This is similar to MarkerBase::incremental_marking_step() with the
         // difference that we accept a duration instead of using the default
         // duration and that the bytes limit is
-        if stack_state == embedder_stack_state::kNoHeapPointers {
-            MutatorMarkingState::FlushNotFullyConstructedObjects(&raw mut (*this).base.mutator_marking_state_);
+        if matches!(stack_state, EmbedderStackState::NoHeapPointers) {
+            MutatorMarkingState::flush_not_fully_constructed_objects(&raw mut (*this).base.mutator_marking_state);
         }
-        if !marked_bytes_limit.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            __Cr_optional_15d95::<usize>::__Cr_emplace_T_467_7cb11(
+        if !marked_bytes_limit.base.base.base.base.base.has_value() {
+            optional::<usize>::emplace(
                 &raw mut marked_bytes_limit,
-                &mut IncrementalMarkingSchedule::GetNextIncrementalStepDuration(
+                &mut IncrementalMarkingSchedule::get_next_incremental_step_duration(
                     Self::schedule(this),
                     StatsCollector::allocated_object_size(HeapBase::stats_collector(MarkerBase::heap(
                         this as *mut MarkerBase,
@@ -804,187 +1166,228 @@ impl UnifiedHeapMarker {
                 ),
             );
         }
-        MarkerBase::AdvanceMarkingWithLimits(
+        MarkerBase::advance_marking_with_limits(
             this as *mut MarkerBase,
             max_duration,
-            *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut marked_bytes_limit),
+            *optional::<usize>::deref_mut(&raw mut marked_bytes_limit),
         )
     }
 
     #[inline]
-    pub unsafe fn visitor(this: *mut Self) -> *mut Visitor { &raw mut (*this).marking_visitor_.base.base.base }
+    pub unsafe fn visitor(this: *mut Self) -> *mut Visitor { &raw mut (*this).marking_visitor.base.base.base }
 
     #[inline]
     pub unsafe fn stack_visitor(this: *mut Self) -> *mut StackVisitor {
-        &raw mut (*this).conservative_marking_visitor_.base.base_StackVisitor
+        &raw mut (*this).conservative_marking_visitor.base.base_stack_visitor
     }
 
     #[inline]
     pub unsafe fn concurrent_marker(this: *mut Self) -> *mut ConcurrentMarkerBase {
-        &raw mut (*this).concurrent_marker_.base
+        &raw mut (*this).concurrent_marker.base
     }
 
     #[inline]
-    pub unsafe fn schedule(this: *mut Self) -> *mut IncrementalMarkingSchedule { (*this).schedule_.get() }
+    pub unsafe fn schedule(this: *mut Self) -> *mut IncrementalMarkingSchedule { (*this).schedule.get() }
+}
 
-    pub unsafe fn ctor(
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapMarkerVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapMarker),
+    pub delete: unsafe fn(*mut UnifiedHeapMarker),
+    pub visitor: unsafe fn(*mut UnifiedHeapMarker) -> *mut Visitor,
+    pub conservative_visitor: unsafe fn(*mut UnifiedHeapMarker) -> *mut UnifiedHeapConservativeMarkingVisitor,
+    pub stack_visitor: unsafe fn(*mut UnifiedHeapMarker) -> *mut StackVisitor,
+    pub concurrent_marker: unsafe fn(*mut UnifiedHeapMarker) -> *mut ConcurrentMarkerBase,
+    pub schedule: unsafe fn(*mut UnifiedHeapMarker) -> *mut IncrementalMarkingSchedule,
+    pub schedule_incremental_marking_task: unsafe fn(*mut UnifiedHeapMarker),
+    pub advance_marking_on_allocation_impl: unsafe fn(*mut UnifiedHeapMarker),
+}
+
+pub static UNIFIED_HEAP_MARKER_VTABLE: rt::Const<(rt::VTable<UnifiedHeapMarkerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UnifiedHeapMarkerVtable {
+            destroy: UnifiedHeapMarker::destroy,
+            delete: |p0| unsafe {
+                UnifiedHeapMarker::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            visitor: UnifiedHeapMarker::visitor,
+            conservative_visitor: UnifiedHeapMarker::conservative_visitor,
+            stack_visitor: UnifiedHeapMarker::stack_visitor,
+            concurrent_marker: UnifiedHeapMarker::concurrent_marker,
+            schedule: UnifiedHeapMarker::schedule,
+            schedule_incremental_marking_task: UnifiedHeapMarker::schedule_incremental_marking_task,
+            advance_marking_on_allocation_impl: UnifiedHeapMarker::advance_marking_on_allocation_impl,
+        },
+    },));
+
+impl UnifiedHeapMarker {
+    pub unsafe fn construct(
         this: *mut Self,
         v8_heap: *mut Heap,
         heap: *mut HeapBase,
         mut incremental_schedule: shared_ptr<IncrementalMarkingSchedule>,
-        platform: *mut crate::include::cppgc::platform::Platform,
+        platform: *mut platform::Platform,
         config: MarkingConfig,
     ) {
         let _incremental_schedule = rt::guard(&raw mut incremental_schedule);
-        MarkerBase::ctor(this as *mut MarkerBase, heap, platform, config);
-        (*this).base.vptr = &raw const UnifiedHeapMarker_VTABLE.0.0.slots as *const rt::Table;
-        UnifiedHeapMarkingState::ctor(
-            &raw mut (*this).mutator_unified_heap_marking_state_,
+        MarkerBase::construct(this as *mut MarkerBase, heap, platform, config);
+        (*this).base.vptr = &raw const UNIFIED_HEAP_MARKER_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapMarkingState::construct(
+            &raw mut (*this).mutator_unified_heap_marking_state,
             v8_heap,
-            std::ptr::null_mut::<MarkingWorklists_Local>(),
+            std::ptr::null_mut::<MarkingWorklistsLocal>(),
             config.collection_type,
         );
-        MutatorUnifiedHeapMarkingVisitor::ctor(
-            &raw mut (*this).marking_visitor_,
+        MutatorUnifiedHeapMarkingVisitor::construct(
+            &raw mut (*this).marking_visitor,
             heap,
-            &raw mut (*this).base.mutator_marking_state_,
-            &raw mut (*this).mutator_unified_heap_marking_state_,
+            &raw mut (*this).base.mutator_marking_state,
+            &raw mut (*this).mutator_unified_heap_marking_state,
         );
-        UnifiedHeapConservativeMarkingVisitor::ctor(
-            &raw mut (*this).conservative_marking_visitor_,
+        UnifiedHeapConservativeMarkingVisitor::construct(
+            &raw mut (*this).conservative_marking_visitor,
             heap,
-            &raw mut (*this).base.mutator_marking_state_,
-            &raw mut (*this).marking_visitor_.base.base.base,
+            &raw mut (*this).base.mutator_marking_state,
+            &raw mut (*this).marking_visitor.base.base.base,
         );
-        (*this).schedule_ = <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_T_8c1f9(&raw mut incremental_schedule);
-        UnifiedHeapConcurrentMarker::ctor(
-            &raw mut (*this).concurrent_marker_,
-            (*this).base.heap_,
+        (*this).schedule = <shared_ptr<IncrementalMarkingSchedule>>::new_move(&raw mut incremental_schedule);
+        UnifiedHeapConcurrentMarker::construct(
+            &raw mut (*this).concurrent_marker,
+            (*this).base.heap,
             v8_heap,
-            &raw mut (*this).base.marking_worklists_,
+            &raw mut (*this).base.marking_worklists,
             Self::schedule(this),
-            (*this).base.platform_,
-            &raw mut (*this).mutator_unified_heap_marking_state_,
+            (*this).base.platform,
+            &raw mut (*this).mutator_unified_heap_marking_state,
             config.collection_type,
         );
     }
 }
 
-impl CppHeap_MetricRecorderAdapter {
-    pub unsafe fn AddMainThreadEvent(this: *mut Self, cppgc_event: *const MetricRecorder_GCCycle) {
-        let tracer = Heap::tracer(crate::src::execution::isolate::Isolate::heap(Self::GetIsolate(this)));
-        if (*cppgc_event).type_ == metric_recorder_gc_cycle_type::kMinor {
-            __Cr_optional_15d95::<MetricRecorder_GCCycle>::op_assign_GCCycle_ref_0(
-                &raw mut (*this).last_young_gc_event_,
-                cppgc_event,
-            );
-            GCTracer::NotifyYoungCppGCCompleted(tracer);
+impl MetricRecorderAdapter {
+    pub unsafe fn add_main_thread_event(this: *mut Self, cppgc_event: *const GCCycle) {
+        let tracer = Heap::tracer(Isolate::heap(Self::get_isolate(this)));
+        if matches!((*cppgc_event).type_, GCCycleType::Minor) {
+            optional::<GCCycle>::assign_v_gc_cycle(&raw mut (*this).last_young_gc_event, cppgc_event);
+            GCTracer::notify_young_cpp_gc_completed(tracer);
         } else {
-            __Cr_optional_15d95::<MetricRecorder_GCCycle>::op_assign_GCCycle_ref_0(
-                &raw mut (*this).last_full_gc_event_,
-                cppgc_event,
-            );
-            GCTracer::NotifyFullCppGCCompleted(tracer);
+            optional::<GCCycle>::assign_v_gc_cycle(&raw mut (*this).last_full_gc_event, cppgc_event);
+            GCTracer::notify_full_cpp_gc_completed(tracer);
         }
     }
 
-    pub unsafe fn AddMainThreadEvent_MainThreadIncrementalMark_ref(
+    pub unsafe fn add_main_thread_event_main_thread_incremental_mark(
         this: *mut Self,
-        cppgc_event: *const MetricRecorder_MainThreadIncrementalMark,
+        cppgc_event: *const MainThreadIncrementalMark,
     ) {
         // Incremental marking steps might be nested in V8 marking steps. In such
         // cases, stash the relevant values and delegate to V8 to report them. For
         // non-nested steps, report to the Recorder directly.
-        if (*(*this).cpp_heap_).is_in_v8_marking_step_ {
-            __Cr_optional_15d95::<MetricRecorder_MainThreadIncrementalMark>::__Cr_op_assign_T_444_1bbeb(
-                &raw mut (*this).last_incremental_mark_event_,
-                *cppgc_event,
-            );
+        if (*(*this).cpp_heap).is_in_v8_marking_step {
+            optional::<MainThreadIncrementalMark>::assign_v(&raw mut (*this).last_incremental_mark_event, *cppgc_event);
             return;
         }
         // This is a standalone incremental marking step.
-        let recorder = crate::src::execution::isolate::Isolate::metrics_recorder(Self::GetIsolate(this));
-        if !Recorder::HasEmbedderRecorder((*recorder).op_arrow()) {
+        let recorder = Isolate::metrics_recorder(Self::get_isolate(this));
+        if !Recorder::has_embedder_recorder((*recorder).arrow()) {
             return;
         }
-        vector_06e0::__Cr_emplace_back_1091_88b51(&raw mut (*this).incremental_mark_batched_events_.events);
-        (*vector_06e0::back(&raw mut (*this).incremental_mark_batched_events_.events)).cpp_wall_clock_duration_in_us =
-            (*cppgc_event).duration_us;
-        if vector_06e0::size(&raw const (*this).incremental_mark_batched_events_.events)
-            == Self::kMaxBatchedEvents as usize
+        VectorGarbageCollectionFullMainThreadIncrementalMark::emplace_back_3(
+            &raw mut (*this).incremental_mark_batched_events.events,
+        );
+        (*VectorGarbageCollectionFullMainThreadIncrementalMark::back(
+            &raw mut (*this).incremental_mark_batched_events.events,
+        ))
+        .cpp_wall_clock_duration_in_us = (*cppgc_event).duration_us;
+        if VectorGarbageCollectionFullMainThreadIncrementalMark::size(
+            &raw const (*this).incremental_mark_batched_events.events,
+        ) == Self::MAX_BATCHED_EVENTS as usize
         {
-            Recorder::AddMainThreadEvent_4cdc(
-                (*recorder).op_arrow(),
-                &raw const (*this).incremental_mark_batched_events_,
-                Self::GetContextId(this),
+            Recorder::add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_mark(
+                (*recorder).arrow(),
+                &raw const (*this).incremental_mark_batched_events,
+                Self::get_context_id(this),
             );
-            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::op_assign(
-                &raw mut (*this).incremental_mark_batched_events_,
+            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::assign_move(
+                &raw mut (*this).incremental_mark_batched_events,
                 &mut rt::scoped(GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark> {
-                    events: vector_06e0::new(),
+                    events: VectorGarbageCollectionFullMainThreadIncrementalMark::new(),
                 })
                 .0,
             );
         }
     }
 
-    pub unsafe fn AddMainThreadEvent_MainThreadIncrementalSweep_ref(
+    pub unsafe fn add_main_thread_event_main_thread_incremental_sweep(
         this: *mut Self,
-        cppgc_event: *const MetricRecorder_MainThreadIncrementalSweep,
+        cppgc_event: *const MainThreadIncrementalSweep,
     ) {
         // Incremental sweeping steps are never nested inside V8 sweeping steps, so
         // report to the Recorder directly.
-        let recorder = crate::src::execution::isolate::Isolate::metrics_recorder(Self::GetIsolate(this));
-        if !Recorder::HasEmbedderRecorder((*recorder).op_arrow()) {
+        let recorder = Isolate::metrics_recorder(Self::get_isolate(this));
+        if !Recorder::has_embedder_recorder((*recorder).arrow()) {
             return;
         }
-        vector_2f5f::__Cr_emplace_back_1091_7d6bd(&raw mut (*this).incremental_sweep_batched_events_.events);
-        (*vector_2f5f::back(&raw mut (*this).incremental_sweep_batched_events_.events)).cpp_wall_clock_duration_in_us =
-            (*cppgc_event).duration_us;
-        if vector_2f5f::size(&raw const (*this).incremental_sweep_batched_events_.events)
-            == Self::kMaxBatchedEvents as usize
+        VectorGarbageCollectionFullMainThreadIncrementalSweep::emplace_back_3(
+            &raw mut (*this).incremental_sweep_batched_events.events,
+        );
+        (*VectorGarbageCollectionFullMainThreadIncrementalSweep::back(
+            &raw mut (*this).incremental_sweep_batched_events.events,
+        ))
+        .cpp_wall_clock_duration_in_us = (*cppgc_event).duration_us;
+        if VectorGarbageCollectionFullMainThreadIncrementalSweep::size(
+            &raw const (*this).incremental_sweep_batched_events.events,
+        ) == Self::MAX_BATCHED_EVENTS as usize
         {
-            Recorder::AddMainThreadEvent_fa42(
-                (*recorder).op_arrow(),
-                &raw const (*this).incremental_sweep_batched_events_,
-                Self::GetContextId(this),
+            Recorder::add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep(
+                (*recorder).arrow(),
+                &raw const (*this).incremental_sweep_batched_events,
+                Self::get_context_id(this),
             );
-            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::op_assign(
-                &raw mut (*this).incremental_sweep_batched_events_,
+            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::assign_move(
+                &raw mut (*this).incremental_sweep_batched_events,
                 &mut rt::scoped(GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep> {
-                    events: vector_2f5f::new(),
+                    events: VectorGarbageCollectionFullMainThreadIncrementalSweep::new(),
                 })
                 .0,
             );
         }
     }
 
-    pub unsafe fn FlushBatchedIncrementalEvents(this: *mut Self) {
-        let recorder = crate::src::execution::isolate::Isolate::metrics_recorder(Self::GetIsolate(this));
-        if !vector_06e0::empty(&raw const (*this).incremental_mark_batched_events_.events) {
-            Recorder::AddMainThreadEvent_4cdc(
-                (*recorder).op_arrow(),
-                &raw const (*this).incremental_mark_batched_events_,
-                Self::GetContextId(this),
+    pub unsafe fn flush_batched_incremental_events(this: *mut Self) {
+        let recorder = Isolate::metrics_recorder(Self::get_isolate(this));
+        if !VectorGarbageCollectionFullMainThreadIncrementalMark::empty(
+            &raw const (*this).incremental_mark_batched_events.events,
+        ) {
+            Recorder::add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_mark(
+                (*recorder).arrow(),
+                &raw const (*this).incremental_mark_batched_events,
+                Self::get_context_id(this),
             );
-            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::op_assign(
-                &raw mut (*this).incremental_mark_batched_events_,
+            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::assign_move(
+                &raw mut (*this).incremental_mark_batched_events,
                 &mut rt::scoped(GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark> {
-                    events: vector_06e0::new(),
+                    events: VectorGarbageCollectionFullMainThreadIncrementalMark::new(),
                 })
                 .0,
             );
         }
-        if !vector_2f5f::empty(&raw const (*this).incremental_sweep_batched_events_.events) {
-            Recorder::AddMainThreadEvent_fa42(
-                (*recorder).op_arrow(),
-                &raw const (*this).incremental_sweep_batched_events_,
-                Self::GetContextId(this),
+        if !VectorGarbageCollectionFullMainThreadIncrementalSweep::empty(
+            &raw const (*this).incremental_sweep_batched_events.events,
+        ) {
+            Recorder::add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep(
+                (*recorder).arrow(),
+                &raw const (*this).incremental_sweep_batched_events,
+                Self::get_context_id(this),
             );
-            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::op_assign(
-                &raw mut (*this).incremental_sweep_batched_events_,
+            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::assign_move(
+                &raw mut (*this).incremental_sweep_batched_events,
                 &mut rt::scoped(GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep> {
-                    events: vector_2f5f::new(),
+                    events: VectorGarbageCollectionFullMainThreadIncrementalSweep::new(),
                 })
                 .0,
             );
@@ -993,327 +1396,391 @@ impl CppHeap_MetricRecorderAdapter {
 
     /// The following methods are only used for reporting nested cpp events
     /// through V8. Standalone events are reported directly.
-    pub unsafe fn FullGCMetricsReportPending(this: *const Self) -> bool {
-        __optional_storage_base_GCCycle::__Cr_has_value_const_8f61d(
-            &raw const (*this).last_full_gc_event_.base.base.base.base.base,
-        )
+    pub unsafe fn full_gc_metrics_report_pending(this: *const Self) -> bool {
+        OptionalStorageBaseGCCycle::has_value_3(&raw const (*this).last_full_gc_event.base.base.base.base.base)
     }
 
-    pub unsafe fn YoungGCMetricsReportPending(this: *const Self) -> bool {
-        __optional_storage_base_GCCycle::__Cr_has_value_const_8f61d(
-            &raw const (*this).last_young_gc_event_.base.base.base.base.base,
-        )
+    pub unsafe fn young_gc_metrics_report_pending(this: *const Self) -> bool {
+        OptionalStorageBaseGCCycle::has_value_3(&raw const (*this).last_young_gc_event.base.base.base.base.base)
     }
 
-    pub unsafe fn ExtractLastFullGcEvent(this: *mut Self) -> __Cr_optional_15d95<MetricRecorder_GCCycle> {
-        let res = (*this).last_full_gc_event_;
-        __Cr___optional_destruct_base_48189::<MetricRecorder_GCCycle>::reset(
-            &raw mut (*this).last_full_gc_event_.base.base.base.base.base.base,
+    pub unsafe fn extract_last_full_gc_event(this: *mut Self) -> optional<GCCycle> {
+        let res = (*this).last_full_gc_event;
+        OptionalDestructBaseTrue::<GCCycle>::reset(&raw mut (*this).last_full_gc_event.base.base.base.base.base.base);
+        res
+    }
+
+    pub unsafe fn extract_last_young_gc_event(this: *mut Self) -> optional<GCCycle> {
+        let res = (*this).last_young_gc_event;
+        OptionalDestructBaseTrue::<GCCycle>::reset(&raw mut (*this).last_young_gc_event.base.base.base.base.base.base);
+        res
+    }
+
+    pub unsafe fn extract_last_incremental_mark_event(this: *mut Self) -> optional<MainThreadIncrementalMark> {
+        let res = (*this).last_incremental_mark_event;
+        OptionalDestructBaseTrue::<MainThreadIncrementalMark>::reset(
+            &raw mut (*this).last_incremental_mark_event.base.base.base.base.base.base,
         );
         res
     }
 
-    pub unsafe fn ExtractLastYoungGcEvent(this: *mut Self) -> __Cr_optional_15d95<MetricRecorder_GCCycle> {
-        let res = (*this).last_young_gc_event_;
-        __Cr___optional_destruct_base_48189::<MetricRecorder_GCCycle>::reset(
-            &raw mut (*this).last_young_gc_event_.base.base.base.base.base.base,
+    pub unsafe fn clear_cached_events(this: *mut Self) {
+        VectorGarbageCollectionFullMainThreadIncrementalMark::clear(
+            &raw mut (*this).incremental_mark_batched_events.events,
         );
-        res
+        VectorGarbageCollectionFullMainThreadIncrementalSweep::clear(
+            &raw mut (*this).incremental_sweep_batched_events.events,
+        );
+        OptionalDestructBaseTrue::<MainThreadIncrementalMark>::reset(
+            &raw mut (*this).last_incremental_mark_event.base.base.base.base.base.base,
+        );
+        OptionalDestructBaseTrue::<GCCycle>::reset(&raw mut (*this).last_full_gc_event.base.base.base.base.base.base);
     }
 
-    pub unsafe fn ExtractLastIncrementalMarkEvent(
-        this: *mut Self,
-    ) -> __Cr_optional_15d95<MetricRecorder_MainThreadIncrementalMark> {
-        let res = (*this).last_incremental_mark_event_;
-        __Cr___optional_destruct_base_48189::<MetricRecorder_MainThreadIncrementalMark>::reset(
-            &raw mut (*this).last_incremental_mark_event_.base.base.base.base.base.base,
-        );
-        res
+    pub unsafe fn clear_cached_young_events(this: *mut Self) {
+        OptionalDestructBaseTrue::<GCCycle>::reset(&raw mut (*this).last_young_gc_event.base.base.base.base.base.base);
     }
 
-    pub unsafe fn ClearCachedEvents(this: *mut Self) {
-        vector_06e0::__Cr_clear_b473f(&raw mut (*this).incremental_mark_batched_events_.events);
-        vector_2f5f::__Cr_clear_b473f(&raw mut (*this).incremental_sweep_batched_events_.events);
-        __Cr___optional_destruct_base_48189::<MetricRecorder_MainThreadIncrementalMark>::reset(
-            &raw mut (*this).last_incremental_mark_event_.base.base.base.base.base.base,
-        );
-        __Cr___optional_destruct_base_48189::<MetricRecorder_GCCycle>::reset(
-            &raw mut (*this).last_full_gc_event_.base.base.base.base.base.base,
-        );
-    }
+    pub unsafe fn get_isolate(this: *const Self) -> *mut Isolate { CppHeap::isolate((*this).cpp_heap) }
 
-    pub unsafe fn ClearCachedYoungEvents(this: *mut Self) {
-        __Cr___optional_destruct_base_48189::<MetricRecorder_GCCycle>::reset(
-            &raw mut (*this).last_young_gc_event_.base.base.base.base.base.base,
-        );
-    }
-
-    pub unsafe fn GetIsolate(this: *const Self) -> *mut crate::src::execution::isolate::Isolate {
-        CppHeap::isolate((*this).cpp_heap_)
-    }
-
-    pub unsafe fn GetContextId(this: *const Self) -> Recorder_ContextId {
-        if crate::src::execution::isolate::Isolate::context(Self::GetIsolate(this)).base.is_null() {
-            return Recorder_ContextId::Empty();
+    pub unsafe fn get_context_id(this: *const Self) -> RecorderContextId {
+        if Isolate::context(Self::get_isolate(this)).base.is_null() {
+            return RecorderContextId::empty();
         }
-        let _scope = rt::scoped(HandleScope::new(Self::GetIsolate(this)));
-        crate::src::execution::isolate::Isolate::GetOrRegisterRecorderContextId(
-            Self::GetIsolate(this),
-            DirectHandle::<NativeContext>::internal_new_T_674_f08ef(
-                crate::src::execution::isolate::Isolate::native_context(Self::GetIsolate(this)),
-            ),
+        let _scope = rt::scoped(HandleScope::new(Self::get_isolate(this)));
+        Isolate::get_or_register_recorder_context_id(
+            Self::get_isolate(this),
+            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(Self::get_isolate(this))),
         )
     }
 }
 
 impl CppHeap {
-    pub unsafe fn InitializeOncePerProcess() {
-        FatalOutOfMemoryHandler::SetCustomHandler(GetGlobalOOMHandler(), Some(GlobalFatalOutOfMemoryHandlerImpl_plain));
+    pub unsafe fn initialize_once_per_process() {
+        FatalOutOfMemoryHandler::set_custom_handler(
+            get_global_oom_handler(),
+            Some(global_fatal_out_of_memory_handler_impl_plain),
+        );
     }
 
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         platform: *mut Platform,
-        custom_spaces: *const vector_unique_ptr_CustomSpaceBase,
-        marking_support: Heap_MarkingType,
-        sweeping_support: Heap_SweepingType,
-        stack_start_marker: __Cr_optional_15d95<StackStartMarker>,
+        custom_spaces: *const VectorCustomSpaceBase,
+        marking_support: HeapMarkingType,
+        sweeping_support: HeapSweepingType,
+        stack_start_marker: optional<StackStartMarker>,
         allocation_sampler: *mut AllocationSampler,
     ) {
-        (*this).base_HeapBase.base_MoveListener.vptr = &raw const CppHeap_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_CppHeap.vptr = &raw const CppHeap_VTABLE.0.1.slots as *const rt::Table;
-        (*this).base_AllocationObserver.vptr = &raw const CppHeap_VTABLE.0.2.slots as *const rt::Table;
-        (*this).base_GarbageCollector.vptr = &raw const CppHeap_VTABLE.0.3.slots as *const rt::Table;
-        HeapBase::ctor(
+        (*this).base_heap_base.base_move_listener.vptr = &raw const CPP_HEAP_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_cpp_heap.vptr = &raw const CPP_HEAP_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_allocation_observer.vptr = &raw const CPP_HEAP_VTABLE.0.2.slots as *const rt::Table;
+        (*this).base_garbage_collector.vptr = &raw const CPP_HEAP_VTABLE.0.3.slots as *const rt::Table;
+        HeapBase::construct(
             this as *mut HeapBase,
-            <shared_ptr<crate::include::cppgc::platform::Platform>>::__Cr_new_T_418_2498b::<CppgcPlatformAdapter>(
-                &mut rt::scoped(make_shared_804c(platform)).0,
+            <shared_ptr<platform::Platform>>::from_shared_ptr_move_2::<CppgcPlatformAdapter>(
+                &mut rt::scoped(make_shared::<*mut Platform, CppgcPlatformAdapter, *mut *mut Platform>(platform)).0,
             ),
             custom_spaces,
-            heap_stack_support::kSupportsConservativeStackScan,
+            StackSupport::SupportsConservativeStackScan,
             marking_support,
             sweeping_support,
-            &raw mut (*this).base_GarbageCollector,
+            &raw mut (*this).base_garbage_collector,
             stack_start_marker,
             allocation_sampler,
         );
-        (*this).base_CppHeap = crate::include::v8_cppgc::CppHeap::new();
-        (*this).base_AllocationObserver = StatsCollector_AllocationObserver::new();
-        (*this).base_GarbageCollector = GarbageCollector::new();
-        (*this).base_HeapBase.base_MoveListener.vptr = &raw const CppHeap_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_CppHeap.vptr = &raw const CppHeap_VTABLE.0.1.slots as *const rt::Table;
-        (*this).base_AllocationObserver.vptr = &raw const CppHeap_VTABLE.0.2.slots as *const rt::Table;
-        (*this).base_GarbageCollector.vptr = &raw const CppHeap_VTABLE.0.3.slots as *const rt::Table;
-        (*this).isolate_ = std::ptr::null_mut::<crate::src::execution::isolate::Isolate>();
-        (*this).heap_ = std::ptr::null_mut::<Heap>();
-        (*this).isolate_alive_token_ = <shared_ptr<bool>>::__Cr_new_2f63b();
-        (*this).marking_done_ = true;
-        (*this).collection_type_ = __Cr_optional_15d95::<u8>::__Cr_new_7944d();
-        (*this).current_gc_flags_ = <Flags<u8>>::base_new_c7c33();
-        (*this).minor_gc_heap_growing_ =
-            make_unique_MinorGCHeapGrowing_0(HeapBase::stats_collector(this as *mut HeapBase));
-        (*this).cross_heap_remembered_set_ = CrossHeapRememberedSet::new(this as *mut HeapBase);
-        (*this).sweeping_on_mutator_thread_observer_ = unique_ptr_SweepingOnMutatorThreadObserver::new_157();
-        (*this).buffered_allocated_bytes_ = 0;
-        (*this).in_detached_testing_mode_ = false;
-        (*this).force_incremental_marking_for_testing_ = false;
-        (*this).force_incremental_sweeping_for_testing_ = false;
-        (*this).is_in_v8_marking_step_ = false;
-        (*this).used_size_ = atomic_usize::__Cr_new_T_c444d(0);
-        (*this).allocated_size_ = 0;
-        (*this).allocated_size_limit_for_check_ = 0;
-        (*this).detached_override_stack_state_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
-        (*this).override_stack_state_scope_ = unique_ptr_EmbedderStackStateScope::new_157();
-        (*this).allocation_timeout_rng_ = __Cr_optional_15d95::<RandomNumberGenerator>::__Cr_new_0c043();
-        (*this).is_detached_ = true;
-        // Enter no GC scope. `AttachIsolate()` removes this and allows triggering
+        (*this).base_cpp_heap = v8_cppgc::CppHeap::new();
+        (*this).base_allocation_observer = StatsCollectorAllocationObserver::new();
+        (*this).base_garbage_collector = GarbageCollector::new();
+        (*this).base_heap_base.base_move_listener.vptr = &raw const CPP_HEAP_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_cpp_heap.vptr = &raw const CPP_HEAP_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_allocation_observer.vptr = &raw const CPP_HEAP_VTABLE.0.2.slots as *const rt::Table;
+        (*this).base_garbage_collector.vptr = &raw const CPP_HEAP_VTABLE.0.3.slots as *const rt::Table;
+        (*this).isolate = std::ptr::null_mut::<Isolate>();
+        (*this).heap = std::ptr::null_mut::<Heap>();
+        (*this).isolate_alive_token = <shared_ptr<bool>>::new();
+        (*this).marking_done = true;
+        (*this).collection_type = optional::<CollectionType>::new_collection_type();
+        (*this).current_gc_flags = <Flags<GarbageCollectionFlagValues, u8>>::new_3();
+        (*this).minor_gc_heap_growing =
+            make_unique_minor_gc_heap_growing(HeapBase::stats_collector(this as *mut HeapBase));
+        (*this).cross_heap_remembered_set = CrossHeapRememberedSet::new(this as *mut HeapBase);
+        (*this).sweeping_on_mutator_thread_observer = UniquePtrSweepingOnMutatorThreadObserver::new();
+        (*this).buffered_allocated_bytes = 0;
+        (*this).in_detached_testing_mode = false;
+        (*this).force_incremental_marking_for_testing = false;
+        (*this).force_incremental_sweeping_for_testing = false;
+        (*this).is_in_v8_marking_step = false;
+        (*this).used_size = AtomicUsize::from_d(0);
+        (*this).allocated_size = 0;
+        (*this).allocated_size_limit_for_check = 0;
+        (*this).detached_override_stack_state = optional::<EmbedderStackState>::new_embedder_stack_state();
+        (*this).override_stack_state_scope = UniquePtrEmbedderStackStateScope::new();
+        (*this).allocation_timeout_rng = optional::<RandomNumberGenerator>::new();
+        (*this).is_detached = true;
+        // Enter no GC scope. `attach_isolate()` removes this and allows triggering
         // garbage collections.
-        (*this).base_HeapBase.no_gc_scope_ = (*this).base_HeapBase.no_gc_scope_.wrapping_add(1);
-        StatsCollector::RegisterObserver(
+        (*this).base_heap_base.no_gc_scope = (*this).base_heap_base.no_gc_scope.wrapping_add(1);
+        StatsCollector::register_observer(
             HeapBase::stats_collector(this as *mut HeapBase),
-            &raw mut (*this).base_AllocationObserver,
+            &raw mut (*this).base_allocation_observer,
         );
-        ObjectAllocator::UpdateAllocationTimeout(HeapBase::object_allocator(this as *mut HeapBase));
+        ObjectAllocator::update_allocation_timeout(HeapBase::object_allocator(this as *mut HeapBase));
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         // Must not be attached to a heap when invoking termination GCs.
-        rt::check!((*this).isolate_.is_null(), V8_Fatal, c"!isolate_");
+        check!((*this).isolate.is_null(), c"!isolate_");
         // Gracefully terminate the C++ heap invoking destructors.
-        HeapBase::Terminate(this as *mut HeapBase);
-        unique_ptr_EmbedderStackStateScope::__Cr_dtor_2361f(&raw mut (*this).override_stack_state_scope_);
-        unique_ptr_SweepingOnMutatorThreadObserver::__Cr_dtor_1bf4b(
-            &raw mut (*this).sweeping_on_mutator_thread_observer_,
+        HeapBase::terminate(this as *mut HeapBase);
+        UniquePtrEmbedderStackStateScope::destroy_2::<()>(&raw mut (*this).override_stack_state_scope);
+        UniquePtrSweepingOnMutatorThreadObserver::destroy::<(), (), ()>(
+            &raw mut (*this).sweeping_on_mutator_thread_observer,
         );
-        CrossHeapRememberedSet::dtor(&raw mut (*this).cross_heap_remembered_set_);
-        unique_ptr_MinorGCHeapGrowing::__Cr_dtor_283da(&raw mut (*this).minor_gc_heap_growing_);
-        <shared_ptr<bool>>::dtor(&raw mut (*this).isolate_alive_token_);
-        crate::include::v8_cppgc::CppHeap::dtor(&raw mut (*this).base_CppHeap);
-        HeapBase::dtor(this as *mut HeapBase);
+        CrossHeapRememberedSet::destroy(&raw mut (*this).cross_heap_remembered_set);
+        UniquePtrMinorGCHeapGrowing::destroy::<(), (), ()>(&raw mut (*this).minor_gc_heap_growing);
+        <shared_ptr<bool>>::destroy(&raw mut (*this).isolate_alive_token);
+        v8_cppgc::CppHeap::destroy(&raw mut (*this).base_cpp_heap);
+        HeapBase::destroy(this as *mut HeapBase);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SweepingOnMutatorThreadForGlobalHandlesScope {
-    pub isolate_: *mut crate::src::execution::isolate::Isolate,
+    pub isolate: *mut Isolate,
     /// Mutator-thread sweeping runs CppHeap pre-finalizers and C++ destructors
     /// (both during the atomic pause and outside it via incremental sweep tasks or
     /// lazy sweeping on Oilpan allocation). Disallow JS execution and JSObject
     /// modification during these embedder finalizers.
-    pub no_js_: DisallowJavascriptExecution,
-    pub no_js_object_modification_: DisallowJSObjectModification,
+    pub no_js: DisallowJavascriptExecution,
+    pub no_js_object_modification: DisallowJSObjectModification,
 }
 
 impl SweepingOnMutatorThreadForGlobalHandlesScope {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut crate::src::execution::isolate::Isolate) {
-        (*this).isolate_ = isolate;
-        DisallowJavascriptExecution::ctor_Isolate_ptr(&raw mut (*this).no_js_, isolate);
-        DisallowJSObjectModification::ctor_Isolate_ptr(&raw mut (*this).no_js_object_modification_, isolate);
-        TracedHandles::SetIsSweepingOnMutatorThread(
-            crate::src::execution::isolate::Isolate::traced_handles((*this).isolate_),
-            true,
-        );
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        (*this).isolate = isolate;
+        DisallowJavascriptExecution::construct_with_isolate(&raw mut (*this).no_js, isolate);
+        DisallowJSObjectModification::construct_with_isolate(&raw mut (*this).no_js_object_modification, isolate);
+        TracedHandles::set_is_sweeping_on_mutator_thread(Isolate::traced_handles((*this).isolate), true);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TracedHandles::SetIsSweepingOnMutatorThread(
-            crate::src::execution::isolate::Isolate::traced_handles((*this).isolate_),
-            false,
-        );
-        DisallowJSObjectModification::dtor(&raw mut (*this).no_js_object_modification_);
-        DisallowJavascriptExecution::dtor(&raw mut (*this).no_js_);
+    pub unsafe fn destroy(this: *mut Self) {
+        TracedHandles::set_is_sweeping_on_mutator_thread(Isolate::traced_handles((*this).isolate), false);
+        DisallowJSObjectModification::destroy(&raw mut (*this).no_js_object_modification);
+        DisallowJavascriptExecution::destroy(&raw mut (*this).no_js);
     }
+}
+
+impl Construct<Isolate> for SweepingOnMutatorThreadForGlobalHandlesScope {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        SweepingOnMutatorThreadForGlobalHandlesScope::construct(this, isolate)
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for SweepingOnMutatorThreadForGlobalHandlesScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { SweepingOnMutatorThreadForGlobalHandlesScope::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakProcessingForGlobalHandlesScope {
-    pub traced_handles_: *mut TracedHandles,
+    pub traced_handles: *mut TracedHandles,
 }
 
 impl WeakProcessingForGlobalHandlesScope {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, traced_handles: *mut TracedHandles) {
-        (*this).traced_handles_ = traced_handles;
-        TracedHandles::SetIsProcessingWeakness((*this).traced_handles_, true);
+    pub unsafe fn construct(this: *mut Self, traced_handles: *mut TracedHandles) {
+        (*this).traced_handles = traced_handles;
+        TracedHandles::set_is_processing_weakness((*this).traced_handles, true);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TracedHandles::SetIsProcessingWeakness((*this).traced_handles_, false); }
+    pub unsafe fn destroy(this: *mut Self) { TracedHandles::set_is_processing_weakness((*this).traced_handles, false); }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for WeakProcessingForGlobalHandlesScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { WeakProcessingForGlobalHandlesScope::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SweepingOnMutatorThreadForGlobalHandlesObserver {
-    pub base: Sweeper_SweepingOnMutatorThreadObserver,
-    pub isolate_: *mut crate::src::execution::isolate::Isolate,
-    pub scope_: __Cr_optional_695cf<SweepingOnMutatorThreadForGlobalHandlesScope, __optional_move_base_84da>,
+    pub base: SweepingOnMutatorThreadObserver,
+    pub isolate: *mut Isolate,
+    pub scope: optional_2<
+        SweepingOnMutatorThreadForGlobalHandlesScope,
+        OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
+    >,
+}
+
+impl SweepingOnMutatorThreadForGlobalHandlesObserver {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        optional_2::<
+            SweepingOnMutatorThreadForGlobalHandlesScope,
+            OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
+        >::destroy(&raw mut (*this).scope);
+        SweepingOnMutatorThreadObserver::destroy(this as *mut SweepingOnMutatorThreadObserver);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, cpp_heap: *mut CppHeap, isolate: *mut Isolate) {
+        SweepingOnMutatorThreadObserver::construct(
+            this as *mut SweepingOnMutatorThreadObserver,
+            HeapBase::sweeper(cpp_heap as *mut HeapBase),
+        );
+        (*this).base.vptr =
+            &raw const SWEEPING_ON_MUTATOR_THREAD_FOR_GLOBAL_HANDLES_OBSERVER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).isolate = isolate;
+        (*this).scope = optional_2::<
+            SweepingOnMutatorThreadForGlobalHandlesScope,
+            OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
+        >::new();
+    }
+
+    #[inline]
+    pub unsafe fn start(this: *mut Self) {
+        optional_2::<
+            SweepingOnMutatorThreadForGlobalHandlesScope,
+            OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
+        >::emplace_isolate_ref(&raw mut (*this).scope, (*this).isolate);
+    }
+
+    #[inline]
+    pub unsafe fn end(this: *mut Self) {
+        __optional_destruct_base::<SweepingOnMutatorThreadForGlobalHandlesScope>::reset(
+            &raw mut (*this).scope.base.base.base.base.base.base,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SweepingOnMutatorThreadForGlobalHandlesObserver_vtable {
+pub struct SweepingOnMutatorThreadForGlobalHandlesObserverVtable {
     pub destroy: unsafe fn(*mut SweepingOnMutatorThreadForGlobalHandlesObserver),
     pub delete: unsafe fn(*mut SweepingOnMutatorThreadForGlobalHandlesObserver),
-    pub Start: unsafe fn(*mut SweepingOnMutatorThreadForGlobalHandlesObserver),
-    pub End: unsafe fn(*mut SweepingOnMutatorThreadForGlobalHandlesObserver),
+    pub start: unsafe fn(*mut SweepingOnMutatorThreadForGlobalHandlesObserver),
+    pub end: unsafe fn(*mut SweepingOnMutatorThreadForGlobalHandlesObserver),
 }
 
-pub static SweepingOnMutatorThreadForGlobalHandlesObserver_VTABLE: rt::Const<(
-    rt::VTable<SweepingOnMutatorThreadForGlobalHandlesObserver_vtable>,
+pub static SWEEPING_ON_MUTATOR_THREAD_FOR_GLOBAL_HANDLES_OBSERVER_VTABLE: rt::Const<(
+    rt::VTable<SweepingOnMutatorThreadForGlobalHandlesObserverVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SweepingOnMutatorThreadForGlobalHandlesObserver_vtable {
-        destroy: SweepingOnMutatorThreadForGlobalHandlesObserver::dtor,
+    slots: SweepingOnMutatorThreadForGlobalHandlesObserverVtable {
+        destroy: SweepingOnMutatorThreadForGlobalHandlesObserver::destroy,
         delete: |p0| unsafe {
-            SweepingOnMutatorThreadForGlobalHandlesObserver::dtor(p0);
+            SweepingOnMutatorThreadForGlobalHandlesObserver::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Start: SweepingOnMutatorThreadForGlobalHandlesObserver::Start,
-        End: SweepingOnMutatorThreadForGlobalHandlesObserver::End,
+        start: SweepingOnMutatorThreadForGlobalHandlesObserver::start,
+        end: SweepingOnMutatorThreadForGlobalHandlesObserver::end,
     },
 },));
-
-impl SweepingOnMutatorThreadForGlobalHandlesObserver {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_optional_695cf::<SweepingOnMutatorThreadForGlobalHandlesScope, __optional_move_base_84da>::__Cr_dtor_66d67(
-            &raw mut (*this).scope_,
-        );
-        Sweeper_SweepingOnMutatorThreadObserver::dtor(this as *mut Sweeper_SweepingOnMutatorThreadObserver);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, cpp_heap: *mut CppHeap, isolate: *mut crate::src::execution::isolate::Isolate) {
-        Sweeper_SweepingOnMutatorThreadObserver::ctor(
-            this as *mut Sweeper_SweepingOnMutatorThreadObserver,
-            HeapBase::sweeper(cpp_heap as *mut HeapBase),
-        );
-        (*this).base.vptr =
-            &raw const SweepingOnMutatorThreadForGlobalHandlesObserver_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_ = isolate;
-        (*this).scope_ = __Cr_optional_695cf::<SweepingOnMutatorThreadForGlobalHandlesScope, __optional_move_base_84da>::__Cr_new_5e35f();
-    }
-
-    #[inline]
-    pub unsafe fn Start(this: *mut Self) {
-        __Cr_optional_695cf::<SweepingOnMutatorThreadForGlobalHandlesScope, __optional_move_base_84da>::emplace_Isolate_ref_0(&raw mut (*this).scope_, (*this).isolate_);
-    }
-
-    #[inline]
-    pub unsafe fn End(this: *mut Self) {
-        __Cr___optional_destruct_base_85709::<SweepingOnMutatorThreadForGlobalHandlesScope>::__Cr_reset_f323b(
-            &raw mut (*this).scope_.base.base.base.base.base.base,
-        );
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveListenerImpl {
-    pub base_HeapProfilerNativeMoveListener: HeapProfilerNativeMoveListener,
-    pub base_MoveListener: MoveListener,
-    pub heap_: *mut CppHeap,
-    pub active_: bool,
+    pub base_heap_profiler_native_move_listener: HeapProfilerNativeMoveListener,
+    pub base_move_listener: MoveListener,
+    pub heap: *mut CppHeap,
+    pub active: bool,
+}
+
+impl MoveListenerImpl {
+    #[inline]
+    pub unsafe fn new(profiler: *mut HeapProfiler, heap: *mut CppHeap) -> Self {
+        let mut this = Self {
+            base_heap_profiler_native_move_listener: HeapProfilerNativeMoveListener::new(profiler),
+            base_move_listener: MoveListener::new(),
+            heap,
+            active: false,
+        };
+        this.base_heap_profiler_native_move_listener.vptr =
+            &raw const MOVE_LISTENER_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        this.base_move_listener.vptr = &raw const MOVE_LISTENER_IMPL_VTABLE.0.1.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        if (*this).active {
+            HeapBase::unregister_move_listener((*this).heap as *mut HeapBase, &raw mut (*this).base_move_listener);
+        }
+        HeapProfilerNativeMoveListener::destroy(this as *mut HeapProfilerNativeMoveListener);
+    }
+
+    /// HeapProfilerNativeMoveListener implementation:
+    #[inline]
+    pub unsafe fn start_listening(this: *mut Self) {
+        if (*this).active {
+            return;
+        }
+        (*this).active = true;
+        HeapBase::register_move_listener((*this).heap as *mut HeapBase, &raw mut (*this).base_move_listener);
+    }
+
+    #[inline]
+    pub unsafe fn stop_listening(this: *mut Self) {
+        if !(*this).active {
+            return;
+        }
+        (*this).active = false;
+        HeapBase::unregister_move_listener((*this).heap as *mut HeapBase, &raw mut (*this).base_move_listener);
+    }
+
+    /// cppgc::internal::MoveListener implementation:
+    #[inline]
+    pub unsafe fn on_move(this: *mut Self, from: *mut u8, to: *mut u8, size_including_header: usize) {
+        HeapProfilerNativeMoveListener::object_move_event(
+            this as *mut HeapProfilerNativeMoveListener,
+            from as usize,
+            to as usize,
+            size_including_header as i32,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MoveListenerImpl_vtable {
+pub struct MoveListenerImplVtable {
     pub destroy: unsafe fn(*mut MoveListenerImpl),
     pub delete: unsafe fn(*mut MoveListenerImpl),
-    pub StartListening: unsafe fn(*mut MoveListenerImpl),
-    pub StopListening: unsafe fn(*mut MoveListenerImpl),
-    pub OnMove: unsafe fn(*mut MoveListenerImpl, *mut u8, *mut u8, usize),
+    pub start_listening: unsafe fn(*mut MoveListenerImpl),
+    pub stop_listening: unsafe fn(*mut MoveListenerImpl),
+    pub on_move: unsafe fn(*mut MoveListenerImpl, *mut u8, *mut u8, usize),
 }
 
-pub static MoveListenerImpl_VTABLE: rt::Const<(rt::VTable<MoveListenerImpl_vtable>, rt::VTable<MoveListener_vtable>)> =
+pub static MOVE_LISTENER_IMPL_VTABLE: rt::Const<(rt::VTable<MoveListenerImplVtable>, rt::VTable<MoveListenerVtable>)> =
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
             type_info: std::ptr::null(),
-            slots: MoveListenerImpl_vtable {
-                destroy: MoveListenerImpl::dtor,
+            slots: MoveListenerImplVtable {
+                destroy: MoveListenerImpl::destroy,
                 delete: |p0| unsafe {
-                    MoveListenerImpl::dtor(p0);
+                    MoveListenerImpl::destroy(p0);
                     rt::operator_delete(p0 as *mut rt::c_void);
                 },
-                StartListening: MoveListenerImpl::StartListening,
-                StopListening: MoveListenerImpl::StopListening,
-                OnMove: MoveListenerImpl::OnMove,
+                start_listening: MoveListenerImpl::start_listening,
+                stop_listening: MoveListenerImpl::stop_listening,
+                on_move: MoveListenerImpl::on_move,
             },
         },
         rt::VTable {
-            offset_to_top: -(offset_of!(MoveListenerImpl, base_MoveListener) as isize),
+            offset_to_top: -(offset_of!(MoveListenerImpl, base_move_listener) as isize),
             type_info: std::ptr::null(),
-            slots: MoveListener_vtable {
-                OnMove: |p0, p1, p2, p3| unsafe {
-                    MoveListenerImpl::OnMove(
-                        (p0 as *mut u8).sub(offset_of!(MoveListenerImpl, base_MoveListener)) as *mut MoveListenerImpl,
+            slots: MoveListenerVtable {
+                on_move: |p0, p1, p2, p3| unsafe {
+                    MoveListenerImpl::on_move(
+                        (p0 as *mut u8).sub(offset_of!(MoveListenerImpl, base_move_listener)) as *mut MoveListenerImpl,
                         p1,
                         p2,
                         p3,
@@ -1323,365 +1790,321 @@ pub static MoveListenerImpl_VTABLE: rt::Const<(rt::VTable<MoveListenerImpl_vtabl
         },
     ));
 
-impl MoveListenerImpl {
-    #[inline]
-    pub unsafe fn new(profiler: *mut HeapProfiler, heap: *mut CppHeap) -> Self {
-        let mut this = Self {
-            base_HeapProfilerNativeMoveListener: HeapProfilerNativeMoveListener::new(profiler),
-            base_MoveListener: MoveListener::new(),
-            heap_: heap,
-            active_: false,
-        };
-        this.base_HeapProfilerNativeMoveListener.vptr =
-            &raw const MoveListenerImpl_VTABLE.0.0.slots as *const rt::Table;
-        this.base_MoveListener.vptr = &raw const MoveListenerImpl_VTABLE.0.1.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if (*this).active_ {
-            HeapBase::UnregisterMoveListener((*this).heap_ as *mut HeapBase, &raw mut (*this).base_MoveListener);
-        }
-        HeapProfilerNativeMoveListener::dtor(this as *mut HeapProfilerNativeMoveListener);
-    }
-
-    /// HeapProfilerNativeMoveListener implementation:
-    #[inline]
-    pub unsafe fn StartListening(this: *mut Self) {
-        if (*this).active_ {
-            return;
-        }
-        (*this).active_ = true;
-        HeapBase::RegisterMoveListener((*this).heap_ as *mut HeapBase, &raw mut (*this).base_MoveListener);
-    }
-
-    #[inline]
-    pub unsafe fn StopListening(this: *mut Self) {
-        if !(*this).active_ {
-            return;
-        }
-        (*this).active_ = false;
-        HeapBase::UnregisterMoveListener((*this).heap_ as *mut HeapBase, &raw mut (*this).base_MoveListener);
-    }
-
-    /// cppgc::internal::MoveListener implementation:
-    #[inline]
-    pub unsafe fn OnMove(this: *mut Self, from: *mut u8, to: *mut u8, size_including_header: usize) {
-        HeapProfilerNativeMoveListener::ObjectMoveEvent(
-            this as *mut HeapProfilerNativeMoveListener,
-            from as usize,
-            to as usize,
-            size_including_header as i32,
-        );
-    }
-}
-
 impl CppHeap {
-    pub unsafe fn AttachIsolate(this: *mut Self, isolate: *mut crate::src::execution::isolate::Isolate) {
+    pub unsafe fn attach_isolate(this: *mut Self, isolate: *mut Isolate) {
         // Since a new isolate is attached, we are also allowed to detach it again.
-        (*this).is_detached_ = false;
-        rt::check!(!(*this).in_detached_testing_mode_, V8_Fatal, c"!in_detached_testing_mode_");
-        rt::check!((*this).isolate_.is_null(), V8_Fatal, c"(isolate_) == nullptr");
-        (*this).isolate_ = isolate;
-        (*this).heap_ = crate::src::execution::isolate::Isolate::heap(isolate);
-        <shared_ptr<bool>>::__Cr_op_assign_T_9eac1(
-            &raw mut (*this).isolate_alive_token_,
-            &mut rt::scoped(make_shared_bool_bool_0(true)).0,
+        (*this).is_detached = false;
+        check!(!(*this).in_detached_testing_mode, c"!in_detached_testing_mode_");
+        check_null!((*this).isolate, c"(isolate_) == nullptr");
+        (*this).isolate = isolate;
+        (*this).heap = Isolate::heap(isolate);
+        <shared_ptr<bool>>::assign_move(
+            &raw mut (*this).isolate_alive_token,
+            &mut rt::scoped(make_shared::<bool, bool, bool>(true)).0,
         );
-        Stack::SetScanSimulatorCallback(
-            (*this).base_HeapBase.stack_.op_arrow(),
-            Some(crate::src::execution::isolate::Isolate::IterateRegistersAndStackOfSimulator),
+        Stack::set_scan_simulator_callback(
+            (*this).base_heap_base.stack.arrow(),
+            Some(Isolate::iterate_registers_and_stack_of_simulator),
         );
-        CppgcPlatformAdapter::SetIsolate(
+        CppgcPlatformAdapter::set_isolate(
             HeapBase::platform(this as *mut HeapBase) as *mut CppgcPlatformAdapter,
-            (*this).isolate_ as *mut Isolate,
+            (*this).isolate as *mut v8_isolate::Isolate,
         );
         let heap_profiler = Heap::heap_profiler(Self::heap(this));
         if !heap_profiler.is_null() {
             HeapProfiler::set_native_move_listener(
                 heap_profiler,
-                unique_ptr_HeapProfilerNativeMoveListener::__Cr_new_T_192_5224d::<MoveListenerImpl>(
-                    &mut rt::scoped(make_unique_T_712::<MoveListenerImpl>(MoveListenerImpl::new(heap_profiler, this)))
-                        .0,
+                UniquePtrHeapProfilerNativeMoveListener::from_unique_ptr::<UniquePtrMoveListenerImpl, MoveListenerImpl>(
+                    &mut rt::scoped(make_unique::<MoveListenerImpl>(MoveListenerImpl::new(heap_profiler, this))).0,
                 ),
             );
         }
-        HeapBase::SetMetricRecorder(
+        HeapBase::set_metric_recorder(
             this as *mut HeapBase,
-            unique_ptr_MetricRecorder::__Cr_new_T_192_5224d::<CppHeap_MetricRecorderAdapter>(
-                &mut rt::scoped(make_unique_MetricRecorderAdapter_0(this)).0,
+            UniquePtrMetricRecorder::from_unique_ptr::<UniquePtrMetricRecorderAdapter, MetricRecorderAdapter>(
+                &mut rt::scoped(make_unique_metric_recorder_adapter(this)).0,
             ),
         );
-        FatalOutOfMemoryHandler::SetCustomHandler(
+        FatalOutOfMemoryHandler::set_custom_handler(
             HeapBase::oom_handler(this as *mut HeapBase),
-            Some(FatalOutOfMemoryHandlerImpl_plain),
+            Some(fatal_out_of_memory_handler_impl_plain),
         );
-        Self::UpdateGCCapabilitiesFromFlags(this);
-        unique_ptr_SweepingOnMutatorThreadObserver::op_assign_68a1(
-            &raw mut (*this).sweeping_on_mutator_thread_observer_,
-            &mut rt::scoped(make_unique_b8a0(this, (*this).isolate_)).0,
+        Self::update_gc_capabilities_from_flags(this);
+        UniquePtrSweepingOnMutatorThreadObserver::assign::<
+            SweepingOnMutatorThreadForGlobalHandlesObserver,
+            default_delete<SweepingOnMutatorThreadForGlobalHandlesObserver>,
+        >(
+            &raw mut (*this).sweeping_on_mutator_thread_observer,
+            &mut rt::scoped(make_unique_sweeping_on_mutator_thread_for_global_handles_observer(this, (*this).isolate))
+                .0,
         );
-        (*this).base_HeapBase.no_gc_scope_ = (*this).base_HeapBase.no_gc_scope_.wrapping_sub(1);
+        (*this).base_heap_base.no_gc_scope = (*this).base_heap_base.no_gc_scope.wrapping_sub(1);
         // Propagate overridden stack state to the attached heap, if necessary.
         // TODO(b/326503098): This should not be required, to be removed when the
         // issue is resolved.
-        rt::check!(!(*this).override_stack_state_scope_.to_bool(), V8_Fatal, c"!override_stack_state_scope_");
-        if (*this).detached_override_stack_state_.__Cr_to_bool_const_b2e93() {
-            unique_ptr_EmbedderStackStateScope::op_assign_unique_ptr_EmbedderStackStateScope_ref(
-                &raw mut (*this).override_stack_state_scope_,
-                &mut rt::scoped(make_unique_EmbedderStackStateScope_0(
-                    (*this).heap_,
-                    embedder_stack_state_origin::kExplicitInvocation,
-                    *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut (*this).detached_override_stack_state_),
+        check!(!(*this).override_stack_state_scope.to_bool(), c"!override_stack_state_scope_");
+        if (*this).detached_override_stack_state.to_bool() {
+            UniquePtrEmbedderStackStateScope::assign_move_unique_ptr_move(
+                &raw mut (*this).override_stack_state_scope,
+                &mut rt::scoped(make_unique_embedder_stack_state_scope(
+                    (*this).heap,
+                    EmbedderStackStateOrigin::ExplicitInvocation,
+                    *optional::<EmbedderStackState>::value_mut(&raw mut (*this).detached_override_stack_state),
                 ))
                 .0,
             );
-            __Cr___optional_destruct_base_48189::<i32>::reset(
-                &raw mut (*this).detached_override_stack_state_.base.base.base.base.base.base,
+            OptionalDestructBaseTrue::<EmbedderStackState>::reset(
+                &raw mut (*this).detached_override_stack_state.base.base.base.base.base.base,
             );
         }
     }
 
-    pub unsafe fn StartDetachingIsolate(this: *mut Self) {
-        (*this).is_detached_ = true;
+    pub unsafe fn start_detaching_isolate(this: *mut Self) {
+        (*this).is_detached = true;
         // TODO(chromium:1056170): Investigate whether this can be enforced with a
         // CHECK across all relevant embedders and setups.
-        if (*this).isolate_.is_null() {
+        if (*this).isolate.is_null() {
             return;
         }
         // Store the last thread that owned the isolate, as it is the thread CppHeap
         // should also get terminated with.
-        (*this).base_HeapBase.heap_thread_id_ = OS::GetCurrentThreadId();
+        (*this).base_heap_base.heap_thread_id = OS::get_current_thread_id();
         // Finish any ongoing garbage collection.
-        if IncrementalMarking::IsMarking(Heap::incremental_marking(crate::src::execution::isolate::Isolate::heap(
-            (*this).isolate_,
-        ))) {
-            Heap::FinalizeIncrementalMarkingAtomically(
-                crate::src::execution::isolate::Isolate::heap((*this).isolate_),
-                garbage_collection_reason::kExternalFinalize,
+        if IncrementalMarking::is_marking(Heap::incremental_marking(Isolate::heap((*this).isolate))) {
+            Heap::finalize_incremental_marking_atomically(
+                Isolate::heap((*this).isolate),
+                GarbageCollectionReason::ExternalFinalize,
             );
         }
-        Sweeper::FinishIfRunning(&raw mut (*this).base_HeapBase.sweeper_);
+        Sweeper::finish_if_running(&raw mut (*this).base_heap_base.sweeper);
     }
 
-    pub unsafe fn DetachIsolate(this: *mut Self) {
-        unique_ptr_SweepingOnMutatorThreadObserver::reset_SweepingOnMutatorThreadObserver_ptr(
-            &raw mut (*this).sweeping_on_mutator_thread_observer_,
-            std::ptr::null_mut::<Sweeper_SweepingOnMutatorThreadObserver>(),
+    pub unsafe fn detach_isolate(this: *mut Self) {
+        UniquePtrSweepingOnMutatorThreadObserver::reset_sweeping_on_mutator_thread_observer(
+            &raw mut (*this).sweeping_on_mutator_thread_observer,
+            std::ptr::null_mut::<SweepingOnMutatorThreadObserver>(),
         );
         let heap_profiler = Heap::heap_profiler(Self::heap(this));
         if !heap_profiler.is_null() {
             HeapProfiler::set_native_move_listener(
                 heap_profiler,
-                unique_ptr_HeapProfilerNativeMoveListener::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                UniquePtrHeapProfilerNativeMoveListener::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             );
         }
-        HeapBase::SetMetricRecorder(
+        HeapBase::set_metric_recorder(
             this as *mut HeapBase,
-            unique_ptr_MetricRecorder::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            UniquePtrMetricRecorder::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         // Propagate overridden stack state from the attached heap, if necessary.
         // TODO(b/326503098): This should not be required, to be removed when the
         // issue is resolved.
-        rt::check!(
-            !(*this).detached_override_stack_state_.__Cr_to_bool_const_b2e93(),
-            V8_Fatal,
-            c"!detached_override_stack_state_"
-        );
-        if (*this).override_stack_state_scope_.to_bool() {
-            (*this).detached_override_stack_state_ = Heap::overridden_stack_state((*this).heap_);
-            unique_ptr_EmbedderStackStateScope::reset_EmbedderStackStateScope_ptr(
-                &raw mut (*this).override_stack_state_scope_,
+        check!(!(*this).detached_override_stack_state.to_bool(), c"!detached_override_stack_state_");
+        if (*this).override_stack_state_scope.to_bool() {
+            (*this).detached_override_stack_state = Heap::overridden_stack_state((*this).heap);
+            UniquePtrEmbedderStackStateScope::reset::<()>(
+                &raw mut (*this).override_stack_state_scope,
                 std::ptr::null_mut::<EmbedderStackStateScope>(),
             );
         }
-        (*this).isolate_ = std::ptr::null_mut::<crate::src::execution::isolate::Isolate>();
-        (*this).heap_ = std::ptr::null_mut::<Heap>();
+        (*this).isolate = std::ptr::null_mut::<Isolate>();
+        (*this).heap = std::ptr::null_mut::<Heap>();
         // Any future garbage collections will ignore the V8->C++ references.
-        FatalOutOfMemoryHandler::SetCustomHandler(HeapBase::oom_handler(this as *mut HeapBase), None);
+        FatalOutOfMemoryHandler::set_custom_handler(HeapBase::oom_handler(this as *mut HeapBase), None);
         // Enter no GC scope.
-        (*this).base_HeapBase.no_gc_scope_ = (*this).base_HeapBase.no_gc_scope_.wrapping_add(1);
+        (*this).base_heap_base.no_gc_scope = (*this).base_heap_base.no_gc_scope.wrapping_add(1);
     }
 
     pub unsafe fn stack(this: *mut Self) -> *mut Stack {
-        if !(*this).isolate_.is_null() {
-            Heap::stack(crate::src::execution::isolate::Isolate::heap((*this).isolate_))
+        if !(*this).isolate.is_null() {
+            Heap::stack(Isolate::heap((*this).isolate))
         } else {
             HeapBase::stack(this as *mut HeapBase)
         }
     }
 }
 
-pub unsafe fn IsMemoryReducingGC(flags: Flags<u8>) -> bool {
-    base_op_and_T_T_da37f(flags, CppHeap::kReduceMemory).base_to_u8_const_a53a3() != 0
+pub unsafe fn is_memory_reducing_gc(flags: Flags<GarbageCollectionFlagValues, u8>) -> bool {
+    bitand_4::<GarbageCollectionFlagValues, u8>(flags, GarbageCollectionFlagValues::ReduceMemory).to_u8() != 0
 }
 
-pub unsafe fn IsForceGC(flags: Flags<u8>) -> bool {
-    base_op_and_T_T_da37f(flags, CppHeap::kForced).base_to_u8_const_a53a3() != 0
+pub unsafe fn is_force_gc(flags: Flags<GarbageCollectionFlagValues, u8>) -> bool {
+    bitand_4::<GarbageCollectionFlagValues, u8>(flags, GarbageCollectionFlagValues::Forced).to_u8() != 0
 }
 
-pub unsafe fn ShouldReduceMemory(flags: Flags<u8>) -> bool { IsMemoryReducingGC(flags) || IsForceGC(flags) }
+pub unsafe fn should_reduce_memory(flags: Flags<GarbageCollectionFlagValues, u8>) -> bool {
+    is_memory_reducing_gc(flags) || is_force_gc(flags)
+}
 
-pub const kIncrementalMarkingCheckInterval: usize = (128 * KB) as usize;
+pub const INCREMENTAL_MARKING_CHECK_INTERVAL: usize = (128 * KB) as usize;
 
 impl CppHeap {
-    pub unsafe fn SelectMarkingType(this: *const Self) -> Heap_MarkingType {
+    pub unsafe fn select_marking_type(this: *const Self) -> HeapMarkingType {
         // For now, force atomic marking for minor collections.
-        if *__Cr_optional_15d95::<u8>::__Cr_op_deref_const_d5249(&raw const (*this).collection_type_)
-            == collection_type::kMinor
-        {
-            return heap_marking_type::kAtomic;
+        if matches!(*optional::<CollectionType>::deref(&raw const (*this).collection_type), CollectionType::Minor) {
+            return HeapMarkingType::Atomic;
         }
-        if IsForceGC((*this).current_gc_flags_) && !(*this).force_incremental_marking_for_testing_ {
-            return heap_marking_type::kAtomic;
+        if is_force_gc((*this).current_gc_flags) && !(*this).force_incremental_marking_for_testing {
+            return HeapMarkingType::Atomic;
         }
         let marking_type = HeapBase::marking_support(this as *const HeapBase);
         // CollectionType is major at this point. Check the surrounding
         // MarkCompactCollector for whether we should rely on background threads in
         // this GC cycle.
-        if marking_type == heap_marking_type::kIncrementalAndConcurrent
-            && !(*this).heap_.is_null()
-            && !MarkCompactCollector::UseBackgroundThreadsInCycle(Heap::mark_compact_collector((*this).heap_))
+        if matches!(marking_type, HeapMarkingType::IncrementalAndConcurrent)
+            && !(*this).heap.is_null()
+            && !MarkCompactCollector::use_background_threads_in_cycle(Heap::mark_compact_collector((*this).heap))
         {
-            return heap_marking_type::kIncremental;
+            return HeapMarkingType::Incremental;
         }
         HeapBase::marking_support(this as *const HeapBase)
     }
 
-    pub unsafe fn SelectSweepingType(this: *const Self) -> Heap_SweepingType {
+    pub unsafe fn select_sweeping_type(this: *const Self) -> HeapSweepingType {
         // A forced GC normally sweeps atomically, which runs finalizers before the
         // collection returns. Tests that need to observe an object after it has been
         // found unreachable but before it is finalized opt out via
-        // SetForceIncrementalSweepingForTesting(), which leaves sweeping deferred as
+        // set_force_incremental_sweeping_for_testing(), which leaves sweeping deferred as
         // it would be in a natural GC.
-        if IsForceGC((*this).current_gc_flags_) && !(*this).force_incremental_sweeping_for_testing_ {
-            return heap_sweeping_type::kAtomic;
+        if is_force_gc((*this).current_gc_flags) && !(*this).force_incremental_sweeping_for_testing {
+            return HeapSweepingType::Atomic;
         }
         HeapBase::sweeping_support(this as *const HeapBase)
     }
 
-    pub unsafe fn UpdateGCCapabilitiesFromFlags(this: *mut Self) {
+    pub unsafe fn update_gc_capabilities_from_flags(this: *mut Self) {
         // Runtime flags may only reduce what the embedder requested via
         // CppHeapCreateParams; they must never grant more. The std::min calls below
-        // do that directly. The marking else-branch does it by assigning kAtomic,
+        // do that directly. The marking else-branch does it by assigning Atomic,
         // which is the least capable value. All of this depends on the enumerators
         // being ordered from least to most capable; reordering them would silently
         // grant more than was requested.
-        const { assert!(heap_marking_type::kAtomic < heap_marking_type::kIncremental) };
-        const { assert!(heap_marking_type::kIncremental < heap_marking_type::kIncrementalAndConcurrent) };
-        const { assert!(heap_sweeping_type::kAtomic < heap_sweeping_type::kIncremental) };
-        const { assert!(heap_sweeping_type::kIncremental < heap_sweeping_type::kIncrementalAndConcurrent) };
+        const { assert!((HeapMarkingType::Atomic as u8) < HeapMarkingType::Incremental as u8) };
+        const { assert!((HeapMarkingType::Incremental as u8) < HeapMarkingType::IncrementalAndConcurrent as u8) };
+        const { assert!((HeapSweepingType::Atomic as u8) < HeapSweepingType::Incremental as u8) };
+        const { assert!((HeapSweepingType::Incremental as u8) < HeapSweepingType::IncrementalAndConcurrent as u8) };
         rt::check!(
-            !(*v8_flags.p()).cppheap_concurrent_marking.to_bool()
-                || (*v8_flags.p()).cppheap_incremental_marking.to_bool(),
-            V8_Fatal,
+            !(*V8_FLAGS.p()).cppheap_concurrent_marking.to_bool()
+                || (*V8_FLAGS.p()).cppheap_incremental_marking.to_bool(),
+            v8_fatal,
             c"v8_flags.cppheap_concurrent_marking implies v8_flags.cppheap_incremental_marking"
         );
-        if (*v8_flags.p()).cppheap_concurrent_marking.to_bool() {
-            (*this).base_HeapBase.marking_support_ =
-                (*this).base_HeapBase.marking_support_.min(heap_marking_type::kIncrementalAndConcurrent);
-        } else if (*v8_flags.p()).cppheap_incremental_marking.to_bool() {
-            (*this).base_HeapBase.marking_support_ =
-                (*this).base_HeapBase.marking_support_.min(heap_marking_type::kIncremental);
+        if (*V8_FLAGS.p()).cppheap_concurrent_marking.to_bool() {
+            (*this).base_heap_base.marking_support = *min::<HeapMarkingType>(
+                &raw const (*this).base_heap_base.marking_support,
+                &HeapMarkingType::IncrementalAndConcurrent,
+            );
+        } else if (*V8_FLAGS.p()).cppheap_incremental_marking.to_bool() {
+            (*this).base_heap_base.marking_support = *min::<HeapMarkingType>(
+                &raw const (*this).base_heap_base.marking_support,
+                &HeapMarkingType::Incremental,
+            );
         } else {
-            (*this).base_HeapBase.marking_support_ = heap_marking_type::kAtomic;
+            (*this).base_heap_base.marking_support = HeapMarkingType::Atomic;
         }
-        // Assigning unconditionally here would raise an embedder-requested kAtomic
+        // Assigning unconditionally here would raise an embedder-requested Atomic
         // back up, silently ignoring CppHeapCreateParams::sweeping_support.
-        (*this).base_HeapBase.sweeping_support_ =
-            (*this).base_HeapBase.sweeping_support_.min(if (*v8_flags.p()).single_threaded_gc.to_bool() {
-                heap_sweeping_type::kIncremental
+        (*this).base_heap_base.sweeping_support = *min::<HeapSweepingType>(
+            &raw const (*this).base_heap_base.sweeping_support,
+            &if (*V8_FLAGS.p()).single_threaded_gc.to_bool() {
+                HeapSweepingType::Incremental
             } else {
-                heap_sweeping_type::kIncrementalAndConcurrent
-            });
+                HeapSweepingType::IncrementalAndConcurrent
+            },
+        );
     }
 
-    pub unsafe fn InitializeMarking(
+    pub unsafe fn initialize_marking(
         this: *mut Self,
         collection_type: CollectionType,
         mut schedule: shared_ptr<IncrementalMarkingSchedule>,
-        mut gc_flags: Flags<u8>,
+        mut gc_flags: Flags<GarbageCollectionFlagValues, u8>,
     ) {
         let _schedule = rt::guard(&raw mut schedule);
-        if collection_type == collection_type::kMinor {
+        if matches!(collection_type, CollectionType::Minor) {
             if !HeapBase::generational_gc_supported(this as *const HeapBase) {
                 return;
             }
             // Notify GC tracer that CppGC started young GC cycle.
-            GCTracer::NotifyYoungCppGCRunning(Heap::tracer(crate::src::execution::isolate::Isolate::heap(
-                (*this).isolate_,
-            )));
+            GCTracer::notify_young_cpp_gc_running(Heap::tracer(Isolate::heap((*this).isolate)));
         }
-        (*this).collection_type_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(collection_type);
-        rt::check!(
-            !Sweeper::IsSweepingInProgress(&raw const (*this).base_HeapBase.sweeper_),
-            V8_Fatal,
+        (*this).collection_type = optional::<CollectionType>::from_v_ref(collection_type);
+        check!(
+            !Sweeper::is_sweeping_in_progress(&raw const (*this).base_heap_base.sweeper),
             c"!sweeper_.IsSweepingInProgress()"
         );
         // Check that previous cycle metrics for the same collection type have been
         // reported.
-        if !Self::GetMetricRecorder(this).is_null() {}
+        if !Self::get_metric_recorder(this).is_null() {}
         if HeapBase::generational_gc_supported(this as *const HeapBase)
-            && *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut (*this).collection_type_)
-                == collection_type::kMajor
+            && matches!(*optional::<CollectionType>::deref_mut(&raw mut (*this).collection_type), CollectionType::Major)
         {
-            StatsCollector::NotifyUnmarkingStarted(
+            StatsCollector::notify_unmarking_started(
                 HeapBase::stats_collector(this as *mut HeapBase),
-                *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut (*this).collection_type_),
+                *optional::<CollectionType>::deref_mut(&raw mut (*this).collection_type),
             );
-            let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
+            let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+                { TraceCategory::Enabled as u32 },
+                { ScopeContext::MutatorThread as u32 },
+            >>::new(
                 HeapBase::stats_collector(this as *mut HeapBase),
-                StatsCollector::kUnmark,
+                StatsCollectorScopeId::Unmark,
             ));
-            rt::local!(unmarker, SequentialUnmarker);
-            SequentialUnmarker::ctor(unmarker, HeapBase::raw_heap(this as *mut HeapBase));
+            rt::local!(unmarker = SequentialUnmarker::construct(HeapBase::raw_heap(this as *mut HeapBase)));
         }
-        if gc_flags.base_op_eq_T_const_847c7(Self::kNoFlags) {
+        if gc_flags.eq_3(GarbageCollectionFlagValues::NoFlags) {
             if Heap::is_current_gc_forced(Self::heap(this)) {
-                <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut gc_flags, Self::kForced);
+                <Flags<GarbageCollectionFlagValues, u8>>::bitor_assign(
+                    &raw mut gc_flags,
+                    GarbageCollectionFlagValues::Forced,
+                );
             }
-            if Heap::ShouldReduceMemory(Self::heap(this)) {
-                <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut gc_flags, Self::kReduceMemory);
+            if Heap::should_reduce_memory(Self::heap(this)) {
+                <Flags<GarbageCollectionFlagValues, u8>>::bitor_assign(
+                    &raw mut gc_flags,
+                    GarbageCollectionFlagValues::ReduceMemory,
+                );
             }
         }
-        (*this).current_gc_flags_ = gc_flags;
+        (*this).current_gc_flags = gc_flags;
         let marking_config = MarkingConfig {
-            collection_type: *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut (*this).collection_type_),
-            stack_state: embedder_stack_state::kNoHeapPointers,
-            marking_type: Self::SelectMarkingType(this),
-            is_forced_gc: if IsForceGC((*this).current_gc_flags_) {
-                marking_config_is_forced_gc::kForced
+            collection_type: *optional::<CollectionType>::deref_mut(&raw mut (*this).collection_type),
+            stack_state: EmbedderStackState::NoHeapPointers,
+            marking_type: Self::select_marking_type(this),
+            is_forced_gc: if is_force_gc((*this).current_gc_flags) {
+                IsForcedGC::Forced
             } else {
-                marking_config_is_forced_gc::kNotForced
+                IsForcedGC::NotForced
             },
         };
-        if ShouldReduceMemory((*this).current_gc_flags_) {
+        if should_reduce_memory((*this).current_gc_flags) {
             // Only enable compaction when in a memory reduction garbage collection as
             // it may significantly increase the final garbage collection pause.
-            Compactor::InitializeIfShouldCompact(
-                &raw mut (*this).base_HeapBase.compactor_,
+            Compactor::initialize_if_should_compact(
+                &raw mut (*this).base_heap_base.compactor,
                 marking_config.marking_type,
                 marking_config.stack_state,
             );
         }
-        if !schedule.__Cr_to_bool_const_8afed() {
-            <shared_ptr<IncrementalMarkingSchedule>>::op_assign_24fa(
+        if !schedule.to_bool() {
+            <shared_ptr<IncrementalMarkingSchedule>>::assign_unique_ptr::<
+                UniquePtrIncrementalMarkingSchedule,
+                default_delete<IncrementalMarkingSchedule>,
+            >(
                 &raw mut schedule,
-                &mut rt::scoped(IncrementalMarkingSchedule::Create((*v8_flags.p()).predictable.to_bool())).0,
+                &mut rt::scoped(IncrementalMarkingSchedule::create((*V8_FLAGS.p()).predictable.to_bool())).0,
             );
         }
-        unique_ptr_MarkerBase::__Cr_op_assign_T_213_8bd7d::<UnifiedHeapMarker>(
-            &raw mut (*this).base_HeapBase.marker_,
-            &mut rt::scoped(make_unique_740a(
-                if !(*this).isolate_.is_null() {
-                    crate::src::execution::isolate::Isolate::heap(Self::isolate(this))
+        UniquePtrMarkerBase::assign::<UnifiedHeapMarker, default_delete<UnifiedHeapMarker>>(
+            &raw mut (*this).base_heap_base.marker,
+            &mut rt::scoped(make_unique_unified_heap_marker(
+                if !(*this).isolate.is_null() {
+                    Isolate::heap(Self::isolate(this))
                 } else {
                     std::ptr::null_mut::<Heap>()
                 },
-                Self::AsBase(this),
+                Self::as_base(this),
                 schedule,
-                &mut (*this).base_HeapBase.platform_.get(),
+                &mut (*this).base_heap_base.platform.get(),
                 &raw const marking_config,
             ))
             .0,
@@ -1689,12 +2112,12 @@ impl CppHeap {
     }
 }
 
-pub unsafe fn GetV8MarkingWorklists(
-    isolate: *mut crate::src::execution::isolate::Isolate,
+pub unsafe fn get_v8_marking_worklists(
+    isolate: *mut Isolate,
     collection_type: CollectionType,
-) -> *mut MarkingWorklists_Local {
-    let heap = crate::src::execution::isolate::Isolate::heap(isolate);
-    if collection_type == collection_type::kMajor {
+) -> *mut MarkingWorklistsLocal {
+    let heap = Isolate::heap(isolate);
+    if matches!(collection_type, CollectionType::Major) {
         MarkCompactCollector::local_marking_worklists(Heap::mark_compact_collector(heap))
     } else {
         MinorMarkSweepCollector::local_marking_worklists(Heap::minor_mark_sweep_collector(heap))
@@ -1702,471 +2125,486 @@ pub unsafe fn GetV8MarkingWorklists(
 }
 
 impl CppHeap {
-    pub unsafe fn StartMarking(this: *mut Self) {
-        rt::check!((*this).marking_done_, V8_Fatal, c"marking_done_");
-        if !Self::TracingInitialized(this) {
+    pub unsafe fn start_marking(this: *mut Self) {
+        check!((*this).marking_done, c"marking_done_");
+        if !Self::tracing_initialized(this) {
             return;
         }
-        if !(*this).isolate_.is_null() {
+        if !(*this).isolate.is_null() {
             // Reuse the same local worklist for the mutator marking state which results
             // in directly processing the objects by the JS logic. Also avoids
             // publishing local objects.
-            UnifiedHeapMarkingState::Update(
-                UnifiedHeapMarker::GetMutatorUnifiedHeapMarkingState(MarkerBase::To_UnifiedHeapMarker(
-                    (*this).base_HeapBase.marker_.op_arrow(),
+            UnifiedHeapMarkingState::update(
+                UnifiedHeapMarker::get_mutator_unified_heap_marking_state(MarkerBase::to(
+                    (*this).base_heap_base.marker.arrow(),
                 )),
-                GetV8MarkingWorklists(
-                    (*this).isolate_,
-                    *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut (*this).collection_type_),
+                get_v8_marking_worklists(
+                    (*this).isolate,
+                    *optional::<CollectionType>::deref_mut(&raw mut (*this).collection_type),
                 ),
             );
         }
-        MarkerBase::StartMarking((*this).base_HeapBase.marker_.op_arrow());
-        (*this).marking_done_ = false;
+        MarkerBase::start_marking((*this).base_heap_base.marker.arrow());
+        (*this).marking_done = false;
     }
 
     pub unsafe fn last_bytes_marked(this: *const Self) -> usize {
-        if Self::TracingInitialized(this) {
-            MarkerBase::last_bytes_marked((*this).base_HeapBase.marker_.op_arrow())
+        if Self::tracing_initialized(this) {
+            MarkerBase::last_bytes_marked((*this).base_heap_base.marker.arrow())
         } else {
             0
         }
     }
 
-    pub unsafe fn AdvanceMarking(
+    pub unsafe fn advance_marking(
         this: *mut Self,
         max_duration: TimeDelta,
-        marked_bytes_limit: __Cr_optional_15d95<usize>,
+        marked_bytes_limit: optional<usize>,
         stack_state: EmbedderStackState,
     ) -> bool {
-        if !Self::TracingInitialized(this) {
+        if !Self::tracing_initialized(this) {
             return true;
         }
-        (*this).is_in_v8_marking_step_ = true;
-        let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
+        (*this).is_in_v8_marking_step = true;
+        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+            { TraceCategory::Enabled as u32 },
+            { ScopeContext::MutatorThread as u32 },
+        >>::new(
             HeapBase::stats_collector(this as *mut HeapBase),
-            if (*this).base_HeapBase.in_atomic_pause_ {
-                StatsCollector::kAtomicMark
+            if (*this).base_heap_base.in_atomic_pause {
+                StatsCollectorScopeId::AtomicMark
             } else {
-                StatsCollector::kIncrementalMark
+                StatsCollectorScopeId::IncrementalMark
             },
         ));
-        if (*this).base_HeapBase.in_atomic_pause_ {
-            MarkerBase::NotifyConcurrentMarkingOfWorkIfNeeded(
-                (*this).base_HeapBase.marker_.op_arrow(),
-                task_priority::kUserBlocking,
+        if (*this).base_heap_base.in_atomic_pause {
+            MarkerBase::notify_concurrent_marking_of_work_if_needed(
+                (*this).base_heap_base.marker.arrow(),
+                TaskPriority::UserBlocking,
             );
         }
-        (*this).marking_done_ = UnifiedHeapMarker::AdvanceMarkingOnStep(
-            MarkerBase::To_UnifiedHeapMarker((*this).base_HeapBase.marker_.op_arrow()),
+        (*this).marking_done = UnifiedHeapMarker::advance_marking_on_step(
+            MarkerBase::to((*this).base_heap_base.marker.arrow()),
             max_duration,
             marked_bytes_limit,
             stack_state,
         );
-        (*this).is_in_v8_marking_step_ = false;
-        (*this).marking_done_
+        (*this).is_in_v8_marking_step = false;
+        (*this).marking_done
     }
 
-    pub unsafe fn IsMarkingDone(this: *const Self) -> bool { !Self::TracingInitialized(this) || (*this).marking_done_ }
-
-    pub unsafe fn ShouldFinalizeIncrementalMarking(this: *const Self) -> bool {
-        !HeapBase::incremental_marking_supported(this as *const HeapBase) || Self::IsMarkingDone(this)
+    pub unsafe fn is_marking_done(this: *const Self) -> bool {
+        !Self::tracing_initialized(this) || (*this).marking_done
     }
 
-    pub unsafe fn EnterProcessGlobalAtomicPause(this: *mut Self) {
-        if !Self::TracingInitialized(this) {
+    pub unsafe fn should_finalize_incremental_marking(this: *const Self) -> bool {
+        !HeapBase::incremental_marking_supported(this as *const HeapBase) || Self::is_marking_done(this)
+    }
+
+    pub unsafe fn enter_process_global_atomic_pause(this: *mut Self) {
+        if !Self::tracing_initialized(this) {
             return;
         }
-        MarkerBase::EnterProcessGlobalAtomicPause(MarkerBase::To_UnifiedHeapMarker(
-            (*this).base_HeapBase.marker_.op_arrow(),
-        ) as *mut MarkerBase);
+        MarkerBase::enter_process_global_atomic_pause(
+            MarkerBase::to((*this).base_heap_base.marker.arrow()) as *mut MarkerBase
+        );
     }
 
-    pub unsafe fn EnterFinalPause(this: *mut Self, stack_state: EmbedderStackState) {
-        rt::check!(!HeapBase::IsGCForbidden(this as *const HeapBase), V8_Fatal, c"!IsGCForbidden()");
+    pub unsafe fn enter_final_pause(this: *mut Self, stack_state: EmbedderStackState) {
+        check!(!HeapBase::is_gc_forbidden(this as *const HeapBase), c"!IsGCForbidden()");
         // Enter atomic pause even if tracing is not initialized. This is needed to
         // make sure that we always enable young generation from the atomic pause.
-        (*this).base_HeapBase.in_atomic_pause_ = true;
-        if !Self::TracingInitialized(this) {
+        (*this).base_heap_base.in_atomic_pause = true;
+        if !Self::tracing_initialized(this) {
             return;
         }
-        let marker = MarkerBase::To_UnifiedHeapMarker((*this).base_HeapBase.marker_.op_arrow());
+        let marker = MarkerBase::to((*this).base_heap_base.marker.arrow());
         // Scan global handles conservatively in case we are attached to an Isolate.
         // TODO(1029379): Support global handle marking visitors with minor GC.
-        if !(*this).isolate_.is_null() {
-            let heap = crate::src::execution::isolate::Isolate::heap(Self::isolate(this));
-            UnifiedHeapConservativeMarkingVisitor::SetConservativeTracedHandlesMarkingVisitor(
+        if !(*this).isolate.is_null() {
+            let heap = Isolate::heap(Self::isolate(this));
+            UnifiedHeapConservativeMarkingVisitor::set_conservative_traced_handles_marking_visitor(
                 UnifiedHeapMarker::conservative_visitor(marker),
-                make_unique_6d0b(
+                make_unique_8::<
+                    Heap,
+                    *mut MarkingWorklistsLocal,
+                    CollectionType,
+                    ConservativeTracedHandlesMarkingVisitor,
+                >(
                     heap,
-                    GetV8MarkingWorklists(
-                        (*this).isolate_,
-                        *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut (*this).collection_type_),
+                    get_v8_marking_worklists(
+                        (*this).isolate,
+                        *optional::<CollectionType>::deref_mut(&raw mut (*this).collection_type),
                     ),
-                    *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut (*this).collection_type_),
+                    *optional::<CollectionType>::deref_mut(&raw mut (*this).collection_type),
                 ),
             );
         }
-        MarkerBase::EnterAtomicPause(marker as *mut MarkerBase, stack_state);
-        Compactor::CancelIfShouldNotCompact(
-            &raw mut (*this).base_HeapBase.compactor_,
-            heap_marking_type::kAtomic,
+        MarkerBase::enter_atomic_pause(marker as *mut MarkerBase, stack_state);
+        Compactor::cancel_if_should_not_compact(
+            &raw mut (*this).base_heap_base.compactor,
+            HeapMarkingType::Atomic,
             stack_state,
         );
     }
 
-    pub unsafe fn FinishConcurrentMarkingIfNeeded(this: *mut Self) -> bool {
-        if !Self::TracingInitialized(this) {
+    pub unsafe fn finish_concurrent_marking_if_needed(this: *mut Self) -> bool {
+        if !Self::tracing_initialized(this) {
             return true;
         }
-        MarkerBase::JoinConcurrentMarkingIfNeeded((*this).base_HeapBase.marker_.op_arrow())
+        MarkerBase::join_concurrent_marking_if_needed((*this).base_heap_base.marker.arrow())
     }
 
     /// This method is used to re-enable concurrent marking when the isolate is
     /// moved into the foreground. This method expects that concurrent marking was
     /// not started initially because the isolate was in the background but is
     /// still generally supported.
-    pub unsafe fn ReEnableConcurrentMarking(this: *mut Self) {
-        rt::check!(!(*this).base_HeapBase.in_atomic_pause_, V8_Fatal, c"!in_atomic_pause_");
-        MarkerBase::ReEnableConcurrentMarking((*this).base_HeapBase.marker_.op_arrow());
+    pub unsafe fn re_enable_concurrent_marking(this: *mut Self) {
+        check!(!(*this).base_heap_base.in_atomic_pause, c"!in_atomic_pause_");
+        MarkerBase::re_enable_concurrent_marking((*this).base_heap_base.marker.arrow());
     }
 
-    pub unsafe fn WriteBarrier(this: *mut Self, object: *mut rt::c_void) {
-        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object);
-        MarkerBase::WriteBarrierForObject::<0>((*this).base_HeapBase.marker_.op_arrow(), header);
+    pub unsafe fn write_barrier(this: *mut Self, object: *mut rt::c_void) {
+        let header = HeapObjectHeader::from_object(object);
+        MarkerBase::write_barrier_for_object::<{ MarkerBaseWriteBarrierType::Dijkstra as i32 }>(
+            (*this).base_heap_base.marker.arrow(),
+            header,
+        );
     }
 }
 
-pub unsafe fn RecordEmbedderMarkingSpeed(tracer: *mut GCTracer, marking_time: TimeDelta, marked_bytes: usize) {
-    GCTracer::RecordEmbedderMarkingSpeed(tracer, marked_bytes, marking_time);
+pub unsafe fn record_embedder_marking_speed(tracer: *mut GCTracer, marking_time: TimeDelta, marked_bytes: usize) {
+    GCTracer::record_embedder_marking_speed(tracer, marked_bytes, marking_time);
 }
 
 impl CppHeap {
-    pub unsafe fn ProcessCrossThreadWeakness(this: *mut Self) {
-        rt::check!((*this).base_HeapBase.in_atomic_pause_, V8_Fatal, c"in_atomic_pause_");
-        rt::check!((*this).marking_done_, V8_Fatal, c"marking_done_");
-        if !Self::TracingInitialized(this) {
+    pub unsafe fn process_cross_thread_weakness(this: *mut Self) {
+        check!((*this).base_heap_base.in_atomic_pause, c"in_atomic_pause_");
+        check!((*this).marking_done, c"marking_done_");
+        if !Self::tracing_initialized(this) {
             return;
         }
-        MarkerBase::ProcessCrossThreadWeaknessIfNeeded((*this).base_HeapBase.marker_.op_arrow());
+        MarkerBase::process_cross_thread_weakness_if_needed((*this).base_heap_base.marker.arrow());
     }
 
-    pub unsafe fn FinishMarkingAndProcessWeakness(this: *mut Self) {
-        rt::check!((*this).base_HeapBase.in_atomic_pause_, V8_Fatal, c"in_atomic_pause_");
-        rt::check!((*this).marking_done_, V8_Fatal, c"marking_done_");
+    pub unsafe fn finish_marking_and_process_weakness(this: *mut Self) {
+        check!((*this).base_heap_base.in_atomic_pause, c"in_atomic_pause_");
+        check!((*this).marking_done, c"marking_done_");
         // Check if the young generation was enabled via flag. We must enable young
         // generation before calling the custom weak callbacks to make sure that the
         // callbacks for old objects are registered in the remembered set.
-        if (*v8_flags.p()).cppgc_young_generation.to_bool() {
-            HeapBase::EnableGenerationalGC(this as *mut HeapBase);
+        if (*V8_FLAGS.p()).cppgc_young_generation.to_bool() {
+            HeapBase::enable_generational_gc(this as *mut HeapBase);
         }
-        if !Self::TracingInitialized(this) {
-            (*this).base_HeapBase.in_atomic_pause_ = false;
+        if !Self::tracing_initialized(this) {
+            (*this).base_heap_base.in_atomic_pause = false;
             return;
         }
         {
-            rt::local!(disallow_gc_scope, DisallowGarbageCollectionScope);
-            DisallowGarbageCollectionScope::ctor(disallow_gc_scope, &raw mut (*this).base_HeapBase.base_HeapHandle);
-            let _disallow_gc_scope = rt::guard(disallow_gc_scope);
-            let mut global_handles_scope =
-                __Cr_optional_695cf::<WeakProcessingForGlobalHandlesScope, __optional_move_base_38bf>::__Cr_new_5e35f();
-            let _global_handles_scope = rt::guard(&raw mut global_handles_scope);
-            if !(*this).isolate_.is_null() {
-                __Cr_optional_695cf::<WeakProcessingForGlobalHandlesScope, __optional_move_base_38bf>::emplace_TracedHandles_ref_0(&raw mut global_handles_scope, crate::src::execution::isolate::Isolate::traced_handles((*this).isolate_));
+            rt::object!(
+                disallow_gc_scope =
+                    DisallowGarbageCollectionScope::construct(&raw mut (*this).base_heap_base.base_heap_handle)
+            );
+            rt::scoped!(optional_2<WeakProcessingForGlobalHandlesScope, OptionalMoveBaseWeakProcessingForGlobalHandlesScope>, global_handles_scope = optional_2::<WeakProcessingForGlobalHandlesScope, OptionalMoveBaseWeakProcessingForGlobalHandlesScope>::new());
+            if !(*this).isolate.is_null() {
+                optional_2::<WeakProcessingForGlobalHandlesScope, OptionalMoveBaseWeakProcessingForGlobalHandlesScope>::emplace_traced_handles(&raw mut global_handles_scope, Isolate::traced_handles((*this).isolate));
             }
-            MarkerBase::LeaveAtomicPause((*this).base_HeapBase.marker_.op_arrow());
+            MarkerBase::leave_atomic_pause((*this).base_heap_base.marker.arrow());
         }
-        unique_ptr_MarkerBase::reset_MarkerBase_ptr(
-            &raw mut (*this).base_HeapBase.marker_,
+        UniquePtrMarkerBase::reset_marker_base(
+            &raw mut (*this).base_heap_base.marker,
             std::ptr::null_mut::<MarkerBase>(),
         );
-        if !(*this).isolate_.is_null() {
+        if !(*this).isolate.is_null() {
             // The size is used for recomputing the global heap limit.
-            atomic_usize::op_assign(
-                &raw mut (*this).used_size_,
-                StatsCollector::marked_bytes((*this).base_HeapBase.stats_collector_.op_arrow()),
+            AtomicUsize::assign(
+                &raw mut (*this).used_size,
+                StatsCollector::marked_bytes((*this).base_heap_base.stats_collector.arrow()),
             );
             // Force a check next time increased memory is reported. This allows for
             // setting limits close to actual heap sizes.
-            (*this).allocated_size_limit_for_check_ = 0;
-            RecordEmbedderMarkingSpeed(
-                Heap::tracer(crate::src::execution::isolate::Isolate::heap((*this).isolate_)),
-                StatsCollector::marking_time((*this).base_HeapBase.stats_collector_.op_arrow()),
-                <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).used_size_.base.base),
+            (*this).allocated_size_limit_for_check = 0;
+            record_embedder_marking_speed(
+                Heap::tracer(Isolate::heap((*this).isolate)),
+                StatsCollector::marking_time((*this).base_heap_base.stats_collector.arrow()),
+                AtomicBaseUsize::to_usize(&raw const (*this).used_size.base.base),
             );
         }
     }
 
-    pub unsafe fn CompactAndSweep(this: *mut Self) {
-        if !Self::TracingInitialized(this) {
+    pub unsafe fn compact_and_sweep(this: *mut Self) {
+        if !Self::tracing_initialized(this) {
             return;
         }
         // The allocated bytes counter in v8 was reset to the current marked bytes, so
         // any pending allocated bytes updates should be discarded.
-        (*this).buffered_allocated_bytes_ = 0;
+        (*this).buffered_allocated_bytes = 0;
         let bytes_allocated_in_prefinalizers: usize = {
             // Pre-finalizers may reset `TracedReference`s of objects that are about to
             // be destroyed, either directly or through some method they invoke. Traced
             // nodes of dead references have already been reclaimed in
-            // `TracedHandles::ResetDeadNodes()` in the atomic pause, so freeing them
+            // `TracedHandles::reset_dead_nodes()` in the atomic pause, so freeing them
             // eagerly here would free the same node twice, corrupting the free list.
             // Running pre-finalizers as sweeping on the mutator thread makes
             // `TracedHandles::Destroy()` skip reclamation; still-in-use nodes are
             // reclaimed in the next GC cycle instead.
-            let mut global_handles_scope = __Cr_optional_695cf::<
-                SweepingOnMutatorThreadForGlobalHandlesScope,
-                __optional_move_base_84da,
-            >::__Cr_new_5e35f();
-            let _global_handles_scope = rt::guard(&raw mut global_handles_scope);
-            if !(*this).isolate_.is_null() {
-                __Cr_optional_695cf::<SweepingOnMutatorThreadForGlobalHandlesScope, __optional_move_base_84da>::emplace_Isolate_ref_0(&raw mut global_handles_scope, (*this).isolate_);
+            rt::scoped!(optional_2<SweepingOnMutatorThreadForGlobalHandlesScope, OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope>, global_handles_scope = optional_2::<SweepingOnMutatorThreadForGlobalHandlesScope, OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope>::new());
+            if !(*this).isolate.is_null() {
+                optional_2::<
+                    SweepingOnMutatorThreadForGlobalHandlesScope,
+                    OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
+                >::emplace_isolate_ref(&raw mut global_handles_scope, (*this).isolate);
             }
-            HeapBase::ExecutePreFinalizers(this as *mut HeapBase)
+            HeapBase::execute_pre_finalizers(this as *mut HeapBase)
         };
-        HeapBase::ResetRememberedSet(this as *mut HeapBase);
+        HeapBase::reset_remembered_set(this as *mut HeapBase);
         // We can reset the remembered set on each GC because surviving Oilpan objects
         // are immediately considered old.
-        Self::ResetCrossHeapRememberedSet(this);
-        HeapBase::FilterSampledObjects(this as *mut HeapBase);
+        Self::reset_cross_heap_remembered_set(this);
+        HeapBase::filter_sampled_objects(this as *mut HeapBase);
         {
-            rt::local!(no_gc, NoGarbageCollectionScope);
-            NoGarbageCollectionScope::ctor(no_gc, &raw mut (*this).base_HeapBase.base_HeapHandle);
-            let _no_gc = rt::guard(no_gc);
-            let compactable_space_handling: SweepingConfig_CompactableSpaceHandling = {
-                let mut global_handles_scope = __Cr_optional_695cf::<
-                    SweepingOnMutatorThreadForGlobalHandlesScope,
-                    __optional_move_base_84da,
-                >::__Cr_new_5e35f();
-                let _global_handles_scope_2 = rt::guard(&raw mut global_handles_scope);
-                if !(*this).isolate_.is_null() {
-                    __Cr_optional_695cf::<SweepingOnMutatorThreadForGlobalHandlesScope, __optional_move_base_84da>::emplace_Isolate_ref_0(&raw mut global_handles_scope, (*this).isolate_);
+            rt::object!(no_gc = NoGarbageCollectionScope::construct(&raw mut (*this).base_heap_base.base_heap_handle));
+            let mut compactable_space_handling = CompactableSpaceHandling::Sweep;
+            {
+                rt::scoped!(optional_2<SweepingOnMutatorThreadForGlobalHandlesScope, OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope>, global_handles_scope = optional_2::<SweepingOnMutatorThreadForGlobalHandlesScope, OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope>::new());
+                if !(*this).isolate.is_null() {
+                    optional_2::<
+                        SweepingOnMutatorThreadForGlobalHandlesScope,
+                        OptionalMoveBaseSweepingOnMutatorThreadForGlobalHandlesScope,
+                    >::emplace_isolate_ref(&raw mut global_handles_scope, (*this).isolate);
                 }
-                Compactor::CompactSpacesIfEnabled(&raw mut (*this).base_HeapBase.compactor_)
-            };
+                compactable_space_handling =
+                    Compactor::compact_spaces_if_enabled(&raw mut (*this).base_heap_base.compactor);
+            }
             let sweeping_config = SweepingConfig {
-                sweeping_type: Self::SelectSweepingType(this),
+                sweeping_type: Self::select_sweeping_type(this),
                 compactable_space_handling,
-                free_memory_handling: if ShouldReduceMemory((*this).current_gc_flags_) {
-                    free_memory_handling::kReleaseMemory
+                free_memory_handling: if should_reduce_memory((*this).current_gc_flags) {
+                    FreeMemoryHandling::ReleaseMemory
                 } else {
-                    free_memory_handling::kRetainMemory
+                    FreeMemoryHandling::RetainMemory
                 },
             };
-            Sweeper::Start(HeapBase::sweeper(this as *mut HeapBase), sweeping_config);
+            Sweeper::start(HeapBase::sweeper(this as *mut HeapBase), sweeping_config);
         }
-        (*this).base_HeapBase.in_atomic_pause_ = false;
-        __Cr___optional_destruct_base_48189::<u8>::reset(
-            &raw mut (*this).collection_type_.base.base.base.base.base.base,
+        (*this).base_heap_base.in_atomic_pause = false;
+        OptionalDestructBaseTrue::<CollectionType>::reset(
+            &raw mut (*this).collection_type.base.base.base.base.base.base,
         );
     }
 
     /// StatsCollector::AllocationObserver interface.
-    pub unsafe fn AllocatedObjectSizeIncreased(this: *mut Self, bytes: usize) {
-        (*this).buffered_allocated_bytes_ = (*this).buffered_allocated_bytes_.wrapping_add(bytes as isize);
-        Self::ReportBufferedAllocationSizeIfPossible(this);
+    pub unsafe fn allocated_object_size_increased(this: *mut Self, bytes: usize) {
+        (*this).buffered_allocated_bytes = (*this).buffered_allocated_bytes.wrapping_add(bytes as isize);
+        Self::report_buffered_allocation_size_if_possible(this);
     }
 
-    pub unsafe fn AllocatedObjectSizeDecreased(this: *mut Self, bytes: usize) {
-        (*this).buffered_allocated_bytes_ = (*this).buffered_allocated_bytes_.wrapping_sub(bytes as isize);
-        Self::ReportBufferedAllocationSizeIfPossible(this);
+    pub unsafe fn allocated_object_size_decreased(this: *mut Self, bytes: usize) {
+        (*this).buffered_allocated_bytes = (*this).buffered_allocated_bytes.wrapping_sub(bytes as isize);
+        Self::report_buffered_allocation_size_if_possible(this);
     }
 
-    pub unsafe fn ReportBufferedAllocationSizeIfPossible(this: *mut Self) {
+    pub unsafe fn report_buffered_allocation_size_if_possible(this: *mut Self) {
         // Reporting memory to V8 may trigger GC.
-        if !Self::IsGCAllowed(this) {
+        if !Self::is_gc_allowed(this) {
             return;
         }
         // We are in attached state.
         // The calls below may trigger full GCs that are synchronous and also execute
         // epilogue callbacks. Since such callbacks may allocate, the counter must
         // already be zeroed by that time.
-        let bytes_to_report = (*this).buffered_allocated_bytes_;
-        (*this).buffered_allocated_bytes_ = 0;
+        let bytes_to_report = (*this).buffered_allocated_bytes;
+        (*this).buffered_allocated_bytes = 0;
         if bytes_to_report < 0 {
-            __Cr___atomic_base_b8bb1::<usize>::fetch_sub_usize(
-                &raw mut (*this).used_size_.base,
+            AtomicBaseTrue::<usize>::fetch_sub(
+                &raw mut (*this).used_size.base,
                 bytes_to_report.wrapping_neg() as usize,
-                memory_order_relaxed,
+                MEMORY_ORDER_RELAXED,
             );
         } else {
-            __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
-                &raw mut (*this).used_size_.base,
+            AtomicBaseTrue::<usize>::fetch_add(
+                &raw mut (*this).used_size.base,
                 bytes_to_report as usize,
-                memory_order_relaxed,
+                MEMORY_ORDER_RELAXED,
             );
-            (*this).allocated_size_ = (*this).allocated_size_.wrapping_add(bytes_to_report as usize);
-            let heap = crate::src::execution::isolate::Isolate::heap((*this).isolate_);
-            if (*this).allocated_size_ > (*this).allocated_size_limit_for_check_ {
-                if (*v8_flags.p()).incremental_marking.to_bool() {
-                    Heap::StartIncrementalMarkingIfAllocationLimitIsReached(
+            (*this).allocated_size = (*this).allocated_size.wrapping_add(bytes_to_report as usize);
+            let heap = Isolate::heap((*this).isolate);
+            if (*this).allocated_size > (*this).allocated_size_limit_for_check {
+                if (*V8_FLAGS.p()).incremental_marking.to_bool() {
+                    Heap::start_incremental_marking_if_allocation_limit_is_reached(
                         heap,
                         Heap::main_thread_local_heap(heap),
-                        Heap::GCFlagsForIncrementalMarking(heap),
-                        kGCCallbackScheduleIdleGarbageCollection,
+                        Heap::gc_flags_for_incremental_marking(heap),
+                        GC_CALLBACK_SCHEDULE_IDLE_GARBAGE_COLLECTION,
                     );
-                    if IncrementalMarking::IsMajorMarking(Heap::incremental_marking(heap)) {
-                        if Heap::AllocationLimitOvershotByLargeMargin(heap) {
-                            Heap::FinalizeIncrementalMarkingAtomically(
+                    if IncrementalMarking::is_major_marking(Heap::incremental_marking(heap)) {
+                        if Heap::allocation_limit_overshot_by_large_margin(heap) {
+                            Heap::finalize_incremental_marking_atomically(
                                 heap,
-                                garbage_collection_reason::kExternalFinalize,
+                                GarbageCollectionReason::ExternalFinalize,
                             );
                         } else {
-                            IncrementalMarking::AdvanceOnAllocation(Heap::incremental_marking(heap));
+                            IncrementalMarking::advance_on_allocation(Heap::incremental_marking(heap));
                         }
                     }
                 } else if Heap::deserialization_complete(heap) {
-                    if Heap::GlobalSpaceAvailable(heap) == 0 || Heap::OldGenerationSpaceAvailable(heap) == 0 {
-                        Heap::CollectGarbage(
+                    if Heap::global_space_available(heap) == 0 || Heap::old_generation_space_available(heap) == 0 {
+                        Heap::collect_garbage(
                             heap,
-                            OLD_SPACE,
-                            if Heap::OldGenerationSpaceAvailable(heap) == 0 {
-                                garbage_collection_reason::kAllocationLimit
+                            AllocationSpace::OLD_SPACE,
+                            if Heap::old_generation_space_available(heap) == 0 {
+                                GarbageCollectionReason::AllocationLimit
                             } else {
-                                garbage_collection_reason::kGlobalAllocationLimit
+                                GarbageCollectionReason::GlobalAllocationLimit
                             },
-                            kNoGCCallbackFlags,
-                            StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
-                            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
+                            NO_GC_CALLBACK_FLAGS,
+                            StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
+                            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
                         );
                     }
                 }
-                (*this).allocated_size_limit_for_check_ =
-                    (*this).allocated_size_.wrapping_add(kIncrementalMarkingCheckInterval);
+                (*this).allocated_size_limit_for_check =
+                    (*this).allocated_size.wrapping_add(INCREMENTAL_MARKING_CHECK_INTERVAL);
             }
         }
     }
 
-    pub unsafe fn CollectGarbageForTesting(
+    pub unsafe fn collect_garbage_for_testing(
         this: *mut Self,
         collection_type: CollectionType,
         stack_state: EmbedderStackState,
     ) {
-        if !Self::IsDetachedGCAllowed(this) {
+        if !Self::is_detached_gc_allowed(this) {
             return;
         }
         // Finish sweeping in case it is still running.
-        Sweeper::FinishIfRunning(HeapBase::sweeper(this as *mut HeapBase));
-        if !(*this).isolate_.is_null() {
-            Isolate::RequestGarbageCollectionForTesting_EmbedderStackState(
-                (*this).isolate_ as *mut Isolate,
-                Isolate::kFullGarbageCollection,
+        Sweeper::finish_if_running(HeapBase::sweeper(this as *mut HeapBase));
+        if !(*this).isolate.is_null() {
+            v8_isolate::Isolate::request_garbage_collection_for_testing_with_stack_state(
+                (*this).isolate as *mut v8_isolate::Isolate,
+                GarbageCollectionType::FullGarbageCollection,
                 stack_state,
             );
             return;
         }
-        Stack::base_SetMarkerIfNeededAndCallback_Lambda_Lambda_78_bdb6a(
+        Stack::set_marker_if_needed_and_callback_collect_garbage_for_testing_closure(
             Self::stack(this),
-            CppHeap_CollectGarbageForTesting_Lambda { this_: this, collection_type, stack_state },
+            CollectGarbageForTestingClosure { this_: this, collection_type, stack_state },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CppHeap_CollectGarbageForTesting_Lambda {
+pub struct CollectGarbageForTestingClosure {
     pub this_: *mut CppHeap,
     pub collection_type: CollectionType,
     pub stack_state: EmbedderStackState,
 }
 
-impl CppHeap_CollectGarbageForTesting_Lambda {
+impl CollectGarbageForTestingClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         // Perform an atomic GC, with starting incremental/concurrent marking and
         // immediately finalizing the garbage collection.
-        if !HeapBase::IsMarking((*this).this_ as *const HeapBase) {
-            CppHeap::InitializeMarking(
+        if !HeapBase::is_marking((*this).this_ as *const HeapBase) {
+            CppHeap::initialize_marking(
                 (*this).this_,
                 (*this).collection_type,
-                <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
-                <Flags<u8>>::base_new_T_a7beb(CppHeap::kForced),
+                <shared_ptr<IncrementalMarkingSchedule>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                <Flags<GarbageCollectionFlagValues, u8>>::from_flag_garbage_collection_flag_values(
+                    GarbageCollectionFlagValues::Forced,
+                ),
             );
-            CppHeap::StartMarking((*this).this_);
+            CppHeap::start_marking((*this).this_);
         }
-        CppHeap::EnterFinalPause((*this).this_, (*this).stack_state);
-        CppHeap::EnterProcessGlobalAtomicPause((*this).this_);
-        rt::check!(
-            CppHeap::AdvanceMarking(
+        CppHeap::enter_final_pause((*this).this_, (*this).stack_state);
+        CppHeap::enter_process_global_atomic_pause((*this).this_);
+        check!(
+            CppHeap::advance_marking(
                 (*this).this_,
-                TimeDelta::Max(),
-                __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(usize::MAX),
-                embedder_stack_state::kMayContainHeapPointers
+                TimeDelta::max(),
+                optional::<usize>::from_v(usize::MAX),
+                EmbedderStackState::MayContainHeapPointers
             ),
-            V8_Fatal,
             c"AdvanceMarking(v8::base::TimeDelta::Max(), SIZE_MAX, StackState::kMayContainHeapPointers)"
         );
-        if CppHeap::FinishConcurrentMarkingIfNeeded((*this).this_) {
-            rt::check!(
-                CppHeap::AdvanceMarking(
+        if CppHeap::finish_concurrent_marking_if_needed((*this).this_) {
+            check!(
+                CppHeap::advance_marking(
                     (*this).this_,
-                    TimeDelta::Max(),
-                    __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(usize::MAX),
-                    embedder_stack_state::kMayContainHeapPointers
+                    TimeDelta::max(),
+                    optional::<usize>::from_v(usize::MAX),
+                    EmbedderStackState::MayContainHeapPointers
                 ),
-                V8_Fatal,
                 c"AdvanceMarking(v8::base::TimeDelta::Max(), SIZE_MAX, StackState::kMayContainHeapPointers)"
             );
         }
-        CppHeap::FinishMarkingAndProcessWeakness((*this).this_);
-        CppHeap::CompactAndSweep((*this).this_);
-        CppHeap::FinishAtomicSweepingIfRunning((*this).this_);
+        CppHeap::finish_marking_and_process_weakness((*this).this_);
+        CppHeap::compact_and_sweep((*this).this_);
+        CppHeap::finish_atomic_sweeping_if_running((*this).this_);
     }
 }
 
 impl CppHeap {
     /// Testing-only APIs.
-    pub unsafe fn EnableDetachedGarbageCollectionsForTesting(this: *mut Self) {
-        rt::check!(!(*this).in_detached_testing_mode_, V8_Fatal, c"!in_detached_testing_mode_");
-        rt::check!((*this).isolate_.is_null(), V8_Fatal, c"(isolate_) == nullptr");
-        (*this).base_HeapBase.no_gc_scope_ = (*this).base_HeapBase.no_gc_scope_.wrapping_sub(1);
-        (*this).in_detached_testing_mode_ = true;
-        CppgcPlatformAdapter::EnableDetachedModeForTesting(
+    pub unsafe fn enable_detached_garbage_collections_for_testing(this: *mut Self) {
+        check!(!(*this).in_detached_testing_mode, c"!in_detached_testing_mode_");
+        check_null!((*this).isolate, c"(isolate_) == nullptr");
+        (*this).base_heap_base.no_gc_scope = (*this).base_heap_base.no_gc_scope.wrapping_sub(1);
+        (*this).in_detached_testing_mode = true;
+        CppgcPlatformAdapter::enable_detached_mode_for_testing(
             HeapBase::platform(this as *mut HeapBase) as *mut CppgcPlatformAdapter
         );
     }
 
-    pub unsafe fn StartIncrementalGarbageCollectionForTesting(this: *mut Self) {
-        if HeapBase::IsMarking(this as *const HeapBase) {
+    pub unsafe fn start_incremental_garbage_collection_for_testing(this: *mut Self) {
+        if HeapBase::is_marking(this as *const HeapBase) {
             return;
         }
-        (*this).force_incremental_marking_for_testing_ = true;
-        Self::InitializeMarking(
+        (*this).force_incremental_marking_for_testing = true;
+        Self::initialize_marking(
             this,
-            collection_type::kMajor,
-            <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
-            <Flags<u8>>::base_new_T_a7beb(Self::kForced),
+            CollectionType::Major,
+            <shared_ptr<IncrementalMarkingSchedule>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            <Flags<GarbageCollectionFlagValues, u8>>::from_flag_garbage_collection_flag_values(
+                GarbageCollectionFlagValues::Forced,
+            ),
         );
-        Self::StartMarking(this);
-        (*this).force_incremental_marking_for_testing_ = false;
+        Self::start_marking(this);
+        (*this).force_incremental_marking_for_testing = false;
     }
 
-    pub unsafe fn FinalizeIncrementalGarbageCollectionForTesting(this: *mut Self, stack_state: EmbedderStackState) {
-        if HeapBase::IsMarking(this as *const HeapBase) {
-            Self::CollectGarbageForTesting(this, collection_type::kMajor, stack_state);
+    pub unsafe fn finalize_incremental_garbage_collection_for_testing(
+        this: *mut Self,
+        stack_state: EmbedderStackState,
+    ) {
+        if HeapBase::is_marking(this as *const HeapBase) {
+            Self::collect_garbage_for_testing(this, CollectionType::Major, stack_state);
         }
-        Sweeper::FinishIfRunning(&raw mut (*this).base_HeapBase.sweeper_);
+        Sweeper::finish_if_running(&raw mut (*this).base_heap_base.sweeper);
     }
 }
 
-pub unsafe fn ReportCustomSpaceStatistics(
+pub unsafe fn report_custom_space_statistics(
     raw_heap: *mut RawHeap,
-    custom_spaces: *mut vector_CustomSpaceIndex,
-    mut receiver: unique_ptr_CustomSpaceStatisticsReceiver,
+    custom_spaces: *mut VectorCustomSpaceIndex,
+    mut receiver: UniquePtrCustomSpaceStatisticsReceiver,
 ) {
     let _receiver = rt::guard(&raw mut receiver);
     for custom_space_index in
-        rt::values(vector_CustomSpaceIndex::begin(custom_spaces).__i_, vector_CustomSpaceIndex::end(custom_spaces).__i_)
+        rt::values(VectorCustomSpaceIndex::begin(custom_spaces).__i, VectorCustomSpaceIndex::end(custom_spaces).__i)
     {
-        let space = RawHeap::CustomSpace(raw_heap, custom_space_index) as *const BaseSpace;
-        let allocated_bytes = accumulate_607e(
+        let space = RawHeap::custom_space(raw_heap, custom_space_index) as *const BaseSpace;
+        let allocated_bytes = accumulate_base_page(
             BaseSpace::begin_const(space),
             BaseSpace::end_const(space),
             0,
-            ReportCustomSpaceStatistics_Lambda { _empty: 0 },
+            ReportCustomSpaceStatisticsClosure { _empty: 0 },
         ) as usize;
-        let this_1 = receiver.op_arrow();
-        ((**(this_1 as *const *const CustomSpaceStatisticsReceiver_vtable)).AllocatedBytes)(
-            this_1,
+        let object = receiver.arrow();
+        ((**(object as *const *const CustomSpaceStatisticsReceiverVtable)).allocated_bytes)(
+            object,
             rt::same_bytes(custom_space_index),
             allocated_bytes,
         );
@@ -2175,14 +2613,14 @@ pub unsafe fn ReportCustomSpaceStatistics(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ReportCustomSpaceStatistics_Lambda {
+pub struct ReportCustomSpaceStatisticsClosure {
     pub _empty: u8,
 }
 
-impl ReportCustomSpaceStatistics_Lambda {
+impl ReportCustomSpaceStatisticsClosure {
     #[inline]
-    pub unsafe fn call_BasePage(this: *const Self, sum: usize, page: *mut BasePage) -> usize {
-        sum.wrapping_add(BasePage::AllocatedBytesAtLastGC(page))
+    pub unsafe fn call(this: *const Self, sum: usize, page: *mut BasePage) -> usize {
+        sum.wrapping_add(BasePage::allocated_bytes_at_last_gc(page))
     }
 }
 
@@ -2190,692 +2628,308 @@ impl ReportCustomSpaceStatistics_Lambda {
 #[derive(Clone, Copy)]
 pub struct CollectCustomSpaceStatisticsAtLastGCTask {
     pub base: Task,
-    pub heap_: *mut HeapBase,
-    pub custom_spaces_: vector_CustomSpaceIndex,
-    pub receiver_: unique_ptr_CustomSpaceStatisticsReceiver,
+    pub heap: *mut HeapBase,
+    pub custom_spaces: VectorCustomSpaceIndex,
+    pub receiver: UniquePtrCustomSpaceStatisticsReceiver,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CollectCustomSpaceStatisticsAtLastGCTask_vtable {
-    pub destroy: unsafe fn(*mut CollectCustomSpaceStatisticsAtLastGCTask),
-    pub delete: unsafe fn(*mut CollectCustomSpaceStatisticsAtLastGCTask),
-    pub Run: unsafe fn(*mut CollectCustomSpaceStatisticsAtLastGCTask),
-}
-
-pub static CollectCustomSpaceStatisticsAtLastGCTask_VTABLE: rt::Const<(
-    rt::VTable<CollectCustomSpaceStatisticsAtLastGCTask_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CollectCustomSpaceStatisticsAtLastGCTask_vtable {
-        destroy: CollectCustomSpaceStatisticsAtLastGCTask::dtor,
-        delete: |p0| unsafe {
-            CollectCustomSpaceStatisticsAtLastGCTask::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: CollectCustomSpaceStatisticsAtLastGCTask::Run,
-    },
-},));
 
 impl CollectCustomSpaceStatisticsAtLastGCTask {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_CustomSpaceStatisticsReceiver::__Cr_dtor_3b2b0(&raw mut (*this).receiver_);
-        vector_CustomSpaceIndex::__Cr_dtor_6810b(&raw mut (*this).custom_spaces_);
-        Task::dtor(this as *mut Task);
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrCustomSpaceStatisticsReceiver::destroy::<(), (), ()>(&raw mut (*this).receiver);
+        VectorCustomSpaceIndex::destroy(&raw mut (*this).custom_spaces);
+        Task::destroy(this as *mut Task);
     }
 
-    pub const kTaskDelayMs: TimeDelta = TimeDelta { delta_: 10000 };
+    pub const TASK_DELAY_MS: TimeDelta = TimeDelta { delta: 10000 };
 }
 
-pub static CollectCustomSpaceStatisticsAtLastGCTask_kTaskDelayMs_: rt::Const<TimeDelta> =
-    rt::Const::new(CollectCustomSpaceStatisticsAtLastGCTask::kTaskDelayMs);
+pub static TASK_DELAY_MS_STATIC: rt::Const<TimeDelta> =
+    rt::Const::new(CollectCustomSpaceStatisticsAtLastGCTask::TASK_DELAY_MS);
 
 impl CollectCustomSpaceStatisticsAtLastGCTask {
     #[inline]
     pub unsafe fn new(
         heap: *mut HeapBase,
-        custom_spaces: *mut vector_CustomSpaceIndex,
-        mut receiver: unique_ptr_CustomSpaceStatisticsReceiver,
+        custom_spaces: *mut VectorCustomSpaceIndex,
+        mut receiver: UniquePtrCustomSpaceStatisticsReceiver,
     ) -> Self {
         let _receiver = rt::guard(&raw mut receiver);
         let mut this = Self {
             base: Task::new(),
-            heap_: heap,
-            custom_spaces_: vector_CustomSpaceIndex::__Cr_new_T_8c437(custom_spaces),
-            receiver_: unique_ptr_CustomSpaceStatisticsReceiver::new(&raw mut receiver),
+            heap,
+            custom_spaces: VectorCustomSpaceIndex::new_move(custom_spaces),
+            receiver: UniquePtrCustomSpaceStatisticsReceiver::new_move(&raw mut receiver),
         };
-        this.base.vptr = &raw const CollectCustomSpaceStatisticsAtLastGCTask_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr =
+            &raw const COLLECT_CUSTOM_SPACE_STATISTICS_AT_LAST_GC_TASK_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        let sweeper = HeapBase::sweeper((*this).heap_);
-        if Sweeper::PerformSweepOnMutatorThread(sweeper, Self::kStepSizeMs, StatsCollector::kSweepInTaskForStatistics) {
+    pub unsafe fn run(this: *mut Self) {
+        let sweeper = HeapBase::sweeper((*this).heap);
+        if Sweeper::perform_sweep_on_mutator_thread(
+            sweeper,
+            Self::STEP_SIZE_MS,
+            StatsCollectorScopeId::SweepInTaskForStatistics,
+        ) {
             // Sweeping is done.
-            ReportCustomSpaceStatistics(
-                HeapBase::raw_heap((*this).heap_),
-                &mut rt::scoped(vector_CustomSpaceIndex::__Cr_new_T_8c437(&raw mut (*this).custom_spaces_)).0,
-                unique_ptr_CustomSpaceStatisticsReceiver::new(&raw mut (*this).receiver_),
+            report_custom_space_statistics(
+                HeapBase::raw_heap((*this).heap),
+                &mut rt::scoped(VectorCustomSpaceIndex::new_move(&raw mut (*this).custom_spaces)).0,
+                UniquePtrCustomSpaceStatisticsReceiver::new_move(&raw mut (*this).receiver),
             );
         } else {
-            let this_1 = HeapBase::platform((*this).heap_);
-            TaskRunner::PostDelayedTask(
-                rt::scoped(crate::include::cppgc::platform::Platform::GetForegroundTaskRunner(this_1)).0.op_arrow(),
-                __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<Self>(
-                    &mut rt::scoped(make_unique_6ee1(
-                        (*this).heap_,
-                        &raw mut (*this).custom_spaces_,
-                        &raw mut (*this).receiver_,
+            let object = HeapBase::platform((*this).heap);
+            TaskRunner::post_delayed_task(
+                rt::scoped(platform::Platform::get_foreground_task_runner(object)).0.arrow(),
+                UniquePtrTask::from_unique_ptr::<UniquePtrCollectCustomSpaceStatisticsAtLastGCTask, Self>(
+                    &mut rt::scoped(make_unique_collect_custom_space_statistics_at_last_gc_task(
+                        (*this).heap,
+                        &raw mut (*this).custom_spaces,
+                        &raw mut (*this).receiver,
                     ))
                     .0,
                 ),
-                TimeDelta::InSecondsF(CollectCustomSpaceStatisticsAtLastGCTask_kTaskDelayMs_.p()),
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0b170.p() }),
+                TimeDelta::in_seconds_f(TASK_DELAY_MS_STATIC.p()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_644_VALUE.p() }),
             );
         }
     }
 
-    pub const kStepSizeMs: TimeDelta = TimeDelta { delta_: 5000 };
+    pub const STEP_SIZE_MS: TimeDelta = TimeDelta { delta: 5000 };
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CollectCustomSpaceStatisticsAtLastGCTaskVtable {
+    pub destroy: unsafe fn(*mut CollectCustomSpaceStatisticsAtLastGCTask),
+    pub delete: unsafe fn(*mut CollectCustomSpaceStatisticsAtLastGCTask),
+    pub run: unsafe fn(*mut CollectCustomSpaceStatisticsAtLastGCTask),
+}
+
+pub static COLLECT_CUSTOM_SPACE_STATISTICS_AT_LAST_GC_TASK_VTABLE: rt::Const<(
+    rt::VTable<CollectCustomSpaceStatisticsAtLastGCTaskVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CollectCustomSpaceStatisticsAtLastGCTaskVtable {
+        destroy: CollectCustomSpaceStatisticsAtLastGCTask::destroy,
+        delete: |p0| unsafe {
+            CollectCustomSpaceStatisticsAtLastGCTask::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: CollectCustomSpaceStatisticsAtLastGCTask::run,
+    },
+},));
+
 impl CppHeap {
-    pub unsafe fn CollectCustomSpaceStatisticsAtLastGC(
+    pub unsafe fn collect_custom_space_statistics_at_last_gc(
         this: *mut Self,
-        custom_spaces: *mut vector_CustomSpaceIndex,
-        mut receiver: unique_ptr_CustomSpaceStatisticsReceiver,
+        custom_spaces: *mut VectorCustomSpaceIndex,
+        mut receiver: UniquePtrCustomSpaceStatisticsReceiver,
     ) {
         let _receiver = rt::guard(&raw mut receiver);
-        if Sweeper::IsSweepingInProgress(HeapBase::sweeper(this as *mut HeapBase)) {
-            let this_1 = HeapBase::platform(this as *mut HeapBase);
-            TaskRunner::PostDelayedTask(
-                rt::scoped(crate::include::cppgc::platform::Platform::GetForegroundTaskRunner(this_1)).0.op_arrow(),
-                __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<CollectCustomSpaceStatisticsAtLastGCTask>(
-                    &mut rt::scoped(make_unique_6ee1(Self::AsBase(this), custom_spaces, &raw mut receiver)).0,
+        if Sweeper::is_sweeping_in_progress(HeapBase::sweeper(this as *mut HeapBase)) {
+            let object = HeapBase::platform(this as *mut HeapBase);
+            TaskRunner::post_delayed_task(
+                rt::scoped(platform::Platform::get_foreground_task_runner(object)).0.arrow(),
+                UniquePtrTask::from_unique_ptr::<
+                    UniquePtrCollectCustomSpaceStatisticsAtLastGCTask,
+                    CollectCustomSpaceStatisticsAtLastGCTask,
+                >(
+                    &mut rt::scoped(make_unique_collect_custom_space_statistics_at_last_gc_task(
+                        Self::as_base(this),
+                        custom_spaces,
+                        &raw mut receiver,
+                    ))
+                    .0,
                 ),
-                TimeDelta::InSecondsF(CollectCustomSpaceStatisticsAtLastGCTask_kTaskDelayMs_.p()),
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_49c40.p() }),
+                TimeDelta::in_seconds_f(TASK_DELAY_MS_STATIC.p()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_138_VALUE.p() }),
             );
             return;
         }
-        ReportCustomSpaceStatistics(
+        report_custom_space_statistics(
             HeapBase::raw_heap(this as *mut HeapBase),
-            &mut rt::scoped(vector_CustomSpaceIndex::__Cr_new_T_8c437(custom_spaces)).0,
-            unique_ptr_CustomSpaceStatisticsReceiver::new(&raw mut receiver),
+            &mut rt::scoped(VectorCustomSpaceIndex::new_move(custom_spaces)).0,
+            UniquePtrCustomSpaceStatisticsReceiver::new_move(&raw mut receiver),
         );
     }
 
-    pub unsafe fn GetMetricRecorder(this: *const Self) -> *mut CppHeap_MetricRecorderAdapter {
-        StatsCollector::GetMetricRecorder((*this).base_HeapBase.stats_collector_.op_arrow())
-            as *mut CppHeap_MetricRecorderAdapter
+    pub unsafe fn get_metric_recorder(this: *const Self) -> *mut MetricRecorderAdapter {
+        StatsCollector::get_metric_recorder((*this).base_heap_base.stats_collector.arrow())
+            as *mut MetricRecorderAdapter
     }
 
-    pub unsafe fn FinishSweepingIfRunning(this: *mut Self) {
-        Sweeper::FinishIfRunning(&raw mut (*this).base_HeapBase.sweeper_);
-        if !(*this).isolate_.is_null() && ShouldReduceMemory((*this).current_gc_flags_) {
-            TracedHandles::DeleteEmptyBlocks(crate::src::execution::isolate::Isolate::traced_handles((*this).isolate_));
+    pub unsafe fn finish_sweeping_if_running(this: *mut Self) {
+        Sweeper::finish_if_running(&raw mut (*this).base_heap_base.sweeper);
+        if !(*this).isolate.is_null() && should_reduce_memory((*this).current_gc_flags) {
+            TracedHandles::delete_empty_blocks(Isolate::traced_handles((*this).isolate));
         }
     }
 
-    pub unsafe fn FinishAtomicSweepingIfRunning(this: *mut Self) {
+    pub unsafe fn finish_atomic_sweeping_if_running(this: *mut Self) {
         // Young generation GCs are optional and as such sweeping is not necessarily
         // running.
-        if Sweeper::IsSweepingInProgress(&raw const (*this).base_HeapBase.sweeper_)
-            && Self::SelectSweepingType(this) == heap_sweeping_type::kAtomic
+        if Sweeper::is_sweeping_in_progress(&raw const (*this).base_heap_base.sweeper)
+            && matches!(Self::select_sweeping_type(this), HeapSweepingType::Atomic)
         {
-            Self::FinishSweepingIfRunning(this);
+            Self::finish_sweeping_if_running(this);
         }
     }
 
-    pub unsafe fn FinishSweepingIfOutOfWork(this: *mut Self) {
-        Sweeper::FinishIfOutOfWork(&raw mut (*this).base_HeapBase.sweeper_);
+    pub unsafe fn finish_sweeping_if_out_of_work(this: *mut Self) {
+        Sweeper::finish_if_out_of_work(&raw mut (*this).base_heap_base.sweeper);
     }
 
-    pub unsafe fn CreateCppMarkingState(this: *mut Self) -> unique_ptr_CppMarkingState {
-        if !Self::TracingInitialized(this) {
-            return unique_ptr_CppMarkingState::new_157();
+    pub unsafe fn create_cpp_marking_state(this: *mut Self) -> UniquePtrCppMarkingState {
+        if !Self::tracing_initialized(this) {
+            return UniquePtrCppMarkingState::new();
         }
-        make_unique_CppMarkingState_9d47(
-            &mut rt::scoped(make_unique_T_712::<MarkingStateBase>(MarkingStateBase::new(
-                Self::AsBase(this),
-                UnifiedHeapMarker::GetMarkingWorklists(MarkerBase::To_UnifiedHeapMarker(HeapBase::marker(
-                    this as *const HeapBase,
-                ))),
+        make_unique_with_args_2::<*mut UniquePtrMarkingStateBase, CppMarkingState, UniquePtrMarkingStateBase>(
+            &mut rt::scoped(make_unique::<MarkingStateBase>(MarkingStateBase::new(
+                Self::as_base(this),
+                UnifiedHeapMarker::get_marking_worklists(MarkerBase::to(HeapBase::marker(this as *const HeapBase))),
             )))
             .0,
         )
     }
 
-    pub unsafe fn CreateCppMarkingStateForMutatorThread(this: *mut Self) -> unique_ptr_CppMarkingState {
-        if !Self::TracingInitialized(this) {
-            return unique_ptr_CppMarkingState::new_157();
+    pub unsafe fn create_cpp_marking_state_for_mutator_thread(this: *mut Self) -> UniquePtrCppMarkingState {
+        if !Self::tracing_initialized(this) {
+            return UniquePtrCppMarkingState::new();
         }
-        make_unique_T_712::<CppMarkingState>(CppMarkingState::new(UnifiedHeapMarker::GetMutatorMarkingState(
-            MarkerBase::To_UnifiedHeapMarker(HeapBase::marker(this as *const HeapBase)),
+        make_unique::<CppMarkingState>(CppMarkingState::new(UnifiedHeapMarker::get_mutator_marking_state(
+            MarkerBase::to(HeapBase::marker(this as *const HeapBase)),
         ) as *mut MarkingStateBase))
     }
 
     /// cppgc::internal::GarbageCollector interface.
-    pub unsafe fn CollectGarbage(this: *mut Self, config: GCConfig) {
-        if !Self::IsGCAllowed(this) {
+    pub unsafe fn collect_garbage(this: *mut Self, config: GCConfig) {
+        if !Self::is_gc_allowed(this) {
             return;
         }
         // TODO(mlippautz): Respect full config.
-        let flags: GCFlag = if config.free_memory_handling == free_memory_handling::kReleaseMemory {
-            gc_flag::kReduceMemoryFootprint
+        let flags: GCFlag = if matches!(config.free_memory_handling, FreeMemoryHandling::ReleaseMemory) {
+            GCFlag::ReduceMemoryFootprint
         } else {
-            gc_flag::kNoFlags
+            GCFlag::NoFlags
         };
-        Heap::CollectAllGarbage(
-            crate::src::execution::isolate::Isolate::heap((*this).isolate_),
-            <Flags<u8>>::base_new_T_a7beb(flags),
-            garbage_collection_reason::kCppHeapAllocationFailure,
-            kNoGCCallbackFlags,
-            StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+        Heap::collect_all_garbage(
+            Isolate::heap((*this).isolate),
+            <Flags<GCFlag, u8>>::from_flag_gc_flag(flags),
+            GarbageCollectionReason::CppHeapAllocationFailure,
+            NO_GC_CALLBACK_FLAGS,
+            StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
         );
     }
 
-    pub unsafe fn overridden_stack_state(this: *const Self) -> __Cr_optional_15d95<i32> {
-        if !(*this).heap_.is_null() {
-            Heap::overridden_stack_state((*this).heap_)
+    pub unsafe fn overridden_stack_state(this: *const Self) -> optional<EmbedderStackState> {
+        if !(*this).heap.is_null() {
+            Heap::overridden_stack_state((*this).heap)
         } else {
-            (*this).detached_override_stack_state_
+            (*this).detached_override_stack_state
         }
     }
 
     pub unsafe fn set_override_stack_state(this: *mut Self, state: EmbedderStackState) {
-        rt::check!(
-            !(*this).detached_override_stack_state_.__Cr_to_bool_const_b2e93(),
-            V8_Fatal,
-            c"!detached_override_stack_state_"
-        );
-        rt::check!(!(*this).override_stack_state_scope_.to_bool(), V8_Fatal, c"!override_stack_state_scope_");
-        if !(*this).heap_.is_null() {
-            unique_ptr_EmbedderStackStateScope::op_assign_unique_ptr_EmbedderStackStateScope_ref(
-                &raw mut (*this).override_stack_state_scope_,
-                &mut rt::scoped(make_unique_EmbedderStackStateScope_0(
-                    (*this).heap_,
-                    embedder_stack_state_origin::kExplicitInvocation,
+        check!(!(*this).detached_override_stack_state.to_bool(), c"!detached_override_stack_state_");
+        check!(!(*this).override_stack_state_scope.to_bool(), c"!override_stack_state_scope_");
+        if !(*this).heap.is_null() {
+            UniquePtrEmbedderStackStateScope::assign_move_unique_ptr_move(
+                &raw mut (*this).override_stack_state_scope,
+                &mut rt::scoped(make_unique_embedder_stack_state_scope(
+                    (*this).heap,
+                    EmbedderStackStateOrigin::ExplicitInvocation,
                     state,
                 ))
                 .0,
             );
         } else {
-            (*this).detached_override_stack_state_ = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(state);
+            (*this).detached_override_stack_state = optional::<EmbedderStackState>::from_v_ref(state);
         }
     }
 
     pub unsafe fn clear_overridden_stack_state(this: *mut Self) {
-        if !(*this).heap_.is_null() {
-            rt::check!(
-                !(*this).detached_override_stack_state_.__Cr_to_bool_const_b2e93(),
-                V8_Fatal,
-                c"!detached_override_stack_state_"
-            );
-            rt::check!((*this).override_stack_state_scope_.to_bool(), V8_Fatal, c"override_stack_state_scope_");
-            unique_ptr_EmbedderStackStateScope::reset_EmbedderStackStateScope_ptr(
-                &raw mut (*this).override_stack_state_scope_,
+        if !(*this).heap.is_null() {
+            check!(!(*this).detached_override_stack_state.to_bool(), c"!detached_override_stack_state_");
+            rt::check!((*this).override_stack_state_scope.to_bool(), v8_fatal, c"override_stack_state_scope_");
+            UniquePtrEmbedderStackStateScope::reset::<()>(
+                &raw mut (*this).override_stack_state_scope,
                 std::ptr::null_mut::<EmbedderStackStateScope>(),
             );
         } else {
-            rt::check!(
-                (*this).detached_override_stack_state_.__Cr_to_bool_const_b2e93(),
-                V8_Fatal,
-                c"detached_override_stack_state_"
-            );
-            rt::check!(!(*this).override_stack_state_scope_.to_bool(), V8_Fatal, c"!override_stack_state_scope_");
-            __Cr___optional_destruct_base_48189::<i32>::reset(
-                &raw mut (*this).detached_override_stack_state_.base.base.base.base.base.base,
+            rt::check!((*this).detached_override_stack_state.to_bool(), v8_fatal, c"detached_override_stack_state_");
+            check!(!(*this).override_stack_state_scope.to_bool(), c"!override_stack_state_scope_");
+            OptionalDestructBaseTrue::<EmbedderStackState>::reset(
+                &raw mut (*this).detached_override_stack_state.base.base.base.base.base.base,
             );
         }
     }
 
-    pub unsafe fn StartIncrementalGarbageCollection(this: *mut Self, p1: GCConfig) {
-        FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!())
-    }
+    pub unsafe fn start_incremental_garbage_collection(this: *mut Self, p1: GCConfig) { unimplemented!() }
 
-    pub unsafe fn RetryAllocate(this: *mut Self, allocate: FunctionRef<unsafe fn(usize) -> bool>) -> bool {
-        if !Self::IsGCAllowed(this) {
+    pub unsafe fn retry_allocate(this: *mut Self, allocate: FunctionRef<unsafe fn(usize) -> bool>) -> bool {
+        if !Self::is_gc_allowed(this) {
             return false;
         }
-        HeapAllocator::RetryCustomAllocate(
-            Heap::allocator(crate::src::execution::isolate::Isolate::heap((*this).isolate_)),
+        HeapAllocator::retry_custom_allocate(
+            Heap::allocator(Isolate::heap((*this).isolate)),
             allocate,
-            allocation_type::kOld,
-            garbage_collection_reason::kAllocationFailure,
+            AllocationType::Old,
+            GarbageCollectionReason::AllocationFailure,
         )
     }
 
-    pub unsafe fn epoch(this: *const Self) -> usize { FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!()) }
+    pub unsafe fn epoch(this: *const Self) -> usize { unimplemented!() }
 
-    pub unsafe fn UpdateAllocationTimeout(this: *mut Self) -> __Cr_optional_15d95<i32> {
-        if (*v8_flags.p()).cppgc_random_gc_interval.to_i32() == 0 {
-            return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
+    pub unsafe fn update_allocation_timeout(this: *mut Self) -> optional<i32> {
+        if (*V8_FLAGS.p()).cppgc_random_gc_interval.to_i32() == 0 {
+            return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        if !__Cr_optional_15d95::<RandomNumberGenerator>::__Cr_to_bool_const_7821f(
-            &raw const (*this).allocation_timeout_rng_,
-        ) {
-            __Cr_optional_15d95::<RandomNumberGenerator>::emplace_FlagValue_i32_ref_0(
-                &raw mut (*this).allocation_timeout_rng_,
-                &raw mut (*v8_flags.p()).fuzzer_random_seed,
+        if !optional::<RandomNumberGenerator>::to_bool_2(&raw const (*this).allocation_timeout_rng) {
+            optional::<RandomNumberGenerator>::emplace_i32(
+                &raw mut (*this).allocation_timeout_rng,
+                &raw mut (*V8_FLAGS.p()).fuzzer_random_seed,
             );
         }
-        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
-            RandomNumberGenerator::NextInt_i32(
-                __Cr_optional_15d95::<RandomNumberGenerator>::__Cr_op_arrow_35013(
-                    &raw mut (*this).allocation_timeout_rng_,
-                ),
-                (*v8_flags.p()).cppgc_random_gc_interval.to_i32(),
+        optional::from_v(
+            RandomNumberGenerator::next_int_with_max(
+                optional::<RandomNumberGenerator>::arrow_mut(&raw mut (*this).allocation_timeout_rng),
+                (*V8_FLAGS.p()).cppgc_random_gc_interval.to_i32(),
             )
             .wrapping_add(1),
         )
     }
 
-    pub unsafe fn ResetCrossHeapRememberedSet(this: *mut Self) {
+    pub unsafe fn reset_cross_heap_remembered_set(this: *mut Self) {
         if !HeapBase::generational_gc_supported(this as *const HeapBase) {
             return;
         }
-        CrossHeapRememberedSet::Reset(&raw mut (*this).cross_heap_remembered_set_, (*this).isolate_);
+        CrossHeapRememberedSet::reset(&raw mut (*this).cross_heap_remembered_set, (*this).isolate);
     }
 
-    pub unsafe fn UpdateGCCapabilitiesFromFlagsForTesting(this: *mut Self) {
-        Self::UpdateGCCapabilitiesFromFlags(this);
+    pub unsafe fn update_gc_capabilities_from_flags_for_testing(this: *mut Self) {
+        Self::update_gc_capabilities_from_flags(this);
     }
 
-    pub unsafe fn IsDetachedGCAllowed(this: *const Self) -> bool {
-        (!(*this).isolate_.is_null() || (*this).in_detached_testing_mode_)
-            && HeapBase::IsGCAllowed(this as *const HeapBase)
+    pub unsafe fn is_detached_gc_allowed(this: *const Self) -> bool {
+        (!(*this).isolate.is_null() || (*this).in_detached_testing_mode)
+            && HeapBase::is_gc_allowed(this as *const HeapBase)
     }
 
-    pub unsafe fn IsGCAllowed(this: *const Self) -> bool {
-        !(*this).isolate_.is_null() && HeapBase::IsGCAllowed(this as *const HeapBase)
+    pub unsafe fn is_gc_allowed(this: *const Self) -> bool {
+        !(*this).isolate.is_null() && HeapBase::is_gc_allowed(this as *const HeapBase)
     }
 
-    pub unsafe fn CurrentThreadIsHeapThread(this: *const Self) -> bool {
-        if !(*this).is_detached_
-            && !(*this).isolate_.is_null()
-            && crate::src::execution::isolate::Isolate::was_locker_ever_used((*this).isolate_)
-        {
+    pub unsafe fn current_thread_is_heap_thread(this: *const Self) -> bool {
+        if !(*this).is_detached && !(*this).isolate.is_null() && Isolate::was_locker_ever_used((*this).isolate) {
             // If v8::Locker has been used, we only check if the isolate is now locked
             // by the current thread.
-            return ThreadManager::IsLockedByCurrentThread(crate::src::execution::isolate::Isolate::thread_manager(
-                (*this).isolate_,
-            ));
+            return ThreadManager::is_locked_by_current_thread(Isolate::thread_manager((*this).isolate));
         }
-        HeapBase::CurrentThreadIsHeapThread(this as *const HeapBase)
-    }
-}
-
-/// A C++ heap implementation used with V8 to implement unified heap.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CppHeap_vtable {
-    pub OnMove: unsafe fn(*mut CppHeap, *mut u8, *mut u8, usize),
-    pub destroy: unsafe fn(*mut CppHeap),
-    pub delete: unsafe fn(*mut CppHeap),
-    pub stack: unsafe fn(*mut CppHeap) -> *mut Stack,
-    pub set_override_stack_state: unsafe fn(*mut CppHeap, EmbedderStackState),
-    pub clear_overridden_stack_state: unsafe fn(*mut CppHeap),
-    pub IsGCForbidden: unsafe fn(*const CppHeap) -> bool,
-    pub StartIncrementalGarbageCollectionForTesting: unsafe fn(*mut CppHeap),
-    pub FinalizeIncrementalGarbageCollectionForTesting: unsafe fn(*mut CppHeap, EmbedderStackState),
-    pub CurrentThreadIsHeapThread: unsafe fn(*const CppHeap) -> bool,
-    pub FinalizeIncrementalGarbageCollectionIfNeeded: unsafe fn(*mut CppHeap, EmbedderStackState),
-    pub IsGCAllowed: unsafe fn(*const CppHeap) -> bool,
-    pub AllocatedObjectSizeIncreased: unsafe fn(*mut CppHeap, usize),
-    pub AllocatedObjectSizeDecreased: unsafe fn(*mut CppHeap, usize),
-    pub ResetAllocatedObjectSize: unsafe fn(*mut CppHeap, usize),
-    pub CollectGarbage: unsafe fn(*mut CppHeap, GCConfig),
-    pub overridden_stack_state: unsafe fn(*const CppHeap) -> __Cr_optional_15d95<i32>,
-    pub StartIncrementalGarbageCollection: unsafe fn(*mut CppHeap, GCConfig),
-    pub RetryAllocate: unsafe fn(*mut CppHeap, FunctionRef<unsafe fn(usize) -> bool>) -> bool,
-    pub epoch: unsafe fn(*const CppHeap) -> usize,
-    pub UpdateAllocationTimeout: unsafe fn(*mut CppHeap) -> __Cr_optional_15d95<i32>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CppHeap {
-    pub base_HeapBase: HeapBase,
-    pub base_CppHeap: crate::include::v8_cppgc::CppHeap,
-    pub base_AllocationObserver: StatsCollector_AllocationObserver,
-    pub base_GarbageCollector: GarbageCollector,
-    pub isolate_: *mut crate::src::execution::isolate::Isolate,
-    pub heap_: *mut Heap,
-    /// Token to indicate that the isolate is alive. The token is only reset to
-    /// false when the CppHeap gets released from the isolate. Otherwise, the
-    /// CppHeap dies together with the isolate, and therefore the token never has
-    /// to be set to false.
-    pub isolate_alive_token_: shared_ptr<bool>,
-    pub marking_done_: bool,
-    /// |collection_type_| is initialized when marking is in progress.
-    pub collection_type_: __Cr_optional_15d95<u8>,
-    pub current_gc_flags_: Flags<u8>,
-    pub minor_gc_heap_growing_: unique_ptr_MinorGCHeapGrowing,
-    pub cross_heap_remembered_set_: CrossHeapRememberedSet,
-    pub sweeping_on_mutator_thread_observer_: unique_ptr_SweepingOnMutatorThreadObserver,
-    /// Buffered allocated bytes. Reporting allocated bytes to V8 can trigger a GC
-    /// atomic pause. Allocated bytes are buffer in case this is temporarily
-    /// prohibited.
-    pub buffered_allocated_bytes_: isize,
-    pub in_detached_testing_mode_: bool,
-    pub force_incremental_marking_for_testing_: bool,
-    pub force_incremental_sweeping_for_testing_: bool,
-    pub is_in_v8_marking_step_: bool,
-    /// Used size of objects. Reported to V8's regular heap growing strategy.
-    pub used_size_: atomic_usize,
-    /// Total bytes allocated. Monotonically increasing value. Used to
-    /// approximate allocation rate.
-    pub allocated_size_: usize,
-    /// Limit for |allocated_size| in bytes to avoid checking for starting a GC
-    /// on each increment.
-    pub allocated_size_limit_for_check_: usize,
-    pub detached_override_stack_state_: __Cr_optional_15d95<i32>,
-    pub override_stack_state_scope_: unique_ptr_EmbedderStackStateScope,
-    /// Use standalone RNG to avoid initialization order dependency.
-    pub allocation_timeout_rng_: __Cr_optional_15d95<RandomNumberGenerator>,
-    pub is_detached_: bool,
-}
-
-pub static CppHeap_VTABLE: rt::Const<(
-    rt::VTable<CppHeap_vtable>,
-    rt::VTable<crate::include::v8_cppgc::CppHeap_vtable>,
-    rt::VTable<StatsCollector_AllocationObserver_vtable>,
-    rt::VTable<GarbageCollector_vtable>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CppHeap_vtable {
-            OnMove: |p0, p1, p2, p3| unsafe { HeapBase::OnMove(p0 as *mut HeapBase, p1, p2, p3) },
-            destroy: CppHeap::dtor,
-            delete: |p0| unsafe {
-                CppHeap::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            stack: CppHeap::stack,
-            set_override_stack_state: CppHeap::set_override_stack_state,
-            clear_overridden_stack_state: CppHeap::clear_overridden_stack_state,
-            IsGCForbidden: |p0| unsafe { HeapBase::IsGCForbidden(p0 as *const HeapBase) },
-            StartIncrementalGarbageCollectionForTesting: CppHeap::StartIncrementalGarbageCollectionForTesting,
-            FinalizeIncrementalGarbageCollectionForTesting: CppHeap::FinalizeIncrementalGarbageCollectionForTesting,
-            CurrentThreadIsHeapThread: CppHeap::CurrentThreadIsHeapThread,
-            FinalizeIncrementalGarbageCollectionIfNeeded: CppHeap::FinalizeIncrementalGarbageCollectionIfNeeded,
-            IsGCAllowed: CppHeap::IsGCAllowed,
-            AllocatedObjectSizeIncreased: CppHeap::AllocatedObjectSizeIncreased,
-            AllocatedObjectSizeDecreased: CppHeap::AllocatedObjectSizeDecreased,
-            ResetAllocatedObjectSize: CppHeap::ResetAllocatedObjectSize,
-            CollectGarbage: CppHeap::CollectGarbage,
-            overridden_stack_state: CppHeap::overridden_stack_state,
-            StartIncrementalGarbageCollection: CppHeap::StartIncrementalGarbageCollection,
-            RetryAllocate: CppHeap::RetryAllocate,
-            epoch: CppHeap::epoch,
-            UpdateAllocationTimeout: CppHeap::UpdateAllocationTimeout,
-        },
-    },
-    rt::VTable {
-        offset_to_top: -(offset_of!(CppHeap, base_CppHeap) as isize),
-        type_info: std::ptr::null(),
-        slots: crate::include::v8_cppgc::CppHeap_vtable {
-            destroy: |p0| unsafe {
-                CppHeap::dtor((p0 as *mut u8).sub(offset_of!(CppHeap, base_CppHeap)) as *mut CppHeap)
-            },
-            delete: |p0| unsafe {
-                CppHeap::dtor((p0 as *mut u8).sub(offset_of!(CppHeap, base_CppHeap)) as *mut CppHeap);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(CppHeap, base_CppHeap)) as *mut rt::c_void);
-            },
-        },
-    },
-    rt::VTable {
-        offset_to_top: -(offset_of!(CppHeap, base_AllocationObserver) as isize),
-        type_info: std::ptr::null(),
-        slots: StatsCollector_AllocationObserver_vtable {
-            AllocatedObjectSizeIncreased: |p0, p1| unsafe {
-                CppHeap::AllocatedObjectSizeIncreased(
-                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_AllocationObserver)) as *mut CppHeap,
-                    p1,
-                )
-            },
-            AllocatedObjectSizeDecreased: |p0, p1| unsafe {
-                CppHeap::AllocatedObjectSizeDecreased(
-                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_AllocationObserver)) as *mut CppHeap,
-                    p1,
-                )
-            },
-            ResetAllocatedObjectSize: |p0, p1| unsafe {
-                CppHeap::ResetAllocatedObjectSize(
-                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_AllocationObserver)) as *mut CppHeap,
-                    p1,
-                )
-            },
-            AllocatedSizeIncreased: |p0, p1| unsafe {
-                StatsCollector_AllocationObserver::AllocatedSizeIncreased(p0, p1)
-            },
-            AllocatedSizeDecreased: |p0, p1| unsafe {
-                StatsCollector_AllocationObserver::AllocatedSizeDecreased(p0, p1)
-            },
-        },
-    },
-    rt::VTable {
-        offset_to_top: -(offset_of!(CppHeap, base_GarbageCollector) as isize),
-        type_info: std::ptr::null(),
-        slots: GarbageCollector_vtable {
-            CollectGarbage: |p0, p1| unsafe {
-                CppHeap::CollectGarbage(
-                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap,
-                    p1,
-                )
-            },
-            StartIncrementalGarbageCollection: |p0, p1| unsafe {
-                CppHeap::StartIncrementalGarbageCollection(
-                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap,
-                    p1,
-                )
-            },
-            RetryAllocate: |p0, p1| unsafe {
-                CppHeap::RetryAllocate(
-                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap,
-                    p1,
-                )
-            },
-            epoch: |p0| unsafe {
-                CppHeap::epoch((p0 as *const u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *const CppHeap)
-            },
-            overridden_stack_state: |p0| unsafe {
-                CppHeap::overridden_stack_state(
-                    (p0 as *const u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *const CppHeap
-                )
-            },
-            set_override_stack_state: |p0, p1| unsafe {
-                CppHeap::set_override_stack_state(
-                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap,
-                    p1,
-                )
-            },
-            clear_overridden_stack_state: |p0| unsafe {
-                CppHeap::clear_overridden_stack_state(
-                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap
-                )
-            },
-            UpdateAllocationTimeout: |p0| unsafe {
-                CppHeap::UpdateAllocationTimeout(
-                    (p0 as *mut u8).sub(offset_of!(CppHeap, base_GarbageCollector)) as *mut CppHeap
-                )
-            },
-        },
-    },
-));
-
-pub type CppHeap_GarbageCollectionFlagValues = u8;
-impl CppHeap {
-    pub const kNoFlags: CppHeap_GarbageCollectionFlagValues = 0;
-    pub const kReduceMemory: CppHeap_GarbageCollectionFlagValues = 1 << 1;
-    pub const kForced: CppHeap_GarbageCollectionFlagValues = 1 << 2;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CppHeap_MetricRecorderAdapter {
-    pub base: MetricRecorder,
-    pub cpp_heap_: *mut CppHeap,
-    pub incremental_mark_batched_events_:
-        GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalMark>,
-    pub incremental_sweep_batched_events_:
-        GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalSweep>,
-    pub last_full_gc_event_: __Cr_optional_15d95<MetricRecorder_GCCycle>,
-    pub last_young_gc_event_: __Cr_optional_15d95<MetricRecorder_GCCycle>,
-    pub last_incremental_mark_event_: __Cr_optional_15d95<MetricRecorder_MainThreadIncrementalMark>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CppHeap_MetricRecorderAdapter_vtable {
-    pub destroy: unsafe fn(*mut CppHeap_MetricRecorderAdapter),
-    pub delete: unsafe fn(*mut CppHeap_MetricRecorderAdapter),
-    pub AddMainThreadEvent: unsafe fn(*mut CppHeap_MetricRecorderAdapter, *const MetricRecorder_GCCycle),
-    pub AddMainThreadEvent_2:
-        unsafe fn(*mut CppHeap_MetricRecorderAdapter, *const MetricRecorder_MainThreadIncrementalMark),
-    pub AddMainThreadEvent_3:
-        unsafe fn(*mut CppHeap_MetricRecorderAdapter, *const MetricRecorder_MainThreadIncrementalSweep),
-}
-
-pub static CppHeap_MetricRecorderAdapter_VTABLE: rt::Const<(rt::VTable<CppHeap_MetricRecorderAdapter_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CppHeap_MetricRecorderAdapter_vtable {
-            destroy: CppHeap_MetricRecorderAdapter::dtor,
-            delete: |p0| unsafe {
-                CppHeap_MetricRecorderAdapter::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            AddMainThreadEvent: CppHeap_MetricRecorderAdapter::AddMainThreadEvent,
-            AddMainThreadEvent_2: CppHeap_MetricRecorderAdapter::AddMainThreadEvent_MainThreadIncrementalMark_ref,
-            AddMainThreadEvent_3: CppHeap_MetricRecorderAdapter::AddMainThreadEvent_MainThreadIncrementalSweep_ref,
-        },
-    },));
-
-impl CppHeap_MetricRecorderAdapter {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::dtor(
-            &raw mut (*this).incremental_sweep_batched_events_,
-        );
-        GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::dtor(
-            &raw mut (*this).incremental_mark_batched_events_,
-        );
-        MetricRecorder::dtor(this as *mut MetricRecorder);
-    }
-
-    pub const kMaxBatchedEvents: i32 = 16;
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, cpp_heap: *mut CppHeap) {
-        *(this as *mut MetricRecorder) = MetricRecorder::new();
-        (*this).base.vptr = &raw const CppHeap_MetricRecorderAdapter_VTABLE.0.0.slots as *const rt::Table;
-        (*this).cpp_heap_ = cpp_heap;
-        (*this).incremental_mark_batched_events_ =
-            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::new();
-        (*this).incremental_sweep_batched_events_ =
-            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::new();
-        __Cr_optional_15d95::<MetricRecorder_GCCycle>::ctor(&raw mut (*this).last_full_gc_event_);
-        __Cr_optional_15d95::<MetricRecorder_GCCycle>::ctor(&raw mut (*this).last_young_gc_event_);
-        (*this).last_incremental_mark_event_ =
-            __Cr_optional_15d95::<MetricRecorder_MainThreadIncrementalMark>::__Cr_new_0c043();
-    }
-}
-
-impl CppHeap {
-    #[inline]
-    pub unsafe fn From(heap: *mut crate::include::v8_cppgc::CppHeap) -> *mut Self {
-        if heap.is_null() {
-            std::ptr::null_mut::<Self>()
-        } else {
-            (heap as *mut u8).sub(offset_of!(Self, base_CppHeap)) as *mut Self
-        }
-    }
-
-    #[inline]
-    pub unsafe fn AsBase(this: *mut Self) -> *mut HeapBase { this as *mut HeapBase }
-
-    #[inline]
-    pub unsafe fn ResetAllocatedObjectSize(this: *mut Self, p1: usize) {}
-
-    #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut crate::src::execution::isolate::Isolate { (*this).isolate_ }
-
-    #[inline]
-    pub unsafe fn isolate_alive_token(this: *const Self) -> shared_ptr<bool> {
-        <shared_ptr<bool>>::__Cr_new_T_d58d3((*this).isolate_alive_token_)
-    }
-
-    #[inline]
-    pub unsafe fn invalidate_isolate_alive_token(this: *mut Self) {
-        *(*this).isolate_alive_token_.op_deref() = false;
-        <shared_ptr<bool>>::reset(&raw mut (*this).isolate_alive_token_);
-    }
-
-    #[inline]
-    pub unsafe fn used_size(this: *const Self) -> usize {
-        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).used_size_.base.base,
-            memory_order_relaxed,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn allocated_size(this: *const Self) -> usize { (*this).allocated_size_ }
-
-    /// Only meaningful for a heap attached to an isolate: CompactAndSweep()
-    /// requires atomic sweeping when there is no isolate.
-    #[inline]
-    pub unsafe fn SetForceIncrementalSweepingForTesting(this: *mut Self, value: bool) {
-        (*this).force_incremental_sweeping_for_testing_ = value;
-    }
-
-    #[inline]
-    pub unsafe fn FinalizeIncrementalGarbageCollectionIfNeeded(this: *mut Self, p1: EmbedderStackState) {
-        // For unified heap, CppHeap shouldn't finalize independently (i.e.
-        // finalization is not needed). We only mark marking has done so that V8
-        // can observe that Oilpan is finished.
-        (*this).marking_done_ = true;
-    }
-
-    #[inline]
-    pub unsafe fn TracingInitialized(this: *const Self) -> bool {
-        (*this).collection_type_.base.base.base.base.base.__Cr_has_value_const_bef97()
-    }
-
-    #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap_ }
-
-    #[inline(always)]
-    pub unsafe fn RememberCrossHeapReferenceIfNeeded(
-        this: *mut Self,
-        host_obj: internal_Tagged_351e1<Union_JSObject_bc8a>,
-        value: *mut rt::c_void,
-    ) {
-        if !HeapBase::generational_gc_supported(this as *const HeapBase) {
-            return;
-        }
-        CrossHeapRememberedSet::RememberReferenceIfNeeded(
-            &raw mut (*this).cross_heap_remembered_set_,
-            (*this).isolate_,
-            host_obj,
-            value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn VisitCrossHeapRememberedSetIfNeeded_Lambda(
-        this: *mut Self,
-        f: MinorMarkSweepCollector_MarkRootsFromTracedHandles_Lambda,
-    ) {
-        if !HeapBase::generational_gc_supported(this as *const HeapBase) {
-            return;
-        }
-        CrossHeapRememberedSet::Visit_Lambda(&raw mut (*this).cross_heap_remembered_set_, (*this).isolate_, f);
+        HeapBase::current_thread_is_heap_thread(this as *const HeapBase)
     }
 }

@@ -5,84 +5,107 @@
 // From src/objects/object-predicates-inl.h, src/objects/object-predicates.h
 
 use crate::instance_types;
-use crate::include::v8_source_location::SourceLocation;
+use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::flags::flags::FlagValues;
 use crate::src::heap::heap_layout::HeapLayout;
-use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
+use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::{
-    HeapObject, IsBigInt_Tagged_HeapObject, IsHeapNumber_Tagged_HeapObject, IsJSObject_Tagged_HeapObject,
-    IsWasmObject_Tagged_HeapObject,
+    HeapObject, is_bigint_heap_object, is_heap_number_heap_object, is_js_object_heap_object, is_wasm_object_heap_object,
 };
 use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi};
+use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_impl::TaggedImpl;
 
 #[inline(always)]
-pub unsafe fn IsZero(obj: Tagged_Object) -> bool { obj.base.op_eq::<1>(Smi::zero().base) }
+pub unsafe fn is_object(obj: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool { obj.is_object() }
+
+#[inline(always)]
+pub unsafe fn is_smi(obj: TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>) -> bool { obj.is_smi() }
+
+/// TODO(leszeks): These exist both as free functions and members of Tagged. They
+/// probably want to be cleaned up at some point.
+#[inline(always)]
+pub unsafe fn is_smi_object(obj: TaggedObject) -> bool { obj.base.is_smi() }
+
+#[inline(always)]
+pub unsafe fn is_smi_smi(obj: TaggedSmi) -> bool { true }
+
+#[inline(always)]
+pub unsafe fn is_heap_object(obj: TaggedObject) -> bool { obj.base.is_heap_object() }
+
+#[inline(always)]
+pub unsafe fn is_heap_object_heap_object(obj: TaggedHeapObject) -> bool { obj.is_heap_object() }
+
+#[inline(always)]
+pub unsafe fn is_zero(obj: TaggedObject) -> bool { obj.base.eq(Smi::zero().base) }
 
 /// Same, but only permits JS objects.
 #[inline(always)]
-pub unsafe fn IsJSObjectThatCanBeTrackedAsPrototype(obj: Tagged_Object) -> bool {
-    IsHeapObject(obj)
-        && IsJSObjectThatCanBeTrackedAsPrototype_Tagged_HeapObject(Cast_HeapObject_Object_Tagged(
-            obj,
-            SourceLocation::CurrentIfDebug(),
-        ))
+pub unsafe fn is_js_object_that_can_be_tracked_as_prototype(obj: TaggedObject) -> bool {
+    is_heap_object(obj)
+        && is_js_object_that_can_be_tracked_as_prototype_heap_object(cast::<
+            TaggedObject,
+            TaggedHeapObject,
+            HeapObject,
+            Object,
+        >(obj))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSObjectThatCanBeTrackedAsPrototype_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsJSObject_Tagged_HeapObject(obj) && !HeapLayout::InWritableSharedSpace(obj)
+pub unsafe fn is_js_object_that_can_be_tracked_as_prototype_heap_object(obj: TaggedHeapObject) -> bool {
+    is_js_object_heap_object(obj) && !HeapLayout::in_writable_shared_space(obj)
 }
 
 /// Returns true for JS and Wasm objects not on the shared heap.
 #[inline(always)]
-pub unsafe fn IsAnyObjectThatCanBeTrackedAsPrototype(obj: Tagged_Object) -> bool {
-    IsHeapObject(obj)
-        && IsAnyObjectThatCanBeTrackedAsPrototype_Tagged_HeapObject(Cast_HeapObject_Object_Tagged(
-            obj,
-            SourceLocation::CurrentIfDebug(),
-        ))
+pub unsafe fn is_any_object_that_can_be_tracked_as_prototype(obj: TaggedObject) -> bool {
+    is_heap_object(obj)
+        && is_any_object_that_can_be_tracked_as_prototype_heap_object(cast::<
+            TaggedObject,
+            TaggedHeapObject,
+            HeapObject,
+            Object,
+        >(obj))
 }
 
 #[inline(always)]
-pub unsafe fn IsAnyObjectThatCanBeTrackedAsPrototype_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    (IsJSObject_Tagged_HeapObject(obj) || IsWasmObject_Tagged_HeapObject(obj))
-        && !HeapLayout::InWritableSharedSpace(obj)
+pub unsafe fn is_any_object_that_can_be_tracked_as_prototype_heap_object(obj: TaggedHeapObject) -> bool {
+    (is_js_object_heap_object(obj) || is_wasm_object_heap_object(obj)) && !HeapLayout::in_writable_shared_space(obj)
 }
 
 #[inline(always)]
-pub unsafe fn IsNumber(obj: Tagged_Object) -> bool {
-    if IsSmi_Tagged_Object(obj) {
+pub unsafe fn is_number(obj: TaggedObject) -> bool {
+    if is_smi_object(obj) {
         return true;
     }
-    IsHeapNumber_Tagged_HeapObject(Cast_HeapObject_Object_Tagged(obj, SourceLocation::CurrentIfDebug()))
+    is_heap_number_heap_object(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj))
 }
 
 #[inline(always)]
-pub unsafe fn IsNumeric(obj: Tagged_Object) -> bool {
-    if IsSmi_Tagged_Object(obj) {
+pub unsafe fn is_numeric(obj: TaggedObject) -> bool {
+    if is_smi_object(obj) {
         return true;
     }
-    let heap_object = Cast_HeapObject_Object_Tagged(obj, SourceLocation::CurrentIfDebug());
-    IsHeapNumber_Tagged_HeapObject(heap_object) || IsBigInt_Tagged_HeapObject(heap_object)
+    let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj);
+    is_heap_number_heap_object(heap_object) || is_bigint_heap_object(heap_object)
 }
 
 /// Returns whether the object is safe to share across Isolates.
 #[inline]
-pub unsafe fn IsShared(obj: Tagged_Object) -> bool {
+pub unsafe fn is_shared(obj: TaggedObject) -> bool {
     // Smis are trivially shared.
-    if IsSmi_Tagged_Object(obj) {
+    if is_smi_object(obj) {
         return true;
     }
-    let object = Cast_HeapObject_Object_Tagged(obj, SourceLocation::CurrentIfDebug());
+    let object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj);
     // RO objects are shared when the RO space is shared.
-    if HeapLayout::InReadOnlySpace(object) {
+    if HeapLayout::in_read_only_space(object) {
         return true;
     }
     // Check if this object is already shared.
-    let instance_type = Map::instance_type(HeapObject::map(object.op_arrow()).op_arrow());
+    let instance_type = Map::instance_type(HeapObject::map(object.arrow()).arrow());
     match instance_type {
         instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE
         | instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE
@@ -90,43 +113,19 @@ pub unsafe fn IsShared(obj: Tagged_Object) -> bool {
         | instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE
         | instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE
         | instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => true,
-        instance_types::WASM_STRUCT_TYPE | instance_types::WASM_ARRAY_TYPE => HeapLayout::InAnySharedSpace(object),
+        instance_types::WASM_STRUCT_TYPE | instance_types::WASM_ARRAY_TYPE => HeapLayout::in_any_shared_space(object),
         instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE
         | instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE
         | instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
         | instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
         | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
         | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-            if FlagValues::shared_string_table.to_bool() {
+            if FlagValues::SHARED_STRING_TABLE.to_bool() {
                 return true;
             }
             false
         }
-        instance_types::HEAP_NUMBER_TYPE => HeapLayout::InWritableSharedSpace(object),
+        instance_types::HEAP_NUMBER_TYPE => HeapLayout::in_writable_shared_space(object),
         _ => false,
     }
 }
-
-#[inline(always)]
-pub unsafe fn IsObject_1_usize(obj: TaggedImpl<1, usize>) -> bool {
-    obj.IsObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
-}
-
-#[inline(always)]
-pub unsafe fn IsSmi_0_usize(obj: TaggedImpl<0, usize>) -> bool { obj.internal_IsSmi_const_be119() }
-
-/// TODO(leszeks): These exist both as free functions and members of Tagged. They
-/// probably want to be cleaned up at some point.
-#[inline(always)]
-pub unsafe fn IsSmi_Tagged_Object(obj: Tagged_Object) -> bool { obj.base.internal_IsSmi_const_be119() }
-
-#[inline(always)]
-pub unsafe fn IsSmi(obj: Tagged_Smi) -> bool { true }
-
-#[inline(always)]
-pub unsafe fn IsHeapObject(obj: Tagged_Object) -> bool {
-    obj.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
-}
-
-#[inline(always)]
-pub unsafe fn IsHeapObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool { obj.IsHeapObject() }

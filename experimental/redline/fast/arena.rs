@@ -5,145 +5,16 @@
 // From experimental/redline/fast/arena.cc, experimental/redline/fast/arena.h
 
 use crate::experimental::redline::fast::ast::{
-    ArrayExpression, ArrayPattern, ArrowFunctionExpression, AssignmentExpression, AssignmentPattern, AwaitExpression,
-    BigIntLiteral, BinaryExpression, BlockStatement, BooleanLiteral, BreakStatement, CallExpression, CatchClause,
-    ChainExpression, ClassBody, ClassDeclaration, ClassExpression, ConditionalExpression, ContinueStatement,
-    DebuggerStatement, DoWhileStatement, EmptyStatement, ExpressionStatement, ForInStatement, ForOfStatement,
-    ForStatement, FunctionDeclaration, FunctionExpression, Identifier, IfStatement, ImportExpression, LabeledStatement,
-    LogicalExpression, MemberExpression, MetaProperty, MethodDefinition, NativeCallExpression, NewExpression,
-    NullLiteral, NumericLiteral, ObjectExpression, ObjectPattern, PrivateIdentifier, Program, Property,
-    PropertyDefinition, RegExpLiteral, RestElement, ReturnStatement, SequenceExpression, SpreadElement, StaticBlock,
-    StringLiteral, Super, SwitchCase, SwitchStatement, TaggedTemplateExpression, TemplateElement, TemplateLiteral,
-    ThisExpression, ThrowStatement, TryStatement, UnaryExpression, UpdateExpression, VariableDeclaration,
-    VariableDeclarator, WhileStatement, WithStatement, YieldExpression,
+    ArrayExpression, ArrayPattern, ArrowFunctionExpression, BlockStatement, CallExpression, ClassBody, Construct,
+    ConstructCopy, Destroy, FunctionDeclaration, FunctionExpression, NativeCallExpression, New, NewExpression, New_2,
+    ObjectExpression, ObjectPattern, Program, SequenceExpression, StaticBlock, StringLiteral, SwitchCase,
+    SwitchStatement, TemplateElement, TemplateLiteral, VariableDeclaration,
 };
-use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{__Cr_vector_Segment_1b17d, vector_Destructor, vector_i8_ptr};
+use crate::lib::iterator::{__wrap_iter, ne_ptr___wrap_iter, reverse_iterator};
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::{VectorArenaDestructor, VectorArenaSegment, VectorI8PtrAllocator};
 use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
-
-/// Segments of kSegmentSize released by dead arenas, kept for reuse by the
-/// thread that freed them. Bounded so that a thread which only frees (e.g. the
-/// coordinator evicting corpus programs) cannot hoard memory.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SegmentPool {
-    pub free_: vector_i8_ptr,
-}
-
-impl SegmentPool {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { free_: vector_i8_ptr::new() } }
-
-    /// 4 MB per thread
-    pub const kMaxSegments: usize = 64;
-
-    #[inline]
-    pub unsafe fn Take(this: *mut Self) -> *mut i8 {
-        if vector_i8_ptr::empty(&raw const (*this).free_) {
-            return rt::operator_new(size_of::<[i8; 65536]>()) as *mut i8;
-        }
-        let segment = *vector_i8_ptr::back(&raw mut (*this).free_);
-        vector_i8_ptr::__Cr_pop_back_a6347(&raw mut (*this).free_);
-        segment
-    }
-
-    #[inline]
-    pub unsafe fn Give(this: *mut Self, segment: *mut i8) {
-        if vector_i8_ptr::size(&raw const (*this).free_) >= Self::kMaxSegments {
-            if !segment.is_null() {
-                rt::operator_delete(segment as *mut rt::c_void);
-            }
-            return;
-        }
-        vector_i8_ptr::__Cr_push_back_T_7444b(&raw mut (*this).free_, segment);
-    }
-}
-
-pub unsafe fn ThreadPool() -> *mut SegmentPool {
-    // Deliberately leaked: an arena with static storage duration may be
-    // destroyed after the thread's thread_local objects, and must still find
-    // a live pool. Threads are long-lived in redline, so nothing accumulates.
-    if !*ThreadPool_pool_guard.p() {
-        *ThreadPool_pool.p() =
-            rt::new_at(rt::operator_new(size_of::<SegmentPool>()) as *mut SegmentPool, SegmentPool::new());
-        *ThreadPool_pool_guard.p() = true;
-    }
-    *ThreadPool_pool.p()
-}
-
-/// Deliberately leaked: an arena with static storage duration may be
-/// destroyed after the thread's thread_local objects, and must still find
-/// a live pool. Threads are long-lived in redline, so nothing accumulates.
-rt::thread_local! { pub static ThreadPool_pool: *mut SegmentPool; }
-
-rt::thread_local! { pub static ThreadPool_pool_guard: bool; }
-
-impl Arena {
-    pub unsafe fn dtor(this: *mut Self) {
-        let mut it = vector_Destructor::rbegin(&raw mut (*this).destructors_);
-        while __Cr_op_ne_T_T_222_5f9c1::<Arena_Destructor>(it, vector_Destructor::rend(&raw mut (*this).destructors_)) {
-            rt::known((*it.__Cr_op_arrow_const_5327f()).destroy)((*it.__Cr_op_arrow_const_5327f()).object);
-            reverse_iterator::<__wrap_iter<*mut Arena_Destructor>>::__Cr_op_inc_993af(&raw mut it);
-        }
-        for segment in rt::each(
-            __Cr_vector_Segment_1b17d::begin(&raw mut (*this).segments_).__i_,
-            __Cr_vector_Segment_1b17d::end(&raw mut (*this).segments_).__i_,
-        ) {
-            if (*segment).size == Self::kSegmentSize {
-                SegmentPool::Give(ThreadPool(), (*segment).memory);
-            } else if !(*segment).memory.is_null() {
-                rt::operator_delete((*segment).memory as *mut rt::c_void);
-            }
-        }
-        vector_Destructor::__Cr_dtor_6810b(&raw mut (*this).destructors_);
-        __Cr_vector_Segment_1b17d::__Cr_dtor_6810b(&raw mut (*this).segments_);
-    }
-
-    pub unsafe fn Allocate(this: *mut Self, mut size: usize, alignment: usize) -> *mut rt::c_void {
-        if size == 0 {
-            size = 1;
-        }
-        let mut aligned =
-            ((*this).cursor_ as usize).wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1);
-        if (*this).cursor_.is_null() || aligned.wrapping_add(size) > (*this).limit_ as usize {
-            let segment: Arena_Segment = if size.wrapping_add(alignment) <= Self::kSegmentSize {
-                Arena_Segment { memory: SegmentPool::Take(ThreadPool()), size: Self::kSegmentSize }
-            } else {
-                Arena_Segment {
-                    memory: rt::operator_new(rt::array_size::<i8>(size.wrapping_add(alignment), 0)) as *mut i8,
-                    size: size.wrapping_add(alignment),
-                }
-            };
-            __Cr_vector_Segment_1b17d::__Cr_push_back_T_7444b(&raw mut (*this).segments_, segment);
-            (*this).cursor_ = segment.memory;
-            (*this).limit_ = (*this).cursor_.add(segment.size);
-            aligned = ((*this).cursor_ as usize).wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1);
-        }
-        // Pointer arithmetic on an aligned bump allocator: the alignment is
-        // computed on the integer value of the cursor, so the round-trip through
-        // uintptr_t is intentional.
-        (*this).cursor_ = aligned.wrapping_add(size) as *mut i8; // NOLINT(performance-no-int-to-ptr)
-        (*this).bytes_allocated_ = (*this).bytes_allocated_.wrapping_add(size);
-        // NOLINT(performance-no-int-to-ptr)
-        aligned as *mut rt::c_void
-    }
-
-    /// Copies `text` into the arena; the returned view lives as long as it.
-    pub unsafe fn CopyString(
-        this: *mut Self,
-        text: basic_string_view<i8, char_traits_i8>,
-    ) -> basic_string_view<i8, char_traits_i8> {
-        if text.empty() {
-            return basic_string_view::<i8, char_traits_i8>::new();
-        }
-        let memory = Self::Allocate(this, text.size(), 1) as *mut i8;
-        memcpy(memory as *mut rt::c_void, text.data() as *const rt::c_void, text.size());
-        basic_string_view::<i8, char_traits_i8>::new_T(memory, text.size())
-    }
-}
 
 /// A bump allocator owning every node of one program. Objects allocated here
 /// live as long as the arena; objects with non-trivial destructors are
@@ -157,1830 +28,922 @@ impl Arena {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Arena {
-    pub segments_: __Cr_vector_Segment_1b17d,
-    pub destructors_: vector_Destructor,
-    pub cursor_: *mut i8,
-    pub limit_: *mut i8,
-    pub bytes_allocated_: usize,
-}
-
-impl Arena {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            segments_: __Cr_vector_Segment_1b17d::new(),
-            destructors_: vector_Destructor::new(),
-            cursor_: std::ptr::null_mut::<i8>(),
-            limit_: std::ptr::null_mut::<i8>(),
-            bytes_allocated_: 0,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn New_ArrayExpression_405f(this: *mut Self, args: *const ArrayExpression) -> *mut ArrayExpression {
-        let memory = Self::Allocate(this, size_of::<ArrayExpression>(), align_of::<ArrayExpression>());
-        let object = memory as *mut ArrayExpression;
-        ArrayExpression::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<ArrayExpression>::fast_to_fn_const_a4f78(
-                    &fast_Arena_New_Lambda_45_ca5e1::<ArrayExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ArrayExpression(this: *mut Self) -> *mut ArrayExpression {
-        let memory = Self::Allocate(this, size_of::<ArrayExpression>(), align_of::<ArrayExpression>());
-        let object = rt::new_at(memory as *mut ArrayExpression, ArrayExpression::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<ArrayExpression>::fast_to_fn_const_b3f6e(
-                    &fast_Arena_New_Lambda_45_7eacb::<ArrayExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ArrayPattern_ArrayPattern_ref(this: *mut Self, args: *const ArrayPattern) -> *mut ArrayPattern {
-        let memory = Self::Allocate(this, size_of::<ArrayPattern>(), align_of::<ArrayPattern>());
-        let object = memory as *mut ArrayPattern;
-        ArrayPattern::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<ArrayPattern>::fast_to_fn_const_98363(
-                    &fast_Arena_New_Lambda_45_ca5e1::<ArrayPattern> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ArrayPattern(this: *mut Self) -> *mut ArrayPattern {
-        let memory = Self::Allocate(this, size_of::<ArrayPattern>(), align_of::<ArrayPattern>());
-        let object = rt::new_at(memory as *mut ArrayPattern, ArrayPattern::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<ArrayPattern>::fast_to_fn_const_bfa98(
-                    &fast_Arena_New_Lambda_45_7eacb::<ArrayPattern> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_b6d2(this: *mut Self, args: *const ArrowFunctionExpression) -> *mut ArrowFunctionExpression {
-        let memory = Self::Allocate(this, size_of::<ArrowFunctionExpression>(), align_of::<ArrowFunctionExpression>());
-        let object = memory as *mut ArrowFunctionExpression;
-        ArrowFunctionExpression::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<ArrowFunctionExpression>::fast_to_fn_const_216a4(
-                    &fast_Arena_New_Lambda_45_ca5e1::<ArrowFunctionExpression> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ArrowFunctionExpression(this: *mut Self) -> *mut ArrowFunctionExpression {
-        let memory = Self::Allocate(this, size_of::<ArrowFunctionExpression>(), align_of::<ArrowFunctionExpression>());
-        let object = rt::new_at(memory as *mut ArrowFunctionExpression, ArrowFunctionExpression::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<ArrowFunctionExpression>::fast_to_fn_const_31865(
-                    &fast_Arena_New_Lambda_45_7eacb::<ArrowFunctionExpression> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New<T: Copy>(this: *mut Self, args: *const T) -> *mut T {
-        let memory = Self::Allocate(this, size_of::<T>(), align_of::<T>());
-        let object = rt::new_at(memory as *mut T, *args);
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_AssignmentExpression(this: *mut Self) -> *mut AssignmentExpression {
-        let memory = Self::Allocate(this, size_of::<AssignmentExpression>(), align_of::<AssignmentExpression>());
-        let object = rt::new_at(memory as *mut AssignmentExpression, AssignmentExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_AssignmentPattern(this: *mut Self) -> *mut AssignmentPattern {
-        let memory = Self::Allocate(this, size_of::<AssignmentPattern>(), align_of::<AssignmentPattern>());
-        let object = rt::new_at(memory as *mut AssignmentPattern, AssignmentPattern::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_AwaitExpression(this: *mut Self) -> *mut AwaitExpression {
-        let memory = Self::Allocate(this, size_of::<AwaitExpression>(), align_of::<AwaitExpression>());
-        let object = rt::new_at(memory as *mut AwaitExpression, AwaitExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_BigIntLiteral(this: *mut Self) -> *mut BigIntLiteral {
-        let memory = Self::Allocate(this, size_of::<BigIntLiteral>(), align_of::<BigIntLiteral>());
-        let object = rt::new_at(memory as *mut BigIntLiteral, BigIntLiteral::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_BinaryExpression(this: *mut Self) -> *mut BinaryExpression {
-        let memory = Self::Allocate(this, size_of::<BinaryExpression>(), align_of::<BinaryExpression>());
-        let object = rt::new_at(memory as *mut BinaryExpression, BinaryExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_BlockStatement_1de5(this: *mut Self, args: *const BlockStatement) -> *mut BlockStatement {
-        let memory = Self::Allocate(this, size_of::<BlockStatement>(), align_of::<BlockStatement>());
-        let object = memory as *mut BlockStatement;
-        BlockStatement::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<BlockStatement>::fast_to_fn_const_642d6(
-                    &fast_Arena_New_Lambda_45_ca5e1::<BlockStatement> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_BlockStatement(this: *mut Self) -> *mut BlockStatement {
-        let memory = Self::Allocate(this, size_of::<BlockStatement>(), align_of::<BlockStatement>());
-        let object = rt::new_at(memory as *mut BlockStatement, BlockStatement::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<BlockStatement>::fast_to_fn_const_df154(
-                    &fast_Arena_New_Lambda_45_7eacb::<BlockStatement> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_BooleanLiteral(this: *mut Self) -> *mut BooleanLiteral {
-        let memory = Self::Allocate(this, size_of::<BooleanLiteral>(), align_of::<BooleanLiteral>());
-        let object = rt::new_at(memory as *mut BooleanLiteral, BooleanLiteral::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_BreakStatement(this: *mut Self) -> *mut BreakStatement {
-        let memory = Self::Allocate(this, size_of::<BreakStatement>(), align_of::<BreakStatement>());
-        let object = rt::new_at(memory as *mut BreakStatement, BreakStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_CallExpression_ff1c(this: *mut Self, args: *const CallExpression) -> *mut CallExpression {
-        let memory = Self::Allocate(this, size_of::<CallExpression>(), align_of::<CallExpression>());
-        let object = memory as *mut CallExpression;
-        CallExpression::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<CallExpression>::fast_to_fn_const_6af89(
-                    &fast_Arena_New_Lambda_45_ca5e1::<CallExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_CallExpression(this: *mut Self) -> *mut CallExpression {
-        let memory = Self::Allocate(this, size_of::<CallExpression>(), align_of::<CallExpression>());
-        let object = rt::new_at(memory as *mut CallExpression, CallExpression::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<CallExpression>::fast_to_fn_const_55598(
-                    &fast_Arena_New_Lambda_45_7eacb::<CallExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_CatchClause(this: *mut Self) -> *mut CatchClause {
-        let memory = Self::Allocate(this, size_of::<CatchClause>(), align_of::<CatchClause>());
-        let object = rt::new_at(memory as *mut CatchClause, CatchClause::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ChainExpression(this: *mut Self) -> *mut ChainExpression {
-        let memory = Self::Allocate(this, size_of::<ChainExpression>(), align_of::<ChainExpression>());
-        let object = rt::new_at(memory as *mut ChainExpression, ChainExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ClassBody_ClassBody_ref(this: *mut Self, args: *const ClassBody) -> *mut ClassBody {
-        let memory = Self::Allocate(this, size_of::<ClassBody>(), align_of::<ClassBody>());
-        let object = memory as *mut ClassBody;
-        ClassBody::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<ClassBody>::fast_to_fn_const_c7a79(
-                    &fast_Arena_New_Lambda_45_ca5e1::<ClassBody> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ClassBody(this: *mut Self) -> *mut ClassBody {
-        let memory = Self::Allocate(this, size_of::<ClassBody>(), align_of::<ClassBody>());
-        let object = rt::new_at(memory as *mut ClassBody, ClassBody::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<ClassBody>::fast_to_fn_const_28bab(
-                    &fast_Arena_New_Lambda_45_7eacb::<ClassBody> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ClassDeclaration(this: *mut Self) -> *mut ClassDeclaration {
-        let memory = Self::Allocate(this, size_of::<ClassDeclaration>(), align_of::<ClassDeclaration>());
-        let object = rt::new_at(memory as *mut ClassDeclaration, ClassDeclaration::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ClassExpression(this: *mut Self) -> *mut ClassExpression {
-        let memory = Self::Allocate(this, size_of::<ClassExpression>(), align_of::<ClassExpression>());
-        let object = rt::new_at(memory as *mut ClassExpression, ClassExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ConditionalExpression(this: *mut Self) -> *mut ConditionalExpression {
-        let memory = Self::Allocate(this, size_of::<ConditionalExpression>(), align_of::<ConditionalExpression>());
-        let object = rt::new_at(memory as *mut ConditionalExpression, ConditionalExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ContinueStatement(this: *mut Self) -> *mut ContinueStatement {
-        let memory = Self::Allocate(this, size_of::<ContinueStatement>(), align_of::<ContinueStatement>());
-        let object = rt::new_at(memory as *mut ContinueStatement, ContinueStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_DebuggerStatement(this: *mut Self) -> *mut DebuggerStatement {
-        let memory = Self::Allocate(this, size_of::<DebuggerStatement>(), align_of::<DebuggerStatement>());
-        let object = rt::new_at(memory as *mut DebuggerStatement, DebuggerStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_DoWhileStatement(this: *mut Self) -> *mut DoWhileStatement {
-        let memory = Self::Allocate(this, size_of::<DoWhileStatement>(), align_of::<DoWhileStatement>());
-        let object = rt::new_at(memory as *mut DoWhileStatement, DoWhileStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_EmptyStatement(this: *mut Self) -> *mut EmptyStatement {
-        let memory = Self::Allocate(this, size_of::<EmptyStatement>(), align_of::<EmptyStatement>());
-        let object = rt::new_at(memory as *mut EmptyStatement, EmptyStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ExpressionStatement(this: *mut Self) -> *mut ExpressionStatement {
-        let memory = Self::Allocate(this, size_of::<ExpressionStatement>(), align_of::<ExpressionStatement>());
-        let object = rt::new_at(memory as *mut ExpressionStatement, ExpressionStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ForInStatement(this: *mut Self) -> *mut ForInStatement {
-        let memory = Self::Allocate(this, size_of::<ForInStatement>(), align_of::<ForInStatement>());
-        let object = rt::new_at(memory as *mut ForInStatement, ForInStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ForOfStatement(this: *mut Self) -> *mut ForOfStatement {
-        let memory = Self::Allocate(this, size_of::<ForOfStatement>(), align_of::<ForOfStatement>());
-        let object = rt::new_at(memory as *mut ForOfStatement, ForOfStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ForStatement(this: *mut Self) -> *mut ForStatement {
-        let memory = Self::Allocate(this, size_of::<ForStatement>(), align_of::<ForStatement>());
-        let object = rt::new_at(memory as *mut ForStatement, ForStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_5831(this: *mut Self, args: *const FunctionDeclaration) -> *mut FunctionDeclaration {
-        let memory = Self::Allocate(this, size_of::<FunctionDeclaration>(), align_of::<FunctionDeclaration>());
-        let object = memory as *mut FunctionDeclaration;
-        FunctionDeclaration::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<FunctionDeclaration>::fast_to_fn_const_1449c(
-                    &fast_Arena_New_Lambda_45_ca5e1::<FunctionDeclaration> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_FunctionDeclaration(this: *mut Self) -> *mut FunctionDeclaration {
-        let memory = Self::Allocate(this, size_of::<FunctionDeclaration>(), align_of::<FunctionDeclaration>());
-        let object = rt::new_at(memory as *mut FunctionDeclaration, FunctionDeclaration::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<FunctionDeclaration>::fast_to_fn_const_547db(
-                    &fast_Arena_New_Lambda_45_7eacb::<FunctionDeclaration> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_5d2f(this: *mut Self, args: *const FunctionExpression) -> *mut FunctionExpression {
-        let memory = Self::Allocate(this, size_of::<FunctionExpression>(), align_of::<FunctionExpression>());
-        let object = memory as *mut FunctionExpression;
-        FunctionExpression::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<FunctionExpression>::fast_to_fn_const_0e988(
-                    &fast_Arena_New_Lambda_45_ca5e1::<FunctionExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_FunctionExpression(this: *mut Self) -> *mut FunctionExpression {
-        let memory = Self::Allocate(this, size_of::<FunctionExpression>(), align_of::<FunctionExpression>());
-        let object = rt::new_at(memory as *mut FunctionExpression, FunctionExpression::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<FunctionExpression>::fast_to_fn_const_b7749(
-                    &fast_Arena_New_Lambda_45_7eacb::<FunctionExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_Identifier(this: *mut Self) -> *mut Identifier {
-        let memory = Self::Allocate(this, size_of::<Identifier>(), align_of::<Identifier>());
-        let object = rt::new_at(memory as *mut Identifier, Identifier::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_IfStatement(this: *mut Self) -> *mut IfStatement {
-        let memory = Self::Allocate(this, size_of::<IfStatement>(), align_of::<IfStatement>());
-        let object = rt::new_at(memory as *mut IfStatement, IfStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ImportExpression(this: *mut Self) -> *mut ImportExpression {
-        let memory = Self::Allocate(this, size_of::<ImportExpression>(), align_of::<ImportExpression>());
-        let object = rt::new_at(memory as *mut ImportExpression, ImportExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_LabeledStatement(this: *mut Self) -> *mut LabeledStatement {
-        let memory = Self::Allocate(this, size_of::<LabeledStatement>(), align_of::<LabeledStatement>());
-        let object = rt::new_at(memory as *mut LabeledStatement, LabeledStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_LogicalExpression(this: *mut Self) -> *mut LogicalExpression {
-        let memory = Self::Allocate(this, size_of::<LogicalExpression>(), align_of::<LogicalExpression>());
-        let object = rt::new_at(memory as *mut LogicalExpression, LogicalExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_MemberExpression(this: *mut Self) -> *mut MemberExpression {
-        let memory = Self::Allocate(this, size_of::<MemberExpression>(), align_of::<MemberExpression>());
-        let object = rt::new_at(memory as *mut MemberExpression, MemberExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_MetaProperty(this: *mut Self) -> *mut MetaProperty {
-        let memory = Self::Allocate(this, size_of::<MetaProperty>(), align_of::<MetaProperty>());
-        let object = rt::new_at(memory as *mut MetaProperty, MetaProperty::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_MethodDefinition(this: *mut Self) -> *mut MethodDefinition {
-        let memory = Self::Allocate(this, size_of::<MethodDefinition>(), align_of::<MethodDefinition>());
-        let object = rt::new_at(memory as *mut MethodDefinition, MethodDefinition::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_f36a(this: *mut Self, args: *const NativeCallExpression) -> *mut NativeCallExpression {
-        let memory = Self::Allocate(this, size_of::<NativeCallExpression>(), align_of::<NativeCallExpression>());
-        let object = memory as *mut NativeCallExpression;
-        NativeCallExpression::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<NativeCallExpression>::fast_to_fn_const_1da10(
-                    &fast_Arena_New_Lambda_45_ca5e1::<NativeCallExpression> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_NativeCallExpression(this: *mut Self) -> *mut NativeCallExpression {
-        let memory = Self::Allocate(this, size_of::<NativeCallExpression>(), align_of::<NativeCallExpression>());
-        let object = rt::new_at(memory as *mut NativeCallExpression, NativeCallExpression::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<NativeCallExpression>::fast_to_fn_const_ad220(
-                    &fast_Arena_New_Lambda_45_7eacb::<NativeCallExpression> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_NewExpression_NewExpression_ref(
-        this: *mut Self,
-        args: *const NewExpression,
-    ) -> *mut NewExpression {
-        let memory = Self::Allocate(this, size_of::<NewExpression>(), align_of::<NewExpression>());
-        let object = memory as *mut NewExpression;
-        NewExpression::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<NewExpression>::fast_to_fn_const_a2bab(
-                    &fast_Arena_New_Lambda_45_ca5e1::<NewExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_NewExpression(this: *mut Self) -> *mut NewExpression {
-        let memory = Self::Allocate(this, size_of::<NewExpression>(), align_of::<NewExpression>());
-        let object = rt::new_at(memory as *mut NewExpression, NewExpression::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<NewExpression>::fast_to_fn_const_4f43a(
-                    &fast_Arena_New_Lambda_45_7eacb::<NewExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_NullLiteral(this: *mut Self) -> *mut NullLiteral {
-        let memory = Self::Allocate(this, size_of::<NullLiteral>(), align_of::<NullLiteral>());
-        let object = rt::new_at(memory as *mut NullLiteral, NullLiteral::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_NumericLiteral(this: *mut Self) -> *mut NumericLiteral {
-        let memory = Self::Allocate(this, size_of::<NumericLiteral>(), align_of::<NumericLiteral>());
-        let object = rt::new_at(memory as *mut NumericLiteral, NumericLiteral::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ObjectExpression_d185(this: *mut Self, args: *const ObjectExpression) -> *mut ObjectExpression {
-        let memory = Self::Allocate(this, size_of::<ObjectExpression>(), align_of::<ObjectExpression>());
-        let object = memory as *mut ObjectExpression;
-        ObjectExpression::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<ObjectExpression>::fast_to_fn_const_9a22f(
-                    &fast_Arena_New_Lambda_45_ca5e1::<ObjectExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ObjectExpression(this: *mut Self) -> *mut ObjectExpression {
-        let memory = Self::Allocate(this, size_of::<ObjectExpression>(), align_of::<ObjectExpression>());
-        let object = rt::new_at(memory as *mut ObjectExpression, ObjectExpression::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<ObjectExpression>::fast_to_fn_const_13fe7(
-                    &fast_Arena_New_Lambda_45_7eacb::<ObjectExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ObjectPattern_ObjectPattern_ref(
-        this: *mut Self,
-        args: *const ObjectPattern,
-    ) -> *mut ObjectPattern {
-        let memory = Self::Allocate(this, size_of::<ObjectPattern>(), align_of::<ObjectPattern>());
-        let object = memory as *mut ObjectPattern;
-        ObjectPattern::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<ObjectPattern>::fast_to_fn_const_48eab(
-                    &fast_Arena_New_Lambda_45_ca5e1::<ObjectPattern> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ObjectPattern(this: *mut Self) -> *mut ObjectPattern {
-        let memory = Self::Allocate(this, size_of::<ObjectPattern>(), align_of::<ObjectPattern>());
-        let object = rt::new_at(memory as *mut ObjectPattern, ObjectPattern::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<ObjectPattern>::fast_to_fn_const_3435e(
-                    &fast_Arena_New_Lambda_45_7eacb::<ObjectPattern> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_PrivateIdentifier(this: *mut Self) -> *mut PrivateIdentifier {
-        let memory = Self::Allocate(this, size_of::<PrivateIdentifier>(), align_of::<PrivateIdentifier>());
-        let object = rt::new_at(memory as *mut PrivateIdentifier, PrivateIdentifier::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_Program_Program_ref(this: *mut Self, args: *const Program) -> *mut Program {
-        let memory = Self::Allocate(this, size_of::<Program>(), align_of::<Program>());
-        let object = memory as *mut Program;
-        Program::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<Program>::fast_to_fn_const_8ab6f(
-                    &fast_Arena_New_Lambda_45_ca5e1::<Program> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_Program(this: *mut Self) -> *mut Program {
-        let memory = Self::Allocate(this, size_of::<Program>(), align_of::<Program>());
-        let object = rt::new_at(memory as *mut Program, Program::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<Program>::fast_to_fn_const_c6d73(
-                    &fast_Arena_New_Lambda_45_7eacb::<Program> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_Property(this: *mut Self) -> *mut Property {
-        let memory = Self::Allocate(this, size_of::<Property>(), align_of::<Property>());
-        let object = rt::new_at(memory as *mut Property, Property::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_PropertyDefinition(this: *mut Self) -> *mut PropertyDefinition {
-        let memory = Self::Allocate(this, size_of::<PropertyDefinition>(), align_of::<PropertyDefinition>());
-        let object = rt::new_at(memory as *mut PropertyDefinition, PropertyDefinition::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_RegExpLiteral(this: *mut Self) -> *mut RegExpLiteral {
-        let memory = Self::Allocate(this, size_of::<RegExpLiteral>(), align_of::<RegExpLiteral>());
-        let object = rt::new_at(memory as *mut RegExpLiteral, RegExpLiteral::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_RestElement(this: *mut Self) -> *mut RestElement {
-        let memory = Self::Allocate(this, size_of::<RestElement>(), align_of::<RestElement>());
-        let object = rt::new_at(memory as *mut RestElement, RestElement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ReturnStatement(this: *mut Self) -> *mut ReturnStatement {
-        let memory = Self::Allocate(this, size_of::<ReturnStatement>(), align_of::<ReturnStatement>());
-        let object = rt::new_at(memory as *mut ReturnStatement, ReturnStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_c9bb(this: *mut Self, args: *const SequenceExpression) -> *mut SequenceExpression {
-        let memory = Self::Allocate(this, size_of::<SequenceExpression>(), align_of::<SequenceExpression>());
-        let object = memory as *mut SequenceExpression;
-        SequenceExpression::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<SequenceExpression>::fast_to_fn_const_aa3b5(
-                    &fast_Arena_New_Lambda_45_ca5e1::<SequenceExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_SequenceExpression(this: *mut Self) -> *mut SequenceExpression {
-        let memory = Self::Allocate(this, size_of::<SequenceExpression>(), align_of::<SequenceExpression>());
-        let object = rt::new_at(memory as *mut SequenceExpression, SequenceExpression::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<SequenceExpression>::fast_to_fn_const_515b8(
-                    &fast_Arena_New_Lambda_45_7eacb::<SequenceExpression> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_SpreadElement(this: *mut Self) -> *mut SpreadElement {
-        let memory = Self::Allocate(this, size_of::<SpreadElement>(), align_of::<SpreadElement>());
-        let object = rt::new_at(memory as *mut SpreadElement, SpreadElement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_StaticBlock_StaticBlock_ref(this: *mut Self, args: *const StaticBlock) -> *mut StaticBlock {
-        let memory = Self::Allocate(this, size_of::<StaticBlock>(), align_of::<StaticBlock>());
-        let object = memory as *mut StaticBlock;
-        StaticBlock::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<StaticBlock>::fast_to_fn_const_2f2a6(
-                    &fast_Arena_New_Lambda_45_ca5e1::<StaticBlock> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_StaticBlock(this: *mut Self) -> *mut StaticBlock {
-        let memory = Self::Allocate(this, size_of::<StaticBlock>(), align_of::<StaticBlock>());
-        let object = rt::new_at(memory as *mut StaticBlock, StaticBlock::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<StaticBlock>::fast_to_fn_const_4b3d8(
-                    &fast_Arena_New_Lambda_45_7eacb::<StaticBlock> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_StringLiteral_StringLiteral_ref(
-        this: *mut Self,
-        args: *const StringLiteral,
-    ) -> *mut StringLiteral {
-        let memory = Self::Allocate(this, size_of::<StringLiteral>(), align_of::<StringLiteral>());
-        let object = memory as *mut StringLiteral;
-        StringLiteral::ctor_StringLiteral_ref(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<StringLiteral>::fast_to_fn_const_fded5(
-                    &fast_Arena_New_Lambda_45_ca5e1::<StringLiteral> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_StringLiteral(this: *mut Self) -> *mut StringLiteral {
-        let memory = Self::Allocate(this, size_of::<StringLiteral>(), align_of::<StringLiteral>());
-        let object = memory as *mut StringLiteral;
-        StringLiteral::ctor(object);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<StringLiteral>::fast_to_fn_const_0bbde(
-                    &fast_Arena_New_Lambda_45_7eacb::<StringLiteral> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_Super(this: *mut Self) -> *mut Super {
-        let memory = Self::Allocate(this, size_of::<Super>(), align_of::<Super>());
-        let object = rt::new_at(memory as *mut Super, Super::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_SwitchCase_SwitchCase_ref(this: *mut Self, args: *const SwitchCase) -> *mut SwitchCase {
-        let memory = Self::Allocate(this, size_of::<SwitchCase>(), align_of::<SwitchCase>());
-        let object = memory as *mut SwitchCase;
-        SwitchCase::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<SwitchCase>::fast_to_fn_const_0fbaf(
-                    &fast_Arena_New_Lambda_45_ca5e1::<SwitchCase> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_SwitchCase(this: *mut Self) -> *mut SwitchCase {
-        let memory = Self::Allocate(this, size_of::<SwitchCase>(), align_of::<SwitchCase>());
-        let object = rt::new_at(memory as *mut SwitchCase, SwitchCase::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<SwitchCase>::fast_to_fn_const_e1edc(
-                    &fast_Arena_New_Lambda_45_7eacb::<SwitchCase> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_SwitchStatement_5529(this: *mut Self, args: *const SwitchStatement) -> *mut SwitchStatement {
-        let memory = Self::Allocate(this, size_of::<SwitchStatement>(), align_of::<SwitchStatement>());
-        let object = memory as *mut SwitchStatement;
-        SwitchStatement::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<SwitchStatement>::fast_to_fn_const_c3fe3(
-                    &fast_Arena_New_Lambda_45_ca5e1::<SwitchStatement> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_SwitchStatement(this: *mut Self) -> *mut SwitchStatement {
-        let memory = Self::Allocate(this, size_of::<SwitchStatement>(), align_of::<SwitchStatement>());
-        let object = rt::new_at(memory as *mut SwitchStatement, SwitchStatement::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<SwitchStatement>::fast_to_fn_const_b0d01(
-                    &fast_Arena_New_Lambda_45_7eacb::<SwitchStatement> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_TaggedTemplateExpression(this: *mut Self) -> *mut TaggedTemplateExpression {
-        let memory =
-            Self::Allocate(this, size_of::<TaggedTemplateExpression>(), align_of::<TaggedTemplateExpression>());
-        let object = rt::new_at(memory as *mut TaggedTemplateExpression, TaggedTemplateExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_TemplateElement_e0b4(this: *mut Self, args: *const TemplateElement) -> *mut TemplateElement {
-        let memory = Self::Allocate(this, size_of::<TemplateElement>(), align_of::<TemplateElement>());
-        let object = memory as *mut TemplateElement;
-        TemplateElement::ctor_TemplateElement_ref(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<TemplateElement>::fast_to_fn_const_d90d8(
-                    &fast_Arena_New_Lambda_45_ca5e1::<TemplateElement> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_TemplateElement(this: *mut Self) -> *mut TemplateElement {
-        let memory = Self::Allocate(this, size_of::<TemplateElement>(), align_of::<TemplateElement>());
-        let object = memory as *mut TemplateElement;
-        TemplateElement::ctor(object);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<TemplateElement>::fast_to_fn_const_64e6c(
-                    &fast_Arena_New_Lambda_45_7eacb::<TemplateElement> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_TemplateLiteral_2785(this: *mut Self, args: *const TemplateLiteral) -> *mut TemplateLiteral {
-        let memory = Self::Allocate(this, size_of::<TemplateLiteral>(), align_of::<TemplateLiteral>());
-        let object = memory as *mut TemplateLiteral;
-        TemplateLiteral::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<TemplateLiteral>::fast_to_fn_const_3bcae(
-                    &fast_Arena_New_Lambda_45_ca5e1::<TemplateLiteral> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_TemplateLiteral(this: *mut Self) -> *mut TemplateLiteral {
-        let memory = Self::Allocate(this, size_of::<TemplateLiteral>(), align_of::<TemplateLiteral>());
-        let object = rt::new_at(memory as *mut TemplateLiteral, TemplateLiteral::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<TemplateLiteral>::fast_to_fn_const_91abe(
-                    &fast_Arena_New_Lambda_45_7eacb::<TemplateLiteral> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ThisExpression(this: *mut Self) -> *mut ThisExpression {
-        let memory = Self::Allocate(this, size_of::<ThisExpression>(), align_of::<ThisExpression>());
-        let object = rt::new_at(memory as *mut ThisExpression, ThisExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_ThrowStatement(this: *mut Self) -> *mut ThrowStatement {
-        let memory = Self::Allocate(this, size_of::<ThrowStatement>(), align_of::<ThrowStatement>());
-        let object = rt::new_at(memory as *mut ThrowStatement, ThrowStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_TryStatement(this: *mut Self) -> *mut TryStatement {
-        let memory = Self::Allocate(this, size_of::<TryStatement>(), align_of::<TryStatement>());
-        let object = rt::new_at(memory as *mut TryStatement, TryStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_UnaryExpression(this: *mut Self) -> *mut UnaryExpression {
-        let memory = Self::Allocate(this, size_of::<UnaryExpression>(), align_of::<UnaryExpression>());
-        let object = rt::new_at(memory as *mut UnaryExpression, UnaryExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_UpdateExpression(this: *mut Self) -> *mut UpdateExpression {
-        let memory = Self::Allocate(this, size_of::<UpdateExpression>(), align_of::<UpdateExpression>());
-        let object = rt::new_at(memory as *mut UpdateExpression, UpdateExpression::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_d09e(this: *mut Self, args: *const VariableDeclaration) -> *mut VariableDeclaration {
-        let memory = Self::Allocate(this, size_of::<VariableDeclaration>(), align_of::<VariableDeclaration>());
-        let object = memory as *mut VariableDeclaration;
-        VariableDeclaration::ctor(object, args);
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_ca5e1::<VariableDeclaration>::fast_to_fn_const_5eddb(
-                    &fast_Arena_New_Lambda_45_ca5e1::<VariableDeclaration> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_VariableDeclaration(this: *mut Self) -> *mut VariableDeclaration {
-        let memory = Self::Allocate(this, size_of::<VariableDeclaration>(), align_of::<VariableDeclaration>());
-        let object = rt::new_at(memory as *mut VariableDeclaration, VariableDeclaration::new());
-        vector_Destructor::__Cr_push_back_T_780bf(
-            &raw mut (*this).destructors_,
-            Arena_Destructor {
-                object: object as *mut rt::c_void,
-                destroy: fast_Arena_New_Lambda_45_7eacb::<VariableDeclaration>::fast_to_fn_const_dd27c(
-                    &fast_Arena_New_Lambda_45_7eacb::<VariableDeclaration> { _empty: 0, _of: std::marker::PhantomData },
-                ),
-            },
-        );
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_VariableDeclarator(this: *mut Self) -> *mut VariableDeclarator {
-        let memory = Self::Allocate(this, size_of::<VariableDeclarator>(), align_of::<VariableDeclarator>());
-        let object = rt::new_at(memory as *mut VariableDeclarator, VariableDeclarator::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_WhileStatement(this: *mut Self) -> *mut WhileStatement {
-        let memory = Self::Allocate(this, size_of::<WhileStatement>(), align_of::<WhileStatement>());
-        let object = rt::new_at(memory as *mut WhileStatement, WhileStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_WithStatement(this: *mut Self) -> *mut WithStatement {
-        let memory = Self::Allocate(this, size_of::<WithStatement>(), align_of::<WithStatement>());
-        let object = rt::new_at(memory as *mut WithStatement, WithStatement::new());
-        object
-    }
-
-    #[inline]
-    pub unsafe fn New_YieldExpression(this: *mut Self) -> *mut YieldExpression {
-        let memory = Self::Allocate(this, size_of::<YieldExpression>(), align_of::<YieldExpression>());
-        let object = rt::new_at(memory as *mut YieldExpression, YieldExpression::new());
-        object
-    }
+    pub segments: VectorArenaSegment,
+    pub destructors: VectorArenaDestructor,
+    pub cursor: *mut i8,
+    pub limit: *mut i8,
+    pub bytes_allocated: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct fast_Arena_New_Lambda_45_7eacb<T> {
-    pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct fast_Arena_New_Lambda_45_ca5e1<T> {
-    pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<Program> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_c7e21(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_cbfdd(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_c6d73(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_c7e21)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_cbfdd(this: *const Self, p: *mut rt::c_void) {
-        Program::dtor(p as *mut Program);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<ObjectExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_aac14(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_97c39(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_13fe7(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_aac14)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_97c39(this: *const Self, p: *mut rt::c_void) {
-        ObjectExpression::dtor(p as *mut ObjectExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<TemplateLiteral> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_759dc(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_9cb0f(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_91abe(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_759dc)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_9cb0f(this: *const Self, p: *mut rt::c_void) {
-        TemplateLiteral::dtor(p as *mut TemplateLiteral);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<SequenceExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_bfc29(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_2a92c(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_515b8(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_bfc29)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_2a92c(this: *const Self, p: *mut rt::c_void) {
-        SequenceExpression::dtor(p as *mut SequenceExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<TemplateElement> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_7bd49(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_c7978(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_64e6c(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_7bd49)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_c7978(this: *const Self, p: *mut rt::c_void) {
-        TemplateElement::dtor(p as *mut TemplateElement);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<ArrayPattern> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_6ffcb(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_7815e(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_bfa98(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_6ffcb)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_7815e(this: *const Self, p: *mut rt::c_void) {
-        ArrayPattern::dtor(p as *mut ArrayPattern);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<BlockStatement> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_83ad0(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_3e869(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_df154(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_83ad0)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_3e869(this: *const Self, p: *mut rt::c_void) {
-        BlockStatement::dtor(p as *mut BlockStatement);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<ObjectPattern> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_e8b28(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_00e56(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_3435e(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_e8b28)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_00e56(this: *const Self, p: *mut rt::c_void) {
-        ObjectPattern::dtor(p as *mut ObjectPattern);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<SwitchStatement> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_46595(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_54e3a(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_b0d01(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_46595)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_54e3a(this: *const Self, p: *mut rt::c_void) {
-        SwitchStatement::dtor(p as *mut SwitchStatement);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<FunctionExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_3ce33(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_b9ef3(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_b7749(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_3ce33)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_b9ef3(this: *const Self, p: *mut rt::c_void) {
-        FunctionExpression::dtor(p as *mut FunctionExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<ArrayExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_b2723(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_fcbe4(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_b3f6e(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_b2723)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_fcbe4(this: *const Self, p: *mut rt::c_void) {
-        ArrayExpression::dtor(p as *mut ArrayExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<FunctionDeclaration> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_34316(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_b00ce(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_547db(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_34316)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_b00ce(this: *const Self, p: *mut rt::c_void) {
-        FunctionDeclaration::dtor(p as *mut FunctionDeclaration);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<VariableDeclaration> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_6e500(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_d02ee(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_dd27c(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_6e500)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_d02ee(this: *const Self, p: *mut rt::c_void) {
-        VariableDeclaration::dtor(p as *mut VariableDeclaration);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<StringLiteral> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_52f09(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_33c4f(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_0bbde(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_52f09)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_33c4f(this: *const Self, p: *mut rt::c_void) {
-        StringLiteral::dtor(p as *mut StringLiteral);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<SwitchCase> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_ab75e(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_56859(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_e1edc(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_ab75e)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_56859(this: *const Self, p: *mut rt::c_void) {
-        SwitchCase::dtor(p as *mut SwitchCase);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<StaticBlock> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_db456(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_3bda0(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_4b3d8(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_db456)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_3bda0(this: *const Self, p: *mut rt::c_void) {
-        StaticBlock::dtor(p as *mut StaticBlock);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<ClassBody> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_56543(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_d8fd7(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_28bab(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_56543)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_d8fd7(this: *const Self, p: *mut rt::c_void) {
-        ClassBody::dtor(p as *mut ClassBody);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<ArrowFunctionExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_aa6e0(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_13898(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_31865(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_aa6e0)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_13898(this: *const Self, p: *mut rt::c_void) {
-        ArrowFunctionExpression::dtor(p as *mut ArrowFunctionExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<NewExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_3f93f(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_8b78e(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_4f43a(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_3f93f)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_8b78e(this: *const Self, p: *mut rt::c_void) {
-        NewExpression::dtor(p as *mut NewExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<NativeCallExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_6e653(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_89c92(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_ad220(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_6e653)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_89c92(this: *const Self, p: *mut rt::c_void) {
-        NativeCallExpression::dtor(p as *mut NativeCallExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_7eacb<CallExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_75bf1(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_e084e(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_55598(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_75bf1)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_e084e(this: *const Self, p: *mut rt::c_void) {
-        CallExpression::dtor(p as *mut CallExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<ArrayExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_baf79(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_79b75(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_a4f78(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_baf79)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_79b75(this: *const Self, p: *mut rt::c_void) {
-        ArrayExpression::dtor(p as *mut ArrayExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<ArrayPattern> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_4969b(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_50add(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_98363(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_4969b)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_50add(this: *const Self, p: *mut rt::c_void) {
-        ArrayPattern::dtor(p as *mut ArrayPattern);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<ArrowFunctionExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_323f5(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_d6394(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_216a4(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_323f5)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_d6394(this: *const Self, p: *mut rt::c_void) {
-        ArrowFunctionExpression::dtor(p as *mut ArrowFunctionExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<BlockStatement> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_916ba(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_7f75a(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_642d6(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_916ba)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_7f75a(this: *const Self, p: *mut rt::c_void) {
-        BlockStatement::dtor(p as *mut BlockStatement);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<CallExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_86a4a(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_ef8e0(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_6af89(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_86a4a)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_ef8e0(this: *const Self, p: *mut rt::c_void) {
-        CallExpression::dtor(p as *mut CallExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<ClassBody> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_00c9e(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_bffc0(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_c7a79(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_00c9e)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_bffc0(this: *const Self, p: *mut rt::c_void) {
-        ClassBody::dtor(p as *mut ClassBody);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<FunctionDeclaration> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_56740(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_c2de5(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_1449c(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_56740)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_c2de5(this: *const Self, p: *mut rt::c_void) {
-        FunctionDeclaration::dtor(p as *mut FunctionDeclaration);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<FunctionExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_d3e4e(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_affe5(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_0e988(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_d3e4e)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_affe5(this: *const Self, p: *mut rt::c_void) {
-        FunctionExpression::dtor(p as *mut FunctionExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<NativeCallExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_f9941(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_26782(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_1da10(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_f9941)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_26782(this: *const Self, p: *mut rt::c_void) {
-        NativeCallExpression::dtor(p as *mut NativeCallExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<NewExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_a169a(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_4ea09(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_a2bab(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_a169a)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_4ea09(this: *const Self, p: *mut rt::c_void) {
-        NewExpression::dtor(p as *mut NewExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<ObjectExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_b05b7(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_37374(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_9a22f(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_b05b7)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_37374(this: *const Self, p: *mut rt::c_void) {
-        ObjectExpression::dtor(p as *mut ObjectExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<ObjectPattern> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_932d4(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_e39f5(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_48eab(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_932d4)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_e39f5(this: *const Self, p: *mut rt::c_void) {
-        ObjectPattern::dtor(p as *mut ObjectPattern);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<Program> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_96e8a(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_8e8a2(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_8ab6f(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_96e8a)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_8e8a2(this: *const Self, p: *mut rt::c_void) {
-        Program::dtor(p as *mut Program);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<SequenceExpression> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_47bf9(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_1eb5b(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_aa3b5(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_47bf9)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_1eb5b(this: *const Self, p: *mut rt::c_void) {
-        SequenceExpression::dtor(p as *mut SequenceExpression);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<StaticBlock> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_01351(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_b880f(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_2f2a6(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_01351)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_b880f(this: *const Self, p: *mut rt::c_void) {
-        StaticBlock::dtor(p as *mut StaticBlock);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<StringLiteral> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_f8189(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_24c48(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_fded5(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_f8189)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_24c48(this: *const Self, p: *mut rt::c_void) {
-        StringLiteral::dtor(p as *mut StringLiteral);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<SwitchCase> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_7d59f(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_0f9f8(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_0fbaf(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_7d59f)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_0f9f8(this: *const Self, p: *mut rt::c_void) {
-        SwitchCase::dtor(p as *mut SwitchCase);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<SwitchStatement> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_0f9da(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_dc984(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_c3fe3(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_0f9da)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_dc984(this: *const Self, p: *mut rt::c_void) {
-        SwitchStatement::dtor(p as *mut SwitchStatement);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<TemplateElement> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_22121(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_14e32(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_d90d8(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_22121)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_14e32(this: *const Self, p: *mut rt::c_void) {
-        TemplateElement::dtor(p as *mut TemplateElement);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<TemplateLiteral> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_d62fb(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_16706(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_3bcae(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_d62fb)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_16706(this: *const Self, p: *mut rt::c_void) {
-        TemplateLiteral::dtor(p as *mut TemplateLiteral);
-    }
-}
-
-impl fast_Arena_New_Lambda_45_ca5e1<VariableDeclaration> {
-    #[inline]
-    pub unsafe fn fast___invoke_void_ptr_9a083(p: *mut rt::c_void) {
-        Self::fast_call_void_ptr_const_f906b(std::ptr::null::<Self>(), p);
-    }
-
-    #[inline]
-    pub unsafe fn fast_to_fn_const_5eddb(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
-        Some(Self::fast___invoke_void_ptr_9a083)
-    }
-
-    #[inline]
-    pub unsafe fn fast_call_void_ptr_const_f906b(this: *const Self, p: *mut rt::c_void) {
-        VariableDeclaration::dtor(p as *mut VariableDeclaration);
-    }
-}
-
-impl Arena {
-    /// Size of a pooled segment; requests larger than this get a segment of
-    /// their own that is not pooled.
-    pub const kSegmentSize: usize = 64 * 1024;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Arena_Destructor {
+pub struct ArenaDestructor {
     pub object: *mut rt::c_void,
     pub destroy: Option<unsafe fn(*mut rt::c_void)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Arena_Segment {
+pub struct ArenaSegment {
     pub memory: *mut i8,
     pub size: usize,
+}
+
+impl Arena {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            segments: VectorArenaSegment::new(),
+            destructors: VectorArenaDestructor::new(),
+            cursor: std::ptr::null_mut::<i8>(),
+            limit: std::ptr::null_mut::<i8>(),
+            bytes_allocated: 0,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn make_5<T: Copy>(this: *mut Self, args: *const T) -> *mut T
+    where
+        T: ConstructCopy,
+        ArenaMakeClosure_2<T>: ToFn_2,
+    {
+        let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
+        let object = memory as *mut T;
+        <T as ConstructCopy>::construct_copy(object, args);
+        VectorArenaDestructor::push_back_move_move(
+            &raw mut (*this).destructors,
+            ArenaDestructor {
+                object: object as *mut rt::c_void,
+                destroy: <ArenaMakeClosure_2<T> as ToFn_2>::to_fn(&ArenaMakeClosure_2::<T> {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                }),
+            },
+        );
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_2<T: Copy>(this: *mut Self) -> *mut T
+    where
+        T: New_2,
+        ArenaMakeClosure<T>: ToFn,
+    {
+        let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
+        let object = rt::new_at(memory as *mut T, <T as New_2>::new());
+        VectorArenaDestructor::push_back_move_move(
+            &raw mut (*this).destructors,
+            ArenaDestructor {
+                object: object as *mut rt::c_void,
+                destroy: <ArenaMakeClosure<T> as ToFn>::to_fn(&ArenaMakeClosure::<T> {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                }),
+            },
+        );
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make<T: Copy>(this: *mut Self, args: *const T) -> *mut T {
+        let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
+        let object = rt::new_at(memory as *mut T, *args);
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_3<T: Copy>(this: *mut Self) -> *mut T
+    where
+        T: New,
+    {
+        let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
+        let object = rt::new_at(memory as *mut T, <T as New>::new());
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_4<T: Copy>(this: *mut Self) -> *mut T
+    where
+        T: Construct,
+        ArenaMakeClosure<T>: ToFn_3,
+    {
+        let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
+        let object = memory as *mut T;
+        <T as Construct>::construct(object);
+        VectorArenaDestructor::push_back_move_move(
+            &raw mut (*this).destructors,
+            ArenaDestructor {
+                object: object as *mut rt::c_void,
+                destroy: <ArenaMakeClosure<T> as ToFn_3>::to_fn(&ArenaMakeClosure::<T> {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                }),
+            },
+        );
+        object
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ArenaMakeClosure<T> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ArenaMakeClosure_2<T> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl ArenaMakeClosure<Program> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<ObjectExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<TemplateLiteral> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<SequenceExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<TemplateElement> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<ArrayPattern> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<BlockStatement> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<ObjectPattern> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<SwitchStatement> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<FunctionExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<ArrayExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<FunctionDeclaration> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<VariableDeclaration> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<StringLiteral> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<SwitchCase> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<StaticBlock> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<ClassBody> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<ArrowFunctionExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<NewExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<NativeCallExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure<CallExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl<T: Copy> ArenaMakeClosure<T> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, p: *mut rt::c_void)
+    where
+        T: Destroy,
+    {
+        <T as Destroy>::destroy(p as *mut T);
+    }
+}
+
+impl ArenaMakeClosure_2<ArrayExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl<T: Copy> ArenaMakeClosure_2<T> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, p: *mut rt::c_void)
+    where
+        T: Destroy,
+    {
+        <T as Destroy>::destroy(p as *mut T);
+    }
+}
+
+impl ArenaMakeClosure_2<ArrayPattern> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<ArrowFunctionExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<BlockStatement> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<CallExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<ClassBody> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<FunctionDeclaration> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<FunctionExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<NativeCallExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<NewExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<ObjectExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<ObjectPattern> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<Program> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<SequenceExpression> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<StaticBlock> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<StringLiteral> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<SwitchCase> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<SwitchStatement> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<TemplateElement> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<TemplateLiteral> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl ArenaMakeClosure_2<VariableDeclaration> {
+    #[inline]
+    pub unsafe fn __invoke(p: *mut rt::c_void) { Self::call(std::ptr::null::<Self>(), p); }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> { Some(Self::__invoke) }
+}
+
+impl Arena {
+    /// Size of a pooled segment; requests larger than this get a segment of
+    /// their own that is not pooled.
+    pub const SEGMENT_SIZE: usize = 64 * 1024;
+}
+
+pub trait ToFn: Sized {
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)>;
+}
+
+pub trait ToFn_3: Sized {
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)>;
+}
+
+pub trait ToFn_2: Sized {
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)>;
+}
+
+impl ToFn for ArenaMakeClosure<SwitchCase> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<SwitchCase>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<ObjectExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<ObjectExpression>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<ArrayPattern> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<ArrayPattern>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<VariableDeclaration> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<VariableDeclaration>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<ArrayExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<ArrayExpression>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<ArrowFunctionExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<ArrowFunctionExpression>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<BlockStatement> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<BlockStatement>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<TemplateLiteral> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<TemplateLiteral>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<ClassBody> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<ClassBody>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<CallExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<CallExpression>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<Program> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<Program>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<NewExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<NewExpression>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<NativeCallExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<NativeCallExpression>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<SwitchStatement> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<SwitchStatement>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<StaticBlock> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<StaticBlock>::to_fn(this)
+    }
+}
+
+impl ToFn_3 for ArenaMakeClosure<TemplateElement> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<TemplateElement>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<FunctionExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<FunctionExpression>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<FunctionDeclaration> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<FunctionDeclaration>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<SequenceExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<SequenceExpression>::to_fn(this)
+    }
+}
+
+impl ToFn for ArenaMakeClosure<ObjectPattern> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<ObjectPattern>::to_fn(this)
+    }
+}
+
+impl ToFn_3 for ArenaMakeClosure<StringLiteral> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure::<StringLiteral>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<ArrayExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<ArrayExpression>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<ArrayPattern> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<ArrayPattern>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<ArrowFunctionExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<ArrowFunctionExpression>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<BlockStatement> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<BlockStatement>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<CallExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<CallExpression>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<ClassBody> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<ClassBody>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<FunctionDeclaration> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<FunctionDeclaration>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<FunctionExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<FunctionExpression>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<NativeCallExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<NativeCallExpression>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<NewExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<NewExpression>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<ObjectExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<ObjectExpression>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<ObjectPattern> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<ObjectPattern>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<Program> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<Program>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<SequenceExpression> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<SequenceExpression>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<StaticBlock> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<StaticBlock>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<StringLiteral> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<StringLiteral>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<SwitchCase> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<SwitchCase>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<SwitchStatement> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<SwitchStatement>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<TemplateElement> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<TemplateElement>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<TemplateLiteral> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<TemplateLiteral>::to_fn(this)
+    }
+}
+
+impl ToFn_2 for ArenaMakeClosure_2<VariableDeclaration> {
+    #[inline(always)]
+    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void)> {
+        ArenaMakeClosure_2::<VariableDeclaration>::to_fn(this)
+    }
+}
+
+/// Segments of SEGMENT_SIZE released by dead arenas, kept for reuse by the
+/// thread that freed them. Bounded so that a thread which only frees (e.g. the
+/// coordinator evicting corpus programs) cannot hoard memory.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SegmentPool {
+    pub free: VectorI8PtrAllocator,
+}
+
+impl SegmentPool {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { free: VectorI8PtrAllocator::new() } }
+
+    /// 4 MB per thread
+    pub const MAX_SEGMENTS: usize = 64;
+
+    #[inline]
+    pub unsafe fn take(this: *mut Self) -> *mut i8 {
+        if VectorI8PtrAllocator::empty(&raw const (*this).free) {
+            return rt::operator_new(size_of::<[i8; 65536]>()) as *mut i8;
+        }
+        let segment = *VectorI8PtrAllocator::back(&raw mut (*this).free);
+        VectorI8PtrAllocator::pop_back(&raw mut (*this).free);
+        segment
+    }
+
+    #[inline]
+    pub unsafe fn give(this: *mut Self, segment: *mut i8) {
+        if VectorI8PtrAllocator::size(&raw const (*this).free) >= Self::MAX_SEGMENTS {
+            if !segment.is_null() {
+                rt::operator_delete(segment as *mut rt::c_void);
+            }
+            return;
+        }
+        VectorI8PtrAllocator::push_back(&raw mut (*this).free, segment);
+    }
+}
+
+pub unsafe fn thread_pool() -> *mut SegmentPool {
+    // Deliberately leaked: an arena with static storage duration may be
+    // destroyed after the thread's thread_local objects, and must still find
+    // a live pool. Threads are long-lived in redline, so nothing accumulates.
+    if !*THREAD_POOL_POOL_GUARD.p() {
+        *THREAD_POOL_POOL.p() =
+            rt::new_at(rt::operator_new(size_of::<SegmentPool>()) as *mut SegmentPool, SegmentPool::new());
+        *THREAD_POOL_POOL_GUARD.p() = true;
+    }
+    *THREAD_POOL_POOL.p()
+}
+
+/// Deliberately leaked: an arena with static storage duration may be
+/// destroyed after the thread's thread_local objects, and must still find
+/// a live pool. Threads are long-lived in redline, so nothing accumulates.
+rt::thread_local! { pub static THREAD_POOL_POOL: *mut SegmentPool; }
+
+rt::thread_local! { pub static THREAD_POOL_POOL_GUARD: bool; }
+
+impl Arena {
+    pub unsafe fn destroy(this: *mut Self) {
+        let mut it = VectorArenaDestructor::rbegin(&raw mut (*this).destructors);
+        while ne_ptr___wrap_iter::<*mut ArenaDestructor>(it, VectorArenaDestructor::rend(&raw mut (*this).destructors))
+        {
+            rt::known((*it.arrow()).destroy)((*it.arrow()).object);
+            reverse_iterator::<__wrap_iter<*mut ArenaDestructor>>::inc(&raw mut it);
+        }
+        for segment in rt::each(
+            VectorArenaSegment::begin(&raw mut (*this).segments).__i,
+            VectorArenaSegment::end(&raw mut (*this).segments).__i,
+        ) {
+            if (*segment).size == Self::SEGMENT_SIZE {
+                SegmentPool::give(thread_pool(), (*segment).memory);
+            } else if !(*segment).memory.is_null() {
+                rt::operator_delete((*segment).memory as *mut rt::c_void);
+            }
+        }
+        VectorArenaDestructor::destroy(&raw mut (*this).destructors);
+        VectorArenaSegment::destroy(&raw mut (*this).segments);
+    }
+
+    pub unsafe fn allocate(this: *mut Self, mut size: usize, alignment: usize) -> *mut rt::c_void {
+        if size == 0 {
+            size = 1;
+        }
+        let mut aligned =
+            ((*this).cursor as usize).wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1);
+        if (*this).cursor.is_null() || aligned.wrapping_add(size) > (*this).limit as usize {
+            let segment: ArenaSegment = if size.wrapping_add(alignment) <= Self::SEGMENT_SIZE {
+                ArenaSegment { memory: SegmentPool::take(thread_pool()), size: Self::SEGMENT_SIZE }
+            } else {
+                ArenaSegment {
+                    memory: rt::operator_new(rt::array_size::<i8>(size.wrapping_add(alignment), 0)) as *mut i8,
+                    size: size.wrapping_add(alignment),
+                }
+            };
+            VectorArenaSegment::push_back(&raw mut (*this).segments, segment);
+            (*this).cursor = segment.memory;
+            (*this).limit = (*this).cursor.add(segment.size);
+            aligned = ((*this).cursor as usize).wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1);
+        }
+        // Pointer arithmetic on an aligned bump allocator: the alignment is
+        // computed on the integer value of the cursor, so the round-trip through
+        // uintptr_t is intentional.
+        (*this).cursor = aligned.wrapping_add(size) as *mut i8; // NOLINT(performance-no-int-to-ptr)
+        (*this).bytes_allocated = (*this).bytes_allocated.wrapping_add(size);
+        // NOLINT(performance-no-int-to-ptr)
+        aligned as *mut rt::c_void
+    }
+
+    /// Copies `text` into the arena; the returned view lives as long as it.
+    pub unsafe fn copy_string(
+        this: *mut Self,
+        text: basic_string_view<i8, CharTraitsI8>,
+    ) -> basic_string_view<i8, CharTraitsI8> {
+        if text.empty() {
+            return basic_string_view::new();
+        }
+        let memory = Self::allocate(this, text.size(), 1) as *mut i8;
+        memcpy(memory as *mut rt::c_void, text.data() as *const rt::c_void, text.size());
+        basic_string_view::with_s(memory, text.size())
+    }
 }

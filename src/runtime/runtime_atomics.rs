@@ -4,101 +4,129 @@
 //
 // From src/runtime/runtime-atomics.cc
 
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
+use crate::src::common::globals::ArgumentsType;
 use crate::src::execution::arguments::Arguments;
 use crate::src::execution::isolate::Isolate;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::tagged::TaggedObject;
 
-pub unsafe fn Runtime_AtomicsLoad64(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AtomicsLoad64(args, isolate).base.ptr()
+pub unsafe fn runtime_atomics_load64(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_atomics_load64_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AtomicsLoad64(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    rt::fatal!(V8_Fatal, c"unreachable code")
+pub unsafe fn runtime_atomics_load64_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    unreachable!()
 }
 
-pub unsafe fn Runtime_AtomicsStore64(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AtomicsStore64(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AtomicsStore64(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-pub unsafe fn Runtime_AtomicsExchange(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AtomicsExchange(args, isolate).base.ptr()
+pub unsafe fn runtime_atomics_store64(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_atomics_store64_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AtomicsExchange(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    rt::fatal!(V8_Fatal, c"unreachable code")
+pub unsafe fn runtime_atomics_store64_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    unreachable!()
 }
 
-pub unsafe fn Runtime_AtomicsCompareExchange(
+pub unsafe fn runtime_atomics_exchange(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_atomics_exchange_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_atomics_exchange_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    unreachable!()
+}
+
+pub unsafe fn runtime_atomics_compare_exchange(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AtomicsCompareExchange(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_atomics_compare_exchange_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AtomicsCompareExchange(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    rt::fatal!(V8_Fatal, c"unreachable code")
+pub unsafe fn runtime_atomics_compare_exchange_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    unreachable!()
 }
 
-pub unsafe fn Runtime_AtomicsAdd(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AtomicsAdd(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AtomicsAdd(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-pub unsafe fn Runtime_AtomicsSub(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AtomicsSub(args, isolate).base.ptr()
+pub unsafe fn runtime_atomics_add(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_atomics_add_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AtomicsSub(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    rt::fatal!(V8_Fatal, c"unreachable code")
+pub unsafe fn runtime_atomics_add_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    unreachable!()
 }
 
-pub unsafe fn Runtime_AtomicsAnd(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AtomicsAnd(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AtomicsAnd(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-pub unsafe fn Runtime_AtomicsOr(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AtomicsOr(args, isolate).base.ptr()
+pub unsafe fn runtime_atomics_sub(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_atomics_sub_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AtomicsOr(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    rt::fatal!(V8_Fatal, c"unreachable code")
+pub unsafe fn runtime_atomics_sub_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    unreachable!()
 }
 
-pub unsafe fn Runtime_AtomicsXor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AtomicsXor(args, isolate).base.ptr()
+pub unsafe fn runtime_atomics_and(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_atomics_and_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AtomicsXor(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    rt::fatal!(V8_Fatal, c"unreachable code")
+pub unsafe fn runtime_atomics_and_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    unreachable!()
+}
+
+pub unsafe fn runtime_atomics_or(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_atomics_or_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_atomics_or_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    unreachable!()
+}
+
+pub unsafe fn runtime_atomics_xor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_atomics_xor_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_atomics_xor_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    unreachable!()
 }

@@ -5,27 +5,25 @@
 // From src/heap/cppgc-internal/object-size-trait.cc
 
 use crate::include::cppgc::object_size_trait::BaseObjectSizeTrait;
+use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
 
 impl BaseObjectSizeTrait {
-    pub unsafe fn GetObjectSizeForGarbageCollected(object: *const rt::c_void) -> usize {
-        let mut t_1 = rt::room!(ObjectView<1>);
-        ObjectView::<1>::internal_ctor_HeapObjectHeader_ref_b714b(
-            &raw mut t_1,
-            HeapObjectHeader::internal_FromObject_void_ptr_b0838(object),
-        );
-        ObjectView::<1>::internal_Size_const_47a41(&raw mut t_1)
+    pub unsafe fn get_object_size_for_garbage_collected(object: *const rt::c_void) -> usize {
+        let mut t = rt::room!(ObjectView<{ AccessMode::Atomic as u8 }>);
+        ObjectView::<{ AccessMode::Atomic as u8 }>::construct(&raw mut t, HeapObjectHeader::from_object_2(object));
+        ObjectView::<{ AccessMode::Atomic as u8 }>::size(&raw mut t)
     }
 
-    pub unsafe fn GetObjectSizeForGarbageCollectedMixin(address: *const rt::c_void) -> usize {
+    pub unsafe fn get_object_size_for_garbage_collected_mixin(address: *const rt::c_void) -> usize {
         // `address` is guaranteed to be on a normal page because large object mixins
         // are not supported.
-        let header = BasePage::ObjectHeaderFromInnerAddress_342::<1>(
-            BasePage::internal_FromPayload_void_ptr_aee38(address),
+        let header = BasePage::object_header_from_inner_address_2::<{ AccessMode::Atomic as u8 }>(
+            BasePage::from_payload_2(address),
             address,
         );
-        HeapObjectHeader::ObjectSize_1(header)
+        HeapObjectHeader::object_size::<{ AccessMode::Atomic as u8 }>(header)
     }
 }

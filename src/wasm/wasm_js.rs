@@ -6,172 +6,181 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
+use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
+use crate::experimental::redline::fast::scope;
+use crate::experimental::redline::minimizer::minimizer;
+use crate::gen_::src::inspector::protocol::Protocol::Construct;
+use crate::include::{v8_isolate, v8_local_handle, v8_object, v8_primitive, v8_template, v8_wasm};
 use crate::include::v8_array_buffer::ArrayBufferBase;
-use crate::include::v8_callbacks::wasm_async_success;
+use crate::include::v8_callbacks::WasmAsyncSuccess;
 use crate::include::v8_container::Array;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::{Data, FixedArray};
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
+use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::{None_, SideEffectType, side_effect_type};
+use crate::include::v8_object::SideEffectType;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_promise::{Promise, Promise_Resolver};
-use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Template, constructor_behavior};
+use crate::include::v8_promise::{Promise, PromiseResolver};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::{
-    CompiledWasmModule, WasmModuleCompilation, WasmModuleObject_CompileOptions,
-    WasmModuleObject_CompileOptions_Builtins, WasmStreaming, WasmStreaming_ModuleCachingInterface,
+    CompileOptionsBuiltins, CompiledWasmModule, ModuleCachingInterface, WasmModuleCompilation,
+    WasmModuleObjectCompileOptions, WasmStreaming,
 };
-use crate::lib::__atomic::memory_order::memory_order_seq_cst;
-use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_7a52a, __policy_storage};
-use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__memory::shared_ptr::{shared_ptr, shared_ptr_const_string};
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Impl_92705, unique_ptr_InstantiationResultResolver, unique_ptr_WasmStreaming,
-    unique_ptr_WasmStreamingImpl,
+use crate::lib::atomic::MEMORY_ORDER_SEQ_CST;
+use crate::lib::functional::{__policy_storage, function, function_72};
+use crate::lib::math::isfinite_f64;
+use crate::lib::memory::{
+    SharedPtrString, UniquePtrInstantiateBytesResultResolver, UniquePtrInstantiationResultResolver,
+    UniquePtrWasmModuleCompilationImpl, UniquePtrWasmStreaming, UniquePtrWasmStreamingImpl, make_shared, make_shared_0,
+    make_shared_2, make_shared_3, make_unique_with_args_move_2, make_unique_with_args_move_move, shared_ptr,
 };
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::vector_ValueType;
-use crate::lib::string::basic_string;
+use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::tuple_Isolate_ptr_b82d;
-use crate::lib::variant::variant_5f3a;
+use crate::lib::tuple::TupleIsolatePtr;
+use crate::lib::utility::pair;
+use crate::lib::variant::VariantValue;
+use crate::lib::vector::VectorValueTypeAllocator;
 use crate::opaque::{ResizableFlagTag, SharedFlagTag};
 use crate::src::api::api::Utils;
 use crate::src::api::api_arguments::FunctionCallbackArguments;
 use crate::src::api::api_natives::ApiNatives;
-use crate::src::base::atomicops::Relaxed_Memcpy;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::atomicops::relaxed_memcpy;
+use crate::src::base::logging::{check, check_3, unreachable, v8_fatal};
+use crate::src::base::macros::bit_cast;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::{base_VectorOf_T_usize_249_128b5, base_Vector_d161b};
+use crate::src::base::vector::{ConstVector, vector_of_with_size};
 use crate::src::builtins::builtins::{Builtin, CppBuiltin};
+use crate::src::builtins::builtins_array_gen::Call;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::{
-    AllocationHint, allocation_type, kDontAdapt, kMaxInt, kMaxUInt32, kMaxUInt64, language_mode, new_js_object_type,
+    AllocationHint, AllocationType, DONT_ADAPT, LanguageMode, MAX_INT, MAX_UINT32, MAX_UINT64, NewJSObjectType,
 };
-use crate::src::copies::base::logging::CmpEQImpl_ThreadId_ref_ThreadId_ref;
-use crate::src::copies::lib::__memory::shared_ptr::{
-    make_shared_7b50, make_shared_Resolver_0, make_shared_WasmStreaming_fe6d, make_shared_c6fe,
-};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_0679, make_unique_Impl_3691, make_unique_InstantiateBytesResultResolver_0,
-    make_unique_WasmStreaming_8004, make_unique_d337,
+use crate::src::copies::base::logging::cmp_eq_impl_thread_id;
+use crate::src::copies::lib::memory::{
+    make_unique_instantiate_bytes_result_resolver, make_unique_wasm_streaming_impl_i8,
+    make_unique_wasm_streaming_impl_str,
 };
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::messages::{ErrorUtils, FrameSkipMode, SKIP_FIRST, SKIP_UNTIL_SEEN};
-use crate::src::flags::flags::{FlagValues, v8_flags};
+use crate::src::execution::messages::{ErrorUtils, FrameSkipMode};
+use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandle_JSPrototype, DirectHandle_Number, Handle, HandleScope, direct_handle_Smi,
-    internal_direct_handle_T_Isolate_ptr_140_6c2a3,
+    DirectHandle, DirectHandleHeapNumber, DirectHandleNullJSPrototype, Handle, HandleScope, direct_handle_tagged,
 };
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeDirectHandle_Union_ByteArray_FixedArray, MaybeHandle};
-use crate::src::heap::factory::{Factory, Factory_JSFunctionBuilder};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeDirectHandleByteArray, MaybeHandle};
+use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::init::bootstrapper::InstallError;
+use crate::src::init::bootstrapper::install_error;
+use crate::src::logging::log_file;
 use crate::src::logging::counters::{Counters, Histogram};
-use crate::src::numbers::conversions::{DoubleToFloat32, NumberToInt32};
-use crate::src::objects::backing_store::{BackingStore, grow_mode};
+use crate::src::numbers::conversions::{double_to_float32, number_to_int32};
+use crate::src::objects::{contexts, fixed_array};
+use crate::src::objects::backing_store::{BackingStore, GrowMode};
 use crate::src::objects::bigint::BigInt;
-use crate::src::objects::casting::{
-    TryCast_JSArrayBuffer_Object_Tagged, TryCast_JSReceiver_Object_DirectHandle, TryCast_JSReceiver_Object_Handle,
-    TryCast_JSTypedArray_Object_Tagged, TryCast_WasmModuleObject_a2bf, internal_Cast_T_SourceLocation_520_bf315,
-    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
-    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
-    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_Cast_Tagged_Object_SourceLocation_520_4a3b5,
-};
-use crate::src::objects::contexts::{Context_Field, NativeContext};
-use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{TaggedArrayBase, kDefaultMode};
-use crate::src::objects::function_kind::function_kind;
+use crate::src::objects::casting::{cast, try_cast, try_cast_object_direct_handle, try_cast_object_handle};
+use crate::src::objects::contexts::{ContextField, NativeContext};
+use crate::src::objects::elements_kind::ElementsKind;
+use crate::src::objects::fixed_array::{DEFAULT_MODE, TaggedArrayBase};
+use crate::src::objects::function_kind::FunctionKind;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
-    HeapObject, IsJSFunction, IsJSObject, IsJSReceiver, IsString, IsWasmExceptionPackage, IsWasmGlobalObject,
-    IsWasmInstanceObject, IsWasmMemoryObject, IsWasmModuleObject, IsWasmTableObject, IsWasmTagObject,
+    HeapObject, is_js_function, is_js_object, is_js_receiver, is_string, is_wasm_exception_package,
+    is_wasm_global_object, is_wasm_instance_object, is_wasm_memory_object, is_wasm_module_object, is_wasm_table_object,
+    is_wasm_tag_object,
 };
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSTypedArray};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalObject, JSObject, JSReceiver};
-use crate::src::objects::lookup::LookupIterator;
-use crate::src::objects::managed::{CppGCManaged, CppGCManaged_Ptr, TypeIdForManaged};
+use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration};
+use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, TypeIdForManaged};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
-use crate::src::objects::objects::{IsCallable, Object, UPDATE_WRITE_BARRIER};
-use crate::src::objects::oddball::{Null, Undefined};
-use crate::src::objects::oddball_predicates::{IsNullOrUndefined, IsUndefined, IsUndefined_Tagged_HeapObject};
+use crate::src::objects::name::Name;
+use crate::src::objects::object_predicates::is_smi_object;
+use crate::src::objects::objects::{Object, WriteBarrierMode, is_callable};
+use crate::src::objects::oddball_predicates::{is_null_or_undefined, is_undefined, is_undefined_object};
 use crate::src::objects::property::Descriptor;
 use crate::src::objects::property_details::{DONT_ENUM, NONE, PropertyAttributes, READ_ONLY, Representation};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::string::{EqualityType, String};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::union::{JSAny, internal_Union_e13b5};
+use crate::src::objects::union::{Union, UnionHeapNumberBigInt};
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::src::runtime::runtime_wasm::ToUtf8Lossy;
+use crate::src::runtime::runtime_wasm::to_utf8_lossy;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
+use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
 use crate::src::wasm::streaming_decoder::StreamingDecoder;
 use crate::src::wasm::value_type::{
-    CanonicalSig, CanonicalTypeIndex, CanonicalValueType, TypeIndex, ValueType, ValueTypeBase, generic_kind, kBottom,
-    kF16, kF32, kF64, kI16, kI32, kI64, kI8, kRef, kRefNull, kS128, kTop, kVoid, kWasmAnyRef, kWasmArrayRef,
-    kWasmEqRef, kWasmExnRef, kWasmExternRef, kWasmF32, kWasmF64, kWasmFuncRef, kWasmI31Ref, kWasmI32, kWasmI64,
-    kWasmS128, kWasmStringRef, kWasmStructRef, kWasmVoid, ref_type_kind,
+    CanonicalSig, CanonicalTypeIndex, CanonicalValueType, RefTypeKind, TypeIndex, ValueKind, ValueType, ValueTypeBase,
+    WASM_ANY_REF, WASM_ARRAY_REF, WASM_EQ_REF, WASM_EXN_REF, WASM_EXTERN_REF, WASM_F32, WASM_F64, WASM_FUNC_REF,
+    WASM_I31_REF, WASM_I32, WASM_I64, WASM_S128, WASM_STRING_REF, WASM_STRUCT_REF, WASM_VOID, generic_kind,
 };
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_constants::kWasmPageSize;
+use crate::src::wasm::wasm_constants::WASM_PAGE_SIZE;
 use crate::src::wasm::wasm_engine::{
-    CompilationResultResolver, CompilationResultResolver_vtable, GetWasmEngine, InstantiationResultResolver,
-    WasmEngine, max_module_size, max_table_init_entries, max_table_size,
+    CompilationResultResolver, CompilationResultResolverVtable, InstantiationResultResolver, WasmEngine,
+    get_wasm_engine, max_module_size, max_table_init_entries, max_table_size,
 };
-use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures, compile_time_import};
+use crate::src::wasm::wasm_features::{CompileTimeImport, CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_limits::{
-    kSpecMaxMemory32Pages, kSpecMaxMemory64Pages, kV8MaxWasmFunctionParams, kV8MaxWasmMemory64Pages,
-    kV8MaxWasmTableInitEntries, kV8MaxWasmTableSize,
+    SPEC_MAX_MEMORY32_PAGES, SPEC_MAX_MEMORY64_PAGES, V8_MAX_WASM_FUNCTION_PARAMS, V8_MAX_WASM_MEMORY64_PAGES,
+    V8_MAX_WASM_TABLE_INIT_ENTRIES, V8_MAX_WASM_TABLE_SIZE,
 };
 use crate::src::wasm::wasm_memory_map_descriptor::WasmMemoryMapDescriptor;
 use crate::src::wasm::wasm_module::{
-    AddressType, ErrorStringForCodegen, GetCustomSections, GetExports, GetImports, IsWasmCodegenAllowed, WasmModule,
-    address_type,
+    AddressType, WasmModule, error_string_for_codegen, get_custom_sections, get_exports, get_imports,
+    is_wasm_codegen_allowed,
 };
 use crate::src::wasm::wasm_objects::{
-    DecodeI32ExceptionValue, DecodeI64ExceptionValue, EncodeI32ExceptionValue, EncodeI64ExceptionValue, JSToWasmObject,
-    JSToWasmObject_WasmModule_ptr, NewPromisingWasmFunction, WasmDispatchTable, WasmExceptionPackage, WasmExceptionTag,
-    WasmExportedFunction, WasmExportedFunctionData, WasmGlobalObject, WasmInstanceObject, WasmMemoryObject,
-    WasmModuleObject, WasmNull, WasmSuspendingObject, WasmTableObject, WasmTagObject, WasmToJSObject,
-    WasmTrustedInstanceData, kUnshareStrings,
+    UnshareStringsMode, WasmDispatchTable, WasmExceptionPackage, WasmExceptionTag, WasmExportedFunction,
+    WasmExportedFunctionData, WasmGlobalObject, WasmInstanceObject, WasmMemoryObject, WasmModuleObject,
+    WasmSuspendingObject, WasmTableObject, WasmTagObject, WasmTrustedInstanceData, decode_i32_exception_value,
+    decode_i64_exception_value, encode_i32_exception_value, encode_i64_exception_value, js_to_wasm_object,
+    js_to_wasm_object_wasm_module, new_promising_wasm_function, wasm_to_js_object,
 };
 use crate::src::wasm::wasm_result::ErrorThrower;
+
+/// Exposes a WebAssembly API to JavaScript through the V8 API.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmJs {
+    pub _empty: u8,
+}
 
 /// This is the implementation of the public `WasmStreaming` API, see
 /// `include/v8-wasm.h`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmStreaming_WasmStreamingImpl {
-    pub i_isolate_: *mut Isolate,
-    pub streaming_decoder_: shared_ptr<StreamingDecoder>,
-    pub resolver_: shared_ptr<CompilationResultResolver>,
+pub struct WasmStreamingImpl {
+    pub i_isolate: *mut Isolate,
+    pub streaming_decoder: shared_ptr<StreamingDecoder>,
+    pub resolver: shared_ptr<CompilationResultResolver>,
 }
 
-impl WasmStreaming_WasmStreamingImpl {
+impl WasmStreamingImpl {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <shared_ptr<CompilationResultResolver>>::dtor(&raw mut (*this).resolver_);
-        <shared_ptr<StreamingDecoder>>::dtor(&raw mut (*this).streaming_decoder_);
+    pub unsafe fn destroy(this: *mut Self) {
+        <shared_ptr<CompilationResultResolver>>::destroy(&raw mut (*this).resolver);
+        <shared_ptr<StreamingDecoder>>::destroy(&raw mut (*this).streaming_decoder);
     }
+}
 
+impl Destroy<(), (), (), 0, 0, 0> for WasmStreamingImpl {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { WasmStreamingImpl::destroy(this) }
+}
+
+impl WasmStreamingImpl {
     #[inline]
     pub unsafe fn new(
         isolate: *mut Isolate,
@@ -181,85 +190,90 @@ impl WasmStreaming_WasmStreamingImpl {
     ) -> Self {
         let _resolver = rt::guard(&raw mut resolver);
         let mut this = Self {
-            i_isolate_: isolate,
-            streaming_decoder_: rt::room!(shared_ptr<StreamingDecoder>),
-            resolver_: rt::room!(shared_ptr<CompilationResultResolver>),
+            i_isolate: isolate,
+            streaming_decoder: rt::room!(shared_ptr<StreamingDecoder>),
+            resolver: rt::room!(shared_ptr<CompilationResultResolver>),
         };
-        this.streaming_decoder_ = {
-            rt::temp!(t_1, CompileTimeImports);
-            WasmEngine::StartStreamingCompilation(
-                GetWasmEngine(),
-                WasmEnabledFeatures::FromIsolate(this.i_isolate_),
+        this.streaming_decoder = {
+            rt::temp!(t, CompileTimeImports);
+            WasmEngine::start_streaming_compilation(
+                get_wasm_engine(),
+                WasmEnabledFeatures::from_isolate(this.i_isolate),
                 {
-                    CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), compile_imports);
-                    t_1.live()
+                    CompileTimeImports::construct_move(t.p(), compile_imports);
+                    t.live()
                 },
                 api_method_name,
-                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_d58d3(resolver),
+                <shared_ptr<CompilationResultResolver>>::new_copy(resolver),
             )
         };
-        this.resolver_ = <shared_ptr<CompilationResultResolver>>::__Cr_new_T_8c1f9(&raw mut resolver);
-        StreamingDecoder::InitializeIsolateSpecificInfo(this.streaming_decoder_.op_arrow(), isolate);
+        this.resolver = <shared_ptr<CompilationResultResolver>>::new_move(&raw mut resolver);
+        StreamingDecoder::initialize_isolate_specific_info(this.streaming_decoder.arrow(), isolate);
         this
     }
 
     #[inline]
-    pub unsafe fn OnBytesReceived(this: *mut Self, bytes: *const u8, size: usize) {
-        StreamingDecoder::OnBytesReceived(
-            (*this).streaming_decoder_.op_arrow(),
-            base_VectorOf_T_usize_249_128b5::<u8>(bytes, size),
+    pub unsafe fn on_bytes_received(this: *mut Self, bytes: *const u8, size: usize) {
+        StreamingDecoder::on_bytes_received(
+            (*this).streaming_decoder.arrow(),
+            vector_of_with_size::<*const u8, ConstVector<u8>>(bytes, size),
         );
     }
 
     #[inline]
-    pub unsafe fn Finish(
+    pub unsafe fn finish(
         this: *mut Self,
-        caching_callback: *const __Cr_function_703b7<
-            *const __policy_storage,
-            *mut WasmStreaming_ModuleCachingInterface,
-        >,
+        caching_callback: *const function<*const __policy_storage, *mut ModuleCachingInterface>,
     ) {
         // Finish can only be called on the main thread of the isolate.
-        let _cmp = CmpEQImpl_ThreadId_ref_ThreadId_ref(Isolate::thread_id((*this).i_isolate_), ThreadId::Current());
-        rt::check!(_cmp, V8_Fatal, c"i_isolate_->thread_id() == base::ThreadId::Current()");
+        let _cmp = cmp_eq_impl_thread_id(Isolate::thread_id((*this).i_isolate), ThreadId::current());
+        rt::check!(_cmp, v8_fatal, c"i_isolate_->thread_id() == base::ThreadId::Current()");
         // Hold a local reference in case the embedder destroys `WasmStreaming`
         // inside `caching_callback`.
-        let mut streaming_decoder = <shared_ptr<StreamingDecoder>>::__Cr_new_T_d58d3((*this).streaming_decoder_);
-        let _streaming_decoder = rt::guard(&raw mut streaming_decoder);
-        StreamingDecoder::Finish(streaming_decoder.op_arrow(), caching_callback, false);
+        rt::scoped!(
+            shared_ptr<StreamingDecoder>,
+            streaming_decoder = <shared_ptr<StreamingDecoder>>::new_copy((*this).streaming_decoder)
+        );
+        StreamingDecoder::finish(streaming_decoder.arrow(), caching_callback, false);
     }
 
     #[inline]
-    pub unsafe fn Abort(this: *mut Self, exception: MaybeHandle<JSAny>) {
-        let _scope = rt::scoped(HandleScope::new((*this).i_isolate_));
-        StreamingDecoder::Abort((*this).streaming_decoder_.op_arrow());
+    pub unsafe fn abort(this: *mut Self, exception: MaybeHandle<UnionHeapNumberBigInt>) {
+        let _scope = rt::scoped(HandleScope::new((*this).i_isolate));
+        StreamingDecoder::abort((*this).streaming_decoder.arrow());
         // If no exception value is provided, we do not reject the promise. This can
         // happen when streaming compilation gets aborted when no script execution
         // is allowed anymore, e.g. when a browser tab gets refreshed.
         if exception.base.is_null() {
             return;
         }
-        let this_1 = (*this).resolver_.op_arrow();
-        ((**(this_1 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
-            this_1,
-            rt::same_bytes(DirectHandle::<JSAny>::internal_new_T_674_f08ef(exception.ToHandleChecked())),
+        let object = (*this).resolver.arrow();
+        ((**(object as *const *const CompilationResultResolverVtable)).on_compilation_failed)(
+            object,
+            rt::same_bytes(DirectHandle::<UnionHeapNumberBigInt>::from_handle(exception.to_handle_checked())),
         );
     }
 
     #[inline]
-    pub unsafe fn SetMoreFunctionsCanBeSerializedCallback(
+    pub unsafe fn set_more_functions_can_be_serialized_callback(
         this: *mut Self,
-        callback: *mut __Cr_function_703b7<*const __policy_storage, *mut CompiledWasmModule>,
+        callback: *mut function<*const __policy_storage, *mut CompiledWasmModule>,
     ) {
         {
-            rt::temp!(t_2, WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda);
-            rt::temp!(t_1, __Cr_function_fn_7a52a);
-            StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*this).streaming_decoder_.op_arrow(), {
-                __Cr_function_fn_7a52a::__Cr_ctor_Lambda_void_Lambda_647_85f76(t_1.p(), {
-                    *t_2.p() = WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda { callback: __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_bc0ac(callback), url: StreamingDecoder::shared_url((*this).streaming_decoder_.op_arrow()) };
-                    t_2.live()
+            rt::temp!(t, WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure);
+            rt::temp!(t_2, function_72);
+            StreamingDecoder::set_more_functions_can_be_serialized_callback((*this).streaming_decoder.arrow(), {
+                function_72::construct_2::<
+                    *mut WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure,
+                    WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure,
+                >(t_2.p(), {
+                    *t.p() = WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure {
+                        callback: function::<*const __policy_storage, *mut CompiledWasmModule>::new_move(callback),
+                        url: StreamingDecoder::shared_url((*this).streaming_decoder.arrow()),
+                    };
+                    t.live()
                 });
-                t_1.live()
+                t_2.live()
             });
         }
     }
@@ -267,115 +281,137 @@ impl WasmStreaming_WasmStreamingImpl {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
-    pub callback: __Cr_function_703b7<*const __policy_storage, *mut CompiledWasmModule>,
-    pub url: shared_ptr_const_string,
+pub struct WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure {
+    pub callback: function<*const __policy_storage, *mut CompiledWasmModule>,
+    pub url: SharedPtrString,
 }
 
-impl rt::Destroy for WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda) {
-        WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda::dtor(this)
-    }
-}
-
-impl WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
+impl WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure {
     #[inline]
-    pub unsafe fn v8_new_Lambda_ref_52bb0(p1: *const Self) -> Self {
+    pub unsafe fn new_copy(p1: *const Self) -> Self {
         Self {
-            callback:
-                __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_4e2e2(
-                    &raw const (*p1).callback,
-                ),
-            url: shared_ptr_const_string::__Cr_new_T_d58d3((*p1).url),
+            callback: function::<*const __policy_storage, *mut CompiledWasmModule>::new_copy(&raw const (*p1).callback),
+            url: SharedPtrString::new_copy((*p1).url),
         }
     }
 
     #[inline]
-    pub unsafe fn v8_new_Lambda_ref_6af67(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
         Self {
-            callback:
-                __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_bc0ac(
-                    &raw mut (*p1).callback,
-                ),
-            url: shared_ptr_const_string::__Cr_new_T_9d0fb(&raw mut (*p1).url),
+            callback: function::<*const __policy_storage, *mut CompiledWasmModule>::new_move(&raw mut (*p1).callback),
+            url: SharedPtrString::new_move_move(&raw mut (*p1).url),
         }
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, native_module: shared_ptr<NativeModule>) {
         {
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_1, CompiledWasmModule);
-            CompiledWasmModule::ctor_shared_ptr_NativeModule(
-                t_1.p(),
-                <shared_ptr<NativeModule>>::__Cr_new_T_d58d3(native_module),
-                {
-                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), (*this).url.op_deref());
-                    t_2.live()
-                },
-            );
-            __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_call_T_const_fdabb(
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_2, CompiledWasmModule);
+            CompiledWasmModule::construct(t_2.p(), <shared_ptr<NativeModule>>::new_copy(native_module), {
+                <basic_string<i8>>::construct_copy(t.p(), (*this).url.deref());
+                t.live()
+            });
+            function::<*const __policy_storage, *mut CompiledWasmModule>::call_3(
                 &raw const (*this).callback,
-                t_1.live(),
+                t_2.live(),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr_const_string::dtor(&raw mut (*this).url);
-        __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_dtor_fc0b2(
-            &raw mut (*this).callback,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        SharedPtrString::destroy(&raw mut (*this).url);
+        function::<*const __policy_storage, *mut CompiledWasmModule>::destroy(&raw mut (*this).callback);
     }
 }
 
-impl WasmStreaming_WasmStreamingImpl {
+impl rt::Destroy for WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure) {
+        WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure::destroy(this)
+    }
+}
+
+impl WasmStreamingImpl {
     #[inline]
-    pub unsafe fn SetHasCompiledModuleBytes(this: *mut Self) {
-        StreamingDecoder::SetHasCompiledModuleBytes((*this).streaming_decoder_.op_arrow());
+    pub unsafe fn set_has_compiled_module_bytes(this: *mut Self) {
+        StreamingDecoder::set_has_compiled_module_bytes((*this).streaming_decoder.arrow());
     }
 
     #[inline]
-    pub unsafe fn SetUrl(this: *mut Self, url: basic_string_view<i8, char_traits_i8>) {
-        StreamingDecoder::SetUrl((*this).streaming_decoder_.op_arrow(), url);
+    pub unsafe fn set_url(this: *mut Self, url: basic_string_view<i8, CharTraitsI8>) {
+        StreamingDecoder::set_url((*this).streaming_decoder.arrow(), url);
+    }
+}
+
+impl New<*const WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure, false, (), (), (), false>
+    for WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure
+{
+    #[inline(always)]
+    unsafe fn new(p1: *const Self) -> Self {
+        WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure::new_copy(p1)
+    }
+}
+
+impl Call<shared_ptr<NativeModule>, ()> for WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, native_module: shared_ptr<NativeModule>) {
+        WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure::call(this, native_module)
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) {
+        WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure::destroy(this)
     }
 }
 
 impl WasmStreaming {
-    pub unsafe fn ctor(this: *mut Self, mut impl_: unique_ptr_WasmStreamingImpl) {
+    pub unsafe fn construct(this: *mut Self, mut impl_: UniquePtrWasmStreamingImpl) {
         let _impl = rt::guard(&raw mut impl_);
-        (*this).impl_ = unique_ptr_WasmStreamingImpl::new(&raw mut impl_);
+        (*this).impl_ = UniquePtrWasmStreamingImpl::new_move(&raw mut impl_);
     }
+}
 
+impl Construct<UniquePtrWasmStreamingImpl> for WasmStreaming {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, impl_: UniquePtrWasmStreamingImpl) { WasmStreaming::construct(this, impl_) }
+}
+
+impl WasmStreaming {
     /// The destructor is defined here because we have a unique_ptr with forward
     /// declaration.
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_WasmStreamingImpl::__Cr_dtor_54072(&raw mut (*this).impl_); }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrWasmStreamingImpl::destroy_2::<()>(&raw mut (*this).impl_); }
+}
 
+impl Destroy<(), (), (), 0, 0, 0> for WasmStreaming {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { WasmStreaming::destroy(this) }
+}
+
+impl WasmStreaming {
     /// *
     /// Pass a new chunk of bytes to WebAssembly streaming compilation.
-    /// The buffer passed into {OnBytesReceived} is owned by the caller.
-    pub unsafe fn OnBytesReceived(this: *mut Self, bytes: *const u8, size: usize) {
-        WasmStreaming_WasmStreamingImpl::OnBytesReceived((*this).impl_.op_arrow(), bytes, size);
+    /// The buffer passed into {on_bytes_received} is owned by the caller.
+    pub unsafe fn on_bytes_received(this: *mut Self, bytes: *const u8, size: usize) {
+        WasmStreamingImpl::on_bytes_received((*this).impl_.arrow(), bytes, size);
     }
 
     /// *
     /// {Finish} should be called after all received bytes where passed to
-    /// {OnBytesReceived} to tell V8 that there will be no more bytes. {Finish}
+    /// {on_bytes_received} to tell V8 that there will be no more bytes. {Finish}
     /// must not be called after {Abort} has been called already.
-    /// If {SetHasCompiledModuleBytes()} was called before, a {caching_callback}
+    /// If {set_has_compiled_module_bytes()} was called before, a {caching_callback}
     /// can be passed which can inspect the full received wire bytes and set cached
     /// module bytes which will be deserialized then. This callback will happen
     /// synchronously within this call; the callback is not stored.
-    pub unsafe fn Finish(
+    pub unsafe fn finish(
         this: *mut Self,
-        caching_callback: *const __Cr_function_703b7<
-            *const __policy_storage,
-            *mut WasmStreaming_ModuleCachingInterface,
-        >,
+        caching_callback: *const function<*const __policy_storage, *mut ModuleCachingInterface>,
     ) {
-        WasmStreaming_WasmStreamingImpl::Finish((*this).impl_.op_arrow(), caching_callback);
+        WasmStreamingImpl::finish((*this).impl_.arrow(), caching_callback);
     }
 
     /// *
@@ -383,20 +419,21 @@ impl WasmStreaming {
     /// associated with streaming compilation is rejected with that value. If
     /// {exception} does not have value, the promise does not get rejected.
     /// {Abort} must not be called repeatedly, or after {Finish}.
-    pub unsafe fn Abort(this: *mut Self, mut exception: MaybeLocal<Value>) {
-        let mut maybe_exception = MaybeHandle::<JSAny>::new();
-        if !exception.IsEmpty() {
-            maybe_exception =
-                MaybeHandle::<JSAny>::new_T_39::<JSAny>(internal_Cast_T_SourceLocation_520_d4b93::<Object, JSAny>(
-                    Utils::OpenHandle_Data_ptr(
-                        Local::<Value>::op_deref(&MaybeLocal::<Value>::ToLocalChecked(&raw mut exception))
-                            as *const Data,
-                        false,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ));
+    pub unsafe fn abort(this: *mut Self, mut exception: MaybeLocal<Value>) {
+        let mut maybe_exception = MaybeHandle::<UnionHeapNumberBigInt>::new();
+        if !exception.is_empty() {
+            maybe_exception = MaybeHandle::<UnionHeapNumberBigInt>::from_handle::<UnionHeapNumberBigInt>(cast::<
+                Handle<Object>,
+                Handle<UnionHeapNumberBigInt>,
+                UnionHeapNumberBigInt,
+                Object,
+            >(
+                Utils::open_handle_data(Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(
+                    &raw mut exception,
+                )) as *const Data),
+            ));
         }
-        WasmStreaming_WasmStreamingImpl::Abort((*this).impl_.op_arrow(), maybe_exception);
+        WasmStreamingImpl::abort((*this).impl_.arrow(), maybe_exception);
     }
 
     /// *
@@ -406,55 +443,45 @@ impl WasmStreaming {
     /// The embedder should then pass a callback to the {Finish} method to pass the
     /// serialized bytes, after potentially checking their validity against the
     /// full received wire bytes.
-    pub unsafe fn SetHasCompiledModuleBytes(this: *mut Self) {
-        WasmStreaming_WasmStreamingImpl::SetHasCompiledModuleBytes((*this).impl_.op_arrow());
+    pub unsafe fn set_has_compiled_module_bytes(this: *mut Self) {
+        WasmStreamingImpl::set_has_compiled_module_bytes((*this).impl_.arrow());
     }
 
     /// *
     /// Sets a callback which is called whenever a significant number of new
     /// functions are ready for serialization.
-    pub unsafe fn SetMoreFunctionsCanBeSerializedCallback(
+    pub unsafe fn set_more_functions_can_be_serialized_callback(
         this: *mut Self,
-        callback: *mut __Cr_function_703b7<*const __policy_storage, *mut CompiledWasmModule>,
+        callback: *mut function<*const __policy_storage, *mut CompiledWasmModule>,
     ) {
-        WasmStreaming_WasmStreamingImpl::SetMoreFunctionsCanBeSerializedCallback(
-            (*this).impl_.op_arrow(),
-            &mut rt::scoped(
-                __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_bc0ac(
-                    callback,
-                ),
-            )
-            .0,
+        WasmStreamingImpl::set_more_functions_can_be_serialized_callback(
+            (*this).impl_.arrow(),
+            &mut rt::scoped(function::<*const __policy_storage, *mut CompiledWasmModule>::new_move(callback)).0,
         );
     }
 
     /// Sets the UTF-8 encoded source URL for the {Script} object. This must be
     /// called before {Finish}.
-    pub unsafe fn SetUrl(this: *mut Self, url: *const i8, length: usize) {
-        WasmStreaming_WasmStreamingImpl::SetUrl(
-            (*this).impl_.op_arrow(),
-            basic_string_view::<i8, char_traits_i8>::new_T(url, length),
-        );
+    pub unsafe fn set_url(this: *mut Self, url: *const i8, length: usize) {
+        WasmStreamingImpl::set_url((*this).impl_.arrow(), basic_string_view::<i8, CharTraitsI8>::with_s(url, length));
     }
 
     /// *
     /// Unpacks a {WasmStreaming} object wrapped in a {CppGCManaged} for the
     /// embedder. Since the embedder is on the other side of the API, it cannot
     /// unpack the {CppGCManaged} itself.
-    pub unsafe fn Unpack(isolate: *mut crate::include::v8_isolate::Isolate, data: Local<Data>) -> shared_ptr<Self> {
+    pub unsafe fn unpack(isolate: *mut v8_isolate::Isolate, data: Local<Data>) -> shared_ptr<Self> {
         let i_isolate = isolate as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(i_isolate));
-        let managed = internal_Cast_T_SourceLocation_520_cef79::<Object, CppGCManaged<Self>>(
-            Utils::OpenDirectHandle_Data_ptr(Local::<Data>::op_deref(&raw const data), false),
-            SourceLocation::CurrentIfDebug(),
+        let managed = cast::<DirectHandle<Object>, DirectHandle<CppGCManaged<Self>>, CppGCManaged<Self>, Object>(
+            Utils::open_direct_handle_data(Local::<Data>::deref(&raw const data)),
         );
-        let mut streaming = CppGCManaged::<Self>::get::<{ TypeIdForManaged::<Self>::internal_value_0d20c }>(
-            managed.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        );
+        let mut streaming =
+            CppGCManaged::<Self>::get::<{ TypeIdForManaged::<Self>::VALUE as u32 }>(managed.arrow().arrow().arrow());
         let _streaming = rt::guard(&raw mut streaming);
-        CppGCManaged::<Self>::SetManagedObject::<{ TypeIdForManaged::<Self>::internal_value_0d20c }>(
-            managed.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            <shared_ptr<Self>>::__Cr_new_2f63b(),
+        CppGCManaged::<Self>::set_managed_object::<{ TypeIdForManaged::<Self>::VALUE as u32 }>(
+            managed.arrow().arrow().arrow(),
+            <shared_ptr<Self>>::new(),
             i_isolate,
             0,
         );
@@ -465,98 +492,142 @@ impl WasmStreaming {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmModuleCompilation_Impl {
-    pub resolver_: shared_ptr<WasmModuleCompilation_Impl_Resolver>,
-    pub streaming_decoder_: shared_ptr<StreamingDecoder>,
+pub struct WasmModuleCompilationImpl {
+    pub resolver: shared_ptr<ImplResolver>,
+    pub streaming_decoder: shared_ptr<StreamingDecoder>,
 }
 
-impl WasmModuleCompilation_Impl {
+impl WasmModuleCompilationImpl {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <shared_ptr<StreamingDecoder>>::dtor(&raw mut (*this).streaming_decoder_);
-        <shared_ptr<WasmModuleCompilation_Impl_Resolver>>::dtor(&raw mut (*this).resolver_);
+    pub unsafe fn destroy(this: *mut Self) {
+        <shared_ptr<StreamingDecoder>>::destroy(&raw mut (*this).streaming_decoder);
+        <shared_ptr<ImplResolver>>::destroy(&raw mut (*this).resolver);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for WasmModuleCompilationImpl {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { WasmModuleCompilationImpl::destroy(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ImplResolver {
+    pub base: CompilationResultResolver,
+    pub callback: function<*const __policy_storage, *mut VariantValue>,
+}
+
+impl ImplResolver {
+    #[inline]
+    pub unsafe fn on_compilation_succeeded(this: *mut Self, result: DirectHandle<WasmModuleObject>) {
+        function::<*const __policy_storage, *mut VariantValue>::call(
+            &raw const (*this).callback,
+            VariantValue::new_2::<Local<v8_wasm::WasmModuleObject>>(Utils::to_local_wasm_module_object(result)),
+        );
     }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn on_compilation_failed(this: *mut Self, error_reason: DirectHandle<UnionHeapNumberBigInt>) {
+        function::<*const __policy_storage, *mut VariantValue>::call(
+            &raw const (*this).callback,
+            VariantValue::new(Utils::to_local_object(DirectHandle::<Object>::from_direct_handle_js_any(error_reason))),
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ImplResolverVtable {
+    pub on_compilation_succeeded: unsafe fn(*mut ImplResolver, usize),
+    pub on_compilation_failed: unsafe fn(*mut ImplResolver, usize),
+    pub destroy: unsafe fn(*mut ImplResolver),
+    pub delete: unsafe fn(*mut ImplResolver),
+}
+
+impl WasmModuleCompilationImpl {
+    #[inline]
+    pub unsafe fn construct(
         this: *mut Self,
         enabled_features: WasmEnabledFeatures,
         compile_imports: *mut CompileTimeImports,
     ) {
-        (*this).resolver_ = make_shared_Resolver_0();
-        (*this).streaming_decoder_ = {
-            rt::temp!(t_1, CompileTimeImports);
-            WasmEngine::StartStreamingCompilation(
-                GetWasmEngine(),
+        (*this).resolver = make_shared_2::<ImplResolver>();
+        (*this).streaming_decoder = {
+            rt::temp!(t, CompileTimeImports);
+            WasmEngine::start_streaming_compilation(
+                get_wasm_engine(),
                 enabled_features,
                 {
-                    CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), compile_imports);
-                    t_1.live()
+                    CompileTimeImports::construct_move(t.p(), compile_imports);
+                    t.live()
                 },
                 c"WasmModuleCompilation".as_ptr(),
-                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<WasmModuleCompilation_Impl_Resolver>(
-                    (*this).resolver_,
-                ),
+                <shared_ptr<CompilationResultResolver>>::from_shared_ptr::<ImplResolver>((*this).resolver),
             )
         };
     }
 
     #[inline]
-    pub unsafe fn OnBytesReceived(this: *mut Self, bytes: *const u8, size: usize) {
-        StreamingDecoder::OnBytesReceived(
-            (*this).streaming_decoder_.op_arrow(),
-            base_VectorOf_T_usize_249_128b5::<u8>(bytes, size),
+    pub unsafe fn on_bytes_received(this: *mut Self, bytes: *const u8, size: usize) {
+        StreamingDecoder::on_bytes_received(
+            (*this).streaming_decoder.arrow(),
+            vector_of_with_size::<*const u8, ConstVector<u8>>(bytes, size),
         );
     }
 
     #[inline]
-    pub unsafe fn Finish(
+    pub unsafe fn finish(
         this: *mut Self,
-        isolate: *mut crate::include::v8_isolate::Isolate,
-        caching_callback: *const __Cr_function_703b7<
-            *const __policy_storage,
-            *mut WasmStreaming_ModuleCachingInterface,
-        >,
-        resolution_callback: *const __Cr_function_703b7<*const __policy_storage, *mut variant_5f3a>,
+        isolate: *mut v8_isolate::Isolate,
+        caching_callback: *const function<*const __policy_storage, *mut ModuleCachingInterface>,
+        resolution_callback: *const function<*const __policy_storage, *mut VariantValue>,
     ) {
-        __Cr_function_703b7::<*const __policy_storage, *mut variant_5f3a>::__Cr_op_assign_function_fn_ref_0f945(
-            &raw mut (*(*this).resolver_.op_arrow()).callback_,
+        function::<*const __policy_storage, *mut VariantValue>::assign(
+            &raw mut (*(*this).resolver.arrow()).callback,
             resolution_callback,
         );
         // Hold a local reference in case the embedder destroys
         // `WasmModuleCompilation` inside `caching_callback` or
         // `resolution_callback`.
-        let mut streaming_decoder = <shared_ptr<StreamingDecoder>>::__Cr_new_T_d58d3((*this).streaming_decoder_);
-        let _streaming_decoder = rt::guard(&raw mut streaming_decoder);
-        StreamingDecoder::InitializeIsolateSpecificInfo(streaming_decoder.op_arrow(), isolate as *mut Isolate);
+        rt::scoped!(
+            shared_ptr<StreamingDecoder>,
+            streaming_decoder = <shared_ptr<StreamingDecoder>>::new_copy((*this).streaming_decoder)
+        );
+        StreamingDecoder::initialize_isolate_specific_info(streaming_decoder.arrow(), isolate as *mut Isolate);
         // `WasmModuleCompilation` invokes a C++ callback with the compiled
         // `WasmModuleObject` without resolving JS promises or instantiating the
         // module, and Node.js (`DeserializeWasmModule`) relies on synchronous
         // completion when cached module bytes are accepted.
-        StreamingDecoder::Finish(
-            streaming_decoder.op_arrow(),
+        StreamingDecoder::finish(
+            streaming_decoder.arrow(),
             caching_callback,
             /* can_finish_synchronously= */ true,
         );
     }
 
     #[inline]
-    pub unsafe fn Abort(this: *mut Self) { StreamingDecoder::Abort((*this).streaming_decoder_.op_arrow()); }
+    pub unsafe fn abort(this: *mut Self) { StreamingDecoder::abort((*this).streaming_decoder.arrow()); }
 
     #[inline]
-    pub unsafe fn SetMoreFunctionsCanBeSerializedCallback(
+    pub unsafe fn set_more_functions_can_be_serialized_callback(
         this: *mut Self,
-        callback: *mut __Cr_function_703b7<*const __policy_storage, *mut CompiledWasmModule>,
+        callback: *mut function<*const __policy_storage, *mut CompiledWasmModule>,
     ) {
         {
-            rt::temp!(t_2, WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda);
-            rt::temp!(t_1, __Cr_function_fn_7a52a);
-            StreamingDecoder::SetMoreFunctionsCanBeSerializedCallback((*this).streaming_decoder_.op_arrow(), {
-                __Cr_function_fn_7a52a::__Cr_ctor_Lambda_void_Lambda_647_0c89f(t_1.p(), {
-                    *t_2.p() = WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda { callback: __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_bc0ac(callback), url: StreamingDecoder::shared_url((*this).streaming_decoder_.op_arrow()) };
-                    t_2.live()
+            rt::temp!(t, ImplSetMoreFunctionsCanBeSerializedCallbackClosure);
+            rt::temp!(t_2, function_72);
+            StreamingDecoder::set_more_functions_can_be_serialized_callback((*this).streaming_decoder.arrow(), {
+                function_72::construct_2::<
+                    *mut ImplSetMoreFunctionsCanBeSerializedCallbackClosure,
+                    ImplSetMoreFunctionsCanBeSerializedCallbackClosure,
+                >(t_2.p(), {
+                    *t.p() = ImplSetMoreFunctionsCanBeSerializedCallbackClosure {
+                        callback: function::<*const __policy_storage, *mut CompiledWasmModule>::new_move(callback),
+                        url: StreamingDecoder::shared_url((*this).streaming_decoder.arrow()),
+                    };
+                    t.live()
                 });
-                t_1.live()
+                t_2.live()
             });
         }
     }
@@ -564,211 +635,217 @@ impl WasmModuleCompilation_Impl {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
-    pub callback: __Cr_function_703b7<*const __policy_storage, *mut CompiledWasmModule>,
-    pub url: shared_ptr_const_string,
+pub struct ImplSetMoreFunctionsCanBeSerializedCallbackClosure {
+    pub callback: function<*const __policy_storage, *mut CompiledWasmModule>,
+    pub url: SharedPtrString,
 }
 
-impl rt::Destroy for WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda) {
-        WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda::dtor(this)
-    }
-}
-
-impl WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
+impl ImplSetMoreFunctionsCanBeSerializedCallbackClosure {
     #[inline]
-    pub unsafe fn v8_new_Lambda_ref_c9d32(p1: *const Self) -> Self {
+    pub unsafe fn new_copy(p1: *const Self) -> Self {
         Self {
-            callback:
-                __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_4e2e2(
-                    &raw const (*p1).callback,
-                ),
-            url: shared_ptr_const_string::__Cr_new_T_d58d3((*p1).url),
+            callback: function::<*const __policy_storage, *mut CompiledWasmModule>::new_copy(&raw const (*p1).callback),
+            url: SharedPtrString::new_copy((*p1).url),
         }
     }
 
     #[inline]
-    pub unsafe fn v8_new_Lambda_ref_3a835(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
         Self {
-            callback:
-                __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_bc0ac(
-                    &raw mut (*p1).callback,
-                ),
-            url: shared_ptr_const_string::__Cr_new_T_9d0fb(&raw mut (*p1).url),
+            callback: function::<*const __policy_storage, *mut CompiledWasmModule>::new_move(&raw mut (*p1).callback),
+            url: SharedPtrString::new_move_move(&raw mut (*p1).url),
         }
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, native_module: shared_ptr<NativeModule>) {
         {
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_1, CompiledWasmModule);
-            CompiledWasmModule::ctor_shared_ptr_NativeModule(
-                t_1.p(),
-                <shared_ptr<NativeModule>>::__Cr_new_T_d58d3(native_module),
-                {
-                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), (*this).url.op_deref());
-                    t_2.live()
-                },
-            );
-            __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_call_T_const_fdabb(
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_2, CompiledWasmModule);
+            CompiledWasmModule::construct(t_2.p(), <shared_ptr<NativeModule>>::new_copy(native_module), {
+                <basic_string<i8>>::construct_copy(t.p(), (*this).url.deref());
+                t.live()
+            });
+            function::<*const __policy_storage, *mut CompiledWasmModule>::call_3(
                 &raw const (*this).callback,
-                t_1.live(),
+                t_2.live(),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr_const_string::dtor(&raw mut (*this).url);
-        __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_dtor_fc0b2(
-            &raw mut (*this).callback,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        SharedPtrString::destroy(&raw mut (*this).url);
+        function::<*const __policy_storage, *mut CompiledWasmModule>::destroy(&raw mut (*this).callback);
     }
 }
 
-impl WasmModuleCompilation_Impl {
+impl rt::Destroy for ImplSetMoreFunctionsCanBeSerializedCallbackClosure {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ImplSetMoreFunctionsCanBeSerializedCallbackClosure) {
+        ImplSetMoreFunctionsCanBeSerializedCallbackClosure::destroy(this)
+    }
+}
+
+impl WasmModuleCompilationImpl {
     #[inline]
-    pub unsafe fn SetHasCompiledModuleBytes(this: *mut Self) {
-        StreamingDecoder::SetHasCompiledModuleBytes((*this).streaming_decoder_.op_arrow());
+    pub unsafe fn set_has_compiled_module_bytes(this: *mut Self) {
+        StreamingDecoder::set_has_compiled_module_bytes((*this).streaming_decoder.arrow());
     }
 
     #[inline]
-    pub unsafe fn SetUrl(this: *mut Self, url: basic_string_view<i8, char_traits_i8>) {
-        StreamingDecoder::SetUrl((*this).streaming_decoder_.op_arrow(), url);
+    pub unsafe fn set_url(this: *mut Self, url: basic_string_view<i8, CharTraitsI8>) {
+        StreamingDecoder::set_url((*this).streaming_decoder.arrow(), url);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmModuleCompilation_Impl_Resolver_vtable {
-    pub OnCompilationSucceeded: unsafe fn(*mut WasmModuleCompilation_Impl_Resolver, usize),
-    pub OnCompilationFailed: unsafe fn(*mut WasmModuleCompilation_Impl_Resolver, usize),
-    pub destroy: unsafe fn(*mut WasmModuleCompilation_Impl_Resolver),
-    pub delete: unsafe fn(*mut WasmModuleCompilation_Impl_Resolver),
+impl ImplResolver {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let mut this = Self {
+            base: CompilationResultResolver::new(),
+            callback: function::<*const __policy_storage, *mut VariantValue>::new(),
+        };
+        this.base.vptr = &raw const IMPL_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        function::<*const __policy_storage, *mut VariantValue>::destroy(&raw mut (*this).callback);
+        CompilationResultResolver::destroy(this as *mut CompilationResultResolver);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmModuleCompilation_Impl_Resolver {
-    pub base: CompilationResultResolver,
-    pub callback_: __Cr_function_703b7<*const __policy_storage, *mut variant_5f3a>,
-}
-
-pub static WasmModuleCompilation_Impl_Resolver_VTABLE: rt::Const<(
-    rt::VTable<WasmModuleCompilation_Impl_Resolver_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static IMPL_RESOLVER_VTABLE: rt::Const<(rt::VTable<ImplResolverVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WasmModuleCompilation_Impl_Resolver_vtable {
-        OnCompilationSucceeded: |p0, p1| unsafe {
-            WasmModuleCompilation_Impl_Resolver::OnCompilationSucceeded(p0, rt::same_bytes(p1))
-        },
-        OnCompilationFailed: |p0, p1| unsafe {
-            WasmModuleCompilation_Impl_Resolver::OnCompilationFailed(p0, rt::same_bytes(p1))
-        },
-        destroy: WasmModuleCompilation_Impl_Resolver::dtor,
+    slots: ImplResolverVtable {
+        on_compilation_succeeded: |p0, p1| unsafe { ImplResolver::on_compilation_succeeded(p0, rt::same_bytes(p1)) },
+        on_compilation_failed: |p0, p1| unsafe { ImplResolver::on_compilation_failed(p0, rt::same_bytes(p1)) },
+        destroy: ImplResolver::destroy,
         delete: |p0| unsafe {
-            WasmModuleCompilation_Impl_Resolver::dtor(p0);
+            ImplResolver::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
     },
 },));
 
-impl WasmModuleCompilation_Impl_Resolver {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: CompilationResultResolver::new(),
-            callback_: __Cr_function_703b7::<*const __policy_storage, *mut variant_5f3a>::__Cr_new_c6cf0(),
-        };
-        this.base.vptr = &raw const WasmModuleCompilation_Impl_Resolver_VTABLE.0.0.slots as *const rt::Table;
-        this
+impl log_file::Construct<WasmEnabledFeatures, CompileTimeImports> for WasmModuleCompilationImpl {
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        enabled_features: WasmEnabledFeatures,
+        compile_imports: *mut CompileTimeImports,
+    ) {
+        WasmModuleCompilationImpl::construct(this, enabled_features, compile_imports)
     }
+}
 
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_703b7::<*const __policy_storage, *mut variant_5f3a>::__Cr_dtor_63586(&raw mut (*this).callback_);
-        CompilationResultResolver::dtor(this as *mut CompilationResultResolver);
-    }
+impl New<*const ImplSetMoreFunctionsCanBeSerializedCallbackClosure, false, (), (), (), false>
+    for ImplSetMoreFunctionsCanBeSerializedCallbackClosure
+{
+    #[inline(always)]
+    unsafe fn new(p1: *const Self) -> Self { ImplSetMoreFunctionsCanBeSerializedCallbackClosure::new_copy(p1) }
+}
 
-    #[inline]
-    pub unsafe fn OnCompilationSucceeded(this: *mut Self, result: DirectHandle<WasmModuleObject>) {
-        __Cr_function_703b7::<*const __policy_storage, *mut variant_5f3a>::__Cr_call_T_const_031c3(
-            &raw const (*this).callback_,
-            variant_5f3a::__Cr_new_T_1199_190ad(Utils::ToLocal_DirectHandle_WasmModuleObject(result)),
-        );
+impl Call<shared_ptr<NativeModule>, ()> for ImplSetMoreFunctionsCanBeSerializedCallbackClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, native_module: shared_ptr<NativeModule>) {
+        ImplSetMoreFunctionsCanBeSerializedCallbackClosure::call(this, native_module)
     }
+}
 
-    #[inline]
-    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
-        __Cr_function_703b7::<*const __policy_storage, *mut variant_5f3a>::__Cr_call_T_const_031c3(
-            &raw const (*this).callback_,
-            variant_5f3a::__Cr_new_T_1199_7e8d7(Utils::ToLocal_DirectHandle_Object(
-                DirectHandle::<Object>::new_T_669::<JSAny>(error_reason),
-            )),
-        );
-    }
+impl Destroy<(), (), (), 0, 0, 0> for ImplSetMoreFunctionsCanBeSerializedCallbackClosure {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ImplSetMoreFunctionsCanBeSerializedCallbackClosure::destroy(this) }
+}
+
+impl scope::New for ImplResolver {
+    #[inline(always)]
+    unsafe fn new() -> Self { ImplResolver::new() }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for ImplResolver {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ImplResolver::destroy(this) }
 }
 
 impl WasmModuleCompilation {
     /// *
     /// Start an asynchronous module compilation, applying the given compile
     /// options. This can be called on any thread. Providing
-    /// {CompileOptions::source_url} is equivalent to calling {SetUrl}.
+    /// {CompileOptions::source_url} is equivalent to calling {set_url}.
     /// TODO(clemensb): Add some way to pass enabled features.
     /// TODO(clemensb): Pass enabled features.
-    pub unsafe fn ctor(this: *mut Self, options: *const WasmModuleObject_CompileOptions) {
+    pub unsafe fn construct(this: *mut Self, options: *const WasmModuleObjectCompileOptions) {
         (*this).impl_ = {
-            rt::temp!(t_1, CompileTimeImports);
-            make_unique_Impl_3691(WasmEnabledFeatures::FromFlags(), {
-                CompileTimeImportsFromOptions(t_1.p(), options);
-                t_1.live()
-            })
+            rt::temp!(t, CompileTimeImports);
+            make_unique_with_args_move_move::<WasmEnabledFeatures, CompileTimeImports, WasmModuleCompilationImpl>(
+                WasmEnabledFeatures::from_flags(),
+                {
+                    compile_time_imports_from_options(t.p(), options);
+                    t.live()
+                },
+            )
         };
         if !(*options).source_url.empty() {
-            WasmModuleCompilation_Impl::SetUrl((*this).impl_.op_arrow(), (*options).source_url);
+            WasmModuleCompilationImpl::set_url((*this).impl_.arrow(), (*options).source_url);
         }
     }
+}
 
-    pub unsafe fn dtor(this: *mut Self) { __Cr_unique_ptr_Impl_92705::__Cr_dtor_64122(&raw mut (*this).impl_); }
+impl minimizer::Construct<*const WasmModuleObjectCompileOptions> for WasmModuleCompilation {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, options: *const WasmModuleObjectCompileOptions) {
+        WasmModuleCompilation::construct(this, options)
+    }
+}
 
+impl WasmModuleCompilation {
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrWasmModuleCompilationImpl::destroy_2::<()>(&raw mut (*this).impl_);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for WasmModuleCompilation {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { WasmModuleCompilation::destroy(this) }
+}
+
+impl WasmModuleCompilation {
     /// *
     /// Pass a new chunk of bytes to WebAssembly compilation.
-    /// The buffer passed into {OnBytesReceived} is owned by the caller and will
+    /// The buffer passed into {on_bytes_received} is owned by the caller and will
     /// not be accessed any more after this call returns.
-    pub unsafe fn OnBytesReceived(this: *mut Self, bytes: *const u8, size: usize) {
-        WasmModuleCompilation_Impl::OnBytesReceived((*this).impl_.op_arrow(), bytes, size);
+    pub unsafe fn on_bytes_received(this: *mut Self, bytes: *const u8, size: usize) {
+        WasmModuleCompilationImpl::on_bytes_received((*this).impl_.arrow(), bytes, size);
     }
 
     /// *
     /// {Finish} must be called on the main thread after all bytes were passed to
-    /// {OnBytesReceived}.
+    /// {on_bytes_received}.
     /// It eventually calls the provided callback to deliver the compiled module or
     /// an error. This callback will also be called in foreground, but not
     /// necessarily within this call.
     /// {Finish} must not be called after {Abort} has been called already.
-    /// If {SetHasCompiledModuleBytes()} was called before, a {caching_callback}
+    /// If {set_has_compiled_module_bytes()} was called before, a {caching_callback}
     /// can be passed which can inspect the full received wire bytes and set cached
     /// module bytes which will be deserialized then. This callback will happen
     /// synchronously within this call; the callback is not stored.
-    pub unsafe fn Finish(
+    pub unsafe fn finish(
         this: *mut Self,
-        isolate: *mut crate::include::v8_isolate::Isolate,
-        caching_callback: *const __Cr_function_703b7<
-            *const __policy_storage,
-            *mut WasmStreaming_ModuleCachingInterface,
-        >,
-        resolution_callback: *const __Cr_function_703b7<*const __policy_storage, *mut variant_5f3a>,
+        isolate: *mut v8_isolate::Isolate,
+        caching_callback: *const function<*const __policy_storage, *mut ModuleCachingInterface>,
+        resolution_callback: *const function<*const __policy_storage, *mut VariantValue>,
     ) {
-        WasmModuleCompilation_Impl::Finish((*this).impl_.op_arrow(), isolate, caching_callback, resolution_callback);
+        WasmModuleCompilationImpl::finish((*this).impl_.arrow(), isolate, caching_callback, resolution_callback);
     }
 
     /// *
     /// Abort compilation. This can be called from any thread.
     /// {Abort} must not be called repeatedly, or after {Finish}.
-    pub unsafe fn Abort(this: *mut Self) { WasmModuleCompilation_Impl::Abort((*this).impl_.op_arrow()); }
+    pub unsafe fn abort(this: *mut Self) { WasmModuleCompilationImpl::abort((*this).impl_.arrow()); }
 
     /// *
     /// Mark that the embedder has (potentially) cached compiled module bytes (i.e.
@@ -777,805 +854,787 @@ impl WasmModuleCompilation {
     /// The embedder should then pass a callback to the {Finish} method to pass the
     /// serialized bytes, after potentially checking their validity against the
     /// full received wire bytes.
-    pub unsafe fn SetHasCompiledModuleBytes(this: *mut Self) {
-        WasmModuleCompilation_Impl::SetHasCompiledModuleBytes((*this).impl_.op_arrow());
+    pub unsafe fn set_has_compiled_module_bytes(this: *mut Self) {
+        WasmModuleCompilationImpl::set_has_compiled_module_bytes((*this).impl_.arrow());
     }
 
     /// *
     /// Sets a callback which is called whenever a significant number of new
     /// functions are ready for serialization.
-    pub unsafe fn SetMoreFunctionsCanBeSerializedCallback(
+    pub unsafe fn set_more_functions_can_be_serialized_callback(
         this: *mut Self,
-        callback: *mut __Cr_function_703b7<*const __policy_storage, *mut CompiledWasmModule>,
+        callback: *mut function<*const __policy_storage, *mut CompiledWasmModule>,
     ) {
-        WasmModuleCompilation_Impl::SetMoreFunctionsCanBeSerializedCallback(
-            (*this).impl_.op_arrow(),
-            &mut rt::scoped(
-                __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_bc0ac(
-                    callback,
-                ),
-            )
-            .0,
+        WasmModuleCompilationImpl::set_more_functions_can_be_serialized_callback(
+            (*this).impl_.arrow(),
+            &mut rt::scoped(function::<*const __policy_storage, *mut CompiledWasmModule>::new_move(callback)).0,
         );
     }
 
     /// Sets the UTF-8 encoded source URL for the {Script} object. This must be
     /// called before {Finish}.
-    pub unsafe fn SetUrl(this: *mut Self, url: *const i8, length: usize) {
-        WasmModuleCompilation_Impl::SetUrl(
-            (*this).impl_.op_arrow(),
-            basic_string_view::<i8, char_traits_i8>::new_T(url, length),
+    pub unsafe fn set_url(this: *mut Self, url: *const i8, length: usize) {
+        WasmModuleCompilationImpl::set_url(
+            (*this).impl_.arrow(),
+            basic_string_view::<i8, CharTraitsI8>::with_s(url, length),
         );
     }
 }
 
-pub unsafe fn v8_str(isolate: *mut Isolate, str_: *const i8) -> DirectHandle<String_> {
-    DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            str_,
-            allocation_type::kYoung,
-        ),
-    )
+pub unsafe fn v8_str(isolate: *mut Isolate, str_: *const i8) -> DirectHandle<String> {
+    DirectHandle::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        str_,
+        AllocationType::Young,
+    ))
 }
 
-pub unsafe fn GetArgumentAsModule(
+pub unsafe fn get_argument_as_module(
     arg0: DirectHandle<Object>,
     thrower: *mut ErrorThrower,
 ) -> MaybeDirectHandle<WasmModuleObject> {
-    if !IsWasmModuleObject(arg0.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a WebAssembly.Module".as_ptr(), rt::va!());
-        return MaybeDirectHandle::<WasmModuleObject>::new();
+    if !is_wasm_module_object(arg0.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a WebAssembly.Module".as_ptr(), rt::va!());
+        return MaybeDirectHandle::new();
     }
-    MaybeDirectHandle::<WasmModuleObject>::new_T_259::<WasmModuleObject>(internal_Cast_T_SourceLocation_520_cef79::<
-        Object,
+    MaybeDirectHandle::from_direct_handle(cast::<
+        DirectHandle<Object>,
+        DirectHandle<WasmModuleObject>,
         WasmModuleObject,
-    >(arg0, SourceLocation::CurrentIfDebug()))
+        Object,
+    >(arg0))
 }
 
-pub unsafe fn GetFirstArgumentAsModule(
+pub unsafe fn get_first_argument_as_module(
     info: *const FunctionCallbackInfo<Value>,
     thrower: *mut ErrorThrower,
 ) -> MaybeDirectHandle<WasmModuleObject> {
-    GetArgumentAsModule(
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0)) as *const Data,
-            false,
+    get_argument_as_module(
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
         ),
         thrower,
     )
 }
 
-pub unsafe fn GetArgumentAsTag(
+pub unsafe fn get_argument_as_tag(
     arg0: DirectHandle<Object>,
     thrower: *mut ErrorThrower,
 ) -> MaybeDirectHandle<WasmTagObject> {
-    if !IsWasmTagObject(arg0.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a WebAssembly.Tag".as_ptr(), rt::va!());
-        return MaybeDirectHandle::<WasmTagObject>::new();
+    if !is_wasm_tag_object(arg0.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a WebAssembly.Tag".as_ptr(), rt::va!());
+        return MaybeDirectHandle::new();
     }
-    MaybeDirectHandle::<WasmTagObject>::new_T_259::<WasmTagObject>(internal_Cast_T_SourceLocation_520_cef79::<
-        Object,
+    MaybeDirectHandle::from_direct_handle(cast::<
+        DirectHandle<Object>,
+        DirectHandle<WasmTagObject>,
         WasmTagObject,
-    >(arg0, SourceLocation::CurrentIfDebug()))
+        Object,
+    >(arg0))
 }
 
-pub unsafe fn GetFirstArgumentAsTag(
+pub unsafe fn get_first_argument_as_tag(
     info: *const FunctionCallbackInfo<Value>,
     thrower: *mut ErrorThrower,
 ) -> MaybeDirectHandle<WasmTagObject> {
-    GetArgumentAsTag(
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0)) as *const Data,
-            false,
+    get_argument_as_tag(
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
         ),
         thrower,
     )
 }
 
-pub unsafe fn GetAndCopyArgumentAsBytes(
+pub unsafe fn get_and_copy_argument_as_bytes(
     ret: *mut UniqueArray<u8, *const u8>,
     source: DirectHandle<Object>,
     max_length: usize,
     thrower: *mut ErrorThrower,
 ) {
-    let mut buffer = <internal_Tagged_c3d49<JSArrayBuffer>>::new();
+    let mut buffer = <Tagged<JSArrayBuffer>>::new();
     let start: *const u8;
     let length: usize;
-    if TryCast_JSArrayBuffer_Object_Tagged(source.internal_op_deref_const_1a7e3(), &raw mut buffer)
-        && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_shared(buffer.op_arrow()))
+    if try_cast::<TaggedObject, Tagged<JSArrayBuffer>, JSArrayBuffer, Object, (), (), (), (), (), (), false>(
+        source.deref_object(),
+        &raw mut buffer,
+    ) && !*StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(buffer.arrow()))
     {
         // A raw array buffer was passed.
-        start = JSArrayBuffer::backing_store(buffer.op_arrow()) as *const u8;
-        length = JSArrayBuffer::GetByteLength(buffer.op_arrow());
+        start = JSArrayBuffer::backing_store(buffer.arrow()) as *const u8;
+        length = JSArrayBuffer::get_byte_length(buffer.arrow());
     } else {
-        let mut array = <internal_Tagged_c3d49<JSTypedArray>>::new();
-        if TryCast_JSTypedArray_Object_Tagged(source.internal_op_deref_const_1a7e3(), &raw mut array) {
+        let mut array = <Tagged<JSTypedArray>>::new();
+        if try_cast::<TaggedObject, Tagged<JSTypedArray>, JSTypedArray, Object, (), (), (), (), (), (), false>(
+            source.deref_object(),
+            &raw mut array,
+        ) {
             // A TypedArray was passed.
-            start = JSTypedArray::DataPtr(array.op_arrow()) as *const u8;
-            length = JSTypedArray::GetByteLength(array.op_arrow());
+            start = JSTypedArray::data_ptr(array.arrow()) as *const u8;
+            length = JSTypedArray::get_byte_length(array.arrow());
         } else {
-            ErrorThrower::TypeError(thrower, c"Argument 0 must be a buffer source".as_ptr(), rt::va!());
-            *ret = UniqueArray::<u8, *const u8>::base_new_b2129();
+            ErrorThrower::type_error(thrower, c"Argument 0 must be a buffer source".as_ptr(), rt::va!());
+            *ret = UniqueArray::<u8, *const u8>::new();
             return;
         }
     }
     if length == 0 {
-        ErrorThrower::CompileError(thrower, c"BufferSource argument is empty".as_ptr(), rt::va!());
-        *ret = UniqueArray::<u8, *const u8>::base_new_b2129();
+        ErrorThrower::compile_error(thrower, c"BufferSource argument is empty".as_ptr(), rt::va!());
+        *ret = UniqueArray::<u8, *const u8>::new();
         return;
     }
     if length > max_length {
         // The spec requires a CompileError for implementation-defined limits, see
         // https://webassembly.github.io/spec/js-api/index.html#limits.
-        ErrorThrower::CompileError(
+        ErrorThrower::compile_error(
             thrower,
             c"buffer source exceeds maximum size of %zu (is %zu)".as_ptr(),
             rt::va!(max_length, length),
         );
-        *ret = UniqueArray::<u8, *const u8>::base_new_b2129();
+        *ret = UniqueArray::<u8, *const u8>::new();
         return;
     }
     // Use relaxed reads (and writes, which is unnecessary here) to avoid TSan
     // reports in case the buffer is shared and is being modified concurrently.
     let mut result = rt::room!(UniqueArray<u8>);
-    <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(&raw mut result, length);
+    <UniqueArray<u8>>::new_for_overwrite(&raw mut result, length);
     let _result = rt::guard(&raw mut result);
-    Relaxed_Memcpy(<UniqueArray<u8>>::begin(&raw const result) as *mut i8, start as *const i8, length);
-    UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(ret, &raw mut result);
+    relaxed_memcpy(<UniqueArray<u8>>::begin(&raw const result) as *mut i8, start as *const i8, length);
+    UniqueArray::<u8, *const u8>::construct_2(ret, &raw mut result);
 }
 
-pub unsafe fn GetAndCopyFirstArgumentAsBytes(
+pub unsafe fn get_and_copy_first_argument_as_bytes(
     ret: *mut UniqueArray<u8, *const u8>,
     info: *const FunctionCallbackInfo<Value>,
     max_length: usize,
     thrower: *mut ErrorThrower,
 ) {
-    GetAndCopyArgumentAsBytes(
+    get_and_copy_argument_as_bytes(
         ret,
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0)) as *const Data,
-            false,
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
         ),
         max_length,
         thrower,
     );
 }
 
-pub unsafe fn ImportsAsMaybeReceiver(ffi: DirectHandle<Object>) -> MaybeDirectHandle<JSReceiver> {
-    if IsUndefined(ffi.internal_op_deref_const_1a7e3()) {
-        return MaybeDirectHandle::<JSReceiver>::new();
+pub unsafe fn imports_as_maybe_receiver(ffi: DirectHandle<Object>) -> MaybeDirectHandle<JSReceiver> {
+    if is_undefined_object(ffi.deref_object()) {
+        return MaybeDirectHandle::new();
     }
-    MaybeDirectHandle::<JSReceiver>::new_T_259::<JSReceiver>(internal_Cast_T_SourceLocation_520_cef79::<
-        Object,
-        JSReceiver,
-    >(ffi, SourceLocation::CurrentIfDebug()))
+    MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(
+        ffi,
+    ))
 }
 
 /// This class resolves the result of WebAssembly.compile. It just places the
 /// compilation result in the supplied {promise}.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AsyncCompilationResolver_vtable {
-    pub OnCompilationSucceeded: unsafe fn(*mut AsyncCompilationResolver, usize),
-    pub OnCompilationFailed: unsafe fn(*mut AsyncCompilationResolver, usize),
+pub struct AsyncCompilationResolver {
+    pub base: CompilationResultResolver,
+    pub finished: bool,
+    pub isolate: *mut v8_isolate::Isolate,
+    pub context: Global<Context>,
+    pub promise_resolver: Global<PromiseResolver>,
+}
+
+impl AsyncCompilationResolver {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const ASYNC_COMPILATION_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        Global::<PromiseResolver>::destroy(&raw mut (*this).promise_resolver);
+        Global::<Context>::destroy(&raw mut (*this).context);
+        CompilationResultResolver::destroy(this as *mut CompilationResultResolver);
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        isolate: *mut v8_isolate::Isolate,
+        context: Local<Context>,
+        promise_resolver: Local<PromiseResolver>,
+    ) {
+        *(this as *mut CompilationResultResolver) = CompilationResultResolver::new();
+        (*this).base.vptr = &raw const ASYNC_COMPILATION_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).finished = false;
+        (*this).isolate = isolate;
+        (*this).context = Global::<Context>::with_isolate(isolate, context);
+        (*this).promise_resolver = Global::<PromiseResolver>::with_isolate(isolate, promise_resolver);
+        PersistentBase::<Context>::set_weak(&raw mut (*this).context.base);
+        PersistentBase::<PromiseResolver>::annotate_strong_retainer(
+            &raw mut (*this).promise_resolver.base,
+            GLOBAL_PROMISE_HANDLE.p() as *const i8,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn on_compilation_succeeded(this: *mut Self, result: DirectHandle<WasmModuleObject>) {
+        if (*this).finished {
+            return;
+        }
+        (*this).finished = true;
+        if (*this).context.base.base.is_empty() {
+            return;
+        }
+        let callback = Isolate::wasm_async_resolve_promise_callback((*this).isolate as *const Isolate);
+        rt::check!(callback.is_some(), v8_fatal, c"callback");
+        rt::known(callback)(
+            (*this).isolate,
+            rt::same_bytes(PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate)),
+            rt::same_bytes(PersistentBase::<PromiseResolver>::get(
+                &raw const (*this).promise_resolver.base,
+                (*this).isolate,
+            )),
+            rt::same_bytes(Utils::to_local_object(cast::<
+                DirectHandle<WasmModuleObject>,
+                DirectHandle<Object>,
+                Object,
+                WasmModuleObject,
+            >(result))),
+            WasmAsyncSuccess::Success as i32,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn on_compilation_failed(this: *mut Self, error_reason: DirectHandle<UnionHeapNumberBigInt>) {
+        if (*this).finished {
+            return;
+        }
+        (*this).finished = true;
+        if (*this).context.base.base.is_empty() {
+            return;
+        }
+        let callback = Isolate::wasm_async_resolve_promise_callback((*this).isolate as *const Isolate);
+        rt::check!(callback.is_some(), v8_fatal, c"callback");
+        rt::known(callback)(
+            (*this).isolate,
+            rt::same_bytes(PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate)),
+            rt::same_bytes(PersistentBase::<PromiseResolver>::get(
+                &raw const (*this).promise_resolver.base,
+                (*this).isolate,
+            )),
+            rt::same_bytes(Utils::to_local_object(DirectHandle::<Object>::from_direct_handle_js_any(error_reason))),
+            WasmAsyncSuccess::Fail as i32,
+        );
+    }
+}
+
+pub static GLOBAL_PROMISE_HANDLE: rt::Const<[i8; 35]> =
+    rt::Const::new(rt::chars(b"AsyncCompilationResolver::promise_"));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AsyncCompilationResolverVtable {
+    pub on_compilation_succeeded: unsafe fn(*mut AsyncCompilationResolver, usize),
+    pub on_compilation_failed: unsafe fn(*mut AsyncCompilationResolver, usize),
     pub destroy: unsafe fn(*mut AsyncCompilationResolver),
     pub delete: unsafe fn(*mut AsyncCompilationResolver),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AsyncCompilationResolver {
-    pub base: CompilationResultResolver,
-    pub finished_: bool,
-    pub isolate_: *mut crate::include::v8_isolate::Isolate,
-    pub context_: Global<Context>,
-    pub promise_resolver_: Global<Promise_Resolver>,
-}
-
-pub static AsyncCompilationResolver_VTABLE: rt::Const<(rt::VTable<AsyncCompilationResolver_vtable>,)> =
+pub static ASYNC_COMPILATION_RESOLVER_VTABLE: rt::Const<(rt::VTable<AsyncCompilationResolverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: AsyncCompilationResolver_vtable {
-            OnCompilationSucceeded: |p0, p1| unsafe {
-                AsyncCompilationResolver::OnCompilationSucceeded(p0, rt::same_bytes(p1))
+        slots: AsyncCompilationResolverVtable {
+            on_compilation_succeeded: |p0, p1| unsafe {
+                AsyncCompilationResolver::on_compilation_succeeded(p0, rt::same_bytes(p1))
             },
-            OnCompilationFailed: |p0, p1| unsafe {
-                AsyncCompilationResolver::OnCompilationFailed(p0, rt::same_bytes(p1))
+            on_compilation_failed: |p0, p1| unsafe {
+                AsyncCompilationResolver::on_compilation_failed(p0, rt::same_bytes(p1))
             },
-            destroy: AsyncCompilationResolver::dtor,
+            destroy: AsyncCompilationResolver::destroy,
             delete: |p0| unsafe {
-                AsyncCompilationResolver::dtor(p0);
+                AsyncCompilationResolver::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
         },
     },));
-
-impl AsyncCompilationResolver {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const AsyncCompilationResolver_VTABLE.0.0.slots as *const rt::Table;
-        Global::<Promise_Resolver>::dtor(&raw mut (*this).promise_resolver_);
-        Global::<Context>::dtor(&raw mut (*this).context_);
-        CompilationResultResolver::dtor(this as *mut CompilationResultResolver);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        isolate: *mut crate::include::v8_isolate::Isolate,
-        context: Local<Context>,
-        promise_resolver: Local<Promise_Resolver>,
-    ) {
-        *(this as *mut CompilationResultResolver) = CompilationResultResolver::new();
-        (*this).base.vptr = &raw const AsyncCompilationResolver_VTABLE.0.0.slots as *const rt::Table;
-        (*this).finished_ = false;
-        (*this).isolate_ = isolate;
-        (*this).context_ = Global::<Context>::new_Isolate_ptr_T_367(isolate, context);
-        (*this).promise_resolver_ = Global::<Promise_Resolver>::new_Isolate_ptr_T_367(isolate, promise_resolver);
-        PersistentBase::<Context>::SetWeak(&raw mut (*this).context_.base);
-        PersistentBase::<Promise_Resolver>::AnnotateStrongRetainer(
-            &raw mut (*this).promise_resolver_.base,
-            AsyncCompilationResolver_kGlobalPromiseHandle.p() as *const i8,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn OnCompilationSucceeded(this: *mut Self, result: DirectHandle<WasmModuleObject>) {
-        if (*this).finished_ {
-            return;
-        }
-        (*this).finished_ = true;
-        if (*this).context_.base.base.IsEmpty() {
-            return;
-        }
-        let callback = Isolate::wasm_async_resolve_promise_callback((*this).isolate_ as *const Isolate);
-        rt::check!(callback.is_some(), V8_Fatal, c"callback");
-        rt::known(callback)(
-            (*this).isolate_,
-            rt::same_bytes(PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_)),
-            rt::same_bytes(PersistentBase::<Promise_Resolver>::Get(
-                &raw const (*this).promise_resolver_.base,
-                (*this).isolate_,
-            )),
-            rt::same_bytes(Utils::ToLocal_DirectHandle_Object(internal_Cast_T_SourceLocation_520_cef79::<
-                WasmModuleObject,
-                Object,
-            >(result, SourceLocation::CurrentIfDebug()))),
-            wasm_async_success::kSuccess,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
-        if (*this).finished_ {
-            return;
-        }
-        (*this).finished_ = true;
-        if (*this).context_.base.base.IsEmpty() {
-            return;
-        }
-        let callback = Isolate::wasm_async_resolve_promise_callback((*this).isolate_ as *const Isolate);
-        rt::check!(callback.is_some(), V8_Fatal, c"callback");
-        rt::known(callback)(
-            (*this).isolate_,
-            rt::same_bytes(PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_)),
-            rt::same_bytes(PersistentBase::<Promise_Resolver>::Get(
-                &raw const (*this).promise_resolver_.base,
-                (*this).isolate_,
-            )),
-            rt::same_bytes(Utils::ToLocal_DirectHandle_Object(DirectHandle::<Object>::new_T_669::<JSAny>(
-                error_reason,
-            ))),
-            wasm_async_success::kFail,
-        );
-    }
-}
-
-pub static AsyncCompilationResolver_kGlobalPromiseHandle: rt::Const<[i8; 35]> =
-    rt::Const::new(rt::chars(b"AsyncCompilationResolver::promise_"));
 
 /// This class resolves the result of WebAssembly.instantiate(module, imports).
 /// It just places the instantiation result in the supplied {promise}.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InstantiateModuleResultResolver_vtable {
-    pub OnInstantiationSucceeded: unsafe fn(*mut InstantiateModuleResultResolver, usize),
-    pub OnInstantiationFailed: unsafe fn(*mut InstantiateModuleResultResolver, usize),
-    pub destroy: unsafe fn(*mut InstantiateModuleResultResolver),
-    pub delete: unsafe fn(*mut InstantiateModuleResultResolver),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct InstantiateModuleResultResolver {
     pub base: InstantiationResultResolver,
-    pub isolate_: *mut crate::include::v8_isolate::Isolate,
-    pub context_: Global<Context>,
-    pub promise_resolver_: Global<Promise_Resolver>,
+    pub isolate: *mut v8_isolate::Isolate,
+    pub context: Global<Context>,
+    pub promise_resolver: Global<PromiseResolver>,
 }
-
-pub static InstantiateModuleResultResolver_VTABLE: rt::Const<(rt::VTable<InstantiateModuleResultResolver_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: InstantiateModuleResultResolver_vtable {
-            OnInstantiationSucceeded: |p0, p1| unsafe {
-                InstantiateModuleResultResolver::OnInstantiationSucceeded(p0, rt::same_bytes(p1))
-            },
-            OnInstantiationFailed: |p0, p1| unsafe {
-                InstantiateModuleResultResolver::OnInstantiationFailed(p0, rt::same_bytes(p1))
-            },
-            destroy: InstantiateModuleResultResolver::dtor,
-            delete: |p0| unsafe {
-                InstantiateModuleResultResolver::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
 
 impl InstantiateModuleResultResolver {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const InstantiateModuleResultResolver_VTABLE.0.0.slots as *const rt::Table;
-        Global::<Promise_Resolver>::dtor(&raw mut (*this).promise_resolver_);
-        Global::<Context>::dtor(&raw mut (*this).context_);
-        InstantiationResultResolver::dtor(this as *mut InstantiationResultResolver);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const INSTANTIATE_MODULE_RESULT_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        Global::<PromiseResolver>::destroy(&raw mut (*this).promise_resolver);
+        Global::<Context>::destroy(&raw mut (*this).context);
+        InstantiationResultResolver::destroy(this as *mut InstantiationResultResolver);
     }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
-        isolate: *mut crate::include::v8_isolate::Isolate,
+        isolate: *mut v8_isolate::Isolate,
         context: Local<Context>,
-        promise_resolver: Local<Promise_Resolver>,
+        promise_resolver: Local<PromiseResolver>,
     ) {
         *(this as *mut InstantiationResultResolver) = InstantiationResultResolver::new();
-        (*this).base.vptr = &raw const InstantiateModuleResultResolver_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_ = isolate;
-        (*this).context_ = Global::<Context>::new_Isolate_ptr_T_367(isolate, context);
-        (*this).promise_resolver_ = Global::<Promise_Resolver>::new_Isolate_ptr_T_367(isolate, promise_resolver);
-        PersistentBase::<Context>::SetWeak(&raw mut (*this).context_.base);
-        PersistentBase::<Promise_Resolver>::AnnotateStrongRetainer(
-            &raw mut (*this).promise_resolver_.base,
-            InstantiateModuleResultResolver_kGlobalPromiseHandle.p() as *const i8,
+        (*this).base.vptr = &raw const INSTANTIATE_MODULE_RESULT_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).isolate = isolate;
+        (*this).context = Global::<Context>::with_isolate(isolate, context);
+        (*this).promise_resolver = Global::<PromiseResolver>::with_isolate(isolate, promise_resolver);
+        PersistentBase::<Context>::set_weak(&raw mut (*this).context.base);
+        PersistentBase::<PromiseResolver>::annotate_strong_retainer(
+            &raw mut (*this).promise_resolver.base,
+            INSTANTIATE_MODULE_RESULT_RESOLVER_GLOBAL_PROMISE_HANDLE.p() as *const i8,
         );
     }
 
     #[inline]
-    pub unsafe fn OnInstantiationSucceeded(this: *mut Self, instance: DirectHandle<WasmInstanceObject>) {
-        if (*this).context_.base.base.IsEmpty() {
+    pub unsafe fn on_instantiation_succeeded(this: *mut Self, instance: DirectHandle<WasmInstanceObject>) {
+        if (*this).context.base.base.is_empty() {
             return;
         }
-        let callback = Isolate::wasm_async_resolve_promise_callback((*this).isolate_ as *const Isolate);
-        rt::check!(!callback.is_none(), V8_Fatal, c"(callback) != nullptr");
+        let callback = Isolate::wasm_async_resolve_promise_callback((*this).isolate as *const Isolate);
+        rt::check!(!callback.is_none(), v8_fatal, c"(callback) != nullptr");
         rt::known(callback)(
-            (*this).isolate_,
-            rt::same_bytes(PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_)),
-            rt::same_bytes(PersistentBase::<Promise_Resolver>::Get(
-                &raw const (*this).promise_resolver_.base,
-                (*this).isolate_,
+            (*this).isolate,
+            rt::same_bytes(PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate)),
+            rt::same_bytes(PersistentBase::<PromiseResolver>::get(
+                &raw const (*this).promise_resolver.base,
+                (*this).isolate,
             )),
-            rt::same_bytes(Utils::ToLocal_DirectHandle_Object(internal_Cast_T_SourceLocation_520_cef79::<
-                WasmInstanceObject,
+            rt::same_bytes(Utils::to_local_object(cast::<
+                DirectHandle<WasmInstanceObject>,
+                DirectHandle<Object>,
                 Object,
-            >(
-                instance, SourceLocation::CurrentIfDebug()
-            ))),
-            wasm_async_success::kSuccess,
+                WasmInstanceObject,
+            >(instance))),
+            WasmAsyncSuccess::Success as i32,
         );
     }
 
     #[inline]
-    pub unsafe fn OnInstantiationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
-        if (*this).context_.base.base.IsEmpty() {
+    pub unsafe fn on_instantiation_failed(this: *mut Self, error_reason: DirectHandle<UnionHeapNumberBigInt>) {
+        if (*this).context.base.base.is_empty() {
             return;
         }
-        Self::FailInstantiation(
-            (*this).isolate_,
-            PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_),
-            PersistentBase::<Promise_Resolver>::Get(&raw const (*this).promise_resolver_.base, (*this).isolate_),
-            Utils::ToLocal_DirectHandle_Object(DirectHandle::<Object>::new_T_669::<JSAny>(error_reason)),
+        Self::fail_instantiation(
+            (*this).isolate,
+            PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate),
+            PersistentBase::<PromiseResolver>::get(&raw const (*this).promise_resolver.base, (*this).isolate),
+            Utils::to_local_object(DirectHandle::<Object>::from_direct_handle_js_any(error_reason)),
         );
     }
 
     #[inline]
-    pub unsafe fn FailInstantiation(
-        isolate: *mut crate::include::v8_isolate::Isolate,
+    pub unsafe fn fail_instantiation(
+        isolate: *mut v8_isolate::Isolate,
         context: Local<Context>,
-        promise_resolver: Local<Promise_Resolver>,
+        promise_resolver: Local<PromiseResolver>,
         error: Local<Value>,
     ) {
         let callback = Isolate::wasm_async_resolve_promise_callback(isolate as *const Isolate);
-        rt::check!(!callback.is_none(), V8_Fatal, c"(callback) != nullptr");
+        rt::check!(!callback.is_none(), v8_fatal, c"(callback) != nullptr");
         rt::known(callback)(
             isolate,
             rt::same_bytes(context),
             rt::same_bytes(promise_resolver),
             rt::same_bytes(error),
-            wasm_async_success::kFail,
+            WasmAsyncSuccess::Fail as i32,
         );
     }
 }
 
-pub static InstantiateModuleResultResolver_kGlobalPromiseHandle: rt::Const<[i8; 42]> =
+pub static INSTANTIATE_MODULE_RESULT_RESOLVER_GLOBAL_PROMISE_HANDLE: rt::Const<[i8; 42]> =
     rt::Const::new(rt::chars(b"InstantiateModuleResultResolver::promise_"));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InstantiateModuleResultResolverVtable {
+    pub on_instantiation_succeeded: unsafe fn(*mut InstantiateModuleResultResolver, usize),
+    pub on_instantiation_failed: unsafe fn(*mut InstantiateModuleResultResolver, usize),
+    pub destroy: unsafe fn(*mut InstantiateModuleResultResolver),
+    pub delete: unsafe fn(*mut InstantiateModuleResultResolver),
+}
+
+pub static INSTANTIATE_MODULE_RESULT_RESOLVER_VTABLE: rt::Const<(rt::VTable<InstantiateModuleResultResolverVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: InstantiateModuleResultResolverVtable {
+            on_instantiation_succeeded: |p0, p1| unsafe {
+                InstantiateModuleResultResolver::on_instantiation_succeeded(p0, rt::same_bytes(p1))
+            },
+            on_instantiation_failed: |p0, p1| unsafe {
+                InstantiateModuleResultResolver::on_instantiation_failed(p0, rt::same_bytes(p1))
+            },
+            destroy: InstantiateModuleResultResolver::destroy,
+            delete: |p0| unsafe {
+                InstantiateModuleResultResolver::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+        },
+    },));
 
 /// This class resolves the result of WebAssembly.instantiate(bytes, imports).
 /// For that it creates a new {JSObject} which contains both the provided
 /// {WasmModuleObject} and the resulting {WebAssemblyInstanceObject} itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InstantiateBytesResultResolver_vtable {
-    pub OnInstantiationSucceeded: unsafe fn(*mut InstantiateBytesResultResolver, usize),
-    pub OnInstantiationFailed: unsafe fn(*mut InstantiateBytesResultResolver, usize),
+pub struct InstantiateBytesResultResolver {
+    pub base: InstantiationResultResolver,
+    pub isolate: *mut v8_isolate::Isolate,
+    pub context: Global<Context>,
+    pub promise_resolver: Global<PromiseResolver>,
+    pub module: Global<Value>,
+}
+
+impl InstantiateBytesResultResolver {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const INSTANTIATE_BYTES_RESULT_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        Global::<Value>::destroy(&raw mut (*this).module);
+        Global::<PromiseResolver>::destroy(&raw mut (*this).promise_resolver);
+        Global::<Context>::destroy(&raw mut (*this).context);
+        InstantiationResultResolver::destroy(this as *mut InstantiationResultResolver);
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        isolate: *mut v8_isolate::Isolate,
+        context: Local<Context>,
+        promise_resolver: Local<PromiseResolver>,
+        module: Local<Value>,
+    ) {
+        *(this as *mut InstantiationResultResolver) = InstantiationResultResolver::new();
+        (*this).base.vptr = &raw const INSTANTIATE_BYTES_RESULT_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).isolate = isolate;
+        (*this).context = Global::<Context>::with_isolate(isolate, context);
+        (*this).promise_resolver = Global::<PromiseResolver>::with_isolate(isolate, promise_resolver);
+        (*this).module = Global::<Value>::with_isolate(isolate, module);
+        PersistentBase::<Context>::set_weak(&raw mut (*this).context.base);
+        PersistentBase::<PromiseResolver>::annotate_strong_retainer(
+            &raw mut (*this).promise_resolver.base,
+            INSTANTIATE_BYTES_RESULT_RESOLVER_GLOBAL_PROMISE_HANDLE.p() as *const i8,
+        );
+        PersistentBase::<Value>::annotate_strong_retainer(
+            &raw mut (*this).module.base,
+            GLOBAL_MODULE_HANDLE.p() as *const i8,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn on_instantiation_succeeded(this: *mut Self, instance: DirectHandle<WasmInstanceObject>) {
+        if (*this).context.base.base.is_empty() {
+            return;
+        }
+        let i_isolate = (*this).isolate as *mut Isolate;
+        // The result is a JSObject with 2 fields which contain the
+        // WasmInstanceObject and the WasmModuleObject.
+        let result = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+            Isolate::factory(i_isolate),
+            DirectHandle::<JSFunction>::from_handle(Isolate::object_function(i_isolate)),
+            AllocationType::Young,
+            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+        ));
+        JSObject::add_property_str(
+            i_isolate,
+            result,
+            c"module".as_ptr(),
+            Utils::open_direct_handle_data(Local::<Value>::deref(&PersistentBase::<Value>::get(
+                &raw const (*this).module.base,
+                (*this).isolate,
+            )) as *const Data),
+            NONE,
+        );
+        JSObject::add_property_str(
+            i_isolate,
+            result,
+            c"instance".as_ptr(),
+            DirectHandle::<Object>::from_direct_handle_wasm_instance_object(instance),
+            NONE,
+        );
+        let callback = Isolate::wasm_async_resolve_promise_callback(i_isolate);
+        rt::check!(callback.is_some(), v8_fatal, c"callback");
+        rt::known(callback)(
+            (*this).isolate,
+            rt::same_bytes(PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate)),
+            rt::same_bytes(PersistentBase::<PromiseResolver>::get(
+                &raw const (*this).promise_resolver.base,
+                (*this).isolate,
+            )),
+            rt::same_bytes(Local::<Value>::from_local_object(Utils::to_local_js_object(result))),
+            WasmAsyncSuccess::Success as i32,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn on_instantiation_failed(this: *mut Self, error_reason: DirectHandle<UnionHeapNumberBigInt>) {
+        if (*this).context.base.base.is_empty() {
+            return;
+        }
+        let callback = Isolate::wasm_async_resolve_promise_callback((*this).isolate as *const Isolate);
+        rt::check!(callback.is_some(), v8_fatal, c"callback");
+        rt::known(callback)(
+            (*this).isolate,
+            rt::same_bytes(PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate)),
+            rt::same_bytes(PersistentBase::<PromiseResolver>::get(
+                &raw const (*this).promise_resolver.base,
+                (*this).isolate,
+            )),
+            rt::same_bytes(Utils::to_local_object(DirectHandle::<Object>::from_direct_handle_js_any(error_reason))),
+            WasmAsyncSuccess::Fail as i32,
+        );
+    }
+}
+
+pub static INSTANTIATE_BYTES_RESULT_RESOLVER_GLOBAL_PROMISE_HANDLE: rt::Const<[i8; 41]> =
+    rt::Const::new(rt::chars(b"InstantiateBytesResultResolver::promise_"));
+
+pub static GLOBAL_MODULE_HANDLE: rt::Const<[i8; 40]> =
+    rt::Const::new(rt::chars(b"InstantiateBytesResultResolver::module_"));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InstantiateBytesResultResolverVtable {
+    pub on_instantiation_succeeded: unsafe fn(*mut InstantiateBytesResultResolver, usize),
+    pub on_instantiation_failed: unsafe fn(*mut InstantiateBytesResultResolver, usize),
     pub destroy: unsafe fn(*mut InstantiateBytesResultResolver),
     pub delete: unsafe fn(*mut InstantiateBytesResultResolver),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InstantiateBytesResultResolver {
-    pub base: InstantiationResultResolver,
-    pub isolate_: *mut crate::include::v8_isolate::Isolate,
-    pub context_: Global<Context>,
-    pub promise_resolver_: Global<Promise_Resolver>,
-    pub module_: Global<Value>,
-}
-
-pub static InstantiateBytesResultResolver_VTABLE: rt::Const<(rt::VTable<InstantiateBytesResultResolver_vtable>,)> =
+pub static INSTANTIATE_BYTES_RESULT_RESOLVER_VTABLE: rt::Const<(rt::VTable<InstantiateBytesResultResolverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: InstantiateBytesResultResolver_vtable {
-            OnInstantiationSucceeded: |p0, p1| unsafe {
-                InstantiateBytesResultResolver::OnInstantiationSucceeded(p0, rt::same_bytes(p1))
+        slots: InstantiateBytesResultResolverVtable {
+            on_instantiation_succeeded: |p0, p1| unsafe {
+                InstantiateBytesResultResolver::on_instantiation_succeeded(p0, rt::same_bytes(p1))
             },
-            OnInstantiationFailed: |p0, p1| unsafe {
-                InstantiateBytesResultResolver::OnInstantiationFailed(p0, rt::same_bytes(p1))
+            on_instantiation_failed: |p0, p1| unsafe {
+                InstantiateBytesResultResolver::on_instantiation_failed(p0, rt::same_bytes(p1))
             },
-            destroy: InstantiateBytesResultResolver::dtor,
+            destroy: InstantiateBytesResultResolver::destroy,
             delete: |p0| unsafe {
-                InstantiateBytesResultResolver::dtor(p0);
+                InstantiateBytesResultResolver::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
         },
     },));
 
-impl InstantiateBytesResultResolver {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const InstantiateBytesResultResolver_VTABLE.0.0.slots as *const rt::Table;
-        Global::<Value>::dtor(&raw mut (*this).module_);
-        Global::<Promise_Resolver>::dtor(&raw mut (*this).promise_resolver_);
-        Global::<Context>::dtor(&raw mut (*this).context_);
-        InstantiationResultResolver::dtor(this as *mut InstantiationResultResolver);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        isolate: *mut crate::include::v8_isolate::Isolate,
-        context: Local<Context>,
-        promise_resolver: Local<Promise_Resolver>,
-        module: Local<Value>,
-    ) {
-        *(this as *mut InstantiationResultResolver) = InstantiationResultResolver::new();
-        (*this).base.vptr = &raw const InstantiateBytesResultResolver_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_ = isolate;
-        (*this).context_ = Global::<Context>::new_Isolate_ptr_T_367(isolate, context);
-        (*this).promise_resolver_ = Global::<Promise_Resolver>::new_Isolate_ptr_T_367(isolate, promise_resolver);
-        (*this).module_ = Global::<Value>::new_Isolate_ptr_T_367(isolate, module);
-        PersistentBase::<Context>::SetWeak(&raw mut (*this).context_.base);
-        PersistentBase::<Promise_Resolver>::AnnotateStrongRetainer(
-            &raw mut (*this).promise_resolver_.base,
-            InstantiateBytesResultResolver_kGlobalPromiseHandle.p() as *const i8,
-        );
-        PersistentBase::<Value>::AnnotateStrongRetainer(
-            &raw mut (*this).module_.base,
-            InstantiateBytesResultResolver_kGlobalModuleHandle.p() as *const i8,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn OnInstantiationSucceeded(this: *mut Self, instance: DirectHandle<WasmInstanceObject>) {
-        if (*this).context_.base.base.IsEmpty() {
-            return;
-        }
-        let i_isolate = (*this).isolate_ as *mut Isolate;
-        // The result is a JSObject with 2 fields which contain the
-        // WasmInstanceObject and the WasmModuleObject.
-        let result = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
-            Isolate::factory(i_isolate),
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(i_isolate)),
-            allocation_type::kYoung,
-            new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-        ));
-        JSObject::AddProperty(
-            i_isolate,
-            result,
-            c"module".as_ptr(),
-            Utils::OpenDirectHandle_Data_ptr(
-                Local::<Value>::op_deref(&PersistentBase::<Value>::Get(
-                    &raw const (*this).module_.base,
-                    (*this).isolate_,
-                )) as *const Data,
-                false,
-            ),
-            NONE,
-        );
-        JSObject::AddProperty(
-            i_isolate,
-            result,
-            c"instance".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<WasmInstanceObject>(instance),
-            NONE,
-        );
-        let callback = Isolate::wasm_async_resolve_promise_callback(i_isolate);
-        rt::check!(callback.is_some(), V8_Fatal, c"callback");
-        rt::known(callback)(
-            (*this).isolate_,
-            rt::same_bytes(PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_)),
-            rt::same_bytes(PersistentBase::<Promise_Resolver>::Get(
-                &raw const (*this).promise_resolver_.base,
-                (*this).isolate_,
-            )),
-            rt::same_bytes(Local::<Value>::new_T_373::<crate::include::v8_object::Object>(
-                Utils::ToLocal_DirectHandle_JSObject(result),
-            )),
-            wasm_async_success::kSuccess,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn OnInstantiationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
-        if (*this).context_.base.base.IsEmpty() {
-            return;
-        }
-        let callback = Isolate::wasm_async_resolve_promise_callback((*this).isolate_ as *const Isolate);
-        rt::check!(callback.is_some(), V8_Fatal, c"callback");
-        rt::known(callback)(
-            (*this).isolate_,
-            rt::same_bytes(PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_)),
-            rt::same_bytes(PersistentBase::<Promise_Resolver>::Get(
-                &raw const (*this).promise_resolver_.base,
-                (*this).isolate_,
-            )),
-            rt::same_bytes(Utils::ToLocal_DirectHandle_Object(DirectHandle::<Object>::new_T_669::<JSAny>(
-                error_reason,
-            ))),
-            wasm_async_success::kFail,
-        );
-    }
-}
-
-pub static InstantiateBytesResultResolver_kGlobalPromiseHandle: rt::Const<[i8; 41]> =
-    rt::Const::new(rt::chars(b"InstantiateBytesResultResolver::promise_"));
-
-pub static InstantiateBytesResultResolver_kGlobalModuleHandle: rt::Const<[i8; 40]> =
-    rt::Const::new(rt::chars(b"InstantiateBytesResultResolver::module_"));
-
 /// This class is the {CompilationResultResolver} for
 /// WebAssembly.instantiate(bytes, imports). When compilation finishes,
-/// {AsyncInstantiate} is started on the compilation result.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AsyncInstantiateCompileResultResolver_vtable {
-    pub OnCompilationSucceeded: unsafe fn(*mut AsyncInstantiateCompileResultResolver, usize),
-    pub OnCompilationFailed: unsafe fn(*mut AsyncInstantiateCompileResultResolver, usize),
-    pub destroy: unsafe fn(*mut AsyncInstantiateCompileResultResolver),
-    pub delete: unsafe fn(*mut AsyncInstantiateCompileResultResolver),
-}
-
+/// {async_instantiate} is started on the compilation result.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncInstantiateCompileResultResolver {
     pub base: CompilationResultResolver,
-    pub finished_: bool,
-    pub isolate_: *mut crate::include::v8_isolate::Isolate,
-    pub context_: Global<Context>,
-    pub promise_resolver_: Global<Promise_Resolver>,
-    pub imports_: Global<Value>,
+    pub finished: bool,
+    pub isolate: *mut v8_isolate::Isolate,
+    pub context: Global<Context>,
+    pub promise_resolver: Global<PromiseResolver>,
+    pub imports: Global<Value>,
 }
-
-pub static AsyncInstantiateCompileResultResolver_VTABLE: rt::Const<(
-    rt::VTable<AsyncInstantiateCompileResultResolver_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: AsyncInstantiateCompileResultResolver_vtable {
-        OnCompilationSucceeded: |p0, p1| unsafe {
-            AsyncInstantiateCompileResultResolver::OnCompilationSucceeded(p0, rt::same_bytes(p1))
-        },
-        OnCompilationFailed: |p0, p1| unsafe {
-            AsyncInstantiateCompileResultResolver::OnCompilationFailed(p0, rt::same_bytes(p1))
-        },
-        destroy: AsyncInstantiateCompileResultResolver::dtor,
-        delete: |p0| unsafe {
-            AsyncInstantiateCompileResultResolver::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
 
 impl AsyncInstantiateCompileResultResolver {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const AsyncInstantiateCompileResultResolver_VTABLE.0.0.slots as *const rt::Table;
-        Global::<Value>::dtor(&raw mut (*this).imports_);
-        Global::<Promise_Resolver>::dtor(&raw mut (*this).promise_resolver_);
-        Global::<Context>::dtor(&raw mut (*this).context_);
-        CompilationResultResolver::dtor(this as *mut CompilationResultResolver);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const ASYNC_INSTANTIATE_COMPILE_RESULT_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        Global::<Value>::destroy(&raw mut (*this).imports);
+        Global::<PromiseResolver>::destroy(&raw mut (*this).promise_resolver);
+        Global::<Context>::destroy(&raw mut (*this).context);
+        CompilationResultResolver::destroy(this as *mut CompilationResultResolver);
     }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
-        isolate: *mut crate::include::v8_isolate::Isolate,
+        isolate: *mut v8_isolate::Isolate,
         context: Local<Context>,
-        promise_resolver: Local<Promise_Resolver>,
+        promise_resolver: Local<PromiseResolver>,
         imports: Local<Value>,
     ) {
         *(this as *mut CompilationResultResolver) = CompilationResultResolver::new();
-        (*this).base.vptr = &raw const AsyncInstantiateCompileResultResolver_VTABLE.0.0.slots as *const rt::Table;
-        (*this).finished_ = false;
-        (*this).isolate_ = isolate;
-        (*this).context_ = Global::<Context>::new_Isolate_ptr_T_367(isolate, context);
-        (*this).promise_resolver_ = Global::<Promise_Resolver>::new_Isolate_ptr_T_367(isolate, promise_resolver);
-        (*this).imports_ = Global::<Value>::new_Isolate_ptr_T_367(isolate, imports);
-        PersistentBase::<Context>::SetWeak(&raw mut (*this).context_.base);
-        PersistentBase::<Promise_Resolver>::AnnotateStrongRetainer(
-            &raw mut (*this).promise_resolver_.base,
-            AsyncInstantiateCompileResultResolver_kGlobalPromiseHandle.p() as *const i8,
+        (*this).base.vptr = &raw const ASYNC_INSTANTIATE_COMPILE_RESULT_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).finished = false;
+        (*this).isolate = isolate;
+        (*this).context = Global::<Context>::with_isolate(isolate, context);
+        (*this).promise_resolver = Global::<PromiseResolver>::with_isolate(isolate, promise_resolver);
+        (*this).imports = Global::<Value>::with_isolate(isolate, imports);
+        PersistentBase::<Context>::set_weak(&raw mut (*this).context.base);
+        PersistentBase::<PromiseResolver>::annotate_strong_retainer(
+            &raw mut (*this).promise_resolver.base,
+            ASYNC_INSTANTIATE_COMPILE_RESULT_RESOLVER_GLOBAL_PROMISE_HANDLE.p() as *const i8,
         );
-        PersistentBase::<Value>::AnnotateStrongRetainer(
-            &raw mut (*this).imports_.base,
-            AsyncInstantiateCompileResultResolver_kGlobalImportsHandle.p() as *const i8,
+        PersistentBase::<Value>::annotate_strong_retainer(
+            &raw mut (*this).imports.base,
+            GLOBAL_IMPORTS_HANDLE.p() as *const i8,
         );
     }
 
     #[inline]
-    pub unsafe fn OnCompilationSucceeded(this: *mut Self, result: DirectHandle<WasmModuleObject>) {
-        if (*this).finished_ {
+    pub unsafe fn on_compilation_succeeded(this: *mut Self, result: DirectHandle<WasmModuleObject>) {
+        if (*this).finished {
             return;
         }
-        (*this).finished_ = true;
-        WasmEngine::AsyncInstantiate(
-            GetWasmEngine(),
-            (*this).isolate_ as *mut Isolate,
-            unique_ptr_InstantiationResultResolver::__Cr_new_T_192_5224d::<InstantiateBytesResultResolver>(
+        (*this).finished = true;
+        WasmEngine::async_instantiate(
+            get_wasm_engine(),
+            (*this).isolate as *mut Isolate,
+            UniquePtrInstantiationResultResolver::from_unique_ptr::<
+                UniquePtrInstantiateBytesResultResolver,
+                InstantiateBytesResultResolver,
+            >(
                 &mut rt::scoped({
-                    let a_1 = PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_);
-                    let a_2 = PersistentBase::<Promise_Resolver>::Get(
-                        &raw const (*this).promise_resolver_.base,
-                        (*this).isolate_,
+                    let a = PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate);
+                    let a_2 = PersistentBase::<PromiseResolver>::get(
+                        &raw const (*this).promise_resolver.base,
+                        (*this).isolate,
                     );
-                    make_unique_InstantiateBytesResultResolver_0(
-                        (*this).isolate_,
-                        a_1,
+                    make_unique_instantiate_bytes_result_resolver(
+                        (*this).isolate,
+                        a,
                         a_2,
-                        Utils::ToLocal_DirectHandle_Object(internal_Cast_T_SourceLocation_520_cef79::<
-                            WasmModuleObject,
+                        Utils::to_local_object(cast::<
+                            DirectHandle<WasmModuleObject>,
+                            DirectHandle<Object>,
                             Object,
-                        >(
-                            result, SourceLocation::CurrentIfDebug()
-                        )),
+                            WasmModuleObject,
+                        >(result)),
                     )
                 })
                 .0,
             ),
             result,
-            ImportsAsMaybeReceiver(Utils::OpenDirectHandle_Data_ptr(
-                Local::<Value>::op_deref(&PersistentBase::<Value>::Get(
-                    &raw const (*this).imports_.base,
-                    (*this).isolate_,
-                )) as *const Data,
-                false,
-            )),
+            imports_as_maybe_receiver(Utils::open_direct_handle_data(Local::<Value>::deref(
+                &PersistentBase::<Value>::get(&raw const (*this).imports.base, (*this).isolate),
+            ) as *const Data)),
         );
     }
 
     #[inline]
-    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
-        if (*this).finished_ {
+    pub unsafe fn on_compilation_failed(this: *mut Self, error_reason: DirectHandle<UnionHeapNumberBigInt>) {
+        if (*this).finished {
             return;
         }
-        (*this).finished_ = true;
-        if (*this).context_.base.base.IsEmpty() {
+        (*this).finished = true;
+        if (*this).context.base.base.is_empty() {
             return;
         }
-        let callback = Isolate::wasm_async_resolve_promise_callback((*this).isolate_ as *const Isolate);
-        rt::check!(callback.is_some(), V8_Fatal, c"callback");
+        let callback = Isolate::wasm_async_resolve_promise_callback((*this).isolate as *const Isolate);
+        rt::check!(callback.is_some(), v8_fatal, c"callback");
         rt::known(callback)(
-            (*this).isolate_,
-            rt::same_bytes(PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_)),
-            rt::same_bytes(PersistentBase::<Promise_Resolver>::Get(
-                &raw const (*this).promise_resolver_.base,
-                (*this).isolate_,
+            (*this).isolate,
+            rt::same_bytes(PersistentBase::<Context>::get(&raw const (*this).context.base, (*this).isolate)),
+            rt::same_bytes(PersistentBase::<PromiseResolver>::get(
+                &raw const (*this).promise_resolver.base,
+                (*this).isolate,
             )),
-            rt::same_bytes(Utils::ToLocal_DirectHandle_Object(DirectHandle::<Object>::new_T_669::<JSAny>(
-                error_reason,
-            ))),
-            wasm_async_success::kFail,
+            rt::same_bytes(Utils::to_local_object(DirectHandle::<Object>::from_direct_handle_js_any(error_reason))),
+            WasmAsyncSuccess::Fail as i32,
         );
     }
 }
 
-pub static AsyncInstantiateCompileResultResolver_kGlobalPromiseHandle: rt::Const<[i8; 48]> =
+pub static ASYNC_INSTANTIATE_COMPILE_RESULT_RESOLVER_GLOBAL_PROMISE_HANDLE: rt::Const<[i8; 48]> =
     rt::Const::new(rt::chars(b"AsyncInstantiateCompileResultResolver::promise_"));
 
-pub static AsyncInstantiateCompileResultResolver_kGlobalImportsHandle: rt::Const<[i8; 47]> =
+pub static GLOBAL_IMPORTS_HANDLE: rt::Const<[i8; 47]> =
     rt::Const::new(rt::chars(b"AsyncInstantiateCompileResultResolver::module_"));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AsyncInstantiateCompileResultResolverVtable {
+    pub on_compilation_succeeded: unsafe fn(*mut AsyncInstantiateCompileResultResolver, usize),
+    pub on_compilation_failed: unsafe fn(*mut AsyncInstantiateCompileResultResolver, usize),
+    pub destroy: unsafe fn(*mut AsyncInstantiateCompileResultResolver),
+    pub delete: unsafe fn(*mut AsyncInstantiateCompileResultResolver),
+}
+
+pub static ASYNC_INSTANTIATE_COMPILE_RESULT_RESOLVER_VTABLE: rt::Const<(
+    rt::VTable<AsyncInstantiateCompileResultResolverVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: AsyncInstantiateCompileResultResolverVtable {
+        on_compilation_succeeded: |p0, p1| unsafe {
+            AsyncInstantiateCompileResultResolver::on_compilation_succeeded(p0, rt::same_bytes(p1))
+        },
+        on_compilation_failed: |p0, p1| unsafe {
+            AsyncInstantiateCompileResultResolver::on_compilation_failed(p0, rt::same_bytes(p1))
+        },
+        destroy: AsyncInstantiateCompileResultResolver::destroy,
+        delete: |p0| unsafe {
+            AsyncInstantiateCompileResultResolver::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+    },
+},));
 
 /// Web IDL: '[EnforceRange] unsigned long'
 /// https://heycam.github.io/webidl/#EnforceRange
-pub unsafe fn EnforceUint32(
+pub unsafe fn enforce_uint32(
     argument_name: *const i8,
     v: DirectHandle<Object>,
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
-) -> __Cr_optional_15d95<u32> {
-    let mut num = DirectHandle_Number::new();
-    if !Object::ToNumber_Object_DirectHandle(isolate, v).internal_ToHandle_T_const_282_87837(&raw mut num) {
-        return __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt);
+) -> optional<u32> {
+    let mut num = DirectHandleHeapNumber::new();
+    if !Object::to_number_object_direct_handle(isolate, v).to_handle(&raw mut num) {
+        return optional::<u32>::from_nullopt_t_u32(NULLOPT);
     }
-    let double_number = Object::NumberValue_Tagged_Number(num.internal_op_deref_const_8c205());
+    let double_number = Object::number_value(num.deref_3());
     if !isfinite_f64(double_number) {
-        ErrorThrower::TypeError(thrower, c"%s must be convertible to a valid number".as_ptr(), rt::va!(argument_name));
-        return __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt);
+        ErrorThrower::type_error(thrower, c"%s must be convertible to a valid number".as_ptr(), rt::va!(argument_name));
+        return optional::<u32>::from_nullopt_t_u32(NULLOPT);
     }
     if double_number < 0.0 {
-        ErrorThrower::TypeError(thrower, c"%s must be non-negative".as_ptr(), rt::va!(argument_name));
-        return __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt);
+        ErrorThrower::type_error(thrower, c"%s must be non-negative".as_ptr(), rt::va!(argument_name));
+        return optional::<u32>::from_nullopt_t_u32(NULLOPT);
     }
     if double_number > u32::MAX as f64 {
-        ErrorThrower::TypeError(thrower, c"%s must be in the unsigned long range".as_ptr(), rt::va!(argument_name));
-        return __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt);
+        ErrorThrower::type_error(thrower, c"%s must be in the unsigned long range".as_ptr(), rt::va!(argument_name));
+        return optional::<u32>::from_nullopt_t_u32(NULLOPT);
     }
-    __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(rt::f64_to_u32(double_number))
+    optional::from_v(rt::f64_to_u32(double_number))
 }
 
-/// First step of AddressValueToU64, for addrtype == "i64".
-pub unsafe fn EnforceBigIntUint64(
+/// First step of address_value_to_u64, for addrtype == "i64".
+pub unsafe fn enforce_bigint_uint64(
     argument_name: *const i8,
     v: DirectHandle<Object>,
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
-) -> __Cr_optional_15d95<usize> {
+) -> optional<usize> {
     let mut bigint = DirectHandle::<BigInt>::new();
-    if !BigInt::FromObject_DirectHandle(isolate, v).internal_ToHandle_T_const_282_87837(&raw mut bigint) {
-        return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
+    if !BigInt::from_object_direct_handle(isolate, v).to_handle(&raw mut bigint) {
+        return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
     }
     let mut lossless = false;
-    let result = BigInt::AsUint64(bigint.op_arrow().internal_op_arrow_const_e867b().op_arrow(), &raw mut lossless);
+    let result = BigInt::as_uint64(bigint.arrow().arrow().arrow(), &raw mut lossless);
     if !lossless {
-        ErrorThrower::TypeError(thrower, c"%s must be in u64 range".as_ptr(), rt::va!(argument_name));
-        return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
+        ErrorThrower::type_error(thrower, c"%s must be in u64 range".as_ptr(), rt::va!(argument_name));
+        return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
     }
-    __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(result)
+    optional::from_v(result)
 }
 
 /// The enum values need to match "WasmCompilationMethod" in
 /// tools/metrics/histograms/enums.xml.
-pub type CompilationMethod = u32;
-pub const kSyncCompilation: CompilationMethod = 0;
-pub const kAsyncCompilation: CompilationMethod = 1;
-pub const kStreamingCompilation: CompilationMethod = 2;
-pub const kAsyncInstantiation: CompilationMethod = 3;
-pub const kStreamingInstantiation: CompilationMethod = 4;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CompilationMethod {
+    SyncCompilation = 0,
+    AsyncCompilation = 1,
+    StreamingCompilation = 2,
+    AsyncInstantiation = 3,
+    StreamingInstantiation = 4,
+}
 
-pub unsafe fn RecordCompilationMethod(isolate: *mut Isolate, method: CompilationMethod) {
-    Histogram::AddSample(Counters::wasm_compilation_method(Isolate::counters(isolate)), method as i32);
+pub unsafe fn record_compilation_method(isolate: *mut Isolate, method: CompilationMethod) {
+    Histogram::add_sample(Counters::wasm_compilation_method(Isolate::counters(isolate)), method as i32);
 }
 
 /// A scope object with accessors and destructor DCHECKs to be used in
@@ -1583,63 +1642,57 @@ pub unsafe fn RecordCompilationMethod(isolate: *mut Isolate, method: Compilation
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmJSApiScope {
-    pub callback_info_: *const FunctionCallbackInfo<Value>,
-    pub isolate_: *mut Isolate,
-    pub handle_scope_: HandleScope,
-    pub thrower_: ErrorThrower,
-}
-
-impl rt::Destroy for WasmJSApiScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut WasmJSApiScope) { WasmJSApiScope::dtor(this) }
+    pub callback_info: *const FunctionCallbackInfo<Value>,
+    pub isolate: *mut Isolate,
+    pub handle_scope: HandleScope,
+    pub thrower: ErrorThrower,
 }
 
 impl WasmJSApiScope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ErrorThrower::dtor(&raw mut (*this).thrower_);
-        HandleScope::dtor(&raw mut (*this).handle_scope_);
+    pub unsafe fn destroy(this: *mut Self) {
+        ErrorThrower::destroy(&raw mut (*this).thrower);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, callback_info: *const FunctionCallbackInfo<Value>, api_name: *const i8) {
-        (*this).callback_info_ = callback_info;
-        (*this).isolate_ = FunctionCallbackInfo::<Value>::GetIsolate::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(callback_info) as *mut Isolate;
-        (*this).handle_scope_ = HandleScope::new((*this).isolate_);
-        ErrorThrower::ctor(&raw mut (*this).thrower_, (*this).isolate_, api_name);
+    pub unsafe fn construct(this: *mut Self, callback_info: *const FunctionCallbackInfo<Value>, api_name: *const i8) {
+        (*this).callback_info = callback_info;
+        (*this).isolate = FunctionCallbackInfo::<Value>::get_isolate(callback_info) as *mut Isolate;
+        (*this).handle_scope = HandleScope::new((*this).isolate);
+        ErrorThrower::construct(&raw mut (*this).thrower, (*this).isolate, api_name);
     }
 
     #[inline]
-    pub unsafe fn callback_info(this: *mut Self) -> *const FunctionCallbackInfo<Value> { (*this).callback_info_ }
+    pub unsafe fn callback_info(this: *mut Self) -> *const FunctionCallbackInfo<Value> { (*this).callback_info }
 
     #[inline]
-    pub unsafe fn api_name(this: *const Self) -> *const i8 { ErrorThrower::context_name(&raw const (*this).thrower_) }
+    pub unsafe fn api_name(this: *const Self) -> *const i8 { ErrorThrower::context_name(&raw const (*this).thrower) }
 
     #[inline]
-    pub unsafe fn thrower(this: *mut Self) -> *mut ErrorThrower { &raw mut (*this).thrower_ }
+    pub unsafe fn thrower(this: *mut Self) -> *mut ErrorThrower { &raw mut (*this).thrower }
 
     #[inline]
     pub unsafe fn isolate_and_thrower(this: *mut Self) -> pair<*mut Isolate, *mut ErrorThrower> {
-        pair::<*mut Isolate, *mut ErrorThrower>::__Cr_new_T_T_141_d5787((*this).isolate_, &raw mut (*this).thrower_)
+        pair::<*mut Isolate, *mut ErrorThrower>::with_t1((*this).isolate, &raw mut (*this).thrower)
     }
 
     /// Accessor for all essential fields. To be decomposed into individual aliases
     /// via structured binding.
     #[inline]
-    pub unsafe fn isolates_and_thrower(this: *mut Self) -> tuple_Isolate_ptr_b82d {
-        tuple_Isolate_ptr_b82d::new_Isolate_ptr_24d1(
-            Self::v8_isolate(this),
-            (*this).isolate_,
-            &raw mut (*this).thrower_,
-        )
+    pub unsafe fn isolates_and_thrower(this: *mut Self) -> TupleIsolatePtr {
+        TupleIsolatePtr::with_u(Self::v8_isolate(this), (*this).isolate, &raw mut (*this).thrower)
     }
 
     #[inline]
-    pub unsafe fn v8_isolate(this: *const Self) -> *mut crate::include::v8_isolate::Isolate {
-        (*this).isolate_ as *mut crate::include::v8_isolate::Isolate
+    pub unsafe fn v8_isolate(this: *const Self) -> *mut v8_isolate::Isolate {
+        (*this).isolate as *mut v8_isolate::Isolate
     }
+}
+
+impl rt::Destroy for WasmJSApiScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmJSApiScope) { WasmJSApiScope::destroy(this) }
 }
 
 /// Equivalent to WasmJSApiScope for Wasm constructors, which are implemented as
@@ -1647,64 +1700,59 @@ impl WasmJSApiScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmJSConstructorScope {
-    pub isolate_: *mut Isolate,
-    pub handle_scope_: HandleScope,
-    pub thrower_: ErrorThrower,
-}
-
-impl rt::Destroy for WasmJSConstructorScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut WasmJSConstructorScope) { WasmJSConstructorScope::dtor(this) }
+    pub isolate: *mut Isolate,
+    pub handle_scope: HandleScope,
+    pub thrower: ErrorThrower,
 }
 
 impl WasmJSConstructorScope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ErrorThrower::dtor(&raw mut (*this).thrower_);
-        HandleScope::dtor(&raw mut (*this).handle_scope_);
+    pub unsafe fn destroy(this: *mut Self) {
+        ErrorThrower::destroy(&raw mut (*this).thrower);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, api_name: *const i8) {
-        (*this).isolate_ = isolate;
-        (*this).handle_scope_ = HandleScope::new(isolate);
-        ErrorThrower::ctor(&raw mut (*this).thrower_, isolate, api_name);
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, api_name: *const i8) {
+        (*this).isolate = isolate;
+        (*this).handle_scope = HandleScope::new(isolate);
+        ErrorThrower::construct(&raw mut (*this).thrower, isolate, api_name);
     }
 
     #[inline]
-    pub unsafe fn AssertException(this: *const Self) -> Tagged_Object {
-        Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).exception().base.base.base,
-        )
+    pub unsafe fn assert_exception(this: *const Self) -> TaggedObject {
+        TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate((*this).isolate).exception().base.base.base)
     }
 
     #[inline]
-    pub unsafe fn thrower(this: *mut Self) -> *mut ErrorThrower { &raw mut (*this).thrower_ }
+    pub unsafe fn thrower(this: *mut Self) -> *mut ErrorThrower { &raw mut (*this).thrower }
+}
+
+impl rt::Destroy for WasmJSConstructorScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmJSConstructorScope) { WasmJSConstructorScope::destroy(this) }
 }
 
 /// Check that the constructor was invoked with `new`. This is separate from
-/// GetDerivedMap below because argument validation (which can observably call
-/// user JS) must happen before reading `new.target.prototype` in GetDerivedMap.
-pub unsafe fn CheckConstructCall(args: BuiltinArguments, thrower: *mut ErrorThrower, name: *const i8) -> bool {
-    if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        ErrorThrower::TypeError(thrower, c"%s must be invoked with 'new'".as_ptr(), rt::va!(name));
+/// get_derived_map below because argument validation (which can observably call
+/// user JS) must happen before reading `new.target.prototype` in get_derived_map.
+pub unsafe fn check_construct_call(args: BuiltinArguments, thrower: *mut ErrorThrower, name: *const i8) -> bool {
+    if is_undefined(args.new_target().deref_heap_object()) {
+        ErrorThrower::type_error(thrower, c"%s must be invoked with 'new'".as_ptr(), rt::va!(name));
         return false;
     }
     true
 }
 
 /// Compute the initial or derived map from `target` and `new.target`.
-/// Requires CheckConstructCall to have succeeded first.
-pub unsafe fn GetDerivedMap(isolate: *mut Isolate, args: BuiltinArguments) -> MaybeDirectHandle<Map> {
-    MaybeDirectHandle::<Map>::internal_new_T_271_1b3f5(JSFunction::GetDerivedMap(
+/// Requires check_construct_call to have succeeded first.
+pub unsafe fn get_derived_map(isolate: *mut Isolate, args: BuiltinArguments) -> MaybeDirectHandle<Map> {
+    MaybeDirectHandle::from_maybe_handle(JSFunction::get_derived_map(
         isolate,
-        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
-        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-            HeapObject,
-            JSReceiver,
-        >(
-            args.new_target(), SourceLocation::CurrentIfDebug()
-        )),
+        DirectHandle::<JSFunction>::from_handle(args.target()),
+        DirectHandle::<JSReceiver>::from_handle(
+            cast::<Handle<HeapObject>, Handle<JSReceiver>, JSReceiver, HeapObject>(args.new_target()),
+        ),
     ))
 }
 
@@ -1715,18 +1763,15 @@ pub unsafe fn GetDerivedMap(isolate: *mut Isolate, args: BuiltinArguments) -> Ma
 /// the caller should abort, or false if normal execution should proceed.
 /// TODO(crbug.com/572830550): Remove deprecated_callback once embedders have
 /// migrated to WasmModuleCallback / WasmInstanceCallback.
-pub unsafe fn InvokeWasmEmbedderCallback(
+pub unsafe fn invoke_wasm_embedder_callback(
     isolate: *mut Isolate,
-    callback: Option<unsafe fn(*mut crate::include::v8_isolate::Isolate, usize) -> bool>,
+    callback: Option<unsafe fn(*mut v8_isolate::Isolate, usize) -> bool>,
     deprecated_callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>) -> bool>,
     args: BuiltinArguments,
 ) -> bool {
-    let arg0 = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
+    let arg0 = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     if !callback.is_none()
-        && rt::known(callback)(
-            isolate as *mut crate::include::v8_isolate::Isolate,
-            rt::same_bytes(Utils::ToLocal_DirectHandle_Object(arg0)),
-        )
+        && rt::known(callback)(isolate as *mut v8_isolate::Isolate, rt::same_bytes(Utils::to_local_object(arg0)))
     {
         return true;
     }
@@ -1734,325 +1779,284 @@ pub unsafe fn InvokeWasmEmbedderCallback(
         return false;
     }
     // Synthesize a minimal FunctionCallbackInfo with argc, isolate, and arg0.
-    let mut values: [usize; (FunctionCallbackArguments::kFirstJSArgumentIndex + 1) as usize] =
-        [0; (FunctionCallbackArguments::kFirstJSArgumentIndex + 1) as usize];
+    let mut values: [usize; (FunctionCallbackArguments::FIRST_JS_ARGUMENT_INDEX + 1) as usize] =
+        [0; (FunctionCallbackArguments::FIRST_JS_ARGUMENT_INDEX + 1) as usize];
     values[0] = 1;
     values[5] = isolate as usize;
-    values[10] = arg0.internal_op_deref_const_1a7e3().base.ptr();
+    values[10] = arg0.deref_object().base.ptr();
     rt::known(deprecated_callback)(&raw mut values as *const FunctionCallbackInfo<Value>)
 }
 
 /// WebAssembly.compile(bytes, options) -> Promise
-pub unsafe fn WebAssemblyCompileImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.compile()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
-    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts_9c661();
-    RecordCompilationMethod(i_isolate, kAsyncCompilation);
-    let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-    let mut promise_resolver = Local::<Promise_Resolver>::new();
-    if !MaybeLocal::<Promise_Resolver>::v8_ToLocal_T_const_756_2b9e9(
-        &Promise_Resolver::New(context),
-        &raw mut promise_resolver,
-    ) {
+pub unsafe fn web_assembly_compile_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.compile()".as_ptr()));
+    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts();
+    record_compilation_method(i_isolate, CompilationMethod::AsyncCompilation);
+    let context = v8_isolate::Isolate::get_current_context(isolate);
+    let mut promise_resolver = Local::<PromiseResolver>::new();
+    if !MaybeLocal::<PromiseResolver>::to_local(&PromiseResolver::make(context), &raw mut promise_resolver) {
         return;
     }
-    let promise = Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(&raw const promise_resolver));
-    ReturnValue::<Value>::Set_T::<Promise>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        promise,
+    let promise = PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const promise_resolver));
+    ReturnValue::<Value>::set_local::<Promise>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), promise);
+    let p = rt::operator_new(size_of::<AsyncCompilationResolver>()) as *mut AsyncCompilationResolver;
+    AsyncCompilationResolver::construct(p, isolate, context, promise_resolver);
+    rt::scoped!(
+        shared_ptr<CompilationResultResolver>,
+        resolver = <shared_ptr<CompilationResultResolver>>::with_p_3::<AsyncCompilationResolver>(p)
     );
-    let p_2 = rt::operator_new(size_of::<AsyncCompilationResolver>()) as *mut AsyncCompilationResolver;
-    AsyncCompilationResolver::ctor(p_2, isolate, context, promise_resolver);
-    let mut resolver = <shared_ptr<CompilationResultResolver>>::new_AsyncCompilationResolver_0(p_2);
-    let _resolver = rt::guard(&raw mut resolver);
-    let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(i_isolate));
-    if !IsWasmCodegenAllowed(i_isolate, native_context) {
-        let error = ErrorStringForCodegen(
+    let native_context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(i_isolate));
+    if !is_wasm_codegen_allowed(i_isolate, native_context) {
+        let error = error_string_for_codegen(
             i_isolate,
-            DirectHandle::<crate::src::objects::contexts::Context>::new_T_669::<NativeContext>(native_context),
+            DirectHandle::<contexts::Context>::from_direct_handle_native_context(native_context),
         );
-        ErrorThrower::CompileError(
+        ErrorThrower::compile_error(
             thrower,
             c"%s".as_ptr(),
             rt::va!(
-                rt::scoped(String_::ToCString(
-                    error.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    std::ptr::null_mut::<usize>()
-                ))
-                .0
-                .get()
+                rt::scoped(String::to_c_string(error.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
             ),
         );
-        let this_3 = resolver.op_arrow();
-        ((**(this_3 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
-            this_3,
-            rt::same_bytes(DirectHandle::<JSAny>::new_T_669::<JSObject>(ErrorThrower::Reify(thrower))),
+        let object = resolver.arrow();
+        ((**(object as *const *const CompilationResultResolverVtable)).on_compilation_failed)(
+            object,
+            rt::same_bytes(DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(ErrorThrower::reify(
+                thrower,
+            ))),
         );
         return;
     }
-    rt::local!(bytes, UniqueArray<u8, *const u8>);
-    GetAndCopyFirstArgumentAsBytes(bytes, info, max_module_size(), thrower);
-    let _bytes = rt::guard(bytes);
+    rt::object!(UniqueArray<u8, *const u8>, bytes = get_and_copy_first_argument_as_bytes(info, max_module_size(), thrower));
     if UniqueArray::<u8, *const u8>::empty(bytes) {
-        let this_4 = resolver.op_arrow();
-        ((**(this_4 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
-            this_4,
-            rt::same_bytes(DirectHandle::<JSAny>::new_T_669::<JSObject>(ErrorThrower::Reify(thrower))),
+        let object = resolver.arrow();
+        ((**(object as *const *const CompilationResultResolverVtable)).on_compilation_failed)(
+            object,
+            rt::same_bytes(DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(ErrorThrower::reify(
+                thrower,
+            ))),
         );
         return;
     }
-    let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
-    rt::local!(compile_imports, CompileTimeImports);
-    WasmJs::CompileTimeImportsFromArgument(
-        compile_imports,
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 1)) as *const Data,
-            false,
-        ),
-        i_isolate,
-        enabled_features,
+    let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
+    rt::object!(
+        CompileTimeImports,
+        compile_imports = WasmJs::compile_time_imports_from_argument(
+            Utils::open_direct_handle_data(
+                Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 1)) as *const Data
+            ),
+            i_isolate,
+            enabled_features
+        )
     );
-    let _compile_imports = rt::guard(compile_imports);
     if Isolate::has_exception(i_isolate) {
         if Isolate::is_execution_terminating(i_isolate) {
             return;
         }
-        let exception = DirectHandle::<JSAny>::internal_new_T_Isolate_ptr_654e3(
-            internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
+        let exception = DirectHandle::<UnionHeapNumberBigInt>::with_object_tagged_2(
+            cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
                 Isolate::exception(i_isolate),
-                SourceLocation::CurrentIfDebug(),
             ),
             i_isolate,
         );
         Isolate::clear_exception(i_isolate);
-        let this_5 = resolver.op_arrow();
-        ((**(this_5 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
-            this_5,
+        let object = resolver.arrow();
+        ((**(object as *const *const CompilationResultResolverVtable)).on_compilation_failed)(
+            object,
             rt::same_bytes(exception),
         );
         return;
     }
     {
-        rt::temp!(t_6, CompileTimeImports);
-        rt::temp!(t_7, UniqueArray<u8, *const u8>);
-        WasmEngine::AsyncCompile(
-            GetWasmEngine(),
+        rt::temp!(t_2, CompileTimeImports);
+        rt::temp!(t_3, UniqueArray<u8, *const u8>);
+        WasmEngine::async_compile(
+            get_wasm_engine(),
             i_isolate,
             enabled_features,
             {
-                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_6.p(), compile_imports);
-                t_6.live()
+                CompileTimeImports::construct_move(t_2.p(), compile_imports);
+                t_2.live()
             },
-            <shared_ptr<CompilationResultResolver>>::__Cr_new_T_8c1f9(&raw mut resolver),
+            <shared_ptr<CompilationResultResolver>>::new_move(&raw mut resolver),
             {
-                UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_7.p(), bytes);
-                t_7.live()
+                UniqueArray::<u8, *const u8>::construct(t_3.p(), bytes);
+                t_3.live()
             },
             WasmJSApiScope::api_name(js_api_scope),
         );
     }
 }
 
-pub unsafe fn WasmStreamingCallbackForTesting(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.compile()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn wasm_streaming_callback_for_testing(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.compile()".as_ptr()));
     let thrower = WasmJSApiScope::thrower(js_api_scope);
-    let mut streaming = WasmStreaming::Unpack(
-        FunctionCallbackInfo::<Value>::GetIsolate::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info),
-        FunctionCallbackInfo::<Value>::DataV2::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info),
+    rt::scoped!(
+        shared_ptr<WasmStreaming>,
+        streaming = WasmStreaming::unpack(
+            FunctionCallbackInfo::<Value>::get_isolate(info),
+            FunctionCallbackInfo::<Value>::data_v2(info)
+        )
     );
-    let _streaming = rt::guard(&raw mut streaming);
     // We don't check the buffer length up front, to allow d8 to test that the
     // streaming decoder implementation handles overly large inputs correctly.
     let unlimited: usize = usize::MAX;
-    rt::local!(bytes, UniqueArray<u8, *const u8>);
-    GetAndCopyFirstArgumentAsBytes(bytes, info, unlimited, thrower);
-    let _bytes = rt::guard(bytes);
+    rt::object!(UniqueArray<u8, *const u8>, bytes = get_and_copy_first_argument_as_bytes(info, unlimited, thrower));
     if UniqueArray::<u8, *const u8>::empty(bytes) {
-        WasmStreaming::Abort(
-            streaming.op_arrow(),
-            MaybeLocal::<Value>::v8_new_T_741_5ce1d::<crate::include::v8_object::Object>(
-                Utils::ToLocal_DirectHandle_JSObject(ErrorThrower::Reify(thrower)),
-            ),
+        WasmStreaming::abort(
+            streaming.arrow(),
+            MaybeLocal::<Value>::from_local_2::<v8_object::Object>(Utils::to_local_js_object(ErrorThrower::reify(
+                thrower,
+            ))),
         );
         return;
     }
-    WasmStreaming::OnBytesReceived(
-        streaming.op_arrow(),
+    WasmStreaming::on_bytes_received(
+        streaming.arrow(),
         UniqueArray::<u8, *const u8>::begin(bytes),
         UniqueArray::<u8, *const u8>::size(bytes),
     );
-    WasmStreaming::Finish(
-        streaming.op_arrow(),
-        &mut rt::scoped(
-            __Cr_function_703b7::<*const __policy_storage, *mut WasmStreaming_ModuleCachingInterface>::__Cr_new_5da57(),
-        )
-        .0,
+    WasmStreaming::finish(
+        streaming.arrow(),
+        &mut rt::scoped(function::<*const __policy_storage, *mut ModuleCachingInterface>::new()).0,
     );
-    rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
+    check!(!ErrorThrower::error(thrower), c"!thrower.error()");
 }
 
-pub unsafe fn WasmStreamingStartCallback(info: *const FunctionCallbackInfo<Value>) {
-    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info) as *mut Isolate;
-    let managed = internal_Cast_T_SourceLocation_520_cef79::<Object, CppGCManaged<WasmStreaming>>(
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Data>::op_deref(&FunctionCallbackInfo::<Value>::DataV2::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info)),
-            false,
-        ),
-        SourceLocation::CurrentIfDebug(),
-    );
-    if !rt::scoped(CppGCManaged::<WasmStreaming>::get::<{ TypeIdForManaged::<WasmStreaming>::internal_value_0d20c }>(
-        managed.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+pub unsafe fn wasm_streaming_start_callback(info: *const FunctionCallbackInfo<Value>) {
+    let isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
+    let managed =
+        cast::<DirectHandle<Object>, DirectHandle<CppGCManaged<WasmStreaming>>, CppGCManaged<WasmStreaming>, Object>(
+            Utils::open_direct_handle_data(Local::<Data>::deref(&FunctionCallbackInfo::<Value>::data_v2(info))),
+        );
+    if !rt::scoped(CppGCManaged::<WasmStreaming>::get::<{ TypeIdForManaged::<WasmStreaming>::VALUE as u32 }>(
+        managed.arrow().arrow().arrow(),
     ))
     .0
-    .__Cr_to_bool_const_8afed()
+    .to_bool()
     {
         return;
     }
     rt::known(Isolate::wasm_streaming_callback(isolate))(info);
 }
 
-pub unsafe fn WasmStreamingPromiseFailedCallback(info: *const FunctionCallbackInfo<Value>) {
-    let mut streaming = WasmStreaming::Unpack(
-        FunctionCallbackInfo::<Value>::GetIsolate::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info),
-        FunctionCallbackInfo::<Value>::DataV2::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info),
+pub unsafe fn wasm_streaming_promise_failed_callback(info: *const FunctionCallbackInfo<Value>) {
+    rt::scoped!(
+        shared_ptr<WasmStreaming>,
+        streaming = WasmStreaming::unpack(
+            FunctionCallbackInfo::<Value>::get_isolate(info),
+            FunctionCallbackInfo::<Value>::data_v2(info)
+        )
     );
-    let _streaming = rt::guard(&raw mut streaming);
-    if !streaming.__Cr_to_bool_const_8afed() {
+    if !streaming.to_bool() {
         return;
     }
-    WasmStreaming::Abort(
-        streaming.op_arrow(),
-        MaybeLocal::<Value>::v8_new_T_741_65e77(FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 0)),
+    WasmStreaming::abort(
+        streaming.arrow(),
+        MaybeLocal::<Value>::from_local(FunctionCallbackInfo::<Value>::index(info, 0)),
     );
 }
 
-pub unsafe fn StartAsyncCompilationWithResolver(
+pub unsafe fn start_async_compilation_with_resolver(
     js_api_scope: *mut WasmJSApiScope,
     response_or_promise: Local<Value>,
     options_arg: DirectHandle<Object>,
     mut resolver: shared_ptr<CompilationResultResolver>,
 ) {
     let _resolver = rt::guard(&raw mut resolver);
-    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts_9c661();
-    let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-    let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(i_isolate));
-    if !IsWasmCodegenAllowed(i_isolate, native_context) {
-        let error = ErrorStringForCodegen(
+    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts();
+    let context = v8_isolate::Isolate::get_current_context(isolate);
+    let native_context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(i_isolate));
+    if !is_wasm_codegen_allowed(i_isolate, native_context) {
+        let error = error_string_for_codegen(
             i_isolate,
-            DirectHandle::<crate::src::objects::contexts::Context>::new_T_669::<NativeContext>(native_context),
+            DirectHandle::<contexts::Context>::from_direct_handle_native_context(native_context),
         );
-        ErrorThrower::CompileError(
+        ErrorThrower::compile_error(
             thrower,
             c"%s".as_ptr(),
             rt::va!(
-                rt::scoped(String_::ToCString(
-                    error.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    std::ptr::null_mut::<usize>()
-                ))
-                .0
-                .get()
+                rt::scoped(String::to_c_string(error.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
             ),
         );
-        let this_2 = resolver.op_arrow();
-        ((**(this_2 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
-            this_2,
-            rt::same_bytes(DirectHandle::<JSAny>::new_T_669::<JSObject>(ErrorThrower::Reify(thrower))),
+        let object = resolver.arrow();
+        ((**(object as *const *const CompilationResultResolverVtable)).on_compilation_failed)(
+            object,
+            rt::same_bytes(DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(ErrorThrower::reify(
+                thrower,
+            ))),
         );
         return;
     }
-    let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
-    rt::local!(compile_imports, CompileTimeImports);
-    WasmJs::CompileTimeImportsFromArgument(compile_imports, options_arg, i_isolate, enabled_features);
-    let _compile_imports = rt::guard(compile_imports);
+    let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
+    rt::object!(
+        CompileTimeImports,
+        compile_imports = WasmJs::compile_time_imports_from_argument(options_arg, i_isolate, enabled_features)
+    );
     if Isolate::has_exception(i_isolate) {
         if Isolate::is_execution_terminating(i_isolate) {
             return;
         }
-        let exception = DirectHandle::<JSAny>::internal_new_T_Isolate_ptr_654e3(
-            internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
+        let exception = DirectHandle::<UnionHeapNumberBigInt>::with_object_tagged_2(
+            cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
                 Isolate::exception(i_isolate),
-                SourceLocation::CurrentIfDebug(),
             ),
             i_isolate,
         );
         Isolate::clear_exception(i_isolate);
-        let this_3 = resolver.op_arrow();
-        ((**(this_3 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
-            this_3,
+        let object = resolver.arrow();
+        ((**(object as *const *const CompilationResultResolverVtable)).on_compilation_failed)(
+            object,
             rt::same_bytes(exception),
         );
         return;
     }
     // Allocate the streaming decoder in a CppGCManaged so we can pass it to the
     // embedder.
-    let mut streaming = make_shared_WasmStreaming_fe6d(
-        &mut rt::scoped(make_unique_d337(
-            i_isolate,
-            WasmJSApiScope::api_name(js_api_scope),
-            compile_imports,
-            &raw mut resolver,
-        ))
-        .0,
+    rt::scoped!(
+        shared_ptr<WasmStreaming>,
+        streaming = make_shared::<*mut UniquePtrWasmStreamingImpl, WasmStreaming, UniquePtrWasmStreamingImpl>(
+            &mut rt::scoped(make_unique_wasm_streaming_impl_str(
+                i_isolate,
+                WasmJSApiScope::api_name(js_api_scope),
+                compile_imports,
+                &raw mut resolver
+            ))
+            .0
+        )
     );
-    let _streaming = rt::guard(&raw mut streaming);
-    let data = DirectHandle::<CppGCManaged<WasmStreaming>>::internal_new_T_674_f08ef(
-        CppGCManaged::<WasmStreaming>::Create_shared_ptr_WasmStreaming(
-            i_isolate,
-            0,
-            <shared_ptr<WasmStreaming>>::__Cr_new_T_d58d3(streaming),
-            allocation_type::kYoung,
-        ),
-    );
-    let callback_data = Utils::Convert::<Object, Data>(internal_Cast_T_SourceLocation_520_cef79::<
-        CppGCManaged<WasmStreaming>,
+    let data = DirectHandle::<CppGCManaged<WasmStreaming>>::from_handle(CppGCManaged::<WasmStreaming>::create(
+        i_isolate,
+        0,
+        <shared_ptr<WasmStreaming>>::new_copy(streaming),
+        AllocationType::Young,
+    ));
+    let callback_data = Utils::convert::<Object, Data>(cast::<
+        DirectHandle<CppGCManaged<WasmStreaming>>,
+        DirectHandle<Object>,
         Object,
-    >(data, SourceLocation::CurrentIfDebug()));
+        CppGCManaged<WasmStreaming>,
+    >(data));
     let mut compile_callback = Local::<Function>::new();
     let mut reject_callback = Local::<Function>::new();
-    if !MaybeLocal::<Function>::v8_ToLocal_T_const_756_2b9e9(
-        &Function::New(
+    if !MaybeLocal::<Function>::to_local(
+        &Function::make(
             context,
-            Some(WasmStreamingStartCallback),
+            Some(wasm_streaming_start_callback),
             callback_data,
             1,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
         ),
         &raw mut compile_callback,
-    ) || !MaybeLocal::<Function>::v8_ToLocal_T_const_756_2b9e9(
-        &Function::New(
+    ) || !MaybeLocal::<Function>::to_local(
+        &Function::make(
             context,
-            Some(WasmStreamingPromiseFailedCallback),
+            Some(wasm_streaming_promise_failed_callback),
             callback_data,
             1,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
         ),
         &raw mut reject_callback,
     ) {
@@ -2064,16 +2068,14 @@ pub unsafe fn StartAsyncCompilationWithResolver(
 
     // Ending with:
     //    return Promise.resolve(parameter).then(compile_callback);
-    let mut input_resolver = Local::<Promise_Resolver>::new();
-    if !MaybeLocal::<Promise_Resolver>::v8_ToLocal_T_const_756_2b9e9(
-        &Promise_Resolver::New(context),
-        &raw mut input_resolver,
-    ) || Promise_Resolver::Resolve(
-        Local::<Promise_Resolver>::op_arrow(&raw const input_resolver),
-        context,
-        response_or_promise,
-    )
-    .v8_IsNothing_const_179c1()
+    let mut input_resolver = Local::<PromiseResolver>::new();
+    if !MaybeLocal::<PromiseResolver>::to_local(&PromiseResolver::make(context), &raw mut input_resolver)
+        || PromiseResolver::resolve(
+            Local::<PromiseResolver>::arrow(&raw const input_resolver),
+            context,
+            response_or_promise,
+        )
+        .is_nothing()
     {
         return;
     }
@@ -2082,360 +2084,309 @@ pub unsafe fn StartAsyncCompilationWithResolver(
     // If this does not fail, then the {compile_callback} will start streaming
     // compilation, which will eventually resolve the promise we set as result
     // value.
-    if Promise::Then_Local_Function(
-        Local::<Promise>::op_arrow(&Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(
+    if Promise::then_with_on_rejected(
+        Local::<Promise>::arrow(&PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(
             &raw const input_resolver,
         ))),
         context,
         compile_callback,
         reject_callback,
     )
-    .IsEmpty()
+    .is_empty()
     {
-        WasmStreaming::Abort(streaming.op_arrow(), MaybeLocal::<Value>::new());
+        WasmStreaming::abort(streaming.arrow(), MaybeLocal::<Value>::new());
     }
 }
 
 /// WebAssembly.compileStreaming(Response | Promise<Response>, options)
 ///   -> Promise<WebAssembly.Module>
-pub unsafe fn WebAssemblyCompileStreaming(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.compileStreaming()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
-    let (isolate, i_isolate, _) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts_9c661();
-    RecordCompilationMethod(i_isolate, kStreamingCompilation);
-    let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
+pub unsafe fn web_assembly_compile_streaming(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.compileStreaming()".as_ptr()));
+    let (isolate, i_isolate, _) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts();
+    record_compilation_method(i_isolate, CompilationMethod::StreamingCompilation);
+    let context = v8_isolate::Isolate::get_current_context(isolate);
     // Create and assign the return value of this function.
-    let mut promise_resolver = Local::<Promise_Resolver>::new();
-    if !MaybeLocal::<Promise_Resolver>::v8_ToLocal_T_const_756_2b9e9(
-        &Promise_Resolver::New(context),
-        &raw mut promise_resolver,
-    ) {
+    let mut promise_resolver = Local::<PromiseResolver>::new();
+    if !MaybeLocal::<PromiseResolver>::to_local(&PromiseResolver::make(context), &raw mut promise_resolver) {
         return;
     }
-    let promise = Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(&raw const promise_resolver));
-    ReturnValue::<Value>::Set_T::<Promise>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        promise,
-    );
+    let promise = PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const promise_resolver));
+    ReturnValue::<Value>::set_local::<Promise>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), promise);
     // Prepare the CompilationResultResolver for the compilation.
-    let mut resolver = make_shared_c6fe(isolate, context, promise_resolver);
-    let _resolver = rt::guard(&raw mut resolver);
-    StartAsyncCompilationWithResolver(
+    rt::scoped!(
+        shared_ptr<AsyncCompilationResolver>,
+        resolver = make_shared_0::<
+            *mut v8_isolate::Isolate,
+            Local<Context>,
+            Local<PromiseResolver>,
+            AsyncCompilationResolver,
+            *mut *mut v8_isolate::Isolate,
+            *mut Local<Context>,
+            *mut Local<PromiseResolver>,
+        >(isolate, context, promise_resolver)
+    );
+    start_async_compilation_with_resolver(
         js_api_scope,
-        FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 0),
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 1)) as *const Data,
-            false,
+        FunctionCallbackInfo::<Value>::index(info, 0),
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 1)) as *const Data
         ),
-        <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<AsyncCompilationResolver>(resolver),
+        <shared_ptr<CompilationResultResolver>>::from_shared_ptr::<AsyncCompilationResolver>(resolver),
     );
 }
 
 /// WebAssembly.validate(bytes, options) -> bool
-pub unsafe fn WebAssemblyValidateImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.validate()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_validate_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.validate()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let mut return_value = FunctionCallbackInfo::<Value>::GetReturnValue::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-    >(info);
+    let mut return_value = FunctionCallbackInfo::<Value>::get_return_value(info);
     // Always copy. Even if the buffer isn't shared,
-    // {WasmJs::CompileTimeImportsFromArgument} could detach it.
-    rt::local!(bytes, UniqueArray<u8, *const u8>);
-    GetAndCopyFirstArgumentAsBytes(bytes, info, max_module_size(), thrower);
-    let _bytes = rt::guard(bytes);
+    // {WasmJs::compile_time_imports_from_argument} could detach it.
+    rt::object!(UniqueArray<u8, *const u8>, bytes = get_and_copy_first_argument_as_bytes(info, max_module_size(), thrower));
     if UniqueArray::<u8, *const u8>::empty(bytes) {
         // Propagate anything except wasm exceptions.
         if !ErrorThrower::wasm_error(thrower) {
             return;
         }
         // Clear wasm exceptions; return false instead.
-        ErrorThrower::Reset(thrower);
-        ReturnValue::<Value>::Set_bool(&raw mut return_value, false);
+        ErrorThrower::reset(thrower);
+        ReturnValue::<Value>::set_bool(&raw mut return_value, false);
         return;
     }
-    let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
-    rt::local!(compile_imports, CompileTimeImports);
-    WasmJs::CompileTimeImportsFromArgument(
-        compile_imports,
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 1)) as *const Data,
-            false,
-        ),
-        isolate,
-        enabled_features,
+    let enabled_features = WasmEnabledFeatures::from_isolate(isolate);
+    rt::object!(
+        CompileTimeImports,
+        compile_imports = WasmJs::compile_time_imports_from_argument(
+            Utils::open_direct_handle_data(
+                Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 1)) as *const Data
+            ),
+            isolate,
+            enabled_features
+        )
     );
-    let _compile_imports = rt::guard(compile_imports);
     if Isolate::has_exception(isolate) {
         if Isolate::is_execution_terminating(isolate) {
             return;
         }
         Isolate::clear_exception(isolate);
-        ReturnValue::<Value>::Set_bool(&raw mut return_value, false);
+        ReturnValue::<Value>::set_bool(&raw mut return_value, false);
         return;
     }
     let validated: bool = {
         rt::temp!(t_2, CompileTimeImports);
-        WasmEngine::SyncValidate(
-            GetWasmEngine(),
+        WasmEngine::sync_validate(
+            get_wasm_engine(),
             isolate,
             enabled_features,
             {
-                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_2.p(), compile_imports);
+                CompileTimeImports::construct_move(t_2.p(), compile_imports);
                 t_2.live()
             },
-            base_Vector_d161b::<u8>::base_new_T_59_857cb(UniqueArray::<u8, *const u8>::base_as_span_const_38485(bytes)),
+            ConstVector::<u8>::from_span(UniqueArray::<u8, *const u8>::as_span(bytes)),
         )
     };
-    ReturnValue::<Value>::Set_bool(&raw mut return_value, validated);
+    ReturnValue::<Value>::set_bool(&raw mut return_value, validated);
 }
 
 /// new WebAssembly.Module(bytes, options) -> WebAssembly.Module
-pub unsafe fn Builtin_Impl_WebAssemblyModule(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    rt::local!(js_api_scope, WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Module()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn builtin_impl_web_assembly_module(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+    rt::object!(js_api_scope = WasmJSConstructorScope::construct(isolate, c"WebAssembly.Module()".as_ptr()));
     let thrower = WasmJSConstructorScope::thrower(js_api_scope);
-    if InvokeWasmEmbedderCallback(
+    if invoke_wasm_embedder_callback(
         isolate,
         Isolate::wasm_module_callback(isolate),
         Isolate::deprecated_wasm_module_callback(isolate),
         args,
     ) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    RecordCompilationMethod(isolate, kSyncCompilation);
-    if !CheckConstructCall(args, thrower, c"WebAssembly.Module".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    record_compilation_method(isolate, CompilationMethod::SyncCompilation);
+    if !check_construct_call(args, thrower, c"WebAssembly.Module".as_ptr()) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
-    if !IsWasmCodegenAllowed(isolate, native_context) {
-        let error = ErrorStringForCodegen(
+    let native_context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
+    if !is_wasm_codegen_allowed(isolate, native_context) {
+        let error = error_string_for_codegen(
             isolate,
-            DirectHandle::<crate::src::objects::contexts::Context>::new_T_669::<NativeContext>(native_context),
+            DirectHandle::<contexts::Context>::from_direct_handle_native_context(native_context),
         );
-        ErrorThrower::CompileError(
+        ErrorThrower::compile_error(
             thrower,
             c"%s".as_ptr(),
             rt::va!(
-                rt::scoped(String_::ToCString(
-                    error.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    std::ptr::null_mut::<usize>()
-                ))
-                .0
-                .get()
+                rt::scoped(String::to_c_string(error.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
             ),
         );
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    rt::local!(bytes, UniqueArray<u8, *const u8>);
-    GetAndCopyArgumentAsBytes(
-        bytes,
-        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
-        max_module_size(),
-        thrower,
-    );
-    let _bytes = rt::guard(bytes);
+    rt::object!(UniqueArray<u8, *const u8>, bytes = get_and_copy_argument_as_bytes(DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1)), max_module_size(), thrower));
     if UniqueArray::<u8, *const u8>::empty(bytes) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
-    rt::local!(compile_imports, CompileTimeImports);
-    WasmJs::CompileTimeImportsFromArgument(
-        compile_imports,
-        DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
-        isolate,
-        enabled_features,
+    let enabled_features = WasmEnabledFeatures::from_isolate(isolate);
+    rt::object!(
+        CompileTimeImports,
+        compile_imports = WasmJs::compile_time_imports_from_argument(
+            DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2)),
+            isolate,
+            enabled_features
+        )
     );
-    let _compile_imports = rt::guard(compile_imports);
     if Isolate::has_exception(isolate) {
         // TODO(14179): Does this need different error message handling?
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut map = DirectHandle::<Map>::new();
-    if !GetDerivedMap(isolate, args).internal_ToHandle_T_const_282_87837(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !get_derived_map(isolate, args).to_handle(&raw mut map) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut module_obj = DirectHandle::<WasmModuleObject>::new();
     if {
-        rt::temp!(t_1, CompileTimeImports);
+        rt::temp!(t, CompileTimeImports);
         rt::temp!(t_2, UniqueArray<u8, *const u8>);
-        !WasmEngine::SyncCompile(
-            GetWasmEngine(),
+        !WasmEngine::sync_compile(
+            get_wasm_engine(),
             isolate,
             enabled_features,
             {
-                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), compile_imports);
-                t_1.live()
+                CompileTimeImports::construct_move(t.p(), compile_imports);
+                t.live()
             },
             thrower,
             {
-                UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_2.p(), bytes);
+                UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
                 t_2.live()
             },
-            basic_string_view::<i8, char_traits_i8>::new(),
-            MaybeDirectHandle::<Map>::new_T_259::<Map>(map),
+            basic_string_view::<i8, CharTraitsI8>::new(),
+            MaybeDirectHandle::<Map>::from_direct_handle(map),
         )
-        .internal_ToHandle_T_const_282_87837(&raw mut module_obj)
+        .to_handle(&raw mut module_obj)
     } {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(module_obj.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(module_obj.deref().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyModule(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // new WebAssembly.Module(bytes, options) -> WebAssembly.Module
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_WebAssemblyModule(args, isolate).base.ptr()
+        builtin_impl_web_assembly_module(args, isolate).base.ptr()
     }
 }
 
 /// WebAssembly.Module.imports(module) -> Array<Import>
-pub unsafe fn WebAssemblyModuleImportsImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Module.imports()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_module_imports_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Module.imports()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let mut module_object = DirectHandle::<WasmModuleObject>::new();
-    if !GetFirstArgumentAsModule(info, thrower).internal_ToHandle_T_const_282_87837(&raw mut module_object) {
+    if !get_first_argument_as_module(info, thrower).to_handle(&raw mut module_object) {
         return;
     }
-    let imports = GetImports(isolate, module_object);
-    ReturnValue::<Value>::Set_T::<Array>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_JSArray(imports),
+    let imports = get_imports(isolate, module_object);
+    ReturnValue::<Value>::set_local::<Array>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_js_array(imports),
     );
 }
 
 /// WebAssembly.Module.exports(module) -> Array<Export>
-pub unsafe fn WebAssemblyModuleExportsImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Module.exports()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_module_exports_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Module.exports()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let mut module_object = DirectHandle::<WasmModuleObject>::new();
-    if !GetFirstArgumentAsModule(info, thrower).internal_ToHandle_T_const_282_87837(&raw mut module_object) {
+    if !get_first_argument_as_module(info, thrower).to_handle(&raw mut module_object) {
         return;
     }
-    let exports = GetExports(isolate, module_object);
-    ReturnValue::<Value>::Set_T::<Array>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_JSArray(exports),
+    let exports = get_exports(isolate, module_object);
+    ReturnValue::<Value>::set_local::<Array>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_js_array(exports),
     );
 }
 
 /// WebAssembly.Module.customSections(module, name) -> Array<Section>
-pub unsafe fn WebAssemblyModuleCustomSectionsImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Module.customSections()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_module_custom_sections_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Module.customSections()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let mut module_object = DirectHandle::<WasmModuleObject>::new();
-    if !GetFirstArgumentAsModule(info, thrower).internal_ToHandle_T_const_282_87837(&raw mut module_object) {
+    if !get_first_argument_as_module(info, thrower).to_handle(&raw mut module_object) {
         return;
     }
-    let custom_section_name = Utils::OpenDirectHandle_Data_ptr(
-        Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 1)) as *const Data,
-        false,
-    );
-    if IsUndefined(custom_section_name.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Argument 1 is required".as_ptr(), rt::va!());
+    let custom_section_name = Utils::open_direct_handle_data(Local::<Value>::deref(
+        &FunctionCallbackInfo::<Value>::index(info, 1),
+    ) as *const Data);
+    if is_undefined_object(custom_section_name.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Argument 1 is required".as_ptr(), rt::va!());
         return;
     }
-    let mut name = DirectHandle::<String_>::new();
-    if !Object::ToString_Object_DirectHandle(isolate, custom_section_name)
-        .internal_ToHandle_T_const_282_87837(&raw mut name)
-    {
+    let mut name = DirectHandle::<String>::new();
+    if !Object::to_string_object_direct_handle(isolate, custom_section_name).to_handle(&raw mut name) {
         return;
     }
-    let custom_sections = GetCustomSections(isolate, module_object, name, thrower);
+    let custom_sections = get_custom_sections(isolate, module_object, name, thrower);
     if ErrorThrower::error(thrower) {
         return;
     }
-    ReturnValue::<Value>::Set_T::<Array>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_JSArray(custom_sections),
+    ReturnValue::<Value>::set_local::<Array>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_js_array(custom_sections),
     );
 }
 
 /// new WebAssembly.Instance(module, imports) -> WebAssembly.Instance
-pub unsafe fn Builtin_Impl_WebAssemblyInstance(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    rt::local!(js_api_scope, WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Instance()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn builtin_impl_web_assembly_instance(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+    rt::object!(js_api_scope = WasmJSConstructorScope::construct(isolate, c"WebAssembly.Instance()".as_ptr()));
     let thrower = WasmJSConstructorScope::thrower(js_api_scope);
-    RecordCompilationMethod(isolate, kAsyncInstantiation);
-    Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kWebAssemblyInstantiation);
-    if InvokeWasmEmbedderCallback(
+    record_compilation_method(isolate, CompilationMethod::AsyncInstantiation);
+    Isolate::count_usage(isolate, UseCounterFeature::WebAssemblyInstantiation);
+    if invoke_wasm_embedder_callback(
         isolate,
         Isolate::wasm_instance_callback(isolate),
         Isolate::deprecated_wasm_instance_callback(isolate),
         args,
     ) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    if !CheckConstructCall(args, thrower, c"WebAssembly.Instance".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !check_construct_call(args, thrower, c"WebAssembly.Instance".as_ptr()) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut module_object = DirectHandle::<WasmModuleObject>::new();
-    if !GetArgumentAsModule(DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)), thrower)
-        .internal_ToHandle_T_const_282_87837(&raw mut module_object)
+    if !get_argument_as_module(DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1)), thrower)
+        .to_handle(&raw mut module_object)
     {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let ffi = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    if !IsUndefined(ffi.internal_op_deref_const_1a7e3()) && !IsJSReceiver(ffi.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Argument 1 must be an object".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    let ffi = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2));
+    if !is_undefined_object(ffi.deref_object()) && !is_js_receiver(ffi.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Argument 1 must be an object".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut map = DirectHandle::<Map>::new();
-    if !GetDerivedMap(isolate, args).internal_ToHandle_T_const_282_87837(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !get_derived_map(isolate, args).to_handle(&raw mut map) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut instance_obj = DirectHandle::<WasmInstanceObject>::new();
-    if !WasmEngine::SyncInstantiate(
-        GetWasmEngine(),
+    if !WasmEngine::sync_instantiate(
+        get_wasm_engine(),
         isolate,
         thrower,
         module_object,
-        ImportsAsMaybeReceiver(ffi),
-        MaybeDirectHandle::<Map>::new_T_259::<Map>(map),
+        imports_as_maybe_receiver(ffi),
+        MaybeDirectHandle::<Map>::from_direct_handle(map),
     )
-    .internal_ToHandle_T_const_282_87837(&raw mut instance_obj)
+    .to_handle(&raw mut instance_obj)
     {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(instance_obj.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(instance_obj.deref().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyInstance(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // new WebAssembly.Instance(module, imports) -> WebAssembly.Instance
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_WebAssemblyInstance(args, isolate).base.ptr()
+        builtin_impl_web_assembly_instance(args, isolate).base.ptr()
     }
 }
 
@@ -2443,363 +2394,313 @@ impl CppBuiltin {
 ///     Response | Promise<Response> [, imports [, options]])
 ///   -> Promise<ResultObject>
 /// (where ResultObject has a "module" and an "instance" field)
-pub unsafe fn WebAssemblyInstantiateStreaming(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.instantiateStreaming()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
-    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts_9c661();
-    RecordCompilationMethod(i_isolate, kStreamingInstantiation);
-    Isolate::CountUsage(i_isolate, crate::include::v8_isolate::Isolate::kWebAssemblyInstantiation);
-    let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
+pub unsafe fn web_assembly_instantiate_streaming(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.instantiateStreaming()".as_ptr()));
+    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts();
+    record_compilation_method(i_isolate, CompilationMethod::StreamingInstantiation);
+    Isolate::count_usage(i_isolate, UseCounterFeature::WebAssemblyInstantiation);
+    let context = v8_isolate::Isolate::get_current_context(isolate);
     // Create and assign the return value of this function.
-    let mut result_resolver = Local::<Promise_Resolver>::new();
-    if !MaybeLocal::<Promise_Resolver>::v8_ToLocal_T_const_756_2b9e9(
-        &Promise_Resolver::New(context),
-        &raw mut result_resolver,
-    ) {
+    let mut result_resolver = Local::<PromiseResolver>::new();
+    if !MaybeLocal::<PromiseResolver>::to_local(&PromiseResolver::make(context), &raw mut result_resolver) {
         return;
     }
-    let promise = Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(&raw const result_resolver));
-    ReturnValue::<Value>::Set_T::<Promise>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        promise,
-    );
+    let promise = PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const result_resolver));
+    ReturnValue::<Value>::set_local::<Promise>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), promise);
     // If info.Length < 2, this will be undefined - see FunctionCallbackInfo.
-    let ffi = Utils::OpenDirectHandle_Data_ptr(
-        Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 1)) as *const Data,
-        false,
+    let ffi = Utils::open_direct_handle_data(
+        Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 1)) as *const Data
     );
-    if !IsUndefined(ffi.internal_op_deref_const_1a7e3()) && !IsJSReceiver(ffi.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Argument 1 must be an object".as_ptr(), rt::va!());
-        InstantiateModuleResultResolver::FailInstantiation(
+    if !is_undefined_object(ffi.deref_object()) && !is_js_receiver(ffi.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Argument 1 must be an object".as_ptr(), rt::va!());
+        InstantiateModuleResultResolver::fail_instantiation(
             isolate,
             context,
             result_resolver,
-            Local::<Value>::new_T_373::<crate::include::v8_object::Object>(Utils::ToLocal_DirectHandle_JSObject(
-                ErrorThrower::Reify(thrower),
-            )),
+            Local::<Value>::from_local_object(Utils::to_local_js_object(ErrorThrower::reify(thrower))),
         );
         return;
     }
-    let mut compilation_resolver = make_shared_7b50(
-        isolate,
-        context,
-        result_resolver,
-        FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 1),
+    rt::scoped!(
+        shared_ptr<AsyncInstantiateCompileResultResolver>,
+        compilation_resolver =
+            make_shared_3::<
+                *mut v8_isolate::Isolate,
+                Local<Context>,
+                Local<PromiseResolver>,
+                Local<Value>,
+                AsyncInstantiateCompileResultResolver,
+                *mut v8_isolate::Isolate,
+                *mut Local<Context>,
+                *mut Local<PromiseResolver>,
+                Local<Value>,
+            >(isolate, context, result_resolver, FunctionCallbackInfo::<Value>::index(info, 1))
     );
-    let _compilation_resolver = rt::guard(&raw mut compilation_resolver);
-    StartAsyncCompilationWithResolver(
+    start_async_compilation_with_resolver(
         js_api_scope,
-        FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 0),
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 2)) as *const Data,
-            false,
+        FunctionCallbackInfo::<Value>::index(info, 0),
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 2)) as *const Data
         ),
-        <shared_ptr<CompilationResultResolver>>::__Cr_new_T_418_2498b::<AsyncInstantiateCompileResultResolver>(
+        <shared_ptr<CompilationResultResolver>>::from_shared_ptr_move_2::<AsyncInstantiateCompileResultResolver>(
             &raw mut compilation_resolver,
         ),
     );
 }
 
-pub unsafe fn MakeInternalFixedArray_Local_Context_1909(
+pub unsafe fn make_internal_fixed_array(
     isolate: *mut Isolate,
     args: Local<Context>,
-    args_3: Local<Promise_Resolver>,
+    args_3: Local<PromiseResolver>,
     args_4: Local<Value>,
 ) -> Local<FixedArray> {
-    let mut fixed_array = DirectHandle::<crate::src::objects::fixed_array::FixedArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+    let mut fixed_array =
+        DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             3,
-            allocation_type::kYoung,
+            AllocationType::Young,
             AllocationHint::new(),
-        ),
-    );
+        ));
     let mut index: u32 = 0;
-    let add =
-        MakeInternalFixedArray_Local_Context_1909_Lambda { fixed_array: &raw mut fixed_array, index: &raw mut index };
-    MakeInternalFixedArray_Local_Context_1909_Lambda::call(&raw const add, Local::<Data>::new_T_373::<Context>(args));
-    MakeInternalFixedArray_Local_Context_1909_Lambda::call(
-        &raw const add,
-        Local::<Data>::new_T_373::<Promise_Resolver>(args_3),
-    );
-    MakeInternalFixedArray_Local_Context_1909_Lambda::call(&raw const add, Local::<Data>::new_T_373::<Value>(args_4));
-    Utils::FixedArrayToLocal(fixed_array)
+    let add = MakeInternalFixedArrayClosure { fixed_array: &raw mut fixed_array, index: &raw mut index };
+    MakeInternalFixedArrayClosure::call(&raw const add, Local::<Data>::from_local_context(args));
+    MakeInternalFixedArrayClosure::call(&raw const add, Local::<Data>::from_local_promise_resolver(args_3));
+    MakeInternalFixedArrayClosure::call(&raw const add, Local::<Data>::from_local_value(args_4));
+    Utils::fixed_array_to_local_direct_handle(fixed_array)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MakeInternalFixedArray_Local_Context_1909_Lambda {
-    pub fixed_array: *mut DirectHandle<crate::src::objects::fixed_array::FixedArray>,
+pub struct MakeInternalFixedArrayClosure {
+    pub fixed_array: *mut DirectHandle<fixed_array::FixedArray>,
     pub index: *mut u32,
 }
 
-impl MakeInternalFixedArray_Local_Context_1909_Lambda {
+impl MakeInternalFixedArrayClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: Local<Data>) {
-        <TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0((*(*this).fixed_array).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>, {
-            let v_1 = *(*this).index;
-            *(*this).index = v_1.wrapping_add(1);
-            v_1
-        }, Utils::OpenDirectHandle_Data_ptr(Local::<Data>::op_deref(&raw const obj), false).internal_op_deref_const_1a7e3(), kDefaultMode);
+        <TaggedArrayBase<fixed_array::FixedArray, Object>>::set_value(
+            (*(*this).fixed_array).arrow().arrow().arrow() as *mut TaggedArrayBase<fixed_array::FixedArray, Object>,
+            {
+                let v = *(*this).index;
+                *(*this).index = v.wrapping_add(1);
+                v
+            },
+            Utils::open_direct_handle_data(Local::<Data>::deref(&raw const obj)).deref_object(),
+            DEFAULT_MODE,
+        );
     }
 }
 
 /// WebAssembly.instantiate(module, imports) -> WebAssembly.Instance
 /// WebAssembly.instantiate(bytes, imports, options) ->
 ///     {module: WebAssembly.Module, instance: WebAssembly.Instance}
-pub unsafe fn WebAssemblyInstantiateImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.instantiate()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
-    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts_9c661();
-    Isolate::CountUsage(i_isolate, crate::include::v8_isolate::Isolate::kWebAssemblyInstantiation);
-    let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-    let mut instantiation_promise_resolver = Local::<Promise_Resolver>::new();
-    if !MaybeLocal::<Promise_Resolver>::v8_ToLocal_T_const_756_2b9e9(
-        &Promise_Resolver::New(context),
+pub unsafe fn web_assembly_instantiate_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.instantiate()".as_ptr()));
+    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts();
+    Isolate::count_usage(i_isolate, UseCounterFeature::WebAssemblyInstantiation);
+    let context = v8_isolate::Isolate::get_current_context(isolate);
+    let mut instantiation_promise_resolver = Local::<PromiseResolver>::new();
+    if !MaybeLocal::<PromiseResolver>::to_local(
+        &PromiseResolver::make(context),
         &raw mut instantiation_promise_resolver,
     ) {
         return;
     }
     let instantiation_promise =
-        Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(&raw const instantiation_promise_resolver));
-    ReturnValue::<Value>::Set_T::<Promise>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
+        PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const instantiation_promise_resolver));
+    ReturnValue::<Value>::set_local::<Promise>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
         instantiation_promise,
     );
-    let first_arg = Utils::OpenDirectHandle_Data_ptr(
-        Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 0)) as *const Data,
-        false,
+    let first_arg = Utils::open_direct_handle_data(
+        Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data,
     );
-    if !IsJSObject(first_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(
+    if !is_js_object(first_arg.deref_object()) {
+        ErrorThrower::type_error(
             thrower,
             c"Argument 0 must be a buffer source or a WebAssembly.Module object".as_ptr(),
             rt::va!(),
         );
-        InstantiateModuleResultResolver::FailInstantiation(
+        InstantiateModuleResultResolver::fail_instantiation(
             isolate,
             context,
             instantiation_promise_resolver,
-            Local::<Value>::new_T_373::<crate::include::v8_object::Object>(Utils::ToLocal_DirectHandle_JSObject(
-                ErrorThrower::Reify(thrower),
-            )),
+            Local::<Value>::from_local_object(Utils::to_local_js_object(ErrorThrower::reify(thrower))),
         );
         return;
     }
     // If info.Length < 2, this will be undefined - see FunctionCallbackInfo.
-    let ffi = Utils::OpenDirectHandle_Data_ptr(
-        Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 1)) as *const Data,
-        false,
+    let ffi = Utils::open_direct_handle_data(
+        Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 1)) as *const Data
     );
-    if !IsUndefined(ffi.internal_op_deref_const_1a7e3()) && !IsJSReceiver(ffi.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Argument 1 must be an object".as_ptr(), rt::va!());
-        InstantiateModuleResultResolver::FailInstantiation(
+    if !is_undefined_object(ffi.deref_object()) && !is_js_receiver(ffi.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Argument 1 must be an object".as_ptr(), rt::va!());
+        InstantiateModuleResultResolver::fail_instantiation(
             isolate,
             context,
             instantiation_promise_resolver,
-            Local::<Value>::new_T_373::<crate::include::v8_object::Object>(Utils::ToLocal_DirectHandle_JSObject(
-                ErrorThrower::Reify(thrower),
-            )),
+            Local::<Value>::from_local_object(Utils::to_local_js_object(ErrorThrower::reify(thrower))),
         );
         return;
     }
-    if IsWasmModuleObject(first_arg.internal_op_deref_const_1a7e3()) {
-        let module_obj = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmModuleObject>(
-            first_arg,
-            SourceLocation::CurrentIfDebug(),
+    if is_wasm_module_object(first_arg.deref_object()) {
+        let module_obj =
+            cast::<DirectHandle<Object>, DirectHandle<WasmModuleObject>, WasmModuleObject, Object>(first_arg);
+        let p = rt::operator_new(size_of::<InstantiateModuleResultResolver>()) as *mut InstantiateModuleResultResolver;
+        InstantiateModuleResultResolver::construct(p, isolate, context, instantiation_promise_resolver);
+        rt::scoped!(
+            UniquePtrInstantiationResultResolver,
+            resolver = UniquePtrInstantiationResultResolver::with_p(p as *mut InstantiationResultResolver)
         );
-        let p_2 =
-            rt::operator_new(size_of::<InstantiateModuleResultResolver>()) as *mut InstantiateModuleResultResolver;
-        InstantiateModuleResultResolver::ctor(p_2, isolate, context, instantiation_promise_resolver);
-        let mut resolver = unique_ptr_InstantiationResultResolver::new_165(p_2 as *mut InstantiationResultResolver);
-        let _resolver = rt::guard(&raw mut resolver);
-        WasmEngine::AsyncInstantiate(
-            GetWasmEngine(),
+        WasmEngine::async_instantiate(
+            get_wasm_engine(),
             i_isolate,
-            unique_ptr_InstantiationResultResolver::new(&raw mut resolver),
+            UniquePtrInstantiationResultResolver::new_move(&raw mut resolver),
             module_obj,
-            ImportsAsMaybeReceiver(ffi),
+            imports_as_maybe_receiver(ffi),
         );
         return;
     }
-    rt::local!(bytes, UniqueArray<u8, *const u8>);
-    GetAndCopyFirstArgumentAsBytes(bytes, info, max_module_size(), thrower);
-    let _bytes = rt::guard(bytes);
+    rt::object!(UniqueArray<u8, *const u8>, bytes = get_and_copy_first_argument_as_bytes(info, max_module_size(), thrower));
     if UniqueArray::<u8, *const u8>::empty(bytes) {
-        InstantiateModuleResultResolver::FailInstantiation(
+        InstantiateModuleResultResolver::fail_instantiation(
             isolate,
             context,
             instantiation_promise_resolver,
-            Local::<Value>::new_T_373::<crate::include::v8_object::Object>(Utils::ToLocal_DirectHandle_JSObject(
-                ErrorThrower::Reify(thrower),
-            )),
+            Local::<Value>::from_local_object(Utils::to_local_js_object(ErrorThrower::reify(thrower))),
         );
         return;
     }
     // The first parameter is a buffer source. We start a compilation, and then
     // chain the instantiation to that.
-    let mut compilation_promise_resolver = Local::<Promise_Resolver>::new();
-    if !MaybeLocal::<Promise_Resolver>::v8_ToLocal_T_const_756_2b9e9(
-        &Promise_Resolver::New(context),
-        &raw mut compilation_promise_resolver,
-    ) {
+    let mut compilation_promise_resolver = Local::<PromiseResolver>::new();
+    if !MaybeLocal::<PromiseResolver>::to_local(&PromiseResolver::make(context), &raw mut compilation_promise_resolver)
+    {
         return;
     }
     let compilation_promise =
-        Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(&raw const compilation_promise_resolver));
-    let InstantiateThenCallback = WebAssemblyInstantiateImpl_Lambda_1291 { _empty: 0 };
-    let then_data = MakeInternalFixedArray_Local_Context_1909(
+        PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const compilation_promise_resolver));
+    let instantiate_then_callback = WebAssemblyInstantiateImplClosure { _empty: 0 };
+    let then_data = make_internal_fixed_array(
         i_isolate,
         context,
         instantiation_promise_resolver,
-        FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 1),
+        FunctionCallbackInfo::<Value>::index(info, 1),
     );
     let mut then_callback = Local::<Function>::new();
-    if !MaybeLocal::<Function>::v8_ToLocal_T_const_756_2b9e9(
-        &Function::New(
+    if !MaybeLocal::<Function>::to_local(
+        &Function::make(
             context,
-            WebAssemblyInstantiateImpl_Lambda_1291::to_fn(&raw const InstantiateThenCallback),
-            Local::<Data>::new_T_373::<FixedArray>(then_data),
+            WebAssemblyInstantiateImplClosure::to_fn(&raw const instantiate_then_callback),
+            Local::<Data>::from_local_fixed_array(then_data),
             1,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
         ),
         &raw mut then_callback,
     ) {
         return;
     }
-    let RejectInstantiation = WebAssemblyInstantiateImpl_Lambda_1333 { _empty: 0 };
+    let reject_instantiation = WebAssemblyInstantiateImplClosure_2 { _empty: 0 };
     let mut reject_callback = Local::<Function>::new();
-    if !MaybeLocal::<Function>::v8_ToLocal_T_const_756_2b9e9(
-        &Function::New(
+    if !MaybeLocal::<Function>::to_local(
+        &Function::make(
             context,
-            WebAssemblyInstantiateImpl_Lambda_1333::to_fn(&raw const RejectInstantiation),
-            Local::<Data>::new_T_373::<Promise_Resolver>(instantiation_promise_resolver),
+            WebAssemblyInstantiateImplClosure_2::to_fn(&raw const reject_instantiation),
+            Local::<Data>::from_local_promise_resolver(instantiation_promise_resolver),
             1,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
         ),
         &raw mut reject_callback,
     ) {
         return;
     }
-    if Promise::Then_Local_Function(
-        Local::<Promise>::op_arrow(&raw const compilation_promise),
+    if Promise::then_with_on_rejected(
+        Local::<Promise>::arrow(&raw const compilation_promise),
         context,
         then_callback,
         reject_callback,
     )
-    .IsEmpty()
+    .is_empty()
     {
         return;
     }
-    let p_3 = rt::operator_new(size_of::<AsyncCompilationResolver>()) as *mut AsyncCompilationResolver;
-    AsyncCompilationResolver::ctor(p_3, isolate, context, compilation_promise_resolver);
-    let mut compilation_resolver = <shared_ptr<CompilationResultResolver>>::new_AsyncCompilationResolver_0(p_3);
-    let _compilation_resolver = rt::guard(&raw mut compilation_resolver);
+    let p = rt::operator_new(size_of::<AsyncCompilationResolver>()) as *mut AsyncCompilationResolver;
+    AsyncCompilationResolver::construct(p, isolate, context, compilation_promise_resolver);
+    rt::scoped!(
+        shared_ptr<CompilationResultResolver>,
+        compilation_resolver = <shared_ptr<CompilationResultResolver>>::with_p_3::<AsyncCompilationResolver>(p)
+    );
     // The first parameter is a buffer source, we have to check if we are allowed
     // to compile it.
-    let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(i_isolate));
-    if !IsWasmCodegenAllowed(i_isolate, native_context) {
-        let error = ErrorStringForCodegen(
+    let native_context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(i_isolate));
+    if !is_wasm_codegen_allowed(i_isolate, native_context) {
+        let error = error_string_for_codegen(
             i_isolate,
-            DirectHandle::<crate::src::objects::contexts::Context>::new_T_669::<NativeContext>(native_context),
+            DirectHandle::<contexts::Context>::from_direct_handle_native_context(native_context),
         );
-        ErrorThrower::CompileError(
+        ErrorThrower::compile_error(
             thrower,
             c"%s".as_ptr(),
             rt::va!(
-                rt::scoped(String_::ToCString(
-                    error.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    std::ptr::null_mut::<usize>()
-                ))
-                .0
-                .get()
+                rt::scoped(String::to_c_string(error.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
             ),
         );
-        let this_4 = compilation_resolver.op_arrow();
-        ((**(this_4 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
-            this_4,
-            rt::same_bytes(DirectHandle::<JSAny>::new_T_669::<JSObject>(ErrorThrower::Reify(thrower))),
+        let object = compilation_resolver.arrow();
+        ((**(object as *const *const CompilationResultResolverVtable)).on_compilation_failed)(
+            object,
+            rt::same_bytes(DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(ErrorThrower::reify(
+                thrower,
+            ))),
         );
         return;
     }
-    let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
-    rt::local!(compile_imports, CompileTimeImports);
-    WasmJs::CompileTimeImportsFromArgument(
-        compile_imports,
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 2)) as *const Data,
-            false,
-        ),
-        i_isolate,
-        enabled_features,
+    let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
+    rt::object!(
+        CompileTimeImports,
+        compile_imports = WasmJs::compile_time_imports_from_argument(
+            Utils::open_direct_handle_data(
+                Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 2)) as *const Data
+            ),
+            i_isolate,
+            enabled_features
+        )
     );
-    let _compile_imports = rt::guard(compile_imports);
     if Isolate::has_exception(i_isolate) {
         if Isolate::is_execution_terminating(i_isolate) {
             return;
         }
-        let exception = DirectHandle::<JSAny>::internal_new_T_Isolate_ptr_654e3(
-            internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
+        let exception = DirectHandle::<UnionHeapNumberBigInt>::with_object_tagged_2(
+            cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
                 Isolate::exception(i_isolate),
-                SourceLocation::CurrentIfDebug(),
             ),
             i_isolate,
         );
         Isolate::clear_exception(i_isolate);
-        let this_5 = compilation_resolver.op_arrow();
-        ((**(this_5 as *const *const CompilationResultResolver_vtable)).OnCompilationFailed)(
-            this_5,
+        let object = compilation_resolver.arrow();
+        ((**(object as *const *const CompilationResultResolverVtable)).on_compilation_failed)(
+            object,
             rt::same_bytes(exception),
         );
         return;
     }
     {
-        rt::temp!(t_6, CompileTimeImports);
-        rt::temp!(t_7, UniqueArray<u8, *const u8>);
-        WasmEngine::AsyncCompile(
-            GetWasmEngine(),
+        rt::temp!(t_2, CompileTimeImports);
+        rt::temp!(t_3, UniqueArray<u8, *const u8>);
+        WasmEngine::async_compile(
+            get_wasm_engine(),
             i_isolate,
             enabled_features,
             {
-                CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_6.p(), compile_imports);
-                t_6.live()
+                CompileTimeImports::construct_move(t_2.p(), compile_imports);
+                t_2.live()
             },
-            <shared_ptr<CompilationResultResolver>>::__Cr_new_T_8c1f9(&raw mut compilation_resolver),
+            <shared_ptr<CompilationResultResolver>>::new_move(&raw mut compilation_resolver),
             {
-                UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_7.p(), bytes);
-                t_7.live()
+                UniqueArray::<u8, *const u8>::construct(t_3.p(), bytes);
+                t_3.live()
             },
             WasmJSApiScope::api_name(js_api_scope),
         );
@@ -2808,11 +2709,11 @@ pub unsafe fn WebAssemblyInstantiateImpl(info: *const FunctionCallbackInfo<Value
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WebAssemblyInstantiateImpl_Lambda_1291 {
+pub struct WebAssemblyInstantiateImplClosure {
     pub _empty: u8,
 }
 
-impl WebAssemblyInstantiateImpl_Lambda_1291 {
+impl WebAssemblyInstantiateImplClosure {
     #[inline]
     pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
@@ -2823,78 +2724,59 @@ impl WebAssemblyInstantiateImpl_Lambda_1291 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
-        let isolate2 = FunctionCallbackInfo::<Value>::GetIsolate::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
+        let isolate2 = FunctionCallbackInfo::<Value>::get_isolate(info);
         let i_isolate2 = isolate2 as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(i_isolate2));
-        let data = FunctionCallbackInfo::<Value>::DataV2::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info)
-        .v8_As_const_432_fa655::<FixedArray>();
-        let context =
-            FixedArray::Get(Local::<FixedArray>::op_arrow(&raw const data), 0).v8_As_const_432_fa655::<Context>();
-        let promise_resolver = FixedArray::Get(Local::<FixedArray>::op_arrow(&raw const data), 1)
-            .v8_As_const_432_fa655::<Value>()
-            .v8_As_const_432_fa655::<Promise_Resolver>();
-        let imports =
-            FixedArray::Get(Local::<FixedArray>::op_arrow(&raw const data), 2).v8_As_const_432_fa655::<Value>();
+        let data = FunctionCallbackInfo::<Value>::data_v2(info).as_fixed_array();
+        let context = FixedArray::get(Local::<FixedArray>::arrow(&raw const data), 0).as_context();
+        let promise_resolver =
+            FixedArray::get(Local::<FixedArray>::arrow(&raw const data), 1).as_value().as_promise_resolver();
+        let imports = FixedArray::get(Local::<FixedArray>::arrow(&raw const data), 2).as_value();
         let mut module_obj = DirectHandle::<WasmModuleObject>::new();
-        if !TryCast_WasmModuleObject_a2bf(
-            Utils::OpenDirectHandle_Data_ptr(
-                Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                >(info, 0)) as *const Data,
-                false,
+        if !try_cast_object_direct_handle::<WasmModuleObject, (), (), (), ()>(
+            Utils::open_direct_handle_data(
+                Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
             ),
             &raw mut module_obj,
         ) {
             let callback = Isolate::wasm_async_resolve_promise_callback(i_isolate2);
-            rt::check!(callback.is_some(), V8_Fatal, c"callback");
-            let error = DirectHandle::<JSObject>::internal_new_T_674_f08ef(
-                Factory::NewError_DirectHandle_JSFunction_DirectHandle_String__Di(
-                    Isolate::factory(i_isolate2),
-                    DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::type_error_function(i_isolate2)),
-                    v8_str(
-                        i_isolate2,
-                        c"Illegal call to WebAssembly.instantiate callback: Argument is not a WasmModuleObject"
-                            .as_ptr(),
-                    ),
-                    DirectHandle::<Object>::new(),
+            rt::check!(callback.is_some(), v8_fatal, c"callback");
+            let error = DirectHandle::<JSObject>::from_handle(Factory::new_error_js_function_string_2(
+                Isolate::factory(i_isolate2),
+                DirectHandle::<JSFunction>::from_handle(Isolate::type_error_function(i_isolate2)),
+                v8_str(
+                    i_isolate2,
+                    c"Illegal call to WebAssembly.instantiate callback: Argument is not a WasmModuleObject".as_ptr(),
                 ),
-            );
+                DirectHandle::<Object>::new(),
+            ));
             rt::known(callback)(
                 isolate2,
                 rt::same_bytes(context),
                 rt::same_bytes(promise_resolver),
-                rt::same_bytes(Local::<Value>::new_T_373::<crate::include::v8_object::Object>(
-                    Utils::ToLocal_DirectHandle_JSObject(error),
-                )),
-                wasm_async_success::kFail,
+                rt::same_bytes(Local::<Value>::from_local_object(Utils::to_local_js_object(error))),
+                WasmAsyncSuccess::Fail as i32,
             );
             return;
         }
-        WasmEngine::AsyncInstantiate(
-            GetWasmEngine(),
+        WasmEngine::async_instantiate(
+            get_wasm_engine(),
             i_isolate2,
-            unique_ptr_InstantiationResultResolver::__Cr_new_T_192_5224d::<InstantiateBytesResultResolver>(
-                &mut rt::scoped(make_unique_InstantiateBytesResultResolver_0(
+            UniquePtrInstantiationResultResolver::from_unique_ptr::<
+                UniquePtrInstantiateBytesResultResolver,
+                InstantiateBytesResultResolver,
+            >(
+                &mut rt::scoped(make_unique_instantiate_bytes_result_resolver(
                     isolate2,
                     context,
                     promise_resolver,
-                    FunctionCallbackInfo::<Value>::op_index::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                    >(info, 0),
+                    FunctionCallbackInfo::<Value>::index(info, 0),
                 ))
                 .0,
             ),
             module_obj,
-            ImportsAsMaybeReceiver(Utils::OpenDirectHandle_Data_ptr(
-                Local::<Value>::op_deref(&raw const imports) as *const Data,
-                false,
+            imports_as_maybe_receiver(Utils::open_direct_handle_data(
+                Local::<Value>::deref(&raw const imports) as *const Data
             )),
         );
     }
@@ -2902,11 +2784,11 @@ impl WebAssemblyInstantiateImpl_Lambda_1291 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WebAssemblyInstantiateImpl_Lambda_1333 {
+pub struct WebAssemblyInstantiateImplClosure_2 {
     pub _empty: u8,
 }
 
-impl WebAssemblyInstantiateImpl_Lambda_1333 {
+impl WebAssemblyInstantiateImplClosure_2 {
     #[inline]
     pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
@@ -2917,61 +2799,43 @@ impl WebAssemblyInstantiateImpl_Lambda_1333 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
-        let _scope =
-            rt::scoped(crate::include::v8_local_handle::HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info)));
-        let instantiation_promise_resolver = FunctionCallbackInfo::<Value>::DataV2::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info)
-        .v8_As_const_432_fa655::<Value>()
-        .v8_As_const_432_fa655::<Promise_Resolver>();
-        Maybe::<bool>::v8_ToChecked_const_dd023(&Promise_Resolver::Reject(
-            Local::<Promise_Resolver>::op_arrow(&raw const instantiation_promise_resolver),
-            crate::include::v8_isolate::Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info)),
-            FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0),
+        let _scope = rt::scoped(v8_local_handle::HandleScope::new(FunctionCallbackInfo::<Value>::get_isolate(info)));
+        let instantiation_promise_resolver =
+            FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_promise_resolver();
+        Maybe::<bool>::to_checked(&PromiseResolver::reject(
+            Local::<PromiseResolver>::arrow(&raw const instantiation_promise_resolver),
+            v8_isolate::Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
+            FunctionCallbackInfo::<Value>::index(info, 0),
         ));
     }
 }
 
-/// {AddressValueToU64} as defined in the memory64 js-api spec.
+/// {address_value_to_u64} as defined in the memory64 js-api spec.
 /// Returns std::nullopt on error (exception or error set in the thrower), and
 /// the address value otherwise.
-pub unsafe fn AddressValueToU64(
+pub unsafe fn address_value_to_u64(
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
     value: DirectHandle<Object>,
     property_name: *const i8,
     address_type: AddressType,
-) -> __Cr_optional_15d95<usize> {
+) -> optional<usize> {
     match address_type {
-        address_type::kI32 => {
-            return {
-                let mut t_2 = rt::room!(__Cr_optional_15d95<u32>);
-                {
-                    rt::local!(v_1, __Cr_optional_15d95<usize>);
-                    t_2 = EnforceUint32(property_name, value, isolate, thrower);
-                    __Cr_optional_15d95::<usize>::ctor_u32_0(v_1, &raw mut t_2);
-                    *v_1
-                }
-            };
+        AddressType::I32 => {
+            let mut t = rt::room!(optional<u32>);
+            {
+                rt::local!(v, optional<usize>);
+                t = enforce_uint32(property_name, value, isolate, thrower);
+                optional::<usize>::construct_from_optional_move(v, &raw mut t);
+                *v
+            }
         }
-        address_type::kI64 => return EnforceBigIntUint64(property_name, value, isolate, thrower),
-        _ => {}
+        AddressType::I64 => enforce_bigint_uint64(property_name, value, isolate, thrower),
     }
-    // The enum value is coming from inside the sandbox and while the switch is
-    // exhaustive, it's not guaranteed that value is one of the declared values.
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-/// {AddressValueToU64} plus additional bounds checks.
-pub unsafe fn AddressValueToBoundedU64(
+/// {address_value_to_u64} plus additional bounds checks.
+pub unsafe fn address_value_to_bounded_u64(
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
     value: DirectHandle<Object>,
@@ -2979,35 +2843,35 @@ pub unsafe fn AddressValueToBoundedU64(
     address_type: AddressType,
     lower_bound: usize,
     upper_bound: usize,
-) -> __Cr_optional_15d95<usize> {
-    let mut maybe_address_value = AddressValueToU64(isolate, thrower, value, property_name, address_type);
-    if !maybe_address_value.__Cr_to_bool_const_b2e93() {
-        return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
+) -> optional<usize> {
+    let mut maybe_address_value = address_value_to_u64(isolate, thrower, value, property_name, address_type);
+    if !maybe_address_value.to_bool() {
+        return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
     }
-    let address_value = *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut maybe_address_value);
+    let address_value = *optional::<usize>::deref_mut(&raw mut maybe_address_value);
     if address_value < lower_bound {
-        ErrorThrower::RangeError(
+        ErrorThrower::range_error(
             thrower,
             c"%s: value %lu is below the lower bound %lx".as_ptr(),
             rt::va!(property_name, address_value, lower_bound),
         );
-        return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
+        return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
     }
     if address_value > upper_bound {
-        ErrorThrower::RangeError(
+        ErrorThrower::range_error(
             thrower,
             c"%s: value %lu is above the upper bound %lu".as_ptr(),
             rt::va!(property_name, address_value, upper_bound),
         );
-        return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
+        return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
     }
-    __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(address_value)
+    optional::from_v(address_value)
 }
 
 /// Returns std::nullopt on error (exception or error set in the thrower).
 /// The inner optional is std::nullopt if the property did not exist, and the
 /// address value otherwise.
-pub unsafe fn GetOptionalAddressValue(
+pub unsafe fn get_optional_address_value(
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
     descriptor: DirectHandle<JSReceiver>,
@@ -3016,20 +2880,18 @@ pub unsafe fn GetOptionalAddressValue(
     address_type: AddressType,
     lower_bound: isize,
     upper_bound: usize,
-) -> __Cr_optional_15d95<__Cr_optional_15d95<usize>> {
+) -> optional<optional<usize>> {
     let mut value = DirectHandle::<Object>::new();
-    if !JSReceiver::GetProperty(isolate, descriptor, property).internal_ToHandle_T_const_35_257d1(&raw mut value) {
-        return __Cr_optional_15d95::<__Cr_optional_15d95<usize>>::__Cr_new_nullopt_t_7c9c5(nullopt);
+    if !JSReceiver::get_property_str(isolate, descriptor, property).to_handle_direct_handle(&raw mut value) {
+        return optional::from_nullopt_t(NULLOPT);
     }
     // Web IDL: dictionary presence
     // https://heycam.github.io/webidl/#dfn-present
-    if IsUndefined(value.internal_op_deref_const_1a7e3()) {
+    if is_undefined_object(value.deref_object()) {
         // No exception, but no value either.
-        return __Cr_optional_15d95::<__Cr_optional_15d95<usize>>::__Cr_new_T_389_124fd(
-            __Cr_optional_15d95::<usize>::__Cr_new_2e22f(),
-        );
+        return optional::from_v(optional::<usize>::new_2());
     }
-    let mut maybe_address_value = AddressValueToBoundedU64(
+    let mut maybe_address_value = address_value_to_bounded_u64(
         isolate,
         thrower,
         value,
@@ -3038,25 +2900,23 @@ pub unsafe fn GetOptionalAddressValue(
         lower_bound as usize,
         upper_bound,
     );
-    if !maybe_address_value.__Cr_to_bool_const_b2e93() {
-        return __Cr_optional_15d95::<__Cr_optional_15d95<usize>>::__Cr_new_nullopt_t_7c9c5(nullopt);
+    if !maybe_address_value.to_bool() {
+        return optional::from_nullopt_t(NULLOPT);
     }
-    __Cr_optional_15d95::<__Cr_optional_15d95<usize>>::new_usize_ref_0(
-        *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut maybe_address_value),
-    )
+    optional::<optional<usize>>::from_v_usize_ref(*optional::<usize>::deref_mut(&raw mut maybe_address_value))
 }
 
 /// Fetch 'initial' or 'minimum' property from `descriptor`. If both are
-/// provided, a TypeError is thrown.
+/// provided, a type_error is thrown.
 /// Returns std::nullopt on error (exception or error set in the thrower).
-pub unsafe fn GetInitialOrMinimumProperty(
+pub unsafe fn get_initial_or_minimum_property(
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
     descriptor: DirectHandle<JSReceiver>,
     address_type: AddressType,
     upper_bound: usize,
-) -> __Cr_optional_15d95<usize> {
-    let mut maybe_maybe_initial = GetOptionalAddressValue(
+) -> optional<usize> {
+    let mut maybe_maybe_initial = get_optional_address_value(
         isolate,
         thrower,
         descriptor,
@@ -3066,949 +2926,885 @@ pub unsafe fn GetInitialOrMinimumProperty(
         0,
         upper_bound,
     );
-    if !__Cr_optional_15d95::<__Cr_optional_15d95<usize>>::__Cr_to_bool_const_7821f(&raw const maybe_maybe_initial) {
-        return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
+    if !optional::<optional<usize>>::to_bool_2(&raw const maybe_maybe_initial) {
+        return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
     }
-    let mut maybe_initial =
-        *__Cr_optional_15d95::<__Cr_optional_15d95<usize>>::__Cr_op_deref_c7901(&raw mut maybe_maybe_initial);
-    if !maybe_initial.__Cr_to_bool_const_b2e93() {
-        ErrorThrower::TypeError(thrower, c"Property 'initial' is required".as_ptr(), rt::va!());
-        return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
+    let mut maybe_initial = *optional::<optional<usize>>::deref_mut_2(&raw mut maybe_maybe_initial);
+    if !maybe_initial.to_bool() {
+        ErrorThrower::type_error(thrower, c"Property 'initial' is required".as_ptr(), rt::va!());
+        return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
     }
-    __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(*__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(
-        &raw mut maybe_initial,
-    ))
+    optional::from_v_ref(*optional::<usize>::deref_mut(&raw mut maybe_initial))
 }
 
-pub unsafe fn AddressValueFromUnsigned(isolate: *mut Isolate, type_: AddressType, value: u32) -> DirectHandle<Object> {
-    DirectHandle::<Object>::internal_new_T_674_f08ef(if type_ == address_type::kI64 {
-        internal_Cast_T_SourceLocation_520_d4b93::<BigInt, Object>(
-            BigInt::FromUint64_Isolate(isolate, value as usize, allocation_type::kYoung),
-            SourceLocation::CurrentIfDebug(),
-        )
+pub unsafe fn address_value_from_unsigned(
+    isolate: *mut Isolate,
+    type_: AddressType,
+    value: u32,
+) -> DirectHandle<Object> {
+    DirectHandle::from_handle(if matches!(type_, AddressType::I64) {
+        cast::<Handle<BigInt>, Handle<Object>, Object, BigInt>(BigInt::from_uint64::<Isolate, Factory>(
+            isolate,
+            value as usize,
+            AllocationType::Young,
+        ))
     } else {
-        Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
-            FactoryBase::<Factory>::NewNumberFromUint::<0>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                value,
-            ),
-        )
+        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_from_uint::<
+            Isolate,
+            { AllocationType::Young as u8 },
+        >(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            value,
+        ))
     })
 }
 
-pub unsafe fn DefaultReferenceValue(isolate: *mut Isolate, type_: ValueType) -> DirectHandle<HeapObject> {
+pub unsafe fn default_reference_value(isolate: *mut Isolate, type_: ValueType) -> DirectHandle<HeapObject> {
     // Use undefined for JS type (externref) but null for wasm types as wasm does
     // not know undefined.
-    if type_.base.is_reference_to(generic_kind::kExtern) {
-        return DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<Undefined>(
-            FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        );
+    if type_.base.is_reference_to(generic_kind::EXTERN) {
+        return DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ));
     } else if !type_.base.use_wasm_null() {
-        return DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<Null>(
-            FactoryBase::<Factory>::internal_null_value_df4cf(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        );
+        return DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ));
     }
-    DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<WasmNull>(FactoryBase::<Factory>::internal_wasm_null_b62c8(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+    DirectHandle::from_handle_wasm_null(FactoryBase::<Factory>::wasm_null(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>
     ))
 }
 
 /// Read the address type from a Memory or Table descriptor.
-pub unsafe fn GetAddressType(
+pub unsafe fn get_address_type(
     isolate: *mut Isolate,
     descriptor: DirectHandle<JSReceiver>,
     thrower: *mut ErrorThrower,
-) -> __Cr_optional_15d95<u8> {
+) -> optional<AddressType> {
     let mut address_value = DirectHandle::<Object>::new();
-    if !JSReceiver::GetProperty(isolate, descriptor, c"address".as_ptr())
-        .internal_ToHandle_T_const_35_257d1(&raw mut address_value)
+    if !JSReceiver::get_property_str(isolate, descriptor, c"address".as_ptr())
+        .to_handle_direct_handle(&raw mut address_value)
     {
-        return __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt);
+        return optional::<AddressType>::from_nullopt_t_address_type(NULLOPT);
     }
-    if IsUndefined(address_value.internal_op_deref_const_1a7e3()) {
-        return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(address_type::kI32);
+    if is_undefined_object(address_value.deref_object()) {
+        return optional::from_v(AddressType::I32);
     }
-    let mut address = DirectHandle::<String_>::new();
-    if !Object::ToString_Object_DirectHandle(isolate, address_value)
-        .internal_ToHandle_T_const_282_87837(&raw mut address)
-    {
-        return __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt);
+    let mut address = DirectHandle::<String>::new();
+    if !Object::to_string_object_direct_handle(isolate, address_value).to_handle(&raw mut address) {
+        return optional::<AddressType>::from_nullopt_t_address_type(NULLOPT);
     }
-    if String_::IsEqualTo::<0>(
-        address.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> { __data_: c"i64".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+    if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        address.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"i64".as_ptr(), __size: 3, _of: std::marker::PhantomData },
     ) {
-        return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(address_type::kI64);
+        return optional::from_v(AddressType::I64);
     }
-    if String_::IsEqualTo::<0>(
-        address.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> { __data_: c"i32".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+    if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        address.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"i32".as_ptr(), __size: 3, _of: std::marker::PhantomData },
     ) {
-        return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(address_type::kI32);
+        return optional::from_v(AddressType::I32);
     }
-    ErrorThrower::TypeError(
+    ErrorThrower::type_error(
         thrower,
         c"Unknown address type '%s'; pass 'i32' or 'i64'".as_ptr(),
         rt::va!(
-            rt::scoped(String_::ToCString(
-                address.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                std::ptr::null_mut::<usize>()
-            ))
-            .0
-            .get()
+            rt::scoped(String::to_c_string(address.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
         ),
     );
-    __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
+    optional::<AddressType>::from_nullopt_t_address_type(NULLOPT)
 }
 
 /// new WebAssembly.Table(descriptor) -> WebAssembly.Table
-pub unsafe fn Builtin_Impl_WebAssemblyTable(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    rt::local!(js_api_scope, WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Table()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn builtin_impl_web_assembly_table(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+    rt::object!(js_api_scope = WasmJSConstructorScope::construct(isolate, c"WebAssembly.Table()".as_ptr()));
     let thrower = WasmJSConstructorScope::thrower(js_api_scope);
-    if !CheckConstructCall(args, thrower, c"WebAssembly.Table".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !check_construct_call(args, thrower, c"WebAssembly.Table".as_ptr()) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut descriptor = Handle::<JSReceiver>::new();
-    if !TryCast_JSReceiver_Object_Handle(args.atOrUndefined(isolate, 1), &raw mut descriptor) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a table descriptor".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !try_cast_object_handle::<JSReceiver>(args.at_or_undefined(isolate, 1), &raw mut descriptor) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a table descriptor".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     // Parse the 'element' property of the `descriptor`.
     let mut value = DirectHandle::<Object>::new();
-    if !JSReceiver::GetProperty(
-        isolate,
-        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor),
-        c"element".as_ptr(),
-    )
-    .internal_ToHandle_T_const_35_257d1(&raw mut value)
+    if !JSReceiver::get_property_str(isolate, DirectHandle::<JSReceiver>::from_handle(descriptor), c"element".as_ptr())
+        .to_handle_direct_handle(&raw mut value)
     {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let mut string = DirectHandle::<String_>::new();
-    if !Object::ToString_Object_DirectHandle(isolate, value).internal_ToHandle_T_const_282_87837(&raw mut string) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    let mut string = DirectHandle::<String>::new();
+    if !Object::to_string_object_direct_handle(isolate, value).to_handle(&raw mut string) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
+    let enabled_features = WasmEnabledFeatures::from_isolate(isolate);
     // The JS api uses 'anyfunc' instead of 'funcref'.
-    let type_: ValueType = if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"anyfunc".as_ptr(),
-            __size_: 7,
+    let type_: ValueType = if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"anyfunc".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+    ) {
+        WASM_FUNC_REF.base.to_value_type()
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"externref".as_ptr(),
+            __size: 9,
             _of: std::marker::PhantomData,
         },
     ) {
-        kWasmFuncRef.base.to_ValueType()
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"externref".as_ptr(),
-            __size_: 9,
-            _of: std::marker::PhantomData,
-        },
-    ) {
-        kWasmExternRef.base.to_ValueType()
+        WASM_EXTERN_REF.base.to_value_type()
     } else if enabled_features.has_stringref()
-        && String_::IsEqualTo::<0>(
-            string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"stringref".as_ptr(),
-                __size_: 9,
+        && String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+            string.arrow().arrow().arrow(),
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"stringref".as_ptr(),
+                __size: 9,
                 _of: std::marker::PhantomData,
             },
         )
     {
-        kWasmStringRef.base.to_ValueType()
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"anyref".as_ptr(),
-            __size_: 6,
+        WASM_STRING_REF.base.to_value_type()
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"anyref".as_ptr(), __size: 6, _of: std::marker::PhantomData },
+    ) {
+        WASM_ANY_REF.base.to_value_type()
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"eqref".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+    ) {
+        WASM_EQ_REF.base.to_value_type()
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"structref".as_ptr(),
+            __size: 9,
             _of: std::marker::PhantomData,
         },
     ) {
-        kWasmAnyRef.base.to_ValueType()
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"eqref".as_ptr(),
-            __size_: 5,
+        WASM_STRUCT_REF.base.to_value_type()
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"arrayref".as_ptr(),
+            __size: 8,
             _of: std::marker::PhantomData,
         },
     ) {
-        kWasmEqRef.base.to_ValueType()
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"structref".as_ptr(),
-            __size_: 9,
-            _of: std::marker::PhantomData,
-        },
+        WASM_ARRAY_REF.base.to_value_type()
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"i31ref".as_ptr(), __size: 6, _of: std::marker::PhantomData },
     ) {
-        kWasmStructRef.base.to_ValueType()
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"arrayref".as_ptr(),
-            __size_: 8,
-            _of: std::marker::PhantomData,
-        },
-    ) {
-        kWasmArrayRef.base.to_ValueType()
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"i31ref".as_ptr(),
-            __size_: 6,
-            _of: std::marker::PhantomData,
-        },
-    ) {
-        kWasmI31Ref.base.to_ValueType()
+        WASM_I31_REF.base.to_value_type()
     } else {
-        ErrorThrower::TypeError(
+        ErrorThrower::type_error(
             thrower,
             c"Descriptor property 'element' must be a WebAssembly reference type".as_ptr(),
             rt::va!(),
         );
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     };
     // TODO(14616): Support shared types.
     // Parse the 'address' property of the `descriptor`.
     let mut maybe_address_type =
-        GetAddressType(isolate, DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor), thrower);
-    if !maybe_address_type.__Cr_to_bool_const_b2e93() {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        get_address_type(isolate, DirectHandle::<JSReceiver>::from_handle(descriptor), thrower);
+    if !maybe_address_type.to_bool() {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let address_type = *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut maybe_address_type);
+    let address_type = *optional::<AddressType>::deref_mut(&raw mut maybe_address_type);
     // Parse the 'initial' or 'minimum' property of the `descriptor`.
-    let mut maybe_initial = GetInitialOrMinimumProperty(
+    let mut maybe_initial = get_initial_or_minimum_property(
         isolate,
         thrower,
-        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor),
+        DirectHandle::<JSReceiver>::from_handle(descriptor),
         address_type,
         max_table_init_entries() as usize,
     );
-    if !maybe_initial.__Cr_to_bool_const_b2e93() {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !maybe_initial.to_bool() {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    const { assert!(kV8MaxWasmTableInitEntries <= kMaxUInt32 as usize) };
-    let initial = *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut maybe_initial) as u32;
+    const { assert!(V8_MAX_WASM_TABLE_INIT_ENTRIES <= MAX_UINT32 as usize) };
+    let initial = *optional::<usize>::deref_mut(&raw mut maybe_initial) as u32;
     // Parse the 'maximum' property of the `descriptor`.
-    let kNoMaximum = kMaxUInt64;
-    let mut maybe_maybe_maximum = GetOptionalAddressValue(
+    let no_maximum = MAX_UINT64;
+    let mut maybe_maybe_maximum = get_optional_address_value(
         isolate,
         thrower,
-        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor),
+        DirectHandle::<JSReceiver>::from_handle(descriptor),
         c"maximum".as_ptr(),
         c"Property 'maximum'".as_ptr(),
         address_type,
         initial as isize,
-        kNoMaximum,
+        no_maximum,
     );
-    if !__Cr_optional_15d95::<__Cr_optional_15d95<usize>>::__Cr_to_bool_const_7821f(&raw const maybe_maybe_maximum) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !optional::<optional<usize>>::to_bool_2(&raw const maybe_maybe_maximum) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let maybe_maximum =
-        *__Cr_optional_15d95::<__Cr_optional_15d95<usize>>::__Cr_op_deref_c7901(&raw mut maybe_maybe_maximum);
+    let maybe_maximum = *optional::<optional<usize>>::deref_mut_2(&raw mut maybe_maybe_maximum);
     let canonical_type = CanonicalValueType { base: type_.base };
     let mut initial_value = DirectHandle::<Object>::new();
-    let element = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    if initial > 0 && args.length() >= 3 && !IsUndefined(element.internal_op_deref_const_1a7e3()) {
+    let element = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2));
+    if initial > 0 && args.length() >= 3 && !is_undefined_object(element.deref_object()) {
         let mut error_message = std::ptr::null::<i8>();
-        if !JSToWasmObject(isolate, element, canonical_type, &raw mut error_message)
-            .internal_ToHandle_T_const_282_87837(&raw mut initial_value)
+        if !js_to_wasm_object(isolate, element, canonical_type, &raw mut error_message)
+            .to_handle(&raw mut initial_value)
         {
-            ErrorThrower::TypeError(
+            ErrorThrower::type_error(
                 thrower,
                 c"Argument 2 must be undefined or a value of type compatible with the type of the new table: %s."
                     .as_ptr(),
                 rt::va!(error_message),
             );
-            return WasmJSConstructorScope::AssertException(js_api_scope);
+            return WasmJSConstructorScope::assert_exception(js_api_scope);
         }
     } else {
-        initial_value = DirectHandle::<Object>::new_T_669::<HeapObject>(DefaultReferenceValue(isolate, type_));
+        initial_value = DirectHandle::<Object>::from_direct_handle_heap_object(default_reference_value(isolate, type_));
         if initial > 0 && type_.base.is_abstract_ref() {
             match type_.base.generic_kind() {
-                generic_kind::kString => {
-                    ErrorThrower::TypeError(
+                generic_kind::STRING => {
+                    ErrorThrower::type_error(
                         thrower,
                         c"Missing initial value when creating stringref table".as_ptr(),
                         rt::va!(),
                     );
-                    return WasmJSConstructorScope::AssertException(js_api_scope);
+                    return WasmJSConstructorScope::assert_exception(js_api_scope);
                 }
-                generic_kind::kStringViewWtf8 | generic_kind::kStringViewWtf16 | generic_kind::kStringViewIter => {
+                generic_kind::STRING_VIEW_WTF8 | generic_kind::STRING_VIEW_WTF16 | generic_kind::STRING_VIEW_ITER => {
                     {
-                        rt::temp!(t_1, basic_string<i8>);
-                        ErrorThrower::TypeError(
+                        rt::temp!(t, basic_string<i8>);
+                        ErrorThrower::type_error(
                             thrower,
                             c"%s has no JS representation".as_ptr(),
-                            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
-                                ValueTypeBase::name(t_1.p(), &raw const type_.base);
-                                t_1.live()
+                            rt::va!(<basic_string<i8>>::c_str({
+                                ValueTypeBase::name(t.p(), &raw const type_.base);
+                                t.live()
                             })),
                         );
                     }
-                    return WasmJSConstructorScope::AssertException(js_api_scope);
+                    return WasmJSConstructorScope::assert_exception(js_api_scope);
                 }
                 _ => {}
             }
         }
     }
     let mut map = DirectHandle::<Map>::new();
-    if !GetDerivedMap(isolate, args).internal_ToHandle_T_const_282_87837(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !get_derived_map(isolate, args).to_handle(&raw mut map) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut dispatch_table = DirectHandle::<WasmDispatchTable>::new();
     // note: unused if previous param is false
-    let table_obj = WasmTableObject::New(
+    let table_obj = WasmTableObject::make(
         isolate,
         DirectHandle::<WasmTrustedInstanceData>::new(),
         type_,
         canonical_type,
         initial,
-        maybe_maximum.base.base.base.base.base.__Cr_has_value_const_bef97(),
-        __Cr_optional_15d95::<usize>::__Cr_value_or_i32_i32_ref_const_557_45101(&raw const maybe_maximum, &mut 0),
+        maybe_maximum.base.base.base.base.base.has_value(),
+        optional::<usize>::value_or_usize_i32(&raw const maybe_maximum, &mut 0),
         initial_value,
         address_type,
         &raw mut dispatch_table,
-        MaybeDirectHandle::<Map>::new_T_259::<Map>(map),
+        MaybeDirectHandle::<Map>::from_direct_handle(map),
     );
-    Tagged_Object::new_TaggedImpl_1_usize(table_obj.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(table_obj.deref().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyTable(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // new WebAssembly.Table(descriptor) -> WebAssembly.Table
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_WebAssemblyTable(args, isolate).base.ptr()
+        builtin_impl_web_assembly_table(args, isolate).base.ptr()
     }
 }
 
 /// new WebAssembly.Memory(descriptor) -> WebAssembly.Memory
-pub unsafe fn Builtin_Impl_WebAssemblyMemory(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    rt::local!(js_api_scope, WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Memory()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn builtin_impl_web_assembly_memory(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+    rt::object!(js_api_scope = WasmJSConstructorScope::construct(isolate, c"WebAssembly.Memory()".as_ptr()));
     let thrower = WasmJSConstructorScope::thrower(js_api_scope);
-    if !CheckConstructCall(args, thrower, c"WebAssembly.Memory".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !check_construct_call(args, thrower, c"WebAssembly.Memory".as_ptr()) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut descriptor = Handle::<JSReceiver>::new();
-    if !TryCast_JSReceiver_Object_Handle(args.atOrUndefined(isolate, 1), &raw mut descriptor) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a memory descriptor".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !try_cast_object_handle::<JSReceiver>(args.at_or_undefined(isolate, 1), &raw mut descriptor) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a memory descriptor".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     // Parse the 'address' property of the `descriptor`.
     let mut maybe_address_type =
-        GetAddressType(isolate, DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor), thrower);
-    if !maybe_address_type.__Cr_to_bool_const_b2e93() {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        get_address_type(isolate, DirectHandle::<JSReceiver>::from_handle(descriptor), thrower);
+    if !maybe_address_type.to_bool() {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let address_type = *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut maybe_address_type);
+    let address_type = *optional::<AddressType>::deref_mut(&raw mut maybe_address_type);
     let max_supported_pages: usize =
-        if address_type == address_type::kI64 { kSpecMaxMemory64Pages } else { kSpecMaxMemory32Pages };
+        if matches!(address_type, AddressType::I64) { SPEC_MAX_MEMORY64_PAGES } else { SPEC_MAX_MEMORY32_PAGES };
     // {max_supported_pages} will actually be in integer range. That's the type
     // {WasmMemoryObject::New} uses.
-    const { assert!(kSpecMaxMemory32Pages < kMaxInt as usize) };
-    const { assert!(kSpecMaxMemory64Pages < kMaxInt as usize) };
+    const { assert!(SPEC_MAX_MEMORY32_PAGES < MAX_INT as usize) };
+    const { assert!(SPEC_MAX_MEMORY64_PAGES < MAX_INT as usize) };
     // Parse the 'initial' or 'minimum' property of the `descriptor`.
-    let mut maybe_initial = GetInitialOrMinimumProperty(
+    let mut maybe_initial = get_initial_or_minimum_property(
         isolate,
         thrower,
-        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor),
+        DirectHandle::<JSReceiver>::from_handle(descriptor),
         address_type,
         max_supported_pages,
     );
-    if !maybe_initial.__Cr_to_bool_const_b2e93() {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !maybe_initial.to_bool() {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let initial = *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut maybe_initial);
+    let initial = *optional::<usize>::deref_mut(&raw mut maybe_initial);
     // Parse the 'maximum' property of the `descriptor`.
-    let mut maybe_maybe_maximum = GetOptionalAddressValue(
+    let mut maybe_maybe_maximum = get_optional_address_value(
         isolate,
         thrower,
-        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor),
+        DirectHandle::<JSReceiver>::from_handle(descriptor),
         c"maximum".as_ptr(),
         c"Property 'maximum'".as_ptr(),
         address_type,
         initial as isize,
         max_supported_pages,
     );
-    if !__Cr_optional_15d95::<__Cr_optional_15d95<usize>>::__Cr_to_bool_const_7821f(&raw const maybe_maybe_maximum) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !optional::<optional<usize>>::to_bool_2(&raw const maybe_maybe_maximum) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let mut maybe_maximum =
-        *__Cr_optional_15d95::<__Cr_optional_15d95<usize>>::__Cr_op_deref_c7901(&raw mut maybe_maybe_maximum);
+    let mut maybe_maximum = *optional::<optional<usize>>::deref_mut_2(&raw mut maybe_maybe_maximum);
     // Parse the 'shared' property of the `descriptor`.
     let mut value = DirectHandle::<Object>::new();
-    if !JSReceiver::GetProperty(
-        isolate,
-        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor),
-        c"shared".as_ptr(),
-    )
-    .internal_ToHandle_T_const_35_257d1(&raw mut value)
+    if !JSReceiver::get_property_str(isolate, DirectHandle::<JSReceiver>::from_handle(descriptor), c"shared".as_ptr())
+        .to_handle_direct_handle(&raw mut value)
     {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(Object::BooleanValue::<Isolate>(
-        value.internal_op_deref_const_1a7e3(),
-        isolate,
-    ));
-    // Throw TypeError if shared is true, and the descriptor has no "maximum".
-    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared)
-        && !maybe_maximum.base.base.base.base.base.__Cr_has_value_const_bef97()
+    let shared =
+        StrongAlias::<SharedFlagTag, bool>::from_move(Object::boolean_value::<Isolate>(value.deref_object(), isolate));
+    // Throw type_error if shared is true, and the descriptor has no "maximum".
+    if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared)
+        && !maybe_maximum.base.base.base.base.base.has_value()
     {
-        ErrorThrower::TypeError(thrower, c"If shared is true, maximum property should be defined.".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        ErrorThrower::type_error(
+            thrower,
+            c"If shared is true, maximum property should be defined.".as_ptr(),
+            rt::va!(),
+        );
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut map = DirectHandle::<Map>::new();
-    if !GetDerivedMap(isolate, args).internal_ToHandle_T_const_282_87837(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !get_derived_map(isolate, args).to_handle(&raw mut map) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut memory_obj = DirectHandle::<WasmMemoryObject>::new();
-    if !WasmMemoryObject::New(
+    if !WasmMemoryObject::make_i32(
         isolate,
         initial as i32,
-        if maybe_maximum.__Cr_to_bool_const_b2e93() {
-            *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut maybe_maximum) as i32
+        if maybe_maximum.to_bool() {
+            *optional::<usize>::deref_mut(&raw mut maybe_maximum) as i32
         } else {
-            WasmMemoryObject::kNoMaximum
+            WasmMemoryObject::NO_MAXIMUM
         },
         shared,
         address_type,
-        MaybeDirectHandle::<Map>::new_T_259::<Map>(map),
+        MaybeDirectHandle::<Map>::from_direct_handle(map),
     )
-    .internal_ToHandle_T_const_282_87837(&raw mut memory_obj)
+    .to_handle(&raw mut memory_obj)
     {
-        ErrorThrower::RangeError(thrower, c"could not allocate memory".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        ErrorThrower::range_error(thrower, c"could not allocate memory".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     // The JSArrayBuffer will be allocated lazily later.
-    Tagged_Object::new_TaggedImpl_1_usize(memory_obj.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(memory_obj.deref().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyMemory(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // new WebAssembly.Memory(descriptor) -> WebAssembly.Memory
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_WebAssemblyMemory(args, isolate).base.ptr()
+        builtin_impl_web_assembly_memory(args, isolate).base.ptr()
     }
 }
 
 /// new WebAssembly.MemoryMapDescriptor(size) -> WebAssembly.MemoryMapDescriptor
-pub unsafe fn WebAssemblyMemoryMapDescriptorImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.MemoryMapDescriptor()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
-    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts_9c661();
-    if !FunctionCallbackInfo::<Value>::IsConstructCall(info) {
-        ErrorThrower::TypeError(
+pub unsafe fn web_assembly_memory_map_descriptor_impl(info: *const FunctionCallbackInfo<Value>) {
+    check_3!((*V8_FLAGS.p()).wasm_memory_control, c"v8_flags.wasm_memory_control");
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.MemoryMapDescriptor()".as_ptr()));
+    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts();
+    if !FunctionCallbackInfo::<Value>::is_construct_call(info) {
+        ErrorThrower::type_error(
             thrower,
             c"WebAssembly.MemoryMapDescriptor must be invoked with 'new'".as_ptr(),
             rt::va!(),
         );
         return;
     }
-    let mut size = EnforceUint32(
+    let mut size = enforce_uint32(
         c"size".as_ptr(),
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0)) as *const Data,
-            false,
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
         ),
         i_isolate,
         thrower,
     );
-    if !size.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    if !size.base.base.base.base.base.has_value() {
         return;
     }
-    let mut descriptor_obj = Local::<crate::include::v8_object::Object>::new();
-    if !MaybeLocal::<crate::include::v8_object::Object>::v8_ToLocal_T_const_756_2b9e9(
-        &WasmMemoryMapDescriptor::NewFromAnonymous(
+    let mut descriptor_obj = Local::<v8_object::Object>::new();
+    if !MaybeLocal::<v8_object::Object>::to_local(
+        &WasmMemoryMapDescriptor::new_from_anonymous(
             isolate,
-            *__Cr_optional_15d95::<u32>::__Cr_value_f7c19(&raw mut size) as usize,
-            FunctionCallbackInfo::<Value>::This::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-            >(info),
+            *optional::<u32>::value_mut(&raw mut size) as usize,
+            FunctionCallbackInfo::<Value>::this_(info),
         ),
         &raw mut descriptor_obj,
     ) {
-        ErrorThrower::RuntimeError(thrower, c"Failed to create a MemoryMapDescriptor".as_ptr(), rt::va!());
+        ErrorThrower::runtime_error(thrower, c"Failed to create a MemoryMapDescriptor".as_ptr(), rt::va!());
         return;
     }
-    ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
+    ReturnValue::<Value>::set_local::<v8_object::Object>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
         descriptor_obj,
     );
 }
 
 /// Determines the type encoded in a value type property (e.g. type reflection).
 /// Returns std::nullopt if there was an exception, or the decoded type upon
-/// success (set to {wasm::kWasmVoid} in case the type could not be properly
+/// success (set to {wasm::WASM_VOID} in case the type could not be properly
 /// recognized).
-pub unsafe fn GetValueType(
+pub unsafe fn get_value_type(
     isolate: *mut Isolate,
     maybe: MaybeDirectHandle<Object>,
     enabled_features: WasmEnabledFeatures,
-) -> __Cr_optional_15d95<ValueType> {
+) -> optional<ValueType> {
     let mut value = DirectHandle::<Object>::new();
-    if !maybe.internal_ToHandle_T_const_282_87837(&raw mut value) {
-        return __Cr_optional_15d95::<ValueType>::__Cr_new_nullopt_t_7c9c5(nullopt);
+    if !maybe.to_handle(&raw mut value) {
+        return optional::from_nullopt_t(NULLOPT);
     }
-    let mut string = DirectHandle::<String_>::new();
-    if !Object::ToString_Object_DirectHandle(isolate, value).internal_ToHandle_T_const_282_87837(&raw mut string) {
-        return __Cr_optional_15d95::<ValueType>::__Cr_new_nullopt_t_7c9c5(nullopt);
+    let mut string = DirectHandle::<String>::new();
+    if !Object::to_string_object_direct_handle(isolate, value).to_handle(&raw mut string) {
+        return optional::from_nullopt_t(NULLOPT);
     }
-    if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> { __data_: c"i32".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+    if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"i32".as_ptr(), __size: 3, _of: std::marker::PhantomData },
     ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentValueType_ref_0(kWasmI32);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> { __data_: c"f32".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+        return optional::<ValueType>::from_v_independent_value_type(WASM_I32);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"f32".as_ptr(), __size: 3, _of: std::marker::PhantomData },
     ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentValueType_ref_0(kWasmF32);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> { __data_: c"i64".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+        return optional::<ValueType>::from_v_independent_value_type(WASM_F32);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"i64".as_ptr(), __size: 3, _of: std::marker::PhantomData },
     ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentValueType_ref_0(kWasmI64);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> { __data_: c"f64".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+        return optional::<ValueType>::from_v_independent_value_type(WASM_I64);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"f64".as_ptr(), __size: 3, _of: std::marker::PhantomData },
     ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentValueType_ref_0(kWasmF64);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"v128".as_ptr(),
-            __size_: 4,
+        return optional::<ValueType>::from_v_independent_value_type(WASM_F64);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"v128".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+    ) {
+        return optional::<ValueType>::from_v_independent_value_type(WASM_S128);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"externref".as_ptr(),
+            __size: 9,
             _of: std::marker::PhantomData,
         },
     ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentValueType_ref_0(kWasmS128);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"externref".as_ptr(),
-            __size_: 9,
-            _of: std::marker::PhantomData,
-        },
-    ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentHeapType_ref_0(kWasmExternRef);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"anyfunc".as_ptr(),
-            __size_: 7,
-            _of: std::marker::PhantomData,
-        },
+        return optional::<ValueType>::from_v_independent_heap_type(WASM_EXTERN_REF);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"anyfunc".as_ptr(), __size: 7, _of: std::marker::PhantomData },
     ) {
         // The JS api spec uses 'anyfunc' instead of 'funcref'.
-        return __Cr_optional_15d95::<ValueType>::new_IndependentHeapType_ref_0(kWasmFuncRef);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"eqref".as_ptr(),
-            __size_: 5,
-            _of: std::marker::PhantomData,
-        },
+        return optional::<ValueType>::from_v_independent_heap_type(WASM_FUNC_REF);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"eqref".as_ptr(), __size: 5, _of: std::marker::PhantomData },
     ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentHeapType_ref_0(kWasmEqRef);
+        return optional::<ValueType>::from_v_independent_heap_type(WASM_EQ_REF);
     } else if enabled_features.has_stringref()
-        && String_::IsEqualTo::<0>(
-            string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"stringref".as_ptr(),
-                __size_: 9,
+        && String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+            string.arrow().arrow().arrow(),
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"stringref".as_ptr(),
+                __size: 9,
                 _of: std::marker::PhantomData,
             },
         )
     {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentHeapType_ref_0(kWasmStringRef);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"anyref".as_ptr(),
-            __size_: 6,
+        return optional::<ValueType>::from_v_independent_heap_type(WASM_STRING_REF);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"anyref".as_ptr(), __size: 6, _of: std::marker::PhantomData },
+    ) {
+        return optional::<ValueType>::from_v_independent_heap_type(WASM_ANY_REF);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"structref".as_ptr(),
+            __size: 9,
             _of: std::marker::PhantomData,
         },
     ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentHeapType_ref_0(kWasmAnyRef);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"structref".as_ptr(),
-            __size_: 9,
+        return optional::<ValueType>::from_v_independent_heap_type(WASM_STRUCT_REF);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"arrayref".as_ptr(),
+            __size: 8,
             _of: std::marker::PhantomData,
         },
     ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentHeapType_ref_0(kWasmStructRef);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"arrayref".as_ptr(),
-            __size_: 8,
-            _of: std::marker::PhantomData,
-        },
+        return optional::<ValueType>::from_v_independent_heap_type(WASM_ARRAY_REF);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"i31ref".as_ptr(), __size: 6, _of: std::marker::PhantomData },
     ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentHeapType_ref_0(kWasmArrayRef);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"i31ref".as_ptr(),
-            __size_: 6,
-            _of: std::marker::PhantomData,
-        },
+        return optional::<ValueType>::from_v_independent_heap_type(WASM_I31_REF);
+    } else if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+        string.arrow().arrow().arrow(),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"exnref".as_ptr(), __size: 6, _of: std::marker::PhantomData },
     ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentHeapType_ref_0(kWasmI31Ref);
-    } else if String_::IsEqualTo::<0>(
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"exnref".as_ptr(),
-            __size_: 6,
-            _of: std::marker::PhantomData,
-        },
-    ) {
-        return __Cr_optional_15d95::<ValueType>::new_IndependentHeapType_ref_0(kWasmExnRef);
+        return optional::<ValueType>::from_v_independent_heap_type(WASM_EXN_REF);
     }
     // Unrecognized type.
-    __Cr_optional_15d95::<ValueType>::new_IndependentHeapType_ref_0(kWasmVoid)
+    optional::<ValueType>::from_v_independent_heap_type(WASM_VOID)
 }
 
-pub unsafe fn ToI32(isolate: *mut Isolate, value: DirectHandle<Object>, i32_value: *mut i32) -> bool {
-    if !IsUndefined(value.internal_op_deref_const_1a7e3()) {
+pub unsafe fn to_i32(isolate: *mut Isolate, value: DirectHandle<Object>, i32_value: *mut i32) -> bool {
+    if !is_undefined_object(value.deref_object()) {
         let mut int32_value = DirectHandle::<Object>::new();
-        if !Object::ToInt32_Object_DirectHandle(isolate, value)
-            .internal_ToHandle_T_const_282_02e1b::<Object>(&raw mut int32_value)
-        {
+        if !Object::to_int32_direct_handle(isolate, value).to_handle_2::<Object>(&raw mut int32_value) {
             return false;
         }
-        *i32_value = NumberToInt32(int32_value.internal_op_deref_const_1a7e3());
+        *i32_value = number_to_int32(int32_value.deref_object());
     }
     true
 }
 
-pub unsafe fn ToI64(isolate: *mut Isolate, value: DirectHandle<Object>, i64_value: *mut isize) -> bool {
-    if !IsUndefined(value.internal_op_deref_const_1a7e3()) {
+pub unsafe fn to_i64(isolate: *mut Isolate, value: DirectHandle<Object>, i64_value: *mut isize) -> bool {
+    if !is_undefined_object(value.deref_object()) {
         let mut bigint_value = DirectHandle::<BigInt>::new();
-        if !BigInt::FromObject_DirectHandle(isolate, value).internal_ToHandle_T_const_282_87837(&raw mut bigint_value) {
+        if !BigInt::from_object_direct_handle(isolate, value).to_handle(&raw mut bigint_value) {
             return false;
         }
-        *i64_value = BigInt::AsInt64(
-            bigint_value.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            std::ptr::null_mut::<bool>(),
-        );
+        *i64_value = BigInt::as_int64(bigint_value.arrow().arrow().arrow(), std::ptr::null_mut::<bool>());
     }
     true
 }
 
-pub unsafe fn ToF32(isolate: *mut Isolate, value: DirectHandle<Object>, f32_value: *mut f32) -> bool {
-    if !IsUndefined(value.internal_op_deref_const_1a7e3()) {
-        let mut number_value = DirectHandle_Number::new();
-        if !Object::ToNumber_Object_DirectHandle(isolate, value)
-            .internal_ToHandle_T_const_282_87837(&raw mut number_value)
-        {
+pub unsafe fn to_f32(isolate: *mut Isolate, value: DirectHandle<Object>, f32_value: *mut f32) -> bool {
+    if !is_undefined_object(value.deref_object()) {
+        let mut number_value = DirectHandleHeapNumber::new();
+        if !Object::to_number_object_direct_handle(isolate, value).to_handle(&raw mut number_value) {
             return false;
         }
-        *f32_value = DoubleToFloat32(Object::NumberValue_Tagged_Number(number_value.internal_op_deref_const_8c205()));
+        *f32_value = double_to_float32(Object::number_value(number_value.deref_3()));
     }
     true
 }
 
-pub unsafe fn ToF64(isolate: *mut Isolate, value: DirectHandle<Object>, f64_value: *mut f64) -> bool {
-    if !IsUndefined(value.internal_op_deref_const_1a7e3()) {
-        let mut number_value = DirectHandle_Number::new();
-        if !Object::ToNumber_Object_DirectHandle(isolate, value)
-            .internal_ToHandle_T_const_282_87837(&raw mut number_value)
-        {
+pub unsafe fn to_f64(isolate: *mut Isolate, value: DirectHandle<Object>, f64_value: *mut f64) -> bool {
+    if !is_undefined_object(value.deref_object()) {
+        let mut number_value = DirectHandleHeapNumber::new();
+        if !Object::to_number_object_direct_handle(isolate, value).to_handle(&raw mut number_value) {
             return false;
         }
-        *f64_value = Object::NumberValue_Tagged_Number(number_value.internal_op_deref_const_8c205());
+        *f64_value = Object::number_value(number_value.deref_3());
     }
     true
 }
 
 /// new WebAssembly.Global(descriptor[, value])
-pub unsafe fn Builtin_Impl_WebAssemblyGlobal(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    rt::local!(js_api_scope, WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Global()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn builtin_impl_web_assembly_global(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+    rt::object!(js_api_scope = WasmJSConstructorScope::construct(isolate, c"WebAssembly.Global()".as_ptr()));
     let thrower = WasmJSConstructorScope::thrower(js_api_scope);
-    if !CheckConstructCall(args, thrower, c"WebAssembly.Global".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !check_construct_call(args, thrower, c"WebAssembly.Global".as_ptr()) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut descriptor = Handle::<JSReceiver>::new();
-    if !TryCast_JSReceiver_Object_Handle(args.atOrUndefined(isolate, 1), &raw mut descriptor) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a global descriptor".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !try_cast_object_handle::<JSReceiver>(args.at_or_undefined(isolate, 1), &raw mut descriptor) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a global descriptor".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
+    let enabled_features = WasmEnabledFeatures::from_isolate(isolate);
     // The descriptor's 'mutable'.
     let mut value = DirectHandle::<Object>::new();
-    if !JSReceiver::GetProperty(
-        isolate,
-        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor),
-        c"mutable".as_ptr(),
-    )
-    .internal_ToHandle_T_const_35_257d1(&raw mut value)
+    if !JSReceiver::get_property_str(isolate, DirectHandle::<JSReceiver>::from_handle(descriptor), c"mutable".as_ptr())
+        .to_handle_direct_handle(&raw mut value)
     {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let is_mutable = Object::BooleanValue::<Isolate>(value.internal_op_deref_const_1a7e3(), isolate);
+    let is_mutable = Object::boolean_value::<Isolate>(value.deref_object(), isolate);
     if is_mutable {
-        Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kWasmMutableGlobals);
+        Isolate::count_usage(isolate, UseCounterFeature::WasmMutableGlobals);
     }
     // The descriptor's type, called 'value'. It is called 'value' because this
     // descriptor is planned to be reused as the global's type for reflection,
     // so calling it 'type' is redundant.
-    let maybe = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(JSReceiver::GetProperty(
+    let maybe = MaybeDirectHandle::<Object>::from_maybe_handle(JSReceiver::get_property_str(
         isolate,
-        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor),
+        DirectHandle::<JSReceiver>::from_handle(descriptor),
         c"value".as_ptr(),
     ));
-    let mut maybe_type = GetValueType(isolate, maybe, enabled_features);
-    if !maybe_type.__Cr_to_bool_const_b2e93() {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    let mut maybe_type = get_value_type(isolate, maybe, enabled_features);
+    if !maybe_type.to_bool() {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let type_ = *__Cr_optional_15d95::<ValueType>::__Cr_op_deref_67575(&raw mut maybe_type);
-    if kWasmVoid.base.op_eq(type_) {
-        ErrorThrower::TypeError(thrower, c"Descriptor property 'value' must be a WebAssembly type".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    let type_ = *optional::<ValueType>::deref_mut(&raw mut maybe_type);
+    if WASM_VOID.base.eq(type_) {
+        ErrorThrower::type_error(
+            thrower,
+            c"Descriptor property 'value' must be a WebAssembly type".as_ptr(),
+            rt::va!(),
+        );
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     // Convert value to a WebAssembly value, the default value is 0.
-    let value_arg = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
+    let value_arg = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2));
     let mut i32_value: i32 = 0;
     let mut i64_value: isize = 0;
     let mut f32_value: f32 = 0.0;
     let mut f64_value: f64 = 0.0;
     let mut ref_value = DirectHandle::<Object>::new();
-    let on_1 = type_.base.kind();
-    match on_1 {
-        kI32 => {
-            if !ToI32(isolate, value_arg, &raw mut i32_value) {
-                return WasmJSConstructorScope::AssertException(js_api_scope);
+    let on = type_.base.kind();
+    match on {
+        ValueKind::I32 => {
+            if !to_i32(isolate, value_arg, &raw mut i32_value) {
+                return WasmJSConstructorScope::assert_exception(js_api_scope);
             }
         }
-        kI64 => {
-            if !ToI64(isolate, value_arg, &raw mut i64_value) {
-                return WasmJSConstructorScope::AssertException(js_api_scope);
+        ValueKind::I64 => {
+            if !to_i64(isolate, value_arg, &raw mut i64_value) {
+                return WasmJSConstructorScope::assert_exception(js_api_scope);
             }
         }
-        kF32 => {
-            if !ToF32(isolate, value_arg, &raw mut f32_value) {
-                return WasmJSConstructorScope::AssertException(js_api_scope);
+        ValueKind::F32 => {
+            if !to_f32(isolate, value_arg, &raw mut f32_value) {
+                return WasmJSConstructorScope::assert_exception(js_api_scope);
             }
         }
-        kF64 => {
-            if !ToF64(isolate, value_arg, &raw mut f64_value) {
-                return WasmJSConstructorScope::AssertException(js_api_scope);
+        ValueKind::F64 => {
+            if !to_f64(isolate, value_arg, &raw mut f64_value) {
+                return WasmJSConstructorScope::assert_exception(js_api_scope);
             }
         }
-        kRef | kRefNull => {
-            if on_1 == kRef {
+        ValueKind::Ref | ValueKind::RefNull => {
+            if on == ValueKind::Ref {
                 if args.length() < 3 {
-                    ErrorThrower::TypeError(thrower, c"Non-defaultable global needs initial value".as_ptr(), rt::va!());
-                    return WasmJSConstructorScope::AssertException(js_api_scope);
+                    ErrorThrower::type_error(
+                        thrower,
+                        c"Non-defaultable global needs initial value".as_ptr(),
+                        rt::va!(),
+                    );
+                    return WasmJSConstructorScope::assert_exception(js_api_scope);
                 }
             }
             // We need the wasm default value {null} over {undefined}.
             if args.length() < 3 {
-                ref_value = DirectHandle::<Object>::new_T_669::<HeapObject>(DefaultReferenceValue(isolate, type_));
+                ref_value =
+                    DirectHandle::<Object>::from_direct_handle_heap_object(default_reference_value(isolate, type_));
             } else {
                 let mut error_message = std::ptr::null::<i8>();
                 // While the JS API generally allows indexed types, it currently has
                 // no way to specify such types in `new WebAssembly.Global(...)`.
                 // TODO(14034): Fix this if that changes.
                 let canonical_type = CanonicalValueType { base: type_.base };
-                if !JSToWasmObject(isolate, value_arg, canonical_type, &raw mut error_message)
-                    .internal_ToHandle_T_const_282_87837(&raw mut ref_value)
+                if !js_to_wasm_object(isolate, value_arg, canonical_type, &raw mut error_message)
+                    .to_handle(&raw mut ref_value)
                 {
-                    ErrorThrower::TypeError(thrower, c"%s".as_ptr(), rt::va!(error_message));
-                    return WasmJSConstructorScope::AssertException(js_api_scope);
+                    ErrorThrower::type_error(thrower, c"%s".as_ptr(), rt::va!(error_message));
+                    return WasmJSConstructorScope::assert_exception(js_api_scope);
                 }
             }
         }
-        kS128 => {
-            ErrorThrower::TypeError(
+        ValueKind::S128 => {
+            ErrorThrower::type_error(
                 thrower,
                 c"A global of type 'v128' cannot be created in JavaScript".as_ptr(),
                 rt::va!(),
             );
-            return WasmJSConstructorScope::AssertException(js_api_scope);
+            return WasmJSConstructorScope::assert_exception(js_api_scope);
         }
-        kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+        ValueKind::I8 | ValueKind::I16 | ValueKind::F16 | ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
+            unreachable!();
         }
-        _ => {}
     }
     let mut map = DirectHandle::<Map>::new();
-    if !GetDerivedMap(isolate, args).internal_ToHandle_T_const_282_87837(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !get_derived_map(isolate, args).to_handle(&raw mut map) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let offset: u32 = 0;
-    let maybe_global_obj = WasmGlobalObject::New(
+    let maybe_global_obj = WasmGlobalObject::make(
         isolate,
         DirectHandle::<WasmTrustedInstanceData>::new(),
-        MaybeDirectHandle_Union_ByteArray_FixedArray::new(),
+        MaybeDirectHandleByteArray::new(),
         type_,
         offset as i32,
         is_mutable,
-        MaybeDirectHandle::<Map>::new_T_259::<Map>(map),
+        MaybeDirectHandle::<Map>::from_direct_handle(map),
     );
     let mut global_obj = DirectHandle::<WasmGlobalObject>::new();
-    if !maybe_global_obj.internal_ToHandle_T_const_282_87837(&raw mut global_obj) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !maybe_global_obj.to_handle(&raw mut global_obj) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     match type_.base.kind() {
-        kI32 => {
-            WasmGlobalObject::SetI32(global_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i32_value);
+        ValueKind::I32 => {
+            WasmGlobalObject::set_i32(global_obj.arrow().arrow().arrow(), i32_value);
         }
-        kI64 => {
-            WasmGlobalObject::SetI64(global_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i64_value);
+        ValueKind::I64 => {
+            WasmGlobalObject::set_i64(global_obj.arrow().arrow().arrow(), i64_value);
         }
-        kF32 => {
-            WasmGlobalObject::SetF32(global_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow(), f32_value);
+        ValueKind::F32 => {
+            WasmGlobalObject::set_f32(global_obj.arrow().arrow().arrow(), f32_value);
         }
-        kF64 => {
-            WasmGlobalObject::SetF64(global_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow(), f64_value);
+        ValueKind::F64 => {
+            WasmGlobalObject::set_f64(global_obj.arrow().arrow().arrow(), f64_value);
         }
-        kRef | kRefNull => {
-            WasmGlobalObject::SetRef(global_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow(), ref_value);
+        ValueKind::Ref | ValueKind::RefNull => {
+            WasmGlobalObject::set_ref(global_obj.arrow().arrow().arrow(), ref_value);
         }
-        kS128 | kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+        ValueKind::S128
+        | ValueKind::I8
+        | ValueKind::I16
+        | ValueKind::F16
+        | ValueKind::Void
+        | ValueKind::Top
+        | ValueKind::Bottom => {
+            unreachable!();
         }
-        _ => {}
     }
-    Tagged_Object::new_TaggedImpl_1_usize(global_obj.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(global_obj.deref().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyGlobal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // new WebAssembly.Global(descriptor[, value])
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_WebAssemblyGlobal(args, isolate).base.ptr()
+        builtin_impl_web_assembly_global(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn GetIterableLength(isolate: *mut Isolate, iterable: DirectHandle<JSReceiver>) -> u32 {
+pub unsafe fn get_iterable_length(isolate: *mut Isolate, iterable: DirectHandle<JSReceiver>) -> u32 {
     let mut property = DirectHandle::<Object>::new();
-    if !JSReceiver::GetProperty_DirectHandle_Name(isolate, iterable, DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_length_string_e82f3(Isolate::factory(isolate) as *mut FactoryBase<Factory>))).internal_ToHandle_T_const_35_257d1(&raw mut property) {
-        return kMaxUInt32;
+    if !JSReceiver::get_property(
+        isolate,
+        iterable,
+        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>)),
+    )
+    .to_handle_direct_handle(&raw mut property)
+    {
+        return MAX_UINT32;
     }
     let mut length: u32 = 0;
-    if Object::ToArrayIndex(property.internal_op_deref_const_1a7e3(), &raw mut length) {
+    if Object::to_array_index(property.deref_object(), &raw mut length) {
         return length;
     }
-    if IsSmi_Tagged_Object(property.internal_op_deref_const_1a7e3()) {
-        return kMaxUInt32;
+    if is_smi_object(property.deref_object()) {
+        return MAX_UINT32;
     }
-    let mut length_str = DirectHandle::<String_>::new();
-    if !Object::ToString_Object_DirectHandle(isolate, property).internal_ToHandle_T_const_282_87837(&raw mut length_str)
-    {
-        return kMaxUInt32;
+    let mut length_str = DirectHandle::<String>::new();
+    if !Object::to_string_object_direct_handle(isolate, property).to_handle(&raw mut length_str) {
+        return MAX_UINT32;
     }
-    if !String_::AsArrayIndex(length_str.op_arrow().internal_op_arrow_const_e867b().op_arrow(), &raw mut length) {
-        return kMaxUInt32;
+    if !String::as_array_index(length_str.arrow().arrow().arrow(), &raw mut length) {
+        return MAX_UINT32;
     }
     length
 }
 
 /// WebAssembly.Tag
-pub unsafe fn Builtin_Impl_WebAssemblyTag(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    rt::local!(js_api_scope, WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Tag()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn builtin_impl_web_assembly_tag(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+    rt::object!(js_api_scope = WasmJSConstructorScope::construct(isolate, c"WebAssembly.Tag()".as_ptr()));
     let thrower = WasmJSConstructorScope::thrower(js_api_scope);
-    if !CheckConstructCall(args, thrower, c"WebAssembly.Tag".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !check_construct_call(args, thrower, c"WebAssembly.Tag".as_ptr()) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut event_type = Handle::<JSReceiver>::new();
-    if !TryCast_JSReceiver_Object_Handle(args.atOrUndefined(isolate, 1), &raw mut event_type) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a tag type".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !try_cast_object_handle::<JSReceiver>(args.at_or_undefined(isolate, 1), &raw mut event_type) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a tag type".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
+    let enabled_features = WasmEnabledFeatures::from_isolate(isolate);
     // Load the 'parameters' property of the event type.
     let mut parameters_value = DirectHandle::<Object>::new();
-    if !JSReceiver::GetProperty(
+    if !JSReceiver::get_property_str(
         isolate,
-        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(event_type),
+        DirectHandle::<JSReceiver>::from_handle(event_type),
         c"parameters".as_ptr(),
     )
-    .internal_ToHandle_T_const_35_257d1(&raw mut parameters_value)
+    .to_handle_direct_handle(&raw mut parameters_value)
     {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut parameters = DirectHandle::<JSReceiver>::new();
-    if !TryCast_JSReceiver_Object_DirectHandle(parameters_value, &raw mut parameters) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a tag type with 'parameters'".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !try_cast_object_direct_handle::<JSReceiver, (), (), (), ()>(parameters_value, &raw mut parameters) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a tag type with 'parameters'".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let parameters_len = GetIterableLength(isolate, parameters);
-    if parameters_len == kMaxUInt32 {
-        ErrorThrower::TypeError(thrower, c"Argument 0 contains parameters without 'length'".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    let parameters_len = get_iterable_length(isolate, parameters);
+    if parameters_len == MAX_UINT32 {
+        ErrorThrower::type_error(thrower, c"Argument 0 contains parameters without 'length'".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    if parameters_len as usize > kV8MaxWasmFunctionParams {
-        ErrorThrower::TypeError(thrower, c"Argument 0 contains too many parameters".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if parameters_len as usize > V8_MAX_WASM_FUNCTION_PARAMS {
+        ErrorThrower::type_error(thrower, c"Argument 0 contains too many parameters".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     // Decode the tag type and construct a signature.
-    rt::local!(param_types, vector_ValueType);
-    vector_ValueType::__Cr_ctor_usize_T_ba0b3(param_types, parameters_len as usize, &kWasmVoid.base.to_ValueType());
-    let _param_types = rt::guard(param_types);
+    rt::object!(
+        param_types =
+            VectorValueTypeAllocator::construct_with_x(parameters_len as usize, &WASM_VOID.base.to_value_type())
+    );
     for i in 0..parameters_len {
-        let type_ = vector_ValueType::op_index(param_types, i as usize);
-        let maybe =
-            MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(JSReceiver::GetElement(isolate, parameters, i));
-        let mut maybe_type = GetValueType(isolate, maybe, enabled_features);
-        if !maybe_type.__Cr_to_bool_const_b2e93() {
-            return WasmJSConstructorScope::AssertException(js_api_scope);
+        let type_ = VectorValueTypeAllocator::index(param_types, i as usize);
+        let maybe = MaybeDirectHandle::<Object>::from_maybe_handle(JSReceiver::get_element(isolate, parameters, i));
+        let mut maybe_type = get_value_type(isolate, maybe, enabled_features);
+        if !maybe_type.to_bool() {
+            return WasmJSConstructorScope::assert_exception(js_api_scope);
         }
-        *type_ = *__Cr_optional_15d95::<ValueType>::__Cr_op_deref_67575(&raw mut maybe_type);
-        if kWasmVoid.base.op_eq(*type_) {
-            ErrorThrower::TypeError(
+        *type_ = *optional::<ValueType>::deref_mut(&raw mut maybe_type);
+        if WASM_VOID.base.eq(*type_) {
+            ErrorThrower::type_error(
                 thrower,
                 c"Argument 0 parameter type at index #%u must be a value type".as_ptr(),
                 rt::va!(i),
             );
-            return WasmJSConstructorScope::AssertException(js_api_scope);
+            return WasmJSConstructorScope::assert_exception(js_api_scope);
         }
     }
-    let sig = Signature::<ValueType>::new(0, parameters_len as usize, vector_ValueType::data(param_types));
+    let sig = Signature::<ValueType>::new(0, parameters_len as usize, VectorValueTypeAllocator::data(param_types));
     // Set the tag index to 0. It is only used for debugging purposes, and has no
     // meaningful value when declared outside of a wasm module.
-    let tag = WasmExceptionTag::New(isolate, 0);
+    let tag = WasmExceptionTag::make(isolate, 0);
     let type_index =
-        TypeCanonicalizer::AddRecursiveGroup(WasmEngine::type_canonicalizer(GetWasmEngine()), &raw const sig);
+        TypeCanonicalizer::add_recursive_group(WasmEngine::type_canonicalizer(get_wasm_engine()), &raw const sig);
     let mut map = DirectHandle::<Map>::new();
-    if !GetDerivedMap(isolate, args).internal_ToHandle_T_const_282_87837(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !get_derived_map(isolate, args).to_handle(&raw mut map) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        WasmTagObject::New(
+    TaggedObject::from_tagged_impl(
+        WasmTagObject::make(
             isolate,
             &raw const sig,
             type_index,
-            DirectHandle::<HeapObject>::new_T_669::<WasmExceptionTag>(tag),
+            DirectHandle::<HeapObject>::from_direct_handle_wasm_exception_tag(tag),
             DirectHandle::<WasmTrustedInstanceData>::new(),
-            MaybeDirectHandle::<Map>::new_T_259::<Map>(map),
+            MaybeDirectHandle::<Map>::from_direct_handle(map),
         )
-        .internal_op_deref_const_6bcd5()
+        .deref()
         .base
         .base,
     )
@@ -4018,33 +3814,33 @@ impl CppBuiltin {
     pub unsafe fn WebAssemblyTag(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // WebAssembly.Tag
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_WebAssemblyTag(args, isolate).base.ptr()
+        builtin_impl_web_assembly_tag(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn EncodeExceptionValues(
+pub unsafe fn encode_exception_values(
     isolate: *mut Isolate,
     signature: *const CanonicalSig,
     tag_object: DirectHandle<WasmTagObject>,
     arg: DirectHandle<Object>,
     thrower: *mut ErrorThrower,
-    values_out: DirectHandle<crate::src::objects::fixed_array::FixedArray>,
+    values_out: DirectHandle<fixed_array::FixedArray>,
 ) -> bool {
     let mut index: u32 = 0;
     let mut values = DirectHandle::<JSReceiver>::new();
-    if !TryCast_JSReceiver_Object_DirectHandle(arg, &raw mut values) {
-        ErrorThrower::TypeError(thrower, c"Exception values must be an iterable object".as_ptr(), rt::va!());
+    if !try_cast_object_direct_handle::<JSReceiver, (), (), (), ()>(arg, &raw mut values) {
+        ErrorThrower::type_error(thrower, c"Exception values must be an iterable object".as_ptr(), rt::va!());
         return false;
     }
-    let length = GetIterableLength(isolate, values);
-    if length == kMaxUInt32 {
-        ErrorThrower::TypeError(thrower, c"Exception values argument has no length".as_ptr(), rt::va!());
+    let length = get_iterable_length(isolate, values);
+    if length == MAX_UINT32 {
+        ErrorThrower::type_error(thrower, c"Exception values argument has no length".as_ptr(), rt::va!());
         return false;
     }
     if length as usize
         != Signature::<CanonicalValueType>::parameter_count(signature as *const Signature<CanonicalValueType>)
     {
-        ErrorThrower::TypeError(
+        ErrorThrower::type_error(
             thrower,
             c"Number of exception values does not match signature length".as_ptr(),
             rt::va!(),
@@ -4055,67 +3851,68 @@ pub unsafe fn EncodeExceptionValues(
     while param_idx
         < Signature::<CanonicalValueType>::parameter_count(signature as *const Signature<CanonicalValueType>)
     {
-        const { assert!(kV8MaxWasmFunctionParams <= kMaxUInt32 as usize) };
+        const { assert!(V8_MAX_WASM_FUNCTION_PARAMS <= MAX_UINT32 as usize) };
         let mut value = DirectHandle::<Object>::new();
-        if !JSReceiver::GetElement(isolate, values, param_idx as u32).internal_ToHandle_T_const_35_257d1(&raw mut value)
-        {
+        if !JSReceiver::get_element(isolate, values, param_idx as u32).to_handle_direct_handle(&raw mut value) {
             return false;
         }
         let type_ =
-            Signature::<CanonicalValueType>::GetParam(signature as *const Signature<CanonicalValueType>, param_idx);
+            Signature::<CanonicalValueType>::get_param(signature as *const Signature<CanonicalValueType>, param_idx);
         match type_.base.kind() {
-            kI32 => {
+            ValueKind::I32 => {
                 let mut i32_: i32 = 0;
-                if !ToI32(isolate, value, &raw mut i32_) {
+                if !to_i32(isolate, value, &raw mut i32_) {
                     return false;
                 }
-                EncodeI32ExceptionValue(values_out, &raw mut index, i32_ as u32);
+                encode_i32_exception_value(values_out, &raw mut index, i32_ as u32);
             }
-            kI64 => {
+            ValueKind::I64 => {
                 let mut i64_: isize = 0;
-                if !ToI64(isolate, value, &raw mut i64_) {
+                if !to_i64(isolate, value, &raw mut i64_) {
                     return false;
                 }
-                EncodeI64ExceptionValue(values_out, &raw mut index, i64_ as usize);
+                encode_i64_exception_value(values_out, &raw mut index, i64_ as usize);
             }
-            kF32 => {
+            ValueKind::F32 => {
                 let mut f32_: f32 = 0.0;
-                if !ToF32(isolate, value, &raw mut f32_) {
+                if !to_f32(isolate, value, &raw mut f32_) {
                     return false;
                 }
-                let mut i32_ = base_bit_cast_T_144_2b5b3::<f32, i32>(&raw const f32_);
-                EncodeI32ExceptionValue(values_out, &raw mut index, i32_ as u32);
+                let mut i32_ = bit_cast::<f32, i32>(&raw const f32_);
+                encode_i32_exception_value(values_out, &raw mut index, i32_ as u32);
             }
-            kF64 => {
+            ValueKind::F64 => {
                 let mut f64_: f64 = 0.0;
-                if !ToF64(isolate, value, &raw mut f64_) {
+                if !to_f64(isolate, value, &raw mut f64_) {
                     return false;
                 }
-                let mut i64_ = base_bit_cast_T_144_2b5b3::<f64, isize>(&raw const f64_);
-                EncodeI64ExceptionValue(values_out, &raw mut index, i64_ as usize);
+                let mut i64_ = bit_cast::<f64, isize>(&raw const f64_);
+                encode_i64_exception_value(values_out, &raw mut index, i64_ as usize);
             }
-            kRef | kRefNull => {
+            ValueKind::Ref | ValueKind::RefNull => {
                 let mut error_message = std::ptr::null::<i8>();
-                if !JSToWasmObject(isolate, value, type_, &raw mut error_message)
-                    .internal_ToHandle_T_const_282_87837(&raw mut value)
-                {
-                    ErrorThrower::TypeError(thrower, c"%s".as_ptr(), rt::va!(error_message));
+                if !js_to_wasm_object(isolate, value, type_, &raw mut error_message).to_handle(&raw mut value) {
+                    ErrorThrower::type_error(thrower, c"%s".as_ptr(), rt::va!(error_message));
                     return false;
                 }
-                <TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(values_out.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>, {
-                    let v_1 = index;
-                    index = v_1.wrapping_add(1);
-                    v_1
-                }, value.internal_op_deref_const_1a7e3(), kDefaultMode);
+                <TaggedArrayBase<fixed_array::FixedArray, Object>>::set_value(
+                    values_out.arrow().arrow().arrow() as *mut TaggedArrayBase<fixed_array::FixedArray, Object>,
+                    {
+                        let v = index;
+                        index = v.wrapping_add(1);
+                        v
+                    },
+                    value.deref_object(),
+                    DEFAULT_MODE,
+                );
             }
-            kS128 => {
-                ErrorThrower::TypeError(thrower, c"Invalid type v128".as_ptr(), rt::va!());
+            ValueKind::S128 => {
+                ErrorThrower::type_error(thrower, c"Invalid type v128".as_ptr(), rt::va!());
                 return false;
             }
-            kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            ValueKind::I8 | ValueKind::I16 | ValueKind::F16 | ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
+                unreachable!();
             }
-            _ => {}
         }
         param_idx += 1;
     }
@@ -4123,203 +3920,172 @@ pub unsafe fn EncodeExceptionValues(
 }
 
 /// WebAssembly.Exception
-pub unsafe fn Builtin_Impl_WebAssemblyException(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    rt::local!(js_api_scope, WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Exception()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn builtin_impl_web_assembly_exception(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+    rt::object!(js_api_scope = WasmJSConstructorScope::construct(isolate, c"WebAssembly.Exception()".as_ptr()));
     let thrower = WasmJSConstructorScope::thrower(js_api_scope);
-    if !CheckConstructCall(args, thrower, c"WebAssembly.Exception".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !check_construct_call(args, thrower, c"WebAssembly.Exception".as_ptr()) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let arg0 = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    if !IsWasmTagObject(arg0.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a WebAssembly tag".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    let arg0 = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    if !is_wasm_tag_object(arg0.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a WebAssembly tag".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let tag_object =
-        internal_Cast_T_SourceLocation_520_cef79::<Object, WasmTagObject>(arg0, SourceLocation::CurrentIfDebug());
-    let tag = DirectHandle::<WasmExceptionTag>::internal_new_T_Isolate_ptr_439a9(
-        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WasmExceptionTag>(
-            WasmTagObject::tag(tag_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let tag_object = cast::<DirectHandle<Object>, DirectHandle<WasmTagObject>, WasmTagObject, Object>(arg0);
+    let tag = DirectHandle::<WasmExceptionTag>::with_object(
+        cast::<TaggedHeapObject, Tagged<WasmExceptionTag>, WasmExceptionTag, HeapObject>(WasmTagObject::tag(
+            tag_object.arrow().arrow().arrow(),
+        )),
         isolate,
     );
-    let js_tag = internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, WasmTagObject>(
-        crate::src::objects::contexts::Context::wasm_js_tag(Isolate::context(isolate).op_arrow()),
-        SourceLocation::CurrentIfDebug(),
+    let js_tag = cast::<Tagged<JSObject>, Tagged<WasmTagObject>, WasmTagObject, JSObject>(
+        contexts::Context::wasm_js_tag(Isolate::context(isolate).arrow()),
     );
-    if tag.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(WasmTagObject::tag(js_tag.op_arrow()).base) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 cannot be WebAssembly.JSTag".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if tag.deref().base.base.eq(WasmTagObject::tag(js_tag.arrow()).base) {
+        ErrorThrower::type_error(thrower, c"Argument 0 cannot be WebAssembly.JSTag".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let sig = TypeCanonicalizer::LookupFunctionSignature(
-        GetTypeCanonicalizer(),
+    let sig = TypeCanonicalizer::lookup_function_signature(
+        get_type_canonicalizer(),
         CanonicalTypeIndex {
-            base: TypeIndex {
-                index: WasmTagObject::canonical_type_index(
-                    tag_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ) as u32,
-            },
+            base: TypeIndex { index: WasmTagObject::canonical_type_index(tag_object.arrow().arrow().arrow()) as u32 },
         },
     );
     if Signature::<CanonicalValueType>::return_count(sig as *const Signature<CanonicalValueType>) != 0 {
-        ErrorThrower::TypeError(
+        ErrorThrower::type_error(
             thrower,
             c"Invalid WebAssembly tag (return values not permitted in Exception tag)".as_ptr(),
             rt::va!(),
         );
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let size = WasmExceptionPackage::GetEncodedSize(sig);
-    let values = DirectHandle::<crate::src::objects::fixed_array::FixedArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            size,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ),
-    );
-    let arg1 = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    if !EncodeExceptionValues(isolate, sig, tag_object, arg1, thrower, values) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    let size = WasmExceptionPackage::get_encoded_size(sig);
+    let values = DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        size,
+        AllocationType::Young,
+        AllocationHint::new(),
+    ));
+    let arg1 = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2));
+    if !encode_exception_values(isolate, sig, tag_object, arg1, thrower, values) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     // Third argument: optional ExceptionOption ({traceStack: <bool>}).
-    let arg2 = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3));
-    if !IsNullOrUndefined(arg2.internal_op_deref_const_1a7e3()) && !IsJSReceiver(arg2.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Argument 2 is not an object".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    let arg2 = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 3));
+    if !is_null_or_undefined(arg2.deref_object()) && !is_js_receiver(arg2.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Argument 2 is not an object".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut trace_stack = false;
     let mut trace_stack_obj = DirectHandle::<JSReceiver>::new();
-    if TryCast_JSReceiver_Object_DirectHandle(arg2, &raw mut trace_stack_obj) {
+    if try_cast_object_direct_handle::<JSReceiver, (), (), (), ()>(arg2, &raw mut trace_stack_obj) {
         let mut trace_stack_value = DirectHandle::<Object>::new();
-        if !JSReceiver::GetProperty(isolate, trace_stack_obj, c"traceStack".as_ptr())
-            .internal_ToHandle_T_const_35_257d1(&raw mut trace_stack_value)
+        if !JSReceiver::get_property_str(isolate, trace_stack_obj, c"traceStack".as_ptr())
+            .to_handle_direct_handle(&raw mut trace_stack_value)
         {
-            return WasmJSConstructorScope::AssertException(js_api_scope);
+            return WasmJSConstructorScope::assert_exception(js_api_scope);
         }
-        trace_stack = Object::BooleanValue::<Isolate>(trace_stack_value.internal_op_deref_const_1a7e3(), isolate);
+        trace_stack = Object::boolean_value::<Isolate>(trace_stack_value.deref_object(), isolate);
     }
     let mut map = DirectHandle::<Map>::new();
-    if !GetDerivedMap(isolate, args).internal_ToHandle_T_const_282_87837(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !get_derived_map(isolate, args).to_handle(&raw mut map) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let runtime_exception = WasmExceptionPackage::New_DirectHandle_FixedArray(
-        isolate,
-        tag,
-        values,
-        MaybeDirectHandle::<Map>::new_T_259::<Map>(map),
-    );
+    let runtime_exception =
+        WasmExceptionPackage::make_fixed_array(isolate, tag, values, MaybeDirectHandle::<Map>::from_direct_handle(map));
     if trace_stack {
         // Skip frames up to and including `new.target` (to exclude the
         // WebAssembly.Exception constructor and any subclass constructors), or
         // just the top builtin frame if `new.target` is not a JSFunction (e.g. a
         // Proxy).
-        let caller = Handle::<Object>::new_T_172::<HeapObject>(args.new_target());
-        let mode: FrameSkipMode =
-            if IsJSFunction(caller.internal_op_deref_const_2e33d()) { SKIP_UNTIL_SEEN } else { SKIP_FIRST };
+        let caller = Handle::<Object>::from_handle::<HeapObject>(args.new_target());
+        let mode: FrameSkipMode = if is_js_function(caller.deref_object()) {
+            FrameSkipMode::SKIP_UNTIL_SEEN
+        } else {
+            FrameSkipMode::SKIP_FIRST
+        };
         let mut capture_result = DirectHandle::<Object>::new();
-        if !ErrorUtils::CaptureStackTrace(
+        if !ErrorUtils::capture_stack_trace(
             isolate,
-            DirectHandle::<JSObject>::new_T_669::<WasmExceptionPackage>(runtime_exception),
+            DirectHandle::<JSObject>::from_direct_handle_wasm_exception_package(runtime_exception),
             mode,
             caller,
         )
-        .internal_ToHandle_T_const_35_257d1(&raw mut capture_result)
+        .to_handle_direct_handle(&raw mut capture_result)
         {
-            return WasmJSConstructorScope::AssertException(js_api_scope);
+            return WasmJSConstructorScope::assert_exception(js_api_scope);
         }
     }
-    Tagged_Object::new_TaggedImpl_1_usize(runtime_exception.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(runtime_exception.deref().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyException(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // WebAssembly.Exception
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_WebAssemblyException(args, isolate).base.ptr()
+        builtin_impl_web_assembly_exception(args, isolate).base.ptr()
     }
 }
 
 /// WebAssembly.promising(Function) -> Function
-pub unsafe fn WebAssemblyPromising(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.promising()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_promising(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.promising()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kWasmJavaScriptPromiseIntegration);
-    let arg0 = Utils::OpenDirectHandle_Data_ptr(
-        Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 0)) as *const Data,
-        false,
+    Isolate::count_usage(isolate, UseCounterFeature::WasmJavaScriptPromiseIntegration);
+    let arg0 = Utils::open_direct_handle_data(
+        Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
     );
-    if !IsCallable(arg0.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a function".as_ptr(), rt::va!());
+    if !is_callable(arg0.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a function".as_ptr(), rt::va!());
         return;
     }
-    let callable =
-        internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(arg0, SourceLocation::CurrentIfDebug());
-    if !WasmExportedFunction::IsWasmExportedFunction(Tagged_Object::new_TaggedImpl_1_usize(
-        callable.internal_op_deref_const_6bcd5().base.base,
-    )) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a WebAssembly exported function".as_ptr(), rt::va!());
+    let callable = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(arg0);
+    if !WasmExportedFunction::is_wasm_exported_function(TaggedObject::from_tagged_impl(callable.deref().base.base)) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a WebAssembly exported function".as_ptr(), rt::va!());
         return;
     }
-    let wasm_exported_function = internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, WasmExportedFunction>(
-        callable.internal_op_deref_const_6bcd5(),
-        SourceLocation::CurrentIfDebug(),
-    );
-    let data = DirectHandle::<WasmExportedFunctionData>::internal_new_T_Isolate_ptr_439a9(
+    let wasm_exported_function =
+        cast::<Tagged<JSReceiver>, Tagged<WasmExportedFunction>, WasmExportedFunction, JSReceiver>(callable.deref());
+    let data = DirectHandle::<WasmExportedFunctionData>::with_object(
         SharedFunctionInfo::wasm_exported_function_data(
-            JSFunction::shared(wasm_exported_function.op_arrow() as *const JSFunction).op_arrow(),
+            JSFunction::shared(wasm_exported_function.arrow() as *const JSFunction).arrow(),
         ),
         isolate,
     );
-    let result = NewPromisingWasmFunction(isolate, data);
-    ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_JSObject(internal_Cast_T_SourceLocation_520_cef79::<JSFunction, JSObject>(
+    let result = new_promising_wasm_function(isolate, data);
+    ReturnValue::<Value>::set_local::<v8_object::Object>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_js_object(cast::<DirectHandle<JSFunction>, DirectHandle<JSObject>, JSObject, JSFunction>(
             result,
-            SourceLocation::CurrentIfDebug(),
         )),
     );
 }
 
 /// WebAssembly.Suspending(Function) -> Suspending
-pub unsafe fn Builtin_Impl_WebAssemblySuspending(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
-    rt::local!(js_api_scope, WasmJSConstructorScope);
-    WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Suspending()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn builtin_impl_web_assembly_suspending(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+    rt::object!(js_api_scope = WasmJSConstructorScope::construct(isolate, c"WebAssembly.Suspending()".as_ptr()));
     let thrower = WasmJSConstructorScope::thrower(js_api_scope);
-    Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kWasmJavaScriptPromiseIntegration);
-    if !CheckConstructCall(args, thrower, c"WebAssembly.Suspending".as_ptr()) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    Isolate::count_usage(isolate, UseCounterFeature::WasmJavaScriptPromiseIntegration);
+    if !check_construct_call(args, thrower, c"WebAssembly.Suspending".as_ptr()) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let arg0 = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    if !IsCallable(arg0.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must be a function".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    let arg0 = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    if !is_callable(arg0.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must be a function".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    let callable =
-        internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(arg0, SourceLocation::CurrentIfDebug());
-    if WasmExportedFunction::IsWasmExportedFunction(Tagged_Object::new_TaggedImpl_1_usize(
-        callable.internal_op_deref_const_6bcd5().base.base,
-    )) {
-        ErrorThrower::TypeError(thrower, c"Argument 0 must not be a WebAssembly function".as_ptr(), rt::va!());
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    let callable = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(arg0);
+    if WasmExportedFunction::is_wasm_exported_function(TaggedObject::from_tagged_impl(callable.deref().base.base)) {
+        ErrorThrower::type_error(thrower, c"Argument 0 must not be a WebAssembly function".as_ptr(), rt::va!());
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
     let mut map = DirectHandle::<Map>::new();
-    if !GetDerivedMap(isolate, args).internal_ToHandle_T_const_282_87837(&raw mut map) {
-        return WasmJSConstructorScope::AssertException(js_api_scope);
+    if !get_derived_map(isolate, args).to_handle(&raw mut map) {
+        return WasmJSConstructorScope::assert_exception(js_api_scope);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        WasmSuspendingObject::New(isolate, callable, MaybeDirectHandle::<Map>::new_T_259::<Map>(map))
-            .internal_op_deref_const_6bcd5()
+    TaggedObject::from_tagged_impl(
+        WasmSuspendingObject::make(isolate, callable, MaybeDirectHandle::<Map>::from_direct_handle(map))
+            .deref()
             .base
             .base,
     )
@@ -4329,181 +4095,149 @@ impl CppBuiltin {
     pub unsafe fn WebAssemblySuspending(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // WebAssembly.Suspending(Function) -> Suspending
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_WebAssemblySuspending(args, isolate).base.ptr()
+        builtin_impl_web_assembly_suspending(args, isolate).base.ptr()
     }
 }
 
-pub static kName_WasmGlobalObject: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Global".as_ptr());
+pub static NAME_WASM_GLOBAL_OBJECT: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Global".as_ptr());
 
-pub static kName_WasmMemoryObject: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Memory".as_ptr());
+pub static NAME_WASM_MEMORY_OBJECT: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Memory".as_ptr());
 
-pub static kName_WasmInstanceObject: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Instance".as_ptr());
+pub static NAME_WASM_INSTANCE_OBJECT: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Instance".as_ptr());
 
-pub static kName_WasmTableObject: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Table".as_ptr());
+pub static NAME_WASM_TABLE_OBJECT: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Table".as_ptr());
 
-pub static kName_WasmExceptionPackage: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Exception".as_ptr());
+pub static NAME_WASM_EXCEPTION_PACKAGE: rt::Const<*const i8> = rt::Const::new(c"WebAssembly.Exception".as_ptr());
 
-pub unsafe fn WebAssemblyInstanceGetExportsImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Instance.exports()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_instance_get_exports_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Instance.exports()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmInstanceObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmInstanceObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_instance_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_INSTANCE_OBJECT.p()));
         return;
     }
-    let receiver = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmInstanceObject>(
-        this_arg,
-        SourceLocation::CurrentIfDebug(),
-    );
-    let exports_object = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSObject>(
-            WasmInstanceObject::exports_object(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let receiver = cast::<DirectHandle<Object>, DirectHandle<WasmInstanceObject>, WasmInstanceObject, Object>(this_arg);
+    let exports_object = DirectHandle::<JSObject>::with_object(
+        cast::<Tagged<JSObject>, Tagged<JSObject>, JSObject, JSObject>(WasmInstanceObject::exports_object(
+            receiver.arrow().arrow().arrow(),
+        )),
         isolate,
     );
-    ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_JSObject(exports_object),
+    ReturnValue::<Value>::set_local::<v8_object::Object>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_js_object(exports_object),
     );
 }
 
-pub unsafe fn WebAssemblyTableGetLengthImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.length()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_table_get_length_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Table.length()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmTableObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmTableObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_table_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_TABLE_OBJECT.p()));
         return;
     }
-    let receiver =
-        internal_Cast_T_SourceLocation_520_cef79::<Object, WasmTableObject>(this_arg, SourceLocation::CurrentIfDebug());
-    let length = WasmTableObject::current_length(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    ReturnValue::<Value>::Set_T::<Value>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_Object(AddressValueFromUnsigned(
+    let receiver = cast::<DirectHandle<Object>, DirectHandle<WasmTableObject>, WasmTableObject, Object>(this_arg);
+    let length = WasmTableObject::current_length(receiver.arrow().arrow().arrow());
+    ReturnValue::<Value>::set_local::<Value>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_object(address_value_from_unsigned(
             isolate,
-            WasmTableObject::address_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            WasmTableObject::address_type(receiver.arrow().arrow().arrow()),
             length as u32,
         )),
     );
 }
 
 /// WebAssembly.Table.grow(num, init_value = null) -> num
-pub unsafe fn WebAssemblyTableGrowImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.grow()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_table_grow_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Table.grow()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmTableObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmTableObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_table_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_TABLE_OBJECT.p()));
         return;
     }
-    let receiver =
-        internal_Cast_T_SourceLocation_520_cef79::<Object, WasmTableObject>(this_arg, SourceLocation::CurrentIfDebug());
-    let mut maybe_grow_by = AddressValueToU64(
+    let receiver = cast::<DirectHandle<Object>, DirectHandle<WasmTableObject>, WasmTableObject, Object>(this_arg);
+    let mut maybe_grow_by = address_value_to_u64(
         isolate,
         thrower,
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0)) as *const Data,
-            false,
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
         ),
         c"Argument 0".as_ptr(),
-        WasmTableObject::address_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        WasmTableObject::address_type(receiver.arrow().arrow().arrow()),
     );
-    if !maybe_grow_by.__Cr_to_bool_const_b2e93() {
+    if !maybe_grow_by.to_bool() {
         return;
     }
-    let grow_by = *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut maybe_grow_by);
+    let grow_by = *optional::<usize>::deref_mut(&raw mut maybe_grow_by);
     let mut init_value: DirectHandle<Object>;
-    if FunctionCallbackInfo::<Value>::Length(info) >= 2 {
-        init_value = Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 1)) as *const Data,
-            false,
-        );
+    if FunctionCallbackInfo::<Value>::length(info) >= 2 {
+        init_value = Utils::open_direct_handle_data(Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(
+            info, 1,
+        )) as *const Data);
         let mut error_message = std::ptr::null::<i8>();
-        if !WasmTableObject::JSToWasmElement(isolate, receiver, init_value, &raw mut error_message)
-            .internal_ToHandle_T_const_282_87837(&raw mut init_value)
+        if !WasmTableObject::js_to_wasm_element(isolate, receiver, init_value, &raw mut error_message)
+            .to_handle(&raw mut init_value)
         {
-            ErrorThrower::TypeError(thrower, c"Argument 1 is invalid: %s".as_ptr(), rt::va!(error_message));
+            ErrorThrower::type_error(thrower, c"Argument 1 is invalid: %s".as_ptr(), rt::va!(error_message));
             return;
         }
-    } else if WasmTableObject::unsafe_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-        .base
-        .is_non_nullable()
-    {
-        ErrorThrower::TypeError(
+    } else if WasmTableObject::unsafe_type(receiver.arrow().arrow().arrow()).base.is_non_nullable() {
+        ErrorThrower::type_error(
             thrower,
             c"Argument 1 must be specified for non-nullable element type".as_ptr(),
             rt::va!(),
         );
         return;
     } else {
-        init_value = DirectHandle::<Object>::new_T_669::<HeapObject>(DefaultReferenceValue(
+        init_value = DirectHandle::<Object>::from_direct_handle_heap_object(default_reference_value(
             isolate,
-            WasmTableObject::unsafe_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            WasmTableObject::unsafe_type(receiver.arrow().arrow().arrow()),
         ));
     }
-    const { assert!(kV8MaxWasmTableSize <= kMaxUInt32 as usize) };
-    let dispatch_table = DirectHandle::<WasmDispatchTable>::internal_new_T_Isolate_ptr_439a9(
+    const { assert!(V8_MAX_WASM_TABLE_SIZE <= MAX_UINT32 as usize) };
+    let dispatch_table = DirectHandle::<WasmDispatchTable>::with_object(
         WasmTableObject::trusted_dispatch_table(
-            receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            IsolateForSandbox::new_Isolate(isolate),
+            receiver.arrow().arrow().arrow(),
+            IsolateForSandbox::new::<Isolate>(isolate),
         ),
         isolate,
     );
     let old_size: i32 = if grow_by > max_table_size() as usize {
         -1
     } else {
-        WasmTableObject::Grow(isolate, receiver, dispatch_table, grow_by as u32, init_value)
+        WasmTableObject::grow(isolate, receiver, dispatch_table, grow_by as u32, init_value)
     };
     if old_size < 0 {
-        ErrorThrower::RangeError(thrower, c"failed to grow table by %lu".as_ptr(), rt::va!(grow_by));
+        ErrorThrower::range_error(thrower, c"failed to grow table by %lu".as_ptr(), rt::va!(grow_by));
         return;
     }
-    ReturnValue::<Value>::Set_T::<Value>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_Object(AddressValueFromUnsigned(
+    ReturnValue::<Value>::set_local::<Value>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_object(address_value_from_unsigned(
             isolate,
-            WasmTableObject::address_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            WasmTableObject::address_type(receiver.arrow().arrow().arrow()),
             old_size as u32,
         )),
     );
 }
 
-pub unsafe fn WasmObjectToJSReturnValue(
+pub unsafe fn wasm_object_to_js_return_value(
     return_value: *mut ReturnValue<Value>,
     value: DirectHandle<Object>,
     unsafe_type: ValueTypeBase,
@@ -4512,23 +4246,23 @@ pub unsafe fn WasmObjectToJSReturnValue(
 ) -> bool {
     if unsafe_type.is_abstract_ref() {
         match unsafe_type.generic_kind() {
-            generic_kind::kStringViewIter
-            | generic_kind::kStringViewWtf8
-            | generic_kind::kStringViewWtf16
-            | generic_kind::kExn
-            | generic_kind::kNoExn
-            | generic_kind::kCont
-            | generic_kind::kNoCont
-            | generic_kind::kWaitqueue
-            | generic_kind::kNoWaitqueue => {
+            generic_kind::STRING_VIEW_ITER
+            | generic_kind::STRING_VIEW_WTF8
+            | generic_kind::STRING_VIEW_WTF16
+            | generic_kind::EXN
+            | generic_kind::NO_EXN
+            | generic_kind::CONT
+            | generic_kind::NO_CONT
+            | generic_kind::WAITQUEUE
+            | generic_kind::NO_WAITQUEUE => {
                 {
-                    rt::temp!(t_1, basic_string<i8>);
-                    ErrorThrower::TypeError(
+                    rt::temp!(t, basic_string<i8>);
+                    ErrorThrower::type_error(
                         thrower,
                         c"invalid type %s".as_ptr(),
-                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
-                            ValueTypeBase::name(t_1.p(), &raw const unsafe_type);
-                            t_1.live()
+                        rt::va!(<basic_string<i8>>::c_str({
+                            ValueTypeBase::name(t.p(), &raw const unsafe_type);
+                            t.live()
                         })),
                     );
                 }
@@ -4536,638 +4270,512 @@ pub unsafe fn WasmObjectToJSReturnValue(
             }
             _ => {}
         }
-    } else if unsafe_type.has_index() && unsafe_type.ref_type_kind() == ref_type_kind::kCont {
+    } else if unsafe_type.has_index() && matches!(unsafe_type.ref_type_kind(), RefTypeKind::Cont) {
         {
-            rt::temp!(t_2, basic_string<i8>);
-            ErrorThrower::TypeError(
+            rt::temp!(t, basic_string<i8>);
+            ErrorThrower::type_error(
                 thrower,
                 c"invalid type %s".as_ptr(),
-                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
-                    ValueTypeBase::name(t_2.p(), &raw const unsafe_type);
-                    t_2.live()
+                rt::va!(<basic_string<i8>>::c_str({
+                    ValueTypeBase::name(t.p(), &raw const unsafe_type);
+                    t.live()
                 })),
             );
         }
         return false;
     }
-    ReturnValue::<Value>::Set_T::<Value>(
+    ReturnValue::<Value>::set_local::<Value>(
         return_value,
-        Utils::ToLocal_DirectHandle_Object(WasmToJSObject(isolate, value, kUnshareStrings)),
+        Utils::to_local_object(wasm_to_js_object(isolate, value, UnshareStringsMode::UnshareStrings)),
     );
     true
 }
 
 /// WebAssembly.Table.get(num) -> any
-pub unsafe fn WebAssemblyTableGetImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.get()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_table_get_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Table.get()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmTableObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmTableObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_table_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_TABLE_OBJECT.p()));
         return;
     }
-    let receiver =
-        internal_Cast_T_SourceLocation_520_cef79::<Object, WasmTableObject>(this_arg, SourceLocation::CurrentIfDebug());
-    let mut maybe_address = AddressValueToU64(
+    let receiver = cast::<DirectHandle<Object>, DirectHandle<WasmTableObject>, WasmTableObject, Object>(this_arg);
+    let mut maybe_address = address_value_to_u64(
         isolate,
         thrower,
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0)) as *const Data,
-            false,
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
         ),
         c"Argument 0".as_ptr(),
-        WasmTableObject::address_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        WasmTableObject::address_type(receiver.arrow().arrow().arrow()),
     );
-    if !maybe_address.__Cr_to_bool_const_b2e93() {
+    if !maybe_address.to_bool() {
         return;
     }
-    let address = *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut maybe_address);
-    if address > kMaxUInt32 as usize
-        || !WasmTableObject::is_in_bounds(
-            receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            address as u32,
-        )
+    let address = *optional::<usize>::deref_mut(&raw mut maybe_address);
+    if address > MAX_UINT32 as usize || !WasmTableObject::is_in_bounds(receiver.arrow().arrow().arrow(), address as u32)
     {
         {
             let mut t_3 = rt::room!(ValueType);
             rt::temp!(t_2, basic_string<i8>);
-            ErrorThrower::RangeError(
+            ErrorThrower::range_error(
                 thrower,
                 c"invalid address %lu in %s table of size %d".as_ptr(),
                 rt::va!(
                     address,
-                    <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::c_str({
                         ValueTypeBase::name(t_2.p(), {
-                            t_3 = WasmTableObject::unsafe_type(
-                                receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                            );
+                            t_3 = WasmTableObject::unsafe_type(receiver.arrow().arrow().arrow());
                             &raw const t_3.base
                         });
                         t_2.live()
                     }),
-                    WasmTableObject::current_length(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                    WasmTableObject::current_length(receiver.arrow().arrow().arrow())
                 ),
             );
         }
         return;
     }
-    let result = WasmTableObject::Get(isolate, receiver, address as u32);
-    let mut return_value = FunctionCallbackInfo::<Value>::GetReturnValue::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-    >(info);
-    if !WasmObjectToJSReturnValue(
+    let result = WasmTableObject::get(isolate, receiver, address as u32);
+    let mut return_value = FunctionCallbackInfo::<Value>::get_return_value(info);
+    if !wasm_object_to_js_return_value(
         &raw mut return_value,
         result,
-        WasmTableObject::unsafe_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
+        WasmTableObject::unsafe_type(receiver.arrow().arrow().arrow()).base,
         isolate,
         thrower,
     ) {}
 }
 
 /// WebAssembly.Table.set(num, any)
-pub unsafe fn WebAssemblyTableSetImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.set()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_table_set_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Table.set()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmTableObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmTableObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_table_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_TABLE_OBJECT.p()));
         return;
     }
-    let table_object =
-        internal_Cast_T_SourceLocation_520_cef79::<Object, WasmTableObject>(this_arg, SourceLocation::CurrentIfDebug());
-    let mut maybe_address = AddressValueToU64(
+    let table_object = cast::<DirectHandle<Object>, DirectHandle<WasmTableObject>, WasmTableObject, Object>(this_arg);
+    let mut maybe_address = address_value_to_u64(
         isolate,
         thrower,
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0)) as *const Data,
-            false,
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
         ),
         c"Argument 0".as_ptr(),
-        WasmTableObject::address_type(table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        WasmTableObject::address_type(table_object.arrow().arrow().arrow()),
     );
-    if !maybe_address.__Cr_to_bool_const_b2e93() {
+    if !maybe_address.to_bool() {
         return;
     }
-    let address = *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut maybe_address);
-    if address > kMaxUInt32 as usize
-        || !WasmTableObject::is_in_bounds(
-            table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            address as u32,
-        )
+    let address = *optional::<usize>::deref_mut(&raw mut maybe_address);
+    if address > MAX_UINT32 as usize
+        || !WasmTableObject::is_in_bounds(table_object.arrow().arrow().arrow(), address as u32)
     {
         {
             let mut t_3 = rt::room!(ValueType);
             rt::temp!(t_2, basic_string<i8>);
-            ErrorThrower::RangeError(
+            ErrorThrower::range_error(
                 thrower,
                 c"invalid address %lu in %s table of size %d".as_ptr(),
                 rt::va!(
                     address,
-                    <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::c_str({
                         ValueTypeBase::name(t_2.p(), {
-                            t_3 = WasmTableObject::unsafe_type(
-                                table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                            );
+                            t_3 = WasmTableObject::unsafe_type(table_object.arrow().arrow().arrow());
                             &raw const t_3.base
                         });
                         t_2.live()
                     }),
-                    WasmTableObject::current_length(table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                    WasmTableObject::current_length(table_object.arrow().arrow().arrow())
                 ),
             );
         }
         return;
     }
     let mut element: DirectHandle<Object>;
-    if FunctionCallbackInfo::<Value>::Length(info) >= 2 {
-        element = Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 1)) as *const Data,
-            false,
+    if FunctionCallbackInfo::<Value>::length(info) >= 2 {
+        element = Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 1)) as *const Data
         );
         let mut error_message = std::ptr::null::<i8>();
-        if !WasmTableObject::JSToWasmElement(isolate, table_object, element, &raw mut error_message)
-            .internal_ToHandle_T_const_282_87837(&raw mut element)
+        if !WasmTableObject::js_to_wasm_element(isolate, table_object, element, &raw mut error_message)
+            .to_handle(&raw mut element)
         {
-            ErrorThrower::TypeError(thrower, c"Argument 1 is invalid for table: %s".as_ptr(), rt::va!(error_message));
+            ErrorThrower::type_error(thrower, c"Argument 1 is invalid for table: %s".as_ptr(), rt::va!(error_message));
             return;
         }
-    } else if WasmTableObject::unsafe_type(table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-        .base
-        .is_defaultable()
-    {
-        element = DirectHandle::<Object>::new_T_669::<HeapObject>(DefaultReferenceValue(
+    } else if WasmTableObject::unsafe_type(table_object.arrow().arrow().arrow()).base.is_defaultable() {
+        element = DirectHandle::<Object>::from_direct_handle_heap_object(default_reference_value(
             isolate,
-            WasmTableObject::unsafe_type(table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            WasmTableObject::unsafe_type(table_object.arrow().arrow().arrow()),
         ));
     } else {
         {
-            let mut t_5 = rt::room!(ValueType);
-            rt::temp!(t_4, basic_string<i8>);
-            ErrorThrower::TypeError(
+            let mut t_2 = rt::room!(ValueType);
+            rt::temp!(t_3, basic_string<i8>);
+            ErrorThrower::type_error(
                 thrower,
                 c"Table of non-defaultable type %s needs explicit element".as_ptr(),
-                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
-                    ValueTypeBase::name(t_4.p(), {
-                        t_5 = WasmTableObject::unsafe_type(
-                            table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        );
-                        &raw const t_5.base
+                rt::va!(<basic_string<i8>>::c_str({
+                    ValueTypeBase::name(t_3.p(), {
+                        t_2 = WasmTableObject::unsafe_type(table_object.arrow().arrow().arrow());
+                        &raw const t_2.base
                     });
-                    t_4.live()
+                    t_3.live()
                 })),
             );
         }
         return;
     }
-    let dispatch_table = DirectHandle::<WasmDispatchTable>::internal_new_T_Isolate_ptr_439a9(
+    let dispatch_table = DirectHandle::<WasmDispatchTable>::with_object(
         WasmTableObject::trusted_dispatch_table(
-            table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            IsolateForSandbox::new_Isolate(isolate),
+            table_object.arrow().arrow().arrow(),
+            IsolateForSandbox::new::<Isolate>(isolate),
         ),
         isolate,
     );
-    WasmTableObject::Set(isolate, table_object, dispatch_table, address as u32, element);
+    WasmTableObject::set(isolate, table_object, dispatch_table, address as u32, element);
 }
 
 /// WebAssembly.MemoryMapDescriptor.map()
-pub unsafe fn WebAssemblyMemoryMapDescriptorMapImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.MemoryMapDescriptor.map()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
-    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts_9c661();
-    let descriptor = crate::include::v8_object::Object::Unwrap::<WasmMemoryMapDescriptor, 28418>(
+pub unsafe fn web_assembly_memory_map_descriptor_map_impl(info: *const FunctionCallbackInfo<Value>) {
+    check_3!((*V8_FLAGS.p()).wasm_memory_control, c"v8_flags.wasm_memory_control");
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.MemoryMapDescriptor.map()".as_ptr()));
+    let (isolate, i_isolate, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts();
+    let descriptor = v8_object::Object::unwrap::<WasmMemoryMapDescriptor, 28418>(
         isolate,
-        &FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info),
+        &FunctionCallbackInfo::<Value>::this_(info),
     );
     if descriptor.is_null() {
-        ErrorThrower::TypeError(
+        ErrorThrower::type_error(
             thrower,
             c"Incompatible receiver, expected WebAssembly.MemoryMapDescriptor".as_ptr(),
             rt::va!(),
         );
         return;
     }
-    let memory_param = Utils::OpenDirectHandle_Data_ptr(
-        Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 0)) as *const Data,
-        false,
-    );
-    if !IsWasmMemoryObject(memory_param.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Parameter is not a WebAssembly.Memory".as_ptr(), rt::va!());
+    let memory_param = Utils::open_direct_handle_data(Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(
+        info, 0,
+    )) as *const Data);
+    if !is_wasm_memory_object(memory_param.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Parameter is not a WebAssembly.Memory".as_ptr(), rt::va!());
         return;
     }
-    let memory = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmMemoryObject>(
-        memory_param,
-        SourceLocation::CurrentIfDebug(),
-    );
-    let mut offset = EnforceUint32(
+    let memory = cast::<DirectHandle<Object>, DirectHandle<WasmMemoryObject>, WasmMemoryObject, Object>(memory_param);
+    let mut offset = enforce_uint32(
         c"Argument 1".as_ptr(),
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 1)) as *const Data,
-            false,
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 1)) as *const Data
         ),
         i_isolate,
         thrower,
     );
-    if !offset.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    if !offset.base.base.base.base.base.has_value() {
         return;
     }
-    let mapped_size = WasmMemoryMapDescriptor::Map(
+    let mapped_size = WasmMemoryMapDescriptor::map(
         descriptor,
         isolate,
         memory,
-        *__Cr_optional_15d95::<u32>::__Cr_value_f7c19(&raw mut offset) as usize,
+        *optional::<u32>::value_mut(&raw mut offset) as usize,
     );
     if mapped_size == 0 {
-        ErrorThrower::RuntimeError(
+        ErrorThrower::runtime_error(
             thrower,
             c"Failed to map the MemoryMapDescriptor to WebAssembly memory.".as_ptr(),
             rt::va!(),
         );
         return;
     }
-    ReturnValue::<Value>::Set_isize(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        mapped_size as isize,
-    );
+    ReturnValue::<Value>::set_isize(&mut FunctionCallbackInfo::<Value>::get_return_value(info), mapped_size as isize);
 }
 
 /// WebAssembly.MemoryMapDescriptor.unmap()
-pub unsafe fn WebAssemblyMemoryMapDescriptorUnmapImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.MemoryMapDescriptor.unmap()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
-    let (isolate, _, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts_9c661();
-    let descriptor = crate::include::v8_object::Object::Unwrap::<WasmMemoryMapDescriptor, 28418>(
+pub unsafe fn web_assembly_memory_map_descriptor_unmap_impl(info: *const FunctionCallbackInfo<Value>) {
+    check_3!((*V8_FLAGS.p()).wasm_memory_control, c"v8_flags.wasm_memory_control");
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.MemoryMapDescriptor.unmap()".as_ptr()));
+    let (isolate, _, thrower) = WasmJSApiScope::isolates_and_thrower(js_api_scope).parts();
+    let descriptor = v8_object::Object::unwrap::<WasmMemoryMapDescriptor, 28418>(
         isolate,
-        &FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info),
+        &FunctionCallbackInfo::<Value>::this_(info),
     );
     if descriptor.is_null() {
-        ErrorThrower::TypeError(
+        ErrorThrower::type_error(
             thrower,
             c"Incompatible receiver, expected WebAssembly.MemoryMapDescriptor".as_ptr(),
             rt::va!(),
         );
         return;
     }
-    if !WasmMemoryMapDescriptor::Unmap(descriptor, isolate) {
-        ErrorThrower::RangeError(thrower, c"Failed to unmap the MemoryMapDescriptor.".as_ptr(), rt::va!());
+    if !WasmMemoryMapDescriptor::unmap(descriptor, isolate) {
+        ErrorThrower::range_error(thrower, c"Failed to unmap the MemoryMapDescriptor.".as_ptr(), rt::va!());
     }
 }
 
 /// WebAssembly.Memory.grow(num) -> num
-pub unsafe fn WebAssemblyMemoryGrowImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.grow()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_memory_grow_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Memory.grow()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmMemoryObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmMemoryObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_memory_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_MEMORY_OBJECT.p()));
         return;
     }
-    let receiver = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmMemoryObject>(
-        this_arg,
-        SourceLocation::CurrentIfDebug(),
-    );
-    let mut maybe_delta_pages = AddressValueToU64(
+    let receiver = cast::<DirectHandle<Object>, DirectHandle<WasmMemoryObject>, WasmMemoryObject, Object>(this_arg);
+    let mut maybe_delta_pages = address_value_to_u64(
         isolate,
         thrower,
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0)) as *const Data,
-            false,
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data
         ),
         c"Argument 0".as_ptr(),
-        WasmMemoryObject::address_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        WasmMemoryObject::address_type(receiver.arrow().arrow().arrow()),
     );
-    if !maybe_delta_pages.__Cr_to_bool_const_b2e93() {
+    if !maybe_delta_pages.to_bool() {
         return;
     }
-    let delta_pages = *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut maybe_delta_pages);
-    let mut backing_store =
-        WasmMemoryObject::backing_store(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    let _backing_store = rt::guard(&raw mut backing_store);
-    let old_pages = BackingStore::byte_length(
-        CppGCManaged_Ptr::<BackingStore>::op_arrow(&raw mut backing_store),
-        memory_order_seq_cst,
-    ) / kWasmPageSize;
-    let max_pages =
-        WasmMemoryObject::maximum_pages(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as usize;
+    let delta_pages = *optional::<usize>::deref_mut(&raw mut maybe_delta_pages);
+    rt::scoped!(
+        CppGCManagedPtr<BackingStore>,
+        backing_store = WasmMemoryObject::backing_store(receiver.arrow().arrow().arrow())
+    );
+    let old_pages =
+        BackingStore::byte_length(CppGCManagedPtr::<BackingStore>::arrow(&raw mut backing_store), MEMORY_ORDER_SEQ_CST)
+            / WASM_PAGE_SIZE;
+    let max_pages = WasmMemoryObject::maximum_pages(receiver.arrow().arrow().arrow()) as usize;
     if delta_pages > max_pages.wrapping_sub(old_pages) {
-        ErrorThrower::RangeError(thrower, c"Maximum memory size exceeded".as_ptr(), rt::va!());
+        ErrorThrower::range_error(thrower, c"Maximum memory size exceeded".as_ptr(), rt::va!());
         return;
     }
-    let ret_: i32 = if delta_pages > kV8MaxWasmMemory64Pages.wrapping_sub(old_pages) {
+    let ret_: i32 = if delta_pages > V8_MAX_WASM_MEMORY64_PAGES.wrapping_sub(old_pages) {
         -1
     } else {
-        const { assert!(kV8MaxWasmMemory64Pages <= kMaxUInt32 as usize) };
-        WasmMemoryObject::Grow(isolate, receiver, delta_pages as u32, grow_mode::kGrowBy)
+        const { assert!(V8_MAX_WASM_MEMORY64_PAGES <= MAX_UINT32 as usize) };
+        WasmMemoryObject::grow(isolate, receiver, delta_pages as u32, GrowMode::GrowBy)
     };
     if ret_ == -1 {
-        ErrorThrower::RangeError(thrower, c"Unable to grow instance memory".as_ptr(), rt::va!());
+        ErrorThrower::range_error(thrower, c"Unable to grow instance memory".as_ptr(), rt::va!());
         return;
     }
-    ReturnValue::<Value>::Set_T::<Value>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_Object(AddressValueFromUnsigned(
+    ReturnValue::<Value>::set_local::<Value>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_object(address_value_from_unsigned(
             isolate,
-            WasmMemoryObject::address_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            WasmMemoryObject::address_type(receiver.arrow().arrow().arrow()),
             ret_ as u32,
         )),
     );
 }
 
 /// WebAssembly.Memory.buffer -> ArrayBuffer
-pub unsafe fn WebAssemblyMemoryGetBufferImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.buffer".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_memory_get_buffer_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Memory.buffer".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmMemoryObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmMemoryObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_memory_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_MEMORY_OBJECT.p()));
         return;
     }
-    let receiver = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmMemoryObject>(
-        this_arg,
-        SourceLocation::CurrentIfDebug(),
-    );
-    let buffer = WasmMemoryObject::GetArrayBuffer(isolate, receiver);
-    ReturnValue::<Value>::Set_T::<ArrayBufferBase>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_JSArrayBuffer(buffer),
+    let receiver = cast::<DirectHandle<Object>, DirectHandle<WasmMemoryObject>, WasmMemoryObject, Object>(this_arg);
+    let buffer = WasmMemoryObject::get_array_buffer(isolate, receiver);
+    ReturnValue::<Value>::set_local::<ArrayBufferBase>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_js_array_buffer(buffer),
     );
 }
 
 /// WebAssembly.Memory.toFixedLengthBuffer() -> ArrayBuffer
-pub unsafe fn WebAssemblyMemoryToFixedLengthBufferImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.toFixedLengthBuffer()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_memory_to_fixed_length_buffer_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Memory.toFixedLengthBuffer()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmMemoryObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmMemoryObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_memory_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_MEMORY_OBJECT.p()));
         return;
     }
-    let receiver = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmMemoryObject>(
-        this_arg,
-        SourceLocation::CurrentIfDebug(),
-    );
-    let buffer = WasmMemoryObject::ChangeArrayBufferResizability(
+    let receiver = cast::<DirectHandle<Object>, DirectHandle<WasmMemoryObject>, WasmMemoryObject, Object>(this_arg);
+    let buffer = WasmMemoryObject::change_array_buffer_resizability(
         isolate,
         receiver,
-        StrongAlias::<ResizableFlagTag, bool>::base_new_T_68e01(false),
+        StrongAlias::<ResizableFlagTag, bool>::from_move(false),
     );
-    ReturnValue::<Value>::Set_T::<ArrayBufferBase>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_JSArrayBuffer(buffer),
+    ReturnValue::<Value>::set_local::<ArrayBufferBase>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_js_array_buffer(buffer),
     );
 }
 
 /// WebAssembly.Memory.toResizableBuffer() -> ArrayBuffer
-pub unsafe fn WebAssemblyMemoryToResizableBufferImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.toResizableBuffer()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_memory_to_resizable_buffer_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Memory.toResizableBuffer()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmMemoryObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmMemoryObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_memory_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_MEMORY_OBJECT.p()));
         return;
     }
-    let receiver = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmMemoryObject>(
-        this_arg,
-        SourceLocation::CurrentIfDebug(),
-    );
-    if !WasmMemoryObject::has_maximum_pages(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-        ErrorThrower::TypeError(thrower, c"Memory must have a maximum".as_ptr(), rt::va!());
+    let receiver = cast::<DirectHandle<Object>, DirectHandle<WasmMemoryObject>, WasmMemoryObject, Object>(this_arg);
+    if !WasmMemoryObject::has_maximum_pages(receiver.arrow().arrow().arrow()) {
+        ErrorThrower::type_error(thrower, c"Memory must have a maximum".as_ptr(), rt::va!());
         return;
     }
-    let buffer = WasmMemoryObject::ChangeArrayBufferResizability(
+    let buffer = WasmMemoryObject::change_array_buffer_resizability(
         isolate,
         receiver,
-        StrongAlias::<ResizableFlagTag, bool>::base_new_T_68e01(true),
+        StrongAlias::<ResizableFlagTag, bool>::from_move(true),
     );
-    ReturnValue::<Value>::Set_T::<ArrayBufferBase>(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        Utils::ToLocal_DirectHandle_JSArrayBuffer(buffer),
+    ReturnValue::<Value>::set_local::<ArrayBufferBase>(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        Utils::to_local_js_array_buffer(buffer),
     );
 }
 
-pub unsafe fn WebAssemblyExceptionGetArgImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Exception.getArg()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_exception_get_arg_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Exception.getArg()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmExceptionPackage(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmExceptionPackage.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_exception_package(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_EXCEPTION_PACKAGE.p()));
         return;
     }
-    let exception = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmExceptionPackage>(
-        this_arg,
-        SourceLocation::CurrentIfDebug(),
-    );
+    let exception =
+        cast::<DirectHandle<Object>, DirectHandle<WasmExceptionPackage>, WasmExceptionPackage, Object>(this_arg);
     let mut tag_object = DirectHandle::<WasmTagObject>::new();
-    if !GetFirstArgumentAsTag(info, thrower).internal_ToHandle_T_const_282_87837(&raw mut tag_object) {
+    if !get_first_argument_as_tag(info, thrower).to_handle(&raw mut tag_object) {
         return;
     }
-    let mut maybe_index = EnforceUint32(
+    let mut maybe_index = enforce_uint32(
         c"Index".as_ptr(),
-        Utils::OpenDirectHandle_Data_ptr(
-            Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 1)) as *const Data,
-            false,
+        Utils::open_direct_handle_data(
+            Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 1)) as *const Data
         ),
         isolate,
         thrower,
     );
-    if !maybe_index.__Cr_to_bool_const_b2e93() {
+    if !maybe_index.to_bool() {
         return;
     }
-    let index = *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut maybe_index);
-    let maybe_values = WasmExceptionPackage::GetExceptionValues(isolate, exception);
-    let this_tag = WasmExceptionPackage::GetExceptionTag(isolate, exception);
-    if WasmTagObject::tag(tag_object.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-        .base
-        .op_ne::<1>(this_tag.internal_op_deref_const_1a7e3().base)
-    {
-        ErrorThrower::TypeError(thrower, c"First argument does not match the exception tag".as_ptr(), rt::va!());
+    let index = *optional::<u32>::deref_mut(&raw mut maybe_index);
+    let maybe_values = WasmExceptionPackage::get_exception_values(isolate, exception);
+    let this_tag = WasmExceptionPackage::get_exception_tag(isolate, exception);
+    if WasmTagObject::tag(tag_object.arrow().arrow().arrow()).base.ne(this_tag.deref_object().base) {
+        ErrorThrower::type_error(thrower, c"First argument does not match the exception tag".as_ptr(), rt::va!());
         return;
     }
-    let sig = TypeCanonicalizer::LookupFunctionSignature(
-        GetTypeCanonicalizer(),
+    let sig = TypeCanonicalizer::lookup_function_signature(
+        get_type_canonicalizer(),
         CanonicalTypeIndex {
-            base: TypeIndex {
-                index: WasmTagObject::canonical_type_index(
-                    tag_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ) as u32,
-            },
+            base: TypeIndex { index: WasmTagObject::canonical_type_index(tag_object.arrow().arrow().arrow()) as u32 },
         },
     );
-    let values = internal_Cast_T_SourceLocation_520_cef79::<Object, crate::src::objects::fixed_array::FixedArray>(
+    let values = cast::<DirectHandle<Object>, DirectHandle<fixed_array::FixedArray>, fixed_array::FixedArray, Object>(
         maybe_values,
-        SourceLocation::CurrentIfDebug(),
     );
     if index >= Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) as u32 {
-        ErrorThrower::RangeError(thrower, c"Index out of range".as_ptr(), rt::va!());
+        ErrorThrower::range_error(thrower, c"Index out of range".as_ptr(), rt::va!());
         return;
     }
     // First, find the index in the values array.
     let mut decode_index: u32 = 0;
     // Since the bounds check above passed, the cast to int is safe.
     for i in 0..index as i32 {
-        match Signature::<CanonicalValueType>::GetParam(sig as *const Signature<CanonicalValueType>, i as usize)
+        match Signature::<CanonicalValueType>::get_param(sig as *const Signature<CanonicalValueType>, i as usize)
             .base
             .kind()
         {
-            kI32 | kF32 => {
+            ValueKind::I32 | ValueKind::F32 => {
                 decode_index = decode_index.wrapping_add(2);
             }
-            kI64 | kF64 => {
+            ValueKind::I64 | ValueKind::F64 => {
                 decode_index = decode_index.wrapping_add(4);
             }
-            kRef | kRefNull => {
+            ValueKind::Ref | ValueKind::RefNull => {
                 decode_index = decode_index.wrapping_add(1);
             }
-            kS128 => {
+            ValueKind::S128 => {
                 decode_index = decode_index.wrapping_add(8);
             }
-            kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            ValueKind::I8 | ValueKind::I16 | ValueKind::F16 | ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
+                unreachable!();
             }
-            _ => {}
         }
     }
     // Decode the value at {decode_index}.
-    let mut return_value = FunctionCallbackInfo::<Value>::GetReturnValue::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-    >(info);
-    match Signature::<CanonicalValueType>::GetParam(sig as *const Signature<CanonicalValueType>, index as usize)
+    let mut return_value = FunctionCallbackInfo::<Value>::get_return_value(info);
+    match Signature::<CanonicalValueType>::get_param(sig as *const Signature<CanonicalValueType>, index as usize)
         .base
         .kind()
     {
-        kI32 => {
+        ValueKind::I32 => {
             let mut u32_bits: u32 = 0;
-            DecodeI32ExceptionValue(values, &raw mut decode_index, &raw mut u32_bits);
-            ReturnValue::<Value>::Set_i32(&raw mut return_value, u32_bits as i32);
+            decode_i32_exception_value(values, &raw mut decode_index, &raw mut u32_bits);
+            ReturnValue::<Value>::set_i32(&raw mut return_value, u32_bits as i32);
         }
-        kI64 => {
+        ValueKind::I64 => {
             let mut u64_bits: usize = 0;
-            DecodeI64ExceptionValue(values, &raw mut decode_index, &raw mut u64_bits);
-            ReturnValue::<Value>::Set_T::<crate::include::v8_primitive::BigInt>(
+            decode_i64_exception_value(values, &raw mut decode_index, &raw mut u64_bits);
+            ReturnValue::<Value>::set_local::<v8_primitive::BigInt>(
                 &raw mut return_value,
-                Utils::ToLocal_Handle_BigInt(BigInt::FromInt64_Isolate(
+                Utils::to_local::<BigInt, v8_primitive::BigInt>(BigInt::from_int64::<Isolate, Factory>(
                     isolate,
                     u64_bits as isize,
-                    allocation_type::kYoung,
+                    AllocationType::Young,
                 )),
             );
         }
-        kF32 => {
+        ValueKind::F32 => {
             let mut f32_bits: u32 = 0;
-            DecodeI32ExceptionValue(values, &raw mut decode_index, &raw mut f32_bits);
-            ReturnValue::<Value>::Set(
-                &raw mut return_value,
-                base_bit_cast_T_144_2b5b3::<u32, f32>(&raw const f32_bits) as f64,
-            );
+            decode_i32_exception_value(values, &raw mut decode_index, &raw mut f32_bits);
+            ReturnValue::<Value>::set_f64(&raw mut return_value, bit_cast::<u32, f32>(&raw const f32_bits) as f64);
         }
-        kF64 => {
+        ValueKind::F64 => {
             let mut f64_bits: usize = 0;
-            DecodeI64ExceptionValue(values, &raw mut decode_index, &raw mut f64_bits);
-            ReturnValue::<Value>::Set(
-                &raw mut return_value,
-                base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const f64_bits),
-            );
+            decode_i64_exception_value(values, &raw mut decode_index, &raw mut f64_bits);
+            ReturnValue::<Value>::set_f64(&raw mut return_value, bit_cast::<usize, f64>(&raw const f64_bits));
         }
-        kRef | kRefNull => {
-            let obj = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                <TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>,
+        ValueKind::Ref | ValueKind::RefNull => {
+            let obj = DirectHandle::<Object>::with_object_object(
+                <TaggedArrayBase<fixed_array::FixedArray, Object>>::get(
+                    values.arrow().arrow().arrow() as *const TaggedArrayBase<fixed_array::FixedArray, Object>,
                     decode_index,
                 ),
                 isolate,
             );
-            if !WasmObjectToJSReturnValue(
+            if !wasm_object_to_js_return_value(
                 &raw mut return_value,
                 obj,
-                Signature::<CanonicalValueType>::GetParam(sig as *const Signature<CanonicalValueType>, index as usize)
+                Signature::<CanonicalValueType>::get_param(sig as *const Signature<CanonicalValueType>, index as usize)
                     .base,
                 isolate,
                 thrower,
@@ -5175,388 +4783,343 @@ pub unsafe fn WebAssemblyExceptionGetArgImpl(info: *const FunctionCallbackInfo<V
                 return;
             }
         }
-        kS128 => {
-            ErrorThrower::TypeError(thrower, c"Invalid type v128".as_ptr(), rt::va!());
+        ValueKind::S128 => {
+            ErrorThrower::type_error(thrower, c"Invalid type v128".as_ptr(), rt::va!());
         }
-        kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+        ValueKind::I8 | ValueKind::I16 | ValueKind::F16 | ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
+            unreachable!();
         }
-        _ => {}
     }
 }
 
-pub unsafe fn WebAssemblyExceptionIsImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Exception.is()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_exception_is_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Exception.is()".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmExceptionPackage(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmExceptionPackage.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_exception_package(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_EXCEPTION_PACKAGE.p()));
         return;
     }
-    let exception = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmExceptionPackage>(
-        this_arg,
-        SourceLocation::CurrentIfDebug(),
-    );
-    let tag = WasmExceptionPackage::GetExceptionTag(isolate, exception);
+    let exception =
+        cast::<DirectHandle<Object>, DirectHandle<WasmExceptionPackage>, WasmExceptionPackage, Object>(this_arg);
+    let tag = WasmExceptionPackage::get_exception_tag(isolate, exception);
     let mut tag_object = DirectHandle::<WasmTagObject>::new();
-    if !GetFirstArgumentAsTag(info, thrower).internal_ToHandle_T_const_282_87837(&raw mut tag_object) {
+    if !get_first_argument_as_tag(info, thrower).to_handle(&raw mut tag_object) {
         return;
     }
-    ReturnValue::<Value>::Set_bool(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        WasmTagObject::tag(tag_object.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            .base
-            .op_eq::<1>(tag.internal_op_deref_const_1a7e3().base),
+    ReturnValue::<Value>::set_bool(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        WasmTagObject::tag(tag_object.arrow().arrow().arrow()).base.eq(tag.deref_object().base),
     );
 }
 
-pub unsafe fn WebAssemblyExceptionGetStackImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Exception.stack()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_exception_get_stack_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Exception.stack()".as_ptr()));
     let thrower = WasmJSApiScope::thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmExceptionPackage(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmExceptionPackage.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_exception_package(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_EXCEPTION_PACKAGE.p()));
         return;
     }
-    let exception = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmExceptionPackage>(
-        this_arg,
-        SourceLocation::CurrentIfDebug(),
-    );
-    ReturnValue::<Value>::SetUndefined(&mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-    >(info));
+    let exception =
+        cast::<DirectHandle<Object>, DirectHandle<WasmExceptionPackage>, WasmExceptionPackage, Object>(this_arg);
+    ReturnValue::<Value>::set_undefined(&mut FunctionCallbackInfo::<Value>::get_return_value(info));
 }
 
-pub unsafe fn WebAssemblyGlobalGetValueCommon(js_api_scope: *mut WasmJSApiScope) {
+pub unsafe fn web_assembly_global_get_value_common(js_api_scope: *mut WasmJSApiScope) {
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let info = WasmJSApiScope::callback_info(js_api_scope); // Needed by EXTRACT_THIS.
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmGlobalObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmGlobalObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_global_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_GLOBAL_OBJECT.p()));
         return;
     }
-    let receiver = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmGlobalObject>(
-        this_arg,
-        SourceLocation::CurrentIfDebug(),
-    );
-    let mut return_value = FunctionCallbackInfo::<Value>::GetReturnValue::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-    >(info);
-    let receiver_type = WasmGlobalObject::unsafe_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+    let receiver = cast::<DirectHandle<Object>, DirectHandle<WasmGlobalObject>, WasmGlobalObject, Object>(this_arg);
+    let mut return_value = FunctionCallbackInfo::<Value>::get_return_value(info);
+    let receiver_type = WasmGlobalObject::unsafe_type(receiver.arrow().arrow().arrow());
     match receiver_type.base.kind() {
-        kI32 => {
-            ReturnValue::<Value>::Set_i32(
+        ValueKind::I32 => {
+            ReturnValue::<Value>::set_i32(
                 &raw mut return_value,
-                WasmGlobalObject::GetI32(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                WasmGlobalObject::get_i32(receiver.arrow().arrow().arrow()),
             );
         }
-        kI64 => {
-            ReturnValue::<Value>::Set_T::<crate::include::v8_primitive::BigInt>(
+        ValueKind::I64 => {
+            ReturnValue::<Value>::set_local::<v8_primitive::BigInt>(
                 &raw mut return_value,
-                Utils::ToLocal_Handle_BigInt(BigInt::FromInt64_Isolate(
+                Utils::to_local::<BigInt, v8_primitive::BigInt>(BigInt::from_int64::<Isolate, Factory>(
                     isolate,
-                    WasmGlobalObject::GetI64(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    allocation_type::kYoung,
+                    WasmGlobalObject::get_i64(receiver.arrow().arrow().arrow()),
+                    AllocationType::Young,
                 )),
             );
         }
-        kF32 => {
-            ReturnValue::<Value>::Set(
+        ValueKind::F32 => {
+            ReturnValue::<Value>::set_f64(
                 &raw mut return_value,
-                WasmGlobalObject::GetF32(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as f64,
+                WasmGlobalObject::get_f32(receiver.arrow().arrow().arrow()) as f64,
             );
         }
-        kF64 => {
-            ReturnValue::<Value>::Set(
+        ValueKind::F64 => {
+            ReturnValue::<Value>::set_f64(
                 &raw mut return_value,
-                WasmGlobalObject::GetF64(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                WasmGlobalObject::get_f64(receiver.arrow().arrow().arrow()),
             );
         }
-        kS128 => {
-            ErrorThrower::TypeError(thrower, c"Can't get the value of s128 WebAssembly.Global".as_ptr(), rt::va!());
+        ValueKind::S128 => {
+            ErrorThrower::type_error(thrower, c"Can't get the value of s128 WebAssembly.Global".as_ptr(), rt::va!());
         }
-        kRef | kRefNull => {
-            if !WasmObjectToJSReturnValue(
+        ValueKind::Ref | ValueKind::RefNull => {
+            if !wasm_object_to_js_return_value(
                 &raw mut return_value,
-                WasmGlobalObject::GetRef(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                WasmGlobalObject::get_ref(receiver.arrow().arrow().arrow()),
                 receiver_type.base,
                 isolate,
                 thrower,
             ) {}
         }
-        kI8 | kI16 | kF16 | kTop | kBottom | kVoid => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+        ValueKind::I8 | ValueKind::I16 | ValueKind::F16 | ValueKind::Top | ValueKind::Bottom | ValueKind::Void => {
+            unreachable!();
         }
-        _ => {}
     }
 }
 
 /// WebAssembly.Global.valueOf() -> num
-pub unsafe fn WebAssemblyGlobalValueOfImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Global.valueOf()".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
-    WebAssemblyGlobalGetValueCommon(js_api_scope);
+pub unsafe fn web_assembly_global_value_of_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"WebAssembly.Global.valueOf()".as_ptr()));
+    web_assembly_global_get_value_common(js_api_scope);
 }
 
 /// get WebAssembly.Global.value -> num
-pub unsafe fn WebAssemblyGlobalGetValueImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"get WebAssembly.Global.value)".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
-    WebAssemblyGlobalGetValueCommon(js_api_scope);
+pub unsafe fn web_assembly_global_get_value_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"get WebAssembly.Global.value)".as_ptr()));
+    web_assembly_global_get_value_common(js_api_scope);
 }
 
 /// set WebAssembly.Global.value(num)
-pub unsafe fn WebAssemblyGlobalSetValueImpl(info: *const FunctionCallbackInfo<Value>) {
-    rt::local!(js_api_scope, WasmJSApiScope);
-    WasmJSApiScope::ctor(js_api_scope, info, c"set WebAssembly.Global.value)".as_ptr());
-    let _js_api_scope = rt::guard(js_api_scope);
+pub unsafe fn web_assembly_global_set_value_impl(info: *const FunctionCallbackInfo<Value>) {
+    rt::object!(js_api_scope = WasmJSApiScope::construct(info, c"set WebAssembly.Global.value)".as_ptr()));
     let pair { first: isolate, second: thrower } = WasmJSApiScope::isolate_and_thrower(js_api_scope);
-    let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
-        Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-        >(info)),
-        false,
-    ));
-    if !IsWasmGlobalObject(this_arg.internal_op_deref_const_1a7e3()) {
-        ErrorThrower::TypeError(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*kName_WasmGlobalObject.p()));
+    let this_arg = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
+        v8_object::Object,
+    >::deref(
+        &FunctionCallbackInfo::<Value>::this_(info),
+    )));
+    if !is_wasm_global_object(this_arg.deref_object()) {
+        ErrorThrower::type_error(thrower, c"Receiver is not a %s".as_ptr(), rt::va!(*NAME_WASM_GLOBAL_OBJECT.p()));
         return;
     }
-    let receiver = internal_Cast_T_SourceLocation_520_cef79::<Object, WasmGlobalObject>(
-        this_arg,
-        SourceLocation::CurrentIfDebug(),
-    );
-    if WasmGlobalObject::is_mutable(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
-        ErrorThrower::TypeError(thrower, c"Can't set the value of an immutable global.".as_ptr(), rt::va!());
+    let receiver = cast::<DirectHandle<Object>, DirectHandle<WasmGlobalObject>, WasmGlobalObject, Object>(this_arg);
+    if WasmGlobalObject::is_mutable(receiver.arrow().arrow().arrow()) == 0 {
+        ErrorThrower::type_error(thrower, c"Can't set the value of an immutable global.".as_ptr(), rt::va!());
         return;
     }
-    let mut value = Utils::OpenDirectHandle_Data_ptr(
-        Local::<Value>::op_deref(&FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 0)) as *const Data,
-        false,
+    let mut value = Utils::open_direct_handle_data(
+        Local::<Value>::deref(&FunctionCallbackInfo::<Value>::index(info, 0)) as *const Data,
     );
-    let unsafe_type = WasmGlobalObject::unsafe_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+    let unsafe_type = WasmGlobalObject::unsafe_type(receiver.arrow().arrow().arrow());
     match unsafe_type.base.kind() {
-        kI32 => {
+        ValueKind::I32 => {
             let mut int32_value = DirectHandle::<Object>::new();
-            if !Object::ToInt32_Object_DirectHandle(isolate, value)
-                .internal_ToHandle_T_const_282_02e1b::<Object>(&raw mut int32_value)
-            {
+            if !Object::to_int32_direct_handle(isolate, value).to_handle_2::<Object>(&raw mut int32_value) {
                 return;
             }
-            WasmGlobalObject::SetI32(
-                receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                NumberToInt32(int32_value.internal_op_deref_const_1a7e3()),
-            );
+            WasmGlobalObject::set_i32(receiver.arrow().arrow().arrow(), number_to_int32(int32_value.deref_object()));
         }
-        kI64 => {
+        ValueKind::I64 => {
             let mut bigint_value = DirectHandle::<BigInt>::new();
-            if !BigInt::FromObject_DirectHandle(isolate, value)
-                .internal_ToHandle_T_const_282_87837(&raw mut bigint_value)
-            {
+            if !BigInt::from_object_direct_handle(isolate, value).to_handle(&raw mut bigint_value) {
                 return;
             }
-            WasmGlobalObject::SetI64(
-                receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                BigInt::AsInt64(
-                    bigint_value.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    std::ptr::null_mut::<bool>(),
-                ),
+            WasmGlobalObject::set_i64(
+                receiver.arrow().arrow().arrow(),
+                BigInt::as_int64(bigint_value.arrow().arrow().arrow(), std::ptr::null_mut::<bool>()),
             );
         }
-        kF32 => {
-            let mut number_value = DirectHandle_Number::new();
-            if !Object::ToNumber_Object_DirectHandle(isolate, value)
-                .internal_ToHandle_T_const_282_87837(&raw mut number_value)
-            {
+        ValueKind::F32 => {
+            let mut number_value = DirectHandleHeapNumber::new();
+            if !Object::to_number_object_direct_handle(isolate, value).to_handle(&raw mut number_value) {
                 return;
             }
-            WasmGlobalObject::SetF32(
-                receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                DoubleToFloat32(Object::NumberValue_Tagged_Number(number_value.internal_op_deref_const_8c205())),
+            WasmGlobalObject::set_f32(
+                receiver.arrow().arrow().arrow(),
+                double_to_float32(Object::number_value(number_value.deref_3())),
             );
         }
-        kF64 => {
-            let mut number_value = DirectHandle_Number::new();
-            if !Object::ToNumber_Object_DirectHandle(isolate, value)
-                .internal_ToHandle_T_const_282_87837(&raw mut number_value)
-            {
+        ValueKind::F64 => {
+            let mut number_value = DirectHandleHeapNumber::new();
+            if !Object::to_number_object_direct_handle(isolate, value).to_handle(&raw mut number_value) {
                 return;
             }
-            WasmGlobalObject::SetF64(
-                receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                Object::NumberValue_Tagged_Number(number_value.internal_op_deref_const_8c205()),
-            );
+            WasmGlobalObject::set_f64(receiver.arrow().arrow().arrow(), Object::number_value(number_value.deref_3()));
         }
-        kS128 => {
-            ErrorThrower::TypeError(thrower, c"Can't set the value of s128 WebAssembly.Global".as_ptr(), rt::va!());
+        ValueKind::S128 => {
+            ErrorThrower::type_error(thrower, c"Can't set the value of s128 WebAssembly.Global".as_ptr(), rt::va!());
         }
-        kRef | kRefNull => {
-            let module: *const WasmModule =
-                if WasmGlobalObject::has_trusted_data(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-                    WasmTrustedInstanceData::module(
-                        WasmGlobalObject::trusted_data(
-                            receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                            IsolateForSandbox::new_Isolate(isolate),
-                        )
-                        .op_arrow(),
+        ValueKind::Ref | ValueKind::RefNull => {
+            let module: *const WasmModule = if WasmGlobalObject::has_trusted_data(receiver.arrow().arrow().arrow()) {
+                WasmTrustedInstanceData::module(
+                    WasmGlobalObject::trusted_data(
+                        receiver.arrow().arrow().arrow(),
+                        IsolateForSandbox::new::<Isolate>(isolate),
                     )
-                } else {
-                    std::ptr::null::<WasmModule>()
-                };
+                    .arrow(),
+                )
+            } else {
+                std::ptr::null::<WasmModule>()
+            };
             let mut error_message = std::ptr::null::<i8>();
-            if !JSToWasmObject_WasmModule_ptr(isolate, module, value, unsafe_type, &raw mut error_message)
-                .internal_ToHandle_T_const_282_87837(&raw mut value)
+            if !js_to_wasm_object_wasm_module(isolate, module, value, unsafe_type, &raw mut error_message)
+                .to_handle(&raw mut value)
             {
-                ErrorThrower::TypeError(thrower, c"%s".as_ptr(), rt::va!(error_message));
+                ErrorThrower::type_error(thrower, c"%s".as_ptr(), rt::va!(error_message));
                 return;
             }
-            WasmGlobalObject::SetRef(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(), value);
+            WasmGlobalObject::set_ref(receiver.arrow().arrow().arrow(), value);
         }
-        kI8 | kI16 | kF16 | kTop | kBottom | kVoid => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+        ValueKind::I8 | ValueKind::I16 | ValueKind::F16 | ValueKind::Top | ValueKind::Bottom | ValueKind::Void => {
+            unreachable!();
         }
-        _ => {}
     }
 }
 
-pub unsafe fn WebAssemblyCompile(info: *const FunctionCallbackInfo<Value>) { WebAssemblyCompileImpl(info); }
+pub unsafe fn web_assembly_compile(info: *const FunctionCallbackInfo<Value>) { web_assembly_compile_impl(info); }
 
-pub unsafe fn WebAssemblyExceptionGetArg(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyExceptionGetArgImpl(info);
+pub unsafe fn web_assembly_exception_get_arg(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_exception_get_arg_impl(info);
 }
 
-pub unsafe fn WebAssemblyExceptionGetStack(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyExceptionGetStackImpl(info);
+pub unsafe fn web_assembly_exception_get_stack(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_exception_get_stack_impl(info);
 }
 
-pub unsafe fn WebAssemblyExceptionIs(info: *const FunctionCallbackInfo<Value>) { WebAssemblyExceptionIsImpl(info); }
-
-pub unsafe fn WebAssemblyGlobalGetValue(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyGlobalGetValueImpl(info);
+pub unsafe fn web_assembly_exception_is(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_exception_is_impl(info);
 }
 
-pub unsafe fn WebAssemblyGlobalSetValue(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyGlobalSetValueImpl(info);
+pub unsafe fn web_assembly_global_get_value(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_global_get_value_impl(info);
 }
 
-pub unsafe fn WebAssemblyGlobalValueOf(info: *const FunctionCallbackInfo<Value>) { WebAssemblyGlobalValueOfImpl(info); }
-
-pub unsafe fn WebAssemblyInstanceGetExports(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyInstanceGetExportsImpl(info);
+pub unsafe fn web_assembly_global_set_value(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_global_set_value_impl(info);
 }
 
-pub unsafe fn WebAssemblyInstantiate(info: *const FunctionCallbackInfo<Value>) { WebAssemblyInstantiateImpl(info); }
-
-pub unsafe fn WebAssemblyMemoryGetBuffer(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyMemoryGetBufferImpl(info);
+pub unsafe fn web_assembly_global_value_of(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_global_value_of_impl(info);
 }
 
-pub unsafe fn WebAssemblyMemoryGrow(info: *const FunctionCallbackInfo<Value>) { WebAssemblyMemoryGrowImpl(info); }
-
-pub unsafe fn WebAssemblyMemoryMapDescriptor(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyMemoryMapDescriptorImpl(info);
+pub unsafe fn web_assembly_instance_get_exports(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_instance_get_exports_impl(info);
 }
 
-pub unsafe fn WebAssemblyMemoryMapDescriptorMap(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyMemoryMapDescriptorMapImpl(info);
+pub unsafe fn web_assembly_instantiate(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_instantiate_impl(info);
 }
 
-pub unsafe fn WebAssemblyMemoryMapDescriptorUnmap(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyMemoryMapDescriptorUnmapImpl(info);
+pub unsafe fn web_assembly_memory_get_buffer(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_memory_get_buffer_impl(info);
 }
 
-pub unsafe fn WebAssemblyMemoryToFixedLengthBuffer(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyMemoryToFixedLengthBufferImpl(info);
+pub unsafe fn web_assembly_memory_grow(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_memory_grow_impl(info);
 }
 
-pub unsafe fn WebAssemblyMemoryToResizableBuffer(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyMemoryToResizableBufferImpl(info);
+pub unsafe fn web_assembly_memory_map_descriptor(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_memory_map_descriptor_impl(info);
 }
 
-pub unsafe fn WebAssemblyModuleCustomSections(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyModuleCustomSectionsImpl(info);
+pub unsafe fn web_assembly_memory_map_descriptor_map(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_memory_map_descriptor_map_impl(info);
 }
 
-pub unsafe fn WebAssemblyModuleExports(info: *const FunctionCallbackInfo<Value>) { WebAssemblyModuleExportsImpl(info); }
-
-pub unsafe fn WebAssemblyModuleImports(info: *const FunctionCallbackInfo<Value>) { WebAssemblyModuleImportsImpl(info); }
-
-pub unsafe fn WebAssemblyTableGet(info: *const FunctionCallbackInfo<Value>) { WebAssemblyTableGetImpl(info); }
-
-pub unsafe fn WebAssemblyTableGetLength(info: *const FunctionCallbackInfo<Value>) {
-    WebAssemblyTableGetLengthImpl(info);
+pub unsafe fn web_assembly_memory_map_descriptor_unmap(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_memory_map_descriptor_unmap_impl(info);
 }
 
-pub unsafe fn WebAssemblyTableGrow(info: *const FunctionCallbackInfo<Value>) { WebAssemblyTableGrowImpl(info); }
+pub unsafe fn web_assembly_memory_to_fixed_length_buffer(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_memory_to_fixed_length_buffer_impl(info);
+}
 
-pub unsafe fn WebAssemblyTableSet(info: *const FunctionCallbackInfo<Value>) { WebAssemblyTableSetImpl(info); }
+pub unsafe fn web_assembly_memory_to_resizable_buffer(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_memory_to_resizable_buffer_impl(info);
+}
 
-pub unsafe fn WebAssemblyValidate(info: *const FunctionCallbackInfo<Value>) { WebAssemblyValidateImpl(info); }
+pub unsafe fn web_assembly_module_custom_sections(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_module_custom_sections_impl(info);
+}
+
+pub unsafe fn web_assembly_module_exports(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_module_exports_impl(info);
+}
+
+pub unsafe fn web_assembly_module_imports(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_module_imports_impl(info);
+}
+
+pub unsafe fn web_assembly_table_get(info: *const FunctionCallbackInfo<Value>) { web_assembly_table_get_impl(info); }
+
+pub unsafe fn web_assembly_table_get_length(info: *const FunctionCallbackInfo<Value>) {
+    web_assembly_table_get_length_impl(info);
+}
+
+pub unsafe fn web_assembly_table_grow(info: *const FunctionCallbackInfo<Value>) { web_assembly_table_grow_impl(info); }
+
+pub unsafe fn web_assembly_table_set(info: *const FunctionCallbackInfo<Value>) { web_assembly_table_set_impl(info); }
+
+pub unsafe fn web_assembly_validate(info: *const FunctionCallbackInfo<Value>) { web_assembly_validate_impl(info); }
 
 /// TODO(titzer): we use the API to create the function template because the
 /// internal guts are too ugly to replicate here.
-pub unsafe fn NewFunctionTemplate(
+pub unsafe fn new_function_template(
     isolate: *mut Isolate,
     func: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
     side_effect_type: SideEffectType,
 ) -> DirectHandle<FunctionTemplateInfo> {
-    let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
-    let templ = FunctionTemplate::New(
+    let v8_isolate = isolate as *mut v8_isolate::Isolate;
+    let templ = FunctionTemplate::make(
         v8_isolate,
         func,
         Local::<Data>::new(),
-        Local::<crate::include::v8_template::Signature>::new(),
+        Local::<v8_template::Signature>::new(),
         0,
-        constructor_behavior::kThrow,
+        ConstructorBehavior::Throw,
         side_effect_type,
         std::ptr::null::<CFunction>(),
         0,
         0,
         0,
     );
-    Utils::OpenDirectHandle_FunctionTemplate_ptr(Local::<FunctionTemplate>::op_deref(&raw const templ), false)
+    Utils::open_direct_handle_function_template(Local::<FunctionTemplate>::deref(&raw const templ))
 }
 
-pub unsafe fn CreateFunc(
+pub unsafe fn create_func(
     isolate: *mut Isolate,
-    name: DirectHandle<String_>,
+    name: DirectHandle<String>,
     func: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
     side_effect_type: SideEffectType,
 ) -> DirectHandle<JSFunction> {
-    let temp = NewFunctionTemplate(isolate, func, side_effect_type);
-    let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(
-        ApiNatives::InstantiateFunction(isolate, temp, MaybeDirectHandle::<Name>::new_T_259::<String_>(name))
-            .ToHandleChecked(),
+    let temp = new_function_template(isolate, func, side_effect_type);
+    let function = DirectHandle::<JSFunction>::from_handle(
+        ApiNatives::instantiate_function(isolate, temp, MaybeDirectHandle::<Name>::from_direct_handle_string(name))
+            .to_handle_checked(),
     );
     function
 }
 
-pub unsafe fn InstallFunc(
+pub unsafe fn install_func(
     isolate: *mut Isolate,
     object: DirectHandle<JSObject>,
     str_: *const i8,
@@ -5565,77 +5128,62 @@ pub unsafe fn InstallFunc(
     side_effect_type: SideEffectType,
 ) {
     let name = v8_str(isolate, str_);
-    let function = CreateFunc(isolate, name, func, side_effect_type);
-    SharedFunctionInfo::set_length(
-        JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-        length as u16,
-    );
-    rt::check!(
-        !JSObject::HasRealNamedProperty(isolate, object, DirectHandle::<Name>::new_T_669::<String_>(name))
-            .FromMaybe(&true),
-        V8_Fatal,
+    let function = create_func(isolate, name, func, side_effect_type);
+    SharedFunctionInfo::set_length(JSFunction::shared(function.arrow().arrow().arrow()).arrow(), length as u16);
+    check!(
+        !JSObject::has_real_named_property(isolate, object, DirectHandle::<Name>::from_direct_handle(name))
+            .from_maybe(&true),
         c"!JSObject::HasRealNamedProperty(isolate, object, name).FromMaybe(true)"
     );
-    rt::check!(
-        Map::is_extensible(
-            HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                .op_arrow()
-        ),
-        V8_Fatal,
+    check!(
+        Map::is_extensible(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
         c"object->map()->is_extensible()"
     );
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
         object,
-        DirectHandle::<Name>::new_T_669::<String_>(name),
-        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
+        DirectHandle::<Name>::from_direct_handle(name),
+        DirectHandle::<Object>::from_direct_handle_js_function(function),
         NONE,
     );
 }
 
-pub unsafe fn CreateConstructorFunc(
+pub unsafe fn create_constructor_func(
     isolate: *mut Isolate,
-    name: DirectHandle<String_>,
+    name: DirectHandle<String>,
     builtin: Builtin,
     length: i32,
 ) -> DirectHandle<JSFunction> {
-    let sfi = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(Factory::NewSharedFunctionInfoForBuiltin(
+    let sfi = DirectHandle::<SharedFunctionInfo>::from_handle(Factory::new_shared_function_info_for_builtin(
         Isolate::factory(isolate),
-        MaybeDirectHandle::<String_>::new_T_259::<String_>(name),
+        MaybeDirectHandle::<String>::from_direct_handle(name),
         builtin,
         length,
-        kDontAdapt,
-        function_kind::kNormalFunction,
+        DONT_ADAPT,
+        FunctionKind::NormalFunction,
     ));
-    SharedFunctionInfo::set_language_mode(
-        sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        language_mode::kStrict,
-    );
-    SharedFunctionInfo::set_native(sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+    SharedFunctionInfo::set_language_mode(sfi.arrow().arrow().arrow(), LanguageMode::Strict);
+    SharedFunctionInfo::set_native(sfi.arrow().arrow().arrow(), true);
     // WebIDL interface constructors have a read-only `prototype` property;
-    // JSFunction::GetDerivedMap also relies on this when falling back to the
+    // JSFunction::get_derived_map also relies on this when falling back to the
     // intrinsic default prototype.
     let function: DirectHandle<JSFunction> = {
-        rt::local!(t_1, Factory_JSFunctionBuilder);
-        Factory_JSFunctionBuilder::ctor(
-            t_1,
-            isolate,
-            sfi,
-            DirectHandle::<crate::src::objects::contexts::Context>::internal_new_T_674_84c5b::<NativeContext>(
-                Isolate::native_context(isolate),
-            ),
+        rt::local!(
+            t = JSFunctionBuilder::construct(
+                isolate,
+                sfi,
+                DirectHandle::<contexts::Context>::from_handle_native_context(Isolate::native_context(isolate))
+            )
         );
-        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(
-            Factory_JSFunctionBuilder::set_map(
-                t_1,
-                DirectHandle::<Map>::internal_new_T_674_f08ef(Isolate::function_with_readonly_prototype_map(isolate)),
-            ),
-        ))
+        DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(JSFunctionBuilder::set_map(
+            t,
+            DirectHandle::<Map>::from_handle(Isolate::function_with_readonly_prototype_map(isolate)),
+        )))
     };
     function
 }
 
-pub unsafe fn InstallConstructorFunc(
+pub unsafe fn install_constructor_func(
     isolate: *mut Isolate,
     object: DirectHandle<JSObject>,
     str_: *const i8,
@@ -5643,74 +5191,70 @@ pub unsafe fn InstallConstructorFunc(
     length: i32,
 ) -> DirectHandle<JSFunction> {
     let name = v8_str(isolate, str_);
-    let function = CreateConstructorFunc(isolate, name, builtin, length);
-    rt::check!(
-        !JSObject::HasRealNamedProperty(isolate, object, DirectHandle::<Name>::new_T_669::<String_>(name))
-            .FromMaybe(&true),
-        V8_Fatal,
+    let function = create_constructor_func(isolate, name, builtin, length);
+    check!(
+        !JSObject::has_real_named_property(isolate, object, DirectHandle::<Name>::from_direct_handle(name))
+            .from_maybe(&true),
         c"!JSObject::HasRealNamedProperty(isolate, object, name).FromMaybe(true)"
     );
-    rt::check!(
-        Map::is_extensible(
-            HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                .op_arrow()
-        ),
-        V8_Fatal,
+    check!(
+        Map::is_extensible(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
         c"object->map()->is_extensible()"
     );
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
         object,
-        DirectHandle::<Name>::new_T_669::<String_>(name),
-        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
+        DirectHandle::<Name>::from_direct_handle(name),
+        DirectHandle::<Object>::from_direct_handle_js_function(function),
         DONT_ENUM,
     );
     function
 }
 
-pub unsafe fn GetterName(isolate: *mut Isolate, name: DirectHandle<String_>) -> DirectHandle<String_> {
-    Name::ToFunctionName_DirectHandle_String_(
+pub unsafe fn getter_name(isolate: *mut Isolate, name: DirectHandle<String>) -> DirectHandle<String> {
+    Name::to_function_name_with_prefix(
         isolate,
-        DirectHandle::<Name>::new_T_669::<String_>(name),
-        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_get_string_1626c(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        ),
+        DirectHandle::<Name>::from_direct_handle(name),
+        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::get_string(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>)),
     )
-    .ToHandleChecked()
+    .to_handle_checked()
 }
 
-pub unsafe fn InstallGetter(
+pub unsafe fn install_getter(
     isolate: *mut Isolate,
     object: DirectHandle<JSObject>,
     str_: *const i8,
     func: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
 ) {
     let name = v8_str(isolate, str_);
-    let function = CreateFunc(isolate, GetterName(isolate, name), func, side_effect_type::kHasNoSideEffect);
-    JSObject::DefineOwnAccessorIgnoreAttributes_DirectHandle_JSObject(
+    let function = create_func(isolate, getter_name(isolate, name), func, SideEffectType::HasNoSideEffect);
+    JSObject::define_own_accessor_ignore_attributes_js_object(
         object,
-        DirectHandle::<Name>::new_T_669::<String_>(name),
-        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::<Name>::from_direct_handle(name),
+        DirectHandle::<Object>::from_direct_handle_js_function(function),
+        DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
         NONE,
     )
-    .Check();
+    .check();
 }
 
-pub unsafe fn SetterName(isolate: *mut Isolate, name: DirectHandle<String_>) -> DirectHandle<String_> {
-    Name::ToFunctionName_DirectHandle_String_(
+pub unsafe fn setter_name(isolate: *mut Isolate, name: DirectHandle<String>) -> DirectHandle<String> {
+    Name::to_function_name_with_prefix(
         isolate,
-        DirectHandle::<Name>::new_T_669::<String_>(name),
-        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_set_string_62e8c(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        ),
+        DirectHandle::<Name>::from_direct_handle(name),
+        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::set_string_2(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
     )
-    .ToHandleChecked()
+    .to_handle_checked()
 }
 
-pub unsafe fn InstallGetterSetter(
+pub unsafe fn install_getter_setter(
     isolate: *mut Isolate,
     object: DirectHandle<JSObject>,
     str_: *const i8,
@@ -5718,597 +5262,578 @@ pub unsafe fn InstallGetterSetter(
     setter: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
 ) {
     let name = v8_str(isolate, str_);
-    let getter_func = CreateFunc(isolate, GetterName(isolate, name), getter, side_effect_type::kHasNoSideEffect);
-    let setter_func = CreateFunc(isolate, SetterName(isolate, name), setter, side_effect_type::kHasSideEffect);
-    SharedFunctionInfo::set_length(
-        JSFunction::shared(setter_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-        1,
-    );
-    JSObject::DefineOwnAccessorIgnoreAttributes_DirectHandle_JSObject(
+    let getter_func = create_func(isolate, getter_name(isolate, name), getter, SideEffectType::HasNoSideEffect);
+    let setter_func = create_func(isolate, setter_name(isolate, name), setter, SideEffectType::HasSideEffect);
+    SharedFunctionInfo::set_length(JSFunction::shared(setter_func.arrow().arrow().arrow()).arrow(), 1);
+    JSObject::define_own_accessor_ignore_attributes_js_object(
         object,
-        DirectHandle::<Name>::new_T_669::<String_>(name),
-        DirectHandle::<Object>::new_T_669::<JSFunction>(getter_func),
-        DirectHandle::<Object>::new_T_669::<JSFunction>(setter_func),
+        DirectHandle::<Name>::from_direct_handle(name),
+        DirectHandle::<Object>::from_direct_handle_js_function(getter_func),
+        DirectHandle::<Object>::from_direct_handle_js_function(setter_func),
         NONE,
     )
-    .Check();
+    .check();
 }
 
-pub unsafe fn SetupConstructor(
+pub unsafe fn setup_constructor(
     isolate: *mut Isolate,
     constructor: DirectHandle<JSFunction>,
-    context_index: Context_Field,
+    context_index: ContextField,
     instance_type: InstanceType,
     instance_size: i32,
     name: *const i8,
     in_object_properties: i32,
 ) -> DirectHandle<JSObject> {
-    // Needed by FastInitializeDerivedMap so subclass maps preserve in-object
+    // Needed by fast_initialize_derived_map so subclass maps preserve in-object
     // fields (e.g. for WebAssembly.Exception).
     SharedFunctionInfo::set_expected_nof_properties(
-        JSFunction::shared(constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+        JSFunction::shared(constructor.arrow().arrow().arrow()).arrow(),
         in_object_properties as u8,
     );
-    JSFunction::EnsureHasInitialMap(isolate, constructor);
-    let proto = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
-            JSFunction::instance_prototype(constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    JSFunction::ensure_has_initial_map(isolate, constructor);
+    let proto = DirectHandle::<JSObject>::with_object(
+        cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(JSFunction::instance_prototype(
+            constructor.arrow().arrow().arrow(),
+        )),
         isolate,
     );
-    let map = Factory::NewContextfulMap(
+    let map = Factory::new_contextful_map(
         Isolate::factory(isolate),
-        DirectHandle::<JSReceiver>::new_T_669::<JSFunction>(constructor),
+        DirectHandle::<JSReceiver>::from_direct_handle_js_function(constructor),
         instance_type,
         instance_size,
-        TERMINAL_FAST_ELEMENTS_KIND,
+        ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
         in_object_properties,
-        allocation_type::kMap,
+        AllocationType::Map,
     );
-    JSFunction::SetInitialMap(isolate, constructor, map, DirectHandle_JSPrototype::new_T_669::<JSObject>(proto));
+    JSFunction::set_initial_map(
+        isolate,
+        constructor,
+        map,
+        DirectHandleNullJSPrototype::from_direct_handle_js_object(proto),
+    );
     let ro_attributes = DONT_ENUM | READ_ONLY;
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
         proto,
-        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-            FactoryBase::<Factory>::internal_to_string_tag_symbol_4730a(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        ),
-        DirectHandle::<Object>::new_T_669::<String_>(v8_str(isolate, name)),
+        DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::to_string_tag_symbol(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
+        DirectHandle::<Object>::from_direct_handle(v8_str(isolate, name)),
         ro_attributes,
     );
     // Record the native context index on the constructor so
-    // JSFunction::GetDerivedMap can look up the realm's intrinsic default
+    // JSFunction::get_derived_map can look up the realm's intrinsic default
     // prototype when `new.target.prototype` is not a JSReceiver.
-    JSObject::AddProperty_DirectHandle_Name(
+    JSObject::add_property(
         isolate,
-        DirectHandle::<JSObject>::new_T_669::<JSFunction>(constructor),
-        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-            FactoryBase::<Factory>::internal_native_context_index_symbol_23346(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        ),
-        DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(context_index as i32), isolate)),
+        DirectHandle::<JSObject>::from_direct_handle_js_function(constructor),
+        DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::native_context_index_symbol::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
+        DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            Smi::from_int(context_index as i32),
+            isolate,
+        )),
         ro_attributes,
     );
-    crate::src::objects::contexts::Context::SetNoCell(
-        Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow()
-            as *mut crate::src::objects::contexts::Context,
+    contexts::Context::set_no_cell(
+        Isolate::native_context(isolate).arrow().arrow() as *mut contexts::Context,
         context_index as i32,
-        Tagged_Object::new_TaggedImpl_1_usize(constructor.internal_op_deref_const_6bcd5().base.base),
-        UPDATE_WRITE_BARRIER,
+        TaggedObject::from_tagged_impl(constructor.deref().base.base),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     proto
 }
 
-pub static kWasmExceptionTagParams: rt::Const<[ValueType; 1]> =
-    rt::Const::new([ValueType { base: ValueTypeBase { bit_field_: 6149 } }]);
+pub static WASM_EXCEPTION_TAG_PARAMS: rt::Const<[ValueType; 1]> =
+    rt::Const::new([ValueType { base: ValueTypeBase { bit_field: 6149 } }]);
 
-pub static kWasmExceptionTagSignature: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 0,
-    parameter_count_: 1,
-    reps_: kWasmExceptionTagParams.p() as *const ValueType,
+pub static WASM_EXCEPTION_TAG_SIGNATURE: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 0,
+    parameter_count: 1,
+    reps: WASM_EXCEPTION_TAG_PARAMS.p() as *const ValueType,
 });
 
 impl WasmJs {
-    pub unsafe fn PrepareForSnapshot(isolate: *mut Isolate) {
-        let global = DirectHandle::<JSGlobalObject>::internal_new_T_674_f08ef(Isolate::global_object(isolate));
-        let native_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
-            JSGlobalObject::native_context(global.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+    pub unsafe fn prepare_for_snapshot(isolate: *mut Isolate) {
+        let global = DirectHandle::<JSGlobalObject>::from_handle(Isolate::global_object(isolate));
+        let native_context = DirectHandle::<NativeContext>::with_object(
+            JSGlobalObject::native_context(global.arrow().arrow().arrow()),
             isolate,
         );
-        rt::check!(
-            IsUndefined(crate::src::objects::contexts::Context::GetNoCell(
-                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut crate::src::objects::contexts::Context,
-                crate::src::objects::contexts::Context::WASM_WEBASSEMBLY_OBJECT_INDEX as i32
+        check!(
+            is_undefined_object(contexts::Context::get_no_cell(
+                native_context.arrow().arrow().arrow() as *mut contexts::Context,
+                ContextField::WASM_WEBASSEMBLY_OBJECT_INDEX as i32
             )),
-            V8_Fatal,
             c"IsUndefined( native_context->GetNoCell(Context::WASM_WEBASSEMBLY_OBJECT_INDEX))"
         );
-        rt::check!(
-            IsUndefined(crate::src::objects::contexts::Context::GetNoCell(
-                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut crate::src::objects::contexts::Context,
-                crate::src::objects::contexts::Context::WASM_MODULE_CONSTRUCTOR_INDEX as i32
+        check!(
+            is_undefined_object(contexts::Context::get_no_cell(
+                native_context.arrow().arrow().arrow() as *mut contexts::Context,
+                ContextField::WASM_MODULE_CONSTRUCTOR_INDEX as i32
             )),
-            V8_Fatal,
             c"IsUndefined( native_context->GetNoCell(Context::WASM_MODULE_CONSTRUCTOR_INDEX))"
         );
         let f = Isolate::factory(isolate);
         // Create the WebAssembly object.
-        let WebAssembly_string = v8_str(isolate, c"WebAssembly".as_ptr());
-        // Not supposed to be called, hence using the kIllegal builtin as code.
-        let sfi =
-            DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(Factory::NewSharedFunctionInfoForBuiltin(
-                f,
-                MaybeDirectHandle::<String_>::new_T_259::<String_>(WebAssembly_string),
-                builtin::Illegal,
-                0,
-                kDontAdapt,
-                function_kind::kNormalFunction,
-            ));
-        SharedFunctionInfo::set_language_mode(
-            sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            language_mode::kStrict,
-        );
+        let web_assembly_string = v8_str(isolate, c"WebAssembly".as_ptr());
+        // Not supposed to be called, hence using the Illegal builtin as code.
+        let sfi = DirectHandle::<SharedFunctionInfo>::from_handle(Factory::new_shared_function_info_for_builtin(
+            f,
+            MaybeDirectHandle::<String>::from_direct_handle(web_assembly_string),
+            builtin::Illegal,
+            0,
+            DONT_ADAPT,
+            FunctionKind::NormalFunction,
+        ));
+        SharedFunctionInfo::set_language_mode(sfi.arrow().arrow().arrow(), LanguageMode::Strict);
         let ctor: DirectHandle<JSFunction> = {
-            rt::local!(t_1, Factory_JSFunctionBuilder);
-            Factory_JSFunctionBuilder::ctor(
-                t_1,
-                isolate,
-                sfi,
-                DirectHandle::<crate::src::objects::contexts::Context>::new_T_669::<NativeContext>(native_context),
+            rt::local!(
+                t = JSFunctionBuilder::construct(
+                    isolate,
+                    sfi,
+                    DirectHandle::<contexts::Context>::from_direct_handle_native_context(native_context)
+                )
             );
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
+            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
         };
-        JSFunction::SetPrototype(
+        JSFunction::set_prototype(
             isolate,
             ctor,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(Isolate::initial_object_prototype(isolate)),
+            DirectHandle::<Object>::from_handle_js_object(Isolate::initial_object_prototype(isolate)),
         );
-        let webassembly = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+        let webassembly = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
             f,
             ctor,
-            allocation_type::kOld,
-            new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+            AllocationType::Old,
+            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        crate::src::objects::contexts::Context::set_wasm_webassembly_object(
-            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut crate::src::objects::contexts::Context,
-            webassembly.internal_op_deref_const_6bcd5(),
+        contexts::Context::set_wasm_webassembly_object(
+            native_context.arrow().arrow().arrow() as *mut contexts::Context,
+            webassembly.deref(),
         );
-        JSObject::AddProperty_DirectHandle_Name(
+        JSObject::add_property(
             isolate,
             webassembly,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_to_string_tag_symbol_4730a(f as *mut FactoryBase<Factory>),
-            ),
-            DirectHandle::<Object>::new_T_669::<String_>(WebAssembly_string),
-            WasmJs_PrepareForSnapshot_ro_attributes,
+            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::to_string_tag_symbol(
+                f as *mut FactoryBase<Factory>,
+            )),
+            DirectHandle::<Object>::from_direct_handle(web_assembly_string),
+            RO_ATTRIBUTES,
         );
-        InstallFunc(
+        install_func(
             isolate,
             webassembly,
             c"compile".as_ptr(),
-            Some(WebAssemblyCompile),
+            Some(web_assembly_compile),
             1,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        InstallFunc(
+        install_func(
             isolate,
             webassembly,
             c"validate".as_ptr(),
-            Some(WebAssemblyValidate),
+            Some(web_assembly_validate),
             1,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        InstallFunc(
+        install_func(
             isolate,
             webassembly,
             c"instantiate".as_ptr(),
-            Some(WebAssemblyInstantiate),
+            Some(web_assembly_instantiate),
             1,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
         // Create the Module object.
-        Self::InstallModule(isolate, webassembly);
+        Self::install_module(isolate, webassembly);
         // Create the Instance object.
         let instance_constructor =
-            InstallConstructorFunc(isolate, webassembly, c"Instance".as_ptr(), builtin::WebAssemblyInstance, 1);
-        let instance_proto = SetupConstructor(
+            install_constructor_func(isolate, webassembly, c"Instance".as_ptr(), builtin::WebAssemblyInstance, 1);
+        let instance_proto = setup_constructor(
             isolate,
             instance_constructor,
-            crate::src::objects::contexts::Context::WASM_INSTANCE_CONSTRUCTOR_INDEX,
+            ContextField::WASM_INSTANCE_CONSTRUCTOR_INDEX,
             instance_types::WASM_INSTANCE_OBJECT_TYPE,
-            WasmInstanceObject::kHeaderSize,
+            WasmInstanceObject::HEADER_SIZE,
             c"WebAssembly.Instance".as_ptr(),
             0,
         );
-        InstallGetter(isolate, instance_proto, c"exports".as_ptr(), Some(WebAssemblyInstanceGetExports));
+        install_getter(isolate, instance_proto, c"exports".as_ptr(), Some(web_assembly_instance_get_exports));
         // Create the Table object.
         let table_constructor =
-            InstallConstructorFunc(isolate, webassembly, c"Table".as_ptr(), builtin::WebAssemblyTable, 1);
-        let table_proto = SetupConstructor(
+            install_constructor_func(isolate, webassembly, c"Table".as_ptr(), builtin::WebAssemblyTable, 1);
+        let table_proto = setup_constructor(
             isolate,
             table_constructor,
-            crate::src::objects::contexts::Context::WASM_TABLE_CONSTRUCTOR_INDEX,
+            ContextField::WASM_TABLE_CONSTRUCTOR_INDEX,
             instance_types::WASM_TABLE_OBJECT_TYPE,
-            WasmTableObject::kHeaderSize,
+            WasmTableObject::HEADER_SIZE,
             c"WebAssembly.Table".as_ptr(),
             0,
         );
-        InstallGetter(isolate, table_proto, c"length".as_ptr(), Some(WebAssemblyTableGetLength));
-        InstallFunc(
+        install_getter(isolate, table_proto, c"length".as_ptr(), Some(web_assembly_table_get_length));
+        install_func(
             isolate,
             table_proto,
             c"grow".as_ptr(),
-            Some(WebAssemblyTableGrow),
+            Some(web_assembly_table_grow),
             1,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        InstallFunc(
+        install_func(
             isolate,
             table_proto,
             c"set".as_ptr(),
-            Some(WebAssemblyTableSet),
+            Some(web_assembly_table_set),
             1,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        InstallFunc(
+        install_func(
             isolate,
             table_proto,
             c"get".as_ptr(),
-            Some(WebAssemblyTableGet),
+            Some(web_assembly_table_get),
             1,
-            side_effect_type::kHasNoSideEffect,
+            SideEffectType::HasNoSideEffect,
         );
         // Create the Memory object.
         let memory_constructor =
-            InstallConstructorFunc(isolate, webassembly, c"Memory".as_ptr(), builtin::WebAssemblyMemory, 1);
-        let memory_proto = SetupConstructor(
+            install_constructor_func(isolate, webassembly, c"Memory".as_ptr(), builtin::WebAssemblyMemory, 1);
+        let memory_proto = setup_constructor(
             isolate,
             memory_constructor,
-            crate::src::objects::contexts::Context::WASM_MEMORY_CONSTRUCTOR_INDEX,
+            ContextField::WASM_MEMORY_CONSTRUCTOR_INDEX,
             instance_types::WASM_MEMORY_OBJECT_TYPE,
-            WasmMemoryObject::kHeaderSize,
+            WasmMemoryObject::HEADER_SIZE,
             c"WebAssembly.Memory".as_ptr(),
             0,
         );
-        InstallFunc(
+        install_func(
             isolate,
             memory_proto,
             c"grow".as_ptr(),
-            Some(WebAssemblyMemoryGrow),
+            Some(web_assembly_memory_grow),
             1,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        InstallGetter(isolate, memory_proto, c"buffer".as_ptr(), Some(WebAssemblyMemoryGetBuffer));
-        InstallFunc(
+        install_getter(isolate, memory_proto, c"buffer".as_ptr(), Some(web_assembly_memory_get_buffer));
+        install_func(
             isolate,
             memory_proto,
             c"toFixedLengthBuffer".as_ptr(),
-            Some(WebAssemblyMemoryToFixedLengthBuffer),
+            Some(web_assembly_memory_to_fixed_length_buffer),
             0,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        InstallFunc(
+        install_func(
             isolate,
             memory_proto,
             c"toResizableBuffer".as_ptr(),
-            Some(WebAssemblyMemoryToResizableBuffer),
+            Some(web_assembly_memory_to_resizable_buffer),
             0,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
         // Create the Global object.
         let global_constructor =
-            InstallConstructorFunc(isolate, webassembly, c"Global".as_ptr(), builtin::WebAssemblyGlobal, 1);
-        let global_proto = SetupConstructor(
+            install_constructor_func(isolate, webassembly, c"Global".as_ptr(), builtin::WebAssemblyGlobal, 1);
+        let global_proto = setup_constructor(
             isolate,
             global_constructor,
-            crate::src::objects::contexts::Context::WASM_GLOBAL_CONSTRUCTOR_INDEX,
+            ContextField::WASM_GLOBAL_CONSTRUCTOR_INDEX,
             instance_types::WASM_GLOBAL_OBJECT_TYPE,
-            WasmGlobalObject::kHeaderSize,
+            WasmGlobalObject::HEADER_SIZE,
             c"WebAssembly.Global".as_ptr(),
             0,
         );
-        InstallFunc(
+        install_func(
             isolate,
             global_proto,
             c"valueOf".as_ptr(),
-            Some(WebAssemblyGlobalValueOf),
+            Some(web_assembly_global_value_of),
             0,
-            side_effect_type::kHasNoSideEffect,
+            SideEffectType::HasNoSideEffect,
         );
-        InstallGetterSetter(
+        install_getter_setter(
             isolate,
             global_proto,
             c"value".as_ptr(),
-            Some(WebAssemblyGlobalGetValue),
-            Some(WebAssemblyGlobalSetValue),
+            Some(web_assembly_global_get_value),
+            Some(web_assembly_global_set_value),
         );
         // Create the Exception object.
-        let tag_constructor = InstallConstructorFunc(isolate, webassembly, c"Tag".as_ptr(), builtin::WebAssemblyTag, 1);
-        SetupConstructor(
+        let tag_constructor =
+            install_constructor_func(isolate, webassembly, c"Tag".as_ptr(), builtin::WebAssemblyTag, 1);
+        setup_constructor(
             isolate,
             tag_constructor,
-            crate::src::objects::contexts::Context::WASM_TAG_CONSTRUCTOR_INDEX,
+            ContextField::WASM_TAG_CONSTRUCTOR_INDEX,
             instance_types::WASM_TAG_OBJECT_TYPE,
-            WasmTagObject::kHeaderSize,
+            WasmTagObject::HEADER_SIZE,
             c"WebAssembly.Tag".as_ptr(),
             0,
         );
-        let js_tag = WasmExceptionTag::New(isolate, 0);
-        // Note the canonical_type_index is reset in WasmJs::Install s.t.
+        let js_tag = WasmExceptionTag::make(isolate, 0);
+        // Note the canonical_type_index is reset in WasmJs::install s.t.
         // type_canonicalizer bookkeeping remains valid.
-        let js_tag_object = DirectHandle::<JSObject>::new_T_669::<WasmTagObject>(WasmTagObject::New(
+        let js_tag_object = DirectHandle::<JSObject>::from_direct_handle_wasm_tag_object(WasmTagObject::make(
             isolate,
-            kWasmExceptionTagSignature.p(),
-            WasmJs_PrepareForSnapshot_kInitialCanonicalTypeIndex,
-            DirectHandle::<HeapObject>::new_T_669::<WasmExceptionTag>(js_tag),
+            WASM_EXCEPTION_TAG_SIGNATURE.p(),
+            INITIAL_CANONICAL_TYPE_INDEX,
+            DirectHandle::<HeapObject>::from_direct_handle_wasm_exception_tag(js_tag),
             DirectHandle::<WasmTrustedInstanceData>::new(),
             MaybeDirectHandle::<Map>::new(),
         ));
-        crate::src::objects::contexts::Context::set_wasm_js_tag(
-            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut crate::src::objects::contexts::Context,
-            js_tag_object.internal_op_deref_const_6bcd5(),
+        contexts::Context::set_wasm_js_tag(
+            native_context.arrow().arrow().arrow() as *mut contexts::Context,
+            js_tag_object.deref(),
         );
-        JSObject::AddProperty(
+        JSObject::add_property_str(
             isolate,
             webassembly,
             c"JSTag".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<JSObject>(js_tag_object),
-            WasmJs_PrepareForSnapshot_ro_attributes,
+            DirectHandle::<Object>::from_direct_handle_js_object(js_tag_object),
+            RO_ATTRIBUTES,
         );
         // Set up the runtime exception constructor.
         let exception_constructor =
-            InstallConstructorFunc(isolate, webassembly, c"Exception".as_ptr(), builtin::WebAssemblyException, 2);
-        let exception_proto = SetupConstructor(
+            install_constructor_func(isolate, webassembly, c"Exception".as_ptr(), builtin::WebAssemblyException, 2);
+        let exception_proto = setup_constructor(
             isolate,
             exception_constructor,
-            crate::src::objects::contexts::Context::WASM_EXCEPTION_CONSTRUCTOR_INDEX,
+            ContextField::WASM_EXCEPTION_CONSTRUCTOR_INDEX,
             instance_types::WASM_EXCEPTION_PACKAGE_TYPE,
-            WasmExceptionPackage::kSize,
+            WasmExceptionPackage::SIZE,
             c"WebAssembly.Exception".as_ptr(),
-            WasmExceptionPackage::kInObjectFieldCount as i32,
+            WasmExceptionPackage::IN_OBJECT_FIELD_COUNT as i32,
         );
-        InstallFunc(
+        install_func(
             isolate,
             exception_proto,
             c"getArg".as_ptr(),
-            Some(WebAssemblyExceptionGetArg),
+            Some(web_assembly_exception_get_arg),
             2,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        InstallFunc(
+        install_func(
             isolate,
             exception_proto,
             c"is".as_ptr(),
-            Some(WebAssemblyExceptionIs),
+            Some(web_assembly_exception_is),
             1,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        InstallGetter(isolate, exception_proto, c"stack".as_ptr(), Some(WebAssemblyExceptionGetStack));
-        let initial_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            JSFunction::initial_map(exception_constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        install_getter(isolate, exception_proto, c"stack".as_ptr(), Some(web_assembly_exception_get_stack));
+        let initial_map = DirectHandle::<Map>::with_object(
+            JSFunction::initial_map(exception_constructor.arrow().arrow().arrow()),
             isolate,
         );
-        Map::EnsureDescriptorSlack(isolate, initial_map, 2);
-        let mut d = Descriptor::DataField(
+        Map::ensure_descriptor_slack(isolate, initial_map, 2);
+        let mut d = Descriptor::data_field_isolate(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_wasm_exception_tag_symbol_08f39(f as *mut FactoryBase<Factory>),
-            ),
-            Map::GetInObjectPropertyOffset(
-                initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                WasmExceptionPackage::kTagIndex as i32,
+            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::wasm_exception_tag_symbol::<Isolate>(
+                f as *mut FactoryBase<Factory>,
+            )),
+            Map::get_in_object_property_offset(
+                initial_map.arrow().arrow().arrow(),
+                WasmExceptionPackage::TAG_INDEX as i32,
             ),
             DONT_ENUM,
-            Representation::Tagged(),
+            Representation::tagged(),
             true,
         );
-        Map::AppendDescriptor(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, &raw mut d);
-        let mut d = Descriptor::DataField(
+        Map::append_descriptor(initial_map.arrow().arrow().arrow(), isolate, &raw mut d);
+        let mut d = Descriptor::data_field_isolate(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_wasm_exception_values_symbol_d2964(f as *mut FactoryBase<Factory>),
-            ),
-            Map::GetInObjectPropertyOffset(
-                initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                WasmExceptionPackage::kValuesIndex as i32,
+            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::wasm_exception_values_symbol::<Isolate>(
+                f as *mut FactoryBase<Factory>,
+            )),
+            Map::get_in_object_property_offset(
+                initial_map.arrow().arrow().arrow(),
+                WasmExceptionPackage::VALUES_INDEX as i32,
             ),
             DONT_ENUM,
-            Representation::Tagged(),
+            Representation::tagged(),
             true,
         );
-        Map::AppendDescriptor(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, &raw mut d);
+        Map::append_descriptor(initial_map.arrow().arrow().arrow(), isolate, &raw mut d);
         // By default, make all exported functions an instance of {Function}.
-        let function_map =
-            DirectHandle::<Map>::internal_new_T_674_f08ef(Isolate::function_without_prototype_map(isolate));
-        crate::src::objects::contexts::Context::set_wasm_exported_function_map(
-            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut crate::src::objects::contexts::Context,
-            function_map.internal_op_deref_const_6bcd5(),
+        let function_map = DirectHandle::<Map>::from_handle(Isolate::function_without_prototype_map(isolate));
+        contexts::Context::set_wasm_exported_function_map(
+            native_context.arrow().arrow().arrow() as *mut contexts::Context,
+            function_map.deref(),
         );
         // Setup errors.
-        InstallError(
+        install_error(
             isolate,
             webassembly,
-            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_CompileError_string_b82aa(f as *mut FactoryBase<Factory>),
-            ),
-            crate::src::objects::contexts::Context::WASM_COMPILE_ERROR_FUNCTION_INDEX as i32,
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::compile_error_string::<
+                Isolate,
+            >(f as *mut FactoryBase<Factory>)),
+            ContextField::WASM_COMPILE_ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
         );
-        InstallError(
+        install_error(
             isolate,
             webassembly,
-            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_LinkError_string_fbf32(f as *mut FactoryBase<Factory>),
+            DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::<Factory>::link_error_string::<Isolate>(f as *mut FactoryBase<Factory>),
             ),
-            crate::src::objects::contexts::Context::WASM_LINK_ERROR_FUNCTION_INDEX as i32,
+            ContextField::WASM_LINK_ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
         );
-        InstallError(
+        install_error(
             isolate,
             webassembly,
-            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_RuntimeError_string_82075(f as *mut FactoryBase<Factory>),
-            ),
-            crate::src::objects::contexts::Context::WASM_RUNTIME_ERROR_FUNCTION_INDEX as i32,
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::runtime_error_string::<
+                Isolate,
+            >(f as *mut FactoryBase<Factory>)),
+            ContextField::WASM_RUNTIME_ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
         );
     }
 }
 
-pub const WasmJs_PrepareForSnapshot_ro_attributes: PropertyAttributes = DONT_ENUM | READ_ONLY;
+pub const RO_ATTRIBUTES: PropertyAttributes = DONT_ENUM | READ_ONLY;
 
-/// Note the canonical_type_index is reset in WasmJs::Install s.t.
+/// Note the canonical_type_index is reset in WasmJs::install s.t.
 /// type_canonicalizer bookkeeping remains valid.
-pub const WasmJs_PrepareForSnapshot_kInitialCanonicalTypeIndex: CanonicalTypeIndex =
-    CanonicalTypeIndex { base: TypeIndex { index: 0 } };
+pub const INITIAL_CANONICAL_TYPE_INDEX: CanonicalTypeIndex = CanonicalTypeIndex { base: TypeIndex { index: 0 } };
 
 impl WasmJs {
-    pub unsafe fn InstallModule(isolate: *mut Isolate, webassembly: DirectHandle<JSObject>) {
-        let global = DirectHandle::<JSGlobalObject>::internal_new_T_674_f08ef(Isolate::global_object(isolate));
-        let native_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
-            JSGlobalObject::native_context(global.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+    pub unsafe fn install_module(isolate: *mut Isolate, webassembly: DirectHandle<JSObject>) {
+        let global = DirectHandle::<JSGlobalObject>::from_handle(Isolate::global_object(isolate));
+        let native_context = DirectHandle::<NativeContext>::with_object(
+            JSGlobalObject::native_context(global.arrow().arrow().arrow()),
             isolate,
         );
         let module_constructor: DirectHandle<JSFunction>;
-        if (*v8_flags.p()).js_source_phase_imports.to_bool() {
+        if (*V8_FLAGS.p()).js_source_phase_imports.to_bool() {
             // Check that this is a reinstallation of the Module object.
             let name = v8_str(isolate, c"Module".as_ptr());
-            rt::check!(
-                Maybe::<bool>::v8_ToChecked_const_dd023(&JSObject::HasRealNamedProperty(
+            check!(
+                Maybe::<bool>::to_checked(&JSObject::has_real_named_property(
                     isolate,
                     webassembly,
-                    DirectHandle::<Name>::new_T_669::<String_>(name)
+                    DirectHandle::<Name>::from_direct_handle(name)
                 )),
-                V8_Fatal,
                 c"JSObject::HasRealNamedProperty(isolate, webassembly, name).ToChecked()"
             );
             // Reinstall the Module object with AbstractModuleSource as prototype.
-            module_constructor = CreateConstructorFunc(isolate, name, builtin::WebAssemblyModule, 1);
+            module_constructor = create_constructor_func(isolate, name, builtin::WebAssemblyModule, 1);
             // WebAssembly.Module is a subclass of %AbstractModuleSource%, hence
             // Object.GetPrototypeOf(WebAssembly.Module) === %AbstractModuleSource%.
-            JSObject::ForceSetPrototype(
+            JSObject::force_set_prototype(
                 isolate,
-                DirectHandle::<JSObject>::new_T_669::<JSFunction>(module_constructor),
-                DirectHandle_JSPrototype::new_T_669::<JSFunction>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<
+                DirectHandle::<JSObject>::from_direct_handle_js_function(module_constructor),
+                DirectHandleNullJSPrototype::from_direct_handle_js_function(direct_handle_tagged::<
+                    Tagged<JSFunction>,
                     JSFunction,
                 >(
-                    crate::src::objects::contexts::Context::abstract_module_source_function(
-                        native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const crate::src::objects::contexts::Context,
+                    contexts::Context::abstract_module_source_function(
+                        native_context.arrow().arrow().arrow() as *const contexts::Context
                     ),
                     isolate,
                 )),
             );
-            JSObject::SetOwnPropertyIgnoreAttributes(
+            JSObject::set_own_property_ignore_attributes(
                 webassembly,
-                DirectHandle::<Name>::new_T_669::<String_>(name),
-                DirectHandle::<Object>::new_T_669::<JSFunction>(module_constructor),
+                DirectHandle::<Name>::from_direct_handle(name),
+                DirectHandle::<Object>::from_direct_handle_js_function(module_constructor),
                 DONT_ENUM,
             )
-            .Assert();
+            .assert();
         } else {
             module_constructor =
-                InstallConstructorFunc(isolate, webassembly, c"Module".as_ptr(), builtin::WebAssemblyModule, 1);
+                install_constructor_func(isolate, webassembly, c"Module".as_ptr(), builtin::WebAssemblyModule, 1);
         }
-        let module_proto = SetupConstructor(
+        let module_proto = setup_constructor(
             isolate,
             module_constructor,
-            crate::src::objects::contexts::Context::WASM_MODULE_CONSTRUCTOR_INDEX,
+            ContextField::WASM_MODULE_CONSTRUCTOR_INDEX,
             instance_types::WASM_MODULE_OBJECT_TYPE,
-            WasmModuleObject::kHeaderSize,
+            WasmModuleObject::HEADER_SIZE,
             c"WebAssembly.Module".as_ptr(),
             0,
         );
-        if (*v8_flags.p()).js_source_phase_imports.to_bool() {
+        if (*V8_FLAGS.p()).js_source_phase_imports.to_bool() {
             // Object.getPrototypeOf(WebAssembly.Module.prototype) ===
             // %AbstractModuleSource.prototype%.
-            JSObject::ForceSetPrototype(
+            JSObject::force_set_prototype(
                 isolate,
                 module_proto,
-                DirectHandle_JSPrototype::new_T_669::<JSObject>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<
+                DirectHandleNullJSPrototype::from_direct_handle_js_object(direct_handle_tagged::<
+                    Tagged<JSObject>,
                     JSObject,
                 >(
-                    crate::src::objects::contexts::Context::abstract_module_source_prototype(
-                        native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const crate::src::objects::contexts::Context,
+                    contexts::Context::abstract_module_source_prototype(
+                        native_context.arrow().arrow().arrow() as *const contexts::Context
                     ),
                     isolate,
                 )),
             );
         }
-        InstallFunc(
+        install_func(
             isolate,
-            DirectHandle::<JSObject>::new_T_669::<JSFunction>(module_constructor),
+            DirectHandle::<JSObject>::from_direct_handle_js_function(module_constructor),
             c"imports".as_ptr(),
-            Some(WebAssemblyModuleImports),
+            Some(web_assembly_module_imports),
             1,
-            side_effect_type::kHasNoSideEffect,
+            SideEffectType::HasNoSideEffect,
         );
-        InstallFunc(
+        install_func(
             isolate,
-            DirectHandle::<JSObject>::new_T_669::<JSFunction>(module_constructor),
+            DirectHandle::<JSObject>::from_direct_handle_js_function(module_constructor),
             c"exports".as_ptr(),
-            Some(WebAssemblyModuleExports),
+            Some(web_assembly_module_exports),
             1,
-            side_effect_type::kHasNoSideEffect,
+            SideEffectType::HasNoSideEffect,
         );
-        InstallFunc(
+        install_func(
             isolate,
-            DirectHandle::<JSObject>::new_T_669::<JSFunction>(module_constructor),
+            DirectHandle::<JSObject>::from_direct_handle_js_function(module_constructor),
             c"customSections".as_ptr(),
-            Some(WebAssemblyModuleCustomSections),
+            Some(web_assembly_module_custom_sections),
             2,
-            side_effect_type::kHasNoSideEffect,
+            SideEffectType::HasNoSideEffect,
         );
     }
 
-    pub unsafe fn Install(isolate: *mut Isolate) {
-        let global = DirectHandle::<JSGlobalObject>::internal_new_T_674_f08ef(Isolate::global_object(isolate));
-        let native_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
-            JSGlobalObject::native_context(global.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+    pub unsafe fn install(isolate: *mut Isolate) {
+        let global = DirectHandle::<JSGlobalObject>::from_handle(Isolate::global_object(isolate));
+        let native_context = DirectHandle::<NativeContext>::with_object(
+            JSGlobalObject::native_context(global.arrow().arrow().arrow()),
             isolate,
         );
-        if crate::src::objects::contexts::Context::is_wasm_js_installed(
-            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const crate::src::objects::contexts::Context,
-        )
-        .base
-        .op_ne::<1>(Smi::zero().base)
+        if contexts::Context::is_wasm_js_installed(native_context.arrow().arrow().arrow() as *const contexts::Context)
+            .base
+            .ne(Smi::zero().base)
         {
             return;
         }
-        crate::src::objects::contexts::Context::set_is_wasm_js_installed(
-            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut crate::src::objects::contexts::Context,
-            Smi::FromInt(1),
+        contexts::Context::set_is_wasm_js_installed(
+            native_context.arrow().arrow().arrow() as *mut contexts::Context,
+            Smi::from_int(1),
         );
         // We always use the WebAssembly object from the native context; as this code
         // is executed before any user code, this is expected to be the same as the
         // global "WebAssembly" property. But even later during execution we always
         // want to use this preallocated object instead of whatever user code
         // installed as "WebAssembly" property.
-        let webassembly = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            crate::src::objects::contexts::Context::wasm_webassembly_object(
-                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const crate::src::objects::contexts::Context,
+        let webassembly = DirectHandle::<JSObject>::with_object(
+            contexts::Context::wasm_webassembly_object(
+                native_context.arrow().arrow().arrow() as *const contexts::Context
             ),
             isolate,
         );
-        if (*v8_flags.p()).js_source_phase_imports.to_bool() {
+        if (*V8_FLAGS.p()).js_source_phase_imports.to_bool() {
             // Reinstall the Module object with the experimental interface.
-            Self::InstallModule(isolate, webassembly);
+            Self::install_module(isolate, webassembly);
         }
         // Expose the API on the global object if not in jitless mode (with more
         // subtleties).
@@ -6321,108 +5846,94 @@ impl WasmJs {
         // continue exposing wasm on correctness fuzzers even in jitless mode.
         // TODO(jgruber): Remove this once / if wasm can run without executable
         // memory.
-        let expose_wasm = !(*v8_flags.p()).jitless.to_bool()
-            || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool()
-            || FlagValues::wasm_jitless.to_bool();
+        let expose_wasm = !(*V8_FLAGS.p()).jitless.to_bool()
+            || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool()
+            || FlagValues::WASM_JITLESS.to_bool();
         if expose_wasm {
-            let WebAssembly_string = v8_str(isolate, c"WebAssembly".as_ptr());
-            JSObject::AddProperty_DirectHandle_Name(
+            let web_assembly_string = v8_str(isolate, c"WebAssembly".as_ptr());
+            JSObject::add_property(
                 isolate,
-                DirectHandle::<JSObject>::new_T_669::<JSGlobalObject>(global),
-                DirectHandle::<Name>::new_T_669::<String_>(WebAssembly_string),
-                DirectHandle::<Object>::new_T_669::<JSObject>(webassembly),
+                DirectHandle::<JSObject>::from_direct_handle_js_global_object(global),
+                DirectHandle::<Name>::from_direct_handle(web_assembly_string),
+                DirectHandle::<Object>::from_direct_handle_js_object(webassembly),
                 DONT_ENUM,
             );
         }
         // Reset the JSTag's canonical_type_index based on this Isolate's
         // type_canonicalizer.
-        let js_tag_object = DirectHandle::<WasmTagObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, WasmTagObject>(
-                crate::src::objects::contexts::Context::wasm_js_tag(
-                    native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const crate::src::objects::contexts::Context,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        let js_tag_object = DirectHandle::<WasmTagObject>::with_object(
+            cast::<Tagged<JSObject>, Tagged<WasmTagObject>, WasmTagObject, JSObject>(contexts::Context::wasm_js_tag(
+                native_context.arrow().arrow().arrow() as *const contexts::Context,
+            )),
             isolate,
         );
         WasmTagObject::set_canonical_type_index(
-            js_tag_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            TypeCanonicalizer::AddRecursiveGroup(
-                WasmEngine::type_canonicalizer(GetWasmEngine()),
-                kWasmExceptionTagSignature.p(),
+            js_tag_object.arrow().arrow().arrow(),
+            TypeCanonicalizer::add_recursive_group(
+                WasmEngine::type_canonicalizer(get_wasm_engine()),
+                WASM_EXCEPTION_TAG_SIGNATURE.p(),
             )
             .base
             .index as i32,
         );
-        if (*v8_flags.p()).wasm_test_streaming.to_bool() {
-            Isolate::set_wasm_streaming_callback(isolate, Some(WasmStreamingCallbackForTesting));
+        if (*V8_FLAGS.p()).wasm_test_streaming.to_bool() {
+            Isolate::set_wasm_streaming_callback(isolate, Some(wasm_streaming_callback_for_testing));
         }
         if !Isolate::wasm_streaming_callback(isolate).is_none() {
-            InstallFunc(
+            install_func(
                 isolate,
                 webassembly,
                 c"compileStreaming".as_ptr(),
-                Some(WebAssemblyCompileStreaming),
+                Some(web_assembly_compile_streaming),
                 1,
-                side_effect_type::kHasSideEffect,
+                SideEffectType::HasSideEffect,
             );
-            InstallFunc(
+            install_func(
                 isolate,
                 webassembly,
                 c"instantiateStreaming".as_ptr(),
-                Some(WebAssemblyInstantiateStreaming),
+                Some(web_assembly_instantiate_streaming),
                 1,
-                side_effect_type::kHasSideEffect,
+                SideEffectType::HasSideEffect,
             );
         }
         // The native_context is not set up completely yet. That's why we cannot use
-        // {WasmEnabledFeatures::FromIsolate} and have to use
-        // {WasmEnabledFeatures::FromFlags} instead.
-        let enabled_features = WasmEnabledFeatures::FromFlags();
+        // {WasmEnabledFeatures::from_isolate} and have to use
+        // {WasmEnabledFeatures::from_flags} instead.
+        let enabled_features = WasmEnabledFeatures::from_flags();
         if enabled_features.has_memory_control() {
-            Self::InstallMemoryControl(isolate, native_context, webassembly);
+            Self::install_memory_control(isolate, native_context, webassembly);
         }
         // Initialize and install JSPI feature.
         // JSPI is not supported by Wasm interpreter.
-        if !FlagValues::wasm_jitless.to_bool() {
-            rt::check!(
-                crate::src::objects::contexts::Context::is_wasm_jspi_installed(
-                    native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const crate::src::objects::contexts::Context
+        if !FlagValues::WASM_JITLESS.to_bool() {
+            check!(
+                contexts::Context::is_wasm_jspi_installed(
+                    native_context.arrow().arrow().arrow() as *const contexts::Context
                 )
                 .base
-                .op_eq::<1>(Smi::zero().base),
-                V8_Fatal,
+                .eq(Smi::zero().base),
                 c"native_context->is_wasm_jspi_installed() == Smi::zero()"
             );
-            Isolate::WasmInitJSPIFeature(isolate);
-            Self::InstallJSPromiseIntegration(isolate, webassembly);
-            crate::src::objects::contexts::Context::set_is_wasm_jspi_installed(
-                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut crate::src::objects::contexts::Context,
-                Smi::FromInt(1),
+            Isolate::wasm_init_jspi_feature(isolate);
+            Self::install_js_promise_integration(isolate, webassembly);
+            contexts::Context::set_is_wasm_jspi_installed(
+                native_context.arrow().arrow().arrow() as *mut contexts::Context,
+                Smi::from_int(1),
             );
         }
     }
 
-    pub unsafe fn InstallConditionalFeatures(isolate: *mut Isolate, context: DirectHandle<NativeContext>) {
-        let webassembly = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            crate::src::objects::contexts::Context::wasm_webassembly_object(
-                context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const crate::src::objects::contexts::Context,
-            ),
+    pub unsafe fn install_conditional_features(isolate: *mut Isolate, context: DirectHandle<NativeContext>) {
+        let webassembly = DirectHandle::<JSObject>::with_object(
+            contexts::Context::wasm_webassembly_object(context.arrow().arrow().arrow() as *const contexts::Context),
             isolate,
         );
-        if !Map::is_extensible(
-            HeapObject::map(webassembly.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                .op_arrow(),
-        ) {
+        if !Map::is_extensible(HeapObject::map(webassembly.arrow().arrow().arrow() as *const HeapObject).arrow()) {
             return;
         }
         if Map::is_access_check_needed(
-            HeapObject::map(webassembly.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                .op_arrow(),
+            HeapObject::map(webassembly.arrow().arrow().arrow() as *const HeapObject).arrow(),
         ) {
             return;
         }
@@ -6430,27 +5941,23 @@ impl WasmJs {
         //
         // if (isolate->IsMyWasmFeatureEnabled(context)) {
         //   DirectHandle<String> feature = isolate->factory()->...;
-        //   if (!JSObject::HasRealNamedProperty(isolate, webassembly, feature)
-        //            .FromMaybe(true)) {
+        //   if (!JSObject::has_real_named_property(isolate, webassembly, feature)
+        //            .from_maybe(true)) {
         //     InstallFeature(isolate, webassembly);
         //   }
         // }
 
         // Install JSPI-related features.
-        if !FlagValues::wasm_jitless.to_bool() {
-            if crate::src::objects::contexts::Context::is_wasm_jspi_installed(
-                context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const crate::src::objects::contexts::Context,
-            )
-            .base
-            .op_eq::<1>(Smi::zero().base)
+        if !FlagValues::WASM_JITLESS.to_bool() {
+            if contexts::Context::is_wasm_jspi_installed(context.arrow().arrow().arrow() as *const contexts::Context)
+                .base
+                .eq(Smi::zero().base)
             {
-                Isolate::WasmInitJSPIFeature(isolate);
-                if Self::InstallJSPromiseIntegration(isolate, webassembly) {
-                    crate::src::objects::contexts::Context::set_is_wasm_jspi_installed(
-                        context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut crate::src::objects::contexts::Context,
-                        Smi::FromInt(1),
+                Isolate::wasm_init_jspi_feature(isolate);
+                if Self::install_js_promise_integration(isolate, webassembly) {
+                    contexts::Context::set_is_wasm_jspi_installed(
+                        context.arrow().arrow().arrow() as *mut contexts::Context,
+                        Smi::from_int(1),
                     );
                 }
             }
@@ -6459,380 +5966,356 @@ impl WasmJs {
 
     /// static
     /// Return true if this call results in JSPI being installed.
-    pub unsafe fn InstallJSPromiseIntegration(isolate: *mut Isolate, webassembly: DirectHandle<JSObject>) -> bool {
+    pub unsafe fn install_js_promise_integration(isolate: *mut Isolate, webassembly: DirectHandle<JSObject>) -> bool {
         let suspender_string = v8_str(isolate, c"Suspender".as_ptr());
-        if JSObject::HasRealNamedProperty(
+        if JSObject::has_real_named_property(
             isolate,
             webassembly,
-            DirectHandle::<Name>::new_T_669::<String_>(suspender_string),
+            DirectHandle::<Name>::from_direct_handle(suspender_string),
         )
-        .FromMaybe(&true)
+        .from_maybe(&true)
         {
             return false;
         }
         let suspending_string = v8_str(isolate, c"Suspending".as_ptr());
-        if JSObject::HasRealNamedProperty(
+        if JSObject::has_real_named_property(
             isolate,
             webassembly,
-            DirectHandle::<Name>::new_T_669::<String_>(suspending_string),
+            DirectHandle::<Name>::from_direct_handle(suspending_string),
         )
-        .FromMaybe(&true)
+        .from_maybe(&true)
         {
             return false;
         }
         let promising_string = v8_str(isolate, c"promising".as_ptr());
-        if JSObject::HasRealNamedProperty(
+        if JSObject::has_real_named_property(
             isolate,
             webassembly,
-            DirectHandle::<Name>::new_T_669::<String_>(promising_string),
+            DirectHandle::<Name>::from_direct_handle(promising_string),
         )
-        .FromMaybe(&true)
+        .from_maybe(&true)
         {
             return false;
         }
         let suspend_error_string = v8_str(isolate, c"SuspendError".as_ptr());
-        if JSObject::HasRealNamedProperty(
+        if JSObject::has_real_named_property(
             isolate,
             webassembly,
-            DirectHandle::<Name>::new_T_669::<String_>(suspend_error_string),
+            DirectHandle::<Name>::from_direct_handle(suspend_error_string),
         )
-        .FromMaybe(&true)
+        .from_maybe(&true)
         {
             return false;
         }
         let suspending_constructor =
-            InstallConstructorFunc(isolate, webassembly, c"Suspending".as_ptr(), builtin::WebAssemblySuspending, 1);
-        SetupConstructor(
+            install_constructor_func(isolate, webassembly, c"Suspending".as_ptr(), builtin::WebAssemblySuspending, 1);
+        setup_constructor(
             isolate,
             suspending_constructor,
-            crate::src::objects::contexts::Context::WASM_SUSPENDING_CONSTRUCTOR_INDEX,
+            ContextField::WASM_SUSPENDING_CONSTRUCTOR_INDEX,
             instance_types::WASM_SUSPENDING_OBJECT_TYPE,
-            WasmSuspendingObject::kHeaderSize,
+            WasmSuspendingObject::HEADER_SIZE,
             c"WebAssembly.Suspending".as_ptr(),
             0,
         );
-        InstallFunc(
+        install_func(
             isolate,
             webassembly,
             c"promising".as_ptr(),
-            Some(WebAssemblyPromising),
+            Some(web_assembly_promising),
             1,
-            side_effect_type::kHasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        InstallError(
+        install_error(
             isolate,
             webassembly,
-            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_SuspendError_string_c823c(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            crate::src::objects::contexts::Context::WASM_SUSPEND_ERROR_FUNCTION_INDEX as i32,
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::suspend_error_string::<
+                Isolate,
+            >(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            )),
+            ContextField::WASM_SUSPEND_ERROR_FUNCTION_INDEX as i32,
             builtin::ErrorConstructor,
             1,
         );
         true
     }
 
-    pub unsafe fn InstallMemoryControl(
+    pub unsafe fn install_memory_control(
         isolate: *mut Isolate,
         context: DirectHandle<NativeContext>,
         webassembly: DirectHandle<JSObject>,
     ) {
-        let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
-        let constructor_template = FunctionTemplate::New(
+        let v8_isolate = isolate as *mut v8_isolate::Isolate;
+        let constructor_template = FunctionTemplate::make(
             v8_isolate,
-            Some(WebAssemblyMemoryMapDescriptor),
+            Some(web_assembly_memory_map_descriptor),
             Local::<Data>::new(),
-            Local::<crate::include::v8_template::Signature>::new(),
+            Local::<v8_template::Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
         let templ =
-            FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const constructor_template));
-        let signature = crate::include::v8_template::Signature::New(v8_isolate, constructor_template);
-        Template::Set_Isolate_ptr(
-            Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
+            FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const constructor_template));
+        let signature = v8_template::Signature::make(v8_isolate, constructor_template);
+        Template::set_isolate(
+            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
             v8_isolate,
             c"map".as_ptr(),
-            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 v8_isolate,
-                Some(WebAssemblyMemoryMapDescriptorMap),
-                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                Some(web_assembly_memory_map_descriptor_map),
+                Local::<Data>::from_local_value(Local::<Value>::new()),
                 signature,
                 0,
-                constructor_behavior::kAllow,
-                side_effect_type::kHasSideEffect,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
                 std::ptr::null::<CFunction>(),
                 0,
                 0,
                 0,
             )),
-            None_,
+            v8_object::NONE,
         );
-        Template::Set_Isolate_ptr(
-            Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
+        Template::set_isolate(
+            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
             v8_isolate,
             c"unmap".as_ptr(),
-            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 v8_isolate,
-                Some(WebAssemblyMemoryMapDescriptorUnmap),
-                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                Some(web_assembly_memory_map_descriptor_unmap),
+                Local::<Data>::from_local_value(Local::<Value>::new()),
                 signature,
                 0,
-                constructor_behavior::kAllow,
-                side_effect_type::kHasSideEffect,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
                 std::ptr::null::<CFunction>(),
                 0,
                 0,
                 0,
             )),
-            None_,
+            v8_object::NONE,
         );
-        crate::src::objects::contexts::Context::set_wasm_memory_map_descriptor_template(
-            context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut crate::src::objects::contexts::Context,
-            Utils::OpenDirectHandle_ObjectTemplate_ptr(Local::<ObjectTemplate>::op_deref(&raw const templ), false)
-                .internal_op_deref_const_6bcd5(),
+        contexts::Context::set_wasm_memory_map_descriptor_template(
+            context.arrow().arrow().arrow() as *mut contexts::Context,
+            Utils::open_direct_handle_object_template(Local::<ObjectTemplate>::deref(&raw const templ)).deref(),
         );
-        let constructor_info = Utils::OpenDirectHandle_FunctionTemplate_ptr(
-            Local::<FunctionTemplate>::op_deref(&raw const constructor_template),
-            false,
-        );
+        let constructor_info = Utils::open_direct_handle_function_template(Local::<FunctionTemplate>::deref(
+            &raw const constructor_template,
+        ));
         let name = v8_str(isolate, c"MemoryMapDescriptor".as_ptr());
-        let constructor_handle = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(
-            ApiNatives::InstantiateFunction(
+        let constructor_handle = DirectHandle::<JSFunction>::from_handle(
+            ApiNatives::instantiate_function(
                 isolate,
                 constructor_info,
-                MaybeDirectHandle::<Name>::new_T_259::<String_>(name),
+                MaybeDirectHandle::<Name>::from_direct_handle_string(name),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        JSObject::AddProperty(
+        JSObject::add_property_str(
             isolate,
             webassembly,
             c"MemoryMapDescriptor".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<JSFunction>(constructor_handle),
+            DirectHandle::<Object>::from_direct_handle_js_function(constructor_handle),
             DONT_ENUM,
         );
-        crate::src::objects::contexts::Context::set_wasm_memory_map_descriptor_constructor(
-            context.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut crate::src::objects::contexts::Context,
-            constructor_handle.internal_op_deref_const_6bcd5(),
+        contexts::Context::set_wasm_memory_map_descriptor_constructor(
+            context.arrow().arrow().arrow() as *mut contexts::Context,
+            constructor_handle.deref(),
         );
     }
 }
 
-pub unsafe fn CompileTimeImportsFromOptions(
+pub unsafe fn compile_time_imports_from_options(
     ret: *mut CompileTimeImports,
-    options: *const WasmModuleObject_CompileOptions,
+    options: *const WasmModuleObjectCompileOptions,
 ) {
-    CompileTimeImports::ctor(ret);
+    CompileTimeImports::construct(ret);
     let _result = rt::guard(ret);
-    if ((*options).builtins & WasmModuleObject_CompileOptions_Builtins::kJsString as i32) != 0 {
-        CompileTimeImports::Add(ret, compile_time_import::kJsString);
+    if ((*options).builtins & CompileOptionsBuiltins::JS_STRING as i32) != 0 {
+        CompileTimeImports::add(ret, CompileTimeImport::JsString);
     }
     if !(*options).imported_string_constants_module.is_null() {
-        <basic_string<i8>>::op_assign_i8_ptr(
+        <basic_string<i8>>::assign_str_2(
             CompileTimeImports::constants_module(ret),
             (*options).imported_string_constants_module,
         );
-        CompileTimeImports::Add(ret, compile_time_import::kStringConstants);
+        CompileTimeImports::add(ret, CompileTimeImport::StringConstants);
     }
     core::mem::forget(_result);
 }
 
 impl WasmJs {
-    pub unsafe fn CompileTimeImportsFromArgument(
+    pub unsafe fn compile_time_imports_from_argument(
         ret: *mut CompileTimeImports,
         arg: DirectHandle<Object>,
         isolate: *mut Isolate,
         enabled_features: WasmEnabledFeatures,
     ) {
-        rt::local!(result, CompileTimeImports);
-        CompileTimeImports::ctor(result);
-        let _result = rt::guard(result);
-        if !IsJSReceiver(arg.internal_op_deref_const_1a7e3()) {
-            CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(ret, result);
+        rt::object!(result = CompileTimeImports::construct());
+        if !is_js_receiver(arg.deref_object()) {
+            CompileTimeImports::construct_move(ret, result);
             return;
         }
-        let receiver =
-            internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(arg, SourceLocation::CurrentIfDebug());
+        let receiver = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(arg);
         // ==================== Builtins ====================
-        let mut builtins = DirectHandle::<JSAny>::new();
-        if !internal_Cast_T_SourceLocation_520_bf315::<Object, JSAny>(
-            JSReceiver::GetProperty(isolate, receiver, c"builtins".as_ptr()),
-            SourceLocation::CurrentIfDebug(),
+        let mut builtins = DirectHandle::<UnionHeapNumberBigInt>::new();
+        if !cast::<MaybeHandle<Object>, MaybeHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
+            JSReceiver::get_property_str(isolate, receiver, c"builtins".as_ptr()),
         )
-        .internal_To_T_const_85_50569(&raw mut builtins)
+        .to_direct_handle(&raw mut builtins)
         {
-            CompileTimeImports::ctor(ret);
+            CompileTimeImports::construct(ret);
             return;
         }
-        if IsJSReceiver(builtins.internal_op_deref_const_8c205().base) {
+        if is_js_receiver(builtins.deref_3().base) {
             let mut length_obj = DirectHandle::<Object>::new();
-            if !Object::GetLengthFromArrayLike(
-                isolate,
-                internal_Cast_T_SourceLocation_520_cef79::<JSAny, JSReceiver>(
-                    builtins,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            )
-            .internal_To_T_const_289_0bbc7(&raw mut length_obj)
-            {
-                CompileTimeImports::ctor(ret);
+            if !Object::get_length_from_array_like(isolate, cast::<DirectHandle<UnionHeapNumberBigInt>, DirectHandle<JSReceiver>, JSReceiver, UnionHeapNumberBigInt>(builtins)).to(&raw mut length_obj) {
+                CompileTimeImports::construct(ret);
                 return;
             }
-            let raw_length = Object::NumberValue_Tagged_Object(length_obj.internal_op_deref_const_1a7e3());
+            let raw_length = Object::number_value_object(length_obj.deref_object());
             // Technically we should probably iterate up to 2^53-1 if {length_obj} says
             // so, but lengths above 2^32 probably don't happen in practice (and would
             // be very slow if they do), so just use a saturating to-uint32 conversion
             // for simplicity.
-            let len: u32 = if raw_length >= kMaxUInt32 as f64 { kMaxUInt32 } else { rt::f64_to_u32(raw_length) };
+            let len: u32 = if raw_length >= MAX_UINT32 as f64 { MAX_UINT32 } else { rt::f64_to_u32(raw_length) };
             for i in 0..len {
-                rt::local!(it, LookupIterator);
-                LookupIterator::ctor(it, isolate, builtins, i as usize, LookupIterator::DEFAULT);
-                let maybe_found = JSReceiver::HasProperty(it);
-                if maybe_found.v8_IsEmpty_const_ccf13() {
-                    CompileTimeImports::ctor(ret);
+                rt::local!(
+                    it = LookupIterator::construct_with_index(
+                        isolate,
+                        builtins,
+                        i as usize,
+                        LookupIteratorConfiguration::DEFAULT
+                    )
+                );
+                let maybe_found = JSReceiver::has_property(it);
+                if maybe_found.is_empty() {
+                    CompileTimeImports::construct(ret);
                     return;
                 }
-                if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_found) {
+                if !Maybe::<bool>::from_just(&raw const maybe_found) {
                     continue;
                 }
                 let mut value = DirectHandle::<Object>::new();
-                if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut value) {
-                    CompileTimeImports::ctor(ret);
+                if !Object::get_property(it, false).to_direct_handle(&raw mut value) {
+                    CompileTimeImports::construct(ret);
                     return;
                 }
-                if IsString(value.internal_op_deref_const_1a7e3()) {
-                    let builtin = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                        value.internal_op_deref_const_1a7e3(),
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                    if String_::IsEqualTo::<0>(
-                        builtin.op_arrow(),
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"js-string".as_ptr(),
-                            __size_: 9,
+                if is_string(value.deref_object()) {
+                    let builtin = cast::<TaggedObject, Tagged<String>, String, Object>(value.deref_object());
+                    if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+                        builtin.arrow(),
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"js-string".as_ptr(),
+                            __size: 9,
                             _of: std::marker::PhantomData,
                         },
                     ) {
-                        CompileTimeImports::Add(result, compile_time_import::kJsString);
+                        CompileTimeImports::add(result, CompileTimeImport::JsString);
                         continue;
                     }
                     if enabled_features.has_imported_strings_utf8() {
-                        if String_::IsEqualTo::<0>(
-                            builtin.op_arrow(),
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"text-encoder".as_ptr(),
-                                __size_: 12,
+                        if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+                            builtin.arrow(),
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"text-encoder".as_ptr(),
+                                __size: 12,
                                 _of: std::marker::PhantomData,
                             },
                         ) {
-                            CompileTimeImports::Add(result, compile_time_import::kTextEncoder);
+                            CompileTimeImports::add(result, CompileTimeImport::TextEncoder);
                             continue;
                         }
-                        if String_::IsEqualTo::<0>(
-                            builtin.op_arrow(),
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"text-decoder".as_ptr(),
-                                __size_: 12,
+                        if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+                            builtin.arrow(),
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"text-decoder".as_ptr(),
+                                __size: 12,
                                 _of: std::marker::PhantomData,
                             },
                         ) {
-                            CompileTimeImports::Add(result, compile_time_import::kTextDecoder);
+                            CompileTimeImports::add(result, CompileTimeImport::TextDecoder);
                             continue;
                         }
                     }
-                    if enabled_features.has_custom_descriptors() && (*v8_flags.p()).wasm_js_interop.to_bool() {
-                        if String_::IsEqualTo::<0>(
-                            builtin.op_arrow(),
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"js-prototypes".as_ptr(),
-                                __size_: 13,
+                    if enabled_features.has_custom_descriptors() && (*V8_FLAGS.p()).wasm_js_interop.to_bool() {
+                        if String::is_equal_to_string_view::<{ EqualityType::WholeString as i32 }>(
+                            builtin.arrow(),
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"js-prototypes".as_ptr(),
+                                __size: 13,
                                 _of: std::marker::PhantomData,
                             },
                         ) {
-                            CompileTimeImports::Add(result, compile_time_import::kJsPrototypes);
+                            CompileTimeImports::add(result, CompileTimeImport::JsPrototypes);
                         }
                     }
                 }
             }
         }
         // ==================== String constants ====================
-        let importedStringConstants =
-            DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
-                Isolate::factory(isolate),
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"importedStringConstants".as_ptr(),
-                    __size_: 23,
-                    _of: std::marker::PhantomData,
-                },
-            ));
-        if JSReceiver::HasProperty_Isolate_ptr(
+        let imported_string_constants = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+            Isolate::factory(isolate),
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"importedStringConstants".as_ptr(),
+                __size: 23,
+                _of: std::marker::PhantomData,
+            },
+        ));
+        if JSReceiver::has_property_isolate(
             isolate,
             receiver,
-            DirectHandle::<Name>::new_T_669::<String_>(importedStringConstants),
+            DirectHandle::<Name>::from_direct_handle(imported_string_constants),
         )
-        .FromMaybe(&false)
+        .from_maybe(&false)
         {
             let mut constants_value = DirectHandle::<Object>::new();
-            if !JSReceiver::GetProperty_DirectHandle_Name(
+            if !JSReceiver::get_property(
                 isolate,
                 receiver,
-                DirectHandle::<Name>::new_T_669::<String_>(importedStringConstants),
+                DirectHandle::<Name>::from_direct_handle(imported_string_constants),
             )
-            .internal_To_T_const_85_50569(&raw mut constants_value)
+            .to_direct_handle(&raw mut constants_value)
             {
-                CompileTimeImports::ctor(ret);
+                CompileTimeImports::construct(ret);
                 return;
             }
-            if IsString(constants_value.internal_op_deref_const_1a7e3()) {
-                ToUtf8Lossy(
+            if is_string(constants_value.deref_object()) {
+                to_utf8_lossy(
                     isolate,
-                    internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(
-                        constants_value,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                    cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(constants_value),
                     CompileTimeImports::constants_module(result),
                 );
-                CompileTimeImports::Add(result, compile_time_import::kStringConstants);
+                CompileTimeImports::add(result, CompileTimeImport::StringConstants);
             }
         }
-        CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(ret, result);
+        CompileTimeImports::construct_move(ret, result);
     }
 }
 
-pub unsafe fn StartStreamingForTesting(
+pub unsafe fn start_streaming_for_testing(
     isolate: *mut Isolate,
     mut resolver: shared_ptr<CompilationResultResolver>,
-) -> unique_ptr_WasmStreaming {
+) -> UniquePtrWasmStreaming {
     let _resolver = rt::guard(&raw mut resolver);
     {
-        rt::temp!(t_1, CompileTimeImports);
-        rt::temp!(t_2, unique_ptr_WasmStreamingImpl);
-        *t_2.p() = make_unique_0679(
+        rt::temp!(t, CompileTimeImports);
+        rt::temp!(t_2, UniquePtrWasmStreamingImpl);
+        *t_2.p() = make_unique_wasm_streaming_impl_i8(
             isolate,
             rt::literal(b"StartStreamingForTesting\0"),
             {
-                CompileTimeImports::ctor(t_1.p());
-                t_1.live()
+                CompileTimeImports::construct(t.p());
+                t.live()
             },
             &raw mut resolver,
         );
-        make_unique_WasmStreaming_8004(t_2.live())
+        make_unique_with_args_move_2::<UniquePtrWasmStreamingImpl, WasmStreaming>(t_2.live())
     }
-}
-
-/// Exposes a WebAssembly API to JavaScript through the V8 API.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmJs {
-    pub _empty: u8,
 }

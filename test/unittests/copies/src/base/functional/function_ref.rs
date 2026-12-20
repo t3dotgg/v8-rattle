@@ -8,11 +8,11 @@
 //
 // From src/base/functional/function-ref.h
 
-use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_efbbf;
-use crate::src::base::functional::function_ref::base_FunctionRef_fn_50d3d;
+use crate::lib::absl::functional::function_ref::FunctionRef_5;
+use crate::src::base::functional::function_ref::FunctionRef_3;
 use crate::src::utils::boxed_float::Float32;
 
-impl base_FunctionRef_fn_50d3d {
+impl FunctionRef_3 {
     /// Constructs a reference to the given function pointer. This constructor
     /// serves to exclude this case from lifetime analysis, since the underlying
     /// code pointed to by a function pointer is safe to invoke even if the
@@ -22,12 +22,12 @@ impl base_FunctionRef_fn_50d3d {
     /// TODO(pkasting): Also support ptr-to-member-functions; this requires changes
     /// in `absl::FunctionRef` or else rewriting this class to not use that one.
     #[inline]
-    pub unsafe fn new_fn(func: Option<unsafe fn(u32, u32) -> Float32>) -> Self {
-        Self { wrapped_func_ref_: absl_FunctionRef_fn_efbbf::new_fn_void_0(func) }
+    pub unsafe fn from_fn(func: Option<unsafe fn(u32, u32) -> Float32>) -> Self {
+        Self { wrapped_func_ref: FunctionRef_5::from_fn(func) }
     }
 
     #[inline]
-    pub unsafe fn call_Float32(self, args: Float32, args_2: Float32) -> Float32 {
-        self.wrapped_func_ref_.call_Float32(args, args_2)
+    pub unsafe fn call_float32(self, args: Float32, args_2: Float32) -> Float32 {
+        self.wrapped_func_ref.call_float32(args, args_2)
     }
 }

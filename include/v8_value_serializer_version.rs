@@ -12,4 +12,4 @@
 // to V8.
 
 #[inline]
-pub unsafe fn CurrentValueSerializerFormatVersion() -> u32 { 16 }
+pub unsafe fn current_value_serializer_format_version() -> u32 { 16 }

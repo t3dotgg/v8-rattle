@@ -28,179 +28,191 @@
 // From test/unittests/strings/strings-unittest.cc
 
 use crate::imports::strcmp;
-use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
+use crate::include::v8_primitive;
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_container::Array;
-use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_external::External;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_internal::MB;
-use crate::include::v8_isolate::{
-    Isolate, Isolate_CreateParams, Isolate_Scope, Isolate_UseCounterFeature, ResourceConstraints,
-};
+use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope, ResourceConstraints, UseCounterFeature};
 use crate::include::v8_json::JSON;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_object::{None_, Object, side_effect_type};
+use crate::include::v8_object::{NONE, Object, SideEffectType};
 use crate::include::v8_primitive::{
-    Int32, Integer, String__ExternalOneByteStringResource, String__ExternalOneByteStringResource_vtable,
-    String__ExternalStringResource, String__ExternalStringResourceBase,
-    String__ExternalStringResourceBase_SharedMemoryUsageRecorder, String__ExternalStringResourceBase_vtable,
-    String__ExternalStringResource_vtable, String__Utf8Value, String__WriteFlags, new_string_type,
+    ExternalOneByteStringResource, ExternalOneByteStringResourceVtable, ExternalStringResource,
+    ExternalStringResourceBase, ExternalStringResourceBaseVtable, ExternalStringResourceVtable, Int32, Integer,
+    NewStringType, SharedMemoryUsageRecorder, Utf8Value, WriteFlags,
 };
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
 use crate::include::v8_value::Value;
-use crate::lib::__math::logarithms::log10_u32_0;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_73f7_573f7, __Cr_unique_ptr_bf47_bbf47, make_unique_T_712, unique_ptr_0856, unique_ptr_12a8,
-    unique_ptr_2c0e, unique_ptr_2c1d, unique_ptr_33b3, unique_ptr_3995, unique_ptr_4970, unique_ptr_4ab9,
-    unique_ptr_4b6b, unique_ptr_4d7d, unique_ptr_5043, unique_ptr_518d, unique_ptr_51f4, unique_ptr_583c,
-    unique_ptr_5ba6, unique_ptr_6111, unique_ptr_65b4, unique_ptr_66bf, unique_ptr_6b00, unique_ptr_8ea9,
-    unique_ptr_9668, unique_ptr_Allocator, unique_ptr_ac59, unique_ptr_b72f, unique_ptr_bbf4, unique_ptr_bfdf,
-    unique_ptr_cec3, unique_ptr_cf70, unique_ptr_d308, unique_ptr_d5dd, unique_ptr_e0f5, unique_ptr_eea4,
-    unique_ptr_f01b, unique_ptr_f203, unique_ptr_f7bf, unique_ptr_f95d, unique_ptr_fabe, unique_ptr_feb6,
-};
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_ScriptOrigin_1};
-use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::basic_string;
+use crate::lib::memory::{
+    UniquePtrArrayBufferAllocator, UniquePtrStringsTestArrayIndexHashRoundTripTest,
+    UniquePtrStringsTestCachedHashOverflowTest, UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTest,
+    UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest,
+    UniquePtrStringsTestConsStringWithEmptyFirstFlattenTest, UniquePtrStringsTestCountBreakIteratorTest,
+    UniquePtrStringsTestDeepOneByteTest, UniquePtrStringsTestExternalShortStringAddTest,
+    UniquePtrStringsTestExternalStringIndexOfTest, UniquePtrStringsTestExternalizeDuringJsonStringifyTest,
+    UniquePtrStringsTestFormatMessageTest, UniquePtrStringsTestHashArrayIndexStringsTest,
+    UniquePtrStringsTestInternalizeExternalStringTest,
+    UniquePtrStringsTestInternalizeExternalStringTwoByteOneByteContentTest,
+    UniquePtrStringsTestInternalizeExternalStringTwoByteTest,
+    UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTest,
+    UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest,
+    UniquePtrStringsTestInternalizeExternalTest, UniquePtrStringsTestInvalidExternalStringTest,
+    UniquePtrStringsTestIsAsciiTest, UniquePtrStringsTestJSONStringifyWellFormedTest,
+    UniquePtrStringsTestRegress1402187Test, UniquePtrStringsTestRegress609831Test,
+    UniquePtrStringsTestReplaceInvalidUtf8Test, UniquePtrStringsTestSliceFromConsTest,
+    UniquePtrStringsTestSliceFromExternalTest, UniquePtrStringsTestSliceFromSliceTest,
+    UniquePtrStringsTestStringCharacterStreamEdgeCasesTest, UniquePtrStringsTestStringCharacterStreamRandomTest,
+    UniquePtrStringsTestStringEqualsTest, UniquePtrStringsTestStringOOMNewStringFromOneByteTest,
+    UniquePtrStringsTestStringOOMNewStringFromUtf8Test, UniquePtrStringsTestStringReplaceAtomTwoByteResultTest,
+    UniquePtrStringsTestTraverseTest, UniquePtrStringsTestTrivialSliceTest, UniquePtrStringsTestUtf8ConversionPerfTest,
+    UniquePtrStringsTestUtf8ConversionTest,
+    UniquePtrStringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest,
+    UniquePtrStringsUninitializedTestOneByteArrayJoinTest, allocator, make_unique,
+};
+use crate::lib::optional::{NULLOPT, OptionalMoveBaseScriptOrigin, optional_2};
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
-use crate::src::base::bit_field::{BitField_u32_2_30, base_kMask_faa4e, base_kShift_e82a8};
+use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_2, BitFieldU32_2_30};
 use crate::src::base::logging::{
-    CmpEQImpl_bool_bool, CmpEQImpl_i32_usize, CmpEQImpl_usize, CmpEQImpl_usize_usize, V8_Fatal,
-    base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_74a09,
-    base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_T_T_424_c67f9, base_CmpEQImpl_T_T_424_eb435,
-    base_CmpEQImpl_T_i32_455_c5fa3, base_CmpEQImpl_i32_T_443_64a3b,
+    check, check_eq, check_eq_2, check_eq_3, check_eq_4, check_ge, check_not_null, cmp_eq_impl, cmp_eq_impl_13,
+    cmp_eq_impl_2, cmp_eq_impl_3, cmp_eq_impl_5, cmp_eq_impl_i32_2, cmp_eq_impl_i32_usize, cmp_eq_impl_tagged_tagged_2,
+    cmp_eq_impl_usize, cmp_eq_impl_usize_2, cmp_gt_impl_rhs, unreachable, v8_fatal,
 };
+use crate::src::base::macros::{arraysize, arraysize_2};
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::platform::platform::{Thread, Thread_Options};
+use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::{OneByteVector_usize, VectorOf_265, base_VectorOf_T_usize_249_128b5, base_Vector_d161b};
-use crate::src::common::globals::{allocation_type, kMaxInt, kNotFound};
-use crate::src::common::message_template::message_template;
-use crate::src::copies::base::logging::{CmpEQImpl_i8_i8, CmpGEImpl_i32_i32, CmpGTImpl_i32_u32, CmpNEImpl_u32_i32};
+use crate::src::base::vector::{ConstVector, one_byte_vector_with_length, vector_of_initializer_list, vector_of_with_size};
+use crate::src::common::globals::{AllocationType, MAX_INT, NOT_FOUND};
+use crate::src::common::message_template::MessageTemplate;
+use crate::src::copies::base::logging;
+use crate::src::copies::base::logging::cmp_ne_impl_u32_2;
+use crate::src::execution::isolate;
 use crate::src::execution::messages::MessageFormatter;
-use crate::src::flags::flags::{FlagValues, v8_flags};
+use crate::src::flags::flags::{FlagValues, V8_FLAGS};
+use crate::src::handles::handles;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::AlwaysAllocateScopeForTesting;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::numbers::hash_seed::HashSeed;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
-    internal_Cast_T_SourceLocation_520_d4b93,
-};
+use crate::src::objects::objects;
+use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::{
-    HeapObject, IsConsString, IsExternalString_Tagged_HeapObject, IsInternalizedString_Tagged_HeapObject,
-    IsSeqOneByteString, IsSeqString_Tagged_HeapObject, IsSeqTwoByteString, IsSlicedString_Tagged_HeapObject,
+    HeapObject, is_cons_string, is_external_string_heap_object, is_internalized_string_heap_object,
+    is_seq_one_byte_string, is_seq_string_heap_object, is_seq_two_byte_string, is_sliced_string_heap_object,
 };
-use crate::src::objects::name::{Name, name_hash_field_type};
-use crate::src::objects::object_predicates::IsNumber;
-use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::name::{HashFieldType, Name};
+use crate::src::objects::object_predicates::is_number;
+use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::oddball::Undefined;
-use crate::src::objects::oddball_predicates::IsUndefined;
+use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
-    ConsString, ConsStringIterator, ExternalOneByteString, ExternalString, ExternalTwoByteString, InternalizedString,
-    SlicedString, StringCharacterStream, StringShape, String_,
+    ConsString, ConsStringIterator, ExternalOneByteString, ExternalString, ExternalTwoByteString, SlicedString, String,
+    StringCharacterStream, StringShape,
 };
 use crate::src::objects::string_table::StringTable;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::tagged::Tagged;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
 use crate::src::strings::string_hasher::StringHasher;
-use crate::src::utils::allocation::{NewArray, StrDup, internal_DeleteArray_T_63_a7703, internal_DeleteArray_T_63_f1433};
+use crate::src::utils::allocation::{delete_array, delete_array_const, new_array, str_dup};
 use crate::test_::common::flag_utils::FlagScope;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_i8_u16;
+use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_i8;
+use crate::test_::unittests::copies::lib::math::log10;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, GetTypeId_TestWithPlatform,
+    get_type_id_test_with_context, get_type_id_test_with_platform_with_default_platform_mixin,
 };
 use crate::test_::unittests::heap::heap_utils::ManualGCScope;
 use crate::test_::unittests::test_utils::{
-    AsciiToTwoByteString, AsciiToTwoByteString_u16_ptr, StaticOneByteResource, TestWithIsolate, TryRunJS,
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin,
+    StaticOneByteResource, WithContextMixinVtable, WithDefaultPlatformMixinVtable,
+    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
+    ascii_to_two_byte_string, ascii_to_two_byte_string_u16, try_run_js,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 /// Adapted from http://en.wikipedia.org/wiki/Multiply-with-carry
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MyRandomNumberGenerator {
-    pub Q: [u32; MyRandomNumberGenerator::kQSize as usize],
+    pub q: [u32; MyRandomNumberGenerator::Q_SIZE as usize],
     pub c: u32,
     pub i: u32,
 }
 
 impl MyRandomNumberGenerator {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { Self::init(this, 0x5688C73E); }
+    pub unsafe fn construct(this: *mut Self) { Self::init(this, 0x5688C73E); }
 
     #[inline]
     pub unsafe fn init(this: *mut Self, seed: u32) {
         (*this).c = 362436;
-        (*this).i = Self::kQSize - 1;
-        (*this).Q[0] = seed;
-        (*this).Q[1] = seed.wrapping_add(MyRandomNumberGenerator_init_phi);
-        (*this).Q[2] =
-            seed.wrapping_add(MyRandomNumberGenerator_init_phi).wrapping_add(MyRandomNumberGenerator_init_phi);
-        for j in 3..Self::kQSize {
-            *(&raw mut (*this).Q as *mut u32).offset(j as isize) = *(&raw mut (*this).Q as *mut u32)
+        (*this).i = Self::Q_SIZE - 1;
+        (*this).q[0] = seed;
+        (*this).q[1] = seed.wrapping_add(INIT_PHI);
+        (*this).q[2] = seed.wrapping_add(INIT_PHI).wrapping_add(INIT_PHI);
+        for j in 3..Self::Q_SIZE {
+            *(&raw mut (*this).q as *mut u32).offset(j as isize) = *(&raw mut (*this).q as *mut u32)
                 .offset((j - 3) as isize)
-                ^ *(&raw mut (*this).Q as *mut u32).offset((j - 2) as isize)
-                ^ MyRandomNumberGenerator_init_phi
+                ^ *(&raw mut (*this).q as *mut u32).offset((j - 2) as isize)
+                ^ INIT_PHI
                 ^ j;
         }
     }
 }
 
-pub const MyRandomNumberGenerator_init_phi: u32 = 0x9E3779B9;
+pub const INIT_PHI: u32 = 0x9E3779B9;
 
 impl MyRandomNumberGenerator {
     #[inline]
     pub unsafe fn next(this: *mut Self) -> u32 {
         let a: usize = 18782;
         let r: u32 = 0xFFFFFFFE;
-        (*this).i = (*this).i.wrapping_add(1) & (Self::kQSize - 1);
-        let t = a * *(&raw mut (*this).Q as *mut u32).offset((*this).i as isize) as usize + (*this).c as usize;
+        (*this).i = (*this).i.wrapping_add(1) & (Self::Q_SIZE - 1);
+        let t = a * *(&raw mut (*this).q as *mut u32).offset((*this).i as isize) as usize + (*this).c as usize;
         (*this).c = (t >> 32) as u32;
         let mut x = (t as u32).wrapping_add((*this).c);
         if x < (*this).c {
             x += 1;
             (*this).c = (*this).c.wrapping_add(1);
         }
-        let p_1 = (&raw mut (*this).Q as *mut u32).offset((*this).i as isize);
-        *p_1 = r.wrapping_sub(x);
-        *p_1
+        let p = (&raw mut (*this).q as *mut u32).offset((*this).i as isize);
+        *p = r.wrapping_sub(x);
+        *p
     }
 
     #[inline]
-    pub unsafe fn next_i32(this: *mut Self, max: i32) -> u32 { rt::rem(Self::next(this), max as u32) }
+    pub unsafe fn next_with_max(this: *mut Self, max: i32) -> u32 { rt::rem(Self::next(this), max as u32) }
 
     #[inline]
-    pub unsafe fn next_f64(this: *mut Self, threshold: f64) -> bool {
-        rt::check!(threshold >= 0.0 && threshold <= 1.0, V8_Fatal, c"threshold >= 0.0 && threshold <= 1.0");
+    pub unsafe fn next_with_threshold(this: *mut Self, threshold: f64) -> bool {
+        check!(threshold >= 0.0 && threshold <= 1.0, c"threshold >= 0.0 && threshold <= 1.0");
         if threshold == 1.0 {
             return true;
         }
@@ -211,7 +223,7 @@ impl MyRandomNumberGenerator {
         threshold > value as f64 / 100000.0
     }
 
-    pub const kQSize: u32 = 4096;
+    pub const Q_SIZE: u32 = 4096;
 }
 
 pub const DEEP_DEPTH: i32 = 8 * 1024;
@@ -221,199 +233,175 @@ pub const SUPER_DEEP_DEPTH: i32 = 80 * 1024;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Resource {
-    pub base: String__ExternalStringResource,
-    pub data_: *const u16,
-    pub length_: usize,
+    pub base: ExternalStringResource,
+    pub data: *const u16,
+    pub length: usize,
+}
+
+impl Resource {
+    #[inline]
+    pub unsafe fn new(data: *const u16, length: usize) -> Self {
+        let mut this = Self { base: ExternalStringResource::new(), data, length };
+        this.base.base.vptr = &raw const RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        delete_array_const::<u16>((*this).data);
+        ExternalStringResource::destroy(this as *mut ExternalStringResource);
+    }
+
+    #[inline]
+    pub unsafe fn data(this: *const Self) -> *const u16 { (*this).data }
+
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Resource_vtable {
+pub struct ResourceVtable {
     pub destroy: unsafe fn(*mut Resource),
     pub delete: unsafe fn(*mut Resource),
-    pub IsCacheable: unsafe fn(*const Resource) -> bool,
-    pub Unaccount: unsafe fn(*mut Resource, *mut Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const Resource) -> usize,
-    pub EstimateSharedMemoryUsage:
-        unsafe fn(*const Resource, *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder),
-    pub Dispose: unsafe fn(*mut Resource),
-    pub Lock: unsafe fn(*const Resource),
-    pub Unlock: unsafe fn(*const Resource),
+    pub is_cacheable: unsafe fn(*const Resource) -> bool,
+    pub unaccount: unsafe fn(*mut Resource, *mut Isolate),
+    pub estimate_memory_usage: unsafe fn(*const Resource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const Resource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut Resource),
+    pub lock: unsafe fn(*const Resource),
+    pub unlock: unsafe fn(*const Resource),
     pub data: unsafe fn(*const Resource) -> *const u16,
     pub length: unsafe fn(*const Resource) -> usize,
 }
 
-pub static Resource_VTABLE: rt::Const<(rt::VTable<Resource_vtable>,)> = rt::Const::new((rt::VTable {
+pub static RESOURCE_VTABLE: rt::Const<(rt::VTable<ResourceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Resource_vtable {
-        destroy: Resource::dtor,
+    slots: ResourceVtable {
+        destroy: Resource::destroy,
         delete: |p0| unsafe {
-            Resource::dtor(p0);
+            Resource::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        IsCacheable: |p0| unsafe {
-            String__ExternalStringResourceBase::IsCacheable(p0 as *const String__ExternalStringResourceBase)
+        is_cacheable: |p0| unsafe { ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase) },
+        unaccount: |p0, p1| unsafe { ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1) },
+        estimate_memory_usage: |p0| unsafe {
+            ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
         },
-        Unaccount: |p0, p1| unsafe {
-            String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
+        estimate_shared_memory_usage: |p0, p1| unsafe {
+            ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
         },
-        EstimateMemoryUsage: |p0| unsafe {
-            String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
-        },
-        EstimateSharedMemoryUsage: |p0, p1| unsafe {
-            String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                p0 as *const String__ExternalStringResourceBase,
-                p1,
-            )
-        },
-        Dispose: |p0| unsafe {
-            String__ExternalStringResourceBase::Dispose(p0 as *mut String__ExternalStringResourceBase)
-        },
-        Lock: |p0| unsafe { String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase) },
-        Unlock: |p0| unsafe {
-            String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-        },
+        dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
+        lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+        unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
         data: Resource::data,
         length: Resource::length,
     },
 },));
 
-impl Resource {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct OneByteResource {
+    pub base: ExternalOneByteStringResource,
+    pub data: *const i8,
+    pub length: usize,
+}
+
+impl OneByteResource {
     #[inline]
-    pub unsafe fn new(data: *const u16, length: usize) -> Self {
-        let mut this = Self { base: String__ExternalStringResource::new(), data_: data, length_: length };
-        this.base.base.vptr = &raw const Resource_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new(data: *const i8, length: usize) -> Self {
+        let mut this = Self { base: ExternalOneByteStringResource::new(), data, length };
+        this.base.base.vptr = &raw const ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const Resource_VTABLE.0.0.slots as *const rt::Table;
-        internal_DeleteArray_T_63_a7703::<u16>((*this).data_);
-        String__ExternalStringResource::dtor(this as *mut String__ExternalStringResource);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        delete_array_const::<i8>((*this).data);
+        ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u16 { (*this).data_ }
+    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).data }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
+    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OneByteResource {
-    pub base: String__ExternalOneByteStringResource,
-    pub data_: *const i8,
-    pub length_: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OneByteResource_vtable {
+pub struct OneByteResourceVtable {
     pub destroy: unsafe fn(*mut OneByteResource),
     pub delete: unsafe fn(*mut OneByteResource),
-    pub IsCacheable: unsafe fn(*const OneByteResource) -> bool,
-    pub Unaccount: unsafe fn(*mut OneByteResource, *mut Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const OneByteResource) -> usize,
-    pub EstimateSharedMemoryUsage:
-        unsafe fn(*const OneByteResource, *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder),
-    pub Dispose: unsafe fn(*mut OneByteResource),
-    pub Lock: unsafe fn(*const OneByteResource),
-    pub Unlock: unsafe fn(*const OneByteResource),
+    pub is_cacheable: unsafe fn(*const OneByteResource) -> bool,
+    pub unaccount: unsafe fn(*mut OneByteResource, *mut Isolate),
+    pub estimate_memory_usage: unsafe fn(*const OneByteResource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const OneByteResource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut OneByteResource),
+    pub lock: unsafe fn(*const OneByteResource),
+    pub unlock: unsafe fn(*const OneByteResource),
     pub data: unsafe fn(*const OneByteResource) -> *const i8,
     pub length: unsafe fn(*const OneByteResource) -> usize,
 }
 
-pub static OneByteResource_VTABLE: rt::Const<(rt::VTable<OneByteResource_vtable>,)> = rt::Const::new((rt::VTable {
+pub static ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<OneByteResourceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: OneByteResource_vtable {
-        destroy: OneByteResource::dtor,
+    slots: OneByteResourceVtable {
+        destroy: OneByteResource::destroy,
         delete: |p0| unsafe {
-            OneByteResource::dtor(p0);
+            OneByteResource::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        IsCacheable: |p0| unsafe {
-            String__ExternalStringResourceBase::IsCacheable(p0 as *const String__ExternalStringResourceBase)
+        is_cacheable: |p0| unsafe { ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase) },
+        unaccount: |p0, p1| unsafe { ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1) },
+        estimate_memory_usage: |p0| unsafe {
+            ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
         },
-        Unaccount: |p0, p1| unsafe {
-            String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
+        estimate_shared_memory_usage: |p0, p1| unsafe {
+            ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
         },
-        EstimateMemoryUsage: |p0| unsafe {
-            String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
-        },
-        EstimateSharedMemoryUsage: |p0, p1| unsafe {
-            String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                p0 as *const String__ExternalStringResourceBase,
-                p1,
-            )
-        },
-        Dispose: |p0| unsafe {
-            String__ExternalStringResourceBase::Dispose(p0 as *mut String__ExternalStringResourceBase)
-        },
-        Lock: |p0| unsafe { String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase) },
-        Unlock: |p0| unsafe {
-            String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-        },
+        dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
+        lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+        unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
         data: OneByteResource::data,
         length: OneByteResource::length,
     },
 },));
 
-impl OneByteResource {
-    #[inline]
-    pub unsafe fn new(data: *const i8, length: usize) -> Self {
-        let mut this = Self { base: String__ExternalOneByteStringResource::new(), data_: data, length_: length };
-        this.base.base.vptr = &raw const OneByteResource_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const OneByteResource_VTABLE.0.0.slots as *const rt::Table;
-        internal_DeleteArray_T_63_a7703::<i8>((*this).data_);
-        String__ExternalOneByteStringResource::dtor(this as *mut String__ExternalOneByteStringResource);
-    }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).data_ }
-
-    #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
-}
-
-pub unsafe fn InitializeBuildingBlocks(
-    isolate: *mut crate::src::execution::isolate::Isolate,
-    building_blocks: *mut Handle<String_>,
+pub unsafe fn initialize_building_blocks(
+    isolate: *mut isolate::Isolate,
+    building_blocks: *mut Handle<String>,
     bb_length: i32,
     long_blocks: bool,
     rng: *mut MyRandomNumberGenerator,
 ) {
     // A list of pointers that we don't have any interest in cleaning up.
     // If they are reachable from a root then leak detection won't complain.
-    let factory = crate::src::execution::isolate::Isolate::factory(isolate);
+    let factory = isolate::Isolate::factory(isolate);
     let v8_isolate = isolate as *mut Isolate;
     for i in 0..bb_length {
-        let mut len = MyRandomNumberGenerator::next_i32(rng, 16);
+        let mut len = MyRandomNumberGenerator::next_with_max(rng, 16);
         let mut slice_head_chars: u32 = 0;
         let mut slice_tail_chars: u32 = 0;
         let mut slice_depth: u32 = 0;
         for _ in 0..3i32 {
-            if MyRandomNumberGenerator::next_f64(rng, 0.35) {
+            if MyRandomNumberGenerator::next_with_threshold(rng, 0.35) {
                 slice_depth = slice_depth.wrapping_add(1);
             }
         }
         // Must truncate something for a slice string. Loop until
         // at least one end will be sliced.
         while slice_head_chars == 0 && slice_tail_chars == 0 {
-            slice_head_chars = MyRandomNumberGenerator::next_i32(rng, 15);
-            slice_tail_chars = MyRandomNumberGenerator::next_i32(rng, 12);
+            slice_head_chars = MyRandomNumberGenerator::next_with_max(rng, 15);
+            slice_tail_chars = MyRandomNumberGenerator::next_with_max(rng, 12);
         }
         if long_blocks {
             // Generate building blocks which will never be merged
-            len = len.wrapping_add(ConsString::kMinLength + 1);
+            len = len.wrapping_add(ConsString::MIN_LENGTH + 1);
         } else if len > 14 {
             len = len.wrapping_add(1234);
         }
@@ -423,131 +411,109 @@ pub unsafe fn InitializeBuildingBlocks(
         }
         let slice_length = slice_depth.wrapping_mul(slice_head_chars.wrapping_add(slice_tail_chars));
         len = len.wrapping_add(slice_length);
-        match MyRandomNumberGenerator::next_i32(rng, 4) {
+        match MyRandomNumberGenerator::next_with_max(rng, 4) {
             0 => {
                 rt::local!(buf, [u16; 2000]);
                 for j in 0..len {
-                    *(buf as *mut u16).offset(j as isize) = MyRandomNumberGenerator::next_i32(rng, 0x10000) as u16;
+                    *(buf as *mut u16).offset(j as isize) = MyRandomNumberGenerator::next_with_max(rng, 0x10000) as u16;
                 }
-                *building_blocks.offset(i as isize) = Factory::NewStringFromTwoByte(
+                *building_blocks.offset(i as isize) = Factory::new_string_from_two_byte(
                     factory,
-                    base_Vector_d161b::<u16>::new_T_usize(buf as *const u16, len as usize),
-                    allocation_type::kYoung,
+                    ConstVector::<u16>::with_data(buf as *const u16, len as usize),
+                    AllocationType::Young,
                 )
-                .ToHandleChecked();
+                .to_handle_checked();
                 for j in 0..len {
-                    let _cmp = base_CmpEQImpl_T_T_424_eb435(
+                    let _cmp = cmp_eq_impl(
                         *(buf as *mut u16).offset(j as isize),
-                        String_::Get(
-                            (*building_blocks.offset(i as isize)).internal_op_arrow_const_e867b().op_arrow(),
-                            j,
-                        ),
+                        String::get((*building_blocks.offset(i as isize)).arrow().arrow(), j),
                     );
-                    rt::check!(_cmp, V8_Fatal, c"buf[j] == building_blocks[i]->Get(j)");
+                    rt::check!(_cmp, v8_fatal, c"buf[j] == building_blocks[i]->Get(j)");
                 }
             }
             1 => {
                 rt::local!(buf, [i8; 2000]);
                 for j in 0..len {
-                    *(buf as *mut i8).offset(j as isize) = MyRandomNumberGenerator::next_i32(rng, 0x80) as i8;
+                    *(buf as *mut i8).offset(j as isize) = MyRandomNumberGenerator::next_with_max(rng, 0x80) as i8;
                 }
-                *building_blocks.offset(i as isize) =
-                    FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
-                        factory as *mut FactoryBase<Factory>,
-                        OneByteVector_usize(buf as *const i8, len as usize),
-                        allocation_type::kYoung,
-                    )
-                    .ToHandleChecked();
+                *building_blocks.offset(i as isize) = FactoryBase::<Factory>::new_string_from_one_byte(
+                    factory as *mut FactoryBase<Factory>,
+                    one_byte_vector_with_length(buf as *const i8, len as usize),
+                    AllocationType::Young,
+                )
+                .to_handle_checked();
                 for j in 0..len {
-                    let _cmp = CmpEQImpl_i8_u16(
+                    let _cmp = cmp_eq_impl_i8(
                         *(buf as *mut i8).offset(j as isize),
-                        String_::Get(
-                            (*building_blocks.offset(i as isize)).internal_op_arrow_const_e867b().op_arrow(),
-                            j,
-                        ),
+                        String::get((*building_blocks.offset(i as isize)).arrow().arrow(), j),
                     );
-                    rt::check!(_cmp, V8_Fatal, c"buf[j] == building_blocks[i]->Get(j)");
+                    rt::check!(_cmp, v8_fatal, c"buf[j] == building_blocks[i]->Get(j)");
                 }
             }
             2 => {
-                let buf = NewArray::<u16>(len as usize);
+                let buf = new_array::<u16>(len as usize);
                 for j in 0..len {
-                    *buf.offset(j as isize) = MyRandomNumberGenerator::next_i32(rng, 0x10000) as u16;
+                    *buf.offset(j as isize) = MyRandomNumberGenerator::next_with_max(rng, 0x10000) as u16;
                 }
                 let resource = rt::new_at(
                     rt::operator_new(size_of::<Resource>()) as *mut Resource,
                     Resource::new(buf, len as usize),
                 );
-                *building_blocks.offset(i as isize) = Utils::OpenHandle_String__ptr(
-                    Local::<crate::include::v8_primitive::String_>::op_deref(&MaybeLocal::<
-                        crate::include::v8_primitive::String_,
-                    >::ToLocalChecked(
-                        &mut crate::include::v8_primitive::String_::NewExternalTwoByte(
+                *building_blocks.offset(i as isize) = Utils::open_handle_ptr(Local::<v8_primitive::String>::deref(
+                    &MaybeLocal::<v8_primitive::String>::to_local_checked(
+                        &mut v8_primitive::String::new_external_two_byte(
                             v8_isolate,
-                            resource as *mut String__ExternalStringResource,
+                            resource as *mut ExternalStringResource,
                         ),
-                    )),
-                    false,
-                );
+                    ),
+                ));
                 for j in 0..len {
-                    let _cmp = base_CmpEQImpl_T_T_424_eb435(
+                    let _cmp = cmp_eq_impl(
                         *buf.offset(j as isize),
-                        String_::Get(
-                            (*building_blocks.offset(i as isize)).internal_op_arrow_const_e867b().op_arrow(),
-                            j,
-                        ),
+                        String::get((*building_blocks.offset(i as isize)).arrow().arrow(), j),
                     );
-                    rt::check!(_cmp, V8_Fatal, c"buf[j] == building_blocks[i]->Get(j)");
+                    rt::check!(_cmp, v8_fatal, c"buf[j] == building_blocks[i]->Get(j)");
                 }
             }
             3 => {
-                let buf = NewArray::<i8>(len as usize);
+                let buf = new_array::<i8>(len as usize);
                 for j in 0..len {
-                    *buf.offset(j as isize) = MyRandomNumberGenerator::next_i32(rng, 0x80) as i8;
+                    *buf.offset(j as isize) = MyRandomNumberGenerator::next_with_max(rng, 0x80) as i8;
                 }
                 let resource = rt::new_at(
                     rt::operator_new(size_of::<OneByteResource>()) as *mut OneByteResource,
                     OneByteResource::new(buf, len as usize),
                 );
-                *building_blocks.offset(i as isize) = Utils::OpenHandle_String__ptr(
-                    Local::<crate::include::v8_primitive::String_>::op_deref(&MaybeLocal::<
-                        crate::include::v8_primitive::String_,
-                    >::ToLocalChecked(
-                        &mut crate::include::v8_primitive::String_::NewExternalOneByte(
+                *building_blocks.offset(i as isize) = Utils::open_handle_ptr(Local::<v8_primitive::String>::deref(
+                    &MaybeLocal::<v8_primitive::String>::to_local_checked(
+                        &mut v8_primitive::String::new_external_one_byte(
                             v8_isolate,
-                            resource as *mut String__ExternalOneByteStringResource,
+                            resource as *mut ExternalOneByteStringResource,
                         ),
-                    )),
-                    false,
-                );
+                    ),
+                ));
                 for j in 0..len {
-                    let _cmp = CmpEQImpl_i8_u16(
+                    let _cmp = cmp_eq_impl_i8(
                         *buf.offset(j as isize),
-                        String_::Get(
-                            (*building_blocks.offset(i as isize)).internal_op_arrow_const_e867b().op_arrow(),
-                            j,
-                        ),
+                        String::get((*building_blocks.offset(i as isize)).arrow().arrow(), j),
                     );
-                    rt::check!(_cmp, V8_Fatal, c"buf[j] == building_blocks[i]->Get(j)");
+                    rt::check!(_cmp, v8_fatal, c"buf[j] == building_blocks[i]->Get(j)");
                 }
             }
             _ => {}
         }
         let mut j = slice_depth as i32;
         while j > 0 {
-            *building_blocks.offset(i as isize) = Factory::NewSubString_String__Handle(
+            *building_blocks.offset(i as isize) = Factory::new_sub_string_handle(
                 factory,
                 *building_blocks.offset(i as isize),
                 slice_head_chars,
-                String_::length((*building_blocks.offset(i as isize)).internal_op_arrow_const_e867b().op_arrow())
-                    .wrapping_sub(slice_tail_chars),
+                String::length((*building_blocks.offset(i as isize)).arrow().arrow()).wrapping_sub(slice_tail_chars),
             );
             j -= 1;
         }
-        rt::check!(
-            len == String_::length((*building_blocks.offset(i as isize)).internal_op_arrow_const_e867b().op_arrow())
-                .wrapping_add(slice_length),
-            V8_Fatal,
+        check!(
+            len == String::length((*building_blocks.offset(i as isize)).arrow().arrow()).wrapping_add(slice_length),
             c"len == building_blocks[i]->length() + slice_length"
         );
     }
@@ -556,573 +522,486 @@ pub unsafe fn InitializeBuildingBlocks(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConsStringStats {
-    pub leaves_: i32,
-    pub empty_leaves_: i32,
-    pub chars_: i32,
-    pub left_traversals_: i32,
-    pub right_traversals_: i32,
+    pub leaves: i32,
+    pub empty_leaves: i32,
+    pub chars: i32,
+    pub left_traversals: i32,
+    pub right_traversals: i32,
 }
 
 impl ConsStringStats {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { Self::Reset(this); }
+    pub unsafe fn construct(this: *mut Self) { Self::reset(this); }
 
-    pub unsafe fn Reset(this: *mut Self) {
-        (*this).leaves_ = 0;
-        (*this).empty_leaves_ = 0;
-        (*this).chars_ = 0;
-        (*this).left_traversals_ = 0;
-        (*this).right_traversals_ = 0;
+    pub unsafe fn reset(this: *mut Self) {
+        (*this).leaves = 0;
+        (*this).empty_leaves = 0;
+        (*this).chars = 0;
+        (*this).left_traversals = 0;
+        (*this).right_traversals = 0;
     }
 
-    pub unsafe fn VerifyEqual(this: *const Self, that: *const Self) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf((*this).leaves_, (*that).leaves_);
-        rt::check!(_cmp, V8_Fatal, c"this->leaves_ == that.leaves_");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf((*this).empty_leaves_, (*that).empty_leaves_);
-        rt::check!(_cmp, V8_Fatal, c"this->empty_leaves_ == that.empty_leaves_");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf((*this).chars_, (*that).chars_);
-        rt::check!(_cmp, V8_Fatal, c"this->chars_ == that.chars_");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf((*this).left_traversals_, (*that).left_traversals_);
-        rt::check!(_cmp, V8_Fatal, c"this->left_traversals_ == that.left_traversals_");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf((*this).right_traversals_, (*that).right_traversals_);
-        rt::check!(_cmp, V8_Fatal, c"this->right_traversals_ == that.right_traversals_");
+    pub unsafe fn verify_equal(this: *const Self, that: *const Self) {
+        check_eq!((*this).leaves, (*that).leaves, c"this->leaves_ == that.leaves_");
+        check_eq!((*this).empty_leaves, (*that).empty_leaves, c"this->empty_leaves_ == that.empty_leaves_");
+        check_eq!((*this).chars, (*that).chars, c"this->chars_ == that.chars_");
+        check_eq!((*this).left_traversals, (*that).left_traversals, c"this->left_traversals_ == that.left_traversals_");
+        check_eq!(
+            (*this).right_traversals,
+            (*that).right_traversals,
+            c"this->right_traversals_ == that.right_traversals_"
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConsStringGenerationData {
-    pub isolate_: *mut crate::src::execution::isolate::Isolate,
+    pub isolate: *mut isolate::Isolate,
     /// Input variables.
-    pub early_termination_threshold_: f64,
-    pub leftness_: f64,
-    pub rightness_: f64,
-    pub empty_leaf_threshold_: f64,
-    pub max_leaves_: i32,
+    pub early_termination_threshold: f64,
+    pub leftness: f64,
+    pub rightness: f64,
+    pub empty_leaf_threshold: f64,
+    pub max_leaves: i32,
     /// Cached data.
-    pub building_blocks_: [Handle<String_>; ConsStringGenerationData::kNumberOfBuildingBlocks as usize],
-    pub empty_string_: internal_Tagged_c3d49<String_>,
-    pub rng_: MyRandomNumberGenerator,
+    pub building_blocks: [Handle<String>; ConsStringGenerationData::NUMBER_OF_BUILDING_BLOCKS as usize],
+    pub empty_string: Tagged<String>,
+    pub rng: MyRandomNumberGenerator,
     /// Stats.
-    pub stats_: ConsStringStats,
-    pub early_terminations_: i32,
+    pub stats: ConsStringStats,
+    pub early_terminations: i32,
 }
 
 impl ConsStringGenerationData {
-    pub const kNumberOfBuildingBlocks: i32 = 256;
+    pub const NUMBER_OF_BUILDING_BLOCKS: i32 = 256;
 
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut crate::src::execution::isolate::Isolate, long_blocks: bool) {
-        (*this).isolate_ = isolate;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut isolate::Isolate, long_blocks: bool) {
+        (*this).isolate = isolate;
         rt::construct_array(
-            &raw mut (*this).building_blocks_ as *mut Handle<String_>,
-            rt::len(&raw const (*this).building_blocks_),
-            |e_1| *e_1 = Handle::<String_>::new(),
+            &raw mut (*this).building_blocks as *mut Handle<String>,
+            rt::len(&raw const (*this).building_blocks),
+            |e_1| *e_1 = Handle::<String>::new(),
         );
-        (*this).empty_string_ = <internal_Tagged_c3d49<String_>>::new();
-        MyRandomNumberGenerator::ctor(&raw mut (*this).rng_);
-        ConsStringStats::ctor(&raw mut (*this).stats_);
-        MyRandomNumberGenerator::init(&raw mut (*this).rng_, 0x5688C73E);
-        InitializeBuildingBlocks(
-            (*this).isolate_,
-            &raw mut (*this).building_blocks_ as *mut Handle<String_>,
-            Self::kNumberOfBuildingBlocks,
+        (*this).empty_string = <Tagged<String>>::new();
+        MyRandomNumberGenerator::construct(&raw mut (*this).rng);
+        ConsStringStats::construct(&raw mut (*this).stats);
+        MyRandomNumberGenerator::init(&raw mut (*this).rng, 0x5688C73E);
+        initialize_building_blocks(
+            (*this).isolate,
+            &raw mut (*this).building_blocks as *mut Handle<String>,
+            Self::NUMBER_OF_BUILDING_BLOCKS,
             long_blocks,
-            &raw mut (*this).rng_,
+            &raw mut (*this).rng,
         );
-        <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_6858d::<InternalizedString>(
-            &raw mut (*this).empty_string_,
-            ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).empty_string(),
+        <Tagged<String>>::assign_internalized_string(
+            &raw mut (*this).empty_string,
+            ReadOnlyRoots::from_isolate((*this).isolate).empty_string(),
         );
-        Self::Reset(this);
+        Self::reset(this);
     }
 
     #[inline]
-    pub unsafe fn block_u32(this: *mut Self, offset: u32) -> Handle<String_> {
-        *(&raw mut (*this).building_blocks_ as *mut Handle<String_>)
-            .offset((offset % Self::kNumberOfBuildingBlocks as u32) as isize)
+    pub unsafe fn block(this: *mut Self, offset: u32) -> Handle<String> {
+        *(&raw mut (*this).building_blocks as *mut Handle<String>)
+            .offset((offset % Self::NUMBER_OF_BUILDING_BLOCKS as u32) as isize)
     }
 
     #[inline]
-    pub unsafe fn block(this: *mut Self, offset: i32) -> Handle<String_> {
-        let _cmp = CmpGEImpl_i32_i32(offset, 0);
-        rt::check!(_cmp, V8_Fatal, c"offset >= 0");
-        *(&raw mut (*this).building_blocks_ as *mut Handle<String_>)
-            .offset((offset % Self::kNumberOfBuildingBlocks) as isize)
+    pub unsafe fn block_i32(this: *mut Self, offset: i32) -> Handle<String> {
+        check_ge!(offset, 0, c"offset >= 0");
+        *(&raw mut (*this).building_blocks as *mut Handle<String>)
+            .offset((offset % Self::NUMBER_OF_BUILDING_BLOCKS) as isize)
     }
 
-    pub unsafe fn Reset(this: *mut Self) {
-        (*this).early_termination_threshold_ = 0.01;
-        (*this).leftness_ = 0.75;
-        (*this).rightness_ = 0.75;
-        (*this).empty_leaf_threshold_ = 0.02;
-        (*this).max_leaves_ = 1000;
-        ConsStringStats::Reset(&raw mut (*this).stats_);
-        (*this).early_terminations_ = 0;
-        MyRandomNumberGenerator::init(&raw mut (*this).rng_, 0x5688C73E);
+    pub unsafe fn reset(this: *mut Self) {
+        (*this).early_termination_threshold = 0.01;
+        (*this).leftness = 0.75;
+        (*this).rightness = 0.75;
+        (*this).empty_leaf_threshold = 0.02;
+        (*this).max_leaves = 1000;
+        ConsStringStats::reset(&raw mut (*this).stats);
+        (*this).early_terminations = 0;
+        MyRandomNumberGenerator::init(&raw mut (*this).rng, 0x5688C73E);
     }
 }
 
-pub unsafe fn AccumulateStats(cons_string: internal_Tagged_c3d49<ConsString>, stats: *mut ConsStringStats) {
-    let left_length = String_::length(ConsString::first(cons_string.op_arrow()).op_arrow());
-    let right_length = String_::length(ConsString::second(cons_string.op_arrow()).op_arrow());
-    rt::check!(
-        String_::length(cons_string.op_arrow() as *const String_) == left_length.wrapping_add(right_length),
-        V8_Fatal,
+pub unsafe fn accumulate_stats(cons_string: Tagged<ConsString>, stats: *mut ConsStringStats) {
+    let left_length = String::length(ConsString::first(cons_string.arrow()).arrow());
+    let right_length = String::length(ConsString::second(cons_string.arrow()).arrow());
+    check!(
+        String::length(cons_string.arrow() as *const String) == left_length.wrapping_add(right_length),
         c"cons_string->length() == left_length + right_length"
     );
     // Check left side.
-    let left_is_cons = IsConsString(ConsString::first(cons_string.op_arrow()).base);
+    let left_is_cons = is_cons_string(ConsString::first(cons_string.arrow()).base);
     if left_is_cons {
-        (*stats).left_traversals_ = (*stats).left_traversals_.wrapping_add(1);
-        AccumulateStats(
-            internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
-                ConsString::first(cons_string.op_arrow()),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        (*stats).left_traversals = (*stats).left_traversals.wrapping_add(1);
+        accumulate_stats(
+            cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(ConsString::first(cons_string.arrow())),
             stats,
         );
     } else {
-        let _cmp = CmpNEImpl_u32_i32(left_length, 0);
-        rt::check!(_cmp, V8_Fatal, c"left_length != 0");
-        (*stats).leaves_ = (*stats).leaves_.wrapping_add(1);
-        (*stats).chars_ = (*stats).chars_.wrapping_add(left_length as i32);
+        let _cmp = cmp_ne_impl_u32_2(left_length, 0);
+        rt::check!(_cmp, v8_fatal, c"left_length != 0");
+        (*stats).leaves = (*stats).leaves.wrapping_add(1);
+        (*stats).chars = (*stats).chars.wrapping_add(left_length as i32);
     }
     // Check right side.
-    if IsConsString(ConsString::second(cons_string.op_arrow()).base) {
-        (*stats).right_traversals_ = (*stats).right_traversals_.wrapping_add(1);
-        AccumulateStats(
-            internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
-                ConsString::second(cons_string.op_arrow()),
-                SourceLocation::CurrentIfDebug(),
-            ),
+    if is_cons_string(ConsString::second(cons_string.arrow()).base) {
+        (*stats).right_traversals = (*stats).right_traversals.wrapping_add(1);
+        accumulate_stats(
+            cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(ConsString::second(cons_string.arrow())),
             stats,
         );
     } else {
         if right_length == 0 {
-            (*stats).empty_leaves_ = (*stats).empty_leaves_.wrapping_add(1);
-            rt::check!(!left_is_cons, V8_Fatal, c"!left_is_cons");
+            (*stats).empty_leaves = (*stats).empty_leaves.wrapping_add(1);
+            check!(!left_is_cons, c"!left_is_cons");
         }
-        (*stats).leaves_ = (*stats).leaves_.wrapping_add(1);
-        (*stats).chars_ = (*stats).chars_.wrapping_add(right_length as i32);
+        (*stats).leaves = (*stats).leaves.wrapping_add(1);
+        (*stats).chars = (*stats).chars.wrapping_add(right_length as i32);
     }
 }
 
-pub unsafe fn AccumulateStats_DirectHandle_String_(cons_string: DirectHandle<String_>, stats: *mut ConsStringStats) {
-    if IsConsString(cons_string.internal_op_deref_const_6bcd5().base) {
-        AccumulateStats(
-            internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
-                cons_string.internal_op_deref_const_6bcd5(),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            stats,
-        );
+pub unsafe fn accumulate_stats_string(cons_string: DirectHandle<String>, stats: *mut ConsStringStats) {
+    if is_cons_string(cons_string.deref().base) {
+        accumulate_stats(cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(cons_string.deref()), stats);
         return;
     }
     // This string got flattened by gc.
-    (*stats).chars_ = (*stats)
-        .chars_
-        .wrapping_add(String_::length(cons_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32);
+    (*stats).chars = (*stats).chars.wrapping_add(String::length(cons_string.arrow().arrow().arrow()) as i32);
 }
 
-pub unsafe fn AccumulateStatsWithOperator(cons_string: internal_Tagged_c3d49<ConsString>, stats: *mut ConsStringStats) {
-    rt::local!(iter, ConsStringIterator);
-    ConsStringIterator::ctor_Tagged_ConsString(iter, cons_string, 0);
+pub unsafe fn accumulate_stats_with_operator(cons_string: Tagged<ConsString>, stats: *mut ConsStringStats) {
+    rt::local!(iter = ConsStringIterator::construct_with_cons_string(cons_string, 0));
     let mut offset: u32 = 0;
-    let mut string = ConsStringIterator::Next(iter, &raw mut offset);
+    let mut string = ConsStringIterator::next(iter, &raw mut offset);
     while !string.base.is_null() {
         // Accumulate stats.
-        let _cmp = base_CmpEQImpl_i32_T_443_64a3b(0, offset);
-        rt::check!(_cmp, V8_Fatal, c"0 == offset");
-        (*stats).leaves_ = (*stats).leaves_.wrapping_add(1);
-        (*stats).chars_ = (*stats).chars_.wrapping_add(String_::length(string.op_arrow()) as i32);
-        string = ConsStringIterator::Next(iter, &raw mut offset);
+        let _cmp = cmp_eq_impl_i32_2(0, offset);
+        rt::check!(_cmp, v8_fatal, c"0 == offset");
+        (*stats).leaves = (*stats).leaves.wrapping_add(1);
+        (*stats).chars = (*stats).chars.wrapping_add(String::length(string.arrow()) as i32);
+        string = ConsStringIterator::next(iter, &raw mut offset);
     }
 }
 
-pub unsafe fn VerifyConsString(root: DirectHandle<String_>, data: *mut ConsStringGenerationData) {
+pub unsafe fn verify_cons_string(root: DirectHandle<String>, data: *mut ConsStringGenerationData) {
     // Verify basic data.
-    rt::check!(IsConsString(root.internal_op_deref_const_6bcd5().base), V8_Fatal, c"IsConsString(*root)");
-    let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(
-        String_::length(root.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        (*data).stats_.chars_,
-    );
-    rt::check!(_cmp, V8_Fatal, c"root->length() == data->stats_.chars_");
+    check!(is_cons_string(root.deref().base), c"IsConsString(*root)");
+    let _cmp = cmp_eq_impl_13::<u32, i32>(String::length(root.arrow().arrow().arrow()), (*data).stats.chars);
+    rt::check!(_cmp, v8_fatal, c"root->length() == data->stats_.chars_");
     // Recursive verify.
-    rt::local!(stats, ConsStringStats);
-    ConsStringStats::ctor(stats);
-    AccumulateStats(
-        internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
-            root.internal_op_deref_const_6bcd5(),
-            SourceLocation::CurrentIfDebug(),
-        ),
-        stats,
-    );
-    ConsStringStats::VerifyEqual(stats, &raw const (*data).stats_);
+    rt::local!(stats = ConsStringStats::construct());
+    accumulate_stats(cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(root.deref()), stats);
+    ConsStringStats::verify_equal(stats, &raw const (*data).stats);
     // Iteratively verify.
-    ConsStringStats::Reset(stats);
-    AccumulateStatsWithOperator(
-        internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
-            root.internal_op_deref_const_6bcd5(),
-            SourceLocation::CurrentIfDebug(),
-        ),
-        stats,
-    );
+    ConsStringStats::reset(stats);
+    accumulate_stats_with_operator(cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(root.deref()), stats);
     // Don't see these. Must copy over.
-    (*stats).empty_leaves_ = (*data).stats_.empty_leaves_;
-    (*stats).left_traversals_ = (*data).stats_.left_traversals_;
-    (*stats).right_traversals_ = (*data).stats_.right_traversals_;
+    (*stats).empty_leaves = (*data).stats.empty_leaves;
+    (*stats).left_traversals = (*data).stats.left_traversals;
+    (*stats).right_traversals = (*data).stats.right_traversals;
     // Adjust total leaves to compensate.
-    (*stats).leaves_ = (*stats).leaves_.wrapping_add((*stats).empty_leaves_);
-    ConsStringStats::VerifyEqual(stats, &raw const (*data).stats_);
+    (*stats).leaves = (*stats).leaves.wrapping_add((*stats).empty_leaves);
+    ConsStringStats::verify_equal(stats, &raw const (*data).stats);
 }
 
-pub unsafe fn ConstructRandomString(data: *mut ConsStringGenerationData, max_recursion: u32) -> Handle<String_> {
-    let isolate = (*data).isolate_;
-    let factory = crate::src::execution::isolate::Isolate::factory(isolate);
+pub unsafe fn construct_random_string(data: *mut ConsStringGenerationData, max_recursion: u32) -> Handle<String> {
+    let isolate = (*data).isolate;
+    let factory = isolate::Isolate::factory(isolate);
     // Compute termination characteristics.
     let mut terminate = false;
-    let flat = MyRandomNumberGenerator::next_f64(&raw mut (*data).rng_, (*data).empty_leaf_threshold_);
+    let flat = MyRandomNumberGenerator::next_with_threshold(&raw mut (*data).rng, (*data).empty_leaf_threshold);
     let terminate_early =
-        MyRandomNumberGenerator::next_f64(&raw mut (*data).rng_, (*data).early_termination_threshold_);
+        MyRandomNumberGenerator::next_with_threshold(&raw mut (*data).rng, (*data).early_termination_threshold);
     if terminate_early {
-        (*data).early_terminations_ = (*data).early_terminations_.wrapping_add(1);
+        (*data).early_terminations = (*data).early_terminations.wrapping_add(1);
     }
     // The obvious condition.
     terminate |= max_recursion == 0;
     // Flat cons string terminate by definition.
     terminate |= flat;
     // Cap for max leaves.
-    terminate |= (*data).stats_.leaves_ >= (*data).max_leaves_;
+    terminate |= (*data).stats.leaves >= (*data).max_leaves;
     // Roll the dice.
     terminate |= terminate_early;
     // Compute termination characteristics for each side.
-    let terminate_left = terminate || !MyRandomNumberGenerator::next_f64(&raw mut (*data).rng_, (*data).leftness_);
-    let terminate_right = terminate || !MyRandomNumberGenerator::next_f64(&raw mut (*data).rng_, (*data).rightness_);
+    let terminate_left =
+        terminate || !MyRandomNumberGenerator::next_with_threshold(&raw mut (*data).rng, (*data).leftness);
+    let terminate_right =
+        terminate || !MyRandomNumberGenerator::next_with_threshold(&raw mut (*data).rng, (*data).rightness);
     // Generate left string.
-    let mut left = Handle::<String_>::new();
+    let mut left = Handle::<String>::new();
     if terminate_left {
-        left = ConsStringGenerationData::block_u32(data, MyRandomNumberGenerator::next(&raw mut (*data).rng_));
-        (*data).stats_.leaves_ = (*data).stats_.leaves_.wrapping_add(1);
-        (*data).stats_.chars_ =
-            (*data).stats_.chars_.wrapping_add(String_::length(left.internal_op_arrow_const_e867b().op_arrow()) as i32);
+        left = ConsStringGenerationData::block(data, MyRandomNumberGenerator::next(&raw mut (*data).rng));
+        (*data).stats.leaves = (*data).stats.leaves.wrapping_add(1);
+        (*data).stats.chars = (*data).stats.chars.wrapping_add(String::length(left.arrow().arrow()) as i32);
     } else {
-        (*data).stats_.left_traversals_ = (*data).stats_.left_traversals_.wrapping_add(1);
+        (*data).stats.left_traversals = (*data).stats.left_traversals.wrapping_add(1);
     }
     // Generate right string.
-    let mut right = Handle::<String_>::new();
+    let mut right = Handle::<String>::new();
     if terminate_right {
-        right = ConsStringGenerationData::block_u32(data, MyRandomNumberGenerator::next(&raw mut (*data).rng_));
-        (*data).stats_.leaves_ = (*data).stats_.leaves_.wrapping_add(1);
-        (*data).stats_.chars_ = (*data)
-            .stats_
-            .chars_
-            .wrapping_add(String_::length(right.internal_op_arrow_const_e867b().op_arrow()) as i32);
+        right = ConsStringGenerationData::block(data, MyRandomNumberGenerator::next(&raw mut (*data).rng));
+        (*data).stats.leaves = (*data).stats.leaves.wrapping_add(1);
+        (*data).stats.chars = (*data).stats.chars.wrapping_add(String::length(right.arrow().arrow()) as i32);
     } else {
-        (*data).stats_.right_traversals_ = (*data).stats_.right_traversals_.wrapping_add(1);
+        (*data).stats.right_traversals = (*data).stats.right_traversals.wrapping_add(1);
     }
     // Generate the necessary sub-nodes recursively.
     if !terminate_right {
         // Need to balance generation fairly.
-        if !terminate_left && MyRandomNumberGenerator::next_f64(&raw mut (*data).rng_, 0.5) {
-            left = ConstructRandomString(data, max_recursion.wrapping_sub(1));
+        if !terminate_left && MyRandomNumberGenerator::next_with_threshold(&raw mut (*data).rng, 0.5) {
+            left = construct_random_string(data, max_recursion.wrapping_sub(1));
         }
-        right = ConstructRandomString(data, max_recursion.wrapping_sub(1));
+        right = construct_random_string(data, max_recursion.wrapping_sub(1));
     }
     if !terminate_left && left.base.is_null() {
-        left = ConstructRandomString(data, max_recursion.wrapping_sub(1));
+        left = construct_random_string(data, max_recursion.wrapping_sub(1));
     }
     // Build the cons string.
-    let root =
-        FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(
-            factory as *mut FactoryBase<Factory>,
-            left,
-            right,
-            allocation_type::kYoung,
-        )
-        .ToHandleChecked();
-    rt::check!(
-        IsConsString(root.internal_op_deref_const_a21ff().base)
-            && !String_::IsFlat(root.internal_op_arrow_const_e867b().op_arrow()),
-        V8_Fatal,
+    let root = FactoryBase::<Factory>::new_cons_string_left_handle(
+        factory as *mut FactoryBase<Factory>,
+        left,
+        right,
+        AllocationType::Young,
+    )
+    .to_handle_checked();
+    check!(
+        is_cons_string(root.deref().base) && !String::is_flat(root.arrow().arrow()),
         c"IsConsString(*root) && !root->IsFlat()"
     );
     // Special work needed for flat string.
     if flat {
-        (*data).stats_.empty_leaves_ = (*data).stats_.empty_leaves_.wrapping_add(1);
-        String_::Flatten_String__Handle(isolate, root, allocation_type::kYoung);
-        rt::check!(
-            IsConsString(root.internal_op_deref_const_a21ff().base)
-                && String_::IsFlat(root.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        (*data).stats.empty_leaves = (*data).stats.empty_leaves.wrapping_add(1);
+        String::flatten_isolate_string_handle(isolate, root, AllocationType::Young);
+        check!(
+            is_cons_string(root.deref().base) && String::is_flat(root.arrow().arrow()),
             c"IsConsString(*root) && root->IsFlat()"
         );
     }
     root
 }
 
-pub unsafe fn ConstructLeft(data: *mut ConsStringGenerationData, depth: i32) -> Handle<String_> {
-    let factory = crate::src::execution::isolate::Isolate::factory((*data).isolate_);
-    let mut answer =
-        Factory::NewStringFromStaticChars::<1>(factory, rt::EMPTY.as_ptr() as *const [i8; 1], allocation_type::kYoung);
-    (*data).stats_.leaves_ = (*data).stats_.leaves_.wrapping_add(1);
+pub unsafe fn construct_left(data: *mut ConsStringGenerationData, depth: i32) -> Handle<String> {
+    let factory = isolate::Isolate::factory((*data).isolate);
+    let mut answer = Factory::new_string_from_static_chars::<1>(
+        factory,
+        rt::EMPTY.as_ptr() as *const [i8; 1],
+        AllocationType::Young,
+    );
+    (*data).stats.leaves = (*data).stats.leaves.wrapping_add(1);
     for i in 0..depth {
-        let block = ConsStringGenerationData::block(data, i);
-        let next = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, answer, block, allocation_type::kYoung).ToHandleChecked();
-        if IsConsString(next.internal_op_deref_const_a21ff().base) {
-            (*data).stats_.leaves_ = (*data).stats_.leaves_.wrapping_add(1);
+        let block = ConsStringGenerationData::block_i32(data, i);
+        let next = FactoryBase::<Factory>::new_cons_string_left_handle(
+            factory as *mut FactoryBase<Factory>,
+            answer,
+            block,
+            AllocationType::Young,
+        )
+        .to_handle_checked();
+        if is_cons_string(next.deref().base) {
+            (*data).stats.leaves = (*data).stats.leaves.wrapping_add(1);
         }
-        (*data).stats_.chars_ = (*data)
-            .stats_
-            .chars_
-            .wrapping_add(String_::length(block.internal_op_arrow_const_e867b().op_arrow()) as i32);
+        (*data).stats.chars = (*data).stats.chars.wrapping_add(String::length(block.arrow().arrow()) as i32);
         answer = next;
     }
-    (*data).stats_.left_traversals_ = (*data).stats_.leaves_.wrapping_sub(2);
+    (*data).stats.left_traversals = (*data).stats.leaves.wrapping_sub(2);
     answer
 }
 
-pub unsafe fn ConstructRight(data: *mut ConsStringGenerationData, depth: i32) -> Handle<String_> {
-    let factory = crate::src::execution::isolate::Isolate::factory((*data).isolate_);
-    let mut answer =
-        Factory::NewStringFromStaticChars::<1>(factory, rt::EMPTY.as_ptr() as *const [i8; 1], allocation_type::kYoung);
-    (*data).stats_.leaves_ = (*data).stats_.leaves_.wrapping_add(1);
+pub unsafe fn construct_right(data: *mut ConsStringGenerationData, depth: i32) -> Handle<String> {
+    let factory = isolate::Isolate::factory((*data).isolate);
+    let mut answer = Factory::new_string_from_static_chars::<1>(
+        factory,
+        rt::EMPTY.as_ptr() as *const [i8; 1],
+        AllocationType::Young,
+    );
+    (*data).stats.leaves = (*data).stats.leaves.wrapping_add(1);
     let mut i = depth.wrapping_sub(1);
     while i >= 0 {
-        let block = ConsStringGenerationData::block(data, i);
-        let next = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, block, answer, allocation_type::kYoung).ToHandleChecked();
-        if IsConsString(next.internal_op_deref_const_a21ff().base) {
-            (*data).stats_.leaves_ = (*data).stats_.leaves_.wrapping_add(1);
+        let block = ConsStringGenerationData::block_i32(data, i);
+        let next = FactoryBase::<Factory>::new_cons_string_left_handle(
+            factory as *mut FactoryBase<Factory>,
+            block,
+            answer,
+            AllocationType::Young,
+        )
+        .to_handle_checked();
+        if is_cons_string(next.deref().base) {
+            (*data).stats.leaves = (*data).stats.leaves.wrapping_add(1);
         }
-        (*data).stats_.chars_ = (*data)
-            .stats_
-            .chars_
-            .wrapping_add(String_::length(block.internal_op_arrow_const_e867b().op_arrow()) as i32);
+        (*data).stats.chars = (*data).stats.chars.wrapping_add(String::length(block.arrow().arrow()) as i32);
         answer = next;
         i -= 1;
     }
-    (*data).stats_.right_traversals_ = (*data).stats_.leaves_.wrapping_sub(2);
+    (*data).stats.right_traversals = (*data).stats.leaves.wrapping_sub(2);
     answer
 }
 
-pub unsafe fn ConstructBalancedHelper(data: *mut ConsStringGenerationData, from: i32, to: i32) -> Handle<String_> {
-    let factory = crate::src::execution::isolate::Isolate::factory((*data).isolate_);
-    rt::check!(to > from, V8_Fatal, c"to > from");
+pub unsafe fn construct_balanced_helper(data: *mut ConsStringGenerationData, from: i32, to: i32) -> Handle<String> {
+    let factory = isolate::Isolate::factory((*data).isolate);
+    check!(to > from, c"to > from");
     if to.wrapping_sub(from) == 1 {
-        (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-            ConsStringGenerationData::block(data, from).internal_op_arrow_const_e867b().op_arrow(),
-        ) as i32);
-        return ConsStringGenerationData::block(data, from);
+        (*data).stats.chars = (*data)
+            .stats
+            .chars
+            .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, from).arrow().arrow()) as i32);
+        return ConsStringGenerationData::block_i32(data, from);
     }
     if to.wrapping_sub(from) == 2 {
-        (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-            ConsStringGenerationData::block(data, from).internal_op_arrow_const_e867b().op_arrow(),
-        ) as i32);
-        (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-            ConsStringGenerationData::block(data, from + 1).internal_op_arrow_const_e867b().op_arrow(),
-        ) as i32);
-        return FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, ConsStringGenerationData::block(data, from), ConsStringGenerationData::block(data, from + 1), allocation_type::kYoung).ToHandleChecked();
+        (*data).stats.chars = (*data)
+            .stats
+            .chars
+            .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, from).arrow().arrow()) as i32);
+        (*data).stats.chars = (*data)
+            .stats
+            .chars
+            .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, from + 1).arrow().arrow()) as i32);
+        return FactoryBase::<Factory>::new_cons_string_left_handle(
+            factory as *mut FactoryBase<Factory>,
+            ConsStringGenerationData::block_i32(data, from),
+            ConsStringGenerationData::block_i32(data, from + 1),
+            AllocationType::Young,
+        )
+        .to_handle_checked();
     }
-    let part1 = ConstructBalancedHelper(data, from, from.wrapping_add(to.wrapping_sub(from) / 2));
-    let part2 = ConstructBalancedHelper(data, from.wrapping_add(to.wrapping_sub(from) / 2), to);
-    if IsConsString(part1.internal_op_deref_const_a21ff().base) {
-        (*data).stats_.left_traversals_ = (*data).stats_.left_traversals_.wrapping_add(1);
+    let part1 = construct_balanced_helper(data, from, from.wrapping_add(to.wrapping_sub(from) / 2));
+    let part2 = construct_balanced_helper(data, from.wrapping_add(to.wrapping_sub(from) / 2), to);
+    if is_cons_string(part1.deref().base) {
+        (*data).stats.left_traversals = (*data).stats.left_traversals.wrapping_add(1);
     }
-    if IsConsString(part2.internal_op_deref_const_a21ff().base) {
-        (*data).stats_.right_traversals_ = (*data).stats_.right_traversals_.wrapping_add(1);
+    if is_cons_string(part2.deref().base) {
+        (*data).stats.right_traversals = (*data).stats.right_traversals.wrapping_add(1);
     }
-    FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(
+    FactoryBase::<Factory>::new_cons_string_left_handle(
         factory as *mut FactoryBase<Factory>,
         part1,
         part2,
-        allocation_type::kYoung,
+        AllocationType::Young,
     )
-    .ToHandleChecked()
+    .to_handle_checked()
 }
 
-pub unsafe fn ConstructBalanced(data: *mut ConsStringGenerationData, depth: i32) -> Handle<String_> {
-    let string = ConstructBalancedHelper(data, 0, depth);
-    (*data).stats_.leaves_ =
-        (*data).stats_.left_traversals_.wrapping_add((*data).stats_.right_traversals_).wrapping_add(2);
+pub unsafe fn construct_balanced(data: *mut ConsStringGenerationData, depth: i32) -> Handle<String> {
+    let string = construct_balanced_helper(data, 0, depth);
+    (*data).stats.leaves = (*data).stats.left_traversals.wrapping_add((*data).stats.right_traversals).wrapping_add(2);
     string
 }
 
-pub unsafe fn Traverse(s1: DirectHandle<String_>, s2: DirectHandle<String_>) {
+pub unsafe fn traverse(s1: DirectHandle<String>, s2: DirectHandle<String>) {
     let mut i: i32 = 0;
-    rt::local!(character_stream_1, StringCharacterStream);
-    StringCharacterStream::ctor(character_stream_1, s1.internal_op_deref_const_6bcd5(), 0);
-    let _character_stream_1 = rt::guard(character_stream_1);
-    rt::local!(character_stream_2, StringCharacterStream);
-    StringCharacterStream::ctor(character_stream_2, s2.internal_op_deref_const_6bcd5(), 0);
-    let _character_stream_2 = rt::guard(character_stream_2);
-    while StringCharacterStream::HasMore(character_stream_1) {
-        rt::check!(StringCharacterStream::HasMore(character_stream_2), V8_Fatal, c"character_stream_2.HasMore()");
-        let c = StringCharacterStream::GetNext(character_stream_1);
-        let _cmp = base_CmpEQImpl_T_T_424_eb435(c, StringCharacterStream::GetNext(character_stream_2));
-        rt::check!(_cmp, V8_Fatal, c"c == character_stream_2.GetNext()");
+    rt::object!(character_stream_1 = StringCharacterStream::construct(s1.deref(), 0));
+    rt::object!(character_stream_2 = StringCharacterStream::construct(s2.deref(), 0));
+    while StringCharacterStream::has_more(character_stream_1) {
+        check!(StringCharacterStream::has_more(character_stream_2), c"character_stream_2.HasMore()");
+        let c = StringCharacterStream::get_next(character_stream_1);
+        let _cmp = cmp_eq_impl(c, StringCharacterStream::get_next(character_stream_2));
+        rt::check!(_cmp, v8_fatal, c"c == character_stream_2.GetNext()");
         i = i.wrapping_add(1);
     }
-    rt::check!(!StringCharacterStream::HasMore(character_stream_1), V8_Fatal, c"!character_stream_1.HasMore()");
-    rt::check!(!StringCharacterStream::HasMore(character_stream_2), V8_Fatal, c"!character_stream_2.HasMore()");
-    let _cmp =
-        base_CmpEQImpl_T_i32_455_c5fa3(String_::length(s1.op_arrow().internal_op_arrow_const_e867b().op_arrow()), i);
-    rt::check!(_cmp, V8_Fatal, c"s1->length() == i");
-    let _cmp =
-        base_CmpEQImpl_T_i32_455_c5fa3(String_::length(s2.op_arrow().internal_op_arrow_const_e867b().op_arrow()), i);
-    rt::check!(_cmp, V8_Fatal, c"s2->length() == i");
+    check!(!StringCharacterStream::has_more(character_stream_1), c"!character_stream_1.HasMore()");
+    check!(!StringCharacterStream::has_more(character_stream_2), c"!character_stream_2.HasMore()");
+    let _cmp = cmp_eq_impl_13::<u32, i32>(String::length(s1.arrow().arrow().arrow()), i);
+    rt::check!(_cmp, v8_fatal, c"s1->length() == i");
+    let _cmp = cmp_eq_impl_13::<u32, i32>(String::length(s2.arrow().arrow().arrow()), i);
+    rt::check!(_cmp, v8_fatal, c"s2->length() == i");
 }
 
-pub unsafe fn TraverseFirst(s1: DirectHandle<String_>, s2: DirectHandle<String_>, chars: i32) {
+pub unsafe fn traverse_first(s1: DirectHandle<String>, s2: DirectHandle<String>, chars: i32) {
     let mut i: i32 = 0;
-    rt::local!(character_stream_1, StringCharacterStream);
-    StringCharacterStream::ctor(character_stream_1, s1.internal_op_deref_const_6bcd5(), 0);
-    let _character_stream_1 = rt::guard(character_stream_1);
-    rt::local!(character_stream_2, StringCharacterStream);
-    StringCharacterStream::ctor(character_stream_2, s2.internal_op_deref_const_6bcd5(), 0);
-    let _character_stream_2 = rt::guard(character_stream_2);
-    while StringCharacterStream::HasMore(character_stream_1) && i < chars {
-        rt::check!(StringCharacterStream::HasMore(character_stream_2), V8_Fatal, c"character_stream_2.HasMore()");
-        let c = StringCharacterStream::GetNext(character_stream_1);
-        let _cmp = base_CmpEQImpl_T_T_424_eb435(c, StringCharacterStream::GetNext(character_stream_2));
-        rt::check!(_cmp, V8_Fatal, c"c == character_stream_2.GetNext()");
+    rt::object!(character_stream_1 = StringCharacterStream::construct(s1.deref(), 0));
+    rt::object!(character_stream_2 = StringCharacterStream::construct(s2.deref(), 0));
+    while StringCharacterStream::has_more(character_stream_1) && i < chars {
+        check!(StringCharacterStream::has_more(character_stream_2), c"character_stream_2.HasMore()");
+        let c = StringCharacterStream::get_next(character_stream_1);
+        let _cmp = cmp_eq_impl(c, StringCharacterStream::get_next(character_stream_2));
+        rt::check!(_cmp, v8_fatal, c"c == character_stream_2.GetNext()");
         i += 1;
     }
-    String_::Get(
-        s1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        String_::length(s1.op_arrow().internal_op_arrow_const_e867b().op_arrow()).wrapping_sub(1),
-    );
-    String_::Get(
-        s2.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        String_::length(s2.op_arrow().internal_op_arrow_const_e867b().op_arrow()).wrapping_sub(1),
-    );
+    String::get(s1.arrow().arrow().arrow(), String::length(s1.arrow().arrow().arrow()).wrapping_sub(1));
+    String::get(s2.arrow().arrow().arrow(), String::length(s2.arrow().arrow().arrow()).wrapping_sub(1));
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_Traverse_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestTraverseTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_Traverse_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_Traverse_Test),
-    pub delete: unsafe fn(*mut StringsTest_Traverse_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_Traverse_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_Traverse_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_Traverse_Test),
-    pub Setup: unsafe fn(*mut StringsTest_Traverse_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_Traverse_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_Traverse_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StringsTest_Traverse_Test_vtable {
-            destroy: StringsTest_Traverse_Test::dtor,
-            delete: |p0| unsafe {
-                StringsTest_Traverse_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_Traverse_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl StringsTest_Traverse_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) = &raw const StringsTest_Traverse_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl StringsTestTraverseTest {
+    pub unsafe fn test_body(this: *mut Self) {
         rt::printf(c"TestTraverse\n".as_ptr(), rt::va!());
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
-        rt::local!(data, ConsStringGenerationData);
-        ConsStringGenerationData::ctor(data, isolate, false);
-        let flat = ConstructBalanced(data, DEEP_DEPTH);
-        String_::Flatten_String__Handle(isolate, flat, allocation_type::kYoung);
-        let left_asymmetric = ConstructLeft(data, DEEP_DEPTH);
-        let right_asymmetric = ConstructRight(data, DEEP_DEPTH);
-        let symmetric = ConstructBalanced(data, DEEP_DEPTH);
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
+        rt::local!(data = ConsStringGenerationData::construct(isolate, false));
+        let flat = construct_balanced(data, DEEP_DEPTH);
+        String::flatten_isolate_string_handle(isolate, flat, AllocationType::Young);
+        let left_asymmetric = construct_left(data, DEEP_DEPTH);
+        let right_asymmetric = construct_right(data, DEEP_DEPTH);
+        let symmetric = construct_balanced(data, DEEP_DEPTH);
         rt::printf(c"1\n".as_ptr(), rt::va!());
-        Traverse(
-            DirectHandle::<String_>::internal_new_T_674_f08ef(flat),
-            DirectHandle::<String_>::internal_new_T_674_f08ef(symmetric),
-        );
+        traverse(DirectHandle::<String>::from_handle(flat), DirectHandle::<String>::from_handle(symmetric));
         rt::printf(c"2\n".as_ptr(), rt::va!());
-        Traverse(
-            DirectHandle::<String_>::internal_new_T_674_f08ef(flat),
-            DirectHandle::<String_>::internal_new_T_674_f08ef(left_asymmetric),
-        );
+        traverse(DirectHandle::<String>::from_handle(flat), DirectHandle::<String>::from_handle(left_asymmetric));
         rt::printf(c"3\n".as_ptr(), rt::va!());
-        Traverse(
-            DirectHandle::<String_>::internal_new_T_674_f08ef(flat),
-            DirectHandle::<String_>::internal_new_T_674_f08ef(right_asymmetric),
-        );
+        traverse(DirectHandle::<String>::from_handle(flat), DirectHandle::<String>::from_handle(right_asymmetric));
         rt::printf(c"4\n".as_ptr(), rt::va!());
-        let left_deep_asymmetric = ConstructLeft(data, SUPER_DEEP_DEPTH);
-        let right_deep_asymmetric =
-            DirectHandle::<String_>::internal_new_T_674_f08ef(ConstructRight(data, SUPER_DEEP_DEPTH));
+        let left_deep_asymmetric = construct_left(data, SUPER_DEEP_DEPTH);
+        let right_deep_asymmetric = DirectHandle::<String>::from_handle(construct_right(data, SUPER_DEEP_DEPTH));
         rt::printf(c"5\n".as_ptr(), rt::va!());
-        TraverseFirst(
-            DirectHandle::<String_>::internal_new_T_674_f08ef(left_asymmetric),
-            DirectHandle::<String_>::internal_new_T_674_f08ef(left_deep_asymmetric),
+        traverse_first(
+            DirectHandle::<String>::from_handle(left_asymmetric),
+            DirectHandle::<String>::from_handle(left_deep_asymmetric),
             1050,
         );
         rt::printf(c"6\n".as_ptr(), rt::va!());
-        TraverseFirst(DirectHandle::<String_>::internal_new_T_674_f08ef(left_asymmetric), right_deep_asymmetric, 65536);
+        traverse_first(DirectHandle::<String>::from_handle(left_asymmetric), right_deep_asymmetric, 65536);
         rt::printf(c"7\n".as_ptr(), rt::va!());
-        String_::Flatten_String__Handle(isolate, left_asymmetric, allocation_type::kYoung);
+        String::flatten_isolate_string_handle(isolate, left_asymmetric, AllocationType::Young);
         rt::printf(c"10\n".as_ptr(), rt::va!());
-        Traverse(
-            DirectHandle::<String_>::internal_new_T_674_f08ef(flat),
-            DirectHandle::<String_>::internal_new_T_674_f08ef(left_asymmetric),
-        );
+        traverse(DirectHandle::<String>::from_handle(flat), DirectHandle::<String>::from_handle(left_asymmetric));
         rt::printf(c"11\n".as_ptr(), rt::va!());
-        String_::Flatten_String__Handle(isolate, right_asymmetric, allocation_type::kYoung);
+        String::flatten_isolate_string_handle(isolate, right_asymmetric, AllocationType::Young);
         rt::printf(c"12\n".as_ptr(), rt::va!());
-        Traverse(
-            DirectHandle::<String_>::internal_new_T_674_f08ef(flat),
-            DirectHandle::<String_>::internal_new_T_674_f08ef(right_asymmetric),
-        );
+        traverse(DirectHandle::<String>::from_handle(flat), DirectHandle::<String>::from_handle(right_asymmetric));
         rt::printf(c"14\n".as_ptr(), rt::va!());
-        String_::Flatten_String__Handle(isolate, symmetric, allocation_type::kYoung);
+        String::flatten_isolate_string_handle(isolate, symmetric, AllocationType::Young);
         rt::printf(c"15\n".as_ptr(), rt::va!());
-        Traverse(
-            DirectHandle::<String_>::internal_new_T_674_f08ef(flat),
-            DirectHandle::<String_>::internal_new_T_674_f08ef(symmetric),
-        );
+        traverse(DirectHandle::<String>::from_handle(flat), DirectHandle::<String>::from_handle(symmetric));
         rt::printf(c"16\n".as_ptr(), rt::va!());
-        String_::Flatten_String__Handle(isolate, left_deep_asymmetric, allocation_type::kYoung);
+        String::flatten_isolate_string_handle(isolate, left_deep_asymmetric, AllocationType::Young);
         rt::printf(c"18\n".as_ptr(), rt::va!());
     }
 }
 
-pub static StringsTest_Traverse_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_Traverse_Test_test_info_() {
-    *StringsTest_Traverse_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_73f7_573f7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestTraverseTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Traverse".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1133,173 +1012,171 @@ pub unsafe fn start_StringsTest_Traverse_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 569,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 569,
             ),
-            __Cr_unique_ptr_73f7_573f7::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_Traverse_Test>>(TestFactoryImpl::<
-                    StringsTest_Traverse_Test,
-                >::internal_new_e1b55(
-                ));
+            UniquePtrStringsTestTraverseTest::release({
+                *t_4.p() =
+                    make_unique::<TestFactoryImplVtable<StringsTestTraverseTest>>(TestFactoryImplVtable::<
+                        StringsTestTraverseTest,
+                    >::new_strings_test_traverse_test(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_Traverse_Test {
+impl StringsTestTraverseTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) = &raw const STRINGS_TEST_TRAVERSE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_ConsStringWithEmptyFirstFlatten_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestTraverseTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestTraverseTest),
+    pub delete: unsafe fn(*mut StringsTestTraverseTest),
+    pub set_up: unsafe fn(*mut StringsTestTraverseTest),
+    pub tear_down: unsafe fn(*mut StringsTestTraverseTest),
+    pub test_body: unsafe fn(*mut StringsTestTraverseTest),
+    pub setup: unsafe fn(*mut StringsTestTraverseTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_ConsStringWithEmptyFirstFlatten_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_ConsStringWithEmptyFirstFlatten_Test),
-    pub delete: unsafe fn(*mut StringsTest_ConsStringWithEmptyFirstFlatten_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_ConsStringWithEmptyFirstFlatten_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_ConsStringWithEmptyFirstFlatten_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_ConsStringWithEmptyFirstFlatten_Test),
-    pub Setup:
-        unsafe fn(*mut StringsTest_ConsStringWithEmptyFirstFlatten_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_ConsStringWithEmptyFirstFlatten_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_ConsStringWithEmptyFirstFlatten_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_ConsStringWithEmptyFirstFlatten_Test_vtable {
-        destroy: StringsTest_ConsStringWithEmptyFirstFlatten_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_ConsStringWithEmptyFirstFlatten_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static STRINGS_TEST_TRAVERSE_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestTraverseTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StringsTestTraverseTestVtable {
+            destroy: StringsTestTraverseTest::destroy,
+            delete: |p0| unsafe {
+                StringsTestTraverseTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestTraverseTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_ConsStringWithEmptyFirstFlatten_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+    },));
 
-impl StringsTest_ConsStringWithEmptyFirstFlatten_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_ConsStringWithEmptyFirstFlatten_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestConsStringWithEmptyFirstFlattenTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl StringsTestConsStringWithEmptyFirstFlattenTest {
+    pub unsafe fn test_body(this: *mut Self) {
         rt::printf(c"ConsStringWithEmptyFirstFlatten\n".as_ptr(), rt::va!());
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let initial_fst = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let initial_fst = FactoryBase::<Factory>::new_string_from_ascii_checked(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             c"fst012345".as_ptr(),
-            allocation_type::kYoung,
+            AllocationType::Young,
         );
-        let initial_snd = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        let initial_snd = FactoryBase::<Factory>::new_string_from_ascii_checked(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             c"snd012345".as_ptr(),
-            allocation_type::kYoung,
+            AllocationType::Young,
         );
-        let str_ = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>, initial_fst, initial_snd, allocation_type::kYoung).ToHandleChecked();
-        rt::check!(IsConsString(str_.internal_op_deref_const_a21ff().base), V8_Fatal, c"IsConsString(*str)");
-        let cons =
-            internal_Cast_T_SourceLocation_520_d4b93::<String_, ConsString>(str_, SourceLocation::CurrentIfDebug());
-        let initial_length = String_::length(cons.internal_op_arrow_const_e867b().op_arrow() as *const String_) as i32;
+        let str_ = FactoryBase::<Factory>::new_cons_string_left_handle(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            initial_fst,
+            initial_snd,
+            AllocationType::Young,
+        )
+        .to_handle_checked();
+        check!(is_cons_string(str_.deref().base), c"IsConsString(*str)");
+        let cons = cast::<Handle<String>, Handle<ConsString>, ConsString, String>(str_);
+        let initial_length = String::length(cons.arrow().arrow() as *const String) as i32;
         // set_first / set_second does not update the length (which the heap verifier
         // checks), so we need to ensure the length stays the same.
 
-        let new_fst = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_empty_string_2ea47(crate::src::execution::isolate::Isolate::factory(
-                isolate,
-            ) as *mut FactoryBase<Factory>),
-        );
-        let new_snd = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"snd012345012345678".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        );
-        ConsString::set_first(
-            cons.internal_op_arrow_const_e867b().op_arrow(),
-            new_fst.internal_op_deref_const_6bcd5(),
-            UPDATE_WRITE_BARRIER,
-        );
-        ConsString::set_second(
-            cons.internal_op_arrow_const_e867b().op_arrow(),
-            new_snd.internal_op_deref_const_6bcd5(),
-            UPDATE_WRITE_BARRIER,
-        );
-        rt::check!(!ConsString::IsFlat(cons.internal_op_arrow_const_e867b().op_arrow()), V8_Fatal, c"!cons->IsFlat()");
-        let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
+        let new_fst = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
+        let new_snd = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"snd012345012345678".as_ptr(),
+            AllocationType::Young,
+        ));
+        ConsString::set_first(cons.arrow().arrow(), new_fst.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        ConsString::set_second(cons.arrow().arrow(), new_snd.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        check!(!ConsString::is_flat(cons.arrow().arrow()), c"!cons->IsFlat()");
+        let _cmp = cmp_eq_impl_i32_2(
             initial_length,
-            String_::length(new_fst.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .wrapping_add(String_::length(new_snd.op_arrow().internal_op_arrow_const_e867b().op_arrow())),
+            String::length(new_fst.arrow().arrow().arrow())
+                .wrapping_add(String::length(new_snd.arrow().arrow().arrow())),
         );
-        rt::check!(_cmp, V8_Fatal, c"initial_length == new_fst->length() + new_snd->length()");
-        let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
-            initial_length,
-            String_::length(cons.internal_op_arrow_const_e867b().op_arrow() as *const String_),
-        );
-        rt::check!(_cmp, V8_Fatal, c"initial_length == cons->length()");
+        rt::check!(_cmp, v8_fatal, c"initial_length == new_fst->length() + new_snd->length()");
+        let _cmp = cmp_eq_impl_i32_2(initial_length, String::length(cons.arrow().arrow() as *const String));
+        rt::check!(_cmp, v8_fatal, c"initial_length == cons->length()");
         // Make sure Flatten doesn't alloc a new string.
-        let flat = DirectHandle::<String_>::internal_new_T_674_f08ef(String_::Flatten_ConsString_Handle(
+        let flat = DirectHandle::<String>::from_handle(String::flatten_isolate_cons_string_handle(
             isolate,
             cons,
-            allocation_type::kYoung,
+            AllocationType::Young,
         ));
-        rt::check!(
-            String_::IsFlat(flat.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"flat->IsFlat()"
-        );
-        let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
-            initial_length,
-            String_::length(flat.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        );
-        rt::check!(_cmp, V8_Fatal, c"initial_length == flat->length()");
+        check!(String::is_flat(flat.arrow().arrow().arrow()), c"flat->IsFlat()");
+        let _cmp = cmp_eq_impl_i32_2(initial_length, String::length(flat.arrow().arrow().arrow()));
+        rt::check!(_cmp, v8_fatal, c"initial_length == flat->length()");
     }
 }
 
-pub static StringsTest_ConsStringWithEmptyFirstFlatten_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_CONS_STRING_WITH_EMPTY_FIRST_FLATTEN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_ConsStringWithEmptyFirstFlatten_Test_test_info_() {
-    *StringsTest_ConsStringWithEmptyFirstFlatten_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_cons_string_with_empty_first_flatten_test_test_info() {
+    *STRINGS_TEST_CONS_STRING_WITH_EMPTY_FIRST_FLATTEN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4ab9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestConsStringWithEmptyFirstFlattenTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ConsStringWithEmptyFirstFlatten".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1310,45 +1187,87 @@ pub unsafe fn start_StringsTest_ConsStringWithEmptyFirstFlatten_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 610,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 610,
             ),
-            unique_ptr_4ab9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_ConsStringWithEmptyFirstFlatten_Test>>(
-                    TestFactoryImpl::<StringsTest_ConsStringWithEmptyFirstFlatten_Test>::internal_new_f5002(),
-                );
+            UniquePtrStringsTestConsStringWithEmptyFirstFlattenTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestConsStringWithEmptyFirstFlattenTest>>(TestFactoryImplVtable::<StringsTestConsStringWithEmptyFirstFlattenTest>::new_strings_test_cons_string_with_empty_first_flatten_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_ConsStringWithEmptyFirstFlatten_Test {
+impl StringsTestConsStringWithEmptyFirstFlattenTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_CONS_STRING_WITH_EMPTY_FIRST_FLATTEN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
-pub unsafe fn VerifyCharacterStream(
-    flat_string: internal_Tagged_c3d49<String_>,
-    cons_string: internal_Tagged_c3d49<String_>,
-) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestConsStringWithEmptyFirstFlattenTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestConsStringWithEmptyFirstFlattenTest),
+    pub delete: unsafe fn(*mut StringsTestConsStringWithEmptyFirstFlattenTest),
+    pub set_up: unsafe fn(*mut StringsTestConsStringWithEmptyFirstFlattenTest),
+    pub tear_down: unsafe fn(*mut StringsTestConsStringWithEmptyFirstFlattenTest),
+    pub test_body: unsafe fn(*mut StringsTestConsStringWithEmptyFirstFlattenTest),
+    pub setup: unsafe fn(*mut StringsTestConsStringWithEmptyFirstFlattenTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_CONS_STRING_WITH_EMPTY_FIRST_FLATTEN_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestConsStringWithEmptyFirstFlattenTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestConsStringWithEmptyFirstFlattenTestVtable {
+        destroy: StringsTestConsStringWithEmptyFirstFlattenTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestConsStringWithEmptyFirstFlattenTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestConsStringWithEmptyFirstFlattenTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub unsafe fn verify_character_stream(flat_string: Tagged<String>, cons_string: Tagged<String>) {
     // Do not want to test ConString traversal on flat string.
-    rt::check!(
-        String_::IsFlat(flat_string.op_arrow()) && !IsConsString(flat_string.base),
-        V8_Fatal,
+    check!(
+        String::is_flat(flat_string.arrow()) && !is_cons_string(flat_string.base),
         c"flat_string->IsFlat() && !IsConsString(flat_string)"
     );
-    rt::check!(IsConsString(cons_string.base), V8_Fatal, c"IsConsString(cons_string)");
+    check!(is_cons_string(cons_string.base), c"IsConsString(cons_string)");
     // TODO(dcarney) Test stream reset as well.
-    let length = String_::length(flat_string.op_arrow()) as i32;
+    let length = String::length(flat_string.arrow()) as i32;
     // Iterate start search in multiple places in the string.
     let outer_iterations: i32 = if length > 20 { 20 } else { length };
     let mut j: i32 = 0;
@@ -1362,234 +1281,239 @@ pub unsafe fn VerifyCharacterStream(
             if offset > length {
                 offset = length;
             }
-            rt::local!(flat_stream, StringCharacterStream);
-            StringCharacterStream::ctor(flat_stream, flat_string, offset as u32);
-            let _flat_stream = rt::guard(flat_stream);
-            rt::local!(cons_stream, StringCharacterStream);
-            StringCharacterStream::ctor(cons_stream, cons_string, offset as u32);
-            let _cons_stream = rt::guard(cons_stream);
+            rt::object!(flat_stream = StringCharacterStream::construct(flat_string, offset as u32));
+            rt::object!(cons_stream = StringCharacterStream::construct(cons_string, offset as u32));
             for i in offset..length {
-                let c = String_::Get(flat_string.op_arrow(), i as u32);
-                rt::check!(StringCharacterStream::HasMore(flat_stream), V8_Fatal, c"flat_stream.HasMore()");
-                rt::check!(StringCharacterStream::HasMore(cons_stream), V8_Fatal, c"cons_stream.HasMore()");
-                let _cmp = base_CmpEQImpl_T_T_424_eb435(c, StringCharacterStream::GetNext(flat_stream));
-                rt::check!(_cmp, V8_Fatal, c"c == flat_stream.GetNext()");
-                let _cmp = base_CmpEQImpl_T_T_424_eb435(c, StringCharacterStream::GetNext(cons_stream));
-                rt::check!(_cmp, V8_Fatal, c"c == cons_stream.GetNext()");
+                let c = String::get(flat_string.arrow(), i as u32);
+                check!(StringCharacterStream::has_more(flat_stream), c"flat_stream.HasMore()");
+                check!(StringCharacterStream::has_more(cons_stream), c"cons_stream.HasMore()");
+                let _cmp = cmp_eq_impl(c, StringCharacterStream::get_next(flat_stream));
+                rt::check!(_cmp, v8_fatal, c"c == flat_stream.GetNext()");
+                let _cmp = cmp_eq_impl(c, StringCharacterStream::get_next(cons_stream));
+                rt::check!(_cmp, v8_fatal, c"c == cons_stream.GetNext()");
             }
-            rt::check!(!StringCharacterStream::HasMore(flat_stream), V8_Fatal, c"!flat_stream.HasMore()");
-            rt::check!(!StringCharacterStream::HasMore(cons_stream), V8_Fatal, c"!cons_stream.HasMore()");
+            check!(!StringCharacterStream::has_more(flat_stream), c"!flat_stream.HasMore()");
+            check!(!StringCharacterStream::has_more(cons_stream), c"!cons_stream.HasMore()");
         }
         j = j.wrapping_add(1);
     }
 }
 
-pub unsafe fn TestStringCharacterStream_fn(
-    isolate: *mut crate::src::execution::isolate::Isolate,
-    build: Option<unsafe fn(i32, *mut ConsStringGenerationData) -> DirectHandle<String_>>,
+pub unsafe fn test_string_character_stream(
+    isolate: *mut isolate::Isolate,
+    build: Option<unsafe fn(i32, *mut ConsStringGenerationData) -> DirectHandle<String>>,
     test_cases: i32,
 ) {
-    rt::local!(gc_global, FlagScope<bool>);
-    FlagScope::<bool>::ctor_FlagValue_bool_ptr(gc_global, &raw mut (*v8_flags.p()).gc_global, true);
-    let _gc_global = rt::guard(gc_global);
-    let _outer_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-    rt::local!(data, ConsStringGenerationData);
-    ConsStringGenerationData::ctor(data, isolate, true);
+    rt::object!(gc_global = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).gc_global, true));
+    let _outer_scope = rt::scoped(handles::HandleScope::new(isolate));
+    rt::local!(data = ConsStringGenerationData::construct(isolate, true));
     for i in 0..test_cases {
         rt::printf(c"%d\n".as_ptr(), rt::va!(i));
-        let _inner_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        let _always_allocate =
-            rt::scoped(AlwaysAllocateScopeForTesting::new(crate::src::execution::isolate::Isolate::heap(isolate)));
+        let _inner_scope = rt::scoped(handles::HandleScope::new(isolate));
+        let _always_allocate = rt::scoped(AlwaysAllocateScopeForTesting::new(isolate::Isolate::heap(isolate)));
         // Build flat version of cons string.
-        let flat_string: DirectHandle<String_> = rt::known(build)(i, data);
-        rt::local!(flat_string_stats, ConsStringStats);
-        ConsStringStats::ctor(flat_string_stats);
-        AccumulateStats_DirectHandle_String_(flat_string, flat_string_stats);
+        let flat_string: DirectHandle<String> = rt::known(build)(i, data);
+        rt::local!(flat_string_stats = ConsStringStats::construct());
+        accumulate_stats_string(flat_string, flat_string_stats);
         // Flatten string.
-        String_::Flatten_String__DirectHandle(isolate, flat_string, allocation_type::kYoung);
+        String::flatten_isolate_string_direct_handle(isolate, flat_string, AllocationType::Young);
         // Build unflattened version of cons string to test.
-        let cons_string: DirectHandle<String_> = rt::known(build)(i, data);
-        rt::local!(cons_string_stats, ConsStringStats);
-        ConsStringStats::ctor(cons_string_stats);
-        AccumulateStats_DirectHandle_String_(cons_string, cons_string_stats);
+        let cons_string: DirectHandle<String> = rt::known(build)(i, data);
+        rt::local!(cons_string_stats = ConsStringStats::construct());
+        accumulate_stats_string(cons_string, cons_string_stats);
         // Full verify of cons string.
-        ConsStringStats::VerifyEqual(cons_string_stats, flat_string_stats);
-        ConsStringStats::VerifyEqual(cons_string_stats, &raw const (*data).stats_);
-        VerifyConsString(cons_string, data);
+        ConsStringStats::verify_equal(cons_string_stats, flat_string_stats);
+        ConsStringStats::verify_equal(cons_string_stats, &raw const (*data).stats);
+        verify_cons_string(cons_string, data);
         // TODO(leszeks): Remove Tagged cast when .first() returns a Tagged.
-        let flat_string_ptr: internal_Tagged_c3d49<String_> =
-            if IsConsString(flat_string.internal_op_deref_const_6bcd5().base) {
-                ConsString::first(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
-                        flat_string.internal_op_deref_const_6bcd5(),
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
-                )
-            } else {
-                flat_string.internal_op_deref_const_6bcd5()
-            };
-        VerifyCharacterStream(flat_string_ptr, cons_string.internal_op_deref_const_6bcd5());
+        let flat_string_ptr: Tagged<String> = if is_cons_string(flat_string.deref().base) {
+            ConsString::first(
+                cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(flat_string.deref()).arrow(),
+            )
+        } else {
+            flat_string.deref()
+        };
+        verify_character_stream(flat_string_ptr, cons_string.deref());
     }
 }
 
-pub const kCharacterStreamNonRandomCases: i32 = 8;
+pub const CHARACTER_STREAM_NON_RANDOM_CASES: i32 = 8;
 
-pub unsafe fn BuildEdgeCaseConsString(test_case: i32, data: *mut ConsStringGenerationData) -> DirectHandle<String_> {
-    let isolate = (*data).isolate_;
-    let factory = crate::src::execution::isolate::Isolate::factory(isolate);
-    ConsStringGenerationData::Reset(data);
+pub unsafe fn build_edge_case_cons_string(test_case: i32, data: *mut ConsStringGenerationData) -> DirectHandle<String> {
+    let isolate = (*data).isolate;
+    let factory = isolate::Isolate::factory(isolate);
+    ConsStringGenerationData::reset(data);
     match test_case {
-        0 => return DirectHandle::<String_>::internal_new_T_674_f08ef(ConstructBalanced(data, 71)),
-        1 => return DirectHandle::<String_>::internal_new_T_674_f08ef(ConstructLeft(data, 71)),
-        2 => return DirectHandle::<String_>::internal_new_T_674_f08ef(ConstructRight(data, 71)),
-        3 => return DirectHandle::<String_>::internal_new_T_674_f08ef(ConstructLeft(data, 10)),
-        4 => return DirectHandle::<String_>::internal_new_T_674_f08ef(ConstructRight(data, 10)),
+        0 => return DirectHandle::<String>::from_handle(construct_balanced(data, 71)),
+        1 => return DirectHandle::<String>::from_handle(construct_left(data, 71)),
+        2 => return DirectHandle::<String>::from_handle(construct_right(data, 71)),
+        3 => return DirectHandle::<String>::from_handle(construct_left(data, 10)),
+        4 => return DirectHandle::<String>::from_handle(construct_right(data, 10)),
         5 => {
             // 2 element balanced tree.
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 0).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 1).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.leaves_ = (*data).stats_.leaves_.wrapping_add(2);
-            return DirectHandle::<String_>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, ConsStringGenerationData::block(data, 0), ConsStringGenerationData::block(data, 1), allocation_type::kYoung).ToHandleChecked());
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 0).arrow().arrow()) as i32);
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 1).arrow().arrow()) as i32);
+            (*data).stats.leaves = (*data).stats.leaves.wrapping_add(2);
+            return DirectHandle::from_handle(
+                FactoryBase::<Factory>::new_cons_string_left_handle(
+                    factory as *mut FactoryBase<Factory>,
+                    ConsStringGenerationData::block_i32(data, 0),
+                    ConsStringGenerationData::block_i32(data, 1),
+                    AllocationType::Young,
+                )
+                .to_handle_checked(),
+            );
         }
         6 => {
             // Simple flattened tree.
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 0).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 1).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.leaves_ = (*data).stats_.leaves_.wrapping_add(2);
-            (*data).stats_.empty_leaves_ = (*data).stats_.empty_leaves_.wrapping_add(1);
-            let string = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, ConsStringGenerationData::block(data, 0), ConsStringGenerationData::block(data, 1), allocation_type::kYoung).ToHandleChecked();
-            String_::Flatten_String__Handle(isolate, string, allocation_type::kYoung);
-            return DirectHandle::<String_>::internal_new_T_674_f08ef(string);
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 0).arrow().arrow()) as i32);
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 1).arrow().arrow()) as i32);
+            (*data).stats.leaves = (*data).stats.leaves.wrapping_add(2);
+            (*data).stats.empty_leaves = (*data).stats.empty_leaves.wrapping_add(1);
+            let string = FactoryBase::<Factory>::new_cons_string_left_handle(
+                factory as *mut FactoryBase<Factory>,
+                ConsStringGenerationData::block_i32(data, 0),
+                ConsStringGenerationData::block_i32(data, 1),
+                AllocationType::Young,
+            )
+            .to_handle_checked();
+            String::flatten_isolate_string_handle(isolate, string, AllocationType::Young);
+            return DirectHandle::from_handle(string);
         }
         7 => {
             // Left node flattened.
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 0).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 1).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 2).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.leaves_ = (*data).stats_.leaves_.wrapping_add(3);
-            (*data).stats_.empty_leaves_ = (*data).stats_.empty_leaves_.wrapping_add(1);
-            (*data).stats_.left_traversals_ = (*data).stats_.left_traversals_.wrapping_add(1);
-            let left = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, ConsStringGenerationData::block(data, 0), ConsStringGenerationData::block(data, 1), allocation_type::kYoung).ToHandleChecked();
-            String_::Flatten_String__Handle(isolate, left, allocation_type::kYoung);
-            return DirectHandle::<String_>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, left, ConsStringGenerationData::block(data, 2), allocation_type::kYoung).ToHandleChecked());
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 0).arrow().arrow()) as i32);
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 1).arrow().arrow()) as i32);
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 2).arrow().arrow()) as i32);
+            (*data).stats.leaves = (*data).stats.leaves.wrapping_add(3);
+            (*data).stats.empty_leaves = (*data).stats.empty_leaves.wrapping_add(1);
+            (*data).stats.left_traversals = (*data).stats.left_traversals.wrapping_add(1);
+            let left = FactoryBase::<Factory>::new_cons_string_left_handle(
+                factory as *mut FactoryBase<Factory>,
+                ConsStringGenerationData::block_i32(data, 0),
+                ConsStringGenerationData::block_i32(data, 1),
+                AllocationType::Young,
+            )
+            .to_handle_checked();
+            String::flatten_isolate_string_handle(isolate, left, AllocationType::Young);
+            return DirectHandle::from_handle(
+                FactoryBase::<Factory>::new_cons_string_left_handle(
+                    factory as *mut FactoryBase<Factory>,
+                    left,
+                    ConsStringGenerationData::block_i32(data, 2),
+                    AllocationType::Young,
+                )
+                .to_handle_checked(),
+            );
         }
         8 => {
             // Left node and right node flattened.
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 0).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 1).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 2).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.chars_ = (*data).stats_.chars_.wrapping_add(String_::length(
-                ConsStringGenerationData::block(data, 3).internal_op_arrow_const_e867b().op_arrow(),
-            ) as i32);
-            (*data).stats_.leaves_ = (*data).stats_.leaves_.wrapping_add(4);
-            (*data).stats_.empty_leaves_ = (*data).stats_.empty_leaves_.wrapping_add(2);
-            (*data).stats_.left_traversals_ = (*data).stats_.left_traversals_.wrapping_add(1);
-            (*data).stats_.right_traversals_ = (*data).stats_.right_traversals_.wrapping_add(1);
-            let left = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, ConsStringGenerationData::block(data, 0), ConsStringGenerationData::block(data, 1), allocation_type::kYoung).ToHandleChecked();
-            String_::Flatten_String__Handle(isolate, left, allocation_type::kYoung);
-            let right = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, ConsStringGenerationData::block(data, 2), ConsStringGenerationData::block(data, 2), allocation_type::kYoung).ToHandleChecked();
-            String_::Flatten_String__Handle(isolate, right, allocation_type::kYoung);
-            return DirectHandle::<String_>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, left, right, allocation_type::kYoung).ToHandleChecked());
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 0).arrow().arrow()) as i32);
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 1).arrow().arrow()) as i32);
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 2).arrow().arrow()) as i32);
+            (*data).stats.chars = (*data)
+                .stats
+                .chars
+                .wrapping_add(String::length(ConsStringGenerationData::block_i32(data, 3).arrow().arrow()) as i32);
+            (*data).stats.leaves = (*data).stats.leaves.wrapping_add(4);
+            (*data).stats.empty_leaves = (*data).stats.empty_leaves.wrapping_add(2);
+            (*data).stats.left_traversals = (*data).stats.left_traversals.wrapping_add(1);
+            (*data).stats.right_traversals = (*data).stats.right_traversals.wrapping_add(1);
+            let left = FactoryBase::<Factory>::new_cons_string_left_handle(
+                factory as *mut FactoryBase<Factory>,
+                ConsStringGenerationData::block_i32(data, 0),
+                ConsStringGenerationData::block_i32(data, 1),
+                AllocationType::Young,
+            )
+            .to_handle_checked();
+            String::flatten_isolate_string_handle(isolate, left, AllocationType::Young);
+            let right = FactoryBase::<Factory>::new_cons_string_left_handle(
+                factory as *mut FactoryBase<Factory>,
+                ConsStringGenerationData::block_i32(data, 2),
+                ConsStringGenerationData::block_i32(data, 2),
+                AllocationType::Young,
+            )
+            .to_handle_checked();
+            String::flatten_isolate_string_handle(isolate, right, AllocationType::Young);
+            return DirectHandle::from_handle(
+                FactoryBase::<Factory>::new_cons_string_left_handle(
+                    factory as *mut FactoryBase<Factory>,
+                    left,
+                    right,
+                    AllocationType::Young,
+                )
+                .to_handle_checked(),
+            );
         }
         _ => {}
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+    unreachable!()
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_StringCharacterStreamEdgeCases_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestStringCharacterStreamEdgeCasesTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_StringCharacterStreamEdgeCases_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_StringCharacterStreamEdgeCases_Test),
-    pub delete: unsafe fn(*mut StringsTest_StringCharacterStreamEdgeCases_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_StringCharacterStreamEdgeCases_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_StringCharacterStreamEdgeCases_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_StringCharacterStreamEdgeCases_Test),
-    pub Setup:
-        unsafe fn(*mut StringsTest_StringCharacterStreamEdgeCases_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_StringCharacterStreamEdgeCases_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_StringCharacterStreamEdgeCases_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_StringCharacterStreamEdgeCases_Test_vtable {
-        destroy: StringsTest_StringCharacterStreamEdgeCases_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_StringCharacterStreamEdgeCases_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_StringCharacterStreamEdgeCases_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_StringCharacterStreamEdgeCases_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_StringCharacterStreamEdgeCases_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl StringsTestStringCharacterStreamEdgeCasesTest {
+    pub unsafe fn test_body(this: *mut Self) {
         rt::printf(c"TestStringCharacterStreamEdgeCases\n".as_ptr(), rt::va!());
-        TestStringCharacterStream_fn(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            Some(BuildEdgeCaseConsString),
-            kCharacterStreamNonRandomCases,
-        );
+        test_string_character_stream(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(build_edge_case_cons_string), CHARACTER_STREAM_NON_RANDOM_CASES);
     }
 }
 
-pub static StringsTest_StringCharacterStreamEdgeCases_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_STRING_CHARACTER_STREAM_EDGE_CASES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_StringCharacterStreamEdgeCases_Test_test_info_() {
-    *StringsTest_StringCharacterStreamEdgeCases_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_string_character_stream_edge_cases_test_test_info() {
+    *STRINGS_TEST_STRING_CHARACTER_STREAM_EDGE_CASES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_33b3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestStringCharacterStreamEdgeCasesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringCharacterStreamEdgeCases".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1600,176 +1524,184 @@ pub unsafe fn start_StringsTest_StringCharacterStreamEdgeCases_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 798,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 798,
             ),
-            unique_ptr_33b3::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_StringCharacterStreamEdgeCases_Test>>(
-                    TestFactoryImpl::<StringsTest_StringCharacterStreamEdgeCases_Test>::internal_new_5ffdd(),
-                );
+            UniquePtrStringsTestStringCharacterStreamEdgeCasesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringCharacterStreamEdgeCasesTest>>(TestFactoryImplVtable::<StringsTestStringCharacterStreamEdgeCasesTest>::new_strings_test_string_character_stream_edge_cases_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_StringCharacterStreamEdgeCases_Test {
+impl StringsTestStringCharacterStreamEdgeCasesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_STRING_CHARACTER_STREAM_EDGE_CASES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
-pub const kBalances: i32 = 3;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestStringCharacterStreamEdgeCasesTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestStringCharacterStreamEdgeCasesTest),
+    pub delete: unsafe fn(*mut StringsTestStringCharacterStreamEdgeCasesTest),
+    pub set_up: unsafe fn(*mut StringsTestStringCharacterStreamEdgeCasesTest),
+    pub tear_down: unsafe fn(*mut StringsTestStringCharacterStreamEdgeCasesTest),
+    pub test_body: unsafe fn(*mut StringsTestStringCharacterStreamEdgeCasesTest),
+    pub setup: unsafe fn(*mut StringsTestStringCharacterStreamEdgeCasesTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub const kTreeLengths: i32 = 4;
+pub static STRINGS_TEST_STRING_CHARACTER_STREAM_EDGE_CASES_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestStringCharacterStreamEdgeCasesTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestStringCharacterStreamEdgeCasesTestVtable {
+        destroy: StringsTestStringCharacterStreamEdgeCasesTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestStringCharacterStreamEdgeCasesTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestStringCharacterStreamEdgeCasesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
-pub const kEmptyLeaves: i32 = 4;
+pub const BALANCES: i32 = 3;
 
-pub const kUniqueRandomParameters: i32 = kBalances * kTreeLengths * kEmptyLeaves;
+pub const TREE_LENGTHS: i32 = 4;
 
-pub unsafe fn InitializeGenerationData(mut test_case: i32, data: *mut ConsStringGenerationData) {
+pub const EMPTY_LEAVES: i32 = 4;
+
+pub const UNIQUE_RANDOM_PARAMETERS: i32 = BALANCES * TREE_LENGTHS * EMPTY_LEAVES;
+
+pub unsafe fn initialize_generation_data(mut test_case: i32, data: *mut ConsStringGenerationData) {
     // Clear the settings and reinit the rng.
-    ConsStringGenerationData::Reset(data);
+    ConsStringGenerationData::reset(data);
     // Spin up the rng to a known location that is unique per test.
-    for _ in 0..test_case.wrapping_mul(InitializeGenerationData_kPerTestJump) {
-        MyRandomNumberGenerator::next(&raw mut (*data).rng_);
+    for _ in 0..test_case.wrapping_mul(PER_TEST_JUMP) {
+        MyRandomNumberGenerator::next(&raw mut (*data).rng);
     }
     // Choose balanced, left or right heavy trees.
-    match test_case % kBalances {
+    match test_case % BALANCES {
         0 => {
             // Nothing to do.  Already balanced.
         }
         1 => {
             // Left balanced.
-            (*data).leftness_ = 0.90;
-            (*data).rightness_ = 0.15;
+            (*data).leftness = 0.90;
+            (*data).rightness = 0.15;
         }
         2 => {
             // Right balanced.
-            (*data).leftness_ = 0.15;
-            (*data).rightness_ = 0.90;
+            (*data).leftness = 0.15;
+            (*data).rightness = 0.90;
         }
         _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
     }
     // Must remove the influence of the above decision.
-    test_case /= kBalances;
+    test_case /= BALANCES;
     // Choose tree length.
-    match test_case % kTreeLengths {
+    match test_case % TREE_LENGTHS {
         0 => {
-            (*data).max_leaves_ = 16;
-            (*data).early_termination_threshold_ = 0.2;
+            (*data).max_leaves = 16;
+            (*data).early_termination_threshold = 0.2;
         }
         1 => {
-            (*data).max_leaves_ = 50;
-            (*data).early_termination_threshold_ = 0.05;
+            (*data).max_leaves = 50;
+            (*data).early_termination_threshold = 0.05;
         }
         2 => {
-            (*data).max_leaves_ = 500;
-            (*data).early_termination_threshold_ = 0.03;
+            (*data).max_leaves = 500;
+            (*data).early_termination_threshold = 0.03;
         }
         3 => {
-            (*data).max_leaves_ = 5000;
-            (*data).early_termination_threshold_ = 0.001;
+            (*data).max_leaves = 5000;
+            (*data).early_termination_threshold = 0.001;
         }
         _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
     }
     // Must remove the influence of the above decision.
-    test_case /= kTreeLengths;
+    test_case /= TREE_LENGTHS;
     // Choose how much we allow empty nodes, including not at all.
-    (*data).empty_leaf_threshold_ = 0.03 * (test_case % kEmptyLeaves) as f64;
+    (*data).empty_leaf_threshold = 0.03 * (test_case % EMPTY_LEAVES) as f64;
 }
 
 /// Spin up the rng to a known location that is unique per test.
-pub const InitializeGenerationData_kPerTestJump: i32 = 501;
+pub const PER_TEST_JUMP: i32 = 501;
 
-pub unsafe fn BuildRandomConsString(test_case: i32, data: *mut ConsStringGenerationData) -> DirectHandle<String_> {
-    InitializeGenerationData(test_case, data);
-    DirectHandle::<String_>::internal_new_T_674_f08ef(ConstructRandomString(data, 200))
+pub unsafe fn build_random_cons_string(test_case: i32, data: *mut ConsStringGenerationData) -> DirectHandle<String> {
+    initialize_generation_data(test_case, data);
+    DirectHandle::from_handle(construct_random_string(data, 200))
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_StringCharacterStreamRandom_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestStringCharacterStreamRandomTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_StringCharacterStreamRandom_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_StringCharacterStreamRandom_Test),
-    pub delete: unsafe fn(*mut StringsTest_StringCharacterStreamRandom_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_StringCharacterStreamRandom_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_StringCharacterStreamRandom_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_StringCharacterStreamRandom_Test),
-    pub Setup: unsafe fn(*mut StringsTest_StringCharacterStreamRandom_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_StringCharacterStreamRandom_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_StringCharacterStreamRandom_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_StringCharacterStreamRandom_Test_vtable {
-        destroy: StringsTest_StringCharacterStreamRandom_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_StringCharacterStreamRandom_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_StringCharacterStreamRandom_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_StringCharacterStreamRandom_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_StringCharacterStreamRandom_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl StringsTestStringCharacterStreamRandomTest {
+    pub unsafe fn test_body(this: *mut Self) {
         rt::printf(c"StringCharacterStreamRandom\n".as_ptr(), rt::va!());
-        TestStringCharacterStream_fn(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            Some(BuildRandomConsString),
-            kUniqueRandomParameters * 7,
-        );
+        test_string_character_stream(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(build_random_cons_string), UNIQUE_RANDOM_PARAMETERS * 7);
     }
 }
 
-pub static StringsTest_StringCharacterStreamRandom_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_STRING_CHARACTER_STREAM_RANDOM_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_StringCharacterStreamRandom_Test_test_info_() {
-    *StringsTest_StringCharacterStreamRandom_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_string_character_stream_random_test_test_info() {
+    *STRINGS_TEST_STRING_CHARACTER_STREAM_RANDOM_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_12a8);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestStringCharacterStreamRandomTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringCharacterStreamRandom".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1780,130 +1712,158 @@ pub unsafe fn start_StringsTest_StringCharacterStreamRandom_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 873,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 873,
             ),
-            unique_ptr_12a8::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_StringCharacterStreamRandom_Test>>(
-                    TestFactoryImpl::<StringsTest_StringCharacterStreamRandom_Test>::internal_new_737db(),
-                );
+            UniquePtrStringsTestStringCharacterStreamRandomTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringCharacterStreamRandomTest>>(TestFactoryImplVtable::<StringsTestStringCharacterStreamRandomTest>::new_strings_test_string_character_stream_random_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_StringCharacterStreamRandom_Test {
+impl StringsTestStringCharacterStreamRandomTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_STRING_CHARACTER_STREAM_RANDOM_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
-pub const kDeepOneByteDepth: i32 = 100000;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_DeepOneByte_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestStringCharacterStreamRandomTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestStringCharacterStreamRandomTest),
+    pub delete: unsafe fn(*mut StringsTestStringCharacterStreamRandomTest),
+    pub set_up: unsafe fn(*mut StringsTestStringCharacterStreamRandomTest),
+    pub tear_down: unsafe fn(*mut StringsTestStringCharacterStreamRandomTest),
+    pub test_body: unsafe fn(*mut StringsTestStringCharacterStreamRandomTest),
+    pub setup: unsafe fn(*mut StringsTestStringCharacterStreamRandomTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_DeepOneByte_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_DeepOneByte_Test),
-    pub delete: unsafe fn(*mut StringsTest_DeepOneByte_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_DeepOneByte_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_DeepOneByte_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_DeepOneByte_Test),
-    pub Setup: unsafe fn(*mut StringsTest_DeepOneByte_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_DeepOneByte_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_DeepOneByte_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StringsTest_DeepOneByte_Test_vtable {
-            destroy: StringsTest_DeepOneByte_Test::dtor,
-            delete: |p0| unsafe {
-                StringsTest_DeepOneByte_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_DeepOneByte_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static STRINGS_TEST_STRING_CHARACTER_STREAM_RANDOM_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestStringCharacterStreamRandomTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestStringCharacterStreamRandomTestVtable {
+        destroy: StringsTestStringCharacterStreamRandomTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestStringCharacterStreamRandomTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestStringCharacterStreamRandomTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
-impl StringsTest_DeepOneByte_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) = &raw const StringsTest_DeepOneByte_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+pub const DEEP_ONE_BYTE_DEPTH: i32 = 100000;
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let factory = crate::src::execution::isolate::Isolate::factory(isolate);
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
-        let foo = NewArray::<i8>(kDeepOneByteDepth as usize);
-        for i in 0..kDeepOneByteDepth {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestDeepOneByteTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestDeepOneByteTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let factory = isolate::Isolate::factory(isolate);
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
+        let foo = new_array::<i8>(DEEP_ONE_BYTE_DEPTH as usize);
+        for i in 0..DEEP_ONE_BYTE_DEPTH {
             *foo.offset(i as isize) = *c"foo ".as_ptr().offset((i % 4) as isize);
         }
-        let mut string = FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
+        let mut string = FactoryBase::<Factory>::new_string_from_one_byte(
             factory as *mut FactoryBase<Factory>,
-            OneByteVector_usize(foo, kDeepOneByteDepth as usize),
-            allocation_type::kYoung,
+            one_byte_vector_with_length(foo, DEEP_ONE_BYTE_DEPTH as usize),
+            AllocationType::Young,
         )
-        .ToHandleChecked();
+        .to_handle_checked();
         let foo_string =
-            Factory::NewStringFromStaticChars::<4>(factory, rt::literal(b"foo\0"), allocation_type::kYoung);
+            Factory::new_string_from_static_chars::<4>(factory, rt::literal(b"foo\0"), AllocationType::Young);
         let mut i: i32 = 0;
-        while i < kDeepOneByteDepth {
-            string = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, string, foo_string, allocation_type::kYoung).ToHandleChecked();
+        while i < DEEP_ONE_BYTE_DEPTH {
+            string = FactoryBase::<Factory>::new_cons_string_left_handle(
+                factory as *mut FactoryBase<Factory>,
+                string,
+                foo_string,
+                AllocationType::Young,
+            )
+            .to_handle_checked();
             i += 10;
         }
-        let flat_string = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, string, foo_string, allocation_type::kYoung).ToHandleChecked();
-        String_::Flatten_String__Handle(isolate, flat_string, allocation_type::kYoung);
+        let flat_string = FactoryBase::<Factory>::new_cons_string_left_handle(
+            factory as *mut FactoryBase<Factory>,
+            string,
+            foo_string,
+            AllocationType::Young,
+        )
+        .to_handle_checked();
+        String::flatten_isolate_string_handle(isolate, flat_string, AllocationType::Young);
         for _ in 0..500i32 {
-            TraverseFirst(
-                DirectHandle::<String_>::internal_new_T_674_f08ef(flat_string),
-                DirectHandle::<String_>::internal_new_T_674_f08ef(string),
-                kDeepOneByteDepth,
+            traverse_first(
+                DirectHandle::<String>::from_handle(flat_string),
+                DirectHandle::<String>::from_handle(string),
+                DEEP_ONE_BYTE_DEPTH,
             );
         }
-        internal_DeleteArray_T_63_f1433::<i8>(foo);
+        delete_array::<i8>(foo);
     }
 }
 
-pub static StringsTest_DeepOneByte_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_DEEP_ONE_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_DeepOneByte_Test_test_info_() {
-    *StringsTest_DeepOneByte_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_deep_one_byte_test_test_info() {
+    *STRINGS_TEST_DEEP_ONE_BYTE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d308);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestDeepOneByteTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DeepOneByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1914,102 +1874,113 @@ pub unsafe fn start_StringsTest_DeepOneByte_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 881,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 881,
             ),
-            unique_ptr_d308::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_DeepOneByte_Test>>(TestFactoryImpl::<
-                    StringsTest_DeepOneByte_Test,
-                >::internal_new_52237(
-                ));
+            UniquePtrStringsTestDeepOneByteTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestDeepOneByteTest>>(
+                    TestFactoryImplVtable::<StringsTestDeepOneByteTest>::new_strings_test_deep_one_byte_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_DeepOneByte_Test {
+impl StringsTestDeepOneByteTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_DEEP_ONE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_Utf8Conversion_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestDeepOneByteTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestDeepOneByteTest),
+    pub delete: unsafe fn(*mut StringsTestDeepOneByteTest),
+    pub set_up: unsafe fn(*mut StringsTestDeepOneByteTest),
+    pub tear_down: unsafe fn(*mut StringsTestDeepOneByteTest),
+    pub test_body: unsafe fn(*mut StringsTestDeepOneByteTest),
+    pub setup: unsafe fn(*mut StringsTestDeepOneByteTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_Utf8Conversion_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_Utf8Conversion_Test),
-    pub delete: unsafe fn(*mut StringsTest_Utf8Conversion_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_Utf8Conversion_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_Utf8Conversion_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_Utf8Conversion_Test),
-    pub Setup: unsafe fn(*mut StringsTest_Utf8Conversion_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_Utf8Conversion_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_Utf8Conversion_Test_vtable>,)> =
+pub static STRINGS_TEST_DEEP_ONE_BYTE_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestDeepOneByteTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: StringsTest_Utf8Conversion_Test_vtable {
-            destroy: StringsTest_Utf8Conversion_Test::dtor,
+        slots: StringsTestDeepOneByteTestVtable {
+            destroy: StringsTestDeepOneByteTest::destroy,
             delete: |p0| unsafe {
-                StringsTest_Utf8Conversion_Test::dtor(p0);
+                StringsTestDeepOneByteTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_Utf8Conversion_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestDeepOneByteTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl StringsTest_Utf8Conversion_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_Utf8Conversion_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestUtf8ConversionTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl StringsTestUtf8ConversionTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Smoke test for converting strings to utf-8.
-        let _handle_scope =
-            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         // A simple one-byte string
         let one_byte_string: *const i8 = c"abcdef12345".as_ptr();
-        let len = crate::include::v8_primitive::String_::Utf8Length(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&MaybeLocal::<
-                crate::include::v8_primitive::String_,
-            >::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        let len = v8_primitive::String::utf8_length(
+            Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
+                &mut v8_primitive::String::new_from_utf8(
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                     ),
                     one_byte_string,
-                    new_string_type::kNormal,
+                    NewStringType::Normal,
                     rt::strlen(one_byte_string) as i32,
                 ),
             )),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
         );
-        let _cmp = CmpEQImpl_usize_usize(rt::strlen(one_byte_string), len);
-        rt::check!(_cmp, V8_Fatal, c"strlen(one_byte_string) == len");
+        check_eq_3!(rt::strlen(one_byte_string), len, c"strlen(one_byte_string) == len");
         // A mixed one-byte and two-byte string
         // U+02E4 -> CB A4
         // U+0064 -> 64
@@ -2018,87 +1989,82 @@ impl StringsTest_Utf8Conversion_Test {
         // U+3045 -> E3 81 85
         // The characters we expect to be output
         // The number of bytes expected to be written for each length
-        let mixed = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-            &mut crate::include::v8_primitive::String_::NewFromTwoByte(
-                <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                    this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-                ),
-                StringsTest_Utf8Conversion_Test_TestBody_mixed_string.p() as *const u16,
-                new_string_type::kNormal,
-                5,
+        let mixed = MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_two_byte(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
-        );
-        let _cmp = CmpEQImpl_i32_usize(
+            MIXED_STRING.p() as *const u16,
+            NewStringType::Normal,
+            5,
+        ));
+        let _cmp = cmp_eq_impl_i32_usize(
             10,
-            crate::include::v8_primitive::String_::Utf8Length(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const mixed),
-                <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                    this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            v8_primitive::String::utf8_length(
+                Local::<v8_primitive::String>::arrow(&raw const mixed),
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                 ),
             ),
         );
-        rt::check!(_cmp, V8_Fatal, c"10 == mixed->Utf8Length(v8_isolate())");
+        rt::check!(_cmp, v8_fatal, c"10 == mixed->Utf8Length(v8_isolate())");
         // Try encoding the string with all capacities
         rt::local!(buffer, [i8; 11]);
-        let kNoChar: i8 = -1;
+        let no_char: i8 = -1;
         let mut i: i32 = 0;
         while i <= 10 {
             // Clear the buffer before reusing it
             for j in 0..11i32 {
-                *(buffer as *mut i8).offset(j as isize) = kNoChar;
+                *(buffer as *mut i8).offset(j as isize) = no_char;
             }
-            let written = crate::include::v8_primitive::String_::WriteUtf8(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const mixed),
-                <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                    this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            let written = v8_primitive::String::write_utf8(
+                Local::<v8_primitive::String>::arrow(&raw const mixed),
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                 ),
                 buffer as *mut i8,
                 i as usize,
-                String__WriteFlags::kNone as i32,
+                WriteFlags::NONE as i32,
                 std::ptr::null_mut::<usize>(),
             );
-            let _cmp = CmpEQImpl_usize(
-                *(StringsTest_Utf8Conversion_Test_TestBody_lengths.p() as *const u32).offset(i as isize),
-                written,
-            );
-            rt::check!(_cmp, V8_Fatal, c"lengths[i] == written");
+            let _cmp = cmp_eq_impl_usize(*(TEST_BODY_LENGTHS.p() as *const u32).offset(i as isize), written);
+            rt::check!(_cmp, v8_fatal, c"lengths[i] == written");
             // Check that the contents are correct
-            for j in 0..*(StringsTest_Utf8Conversion_Test_TestBody_lengths.p() as *const u32).offset(i as isize) {
-                let _cmp = base_CmpEQImpl_T_T_424_16181(
-                    *(StringsTest_Utf8Conversion_Test_TestBody_as_utf8.p() as *const u8).offset(j as isize),
+            for j in 0..*(TEST_BODY_LENGTHS.p() as *const u32).offset(i as isize) {
+                let _cmp = cmp_eq_impl_2(
+                    *(AS_UTF8.p() as *const u8).offset(j as isize),
                     *(buffer as *mut i8).offset(j as isize) as u8,
                 );
-                rt::check!(_cmp, V8_Fatal, c"as_utf8[j] == static_cast<unsigned char>(buffer[j])");
+                rt::check!(_cmp, v8_fatal, c"as_utf8[j] == static_cast<unsigned char>(buffer[j])");
             }
             // Check that the rest of the buffer hasn't been touched
-            for j in *(StringsTest_Utf8Conversion_Test_TestBody_lengths.p() as *const u32).offset(i as isize)..11 {
-                let _cmp = CmpEQImpl_i8_i8(kNoChar, *(buffer as *mut i8).offset(j as isize));
-                rt::check!(_cmp, V8_Fatal, c"kNoChar == buffer[j]");
+            for j in *(TEST_BODY_LENGTHS.p() as *const u32).offset(i as isize)..11 {
+                let _cmp = logging::cmp_eq_impl_i8(no_char, *(buffer as *mut i8).offset(j as isize));
+                rt::check!(_cmp, v8_fatal, c"kNoChar == buffer[j]");
             }
             i += 1;
         }
     }
 }
 
-pub static StringsTest_Utf8Conversion_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_UTF8_CONVERSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_Utf8Conversion_Test_test_info_() {
-    *StringsTest_Utf8Conversion_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_utf8_conversion_test_test_info() {
+    *STRINGS_TEST_UTF8_CONVERSION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0856);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestUtf8ConversionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Utf8Conversion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2109,31 +2075,23 @@ pub unsafe fn start_StringsTest_Utf8Conversion_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 908,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 908,
             ),
-            unique_ptr_0856::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_Utf8Conversion_Test>>(TestFactoryImpl::<
-                    StringsTest_Utf8Conversion_Test,
-                >::internal_new_f9ef6(
-                ));
+            UniquePtrStringsTestUtf8ConversionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestUtf8ConversionTest>>(
+                    TestFactoryImplVtable::<StringsTestUtf8ConversionTest>::new_strings_test_utf8_conversion_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
-}
-
-impl StringsTest_Utf8Conversion_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
 }
 
 /// A mixed one-byte and two-byte string
@@ -2142,308 +2100,347 @@ impl StringsTest_Utf8Conversion_Test {
 /// U+12E4 -> E1 8B A4
 /// U+0030 -> 30
 /// U+3045 -> E3 81 85
-pub static StringsTest_Utf8Conversion_Test_TestBody_mixed_string: rt::Const<[u16; 5]> =
-    rt::Const::new([0x02E4, 0x0064, 0x12E4, 0x0030, 0x3045]);
+pub static MIXED_STRING: rt::Const<[u16; 5]> = rt::Const::new([0x02E4, 0x0064, 0x12E4, 0x0030, 0x3045]);
 
 /// The characters we expect to be output
-pub static StringsTest_Utf8Conversion_Test_TestBody_as_utf8: rt::Const<[u8; 10]> =
-    rt::Const::new([0xCB, 0xA4, 0x64, 0xE1, 0x8B, 0xA4, 0x30, 0xE3, 0x81, 0x85]);
+pub static AS_UTF8: rt::Const<[u8; 10]> = rt::Const::new([0xCB, 0xA4, 0x64, 0xE1, 0x8B, 0xA4, 0x30, 0xE3, 0x81, 0x85]);
 
 /// The number of bytes expected to be written for each length
-pub static StringsTest_Utf8Conversion_Test_TestBody_lengths: rt::Const<[u32; 11]> =
-    rt::Const::new([0, 0, 2, 3, 3, 3, 6, 7, 7, 7, 10]);
+pub static TEST_BODY_LENGTHS: rt::Const<[u32; 11]> = rt::Const::new([0, 0, 2, 3, 3, 3, 6, 7, 7, 7, 10]);
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_Utf8ConversionPerf_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_Utf8ConversionPerf_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_Utf8ConversionPerf_Test),
-    pub delete: unsafe fn(*mut StringsTest_Utf8ConversionPerf_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_Utf8ConversionPerf_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_Utf8ConversionPerf_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_Utf8ConversionPerf_Test),
-    pub Setup: unsafe fn(*mut StringsTest_Utf8ConversionPerf_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_Utf8ConversionPerf_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_Utf8ConversionPerf_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_Utf8ConversionPerf_Test_vtable {
-        destroy: StringsTest_Utf8ConversionPerf_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_Utf8ConversionPerf_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_Utf8ConversionPerf_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_Utf8ConversionPerf_Test {
+impl StringsTestUtf8ConversionTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const StringsTest_Utf8ConversionPerf_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const STRINGS_TEST_UTF8_CONVERSION_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestUtf8ConversionTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestUtf8ConversionTest),
+    pub delete: unsafe fn(*mut StringsTestUtf8ConversionTest),
+    pub set_up: unsafe fn(*mut StringsTestUtf8ConversionTest),
+    pub tear_down: unsafe fn(*mut StringsTestUtf8ConversionTest),
+    pub test_body: unsafe fn(*mut StringsTestUtf8ConversionTest),
+    pub setup: unsafe fn(*mut StringsTestUtf8ConversionTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_UTF8_CONVERSION_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestUtf8ConversionTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StringsTestUtf8ConversionTestVtable {
+            destroy: StringsTestUtf8ConversionTest::destroy,
+            delete: |p0| unsafe {
+                StringsTestUtf8ConversionTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestUtf8ConversionTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestUtf8ConversionPerfTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestUtf8ConversionPerfTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Smoke test for converting strings to utf-8.
-        let _handle_scope =
-            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-            )));
-        let ascii_string = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'abc'.repeat(1E6)".as_ptr())
-            .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+        let _handle_scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
+        let ascii_string =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"'abc'.repeat(1E6)".as_ptr(),
+            )
+            .as_string();
         let one_byte_string =
-            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'\\u0255\\u0254\\u0253'.repeat(1E6)".as_ptr())
-                .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"'\\u0255\\u0254\\u0253'.repeat(1E6)".as_ptr(),
+            )
+            .as_string();
         let two_byte_string =
-            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'\\u2255\\u2254\\u2253'.repeat(1E6)".as_ptr())
-                .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"'\\u2255\\u2254\\u2253'.repeat(1E6)".as_ptr(),
+            )
+            .as_string();
         let surrogate_string =
-            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'\\u{12345}\\u2244'.repeat(1E6)".as_ptr())
-                .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"'\\u{12345}\\u2244'.repeat(1E6)".as_ptr(),
+            )
+            .as_string();
         let size: i32 = rt::f64_to_i32(1E7f64);
         let buffer = rt::operator_new(rt::array_size::<i8>(4i32.wrapping_mul(size) as usize, 0)) as *mut i8;
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const ascii_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const ascii_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             size as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"ascii string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const ascii_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const ascii_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             size as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"ascii string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const ascii_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const ascii_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             4i32.wrapping_mul(size) as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"ascii string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const one_byte_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const one_byte_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             size as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"one byte string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const one_byte_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const one_byte_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             size as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"one byte string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const one_byte_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const one_byte_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             4i32.wrapping_mul(size) as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"one byte string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const two_byte_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const two_byte_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             size as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"two byte string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const two_byte_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const two_byte_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             size as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"two byte string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const two_byte_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const two_byte_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             4i32.wrapping_mul(size) as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"two byte string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const surrogate_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const surrogate_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             size as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"surrogate string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const surrogate_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const surrogate_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             size as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"surrogate string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         let mut timer = ElapsedTimer::new();
-        ElapsedTimer::Start(&raw mut timer);
-        crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const surrogate_string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ElapsedTimer::start(&raw mut timer);
+        v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const surrogate_string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer,
             4i32.wrapping_mul(size) as usize,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
             std::ptr::null_mut::<usize>(),
         );
         rt::printf(
             c"surrogate string %0.3f\n".as_ptr(),
-            rt::va!(TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer))),
+            rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
-        ElapsedTimer::Stop(&raw mut timer);
+        ElapsedTimer::stop(&raw mut timer);
         if !buffer.is_null() {
             rt::operator_delete(buffer as *mut rt::c_void);
         }
     }
 }
 
-pub static StringsTest_Utf8ConversionPerf_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_UTF8_CONVERSION_PERF_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_Utf8ConversionPerf_Test_test_info_() {
-    *StringsTest_Utf8ConversionPerf_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_utf8_conversion_perf_test_test_info() {
+    *STRINGS_TEST_UTF8_CONVERSION_PERF_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ac59);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestUtf8ConversionPerfTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Utf8ConversionPerf".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2454,103 +2451,113 @@ pub unsafe fn start_StringsTest_Utf8ConversionPerf_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 953,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 953,
             ),
-            unique_ptr_ac59::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<StringsTest_Utf8ConversionPerf_Test>>(TestFactoryImpl::<
-                        StringsTest_Utf8ConversionPerf_Test,
-                    >::internal_new_f9a5b(
-                    ));
+            UniquePtrStringsTestUtf8ConversionPerfTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestUtf8ConversionPerfTest>>(TestFactoryImplVtable::<StringsTestUtf8ConversionPerfTest>::new_strings_test_utf8_conversion_perf_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_Utf8ConversionPerf_Test {
+impl StringsTestUtf8ConversionPerfTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_UTF8_CONVERSION_PERF_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_ExternalShortStringAdd_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestUtf8ConversionPerfTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestUtf8ConversionPerfTest),
+    pub delete: unsafe fn(*mut StringsTestUtf8ConversionPerfTest),
+    pub set_up: unsafe fn(*mut StringsTestUtf8ConversionPerfTest),
+    pub tear_down: unsafe fn(*mut StringsTestUtf8ConversionPerfTest),
+    pub test_body: unsafe fn(*mut StringsTestUtf8ConversionPerfTest),
+    pub setup: unsafe fn(*mut StringsTestUtf8ConversionPerfTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_ExternalShortStringAdd_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_ExternalShortStringAdd_Test),
-    pub delete: unsafe fn(*mut StringsTest_ExternalShortStringAdd_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_ExternalShortStringAdd_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_ExternalShortStringAdd_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_ExternalShortStringAdd_Test),
-    pub Setup: unsafe fn(*mut StringsTest_ExternalShortStringAdd_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_ExternalShortStringAdd_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_ExternalShortStringAdd_Test_vtable>,
+pub static STRINGS_TEST_UTF8_CONVERSION_PERF_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestUtf8ConversionPerfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_ExternalShortStringAdd_Test_vtable {
-        destroy: StringsTest_ExternalShortStringAdd_Test::dtor,
+    slots: StringsTestUtf8ConversionPerfTestVtable {
+        destroy: StringsTestUtf8ConversionPerfTest::destroy,
         delete: |p0| unsafe {
-            StringsTest_ExternalShortStringAdd_Test::dtor(p0);
+            StringsTestUtf8ConversionPerfTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_ExternalShortStringAdd_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestUtf8ConversionPerfTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_ExternalShortStringAdd_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_ExternalShortStringAdd_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestExternalShortStringAddTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope =
-            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-            )));
+impl StringsTestExternalShortStringAddTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _handle_scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         // Make sure we cover all always-flat lengths and at least one above.
-        let _cmp =
-            CmpGTImpl_i32_u32(StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength, ConsString::kMinLength);
-        rt::check!(_cmp, V8_Fatal, c"kMaxLength > i::ConsString::kMinLength");
+        let _cmp = cmp_gt_impl_rhs::<u32>(MAX_LENGTH, ConsString::MIN_LENGTH);
+        rt::check!(_cmp, v8_fatal, c"kMaxLength > i::ConsString::kMinLength");
         // Allocate two JavaScript arrays for holding short strings.
-        let one_byte_external_strings = Array::New(
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        let one_byte_external_strings = Array::make(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
-            StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength + 1,
+            MAX_LENGTH + 1,
         );
-        let non_one_byte_external_strings = Array::New(
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        let non_one_byte_external_strings = Array::make(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
-            StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength + 1,
+            MAX_LENGTH + 1,
         );
         // Generate short one-byte and two-byte external strings.
         let mut i: i32 = 0;
-        while i <= StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength {
-            let one_byte = NewArray::<i8>((i + 1) as usize);
+        while i <= MAX_LENGTH {
+            let one_byte = new_array::<i8>((i + 1) as usize);
             for j in 0..i {
                 *one_byte.offset(j as isize) = b'a' as i8;
             }
@@ -2560,28 +2567,31 @@ impl StringsTest_ExternalShortStringAdd_Test {
                 rt::operator_new(size_of::<OneByteResource>()) as *mut OneByteResource,
                 OneByteResource::new(one_byte, i as usize),
             );
-            let one_byte_external_string = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewExternalOneByte(
-                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            let one_byte_external_string =
+                MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_external_one_byte(
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                     ),
-                    one_byte_resource as *mut String__ExternalOneByteStringResource,
+                    one_byte_resource as *mut ExternalOneByteStringResource,
+                ));
+            Maybe::<bool>::from_just_mut(&mut Object::set(
+                Local::<Array>::arrow(&raw const one_byte_external_strings) as *mut Object,
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::v8_context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
-            );
-            Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local::<Array>::op_arrow(&raw const one_byte_external_strings) as *mut Object,
-                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
-                ),
-                Local::<Value>::new_T_373::<Integer>(Integer::New(
-                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                Local::<Value>::from_local_integer(Integer::make(
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                     ),
                     i,
                 )),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(one_byte_external_string),
+                Local::<Value>::from_local(one_byte_external_string),
             ));
-            let non_one_byte = NewArray::<u16>((i + 1) as usize);
+            let non_one_byte = new_array::<u16>((i + 1) as usize);
             for j in 0..i {
                 *non_one_byte.offset(j as isize) = 0x1234;
             }
@@ -2591,261 +2601,316 @@ impl StringsTest_ExternalShortStringAdd_Test {
                 rt::operator_new(size_of::<Resource>()) as *mut Resource,
                 Resource::new(non_one_byte, i as usize),
             );
-            let non_one_byte_external_string = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewExternalTwoByte(
-                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            let non_one_byte_external_string =
+                MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_external_two_byte(
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                     ),
-                    resource as *mut String__ExternalStringResource,
+                    resource as *mut ExternalStringResource,
+                ));
+            Maybe::<bool>::from_just_mut(&mut Object::set(
+                Local::<Array>::arrow(&raw const non_one_byte_external_strings) as *mut Object,
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::v8_context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
-            );
-            Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local::<Array>::op_arrow(&raw const non_one_byte_external_strings) as *mut Object,
-                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
-                ),
-                Local::<Value>::new_T_373::<Integer>(Integer::New(
-                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                Local::<Value>::from_local_integer(Integer::make(
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                     ),
                     i,
                 )),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(non_one_byte_external_string),
+                Local::<Value>::from_local(non_one_byte_external_string),
             ));
             i += 1;
         }
         // Add the arrays with the short external strings in the global object.
-        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<TestWithIsolate>::v8_context::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *const WithContextMixin<TestWithIsolate>
+        let global = Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::v8_context(
+            this as *const WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         )));
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&raw const global),
-            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&raw const global),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::v8_context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"external_one_byte".as_ptr(),
             )),
-            Local::<Value>::new_T_373::<Array>(one_byte_external_strings),
+            Local::<Value>::from_local_array(one_byte_external_strings),
         ));
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&raw const global),
-            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&raw const global),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::v8_context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"external_non_one_byte".as_ptr(),
             )),
-            Local::<Value>::new_T_373::<Array>(non_one_byte_external_strings),
+            Local::<Value>::from_local_array(non_one_byte_external_strings),
         ));
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&raw const global),
-            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&raw const global),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::v8_context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"max_length".as_ptr(),
             )),
-            Local::<Value>::new_T_373::<Integer>(Integer::New(
-                <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                    this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            Local::<Value>::from_local_integer(Integer::make(
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                 ),
-                StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength,
+                MAX_LENGTH,
             )),
         ));
         // Add short external one-byte and two-byte strings checking the result.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
-            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
-                    this as *mut TestWithIsolate,
-                    *StringsTest_ExternalShortStringAdd_Test_TestBody_source.p(),
+            Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::run_js(
+                    this as *mut WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >,
+                    *TEST_BODY_SOURCE.p()
                 )),
-                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
-                ),
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::v8_context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >
+                )
             )),
+            c"0 == RunJS(source)->Int32Value(v8_context()).FromJust()"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == RunJS(source)->Int32Value(v8_context()).FromJust()");
     }
 }
 
-pub static StringsTest_ExternalShortStringAdd_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_EXTERNAL_SHORT_STRING_ADD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_ExternalShortStringAdd_Test_test_info_() {
-    *StringsTest_ExternalShortStringAdd_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_f01b);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"ExternalShortStringAdd".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1056,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithContext(),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+pub unsafe fn start_strings_test_external_short_string_add_test_test_info() {
+    *STRINGS_TEST_EXTERNAL_SHORT_STRING_ADD_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrStringsTestExternalShortStringAddTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"ExternalShortStringAdd".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     1056,
-                ),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                    1056,
-                ),
-                unique_ptr_f01b::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_ExternalShortStringAdd_Test>>(
-                        TestFactoryImpl::<StringsTest_ExternalShortStringAdd_Test>::internal_new_e44d3(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
-}
-
-impl StringsTest_ExternalShortStringAdd_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1056,
+            ),
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1056,
+            ),
+            UniquePtrStringsTestExternalShortStringAddTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestExternalShortStringAddTest>>(TestFactoryImplVtable::<StringsTestExternalShortStringAddTest>::new_strings_test_external_short_string_add_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
 /// Make sure we cover all always-flat lengths and at least one above.
-pub const StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength: i32 = 20;
+pub const MAX_LENGTH: i32 = 20;
 
 /// Add short external one-byte and two-byte strings checking the result.
-pub static StringsTest_ExternalShortStringAdd_Test_TestBody_source: rt::Global<*const i8> = rt::Global::new(c"function test() {  var one_byte_chars = 'aaaaaaaaaaaaaaaaaaaa';  var non_one_byte_chars = '\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234';  if (one_byte_chars.length != max_length) return 1;  if (non_one_byte_chars.length != max_length) return 2;  var one_byte = Array(max_length + 1);  var non_one_byte = Array(max_length + 1);  for (var i = 0; i <= max_length; i++) {    one_byte[i] = one_byte_chars.substring(0, i);    non_one_byte[i] = non_one_byte_chars.substring(0, i);  };  for (var i = 0; i <= max_length; i++) {    if (one_byte[i] != external_one_byte[i]) return 3;    if (non_one_byte[i] != external_non_one_byte[i]) return 4;    for (var j = 0; j < i; j++) {      if (external_one_byte[i] !=          (external_one_byte[j] + external_one_byte[i - j])) return 5;      if (external_non_one_byte[i] !=          (external_non_one_byte[j] + external_non_one_byte[i - j])) return 6;      if (non_one_byte[i] != (non_one_byte[j] + non_one_byte[i - j])) return 7;      if (one_byte[i] != (one_byte[j] + one_byte[i - j])) return 8;      if (one_byte[i] != (external_one_byte[j] + one_byte[i - j])) return 9;      if (one_byte[i] != (one_byte[j] + external_one_byte[i - j])) return 10;      if (non_one_byte[i] !=          (external_non_one_byte[j] + non_one_byte[i - j])) return 11;      if (non_one_byte[i] !=          (non_one_byte[j] + external_non_one_byte[i - j])) return 12;    }  }  return 0;};test()".as_ptr());
+pub static TEST_BODY_SOURCE: rt::Global<*const i8> = rt::Global::new(c"function test() {  var one_byte_chars = 'aaaaaaaaaaaaaaaaaaaa';  var non_one_byte_chars = '\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234';  if (one_byte_chars.length != max_length) return 1;  if (non_one_byte_chars.length != max_length) return 2;  var one_byte = Array(max_length + 1);  var non_one_byte = Array(max_length + 1);  for (var i = 0; i <= max_length; i++) {    one_byte[i] = one_byte_chars.substring(0, i);    non_one_byte[i] = non_one_byte_chars.substring(0, i);  };  for (var i = 0; i <= max_length; i++) {    if (one_byte[i] != external_one_byte[i]) return 3;    if (non_one_byte[i] != external_non_one_byte[i]) return 4;    for (var j = 0; j < i; j++) {      if (external_one_byte[i] !=          (external_one_byte[j] + external_one_byte[i - j])) return 5;      if (external_non_one_byte[i] !=          (external_non_one_byte[j] + external_non_one_byte[i - j])) return 6;      if (non_one_byte[i] != (non_one_byte[j] + non_one_byte[i - j])) return 7;      if (one_byte[i] != (one_byte[j] + one_byte[i - j])) return 8;      if (one_byte[i] != (external_one_byte[j] + one_byte[i - j])) return 9;      if (one_byte[i] != (one_byte[j] + external_one_byte[i - j])) return 10;      if (non_one_byte[i] !=          (external_non_one_byte[j] + non_one_byte[i - j])) return 11;      if (non_one_byte[i] !=          (non_one_byte[j] + external_non_one_byte[i - j])) return 12;    }  }  return 0;};test()".as_ptr());
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_ReplaceInvalidUtf8_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+impl StringsTestExternalShortStringAddTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_EXTERNAL_SHORT_STRING_ADD_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_ReplaceInvalidUtf8_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_ReplaceInvalidUtf8_Test),
-    pub delete: unsafe fn(*mut StringsTest_ReplaceInvalidUtf8_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_ReplaceInvalidUtf8_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_ReplaceInvalidUtf8_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_ReplaceInvalidUtf8_Test),
-    pub Setup: unsafe fn(*mut StringsTest_ReplaceInvalidUtf8_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct StringsTestExternalShortStringAddTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestExternalShortStringAddTest),
+    pub delete: unsafe fn(*mut StringsTestExternalShortStringAddTest),
+    pub set_up: unsafe fn(*mut StringsTestExternalShortStringAddTest),
+    pub tear_down: unsafe fn(*mut StringsTestExternalShortStringAddTest),
+    pub test_body: unsafe fn(*mut StringsTestExternalShortStringAddTest),
+    pub setup: unsafe fn(*mut StringsTestExternalShortStringAddTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static StringsTest_ReplaceInvalidUtf8_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_ReplaceInvalidUtf8_Test_vtable>,
+pub static STRINGS_TEST_EXTERNAL_SHORT_STRING_ADD_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestExternalShortStringAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_ReplaceInvalidUtf8_Test_vtable {
-        destroy: StringsTest_ReplaceInvalidUtf8_Test::dtor,
+    slots: StringsTestExternalShortStringAddTestVtable {
+        destroy: StringsTestExternalShortStringAddTest::destroy,
         delete: |p0| unsafe {
-            StringsTest_ReplaceInvalidUtf8_Test::dtor(p0);
+            StringsTestExternalShortStringAddTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_ReplaceInvalidUtf8_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestExternalShortStringAddTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_ReplaceInvalidUtf8_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_ReplaceInvalidUtf8_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestReplaceInvalidUtf8Test {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope =
-            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-            )));
-        let string = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'ab\\ud800cd'".as_ptr())
-            .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+impl StringsTestReplaceInvalidUtf8Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _handle_scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
+        let string =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"'ab\\ud800cd'".as_ptr(),
+            )
+            .as_string();
         rt::local!(buffer, [i8; 7]);
         rt::memset_inline(buffer as *mut rt::c_void, 0i32, 7usize);
-        let mut size = crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        let mut size = v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer as *mut i8,
             7,
-            String__WriteFlags::kReplaceInvalidUtf8 as i32,
+            WriteFlags::REPLACE_INVALID_UTF8 as i32,
             std::ptr::null_mut::<usize>(),
         );
-        let _cmp = CmpEQImpl_i32_usize(7, size);
-        rt::check!(_cmp, V8_Fatal, c"7 == size");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        let _cmp = cmp_eq_impl_i32_usize(7, size);
+        rt::check!(_cmp, v8_fatal, c"7 == size");
+        check_eq!(
             0,
             rt::memcmp(c"ab�cd".as_ptr() as *const rt::c_void, buffer as *const rt::c_void, 7usize),
+            c"0 == memcmp(\"\\x61\\x62\\xef\\xbf\\xbd\\x63\\x64\", buffer, 7)"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == memcmp(\"\\x61\\x62\\xef\\xbf\\xbd\\x63\\x64\", buffer, 7)");
         rt::memset_inline(buffer as *mut rt::c_void, 0i32, 7usize);
-        size = crate::include::v8_primitive::String_::WriteUtf8(
-            Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const string),
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        size = v8_primitive::String::write_utf8(
+            Local::<v8_primitive::String>::arrow(&raw const string),
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             buffer as *mut i8,
             6,
-            String__WriteFlags::kReplaceInvalidUtf8 as i32,
+            WriteFlags::REPLACE_INVALID_UTF8 as i32,
             std::ptr::null_mut::<usize>(),
         );
-        let _cmp = CmpEQImpl_i32_usize(6, size);
-        rt::check!(_cmp, V8_Fatal, c"6 == size");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        let _cmp = cmp_eq_impl_i32_usize(6, size);
+        rt::check!(_cmp, v8_fatal, c"6 == size");
+        check_eq!(
             0,
             rt::memcmp(c"ab�c".as_ptr() as *const rt::c_void, buffer as *const rt::c_void, 6usize),
+            c"0 == memcmp(\"\\x61\\x62\\xef\\xbf\\xbd\\x63\", buffer, 6)"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == memcmp(\"\\x61\\x62\\xef\\xbf\\xbd\\x63\", buffer, 6)");
     }
 }
 
-pub static StringsTest_ReplaceInvalidUtf8_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_REPLACE_INVALID_UTF8_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_ReplaceInvalidUtf8_Test_test_info_() {
-    *StringsTest_ReplaceInvalidUtf8_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_replace_invalid_utf8_test_test_info() {
+    *STRINGS_TEST_REPLACE_INVALID_UTF8_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3995);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestReplaceInvalidUtf8Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ReplaceInvalidUtf8".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2856,438 +2921,351 @@ pub unsafe fn start_StringsTest_ReplaceInvalidUtf8_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1163,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1163,
             ),
-            unique_ptr_3995::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<StringsTest_ReplaceInvalidUtf8_Test>>(TestFactoryImpl::<
-                        StringsTest_ReplaceInvalidUtf8_Test,
-                    >::internal_new_1c64b(
-                    ));
+            UniquePtrStringsTestReplaceInvalidUtf8Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestReplaceInvalidUtf8Test>>(TestFactoryImplVtable::<StringsTestReplaceInvalidUtf8Test>::new_strings_test_replace_invalid_utf8_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_ReplaceInvalidUtf8_Test {
+impl StringsTestReplaceInvalidUtf8Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_REPLACE_INVALID_UTF8_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_JSONStringifyWellFormed_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestReplaceInvalidUtf8TestVtable {
+    pub destroy: unsafe fn(*mut StringsTestReplaceInvalidUtf8Test),
+    pub delete: unsafe fn(*mut StringsTestReplaceInvalidUtf8Test),
+    pub set_up: unsafe fn(*mut StringsTestReplaceInvalidUtf8Test),
+    pub tear_down: unsafe fn(*mut StringsTestReplaceInvalidUtf8Test),
+    pub test_body: unsafe fn(*mut StringsTestReplaceInvalidUtf8Test),
+    pub setup: unsafe fn(*mut StringsTestReplaceInvalidUtf8Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_JSONStringifyWellFormed_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_JSONStringifyWellFormed_Test),
-    pub delete: unsafe fn(*mut StringsTest_JSONStringifyWellFormed_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_JSONStringifyWellFormed_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_JSONStringifyWellFormed_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_JSONStringifyWellFormed_Test),
-    pub Setup: unsafe fn(*mut StringsTest_JSONStringifyWellFormed_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_JSONStringifyWellFormed_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_JSONStringifyWellFormed_Test_vtable>,
+pub static STRINGS_TEST_REPLACE_INVALID_UTF8_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestReplaceInvalidUtf8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_JSONStringifyWellFormed_Test_vtable {
-        destroy: StringsTest_JSONStringifyWellFormed_Test::dtor,
+    slots: StringsTestReplaceInvalidUtf8TestVtable {
+        destroy: StringsTestReplaceInvalidUtf8Test::destroy,
         delete: |p0| unsafe {
-            StringsTest_JSONStringifyWellFormed_Test::dtor(p0);
+            StringsTestReplaceInvalidUtf8Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_JSONStringifyWellFormed_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestReplaceInvalidUtf8Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_JSONStringifyWellFormed_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_JSONStringifyWellFormed_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestJSONStringifyWellFormedTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope =
-            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-            )));
-        let context = WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-            this as *const WithContextMixin<TestWithIsolate>,
+impl StringsTestJSONStringifyWellFormedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _handle_scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
+        let context = WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::v8_context(
+            this as *const WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
         // Test some leading surrogates (U+D800 to U+DBFF).
         // U+D800
-        let _cmp: bool = {
-            rt::temp!(t_1, String__Utf8Value);
-            base_CmpEQImpl_T_T_424_52daf(
-                0,
-                strcmp(
-                    c"\"\\ud800\"".as_ptr(),
-                    String__Utf8Value::op_deref({
-                        String__Utf8Value::ctor(
-                            t_1.p(),
-                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-                            ),
-                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uD800')".as_ptr()),
-                        );
-                        t_1.live()
-                    }),
-                ),
-            )
-        };
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\ud800\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uD800')\")))");
-        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\ud800\"".as_ptr());
-        let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
+        check_eq_2!(t, 0, strcmp(c"\"\\ud800\"".as_ptr(), Utf8Value::deref({
+                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uD800')".as_ptr()));
+                t.live()
+            })), c"0 == strcmp(\"\\\"\\\\ud800\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uD800')\")))");
+        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\ud800\"".as_ptr());
+        let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            __Cr_optional_695cf::<ScriptOrigin, __optional_move_base_ScriptOrigin_1>::__Cr_new_nullopt_t_5c5bd(nullopt),
+            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
         ));
-        rt::check!(
-            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&MaybeLocal::<
-                    crate::include::v8_primitive::String_,
-                >::ToLocalChecked(
-                    &mut JSON::Stringify(context, parsed, Local::<crate::include::v8_primitive::String_>::new())
+        check!(
+            Maybe::<bool>::from_just_mut(&mut Value::equals(
+                Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
+                    &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
                 context,
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(json)
+                Local::<Value>::from_local(json)
             )),
-            V8_Fatal,
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
         // U+DAAA
-        let _cmp: bool = {
-            rt::temp!(t_2, String__Utf8Value);
-            base_CmpEQImpl_T_T_424_52daf(
-                0,
-                strcmp(
-                    c"\"\\udaaa\"".as_ptr(),
-                    String__Utf8Value::op_deref({
-                        String__Utf8Value::ctor(
-                            t_2.p(),
-                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-                            ),
-                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uDAAA')".as_ptr()),
-                        );
-                        t_2.live()
-                    }),
-                ),
-            )
-        };
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\udaaa\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDAAA')\")))");
-        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\udaaa\"".as_ptr());
-        let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
+        check_eq_2!(t, 0, strcmp(c"\"\\udaaa\"".as_ptr(), Utf8Value::deref({
+                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uDAAA')".as_ptr()));
+                t.live()
+            })), c"0 == strcmp(\"\\\"\\\\udaaa\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDAAA')\")))");
+        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\udaaa\"".as_ptr());
+        let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            __Cr_optional_695cf::<ScriptOrigin, __optional_move_base_ScriptOrigin_1>::__Cr_new_nullopt_t_5c5bd(nullopt),
+            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
         ));
-        rt::check!(
-            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&MaybeLocal::<
-                    crate::include::v8_primitive::String_,
-                >::ToLocalChecked(
-                    &mut JSON::Stringify(context, parsed, Local::<crate::include::v8_primitive::String_>::new())
+        check!(
+            Maybe::<bool>::from_just_mut(&mut Value::equals(
+                Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
+                    &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
                 context,
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(json)
+                Local::<Value>::from_local(json)
             )),
-            V8_Fatal,
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
         // U+DBFF
-        let _cmp: bool = {
-            rt::temp!(t_3, String__Utf8Value);
-            base_CmpEQImpl_T_T_424_52daf(
-                0,
-                strcmp(
-                    c"\"\\udbff\"".as_ptr(),
-                    String__Utf8Value::op_deref({
-                        String__Utf8Value::ctor(
-                            t_3.p(),
-                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-                            ),
-                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uDBFF')".as_ptr()),
-                        );
-                        t_3.live()
-                    }),
-                ),
-            )
-        };
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\udbff\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDBFF')\")))");
-        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\udbff\"".as_ptr());
-        let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
+        check_eq_2!(t, 0, strcmp(c"\"\\udbff\"".as_ptr(), Utf8Value::deref({
+                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uDBFF')".as_ptr()));
+                t.live()
+            })), c"0 == strcmp(\"\\\"\\\\udbff\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDBFF')\")))");
+        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\udbff\"".as_ptr());
+        let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            __Cr_optional_695cf::<ScriptOrigin, __optional_move_base_ScriptOrigin_1>::__Cr_new_nullopt_t_5c5bd(nullopt),
+            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
         ));
-        rt::check!(
-            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&MaybeLocal::<
-                    crate::include::v8_primitive::String_,
-                >::ToLocalChecked(
-                    &mut JSON::Stringify(context, parsed, Local::<crate::include::v8_primitive::String_>::new())
+        check!(
+            Maybe::<bool>::from_just_mut(&mut Value::equals(
+                Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
+                    &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
                 context,
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(json)
+                Local::<Value>::from_local(json)
             )),
-            V8_Fatal,
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
         // Test some trailing surrogates (U+DC00 to U+DFFF).
         // U+DC00
-        let _cmp: bool = {
-            rt::temp!(t_4, String__Utf8Value);
-            base_CmpEQImpl_T_T_424_52daf(
-                0,
-                strcmp(
-                    c"\"\\udc00\"".as_ptr(),
-                    String__Utf8Value::op_deref({
-                        String__Utf8Value::ctor(
-                            t_4.p(),
-                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-                            ),
-                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uDC00')".as_ptr()),
-                        );
-                        t_4.live()
-                    }),
-                ),
-            )
-        };
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\udc00\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDC00')\")))");
-        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\udc00\"".as_ptr());
-        let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
+        check_eq_2!(t, 0, strcmp(c"\"\\udc00\"".as_ptr(), Utf8Value::deref({
+                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uDC00')".as_ptr()));
+                t.live()
+            })), c"0 == strcmp(\"\\\"\\\\udc00\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDC00')\")))");
+        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\udc00\"".as_ptr());
+        let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            __Cr_optional_695cf::<ScriptOrigin, __optional_move_base_ScriptOrigin_1>::__Cr_new_nullopt_t_5c5bd(nullopt),
+            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
         ));
-        rt::check!(
-            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&MaybeLocal::<
-                    crate::include::v8_primitive::String_,
-                >::ToLocalChecked(
-                    &mut JSON::Stringify(context, parsed, Local::<crate::include::v8_primitive::String_>::new())
+        check!(
+            Maybe::<bool>::from_just_mut(&mut Value::equals(
+                Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
+                    &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
                 context,
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(json)
+                Local::<Value>::from_local(json)
             )),
-            V8_Fatal,
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
         // U+DDDD
-        let _cmp: bool = {
-            rt::temp!(t_5, String__Utf8Value);
-            base_CmpEQImpl_T_T_424_52daf(
-                0,
-                strcmp(
-                    c"\"\\udddd\"".as_ptr(),
-                    String__Utf8Value::op_deref({
-                        String__Utf8Value::ctor(
-                            t_5.p(),
-                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-                            ),
-                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uDDDD')".as_ptr()),
-                        );
-                        t_5.live()
-                    }),
-                ),
-            )
-        };
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\udddd\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDDDD')\")))");
-        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\udddd\"".as_ptr());
-        let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
+        check_eq_2!(t, 0, strcmp(c"\"\\udddd\"".as_ptr(), Utf8Value::deref({
+                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uDDDD')".as_ptr()));
+                t.live()
+            })), c"0 == strcmp(\"\\\"\\\\udddd\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDDDD')\")))");
+        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\udddd\"".as_ptr());
+        let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            __Cr_optional_695cf::<ScriptOrigin, __optional_move_base_ScriptOrigin_1>::__Cr_new_nullopt_t_5c5bd(nullopt),
+            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
         ));
-        rt::check!(
-            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&MaybeLocal::<
-                    crate::include::v8_primitive::String_,
-                >::ToLocalChecked(
-                    &mut JSON::Stringify(context, parsed, Local::<crate::include::v8_primitive::String_>::new())
+        check!(
+            Maybe::<bool>::from_just_mut(&mut Value::equals(
+                Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
+                    &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
                 context,
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(json)
+                Local::<Value>::from_local(json)
             )),
-            V8_Fatal,
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
         // U+DFFF
-        let _cmp: bool = {
-            rt::temp!(t_6, String__Utf8Value);
-            base_CmpEQImpl_T_T_424_52daf(
-                0,
-                strcmp(
-                    c"\"\\udfff\"".as_ptr(),
-                    String__Utf8Value::op_deref({
-                        String__Utf8Value::ctor(
-                            t_6.p(),
-                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-                            ),
-                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uDFFF')".as_ptr()),
-                        );
-                        t_6.live()
-                    }),
-                ),
-            )
-        };
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\udfff\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDFFF')\")))");
-        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\udfff\"".as_ptr());
-        let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
+        check_eq_2!(t, 0, strcmp(c"\"\\udfff\"".as_ptr(), Utf8Value::deref({
+                Utf8Value::construct(t.p(), WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"JSON.stringify('\\uDFFF')".as_ptr()));
+                t.live()
+            })), c"0 == strcmp(\"\\\"\\\\udfff\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDFFF')\")))");
+        let json = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\"\\udfff\"".as_ptr());
+        let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
             context,
             json,
-            __Cr_optional_695cf::<ScriptOrigin, __optional_move_base_ScriptOrigin_1>::__Cr_new_nullopt_t_5c5bd(nullopt),
+            optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
         ));
-        rt::check!(
-            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&MaybeLocal::<
-                    crate::include::v8_primitive::String_,
-                >::ToLocalChecked(
-                    &mut JSON::Stringify(context, parsed, Local::<crate::include::v8_primitive::String_>::new())
+        check!(
+            Maybe::<bool>::from_just_mut(&mut Value::equals(
+                Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
+                    &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
                 )) as *const Value,
                 context,
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(json)
+                Local::<Value>::from_local(json)
             )),
-            V8_Fatal,
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
     }
 }
 
-pub static StringsTest_JSONStringifyWellFormed_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_JSON_STRINGIFY_WELL_FORMED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_JSONStringifyWellFormed_Test_test_info_() {
-    *StringsTest_JSONStringifyWellFormed_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_518d);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"JSONStringifyWellFormed".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1180,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithContext(),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+pub unsafe fn start_strings_test_json_stringify_well_formed_test_test_info() {
+    *STRINGS_TEST_JSON_STRINGIFY_WELL_FORMED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrStringsTestJSONStringifyWellFormedTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"JSONStringifyWellFormed".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     1180,
-                ),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                    1180,
-                ),
-                unique_ptr_518d::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_JSONStringifyWellFormed_Test>>(
-                        TestFactoryImpl::<StringsTest_JSONStringifyWellFormed_Test>::internal_new_9d341(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1180,
+            ),
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1180,
+            ),
+            UniquePtrStringsTestJSONStringifyWellFormedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestJSONStringifyWellFormedTest>>(TestFactoryImplVtable::<StringsTestJSONStringifyWellFormedTest>::new_strings_test_json_stringify_well_formed_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl StringsTest_JSONStringifyWellFormed_Test {
+impl StringsTestJSONStringifyWellFormedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_JSON_STRINGIFY_WELL_FORMED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_CachedHashOverflow_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestJSONStringifyWellFormedTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestJSONStringifyWellFormedTest),
+    pub delete: unsafe fn(*mut StringsTestJSONStringifyWellFormedTest),
+    pub set_up: unsafe fn(*mut StringsTestJSONStringifyWellFormedTest),
+    pub tear_down: unsafe fn(*mut StringsTestJSONStringifyWellFormedTest),
+    pub test_body: unsafe fn(*mut StringsTestJSONStringifyWellFormedTest),
+    pub setup: unsafe fn(*mut StringsTestJSONStringifyWellFormedTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_CachedHashOverflow_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_CachedHashOverflow_Test),
-    pub delete: unsafe fn(*mut StringsTest_CachedHashOverflow_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_CachedHashOverflow_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_CachedHashOverflow_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_CachedHashOverflow_Test),
-    pub Setup: unsafe fn(*mut StringsTest_CachedHashOverflow_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_CachedHashOverflow_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_CachedHashOverflow_Test_vtable>,
+pub static STRINGS_TEST_JSON_STRINGIFY_WELL_FORMED_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestJSONStringifyWellFormedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_CachedHashOverflow_Test_vtable {
-        destroy: StringsTest_CachedHashOverflow_Test::dtor,
+    slots: StringsTestJSONStringifyWellFormedTestVtable {
+        destroy: StringsTestJSONStringifyWellFormedTest::destroy,
         delete: |p0| unsafe {
-            StringsTest_CachedHashOverflow_Test::dtor(p0);
+            StringsTestJSONStringifyWellFormedTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_CachedHashOverflow_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestJSONStringifyWellFormedTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_CachedHashOverflow_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_CachedHashOverflow_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestCachedHashOverflowTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl StringsTestCachedHashOverflowTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // We incorrectly allowed strings to be tagged as array indices even if their
         // values didn't fit in the hash field.
         // See http://code.google.com/p/v8/issues/detail?id=728
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let _handle_scope =
-            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-            )));
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let _handle_scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         // Lines must be executed sequentially. Combining them into one script
         // makes the bug go away.
         let mut lines: [*const i8; 7] = [
@@ -3299,115 +3277,101 @@ impl StringsTest_CachedHashOverflow_Test {
             c"x[4];".as_ptr(),
             c"x[s];".as_ptr(),
         ];
-        let fortytwo = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(42), isolate);
-        let thirtyseven = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(37), isolate);
-        let mut results: [Handle<crate::src::objects::objects::Object>; 7] = [
-            Handle::<crate::src::objects::objects::Object>::new_T_172::<Undefined>(
-                FactoryBase::<Factory>::internal_undefined_value_cd139(
-                    crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                ),
-            ),
-            Handle::<crate::src::objects::objects::Object>::new_T_172::<Smi>(fortytwo),
-            Handle::<crate::src::objects::objects::Object>::new_T_172::<Undefined>(
-                FactoryBase::<Factory>::internal_undefined_value_cd139(
-                    crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                ),
-            ),
-            Handle::<crate::src::objects::objects::Object>::new_T_172::<Undefined>(
-                FactoryBase::<Factory>::internal_undefined_value_cd139(
-                    crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                ),
-            ),
-            Handle::<crate::src::objects::objects::Object>::new_T_172::<Smi>(thirtyseven),
-            Handle::<crate::src::objects::objects::Object>::new_T_172::<Smi>(fortytwo),
-            Handle::<crate::src::objects::objects::Object>::new_T_172::<Smi>(
-                /* Bug yielded 42 here. */ thirtyseven,
-            ),
+        let fortytwo = Handle::<Smi>::with_object_smi(Smi::from_int(42), isolate);
+        let thirtyseven = Handle::<Smi>::with_object_smi(Smi::from_int(37), isolate);
+        let mut results: [Handle<objects::Object>; 7] = [
+            Handle::<objects::Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Handle::<objects::Object>::from_handle::<Smi>(fortytwo),
+            Handle::<objects::Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Handle::<objects::Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Handle::<objects::Object>::from_handle::<Smi>(thirtyseven),
+            Handle::<objects::Object>::from_handle::<Smi>(fortytwo),
+            Handle::<objects::Object>::from_handle::<Smi>(/* Bug yielded 42 here. */ thirtyseven),
         ];
-        let context = WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-            this as *const WithContextMixin<TestWithIsolate>,
+        let context = WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::v8_context(
+            this as *const WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
         let mut i: usize = 0;
-        while i < rt::len(&raw const lines) {
+        while i < arraysize!(lines) {
             let line = *(&raw mut lines as *mut *const i8).add(i);
             rt::printf(c"%s\n".as_ptr(), rt::va!(line));
-            let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
-                Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+            let result = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+                Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
                     context,
-                    MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                        &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-                            ),
-                            line,
-                            new_string_type::kNormal,
-                            -1,
+                    MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                         ),
-                    ),
+                        line,
+                        NewStringType::Normal,
+                        -1,
+                    )),
                     std::ptr::null_mut::<ScriptOrigin>(),
                 ))),
                 context,
             ));
-            let _cmp = CmpEQImpl_bool_bool(
-                IsUndefined(
-                    (*(&raw mut results as *mut Handle<crate::src::objects::objects::Object>).add(i))
-                        .internal_op_deref_const_2e33d(),
-                ),
-                Value::IsUndefined(Local::<Value>::op_arrow(&raw const result)),
+            check_eq_4!(
+                is_undefined_object((*(&raw mut results as *mut Handle<objects::Object>).add(i)).deref_object()),
+                Value::is_undefined(Local::<Value>::arrow(&raw const result)),
+                c"IsUndefined(*results[i]) == result->IsUndefined()"
             );
-            rt::check!(_cmp, V8_Fatal, c"IsUndefined(*results[i]) == result->IsUndefined()");
-            let _cmp = CmpEQImpl_bool_bool(
-                IsNumber(
-                    (*(&raw mut results as *mut Handle<crate::src::objects::objects::Object>).add(i))
-                        .internal_op_deref_const_2e33d(),
-                ),
-                Value::IsNumber(Local::<Value>::op_arrow(&raw const result)),
+            check_eq_4!(
+                is_number((*(&raw mut results as *mut Handle<objects::Object>).add(i)).deref_object()),
+                Value::is_number(Local::<Value>::arrow(&raw const result)),
+                c"IsNumber(*results[i]) == result->IsNumber()"
             );
-            rt::check!(_cmp, V8_Fatal, c"IsNumber(*results[i]) == result->IsNumber()");
-            if Value::IsNumber(Local::<Value>::op_arrow(&raw const result)) {
+            if Value::is_number(Local::<Value>::arrow(&raw const result)) {
                 let mut value: i32 = 0;
-                rt::check!(
-                    crate::src::objects::objects::Object::ToInt32(
-                        (*(&raw mut results as *mut Handle<crate::src::objects::objects::Object>).add(i))
-                            .internal_op_deref_const_2e33d(),
+                check!(
+                    objects::Object::to_int32_object(
+                        (*(&raw mut results as *mut Handle<objects::Object>).add(i)).deref_object(),
                         &raw mut value
                     ),
-                    V8_Fatal,
                     c"Object::ToInt32(*results[i], &value)"
                 );
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                check_eq!(
                     value,
-                    Int32::Value(Local::<Int32>::op_arrow(&MaybeLocal::<Int32>::ToLocalChecked(&mut Value::ToInt32(
-                        Local::<Value>::op_arrow(&raw const result),
-                        context,
+                    Int32::value(Local::<Int32>::arrow(&MaybeLocal::<Int32>::to_local_checked(&mut Value::to_int32(
+                        Local::<Value>::arrow(&raw const result),
+                        context
                     )))),
+                    c"value == result->ToInt32(context).ToLocalChecked()->Value()"
                 );
-                rt::check!(_cmp, V8_Fatal, c"value == result->ToInt32(context).ToLocalChecked()->Value()");
             }
             i += 1;
         }
     }
 }
 
-pub static StringsTest_CachedHashOverflow_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_CACHED_HASH_OVERFLOW_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_CachedHashOverflow_Test_test_info_() {
-    *StringsTest_CachedHashOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_cached_hash_overflow_test_test_info() {
+    *STRINGS_TEST_CACHED_HASH_OVERFLOW_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_bf47_bbf47);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestCachedHashOverflowTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CachedHashOverflow".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3418,168 +3382,168 @@ pub unsafe fn start_StringsTest_CachedHashOverflow_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1265,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1265,
             ),
-            __Cr_unique_ptr_bf47_bbf47::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<StringsTest_CachedHashOverflow_Test>>(TestFactoryImpl::<
-                        StringsTest_CachedHashOverflow_Test,
-                    >::internal_new_5ccbd(
-                    ));
+            UniquePtrStringsTestCachedHashOverflowTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestCachedHashOverflowTest>>(TestFactoryImplVtable::<StringsTestCachedHashOverflowTest>::new_strings_test_cached_hash_overflow_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_CachedHashOverflow_Test {
+impl StringsTestCachedHashOverflowTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_SliceFromCons_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_SliceFromCons_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_SliceFromCons_Test),
-    pub delete: unsafe fn(*mut StringsTest_SliceFromCons_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_SliceFromCons_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_SliceFromCons_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_SliceFromCons_Test),
-    pub Setup: unsafe fn(*mut StringsTest_SliceFromCons_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_SliceFromCons_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_SliceFromCons_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StringsTest_SliceFromCons_Test_vtable {
-            destroy: StringsTest_SliceFromCons_Test::dtor,
-            delete: |p0| unsafe {
-                StringsTest_SliceFromCons_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_SliceFromCons_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl StringsTest_SliceFromCons_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const StringsTest_SliceFromCons_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const STRINGS_TEST_CACHED_HASH_OVERFLOW_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if !FlagValues::string_slices.to_bool() {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestCachedHashOverflowTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestCachedHashOverflowTest),
+    pub delete: unsafe fn(*mut StringsTestCachedHashOverflowTest),
+    pub set_up: unsafe fn(*mut StringsTestCachedHashOverflowTest),
+    pub tear_down: unsafe fn(*mut StringsTestCachedHashOverflowTest),
+    pub test_body: unsafe fn(*mut StringsTestCachedHashOverflowTest),
+    pub setup: unsafe fn(*mut StringsTestCachedHashOverflowTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_CACHED_HASH_OVERFLOW_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestCachedHashOverflowTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestCachedHashOverflowTestVtable {
+        destroy: StringsTestCachedHashOverflowTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestCachedHashOverflowTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestCachedHashOverflowTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestSliceFromConsTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestSliceFromConsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !FlagValues::STRING_SLICES.to_bool() {
             return;
         }
-        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
-            this as *const TestWithIsolate,
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
         ));
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
-        let string = Factory::NewStringFromStaticChars::<19>(
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
+        let string = Factory::new_string_from_static_chars::<19>(
             factory,
             rt::literal(b"parentparentparent\0"),
-            allocation_type::kYoung,
+            AllocationType::Young,
         );
-        let parent = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, string, string, allocation_type::kYoung).ToHandleChecked();
-        rt::check!(IsConsString(parent.internal_op_deref_const_a21ff().base), V8_Fatal, c"IsConsString(*parent)");
-        rt::check!(!String_::IsFlat(parent.internal_op_arrow_const_e867b().op_arrow()), V8_Fatal, c"!parent->IsFlat()");
-        let slice = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewSubString_String__Handle(
-            factory, parent, 1, 25,
-        ));
+        let parent = FactoryBase::<Factory>::new_cons_string_left_handle(
+            factory as *mut FactoryBase<Factory>,
+            string,
+            string,
+            AllocationType::Young,
+        )
+        .to_handle_checked();
+        check!(is_cons_string(parent.deref().base), c"IsConsString(*parent)");
+        check!(!String::is_flat(parent.arrow().arrow()), c"!parent->IsFlat()");
+        let slice = DirectHandle::<String>::from_handle(Factory::new_sub_string_handle(factory, parent, 1, 25));
         // After slicing, the original string becomes a flat cons.
-        rt::check!(String_::IsFlat(parent.internal_op_arrow_const_e867b().op_arrow()), V8_Fatal, c"parent->IsFlat()");
-        rt::check!(
-            IsSlicedString_Tagged_HeapObject(slice.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsSlicedString(*slice)"
-        );
+        check!(String::is_flat(parent.arrow().arrow()), c"parent->IsFlat()");
+        check!(is_sliced_string_heap_object(slice.deref().base), c"IsSlicedString(*slice)");
         // TODO(leszeks): Remove Tagged cast when .first() returns a Tagged.
         // Parent could have been short-circuited.
-        let _cmp = base_CmpEQImpl_T_T_424_74a09::<String_, String_>(
+        let _cmp = cmp_eq_impl_tagged_tagged_2::<String, String>(
             SlicedString::parent(
-                internal_Cast_T_SourceLocation_520_d1ea1::<String_, SlicedString>(
-                    slice.internal_op_deref_const_6bcd5(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
+                cast::<Tagged<String>, Tagged<SlicedString>, SlicedString, String>(slice.deref()).arrow(),
             ),
-            if IsConsString(parent.internal_op_deref_const_a21ff().base) {
+            if is_cons_string(parent.deref().base) {
                 ConsString::first(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
-                        parent.internal_op_deref_const_a21ff(),
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
+                    cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(parent.deref()).arrow(),
                 )
             } else {
-                parent.internal_op_deref_const_a21ff()
+                parent.deref()
             },
         );
-        rt::check!(_cmp, V8_Fatal, c"Cast<SlicedString>(*slice)->parent() == IsConsString(*parent) ? Tagged(Cast<ConsString>(*parent)->first()) : *parent");
-        rt::check!(
-            IsSeqString_Tagged_HeapObject(
+        rt::check!(_cmp, v8_fatal, c"Cast<SlicedString>(*slice)->parent() == IsConsString(*parent) ? Tagged(Cast<ConsString>(*parent)->first()) : *parent");
+        check!(
+            is_seq_string_heap_object(
                 SlicedString::parent(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, SlicedString>(
-                        slice.internal_op_deref_const_6bcd5(),
-                        SourceLocation::CurrentIfDebug()
-                    )
-                    .op_arrow()
+                    cast::<Tagged<String>, Tagged<SlicedString>, SlicedString, String>(slice.deref()).arrow()
                 )
                 .base
             ),
-            V8_Fatal,
             c"IsSeqString(Cast<SlicedString>(*slice)->parent())"
         );
-        rt::check!(
-            String_::IsFlat(slice.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"slice->IsFlat()"
-        );
+        check!(String::is_flat(slice.arrow().arrow().arrow()), c"slice->IsFlat()");
     }
 }
 
-pub static StringsTest_SliceFromCons_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_SLICE_FROM_CONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_SliceFromCons_Test_test_info_() {
-    *StringsTest_SliceFromCons_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_slice_from_cons_test_test_info() {
+    *STRINGS_TEST_SLICE_FROM_CONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e0f5);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestSliceFromConsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SliceFromCons".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3590,264 +3554,243 @@ pub unsafe fn start_StringsTest_SliceFromCons_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1311,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1311,
             ),
-            unique_ptr_e0f5::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_SliceFromCons_Test>>(TestFactoryImpl::<
-                    StringsTest_SliceFromCons_Test,
-                >::internal_new_7d0a8(
-                ));
+            UniquePtrStringsTestSliceFromConsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestSliceFromConsTest>>(
+                    TestFactoryImplVtable::<StringsTestSliceFromConsTest>::new_strings_test_slice_from_cons_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_SliceFromCons_Test {
+impl StringsTestSliceFromConsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_SLICE_FROM_CONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct StringsTestSliceFromConsTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestSliceFromConsTest),
+    pub delete: unsafe fn(*mut StringsTestSliceFromConsTest),
+    pub set_up: unsafe fn(*mut StringsTestSliceFromConsTest),
+    pub tear_down: unsafe fn(*mut StringsTestSliceFromConsTest),
+    pub test_body: unsafe fn(*mut StringsTestSliceFromConsTest),
+    pub setup: unsafe fn(*mut StringsTestSliceFromConsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_SLICE_FROM_CONS_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestSliceFromConsTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StringsTestSliceFromConsTestVtable {
+            destroy: StringsTestSliceFromConsTest::destroy,
+            delete: |p0| unsafe {
+                StringsTestSliceFromConsTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestSliceFromConsTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct OneByteVectorResource {
-    pub base: String__ExternalOneByteStringResource,
-    pub data_: base_Vector_d161b<i8>,
+    pub base: ExternalOneByteStringResource,
+    pub data: ConstVector<i8>,
+}
+
+impl OneByteVectorResource {
+    #[inline]
+    pub unsafe fn new(vector: ConstVector<i8>) -> Self {
+        let mut this = Self { base: ExternalOneByteStringResource::new(), data: vector };
+        this.base.base.vptr = &raw const ONE_BYTE_VECTOR_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
+    }
+
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> usize { (*this).data.length() as usize }
+
+    #[inline]
+    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).data.begin() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OneByteVectorResource_vtable {
+pub struct OneByteVectorResourceVtable {
     pub destroy: unsafe fn(*mut OneByteVectorResource),
     pub delete: unsafe fn(*mut OneByteVectorResource),
-    pub IsCacheable: unsafe fn(*const OneByteVectorResource) -> bool,
-    pub Unaccount: unsafe fn(*mut OneByteVectorResource, *mut Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const OneByteVectorResource) -> usize,
-    pub EstimateSharedMemoryUsage:
-        unsafe fn(*const OneByteVectorResource, *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder),
-    pub Dispose: unsafe fn(*mut OneByteVectorResource),
-    pub Lock: unsafe fn(*const OneByteVectorResource),
-    pub Unlock: unsafe fn(*const OneByteVectorResource),
+    pub is_cacheable: unsafe fn(*const OneByteVectorResource) -> bool,
+    pub unaccount: unsafe fn(*mut OneByteVectorResource, *mut Isolate),
+    pub estimate_memory_usage: unsafe fn(*const OneByteVectorResource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const OneByteVectorResource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut OneByteVectorResource),
+    pub lock: unsafe fn(*const OneByteVectorResource),
+    pub unlock: unsafe fn(*const OneByteVectorResource),
     pub data: unsafe fn(*const OneByteVectorResource) -> *const i8,
     pub length: unsafe fn(*const OneByteVectorResource) -> usize,
 }
 
-pub static OneByteVectorResource_VTABLE: rt::Const<(rt::VTable<OneByteVectorResource_vtable>,)> =
+pub static ONE_BYTE_VECTOR_RESOURCE_VTABLE: rt::Const<(rt::VTable<OneByteVectorResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: OneByteVectorResource_vtable {
-            destroy: OneByteVectorResource::dtor,
+        slots: OneByteVectorResourceVtable {
+            destroy: OneByteVectorResource::destroy,
             delete: |p0| unsafe {
-                OneByteVectorResource::dtor(p0);
+                OneByteVectorResource::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            IsCacheable: |p0| unsafe {
-                String__ExternalStringResourceBase::IsCacheable(p0 as *const String__ExternalStringResourceBase)
+            is_cacheable: |p0| unsafe {
+                ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase)
             },
-            Unaccount: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
+            unaccount: |p0, p1| unsafe {
+                ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
             },
-            EstimateMemoryUsage: |p0| unsafe {
-                String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
+            estimate_memory_usage: |p0| unsafe {
+                ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
             },
-            EstimateSharedMemoryUsage: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                    p0 as *const String__ExternalStringResourceBase,
-                    p1,
-                )
+            estimate_shared_memory_usage: |p0, p1| unsafe {
+                ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
             },
-            Dispose: |p0| unsafe {
-                String__ExternalStringResourceBase::Dispose(p0 as *mut String__ExternalStringResourceBase)
-            },
-            Lock: |p0| unsafe {
-                String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase)
-            },
-            Unlock: |p0| unsafe {
-                String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-            },
+            dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
+            lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+            unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
             data: OneByteVectorResource::data,
             length: OneByteVectorResource::length,
         },
     },));
 
-impl OneByteVectorResource {
-    #[inline]
-    pub unsafe fn new(vector: base_Vector_d161b<i8>) -> Self {
-        let mut this = Self { base: String__ExternalOneByteStringResource::new(), data_: vector };
-        this.base.base.vptr = &raw const OneByteVectorResource_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        String__ExternalOneByteStringResource::dtor(this as *mut String__ExternalOneByteStringResource);
-    }
-
-    #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).data_.length() as usize }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).data_.begin() }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternal_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestInternalizeExternalTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternal_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_InternalizeExternal_Test),
-    pub delete: unsafe fn(*mut StringsTest_InternalizeExternal_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_InternalizeExternal_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_InternalizeExternal_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_InternalizeExternal_Test),
-    pub Setup: unsafe fn(*mut StringsTest_InternalizeExternal_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_InternalizeExternal_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_InternalizeExternal_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_InternalizeExternal_Test_vtable {
-        destroy: StringsTest_InternalizeExternal_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_InternalizeExternal_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_InternalizeExternal_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_InternalizeExternal_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_InternalizeExternal_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(stress_incremental_marking, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            stress_incremental_marking,
-            &raw mut (*v8_flags.p()).stress_incremental_marking,
-            false,
+impl StringsTestInternalizeExternalTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            stress_incremental_marking =
+                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).stress_incremental_marking, false)
         );
-        let _stress_incremental_marking = rt::guard(stress_incremental_marking);
-        rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let factory = crate::src::execution::isolate::Isolate::factory(isolate);
+        rt::object!(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >
+            ))
+        );
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let factory = isolate::Isolate::factory(isolate);
         // This won't leak; the external string mechanism will call Dispose() on it.
         let resource = rt::new_at(
             rt::operator_new(size_of::<OneByteVectorResource>()) as *mut OneByteVectorResource,
-            OneByteVectorResource::new(base_Vector_d161b::<i8>::new_T_usize(c"prop-1234".as_ptr(), 9)),
+            OneByteVectorResource::new(ConstVector::<i8>::with_data(c"prop-1234".as_ptr(), 9)),
         );
         {
-            let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-            )));
-            let ext_string = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewExternalOneByte(
-                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-                    ),
-                    resource as *mut String__ExternalOneByteStringResource,
+            let _scope = rt::scoped(HandleScope::new(
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                 ),
-            );
-            let string = Utils::OpenHandle_String__ptr(
-                Local::<crate::include::v8_primitive::String_>::op_deref(&raw const ext_string),
-                false,
-            );
-            rt::check!(
-                IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"IsExternalString(*string)"
-            );
-            rt::check!(
-                !IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"!IsInternalizedString(*string)"
-            );
-            rt::check!(
-                !HeapLayout::InYoungGeneration_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
+            ));
+            let ext_string =
+                MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_external_one_byte(
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    ),
+                    resource as *mut ExternalOneByteStringResource,
+                ));
+            let string = Utils::open_handle_ptr(Local::<v8_primitive::String>::deref(&raw const ext_string));
+            check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
+            check!(!is_internalized_string_heap_object(string.deref().base), c"!IsInternalizedString(*string)");
+            check!(
+                !HeapLayout::in_young_generation_heap_object(string.deref().base),
                 c"!i::HeapLayout::InYoungGeneration(*string)"
             );
-            crate::src::execution::isolate::Isolate::string_table(isolate);
-            let _cmp = CmpEQImpl_usize_usize(
-                StringTable::TryStringToIndexOrLookupExisting(
+            isolate::Isolate::string_table(isolate);
+            let _cmp = cmp_eq_impl_usize_2(
+                StringTable::try_string_to_index_or_lookup_existing(
                     isolate,
-                    HeapObject::ptr(string.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
+                    HeapObject::ptr(string.arrow().arrow() as *const HeapObject),
                 ),
-                Smi::FromInt(kNotFound).base.ptr(),
+                Smi::from_int(NOT_FOUND).base.ptr(),
             );
-            rt::check!(_cmp, V8_Fatal, c"isolate->string_table()->TryStringToIndexOrLookupExisting( isolate, string->ptr()) == Smi::FromInt(ResultSentinel::kNotFound).ptr()");
-            Factory::InternalizeName_String_(factory, string);
-            rt::check!(
-                IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"IsExternalString(*string)"
-            );
-            rt::check!(
-                IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"IsInternalizedString(*string)"
-            );
-            rt::check!(
-                !HeapLayout::InYoungGeneration_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
+            rt::check!(_cmp, v8_fatal, c"isolate->string_table()->TryStringToIndexOrLookupExisting( isolate, string->ptr()) == Smi::FromInt(ResultSentinel::kNotFound).ptr()");
+            Factory::internalize_name_string(factory, string);
+            check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
+            check!(is_internalized_string_heap_object(string.deref().base), c"IsInternalizedString(*string)");
+            check!(
+                !HeapLayout::in_young_generation_heap_object(string.deref().base),
                 c"!i::HeapLayout::InYoungGeneration(*string)"
             );
         }
-        TestWithIsolate::InvokeMajorGC(
-            this as *mut TestWithIsolate,
-            std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
-        );
-        TestWithIsolate::InvokeMajorGC(
-            this as *mut TestWithIsolate,
-            std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
-        );
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::invoke_major_gc(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, std::ptr::null_mut::<isolate::Isolate>());
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::invoke_major_gc(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, std::ptr::null_mut::<isolate::Isolate>());
     }
 }
 
-pub static StringsTest_InternalizeExternal_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_InternalizeExternal_Test_test_info_() {
-    *StringsTest_InternalizeExternal_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_internalize_external_test_test_info() {
+    *STRINGS_TEST_INTERNALIZE_EXTERNAL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_583c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InternalizeExternal".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3858,213 +3801,190 @@ pub unsafe fn start_StringsTest_InternalizeExternal_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1347,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1347,
             ),
-            unique_ptr_583c::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<StringsTest_InternalizeExternal_Test>>(TestFactoryImpl::<
-                        StringsTest_InternalizeExternal_Test,
-                    >::internal_new_d1ccb(
-                    ));
+            UniquePtrStringsTestInternalizeExternalTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalTest>::new_strings_test_internalize_external_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_InternalizeExternal_Test {
+impl StringsTestInternalizeExternalTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_Regress1402187_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_Regress1402187_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_Regress1402187_Test),
-    pub delete: unsafe fn(*mut StringsTest_Regress1402187_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_Regress1402187_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_Regress1402187_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_Regress1402187_Test),
-    pub Setup: unsafe fn(*mut StringsTest_Regress1402187_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_Regress1402187_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_Regress1402187_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StringsTest_Regress1402187_Test_vtable {
-            destroy: StringsTest_Regress1402187_Test::dtor,
-            delete: |p0| unsafe {
-                StringsTest_Regress1402187_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_Regress1402187_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl StringsTest_Regress1402187_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const StringsTest_Regress1402187_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let factory = crate::src::execution::isolate::Isolate::factory(isolate);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestInternalizeExternalTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestInternalizeExternalTest),
+    pub delete: unsafe fn(*mut StringsTestInternalizeExternalTest),
+    pub set_up: unsafe fn(*mut StringsTestInternalizeExternalTest),
+    pub tear_down: unsafe fn(*mut StringsTestInternalizeExternalTest),
+    pub test_body: unsafe fn(*mut StringsTestInternalizeExternalTest),
+    pub setup: unsafe fn(*mut StringsTestInternalizeExternalTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestInternalizeExternalTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestInternalizeExternalTestVtable {
+        destroy: StringsTestInternalizeExternalTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestInternalizeExternalTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestInternalizeExternalTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestRegress1402187Test {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestRegress1402187Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let factory = isolate::Isolate::factory(isolate);
         // This won't leak; the external string mechanism will call Dispose() on it.
         let resource = rt::new_at(
             rt::operator_new(size_of::<OneByteVectorResource>()) as *mut OneByteVectorResource,
-            OneByteVectorResource::new(base_Vector_d161b::<i8>::new_T_usize(
-                StringsTest_Regress1402187_Test_TestBody_ext_string_content.p() as *const i8,
-                19,
-            )),
+            OneByteVectorResource::new(ConstVector::<i8>::with_data(EXT_STRING_CONTENT.p() as *const i8, 19)),
         );
-        let fake_hash = Name::CreateHashFieldValue(4711, name_hash_field_type::kHash);
+        let fake_hash = Name::create_hash_field_value(4711, HashFieldType::Hash);
         {
-            let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-            )));
+            let _scope = rt::scoped(HandleScope::new(
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                ),
+            ));
             // Internalize a string with the same hash to ensure collision.
-            let intern = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+            let intern = FactoryBase::<Factory>::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
                 c"internalized1234567".as_ptr(),
-                allocation_type::kOld,
+                AllocationType::Old,
             );
-            Name::set_raw_hash_field(intern.internal_op_arrow_const_e867b().op_arrow() as *mut Name, fake_hash);
-            Factory::InternalizeName_String_(factory, intern);
-            rt::check!(
-                IsInternalizedString_Tagged_HeapObject(intern.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"IsInternalizedString(*intern)"
-            );
-            let ext_string = Utils::ToLocal_Handle_String_(
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+            Name::set_raw_hash_field(intern.arrow().arrow() as *mut Name, fake_hash);
+            Factory::internalize_name_string(factory, intern);
+            check!(is_internalized_string_heap_object(intern.deref().base), c"IsInternalizedString(*intern)");
+            let ext_string =
+                Utils::to_local::<String, v8_primitive::String>(FactoryBase::<Factory>::new_string_from_ascii_checked(
                     factory as *mut FactoryBase<Factory>,
-                    StringsTest_Regress1402187_Test_TestBody_ext_string_content.p() as *const i8,
-                    allocation_type::kOld,
-                ),
-            );
-            rt::check!(
-                crate::include::v8_primitive::String_::MakeExternal_Isolate_ptr_ExternalOneByteStringResource_ptr(
-                    Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const ext_string),
-                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>
+                    EXT_STRING_CONTENT.p() as *const i8,
+                    AllocationType::Old,
+                ));
+            check!(
+                v8_primitive::String::make_external_isolate_external_one_byte_string_resource(
+                    Local::<v8_primitive::String>::arrow(&raw const ext_string),
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
                     ),
-                    resource as *mut String__ExternalOneByteStringResource
+                    resource as *mut ExternalOneByteStringResource
                 ),
-                V8_Fatal,
                 c"ext_string->MakeExternal(v8_isolate(), resource)"
             );
-            let mut string = Utils::OpenHandle_String__ptr(
-                Local::<crate::include::v8_primitive::String_>::op_deref(&raw const ext_string),
-                false,
-            );
-            Name::set_raw_hash_field(string.internal_op_arrow_const_e867b().op_arrow() as *mut Name, fake_hash);
-            rt::check!(
-                IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"IsExternalString(*string)"
-            );
-            rt::check!(
-                !StringShape::new_Tagged_String_(string.internal_op_deref_const_a21ff()).IsUncachedExternal(),
-                V8_Fatal,
+            let mut string = Utils::open_handle_ptr(Local::<v8_primitive::String>::deref(&raw const ext_string));
+            Name::set_raw_hash_field(string.arrow().arrow() as *mut Name, fake_hash);
+            check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
+            check!(
+                !StringShape::new(string.deref()).is_uncached_external(),
                 c"!StringShape(*string).IsUncachedExternal()"
             );
-            rt::check!(
-                !IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"!IsInternalizedString(*string)"
-            );
-            rt::check!(
-                !String_::Equals_Isolate_ptr(
+            check!(!is_internalized_string_heap_object(string.deref().base), c"!IsInternalizedString(*string)");
+            check!(
+                !String::equals_isolate(
                     isolate,
-                    DirectHandle::<String_>::internal_new_T_674_f08ef(string),
-                    DirectHandle::<String_>::internal_new_T_674_f08ef(intern)
+                    DirectHandle::<String>::from_handle(string),
+                    DirectHandle::<String>::from_handle(intern)
                 ),
-                V8_Fatal,
                 c"!String::Equals(isolate, string, intern)"
             );
-            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-                Name::hash(string.internal_op_arrow_const_e867b().op_arrow() as *const Name),
-                Name::hash(intern.internal_op_arrow_const_e867b().op_arrow() as *const Name),
+            check_eq_2!(
+                Name::hash(string.arrow().arrow() as *const Name),
+                Name::hash(intern.arrow().arrow() as *const Name),
+                c"string->hash() == intern->hash()"
             );
-            rt::check!(_cmp, V8_Fatal, c"string->hash() == intern->hash()");
-            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-                String_::length(string.internal_op_arrow_const_e867b().op_arrow()),
-                String_::length(intern.internal_op_arrow_const_e867b().op_arrow()),
+            check_eq_2!(
+                String::length(string.arrow().arrow()),
+                String::length(intern.arrow().arrow()),
+                c"string->length() == intern->length()"
             );
-            rt::check!(_cmp, V8_Fatal, c"string->length() == intern->length()");
-            crate::src::execution::isolate::Isolate::string_table(isolate);
-            let _cmp = CmpEQImpl_usize_usize(
-                StringTable::TryStringToIndexOrLookupExisting(
+            isolate::Isolate::string_table(isolate);
+            let _cmp = cmp_eq_impl_usize_2(
+                StringTable::try_string_to_index_or_lookup_existing(
                     isolate,
-                    HeapObject::ptr(string.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
+                    HeapObject::ptr(string.arrow().arrow() as *const HeapObject),
                 ),
-                Smi::FromInt(kNotFound).base.ptr(),
+                Smi::from_int(NOT_FOUND).base.ptr(),
             );
-            rt::check!(_cmp, V8_Fatal, c"isolate->string_table()->TryStringToIndexOrLookupExisting( isolate, string->ptr()) == Smi::FromInt(ResultSentinel::kNotFound).ptr()");
-            string = Factory::InternalizeString_String_(factory, string);
-            rt::check!(
-                IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"IsExternalString(*string)"
-            );
-            rt::check!(
-                IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-                V8_Fatal,
-                c"IsInternalizedString(*string)"
-            );
+            rt::check!(_cmp, v8_fatal, c"isolate->string_table()->TryStringToIndexOrLookupExisting( isolate, string->ptr()) == Smi::FromInt(ResultSentinel::kNotFound).ptr()");
+            string = Factory::internalize_string_string(factory, string);
+            check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
+            check!(is_internalized_string_heap_object(string.deref().base), c"IsInternalizedString(*string)");
         }
-        TestWithIsolate::InvokeMajorGC(
-            this as *mut TestWithIsolate,
-            std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
-        );
-        TestWithIsolate::InvokeMajorGC(
-            this as *mut TestWithIsolate,
-            std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
-        );
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::invoke_major_gc(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, std::ptr::null_mut::<isolate::Isolate>());
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::invoke_major_gc(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, std::ptr::null_mut::<isolate::Isolate>());
     }
 }
 
-pub static StringsTest_Regress1402187_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_REGRESS1402187_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_Regress1402187_Test_test_info_() {
-    *StringsTest_Regress1402187_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_regress1402187_test_test_info() {
+    *STRINGS_TEST_REGRESS1402187_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f7bf);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestRegress1402187Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Regress1402187".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4075,179 +3995,159 @@ pub unsafe fn start_StringsTest_Regress1402187_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1376,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1376,
             ),
-            unique_ptr_f7bf::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_Regress1402187_Test>>(TestFactoryImpl::<
-                    StringsTest_Regress1402187_Test,
-                >::internal_new_a165d(
-                ));
+            UniquePtrStringsTestRegress1402187Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestRegress1402187Test>>(
+                    TestFactoryImplVtable::<StringsTestRegress1402187Test>::new_strings_test_regress1402187_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_Regress1402187_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
 /// This won't leak; the external string mechanism will call Dispose() on it.
-pub static StringsTest_Regress1402187_Test_TestBody_ext_string_content: rt::Const<[i8; 20]> =
-    rt::Const::new(rt::chars(b"prop-1234567890asdf"));
+pub static EXT_STRING_CONTENT: rt::Const<[i8; 20]> = rt::Const::new(rt::chars(b"prop-1234567890asdf"));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_SliceFromExternal_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_SliceFromExternal_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_SliceFromExternal_Test),
-    pub delete: unsafe fn(*mut StringsTest_SliceFromExternal_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_SliceFromExternal_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_SliceFromExternal_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_SliceFromExternal_Test),
-    pub Setup: unsafe fn(*mut StringsTest_SliceFromExternal_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_SliceFromExternal_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_SliceFromExternal_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_SliceFromExternal_Test_vtable {
-        destroy: StringsTest_SliceFromExternal_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_SliceFromExternal_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_SliceFromExternal_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_SliceFromExternal_Test {
+impl StringsTestRegress1402187Test {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const StringsTest_SliceFromExternal_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const STRINGS_TEST_REGRESS1402187_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if !FlagValues::string_slices.to_bool() {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestRegress1402187TestVtable {
+    pub destroy: unsafe fn(*mut StringsTestRegress1402187Test),
+    pub delete: unsafe fn(*mut StringsTestRegress1402187Test),
+    pub set_up: unsafe fn(*mut StringsTestRegress1402187Test),
+    pub tear_down: unsafe fn(*mut StringsTestRegress1402187Test),
+    pub test_body: unsafe fn(*mut StringsTestRegress1402187Test),
+    pub setup: unsafe fn(*mut StringsTestRegress1402187Test) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_REGRESS1402187_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestRegress1402187TestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StringsTestRegress1402187TestVtable {
+            destroy: StringsTestRegress1402187Test::destroy,
+            delete: |p0| unsafe {
+                StringsTestRegress1402187Test::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestRegress1402187Test::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestSliceFromExternalTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestSliceFromExternalTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !FlagValues::STRING_SLICES.to_bool() {
             return;
         }
-        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
-            this as *const TestWithIsolate,
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
         ));
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
-        let mut resource = OneByteVectorResource::new(base_Vector_d161b::<i8>::new_T_usize(
-            c"abcdefghijklmnopqrstuvwxyz".as_ptr(),
-            26,
-        ));
-        let string = Factory::NewExternalStringFromOneByte(
-            factory,
-            &raw mut resource as *mut String__ExternalOneByteStringResource,
-        )
-        .ToHandleChecked();
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"IsExternalString(*string)"
-        );
-        let slice = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewSubString_String__Handle(
-            factory, string, 1, 25,
-        ));
-        rt::check!(
-            IsSlicedString_Tagged_HeapObject(slice.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsSlicedString(*slice)"
-        );
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"IsExternalString(*string)"
-        );
-        let _cmp = base_CmpEQImpl_T_T_424_74a09::<String_, String_>(
-            SlicedString::parent(
-                internal_Cast_T_SourceLocation_520_d1ea1::<String_, SlicedString>(
-                    slice.internal_op_deref_const_6bcd5(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
-            string.internal_op_deref_const_a21ff(),
+        ));
+        let mut resource =
+            OneByteVectorResource::new(ConstVector::<i8>::with_data(c"abcdefghijklmnopqrstuvwxyz".as_ptr(), 26));
+        let string = Factory::new_external_string_from_one_byte(
+            factory,
+            &raw mut resource as *mut ExternalOneByteStringResource,
+        )
+        .to_handle_checked();
+        check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
+        let slice = DirectHandle::<String>::from_handle(Factory::new_sub_string_handle(factory, string, 1, 25));
+        check!(is_sliced_string_heap_object(slice.deref().base), c"IsSlicedString(*slice)");
+        check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
+        let _cmp = cmp_eq_impl_tagged_tagged_2::<String, String>(
+            SlicedString::parent(
+                cast::<Tagged<String>, Tagged<SlicedString>, SlicedString, String>(slice.deref()).arrow(),
+            ),
+            string.deref(),
         );
-        rt::check!(_cmp, V8_Fatal, c"Cast<SlicedString>(*slice)->parent() == *string");
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(
+        rt::check!(_cmp, v8_fatal, c"Cast<SlicedString>(*slice)->parent() == *string");
+        check!(
+            is_external_string_heap_object(
                 SlicedString::parent(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, SlicedString>(
-                        slice.internal_op_deref_const_6bcd5(),
-                        SourceLocation::CurrentIfDebug()
-                    )
-                    .op_arrow()
+                    cast::<Tagged<String>, Tagged<SlicedString>, SlicedString, String>(slice.deref()).arrow()
                 )
                 .base
             ),
-            V8_Fatal,
             c"IsExternalString(Cast<SlicedString>(*slice)->parent())"
         );
-        rt::check!(
-            String_::IsFlat(slice.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"slice->IsFlat()"
-        );
+        check!(String::is_flat(slice.arrow().arrow().arrow()), c"slice->IsFlat()");
         // This avoids the GC from trying to free stack allocated resources.
-        ExternalString::ReleaseResourceForTesting(
-            internal_Cast_T_SourceLocation_520_d4b93::<String_, ExternalString>(
-                string,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .internal_op_arrow_const_e867b()
-            .op_arrow(),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        ExternalString::release_resource_for_testing(cast::<Handle<String>, Handle<ExternalString>, ExternalString, String>(string).arrow().arrow(), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
     }
 }
 
-pub static StringsTest_SliceFromExternal_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_SLICE_FROM_EXTERNAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_SliceFromExternal_Test_test_info_() {
-    *StringsTest_SliceFromExternal_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_slice_from_external_test_test_info() {
+    *STRINGS_TEST_SLICE_FROM_EXTERNAL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_65b4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestSliceFromExternalTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SliceFromExternal".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4258,45 +4158,88 @@ pub unsafe fn start_StringsTest_SliceFromExternal_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1419,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1419,
             ),
-            unique_ptr_65b4::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_SliceFromExternal_Test>>(TestFactoryImpl::<
-                    StringsTest_SliceFromExternal_Test,
-                >::internal_new_6cb93(
-                ));
+            UniquePtrStringsTestSliceFromExternalTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestSliceFromExternalTest>>(TestFactoryImplVtable::<StringsTestSliceFromExternalTest>::new_strings_test_slice_from_external_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_SliceFromExternal_Test {
+impl StringsTestSliceFromExternalTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_SLICE_FROM_EXTERNAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
-pub unsafe fn ExternalizeDuringJsonStringifyCallback(args: *const FunctionCallbackInfo<Value>) {
-    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(args);
-    let context = Isolate::GetCurrentContext(isolate);
-    let key = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
-        Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestSliceFromExternalTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestSliceFromExternalTest),
+    pub delete: unsafe fn(*mut StringsTestSliceFromExternalTest),
+    pub set_up: unsafe fn(*mut StringsTestSliceFromExternalTest),
+    pub tear_down: unsafe fn(*mut StringsTestSliceFromExternalTest),
+    pub test_body: unsafe fn(*mut StringsTestSliceFromExternalTest),
+    pub setup: unsafe fn(*mut StringsTestSliceFromExternalTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_SLICE_FROM_EXTERNAL_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestSliceFromExternalTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestSliceFromExternalTestVtable {
+        destroy: StringsTestSliceFromExternalTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestSliceFromExternalTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestSliceFromExternalTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub unsafe fn externalize_during_json_stringify_callback(args: *const FunctionCallbackInfo<Value>) {
+    let isolate = FunctionCallbackInfo::<Value>::get_isolate(args);
+    let context = Isolate::get_current_context(isolate);
+    let key = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+        Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
             context,
-            crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<2, 2>(
+            v8_primitive::String::new_from_utf8_literal_with_type::<2, 2>(
                 isolate,
                 rt::literal(b"p\0"),
-                new_string_type::kNormal,
+                NewStringType::Normal,
             ),
             std::ptr::null_mut::<ScriptOrigin>(),
         ))),
@@ -4304,135 +4247,101 @@ pub unsafe fn ExternalizeDuringJsonStringifyCallback(args: *const FunctionCallba
     ));
     let resource = rt::new_at(
         rt::operator_new(size_of::<OneByteVectorResource>()) as *mut OneByteVectorResource,
-        OneByteVectorResource::new(base_Vector_d161b::<i8>::new_T_usize(
-            ExternalizeDuringJsonStringifyCallback_ext_string_content.p() as *const i8,
+        OneByteVectorResource::new(ConstVector::<i8>::with_data(
+            EXTERNALIZE_DURING_JSON_STRINGIFY_CALLBACK_EXT_STRING_CONTENT.p() as *const i8,
             19,
         )),
     );
-    rt::check!(
-        crate::include::v8_primitive::String_::MakeExternal_Isolate_ptr_ExternalOneByteStringResource_ptr(
-            crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const key) as *mut Data),
+    check!(
+        v8_primitive::String::make_external_isolate_external_one_byte_string_resource(
+            v8_primitive::String::cast(Local::<Value>::deref(&raw const key) as *mut Data),
             isolate,
-            resource as *mut String__ExternalOneByteStringResource
+            resource as *mut ExternalOneByteStringResource
         ),
-        V8_Fatal,
         c"v8::String::Cast(*key)->MakeExternal(isolate, resource)"
     );
 }
 
-pub static ExternalizeDuringJsonStringifyCallback_ext_string_content: rt::Const<[i8; 20]> =
+pub static EXTERNALIZE_DURING_JSON_STRINGIFY_CALLBACK_EXT_STRING_CONTENT: rt::Const<[i8; 20]> =
     rt::Const::new(rt::chars(b"prop-1234567890asdf"));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_ExternalizeDuringJsonStringify_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestExternalizeDuringJsonStringifyTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_ExternalizeDuringJsonStringify_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_ExternalizeDuringJsonStringify_Test),
-    pub delete: unsafe fn(*mut StringsTest_ExternalizeDuringJsonStringify_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_ExternalizeDuringJsonStringify_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_ExternalizeDuringJsonStringify_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_ExternalizeDuringJsonStringify_Test),
-    pub Setup:
-        unsafe fn(*mut StringsTest_ExternalizeDuringJsonStringify_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_ExternalizeDuringJsonStringify_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_ExternalizeDuringJsonStringify_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_ExternalizeDuringJsonStringify_Test_vtable {
-        destroy: StringsTest_ExternalizeDuringJsonStringify_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_ExternalizeDuringJsonStringify_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_ExternalizeDuringJsonStringify_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_ExternalizeDuringJsonStringify_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_ExternalizeDuringJsonStringify_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+impl StringsTestExternalizeDuringJsonStringifyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let global = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
-        Template::Set_Isolate_ptr(
-            Local::<ObjectTemplate>::op_arrow(&raw const global) as *mut Template,
+        let global = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        Template::set_isolate(
+            Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
             isolate,
             c"callExternal".as_ptr(),
-            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(ExternalizeDuringJsonStringifyCallback),
+                Some(externalize_during_json_stringify_callback),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
                 0,
-                constructor_behavior::kAllow,
-                side_effect_type::kHasSideEffect,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
                 std::ptr::null::<CFunction>(),
                 0,
                 0,
                 0,
             )),
-            None_,
+            NONE,
         );
-        let local_context = Context::New(
+        let local_context = Context::make(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global),
+            MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, local_context);
-        let _context_scope = rt::guard(context_scope);
-        let stringified = TestWithIsolate::RunJS_Local_Context_i8_ptr(
-            this as *mut TestWithIsolate,
+        rt::object!(context_scope = ContextScope::construct(local_context));
+        let stringified = WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::run_js_context(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
             local_context,
-            StringsTest_ExternalizeDuringJsonStringify_Test_TestBody_script.p() as *const i8,
+            TEST_BODY_SCRIPT.p() as *const i8,
         );
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<crate::include::v8_primitive::String_>::op_arrow(&crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<59, 59>(isolate, rt::literal(b"[{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}]\0"), new_string_type::kNormal)) as *const Value, local_context, stringified)), V8_Fatal, c"v8::String::NewFromUtf8Literal( isolate, R\"([{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}])\") ->Equals(local_context, stringified) .FromJust()");
+        check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<v8_primitive::String>::arrow(&v8_primitive::String::new_from_utf8_literal_with_type::<59, 59>(isolate, rt::literal(b"[{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}]\0"), NewStringType::Normal)) as *const Value, local_context, stringified)), c"v8::String::NewFromUtf8Literal( isolate, R\"([{\"prop-1234567890asdf\":3},null,{\"prop-1234567890asdf\":4}])\") ->Equals(local_context, stringified) .FromJust()");
     }
 }
 
-pub static StringsTest_ExternalizeDuringJsonStringify_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_EXTERNALIZE_DURING_JSON_STRINGIFY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_ExternalizeDuringJsonStringify_Test_test_info_() {
-    *StringsTest_ExternalizeDuringJsonStringify_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_externalize_during_json_stringify_test_test_info() {
+    *STRINGS_TEST_EXTERNALIZE_DURING_JSON_STRINGIFY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4d7d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestExternalizeDuringJsonStringifyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ExternalizeDuringJsonStringify".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4443,155 +4352,170 @@ pub unsafe fn start_StringsTest_ExternalizeDuringJsonStringify_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1454,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1454,
             ),
-            unique_ptr_4d7d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_ExternalizeDuringJsonStringify_Test>>(
-                    TestFactoryImpl::<StringsTest_ExternalizeDuringJsonStringify_Test>::internal_new_3eb23(),
-                );
+            UniquePtrStringsTestExternalizeDuringJsonStringifyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestExternalizeDuringJsonStringifyTest>>(TestFactoryImplVtable::<StringsTestExternalizeDuringJsonStringifyTest>::new_strings_test_externalize_during_json_stringify_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_ExternalizeDuringJsonStringify_Test {
+pub static TEST_BODY_SCRIPT: rt::Const<[i8; 136]> = rt::Const::new(rt::chars(b"\n    var p = \"prop-1234567890asdf\";\n    JSON.stringify([\n      { [p]: 3 },\n      { toJSON: callExternal },\n      { [p]: 4 },\n    ]);\n  "));
+
+impl StringsTestExternalizeDuringJsonStringifyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-pub static StringsTest_ExternalizeDuringJsonStringify_Test_TestBody_script: rt::Const<[i8; 136]> = rt::Const::new(rt::chars(b"\n    var p = \"prop-1234567890asdf\";\n    JSON.stringify([\n      { [p]: 3 },\n      { toJSON: callExternal },\n      { [p]: 4 },\n    ]);\n  "));
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_TrivialSlice_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_TrivialSlice_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_TrivialSlice_Test),
-    pub delete: unsafe fn(*mut StringsTest_TrivialSlice_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_TrivialSlice_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_TrivialSlice_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_TrivialSlice_Test),
-    pub Setup: unsafe fn(*mut StringsTest_TrivialSlice_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_TrivialSlice_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_TrivialSlice_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StringsTest_TrivialSlice_Test_vtable {
-            destroy: StringsTest_TrivialSlice_Test::dtor,
-            delete: |p0| unsafe {
-                StringsTest_TrivialSlice_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_TrivialSlice_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl StringsTest_TrivialSlice_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const StringsTest_TrivialSlice_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const STRINGS_TEST_EXTERNALIZE_DURING_JSON_STRINGIFY_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestExternalizeDuringJsonStringifyTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestExternalizeDuringJsonStringifyTest),
+    pub delete: unsafe fn(*mut StringsTestExternalizeDuringJsonStringifyTest),
+    pub set_up: unsafe fn(*mut StringsTestExternalizeDuringJsonStringifyTest),
+    pub tear_down: unsafe fn(*mut StringsTestExternalizeDuringJsonStringifyTest),
+    pub test_body: unsafe fn(*mut StringsTestExternalizeDuringJsonStringifyTest),
+    pub setup: unsafe fn(*mut StringsTestExternalizeDuringJsonStringifyTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_EXTERNALIZE_DURING_JSON_STRINGIFY_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestExternalizeDuringJsonStringifyTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestExternalizeDuringJsonStringifyTestVtable {
+        destroy: StringsTestExternalizeDuringJsonStringifyTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestExternalizeDuringJsonStringifyTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestExternalizeDuringJsonStringifyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestTrivialSliceTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestTrivialSliceTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // This tests whether a slice that contains the entire parent string
         // actually creates a new string (it should not).
-        if !FlagValues::string_slices.to_bool() {
+        if !FlagValues::STRING_SLICES.to_bool() {
             return;
         }
-        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
-            this as *const TestWithIsolate,
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
         ));
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         let init: *const i8 = c"var str = 'abcdefghijklmnopqrstuvwxyz';".as_ptr();
         let check: *const i8 = c"str.slice(0,26)".as_ptr();
         let crosscheck: *const i8 = c"str.slice(1,25)".as_ptr();
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, init);
-        let mut result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, check);
-        rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-        let mut string = Utils::OpenHandle_String__ptr(
-            crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const result) as *mut Data),
-            false,
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            init,
         );
-        rt::check!(
-            !IsSlicedString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"!IsSlicedString(*string)"
-        );
-        string = Factory::NewSubString_String__Handle(factory, string, 0, 26);
-        rt::check!(
-            !IsSlicedString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"!IsSlicedString(*string)"
-        );
-        result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, crosscheck);
-        rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-        string = Utils::OpenHandle_String__ptr(
-            crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const result) as *mut Data),
-            false,
-        );
-        rt::check!(
-            IsSlicedString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"IsSlicedString(*string)"
-        );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        let mut result =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                check,
+            );
+        check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
+        let mut string =
+            Utils::open_handle_ptr(v8_primitive::String::cast(Local::<Value>::deref(&raw const result) as *mut Data));
+        check!(!is_sliced_string_heap_object(string.deref().base), c"!IsSlicedString(*string)");
+        string = Factory::new_sub_string_handle(factory, string, 0, 26);
+        check!(!is_sliced_string_heap_object(string.deref().base), c"!IsSlicedString(*string)");
+        result =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                crosscheck,
+            );
+        check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
+        string =
+            Utils::open_handle_ptr(v8_primitive::String::cast(Local::<Value>::deref(&raw const result) as *mut Data));
+        check!(is_sliced_string_heap_object(string.deref().base), c"IsSlicedString(*string)");
+        check_eq!(
             0,
             strcmp(
                 c"bcdefghijklmnopqrstuvwxy".as_ptr(),
-                rt::scoped(String_::ToCString(
-                    string.internal_op_arrow_const_e867b().op_arrow(),
-                    std::ptr::null_mut::<usize>(),
-                ))
-                .0
-                .get(),
+                rt::scoped(String::to_c_string(string.arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
             ),
+            c"0 == strcmp(\"bcdefghijklmnopqrstuvwxy\", string->ToCString().get())"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"bcdefghijklmnopqrstuvwxy\", string->ToCString().get())");
     }
 }
 
-pub static StringsTest_TrivialSlice_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_TRIVIAL_SLICE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_TrivialSlice_Test_test_info_() {
-    *StringsTest_TrivialSlice_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_trivial_slice_test_test_info() {
+    *STRINGS_TEST_TRIVIAL_SLICE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_eea4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestTrivialSliceTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TrivialSlice".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4602,186 +4526,188 @@ pub unsafe fn start_StringsTest_TrivialSlice_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1480,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1480,
             ),
-            unique_ptr_eea4::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_TrivialSlice_Test>>(TestFactoryImpl::<
-                    StringsTest_TrivialSlice_Test,
-                >::internal_new_e956f(
-                ));
+            UniquePtrStringsTestTrivialSliceTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestTrivialSliceTest>>(
+                    TestFactoryImplVtable::<StringsTestTrivialSliceTest>::new_strings_test_trivial_slice_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_TrivialSlice_Test {
+impl StringsTestTrivialSliceTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_TRIVIAL_SLICE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_SliceFromSlice_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestTrivialSliceTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestTrivialSliceTest),
+    pub delete: unsafe fn(*mut StringsTestTrivialSliceTest),
+    pub set_up: unsafe fn(*mut StringsTestTrivialSliceTest),
+    pub tear_down: unsafe fn(*mut StringsTestTrivialSliceTest),
+    pub test_body: unsafe fn(*mut StringsTestTrivialSliceTest),
+    pub setup: unsafe fn(*mut StringsTestTrivialSliceTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_SliceFromSlice_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_SliceFromSlice_Test),
-    pub delete: unsafe fn(*mut StringsTest_SliceFromSlice_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_SliceFromSlice_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_SliceFromSlice_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_SliceFromSlice_Test),
-    pub Setup: unsafe fn(*mut StringsTest_SliceFromSlice_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_SliceFromSlice_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_SliceFromSlice_Test_vtable>,)> =
+pub static STRINGS_TEST_TRIVIAL_SLICE_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestTrivialSliceTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: StringsTest_SliceFromSlice_Test_vtable {
-            destroy: StringsTest_SliceFromSlice_Test::dtor,
+        slots: StringsTestTrivialSliceTestVtable {
+            destroy: StringsTestTrivialSliceTest::destroy,
             delete: |p0| unsafe {
-                StringsTest_SliceFromSlice_Test::dtor(p0);
+                StringsTestTrivialSliceTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_SliceFromSlice_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestTrivialSliceTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl StringsTest_SliceFromSlice_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_SliceFromSlice_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestSliceFromSliceTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl StringsTestSliceFromSliceTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // This tests whether a slice that contains the entire parent string
         // actually creates a new string (it should not).
-        if !FlagValues::string_slices.to_bool() {
+        if !FlagValues::STRING_SLICES.to_bool() {
             return;
         }
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         let init: *const i8 = c"var str = 'abcdefghijklmnopqrstuvwxyz';".as_ptr();
         let slice: *const i8 = c"var slice = ''; slice = str.slice(1,-1); slice".as_ptr();
         let slice_from_slice: *const i8 = c"slice.slice(1,-1);".as_ptr();
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, init);
-        let mut result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, slice);
-        rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-        let mut string = Utils::OpenDirectHandle_String__ptr(
-            crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const result) as *mut Data),
-            false,
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            init,
         );
-        rt::check!(
-            IsSlicedString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsSlicedString(*string)"
-        );
-        rt::check!(
-            IsSeqString_Tagged_HeapObject(
+        let mut result =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                slice,
+            );
+        check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
+        let mut string = Utils::open_direct_handle_string(v8_primitive::String::cast(Local::<Value>::deref(
+            &raw const result,
+        ) as *mut Data));
+        check!(is_sliced_string_heap_object(string.deref().base), c"IsSlicedString(*string)");
+        check!(
+            is_seq_string_heap_object(
                 SlicedString::parent(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, SlicedString>(
-                        string.internal_op_deref_const_6bcd5(),
-                        SourceLocation::CurrentIfDebug()
-                    )
-                    .op_arrow()
+                    cast::<Tagged<String>, Tagged<SlicedString>, SlicedString, String>(string.deref()).arrow()
                 )
                 .base
             ),
-            V8_Fatal,
             c"IsSeqString(Cast<SlicedString>(*string)->parent())"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
             strcmp(
                 c"bcdefghijklmnopqrstuvwxy".as_ptr(),
-                rt::scoped(String_::ToCString(
-                    string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    std::ptr::null_mut::<usize>(),
-                ))
-                .0
-                .get(),
+                rt::scoped(String::to_c_string(string.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
             ),
+            c"0 == strcmp(\"bcdefghijklmnopqrstuvwxy\", string->ToCString().get())"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"bcdefghijklmnopqrstuvwxy\", string->ToCString().get())");
-        result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, slice_from_slice);
-        rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-        string = Utils::OpenDirectHandle_String__ptr(
-            crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const result) as *mut Data),
-            false,
-        );
-        rt::check!(
-            IsSlicedString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsSlicedString(*string)"
-        );
-        rt::check!(
-            IsSeqString_Tagged_HeapObject(
+        result =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                slice_from_slice,
+            );
+        check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
+        string = Utils::open_direct_handle_string(v8_primitive::String::cast(
+            Local::<Value>::deref(&raw const result) as *mut Data
+        ));
+        check!(is_sliced_string_heap_object(string.deref().base), c"IsSlicedString(*string)");
+        check!(
+            is_seq_string_heap_object(
                 SlicedString::parent(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, SlicedString>(
-                        string.internal_op_deref_const_6bcd5(),
-                        SourceLocation::CurrentIfDebug()
-                    )
-                    .op_arrow()
+                    cast::<Tagged<String>, Tagged<SlicedString>, SlicedString, String>(string.deref()).arrow()
                 )
                 .base
             ),
-            V8_Fatal,
             c"IsSeqString(Cast<SlicedString>(*string)->parent())"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
             strcmp(
                 c"cdefghijklmnopqrstuvwx".as_ptr(),
-                rt::scoped(String_::ToCString(
-                    string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    std::ptr::null_mut::<usize>(),
-                ))
-                .0
-                .get(),
+                rt::scoped(String::to_c_string(string.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
             ),
+            c"0 == strcmp(\"cdefghijklmnopqrstuvwx\", string->ToCString().get())"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"cdefghijklmnopqrstuvwx\", string->ToCString().get())");
     }
 }
 
-pub static StringsTest_SliceFromSlice_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_SLICE_FROM_SLICE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_SliceFromSlice_Test_test_info_() {
-    *StringsTest_SliceFromSlice_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_slice_from_slice_test_test_info() {
+    *STRINGS_TEST_SLICE_FROM_SLICE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f203);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestSliceFromSliceTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SliceFromSlice".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4792,83 +4718,92 @@ pub unsafe fn start_StringsTest_SliceFromSlice_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1508,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1508,
             ),
-            unique_ptr_f203::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_SliceFromSlice_Test>>(TestFactoryImpl::<
-                    StringsTest_SliceFromSlice_Test,
-                >::internal_new_f8548(
-                ));
+            UniquePtrStringsTestSliceFromSliceTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestSliceFromSliceTest>>(
+                    TestFactoryImplVtable::<StringsTestSliceFromSliceTest>::new_strings_test_slice_from_slice_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_SliceFromSlice_Test {
+impl StringsTestSliceFromSliceTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_SLICE_FROM_SLICE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsUninitializedTest_OneByteArrayJoin_Test {
-    pub base: WithDefaultPlatformMixin<Test>,
+pub struct StringsTestSliceFromSliceTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestSliceFromSliceTest),
+    pub delete: unsafe fn(*mut StringsTestSliceFromSliceTest),
+    pub set_up: unsafe fn(*mut StringsTestSliceFromSliceTest),
+    pub tear_down: unsafe fn(*mut StringsTestSliceFromSliceTest),
+    pub test_body: unsafe fn(*mut StringsTestSliceFromSliceTest),
+    pub setup: unsafe fn(*mut StringsTestSliceFromSliceTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsUninitializedTest_OneByteArrayJoin_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsUninitializedTest_OneByteArrayJoin_Test),
-    pub delete: unsafe fn(*mut StringsUninitializedTest_OneByteArrayJoin_Test),
-    pub SetUp: unsafe fn(*mut StringsUninitializedTest_OneByteArrayJoin_Test),
-    pub TearDown: unsafe fn(*mut StringsUninitializedTest_OneByteArrayJoin_Test),
-    pub TestBody: unsafe fn(*mut StringsUninitializedTest_OneByteArrayJoin_Test),
-    pub Setup:
-        unsafe fn(*mut StringsUninitializedTest_OneByteArrayJoin_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsUninitializedTest_OneByteArrayJoin_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsUninitializedTest_OneByteArrayJoin_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsUninitializedTest_OneByteArrayJoin_Test_vtable {
-        destroy: StringsUninitializedTest_OneByteArrayJoin_Test::dtor,
-        delete: |p0| unsafe {
-            StringsUninitializedTest_OneByteArrayJoin_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static STRINGS_TEST_SLICE_FROM_SLICE_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestSliceFromSliceTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StringsTestSliceFromSliceTestVtable {
+            destroy: StringsTestSliceFromSliceTest::destroy,
+            delete: |p0| unsafe {
+                StringsTestSliceFromSliceTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestSliceFromSliceTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsUninitializedTest_OneByteArrayJoin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+    },));
 
-impl StringsUninitializedTest_OneByteArrayJoin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr =
-            &raw const StringsUninitializedTest_OneByteArrayJoin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsUninitializedTestOneByteArrayJoinTest {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
-        let _allocator = rt::guard(&raw mut allocator);
-        rt::local!(create_params, Isolate_CreateParams);
-        Isolate_CreateParams::ctor(create_params);
-        let _create_params = rt::guard(create_params);
+impl StringsUninitializedTestOneByteArrayJoinTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(
+            UniquePtrArrayBufferAllocator,
+            allocator = UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator())
+        );
+        rt::object!(create_params = CreateParams::construct());
         // Set heap limits.
         ResourceConstraints::set_max_young_generation_size_in_bytes(
             &raw mut (*create_params).constraints,
@@ -4879,15 +4814,15 @@ impl StringsUninitializedTest_OneByteArrayJoin_Test {
             (7 * MB) as usize,
         );
         (*create_params).array_buffer_allocator = allocator.get();
-        let isolate = Isolate::New(create_params);
-        Isolate::Enter(isolate);
+        let isolate = Isolate::make(create_params);
+        Isolate::enter(isolate);
         {
             // String s is made of 2^17 = 131072 'c' characters and a is an array
             // starting with 'bad', followed by 2^14 times the string s. That means the
             // total length of the concatenated strings is 2^31 + 3. So on 32bit systems
             // summing the lengths of the strings (as Smis) overflows and wraps.
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let context = Context::New(
+            let context = Context::make(
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
@@ -4897,39 +4832,35 @@ impl StringsUninitializedTest_OneByteArrayJoin_Test {
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            rt::local!(context_scope, Context_Scope);
-            Context_Scope::ctor(context_scope, context);
-            let _context_scope = rt::guard(context_scope);
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, isolate);
-            let _try_catch = rt::guard(try_catch);
-            rt::check!(TryRunJS(isolate, context, c"var two_14 = Math.pow(2, 14);var two_17 = Math.pow(2, 17);var s = Array(two_17 + 1).join('c');var a = ['bad'];for (var i = 1; i <= two_14; i++) a.push(s);a.join();".as_ptr()).IsEmpty(), V8_Fatal, c"TryRunJS(isolate, context, \"var two_14 = Math.pow(2, 14);\" \"var two_17 = Math.pow(2, 17);\" \"var s = Array(two_17 + 1).join('c');\" \"var a = ['bad'];\" \"for (var i = 1; i <= two_14; i++) a.push(s);\" \"a.join(\" \");\") .IsEmpty()");
-            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            rt::object!(context_scope = ContextScope::construct(context));
+            rt::object!(try_catch = TryCatch::construct(isolate));
+            check!(try_run_js(isolate, context, c"var two_14 = Math.pow(2, 14);var two_17 = Math.pow(2, 17);var s = Array(two_17 + 1).join('c');var a = ['bad'];for (var i = 1; i <= two_14; i++) a.push(s);a.join();".as_ptr()).is_empty(), c"TryRunJS(isolate, context, \"var two_14 = Math.pow(2, 14);\" \"var two_17 = Math.pow(2, 17);\" \"var s = Array(two_17 + 1).join('c');\" \"var a = ['bad'];\" \"for (var i = 1; i <= two_14; i++) a.push(s);\" \"a.join(\" \");\") .IsEmpty()");
+            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
         }
-        Isolate::Exit(isolate);
-        Isolate::Dispose(isolate);
+        Isolate::exit(isolate);
+        Isolate::dispose(isolate);
     }
 }
 
-pub static StringsUninitializedTest_OneByteArrayJoin_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_UNINITIALIZED_TEST_ONE_BYTE_ARRAY_JOIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsUninitializedTest_OneByteArrayJoin_Test_test_info_() {
-    *StringsUninitializedTest_OneByteArrayJoin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_uninitialized_test_one_byte_array_join_test_test_info() {
+    *STRINGS_UNINITIALIZED_TEST_ONE_BYTE_ARRAY_JOIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5043);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsUninitializedTestOneByteArrayJoinTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"OneByteArrayJoin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4940,104 +4871,113 @@ pub unsafe fn start_StringsUninitializedTest_OneByteArrayJoin_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithPlatform(),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_platform_with_default_platform_mixin(),
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1535,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1535,
             ),
-            unique_ptr_5043::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsUninitializedTest_OneByteArrayJoin_Test>>(
-                    TestFactoryImpl::<StringsUninitializedTest_OneByteArrayJoin_Test>::internal_new_5d0fd(),
-                );
+            UniquePtrStringsUninitializedTestOneByteArrayJoinTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsUninitializedTestOneByteArrayJoinTest>>(TestFactoryImplVtable::<StringsUninitializedTestOneByteArrayJoinTest>::new_strings_uninitialized_test_one_byte_array_join_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsUninitializedTest_OneByteArrayJoin_Test {
+impl StringsUninitializedTestOneByteArrayJoinTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr =
+            &raw const STRINGS_UNINITIALIZED_TEST_ONE_BYTE_ARRAY_JOIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
     }
 }
 
-pub static global_use_counts: rt::Global<*mut i32> = rt::Global::new(std::ptr::null_mut::<i32>());
-
-pub unsafe fn MockUseCounterCallback(isolate: *mut Isolate, feature: Isolate_UseCounterFeature) {
-    let p_1 = (*global_use_counts.p()).offset(feature as isize);
-    *p_1 = (*p_1).wrapping_add(1);
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_CountBreakIterator_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsUninitializedTestOneByteArrayJoinTestVtable {
+    pub destroy: unsafe fn(*mut StringsUninitializedTestOneByteArrayJoinTest),
+    pub delete: unsafe fn(*mut StringsUninitializedTestOneByteArrayJoinTest),
+    pub set_up: unsafe fn(*mut StringsUninitializedTestOneByteArrayJoinTest),
+    pub tear_down: unsafe fn(*mut StringsUninitializedTestOneByteArrayJoinTest),
+    pub test_body: unsafe fn(*mut StringsUninitializedTestOneByteArrayJoinTest),
+    pub setup: unsafe fn(*mut StringsUninitializedTestOneByteArrayJoinTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_CountBreakIterator_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_CountBreakIterator_Test),
-    pub delete: unsafe fn(*mut StringsTest_CountBreakIterator_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_CountBreakIterator_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_CountBreakIterator_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_CountBreakIterator_Test),
-    pub Setup: unsafe fn(*mut StringsTest_CountBreakIterator_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_CountBreakIterator_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_CountBreakIterator_Test_vtable>,
+pub static STRINGS_UNINITIALIZED_TEST_ONE_BYTE_ARRAY_JOIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsUninitializedTestOneByteArrayJoinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_CountBreakIterator_Test_vtable {
-        destroy: StringsTest_CountBreakIterator_Test::dtor,
+    slots: StringsUninitializedTestOneByteArrayJoinTestVtable {
+        destroy: StringsUninitializedTestOneByteArrayJoinTest::destroy,
         delete: |p0| unsafe {
-            StringsTest_CountBreakIterator_Test::dtor(p0);
+            StringsUninitializedTestOneByteArrayJoinTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_CountBreakIterator_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsUninitializedTestOneByteArrayJoinTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_CountBreakIterator_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_CountBreakIterator_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+pub static GLOBAL_USE_COUNTS: rt::Global<*mut i32> = rt::Global::new(std::ptr::null_mut::<i32>());
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
-        let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
-            [0; Isolate::kUseCounterFeatureCount as usize];
-        *global_use_counts.p() = &raw mut use_counts as *mut i32;
-        Isolate::SetUseCounterCallback(
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+pub unsafe fn mock_use_counter_callback(isolate: *mut Isolate, feature: UseCounterFeature) {
+    let p = (*GLOBAL_USE_COUNTS.p()).offset(feature as isize);
+    *p = (*p).wrapping_add(1);
+}
+
+pub unsafe fn mock_use_counter_callback_plain(p0: *mut Isolate, p1: u32) {
+    mock_use_counter_callback(p0, UseCounterFeature::use_counter_feature(p1))
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestCountBreakIteratorTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestCountBreakIteratorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
-            Some(MockUseCounterCallback),
+        ));
+        let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
+            [0; UseCounterFeature::UseCounterFeatureCount as usize];
+        *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
+        Isolate::set_use_counter_callback(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+            Some(mock_use_counter_callback_plain),
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[1]);
-        rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kBreakIterator]");
-        let result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"(function() {  if (!this.Intl) return 0;  var iterator = Intl.v8BreakIterator(['en']);  iterator.adoptText('Now is the time');  iterator.next();  return iterator.next();})();".as_ptr());
-        rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsNumber()");
+        check_eq!(0, use_counts[1], c"0 == use_counts[v8::Isolate::kBreakIterator]");
+        let result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"(function() {  if (!this.Intl) return 0;  var iterator = Intl.v8BreakIterator(['en']);  iterator.adoptText('Now is the time');  iterator.next();  return iterator.next();})();".as_ptr());
+        check!(Value::is_number(Local::<Value>::arrow(&raw const result)), c"result->IsNumber()");
         let uses: i32 =
-            if Int32::Value(Local::<Int32>::op_arrow(&MaybeLocal::<Int32>::ToLocalChecked(&mut Value::ToInt32(
-                Local::<Value>::op_arrow(&raw const result),
-                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
+            if Int32::value(Local::<Int32>::arrow(&MaybeLocal::<Int32>::to_local_checked(&mut Value::to_int32(
+                Local::<Value>::arrow(&raw const result),
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::v8_context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
             )))) == 0
             {
@@ -5045,36 +4985,37 @@ impl StringsTest_CountBreakIterator_Test {
             } else {
                 1
             };
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(uses, use_counts[1]);
-        rt::check!(_cmp, V8_Fatal, c"uses == use_counts[v8::Isolate::kBreakIterator]");
+        check_eq!(uses, use_counts[1], c"uses == use_counts[v8::Isolate::kBreakIterator]");
         // Make sure GC cleans up the break iterator, so we don't get a memory leak
         // reported by ASAN.
-        Isolate::LowMemoryNotification(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        ));
-        *global_use_counts.p() = std::ptr::null_mut::<i32>();
+        Isolate::low_memory_notification(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        );
+        *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
     }
 }
 
-pub static StringsTest_CountBreakIterator_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_COUNT_BREAK_ITERATOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_CountBreakIterator_Test_test_info_() {
-    *StringsTest_CountBreakIterator_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_count_break_iterator_test_test_info() {
+    *STRINGS_TEST_COUNT_BREAK_ITERATOR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6111);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestCountBreakIteratorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CountBreakIterator".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5085,128 +5026,140 @@ pub unsafe fn start_StringsTest_CountBreakIterator_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1584,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1584,
             ),
-            unique_ptr_6111::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<StringsTest_CountBreakIterator_Test>>(TestFactoryImpl::<
-                        StringsTest_CountBreakIterator_Test,
-                    >::internal_new_ba542(
-                    ));
+            UniquePtrStringsTestCountBreakIteratorTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestCountBreakIteratorTest>>(TestFactoryImplVtable::<StringsTestCountBreakIteratorTest>::new_strings_test_count_break_iterator_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_CountBreakIterator_Test {
+impl StringsTestCountBreakIteratorTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_COUNT_BREAK_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_StringReplaceAtomTwoByteResult_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestCountBreakIteratorTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestCountBreakIteratorTest),
+    pub delete: unsafe fn(*mut StringsTestCountBreakIteratorTest),
+    pub set_up: unsafe fn(*mut StringsTestCountBreakIteratorTest),
+    pub tear_down: unsafe fn(*mut StringsTestCountBreakIteratorTest),
+    pub test_body: unsafe fn(*mut StringsTestCountBreakIteratorTest),
+    pub setup: unsafe fn(*mut StringsTestCountBreakIteratorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_StringReplaceAtomTwoByteResult_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_StringReplaceAtomTwoByteResult_Test),
-    pub delete: unsafe fn(*mut StringsTest_StringReplaceAtomTwoByteResult_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_StringReplaceAtomTwoByteResult_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_StringReplaceAtomTwoByteResult_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_StringReplaceAtomTwoByteResult_Test),
-    pub Setup:
-        unsafe fn(*mut StringsTest_StringReplaceAtomTwoByteResult_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_StringReplaceAtomTwoByteResult_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_StringReplaceAtomTwoByteResult_Test_vtable>,
+pub static STRINGS_TEST_COUNT_BREAK_ITERATOR_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestCountBreakIteratorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_StringReplaceAtomTwoByteResult_Test_vtable {
-        destroy: StringsTest_StringReplaceAtomTwoByteResult_Test::dtor,
+    slots: StringsTestCountBreakIteratorTestVtable {
+        destroy: StringsTestCountBreakIteratorTest::destroy,
         delete: |p0| unsafe {
-            StringsTest_StringReplaceAtomTwoByteResult_Test::dtor(p0);
+            StringsTestCountBreakIteratorTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_StringReplaceAtomTwoByteResult_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestCountBreakIteratorTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_StringReplaceAtomTwoByteResult_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_StringReplaceAtomTwoByteResult_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestStringReplaceAtomTwoByteResultTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
-        let result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var subject = 'one_byte~only~string~'; var replace = '\x80';            subject.replace(/~/g, replace);  ".as_ptr());
-        rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
-        let string = Utils::OpenDirectHandle_String__ptr(
-            crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const result) as *mut Data),
-            false,
-        );
-        rt::check!(
-            String_::IsTwoByteRepresentation(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+impl StringsTestStringReplaceAtomTwoByteResultTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
+        let result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var subject = 'one_byte~only~string~'; var replace = '\x80';            subject.replace(/~/g, replace);  ".as_ptr());
+        check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
+        let string = Utils::open_direct_handle_string(v8_primitive::String::cast(Local::<Value>::deref(
+            &raw const result,
+        ) as *mut Data));
+        check!(
+            String::is_two_byte_representation(string.arrow().arrow().arrow()),
             c"string->IsTwoByteRepresentation()"
         );
-        let expected =
-            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"one_byte\x80only\x80string\x80".as_ptr());
-        rt::check!(
-            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const expected) as *const Value,
-                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>
+        let expected = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"one_byte\x80only\x80string\x80".as_ptr());
+        check!(
+            Maybe::<bool>::from_just_mut(&mut Value::equals(
+                Local::<v8_primitive::String>::arrow(&raw const expected) as *const Value,
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::v8_context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >
                 ),
                 result
             )),
-            V8_Fatal,
             c"expected->Equals(v8_context(), result).FromJust()"
         );
     }
 }
 
-pub static StringsTest_StringReplaceAtomTwoByteResult_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_STRING_REPLACE_ATOM_TWO_BYTE_RESULT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_StringReplaceAtomTwoByteResult_Test_test_info_() {
-    *StringsTest_StringReplaceAtomTwoByteResult_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_string_replace_atom_two_byte_result_test_test_info() {
+    *STRINGS_TEST_STRING_REPLACE_ATOM_TWO_BYTE_RESULT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_cf70);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestStringReplaceAtomTwoByteResultTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringReplaceAtomTwoByteResult".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5217,106 +5170,115 @@ pub unsafe fn start_StringsTest_StringReplaceAtomTwoByteResult_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1608,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1608,
             ),
-            unique_ptr_cf70::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_StringReplaceAtomTwoByteResult_Test>>(
-                    TestFactoryImpl::<StringsTest_StringReplaceAtomTwoByteResult_Test>::internal_new_6bbc9(),
-                );
+            UniquePtrStringsTestStringReplaceAtomTwoByteResultTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringReplaceAtomTwoByteResultTest>>(TestFactoryImplVtable::<StringsTestStringReplaceAtomTwoByteResultTest>::new_strings_test_string_replace_atom_two_byte_result_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_StringReplaceAtomTwoByteResult_Test {
+impl StringsTestStringReplaceAtomTwoByteResultTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_IsAscii_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_IsAscii_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_IsAscii_Test),
-    pub delete: unsafe fn(*mut StringsTest_IsAscii_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_IsAscii_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_IsAscii_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_IsAscii_Test),
-    pub Setup: unsafe fn(*mut StringsTest_IsAscii_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_IsAscii_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_IsAscii_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StringsTest_IsAscii_Test_vtable {
-            destroy: StringsTest_IsAscii_Test::dtor,
-            delete: |p0| unsafe {
-                StringsTest_IsAscii_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_IsAscii_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl StringsTest_IsAscii_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) = &raw const StringsTest_IsAscii_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::check!(
-            String_::IsAscii(std::ptr::null::<i8>(), 0),
-            V8_Fatal,
-            c"String::IsAscii(static_cast<char*>(nullptr), 0)"
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
-        rt::check!(
-            String_::IsOneByte(std::ptr::null::<u16>(), 0),
-            V8_Fatal,
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_STRING_REPLACE_ATOM_TWO_BYTE_RESULT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestStringReplaceAtomTwoByteResultTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestStringReplaceAtomTwoByteResultTest),
+    pub delete: unsafe fn(*mut StringsTestStringReplaceAtomTwoByteResultTest),
+    pub set_up: unsafe fn(*mut StringsTestStringReplaceAtomTwoByteResultTest),
+    pub tear_down: unsafe fn(*mut StringsTestStringReplaceAtomTwoByteResultTest),
+    pub test_body: unsafe fn(*mut StringsTestStringReplaceAtomTwoByteResultTest),
+    pub setup: unsafe fn(*mut StringsTestStringReplaceAtomTwoByteResultTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_STRING_REPLACE_ATOM_TWO_BYTE_RESULT_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestStringReplaceAtomTwoByteResultTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestStringReplaceAtomTwoByteResultTestVtable {
+        destroy: StringsTestStringReplaceAtomTwoByteResultTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestStringReplaceAtomTwoByteResultTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestStringReplaceAtomTwoByteResultTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestIsAsciiTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestIsAsciiTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        check!(String::is_ascii(std::ptr::null::<i8>(), 0), c"String::IsAscii(static_cast<char*>(nullptr), 0)");
+        check!(
+            String::is_one_byte(std::ptr::null::<u16>(), 0),
             c"String::IsOneByte(static_cast<base::uc16*>(nullptr), 0)"
         );
     }
 }
 
-pub static StringsTest_IsAscii_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_IS_ASCII_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_IsAscii_Test_test_info_() {
-    *StringsTest_IsAscii_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_is_ascii_test_test_info() {
+    *STRINGS_TEST_IS_ASCII_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2c1d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestIsAsciiTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IsAscii".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5327,19 +5289,19 @@ pub unsafe fn start_StringsTest_IsAscii_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1623,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1623,
             ),
-            unique_ptr_2c1d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_IsAscii_Test>>(TestFactoryImpl::<
-                    StringsTest_IsAscii_Test,
-                >::internal_new_fe7fe(
+            UniquePtrStringsTestIsAsciiTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestIsAsciiTest>>(TestFactoryImplVtable::<
+                    StringsTestIsAsciiTest,
+                >::new_strings_test_is_ascii_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -5347,84 +5309,75 @@ pub unsafe fn start_StringsTest_IsAscii_Test_test_info_() {
     };
 }
 
-impl StringsTest_IsAscii_Test {
+impl StringsTestIsAsciiTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) = &raw const STRINGS_TEST_IS_ASCII_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestIsAsciiTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestIsAsciiTest),
+    pub delete: unsafe fn(*mut StringsTestIsAsciiTest),
+    pub set_up: unsafe fn(*mut StringsTestIsAsciiTest),
+    pub tear_down: unsafe fn(*mut StringsTestIsAsciiTest),
+    pub test_body: unsafe fn(*mut StringsTestIsAsciiTest),
+    pub setup: unsafe fn(*mut StringsTestIsAsciiTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_IS_ASCII_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestIsAsciiTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StringsTestIsAsciiTestVtable {
+            destroy: StringsTestIsAsciiTest::destroy,
+            delete: |p0| unsafe {
+                StringsTestIsAsciiTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestIsAsciiTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DummyResource {
-    pub base: String__ExternalStringResource,
+    pub base: ExternalStringResource,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DummyResource_vtable {
-    pub destroy: unsafe fn(*mut DummyResource),
-    pub delete: unsafe fn(*mut DummyResource),
-    pub IsCacheable: unsafe fn(*const DummyResource) -> bool,
-    pub Unaccount: unsafe fn(*mut DummyResource, *mut Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const DummyResource) -> usize,
-    pub EstimateSharedMemoryUsage:
-        unsafe fn(*const DummyResource, *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder),
-    pub Dispose: unsafe fn(*mut DummyResource),
-    pub Lock: unsafe fn(*const DummyResource),
-    pub Unlock: unsafe fn(*const DummyResource),
-    pub data: unsafe fn(*const DummyResource) -> *const u16,
-    pub length: unsafe fn(*const DummyResource) -> usize,
-}
-
-pub static DummyResource_VTABLE: rt::Const<(rt::VTable<DummyResource_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DummyResource_vtable {
-        destroy: DummyResource::dtor,
-        delete: |p0| unsafe {
-            DummyResource::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        IsCacheable: |p0| unsafe {
-            String__ExternalStringResourceBase::IsCacheable(p0 as *const String__ExternalStringResourceBase)
-        },
-        Unaccount: |p0, p1| unsafe {
-            String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
-        },
-        EstimateMemoryUsage: |p0| unsafe {
-            String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
-        },
-        EstimateSharedMemoryUsage: |p0, p1| unsafe {
-            String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                p0 as *const String__ExternalStringResourceBase,
-                p1,
-            )
-        },
-        Dispose: |p0| unsafe {
-            String__ExternalStringResourceBase::Dispose(p0 as *mut String__ExternalStringResourceBase)
-        },
-        Lock: |p0| unsafe { String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase) },
-        Unlock: |p0| unsafe {
-            String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-        },
-        data: DummyResource::data,
-        length: DummyResource::length,
-    },
-},));
 
 impl DummyResource {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: String__ExternalStringResource::new() };
-        this.base.base.vptr = &raw const DummyResource_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: ExternalStringResource::new() };
+        this.base.base.vptr = &raw const DUMMY_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        String__ExternalStringResource::dtor(this as *mut String__ExternalStringResource);
-    }
+    pub unsafe fn destroy(this: *mut Self) { ExternalStringResource::destroy(this as *mut ExternalStringResource); }
 
     #[inline]
     pub unsafe fn data(this: *const Self) -> *const u16 { std::ptr::null::<u16>() }
@@ -5435,77 +5388,62 @@ impl DummyResource {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DummyOneByteResource {
-    pub base: String__ExternalOneByteStringResource,
+pub struct DummyResourceVtable {
+    pub destroy: unsafe fn(*mut DummyResource),
+    pub delete: unsafe fn(*mut DummyResource),
+    pub is_cacheable: unsafe fn(*const DummyResource) -> bool,
+    pub unaccount: unsafe fn(*mut DummyResource, *mut Isolate),
+    pub estimate_memory_usage: unsafe fn(*const DummyResource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const DummyResource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut DummyResource),
+    pub lock: unsafe fn(*const DummyResource),
+    pub unlock: unsafe fn(*const DummyResource),
+    pub data: unsafe fn(*const DummyResource) -> *const u16,
+    pub length: unsafe fn(*const DummyResource) -> usize,
 }
+
+pub static DUMMY_RESOURCE_VTABLE: rt::Const<(rt::VTable<DummyResourceVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DummyResourceVtable {
+        destroy: DummyResource::destroy,
+        delete: |p0| unsafe {
+            DummyResource::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        is_cacheable: |p0| unsafe { ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase) },
+        unaccount: |p0, p1| unsafe { ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1) },
+        estimate_memory_usage: |p0| unsafe {
+            ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
+        },
+        estimate_shared_memory_usage: |p0, p1| unsafe {
+            ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+        },
+        dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
+        lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+        unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
+        data: DummyResource::data,
+        length: DummyResource::length,
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DummyOneByteResource_vtable {
-    pub destroy: unsafe fn(*mut DummyOneByteResource),
-    pub delete: unsafe fn(*mut DummyOneByteResource),
-    pub IsCacheable: unsafe fn(*const DummyOneByteResource) -> bool,
-    pub Unaccount: unsafe fn(*mut DummyOneByteResource, *mut Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const DummyOneByteResource) -> usize,
-    pub EstimateSharedMemoryUsage:
-        unsafe fn(*const DummyOneByteResource, *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder),
-    pub Dispose: unsafe fn(*mut DummyOneByteResource),
-    pub Lock: unsafe fn(*const DummyOneByteResource),
-    pub Unlock: unsafe fn(*const DummyOneByteResource),
-    pub data: unsafe fn(*const DummyOneByteResource) -> *const i8,
-    pub length: unsafe fn(*const DummyOneByteResource) -> usize,
+pub struct DummyOneByteResource {
+    pub base: ExternalOneByteStringResource,
 }
-
-pub static DummyOneByteResource_VTABLE: rt::Const<(rt::VTable<DummyOneByteResource_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: DummyOneByteResource_vtable {
-            destroy: DummyOneByteResource::dtor,
-            delete: |p0| unsafe {
-                DummyOneByteResource::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            IsCacheable: |p0| unsafe {
-                String__ExternalStringResourceBase::IsCacheable(p0 as *const String__ExternalStringResourceBase)
-            },
-            Unaccount: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
-            },
-            EstimateMemoryUsage: |p0| unsafe {
-                String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
-            },
-            EstimateSharedMemoryUsage: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                    p0 as *const String__ExternalStringResourceBase,
-                    p1,
-                )
-            },
-            Dispose: |p0| unsafe {
-                String__ExternalStringResourceBase::Dispose(p0 as *mut String__ExternalStringResourceBase)
-            },
-            Lock: |p0| unsafe {
-                String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase)
-            },
-            Unlock: |p0| unsafe {
-                String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-            },
-            data: DummyOneByteResource::data,
-            length: DummyOneByteResource::length,
-        },
-    },));
 
 impl DummyOneByteResource {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: String__ExternalOneByteStringResource::new() };
-        this.base.base.vptr = &raw const DummyOneByteResource_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: ExternalOneByteStringResource::new() };
+        this.base.base.vptr = &raw const DUMMY_ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        String__ExternalOneByteStringResource::dtor(this as *mut String__ExternalOneByteStringResource);
+    pub unsafe fn destroy(this: *mut Self) {
+        ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
     }
 
     #[inline]
@@ -5517,202 +5455,210 @@ impl DummyOneByteResource {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_InvalidExternalString_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct DummyOneByteResourceVtable {
+    pub destroy: unsafe fn(*mut DummyOneByteResource),
+    pub delete: unsafe fn(*mut DummyOneByteResource),
+    pub is_cacheable: unsafe fn(*const DummyOneByteResource) -> bool,
+    pub unaccount: unsafe fn(*mut DummyOneByteResource, *mut Isolate),
+    pub estimate_memory_usage: unsafe fn(*const DummyOneByteResource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const DummyOneByteResource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut DummyOneByteResource),
+    pub lock: unsafe fn(*const DummyOneByteResource),
+    pub unlock: unsafe fn(*const DummyOneByteResource),
+    pub data: unsafe fn(*const DummyOneByteResource) -> *const i8,
+    pub length: unsafe fn(*const DummyOneByteResource) -> usize,
 }
+
+pub static DUMMY_ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<DummyOneByteResourceVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DummyOneByteResourceVtable {
+            destroy: DummyOneByteResource::destroy,
+            delete: |p0| unsafe {
+                DummyOneByteResource::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            is_cacheable: |p0| unsafe {
+                ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase)
+            },
+            unaccount: |p0, p1| unsafe {
+                ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
+            },
+            estimate_memory_usage: |p0| unsafe {
+                ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
+            },
+            estimate_shared_memory_usage: |p0, p1| unsafe {
+                ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+            },
+            dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
+            lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+            unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
+            data: DummyOneByteResource::data,
+            length: DummyOneByteResource::length,
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_InvalidExternalString_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_InvalidExternalString_Test),
-    pub delete: unsafe fn(*mut StringsTest_InvalidExternalString_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_InvalidExternalString_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_InvalidExternalString_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_InvalidExternalString_Test),
-    pub Setup: unsafe fn(*mut StringsTest_InvalidExternalString_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct StringsTestInvalidExternalStringTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-pub static StringsTest_InvalidExternalString_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_InvalidExternalString_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_InvalidExternalString_Test_vtable {
-        destroy: StringsTest_InvalidExternalString_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_InvalidExternalString_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_InvalidExternalString_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_InvalidExternalString_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_InvalidExternalString_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+impl StringsTestInvalidExternalStringTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
         {
-            let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
+            let _scope = rt::scoped(handles::HandleScope::new(isolate));
             let mut r = DummyOneByteResource::new();
-            rt::check!(
-                Factory::NewExternalStringFromOneByte(
-                    crate::src::execution::isolate::Isolate::factory(isolate),
-                    &raw mut r as *mut String__ExternalOneByteStringResource
+            check!(
+                Factory::new_external_string_from_one_byte(
+                    isolate::Isolate::factory(isolate),
+                    &raw mut r as *mut ExternalOneByteStringResource
                 )
                 .base
                 .is_null(),
-                V8_Fatal,
                 c"isolate->factory()->NewExternalStringFromOneByte(&r).is_null()"
             );
-            rt::check!(
-                crate::src::execution::isolate::Isolate::has_exception(isolate),
-                V8_Fatal,
-                c"isolate->has_exception()"
-            );
-            crate::src::execution::isolate::Isolate::clear_exception(isolate);
+            check!(isolate::Isolate::has_exception(isolate), c"isolate->has_exception()");
+            isolate::Isolate::clear_exception(isolate);
         }
         {
-            let _scope_2 = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
+            let _scope = rt::scoped(handles::HandleScope::new(isolate));
             let mut r = DummyResource::new();
-            rt::check!(
-                Factory::NewExternalStringFromTwoByte(
-                    crate::src::execution::isolate::Isolate::factory(isolate),
-                    &raw mut r as *mut String__ExternalStringResource
+            check!(
+                Factory::new_external_string_from_two_byte(
+                    isolate::Isolate::factory(isolate),
+                    &raw mut r as *mut ExternalStringResource
                 )
                 .base
                 .is_null(),
-                V8_Fatal,
                 c"isolate->factory()->NewExternalStringFromTwoByte(&r).is_null()"
             );
-            rt::check!(
-                crate::src::execution::isolate::Isolate::has_exception(isolate),
-                V8_Fatal,
-                c"isolate->has_exception()"
-            );
-            crate::src::execution::isolate::Isolate::clear_exception(isolate);
+            check!(isolate::Isolate::has_exception(isolate), c"isolate->has_exception()");
+            isolate::Isolate::clear_exception(isolate);
         }
     }
 }
 
-pub static StringsTest_InvalidExternalString_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_INVALID_EXTERNAL_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_InvalidExternalString_Test_test_info_() {
-    *StringsTest_InvalidExternalString_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_2c0e);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"InvalidExternalString".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1709,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithContext(),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+pub unsafe fn start_strings_test_invalid_external_string_test_test_info() {
+    *STRINGS_TEST_INVALID_EXTERNAL_STRING_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrStringsTestInvalidExternalStringTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"InvalidExternalString".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     1709,
-                ),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                    1709,
-                ),
-                unique_ptr_2c0e::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_InvalidExternalString_Test>>(
-                        TestFactoryImpl::<StringsTest_InvalidExternalString_Test>::internal_new_20cc6(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1709,
+            ),
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1709,
+            ),
+            UniquePtrStringsTestInvalidExternalStringTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInvalidExternalStringTest>>(TestFactoryImplVtable::<StringsTestInvalidExternalStringTest>::new_strings_test_invalid_external_string_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl StringsTest_InvalidExternalString_Test {
+impl StringsTestInvalidExternalStringTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_INVALID_EXTERNAL_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
-pub const StringsTest_StringOOMNewStringFromUtf8_Test_TestBody_invalid: i32 = (String_::kMaxLength + 1) as i32;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_StringOOMNewStringFromUtf8_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestInvalidExternalStringTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestInvalidExternalStringTest),
+    pub delete: unsafe fn(*mut StringsTestInvalidExternalStringTest),
+    pub set_up: unsafe fn(*mut StringsTestInvalidExternalStringTest),
+    pub tear_down: unsafe fn(*mut StringsTestInvalidExternalStringTest),
+    pub test_body: unsafe fn(*mut StringsTestInvalidExternalStringTest),
+    pub setup: unsafe fn(*mut StringsTestInvalidExternalStringTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_StringOOMNewStringFromUtf8_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_StringOOMNewStringFromUtf8_Test),
-    pub delete: unsafe fn(*mut StringsTest_StringOOMNewStringFromUtf8_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_StringOOMNewStringFromUtf8_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_StringOOMNewStringFromUtf8_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_StringOOMNewStringFromUtf8_Test),
-    pub Setup: unsafe fn(*mut StringsTest_StringOOMNewStringFromUtf8_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_StringOOMNewStringFromUtf8_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_StringOOMNewStringFromUtf8_Test_vtable>,
+pub static STRINGS_TEST_INVALID_EXTERNAL_STRING_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestInvalidExternalStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_StringOOMNewStringFromUtf8_Test_vtable {
-        destroy: StringsTest_StringOOMNewStringFromUtf8_Test::dtor,
+    slots: StringsTestInvalidExternalStringTestVtable {
+        destroy: StringsTestInvalidExternalStringTest::destroy,
         delete: |p0| unsafe {
-            StringsTest_StringOOMNewStringFromUtf8_Test::dtor(p0);
+            StringsTestInvalidExternalStringTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_StringOOMNewStringFromUtf8_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestInvalidExternalStringTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_StringOOMNewStringFromUtf8_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_StringOOMNewStringFromUtf8_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestStringOOMNewStringFromUtf8Test {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        const { assert!(String_::kMaxLength < kMaxInt as u32) };
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
+impl StringsTestStringOOMNewStringFromUtf8Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        const { assert!(String::MAX_LENGTH < MAX_INT as u32) };
+        let _scope = rt::scoped(handles::HandleScope::new(isolate));
         let mut dummy = rt::room!(UniqueArray<i8>);
-        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
-            &raw mut dummy,
-            StringsTest_StringOOMNewStringFromUtf8_Test_TestBody_invalid as usize,
-        );
+        <UniqueArray<i8>>::new_for_overwrite(&raw mut dummy, TEST_BODY_INVALID as usize);
         let _dummy = rt::guard(&raw mut dummy);
         rt::memset(
             <UniqueArray<i8>>::begin(&raw const dummy) as *mut rt::c_void,
@@ -5720,17 +5666,17 @@ impl StringsTest_StringOOMNewStringFromUtf8_Test {
             <UniqueArray<i8>>::size(&raw const dummy) * size_of::<i8>(),
         );
         rt::check!(
-            Factory::NewStringFromUtf8(
-                crate::src::execution::isolate::Isolate::factory(isolate),
-                basic_string_view::<i8, char_traits_i8>::new_T(
+            Factory::new_string_from_utf8(
+                isolate::Isolate::factory(isolate),
+                basic_string_view::<i8, CharTraitsI8>::with_s(
                     <UniqueArray<i8>>::begin(&raw const dummy),
                     <UniqueArray<i8>>::size(&raw const dummy)
                 ),
-                allocation_type::kYoung
+                AllocationType::Young
             )
             .base
             .is_null(),
-            V8_Fatal,
+            v8_fatal,
             c"isolate->factory()->NewStringFromUtf8({dummy.begin(), dummy.size()}).is_null()"
         );
         rt::memset(
@@ -5738,34 +5684,30 @@ impl StringsTest_StringOOMNewStringFromUtf8_Test {
             0x20i32,
             <UniqueArray<i8>>::size(&raw const dummy) * size_of::<i8>(),
         );
-        rt::check!(
-            crate::src::execution::isolate::Isolate::has_exception(isolate),
-            V8_Fatal,
-            c"isolate->has_exception()"
-        );
-        crate::src::execution::isolate::Isolate::clear_exception(isolate);
+        rt::check!(isolate::Isolate::has_exception(isolate), v8_fatal, c"isolate->has_exception()");
+        isolate::Isolate::clear_exception(isolate);
     }
 }
 
-pub static StringsTest_StringOOMNewStringFromUtf8_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_UTF8_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_StringOOMNewStringFromUtf8_Test_test_info_() {
-    *StringsTest_StringOOMNewStringFromUtf8_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_string_oom_new_string_from_utf8_test_test_info() {
+    *STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_UTF8_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_fabe);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestStringOOMNewStringFromUtf8Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringOOMNewStringFromUtf8".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5776,86 +5718,97 @@ pub unsafe fn start_StringsTest_StringOOMNewStringFromUtf8_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1742,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1742,
             ),
-            unique_ptr_fabe::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_StringOOMNewStringFromUtf8_Test>>(
-                    TestFactoryImpl::<StringsTest_StringOOMNewStringFromUtf8_Test>::internal_new_ad0d3(),
-                );
+            UniquePtrStringsTestStringOOMNewStringFromUtf8Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringOOMNewStringFromUtf8Test>>(TestFactoryImplVtable::<StringsTestStringOOMNewStringFromUtf8Test>::new_strings_test_string_oom_new_string_from_utf8_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_StringOOMNewStringFromUtf8_Test {
+pub const TEST_BODY_INVALID: i32 = (String::MAX_LENGTH + 1) as i32;
+
+impl StringsTestStringOOMNewStringFromUtf8Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_UTF8_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
-pub const StringsTest_StringOOMNewStringFromOneByte_Test_TestBody_invalid: i32 = (String_::kMaxLength + 1) as i32;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_StringOOMNewStringFromOneByte_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestStringOOMNewStringFromUtf8TestVtable {
+    pub destroy: unsafe fn(*mut StringsTestStringOOMNewStringFromUtf8Test),
+    pub delete: unsafe fn(*mut StringsTestStringOOMNewStringFromUtf8Test),
+    pub set_up: unsafe fn(*mut StringsTestStringOOMNewStringFromUtf8Test),
+    pub tear_down: unsafe fn(*mut StringsTestStringOOMNewStringFromUtf8Test),
+    pub test_body: unsafe fn(*mut StringsTestStringOOMNewStringFromUtf8Test),
+    pub setup: unsafe fn(*mut StringsTestStringOOMNewStringFromUtf8Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_StringOOMNewStringFromOneByte_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_StringOOMNewStringFromOneByte_Test),
-    pub delete: unsafe fn(*mut StringsTest_StringOOMNewStringFromOneByte_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_StringOOMNewStringFromOneByte_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_StringOOMNewStringFromOneByte_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_StringOOMNewStringFromOneByte_Test),
-    pub Setup:
-        unsafe fn(*mut StringsTest_StringOOMNewStringFromOneByte_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_StringOOMNewStringFromOneByte_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_StringOOMNewStringFromOneByte_Test_vtable>,
+pub static STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_UTF8_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestStringOOMNewStringFromUtf8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_StringOOMNewStringFromOneByte_Test_vtable {
-        destroy: StringsTest_StringOOMNewStringFromOneByte_Test::dtor,
+    slots: StringsTestStringOOMNewStringFromUtf8TestVtable {
+        destroy: StringsTestStringOOMNewStringFromUtf8Test::destroy,
         delete: |p0| unsafe {
-            StringsTest_StringOOMNewStringFromOneByte_Test::dtor(p0);
+            StringsTestStringOOMNewStringFromUtf8Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_StringOOMNewStringFromOneByte_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestStringOOMNewStringFromUtf8Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_StringOOMNewStringFromOneByte_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_StringOOMNewStringFromOneByte_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestStringOOMNewStringFromOneByteTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        const { assert!(String_::kMaxLength < kMaxInt as u32) };
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
+impl StringsTestStringOOMNewStringFromOneByteTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        const { assert!(String::MAX_LENGTH < MAX_INT as u32) };
+        let _scope = rt::scoped(handles::HandleScope::new(isolate));
         let mut dummy = rt::room!(UniqueArray<u8>);
-        <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(
+        <UniqueArray<u8>>::new_for_overwrite(
             &raw mut dummy,
-            StringsTest_StringOOMNewStringFromOneByte_Test_TestBody_invalid as usize,
+            STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_TEST_BODY_INVALID as usize,
         );
         let _dummy = rt::guard(&raw mut dummy);
         rt::memset(
@@ -5864,17 +5817,17 @@ impl StringsTest_StringOOMNewStringFromOneByte_Test {
             <UniqueArray<u8>>::size(&raw const dummy) * size_of::<u8>(),
         );
         rt::check!(
-            FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
-                crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                base_Vector_d161b::<u8>::new_T_usize(
+            FactoryBase::<Factory>::new_string_from_one_byte(
+                isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                ConstVector::<u8>::with_data(
                     <UniqueArray<u8>>::begin(&raw const dummy),
                     <UniqueArray<u8>>::size(&raw const dummy)
                 ),
-                allocation_type::kYoung
+                AllocationType::Young
             )
             .base
             .is_null(),
-            V8_Fatal,
+            v8_fatal,
             c"isolate->factory()->NewStringFromOneByte({dummy.begin(), dummy.size()}).is_null()"
         );
         rt::memset(
@@ -5882,34 +5835,31 @@ impl StringsTest_StringOOMNewStringFromOneByte_Test {
             0x20i32,
             <UniqueArray<u8>>::size(&raw const dummy) * size_of::<u8>(),
         );
-        rt::check!(
-            crate::src::execution::isolate::Isolate::has_exception(isolate),
-            V8_Fatal,
-            c"isolate->has_exception()"
-        );
-        crate::src::execution::isolate::Isolate::clear_exception(isolate);
+        rt::check!(isolate::Isolate::has_exception(isolate), v8_fatal, c"isolate->has_exception()");
+        isolate::Isolate::clear_exception(isolate);
     }
 }
 
-pub static StringsTest_StringOOMNewStringFromOneByte_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_StringOOMNewStringFromOneByte_Test_test_info_() {
-    *StringsTest_StringOOMNewStringFromOneByte_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_string_oom_new_string_from_one_byte_test_test_info() {
+    *STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_cec3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestStringOOMNewStringFromOneByteTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringOOMNewStringFromOneByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5920,143 +5870,147 @@ pub unsafe fn start_StringsTest_StringOOMNewStringFromOneByte_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1743,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1743,
             ),
-            unique_ptr_cec3::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_StringOOMNewStringFromOneByte_Test>>(
-                    TestFactoryImpl::<StringsTest_StringOOMNewStringFromOneByte_Test>::internal_new_b5af7(),
-                );
+            UniquePtrStringsTestStringOOMNewStringFromOneByteTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringOOMNewStringFromOneByteTest>>(TestFactoryImplVtable::<StringsTestStringOOMNewStringFromOneByteTest>::new_strings_test_string_oom_new_string_from_one_byte_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_StringOOMNewStringFromOneByte_Test {
+pub const STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_TEST_BODY_INVALID: i32 =
+    (String::MAX_LENGTH + 1) as i32;
+
+impl StringsTestStringOOMNewStringFromOneByteTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_FormatMessage_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_FormatMessage_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_FormatMessage_Test),
-    pub delete: unsafe fn(*mut StringsTest_FormatMessage_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_FormatMessage_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_FormatMessage_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_FormatMessage_Test),
-    pub Setup: unsafe fn(*mut StringsTest_FormatMessage_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_FormatMessage_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_FormatMessage_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StringsTest_FormatMessage_Test_vtable {
-            destroy: StringsTest_FormatMessage_Test::dtor,
-            delete: |p0| unsafe {
-                StringsTest_FormatMessage_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_FormatMessage_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl StringsTest_FormatMessage_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const StringsTest_FormatMessage_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        let arg0 = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"arg0".as_ptr(),
-                allocation_type::kYoung,
-            ),
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
-        let arg1 = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"arg1".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        );
-        let arg2 = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"arg2".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        );
-        let result = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            MessageFormatter::TryFormat(
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestStringOOMNewStringFromOneByteTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestStringOOMNewStringFromOneByteTest),
+    pub delete: unsafe fn(*mut StringsTestStringOOMNewStringFromOneByteTest),
+    pub set_up: unsafe fn(*mut StringsTestStringOOMNewStringFromOneByteTest),
+    pub tear_down: unsafe fn(*mut StringsTestStringOOMNewStringFromOneByteTest),
+    pub test_body: unsafe fn(*mut StringsTestStringOOMNewStringFromOneByteTest),
+    pub setup: unsafe fn(*mut StringsTestStringOOMNewStringFromOneByteTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_STRING_OOM_NEW_STRING_FROM_ONE_BYTE_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestStringOOMNewStringFromOneByteTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestStringOOMNewStringFromOneByteTestVtable {
+        destroy: StringsTestStringOOMNewStringFromOneByteTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestStringOOMNewStringFromOneByteTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestStringOOMNewStringFromOneByteTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestFormatMessageTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestFormatMessageTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let _scope = rt::scoped(handles::HandleScope::new(isolate));
+        let arg0 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"arg0".as_ptr(),
+            AllocationType::Young,
+        ));
+        let arg1 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"arg1".as_ptr(),
+            AllocationType::Young,
+        ));
+        let arg2 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"arg2".as_ptr(),
+            AllocationType::Young,
+        ));
+        let result = DirectHandle::<String>::from_handle(
+            MessageFormatter::try_format(
                 isolate,
-                message_template::kPropertyNotFunction,
-                VectorOf_265::<DirectHandle<String_>>(initializer_list::<DirectHandle<String_>> {
-                    __begin_: &[arg0, arg1, arg2] as *const [DirectHandle<String_>; 3] as *const DirectHandle<String_>,
-                    __size_: 3,
+                MessageTemplate::PropertyNotFunction,
+                vector_of_initializer_list::<DirectHandle<String>>(initializer_list::<DirectHandle<String>> {
+                    __begin: &[arg0, arg1, arg2] as *const [DirectHandle<String>; 3] as *const DirectHandle<String>,
+                    __size: 3,
                 }),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        let expected = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"'arg0' returned for property 'arg1' of object 'arg2' is not a function".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        );
-        rt::check!(
-            String_::Equals_Isolate_ptr(isolate, result, expected),
-            V8_Fatal,
-            c"String::Equals(isolate, result, expected)"
-        );
+        let expected = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"'arg0' returned for property 'arg1' of object 'arg2' is not a function".as_ptr(),
+            AllocationType::Young,
+        ));
+        check!(String::equals_isolate(isolate, result, expected), c"String::Equals(isolate, result, expected)");
     }
 }
 
-pub static StringsTest_FormatMessage_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_FORMAT_MESSAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_FormatMessage_Test_test_info_() {
-    *StringsTest_FormatMessage_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_format_message_test_test_info() {
+    *STRINGS_TEST_FORMAT_MESSAGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d5dd);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestFormatMessageTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FormatMessage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6067,123 +6021,134 @@ pub unsafe fn start_StringsTest_FormatMessage_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1747,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1747,
             ),
-            unique_ptr_d5dd::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_FormatMessage_Test>>(TestFactoryImpl::<
-                    StringsTest_FormatMessage_Test,
-                >::internal_new_01f4c(
-                ));
+            UniquePtrStringsTestFormatMessageTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestFormatMessageTest>>(
+                    TestFactoryImplVtable::<StringsTestFormatMessageTest>::new_strings_test_format_message_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_FormatMessage_Test {
+impl StringsTestFormatMessageTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_FORMAT_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_Regress609831_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestFormatMessageTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestFormatMessageTest),
+    pub delete: unsafe fn(*mut StringsTestFormatMessageTest),
+    pub set_up: unsafe fn(*mut StringsTestFormatMessageTest),
+    pub tear_down: unsafe fn(*mut StringsTestFormatMessageTest),
+    pub test_body: unsafe fn(*mut StringsTestFormatMessageTest),
+    pub setup: unsafe fn(*mut StringsTestFormatMessageTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_Regress609831_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_Regress609831_Test),
-    pub delete: unsafe fn(*mut StringsTest_Regress609831_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_Regress609831_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_Regress609831_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_Regress609831_Test),
-    pub Setup: unsafe fn(*mut StringsTest_Regress609831_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_Regress609831_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_Regress609831_Test_vtable>,)> =
+pub static STRINGS_TEST_FORMAT_MESSAGE_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestFormatMessageTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: StringsTest_Regress609831_Test_vtable {
-            destroy: StringsTest_Regress609831_Test::dtor,
+        slots: StringsTestFormatMessageTestVtable {
+            destroy: StringsTestFormatMessageTest::destroy,
             delete: |p0| unsafe {
-                StringsTest_Regress609831_Test::dtor(p0);
+                StringsTestFormatMessageTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_Regress609831_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestFormatMessageTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl StringsTest_Regress609831_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_Regress609831_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestRegress609831Test {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+impl StringsTestRegress609831Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
         {
-            let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-            let result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"String.fromCharCode(32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32)".as_ptr());
-            rt::check!(
-                IsSeqOneByteString(
-                    Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const result) as *const Data, false)
-                        .internal_op_deref_const_1a7e3()
+            let _scope = rt::scoped(handles::HandleScope::new(isolate));
+            let result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"String.fromCharCode(32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32)".as_ptr());
+            check!(
+                is_seq_one_byte_string(
+                    Utils::open_direct_handle_data(Local::<Value>::deref(&raw const result) as *const Data)
+                        .deref_object()
                 ),
-                V8_Fatal,
                 c"IsSeqOneByteString(*v8::Utils::OpenDirectHandle(*result))"
             );
         }
         {
-            let _scope_2 = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-            let result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"String.fromCharCode(432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432)".as_ptr());
-            rt::check!(
-                IsSeqTwoByteString(
-                    Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const result) as *const Data, false)
-                        .internal_op_deref_const_1a7e3()
+            let _scope = rt::scoped(handles::HandleScope::new(isolate));
+            let result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"String.fromCharCode(432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432)".as_ptr());
+            check!(
+                is_seq_two_byte_string(
+                    Utils::open_direct_handle_data(Local::<Value>::deref(&raw const result) as *const Data)
+                        .deref_object()
                 ),
-                V8_Fatal,
                 c"IsSeqTwoByteString(*v8::Utils::OpenDirectHandle(*result))"
             );
         }
     }
 }
 
-pub static StringsTest_Regress609831_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_REGRESS609831_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_Regress609831_Test_test_info_() {
-    *StringsTest_Regress609831_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_regress609831_test_test_info() {
+    *STRINGS_TEST_REGRESS609831_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9668);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestRegress609831Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Regress609831".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6194,238 +6159,328 @@ pub unsafe fn start_StringsTest_Regress609831_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1766,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1766,
             ),
-            unique_ptr_9668::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_Regress609831_Test>>(TestFactoryImpl::<
-                    StringsTest_Regress609831_Test,
-                >::internal_new_ceee5(
-                ));
+            UniquePtrStringsTestRegress609831Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestRegress609831Test>>(
+                    TestFactoryImplVtable::<StringsTestRegress609831Test>::new_strings_test_regress609831_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_Regress609831_Test {
+impl StringsTestRegress609831Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_ExternalStringIndexOf_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_ExternalStringIndexOf_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_ExternalStringIndexOf_Test),
-    pub delete: unsafe fn(*mut StringsTest_ExternalStringIndexOf_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_ExternalStringIndexOf_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_ExternalStringIndexOf_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_ExternalStringIndexOf_Test),
-    pub Setup: unsafe fn(*mut StringsTest_ExternalStringIndexOf_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_ExternalStringIndexOf_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_ExternalStringIndexOf_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_ExternalStringIndexOf_Test_vtable {
-        destroy: StringsTest_ExternalStringIndexOf_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_ExternalStringIndexOf_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_ExternalStringIndexOf_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_ExternalStringIndexOf_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const StringsTest_ExternalStringIndexOf_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const STRINGS_TEST_REGRESS609831_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestRegress609831TestVtable {
+    pub destroy: unsafe fn(*mut StringsTestRegress609831Test),
+    pub delete: unsafe fn(*mut StringsTestRegress609831Test),
+    pub set_up: unsafe fn(*mut StringsTestRegress609831Test),
+    pub tear_down: unsafe fn(*mut StringsTestRegress609831Test),
+    pub test_body: unsafe fn(*mut StringsTestRegress609831Test),
+    pub setup: unsafe fn(*mut StringsTestRegress609831Test) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_REGRESS609831_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestRegress609831TestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StringsTestRegress609831TestVtable {
+            destroy: StringsTestRegress609831Test::destroy,
+            delete: |p0| unsafe {
+                StringsTestRegress609831Test::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestRegress609831Test::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestExternalStringIndexOfTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestExternalStringIndexOfTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         let raw_string: *const i8 = c"abcdefghijklmnopqrstuvwxyz".as_ptr();
-        let string = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-            &mut crate::include::v8_primitive::String_::NewExternalOneByte(
-                <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                    this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        let string =
+            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_external_one_byte(
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
                 ),
                 rt::new_at(
                     rt::operator_new(size_of::<StaticOneByteResource>()) as *mut StaticOneByteResource,
                     StaticOneByteResource::new(raw_string),
-                ) as *mut String__ExternalOneByteStringResource,
-            ),
-        );
-        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<TestWithIsolate>::v8_context::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *const WithContextMixin<TestWithIsolate>
+                ) as *mut ExternalOneByteStringResource,
+            ));
+        let global = Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::v8_context(
+            this as *const WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         )));
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&raw const global),
-            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&raw const global),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::v8_context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"external".as_ptr(),
             )),
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(string),
+            Local::<Value>::from_local(string),
         ));
         let mut source: [i8; 22] = const { rt::chars(b"external.indexOf('%')") };
         let mut i: usize = 0;
         while i < rt::strlen(raw_string) {
             source[18] = *raw_string.add(i);
             let result_position = i as i32;
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            check_eq!(
                 result_position,
-                Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                    Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
-                        this as *mut TestWithIsolate,
-                        &raw mut source as *const i8,
+                Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                    Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >::run_js(
+                        this as *mut WithIsolateScopeMixinVtable<
+                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                        >,
+                        &raw mut source as *const i8
                     )),
-                    WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<TestWithIsolate>,
-                    ),
+                    WithContextMixinVtable::<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >::v8_context(
+                        this as *const WithContextMixinVtable<
+                            WithIsolateScopeMixinVtable<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >,
+                        >
+                    )
                 )),
+                c"result_position == RunJS(source)->Int32Value(v8_context()).FromJust()"
             );
-            rt::check!(_cmp, V8_Fatal, c"result_position == RunJS(source)->Int32Value(v8_context()).FromJust()");
             i += 1;
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            -1,
-            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
-                    this as *mut TestWithIsolate,
-                    c"external.indexOf('abcdefghijklmnopqrstuvwxyz%%%%%%')".as_ptr(),
-                )),
-                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
-                ),
-            )),
-        );
-        rt::check!(_cmp, V8_Fatal, c"-1 == RunJS(\"external.indexOf('abcdefghijklmnopqrstuvwxyz%%%%%%')\") ->Int32Value(v8_context()) .FromJust()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(-1, Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"external.indexOf('abcdefghijklmnopqrstuvwxyz%%%%%%')".as_ptr())), WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::v8_context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>))), c"-1 == RunJS(\"external.indexOf('abcdefghijklmnopqrstuvwxyz%%%%%%')\") ->Int32Value(v8_context()) .FromJust()");
+        check_eq!(
             1,
-            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
-                    this as *mut TestWithIsolate,
-                    c"external.indexOf('', 1)".as_ptr(),
+            Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::run_js(
+                    this as *mut WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >,
+                    c"external.indexOf('', 1)".as_ptr()
                 )),
-                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
-                ),
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::v8_context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >
+                )
             )),
+            c"1 == RunJS(\"external.indexOf('', 1)\")->Int32Value(v8_context()).FromJust()"
         );
-        rt::check!(_cmp, V8_Fatal, c"1 == RunJS(\"external.indexOf('', 1)\")->Int32Value(v8_context()).FromJust()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             -1,
-            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
-                    this as *mut TestWithIsolate,
-                    c"external.indexOf('a', 1)".as_ptr(),
+            Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::run_js(
+                    this as *mut WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >,
+                    c"external.indexOf('a', 1)".as_ptr()
                 )),
-                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
-                ),
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::v8_context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >
+                )
             )),
+            c"-1 == RunJS(\"external.indexOf('a', 1)\")->Int32Value(v8_context()).FromJust()"
         );
-        rt::check!(_cmp, V8_Fatal, c"-1 == RunJS(\"external.indexOf('a', 1)\")->Int32Value(v8_context()).FromJust()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             -1,
-            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
-                    this as *mut TestWithIsolate,
-                    c"external.indexOf('$')".as_ptr(),
+            Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::run_js(
+                    this as *mut WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >,
+                    c"external.indexOf('$')".as_ptr()
                 )),
-                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
-                ),
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::v8_context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >
+                )
             )),
+            c"-1 == RunJS(\"external.indexOf('$')\")->Int32Value(v8_context()).FromJust()"
         );
-        rt::check!(_cmp, V8_Fatal, c"-1 == RunJS(\"external.indexOf('$')\")->Int32Value(v8_context()).FromJust()");
     }
 }
 
-pub static StringsTest_ExternalStringIndexOf_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_EXTERNAL_STRING_INDEX_OF_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_ExternalStringIndexOf_Test_test_info_() {
-    *StringsTest_ExternalStringIndexOf_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_6b00);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"ExternalStringIndexOf".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1786,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithContext(),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+pub unsafe fn start_strings_test_external_string_index_of_test_test_info() {
+    *STRINGS_TEST_EXTERNAL_STRING_INDEX_OF_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrStringsTestExternalStringIndexOfTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"ExternalStringIndexOf".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     1786,
-                ),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                    1786,
-                ),
-                unique_ptr_6b00::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_ExternalStringIndexOf_Test>>(
-                        TestFactoryImpl::<StringsTest_ExternalStringIndexOf_Test>::internal_new_71dd3(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1786,
+            ),
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1786,
+            ),
+            UniquePtrStringsTestExternalStringIndexOfTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestExternalStringIndexOfTest>>(TestFactoryImplVtable::<StringsTestExternalStringIndexOfTest>::new_strings_test_external_string_index_of_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl StringsTest_ExternalStringIndexOf_Test {
+impl StringsTestExternalStringIndexOfTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_EXTERNAL_STRING_INDEX_OF_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestExternalStringIndexOfTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestExternalStringIndexOfTest),
+    pub delete: unsafe fn(*mut StringsTestExternalStringIndexOfTest),
+    pub set_up: unsafe fn(*mut StringsTestExternalStringIndexOfTest),
+    pub tear_down: unsafe fn(*mut StringsTestExternalStringIndexOfTest),
+    pub test_body: unsafe fn(*mut StringsTestExternalStringIndexOfTest),
+    pub setup: unsafe fn(*mut StringsTestExternalStringIndexOfTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_EXTERNAL_STRING_INDEX_OF_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestExternalStringIndexOfTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestExternalStringIndexOfTestVtable {
+        destroy: StringsTestExternalStringIndexOfTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestExternalStringIndexOfTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestExternalStringIndexOfTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6437,58 +6492,34 @@ pub struct IndexData {
     pub integer_index: usize,
 }
 
-pub unsafe fn TestString(isolate: *mut crate::src::execution::isolate::Isolate, data: *const IndexData) {
-    let s = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            (*data).string,
-            allocation_type::kYoung,
-        ),
-    );
+pub unsafe fn test_string(isolate: *mut isolate::Isolate, data: *const IndexData) {
+    let s = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        (*data).string,
+        AllocationType::Young,
+    ));
     if (*data).is_array_index {
         let mut index: u32 = 0;
-        rt::check!(
-            String_::AsArrayIndex(s.op_arrow().internal_op_arrow_const_e867b().op_arrow(), &raw mut index),
-            V8_Fatal,
-            c"s->AsArrayIndex(&index)"
-        );
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3((*data).array_index, index);
-        rt::check!(_cmp, V8_Fatal, c"data.array_index == index");
+        check!(String::as_array_index(s.arrow().arrow().arrow(), &raw mut index), c"s->AsArrayIndex(&index)");
+        check_eq_2!((*data).array_index, index, c"data.array_index == index");
     }
     if (*data).is_integer_index {
         let mut index: usize = 0;
-        rt::check!(
-            String_::AsIntegerIndex(s.op_arrow().internal_op_arrow_const_e867b().op_arrow(), &raw mut index),
-            V8_Fatal,
-            c"s->AsIntegerIndex(&index)"
-        );
-        let _cmp = CmpEQImpl_usize_usize((*data).integer_index, index);
-        rt::check!(_cmp, V8_Fatal, c"data.integer_index == index");
-        rt::check!(
-            Name::IsIntegerIndex(Name::EnsureRawHash(
-                s.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Name
-            )),
-            V8_Fatal,
+        check!(String::as_integer_index(s.arrow().arrow().arrow(), &raw mut index), c"s->AsIntegerIndex(&index)");
+        check_eq_3!((*data).integer_index, index, c"data.integer_index == index");
+        check!(
+            Name::is_integer_index(Name::ensure_raw_hash(s.arrow().arrow().arrow() as *mut Name)),
             c"String::IsIntegerIndex(s->EnsureRawHash())"
         );
-        rt::check!(
-            Name::HasHashCode(s.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
-            V8_Fatal,
-            c"s->HasHashCode()"
-        );
+        check!(Name::has_hash_code(s.arrow().arrow().arrow() as *const Name), c"s->HasHashCode()");
     }
-    if !Name::HasHashCode(s.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name) {
-        Name::EnsureHash(s.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Name);
+    if !Name::has_hash_code(s.arrow().arrow().arrow() as *const Name) {
+        Name::ensure_hash(s.arrow().arrow().arrow() as *mut Name);
     }
-    rt::check!(
-        Name::HasHashCode(s.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
-        V8_Fatal,
-        c"s->HasHashCode()"
-    );
+    check!(Name::has_hash_code(s.arrow().arrow().arrow() as *const Name), c"s->HasHashCode()");
     if !(*data).is_integer_index {
-        rt::check!(
-            Name::IsHash(Name::raw_hash_field(s.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name)),
-            V8_Fatal,
+        check!(
+            Name::is_hash(Name::raw_hash_field(s.arrow().arrow().arrow() as *const Name)),
             c"String::IsHash(s->raw_hash_field())"
         );
     }
@@ -6496,112 +6527,53 @@ pub unsafe fn TestString(isolate: *mut crate::src::execution::isolate::Isolate, 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_HashArrayIndexStrings_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestHashArrayIndexStringsTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_HashArrayIndexStrings_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_HashArrayIndexStrings_Test),
-    pub delete: unsafe fn(*mut StringsTest_HashArrayIndexStrings_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_HashArrayIndexStrings_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_HashArrayIndexStrings_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_HashArrayIndexStrings_Test),
-    pub Setup: unsafe fn(*mut StringsTest_HashArrayIndexStrings_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_HashArrayIndexStrings_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_HashArrayIndexStrings_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_HashArrayIndexStrings_Test_vtable {
-        destroy: StringsTest_HashArrayIndexStrings_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_HashArrayIndexStrings_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_HashArrayIndexStrings_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_HashArrayIndexStrings_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_HashArrayIndexStrings_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let seed = HashSeed::new_Isolate_ptr(isolate);
+impl StringsTestHashArrayIndexStringsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let seed = HashSeed::from_isolate(isolate);
         // value
         // length
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-            BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(
-                StringHasher::MakeArrayIndexHash_HashSeed(0, 1, seed),
+        let _cmp = cmp_eq_impl_3(
+            BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(
+                StringHasher::make_array_index_hash_with_seed(0, 1, seed),
             ),
             Name::hash(
-                FactoryBase::<Factory>::internal_zero_string_c9166(crate::src::execution::isolate::Isolate::factory(
-                    isolate,
-                ) as *mut FactoryBase<Factory>)
-                .internal_op_arrow_const_e867b()
-                .op_arrow() as *const Name,
+                FactoryBase::<Factory>::zero_string::<isolate::Isolate>(
+                    isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                )
+                .arrow()
+                .arrow() as *const Name,
             ),
         );
-        rt::check!(_cmp, V8_Fatal, c"Name::HashBits::decode(StringHasher::MakeArrayIndexHash( 0 , 1 , seed)) == isolate->factory()->zero_string()->hash()");
+        rt::check!(_cmp, v8_fatal, c"Name::HashBits::decode(StringHasher::MakeArrayIndexHash( 0 , 1 , seed)) == isolate->factory()->zero_string()->hash()");
         // value
         // length
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-            BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(
-                StringHasher::MakeArrayIndexHash_HashSeed(1, 1, seed),
+        let _cmp = cmp_eq_impl_3(
+            BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(
+                StringHasher::make_array_index_hash_with_seed(1, 1, seed),
             ),
             Name::hash(
-                FactoryBase::<Factory>::internal_one_string_4ef42(crate::src::execution::isolate::Isolate::factory(
-                    isolate,
-                ) as *mut FactoryBase<Factory>)
-                .internal_op_arrow_const_e867b()
-                .op_arrow() as *const Name,
+                FactoryBase::<Factory>::one_string::<isolate::Isolate>(
+                    isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                )
+                .arrow()
+                .arrow() as *const Name,
             ),
         );
-        rt::check!(_cmp, V8_Fatal, c"Name::HashBits::decode(StringHasher::MakeArrayIndexHash( 1 , 1 , seed)) == isolate->factory()->one_string()->hash()");
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-            0,
-            StringHasher::DecodeArrayIndexFromHashField_HashSeed(
-                Name::raw_hash_field(
-                    FactoryBase::<Factory>::internal_zero_string_c9166(
-                        crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    )
-                    .internal_op_arrow_const_e867b()
-                    .op_arrow() as *const Name,
-                ),
-                seed,
-            ),
-        );
-        rt::check!(_cmp, V8_Fatal, c"0u == StringHasher::DecodeArrayIndexFromHashField( isolate->factory()->zero_string()->raw_hash_field(), seed)");
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-            1,
-            StringHasher::DecodeArrayIndexFromHashField_HashSeed(
-                Name::raw_hash_field(
-                    FactoryBase::<Factory>::internal_one_string_4ef42(crate::src::execution::isolate::Isolate::factory(
-                        isolate,
-                    )
-                        as *mut FactoryBase<Factory>)
-                    .internal_op_arrow_const_e867b()
-                    .op_arrow() as *const Name,
-                ),
-                seed,
-            ),
-        );
-        rt::check!(_cmp, V8_Fatal, c"1u == StringHasher::DecodeArrayIndexFromHashField( isolate->factory()->one_string()->raw_hash_field(), seed)");
+        rt::check!(_cmp, v8_fatal, c"Name::HashBits::decode(StringHasher::MakeArrayIndexHash( 1 , 1 , seed)) == isolate->factory()->one_string()->hash()");
+        check_eq_2!(0, StringHasher::decode_array_index_from_hash_field_with_seed(Name::raw_hash_field(FactoryBase::<Factory>::zero_string::<isolate::Isolate>(isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>).arrow().arrow() as *const Name), seed), c"0u == StringHasher::DecodeArrayIndexFromHashField( isolate->factory()->zero_string()->raw_hash_field(), seed)");
+        check_eq_2!(1, StringHasher::decode_array_index_from_hash_field_with_seed(Name::raw_hash_field(FactoryBase::<Factory>::one_string::<isolate::Isolate>(isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>).arrow().arrow() as *const Name), seed), c"1u == StringHasher::DecodeArrayIndexFromHashField( isolate->factory()->one_string()->raw_hash_field(), seed)");
         // Valid length but not index.
         let mut tests: [IndexData; 16] = [
             IndexData {
@@ -6719,322 +6691,324 @@ impl StringsTest_HashArrayIndexStrings_Test {
             },
         ];
         let mut i: i32 = 0;
-        let n = rt::len(&raw const tests) as i32;
+        let n = arraysize_2!(tests);
         while i < n {
-            TestString(isolate, (&raw mut tests as *mut IndexData).offset(i as isize));
+            test_string(isolate, (&raw mut tests as *mut IndexData).offset(i as isize));
             i += 1;
         }
     }
 }
 
-pub static StringsTest_HashArrayIndexStrings_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_HASH_ARRAY_INDEX_STRINGS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_HashArrayIndexStrings_Test_test_info_() {
-    *StringsTest_HashArrayIndexStrings_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_f95d);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"HashArrayIndexStrings".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1850,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithContext(),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+pub unsafe fn start_strings_test_hash_array_index_strings_test_test_info() {
+    *STRINGS_TEST_HASH_ARRAY_INDEX_STRINGS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrStringsTestHashArrayIndexStringsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"HashArrayIndexStrings".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     1850,
-                ),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                    1850,
-                ),
-                unique_ptr_f95d::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_HashArrayIndexStrings_Test>>(
-                        TestFactoryImpl::<StringsTest_HashArrayIndexStrings_Test>::internal_new_c36e8(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1850,
+            ),
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1850,
+            ),
+            UniquePtrStringsTestHashArrayIndexStringsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestHashArrayIndexStringsTest>>(TestFactoryImplVtable::<StringsTestHashArrayIndexStringsTest>::new_strings_test_hash_array_index_strings_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl StringsTest_HashArrayIndexStrings_Test {
+impl StringsTestHashArrayIndexStringsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_HASH_ARRAY_INDEX_STRINGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_ArrayIndexHashRoundTrip_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestHashArrayIndexStringsTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestHashArrayIndexStringsTest),
+    pub delete: unsafe fn(*mut StringsTestHashArrayIndexStringsTest),
+    pub set_up: unsafe fn(*mut StringsTestHashArrayIndexStringsTest),
+    pub tear_down: unsafe fn(*mut StringsTestHashArrayIndexStringsTest),
+    pub test_body: unsafe fn(*mut StringsTestHashArrayIndexStringsTest),
+    pub setup: unsafe fn(*mut StringsTestHashArrayIndexStringsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_ArrayIndexHashRoundTrip_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_ArrayIndexHashRoundTrip_Test),
-    pub delete: unsafe fn(*mut StringsTest_ArrayIndexHashRoundTrip_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_ArrayIndexHashRoundTrip_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_ArrayIndexHashRoundTrip_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_ArrayIndexHashRoundTrip_Test),
-    pub Setup: unsafe fn(*mut StringsTest_ArrayIndexHashRoundTrip_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_ArrayIndexHashRoundTrip_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_ArrayIndexHashRoundTrip_Test_vtable>,
+pub static STRINGS_TEST_HASH_ARRAY_INDEX_STRINGS_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestHashArrayIndexStringsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_ArrayIndexHashRoundTrip_Test_vtable {
-        destroy: StringsTest_ArrayIndexHashRoundTrip_Test::dtor,
+    slots: StringsTestHashArrayIndexStringsTestVtable {
+        destroy: StringsTestHashArrayIndexStringsTest::destroy,
         delete: |p0| unsafe {
-            StringsTest_ArrayIndexHashRoundTrip_Test::dtor(p0);
+            StringsTestHashArrayIndexStringsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_ArrayIndexHashRoundTrip_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestHashArrayIndexStringsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_ArrayIndexHashRoundTrip_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_ArrayIndexHashRoundTrip_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestArrayIndexHashRoundTripTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let seed = HashSeed::new_Isolate_ptr(isolate);
-        let max_value: u32 = (1 << Name::kArrayIndexValueBits) - 1;
+impl StringsTestArrayIndexHashRoundTripTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
+        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let seed = HashSeed::from_isolate(isolate);
+        let max_value: u32 = (1 << Name::ARRAY_INDEX_VALUE_BITS) - 1;
         let mut value: u32 = 0;
         while value <= max_value {
-            let length: u32 = if value == 0 { 1 } else { rt::f64_to_u32(log10_u32_0(value)).wrapping_add(1) };
-            let raw_hash_field = StringHasher::MakeArrayIndexHash_HashSeed(value, length, seed);
-            let decoded = StringHasher::DecodeArrayIndexFromHashField_HashSeed(raw_hash_field, seed);
-            let _cmp = base_CmpEQImpl_T_T_424_88ed3(value, decoded);
-            rt::check!(_cmp, V8_Fatal, c"value == decoded");
+            let length: u32 = if value == 0 { 1 } else { rt::f64_to_u32(log10(value)).wrapping_add(1) };
+            let raw_hash_field = StringHasher::make_array_index_hash_with_seed(value, length, seed);
+            let decoded = StringHasher::decode_array_index_from_hash_field_with_seed(raw_hash_field, seed);
+            check_eq_2!(value, decoded, c"value == decoded");
             value += 1;
         }
     }
 }
 
-pub static StringsTest_ArrayIndexHashRoundTrip_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_ARRAY_INDEX_HASH_ROUND_TRIP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_ArrayIndexHashRoundTrip_Test_test_info_() {
-    *StringsTest_ArrayIndexHashRoundTrip_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_b72f);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"ArrayIndexHashRoundTrip".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1896,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithContext(),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+pub unsafe fn start_strings_test_array_index_hash_round_trip_test_test_info() {
+    *STRINGS_TEST_ARRAY_INDEX_HASH_ROUND_TRIP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrStringsTestArrayIndexHashRoundTripTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"ArrayIndexHashRoundTrip".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     1896,
-                ),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
-                    1896,
-                ),
-                unique_ptr_b72f::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_ArrayIndexHashRoundTrip_Test>>(
-                        TestFactoryImpl::<StringsTest_ArrayIndexHashRoundTrip_Test>::internal_new_e6dcc(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
-}
-
-impl StringsTest_ArrayIndexHashRoundTrip_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_StringEquals_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_StringEquals_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_StringEquals_Test),
-    pub delete: unsafe fn(*mut StringsTest_StringEquals_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_StringEquals_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_StringEquals_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_StringEquals_Test),
-    pub Setup: unsafe fn(*mut StringsTest_StringEquals_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_StringEquals_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_StringEquals_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StringsTest_StringEquals_Test_vtable {
-            destroy: StringsTest_StringEquals_Test::dtor,
-            delete: |p0| unsafe {
-                StringsTest_StringEquals_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                );
+                t_2.live()
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: StringsTest_StringEquals_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1896,
+            ),
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+                c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
+                1896,
+            ),
+            UniquePtrStringsTestArrayIndexHashRoundTripTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestArrayIndexHashRoundTripTest>>(TestFactoryImplVtable::<StringsTestArrayIndexHashRoundTripTest>::new_strings_test_array_index_hash_round_trip_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
 
-impl StringsTest_StringEquals_Test {
+impl StringsTestArrayIndexHashRoundTripTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const StringsTest_StringEquals_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const STRINGS_TEST_ARRAY_INDEX_HASH_ROUND_TRIP_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestArrayIndexHashRoundTripTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestArrayIndexHashRoundTripTest),
+    pub delete: unsafe fn(*mut StringsTestArrayIndexHashRoundTripTest),
+    pub set_up: unsafe fn(*mut StringsTestArrayIndexHashRoundTripTest),
+    pub tear_down: unsafe fn(*mut StringsTestArrayIndexHashRoundTripTest),
+    pub test_body: unsafe fn(*mut StringsTestArrayIndexHashRoundTripTest),
+    pub setup: unsafe fn(*mut StringsTestArrayIndexHashRoundTripTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_ARRAY_INDEX_HASH_ROUND_TRIP_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestArrayIndexHashRoundTripTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestArrayIndexHashRoundTripTestVtable {
+        destroy: StringsTestArrayIndexHashRoundTripTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestArrayIndexHashRoundTripTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestArrayIndexHashRoundTripTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestStringEqualsTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl StringsTestStringEqualsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let foo_str = crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+        let foo_str = v8_primitive::String::new_from_utf8_literal_with_type::<4, 4>(
             isolate,
             rt::literal(b"foo\0"),
-            new_string_type::kNormal,
+            NewStringType::Normal,
         );
-        let bar_str = crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+        let bar_str = v8_primitive::String::new_from_utf8_literal_with_type::<4, 4>(
             isolate,
             rt::literal(b"bar\0"),
-            new_string_type::kNormal,
+            NewStringType::Normal,
         );
-        let foo_str2 = crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+        let foo_str2 = v8_primitive::String::new_from_utf8_literal_with_type::<4, 4>(
             isolate,
             rt::literal(b"foo\0"),
-            new_string_type::kNormal,
+            NewStringType::Normal,
         );
-        let two_byte_source = AsciiToTwoByteString(c"foo".as_ptr());
-        let foo_two_byte_str = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-            &mut crate::include::v8_primitive::String_::NewFromTwoByte(
-                isolate,
-                two_byte_source,
-                new_string_type::kNormal,
-                -1,
-            ),
+        let two_byte_source = ascii_to_two_byte_string(c"foo".as_ptr());
+        let foo_two_byte_str = MaybeLocal::<v8_primitive::String>::to_local_checked(
+            &mut v8_primitive::String::new_from_two_byte(isolate, two_byte_source, NewStringType::Normal, -1),
         );
-        internal_DeleteArray_T_63_f1433::<u16>(two_byte_source);
-        rt::check!(
-            crate::include::v8_primitive::String_::StringEquals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const foo_str),
-                foo_str
-            ),
-            V8_Fatal,
+        delete_array::<u16>(two_byte_source);
+        check!(
+            v8_primitive::String::string_equals(Local::<v8_primitive::String>::arrow(&raw const foo_str), foo_str),
             c"foo_str->StringEquals(foo_str)"
         );
-        rt::check!(
-            !crate::include::v8_primitive::String_::StringEquals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const foo_str),
-                bar_str
-            ),
-            V8_Fatal,
+        check!(
+            !v8_primitive::String::string_equals(Local::<v8_primitive::String>::arrow(&raw const foo_str), bar_str),
             c"!foo_str->StringEquals(bar_str)"
         );
-        rt::check!(
-            crate::include::v8_primitive::String_::StringEquals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const foo_str),
-                foo_str2
-            ),
-            V8_Fatal,
+        check!(
+            v8_primitive::String::string_equals(Local::<v8_primitive::String>::arrow(&raw const foo_str), foo_str2),
             c"foo_str->StringEquals(foo_str2)"
         );
-        rt::check!(
-            crate::include::v8_primitive::String_::StringEquals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const foo_str),
+        check!(
+            v8_primitive::String::string_equals(
+                Local::<v8_primitive::String>::arrow(&raw const foo_str),
                 foo_two_byte_str
             ),
-            V8_Fatal,
             c"foo_str->StringEquals(foo_two_byte_str)"
         );
-        rt::check!(
-            !crate::include::v8_primitive::String_::StringEquals(
-                Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const bar_str),
-                foo_str2
-            ),
-            V8_Fatal,
+        check!(
+            !v8_primitive::String::string_equals(Local::<v8_primitive::String>::arrow(&raw const bar_str), foo_str2),
             c"!bar_str->StringEquals(foo_str2)"
         );
     }
 }
 
-pub static StringsTest_StringEquals_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_STRING_EQUALS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_StringEquals_Test_test_info_() {
-    *StringsTest_StringEquals_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_string_equals_test_test_info() {
+    *STRINGS_TEST_STRING_EQUALS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8ea9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestStringEqualsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringEquals".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7045,142 +7019,143 @@ pub unsafe fn start_StringsTest_StringEquals_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1913,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1913,
             ),
-            unique_ptr_8ea9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_StringEquals_Test>>(TestFactoryImpl::<
-                    StringsTest_StringEquals_Test,
-                >::internal_new_f3036(
-                ));
+            UniquePtrStringsTestStringEqualsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestStringEqualsTest>>(
+                    TestFactoryImplVtable::<StringsTestStringEqualsTest>::new_strings_test_string_equals_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_StringEquals_Test {
+impl StringsTestStringEqualsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_STRING_EQUALS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestStringEqualsTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestStringEqualsTest),
+    pub delete: unsafe fn(*mut StringsTestStringEqualsTest),
+    pub set_up: unsafe fn(*mut StringsTestStringEqualsTest),
+    pub tear_down: unsafe fn(*mut StringsTestStringEqualsTest),
+    pub test_body: unsafe fn(*mut StringsTestStringEqualsTest),
+    pub setup: unsafe fn(*mut StringsTestStringEqualsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_STRING_EQUALS_TEST_VTABLE: rt::Const<(rt::VTable<StringsTestStringEqualsTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StringsTestStringEqualsTestVtable {
+            destroy: StringsTestStringEqualsTest::destroy,
+            delete: |p0| unsafe {
+                StringsTestStringEqualsTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: StringsTestStringEqualsTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
 /// Show that it is possible to internalize an external string without a copy, as
 /// long as it is not uncached.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternalString_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestInternalizeExternalStringTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternalString_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_InternalizeExternalString_Test),
-    pub delete: unsafe fn(*mut StringsTest_InternalizeExternalString_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_InternalizeExternalString_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_InternalizeExternalString_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_InternalizeExternalString_Test),
-    pub Setup: unsafe fn(*mut StringsTest_InternalizeExternalString_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_InternalizeExternalString_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_InternalizeExternalString_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_InternalizeExternalString_Test_vtable {
-        destroy: StringsTest_InternalizeExternalString_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_InternalizeExternalString_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_InternalizeExternalString_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_InternalizeExternalString_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_InternalizeExternalString_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Show that it is possible to internalize an external string without a copy, as
-        // long as it is not uncached.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
-            this as *const TestWithIsolate,
+impl StringsTestInternalizeExternalStringTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
         ));
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         // Create the string.
         let raw_string: *const i8 = c"external".as_ptr();
         let resource = rt::new_at(
             rt::operator_new(size_of::<OneByteResource>()) as *mut OneByteResource,
-            OneByteResource::new(StrDup(raw_string), rt::strlen(raw_string)),
+            OneByteResource::new(str_dup(raw_string), rt::strlen(raw_string)),
         );
-        let string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            Factory::NewExternalStringFromOneByte(factory, resource as *mut String__ExternalOneByteStringResource)
-                .ToHandleChecked(),
+        let string = DirectHandle::<String>::from_handle(
+            Factory::new_external_string_from_one_byte(factory, resource as *mut ExternalOneByteStringResource)
+                .to_handle_checked(),
         );
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsExternalString(*string)"
-        );
+        check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
         // Check it is not uncached.
-        let external = internal_Cast_T_SourceLocation_520_cef79::<String_, ExternalString>(
-            string,
-            SourceLocation::CurrentIfDebug(),
-        );
-        rt::check!(
-            !ExternalString::is_uncached(external.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!external->is_uncached()"
-        );
+        let external = cast::<DirectHandle<String>, DirectHandle<ExternalString>, ExternalString, String>(string);
+        check!(!ExternalString::is_uncached(external.arrow().arrow().arrow()), c"!external->is_uncached()");
         // Internalize successfully, without a copy.
-        let internal = Factory::InternalizeString_58::<ExternalString>(factory, external);
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsInternalizedString(*string)"
-        );
-        rt::check!(string.equals(internal), V8_Fatal, c"string.equals(internal)");
+        let internal = Factory::internalize_string_direct_handle::<ExternalString>(factory, external);
+        check!(is_internalized_string_heap_object(string.deref().base), c"IsInternalizedString(*string)");
+        check!(string.equals(internal), c"string.equals(internal)");
     }
 }
 
-pub static StringsTest_InternalizeExternalString_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_InternalizeExternalString_Test_test_info_() {
-    *StringsTest_InternalizeExternalString_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_internalize_external_string_test_test_info() {
+    *STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_51f4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalStringTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InternalizeExternalString".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7191,89 +7166,105 @@ pub unsafe fn start_StringsTest_InternalizeExternalString_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1949,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1949,
             ),
-            unique_ptr_51f4::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_InternalizeExternalString_Test>>(
-                    TestFactoryImpl::<StringsTest_InternalizeExternalString_Test>::internal_new_5e1ca(),
-                );
+            UniquePtrStringsTestInternalizeExternalStringTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalStringTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalStringTest>::new_strings_test_internalize_external_string_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_InternalizeExternalString_Test {
+impl StringsTestInternalizeExternalStringTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Show that it is possible to internalize an external string without a copy, as
+        // long as it is not uncached.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestInternalizeExternalStringTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestInternalizeExternalStringTest),
+    pub delete: unsafe fn(*mut StringsTestInternalizeExternalStringTest),
+    pub set_up: unsafe fn(*mut StringsTestInternalizeExternalStringTest),
+    pub tear_down: unsafe fn(*mut StringsTestInternalizeExternalStringTest),
+    pub test_body: unsafe fn(*mut StringsTestInternalizeExternalStringTest),
+    pub setup: unsafe fn(*mut StringsTestInternalizeExternalStringTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestInternalizeExternalStringTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestInternalizeExternalStringTestVtable {
+        destroy: StringsTestInternalizeExternalStringTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestInternalizeExternalStringTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestInternalizeExternalStringTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 /// Show that it is possible to internalize an external string without a copy, as
 /// long as it is not uncached. Two byte version with genuine non-Latin-1
 /// content; the 2-byte representation is preserved through internalization.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternalStringTwoByte_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestInternalizeExternalStringTwoByteTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternalStringTwoByte_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByte_Test),
-    pub delete: unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByte_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByte_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByte_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByte_Test),
-    pub Setup:
-        unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByte_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_InternalizeExternalStringTwoByte_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_InternalizeExternalStringTwoByte_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_InternalizeExternalStringTwoByte_Test_vtable {
-        destroy: StringsTest_InternalizeExternalStringTwoByte_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_InternalizeExternalStringTwoByte_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_InternalizeExternalStringTwoByte_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_InternalizeExternalStringTwoByte_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_InternalizeExternalStringTwoByte_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Show that it is possible to internalize an external string without a copy, as
-        // long as it is not uncached. Two byte version with genuine non-Latin-1
-        // content; the 2-byte representation is preserved through internalization.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
-            this as *const TestWithIsolate,
+impl StringsTestInternalizeExternalStringTwoByteTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
         ));
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         // Build the buffer explicitly rather than via a u"..." literal: the
         // first code unit is a non-Latin-1 character (U+4E2D) so the content
         // stays 2-byte and the test exercises the in-place external -> internalized
@@ -7281,7 +7272,7 @@ impl StringsTest_InternalizeExternalStringTwoByte_Test {
         // InternalizeExternalStringTwoByteOneByteContent below). MSVC has had
         // bugs parsing UCN escapes inside char16_t literals, so we sidestep that
         // entirely.
-        let data = NewArray::<u16>(StringsTest_InternalizeExternalStringTwoByte_Test_TestBody_kLength);
+        let data = new_array::<u16>(TEST_BODY_LENGTH);
         *data.add(0) = 0x4E2D;
         *data.add(1) = b'x' as u16;
         *data.add(2) = b't' as u16;
@@ -7290,59 +7281,43 @@ impl StringsTest_InternalizeExternalStringTwoByte_Test {
         *data.add(5) = b'n' as u16;
         *data.add(6) = b'a' as u16;
         *data.add(7) = b'l' as u16;
-        let resource = rt::new_at(
-            rt::operator_new(size_of::<Resource>()) as *mut Resource,
-            Resource::new(data, StringsTest_InternalizeExternalStringTwoByte_Test_TestBody_kLength),
+        let resource =
+            rt::new_at(rt::operator_new(size_of::<Resource>()) as *mut Resource, Resource::new(data, TEST_BODY_LENGTH));
+        let string = DirectHandle::<String>::from_handle(
+            Factory::new_external_string_from_two_byte(factory, resource as *mut ExternalStringResource)
+                .to_handle_checked(),
         );
-        let string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            Factory::NewExternalStringFromTwoByte(factory, resource as *mut String__ExternalStringResource)
-                .ToHandleChecked(),
-        );
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsExternalString(*string)"
-        );
+        check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
         // Check it is not uncached.
-        let external = internal_Cast_T_SourceLocation_520_cef79::<String_, ExternalString>(
-            string,
-            SourceLocation::CurrentIfDebug(),
-        );
-        rt::check!(
-            !ExternalString::is_uncached(external.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!external->is_uncached()"
-        );
+        let external = cast::<DirectHandle<String>, DirectHandle<ExternalString>, ExternalString, String>(string);
+        check!(!ExternalString::is_uncached(external.arrow().arrow().arrow()), c"!external->is_uncached()");
         // Internalize successfully, without a copy.
-        let internal = Factory::InternalizeString_58::<ExternalString>(factory, external);
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsInternalizedString(*string)"
-        );
-        rt::check!(string.equals(internal), V8_Fatal, c"string.equals(internal)");
+        let internal = Factory::internalize_string_direct_handle::<ExternalString>(factory, external);
+        check!(is_internalized_string_heap_object(string.deref().base), c"IsInternalizedString(*string)");
+        check!(string.equals(internal), c"string.equals(internal)");
     }
 }
 
-pub static StringsTest_InternalizeExternalStringTwoByte_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByte_Test_test_info_() {
-    *StringsTest_InternalizeExternalStringTwoByte_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_internalize_external_string_two_byte_test_test_info() {
+    *STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5ba6);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalStringTwoByteTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InternalizeExternalStringTwoByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7353,30 +7328,21 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByte_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1974,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1974,
             ),
-            unique_ptr_5ba6::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringsTest_InternalizeExternalStringTwoByte_Test>>(
-                    TestFactoryImpl::<StringsTest_InternalizeExternalStringTwoByte_Test>::internal_new_f3351(),
-                );
+            UniquePtrStringsTestInternalizeExternalStringTwoByteTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalStringTwoByteTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalStringTwoByteTest>::new_strings_test_internalize_external_string_two_byte_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
-}
-
-impl StringsTest_InternalizeExternalStringTwoByte_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
 }
 
 /// Build the buffer explicitly rather than via a u"..." literal: the
@@ -7386,134 +7352,138 @@ impl StringsTest_InternalizeExternalStringTwoByte_Test {
 /// InternalizeExternalStringTwoByteOneByteContent below). MSVC has had
 /// bugs parsing UCN escapes inside char16_t literals, so we sidestep that
 /// entirely.
-pub const StringsTest_InternalizeExternalStringTwoByte_Test_TestBody_kLength: usize = 8;
+pub const TEST_BODY_LENGTH: usize = 8;
+
+impl StringsTestInternalizeExternalStringTwoByteTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Show that it is possible to internalize an external string without a copy, as
+        // long as it is not uncached. Two byte version with genuine non-Latin-1
+        // content; the 2-byte representation is preserved through internalization.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestInternalizeExternalStringTwoByteTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteTest),
+    pub delete: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteTest),
+    pub set_up: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteTest),
+    pub tear_down: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteTest),
+    pub test_body: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteTest),
+    pub setup: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestInternalizeExternalStringTwoByteTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestInternalizeExternalStringTwoByteTestVtable {
+        destroy: StringsTestInternalizeExternalStringTwoByteTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestInternalizeExternalStringTwoByteTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestInternalizeExternalStringTwoByteTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 /// An external 2-byte string whose content fits in one byte is canonicalized
 /// to a SeqOneByteString during internalization; identity is NOT preserved.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestInternalizeExternalStringTwoByteOneByteContentTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test),
-    pub delete: unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test),
-    pub Setup: unsafe fn(
-        *mut StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_vtable {
-        destroy: StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        // An external 2-byte string whose content fits in one byte is canonicalized
-        // to a SeqOneByteString during internalization; identity is NOT preserved.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
-            this as *const TestWithIsolate,
+impl StringsTestInternalizeExternalStringTwoByteOneByteContentTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
         ));
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         let raw_string: *const i8 = c"external".as_ptr();
         let resource = rt::new_at(
             rt::operator_new(size_of::<Resource>()) as *mut Resource,
-            Resource::new(AsciiToTwoByteString(raw_string), rt::strlen(raw_string)),
+            Resource::new(ascii_to_two_byte_string(raw_string), rt::strlen(raw_string)),
         );
-        let string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            Factory::NewExternalStringFromTwoByte(factory, resource as *mut String__ExternalStringResource)
-                .ToHandleChecked(),
+        let string = DirectHandle::<String>::from_handle(
+            Factory::new_external_string_from_two_byte(factory, resource as *mut ExternalStringResource)
+                .to_handle_checked(),
         );
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsExternalString(*string)"
-        );
-        rt::check!(
-            String_::IsTwoByteRepresentation(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
+        check!(
+            String::is_two_byte_representation(string.arrow().arrow().arrow()),
             c"string->IsTwoByteRepresentation()"
         );
-        let external = internal_Cast_T_SourceLocation_520_cef79::<String_, ExternalString>(
-            string,
-            SourceLocation::CurrentIfDebug(),
-        );
-        rt::check!(
-            !ExternalString::is_uncached(external.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!external->is_uncached()"
-        );
-        let internal = Factory::InternalizeString_58::<ExternalString>(factory, external);
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(internal.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsInternalizedString(*internal)"
-        );
-        rt::check!(
-            String_::IsOneByteRepresentation(internal.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        let external = cast::<DirectHandle<String>, DirectHandle<ExternalString>, ExternalString, String>(string);
+        check!(!ExternalString::is_uncached(external.arrow().arrow().arrow()), c"!external->is_uncached()");
+        let internal = Factory::internalize_string_direct_handle::<ExternalString>(factory, external);
+        check!(is_internalized_string_heap_object(internal.deref().base), c"IsInternalizedString(*internal)");
+        check!(
+            String::is_one_byte_representation(internal.arrow().arrow().arrow()),
             c"internal->IsOneByteRepresentation()"
         );
-        rt::check!(!string.equals(internal), V8_Fatal, c"!string.equals(internal)");
+        check!(!string.equals(internal), c"!string.equals(internal)");
         // The original external string is left untouched (no in-place transition).
-        rt::check!(
-            !IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"!IsInternalizedString(*string)"
-        );
+        check!(!is_internalized_string_heap_object(string.deref().base), c"!IsInternalizedString(*string)");
     }
 }
 
-pub static StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_ONE_BYTE_CONTENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_test_info_() {
-    *StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_internalize_external_string_two_byte_one_byte_content_test_test_info() {
+    *STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_ONE_BYTE_CONTENT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_66bf);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalStringTwoByteOneByteContentTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InternalizeExternalStringTwoByteOneByteContent".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7524,239 +7494,224 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByteOneByteContent_T
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2012,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2012,
             ),
-            unique_ptr_66bf::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test>,
-                >(TestFactoryImpl::<
-                    StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test,
-                >::internal_new_0a843());
+            UniquePtrStringsTestInternalizeExternalStringTwoByteOneByteContentTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalStringTwoByteOneByteContentTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalStringTwoByteOneByteContentTest>::new_strings_test_internalize_external_string_two_byte_one_byte_content_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test {
+impl StringsTestInternalizeExternalStringTwoByteOneByteContentTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_ONE_BYTE_CONTENT_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // An external 2-byte string whose content fits in one byte is canonicalized
+        // to a SeqOneByteString during internalization; identity is NOT preserved.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct StringsTestInternalizeExternalStringTwoByteOneByteContentTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteOneByteContentTest),
+    pub delete: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteOneByteContentTest),
+    pub set_up: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteOneByteContentTest),
+    pub tear_down: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteOneByteContentTest),
+    pub test_body: unsafe fn(*mut StringsTestInternalizeExternalStringTwoByteOneByteContentTest),
+    pub setup: unsafe fn(
+        *mut StringsTestInternalizeExternalStringTwoByteOneByteContentTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_TWO_BYTE_ONE_BYTE_CONTENT_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestInternalizeExternalStringTwoByteOneByteContentTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestInternalizeExternalStringTwoByteOneByteContentTestVtable {
+        destroy: StringsTestInternalizeExternalStringTwoByteOneByteContentTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestInternalizeExternalStringTwoByteOneByteContentTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestInternalizeExternalStringTwoByteOneByteContentTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct UncachedExternalOneByteResource {
-    pub base: String__ExternalOneByteStringResource,
-    pub data_: *const i8,
-    pub length_: usize,
+    pub base: ExternalOneByteStringResource,
+    pub data: *const i8,
+    pub length: usize,
+}
+
+impl UncachedExternalOneByteResource {
+    #[inline]
+    pub unsafe fn new(data: *const i8) -> Self {
+        let mut this = Self { base: ExternalOneByteStringResource::new(), data, length: rt::strlen(data) };
+        this.base.base.vptr = &raw const UNCACHED_EXTERNAL_ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const UNCACHED_EXTERNAL_ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        delete_array_const::<i8>((*this).data);
+        ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
+    }
+
+    #[inline]
+    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).data }
+
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
+
+    #[inline]
+    pub unsafe fn is_cacheable(this: *const Self) -> bool { false }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UncachedExternalOneByteResource_vtable {
+pub struct UncachedExternalOneByteResourceVtable {
     pub destroy: unsafe fn(*mut UncachedExternalOneByteResource),
     pub delete: unsafe fn(*mut UncachedExternalOneByteResource),
-    pub IsCacheable: unsafe fn(*const UncachedExternalOneByteResource) -> bool,
-    pub Unaccount: unsafe fn(*mut UncachedExternalOneByteResource, *mut Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const UncachedExternalOneByteResource) -> usize,
-    pub EstimateSharedMemoryUsage: unsafe fn(
-        *const UncachedExternalOneByteResource,
-        *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder,
-    ),
-    pub Dispose: unsafe fn(*mut UncachedExternalOneByteResource),
-    pub Lock: unsafe fn(*const UncachedExternalOneByteResource),
-    pub Unlock: unsafe fn(*const UncachedExternalOneByteResource),
+    pub is_cacheable: unsafe fn(*const UncachedExternalOneByteResource) -> bool,
+    pub unaccount: unsafe fn(*mut UncachedExternalOneByteResource, *mut Isolate),
+    pub estimate_memory_usage: unsafe fn(*const UncachedExternalOneByteResource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const UncachedExternalOneByteResource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut UncachedExternalOneByteResource),
+    pub lock: unsafe fn(*const UncachedExternalOneByteResource),
+    pub unlock: unsafe fn(*const UncachedExternalOneByteResource),
     pub data: unsafe fn(*const UncachedExternalOneByteResource) -> *const i8,
     pub length: unsafe fn(*const UncachedExternalOneByteResource) -> usize,
 }
 
-pub static UncachedExternalOneByteResource_VTABLE: rt::Const<(rt::VTable<UncachedExternalOneByteResource_vtable>,)> =
+pub static UNCACHED_EXTERNAL_ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<UncachedExternalOneByteResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UncachedExternalOneByteResource_vtable {
-            destroy: UncachedExternalOneByteResource::dtor,
+        slots: UncachedExternalOneByteResourceVtable {
+            destroy: UncachedExternalOneByteResource::destroy,
             delete: |p0| unsafe {
-                UncachedExternalOneByteResource::dtor(p0);
+                UncachedExternalOneByteResource::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            IsCacheable: UncachedExternalOneByteResource::IsCacheable,
-            Unaccount: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
+            is_cacheable: UncachedExternalOneByteResource::is_cacheable,
+            unaccount: |p0, p1| unsafe {
+                ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
             },
-            EstimateMemoryUsage: |p0| unsafe {
-                String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
+            estimate_memory_usage: |p0| unsafe {
+                ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
             },
-            EstimateSharedMemoryUsage: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                    p0 as *const String__ExternalStringResourceBase,
-                    p1,
-                )
+            estimate_shared_memory_usage: |p0, p1| unsafe {
+                ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
             },
-            Dispose: |p0| unsafe {
-                String__ExternalStringResourceBase::Dispose(p0 as *mut String__ExternalStringResourceBase)
-            },
-            Lock: |p0| unsafe {
-                String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase)
-            },
-            Unlock: |p0| unsafe {
-                String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-            },
+            dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
+            lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+            unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
             data: UncachedExternalOneByteResource::data,
             length: UncachedExternalOneByteResource::length,
         },
     },));
 
-impl UncachedExternalOneByteResource {
-    #[inline]
-    pub unsafe fn new(data: *const i8) -> Self {
-        let mut this =
-            Self { base: String__ExternalOneByteStringResource::new(), data_: data, length_: rt::strlen(data) };
-        this.base.base.vptr = &raw const UncachedExternalOneByteResource_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const UncachedExternalOneByteResource_VTABLE.0.0.slots as *const rt::Table;
-        internal_DeleteArray_T_63_a7703::<i8>((*this).data_);
-        String__ExternalOneByteStringResource::dtor(this as *mut String__ExternalOneByteStringResource);
-    }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).data_ }
-
-    #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
-
-    #[inline]
-    pub unsafe fn IsCacheable(this: *const Self) -> bool { false }
-}
-
 /// Show that we can internalize an external uncached string, by creating a copy.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternalStringUncachedWithCopy_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestInternalizeExternalStringUncachedWithCopyTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternalStringUncachedWithCopy_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_InternalizeExternalStringUncachedWithCopy_Test),
-    pub delete: unsafe fn(*mut StringsTest_InternalizeExternalStringUncachedWithCopy_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_InternalizeExternalStringUncachedWithCopy_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_InternalizeExternalStringUncachedWithCopy_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_InternalizeExternalStringUncachedWithCopy_Test),
-    pub Setup: unsafe fn(
-        *mut StringsTest_InternalizeExternalStringUncachedWithCopy_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_InternalizeExternalStringUncachedWithCopy_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_InternalizeExternalStringUncachedWithCopy_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_InternalizeExternalStringUncachedWithCopy_Test_vtable {
-        destroy: StringsTest_InternalizeExternalStringUncachedWithCopy_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_InternalizeExternalStringUncachedWithCopy_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_InternalizeExternalStringUncachedWithCopy_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_InternalizeExternalStringUncachedWithCopy_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_InternalizeExternalStringUncachedWithCopy_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Show that we can internalize an external uncached string, by creating a copy.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
-            this as *const TestWithIsolate,
+impl StringsTestInternalizeExternalStringUncachedWithCopyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
         ));
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         // Create the string.
         let raw_string: *const i8 = c"external".as_ptr();
         let resource = rt::new_at(
             rt::operator_new(size_of::<UncachedExternalOneByteResource>()) as *mut UncachedExternalOneByteResource,
-            UncachedExternalOneByteResource::new(StrDup(raw_string)),
+            UncachedExternalOneByteResource::new(str_dup(raw_string)),
         );
         let string =
-            Factory::NewExternalStringFromOneByte(factory, resource as *mut String__ExternalOneByteStringResource)
-                .ToHandleChecked();
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"IsExternalString(*string)"
-        );
+            Factory::new_external_string_from_one_byte(factory, resource as *mut ExternalOneByteStringResource)
+                .to_handle_checked();
+        check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
         // Check it is uncached.
-        let external = internal_Cast_T_SourceLocation_520_d4b93::<String_, ExternalString>(
-            string,
-            SourceLocation::CurrentIfDebug(),
-        );
-        rt::check!(
-            ExternalString::is_uncached(external.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"external->is_uncached()"
-        );
+        let external = cast::<Handle<String>, Handle<ExternalString>, ExternalString, String>(string);
+        check!(ExternalString::is_uncached(external.arrow().arrow()), c"external->is_uncached()");
         // Internalize successfully, with a copy.
-        let internal = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeString::<ExternalString>(
-            factory, external,
-        ));
-        rt::check!(
-            !IsInternalizedString_Tagged_HeapObject(external.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"!IsInternalizedString(*external)"
-        );
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(internal.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsInternalizedString(*internal)"
-        );
+        let internal =
+            DirectHandle::<String>::from_handle(Factory::internalize_string_external_string(factory, external));
+        check!(!is_internalized_string_heap_object(external.deref().base), c"!IsInternalizedString(*external)");
+        check!(is_internalized_string_heap_object(internal.deref().base), c"IsInternalizedString(*internal)");
     }
 }
 
-pub static StringsTest_InternalizeExternalStringUncachedWithCopy_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopy_Test_test_info_() {
-    *StringsTest_InternalizeExternalStringUncachedWithCopy_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_internalize_external_string_uncached_with_copy_test_test_info() {
+    *STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4b6b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InternalizeExternalStringUncachedWithCopy".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7767,246 +7722,227 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopy_Test_t
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2053,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2053,
             ),
-            unique_ptr_4b6b::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringsTest_InternalizeExternalStringUncachedWithCopy_Test>,
-                >(TestFactoryImpl::<
-                    StringsTest_InternalizeExternalStringUncachedWithCopy_Test,
-                >::internal_new_bcfd7());
+            UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalStringUncachedWithCopyTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalStringUncachedWithCopyTest>::new_strings_test_internalize_external_string_uncached_with_copy_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_InternalizeExternalStringUncachedWithCopy_Test {
+impl StringsTestInternalizeExternalStringUncachedWithCopyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // Show that we can internalize an external uncached string, by creating a copy.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UncachedExternalResource {
-    pub base: String__ExternalStringResource,
-    pub data_: *const u16,
-    pub length_: usize,
+pub struct StringsTestInternalizeExternalStringUncachedWithCopyTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTest),
+    pub delete: unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTest),
+    pub set_up: unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTest),
+    pub tear_down: unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTest),
+    pub test_body: unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTest),
+    pub setup:
+        unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
+
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestInternalizeExternalStringUncachedWithCopyTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsTestInternalizeExternalStringUncachedWithCopyTestVtable {
+        destroy: StringsTestInternalizeExternalStringUncachedWithCopyTest::destroy,
+        delete: |p0| unsafe {
+            StringsTestInternalizeExternalStringUncachedWithCopyTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestInternalizeExternalStringUncachedWithCopyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UncachedExternalResource_vtable {
-    pub destroy: unsafe fn(*mut UncachedExternalResource),
-    pub delete: unsafe fn(*mut UncachedExternalResource),
-    pub IsCacheable: unsafe fn(*const UncachedExternalResource) -> bool,
-    pub Unaccount: unsafe fn(*mut UncachedExternalResource, *mut Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const UncachedExternalResource) -> usize,
-    pub EstimateSharedMemoryUsage:
-        unsafe fn(*const UncachedExternalResource, *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder),
-    pub Dispose: unsafe fn(*mut UncachedExternalResource),
-    pub Lock: unsafe fn(*const UncachedExternalResource),
-    pub Unlock: unsafe fn(*const UncachedExternalResource),
-    pub data: unsafe fn(*const UncachedExternalResource) -> *const u16,
-    pub length: unsafe fn(*const UncachedExternalResource) -> usize,
+pub struct UncachedExternalResource {
+    pub base: ExternalStringResource,
+    pub data: *const u16,
+    pub length: usize,
 }
-
-pub static UncachedExternalResource_VTABLE: rt::Const<(rt::VTable<UncachedExternalResource_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UncachedExternalResource_vtable {
-            destroy: UncachedExternalResource::dtor,
-            delete: |p0| unsafe {
-                UncachedExternalResource::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            IsCacheable: UncachedExternalResource::IsCacheable,
-            Unaccount: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
-            },
-            EstimateMemoryUsage: |p0| unsafe {
-                String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
-            },
-            EstimateSharedMemoryUsage: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                    p0 as *const String__ExternalStringResourceBase,
-                    p1,
-                )
-            },
-            Dispose: |p0| unsafe {
-                String__ExternalStringResourceBase::Dispose(p0 as *mut String__ExternalStringResourceBase)
-            },
-            Lock: |p0| unsafe {
-                String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase)
-            },
-            Unlock: |p0| unsafe {
-                String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-            },
-            data: UncachedExternalResource::data,
-            length: UncachedExternalResource::length,
-        },
-    },));
 
 impl UncachedExternalResource {
     #[inline]
     pub unsafe fn new(data: *const u16) -> Self {
-        let mut this = Self { base: String__ExternalStringResource::new(), data_: data, length_: 0 };
-        this.base.base.vptr = &raw const UncachedExternalResource_VTABLE.0.0.slots as *const rt::Table;
-        while *data.add(this.length_) != 0 {
-            this.length_ = this.length_.wrapping_add(1);
+        let mut this = Self { base: ExternalStringResource::new(), data, length: 0 };
+        this.base.base.vptr = &raw const UNCACHED_EXTERNAL_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        while *data.add(this.length) != 0 {
+            this.length = this.length.wrapping_add(1);
         }
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const UncachedExternalResource_VTABLE.0.0.slots as *const rt::Table;
-        internal_DeleteArray_T_63_a7703::<u16>((*this).data_);
-        String__ExternalStringResource::dtor(this as *mut String__ExternalStringResource);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const UNCACHED_EXTERNAL_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        delete_array_const::<u16>((*this).data);
+        ExternalStringResource::destroy(this as *mut ExternalStringResource);
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u16 { (*this).data_ }
+    pub unsafe fn data(this: *const Self) -> *const u16 { (*this).data }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
+    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 
     #[inline]
-    pub unsafe fn IsCacheable(this: *const Self) -> bool { false }
+    pub unsafe fn is_cacheable(this: *const Self) -> bool { false }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UncachedExternalResourceVtable {
+    pub destroy: unsafe fn(*mut UncachedExternalResource),
+    pub delete: unsafe fn(*mut UncachedExternalResource),
+    pub is_cacheable: unsafe fn(*const UncachedExternalResource) -> bool,
+    pub unaccount: unsafe fn(*mut UncachedExternalResource, *mut Isolate),
+    pub estimate_memory_usage: unsafe fn(*const UncachedExternalResource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const UncachedExternalResource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut UncachedExternalResource),
+    pub lock: unsafe fn(*const UncachedExternalResource),
+    pub unlock: unsafe fn(*const UncachedExternalResource),
+    pub data: unsafe fn(*const UncachedExternalResource) -> *const u16,
+    pub length: unsafe fn(*const UncachedExternalResource) -> usize,
+}
+
+pub static UNCACHED_EXTERNAL_RESOURCE_VTABLE: rt::Const<(rt::VTable<UncachedExternalResourceVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UncachedExternalResourceVtable {
+            destroy: UncachedExternalResource::destroy,
+            delete: |p0| unsafe {
+                UncachedExternalResource::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            is_cacheable: UncachedExternalResource::is_cacheable,
+            unaccount: |p0, p1| unsafe {
+                ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
+            },
+            estimate_memory_usage: |p0| unsafe {
+                ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
+            },
+            estimate_shared_memory_usage: |p0, p1| unsafe {
+                ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+            },
+            dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
+            lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+            unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
+            data: UncachedExternalResource::data,
+            length: UncachedExternalResource::length,
+        },
+    },));
 
 /// Show that we can internalize an external uncached string, by creating a copy.
 /// Two byte version.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test),
-    pub delete: unsafe fn(*mut StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test),
-    pub Setup: unsafe fn(
-        *mut StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_vtable {
-        destroy: StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test::dtor,
-        delete: |p0| unsafe {
-            StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        // Show that we can internalize an external uncached string, by creating a copy.
-        // Two byte version.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
-            this as *const TestWithIsolate,
+impl StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
         ));
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         // Create the string.
         let raw_string: *const i8 = c"external".as_ptr();
         let resource = rt::new_at(
             rt::operator_new(size_of::<UncachedExternalResource>()) as *mut UncachedExternalResource,
-            UncachedExternalResource::new(AsciiToTwoByteString(raw_string)),
+            UncachedExternalResource::new(ascii_to_two_byte_string(raw_string)),
         );
-        let string = Factory::NewExternalStringFromTwoByte(factory, resource as *mut String__ExternalStringResource)
-            .ToHandleChecked();
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"IsExternalString(*string)"
-        );
+        let string = Factory::new_external_string_from_two_byte(factory, resource as *mut ExternalStringResource)
+            .to_handle_checked();
+        check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
         // Check it is uncached.
-        let external = internal_Cast_T_SourceLocation_520_d4b93::<String_, ExternalString>(
-            string,
-            SourceLocation::CurrentIfDebug(),
-        );
-        rt::check!(
-            ExternalString::is_uncached(external.internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"external->is_uncached()"
-        );
+        let external = cast::<Handle<String>, Handle<ExternalString>, ExternalString, String>(string);
+        check!(ExternalString::is_uncached(external.arrow().arrow()), c"external->is_uncached()");
         // Internalize successfully, with a copy.
-        rt::check!(
-            !IsInternalizedString_Tagged_HeapObject(external.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"!IsInternalizedString(*external)"
-        );
-        let internal = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeString::<ExternalString>(
-            factory, external,
-        ));
-        rt::check!(
-            !IsInternalizedString_Tagged_HeapObject(external.internal_op_deref_const_a21ff().base),
-            V8_Fatal,
-            c"!IsInternalizedString(*external)"
-        );
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(internal.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsInternalizedString(*internal)"
-        );
+        check!(!is_internalized_string_heap_object(external.deref().base), c"!IsInternalizedString(*external)");
+        let internal =
+            DirectHandle::<String>::from_handle(Factory::internalize_string_external_string(factory, external));
+        check!(!is_internalized_string_heap_object(external.deref().base), c"!IsInternalizedString(*external)");
+        check!(is_internalized_string_heap_object(internal.deref().base), c"IsInternalizedString(*internal)");
     }
 }
 
-pub static StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TWO_BYTE_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_test_info_() {
-    *StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_internalize_external_string_uncached_with_copy_two_byte_test_test_info() {
+    *STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TWO_BYTE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bfdf);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InternalizeExternalStringUncachedWithCopyTwoByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8017,196 +7953,189 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2095,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2095,
             ),
-            unique_ptr_bfdf::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test>,
-                >(TestFactoryImpl::<
-                    StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test,
-                >::internal_new_7db52());
+            UniquePtrStringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest>>(TestFactoryImplVtable::<StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest>::new_strings_test_internalize_external_string_uncached_with_copy_two_byte_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
+impl StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TWO_BYTE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // Show that we can internalize an external uncached string, by creating a copy.
+        // Two byte version.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
-/// Show that we cache the data pointer for internal, external and uncached
-/// strings with cacheable resources through MakeExternal. One byte version.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest),
+    pub delete: unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest),
+    pub set_up: unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest),
+    pub tear_down: unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest),
+    pub test_body: unsafe fn(*mut StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest),
+    pub setup: unsafe fn(
+        *mut StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_CheckCachedDataInternalExternalUncachedString_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_CheckCachedDataInternalExternalUncachedString_Test),
-    pub delete: unsafe fn(*mut StringsTest_CheckCachedDataInternalExternalUncachedString_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_CheckCachedDataInternalExternalUncachedString_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_CheckCachedDataInternalExternalUncachedString_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_CheckCachedDataInternalExternalUncachedString_Test),
-    pub Setup: unsafe fn(
-        *mut StringsTest_CheckCachedDataInternalExternalUncachedString_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_CheckCachedDataInternalExternalUncachedString_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_CheckCachedDataInternalExternalUncachedString_Test_vtable>,
+pub static STRINGS_TEST_INTERNALIZE_EXTERNAL_STRING_UNCACHED_WITH_COPY_TWO_BYTE_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_CheckCachedDataInternalExternalUncachedString_Test_vtable {
-        destroy: StringsTest_CheckCachedDataInternalExternalUncachedString_Test::dtor,
+    slots: StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTestVtable {
+        destroy: StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest::destroy,
         delete: |p0| unsafe {
-            StringsTest_CheckCachedDataInternalExternalUncachedString_Test::dtor(p0);
+            StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_CheckCachedDataInternalExternalUncachedString_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestInternalizeExternalStringUncachedWithCopyTwoByteTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_CheckCachedDataInternalExternalUncachedString_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        // Show that we cache the data pointer for internal, external and uncached
-        // strings with cacheable resources through MakeExternal. One byte version.
-    }
+/// Show that we cache the data pointer for internal, external and uncached
+/// strings with cacheable resources through make_external. One byte version.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestCheckCachedDataInternalExternalUncachedStringTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
-            this as *const TestWithIsolate,
+impl StringsTestCheckCachedDataInternalExternalUncachedStringTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
         ));
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         // The string needs to be large enough to be externalizable in-place
         // (>= sizeof(UncachedExternalString)), but too small for a cached
         // ExternalString (< sizeof(ExternalString)).
         let raw_small: *const i8 = c"smol".as_ptr();
-        let string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeString_String_(
+        let string = DirectHandle::<String>::from_handle(Factory::internalize_string_string(
             factory,
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+            FactoryBase::<Factory>::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
                 raw_small,
-                allocation_type::kYoung,
+                AllocationType::Young,
             ),
         ));
         let resource = rt::new_at(
             rt::operator_new(size_of::<OneByteResource>()) as *mut OneByteResource,
-            OneByteResource::new(StrDup(raw_small), rt::strlen(raw_small)),
+            OneByteResource::new(str_dup(raw_small), rt::strlen(raw_small)),
         );
         // Check it is external, internalized, and uncached with a cacheable resource.
-        String_::MakeExternal_ExternalOneByteStringResource_ptr(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            string,
-            resource as *mut String__ExternalOneByteStringResource,
-        );
-        rt::check!(
-            String_::IsOneByteRepresentation(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        String::make_external_external_one_byte_string_resource(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), string, resource as *mut ExternalOneByteStringResource);
+        check!(
+            String::is_one_byte_representation(string.arrow().arrow().arrow()),
             c"string->IsOneByteRepresentation()"
         );
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsExternalString(*string)"
-        );
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsInternalizedString(*string)"
-        );
+        check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
+        check!(is_internalized_string_heap_object(string.deref().base), c"IsInternalizedString(*string)");
         // Check that the external string is uncached, its resource is cacheable, and
         // that we indeed cached it.
-        let external_string = internal_Cast_T_SourceLocation_520_cef79::<String_, ExternalOneByteString>(
-            string,
-            SourceLocation::CurrentIfDebug(),
-        );
-        rt::check!(
-            ExternalString::is_uncached(
-                external_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const ExternalString
-            ),
-            V8_Fatal,
+        let external_string =
+            cast::<DirectHandle<String>, DirectHandle<ExternalOneByteString>, ExternalOneByteString, String>(string);
+        check!(
+            ExternalString::is_uncached(external_string.arrow().arrow().arrow() as *const ExternalString),
             c"external_string->is_uncached()"
         );
-        let this_2 =
-            ExternalOneByteString::resource(external_string.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                as *const String__ExternalStringResourceBase;
+        let object = ExternalOneByteString::resource(external_string.arrow().arrow().arrow())
+            as *const ExternalStringResourceBase;
         rt::check!(
-            ((**(this_2 as *const *const String__ExternalStringResourceBase_vtable)).IsCacheable)(this_2),
-            V8_Fatal,
+            ((**(object as *const *const ExternalStringResourceBaseVtable)).is_cacheable)(object),
+            v8_fatal,
             c"external_string->resource()->IsCacheable()"
         );
-        rt::check!(
-            !String__ExternalOneByteStringResource::cached_data(ExternalOneByteString::resource(
-                external_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-            ))
-            .is_null(),
-            V8_Fatal,
+        check_not_null!(
+            ExternalOneByteStringResource::cached_data(ExternalOneByteString::resource(
+                external_string.arrow().arrow().arrow()
+            )),
             c"(external_string->resource()->cached_data()) != nullptr"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-            String__ExternalOneByteStringResource::cached_data(ExternalOneByteString::resource(
-                external_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        let _cmp = cmp_eq_impl_5::<i8>(
+            ExternalOneByteStringResource::cached_data(ExternalOneByteString::resource(
+                external_string.arrow().arrow().arrow(),
             )),
             {
-                let this_3 = ExternalOneByteString::resource(
-                    external_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                );
-                ((**(this_3 as *const *const String__ExternalOneByteStringResource_vtable)).data)(this_3)
+                let object_2 = ExternalOneByteString::resource(external_string.arrow().arrow().arrow());
+                ((**(object_2 as *const *const ExternalOneByteStringResourceVtable)).data)(object_2)
             },
         );
         rt::check!(
             _cmp,
-            V8_Fatal,
+            v8_fatal,
             c"external_string->resource()->cached_data() == external_string->resource()->data()"
         );
     }
 }
 
-pub static StringsTest_CheckCachedDataInternalExternalUncachedString_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedString_Test_test_info_() {
-    *StringsTest_CheckCachedDataInternalExternalUncachedString_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_check_cached_data_internal_external_uncached_string_test_test_info() {
+    *STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_feb6);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CheckCachedDataInternalExternalUncachedString".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8217,197 +8146,196 @@ pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedString_Te
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2120,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2120,
             ),
-            unique_ptr_feb6::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringsTest_CheckCachedDataInternalExternalUncachedString_Test>,
-                >(TestFactoryImpl::<
-                    StringsTest_CheckCachedDataInternalExternalUncachedString_Test,
-                >::internal_new_eb225());
+            UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<StringsTestCheckCachedDataInternalExternalUncachedStringTest>,
+                >(TestFactoryImplVtable::<
+                    StringsTestCheckCachedDataInternalExternalUncachedStringTest,
+                >::new_strings_test_check_cached_data_internal_external_uncached_string_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
+impl StringsTestCheckCachedDataInternalExternalUncachedStringTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // Show that we cache the data pointer for internal, external and uncached
+        // strings with cacheable resources through make_external. One byte version.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
-/// Show that we cache the data pointer for internal, external and uncached
-/// strings with cacheable resources through MakeExternal. Two byte version.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct StringsTestCheckCachedDataInternalExternalUncachedStringTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestCheckCachedDataInternalExternalUncachedStringTest),
+    pub delete: unsafe fn(*mut StringsTestCheckCachedDataInternalExternalUncachedStringTest),
+    pub set_up: unsafe fn(*mut StringsTestCheckCachedDataInternalExternalUncachedStringTest),
+    pub tear_down: unsafe fn(*mut StringsTestCheckCachedDataInternalExternalUncachedStringTest),
+    pub test_body: unsafe fn(*mut StringsTestCheckCachedDataInternalExternalUncachedStringTest),
+    pub setup: unsafe fn(
+        *mut StringsTestCheckCachedDataInternalExternalUncachedStringTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test),
-    pub delete: unsafe fn(*mut StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test),
-    pub SetUp: unsafe fn(*mut StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test),
-    pub TearDown: unsafe fn(*mut StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test),
-    pub TestBody: unsafe fn(*mut StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test),
-    pub Setup: unsafe fn(
-        *mut StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_vtable>,
+pub static STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestCheckCachedDataInternalExternalUncachedStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_vtable {
-        destroy: StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test::dtor,
+    slots: StringsTestCheckCachedDataInternalExternalUncachedStringTestVtable {
+        destroy: StringsTestCheckCachedDataInternalExternalUncachedStringTest::destroy,
         delete: |p0| unsafe {
-            StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test::dtor(p0);
+            StringsTestCheckCachedDataInternalExternalUncachedStringTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestCheckCachedDataInternalExternalUncachedStringTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-        // Show that we cache the data pointer for internal, external and uncached
-        // strings with cacheable resources through MakeExternal. Two byte version.
-    }
+/// Show that we cache the data pointer for internal, external and uncached
+/// strings with cacheable resources through make_external. Two byte version.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
-            this as *const TestWithIsolate,
+impl StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let factory = isolate::Isolate::factory(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
         ));
-        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            ),
+        ));
         // The string needs to be large enough to be externalizable in-place
         // (>= sizeof(UncachedExternalString)), but too small for a cached
         // ExternalString (< sizeof(ExternalString)).
         let raw_small: *const u16 = (const { &rt::utf16::<3>("🤓") }).as_ptr();
         let mut len: usize = 0;
-        let two_byte = AsciiToTwoByteString_u16_ptr(raw_small, &raw mut len) as *const u16;
-        let string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeString_String_(
+        let two_byte = ascii_to_two_byte_string_u16(raw_small, &raw mut len) as *const u16;
+        let string = DirectHandle::<String>::from_handle(Factory::internalize_string_string(
             factory,
-            Factory::NewStringFromTwoByte(
+            Factory::new_string_from_two_byte(
                 factory,
-                base_VectorOf_T_usize_249_128b5::<u16>(two_byte, len),
-                allocation_type::kYoung,
+                vector_of_with_size::<*const u16, ConstVector<u16>>(two_byte, len),
+                AllocationType::Young,
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         ));
         let resource =
             rt::new_at(rt::operator_new(size_of::<Resource>()) as *mut Resource, Resource::new(two_byte, len));
         // Check it is external, internalized, and uncached with a cacheable resource.
-        String_::MakeExternal(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            string,
-            resource as *mut String__ExternalStringResource,
-        );
-        rt::check!(
-            String_::IsTwoByteRepresentation(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
+        String::make_external(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), string, resource as *mut ExternalStringResource);
+        check!(
+            String::is_two_byte_representation(string.arrow().arrow().arrow()),
             c"string->IsTwoByteRepresentation()"
         );
-        rt::check!(
-            IsExternalString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsExternalString(*string)"
-        );
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
-            V8_Fatal,
-            c"IsInternalizedString(*string)"
-        );
+        check!(is_external_string_heap_object(string.deref().base), c"IsExternalString(*string)");
+        check!(is_internalized_string_heap_object(string.deref().base), c"IsInternalizedString(*string)");
         // Check that the external string is uncached, its resource is cacheable, and
         // that we indeed cached it.
-        let external_string = internal_Cast_T_SourceLocation_520_cef79::<String_, ExternalTwoByteString>(
-            string,
-            SourceLocation::CurrentIfDebug(),
-        );
-        rt::check!(
-            ExternalString::is_uncached(
-                external_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const ExternalString
-            ),
-            V8_Fatal,
+        let external_string =
+            cast::<DirectHandle<String>, DirectHandle<ExternalTwoByteString>, ExternalTwoByteString, String>(string);
+        check!(
+            ExternalString::is_uncached(external_string.arrow().arrow().arrow() as *const ExternalString),
             c"external_string->is_uncached()"
         );
-        let this_2 =
-            ExternalTwoByteString::resource(external_string.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                as *const String__ExternalStringResourceBase;
+        let object = ExternalTwoByteString::resource(external_string.arrow().arrow().arrow())
+            as *const ExternalStringResourceBase;
         rt::check!(
-            ((**(this_2 as *const *const String__ExternalStringResourceBase_vtable)).IsCacheable)(this_2),
-            V8_Fatal,
+            ((**(object as *const *const ExternalStringResourceBaseVtable)).is_cacheable)(object),
+            v8_fatal,
             c"external_string->resource()->IsCacheable()"
         );
-        rt::check!(
-            !String__ExternalStringResource::cached_data(ExternalTwoByteString::resource(
-                external_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-            ))
-            .is_null(),
-            V8_Fatal,
+        check_not_null!(
+            ExternalStringResource::cached_data(ExternalTwoByteString::resource(
+                external_string.arrow().arrow().arrow()
+            )),
             c"(external_string->resource()->cached_data()) != nullptr"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_c67f9::<u16>(
-            String__ExternalStringResource::cached_data(ExternalTwoByteString::resource(
-                external_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        let _cmp = cmp_eq_impl_5::<u16>(
+            ExternalStringResource::cached_data(ExternalTwoByteString::resource(
+                external_string.arrow().arrow().arrow(),
             )),
             {
-                let this_3 = ExternalTwoByteString::resource(
-                    external_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                );
-                ((**(this_3 as *const *const String__ExternalStringResource_vtable)).data)(this_3)
+                let object_2 = ExternalTwoByteString::resource(external_string.arrow().arrow().arrow());
+                ((**(object_2 as *const *const ExternalStringResourceVtable)).data)(object_2)
             },
         );
         rt::check!(
             _cmp,
-            V8_Fatal,
+            v8_fatal,
             c"external_string->resource()->cached_data() == external_string->resource()->data()"
         );
     }
 }
 
-pub static StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TWO_BYTE_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_test_info_() {
-    *StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_test_check_cached_data_internal_external_uncached_string_two_byte_test_test_info() {
+    *STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TWO_BYTE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4970);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CheckCachedDataInternalExternalUncachedStringTwoByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8418,134 +8346,129 @@ pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedStringTwo
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2153,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2153,
             ),
-            unique_ptr_4970::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test>,
-                >(TestFactoryImpl::<
-                    StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test,
-                >::internal_new_6e774());
+            UniquePtrStringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest>>(TestFactoryImplVtable::<StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest>::new_strings_test_check_cached_data_internal_external_uncached_string_two_byte_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test {
+impl StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TWO_BYTE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+        // Show that we cache the data pointer for internal, external and uncached
+        // strings with cacheable resources through make_external. Two byte version.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test {
-    pub base: WithDefaultPlatformMixin<Test>,
+pub struct StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTestVtable {
+    pub destroy: unsafe fn(*mut StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest),
+    pub delete: unsafe fn(*mut StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest),
+    pub set_up: unsafe fn(*mut StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest),
+    pub tear_down: unsafe fn(*mut StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest),
+    pub test_body: unsafe fn(*mut StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest),
+    pub setup: unsafe fn(
+        *mut StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_vtable {
-    pub destroy: unsafe fn(*mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test),
-    pub delete: unsafe fn(*mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test),
-    pub SetUp: unsafe fn(*mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test),
-    pub TearDown: unsafe fn(*mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test),
-    pub TestBody: unsafe fn(*mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test),
-    pub Setup: unsafe fn(
-        *mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_VTABLE: rt::Const<(
-    rt::VTable<StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_vtable>,
+pub static STRINGS_TEST_CHECK_CACHED_DATA_INTERNAL_EXTERNAL_UNCACHED_STRING_TWO_BYTE_TEST_VTABLE: rt::Const<(
+    rt::VTable<StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_vtable {
-        destroy: StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test::dtor,
+    slots: StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTestVtable {
+        destroy: StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest::destroy,
         delete: |p0| unsafe {
-            StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test::dtor(p0);
+            StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsTestCheckCachedDataInternalExternalUncachedStringTwoByteTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr =
-            &raw const StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // This tag value has been picked arbitrarily between 0 and
         // V8_EXTERNAL_POINTER_TAG_COUNT.
-        rt::local!(m, Mutex);
-        Mutex::ctor(m);
-        let _m = rt::guard(m);
-        rt::local!(cv, ConditionVariable);
-        ConditionVariable::ctor(cv);
-        let _cv = rt::guard(cv);
-        rt::local!(
-            worker_thread,
-            StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread
-        );
-        StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread::ctor(
-            worker_thread,
-            m,
-            cv,
-        );
-        let _worker_thread = rt::guard(worker_thread);
-        rt::check!(Thread::Start(worker_thread as *mut Thread), V8_Fatal, c"worker_thread.Start()");
+        rt::object!(m = Mutex::construct());
+        rt::object!(cv = ConditionVariable::construct());
+        rt::object!(worker_thread = TestBodyWorkerThread::construct(m, cv));
+        check!(Thread::start(worker_thread as *mut Thread), c"worker_thread.Start()");
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(m));
-            if !StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread::DidEnterLoop(worker_thread) {
-                ConditionVariable::Wait(cv, m);
+            if !TestBodyWorkerThread::did_enter_loop(worker_thread) {
+                ConditionVariable::wait(cv, m);
             }
         }
-        StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread::TerminateExecution(worker_thread);
-        Thread::Join(worker_thread as *mut Thread);
+        TestBodyWorkerThread::terminate_execution(worker_thread);
+        Thread::join(worker_thread as *mut Thread);
     }
 }
 
-pub static StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+pub static STRINGS_UNINITIALIZED_TEST_CHECK_INTL_SEGMENT_ITERATOR_TERMINATE_EXECUTION_INTERRUPT_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_test_info_() {
-    *StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_strings_uninitialized_test_check_intl_segment_iterator_terminate_execution_interrupt_test_test_info()
+ {
+    *STRINGS_UNINITIALIZED_TEST_CHECK_INTL_SEGMENT_ITERATOR_TERMINATE_EXECUTION_INTERRUPT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bbf4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrStringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CheckIntlSegmentIteratorTerminateExecutionInterrupt".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8556,190 +8479,216 @@ pub unsafe fn start_StringsUninitializedTest_CheckIntlSegmentIteratorTerminateEx
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithPlatform(),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_platform_with_default_platform_mixin(),
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2187,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2187,
             ),
-            unique_ptr_bbf4::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test>,
-                >(TestFactoryImpl::<
-                    StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test,
-                >::internal_new_24bab());
+            UniquePtrStringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<
+                        StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest,
+                    >,
+                >(
+                    TestFactoryImplVtable::<
+                        StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest,
+                    >::new_strings_uninitialized_test_check_intl_segment_iterator_terminate_execution_interrupt_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread {
+pub struct TestBodyWorkerThread {
     pub base: SandboxableThread,
-    pub did_enter_loop_: bool,
+    pub did_enter_loop: bool,
     pub isolate: *mut Isolate,
-    pub m_: *mut Mutex,
-    pub cv_: *mut ConditionVariable,
+    pub m: *mut Mutex,
+    pub cv: *mut ConditionVariable,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread_vtable
-{
-    pub destroy: unsafe fn(
-        *mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread,
-    ),
-    pub delete: unsafe fn(
-        *mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread,
-    ),
-    pub Run: unsafe fn(
-        *mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread,
-    ),
-    pub NotifyStartedAndDispatch: unsafe fn(
-        *mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread,
-    ),
-    pub Dispatch: unsafe fn(
-        *mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread,
-    ),
-}
-
-impl rt::Destroy
-    for StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread,
-    ) {
-        StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread::dtor(
-            this,
-        )
-    }
-}
-
-pub static StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread_VTABLE: rt::Const<(rt::VTable<StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread_vtable { destroy: StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread::dtor, delete: |p0| unsafe {
-        StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread::dtor(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, Run: StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread::Run, NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) }, Dispatch: |p0| unsafe { SandboxableThread::Dispatch(p0 as *mut SandboxableThread) } } },
-));
-
-impl StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread {
+impl TestBodyWorkerThread {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SandboxableThread::dtor(this as *mut SandboxableThread); }
+    pub unsafe fn destroy(this: *mut Self) { SandboxableThread::destroy(this as *mut SandboxableThread); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, m: *mut Mutex, cv: *mut ConditionVariable) {
-        SandboxableThread::ctor(
+    pub unsafe fn construct(this: *mut Self, m: *mut Mutex, cv: *mut ConditionVariable) {
+        SandboxableThread::construct(
             this as *mut SandboxableThread,
-            &Thread_Options::new_i8_ptr_i32(c"WorkerThread".as_ptr(), 0),
+            &ThreadOptions::with_name(c"WorkerThread".as_ptr(), 0),
         );
-        (*this).base.base.vptr = &raw const StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_TestBody_WorkerThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).did_enter_loop_ = false;
+        (*this).base.base.vptr = &raw const TEST_BODY_WORKER_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).did_enter_loop = false;
         (*this).isolate = std::ptr::null_mut::<Isolate>();
-        (*this).m_ = m;
-        (*this).cv_ = cv;
+        (*this).m = m;
+        (*this).cv = cv;
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
-        let _allocator = rt::guard(&raw mut allocator);
-        rt::local!(create_params, Isolate_CreateParams);
-        Isolate_CreateParams::ctor(create_params);
-        let _create_params = rt::guard(create_params);
+    pub unsafe fn run(this: *mut Self) {
+        rt::scoped!(
+            UniquePtrArrayBufferAllocator,
+            allocator = UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator())
+        );
+        rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = allocator.get();
-        (*this).isolate = Isolate::New(create_params);
+        (*this).isolate = Isolate::make(create_params);
         {
-            let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate));
+            let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
             let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
-            let global = ObjectTemplate::New((*this).isolate, Local::<FunctionTemplate>::new());
+            let global = ObjectTemplate::make((*this).isolate, Local::<FunctionTemplate>::new());
             let wrapper =
-                Local::<Value>::new_T_373::<External>(External::New((*this).isolate, this as *mut rt::c_void, 23));
-            Template::Set_Isolate_ptr(
-                Local::<ObjectTemplate>::op_arrow(&raw const global) as *mut Template,
+                Local::<Value>::from_local_external(External::make((*this).isolate, this as *mut rt::c_void, 23));
+            Template::set_isolate(
+                Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
                 (*this).isolate,
                 c"notifyCV".as_ptr(),
-                Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
+                Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     (*this).isolate,
-                    Some(Self::NotifyCallback),
-                    Local::<Data>::new_T_373::<Value>(wrapper),
+                    Some(Self::notify_callback),
+                    Local::<Data>::from_local_value(wrapper),
                     Local::<Signature>::new(),
                     0,
-                    constructor_behavior::kThrow,
-                    side_effect_type::kHasNoSideEffect,
+                    ConstructorBehavior::Throw,
+                    SideEffectType::HasNoSideEffect,
                     std::ptr::null::<CFunction>(),
                     0,
                     0,
                     0,
                 )),
-                None_,
+                NONE,
             );
-            let context = Context::New(
+            let context = Context::make(
                 (*this).isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global),
+                MaybeLocal::<ObjectTemplate>::from_local(global),
                 MaybeLocal::<Value>::new(),
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 std::ptr::null_mut::<MicrotaskQueue>(),
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
-            rt::local!(context_scope, Context_Scope);
-            Context_Scope::ctor(context_scope, context);
-            let _context_scope = rt::guard(context_scope);
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, (*this).isolate);
-            let _try_catch = rt::guard(try_catch);
-            let result = TryRunJS((*this).isolate, context, c"const kSize = 4 * 1024 * 1024;\nconst baseText = 'Super big, super bad, itty bitty teeny weeny mellow yellow stringy wingy. ';\nlet text = baseText.repeat(((kSize / baseText.length) + 1) | 0);\nlet iter = new Intl.Segmenter('en', { granularity: 'word' }).segment(text);\nnotifyCV(); /* Signal CV that we are ready for interrupt */\nArray.from(iter)\n".as_ptr());
-            rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
-            rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            rt::object!(context_scope = ContextScope::construct(context));
+            rt::object!(try_catch = TryCatch::construct((*this).isolate));
+            let result = try_run_js((*this).isolate, context, c"const kSize = 4 * 1024 * 1024;\nconst baseText = 'Super big, super bad, itty bitty teeny weeny mellow yellow stringy wingy. ';\nlet text = baseText.repeat(((kSize / baseText.length) + 1) | 0);\nlet iter = new Intl.Segmenter('en', { granularity: 'word' }).segment(text);\nnotifyCV(); /* Signal CV that we are ready for interrupt */\nArray.from(iter)\n".as_ptr());
+            check!(result.is_empty(), c"result.IsEmpty()");
+            check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
         }
-        Isolate::Dispose((*this).isolate);
+        Isolate::dispose((*this).isolate);
     }
 
     #[inline]
-    pub unsafe fn TerminateExecution(this: *mut Self) { Isolate::TerminateExecution((*this).isolate); }
+    pub unsafe fn terminate_execution(this: *mut Self) { Isolate::terminate_execution((*this).isolate); }
 
     #[inline]
-    pub unsafe fn NotifyCV(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).m_));
-        ConditionVariable::NotifyOne((*this).cv_);
+    pub unsafe fn notify_cv(this: *mut Self) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).m));
+        ConditionVariable::notify_one((*this).cv);
     }
 
     #[inline]
-    pub unsafe fn DidEnterLoop(this: *const Self) -> bool { (*this).did_enter_loop_ }
+    pub unsafe fn did_enter_loop(this: *const Self) -> bool { (*this).did_enter_loop }
 
     #[inline]
-    pub unsafe fn Unwrap(value: Local<Value>) -> *mut Self {
-        rt::check!(Value::IsExternal(Local::<Value>::op_arrow(&raw const value)), V8_Fatal, c"value->IsExternal()");
-        External::Value(Local::<External>::op_arrow(&value.v8_As_const_432_fa655::<External>()), 23) as *mut Self
+    pub unsafe fn unwrap(value: Local<Value>) -> *mut Self {
+        check!(Value::is_external(Local::<Value>::arrow(&raw const value)), c"value->IsExternal()");
+        External::value(Local::<External>::arrow(&value.as_external()), 23) as *mut Self
     }
 
     #[inline]
-    pub unsafe fn NotifyCallback(args: *const FunctionCallbackInfo<Value>) {
-        let self_ = Self::Unwrap(
-            FunctionCallbackInfo::<Value>::DataV2::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(args)
-            .v8_As_const_432_fa655::<Value>(),
-        );
+    pub unsafe fn notify_callback(args: *const FunctionCallbackInfo<Value>) {
+        let self_ = Self::unwrap(FunctionCallbackInfo::<Value>::data_v2(args).as_value());
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new_Mutex_ref((*self_).m_));
-            (*self_).did_enter_loop_ = true;
+            let _guard = rt::scoped(LockGuard::<Mutex>::from_mutex((*self_).m));
+            (*self_).did_enter_loop = true;
         }
-        Self::NotifyCV(self_);
+        Self::notify_cv(self_);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestBodyWorkerThreadVtable {
+    pub destroy: unsafe fn(*mut TestBodyWorkerThread),
+    pub delete: unsafe fn(*mut TestBodyWorkerThread),
+    pub run: unsafe fn(*mut TestBodyWorkerThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut TestBodyWorkerThread),
+    pub dispatch: unsafe fn(*mut TestBodyWorkerThread),
+}
+
+impl rt::Destroy for TestBodyWorkerThread {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TestBodyWorkerThread) { TestBodyWorkerThread::destroy(this) }
+}
+
+pub static TEST_BODY_WORKER_THREAD_VTABLE: rt::Const<(rt::VTable<TestBodyWorkerThreadVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestBodyWorkerThreadVtable {
+            destroy: TestBodyWorkerThread::destroy,
+            delete: |p0| unsafe {
+                TestBodyWorkerThread::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: TestBodyWorkerThread::run,
+            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+            dispatch: |p0| unsafe { SandboxableThread::dispatch(p0 as *mut SandboxableThread) },
+        },
+    },));
+
+impl StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr =
+            &raw const STRINGS_UNINITIALIZED_TEST_CHECK_INTL_SEGMENT_ITERATOR_TERMINATE_EXECUTION_INTERRUPT_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTestVtable {
+    pub destroy: unsafe fn(*mut StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest),
+    pub delete: unsafe fn(*mut StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest),
+    pub set_up: unsafe fn(*mut StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest),
+    pub tear_down: unsafe fn(*mut StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest),
+    pub test_body: unsafe fn(*mut StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest),
+    pub setup: unsafe fn(
+        *mut StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static STRINGS_UNINITIALIZED_TEST_CHECK_INTL_SEGMENT_ITERATOR_TERMINATE_EXECUTION_INTERRUPT_TEST_VTABLE: rt::Const<
+    (rt::VTable<StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTestVtable>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTestVtable {
+        destroy: StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest::destroy,
+        delete: |p0| unsafe {
+            StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: StringsUninitializedTestCheckIntlSegmentIteratorTerminateExecutionInterruptTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

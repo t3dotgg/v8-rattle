@@ -4,79 +4,210 @@
 //
 // From src/objects/literal-objects-inl.h, src/objects/literal-objects.cc, src/objects/literal-objects.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::optional::optional;
+use crate::lib::ostream::{basic_ostream, print_str};
 use crate::opaque::HeapObjectSizeTag;
-use crate::src::ast::ast::{AstNode, ClassLiteral, ClassLiteralProperty, Literal};
+use crate::src::ast::ast::{AstNode, ClassLiteral, ClassLiteralProperty, ClassLiteralPropertyKind, Literal};
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::base::bit_field::{BitField_PromiseState_0_2, BitField_u32_2_29, base_kShift_185f4, base_kShift_e82a8};
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_f628d, base_CmpEQImpl_T_T_424_f7a63};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BitFieldU32_2_29, BitFieldValueKind};
+use crate::src::base::logging::{check_le, cmp_eq_impl_tagged, cmp_eq_impl_tagged_tagged, unreachable, v8_fatal};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
 use crate::src::common::globals::{
-    AllocationHint, AllocationType, ReleaseStoreTag, USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, kReleaseStore,
-    kTaggedSize,
+    AllocationHint, AllocationType, HeapObjectReferenceType, MinimumCapacity, RELEASE_STORE, ReleaseStoreTag,
+    TAGGED_SIZE,
 };
-use crate::src::copies::base::logging::CmpLEImpl_u32_u32;
-use crate::src::execution::isolate::Isolate;
+use crate::src::common::ptr_compr::MainCage;
+use crate::src::execution::isolate::{Factory, Isolate, RootsTable};
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::handles::handles::{
-    DirectHandle, Handle, HandleScope, direct_handle_Smi, direct_handle_Smi_LocalIsolate_ptr, handle_Smi,
-    handle_Smi_LocalIsolate_ptr, indirect_handle_Isolate_ptr, indirect_handle_LocalIsolate_ptr,
+    DirectHandle, DirectHandle_2, Handle, HandleScope, Handle_2, direct_handle_tagged, indirect_handle_with_isolate,
+    indirect_handle_with_isolate_local_isolate,
 };
 use crate::src::handles::local_handles::LocalHandleScope;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::local_factory::LocalFactory;
-use crate::src::objects::api_callbacks::AccessorInfo;
-use crate::src::objects::casting::{
-    Cast_Smi_Object_Tagged, Cast_Smi_Smi_Tagged, internal_Cast_T_SourceLocation_520_d4b93,
-    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_Cast_Tagged_Object_SourceLocation_520_4a3b5,
+use crate::src::heap::{factory, factory_base};
+use crate::src::heap::factory_base::{
+    AllocateRawWithImmortalMap, EmptyFixedArray, FactoryBase, NewAccessorPair, NewFixedArray, NullValue,
 };
+use crate::src::heap::local_factory::LocalFactory;
+use crate::src::objects::{debug_objects, objects};
+use crate::src::objects::arguments::OffsetOfDataStart;
+use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::{Context, Objects, Objects_2};
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{
-    BaseNameDictionary, Dictionary, NameDictionary, NameDictionaryShape, NumberDictionary, NumberDictionaryShape,
-    kIsOrderedDictionaryType,
+    BaseDictionaryShape, BaseNameDictionary, BaseNameDictionaryShape, Dictionary, HAS_DETAILS,
+    IS_ORDERED_DICTIONARY_TYPE, NameDictionary, NameDictionaryShape, NumberDictionary, NumberDictionaryBaseShape,
+    NumberDictionaryShape,
 };
-use crate::src::objects::elements_kind::{ElementsKind, ElementsKindToString};
+use crate::src::objects::elements_kind::{ElementsKind, elements_kind_to_string};
 use crate::src::objects::feedback_vector::ClosureFeedbackCellArray;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode, kMaxCapacity};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::HashTable;
-use crate::src::objects::heap_object::{AllocationWitness, HeapObject, IsAccessorInfo, IsAccessorPair};
+use crate::src::objects::hash_table::{FindEntry, HashTable};
+use crate::src::objects::heap_object::{AllocationWitness, HeapObject, is_accessor_info, is_accessor_pair};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::js_regexp::{JSRegExp, RegExpData};
-use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
-use crate::src::objects::objects::{
-    ACCESSOR_GETTER, ACCESSOR_SETTER, AccessorComponent, Brief, Object, UPDATE_WRITE_BARRIER, op_shl,
-};
+use crate::src::objects::name::Name;
+use crate::src::objects::object_predicates::is_smi_object;
+use crate::src::objects::objects::{AccessorComponent, Add, Brief, Object, WriteBarrierMode, print_brief};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property::Descriptor;
 use crate::src::objects::property_details::{
-    DONT_DELETE, DONT_ENUM, PropertyAttributes, PropertyDetails, PropertyKind, READ_ONLY, kMaxNumberOfDescriptors,
-    property_cell_type, property_kind,
+    DONT_DELETE, DONT_ENUM, MAX_NUMBER_OF_DESCRIPTORS, PropertyAttributes, PropertyCellType, PropertyDetails,
+    PropertyKind, READ_ONLY,
 };
-use crate::src::objects::slots::MemsetTagged_T;
+use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, Struct};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
-use crate::src::objects::tagged::{
-    Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::union::Union_Smi_d88a;
-use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
-use crate::src::sandbox::isolate::{GetCurrentIsolateForSandbox, IsolateForSandbox};
+use crate::src::objects::union::UnionInternalizedString;
+use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
+use crate::src::sandbox::isolate::{IsolateForSandbox, get_current_isolate_for_sandbox};
 use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
-use crate::src::sandbox::trusted_pointer_tag::kRegExpDataTrustedPointerTag;
+use crate::src::sandbox::trusted_pointer_tag::REGEXP_DATA_TRUSTED_POINTER_TAG;
 use crate::src::zone::zone_list::ZoneList;
 use rt::offset_of;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PrototypeSharedClosureInfo {
+    pub base: Struct,
+    pub boilerplate_description: TaggedMember<ObjectBoilerplateDescription>,
+    pub closure_feedback_cell_array: TaggedMember<ClosureFeedbackCellArray>,
+    pub context: TaggedMember<Context>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectBoilerplateDescription {
+    pub base: TaggedArrayBase<ObjectBoilerplateDescription, Object>,
+    /// length / optional_padding live in FixedArrayBase.
+    pub backing_store_size: TaggedMember<Smi>,
+    pub flags: TaggedMember<Smi>,
+    pub flexible_array_member_data: [TaggedMember<Object>; 0],
+}
+
+impl ObjectBoilerplateDescription {
+    pub const MAP_ROOT_INDEX: RootIndex = RootIndex::ObjectBoilerplateDescriptionMap;
+
+    pub const ELEMENTS_PER_ENTRY: i32 = 2;
+
+    #[inline]
+    pub unsafe fn name_index(i: i32) -> i32 { i.wrapping_mul(Self::ELEMENTS_PER_ENTRY) }
+
+    #[inline]
+    pub unsafe fn value_index(i: i32) -> i32 { i.wrapping_mul(Self::ELEMENTS_PER_ENTRY).wrapping_add(1) }
+
+    #[inline]
+    pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
+
+    #[inline]
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
+        &raw const (*this).flexible_array_member_data
+    }
+
+    #[inline]
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
+        &raw mut (*this).flexible_array_member_data
+    }
+}
+
+impl OffsetOfDataStart for ObjectBoilerplateDescription {
+    #[inline(always)]
+    unsafe fn offset_of_data_start() -> i32 { ObjectBoilerplateDescription::offset_of_data_start() }
+}
+
+impl Objects<Object, MainCage> for ObjectBoilerplateDescription {
+    #[inline(always)]
+    unsafe fn objects(this: *const Self) -> *const [TaggedMember<Object>; 0] {
+        ObjectBoilerplateDescription::objects_const(this)
+    }
+}
+
+impl Objects_2<Object> for ObjectBoilerplateDescription {
+    #[inline(always)]
+    unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] { ObjectBoilerplateDescription::objects(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ArrayBoilerplateDescription {
+    pub base: Struct,
+    pub flags: TaggedMember<Smi>,
+    pub constant_elements: TaggedMember<FixedArrayBase>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegExpBoilerplateDescription {
+    pub base: Struct,
+    pub data: TrustedPointerMember<RegExpData>,
+    pub flags: TaggedMember<Smi>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ClassBoilerplate {
+    pub base: Struct,
+    pub arguments_count: TaggedMember<Smi>,
+    pub static_properties_template: TaggedMember<Object>,
+    pub static_elements_template: TaggedMember<Object>,
+    pub static_computed_properties: TaggedMember<FixedArray>,
+    pub instance_properties_template: TaggedMember<Object>,
+    pub instance_elements_template: TaggedMember<Object>,
+    pub instance_computed_properties: TaggedMember<FixedArray>,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ClassBoilerplateValueKind {
+    Data,
+    Getter,
+    Setter,
+    AutoAccessor,
+}
+
+pub type DefineClassArgumentsIndices = u32;
+impl ClassBoilerplate {
+    pub const CONSTRUCTOR_ARGUMENT_INDEX: DefineClassArgumentsIndices = 1;
+    pub const PROTOTYPE_ARGUMENT_INDEX: DefineClassArgumentsIndices = 2;
+    /// The index of a first dynamic argument passed to Runtime::DefineClass
+    /// function. The dynamic arguments are consist of method closures and
+    /// computed property names.
+    pub const FIRST_DYNAMIC_ARGUMENT_INDEX: DefineClassArgumentsIndices = 3;
+}
+
+impl ClassBoilerplateValueKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn value_kind(number: u32) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl ClassBoilerplate {
+    pub const MINIMUM_CLASS_PROPERTIES_COUNT: i32 = 6;
+
+    pub const MINIMUM_PROTOTYPE_PROPERTIES_COUNT: i32 = 1;
+}
+
+pub trait Make<IsolateT>: Sized {
+    unsafe fn make(
+        isolate: *mut IsolateT,
+        boilerplate: u32,
+        backing_store_size: u32,
+        allocation: AllocationType,
+    ) -> Handle<ObjectBoilerplateDescription>;
+}
 
 impl ObjectBoilerplateDescription {
     // Include the non-inl header before the rest of the headers.
@@ -88,30 +219,37 @@ impl ObjectBoilerplateDescription {
     //
 
     #[inline]
-    pub unsafe fn New_Isolate(
+    pub unsafe fn make_isolate(
         isolate: *mut Isolate,
         boilerplate: u32,
         backing_store_size: u32,
         allocation: AllocationType,
     ) -> Handle<Self> {
-        let capacity = boilerplate.wrapping_mul(Self::kElementsPerEntry as u32);
-        let _cmp = CmpLEImpl_u32_u32(capacity, kMaxCapacity);
-        rt::check!(_cmp, V8_Fatal, c"capacity <= kMaxCapacity");
+        let capacity = boilerplate.wrapping_mul(Self::ELEMENTS_PER_ENTRY as u32);
+        check_le!(capacity, c"capacity <= kMaxCapacity");
         // Note we explicitly do NOT canonicalize to the
         // empty_object_boilerplate_description here since `flags` may be modified
         // even on empty descriptions.
 
-        let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<TaggedArrayBase<Self, Object>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_1daf7(isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()), SourceLocation::CurrentIfDebug());
-        Self::set_flags(result.internal_op_arrow_const_e867b().op_arrow(), 0);
-        Self::set_backing_store_size(result.internal_op_arrow_const_e867b().op_arrow(), backing_store_size as i32);
-        MemsetTagged_T::<CompressedObjectSlot>(
-            <TaggedArrayBase<Self, Object>>::internal_RawFieldOfFirstElement_const_0d451(
-                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase<Self, Object>,
+        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        let result = cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, Object>>::allocate::<
+            { Self::MAP_ROOT_INDEX as u16 },
+        >(
+            isolate,
+            capacity,
+            &raw mut no_gc,
+            allocation,
+            AllocationHint::new(),
+        ));
+        Self::set_flags(result.arrow().arrow(), 0);
+        Self::set_backing_store_size(result.arrow().arrow(), backing_store_size as i32);
+        memset_tagged_slot_base::<CompressedObjectSlot>(
+            <TaggedArrayBase<Self, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, Object>,
             )
             .base,
-            Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
+            TaggedMaybeObject::from_tagged_read_only::<Undefined>(
+                ReadOnlyRoots::from_isolate(isolate).undefined_value(),
             ),
             capacity as usize,
         );
@@ -119,82 +257,113 @@ impl ObjectBoilerplateDescription {
     }
 
     #[inline]
-    pub unsafe fn New_LocalIsolate(
+    pub unsafe fn make_local_isolate(
         isolate: *mut LocalIsolate,
         boilerplate: u32,
         backing_store_size: u32,
         allocation: AllocationType,
     ) -> Handle<Self> {
-        let capacity = boilerplate.wrapping_mul(Self::kElementsPerEntry as u32);
-        let _cmp = CmpLEImpl_u32_u32(capacity, kMaxCapacity);
-        rt::check!(_cmp, V8_Fatal, c"capacity <= kMaxCapacity");
+        let capacity = boilerplate.wrapping_mul(Self::ELEMENTS_PER_ENTRY as u32);
+        check_le!(capacity, c"capacity <= kMaxCapacity");
         // Note we explicitly do NOT canonicalize to the
         // empty_object_boilerplate_description here since `flags` may be modified
         // even on empty descriptions.
 
-        let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<TaggedArrayBase<Self, Object>>::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_3635b(isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()), SourceLocation::CurrentIfDebug());
-        Self::set_flags(result.internal_op_arrow_const_e867b().op_arrow(), 0);
-        Self::set_backing_store_size(result.internal_op_arrow_const_e867b().op_arrow(), backing_store_size as i32);
-        MemsetTagged_T::<CompressedObjectSlot>(
-            <TaggedArrayBase<Self, Object>>::internal_RawFieldOfFirstElement_const_0d451(
-                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase<Self, Object>,
+        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        let result =
+            cast::<Handle<Self>, Handle<Self>, Self, Self>(<TaggedArrayBase<Self, Object>>::allocate_local_isolate::<
+                { Self::MAP_ROOT_INDEX as u16 },
+            >(
+                isolate,
+                capacity,
+                &raw mut no_gc,
+                allocation,
+                AllocationHint::new(),
+            ));
+        Self::set_flags(result.arrow().arrow(), 0);
+        Self::set_backing_store_size(result.arrow().arrow(), backing_store_size as i32);
+        memset_tagged_slot_base::<CompressedObjectSlot>(
+            <TaggedArrayBase<Self, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                result.deref().arrow() as *const TaggedArrayBase<Self, Object>,
             )
             .base,
-            Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(
-                ReadOnlyRoots::new_LocalIsolate_ptr(isolate).undefined_value(),
+            TaggedMaybeObject::from_tagged_read_only::<Undefined>(
+                ReadOnlyRoots::from_local_isolate(isolate).undefined_value(),
             ),
             capacity as usize,
         );
         result
     }
+}
 
+impl Make<Isolate> for ObjectBoilerplateDescription {
+    #[inline(always)]
+    unsafe fn make(
+        isolate: *mut Isolate,
+        boilerplate: u32,
+        backing_store_size: u32,
+        allocation: AllocationType,
+    ) -> Handle<ObjectBoilerplateDescription> {
+        ObjectBoilerplateDescription::make_isolate(isolate, boilerplate, backing_store_size, allocation)
+    }
+}
+
+impl Make<LocalIsolate> for ObjectBoilerplateDescription {
+    #[inline(always)]
+    unsafe fn make(
+        isolate: *mut LocalIsolate,
+        boilerplate: u32,
+        backing_store_size: u32,
+        allocation: AllocationType,
+    ) -> Handle<ObjectBoilerplateDescription> {
+        ObjectBoilerplateDescription::make_local_isolate(isolate, boilerplate, backing_store_size, allocation)
+    }
+}
+
+impl ObjectBoilerplateDescription {
     /// Number of boilerplate properties and properties with computed names.
     #[inline]
-    pub unsafe fn backing_store_size(this: *const Self) -> i32 {
-        (*this).backing_store_size_.internal_load_const_f32e3().value()
-    }
+    pub unsafe fn backing_store_size(this: *const Self) -> i32 { (*this).backing_store_size.load_smi().value() }
 
     #[inline]
     pub unsafe fn set_backing_store_size(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_Tagged_Smi(
-            &raw mut (*this).backing_store_size_,
+        <TaggedMember<Smi>>::store_smi(
+            &raw mut (*this).backing_store_size,
             &raw mut (*this).base.base.base,
-            Smi::FromInt(value),
-            UPDATE_WRITE_BARRIER,
+            Smi::from_int(value),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     /// ObjectLiteral::Flags for nested object literals.
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags_.internal_load_const_f32e3().value() }
+    pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags.load_smi().value() }
 
     #[inline]
     pub unsafe fn set_flags(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_Tagged_Smi(
-            &raw mut (*this).flags_,
+        <TaggedMember<Smi>>::store_smi(
+            &raw mut (*this).flags,
             &raw mut (*this).base.base.base,
-            Smi::FromInt(value),
-            UPDATE_WRITE_BARRIER,
+            Smi::from_int(value),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self, index: i32) -> internal_Tagged_351e1<Union_Smi_d88a, Tagged_Object> {
-        internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<Union_Smi_d88a>(
-            <TaggedArrayBase<Self, Object>>::internal_get_u32_const_e474e(
+    pub unsafe fn name(this: *const Self, index: i32) -> TaggedUnion<UnionInternalizedString, TaggedObject> {
+        cast::<TaggedObject, TaggedUnion<UnionInternalizedString, TaggedObject>, UnionInternalizedString, Object>(
+            <TaggedArrayBase<Self, Object>>::get(
                 this as *const TaggedArrayBase<Self, Object>,
-                Self::NameIndex(index) as u32,
+                Self::name_index(index) as u32,
             ),
-            SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn value(this: *const Self, index: i32) -> Tagged_Object {
-        <TaggedArrayBase<Self, Object>>::internal_get_u32_const_e474e(
+    pub unsafe fn value(this: *const Self, index: i32) -> TaggedObject {
+        <TaggedArrayBase<Self, Object>>::get(
             this as *const TaggedArrayBase<Self, Object>,
-            Self::ValueIndex(index) as u32,
+            Self::value_index(index) as u32,
         )
     }
 
@@ -202,42 +371,40 @@ impl ObjectBoilerplateDescription {
     pub unsafe fn set_key_value(
         this: *mut Self,
         index: i32,
-        key: internal_Tagged_351e1<Union_Smi_d88a, Tagged_Object>,
-        value: Tagged_Object,
+        key: TaggedUnion<UnionInternalizedString, TaggedObject>,
+        value: TaggedObject,
     ) {
-        <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_06527(
+        <TaggedArrayBase<Self, Object>>::set_value(
             this as *mut TaggedArrayBase<Self, Object>,
-            Self::NameIndex(index) as u32,
+            Self::name_index(index) as u32,
             key.base,
-            kDefaultMode,
+            DEFAULT_MODE,
         );
-        <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_06527(
+        <TaggedArrayBase<Self, Object>>::set_value(
             this as *mut TaggedArrayBase<Self, Object>,
-            Self::ValueIndex(index) as u32,
+            Self::value_index(index) as u32,
             value,
-            kDefaultMode,
+            DEFAULT_MODE,
         );
     }
 
     #[inline]
-    pub unsafe fn set_value(this: *mut Self, index: i32, value: Tagged_Object) {
-        <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_06527(
+    pub unsafe fn set_value(this: *mut Self, index: i32, value: TaggedObject) {
+        <TaggedArrayBase<Self, Object>>::set_value(
             this as *mut TaggedArrayBase<Self, Object>,
-            Self::ValueIndex(index) as u32,
+            Self::value_index(index) as u32,
             value,
-            kDefaultMode,
+            DEFAULT_MODE,
         );
     }
 
     /// TODO(375937549): Convert to uint32_t.
     #[inline]
     pub unsafe fn boilerplate_properties_count(this: *const Self) -> i32 {
-        let cap = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-            &mut <TaggedArrayBase<Self, Object>>::internal_capacity_const_fcddd(
-                this as *const TaggedArrayBase<Self, Object>,
-            ),
-        );
-        (cap / Self::kElementsPerEntry as u32) as i32
+        let cap = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut <TaggedArrayBase<Self, Object>>::capacity(
+            this as *const TaggedArrayBase<Self, Object>,
+        ));
+        (cap / Self::ELEMENTS_PER_ENTRY as u32) as i32
     }
 }
 
@@ -247,82 +414,79 @@ impl ClassBoilerplate {
     //
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         witness: *const AllocationWitness,
         arguments_count: i32,
-        static_properties_template: Tagged_Object,
-        static_elements_template: Tagged_Object,
-        static_computed_properties: internal_Tagged_c3d49<FixedArray>,
-        instance_properties_template: Tagged_Object,
-        instance_elements_template: Tagged_Object,
-        instance_computed_properties: internal_Tagged_c3d49<FixedArray>,
+        static_properties_template: TaggedObject,
+        static_elements_template: TaggedObject,
+        static_computed_properties: Tagged<FixedArray>,
+        instance_properties_template: TaggedObject,
+        instance_elements_template: TaggedObject,
+        instance_computed_properties: Tagged<FixedArray>,
     ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).class_boilerplate_map());
-        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
-            &raw mut (*this).arguments_count_,
-            Smi::FromInt(arguments_count),
-        );
-        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(
-            &raw mut (*this).static_properties_template_,
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).class_boilerplate_map());
+        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).arguments_count, Smi::from_int(arguments_count));
+        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(
+            &raw mut (*this).static_properties_template,
             witness,
             static_properties_template,
         );
-        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(
-            &raw mut (*this).static_elements_template_,
+        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(
+            &raw mut (*this).static_elements_template,
             witness,
             static_elements_template,
         );
-        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).static_computed_properties_,
+        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
+            &raw mut (*this).static_computed_properties,
             witness,
             static_computed_properties,
         );
-        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(
-            &raw mut (*this).instance_properties_template_,
+        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(
+            &raw mut (*this).instance_properties_template,
             witness,
             instance_properties_template,
         );
-        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(
-            &raw mut (*this).instance_elements_template_,
+        <TaggedMember<Object>>::construct_with_witness::<TaggedObject>(
+            &raw mut (*this).instance_elements_template,
             witness,
             instance_elements_template,
         );
-        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).instance_computed_properties_,
+        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
+            &raw mut (*this).instance_computed_properties,
             witness,
             instance_computed_properties,
         );
     }
 
     #[inline]
-    pub unsafe fn static_properties_template(this: *const Self) -> Tagged_Object {
-        (*this).static_properties_template_.internal_load_const_8fdac()
+    pub unsafe fn static_properties_template(this: *const Self) -> TaggedObject {
+        (*this).static_properties_template.load_object()
     }
 
     #[inline]
-    pub unsafe fn static_elements_template(this: *const Self) -> Tagged_Object {
-        (*this).static_elements_template_.internal_load_const_8fdac()
+    pub unsafe fn static_elements_template(this: *const Self) -> TaggedObject {
+        (*this).static_elements_template.load_object()
     }
 
     #[inline]
-    pub unsafe fn static_computed_properties(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
-        (*this).static_computed_properties_.internal_load_const_2c95f()
+    pub unsafe fn static_computed_properties(this: *const Self) -> Tagged<FixedArray> {
+        (*this).static_computed_properties.load()
     }
 
     #[inline]
-    pub unsafe fn instance_properties_template(this: *const Self) -> Tagged_Object {
-        (*this).instance_properties_template_.internal_load_const_8fdac()
+    pub unsafe fn instance_properties_template(this: *const Self) -> TaggedObject {
+        (*this).instance_properties_template.load_object()
     }
 
     #[inline]
-    pub unsafe fn instance_elements_template(this: *const Self) -> Tagged_Object {
-        (*this).instance_elements_template_.internal_load_const_8fdac()
+    pub unsafe fn instance_elements_template(this: *const Self) -> TaggedObject {
+        (*this).instance_elements_template.load_object()
     }
 
     #[inline]
-    pub unsafe fn instance_computed_properties(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
-        (*this).instance_computed_properties_.internal_load_const_2c95f()
+    pub unsafe fn instance_computed_properties(this: *const Self) -> Tagged<FixedArray> {
+        (*this).instance_computed_properties.load()
     }
 }
 
@@ -332,34 +496,49 @@ impl ArrayBoilerplateDescription {
     //
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         witness: *const AllocationWitness,
         elements_kind: ElementsKind,
-        constant_values: internal_Tagged_c3d49<FixedArrayBase>,
+        constant_values: Tagged<FixedArrayBase>,
     ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).array_boilerplate_description_map());
-        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
-            &raw mut (*this).flags_,
-            Smi::FromInt(elements_kind as i32),
-        );
-        <TaggedMember<FixedArrayBase>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).constant_elements_,
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).array_boilerplate_description_map());
+        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).flags, Smi::from_int(elements_kind as i32));
+        <TaggedMember<FixedArrayBase>>::construct_with_witness::<Tagged<FixedArrayBase>>(
+            &raw mut (*this).constant_elements,
             witness,
             constant_values,
         );
     }
+}
 
-    #[inline]
-    pub unsafe fn flags(this: *const Self) -> Tagged_Smi { (*this).flags_.internal_load_const_f32e3() }
-
-    #[inline]
-    pub unsafe fn constant_elements(this: *const Self) -> internal_Tagged_c3d49<FixedArrayBase> {
-        (*this).constant_elements_.internal_load_const_2c95f()
+impl debug_objects::Construct_2<ElementsKind, FixedArrayBase> for ArrayBoilerplateDescription {
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        elements_kind: ElementsKind,
+        constant_values: Tagged<FixedArrayBase>,
+    ) {
+        ArrayBoilerplateDescription::construct(this, witness, elements_kind, constant_values)
     }
+}
+
+impl ArrayBoilerplateDescription {
+    #[inline]
+    pub unsafe fn flags(this: *const Self) -> TaggedSmi { (*this).flags.load_smi() }
 
     #[inline]
-    pub unsafe fn elements_kind(this: *const Self) -> ElementsKind { Self::flags(this).value() as ElementsKind }
+    pub unsafe fn constant_elements(this: *const Self) -> Tagged<FixedArrayBase> { (*this).constant_elements.load() }
+
+    #[inline]
+    pub unsafe fn elements_kind(this: *const Self) -> ElementsKind {
+        ElementsKind::elements_kind(Self::flags(this).value() as u8)
+    }
+}
+
+pub trait Construct_2<T, U>: Sized {
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, source: T, script_id: U);
 }
 
 impl RegExpBoilerplateDescription {
@@ -368,617 +547,994 @@ impl RegExpBoilerplateDescription {
     //
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         witness: *const AllocationWitness,
-        data: internal_Tagged_c3d49<RegExpData>,
-        flags: Tagged_Smi,
+        data: Tagged<RegExpData>,
+        flags: TaggedSmi,
     ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).regexp_boilerplate_description_map());
-        TrustedPointerMember::<RegExpData>::ctor_AllocationWitness_ref_Tagged_RegExpData(
-            &raw mut (*this).data_,
-            witness,
-            data,
-        );
-        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).flags_, flags);
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).regexp_boilerplate_description_map());
+        TrustedPointerMember::<RegExpData>::construct(&raw mut (*this).data, witness, data);
+        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).flags, flags);
+    }
+}
+
+impl Construct_2<Tagged<RegExpData>, TaggedSmi> for RegExpBoilerplateDescription {
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        data: Tagged<RegExpData>,
+        flags: TaggedSmi,
+    ) {
+        RegExpBoilerplateDescription::construct(this, witness, data, flags)
+    }
+}
+
+impl RegExpBoilerplateDescription {
+    #[inline]
+    pub unsafe fn data(this: *const Self, isolate: IsolateForSandbox) -> Tagged<RegExpData> {
+        TrustedPointerMember::<RegExpData>::load::<{ REGEXP_DATA_TRUSTED_POINTER_TAG }>(
+            &raw const (*this).data,
+            isolate,
+        )
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self, isolate: IsolateForSandbox) -> internal_Tagged_c3d49<RegExpData> {
-        TrustedPointerMember::<RegExpData>::internal_load_IsolateForSandbox_const_10bbf::<
-            { kRegExpDataTrustedPointerTag },
-        >(&raw const (*this).data_, isolate)
-    }
+    pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags.load_smi().value() }
+}
 
-    #[inline]
-    pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags_.internal_load_const_f32e3().value() }
+pub trait Construct<T, U, V>: Sized {
+    unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        callable: Tagged<T>,
+        context: U,
+        continuation_preserved_embedder_data: V,
+    );
 }
 
 impl PrototypeSharedClosureInfo {
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         witness: *const AllocationWitness,
-        boilerplate_description: internal_Tagged_c3d49<ObjectBoilerplateDescription>,
-        closure_feedback_cell_array: internal_Tagged_c3d49<ClosureFeedbackCellArray>,
-        context: internal_Tagged_c3d49<Context>,
+        boilerplate_description: Tagged<ObjectBoilerplateDescription>,
+        closure_feedback_cell_array: Tagged<ClosureFeedbackCellArray>,
+        context: Tagged<Context>,
     ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).prototype_shared_closure_info_map());
-        <TaggedMember<ObjectBoilerplateDescription>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).boilerplate_description_,
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).prototype_shared_closure_info_map());
+        <TaggedMember<ObjectBoilerplateDescription>>::construct_with_witness::<Tagged<ObjectBoilerplateDescription>>(
+            &raw mut (*this).boilerplate_description,
             witness,
             boilerplate_description,
         );
-        <TaggedMember<ClosureFeedbackCellArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).closure_feedback_cell_array_,
+        <TaggedMember<ClosureFeedbackCellArray>>::construct_with_witness::<Tagged<ClosureFeedbackCellArray>>(
+            &raw mut (*this).closure_feedback_cell_array,
             witness,
             closure_feedback_cell_array,
         );
-        <TaggedMember<Context>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).context_,
+        <TaggedMember<Context>>::construct_with_witness::<Tagged<Context>>(&raw mut (*this).context, witness, context);
+    }
+}
+
+impl Construct<ObjectBoilerplateDescription, Tagged<ClosureFeedbackCellArray>, Tagged<Context>>
+    for PrototypeSharedClosureInfo
+{
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        boilerplate_description: Tagged<ObjectBoilerplateDescription>,
+        closure_feedback_cell_array: Tagged<ClosureFeedbackCellArray>,
+        context: Tagged<Context>,
+    ) {
+        PrototypeSharedClosureInfo::construct(
+            this,
             witness,
+            boilerplate_description,
+            closure_feedback_cell_array,
             context,
-        );
+        )
+    }
+}
+
+impl PrototypeSharedClosureInfo {
+    #[inline]
+    pub unsafe fn boilerplate_description(this: *const Self) -> Tagged<ObjectBoilerplateDescription> {
+        (*this).boilerplate_description.load()
     }
 
     #[inline]
-    pub unsafe fn boilerplate_description(this: *const Self) -> internal_Tagged_c3d49<ObjectBoilerplateDescription> {
-        (*this).boilerplate_description_.internal_load_const_2c95f()
+    pub unsafe fn closure_feedback_cell_array(this: *const Self) -> Tagged<ClosureFeedbackCellArray> {
+        (*this).closure_feedback_cell_array.load()
     }
 
     #[inline]
-    pub unsafe fn closure_feedback_cell_array(this: *const Self) -> internal_Tagged_c3d49<ClosureFeedbackCellArray> {
-        (*this).closure_feedback_cell_array_.internal_load_const_2c95f()
-    }
-
-    #[inline]
-    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context> {
-        (*this).context_.internal_load_const_2c95f()
-    }
+    pub unsafe fn context(this: *const Self) -> Tagged<Context> { (*this).context.load() }
 }
 
 /// The enumeration order index in the property details is unused if they are
 /// stored in a SwissNameDictionary or NumberDictionary (because they handle
 /// property ordering differently). We then use this dummy value instead.
-pub const kDummyEnumerationIndex: i32 = 0;
+pub const DUMMY_ENUMERATION_INDEX: i32 = 0;
 
 #[inline]
-pub unsafe fn EncodeComputedEntry(value_kind: ClassBoilerplate_ValueKind, key_index: u32) -> i32 {
-    let flags = (BitField_PromiseState_0_2::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(value_kind)
-        | BitField_u32_2_29::base_encode_u32_83011::<{ BitField_u32_2_29::base_kMax_ff26d }, { base_kShift_e82a8 }>(
-            key_index,
-        )) as i32;
+pub unsafe fn encode_computed_entry(value_kind: ClassBoilerplateValueKind, key_index: u32) -> i32 {
+    let flags = (BitFieldValueKind::encode_value_kind(value_kind)
+        | BitFieldU32_2_29::encode_u32::<{ BitFieldU32_2_29::MAX }, { BIT_FIELD_SHIFT_2 }>(key_index))
+        as i32;
     flags
 }
 
-pub unsafe fn SetAccessorPlaceholderIndices(
-    pair: internal_Tagged_c3d49<AccessorPair>,
-    value_kind: ClassBoilerplate_ValueKind,
-    index: Tagged_Smi,
+pub unsafe fn set_accessor_placeholder_indices(
+    pair: Tagged<AccessorPair>,
+    value_kind: ClassBoilerplateValueKind,
+    index: TaggedSmi,
 ) {
     match value_kind {
-        ClassBoilerplate::kGetter => {
+        ClassBoilerplateValueKind::Getter => {
             AccessorPair::set_getter(
-                pair.op_arrow(),
-                Tagged_Object::new_TaggedImpl_1_usize(index.base),
-                UPDATE_WRITE_BARRIER,
+                pair.arrow(),
+                TaggedObject::from_tagged_impl(index.base),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
-        ClassBoilerplate::kSetter => {
+        ClassBoilerplateValueKind::Setter => {
             AccessorPair::set_setter(
-                pair.op_arrow(),
-                Tagged_Object::new_TaggedImpl_1_usize(index.base),
-                UPDATE_WRITE_BARRIER,
+                pair.arrow(),
+                TaggedObject::from_tagged_impl(index.base),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
-        ClassBoilerplate::kAutoAccessor => {
+        ClassBoilerplateValueKind::AutoAccessor => {
             // Auto-accessor set the pair of consecutive indices in a single call.
             AccessorPair::set_getter(
-                pair.op_arrow(),
-                Tagged_Object::new_TaggedImpl_1_usize(index.base),
-                UPDATE_WRITE_BARRIER,
+                pair.arrow(),
+                TaggedObject::from_tagged_impl(index.base),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             AccessorPair::set_setter(
-                pair.op_arrow(),
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Smi::FromInt(Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(index.base)).wrapping_add(1)).base,
+                pair.arrow(),
+                TaggedObject::from_tagged_impl(
+                    Smi::from_int(Smi::to_int(TaggedObject::from_tagged_impl(index.base)).wrapping_add(1)).base,
                 ),
-                UPDATE_WRITE_BARRIER,
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
         _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
     }
 }
 
-pub unsafe fn SetAccessorPlaceholderIndices_ReleaseStoreTag(
-    pair: internal_Tagged_c3d49<AccessorPair>,
-    value_kind: ClassBoilerplate_ValueKind,
-    index: Tagged_Smi,
+pub unsafe fn set_accessor_placeholder_indices_with_tag(
+    pair: Tagged<AccessorPair>,
+    value_kind: ClassBoilerplateValueKind,
+    index: TaggedSmi,
     tag: ReleaseStoreTag,
 ) {
     match value_kind {
-        ClassBoilerplate::kGetter => {
-            AccessorPair::set_getter_ReleaseStoreTag(
-                pair.op_arrow(),
-                Tagged_Object::new_TaggedImpl_1_usize(index.base),
+        ClassBoilerplateValueKind::Getter => {
+            AccessorPair::set_getter_release_store_tag(
+                pair.arrow(),
+                TaggedObject::from_tagged_impl(index.base),
                 tag,
-                UPDATE_WRITE_BARRIER,
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
-        ClassBoilerplate::kSetter => {
-            AccessorPair::set_setter_ReleaseStoreTag(
-                pair.op_arrow(),
-                Tagged_Object::new_TaggedImpl_1_usize(index.base),
+        ClassBoilerplateValueKind::Setter => {
+            AccessorPair::set_setter_release_store_tag(
+                pair.arrow(),
+                TaggedObject::from_tagged_impl(index.base),
                 tag,
-                UPDATE_WRITE_BARRIER,
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
-        ClassBoilerplate::kAutoAccessor => {
+        ClassBoilerplateValueKind::AutoAccessor => {
             // Auto-accessor set the pair of consecutive indices in a single call.
-            AccessorPair::set_getter_ReleaseStoreTag(
-                pair.op_arrow(),
-                Tagged_Object::new_TaggedImpl_1_usize(index.base),
+            AccessorPair::set_getter_release_store_tag(
+                pair.arrow(),
+                TaggedObject::from_tagged_impl(index.base),
                 tag,
-                UPDATE_WRITE_BARRIER,
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            AccessorPair::set_setter_ReleaseStoreTag(
-                pair.op_arrow(),
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Smi::FromInt(Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(index.base)).wrapping_add(1)).base,
+            AccessorPair::set_setter_release_store_tag(
+                pair.arrow(),
+                TaggedObject::from_tagged_impl(
+                    Smi::from_int(Smi::to_int(TaggedObject::from_tagged_impl(index.base)).wrapping_add(1)).base,
                 ),
                 tag,
-                UPDATE_WRITE_BARRIER,
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
         _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
     }
 }
 
-pub unsafe fn AddToDescriptorArrayTemplate_Isolate(
-    isolate: *mut Isolate,
+pub unsafe fn add_to_descriptor_array_template<IsolateT: Copy, T: Copy>(
+    isolate: *mut IsolateT,
     descriptor_array_template: DirectHandle<DescriptorArray>,
     name: DirectHandle<Name>,
-    value_kind: ClassBoilerplate_ValueKind,
+    value_kind: ClassBoilerplateValueKind,
     value: DirectHandle<Object>,
-) {
-    let entry = DescriptorArray::Search(
-        descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        name.internal_op_deref_const_6bcd5(),
-        DescriptorArray::number_of_descriptors(
-            descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        ) as i32,
+) where
+    FactoryBase<T>: NewAccessorPair,
+    IsolateT: Factory<T>,
+{
+    let entry = DescriptorArray::search(
+        descriptor_array_template.arrow().arrow().arrow(),
+        name.deref(),
+        DescriptorArray::number_of_descriptors(descriptor_array_template.arrow().arrow().arrow()) as i32,
         false,
     );
     // TODO(ishell): deduplicate properties at AST level, this will allow us to
     // avoid creation of closures that will be overwritten anyway.
     if entry.is_not_found() {
         // Entry not found, add new one.
-        rt::local!(d, Descriptor);
-        Descriptor::ctor(d);
-        if value_kind == ClassBoilerplate::kData {
-            *d = Descriptor::DataConstant(name, value, DONT_ENUM);
+        rt::local!(d = Descriptor::construct());
+        if matches!(value_kind, ClassBoilerplateValueKind::Data) {
+            *d = Descriptor::data_constant(name, value, DONT_ENUM);
         } else {
-            let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewAccessorPair_f605e(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            );
-            SetAccessorPlaceholderIndices(
-                pair.internal_op_deref_const_6bcd5(),
+            let pair =
+                DirectHandle::<AccessorPair>::from_handle(<FactoryBase<T> as NewAccessorPair>::new_accessor_pair(
+                    <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                ));
+            set_accessor_placeholder_indices(
+                pair.deref(),
                 value_kind,
-                Cast_Smi_Object_Tagged(value.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()),
+                cast::<TaggedObject, TaggedSmi, Smi, Object>(value.deref_object()),
             );
-            *d = Descriptor::AccessorConstant(name, DirectHandle::<Object>::new_T_669::<AccessorPair>(pair), DONT_ENUM);
+            *d = Descriptor::accessor_constant(
+                name,
+                DirectHandle::<Object>::from_direct_handle_accessor_pair(pair),
+                DONT_ENUM,
+            );
         }
-        DescriptorArray::Append(descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(), d);
+        DescriptorArray::append(descriptor_array_template.arrow().arrow().arrow(), d);
     } else {
         // Entry found, update it.
 
-        let sorted_index = DescriptorArray::GetDetails(
-            descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            entry,
-        )
-        .pointer();
-        if value_kind == ClassBoilerplate::kData {
-            let mut d = Descriptor::DataConstant(name, value, DONT_ENUM);
-            Descriptor::SetSortedKeyIndex(&raw mut d, sorted_index);
-            DescriptorArray::Set(
-                descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                entry,
-                &raw mut d,
-            );
+        let sorted_index =
+            DescriptorArray::get_details(descriptor_array_template.arrow().arrow().arrow(), entry).pointer();
+        if matches!(value_kind, ClassBoilerplateValueKind::Data) {
+            let mut d = Descriptor::data_constant(name, value, DONT_ENUM);
+            Descriptor::set_sorted_key_index(&raw mut d, sorted_index);
+            DescriptorArray::set(descriptor_array_template.arrow().arrow().arrow(), entry, &raw mut d);
         } else {
-            let raw_accessor = DescriptorArray::GetStrongValue(
-                descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                entry,
-            );
-            let pair: internal_Tagged_c3d49<AccessorPair> = if IsAccessorPair(raw_accessor) {
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    raw_accessor,
-                    SourceLocation::CurrentIfDebug(),
-                )
+            let raw_accessor =
+                DescriptorArray::get_strong_value(descriptor_array_template.arrow().arrow().arrow(), entry);
+            let pair: Tagged<AccessorPair> = if is_accessor_pair(raw_accessor) {
+                cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(raw_accessor)
             } else {
-                let new_pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                    FactoryBase::<Factory>::internal_NewAccessorPair_f605e(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                );
-                let mut d = Descriptor::AccessorConstant(
+                let new_pair =
+                    DirectHandle::<AccessorPair>::from_handle(<FactoryBase<T> as NewAccessorPair>::new_accessor_pair(
+                        <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                    ));
+                let mut d = Descriptor::accessor_constant(
                     name,
-                    DirectHandle::<Object>::new_T_669::<AccessorPair>(new_pair),
+                    DirectHandle::<Object>::from_direct_handle_accessor_pair(new_pair),
                     DONT_ENUM,
                 );
-                Descriptor::SetSortedKeyIndex(&raw mut d, sorted_index);
-                DescriptorArray::Set(
-                    descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    entry,
-                    &raw mut d,
-                );
-                new_pair.internal_op_deref_const_6bcd5()
+                Descriptor::set_sorted_key_index(&raw mut d, sorted_index);
+                DescriptorArray::set(descriptor_array_template.arrow().arrow().arrow(), entry, &raw mut d);
+                new_pair.deref()
             };
-            SetAccessorPlaceholderIndices_ReleaseStoreTag(
+            set_accessor_placeholder_indices_with_tag(
                 pair,
                 value_kind,
-                Cast_Smi_Object_Tagged(value.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()),
-                kReleaseStore,
+                cast::<TaggedObject, TaggedSmi, Smi, Object>(value.deref_object()),
+                RELEASE_STORE,
             );
         }
     }
 }
 
-pub unsafe fn AddToDescriptorArrayTemplate_LocalIsolate(
-    isolate: *mut LocalIsolate,
-    descriptor_array_template: DirectHandle<DescriptorArray>,
-    name: DirectHandle<Name>,
-    value_kind: ClassBoilerplate_ValueKind,
-    value: DirectHandle<Object>,
-) {
-    let entry = DescriptorArray::Search(
-        descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        name.internal_op_deref_const_6bcd5(),
-        DescriptorArray::number_of_descriptors(
-            descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        ) as i32,
-        false,
-    );
-    // TODO(ishell): deduplicate properties at AST level, this will allow us to
-    // avoid creation of closures that will be overwritten anyway.
-    if entry.is_not_found() {
-        // Entry not found, add new one.
-        rt::local!(d, Descriptor);
-        Descriptor::ctor(d);
-        if value_kind == ClassBoilerplate::kData {
-            *d = Descriptor::DataConstant(name, value, DONT_ENUM);
-        } else {
-            let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                FactoryBase::<LocalFactory>::internal_NewAccessorPair_e89a6(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                ),
-            );
-            SetAccessorPlaceholderIndices(
-                pair.internal_op_deref_const_6bcd5(),
-                value_kind,
-                Cast_Smi_Object_Tagged(value.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()),
-            );
-            *d = Descriptor::AccessorConstant(name, DirectHandle::<Object>::new_T_669::<AccessorPair>(pair), DONT_ENUM);
-        }
-        DescriptorArray::Append(descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(), d);
-    } else {
-        // Entry found, update it.
-
-        let sorted_index = DescriptorArray::GetDetails(
-            descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            entry,
-        )
-        .pointer();
-        if value_kind == ClassBoilerplate::kData {
-            let mut d = Descriptor::DataConstant(name, value, DONT_ENUM);
-            Descriptor::SetSortedKeyIndex(&raw mut d, sorted_index);
-            DescriptorArray::Set(
-                descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                entry,
-                &raw mut d,
-            );
-        } else {
-            let raw_accessor = DescriptorArray::GetStrongValue(
-                descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                entry,
-            );
-            let pair: internal_Tagged_c3d49<AccessorPair> = if IsAccessorPair(raw_accessor) {
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    raw_accessor,
-                    SourceLocation::CurrentIfDebug(),
-                )
-            } else {
-                let new_pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                    FactoryBase::<LocalFactory>::internal_NewAccessorPair_e89a6(
-                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                    ),
-                );
-                let mut d = Descriptor::AccessorConstant(
-                    name,
-                    DirectHandle::<Object>::new_T_669::<AccessorPair>(new_pair),
-                    DONT_ENUM,
-                );
-                Descriptor::SetSortedKeyIndex(&raw mut d, sorted_index);
-                DescriptorArray::Set(
-                    descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    entry,
-                    &raw mut d,
-                );
-                new_pair.internal_op_deref_const_6bcd5()
-            };
-            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                pair,
-                value_kind,
-                Cast_Smi_Object_Tagged(value.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()),
-                kReleaseStore,
-            );
-        }
-    }
-}
-
-pub unsafe fn DictionaryAddNoUpdateNextEnumerationIndex_Isolate_Handle_NameDictionary(
-    isolate: *mut Isolate,
+pub unsafe fn dictionary_add_no_update_next_enumeration_index_isolate<IsolateT: Copy>(
+    isolate: *mut IsolateT,
     dictionary: Handle<NameDictionary>,
     name: DirectHandle<Name>,
     value: DirectHandle<Object>,
     details: PropertyDetails,
     entry_out: *mut InternalIndex,
-) -> Handle<NameDictionary> {
-    BaseNameDictionary::<NameDictionary, NameDictionaryShape>::AddNoUpdateNextEnumerationIndex_Isolate_Handle(
-        isolate, dictionary, name, value, details, entry_out,
-    )
+) -> Handle<NameDictionary>
+where
+    Dictionary<NameDictionary, NameDictionaryShape>: Add<
+            IsolateT,
+            Handle<NameDictionary>,
+            DirectHandle<Name>,
+            BaseNameDictionaryShape,
+            { NameDictionary::ENTRY_VALUE_INDEX },
+            { HAS_DETAILS },
+            BaseDictionaryShape<DirectHandle<Name>>,
+            NameDictionaryShape,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+            { NameDictionary::ENTRY_DETAILS_INDEX },
+        >,
+{
+    BaseNameDictionary::<NameDictionary, NameDictionaryShape>::add_no_update_next_enumeration_index::<
+        IsolateT,
+        Handle<NameDictionary>,
+    >(isolate, dictionary, name, value, details, entry_out)
 }
 
-pub unsafe fn DictionaryAddNoUpdateNextEnumerationIndex_LocalIsolate_Handle_NameDictionary(
-    isolate: *mut LocalIsolate,
-    dictionary: Handle<NameDictionary>,
-    name: DirectHandle<Name>,
-    value: DirectHandle<Object>,
-    details: PropertyDetails,
-    entry_out: *mut InternalIndex,
-) -> Handle<NameDictionary> {
-    BaseNameDictionary::<NameDictionary, NameDictionaryShape>::AddNoUpdateNextEnumerationIndex_LocalIsolate_Handle(
-        isolate, dictionary, name, value, details, entry_out,
-    )
-}
-
-pub unsafe fn DictionaryAddNoUpdateNextEnumerationIndex_Isolate_Handle_SwissNameDictionary(
+pub unsafe fn dictionary_add_no_update_next_enumeration_index(
     isolate: *mut Isolate,
     dictionary: Handle<SwissNameDictionary>,
     name: DirectHandle<Name>,
     value: DirectHandle<Object>,
     details: PropertyDetails,
-    entry_out: *mut InternalIndex,
 ) -> Handle<SwissNameDictionary> {
     // SwissNameDictionary does not maintain the enumeration order in property
     // details, so it's a normal Add().
-    SwissNameDictionary::Add_Isolate_Handle(
-        isolate,
-        dictionary,
-        name,
-        value,
-        details,
-        std::ptr::null_mut::<InternalIndex>(),
-    )
+    SwissNameDictionary::add_handle(isolate, dictionary, name, value, details, std::ptr::null_mut::<InternalIndex>())
 }
 
-pub unsafe fn DictionaryAddNoUpdateNextEnumerationIndex_Isolate(
-    isolate: *mut Isolate,
+pub unsafe fn dictionary_add_no_update_next_enumeration_index_isolate_number_dictionary<IsolateT: Copy>(
+    isolate: *mut IsolateT,
     dictionary: Handle<NumberDictionary>,
     element: u32,
     value: DirectHandle<Object>,
     details: PropertyDetails,
     entry_out: *mut InternalIndex,
-) -> DirectHandle<NumberDictionary> {
+) -> DirectHandle<NumberDictionary>
+where
+    Dictionary<NumberDictionary, NumberDictionaryShape>: Add<
+            IsolateT,
+            Handle<NumberDictionary>,
+            u32,
+            NumberDictionaryBaseShape,
+            { NumberDictionary::ENTRY_VALUE_INDEX },
+            { HAS_DETAILS },
+            BaseDictionaryShape<u32>,
+            NumberDictionaryShape,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+            { NumberDictionary::ENTRY_DETAILS_INDEX },
+        >,
+{
     // NumberDictionary does not maintain the enumeration order, so it's
     // a normal Add().
-    DirectHandle::<NumberDictionary>::internal_new_T_674_f08ef(
-        Dictionary::<NumberDictionary, NumberDictionaryShape>::Add_Isolate_Handle(
-            isolate, dictionary, element, value, details, entry_out,
-        ),
-    )
+    DirectHandle::from_handle(<Dictionary<NumberDictionary, NumberDictionaryShape> as Add<
+        IsolateT,
+        Handle<NumberDictionary>,
+        u32,
+        NumberDictionaryBaseShape,
+        { NumberDictionary::ENTRY_VALUE_INDEX },
+        { HAS_DETAILS },
+        BaseDictionaryShape<u32>,
+        NumberDictionaryShape,
+        { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+        { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+        { NumberDictionary::ENTRY_DETAILS_INDEX },
+    >>::add(isolate, dictionary, element, value, details, entry_out))
 }
 
-pub unsafe fn DictionaryAddNoUpdateNextEnumerationIndex_LocalIsolate(
-    isolate: *mut LocalIsolate,
-    dictionary: Handle<NumberDictionary>,
-    element: u32,
-    value: DirectHandle<Object>,
-    details: PropertyDetails,
-    entry_out: *mut InternalIndex,
-) -> DirectHandle<NumberDictionary> {
-    // NumberDictionary does not maintain the enumeration order, so it's
-    // a normal Add().
-    DirectHandle::<NumberDictionary>::internal_new_T_674_f08ef(
-        Dictionary::<NumberDictionary, NumberDictionaryShape>::Add_LocalIsolate_Handle(
-            isolate, dictionary, element, value, details, entry_out,
-        ),
-    )
-}
-
-pub unsafe fn DictionaryUpdateMaxNumberKey(dictionary: DirectHandle<NumberDictionary>, element: u32) {
-    NumberDictionary::UpdateMaxNumberKey(
-        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+pub unsafe fn dictionary_update_max_number_key(dictionary: DirectHandle<NumberDictionary>, element: u32) {
+    NumberDictionary::update_max_number_key(
+        dictionary.arrow().arrow().arrow(),
         element,
         DirectHandle::<JSObject>::new(),
     );
-    NumberDictionary::set_requires_slow_elements(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+    NumberDictionary::set_requires_slow_elements(dictionary.arrow().arrow().arrow());
 }
 
 #[inline]
-pub unsafe fn ComputeEnumerationIndex(value_index: i32) -> i32 {
+pub unsafe fn compute_enumeration_index(value_index: i32) -> i32 {
     // We "shift" value indices to ensure that the enumeration index for the value
     // will not overlap with minimum properties set for both class and prototype
     // objects.
     value_index.wrapping_add(
-        ClassBoilerplate::kMinimumClassPropertiesCount.max(ClassBoilerplate::kMinimumPrototypePropertiesCount),
+        ClassBoilerplate::MINIMUM_CLASS_PROPERTIES_COUNT.max(ClassBoilerplate::MINIMUM_PROTOTYPE_PROPERTIES_COUNT),
     )
 }
 
-pub const kAccessorNotDefined: i32 = -1;
+pub const ACCESSOR_NOT_DEFINED: i32 = -1;
 
 #[inline]
-pub unsafe fn GetExistingValueIndex(value: Tagged_Object) -> i32 {
-    if IsSmi_Tagged_Object(value) { Smi::ToInt(value) } else { kAccessorNotDefined }
+pub unsafe fn get_existing_value_index(value: TaggedObject) -> i32 {
+    if is_smi_object(value) { Smi::to_int(value) } else { ACCESSOR_NOT_DEFINED }
 }
 
-pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
-    isolate: *mut Isolate,
+pub unsafe fn add_to_dictionary_template<IsolateT: Copy, T: Copy, U: Copy>(
+    isolate: *mut IsolateT,
     dictionary: Handle<NameDictionary>,
     key: Handle<Name>,
     key_index: i32,
-    value_kind: ClassBoilerplate_ValueKind,
-    value: Tagged_Smi,
-) {
-    let mut entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-        { NameDictionaryShape::kMatchNeedsHoleCheck },
-        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-    >(
-        dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
+    value_kind: ClassBoilerplateValueKind,
+    value: TaggedSmi,
+) where
+    HashTable<NameDictionary, NameDictionaryShape>: FindEntry<
+            IsolateT,
+            DirectHandle<Name>,
+            { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
+            BaseNameDictionaryShape,
+            T,
+        >,
+    TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+    FactoryBase<U>: NewAccessorPair + NullValue,
+    IsolateT: Factory<U>,
+    Dictionary<NameDictionary, NameDictionaryShape>: Add<
+            IsolateT,
+            Handle<NameDictionary>,
+            DirectHandle<Name>,
+            BaseNameDictionaryShape,
+            { NameDictionary::ENTRY_VALUE_INDEX },
+            { HAS_DETAILS },
+            BaseDictionaryShape<DirectHandle<Name>>,
+            NameDictionaryShape,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+            { NameDictionary::ENTRY_DETAILS_INDEX },
+        >,
+{
+    let mut entry = <HashTable<NameDictionary, NameDictionaryShape> as FindEntry<
+        IsolateT,
+        DirectHandle<Name>,
+        { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
+        BaseNameDictionaryShape,
+        T,
+    >>::find_entry(
+        dictionary.arrow().arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
         isolate,
-        DirectHandle::<Name>::internal_new_T_674_f08ef(key),
+        DirectHandle::<Name>::from_handle(key),
     );
     let is_elements_dictionary = false;
     if entry.is_not_found() {
         // Entry not found, add new one.
-        let enum_order: i32 = if kIsOrderedDictionaryType || is_elements_dictionary {
-            kDummyEnumerationIndex
+        let enum_order: i32 = if IS_ORDERED_DICTIONARY_TYPE || is_elements_dictionary {
+            DUMMY_ENUMERATION_INDEX
         } else {
-            ComputeEnumerationIndex(key_index)
+            compute_enumeration_index(key_index)
         };
-        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-            if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
+        let mut details = PropertyDetails::with_kind_and_constness(
+            if !matches!(value_kind, ClassBoilerplateValueKind::Data) {
+                PropertyKind::Accessor
+            } else {
+                PropertyKind::Data
+            },
             DONT_ENUM,
-            PropertyDetails::kConstIfDictConstnessTracking,
+            PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
             enum_order,
         );
-        let value_handle: DirectHandle<Object> = if value_kind == ClassBoilerplate::kData {
-            DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(value, isolate))
+        let value_handle: DirectHandle<Object> = if matches!(value_kind, ClassBoilerplateValueKind::Data) {
+            DirectHandle::<Object>::from_direct_handle_smi(<TaggedSmi as DirectHandle_2<IsolateT, Smi>>::direct_handle(
+                value, isolate,
+            ))
         } else {
-            let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewAccessorPair_f605e(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            );
-            SetAccessorPlaceholderIndices(
-                pair.internal_op_deref_const_6bcd5(),
-                value_kind,
-                Cast_Smi_Smi_Tagged(value, SourceLocation::CurrentIfDebug()),
-            );
-            DirectHandle::<Object>::new_T_669::<AccessorPair>(pair)
+            let pair =
+                DirectHandle::<AccessorPair>::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
+                    <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
+                ));
+            set_accessor_placeholder_indices(pair.deref(), value_kind, cast::<TaggedSmi, TaggedSmi, Smi, Smi>(value));
+            DirectHandle::<Object>::from_direct_handle_accessor_pair(pair)
         };
         // Add value to the dictionary without updating next enumeration index.
-        let dict = DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(
-            DictionaryAddNoUpdateNextEnumerationIndex_Isolate_Handle_NameDictionary(
+        let dict =
+            DirectHandle::<NameDictionary>::from_handle(dictionary_add_no_update_next_enumeration_index_isolate::<
+                IsolateT,
+            >(
                 isolate,
                 dictionary,
-                DirectHandle::<Name>::internal_new_T_674_f08ef(key),
+                DirectHandle::<Name>::from_handle(key),
                 value_handle,
                 details,
                 &raw mut entry,
-            ),
-        );
+            ));
         // It is crucial to avoid dictionary reallocations because it may remove
         // potential gaps in enumeration indices values that are necessary for
         // inserting computed properties into right places in the enumeration order.
-        let _cmp = base_CmpEQImpl_T_T_424_f628d::<NameDictionary, NameDictionary>(
-            dict.internal_op_deref_const_6bcd5(),
-            dictionary.internal_op_deref_const_a21ff(),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*dict == *dictionary");
+        let _cmp = cmp_eq_impl_tagged_tagged::<NameDictionary, NameDictionary>(dict.deref(), dictionary.deref());
+        rt::check!(_cmp, v8_fatal, c"*dict == *dictionary");
     } else {
         // Entry found, update it.
-        let enum_order_existing: i32 = if kIsOrderedDictionaryType {
-            kDummyEnumerationIndex
+        let enum_order_existing: i32 = if IS_ORDERED_DICTIONARY_TYPE {
+            DUMMY_ENUMERATION_INDEX
         } else {
-            Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
-                DirectHandle<Name>,
-                { NameDictionary::kEntryDetailsIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                dictionary.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+            Dictionary::<NameDictionary, NameDictionaryShape>::details_at_name_dictionary(
+                dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
                 entry,
             )
             .dictionary_index()
         };
-        let enum_order_computed: i32 = if kIsOrderedDictionaryType || is_elements_dictionary {
-            kDummyEnumerationIndex
+        let enum_order_computed: i32 = if IS_ORDERED_DICTIONARY_TYPE || is_elements_dictionary {
+            DUMMY_ENUMERATION_INDEX
         } else {
-            ComputeEnumerationIndex(key_index)
+            compute_enumeration_index(key_index)
         };
-        let existing_value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-            { NameDictionary::kEntryValueIndex },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-        >(
-            dictionary.internal_op_arrow_const_e867b().op_arrow()
-                as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-            entry,
-        );
-        if value_kind == ClassBoilerplate::kData {
+        let existing_value =
+            Dictionary::<NameDictionary, NameDictionaryShape>::value_at::<{ NameDictionary::ENTRY_VALUE_INDEX }>(
+                dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                entry,
+            );
+        if matches!(value_kind, ClassBoilerplateValueKind::Data) {
             // Computed value is a normal method.
-            if IsAccessorPair(existing_value) {
-                let current_pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    existing_value,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let existing_getter_index = GetExistingValueIndex(AccessorPair::getter(current_pair.op_arrow()));
-                let existing_setter_index = GetExistingValueIndex(AccessorPair::setter(current_pair.op_arrow()));
+            if is_accessor_pair(existing_value) {
+                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
+                let existing_getter_index = get_existing_value_index(AccessorPair::getter(current_pair.arrow()));
+                let existing_setter_index = get_existing_value_index(AccessorPair::setter(current_pair.arrow()));
                 // At least one of the accessors must already be defined.
                 if existing_getter_index < key_index && existing_setter_index < key_index {
                     // Either both getter and setter were defined before the computed
                     // method or just one of them was defined before while the other one
-                    // was not defined yet, so overwrite property to kData.
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
+                    // was not defined yet, so overwrite property to Data.
+                    let mut details = PropertyDetails::with_kind_and_constness(
+                        PropertyKind::Data,
                         DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
+                        PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_existing,
                     );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
-                } else if existing_getter_index != kAccessorNotDefined && existing_getter_index < key_index {
+                    Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                        BaseDictionaryShape<DirectHandle<Name>>,
+                        NameDictionaryShape,
+                        { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                        { NameDictionary::ENTRY_DETAILS_INDEX },
+                    >(
+                        dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                        entry,
+                        details,
+                    );
+                    Dictionary::<NameDictionary, NameDictionaryShape>::value_at_put::<
+                        { NameDictionary::ENTRY_VALUE_INDEX },
+                    >(
+                        dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                        entry,
+                        TaggedObject::from_tagged_impl(value.base),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                    );
+                } else if existing_getter_index != ACCESSOR_NOT_DEFINED && existing_getter_index < key_index {
                     // Getter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
                     // in turn was later overwritten by the setter method. So we clear
                     // the getter.
                     AccessorPair::set_getter(
-                        current_pair.op_arrow(),
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            FactoryBase::<Factory>::internal_null_value_df4cf(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                        current_pair.arrow(),
+                        TaggedObject::from_tagged_impl(
+                            <FactoryBase<U> as NullValue>::null_value(
+                                <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>
                             )
-                            .internal_op_deref_const_a21ff()
+                            .deref()
                             .base
                             .base,
                         ),
-                        UPDATE_WRITE_BARRIER,
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
-                } else if existing_setter_index != kAccessorNotDefined && existing_setter_index < key_index {
+                } else if existing_setter_index != ACCESSOR_NOT_DEFINED && existing_setter_index < key_index {
                     // Setter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
                     // in turn was later overwritten by the getter method. So we clear
                     // the setter.
                     AccessorPair::set_setter(
-                        current_pair.op_arrow(),
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            FactoryBase::<Factory>::internal_null_value_df4cf(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                        current_pair.arrow(),
+                        TaggedObject::from_tagged_impl(
+                            <FactoryBase<U> as NullValue>::null_value(
+                                <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>
                             )
-                            .internal_op_deref_const_a21ff()
+                            .deref()
                             .base
                             .base,
                         ),
-                        UPDATE_WRITE_BARRIER,
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                    );
+                } else {
+                    // One of the following cases holds:
+                    // The computed method was defined before ...
+                    // 1.) the getter and setter, both of which are defined,
+                    // 2.) the getter, and the setter isn't defined,
+                    // 3.) the setter, and the getter isn't defined.
+                    // Therefore, the computed value is overwritten, receiving the
+                    // computed property's enum index.
+                    if !is_elements_dictionary {
+                        // The enum index is unused by elements dictionaries,
+                        // which is why we don't need to update the property details if
+                        // |is_elements_dictionary| holds.
+                        let mut details = Dictionary::<NameDictionary, NameDictionaryShape>::details_at_name_dictionary(
+                            dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                            entry,
+                        );
+                        details = details.set_index(enum_order_computed);
+                        Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                            BaseDictionaryShape<DirectHandle<Name>>,
+                            NameDictionaryShape,
+                            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                            { NameDictionary::ENTRY_DETAILS_INDEX },
+                        >(
+                            dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                            entry,
+                            details,
+                        );
+                    }
+                }
+            } else {
+                // if (existing_value.IsAccessorPair()) ends here
+                if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
+                    // Overwrite existing value because it was defined before the computed
+                    // one (AccessorInfo "length" and "name" properties are always defined
+                    // before).
+                    let mut details = PropertyDetails::with_kind_and_constness(
+                        PropertyKind::Data,
+                        DONT_ENUM,
+                        PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
+                        enum_order_existing,
+                    );
+                    Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                        BaseDictionaryShape<DirectHandle<Name>>,
+                        NameDictionaryShape,
+                        { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                        { NameDictionary::ENTRY_DETAILS_INDEX },
+                    >(
+                        dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                        entry,
+                        details,
+                    );
+                    Dictionary::<NameDictionary, NameDictionaryShape>::value_at_put::<
+                        { NameDictionary::ENTRY_VALUE_INDEX },
+                    >(
+                        dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                        entry,
+                        TaggedObject::from_tagged_impl(value.base),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                    );
+                } else {
+                    // The computed value appears before the existing one. Set the
+                    // existing entry's enum index to that of the computed one.
+                    if !is_elements_dictionary {
+                        // The enum index is unused by elements dictionaries,
+                        // which is why we don't need to update the property details if
+                        // |is_elements_dictionary| holds.
+                        let mut details = PropertyDetails::with_kind_and_constness(
+                            PropertyKind::Data,
+                            DONT_ENUM,
+                            PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
+                            enum_order_computed,
+                        );
+                        Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                            BaseDictionaryShape<DirectHandle<Name>>,
+                            NameDictionaryShape,
+                            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                            { NameDictionary::ENTRY_DETAILS_INDEX },
+                        >(
+                            dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                            entry,
+                            details,
+                        );
+                    }
+                }
+            }
+        } else {
+            // if (value_kind == ClassBoilerplate::Data) ends here
+            if is_accessor_pair(existing_value) {
+                // Update respective component of existing AccessorPair.
+                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
+                let mut updated = false;
+                match value_kind {
+                    ClassBoilerplateValueKind::AutoAccessor => {
+                        let existing_get_component_index = get_existing_value_index(AccessorPair::get(
+                            current_pair.arrow(),
+                            AccessorComponent::ACCESSOR_GETTER,
+                        ));
+                        let existing_set_component_index = get_existing_value_index(AccessorPair::get(
+                            current_pair.arrow(),
+                            AccessorComponent::ACCESSOR_SETTER,
+                        ));
+                        if existing_get_component_index < key_index && existing_set_component_index < key_index {
+                            set_accessor_placeholder_indices_with_tag(current_pair, value_kind, value, RELEASE_STORE);
+                            updated = true;
+                        } else if existing_get_component_index < key_index {
+                            set_accessor_placeholder_indices_with_tag(
+                                current_pair,
+                                ClassBoilerplateValueKind::Getter,
+                                value,
+                                RELEASE_STORE,
+                            );
+                            updated = true;
+                        } else if existing_set_component_index < key_index {
+                            set_accessor_placeholder_indices_with_tag(
+                                current_pair,
+                                ClassBoilerplateValueKind::Setter,
+                                Smi::from_int(Smi::to_int(TaggedObject::from_tagged_impl(value.base)).wrapping_add(1)),
+                                RELEASE_STORE,
+                            );
+                            updated = true;
+                        }
+                    }
+                    ClassBoilerplateValueKind::Getter | ClassBoilerplateValueKind::Setter => {
+                        let component: AccessorComponent = if matches!(value_kind, ClassBoilerplateValueKind::Getter) {
+                            AccessorComponent::ACCESSOR_GETTER
+                        } else {
+                            AccessorComponent::ACCESSOR_SETTER
+                        };
+                        let existing_component_index =
+                            get_existing_value_index(AccessorPair::get(current_pair.arrow(), component));
+                        if existing_component_index < key_index {
+                            set_accessor_placeholder_indices_with_tag(current_pair, value_kind, value, RELEASE_STORE);
+                            updated = true;
+                        }
+                    }
+                    _ => {
+                        unreachable!();
+                    }
+                }
+                if !updated {
+                    // The existing accessor property overwrites the computed one, update
+                    // its enumeration order accordingly.
+
+                    if !is_elements_dictionary {
+                        // The enum index is unused by elements dictionaries,
+                        // which is why we don't need to update the property details if
+                        // |is_elements_dictionary| holds.
+
+                        let mut details = PropertyDetails::with_kind_and_constness(
+                            PropertyKind::Accessor,
+                            DONT_ENUM,
+                            PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
+                            enum_order_computed,
+                        );
+                        Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                            BaseDictionaryShape<DirectHandle<Name>>,
+                            NameDictionaryShape,
+                            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                            { NameDictionary::ENTRY_DETAILS_INDEX },
+                        >(
+                            dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                            entry,
+                            details,
+                        );
+                    }
+                }
+            } else if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
+                // Overwrite the existing data property because it was defined before
+                // the computed accessor property.
+                let pair =
+                    DirectHandle::<AccessorPair>::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
+                        <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
+                    ));
+                set_accessor_placeholder_indices(pair.deref(), value_kind, value);
+                let mut details = PropertyDetails::with_kind_and_constness(
+                    PropertyKind::Accessor,
+                    DONT_ENUM,
+                    PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
+                    enum_order_existing,
+                );
+                Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                    BaseDictionaryShape<DirectHandle<Name>>,
+                    NameDictionaryShape,
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                    { NameDictionary::ENTRY_DETAILS_INDEX },
+                >(
+                    dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details
+                );
+                Dictionary::<NameDictionary, NameDictionaryShape>::value_at_put::<{ NameDictionary::ENTRY_VALUE_INDEX }>(
+                    dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                    entry,
+                    TaggedObject::from_tagged_impl(pair.deref().base.base),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                );
+            } else {
+                // The computed accessor property appears before the existing data
+                // property. Set the existing entry's enum index to that of the
+                // computed one.
+
+                if !is_elements_dictionary {
+                    // The enum index is unused by elements dictionaries,
+                    // which is why we don't need to update the property details if
+                    // |is_elements_dictionary| holds.
+                    let mut details = PropertyDetails::with_kind_and_constness(
+                        PropertyKind::Data,
+                        DONT_ENUM,
+                        PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
+                        enum_order_computed,
+                    );
+                    Dictionary::<NameDictionary, NameDictionaryShape>::details_at_put::<
+                        BaseDictionaryShape<DirectHandle<Name>>,
+                        NameDictionaryShape,
+                        { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                        { NameDictionary::ENTRY_DETAILS_INDEX },
+                    >(
+                        dictionary.arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                        entry,
+                        details,
+                    );
+                }
+            }
+        }
+    }
+}
+
+pub trait AddToDictionaryTemplate<Dictionary, T, U>: Sized {
+    unsafe fn add_to_dictionary_template(
+        isolate: Self,
+        dictionary: Handle<Dictionary>,
+        key: Handle<Name>,
+        key_index: i32,
+        value_kind: ClassBoilerplateValueKind,
+        value: TaggedSmi,
+    );
+}
+
+pub unsafe fn add_to_dictionary_template_number_dictionary<IsolateT: Copy, T: Copy, U: Copy>(
+    isolate: *mut IsolateT,
+    dictionary: Handle<NumberDictionary>,
+    key: u32,
+    key_index: i32,
+    value_kind: ClassBoilerplateValueKind,
+    value: TaggedSmi,
+) where
+    HashTable<NumberDictionary, NumberDictionaryShape>:
+        FindEntry<IsolateT, u32, { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK }, NumberDictionaryBaseShape, T>,
+    TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+    FactoryBase<U>: NewAccessorPair + NullValue,
+    IsolateT: Factory<U>,
+    Dictionary<NumberDictionary, NumberDictionaryShape>: Add<
+            IsolateT,
+            Handle<NumberDictionary>,
+            u32,
+            NumberDictionaryBaseShape,
+            { NumberDictionary::ENTRY_VALUE_INDEX },
+            { HAS_DETAILS },
+            BaseDictionaryShape<u32>,
+            NumberDictionaryShape,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+            { NumberDictionary::ENTRY_DETAILS_INDEX },
+        >,
+{
+    let mut entry = <HashTable<NumberDictionary, NumberDictionaryShape> as FindEntry<
+        IsolateT,
+        u32,
+        { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
+        NumberDictionaryBaseShape,
+        T,
+    >>::find_entry(
+        dictionary.arrow().arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
+        isolate,
+        key,
+    );
+    let is_elements_dictionary = true;
+    if entry.is_not_found() {
+        // Entry not found, add new one.
+        let enum_order: i32 = if IS_ORDERED_DICTIONARY_TYPE || is_elements_dictionary {
+            DUMMY_ENUMERATION_INDEX
+        } else {
+            compute_enumeration_index(key_index)
+        };
+        let mut details = PropertyDetails::with_kind_and_constness(
+            if !matches!(value_kind, ClassBoilerplateValueKind::Data) {
+                PropertyKind::Accessor
+            } else {
+                PropertyKind::Data
+            },
+            DONT_ENUM,
+            PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
+            enum_order,
+        );
+        let value_handle: DirectHandle<Object> = if matches!(value_kind, ClassBoilerplateValueKind::Data) {
+            DirectHandle::<Object>::from_direct_handle_smi(<TaggedSmi as DirectHandle_2<IsolateT, Smi>>::direct_handle(
+                value, isolate,
+            ))
+        } else {
+            let pair =
+                DirectHandle::<AccessorPair>::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
+                    <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
+                ));
+            set_accessor_placeholder_indices(pair.deref(), value_kind, cast::<TaggedSmi, TaggedSmi, Smi, Smi>(value));
+            DirectHandle::<Object>::from_direct_handle_accessor_pair(pair)
+        };
+        // Add value to the dictionary without updating next enumeration index.
+        let dict = dictionary_add_no_update_next_enumeration_index_isolate_number_dictionary::<IsolateT>(
+            isolate,
+            dictionary,
+            key,
+            value_handle,
+            details,
+            &raw mut entry,
+        );
+        // It is crucial to avoid dictionary reallocations because it may remove
+        // potential gaps in enumeration indices values that are necessary for
+        // inserting computed properties into right places in the enumeration order.
+        let _cmp = cmp_eq_impl_tagged::<NumberDictionary, NumberDictionary>(dict.deref(), dictionary.deref());
+        rt::check!(_cmp, v8_fatal, c"*dict == *dictionary");
+        dictionary_update_max_number_key(DirectHandle::<NumberDictionary>::from_handle(dictionary), key);
+    } else {
+        // Entry found, update it.
+        let enum_order_existing: i32 = if IS_ORDERED_DICTIONARY_TYPE {
+            DUMMY_ENUMERATION_INDEX
+        } else {
+            Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_number_dictionary(
+                dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                entry,
+            )
+            .dictionary_index()
+        };
+        let enum_order_computed: i32 = if IS_ORDERED_DICTIONARY_TYPE || is_elements_dictionary {
+            DUMMY_ENUMERATION_INDEX
+        } else {
+            compute_enumeration_index(key_index)
+        };
+        let existing_value =
+            Dictionary::<NumberDictionary, NumberDictionaryShape>::value_at::<{ NumberDictionary::ENTRY_VALUE_INDEX }>(
+                dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                entry,
+            );
+        if matches!(value_kind, ClassBoilerplateValueKind::Data) {
+            // Computed value is a normal method.
+            if is_accessor_pair(existing_value) {
+                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
+                let existing_getter_index = get_existing_value_index(AccessorPair::getter(current_pair.arrow()));
+                let existing_setter_index = get_existing_value_index(AccessorPair::setter(current_pair.arrow()));
+                // At least one of the accessors must already be defined.
+                if existing_getter_index < key_index && existing_setter_index < key_index {
+                    // Either both getter and setter were defined before the computed
+                    // method or just one of them was defined before while the other one
+                    // was not defined yet, so overwrite property to Data.
+                    let mut details = PropertyDetails::with_kind_and_constness(
+                        PropertyKind::Data,
+                        DONT_ENUM,
+                        PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
+                        enum_order_existing,
+                    );
+                    Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                        BaseDictionaryShape<u32>,
+                        NumberDictionaryShape,
+                        { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                        { NumberDictionary::ENTRY_DETAILS_INDEX },
+                    >(
+                        dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                        entry,
+                        details,
+                    );
+                    Dictionary::<NumberDictionary, NumberDictionaryShape>::value_at_put::<
+                        { NumberDictionary::ENTRY_VALUE_INDEX },
+                    >(
+                        dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                        entry,
+                        TaggedObject::from_tagged_impl(value.base),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                    );
+                } else if existing_getter_index != ACCESSOR_NOT_DEFINED && existing_getter_index < key_index {
+                    // Getter was defined and it was done before the computed method
+                    // and then it was overwritten by the current computed method which
+                    // in turn was later overwritten by the setter method. So we clear
+                    // the getter.
+                    AccessorPair::set_getter(
+                        current_pair.arrow(),
+                        TaggedObject::from_tagged_impl(
+                            <FactoryBase<U> as NullValue>::null_value(
+                                <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>
+                            )
+                            .deref()
+                            .base
+                            .base,
+                        ),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                    );
+                } else if existing_setter_index != ACCESSOR_NOT_DEFINED && existing_setter_index < key_index {
+                    // Setter was defined and it was done before the computed method
+                    // and then it was overwritten by the current computed method which
+                    // in turn was later overwritten by the getter method. So we clear
+                    // the setter.
+                    AccessorPair::set_setter(
+                        current_pair.arrow(),
+                        TaggedObject::from_tagged_impl(
+                            <FactoryBase<U> as NullValue>::null_value(
+                                <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>
+                            )
+                            .deref()
+                            .base
+                            .base,
+                        ),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 } else {
                     // One of the following cases holds:
@@ -993,36 +1549,55 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
                         // which is why we don't need to update the property details if
                         // |is_elements_dictionary| holds.
                         let mut details =
-                            Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
-                                DirectHandle<Name>,
-                                { NameDictionary::kEntryDetailsIndex },
-                                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                                {
-                                    HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd
-                                },
-                            >(
-                                dictionary.internal_op_arrow_const_e867b().op_arrow()
-                                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                            Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_number_dictionary(
+                                dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
                                 entry,
                             );
                         details = details.set_index(enum_order_computed);
-                        Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
+                        Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                            BaseDictionaryShape<u32>,
+                            NumberDictionaryShape,
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                            { NumberDictionary::ENTRY_DETAILS_INDEX },
+                        >(
+                            dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                            entry,
+                            details,
+                        );
                     }
                 }
             } else {
                 // if (existing_value.IsAccessorPair()) ends here
-                if !IsSmi_Tagged_Object(existing_value) || Smi::ToInt(existing_value) < key_index {
+                if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
                     // Overwrite existing value because it was defined before the computed
                     // one (AccessorInfo "length" and "name" properties are always defined
                     // before).
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
+                    let mut details = PropertyDetails::with_kind_and_constness(
+                        PropertyKind::Data,
                         DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
+                        PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_existing,
                     );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
+                    Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                        BaseDictionaryShape<u32>,
+                        NumberDictionaryShape,
+                        { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                        { NumberDictionary::ENTRY_DETAILS_INDEX },
+                    >(
+                        dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                        entry,
+                        details,
+                    );
+                    Dictionary::<NumberDictionary, NumberDictionaryShape>::value_at_put::<
+                        { NumberDictionary::ENTRY_VALUE_INDEX },
+                    >(
+                        dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                        entry,
+                        TaggedObject::from_tagged_impl(value.base),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                    );
                 } else {
                     // The computed value appears before the existing one. Set the
                     // existing entry's enum index to that of the computed one.
@@ -1030,76 +1605,78 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
                         // The enum index is unused by elements dictionaries,
                         // which is why we don't need to update the property details if
                         // |is_elements_dictionary| holds.
-                        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                            property_kind::kData,
+                        let mut details = PropertyDetails::with_kind_and_constness(
+                            PropertyKind::Data,
                             DONT_ENUM,
-                            PropertyDetails::kConstIfDictConstnessTracking,
+                            PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                             enum_order_computed,
                         );
-                        Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
+                        Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                            BaseDictionaryShape<u32>,
+                            NumberDictionaryShape,
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                            { NumberDictionary::ENTRY_DETAILS_INDEX },
+                        >(
+                            dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                            entry,
+                            details,
+                        );
                     }
                 }
             }
         } else {
-            // if (value_kind == ClassBoilerplate::kData) ends here
-            if IsAccessorPair(existing_value) {
+            // if (value_kind == ClassBoilerplate::Data) ends here
+            if is_accessor_pair(existing_value) {
                 // Update respective component of existing AccessorPair.
-                let current_pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    existing_value,
-                    SourceLocation::CurrentIfDebug(),
-                );
+                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
                 let mut updated = false;
                 match value_kind {
-                    ClassBoilerplate::kAutoAccessor => {
-                        let existing_get_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), ACCESSOR_GETTER));
-                        let existing_set_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), ACCESSOR_SETTER));
+                    ClassBoilerplateValueKind::AutoAccessor => {
+                        let existing_get_component_index = get_existing_value_index(AccessorPair::get(
+                            current_pair.arrow(),
+                            AccessorComponent::ACCESSOR_GETTER,
+                        ));
+                        let existing_set_component_index = get_existing_value_index(AccessorPair::get(
+                            current_pair.arrow(),
+                            AccessorComponent::ACCESSOR_SETTER,
+                        ));
                         if existing_get_component_index < key_index && existing_set_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                value_kind,
-                                value,
-                                kReleaseStore,
-                            );
+                            set_accessor_placeholder_indices_with_tag(current_pair, value_kind, value, RELEASE_STORE);
                             updated = true;
                         } else if existing_get_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
+                            set_accessor_placeholder_indices_with_tag(
                                 current_pair,
-                                ClassBoilerplate::kGetter,
+                                ClassBoilerplateValueKind::Getter,
                                 value,
-                                kReleaseStore,
+                                RELEASE_STORE,
                             );
                             updated = true;
                         } else if existing_set_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
+                            set_accessor_placeholder_indices_with_tag(
                                 current_pair,
-                                ClassBoilerplate::kSetter,
-                                Smi::FromInt(
-                                    Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(value.base)).wrapping_add(1),
-                                ),
-                                kReleaseStore,
+                                ClassBoilerplateValueKind::Setter,
+                                Smi::from_int(Smi::to_int(TaggedObject::from_tagged_impl(value.base)).wrapping_add(1)),
+                                RELEASE_STORE,
                             );
                             updated = true;
                         }
                     }
-                    ClassBoilerplate::kGetter | ClassBoilerplate::kSetter => {
-                        let component: AccessorComponent =
-                            if value_kind == ClassBoilerplate::kGetter { ACCESSOR_GETTER } else { ACCESSOR_SETTER };
+                    ClassBoilerplateValueKind::Getter | ClassBoilerplateValueKind::Setter => {
+                        let component: AccessorComponent = if matches!(value_kind, ClassBoilerplateValueKind::Getter) {
+                            AccessorComponent::ACCESSOR_GETTER
+                        } else {
+                            AccessorComponent::ACCESSOR_SETTER
+                        };
                         let existing_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), component));
+                            get_existing_value_index(AccessorPair::get(current_pair.arrow(), component));
                         if existing_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                value_kind,
-                                value,
-                                kReleaseStore,
-                            );
+                            set_accessor_placeholder_indices_with_tag(current_pair, value_kind, value, RELEASE_STORE);
                             updated = true;
                         }
                     }
                     _ => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
+                        unreachable!();
                     }
                 }
                 if !updated {
@@ -1111,32 +1688,58 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
                         // which is why we don't need to update the property details if
                         // |is_elements_dictionary| holds.
 
-                        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                            property_kind::kAccessor,
+                        let mut details = PropertyDetails::with_kind_and_constness(
+                            PropertyKind::Accessor,
                             DONT_ENUM,
-                            PropertyDetails::kConstIfDictConstnessTracking,
+                            PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                             enum_order_computed,
                         );
-                        Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
+                        Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                            BaseDictionaryShape<u32>,
+                            NumberDictionaryShape,
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                            { NumberDictionary::ENTRY_DETAILS_INDEX },
+                        >(
+                            dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                            entry,
+                            details,
+                        );
                     }
                 }
-            } else if !IsSmi_Tagged_Object(existing_value) || Smi::ToInt(existing_value) < key_index {
+            } else if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
                 // Overwrite the existing data property because it was defined before
                 // the computed accessor property.
-                let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                    FactoryBase::<Factory>::internal_NewAccessorPair_f605e(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                );
-                SetAccessorPlaceholderIndices(pair.internal_op_deref_const_6bcd5(), value_kind, value);
-                let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                    property_kind::kAccessor,
+                let pair =
+                    DirectHandle::<AccessorPair>::from_handle(<FactoryBase<U> as NewAccessorPair>::new_accessor_pair(
+                        <IsolateT as Factory<U>>::factory(isolate) as *mut FactoryBase<U>,
+                    ));
+                set_accessor_placeholder_indices(pair.deref(), value_kind, value);
+                let mut details = PropertyDetails::with_kind_and_constness(
+                    PropertyKind::Accessor,
                     DONT_ENUM,
-                    PropertyDetails::kConstIfDictConstnessTracking,
+                    PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                     enum_order_existing,
                 );
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
+                Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                    BaseDictionaryShape<u32>,
+                    NumberDictionaryShape,
+                    { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                    { NumberDictionary::ENTRY_DETAILS_INDEX },
+                >(
+                    dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                    entry,
+                    details,
+                );
+                Dictionary::<NumberDictionary, NumberDictionaryShape>::value_at_put::<
+                    { NumberDictionary::ENTRY_VALUE_INDEX },
+                >(
+                    dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                    entry,
+                    TaggedObject::from_tagged_impl(pair.deref().base.base),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                );
             } else {
                 // The computed accessor property appears before the existing data
                 // property. Set the existing entry's enum index to that of the
@@ -1146,826 +1749,151 @@ pub unsafe fn AddToDictionaryTemplate_Isolate_cf98(
                     // The enum index is unused by elements dictionaries,
                     // which is why we don't need to update the property details if
                     // |is_elements_dictionary| holds.
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
+                    let mut details = PropertyDetails::with_kind_and_constness(
+                        PropertyKind::Data,
                         DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
+                        PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_computed,
                     );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
+                    Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_put::<
+                        BaseDictionaryShape<u32>,
+                        NumberDictionaryShape,
+                        { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                        { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                        { NumberDictionary::ENTRY_DETAILS_INDEX },
+                    >(
+                        dictionary.arrow().arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                        entry,
+                        details,
+                    );
                 }
             }
         }
     }
 }
 
-pub unsafe fn AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
-    isolate: *mut Isolate,
-    dictionary: Handle<NumberDictionary>,
-    key: u32,
-    key_index: i32,
-    value_kind: ClassBoilerplate_ValueKind,
-    value: Tagged_Smi,
-) {
-    let mut entry = HashTable::<NumberDictionary, NumberDictionaryShape>::FindEntry::<
-        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-        { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-    >(
-        dictionary.internal_op_arrow_const_e867b().op_arrow()
-            as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
-        isolate,
-        key,
-    );
-    let is_elements_dictionary = true;
-    if entry.is_not_found() {
-        // Entry not found, add new one.
-        let enum_order: i32 = if kIsOrderedDictionaryType || is_elements_dictionary {
-            kDummyEnumerationIndex
-        } else {
-            ComputeEnumerationIndex(key_index)
-        };
-        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-            if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
-            DONT_ENUM,
-            PropertyDetails::kConstIfDictConstnessTracking,
-            enum_order,
-        );
-        let value_handle: DirectHandle<Object> = if value_kind == ClassBoilerplate::kData {
-            DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(value, isolate))
-        } else {
-            let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewAccessorPair_f605e(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            );
-            SetAccessorPlaceholderIndices(
-                pair.internal_op_deref_const_6bcd5(),
-                value_kind,
-                Cast_Smi_Smi_Tagged(value, SourceLocation::CurrentIfDebug()),
-            );
-            DirectHandle::<Object>::new_T_669::<AccessorPair>(pair)
-        };
-        // Add value to the dictionary without updating next enumeration index.
-        let dict = DictionaryAddNoUpdateNextEnumerationIndex_Isolate(
-            isolate,
-            dictionary,
-            key,
-            value_handle,
-            details,
-            &raw mut entry,
-        );
-        // It is crucial to avoid dictionary reallocations because it may remove
-        // potential gaps in enumeration indices values that are necessary for
-        // inserting computed properties into right places in the enumeration order.
-        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<NumberDictionary, NumberDictionary>(
-            dict.internal_op_deref_const_6bcd5(),
-            dictionary.internal_op_deref_const_a21ff(),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*dict == *dictionary");
-        DictionaryUpdateMaxNumberKey(DirectHandle::<NumberDictionary>::internal_new_T_674_f08ef(dictionary), key);
-    } else {
-        // Entry found, update it.
-        let enum_order_existing: i32 = if kIsOrderedDictionaryType {
-            kDummyEnumerationIndex
-        } else {
-            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
-                u32,
-                { NumberDictionary::kEntryDetailsIndex },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-            >(
-                dictionary.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                entry,
-            )
-            .dictionary_index()
-        };
-        let enum_order_computed: i32 = if kIsOrderedDictionaryType || is_elements_dictionary {
-            kDummyEnumerationIndex
-        } else {
-            ComputeEnumerationIndex(key_index)
-        };
-        let existing_value =
-            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                { NumberDictionary::kEntryValueIndex },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-            >(
-                dictionary.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                entry,
-            );
-        if value_kind == ClassBoilerplate::kData {
-            // Computed value is a normal method.
-            if IsAccessorPair(existing_value) {
-                let current_pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    existing_value,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let existing_getter_index = GetExistingValueIndex(AccessorPair::getter(current_pair.op_arrow()));
-                let existing_setter_index = GetExistingValueIndex(AccessorPair::setter(current_pair.op_arrow()));
-                // At least one of the accessors must already be defined.
-                if existing_getter_index < key_index && existing_setter_index < key_index {
-                    // Either both getter and setter were defined before the computed
-                    // method or just one of them was defined before while the other one
-                    // was not defined yet, so overwrite property to kData.
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
-                        DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
-                        enum_order_existing,
-                    );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
-                } else if existing_getter_index != kAccessorNotDefined && existing_getter_index < key_index {
-                    // Getter was defined and it was done before the computed method
-                    // and then it was overwritten by the current computed method which
-                    // in turn was later overwritten by the setter method. So we clear
-                    // the getter.
-                    AccessorPair::set_getter(
-                        current_pair.op_arrow(),
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            FactoryBase::<Factory>::internal_null_value_df4cf(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                            )
-                            .internal_op_deref_const_a21ff()
-                            .base
-                            .base,
-                        ),
-                        UPDATE_WRITE_BARRIER,
-                    );
-                } else if existing_setter_index != kAccessorNotDefined && existing_setter_index < key_index {
-                    // Setter was defined and it was done before the computed method
-                    // and then it was overwritten by the current computed method which
-                    // in turn was later overwritten by the getter method. So we clear
-                    // the setter.
-                    AccessorPair::set_setter(
-                        current_pair.op_arrow(),
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            FactoryBase::<Factory>::internal_null_value_df4cf(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                            )
-                            .internal_op_deref_const_a21ff()
-                            .base
-                            .base,
-                        ),
-                        UPDATE_WRITE_BARRIER,
-                    );
-                } else {
-                    // One of the following cases holds:
-                    // The computed method was defined before ...
-                    // 1.) the getter and setter, both of which are defined,
-                    // 2.) the getter, and the setter isn't defined,
-                    // 3.) the setter, and the getter isn't defined.
-                    // Therefore, the computed value is overwritten, receiving the
-                    // computed property's enum index.
-                    if !is_elements_dictionary {
-                        // The enum index is unused by elements dictionaries,
-                        // which is why we don't need to update the property details if
-                        // |is_elements_dictionary| holds.
-                        let mut details = Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry);
-                        details = details.set_index(enum_order_computed);
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    }
-                }
-            } else {
-                // if (existing_value.IsAccessorPair()) ends here
-                if !IsSmi_Tagged_Object(existing_value) || Smi::ToInt(existing_value) < key_index {
-                    // Overwrite existing value because it was defined before the computed
-                    // one (AccessorInfo "length" and "name" properties are always defined
-                    // before).
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
-                        DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
-                        enum_order_existing,
-                    );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
-                } else {
-                    // The computed value appears before the existing one. Set the
-                    // existing entry's enum index to that of the computed one.
-                    if !is_elements_dictionary {
-                        // The enum index is unused by elements dictionaries,
-                        // which is why we don't need to update the property details if
-                        // |is_elements_dictionary| holds.
-                        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                            property_kind::kData,
-                            DONT_ENUM,
-                            PropertyDetails::kConstIfDictConstnessTracking,
-                            enum_order_computed,
-                        );
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    }
-                }
-            }
-        } else {
-            // if (value_kind == ClassBoilerplate::kData) ends here
-            if IsAccessorPair(existing_value) {
-                // Update respective component of existing AccessorPair.
-                let current_pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    existing_value,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut updated = false;
-                match value_kind {
-                    ClassBoilerplate::kAutoAccessor => {
-                        let existing_get_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), ACCESSOR_GETTER));
-                        let existing_set_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), ACCESSOR_SETTER));
-                        if existing_get_component_index < key_index && existing_set_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                value_kind,
-                                value,
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        } else if existing_get_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                ClassBoilerplate::kGetter,
-                                value,
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        } else if existing_set_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                ClassBoilerplate::kSetter,
-                                Smi::FromInt(
-                                    Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(value.base)).wrapping_add(1),
-                                ),
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        }
-                    }
-                    ClassBoilerplate::kGetter | ClassBoilerplate::kSetter => {
-                        let component: AccessorComponent =
-                            if value_kind == ClassBoilerplate::kGetter { ACCESSOR_GETTER } else { ACCESSOR_SETTER };
-                        let existing_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), component));
-                        if existing_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                value_kind,
-                                value,
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        }
-                    }
-                    _ => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
-                    }
-                }
-                if !updated {
-                    // The existing accessor property overwrites the computed one, update
-                    // its enumeration order accordingly.
-
-                    if !is_elements_dictionary {
-                        // The enum index is unused by elements dictionaries,
-                        // which is why we don't need to update the property details if
-                        // |is_elements_dictionary| holds.
-
-                        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                            property_kind::kAccessor,
-                            DONT_ENUM,
-                            PropertyDetails::kConstIfDictConstnessTracking,
-                            enum_order_computed,
-                        );
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    }
-                }
-            } else if !IsSmi_Tagged_Object(existing_value) || Smi::ToInt(existing_value) < key_index {
-                // Overwrite the existing data property because it was defined before
-                // the computed accessor property.
-                let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                    FactoryBase::<Factory>::internal_NewAccessorPair_f605e(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                );
-                SetAccessorPlaceholderIndices(pair.internal_op_deref_const_6bcd5(), value_kind, value);
-                let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                    property_kind::kAccessor,
-                    DONT_ENUM,
-                    PropertyDetails::kConstIfDictConstnessTracking,
-                    enum_order_existing,
-                );
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
-            } else {
-                // The computed accessor property appears before the existing data
-                // property. Set the existing entry's enum index to that of the
-                // computed one.
-
-                if !is_elements_dictionary {
-                    // The enum index is unused by elements dictionaries,
-                    // which is why we don't need to update the property details if
-                    // |is_elements_dictionary| holds.
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
-                        DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
-                        enum_order_computed,
-                    );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn AddToDictionaryTemplate_Isolate_7f62(
+pub unsafe fn add_to_dictionary_template_swiss_name_dictionary(
     isolate: *mut Isolate,
     dictionary: Handle<SwissNameDictionary>,
     key: Handle<Name>,
     key_index: i32,
-    value_kind: ClassBoilerplate_ValueKind,
-    value: Tagged_Smi,
+    value_kind: ClassBoilerplateValueKind,
+    value: TaggedSmi,
 ) {
-    let mut entry = SwissNameDictionary::FindEntry_Isolate_DirectHandle_Object(
-        dictionary.internal_op_arrow_const_e867b().op_arrow(),
+    let entry = SwissNameDictionary::find_entry_direct_handle(
+        dictionary.arrow().arrow(),
         isolate,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<Name>(key),
+        DirectHandle::<Object>::from_handle_name(key),
     );
     let is_elements_dictionary = false;
     if entry.is_not_found() {
         // Entry not found, add new one.
-        let enum_order: i32 = if SwissNameDictionary::kIsOrderedDictionaryType || is_elements_dictionary {
-            kDummyEnumerationIndex
+        let enum_order: i32 = if SwissNameDictionary::IS_ORDERED_DICTIONARY_TYPE || is_elements_dictionary {
+            DUMMY_ENUMERATION_INDEX
         } else {
-            ComputeEnumerationIndex(key_index)
+            compute_enumeration_index(key_index)
         };
-        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-            if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
+        let mut details = PropertyDetails::with_kind_and_constness(
+            if !matches!(value_kind, ClassBoilerplateValueKind::Data) {
+                PropertyKind::Accessor
+            } else {
+                PropertyKind::Data
+            },
             DONT_ENUM,
-            PropertyDetails::kConstIfDictConstnessTracking,
+            PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
             enum_order,
         );
-        let value_handle: DirectHandle<Object> = if value_kind == ClassBoilerplate::kData {
-            DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(value, isolate))
+        let value_handle: DirectHandle<Object> = if matches!(value_kind, ClassBoilerplateValueKind::Data) {
+            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(value, isolate))
         } else {
-            let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewAccessorPair_f605e(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            );
-            SetAccessorPlaceholderIndices(
-                pair.internal_op_deref_const_6bcd5(),
-                value_kind,
-                Cast_Smi_Smi_Tagged(value, SourceLocation::CurrentIfDebug()),
-            );
-            DirectHandle::<Object>::new_T_669::<AccessorPair>(pair)
+            let pair = DirectHandle::<AccessorPair>::from_handle(FactoryBase::<factory::Factory>::new_accessor_pair(
+                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+            ));
+            set_accessor_placeholder_indices(pair.deref(), value_kind, cast::<TaggedSmi, TaggedSmi, Smi, Smi>(value));
+            DirectHandle::<Object>::from_direct_handle_accessor_pair(pair)
         };
         // Add value to the dictionary without updating next enumeration index.
-        let dict = DirectHandle::<SwissNameDictionary>::internal_new_T_674_f08ef(
-            DictionaryAddNoUpdateNextEnumerationIndex_Isolate_Handle_SwissNameDictionary(
-                isolate,
-                dictionary,
-                DirectHandle::<Name>::internal_new_T_674_f08ef(key),
-                value_handle,
-                details,
-                &raw mut entry,
-            ),
-        );
+        let dict = DirectHandle::<SwissNameDictionary>::from_handle(dictionary_add_no_update_next_enumeration_index(
+            isolate,
+            dictionary,
+            DirectHandle::<Name>::from_handle(key),
+            value_handle,
+            details,
+        ));
         // It is crucial to avoid dictionary reallocations because it may remove
         // potential gaps in enumeration indices values that are necessary for
         // inserting computed properties into right places in the enumeration order.
-        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<SwissNameDictionary, SwissNameDictionary>(
-            dict.internal_op_deref_const_6bcd5(),
-            dictionary.internal_op_deref_const_a21ff(),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*dict == *dictionary");
+        let _cmp = cmp_eq_impl_tagged::<SwissNameDictionary, SwissNameDictionary>(dict.deref(), dictionary.deref());
+        rt::check!(_cmp, v8_fatal, c"*dict == *dictionary");
     } else {
         // Entry found, update it.
-        let enum_order_existing: i32 = if SwissNameDictionary::kIsOrderedDictionaryType {
-            kDummyEnumerationIndex
+        let enum_order_existing: i32 = if SwissNameDictionary::IS_ORDERED_DICTIONARY_TYPE {
+            DUMMY_ENUMERATION_INDEX
         } else {
-            SwissNameDictionary::DetailsAt_InternalIndex(dictionary.internal_op_arrow_const_e867b().op_arrow(), entry)
-                .dictionary_index()
+            SwissNameDictionary::details_at_internal_index(dictionary.arrow().arrow(), entry).dictionary_index()
         };
-        let enum_order_computed: i32 = if SwissNameDictionary::kIsOrderedDictionaryType || is_elements_dictionary {
-            kDummyEnumerationIndex
+        let enum_order_computed: i32 = if SwissNameDictionary::IS_ORDERED_DICTIONARY_TYPE || is_elements_dictionary {
+            DUMMY_ENUMERATION_INDEX
         } else {
-            ComputeEnumerationIndex(key_index)
+            compute_enumeration_index(key_index)
         };
-        let existing_value = SwissNameDictionary::ValueAt(dictionary.internal_op_arrow_const_e867b().op_arrow(), entry);
-        if value_kind == ClassBoilerplate::kData {
+        let existing_value = SwissNameDictionary::value_at(dictionary.arrow().arrow(), entry);
+        if matches!(value_kind, ClassBoilerplateValueKind::Data) {
             // Computed value is a normal method.
-            if IsAccessorPair(existing_value) {
-                let current_pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    existing_value,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let existing_getter_index = GetExistingValueIndex(AccessorPair::getter(current_pair.op_arrow()));
-                let existing_setter_index = GetExistingValueIndex(AccessorPair::setter(current_pair.op_arrow()));
+            if is_accessor_pair(existing_value) {
+                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
+                let existing_getter_index = get_existing_value_index(AccessorPair::getter(current_pair.arrow()));
+                let existing_setter_index = get_existing_value_index(AccessorPair::setter(current_pair.arrow()));
                 // At least one of the accessors must already be defined.
                 if existing_getter_index < key_index && existing_setter_index < key_index {
                     // Either both getter and setter were defined before the computed
                     // method or just one of them was defined before while the other one
-                    // was not defined yet, so overwrite property to kData.
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
+                    // was not defined yet, so overwrite property to Data.
+                    let mut details = PropertyDetails::with_kind_and_constness(
+                        PropertyKind::Data,
                         DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
+                        PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_existing,
                     );
-                    SwissNameDictionary::DetailsAtPut_InternalIndex(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow(),
+                    SwissNameDictionary::details_at_put_internal_index(dictionary.arrow().arrow(), entry, details);
+                    SwissNameDictionary::value_at_put_internal_index(
+                        dictionary.arrow().arrow(),
                         entry,
-                        details,
+                        TaggedObject::from_tagged_impl(value.base),
                     );
-                    SwissNameDictionary::ValueAtPut_InternalIndex(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                        entry,
-                        Tagged_Object::new_TaggedImpl_1_usize(value.base),
-                    );
-                } else if existing_getter_index != kAccessorNotDefined && existing_getter_index < key_index {
+                } else if existing_getter_index != ACCESSOR_NOT_DEFINED && existing_getter_index < key_index {
                     // Getter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
                     // in turn was later overwritten by the setter method. So we clear
                     // the getter.
                     AccessorPair::set_getter(
-                        current_pair.op_arrow(),
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            FactoryBase::<Factory>::internal_null_value_df4cf(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                        current_pair.arrow(),
+                        TaggedObject::from_tagged_impl(
+                            FactoryBase::<factory::Factory>::null_value(
+                                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
                             )
-                            .internal_op_deref_const_a21ff()
+                            .deref()
                             .base
                             .base,
                         ),
-                        UPDATE_WRITE_BARRIER,
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
-                } else if existing_setter_index != kAccessorNotDefined && existing_setter_index < key_index {
+                } else if existing_setter_index != ACCESSOR_NOT_DEFINED && existing_setter_index < key_index {
                     // Setter was defined and it was done before the computed method
                     // and then it was overwritten by the current computed method which
                     // in turn was later overwritten by the getter method. So we clear
                     // the setter.
                     AccessorPair::set_setter(
-                        current_pair.op_arrow(),
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            FactoryBase::<Factory>::internal_null_value_df4cf(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                        current_pair.arrow(),
+                        TaggedObject::from_tagged_impl(
+                            FactoryBase::<factory::Factory>::null_value(
+                                Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>
                             )
-                            .internal_op_deref_const_a21ff()
+                            .deref()
                             .base
                             .base,
                         ),
-                        UPDATE_WRITE_BARRIER,
-                    );
-                } else {
-                    // One of the following cases holds:
-                    // The computed method was defined before ...
-                    // 1.) the getter and setter, both of which are defined,
-                    // 2.) the getter, and the setter isn't defined,
-                    // 3.) the setter, and the getter isn't defined.
-                    // Therefore, the computed value is overwritten, receiving the
-                    // computed property's enum index.
-                    if !is_elements_dictionary {
-                        // The enum index is unused by elements dictionaries,
-                        // which is why we don't need to update the property details if
-                        // |is_elements_dictionary| holds.
-                        let mut details = SwissNameDictionary::DetailsAt_InternalIndex(
-                            dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                            entry,
-                        );
-                        details = details.set_index(enum_order_computed);
-                        SwissNameDictionary::DetailsAtPut_InternalIndex(
-                            dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                            entry,
-                            details,
-                        );
-                    }
-                }
-            } else {
-                // if (existing_value.IsAccessorPair()) ends here
-                if !IsSmi_Tagged_Object(existing_value) || Smi::ToInt(existing_value) < key_index {
-                    // Overwrite existing value because it was defined before the computed
-                    // one (AccessorInfo "length" and "name" properties are always defined
-                    // before).
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
-                        DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
-                        enum_order_existing,
-                    );
-                    SwissNameDictionary::DetailsAtPut_InternalIndex(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                        entry,
-                        details,
-                    );
-                    SwissNameDictionary::ValueAtPut_InternalIndex(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                        entry,
-                        Tagged_Object::new_TaggedImpl_1_usize(value.base),
-                    );
-                } else {
-                    // The computed value appears before the existing one. Set the
-                    // existing entry's enum index to that of the computed one.
-                    if !is_elements_dictionary {
-                        // The enum index is unused by elements dictionaries,
-                        // which is why we don't need to update the property details if
-                        // |is_elements_dictionary| holds.
-                        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                            property_kind::kData,
-                            DONT_ENUM,
-                            PropertyDetails::kConstIfDictConstnessTracking,
-                            enum_order_computed,
-                        );
-                        SwissNameDictionary::DetailsAtPut_InternalIndex(
-                            dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                            entry,
-                            details,
-                        );
-                    }
-                }
-            }
-        } else {
-            // if (value_kind == ClassBoilerplate::kData) ends here
-            if IsAccessorPair(existing_value) {
-                // Update respective component of existing AccessorPair.
-                let current_pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    existing_value,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut updated = false;
-                match value_kind {
-                    ClassBoilerplate::kAutoAccessor => {
-                        let existing_get_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), ACCESSOR_GETTER));
-                        let existing_set_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), ACCESSOR_SETTER));
-                        if existing_get_component_index < key_index && existing_set_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                value_kind,
-                                value,
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        } else if existing_get_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                ClassBoilerplate::kGetter,
-                                value,
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        } else if existing_set_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                ClassBoilerplate::kSetter,
-                                Smi::FromInt(
-                                    Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(value.base)).wrapping_add(1),
-                                ),
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        }
-                    }
-                    ClassBoilerplate::kGetter | ClassBoilerplate::kSetter => {
-                        let component: AccessorComponent =
-                            if value_kind == ClassBoilerplate::kGetter { ACCESSOR_GETTER } else { ACCESSOR_SETTER };
-                        let existing_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), component));
-                        if existing_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                value_kind,
-                                value,
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        }
-                    }
-                    _ => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
-                    }
-                }
-                if !updated {
-                    // The existing accessor property overwrites the computed one, update
-                    // its enumeration order accordingly.
-
-                    if !is_elements_dictionary {
-                        // The enum index is unused by elements dictionaries,
-                        // which is why we don't need to update the property details if
-                        // |is_elements_dictionary| holds.
-
-                        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                            property_kind::kAccessor,
-                            DONT_ENUM,
-                            PropertyDetails::kConstIfDictConstnessTracking,
-                            enum_order_computed,
-                        );
-                        SwissNameDictionary::DetailsAtPut_InternalIndex(
-                            dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                            entry,
-                            details,
-                        );
-                    }
-                }
-            } else if !IsSmi_Tagged_Object(existing_value) || Smi::ToInt(existing_value) < key_index {
-                // Overwrite the existing data property because it was defined before
-                // the computed accessor property.
-                let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                    FactoryBase::<Factory>::internal_NewAccessorPair_f605e(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                );
-                SetAccessorPlaceholderIndices(pair.internal_op_deref_const_6bcd5(), value_kind, value);
-                let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                    property_kind::kAccessor,
-                    DONT_ENUM,
-                    PropertyDetails::kConstIfDictConstnessTracking,
-                    enum_order_existing,
-                );
-                SwissNameDictionary::DetailsAtPut_InternalIndex(
-                    dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                    entry,
-                    details,
-                );
-                SwissNameDictionary::ValueAtPut_InternalIndex(
-                    dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                    entry,
-                    Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base),
-                );
-            } else {
-                // The computed accessor property appears before the existing data
-                // property. Set the existing entry's enum index to that of the
-                // computed one.
-
-                if !is_elements_dictionary {
-                    // The enum index is unused by elements dictionaries,
-                    // which is why we don't need to update the property details if
-                    // |is_elements_dictionary| holds.
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
-                        DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
-                        enum_order_computed,
-                    );
-                    SwissNameDictionary::DetailsAtPut_InternalIndex(
-                        dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                        entry,
-                        details,
-                    );
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
-    isolate: *mut LocalIsolate,
-    dictionary: Handle<NameDictionary>,
-    key: Handle<Name>,
-    key_index: i32,
-    value_kind: ClassBoilerplate_ValueKind,
-    value: Tagged_Smi,
-) {
-    let mut entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_LocalIsolate_DirectHandle_Name(
-        dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
-        isolate,
-        DirectHandle::<Name>::internal_new_T_674_f08ef(key),
-    );
-    let is_elements_dictionary = false;
-    if entry.is_not_found() {
-        // Entry not found, add new one.
-        let enum_order: i32 = if kIsOrderedDictionaryType || is_elements_dictionary {
-            kDummyEnumerationIndex
-        } else {
-            ComputeEnumerationIndex(key_index)
-        };
-        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-            if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
-            DONT_ENUM,
-            PropertyDetails::kConstIfDictConstnessTracking,
-            enum_order,
-        );
-        let value_handle: DirectHandle<Object> = if value_kind == ClassBoilerplate::kData {
-            DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi_LocalIsolate_ptr(value, isolate))
-        } else {
-            let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                FactoryBase::<LocalFactory>::internal_NewAccessorPair_e89a6(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                ),
-            );
-            SetAccessorPlaceholderIndices(
-                pair.internal_op_deref_const_6bcd5(),
-                value_kind,
-                Cast_Smi_Smi_Tagged(value, SourceLocation::CurrentIfDebug()),
-            );
-            DirectHandle::<Object>::new_T_669::<AccessorPair>(pair)
-        };
-        // Add value to the dictionary without updating next enumeration index.
-        let dict = DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(
-            DictionaryAddNoUpdateNextEnumerationIndex_LocalIsolate_Handle_NameDictionary(
-                isolate,
-                dictionary,
-                DirectHandle::<Name>::internal_new_T_674_f08ef(key),
-                value_handle,
-                details,
-                &raw mut entry,
-            ),
-        );
-        // It is crucial to avoid dictionary reallocations because it may remove
-        // potential gaps in enumeration indices values that are necessary for
-        // inserting computed properties into right places in the enumeration order.
-        let _cmp = base_CmpEQImpl_T_T_424_f628d::<NameDictionary, NameDictionary>(
-            dict.internal_op_deref_const_6bcd5(),
-            dictionary.internal_op_deref_const_a21ff(),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*dict == *dictionary");
-    } else {
-        // Entry found, update it.
-        let enum_order_existing: i32 = if kIsOrderedDictionaryType {
-            kDummyEnumerationIndex
-        } else {
-            Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
-                DirectHandle<Name>,
-                { NameDictionary::kEntryDetailsIndex },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                dictionary.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                entry,
-            )
-            .dictionary_index()
-        };
-        let enum_order_computed: i32 = if kIsOrderedDictionaryType || is_elements_dictionary {
-            kDummyEnumerationIndex
-        } else {
-            ComputeEnumerationIndex(key_index)
-        };
-        let existing_value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-            { NameDictionary::kEntryValueIndex },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-        >(
-            dictionary.internal_op_arrow_const_e867b().op_arrow()
-                as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-            entry,
-        );
-        if value_kind == ClassBoilerplate::kData {
-            // Computed value is a normal method.
-            if IsAccessorPair(existing_value) {
-                let current_pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    existing_value,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let existing_getter_index = GetExistingValueIndex(AccessorPair::getter(current_pair.op_arrow()));
-                let existing_setter_index = GetExistingValueIndex(AccessorPair::setter(current_pair.op_arrow()));
-                // At least one of the accessors must already be defined.
-                if existing_getter_index < key_index && existing_setter_index < key_index {
-                    // Either both getter and setter were defined before the computed
-                    // method or just one of them was defined before while the other one
-                    // was not defined yet, so overwrite property to kData.
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
-                        DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
-                        enum_order_existing,
-                    );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
-                } else if existing_getter_index != kAccessorNotDefined && existing_getter_index < key_index {
-                    // Getter was defined and it was done before the computed method
-                    // and then it was overwritten by the current computed method which
-                    // in turn was later overwritten by the setter method. So we clear
-                    // the getter.
-                    AccessorPair::set_getter(
-                        current_pair.op_arrow(),
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            FactoryBase::<LocalFactory>::internal_null_value_1d5d2(
-                                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                            )
-                            .internal_op_deref_const_a21ff()
-                            .base
-                            .base,
-                        ),
-                        UPDATE_WRITE_BARRIER,
-                    );
-                } else if existing_setter_index != kAccessorNotDefined && existing_setter_index < key_index {
-                    // Setter was defined and it was done before the computed method
-                    // and then it was overwritten by the current computed method which
-                    // in turn was later overwritten by the getter method. So we clear
-                    // the setter.
-                    AccessorPair::set_setter(
-                        current_pair.op_arrow(),
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            FactoryBase::<LocalFactory>::internal_null_value_1d5d2(
-                                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                            )
-                            .internal_op_deref_const_a21ff()
-                            .base
-                            .base,
-                        ),
-                        UPDATE_WRITE_BARRIER,
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 } else {
                     // One of the following cases holds:
@@ -1980,36 +1908,29 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
                         // which is why we don't need to update the property details if
                         // |is_elements_dictionary| holds.
                         let mut details =
-                            Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
-                                DirectHandle<Name>,
-                                { NameDictionary::kEntryDetailsIndex },
-                                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                                {
-                                    HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd
-                                },
-                            >(
-                                dictionary.internal_op_arrow_const_e867b().op_arrow()
-                                    as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                                entry,
-                            );
+                            SwissNameDictionary::details_at_internal_index(dictionary.arrow().arrow(), entry);
                         details = details.set_index(enum_order_computed);
-                        Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
+                        SwissNameDictionary::details_at_put_internal_index(dictionary.arrow().arrow(), entry, details);
                     }
                 }
             } else {
                 // if (existing_value.IsAccessorPair()) ends here
-                if !IsSmi_Tagged_Object(existing_value) || Smi::ToInt(existing_value) < key_index {
+                if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
                     // Overwrite existing value because it was defined before the computed
                     // one (AccessorInfo "length" and "name" properties are always defined
                     // before).
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
+                    let mut details = PropertyDetails::with_kind_and_constness(
+                        PropertyKind::Data,
                         DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
+                        PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_existing,
                     );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
+                    SwissNameDictionary::details_at_put_internal_index(dictionary.arrow().arrow(), entry, details);
+                    SwissNameDictionary::value_at_put_internal_index(
+                        dictionary.arrow().arrow(),
+                        entry,
+                        TaggedObject::from_tagged_impl(value.base),
+                    );
                 } else {
                     // The computed value appears before the existing one. Set the
                     // existing entry's enum index to that of the computed one.
@@ -2017,76 +1938,68 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
                         // The enum index is unused by elements dictionaries,
                         // which is why we don't need to update the property details if
                         // |is_elements_dictionary| holds.
-                        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                            property_kind::kData,
+                        let mut details = PropertyDetails::with_kind_and_constness(
+                            PropertyKind::Data,
                             DONT_ENUM,
-                            PropertyDetails::kConstIfDictConstnessTracking,
+                            PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                             enum_order_computed,
                         );
-                        Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
+                        SwissNameDictionary::details_at_put_internal_index(dictionary.arrow().arrow(), entry, details);
                     }
                 }
             }
         } else {
-            // if (value_kind == ClassBoilerplate::kData) ends here
-            if IsAccessorPair(existing_value) {
+            // if (value_kind == ClassBoilerplate::Data) ends here
+            if is_accessor_pair(existing_value) {
                 // Update respective component of existing AccessorPair.
-                let current_pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    existing_value,
-                    SourceLocation::CurrentIfDebug(),
-                );
+                let current_pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(existing_value);
                 let mut updated = false;
                 match value_kind {
-                    ClassBoilerplate::kAutoAccessor => {
-                        let existing_get_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), ACCESSOR_GETTER));
-                        let existing_set_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), ACCESSOR_SETTER));
+                    ClassBoilerplateValueKind::AutoAccessor => {
+                        let existing_get_component_index = get_existing_value_index(AccessorPair::get(
+                            current_pair.arrow(),
+                            AccessorComponent::ACCESSOR_GETTER,
+                        ));
+                        let existing_set_component_index = get_existing_value_index(AccessorPair::get(
+                            current_pair.arrow(),
+                            AccessorComponent::ACCESSOR_SETTER,
+                        ));
                         if existing_get_component_index < key_index && existing_set_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                value_kind,
-                                value,
-                                kReleaseStore,
-                            );
+                            set_accessor_placeholder_indices_with_tag(current_pair, value_kind, value, RELEASE_STORE);
                             updated = true;
                         } else if existing_get_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
+                            set_accessor_placeholder_indices_with_tag(
                                 current_pair,
-                                ClassBoilerplate::kGetter,
+                                ClassBoilerplateValueKind::Getter,
                                 value,
-                                kReleaseStore,
+                                RELEASE_STORE,
                             );
                             updated = true;
                         } else if existing_set_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
+                            set_accessor_placeholder_indices_with_tag(
                                 current_pair,
-                                ClassBoilerplate::kSetter,
-                                Smi::FromInt(
-                                    Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(value.base)).wrapping_add(1),
-                                ),
-                                kReleaseStore,
+                                ClassBoilerplateValueKind::Setter,
+                                Smi::from_int(Smi::to_int(TaggedObject::from_tagged_impl(value.base)).wrapping_add(1)),
+                                RELEASE_STORE,
                             );
                             updated = true;
                         }
                     }
-                    ClassBoilerplate::kGetter | ClassBoilerplate::kSetter => {
-                        let component: AccessorComponent =
-                            if value_kind == ClassBoilerplate::kGetter { ACCESSOR_GETTER } else { ACCESSOR_SETTER };
+                    ClassBoilerplateValueKind::Getter | ClassBoilerplateValueKind::Setter => {
+                        let component: AccessorComponent = if matches!(value_kind, ClassBoilerplateValueKind::Getter) {
+                            AccessorComponent::ACCESSOR_GETTER
+                        } else {
+                            AccessorComponent::ACCESSOR_SETTER
+                        };
                         let existing_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), component));
+                            get_existing_value_index(AccessorPair::get(current_pair.arrow(), component));
                         if existing_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                value_kind,
-                                value,
-                                kReleaseStore,
-                            );
+                            set_accessor_placeholder_indices_with_tag(current_pair, value_kind, value, RELEASE_STORE);
                             updated = true;
                         }
                     }
                     _ => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
+                        unreachable!();
                     }
                 }
                 if !updated {
@@ -2098,32 +2011,35 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
                         // which is why we don't need to update the property details if
                         // |is_elements_dictionary| holds.
 
-                        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                            property_kind::kAccessor,
+                        let mut details = PropertyDetails::with_kind_and_constness(
+                            PropertyKind::Accessor,
                             DONT_ENUM,
-                            PropertyDetails::kConstIfDictConstnessTracking,
+                            PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                             enum_order_computed,
                         );
-                        Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
+                        SwissNameDictionary::details_at_put_internal_index(dictionary.arrow().arrow(), entry, details);
                     }
                 }
-            } else if !IsSmi_Tagged_Object(existing_value) || Smi::ToInt(existing_value) < key_index {
+            } else if !is_smi_object(existing_value) || Smi::to_int(existing_value) < key_index {
                 // Overwrite the existing data property because it was defined before
                 // the computed accessor property.
-                let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                    FactoryBase::<LocalFactory>::internal_NewAccessorPair_e89a6(
-                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                    ),
-                );
-                SetAccessorPlaceholderIndices(pair.internal_op_deref_const_6bcd5(), value_kind, value);
-                let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                    property_kind::kAccessor,
+                let pair =
+                    DirectHandle::<AccessorPair>::from_handle(FactoryBase::<factory::Factory>::new_accessor_pair(
+                        Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    ));
+                set_accessor_placeholder_indices(pair.deref(), value_kind, value);
+                let mut details = PropertyDetails::with_kind_and_constness(
+                    PropertyKind::Accessor,
                     DONT_ENUM,
-                    PropertyDetails::kConstIfDictConstnessTracking,
+                    PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                     enum_order_existing,
                 );
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
+                SwissNameDictionary::details_at_put_internal_index(dictionary.arrow().arrow(), entry, details);
+                SwissNameDictionary::value_at_put_internal_index(
+                    dictionary.arrow().arrow(),
+                    entry,
+                    TaggedObject::from_tagged_impl(pair.deref().base.base),
+                );
             } else {
                 // The computed accessor property appears before the existing data
                 // property. Set the existing entry's enum index to that of the
@@ -2133,332 +2049,69 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_cf62(
                     // The enum index is unused by elements dictionaries,
                     // which is why we don't need to update the property details if
                     // |is_elements_dictionary| holds.
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
+                    let mut details = PropertyDetails::with_kind_and_constness(
+                        PropertyKind::Data,
                         DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
+                        PropertyDetails::CONST_IF_DICT_CONSTNESS_TRACKING,
                         enum_order_computed,
                     );
-                    Dictionary::<NameDictionary, NameDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<DirectHandle<Name>, { NameDictionary::kEntryDetailsIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, entry, details);
+                    SwissNameDictionary::details_at_put_internal_index(dictionary.arrow().arrow(), entry, details);
                 }
             }
         }
     }
 }
 
-pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
-    isolate: *mut LocalIsolate,
-    dictionary: Handle<NumberDictionary>,
-    key: u32,
-    key_index: i32,
-    value_kind: ClassBoilerplate_ValueKind,
-    value: Tagged_Smi,
-) {
-    let mut entry = HashTable::<NumberDictionary, NumberDictionaryShape>::FindEntry_LocalIsolate(
-        dictionary.internal_op_arrow_const_e867b().op_arrow()
-            as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
-        isolate,
-        key,
-    );
-    let is_elements_dictionary = true;
-    if entry.is_not_found() {
-        // Entry not found, add new one.
-        let enum_order: i32 = if kIsOrderedDictionaryType || is_elements_dictionary {
-            kDummyEnumerationIndex
-        } else {
-            ComputeEnumerationIndex(key_index)
-        };
-        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-            if value_kind != ClassBoilerplate::kData { property_kind::kAccessor } else { property_kind::kData },
-            DONT_ENUM,
-            PropertyDetails::kConstIfDictConstnessTracking,
-            enum_order,
-        );
-        let value_handle: DirectHandle<Object> = if value_kind == ClassBoilerplate::kData {
-            DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi_LocalIsolate_ptr(value, isolate))
-        } else {
-            let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                FactoryBase::<LocalFactory>::internal_NewAccessorPair_e89a6(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                ),
-            );
-            SetAccessorPlaceholderIndices(
-                pair.internal_op_deref_const_6bcd5(),
-                value_kind,
-                Cast_Smi_Smi_Tagged(value, SourceLocation::CurrentIfDebug()),
-            );
-            DirectHandle::<Object>::new_T_669::<AccessorPair>(pair)
-        };
-        // Add value to the dictionary without updating next enumeration index.
-        let dict = DictionaryAddNoUpdateNextEnumerationIndex_LocalIsolate(
-            isolate,
-            dictionary,
-            key,
-            value_handle,
-            details,
-            &raw mut entry,
-        );
-        // It is crucial to avoid dictionary reallocations because it may remove
-        // potential gaps in enumeration indices values that are necessary for
-        // inserting computed properties into right places in the enumeration order.
-        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<NumberDictionary, NumberDictionary>(
-            dict.internal_op_deref_const_6bcd5(),
-            dictionary.internal_op_deref_const_a21ff(),
-        );
-        rt::check!(_cmp, V8_Fatal, c"*dict == *dictionary");
-        DictionaryUpdateMaxNumberKey(DirectHandle::<NumberDictionary>::internal_new_T_674_f08ef(dictionary), key);
-    } else {
-        // Entry found, update it.
-        let enum_order_existing: i32 = if kIsOrderedDictionaryType {
-            kDummyEnumerationIndex
-        } else {
-            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
-                u32,
-                { NumberDictionary::kEntryDetailsIndex },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-            >(
-                dictionary.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                entry,
-            )
-            .dictionary_index()
-        };
-        let enum_order_computed: i32 = if kIsOrderedDictionaryType || is_elements_dictionary {
-            kDummyEnumerationIndex
-        } else {
-            ComputeEnumerationIndex(key_index)
-        };
-        let existing_value =
-            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                { NumberDictionary::kEntryValueIndex },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-            >(
-                dictionary.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-                entry,
-            );
-        if value_kind == ClassBoilerplate::kData {
-            // Computed value is a normal method.
-            if IsAccessorPair(existing_value) {
-                let current_pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    existing_value,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let existing_getter_index = GetExistingValueIndex(AccessorPair::getter(current_pair.op_arrow()));
-                let existing_setter_index = GetExistingValueIndex(AccessorPair::setter(current_pair.op_arrow()));
-                // At least one of the accessors must already be defined.
-                if existing_getter_index < key_index && existing_setter_index < key_index {
-                    // Either both getter and setter were defined before the computed
-                    // method or just one of them was defined before while the other one
-                    // was not defined yet, so overwrite property to kData.
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
-                        DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
-                        enum_order_existing,
-                    );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
-                } else if existing_getter_index != kAccessorNotDefined && existing_getter_index < key_index {
-                    // Getter was defined and it was done before the computed method
-                    // and then it was overwritten by the current computed method which
-                    // in turn was later overwritten by the setter method. So we clear
-                    // the getter.
-                    AccessorPair::set_getter(
-                        current_pair.op_arrow(),
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            FactoryBase::<LocalFactory>::internal_null_value_1d5d2(
-                                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                            )
-                            .internal_op_deref_const_a21ff()
-                            .base
-                            .base,
-                        ),
-                        UPDATE_WRITE_BARRIER,
-                    );
-                } else if existing_setter_index != kAccessorNotDefined && existing_setter_index < key_index {
-                    // Setter was defined and it was done before the computed method
-                    // and then it was overwritten by the current computed method which
-                    // in turn was later overwritten by the getter method. So we clear
-                    // the setter.
-                    AccessorPair::set_setter(
-                        current_pair.op_arrow(),
-                        Tagged_Object::new_TaggedImpl_1_usize(
-                            FactoryBase::<LocalFactory>::internal_null_value_1d5d2(
-                                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                            )
-                            .internal_op_deref_const_a21ff()
-                            .base
-                            .base,
-                        ),
-                        UPDATE_WRITE_BARRIER,
-                    );
-                } else {
-                    // One of the following cases holds:
-                    // The computed method was defined before ...
-                    // 1.) the getter and setter, both of which are defined,
-                    // 2.) the getter, and the setter isn't defined,
-                    // 3.) the setter, and the getter isn't defined.
-                    // Therefore, the computed value is overwritten, receiving the
-                    // computed property's enum index.
-                    if !is_elements_dictionary {
-                        // The enum index is unused by elements dictionaries,
-                        // which is why we don't need to update the property details if
-                        // |is_elements_dictionary| holds.
-                        let mut details = Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry);
-                        details = details.set_index(enum_order_computed);
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    }
-                }
-            } else {
-                // if (existing_value.IsAccessorPair()) ends here
-                if !IsSmi_Tagged_Object(existing_value) || Smi::ToInt(existing_value) < key_index {
-                    // Overwrite existing value because it was defined before the computed
-                    // one (AccessorInfo "length" and "name" properties are always defined
-                    // before).
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
-                        DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
-                        enum_order_existing,
-                    );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(value.base), UPDATE_WRITE_BARRIER);
-                } else {
-                    // The computed value appears before the existing one. Set the
-                    // existing entry's enum index to that of the computed one.
-                    if !is_elements_dictionary {
-                        // The enum index is unused by elements dictionaries,
-                        // which is why we don't need to update the property details if
-                        // |is_elements_dictionary| holds.
-                        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                            property_kind::kData,
-                            DONT_ENUM,
-                            PropertyDetails::kConstIfDictConstnessTracking,
-                            enum_order_computed,
-                        );
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    }
-                }
-            }
-        } else {
-            // if (value_kind == ClassBoilerplate::kData) ends here
-            if IsAccessorPair(existing_value) {
-                // Update respective component of existing AccessorPair.
-                let current_pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    existing_value,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut updated = false;
-                match value_kind {
-                    ClassBoilerplate::kAutoAccessor => {
-                        let existing_get_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), ACCESSOR_GETTER));
-                        let existing_set_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), ACCESSOR_SETTER));
-                        if existing_get_component_index < key_index && existing_set_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                value_kind,
-                                value,
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        } else if existing_get_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                ClassBoilerplate::kGetter,
-                                value,
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        } else if existing_set_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                ClassBoilerplate::kSetter,
-                                Smi::FromInt(
-                                    Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(value.base)).wrapping_add(1),
-                                ),
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        }
-                    }
-                    ClassBoilerplate::kGetter | ClassBoilerplate::kSetter => {
-                        let component: AccessorComponent =
-                            if value_kind == ClassBoilerplate::kGetter { ACCESSOR_GETTER } else { ACCESSOR_SETTER };
-                        let existing_component_index =
-                            GetExistingValueIndex(AccessorPair::get(current_pair.op_arrow(), component));
-                        if existing_component_index < key_index {
-                            SetAccessorPlaceholderIndices_ReleaseStoreTag(
-                                current_pair,
-                                value_kind,
-                                value,
-                                kReleaseStore,
-                            );
-                            updated = true;
-                        }
-                    }
-                    _ => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
-                    }
-                }
-                if !updated {
-                    // The existing accessor property overwrites the computed one, update
-                    // its enumeration order accordingly.
+impl<IsolateT: Copy, T: Copy, U: Copy> AddToDictionaryTemplate<NameDictionary, T, U> for *mut IsolateT
+where
+    HashTable<NameDictionary, NameDictionaryShape>: FindEntry<
+            IsolateT,
+            DirectHandle<Name>,
+            { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
+            BaseNameDictionaryShape,
+            T,
+        >,
+    TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+    FactoryBase<U>: NewAccessorPair + NullValue,
+    IsolateT: Factory<U>,
+    Dictionary<NameDictionary, NameDictionaryShape>: Add<
+            IsolateT,
+            Handle<NameDictionary>,
+            DirectHandle<Name>,
+            BaseNameDictionaryShape,
+            { NameDictionary::ENTRY_VALUE_INDEX },
+            { HAS_DETAILS },
+            BaseDictionaryShape<DirectHandle<Name>>,
+            NameDictionaryShape,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+            { NameDictionary::ENTRY_DETAILS_INDEX },
+        >,
+{
+    #[inline(always)]
+    unsafe fn add_to_dictionary_template(
+        isolate: Self,
+        dictionary: Handle<NameDictionary>,
+        key: Handle<Name>,
+        key_index: i32,
+        value_kind: ClassBoilerplateValueKind,
+        value: TaggedSmi,
+    ) {
+        add_to_dictionary_template::<IsolateT, T, U>(isolate, dictionary, key, key_index, value_kind, value)
+    }
+}
 
-                    if !is_elements_dictionary {
-                        // The enum index is unused by elements dictionaries,
-                        // which is why we don't need to update the property details if
-                        // |is_elements_dictionary| holds.
-
-                        let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                            property_kind::kAccessor,
-                            DONT_ENUM,
-                            PropertyDetails::kConstIfDictConstnessTracking,
-                            enum_order_computed,
-                        );
-                        Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                    }
-                }
-            } else if !IsSmi_Tagged_Object(existing_value) || Smi::ToInt(existing_value) < key_index {
-                // Overwrite the existing data property because it was defined before
-                // the computed accessor property.
-                let pair = DirectHandle::<AccessorPair>::internal_new_T_674_f08ef(
-                    FactoryBase::<LocalFactory>::internal_NewAccessorPair_e89a6(
-                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                    ),
-                );
-                SetAccessorPlaceholderIndices(pair.internal_op_deref_const_6bcd5(), value_kind, value);
-                let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                    property_kind::kAccessor,
-                    DONT_ENUM,
-                    PropertyDetails::kConstIfDictConstnessTracking,
-                    enum_order_existing,
-                );
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
-            } else {
-                // The computed accessor property appears before the existing data
-                // property. Set the existing entry's enum index to that of the
-                // computed one.
-
-                if !is_elements_dictionary {
-                    // The enum index is unused by elements dictionaries,
-                    // which is why we don't need to update the property details if
-                    // |is_elements_dictionary| holds.
-                    let mut details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyConstne(
-                        property_kind::kData,
-                        DONT_ENUM,
-                        PropertyDetails::kConstIfDictConstnessTracking,
-                        enum_order_computed,
-                    );
-                    Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAtPut_InternalIndex_PropertyDetails_24077::<u32, { NumberDictionary::kEntryDetailsIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry, details);
-                }
-            }
-        }
+impl AddToDictionaryTemplate<SwissNameDictionary, (), ()> for *mut Isolate {
+    #[inline(always)]
+    unsafe fn add_to_dictionary_template(
+        isolate: Self,
+        dictionary: Handle<SwissNameDictionary>,
+        key: Handle<Name>,
+        key_index: i32,
+        value_kind: ClassBoilerplateValueKind,
+        value: TaggedSmi,
+    ) {
+        add_to_dictionary_template_swiss_name_dictionary(isolate, dictionary, key, key_index, value_kind, value)
     }
 }
 
@@ -2467,471 +2120,397 @@ pub unsafe fn AddToDictionaryTemplate_LocalIsolate_2e47(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectDescriptor<IsolateT> {
-    pub property_slack_: i32,
-    pub property_count_: i32,
-    pub next_enumeration_index_: i32,
-    pub element_count_: i32,
-    pub computed_count_: i32,
-    pub current_computed_index_: u32,
-    pub descriptor_array_template_: Handle<DescriptorArray>,
+    pub property_slack: i32,
+    pub property_count: i32,
+    pub next_enumeration_index: i32,
+    pub element_count: i32,
+    pub computed_count: i32,
+    pub current_computed_index: u32,
+    pub descriptor_array_template: Handle<DescriptorArray>,
     /// Is either a NameDictionary or SwissNameDictionary.
-    pub properties_dictionary_template_: Handle<HeapObject>,
-    pub elements_dictionary_template_: Handle<NumberDictionary>,
-    pub computed_properties_: Handle<FixedArray>,
+    pub properties_dictionary_template: Handle<HeapObject>,
+    pub elements_dictionary_template: Handle<NumberDictionary>,
+    pub computed_properties: Handle<FixedArray>,
     /// This temporary handle is used for storing to descriptor array.
-    pub temp_handle_: Handle<Object>,
+    pub temp_handle: Handle<Object>,
     pub _of: std::marker::PhantomData<IsolateT>,
 }
 
 impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
     #[inline]
-    pub unsafe fn IncComputedCount(this: *mut Self) {
-        (*this).computed_count_ = (*this).computed_count_.wrapping_add(1);
+    pub unsafe fn inc_computed_count(this: *mut Self) {
+        (*this).computed_count = (*this).computed_count.wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn IncPropertiesCount(this: *mut Self) {
-        (*this).property_count_ = (*this).property_count_.wrapping_add(1);
+    pub unsafe fn inc_properties_count(this: *mut Self) {
+        (*this).property_count = (*this).property_count.wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn IncElementsCount(this: *mut Self) { (*this).element_count_ = (*this).element_count_.wrapping_add(1); }
+    pub unsafe fn inc_elements_count(this: *mut Self) { (*this).element_count = (*this).element_count.wrapping_add(1); }
 
     #[inline]
     pub unsafe fn new(property_slack: i32) -> Self {
         Self {
-            property_slack_: property_slack,
-            property_count_: 0,
-            next_enumeration_index_: PropertyDetails::kInitialIndex,
-            element_count_: 0,
-            computed_count_: 0,
-            current_computed_index_: 0,
-            descriptor_array_template_: Handle::<DescriptorArray>::new(),
-            properties_dictionary_template_: Handle::<HeapObject>::new(),
-            elements_dictionary_template_: Handle::<NumberDictionary>::new(),
-            computed_properties_: Handle::<FixedArray>::new(),
-            temp_handle_: Handle::<Object>::new(),
+            property_slack,
+            property_count: 0,
+            next_enumeration_index: PropertyDetails::INITIAL_INDEX,
+            element_count: 0,
+            computed_count: 0,
+            current_computed_index: 0,
+            descriptor_array_template: Handle::<DescriptorArray>::new(),
+            properties_dictionary_template: Handle::<HeapObject>::new(),
+            elements_dictionary_template: Handle::<NumberDictionary>::new(),
+            computed_properties: Handle::<FixedArray>::new(),
+            temp_handle: Handle::<Object>::new(),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn HasDictionaryProperties(this: *const Self) -> bool {
-        (*this).computed_count_ > 0
-            || (*this).property_count_.wrapping_add((*this).property_slack_) > kMaxNumberOfDescriptors
+    pub unsafe fn has_dictionary_properties(this: *const Self) -> bool {
+        (*this).computed_count > 0
+            || (*this).property_count.wrapping_add((*this).property_slack) > MAX_NUMBER_OF_DESCRIPTORS
     }
 
     #[inline]
     pub unsafe fn properties_template(this: *const Self) -> Handle<Object> {
-        if Self::HasDictionaryProperties(this) {
-            Handle::<Object>::new_T_172::<HeapObject>((*this).properties_dictionary_template_)
+        if Self::has_dictionary_properties(this) {
+            Handle::<Object>::from_handle::<HeapObject>((*this).properties_dictionary_template)
         } else {
-            internal_Cast_T_SourceLocation_520_d4b93::<DescriptorArray, Object>(
-                (*this).descriptor_array_template_,
-                SourceLocation::CurrentIfDebug(),
-            )
+            cast::<Handle<DescriptorArray>, Handle<Object>, Object, DescriptorArray>((*this).descriptor_array_template)
         }
     }
 
     #[inline]
     pub unsafe fn elements_template(this: *const Self) -> Handle<NumberDictionary> {
-        (*this).elements_dictionary_template_
+        (*this).elements_dictionary_template
     }
 
     #[inline]
-    pub unsafe fn computed_properties(this: *const Self) -> Handle<FixedArray> { (*this).computed_properties_ }
+    pub unsafe fn computed_properties(this: *const Self) -> Handle<FixedArray> { (*this).computed_properties }
 
     #[inline]
-    pub unsafe fn AddComputed(this: *mut Self, value_kind: ClassBoilerplate_ValueKind, key_index: i32) {
-        let value_index = key_index.wrapping_add(1);
-        Self::UpdateNextEnumerationIndex(this, value_index);
-        let flags = EncodeComputedEntry(value_kind, key_index as u32);
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            (*this).computed_properties_.internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase<FixedArray, Object>,
-            {
-                let v_1 = (*this).current_computed_index_;
-                (*this).current_computed_index_ = v_1.wrapping_add(1);
-                v_1
-            },
-            Smi::FromInt(flags),
+    pub unsafe fn create_templates<T: Copy>(this: *mut Self, isolate: *mut IsolateT)
+    where
+        IsolateT: Factory<T> + RootsTable,
+        FactoryBase<T>: factory_base::Isolate<IsolateT>
+            + AllocateRawWithImmortalMap
+            + factory_base::ReadOnlyRoots
+            + NewFixedArray
+            + EmptyFixedArray,
+        HashTable<NameDictionary, NameDictionaryShape>: objects::Make<IsolateT, NameDictionary>,
+        Tagged<DescriptorArray>: Handle_2<IsolateT, DescriptorArray>,
+        HashTable<NumberDictionary, NumberDictionaryShape>: objects::Make<IsolateT, NumberDictionary>,
+        TaggedSmi: Handle_2<IsolateT, Smi>,
+    {
+        let factory = <IsolateT as Factory<T>>::factory(isolate);
+        (*this).descriptor_array_template =
+            FactoryBase::<T>::empty_descriptor_array::<IsolateT>(factory as *mut FactoryBase<T>);
+        (*this).properties_dictionary_template = Handle::<HeapObject>::from_handle::<NameDictionary>(
+            FactoryBase::<T>::empty_property_dictionary::<IsolateT>(factory as *mut FactoryBase<T>),
+        );
+        if (*this).property_count != 0 || (*this).computed_count != 0 || (*this).property_slack != 0 {
+            if Self::has_dictionary_properties(this) {
+                let need_space_for =
+                    (*this).property_count.wrapping_add((*this).computed_count).wrapping_add((*this).property_slack);
+                (*this).properties_dictionary_template =
+                    Handle::<HeapObject>::from_handle::<NameDictionary>(NameDictionary::make::<IsolateT>(
+                        isolate,
+                        need_space_for,
+                        AllocationType::Old,
+                        MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+                    ));
+            } else {
+                (*this).descriptor_array_template = DescriptorArray::allocate::<IsolateT, T>(
+                    isolate,
+                    0,
+                    (*this).property_count.wrapping_add((*this).property_slack),
+                    AllocationType::Old,
+                );
+            }
+        }
+        (*this).elements_dictionary_template = if (*this).element_count != 0 || (*this).computed_count != 0 {
+            <HashTable<NumberDictionary, NumberDictionaryShape> as objects::Make<IsolateT, NumberDictionary>>::make(
+                isolate,
+                (*this).element_count.wrapping_add((*this).computed_count) as u32,
+                AllocationType::Old,
+                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+            )
+        } else {
+            FactoryBase::<T>::empty_slow_element_dictionary::<IsolateT>(factory as *mut FactoryBase<T>)
+        };
+        (*this).computed_properties = if (*this).computed_count != 0 {
+            <FactoryBase<T> as NewFixedArray>::new_fixed_array(
+                factory as *mut FactoryBase<T>,
+                (*this).computed_count as u32,
+                AllocationType::Old,
+                AllocationHint::new(),
+            )
+        } else {
+            <FactoryBase<T> as EmptyFixedArray>::empty_fixed_array(factory as *mut FactoryBase<T>)
+        };
+        (*this).temp_handle =
+            Handle::<Object>::from_handle::<Smi>(<TaggedSmi as Handle_2<IsolateT, Smi>>::handle(Smi::zero(), isolate));
+    }
+
+    #[inline]
+    pub unsafe fn add_constant(
+        this: *mut Self,
+        isolate: *mut IsolateT,
+        name: DirectHandle<Name>,
+        value: DirectHandle<Object>,
+        attribs: PropertyAttributes,
+    ) where
+        Dictionary<NameDictionary, NameDictionaryShape>: Add<
+                IsolateT,
+                Handle<NameDictionary>,
+                DirectHandle<Name>,
+                BaseNameDictionaryShape,
+                { NameDictionary::ENTRY_VALUE_INDEX },
+                { HAS_DETAILS },
+                BaseDictionaryShape<DirectHandle<Name>>,
+                NameDictionaryShape,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                { NameDictionary::ENTRY_DETAILS_INDEX },
+            >,
+    {
+        let is_accessor = is_accessor_info(value.deref_object());
+        if Self::has_dictionary_properties(this) {
+            let kind: PropertyKind = if is_accessor { PropertyKind::Accessor } else { PropertyKind::Data };
+            let enum_order = (*this).next_enumeration_index;
+            (*this).next_enumeration_index = enum_order.wrapping_add(1);
+            let details = PropertyDetails::with_kind(kind, attribs, PropertyCellType::NoCell, enum_order);
+            (*this).properties_dictionary_template = Handle::<HeapObject>::from_handle::<NameDictionary>(
+                dictionary_add_no_update_next_enumeration_index_isolate::<IsolateT>(
+                    isolate,
+                    Self::properties_dictionary_template(this),
+                    name,
+                    value,
+                    details,
+                    std::ptr::null_mut::<InternalIndex>(),
+                ),
+            );
+        } else {
+            let mut d: Descriptor = if is_accessor {
+                Descriptor::accessor_constant(name, value, attribs)
+            } else {
+                Descriptor::data_constant(name, value, attribs)
+            };
+            DescriptorArray::append((*this).descriptor_array_template.arrow().arrow(), &raw mut d);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn add_named_property<T: Copy, U: Copy>(
+        this: *mut Self,
+        isolate: *mut IsolateT,
+        name: Handle<Name>,
+        value_kind: ClassBoilerplateValueKind,
+        value_index: i32,
+    ) where
+        HashTable<NameDictionary, NameDictionaryShape>: FindEntry<
+                IsolateT,
+                DirectHandle<Name>,
+                { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
+                BaseNameDictionaryShape,
+                T,
+            >,
+        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        FactoryBase<U>: NewAccessorPair + NullValue,
+        IsolateT: Factory<U>,
+        Dictionary<NameDictionary, NameDictionaryShape>: Add<
+                IsolateT,
+                Handle<NameDictionary>,
+                DirectHandle<Name>,
+                BaseNameDictionaryShape,
+                { NameDictionary::ENTRY_VALUE_INDEX },
+                { HAS_DETAILS },
+                BaseDictionaryShape<DirectHandle<Name>>,
+                NameDictionaryShape,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                { NameDictionary::ENTRY_DETAILS_INDEX },
+            >,
+    {
+        let value = Smi::from_int(value_index);
+        if Self::has_dictionary_properties(this) {
+            Self::update_next_enumeration_index(this, value_index);
+            add_to_dictionary_template::<IsolateT, T, U>(
+                isolate,
+                Self::properties_dictionary_template(this),
+                name,
+                value_index,
+                value_kind,
+                value,
+            );
+        } else {
+            Handle::<Object>::patch_value_object(
+                &raw mut (*this).temp_handle,
+                TaggedObject::from_tagged_impl(value.base),
+            );
+            add_to_descriptor_array_template::<IsolateT, U>(
+                isolate,
+                DirectHandle::<DescriptorArray>::from_handle((*this).descriptor_array_template),
+                DirectHandle::<Name>::from_handle(name),
+                value_kind,
+                DirectHandle::<Object>::from_handle((*this).temp_handle),
+            );
+        }
+    }
+
+    #[inline]
+    pub unsafe fn add_indexed_property<T: Copy, U: Copy>(
+        this: *mut Self,
+        isolate: *mut IsolateT,
+        element: u32,
+        value_kind: ClassBoilerplateValueKind,
+        value_index: i32,
+    ) where
+        HashTable<NumberDictionary, NumberDictionaryShape>: FindEntry<
+                IsolateT,
+                u32,
+                { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
+                NumberDictionaryBaseShape,
+                T,
+            >,
+        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        FactoryBase<U>: NewAccessorPair + NullValue,
+        IsolateT: Factory<U>,
+        Dictionary<NumberDictionary, NumberDictionaryShape>: Add<
+                IsolateT,
+                Handle<NumberDictionary>,
+                u32,
+                NumberDictionaryBaseShape,
+                { NumberDictionary::ENTRY_VALUE_INDEX },
+                { HAS_DETAILS },
+                BaseDictionaryShape<u32>,
+                NumberDictionaryShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                { NumberDictionary::ENTRY_DETAILS_INDEX },
+            >,
+    {
+        let value = Smi::from_int(value_index);
+        add_to_dictionary_template_number_dictionary::<IsolateT, T, U>(
+            isolate,
+            (*this).elements_dictionary_template,
+            element,
+            value_index,
+            value_kind,
+            value,
         );
     }
 
     #[inline]
-    pub unsafe fn UpdateNextEnumerationIndex(this: *mut Self, value_index: i32) {
-        let current_index = ComputeEnumerationIndex(value_index);
-        (*this).next_enumeration_index_ = current_index.wrapping_add(1);
+    pub unsafe fn add_computed(this: *mut Self, value_kind: ClassBoilerplateValueKind, key_index: i32) {
+        let value_index = key_index.wrapping_add(1);
+        Self::update_next_enumeration_index(this, value_index);
+        let flags = encode_computed_entry(value_kind, key_index as u32);
+        <TaggedArrayBase<FixedArray, Object>>::set(
+            (*this).computed_properties.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            {
+                let v = (*this).current_computed_index;
+                (*this).current_computed_index = v.wrapping_add(1);
+                v
+            },
+            Smi::from_int(flags),
+        );
     }
 
     #[inline]
-    pub unsafe fn Finalize(this: *mut Self, isolate: *mut IsolateT) {
-        if Self::HasDictionaryProperties(this) {
-            BaseNameDictionary::<NameDictionary, NameDictionaryShape>::set_next_enumeration_index(
-                Self::properties_dictionary_template(this).internal_op_arrow_const_e867b().op_arrow()
-                    as *mut BaseNameDictionary<NameDictionary, NameDictionaryShape>,
-                (*this).next_enumeration_index_,
-            );
+    pub unsafe fn update_next_enumeration_index(this: *mut Self, value_index: i32) {
+        let current_index = compute_enumeration_index(value_index);
+        (*this).next_enumeration_index = current_index.wrapping_add(1);
+    }
+
+    #[inline]
+    pub unsafe fn finalize(this: *mut Self, isolate: *mut IsolateT) {
+        if Self::has_dictionary_properties(this) {
+            if !false {
+                BaseNameDictionary::<NameDictionary, NameDictionaryShape>::set_next_enumeration_index(
+                    Self::properties_dictionary_template(this).arrow().arrow()
+                        as *mut BaseNameDictionary<NameDictionary, NameDictionaryShape>,
+                    (*this).next_enumeration_index,
+                );
+            }
         }
     }
 
     #[inline]
     pub unsafe fn properties_dictionary_template(this: *const Self) -> Handle<NameDictionary> {
-        internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, NameDictionary>(
-            (*this).properties_dictionary_template_,
-            SourceLocation::CurrentIfDebug(),
+        cast::<Handle<HeapObject>, Handle<NameDictionary>, NameDictionary, HeapObject>(
+            (*this).properties_dictionary_template,
         )
     }
 }
 
-impl ObjectDescriptor<Isolate> {
-    #[inline]
-    pub unsafe fn CreateTemplates(this: *mut Self, isolate: *mut Isolate) {
-        let factory = Isolate::factory(isolate);
-        (*this).descriptor_array_template_ =
-            FactoryBase::<Factory>::internal_empty_descriptor_array_f51e2(factory as *mut FactoryBase<Factory>);
-        (*this).properties_dictionary_template_ = Handle::<HeapObject>::new_T_172::<NameDictionary>(
-            FactoryBase::<Factory>::internal_empty_property_dictionary_ff794(factory as *mut FactoryBase<Factory>),
-        );
-        if (*this).property_count_ != 0 || (*this).computed_count_ != 0 || (*this).property_slack_ != 0 {
-            if Self::HasDictionaryProperties(this) {
-                let need_space_for =
-                    (*this).property_count_.wrapping_add((*this).computed_count_).wrapping_add((*this).property_slack_);
-                (*this).properties_dictionary_template_ =
-                    Handle::<HeapObject>::new_T_172::<NameDictionary>(NameDictionary::New_Isolate(
-                        isolate,
-                        need_space_for,
-                        allocation_type::kOld,
-                        USE_DEFAULT_MINIMUM_CAPACITY,
-                    ));
-            } else {
-                (*this).descriptor_array_template_ = DescriptorArray::Allocate_Isolate(
-                    isolate,
-                    0,
-                    (*this).property_count_.wrapping_add((*this).property_slack_),
-                    allocation_type::kOld,
-                );
-            }
-        }
-        (*this).elements_dictionary_template_ = if (*this).element_count_ != 0 || (*this).computed_count_ != 0 {
-            HashTable::<NumberDictionary, NumberDictionaryShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__9ffc1(isolate, (*this).element_count_.wrapping_add((*this).computed_count_) as u32, allocation_type::kOld, USE_DEFAULT_MINIMUM_CAPACITY)
-        } else {
-            FactoryBase::<Factory>::internal_empty_slow_element_dictionary_1b9e8(factory as *mut FactoryBase<Factory>)
-        };
-        (*this).computed_properties_ = if (*this).computed_count_ != 0 {
-            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                factory as *mut FactoryBase<Factory>,
-                (*this).computed_count_ as u32,
-                allocation_type::kOld,
-                AllocationHint::new(),
-            )
-        } else {
-            FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(factory as *mut FactoryBase<Factory>)
-        };
-        (*this).temp_handle_ = Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::zero(), isolate));
-    }
-
-    #[inline]
-    pub unsafe fn AddConstant(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        name: DirectHandle<Name>,
-        value: DirectHandle<Object>,
-        attribs: PropertyAttributes,
-    ) {
-        let is_accessor = IsAccessorInfo(value.internal_op_deref_const_1a7e3());
-        if Self::HasDictionaryProperties(this) {
-            let kind: PropertyKind = if is_accessor { property_kind::kAccessor } else { property_kind::kData };
-            let enum_order = (*this).next_enumeration_index_;
-            (*this).next_enumeration_index_ = enum_order.wrapping_add(1);
-            let details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyCellTyp(
-                kind,
-                attribs,
-                property_cell_type::kNoCell,
-                enum_order,
-            );
-            (*this).properties_dictionary_template_ = Handle::<HeapObject>::new_T_172::<NameDictionary>(
-                DictionaryAddNoUpdateNextEnumerationIndex_Isolate_Handle_NameDictionary(
-                    isolate,
-                    Self::properties_dictionary_template(this),
-                    name,
-                    value,
-                    details,
-                    std::ptr::null_mut::<InternalIndex>(),
-                ),
-            );
-        } else {
-            let mut d: Descriptor = if is_accessor {
-                Descriptor::AccessorConstant(name, value, attribs)
-            } else {
-                Descriptor::DataConstant(name, value, attribs)
-            };
-            DescriptorArray::Append(
-                (*this).descriptor_array_template_.internal_op_arrow_const_e867b().op_arrow(),
-                &raw mut d,
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn AddNamedProperty(
-        this: *mut Self,
-        isolate: *mut Isolate,
+impl ClassBoilerplate {
+    pub unsafe fn add_to_properties_template<IsolateT: Copy, PropertyDict: Copy, T: Copy, U: Copy>(
+        isolate: *mut IsolateT,
+        dictionary: Handle<PropertyDict>,
         name: Handle<Name>,
-        value_kind: ClassBoilerplate_ValueKind,
-        value_index: i32,
-    ) {
-        let value = Smi::FromInt(value_index);
-        if Self::HasDictionaryProperties(this) {
-            Self::UpdateNextEnumerationIndex(this, value_index);
-            AddToDictionaryTemplate_Isolate_cf98(
-                isolate,
-                Self::properties_dictionary_template(this),
-                name,
-                value_index,
-                value_kind,
-                value,
-            );
-        } else {
-            Handle::<Object>::PatchValue_Tagged_Object(
-                &raw mut (*this).temp_handle_,
-                Tagged_Object::new_TaggedImpl_1_usize(value.base),
-            );
-            AddToDescriptorArrayTemplate_Isolate(
-                isolate,
-                DirectHandle::<DescriptorArray>::internal_new_T_674_f08ef((*this).descriptor_array_template_),
-                DirectHandle::<Name>::internal_new_T_674_f08ef(name),
-                value_kind,
-                DirectHandle::<Object>::internal_new_T_674_f08ef((*this).temp_handle_),
-            );
-        }
+        key_index: i32,
+        value_kind: ClassBoilerplateValueKind,
+        value: TaggedSmi,
+    ) where
+        *mut IsolateT: AddToDictionaryTemplate<PropertyDict, T, U>,
+    {
+        <*mut IsolateT as AddToDictionaryTemplate<PropertyDict, T, U>>::add_to_dictionary_template(
+            isolate, dictionary, name, key_index, value_kind, value,
+        );
     }
 
-    #[inline]
-    pub unsafe fn AddIndexedProperty(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        element: u32,
-        value_kind: ClassBoilerplate_ValueKind,
-        value_index: i32,
-    ) {
-        let value = Smi::FromInt(value_index);
-        AddToDictionaryTemplate_Isolate_NumberDictionary_u32(
-            isolate,
-            (*this).elements_dictionary_template_,
-            element,
-            value_index,
-            value_kind,
-            value,
+    pub unsafe fn add_to_elements_template<IsolateT: Copy, T: Copy, U: Copy>(
+        isolate: *mut IsolateT,
+        dictionary: Handle<NumberDictionary>,
+        key: u32,
+        key_index: i32,
+        value_kind: ClassBoilerplateValueKind,
+        value: TaggedSmi,
+    ) where
+        HashTable<NumberDictionary, NumberDictionaryShape>: FindEntry<
+                IsolateT,
+                u32,
+                { NumberDictionaryBaseShape::MATCH_NEEDS_HOLE_CHECK },
+                NumberDictionaryBaseShape,
+                T,
+            >,
+        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        FactoryBase<U>: NewAccessorPair + NullValue,
+        IsolateT: Factory<U>,
+        Dictionary<NumberDictionary, NumberDictionaryShape>: Add<
+                IsolateT,
+                Handle<NumberDictionary>,
+                u32,
+                NumberDictionaryBaseShape,
+                { NumberDictionary::ENTRY_VALUE_INDEX },
+                { HAS_DETAILS },
+                BaseDictionaryShape<u32>,
+                NumberDictionaryShape,
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                { NumberDictionary::ENTRY_DETAILS_INDEX },
+            >,
+    {
+        add_to_dictionary_template_number_dictionary::<IsolateT, T, U>(
+            isolate, dictionary, key, key_index, value_kind, value,
         );
     }
 }
 
-impl ObjectDescriptor<LocalIsolate> {
-    #[inline]
-    pub unsafe fn CreateTemplates_LocalIsolate_ptr(this: *mut Self, isolate: *mut LocalIsolate) {
-        let factory = LocalIsolate::factory(isolate);
-        (*this).descriptor_array_template_ = FactoryBase::<LocalFactory>::internal_empty_descriptor_array_9faf9(
-            factory as *mut FactoryBase<LocalFactory>,
-        );
-        (*this).properties_dictionary_template_ = Handle::<HeapObject>::new_T_172::<NameDictionary>(
-            FactoryBase::<LocalFactory>::internal_empty_property_dictionary_99bab(
-                factory as *mut FactoryBase<LocalFactory>,
-            ),
-        );
-        if (*this).property_count_ != 0 || (*this).computed_count_ != 0 || (*this).property_slack_ != 0 {
-            if Self::HasDictionaryProperties(this) {
-                let need_space_for =
-                    (*this).property_count_.wrapping_add((*this).computed_count_).wrapping_add((*this).property_slack_);
-                (*this).properties_dictionary_template_ =
-                    Handle::<HeapObject>::new_T_172::<NameDictionary>(NameDictionary::New_LocalIsolate(
-                        isolate,
-                        need_space_for,
-                        allocation_type::kOld,
-                        USE_DEFAULT_MINIMUM_CAPACITY,
-                    ));
-            } else {
-                (*this).descriptor_array_template_ = DescriptorArray::Allocate_LocalIsolate(
-                    isolate,
-                    0,
-                    (*this).property_count_.wrapping_add((*this).property_slack_),
-                    allocation_type::kOld,
-                );
-            }
-        }
-        (*this).elements_dictionary_template_ = if (*this).element_count_ != 0 || (*this).computed_count_ != 0 {
-            HashTable::<NumberDictionary, NumberDictionaryShape>::internal_New_LocalIsolate_LocalIsolate_ptr_u32_AllocationType_MinimumCapa_86cdf(isolate, (*this).element_count_.wrapping_add((*this).computed_count_) as u32, allocation_type::kOld, USE_DEFAULT_MINIMUM_CAPACITY)
-        } else {
-            FactoryBase::<LocalFactory>::internal_empty_slow_element_dictionary_7d24e(
-                factory as *mut FactoryBase<LocalFactory>,
-            )
-        };
-        (*this).computed_properties_ = if (*this).computed_count_ != 0 {
-            FactoryBase::<LocalFactory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_c317a(
-                factory as *mut FactoryBase<LocalFactory>,
-                (*this).computed_count_ as u32,
-                allocation_type::kOld,
-                AllocationHint::new(),
-            )
-        } else {
-            FactoryBase::<LocalFactory>::internal_empty_fixed_array_a6cf8(factory as *mut FactoryBase<LocalFactory>)
-        };
-        (*this).temp_handle_ = Handle::<Object>::new_T_172::<Smi>(handle_Smi_LocalIsolate_ptr(Smi::zero(), isolate));
-    }
-
-    #[inline]
-    pub unsafe fn AddConstant_LocalIsolate_ptr(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-        name: DirectHandle<Name>,
-        value: DirectHandle<Object>,
-        attribs: PropertyAttributes,
-    ) {
-        let is_accessor = IsAccessorInfo(value.internal_op_deref_const_1a7e3());
-        if Self::HasDictionaryProperties(this) {
-            let kind: PropertyKind = if is_accessor { property_kind::kAccessor } else { property_kind::kData };
-            let enum_order = (*this).next_enumeration_index_;
-            (*this).next_enumeration_index_ = enum_order.wrapping_add(1);
-            let details = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyCellTyp(
-                kind,
-                attribs,
-                property_cell_type::kNoCell,
-                enum_order,
-            );
-            (*this).properties_dictionary_template_ = Handle::<HeapObject>::new_T_172::<NameDictionary>(
-                DictionaryAddNoUpdateNextEnumerationIndex_LocalIsolate_Handle_NameDictionary(
-                    isolate,
-                    Self::properties_dictionary_template(this),
-                    name,
-                    value,
-                    details,
-                    std::ptr::null_mut::<InternalIndex>(),
-                ),
-            );
-        } else {
-            let mut d: Descriptor = if is_accessor {
-                Descriptor::AccessorConstant(name, value, attribs)
-            } else {
-                Descriptor::DataConstant(name, value, attribs)
-            };
-            DescriptorArray::Append(
-                (*this).descriptor_array_template_.internal_op_arrow_const_e867b().op_arrow(),
-                &raw mut d,
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn AddNamedProperty_LocalIsolate_ptr(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-        name: Handle<Name>,
-        value_kind: ClassBoilerplate_ValueKind,
-        value_index: i32,
-    ) {
-        let value = Smi::FromInt(value_index);
-        if Self::HasDictionaryProperties(this) {
-            Self::UpdateNextEnumerationIndex(this, value_index);
-            AddToDictionaryTemplate_LocalIsolate_cf62(
-                isolate,
-                Self::properties_dictionary_template(this),
-                name,
-                value_index,
-                value_kind,
-                value,
-            );
-        } else {
-            Handle::<Object>::PatchValue_Tagged_Object(
-                &raw mut (*this).temp_handle_,
-                Tagged_Object::new_TaggedImpl_1_usize(value.base),
-            );
-            AddToDescriptorArrayTemplate_LocalIsolate(
-                isolate,
-                DirectHandle::<DescriptorArray>::internal_new_T_674_f08ef((*this).descriptor_array_template_),
-                DirectHandle::<Name>::internal_new_T_674_f08ef(name),
-                value_kind,
-                DirectHandle::<Object>::internal_new_T_674_f08ef((*this).temp_handle_),
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn AddIndexedProperty_LocalIsolate_ptr(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-        element: u32,
-        value_kind: ClassBoilerplate_ValueKind,
-        value_index: i32,
-    ) {
-        let value = Smi::FromInt(value_index);
-        AddToDictionaryTemplate_LocalIsolate_2e47(
-            isolate,
-            (*this).elements_dictionary_template_,
-            element,
-            value_index,
-            value_kind,
-            value,
-        );
-    }
+pub trait Make_2<IsolateT>: Sized {
+    unsafe fn make(
+        isolate: *mut IsolateT,
+        expr: *mut ClassLiteral,
+        allocation: AllocationType,
+    ) -> Handle<ClassBoilerplate>;
 }
 
 impl ClassBoilerplate {
-    pub unsafe fn AddToPropertiesTemplate_Isolate_NameDictionary(
-        isolate: *mut Isolate,
-        dictionary: Handle<NameDictionary>,
-        name: Handle<Name>,
-        key_index: i32,
-        value_kind: ClassBoilerplate_ValueKind,
-        value: Tagged_Smi,
-    ) {
-        AddToDictionaryTemplate_Isolate_cf98(isolate, dictionary, name, key_index, value_kind, value);
-    }
-
-    pub unsafe fn AddToPropertiesTemplate_Isolate_SwissNameDictionary(
-        isolate: *mut Isolate,
-        dictionary: Handle<SwissNameDictionary>,
-        name: Handle<Name>,
-        key_index: i32,
-        value_kind: ClassBoilerplate_ValueKind,
-        value: Tagged_Smi,
-    ) {
-        AddToDictionaryTemplate_Isolate_7f62(isolate, dictionary, name, key_index, value_kind, value);
-    }
-
-    pub unsafe fn AddToPropertiesTemplate_LocalIsolate_NameDictionary(
-        isolate: *mut LocalIsolate,
-        dictionary: Handle<NameDictionary>,
-        name: Handle<Name>,
-        key_index: i32,
-        value_kind: ClassBoilerplate_ValueKind,
-        value: Tagged_Smi,
-    ) {
-        AddToDictionaryTemplate_LocalIsolate_cf62(isolate, dictionary, name, key_index, value_kind, value);
-    }
-
-    pub unsafe fn AddToElementsTemplate_Isolate(
-        isolate: *mut Isolate,
-        dictionary: Handle<NumberDictionary>,
-        key: u32,
-        key_index: i32,
-        value_kind: ClassBoilerplate_ValueKind,
-        value: Tagged_Smi,
-    ) {
-        AddToDictionaryTemplate_Isolate_NumberDictionary_u32(isolate, dictionary, key, key_index, value_kind, value);
-    }
-
-    pub unsafe fn AddToElementsTemplate_LocalIsolate(
-        isolate: *mut LocalIsolate,
-        dictionary: Handle<NumberDictionary>,
-        key: u32,
-        key_index: i32,
-        value_kind: ClassBoilerplate_ValueKind,
-        value: Tagged_Smi,
-    ) {
-        AddToDictionaryTemplate_LocalIsolate_2e47(isolate, dictionary, key, key_index, value_kind, value);
-    }
-
-    pub unsafe fn New_Isolate(
+    pub unsafe fn make_isolate(
         isolate: *mut Isolate,
         expr: *mut ClassLiteral,
         allocation: AllocationType,
@@ -2939,134 +2518,130 @@ impl ClassBoilerplate {
         // Create a non-caching handle scope to ensure that the temporary handle used
         // by ObjectDescriptor for passing Smis around does not corrupt handle cache
         // in CanonicalHandleScope.
-        let mut scope = HandleScope::new(isolate);
-        let _scope = rt::guard(&raw mut scope);
+        rt::scoped!(HandleScope, scope = HandleScope::new(isolate));
         let factory = Isolate::factory(isolate);
-        let mut static_desc = ObjectDescriptor::<Isolate>::new(Self::kMinimumClassPropertiesCount);
-        let mut instance_desc = ObjectDescriptor::<Isolate>::new(Self::kMinimumPrototypePropertiesCount);
+        let mut static_desc = ObjectDescriptor::<Isolate>::new(Self::MINIMUM_CLASS_PROPERTIES_COUNT);
+        let mut instance_desc = ObjectDescriptor::<Isolate>::new(Self::MINIMUM_PROTOTYPE_PROPERTIES_COUNT);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::public_members(expr)) {
             let property = *ZoneList::<*mut ClassLiteralProperty>::at(ClassLiteral::public_members(expr), i);
             let desc: *mut ObjectDescriptor<Isolate> =
                 if ClassLiteralProperty::is_static(property) { &raw mut static_desc } else { &raw mut instance_desc };
             if (*property).base.is_computed_name() {
-                if ClassLiteralProperty::kind(property) != ClassLiteralProperty::FIELD {
-                    ObjectDescriptor::<Isolate>::IncComputedCount(desc);
+                if !matches!(ClassLiteralProperty::kind(property), ClassLiteralPropertyKind::FIELD) {
+                    ObjectDescriptor::<Isolate>::inc_computed_count(desc);
                 }
-            } else if Literal::IsPropertyName(AstNode::AsLiteral((*property).base.key() as *mut AstNode)) {
-                ObjectDescriptor::<Isolate>::IncPropertiesCount(desc);
+            } else if Literal::is_property_name(AstNode::as_literal((*property).base.key() as *mut AstNode)) {
+                ObjectDescriptor::<Isolate>::inc_properties_count(desc);
             } else {
-                ObjectDescriptor::<Isolate>::IncElementsCount(desc);
+                ObjectDescriptor::<Isolate>::inc_elements_count(desc);
             }
             i += 1;
         }
         //
         // Initialize class object template.
         //
-        ObjectDescriptor::<Isolate>::CreateTemplates(&raw mut static_desc, isolate);
+        ObjectDescriptor::<Isolate>::create_templates::<factory::Factory>(&raw mut static_desc, isolate);
         // Add length_accessor.
         let attribs = DONT_ENUM | READ_ONLY;
-        ObjectDescriptor::<Isolate>::AddConstant(
+        ObjectDescriptor::<Isolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_length_string_e82f3(factory as *mut FactoryBase<Factory>),
-            ),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<AccessorInfo>(Factory::function_length_accessor(
-                factory,
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::length_string(
+                factory as *mut FactoryBase<factory::Factory>,
             )),
+            DirectHandle::<Object>::from_handle_accessor_info(factory::Factory::function_length_accessor(factory)),
             attribs,
         );
         // Add name_accessor.
         // All classes, even anonymous ones, have a name accessor.
         let attribs = DONT_ENUM | READ_ONLY;
-        ObjectDescriptor::<Isolate>::AddConstant(
+        ObjectDescriptor::<Isolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_name_string_1aaa9(factory as *mut FactoryBase<Factory>),
-            ),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<AccessorInfo>(Factory::function_name_accessor(factory)),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::name_string(
+                factory as *mut FactoryBase<factory::Factory>,
+            )),
+            DirectHandle::<Object>::from_handle_accessor_info(factory::Factory::function_name_accessor(factory)),
             attribs,
         );
         // Add prototype_accessor.
         let attribs = DONT_ENUM | DONT_DELETE | READ_ONLY;
-        ObjectDescriptor::<Isolate>::AddConstant(
+        ObjectDescriptor::<Isolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_prototype_string_dca74(factory as *mut FactoryBase<Factory>),
-            ),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<AccessorInfo>(Factory::function_prototype_accessor(
-                factory,
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::prototype_string(
+                factory as *mut FactoryBase<factory::Factory>,
             )),
+            DirectHandle::<Object>::from_handle_accessor_info(factory::Factory::function_prototype_accessor(factory)),
             attribs,
         );
-        let class_positions = DirectHandle::<ClassPositions>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewClassPositions_i32_i32_84c13(
-                factory as *mut FactoryBase<Factory>,
+        let class_positions = DirectHandle::<ClassPositions>::from_handle(
+            FactoryBase::<factory::Factory>::new_class_positions::<Isolate>(
+                factory as *mut FactoryBase<factory::Factory>,
                 ClassLiteral::start_position(expr),
                 ClassLiteral::end_position(expr),
             ),
         );
-        ObjectDescriptor::<Isolate>::AddConstant(
+        ObjectDescriptor::<Isolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<Factory>::internal_class_positions_symbol_6dc81(factory as *mut FactoryBase<Factory>),
+            DirectHandle::<Name>::from_handle_symbol(
+                FactoryBase::<factory::Factory>::class_positions_symbol::<Isolate>(
+                    factory as *mut FactoryBase<factory::Factory>,
+                ),
             ),
-            DirectHandle::<Object>::new_T_669::<ClassPositions>(class_positions),
+            DirectHandle::<Object>::from_direct_handle_class_positions(class_positions),
             DONT_ENUM,
         );
         //
         // Initialize prototype object template.
         //
-        ObjectDescriptor::<Isolate>::CreateTemplates(&raw mut instance_desc, isolate);
-        let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(Self::kConstructorArgumentIndex as i32).base),
+        ObjectDescriptor::<Isolate>::create_templates::<factory::Factory>(&raw mut instance_desc, isolate);
+        let value = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(Self::CONSTRUCTOR_ARGUMENT_INDEX as i32).base),
             isolate,
         );
-        ObjectDescriptor::<Isolate>::AddConstant(
+        ObjectDescriptor::<Isolate>::add_constant(
             &raw mut instance_desc,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_constructor_string_80644(factory as *mut FactoryBase<Factory>),
-            ),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<factory::Factory>::constructor_string(
+                factory as *mut FactoryBase<factory::Factory>,
+            )),
             value,
             DONT_ENUM,
         );
         //
         // Fill in class boilerplate.
         //
-        let mut dynamic_argument_index = Self::kFirstDynamicArgumentIndex as i32;
+        let mut dynamic_argument_index = Self::FIRST_DYNAMIC_ARGUMENT_INDEX as i32;
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::public_members(expr)) {
             'next: {
                 let property = *ZoneList::<*mut ClassLiteralProperty>::at(ClassLiteral::public_members(expr), i);
-                let mut value_kind: ClassBoilerplate_ValueKind = 0;
+                let mut value_kind = ClassBoilerplateValueKind::Data;
                 let value_index = dynamic_argument_index;
                 match ClassLiteralProperty::kind(property) {
-                    ClassLiteralProperty::METHOD => {
-                        value_kind = Self::kData;
+                    ClassLiteralPropertyKind::METHOD => {
+                        value_kind = ClassBoilerplateValueKind::Data;
                     }
-                    ClassLiteralProperty::GETTER => {
-                        value_kind = Self::kGetter;
+                    ClassLiteralPropertyKind::GETTER => {
+                        value_kind = ClassBoilerplateValueKind::Getter;
                     }
-                    ClassLiteralProperty::SETTER => {
-                        value_kind = Self::kSetter;
+                    ClassLiteralPropertyKind::SETTER => {
+                        value_kind = ClassBoilerplateValueKind::Setter;
                     }
-                    ClassLiteralProperty::FIELD => {
+                    ClassLiteralPropertyKind::FIELD => {
                         if (*property).base.is_computed_name() {
                             dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
                         }
                         break 'next;
                     }
-                    ClassLiteralProperty::AUTO_ACCESSOR => {
-                        value_kind = Self::kAutoAccessor;
+                    ClassLiteralPropertyKind::AUTO_ACCESSOR => {
+                        value_kind = ClassBoilerplateValueKind::AutoAccessor;
                         // Auto-accessors have two arguments (getter and setter).
                         dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
                     }
-                    _ => {}
                 }
                 let desc: *mut ObjectDescriptor<Isolate> = if ClassLiteralProperty::is_static(property) {
                     &raw mut static_desc
@@ -3076,22 +2651,28 @@ impl ClassBoilerplate {
                 if (*property).base.is_computed_name() {
                     let computed_name_index = value_index;
                     dynamic_argument_index = dynamic_argument_index.wrapping_add(2); // Computed name and value indices.
-                    ObjectDescriptor::<Isolate>::AddComputed(desc, value_kind, computed_name_index);
+                    ObjectDescriptor::<Isolate>::add_computed(desc, value_kind, computed_name_index);
                     break 'next;
                 }
                 dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
-                let key_literal = AstNode::AsLiteral((*property).base.key() as *mut AstNode);
+                let key_literal = AstNode::as_literal((*property).base.key() as *mut AstNode);
                 let mut index: u32 = 0;
-                if Literal::AsArrayIndex(key_literal, &raw mut index) {
-                    ObjectDescriptor::<Isolate>::AddIndexedProperty(desc, isolate, index, value_kind, value_index);
-                } else {
-                    let name = Handle::<String_>::new_T_172::<InternalizedString>(AstRawString::string(
-                        Literal::AsRawPropertyName(key_literal),
-                    ));
-                    ObjectDescriptor::<Isolate>::AddNamedProperty(
+                if Literal::as_array_index(key_literal, &raw mut index) {
+                    ObjectDescriptor::<Isolate>::add_indexed_property::<NumberDictionaryBaseShape, factory::Factory>(
                         desc,
                         isolate,
-                        Handle::<Name>::new_T_172::<String_>(name),
+                        index,
+                        value_kind,
+                        value_index,
+                    );
+                } else {
+                    let name = Handle::<String>::from_handle::<InternalizedString>(AstRawString::string(
+                        Literal::as_raw_property_name(key_literal),
+                    ));
+                    ObjectDescriptor::<Isolate>::add_named_property::<BaseNameDictionaryShape, factory::Factory>(
+                        desc,
+                        isolate,
+                        Handle::<Name>::from_handle::<String>(name),
                         value_kind,
                         value_index,
                     );
@@ -3099,11 +2680,11 @@ impl ClassBoilerplate {
             }
             i += 1;
         }
-        ObjectDescriptor::<Isolate>::Finalize(&raw mut static_desc, isolate);
-        ObjectDescriptor::<Isolate>::Finalize(&raw mut instance_desc, isolate);
-        let result = indirect_handle_Isolate_ptr::<Self>(
-            FactoryBase::<Factory>::New_ClassBoilerplate_0003(
-                factory as *mut FactoryBase<Factory>,
+        ObjectDescriptor::<Isolate>::finalize(&raw mut static_desc, isolate);
+        ObjectDescriptor::<Isolate>::finalize(&raw mut instance_desc, isolate);
+        let result = indirect_handle_with_isolate::<Self>(
+            FactoryBase::<factory::Factory>::make_with_allocation_number_dictionary::<Isolate>(
+                factory as *mut FactoryBase<factory::Factory>,
                 allocation,
                 &raw mut dynamic_argument_index,
                 &mut ObjectDescriptor::<Isolate>::properties_template(&raw const static_desc),
@@ -3115,10 +2696,10 @@ impl ClassBoilerplate {
             ),
             isolate,
         );
-        HandleScope::internal_CloseAndEscape_T_254_d0f9d::<Self>(&raw mut scope, result)
+        HandleScope::close_and_escape::<Self>(&raw mut scope, result)
     }
 
-    pub unsafe fn New_LocalIsolate(
+    pub unsafe fn make_local_isolate(
         isolate: *mut LocalIsolate,
         expr: *mut ClassLiteral,
         allocation: AllocationType,
@@ -3126,135 +2707,132 @@ impl ClassBoilerplate {
         // Create a non-caching handle scope to ensure that the temporary handle used
         // by ObjectDescriptor for passing Smis around does not corrupt handle cache
         // in CanonicalHandleScope.
-        rt::local!(scope, LocalHandleScope);
-        LocalHandleScope::ctor_LocalIsolate_ptr(scope, isolate);
-        let _scope = rt::guard(scope);
+        rt::object!(scope = LocalHandleScope::construct(isolate));
         let factory = LocalIsolate::factory(isolate);
-        let mut static_desc = ObjectDescriptor::<LocalIsolate>::new(Self::kMinimumClassPropertiesCount);
-        let mut instance_desc = ObjectDescriptor::<LocalIsolate>::new(Self::kMinimumPrototypePropertiesCount);
+        let mut static_desc = ObjectDescriptor::<LocalIsolate>::new(Self::MINIMUM_CLASS_PROPERTIES_COUNT);
+        let mut instance_desc = ObjectDescriptor::<LocalIsolate>::new(Self::MINIMUM_PROTOTYPE_PROPERTIES_COUNT);
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::public_members(expr)) {
             let property = *ZoneList::<*mut ClassLiteralProperty>::at(ClassLiteral::public_members(expr), i);
             let desc: *mut ObjectDescriptor<LocalIsolate> =
                 if ClassLiteralProperty::is_static(property) { &raw mut static_desc } else { &raw mut instance_desc };
             if (*property).base.is_computed_name() {
-                if ClassLiteralProperty::kind(property) != ClassLiteralProperty::FIELD {
-                    ObjectDescriptor::<LocalIsolate>::IncComputedCount(desc);
+                if !matches!(ClassLiteralProperty::kind(property), ClassLiteralPropertyKind::FIELD) {
+                    ObjectDescriptor::<LocalIsolate>::inc_computed_count(desc);
                 }
-            } else if Literal::IsPropertyName(AstNode::AsLiteral((*property).base.key() as *mut AstNode)) {
-                ObjectDescriptor::<LocalIsolate>::IncPropertiesCount(desc);
+            } else if Literal::is_property_name(AstNode::as_literal((*property).base.key() as *mut AstNode)) {
+                ObjectDescriptor::<LocalIsolate>::inc_properties_count(desc);
             } else {
-                ObjectDescriptor::<LocalIsolate>::IncElementsCount(desc);
+                ObjectDescriptor::<LocalIsolate>::inc_elements_count(desc);
             }
             i += 1;
         }
         //
         // Initialize class object template.
         //
-        ObjectDescriptor::<LocalIsolate>::CreateTemplates_LocalIsolate_ptr(&raw mut static_desc, isolate);
+        ObjectDescriptor::<LocalIsolate>::create_templates::<LocalFactory>(&raw mut static_desc, isolate);
         // Add length_accessor.
         let attribs = DONT_ENUM | READ_ONLY;
-        ObjectDescriptor::<LocalIsolate>::AddConstant_LocalIsolate_ptr(
+        ObjectDescriptor::<LocalIsolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<LocalFactory>::internal_length_string_45855(factory as *mut FactoryBase<LocalFactory>),
-            ),
-            DirectHandle::<Object>::new_T_669::<AccessorInfo>(LocalFactory::function_length_accessor(factory)),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<LocalFactory>::length_string(
+                factory as *mut FactoryBase<LocalFactory>,
+            )),
+            DirectHandle::<Object>::from_direct_handle_accessor_info(LocalFactory::function_length_accessor(factory)),
             attribs,
         );
         // Add name_accessor.
         // All classes, even anonymous ones, have a name accessor.
         let attribs = DONT_ENUM | READ_ONLY;
-        ObjectDescriptor::<LocalIsolate>::AddConstant_LocalIsolate_ptr(
+        ObjectDescriptor::<LocalIsolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<LocalFactory>::internal_name_string_60141(factory as *mut FactoryBase<LocalFactory>),
-            ),
-            DirectHandle::<Object>::new_T_669::<AccessorInfo>(LocalFactory::function_name_accessor(factory)),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<LocalFactory>::name_string(
+                factory as *mut FactoryBase<LocalFactory>,
+            )),
+            DirectHandle::<Object>::from_direct_handle_accessor_info(LocalFactory::function_name_accessor(factory)),
             attribs,
         );
         // Add prototype_accessor.
         let attribs = DONT_ENUM | DONT_DELETE | READ_ONLY;
-        ObjectDescriptor::<LocalIsolate>::AddConstant_LocalIsolate_ptr(
+        ObjectDescriptor::<LocalIsolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<LocalFactory>::internal_prototype_string_a6f0c(factory as *mut FactoryBase<LocalFactory>),
-            ),
-            DirectHandle::<Object>::new_T_669::<AccessorInfo>(LocalFactory::function_prototype_accessor(factory)),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<LocalFactory>::prototype_string(
+                factory as *mut FactoryBase<LocalFactory>,
+            )),
+            DirectHandle::<Object>::from_direct_handle_accessor_info(LocalFactory::function_prototype_accessor(
+                factory,
+            )),
             attribs,
         );
-        let class_positions = DirectHandle::<ClassPositions>::internal_new_T_674_f08ef(
-            FactoryBase::<LocalFactory>::internal_NewClassPositions_i32_i32_71f35(
+        let class_positions = DirectHandle::<ClassPositions>::from_handle(
+            FactoryBase::<LocalFactory>::new_class_positions::<LocalIsolate>(
                 factory as *mut FactoryBase<LocalFactory>,
                 ClassLiteral::start_position(expr),
                 ClassLiteral::end_position(expr),
             ),
         );
-        ObjectDescriptor::<LocalIsolate>::AddConstant_LocalIsolate_ptr(
+        ObjectDescriptor::<LocalIsolate>::add_constant(
             &raw mut static_desc,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-                FactoryBase::<LocalFactory>::internal_class_positions_symbol_d820b(
+            DirectHandle::<Name>::from_handle_symbol(
+                FactoryBase::<LocalFactory>::class_positions_symbol::<LocalIsolate>(
                     factory as *mut FactoryBase<LocalFactory>,
                 ),
             ),
-            DirectHandle::<Object>::new_T_669::<ClassPositions>(class_positions),
+            DirectHandle::<Object>::from_direct_handle_class_positions(class_positions),
             DONT_ENUM,
         );
         //
         // Initialize prototype object template.
         //
-        ObjectDescriptor::<LocalIsolate>::CreateTemplates_LocalIsolate_ptr(&raw mut instance_desc, isolate);
-        let value = DirectHandle::<Object>::new_Tagged_Object_LocalIsolate_ptr(
-            Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(Self::kConstructorArgumentIndex as i32).base),
+        ObjectDescriptor::<LocalIsolate>::create_templates::<LocalFactory>(&raw mut instance_desc, isolate);
+        let value = DirectHandle::<Object>::with_object_local_isolate::<TaggedObject>(
+            TaggedObject::from_tagged_impl(Smi::from_int(Self::CONSTRUCTOR_ARGUMENT_INDEX as i32).base),
             isolate,
         );
-        ObjectDescriptor::<LocalIsolate>::AddConstant_LocalIsolate_ptr(
+        ObjectDescriptor::<LocalIsolate>::add_constant(
             &raw mut instance_desc,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<LocalFactory>::internal_constructor_string_45aa6(
-                    factory as *mut FactoryBase<LocalFactory>,
-                ),
-            ),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<LocalFactory>::constructor_string(
+                factory as *mut FactoryBase<LocalFactory>,
+            )),
             value,
             DONT_ENUM,
         );
         //
         // Fill in class boilerplate.
         //
-        let mut dynamic_argument_index = Self::kFirstDynamicArgumentIndex as i32;
+        let mut dynamic_argument_index = Self::FIRST_DYNAMIC_ARGUMENT_INDEX as i32;
         let mut i: i32 = 0;
         while i < ZoneList::<*mut ClassLiteralProperty>::length(ClassLiteral::public_members(expr)) {
             'next: {
                 let property = *ZoneList::<*mut ClassLiteralProperty>::at(ClassLiteral::public_members(expr), i);
-                let mut value_kind: ClassBoilerplate_ValueKind = 0;
+                let mut value_kind = ClassBoilerplateValueKind::Data;
                 let value_index = dynamic_argument_index;
                 match ClassLiteralProperty::kind(property) {
-                    ClassLiteralProperty::METHOD => {
-                        value_kind = Self::kData;
+                    ClassLiteralPropertyKind::METHOD => {
+                        value_kind = ClassBoilerplateValueKind::Data;
                     }
-                    ClassLiteralProperty::GETTER => {
-                        value_kind = Self::kGetter;
+                    ClassLiteralPropertyKind::GETTER => {
+                        value_kind = ClassBoilerplateValueKind::Getter;
                     }
-                    ClassLiteralProperty::SETTER => {
-                        value_kind = Self::kSetter;
+                    ClassLiteralPropertyKind::SETTER => {
+                        value_kind = ClassBoilerplateValueKind::Setter;
                     }
-                    ClassLiteralProperty::FIELD => {
+                    ClassLiteralPropertyKind::FIELD => {
                         if (*property).base.is_computed_name() {
                             dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
                         }
                         break 'next;
                     }
-                    ClassLiteralProperty::AUTO_ACCESSOR => {
-                        value_kind = Self::kAutoAccessor;
+                    ClassLiteralPropertyKind::AUTO_ACCESSOR => {
+                        value_kind = ClassBoilerplateValueKind::AutoAccessor;
                         // Auto-accessors have two arguments (getter and setter).
                         dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
                     }
-                    _ => {}
                 }
                 let desc: *mut ObjectDescriptor<LocalIsolate> = if ClassLiteralProperty::is_static(property) {
                     &raw mut static_desc
@@ -3264,14 +2842,14 @@ impl ClassBoilerplate {
                 if (*property).base.is_computed_name() {
                     let computed_name_index = value_index;
                     dynamic_argument_index = dynamic_argument_index.wrapping_add(2); // Computed name and value indices.
-                    ObjectDescriptor::<LocalIsolate>::AddComputed(desc, value_kind, computed_name_index);
+                    ObjectDescriptor::<LocalIsolate>::add_computed(desc, value_kind, computed_name_index);
                     break 'next;
                 }
                 dynamic_argument_index = dynamic_argument_index.wrapping_add(1);
-                let key_literal = AstNode::AsLiteral((*property).base.key() as *mut AstNode);
+                let key_literal = AstNode::as_literal((*property).base.key() as *mut AstNode);
                 let mut index: u32 = 0;
-                if Literal::AsArrayIndex(key_literal, &raw mut index) {
-                    ObjectDescriptor::<LocalIsolate>::AddIndexedProperty_LocalIsolate_ptr(
+                if Literal::as_array_index(key_literal, &raw mut index) {
+                    ObjectDescriptor::<LocalIsolate>::add_indexed_property::<(), LocalFactory>(
                         desc,
                         isolate,
                         index,
@@ -3279,13 +2857,13 @@ impl ClassBoilerplate {
                         value_index,
                     );
                 } else {
-                    let name = Handle::<String_>::new_T_172::<InternalizedString>(AstRawString::string(
-                        Literal::AsRawPropertyName(key_literal),
+                    let name = Handle::<String>::from_handle::<InternalizedString>(AstRawString::string(
+                        Literal::as_raw_property_name(key_literal),
                     ));
-                    ObjectDescriptor::<LocalIsolate>::AddNamedProperty_LocalIsolate_ptr(
+                    ObjectDescriptor::<LocalIsolate>::add_named_property::<(), LocalFactory>(
                         desc,
                         isolate,
-                        Handle::<Name>::new_T_172::<String_>(name),
+                        Handle::<Name>::from_handle::<String>(name),
                         value_kind,
                         value_index,
                     );
@@ -3293,10 +2871,10 @@ impl ClassBoilerplate {
             }
             i += 1;
         }
-        ObjectDescriptor::<LocalIsolate>::Finalize(&raw mut static_desc, isolate);
-        ObjectDescriptor::<LocalIsolate>::Finalize(&raw mut instance_desc, isolate);
-        let result = indirect_handle_LocalIsolate_ptr::<Self>(
-            FactoryBase::<LocalFactory>::New_ClassBoilerplate_6d0b(
+        ObjectDescriptor::<LocalIsolate>::finalize(&raw mut static_desc, isolate);
+        ObjectDescriptor::<LocalIsolate>::finalize(&raw mut instance_desc, isolate);
+        let result = indirect_handle_with_isolate_local_isolate::<Self>(
+            FactoryBase::<LocalFactory>::make_with_allocation_number_dictionary::<LocalIsolate>(
                 factory as *mut FactoryBase<LocalFactory>,
                 allocation,
                 &raw mut dynamic_argument_index,
@@ -3309,139 +2887,61 @@ impl ClassBoilerplate {
             ),
             isolate,
         );
-        LocalHandleScope::CloseAndEscape_ClassBoilerplate_Handle(scope, result)
+        LocalHandleScope::close_and_escape_class_boilerplate(scope, result)
+    }
+}
+
+impl Make_2<Isolate> for ClassBoilerplate {
+    #[inline(always)]
+    unsafe fn make(
+        isolate: *mut Isolate,
+        expr: *mut ClassLiteral,
+        allocation: AllocationType,
+    ) -> Handle<ClassBoilerplate> {
+        ClassBoilerplate::make_isolate(isolate, expr, allocation)
+    }
+}
+
+impl Make_2<LocalIsolate> for ClassBoilerplate {
+    #[inline(always)]
+    unsafe fn make(
+        isolate: *mut LocalIsolate,
+        expr: *mut ClassLiteral,
+        allocation: AllocationType,
+    ) -> Handle<ClassBoilerplate> {
+        ClassBoilerplate::make_local_isolate(isolate, expr, allocation)
     }
 }
 
 impl ArrayBoilerplateDescription {
-    pub unsafe fn BriefPrintDetails(this: *mut Self, os: *mut ostream) {
-        op_shl(
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()),
-                    ElementsKindToString(Self::elements_kind(this)),
-                ),
+    pub unsafe fn brief_print_details(this: *mut Self, os: *mut basic_ostream) {
+        print_brief(
+            print_str(
+                print_str(print_str(os, c" ".as_ptr()), elements_kind_to_string(Self::elements_kind(this))),
                 c", ".as_ptr(),
             ),
-            &Brief::new::<1>(Self::constant_elements(this).base.base),
+            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::constant_elements(this).base.base),
         );
     }
 }
 
 impl RegExpBoilerplateDescription {
     /// Dispatched behavior.
-    pub unsafe fn BriefPrintDetails(this: *mut Self, os: *mut ostream) {
+    pub unsafe fn brief_print_details(this: *mut Self, os: *mut basic_ostream) {
         // Note: keep boilerplate layout synced with JSRegExp layout.
-        const { assert!(offset_of!(JSRegExp, data_) == JSObject::kHeaderSize as usize) };
-        const { assert!(offset_of!(JSRegExp, flags_) == offset_of!(JSRegExp, data_) + kTaggedSize as usize) };
-        const { assert!(JSRegExp::kHeaderSize as usize == offset_of!(JSRegExp, flags_) + kTaggedSize as usize) };
-        let isolate = GetCurrentIsolateForSandbox();
-        ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl(
-                    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()),
-                    &Brief::new::<1>(Self::data(this, isolate).base.base),
+        const { assert!(offset_of!(JSRegExp, data) == JSObject::HEADER_SIZE as usize) };
+        const { assert!(offset_of!(JSRegExp, flags) == offset_of!(JSRegExp, data) + TAGGED_SIZE as usize) };
+        const { assert!(JSRegExp::HEADER_SIZE as usize == offset_of!(JSRegExp, flags) + TAGGED_SIZE as usize) };
+        let isolate = get_current_isolate_for_sandbox();
+        basic_ostream::shl_i32(
+            print_str(
+                print_brief(
+                    print_str(os, c" ".as_ptr()),
+                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::data(this, isolate).base.base),
                 ),
                 c", ".as_ptr(),
             ),
             Self::flags(this),
         );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PrototypeSharedClosureInfo {
-    pub base: Struct,
-    pub boilerplate_description_: TaggedMember<ObjectBoilerplateDescription>,
-    pub closure_feedback_cell_array_: TaggedMember<ClosureFeedbackCellArray>,
-    pub context_: TaggedMember<Context>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectBoilerplateDescription {
-    pub base: TaggedArrayBase<ObjectBoilerplateDescription, Object>,
-    /// length_ / optional_padding_ live in FixedArrayBase.
-    pub backing_store_size_: TaggedMember<Smi>,
-    pub flags_: TaggedMember<Smi>,
-    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
-}
-
-impl ObjectBoilerplateDescription {
-    pub const kMapRootIndex: RootIndex = root_index::kObjectBoilerplateDescriptionMap;
-
-    pub const kElementsPerEntry: i32 = 2;
-
-    #[inline]
-    pub unsafe fn NameIndex(i: i32) -> i32 { i.wrapping_mul(Self::kElementsPerEntry) }
-
-    #[inline]
-    pub unsafe fn ValueIndex(i: i32) -> i32 { i.wrapping_mul(Self::kElementsPerEntry).wrapping_add(1) }
-
-    #[inline]
-    pub unsafe fn OffsetOfDataStart_ObjectBoilerplateDescription() -> i32 {
-        offset_of!(Self, flexible_array_member_data_) as i32
-    }
-
-    #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
-        &raw const (*this).flexible_array_member_data_
-    }
-
-    #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
-        &raw mut (*this).flexible_array_member_data_
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArrayBoilerplateDescription {
-    pub base: Struct,
-    pub flags_: TaggedMember<Smi>,
-    pub constant_elements_: TaggedMember<FixedArrayBase>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegExpBoilerplateDescription {
-    pub base: Struct,
-    pub data_: TrustedPointerMember<RegExpData>,
-    pub flags_: TaggedMember<Smi>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ClassBoilerplate {
-    pub base: Struct,
-    pub arguments_count_: TaggedMember<Smi>,
-    pub static_properties_template_: TaggedMember<Object>,
-    pub static_elements_template_: TaggedMember<Object>,
-    pub static_computed_properties_: TaggedMember<FixedArray>,
-    pub instance_properties_template_: TaggedMember<Object>,
-    pub instance_elements_template_: TaggedMember<Object>,
-    pub instance_computed_properties_: TaggedMember<FixedArray>,
-}
-
-pub type ClassBoilerplate_ValueKind = u32;
-impl ClassBoilerplate {
-    pub const kData: ClassBoilerplate_ValueKind = 0;
-    pub const kGetter: ClassBoilerplate_ValueKind = 1;
-    pub const kSetter: ClassBoilerplate_ValueKind = 2;
-    pub const kAutoAccessor: ClassBoilerplate_ValueKind = 3;
-}
-
-pub type ClassBoilerplate_DefineClassArgumentsIndices = u32;
-impl ClassBoilerplate {
-    pub const kConstructorArgumentIndex: ClassBoilerplate_DefineClassArgumentsIndices = 1;
-    pub const kPrototypeArgumentIndex: ClassBoilerplate_DefineClassArgumentsIndices = 2;
-    /// The index of a first dynamic argument passed to Runtime::kDefineClass
-    /// function. The dynamic arguments are consist of method closures and
-    /// computed property names.
-    pub const kFirstDynamicArgumentIndex: ClassBoilerplate_DefineClassArgumentsIndices = 3;
-
-    pub const kMinimumClassPropertiesCount: i32 = 6;
-
-    pub const kMinimumPrototypePropertiesCount: i32 = 1;
 }

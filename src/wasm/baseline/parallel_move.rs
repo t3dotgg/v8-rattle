@@ -4,434 +4,432 @@
 //
 // From src/wasm/baseline/parallel-move-inl.h, src/wasm/baseline/parallel-move.cc, src/wasm/baseline/parallel-move.h
 
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::v8_fatal;
 use crate::src::wasm::baseline::liftoff_assembler::LiftoffAssembler;
 use crate::src::wasm::baseline::liftoff_register::{
-    LiftoffRegList, LiftoffRegList_Iterator_, LiftoffRegister, RegPairHalf, kAfterMaxLiftoffRegCode, kHighWord,
-    kLowWord, kNeedI64RegPair, kNeedS128RegPair,
+    AFTER_MAX_LIFTOFF_REG_CODE, LiftoffRegList, LiftoffRegListIterator, LiftoffRegister, NEED_I64_REG_PAIR,
+    NEED_S128_REG_PAIR, RegPairHalf,
 };
-use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
-use crate::src::wasm::value_type::{ValueKind, is_reference, kF64, kI32, kS128};
-
-impl ParallelMove {
-    // Include the non-inl header before the rest of the headers.
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, wasm_asm: *mut LiftoffAssembler) {
-        (*this).src_reg_use_count_ = [0; kAfterMaxLiftoffRegCode as usize];
-        (*this).move_dst_regs_ = LiftoffRegList::new();
-        (*this).load_dst_regs_ = LiftoffRegList::new();
-        (*this).asm_ = wasm_asm;
-        (*this).last_spill_offset_ = LiftoffAssembler::TopSpillOffset((*this).asm_);
-    }
-
-    pub unsafe fn TransferToStack(this: *mut Self, dst_offset: i32, src: *const LiftoffVarState) {
-        match (*src).loc() {
-            LiftoffVarState::kStack => {
-                // Same offsets can happen even if we move values down in the value stack,
-                // because of alignment.
-                if (*src).offset() == dst_offset {
-                    return;
-                }
-                LiftoffAssembler::MoveStackValue(
-                    (*this).asm_,
-                    dst_offset as u32,
-                    (*src).offset() as u32,
-                    (*src).kind(),
-                );
-            }
-            LiftoffVarState::kRegister => {
-                LiftoffAssembler::Spill_i32_LiftoffRegister_ValueKind(
-                    (*this).asm_,
-                    dst_offset,
-                    (*src).reg(),
-                    (*src).kind(),
-                );
-            }
-            LiftoffVarState::kIntConst => {
-                LiftoffAssembler::Spill_i32_WasmValue((*this).asm_, dst_offset, LiftoffVarState::constant(src));
-            }
-            _ => {}
-        }
-    }
-
-    #[inline(never)]
-    pub unsafe fn ExecuteMoves(this: *mut Self) {
-        // Execute all moves whose {dst} is not being used as src in another move.
-        // If any src count drops to zero, also (transitively) execute the
-        // corresponding move to that register.
-        let mut begin_1 = (*this).move_dst_regs_.begin();
-        let end_1 = (*this).move_dst_regs_.end();
-        while !begin_1.op_eq(end_1) {
-            'next: {
-                let dst = LiftoffRegList_Iterator_::op_deref(&raw mut begin_1);
-                // Check if already handled via transitivity in {ClearExecutedMove}.
-                if !(*this).move_dst_regs_.has_LiftoffRegister(dst) {
-                    break 'next;
-                }
-                if *Self::src_reg_use_count(this, dst) != 0 {
-                    break 'next;
-                }
-                Self::ExecuteMove(this, dst);
-            }
-            LiftoffRegList_Iterator_::op_inc(&raw mut begin_1);
-        }
-        // All remaining moves are parts of a cycle. Just spill the first one, then
-        // process all remaining moves in that cycle. Repeat for all cycles.
-        while !(*this).move_dst_regs_.is_empty() {
-            // TODO(clemensb): Use an unused register if available.
-            let dst = (*this).move_dst_regs_.GetFirstRegSet();
-            let move_ = Self::register_move(this, dst);
-            (*this).last_spill_offset_ =
-                (*this).last_spill_offset_.wrapping_add(LiftoffAssembler::SlotSizeForType((*move_).kind));
-            let spill_reg = (*move_).src;
-            LiftoffAssembler::Spill_i32_LiftoffRegister_ValueKind(
-                (*this).asm_,
-                (*this).last_spill_offset_,
-                spill_reg,
-                (*move_).kind,
-            );
-            // Remember to reload into the destination register later.
-            Self::LoadStackSlot(this, dst, (*this).last_spill_offset_, (*move_).kind);
-            Self::ClearExecutedMove(this, dst);
-        }
-    }
-
-    #[inline(never)]
-    pub unsafe fn ExecuteLoads(this: *mut Self) {
-        let mut begin_1 = (*this).load_dst_regs_.begin();
-        let end_1 = (*this).load_dst_regs_.end();
-        while !begin_1.op_eq(end_1) {
-            let dst = LiftoffRegList_Iterator_::op_deref(&raw mut begin_1);
-            let load = Self::register_load(this, dst);
-            match (*load).load_kind {
-                ParallelMove_RegisterLoad::kNop => {}
-                ParallelMove_RegisterLoad::kConstant => {
-                    LiftoffAssembler::LoadConstant(
-                        (*this).asm_,
-                        dst,
-                        LiftoffVarState::constant(&LiftoffVarState::new_i32((*load).kind, (*load).value, 0)),
-                    );
-                }
-                ParallelMove_RegisterLoad::kStack => {
-                    if kNeedS128RegPair && (*load).kind == kS128 {
-                        LiftoffAssembler::Fill(
-                            (*this).asm_,
-                            LiftoffRegister::ForFpPair(dst.fp()),
-                            (*load).value,
-                            (*load).kind,
-                        );
-                    } else {
-                        LiftoffAssembler::Fill((*this).asm_, dst, (*load).value, (*load).kind);
-                    }
-                }
-                ParallelMove_RegisterLoad::kLowHalfStack => {
-                    // Half of a register pair, {dst} must be a gp register.
-                    LiftoffAssembler::FillI64Half((*this).asm_, dst.gp(), (*load).value, kLowWord);
-                }
-                ParallelMove_RegisterLoad::kHighHalfStack => {
-                    // Half of a register pair, {dst} must be a gp register.
-                    LiftoffAssembler::FillI64Half((*this).asm_, dst.gp(), (*load).value, kHighWord);
-                }
-                _ => {}
-            }
-            LiftoffRegList_Iterator_::op_inc(&raw mut begin_1);
-        }
-        (*this).load_dst_regs_ = LiftoffRegList::new();
-    }
-}
+use crate::src::wasm::baseline::liftoff_varstate::{LiftoffVarState, LiftoffVarStateLocation};
+use crate::src::wasm::value_type::{ValueKind, is_reference};
 
 /// ParallelMove is a utility class that encodes multiple moves from registers to
 /// registers (`RegisterMove`), constants to registers (`RegisterLoad` with
-/// `LoadKind::kConstant`), or stack slots to registers (other
+/// `LoadKind::Constant`), or stack slots to registers (other
 /// `RegisterLoad`s).
 /// It can handle cyclic moves, e.g., swaps between registers.
 /// The moves are typically prepared/encoded into an instance via the high-level
 /// entry point `Transfer`, which takes two Wasm value stack configurations
 /// (`VarState`) as input.
 /// Code is actually emitted to the underlying `LiftoffAssembler` only at the
-/// end via `Execute` or implicitly in the destructor.
+/// end via `execute` or implicitly in the destructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMove {
     /// uninitialized
-    pub register_moves_: [rt::Room<ParallelMove_RegisterMove>; kAfterMaxLiftoffRegCode as usize],
+    pub register_moves: [rt::Room<RegisterMove>; AFTER_MAX_LIFTOFF_REG_CODE as usize],
     /// uninitialized
-    pub register_loads_: [rt::Room<ParallelMove_RegisterLoad>; kAfterMaxLiftoffRegCode as usize],
-    pub src_reg_use_count_: [i32; kAfterMaxLiftoffRegCode as usize],
-    pub move_dst_regs_: LiftoffRegList,
-    pub load_dst_regs_: LiftoffRegList,
-    pub asm_: *mut LiftoffAssembler,
+    pub register_loads: [rt::Room<RegisterLoad>; AFTER_MAX_LIFTOFF_REG_CODE as usize],
+    pub src_reg_use_count: [i32; AFTER_MAX_LIFTOFF_REG_CODE as usize],
+    pub move_dst_regs: LiftoffRegList,
+    pub load_dst_regs: LiftoffRegList,
+    pub asm: *mut LiftoffAssembler,
     /// Cache the last spill offset in case we need to spill for resolving move
     /// cycles.
-    pub last_spill_offset_: i32,
-}
-
-impl rt::Destroy for ParallelMove {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ParallelMove) { ParallelMove::dtor(this) }
+    pub last_spill_offset: i32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParallelMove_RegisterMove {
+pub struct RegisterMove {
     pub src: LiftoffRegister,
     pub kind: ValueKind,
 }
 
-impl ParallelMove_RegisterMove {
+impl RegisterMove {
     #[inline]
     pub unsafe fn new(src: LiftoffRegister, kind: ValueKind) -> Self { Self { src, kind } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParallelMove_RegisterLoad {
-    pub load_kind: ParallelMove_RegisterLoad_LoadKind,
+pub struct RegisterLoad {
+    pub load_kind: LoadKind,
     pub kind: ValueKind,
-    /// `value` stores the i32 constant value (sign-extended if `kind == kI64`),
+    /// `value` stores the i32 constant value (sign-extended if `kind == I64`),
     /// or stack offset, depending on `load_kind`.
     pub value: i32,
 }
 
-pub type ParallelMove_RegisterLoad_LoadKind = u8;
-impl ParallelMove_RegisterLoad {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LoadKind {
     /// no-op, used for high fp of a fp pair.
-    pub const kNop: ParallelMove_RegisterLoad_LoadKind = 0;
+    Nop,
     /// load a constant value into a register.
-    pub const kConstant: ParallelMove_RegisterLoad_LoadKind = 1;
+    Constant,
     /// fill a register from a stack slot.
-    pub const kStack: ParallelMove_RegisterLoad_LoadKind = 2;
+    Stack,
     /// fill a register from the low half of a stack slot.
-    pub const kLowHalfStack: ParallelMove_RegisterLoad_LoadKind = 3;
+    LowHalfStack,
     /// fill a register from the high half of a stack slot.
-    pub const kHighHalfStack: ParallelMove_RegisterLoad_LoadKind = 4;
+    HighHalfStack,
+}
 
+impl RegisterLoad {
     /// Named constructors.
     #[inline]
-    pub unsafe fn Const(kind: ValueKind, constant: i32) -> Self { Self::new(Self::kConstant, kind, constant) }
+    pub unsafe fn const_(kind: ValueKind, constant: i32) -> Self { Self::new(LoadKind::Constant, kind, constant) }
 
     #[inline]
-    pub unsafe fn Stack(offset: i32, kind: ValueKind) -> Self { Self::new(Self::kStack, kind, offset) }
+    pub unsafe fn stack(offset: i32, kind: ValueKind) -> Self { Self::new(LoadKind::Stack, kind, offset) }
 
     #[inline]
-    pub unsafe fn HalfStack(offset: i32, half: RegPairHalf) -> Self {
-        Self::new(if half == kLowWord { Self::kLowHalfStack } else { Self::kHighHalfStack }, kI32, offset)
+    pub unsafe fn half_stack(offset: i32, half: RegPairHalf) -> Self {
+        Self::new(
+            if matches!(half, RegPairHalf::LowWord) { LoadKind::LowHalfStack } else { LoadKind::HighHalfStack },
+            ValueKind::I32,
+            offset,
+        )
     }
 
     #[inline]
-    pub unsafe fn Nop() -> Self {
+    pub unsafe fn nop() -> Self {
         // ValueKind does not matter.
-        Self::new(Self::kNop, kI32, 0)
+        Self::new(LoadKind::Nop, ValueKind::I32, 0)
     }
 
     #[inline]
-    pub unsafe fn new(load_kind: ParallelMove_RegisterLoad_LoadKind, kind: ValueKind, value: i32) -> Self {
-        Self { load_kind, kind, value }
-    }
+    pub unsafe fn new(load_kind: LoadKind, kind: ValueKind, value: i32) -> Self { Self { load_kind, kind, value } }
 }
 
 impl ParallelMove {
     #[inline(always)]
-    pub unsafe fn dtor(this: *mut Self) { Self::Execute(this); }
+    pub unsafe fn destroy(this: *mut Self) { Self::execute(this); }
 
     #[inline(always)]
-    pub unsafe fn Execute(this: *mut Self) {
+    pub unsafe fn execute(this: *mut Self) {
         // First, execute register moves. Then load constants and stack values into
         // registers.
-        if !(*this).move_dst_regs_.is_empty() {
-            Self::ExecuteMoves(this);
+        if !(*this).move_dst_regs.is_empty() {
+            Self::execute_moves(this);
         }
-        if !(*this).load_dst_regs_.is_empty() {
-            Self::ExecuteLoads(this);
+        if !(*this).load_dst_regs.is_empty() {
+            Self::execute_loads(this);
         }
         // Tell the compiler that the ParallelMove is empty after this, so it
         // can eliminate a second {Execute} in the destructor.
-        let all_done = (*this).move_dst_regs_.is_empty() && (*this).load_dst_regs_.is_empty();
+        let all_done = (*this).move_dst_regs.is_empty() && (*this).load_dst_regs.is_empty();
     }
 
     #[inline(always)]
-    pub unsafe fn Transfer(this: *mut Self, dst: LiftoffVarState, src: *const LiftoffVarState) {
+    pub unsafe fn transfer(this: *mut Self, dst: LiftoffVarState, src: *const LiftoffVarState) {
         if dst.is_stack() {
             if !((*src).is_stack() && (*src).offset() == dst.offset()) {
-                Self::TransferToStack(this, dst.offset(), src);
+                Self::transfer_to_stack(this, dst.offset(), src);
             }
         } else if dst.is_reg() {
-            Self::LoadIntoRegister(this, dst.reg(), *src);
+            Self::load_into_register(this, dst.reg(), *src);
         }
     }
 
     #[inline(always)]
-    pub unsafe fn LoadIntoRegister(this: *mut Self, dst: LiftoffRegister, src: LiftoffVarState) {
+    pub unsafe fn load_into_register(this: *mut Self, dst: LiftoffRegister, src: LiftoffVarState) {
         if src.is_reg() {
-            if !dst.op_eq(src.reg()) {
-                Self::MoveRegister(this, dst, src.reg(), src.kind());
+            if !dst.eq(src.reg()) {
+                Self::move_register(this, dst, src.reg(), src.kind());
             }
         } else if src.is_stack() {
-            Self::LoadStackSlot(this, dst, src.offset(), src.kind());
+            Self::load_stack_slot(this, dst, src.offset(), src.kind());
         } else {
-            Self::LoadConstant(this, dst, src.kind(), src.i32_const());
+            Self::load_constant(this, dst, src.kind(), src.i32_const());
         }
     }
 
     #[inline]
-    pub unsafe fn LoadI64HalfIntoRegister(
+    pub unsafe fn load_i64_half_into_register(
         this: *mut Self,
         dst: LiftoffRegister,
         src: *const LiftoffVarState,
         half: RegPairHalf,
     ) {
         // Use CHECK such that the remaining code is statically dead if
-        // {kNeedI64RegPair} is false.
-        rt::check!(kNeedI64RegPair, V8_Fatal, c"kNeedI64RegPair");
+        // {NEED_I64_REG_PAIR} is false.
+        rt::check!(NEED_I64_REG_PAIR, v8_fatal, c"kNeedI64RegPair");
         match (*src).loc() {
-            LiftoffVarState::kStack => {
-                Self::LoadI64HalfStackSlot(this, dst, (*src).offset(), half);
+            LiftoffVarStateLocation::Stack => {
+                Self::load_i64_half_stack_slot(this, dst, (*src).offset(), half);
             }
-            LiftoffVarState::kRegister => {
-                let src_half: LiftoffRegister = if half == kLowWord { (*src).reg().low() } else { (*src).reg().high() };
-                if !dst.op_eq(src_half) {
-                    Self::MoveRegister(this, dst, src_half, kI32);
+            LiftoffVarStateLocation::Register => {
+                let src_half: LiftoffRegister =
+                    if matches!(half, RegPairHalf::LowWord) { (*src).reg().low() } else { (*src).reg().high() };
+                if !dst.eq(src_half) {
+                    Self::move_register(this, dst, src_half, ValueKind::I32);
                 }
             }
-            LiftoffVarState::kIntConst => {
+            LiftoffVarStateLocation::IntConst => {
                 let mut value = (*src).i32_const();
                 // The high word is the sign extension of the low word.
-                if half == kHighWord {
+                if matches!(half, RegPairHalf::HighWord) {
                     value = value >> 31;
                 }
-                Self::LoadConstant(this, dst, kI32, value);
+                Self::load_constant(this, dst, ValueKind::I32, value);
             }
-            _ => {}
         }
     }
 
     #[inline]
-    pub unsafe fn MoveRegister(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, kind: ValueKind) {
+    pub unsafe fn move_register(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, kind: ValueKind) {
         if src.is_gp_pair() {
-            if !dst.low().op_eq(src.low()) {
-                Self::MoveRegister(this, dst.low(), src.low(), kI32);
+            if !dst.low().eq(src.low()) {
+                Self::move_register(this, dst.low(), src.low(), ValueKind::I32);
             }
-            if !dst.high().op_eq(src.high()) {
-                Self::MoveRegister(this, dst.high(), src.high(), kI32);
+            if !dst.high().eq(src.high()) {
+                Self::move_register(this, dst.high(), src.high(), ValueKind::I32);
             }
             return;
         }
         if src.is_fp_pair() {
-            if !dst.low().op_eq(src.low()) {
-                Self::MoveRegister(this, dst.low(), src.low(), kF64);
-                Self::MoveRegister(this, dst.high(), src.high(), kF64);
+            if !dst.low().eq(src.low()) {
+                Self::move_register(this, dst.low(), src.low(), ValueKind::F64);
+                Self::move_register(this, dst.high(), src.high(), ValueKind::F64);
             }
             return;
         }
-        if (*this).move_dst_regs_.has_LiftoffRegister(dst) {
+        if (*this).move_dst_regs.has(dst) {
             // Check for compatible value kinds.
-            // - references can occur with mixed kRef / kRefNull kinds.
+            // - references can occur with mixed Ref / RefNull kinds.
             // - FP registers can only occur with f32 / f64 / s128 kinds (mixed kinds
             //   only if they hold the initial zero value).
             // - others must match exactly.
             if !is_reference(kind) && !dst.is_fp() {}
-            // Potentially upgrade an existing `kF32` move to a `kF64` move.
-            if kind == kF64 {
-                (*Self::register_move(this, dst)).kind = kF64;
+            // Potentially upgrade an existing `F32` move to a `F64` move.
+            if matches!(kind, ValueKind::F64) {
+                (*Self::register_move(this, dst)).kind = ValueKind::F64;
             }
             return;
         }
-        LiftoffRegList::set_LiftoffRegister(&raw mut (*this).move_dst_regs_, dst);
-        let p_1 = Self::src_reg_use_count(this, src);
-        *p_1 = (*p_1).wrapping_add(1);
-        *Self::register_move(this, dst) = ParallelMove_RegisterMove::new(src, kind);
+        LiftoffRegList::set_liftoff_register(&raw mut (*this).move_dst_regs, dst);
+        let p = Self::src_reg_use_count(this, src);
+        *p = (*p).wrapping_add(1);
+        *Self::register_move(this, dst) = RegisterMove::new(src, kind);
     }
 
-    /// Note: {constant} will be sign-extended if {kind == kI64}.
+    /// Note: {constant} will be sign-extended if {kind == I64}.
     #[inline]
-    pub unsafe fn LoadConstant(this: *mut Self, dst: LiftoffRegister, kind: ValueKind, constant: i32) {
-        LiftoffRegList::set_LiftoffRegister(&raw mut (*this).load_dst_regs_, dst);
+    pub unsafe fn load_constant(this: *mut Self, dst: LiftoffRegister, kind: ValueKind, constant: i32) {
+        LiftoffRegList::set_liftoff_register(&raw mut (*this).load_dst_regs, dst);
         if dst.is_gp_pair() {
-            *Self::register_load(this, dst.low()) = ParallelMove_RegisterLoad::Const(kI32, constant);
+            *Self::register_load(this, dst.low()) = RegisterLoad::const_(ValueKind::I32, constant);
             // The high word is either 0 or 0xffffffff.
-            *Self::register_load(this, dst.high()) = ParallelMove_RegisterLoad::Const(kI32, constant >> 31);
+            *Self::register_load(this, dst.high()) = RegisterLoad::const_(ValueKind::I32, constant >> 31);
         } else {
-            *Self::register_load(this, dst) = ParallelMove_RegisterLoad::Const(kind, constant);
+            *Self::register_load(this, dst) = RegisterLoad::const_(kind, constant);
         }
     }
 
     #[inline]
-    pub unsafe fn LoadStackSlot(this: *mut Self, dst: LiftoffRegister, stack_offset: i32, kind: ValueKind) {
-        if (*this).load_dst_regs_.has_LiftoffRegister(dst) {
+    pub unsafe fn load_stack_slot(this: *mut Self, dst: LiftoffRegister, stack_offset: i32, kind: ValueKind) {
+        if (*this).load_dst_regs.has(dst) {
             // It can happen that we spilled the same register to different stack
             // slots, and then we reload them later into the same dst register.
             // In that case, it is enough to load one of the stack slots.
             return;
         }
-        LiftoffRegList::set_LiftoffRegister(&raw mut (*this).load_dst_regs_, dst);
+        LiftoffRegList::set_liftoff_register(&raw mut (*this).load_dst_regs, dst);
         // Make sure that we only spill to positions after this stack offset to
         // avoid overwriting the content.
-        if stack_offset > (*this).last_spill_offset_ {
-            (*this).last_spill_offset_ = stack_offset;
+        if stack_offset > (*this).last_spill_offset {
+            (*this).last_spill_offset = stack_offset;
         }
         if dst.is_gp_pair() {
-            *Self::register_load(this, dst.low()) = ParallelMove_RegisterLoad::HalfStack(stack_offset, kLowWord);
-            *Self::register_load(this, dst.high()) = ParallelMove_RegisterLoad::HalfStack(stack_offset, kHighWord);
+            *Self::register_load(this, dst.low()) = RegisterLoad::half_stack(stack_offset, RegPairHalf::LowWord);
+            *Self::register_load(this, dst.high()) = RegisterLoad::half_stack(stack_offset, RegPairHalf::HighWord);
         } else if dst.is_fp_pair() {
             // Only need register_load for low_gp since we load 128 bits at one go.
-            // Both low and high need to be set in load_dst_regs_ but when iterating
+            // Both low and high need to be set in load_dst_regs but when iterating
             // over it, both low and high will be cleared, so we won't load twice.
-            *Self::register_load(this, dst.low()) = ParallelMove_RegisterLoad::Stack(stack_offset, kind);
-            *Self::register_load(this, dst.high()) = ParallelMove_RegisterLoad::Nop();
+            *Self::register_load(this, dst.low()) = RegisterLoad::stack(stack_offset, kind);
+            *Self::register_load(this, dst.high()) = RegisterLoad::nop();
         } else {
-            *Self::register_load(this, dst) = ParallelMove_RegisterLoad::Stack(stack_offset, kind);
+            *Self::register_load(this, dst) = RegisterLoad::stack(stack_offset, kind);
         }
     }
 
     #[inline]
-    pub unsafe fn LoadI64HalfStackSlot(this: *mut Self, dst: LiftoffRegister, offset: i32, half: RegPairHalf) {
-        if (*this).load_dst_regs_.has_LiftoffRegister(dst) {
+    pub unsafe fn load_i64_half_stack_slot(this: *mut Self, dst: LiftoffRegister, offset: i32, half: RegPairHalf) {
+        if (*this).load_dst_regs.has(dst) {
             // It can happen that we spilled the same register to different stack
             // slots, and then we reload them later into the same dst register.
             // In that case, it is enough to load one of the stack slots.
             return;
         }
-        LiftoffRegList::set_LiftoffRegister(&raw mut (*this).load_dst_regs_, dst);
-        *Self::register_load(this, dst) = ParallelMove_RegisterLoad::HalfStack(offset, half);
+        LiftoffRegList::set_liftoff_register(&raw mut (*this).load_dst_regs, dst);
+        *Self::register_load(this, dst) = RegisterLoad::half_stack(offset, half);
     }
 
     #[inline]
-    pub unsafe fn register_move(this: *mut Self, reg: LiftoffRegister) -> *mut ParallelMove_RegisterMove {
-        (&raw mut (*this).register_moves_ as *mut ParallelMove_RegisterMove).offset(reg.liftoff_code() as isize)
+    pub unsafe fn register_move(this: *mut Self, reg: LiftoffRegister) -> *mut RegisterMove {
+        (&raw mut (*this).register_moves as *mut RegisterMove).offset(reg.liftoff_code() as isize)
     }
 
     #[inline]
-    pub unsafe fn register_load(this: *mut Self, reg: LiftoffRegister) -> *mut ParallelMove_RegisterLoad {
-        (&raw mut (*this).register_loads_ as *mut ParallelMove_RegisterLoad).offset(reg.liftoff_code() as isize)
+    pub unsafe fn register_load(this: *mut Self, reg: LiftoffRegister) -> *mut RegisterLoad {
+        (&raw mut (*this).register_loads as *mut RegisterLoad).offset(reg.liftoff_code() as isize)
     }
 
     #[inline]
     pub unsafe fn src_reg_use_count(this: *mut Self, reg: LiftoffRegister) -> *mut i32 {
-        (&raw mut (*this).src_reg_use_count_ as *mut i32).offset(reg.liftoff_code() as isize)
+        (&raw mut (*this).src_reg_use_count as *mut i32).offset(reg.liftoff_code() as isize)
     }
 
     #[inline]
-    pub unsafe fn ExecuteMove(this: *mut Self, dst: LiftoffRegister) {
+    pub unsafe fn execute_move(this: *mut Self, dst: LiftoffRegister) {
         let move_ = Self::register_move(this, dst);
-        LiftoffAssembler::Move((*this).asm_, dst, (*move_).src, (*move_).kind);
-        Self::ClearExecutedMove(this, dst);
+        LiftoffAssembler::move_liftoff_register((*this).asm, dst, (*move_).src, (*move_).kind);
+        Self::clear_executed_move(this, dst);
     }
 
     #[inline]
-    pub unsafe fn ClearExecutedMove(this: *mut Self, dst: LiftoffRegister) {
-        LiftoffRegList::clear_LiftoffRegister(&raw mut (*this).move_dst_regs_, dst);
+    pub unsafe fn clear_executed_move(this: *mut Self, dst: LiftoffRegister) {
+        LiftoffRegList::clear(&raw mut (*this).move_dst_regs, dst);
         let move_ = Self::register_move(this, dst);
-        let p_1 = Self::src_reg_use_count(this, (*move_).src);
-        *p_1 = (*p_1).wrapping_sub(1);
-        if *p_1 != 0 {
+        let p = Self::src_reg_use_count(this, (*move_).src);
+        *p = (*p).wrapping_sub(1);
+        if *p != 0 {
             return;
         }
         // src count dropped to zero. If this is a destination register, execute
         // that move now.
-        if !(*this).move_dst_regs_.has_LiftoffRegister((*move_).src) {
+        if !(*this).move_dst_regs.has((*move_).src) {
             return;
         }
-        Self::ExecuteMove(this, (*move_).src);
+        Self::execute_move(this, (*move_).src);
+    }
+}
+
+impl rt::Destroy for ParallelMove {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ParallelMove) { ParallelMove::destroy(this) }
+}
+
+impl ParallelMove {
+    // Include the non-inl header before the rest of the headers.
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, wasm_asm: *mut LiftoffAssembler) {
+        (*this).src_reg_use_count = [0; AFTER_MAX_LIFTOFF_REG_CODE as usize];
+        (*this).move_dst_regs = LiftoffRegList::new();
+        (*this).load_dst_regs = LiftoffRegList::new();
+        (*this).asm = wasm_asm;
+        (*this).last_spill_offset = LiftoffAssembler::top_spill_offset((*this).asm);
+    }
+
+    pub unsafe fn transfer_to_stack(this: *mut Self, dst_offset: i32, src: *const LiftoffVarState) {
+        match (*src).loc() {
+            LiftoffVarStateLocation::Stack => {
+                // Same offsets can happen even if we move values down in the value stack,
+                // because of alignment.
+                if (*src).offset() == dst_offset {
+                    return;
+                }
+                LiftoffAssembler::move_stack_value(
+                    (*this).asm,
+                    dst_offset as u32,
+                    (*src).offset() as u32,
+                    (*src).kind(),
+                );
+            }
+            LiftoffVarStateLocation::Register => {
+                LiftoffAssembler::spill_i32_liftoff_register((*this).asm, dst_offset, (*src).reg(), (*src).kind());
+            }
+            LiftoffVarStateLocation::IntConst => {
+                LiftoffAssembler::spill_i32((*this).asm, dst_offset, LiftoffVarState::constant(src));
+            }
+        }
+    }
+
+    #[inline(never)]
+    pub unsafe fn execute_moves(this: *mut Self) {
+        // Execute all moves whose {dst} is not being used as src in another move.
+        // If any src count drops to zero, also (transitively) execute the
+        // corresponding move to that register.
+        let mut begin = (*this).move_dst_regs.begin();
+        let end = (*this).move_dst_regs.end();
+        while !begin.eq(end) {
+            'next: {
+                let dst = LiftoffRegListIterator::deref(&raw mut begin);
+                // Check if already handled via transitivity in {clear_executed_move}.
+                if !(*this).move_dst_regs.has(dst) {
+                    break 'next;
+                }
+                if *Self::src_reg_use_count(this, dst) != 0 {
+                    break 'next;
+                }
+                Self::execute_move(this, dst);
+            }
+            LiftoffRegListIterator::inc(&raw mut begin);
+        }
+        // All remaining moves are parts of a cycle. Just spill the first one, then
+        // process all remaining moves in that cycle. Repeat for all cycles.
+        while !(*this).move_dst_regs.is_empty() {
+            // TODO(clemensb): Use an unused register if available.
+            let dst = (*this).move_dst_regs.get_first_reg_set();
+            let move_ = Self::register_move(this, dst);
+            (*this).last_spill_offset =
+                (*this).last_spill_offset.wrapping_add(LiftoffAssembler::slot_size_for_type((*move_).kind));
+            let spill_reg = (*move_).src;
+            LiftoffAssembler::spill_i32_liftoff_register(
+                (*this).asm,
+                (*this).last_spill_offset,
+                spill_reg,
+                (*move_).kind,
+            );
+            // Remember to reload into the destination register later.
+            Self::load_stack_slot(this, dst, (*this).last_spill_offset, (*move_).kind);
+            Self::clear_executed_move(this, dst);
+        }
+    }
+
+    #[inline(never)]
+    pub unsafe fn execute_loads(this: *mut Self) {
+        let mut begin = (*this).load_dst_regs.begin();
+        let end = (*this).load_dst_regs.end();
+        while !begin.eq(end) {
+            let dst = LiftoffRegListIterator::deref(&raw mut begin);
+            let load = Self::register_load(this, dst);
+            match (*load).load_kind {
+                LoadKind::Nop => {}
+                LoadKind::Constant => {
+                    LiftoffAssembler::load_constant(
+                        (*this).asm,
+                        dst,
+                        LiftoffVarState::constant(&LiftoffVarState::with_offset((*load).kind, (*load).value, 0)),
+                    );
+                }
+                LoadKind::Stack => {
+                    if NEED_S128_REG_PAIR && matches!((*load).kind, ValueKind::S128) {
+                        LiftoffAssembler::fill(
+                            (*this).asm,
+                            LiftoffRegister::for_fp_pair(dst.fp()),
+                            (*load).value,
+                            (*load).kind,
+                        );
+                    } else {
+                        LiftoffAssembler::fill((*this).asm, dst, (*load).value, (*load).kind);
+                    }
+                }
+                LoadKind::LowHalfStack => {
+                    // Half of a register pair, {dst} must be a gp register.
+                    LiftoffAssembler::fill_i64_half((*this).asm, dst.gp(), (*load).value, RegPairHalf::LowWord);
+                }
+                LoadKind::HighHalfStack => {
+                    // Half of a register pair, {dst} must be a gp register.
+                    LiftoffAssembler::fill_i64_half((*this).asm, dst.gp(), (*load).value, RegPairHalf::HighWord);
+                }
+            }
+            LiftoffRegListIterator::inc(&raw mut begin);
+        }
+        (*this).load_dst_regs = LiftoffRegList::new();
     }
 }

@@ -4,29 +4,29 @@
 //
 // From test/unittests/date/date-cache-unittest.cc
 
-use crate::imports::{adoptDefault, createEnumeration, createTimeZone};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_fcd9_1fcd9, make_unique_T_712, unique_ptr_StringEnumeration, unique_ptr_ad48,
+use crate::imports::{adopt_default, create_enumeration, create_time_zone};
+use crate::lib::memory::{
+    UniquePtrDateCacheAdoptDefaultFirstTest, UniquePtrDateCacheAdoptDefaultMixedTest, UniquePtrStringEnumeration,
+    allocator, make_unique,
 };
 use crate::lib::string::basic_string;
-use crate::lib::third_party::icu::source::common::unicode::strenum::StringEnumeration_vtable;
+use crate::lib::third_party::icu::source::common::unicode::strenum::StringEnumerationVtable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::utypes::U_ZERO_ERROR;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::platform::{Thread, Thread_Options};
+use crate::src::base::logging::check;
+use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::date::date::DateCache;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
 /// A recent time for the test.
 /// 2019-05-08T04:16:04.845Z
-pub const kStartTime: isize = 1557288964845;
+pub const START_TIME: isize = 1557288964845;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -34,120 +34,117 @@ pub struct AdoptDefaultThread {
     pub base: Thread,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AdoptDefaultThread_vtable {
-    pub destroy: unsafe fn(*mut AdoptDefaultThread),
-    pub delete: unsafe fn(*mut AdoptDefaultThread),
-    pub Run: unsafe fn(*mut AdoptDefaultThread),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut AdoptDefaultThread),
-    pub Dispatch: unsafe fn(*mut AdoptDefaultThread),
-}
-
-impl rt::Destroy for AdoptDefaultThread {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut AdoptDefaultThread) { AdoptDefaultThread::dtor(this) }
-}
-
-pub static AdoptDefaultThread_VTABLE: rt::Const<(rt::VTable<AdoptDefaultThread_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: AdoptDefaultThread_vtable {
-            destroy: AdoptDefaultThread::dtor,
-            delete: |p0| unsafe {
-                AdoptDefaultThread::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: AdoptDefaultThread::Run,
-            NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-            Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
-        },
-    },));
-
 impl AdoptDefaultThread {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"AdoptDefault".as_ptr(), 0));
-        (*this).base.vptr = &raw const AdoptDefaultThread_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"AdoptDefault".as_ptr(), 0));
+        (*this).base.vptr = &raw const ADOPT_DEFAULT_THREAD_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
+    pub unsafe fn run(this: *mut Self) {
         rt::printf(c"AdoptDefaultThread Start\n".as_ptr(), rt::va!());
-        let mut timezones = unique_ptr_StringEnumeration::new_165(createEnumeration());
-        let _timezones = rt::guard(&raw mut timezones);
+        rt::scoped!(UniquePtrStringEnumeration, timezones = UniquePtrStringEnumeration::with_p(create_enumeration()));
         let mut status = U_ZERO_ERROR;
-        let this_1 = timezones.op_arrow();
+        let object = timezones.arrow();
         let timezone: *const UnicodeString =
-            ((**(this_1 as *const *const StringEnumeration_vtable)).snext)(this_1, &raw mut status);
-        adoptDefault(createTimeZone(timezone));
+            ((**(object as *const *const StringEnumerationVtable)).snext)(object, &raw mut status);
+        adopt_default(create_time_zone(timezone));
         rt::printf(c"AdoptDefaultThread End\n".as_ptr(), rt::va!());
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct AdoptDefaultThreadVtable {
+    pub destroy: unsafe fn(*mut AdoptDefaultThread),
+    pub delete: unsafe fn(*mut AdoptDefaultThread),
+    pub run: unsafe fn(*mut AdoptDefaultThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut AdoptDefaultThread),
+    pub dispatch: unsafe fn(*mut AdoptDefaultThread),
+}
+
+impl rt::Destroy for AdoptDefaultThread {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut AdoptDefaultThread) { AdoptDefaultThread::destroy(this) }
+}
+
+pub static ADOPT_DEFAULT_THREAD_VTABLE: rt::Const<(rt::VTable<AdoptDefaultThreadVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: AdoptDefaultThreadVtable {
+            destroy: AdoptDefaultThread::destroy,
+            delete: |p0| unsafe {
+                AdoptDefaultThread::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: AdoptDefaultThread::run,
+            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct GetLocalOffsetFromOSThread {
     pub base: Thread,
-    pub utc_: bool,
+    pub utc: bool,
+}
+
+impl GetLocalOffsetFromOSThread {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, utc: bool) {
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"GetLocalOffsetFromOS".as_ptr(), 0));
+        (*this).base.vptr = &raw const GET_LOCAL_OFFSET_FROM_OS_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).utc = utc;
+    }
+
+    #[inline]
+    pub unsafe fn run(this: *mut Self) {
+        rt::printf(c"GetLocalOffsetFromOSThread Start\n".as_ptr(), rt::va!());
+        rt::object!(date_cache = DateCache::construct());
+        DateCache::get_local_offset_from_os(date_cache, START_TIME, (*this).utc);
+        rt::printf(c"GetLocalOffsetFromOSThread End\n".as_ptr(), rt::va!());
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GetLocalOffsetFromOSThread_vtable {
+pub struct GetLocalOffsetFromOSThreadVtable {
     pub destroy: unsafe fn(*mut GetLocalOffsetFromOSThread),
     pub delete: unsafe fn(*mut GetLocalOffsetFromOSThread),
-    pub Run: unsafe fn(*mut GetLocalOffsetFromOSThread),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut GetLocalOffsetFromOSThread),
-    pub Dispatch: unsafe fn(*mut GetLocalOffsetFromOSThread),
+    pub run: unsafe fn(*mut GetLocalOffsetFromOSThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut GetLocalOffsetFromOSThread),
+    pub dispatch: unsafe fn(*mut GetLocalOffsetFromOSThread),
 }
 
 impl rt::Destroy for GetLocalOffsetFromOSThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GetLocalOffsetFromOSThread) { GetLocalOffsetFromOSThread::dtor(this) }
+    unsafe fn destroy(this: *mut GetLocalOffsetFromOSThread) { GetLocalOffsetFromOSThread::destroy(this) }
 }
 
-pub static GetLocalOffsetFromOSThread_VTABLE: rt::Const<(rt::VTable<GetLocalOffsetFromOSThread_vtable>,)> =
+pub static GET_LOCAL_OFFSET_FROM_OS_THREAD_VTABLE: rt::Const<(rt::VTable<GetLocalOffsetFromOSThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: GetLocalOffsetFromOSThread_vtable {
-            destroy: GetLocalOffsetFromOSThread::dtor,
+        slots: GetLocalOffsetFromOSThreadVtable {
+            destroy: GetLocalOffsetFromOSThread::destroy,
             delete: |p0| unsafe {
-                GetLocalOffsetFromOSThread::dtor(p0);
+                GetLocalOffsetFromOSThread::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            Run: GetLocalOffsetFromOSThread::Run,
-            NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-            Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
+            run: GetLocalOffsetFromOSThread::run,
+            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
         },
     },));
-
-impl GetLocalOffsetFromOSThread {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, utc: bool) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"GetLocalOffsetFromOS".as_ptr(), 0));
-        (*this).base.vptr = &raw const GetLocalOffsetFromOSThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).utc_ = utc;
-    }
-
-    #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        rt::printf(c"GetLocalOffsetFromOSThread Start\n".as_ptr(), rt::va!());
-        rt::local!(date_cache, DateCache);
-        DateCache::ctor(date_cache);
-        let _date_cache = rt::guard(date_cache);
-        DateCache::GetLocalOffsetFromOS(date_cache, kStartTime, (*this).utc_);
-        rt::printf(c"GetLocalOffsetFromOSThread End\n".as_ptr(), rt::va!());
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -155,147 +152,103 @@ pub struct LocalTimezoneThread {
     pub base: Thread,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalTimezoneThread_vtable {
-    pub destroy: unsafe fn(*mut LocalTimezoneThread),
-    pub delete: unsafe fn(*mut LocalTimezoneThread),
-    pub Run: unsafe fn(*mut LocalTimezoneThread),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut LocalTimezoneThread),
-    pub Dispatch: unsafe fn(*mut LocalTimezoneThread),
-}
-
-impl rt::Destroy for LocalTimezoneThread {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut LocalTimezoneThread) { LocalTimezoneThread::dtor(this) }
-}
-
-pub static LocalTimezoneThread_VTABLE: rt::Const<(rt::VTable<LocalTimezoneThread_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: LocalTimezoneThread_vtable {
-            destroy: LocalTimezoneThread::dtor,
-            delete: |p0| unsafe {
-                LocalTimezoneThread::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: LocalTimezoneThread::Run,
-            NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-            Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
-        },
-    },));
-
 impl LocalTimezoneThread {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"LocalTimezone".as_ptr(), 0));
-        (*this).base.vptr = &raw const LocalTimezoneThread_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"LocalTimezone".as_ptr(), 0));
+        (*this).base.vptr = &raw const LOCAL_TIMEZONE_THREAD_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
+    pub unsafe fn run(this: *mut Self) {
         rt::printf(c"LocalTimezoneThread Start\n".as_ptr(), rt::va!());
-        rt::local!(date_cache, DateCache);
-        DateCache::ctor(date_cache);
-        let _date_cache = rt::guard(date_cache);
-        DateCache::LocalTimezone(date_cache, kStartTime);
+        rt::object!(date_cache = DateCache::construct());
+        DateCache::local_timezone(date_cache, START_TIME);
         rt::printf(c"LocalTimezoneThread End\n".as_ptr(), rt::va!());
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DateCache_AdoptDefaultFirst_Test {
-    pub base: Test,
+pub struct LocalTimezoneThreadVtable {
+    pub destroy: unsafe fn(*mut LocalTimezoneThread),
+    pub delete: unsafe fn(*mut LocalTimezoneThread),
+    pub run: unsafe fn(*mut LocalTimezoneThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut LocalTimezoneThread),
+    pub dispatch: unsafe fn(*mut LocalTimezoneThread),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DateCache_AdoptDefaultFirst_Test_vtable {
-    pub destroy: unsafe fn(*mut DateCache_AdoptDefaultFirst_Test),
-    pub delete: unsafe fn(*mut DateCache_AdoptDefaultFirst_Test),
-    pub SetUp: unsafe fn(*mut DateCache_AdoptDefaultFirst_Test),
-    pub TearDown: unsafe fn(*mut DateCache_AdoptDefaultFirst_Test),
-    pub TestBody: unsafe fn(*mut DateCache_AdoptDefaultFirst_Test),
-    pub Setup: unsafe fn(*mut DateCache_AdoptDefaultFirst_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl rt::Destroy for LocalTimezoneThread {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LocalTimezoneThread) { LocalTimezoneThread::destroy(this) }
 }
 
-pub static DateCache_AdoptDefaultFirst_Test_VTABLE: rt::Const<(rt::VTable<DateCache_AdoptDefaultFirst_Test_vtable>,)> =
+pub static LOCAL_TIMEZONE_THREAD_VTABLE: rt::Const<(rt::VTable<LocalTimezoneThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: DateCache_AdoptDefaultFirst_Test_vtable {
-            destroy: DateCache_AdoptDefaultFirst_Test::dtor,
+        slots: LocalTimezoneThreadVtable {
+            destroy: LocalTimezoneThread::destroy,
             delete: |p0| unsafe {
-                DateCache_AdoptDefaultFirst_Test::dtor(p0);
+                LocalTimezoneThread::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: DateCache_AdoptDefaultFirst_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            run: LocalTimezoneThread::run,
+            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
         },
     },));
 
-impl DateCache_AdoptDefaultFirst_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DateCache_AdoptDefaultFirst_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DateCacheAdoptDefaultFirstTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(t1, AdoptDefaultThread);
-        AdoptDefaultThread::ctor(t1);
-        let _t1 = rt::guard(t1);
-        rt::local!(t2, GetLocalOffsetFromOSThread);
-        GetLocalOffsetFromOSThread::ctor(t2, true);
-        let _t2 = rt::guard(t2);
-        rt::local!(t3, GetLocalOffsetFromOSThread);
-        GetLocalOffsetFromOSThread::ctor(t3, false);
-        let _t3 = rt::guard(t3);
-        rt::local!(t4, LocalTimezoneThread);
-        LocalTimezoneThread::ctor(t4);
-        let _t4 = rt::guard(t4);
+impl DateCacheAdoptDefaultFirstTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(t1 = AdoptDefaultThread::construct());
+        rt::object!(t2 = GetLocalOffsetFromOSThread::construct(true));
+        rt::object!(t3 = GetLocalOffsetFromOSThread::construct(false));
+        rt::object!(t4 = LocalTimezoneThread::construct());
         // The AdoptDefaultFirst will always pass. Just a test to ensure
         // our testing code itself is correct.
         // We finish all the operation AdoptDefaultThread before
         // running all other thread so it won't show the problem of
         // AdoptDefault trashing newly create default.
-        rt::check!(Thread::Start(t1 as *mut Thread), V8_Fatal, c"t1.Start()");
-        Thread::Join(t1 as *mut Thread);
-        rt::check!(Thread::Start(t2 as *mut Thread), V8_Fatal, c"t2.Start()");
-        rt::check!(Thread::Start(t3 as *mut Thread), V8_Fatal, c"t3.Start()");
-        rt::check!(Thread::Start(t4 as *mut Thread), V8_Fatal, c"t4.Start()");
-        Thread::Join(t2 as *mut Thread);
-        Thread::Join(t3 as *mut Thread);
-        Thread::Join(t4 as *mut Thread);
+        check!(Thread::start(t1 as *mut Thread), c"t1.Start()");
+        Thread::join(t1 as *mut Thread);
+        check!(Thread::start(t2 as *mut Thread), c"t2.Start()");
+        check!(Thread::start(t3 as *mut Thread), c"t3.Start()");
+        check!(Thread::start(t4 as *mut Thread), c"t4.Start()");
+        Thread::join(t2 as *mut Thread);
+        Thread::join(t3 as *mut Thread);
+        Thread::join(t4 as *mut Thread);
     }
 }
 
-pub static DateCache_AdoptDefaultFirst_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DateCache_AdoptDefaultFirst_Test_test_info_() {
-    *DateCache_AdoptDefaultFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_fcd9_1fcd9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDateCacheAdoptDefaultFirstTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AdoptDefaultFirst".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -306,120 +259,111 @@ pub unsafe fn start_DateCache_AdoptDefaultFirst_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                 61,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                 61,
             ),
-            __Cr_unique_ptr_fcd9_1fcd9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DateCache_AdoptDefaultFirst_Test>>(TestFactoryImpl::<
-                    DateCache_AdoptDefaultFirst_Test,
-                >::internal_new_8e53d(
-                ));
+            UniquePtrDateCacheAdoptDefaultFirstTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DateCacheAdoptDefaultFirstTest>>(
+                    TestFactoryImplVtable::<DateCacheAdoptDefaultFirstTest>::new_date_cache_adopt_default_first_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DateCache_AdoptDefaultFirst_Test {
+impl DateCacheAdoptDefaultFirstTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DATE_CACHE_ADOPT_DEFAULT_FIRST_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DateCache_AdoptDefaultMixed_Test {
-    pub base: Test,
+pub struct DateCacheAdoptDefaultFirstTestVtable {
+    pub destroy: unsafe fn(*mut DateCacheAdoptDefaultFirstTest),
+    pub delete: unsafe fn(*mut DateCacheAdoptDefaultFirstTest),
+    pub set_up: unsafe fn(*mut DateCacheAdoptDefaultFirstTest),
+    pub tear_down: unsafe fn(*mut DateCacheAdoptDefaultFirstTest),
+    pub test_body: unsafe fn(*mut DateCacheAdoptDefaultFirstTest),
+    pub setup: unsafe fn(*mut DateCacheAdoptDefaultFirstTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DateCache_AdoptDefaultMixed_Test_vtable {
-    pub destroy: unsafe fn(*mut DateCache_AdoptDefaultMixed_Test),
-    pub delete: unsafe fn(*mut DateCache_AdoptDefaultMixed_Test),
-    pub SetUp: unsafe fn(*mut DateCache_AdoptDefaultMixed_Test),
-    pub TearDown: unsafe fn(*mut DateCache_AdoptDefaultMixed_Test),
-    pub TestBody: unsafe fn(*mut DateCache_AdoptDefaultMixed_Test),
-    pub Setup: unsafe fn(*mut DateCache_AdoptDefaultMixed_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DateCache_AdoptDefaultMixed_Test_VTABLE: rt::Const<(rt::VTable<DateCache_AdoptDefaultMixed_Test_vtable>,)> =
+pub static DATE_CACHE_ADOPT_DEFAULT_FIRST_TEST_VTABLE: rt::Const<(rt::VTable<DateCacheAdoptDefaultFirstTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: DateCache_AdoptDefaultMixed_Test_vtable {
-            destroy: DateCache_AdoptDefaultMixed_Test::dtor,
+        slots: DateCacheAdoptDefaultFirstTestVtable {
+            destroy: DateCacheAdoptDefaultFirstTest::destroy,
             delete: |p0| unsafe {
-                DateCache_AdoptDefaultMixed_Test::dtor(p0);
+                DateCacheAdoptDefaultFirstTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: DateCache_AdoptDefaultMixed_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: DateCacheAdoptDefaultFirstTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl DateCache_AdoptDefaultMixed_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DateCache_AdoptDefaultMixed_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DateCacheAdoptDefaultMixedTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(t1, AdoptDefaultThread);
-        AdoptDefaultThread::ctor(t1);
-        let _t1 = rt::guard(t1);
-        rt::local!(t2, GetLocalOffsetFromOSThread);
-        GetLocalOffsetFromOSThread::ctor(t2, true);
-        let _t2 = rt::guard(t2);
-        rt::local!(t3, GetLocalOffsetFromOSThread);
-        GetLocalOffsetFromOSThread::ctor(t3, false);
-        let _t3 = rt::guard(t3);
-        rt::local!(t4, LocalTimezoneThread);
-        LocalTimezoneThread::ctor(t4);
-        let _t4 = rt::guard(t4);
+impl DateCacheAdoptDefaultMixedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(t1 = AdoptDefaultThread::construct());
+        rt::object!(t2 = GetLocalOffsetFromOSThread::construct(true));
+        rt::object!(t3 = GetLocalOffsetFromOSThread::construct(false));
+        rt::object!(t4 = LocalTimezoneThread::construct());
         // The AdoptDefaultMixed run AdoptDefaultThread concurrently
         // with other thread so if the AdoptDefault is not thread safe
         // it will cause crash in other thread because the TimeZone
         // newly created by createDefault could be trashed by AdoptDefault
         // while a deleted DEFAULT_ZONE got cloned.
-        rt::check!(Thread::Start(t1 as *mut Thread), V8_Fatal, c"t1.Start()");
-        rt::check!(Thread::Start(t2 as *mut Thread), V8_Fatal, c"t2.Start()");
-        rt::check!(Thread::Start(t3 as *mut Thread), V8_Fatal, c"t3.Start()");
-        rt::check!(Thread::Start(t4 as *mut Thread), V8_Fatal, c"t4.Start()");
-        Thread::Join(t1 as *mut Thread);
-        Thread::Join(t2 as *mut Thread);
-        Thread::Join(t3 as *mut Thread);
-        Thread::Join(t4 as *mut Thread);
+        check!(Thread::start(t1 as *mut Thread), c"t1.Start()");
+        check!(Thread::start(t2 as *mut Thread), c"t2.Start()");
+        check!(Thread::start(t3 as *mut Thread), c"t3.Start()");
+        check!(Thread::start(t4 as *mut Thread), c"t4.Start()");
+        Thread::join(t1 as *mut Thread);
+        Thread::join(t2 as *mut Thread);
+        Thread::join(t3 as *mut Thread);
+        Thread::join(t4 as *mut Thread);
     }
 }
 
-pub static DateCache_AdoptDefaultMixed_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DateCache_AdoptDefaultMixed_Test_test_info_() {
-    *DateCache_AdoptDefaultMixed_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_date_cache_adopt_default_mixed_test_test_info() {
+    *DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ad48);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDateCacheAdoptDefaultMixedTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AdoptDefaultMixed".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -430,27 +374,60 @@ pub unsafe fn start_DateCache_AdoptDefaultMixed_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                 84,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                 84,
             ),
-            unique_ptr_ad48::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DateCache_AdoptDefaultMixed_Test>>(TestFactoryImpl::<
-                    DateCache_AdoptDefaultMixed_Test,
-                >::internal_new_83d99(
-                ));
+            UniquePtrDateCacheAdoptDefaultMixedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DateCacheAdoptDefaultMixedTest>>(
+                    TestFactoryImplVtable::<DateCacheAdoptDefaultMixedTest>::new_date_cache_adopt_default_mixed_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DateCache_AdoptDefaultMixed_Test {
+impl DateCacheAdoptDefaultMixedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DateCacheAdoptDefaultMixedTestVtable {
+    pub destroy: unsafe fn(*mut DateCacheAdoptDefaultMixedTest),
+    pub delete: unsafe fn(*mut DateCacheAdoptDefaultMixedTest),
+    pub set_up: unsafe fn(*mut DateCacheAdoptDefaultMixedTest),
+    pub tear_down: unsafe fn(*mut DateCacheAdoptDefaultMixedTest),
+    pub test_body: unsafe fn(*mut DateCacheAdoptDefaultMixedTest),
+    pub setup: unsafe fn(*mut DateCacheAdoptDefaultMixedTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DATE_CACHE_ADOPT_DEFAULT_MIXED_TEST_VTABLE: rt::Const<(rt::VTable<DateCacheAdoptDefaultMixedTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DateCacheAdoptDefaultMixedTestVtable {
+            destroy: DateCacheAdoptDefaultMixedTest::destroy,
+            delete: |p0| unsafe {
+                DateCacheAdoptDefaultMixedTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: DateCacheAdoptDefaultMixedTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));

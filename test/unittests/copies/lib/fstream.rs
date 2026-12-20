@@ -9,17 +9,17 @@
 //
 // From third_party/libc++/src/include/fstream
 
-use crate::lib::__filesystem::path::path;
-use crate::lib::fstream::{filebuf, ifstream, ofstream};
+use crate::lib::filesystem::path;
+use crate::lib::fstream::{basic_filebuf, basic_ifstream, basic_ofstream};
 
-impl ifstream {
+impl basic_ifstream {
     #[inline]
-    pub unsafe fn rdbuf(this: *const Self) -> *mut filebuf { &raw const (*this).__sb_ as *mut filebuf }
+    pub unsafe fn rdbuf(this: *const Self) -> *mut basic_filebuf { &raw const (*this).__sb as *mut basic_filebuf }
 }
 
-impl ofstream {
+impl basic_ofstream {
     #[inline]
-    pub unsafe fn ctor_path_void(this: *mut Self, __p: *const path, __mode: u32) {
-        Self::ctor_i8_ptr(this, path::c_str(__p), __mode);
+    pub unsafe fn construct_with_p(this: *mut Self, __p: *const path, __mode: u32) {
+        Self::construct_with_s(this, path::c_str(__p), __mode);
     }
 }

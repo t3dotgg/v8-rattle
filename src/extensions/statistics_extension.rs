@@ -5,7 +5,8 @@
 //
 // From src/extensions/statistics-extension.cc, src/extensions/statistics-extension.h
 
-use crate::include::v8_callbacks::kNoGCCallbackFlags;
+use crate::experimental::redline::base::json_parser::Construct;
+use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_fast_api_calls::CFunction;
@@ -13,53 +14,108 @@ use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::{Object, side_effect_type};
-use crate::include::v8_primitive::{Name, Number, String_, new_string_type};
-use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{FunctionTemplate, Signature, constructor_behavior};
+use crate::include::v8_object::{Object, SideEffectType};
+use crate::include::v8_primitive::{Name, NewStringType, Number, String};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
-use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
+use crate::lib::atomic::AtomicBaseI32;
+use crate::lib::tuple::{IGNORE_STATIC, __ignore_type};
 use crate::opaque::{HeapObjectSizeTag, PerformHeapLimitCheckTag};
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::macros::arraysize;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{garbage_collection_reason, kAcquireLoad};
-use crate::src::heap::base_space::{BaseSpace, BaseSpace_vtable};
-use crate::src::heap::heap::{Heap, HeapObjectIterator, gc_flag};
+use crate::src::common::globals::{ACQUIRE_LOAD, GarbageCollectionReason};
+use crate::src::execution::isolate;
+use crate::src::heap::base_space::{BaseSpace, BaseSpaceVtable};
+use crate::src::heap::heap::{GCFlag, Heap, HeapObjectIterator, HeapObjectsFiltering};
 use crate::src::heap::heap_layout::TrustedHeapLayout;
 use crate::src::heap::large_spaces::LargeObjectSpace;
 use crate::src::heap::memory_allocator::MemoryAllocator;
 use crate::src::heap::paged_spaces::PagedSpaceBase;
-use crate::src::heap::spaces::{Space, Space_vtable};
+use crate::src::heap::spaces::{Space, SpaceVtable};
 use crate::src::logging::counters::{Counters, StatsCounter};
+use crate::src::objects::objects;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{
-    Is_BytecodeArray_HeapObject, Is_Code_HeapObject, Is_TrustedByteArray_Object, TrustedCast_Tagged_HeapObject,
-    internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb,
-};
+use crate::src::objects::casting::{CastTraitsImpl, is, trusted_cast};
 use crate::src::objects::code::Code;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::{CastTraitsBytecodeArray, CastTraitsCode, CastTraitsTrustedByteArray};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::sandbox::check::sbxcheck;
 
-pub static StatisticsExtension_kSource: rt::Const<*const i8> =
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StatisticsExtension {
+    pub base: Extension,
+}
+
+impl StatisticsExtension {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Extension::construct(
+            this as *mut Extension,
+            c"v8/statistics".as_ptr(),
+            *STATISTICS_EXTENSION_SOURCE.p(),
+            0,
+            std::ptr::null_mut::<*const i8>(),
+            -1,
+        );
+        (*this).base.vptr = &raw const STATISTICS_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StatisticsExtensionVtable {
+    pub destroy: unsafe fn(*mut StatisticsExtension),
+    pub delete: unsafe fn(*mut StatisticsExtension),
+    pub get_native_function_template:
+        unsafe fn(*mut StatisticsExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
+}
+
+pub static STATISTICS_EXTENSION_VTABLE: rt::Const<(rt::VTable<StatisticsExtensionVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StatisticsExtensionVtable {
+            destroy: StatisticsExtension::destroy,
+            delete: |p0| unsafe {
+                StatisticsExtension::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            get_native_function_template: |p0, p1, p2| unsafe {
+                StatisticsExtension::get_native_function_template(p0, p1, rt::same_bytes(p2))
+            },
+        },
+    },));
+
+impl Construct for StatisticsExtension {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { StatisticsExtension::construct(this) }
+}
+
+pub static STATISTICS_EXTENSION_SOURCE: rt::Const<*const i8> =
     rt::Const::new(c"native function getV8Statistics();".as_ptr());
 
 impl StatisticsExtension {
-    pub unsafe fn GetNativeFunctionTemplate(
+    pub unsafe fn get_native_function_template(
         this: *mut Self,
         isolate: *mut Isolate,
-        str_: Local<String_>,
+        str_: Local<String>,
     ) -> Local<FunctionTemplate> {
-        FunctionTemplate::New(
+        FunctionTemplate::make(
             isolate,
-            Some(Self::GetCounters),
+            Some(Self::get_counters),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
@@ -68,286 +124,246 @@ impl StatisticsExtension {
     }
 }
 
-pub unsafe fn AddCounter(isolate: *mut Isolate, object: Local<Object>, counter: *mut StatsCounter, name: *const i8) {
-    if StatsCounter::Enabled(counter) {
-        let context = Isolate::GetCurrentContext(isolate);
-        let key = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+pub unsafe fn add_counter(isolate: *mut Isolate, object: Local<Object>, counter: *mut StatsCounter, name: *const i8) {
+    if StatsCounter::enabled(counter) {
+        let context = Isolate::get_current_context(isolate);
+        let key = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
             isolate,
             name,
-            new_string_type::kNormal,
+            NewStringType::Normal,
             -1,
         ));
-        let value = Number::New(
+        let value = Number::make_f64(
             isolate,
-            <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const (*StatsCounter::GetInternalPointer(counter)).base.base)
-                as f64,
+            AtomicBaseI32::to_i32(&raw const (*StatsCounter::get_internal_pointer(counter)).base.base) as f64,
         );
         // Ignore failure due to throwing setters.
-        __ignore_type::op_assign::<Maybe<bool>>(
-            ignore_.p(),
-            &Object::CreateDataProperty_Local_Name(
-                Local::<Object>::op_arrow(&raw const object),
+        __ignore_type::assign::<Maybe<bool>>(
+            IGNORE_STATIC.p(),
+            &Object::create_data_property(
+                Local::<Object>::arrow(&raw const object),
                 context,
-                Local::<Name>::new_T_373::<String_>(key),
-                Local::<Value>::new_T_373::<Number>(value),
+                Local::<Name>::from_local(key),
+                Local::<Value>::from_local_number(value),
             ),
         );
     }
 }
 
-pub unsafe fn AddNumber(isolate: *mut Isolate, object: Local<Object>, value: f64, name: *const i8) {
-    let context = Isolate::GetCurrentContext(isolate);
+pub unsafe fn add_number(isolate: *mut Isolate, object: Local<Object>, value: f64, name: *const i8) {
+    let context = Isolate::get_current_context(isolate);
     let key =
-        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
-    let val = Number::New(isolate, value);
+        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, name, NewStringType::Normal, -1));
+    let val = Number::make_f64(isolate, value);
     // Ignore failure due to throwing setters.
-    __ignore_type::op_assign::<Maybe<bool>>(
-        ignore_.p(),
-        &Object::CreateDataProperty_Local_Name(
-            Local::<Object>::op_arrow(&raw const object),
+    __ignore_type::assign::<Maybe<bool>>(
+        IGNORE_STATIC.p(),
+        &Object::create_data_property(
+            Local::<Object>::arrow(&raw const object),
             context,
-            Local::<Name>::new_T_373::<String_>(key),
-            Local::<Value>::new_T_373::<Number>(val),
+            Local::<Name>::from_local(key),
+            Local::<Value>::from_local_number(val),
         ),
     );
 }
 
-pub unsafe fn AddNumber64(isolate: *mut Isolate, object: Local<Object>, value: isize, name: *const i8) {
-    let context = Isolate::GetCurrentContext(isolate);
+pub unsafe fn add_number64(isolate: *mut Isolate, object: Local<Object>, value: isize, name: *const i8) {
+    let context = Isolate::get_current_context(isolate);
     let key =
-        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, name, new_string_type::kNormal, -1));
-    let val = Number::New(isolate, value as f64);
+        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, name, NewStringType::Normal, -1));
+    let val = Number::make_f64(isolate, value as f64);
     // Ignore failure due to throwing setters.
-    __ignore_type::op_assign::<Maybe<bool>>(
-        ignore_.p(),
-        &Object::CreateDataProperty_Local_Name(
-            Local::<Object>::op_arrow(&raw const object),
+    __ignore_type::assign::<Maybe<bool>>(
+        IGNORE_STATIC.p(),
+        &Object::create_data_property(
+            Local::<Object>::arrow(&raw const object),
             context,
-            Local::<Name>::new_T_373::<String_>(key),
-            Local::<Value>::new_T_373::<Number>(val),
+            Local::<Name>::from_local(key),
+            Local::<Value>::from_local_number(val),
         ),
     );
 }
 
 impl StatisticsExtension {
-    pub unsafe fn GetCounters(info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut crate::src::execution::isolate::Isolate;
-        let heap = crate::src::execution::isolate::Isolate::heap(isolate);
-        if FunctionCallbackInfo::<Value>::Length(info) > 0 {
+    pub unsafe fn get_counters(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut isolate::Isolate;
+        let heap = isolate::Isolate::heap(isolate);
+        if FunctionCallbackInfo::<Value>::length(info) > 0 {
             // GC if first argument evaluates to true.
-            if Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0)))
-                && Value::BooleanValue(
-                    Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                    >(info, 0)),
-                    FunctionCallbackInfo::<Value>::GetIsolate::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                    >(info),
+            if Value::is_boolean(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+                && Value::boolean_value(
+                    Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+                    FunctionCallbackInfo::<Value>::get_isolate(info),
                 )
             {
-                Heap::CollectAllGarbage(
+                Heap::collect_all_garbage(
                     heap,
-                    <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
-                    garbage_collection_reason::kCountersExtension,
-                    kNoGCCallbackFlags,
-                    StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+                    <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                    GarbageCollectionReason::CountersExtension,
+                    NO_GC_CALLBACK_FLAGS,
+                    StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
                 );
             }
         }
-        let counters = crate::src::execution::isolate::Isolate::counters(isolate);
-        let result = Object::New(FunctionCallbackInfo::<Value>::GetIsolate::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info));
-        Heap::FreeMainThreadLinearAllocationAreas(heap);
+        let counters = isolate::Isolate::counters(isolate);
+        let result = Object::make(FunctionCallbackInfo::<Value>::get_isolate(info));
+        Heap::free_main_thread_linear_allocation_areas(heap);
         // clang-format off
-        let counter_list: [StatisticsExtension_GetCounters_StatisticsCounter; 46] = [
-            StatisticsExtension_GetCounters_StatisticsCounter {
-                counter: Counters::global_handles(counters),
-                name: c"global_handles".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+        let counter_list: [StatisticsCounter; 46] = [
+            StatisticsCounter { counter: Counters::global_handles(counters), name: c"global_handles".as_ptr() },
+            StatisticsCounter {
                 counter: Counters::alive_after_last_gc(counters),
                 name: c"alive_after_last_gc".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::compilation_cache_hits(counters),
                 name: c"compilation_cache_hits".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::compilation_cache_misses(counters),
                 name: c"compilation_cache_misses".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::compilation_cache_partial_hits(counters),
                 name: c"compilation_cache_partial_hits".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
-                counter: Counters::deopts(counters),
-                name: c"deopts".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticsCounter {
-                counter: Counters::utility_deopts(counters),
-                name: c"utility_deopts".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter { counter: Counters::deopts(counters), name: c"deopts".as_ptr() },
+            StatisticsCounter { counter: Counters::utility_deopts(counters), name: c"utility_deopts".as_ptr() },
+            StatisticsCounter {
                 counter: Counters::objs_since_last_young(counters),
                 name: c"objs_since_last_young".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::objs_since_last_full(counters),
                 name: c"objs_since_last_full".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::gc_compactor_caused_by_request(counters),
                 name: c"gc_compactor_caused_by_request".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::gc_compactor_caused_by_promoted_data(counters),
                 name: c"gc_compactor_caused_by_promoted_data".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::gc_compactor_caused_by_oldspace_exhaustion(counters),
                 name: c"gc_compactor_caused_by_oldspace_exhaustion".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
-                counter: Counters::enum_cache_hits(counters),
-                name: c"enum_cache_hits".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticsCounter {
-                counter: Counters::enum_cache_misses(counters),
-                name: c"enum_cache_misses".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticsCounter {
-                counter: Counters::maps_created(counters),
-                name: c"maps_created".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter { counter: Counters::enum_cache_hits(counters), name: c"enum_cache_hits".as_ptr() },
+            StatisticsCounter { counter: Counters::enum_cache_misses(counters), name: c"enum_cache_misses".as_ptr() },
+            StatisticsCounter { counter: Counters::maps_created(counters), name: c"maps_created".as_ptr() },
+            StatisticsCounter {
                 counter: Counters::megamorphic_stub_cache_updates(counters),
                 name: c"megamorphic_stub_cache_updates".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::regexp_entry_runtime(counters),
                 name: c"regexp_entry_runtime".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
-                counter: Counters::stack_interrupts(counters),
-                name: c"stack_interrupts".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter { counter: Counters::stack_interrupts(counters), name: c"stack_interrupts".as_ptr() },
+            StatisticsCounter {
                 counter: Counters::new_space_bytes_available(counters),
                 name: c"new_space_bytes_available".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::new_space_bytes_committed(counters),
                 name: c"new_space_bytes_committed".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::new_space_bytes_used(counters),
                 name: c"new_space_bytes_used".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::old_space_bytes_available(counters),
                 name: c"old_space_bytes_available".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::old_space_bytes_committed(counters),
                 name: c"old_space_bytes_committed".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::old_space_bytes_used(counters),
                 name: c"old_space_bytes_used".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::code_space_bytes_available(counters),
                 name: c"code_space_bytes_available".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::code_space_bytes_committed(counters),
                 name: c"code_space_bytes_committed".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::code_space_bytes_used(counters),
                 name: c"code_space_bytes_used".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::map_space_bytes_available(counters),
                 name: c"map_space_bytes_available".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::map_space_bytes_committed(counters),
                 name: c"map_space_bytes_committed".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::map_space_bytes_used(counters),
                 name: c"map_space_bytes_used".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::lo_space_bytes_available(counters),
                 name: c"lo_space_bytes_available".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::lo_space_bytes_committed(counters),
                 name: c"lo_space_bytes_committed".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::lo_space_bytes_used(counters),
                 name: c"lo_space_bytes_used".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::wasm_generated_code_size(counters),
                 name: c"wasm_generated_code_size".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
-                counter: Counters::wasm_reloc_size(counters),
-                name: c"wasm_reloc_size".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter { counter: Counters::wasm_reloc_size(counters), name: c"wasm_reloc_size".as_ptr() },
+            StatisticsCounter {
                 counter: Counters::wasm_deopt_data_size(counters),
                 name: c"wasm_deopt_data_size".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::wasm_lazily_compiled_functions(counters),
                 name: c"wasm_lazily_compiled_functions".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::wasm_compiled_export_wrapper(counters),
                 name: c"wasm_compiled_export_wrapper".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
-                counter: Counters::write_barriers(counters),
-                name: c"write_barriers".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter { counter: Counters::write_barriers(counters), name: c"write_barriers".as_ptr() },
+            StatisticsCounter {
                 counter: Counters::regexp_entry_native(counters),
                 name: c"regexp_entry_native".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::megamorphic_stub_cache_probes(counters),
                 name: c"megamorphic_stub_cache_probes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::megamorphic_stub_cache_misses(counters),
                 name: c"megamorphic_stub_cache_misses".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::number_string_cache_smi_probes(counters),
                 name: c"number_string_cache_smi_probes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::number_string_cache_smi_misses(counters),
                 name: c"number_string_cache_smi_misses".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::number_string_cache_double_probes(counters),
                 name: c"number_string_cache_double_probes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticsCounter {
+            StatisticsCounter {
                 counter: Counters::number_string_cache_double_misses(counters),
                 name: c"number_string_cache_double_misses".as_ptr(),
             },
@@ -355,14 +371,12 @@ impl StatisticsExtension {
         // clang-format on
 
         let mut i: usize = 0;
-        while i < rt::len(&raw const counter_list) {
-            AddCounter(
-                FunctionCallbackInfo::<Value>::GetIsolate::<
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                >(info),
+        while i < arraysize!(counter_list) {
+            add_counter(
+                FunctionCallbackInfo::<Value>::get_isolate(info),
                 result,
-                (*(&raw const counter_list as *const StatisticsExtension_GetCounters_StatisticsCounter).add(i)).counter,
-                (*(&raw const counter_list as *const StatisticsExtension_GetCounters_StatisticsCounter).add(i)).name,
+                (*(&raw const counter_list as *const StatisticsCounter).add(i)).counter,
+                (*(&raw const counter_list as *const StatisticsCounter).add(i)).name,
             );
             i += 1;
         }
@@ -370,155 +384,142 @@ impl StatisticsExtension {
         let mut new_space_available: usize = 0;
         let mut new_space_committed_memory: usize = 0;
         if !Heap::new_space(heap).is_null() {
-            let this_1 = Heap::new_space(heap) as *const BaseSpace;
-            new_space_size = ((**(this_1 as *const *const BaseSpace_vtable)).Size)(this_1);
-            let this_2 = Heap::new_space(heap) as *const Space;
-            new_space_available = ((**(this_2 as *const *const Space_vtable)).Available)(this_2);
-            let this_3 = Heap::new_space(heap) as *const BaseSpace;
-            new_space_committed_memory = ((**(this_3 as *const *const BaseSpace_vtable)).CommittedMemory)(this_3);
+            let object = Heap::new_space(heap) as *const BaseSpace;
+            new_space_size = ((**(object as *const *const BaseSpaceVtable)).size)(object);
+            let object_2 = Heap::new_space(heap) as *const Space;
+            new_space_available = ((**(object_2 as *const *const SpaceVtable)).available)(object_2);
+            let object_3 = Heap::new_space(heap) as *const BaseSpace;
+            new_space_committed_memory = ((**(object_3 as *const *const BaseSpaceVtable)).committed_memory)(object_3);
         }
-        let numbers: [StatisticsExtension_GetCounters_StatisticNumber; 22] = [
-            StatisticsExtension_GetCounters_StatisticNumber {
-                number: MemoryAllocator::Size(Heap::memory_allocator(heap)),
+        let numbers: [StatisticNumber; 22] = [
+            StatisticNumber {
+                number: MemoryAllocator::size(Heap::memory_allocator(heap)),
                 name: c"total_committed_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
-                number: new_space_size,
-                name: c"new_space_live_bytes".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticNumber {
-                number: new_space_available,
-                name: c"new_space_available_bytes".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticNumber {
-                number: new_space_committed_memory,
-                name: c"new_space_commited_bytes".as_ptr(),
-            },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber { number: new_space_size, name: c"new_space_live_bytes".as_ptr() },
+            StatisticNumber { number: new_space_available, name: c"new_space_available_bytes".as_ptr() },
+            StatisticNumber { number: new_space_committed_memory, name: c"new_space_commited_bytes".as_ptr() },
+            StatisticNumber {
                 number: {
-                    let this_4 = Heap::old_space(heap) as *const PagedSpaceBase;
-                    PagedSpaceBase::Size(this_4)
+                    let object = Heap::old_space(heap) as *const PagedSpaceBase;
+                    PagedSpaceBase::size(object)
                 },
                 name: c"old_space_live_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_5 = Heap::old_space(heap) as *const PagedSpaceBase;
-                    PagedSpaceBase::Available(this_5)
+                    let object = Heap::old_space(heap) as *const PagedSpaceBase;
+                    PagedSpaceBase::available(object)
                 },
                 name: c"old_space_available_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_6 = Heap::old_space(heap) as *const BaseSpace;
-                    BaseSpace::CommittedMemory(this_6)
+                    let object = Heap::old_space(heap) as *const BaseSpace;
+                    BaseSpace::committed_memory(object)
                 },
                 name: c"old_space_commited_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
-                number: PagedSpaceBase::Size(Heap::code_space(heap) as *const PagedSpaceBase),
+            StatisticNumber {
+                number: PagedSpaceBase::size(Heap::code_space(heap) as *const PagedSpaceBase),
                 name: c"code_space_live_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
-                number: PagedSpaceBase::Available(Heap::code_space(heap) as *const PagedSpaceBase),
+            StatisticNumber {
+                number: PagedSpaceBase::available(Heap::code_space(heap) as *const PagedSpaceBase),
                 name: c"code_space_available_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
-                number: BaseSpace::CommittedMemory(Heap::code_space(heap) as *const BaseSpace),
+            StatisticNumber {
+                number: BaseSpace::committed_memory(Heap::code_space(heap) as *const BaseSpace),
                 name: c"code_space_commited_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_7 = Heap::lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::Size(this_7)
+                    let object = Heap::lo_space(heap) as *const LargeObjectSpace;
+                    LargeObjectSpace::size(object)
                 },
                 name: c"lo_space_live_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_8 = Heap::lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::Available(this_8)
+                    let object = Heap::lo_space(heap) as *const LargeObjectSpace;
+                    LargeObjectSpace::available(object)
                 },
                 name: c"lo_space_available_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_9 = Heap::lo_space(heap) as *const BaseSpace;
-                    BaseSpace::CommittedMemory(this_9)
+                    let object = Heap::lo_space(heap) as *const BaseSpace;
+                    BaseSpace::committed_memory(object)
                 },
                 name: c"lo_space_commited_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_10 = Heap::code_lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::Size(this_10)
+                    let object = Heap::code_lo_space(heap) as *const LargeObjectSpace;
+                    LargeObjectSpace::size(object)
                 },
                 name: c"code_lo_space_live_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_11 = Heap::code_lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::Available(this_11)
+                    let object = Heap::code_lo_space(heap) as *const LargeObjectSpace;
+                    LargeObjectSpace::available(object)
                 },
                 name: c"code_lo_space_available_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_12 = Heap::code_lo_space(heap) as *const BaseSpace;
-                    BaseSpace::CommittedMemory(this_12)
+                    let object = Heap::code_lo_space(heap) as *const BaseSpace;
+                    BaseSpace::committed_memory(object)
                 },
                 name: c"code_lo_space_commited_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
-                number: PagedSpaceBase::Size(Heap::trusted_space(heap) as *const PagedSpaceBase),
+            StatisticNumber {
+                number: PagedSpaceBase::size(Heap::trusted_space(heap) as *const PagedSpaceBase),
                 name: c"trusted_space_live_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
-                number: PagedSpaceBase::Available(Heap::trusted_space(heap) as *const PagedSpaceBase),
+            StatisticNumber {
+                number: PagedSpaceBase::available(Heap::trusted_space(heap) as *const PagedSpaceBase),
                 name: c"trusted_space_available_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
-                number: BaseSpace::CommittedMemory(Heap::trusted_space(heap) as *const BaseSpace),
+            StatisticNumber {
+                number: BaseSpace::committed_memory(Heap::trusted_space(heap) as *const BaseSpace),
                 name: c"trusted_space_commited_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_13 = Heap::trusted_lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::Size(this_13)
+                    let object = Heap::trusted_lo_space(heap) as *const LargeObjectSpace;
+                    LargeObjectSpace::size(object)
                 },
                 name: c"trusted_lo_space_live_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_14 = Heap::trusted_lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::Available(this_14)
+                    let object = Heap::trusted_lo_space(heap) as *const LargeObjectSpace;
+                    LargeObjectSpace::available(object)
                 },
                 name: c"trusted_lo_space_available_bytes".as_ptr(),
             },
-            StatisticsExtension_GetCounters_StatisticNumber {
+            StatisticNumber {
                 number: {
-                    let this_15 = Heap::trusted_lo_space(heap) as *const BaseSpace;
-                    BaseSpace::CommittedMemory(this_15)
+                    let object = Heap::trusted_lo_space(heap) as *const BaseSpace;
+                    BaseSpace::committed_memory(object)
                 },
                 name: c"trusted_lo_space_commited_bytes".as_ptr(),
             },
         ];
         let mut i: usize = 0;
-        while i < rt::len(&raw const numbers) {
-            AddNumber(
-                FunctionCallbackInfo::<Value>::GetIsolate::<
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                >(info),
+        while i < arraysize!(numbers) {
+            add_number(
+                FunctionCallbackInfo::<Value>::get_isolate(info),
                 result,
-                (*(&raw const numbers as *const StatisticsExtension_GetCounters_StatisticNumber).add(i)).number as f64,
-                (*(&raw const numbers as *const StatisticsExtension_GetCounters_StatisticNumber).add(i)).name,
+                (*(&raw const numbers as *const StatisticNumber).add(i)).number as f64,
+                (*(&raw const numbers as *const StatisticNumber).add(i)).name,
             );
             i += 1;
         }
-        AddNumber64(
-            FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info),
+        add_number64(
+            FunctionCallbackInfo::<Value>::get_isolate(info),
             result,
             Heap::external_memory(heap) as isize,
             c"amount_of_external_allocated_memory".as_ptr(),
@@ -526,154 +527,131 @@ impl StatisticsExtension {
         let mut reloc_info_total: i32 = 0;
         let mut source_position_table_total: i32 = 0;
         {
-            rt::local!(iterator, HeapObjectIterator);
-            HeapObjectIterator::ctor(
-                iterator,
-                crate::src::execution::isolate::Isolate::heap(FunctionCallbackInfo::<Value>::GetIsolate::<
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                >(info)
-                    as *mut crate::src::execution::isolate::Isolate),
-                HeapObjectIterator::kNoFiltering,
+            rt::object!(
+                iterator = HeapObjectIterator::construct(
+                    isolate::Isolate::heap(FunctionCallbackInfo::<Value>::get_isolate(info) as *mut isolate::Isolate),
+                    HeapObjectsFiltering::NoFiltering
+                )
             );
-            let _iterator = rt::guard(iterator);
-            let mut obj = HeapObjectIterator::Next(iterator);
+            let mut obj = HeapObjectIterator::next(iterator);
             while !obj.is_null() {
                 'next: {
-                    let mut maybe_source_positions = Tagged_Object::new();
-                    if Is_Code_HeapObject(obj) {
-                        rt::check!(
-                            TrustedHeapLayout::InTrustedSpace(obj),
-                            V8_Fatal,
-                            c"TrustedHeapLayout::InTrustedSpace(obj)"
-                        );
-                        let code = TrustedCast_Tagged_HeapObject::<Code>(obj, SourceLocation::CurrentIfDebug());
-                        reloc_info_total = reloc_info_total.wrapping_add(Code::relocation_size(code.op_arrow()));
-                        if !Code::has_source_position_table(code.op_arrow()) {
+                    let mut maybe_source_positions = TaggedObject::new();
+                    if is::<
+                        TaggedHeapObject,
+                        CastTraitsImpl<Code>,
+                        HeapObject,
+                        CastTraitsCode,
+                        (),
+                        false,
+                        (),
+                        CastTraitsCode,
+                        (),
+                        false,
+                        (),
+                        (),
+                        (),
+                        (),
+                    >(obj)
+                    {
+                        sbxcheck!(TrustedHeapLayout::in_trusted_space(obj), c"TrustedHeapLayout::InTrustedSpace(obj)");
+                        let code = trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(obj);
+                        reloc_info_total = reloc_info_total.wrapping_add(Code::relocation_size(code.arrow()));
+                        if !Code::has_source_position_table(code.arrow()) {
                             break 'next;
                         }
-                        Tagged_Object::op_assign(
+                        TaggedObject::assign(
                             &raw mut maybe_source_positions,
-                            Code::source_position_table(code.op_arrow()).base.base,
+                            Code::source_position_table(code.arrow()).base.base,
                         );
-                    } else if Is_BytecodeArray_HeapObject(obj) {
-                        rt::check!(
-                            TrustedHeapLayout::InTrustedSpace(obj),
-                            V8_Fatal,
-                            c"TrustedHeapLayout::InTrustedSpace(obj)"
-                        );
+                    } else if is::<
+                        TaggedHeapObject,
+                        CastTraitsImpl<BytecodeArray>,
+                        HeapObject,
+                        CastTraitsBytecodeArray,
+                        (),
+                        false,
+                        (),
+                        CastTraitsBytecodeArray,
+                        (),
+                        false,
+                        (),
+                        (),
+                        (),
+                        (),
+                    >(obj)
+                    {
+                        sbxcheck!(TrustedHeapLayout::in_trusted_space(obj), c"TrustedHeapLayout::InTrustedSpace(obj)");
                         let bytecode_array =
-                            TrustedCast_Tagged_HeapObject::<BytecodeArray>(obj, SourceLocation::CurrentIfDebug());
+                            trusted_cast::<TaggedHeapObject, Tagged<BytecodeArray>, BytecodeArray, HeapObject>(obj);
                         maybe_source_positions =
-                            BytecodeArray::raw_source_position_table(bytecode_array.op_arrow(), kAcquireLoad).base;
+                            BytecodeArray::raw_source_position_table(bytecode_array.arrow(), ACQUIRE_LOAD).base;
                     } else {
                         break 'next;
                     }
-                    if !Is_TrustedByteArray_Object(maybe_source_positions) {
+                    if !is::<
+                        TaggedObject,
+                        CastTraitsImpl<TrustedByteArray>,
+                        objects::Object,
+                        CastTraitsTrustedByteArray,
+                        (),
+                        false,
+                        (),
+                        CastTraitsTrustedByteArray,
+                        (),
+                        false,
+                        (),
+                        (),
+                        (),
+                        (),
+                    >(maybe_source_positions)
+                    {
                         break 'next;
                     }
-                    let source_positions = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<
-                        TrustedByteArray,
-                    >(
-                        maybe_source_positions, SourceLocation::CurrentIfDebug()
-                    );
-                    if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
-                        source_positions.op_arrow() as *const TrustedFixedArrayBase,
+                    let source_positions =
+                        trusted_cast::<TaggedObject, Tagged<TrustedByteArray>, TrustedByteArray, objects::Object>(
+                            maybe_source_positions,
+                        );
+                    if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+                        source_positions.arrow() as *const TrustedFixedArrayBase,
                     )) == 0
                     {
                         break 'next;
                     }
-                    source_position_table_total = source_position_table_total.wrapping_add(
-                        PrimitiveArrayBase_TrustedByteArray_4388::internal_AllocatedSize_const_ccfa3(
-                            source_positions.op_arrow() as *const PrimitiveArrayBase_TrustedByteArray_4388,
-                        ),
-                    );
+                    source_position_table_total =
+                        source_position_table_total.wrapping_add(PrimitiveArrayBaseTrustedByteArray::allocated_size(
+                            source_positions.arrow() as *const PrimitiveArrayBaseTrustedByteArray,
+                        ));
                 }
-                obj = HeapObjectIterator::Next(iterator);
+                obj = HeapObjectIterator::next(iterator);
             }
         }
-        AddNumber(
-            FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info),
+        add_number(
+            FunctionCallbackInfo::<Value>::get_isolate(info),
             result,
             reloc_info_total as f64,
             c"reloc_info_total_size".as_ptr(),
         );
-        AddNumber(
-            FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info),
+        add_number(
+            FunctionCallbackInfo::<Value>::get_isolate(info),
             result,
             source_position_table_total as f64,
             c"source_position_table_total_size".as_ptr(),
         );
-        ReturnValue::<Value>::Set_T::<Object>(
-            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            result,
-        );
+        ReturnValue::<Value>::set_local::<Object>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StatisticsExtension_GetCounters_StatisticsCounter {
+pub struct StatisticsCounter {
     pub counter: *mut StatsCounter,
     pub name: *const i8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StatisticsExtension_GetCounters_StatisticNumber {
+pub struct StatisticNumber {
     pub number: usize,
     pub name: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StatisticsExtension {
-    pub base: Extension,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StatisticsExtension_vtable {
-    pub destroy: unsafe fn(*mut StatisticsExtension),
-    pub delete: unsafe fn(*mut StatisticsExtension),
-    pub GetNativeFunctionTemplate: unsafe fn(*mut StatisticsExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
-}
-
-pub static StatisticsExtension_VTABLE: rt::Const<(rt::VTable<StatisticsExtension_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StatisticsExtension_vtable {
-            destroy: StatisticsExtension::dtor,
-            delete: |p0| unsafe {
-                StatisticsExtension::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            GetNativeFunctionTemplate: |p0, p1, p2| unsafe {
-                StatisticsExtension::GetNativeFunctionTemplate(p0, p1, rt::same_bytes(p2))
-            },
-        },
-    },));
-
-impl StatisticsExtension {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Extension::dtor(this as *mut Extension); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Extension::ctor(
-            this as *mut Extension,
-            c"v8/statistics".as_ptr(),
-            *StatisticsExtension_kSource.p(),
-            0,
-            std::ptr::null_mut::<*const i8>(),
-            -1,
-        );
-        (*this).base.vptr = &raw const StatisticsExtension_VTABLE.0.0.slots as *const rt::Table;
-    }
 }

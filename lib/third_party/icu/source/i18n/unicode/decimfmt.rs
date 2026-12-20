@@ -557,7 +557,7 @@ use crate::opaque::DecimalFormatFields;
 /// character, followed by a single pad character, causes padding to be parsed
 /// and formatted.  The pad escape character is '*' in unlocalized patterns, and
 /// can be localized using DecimalFormatSymbols::setSymbol() with a
-/// DecimalFormatSymbols::kPadEscapeSymbol
+/// DecimalFormatSymbols::PAD_ESCAPE_SYMBOL
 /// selector.  For example, <code>"$*x#,##0.00"</code> formats 123 to
 /// <code>"$xx123.00"</code>, and 1234 to <code>"$1,234.00"</code>.
 ///
@@ -607,7 +607,7 @@ use crate::opaque::DecimalFormatFields;
 ///
 /// <li>A <em>rounding mode</em> determines how values are rounded; see
 /// DecimalFormat::ERoundingMode.  The default rounding mode is
-/// DecimalFormat::kRoundHalfEven.  The rounding mode can only be set
+/// DecimalFormat::ROUND_HALF_EVEN.  The rounding mode can only be set
 /// through the API; it can not be set with a pattern.
 ///
 /// <li>Some locales use rounding in their currency formats to reflect the

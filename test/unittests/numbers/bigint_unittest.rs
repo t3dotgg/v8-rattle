@@ -5,293 +5,397 @@
 // From test/unittests/numbers/bigint-unittest.cc
 
 use crate::imports::nan;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_1e79_81e79, make_unique_T_712};
+use crate::lib::memory::{UniquePtrBigIntWithIsolateCompareToDoubleTest, allocator, make_unique};
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_100d3};
+use crate::src::base::logging::v8_fatal;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::numbers::conversions::BigIntLiteral_Isolate;
+use crate::src::heap::factory::Factory;
+use crate::src::numbers::conversions::bigint_literal;
 use crate::src::objects::bigint::BigInt;
-use crate::src::objects::objects::{ComparisonResult, Object, comparison_result};
+use crate::src::objects::objects::{ComparisonResult, Object};
 use crate::src::objects::smi::Smi;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin};
+use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_comparison_result;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
+use crate::test_::unittests::test_utils::{
+    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolverTestWithIsolate, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
-pub unsafe fn Compare(x: DirectHandle<BigInt>, value: f64, expected: ComparisonResult) {
-    let _cmp = base_CmpEQImpl_T_T_424_100d3(expected, BigInt::CompareToDouble(x, value));
-    rt::check!(_cmp, V8_Fatal, c"expected == BigInt::CompareToDouble(x, value)");
+pub unsafe fn compare(x: DirectHandle<BigInt>, value: f64, expected: ComparisonResult) {
+    let _cmp = cmp_eq_impl_comparison_result(expected, BigInt::compare_to_double(x, value));
+    rt::check!(_cmp, v8_fatal, c"expected == BigInt::CompareToDouble(x, value)");
 }
 
-pub unsafe fn NewFromInt(isolate: *mut Isolate, value: i32) -> DirectHandle<BigInt> {
-    let smi_value = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(value), isolate);
-    DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-        BigInt::FromNumber(isolate, DirectHandle::<Object>::new_T_669::<Smi>(smi_value)).ToHandleChecked(),
+pub unsafe fn new_from_int(isolate: *mut Isolate, value: i32) -> DirectHandle<BigInt> {
+    let smi_value = DirectHandle::<Smi>::with_object_smi(Smi::from_int(value), isolate);
+    DirectHandle::from_handle(
+        BigInt::from_number(isolate, DirectHandle::<Object>::from_direct_handle_smi(smi_value)).to_handle_checked(),
     )
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BigIntWithIsolate_CompareToDouble_Test {
-    pub base: WithInternalIsolateMixin<TestWithIsolate>,
+pub struct BigIntWithIsolateCompareToDoubleTest {
+    pub base: WithInternalIsolateMixin<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BigIntWithIsolate_CompareToDouble_Test_vtable {
-    pub destroy: unsafe fn(*mut BigIntWithIsolate_CompareToDouble_Test),
-    pub delete: unsafe fn(*mut BigIntWithIsolate_CompareToDouble_Test),
-    pub SetUp: unsafe fn(*mut BigIntWithIsolate_CompareToDouble_Test),
-    pub TearDown: unsafe fn(*mut BigIntWithIsolate_CompareToDouble_Test),
-    pub TestBody: unsafe fn(*mut BigIntWithIsolate_CompareToDouble_Test),
-    pub Setup: unsafe fn(*mut BigIntWithIsolate_CompareToDouble_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BigIntWithIsolate_CompareToDouble_Test_VTABLE: rt::Const<(
-    rt::VTable<BigIntWithIsolate_CompareToDouble_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: BigIntWithIsolate_CompareToDouble_Test_vtable {
-        destroy: BigIntWithIsolate_CompareToDouble_Test::dtor,
-        delete: |p0| unsafe {
-            BigIntWithIsolate_CompareToDouble_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BigIntWithIsolate_CompareToDouble_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl BigIntWithIsolate_CompareToDouble_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const BigIntWithIsolate_CompareToDouble_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let zero = NewFromInt(
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+impl BigIntWithIsolateCompareToDoubleTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let zero = new_from_int(
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             0,
         );
-        let one = NewFromInt(
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        let one = new_from_int(
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             1,
         );
-        let minus_one = NewFromInt(
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        let minus_one = new_from_int(
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             -1,
         );
         // Non-finite doubles.
-        Compare(zero, nan(rt::EMPTY.as_ptr()), comparison_result::kUndefined);
-        Compare(one, f32::INFINITY as f64, comparison_result::kLessThan);
-        Compare(one, -f32::INFINITY as f64, comparison_result::kGreaterThan);
+        compare(zero, nan(rt::EMPTY.as_ptr()), ComparisonResult::Undefined);
+        compare(one, f32::INFINITY as f64, ComparisonResult::LessThan);
+        compare(one, -f32::INFINITY as f64, ComparisonResult::GreaterThan);
         // Unequal sign.
-        Compare(one, -1.0, comparison_result::kGreaterThan);
-        Compare(minus_one, 1.0, comparison_result::kLessThan);
+        compare(one, -1.0, ComparisonResult::GreaterThan);
+        compare(minus_one, 1.0, ComparisonResult::LessThan);
         // Cases involving zero.
-        Compare(zero, 0.0, comparison_result::kEqual);
-        Compare(zero, 0.0, comparison_result::kEqual);
-        Compare(one, 0.0, comparison_result::kGreaterThan);
-        Compare(minus_one, 0.0, comparison_result::kLessThan);
-        Compare(zero, 1.0, comparison_result::kLessThan);
-        Compare(zero, -1.0, comparison_result::kGreaterThan);
+        compare(zero, 0.0, ComparisonResult::Equal);
+        compare(zero, 0.0, ComparisonResult::Equal);
+        compare(one, 0.0, ComparisonResult::GreaterThan);
+        compare(minus_one, 0.0, ComparisonResult::LessThan);
+        compare(zero, 1.0, ComparisonResult::LessThan);
+        compare(zero, -1.0, ComparisonResult::GreaterThan);
         // Small doubles.
-        Compare(zero, 0.25, comparison_result::kLessThan);
-        Compare(one, 0.5, comparison_result::kGreaterThan);
-        Compare(one, -0.5, comparison_result::kGreaterThan);
-        Compare(zero, -0.25, comparison_result::kGreaterThan);
-        Compare(minus_one, -0.5, comparison_result::kLessThan);
+        compare(zero, 0.25, ComparisonResult::LessThan);
+        compare(one, 0.5, ComparisonResult::GreaterThan);
+        compare(one, -0.5, ComparisonResult::GreaterThan);
+        compare(zero, -0.25, ComparisonResult::GreaterThan);
+        compare(minus_one, -0.5, ComparisonResult::LessThan);
         // Different bit lengths.
-        let four = NewFromInt(
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        let four = new_from_int(
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             4,
         );
-        let minus_five = NewFromInt(
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        let minus_five = new_from_int(
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             -5,
         );
-        Compare(four, 3.9, comparison_result::kGreaterThan);
-        Compare(four, 1.5, comparison_result::kGreaterThan);
-        Compare(four, 8.0, comparison_result::kLessThan);
-        Compare(four, 16.0, comparison_result::kLessThan);
-        Compare(minus_five, -4.9, comparison_result::kLessThan);
-        Compare(minus_five, -4.0, comparison_result::kLessThan);
-        Compare(minus_five, -25.0, comparison_result::kGreaterThan);
+        compare(four, 3.9, ComparisonResult::GreaterThan);
+        compare(four, 1.5, ComparisonResult::GreaterThan);
+        compare(four, 8.0, ComparisonResult::LessThan);
+        compare(four, 16.0, ComparisonResult::LessThan);
+        compare(minus_five, -4.9, ComparisonResult::LessThan);
+        compare(minus_five, -4.0, ComparisonResult::LessThan);
+        compare(minus_five, -25.0, ComparisonResult::GreaterThan);
         // Same bit length, difference in first digit.
         let big_double: f64 = 4428155326412785451008.0;
-        let mut big = DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-            BigIntLiteral_Isolate(
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        let mut big = DirectHandle::<BigInt>::from_handle(
+            bigint_literal::<Isolate, Factory>(
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
                 c"0xF10D00000000000000".as_ptr(),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        Compare(big, big_double, comparison_result::kGreaterThan);
-        big = DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-            BigIntLiteral_Isolate(
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        compare(big, big_double, ComparisonResult::GreaterThan);
+        big = DirectHandle::<BigInt>::from_handle(
+            bigint_literal::<Isolate, Factory>(
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
                 c"0xE00D00000000000000".as_ptr(),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        Compare(big, big_double, comparison_result::kLessThan);
+        compare(big, big_double, ComparisonResult::LessThan);
         let other_double: f64 = -13758438578910658560.0;
-        let mut other = DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-            BigIntLiteral_Isolate(
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        let mut other = DirectHandle::<BigInt>::from_handle(
+            bigint_literal::<Isolate, Factory>(
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
                 c"-0xBEEFC1FE00000000".as_ptr(),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        Compare(other, other_double, comparison_result::kGreaterThan);
-        other = DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-            BigIntLiteral_Isolate(
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        compare(other, other_double, ComparisonResult::GreaterThan);
+        other = DirectHandle::<BigInt>::from_handle(
+            bigint_literal::<Isolate, Factory>(
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
                 c"-0xBEEFCBFE00000000".as_ptr(),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        Compare(other, other_double, comparison_result::kLessThan);
+        compare(other, other_double, ComparisonResult::LessThan);
         // Same bit length, difference in non-first digit.
-        big = DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-            BigIntLiteral_Isolate(
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        big = DirectHandle::<BigInt>::from_handle(
+            bigint_literal::<Isolate, Factory>(
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
                 c"0xF00D00000000000001".as_ptr(),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        Compare(big, big_double, comparison_result::kGreaterThan);
-        big = DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-            BigIntLiteral_Isolate(
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        compare(big, big_double, ComparisonResult::GreaterThan);
+        big = DirectHandle::<BigInt>::from_handle(
+            bigint_literal::<Isolate, Factory>(
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
                 c"0xF00A00000000000000".as_ptr(),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        Compare(big, big_double, comparison_result::kLessThan);
-        other = DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-            BigIntLiteral_Isolate(
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        compare(big, big_double, ComparisonResult::LessThan);
+        other = DirectHandle::<BigInt>::from_handle(
+            bigint_literal::<Isolate, Factory>(
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
                 c"-0xBEEFCAFE00000001".as_ptr(),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        Compare(other, other_double, comparison_result::kLessThan);
+        compare(other, other_double, ComparisonResult::LessThan);
         // Same bit length, difference in fractional part.
-        Compare(one, 1.5, comparison_result::kLessThan);
-        Compare(minus_one, -1.25, comparison_result::kGreaterThan);
-        big = NewFromInt(
-            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        compare(one, 1.5, ComparisonResult::LessThan);
+        compare(minus_one, -1.25, ComparisonResult::GreaterThan);
+        big = new_from_int(
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::isolate(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             0xF00D00,
         );
-        Compare(big, 15731968.125, comparison_result::kLessThan);
-        Compare(big, 15731967.875, comparison_result::kGreaterThan);
-        big = DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-            BigIntLiteral_Isolate(
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        compare(big, 15731968.125, ComparisonResult::LessThan);
+        compare(big, 15731967.875, ComparisonResult::GreaterThan);
+        big = DirectHandle::<BigInt>::from_handle(
+            bigint_literal::<Isolate, Factory>(
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
                 c"0x123456789AB".as_ptr(),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        Compare(big, 1250999896491.125, comparison_result::kLessThan);
+        compare(big, 1250999896491.125, ComparisonResult::LessThan);
         // Equality!
-        Compare(one, 1.0, comparison_result::kEqual);
-        Compare(minus_one, -1.0, comparison_result::kEqual);
-        big = DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-            BigIntLiteral_Isolate(
-                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        compare(one, 1.0, ComparisonResult::Equal);
+        compare(minus_one, -1.0, ComparisonResult::Equal);
+        big = DirectHandle::<BigInt>::from_handle(
+            bigint_literal::<Isolate, Factory>(
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::isolate(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
                 c"0xF00D00000000000000".as_ptr(),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        Compare(big, big_double, comparison_result::kEqual);
-        Compare(
-            DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-                BigIntLiteral_Isolate(
-                    WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
+        compare(big, big_double, ComparisonResult::Equal);
+        compare(
+            DirectHandle::<BigInt>::from_handle(
+                bigint_literal::<Isolate, Factory>(
+                    WithInternalIsolateMixin::<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >::isolate(
+                        this as *const WithInternalIsolateMixin<
+                            WithIsolateScopeMixinVtable<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >,
+                        >,
                     ),
                     c"0x10000000000000".as_ptr(),
                 )
-                .ToHandleChecked(),
+                .to_handle_checked(),
             ),
             4503599627370496.0,
-            comparison_result::kEqual,
+            ComparisonResult::Equal,
         );
     }
 }
 
-pub static BigIntWithIsolate_CompareToDouble_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BigIntWithIsolate_CompareToDouble_Test_test_info_() {
-    *BigIntWithIsolate_CompareToDouble_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_1e79_81e79);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BigIntWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CompareToDouble".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/numbers/bigint-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 30);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/numbers/bigint-unittest.cc".as_ptr(), 30), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/numbers/bigint-unittest.cc".as_ptr(), 30), __Cr_unique_ptr_1e79_81e79::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<BigIntWithIsolate_CompareToDouble_Test>>(TestFactoryImpl::<BigIntWithIsolate_CompareToDouble_Test>::internal_new_b1151());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        rt::temp!(t_4, UniquePtrBigIntWithIsolateCompareToDoubleTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BigIntWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"CompareToDouble".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/numbers/bigint-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    30,
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
+            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+                c"../../test/unittests/numbers/bigint-unittest.cc".as_ptr(),
+                30,
+            ),
+            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+                c"../../test/unittests/numbers/bigint-unittest.cc".as_ptr(),
+                30,
+            ),
+            UniquePtrBigIntWithIsolateCompareToDoubleTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BigIntWithIsolateCompareToDoubleTest>>(TestFactoryImplVtable::<BigIntWithIsolateCompareToDoubleTest>::new_bigint_with_isolate_compare_to_double_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
-impl BigIntWithIsolate_CompareToDouble_Test {
+impl BigIntWithIsolateCompareToDoubleTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
+    pub unsafe fn construct(this: *mut Self) {
+        WithInternalIsolateMixin::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithInternalIsolateMixin<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const BIGINT_WITH_ISOLATE_COMPARE_TO_DOUBLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithInternalIsolateMixin::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithInternalIsolateMixin<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BigIntWithIsolateCompareToDoubleTestVtable {
+    pub destroy: unsafe fn(*mut BigIntWithIsolateCompareToDoubleTest),
+    pub delete: unsafe fn(*mut BigIntWithIsolateCompareToDoubleTest),
+    pub set_up: unsafe fn(*mut BigIntWithIsolateCompareToDoubleTest),
+    pub tear_down: unsafe fn(*mut BigIntWithIsolateCompareToDoubleTest),
+    pub test_body: unsafe fn(*mut BigIntWithIsolateCompareToDoubleTest),
+    pub setup: unsafe fn(*mut BigIntWithIsolateCompareToDoubleTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static BIGINT_WITH_ISOLATE_COMPARE_TO_DOUBLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<BigIntWithIsolateCompareToDoubleTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: BigIntWithIsolateCompareToDoubleTestVtable {
+        destroy: BigIntWithIsolateCompareToDoubleTest::destroy,
+        delete: |p0| unsafe {
+            BigIntWithIsolateCompareToDoubleTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BigIntWithIsolateCompareToDoubleTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

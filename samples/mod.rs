@@ -1,5 +1,9 @@
+#[cfg(feature = "samples")]
 pub mod copies;
 pub mod cppgc;
+#[cfg(feature = "samples")]
 pub mod hello_world;
+#[cfg(feature = "samples")]
 pub mod process;
+#[cfg(feature = "samples")]
 pub mod shell;

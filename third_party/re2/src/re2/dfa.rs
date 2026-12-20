@@ -4,60 +4,53 @@
 //
 // From third_party/re2/src/re2/dfa.cc
 
-use crate::imports::{absl_lock, absl_unlock, ctor_i8_ptr_i32_LogSeverity, lock_shared, stderr, unlock_shared};
-use crate::lib::__algorithm::sort::sort_i32_ptr;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d8969, __atomic_base_State_ptr_0};
-use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
-use crate::lib::__functional::function::__Cr_function_fn_6c94f;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
-use crate::lib::__vector::vector::vector_i32;
-use crate::lib::deque::__Cr_deque_04573;
-use crate::lib::string::basic_string;
+use crate::imports::{construct_with_file_and_severity, lock, lock_shared, stderr, unlock, unlock_shared};
+use crate::lib::absl::base::call_once::call_once_ptr;
+use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
+use crate::lib::absl::log::internal::log_message::LogMessage;
+use crate::lib::absl::log::internal::voidify::Voidify;
+use crate::lib::absl::strings::internal::str_format::bind::{
+    FormatSpecTemplate, FormatSpecTemplate524292_655355_655355, FormatSpecTemplate524292_655355_655355_2,
+    FormatSpecTemplate655355_655355_524292, FormatSpecTemplate_2,
+};
+use crate::lib::absl::strings::str_format::{
+    f_print_f, f_print_f_2, f_print_f_format_spec_template, str_format, str_format_str,
+};
+use crate::lib::absl::synchronization::mutex::{Mutex, MutexLock};
+use crate::lib::absl::types::span::Span;
+use crate::lib::algorithm::sort_ptr;
+use crate::lib::atomic::{AtomicBaseDFAState, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE};
+use crate::lib::deque::deque;
+use crate::lib::functional::function_70;
+use crate::lib::memory::allocator;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate_524292_655355_374b, FormatSpecTemplate_524292_655355_777d,
-    FormatSpecTemplate_655355_655355_4a7f, str_format_internal_FormatSpecTemplate_19611,
-    str_format_internal_FormatSpecTemplate_9b98b,
-};
-use crate::lib::third_party::abseil_cpp::absl::synchronization::mutex::{Mutex, MutexLock};
-use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::base::call_once::{
-    absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_3cb50,
-    absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_b7137,
-    absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_dc0f5,
-};
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::{
-    FPrintF, FPrintF_MatchKind_string, FPrintF_bool_bool_u32_string_bool, FPrintF_isize_string, FPrintF_string,
-    FPrintF_string_i32_u32_string_bool, FPrintF_string_u32, FPrintF_string_view_bool_e38c, StrFormat_State_ptr,
-    StrFormat_const_i8_ptr_i32, StrFormat_u32,
-};
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::op_eq_const_i32;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, flat_hash_map_State_ptr_i32_d9a3};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_State_ptr_5084};
+use crate::lib::utility::swap_ref;
+use crate::lib::vector::VectorI32Allocator;
+use crate::src::builtins::builtins_array_gen::Call;
+use crate::src::common::globals::AbslHashValue;
+use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind;
+use crate::test_::unittests::copies::lib::absl::strings::str_format::f_print_f_io_file;
+use crate::test_::unittests::copies::lib::absl::types::span;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapI32DFAState, FlatHashMapPolicy};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetDFAState, FlatHashSetPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_FlatHashMapPolicy_State_ptr_i32;
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapI32DFAState;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_eq_iterator_ref_iterator_ref_4462b, container_internal_op_ne_iterator_ref_iterator_ref_c0f7f,
-    raw_hash_set_3b56, raw_hash_set_3b56_iterator, raw_hash_set_FlatHashMapPolicy_State_ptr_i32,
+    RawHashSetDFAState, RawHashSetI32DFAState, RawHashSetIteratorDFAStatePtrFlatHashSetPolicy, eq_4, ne_3,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashImpl, HashStateBase_MixingHashState, MixingHashState};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashImpl, HashStateBase, MixingHashState};
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::prog::{
-    BeginPtr, EndPtr, Prog, Prog_Anchor, Prog_Inst, Prog_MatchKind, kEmptyBeginLine, kEmptyBeginText, kEmptyEndLine,
-    kEmptyEndText, kEmptyNonWordBoundary, kEmptyWordBoundary, kInstAltMatch, kInstByteRange, kInstCapture,
-    kInstEmptyWidth, kInstFail, kInstMatch, kInstNop,
+    EMPTY_BEGIN_LINE, EMPTY_BEGIN_TEXT, EMPTY_END_LINE, EMPTY_END_TEXT, EMPTY_NON_WORD_BOUNDARY, EMPTY_WORD_BOUNDARY,
+    InstOp, Prog, ProgAnchor, ProgInst, ProgMatchKind, begin_ptr, end_ptr,
 };
 use crate::third_party::re2::src::re2::re2::{
-    DFASearchFailure, DFAStateCacheReset, GetDFASearchFailureHook, GetDFAStateCacheResetHook,
+    DFASearchFailure, DFAStateCacheReset, get_dfa_search_failure_hook, get_dfa_state_cache_reset_hook,
 };
-use crate::third_party::re2::src::re2::sparse_set::SparseSet;
-use crate::third_party::re2::src::util::strutil::PrefixSuccessor;
+use crate::third_party::re2::src::re2::sparse_set::SparseSetT;
+use crate::third_party::re2::src::util::strutil::prefix_successor;
 
 // A DFA (deterministic finite automaton)-based regular expression search.
 //
@@ -78,20 +71,20 @@ use crate::third_party::re2::src::util::strutil::PrefixSuccessor;
 //
 // See http://swtch.com/~rsc/regexp/ for a very bare-bones equivalent.
 
-// Silence "zero-sized array in struct/union" warning for DFA::State::next_.
+// Silence "zero-sized array in struct/union" warning for DFA::State::next.
 
 /// Controls whether the DFA should bail out early if the NFA would be faster.
-pub static dfa_should_bail_when_slow: rt::Global<bool> = rt::Global::new(true);
+pub static DFA_SHOULD_BAIL_WHEN_SLOW: rt::Global<bool> = rt::Global::new(true);
 
 impl Prog {
     /// Controls whether the DFA should bail out early if the NFA would be faster.
     /// FOR TESTING ONLY.
-    pub unsafe fn TESTING_ONLY_set_dfa_should_bail_when_slow(b: bool) { *dfa_should_bail_when_slow.p() = b; }
+    pub unsafe fn testing_only_set_dfa_should_bail_when_slow(b: bool) { *DFA_SHOULD_BAIL_WHEN_SLOW.p() = b; }
 }
 
 /// Changing this to true compiles in prints that trace execution of the DFA.
 /// Generates a lot of output -- only useful for debugging.
-pub const ExtraDebug: bool = false;
+pub const EXTRA_DEBUG: bool = false;
 
 /// A DFA implementation of a regular expression program.
 /// Since this is entirely a forward declaration mandated by C++,
@@ -102,166 +95,151 @@ pub const ExtraDebug: bool = false;
 pub struct DFA {
     /// Constant after initialization.
     /// The regular expression program to run.
-    pub prog_: *mut Prog,
+    pub prog: *mut Prog,
     /// The kind of DFA.
-    pub kind_: Prog_MatchKind,
+    pub kind: ProgMatchKind,
     /// initialization failed (out of memory)
-    pub init_failed_: bool,
-    /// mutex_ >= cache_mutex_.r
-    pub mutex_: Mutex,
-    /// Scratch areas, protected by mutex_.
+    pub init_failed: bool,
+    /// mutex >= cache_mutex.r
+    pub mutex: Mutex,
+    /// Scratch areas, protected by mutex.
     /// Two pre-allocated work queues.
-    pub q0_: *mut DFA_Workq,
-    pub q1_: *mut DFA_Workq,
-    /// Pre-allocated stack for AddToQueue
-    pub stack_: PODArray<i32>,
+    pub q0: *mut DFAWorkq,
+    pub q1: *mut DFAWorkq,
+    /// Pre-allocated stack for add_to_queue
+    pub stack: PODArray<i32>,
     /// State* cache.  Many threads use and add to the cache simultaneously,
-    /// holding cache_mutex_ for reading and mutex_ (above) when adding.
+    /// holding cache_mutex for reading and mutex (above) when adding.
     /// If the cache fills and needs to be discarded, the discarding is done
-    /// while holding cache_mutex_ for writing, to avoid interrupting other
-    /// readers.  Any State* pointers are only valid while cache_mutex_
+    /// while holding cache_mutex for writing, to avoid interrupting other
+    /// readers.  Any State* pointers are only valid while cache_mutex
     /// is held.
-    pub cache_mutex_: Mutex,
+    pub cache_mutex: Mutex,
     /// Total memory budget for all States.
-    pub mem_budget_: isize,
+    pub mem_budget: isize,
     /// Amount of memory remaining for new States.
-    pub state_budget_: isize,
+    pub state_budget: isize,
     /// All States computed so far.
-    pub state_cache_: flat_hash_set_State_ptr_5084,
-    pub start_: [DFA_StartInfo; DFA::kMaxStart as usize],
-}
-
-impl DFA {
-    #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { !(*this).init_failed_ }
+    pub state_cache: FlatHashSetDFAState,
+    pub start: [StartInfo; DFA::MAX_START as usize],
 }
 
 /// A single DFA state.  The DFA is represented as a graph of these
-/// States, linked by the next_ pointers.  If in state s and reading
-/// byte c, the next state should be s->next_[c].
+/// States, linked by the next pointers.  If in state s and reading
+/// byte c, the next state should be s->next[c].
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DFA_State {
+pub struct DFAState {
     /// Instruction pointers in the state.
-    pub inst_: *mut i32,
-    /// # of inst_ pointers.
-    pub ninst_: i32,
+    pub inst: *mut i32,
+    /// # of inst pointers.
+    pub ninst: i32,
     /// Empty string bitfield flags in effect on the way
-    /// into this state, along with kFlagMatch if this
+    /// into this state, along with FLAG_MATCH if this
     /// is a matching state.
-    pub flag_: u32,
+    pub flag: u32,
     /// Outgoing arrows from State,
     /// one per input byte class
-    pub next_: [__Cr_atomic_d8969<*mut DFA_State>; 0],
+    pub next: [AtomicPtr<*mut DFAState>; 0],
 }
 
-impl DFA_State {
+impl DFAState {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            inst_: std::ptr::null_mut::<i32>(),
-            ninst_: 0,
-            flag_: 0,
-            next_: rt::zeroed!([__Cr_atomic_d8969<*mut Self>; 0]),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn IsMatch(this: *const Self) -> bool { ((*this).flag_ & DFA::kFlagMatch) != 0 }
+    pub unsafe fn is_match(this: *const Self) -> bool { ((*this).flag & DFA::FLAG_MATCH) != 0 }
 }
 
 #[inline]
-pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, a: *const DFA_State) -> MixingHashState {
-    let ainst = <Span<i32>>::new_T_usize((*a).inst_, (*a).ninst_ as usize);
-    HashStateBase_MixingHashState::combine_u32_Span_const_i32(h, &raw const (*a).flag_, ainst)
+pub unsafe fn absl_hash_value(h: MixingHashState, a: *const DFAState) -> MixingHashState {
+    let ainst = <Span<i32>>::with_array((*a).inst, (*a).ninst as usize);
+    HashStateBase::combine_with_value_u32(h, &raw const (*a).flag, ainst)
 }
 
 #[inline]
-pub unsafe fn op_eq(a: *const DFA_State, b: *const DFA_State) -> bool {
-    let ainst = <Span<i32>>::new_T_usize((*a).inst_, (*a).ninst_ as usize);
-    let binst = <Span<i32>>::new_T_usize((*b).inst_, (*b).ninst_ as usize);
-    a == b || ((*a).flag_ == (*b).flag_ && op_eq_const_i32(ainst, binst))
+pub unsafe fn eq(a: *const DFAState, b: *const DFAState) -> bool {
+    let ainst = <Span<i32>>::with_array((*a).inst, (*a).ninst as usize);
+    let binst = <Span<i32>>::with_array((*b).inst, (*b).ninst as usize);
+    a == b || ((*a).flag == (*b).flag && span::eq(ainst, binst))
 }
 
-pub type DFA_Enum_144 = u32;
+pub type DFAEnum = u32;
 impl DFA {
     /// imaginary byte at end of text
-    pub const kByteEndText: DFA_Enum_144 = 256;
-    /// State.flag_: bits holding kEmptyXXX flags
-    pub const kFlagEmptyMask: DFA_Enum_144 = 0xFF;
-    /// State.flag_: this is a matching state
-    pub const kFlagMatch: DFA_Enum_144 = 0x0100;
-    /// State.flag_: last byte was a word char
-    pub const kFlagLastWord: DFA_Enum_144 = 0x0200;
+    pub const BYTE_END_TEXT: DFAEnum = 256;
+    /// State.flag: bits holding kEmptyXXX flags
+    pub const FLAG_EMPTY_MASK: DFAEnum = 0xFF;
+    /// State.flag: this is a matching state
+    pub const FLAG_MATCH: DFAEnum = 0x0100;
+    /// State.flag: last byte was a word char
+    pub const FLAG_LAST_WORD: DFAEnum = 0x0200;
     /// needed kEmpty bits are or'ed in shifted left
-    pub const kFlagNeedShift: DFA_Enum_144 = 16;
+    pub const FLAG_NEED_SHIFT: DFAEnum = 16;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DFA_StateHash {
+pub struct StateHash {
     pub _empty: u8,
 }
 
-impl DFA_StateHash {
+impl StateHash {
     #[inline]
-    pub unsafe fn call(self, a: *const DFA_State) -> usize {
-        HashImpl::<DFA_State> { _empty: 0, _of: std::marker::PhantomData }.call_State_ref(a)
+    pub unsafe fn call(self, a: *const DFAState) -> usize {
+        HashImpl::<DFAState> { _empty: 0, _of: std::marker::PhantomData }.call::<*const DFAState>(a)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DFA_StateEqual {
+pub struct StateEqual {
     pub _empty: u8,
 }
 
-impl DFA_StateEqual {
+impl StateEqual {
     #[inline]
-    pub unsafe fn call(self, a: *const DFA_State, b: *const DFA_State) -> bool { op_eq(a, b) }
+    pub unsafe fn call(self, a: *const DFAState, b: *const DFAState) -> bool { eq(a, b) }
 }
 
-pub type DFA_Enum_174 = u32;
+pub type DFAEnum_2 = u32;
 impl DFA {
-    /// Indices into start_ for unanchored searches.
-    /// Add kStartAnchored for anchored searches.
+    /// Indices into start for unanchored searches.
+    /// Add START_ANCHORED for anchored searches.
     /// text at beginning of context
-    pub const kStartBeginText: DFA_Enum_174 = 0;
+    pub const START_BEGIN_TEXT: DFAEnum_2 = 0;
     /// text at beginning of line
-    pub const kStartBeginLine: DFA_Enum_174 = 2;
+    pub const START_BEGIN_LINE: DFAEnum_2 = 2;
     /// text follows a word character
-    pub const kStartAfterWordChar: DFA_Enum_174 = 4;
+    pub const START_AFTER_WORD_CHAR: DFAEnum_2 = 4;
     /// text follows non-word character
-    pub const kStartAfterNonWordChar: DFA_Enum_174 = 6;
-    pub const kMaxStart: DFA_Enum_174 = 8;
-    pub const kStartAnchored: DFA_Enum_174 = 1;
+    pub const START_AFTER_NON_WORD_CHAR: DFAEnum_2 = 6;
+    pub const MAX_START: DFAEnum_2 = 8;
+    pub const START_ANCHORED: DFAEnum_2 = 1;
 }
 
 /// Search parameters
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DFA_SearchParams {
-    pub text: basic_string_view<i8, char_traits_i8>,
-    pub context: basic_string_view<i8, char_traits_i8>,
+pub struct SearchParams {
+    pub text: basic_string_view<i8, CharTraitsI8>,
+    pub context: basic_string_view<i8, CharTraitsI8>,
     pub anchored: bool,
     pub can_prefix_accel: bool,
     pub want_earliest_match: bool,
     pub run_forward: bool,
-    pub start: *mut DFA_State,
-    pub cache_lock: *mut DFA_RWLocker,
+    pub start: *mut DFAState,
+    pub cache_lock: *mut RWLocker,
     /// "out" parameter: whether search gave up
     pub failed: bool,
     /// "out" parameter: end pointer for match
     pub ep: *const i8,
-    pub matches: *mut SparseSet,
+    pub matches: *mut SparseSetT,
 }
 
-impl DFA_SearchParams {
+impl SearchParams {
     #[inline]
     pub unsafe fn new(
-        text: basic_string_view<i8, char_traits_i8>,
-        context: basic_string_view<i8, char_traits_i8>,
-        cache_lock: *mut DFA_RWLocker,
+        text: basic_string_view<i8, CharTraitsI8>,
+        context: basic_string_view<i8, CharTraitsI8>,
+        cache_lock: *mut RWLocker,
     ) -> Self {
         Self {
             text,
@@ -270,51 +248,66 @@ impl DFA_SearchParams {
             can_prefix_accel: false,
             want_earliest_match: false,
             run_forward: false,
-            start: std::ptr::null_mut::<DFA_State>(),
+            start: std::ptr::null_mut::<DFAState>(),
             cache_lock,
             failed: false,
             ep: std::ptr::null::<i8>(),
-            matches: std::ptr::null_mut::<SparseSet>(),
+            matches: std::ptr::null_mut::<SparseSetT>(),
         }
     }
 }
 
 /// Before each search, the parameters to Search are analyzed by
-/// AnalyzeSearch to determine the state in which to start.
+/// analyze_search to determine the state in which to start.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DFA_StartInfo {
-    pub start: __Cr_atomic_d8969<*mut DFA_State>,
+pub struct StartInfo {
+    pub start: AtomicPtr<*mut DFAState>,
 }
 
-impl DFA_StartInfo {
+impl StartInfo {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { start: AtomicPtr::<*mut DFAState>::from_d(std::ptr::null_mut::<DFAState>()) } }
+}
+
+impl DFA {
+    #[inline]
+    pub unsafe fn ok(this: *const Self) -> bool { !(*this).init_failed }
+}
+
+impl DFAState {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { start: __Cr_atomic_d8969::<*mut DFA_State>::new_T(std::ptr::null_mut::<DFA_State>()) }
+        Self { inst: std::ptr::null_mut::<i32>(), ninst: 0, flag: 0, next: rt::zeroed!([AtomicPtr<*mut Self>; 0]) }
     }
 }
 
 impl DFA {
-    /// Looks up bytes in bytemap_ but handles case c == kByteEndText too.
+    /// Looks up bytes in bytemap but handles case c == BYTE_END_TEXT too.
     #[inline]
-    pub unsafe fn ByteMap(this: *mut Self, c: i32) -> i32 {
-        if c == Self::kByteEndText as i32 {
-            return Prog::bytemap_range((*this).prog_);
+    pub unsafe fn byte_map(this: *mut Self, c: i32) -> i32 {
+        if c == Self::BYTE_END_TEXT as i32 {
+            return Prog::bytemap_range((*this).prog);
         }
-        *Prog::bytemap((*this).prog_).offset(c as isize) as i32
+        *Prog::bytemap((*this).prog).offset(c as isize) as i32
     }
+}
+
+impl AbslHashValue<*const DFAState> for MixingHashState {
+    #[inline(always)]
+    unsafe fn absl_hash_value(h: Self, a: *const DFAState) -> Self { absl_hash_value(h, a) }
 }
 
 /// Shorthand for casting to uint8_t*.
 #[inline]
-pub unsafe fn BytePtr(v: *const rt::c_void) -> *const u8 { v as *const u8 }
+pub unsafe fn byte_ptr(v: *const rt::c_void) -> *const u8 { v as *const u8 }
 
 // Work queues
 
 // Marks separate thread groups of different priority
 // in the work queue when in leftmost-longest matching mode.
 
-// Separates the match IDs from the instructions in inst_.
+// Separates the match IDs from the instructions in inst.
 // Used only for "many match" DFA states.
 
 /// Internally, the DFA uses a sparse array of
@@ -324,159 +317,153 @@ pub unsafe fn BytePtr(v: *const rt::c_void) -> *const u8 { v as *const u8 }
 /// locations in the string (earlier locations first).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DFA_Workq {
-    pub base: SparseSet,
+pub struct DFAWorkq {
+    pub base: SparseSetT,
     /// size excluding marks
-    pub n_: i32,
+    pub n: i32,
     /// maximum number of marks
-    pub maxmark_: i32,
+    pub maxmark: i32,
     /// id of next mark
-    pub nextmark_: i32,
+    pub nextmark: i32,
     /// last inserted was mark
-    pub last_was_mark_: bool,
+    pub last_was_mark: bool,
 }
 
-impl DFA_Workq {
+impl DFAWorkq {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SparseSet::dtor(this as *mut SparseSet); }
+    pub unsafe fn destroy(this: *mut Self) { SparseSetT::destroy(this as *mut SparseSetT); }
 
     /// Constructor: n is number of normal slots, maxmark number of mark slots.
     #[inline]
     pub unsafe fn new(n: i32, maxmark: i32) -> Self {
-        Self {
-            base: SparseSet::new(n.wrapping_add(maxmark)),
-            n_: n,
-            maxmark_: maxmark,
-            nextmark_: n,
-            last_was_mark_: true,
-        }
+        Self { base: SparseSetT::new(n.wrapping_add(maxmark)), n, maxmark, nextmark: n, last_was_mark: true }
     }
 
     #[inline]
-    pub unsafe fn is_mark(this: *mut Self, i: i32) -> bool { i >= (*this).n_ }
+    pub unsafe fn is_mark(this: *mut Self, i: i32) -> bool { i >= (*this).n }
 
     #[inline]
-    pub unsafe fn maxmark(this: *mut Self) -> i32 { (*this).maxmark_ }
+    pub unsafe fn maxmark(this: *mut Self) -> i32 { (*this).maxmark }
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        SparseSet::clear(this as *mut SparseSet);
-        (*this).nextmark_ = (*this).n_;
+        SparseSetT::clear(this as *mut SparseSetT);
+        (*this).nextmark = (*this).n;
     }
 
     #[inline]
     pub unsafe fn mark(this: *mut Self) {
-        if (*this).last_was_mark_ {
+        if (*this).last_was_mark {
             return;
         }
-        (*this).last_was_mark_ = false;
-        let v_1 = (*this).nextmark_;
-        (*this).nextmark_ = v_1.wrapping_add(1);
-        SparseSet::insert_new(this as *mut SparseSet, v_1);
+        (*this).last_was_mark = false;
+        let v = (*this).nextmark;
+        (*this).nextmark = v.wrapping_add(1);
+        SparseSetT::insert_new(this as *mut SparseSetT, v);
     }
 
     #[inline]
-    pub unsafe fn size(this: *mut Self) -> i32 { (*this).n_.wrapping_add((*this).maxmark_) }
+    pub unsafe fn size(this: *mut Self) -> i32 { (*this).n.wrapping_add((*this).maxmark) }
 
     #[inline]
     pub unsafe fn insert_new(this: *mut Self, id: i32) {
-        (*this).last_was_mark_ = false;
-        SparseSet::insert_new(this as *mut SparseSet, id);
+        (*this).last_was_mark = false;
+        SparseSetT::insert_new(this as *mut SparseSetT, id);
     }
 }
 
 impl DFA {
-    pub unsafe fn ctor(this: *mut Self, prog: *mut Prog, kind: Prog_MatchKind, max_mem: isize) {
-        (*this).prog_ = prog;
-        (*this).kind_ = kind;
-        (*this).init_failed_ = false;
-        (*this).mutex_ = Mutex::new();
-        (*this).q0_ = std::ptr::null_mut::<DFA_Workq>();
-        (*this).q1_ = std::ptr::null_mut::<DFA_Workq>();
-        (*this).stack_ = PODArray::<i32>::new();
-        (*this).cache_mutex_ = Mutex::new();
-        (*this).mem_budget_ = max_mem;
-        (*this).state_cache_ = flat_hash_set_State_ptr_5084::absl_new_510c9();
-        rt::construct_array(&raw mut (*this).start_ as *mut DFA_StartInfo, rt::len(&raw const (*this).start_), |e_1| {
-            *e_1 = DFA_StartInfo::new()
+    pub unsafe fn construct(this: *mut Self, prog: *mut Prog, kind: ProgMatchKind, max_mem: isize) {
+        (*this).prog = prog;
+        (*this).kind = kind;
+        (*this).init_failed = false;
+        (*this).mutex = Mutex::new();
+        (*this).q0 = std::ptr::null_mut::<DFAWorkq>();
+        (*this).q1 = std::ptr::null_mut::<DFAWorkq>();
+        (*this).stack = PODArray::<i32>::new();
+        (*this).cache_mutex = Mutex::new();
+        (*this).mem_budget = max_mem;
+        (*this).state_cache = FlatHashSetDFAState::new();
+        rt::construct_array(&raw mut (*this).start as *mut StartInfo, rt::len(&raw const (*this).start), |e_1| {
+            *e_1 = StartInfo::new()
         });
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_5, basic_string<i8>);
-                let a_2 = *stderr.p();
-                let t_7 =
-                    str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"\nkind %d\n%s\n".as_ptr());
-                let p_4 = &raw const (*this).kind_;
-                Prog::DumpUnanchored(t_5.p(), (*this).prog_);
-                let a_6 = t_5.live() as *const basic_string<i8>;
-                FPrintF_MatchKind_string(a_2, &raw const t_7, *p_4, a_6);
+                rt::temp!(t, basic_string<i8>);
+                let a = *stderr.p();
+                let t_2 = FormatSpecTemplate_2::<655355, 524292>::new(c"\nkind %d\n%s\n".as_ptr());
+                let p = &raw const (*this).kind;
+                Prog::dump_unanchored(t.p(), (*this).prog);
+                let a_2 = t.live() as *const basic_string<i8>;
+                f_print_f_format_spec_template::<655355, 524292, ProgMatchKind, basic_string<i8>, ProgMatchKind>(
+                    a,
+                    &raw const t_2,
+                    *p,
+                    a_2,
+                );
             }
         }
         let mut nmark: i32 = 0;
-        if (*this).kind_ == Prog::kLongestMatch {
-            nmark = Prog::size((*this).prog_);
+        if matches!((*this).kind, ProgMatchKind::LongestMatch) {
+            nmark = Prog::size((*this).prog);
         }
-        // See DFA::AddToQueue() for why this is so.
-        let nstack = Prog::inst_count((*this).prog_, kInstCapture)
-            .wrapping_add(Prog::inst_count((*this).prog_, kInstEmptyWidth))
-            .wrapping_add(Prog::inst_count((*this).prog_, kInstNop))
+        // See DFA::add_to_queue() for why this is so.
+        let nstack = Prog::inst_count((*this).prog, InstOp::InstCapture)
+            .wrapping_add(Prog::inst_count((*this).prog, InstOp::InstEmptyWidth))
+            .wrapping_add(Prog::inst_count((*this).prog, InstOp::InstNop))
             .wrapping_add(nmark)
             .wrapping_add(1); // + 1 for start inst
         // Account for space needed for DFA, q0, q1, stack.
-        (*this).mem_budget_ = (*this).mem_budget_.wrapping_sub(size_of::<Self>() as isize);
-        (*this).mem_budget_ = ((*this).mem_budget_ as usize).wrapping_sub(
-            (Prog::size((*this).prog_).wrapping_add(nmark) as usize)
+        (*this).mem_budget = (*this).mem_budget.wrapping_sub(size_of::<Self>() as isize);
+        (*this).mem_budget = ((*this).mem_budget as usize).wrapping_sub(
+            (Prog::size((*this).prog).wrapping_add(nmark) as usize)
                 .wrapping_mul(size_of::<i32>() + size_of::<i32>())
                 .wrapping_mul(2),
         ) as isize; // q0, q1
-        (*this).mem_budget_ =
-            (*this).mem_budget_.wrapping_sub((nstack as isize).wrapping_mul(size_of::<i32>() as isize)); // stack
-        if (*this).mem_budget_ < 0 {
-            (*this).init_failed_ = true;
+        (*this).mem_budget = (*this).mem_budget.wrapping_sub((nstack as isize).wrapping_mul(size_of::<i32>() as isize)); // stack
+        if (*this).mem_budget < 0 {
+            (*this).init_failed = true;
             return;
         }
-        (*this).state_budget_ = (*this).mem_budget_;
+        (*this).state_budget = (*this).mem_budget;
         // Make sure there is a reasonable amount of working room left.
         // At minimum, the search requires room for two states in order
         // to limp along, restarting frequently.  We'll get better performance
         // if there is room for a larger number of states, say 20.
         // Note that a state stores list heads only, so we use the program
         // list count for the upper bound, not the program size.
-        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1); // + 1 for kByteEndText slot
-        let one_state = size_of::<DFA_State>()
-            .wrapping_add((nnext as usize).wrapping_mul(size_of::<__Cr_atomic_d8969<*mut DFA_State>>()))
-            .wrapping_add((Prog::list_count((*this).prog_).wrapping_add(nmark) as usize).wrapping_mul(size_of::<i32>()))
+        let nnext = Prog::bytemap_range((*this).prog).wrapping_add(1); // + 1 for BYTE_END_TEXT slot
+        let one_state = size_of::<DFAState>()
+            .wrapping_add((nnext as usize).wrapping_mul(size_of::<AtomicPtr<*mut DFAState>>()))
+            .wrapping_add((Prog::list_count((*this).prog).wrapping_add(nmark) as usize).wrapping_mul(size_of::<i32>()))
             as isize;
-        if (*this).state_budget_ < 20isize.wrapping_mul(one_state) {
-            (*this).init_failed_ = true;
+        if (*this).state_budget < 20isize.wrapping_mul(one_state) {
+            (*this).init_failed = true;
             return;
         }
-        (*this).q0_ = rt::new_at(
-            rt::operator_new(size_of::<DFA_Workq>()) as *mut DFA_Workq,
-            DFA_Workq::new(Prog::size((*this).prog_), nmark),
+        (*this).q0 = rt::new_at(
+            rt::operator_new(size_of::<DFAWorkq>()) as *mut DFAWorkq,
+            DFAWorkq::new(Prog::size((*this).prog), nmark),
         );
-        (*this).q1_ = rt::new_at(
-            rt::operator_new(size_of::<DFA_Workq>()) as *mut DFA_Workq,
-            DFA_Workq::new(Prog::size((*this).prog_), nmark),
+        (*this).q1 = rt::new_at(
+            rt::operator_new(size_of::<DFAWorkq>()) as *mut DFAWorkq,
+            DFAWorkq::new(Prog::size((*this).prog), nmark),
         );
-        PODArray::<i32>::op_assign(
-            &raw mut (*this).stack_,
-            &mut rt::scoped(PODArray::<i32>::re2_new_i32_9ff9b(nstack)).0,
-        );
+        PODArray::<i32>::assign_move(&raw mut (*this).stack, &mut rt::scoped(PODArray::<i32>::with_len(nstack)).0);
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        if !(*this).q0_.is_null() {
-            DFA_Workq::dtor((*this).q0_);
-            rt::operator_delete((*this).q0_ as *mut rt::c_void);
+    pub unsafe fn destroy(this: *mut Self) {
+        if !(*this).q0.is_null() {
+            DFAWorkq::destroy((*this).q0);
+            rt::operator_delete((*this).q0 as *mut rt::c_void);
         }
-        if !(*this).q1_.is_null() {
-            DFA_Workq::dtor((*this).q1_);
-            rt::operator_delete((*this).q1_ as *mut rt::c_void);
+        if !(*this).q1.is_null() {
+            DFAWorkq::destroy((*this).q1);
+            rt::operator_delete((*this).q1 as *mut rt::c_void);
         }
-        Self::ClearCache(this);
-        flat_hash_set_State_ptr_5084::absl_dtor_ee225(&raw mut (*this).state_cache_);
-        PODArray::<i32>::dtor(&raw mut (*this).stack_);
+        Self::clear_cache(this);
+        FlatHashSetDFAState::destroy_4::<0>(&raw mut (*this).state_cache);
+        PODArray::<i32>::destroy(&raw mut (*this).stack);
     }
 
     // In the DFA state graph, s->next[c] == NULL means that the
@@ -491,29 +478,29 @@ impl DFA {
 
     /// For debugging, returns a text representation of a Workq.
     /// For debugging, returns a string representation of the work queue.
-    pub unsafe fn DumpWorkq(ret: *mut basic_string<i8>, q: *mut DFA_Workq) {
-        <basic_string<i8>>::ctor(ret);
+    pub unsafe fn dump_workq(ret: *mut basic_string<i8>, q: *mut DFAWorkq) {
+        <basic_string<i8>>::construct(ret);
         let _s = rt::guard(ret);
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
-        let mut it = SparseSet::begin(q as *mut SparseSet);
-        while it != SparseSet::end(q as *mut SparseSet) {
-            if DFA_Workq::is_mark(q, *it) {
-                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"|".as_ptr());
+        let mut it = SparseSetT::begin(q as *mut SparseSetT);
+        while it != SparseSetT::end(q as *mut SparseSetT) {
+            if DFAWorkq::is_mark(q, *it) {
+                <basic_string<i8>>::add_assign_2(ret, c"|".as_ptr());
                 sep = rt::EMPTY.as_ptr();
             } else {
                 {
-                    let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<262148, 655355>);
-                    rt::temp!(t_1, basic_string<i8>);
-                    StrFormat_const_i8_ptr_i32(
-                        t_1.p(),
+                    let mut t = rt::room!(FormatSpecTemplate_2<262148, 655355>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    str_format_str::<655355, i32>(
+                        t_2.p(),
                         {
-                            t_2 = str_format_internal_FormatSpecTemplate_9b98b::<262148, 655355>::new(c"%s%d".as_ptr());
-                            &raw const t_2
+                            t = FormatSpecTemplate_2::<262148, 655355>::new(c"%s%d".as_ptr());
+                            &raw const t
                         },
                         sep,
                         it,
                     );
-                    <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
+                    <basic_string<i8>>::add_assign(ret, t_2.live());
                 }
                 sep = c",".as_ptr();
             }
@@ -524,74 +511,74 @@ impl DFA {
 
     /// For debugging, returns a text representation of State.
     /// For debugging, returns a string representation of the state.
-    pub unsafe fn DumpState(ret: *mut basic_string<i8>, state: *mut DFA_State) {
+    pub unsafe fn dump_state(ret: *mut basic_string<i8>, state: *mut DFAState) {
         if state.is_null() {
-            <basic_string<i8>>::ctor_0(ret, c"_".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::construct_with_s(ret, c"_".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        if state == 1usize as *mut DFA_State {
-            <basic_string<i8>>::ctor_0(ret, c"X".as_ptr(), rt::zeroed!(allocator<i8>));
+        if state == 1usize as *mut DFAState {
+            <basic_string<i8>>::construct_with_s(ret, c"X".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        if state == 2usize as *mut DFA_State {
-            <basic_string<i8>>::ctor_0(ret, c"*".as_ptr(), rt::zeroed!(allocator<i8>));
+        if state == 2usize as *mut DFAState {
+            <basic_string<i8>>::construct_with_s(ret, c"*".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        <basic_string<i8>>::ctor(ret);
+        <basic_string<i8>>::construct(ret);
         let _s = rt::guard(ret);
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
         {
-            let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_19611<262144>);
-            rt::temp!(t_1, basic_string<i8>);
-            StrFormat_State_ptr(
-                t_1.p(),
+            let mut t = rt::room!(FormatSpecTemplate<262144>);
+            rt::temp!(t_2, basic_string<i8>);
+            str_format::<262144, *mut DFAState, *mut DFAState>(
+                t_2.p(),
                 {
-                    t_2 = str_format_internal_FormatSpecTemplate_19611::<262144>::new(c"(%p)".as_ptr());
-                    &raw const t_2
+                    t = FormatSpecTemplate::<262144>::new(c"(%p)".as_ptr());
+                    &raw const t
                 },
                 state,
             );
-            <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
+            <basic_string<i8>>::add_assign(ret, t_2.live());
         }
         let mut i: i32 = 0;
-        while i < (*state).ninst_ {
-            if *(*state).inst_.offset(i as isize) == -1 {
-                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"|".as_ptr());
+        while i < (*state).ninst {
+            if *(*state).inst.offset(i as isize) == -1 {
+                <basic_string<i8>>::add_assign_2(ret, c"|".as_ptr());
                 sep = rt::EMPTY.as_ptr();
-            } else if *(*state).inst_.offset(i as isize) == -2 {
-                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"||".as_ptr());
+            } else if *(*state).inst.offset(i as isize) == -2 {
+                <basic_string<i8>>::add_assign_2(ret, c"||".as_ptr());
                 sep = rt::EMPTY.as_ptr();
             } else {
                 {
-                    let mut t_4 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<262148, 655355>);
-                    rt::temp!(t_3, basic_string<i8>);
-                    StrFormat_const_i8_ptr_i32(
-                        t_3.p(),
+                    let mut t = rt::room!(FormatSpecTemplate_2<262148, 655355>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    str_format_str::<655355, i32>(
+                        t_2.p(),
                         {
-                            t_4 = str_format_internal_FormatSpecTemplate_9b98b::<262148, 655355>::new(c"%s%d".as_ptr());
-                            &raw const t_4
+                            t = FormatSpecTemplate_2::<262148, 655355>::new(c"%s%d".as_ptr());
+                            &raw const t
                         },
                         sep,
-                        (*state).inst_.offset(i as isize),
+                        (*state).inst.offset(i as isize),
                     );
-                    <basic_string<i8>>::op_add_assign_string_ref(ret, t_3.live());
+                    <basic_string<i8>>::add_assign(ret, t_2.live());
                 }
                 sep = c",".as_ptr();
             }
             i += 1;
         }
         {
-            let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
-            rt::temp!(t_5, basic_string<i8>);
-            StrFormat_u32(
-                t_5.p(),
+            let mut t = rt::room!(FormatSpecTemplate<655355>);
+            rt::temp!(t_2, basic_string<i8>);
+            str_format::<655355, *const u32, u32>(
+                t_2.p(),
                 {
-                    t_6 = str_format_internal_FormatSpecTemplate_19611::<655355>::new(c" flag=%#x".as_ptr());
-                    &raw const t_6
+                    t = FormatSpecTemplate::<655355>::new(c" flag=%#x".as_ptr());
+                    &raw const t
                 },
-                &raw const (*state).flag_,
+                &raw const (*state).flag,
             );
-            <basic_string<i8>>::op_add_assign_string_ref(ret, t_5.live());
+            <basic_string<i8>>::add_assign(ret, t_2.live());
         }
         core::mem::forget(_s);
     }
@@ -601,7 +588,7 @@ impl DFA {
     // DFA state graph construction.
     //
     // The DFA state graph is a heavily-linked collection of State* structures.
-    // The state_cache_ is a set of all the State structures ever allocated,
+    // The state_cache is a set of all the State structures ever allocated,
     // so that if the same state is reached by two different paths,
     // the same State structure can be used.  This reduces allocation
     // requirements and also avoids duplication of effort across the two
@@ -617,22 +604,22 @@ impl DFA {
     // implementations like PCRE, which try one possible regular expression
     // execution, then another, then another, stopping when one of them succeeds.
     // The DFA execution tries these many executions in parallel, representing
-    // each by an instruction id.  These pointers are ordered in the State.inst_
+    // each by an instruction id.  These pointers are ordered in the State.inst
     // list in the same order that the executions would happen in a backtracking
-    // search: if a match is found during execution of inst_[2], inst_[i] for i>=3
+    // search: if a match is found during execution of inst[2], inst[i] for i>=3
     // can be discarded.
     //
     // Textbooks also typically do not consider context-aware empty string operators
     // like ^ or $.  These are handled by the flag word, which specifies the set
     // of empty-string operators that should be matched when executing at the
     // current text position.  These flag bits are defined in prog.h.
-    // The flag word also contains two DFA-specific bits: kFlagMatch if the state
-    // is a matching state (one that reached a kInstMatch in the program)
-    // and kFlagLastWord if the last processed byte was a word character, for the
+    // The flag word also contains two DFA-specific bits: FLAG_MATCH if the state
+    // is a matching state (one that reached a InstMatch in the program)
+    // and FLAG_LAST_WORD if the last processed byte was a word character, for the
     // implementation of \B and \b.
     //
     // The flag word also contains, shifted up 16 bits, the bits looked for by
-    // any kInstEmptyWidth instructions in the state.  These provide a useful
+    // any InstEmptyWidth instructions in the state.  These provide a useful
     // summary indicating when new flags might be useful.
     //
     // The permanent representation of a State's instruction ids is just an array,
@@ -652,120 +639,120 @@ impl DFA {
     // This is implemented by separating different sets with Mark pointers.
 
     /// Looks up and returns the State corresponding to a Workq.
-    /// L >= mutex_
+    /// L >= mutex
     /// Looks in the State cache for a State matching q, flag.
     /// If one is found, returns it.  If one is not found, allocates one,
     /// inserts it in the cache, and returns it.
     /// If mq is not null, MatchSep and the match IDs in mq will be appended
     /// to the State.
-    pub unsafe fn WorkqToCachedState(
+    pub unsafe fn workq_to_cached_state(
         this: *mut Self,
-        q: *mut DFA_Workq,
-        mq: *mut DFA_Workq,
+        q: *mut DFAWorkq,
+        mq: *mut DFAWorkq,
         mut flag: u32,
-    ) -> *mut DFA_State {
-        // mutex_.AssertHeld();
+    ) -> *mut DFAState {
+        // mutex.assert_held();
 
         // Construct array of instruction ids for the new state.
-        // In some cases, kInstAltMatch may trigger an upgrade to FullMatchState.
-        // Otherwise, "compress" q down to list heads for storage; StateToWorkq()
+        // In some cases, InstAltMatch may trigger an upgrade to FullMatchState.
+        // Otherwise, "compress" q down to list heads for storage; state_to_workq()
         // will "decompress" it for computation by exploring from each list head.
         //
-        // Historically, only kInstByteRange, kInstEmptyWidth and kInstMatch were
-        // useful to keep, but it turned out that kInstAlt was necessary to keep:
+        // Historically, only InstByteRange, InstEmptyWidth and InstMatch were
+        // useful to keep, but it turned out that InstAlt was necessary to keep:
         //
-        // > [*] kInstAlt would seem useless to record in a state, since
+        // > [*] InstAlt would seem useless to record in a state, since
         // > we've already followed both its arrows and saved all the
         // > interesting states we can reach from there.  The problem
         // > is that one of the empty-width instructions might lead
-        // > back to the same kInstAlt (if an empty-width operator is starred),
+        // > back to the same InstAlt (if an empty-width operator is starred),
         // > producing a different evaluation order depending on whether
-        // > we keep the kInstAlt to begin with.  Sigh.
+        // > we keep the InstAlt to begin with.  Sigh.
         // > A specific case that this affects is /(^|a)+/ matching "a".
-        // > If we don't save the kInstAlt, we will match the whole "a" (0,1)
+        // > If we don't save the InstAlt, we will match the whole "a" (0,1)
         // > but in fact the correct leftmost-first match is the leading "" (0,0).
         //
         // Recall that flattening transformed the Prog from "tree" form to "list"
-        // form: in the former, kInstAlt existed explicitly... and abundantly; in
+        // form: in the former, InstAlt existed explicitly... and abundantly; in
         // the latter, it's implied between the instructions that compose a list.
         // Thus, because the information wasn't lost, the bug doesn't remanifest.
-        let mut inst = PODArray::<i32>::re2_new_i32_9ff9b(DFA_Workq::size(q));
-        let _inst = rt::guard(&raw mut inst);
+        rt::scoped!(PODArray<i32>, inst = PODArray::<i32>::with_len(DFAWorkq::size(q)));
         let mut n: i32 = 0;
-        let mut needflags: u32 = 0; // flags needed by kInstEmptyWidth instructions
-        let mut sawmatch = false; // whether queue contains guaranteed kInstMatch
+        let mut needflags: u32 = 0; // flags needed by InstEmptyWidth instructions
+        let mut sawmatch = false; // whether queue contains guaranteed InstMatch
         let mut sawmark = false; // whether queue contains a Mark
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                FPrintF_string_u32(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f_format_spec_template::<524292, 655355, *const basic_string<i8>, u32, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_9b98b::<524292, 655355>::new(
-                        c"WorkqToCachedState %s [%#x]".as_ptr(),
-                    ),
+                    &FormatSpecTemplate_2::<524292, 655355>::new(c"WorkqToCachedState %s [%#x]".as_ptr()),
                     {
-                        Self::DumpWorkq(t_1.p(), q);
-                        t_1.live()
+                        Self::dump_workq(t.p(), q);
+                        t.live()
                     },
                     &raw const flag,
                 );
             }
         }
-        let mut it = SparseSet::begin(q as *mut SparseSet);
-        'outer: while it != SparseSet::end(q as *mut SparseSet) {
+        let mut it = SparseSetT::begin(q as *mut SparseSetT);
+        'outer: while it != SparseSetT::end(q as *mut SparseSetT) {
             'next: {
                 let id = *it;
-                if sawmatch && ((*this).kind_ == Prog::kFirstMatch || DFA_Workq::is_mark(q, id)) {
+                if sawmatch && (matches!((*this).kind, ProgMatchKind::FirstMatch) || DFAWorkq::is_mark(q, id)) {
                     break 'outer;
                 }
-                if DFA_Workq::is_mark(q, id) {
-                    if n > 0 && *inst.op_index(n - 1) != -1 {
+                if DFAWorkq::is_mark(q, id) {
+                    if n > 0 && *inst.index(n - 1) != -1 {
                         sawmark = true;
-                        *inst.op_index({
-                            let v_2 = n;
-                            n = v_2.wrapping_add(1);
-                            v_2
+                        *inst.index({
+                            let v = n;
+                            n = v.wrapping_add(1);
+                            v
                         }) = -1;
                     }
                     break 'next;
                 }
-                let mut ip = Prog::inst((*this).prog_, id);
-                if Prog_Inst::opcode(ip) == kInstAltMatch {
+                let mut ip = Prog::inst((*this).prog, id);
+                if ProgInst::opcode(ip) == InstOp::InstAltMatch {
                     // This state will continue to a match no matter what
                     // the rest of the input is.  If it is the highest priority match
                     // being considered, return the special FullMatchState
                     // to indicate that it's all matches from here out.
-                    if (*this).kind_ != Prog::kManyMatch
-                        && ((*this).kind_ != Prog::kFirstMatch
-                            || (it == SparseSet::begin(q as *mut SparseSet) && Prog_Inst::greedy(ip, (*this).prog_)))
-                        && ((*this).kind_ != Prog::kLongestMatch || !sawmark)
-                        && (flag & Self::kFlagMatch) != 0
+                    if !matches!((*this).kind, ProgMatchKind::ManyMatch)
+                        && (!matches!((*this).kind, ProgMatchKind::FirstMatch)
+                            || (it == SparseSetT::begin(q as *mut SparseSetT) && ProgInst::greedy(ip, (*this).prog)))
+                        && (!matches!((*this).kind, ProgMatchKind::LongestMatch) || !sawmark)
+                        && (flag & Self::FLAG_MATCH) != 0
                     {
-                        if ExtraDebug {
-                            FPrintF(*stderr.p(), &FormatSpecTemplate::new(c" -> FullMatchState\n".as_ptr()));
+                        if EXTRA_DEBUG {
+                            f_print_f_io_file(
+                                *stderr.p(),
+                                &bind::FormatSpecTemplate::new(c" -> FullMatchState\n".as_ptr()),
+                            );
                         }
-                        return 2usize as *mut DFA_State;
+                        return 2usize as *mut DFAState;
                     }
                 }
                 // Record iff id is the head of its list, which must
                 // be the case if id-1 is the last of *its* list. :)
-                if Prog_Inst::last(Prog::inst((*this).prog_, id.wrapping_sub(1))) != 0 {
-                    *inst.op_index({
-                        let v_3 = n;
-                        n = v_3.wrapping_add(1);
-                        v_3
+                if ProgInst::last(Prog::inst((*this).prog, id.wrapping_sub(1))) != 0 {
+                    *inst.index({
+                        let v = n;
+                        n = v.wrapping_add(1);
+                        v
                     }) = *it;
                 }
-                if Prog_Inst::opcode(ip) == kInstEmptyWidth {
-                    needflags |= Prog_Inst::empty(ip);
+                if matches!(ProgInst::opcode(ip), InstOp::InstEmptyWidth) {
+                    needflags |= ProgInst::empty(ip);
                 }
-                if Prog_Inst::opcode(ip) == kInstMatch && !Prog::anchor_end((*this).prog_) {
+                if matches!(ProgInst::opcode(ip), InstOp::InstMatch) && !Prog::anchor_end((*this).prog) {
                     sawmatch = true;
                 }
             }
             it = it.add(1);
         }
-        if n > 0 && *inst.op_index(n - 1) == -1 {
+        if n > 0 && *inst.index(n - 1) == -1 {
             n -= 1;
         }
         // If there are no empty-width instructions waiting to execute,
@@ -773,16 +760,16 @@ impl DFA {
         // point in saving them.  (Discarding them reduces the number
         // of distinct states.)
         if needflags == 0 {
-            flag &= Self::kFlagMatch;
+            flag &= Self::FLAG_MATCH;
         }
         // NOTE(rsc): The code above cannot do flag &= needflags,
         // because if the right flags were present to pass the current
-        // kInstEmptyWidth instructions, new kInstEmptyWidth instructions
+        // InstEmptyWidth instructions, new InstEmptyWidth instructions
         // might be reached that in turn need different flags.
-        // The only sure thing is that if there are no kInstEmptyWidth
+        // The only sure thing is that if there are no InstEmptyWidth
         // instructions at all, no flags will be needed.
         // We could do the extra work to figure out the full set of
-        // possibly needed flags by exploring past the kInstEmptyWidth
+        // possibly needed flags by exploring past the InstEmptyWidth
         // instructions, but the check above -- are any flags needed
         // at all? -- handles the most common case.  More fine-grained
         // analysis can only be justified by measurements showing that
@@ -793,15 +780,15 @@ impl DFA {
         // the execution loop can stop early.  This is only okay
         // if the state is *not* a matching state.
         if n == 0 && flag == 0 {
-            if ExtraDebug {
-                FPrintF(*stderr.p(), &FormatSpecTemplate::new(c" -> DeadState\n".as_ptr()));
+            if EXTRA_DEBUG {
+                f_print_f_io_file(*stderr.p(), &bind::FormatSpecTemplate::new(c" -> DeadState\n".as_ptr()));
             }
-            return 1usize as *mut DFA_State;
+            return 1usize as *mut DFAState;
         }
         // If we're in longest match mode, the state is a sequence of
         // unordered state sets separated by Marks.  Sort each set
         // to canonicalize, to reduce the number of distinct sets stored.
-        if (*this).kind_ == Prog::kLongestMatch {
+        if matches!((*this).kind, ProgMatchKind::LongestMatch) {
             let mut ip = inst.data();
             let ep = ip.offset(n as isize);
             while ip < ep {
@@ -809,7 +796,7 @@ impl DFA {
                 while markp < ep && *markp != -1 {
                     markp = markp.add(1);
                 }
-                sort_i32_ptr(ip, markp);
+                sort_ptr::<i32>(ip, markp);
                 if markp < ep {
                     markp = markp.add(1);
                 }
@@ -819,187 +806,185 @@ impl DFA {
         // If we're in many match mode, canonicalize for similar reasons:
         // we have an unordered set of states (i.e. we don't have Marks)
         // and sorting will reduce the number of distinct sets stored.
-        if (*this).kind_ == Prog::kManyMatch {
+        if matches!((*this).kind, ProgMatchKind::ManyMatch) {
             let mut ip = inst.data();
             let ep = ip.offset(n as isize);
-            sort_i32_ptr(ip, ep);
+            sort_ptr::<i32>(ip, ep);
         }
         // Append MatchSep and the match IDs in mq if necessary.
         if !mq.is_null() {
-            *inst.op_index({
-                let v_5 = n;
-                n = v_5.wrapping_add(1);
-                v_5
+            *inst.index({
+                let v = n;
+                n = v.wrapping_add(1);
+                v
             }) = -2;
-            let mut i = SparseSet::begin(mq as *mut SparseSet);
-            while i != SparseSet::end(mq as *mut SparseSet) {
+            let mut i = SparseSetT::begin(mq as *mut SparseSetT);
+            while i != SparseSetT::end(mq as *mut SparseSetT) {
                 let id = *i;
-                let mut ip = Prog::inst((*this).prog_, id);
-                if Prog_Inst::opcode(ip) == kInstMatch {
-                    *inst.op_index({
-                        let v_6 = n;
-                        n = v_6.wrapping_add(1);
-                        v_6
-                    }) = Prog_Inst::match_id(ip);
+                let mut ip = Prog::inst((*this).prog, id);
+                if matches!(ProgInst::opcode(ip), InstOp::InstMatch) {
+                    *inst.index({
+                        let v = n;
+                        n = v.wrapping_add(1);
+                        v
+                    }) = ProgInst::match_id(ip);
                 }
                 i = i.add(1);
             }
         }
         // Save the needed empty-width flags in the top bits for use later.
-        flag |= needflags << Self::kFlagNeedShift;
-        let state = Self::CachedState(this, inst.data(), n, flag);
+        flag |= needflags << Self::FLAG_NEED_SHIFT;
+        let state = Self::cached_state(this, inst.data(), n, flag);
         state
     }
 
     /// Looks up and returns a State matching the inst, ninst, and flag.
-    /// L >= mutex_
+    /// L >= mutex
     /// Looks in the State cache for a State matching inst, ninst, flag.
     /// If one is found, returns it.  If one is not found, allocates one,
     /// inserts it in the cache, and returns it.
-    pub unsafe fn CachedState(this: *mut Self, inst: *mut i32, ninst: i32, flag: u32) -> *mut DFA_State {
-        // mutex_.AssertHeld();
+    pub unsafe fn cached_state(this: *mut Self, inst: *mut i32, ninst: i32, flag: u32) -> *mut DFAState {
+        // mutex.assert_held();
 
         // Look in the cache for a pre-existing state.
         // We have to initialise the struct like this because otherwise
         // MSVC will complain about the flexible array member. :(
-        let mut state = DFA_State::new();
-        state.inst_ = inst;
-        state.ninst_ = ninst;
-        state.flag_ = flag;
-        let it = raw_hash_set_3b56::find_State_ptr(&raw mut (*this).state_cache_.base, &&raw mut state);
-        if container_internal_op_ne_iterator_ref_iterator_ref_c0f7f::<
-            FlatHashSetPolicy<*mut DFA_State>,
-            DFA_StateHash,
-            DFA_StateEqual,
-            *mut DFA_State,
-        >(&raw const it, &raw_hash_set_3b56::end::<*mut DFA_State>(&raw mut (*this).state_cache_.base))
-        {
-            if ExtraDebug {
+        let mut state = DFAState::new();
+        state.inst = inst;
+        state.ninst = ninst;
+        state.flag = flag;
+        let it =
+            RawHashSetDFAState::find::<*mut DFAState, *mut DFAState, *mut DFAState, FlatHashSetPolicy<*mut DFAState>>(
+                &raw mut (*this).state_cache.base,
+                &&raw mut state,
+            );
+        if ne_3::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual, *mut DFAState>(
+            &raw const it,
+            &RawHashSetDFAState::end::<*mut DFAState>(&raw mut (*this).state_cache.base),
+        ) {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_1, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c" -cached-> %s\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c" -cached-> %s\n".as_ptr()),
                         {
-                            Self::DumpState(
-                                t_1.p(),
-                                *raw_hash_set_3b56_iterator::container_internal_op_deref_const_bc31f(&raw const it),
+                            Self::dump_state(
+                                t.p(),
+                                *RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::deref(&raw const it),
                             );
-                            t_1.live()
+                            t.live()
                         },
                     );
                 }
             }
-            return *raw_hash_set_3b56_iterator::container_internal_op_deref_const_bc31f(&raw const it);
+            return *RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::deref(&raw const it);
         }
         // Must have enough memory for new state.
         // In addition to what we're going to allocate,
         // the state cache hash table seems to incur about 18 bytes per
         // State*. Worst case for non-small sets is it being half full, where each
         // value present takes up 1 byte hash sample plus the pointer itself.
-        let kStateCacheOverhead: i32 = 18;
-        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1); // + 1 for kByteEndText slot
-        let mem = size_of::<DFA_State>()
-            .wrapping_add((nnext as usize).wrapping_mul(size_of::<__Cr_atomic_d8969<*mut DFA_State>>()))
+        let state_cache_overhead: i32 = 18;
+        let nnext = Prog::bytemap_range((*this).prog).wrapping_add(1); // + 1 for BYTE_END_TEXT slot
+        let mem = size_of::<DFAState>()
+            .wrapping_add((nnext as usize).wrapping_mul(size_of::<AtomicPtr<*mut DFAState>>()))
             as i32;
         let instmem = ninst.wrapping_mul(size_of::<i32>() as i32);
-        if (*this).mem_budget_ < mem.wrapping_add(instmem).wrapping_add(kStateCacheOverhead) as isize {
-            (*this).mem_budget_ = -1;
-            return std::ptr::null_mut::<DFA_State>();
+        if (*this).mem_budget < mem.wrapping_add(instmem).wrapping_add(state_cache_overhead) as isize {
+            (*this).mem_budget = -1;
+            return std::ptr::null_mut::<DFAState>();
         }
-        (*this).mem_budget_ =
-            (*this).mem_budget_.wrapping_sub(mem.wrapping_add(instmem).wrapping_add(kStateCacheOverhead) as isize);
-        // Allocate new state along with room for next_ and inst_.
-        // inst_ is stored separately since it's colder; this also
+        (*this).mem_budget =
+            (*this).mem_budget.wrapping_sub(mem.wrapping_add(instmem).wrapping_add(state_cache_overhead) as isize);
+        // Allocate new state along with room for next and inst.
+        // inst is stored separately since it's colder; this also
         // means that the States for a given DFA are the same size
         // class, so the allocator can hopefully pack them better.
-        let space = allocator::<i8>::__Cr_allocate_usize_7a77b(&mut rt::zeroed!(allocator<i8>), mem as usize);
-        let s = rt::new_at(space as *mut DFA_State, DFA_State::new());
-        rt::construct_array(&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>, nnext as usize, |e_4| {
-            *e_4 = __Cr_atomic_d8969::<*mut DFA_State>::__Cr_new_4d469()
+        let space = allocator::<i8>::allocate_2(&mut rt::zeroed!(allocator<i8>), mem as usize);
+        let s = rt::new_at(space as *mut DFAState, DFAState::new());
+        rt::construct_array(&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>, nnext as usize, |e_4| {
+            *e_4 = AtomicPtr::<*mut DFAState>::new()
         });
         // Work around a unfortunate bug in older versions of libstdc++.
         // (https://gcc.gnu.org/bugzilla/show_bug.cgi?id=64658)
         for i in 0..nnext {
             rt::new_at(
-                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>).offset(i as isize),
-                __Cr_atomic_d8969::<*mut DFA_State>::new_T(std::ptr::null_mut::<DFA_State>()),
+                (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(i as isize),
+                AtomicPtr::<*mut DFAState>::from_d(std::ptr::null_mut::<DFAState>()),
             );
         }
-        (*s).inst_ = allocator::<i32>::__Cr_allocate_usize_4c8a3(&mut rt::zeroed!(allocator<i32>), ninst as usize);
-        (*s).inst_;
-        rt::memmove((*s).inst_ as *mut rt::c_void, inst as *const rt::c_void, instmem as usize);
-        (*s).ninst_ = ninst;
-        (*s).flag_ = flag;
-        if ExtraDebug {
+        (*s).inst = allocator::<i32>::allocate(&mut rt::zeroed!(allocator<i32>), ninst as usize);
+        (*s).inst;
+        rt::memmove((*s).inst as *mut rt::c_void, inst as *const rt::c_void, instmem as usize);
+        (*s).ninst = ninst;
+        (*s).flag = flag;
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_7, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c" -> %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c" -> %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_7.p(), s);
-                        t_7.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
         // Put state in cache and return it.
-        raw_hash_set_3b56::insert(&raw mut (*this).state_cache_.base, s);
+        RawHashSetDFAState::insert_value(&raw mut (*this).state_cache.base, s);
         s
     }
 
     /// Clear the cache entirely.
-    /// Must hold cache_mutex_.w or be in destructor.
-    /// Clear the cache.  Must hold cache_mutex_.w or be in destructor.
-    pub unsafe fn ClearCache(this: *mut Self) {
-        let mut begin = raw_hash_set_3b56::begin(&raw mut (*this).state_cache_.base);
-        let end = raw_hash_set_3b56::end::<*mut DFA_State>(&raw mut (*this).state_cache_.base);
-        while container_internal_op_ne_iterator_ref_iterator_ref_c0f7f::<
-            FlatHashSetPolicy<*mut DFA_State>,
-            DFA_StateHash,
-            DFA_StateEqual,
-            *mut DFA_State,
-        >(&raw const begin, &raw const end)
-        {
+    /// Must hold cache_mutex.w or be in destructor.
+    /// Clear the cache.  Must hold cache_mutex.w or be in destructor.
+    pub unsafe fn clear_cache(this: *mut Self) {
+        let mut begin = RawHashSetDFAState::begin(&raw mut (*this).state_cache.base);
+        let end = RawHashSetDFAState::end::<*mut DFAState>(&raw mut (*this).state_cache.base);
+        while ne_3::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual, *mut DFAState>(
+            &raw const begin,
+            &raw const end,
+        ) {
             let tmp = begin;
-            raw_hash_set_3b56_iterator::op_inc(&raw mut begin);
+            RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::inc(&raw mut begin);
             // Deallocate the instruction array, which is stored separately as above.
-            allocator::<i32>::__Cr_deallocate_T_usize_9d1a1(
+            allocator::<i32>::deallocate(
                 &mut rt::zeroed!(allocator<i32>),
-                (**raw_hash_set_3b56_iterator::container_internal_op_deref_const_bc31f(&raw const tmp)).inst_,
-                (**raw_hash_set_3b56_iterator::container_internal_op_deref_const_bc31f(&raw const tmp)).ninst_ as usize,
+                (**RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::deref(&raw const tmp)).inst,
+                (**RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::deref(&raw const tmp)).ninst as usize,
             );
-            // Deallocate the blob of memory that we allocated in DFA::CachedState().
+            // Deallocate the blob of memory that we allocated in DFA::cached_state().
             // We recompute mem in order to benefit from sized delete where possible.
-            let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1); // + 1 for kByteEndText slot
-            let mem = size_of::<DFA_State>()
-                .wrapping_add((nnext as usize).wrapping_mul(size_of::<__Cr_atomic_d8969<*mut DFA_State>>()))
+            let nnext = Prog::bytemap_range((*this).prog).wrapping_add(1); // + 1 for BYTE_END_TEXT slot
+            let mem = size_of::<DFAState>()
+                .wrapping_add((nnext as usize).wrapping_mul(size_of::<AtomicPtr<*mut DFAState>>()))
                 as i32;
-            allocator::<i8>::__Cr_deallocate_T_usize_9d1a1(
+            allocator::<i8>::deallocate(
                 &mut rt::zeroed!(allocator<i8>),
-                *raw_hash_set_3b56_iterator::container_internal_op_deref_const_bc31f(&raw const tmp) as *mut i8,
+                *RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::deref(&raw const tmp) as *mut i8,
                 mem as usize,
             );
         }
-        raw_hash_set_3b56::container_internal_clear_32d85(&raw mut (*this).state_cache_.base);
+        RawHashSetDFAState::clear::<true, 8>(&raw mut (*this).state_cache.base);
     }
 
-    /// Converts a State into a Workq: the opposite of WorkqToCachedState.
-    /// L >= mutex_
+    /// Converts a State into a Workq: the opposite of workq_to_cached_state.
+    /// L >= mutex
     /// Copies insts in state s to the work queue q.
-    pub unsafe fn StateToWorkq(this: *mut Self, s: *mut DFA_State, q: *mut DFA_Workq) {
-        DFA_Workq::clear(q);
+    pub unsafe fn state_to_workq(this: *mut Self, s: *mut DFAState, q: *mut DFAWorkq) {
+        DFAWorkq::clear(q);
         let mut i: i32 = 0;
-        while i < (*s).ninst_ {
-            if *(*s).inst_.offset(i as isize) == -1 {
-                DFA_Workq::mark(q);
-            } else if *(*s).inst_.offset(i as isize) == -2 {
+        while i < (*s).ninst {
+            if *(*s).inst.offset(i as isize) == -1 {
+                DFAWorkq::mark(q);
+            } else if *(*s).inst.offset(i as isize) == -2 {
                 // Nothing after this is an instruction!
                 break;
             } else {
                 // Explore from the head of the list.
-                Self::AddToQueue(this, q, *(*s).inst_.offset(i as isize), (*s).flag_ & Self::kFlagEmptyMask);
+                Self::add_to_queue(this, q, *(*s).inst.offset(i as isize), (*s).flag & Self::FLAG_EMPTY_MASK);
             }
             i += 1;
         }
@@ -1007,29 +992,29 @@ impl DFA {
 
     /// Adds the instruction id to the Workq, following empty arrows
     /// according to flag.
-    /// L >= mutex_
+    /// L >= mutex
     /// Adds ip to the work queue, following empty arrows according to flag.
-    pub unsafe fn AddToQueue(this: *mut Self, q: *mut DFA_Workq, mut id: i32, flag: u32) {
-        // Use stack_ to hold our stack of instructions yet to process.
+    pub unsafe fn add_to_queue(this: *mut Self, q: *mut DFAWorkq, mut id: i32, flag: u32) {
+        // Use stack to hold our stack of instructions yet to process.
         // It was preallocated as follows:
         //   one entry per Capture;
-        //   one entry per EmptyWidth; and
+        //   one entry per empty_width; and
         //   one entry per Nop.
         // This reflects the maximum number of stack pushes that each can
         // perform. (Each instruction can be processed at most once.)
-        // When using marks, we also added nmark == prog_->size().
+        // When using marks, we also added nmark == prog->size().
         // (Otherwise, nmark == 0.)
-        let stk = (*this).stack_.data();
+        let stk = (*this).stack.data();
         let mut nstk: i32 = 0;
-        let v_1 = nstk;
-        nstk = v_1.wrapping_add(1);
-        *stk.offset(v_1 as isize) = id;
+        let v = nstk;
+        nstk = v.wrapping_add(1);
+        *stk.offset(v as isize) = id;
         'outer: while nstk > 0 {
             nstk = nstk.wrapping_sub(1);
             id = *stk.offset(nstk as isize);
-            'Loop: loop {
+            'loop_: loop {
                 if id == -1 {
-                    DFA_Workq::mark(q);
+                    DFAWorkq::mark(q);
                     continue 'outer;
                 }
                 if id == 0 {
@@ -1040,75 +1025,75 @@ impl DFA {
                 // ones that get added, but adding all of them here
                 // increases the likelihood of q->contains(id),
                 // reducing the amount of duplicated work.
-                if SparseSet::contains(q as *const SparseSet, id) {
+                if SparseSetT::contains(q as *const SparseSetT, id) {
                     continue 'outer;
                 }
-                DFA_Workq::insert_new(q, id);
+                DFAWorkq::insert_new(q, id);
                 // Process instruction.
-                let ip = Prog::inst((*this).prog_, id);
-                match Prog_Inst::opcode(ip) {
+                let ip = Prog::inst((*this).prog, id);
+                match ProgInst::opcode(ip) {
                     // just save these on the queue
-                    kInstByteRange | kInstMatch => 'switch: {
-                        if Prog_Inst::last(ip) != 0 {
+                    InstOp::InstByteRange | InstOp::InstMatch => 'switch: {
+                        if ProgInst::last(ip) != 0 {
                             break 'switch;
                         }
                         id = id.wrapping_add(1);
-                        continue 'Loop;
+                        continue 'loop_;
                     }
                     // DFA treats captures as no-ops.
-                    kInstCapture | kInstNop => {
-                        if Prog_Inst::last(ip) == 0 {
-                            let v_3 = nstk;
-                            nstk = v_3.wrapping_add(1);
-                            *stk.offset(v_3 as isize) = id.wrapping_add(1);
+                    InstOp::InstCapture | InstOp::InstNop => {
+                        if ProgInst::last(ip) == 0 {
+                            let v_2 = nstk;
+                            nstk = v_2.wrapping_add(1);
+                            *stk.offset(v_2 as isize) = id.wrapping_add(1);
                         }
                         // If this instruction is the [00-FF]* loop at the beginning of
                         // a leftmost-longest unanchored search, separate with a Mark so
                         // that future threads (which will start farther to the right in
                         // the input string) are lower priority than current threads.
-                        if Prog_Inst::opcode(ip) == kInstNop
-                            && DFA_Workq::maxmark(q) > 0
-                            && id == Prog::start_unanchored((*this).prog_)
-                            && id != Prog::start((*this).prog_)
+                        if matches!(ProgInst::opcode(ip), InstOp::InstNop)
+                            && DFAWorkq::maxmark(q) > 0
+                            && id == Prog::start_unanchored((*this).prog)
+                            && id != Prog::start((*this).prog)
                         {
-                            let v_4 = nstk;
-                            nstk = v_4.wrapping_add(1);
-                            *stk.offset(v_4 as isize) = -1;
+                            let v_2 = nstk;
+                            nstk = v_2.wrapping_add(1);
+                            *stk.offset(v_2 as isize) = -1;
                         }
-                        id = Prog_Inst::out(ip);
+                        id = ProgInst::out(ip);
                         continue;
                     }
-                    kInstAltMatch => {
+                    InstOp::InstAltMatch => {
                         id = id.wrapping_add(1);
                         continue;
                     }
-                    kInstEmptyWidth => 'switch: {
-                        if Prog_Inst::last(ip) == 0 {
-                            let v_5 = nstk;
-                            nstk = v_5.wrapping_add(1);
-                            *stk.offset(v_5 as isize) = id.wrapping_add(1);
+                    InstOp::InstEmptyWidth => 'switch: {
+                        if ProgInst::last(ip) == 0 {
+                            let v_2 = nstk;
+                            nstk = v_2.wrapping_add(1);
+                            *stk.offset(v_2 as isize) = id.wrapping_add(1);
                         }
                         // Continue on if we have all the right flag bits.
-                        if (Prog_Inst::empty(ip) & !flag) != 0 {
+                        if (ProgInst::empty(ip) & !flag) != 0 {
                             break 'switch;
                         }
-                        id = Prog_Inst::out(ip);
-                        continue 'Loop;
+                        id = ProgInst::out(ip);
+                        continue 'loop_;
                     }
                     _ => {
-                        rt::temp!(t_2, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_2.p(),
+                        rt::temp!(t, LogMessage);
+                        construct_with_file_and_severity(
+                            t.p(),
                             c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                             878,
-                            kLogDebugFatal,
+                            LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
-                            LogMessage::op_shl_i8_array_ref::<19>(
-                                LogMessage::InternalStream(t_2.live()),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_v_inst_op(
+                            LogMessage::shl_i8::<19>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"unhandled opcode: \0"),
                             ),
-                            &Prog_Inst::opcode(ip),
+                            &ProgInst::opcode(ip),
                         ));
                     }
                 }
@@ -1127,22 +1112,22 @@ impl DFA {
     // correct position.
 
     /// Runs a Workq on a set of empty-string flags, producing a new Workq in nq.
-    /// L >= mutex_
+    /// L >= mutex
     /// Runs the work queue, processing the empty strings indicated by flag.
-    /// For example, flag == kEmptyBeginLine|kEmptyEndLine means to match
+    /// For example, flag == EMPTY_BEGIN_LINE|EMPTY_END_LINE means to match
     /// both ^ and $.  It is important that callers pass all flags at once:
     /// processing both ^ and $ is not the same as first processing only ^
     /// and then processing only $.  Doing the two-step sequence won't match
     /// ^$^$^$ but processing ^ and $ simultaneously will (and is the behavior
     /// exhibited by existing implementations).
-    pub unsafe fn RunWorkqOnEmptyString(this: *mut Self, oldq: *mut DFA_Workq, newq: *mut DFA_Workq, flag: u32) {
-        DFA_Workq::clear(newq);
-        let mut i = SparseSet::begin(oldq as *mut SparseSet);
-        while i != SparseSet::end(oldq as *mut SparseSet) {
-            if DFA_Workq::is_mark(oldq, *i) {
-                Self::AddToQueue(this, newq, -1, flag);
+    pub unsafe fn run_workq_on_empty_string(this: *mut Self, oldq: *mut DFAWorkq, newq: *mut DFAWorkq, flag: u32) {
+        DFAWorkq::clear(newq);
+        let mut i = SparseSetT::begin(oldq as *mut SparseSetT);
+        while i != SparseSetT::end(oldq as *mut SparseSetT) {
+            if DFAWorkq::is_mark(oldq, *i) {
+                Self::add_to_queue(this, newq, -1, flag);
             } else {
-                Self::AddToQueue(this, newq, *i, flag);
+                Self::add_to_queue(this, newq, *i, flag);
             }
             i = i.add(1);
         }
@@ -1151,110 +1136,114 @@ impl DFA {
     /// Runs a Workq on a given byte followed by a set of empty-string flags,
     /// producing a new Workq in nq.  If a match instruction is encountered,
     /// sets *ismatch to true.
-    /// L >= mutex_
+    /// L >= mutex
     /// Runs the work queue, processing the single byte c followed by any empty
-    /// strings indicated by flag.  For example, c == 'a' and flag == kEmptyEndLine,
+    /// strings indicated by flag.  For example, c == 'a' and flag == EMPTY_END_LINE,
     /// means to match c$.  Sets the bool *ismatch to true if the end of the
     /// regular expression program has been reached (the regexp has matched).
-    pub unsafe fn RunWorkqOnByte(
+    pub unsafe fn run_workq_on_byte(
         this: *mut Self,
-        oldq: *mut DFA_Workq,
-        newq: *mut DFA_Workq,
+        oldq: *mut DFAWorkq,
+        newq: *mut DFAWorkq,
         c: i32,
         flag: u32,
         ismatch: *mut bool,
     ) {
-        // mutex_.AssertHeld();
+        // mutex.assert_held();
 
-        DFA_Workq::clear(newq);
-        let mut i = SparseSet::begin(oldq as *mut SparseSet);
-        while i != SparseSet::end(oldq as *mut SparseSet) {
+        DFAWorkq::clear(newq);
+        let mut i = SparseSetT::begin(oldq as *mut SparseSetT);
+        while i != SparseSetT::end(oldq as *mut SparseSetT) {
             'next: {
-                if DFA_Workq::is_mark(oldq, *i) {
+                if DFAWorkq::is_mark(oldq, *i) {
                     if *ismatch {
                         return;
                     }
-                    DFA_Workq::mark(newq);
+                    DFAWorkq::mark(newq);
                     break 'next;
                 }
                 let id = *i;
-                let mut ip = Prog::inst((*this).prog_, id);
-                match Prog_Inst::opcode(ip) {
+                let mut ip = Prog::inst((*this).prog, id);
+                match ProgInst::opcode(ip) {
                     // never succeeds
                     // already followed
                     // already followed
                     // already followed
                     // already followed
-                    kInstFail | kInstCapture | kInstNop | kInstAltMatch | kInstEmptyWidth => {}
+                    InstOp::InstFail
+                    | InstOp::InstCapture
+                    | InstOp::InstNop
+                    | InstOp::InstAltMatch
+                    | InstOp::InstEmptyWidth => {}
                     // can follow if c is in range
-                    kInstByteRange => 'switch: {
-                        if !Prog_Inst::Matches(ip, c) {
+                    InstOp::InstByteRange => 'switch: {
+                        if !ProgInst::matches(ip, c) {
                             break 'switch;
                         }
-                        Self::AddToQueue(this, newq, Prog_Inst::out(ip), flag);
-                        if Prog_Inst::hint(ip) != 0 {
+                        Self::add_to_queue(this, newq, ProgInst::out(ip), flag);
+                        if ProgInst::hint(ip) != 0 {
                             // We have a hint, but we must cancel out the
                             // increment that will occur after the break.
-                            i = i.offset(Prog_Inst::hint(ip).wrapping_sub(1) as isize);
+                            i = i.offset(ProgInst::hint(ip).wrapping_sub(1) as isize);
                         } else {
                             // We have no hint, so we must find the end
                             // of the current list and then skip to it.
                             let ip0 = ip;
-                            while Prog_Inst::last(ip) == 0 {
+                            while ProgInst::last(ip) == 0 {
                                 ip = ip.add(1);
                             }
                             i = i.offset(rt::ptr_diff(ip, ip0));
                         }
                     }
-                    kInstMatch => 'switch: {
-                        if Prog::anchor_end((*this).prog_)
-                            && c != Self::kByteEndText as i32
-                            && (*this).kind_ != Prog::kManyMatch
+                    InstOp::InstMatch => 'switch: {
+                        if Prog::anchor_end((*this).prog)
+                            && c != Self::BYTE_END_TEXT as i32
+                            && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                         {
                             break 'switch;
                         }
                         *ismatch = true;
-                        if (*this).kind_ == Prog::kFirstMatch {
+                        if matches!((*this).kind, ProgMatchKind::FirstMatch) {
                             // Can stop processing work queue since we found a match.
                             return;
                         }
                     }
                     _ => {
-                        rt::temp!(t_1, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_1.p(),
+                        rt::temp!(t, LogMessage);
+                        construct_with_file_and_severity(
+                            t.p(),
                             c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                             967,
-                            kLogDebugFatal,
+                            LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
-                            LogMessage::op_shl_i8_array_ref::<19>(
-                                LogMessage::InternalStream(t_1.live()),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_v_inst_op(
+                            LogMessage::shl_i8::<19>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"unhandled opcode: \0"),
                             ),
-                            &Prog_Inst::opcode(ip),
+                            &ProgInst::opcode(ip),
                         ));
                     }
                 }
             }
             i = i.add(1);
         }
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
+                rt::temp!(t, basic_string<i8>);
                 rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                FPrintF_string_i32_u32_string_bool(
+                f_print_f_2::<524292, 655355, 524292, basic_string<i8>, i32, u32, basic_string<i8>, *const bool, bool>(
                     *stderr.p(),
-                    &FormatSpecTemplate_524292_655355_777d::new(c"%s on %d[%#x] -> %s [%d]\n".as_ptr()),
+                    &FormatSpecTemplate524292_655355_655355::new(c"%s on %d[%#x] -> %s [%d]\n".as_ptr()),
                     {
-                        Self::DumpWorkq(t_2.p(), oldq);
-                        t_2.live()
+                        Self::dump_workq(t.p(), oldq);
+                        t.live()
                     },
                     &raw const c,
                     &raw const flag,
                     {
-                        Self::DumpWorkq(t_3.p(), newq);
-                        t_3.live()
+                        Self::dump_workq(t_2.p(), newq);
+                        t_2.live()
                     },
                     ismatch,
                 );
@@ -1263,147 +1252,145 @@ impl DFA {
     }
 
     /// Runs a State on a given byte, returning the next state.
-    /// cache_mutex_.r <= L < mutex_
+    /// cache_mutex.r <= L < mutex
     /// Processes input byte c in state, returning new state.
     /// Caller does not hold mutex.
-    pub unsafe fn RunStateOnByteUnlocked(this: *mut Self, state: *mut DFA_State, c: i32) -> *mut DFA_State {
-        // Keep only one RunStateOnByte going
+    pub unsafe fn run_state_on_byte_unlocked(this: *mut Self, state: *mut DFAState, c: i32) -> *mut DFAState {
+        // Keep only one run_state_on_byte going
         // even if the DFA is being run by multiple threads.
-        rt::local!(l, MutexLock);
-        MutexLock::ctor(l, &raw mut (*this).mutex_);
-        let _l = rt::guard(l);
-        Self::RunStateOnByte(this, state, c)
+        rt::object!(l = MutexLock::construct(&raw mut (*this).mutex));
+        Self::run_state_on_byte(this, state, c)
     }
 
-    /// L >= mutex_
+    /// L >= mutex
     /// Processes input byte c in state, returning new state.
-    pub unsafe fn RunStateOnByte(this: *mut Self, state: *mut DFA_State, c: i32) -> *mut DFA_State {
-        // mutex_.AssertHeld();
+    pub unsafe fn run_state_on_byte(this: *mut Self, state: *mut DFAState, c: i32) -> *mut DFAState {
+        // mutex.assert_held();
 
-        if state <= 2usize as *mut DFA_State {
-            if state == 2usize as *mut DFA_State {
-                // It is convenient for routines like PossibleMatchRange
-                // if we implement RunStateOnByte for FullMatchState:
+        if state <= 2usize as *mut DFAState {
+            if state == 2usize as *mut DFAState {
+                // It is convenient for routines like possible_match_range
+                // if we implement run_state_on_byte for FullMatchState:
                 // once you get into this state you never get out,
                 // so it's pretty easy.
-                return 2usize as *mut DFA_State;
+                return 2usize as *mut DFAState;
             }
-            if state == 1usize as *mut DFA_State {
+            if state == 1usize as *mut DFAState {
                 {
-                    rt::temp!(t_1, LogMessage);
-                    ctor_i8_ptr_i32_LogSeverity(
-                        t_1.p(),
+                    rt::temp!(t, LogMessage);
+                    construct_with_file_and_severity(
+                        t.p(),
                         c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                         1035,
-                        kLogDebugFatal,
+                        LOG_DEBUG_FATAL,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
-                        LogMessage::InternalStream(t_1.live()),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<28>(
+                        LogMessage::internal_stream(t.live()),
                         rt::literal(b"DeadState in RunStateOnByte\0"),
                     ));
                 }
-                return std::ptr::null_mut::<DFA_State>();
+                return std::ptr::null_mut::<DFAState>();
             }
             if state.is_null() {
                 {
-                    rt::temp!(t_2, LogMessage);
-                    ctor_i8_ptr_i32_LogSeverity(
-                        t_2.p(),
+                    rt::temp!(t, LogMessage);
+                    construct_with_file_and_severity(
+                        t.p(),
                         c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                         1039,
-                        kLogDebugFatal,
+                        LOG_DEBUG_FATAL,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<29>(
-                        LogMessage::InternalStream(t_2.live()),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<29>(
+                        LogMessage::internal_stream(t.live()),
                         rt::literal(b"NULL state in RunStateOnByte\0"),
                     ));
                 }
-                return std::ptr::null_mut::<DFA_State>();
+                return std::ptr::null_mut::<DFAState>();
             }
             {
-                rt::temp!(t_3, LogMessage);
-                ctor_i8_ptr_i32_LogSeverity(
-                    t_3.p(),
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_severity(
+                    t.p(),
                     c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                     1042,
-                    kLogDebugFatal,
+                    LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<43>(
-                    LogMessage::InternalStream(t_3.live()),
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<43>(
+                    LogMessage::internal_stream(t.live()),
                     rt::literal(b"Unexpected special state in RunStateOnByte\0"),
                 ));
             }
-            return std::ptr::null_mut::<DFA_State>();
+            return std::ptr::null_mut::<DFAState>();
         }
         // If someone else already computed this, return it.
-        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw mut (*state).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>).offset(Self::ByteMap(this, c) as isize)
-                as *const __atomic_base_State_ptr_0,
-            memory_order_relaxed,
+        let mut ns = AtomicBaseDFAState::load(
+            (&raw mut (*state).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, c) as isize)
+                as *const AtomicBaseDFAState,
+            MEMORY_ORDER_RELAXED,
         );
         if !ns.is_null() {
             return ns;
         }
         // Convert state into Workq.
-        Self::StateToWorkq(this, state, (*this).q0_);
+        Self::state_to_workq(this, state, (*this).q0);
         // Flags marking the kinds of empty-width things (^ $ etc)
         // around this byte.  Before the byte we have the flags recorded
         // in the State structure itself.  After the byte we have
         // nothing yet (but that will change: read on).
-        let needflag = (*state).flag_ >> Self::kFlagNeedShift;
-        let mut beforeflag = (*state).flag_ & Self::kFlagEmptyMask;
+        let needflag = (*state).flag >> Self::FLAG_NEED_SHIFT;
+        let mut beforeflag = (*state).flag & Self::FLAG_EMPTY_MASK;
         let oldbeforeflag = beforeflag;
         let mut afterflag: u32 = 0;
         if c == b'\n' as i32 {
             // Insert implicit $ and ^ around \n
-            beforeflag |= kEmptyEndLine;
-            afterflag |= kEmptyBeginLine;
+            beforeflag |= EMPTY_END_LINE;
+            afterflag |= EMPTY_BEGIN_LINE;
         }
-        if c == Self::kByteEndText as i32 {
+        if c == Self::BYTE_END_TEXT as i32 {
             // Insert implicit $ and \z before the fake "end text" byte.
-            beforeflag |= kEmptyEndLine | kEmptyEndText;
+            beforeflag |= EMPTY_END_LINE | EMPTY_END_TEXT;
         }
-        // The state flag kFlagLastWord says whether the last
+        // The state flag FLAG_LAST_WORD says whether the last
         // byte processed was a word character.  Use that info to
         // insert empty-width (non-)word boundaries.
-        let islastword = ((*state).flag_ & Self::kFlagLastWord) != 0;
-        let isword = c != Self::kByteEndText as i32 && Prog::IsWordChar(c as u8);
+        let islastword = ((*state).flag & Self::FLAG_LAST_WORD) != 0;
+        let isword = c != Self::BYTE_END_TEXT as i32 && Prog::is_word_char(c as u8);
         if isword == islastword {
-            beforeflag |= kEmptyNonWordBoundary;
+            beforeflag |= EMPTY_NON_WORD_BOUNDARY;
         } else {
-            beforeflag |= kEmptyWordBoundary;
+            beforeflag |= EMPTY_WORD_BOUNDARY;
         }
         // Okay, finally ready to run.
         // Only useful to rerun on empty string if there are new, useful flags.
         if (beforeflag & !oldbeforeflag & needflag) != 0 {
-            Self::RunWorkqOnEmptyString(this, (*this).q0_, (*this).q1_, beforeflag);
-            __Cr_swap_T_T_41_4e003::<*mut DFA_Workq>(&raw mut (*this).q0_, &raw mut (*this).q1_);
+            Self::run_workq_on_empty_string(this, (*this).q0, (*this).q1, beforeflag);
+            swap_ref::<*mut DFAWorkq>(&raw mut (*this).q0, &raw mut (*this).q1);
         }
         let mut ismatch = false;
-        Self::RunWorkqOnByte(this, (*this).q0_, (*this).q1_, c, afterflag, &raw mut ismatch);
-        __Cr_swap_T_T_41_4e003::<*mut DFA_Workq>(&raw mut (*this).q0_, &raw mut (*this).q1_);
+        Self::run_workq_on_byte(this, (*this).q0, (*this).q1, c, afterflag, &raw mut ismatch);
+        swap_ref::<*mut DFAWorkq>(&raw mut (*this).q0, &raw mut (*this).q1);
         // Save afterflag along with ismatch and isword in new state.
         let mut flag = afterflag;
         if ismatch {
-            flag |= Self::kFlagMatch;
+            flag |= Self::FLAG_MATCH;
         }
         if isword {
-            flag |= Self::kFlagLastWord;
+            flag |= Self::FLAG_LAST_WORD;
         }
-        if ismatch && (*this).kind_ == Prog::kManyMatch {
-            ns = Self::WorkqToCachedState(this, (*this).q0_, (*this).q1_, flag);
+        if ismatch && matches!((*this).kind, ProgMatchKind::ManyMatch) {
+            ns = Self::workq_to_cached_state(this, (*this).q0, (*this).q1, flag);
         } else {
-            ns = Self::WorkqToCachedState(this, (*this).q0_, std::ptr::null_mut::<DFA_Workq>(), flag);
+            ns = Self::workq_to_cached_state(this, (*this).q0, std::ptr::null_mut::<DFAWorkq>(), flag);
         }
         // Flush ns before linking to it.
-        // Write barrier before updating state->next_ so that the
+        // Write barrier before updating state->next so that the
         // main search loop can proceed without any locking, for speed.
         // (Otherwise it would need one mutex operation per input byte.)
-        __atomic_base_State_ptr_0::store(
-            (&raw mut (*state).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>).offset(Self::ByteMap(this, c) as isize)
-                as *mut __atomic_base_State_ptr_0,
+        AtomicBaseDFAState::store(
+            (&raw mut (*state).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, c) as isize)
+                as *mut AtomicBaseDFAState,
             ns,
-            memory_order_release,
+            MEMORY_ORDER_RELEASE,
         );
         ns
     }
@@ -1429,42 +1416,42 @@ impl DFA {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DFA_RWLocker {
-    pub mu_: *mut Mutex,
-    pub writing_: bool,
+pub struct RWLocker {
+    pub mu: *mut Mutex,
+    pub writing: bool,
 }
 
-impl rt::Destroy for DFA_RWLocker {
+impl rt::Destroy for RWLocker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DFA_RWLocker) { DFA_RWLocker::dtor(this) }
+    unsafe fn destroy(this: *mut RWLocker) { RWLocker::destroy(this) }
 }
 
-impl DFA_RWLocker {
-    pub unsafe fn ctor(this: *mut Self, mu: *mut Mutex) {
-        (*this).mu_ = mu;
-        (*this).writing_ = false;
-        lock_shared((*this).mu_);
+impl RWLocker {
+    pub unsafe fn construct(this: *mut Self, mu: *mut Mutex) {
+        (*this).mu = mu;
+        (*this).writing = false;
+        lock_shared((*this).mu);
     }
 
     /// If the lock is only held for reading right now,
     /// drop the read lock and re-acquire for writing.
-    /// Subsequent calls to LockForWriting are no-ops.
+    /// Subsequent calls to lock_for_writing are no-ops.
     /// Notice that the lock is *released* temporarily.
     /// This function is marked as ABSL_NO_THREAD_SAFETY_ANALYSIS because
     /// the annotations don't support lock upgrade.
-    pub unsafe fn LockForWriting(this: *mut Self) {
-        if !(*this).writing_ {
-            unlock_shared((*this).mu_);
-            absl_lock((*this).mu_);
-            (*this).writing_ = true;
+    pub unsafe fn lock_for_writing(this: *mut Self) {
+        if !(*this).writing {
+            unlock_shared((*this).mu);
+            lock((*this).mu);
+            (*this).writing = true;
         }
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        if !(*this).writing_ {
-            unlock_shared((*this).mu_);
+    pub unsafe fn destroy(this: *mut Self) {
+        if !(*this).writing {
+            unlock_shared((*this).mu);
         } else {
-            absl_unlock((*this).mu_);
+            unlock((*this).mu);
         }
     }
 }
@@ -1472,38 +1459,38 @@ impl DFA_RWLocker {
 impl DFA {
     // When the DFA's State cache fills, we discard all the states in the
     // cache and start over.  Many threads can be using and adding to the
-    // cache at the same time, so we synchronize using the cache_mutex_
+    // cache at the same time, so we synchronize using the cache_mutex
     // to keep from stepping on other threads.  Specifically, all the
-    // threads using the current cache hold cache_mutex_ for reading.
-    // When a thread decides to flush the cache, it drops cache_mutex_
+    // threads using the current cache hold cache_mutex for reading.
+    // When a thread decides to flush the cache, it drops cache_mutex
     // and then re-acquires it for writing.  That ensures there are no
     // other threads accessing the cache anymore.  The rest of the search
-    // runs holding cache_mutex_ for writing, avoiding any contention
+    // runs holding cache_mutex for writing, avoiding any contention
     // with or cache pollution caused by other threads.
 
     /// Resets the DFA State cache, flushing all saved State* information.
-    /// Releases and reacquires cache_mutex_ via cache_lock, so any
+    /// Releases and reacquires cache_mutex via cache_lock, so any
     /// State* existing before the call are not valid after the call.
     /// Use a StateSaver to preserve important states across the call.
-    /// cache_mutex_.r <= L < mutex_
-    /// After: cache_mutex_.w <= L < mutex_
-    pub unsafe fn ResetCache(this: *mut Self, cache_lock: *mut DFA_RWLocker) {
-        // Re-acquire the cache_mutex_ for writing (exclusive use).
-        DFA_RWLocker::LockForWriting(cache_lock);
-        rt::known(GetDFAStateCacheResetHook())(&DFAStateCacheReset {
-            state_budget: (*this).state_budget_,
-            state_cache_size: raw_hash_set_3b56::size(&raw const (*this).state_cache_.base),
+    /// cache_mutex.r <= L < mutex
+    /// After: cache_mutex.w <= L < mutex
+    pub unsafe fn reset_cache(this: *mut Self, cache_lock: *mut RWLocker) {
+        // Re-acquire the cache_mutex for writing (exclusive use).
+        RWLocker::lock_for_writing(cache_lock);
+        rt::known(get_dfa_state_cache_reset_hook())(&DFAStateCacheReset {
+            state_budget: (*this).state_budget,
+            state_cache_size: RawHashSetDFAState::size(&raw const (*this).state_cache.base),
         });
         // Clear the cache, reset the memory budget.
-        for i in 0..Self::kMaxStart as i32 {
-            __atomic_base_State_ptr_0::store(
-                &raw mut (*(&raw mut (*this).start_ as *mut DFA_StartInfo).offset(i as isize)).start.base,
-                std::ptr::null_mut::<DFA_State>(),
-                memory_order_relaxed,
+        for i in 0..Self::MAX_START as i32 {
+            AtomicBaseDFAState::store(
+                &raw mut (*(&raw mut (*this).start as *mut StartInfo).offset(i as isize)).start.base,
+                std::ptr::null_mut::<DFAState>(),
+                MEMORY_ORDER_RELAXED,
             );
         }
-        Self::ClearCache(this);
-        (*this).mem_budget_ = (*this).state_budget_;
+        Self::clear_cache(this);
+        (*this).mem_budget = (*this).state_budget;
     }
 }
 
@@ -1515,8 +1502,8 @@ impl DFA {
 // in the new cache.  For example, in a DFA method ("this" is a DFA):
 //
 //   StateSaver saver(this, s);
-//   ResetCache(cache_lock);
-//   s = saver.Restore();
+//   reset_cache(cache_lock);
+//   s = saver.restore();
 //
 // The saver should always have room in the cache to re-create the state,
 // because resetting the cache locks out all other threads, and the cache
@@ -1525,51 +1512,51 @@ impl DFA {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DFA_StateSaver {
+pub struct StateSaver {
     /// the DFA to use
-    pub dfa_: *mut DFA,
+    pub dfa: *mut DFA,
     /// saved info from State
-    pub inst_: *mut i32,
-    pub ninst_: i32,
-    pub flag_: u32,
+    pub inst: *mut i32,
+    pub ninst: i32,
+    pub flag: u32,
     /// whether original state was special
-    pub is_special_: bool,
-    /// if is_special_, the original state
-    pub special_: *mut DFA_State,
+    pub is_special: bool,
+    /// if is_special, the original state
+    pub special: *mut DFAState,
 }
 
-impl rt::Destroy for DFA_StateSaver {
+impl rt::Destroy for StateSaver {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DFA_StateSaver) { DFA_StateSaver::dtor(this) }
+    unsafe fn destroy(this: *mut StateSaver) { StateSaver::destroy(this) }
 }
 
-impl DFA_StateSaver {
-    pub unsafe fn ctor(this: *mut Self, dfa: *mut DFA, state: *mut DFA_State) {
-        (*this).dfa_ = dfa;
-        if state <= 2usize as *mut DFA_State {
-            (*this).inst_ = std::ptr::null_mut::<i32>();
-            (*this).ninst_ = 0;
-            (*this).flag_ = 0;
-            (*this).is_special_ = true;
-            (*this).special_ = state;
+impl StateSaver {
+    pub unsafe fn construct(this: *mut Self, dfa: *mut DFA, state: *mut DFAState) {
+        (*this).dfa = dfa;
+        if state <= 2usize as *mut DFAState {
+            (*this).inst = std::ptr::null_mut::<i32>();
+            (*this).ninst = 0;
+            (*this).flag = 0;
+            (*this).is_special = true;
+            (*this).special = state;
             return;
         }
-        (*this).is_special_ = false;
-        (*this).special_ = std::ptr::null_mut::<DFA_State>();
-        (*this).flag_ = (*state).flag_;
-        (*this).ninst_ = (*state).ninst_;
-        (*this).inst_ = rt::operator_new(rt::array_size::<i32>((*this).ninst_ as usize, 0)) as *mut i32;
+        (*this).is_special = false;
+        (*this).special = std::ptr::null_mut::<DFAState>();
+        (*this).flag = (*state).flag;
+        (*this).ninst = (*state).ninst;
+        (*this).inst = rt::operator_new(rt::array_size::<i32>((*this).ninst as usize, 0)) as *mut i32;
         rt::memmove(
-            (*this).inst_ as *mut rt::c_void,
-            (*state).inst_ as *const rt::c_void,
-            ((*this).ninst_ as usize).wrapping_mul(size_of::<i32>()),
+            (*this).inst as *mut rt::c_void,
+            (*state).inst as *const rt::c_void,
+            ((*this).ninst as usize).wrapping_mul(size_of::<i32>()),
         );
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        if !(*this).is_special_ {
-            if !(*this).inst_.is_null() {
-                rt::operator_delete((*this).inst_ as *mut rt::c_void);
+    pub unsafe fn destroy(this: *mut Self) {
+        if !(*this).is_special {
+            if !(*this).inst.is_null() {
+                rt::operator_delete((*this).inst as *mut rt::c_void);
             }
         }
     }
@@ -1579,26 +1566,24 @@ impl DFA_StateSaver {
     /// Returns NULL if the cache has filled, but
     /// since the DFA guarantees to have room in the cache
     /// for a couple states, should never return NULL
-    /// if used right after ResetCache.
-    pub unsafe fn Restore(this: *mut Self) -> *mut DFA_State {
-        if (*this).is_special_ {
-            return (*this).special_;
+    /// if used right after reset_cache.
+    pub unsafe fn restore(this: *mut Self) -> *mut DFAState {
+        if (*this).is_special {
+            return (*this).special;
         }
-        rt::local!(l, MutexLock);
-        MutexLock::ctor(l, &raw mut (*(*this).dfa_).mutex_);
-        let _l = rt::guard(l);
-        let s = DFA::CachedState((*this).dfa_, (*this).inst_, (*this).ninst_, (*this).flag_);
+        rt::object!(l = MutexLock::construct(&raw mut (*(*this).dfa).mutex));
+        let s = DFA::cached_state((*this).dfa, (*this).inst, (*this).ninst, (*this).flag);
         if s.is_null() {
             {
-                rt::temp!(t_1, LogMessage);
-                ctor_i8_ptr_i32_LogSeverity(
-                    t_1.p(),
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_severity(
+                    t.p(),
                     c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                     1273,
-                    kLogDebugFatal,
+                    LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<36>(
-                    LogMessage::InternalStream(t_1.live()),
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<36>(
+                    LogMessage::internal_stream(t.live()),
                     rt::literal(b"StateSaver failed to restore state.\0"),
                 ));
             }
@@ -1619,23 +1604,23 @@ impl DFA {
     //
     // First, the State graph is constructed incrementally: it is possible
     // that s->next[c] is null, indicating that that state has not been
-    // fully explored.  In this case, RunStateOnByte must be invoked to
+    // fully explored.  In this case, run_state_on_byte must be invoked to
     // determine the next state, which is cached in s->next[c] to save
     // future effort.  An alternative reason for s->next[c] to be null is
     // that the DFA has reached a so-called "dead state", in which any match
-    // is no longer possible.  In this case RunStateOnByte will return NULL
+    // is no longer possible.  In this case run_state_on_byte will return NULL
     // and the processing of the string can stop early.
     //
-    // Second, a 256-element pointer array for s->next_ makes each State
-    // quite large (2kB on 64-bit machines).  Instead, dfa->bytemap_[]
-    // maps from bytes to "byte classes" and then next_ only needs to have
+    // Second, a 256-element pointer array for s->next makes each State
+    // quite large (2kB on 64-bit machines).  Instead, dfa->bytemap[]
+    // maps from bytes to "byte classes" and then next only needs to have
     // as many pointers as there are byte classes.  A byte class is simply a
     // range of bytes that the regexp never distinguishes between.
     // A regexp looking for a[abc] would have four byte ranges -- 0 to 'a'-1,
     // 'a', 'b' to 'c', and 'c' to 0xFF.  The bytemap slows us a little bit
     // but in exchange we typically cut the size of a State (and thus our
     // memory footprint) by about 5-10x.  The comments still refer to
-    // s->next[c] for simplicity, but code should refer to s->next_[bytemap_[c]].
+    // s->next[c] for simplicity, but code should refer to s->next[bytemap[c]].
     //
     // Third, it is common for a DFA for an unanchored match to begin in a
     // state in which only one particular byte value can take the DFA to a
@@ -1671,77 +1656,80 @@ impl DFA {
     // *before* byte c.
 
     /// The generic search loop, inlined to create specialized versions.
-    /// cache_mutex_.r <= L < mutex_
-    /// Might unlock and relock cache_mutex_ via params->cache_lock.
+    /// cache_mutex.r <= L < mutex
+    /// Might unlock and relock cache_mutex via params->cache_lock.
     /// The generic search loop.  Searches text for a match, returning
     /// the pointer to the end of the chosen match, or NULL if no match.
     /// The bools are equal to the same-named variables in params, but
     /// making them function arguments lets the inliner specialize
     /// this function to each combination (see two paragraphs above).
     #[inline]
-    pub unsafe fn InlinedSearchLoop_0_0_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
+    pub unsafe fn inlined_search_loop_no_can_prefix_accel_no_want_earliest_match_no_run_forward(
+        this: *mut Self,
+        params: *mut SearchParams,
+    ) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let bp = byte_ptr((*params).text.data() as *const rt::c_void); // start of text
         let mut p = bp; // text scanning point
-        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
-        let bytemap = Prog::bytemap((*this).prog_);
+        swap_ref::<*const u8>(&raw mut p, &raw mut ep);
+        let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_1.p(), s);
-                        t_1.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_2.p(), s);
-                            t_2.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
         }
         while p != ep {
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_3, basic_string<i8>);
-                    FPrintF_isize_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
-                            Self::DumpState(t_3.p(), s);
-                            t_3.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
@@ -1749,8 +1737,8 @@ impl DFA {
             p = p.sub(1);
             let c = *p as i32;
             // Note that multiple threads might be consulting
-            // s->next_[bytemap[c]] simultaneously.
-            // RunStateOnByte takes care of the appropriate locking,
+            // s->next[bytemap[c]] simultaneously.
+            // run_state_on_byte takes care of the appropriate locking,
             // including a memory barrier so that the unlocked access
             // (sometimes known as "double-checked locking") is safe.
             // The alternative would be either one DFA per thread
@@ -1759,20 +1747,20 @@ impl DFA {
             // ns == DeadState means the state is known to be dead
             // (no more matches are possible).
             // ns == NULL means the state has not yet been computed
-            // (need to call RunStateOnByteUnlocked).
-            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // (need to call run_state_on_byte_unlocked).
+            // run_state_on_byte returns ns == NULL if it is out of memory.
             // ns == FullMatchState means the rest of the string matches.
             //
-            // Okay to use bytemap[] not ByteMap() here, because
-            // c is known to be an actual byte and not kByteEndText.
+            // Okay to use bytemap[] not byte_map() here, because
+            // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
-                memory_order_acquire,
+            let mut ns = AtomicBaseDFAState::load(
+                (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
+                    as *const AtomicBaseDFAState,
+                MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
-                ns = Self::RunStateOnByteUnlocked(this, s, c);
+                ns = Self::run_state_on_byte_unlocked(this, s, c);
                 if ns.is_null() {
                     // After we reset the cache, we hold cache_mutex exclusively,
                     // so if resetp != NULL, it means we filled the DFA state
@@ -1783,30 +1771,26 @@ impl DFA {
                     // of 10 bytes per state computation, fail so that RE2 can
                     // fall back to the NFA.  However, RE2::Set cannot fall back,
                     // so we just have to keep on keeping on in that case.
-                    if *dfa_should_bail_when_slow.p()
+                    if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ != Prog::kManyMatch
+                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                        && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
                         return false;
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    rt::local!(save_start, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_start, this, start);
-                    let _save_start = rt::guard(save_start);
-                    rt::local!(save_s, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_s, this, s);
-                    let _save_s = rt::guard(save_s);
+                    rt::object!(save_start = StateSaver::construct(this, start));
+                    rt::object!(save_s = StateSaver::construct(this, s));
                     // Discard all the States in the cache.
-                    Self::ResetCache(this, (*params).cache_lock);
+                    Self::reset_cache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(save_start);
+                    start = StateSaver::restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(save_s);
+                            s = StateSaver::restore(save_s);
                             s
                         })
                         .is_null()
@@ -1815,18 +1799,18 @@ impl DFA {
                         (*params).failed = true;
                         return false;
                     }
-                    ns = Self::RunStateOnByteUnlocked(this, s, c);
+                    ns = Self::run_state_on_byte_unlocked(this, s, c);
                     if ns.is_null() {
                         {
-                            rt::temp!(t_4, LogMessage);
-                            ctor_i8_ptr_i32_LogSeverity(
-                                t_4.p(),
+                            rt::temp!(t, LogMessage);
+                            construct_with_file_and_severity(
+                                t.p(),
                                 c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                                 1463,
-                                kLogDebugFatal,
+                                LOG_DEBUG_FATAL,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
-                                LogMessage::InternalStream(t_4.live()),
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<47>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
@@ -1835,8 +1819,8 @@ impl DFA {
                     }
                 }
             }
-            if ns <= 2usize as *mut DFA_State {
-                if ns == 1usize as *mut DFA_State {
+            if ns <= 2usize as *mut DFAState {
+                if ns == 1usize as *mut DFAState {
                     (*params).ep = lastmatch as *const i8;
                     return matched;
                 }
@@ -1845,35 +1829,33 @@ impl DFA {
                 return true;
             }
             s = ns;
-            if DFA_State::IsMatch(s) {
+            if DFAState::is_match(s) {
                 matched = true;
                 // The DFA notices the match one byte late,
                 // so adjust p before using it in the match.
                 lastmatch = p.add(1);
-                if ExtraDebug {
+                if EXTRA_DEBUG {
                     {
-                        rt::temp!(t_5, basic_string<i8>);
-                        FPrintF_isize_string(
+                        rt::temp!(t, basic_string<i8>);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                             *stderr.p(),
-                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
-                                c"match @%d! [%s]\n".as_ptr(),
-                            ),
+                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
-                                Self::DumpState(t_5.p(), s);
-                                t_5.live()
+                                Self::dump_state(t.p(), s);
+                                t.live()
                             },
                         );
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst.wrapping_sub(1);
                     while i >= 0 {
-                        let id = *(*s).inst_.offset(i as isize);
+                        let id = *(*s).inst.offset(i as isize);
                         if id == -2 {
                             break;
                         }
-                        SparseSet::insert((*params).matches, id);
+                        SparseSetT::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -1881,53 +1863,51 @@ impl DFA {
         }
         // Process one more byte to see if it triggers a match.
         // (Remember, matches are delayed one byte.)
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_6, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_6.p(), s);
-                        t_6.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
-            Self::kByteEndText as i32
+        let lastbyte: i32 = if begin_ptr((*params).text) == begin_ptr((*params).context) {
+            Self::BYTE_END_TEXT as i32
         } else {
-            *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
+            *begin_ptr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
-            memory_order_acquire,
+        let mut ns = AtomicBaseDFAState::load(
+            (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
+                as *const AtomicBaseDFAState,
+            MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
-            ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+            ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
             if ns.is_null() {
-                rt::local!(save_s, DFA_StateSaver);
-                DFA_StateSaver::ctor(save_s, this, s);
-                let _save_s_2 = rt::guard(save_s);
-                Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(save_s);
+                rt::object!(save_s = StateSaver::construct(this, s));
+                Self::reset_cache(this, (*params).cache_lock);
+                s = StateSaver::restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
                 }
-                ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+                ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
                 if ns.is_null() {
                     {
-                        rt::temp!(t_7, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_7.p(),
+                        rt::temp!(t, LogMessage);
+                        construct_with_file_and_severity(
+                            t.p(),
                             c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                             1535,
-                            kLogDebugFatal,
+                            LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
-                            LogMessage::InternalStream(t_7.live()),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                            LogMessage::internal_stream(t.live()),
                             rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
@@ -1936,8 +1916,8 @@ impl DFA {
                 }
             }
         }
-        if ns <= 2usize as *mut DFA_State {
-            if ns == 1usize as *mut DFA_State {
+        if ns <= 2usize as *mut DFAState {
+            if ns == 1usize as *mut DFAState {
                 (*params).ep = lastmatch as *const i8;
                 return matched;
             }
@@ -1946,30 +1926,30 @@ impl DFA {
             return true;
         }
         s = ns;
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_8, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_8.p(), s);
-                            t_8.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -1979,78 +1959,81 @@ impl DFA {
     }
 
     #[inline]
-    pub unsafe fn InlinedSearchLoop_0_0_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
+    pub unsafe fn inlined_search_loop_no_can_prefix_accel_no_want_earliest_match_run_forward(
+        this: *mut Self,
+        params: *mut SearchParams,
+    ) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let bp = byte_ptr((*params).text.data() as *const rt::c_void); // start of text
         let mut p = bp; // text scanning point
-        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        let bytemap = Prog::bytemap((*this).prog_);
+        let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_1.p(), s);
-                        t_1.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_2.p(), s);
-                            t_2.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
         }
         while p != ep {
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_3, basic_string<i8>);
-                    FPrintF_isize_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
-                            Self::DumpState(t_3.p(), s);
-                            t_3.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
-            let v_4 = p;
-            p = v_4.add(1);
-            let c = *v_4 as i32;
+            let v = p;
+            p = v.add(1);
+            let c = *v as i32;
             // Note that multiple threads might be consulting
-            // s->next_[bytemap[c]] simultaneously.
-            // RunStateOnByte takes care of the appropriate locking,
+            // s->next[bytemap[c]] simultaneously.
+            // run_state_on_byte takes care of the appropriate locking,
             // including a memory barrier so that the unlocked access
             // (sometimes known as "double-checked locking") is safe.
             // The alternative would be either one DFA per thread
@@ -2059,20 +2042,20 @@ impl DFA {
             // ns == DeadState means the state is known to be dead
             // (no more matches are possible).
             // ns == NULL means the state has not yet been computed
-            // (need to call RunStateOnByteUnlocked).
-            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // (need to call run_state_on_byte_unlocked).
+            // run_state_on_byte returns ns == NULL if it is out of memory.
             // ns == FullMatchState means the rest of the string matches.
             //
-            // Okay to use bytemap[] not ByteMap() here, because
-            // c is known to be an actual byte and not kByteEndText.
+            // Okay to use bytemap[] not byte_map() here, because
+            // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
-                memory_order_acquire,
+            let mut ns = AtomicBaseDFAState::load(
+                (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
+                    as *const AtomicBaseDFAState,
+                MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
-                ns = Self::RunStateOnByteUnlocked(this, s, c);
+                ns = Self::run_state_on_byte_unlocked(this, s, c);
                 if ns.is_null() {
                     // After we reset the cache, we hold cache_mutex exclusively,
                     // so if resetp != NULL, it means we filled the DFA state
@@ -2083,30 +2066,26 @@ impl DFA {
                     // of 10 bytes per state computation, fail so that RE2 can
                     // fall back to the NFA.  However, RE2::Set cannot fall back,
                     // so we just have to keep on keeping on in that case.
-                    if *dfa_should_bail_when_slow.p()
+                    if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ != Prog::kManyMatch
+                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                        && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
                         return false;
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    rt::local!(save_start, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_start, this, start);
-                    let _save_start = rt::guard(save_start);
-                    rt::local!(save_s, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_s, this, s);
-                    let _save_s = rt::guard(save_s);
+                    rt::object!(save_start = StateSaver::construct(this, start));
+                    rt::object!(save_s = StateSaver::construct(this, s));
                     // Discard all the States in the cache.
-                    Self::ResetCache(this, (*params).cache_lock);
+                    Self::reset_cache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(save_start);
+                    start = StateSaver::restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(save_s);
+                            s = StateSaver::restore(save_s);
                             s
                         })
                         .is_null()
@@ -2115,18 +2094,18 @@ impl DFA {
                         (*params).failed = true;
                         return false;
                     }
-                    ns = Self::RunStateOnByteUnlocked(this, s, c);
+                    ns = Self::run_state_on_byte_unlocked(this, s, c);
                     if ns.is_null() {
                         {
-                            rt::temp!(t_5, LogMessage);
-                            ctor_i8_ptr_i32_LogSeverity(
-                                t_5.p(),
+                            rt::temp!(t, LogMessage);
+                            construct_with_file_and_severity(
+                                t.p(),
                                 c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                                 1463,
-                                kLogDebugFatal,
+                                LOG_DEBUG_FATAL,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
-                                LogMessage::InternalStream(t_5.live()),
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<47>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
@@ -2135,8 +2114,8 @@ impl DFA {
                     }
                 }
             }
-            if ns <= 2usize as *mut DFA_State {
-                if ns == 1usize as *mut DFA_State {
+            if ns <= 2usize as *mut DFAState {
+                if ns == 1usize as *mut DFAState {
                     (*params).ep = lastmatch as *const i8;
                     return matched;
                 }
@@ -2145,35 +2124,33 @@ impl DFA {
                 return true;
             }
             s = ns;
-            if DFA_State::IsMatch(s) {
+            if DFAState::is_match(s) {
                 matched = true;
                 // The DFA notices the match one byte late,
                 // so adjust p before using it in the match.
                 lastmatch = p.sub(1);
-                if ExtraDebug {
+                if EXTRA_DEBUG {
                     {
-                        rt::temp!(t_6, basic_string<i8>);
-                        FPrintF_isize_string(
+                        rt::temp!(t, basic_string<i8>);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                             *stderr.p(),
-                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
-                                c"match @%d! [%s]\n".as_ptr(),
-                            ),
+                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
-                                Self::DumpState(t_6.p(), s);
-                                t_6.live()
+                                Self::dump_state(t.p(), s);
+                                t.live()
                             },
                         );
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst.wrapping_sub(1);
                     while i >= 0 {
-                        let id = *(*s).inst_.offset(i as isize);
+                        let id = *(*s).inst.offset(i as isize);
                         if id == -2 {
                             break;
                         }
-                        SparseSet::insert((*params).matches, id);
+                        SparseSetT::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -2181,53 +2158,51 @@ impl DFA {
         }
         // Process one more byte to see if it triggers a match.
         // (Remember, matches are delayed one byte.)
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_7, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_7.p(), s);
-                        t_7.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
-            Self::kByteEndText as i32
+        let lastbyte: i32 = if end_ptr((*params).text) == end_ptr((*params).context) {
+            Self::BYTE_END_TEXT as i32
         } else {
-            *EndPtr((*params).text).add(0) as i32 & 0xFF
+            *end_ptr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
-            memory_order_acquire,
+        let mut ns = AtomicBaseDFAState::load(
+            (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
+                as *const AtomicBaseDFAState,
+            MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
-            ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+            ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
             if ns.is_null() {
-                rt::local!(save_s, DFA_StateSaver);
-                DFA_StateSaver::ctor(save_s, this, s);
-                let _save_s_2 = rt::guard(save_s);
-                Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(save_s);
+                rt::object!(save_s = StateSaver::construct(this, s));
+                Self::reset_cache(this, (*params).cache_lock);
+                s = StateSaver::restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
                 }
-                ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+                ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
                 if ns.is_null() {
                     {
-                        rt::temp!(t_8, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_8.p(),
+                        rt::temp!(t, LogMessage);
+                        construct_with_file_and_severity(
+                            t.p(),
                             c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                             1535,
-                            kLogDebugFatal,
+                            LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
-                            LogMessage::InternalStream(t_8.live()),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                            LogMessage::internal_stream(t.live()),
                             rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
@@ -2236,8 +2211,8 @@ impl DFA {
                 }
             }
         }
-        if ns <= 2usize as *mut DFA_State {
-            if ns == 1usize as *mut DFA_State {
+        if ns <= 2usize as *mut DFAState {
+            if ns == 1usize as *mut DFAState {
                 (*params).ep = lastmatch as *const i8;
                 return matched;
             }
@@ -2246,30 +2221,30 @@ impl DFA {
             return true;
         }
         s = ns;
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_9, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_9.p(), s);
-                            t_9.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2279,54 +2254,57 @@ impl DFA {
     }
 
     #[inline]
-    pub unsafe fn InlinedSearchLoop_0_1_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
+    pub unsafe fn inlined_search_loop_no_can_prefix_accel_want_earliest_match_no_run_forward(
+        this: *mut Self,
+        params: *mut SearchParams,
+    ) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let bp = byte_ptr((*params).text.data() as *const rt::c_void); // start of text
         let mut p = bp; // text scanning point
-        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
-        let bytemap = Prog::bytemap((*this).prog_);
+        swap_ref::<*const u8>(&raw mut p, &raw mut ep);
+        let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_1.p(), s);
-                        t_1.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_2.p(), s);
-                            t_2.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2334,16 +2312,16 @@ impl DFA {
             return true;
         }
         while p != ep {
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_3, basic_string<i8>);
-                    FPrintF_isize_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
-                            Self::DumpState(t_3.p(), s);
-                            t_3.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
@@ -2351,8 +2329,8 @@ impl DFA {
             p = p.sub(1);
             let c = *p as i32;
             // Note that multiple threads might be consulting
-            // s->next_[bytemap[c]] simultaneously.
-            // RunStateOnByte takes care of the appropriate locking,
+            // s->next[bytemap[c]] simultaneously.
+            // run_state_on_byte takes care of the appropriate locking,
             // including a memory barrier so that the unlocked access
             // (sometimes known as "double-checked locking") is safe.
             // The alternative would be either one DFA per thread
@@ -2361,20 +2339,20 @@ impl DFA {
             // ns == DeadState means the state is known to be dead
             // (no more matches are possible).
             // ns == NULL means the state has not yet been computed
-            // (need to call RunStateOnByteUnlocked).
-            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // (need to call run_state_on_byte_unlocked).
+            // run_state_on_byte returns ns == NULL if it is out of memory.
             // ns == FullMatchState means the rest of the string matches.
             //
-            // Okay to use bytemap[] not ByteMap() here, because
-            // c is known to be an actual byte and not kByteEndText.
+            // Okay to use bytemap[] not byte_map() here, because
+            // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
-                memory_order_acquire,
+            let mut ns = AtomicBaseDFAState::load(
+                (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
+                    as *const AtomicBaseDFAState,
+                MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
-                ns = Self::RunStateOnByteUnlocked(this, s, c);
+                ns = Self::run_state_on_byte_unlocked(this, s, c);
                 if ns.is_null() {
                     // After we reset the cache, we hold cache_mutex exclusively,
                     // so if resetp != NULL, it means we filled the DFA state
@@ -2385,30 +2363,26 @@ impl DFA {
                     // of 10 bytes per state computation, fail so that RE2 can
                     // fall back to the NFA.  However, RE2::Set cannot fall back,
                     // so we just have to keep on keeping on in that case.
-                    if *dfa_should_bail_when_slow.p()
+                    if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ != Prog::kManyMatch
+                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                        && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
                         return false;
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    rt::local!(save_start, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_start, this, start);
-                    let _save_start = rt::guard(save_start);
-                    rt::local!(save_s, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_s, this, s);
-                    let _save_s = rt::guard(save_s);
+                    rt::object!(save_start = StateSaver::construct(this, start));
+                    rt::object!(save_s = StateSaver::construct(this, s));
                     // Discard all the States in the cache.
-                    Self::ResetCache(this, (*params).cache_lock);
+                    Self::reset_cache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(save_start);
+                    start = StateSaver::restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(save_s);
+                            s = StateSaver::restore(save_s);
                             s
                         })
                         .is_null()
@@ -2417,18 +2391,18 @@ impl DFA {
                         (*params).failed = true;
                         return false;
                     }
-                    ns = Self::RunStateOnByteUnlocked(this, s, c);
+                    ns = Self::run_state_on_byte_unlocked(this, s, c);
                     if ns.is_null() {
                         {
-                            rt::temp!(t_4, LogMessage);
-                            ctor_i8_ptr_i32_LogSeverity(
-                                t_4.p(),
+                            rt::temp!(t, LogMessage);
+                            construct_with_file_and_severity(
+                                t.p(),
                                 c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                                 1463,
-                                kLogDebugFatal,
+                                LOG_DEBUG_FATAL,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
-                                LogMessage::InternalStream(t_4.live()),
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<47>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
@@ -2437,8 +2411,8 @@ impl DFA {
                     }
                 }
             }
-            if ns <= 2usize as *mut DFA_State {
-                if ns == 1usize as *mut DFA_State {
+            if ns <= 2usize as *mut DFAState {
+                if ns == 1usize as *mut DFAState {
                     (*params).ep = lastmatch as *const i8;
                     return matched;
                 }
@@ -2447,35 +2421,33 @@ impl DFA {
                 return true;
             }
             s = ns;
-            if DFA_State::IsMatch(s) {
+            if DFAState::is_match(s) {
                 matched = true;
                 // The DFA notices the match one byte late,
                 // so adjust p before using it in the match.
                 lastmatch = p.add(1);
-                if ExtraDebug {
+                if EXTRA_DEBUG {
                     {
-                        rt::temp!(t_5, basic_string<i8>);
-                        FPrintF_isize_string(
+                        rt::temp!(t, basic_string<i8>);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                             *stderr.p(),
-                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
-                                c"match @%d! [%s]\n".as_ptr(),
-                            ),
+                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
-                                Self::DumpState(t_5.p(), s);
-                                t_5.live()
+                                Self::dump_state(t.p(), s);
+                                t.live()
                             },
                         );
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst.wrapping_sub(1);
                     while i >= 0 {
-                        let id = *(*s).inst_.offset(i as isize);
+                        let id = *(*s).inst.offset(i as isize);
                         if id == -2 {
                             break;
                         }
-                        SparseSet::insert((*params).matches, id);
+                        SparseSetT::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -2485,53 +2457,51 @@ impl DFA {
         }
         // Process one more byte to see if it triggers a match.
         // (Remember, matches are delayed one byte.)
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_6, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_6.p(), s);
-                        t_6.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
-            Self::kByteEndText as i32
+        let lastbyte: i32 = if begin_ptr((*params).text) == begin_ptr((*params).context) {
+            Self::BYTE_END_TEXT as i32
         } else {
-            *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
+            *begin_ptr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
-            memory_order_acquire,
+        let mut ns = AtomicBaseDFAState::load(
+            (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
+                as *const AtomicBaseDFAState,
+            MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
-            ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+            ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
             if ns.is_null() {
-                rt::local!(save_s, DFA_StateSaver);
-                DFA_StateSaver::ctor(save_s, this, s);
-                let _save_s_2 = rt::guard(save_s);
-                Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(save_s);
+                rt::object!(save_s = StateSaver::construct(this, s));
+                Self::reset_cache(this, (*params).cache_lock);
+                s = StateSaver::restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
                 }
-                ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+                ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
                 if ns.is_null() {
                     {
-                        rt::temp!(t_7, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_7.p(),
+                        rt::temp!(t, LogMessage);
+                        construct_with_file_and_severity(
+                            t.p(),
                             c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                             1535,
-                            kLogDebugFatal,
+                            LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
-                            LogMessage::InternalStream(t_7.live()),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                            LogMessage::internal_stream(t.live()),
                             rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
@@ -2540,8 +2510,8 @@ impl DFA {
                 }
             }
         }
-        if ns <= 2usize as *mut DFA_State {
-            if ns == 1usize as *mut DFA_State {
+        if ns <= 2usize as *mut DFAState {
+            if ns == 1usize as *mut DFAState {
                 (*params).ep = lastmatch as *const i8;
                 return matched;
             }
@@ -2550,30 +2520,30 @@ impl DFA {
             return true;
         }
         s = ns;
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_8, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_8.p(), s);
-                            t_8.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2583,53 +2553,56 @@ impl DFA {
     }
 
     #[inline]
-    pub unsafe fn InlinedSearchLoop_0_1_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
+    pub unsafe fn inlined_search_loop_no_can_prefix_accel_want_earliest_match_run_forward(
+        this: *mut Self,
+        params: *mut SearchParams,
+    ) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let bp = byte_ptr((*params).text.data() as *const rt::c_void); // start of text
         let mut p = bp; // text scanning point
-        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        let bytemap = Prog::bytemap((*this).prog_);
+        let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_1.p(), s);
-                        t_1.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_2.p(), s);
-                            t_2.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2637,26 +2610,26 @@ impl DFA {
             return true;
         }
         while p != ep {
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_3, basic_string<i8>);
-                    FPrintF_isize_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
-                            Self::DumpState(t_3.p(), s);
-                            t_3.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
-            let v_4 = p;
-            p = v_4.add(1);
-            let c = *v_4 as i32;
+            let v = p;
+            p = v.add(1);
+            let c = *v as i32;
             // Note that multiple threads might be consulting
-            // s->next_[bytemap[c]] simultaneously.
-            // RunStateOnByte takes care of the appropriate locking,
+            // s->next[bytemap[c]] simultaneously.
+            // run_state_on_byte takes care of the appropriate locking,
             // including a memory barrier so that the unlocked access
             // (sometimes known as "double-checked locking") is safe.
             // The alternative would be either one DFA per thread
@@ -2665,20 +2638,20 @@ impl DFA {
             // ns == DeadState means the state is known to be dead
             // (no more matches are possible).
             // ns == NULL means the state has not yet been computed
-            // (need to call RunStateOnByteUnlocked).
-            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // (need to call run_state_on_byte_unlocked).
+            // run_state_on_byte returns ns == NULL if it is out of memory.
             // ns == FullMatchState means the rest of the string matches.
             //
-            // Okay to use bytemap[] not ByteMap() here, because
-            // c is known to be an actual byte and not kByteEndText.
+            // Okay to use bytemap[] not byte_map() here, because
+            // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
-                memory_order_acquire,
+            let mut ns = AtomicBaseDFAState::load(
+                (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
+                    as *const AtomicBaseDFAState,
+                MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
-                ns = Self::RunStateOnByteUnlocked(this, s, c);
+                ns = Self::run_state_on_byte_unlocked(this, s, c);
                 if ns.is_null() {
                     // After we reset the cache, we hold cache_mutex exclusively,
                     // so if resetp != NULL, it means we filled the DFA state
@@ -2689,30 +2662,26 @@ impl DFA {
                     // of 10 bytes per state computation, fail so that RE2 can
                     // fall back to the NFA.  However, RE2::Set cannot fall back,
                     // so we just have to keep on keeping on in that case.
-                    if *dfa_should_bail_when_slow.p()
+                    if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ != Prog::kManyMatch
+                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                        && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
                         return false;
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    rt::local!(save_start, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_start, this, start);
-                    let _save_start = rt::guard(save_start);
-                    rt::local!(save_s, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_s, this, s);
-                    let _save_s = rt::guard(save_s);
+                    rt::object!(save_start = StateSaver::construct(this, start));
+                    rt::object!(save_s = StateSaver::construct(this, s));
                     // Discard all the States in the cache.
-                    Self::ResetCache(this, (*params).cache_lock);
+                    Self::reset_cache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(save_start);
+                    start = StateSaver::restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(save_s);
+                            s = StateSaver::restore(save_s);
                             s
                         })
                         .is_null()
@@ -2721,18 +2690,18 @@ impl DFA {
                         (*params).failed = true;
                         return false;
                     }
-                    ns = Self::RunStateOnByteUnlocked(this, s, c);
+                    ns = Self::run_state_on_byte_unlocked(this, s, c);
                     if ns.is_null() {
                         {
-                            rt::temp!(t_5, LogMessage);
-                            ctor_i8_ptr_i32_LogSeverity(
-                                t_5.p(),
+                            rt::temp!(t, LogMessage);
+                            construct_with_file_and_severity(
+                                t.p(),
                                 c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                                 1463,
-                                kLogDebugFatal,
+                                LOG_DEBUG_FATAL,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
-                                LogMessage::InternalStream(t_5.live()),
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<47>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
@@ -2741,8 +2710,8 @@ impl DFA {
                     }
                 }
             }
-            if ns <= 2usize as *mut DFA_State {
-                if ns == 1usize as *mut DFA_State {
+            if ns <= 2usize as *mut DFAState {
+                if ns == 1usize as *mut DFAState {
                     (*params).ep = lastmatch as *const i8;
                     return matched;
                 }
@@ -2751,35 +2720,33 @@ impl DFA {
                 return true;
             }
             s = ns;
-            if DFA_State::IsMatch(s) {
+            if DFAState::is_match(s) {
                 matched = true;
                 // The DFA notices the match one byte late,
                 // so adjust p before using it in the match.
                 lastmatch = p.sub(1);
-                if ExtraDebug {
+                if EXTRA_DEBUG {
                     {
-                        rt::temp!(t_6, basic_string<i8>);
-                        FPrintF_isize_string(
+                        rt::temp!(t, basic_string<i8>);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                             *stderr.p(),
-                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
-                                c"match @%d! [%s]\n".as_ptr(),
-                            ),
+                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
-                                Self::DumpState(t_6.p(), s);
-                                t_6.live()
+                                Self::dump_state(t.p(), s);
+                                t.live()
                             },
                         );
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst.wrapping_sub(1);
                     while i >= 0 {
-                        let id = *(*s).inst_.offset(i as isize);
+                        let id = *(*s).inst.offset(i as isize);
                         if id == -2 {
                             break;
                         }
-                        SparseSet::insert((*params).matches, id);
+                        SparseSetT::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -2789,53 +2756,51 @@ impl DFA {
         }
         // Process one more byte to see if it triggers a match.
         // (Remember, matches are delayed one byte.)
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_7, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_7.p(), s);
-                        t_7.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
-            Self::kByteEndText as i32
+        let lastbyte: i32 = if end_ptr((*params).text) == end_ptr((*params).context) {
+            Self::BYTE_END_TEXT as i32
         } else {
-            *EndPtr((*params).text).add(0) as i32 & 0xFF
+            *end_ptr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
-            memory_order_acquire,
+        let mut ns = AtomicBaseDFAState::load(
+            (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
+                as *const AtomicBaseDFAState,
+            MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
-            ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+            ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
             if ns.is_null() {
-                rt::local!(save_s, DFA_StateSaver);
-                DFA_StateSaver::ctor(save_s, this, s);
-                let _save_s_2 = rt::guard(save_s);
-                Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(save_s);
+                rt::object!(save_s = StateSaver::construct(this, s));
+                Self::reset_cache(this, (*params).cache_lock);
+                s = StateSaver::restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
                 }
-                ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+                ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
                 if ns.is_null() {
                     {
-                        rt::temp!(t_8, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_8.p(),
+                        rt::temp!(t, LogMessage);
+                        construct_with_file_and_severity(
+                            t.p(),
                             c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                             1535,
-                            kLogDebugFatal,
+                            LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
-                            LogMessage::InternalStream(t_8.live()),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                            LogMessage::internal_stream(t.live()),
                             rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
@@ -2844,8 +2809,8 @@ impl DFA {
                 }
             }
         }
-        if ns <= 2usize as *mut DFA_State {
-            if ns == 1usize as *mut DFA_State {
+        if ns <= 2usize as *mut DFAState {
+            if ns == 1usize as *mut DFAState {
                 (*params).ep = lastmatch as *const i8;
                 return matched;
             }
@@ -2854,30 +2819,30 @@ impl DFA {
             return true;
         }
         s = ns;
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_9, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_9.p(), s);
-                            t_9.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2887,69 +2852,72 @@ impl DFA {
     }
 
     #[inline]
-    pub unsafe fn InlinedSearchLoop_1_0_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
+    pub unsafe fn inlined_search_loop_can_prefix_accel_no_want_earliest_match_no_run_forward(
+        this: *mut Self,
+        params: *mut SearchParams,
+    ) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let bp = byte_ptr((*params).text.data() as *const rt::c_void); // start of text
         let mut p = bp; // text scanning point
-        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
-        let bytemap = Prog::bytemap((*this).prog_);
+        swap_ref::<*const u8>(&raw mut p, &raw mut ep);
+        let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_1.p(), s);
-                        t_1.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_2.p(), s);
-                            t_2.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
         }
         while p != ep {
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_3, basic_string<i8>);
-                    FPrintF_isize_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
-                            Self::DumpState(t_3.p(), s);
-                            t_3.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
@@ -2958,7 +2926,7 @@ impl DFA {
                 // In start state, only way out is to find the prefix,
                 // so we use prefix accel (e.g. memchr) to skip ahead.
                 // If not found, we can skip to the end of the string.
-                p = BytePtr(Prog::PrefixAccel((*this).prog_, p as *const rt::c_void, rt::ptr_diff(ep, p) as usize));
+                p = byte_ptr(Prog::prefix_accel((*this).prog, p as *const rt::c_void, rt::ptr_diff(ep, p) as usize));
                 if p.is_null() {
                     p = ep;
                     break;
@@ -2967,8 +2935,8 @@ impl DFA {
             p = p.sub(1);
             let c = *p as i32;
             // Note that multiple threads might be consulting
-            // s->next_[bytemap[c]] simultaneously.
-            // RunStateOnByte takes care of the appropriate locking,
+            // s->next[bytemap[c]] simultaneously.
+            // run_state_on_byte takes care of the appropriate locking,
             // including a memory barrier so that the unlocked access
             // (sometimes known as "double-checked locking") is safe.
             // The alternative would be either one DFA per thread
@@ -2977,20 +2945,20 @@ impl DFA {
             // ns == DeadState means the state is known to be dead
             // (no more matches are possible).
             // ns == NULL means the state has not yet been computed
-            // (need to call RunStateOnByteUnlocked).
-            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // (need to call run_state_on_byte_unlocked).
+            // run_state_on_byte returns ns == NULL if it is out of memory.
             // ns == FullMatchState means the rest of the string matches.
             //
-            // Okay to use bytemap[] not ByteMap() here, because
-            // c is known to be an actual byte and not kByteEndText.
+            // Okay to use bytemap[] not byte_map() here, because
+            // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
-                memory_order_acquire,
+            let mut ns = AtomicBaseDFAState::load(
+                (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
+                    as *const AtomicBaseDFAState,
+                MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
-                ns = Self::RunStateOnByteUnlocked(this, s, c);
+                ns = Self::run_state_on_byte_unlocked(this, s, c);
                 if ns.is_null() {
                     // After we reset the cache, we hold cache_mutex exclusively,
                     // so if resetp != NULL, it means we filled the DFA state
@@ -3001,30 +2969,26 @@ impl DFA {
                     // of 10 bytes per state computation, fail so that RE2 can
                     // fall back to the NFA.  However, RE2::Set cannot fall back,
                     // so we just have to keep on keeping on in that case.
-                    if *dfa_should_bail_when_slow.p()
+                    if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ != Prog::kManyMatch
+                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                        && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
                         return false;
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    rt::local!(save_start, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_start, this, start);
-                    let _save_start = rt::guard(save_start);
-                    rt::local!(save_s, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_s, this, s);
-                    let _save_s = rt::guard(save_s);
+                    rt::object!(save_start = StateSaver::construct(this, start));
+                    rt::object!(save_s = StateSaver::construct(this, s));
                     // Discard all the States in the cache.
-                    Self::ResetCache(this, (*params).cache_lock);
+                    Self::reset_cache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(save_start);
+                    start = StateSaver::restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(save_s);
+                            s = StateSaver::restore(save_s);
                             s
                         })
                         .is_null()
@@ -3033,18 +2997,18 @@ impl DFA {
                         (*params).failed = true;
                         return false;
                     }
-                    ns = Self::RunStateOnByteUnlocked(this, s, c);
+                    ns = Self::run_state_on_byte_unlocked(this, s, c);
                     if ns.is_null() {
                         {
-                            rt::temp!(t_4, LogMessage);
-                            ctor_i8_ptr_i32_LogSeverity(
-                                t_4.p(),
+                            rt::temp!(t, LogMessage);
+                            construct_with_file_and_severity(
+                                t.p(),
                                 c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                                 1463,
-                                kLogDebugFatal,
+                                LOG_DEBUG_FATAL,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
-                                LogMessage::InternalStream(t_4.live()),
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<47>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
@@ -3053,8 +3017,8 @@ impl DFA {
                     }
                 }
             }
-            if ns <= 2usize as *mut DFA_State {
-                if ns == 1usize as *mut DFA_State {
+            if ns <= 2usize as *mut DFAState {
+                if ns == 1usize as *mut DFAState {
                     (*params).ep = lastmatch as *const i8;
                     return matched;
                 }
@@ -3063,35 +3027,33 @@ impl DFA {
                 return true;
             }
             s = ns;
-            if DFA_State::IsMatch(s) {
+            if DFAState::is_match(s) {
                 matched = true;
                 // The DFA notices the match one byte late,
                 // so adjust p before using it in the match.
                 lastmatch = p.add(1);
-                if ExtraDebug {
+                if EXTRA_DEBUG {
                     {
-                        rt::temp!(t_5, basic_string<i8>);
-                        FPrintF_isize_string(
+                        rt::temp!(t, basic_string<i8>);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                             *stderr.p(),
-                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
-                                c"match @%d! [%s]\n".as_ptr(),
-                            ),
+                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
-                                Self::DumpState(t_5.p(), s);
-                                t_5.live()
+                                Self::dump_state(t.p(), s);
+                                t.live()
                             },
                         );
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst.wrapping_sub(1);
                     while i >= 0 {
-                        let id = *(*s).inst_.offset(i as isize);
+                        let id = *(*s).inst.offset(i as isize);
                         if id == -2 {
                             break;
                         }
-                        SparseSet::insert((*params).matches, id);
+                        SparseSetT::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -3099,53 +3061,51 @@ impl DFA {
         }
         // Process one more byte to see if it triggers a match.
         // (Remember, matches are delayed one byte.)
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_6, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_6.p(), s);
-                        t_6.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
-            Self::kByteEndText as i32
+        let lastbyte: i32 = if begin_ptr((*params).text) == begin_ptr((*params).context) {
+            Self::BYTE_END_TEXT as i32
         } else {
-            *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
+            *begin_ptr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
-            memory_order_acquire,
+        let mut ns = AtomicBaseDFAState::load(
+            (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
+                as *const AtomicBaseDFAState,
+            MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
-            ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+            ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
             if ns.is_null() {
-                rt::local!(save_s, DFA_StateSaver);
-                DFA_StateSaver::ctor(save_s, this, s);
-                let _save_s_2 = rt::guard(save_s);
-                Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(save_s);
+                rt::object!(save_s = StateSaver::construct(this, s));
+                Self::reset_cache(this, (*params).cache_lock);
+                s = StateSaver::restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
                 }
-                ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+                ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
                 if ns.is_null() {
                     {
-                        rt::temp!(t_7, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_7.p(),
+                        rt::temp!(t, LogMessage);
+                        construct_with_file_and_severity(
+                            t.p(),
                             c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                             1535,
-                            kLogDebugFatal,
+                            LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
-                            LogMessage::InternalStream(t_7.live()),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                            LogMessage::internal_stream(t.live()),
                             rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
@@ -3154,8 +3114,8 @@ impl DFA {
                 }
             }
         }
-        if ns <= 2usize as *mut DFA_State {
-            if ns == 1usize as *mut DFA_State {
+        if ns <= 2usize as *mut DFAState {
+            if ns == 1usize as *mut DFAState {
                 (*params).ep = lastmatch as *const i8;
                 return matched;
             }
@@ -3164,30 +3124,30 @@ impl DFA {
             return true;
         }
         s = ns;
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_8, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_8.p(), s);
-                            t_8.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3197,68 +3157,71 @@ impl DFA {
     }
 
     #[inline]
-    pub unsafe fn InlinedSearchLoop_1_0_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
+    pub unsafe fn inlined_search_loop_can_prefix_accel_no_want_earliest_match_run_forward(
+        this: *mut Self,
+        params: *mut SearchParams,
+    ) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let bp = byte_ptr((*params).text.data() as *const rt::c_void); // start of text
         let mut p = bp; // text scanning point
-        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        let bytemap = Prog::bytemap((*this).prog_);
+        let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_1.p(), s);
-                        t_1.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_2.p(), s);
-                            t_2.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
         }
         while p != ep {
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_3, basic_string<i8>);
-                    FPrintF_isize_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
-                            Self::DumpState(t_3.p(), s);
-                            t_3.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
@@ -3267,18 +3230,18 @@ impl DFA {
                 // In start state, only way out is to find the prefix,
                 // so we use prefix accel (e.g. memchr) to skip ahead.
                 // If not found, we can skip to the end of the string.
-                p = BytePtr(Prog::PrefixAccel((*this).prog_, p as *const rt::c_void, rt::ptr_diff(ep, p) as usize));
+                p = byte_ptr(Prog::prefix_accel((*this).prog, p as *const rt::c_void, rt::ptr_diff(ep, p) as usize));
                 if p.is_null() {
                     p = ep;
                     break;
                 }
             }
-            let v_4 = p;
-            p = v_4.add(1);
-            let c = *v_4 as i32;
+            let v = p;
+            p = v.add(1);
+            let c = *v as i32;
             // Note that multiple threads might be consulting
-            // s->next_[bytemap[c]] simultaneously.
-            // RunStateOnByte takes care of the appropriate locking,
+            // s->next[bytemap[c]] simultaneously.
+            // run_state_on_byte takes care of the appropriate locking,
             // including a memory barrier so that the unlocked access
             // (sometimes known as "double-checked locking") is safe.
             // The alternative would be either one DFA per thread
@@ -3287,20 +3250,20 @@ impl DFA {
             // ns == DeadState means the state is known to be dead
             // (no more matches are possible).
             // ns == NULL means the state has not yet been computed
-            // (need to call RunStateOnByteUnlocked).
-            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // (need to call run_state_on_byte_unlocked).
+            // run_state_on_byte returns ns == NULL if it is out of memory.
             // ns == FullMatchState means the rest of the string matches.
             //
-            // Okay to use bytemap[] not ByteMap() here, because
-            // c is known to be an actual byte and not kByteEndText.
+            // Okay to use bytemap[] not byte_map() here, because
+            // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
-                memory_order_acquire,
+            let mut ns = AtomicBaseDFAState::load(
+                (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
+                    as *const AtomicBaseDFAState,
+                MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
-                ns = Self::RunStateOnByteUnlocked(this, s, c);
+                ns = Self::run_state_on_byte_unlocked(this, s, c);
                 if ns.is_null() {
                     // After we reset the cache, we hold cache_mutex exclusively,
                     // so if resetp != NULL, it means we filled the DFA state
@@ -3311,30 +3274,26 @@ impl DFA {
                     // of 10 bytes per state computation, fail so that RE2 can
                     // fall back to the NFA.  However, RE2::Set cannot fall back,
                     // so we just have to keep on keeping on in that case.
-                    if *dfa_should_bail_when_slow.p()
+                    if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ != Prog::kManyMatch
+                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                        && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
                         return false;
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    rt::local!(save_start, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_start, this, start);
-                    let _save_start = rt::guard(save_start);
-                    rt::local!(save_s, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_s, this, s);
-                    let _save_s = rt::guard(save_s);
+                    rt::object!(save_start = StateSaver::construct(this, start));
+                    rt::object!(save_s = StateSaver::construct(this, s));
                     // Discard all the States in the cache.
-                    Self::ResetCache(this, (*params).cache_lock);
+                    Self::reset_cache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(save_start);
+                    start = StateSaver::restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(save_s);
+                            s = StateSaver::restore(save_s);
                             s
                         })
                         .is_null()
@@ -3343,18 +3302,18 @@ impl DFA {
                         (*params).failed = true;
                         return false;
                     }
-                    ns = Self::RunStateOnByteUnlocked(this, s, c);
+                    ns = Self::run_state_on_byte_unlocked(this, s, c);
                     if ns.is_null() {
                         {
-                            rt::temp!(t_5, LogMessage);
-                            ctor_i8_ptr_i32_LogSeverity(
-                                t_5.p(),
+                            rt::temp!(t, LogMessage);
+                            construct_with_file_and_severity(
+                                t.p(),
                                 c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                                 1463,
-                                kLogDebugFatal,
+                                LOG_DEBUG_FATAL,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
-                                LogMessage::InternalStream(t_5.live()),
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<47>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
@@ -3363,8 +3322,8 @@ impl DFA {
                     }
                 }
             }
-            if ns <= 2usize as *mut DFA_State {
-                if ns == 1usize as *mut DFA_State {
+            if ns <= 2usize as *mut DFAState {
+                if ns == 1usize as *mut DFAState {
                     (*params).ep = lastmatch as *const i8;
                     return matched;
                 }
@@ -3373,35 +3332,33 @@ impl DFA {
                 return true;
             }
             s = ns;
-            if DFA_State::IsMatch(s) {
+            if DFAState::is_match(s) {
                 matched = true;
                 // The DFA notices the match one byte late,
                 // so adjust p before using it in the match.
                 lastmatch = p.sub(1);
-                if ExtraDebug {
+                if EXTRA_DEBUG {
                     {
-                        rt::temp!(t_6, basic_string<i8>);
-                        FPrintF_isize_string(
+                        rt::temp!(t, basic_string<i8>);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                             *stderr.p(),
-                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
-                                c"match @%d! [%s]\n".as_ptr(),
-                            ),
+                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
-                                Self::DumpState(t_6.p(), s);
-                                t_6.live()
+                                Self::dump_state(t.p(), s);
+                                t.live()
                             },
                         );
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst.wrapping_sub(1);
                     while i >= 0 {
-                        let id = *(*s).inst_.offset(i as isize);
+                        let id = *(*s).inst.offset(i as isize);
                         if id == -2 {
                             break;
                         }
-                        SparseSet::insert((*params).matches, id);
+                        SparseSetT::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -3409,53 +3366,51 @@ impl DFA {
         }
         // Process one more byte to see if it triggers a match.
         // (Remember, matches are delayed one byte.)
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_7, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_7.p(), s);
-                        t_7.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
-            Self::kByteEndText as i32
+        let lastbyte: i32 = if end_ptr((*params).text) == end_ptr((*params).context) {
+            Self::BYTE_END_TEXT as i32
         } else {
-            *EndPtr((*params).text).add(0) as i32 & 0xFF
+            *end_ptr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
-            memory_order_acquire,
+        let mut ns = AtomicBaseDFAState::load(
+            (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
+                as *const AtomicBaseDFAState,
+            MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
-            ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+            ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
             if ns.is_null() {
-                rt::local!(save_s, DFA_StateSaver);
-                DFA_StateSaver::ctor(save_s, this, s);
-                let _save_s_2 = rt::guard(save_s);
-                Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(save_s);
+                rt::object!(save_s = StateSaver::construct(this, s));
+                Self::reset_cache(this, (*params).cache_lock);
+                s = StateSaver::restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
                 }
-                ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+                ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
                 if ns.is_null() {
                     {
-                        rt::temp!(t_8, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_8.p(),
+                        rt::temp!(t, LogMessage);
+                        construct_with_file_and_severity(
+                            t.p(),
                             c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                             1535,
-                            kLogDebugFatal,
+                            LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
-                            LogMessage::InternalStream(t_8.live()),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                            LogMessage::internal_stream(t.live()),
                             rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
@@ -3464,8 +3419,8 @@ impl DFA {
                 }
             }
         }
-        if ns <= 2usize as *mut DFA_State {
-            if ns == 1usize as *mut DFA_State {
+        if ns <= 2usize as *mut DFAState {
+            if ns == 1usize as *mut DFAState {
                 (*params).ep = lastmatch as *const i8;
                 return matched;
             }
@@ -3474,30 +3429,30 @@ impl DFA {
             return true;
         }
         s = ns;
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_9, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_9.p(), s);
-                            t_9.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3507,54 +3462,57 @@ impl DFA {
     }
 
     #[inline]
-    pub unsafe fn InlinedSearchLoop_1_1_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
+    pub unsafe fn inlined_search_loop_can_prefix_accel_want_earliest_match_no_run_forward(
+        this: *mut Self,
+        params: *mut SearchParams,
+    ) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let bp = byte_ptr((*params).text.data() as *const rt::c_void); // start of text
         let mut p = bp; // text scanning point
-        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
-        let bytemap = Prog::bytemap((*this).prog_);
+        swap_ref::<*const u8>(&raw mut p, &raw mut ep);
+        let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_1.p(), s);
-                        t_1.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_2.p(), s);
-                            t_2.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3562,16 +3520,16 @@ impl DFA {
             return true;
         }
         while p != ep {
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_3, basic_string<i8>);
-                    FPrintF_isize_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
-                            Self::DumpState(t_3.p(), s);
-                            t_3.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
@@ -3580,7 +3538,7 @@ impl DFA {
                 // In start state, only way out is to find the prefix,
                 // so we use prefix accel (e.g. memchr) to skip ahead.
                 // If not found, we can skip to the end of the string.
-                p = BytePtr(Prog::PrefixAccel((*this).prog_, p as *const rt::c_void, rt::ptr_diff(ep, p) as usize));
+                p = byte_ptr(Prog::prefix_accel((*this).prog, p as *const rt::c_void, rt::ptr_diff(ep, p) as usize));
                 if p.is_null() {
                     p = ep;
                     break;
@@ -3589,8 +3547,8 @@ impl DFA {
             p = p.sub(1);
             let c = *p as i32;
             // Note that multiple threads might be consulting
-            // s->next_[bytemap[c]] simultaneously.
-            // RunStateOnByte takes care of the appropriate locking,
+            // s->next[bytemap[c]] simultaneously.
+            // run_state_on_byte takes care of the appropriate locking,
             // including a memory barrier so that the unlocked access
             // (sometimes known as "double-checked locking") is safe.
             // The alternative would be either one DFA per thread
@@ -3599,20 +3557,20 @@ impl DFA {
             // ns == DeadState means the state is known to be dead
             // (no more matches are possible).
             // ns == NULL means the state has not yet been computed
-            // (need to call RunStateOnByteUnlocked).
-            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // (need to call run_state_on_byte_unlocked).
+            // run_state_on_byte returns ns == NULL if it is out of memory.
             // ns == FullMatchState means the rest of the string matches.
             //
-            // Okay to use bytemap[] not ByteMap() here, because
-            // c is known to be an actual byte and not kByteEndText.
+            // Okay to use bytemap[] not byte_map() here, because
+            // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
-                memory_order_acquire,
+            let mut ns = AtomicBaseDFAState::load(
+                (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
+                    as *const AtomicBaseDFAState,
+                MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
-                ns = Self::RunStateOnByteUnlocked(this, s, c);
+                ns = Self::run_state_on_byte_unlocked(this, s, c);
                 if ns.is_null() {
                     // After we reset the cache, we hold cache_mutex exclusively,
                     // so if resetp != NULL, it means we filled the DFA state
@@ -3623,30 +3581,26 @@ impl DFA {
                     // of 10 bytes per state computation, fail so that RE2 can
                     // fall back to the NFA.  However, RE2::Set cannot fall back,
                     // so we just have to keep on keeping on in that case.
-                    if *dfa_should_bail_when_slow.p()
+                    if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ != Prog::kManyMatch
+                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                        && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
                         return false;
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    rt::local!(save_start, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_start, this, start);
-                    let _save_start = rt::guard(save_start);
-                    rt::local!(save_s, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_s, this, s);
-                    let _save_s = rt::guard(save_s);
+                    rt::object!(save_start = StateSaver::construct(this, start));
+                    rt::object!(save_s = StateSaver::construct(this, s));
                     // Discard all the States in the cache.
-                    Self::ResetCache(this, (*params).cache_lock);
+                    Self::reset_cache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(save_start);
+                    start = StateSaver::restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(save_s);
+                            s = StateSaver::restore(save_s);
                             s
                         })
                         .is_null()
@@ -3655,18 +3609,18 @@ impl DFA {
                         (*params).failed = true;
                         return false;
                     }
-                    ns = Self::RunStateOnByteUnlocked(this, s, c);
+                    ns = Self::run_state_on_byte_unlocked(this, s, c);
                     if ns.is_null() {
                         {
-                            rt::temp!(t_4, LogMessage);
-                            ctor_i8_ptr_i32_LogSeverity(
-                                t_4.p(),
+                            rt::temp!(t, LogMessage);
+                            construct_with_file_and_severity(
+                                t.p(),
                                 c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                                 1463,
-                                kLogDebugFatal,
+                                LOG_DEBUG_FATAL,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
-                                LogMessage::InternalStream(t_4.live()),
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<47>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
@@ -3675,8 +3629,8 @@ impl DFA {
                     }
                 }
             }
-            if ns <= 2usize as *mut DFA_State {
-                if ns == 1usize as *mut DFA_State {
+            if ns <= 2usize as *mut DFAState {
+                if ns == 1usize as *mut DFAState {
                     (*params).ep = lastmatch as *const i8;
                     return matched;
                 }
@@ -3685,35 +3639,33 @@ impl DFA {
                 return true;
             }
             s = ns;
-            if DFA_State::IsMatch(s) {
+            if DFAState::is_match(s) {
                 matched = true;
                 // The DFA notices the match one byte late,
                 // so adjust p before using it in the match.
                 lastmatch = p.add(1);
-                if ExtraDebug {
+                if EXTRA_DEBUG {
                     {
-                        rt::temp!(t_5, basic_string<i8>);
-                        FPrintF_isize_string(
+                        rt::temp!(t, basic_string<i8>);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                             *stderr.p(),
-                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
-                                c"match @%d! [%s]\n".as_ptr(),
-                            ),
+                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
-                                Self::DumpState(t_5.p(), s);
-                                t_5.live()
+                                Self::dump_state(t.p(), s);
+                                t.live()
                             },
                         );
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst.wrapping_sub(1);
                     while i >= 0 {
-                        let id = *(*s).inst_.offset(i as isize);
+                        let id = *(*s).inst.offset(i as isize);
                         if id == -2 {
                             break;
                         }
-                        SparseSet::insert((*params).matches, id);
+                        SparseSetT::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -3723,53 +3675,51 @@ impl DFA {
         }
         // Process one more byte to see if it triggers a match.
         // (Remember, matches are delayed one byte.)
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_6, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_6.p(), s);
-                        t_6.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
-            Self::kByteEndText as i32
+        let lastbyte: i32 = if begin_ptr((*params).text) == begin_ptr((*params).context) {
+            Self::BYTE_END_TEXT as i32
         } else {
-            *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
+            *begin_ptr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
-            memory_order_acquire,
+        let mut ns = AtomicBaseDFAState::load(
+            (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
+                as *const AtomicBaseDFAState,
+            MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
-            ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+            ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
             if ns.is_null() {
-                rt::local!(save_s, DFA_StateSaver);
-                DFA_StateSaver::ctor(save_s, this, s);
-                let _save_s_2 = rt::guard(save_s);
-                Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(save_s);
+                rt::object!(save_s = StateSaver::construct(this, s));
+                Self::reset_cache(this, (*params).cache_lock);
+                s = StateSaver::restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
                 }
-                ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+                ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
                 if ns.is_null() {
                     {
-                        rt::temp!(t_7, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_7.p(),
+                        rt::temp!(t, LogMessage);
+                        construct_with_file_and_severity(
+                            t.p(),
                             c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                             1535,
-                            kLogDebugFatal,
+                            LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
-                            LogMessage::InternalStream(t_7.live()),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                            LogMessage::internal_stream(t.live()),
                             rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
@@ -3778,8 +3728,8 @@ impl DFA {
                 }
             }
         }
-        if ns <= 2usize as *mut DFA_State {
-            if ns == 1usize as *mut DFA_State {
+        if ns <= 2usize as *mut DFAState {
+            if ns == 1usize as *mut DFAState {
                 (*params).ep = lastmatch as *const i8;
                 return matched;
             }
@@ -3788,30 +3738,30 @@ impl DFA {
             return true;
         }
         s = ns;
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_8, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_8.p(), s);
-                            t_8.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3821,53 +3771,56 @@ impl DFA {
     }
 
     #[inline]
-    pub unsafe fn InlinedSearchLoop_1_1_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
+    pub unsafe fn inlined_search_loop_can_prefix_accel_want_earliest_match_run_forward(
+        this: *mut Self,
+        params: *mut SearchParams,
+    ) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let bp = byte_ptr((*params).text.data() as *const rt::c_void); // start of text
         let mut p = bp; // text scanning point
-        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        let bytemap = Prog::bytemap((*this).prog_);
+        let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_1.p(), s);
-                        t_1.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_2.p(), s);
-                            t_2.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3875,16 +3828,16 @@ impl DFA {
             return true;
         }
         while p != ep {
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_3, basic_string<i8>);
-                    FPrintF_isize_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
-                            Self::DumpState(t_3.p(), s);
-                            t_3.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
@@ -3893,18 +3846,18 @@ impl DFA {
                 // In start state, only way out is to find the prefix,
                 // so we use prefix accel (e.g. memchr) to skip ahead.
                 // If not found, we can skip to the end of the string.
-                p = BytePtr(Prog::PrefixAccel((*this).prog_, p as *const rt::c_void, rt::ptr_diff(ep, p) as usize));
+                p = byte_ptr(Prog::prefix_accel((*this).prog, p as *const rt::c_void, rt::ptr_diff(ep, p) as usize));
                 if p.is_null() {
                     p = ep;
                     break;
                 }
             }
-            let v_4 = p;
-            p = v_4.add(1);
-            let c = *v_4 as i32;
+            let v = p;
+            p = v.add(1);
+            let c = *v as i32;
             // Note that multiple threads might be consulting
-            // s->next_[bytemap[c]] simultaneously.
-            // RunStateOnByte takes care of the appropriate locking,
+            // s->next[bytemap[c]] simultaneously.
+            // run_state_on_byte takes care of the appropriate locking,
             // including a memory barrier so that the unlocked access
             // (sometimes known as "double-checked locking") is safe.
             // The alternative would be either one DFA per thread
@@ -3913,20 +3866,20 @@ impl DFA {
             // ns == DeadState means the state is known to be dead
             // (no more matches are possible).
             // ns == NULL means the state has not yet been computed
-            // (need to call RunStateOnByteUnlocked).
-            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // (need to call run_state_on_byte_unlocked).
+            // run_state_on_byte returns ns == NULL if it is out of memory.
             // ns == FullMatchState means the rest of the string matches.
             //
-            // Okay to use bytemap[] not ByteMap() here, because
-            // c is known to be an actual byte and not kByteEndText.
+            // Okay to use bytemap[] not byte_map() here, because
+            // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
-                memory_order_acquire,
+            let mut ns = AtomicBaseDFAState::load(
+                (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
+                    as *const AtomicBaseDFAState,
+                MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
-                ns = Self::RunStateOnByteUnlocked(this, s, c);
+                ns = Self::run_state_on_byte_unlocked(this, s, c);
                 if ns.is_null() {
                     // After we reset the cache, we hold cache_mutex exclusively,
                     // so if resetp != NULL, it means we filled the DFA state
@@ -3937,30 +3890,26 @@ impl DFA {
                     // of 10 bytes per state computation, fail so that RE2 can
                     // fall back to the NFA.  However, RE2::Set cannot fall back,
                     // so we just have to keep on keeping on in that case.
-                    if *dfa_should_bail_when_slow.p()
+                    if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(raw_hash_set_3b56::size(&raw const (*this).state_cache_.base))
-                        && (*this).kind_ != Prog::kManyMatch
+                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                        && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
                         return false;
                     }
                     resetp = p;
                     // Prepare to save start and s across the reset.
-                    rt::local!(save_start, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_start, this, start);
-                    let _save_start = rt::guard(save_start);
-                    rt::local!(save_s, DFA_StateSaver);
-                    DFA_StateSaver::ctor(save_s, this, s);
-                    let _save_s = rt::guard(save_s);
+                    rt::object!(save_start = StateSaver::construct(this, start));
+                    rt::object!(save_s = StateSaver::construct(this, s));
                     // Discard all the States in the cache.
-                    Self::ResetCache(this, (*params).cache_lock);
+                    Self::reset_cache(this, (*params).cache_lock);
                     // Restore start and s so we can continue.
-                    start = DFA_StateSaver::Restore(save_start);
+                    start = StateSaver::restore(save_start);
                     if start.is_null()
                         || ({
-                            s = DFA_StateSaver::Restore(save_s);
+                            s = StateSaver::restore(save_s);
                             s
                         })
                         .is_null()
@@ -3969,18 +3918,18 @@ impl DFA {
                         (*params).failed = true;
                         return false;
                     }
-                    ns = Self::RunStateOnByteUnlocked(this, s, c);
+                    ns = Self::run_state_on_byte_unlocked(this, s, c);
                     if ns.is_null() {
                         {
-                            rt::temp!(t_5, LogMessage);
-                            ctor_i8_ptr_i32_LogSeverity(
-                                t_5.p(),
+                            rt::temp!(t, LogMessage);
+                            construct_with_file_and_severity(
+                                t.p(),
                                 c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                                 1463,
-                                kLogDebugFatal,
+                                LOG_DEBUG_FATAL,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
-                                LogMessage::InternalStream(t_5.live()),
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<47>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"RunStateOnByteUnlocked failed after ResetCache\0"),
                             ));
                         }
@@ -3989,8 +3938,8 @@ impl DFA {
                     }
                 }
             }
-            if ns <= 2usize as *mut DFA_State {
-                if ns == 1usize as *mut DFA_State {
+            if ns <= 2usize as *mut DFAState {
+                if ns == 1usize as *mut DFAState {
                     (*params).ep = lastmatch as *const i8;
                     return matched;
                 }
@@ -3999,35 +3948,33 @@ impl DFA {
                 return true;
             }
             s = ns;
-            if DFA_State::IsMatch(s) {
+            if DFAState::is_match(s) {
                 matched = true;
                 // The DFA notices the match one byte late,
                 // so adjust p before using it in the match.
                 lastmatch = p.sub(1);
-                if ExtraDebug {
+                if EXTRA_DEBUG {
                     {
-                        rt::temp!(t_6, basic_string<i8>);
-                        FPrintF_isize_string(
+                        rt::temp!(t, basic_string<i8>);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
                             *stderr.p(),
-                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
-                                c"match @%d! [%s]\n".as_ptr(),
-                            ),
+                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
-                                Self::DumpState(t_6.p(), s);
-                                t_6.live()
+                                Self::dump_state(t.p(), s);
+                                t.live()
                             },
                         );
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst.wrapping_sub(1);
                     while i >= 0 {
-                        let id = *(*s).inst_.offset(i as isize);
+                        let id = *(*s).inst.offset(i as isize);
                         if id == -2 {
                             break;
                         }
-                        SparseSet::insert((*params).matches, id);
+                        SparseSetT::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -4037,53 +3984,51 @@ impl DFA {
         }
         // Process one more byte to see if it triggers a match.
         // (Remember, matches are delayed one byte.)
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_7, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_7.p(), s);
-                        t_7.live()
+                        Self::dump_state(t.p(), s);
+                        t.live()
                     },
                 );
             }
         }
-        let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
-            Self::kByteEndText as i32
+        let lastbyte: i32 = if end_ptr((*params).text) == end_ptr((*params).context) {
+            Self::BYTE_END_TEXT as i32
         } else {
-            *EndPtr((*params).text).add(0) as i32 & 0xFF
+            *end_ptr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
-                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
-            memory_order_acquire,
+        let mut ns = AtomicBaseDFAState::load(
+            (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
+                as *const AtomicBaseDFAState,
+            MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
-            ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+            ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
             if ns.is_null() {
-                rt::local!(save_s, DFA_StateSaver);
-                DFA_StateSaver::ctor(save_s, this, s);
-                let _save_s_2 = rt::guard(save_s);
-                Self::ResetCache(this, (*params).cache_lock);
-                s = DFA_StateSaver::Restore(save_s);
+                rt::object!(save_s = StateSaver::construct(this, s));
+                Self::reset_cache(this, (*params).cache_lock);
+                s = StateSaver::restore(save_s);
                 if s.is_null() {
                     (*params).failed = true;
                     return false;
                 }
-                ns = Self::RunStateOnByteUnlocked(this, s, lastbyte);
+                ns = Self::run_state_on_byte_unlocked(this, s, lastbyte);
                 if ns.is_null() {
                     {
-                        rt::temp!(t_8, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_8.p(),
+                        rt::temp!(t, LogMessage);
+                        construct_with_file_and_severity(
+                            t.p(),
                             c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                             1535,
-                            kLogDebugFatal,
+                            LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
-                            LogMessage::InternalStream(t_8.live()),
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                            LogMessage::internal_stream(t.live()),
                             rt::literal(b"RunStateOnByteUnlocked failed after Reset\0"),
                         ));
                     }
@@ -4092,8 +4037,8 @@ impl DFA {
                 }
             }
         }
-        if ns <= 2usize as *mut DFA_State {
-            if ns == 1usize as *mut DFA_State {
+        if ns <= 2usize as *mut DFAState {
+            if ns == 1usize as *mut DFAState {
                 (*params).ep = lastmatch as *const i8;
                 return matched;
             }
@@ -4102,30 +4047,30 @@ impl DFA {
             return true;
         }
         s = ns;
-        if DFA_State::IsMatch(s) {
+        if DFAState::is_match(s) {
             matched = true;
             lastmatch = p;
-            if ExtraDebug {
+            if EXTRA_DEBUG {
                 {
-                    rt::temp!(t_9, basic_string<i8>);
-                    FPrintF_string(
+                    rt::temp!(t, basic_string<i8>);
+                    f_print_f::<524292, basic_string<i8>>(
                         *stderr.p(),
-                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
-                            Self::DumpState(t_9.p(), s);
-                            t_9.live()
+                            Self::dump_state(t.p(), s);
+                            t.live()
                         },
                     );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst.wrapping_sub(1);
                 while i >= 0 {
-                    let id = *(*s).inst_.offset(i as isize);
+                    let id = *(*s).inst.offset(i as isize);
                     if id == -2 {
                         break;
                     }
-                    SparseSet::insert((*params).matches, id);
+                    SparseSetT::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -4134,74 +4079,74 @@ impl DFA {
         matched
     }
 
-    /// The specialized versions of InlinedSearchLoop.  The three letters
+    /// The specialized versions of inlined_search_loop.  The three letters
     /// at the ends of the name denote the true/false values used as the
-    /// last three parameters of InlinedSearchLoop.
-    /// cache_mutex_.r <= L < mutex_
-    /// Might unlock and relock cache_mutex_ via params->cache_lock.
+    /// last three parameters of inlined_search_loop.
+    /// cache_mutex.r <= L < mutex
+    /// Might unlock and relock cache_mutex via params->cache_lock.
     /// Inline specializations of the general loop.
-    pub unsafe fn SearchFFF(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
-        Self::InlinedSearchLoop_0_0_0(this, params)
+    pub unsafe fn search_fff(this: *mut Self, params: *mut SearchParams) -> bool {
+        Self::inlined_search_loop_no_can_prefix_accel_no_want_earliest_match_no_run_forward(this, params)
     }
 
-    pub unsafe fn SearchFFT(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
-        Self::InlinedSearchLoop_0_0_1(this, params)
+    pub unsafe fn search_fft(this: *mut Self, params: *mut SearchParams) -> bool {
+        Self::inlined_search_loop_no_can_prefix_accel_no_want_earliest_match_run_forward(this, params)
     }
 
-    pub unsafe fn SearchFTF(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
-        Self::InlinedSearchLoop_0_1_0(this, params)
+    pub unsafe fn search_ftf(this: *mut Self, params: *mut SearchParams) -> bool {
+        Self::inlined_search_loop_no_can_prefix_accel_want_earliest_match_no_run_forward(this, params)
     }
 
-    pub unsafe fn SearchFTT(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
-        Self::InlinedSearchLoop_0_1_1(this, params)
+    pub unsafe fn search_ftt(this: *mut Self, params: *mut SearchParams) -> bool {
+        Self::inlined_search_loop_no_can_prefix_accel_want_earliest_match_run_forward(this, params)
     }
 
-    pub unsafe fn SearchTFF(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
-        Self::InlinedSearchLoop_1_0_0(this, params)
+    pub unsafe fn search_tff(this: *mut Self, params: *mut SearchParams) -> bool {
+        Self::inlined_search_loop_can_prefix_accel_no_want_earliest_match_no_run_forward(this, params)
     }
 
-    pub unsafe fn SearchTFT(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
-        Self::InlinedSearchLoop_1_0_1(this, params)
+    pub unsafe fn search_tft(this: *mut Self, params: *mut SearchParams) -> bool {
+        Self::inlined_search_loop_can_prefix_accel_no_want_earliest_match_run_forward(this, params)
     }
 
-    pub unsafe fn SearchTTF(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
-        Self::InlinedSearchLoop_1_1_0(this, params)
+    pub unsafe fn search_ttf(this: *mut Self, params: *mut SearchParams) -> bool {
+        Self::inlined_search_loop_can_prefix_accel_want_earliest_match_no_run_forward(this, params)
     }
 
-    pub unsafe fn SearchTTT(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
-        Self::InlinedSearchLoop_1_1_1(this, params)
+    pub unsafe fn search_ttt(this: *mut Self, params: *mut SearchParams) -> bool {
+        Self::inlined_search_loop_can_prefix_accel_want_earliest_match_run_forward(this, params)
     }
 
     /// The main search loop: calls an appropriate specialized version of
-    /// InlinedSearchLoop.
-    /// cache_mutex_.r <= L < mutex_
-    /// Might unlock and relock cache_mutex_ via params->cache_lock.
+    /// inlined_search_loop.
+    /// cache_mutex.r <= L < mutex
+    /// Might unlock and relock cache_mutex via params->cache_lock.
     /// For performance, calls the appropriate specialized version
-    /// of InlinedSearchLoop.
-    pub unsafe fn FastSearchLoop(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
+    /// of inlined_search_loop.
+    pub unsafe fn fast_search_loop(this: *mut Self, params: *mut SearchParams) -> bool {
         // Because the methods are private, the Searches array
         // cannot be declared at top level.
         let index: i32 = 4 * (*params).can_prefix_accel as i32
             + 2 * (*params).want_earliest_match as i32
             + 1 * (*params).run_forward as i32;
         {
-            let f_1 = *(DFA_FastSearchLoop_Searches.p() as *mut rt::MemberFn).offset(index as isize);
-            f_1.get::<unsafe fn(*mut Self, *mut DFA_SearchParams) -> bool, _>(this)(f_1.adjust(this), params)
+            let f = *(FAST_SEARCH_LOOP_SEARCHES.p() as *mut rt::MemberFn).offset(index as isize);
+            f.get::<unsafe fn(*mut Self, *mut SearchParams) -> bool, _>(this)(f.adjust(this), params)
         }
     }
 }
 
 /// Because the methods are private, the Searches array
 /// cannot be declared at top level.
-pub static DFA_FastSearchLoop_Searches: rt::Global<[rt::MemberFn; 8]> = rt::Global::new([
-    rt::MemberFn::new(DFA::SearchFFF as unsafe fn(*mut DFA, *mut DFA_SearchParams) -> bool),
-    rt::MemberFn::new(DFA::SearchFFT as unsafe fn(*mut DFA, *mut DFA_SearchParams) -> bool),
-    rt::MemberFn::new(DFA::SearchFTF as unsafe fn(*mut DFA, *mut DFA_SearchParams) -> bool),
-    rt::MemberFn::new(DFA::SearchFTT as unsafe fn(*mut DFA, *mut DFA_SearchParams) -> bool),
-    rt::MemberFn::new(DFA::SearchTFF as unsafe fn(*mut DFA, *mut DFA_SearchParams) -> bool),
-    rt::MemberFn::new(DFA::SearchTFT as unsafe fn(*mut DFA, *mut DFA_SearchParams) -> bool),
-    rt::MemberFn::new(DFA::SearchTTF as unsafe fn(*mut DFA, *mut DFA_SearchParams) -> bool),
-    rt::MemberFn::new(DFA::SearchTTT as unsafe fn(*mut DFA, *mut DFA_SearchParams) -> bool),
+pub static FAST_SEARCH_LOOP_SEARCHES: rt::Global<[rt::MemberFn; 8]> = rt::Global::new([
+    rt::MemberFn::new(DFA::search_fff as unsafe fn(*mut DFA, *mut SearchParams) -> bool),
+    rt::MemberFn::new(DFA::search_fft as unsafe fn(*mut DFA, *mut SearchParams) -> bool),
+    rt::MemberFn::new(DFA::search_ftf as unsafe fn(*mut DFA, *mut SearchParams) -> bool),
+    rt::MemberFn::new(DFA::search_ftt as unsafe fn(*mut DFA, *mut SearchParams) -> bool),
+    rt::MemberFn::new(DFA::search_tff as unsafe fn(*mut DFA, *mut SearchParams) -> bool),
+    rt::MemberFn::new(DFA::search_tft as unsafe fn(*mut DFA, *mut SearchParams) -> bool),
+    rt::MemberFn::new(DFA::search_ttf as unsafe fn(*mut DFA, *mut SearchParams) -> bool),
+    rt::MemberFn::new(DFA::search_ttt as unsafe fn(*mut DFA, *mut SearchParams) -> bool),
 ]);
 
 impl DFA {
@@ -4223,125 +4168,122 @@ impl DFA {
     // or a non-word character.
     //
     // The two cases (unanchored vs not) and four cases (empty-string flags)
-    // combine to make the eight cases recorded in the DFA's begin_text_[2],
-    // begin_line_[2], after_wordchar_[2], and after_nonwordchar_[2] cached
+    // combine to make the eight cases recorded in the DFA's begin_text[2],
+    // begin_line[2], after_wordchar[2], and after_nonwordchar[2] cached
     // StartInfos.  The start state for each is filled in the first time it
     // is used for an actual search.
 
     /// Fills in params->start and params->can_prefix_accel using
     /// the other search parameters.  Returns true on success,
     /// false on failure.
-    /// cache_mutex_.r <= L < mutex_
+    /// cache_mutex.r <= L < mutex
     /// Examines text, context, and anchored to determine the right start
     /// state for the DFA search loop.  Fills in params and returns true on success.
     /// Returns false on failure.
-    pub unsafe fn AnalyzeSearch(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
+    pub unsafe fn analyze_search(this: *mut Self, params: *mut SearchParams) -> bool {
         let text = (*params).text;
         let context = (*params).context;
         // Sanity check: make sure that text lies within context.
-        if BeginPtr(text) < BeginPtr(context) || EndPtr(text) > EndPtr(context) {
+        if begin_ptr(text) < begin_ptr(context) || end_ptr(text) > end_ptr(context) {
             {
-                rt::temp!(t_1, LogMessage);
-                ctor_i8_ptr_i32_LogSeverity(
-                    t_1.p(),
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_severity(
+                    t.p(),
                     c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                     1652,
-                    kLogDebugFatal,
+                    LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<30>(
-                    LogMessage::InternalStream(t_1.live()),
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<30>(
+                    LogMessage::internal_stream(t.live()),
                     rt::literal(b"context does not contain text\0"),
                 ));
             }
-            (*params).start = 1usize as *mut DFA_State;
+            (*params).start = 1usize as *mut DFAState;
             return true;
         }
         // Determine correct search type.
         let mut start: i32;
         let flags: u32;
         if (*params).run_forward {
-            if BeginPtr(text) == BeginPtr(context) {
-                start = Self::kStartBeginText as i32;
-                flags = kEmptyBeginText | kEmptyBeginLine;
-            } else if *BeginPtr(text).offset(-1) as u8 == b'\n' {
-                start = Self::kStartBeginLine as i32;
-                flags = kEmptyBeginLine;
-            } else if Prog::IsWordChar(*BeginPtr(text).offset(-1) as u8 & 0xFF) {
-                start = Self::kStartAfterWordChar as i32;
-                flags = Self::kFlagLastWord;
+            if begin_ptr(text) == begin_ptr(context) {
+                start = Self::START_BEGIN_TEXT as i32;
+                flags = EMPTY_BEGIN_TEXT | EMPTY_BEGIN_LINE;
+            } else if *begin_ptr(text).offset(-1) as u8 == b'\n' {
+                start = Self::START_BEGIN_LINE as i32;
+                flags = EMPTY_BEGIN_LINE;
+            } else if Prog::is_word_char(*begin_ptr(text).offset(-1) as u8 & 0xFF) {
+                start = Self::START_AFTER_WORD_CHAR as i32;
+                flags = Self::FLAG_LAST_WORD;
             } else {
-                start = Self::kStartAfterNonWordChar as i32;
+                start = Self::START_AFTER_NON_WORD_CHAR as i32;
                 flags = 0;
             }
-        } else if EndPtr(text) == EndPtr(context) {
-            start = Self::kStartBeginText as i32;
-            flags = kEmptyBeginText | kEmptyBeginLine;
-        } else if *EndPtr(text).add(0) as u8 == b'\n' {
-            start = Self::kStartBeginLine as i32;
-            flags = kEmptyBeginLine;
-        } else if Prog::IsWordChar(*EndPtr(text).add(0) as u8 & 0xFF) {
-            start = Self::kStartAfterWordChar as i32;
-            flags = Self::kFlagLastWord;
+        } else if end_ptr(text) == end_ptr(context) {
+            start = Self::START_BEGIN_TEXT as i32;
+            flags = EMPTY_BEGIN_TEXT | EMPTY_BEGIN_LINE;
+        } else if *end_ptr(text).add(0) as u8 == b'\n' {
+            start = Self::START_BEGIN_LINE as i32;
+            flags = EMPTY_BEGIN_LINE;
+        } else if Prog::is_word_char(*end_ptr(text).add(0) as u8 & 0xFF) {
+            start = Self::START_AFTER_WORD_CHAR as i32;
+            flags = Self::FLAG_LAST_WORD;
         } else {
-            start = Self::kStartAfterNonWordChar as i32;
+            start = Self::START_AFTER_NON_WORD_CHAR as i32;
             flags = 0;
         }
         if (*params).anchored {
-            start |= Self::kStartAnchored as i32;
+            start |= Self::START_ANCHORED as i32;
         }
-        let info = (&raw mut (*this).start_ as *mut DFA_StartInfo).offset(start as isize);
+        let info = (&raw mut (*this).start as *mut StartInfo).offset(start as isize);
         // Try once without cache_lock for writing.
         // Try again after resetting the cache
-        // (ResetCache will relock cache_lock for writing).
-        if !Self::AnalyzeSearchHelper(this, params, info, flags) {
-            Self::ResetCache(this, (*params).cache_lock);
-            if !Self::AnalyzeSearchHelper(this, params, info, flags) {
+        // (reset_cache will relock cache_lock for writing).
+        if !Self::analyze_search_helper(this, params, info, flags) {
+            Self::reset_cache(this, (*params).cache_lock);
+            if !Self::analyze_search_helper(this, params, info, flags) {
                 (*params).failed = true;
                 {
-                    rt::temp!(t_2, LogMessage);
-                    ctor_i8_ptr_i32_LogSeverity(
-                        t_2.p(),
+                    rt::temp!(t, LogMessage);
+                    construct_with_file_and_severity(
+                        t.p(),
                         c"../../third_party/re2/src/re2/dfa.cc".as_ptr(),
                         1700,
-                        kLogDebugFatal,
+                        LOG_DEBUG_FATAL,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<31>(
-                        LogMessage::InternalStream(t_2.live()),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<31>(
+                        LogMessage::internal_stream(t.live()),
                         rt::literal(b"Failed to analyze start state.\0"),
                     ));
                 }
                 return false;
             }
         }
-        (*params).start = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*info).start.base,
-            memory_order_acquire,
-        );
+        (*params).start = AtomicBaseDFAState::load(&raw const (*info).start.base, MEMORY_ORDER_ACQUIRE);
         // Even if we could prefix accel, we cannot do so when anchored and,
         // less obviously, we cannot do so when we are going to need flags.
         // This trick works only when there is a single byte that leads to a
         // different state!
-        if Prog::can_prefix_accel((*this).prog_)
+        if Prog::can_prefix_accel((*this).prog)
             && !(*params).anchored
-            && (*params).start > 2usize as *mut DFA_State
-            && (*(*params).start).flag_ >> Self::kFlagNeedShift == 0
+            && (*params).start > 2usize as *mut DFAState
+            && (*(*params).start).flag >> Self::FLAG_NEED_SHIFT == 0
         {
             (*params).can_prefix_accel = true;
         }
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_3, basic_string<i8>);
-                FPrintF_bool_bool_u32_string_bool(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f_2::<655355, 655355, 524292, bool, bool, u32, basic_string<i8>, *const bool, bool>(
                     *stderr.p(),
-                    &FormatSpecTemplate_655355_655355_4a7f::new(
+                    &FormatSpecTemplate655355_655355_524292::new(
                         c"anchored=%d fwd=%d flags=%#x state=%s can_prefix_accel=%d\n".as_ptr(),
                     ),
                     &raw const (*params).anchored,
                     &raw const (*params).run_forward,
                     &raw const flags,
                     {
-                        Self::DumpState(t_3.p(), (*params).start);
-                        t_3.live()
+                        Self::dump_state(t.p(), (*params).start);
+                        t.live()
                     },
                     &raw const (*params).can_prefix_accel,
                 );
@@ -4351,43 +4293,35 @@ impl DFA {
     }
 
     /// Fills in info if needed.  Returns true on success, false on failure.
-    pub unsafe fn AnalyzeSearchHelper(
+    pub unsafe fn analyze_search_helper(
         this: *mut Self,
-        params: *mut DFA_SearchParams,
-        info: *mut DFA_StartInfo,
+        params: *mut SearchParams,
+        info: *mut StartInfo,
         flags: u32,
     ) -> bool {
         // Quick check.
-        let mut start = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*info).start.base,
-            memory_order_acquire,
-        );
+        let mut start = AtomicBaseDFAState::load(&raw const (*info).start.base, MEMORY_ORDER_ACQUIRE);
         if !start.is_null() {
             return true;
         }
-        rt::local!(l, MutexLock);
-        MutexLock::ctor(l, &raw mut (*this).mutex_);
-        let _l = rt::guard(l);
-        start = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*info).start.base,
-            memory_order_relaxed,
-        );
+        rt::object!(l = MutexLock::construct(&raw mut (*this).mutex));
+        start = AtomicBaseDFAState::load(&raw const (*info).start.base, MEMORY_ORDER_RELAXED);
         if !start.is_null() {
             return true;
         }
-        DFA_Workq::clear((*this).q0_);
-        Self::AddToQueue(
+        DFAWorkq::clear((*this).q0);
+        Self::add_to_queue(
             this,
-            (*this).q0_,
-            if (*params).anchored { Prog::start((*this).prog_) } else { Prog::start_unanchored((*this).prog_) },
+            (*this).q0,
+            if (*params).anchored { Prog::start((*this).prog) } else { Prog::start_unanchored((*this).prog) },
             flags,
         );
-        start = Self::WorkqToCachedState(this, (*this).q0_, std::ptr::null_mut::<DFA_Workq>(), flags);
+        start = Self::workq_to_cached_state(this, (*this).q0, std::ptr::null_mut::<DFAWorkq>(), flags);
         if start.is_null() {
             return false;
         }
         // Synchronize with "quick check" above.
-        __atomic_base_State_ptr_0::store(&raw mut (*info).start.base, start, memory_order_release);
+        AtomicBaseDFAState::store(&raw mut (*info).start.base, start, MEMORY_ORDER_RELEASE);
         true
     }
 
@@ -4404,17 +4338,17 @@ impl DFA {
     ///   returning the leftmost end of the match instead of the rightmost one.
     /// If the DFA cannot complete the search (for example, if it is out of
     ///   memory), it sets *failed and returns false.
-    /// The actual DFA search: calls AnalyzeSearch and then FastSearchLoop.
-    pub unsafe fn Search(
+    /// The actual DFA search: calls analyze_search and then fast_search_loop.
+    pub unsafe fn search(
         this: *mut Self,
-        text: basic_string_view<i8, char_traits_i8>,
-        context: basic_string_view<i8, char_traits_i8>,
+        text: basic_string_view<i8, CharTraitsI8>,
+        context: basic_string_view<i8, CharTraitsI8>,
         anchored: bool,
         want_earliest_match: bool,
         run_forward: bool,
         failed: *mut bool,
         epp: *mut *const i8,
-        matches: *mut SparseSet,
+        matches: *mut SparseSetT,
     ) -> bool {
         *epp = std::ptr::null::<i8>();
         if !Self::ok(this) {
@@ -4422,47 +4356,55 @@ impl DFA {
             return false;
         }
         *failed = false;
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"\nprogram:\n%s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"\nprogram:\n%s\n".as_ptr()),
                     {
-                        Prog::DumpUnanchored(t_1.p(), (*this).prog_);
-                        t_1.live()
+                        Prog::dump_unanchored(t.p(), (*this).prog);
+                        t.live()
                     },
                 );
             }
-            FPrintF_string_view_bool_e38c(
+            f_print_f_2::<
+                524292,
+                655355,
+                655355,
+                basic_string_view<i8, CharTraitsI8>,
+                bool,
+                bool,
+                bool,
+                ProgMatchKind,
+                ProgMatchKind,
+            >(
                 *stderr.p(),
-                &FormatSpecTemplate_524292_655355_374b::new(
+                &FormatSpecTemplate524292_655355_655355_2::new(
                     c"text %s anchored=%d earliest=%d fwd=%d kind %d\n".as_ptr(),
                 ),
                 &raw const text,
                 &raw const anchored,
                 &raw const want_earliest_match,
                 &raw const run_forward,
-                (*this).kind_,
+                (*this).kind,
             );
         }
-        rt::local!(l, DFA_RWLocker);
-        DFA_RWLocker::ctor(l, &raw mut (*this).cache_mutex_);
-        let _l = rt::guard(l);
-        let mut params = DFA_SearchParams::new(text, context, l);
+        rt::object!(l = RWLocker::construct(&raw mut (*this).cache_mutex));
+        let mut params = SearchParams::new(text, context, l);
         params.anchored = anchored;
         params.want_earliest_match = want_earliest_match;
         params.run_forward = run_forward;
         // matches should be null except when using RE2::Set.
         params.matches = matches;
-        if !Self::AnalyzeSearch(this, &raw mut params) {
+        if !Self::analyze_search(this, &raw mut params) {
             *failed = true;
             return false;
         }
-        if params.start == 1usize as *mut DFA_State {
+        if params.start == 1usize as *mut DFAState {
             return false;
         }
-        if params.start == 2usize as *mut DFA_State {
+        if params.start == 2usize as *mut DFAState {
             if run_forward == want_earliest_match {
                 *epp = text.data();
             } else {
@@ -4470,20 +4412,20 @@ impl DFA {
             }
             return true;
         }
-        if ExtraDebug {
+        if EXTRA_DEBUG {
             {
-                rt::temp!(t_2, basic_string<i8>);
-                FPrintF_string(
+                rt::temp!(t, basic_string<i8>);
+                f_print_f::<524292, basic_string<i8>>(
                     *stderr.p(),
-                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"start %s\n".as_ptr()),
+                    &FormatSpecTemplate::<524292>::new(c"start %s\n".as_ptr()),
                     {
-                        Self::DumpState(t_2.p(), params.start);
-                        t_2.live()
+                        Self::dump_state(t.p(), params.start);
+                        t.live()
                     },
                 );
             }
         }
-        let ret_ = Self::FastSearchLoop(this, &raw mut params);
+        let ret_ = Self::fast_search_loop(this, &raw mut params);
         if params.failed {
             *failed = true;
             return false;
@@ -4494,7 +4436,7 @@ impl DFA {
 }
 
 impl Prog {
-    pub unsafe fn GetDFA(this: *mut Self, kind: Prog_MatchKind) -> *mut DFA {
+    pub unsafe fn get_dfa(this: *mut Self, kind: ProgMatchKind) -> *mut DFA {
         // For a forward DFA, half the memory goes to each DFA.
         // However, if it is a "many match" DFA, then there is
         // no counterpart with which the memory must be shared.
@@ -4502,86 +4444,101 @@ impl Prog {
         // For a reverse DFA, all the memory goes to the
         // "longest match" DFA, because RE2 never does reverse
         // "first match" searches.
-        if kind == Self::kFirstMatch {
-            absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_3cb50(
-                &raw mut (*this).dfa_first_once_,
-                &mut Prog_GetDFA_Lambda_1810 { _empty: 0 },
+        if matches!(kind, ProgMatchKind::FirstMatch) {
+            call_once_ptr::<ProgGetDFAClosure, *mut Self>(
+                &raw mut (*this).dfa_first_once,
+                &mut ProgGetDFAClosure { _empty: 0 },
                 &mut { this },
             );
-            (*this).dfa_first_
-        } else if kind == Self::kManyMatch {
-            absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_b7137(
-                &raw mut (*this).dfa_first_once_,
-                &mut Prog_GetDFA_Lambda_1815 { _empty: 0 },
+            (*this).dfa_first
+        } else if matches!(kind, ProgMatchKind::ManyMatch) {
+            call_once_ptr::<ProgGetDFAClosure_2, *mut Self>(
+                &raw mut (*this).dfa_first_once,
+                &mut ProgGetDFAClosure_2 { _empty: 0 },
                 &mut { this },
             );
-            (*this).dfa_first_
+            (*this).dfa_first
         } else {
-            absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_dc0f5(
-                &raw mut (*this).dfa_longest_once_,
-                &mut Prog_GetDFA_Lambda_1820 { _empty: 0 },
+            call_once_ptr::<ProgGetDFAClosure_3, *mut Self>(
+                &raw mut (*this).dfa_longest_once,
+                &mut ProgGetDFAClosure_3 { _empty: 0 },
                 &mut { this },
             );
-            (*this).dfa_longest_
+            (*this).dfa_longest
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Prog_GetDFA_Lambda_1810 {
+pub struct ProgGetDFAClosure {
     pub _empty: u8,
 }
 
-impl Prog_GetDFA_Lambda_1810 {
+impl ProgGetDFAClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, prog: *mut Prog) {
-        let p_1 = rt::operator_new(size_of::<DFA>()) as *mut DFA;
-        DFA::ctor(p_1, prog, Prog::kFirstMatch, (*prog).dfa_mem_ / 2);
-        (*prog).dfa_first_ = p_1;
+        let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
+        DFA::construct(p, prog, ProgMatchKind::FirstMatch, (*prog).dfa_mem / 2);
+        (*prog).dfa_first = p;
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Prog_GetDFA_Lambda_1815 {
+pub struct ProgGetDFAClosure_2 {
     pub _empty: u8,
 }
 
-impl Prog_GetDFA_Lambda_1815 {
+impl ProgGetDFAClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, prog: *mut Prog) {
-        let p_1 = rt::operator_new(size_of::<DFA>()) as *mut DFA;
-        DFA::ctor(p_1, prog, Prog::kManyMatch, (*prog).dfa_mem_);
-        (*prog).dfa_first_ = p_1;
+        let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
+        DFA::construct(p, prog, ProgMatchKind::ManyMatch, (*prog).dfa_mem);
+        (*prog).dfa_first = p;
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Prog_GetDFA_Lambda_1820 {
+pub struct ProgGetDFAClosure_3 {
     pub _empty: u8,
 }
 
-impl Prog_GetDFA_Lambda_1820 {
+impl ProgGetDFAClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self, prog: *mut Prog) {
-        if !(*prog).reversed_ {
-            let p_1 = rt::operator_new(size_of::<DFA>()) as *mut DFA;
-            DFA::ctor(p_1, prog, Prog::kLongestMatch, (*prog).dfa_mem_ / 2);
-            (*prog).dfa_longest_ = p_1;
+        if !(*prog).reversed {
+            let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
+            DFA::construct(p, prog, ProgMatchKind::LongestMatch, (*prog).dfa_mem / 2);
+            (*prog).dfa_longest = p;
         } else {
-            let p_2 = rt::operator_new(size_of::<DFA>()) as *mut DFA;
-            DFA::ctor(p_2, prog, Prog::kLongestMatch, (*prog).dfa_mem_);
-            (*prog).dfa_longest_ = p_2;
+            let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
+            DFA::construct(p, prog, ProgMatchKind::LongestMatch, (*prog).dfa_mem);
+            (*prog).dfa_longest = p;
         }
     }
+}
+
+impl Call<*mut Prog, ()> for ProgGetDFAClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, prog: *mut Prog) { ProgGetDFAClosure::call(this, prog) }
+}
+
+impl Call<*mut Prog, ()> for ProgGetDFAClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, prog: *mut Prog) { ProgGetDFAClosure_2::call(this, prog) }
+}
+
+impl Call<*mut Prog, ()> for ProgGetDFAClosure_3 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, prog: *mut Prog) { ProgGetDFAClosure_3::call(this, prog) }
 }
 
 impl Prog {
-    pub unsafe fn DeleteDFA(this: *mut Self, dfa: *mut DFA) {
+    pub unsafe fn delete_dfa(this: *mut Self, dfa: *mut DFA) {
         if !dfa.is_null() {
-            DFA::dtor(dfa);
+            DFA::destroy(dfa);
             rt::operator_delete(dfa as *mut rt::c_void);
         }
     }
@@ -4590,8 +4547,8 @@ impl Prog {
     /// end of match and can use a lot more memory.
     /// Returns whether a match was found.
     /// If the DFA runs out of memory, sets *failed to true and returns false.
-    /// If matches != NULL and kind == kManyMatch and there is a match,
-    /// SearchDFA fills matches with the match IDs of the final matching state.
+    /// If matches != NULL and kind == ManyMatch and there is a match,
+    /// search_dfa fills matches with the match IDs of the final matching state.
     /// Executes the regexp program to search in text,
     /// which itself is inside the larger context.  (As a convenience,
     /// passing a NULL context is equivalent to passing text.)
@@ -4602,15 +4559,15 @@ impl Prog {
     ///
     /// This is the only external interface (class DFA only exists in this file).
     ///
-    pub unsafe fn SearchDFA(
+    pub unsafe fn search_dfa(
         this: *mut Self,
-        text: basic_string_view<i8, char_traits_i8>,
-        mut context: basic_string_view<i8, char_traits_i8>,
-        anchor: Prog_Anchor,
-        mut kind: Prog_MatchKind,
-        match0: *mut basic_string_view<i8, char_traits_i8>,
+        text: basic_string_view<i8, CharTraitsI8>,
+        mut context: basic_string_view<i8, CharTraitsI8>,
+        anchor: ProgAnchor,
+        mut kind: ProgMatchKind,
+        match0: *mut basic_string_view<i8, CharTraitsI8>,
         failed: *mut bool,
-        matches: *mut SparseSet,
+        matches: *mut SparseSetT,
     ) -> bool {
         *failed = false;
         if context.data().is_null() {
@@ -4618,74 +4575,76 @@ impl Prog {
         }
         let mut caret = Self::anchor_start(this);
         let mut dollar = Self::anchor_end(this);
-        if (*this).reversed_ {
-            __Cr_swap_T_T_41_4e003::<bool>(&raw mut caret, &raw mut dollar);
+        if (*this).reversed {
+            swap_ref::<bool>(&raw mut caret, &raw mut dollar);
         }
-        if caret && BeginPtr(context) != BeginPtr(text) {
+        if caret && begin_ptr(context) != begin_ptr(text) {
             return false;
         }
-        if dollar && EndPtr(context) != EndPtr(text) {
+        if dollar && end_ptr(context) != end_ptr(text) {
             return false;
         }
         // Handle full match by running an anchored longest match
         // and then checking if it covers all of text.
-        let anchored = anchor == Self::kAnchored || Self::anchor_start(this) || kind == Self::kFullMatch;
+        let anchored = matches!(anchor, ProgAnchor::Anchored)
+            || Self::anchor_start(this)
+            || matches!(kind, ProgMatchKind::FullMatch);
         let mut endmatch = false;
-        if kind == Self::kManyMatch {
+        if matches!(kind, ProgMatchKind::ManyMatch) {
             // This is split out in order to avoid clobbering kind.
-        } else if kind == Self::kFullMatch || Self::anchor_end(this) {
+        } else if matches!(kind, ProgMatchKind::FullMatch) || Self::anchor_end(this) {
             endmatch = true;
-            kind = Self::kLongestMatch;
+            kind = ProgMatchKind::LongestMatch;
         }
         // If the caller doesn't care where the match is (just whether one exists),
         // then we can stop at the very first match we find, the so-called
         // "earliest match".
         let mut want_earliest_match = false;
-        if kind == Self::kManyMatch {
+        if matches!(kind, ProgMatchKind::ManyMatch) {
             // This is split out in order to avoid clobbering kind.
             if matches.is_null() {
                 want_earliest_match = true;
             }
         } else if match0.is_null() && !endmatch {
             want_earliest_match = true;
-            kind = Self::kLongestMatch;
+            kind = ProgMatchKind::LongestMatch;
         }
-        let dfa = Self::GetDFA(this, kind);
+        let dfa = Self::get_dfa(this, kind);
         let mut ep = std::ptr::null::<i8>();
-        let matched = DFA::Search(
+        let matched = DFA::search(
             dfa,
             text,
             context,
             anchored,
             want_earliest_match,
-            !(*this).reversed_,
+            !(*this).reversed,
             failed,
             &raw mut ep,
             matches,
         );
         if *failed {
             // Nothing yet...
-            rt::known(GetDFASearchFailureHook())(&DFASearchFailure { _empty: 0 });
+            rt::known(get_dfa_search_failure_hook())(&DFASearchFailure { _empty: 0 });
             return false;
         }
         if !matched {
             return false;
         }
-        if endmatch && ep != if (*this).reversed_ { text.data() } else { text.data().add(text.size()) } {
+        if endmatch && ep != if (*this).reversed { text.data() } else { text.data().add(text.size()) } {
             return false;
         }
         // If caller cares, record the boundary of the match.
         // We only know where it ends, so use the boundary of text
         // as the beginning.
         if !match0.is_null() {
-            if (*this).reversed_ {
-                *match0 = basic_string_view::<i8, char_traits_i8>::new_T(
+            if (*this).reversed {
+                *match0 = basic_string_view::<i8, CharTraitsI8>::with_s(
                     ep,
                     rt::ptr_diff(text.data().add(text.size()), ep) as usize,
                 );
             } else {
                 *match0 =
-                    basic_string_view::<i8, char_traits_i8>::new_T(text.data(), rt::ptr_diff(ep, text.data()) as usize);
+                    basic_string_view::<i8, CharTraitsI8>::with_s(text.data(), rt::ptr_diff(ep, text.data()) as usize);
             }
         }
         true
@@ -4698,111 +4657,98 @@ impl DFA {
     /// Returns the number of states built.
     /// FOR TESTING OR EXPERIMENTAL PURPOSES ONLY.
     /// Build out all states in DFA.  Returns number of states.
-    pub unsafe fn BuildAllStates(this: *mut Self, cb: *const __Cr_function_fn_6c94f) -> i32 {
+    pub unsafe fn build_all_states(this: *mut Self, cb: *const function_70) -> i32 {
         if !Self::ok(this) {
             return 0;
         }
         // Pick out start state for unanchored search
         // at beginning of text.
-        rt::local!(l, DFA_RWLocker);
-        DFA_RWLocker::ctor(l, &raw mut (*this).cache_mutex_);
-        let _l = rt::guard(l);
-        let mut params = DFA_SearchParams::new(
-            basic_string_view::<i8, char_traits_i8>::new(),
-            basic_string_view::<i8, char_traits_i8>::new(),
+        rt::object!(l = RWLocker::construct(&raw mut (*this).cache_mutex));
+        let mut params = SearchParams::new(
+            basic_string_view::<i8, CharTraitsI8>::new(),
+            basic_string_view::<i8, CharTraitsI8>::new(),
             l,
         );
         params.anchored = false;
-        if !Self::AnalyzeSearch(this, &raw mut params)
+        if !Self::analyze_search(this, &raw mut params)
             || params.start.is_null()
-            || params.start == 1usize as *mut DFA_State
+            || params.start == 1usize as *mut DFAState
         {
             return 0;
         }
         // Add start state to work queue.
         // Note that any State* that we handle here must point into the cache,
         // so we can simply depend on pointer-as-a-number hashing and equality.
-        let mut m = flat_hash_map_State_ptr_i32_d9a3::absl_new_62f29();
-        let _m = rt::guard(&raw mut m);
-        let mut q = __Cr_deque_04573::<*mut DFA_State>::new();
-        let _q = rt::guard(&raw mut q);
-        raw_hash_set_FlatHashMapPolicy_State_ptr_i32::emplace_State_ptr_ref_i32_0(
+        rt::scoped!(FlatHashMapI32DFAState, m = FlatHashMapI32DFAState::new());
+        rt::scoped!(deque<*mut DFAState>, q = deque::<*mut DFAState>::new());
+        RawHashSetI32DFAState::emplace::<*mut *mut DFAState, i32, *mut *mut DFAState, i32>(
             &raw mut m.base.base,
             &raw mut params.start,
-            &mut (raw_hash_set_FlatHashMapPolicy_State_ptr_i32::size(&raw const m.base.base) as i32),
+            &mut (RawHashSetI32DFAState::size(&raw const m.base.base) as i32),
         );
-        __Cr_deque_04573::<*mut DFA_State>::__Cr_push_back_T_8d4f9::<64>(&raw mut q, &raw const params.start);
+        deque::<*mut DFAState>::push_back::<64>(&raw mut q, &raw const params.start);
         // Compute the input bytes needed to cover all of the next pointers.
-        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1); // + 1 for kByteEndText slot
-        rt::local!(input, vector_i32);
-        vector_i32::__Cr_ctor_usize_b679f(input, nnext as usize);
-        let _input = rt::guard(input);
+        let nnext = Prog::bytemap_range((*this).prog).wrapping_add(1); // + 1 for BYTE_END_TEXT slot
+        rt::object!(input = VectorI32Allocator::construct(nnext as usize));
         let mut c: i32 = 0;
         while c < 256 {
-            let b = *Prog::bytemap((*this).prog_).offset(c as isize) as i32;
-            while c < 256 - 1 && *Prog::bytemap((*this).prog_).offset((c + 1) as isize) as i32 == b {
+            let b = *Prog::bytemap((*this).prog).offset(c as isize) as i32;
+            while c < 256 - 1 && *Prog::bytemap((*this).prog).offset((c + 1) as isize) as i32 == b {
                 c += 1;
             }
-            *vector_i32::op_index(input, b as usize) = c;
+            *VectorI32Allocator::index(input, b as usize) = c;
             c = c.wrapping_add(1);
         }
-        *vector_i32::op_index(input, Prog::bytemap_range((*this).prog_) as usize) = Self::kByteEndText as i32;
+        *VectorI32Allocator::index(input, Prog::bytemap_range((*this).prog) as usize) = Self::BYTE_END_TEXT as i32;
         // Scratch space for the output.
-        rt::local!(output, vector_i32);
-        vector_i32::__Cr_ctor_usize_b679f(output, nnext as usize);
-        let _output = rt::guard(output);
+        rt::object!(output = VectorI32Allocator::construct(nnext as usize));
         // Flood to expand every state.
         let mut oom = false;
-        while !__Cr_deque_04573::<*mut DFA_State>::empty(&raw const q) {
-            let s = *__Cr_deque_04573::<*mut DFA_State>::front::<64>(&raw mut q);
-            __Cr_deque_04573::<*mut DFA_State>::__Cr_pop_front_def4d::<64>(&raw mut q);
-            for c in rt::values(vector_i32::begin(input).__i_, vector_i32::end(input).__i_) {
-                let mut ns = Self::RunStateOnByteUnlocked(this, s, c);
+        while !deque::<*mut DFAState>::empty(&raw const q) {
+            let s = *deque::<*mut DFAState>::front::<64>(&raw mut q);
+            deque::<*mut DFAState>::pop_front::<64>(&raw mut q);
+            for c in rt::values(VectorI32Allocator::begin(input).__i, VectorI32Allocator::end(input).__i) {
+                let mut ns = Self::run_state_on_byte_unlocked(this, s, c);
                 if ns.is_null() {
                     oom = true;
                     break;
                 }
-                if ns == 1usize as *mut DFA_State {
-                    *vector_i32::op_index(output, Self::ByteMap(this, c) as usize) = -1;
+                if ns == 1usize as *mut DFAState {
+                    *VectorI32Allocator::index(output, Self::byte_map(this, c) as usize) = -1;
                     continue;
                 }
-                if container_internal_op_eq_iterator_ref_iterator_ref_4462b::<
-                    FlatHashMapPolicy<*mut DFA_State, i32>,
-                    map_slot_type<*mut DFA_State, i32>,
-                >(
-                    &raw_hash_set_FlatHashMapPolicy_State_ptr_i32::container_internal_find_T_3509_5921d(
-                        &raw mut m.base.base,
-                        &raw const ns,
-                    ),
-                    &raw_hash_set_FlatHashMapPolicy_State_ptr_i32::end::<map_slot_type<*mut DFA_State, i32>>(
-                        &raw mut m.base.base,
-                    ),
+                if eq_4::<FlatHashMapPolicy<*mut DFAState, i32>, map_slot_type<*mut DFAState, i32>>(
+                    &RawHashSetI32DFAState::find::<
+                        *mut DFAState,
+                        map_slot_type<*mut DFAState, i32>,
+                        (),
+                        (),
+                        HashEqHash<*mut DFAState>,
+                    >(&raw mut m.base.base, &raw const ns),
+                    &RawHashSetI32DFAState::end::<map_slot_type<*mut DFAState, i32>>(&raw mut m.base.base),
                 ) {
-                    raw_hash_set_FlatHashMapPolicy_State_ptr_i32::emplace_State_ptr_ref_i32_0(
+                    RawHashSetI32DFAState::emplace::<*mut *mut DFAState, i32, *mut *mut DFAState, i32>(
                         &raw mut m.base.base,
                         &raw mut ns,
-                        &mut (raw_hash_set_FlatHashMapPolicy_State_ptr_i32::size(&raw const m.base.base) as i32),
+                        &mut (RawHashSetI32DFAState::size(&raw const m.base.base) as i32),
                     );
-                    __Cr_deque_04573::<*mut DFA_State>::__Cr_push_back_T_8d4f9::<64>(&raw mut q, &raw const ns);
+                    deque::<*mut DFAState>::push_back::<64>(&raw mut q, &raw const ns);
                 }
-                *vector_i32::op_index(output, Self::ByteMap(this, c) as usize) =
-                    *raw_hash_map_FlatHashMapPolicy_State_ptr_i32::op_index_State_ptr_41f1(
-                        &raw mut m.base,
-                        &raw const ns,
-                    );
+                *VectorI32Allocator::index(output, Self::byte_map(this, c) as usize) =
+                    *RawHashMapI32DFAState::index_key_3(&raw mut m.base, &raw const ns);
             }
-            if __Cr_function_fn_6c94f::to_bool(cb) {
-                __Cr_function_fn_6c94f::__Cr_call_T_T_const_0e045(
+            if function_70::to_bool(cb) {
+                function_70::call_3(
                     cb,
-                    if oom { std::ptr::null_mut::<i32>() } else { vector_i32::data(output) },
-                    s == 2usize as *mut DFA_State || DFA_State::IsMatch(s),
+                    if oom { std::ptr::null_mut::<i32>() } else { VectorI32Allocator::data(output) },
+                    s == 2usize as *mut DFAState || DFAState::is_match(s),
                 );
             }
             if oom {
                 break;
             }
         }
-        raw_hash_set_FlatHashMapPolicy_State_ptr_i32::size(&raw const m.base.base) as i32
+        RawHashSetI32DFAState::size(&raw const m.base.base) as i32
     }
 }
 
@@ -4814,8 +4760,8 @@ impl Prog {
     /// Returns the number of states built.
     /// FOR TESTING OR EXPERIMENTAL PURPOSES ONLY.
     /// Build out all states in DFA for kind.  Returns number of states.
-    pub unsafe fn BuildEntireDFA(this: *mut Self, kind: Prog_MatchKind, cb: *const __Cr_function_fn_6c94f) -> i32 {
-        DFA::BuildAllStates(Self::GetDFA(this, kind), cb)
+    pub unsafe fn build_entire_dfa(this: *mut Self, kind: ProgMatchKind, cb: *const function_70) -> i32 {
+        DFA::build_all_states(Self::get_dfa(this, kind), cb)
     }
 }
 
@@ -4824,7 +4770,7 @@ impl DFA {
     /// bigger than maxlen.
     /// Computes min and max for matching string.
     /// Won't return strings bigger than maxlen.
-    pub unsafe fn PossibleMatchRange(
+    pub unsafe fn possible_match_range(
         this: *mut Self,
         min: *mut basic_string<i8>,
         max: *mut basic_string<i8>,
@@ -4833,47 +4779,44 @@ impl DFA {
         if !Self::ok(this) {
             return false;
         }
-        // NOTE: if future users of PossibleMatchRange want more precision when
+        // NOTE: if future users of possible_match_range want more precision when
         // presented with infinitely repeated elements, consider making this a
-        // parameter to PossibleMatchRange.
+        // parameter to possible_match_range.
         // Keep track of the number of times we've visited states previously. We only
         // revisit a given state if it's part of a repeated group, so if the value
-        // portion of the map tuple exceeds kMaxEltRepetitions we bail out and set
-        // |*max| to |PrefixSuccessor(*max)|.
+        // portion of the map tuple exceeds MAX_ELT_REPETITIONS we bail out and set
+        // |*max| to |prefix_successor(*max)|.
         //
         // Also note that previously_visited_states[UnseenStatePtr] will, in the STL
         // tradition, implicitly insert a '0' value at first use. We take advantage
         // of that property below.
-        let mut previously_visited_states = flat_hash_map_State_ptr_i32_d9a3::absl_new_62f29();
-        let _previously_visited_states = rt::guard(&raw mut previously_visited_states);
+        rt::scoped!(FlatHashMapI32DFAState, previously_visited_states = FlatHashMapI32DFAState::new());
         // Pick out start state for anchored search at beginning of text.
-        rt::local!(l, DFA_RWLocker);
-        DFA_RWLocker::ctor(l, &raw mut (*this).cache_mutex_);
-        let _l = rt::guard(l);
-        let mut params = DFA_SearchParams::new(
-            basic_string_view::<i8, char_traits_i8>::new(),
-            basic_string_view::<i8, char_traits_i8>::new(),
+        rt::object!(l = RWLocker::construct(&raw mut (*this).cache_mutex));
+        let mut params = SearchParams::new(
+            basic_string_view::<i8, CharTraitsI8>::new(),
+            basic_string_view::<i8, CharTraitsI8>::new(),
             l,
         );
         params.anchored = true;
-        if !Self::AnalyzeSearch(this, &raw mut params) {
+        if !Self::analyze_search(this, &raw mut params) {
             return false;
         }
-        if params.start == 1usize as *mut DFA_State {
+        if params.start == 1usize as *mut DFAState {
             // No matching strings
-            <basic_string<i8>>::op_assign_i8_ptr(min, rt::EMPTY.as_ptr());
-            <basic_string<i8>>::op_assign_i8_ptr(max, rt::EMPTY.as_ptr());
+            <basic_string<i8>>::assign_str_2(min, rt::EMPTY.as_ptr());
+            <basic_string<i8>>::assign_str_2(max, rt::EMPTY.as_ptr());
             return true;
         }
         // Every string matches: no max
-        if params.start == 2usize as *mut DFA_State {
+        if params.start == 2usize as *mut DFAState {
             return false;
         }
         // The DFA is essentially a big graph rooted at params.start,
         // and paths in the graph correspond to accepted strings.
         // Each node in the graph has potentially 256+1 arrows
         // coming out, one for each byte plus the magic end of
-        // text character kByteEndText.
+        // text character BYTE_END_TEXT.
 
         // To find the smallest possible prefix of an accepted
         // string, we just walk the graph preferring to follow
@@ -4882,11 +4825,11 @@ impl DFA {
         // possible.
 
         // The test for whether there is an arrow from s on byte j is
-        //    ns = RunStateOnByteUnlocked(s, j);
+        //    ns = run_state_on_byte_unlocked(s, j);
         //    if (ns == NULL)
         //      return false;
         //    if (ns != DeadState && ns->ninst > 0)
-        // The RunStateOnByteUnlocked call asks the DFA to build out the graph.
+        // The run_state_on_byte_unlocked call asks the DFA to build out the graph.
         // It returns NULL only if the DFA has run out of memory,
         // in which case we can't be sure of anything.
         // The second check sees whether there was graph built
@@ -4897,42 +4840,35 @@ impl DFA {
         // Build minimum prefix.
         let mut s = params.start;
         <basic_string<i8>>::clear(min);
-        rt::local!(lock, MutexLock);
-        MutexLock::ctor(lock, &raw mut (*this).mutex_);
-        let _lock = rt::guard(lock);
+        rt::object!(lock = MutexLock::construct(&raw mut (*this).mutex));
         for _ in 0..maxlen {
-            if *raw_hash_map_FlatHashMapPolicy_State_ptr_i32::op_index_State_ptr_41f1(
-                &raw mut previously_visited_states.base,
-                &raw const s,
-            ) > *DFA_PossibleMatchRange_kMaxEltRepetitions.p()
+            if *RawHashMapI32DFAState::index_key_3(&raw mut previously_visited_states.base, &raw const s)
+                > *MAX_ELT_REPETITIONS.p()
             {
                 break;
             }
-            let p_1 = raw_hash_map_FlatHashMapPolicy_State_ptr_i32::op_index_State_ptr_41f1(
-                &raw mut previously_visited_states.base,
-                &raw const s,
-            );
-            *p_1 = (*p_1).wrapping_add(1);
+            let p = RawHashMapI32DFAState::index_key_3(&raw mut previously_visited_states.base, &raw const s);
+            *p = (*p).wrapping_add(1);
             // Stop if min is a match.
-            let mut ns = Self::RunStateOnByte(this, s, Self::kByteEndText as i32);
+            let mut ns = Self::run_state_on_byte(this, s, Self::BYTE_END_TEXT as i32);
             // DFA out of memory
             if ns.is_null() {
                 return false;
             }
-            if ns != 1usize as *mut DFA_State && (ns == 2usize as *mut DFA_State || DFA_State::IsMatch(ns)) {
+            if ns != 1usize as *mut DFAState && (ns == 2usize as *mut DFAState || DFAState::is_match(ns)) {
                 break;
             }
             // Try to extend the string with low bytes.
             let mut extended = false;
             for j in 0..256i32 {
-                ns = Self::RunStateOnByte(this, s, j);
+                ns = Self::run_state_on_byte(this, s, j);
                 // DFA out of memory
                 if ns.is_null() {
                     return false;
                 }
-                if ns == 2usize as *mut DFA_State || (ns > 2usize as *mut DFA_State && (*ns).ninst_ > 0) {
+                if ns == 2usize as *mut DFAState || (ns > 2usize as *mut DFAState && (*ns).ninst > 0) {
                     extended = true;
-                    <basic_string<i8>>::append_usize_i8(min, 1, j as i8);
+                    <basic_string<i8>>::append_usize(min, 1, j as i8);
                     s = ns;
                     break;
                 }
@@ -4942,89 +4878,82 @@ impl DFA {
             }
         }
         // Build maximum prefix.
-        raw_hash_set_FlatHashMapPolicy_State_ptr_i32::container_internal_clear_21112(
-            &raw mut previously_visited_states.base.base,
-        );
+        RawHashSetI32DFAState::clear::<false, 16>(&raw mut previously_visited_states.base.base);
         s = params.start;
         <basic_string<i8>>::clear(max);
         for _ in 0..maxlen {
-            if *raw_hash_map_FlatHashMapPolicy_State_ptr_i32::op_index_State_ptr_41f1(
-                &raw mut previously_visited_states.base,
-                &raw const s,
-            ) > *DFA_PossibleMatchRange_kMaxEltRepetitions.p()
+            if *RawHashMapI32DFAState::index_key_3(&raw mut previously_visited_states.base, &raw const s)
+                > *MAX_ELT_REPETITIONS.p()
             {
                 break;
             }
-            let p_2 = raw_hash_map_FlatHashMapPolicy_State_ptr_i32::op_index_State_ptr_41f1(
-                &raw mut previously_visited_states.base,
-                &raw const s,
-            );
-            *p_2 = (*p_2).wrapping_add(1);
+            let p = RawHashMapI32DFAState::index_key_3(&raw mut previously_visited_states.base, &raw const s);
+            *p = (*p).wrapping_add(1);
             // Try to extend the string with high bytes.
             let mut extended = false;
             let mut j: i32 = 255;
             while j >= 0 {
-                let mut ns = Self::RunStateOnByte(this, s, j);
+                let mut ns = Self::run_state_on_byte(this, s, j);
                 if ns.is_null() {
                     return false;
                 }
-                if ns == 2usize as *mut DFA_State || (ns > 2usize as *mut DFA_State && (*ns).ninst_ > 0) {
+                if ns == 2usize as *mut DFAState || (ns > 2usize as *mut DFAState && (*ns).ninst > 0) {
                     extended = true;
-                    <basic_string<i8>>::append_usize_i8(max, 1, j as i8);
+                    <basic_string<i8>>::append_usize(max, 1, j as i8);
                     s = ns;
                     break;
                 }
                 j -= 1;
             }
             if !extended {
-                // Done, no need for PrefixSuccessor.
+                // Done, no need for prefix_successor.
                 return true;
             }
         }
         // Stopped while still adding to *max - round aaaaaaaaaa... to aaaa...b
-        PrefixSuccessor(max);
+        prefix_successor(max);
         // If there are no bytes left, we have no way to say "there is no maximum
         // string".  We could make the interface more complicated and be able to
         // return "there is no maximum but here is a minimum", but that seems like
         // overkill -- the most common no-max case is all possible strings, so not
         // telling the caller that the empty string is the minimum match isn't a
         // great loss.
-        if <basic_string<i8>>::__Cr_empty_const_672c8(max) {
+        if <basic_string<i8>>::empty(max) {
             return false;
         }
         true
     }
 }
 
-/// NOTE: if future users of PossibleMatchRange want more precision when
+/// NOTE: if future users of possible_match_range want more precision when
 /// presented with infinitely repeated elements, consider making this a
-/// parameter to PossibleMatchRange.
-pub static DFA_PossibleMatchRange_kMaxEltRepetitions: rt::Global<i32> = rt::Global::new(0);
+/// parameter to possible_match_range.
+pub static MAX_ELT_REPETITIONS: rt::Global<i32> = rt::Global::new(0);
 
 impl Prog {
     /// Computes range for any strings matching regexp. The min and max can in
     /// some cases be arbitrarily precise, so the caller gets to specify the
     /// maximum desired length of string returned.
     ///
-    /// Assuming PossibleMatchRange(&min, &max, N) returns successfully, any
+    /// Assuming possible_match_range(&min, &max, N) returns successfully, any
     /// string s that is an anchored match for this regexp satisfies
     ///   min <= s && s <= max.
     ///
-    /// Note that PossibleMatchRange() will only consider the first copy of an
+    /// Note that possible_match_range() will only consider the first copy of an
     /// infinitely repeated element (i.e., any regexp element followed by a '*' or
     /// '+' operator). Regexps with "{N}" constructions are not affected, as those
     /// do not compile down to infinite repetitions.
     ///
     /// Returns true on success, false on error.
-    /// PossibleMatchRange for a Prog.
-    pub unsafe fn PossibleMatchRange(
+    /// possible_match_range for a Prog.
+    pub unsafe fn possible_match_range(
         this: *mut Self,
         min: *mut basic_string<i8>,
         max: *mut basic_string<i8>,
         maxlen: i32,
     ) -> bool {
-        // Have to use dfa_longest_ to get all strings for full matches.
+        // Have to use dfa_longest to get all strings for full matches.
         // For example, (a|aa) never matches aa in first-match mode.
-        DFA::PossibleMatchRange(Self::GetDFA(this, Self::kLongestMatch), min, max, maxlen)
+        DFA::possible_match_range(Self::get_dfa(this, ProgMatchKind::LongestMatch), min, max, maxlen)
     }
 }

@@ -4,6 +4,7 @@
 //
 // From include/v8-locker.h
 
+use crate::include::v8_isolate;
 use crate::src::execution::isolate::Isolate;
 
 /// *
@@ -45,7 +46,7 @@ use crate::src::execution::isolate::Isolate;
 ///  // Code not using V8 goes here while V8 can run in another thread.
 ///  ...
 /// } // Destructor called here.
-/// isolate->Enter();
+/// isolate->enter();
 /// \endcode
 ///
 /// The Unlocker object is intended for use in a long-running callback from V8,
@@ -74,7 +75,7 @@ use crate::src::execution::isolate::Isolate;
 ///      v8::Unlocker unlocker(isolate);
 ///      // V8 not locked.
 ///    }
-///    isolate->Enter();
+///    isolate->enter();
 ///    // V8 locked again (2 levels).
 ///  }
 ///  // V8 still locked (1 level).
@@ -84,41 +85,46 @@ use crate::src::execution::isolate::Isolate;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Unlocker {
-    pub isolate_: *mut Isolate,
-}
-
-impl rt::Destroy for Unlocker {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Unlocker) { Unlocker::dtor(this) }
+    pub isolate: *mut Isolate,
 }
 
 impl Unlocker {
     /// *
     /// Initialize Unlocker for a given Isolate.
     #[inline(always)]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut crate::include::v8_isolate::Isolate) {
-        Self::Initialize(this, isolate);
-    }
+    pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) { Self::initialize(this, isolate); }
+}
+
+impl rt::Destroy for Unlocker {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Unlocker) { Unlocker::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Locker {
-    pub has_lock_: bool,
-    pub top_level_: bool,
-    pub isolate_: *mut Isolate,
-}
-
-impl rt::Destroy for Locker {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Locker) { Locker::dtor(this) }
+    pub has_lock: bool,
+    pub top_level: bool,
+    pub isolate: *mut Isolate,
 }
 
 impl Locker {
     /// *
     /// Initialize Locker for a given Isolate.
     #[inline(always)]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut crate::include::v8_isolate::Isolate) {
-        Self::Initialize(this, isolate);
-    }
+    pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) { Self::initialize(this, isolate); }
+}
+
+impl rt::Destroy for Locker {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Locker) { Locker::destroy(this) }
+}
+
+pub trait Construct<T>: Sized {
+    unsafe fn construct(this: *mut Self, isolate: *mut T);
+}
+
+impl Construct<v8_isolate::Isolate> for Locker {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) { Locker::construct(this, isolate) }
 }

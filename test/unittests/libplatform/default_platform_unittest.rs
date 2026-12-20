@@ -4,239 +4,240 @@
 //
 // From test/unittests/libplatform/default-platform-unittest.cc
 
-use crate::include::libplatform::libplatform::{idle_task_support, message_loop_behavior, priority_mode};
+use crate::include::v8_platform;
+use crate::include::libplatform::libplatform::{IdleTaskSupport, MessageLoopBehavior, PriorityMode};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_platform::{
-    BlockingType, HighAllocationThroughputObserver, IdleTask, PageAllocator, Platform, Task, TaskPriority, TaskRunner,
-    ThreadIsolatedAllocator, TracingController, task_priority,
+    BlockingType, HighAllocationThroughputObserver, IdleTask, PageAllocator, Platform, Task, TaskPriority,
+    ThreadIsolatedAllocator, TracingController,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_TracingController_f7ec3, make_unique_T_712, unique_ptr_36a3,
-    unique_ptr_5924, unique_ptr_62f3, unique_ptr_7127, unique_ptr_IdleTask, unique_ptr_JobHandle,
-    unique_ptr_ScopedBlockingCall, unique_ptr_ScopedBoostablePriority, unique_ptr_a82c, unique_ptr_a959,
-    unique_ptr_af35, unique_ptr_b0b8, unique_ptr_d23a, unique_ptr_ed2a,
+use crate::lib::functional::{__policy_storage, function, function_6};
+use crate::lib::memory::{
+    UniquePtrCustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest,
+    UniquePtrCustomDefaultPlatformTestRunBackgroundTaskTest, UniquePtrDefaultPlatformTestPumpMessageLoopNestedTest,
+    UniquePtrDefaultPlatformTestPumpMessageLoopTest, UniquePtrDefaultPlatformTestPumpMessageLoopWithTaskRunnerTest,
+    UniquePtrDefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest,
+    UniquePtrDefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest,
+    UniquePtrDefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest,
+    UniquePtrDefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest,
+    UniquePtrDefaultPlatformTestWithMockTimeRunIdleTasksTest, UniquePtrIdleTask, UniquePtrJobHandle,
+    UniquePtrScopedBlockingCall, UniquePtrScopedBoostablePriority, UniquePtrTask, UniquePtrTracingController,
+    allocator, make_unique, shared_ptr,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::source_location::source_location;
-use crate::lib::string::basic_string;
+use crate::lib::source_location::{CallOnForegroundThreadValue, source_location};
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::__Cr_tuple_ae173;
+use crate::lib::tuple::{tuple, tuple_5};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::libplatform::default_platform::{DefaultPlatform, DefaultPlatform_vtable};
+use crate::src::libplatform::default_platform::{DefaultPlatform, DefaultPlatformVtable};
 use crate::test_::unittests::copies::lib::source_location::{
-    __Cr_source_location___impl_value_02503, __Cr_source_location___impl_value_1163b,
-    __Cr_source_location___impl_value_294d2, __Cr_source_location___impl_value_69372,
-    __Cr_source_location___impl_value_6a267, __Cr_source_location___impl_value_be938,
-    __Cr_source_location___impl_value_d4132, __Cr_source_location___impl_value_dab74,
-    __Cr_source_location___impl_value_db562, __Cr_source_location___impl_value_eac52,
+    SOURCE_LOCATION_IMPL_170_VALUE, SOURCE_LOCATION_IMPL_201_VALUE, SOURCE_LOCATION_IMPL_21_VALUE,
+    SOURCE_LOCATION_IMPL_23_VALUE, SOURCE_LOCATION_IMPL_313_VALUE, SOURCE_LOCATION_IMPL_481_VALUE,
+    SOURCE_LOCATION_IMPL_58_VALUE, SOURCE_LOCATION_IMPL_78_VALUE,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_DefaultPlatformTest, GetTypeId_DefaultPlatformTestWithMockTime,
+    get_type_id_default_platform_test, get_type_id_default_platform_test_with_mock_time,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::OnceAction;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_nice_strict::StrictMock;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    FunctionMocker, InSequence, MockSpec, UntypedFunctionMockerBase, internal_MockSpec_fn_a9d77,
-    internal_TypedExpectation_fn_f1f5f,
+    FunctionMocker, InSequence, MockSpec, MockSpec_5, TypedExpectation_14, UntypedFunctionMockerBase,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
     Function, WithoutMatchers,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
+    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockTask {
     pub base: Task,
-    pub gmock00_Run_22: FunctionMocker,
-    pub gmock00_Die_23: FunctionMocker,
+    pub gmock00_run_22: FunctionMocker,
+    pub gmock00_die_23: FunctionMocker,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MockTask_vtable {
-    pub destroy: unsafe fn(*mut MockTask),
-    pub delete: unsafe fn(*mut MockTask),
-    pub Run: unsafe fn(*mut MockTask),
-}
-
-pub static MockTask_VTABLE: rt::Const<(rt::VTable<MockTask_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MockTask_vtable {
-        destroy: MockTask::dtor,
-        delete: |p0| unsafe {
-            MockTask::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: MockTask::Run,
-    },
-},));
 
 impl MockTask {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         *(this as *mut Task) = Task::new();
-        (*this).base.vptr = &raw const MockTask_VTABLE.0.0.slots as *const rt::Table;
-        FunctionMocker::internal_ctor_70130(&raw mut (*this).gmock00_Run_22);
-        FunctionMocker::internal_ctor_70130(&raw mut (*this).gmock00_Die_23);
+        (*this).base.vptr = &raw const MOCK_TASK_VTABLE.0.0.slots as *const rt::Table;
+        FunctionMocker::construct_12(&raw mut (*this).gmock00_run_22);
+        FunctionMocker::construct_12(&raw mut (*this).gmock00_die_23);
     }
 
     /// See issue v8:8185
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const MockTask_VTABLE.0.0.slots as *const rt::Table;
-        Self::Die(this);
-        FunctionMocker::internal_dtor_d488c(&raw mut (*this).gmock00_Die_23);
-        FunctionMocker::internal_dtor_d488c(&raw mut (*this).gmock00_Run_22);
-        Task::dtor(this as *mut Task);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const MOCK_TASK_VTABLE.0.0.slots as *const rt::Table;
+        Self::die(this);
+        FunctionMocker::destroy_12(&raw mut (*this).gmock00_die_23);
+        FunctionMocker::destroy_12(&raw mut (*this).gmock00_run_22);
+        Task::destroy(this as *mut Task);
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        UntypedFunctionMockerBase::SetOwnerAndName(
-            &raw mut (*this).gmock00_Run_22.base,
+    pub unsafe fn run(this: *mut Self) {
+        UntypedFunctionMockerBase::set_owner_and_name(
+            &raw mut (*this).gmock00_run_22.base,
             this as *const rt::c_void,
             c"Run".as_ptr(),
         );
-        FunctionMocker::internal_Invoke_cc88f(&raw mut (*this).gmock00_Run_22);
+        FunctionMocker::invoke_fn(&raw mut (*this).gmock00_run_22);
     }
 
     #[inline]
-    pub unsafe fn gmock_Run_WithoutMatchers_ref(
+    pub unsafe fn gmock_run_with_without_matchers(
         this: *const Self,
         p1: WithoutMatchers,
         p2: *mut Function,
-    ) -> MockSpec<__Cr_tuple_ae173> {
-        Self::gmock_Run(this as *mut Self)
+    ) -> MockSpec<tuple_5> {
+        Self::gmock_run(this as *mut Self)
     }
 
     #[inline]
-    pub unsafe fn gmock_Run(this: *mut Self) -> MockSpec<__Cr_tuple_ae173> {
-        UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock00_Run_22.base, this as *const rt::c_void);
-        FunctionMocker::With(&raw mut (*this).gmock00_Run_22)
+    pub unsafe fn gmock_run(this: *mut Self) -> MockSpec<tuple_5> {
+        UntypedFunctionMockerBase::register_owner(&raw mut (*this).gmock00_run_22.base, this as *const rt::c_void);
+        FunctionMocker::with_2(&raw mut (*this).gmock00_run_22)
     }
 
     #[inline]
-    pub unsafe fn Die(this: *mut Self) {
-        UntypedFunctionMockerBase::SetOwnerAndName(
-            &raw mut (*this).gmock00_Die_23.base,
+    pub unsafe fn die(this: *mut Self) {
+        UntypedFunctionMockerBase::set_owner_and_name(
+            &raw mut (*this).gmock00_die_23.base,
             this as *const rt::c_void,
             c"Die".as_ptr(),
         );
-        FunctionMocker::internal_Invoke_cc88f(&raw mut (*this).gmock00_Die_23);
+        FunctionMocker::invoke_fn(&raw mut (*this).gmock00_die_23);
     }
 
     #[inline]
-    pub unsafe fn gmock_Die(this: *mut Self) -> MockSpec<__Cr_tuple_ae173> {
-        UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock00_Die_23.base, this as *const rt::c_void);
-        FunctionMocker::With(&raw mut (*this).gmock00_Die_23)
+    pub unsafe fn gmock_die(this: *mut Self) -> MockSpec<tuple_5> {
+        UntypedFunctionMockerBase::register_owner(&raw mut (*this).gmock00_die_23.base, this as *const rt::c_void);
+        FunctionMocker::with_2(&raw mut (*this).gmock00_die_23)
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MockTaskVtable {
+    pub destroy: unsafe fn(*mut MockTask),
+    pub delete: unsafe fn(*mut MockTask),
+    pub run: unsafe fn(*mut MockTask),
+}
+
+pub static MOCK_TASK_VTABLE: rt::Const<(rt::VTable<MockTaskVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MockTaskVtable {
+        destroy: MockTask::destroy,
+        delete: |p0| unsafe {
+            MockTask::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: MockTask::run,
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockIdleTask {
     pub base: IdleTask,
-    pub gmock01_Run_29: FunctionMocker,
-    pub gmock00_Die_30: FunctionMocker,
+    pub gmock01_run_29: FunctionMocker,
+    pub gmock00_die_30: FunctionMocker,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MockIdleTask_vtable {
-    pub destroy: unsafe fn(*mut MockIdleTask),
-    pub delete: unsafe fn(*mut MockIdleTask),
-    pub Run: unsafe fn(*mut MockIdleTask, f64),
-}
-
-pub static MockIdleTask_VTABLE: rt::Const<(rt::VTable<MockIdleTask_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MockIdleTask_vtable {
-        destroy: MockIdleTask::dtor,
-        delete: |p0| unsafe {
-            MockIdleTask::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: MockIdleTask::Run,
-    },
-},));
 
 impl MockIdleTask {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         *(this as *mut IdleTask) = IdleTask::new();
-        (*this).base.vptr = &raw const MockIdleTask_VTABLE.0.0.slots as *const rt::Table;
-        FunctionMocker::internal_ctor_b2126(&raw mut (*this).gmock01_Run_29);
-        FunctionMocker::internal_ctor_70130(&raw mut (*this).gmock00_Die_30);
+        (*this).base.vptr = &raw const MOCK_IDLE_TASK_VTABLE.0.0.slots as *const rt::Table;
+        FunctionMocker::construct_15(&raw mut (*this).gmock01_run_29);
+        FunctionMocker::construct_12(&raw mut (*this).gmock00_die_30);
     }
 
     /// See issue v8:8185
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const MockIdleTask_VTABLE.0.0.slots as *const rt::Table;
-        Self::Die(this);
-        FunctionMocker::internal_dtor_d488c(&raw mut (*this).gmock00_Die_30);
-        FunctionMocker::internal_dtor_89d3c(&raw mut (*this).gmock01_Run_29);
-        IdleTask::dtor(this as *mut IdleTask);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const MOCK_IDLE_TASK_VTABLE.0.0.slots as *const rt::Table;
+        Self::die(this);
+        FunctionMocker::destroy_12(&raw mut (*this).gmock00_die_30);
+        FunctionMocker::destroy_15(&raw mut (*this).gmock01_run_29);
+        IdleTask::destroy(this as *mut IdleTask);
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self, gmock_a0: f64) {
-        UntypedFunctionMockerBase::SetOwnerAndName(
-            &raw mut (*this).gmock01_Run_29.base,
+    pub unsafe fn run(this: *mut Self, gmock_a0: f64) {
+        UntypedFunctionMockerBase::set_owner_and_name(
+            &raw mut (*this).gmock01_run_29.base,
             this as *const rt::c_void,
             c"Run".as_ptr(),
         );
-        FunctionMocker::Invoke_f64(&raw mut (*this).gmock01_Run_29, gmock_a0);
+        FunctionMocker::invoke::<f64>(&raw mut (*this).gmock01_run_29, gmock_a0);
     }
 
     #[inline]
-    pub unsafe fn gmock_Run(ret: *mut internal_MockSpec_fn_a9d77, this: *mut Self, gmock_a0: *const Matcher<f64>) {
-        UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock01_Run_29.base, this as *const rt::c_void);
-        FunctionMocker::With_Matcher_f64(
+    pub unsafe fn gmock_run(ret: *mut MockSpec_5, this: *mut Self, gmock_a0: *const Matcher<f64>) {
+        UntypedFunctionMockerBase::register_owner(&raw mut (*this).gmock01_run_29.base, this as *const rt::c_void);
+        FunctionMocker::with::<f64>(
             ret,
-            &raw mut (*this).gmock01_Run_29,
-            &mut rt::scoped(<Matcher<f64>>::testing_new_Matcher_f64_ref_5f21a(gmock_a0)).0,
+            &raw mut (*this).gmock01_run_29,
+            &mut rt::scoped(<Matcher<f64>>::new_copy(gmock_a0)).0,
         );
     }
 
     #[inline]
-    pub unsafe fn Die(this: *mut Self) {
-        UntypedFunctionMockerBase::SetOwnerAndName(
-            &raw mut (*this).gmock00_Die_30.base,
+    pub unsafe fn die(this: *mut Self) {
+        UntypedFunctionMockerBase::set_owner_and_name(
+            &raw mut (*this).gmock00_die_30.base,
             this as *const rt::c_void,
             c"Die".as_ptr(),
         );
-        FunctionMocker::internal_Invoke_cc88f(&raw mut (*this).gmock00_Die_30);
+        FunctionMocker::invoke_fn(&raw mut (*this).gmock00_die_30);
     }
 
     #[inline]
-    pub unsafe fn gmock_Die(this: *mut Self) -> MockSpec<__Cr_tuple_ae173> {
-        UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock00_Die_30.base, this as *const rt::c_void);
-        FunctionMocker::With(&raw mut (*this).gmock00_Die_30)
+    pub unsafe fn gmock_die(this: *mut Self) -> MockSpec<tuple_5> {
+        UntypedFunctionMockerBase::register_owner(&raw mut (*this).gmock00_die_30.base, this as *const rt::c_void);
+        FunctionMocker::with_2(&raw mut (*this).gmock00_die_30)
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MockIdleTaskVtable {
+    pub destroy: unsafe fn(*mut MockIdleTask),
+    pub delete: unsafe fn(*mut MockIdleTask),
+    pub run: unsafe fn(*mut MockIdleTask, f64),
+}
+
+pub static MOCK_IDLE_TASK_VTABLE: rt::Const<(rt::VTable<MockIdleTaskVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MockIdleTaskVtable {
+        destroy: MockIdleTask::destroy,
+        delete: |p0| unsafe {
+            MockIdleTask::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: MockIdleTask::run,
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -244,90 +245,160 @@ pub struct DefaultPlatformWithMockTime {
     pub base: DefaultPlatform,
 }
 
+impl DefaultPlatformWithMockTime {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { DefaultPlatform::destroy(this as *mut DefaultPlatform); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, thread_pool_size: i32) {
+        DefaultPlatform::construct(
+            this as *mut DefaultPlatform,
+            thread_pool_size,
+            IdleTaskSupport::Enabled,
+            UniquePtrTracingController::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            PriorityMode::DontApply,
+        );
+        (*this).base.base.vptr = &raw const DEFAULT_PLATFORM_WITH_MOCK_TIME_VTABLE.0.0.slots as *const rt::Table;
+        *MOCK_TIME.p() = 0.0;
+        DefaultPlatform::set_time_function_for_testing(
+            this as *mut DefaultPlatform,
+            DefaultPlatformWithMockTimeClosure::to_fn(&DefaultPlatformWithMockTimeClosure { _empty: 0 }),
+        );
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultPlatformWithMockTime_vtable {
+pub struct DefaultPlatformWithMockTimeClosure {
+    pub _empty: u8,
+}
+
+impl DefaultPlatformWithMockTimeClosure {
+    #[inline]
+    pub unsafe fn __invoke() -> f64 { Self::call(std::ptr::null::<Self>()) }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> f64> { Some(Self::__invoke) }
+
+    #[inline]
+    pub unsafe fn call(this: *const Self) -> f64 { *MOCK_TIME.p() }
+}
+
+impl DefaultPlatformWithMockTime {
+    #[inline]
+    pub unsafe fn increase_time(this: *mut Self, seconds: f64) { *MOCK_TIME.p() += seconds; }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformWithMockTimeVtable {
     pub destroy: unsafe fn(*mut DefaultPlatformWithMockTime),
     pub delete: unsafe fn(*mut DefaultPlatformWithMockTime),
-    pub GetPageAllocator: unsafe fn(*mut DefaultPlatformWithMockTime) -> *mut PageAllocator,
-    pub GetThreadIsolatedAllocator: unsafe fn(*mut DefaultPlatformWithMockTime) -> *mut ThreadIsolatedAllocator,
-    pub GetZeroSegmentSize: unsafe fn(*mut DefaultPlatformWithMockTime) -> usize,
-    pub OnCriticalMemoryPressure: unsafe fn(*mut DefaultPlatformWithMockTime),
-    pub NumberOfWorkerThreads: unsafe fn(*mut DefaultPlatformWithMockTime) -> i32,
-    pub GetForegroundTaskRunner:
-        unsafe fn(*mut DefaultPlatformWithMockTime, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
-    pub IdleTasksEnabled: unsafe fn(*mut DefaultPlatformWithMockTime, *mut Isolate) -> bool,
-    pub CreateBoostablePriorityScope: unsafe fn(*mut DefaultPlatformWithMockTime) -> unique_ptr_ScopedBoostablePriority,
-    pub CreateBlockingScope: unsafe fn(*mut DefaultPlatformWithMockTime, BlockingType) -> unique_ptr_ScopedBlockingCall,
-    pub MonotonicallyIncreasingTime: unsafe fn(*mut DefaultPlatformWithMockTime) -> f64,
-    pub CurrentClockTimeMilliseconds: unsafe fn(*mut DefaultPlatformWithMockTime) -> isize,
-    pub CurrentClockTimeMillis: unsafe fn(*mut DefaultPlatformWithMockTime) -> f64,
-    pub CurrentClockTimeMillisecondsHighResolution: unsafe fn(*mut DefaultPlatformWithMockTime) -> f64,
-    pub GetStackTracePrinter: unsafe fn(*mut DefaultPlatformWithMockTime) -> Option<unsafe fn()>,
-    pub GetTracingController: unsafe fn(*mut DefaultPlatformWithMockTime) -> *mut TracingController,
-    pub DumpWithoutCrashing: unsafe fn(*mut DefaultPlatformWithMockTime),
-    pub GetHighAllocationThroughputObserver:
+    pub get_page_allocator: unsafe fn(*mut DefaultPlatformWithMockTime) -> *mut PageAllocator,
+    pub get_thread_isolated_allocator: unsafe fn(*mut DefaultPlatformWithMockTime) -> *mut ThreadIsolatedAllocator,
+    pub get_zero_segment_size: unsafe fn(*mut DefaultPlatformWithMockTime) -> usize,
+    pub on_critical_memory_pressure: unsafe fn(*mut DefaultPlatformWithMockTime),
+    pub number_of_worker_threads: unsafe fn(*mut DefaultPlatformWithMockTime) -> i32,
+    pub get_foreground_task_runner:
+        unsafe fn(*mut DefaultPlatformWithMockTime, *mut Isolate, u8) -> shared_ptr<v8_platform::TaskRunner>,
+    pub idle_tasks_enabled: unsafe fn(*mut DefaultPlatformWithMockTime, *mut Isolate) -> bool,
+    pub create_boostable_priority_scope:
+        unsafe fn(*mut DefaultPlatformWithMockTime) -> UniquePtrScopedBoostablePriority,
+    pub create_blocking_scope: unsafe fn(*mut DefaultPlatformWithMockTime, i32) -> UniquePtrScopedBlockingCall,
+    pub monotonically_increasing_time: unsafe fn(*mut DefaultPlatformWithMockTime) -> f64,
+    pub current_clock_time_milliseconds: unsafe fn(*mut DefaultPlatformWithMockTime) -> isize,
+    pub current_clock_time_millis: unsafe fn(*mut DefaultPlatformWithMockTime) -> f64,
+    pub current_clock_time_milliseconds_high_resolution: unsafe fn(*mut DefaultPlatformWithMockTime) -> f64,
+    pub get_stack_trace_printer: unsafe fn(*mut DefaultPlatformWithMockTime) -> Option<unsafe fn()>,
+    pub get_tracing_controller: unsafe fn(*mut DefaultPlatformWithMockTime) -> *mut TracingController,
+    pub dump_without_crashing: unsafe fn(*mut DefaultPlatformWithMockTime),
+    pub get_high_allocation_throughput_observer:
         unsafe fn(*mut DefaultPlatformWithMockTime) -> *mut HighAllocationThroughputObserver,
-    pub CreateJobImpl:
-        unsafe fn(*mut DefaultPlatformWithMockTime, TaskPriority, usize, *const SourceLocation) -> unique_ptr_JobHandle,
-    pub PostTaskOnWorkerThreadImpl:
-        unsafe fn(*mut DefaultPlatformWithMockTime, TaskPriority, usize, *const SourceLocation),
-    pub PostDelayedTaskOnWorkerThreadImpl:
-        unsafe fn(*mut DefaultPlatformWithMockTime, TaskPriority, usize, f64, *const SourceLocation),
+    pub create_job_impl:
+        unsafe fn(*mut DefaultPlatformWithMockTime, u8, usize, *const SourceLocation) -> UniquePtrJobHandle,
+    pub post_task_on_worker_thread_impl: unsafe fn(*mut DefaultPlatformWithMockTime, u8, usize, *const SourceLocation),
+    pub post_delayed_task_on_worker_thread_impl:
+        unsafe fn(*mut DefaultPlatformWithMockTime, u8, usize, f64, *const SourceLocation),
 }
 
 impl rt::Destroy for DefaultPlatformWithMockTime {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DefaultPlatformWithMockTime) { DefaultPlatformWithMockTime::dtor(this) }
+    unsafe fn destroy(this: *mut DefaultPlatformWithMockTime) { DefaultPlatformWithMockTime::destroy(this) }
 }
 
-pub static DefaultPlatformWithMockTime_VTABLE: rt::Const<(rt::VTable<DefaultPlatformWithMockTime_vtable>,)> =
+pub static DEFAULT_PLATFORM_WITH_MOCK_TIME_VTABLE: rt::Const<(rt::VTable<DefaultPlatformWithMockTimeVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: DefaultPlatformWithMockTime_vtable {
-            destroy: DefaultPlatformWithMockTime::dtor,
+        slots: DefaultPlatformWithMockTimeVtable {
+            destroy: DefaultPlatformWithMockTime::destroy,
             delete: |p0| unsafe {
-                DefaultPlatformWithMockTime::dtor(p0);
+                DefaultPlatformWithMockTime::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            GetPageAllocator: |p0| unsafe { DefaultPlatform::GetPageAllocator(p0 as *mut DefaultPlatform) },
-            GetThreadIsolatedAllocator: |p0| unsafe {
-                DefaultPlatform::GetThreadIsolatedAllocator(p0 as *mut DefaultPlatform)
+            get_page_allocator: |p0| unsafe { DefaultPlatform::get_page_allocator(p0 as *mut DefaultPlatform) },
+            get_thread_isolated_allocator: |p0| unsafe {
+                DefaultPlatform::get_thread_isolated_allocator(p0 as *mut DefaultPlatform)
             },
-            GetZeroSegmentSize: |p0| unsafe { DefaultPlatform::GetZeroSegmentSize(p0 as *mut DefaultPlatform) },
-            OnCriticalMemoryPressure: |p0| unsafe { Platform::OnCriticalMemoryPressure(p0 as *mut Platform) },
-            NumberOfWorkerThreads: |p0| unsafe { DefaultPlatform::NumberOfWorkerThreads(p0 as *mut DefaultPlatform) },
-            GetForegroundTaskRunner: |p0, p1, p2| unsafe {
-                DefaultPlatform::GetForegroundTaskRunner(p0 as *mut DefaultPlatform, p1, p2)
+            get_zero_segment_size: |p0| unsafe { DefaultPlatform::get_zero_segment_size(p0 as *mut DefaultPlatform) },
+            on_critical_memory_pressure: |p0| unsafe { Platform::on_critical_memory_pressure(p0 as *mut Platform) },
+            number_of_worker_threads: |p0| unsafe {
+                DefaultPlatform::number_of_worker_threads(p0 as *mut DefaultPlatform)
             },
-            IdleTasksEnabled: |p0, p1| unsafe { DefaultPlatform::IdleTasksEnabled(p0 as *mut DefaultPlatform, p1) },
-            CreateBoostablePriorityScope: |p0| unsafe { Platform::CreateBoostablePriorityScope(p0 as *mut Platform) },
-            CreateBlockingScope: |p0, p1| unsafe { Platform::CreateBlockingScope(p0 as *mut Platform, p1) },
-            MonotonicallyIncreasingTime: |p0| unsafe {
-                DefaultPlatform::MonotonicallyIncreasingTime(p0 as *mut DefaultPlatform)
-            },
-            CurrentClockTimeMilliseconds: |p0| unsafe { Platform::CurrentClockTimeMilliseconds(p0 as *mut Platform) },
-            CurrentClockTimeMillis: |p0| unsafe { DefaultPlatform::CurrentClockTimeMillis(p0 as *mut DefaultPlatform) },
-            CurrentClockTimeMillisecondsHighResolution: |p0| unsafe {
-                Platform::CurrentClockTimeMillisecondsHighResolution(p0 as *mut Platform)
-            },
-            GetStackTracePrinter: |p0| unsafe { DefaultPlatform::GetStackTracePrinter(p0 as *mut DefaultPlatform) },
-            GetTracingController: |p0| unsafe { DefaultPlatform::GetTracingController(p0 as *mut DefaultPlatform) },
-            DumpWithoutCrashing: |p0| unsafe { Platform::DumpWithoutCrashing(p0 as *mut Platform) },
-            GetHighAllocationThroughputObserver: |p0| unsafe {
-                Platform::GetHighAllocationThroughputObserver(p0 as *mut Platform)
-            },
-            CreateJobImpl: |p0, p1, p2, p3| unsafe {
-                DefaultPlatform::CreateJobImpl(p0 as *mut DefaultPlatform, p1, rt::same_bytes(p2), p3)
-            },
-            PostTaskOnWorkerThreadImpl: |p0, p1, p2, p3| unsafe {
-                DefaultPlatform::PostTaskOnWorkerThreadImpl(p0 as *mut DefaultPlatform, p1, rt::same_bytes(p2), p3)
-            },
-            PostDelayedTaskOnWorkerThreadImpl: |p0, p1, p2, p3, p4| unsafe {
-                DefaultPlatform::PostDelayedTaskOnWorkerThreadImpl(
+            get_foreground_task_runner: |p0, p1, p2| unsafe {
+                DefaultPlatform::get_foreground_task_runner(
                     p0 as *mut DefaultPlatform,
                     p1,
+                    TaskPriority::task_priority(p2),
+                )
+            },
+            idle_tasks_enabled: |p0, p1| unsafe { DefaultPlatform::idle_tasks_enabled(p0 as *mut DefaultPlatform, p1) },
+            create_boostable_priority_scope: |p0| unsafe {
+                Platform::create_boostable_priority_scope(p0 as *mut Platform)
+            },
+            create_blocking_scope: |p0, p1| unsafe {
+                Platform::create_blocking_scope(p0 as *mut Platform, BlockingType::blocking_type(p1))
+            },
+            monotonically_increasing_time: |p0| unsafe {
+                DefaultPlatform::monotonically_increasing_time(p0 as *mut DefaultPlatform)
+            },
+            current_clock_time_milliseconds: |p0| unsafe {
+                Platform::current_clock_time_milliseconds(p0 as *mut Platform)
+            },
+            current_clock_time_millis: |p0| unsafe {
+                DefaultPlatform::current_clock_time_millis(p0 as *mut DefaultPlatform)
+            },
+            current_clock_time_milliseconds_high_resolution: |p0| unsafe {
+                Platform::current_clock_time_milliseconds_high_resolution(p0 as *mut Platform)
+            },
+            get_stack_trace_printer: |p0| unsafe {
+                DefaultPlatform::get_stack_trace_printer(p0 as *mut DefaultPlatform)
+            },
+            get_tracing_controller: |p0| unsafe { DefaultPlatform::get_tracing_controller(p0 as *mut DefaultPlatform) },
+            dump_without_crashing: |p0| unsafe { Platform::dump_without_crashing(p0 as *mut Platform) },
+            get_high_allocation_throughput_observer: |p0| unsafe {
+                Platform::get_high_allocation_throughput_observer(p0 as *mut Platform)
+            },
+            create_job_impl: |p0, p1, p2, p3| unsafe {
+                DefaultPlatform::create_job_impl(
+                    p0 as *mut DefaultPlatform,
+                    TaskPriority::task_priority(p1),
+                    rt::same_bytes(p2),
+                    p3,
+                )
+            },
+            post_task_on_worker_thread_impl: |p0, p1, p2, p3| unsafe {
+                DefaultPlatform::post_task_on_worker_thread_impl(
+                    p0 as *mut DefaultPlatform,
+                    TaskPriority::task_priority(p1),
+                    rt::same_bytes(p2),
+                    p3,
+                )
+            },
+            post_delayed_task_on_worker_thread_impl: |p0, p1, p2, p3, p4| unsafe {
+                DefaultPlatform::post_delayed_task_on_worker_thread_impl(
+                    p0 as *mut DefaultPlatform,
+                    TaskPriority::task_priority(p1),
                     rt::same_bytes(p2),
                     p3,
                     p4,
@@ -336,262 +407,231 @@ pub static DefaultPlatformWithMockTime_VTABLE: rt::Const<(rt::VTable<DefaultPlat
         },
     },));
 
-impl DefaultPlatformWithMockTime {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { DefaultPlatform::dtor(this as *mut DefaultPlatform); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, thread_pool_size: i32) {
-        DefaultPlatform::ctor(
-            this as *mut DefaultPlatform,
-            thread_pool_size,
-            idle_task_support::kEnabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            priority_mode::kDontApply,
-        );
-        (*this).base.base.vptr = &raw const DefaultPlatformWithMockTime_VTABLE.0.0.slots as *const rt::Table;
-        *DefaultPlatformWithMockTime_mock_time_.p() = 0.0;
-        DefaultPlatform::SetTimeFunctionForTesting(
-            this as *mut DefaultPlatform,
-            DefaultPlatformWithMockTime_ctor_Lambda::to_fn(&DefaultPlatformWithMockTime_ctor_Lambda { _empty: 0 }),
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformWithMockTime_ctor_Lambda {
-    pub _empty: u8,
-}
-
-impl DefaultPlatformWithMockTime_ctor_Lambda {
-    #[inline]
-    pub unsafe fn __invoke() -> f64 { Self::call(std::ptr::null::<Self>()) }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> f64> { Some(Self::__invoke) }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> f64 { *DefaultPlatformWithMockTime_mock_time_.p() }
-}
-
-impl DefaultPlatformWithMockTime {
-    #[inline]
-    pub unsafe fn IncreaseTime(this: *mut Self, seconds: f64) {
-        *DefaultPlatformWithMockTime_mock_time_.p() += seconds;
-    }
-}
-
-pub static DefaultPlatformWithMockTime_mock_time_: rt::Global<f64> = rt::Global::new(0.0);
+pub static MOCK_TIME: rt::Global<f64> = rt::Global::new(0.0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformTest<Platform> {
     pub base: Test,
-    pub platform_: Platform,
-    pub in_sequence_: InSequence,
-    pub task_runner_: shared_ptr<TaskRunner>,
-    pub dummy_: i32,
+    pub platform: Platform,
+    pub in_sequence: InSequence,
+    pub task_runner: shared_ptr<v8_platform::TaskRunner>,
+    pub dummy: i32,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PlatformTest_vtable<Platform> {
-    pub destroy: unsafe fn(*mut PlatformTest<Platform>),
-    pub delete: unsafe fn(*mut PlatformTest<Platform>),
-    pub SetUp: unsafe fn(*mut PlatformTest<Platform>),
-    pub TearDown: unsafe fn(*mut PlatformTest<Platform>),
-    pub TestBody: unsafe fn(*mut PlatformTest<Platform>),
-    pub Setup: unsafe fn(*mut PlatformTest<Platform>) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static PlatformTest_DefaultPlatform_VTABLE: rt::Const<(rt::VTable<PlatformTest_vtable<DefaultPlatform>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: PlatformTest_vtable::<DefaultPlatform> {
-            destroy: PlatformTest::<DefaultPlatform>::local_dtor_13a55,
-            delete: |p0| unsafe {
-                PlatformTest::<DefaultPlatform>::local_dtor_13a55(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
 
 impl PlatformTest<DefaultPlatform> {
     #[inline]
-    pub unsafe fn local_ctor_129bd(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const PlatformTest_DefaultPlatform_VTABLE.0.0.slots as *const rt::Table;
-        DefaultPlatform::ctor(
-            &raw mut (*this).platform_,
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const PLATFORM_TEST_DEFAULT_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+        DefaultPlatform::construct(
+            &raw mut (*this).platform,
             0,
-            idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-            priority_mode::kDontApply,
+            IdleTaskSupport::Disabled,
+            UniquePtrTracingController::new(),
+            PriorityMode::DontApply,
         );
-        InSequence::ctor(&raw mut (*this).in_sequence_);
-        (*this).task_runner_ = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
-        (*this).dummy_ = 0;
+        InSequence::construct(&raw mut (*this).in_sequence);
+        (*this).task_runner = <shared_ptr<v8_platform::TaskRunner>>::new();
+        (*this).dummy = 0;
     }
 
     #[inline]
-    pub unsafe fn local_dtor_13a55(this: *mut Self) {
-        (*this).base.vptr = &raw const PlatformTest_DefaultPlatform_VTABLE.0.0.slots as *const rt::Table;
-        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner_);
-        InSequence::dtor(&raw mut (*this).in_sequence_);
-        DefaultPlatform::dtor(&raw mut (*this).platform_);
-        Test::dtor(this as *mut Test);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PLATFORM_TEST_DEFAULT_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+        <shared_ptr<v8_platform::TaskRunner>>::destroy(&raw mut (*this).task_runner);
+        InSequence::destroy(&raw mut (*this).in_sequence);
+        DefaultPlatform::destroy(&raw mut (*this).platform);
+        Test::destroy(this as *mut Test);
     }
 
     #[inline]
-    pub unsafe fn local_task_runner_531bf(this: *mut Self) -> shared_ptr<TaskRunner> {
-        if !(*this).task_runner_.__Cr_to_bool_const_8afed() {
-            <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
-                &raw mut (*this).task_runner_,
-                &mut rt::scoped(DefaultPlatform::GetForegroundTaskRunner(
-                    &raw mut (*this).platform_,
+    pub unsafe fn task_runner(this: *mut Self) -> shared_ptr<v8_platform::TaskRunner> {
+        if !(*this).task_runner.to_bool() {
+            <shared_ptr<v8_platform::TaskRunner>>::assign_move(
+                &raw mut (*this).task_runner,
+                &mut rt::scoped(DefaultPlatform::get_foreground_task_runner(
+                    &raw mut (*this).platform,
                     Self::isolate(this),
-                    task_priority::kUserBlocking,
+                    TaskPriority::UserBlocking,
                 ))
                 .0,
             );
         }
-        <shared_ptr<TaskRunner>>::__Cr_new_T_d58d3((*this).task_runner_)
+        <shared_ptr<v8_platform::TaskRunner>>::new_copy((*this).task_runner)
     }
 
-    /// These methods take ownership of the task. Tests might still reference them,
-    /// if the tasks are expected to still exist.
     #[inline]
-    pub unsafe fn local_CallOnForegroundThread_Task_ptr_3a580(this: *mut Self, task: *mut Task) {
-        TaskRunner::PostTask(
-            rt::scoped(Self::local_task_runner_531bf(this)).0.op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_165(task),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_294d2.p() }),
+    pub unsafe fn call_non_nestable_on_foreground_thread(this: *mut Self, task: *mut Task) {
+        v8_platform::TaskRunner::post_non_nestable_task(
+            rt::scoped(Self::task_runner(this)).0.arrow(),
+            UniquePtrTask::with_p(task),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_201_VALUE.p() }),
         );
     }
 
     #[inline]
-    pub unsafe fn CallNonNestableOnForegroundThread(this: *mut Self, task: *mut Task) {
-        TaskRunner::PostNonNestableTask(
-            rt::scoped(Self::local_task_runner_531bf(this)).0.op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_165(task),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1163b.p() }),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn local_PumpMessageLoop_621f3(this: *mut Self) -> bool {
-        DefaultPlatform::PumpMessageLoop(
-            &raw mut (*this).platform_,
+    pub unsafe fn pump_message_loop(this: *mut Self) -> bool {
+        DefaultPlatform::pump_message_loop(
+            &raw mut (*this).platform,
             Self::isolate(this),
-            message_loop_behavior::kDoNotWait,
+            MessageLoopBehavior::DoNotWait,
         )
     }
 }
 
-pub static PlatformTest_DefaultPlatformWithMockTime_VTABLE: rt::Const<(
-    rt::VTable<PlatformTest_vtable<DefaultPlatformWithMockTime>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: PlatformTest_vtable::<DefaultPlatformWithMockTime> {
-        destroy: PlatformTest::<DefaultPlatformWithMockTime>::local_dtor_bc464,
-        delete: |p0| unsafe {
-            PlatformTest::<DefaultPlatformWithMockTime>::local_dtor_bc464(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
 impl PlatformTest<DefaultPlatformWithMockTime> {
     #[inline]
-    pub unsafe fn local_ctor_803ff(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const PlatformTest_DefaultPlatformWithMockTime_VTABLE.0.0.slots as *const rt::Table;
-        DefaultPlatformWithMockTime::ctor(&raw mut (*this).platform_, 0);
-        InSequence::ctor(&raw mut (*this).in_sequence_);
-        (*this).task_runner_ = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
-        (*this).dummy_ = 0;
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const PLATFORM_TEST_DEFAULT_PLATFORM_WITH_MOCK_TIME_VTABLE.0.0.slots as *const rt::Table;
+        DefaultPlatformWithMockTime::construct(&raw mut (*this).platform, 0);
+        InSequence::construct(&raw mut (*this).in_sequence);
+        (*this).task_runner = <shared_ptr<v8_platform::TaskRunner>>::new();
+        (*this).dummy = 0;
     }
 
     #[inline]
-    pub unsafe fn local_dtor_bc464(this: *mut Self) {
-        (*this).base.vptr = &raw const PlatformTest_DefaultPlatformWithMockTime_VTABLE.0.0.slots as *const rt::Table;
-        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner_);
-        InSequence::dtor(&raw mut (*this).in_sequence_);
-        DefaultPlatformWithMockTime::dtor(&raw mut (*this).platform_);
-        Test::dtor(this as *mut Test);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr =
+            &raw const PLATFORM_TEST_DEFAULT_PLATFORM_WITH_MOCK_TIME_VTABLE.0.0.slots as *const rt::Table;
+        <shared_ptr<v8_platform::TaskRunner>>::destroy(&raw mut (*this).task_runner);
+        InSequence::destroy(&raw mut (*this).in_sequence);
+        DefaultPlatformWithMockTime::destroy(&raw mut (*this).platform);
+        Test::destroy(this as *mut Test);
     }
 
     #[inline]
-    pub unsafe fn local_task_runner_5f60b(this: *mut Self) -> shared_ptr<TaskRunner> {
-        if !(*this).task_runner_.__Cr_to_bool_const_8afed() {
-            <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
-                &raw mut (*this).task_runner_,
-                &mut rt::scoped(DefaultPlatform::GetForegroundTaskRunner(
-                    &raw mut (*this).platform_ as *mut DefaultPlatform,
+    pub unsafe fn task_runner(this: *mut Self) -> shared_ptr<v8_platform::TaskRunner> {
+        if !(*this).task_runner.to_bool() {
+            <shared_ptr<v8_platform::TaskRunner>>::assign_move(
+                &raw mut (*this).task_runner,
+                &mut rt::scoped(DefaultPlatform::get_foreground_task_runner(
+                    &raw mut (*this).platform as *mut DefaultPlatform,
                     Self::isolate(this),
-                    task_priority::kUserBlocking,
+                    TaskPriority::UserBlocking,
                 ))
                 .0,
             );
         }
-        <shared_ptr<TaskRunner>>::__Cr_new_T_d58d3((*this).task_runner_)
+        <shared_ptr<v8_platform::TaskRunner>>::new_copy((*this).task_runner)
     }
 
     #[inline]
-    pub unsafe fn local_CallOnForegroundThread_Task_ptr_187c4(this: *mut Self, task: *mut Task) {
-        TaskRunner::PostTask(
-            rt::scoped(Self::local_task_runner_5f60b(this)).0.op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_165(task),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dab74.p() }),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn CallDelayedOnForegroundThread(this: *mut Self, task: *mut Task, delay_in_seconds: f64) {
-        TaskRunner::PostDelayedTask(
-            rt::scoped(Self::local_task_runner_5f60b(this)).0.op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_165(task),
+    pub unsafe fn call_delayed_on_foreground_thread(this: *mut Self, task: *mut Task, delay_in_seconds: f64) {
+        v8_platform::TaskRunner::post_delayed_task(
+            rt::scoped(Self::task_runner(this)).0.arrow(),
+            UniquePtrTask::with_p(task),
             delay_in_seconds,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6a267.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_21_VALUE.p() }),
         );
     }
 
     #[inline]
-    pub unsafe fn CallIdleOnForegroundThread(this: *mut Self, task: *mut IdleTask) {
-        TaskRunner::PostIdleTask(
-            rt::scoped(Self::local_task_runner_5f60b(this)).0.op_arrow(),
-            unique_ptr_IdleTask::new_165(task),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_db562.p() }),
+    pub unsafe fn call_idle_on_foreground_thread(this: *mut Self, task: *mut IdleTask) {
+        v8_platform::TaskRunner::post_idle_task(
+            rt::scoped(Self::task_runner(this)).0.arrow(),
+            UniquePtrIdleTask::with_p(task),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_23_VALUE.p() }),
         );
     }
 
     #[inline]
-    pub unsafe fn local_PumpMessageLoop_07fcd(this: *mut Self) -> bool {
-        DefaultPlatform::PumpMessageLoop(
-            &raw mut (*this).platform_ as *mut DefaultPlatform,
+    pub unsafe fn pump_message_loop(this: *mut Self) -> bool {
+        DefaultPlatform::pump_message_loop(
+            &raw mut (*this).platform as *mut DefaultPlatform,
             Self::isolate(this),
-            message_loop_behavior::kDoNotWait,
+            MessageLoopBehavior::DoNotWait,
         )
     }
 }
 
 impl<Platform: Copy> PlatformTest<Platform> {
     #[inline]
-    pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).dummy_ as usize as *mut Isolate }
+    pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).dummy as usize as *mut Isolate }
 
     #[inline]
-    pub unsafe fn platform(this: *mut Self) -> *mut Platform { &raw mut (*this).platform_ }
+    pub unsafe fn platform(this: *mut Self) -> *mut Platform { &raw mut (*this).platform }
+
+    /// These methods take ownership of the task. Tests might still reference them,
+    /// if the tasks are expected to still exist.
+    #[inline]
+    pub unsafe fn call_on_foreground_thread(this: *mut Self, task: *mut Task)
+    where
+        Self: TaskRunner,
+        Platform: CallOnForegroundThreadValue,
+    {
+        v8_platform::TaskRunner::post_task(
+            rt::scoped(<Self as TaskRunner>::task_runner(this)).0.arrow(),
+            UniquePtrTask::with_p(task),
+            SourceLocation::current(source_location { __ptr: <Platform as CallOnForegroundThreadValue>::value().p() }),
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PlatformTest_2<Platform> {
+    pub destroy: unsafe fn(*mut PlatformTest<Platform>),
+    pub delete: unsafe fn(*mut PlatformTest<Platform>),
+    pub set_up: unsafe fn(*mut PlatformTest<Platform>),
+    pub tear_down: unsafe fn(*mut PlatformTest<Platform>),
+    pub test_body: unsafe fn(*mut PlatformTest<Platform>),
+    pub setup: unsafe fn(*mut PlatformTest<Platform>) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static PLATFORM_TEST_DEFAULT_PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformTest_2<DefaultPlatform>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: PlatformTest_2::<DefaultPlatform> {
+            destroy: PlatformTest::<DefaultPlatform>::destroy,
+            delete: |p0| unsafe {
+                PlatformTest::<DefaultPlatform>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+pub static PLATFORM_TEST_DEFAULT_PLATFORM_WITH_MOCK_TIME_VTABLE: rt::Const<(
+    rt::VTable<PlatformTest_2<DefaultPlatformWithMockTime>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: PlatformTest_2::<DefaultPlatformWithMockTime> {
+        destroy: PlatformTest::<DefaultPlatformWithMockTime>::destroy,
+        delete: |p0| unsafe {
+            PlatformTest::<DefaultPlatformWithMockTime>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub trait TaskRunner: Sized {
+    unsafe fn task_runner(this: *mut Self) -> shared_ptr<v8_platform::TaskRunner>;
+}
+
+impl TaskRunner for PlatformTest<DefaultPlatform> {
+    #[inline(always)]
+    unsafe fn task_runner(this: *mut Self) -> shared_ptr<v8_platform::TaskRunner> {
+        PlatformTest::<DefaultPlatform>::task_runner(this)
+    }
+}
+
+impl TaskRunner for PlatformTest<DefaultPlatformWithMockTime> {
+    #[inline(always)]
+    unsafe fn task_runner(this: *mut Self) -> shared_ptr<v8_platform::TaskRunner> {
+        PlatformTest::<DefaultPlatformWithMockTime>::task_runner(this)
+    }
 }
 
 #[repr(C)]
@@ -600,46 +640,46 @@ pub struct DefaultPlatformTest {
     pub base: PlatformTest<DefaultPlatform>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTest_vtable {
-    pub destroy: unsafe fn(*mut DefaultPlatformTest),
-    pub delete: unsafe fn(*mut DefaultPlatformTest),
-    pub SetUp: unsafe fn(*mut DefaultPlatformTest),
-    pub TearDown: unsafe fn(*mut DefaultPlatformTest),
-    pub TestBody: unsafe fn(*mut DefaultPlatformTest),
-    pub Setup: unsafe fn(*mut DefaultPlatformTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl DefaultPlatformTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        PlatformTest::<DefaultPlatform>::construct(this as *mut PlatformTest<DefaultPlatform>);
+        (*this).base.base.vptr = &raw const DEFAULT_PLATFORM_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        PlatformTest::<DefaultPlatform>::destroy(this as *mut PlatformTest<DefaultPlatform>);
+    }
 }
 
-pub static DefaultPlatformTest_VTABLE: rt::Const<(rt::VTable<DefaultPlatformTest_vtable>,)> =
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestVtable {
+    pub destroy: unsafe fn(*mut DefaultPlatformTest),
+    pub delete: unsafe fn(*mut DefaultPlatformTest),
+    pub set_up: unsafe fn(*mut DefaultPlatformTest),
+    pub tear_down: unsafe fn(*mut DefaultPlatformTest),
+    pub test_body: unsafe fn(*mut DefaultPlatformTest),
+    pub setup: unsafe fn(*mut DefaultPlatformTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_PLATFORM_TEST_VTABLE: rt::Const<(rt::VTable<DefaultPlatformTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: DefaultPlatformTest_vtable {
-            destroy: DefaultPlatformTest::dtor,
+        slots: DefaultPlatformTestVtable {
+            destroy: DefaultPlatformTest::destroy,
             delete: |p0| unsafe {
-                DefaultPlatformTest::dtor(p0);
+                DefaultPlatformTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
-
-impl DefaultPlatformTest {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        PlatformTest::<DefaultPlatform>::local_ctor_129bd(this as *mut PlatformTest<DefaultPlatform>);
-        (*this).base.base.vptr = &raw const DefaultPlatformTest_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        PlatformTest::<DefaultPlatform>::local_dtor_13a55(this as *mut PlatformTest<DefaultPlatform>);
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -647,146 +687,109 @@ pub struct DefaultPlatformTestWithMockTime {
     pub base: PlatformTest<DefaultPlatformWithMockTime>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_vtable {
-    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTime),
-    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTime),
-    pub SetUp: unsafe fn(*mut DefaultPlatformTestWithMockTime),
-    pub TearDown: unsafe fn(*mut DefaultPlatformTestWithMockTime),
-    pub TestBody: unsafe fn(*mut DefaultPlatformTestWithMockTime),
-    pub Setup: unsafe fn(*mut DefaultPlatformTestWithMockTime) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultPlatformTestWithMockTime_VTABLE: rt::Const<(rt::VTable<DefaultPlatformTestWithMockTime_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: DefaultPlatformTestWithMockTime_vtable {
-            destroy: DefaultPlatformTestWithMockTime::dtor,
-            delete: |p0| unsafe {
-                DefaultPlatformTestWithMockTime::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
 impl DefaultPlatformTestWithMockTime {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        PlatformTest::<DefaultPlatformWithMockTime>::local_ctor_803ff(
-            this as *mut PlatformTest<DefaultPlatformWithMockTime>,
-        );
-        (*this).base.base.vptr = &raw const DefaultPlatformTestWithMockTime_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        PlatformTest::<DefaultPlatformWithMockTime>::construct(this as *mut PlatformTest<DefaultPlatformWithMockTime>);
+        (*this).base.base.vptr = &raw const DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        PlatformTest::<DefaultPlatformWithMockTime>::local_dtor_bc464(
-            this as *mut PlatformTest<DefaultPlatformWithMockTime>,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        PlatformTest::<DefaultPlatformWithMockTime>::destroy(this as *mut PlatformTest<DefaultPlatformWithMockTime>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultPlatformTest_PumpMessageLoop_Test {
-    pub base: DefaultPlatformTest,
+pub struct DefaultPlatformTestWithMockTimeVtable {
+    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTime),
+    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTime),
+    pub set_up: unsafe fn(*mut DefaultPlatformTestWithMockTime),
+    pub tear_down: unsafe fn(*mut DefaultPlatformTestWithMockTime),
+    pub test_body: unsafe fn(*mut DefaultPlatformTestWithMockTime),
+    pub setup: unsafe fn(*mut DefaultPlatformTestWithMockTime) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTest_PumpMessageLoop_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoop_Test),
-    pub delete: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoop_Test),
-    pub SetUp: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoop_Test),
-    pub TearDown: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoop_Test),
-    pub TestBody: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoop_Test),
-    pub Setup: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoop_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultPlatformTest_PumpMessageLoop_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultPlatformTest_PumpMessageLoop_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_VTABLE: rt::Const<
+    (rt::VTable<DefaultPlatformTestWithMockTimeVtable>,),
+> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultPlatformTest_PumpMessageLoop_Test_vtable {
-        destroy: DefaultPlatformTest_PumpMessageLoop_Test::dtor,
+    slots: DefaultPlatformTestWithMockTimeVtable {
+        destroy: DefaultPlatformTestWithMockTime::destroy,
         delete: |p0| unsafe {
-            DefaultPlatformTest_PumpMessageLoop_Test::dtor(p0);
+            DefaultPlatformTestWithMockTime::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultPlatformTest_PumpMessageLoop_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl DefaultPlatformTest_PumpMessageLoop_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        DefaultPlatformTest::ctor(this as *mut DefaultPlatformTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DefaultPlatformTest_PumpMessageLoop_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestPumpMessageLoopTest {
+    pub base: DefaultPlatformTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl DefaultPlatformTestPumpMessageLoopTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(DefaultPlatform::PumpMessageLoop(
-                    PlatformTest::<DefaultPlatform>::platform(this as *mut PlatformTest<DefaultPlatform>),
-                    PlatformTest::<DefaultPlatform>::isolate(this as *mut PlatformTest<DefaultPlatform>),
-                    message_loop_behavior::kDoNotWait,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(DefaultPlatform::pump_message_loop(
+                        PlatformTest::<DefaultPlatform>::platform(this as *mut PlatformTest<DefaultPlatform>),
+                        PlatformTest::<DefaultPlatform>::isolate(this as *mut PlatformTest<DefaultPlatform>),
+                        MessageLoopBehavior::DoNotWait
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         97,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"platform()->PumpMessageLoop(isolate())".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         let task = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(task);
-        PlatformTest::<DefaultPlatform>::local_CallOnForegroundThread_Task_ptr_3a580(
+        StrictMock::<MockTask>::construct(task);
+        PlatformTest::<DefaultPlatform>::call_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatform>,
             task as *mut Task,
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(task as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(task as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -794,10 +797,10 @@ impl DefaultPlatformTest_PumpMessageLoop_Test {
             c"*task".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -806,250 +809,246 @@ impl DefaultPlatformTest_PumpMessageLoop_Test {
             c"Die()".as_ptr(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        this as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        this as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, basic_string<i8>);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         103,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_11.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_11.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        this as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        this as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_15, basic_string<i8>);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_14.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         104,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_15.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_15.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static DefaultPlatformTest_PumpMessageLoop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultPlatformTest_PumpMessageLoop_Test_test_info_() {
-    *DefaultPlatformTest_PumpMessageLoop_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_b0b8);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"PumpMessageLoop".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        96,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_DefaultPlatformTest(),
-                SuiteApiResolver::<DefaultPlatformTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrDefaultPlatformTestPumpMessageLoopTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"PumpMessageLoop".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     96,
-                ),
-                SuiteApiResolver::<DefaultPlatformTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                    96,
-                ),
-                unique_ptr_b0b8::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultPlatformTest_PumpMessageLoop_Test>>(
-                        TestFactoryImpl::<DefaultPlatformTest_PumpMessageLoop_Test>::internal_new_038fb(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_default_platform_test(),
+            SuiteApiResolver::<DefaultPlatformTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                96,
+            ),
+            SuiteApiResolver::<DefaultPlatformTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                96,
+            ),
+            UniquePtrDefaultPlatformTestPumpMessageLoopTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultPlatformTestPumpMessageLoopTest>>(TestFactoryImplVtable::<DefaultPlatformTestPumpMessageLoopTest>::new_default_platform_test_pump_message_loop_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl DefaultPlatformTest_PumpMessageLoop_Test {
+impl DefaultPlatformTestPumpMessageLoopTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { DefaultPlatformTest::dtor(this as *mut DefaultPlatformTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        DefaultPlatformTest::construct(this as *mut DefaultPlatformTest);
+        *(this as *mut *const rt::Table) =
+            &raw const DEFAULT_PLATFORM_TEST_PUMP_MESSAGE_LOOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { DefaultPlatformTest::destroy(this as *mut DefaultPlatformTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
-    pub base: DefaultPlatformTest,
+pub struct DefaultPlatformTestPumpMessageLoopTestVtable {
+    pub destroy: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopTest),
+    pub delete: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopTest),
+    pub set_up: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopTest),
+    pub tear_down: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopTest),
+    pub test_body: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopTest),
+    pub setup: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test),
-    pub delete: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test),
-    pub SetUp: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test),
-    pub TearDown: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test),
-    pub TestBody: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_vtable>,
+pub static DEFAULT_PLATFORM_TEST_PUMP_MESSAGE_LOOP_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultPlatformTestPumpMessageLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_vtable {
-        destroy: DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test::dtor,
+    slots: DefaultPlatformTestPumpMessageLoopTestVtable {
+        destroy: DefaultPlatformTestPumpMessageLoopTest::destroy,
         delete: |p0| unsafe {
-            DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test::dtor(p0);
+            DefaultPlatformTestPumpMessageLoopTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultPlatformTestPumpMessageLoopTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        DefaultPlatformTest::ctor(this as *mut DefaultPlatformTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest {
+    pub base: DefaultPlatformTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let this_1 = PlatformTest::<DefaultPlatform>::platform(this as *mut PlatformTest<DefaultPlatform>);
-        let mut taskrunner: shared_ptr<TaskRunner> = ((**(this_1 as *const *const DefaultPlatform_vtable))
-            .GetForegroundTaskRunner)(
-            this_1,
-            PlatformTest::<DefaultPlatform>::isolate(this as *mut PlatformTest<DefaultPlatform>),
-            task_priority::kUserBlocking,
+impl DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let object = PlatformTest::<DefaultPlatform>::platform(this as *mut PlatformTest<DefaultPlatform>);
+        rt::scoped!(
+            shared_ptr<v8_platform::TaskRunner>,
+            taskrunner = ((**(object as *const *const DefaultPlatformVtable)).get_foreground_task_runner)(
+                object,
+                PlatformTest::<DefaultPlatform>::isolate(this as *mut PlatformTest<DefaultPlatform>),
+                TaskPriority::UserBlocking as u8
+            )
         );
-        let _taskrunner = rt::guard(&raw mut taskrunner);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        this as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        this as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_5, basic_string<i8>);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_4.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         110,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_5.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_5.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         let task = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(task);
-        TaskRunner::PostTask(
-            taskrunner.op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_165(task as *mut Task),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_be938.p() }),
+        StrictMock::<MockTask>::construct(task);
+        v8_platform::TaskRunner::post_task(
+            taskrunner.arrow(),
+            UniquePtrTask::with_p(task as *mut Task),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_313_VALUE.p() }),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(task as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(task as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1057,10 +1056,10 @@ impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
             c"*task".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1069,110 +1068,110 @@ impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
             c"Die()".as_ptr(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        this as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        this as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         116,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_12.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        this as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        this as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         117,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static DEFAULT_PLATFORM_TEST_PUMP_MESSAGE_LOOP_WITH_TASK_RUNNER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_test_info_() {
-    *DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_platform_test_pump_message_loop_with_task_runner_test_test_info() {
+    *DEFAULT_PLATFORM_TEST_PUMP_MESSAGE_LOOP_WITH_TASK_RUNNER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5924);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultPlatformTestPumpMessageLoopWithTaskRunnerTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"PumpMessageLoopWithTaskRunner".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1183,150 +1182,149 @@ pub unsafe fn start_DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test_test_
                 );
                 t_2.live()
             },
-            GetTypeId_DefaultPlatformTest(),
-            SuiteApiResolver::<DefaultPlatformTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_default_platform_test(),
+            SuiteApiResolver::<DefaultPlatformTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver::<DefaultPlatformTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<DefaultPlatformTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 107,
             ),
-            unique_ptr_5924::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test>>(
-                    TestFactoryImpl::<DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test>::internal_new_4d235(),
-                );
+            UniquePtrDefaultPlatformTestPumpMessageLoopWithTaskRunnerTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest>>(TestFactoryImplVtable::<DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest>::new_default_platform_test_pump_message_loop_with_task_runner_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultPlatformTest_PumpMessageLoopWithTaskRunner_Test {
+impl DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { DefaultPlatformTest::dtor(this as *mut DefaultPlatformTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        DefaultPlatformTest::construct(this as *mut DefaultPlatformTest);
+        *(this as *mut *const rt::Table) =
+            &raw const DEFAULT_PLATFORM_TEST_PUMP_MESSAGE_LOOP_WITH_TASK_RUNNER_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { DefaultPlatformTest::destroy(this as *mut DefaultPlatformTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultPlatformTest_PumpMessageLoopNested_Test {
-    pub base: DefaultPlatformTest,
+pub struct DefaultPlatformTestPumpMessageLoopWithTaskRunnerTestVtable {
+    pub destroy: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest),
+    pub delete: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest),
+    pub set_up: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest),
+    pub tear_down: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest),
+    pub test_body: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest),
+    pub setup:
+        unsafe fn(*mut DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTest_PumpMessageLoopNested_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopNested_Test),
-    pub delete: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopNested_Test),
-    pub SetUp: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopNested_Test),
-    pub TearDown: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopNested_Test),
-    pub TestBody: unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopNested_Test),
-    pub Setup:
-        unsafe fn(*mut DefaultPlatformTest_PumpMessageLoopNested_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultPlatformTest_PumpMessageLoopNested_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultPlatformTest_PumpMessageLoopNested_Test_vtable>,
+pub static DEFAULT_PLATFORM_TEST_PUMP_MESSAGE_LOOP_WITH_TASK_RUNNER_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultPlatformTestPumpMessageLoopWithTaskRunnerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultPlatformTest_PumpMessageLoopNested_Test_vtable {
-        destroy: DefaultPlatformTest_PumpMessageLoopNested_Test::dtor,
+    slots: DefaultPlatformTestPumpMessageLoopWithTaskRunnerTestVtable {
+        destroy: DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest::destroy,
         delete: |p0| unsafe {
-            DefaultPlatformTest_PumpMessageLoopNested_Test::dtor(p0);
+            DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultPlatformTest_PumpMessageLoopNested_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultPlatformTestPumpMessageLoopWithTaskRunnerTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl DefaultPlatformTest_PumpMessageLoopNested_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        DefaultPlatformTest::ctor(this as *mut DefaultPlatformTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DefaultPlatformTest_PumpMessageLoopNested_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestPumpMessageLoopNestedTest {
+    pub base: DefaultPlatformTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl DefaultPlatformTestPumpMessageLoopNestedTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        this as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        this as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         121,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         let nestable_task1 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(nestable_task1);
+        StrictMock::<MockTask>::construct(nestable_task1);
         let non_nestable_task2 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(non_nestable_task2);
+        StrictMock::<MockTask>::construct(non_nestable_task2);
         let nestable_task3 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(nestable_task3);
+        StrictMock::<MockTask>::construct(nestable_task3);
         let non_nestable_task4 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(non_nestable_task4);
-        PlatformTest::<DefaultPlatform>::local_CallOnForegroundThread_Task_ptr_3a580(
+        StrictMock::<MockTask>::construct(non_nestable_task4);
+        PlatformTest::<DefaultPlatform>::call_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatform>,
             nestable_task1 as *mut Task,
         );
-        PlatformTest::<DefaultPlatform>::CallNonNestableOnForegroundThread(
+        PlatformTest::<DefaultPlatform>::call_non_nestable_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatform>,
             non_nestable_task2 as *mut Task,
         );
-        PlatformTest::<DefaultPlatform>::local_CallOnForegroundThread_Task_ptr_3a580(
+        PlatformTest::<DefaultPlatform>::call_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatform>,
             nestable_task3 as *mut Task,
         );
-        PlatformTest::<DefaultPlatform>::CallNonNestableOnForegroundThread(
+        PlatformTest::<DefaultPlatform>::call_non_nestable_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatform>,
             non_nestable_task4 as *mut Task,
         );
         // Nestable tasks are FIFO; non-nestable tasks are FIFO. A task being
         // non-nestable may cause it to be executed later, but not earlier.
         {
-            let mut t_10 = rt::room!(DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda);
-            rt::temp!(t_9, OnceAction<__Cr_function_fn_d0930>);
-            internal_TypedExpectation_fn_f1f5f::internal_WillOnce_OnceAction_fn_1d494(
-                MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-                    &mut MockTask::gmock_Run_WithoutMatchers_ref(
+            let mut t = rt::room!(DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure);
+            rt::temp!(t_2, OnceAction<function_6>);
+            TypedExpectation_14::will_once_2(
+                MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+                    &mut MockTask::gmock_run_with_without_matchers(
                         nestable_task1 as *const MockTask,
-                        WithoutMatchers::Get(),
+                        WithoutMatchers::get(),
                         std::ptr::null_mut::<Function>(),
                     ),
                     c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1335,18 +1333,21 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
                     c"Run".as_ptr(),
                 ),
                 {
-                    OnceAction::<__Cr_function_fn_d0930>::testing_ctor_Lambda_0_Lambda_ref_462_c4499(t_9.p(), {
-                        t_10 = DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda { this_: this };
-                        &raw mut t_10
+                    OnceAction::<function_6>::construct::<
+                        *mut DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure,
+                        DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure,
+                    >(t_2.p(), {
+                        t = DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure { this_: this };
+                        &raw mut t
                     });
-                    t_9.live()
+                    t_2.live()
                 },
             );
         }
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(nestable_task3 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(nestable_task3 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1354,10 +1355,10 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             c"*nestable_task3".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(nestable_task3 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(nestable_task3 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1365,10 +1366,10 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             c"*nestable_task3".as_ptr(),
             c"Die()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(nestable_task1 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(nestable_task1 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1377,50 +1378,50 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             c"Die()".as_ptr(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        this as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        this as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_17, basic_string<i8>);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_16.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         140,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_17.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_17.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(non_nestable_task2 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(non_nestable_task2 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1428,10 +1429,10 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             c"*non_nestable_task2".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(non_nestable_task2 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(non_nestable_task2 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1440,50 +1441,50 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             c"Die()".as_ptr(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        this as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        this as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_23, basic_string<i8>);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_22.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         143,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_23.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_23.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_22.live(), a_21);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(non_nestable_task4 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(non_nestable_task4 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1491,10 +1492,10 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             c"*non_nestable_task4".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(non_nestable_task4 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(non_nestable_task4 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1503,109 +1504,109 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             c"Die()".as_ptr(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        this as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        this as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_26, Message);
-                    rt::temp!(t_29, basic_string<i8>);
-                    rt::temp!(t_28, AssertHelper);
-                    Message::ctor(t_26.p());
-                    let a_27 = t_26.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_28.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         146,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_29.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_29.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_28.live(), a_27);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        this as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        this as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_30, Message);
-                    rt::temp!(t_33, basic_string<i8>);
-                    rt::temp!(t_32, AssertHelper);
-                    Message::ctor(t_30.p());
-                    let a_31 = t_30.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_32.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         148,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_33.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_33.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_32.live(), a_31);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static DefaultPlatformTest_PumpMessageLoopNested_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DEFAULT_PLATFORM_TEST_PUMP_MESSAGE_LOOP_NESTED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultPlatformTest_PumpMessageLoopNested_Test_test_info_() {
-    *DefaultPlatformTest_PumpMessageLoopNested_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_platform_test_pump_message_loop_nested_test_test_info() {
+    *DEFAULT_PLATFORM_TEST_PUMP_MESSAGE_LOOP_NESTED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a82c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultPlatformTestPumpMessageLoopNestedTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"PumpMessageLoopNested".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1616,235 +1617,235 @@ pub unsafe fn start_DefaultPlatformTest_PumpMessageLoopNested_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_DefaultPlatformTest(),
-            SuiteApiResolver::<DefaultPlatformTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_default_platform_test(),
+            SuiteApiResolver::<DefaultPlatformTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 120,
             ),
-            SuiteApiResolver::<DefaultPlatformTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<DefaultPlatformTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 120,
             ),
-            unique_ptr_a82c::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultPlatformTest_PumpMessageLoopNested_Test>>(
-                    TestFactoryImpl::<DefaultPlatformTest_PumpMessageLoopNested_Test>::internal_new_55eb6(),
-                );
+            UniquePtrDefaultPlatformTestPumpMessageLoopNestedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultPlatformTestPumpMessageLoopNestedTest>>(TestFactoryImplVtable::<DefaultPlatformTestPumpMessageLoopNestedTest>::new_default_platform_test_pump_message_loop_nested_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultPlatformTest_PumpMessageLoopNested_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { DefaultPlatformTest::dtor(this as *mut DefaultPlatformTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda {
-    pub this_: *mut DefaultPlatformTest_PumpMessageLoopNested_Test,
+pub struct DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure {
+    pub this_: *mut DefaultPlatformTestPumpMessageLoopNestedTest,
 }
 
-impl DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda {
+impl DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatform>::local_PumpMessageLoop_621f3(
-                        (*this).this_ as *mut PlatformTest<DefaultPlatform>,
-                    ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PlatformTest::<DefaultPlatform>::pump_message_loop(
+                        (*this).this_ as *mut PlatformTest<DefaultPlatform>
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         135,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
-    pub base: DefaultPlatformTestWithMockTime,
+impl DefaultPlatformTestPumpMessageLoopNestedTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        DefaultPlatformTest::construct(this as *mut DefaultPlatformTest);
+        *(this as *mut *const rt::Table) =
+            &raw const DEFAULT_PLATFORM_TEST_PUMP_MESSAGE_LOOP_NESTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { DefaultPlatformTest::destroy(this as *mut DefaultPlatformTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test),
-    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test),
-    pub SetUp: unsafe fn(*mut DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test),
-    pub TearDown: unsafe fn(*mut DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test),
-    pub TestBody: unsafe fn(*mut DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct DefaultPlatformTestPumpMessageLoopNestedTestVtable {
+    pub destroy: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopNestedTest),
+    pub delete: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopNestedTest),
+    pub set_up: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopNestedTest),
+    pub tear_down: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopNestedTest),
+    pub test_body: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopNestedTest),
+    pub setup: unsafe fn(*mut DefaultPlatformTestPumpMessageLoopNestedTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_vtable>,
+pub static DEFAULT_PLATFORM_TEST_PUMP_MESSAGE_LOOP_NESTED_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultPlatformTestPumpMessageLoopNestedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_vtable {
-        destroy: DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test::dtor,
+    slots: DefaultPlatformTestPumpMessageLoopNestedTestVtable {
+        destroy: DefaultPlatformTestPumpMessageLoopNestedTest::destroy,
         delete: |p0| unsafe {
-            DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test::dtor(p0);
+            DefaultPlatformTestPumpMessageLoopNestedTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultPlatformTestPumpMessageLoopNestedTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        DefaultPlatformTestWithMockTime::ctor(this as *mut DefaultPlatformTestWithMockTime);
-        *(this as *mut *const rt::Table) =
-            &raw const DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest {
+    pub base: DefaultPlatformTestWithMockTime,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatformWithMockTime>::local_PumpMessageLoop_07fcd(
-                        this as *mut PlatformTest<DefaultPlatformWithMockTime>,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        PlatformTest::<DefaultPlatformWithMockTime>::pump_message_loop(
+                            this as *mut PlatformTest<DefaultPlatformWithMockTime>
+                        )
                     ),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         152,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         let task1 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(task1);
+        StrictMock::<MockTask>::construct(task1);
         let task2 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(task2);
-        PlatformTest::<DefaultPlatformWithMockTime>::CallDelayedOnForegroundThread(
+        StrictMock::<MockTask>::construct(task2);
+        PlatformTest::<DefaultPlatformWithMockTime>::call_delayed_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             task2 as *mut Task,
             1e02,
         );
-        PlatformTest::<DefaultPlatformWithMockTime>::CallDelayedOnForegroundThread(
+        PlatformTest::<DefaultPlatformWithMockTime>::call_delayed_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             task1 as *mut Task,
             1e01,
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatformWithMockTime>::local_PumpMessageLoop_07fcd(
-                        this as *mut PlatformTest<DefaultPlatformWithMockTime>,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        PlatformTest::<DefaultPlatformWithMockTime>::pump_message_loop(
+                            this as *mut PlatformTest<DefaultPlatformWithMockTime>
+                        )
                     ),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, basic_string<i8>);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         159,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_10.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        DefaultPlatformWithMockTime::IncreaseTime(
+        DefaultPlatformWithMockTime::increase_time(
             PlatformTest::<DefaultPlatformWithMockTime>::platform(
                 this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             ),
             11.0,
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(task1 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(task1 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1852,10 +1853,10 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
             c"*task1".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task1 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task1 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1864,97 +1865,101 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
             c"Die()".as_ptr(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatformWithMockTime>::local_PumpMessageLoop_07fcd(
-                        this as *mut PlatformTest<DefaultPlatformWithMockTime>,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        PlatformTest::<DefaultPlatformWithMockTime>::pump_message_loop(
+                            this as *mut PlatformTest<DefaultPlatformWithMockTime>
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         164,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatformWithMockTime>::local_PumpMessageLoop_07fcd(
-                        this as *mut PlatformTest<DefaultPlatformWithMockTime>,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        PlatformTest::<DefaultPlatformWithMockTime>::pump_message_loop(
+                            this as *mut PlatformTest<DefaultPlatformWithMockTime>
+                        )
                     ),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         166,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_20.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        DefaultPlatformWithMockTime::IncreaseTime(
+        DefaultPlatformWithMockTime::increase_time(
             PlatformTest::<DefaultPlatformWithMockTime>::platform(
                 this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             ),
             9e01,
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(task2 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(task2 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1962,10 +1967,10 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
             c"*task2".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task2 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task2 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -1974,69 +1979,75 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
             c"Die()".as_ptr(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatformWithMockTime>::local_PumpMessageLoop_07fcd(
-                        this as *mut PlatformTest<DefaultPlatformWithMockTime>,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        PlatformTest::<DefaultPlatformWithMockTime>::pump_message_loop(
+                            this as *mut PlatformTest<DefaultPlatformWithMockTime>
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_23, Message);
-                    rt::temp!(t_26, basic_string<i8>);
-                    rt::temp!(t_25, AssertHelper);
-                    Message::ctor(t_23.p());
-                    let a_24 = t_23.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_25.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         171,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_26.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_26.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_25.live(), a_24);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PUMP_MESSAGE_LOOP_DELAYED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_test_info_() {
-    *DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_platform_test_with_mock_time_pump_message_loop_delayed_test_test_info() {
+    *DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PUMP_MESSAGE_LOOP_DELAYED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ed2a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"DefaultPlatformTestWithMockTime".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"PumpMessageLoopDelayed".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2047,147 +2058,149 @@ pub unsafe fn start_DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test_
                 );
                 t_2.live()
             },
-            GetTypeId_DefaultPlatformTestWithMockTime(),
-            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_default_platform_test_with_mock_time(),
+            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 151,
             ),
-            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 151,
             ),
-            unique_ptr_ed2a::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test>,
-                >(TestFactoryImpl::<
-                    DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test,
-                >::internal_new_ae24b());
+            UniquePtrDefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest>,
+                >(TestFactoryImplVtable::<
+                    DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest,
+                >::new_default_platform_test_with_mock_time_pump_message_loop_delayed_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultPlatformTestWithMockTime_PumpMessageLoopDelayed_Test {
+impl DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        DefaultPlatformTestWithMockTime::dtor(this as *mut DefaultPlatformTestWithMockTime);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
-    pub base: DefaultPlatformTestWithMockTime,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test),
-    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test),
-    pub SetUp: unsafe fn(*mut DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test),
-    pub TearDown: unsafe fn(*mut DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test),
-    pub TestBody: unsafe fn(*mut DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_vtable {
-        destroy: DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test::dtor,
-        delete: |p0| unsafe {
-            DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        DefaultPlatformTestWithMockTime::ctor(this as *mut DefaultPlatformTestWithMockTime);
+    pub unsafe fn construct(this: *mut Self) {
+        DefaultPlatformTestWithMockTime::construct(this as *mut DefaultPlatformTestWithMockTime);
         *(this as *mut *const rt::Table) =
-            &raw const DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_VTABLE.0.0.slots
+            &raw const DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PUMP_MESSAGE_LOOP_DELAYED_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        DefaultPlatformTestWithMockTime::destroy(this as *mut DefaultPlatformTestWithMockTime);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTestVtable {
+    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest),
+    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest),
+    pub set_up: unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest),
+    pub tear_down: unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest),
+    pub test_body: unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest),
+    pub setup:
+        unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PUMP_MESSAGE_LOOP_DELAYED_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTestVtable {
+        destroy: DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest::destroy,
+        delete: |p0| unsafe {
+            DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultPlatformTestWithMockTimePumpMessageLoopDelayedTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest {
+    pub base: DefaultPlatformTestWithMockTime,
+}
+
+impl DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatformWithMockTime>::local_PumpMessageLoop_07fcd(
-                        this as *mut PlatformTest<DefaultPlatformWithMockTime>,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        PlatformTest::<DefaultPlatformWithMockTime>::pump_message_loop(
+                            this as *mut PlatformTest<DefaultPlatformWithMockTime>
+                        )
                     ),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         175,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         let task1 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(task1);
+        StrictMock::<MockTask>::construct(task1);
         let task2 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(task2);
+        StrictMock::<MockTask>::construct(task2);
         let task3 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(task3);
-        PlatformTest::<DefaultPlatformWithMockTime>::local_CallOnForegroundThread_Task_ptr_187c4(
+        StrictMock::<MockTask>::construct(task3);
+        PlatformTest::<DefaultPlatformWithMockTime>::call_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             task1 as *mut Task,
         );
-        PlatformTest::<DefaultPlatformWithMockTime>::CallDelayedOnForegroundThread(
+        PlatformTest::<DefaultPlatformWithMockTime>::call_delayed_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             task2 as *mut Task,
             1e01,
         );
-        DefaultPlatformWithMockTime::IncreaseTime(
+        DefaultPlatformWithMockTime::increase_time(
             PlatformTest::<DefaultPlatformWithMockTime>::platform(
                 this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             ),
             11.0,
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(task1 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(task1 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -2195,10 +2208,10 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
             c"*task1".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task1 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task1 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -2207,54 +2220,56 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
             c"Die()".as_ptr(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatformWithMockTime>::local_PumpMessageLoop_07fcd(
-                        this as *mut PlatformTest<DefaultPlatformWithMockTime>,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        PlatformTest::<DefaultPlatformWithMockTime>::pump_message_loop(
+                            this as *mut PlatformTest<DefaultPlatformWithMockTime>
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_13, basic_string<i8>);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         186,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_13.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_13.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        PlatformTest::<DefaultPlatformWithMockTime>::local_CallOnForegroundThread_Task_ptr_187c4(
+        PlatformTest::<DefaultPlatformWithMockTime>::call_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             task3 as *mut Task,
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(task2 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(task2 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -2262,10 +2277,10 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
             c"*task2".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task2 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task2 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -2274,50 +2289,52 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
             c"Die()".as_ptr(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatformWithMockTime>::local_PumpMessageLoop_07fcd(
-                        this as *mut PlatformTest<DefaultPlatformWithMockTime>,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        PlatformTest::<DefaultPlatformWithMockTime>::pump_message_loop(
+                            this as *mut PlatformTest<DefaultPlatformWithMockTime>
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_19, basic_string<i8>);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         192,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_19.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_19.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(task3 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(task3 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -2325,10 +2342,10 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
             c"*task3".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task3 as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task3 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -2337,69 +2354,76 @@ impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
             c"Die()".as_ptr(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    PlatformTest::<DefaultPlatformWithMockTime>::local_PumpMessageLoop_07fcd(
-                        this as *mut PlatformTest<DefaultPlatformWithMockTime>,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        PlatformTest::<DefaultPlatformWithMockTime>::pump_message_loop(
+                            this as *mut PlatformTest<DefaultPlatformWithMockTime>
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_25, basic_string<i8>);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         195,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_25.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PumpMessageLoop()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_25.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PUMP_MESSAGE_LOOP_NO_STARVATION_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_test_info_() {
-    *DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_platform_test_with_mock_time_pump_message_loop_no_starvation_test_test_info() {
+    *DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PUMP_MESSAGE_LOOP_NO_STARVATION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_af35);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"DefaultPlatformTestWithMockTime".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"PumpMessageLoopNoStarvation".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2410,92 +2434,88 @@ pub unsafe fn start_DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_
                 );
                 t_2.live()
             },
-            GetTypeId_DefaultPlatformTestWithMockTime(),
-            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_default_platform_test_with_mock_time(),
+            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 174,
             ),
-            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 174,
             ),
-            unique_ptr_af35::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test>,
-                >(TestFactoryImpl::<
-                    DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test,
-                >::internal_new_4f8df());
+            UniquePtrDefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest>>(TestFactoryImplVtable::<DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest>::new_default_platform_test_with_mock_time_pump_message_loop_no_starvation_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultPlatformTestWithMockTime_PumpMessageLoopNoStarvation_Test {
+impl DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        DefaultPlatformTestWithMockTime::dtor(this as *mut DefaultPlatformTestWithMockTime);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test {
-    pub base: DefaultPlatformTestWithMockTime,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test),
-    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test),
-    pub SetUp: unsafe fn(*mut DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test),
-    pub TearDown: unsafe fn(*mut DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test),
-    pub TestBody: unsafe fn(*mut DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test_vtable {
-        destroy: DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test::dtor,
-        delete: |p0| unsafe {
-            DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        DefaultPlatformTestWithMockTime::ctor(this as *mut DefaultPlatformTestWithMockTime);
+    pub unsafe fn construct(this: *mut Self) {
+        DefaultPlatformTestWithMockTime::construct(this as *mut DefaultPlatformTestWithMockTime);
         *(this as *mut *const rt::Table) =
-            &raw const DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test_VTABLE.0.0.slots
+            &raw const DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PUMP_MESSAGE_LOOP_NO_STARVATION_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        DefaultPlatformTestWithMockTime::destroy(this as *mut DefaultPlatformTestWithMockTime);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTestVtable {
+    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest),
+    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest),
+    pub set_up: unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest),
+    pub tear_down: unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest),
+    pub test_body: unsafe fn(*mut DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest),
+    pub setup: unsafe fn(
+        *mut DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PUMP_MESSAGE_LOOP_NO_STARVATION_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTestVtable {
+        destroy: DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest::destroy,
+        delete: |p0| unsafe {
+            DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultPlatformTestWithMockTimePumpMessageLoopNoStarvationTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest {
+    pub base: DefaultPlatformTestWithMockTime,
+}
+
+impl DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let task = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(task);
-        PlatformTest::<DefaultPlatformWithMockTime>::CallDelayedOnForegroundThread(
+        StrictMock::<MockTask>::construct(task);
+        PlatformTest::<DefaultPlatformWithMockTime>::call_delayed_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             task as *mut Task,
             1e01,
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -2506,27 +2526,31 @@ impl DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_T
     }
 }
 
-pub static DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PENDING_DELAYED_TASKS_ARE_DESTROYED_ON_SHUTDOWN_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test_test_info_() {
-    *DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_platform_test_with_mock_time_pending_delayed_tasks_are_destroyed_on_shutdown_test_test_info()
+ {
+    *DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PENDING_DELAYED_TASKS_ARE_DESTROYED_ON_SHUTDOWN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a959);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"DefaultPlatformTestWithMockTime".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"PendingDelayedTasksAreDestroyedOnShutdown".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2537,108 +2561,104 @@ pub unsafe fn start_DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestro
                 );
                 t_2.live()
             },
-            GetTypeId_DefaultPlatformTestWithMockTime(),
-            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_default_platform_test_with_mock_time(),
+            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 199,
             ),
-            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 199,
             ),
-            unique_ptr_a959::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test>,
-                >(TestFactoryImpl::<
-                    DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test,
-                >::internal_new_c8abe());
+            UniquePtrDefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest>>(TestFactoryImplVtable::<DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest>::new_default_platform_test_with_mock_time_pending_delayed_tasks_are_destroyed_on_shutdown_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultPlatformTestWithMockTime_PendingDelayedTasksAreDestroyedOnShutdown_Test {
+impl DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        DefaultPlatformTestWithMockTime::dtor(this as *mut DefaultPlatformTestWithMockTime);
+    pub unsafe fn construct(this: *mut Self) {
+        DefaultPlatformTestWithMockTime::construct(this as *mut DefaultPlatformTestWithMockTime);
+        *(this as *mut *const rt::Table) =
+            &raw const DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PENDING_DELAYED_TASKS_ARE_DESTROYED_ON_SHUTDOWN_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        DefaultPlatformTestWithMockTime::destroy(this as *mut DefaultPlatformTestWithMockTime);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_RunIdleTasks_Test {
-    pub base: DefaultPlatformTestWithMockTime,
+pub struct DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTestVtable {
+    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest),
+    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest),
+    pub set_up: unsafe fn(*mut DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest),
+    pub tear_down: unsafe fn(*mut DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest),
+    pub test_body: unsafe fn(*mut DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest),
+    pub setup: unsafe fn(
+        *mut DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_RunIdleTasks_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTime_RunIdleTasks_Test),
-    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTime_RunIdleTasks_Test),
-    pub SetUp: unsafe fn(*mut DefaultPlatformTestWithMockTime_RunIdleTasks_Test),
-    pub TearDown: unsafe fn(*mut DefaultPlatformTestWithMockTime_RunIdleTasks_Test),
-    pub TestBody: unsafe fn(*mut DefaultPlatformTestWithMockTime_RunIdleTasks_Test),
-    pub Setup:
-        unsafe fn(*mut DefaultPlatformTestWithMockTime_RunIdleTasks_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultPlatformTestWithMockTime_RunIdleTasks_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultPlatformTestWithMockTime_RunIdleTasks_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PENDING_DELAYED_TASKS_ARE_DESTROYED_ON_SHUTDOWN_TEST_VTABLE: rt::Const<
+    (rt::VTable<DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTestVtable>,),
+> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultPlatformTestWithMockTime_RunIdleTasks_Test_vtable {
-        destroy: DefaultPlatformTestWithMockTime_RunIdleTasks_Test::dtor,
+    slots: DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTestVtable {
+        destroy: DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest::destroy,
         delete: |p0| unsafe {
-            DefaultPlatformTestWithMockTime_RunIdleTasks_Test::dtor(p0);
+            DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultPlatformTestWithMockTime_RunIdleTasks_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultPlatformTestWithMockTimePendingDelayedTasksAreDestroyedOnShutdownTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl DefaultPlatformTestWithMockTime_RunIdleTasks_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        DefaultPlatformTestWithMockTime::ctor(this as *mut DefaultPlatformTestWithMockTime);
-        *(this as *mut *const rt::Table) =
-            &raw const DefaultPlatformTestWithMockTime_RunIdleTasks_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestWithMockTimeRunIdleTasksTest {
+    pub base: DefaultPlatformTestWithMockTime,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl DefaultPlatformTestWithMockTimeRunIdleTasksTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let task = rt::operator_new(size_of::<StrictMock<MockIdleTask>>()) as *mut StrictMock<MockIdleTask>;
-        StrictMock::<MockIdleTask>::testing_ctor_e4058(task);
-        PlatformTest::<DefaultPlatformWithMockTime>::CallIdleOnForegroundThread(
+        StrictMock::<MockIdleTask>::construct(task);
+        PlatformTest::<DefaultPlatformWithMockTime>::call_idle_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             task as *mut IdleTask,
         );
         {
-            rt::temp!(t_3, Matcher<f64>);
-            rt::temp!(t_2, internal_MockSpec_fn_a9d77);
-            MockIdleTask::gmock_Run(t_2.p(), task as *mut MockIdleTask, {
-                <Matcher<f64>>::ctor_f64(t_3.p(), 42.0 + 23.0);
-                t_3.live()
+            rt::temp!(t, Matcher<f64>);
+            rt::temp!(t_2, MockSpec_5);
+            MockIdleTask::gmock_run(t_2.p(), task as *mut MockIdleTask, {
+                <Matcher<f64>>::construct_from_value(t.p(), 42.0 + 23.0);
+                t.live()
             });
-            internal_MockSpec_fn_a9d77::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_83f6c(
-                internal_MockSpec_fn_a9d77::call(
-                    t_2.live(),
-                    WithoutMatchers::Get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec_5::internal_expected_at::<tuple<f64>, function<*const __policy_storage, f64>>(
+                MockSpec_5::call(t_2.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()),
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 208,
                 c"*task".as_ptr(),
                 c"Run(42.0 + 23.0)".as_ptr(),
             );
         }
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockIdleTask::gmock_Die(task as *mut MockIdleTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockIdleTask::gmock_die(task as *mut MockIdleTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -2646,13 +2666,13 @@ impl DefaultPlatformTestWithMockTime_RunIdleTasks_Test {
             c"*task".as_ptr(),
             c"Die()".as_ptr(),
         );
-        DefaultPlatformWithMockTime::IncreaseTime(
+        DefaultPlatformWithMockTime::increase_time(
             PlatformTest::<DefaultPlatformWithMockTime>::platform(
                 this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             ),
             23.0,
         );
-        DefaultPlatform::RunIdleTasks(
+        DefaultPlatform::run_idle_tasks(
             PlatformTest::<DefaultPlatformWithMockTime>::platform(
                 this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             ) as *mut DefaultPlatform,
@@ -2664,25 +2684,30 @@ impl DefaultPlatformTestWithMockTime_RunIdleTasks_Test {
     }
 }
 
-pub static DefaultPlatformTestWithMockTime_RunIdleTasks_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_RUN_IDLE_TASKS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_DefaultPlatformTestWithMockTime_RunIdleTasks_Test_test_info_() {
-    *DefaultPlatformTestWithMockTime_RunIdleTasks_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_platform_test_with_mock_time_run_idle_tasks_test_test_info() {
+    *DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_RUN_IDLE_TASKS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d23a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultPlatformTestWithMockTimeRunIdleTasksTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"DefaultPlatformTestWithMockTime".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"RunIdleTasks".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2693,89 +2718,84 @@ pub unsafe fn start_DefaultPlatformTestWithMockTime_RunIdleTasks_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_DefaultPlatformTestWithMockTime(),
-            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_default_platform_test_with_mock_time(),
+            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 205,
             ),
-            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 205,
             ),
-            unique_ptr_d23a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DefaultPlatformTestWithMockTime_RunIdleTasks_Test>>(
-                    TestFactoryImpl::<DefaultPlatformTestWithMockTime_RunIdleTasks_Test>::internal_new_8b201(),
-                );
+            UniquePtrDefaultPlatformTestWithMockTimeRunIdleTasksTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DefaultPlatformTestWithMockTimeRunIdleTasksTest>>(TestFactoryImplVtable::<DefaultPlatformTestWithMockTimeRunIdleTasksTest>::new_default_platform_test_with_mock_time_run_idle_tasks_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultPlatformTestWithMockTime_RunIdleTasks_Test {
+impl DefaultPlatformTestWithMockTimeRunIdleTasksTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        DefaultPlatformTestWithMockTime::dtor(this as *mut DefaultPlatformTestWithMockTime);
+    pub unsafe fn construct(this: *mut Self) {
+        DefaultPlatformTestWithMockTime::construct(this as *mut DefaultPlatformTestWithMockTime);
+        *(this as *mut *const rt::Table) =
+            &raw const DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_RUN_IDLE_TASKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        DefaultPlatformTestWithMockTime::destroy(this as *mut DefaultPlatformTestWithMockTime);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test {
-    pub base: DefaultPlatformTestWithMockTime,
+pub struct DefaultPlatformTestWithMockTimeRunIdleTasksTestVtable {
+    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTimeRunIdleTasksTest),
+    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTimeRunIdleTasksTest),
+    pub set_up: unsafe fn(*mut DefaultPlatformTestWithMockTimeRunIdleTasksTest),
+    pub tear_down: unsafe fn(*mut DefaultPlatformTestWithMockTimeRunIdleTasksTest),
+    pub test_body: unsafe fn(*mut DefaultPlatformTestWithMockTimeRunIdleTasksTest),
+    pub setup: unsafe fn(*mut DefaultPlatformTestWithMockTimeRunIdleTasksTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test_vtable {
-    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test),
-    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test),
-    pub SetUp: unsafe fn(*mut DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test),
-    pub TearDown: unsafe fn(*mut DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test),
-    pub TestBody: unsafe fn(*mut DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test),
-    pub Setup: unsafe fn(
-        *mut DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test_VTABLE: rt::Const<(
-    rt::VTable<DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test_vtable>,
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_RUN_IDLE_TASKS_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultPlatformTestWithMockTimeRunIdleTasksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test_vtable {
-        destroy: DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test::dtor,
+    slots: DefaultPlatformTestWithMockTimeRunIdleTasksTestVtable {
+        destroy: DefaultPlatformTestWithMockTimeRunIdleTasksTest::destroy,
         delete: |p0| unsafe {
-            DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test::dtor(p0);
+            DefaultPlatformTestWithMockTimeRunIdleTasksTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultPlatformTestWithMockTimeRunIdleTasksTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        DefaultPlatformTestWithMockTime::ctor(this as *mut DefaultPlatformTestWithMockTime);
-        *(this as *mut *const rt::Table) =
-            &raw const DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest {
+    pub base: DefaultPlatformTestWithMockTime,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let task = rt::operator_new(size_of::<StrictMock<MockIdleTask>>()) as *mut StrictMock<MockIdleTask>;
-        StrictMock::<MockIdleTask>::testing_ctor_e4058(task);
-        PlatformTest::<DefaultPlatformWithMockTime>::CallIdleOnForegroundThread(
+        StrictMock::<MockIdleTask>::construct(task);
+        PlatformTest::<DefaultPlatformWithMockTime>::call_idle_on_foreground_thread(
             this as *mut PlatformTest<DefaultPlatformWithMockTime>,
             task as *mut IdleTask,
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockIdleTask::gmock_Die(task as *mut MockIdleTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockIdleTask::gmock_die(task as *mut MockIdleTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -2786,27 +2806,31 @@ impl DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test
     }
 }
 
-pub static DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test_test_info_: rt::Late<
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PENDING_IDLE_TASKS_ARE_DESTROYED_ON_SHUTDOWN_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test_test_info_() {
-    *DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_default_platform_test_with_mock_time_pending_idle_tasks_are_destroyed_on_shutdown_test_test_info() {
+    *DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PENDING_IDLE_TASKS_ARE_DESTROYED_ON_SHUTDOWN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_36a3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DefaultPlatformTestWithMockTime".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"DefaultPlatformTestWithMockTime".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"PendingIdleTasksAreDestroyedOnShutdown".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2817,170 +2841,177 @@ pub unsafe fn start_DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyed
                 );
                 t_2.live()
             },
-            GetTypeId_DefaultPlatformTestWithMockTime(),
-            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_default_platform_test_with_mock_time(),
+            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 215,
             ),
-            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<DefaultPlatformTestWithMockTime>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 215,
             ),
-            unique_ptr_36a3::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test>,
-                >(TestFactoryImpl::<
-                    DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test,
-                >::internal_new_25f98());
+            UniquePtrDefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest::release({
+                *t_4.p() =
+                    make_unique::<
+                        TestFactoryImplVtable<
+                            DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest,
+                        >,
+                    >(
+                        TestFactoryImplVtable::<
+                            DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest,
+                        >::new_default_platform_test_with_mock_time_pending_idle_tasks_are_destroyed_on_shutdown_test(
+                        ),
+                    );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl DefaultPlatformTestWithMockTime_PendingIdleTasksAreDestroyedOnShutdown_Test {
+impl DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        DefaultPlatformTestWithMockTime::dtor(this as *mut DefaultPlatformTestWithMockTime);
+    pub unsafe fn construct(this: *mut Self) {
+        DefaultPlatformTestWithMockTime::construct(this as *mut DefaultPlatformTestWithMockTime);
+        *(this as *mut *const rt::Table) =
+            &raw const DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PENDING_IDLE_TASKS_ARE_DESTROYED_ON_SHUTDOWN_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        DefaultPlatformTestWithMockTime::destroy(this as *mut DefaultPlatformTestWithMockTime);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTestVtable {
+    pub destroy: unsafe fn(*mut DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest),
+    pub delete: unsafe fn(*mut DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest),
+    pub set_up: unsafe fn(*mut DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest),
+    pub tear_down: unsafe fn(*mut DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest),
+    pub test_body: unsafe fn(*mut DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest),
+    pub setup: unsafe fn(
+        *mut DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DEFAULT_PLATFORM_TEST_WITH_MOCK_TIME_PENDING_IDLE_TASKS_ARE_DESTROYED_ON_SHUTDOWN_TEST_VTABLE: rt::Const<(
+    rt::VTable<DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTestVtable {
+        destroy: DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest::destroy,
+        delete: |p0| unsafe {
+            DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: DefaultPlatformTestWithMockTimePendingIdleTasksAreDestroyedOnShutdownTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestBackgroundTask {
     pub base: Task,
-    pub gmock00_Die_229: FunctionMocker,
-    pub sem_: *mut Semaphore,
-    pub executed_: *mut bool,
+    pub gmock00_die_229: FunctionMocker,
+    pub sem: *mut Semaphore,
+    pub executed: *mut bool,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestBackgroundTask_vtable {
-    pub destroy: unsafe fn(*mut TestBackgroundTask),
-    pub delete: unsafe fn(*mut TestBackgroundTask),
-    pub Run: unsafe fn(*mut TestBackgroundTask),
-}
-
-pub static TestBackgroundTask_VTABLE: rt::Const<(rt::VTable<TestBackgroundTask_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestBackgroundTask_vtable {
-            destroy: TestBackgroundTask::dtor,
-            delete: |p0| unsafe {
-                TestBackgroundTask::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: TestBackgroundTask::Run,
-        },
-    },));
 
 impl TestBackgroundTask {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, sem: *mut Semaphore, executed: *mut bool) {
+    pub unsafe fn construct(this: *mut Self, sem: *mut Semaphore, executed: *mut bool) {
         *(this as *mut Task) = Task::new();
-        (*this).base.vptr = &raw const TestBackgroundTask_VTABLE.0.0.slots as *const rt::Table;
-        FunctionMocker::internal_ctor_70130(&raw mut (*this).gmock00_Die_229);
-        (*this).sem_ = sem;
-        (*this).executed_ = executed;
+        (*this).base.vptr = &raw const TEST_BACKGROUND_TASK_VTABLE.0.0.slots as *const rt::Table;
+        FunctionMocker::construct_12(&raw mut (*this).gmock00_die_229);
+        (*this).sem = sem;
+        (*this).executed = executed;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const TestBackgroundTask_VTABLE.0.0.slots as *const rt::Table;
-        Self::Die(this);
-        FunctionMocker::internal_dtor_d488c(&raw mut (*this).gmock00_Die_229);
-        Task::dtor(this as *mut Task);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const TEST_BACKGROUND_TASK_VTABLE.0.0.slots as *const rt::Table;
+        Self::die(this);
+        FunctionMocker::destroy_12(&raw mut (*this).gmock00_die_229);
+        Task::destroy(this as *mut Task);
     }
 
     #[inline]
-    pub unsafe fn Die(this: *mut Self) {
-        UntypedFunctionMockerBase::SetOwnerAndName(
-            &raw mut (*this).gmock00_Die_229.base,
+    pub unsafe fn die(this: *mut Self) {
+        UntypedFunctionMockerBase::set_owner_and_name(
+            &raw mut (*this).gmock00_die_229.base,
             this as *const rt::c_void,
             c"Die".as_ptr(),
         );
-        FunctionMocker::internal_Invoke_cc88f(&raw mut (*this).gmock00_Die_229);
+        FunctionMocker::invoke_fn(&raw mut (*this).gmock00_die_229);
     }
 
     #[inline]
-    pub unsafe fn gmock_Die(this: *mut Self) -> MockSpec<__Cr_tuple_ae173> {
-        UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock00_Die_229.base, this as *const rt::c_void);
-        FunctionMocker::With(&raw mut (*this).gmock00_Die_229)
+    pub unsafe fn gmock_die(this: *mut Self) -> MockSpec<tuple_5> {
+        UntypedFunctionMockerBase::register_owner(&raw mut (*this).gmock00_die_229.base, this as *const rt::c_void);
+        FunctionMocker::with_2(&raw mut (*this).gmock00_die_229)
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        *(*this).executed_ = true;
-        Semaphore::Signal((*this).sem_);
+    pub unsafe fn run(this: *mut Self) {
+        *(*this).executed = true;
+        Semaphore::signal((*this).sem);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CustomDefaultPlatformTest_RunBackgroundTask_Test {
+pub struct TestBackgroundTaskVtable {
+    pub destroy: unsafe fn(*mut TestBackgroundTask),
+    pub delete: unsafe fn(*mut TestBackgroundTask),
+    pub run: unsafe fn(*mut TestBackgroundTask),
+}
+
+pub static TEST_BACKGROUND_TASK_VTABLE: rt::Const<(rt::VTable<TestBackgroundTaskVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestBackgroundTaskVtable {
+            destroy: TestBackgroundTask::destroy,
+            delete: |p0| unsafe {
+                TestBackgroundTask::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: TestBackgroundTask::run,
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomDefaultPlatformTestRunBackgroundTaskTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomDefaultPlatformTest_RunBackgroundTask_Test_vtable {
-    pub destroy: unsafe fn(*mut CustomDefaultPlatformTest_RunBackgroundTask_Test),
-    pub delete: unsafe fn(*mut CustomDefaultPlatformTest_RunBackgroundTask_Test),
-    pub SetUp: unsafe fn(*mut CustomDefaultPlatformTest_RunBackgroundTask_Test),
-    pub TearDown: unsafe fn(*mut CustomDefaultPlatformTest_RunBackgroundTask_Test),
-    pub TestBody: unsafe fn(*mut CustomDefaultPlatformTest_RunBackgroundTask_Test),
-    pub Setup:
-        unsafe fn(*mut CustomDefaultPlatformTest_RunBackgroundTask_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static CustomDefaultPlatformTest_RunBackgroundTask_Test_VTABLE: rt::Const<(
-    rt::VTable<CustomDefaultPlatformTest_RunBackgroundTask_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CustomDefaultPlatformTest_RunBackgroundTask_Test_vtable {
-        destroy: CustomDefaultPlatformTest_RunBackgroundTask_Test::dtor,
-        delete: |p0| unsafe {
-            CustomDefaultPlatformTest_RunBackgroundTask_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: CustomDefaultPlatformTest_RunBackgroundTask_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const CustomDefaultPlatformTest_RunBackgroundTask_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(platform, DefaultPlatform);
-        DefaultPlatform::ctor(
-            platform,
-            1,
-            idle_task_support::kDisabled,
-            __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-            priority_mode::kDontApply,
+impl CustomDefaultPlatformTestRunBackgroundTaskTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            platform = DefaultPlatform::construct(
+                1,
+                IdleTaskSupport::Disabled,
+                UniquePtrTracingController::new(),
+                PriorityMode::DontApply
+            )
         );
-        let _platform = rt::guard(platform);
-        rt::local!(sem, Semaphore);
-        Semaphore::ctor(sem, 0);
-        let _sem = rt::guard(sem);
+        rt::object!(sem = Semaphore::construct(0));
         let mut task_executed = false;
         let task = rt::operator_new(size_of::<StrictMock<TestBackgroundTask>>()) as *mut StrictMock<TestBackgroundTask>;
-        StrictMock::<TestBackgroundTask>::ctor_Semaphore_ptr_bool_ptr(task, &mut { sem }, &mut &raw mut task_executed);
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut TestBackgroundTask::gmock_Die(task as *mut TestBackgroundTask),
-                WithoutMatchers::Get(),
+        StrictMock::<TestBackgroundTask>::construct_with_arg1(task, &mut { sem }, &mut &raw mut task_executed);
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut TestBackgroundTask::gmock_die(task as *mut TestBackgroundTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -2988,108 +3019,113 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
             c"*task".as_ptr(),
             c"Die()".as_ptr(),
         );
-        Platform::PostTaskOnWorkerThread(
+        Platform::post_task_on_worker_thread(
             platform as *mut Platform,
-            task_priority::kUserVisible,
-            __Cr_unique_ptr_Task_abff1::new_165(task as *mut Task),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_02503.p() }),
+            TaskPriority::UserVisible,
+            UniquePtrTask::with_p(task as *mut Task),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_78_VALUE.p() }),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Semaphore::WaitFor(sem, &TimeDelta::FromSeconds(1))),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Semaphore::wait_for(sem, &TimeDelta::from_seconds(1))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_3, Message);
-                    rt::temp!(t_6, basic_string<i8>);
-                    rt::temp!(t_5, AssertHelper);
-                    Message::ctor(t_3.p());
-                    let a_4 = t_3.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_5.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         253,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_6.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"sem.WaitFor(base::TimeDelta::FromSeconds(1))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_6.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_5.live(), a_4);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(task_executed),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(task_executed),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, basic_string<i8>);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
-                            __size_: 61,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
+                            __size: 61,
                             _of: std::marker::PhantomData,
                         },
                         254,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"task_executed".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_10.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static CustomDefaultPlatformTest_RunBackgroundTask_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static CUSTOM_DEFAULT_PLATFORM_TEST_RUN_BACKGROUND_TASK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_CustomDefaultPlatformTest_RunBackgroundTask_Test_test_info_() {
-    *CustomDefaultPlatformTest_RunBackgroundTask_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_custom_default_platform_test_run_background_task_test_test_info() {
+    *CUSTOM_DEFAULT_PLATFORM_TEST_RUN_BACKGROUND_TASK_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_62f3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"CustomDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrCustomDefaultPlatformTestRunBackgroundTaskTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"CustomDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RunBackgroundTask".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3100,91 +3136,86 @@ pub unsafe fn start_CustomDefaultPlatformTest_RunBackgroundTask_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 243,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 243,
             ),
-            unique_ptr_62f3::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CustomDefaultPlatformTest_RunBackgroundTask_Test>>(
-                    TestFactoryImpl::<CustomDefaultPlatformTest_RunBackgroundTask_Test>::internal_new_b880f(),
-                );
+            UniquePtrCustomDefaultPlatformTestRunBackgroundTaskTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<CustomDefaultPlatformTestRunBackgroundTaskTest>>(TestFactoryImplVtable::<CustomDefaultPlatformTestRunBackgroundTaskTest>::new_custom_default_platform_test_run_background_task_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
+impl CustomDefaultPlatformTestRunBackgroundTaskTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const CUSTOM_DEFAULT_PLATFORM_TEST_RUN_BACKGROUND_TASK_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test {
-    pub base: Test,
+pub struct CustomDefaultPlatformTestRunBackgroundTaskTestVtable {
+    pub destroy: unsafe fn(*mut CustomDefaultPlatformTestRunBackgroundTaskTest),
+    pub delete: unsafe fn(*mut CustomDefaultPlatformTestRunBackgroundTaskTest),
+    pub set_up: unsafe fn(*mut CustomDefaultPlatformTestRunBackgroundTaskTest),
+    pub tear_down: unsafe fn(*mut CustomDefaultPlatformTestRunBackgroundTaskTest),
+    pub test_body: unsafe fn(*mut CustomDefaultPlatformTestRunBackgroundTaskTest),
+    pub setup: unsafe fn(*mut CustomDefaultPlatformTestRunBackgroundTaskTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test_vtable {
-    pub destroy: unsafe fn(*mut CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test),
-    pub delete: unsafe fn(*mut CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test),
-    pub SetUp: unsafe fn(*mut CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test),
-    pub TearDown: unsafe fn(*mut CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test),
-    pub TestBody: unsafe fn(*mut CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test),
-    pub Setup: unsafe fn(
-        *mut CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test_VTABLE: rt::Const<(
-    rt::VTable<CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test_vtable>,
+pub static CUSTOM_DEFAULT_PLATFORM_TEST_RUN_BACKGROUND_TASK_TEST_VTABLE: rt::Const<(
+    rt::VTable<CustomDefaultPlatformTestRunBackgroundTaskTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test_vtable {
-        destroy: CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test::dtor,
+    slots: CustomDefaultPlatformTestRunBackgroundTaskTestVtable {
+        destroy: CustomDefaultPlatformTestRunBackgroundTaskTest::destroy,
         delete: |p0| unsafe {
-            CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test::dtor(p0);
+            CustomDefaultPlatformTestRunBackgroundTaskTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: CustomDefaultPlatformTestRunBackgroundTaskTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut foreground_taskrunner = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
-        let _foreground_taskrunner = rt::guard(&raw mut foreground_taskrunner);
+impl CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(
+            shared_ptr<v8_platform::TaskRunner>,
+            foreground_taskrunner = <shared_ptr<v8_platform::TaskRunner>>::new()
+        );
         {
-            rt::local!(platform, DefaultPlatformWithMockTime);
-            DefaultPlatformWithMockTime::ctor(platform, 1);
-            let _platform = rt::guard(platform);
+            rt::object!(platform = DefaultPlatformWithMockTime::construct(1));
             let mut dummy: i32 = 0;
             let isolate = &raw mut dummy as *mut Isolate;
-            <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<v8_platform::TaskRunner>>::assign_move(
                 &raw mut foreground_taskrunner,
-                &mut rt::scoped(DefaultPlatform::GetForegroundTaskRunner(
+                &mut rt::scoped(DefaultPlatform::get_foreground_task_runner(
                     platform as *mut DefaultPlatform,
                     isolate,
-                    task_priority::kUserBlocking,
+                    TaskPriority::UserBlocking,
                 ))
                 .0,
             );
@@ -3192,11 +3223,11 @@ impl CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test {
         // It should still be possible to post foreground tasks, even when the
         // platform does not exist anymore.
         let task1 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(task1);
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task1 as *mut MockTask),
-                WithoutMatchers::Get(),
+        StrictMock::<MockTask>::construct(task1);
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task1 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -3204,17 +3235,17 @@ impl CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test {
             c"*task1".as_ptr(),
             c"Die()".as_ptr(),
         );
-        TaskRunner::PostTask(
-            foreground_taskrunner.op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_165(task1 as *mut Task),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d4132.p() }),
+        v8_platform::TaskRunner::post_task(
+            foreground_taskrunner.arrow(),
+            UniquePtrTask::with_p(task1 as *mut Task),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_58_VALUE.p() }),
         );
         let task2 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_4a917(task2);
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task2 as *mut MockTask),
-                WithoutMatchers::Get(),
+        StrictMock::<MockTask>::construct(task2);
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task2 as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -3222,18 +3253,18 @@ impl CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test {
             c"*task2".as_ptr(),
             c"Die()".as_ptr(),
         );
-        TaskRunner::PostDelayedTask(
-            foreground_taskrunner.op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_165(task2 as *mut Task),
+        v8_platform::TaskRunner::post_delayed_task(
+            foreground_taskrunner.arrow(),
+            UniquePtrTask::with_p(task2 as *mut Task),
             1e01,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_eac52.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_481_VALUE.p() }),
         );
         let task3 = rt::operator_new(size_of::<StrictMock<MockIdleTask>>()) as *mut StrictMock<MockIdleTask>;
-        StrictMock::<MockIdleTask>::testing_ctor_e4058(task3);
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockIdleTask::gmock_Die(task3 as *mut MockIdleTask),
-                WithoutMatchers::Get(),
+        StrictMock::<MockIdleTask>::construct(task3);
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockIdleTask::gmock_die(task3 as *mut MockIdleTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -3241,35 +3272,35 @@ impl CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test {
             c"*task3".as_ptr(),
             c"Die()".as_ptr(),
         );
-        TaskRunner::PostIdleTask(
-            foreground_taskrunner.op_arrow(),
-            unique_ptr_IdleTask::new_165(task3 as *mut IdleTask),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_69372.p() }),
+        v8_platform::TaskRunner::post_idle_task(
+            foreground_taskrunner.arrow(),
+            UniquePtrIdleTask::with_p(task3 as *mut IdleTask),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_170_VALUE.p() }),
         );
     }
 }
 
-pub static CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test_test_info_: rt::Late<
+pub static CUSTOM_DEFAULT_PLATFORM_TEST_POST_FOREGROUND_TASK_AFTER_PLATFORM_TERMINATION_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test_test_info_() {
-    *CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_custom_default_platform_test_post_foreground_task_after_platform_termination_test_test_info() {
+    *CUSTOM_DEFAULT_PLATFORM_TEST_POST_FOREGROUND_TASK_AFTER_PLATFORM_TERMINATION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7127);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"CustomDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrCustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"CustomDefaultPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"PostForegroundTaskAfterPlatformTermination".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3280,28 +3311,65 @@ pub unsafe fn start_CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTer
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 257,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
                 257,
             ),
-            unique_ptr_7127::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test>,
-                >(TestFactoryImpl::<
-                    CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test,
-                >::internal_new_3554c());
+            UniquePtrCustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest>>(TestFactoryImplVtable::<CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest>::new_custom_default_platform_test_post_foreground_task_after_platform_termination_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl CustomDefaultPlatformTest_PostForegroundTaskAfterPlatformTermination_Test {
+impl CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const CUSTOM_DEFAULT_PLATFORM_TEST_POST_FOREGROUND_TASK_AFTER_PLATFORM_TERMINATION_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTestVtable {
+    pub destroy: unsafe fn(*mut CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest),
+    pub delete: unsafe fn(*mut CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest),
+    pub set_up: unsafe fn(*mut CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest),
+    pub tear_down: unsafe fn(*mut CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest),
+    pub test_body: unsafe fn(*mut CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest),
+    pub setup: unsafe fn(
+        *mut CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static CUSTOM_DEFAULT_PLATFORM_TEST_POST_FOREGROUND_TASK_AFTER_PLATFORM_TERMINATION_TEST_VTABLE: rt::Const<(
+    rt::VTable<CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTestVtable {
+        destroy: CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest::destroy,
+        delete: |p0| unsafe {
+            CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: CustomDefaultPlatformTestPostForegroundTaskAfterPlatformTerminationTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

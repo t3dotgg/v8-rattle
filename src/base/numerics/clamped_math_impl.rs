@@ -8,24 +8,24 @@
 // From src/base/numerics/clamped_math_impl.h
 
 use crate::src::base::numerics::checked_math_impl::CheckedMulOp;
-use crate::src::base::numerics::safe_conversions_impl::{CommonMaxOrMin_u32_u32, IsValueNegative, IsValueNegative_i32};
-use crate::src::base::numerics::safe_math_clang_gcc_impl::ClampedMulFastOp_i32_u32;
+use crate::src::base::numerics::safe_conversions_impl::{common_max_or_min_u32, is_value_negative, is_value_negative_i32};
+use crate::src::base::numerics::safe_math_clang_gcc_impl::ClampedMulFastOp;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ClampedMulOp_i32_u32 {
+pub struct ClampedMulOp {
     pub _empty: u8,
 }
 
-impl ClampedMulOp_i32_u32 {
+impl ClampedMulOp {
     #[inline]
-    pub unsafe fn Do_u32(x: i32, y: u32) -> u32 {
-        if ClampedMulFastOp_i32_u32::is_supported {
-            return ClampedMulFastOp_i32_u32::Do_u32(x, y);
+    pub unsafe fn do_(x: i32, y: u32) -> u32 {
+        if ClampedMulFastOp::IS_SUPPORTED {
+            return ClampedMulFastOp::do_(x, y);
         }
         let mut result: u32 = 0;
-        let saturated = CommonMaxOrMin_u32_u32(IsValueNegative_i32(x) ^ IsValueNegative::<u32>(y));
-        if CheckedMulOp::<i32, u32>::Do_u32(x, y, &raw mut result) {
+        let saturated = common_max_or_min_u32(is_value_negative_i32(x) ^ is_value_negative::<u32>(y));
+        if CheckedMulOp::<i32, u32>::do_::<u32>(x, y, &raw mut result) {
             return result;
         }
         saturated

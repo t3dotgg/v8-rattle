@@ -35,7 +35,7 @@
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExitedWithCode {
-    pub exit_code_: i32,
+    pub exit_code: i32,
 }
 
 /// Tests that an exit code describes an exit due to termination by a
@@ -43,5 +43,5 @@ pub struct ExitedWithCode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KilledBySignal {
-    pub signum_: i32,
+    pub signum: i32,
 }

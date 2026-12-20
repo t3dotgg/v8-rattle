@@ -10,37 +10,36 @@ use crate::src::wasm::wasm_features::{WasmEnabledFeature, WasmEnabledFeatures};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmFeatureScope {
-    pub prev_: bool,
-    pub feature_: WasmEnabledFeature,
-    pub features_: *mut WasmEnabledFeatures,
-}
-
-impl rt::Destroy for WasmFeatureScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut WasmFeatureScope) { WasmFeatureScope::dtor(this) }
+    pub prev: bool,
+    pub feature: WasmEnabledFeature,
+    pub features: *mut WasmEnabledFeatures,
 }
 
 impl WasmFeatureScope {
     #[inline]
     pub unsafe fn new(features: *mut WasmEnabledFeatures, feature: WasmEnabledFeature, val: bool) -> Self {
-        let mut this = Self {
-            prev_: (*features).base.base_contains_T_const_d2321(feature),
-            feature_: feature,
-            features_: features,
-        };
+        let mut this = Self { prev: (*features).base.contains_2(feature), feature, features };
         Self::set(&raw mut this, val);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::set(this, (*this).prev_); }
+    pub unsafe fn destroy(this: *mut Self) { Self::set(this, (*this).prev); }
 
     #[inline]
     pub unsafe fn set(this: *mut Self, val: bool) {
         if val {
-            <EnumSet<i32>>::base_Add_T_6b3dd((*this).features_ as *mut EnumSet<i32>, (*this).feature_);
+            <EnumSet<WasmEnabledFeature>>::add((*this).features as *mut EnumSet<WasmEnabledFeature>, (*this).feature);
         } else {
-            <EnumSet<i32>>::Remove_WasmEnabledFeature((*this).features_ as *mut EnumSet<i32>, (*this).feature_);
+            <EnumSet<WasmEnabledFeature>>::remove(
+                (*this).features as *mut EnumSet<WasmEnabledFeature>,
+                (*this).feature,
+            );
         }
     }
+}
+
+impl rt::Destroy for WasmFeatureScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmFeatureScope) { WasmFeatureScope::destroy(this) }
 }

@@ -4,36 +4,35 @@
 //
 // From src/maglev/maglev-regalloc-data.h
 
-use crate::src::base::pointer_with_payload::RegisterState;
+use crate::src::base::pointer_with_payload::PointerWithPayloadVoidRegisterStateFlags;
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::compiler::backend::instruction::InstructionOperand;
 use crate::src::maglev::maglev_ir::ValueNode;
 
-pub const kAllocatableGeneralRegisterCount: i32 = 11;
+pub const ALLOCATABLE_GENERAL_REGISTER_COUNT: i32 = 11;
 
-pub const kAllocatableDoubleRegisterCount: i32 = 15;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllocatableRegisters_Register {
-    pub _empty: u8,
-}
-
-impl AllocatableRegisters_Register {
-    pub const kRegisters: RegListBase<Register> =
-        RegListBase::<Register> { regs_: 39887, _of: std::marker::PhantomData };
-}
+pub const ALLOCATABLE_DOUBLE_REGISTER_COUNT: i32 = 15;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AllocatableRegisters_XMMRegister {
+pub struct AllocatableRegistersRegister {
     pub _empty: u8,
 }
 
-impl AllocatableRegisters_XMMRegister {
-    pub const kRegisters: RegListBase<XMMRegister> =
-        RegListBase::<XMMRegister> { regs_: 32767, _of: std::marker::PhantomData };
+impl AllocatableRegistersRegister {
+    pub const REGISTERS: RegListBase<Register> = RegListBase::<Register> { regs: 39887, _of: std::marker::PhantomData };
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocatableRegistersXMMRegister {
+    pub _empty: u8,
+}
+
+impl AllocatableRegistersXMMRegister {
+    pub const REGISTERS: RegListBase<XMMRegister> =
+        RegListBase::<XMMRegister> { regs: 32767, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -45,21 +44,21 @@ pub struct RegisterStateFlags {
 
 impl RegisterStateFlags {
     /// TODO(v8:7700): Use the good old Flags mechanism.
-    pub const kIsMergeShift: i32 = 0;
+    pub const IS_MERGE_SHIFT: i32 = 0;
 
-    pub const kIsInitializedShift: i32 = 1;
+    pub const IS_INITIALIZED_SHIFT: i32 = 1;
 
     #[inline]
     pub unsafe fn to_usize(self) -> usize {
-        (if self.is_initialized { 1i32 << Self::kIsInitializedShift } else { 0i32 }
-            | if self.is_merge { 1 << Self::kIsMergeShift } else { 0 }) as usize
+        (if self.is_initialized { 1i32 << Self::IS_INITIALIZED_SHIFT } else { 0i32 }
+            | if self.is_merge { 1 << Self::IS_MERGE_SHIFT } else { 0 }) as usize
     }
 
     #[inline]
     pub unsafe fn new(state: usize) -> Self {
         Self {
-            is_initialized: (state & (1i32 << Self::kIsInitializedShift) as usize) != 0,
-            is_merge: (state & (1i32 << Self::kIsMergeShift) as usize) != 0,
+            is_initialized: (state & (1i32 << Self::IS_INITIALIZED_SHIFT) as usize) != 0,
+            is_merge: (state & (1i32 << Self::IS_MERGE_SHIFT) as usize) != 0,
         }
     }
 }
@@ -79,9 +78,12 @@ impl RegisterMerge {
 }
 
 #[inline]
-pub unsafe fn LoadMergeState(state: RegisterState, merge: *mut *mut RegisterMerge) -> bool {
-    if state.base_GetPayload_const_f2b87().is_merge {
-        *merge = state.base_GetPointer_const_a1739::<rt::c_void, { RegisterState::base_kPointerMask_df39d }>()
+pub unsafe fn load_merge_state(
+    state: PointerWithPayloadVoidRegisterStateFlags,
+    merge: *mut *mut RegisterMerge,
+) -> bool {
+    if state.get_payload_register_state_flags().is_merge {
+        *merge = state.get_pointer::<rt::c_void, { PointerWithPayloadVoidRegisterStateFlags::POINTER_MASK }>()
             as *mut RegisterMerge;
         return true;
     }
@@ -90,16 +92,16 @@ pub unsafe fn LoadMergeState(state: RegisterState, merge: *mut *mut RegisterMerg
 }
 
 #[inline]
-pub unsafe fn LoadMergeState_ValueNode_ptr_ptr(
-    state: RegisterState,
+pub unsafe fn load_merge_state_value_node(
+    state: PointerWithPayloadVoidRegisterStateFlags,
     node: *mut *mut ValueNode,
     merge: *mut *mut RegisterMerge,
 ) -> bool {
-    if LoadMergeState(state, merge) {
+    if load_merge_state(state, merge) {
         *node = (**merge).node;
         return true;
     }
     *node =
-        state.base_GetPointer_const_a1739::<rt::c_void, { RegisterState::base_kPointerMask_df39d }>() as *mut ValueNode;
+        state.get_pointer::<rt::c_void, { PointerWithPayloadVoidRegisterStateFlags::POINTER_MASK }>() as *mut ValueNode;
     false
 }

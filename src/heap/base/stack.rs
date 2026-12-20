@@ -4,184 +4,87 @@
 //
 // From src/heap/base/stack.cc, src/heap/base/stack.h
 
-use crate::lib::__tree::{__tree_const_iterator_593e, __tree_iterator_50e4, __tree_node_cc8f};
-use crate::lib::__utility::pair::{
-    __Cr_pair_i32_Lambda_ptr_02455, __Cr_pair_i32_Lambda_ptr_1ad34, __Cr_pair_i32_Lambda_ptr_54506,
-    __Cr_pair_i32_Lambda_ptr_5e741, __Cr_pair_i32_Lambda_ptr_92a7f, __Cr_pair_i32_Lambda_ptr_b09d8,
-    __Cr_pair_i32_Lambda_ptr_b7016, __Cr_pair_i32_Lambda_ptr_be2ca, __Cr_pair_i32_Lambda_ptr_da098,
-    __Cr_pair_i32_Lambda_ptr_ef97e, pair,
+use crate::experimental::fuzztests::modules_fuzztest::{Construct, Destroy};
+use crate::experimental::redline::fast::scope::New;
+use crate::lib::map::{MapStackSegment, __map_const_iterator, __map_iterator, ne, ne_tree_const_iterator};
+use crate::lib::memory::allocator;
+use crate::lib::tree::{TreeConstIteratorI32ValueTypeStackSegment, TreeIteratorStackSegment, TreeNodeStackSegment};
+use crate::lib::utility::{
+    PairI32ExecuteBackgroundThreadWhileParkedClosure, PairI32ExecuteBackgroundThreadWhileParkedClosure_2,
+    PairI32ExecuteWhileParkedClosure_10, PairI32ExecuteWhileParkedClosure_11, PairI32ExecuteWhileParkedClosure_12,
+    PairI32ExecuteWhileParkedClosure_13, PairI32ExecuteWhileParkedClosure_15, PairI32ExecuteWhileParkedClosure_16,
+    PairI32ExecuteWhileParkedClosure_2, PairI32ExecuteWhileParkedClosure_8, pair,
 };
-use crate::lib::map::{__Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_i32_Segment};
-use crate::src::base::logging::{CmpEQImpl_usize, V8_Fatal};
+use crate::src::base::logging::{check_not_null, cmp_eq_impl_usize, v8_fatal};
+use crate::src::base::platform::platform;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda;
-use crate::src::copies::base::logging::CmpGEImpl_const_void_ptr_const_void_ptr;
-use crate::src::execution::isolate::Isolate_Deinit_Lambda;
-use crate::src::heap::base::asm::x64::push_registers_asm::PushAllRegistersAndIterateStack;
+use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::WaitUntilCompilationJobsDoneClosure;
+use crate::src::copies::base::logging::cmp_ge_impl_void;
+use crate::src::d8::d8::{
+    JoinAllWorkerAndIsolateThreadsClosure, MainClosure, QuitOnceClosure, WaitForAllWorkerAndIsolateThreadsClosure,
+};
+use crate::src::execution::isolate::DeinitClosure;
+use crate::src::heap::base::asm::x64::push_registers_asm::push_all_registers_and_iterate_stack;
 use crate::src::heap::base::memory_tagging::SuspendTagCheckingScope;
-use crate::src::heap::collection_barrier::CollectionBarrier_AwaitCollectionBackground_Lambda;
-use crate::src::heap::cppgc_internal::heap::Heap_FinalizeGarbageCollection_Lambda;
-use crate::src::heap::cppgc_internal::marker::MarkerBase_VisitLocalRoots_Lambda;
-use crate::src::heap::cppgc_js::cpp_heap::CppHeap_CollectGarbageForTesting_Lambda;
-use crate::src::heap::heap::{Heap_CollectGarbage_Lambda_1511, UnreachableObjectsFilter_MarkReachableObjects_Lambda};
+use crate::src::heap::collection_barrier::AwaitCollectionBackgroundClosure;
+use crate::src::heap::cppgc_internal::heap::FinalizeGarbageCollectionClosure;
+use crate::src::heap::cppgc_internal::marker::VisitLocalRootsClosure;
+use crate::src::heap::cppgc_js::cpp_heap::CollectGarbageForTestingClosure;
+use crate::src::heap::heap::{HeapCollectGarbageClosure_3, MarkReachableObjectsClosure};
 use crate::src::heap::local_heap::{
-    LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda, LocalHeap_ExecuteMainThreadWhileParked_Lambda,
-    LocalHeap_ExecuteWhileParked_Lambda, LocalHeap_SleepInSafepoint_Lambda,
+    ExecuteBackgroundThreadWhileParkedClosure, ExecuteMainThreadWhileParkedClosure, ExecuteWhileParkedClosure,
+    SleepInSafepointClosure,
 };
 use crate::src::heap::parked_scope::{
-    ParkedMutexGuardIf_ctor_Lambda, ParkedMutexGuard_ctor_Lambda, ParkingSemaphore_ParkedWait_Lambda,
-    ParkingThread_ParkedJoin_Lambda,
+    ParkedJoinAllClosure, ParkedJoinClosure, ParkedMutexGuardClosure, ParkedMutexGuardIfClosure, ParkedWaitClosure,
 };
-use crate::src::heap::safepoint::{GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392, IsolateSafepoint_LockMutex_Lambda};
-use crate::src::interpreter::interpreter::InterpreterCompilationJob_ExecuteJobImpl_Lambda;
-use crate::src::maglev::maglev_concurrent_dispatcher::MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda;
-use crate::src::parsing::parser::Parser_ParseOnBackground_Lambda;
-use crate::src::profiler::heap_profiler::{
-    HeapProfiler_QueryObjects_Lambda, HeapProfiler_TakeSnapshot_Lambda, HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda,
+use crate::src::heap::safepoint::{GlobalSafepointEnterGlobalSafepointScopeClosure, LockMutexClosure};
+use crate::src::interpreter::interpreter::InterpreterCompilationJobExecuteJobImplClosure;
+use crate::src::maglev::maglev_concurrent_dispatcher::AwaitCompileJobsClosure;
+use crate::src::parsing::parser::ParseOnBackgroundClosure;
+use crate::src::profiler::heap_profiler::{QueryObjectsClosure, TakeSnapshotClosure, WriteSnapshotToDiskAfterGCClosure};
+use crate::src::runtime::runtime_test::RuntimeWaitUntilBlockedImplClosure;
+use crate::src::snapshot::snapshot::SerializeDeserializeAndVerifyForTestingClosure;
+#[cfg(feature = "cctest")]
+use crate::test_::cctest::cctest::StartThreadForTaskAndJoinClosure;
+#[cfg(feature = "testing")]
+use crate::test_::inspector::task_runner::GetNextClosure;
+#[cfg(feature = "unittests")]
+use crate::lib::vector::{
+    VectorIdentityMapOnClientThread, VectorInfiniteLooperThread, VectorTrustedToSharedTrustedPointerOnClient,
 };
-use crate::src::runtime::runtime_test::__RT_impl_Runtime_WaitUntilBlocked_Lambda;
-use crate::src::snapshot::snapshot::Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda;
-
-impl Stack {
-    /// Returns true if |slot| is part of the stack and false otherwise.
-    /// It is a static method, ignoring the set stack start and marker, but it
-    /// considers the ASAN stack and SafeStack.
-    pub unsafe fn IsOnStack(slot: *const rt::c_void) -> bool {
-        crate::src::base::platform::platform::Stack::GetCurrentStackPosition().to_void_ptr() as *const rt::c_void
-            <= slot
-            && slot <= crate::src::base::platform::platform::Stack::GetStackStart().to_void_ptr() as *const rt::c_void
-    }
-}
-
-/// This method should never be inlined to ensure that a possible redzone cannot
-/// contain any data that needs to be scanned.
-#[inline(never)]
-pub unsafe fn IteratePointersInStack(visitor: *mut StackVisitor, segment: *const Stack_Segment) {
-    rt::check!(!(*segment).top.is_null(), V8_Fatal, c"(segment.top) != nullptr");
-    rt::check!(!(*segment).start.is_null(), V8_Fatal, c"(segment.start) != nullptr");
-    let _cmp = CmpGEImpl_const_void_ptr_const_void_ptr((*segment).start, (*segment).top);
-    rt::check!(_cmp, V8_Fatal, c"segment.start >= segment.top");
-    // All supported platforms should have their stack aligned to at least
-    // sizeof(void*).
-    let _cmp = CmpEQImpl_usize(0, (*segment).top as usize & (size_of::<*mut rt::c_void>() - 1));
-    rt::check!(_cmp, V8_Fatal, c"0u == reinterpret_cast<uintptr_t>(segment.top) & (kMinStackAlignment - 1)");
-    let _cmp = CmpEQImpl_usize(0, (*segment).start as usize & (size_of::<*mut rt::c_void>() - 1));
-    rt::check!(_cmp, V8_Fatal, c"0u == reinterpret_cast<uintptr_t>(segment.start) & (kMinStackAlignment - 1)");
-    let mut current = (*segment).top as *const *const rt::c_void;
-    while (current as *const rt::c_void) < (*segment).start {
-        'next: {
-            // MSAN: Instead of unpoisoning the whole stack, the slot's value is copied
-            // into a local which is unpoisoned.
-            let address = *current;
-            if address.is_null() {
-                break 'next;
-            }
-            ((**(visitor as *const *const StackVisitor_vtable)).VisitPointer)(visitor, address);
-        }
-        current = current.add(1);
-    }
-}
-
-impl Stack {
-    /// This method combines SetMarkerAndCallback with pointer iteration, including
-    /// background stacks. Callee-saved registers are pushed to the stack and then
-    /// a word-aligned iteration of the stack is performed. Slot values are passed
-    /// on to `visitor`. To be used for testing.
-    pub unsafe fn IteratePointersForTesting(this: *mut Self, visitor: *mut StackVisitor) {
-        Self::base_SetMarkerAndCallback_Lambda_Lambda_72_12877(
-            this,
-            Stack_IteratePointersForTesting_Lambda { this_: this, visitor },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Stack_IteratePointersForTesting_Lambda {
-    pub this_: *mut Stack,
-    pub visitor: *mut StackVisitor,
-}
-
-impl Stack_IteratePointersForTesting_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        Stack::IteratePointersUntilMarker((*this).this_, (*this).visitor);
-        Stack::IterateBackgroundStacks((*this).this_, (*this).visitor);
-    }
-}
-
-impl Stack {
-    /// Word-aligned iteration of the stack, starting at the `stack_marker_`
-    /// and going to the stack start. Slot values are passed on to `visitor`.
-    pub unsafe fn IteratePointersUntilMarker(this: *const Self, visitor: *mut StackVisitor) {
-        Self::IteratePointersInSegment(this, visitor, (*this).current_segment_);
-    }
-
-    /// Word-aligned iteration of the stack, starting at the `stack_marker_`
-    /// and going to the given address. Slot values are passed on to `visitor`.
-    pub unsafe fn IteratePointersFromAddressUntilMarker(
-        this: *const Self,
-        visitor: *mut StackVisitor,
-        address: *const rt::c_void,
-    ) {
-        let segment = Stack_Segment::new_void_ptr(address, (*this).current_segment_.top);
-        Self::IteratePointersInSegment(this, visitor, segment);
-    }
-
-    pub unsafe fn IteratePointersInSegment(this: *const Self, visitor: *mut StackVisitor, segment: Stack_Segment) {
-        // Temporarily stop checking MTE tags whilst scanning the stack (whilst V8
-        // may not be tagging its portion of the stack, higher frames from the OS or
-        // libc could be using stack tagging.)
-        rt::local!(s, SuspendTagCheckingScope);
-        SuspendTagCheckingScope::ctor(s);
-        let _s = rt::guard(s);
-        IteratePointersInStack(visitor, &raw const segment);
-        if (*this).scan_simulator_callback_.is_some() {
-            rt::known((*this).scan_simulator_callback_)(visitor);
-        }
-    }
-
-    /// Iterate just the background stacks, if any.
-    pub unsafe fn IterateBackgroundStacks(this: *const Self, visitor: *mut StackVisitor) {
-        // Temporarily stop checking MTE tags whilst scanning the stack (whilst V8
-        // may not be tagging its portion of the stack, higher frames from the OS or
-        // libc could be using stack tagging.)
-        rt::local!(s, SuspendTagCheckingScope);
-        SuspendTagCheckingScope::ctor(s);
-        let _s = rt::guard(s);
-        let mut begin_1 = map_i32_Segment::begin_const::<__tree_node_cc8f>(&raw const (*this).background_stacks_);
-        let end_1 = map_i32_Segment::end_const::<__tree_node_cc8f>(&raw const (*this).background_stacks_);
-        while __Cr_op_ne_T_T_02a41::<i32, Stack_Segment, __tree_node_cc8f>(begin_1, end_1) {
-            let parts =
-                __map_const_iterator::<__tree_const_iterator_593e>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-            let segment = &raw const (*parts).second;
-            // All supported platforms should have their stack aligned to at least
-            // sizeof(void*).
-            let _cmp = CmpEQImpl_usize(0, (*segment).top as usize & (size_of::<*mut rt::c_void>() - 1));
-            rt::check!(_cmp, V8_Fatal, c"0u == reinterpret_cast<uintptr_t>(segment.top) & (kMinStackAlignment - 1)");
-            IteratePointersInStack(visitor, segment);
-            __map_const_iterator::<__tree_const_iterator_593e>::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline(never)]
-    pub unsafe fn TrampolineCallbackHelper(
-        this: *mut Self,
-        argument: *mut rt::c_void,
-        callback: Option<unsafe fn(*mut Self, *mut rt::c_void, *const rt::c_void)>,
-    ) {
-        PushAllRegistersAndIterateStack(this, argument, callback);
-        // TODO(chromium:1056170): Add support for SIMD and/or filtering.
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StackVisitor_vtable {
-    pub destroy: unsafe fn(*mut StackVisitor),
-    pub delete: unsafe fn(*mut StackVisitor),
-    pub VisitPointer: unsafe fn(*mut StackVisitor, *const rt::c_void),
-}
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::api::isolate_unittest::IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::concurrent_allocation_unittest::{
+    ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure,
+    ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure,
+    ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2,
+    ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure,
+    ConcurrentBlackAllocationThreadRunClosure,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::heap_allocator_unittest::HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::heap_unittest::TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::local_handles_unittest::LocalHandlesThreadRunClosure;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::persistent_handles_unittest::PersistentHandlesThreadRunClosure;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::shared_heap_unittest::{
+    ConcurrentThreadRunClosure, SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure,
+    SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure,
+    SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure,
+    SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure,
+    SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure,
+    SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure,
+    SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure, StateWithHandle, StateWithRawPointer,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::strings::shared_strings_unittest::{
+    IsolateParkOnDisposeWrapperClosure, SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -189,26 +92,34 @@ pub struct StackVisitor {
     pub vptr: *const rt::Table,
 }
 
-pub static StackVisitor_VTABLE: rt::Const<(rt::VTable<StackVisitor_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: StackVisitor_vtable {
-        destroy: StackVisitor::dtor,
-        delete: |p0| unsafe {
-            StackVisitor::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        VisitPointer: |p0, p1| rt::pure_virtual(),
-    },
-},));
-
 impl StackVisitor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const StackVisitor_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const STACK_VISITOR_VTABLE.0.0.slots as *const rt::Table } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StackVisitorVtable {
+    pub destroy: unsafe fn(*mut StackVisitor),
+    pub delete: unsafe fn(*mut StackVisitor),
+    pub visit_pointer: unsafe fn(*mut StackVisitor, *const rt::c_void),
+}
+
+pub static STACK_VISITOR_VTABLE: rt::Const<(rt::VTable<StackVisitorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: StackVisitorVtable {
+        destroy: StackVisitor::destroy,
+        delete: |p0| unsafe {
+            StackVisitor::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        visit_pointer: |p0, p1| rt::pure_virtual(),
+    },
+},));
 
 /// Abstraction over the stack. Supports handling of:
 /// - native stack;
@@ -223,519 +134,44 @@ impl StackVisitor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Stack {
-    pub current_segment_: Stack_Segment,
-    pub check_for_tls_: bool,
-    pub lock_: Mutex,
-    pub background_stacks_: map_i32_Segment,
-    pub scan_simulator_callback_: Option<unsafe fn(*mut StackVisitor)>,
+    pub current_segment: StackSegment,
+    pub check_for_tls: bool,
+    pub lock: Mutex,
+    pub background_stacks: MapStackSegment,
+    pub scan_simulator_callback: Option<unsafe fn(*mut StackVisitor)>,
 }
 
 impl Stack {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).current_segment_ = Stack_Segment::new();
-        (*this).check_for_tls_ = false;
-        Mutex::ctor(&raw mut (*this).lock_);
-        map_i32_Segment::ctor(&raw mut (*this).background_stacks_);
-        (*this).scan_simulator_callback_ = None;
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).current_segment = StackSegment::new();
+        (*this).check_for_tls = false;
+        Mutex::construct(&raw mut (*this).lock);
+        MapStackSegment::construct(&raw mut (*this).background_stacks);
+        (*this).scan_simulator_callback = None;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        map_i32_Segment::__Cr_dtor_d75ed(&raw mut (*this).background_stacks_);
-        Mutex::dtor(&raw mut (*this).lock_);
+    pub unsafe fn destroy(this: *mut Self) {
+        MapStackSegment::destroy_4::<allocator<TreeNodeStackSegment>>(&raw mut (*this).background_stacks);
+        Mutex::destroy(&raw mut (*this).lock);
     }
+}
 
-    /// Sets the start of the stack to the provided stack start.
-    #[inline]
-    pub unsafe fn SetStackStart(this: *mut Self, stack_start: *const rt::c_void, check_for_tls: bool) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
-        (*this).current_segment_.start = stack_start;
-        (*this).check_for_tls_ = check_for_tls;
-    }
-
-    #[inline]
-    pub unsafe fn stack_start(this: *const Self) -> *const rt::c_void { (*this).current_segment_.start }
-
-    /// Push callee-saved registers to the stack, set the stack marker to the
-    /// current stack top and invoke the callback.
+impl Construct for Stack {
     #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_12877(
-        this: *mut Self,
-        mut callback: Stack_IteratePointersForTesting_Lambda,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_6394b),
-        );
-    }
+    unsafe fn construct(this: *mut Self) { Stack::construct(this) }
+}
 
+impl Destroy<(), (), (), 0, 0, 0> for Stack {
     #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_17746(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<IsolateSafepoint_LockMutex_Lambda>,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_2f7ba),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_bde33(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoin_Lambda>,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_f2a1c),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_e145c(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuardIf_ctor_Lambda>,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_a4e0e),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_b0f1b(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<CollectionBarrier_AwaitCollectionBackground_Lambda>,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_bf6e8),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_508dd(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkingSemaphore_ParkedWait_Lambda>,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_079b5),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_2ad11(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392>,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_b6155),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_27b87(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuard_ctor_Lambda>,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_1411a),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_151ff(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<__RT_impl_Runtime_WaitUntilBlocked_Lambda>,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_7f872),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_a17a2(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<Isolate_Deinit_Lambda>,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_3c6ea),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_fc6ec(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
-            OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda,
-        >,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_a02bd),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_f2582(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<
-            Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda,
-        >,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_4a9ce),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_2e86b(
-        this: *mut Self,
-        mut callback: LocalHeap_ExecuteMainThreadWhileParked_Lambda<MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda>,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_8b98f),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_58a4e(
-        this: *mut Self,
-        mut callback: LocalHeap_SleepInSafepoint_Lambda,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_39063),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerIfNeededAndCallback_Lambda_Lambda_78_11ada(
-        this: *mut Self,
-        mut callback: Heap_FinalizeGarbageCollection_Lambda,
-    ) {
-        if !Self::IsMarkerSet(this) {
-            Self::TrampolineCallbackHelper(
-                this,
-                &raw mut callback as *mut rt::c_void,
-                Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_60ce3),
-            );
-        } else {
-            Heap_FinalizeGarbageCollection_Lambda::call(&raw const callback);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerIfNeededAndCallback_Lambda_Lambda_78_a9e46(
-        this: *mut Self,
-        mut callback: MarkerBase_VisitLocalRoots_Lambda,
-    ) {
-        if !Self::IsMarkerSet(this) {
-            Self::TrampolineCallbackHelper(
-                this,
-                &raw mut callback as *mut rt::c_void,
-                Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_af522),
-            );
-        } else {
-            MarkerBase_VisitLocalRoots_Lambda::call(&raw const callback);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerIfNeededAndCallback_Lambda_Lambda_78_bdb6a(
-        this: *mut Self,
-        mut callback: CppHeap_CollectGarbageForTesting_Lambda,
-    ) {
-        if !Self::IsMarkerSet(this) {
-            Self::TrampolineCallbackHelper(
-                this,
-                &raw mut callback as *mut rt::c_void,
-                Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_537d9),
-            );
-        } else {
-            CppHeap_CollectGarbageForTesting_Lambda::call(&raw const callback);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerIfNeededAndCallback_Lambda_Lambda_78_62c8c(
-        this: *mut Self,
-        mut callback: Heap_CollectGarbage_Lambda_1511,
-    ) {
-        if !Self::IsMarkerSet(this) {
-            Self::TrampolineCallbackHelper(
-                this,
-                &raw mut callback as *mut rt::c_void,
-                Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_3c18c),
-            );
-        } else {
-            Heap_CollectGarbage_Lambda_1511::call(&raw const callback);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerIfNeededAndCallback_Lambda_Lambda_78_0de86(
-        this: *mut Self,
-        mut callback: UnreachableObjectsFilter_MarkReachableObjects_Lambda,
-    ) {
-        if !Self::IsMarkerSet(this) {
-            Self::TrampolineCallbackHelper(
-                this,
-                &raw mut callback as *mut rt::c_void,
-                Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_ccca5),
-            );
-        } else {
-            UnreachableObjectsFilter_MarkReachableObjects_Lambda::call(&raw const callback);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerIfNeededAndCallback_Lambda_Lambda_78_9aa69(
-        this: *mut Self,
-        mut callback: HeapProfiler_TakeSnapshot_Lambda,
-    ) {
-        if !Self::IsMarkerSet(this) {
-            Self::TrampolineCallbackHelper(
-                this,
-                &raw mut callback as *mut rt::c_void,
-                Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_e0e03),
-            );
-        } else {
-            HeapProfiler_TakeSnapshot_Lambda::call(&raw const callback);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerIfNeededAndCallback_Lambda_Lambda_78_18b75(
-        this: *mut Self,
-        mut callback: HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda,
-    ) {
-        if !Self::IsMarkerSet(this) {
-            Self::TrampolineCallbackHelper(
-                this,
-                &raw mut callback as *mut rt::c_void,
-                Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_478e8),
-            );
-        } else {
-            HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda::call(&raw const callback);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerIfNeededAndCallback_Lambda_Lambda_78_9a6dd(
-        this: *mut Self,
-        mut callback: HeapProfiler_QueryObjects_Lambda,
-    ) {
-        if !Self::IsMarkerSet(this) {
-            Self::TrampolineCallbackHelper(
-                this,
-                &raw mut callback as *mut rt::c_void,
-                Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_8bf6e),
-            );
-        } else {
-            HeapProfiler_QueryObjects_Lambda::call(&raw const callback);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_f5b19(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda<Parser_ParseOnBackground_Lambda>,
-    ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_54506::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_f9981),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_03b11(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda<
-            InterpreterCompilationJob_ExecuteJobImpl_Lambda,
-        >,
-    ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_be2ca::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_dfca5),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_fac16(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<IsolateSafepoint_LockMutex_Lambda>,
-    ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_b09d8::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_f7f5f),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_14d1f(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoin_Lambda>,
-    ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_92a7f::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_abf01),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_ca8a4(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuardIf_ctor_Lambda>,
-    ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_da098::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_63393),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_7f70b(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<CollectionBarrier_AwaitCollectionBackground_Lambda>,
-    ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_1ad34::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_71dfe),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_eeb88(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkingSemaphore_ParkedWait_Lambda>,
-    ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_b7016::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_1f3a2),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_3d9ee(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392>,
-    ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_02455::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_27595),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_2e722(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuard_ctor_Lambda>,
-    ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_5e741::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_6d7b0),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_98b4a(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_ExecuteWhileParked_Lambda<__RT_impl_Runtime_WaitUntilBlocked_Lambda>,
-    ) {
-        let mut info = __Cr_pair_i32_Lambda_ptr_ef97e::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_82242),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_2123c(
-        this: *mut Self,
-        thread: i32,
-        mut callback: LocalHeap_SleepInSafepoint_Lambda,
-    ) {
-        let mut info =
-            pair::<i32, *mut LocalHeap_SleepInSafepoint_Lambda>::__Cr_new_T_T_155_a811d(thread, &raw mut callback);
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut info as *mut rt::c_void,
-            Some(Self::base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_54f08),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn IsMarkerSet(this: *const Self) -> bool { !(*this).current_segment_.top.is_null() }
-
-    /// This method is only safe to use in a safepoint, as it does not take the
-    /// mutex for background_stacks_.
-    #[inline]
-    pub unsafe fn HasBackgroundStacks(this: *const Self) -> bool {
-        !map_i32_Segment::empty(&raw const (*this).background_stacks_)
-    }
-
-    #[inline]
-    pub unsafe fn SetScanSimulatorCallback(this: *mut Self, callback: Option<unsafe fn(*mut StackVisitor)>) {
-        (*this).scan_simulator_callback_ = callback;
-    }
+    unsafe fn destroy(this: *mut Self) { Stack::destroy(this) }
 }
 
 /// Stack segments that may contain pointers and should be scanned.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Stack_Segment {
+pub struct StackSegment {
     /// The start and top of the stack. It must be sp <= top <= start.
     /// The top pointer is generally a marker that signals the end of the
     /// interesting stack region in which on-heap pointers can be found.
@@ -743,931 +179,2246 @@ pub struct Stack_Segment {
     pub top: *const rt::c_void,
 }
 
-impl Stack_Segment {
+impl StackSegment {
     #[inline]
     pub unsafe fn new() -> Self { Self { start: std::ptr::null::<rt::c_void>(), top: std::ptr::null::<rt::c_void>() } }
 
     #[inline]
-    pub unsafe fn new_void_ptr(stack_start: *const rt::c_void, stack_top: *const rt::c_void) -> Self {
+    pub unsafe fn with_stack_start(stack_start: *const rt::c_void, stack_top: *const rt::c_void) -> Self {
         Self { start: stack_start, top: stack_top }
     }
 }
 
 impl Stack {
+    /// Sets the start of the stack to the provided stack start.
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_6394b(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument as *mut Stack_IteratePointersForTesting_Lambda;
-        Stack_IteratePointersForTesting_Lambda::call(callback);
-        (*stack).current_segment_ = previous_segment;
+    pub unsafe fn set_stack_start(this: *mut Self, stack_start: *const rt::c_void, check_for_tls: bool) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+        (*this).current_segment.start = stack_start;
+        (*this).check_for_tls = check_for_tls;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_60ce3(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
+    pub unsafe fn stack_start(this: *const Self) -> *const rt::c_void { (*this).current_segment.start }
+
+    /// Push callee-saved registers to the stack, set the stack marker to the
+    /// current stack top and invoke the callback.
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_iterate_pointers_for_testing_closure(
+        this: *mut Self,
+        mut callback: IteratePointersForTestingClosure,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_iterate_pointers_for_testing_closure),
         );
-        let callback = argument as *mut Heap_FinalizeGarbageCollection_Lambda;
-        Heap_FinalizeGarbageCollection_Lambda::call(callback);
-        (*stack).current_segment_ = previous_segment;
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_while_parked_closure_3(
+        this: *mut Self,
+        mut callback: ExecuteWhileParkedClosure<LockMutexClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_while_parked_closure_3),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_while_parked_closure_7(
+        this: *mut Self,
+        mut callback: ExecuteWhileParkedClosure<ParkedJoinClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_while_parked_closure_7),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_while_parked_closure_6(
+        this: *mut Self,
+        mut callback: ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_while_parked_closure_6),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_while_parked_closure_12(
+        this: *mut Self,
+        mut callback: ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_while_parked_closure_12),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_while_parked_closure_9(
+        this: *mut Self,
+        mut callback: ExecuteWhileParkedClosure<ParkedWaitClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_while_parked_closure_9),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_while_parked_closure_10(
+        this: *mut Self,
+        mut callback: ExecuteWhileParkedClosure<GlobalSafepointEnterGlobalSafepointScopeClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_while_parked_closure_10),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_while_parked_closure_5(
+        this: *mut Self,
+        mut callback: ExecuteWhileParkedClosure<ParkedMutexGuardClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_while_parked_closure_5),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_while_parked_closure_13(
+        this: *mut Self,
+        mut callback: ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_while_parked_closure_13),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_main_thread_while_parked_closure_2(
+        this: *mut Self,
+        mut callback: ExecuteMainThreadWhileParkedClosure<DeinitClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_main_thread_while_parked_closure_2),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_main_thread_while_parked_closure_8(
+        this: *mut Self,
+        mut callback: ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_main_thread_while_parked_closure_8),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_main_thread_while_parked_closure_22(
+        this: *mut Self,
+        mut callback: ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_main_thread_while_parked_closure_22),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_execute_main_thread_while_parked_closure_3(
+        this: *mut Self,
+        mut callback: ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_execute_main_thread_while_parked_closure_3),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_and_callback_sleep_in_safepoint_closure(
+        this: *mut Self,
+        mut callback: SleepInSafepointClosure,
+    ) {
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::set_marker_and_callback_impl_sleep_in_safepoint_closure),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_if_needed_and_callback_finalize_garbage_collection_closure(
+        this: *mut Self,
+        mut callback: FinalizeGarbageCollectionClosure,
+    ) {
+        if !Self::is_marker_set(this) {
+            Self::trampoline_callback_helper(
+                this,
+                &raw mut callback as *mut rt::c_void,
+                Some(Self::set_marker_and_callback_impl_finalize_garbage_collection_closure),
+            );
+        } else {
+            FinalizeGarbageCollectionClosure::call(&raw const callback);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_if_needed_and_callback_visit_local_roots_closure(
+        this: *mut Self,
+        mut callback: VisitLocalRootsClosure,
+    ) {
+        if !Self::is_marker_set(this) {
+            Self::trampoline_callback_helper(
+                this,
+                &raw mut callback as *mut rt::c_void,
+                Some(Self::set_marker_and_callback_impl_visit_local_roots_closure),
+            );
+        } else {
+            VisitLocalRootsClosure::call(&raw const callback);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_if_needed_and_callback_collect_garbage_for_testing_closure(
+        this: *mut Self,
+        mut callback: CollectGarbageForTestingClosure,
+    ) {
+        if !Self::is_marker_set(this) {
+            Self::trampoline_callback_helper(
+                this,
+                &raw mut callback as *mut rt::c_void,
+                Some(Self::set_marker_and_callback_impl_collect_garbage_for_testing_closure),
+            );
+        } else {
+            CollectGarbageForTestingClosure::call(&raw const callback);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_if_needed_and_callback_collect_garbage_closure(
+        this: *mut Self,
+        mut callback: HeapCollectGarbageClosure_3,
+    ) {
+        if !Self::is_marker_set(this) {
+            Self::trampoline_callback_helper(
+                this,
+                &raw mut callback as *mut rt::c_void,
+                Some(Self::set_marker_and_callback_impl_collect_garbage_closure),
+            );
+        } else {
+            HeapCollectGarbageClosure_3::call(&raw const callback);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_if_needed_and_callback_mark_reachable_objects_closure(
+        this: *mut Self,
+        mut callback: MarkReachableObjectsClosure,
+    ) {
+        if !Self::is_marker_set(this) {
+            Self::trampoline_callback_helper(
+                this,
+                &raw mut callback as *mut rt::c_void,
+                Some(Self::set_marker_and_callback_impl_mark_reachable_objects_closure),
+            );
+        } else {
+            MarkReachableObjectsClosure::call(&raw const callback);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_if_needed_and_callback_take_snapshot_closure(
+        this: *mut Self,
+        mut callback: TakeSnapshotClosure,
+    ) {
+        if !Self::is_marker_set(this) {
+            Self::trampoline_callback_helper(
+                this,
+                &raw mut callback as *mut rt::c_void,
+                Some(Self::set_marker_and_callback_impl_take_snapshot_closure),
+            );
+        } else {
+            TakeSnapshotClosure::call(&raw const callback);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_if_needed_and_callback_write_snapshot_to_disk_after_gc_closure(
+        this: *mut Self,
+        mut callback: WriteSnapshotToDiskAfterGCClosure,
+    ) {
+        if !Self::is_marker_set(this) {
+            Self::trampoline_callback_helper(
+                this,
+                &raw mut callback as *mut rt::c_void,
+                Some(Self::set_marker_and_callback_impl_write_snapshot_to_disk_after_gc_closure),
+            );
+        } else {
+            WriteSnapshotToDiskAfterGCClosure::call(&raw const callback);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_if_needed_and_callback_query_objects_closure(
+        this: *mut Self,
+        mut callback: QueryObjectsClosure,
+    ) {
+        if !Self::is_marker_set(this) {
+            Self::trampoline_callback_helper(
+                this,
+                &raw mut callback as *mut rt::c_void,
+                Some(Self::set_marker_and_callback_impl_query_objects_closure),
+            );
+        } else {
+            QueryObjectsClosure::call(&raw const callback);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_background_thread_while_parked_closure_2(
+        this: *mut Self,
+        thread: i32,
+        mut callback: ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>,
+    ) {
+        let mut info = PairI32ExecuteBackgroundThreadWhileParkedClosure_2::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(this, &raw mut info as *mut rt::c_void, Some(Self::set_marker_for_background_thread_and_callback_impl_execute_background_thread_while_parked_closure_2));
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_background_thread_while_parked_closure(
+        this: *mut Self,
+        thread: i32,
+        mut callback: ExecuteBackgroundThreadWhileParkedClosure<InterpreterCompilationJobExecuteJobImplClosure>,
+    ) {
+        let mut info = PairI32ExecuteBackgroundThreadWhileParkedClosure::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut info as *mut rt::c_void,
+            Some(
+                Self::set_marker_for_background_thread_and_callback_impl_execute_background_thread_while_parked_closure,
+            ),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_while_parked_closure_3(
+        this: *mut Self,
+        thread: i32,
+        mut callback: ExecuteWhileParkedClosure<LockMutexClosure>,
+    ) {
+        let mut info = PairI32ExecuteWhileParkedClosure_2::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut info as *mut rt::c_void,
+            Some(Self::set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_3),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_while_parked_closure_7(
+        this: *mut Self,
+        thread: i32,
+        mut callback: ExecuteWhileParkedClosure<ParkedJoinClosure>,
+    ) {
+        let mut info = PairI32ExecuteWhileParkedClosure_8::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut info as *mut rt::c_void,
+            Some(Self::set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_7),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_while_parked_closure_6(
+        this: *mut Self,
+        thread: i32,
+        mut callback: ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>,
+    ) {
+        let mut info = PairI32ExecuteWhileParkedClosure_11::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut info as *mut rt::c_void,
+            Some(Self::set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_6),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_while_parked_closure_12(
+        this: *mut Self,
+        thread: i32,
+        mut callback: ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>,
+    ) {
+        let mut info = PairI32ExecuteWhileParkedClosure_15::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut info as *mut rt::c_void,
+            Some(Self::set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_12),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_while_parked_closure_9(
+        this: *mut Self,
+        thread: i32,
+        mut callback: ExecuteWhileParkedClosure<ParkedWaitClosure>,
+    ) {
+        let mut info = PairI32ExecuteWhileParkedClosure_12::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut info as *mut rt::c_void,
+            Some(Self::set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_9),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_while_parked_closure_10(
+        this: *mut Self,
+        thread: i32,
+        mut callback: ExecuteWhileParkedClosure<GlobalSafepointEnterGlobalSafepointScopeClosure>,
+    ) {
+        let mut info = PairI32ExecuteWhileParkedClosure_16::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut info as *mut rt::c_void,
+            Some(Self::set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_10),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_while_parked_closure_5(
+        this: *mut Self,
+        thread: i32,
+        mut callback: ExecuteWhileParkedClosure<ParkedMutexGuardClosure>,
+    ) {
+        let mut info = PairI32ExecuteWhileParkedClosure_13::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut info as *mut rt::c_void,
+            Some(Self::set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_5),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_execute_while_parked_closure_13(
+        this: *mut Self,
+        thread: i32,
+        mut callback: ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>,
+    ) {
+        let mut info = PairI32ExecuteWhileParkedClosure_10::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut info as *mut rt::c_void,
+            Some(Self::set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_13),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_marker_for_background_thread_and_callback_sleep_in_safepoint_closure(
+        this: *mut Self,
+        thread: i32,
+        mut callback: SleepInSafepointClosure,
+    ) {
+        let mut info = pair::<i32, *mut SleepInSafepointClosure>::with_u1(thread, &raw mut callback);
+        Self::trampoline_callback_helper(
+            this,
+            &raw mut info as *mut rt::c_void,
+            Some(Self::set_marker_for_background_thread_and_callback_impl_sleep_in_safepoint_closure),
+        );
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_af522(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument as *mut MarkerBase_VisitLocalRoots_Lambda;
-        MarkerBase_VisitLocalRoots_Lambda::call(callback);
-        (*stack).current_segment_ = previous_segment;
+    pub unsafe fn is_marker_set(this: *const Self) -> bool { !(*this).current_segment.top.is_null() }
+
+    /// This method is only safe to use in a safepoint, as it does not take the
+    /// mutex for background_stacks.
+    #[inline]
+    pub unsafe fn has_background_stacks(this: *const Self) -> bool {
+        !MapStackSegment::empty(&raw const (*this).background_stacks)
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_537d9(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument as *mut CppHeap_CollectGarbageForTesting_Lambda;
-        CppHeap_CollectGarbageForTesting_Lambda::call(callback);
-        (*stack).current_segment_ = previous_segment;
+    pub unsafe fn set_scan_simulator_callback(this: *mut Self, callback: Option<unsafe fn(*mut StackVisitor)>) {
+        (*this).scan_simulator_callback = callback;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_3c18c(
+    pub unsafe fn set_marker_and_callback_impl_iterate_pointers_for_testing_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback = argument as *mut Heap_CollectGarbage_Lambda_1511;
-        Heap_CollectGarbage_Lambda_1511::call(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut IteratePointersForTestingClosure;
+        IteratePointersForTestingClosure::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_ccca5(
+    pub unsafe fn set_marker_and_callback_impl_finalize_garbage_collection_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback = argument as *mut UnreachableObjectsFilter_MarkReachableObjects_Lambda;
-        UnreachableObjectsFilter_MarkReachableObjects_Lambda::call(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut FinalizeGarbageCollectionClosure;
+        FinalizeGarbageCollectionClosure::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_2f7ba(
+    pub unsafe fn set_marker_and_callback_impl_visit_local_roots_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda<IsolateSafepoint_LockMutex_Lambda>;
-        LocalHeap_ExecuteWhileParked_Lambda::<IsolateSafepoint_LockMutex_Lambda>::internal_call_dd494(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut VisitLocalRootsClosure;
+        VisitLocalRootsClosure::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_f2a1c(
+    pub unsafe fn set_marker_and_callback_impl_collect_garbage_for_testing_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoin_Lambda>;
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoin_Lambda>::internal_call_b6727(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut CollectGarbageForTestingClosure;
+        CollectGarbageForTestingClosure::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_a4e0e(
+    pub unsafe fn set_marker_and_callback_impl_collect_garbage_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuardIf_ctor_Lambda>;
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkedMutexGuardIf_ctor_Lambda>::internal_call_698ad(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut HeapCollectGarbageClosure_3;
+        HeapCollectGarbageClosure_3::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_bf6e8(
+    pub unsafe fn set_marker_and_callback_impl_mark_reachable_objects_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut MarkReachableObjectsClosure;
+        MarkReachableObjectsClosure::call(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_while_parked_closure_3(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut ExecuteWhileParkedClosure<LockMutexClosure>;
+        ExecuteWhileParkedClosure::<LockMutexClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_while_parked_closure_7(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut ExecuteWhileParkedClosure<ParkedJoinClosure>;
+        ExecuteWhileParkedClosure::<ParkedJoinClosure>::call_2(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_while_parked_closure_6(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>;
+        ExecuteWhileParkedClosure::<ParkedMutexGuardIfClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_while_parked_closure_12(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>;
+        ExecuteWhileParkedClosure::<AwaitCollectionBackgroundClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_while_parked_closure_9(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut ExecuteWhileParkedClosure<ParkedWaitClosure>;
+        ExecuteWhileParkedClosure::<ParkedWaitClosure>::call_2(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_while_parked_closure_10(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut ExecuteWhileParkedClosure<GlobalSafepointEnterGlobalSafepointScopeClosure>;
+        ExecuteWhileParkedClosure::<GlobalSafepointEnterGlobalSafepointScopeClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_while_parked_closure_5(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut ExecuteWhileParkedClosure<ParkedMutexGuardClosure>;
+        ExecuteWhileParkedClosure::<ParkedMutexGuardClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_while_parked_closure_13(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>;
+        ExecuteWhileParkedClosure::<RuntimeWaitUntilBlockedImplClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_main_thread_while_parked_closure_2(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut ExecuteMainThreadWhileParkedClosure<DeinitClosure>;
+        ExecuteMainThreadWhileParkedClosure::<DeinitClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_main_thread_while_parked_closure_8(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
+        );
+        let callback = argument as *mut ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>;
+        ExecuteMainThreadWhileParkedClosure::<WaitUntilCompilationJobsDoneClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_and_callback_impl_execute_main_thread_while_parked_closure_22(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
         let callback =
-            argument as *mut LocalHeap_ExecuteWhileParked_Lambda<CollectionBarrier_AwaitCollectionBackground_Lambda>;
-        LocalHeap_ExecuteWhileParked_Lambda::<CollectionBarrier_AwaitCollectionBackground_Lambda>::internal_call_3c189(
-            callback,
-        );
-        (*stack).current_segment_ = previous_segment;
+            argument as *mut ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>;
+        ExecuteMainThreadWhileParkedClosure::<SerializeDeserializeAndVerifyForTestingClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_079b5(
+    pub unsafe fn set_marker_and_callback_impl_execute_main_thread_while_parked_closure_3(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda<ParkingSemaphore_ParkedWait_Lambda>;
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkingSemaphore_ParkedWait_Lambda>::internal_call_251ce(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>;
+        ExecuteMainThreadWhileParkedClosure::<AwaitCompileJobsClosure>::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_b6155(
+    pub unsafe fn set_marker_and_callback_impl_sleep_in_safepoint_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback =
-            argument as *mut LocalHeap_ExecuteWhileParked_Lambda<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392>;
-        LocalHeap_ExecuteWhileParked_Lambda::<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392>::internal_call_956ca(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut SleepInSafepointClosure;
+        SleepInSafepointClosure::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_1411a(
+    pub unsafe fn set_marker_and_callback_impl_take_snapshot_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuard_ctor_Lambda>;
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkedMutexGuard_ctor_Lambda>::internal_call_9a88a(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut TakeSnapshotClosure;
+        TakeSnapshotClosure::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_7f872(
+    pub unsafe fn set_marker_and_callback_impl_write_snapshot_to_disk_after_gc_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback = argument as *mut LocalHeap_ExecuteWhileParked_Lambda<__RT_impl_Runtime_WaitUntilBlocked_Lambda>;
-        LocalHeap_ExecuteWhileParked_Lambda::<__RT_impl_Runtime_WaitUntilBlocked_Lambda>::internal_call_96a47(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut WriteSnapshotToDiskAfterGCClosure;
+        WriteSnapshotToDiskAfterGCClosure::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_3c6ea(
+    pub unsafe fn set_marker_and_callback_impl_query_objects_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
+        let previous_segment = (*stack).current_segment;
+        (*stack).current_segment.top = stack_end;
+        platform::Stack::validate_stack_segment(
+            (*stack).current_segment.start,
+            (*stack).current_segment.top,
+            (*stack).check_for_tls,
         );
-        let callback = argument as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<Isolate_Deinit_Lambda>;
-        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Isolate_Deinit_Lambda>::internal_call_86ba9(callback);
-        (*stack).current_segment_ = previous_segment;
+        let callback = argument as *mut QueryObjectsClosure;
+        QueryObjectsClosure::call(callback);
+        (*stack).current_segment = previous_segment;
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_a02bd(
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_background_thread_while_parked_closure(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument
-            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
-                OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda,
-            >;
-        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda>::internal_call_5d9ee(callback);
-        (*stack).current_segment_ = previous_segment;
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_4a9ce(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument
-            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<
-                Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda,
-            >;
-        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda>::internal_call_bb849(callback);
-        (*stack).current_segment_ = previous_segment;
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_8b98f(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument
-            as *mut LocalHeap_ExecuteMainThreadWhileParked_Lambda<MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda>;
-        LocalHeap_ExecuteMainThreadWhileParked_Lambda::<MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda>::internal_call_63ec6(callback);
-        (*stack).current_segment_ = previous_segment;
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_39063(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument as *mut LocalHeap_SleepInSafepoint_Lambda;
-        LocalHeap_SleepInSafepoint_Lambda::call(callback);
-        (*stack).current_segment_ = previous_segment;
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_e0e03(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument as *mut HeapProfiler_TakeSnapshot_Lambda;
-        HeapProfiler_TakeSnapshot_Lambda::call(callback);
-        (*stack).current_segment_ = previous_segment;
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_478e8(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument as *mut HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda;
-        HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda::call(callback);
-        (*stack).current_segment_ = previous_segment;
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_8bf6e(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument as *mut HeapProfiler_QueryObjects_Lambda;
-        HeapProfiler_QueryObjects_Lambda::call(callback);
-        (*stack).current_segment_ = previous_segment;
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_dfca5(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let __Cr_pair_i32_Lambda_ptr_be2ca { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_be2ca);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
+        let PairI32ExecuteBackgroundThreadWhileParkedClosure { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteBackgroundThreadWhileParkedClosure);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
             // - unsafe stack start
             // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda::<InterpreterCompilationJob_ExecuteJobImpl_Lambda>::internal_call_4d0c5(callback);
+        ExecuteBackgroundThreadWhileParkedClosure::<InterpreterCompilationJobExecuteJobImplClosure>::call(callback);
         {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
             if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
             } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_f9981(
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_background_thread_while_parked_closure_2(
         stack: *mut Self,
         argument: *mut rt::c_void,
         stack_end: *const rt::c_void,
     ) {
-        let __Cr_pair_i32_Lambda_ptr_54506 { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_54506);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
+        let PairI32ExecuteBackgroundThreadWhileParkedClosure_2 { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteBackgroundThreadWhileParkedClosure_2);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
             }
             // This implicitly uses the current values (if applicable) for:
             // - asan_fake_start
             // - unsafe stack start
             // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
         }
-        LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda::<Parser_ParseOnBackground_Lambda>::internal_call_30719(
-            callback,
+        ExecuteBackgroundThreadWhileParkedClosure::<ParseOnBackgroundClosure>::call(callback);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            if !previous_segment.top.is_null() {
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
+            } else {
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_3(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let PairI32ExecuteWhileParkedClosure_2 { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteWhileParkedClosure_2);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
+            }
+            // This implicitly uses the current values (if applicable) for:
+            // - asan_fake_start
+            // - unsafe stack start
+            // - unsafe stack top
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
+        }
+        ExecuteWhileParkedClosure::<LockMutexClosure>::call(callback);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            if !previous_segment.top.is_null() {
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
+            } else {
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_7(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let PairI32ExecuteWhileParkedClosure_8 { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteWhileParkedClosure_8);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
+            }
+            // This implicitly uses the current values (if applicable) for:
+            // - asan_fake_start
+            // - unsafe stack start
+            // - unsafe stack top
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
+        }
+        ExecuteWhileParkedClosure::<ParkedJoinClosure>::call_2(callback);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            if !previous_segment.top.is_null() {
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
+            } else {
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_13(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let PairI32ExecuteWhileParkedClosure_10 { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteWhileParkedClosure_10);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
+            }
+            // This implicitly uses the current values (if applicable) for:
+            // - asan_fake_start
+            // - unsafe stack start
+            // - unsafe stack top
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
+        }
+        ExecuteWhileParkedClosure::<RuntimeWaitUntilBlockedImplClosure>::call(callback);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            if !previous_segment.top.is_null() {
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
+            } else {
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_6(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let PairI32ExecuteWhileParkedClosure_11 { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteWhileParkedClosure_11);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
+            }
+            // This implicitly uses the current values (if applicable) for:
+            // - asan_fake_start
+            // - unsafe stack start
+            // - unsafe stack top
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
+        }
+        ExecuteWhileParkedClosure::<ParkedMutexGuardIfClosure>::call(callback);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            if !previous_segment.top.is_null() {
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
+            } else {
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_9(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let PairI32ExecuteWhileParkedClosure_12 { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteWhileParkedClosure_12);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
+            }
+            // This implicitly uses the current values (if applicable) for:
+            // - asan_fake_start
+            // - unsafe stack start
+            // - unsafe stack top
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
+        }
+        ExecuteWhileParkedClosure::<ParkedWaitClosure>::call_2(callback);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            if !previous_segment.top.is_null() {
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
+            } else {
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_5(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let PairI32ExecuteWhileParkedClosure_13 { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteWhileParkedClosure_13);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
+            }
+            // This implicitly uses the current values (if applicable) for:
+            // - asan_fake_start
+            // - unsafe stack start
+            // - unsafe stack top
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
+        }
+        ExecuteWhileParkedClosure::<ParkedMutexGuardClosure>::call(callback);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            if !previous_segment.top.is_null() {
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
+            } else {
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_12(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let PairI32ExecuteWhileParkedClosure_15 { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteWhileParkedClosure_15);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
+            }
+            // This implicitly uses the current values (if applicable) for:
+            // - asan_fake_start
+            // - unsafe stack start
+            // - unsafe stack top
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
+        }
+        ExecuteWhileParkedClosure::<AwaitCollectionBackgroundClosure>::call(callback);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            if !previous_segment.top.is_null() {
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
+            } else {
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_execute_while_parked_closure_10(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let PairI32ExecuteWhileParkedClosure_16 { first: thread, second: callback } =
+            *(argument as *mut PairI32ExecuteWhileParkedClosure_16);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
+            }
+            // This implicitly uses the current values (if applicable) for:
+            // - asan_fake_start
+            // - unsafe stack start
+            // - unsafe stack top
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
+        }
+        ExecuteWhileParkedClosure::<GlobalSafepointEnterGlobalSafepointScopeClosure>::call(callback);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            if !previous_segment.top.is_null() {
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
+            } else {
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_marker_for_background_thread_and_callback_impl_sleep_in_safepoint_closure(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let pair { first: thread, second: callback } = *(argument as *mut pair<i32, *mut SleepInSafepointClosure>);
+        let background_stacks = &raw mut (*stack).background_stacks;
+        let mut previous_segment = StackSegment::new();
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            let it = MapStackSegment::find(background_stacks, &raw const thread);
+            if ne::<i32, StackSegment, TreeNodeStackSegment>(it, MapStackSegment::end(background_stacks)) {
+                previous_segment = (*__map_iterator::<TreeIteratorStackSegment>::arrow(&raw const it)).second;
+            }
+            // This implicitly uses the current values (if applicable) for:
+            // - asan_fake_start
+            // - unsafe stack start
+            // - unsafe stack top
+            let segment =
+                StackSegment::with_stack_start(platform::Stack::get_effective_stack_start().to_void_ptr(), stack_end);
+            platform::Stack::validate_stack_segment(segment.start, segment.top, (*stack).check_for_tls);
+            *MapStackSegment::index_4(background_stacks, &raw const thread) = segment;
+        }
+        SleepInSafepointClosure::call(callback);
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock));
+            if !previous_segment.top.is_null() {
+                *MapStackSegment::index_4(background_stacks, &raw const thread) = previous_segment;
+            } else {
+                MapStackSegment::erase_k(background_stacks, &raw const thread);
+            }
+        }
+    }
+}
+
+pub trait SetMarkerAndCallback_2<Callback>: Sized {
+    unsafe fn set_marker_and_callback(this: *mut Stack, callback: Callback);
+}
+
+pub trait SetMarkerAndCallback<T, Callback>: Sized {
+    unsafe fn set_marker_and_callback(this: *mut Stack, callback: Callback);
+}
+
+#[cfg(feature = "unittests")]
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_2(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback_2<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>>
+    for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_17(this, callback)
+    }
+}
+
+#[cfg(feature = "cctest")]
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_14(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>>
+    for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_16(this, callback)
+    }
+}
+
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<LockMutexClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteWhileParkedClosure<LockMutexClosure>) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_3(this, callback)
+    }
+}
+
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<ParkedJoinClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteWhileParkedClosure<ParkedJoinClosure>) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_7(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_15(this, callback)
+    }
+}
+
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_6(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback_2<
+        ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_11(this, callback)
+    }
+}
+
+#[cfg(feature = "testing")]
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<GetNextClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteWhileParkedClosure<GetNextClosure>) {
+        Stack::set_marker_and_callback_execute_while_parked_closure(this, callback)
+    }
+}
+
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_12(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_8(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_4(this, callback)
+    }
+}
+
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<ParkedWaitClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteWhileParkedClosure<ParkedWaitClosure>) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_9(this, callback)
+    }
+}
+
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<GlobalSafepointEnterGlobalSafepointScopeClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<GlobalSafepointEnterGlobalSafepointScopeClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_10(this, callback)
+    }
+}
+
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<ParkedMutexGuardClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteWhileParkedClosure<ParkedMutexGuardClosure>) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_5(this, callback)
+    }
+}
+
+impl SetMarkerAndCallback_2<ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_while_parked_closure_13(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<
+            ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure,
+        >,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<
+            ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure,
+        >,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_24(this, callback)
+    }
+}
+
+impl SetMarkerAndCallback<DeinitClosure, ExecuteMainThreadWhileParkedClosure<DeinitClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteMainThreadWhileParkedClosure<DeinitClosure>) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_2(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        ConcurrentThreadRunClosure<StateWithRawPointer>,
+        ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_12(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<
+            SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure,
+        >,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_14(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_9(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_5(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<
+            HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure,
+        >,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_13(this, callback)
+    }
+}
+
+#[cfg(feature = "shell")]
+impl
+    SetMarkerAndCallback<
+        WaitForAllWorkerAndIsolateThreadsClosure,
+        ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_11(this, callback)
+    }
+}
+
+#[cfg(feature = "shell")]
+impl SetMarkerAndCallback<QuitOnceClosure, ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_4(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<
+            SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure,
+        >,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_16(this, callback)
+    }
+}
+
+impl
+    SetMarkerAndCallback<
+        WaitUntilCompilationJobsDoneClosure,
+        ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_8(this, callback)
+    }
+}
+
+#[cfg(feature = "shell")]
+impl
+    SetMarkerAndCallback<
+        JoinAllWorkerAndIsolateThreadsClosure,
+        ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_7(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<
+            SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure,
+        >,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<
+            SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure,
+        >,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_20(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        IsolateParkOnDisposeWrapperClosure,
+        ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_6(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        ConcurrentThreadRunClosure<StateWithHandle>,
+        ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_10(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<
+            SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure,
+        >,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_15(this, callback)
+    }
+}
+
+impl
+    SetMarkerAndCallback<
+        SerializeDeserializeAndVerifyForTestingClosure,
+        ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_22(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<
+            SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure,
+        >,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<
+            SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure,
+        >,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_23(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<
+            ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure,
+        >,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<
+            ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure,
+        >,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_21(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<
+            SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure,
+        >,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_18(this, callback)
+    }
+}
+
+#[cfg(feature = "shell")]
+impl SetMarkerAndCallback<MainClosure, ExecuteMainThreadWhileParkedClosure<MainClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteMainThreadWhileParkedClosure<MainClosure>) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SetMarkerAndCallback<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure, ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>) { Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_26(this, callback) }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerAndCallback<
+        SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure,
+        ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<
+            SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure,
+        >,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_19(this, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SetMarkerAndCallback<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2, ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>) { Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_25(this, callback) }
+}
+
+impl SetMarkerAndCallback<AwaitCompileJobsClosure, ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>>
+    for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(
+        this: *mut Self,
+        callback: ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>,
+    ) {
+        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_3(this, callback)
+    }
+}
+
+impl SetMarkerAndCallback_2<SleepInSafepointClosure> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_and_callback(this: *mut Self, callback: SleepInSafepointClosure) {
+        Stack::set_marker_and_callback_sleep_in_safepoint_closure(this, callback)
+    }
+}
+
+pub trait SetMarkerForBackgroundThreadAndCallback_2<T, Callback>: Sized {
+    unsafe fn set_marker_for_background_thread_and_callback(this: *mut Stack, thread: i32, callback: Callback);
+}
+
+pub trait SetMarkerForBackgroundThreadAndCallback<Callback>: Sized {
+    unsafe fn set_marker_for_background_thread_and_callback(this: *mut Stack, thread: i32, callback: Callback);
+}
+
+impl
+    SetMarkerForBackgroundThreadAndCallback_2<
+        ParseOnBackgroundClosure,
+        ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_background_thread_while_parked_closure_2(
+            this, thread, callback,
+        )
+    }
+}
+
+impl
+    SetMarkerForBackgroundThreadAndCallback_2<
+        InterpreterCompilationJobExecuteJobImplClosure,
+        ExecuteBackgroundThreadWhileParkedClosure<InterpreterCompilationJobExecuteJobImplClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteBackgroundThreadWhileParkedClosure<InterpreterCompilationJobExecuteJobImplClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_background_thread_while_parked_closure(
+            this, thread, callback,
+        )
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_2(this, thread, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerForBackgroundThreadAndCallback<
+        ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_17(this, thread, callback)
+    }
+}
+
+#[cfg(feature = "cctest")]
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_14(this, thread, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerForBackgroundThreadAndCallback<
+        ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_16(this, thread, callback)
+    }
+}
+
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<LockMutexClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<LockMutexClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_3(this, thread, callback)
+    }
+}
+
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<ParkedJoinClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<ParkedJoinClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_7(this, thread, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>>
+    for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_15(this, thread, callback)
+    }
+}
+
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_6(this, thread, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl
+    SetMarkerForBackgroundThreadAndCallback<
+        ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>,
+    > for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_11(this, thread, callback)
+    }
+}
+
+#[cfg(feature = "testing")]
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<GetNextClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<GetNextClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure(this, thread, callback)
+    }
+}
+
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_12(this, thread, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>>
+    for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_8(this, thread, callback)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_4(this, thread, callback)
+    }
+}
+
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<ParkedWaitClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<ParkedWaitClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_9(this, thread, callback)
+    }
+}
+
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<GlobalSafepointEnterGlobalSafepointScopeClosure>>
+    for Stack
+{
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<GlobalSafepointEnterGlobalSafepointScopeClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_10(this, thread, callback)
+    }
+}
+
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<ParkedMutexGuardClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<ParkedMutexGuardClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_5(this, thread, callback)
+    }
+}
+
+impl SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_execute_while_parked_closure_13(this, thread, callback)
+    }
+}
+
+impl SetMarkerForBackgroundThreadAndCallback<SleepInSafepointClosure> for Stack {
+    #[inline(always)]
+    unsafe fn set_marker_for_background_thread_and_callback(
+        this: *mut Self,
+        thread: i32,
+        callback: SleepInSafepointClosure,
+    ) {
+        Stack::set_marker_for_background_thread_and_callback_sleep_in_safepoint_closure(this, thread, callback)
+    }
+}
+
+impl New for StackSegment {
+    #[inline(always)]
+    unsafe fn new() -> Self { StackSegment::new() }
+}
+
+impl Stack {
+    /// Returns true if |slot| is part of the stack and false otherwise.
+    /// It is a static method, ignoring the set stack start and marker, but it
+    /// considers the ASAN stack and SafeStack.
+    pub unsafe fn is_on_stack(slot: *const rt::c_void) -> bool {
+        platform::Stack::get_current_stack_position().to_void_ptr() as *const rt::c_void <= slot
+            && slot <= platform::Stack::get_stack_start().to_void_ptr() as *const rt::c_void
+    }
+}
+
+/// This method should never be inlined to ensure that a possible redzone cannot
+/// contain any data that needs to be scanned.
+#[inline(never)]
+pub unsafe fn iterate_pointers_in_stack(visitor: *mut StackVisitor, segment: *const StackSegment) {
+    check_not_null!((*segment).top, c"(segment.top) != nullptr");
+    check_not_null!((*segment).start, c"(segment.start) != nullptr");
+    let _cmp = cmp_ge_impl_void((*segment).start, (*segment).top);
+    rt::check!(_cmp, v8_fatal, c"segment.start >= segment.top");
+    // All supported platforms should have their stack aligned to at least
+    // sizeof(void*).
+    let _cmp = cmp_eq_impl_usize(0, (*segment).top as usize & (size_of::<*mut rt::c_void>() - 1));
+    rt::check!(_cmp, v8_fatal, c"0u == reinterpret_cast<uintptr_t>(segment.top) & (kMinStackAlignment - 1)");
+    let _cmp = cmp_eq_impl_usize(0, (*segment).start as usize & (size_of::<*mut rt::c_void>() - 1));
+    rt::check!(_cmp, v8_fatal, c"0u == reinterpret_cast<uintptr_t>(segment.start) & (kMinStackAlignment - 1)");
+    let mut current = (*segment).top as *const *const rt::c_void;
+    while (current as *const rt::c_void) < (*segment).start {
+        'next: {
+            // MSAN: Instead of unpoisoning the whole stack, the slot's value is copied
+            // into a local which is unpoisoned.
+            let address = *current;
+            if address.is_null() {
+                break 'next;
+            }
+            ((**(visitor as *const *const StackVisitorVtable)).visit_pointer)(visitor, address);
+        }
+        current = current.add(1);
+    }
+}
+
+impl Stack {
+    /// This method combines SetMarkerAndCallback with pointer iteration, including
+    /// background stacks. Callee-saved registers are pushed to the stack and then
+    /// a word-aligned iteration of the stack is performed. Slot values are passed
+    /// on to `visitor`. To be used for testing.
+    pub unsafe fn iterate_pointers_for_testing(this: *mut Self, visitor: *mut StackVisitor) {
+        Self::set_marker_and_callback_iterate_pointers_for_testing_closure(
+            this,
+            IteratePointersForTestingClosure { this_: this, visitor },
         );
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
-            } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
-            }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IteratePointersForTestingClosure {
+    pub this_: *mut Stack,
+    pub visitor: *mut StackVisitor,
+}
+
+impl IteratePointersForTestingClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        Stack::iterate_pointers_until_marker((*this).this_, (*this).visitor);
+        Stack::iterate_background_stacks((*this).this_, (*this).visitor);
+    }
+}
+
+impl Stack {
+    /// Word-aligned iteration of the stack, starting at the `stack_marker`
+    /// and going to the stack start. Slot values are passed on to `visitor`.
+    pub unsafe fn iterate_pointers_until_marker(this: *const Self, visitor: *mut StackVisitor) {
+        Self::iterate_pointers_in_segment(this, visitor, (*this).current_segment);
+    }
+
+    /// Word-aligned iteration of the stack, starting at the `stack_marker`
+    /// and going to the given address. Slot values are passed on to `visitor`.
+    pub unsafe fn iterate_pointers_from_address_until_marker(
+        this: *const Self,
+        visitor: *mut StackVisitor,
+        address: *const rt::c_void,
+    ) {
+        let segment = StackSegment::with_stack_start(address, (*this).current_segment.top);
+        Self::iterate_pointers_in_segment(this, visitor, segment);
+    }
+
+    pub unsafe fn iterate_pointers_in_segment(this: *const Self, visitor: *mut StackVisitor, segment: StackSegment) {
+        // Temporarily stop checking MTE tags whilst scanning the stack (whilst V8
+        // may not be tagging its portion of the stack, higher frames from the OS or
+        // libc could be using stack tagging.)
+        rt::object!(s = SuspendTagCheckingScope::construct());
+        iterate_pointers_in_stack(visitor, &raw const segment);
+        if (*this).scan_simulator_callback.is_some() {
+            rt::known((*this).scan_simulator_callback)(visitor);
         }
     }
 
-    #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_f7f5f(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let __Cr_pair_i32_Lambda_ptr_b09d8 { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_b09d8);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
-        {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
-            }
-            // This implicitly uses the current values (if applicable) for:
-            // - asan_fake_start
-            // - unsafe stack start
-            // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
-        }
-        LocalHeap_ExecuteWhileParked_Lambda::<IsolateSafepoint_LockMutex_Lambda>::internal_call_dd494(callback);
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
-            } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
-            }
+    /// Iterate just the background stacks, if any.
+    pub unsafe fn iterate_background_stacks(this: *const Self, visitor: *mut StackVisitor) {
+        // Temporarily stop checking MTE tags whilst scanning the stack (whilst V8
+        // may not be tagging its portion of the stack, higher frames from the OS or
+        // libc could be using stack tagging.)
+        rt::object!(s = SuspendTagCheckingScope::construct());
+        let mut begin = MapStackSegment::begin_const(&raw const (*this).background_stacks);
+        let end = MapStackSegment::end_const(&raw const (*this).background_stacks);
+        while ne_tree_const_iterator::<i32, StackSegment, TreeNodeStackSegment>(begin, end) {
+            let parts = __map_const_iterator::<TreeConstIteratorI32ValueTypeStackSegment>::deref(&raw const begin);
+            let segment = &raw const (*parts).second;
+            // All supported platforms should have their stack aligned to at least
+            // sizeof(void*).
+            let _cmp = cmp_eq_impl_usize(0, (*segment).top as usize & (size_of::<*mut rt::c_void>() - 1));
+            rt::check!(_cmp, v8_fatal, c"0u == reinterpret_cast<uintptr_t>(segment.top) & (kMinStackAlignment - 1)");
+            iterate_pointers_in_stack(visitor, segment);
+            __map_const_iterator::<TreeConstIteratorI32ValueTypeStackSegment>::inc(&raw mut begin);
         }
     }
 
-    #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_abf01(
-        stack: *mut Self,
+    #[inline(never)]
+    pub unsafe fn trampoline_callback_helper(
+        this: *mut Self,
         argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
+        callback: Option<unsafe fn(*mut Self, *mut rt::c_void, *const rt::c_void)>,
     ) {
-        let __Cr_pair_i32_Lambda_ptr_92a7f { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_92a7f);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
-        {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
-            }
-            // This implicitly uses the current values (if applicable) for:
-            // - asan_fake_start
-            // - unsafe stack start
-            // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
-        }
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoin_Lambda>::internal_call_b6727(callback);
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
-            } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_82242(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let __Cr_pair_i32_Lambda_ptr_ef97e { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_ef97e);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
-        {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
-            }
-            // This implicitly uses the current values (if applicable) for:
-            // - asan_fake_start
-            // - unsafe stack start
-            // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
-        }
-        LocalHeap_ExecuteWhileParked_Lambda::<__RT_impl_Runtime_WaitUntilBlocked_Lambda>::internal_call_96a47(callback);
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
-            } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_63393(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let __Cr_pair_i32_Lambda_ptr_da098 { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_da098);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
-        {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
-            }
-            // This implicitly uses the current values (if applicable) for:
-            // - asan_fake_start
-            // - unsafe stack start
-            // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
-        }
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkedMutexGuardIf_ctor_Lambda>::internal_call_698ad(callback);
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
-            } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_1f3a2(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let __Cr_pair_i32_Lambda_ptr_b7016 { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_b7016);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
-        {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
-            }
-            // This implicitly uses the current values (if applicable) for:
-            // - asan_fake_start
-            // - unsafe stack start
-            // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
-        }
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkingSemaphore_ParkedWait_Lambda>::internal_call_251ce(callback);
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
-            } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_6d7b0(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let __Cr_pair_i32_Lambda_ptr_5e741 { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_5e741);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
-        {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
-            }
-            // This implicitly uses the current values (if applicable) for:
-            // - asan_fake_start
-            // - unsafe stack start
-            // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
-        }
-        LocalHeap_ExecuteWhileParked_Lambda::<ParkedMutexGuard_ctor_Lambda>::internal_call_9a88a(callback);
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
-            } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_71dfe(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let __Cr_pair_i32_Lambda_ptr_1ad34 { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_1ad34);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
-        {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
-            }
-            // This implicitly uses the current values (if applicable) for:
-            // - asan_fake_start
-            // - unsafe stack start
-            // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
-        }
-        LocalHeap_ExecuteWhileParked_Lambda::<CollectionBarrier_AwaitCollectionBackground_Lambda>::internal_call_3c189(
-            callback,
-        );
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
-            } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_27595(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let __Cr_pair_i32_Lambda_ptr_02455 { first: thread, second: callback } =
-            *(argument as *mut __Cr_pair_i32_Lambda_ptr_02455);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
-        {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
-            }
-            // This implicitly uses the current values (if applicable) for:
-            // - asan_fake_start
-            // - unsafe stack start
-            // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
-        }
-        LocalHeap_ExecuteWhileParked_Lambda::<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392>::internal_call_956ca(callback);
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
-            } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn base_SetMarkerForBackgroundThreadAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_192_54f08(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let pair { first: thread, second: callback } =
-            *(argument as *mut pair<i32, *mut LocalHeap_SleepInSafepoint_Lambda>);
-        let background_stacks = &raw mut (*stack).background_stacks_;
-        let mut previous_segment = Stack_Segment::new();
-        {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            let it = map_i32_Segment::__Cr_find_i32_ref_11059(background_stacks, &raw const thread);
-            if __Cr_op_ne_T_T_c0603::<i32, Stack_Segment, __tree_node_cc8f>(
-                it,
-                map_i32_Segment::end::<__tree_node_cc8f>(background_stacks),
-            ) {
-                previous_segment =
-                    (*__map_iterator::<__tree_iterator_50e4>::__Cr_op_arrow_const_f7497(&raw const it)).second;
-            }
-            // This implicitly uses the current values (if applicable) for:
-            // - asan_fake_start
-            // - unsafe stack start
-            // - unsafe stack top
-            let segment = Stack_Segment::new_void_ptr(
-                crate::src::base::platform::platform::Stack::GetEffectiveStackStart().to_void_ptr(),
-                stack_end,
-            );
-            crate::src::base::platform::platform::Stack::ValidateStackSegment(
-                segment.start,
-                segment.top,
-                (*stack).check_for_tls_,
-            );
-            *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = segment;
-        }
-        LocalHeap_SleepInSafepoint_Lambda::call(callback);
-        {
-            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*stack).lock_));
-            if !previous_segment.top.is_null() {
-                *map_i32_Segment::__Cr_op_index_i32_ref_a3c7a(background_stacks, &raw const thread) = previous_segment;
-            } else {
-                map_i32_Segment::__Cr_erase_i32_ref_3a83e(background_stacks, &raw const thread);
-            }
-        }
+        push_all_registers_and_iterate_stack(this, argument, callback);
+        // TODO(chromium:1056170): Add support for SIMD and/or filtering.
     }
 }

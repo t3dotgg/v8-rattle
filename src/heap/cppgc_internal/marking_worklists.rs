@@ -7,136 +7,86 @@
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
+use crate::lib::utility::swap_ref_2;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::copies::lib::__utility::swap::swap_1038;
 use crate::src::heap::base::worklist::Worklist;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_c5c4};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, container_internal_raw_hash_set_60269,
-};
-
-impl MarkingWorklists {
-    pub unsafe fn ClearForTesting(this: *mut Self) {
-        Worklist::<TraceDescriptor, 512>::Clear(&raw mut (*this).marking_worklist_);
-        MarkingWorklists_ExternalMarkingWorklist::Clear_0(&raw mut (*this).not_fully_constructed_worklist_);
-        Worklist::<*mut HeapObjectHeader, 16>::Clear(&raw mut (*this).previously_not_fully_constructed_worklist_);
-        Worklist::<*mut HeapObjectHeader, 64>::Clear(&raw mut (*this).write_barrier_worklist_);
-        Worklist::<MarkingWorklists_WeakCallbackItem, 64>::Clear(&raw mut (*this).weak_container_callback_worklist_);
-        Worklist::<MarkingWorklists_WeakCallbackItem, 64>::Clear(&raw mut (*this).parallel_weak_callback_worklist_);
-        Worklist::<MarkingWorklists_WeakCallbackItem, 16>::Clear(&raw mut (*this).weak_custom_callback_worklist_);
-        Worklist::<MarkingWorklists_ConcurrentMarkingBailoutItem, 64>::Clear(
-            &raw mut (*this).concurrent_marking_bailout_worklist_,
-        );
-        Worklist::<MarkingWorklists_EphemeronPairItem, 64>::Clear(
-            &raw mut (*this).discovered_ephemeron_pairs_worklist_,
-        );
-        Worklist::<MarkingWorklists_EphemeronPairItem, 64>::Clear(
-            &raw mut (*this).ephemeron_pairs_for_processing_worklist_,
-        );
-        Worklist::<*mut HeapObjectHeader, 16>::Clear(&raw mut (*this).retrace_marked_objects_worklist_);
-    }
-}
-
-impl MarkingWorklists_ExternalMarkingWorklist {
-    pub unsafe fn dtor(this: *mut Self) {
-        flat_hash_set_c5c4::absl_dtor_9d6e1(&raw mut (*this).objects_);
-        Mutex::dtor(&raw mut (*this).lock_);
-    }
-}
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetHeapObjectHeader_2, FlatHashSetPolicy};
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne, raw_hash_set};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingWorklists {
-    pub marking_worklist_: Worklist<TraceDescriptor, 512>,
-    pub not_fully_constructed_worklist_: MarkingWorklists_ExternalMarkingWorklist,
-    pub previously_not_fully_constructed_worklist_: Worklist<*mut HeapObjectHeader, 16>,
-    pub write_barrier_worklist_: Worklist<*mut HeapObjectHeader, 64>,
+    pub marking_worklist: Worklist<TraceDescriptor, 512>,
+    pub not_fully_constructed_worklist: ExternalMarkingWorklist,
+    pub previously_not_fully_constructed_worklist: Worklist<*mut HeapObjectHeader, 16>,
+    pub write_barrier_worklist: Worklist<*mut HeapObjectHeader, 64>,
     /// Hold weak callbacks for weak containers (e.g. containers with WeakMembers).
-    pub weak_container_callback_worklist_: Worklist<MarkingWorklists_WeakCallbackItem, 64>,
+    pub weak_container_callback_worklist: Worklist<WeakCallbackItem, 64>,
     /// Hold weak custom callbacks (e.g. for containers with UntracedMembers).
-    pub weak_custom_callback_worklist_: Worklist<MarkingWorklists_WeakCallbackItem, 16>,
+    pub weak_custom_callback_worklist: Worklist<WeakCallbackItem, 16>,
     /// Hold weak callbacks which can invoke on main or worker thread (used for
     /// regular WeakMember).
-    pub parallel_weak_callback_worklist_: Worklist<MarkingWorklists_WeakCallbackItem, 64>,
-    pub concurrent_marking_bailout_worklist_: Worklist<MarkingWorklists_ConcurrentMarkingBailoutItem, 64>,
-    pub discovered_ephemeron_pairs_worklist_: Worklist<MarkingWorklists_EphemeronPairItem, 64>,
-    pub ephemeron_pairs_for_processing_worklist_: Worklist<MarkingWorklists_EphemeronPairItem, 64>,
-    pub weak_containers_worklist_: MarkingWorklists_ExternalMarkingWorklist,
-    pub retrace_marked_objects_worklist_: Worklist<*mut HeapObjectHeader, 16>,
+    pub parallel_weak_callback_worklist: Worklist<WeakCallbackItem, 64>,
+    pub concurrent_marking_bailout_worklist: Worklist<ConcurrentMarkingBailoutItem, 64>,
+    pub discovered_ephemeron_pairs_worklist: Worklist<EphemeronPairItem, 64>,
+    pub ephemeron_pairs_for_processing_worklist: Worklist<EphemeronPairItem, 64>,
+    pub weak_containers_worklist: ExternalMarkingWorklist,
+    pub retrace_marked_objects_worklist: Worklist<*mut HeapObjectHeader, 16>,
 }
 
 impl MarkingWorklists {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Worklist::<TraceDescriptor, 512>::ctor(&raw mut (*this).marking_worklist_);
-        MarkingWorklists_ExternalMarkingWorklist::ctor(&raw mut (*this).not_fully_constructed_worklist_);
-        Worklist::<*mut HeapObjectHeader, 16>::ctor(&raw mut (*this).previously_not_fully_constructed_worklist_);
-        Worklist::<*mut HeapObjectHeader, 64>::ctor(&raw mut (*this).write_barrier_worklist_);
-        Worklist::<MarkingWorklists_WeakCallbackItem, 64>::ctor(&raw mut (*this).weak_container_callback_worklist_);
-        Worklist::<MarkingWorklists_WeakCallbackItem, 16>::ctor(&raw mut (*this).weak_custom_callback_worklist_);
-        Worklist::<MarkingWorklists_WeakCallbackItem, 64>::ctor(&raw mut (*this).parallel_weak_callback_worklist_);
-        Worklist::<MarkingWorklists_ConcurrentMarkingBailoutItem, 64>::ctor(
-            &raw mut (*this).concurrent_marking_bailout_worklist_,
-        );
-        Worklist::<MarkingWorklists_EphemeronPairItem, 64>::ctor(&raw mut (*this).discovered_ephemeron_pairs_worklist_);
-        Worklist::<MarkingWorklists_EphemeronPairItem, 64>::ctor(
-            &raw mut (*this).ephemeron_pairs_for_processing_worklist_,
-        );
-        MarkingWorklists_ExternalMarkingWorklist::ctor(&raw mut (*this).weak_containers_worklist_);
-        Worklist::<*mut HeapObjectHeader, 16>::ctor(&raw mut (*this).retrace_marked_objects_worklist_);
+    pub unsafe fn construct(this: *mut Self) {
+        Worklist::<TraceDescriptor, 512>::construct(&raw mut (*this).marking_worklist);
+        ExternalMarkingWorklist::construct(&raw mut (*this).not_fully_constructed_worklist);
+        Worklist::<*mut HeapObjectHeader, 16>::construct(&raw mut (*this).previously_not_fully_constructed_worklist);
+        Worklist::<*mut HeapObjectHeader, 64>::construct(&raw mut (*this).write_barrier_worklist);
+        Worklist::<WeakCallbackItem, 64>::construct(&raw mut (*this).weak_container_callback_worklist);
+        Worklist::<WeakCallbackItem, 16>::construct(&raw mut (*this).weak_custom_callback_worklist);
+        Worklist::<WeakCallbackItem, 64>::construct(&raw mut (*this).parallel_weak_callback_worklist);
+        Worklist::<ConcurrentMarkingBailoutItem, 64>::construct(&raw mut (*this).concurrent_marking_bailout_worklist);
+        Worklist::<EphemeronPairItem, 64>::construct(&raw mut (*this).discovered_ephemeron_pairs_worklist);
+        Worklist::<EphemeronPairItem, 64>::construct(&raw mut (*this).ephemeron_pairs_for_processing_worklist);
+        ExternalMarkingWorklist::construct(&raw mut (*this).weak_containers_worklist);
+        Worklist::<*mut HeapObjectHeader, 16>::construct(&raw mut (*this).retrace_marked_objects_worklist);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Worklist::<*mut HeapObjectHeader, 16>::dtor(&raw mut (*this).retrace_marked_objects_worklist_);
-        MarkingWorklists_ExternalMarkingWorklist::dtor(&raw mut (*this).weak_containers_worklist_);
-        Worklist::<MarkingWorklists_EphemeronPairItem, 64>::dtor(
-            &raw mut (*this).ephemeron_pairs_for_processing_worklist_,
-        );
-        Worklist::<MarkingWorklists_EphemeronPairItem, 64>::dtor(&raw mut (*this).discovered_ephemeron_pairs_worklist_);
-        Worklist::<MarkingWorklists_ConcurrentMarkingBailoutItem, 64>::dtor(
-            &raw mut (*this).concurrent_marking_bailout_worklist_,
-        );
-        Worklist::<MarkingWorklists_WeakCallbackItem, 64>::dtor(&raw mut (*this).parallel_weak_callback_worklist_);
-        Worklist::<MarkingWorklists_WeakCallbackItem, 16>::dtor(&raw mut (*this).weak_custom_callback_worklist_);
-        Worklist::<MarkingWorklists_WeakCallbackItem, 64>::dtor(&raw mut (*this).weak_container_callback_worklist_);
-        Worklist::<*mut HeapObjectHeader, 64>::dtor(&raw mut (*this).write_barrier_worklist_);
-        Worklist::<*mut HeapObjectHeader, 16>::dtor(&raw mut (*this).previously_not_fully_constructed_worklist_);
-        MarkingWorklists_ExternalMarkingWorklist::dtor(&raw mut (*this).not_fully_constructed_worklist_);
-        Worklist::<TraceDescriptor, 512>::dtor(&raw mut (*this).marking_worklist_);
+    pub unsafe fn destroy(this: *mut Self) {
+        Worklist::<*mut HeapObjectHeader, 16>::destroy(&raw mut (*this).retrace_marked_objects_worklist);
+        ExternalMarkingWorklist::destroy(&raw mut (*this).weak_containers_worklist);
+        Worklist::<EphemeronPairItem, 64>::destroy(&raw mut (*this).ephemeron_pairs_for_processing_worklist);
+        Worklist::<EphemeronPairItem, 64>::destroy(&raw mut (*this).discovered_ephemeron_pairs_worklist);
+        Worklist::<ConcurrentMarkingBailoutItem, 64>::destroy(&raw mut (*this).concurrent_marking_bailout_worklist);
+        Worklist::<WeakCallbackItem, 64>::destroy(&raw mut (*this).parallel_weak_callback_worklist);
+        Worklist::<WeakCallbackItem, 16>::destroy(&raw mut (*this).weak_custom_callback_worklist);
+        Worklist::<WeakCallbackItem, 64>::destroy(&raw mut (*this).weak_container_callback_worklist);
+        Worklist::<*mut HeapObjectHeader, 64>::destroy(&raw mut (*this).write_barrier_worklist);
+        Worklist::<*mut HeapObjectHeader, 16>::destroy(&raw mut (*this).previously_not_fully_constructed_worklist);
+        ExternalMarkingWorklist::destroy(&raw mut (*this).not_fully_constructed_worklist);
+        Worklist::<TraceDescriptor, 512>::destroy(&raw mut (*this).marking_worklist);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingWorklists_ExternalMarkingWorklist {
-    pub lock_: Mutex,
-    pub objects_: flat_hash_set_c5c4,
-}
-
-impl MarkingWorklists_ExternalMarkingWorklist {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Mutex::ctor(&raw mut (*this).lock_);
-        (*this).objects_ = flat_hash_set_c5c4::absl_new_5aaa5();
-    }
-}
-
-impl MarkingWorklists {
-    pub const kMutatorThreadId: i32 = 0;
+pub struct ExternalMarkingWorklist {
+    pub lock: Mutex,
+    pub objects: FlatHashSetHeapObjectHeader_2,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingWorklists_WeakCallbackItem {
+pub struct WeakCallbackItem {
     pub callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
     pub parameter: *const rt::c_void,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingWorklists_ConcurrentMarkingBailoutItem {
+pub struct ConcurrentMarkingBailoutItem {
     pub parameter: *const rt::c_void,
     pub callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
     pub bailedout_size: usize,
@@ -144,138 +94,171 @@ pub struct MarkingWorklists_ConcurrentMarkingBailoutItem {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingWorklists_EphemeronPairItem {
+pub struct EphemeronPairItem {
     pub key: *const rt::c_void,
     pub value: *const rt::c_void,
     pub value_desc: TraceDescriptor,
 }
 
+impl ExternalMarkingWorklist {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Mutex::construct(&raw mut (*this).lock);
+        (*this).objects = FlatHashSetHeapObjectHeader_2::new();
+    }
+}
+
 impl MarkingWorklists {
+    pub const MUTATOR_THREAD_ID: i32 = 0;
+
     #[inline]
     pub unsafe fn marking_worklist(this: *mut Self) -> *mut Worklist<TraceDescriptor, 512> {
-        &raw mut (*this).marking_worklist_
+        &raw mut (*this).marking_worklist
     }
 
     #[inline]
-    pub unsafe fn not_fully_constructed_worklist(this: *mut Self) -> *mut MarkingWorklists_ExternalMarkingWorklist {
-        &raw mut (*this).not_fully_constructed_worklist_
+    pub unsafe fn not_fully_constructed_worklist(this: *mut Self) -> *mut ExternalMarkingWorklist {
+        &raw mut (*this).not_fully_constructed_worklist
     }
 
     #[inline]
     pub unsafe fn previously_not_fully_constructed_worklist(
         this: *mut Self,
     ) -> *mut Worklist<*mut HeapObjectHeader, 16> {
-        &raw mut (*this).previously_not_fully_constructed_worklist_
+        &raw mut (*this).previously_not_fully_constructed_worklist
     }
 
     #[inline]
     pub unsafe fn write_barrier_worklist(this: *mut Self) -> *mut Worklist<*mut HeapObjectHeader, 64> {
-        &raw mut (*this).write_barrier_worklist_
+        &raw mut (*this).write_barrier_worklist
     }
 
     #[inline]
-    pub unsafe fn weak_container_callback_worklist(
-        this: *mut Self,
-    ) -> *mut Worklist<MarkingWorklists_WeakCallbackItem, 64> {
-        &raw mut (*this).weak_container_callback_worklist_
+    pub unsafe fn weak_container_callback_worklist(this: *mut Self) -> *mut Worklist<WeakCallbackItem, 64> {
+        &raw mut (*this).weak_container_callback_worklist
     }
 
     #[inline]
-    pub unsafe fn parallel_weak_callback_worklist(
-        this: *mut Self,
-    ) -> *mut Worklist<MarkingWorklists_WeakCallbackItem, 64> {
-        &raw mut (*this).parallel_weak_callback_worklist_
+    pub unsafe fn parallel_weak_callback_worklist(this: *mut Self) -> *mut Worklist<WeakCallbackItem, 64> {
+        &raw mut (*this).parallel_weak_callback_worklist
     }
 
     #[inline]
-    pub unsafe fn weak_custom_callback_worklist(
-        this: *mut Self,
-    ) -> *mut Worklist<MarkingWorklists_WeakCallbackItem, 16> {
-        &raw mut (*this).weak_custom_callback_worklist_
+    pub unsafe fn weak_custom_callback_worklist(this: *mut Self) -> *mut Worklist<WeakCallbackItem, 16> {
+        &raw mut (*this).weak_custom_callback_worklist
     }
 
     #[inline]
     pub unsafe fn concurrent_marking_bailout_worklist(
         this: *mut Self,
-    ) -> *mut Worklist<MarkingWorklists_ConcurrentMarkingBailoutItem, 64> {
-        &raw mut (*this).concurrent_marking_bailout_worklist_
+    ) -> *mut Worklist<ConcurrentMarkingBailoutItem, 64> {
+        &raw mut (*this).concurrent_marking_bailout_worklist
     }
 
     #[inline]
-    pub unsafe fn discovered_ephemeron_pairs_worklist(
-        this: *mut Self,
-    ) -> *mut Worklist<MarkingWorklists_EphemeronPairItem, 64> {
-        &raw mut (*this).discovered_ephemeron_pairs_worklist_
+    pub unsafe fn discovered_ephemeron_pairs_worklist(this: *mut Self) -> *mut Worklist<EphemeronPairItem, 64> {
+        &raw mut (*this).discovered_ephemeron_pairs_worklist
     }
 
     #[inline]
-    pub unsafe fn ephemeron_pairs_for_processing_worklist(
-        this: *mut Self,
-    ) -> *mut Worklist<MarkingWorklists_EphemeronPairItem, 64> {
-        &raw mut (*this).ephemeron_pairs_for_processing_worklist_
+    pub unsafe fn ephemeron_pairs_for_processing_worklist(this: *mut Self) -> *mut Worklist<EphemeronPairItem, 64> {
+        &raw mut (*this).ephemeron_pairs_for_processing_worklist
     }
 
     #[inline]
-    pub unsafe fn weak_containers_worklist(this: *mut Self) -> *mut MarkingWorklists_ExternalMarkingWorklist {
-        &raw mut (*this).weak_containers_worklist_
+    pub unsafe fn weak_containers_worklist(this: *mut Self) -> *mut ExternalMarkingWorklist {
+        &raw mut (*this).weak_containers_worklist
     }
 
     #[inline]
     pub unsafe fn retrace_marked_objects_worklist(this: *mut Self) -> *mut Worklist<*mut HeapObjectHeader, 16> {
-        &raw mut (*this).retrace_marked_objects_worklist_
+        &raw mut (*this).retrace_marked_objects_worklist
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingWorklists_ExternalMarkingWorklist_ConditionalMutexGuard_1 {
-    pub guard_: LockGuard<Mutex>,
+pub struct ConditionalMutexGuard {
+    pub guard: LockGuard<Mutex>,
 }
 
-impl rt::Destroy for MarkingWorklists_ExternalMarkingWorklist_ConditionalMutexGuard_1 {
+impl ConditionalMutexGuard {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { LockGuard::<Mutex>::destroy(&raw mut (*this).guard); }
+
+    #[inline]
+    pub unsafe fn new(lock: *mut Mutex) -> Self { Self { guard: LockGuard::<Mutex>::new(lock) } }
+}
+
+impl rt::Destroy for ConditionalMutexGuard {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MarkingWorklists_ExternalMarkingWorklist_ConditionalMutexGuard_1) {
-        MarkingWorklists_ExternalMarkingWorklist_ConditionalMutexGuard_1::dtor(this)
-    }
+    unsafe fn destroy(this: *mut ConditionalMutexGuard) { ConditionalMutexGuard::destroy(this) }
 }
 
-impl MarkingWorklists_ExternalMarkingWorklist_ConditionalMutexGuard_1 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { LockGuard::<Mutex>::base_dtor_4ba6f(&raw mut (*this).guard_); }
-
-    #[inline]
-    pub unsafe fn new(lock: *mut Mutex) -> Self { Self { guard_: LockGuard::<Mutex>::new(lock) } }
-}
-
-impl MarkingWorklists_ExternalMarkingWorklist {
-    pub unsafe fn Push_1(this: *mut Self, object: *mut HeapObjectHeader) {
-        let _guard =
-            rt::scoped(MarkingWorklists_ExternalMarkingWorklist_ConditionalMutexGuard_1::new(&raw mut (*this).lock_));
-        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::container_internal_insert_HeapObjectHeader_ptr_3141_5a020(&raw mut (*this).objects_.base, object);
+impl ExternalMarkingWorklist {
+    pub unsafe fn push(this: *mut Self, object: *mut HeapObjectHeader) {
+        let _guard = rt::scoped(ConditionalMutexGuard::new(&raw mut (*this).lock));
+        raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::insert_2(&raw mut (*this).objects.base, object);
     }
 
-    pub unsafe fn Contains_1(this: *mut Self, object: *mut HeapObjectHeader) -> bool {
-        let _guard =
-            rt::scoped(MarkingWorklists_ExternalMarkingWorklist_ConditionalMutexGuard_1::new(&raw mut (*this).lock_));
-        container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>(&container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::container_internal_find_T_3509_8cf2b(&raw mut (*this).objects_.base, &raw const object), &container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end::<*mut HeapObjectHeader>(&raw mut (*this).objects_.base))
+    pub unsafe fn contains_atomic(this: *mut Self, object: *mut HeapObjectHeader) -> bool {
+        let _guard = rt::scoped(ConditionalMutexGuard::new(&raw mut (*this).lock));
+        ne::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>(
+            &raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::find::<
+                *mut HeapObjectHeader,
+                *mut HeapObjectHeader,
+                (),
+                (),
+                HashEqHash<*mut HeapObjectHeader>,
+            >(&raw mut (*this).objects.base, &raw const object),
+            &raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end::<*mut HeapObjectHeader>(
+                &raw mut (*this).objects.base,
+            ),
+        )
     }
 
-    pub unsafe fn Extract_1(ret: *mut flat_hash_set_c5c4, this: *mut Self) {
-        let _guard =
-            rt::scoped(MarkingWorklists_ExternalMarkingWorklist_ConditionalMutexGuard_1::new(&raw mut (*this).lock_));
-        *ret = flat_hash_set_c5c4::absl_new_5aaa5();
+    pub unsafe fn extract(ret: *mut FlatHashSetHeapObjectHeader_2, this: *mut Self) {
+        let _guard = rt::scoped(ConditionalMutexGuard::new(&raw mut (*this).lock));
+        *ret = FlatHashSetHeapObjectHeader_2::new();
         let _extracted = rt::guard(ret);
-        swap_1038(ret, &raw mut (*this).objects_);
+        swap_ref_2::<
+            FlatHashSetHeapObjectHeader_2,
+            true,
+            *mut HeapObjectHeader,
+            HashEqHash<*mut HeapObjectHeader>,
+            HashEqEq<*mut HeapObjectHeader>,
+        >(ret, &raw mut (*this).objects);
         core::mem::forget(_extracted);
     }
 
-    pub unsafe fn Clear_0(this: *mut Self) {
-        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::container_internal_clear_c62d9(&raw mut (*this).objects_.base);
+    pub unsafe fn clear(this: *mut Self) {
+        raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::clear::<true, 8>(&raw mut (*this).objects.base);
     }
 
-    pub unsafe fn IsEmpty_0(this: *mut Self) -> bool {
-        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::empty(
-            &raw const (*this).objects_.base,
-        )
+    pub unsafe fn is_empty(this: *mut Self) -> bool {
+        raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::empty(&raw const (*this).objects.base)
+    }
+}
+
+impl MarkingWorklists {
+    pub unsafe fn clear_for_testing(this: *mut Self) {
+        Worklist::<TraceDescriptor, 512>::clear(&raw mut (*this).marking_worklist);
+        ExternalMarkingWorklist::clear(&raw mut (*this).not_fully_constructed_worklist);
+        Worklist::<*mut HeapObjectHeader, 16>::clear(&raw mut (*this).previously_not_fully_constructed_worklist);
+        Worklist::<*mut HeapObjectHeader, 64>::clear(&raw mut (*this).write_barrier_worklist);
+        Worklist::<WeakCallbackItem, 64>::clear(&raw mut (*this).weak_container_callback_worklist);
+        Worklist::<WeakCallbackItem, 64>::clear(&raw mut (*this).parallel_weak_callback_worklist);
+        Worklist::<WeakCallbackItem, 16>::clear(&raw mut (*this).weak_custom_callback_worklist);
+        Worklist::<ConcurrentMarkingBailoutItem, 64>::clear(&raw mut (*this).concurrent_marking_bailout_worklist);
+        Worklist::<EphemeronPairItem, 64>::clear(&raw mut (*this).discovered_ephemeron_pairs_worklist);
+        Worklist::<EphemeronPairItem, 64>::clear(&raw mut (*this).ephemeron_pairs_for_processing_worklist);
+        Worklist::<*mut HeapObjectHeader, 16>::clear(&raw mut (*this).retrace_marked_objects_worklist);
+    }
+}
+
+impl ExternalMarkingWorklist {
+    pub unsafe fn destroy(this: *mut Self) {
+        FlatHashSetHeapObjectHeader_2::destroy(&raw mut (*this).objects);
+        Mutex::destroy(&raw mut (*this).lock);
     }
 }

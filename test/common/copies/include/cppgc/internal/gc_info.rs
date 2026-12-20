@@ -4,12 +4,6 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, GCInfoTrait, gc_info_section};
-use crate::test_::inspector::devtools_session::DevToolsSession;
+use crate::include::cppgc::internal::gc_info::{GCInfo, GC_INFO_MANAGED_GLOBAL_WRAPPABLE};
 
-impl GCInfoTrait<DevToolsSession> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_7a613() -> u16 { GCInfoTableSection::Index(GCInfoTrait_DevToolsSession_gc_info.p()) }
-}
-
-pub static GCInfoTrait_DevToolsSession_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 196);
+pub static GC_INFO: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 196);

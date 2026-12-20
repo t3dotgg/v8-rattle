@@ -4,12 +4,12 @@
 //
 // From src/compiler/code-assembler.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::sstream::stringstream;
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::sstream::basic_stringstream;
 use crate::lib::string::basic_string;
 use crate::src::codegen::tnode::TNode;
-use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssembler_CheckedNode};
+use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerCheckedNode};
 use crate::src::objects::objects::Object;
 use crate::src::objects::transitions::TransitionArray;
 use crate::src::zone::zone::Zone;
@@ -17,57 +17,55 @@ use rt::offset_of;
 
 impl CodeAssembler {
     #[inline]
-    pub unsafe fn Parameter_TransitionArray(
+    pub unsafe fn parameter_transition_array(
         this: *mut Self,
         value: i32,
         loc: SourceLocation,
     ) -> TNode<TransitionArray> {
-        rt::local!(message, stringstream);
-        stringstream::ctor(message);
-        let _message = rt::guard(message);
-        ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr(
-                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        rt::object!(message = basic_stringstream::construct());
+        basic_ostream::shl_i32(
+            print_str(
+                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            ostream::op_shl_usize(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            basic_ostream::shl_usize(
+                print_str(
+                    print_str(
+                        print_str(
+                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
                             c" at ".as_ptr(),
                         ),
-                        loc.FileName(),
+                        loc.file_name(),
                     ),
                     c":".as_ptr(),
                 ),
-                loc.Line(),
+                loc.line(),
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, basic_string<i8>);
-            stringstream::str__const(t_1.p(), message);
-            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            rt::temp!(t, basic_string<i8>);
+            basic_stringstream::str(t.p(), message);
+            <basic_string<i8>>::size(t.live()).wrapping_add(1)
         };
-        let message_dup = Zone::internal_AllocateArray_usize_115_61ec7::<i8>(Self::zone(this), buf_size);
+        let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
-                    stringstream::str__const(t_2.p(), message);
-                    t_2.live()
+                rt::va!(<basic_string<i8>>::c_str({
+                    basic_stringstream::str(t.p(), message);
+                    t.live()
                 })),
             );
         }
-        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_TransitionArray(&mut Self::Cast(
+        <CodeAssemblerCheckedNode<Object, false>>::to_transition_array_t_node(&mut Self::cast(
             this,
-            Self::UntypedParameter(this, value),
+            Self::untyped_parameter(this, value),
             message_dup,
         ))
     }

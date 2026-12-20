@@ -14,19 +14,41 @@
 //
 // From third_party/abseil-cpp/absl/status/internal/statusor_internal.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::in_place::in_place_t;
-use crate::lib::__vector::vector::__Cr_vector_a38e9;
-use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::list::__Cr_list_f801f;
-use crate::lib::string::basic_string;
+use crate::experimental::fuzztests::modules_fuzztest;
+use crate::experimental::fuzztests::modules_fuzztest::New;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::lib::array::array;
+use crate::lib::list::{ListI32Allocator, list};
+use crate::lib::memory::allocator;
+use crate::lib::optional::OptionalStringBasicString;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::__Cr_tuple_39ed7;
-use crate::third_party::abseil_cpp::absl::status::status::Status;
-use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr, ThrowBadStatusOrAccess};
+use crate::lib::tuple::{TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8, tuple, tuple_2, tuple_3, tuple_4};
+use crate::lib::utility::in_place_t;
+use crate::lib::vector::{VectorI32Allocator, vector};
+use crate::third_party::abseil_cpp::absl::status::status::{NewCopy, Status};
+use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr, throw_bad_status_or_access};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+#[cfg(feature = "unittests")]
+use crate::lib::list::{ListElementOfImplCorpusTypeTupleVariantTupleAllocator, ListVariant};
+#[cfg(feature = "unittests")]
+use crate::lib::variant::VariantTupleListTupleVariantTupleListTuple;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::list::ListTuple;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::variant::{
+    VariantElementOfImplCorpusTypeTupleTuple, VariantElementOfImplCorpusTypeVariantTuple,
+};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::common::remote_file::RemoteFile;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::common::remote_file_oss::LocalRemoteFile;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
+#[cfg(feature = "v8")]
+use crate::lib::variant::{VariantElementOfImplCorpusTypeI8, VariantI32};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -37,243 +59,404 @@ pub struct Helper {
 /// Construct an instance of T in `p` through placement new, passing Args... to
 /// the constructor.
 /// This abstraction is here mostly for the gcc performance fix.
-pub unsafe fn PlacementNew<T: Copy>(p: *mut rt::c_void, value: T) { rt::new_at(p as *mut T, value); }
+pub unsafe fn placement_new<T: Copy>(p: *mut rt::c_void, value: T) { rt::new_at(p as *mut T, value); }
 
 /// Helper base class to hold the data and all operations.
 /// We move all this to a base class to allow mixing with the appropriate
 /// TraitsBase specialization.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_statusor_StatusOrData_c3f43<T> {
-    pub status_: Status,
-    pub data_: T,
+pub struct StatusOrData<T> {
+    pub status: Status,
+    pub data: T,
 }
 
-impl<T: Copy> internal_statusor_StatusOrData_c3f43<T> {
+impl<T: Copy> StatusOrData<T> {
     /// When T is const, we need some non-const object we can cast to void* for
-    /// the placement new. dummy_ is that object.
+    /// the placement new. dummy is that object.
     #[inline(always)]
-    pub unsafe fn dummy_(&self) -> *mut StatusOrData_Dummy<T> { &raw const self.data_ as *mut StatusOrData_Dummy<T> }
+    pub unsafe fn dummy(&self) -> *mut StatusOrDataDummy<T> { &raw const self.data as *mut StatusOrDataDummy<T> }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_statusor_StatusOrData_af54d<T> {
-    pub status_: Status,
+pub struct StatusOrData_2<T> {
+    pub status: Status,
     /// When T is const, we need some non-const object we can cast to void* for
-    /// the placement new. dummy_ is that object.
-    pub dummy_: StatusOrData_Dummy<T>,
+    /// the placement new. dummy is that object.
+    pub dummy: StatusOrDataDummy<T>,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl<T: Copy> internal_statusor_StatusOrData_af54d<T> {
+impl<T: Copy> StatusOrData_2<T> {
     #[inline(always)]
-    pub unsafe fn data_(&self) -> *mut T { &raw const self.dummy_ as *mut T }
+    pub unsafe fn data(&self) -> *mut T { &raw const self.dummy as *mut T }
 }
 
-pub type StatusOrData_array_i32_4 = internal_statusor_StatusOrData_c3f43<__Cr_array_b7f31<i32, 4>>;
+pub type StatusOrDataI32Array = StatusOrData<array<i32, 4>>;
 
-pub type StatusOrData_array_u8_16 = internal_statusor_StatusOrData_c3f43<__Cr_array_b7f31<u8, 16>>;
+pub type StatusOrDataU8Array = StatusOrData<array<u8, 16>>;
 
-pub type StatusOrData_string_view = internal_statusor_StatusOrData_c3f43<basic_string_view<i8, char_traits_i8>>;
-
-pub type StatusOrData_tuple_string = internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<basic_string<i8>>>;
+pub type StatusOrDataStringView = StatusOrData<basic_string_view<i8, CharTraitsI8>>;
 
 #[cfg(feature = "unittests")]
-pub type StatusOrData_tuple_tuple_CopyableAny =
-    internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
+pub type StatusOrDataCopyableAnyTuple = StatusOrData<tuple_2<CopyableAny, CopyableAny>>;
 
-pub type StatusOrData_4cde = internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
+#[cfg(feature = "unittests")]
+pub type StatusOrDataElementOfImplCorpusTypeTupleCopyableAny =
+    StatusOrData<tuple_2<ElementOfImplCorpusType, CopyableAny>>;
 
-impl<T: Copy> internal_statusor_StatusOrData_c3f43<T> {
-    #[inline]
-    pub unsafe fn MaybeMoveData(this: *mut Self) -> *mut T { &raw mut (*this).data_ }
+pub type StatusOrDataElementOfImplCorpusTypeTupleU8 = StatusOrData<tuple_2<ElementOfImplCorpusType, u8>>;
 
-    #[inline]
-    pub unsafe fn internal_statusor_ctor_in_place_t_T_330_4587f(this: *mut Self, p1: in_place_t, args: T) {
-        (*this).data_ = args;
-        Self::MakeStatus(this);
-    }
+pub type StatusOrDataI32ListTuple = StatusOrData<tuple_2<ListI32Allocator, ListI32Allocator>>;
 
-    #[inline]
-    pub unsafe fn internal_statusor_ctor_in_place_t_T_330_3a1eb(this: *mut Self, p1: in_place_t, args: *mut T) {
-        (*this).data_ = *args;
-        Self::MakeStatus(this);
-    }
+#[cfg(feature = "unittests")]
+pub type StatusOrDataElementOfImplCorpusTypeTupleVariantTupleListTuple = StatusOrData<
+    tuple_2<
+        ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+        ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+    >,
+>;
 
-    #[inline]
-    pub unsafe fn internal_statusor_ctor_Status_ref_338_47697(this: *mut Self, v: *mut Status) {
-        (*this).status_ = Status::absl_new_Status_ref_58f20(v);
-        Self::EnsureNotOk(this);
-    }
+#[cfg(feature = "unittests")]
+pub type StatusOrDataTuple = StatusOrData<tuple_2<ListVariant, ElementOfImplCorpusType>>;
 
-    #[inline]
-    pub unsafe fn internal_statusor_ctor_Status_ref_338_c1c07(this: *mut Self, v: *const Status) {
-        (*this).status_ = Status::absl_new_Status_ref_6cf16(v);
-        Self::EnsureNotOk(this);
-    }
+pub type StatusOrDataString = StatusOrData<tuple<basic_string<i8>>>;
 
-    #[inline]
-    pub unsafe fn internal_statusor_dtor_de2c7(this: *mut Self) {
-        if Self::ok(this) {
-            Status::dtor(&raw mut (*this).status_);
-        } else {
-            Status::dtor(&raw mut (*this).status_);
-        }
-    }
+#[cfg(feature = "unittests")]
+pub type StatusOrDataCopyableAnyTupleTuple = StatusOrData<tuple<tuple<CopyableAny>>>;
 
-    #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { Status::ok(&raw const (*this).status_) }
+pub type StatusOrDataElementOfImplCorpusTypeTupleTuple = StatusOrData<tuple<tuple<usize>>>;
 
-    #[inline]
-    pub unsafe fn EnsureOk(this: *const Self) {
-        if !Self::ok(this) {
-            Helper::Crash(&raw const (*this).status_);
-        }
-    }
+#[cfg(feature = "unittests")]
+pub type StatusOrDataElementOfImplCorpusTypeTupleVariantTupleVariantTuple =
+    StatusOrData<tuple_2<VariantElementOfImplCorpusTypeTupleTuple, bool>>;
 
-    #[inline]
-    pub unsafe fn EnsureNotOk(this: *mut Self) {
-        if Self::ok(this) {
-            Helper::HandleInvalidStatusCtorArg(&raw mut (*this).status_);
-        }
-    }
+pub type StatusOrDataI32VectorTuple = StatusOrData<tuple_2<VectorI32Allocator, i32>>;
 
-    /// Construct the status (ie. status_) through placement new with the passed
-    /// argument.
-    #[inline]
-    pub unsafe fn MakeStatus(this: *mut Self) {
-        PlacementNew::<Status>(&raw mut (*this).status_ as *mut rt::c_void, Status::new());
-    }
+pub type StatusOrDataU8Tuple = StatusOrData<tuple_2<u8, ElementOfImplCorpusType>>;
 
-    #[inline]
-    pub unsafe fn MakeStatus_Status_ref(this: *mut Self, args: *mut Status) {
-        PlacementNew::<Status>(&raw mut (*this).status_ as *mut rt::c_void, Status::absl_new_Status_ref_58f20(args));
-    }
-}
-
-impl<T: Copy> internal_statusor_StatusOrData_af54d<T> {
-    #[inline]
-    pub unsafe fn ctor_in_place_t(this: *mut Self, p1: in_place_t, args: T) {
-        *(*this).data_() = args;
-        Self::MakeStatus(this);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, v: *const Status) {
-        (*this).status_ = Status::absl_new_Status_ref_6cf16(v);
-        Self::EnsureNotOk(this);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if Self::ok(this) {
-            Status::dtor(&raw mut (*this).status_);
-        } else {
-            Status::dtor(&raw mut (*this).status_);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { Status::ok(&raw const (*this).status_) }
-
-    #[inline]
-    pub unsafe fn EnsureOk(this: *const Self) {
-        if !Self::ok(this) {
-            Helper::Crash(&raw const (*this).status_);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn EnsureNotOk(this: *mut Self) {
-        if Self::ok(this) {
-            Helper::HandleInvalidStatusCtorArg(&raw mut (*this).status_);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn MakeStatus(this: *mut Self) {
-        PlacementNew::<Status>(&raw mut (*this).status_ as *mut rt::c_void, Status::new());
-    }
-}
-
-impl<T: Copy> internal_statusor_StatusOrData_c3f43<__Cr_list_f801f<T, allocator<T>>> {
-    #[inline]
-    pub unsafe fn internal_statusor_ctor_in_place_t_T_330_0a6c7(
-        this: *mut Self,
-        p1: in_place_t,
-        args: *mut __Cr_list_f801f<T, allocator<T>>,
-    ) {
-        __Cr_list_f801f::<T, allocator<T>>::__Cr_ctor_T_4486f(&raw mut (*this).data_, args);
-        Self::MakeStatus(this);
-    }
-
-    #[inline]
-    pub unsafe fn internal_statusor_dtor_40bcb(this: *mut Self) {
-        if Self::ok(this) {
-            Status::dtor(&raw mut (*this).status_);
-            __Cr_list_f801f::<T, allocator<T>>::__Cr_dtor_abdb5(&raw mut (*this).data_);
-        } else {
-            Status::dtor(&raw mut (*this).status_);
-        }
-    }
-}
-
-impl<T: Copy> internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<__Cr_list_f801f<T, allocator<T>>>> {
-    #[inline]
-    pub unsafe fn internal_statusor_ctor_in_place_t_T_330_30851(
-        this: *mut Self,
-        p1: in_place_t,
-        args: *mut __Cr_tuple_39ed7<__Cr_list_f801f<T, allocator<T>>>,
-    ) {
-        __Cr_tuple_39ed7::<__Cr_list_f801f<T, allocator<T>>>::ctor(&raw mut (*this).data_, args);
-        Self::MakeStatus(this);
-    }
-}
-
-impl<T: Copy> internal_statusor_StatusOrData_c3f43<__Cr_vector_a38e9<T, allocator<T>>> {
-    #[inline]
-    pub unsafe fn internal_statusor_ctor_in_place_t_T_330_959e5(
-        this: *mut Self,
-        p1: in_place_t,
-        args: *mut __Cr_vector_a38e9<T, allocator<T>>,
-    ) {
-        (*this).data_ = __Cr_vector_a38e9::<T, allocator<T>>::__Cr_new_T_8c437(args);
-        Self::MakeStatus(this);
-    }
-
-    #[inline]
-    pub unsafe fn internal_statusor_dtor_6459b(this: *mut Self) {
-        if Self::ok(this) {
-            Status::dtor(&raw mut (*this).status_);
-            __Cr_vector_a38e9::<T, allocator<T>>::__Cr_dtor_6810b(&raw mut (*this).data_);
-        } else {
-            Status::dtor(&raw mut (*this).status_);
-        }
-    }
-}
-
-/// data_ is active iff status_.ok()==true
+/// data is active iff status.ok()==true
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StatusOrData_Dummy<T> {
+pub struct StatusOrDataDummy<T> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type StatusOrData_array_i32_4_Dummy = StatusOrData_Dummy<__Cr_array_b7f31<i32, 4>>;
+impl<T: Copy> StatusOrData<T> {
+    #[inline]
+    pub unsafe fn maybe_move_data(this: *mut Self) -> *mut T { &raw mut (*this).data }
 
-pub type StatusOrData_array_u8_16_Dummy = StatusOrData_Dummy<__Cr_array_b7f31<u8, 16>>;
+    #[inline]
+    pub unsafe fn construct_in_place_t_2(this: *mut Self, p1: in_place_t, args: T) {
+        (*this).data = args;
+        Self::make_status(this);
+    }
 
-pub type StatusOrData_string_view_Dummy = StatusOrData_Dummy<basic_string_view<i8, char_traits_i8>>;
+    #[inline]
+    pub unsafe fn construct_in_place_t(this: *mut Self, p1: in_place_t, args: *mut T)
+    where
+        T: ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        <T as ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
+            &raw mut (*this).data,
+            args,
+        );
+        Self::make_status(this);
+    }
 
-pub type StatusOrData_tuple_string_Dummy = StatusOrData_Dummy<__Cr_tuple_39ed7<basic_string<i8>>>;
+    #[inline]
+    pub unsafe fn construct_in_place_t_3<U: Copy>(this: *mut Self, p1: in_place_t, args: U)
+    where
+        T: New<U, false, (), (), (), false>,
+    {
+        (*this).data = <T as New<U, false, (), (), (), false>>::new(args);
+        Self::make_status(this);
+    }
+
+    #[inline]
+    pub unsafe fn construct_in_place_t_move(this: *mut Self, p1: in_place_t, args: *mut T) {
+        (*this).data = *args;
+        Self::make_status(this);
+    }
+
+    #[inline]
+    pub unsafe fn construct_from_status<U: Copy>(this: *mut Self, v: U)
+    where
+        Status: NewCopy<U>,
+    {
+        (*this).status = <Status as NewCopy<U>>::new_copy(v);
+        Self::ensure_not_ok(this);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_2(this: *mut Self) {
+        if Self::ok(this) {
+            Status::destroy(&raw mut (*this).status);
+        } else {
+            Status::destroy(&raw mut (*this).status);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        T: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+    {
+        if Self::ok(this) {
+            Status::destroy(&raw mut (*this).status);
+            <T as modules_fuzztest::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).data);
+        } else {
+            Status::destroy(&raw mut (*this).status);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ok(this: *const Self) -> bool { Status::ok(&raw const (*this).status) }
+
+    #[inline]
+    pub unsafe fn ensure_ok(this: *const Self) {
+        if !Self::ok(this) {
+            Helper::crash(&raw const (*this).status);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ensure_not_ok(this: *mut Self) {
+        if Self::ok(this) {
+            Helper::handle_invalid_status_ctor_arg(&raw mut (*this).status);
+        }
+    }
+
+    /// Construct the status (ie. status) through placement new with the passed
+    /// argument.
+    #[inline]
+    pub unsafe fn make_status(this: *mut Self) {
+        placement_new::<Status>(&raw mut (*this).status as *mut rt::c_void, Status::new());
+    }
+
+    #[inline]
+    pub unsafe fn make_status_status(this: *mut Self, args: *mut Status) {
+        placement_new::<Status>(&raw mut (*this).status as *mut rt::c_void, Status::new_move(args));
+    }
+}
+
+impl<T: Copy> StatusOrData_2<T> {
+    #[inline]
+    pub unsafe fn construct_in_place_t(this: *mut Self, p1: in_place_t, args: T) {
+        *(*this).data() = args;
+        Self::make_status(this);
+    }
+
+    #[inline]
+    pub unsafe fn construct<U: Copy>(this: *mut Self, v: U)
+    where
+        Status: NewCopy<U>,
+    {
+        (*this).status = <Status as NewCopy<U>>::new_copy(v);
+        Self::ensure_not_ok(this);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        if Self::ok(this) {
+            Status::destroy(&raw mut (*this).status);
+        } else {
+            Status::destroy(&raw mut (*this).status);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ok(this: *const Self) -> bool { Status::ok(&raw const (*this).status) }
+
+    #[inline]
+    pub unsafe fn ensure_ok(this: *const Self) {
+        if !Self::ok(this) {
+            Helper::crash(&raw const (*this).status);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ensure_not_ok(this: *mut Self) {
+        if Self::ok(this) {
+            Helper::handle_invalid_status_ctor_arg(&raw mut (*this).status);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn make_status(this: *mut Self) {
+        placement_new::<Status>(&raw mut (*this).status as *mut rt::c_void, Status::new());
+    }
+}
+
+impl<T: Copy> StatusOrData<list<T, allocator<T>>> {
+    #[inline]
+    pub unsafe fn destroy_3(this: *mut Self) {
+        if Self::ok(this) {
+            Status::destroy(&raw mut (*this).status);
+            list::<T, allocator<T>>::destroy(&raw mut (*this).data);
+        } else {
+            Status::destroy(&raw mut (*this).status);
+        }
+    }
+}
+
+impl<T: Copy> StatusOrData<tuple_2<list<T, allocator<T>>, list<T, allocator<T>>>> {
+    #[inline]
+    pub unsafe fn destroy_4(this: *mut Self) {
+        if Self::ok(this) {
+            Status::destroy(&raw mut (*this).status);
+            tuple_2::<list<T, allocator<T>>, list<T, allocator<T>>>::destroy_3(&raw mut (*this).data);
+        } else {
+            Status::destroy(&raw mut (*this).status);
+        }
+    }
+}
+
+impl<T: Copy, U: Copy> StatusOrData<tuple_2<T, U>> {
+    #[inline]
+    pub unsafe fn destroy_5(this: *mut Self)
+    where
+        T: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+    {
+        if Self::ok(this) {
+            Status::destroy(&raw mut (*this).status);
+            tuple_2::<T, U>::destroy_4(&raw mut (*this).data);
+        } else {
+            Status::destroy(&raw mut (*this).status);
+        }
+    }
+}
+
+pub trait Construct_3<U>: Sized {
+    unsafe fn construct(this: *mut Self, other: *mut StatusOrData<U>);
+}
 
 #[cfg(feature = "unittests")]
-pub type StatusOrData_tuple_tuple_CopyableAny_Dummy =
-    StatusOrData_Dummy<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
+impl Construct_3<*mut LocalRemoteFile> for StatusOrData<*mut RemoteFile> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, other: *mut StatusOrData<*mut LocalRemoteFile>) {
+        StatusOrData::<*mut RemoteFile>::construct(this, other)
+    }
+}
 
-pub type StatusOrData_4cde_Dummy = StatusOrData_Dummy<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
+#[cfg(feature = "unittests")]
+impl Construct_3<basic_string<i8>> for StatusOrData<OptionalStringBasicString> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, other: *mut StatusOrData<basic_string<i8>>) {
+        StatusOrData::<OptionalStringBasicString>::construct(this, other)
+    }
+}
+
+pub trait Construct<T, Args0>: Sized {
+    unsafe fn construct(this: *mut Self, p1: in_place_t, args: T);
+}
+
+impl<T: Copy> Construct<T, T> for StatusOrData_2<T> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, p1: in_place_t, args: T) {
+        StatusOrData_2::<T>::construct_in_place_t(this, p1, args)
+    }
+}
+
+impl<T: Copy> Construct<*mut T, T> for StatusOrData<T>
+where
+    T: ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, p1: in_place_t, args: *mut T) {
+        StatusOrData::<T>::construct_in_place_t(this, p1, args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Construct<*const [i8; 12], *const [i8; 12]> for StatusOrDataStringView {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, p1: in_place_t, args: *const [i8; 12]) {
+        StatusOrDataStringView::construct_in_place_t_i8(this, p1, args)
+    }
+}
+
+pub trait Construct_2<T>: Sized {
+    unsafe fn construct(this: *mut Self, v: T);
+}
+
+impl<U: Copy, T: Copy> Construct_2<U> for StatusOrData<T>
+where
+    Status: NewCopy<U>,
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, v: U) { StatusOrData::<T>::construct_from_status::<U>(this, v) }
+}
+
+impl<U: Copy, T: Copy> Construct_2<U> for StatusOrData_2<T>
+where
+    Status: NewCopy<U>,
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, v: U) { StatusOrData_2::<T>::construct::<U>(this, v) }
+}
+
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
+impl<T: Copy> Destroy for StatusOrData_2<T> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { StatusOrData_2::<T>::destroy(this) }
+}
+
+impl<T: Copy> Destroy for StatusOrData<T>
+where
+    T: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { StatusOrData::<T>::destroy(this) }
+}
+
+pub type StatusOrDataDummyI32Array = StatusOrDataDummy<array<i32, 4>>;
+
+pub type StatusOrDataDummyU8Array = StatusOrDataDummy<array<u8, 16>>;
+
+pub type StatusOrDataDummyStringView = StatusOrDataDummy<basic_string_view<i8, CharTraitsI8>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOrDataDummyCopyableAnyTuple = StatusOrDataDummy<tuple_2<CopyableAny, CopyableAny>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOrDataDummyElementOfImplCorpusTypeTupleCopyableAny =
+    StatusOrDataDummy<tuple_2<ElementOfImplCorpusType, CopyableAny>>;
+
+pub type StatusOrDataDummyElementOfImplCorpusTypeTupleU8 = StatusOrDataDummy<tuple_2<ElementOfImplCorpusType, u8>>;
+
+pub type StatusOrDataDummyI32ListTuple = StatusOrDataDummy<tuple_2<ListI32Allocator, ListI32Allocator>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOrDataDummyElementOfImplCorpusTypeTupleVariantTupleListTuple = StatusOrDataDummy<
+    tuple_2<
+        ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+        ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+    >,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOrDataDummyTuple = StatusOrDataDummy<tuple_2<ListVariant, ElementOfImplCorpusType>>;
+
+pub type StatusOrDataDummyString = StatusOrDataDummy<tuple<basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOrDataDummyCopyableAnyTupleTuple = StatusOrDataDummy<tuple<tuple<CopyableAny>>>;
+
+pub type StatusOrDataDummyElementOfImplCorpusTypeTupleTuple = StatusOrDataDummy<tuple<tuple<usize>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOrDataDummyElementOfImplCorpusTypeTupleVariantTupleVariantTuple =
+    StatusOrDataDummy<tuple_2<VariantElementOfImplCorpusTypeTupleTuple, bool>>;
+
+pub type StatusOrDataDummyI32VectorTuple = StatusOrDataDummy<tuple_2<VectorI32Allocator, i32>>;
+
+pub type StatusOrDataDummyU8Tuple = StatusOrDataDummy<tuple_2<u8, ElementOfImplCorpusType>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -282,72 +465,253 @@ pub struct OperatorBase<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type OperatorBase_array_i32_4 = OperatorBase<__Cr_array_b7f31<i32, 4>>;
+pub type OperatorBaseI32Array = OperatorBase<array<i32, 4>>;
 
-pub type OperatorBase_array_u8_16 = OperatorBase<__Cr_array_b7f31<u8, 16>>;
-
-pub type OperatorBase_tuple_string = OperatorBase<__Cr_tuple_39ed7<basic_string<i8>>>;
+pub type OperatorBaseU8Array = OperatorBase<array<u8, 16>>;
 
 #[cfg(feature = "unittests")]
-pub type OperatorBase_tuple_tuple_CopyableAny = OperatorBase<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
+pub type OperatorBaseCopyableAnyTuple = OperatorBase<tuple_2<CopyableAny, CopyableAny>>;
 
-pub type OperatorBase_f7c8 = OperatorBase<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
+#[cfg(feature = "unittests")]
+pub type OperatorBaseElementOfImplCorpusTypeTupleCopyableAny =
+    OperatorBase<tuple_2<ElementOfImplCorpusType, CopyableAny>>;
+
+pub type OperatorBaseElementOfImplCorpusTypeTupleU8 = OperatorBase<tuple_2<ElementOfImplCorpusType, u8>>;
+
+pub type OperatorBaseI32ListTuple = OperatorBase<tuple_2<ListI32Allocator, ListI32Allocator>>;
+
+#[cfg(feature = "unittests")]
+pub type OperatorBaseElementOfImplCorpusTypeTupleVariantTupleListTuple = OperatorBase<
+    tuple_2<
+        ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+        ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+    >,
+>;
+
+#[cfg(feature = "unittests")]
+pub type OperatorBaseTuple = OperatorBase<tuple_2<ListVariant, ElementOfImplCorpusType>>;
+
+pub type OperatorBaseString = OperatorBase<tuple<basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
+pub type OperatorBaseCopyableAnyTupleTuple = OperatorBase<tuple<tuple<CopyableAny>>>;
+
+pub type OperatorBaseElementOfImplCorpusTypeTupleTuple = OperatorBase<tuple<tuple<usize>>>;
+
+#[cfg(feature = "unittests")]
+pub type OperatorBaseElementOfImplCorpusTypeTupleVariantTupleVariantTuple =
+    OperatorBase<tuple_2<VariantElementOfImplCorpusTypeTupleTuple, bool>>;
+
+pub type OperatorBaseI32VectorTuple = OperatorBase<tuple_2<VectorI32Allocator, i32>>;
+
+pub type OperatorBaseU8Tuple = OperatorBase<tuple_2<u8, ElementOfImplCorpusType>>;
 
 impl<T: Copy> OperatorBase<T> {
     #[inline]
-    pub unsafe fn self_<U: Copy>(this: *mut Self) -> *mut U { this as *mut U }
+    pub unsafe fn self_mut<U: Copy>(this: *mut Self) -> *mut U { this as *mut U }
 
     #[inline]
-    pub unsafe fn internal_statusor_op_deref_a93c3(this: *mut Self) -> *mut T {
-        internal_statusor_StatusOrData_c3f43::<T>::EnsureOk(
-            Self::self_::<StatusOr<T>>(this) as *const internal_statusor_StatusOrData_c3f43<T>
+    pub unsafe fn deref_mut(this: *mut Self) -> *mut T {
+        StatusOrData::<T>::ensure_ok(Self::self_mut::<StatusOr<T>>(this) as *const StatusOrData<T>);
+        &raw mut (*Self::self_mut::<StatusOr<T>>(this)).base.data
+    }
+
+    #[inline]
+    pub unsafe fn deref_mut_3(this: *mut Self) -> *mut T {
+        StatusOrData_2::<T>::ensure_ok(
+            Self::self_mut::<StatusOr<T, StatusOrData_2<T>>>(this) as *const StatusOrData_2<T>
         );
-        &raw mut (*Self::self_::<StatusOr<T>>(this)).base.data_
+        (*Self::self_mut::<StatusOr<T, StatusOrData_2<T>>>(this)).base.data()
     }
 
     #[inline]
-    pub unsafe fn internal_statusor_op_deref_c126d(this: *mut Self) -> *mut T {
-        internal_statusor_StatusOrData_af54d::<T>::EnsureOk(Self::self_::<
-            StatusOr<T, internal_statusor_StatusOrData_af54d<T>>,
-        >(this)
-            as *const internal_statusor_StatusOrData_af54d<T>);
-        (*Self::self_::<StatusOr<T, internal_statusor_StatusOrData_af54d<T>>>(this)).base.data_()
+    pub unsafe fn deref_mut_2(this: *mut Self) -> *mut T {
+        StatusOrData::<T>::ensure_ok(Self::self_mut::<StatusOr<T>>(this) as *const StatusOrData<T>);
+        &raw mut (*Self::self_mut::<StatusOr<T>>(this)).base.data
     }
 
     #[inline]
-    pub unsafe fn internal_statusor_op_deref_8e5cd(this: *mut Self) -> *mut T {
-        internal_statusor_StatusOrData_c3f43::<T>::EnsureOk(
-            Self::self_::<StatusOr<T>>(this) as *const internal_statusor_StatusOrData_c3f43<T>
-        );
-        &raw mut (*Self::self_::<StatusOr<T>>(this)).base.data_
-    }
-
-    #[inline]
-    pub unsafe fn internal_statusor_value_a9903(this: *mut Self) -> *mut T {
-        if !StatusOr::<T, internal_statusor_StatusOrData_af54d<T>>::absl_ok_const_85209(Self::self_::<
-            StatusOr<T, internal_statusor_StatusOrData_af54d<T>>,
-        >(this))
-        {
-            ThrowBadStatusOrAccess(
-                &mut rt::scoped(Status::absl_new_Status_ref_58f20(
-                    &raw mut (*Self::self_::<StatusOr<T, internal_statusor_StatusOrData_af54d<T>>>(this)).base.status_,
+    pub unsafe fn value_2(this: *mut Self) -> *mut T {
+        if !StatusOr::<T, StatusOrData_2<T>>::ok_2(Self::self_mut::<StatusOr<T, StatusOrData_2<T>>>(this)) {
+            throw_bad_status_or_access(
+                &mut rt::scoped(Status::new_move(
+                    &raw mut (*Self::self_mut::<StatusOr<T, StatusOrData_2<T>>>(this)).base.status,
                 ))
                 .0,
             );
         }
-        (*Self::self_::<StatusOr<T, internal_statusor_StatusOrData_af54d<T>>>(this)).base.data_()
+        (*Self::self_mut::<StatusOr<T, StatusOrData_2<T>>>(this)).base.data()
     }
 
     #[inline]
-    pub unsafe fn internal_statusor_value_171c7(this: *mut Self) -> *mut T {
-        if !<StatusOr<T>>::absl_ok_const_2a577(Self::self_::<StatusOr<T>>(this)) {
-            ThrowBadStatusOrAccess(
-                &mut rt::scoped(Status::absl_new_Status_ref_58f20(
-                    &raw mut (*Self::self_::<StatusOr<T>>(this)).base.status_,
-                ))
-                .0,
+    pub unsafe fn value(this: *mut Self) -> *mut T {
+        if !<StatusOr<T>>::ok(Self::self_mut::<StatusOr<T>>(this)) {
+            throw_bad_status_or_access(
+                &mut rt::scoped(Status::new_move(&raw mut (*Self::self_mut::<StatusOr<T>>(this)).base.status)).0,
             );
         }
-        &raw mut (*Self::self_::<StatusOr<T>>(this)).base.data_
+        &raw mut (*Self::self_mut::<StatusOr<T>>(this)).base.data
+    }
+}
+
+pub trait Deref<T>: Sized {
+    unsafe fn deref(this: *mut Self) -> *mut T;
+}
+
+impl Deref<bool> for OperatorBase<bool> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut bool { OperatorBase::<bool>::deref_mut_3(this) }
+}
+
+impl Deref<i8> for OperatorBase<i8> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut i8 { OperatorBase::<i8>::deref_mut_3(this) }
+}
+
+impl Deref<tuple<i8>> for OperatorBase<tuple<i8>> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut tuple<i8> { OperatorBase::<tuple<i8>>::deref_mut_3(this) }
+}
+
+impl Deref<u8> for OperatorBase<u8> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut u8 { OperatorBase::<u8>::deref_mut_3(this) }
+}
+
+#[cfg(feature = "unittests")]
+impl Deref<CopyableAny> for OperatorBase<CopyableAny> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut CopyableAny { OperatorBase::<CopyableAny>::deref_mut_2(this) }
+}
+
+impl Deref<ElementOfImplCorpusType> for OperatorBase<usize> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut ElementOfImplCorpusType { OperatorBase::<usize>::deref_mut_2(this) }
+}
+
+#[cfg(feature = "unittests")]
+impl Deref<ASTNode> for OperatorBase<ASTNode> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut ASTNode { OperatorBase::<ASTNode>::deref_mut_2(this) }
+}
+
+impl Deref<i32> for OperatorBase<i32> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut i32 { OperatorBase::<i32>::deref_mut_2(this) }
+}
+
+impl Deref<array<u8, 16>> for OperatorBaseU8Array {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut array<u8, 16> { OperatorBaseU8Array::deref_mut_2(this) }
+}
+
+impl<T: Copy> Deref<list<T, allocator<T>>> for OperatorBase<list<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut list<T, allocator<T>> {
+        OperatorBase::<list<T, allocator<T>>>::deref_mut_2(this)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Deref<ListTuple> for OperatorBase<ListTuple> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut ListTuple { OperatorBase::<ListTuple>::deref_mut_2(this) }
+}
+
+impl Deref<OptionalStringBasicString> for OperatorBase<OptionalStringBasicString> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut OptionalStringBasicString {
+        OperatorBase::<OptionalStringBasicString>::deref_mut_2(this)
+    }
+}
+
+impl Deref<basic_string<i8>> for OperatorBase<basic_string<i8>> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut basic_string<i8> { OperatorBase::<basic_string<i8>>::deref_mut_2(this) }
+}
+
+impl<T: Copy, U: Copy> Deref<tuple_4<T, T, T, U>> for OperatorBase<tuple_4<T, T, T, U>> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut tuple_4<T, T, T, U> {
+        OperatorBase::<tuple_4<T, T, T, U>>::deref_mut_2(this)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy> Deref<tuple_3<T, U, V>> for OperatorBase<tuple_3<T, U, V>> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut tuple_3<T, U, V> { OperatorBase::<tuple_3<T, U, V>>::deref_mut_2(this) }
+}
+
+impl<T: Copy, U: Copy> Deref<tuple_2<T, U>> for OperatorBase<tuple_2<T, U>> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut tuple_2<T, U> { OperatorBase::<tuple_2<T, U>>::deref_mut_2(this) }
+}
+
+#[cfg(feature = "unittests")]
+impl Deref<tuple<CopyableAny>> for OperatorBase<tuple<CopyableAny>> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut tuple<CopyableAny> {
+        OperatorBase::<tuple<CopyableAny>>::deref_mut_2(this)
+    }
+}
+
+impl Deref<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8>
+    for OperatorBase<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8>
+{
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8 {
+        OperatorBase::<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8>::deref_mut_2(this)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Deref<tuple<VariantElementOfImplCorpusTypeI8>> for OperatorBase<tuple<VariantElementOfImplCorpusTypeI8>> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut tuple<VariantElementOfImplCorpusTypeI8> {
+        OperatorBase::<tuple<VariantElementOfImplCorpusTypeI8>>::deref_mut_2(this)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Deref<tuple<VariantElementOfImplCorpusTypeVariantTuple>>
+    for OperatorBase<tuple<VariantElementOfImplCorpusTypeVariantTuple>>
+{
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut tuple<VariantElementOfImplCorpusTypeVariantTuple> {
+        OperatorBase::<tuple<VariantElementOfImplCorpusTypeVariantTuple>>::deref_mut_2(this)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Deref<VariantI32> for OperatorBase<VariantI32> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut VariantI32 { OperatorBase::<VariantI32>::deref_mut_2(this) }
+}
+
+#[cfg(feature = "unittests")]
+impl Deref<VariantElementOfImplCorpusTypeTupleTuple> for OperatorBase<VariantElementOfImplCorpusTypeTupleTuple> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut VariantElementOfImplCorpusTypeTupleTuple {
+        OperatorBase::<VariantElementOfImplCorpusTypeTupleTuple>::deref_mut_2(this)
+    }
+}
+
+impl<T: Copy> Deref<vector<T, allocator<T>>> for OperatorBase<vector<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut vector<T, allocator<T>> {
+        OperatorBase::<vector<T, allocator<T>>>::deref_mut_2(this)
+    }
+}
+
+impl Deref<u16> for OperatorBase<u16> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut u16 { OperatorBase::<u16>::deref_mut_2(this) }
+}
+
+#[cfg(feature = "unittests")]
+impl Deref<VariantTupleListTupleVariantTupleListTuple> for OperatorBase<VariantTupleListTupleVariantTupleListTuple> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut VariantTupleListTupleVariantTupleListTuple {
+        OperatorBase::<VariantTupleListTupleVariantTupleListTuple>::deref_mut_list(this)
     }
 }

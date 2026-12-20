@@ -9,9 +9,9 @@ use crate::include::cppgc::internal::write_barrier::WriteBarrier;
 
 impl DijkstraWriteBarrierPolicy {
     #[inline(always)]
-    pub unsafe fn AssigningBarrier_0(slot: *const rt::c_void, value: *const rt::c_void) {
-        if WriteBarrier::IsEnabled() {
-            WriteBarrier::CombinedWriteBarrierSlow_0(slot);
+    pub unsafe fn assigning_barrier_compressed(slot: *const rt::c_void, value: *const rt::c_void) {
+        if WriteBarrier::is_enabled() {
+            WriteBarrier::combined_write_barrier_slow_compressed(slot);
         }
     }
 }

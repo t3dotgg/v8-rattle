@@ -6,43 +6,75 @@
 
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::strong_alias::StrongAlias;
+use crate::src::common::globals::AccessMode;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::marking::MarkBit;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::tagged::Tagged_HeapObject;
+use crate::src::objects::tagged::TaggedHeapObject;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingStateBase<ConcreteState, const ACCESS_MODE: i32> {
+    pub isolate: *const Isolate,
+    pub _of: std::marker::PhantomData<ConcreteState>,
+}
+
+/// This is used by marking visitors.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkingState {
+    pub base: MarkingStateBase<MarkingState, { AccessMode::ATOMIC as i32 }>,
+}
+
+impl MarkingState {
+    #[inline]
+    pub unsafe fn new(isolate: *const Isolate) -> Self {
+        Self { base: MarkingStateBase::<Self, { AccessMode::ATOMIC as i32 }>::new(isolate) }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NonAtomicMarkingState {
+    pub base: MarkingStateBase<NonAtomicMarkingState, { AccessMode::NON_ATOMIC as i32 }>,
+}
+
+impl NonAtomicMarkingState {
+    #[inline]
+    pub unsafe fn new(isolate: *const Isolate) -> Self {
+        Self { base: MarkingStateBase::<Self, { AccessMode::NON_ATOMIC as i32 }>::new(isolate) }
+    }
+}
 
 impl<ConcreteState: Copy, const ACCESS_MODE: i32> MarkingStateBase<ConcreteState, ACCESS_MODE> {
     // Include the non-inl header before the rest of the headers.
 
-    pub unsafe fn new(isolate: *const Isolate) -> Self { Self { isolate_: isolate, _of: std::marker::PhantomData } }
+    pub unsafe fn new(isolate: *const Isolate) -> Self { Self { isolate, _of: std::marker::PhantomData } }
 }
 
-impl MarkingStateBase<MarkingState, 0> {
+impl MarkingStateBase<MarkingState, { AccessMode::ATOMIC as i32 }> {
     #[inline(always)]
-    pub unsafe fn internal_IsMarked_Tagged_HeapObject_const_70ed4(self, obj: Tagged_HeapObject) -> bool {
-        MarkBit::Get_0(&MarkBit::From(self.isolate_, obj))
+    pub unsafe fn is_marked(self, obj: TaggedHeapObject) -> bool {
+        MarkBit::get_atomic(&MarkBit::from(self.isolate, obj))
     }
 
     #[inline(always)]
-    pub unsafe fn internal_IsUnmarked_Tagged_HeapObject_const_18954(self, obj: Tagged_HeapObject) -> bool {
-        !self.internal_IsMarked_Tagged_HeapObject_const_70ed4(obj)
-    }
+    pub unsafe fn is_unmarked(self, obj: TaggedHeapObject) -> bool { !self.is_marked(obj) }
 
     #[inline(always)]
-    pub unsafe fn TryMark(this: *mut Self, obj: Tagged_HeapObject) -> bool {
-        MarkBit::Set_0(&mut MarkBit::From((*this).isolate_, obj))
+    pub unsafe fn try_mark(this: *mut Self, obj: TaggedHeapObject) -> bool {
+        MarkBit::set_atomic(&mut MarkBit::from((*this).isolate, obj))
     }
 
     /// Helper method for fully marking an object and accounting its live bytes.
     /// Should be used to mark individual objects in one-off cases.
     #[inline(always)]
-    pub unsafe fn TryMarkAndAccountLiveBytes(this: *mut Self, obj: Tagged_HeapObject) -> bool {
-        if Self::TryMark(this, obj) {
-            MutablePage::IncrementLiveBytesAtomically(
-                MutablePage::FromHeapObject((*this).isolate_, obj),
-                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut HeapObject::SafeSize(obj.op_arrow()))
-                    as isize,
+    pub unsafe fn try_mark_and_account_live_bytes(this: *mut Self, obj: TaggedHeapObject) -> bool {
+        if Self::try_mark(this, obj) {
+            MutablePage::increment_live_bytes_atomically(
+                MutablePage::from_heap_object((*this).isolate, obj),
+                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut HeapObject::safe_size(obj.arrow())) as isize,
             );
             return true;
         }
@@ -51,10 +83,14 @@ impl MarkingStateBase<MarkingState, 0> {
 
     /// Same, but does not require the object to be initialized.
     #[inline(always)]
-    pub unsafe fn TryMarkAndAccountLiveBytes_u32(this: *mut Self, obj: Tagged_HeapObject, object_size: u32) -> bool {
-        if Self::TryMark(this, obj) {
-            MutablePage::IncrementLiveBytesAtomically(
-                MutablePage::FromHeapObject((*this).isolate_, obj),
+    pub unsafe fn try_mark_and_account_live_bytes_with_object_size(
+        this: *mut Self,
+        obj: TaggedHeapObject,
+        object_size: u32,
+    ) -> bool {
+        if Self::try_mark(this, obj) {
+            MutablePage::increment_live_bytes_atomically(
+                MutablePage::from_heap_object((*this).isolate, obj),
                 object_size as isize,
             );
             return true;
@@ -63,44 +99,10 @@ impl MarkingStateBase<MarkingState, 0> {
     }
 }
 
-impl MarkingStateBase<NonAtomicMarkingState, 1> {
+impl MarkingStateBase<NonAtomicMarkingState, { AccessMode::NON_ATOMIC as i32 }> {
     #[inline(always)]
-    pub unsafe fn internal_IsMarked_Tagged_HeapObject_const_7a5c7(self, obj: Tagged_HeapObject) -> bool {
-        MarkBit::From(self.isolate_, obj).Get_1()
-    }
+    pub unsafe fn is_marked(self, obj: TaggedHeapObject) -> bool { MarkBit::from(self.isolate, obj).get() }
 
     #[inline(always)]
-    pub unsafe fn internal_IsUnmarked_Tagged_HeapObject_const_bd07a(self, obj: Tagged_HeapObject) -> bool {
-        !self.internal_IsMarked_Tagged_HeapObject_const_7a5c7(obj)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingStateBase<ConcreteState, const ACCESS_MODE: i32> {
-    pub isolate_: *const Isolate,
-    pub _of: std::marker::PhantomData<ConcreteState>,
-}
-
-/// This is used by marking visitors.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingState {
-    pub base: MarkingStateBase<MarkingState, 0>,
-}
-
-impl MarkingState {
-    #[inline]
-    pub unsafe fn new(isolate: *const Isolate) -> Self { Self { base: MarkingStateBase::<Self, 0>::new(isolate) } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NonAtomicMarkingState {
-    pub base: MarkingStateBase<NonAtomicMarkingState, 1>,
-}
-
-impl NonAtomicMarkingState {
-    #[inline]
-    pub unsafe fn new(isolate: *const Isolate) -> Self { Self { base: MarkingStateBase::<Self, 1>::new(isolate) } }
+    pub unsafe fn is_unmarked(self, obj: TaggedHeapObject) -> bool { !self.is_marked(obj) }
 }

@@ -4,26 +4,26 @@
 //
 // From src/strings/owning-external-string-resource.h
 
-use crate::include::v8_primitive::String__ExternalOneByteStringResource;
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::include::v8_primitive::ExternalOneByteStringResource;
+use crate::lib::memory::UniquePtrI8Array;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
 use crate::src::strings::owning_external_string_resource::{
-    OwningExternalOneByteStringResource, OwningExternalOneByteStringResource_VTABLE,
+    OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE, OwningExternalStringResourceImplI8,
 };
 
-impl OwningExternalOneByteStringResource {
+impl OwningExternalStringResourceImplI8 {
     #[inline]
-    pub unsafe fn new(source: basic_string_view<i8, char_traits_i8>) -> Self {
+    pub unsafe fn new(source: basic_string_view<i8, CharTraitsI8>) -> Self {
         let mut this = Self {
-            base: String__ExternalOneByteStringResource::new(),
-            length_: source.size(),
-            storage_: rt::room!(unique_ptr_i8_array),
+            base: ExternalOneByteStringResource::new(),
+            length: source.size(),
+            storage: rt::room!(UniquePtrI8Array),
             _of: std::marker::PhantomData,
         };
-        this.base.base.vptr = &raw const OwningExternalOneByteStringResource_VTABLE.0.0.slots as *const rt::Table;
-        this.storage_ = Self::CreateUninitializedStorage(this.length_);
-        source.copy(this.storage_.get(), this.length_, 0);
+        this.base.base.vptr = &raw const OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE.0.0.slots as *const rt::Table;
+        this.storage = Self::create_uninitialized_storage(this.length);
+        source.copy(this.storage.get(), this.length, 0);
         this
     }
 }

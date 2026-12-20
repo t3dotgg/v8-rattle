@@ -4,12 +4,101 @@
 //
 // From test/common/collector.h
 
-use crate::lib::__vector::vector::{__Cr_vector_Chunk_1a7d1, __Cr_vector_Chunk_8ef84};
+use crate::lib::vector::{VectorCollectorChunk, VectorCollectorChunk_2};
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
+use crate::src::base::vector::{ConstVector, Vector};
 use crate::test_::common::collector::{
-    Collector, Collector_Chunk, Collector_vtable, SequenceCollector, SequenceCollector_vtable,
+    Collector, CollectorChunk, Collector_2, SequenceCollectorVtable, SequenceCollectorVtable_2,
 };
+
+impl Collector<i32> {
+    #[inline]
+    pub unsafe fn new(initial_capacity: i32) -> Self {
+        let mut this = Self {
+            vptr: &raw const COLLECTOR_VTABLE.0.0.slots as *const rt::Table,
+            chunks: VectorCollectorChunk_2::new(),
+            current_chunk: rt::room!(UniqueArray<i32>),
+            index: 0,
+            size: 0,
+            _of: std::marker::PhantomData,
+        };
+        <UniqueArray<i32>>::new_for_overwrite(&raw mut this.current_chunk, initial_capacity as usize);
+        this.index = 0;
+        this.size = 0;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const COLLECTOR_VTABLE.0.0.slots as *const rt::Table;
+        <UniqueArray<i32>>::destroy(&raw mut (*this).current_chunk);
+        VectorCollectorChunk_2::destroy_2(&raw mut (*this).chunks);
+    }
+
+    /// Allocate a single contiguous vector, copy all the collected
+    /// elements to the vector, and return it.
+    #[inline]
+    pub unsafe fn to_vector(ret: *mut UniqueArray<i32>, this: *mut Self) {
+        <UniqueArray<i32>>::new_for_overwrite(ret, (*this).size as usize);
+        let _new_store = rt::guard(ret);
+        Self::write_to(this, Vector::<i32>::from_span(<UniqueArray<i32>>::as_span(ret)));
+        core::mem::forget(_new_store);
+    }
+
+    /// Resets the collector to be empty.
+    #[inline]
+    pub unsafe fn reset(this: *mut Self) {
+        VectorCollectorChunk_2::clear_2(&raw mut (*this).chunks);
+        (*this).index = 0;
+        (*this).size = 0;
+    }
+
+    /// Before replacing the current chunk, give a subclass the option to move
+    /// some of the current data into the new chunk. The function may update
+    /// the current index value to represent data no longer in the current chunk.
+    /// Returns the initial index of the new chunk (after copied data).
+    #[inline]
+    pub unsafe fn new_chunk(this: *mut Self, new_capacity: i32) {
+        let mut new_chunk = rt::room!(UniqueArray<i32>);
+        <UniqueArray<i32>>::new_for_overwrite(&raw mut new_chunk, new_capacity as usize);
+        let _new_chunk = rt::guard(&raw mut new_chunk);
+        if (*this).index > 0 {
+            {
+                rt::temp!(t, CollectorChunk<i32>);
+                let v = t.p();
+                <UniqueArray<i32>>::construct(&raw mut (*v).data, &raw mut (*this).current_chunk);
+                (*v).length = (*this).index;
+                VectorCollectorChunk_2::push_back_move_move_3(&raw mut (*this).chunks, t.live());
+            }
+        }
+        <UniqueArray<i32>>::assign(&raw mut (*this).current_chunk, &raw mut new_chunk);
+        (*this).index = 0;
+    }
+}
+
+impl Collector<i8> {
+    /// Add a contiguous block of elements and return a vector backed
+    /// by the added block.
+    /// A basic Collector will keep this vector valid as long as the Collector
+    /// is alive.
+    #[inline]
+    pub unsafe fn add_block(this: *mut Self, source: ConstVector<i8>) -> Vector<i8> {
+        if source.length()
+            > (<UniqueArray<i8>>::size(&raw const (*this).current_chunk) as i32).wrapping_sub((*this).index)
+        {
+            Self::grow(this, source.length());
+        }
+        let position = <UniqueArray<i8>>::begin(&raw const (*this).current_chunk).offset((*this).index as isize);
+        (*this).index = (*this).index.wrapping_add(source.length());
+        (*this).size = (*this).size.wrapping_add(source.length());
+        let mut i: i32 = 0;
+        while i < source.length() {
+            *position.offset(i as isize) = *source.index(i as usize);
+            i += 1;
+        }
+        Vector::with_data(position, source.length() as usize)
+    }
+}
 
 /// A class that collects values into a backing store.
 /// Specialized versions of the class can allow access to the backing store
@@ -20,279 +109,178 @@ use crate::test_::common::collector::{
 /// to.
 impl rt::Destroy for Collector<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Collector<i32>) { Collector::<i32>::internal_dtor_4f1d1(this) }
+    unsafe fn destroy(this: *mut Collector<i32>) { Collector::<i32>::destroy(this) }
 }
 
-pub static Collector_i32_VTABLE: rt::Const<(rt::VTable<Collector_vtable<i32>>,)> = rt::Const::new((rt::VTable {
+pub static COLLECTOR_VTABLE: rt::Const<(rt::VTable<Collector_2<i32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Collector_vtable::<i32> {
-        destroy: Collector::<i32>::internal_dtor_4f1d1,
+    slots: Collector_2::<i32> {
+        destroy: Collector::<i32>::destroy,
         delete: |p0| unsafe {
-            Collector::<i32>::internal_dtor_4f1d1(p0);
+            Collector::<i32>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Reset: Collector::<i32>::internal_Reset_7381a,
-        NewChunk: Collector::<i32>::internal_NewChunk_i32_3a978,
+        reset: Collector::<i32>::reset,
+        new_chunk: Collector::<i32>::new_chunk,
         _of: std::marker::PhantomData,
     },
 },));
 
-impl Collector<i32> {
+impl SequenceCollectorVtable<i8> {
     #[inline]
-    pub unsafe fn internal_new_i32_374e8(initial_capacity: i32) -> Self {
+    pub unsafe fn new(initial_capacity: i32) -> Self {
         let mut this = Self {
-            vptr: &raw const Collector_i32_VTABLE.0.0.slots as *const rt::Table,
-            chunks_: __Cr_vector_Chunk_1a7d1::new(),
-            current_chunk_: rt::room!(UniqueArray<i32>),
-            index_: 0,
-            size_: 0,
+            base: Collector::<i8>::new(initial_capacity),
+            sequence_start: NO_SEQUENCE,
             _of: std::marker::PhantomData,
         };
-        <UniqueArray<i32>>::base_NewForOverwrite_usize_e4919(&raw mut this.current_chunk_, initial_capacity as usize);
-        this.index_ = 0;
-        this.size_ = 0;
+        this.base.vptr = &raw const SEQUENCE_COLLECTOR_I8_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn internal_dtor_4f1d1(this: *mut Self) {
-        (*this).vptr = &raw const Collector_i32_VTABLE.0.0.slots as *const rt::Table;
-        <UniqueArray<i32>>::base_dtor_4cf7b(&raw mut (*this).current_chunk_);
-        __Cr_vector_Chunk_1a7d1::__Cr_dtor_de261(&raw mut (*this).chunks_);
+    pub unsafe fn destroy(this: *mut Self) { Collector::<i8>::destroy(this as *mut Collector<i8>); }
+
+    #[inline]
+    pub unsafe fn reset(this: *mut Self) {
+        (*this).sequence_start = NO_SEQUENCE;
+        Collector::<i8>::reset(this as *mut Collector<i8>);
     }
 
-    /// Allocate a single contiguous vector, copy all the collected
-    /// elements to the vector, and return it.
+    /// Move the currently active sequence to the new chunk.
     #[inline]
-    pub unsafe fn ToVector(ret: *mut UniqueArray<i32>, this: *mut Self) {
-        <UniqueArray<i32>>::base_NewForOverwrite_usize_e4919(ret, (*this).size_ as usize);
-        let _new_store = rt::guard(ret);
-        Self::WriteTo(this, base_Vector_02473::<i32>::new_T_59(<UniqueArray<i32>>::base_as_span_const_05b4d(ret)));
-        core::mem::forget(_new_store);
-    }
-
-    /// Resets the collector to be empty.
-    #[inline]
-    pub unsafe fn internal_Reset_7381a(this: *mut Self) {
-        __Cr_vector_Chunk_1a7d1::__Cr_clear_fb903(&raw mut (*this).chunks_);
-        (*this).index_ = 0;
-        (*this).size_ = 0;
-    }
-
-    /// Before replacing the current chunk, give a subclass the option to move
-    /// some of the current data into the new chunk. The function may update
-    /// the current index_ value to represent data no longer in the current chunk.
-    /// Returns the initial index of the new chunk (after copied data).
-    #[inline]
-    pub unsafe fn internal_NewChunk_i32_3a978(this: *mut Self, new_capacity: i32) {
-        let mut new_chunk = rt::room!(UniqueArray<i32>);
-        <UniqueArray<i32>>::base_NewForOverwrite_usize_e4919(&raw mut new_chunk, new_capacity as usize);
+    pub unsafe fn new_chunk(this: *mut Self, new_capacity: i32) {
+        if (*this).sequence_start == NO_SEQUENCE {
+            // Fall back on default behavior if no sequence has been started.
+            Collector::<i8>::new_chunk(this as *mut Collector<i8>, new_capacity);
+            return;
+        }
+        let sequence_length = (*this).base.index.wrapping_sub((*this).sequence_start);
+        let mut new_chunk = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::new_for_overwrite(&raw mut new_chunk, sequence_length.wrapping_add(new_capacity) as usize);
         let _new_chunk = rt::guard(&raw mut new_chunk);
-        if (*this).index_ > 0 {
+        for i in 0..sequence_length {
+            *<UniqueArray<i8>>::index(&raw const new_chunk, i as usize) = *<UniqueArray<i8>>::index(
+                &raw const (*this).base.current_chunk,
+                (*this).sequence_start.wrapping_add(i) as usize,
+            );
+        }
+        if (*this).sequence_start > 0 {
             {
-                rt::temp!(t_1, Collector_Chunk<i32>);
-                let v_2 = t_1.p();
-                <UniqueArray<i32>>::base_ctor_T_79_06f03(&raw mut (*v_2).data, &raw mut (*this).current_chunk_);
-                (*v_2).length = (*this).index_;
-                __Cr_vector_Chunk_1a7d1::push_back_Chunk_ref(&raw mut (*this).chunks_, t_1.live());
+                rt::temp!(t, CollectorChunk<i8>);
+                let v = t.p();
+                <UniqueArray<i8>>::construct(&raw mut (*v).data, &raw mut (*this).base.current_chunk);
+                (*v).length = (*this).sequence_start;
+                VectorCollectorChunk::push_back_move_move_3(&raw mut (*this).base.chunks, t.live());
             }
         }
-        <UniqueArray<i32>>::base_op_assign_T_85_a9415(&raw mut (*this).current_chunk_, &raw mut new_chunk);
-        (*this).index_ = 0;
+        <UniqueArray<i8>>::assign(&raw mut (*this).base.current_chunk, &raw mut new_chunk);
+        (*this).base.index = sequence_length;
+        (*this).sequence_start = 0;
     }
 }
 
-impl Collector<i8> {
-    /// Add a contiguous block of elements and return a vector backed
-    /// by the added block.
-    /// A basic Collector will keep this vector valid as long as the Collector
-    /// is alive.
+impl SequenceCollectorVtable<i32> {
     #[inline]
-    pub unsafe fn AddBlock(this: *mut Self, source: base_Vector_d161b<i8>) -> base_Vector_02473<i8> {
-        if source.length()
-            > (<UniqueArray<i8>>::size(&raw const (*this).current_chunk_) as i32).wrapping_sub((*this).index_)
-        {
-            Self::Grow(this, source.length());
+    pub unsafe fn new(initial_capacity: i32) -> Self {
+        let mut this = Self {
+            base: Collector::<i32>::new(initial_capacity),
+            sequence_start: NO_SEQUENCE,
+            _of: std::marker::PhantomData,
+        };
+        this.base.vptr = &raw const SEQUENCE_COLLECTOR_I32_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Collector::<i32>::destroy(this as *mut Collector<i32>); }
+
+    #[inline]
+    pub unsafe fn reset(this: *mut Self) {
+        (*this).sequence_start = NO_SEQUENCE;
+        Collector::<i32>::reset(this as *mut Collector<i32>);
+    }
+
+    #[inline]
+    pub unsafe fn new_chunk(this: *mut Self, new_capacity: i32) {
+        if (*this).sequence_start == NO_SEQUENCE {
+            // Fall back on default behavior if no sequence has been started.
+            Collector::<i32>::new_chunk(this as *mut Collector<i32>, new_capacity);
+            return;
         }
-        let position = <UniqueArray<i8>>::begin(&raw const (*this).current_chunk_).offset((*this).index_ as isize);
-        (*this).index_ = (*this).index_.wrapping_add(source.length());
-        (*this).size_ = (*this).size_.wrapping_add(source.length());
-        let mut i: i32 = 0;
-        while i < source.length() {
-            *position.offset(i as isize) = *source.op_index(i as usize);
-            i += 1;
+        let sequence_length = (*this).base.index.wrapping_sub((*this).sequence_start);
+        let mut new_chunk = rt::room!(UniqueArray<i32>);
+        <UniqueArray<i32>>::new_for_overwrite(&raw mut new_chunk, sequence_length.wrapping_add(new_capacity) as usize);
+        let _new_chunk = rt::guard(&raw mut new_chunk);
+        for i in 0..sequence_length {
+            *<UniqueArray<i32>>::index(&raw const new_chunk, i as usize) = *<UniqueArray<i32>>::index(
+                &raw const (*this).base.current_chunk,
+                (*this).sequence_start.wrapping_add(i) as usize,
+            );
         }
-        base_Vector_02473::<i8>::new_T_usize(position, source.length() as usize)
+        if (*this).sequence_start > 0 {
+            {
+                rt::temp!(t, CollectorChunk<i32>);
+                let v = t.p();
+                <UniqueArray<i32>>::construct(&raw mut (*v).data, &raw mut (*this).base.current_chunk);
+                (*v).length = (*this).sequence_start;
+                VectorCollectorChunk_2::push_back_move_move_3(&raw mut (*this).base.chunks, t.live());
+            }
+        }
+        <UniqueArray<i32>>::assign(&raw mut (*this).base.current_chunk, &raw mut new_chunk);
+        (*this).base.index = sequence_length;
+        (*this).sequence_start = 0;
     }
 }
+
+pub const NO_SEQUENCE: i32 = -1;
 
 /// A collector that allows sequences of values to be guaranteed to
 /// stay consecutive.
 /// If the backing store grows while a sequence is active, the current
 /// sequence might be moved, but after the sequence is ended, it will
 /// not move again.
-/// NOTICE: Blocks allocated using Collector::AddBlock(int) can move
+/// NOTICE: Blocks allocated using Collector::add_block(int) can move
 /// as well, if inside an active sequence where another element is added.
-impl rt::Destroy for SequenceCollector<i8> {
+impl rt::Destroy for SequenceCollectorVtable<i8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceCollector<i8>) { SequenceCollector::<i8>::internal_dtor_9f342(this) }
+    unsafe fn destroy(this: *mut SequenceCollectorVtable<i8>) { SequenceCollectorVtable::<i8>::destroy(this) }
 }
 
-pub static SequenceCollector_i8_VTABLE: rt::Const<(rt::VTable<SequenceCollector_vtable<i8>>,)> =
+pub static SEQUENCE_COLLECTOR_I8_VTABLE: rt::Const<(rt::VTable<SequenceCollectorVtable_2<i8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SequenceCollector_vtable::<i8> {
-            destroy: SequenceCollector::<i8>::internal_dtor_9f342,
+        slots: SequenceCollectorVtable_2::<i8> {
+            destroy: SequenceCollectorVtable::<i8>::destroy,
             delete: |p0| unsafe {
-                SequenceCollector::<i8>::internal_dtor_9f342(p0);
+                SequenceCollectorVtable::<i8>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            Reset: SequenceCollector::<i8>::internal_Reset_5e007,
-            NewChunk: SequenceCollector::<i8>::internal_NewChunk_i32_771b6,
+            reset: SequenceCollectorVtable::<i8>::reset,
+            new_chunk: SequenceCollectorVtable::<i8>::new_chunk,
             _of: std::marker::PhantomData,
         },
     },));
 
-impl rt::Destroy for SequenceCollector<i32> {
+impl rt::Destroy for SequenceCollectorVtable<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceCollector<i32>) { SequenceCollector::<i32>::internal_dtor_cf682(this) }
+    unsafe fn destroy(this: *mut SequenceCollectorVtable<i32>) { SequenceCollectorVtable::<i32>::destroy(this) }
 }
 
-pub static SequenceCollector_i32_VTABLE: rt::Const<(rt::VTable<SequenceCollector_vtable<i32>>,)> =
+pub static SEQUENCE_COLLECTOR_I32_VTABLE: rt::Const<(rt::VTable<SequenceCollectorVtable_2<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SequenceCollector_vtable::<i32> {
-            destroy: SequenceCollector::<i32>::internal_dtor_cf682,
+        slots: SequenceCollectorVtable_2::<i32> {
+            destroy: SequenceCollectorVtable::<i32>::destroy,
             delete: |p0| unsafe {
-                SequenceCollector::<i32>::internal_dtor_cf682(p0);
+                SequenceCollectorVtable::<i32>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            Reset: SequenceCollector::<i32>::internal_Reset_ad130,
-            NewChunk: SequenceCollector::<i32>::internal_NewChunk_i32_2402c,
+            reset: SequenceCollectorVtable::<i32>::reset,
+            new_chunk: SequenceCollectorVtable::<i32>::new_chunk,
             _of: std::marker::PhantomData,
         },
     },));
-
-impl SequenceCollector<i8> {
-    #[inline]
-    pub unsafe fn internal_new_i32_e0720(initial_capacity: i32) -> Self {
-        let mut this = Self {
-            base: Collector::<i8>::internal_new_i32_d1d3e(initial_capacity),
-            sequence_start_: kNoSequence,
-            _of: std::marker::PhantomData,
-        };
-        this.base.vptr = &raw const SequenceCollector_i8_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_9f342(this: *mut Self) {
-        Collector::<i8>::internal_dtor_54dc9(this as *mut Collector<i8>);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Reset_5e007(this: *mut Self) {
-        (*this).sequence_start_ = kNoSequence;
-        Collector::<i8>::internal_Reset_0162d(this as *mut Collector<i8>);
-    }
-
-    /// Move the currently active sequence to the new chunk.
-    #[inline]
-    pub unsafe fn internal_NewChunk_i32_771b6(this: *mut Self, new_capacity: i32) {
-        if (*this).sequence_start_ == kNoSequence {
-            // Fall back on default behavior if no sequence has been started.
-            Collector::<i8>::internal_NewChunk_i32_f835e(this as *mut Collector<i8>, new_capacity);
-            return;
-        }
-        let sequence_length = (*this).base.index_.wrapping_sub((*this).sequence_start_);
-        let mut new_chunk = rt::room!(UniqueArray<i8>);
-        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
-            &raw mut new_chunk,
-            sequence_length.wrapping_add(new_capacity) as usize,
-        );
-        let _new_chunk = rt::guard(&raw mut new_chunk);
-        for i in 0..sequence_length {
-            *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const new_chunk, i as usize) =
-                *<UniqueArray<i8>>::base_op_index_usize_const_9276d(
-                    &raw const (*this).base.current_chunk_,
-                    (*this).sequence_start_.wrapping_add(i) as usize,
-                );
-        }
-        if (*this).sequence_start_ > 0 {
-            {
-                rt::temp!(t_1, Collector_Chunk<i8>);
-                let v_2 = t_1.p();
-                <UniqueArray<i8>>::base_ctor_T_79_06f03(&raw mut (*v_2).data, &raw mut (*this).base.current_chunk_);
-                (*v_2).length = (*this).sequence_start_;
-                __Cr_vector_Chunk_8ef84::push_back_Chunk_ref(&raw mut (*this).base.chunks_, t_1.live());
-            }
-        }
-        <UniqueArray<i8>>::base_op_assign_T_85_a9415(&raw mut (*this).base.current_chunk_, &raw mut new_chunk);
-        (*this).base.index_ = sequence_length;
-        (*this).sequence_start_ = 0;
-    }
-}
-
-impl SequenceCollector<i32> {
-    #[inline]
-    pub unsafe fn internal_new_i32_6eeca(initial_capacity: i32) -> Self {
-        let mut this = Self {
-            base: Collector::<i32>::internal_new_i32_374e8(initial_capacity),
-            sequence_start_: kNoSequence,
-            _of: std::marker::PhantomData,
-        };
-        this.base.vptr = &raw const SequenceCollector_i32_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_cf682(this: *mut Self) {
-        Collector::<i32>::internal_dtor_4f1d1(this as *mut Collector<i32>);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Reset_ad130(this: *mut Self) {
-        (*this).sequence_start_ = kNoSequence;
-        Collector::<i32>::internal_Reset_7381a(this as *mut Collector<i32>);
-    }
-
-    #[inline]
-    pub unsafe fn internal_NewChunk_i32_2402c(this: *mut Self, new_capacity: i32) {
-        if (*this).sequence_start_ == kNoSequence {
-            // Fall back on default behavior if no sequence has been started.
-            Collector::<i32>::internal_NewChunk_i32_3a978(this as *mut Collector<i32>, new_capacity);
-            return;
-        }
-        let sequence_length = (*this).base.index_.wrapping_sub((*this).sequence_start_);
-        let mut new_chunk = rt::room!(UniqueArray<i32>);
-        <UniqueArray<i32>>::base_NewForOverwrite_usize_e4919(
-            &raw mut new_chunk,
-            sequence_length.wrapping_add(new_capacity) as usize,
-        );
-        let _new_chunk = rt::guard(&raw mut new_chunk);
-        for i in 0..sequence_length {
-            *<UniqueArray<i32>>::base_op_index_usize_const_9276d(&raw const new_chunk, i as usize) =
-                *<UniqueArray<i32>>::base_op_index_usize_const_9276d(
-                    &raw const (*this).base.current_chunk_,
-                    (*this).sequence_start_.wrapping_add(i) as usize,
-                );
-        }
-        if (*this).sequence_start_ > 0 {
-            {
-                rt::temp!(t_1, Collector_Chunk<i32>);
-                let v_2 = t_1.p();
-                <UniqueArray<i32>>::base_ctor_T_79_06f03(&raw mut (*v_2).data, &raw mut (*this).base.current_chunk_);
-                (*v_2).length = (*this).sequence_start_;
-                __Cr_vector_Chunk_1a7d1::push_back_Chunk_ref(&raw mut (*this).base.chunks_, t_1.live());
-            }
-        }
-        <UniqueArray<i32>>::base_op_assign_T_85_a9415(&raw mut (*this).base.current_chunk_, &raw mut new_chunk);
-        (*this).base.index_ = sequence_length;
-        (*this).sequence_start_ = 0;
-    }
-}
-
-pub const kNoSequence: i32 = -1;

@@ -5,277 +5,303 @@
 // From src/runtime/runtime-bigint.cc
 
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::to_primitive_hint;
-use crate::src::common::message_template::message_template;
-use crate::src::common::operation::{Operation, operation};
+use crate::src::base::logging::unreachable;
+use crate::src::common::globals::{ArgumentsType, ToPrimitiveHint};
+use crate::src::common::message_template::MessageTemplate;
+use crate::src::common::operation::Operation;
 use crate::src::execution::arguments::Arguments;
-use crate::src::execution::isolate::Isolate;
+use crate::src::execution::isolate::{Isolate, assign_return_failure_on_exception, maybe_return};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bigint::BigInt;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
-use crate::src::objects::heap_object::{IsBigInt, IsJSReceiver};
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::{is_bigint, is_js_receiver};
 use crate::src::objects::js_objects::JSReceiver;
-use crate::src::objects::object_predicates::IsNumber;
-use crate::src::objects::objects::{ComparisonResultToBool, Object};
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::object_predicates::is_number;
+use crate::src::objects::objects::{ComparisonResult, Object, comparison_result_to_bool};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::TaggedObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 
-pub unsafe fn Runtime_BigIntCompareToNumber(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BigIntCompareToNumber(args, isolate).base.ptr()
+pub unsafe fn runtime_bigint_compare_to_number(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bigint_compare_to_number_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BigIntCompareToNumber(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_bigint_compare_to_number_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let mode = args.smi_value_at(0);
-    let lhs = DirectHandle::<BigInt>::internal_new_T_674_f08ef(args.at::<BigInt>(1));
-    let rhs = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-    let result = ComparisonResultToBool(mode as Operation, BigInt::CompareToNumber(lhs, rhs));
-    Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            result,
-        )
-        .internal_op_deref_const_a21ff()
-        .base
-        .base,
+    let lhs = DirectHandle::<BigInt>::from_handle(args.at::<BigInt>(1));
+    let rhs = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
+    let result = comparison_result_to_bool(Operation::operation(mode as u8), BigInt::compare_to_number(lhs, rhs));
+    TaggedObject::from_tagged_impl(
+        FactoryBase::<Factory>::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, result)
+            .deref()
+            .base
+            .base,
     )
 }
 
-pub unsafe fn Runtime_BigIntCompareToString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BigIntCompareToString(args, isolate).base.ptr()
+pub unsafe fn runtime_bigint_compare_to_string(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bigint_compare_to_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BigIntCompareToString(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_bigint_compare_to_string_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mode = args.smi_value_at(0);
-    let lhs = DirectHandle::<BigInt>::internal_new_T_674_f08ef(args.at::<BigInt>(1));
-    let rhs = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(2));
-    let maybe_result = BigInt::CompareToString(isolate, lhs, rhs);
-    if maybe_result.v8_IsEmpty_const_ccf13() {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    let result =
-        ComparisonResultToBool(mode as Operation, Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_result));
-    Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            result,
-        )
-        .internal_op_deref_const_a21ff()
-        .base
-        .base,
+    let lhs = DirectHandle::<BigInt>::from_handle(args.at::<BigInt>(1));
+    let rhs = DirectHandle::<String>::from_handle(args.at::<String>(2));
+    let maybe_result = BigInt::compare_to_string(isolate, lhs, rhs);
+    maybe_return!(
+        maybe_result,
+        TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
+    );
+    let result = comparison_result_to_bool(
+        Operation::operation(mode as u8),
+        Maybe::<ComparisonResult>::from_just(&raw const maybe_result),
+    );
+    TaggedObject::from_tagged_impl(
+        FactoryBase::<Factory>::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, result)
+            .deref()
+            .base
+            .base,
     )
 }
 
-pub unsafe fn Runtime_BigIntEqualToBigInt(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BigIntEqualToBigInt(args, isolate).base.ptr()
+pub unsafe fn runtime_bigint_equal_to_bigint(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bigint_equal_to_bigint_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BigIntEqualToBigInt(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let lhs = DirectHandle::<BigInt>::internal_new_T_674_f08ef(args.at::<BigInt>(0));
-    let rhs = DirectHandle::<BigInt>::internal_new_T_674_f08ef(args.at::<BigInt>(1));
-    let result = BigInt::EqualToBigInt(lhs.internal_op_deref_const_6bcd5(), rhs.internal_op_deref_const_6bcd5());
-    Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            result,
-        )
-        .internal_op_deref_const_a21ff()
-        .base
-        .base,
+pub unsafe fn runtime_bigint_equal_to_bigint_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let lhs = DirectHandle::<BigInt>::from_handle(args.at::<BigInt>(0));
+    let rhs = DirectHandle::<BigInt>::from_handle(args.at::<BigInt>(1));
+    let result = BigInt::equal_to_bigint(lhs.deref(), rhs.deref());
+    TaggedObject::from_tagged_impl(
+        FactoryBase::<Factory>::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, result)
+            .deref()
+            .base
+            .base,
     )
 }
 
-pub unsafe fn Runtime_BigIntEqualToNumber(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BigIntEqualToNumber(args, isolate).base.ptr()
+pub unsafe fn runtime_bigint_equal_to_number(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bigint_equal_to_number_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BigIntEqualToNumber(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let lhs = DirectHandle::<BigInt>::internal_new_T_674_f08ef(args.at::<BigInt>(0));
-    let rhs = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
-    let result = BigInt::EqualToNumber(lhs, rhs);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            result,
-        )
-        .internal_op_deref_const_a21ff()
-        .base
-        .base,
+pub unsafe fn runtime_bigint_equal_to_number_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let lhs = DirectHandle::<BigInt>::from_handle(args.at::<BigInt>(0));
+    let rhs = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    let result = BigInt::equal_to_number(lhs, rhs);
+    TaggedObject::from_tagged_impl(
+        FactoryBase::<Factory>::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, result)
+            .deref()
+            .base
+            .base,
     )
 }
 
-pub unsafe fn Runtime_BigIntEqualToString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BigIntEqualToString(args, isolate).base.ptr()
+pub unsafe fn runtime_bigint_equal_to_string(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bigint_equal_to_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BigIntEqualToString(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_bigint_equal_to_string_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let lhs = DirectHandle::<BigInt>::internal_new_T_674_f08ef(args.at::<BigInt>(0));
-    let rhs = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
-    let maybe_result = BigInt::EqualToString(isolate, lhs, rhs);
-    if maybe_result.v8_IsEmpty_const_ccf13() {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+    let lhs = DirectHandle::<BigInt>::from_handle(args.at::<BigInt>(0));
+    let rhs = DirectHandle::<String>::from_handle(args.at::<String>(1));
+    let maybe_result = BigInt::equal_to_string(isolate, lhs, rhs);
+    maybe_return!(
+        maybe_result,
+        TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
+    );
+    TaggedObject::from_tagged_impl(
+        FactoryBase::<Factory>::to_boolean(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_result),
+            Maybe::<bool>::from_just(&raw const maybe_result),
         )
-        .internal_op_deref_const_a21ff()
+        .deref()
         .base
         .base,
     )
 }
 
-pub unsafe fn Runtime_BigIntToNumber(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BigIntToNumber(args, isolate).base.ptr()
+pub unsafe fn runtime_bigint_to_number(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bigint_to_number_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BigIntToNumber(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_bigint_to_number_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let x = DirectHandle::<BigInt>::internal_new_T_674_f08ef(args.at::<BigInt>(0));
-    BigInt::ToNumber(isolate, x).internal_op_deref_const_8c205().base
+    let x = DirectHandle::<BigInt>::from_handle(args.at::<BigInt>(0));
+    BigInt::to_number(isolate, x).deref_3().base
 }
 
-pub unsafe fn Runtime_ToBigInt(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ToBigInt(args, isolate).base.ptr()
+pub unsafe fn runtime_to_bigint(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_to_bigint_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ToBigInt(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_to_bigint_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let x = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
+    let x = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let mut result = DirectHandle::<BigInt>::new();
-    if !BigInt::FromObject_DirectHandle(isolate, x).internal_To_T_const_289_0bbc7(&raw mut result) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
+    if !BigInt::from_object_direct_handle(isolate, x).to(&raw mut result) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
+    }
+    return TaggedObject::from_tagged_impl(result.deref().base.base);
+}
+
+pub unsafe fn runtime_to_bigint_convert_number(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_to_bigint_convert_number_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_to_bigint_convert_number_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    let mut x = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    if is_js_receiver(x.deref_object()) {
+        assign_return_failure_on_exception!(
+            &raw mut x,
+            JSReceiver::to_primitive_direct_handle(
+                isolate,
+                cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(x),
+                ToPrimitiveHint::Number
+            ),
+            isolate
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
-}
-
-pub unsafe fn Runtime_ToBigIntConvertNumber(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ToBigIntConvertNumber(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ToBigIntConvertNumber(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut x = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-    if IsJSReceiver(x.internal_op_deref_const_1a7e3()) {
-        if !JSReceiver::ToPrimitive_DirectHandle(
-            isolate,
-            internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(x, SourceLocation::CurrentIfDebug()),
-            to_primitive_hint::kNumber,
-        )
-        .internal_To_T_const_289_0bbc7(&raw mut x)
-        {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
-    }
-    if IsNumber(x.internal_op_deref_const_1a7e3()) {
+    if is_number(x.deref_object()) {
         let mut result = Handle::<BigInt>::new();
-        if !BigInt::FromNumber(isolate, x).internal_To_T_const_80_722a3(&raw mut result) {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
+        if !BigInt::from_number(isolate, x).to(&raw mut result) {
+            return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
-        Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
+        return TaggedObject::from_tagged_impl(result.deref().base.base);
     } else {
-        let mut result_2 = DirectHandle::<BigInt>::new();
-        if !BigInt::FromObject_DirectHandle(isolate, x).internal_To_T_const_289_0bbc7(&raw mut result_2) {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
+        let mut result = DirectHandle::<BigInt>::new();
+        if !BigInt::from_object_direct_handle(isolate, x).to(&raw mut result) {
+            return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
-        Tagged_Object::new_TaggedImpl_1_usize(result_2.internal_op_deref_const_6bcd5().base.base)
+        return TaggedObject::from_tagged_impl(result.deref().base.base);
     }
 }
 
-pub unsafe fn Runtime_BigIntExponentiate(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BigIntExponentiate(args, isolate).base.ptr()
+pub unsafe fn runtime_bigint_exponentiate(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bigint_exponentiate_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BigIntExponentiate(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_bigint_exponentiate_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let left_obj = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-    let right_obj = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
-    if !IsBigInt(left_obj.internal_op_deref_const_1a7e3()) || !IsBigInt(right_obj.internal_op_deref_const_1a7e3()) {
-        return Isolate::Throw(
+    let left_obj = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let right_obj = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    if !is_bigint(left_obj.deref_object()) || !is_bigint(right_obj.deref_object()) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate), message_template::kBigIntMixedTypes)
-                    .internal_op_deref_const_a21ff()
-                    .base
-                    .base,
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::BigIntMixedTypes).deref().base.base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
     }
-    let left = internal_Cast_T_SourceLocation_520_cef79::<Object, BigInt>(left_obj, SourceLocation::CurrentIfDebug());
-    let right = internal_Cast_T_SourceLocation_520_cef79::<Object, BigInt>(right_obj, SourceLocation::CurrentIfDebug());
+    let left = cast::<DirectHandle<Object>, DirectHandle<BigInt>, BigInt, Object>(left_obj);
+    let right = cast::<DirectHandle<Object>, DirectHandle<BigInt>, BigInt, Object>(right_obj);
     let mut result = DirectHandle::<BigInt>::new();
-    if !BigInt::Exponentiate(isolate, left, right).internal_To_T_const_289_0bbc7(&raw mut result) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+    if !BigInt::exponentiate(isolate, left, right).to(&raw mut result) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
+    return TaggedObject::from_tagged_impl(result.deref().base.base);
 }
 
-pub unsafe fn Runtime_BigIntUnaryOp(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BigIntUnaryOp(args, isolate).base.ptr()
+pub unsafe fn runtime_bigint_unary_op(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bigint_unary_op_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BigIntUnaryOp(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_bigint_unary_op_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let x = DirectHandle::<BigInt>::internal_new_T_674_f08ef(args.at::<BigInt>(0));
+    let x = DirectHandle::<BigInt>::from_handle(args.at::<BigInt>(0));
     let opcode = args.smi_value_at(1);
-    let op = opcode as Operation;
+    let op = Operation::operation(opcode as u8);
     let result: MaybeDirectHandle<BigInt> = match op {
-        operation::kBitwiseNot => BigInt::BitwiseNot(isolate, x),
-        operation::kNegate => MaybeDirectHandle::<BigInt>::new_T_263::<BigInt>(BigInt::UnaryMinus(isolate, x)),
-        operation::kIncrement => MaybeDirectHandle::<BigInt>::internal_new_T_271_1b3f5(BigInt::Increment(isolate, x)),
-        operation::kDecrement => MaybeDirectHandle::<BigInt>::internal_new_T_271_1b3f5(BigInt::Decrement(isolate, x)),
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        Operation::BitwiseNot => BigInt::bitwise_not(isolate, x),
+        Operation::Negate => MaybeDirectHandle::<BigInt>::from_handle::<BigInt>(BigInt::unary_minus(isolate, x)),
+        Operation::Increment => MaybeDirectHandle::<BigInt>::from_maybe_handle(BigInt::increment(isolate, x)),
+        Operation::Decrement => MaybeDirectHandle::<BigInt>::from_maybe_handle(BigInt::decrement(isolate, x)),
+        _ => unreachable!(),
     };
     let mut result_2 = DirectHandle::<BigInt>::new();
-    if !result.internal_To_T_const_289_0bbc7(&raw mut result_2) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+    if !result.to(&raw mut result_2) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result_2.internal_op_deref_const_6bcd5().base.base)
+    return TaggedObject::from_tagged_impl(result_2.deref().base.base);
 }

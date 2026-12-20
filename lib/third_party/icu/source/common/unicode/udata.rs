@@ -26,29 +26,29 @@ pub struct UDataInfo {
     pub size: u16,
     /// * unused, set to 0
     /// @stable ICU 2.0
-    pub reservedWord: u16,
+    pub reserved_word: u16,
     /// platform data properties */
     /// * 0 for little-endian machine, 1 for big-endian
     /// @stable ICU 2.0
-    pub isBigEndian: u8,
+    pub is_big_endian: u8,
     /// * see U_CHARSET_FAMILY values in utypes.h
     /// @stable ICU 2.0
-    pub charsetFamily: u8,
+    pub charset_family: u8,
     /// * sizeof(UChar), one of { 1, 2, 4 }
     /// @stable ICU 2.0
-    pub sizeofUChar: u8,
+    pub sizeof_u_char: u8,
     /// * unused, set to 0
     /// @stable ICU 2.0
-    pub reservedByte: u8,
+    pub reserved_byte: u8,
     /// * data format identifier
     /// @stable ICU 2.0
-    pub dataFormat: [u8; 4],
+    pub data_format: [u8; 4],
     /// * versions: [0] major [1] minor [2] milli [3] micro
     /// @stable ICU 2.0
-    pub formatVersion: [u8; 4],
+    pub format_version: [u8; 4],
     /// * versions: [0] major [1] minor [2] milli [3] micro
     /// @stable ICU 2.0
-    pub dataVersion: [u8; 4],
+    pub data_version: [u8; 4],
 }
 
 pub type UDataFileAccess = u32;

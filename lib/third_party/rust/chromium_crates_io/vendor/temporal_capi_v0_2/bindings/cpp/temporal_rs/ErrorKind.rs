@@ -2,38 +2,38 @@
 
 use crate::imports::abort;
 
-pub type capi_ErrorKind = u32;
-pub const ErrorKind_Generic: capi_ErrorKind = 0;
-pub const ErrorKind_Type: capi_ErrorKind = 1;
-pub const ErrorKind_Range: capi_ErrorKind = 2;
-pub const ErrorKind_Syntax: capi_ErrorKind = 3;
-pub const ErrorKind_Assert: capi_ErrorKind = 4;
+pub type ErrorKind = u32;
+pub const ERROR_KIND_GENERIC: ErrorKind = 0;
+pub const ERROR_KIND_TYPE: ErrorKind = 1;
+pub const ERROR_KIND_RANGE: ErrorKind = 2;
+pub const ERROR_KIND_SYNTAX: ErrorKind = 3;
+pub const ERROR_KIND_ASSERT: ErrorKind = 4;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_ErrorKind {
-    pub value: ErrorKind_Value,
+pub struct TemporalRsErrorKind {
+    pub value: ErrorKindValue,
 }
 
-pub type ErrorKind_Value = u32;
-impl temporal_rs_ErrorKind {
-    pub const Generic: ErrorKind_Value = 0;
-    pub const Type: ErrorKind_Value = 1;
-    pub const Range: ErrorKind_Value = 2;
-    pub const Syntax: ErrorKind_Value = 3;
-    pub const Assert: ErrorKind_Value = 4;
+pub type ErrorKindValue = u32;
+impl TemporalRsErrorKind {
+    pub const GENERIC: ErrorKindValue = 0;
+    pub const TYPE: ErrorKindValue = 1;
+    pub const RANGE: ErrorKindValue = 2;
+    pub const SYNTAX: ErrorKindValue = 3;
+    pub const ASSERT: ErrorKindValue = 4;
 
     /// Implicit conversions between enum and ::Value
     #[inline]
-    pub unsafe fn new(v: ErrorKind_Value) -> Self { Self { value: v } }
+    pub unsafe fn new(v: ErrorKindValue) -> Self { Self { value: v } }
 
     #[inline]
-    pub unsafe fn to_Value(self) -> ErrorKind_Value { self.value }
+    pub unsafe fn to_error_kind_value(self) -> ErrorKindValue { self.value }
 
     #[inline]
-    pub unsafe fn FromFFI(c_enum: capi_ErrorKind) -> Self {
+    pub unsafe fn from_ffi(c_enum: ErrorKind) -> Self {
         match c_enum {
-            ErrorKind_Generic | ErrorKind_Type | ErrorKind_Range | ErrorKind_Syntax | ErrorKind_Assert => {
+            ERROR_KIND_GENERIC | ERROR_KIND_TYPE | ERROR_KIND_RANGE | ERROR_KIND_SYNTAX | ERROR_KIND_ASSERT => {
                 Self::new(c_enum)
             }
             _ => abort(),

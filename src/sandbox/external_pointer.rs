@@ -4,176 +4,194 @@
 //
 // From src/sandbox/external-pointer-inl.h, src/sandbox/external-pointer.h
 
-use crate::include::v8_internal::{ExternalPointerTag, TagRange, kNullAddress};
-use crate::src::base::atomic_utils::AsAtomicImpl;
-use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
-use crate::src::codegen::external_reference::{ExternalReference, ExternalReference_Type};
+use crate::include::v8_internal::{ExternalPointerTag, NULL_ADDRESS, TagRange};
+use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper};
+use crate::src::base::logging::check;
+use crate::src::base::macros::bit_cast;
+use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 
-impl internal_ExternalPointerMember_b9afb {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExternalPointerMember {
+    pub storage: rt::Room<u32>,
+}
+
+impl ExternalPointerMember {
     #[inline]
-    pub unsafe fn Init_24<const TAG: u16>(
+    pub unsafe fn init(this: *mut Self, host_address: usize, isolate: IsolateForSandbox, value: usize) {
+        Self::init_2::<1>(this, host_address, isolate, value);
+    }
+
+    #[inline]
+    pub unsafe fn store(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
+        Self::store_first_shared_external_pointer_tag(this, isolate, value);
+    }
+
+    #[inline]
+    pub unsafe fn store_first_shared_external_pointer_tag(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
+        write_external_pointer_field::<1>(&raw mut (*this).storage as *mut i8 as usize, isolate, value);
+    }
+
+    #[inline]
+    pub unsafe fn load_encoded(this: *const Self) -> u32 {
+        bit_cast::<[i8; 4], u32>(&raw const (*this).storage as *const [i8; 4])
+    }
+
+    #[inline]
+    pub unsafe fn storage_address(this: *const Self) -> usize { &raw const (*this).storage as *const i8 as usize }
+
+    #[inline]
+    pub unsafe fn init_2<const TAG: u16>(
         this: *mut Self,
         host_address: usize,
         isolate: IsolateForSandbox,
         value: usize,
     ) {
-        InitExternalPointerField::<TAG>(host_address, &raw mut (*this).storage_ as *mut i8 as usize, isolate, value);
+        init_external_pointer_field::<TAG>(host_address, &raw mut (*this).storage as *mut i8 as usize, isolate, value);
     }
 
     #[inline]
     pub unsafe fn load<const N: u16>(this: *const Self, isolate: IsolateForSandbox) -> usize {
-        internal_ReadExternalPointerField_usize_IsolateForSandbox_209_9c1b7::<N>(
-            &raw const (*this).storage_ as *const i8 as usize,
-            isolate,
-        )
+        read_external_pointer_field::<N>(&raw const (*this).storage as *const i8 as usize, isolate)
     }
-
-    #[inline]
-    pub unsafe fn storage_address(this: *const Self) -> usize { &raw const (*this).storage_ as *const i8 as usize }
 }
 
-impl internal_ExternalPointerMember_231d9 {
+/// Specialization of ExternalPointerMember for tags that need callback
+/// redirection on the simulator.
+///
+/// Currently only supports a single tag instead of a tag range, since different
+/// tags need different redirection types.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExternalPointerMember_2 {
+    pub storage: rt::Room<u32>,
+}
+
+impl ExternalPointerMember_2 {
+    pub const REDIRECTION_TYPE: ExternalReferenceType = ExternalReferenceType::DIRECT_API_CALL;
+
     #[inline]
-    pub unsafe fn Init(this: *mut Self, host_address: usize, isolate: IsolateForSandbox, value: usize) {
-        InitExternalPointerField::<58>(
+    pub unsafe fn storage_address(this: *mut Self) -> usize { &raw mut (*this).storage as *mut i8 as usize }
+
+    #[inline]
+    pub unsafe fn init(this: *mut Self, host_address: usize, isolate: IsolateForSandbox, value: usize) {
+        init_external_pointer_field::<58>(
             host_address,
-            &raw mut (*this).storage_ as *mut i8 as usize,
+            &raw mut (*this).storage as *mut i8 as usize,
             isolate,
-            Self::RedirectValue(isolate, value),
+            Self::redirect_value(isolate, value),
         );
     }
 
     #[inline]
     pub unsafe fn load(this: *const Self, isolate: IsolateForSandbox) -> usize {
         let value = Self::load_raw(this, isolate);
-        if value == kNullAddress {
-            return kNullAddress;
+        if !true {
+            return value;
         }
-        ExternalReference::UnwrapRedirection(value)
+        if value == NULL_ADDRESS {
+            return NULL_ADDRESS;
+        }
+        ExternalReference::unwrap_redirection(value)
     }
 
     #[inline]
     pub unsafe fn store(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        Self::store_raw(this, isolate, Self::RedirectValue(isolate, value));
+        Self::store_raw(this, isolate, Self::redirect_value(isolate, value));
     }
 
     #[inline]
     pub unsafe fn load_raw(this: *const Self, isolate: IsolateForSandbox) -> usize {
-        internal_ReadExternalPointerField_usize_IsolateForSandbox_209_c5885::<58>(
-            &raw const (*this).storage_ as *const i8 as usize,
-            isolate,
-        )
+        read_external_pointer_field_2::<58>(&raw const (*this).storage as *const i8 as usize, isolate)
     }
 
     #[inline]
     pub unsafe fn store_raw(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        WriteExternalPointerField::<58>(&raw mut (*this).storage_ as *mut i8 as usize, isolate, value);
+        write_external_pointer_field::<58>(&raw mut (*this).storage as *mut i8 as usize, isolate, value);
     }
 
     #[inline]
-    pub unsafe fn RemoveCallbackRedirectionForSerialization(this: *mut Self, isolate: IsolateForSandbox) {
+    pub unsafe fn remove_callback_redirection_for_serialization(this: *mut Self, isolate: IsolateForSandbox) {
+        check!(true, c"REDIRECT_CALLBACKS_BOOL");
         Self::store_raw(this, isolate, Self::load(this, isolate));
     }
 
     #[inline]
-    pub unsafe fn RestoreCallbackRedirectionAfterDeserialization(this: *mut Self, isolate: IsolateForSandbox) {
+    pub unsafe fn restore_callback_redirection_after_deserialization(this: *mut Self, isolate: IsolateForSandbox) {
+        check!(true, c"REDIRECT_CALLBACKS_BOOL");
         Self::store(this, isolate, Self::load_raw(this, isolate));
     }
 
     #[inline]
-    pub unsafe fn RedirectValue(isolate: IsolateForSandbox, value: usize) -> usize {
-        if value == kNullAddress {
-            return kNullAddress;
+    pub unsafe fn redirect_value(isolate: IsolateForSandbox, value: usize) -> usize {
+        if !true {
+            return value;
         }
-        ExternalReference::Redirect(value, Self::kRedirectionType)
-    }
-
-    pub const kRedirectionType: ExternalReference_Type = ExternalReference::DIRECT_API_CALL;
-
-    #[inline]
-    pub unsafe fn storage_address(this: *mut Self) -> usize { &raw mut (*this).storage_ as *mut i8 as usize }
-}
-
-impl internal_ExternalPointerMember_b9afb {
-    #[inline]
-    pub unsafe fn store_1(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        WriteExternalPointerField::<1>(&raw mut (*this).storage_ as *mut i8 as usize, isolate, value);
-    }
-
-    #[inline]
-    pub unsafe fn load_encoded(this: *const Self) -> u32 {
-        base_bit_cast_T_144_2b5b3::<[i8; 4], u32>(&raw const (*this).storage_ as *const [i8; 4])
-    }
-
-    #[inline]
-    pub unsafe fn Init(this: *mut Self, host_address: usize, isolate: IsolateForSandbox, value: usize) {
-        Self::Init_24::<1>(this, host_address, isolate, value);
-    }
-
-    #[inline]
-    pub unsafe fn store(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        Self::store_1(this, isolate, value);
+        if value == NULL_ADDRESS {
+            return NULL_ADDRESS;
+        }
+        ExternalReference::redirect(value, Self::REDIRECTION_TYPE)
     }
 }
 
 /// Creates and initializes an entry in the external pointer table and writes the
 /// handle for that entry to the field.
 #[inline(always)]
-pub unsafe fn InitExternalPointerField<const TAG: u16>(
+pub unsafe fn init_external_pointer_field<const TAG: u16>(
     host_address: usize,
     field_address: usize,
     mut isolate: IsolateForSandbox,
     value: usize,
 ) -> u32 {
-    let table = IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, TagRange::new(TAG));
-    let handle = ExternalPointerTable::AllocateAndInitializeEntry(
+    let table = IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange::new(TAG));
+    let handle = ExternalPointerTable::allocate_and_initialize_entry(
         table,
-        IsolateForSandbox::GetExternalPointerTableSpaceFor(&raw mut isolate, TagRange::new(TAG), host_address),
+        IsolateForSandbox::get_external_pointer_table_space_for(&raw mut isolate, TagRange::new(TAG), host_address),
         value,
         TAG,
     );
-    // Use a Release_Store to ensure that the store of the pointer into the
+    // Use a release_store to ensure that the store of the pointer into the
     // table is not reordered after the store of the handle. Otherwise, other
     // threads may access an uninitialized table entry and crash.
     let location = field_address as *mut u32;
-    AsAtomicImpl::<i32>::Release_Store_u32(location, handle);
+    AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, handle);
     handle
 }
 
 #[inline(always)]
-pub unsafe fn InitExternalPointerField_ExternalPointerTag(
+pub unsafe fn init_external_pointer_field_external_pointer_tag(
     host_address: usize,
     field_address: usize,
     mut isolate: IsolateForSandbox,
     tag: ExternalPointerTag,
     value: usize,
 ) -> u32 {
-    let table = IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, TagRange::new(tag));
-    let handle = ExternalPointerTable::AllocateAndInitializeEntry(
+    let table = IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange::new(tag));
+    let handle = ExternalPointerTable::allocate_and_initialize_entry(
         table,
-        IsolateForSandbox::GetExternalPointerTableSpaceFor(&raw mut isolate, TagRange::new(tag), host_address),
+        IsolateForSandbox::get_external_pointer_table_space_for(&raw mut isolate, TagRange::new(tag), host_address),
         value,
         tag,
     );
-    // Use a Release_Store to ensure that the store of the pointer into the
+    // Use a release_store to ensure that the store of the pointer into the
     // table is not reordered after the store of the handle. Otherwise, other
     // threads may access an uninitialized table entry and crash.
     let location = field_address as *mut u32;
-    AsAtomicImpl::<i32>::Release_Store_u32(location, handle);
+    AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(location, handle);
     handle
 }
 
 #[inline(always)]
-pub unsafe fn Relaxed_ReadExternalPointerHandle(field_address: usize) -> u32 {
+pub unsafe fn relaxed_read_external_pointer_handle(field_address: usize) -> u32 {
     // Handles may be written to objects from other threads so the handle needs
     // to be loaded atomically. We assume that the access to the table cannot
     // be reordered before the load of the handle due to the data dependency
     // between the two accesses and therefore use relaxed memory ordering, but
     // technically we should use memory_order_consume here.
     let location = field_address as *mut u32;
-    AsAtomicImpl::<i32>::Relaxed_Load_u32(location)
+    AsAtomicImpl::<i32>::relaxed_load_u32(location)
 }
 
 /// If pointer compression is enabled: reads the ExternalPointerHandle from the
@@ -183,43 +201,40 @@ pub unsafe fn Relaxed_ReadExternalPointerHandle(field_address: usize) -> u32 {
 ///
 /// This can be used for both regular and lazily-initialized external pointer
 /// fields since lazily-initialized field will initially contain
-/// kNullExternalPointerHandle, which is guaranteed to result in kNullAddress
+/// NULL_EXTERNAL_POINTER_HANDLE, which is guaranteed to result in NULL_ADDRESS
 /// being returned from the external pointer table.
 #[inline(always)]
-pub unsafe fn internal_ReadExternalPointerField_usize_IsolateForSandbox_209_c5885<const N: u16>(
+pub unsafe fn read_external_pointer_field_2<const N: u16>(
     field_address: usize,
     mut isolate: IsolateForSandbox,
 ) -> usize {
-    let handle = Relaxed_ReadExternalPointerHandle(field_address);
-    ExternalPointerTable::Get(
-        IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, TagRange { first: N, last: N }),
+    let handle = relaxed_read_external_pointer_handle(field_address);
+    ExternalPointerTable::get(
+        IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange { first: N, last: N }),
         handle,
         TagRange { first: N, last: N },
     )
 }
 
 #[inline(always)]
-pub unsafe fn internal_ReadExternalPointerField_usize_IsolateForSandbox_209_9c1b7<const N: u16>(
-    field_address: usize,
-    mut isolate: IsolateForSandbox,
-) -> usize {
-    let handle = Relaxed_ReadExternalPointerHandle(field_address);
-    ExternalPointerTable::Get(
-        IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, TagRange { first: N, last: N }),
+pub unsafe fn read_external_pointer_field<const N: u16>(field_address: usize, mut isolate: IsolateForSandbox) -> usize {
+    let handle = relaxed_read_external_pointer_handle(field_address);
+    ExternalPointerTable::get(
+        IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange { first: N, last: N }),
         handle,
         TagRange { first: N, last: N },
     )
 }
 
 #[inline(always)]
-pub unsafe fn ReadExternalPointerField_ExternalPointerTagRange(
+pub unsafe fn read_external_pointer_field_with_tag_range(
     field_address: usize,
     mut isolate: IsolateForSandbox,
     tag_range: TagRange,
 ) -> usize {
-    let handle = Relaxed_ReadExternalPointerHandle(field_address);
-    ExternalPointerTable::Get(
-        IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, tag_range),
+    let handle = relaxed_read_external_pointer_handle(field_address);
+    ExternalPointerTable::get(
+        IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, tag_range),
         handle,
         tag_range,
     )
@@ -230,33 +245,16 @@ pub unsafe fn ReadExternalPointerField_ExternalPointerTagRange(
 /// external pointer table. If pointer compression is disabled: stores the
 /// external pointer to the field.
 #[inline(always)]
-pub unsafe fn WriteExternalPointerField<const TAG: u16>(
+pub unsafe fn write_external_pointer_field<const TAG: u16>(
     field_address: usize,
     mut isolate: IsolateForSandbox,
     value: usize,
 ) {
-    let handle = Relaxed_ReadExternalPointerHandle(field_address);
-    ExternalPointerTable::Set(
-        IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, TagRange::new(TAG)),
+    let handle = relaxed_read_external_pointer_handle(field_address);
+    ExternalPointerTable::set(
+        IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, TagRange::new(TAG)),
         handle,
         value,
         TAG,
     );
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_ExternalPointerMember_b9afb {
-    pub storage_: rt::Room<u32>,
-}
-
-/// Specialization of ExternalPointerMember for tags that need callback
-/// redirection on the simulator.
-///
-/// Currently only supports a single tag instead of a tag range, since different
-/// tags need different redirection types.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_ExternalPointerMember_231d9 {
-    pub storage_: rt::Room<u32>,
 }

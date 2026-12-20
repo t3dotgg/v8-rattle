@@ -1,6 +1,5 @@
 #[cfg(feature = "v8")]
 pub mod accessors;
-#[cfg(feature = "v8")]
 pub mod builtins;
 #[cfg(feature = "v8")]
 pub mod builtins_abstract_module_source;
@@ -8,7 +7,6 @@ pub mod builtins_abstract_module_source;
 pub mod builtins_api;
 #[cfg(feature = "v8")]
 pub mod builtins_array;
-#[cfg(feature = "builtins")]
 pub mod builtins_array_gen;
 #[cfg(feature = "v8")]
 pub mod builtins_arraybuffer;
@@ -34,7 +32,6 @@ pub mod builtins_call_gen;
 pub mod builtins_callsite;
 #[cfg(feature = "v8")]
 pub mod builtins_collections;
-#[cfg(feature = "builtins")]
 pub mod builtins_collections_gen;
 #[cfg(feature = "v8")]
 pub mod builtins_console;
@@ -153,15 +150,14 @@ pub mod generate_bytecodes_builtins_list;
 pub mod growable_fixed_array_gen;
 #[cfg(feature = "builtins")]
 pub mod js_trampoline_assembler;
-#[cfg(feature = "builtins")]
-pub mod number_builtins_reducer;
 #[cfg(feature = "v8")]
+pub mod number_builtins_reducer;
 pub mod profile_data_reader;
 #[cfg(feature = "builtins")]
 pub mod setup_builtins_internal;
 #[cfg(feature = "v8")]
 pub mod superspread;
-#[cfg(feature = "builtins")]
+#[cfg(feature = "v8")]
 pub mod torque_runtime;
 #[cfg(feature = "builtins")]
 pub mod x64;

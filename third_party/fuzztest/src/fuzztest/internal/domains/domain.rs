@@ -14,87 +14,67 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/domain.h
 
-use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphSpec;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_514d_e514d, __Cr_unique_ptr_9782_d9782,
-    __Cr_unique_ptr_a4bc_da4bc, make_unique_T_712, unique_ptr_01d6, unique_ptr_1713, unique_ptr_180b, unique_ptr_2046,
-    unique_ptr_33cd, unique_ptr_40e9, unique_ptr_426e, unique_ptr_453f, unique_ptr_9035, unique_ptr_9cbd,
-    unique_ptr_TypedDomainConcept_Flags, unique_ptr_TypedDomainConcept_Float32,
-    unique_ptr_TypedDomainConcept_FuzzBinopOp, unique_ptr_TypedDomainConcept_Module,
-    unique_ptr_TypedDomainConcept_Simd128, unique_ptr_TypedDomainConcept_Value,
-    unique_ptr_TypedDomainConcept_tuple_i32, unique_ptr_TypedDomainConcept_tuple_string,
-    unique_ptr_TypedDomainConcept_vector_u16, unique_ptr_TypedDomainConcept_vector_u8, unique_ptr_UntypedDomainConcept,
-    unique_ptr_b094, unique_ptr_b572, unique_ptr_c4ab, unique_ptr_d506, unique_ptr_fed5,
-};
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_CopyableAny_0};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_FuzzBinopOp, vector_JsType, vector_Module, vector_u16};
+use crate::experimental::fuzztests::modules_fuzztest::{Destroy, ModuleGraphSpec};
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::lib::absl::functional::function_ref::FunctionRef_13;
+use crate::lib::absl::random::bit_gen_ref::BitGenRef;
+use crate::lib::absl::strings::str_format::FormatRawSink;
+use crate::lib::array::array;
 use crate::lib::json::value::Value;
-use crate::lib::string::basic_string;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_60d35;
-use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSink;
-use crate::lib::tuple::{
-    __Cr_tuple_39ed7, tuple_WasmOpcode_25df, tuple_WasmOpcode_7741, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32,
-    tuple_WasmOpcode_Float32_Float32, tuple_WasmOpcode_ca5a, tuple_array_Simd128_4_a123, tuple_i32_i32_vector_u8,
-    tuple_i32_i32_vector_u8_bool, tuple_set_i32_set_i32, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8,
-    tuple_string_string, tuple_vector_i32_i32,
+use crate::lib::memory::{
+    UniquePtrUntypedDomainConcept, UniquePtrValueTypedDomainConcept, allocator, default_delete, make_unique,
+    make_unique_move, unique_ptr,
 };
-use crate::src::base::flags::Flags;
+use crate::lib::optional::{OptionalMoveBaseCopyableAny, optional_2};
+use crate::lib::set::SetI32Allocator;
+use crate::lib::string::{CharTraitsI8, basic_string};
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::{
+    TupleFlagsFlagsU16, TupleFlagsFlagsU8, TupleFloat32_2, TupleFuzzExtMulPairwiseTreeSimd128, TupleI32U8U8,
+    TupleI32U8U8Allocator, TupleSimd128ArraySimd128, TupleStringBasicStringString,
+    TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128, tuple,
+    tuple_2, tuple_3, tuple_4,
+};
+use crate::lib::vector::{
+    VectorFuzzBinopOpAllocator, VectorI32Allocator, VectorModuleAllocator, VectorU16Allocator, VectorWasmType, vector,
+};
+use crate::src::base::flags::FlagsPropertyHandlerFlags;
 use crate::src::common::simd128::Simd128;
 use crate::src::utils::boxed_float::Float32;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_07c6, make_unique_1b8e, make_unique_239f, make_unique_2493, make_unique_296a, make_unique_326d,
-    make_unique_5304, make_unique_62ec, make_unique_650b, make_unique_6bf6, make_unique_6f2f, make_unique_70f3,
-    make_unique_713b, make_unique_761f, make_unique_77e5, make_unique_8103, make_unique_91dd, make_unique_9dd6,
-    make_unique_DomainModel_FilterImpl_Flags_0, make_unique_DomainModel_OwningDomain_Value_0, make_unique_a634,
-    make_unique_adf7, make_unique_ba64, make_unique_bf48, make_unique_c62b, make_unique_c703, make_unique_c8e5,
-    make_unique_d059, make_unique_d58b, make_unique_e26c, make_unique_e309, make_unique_eab5, make_unique_ed1d,
-    make_unique_efa1, make_unique_efc8,
+use crate::src::wasm::wasm_opcodes::WasmOpcode;
+use crate::test_::unittests::wasm::float32_cross_compiler_determinism_fuzztest::{
+    ArbitraryFloat32Closure, ArbitraryFloat32Closure_2,
 };
-use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{FuzzBinopOp, FuzzExtMulPairwiseTree};
+use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{
+    ArbitrarySimdClosure, ArbitrarySimdClosure_2, FuzzBinopOp, FuzzExtMulPairwiseTree,
+};
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::Module;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
-use crate::third_party::fuzztest::src::fuzztest::domain_core::{
-    DomainBuilder_IndirectDomain_Value, DomainBuilder_OwningDomain_Value,
-};
+use crate::third_party::fuzztest::src::fuzztest::domain_core::{GetPrinter, GetValue, Init, Mutate};
 use crate::third_party::fuzztest::src::fuzztest::internal::any::{CopyableAny, MoveOnlyAny};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImpl_0512, AggregateOfImpl_0700, AggregateOfImpl_0be6, AggregateOfImpl_0eec, AggregateOfImpl_501d,
-    AggregateOfImpl_6a30, AggregateOfImpl_85b5, AggregateOfImpl_860a, AggregateOfImpl_Module_1_7774,
-    AggregateOfImpl_a0e1, AggregateOfImpl_a415, AggregateOfImpl_aa58, AggregateOfImpl_c116, AggregateOfImpl_daa3,
-    AggregateOfImpl_ef16, AggregateOfImpl_fd18, AggregateOfImpl_fdc7, AggregateOfImpl_tuple_i32_0_InRangeImpl_i32,
-    AggregateOfImpl_tuple_string_0_4be0, AggregateOfImpl_tuple_string_0_cf4a,
+    AggregateOfImpl, AggregateOfImplI32ArbitraryImplI32, AggregateOfImplI32InRangeImpl, AggregateOfImplModule,
+    AggregateOfImplModuleGraphSpec, AggregateOfImplRecursionGroup, AggregateOfImplWasmOpcode,
+    AggregateOfImplWasmOpcodeSimd128, AggregateOfImplWasmOpcodeWasmOpcode,
+    AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl, AggregateOfImpl_3, AggregateOfImpl_4, FromValue,
+    InitWithTraversalCtx, ParseCorpus, RequireCustomCorpusType, SerializeCorpus, UpdateMemoryDictionary,
+    ValidateCorpusValue,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::SequenceContainerOfImpl_a678;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase_04c2, DomainBase_052d, DomainBase_0ac7, DomainBase_0b2a, DomainBase_10e0, DomainBase_1879,
-    DomainBase_2360, DomainBase_2799, DomainBase_2914, DomainBase_29c2, DomainBase_35d0, DomainBase_37e8,
-    DomainBase_4325, DomainBase_4868, DomainBase_49a0, DomainBase_4eac, DomainBase_57a8, DomainBase_58c0,
-    DomainBase_5c71, DomainBase_5e44, DomainBase_7be0, DomainBase_7ff8, DomainBase_8c57, DomainBase_8d27,
-    DomainBase_FilterImpl_Flags_f0f9, DomainBase_adc5, DomainBase_af1a, DomainBase_b87e, DomainBase_bd3e,
-    DomainBase_d061, DomainBase_d879, DomainBase_dc40, DomainBase_e16f, DomainBase_e3a6, DomainBase_e618,
-    DomainBase_f3e1, domain_implementor_DomainBase_0147_00147,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{ArbitraryImpl, ArbitraryImplBool};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::DomainBase;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
-    DomainModel, DomainModel_007d, DomainModel_114c, DomainModel_6ad8, DomainModel_898a,
-    DomainModel_ElementOfImpl_Value, DomainModel_FilterImpl_Flags, DomainModel_b4be, DomainModel_f683,
-    TypedDomainConcept, TypedDomainConcept_tuple_string, TypedDomainConcept_vtable, UntypedDomainConcept,
-    UntypedDomainConcept_vtable,
+    Construct_2, DomainModel, New, TypedClone, TypedDomainConceptVtable, TypedDomainConceptVtable_2, TypedFromValue,
+    TypedGetValue, UntypedClone, UntypedCountNumberOfFields, UntypedDomainConcept, UntypedDomainConceptVtable,
+    UntypedInit, UntypedInitWithTraversalCtx, UntypedMutate, UntypedMutateSelectedField, UntypedParseCorpus,
+    UntypedSerializeCorpus, UntypedUpdateMemoryDictionary, UntypedValidateCorpusValue,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImpl_Lambda_1679, MapImpl_Lambda_8872, MapImpl_Lambda_ArbitraryImpl_bool, MapImpl_Lambda_ArbitraryImpl_f64,
-    MapImpl_Lambda_ArbitraryImpl_string, ReversibleMapImpl_Lambda_Lambda_6b8c,
-    ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32,
+    MapImplArbitraryBinopStructureClosure, ReversibleMapImpl, ReversibleMapImplArbitraryFloat32Closure,
+    ReversibleMapImplArbitrarySimdClosure,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
-    OneOfImpl_2674, OneOfImpl_9a48, OneOfImpl_9f26, OneOfImpl_Domain_Value_48b3, OneOfImpl_Domain_Value_566e,
-};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::InitTraversalContext;
 use crate::third_party::fuzztest::src::fuzztest::internal::printer::PrintMode;
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
@@ -113,34 +93,72 @@ pub struct GenericPrinter {
 
 impl GenericPrinter {
     #[inline]
-    pub unsafe fn PrintCorpusValue(this: *const Self, val: *const CopyableAny, out: FormatRawSink, mode: PrintMode) {
-        ((**((*this).domain as *const *const UntypedDomainConcept_vtable)).UntypedPrintCorpusValue)(
+    pub unsafe fn print_corpus_value(this: *const Self, val: *const CopyableAny, out: FormatRawSink, mode: PrintMode) {
+        ((**((*this).domain as *const *const UntypedDomainConceptVtable)).untyped_print_corpus_value)(
             (*this).domain,
             val,
             out,
-            mode,
+            mode as i32,
         );
     }
 
     #[inline]
-    pub unsafe fn PrintFormattedAggregateValue(
+    pub unsafe fn print_formatted_aggregate_value(
         this: *const Self,
         val: *const CopyableAny,
         out: FormatRawSink,
         mode: PrintMode,
-        prefix: basic_string_view<i8, char_traits_i8>,
-        suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: absl_FunctionRef_fn_60d35,
+        prefix: basic_string_view<i8, CharTraitsI8>,
+        suffix: basic_string_view<i8, CharTraitsI8>,
+        element_formatter: FunctionRef_13,
     ) {
-        ((**((*this).domain as *const *const UntypedDomainConcept_vtable)).UntypedPrintFormattedAggregateValue)(
+        ((**((*this).domain as *const *const UntypedDomainConceptVtable)).untyped_print_formatted_aggregate_value)(
             (*this).domain,
             val,
             out,
-            mode,
+            mode as i32,
             prefix,
             suffix,
             element_formatter,
         );
+    }
+}
+
+pub trait PrintCorpusValue<T, U, V, W, X>: Sized {
+    unsafe fn print_corpus_value(this: *const Self, v: *const T, out: FormatRawSink, mode: PrintMode);
+}
+
+impl PrintCorpusValue<CopyableAny, (), (), (), ()> for GenericPrinter {
+    #[inline(always)]
+    unsafe fn print_corpus_value(this: *const Self, val: *const CopyableAny, out: FormatRawSink, mode: PrintMode) {
+        GenericPrinter::print_corpus_value(this, val, out, mode)
+    }
+}
+
+pub trait PrintFormattedAggregateValue<T, U, V, W, X>: Sized {
+    unsafe fn print_formatted_aggregate_value(
+        this: *const Self,
+        v: *const T,
+        out: FormatRawSink,
+        mode: PrintMode,
+        prefix: basic_string_view<i8, CharTraitsI8>,
+        suffix: basic_string_view<i8, CharTraitsI8>,
+        element_formatter: FunctionRef_13,
+    );
+}
+
+impl PrintFormattedAggregateValue<CopyableAny, (), (), (), ()> for GenericPrinter {
+    #[inline(always)]
+    unsafe fn print_formatted_aggregate_value(
+        this: *const Self,
+        val: *const CopyableAny,
+        out: FormatRawSink,
+        mode: PrintMode,
+        prefix: basic_string_view<i8, CharTraitsI8>,
+        suffix: basic_string_view<i8, CharTraitsI8>,
+        element_formatter: FunctionRef_13,
+    ) {
+        GenericPrinter::print_formatted_aggregate_value(this, val, out, mode, prefix, suffix, element_formatter)
     }
 }
 
@@ -154,43 +172,112 @@ impl GenericPrinter {
 #[derive(Clone, Copy)]
 pub struct Domain<T> {
     /// The wrapped inner domain.
-    pub inner_: __Cr_unique_ptr_3dab3<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>,
+    pub inner: unique_ptr<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>,
     pub _of: std::marker::PhantomData<T>,
-}
-
-impl rt::Destroy for Domain<Value> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<Value>) {
-        Domain::<Value>::dtor::<
-            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
-            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
-        >(this)
-    }
 }
 
 impl<T: Copy> Domain<T> {
     #[inline]
-    pub unsafe fn dtor<U: Copy, V: Copy>(this: *mut Self) {
-        __Cr_unique_ptr_3dab3::<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>::__Cr_dtor_bd187::<U, V>(&raw mut (*this).inner_);
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>::destroy::<
+            unsafe fn(*mut T, *mut TypedDomainConceptVtable<T>, BitGenRef),
+            unsafe fn(*mut T, *const TypedDomainConceptVtable<T>, *const CopyableAny),
+            (),
+        >(&raw mut (*this).inner);
     }
 
     #[inline]
-    pub unsafe fn ctor<U: Copy, V: Copy>(this: *mut Self, other: *const Self)
-    where
-        __Cr_unique_ptr_3dab3<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>: rt::Destroy,
-    {
-        (*this).inner_ =
-            __Cr_unique_ptr_3dab3::<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>::new_157();
-        Self::op_assign::<U, V>(this, other);
+    pub unsafe fn destroy_2(this: *mut Self) {
+        unique_ptr::<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>::destroy::<
+            unsafe fn(*mut TypedDomainConceptVtable<T>, BitGenRef) -> T,
+            unsafe fn(*const TypedDomainConceptVtable<T>, *const CopyableAny) -> T,
+            (),
+        >(&raw mut (*this).inner);
     }
 
     #[inline]
-    pub unsafe fn op_assign<U: Copy, V: Copy>(this: *mut Self, other: *const Self) -> *mut Self
+    pub unsafe fn new<U: Copy, Inner: Copy>(inner: *mut U) -> Self
     where
-        __Cr_unique_ptr_3dab3<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>: rt::Destroy,
+        unique_ptr<DomainModel<Inner, T>, default_delete<DomainModel<Inner, T>>>: rt::Destroy,
+        DomainModel<Inner, T>: Construct_2<Inner>,
     {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<T>;
-        __Cr_unique_ptr_3dab3::<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>::__Cr_op_assign_T_b37cf::<U, V>(&raw mut (*this).inner_, &mut rt::scoped(((**(this_1 as *const *const TypedDomainConcept_vtable<T, __Cr_unique_ptr_3dab3<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>, U, V>)).TypedClone)(this_1)).0);
+        Self {
+            inner: {
+                unique_ptr::<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>::from_unique_ptr::<
+                    unique_ptr<DomainModel<Inner, T>, default_delete<DomainModel<Inner, T>>>,
+                    DomainModel<Inner, T>,
+                >(&mut rt::scoped(make_unique_move::<Inner, T>(inner as *mut Inner)).0)
+            },
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy_2(this: *mut Self, other: *const Self)
+    where
+        unique_ptr<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>: rt::Destroy,
+    {
+        (*this).inner = unique_ptr::<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>::new();
+        Self::assign::<
+            unsafe fn(*mut T, *mut TypedDomainConceptVtable<T>, BitGenRef),
+            unsafe fn(*mut T, *const TypedDomainConceptVtable<T>, *const CopyableAny),
+        >(this, other);
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy<U: Copy, V: Copy, W: Copy>(this: *mut Self, other: *const Self)
+    where
+        unique_ptr<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>: rt::Destroy,
+        DomainModel<W, T>: TypedClone<T>,
+    {
+        (*this).inner = unique_ptr::<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>::new();
+        Self::assign_2::<U, V, W>(this, other);
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy_3(this: *mut Self, other: *const Self)
+    where
+        unique_ptr<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>: rt::Destroy,
+    {
+        (*this).inner = unique_ptr::<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>::new();
+        Self::assign::<
+            unsafe fn(*mut TypedDomainConceptVtable<T>, BitGenRef) -> T,
+            unsafe fn(*const TypedDomainConceptVtable<T>, *const CopyableAny) -> T,
+        >(this, other);
+    }
+
+    #[inline]
+    pub unsafe fn assign<U: Copy, V: Copy>(this: *mut Self, other: *const Self) -> *mut Self
+    where
+        unique_ptr<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>: rt::Destroy,
+    {
+        let object = (*other).inner.arrow() as *const TypedDomainConceptVtable<T>;
+        unique_ptr::<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>::assign_move::<U, V>(
+            &raw mut (*this).inner,
+            &mut rt::scoped(((**(object
+                as *const *const TypedDomainConceptVtable_2<
+                    T,
+                    unique_ptr<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>,
+                    U,
+                    V,
+                >))
+                .typed_clone)(object))
+            .0,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn assign_2<U: Copy, V: Copy, W: Copy>(this: *mut Self, other: *const Self) -> *mut Self
+    where
+        unique_ptr<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>: rt::Destroy,
+        DomainModel<W, T>: TypedClone<T>,
+    {
+        let object = (*other).inner.arrow() as *const TypedDomainConceptVtable<T>;
+        unique_ptr::<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>::assign_move::<U, V>(
+            &raw mut (*this).inner,
+            &mut rt::scoped(<DomainModel<W, T> as TypedClone<T>>::typed_clone(object as *const DomainModel<W, T>)).0,
+        );
         this
     }
 
@@ -211,28 +298,61 @@ impl<T: Copy> Domain<T> {
     /// different values (e.g., when growing a `std::set<T>` and adding new `T`
     /// values).
     #[inline]
-    pub unsafe fn fuzztest_Init_BitGenRef_aaa2f(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedInit)(ret, this_1, prng);
+    pub unsafe fn init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
+        let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_init)(ret, object, prng);
     }
 
     #[inline]
-    pub unsafe fn InitWithTraversalCtx(
+    pub unsafe fn init_2<U: Copy>(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef)
+    where
+        DomainModel<U, T>: UntypedInit,
+    {
+        let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+        <DomainModel<U, T> as UntypedInit>::untyped_init(ret, object as *mut DomainModel<U, T>, prng);
+    }
+
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx(
         ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<Self>,
     ) {
         {
-            rt::temp!(t_2, InitTraversalContext<UntypedDomainConcept>);
-            let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-            ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedInitWithTraversalCtx)(
+            rt::temp!(t, InitTraversalContext<UntypedDomainConcept>);
+            let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+            ((**(object as *const *const UntypedDomainConceptVtable)).untyped_init_with_traversal_ctx)(
                 ret,
-                this_1,
+                object,
                 prng,
                 {
-                    InitTraversalContext::<UntypedDomainConcept>::Passthrough::<Domain<T>>(t_2.p(), ctx);
-                    t_2.live()
+                    InitTraversalContext::<UntypedDomainConcept>::passthrough::<Domain<T>>(t.p(), ctx);
+                    t.live()
+                },
+            );
+        }
+    }
+
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx_2<U: Copy>(
+        ret: *mut StatusOr<CopyableAny>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Self>,
+    ) where
+        DomainModel<U, T>: UntypedInitWithTraversalCtx,
+    {
+        {
+            rt::temp!(t, InitTraversalContext<UntypedDomainConcept>);
+            let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+            <DomainModel<U, T> as UntypedInitWithTraversalCtx>::untyped_init_with_traversal_ctx(
+                ret,
+                object as *mut DomainModel<U, T>,
+                prng,
+                {
+                    InitTraversalContext::<UntypedDomainConcept>::passthrough::<Domain<T>>(t.p(), ctx);
+                    t.live()
                 },
             );
         }
@@ -246,16 +366,36 @@ impl<T: Copy> Domain<T> {
     ///
     /// ENSURES: That the mutated value is not the same as the original.
     #[inline]
-    pub unsafe fn fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__87397(
+    pub unsafe fn mutate(
         this: *mut Self,
         val: *mut CopyableAny,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedMutate)(
-            this_1,
+        let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_mutate)(
+            object,
+            val,
+            prng,
+            metadata,
+            only_shrink,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn mutate_2<U: Copy>(
+        this: *mut Self,
+        val: *mut CopyableAny,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) where
+        DomainModel<U, T>: UntypedMutate,
+    {
+        let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+        <DomainModel<U, T> as UntypedMutate>::untyped_mutate(
+            object as *mut DomainModel<U, T>,
             val,
             prng,
             metadata,
@@ -280,29 +420,31 @@ impl<T: Copy> Domain<T> {
     ///
     /// Used before passing the user value to the property function.
     #[inline]
-    pub unsafe fn fuzztest_GetValue_CopyableAny_ref_const_9e2d5(
-        ret: *mut T,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<T>;
-        ((**(this_1
-            as *const *const TypedDomainConcept_vtable<
+    pub unsafe fn get_value_copyable_any(ret: *mut T, this: *const Self, corpus_value: *const CopyableAny) {
+        let object = (*this).inner.arrow() as *const TypedDomainConceptVtable<T>;
+        ((**(object
+            as *const *const TypedDomainConceptVtable_2<
                 T,
-                __Cr_unique_ptr_3dab3<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>,
-                unsafe fn(*mut T, *mut TypedDomainConcept<T>, BitGenRef),
-                unsafe fn(*mut T, *const TypedDomainConcept<T>, *const CopyableAny),
+                unique_ptr<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>,
+                unsafe fn(*mut T, *mut TypedDomainConceptVtable<T>, BitGenRef),
+                unsafe fn(*mut T, *const TypedDomainConceptVtable<T>, *const CopyableAny),
             >))
-            .TypedGetValue)(ret, this_1, corpus_value);
+            .typed_get_value)(ret, object, corpus_value);
     }
 
     #[inline]
-    pub unsafe fn fuzztest_GetValue_CopyableAny_ref_const_ab205(
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) -> T {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<T>;
-        ((**(this_1 as *const *const TypedDomainConcept_vtable<T>)).TypedGetValue)(this_1, corpus_value)
+    pub unsafe fn get_value_copyable_any_2(this: *const Self, corpus_value: *const CopyableAny) -> T {
+        let object = (*this).inner.arrow() as *const TypedDomainConceptVtable<T>;
+        ((**(object as *const *const TypedDomainConceptVtable_2<T>)).typed_get_value)(object, corpus_value)
+    }
+
+    #[inline]
+    pub unsafe fn get_value<U: Copy>(this: *const Self, corpus_value: *const CopyableAny) -> T
+    where
+        DomainModel<U, T>: TypedGetValue<T>,
+    {
+        let object = (*this).inner.arrow() as *const TypedDomainConceptVtable<T>;
+        <DomainModel<U, T> as TypedGetValue<T>>::typed_get_value(object as *const DomainModel<U, T>, corpus_value)
     }
 
     /// Turns `user_value` back to a corpus value **without validation**.
@@ -315,20 +457,32 @@ impl<T: Copy> Domain<T> {
     /// Note that validation must be done with `ValidateCorpusValue()` after
     /// calling this function.
     #[inline]
-    pub unsafe fn FromValue<U: Copy, V: Copy>(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
+    pub unsafe fn from_value_2<U: Copy, V: Copy>(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
         this: *const Self,
         user_value: *const T,
     ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<T>;
-        ((**(this_1
-            as *const *const TypedDomainConcept_vtable<
+        let object = (*this).inner.arrow() as *const TypedDomainConceptVtable<T>;
+        ((**(object
+            as *const *const TypedDomainConceptVtable_2<
                 T,
-                __Cr_unique_ptr_3dab3<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>,
+                unique_ptr<TypedDomainConceptVtable<T>, default_delete<TypedDomainConceptVtable<T>>>,
                 U,
                 V,
             >))
-            .TypedFromValue)(ret, this_1, user_value);
+            .typed_from_value)(ret, object, user_value);
+    }
+
+    #[inline]
+    pub unsafe fn from_value<U: Copy>(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const T,
+    ) where
+        DomainModel<U, T>: TypedFromValue<T>,
+    {
+        let object = (*this).inner.arrow() as *const TypedDomainConceptVtable<T>;
+        <DomainModel<U, T> as TypedFromValue<T>>::typed_from_value(ret, object as *const DomainModel<U, T>, user_value);
     }
 
     /// Turns an `IRObject` value `obj` into corpus value **without validation**.
@@ -337,24 +491,45 @@ impl<T: Copy> Domain<T> {
     ///
     /// TODO(lszekeres): Return StatusOr<corpus_type>.
     #[inline]
-    pub unsafe fn fuzztest_ParseCorpus_IRObject_ref_const_dac29(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
+    pub unsafe fn parse_corpus(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedParseCorpus)(ret, this_1, obj);
+        let object = (*this).inner.arrow() as *const UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_parse_corpus)(ret, object, obj);
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus_2<U: Copy>(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) where
+        DomainModel<U, T>: UntypedParseCorpus,
+    {
+        let object = (*this).inner.arrow() as *const UntypedDomainConcept;
+        <DomainModel<U, T> as UntypedParseCorpus>::untyped_parse_corpus(ret, object as *const DomainModel<U, T>, obj);
     }
 
     /// Turns `corpus_value` to an `IRObject`.
     #[inline]
-    pub unsafe fn fuzztest_SerializeCorpus_CopyableAny_ref_const_ae011(
-        ret: *mut IRObject,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedSerializeCorpus)(ret, this_1, corpus_value);
+    pub unsafe fn serialize_corpus_2(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
+        let object = (*this).inner.arrow() as *const UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_serialize_corpus)(ret, object, corpus_value);
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus<U: Copy>(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny)
+    where
+        DomainModel<U, T>: UntypedSerializeCorpus,
+    {
+        let object = (*this).inner.arrow() as *const UntypedDomainConcept;
+        <DomainModel<U, T> as UntypedSerializeCorpus>::untyped_serialize_corpus(
+            ret,
+            object as *const DomainModel<U, T>,
+            corpus_value,
+        );
     }
 
     /// Checks the validity of `corpus_value`, e.g., if it matches the domain's
@@ -364,23 +539,35 @@ impl<T: Copy> Domain<T> {
     /// `FromValue()`, this method should be used to determine if the corpus value
     /// is valid.
     #[inline]
-    pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_e42c3(
+    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        let object = (*this).inner.arrow() as *const UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_validate_corpus_value)(
+            ret,
+            object,
+            corpus_value,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn validate_corpus_value_2<U: Copy>(
         ret: *mut Status,
         this: *const Self,
         corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedValidateCorpusValue)(
+    ) where
+        DomainModel<U, T>: UntypedValidateCorpusValue,
+    {
+        let object = (*this).inner.arrow() as *const UntypedDomainConcept;
+        <DomainModel<U, T> as UntypedValidateCorpusValue>::untyped_validate_corpus_value(
             ret,
-            this_1,
+            object as *const DomainModel<U, T>,
             corpus_value,
         );
     }
 
     /// Returns the printer to be used to print values.
     #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> GenericPrinter {
-        GenericPrinter { domain: (*this).inner_.op_deref() as *const UntypedDomainConcept }
+    pub unsafe fn get_printer(this: *const Self) -> GenericPrinter {
+        GenericPrinter { domain: (*this).inner.deref() as *const UntypedDomainConcept }
     }
 
     /// Try to update the dynamic memory dictionary.
@@ -391,462 +578,29 @@ impl<T: Copy> Domain<T> {
     /// TODO(b/303324603): Using an extension mechanism, expose this method in
     /// the interface only for user value types `T` for which it makes sense.
     #[inline]
-    pub unsafe fn fuzztest_UpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_eb261(
+    pub unsafe fn update_memory_dictionary(
         this: *mut Self,
         corpus_value: *const CopyableAny,
         cmp_tables: *const TablesOfRecentCompares,
     ) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedUpdateMemoryDictionary)(
-            this_1,
+        let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_update_memory_dictionary)(
+            object,
             corpus_value,
             cmp_tables,
         );
     }
-}
-
-impl rt::Destroy for Domain<tuple_i32_i32_vector_u8_bool> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_i32_i32_vector_u8_bool>) {
-        Domain::<tuple_i32_i32_vector_u8_bool>::dtor::<
-            unsafe fn(
-                *mut tuple_i32_i32_vector_u8_bool,
-                *mut TypedDomainConcept<tuple_i32_i32_vector_u8_bool>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut tuple_i32_i32_vector_u8_bool,
-                *const TypedDomainConcept<tuple_i32_i32_vector_u8_bool>,
-                *const CopyableAny,
-            ),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_i32_i32_vector_u8> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_i32_i32_vector_u8>) {
-        Domain::<tuple_i32_i32_vector_u8>::dtor::<
-            unsafe fn(*mut tuple_i32_i32_vector_u8, *mut TypedDomainConcept<tuple_i32_i32_vector_u8>, BitGenRef),
-            unsafe fn(
-                *mut tuple_i32_i32_vector_u8,
-                *const TypedDomainConcept<tuple_i32_i32_vector_u8>,
-                *const CopyableAny,
-            ),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<__Cr_tuple_39ed7<i32>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<__Cr_tuple_39ed7<i32>>) {
-        Domain::<__Cr_tuple_39ed7<i32>>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<__Cr_tuple_39ed7<i32>>, BitGenRef) -> __Cr_tuple_39ed7<i32>,
-            unsafe fn(*const TypedDomainConcept<__Cr_tuple_39ed7<i32>>, *const CopyableAny) -> __Cr_tuple_39ed7<i32>,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_array_Simd128_4_a123> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_array_Simd128_4_a123>) {
-        Domain::<tuple_array_Simd128_4_a123>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<tuple_array_Simd128_4_a123>, BitGenRef) -> tuple_array_Simd128_4_a123,
-            unsafe fn(
-                *const TypedDomainConcept<tuple_array_Simd128_4_a123>,
-                *const CopyableAny,
-            ) -> tuple_array_Simd128_4_a123,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_set_i32_set_i32> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_set_i32_set_i32>) {
-        Domain::<tuple_set_i32_set_i32>::dtor::<
-            unsafe fn(*mut tuple_set_i32_set_i32, *mut TypedDomainConcept<tuple_set_i32_set_i32>, BitGenRef),
-            unsafe fn(*mut tuple_set_i32_set_i32, *const TypedDomainConcept<tuple_set_i32_set_i32>, *const CopyableAny),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_string_string> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_string_string>) {
-        Domain::<tuple_string_string>::dtor::<
-            unsafe fn(*mut tuple_string_string, *mut TypedDomainConcept<tuple_string_string>, BitGenRef),
-            unsafe fn(*mut tuple_string_string, *const TypedDomainConcept<tuple_string_string>, *const CopyableAny),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_string_Flags_vector_u8> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_string_Flags_vector_u8>) {
-        Domain::<tuple_string_Flags_vector_u8>::dtor::<
-            unsafe fn(
-                *mut tuple_string_Flags_vector_u8,
-                *mut TypedDomainConcept<tuple_string_Flags_vector_u8>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut tuple_string_Flags_vector_u8,
-                *const TypedDomainConcept<tuple_string_Flags_vector_u8>,
-                *const CopyableAny,
-            ),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_string_Flags_vector_u16> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_string_Flags_vector_u16>) {
-        Domain::<tuple_string_Flags_vector_u16>::dtor::<
-            unsafe fn(
-                *mut tuple_string_Flags_vector_u16,
-                *mut TypedDomainConcept<tuple_string_Flags_vector_u16>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut tuple_string_Flags_vector_u16,
-                *const TypedDomainConcept<tuple_string_Flags_vector_u16>,
-                *const CopyableAny,
-            ),
-        >(this)
-    }
-}
-
-pub type Domain_tuple_string = Domain<__Cr_tuple_39ed7<basic_string<i8>>>;
-
-impl rt::Destroy for Domain_tuple_string {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain_tuple_string) {
-        Domain_tuple_string::dtor::<
-            unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
-            unsafe fn(
-                *mut __Cr_tuple_39ed7<basic_string<i8>>,
-                *const TypedDomainConcept_tuple_string,
-                *const CopyableAny,
-            ),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_vector_i32_i32> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_vector_i32_i32>) {
-        Domain::<tuple_vector_i32_i32>::dtor::<
-            unsafe fn(*mut tuple_vector_i32_i32, *mut TypedDomainConcept<tuple_vector_i32_i32>, BitGenRef),
-            unsafe fn(*mut tuple_vector_i32_i32, *const TypedDomainConcept<tuple_vector_i32_i32>, *const CopyableAny),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<__Cr_tuple_39ed7<vector_Module>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<__Cr_tuple_39ed7<vector_Module>>) {
-        Domain::<__Cr_tuple_39ed7<vector_Module>>::dtor::<
-            unsafe fn(
-                *mut __Cr_tuple_39ed7<vector_Module>,
-                *mut TypedDomainConcept<__Cr_tuple_39ed7<vector_Module>>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut __Cr_tuple_39ed7<vector_Module>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<vector_Module>>,
-                *const CopyableAny,
-            ),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<__Cr_tuple_39ed7<ModuleGraphSpec>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<__Cr_tuple_39ed7<ModuleGraphSpec>>) {
-        Domain::<__Cr_tuple_39ed7<ModuleGraphSpec>>::dtor::<
-            unsafe fn(
-                *mut __Cr_tuple_39ed7<ModuleGraphSpec>,
-                *mut TypedDomainConcept<__Cr_tuple_39ed7<ModuleGraphSpec>>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut __Cr_tuple_39ed7<ModuleGraphSpec>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<ModuleGraphSpec>>,
-                *const CopyableAny,
-            ),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_WasmOpcode_7741> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_WasmOpcode_7741>) {
-        Domain::<tuple_WasmOpcode_7741>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_7741>, BitGenRef) -> tuple_WasmOpcode_7741,
-            unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_7741>, *const CopyableAny) -> tuple_WasmOpcode_7741,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_WasmOpcode_Float32_Float32> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_WasmOpcode_Float32_Float32>) {
-        Domain::<tuple_WasmOpcode_Float32_Float32>::dtor::<
-            unsafe fn(
-                *mut TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>,
-                BitGenRef,
-            ) -> tuple_WasmOpcode_Float32_Float32,
-            unsafe fn(
-                *const TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>,
-                *const CopyableAny,
-            ) -> tuple_WasmOpcode_Float32_Float32,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_WasmOpcode_Float32> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_WasmOpcode_Float32>) {
-        Domain::<tuple_WasmOpcode_Float32>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_Float32>, BitGenRef) -> tuple_WasmOpcode_Float32,
-            unsafe fn(
-                *const TypedDomainConcept<tuple_WasmOpcode_Float32>,
-                *const CopyableAny,
-            ) -> tuple_WasmOpcode_Float32,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_WasmOpcode_ca5a> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_WasmOpcode_ca5a>) {
-        Domain::<tuple_WasmOpcode_ca5a>::dtor::<
-            unsafe fn(*mut tuple_WasmOpcode_ca5a, *mut TypedDomainConcept<tuple_WasmOpcode_ca5a>, BitGenRef),
-            unsafe fn(*mut tuple_WasmOpcode_ca5a, *const TypedDomainConcept<tuple_WasmOpcode_ca5a>, *const CopyableAny),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_WasmOpcode_913c> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_WasmOpcode_913c>) {
-        Domain::<tuple_WasmOpcode_913c>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_913c>, BitGenRef) -> tuple_WasmOpcode_913c,
-            unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_913c>, *const CopyableAny) -> tuple_WasmOpcode_913c,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<tuple_WasmOpcode_25df> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<tuple_WasmOpcode_25df>) {
-        Domain::<tuple_WasmOpcode_25df>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_25df>, BitGenRef) -> tuple_WasmOpcode_25df,
-            unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_25df>, *const CopyableAny) -> tuple_WasmOpcode_25df,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<vector_JsType> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<vector_JsType>) {
-        Domain::<vector_JsType>::dtor::<
-            unsafe fn(*mut vector_JsType, *mut TypedDomainConcept<vector_JsType>, BitGenRef),
-            unsafe fn(*mut vector_JsType, *const TypedDomainConcept<vector_JsType>, *const CopyableAny),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<vector_u16> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<vector_u16>) {
-        Domain::<vector_u16>::dtor::<
-            unsafe fn(*mut vector_u16, *mut TypedDomainConcept<vector_u16>, BitGenRef),
-            unsafe fn(*mut vector_u16, *const TypedDomainConcept<vector_u16>, *const CopyableAny),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<vector_FuzzBinopOp> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<vector_FuzzBinopOp>) {
-        Domain::<vector_FuzzBinopOp>::dtor::<
-            unsafe fn(*mut vector_FuzzBinopOp, *mut TypedDomainConcept<vector_FuzzBinopOp>, BitGenRef),
-            unsafe fn(*mut vector_FuzzBinopOp, *const TypedDomainConcept<vector_FuzzBinopOp>, *const CopyableAny),
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<Flags<i32>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<Flags<i32>>) {
-        Domain::<Flags<i32>>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
-            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<Float32> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<Float32>) {
-        Domain::<Float32>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<Float32>, BitGenRef) -> Float32,
-            unsafe fn(*const TypedDomainConcept<Float32>, *const CopyableAny) -> Float32,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<Simd128> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<Simd128>) {
-        Domain::<Simd128>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<Simd128>, BitGenRef) -> Simd128,
-            unsafe fn(*const TypedDomainConcept<Simd128>, *const CopyableAny) -> Simd128,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<FuzzBinopOp> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<FuzzBinopOp>) {
-        Domain::<FuzzBinopOp>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<FuzzBinopOp>, BitGenRef) -> FuzzBinopOp,
-            unsafe fn(*const TypedDomainConcept<FuzzBinopOp>, *const CopyableAny) -> FuzzBinopOp,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<FuzzExtMulPairwiseTree> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<FuzzExtMulPairwiseTree>) {
-        Domain::<FuzzExtMulPairwiseTree>::dtor::<
-            unsafe fn(*mut TypedDomainConcept<FuzzExtMulPairwiseTree>, BitGenRef) -> FuzzExtMulPairwiseTree,
-            unsafe fn(*const TypedDomainConcept<FuzzExtMulPairwiseTree>, *const CopyableAny) -> FuzzExtMulPairwiseTree,
-        >(this)
-    }
-}
-
-impl rt::Destroy for Domain<Module> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<Module>) {
-        Domain::<Module>::dtor::<
-            unsafe fn(*mut Module, *mut TypedDomainConcept<Module>, BitGenRef),
-            unsafe fn(*mut Module, *const TypedDomainConcept<Module>, *const CopyableAny),
-        >(this)
-    }
-}
-
-impl Domain<Value> {
-    #[inline]
-    pub unsafe fn new_IndirectDomain_Value_CopyableAny(inner: *mut DomainBase_5c71) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Value::__Cr_new_T_192_5224d::<
-                    DomainModel<DomainBuilder_IndirectDomain_Value, Value>,
-                >(
-                    &mut rt::scoped(make_unique_T_712::<DomainModel<DomainBuilder_IndirectDomain_Value, Value>>(
-                        DomainModel::<DomainBuilder_IndirectDomain_Value, Value>::new_IndirectDomain_Value_ref(
-                            inner as *mut DomainBuilder_IndirectDomain_Value,
-                        ),
-                    ))
-                    .0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
 
     #[inline]
-    pub unsafe fn new_OwningDomain_Value_CopyableAny(inner: *mut DomainBase_57a8) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Value::__Cr_new_T_192_5224d::<
-                    DomainModel<DomainBuilder_OwningDomain_Value, Value>,
-                >(
-                    &mut rt::scoped(make_unique_DomainModel_OwningDomain_Value_0(
-                        inner as *mut DomainBuilder_OwningDomain_Value,
-                    ))
-                    .0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_fe8e(inner: *mut DomainBase_d061) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Value::__Cr_new_T_192_5224d::<DomainModel_ElementOfImpl_Value>(
-                    &mut rt::scoped(make_unique_T_712::<DomainModel_ElementOfImpl_Value>(
-                        DomainModel_ElementOfImpl_Value::new(inner as *mut ElementOfImpl<Value>),
-                    ))
-                    .0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_b506(inner: *mut DomainBase_2914) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Value::__Cr_new_T_192_5224d::<
-                    DomainModel<MapImpl_Lambda_ArbitraryImpl_bool, Value>,
-                >(&mut rt::scoped(make_unique_ed1d(inner as *mut MapImpl_Lambda_ArbitraryImpl_bool)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_d6ff(inner: *mut DomainBase_0b2a) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Value::__Cr_new_T_192_5224d::<
-                    DomainModel<MapImpl_Lambda_ArbitraryImpl_f64, Value>,
-                >(&mut rt::scoped(make_unique_296a(inner as *mut MapImpl_Lambda_ArbitraryImpl_f64)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_3e66(inner: *mut DomainBase_1879) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Value::__Cr_new_T_192_5224d::<
-                    DomainModel<MapImpl_Lambda_ArbitraryImpl_string, Value>,
-                >(&mut rt::scoped(make_unique_a634(inner as *mut MapImpl_Lambda_ArbitraryImpl_string)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_ca83(inner: *mut DomainBase_5e44) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Value::__Cr_new_T_192_5224d::<
-                    DomainModel<OneOfImpl_Domain_Value_566e, Value>,
-                >(&mut rt::scoped(make_unique_8103(inner as *mut OneOfImpl_Domain_Value_566e)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_b4bf(inner: *mut DomainBase_bd3e) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Value::__Cr_new_T_192_5224d::<
-                    DomainModel<OneOfImpl_Domain_Value_48b3, Value>,
-                >(&mut rt::scoped(make_unique_ba64(inner as *mut OneOfImpl_Domain_Value_48b3)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn update_memory_dictionary_2<U: Copy, V: Copy, W: Copy, X: Copy>(
+        this: *mut Self,
+        corpus_value: *const CopyableAny,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) where
+        DomainModel<ReversibleMapImpl<U, V, W, T, X>, T>: UntypedUpdateMemoryDictionary,
+    {
+        let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+        <DomainModel<ReversibleMapImpl<U, V, W, T, X>, T> as UntypedUpdateMemoryDictionary>::untyped_update_memory_dictionary(object as *mut DomainModel<ReversibleMapImpl<U, V, W, T, X>, T>, corpus_value, cmp_tables);
     }
 
     /// Return the field counts of `corpus_value` if `corpus_value` is
@@ -857,12 +611,15 @@ impl Domain<Value> {
     /// TODO(b/303324603): Using an extension mechanism, expose this method in
     /// the interface only for user value types `T` for which it makes sense.
     #[inline]
-    pub unsafe fn fuzztest_CountNumberOfFields_CopyableAny_ref_d177a(
-        this: *mut Self,
-        corpus_value: *mut CopyableAny,
-    ) -> usize {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedCountNumberOfFields)(this_1, corpus_value)
+    pub unsafe fn count_number_of_fields<U: Copy>(this: *mut Self, corpus_value: *mut CopyableAny) -> usize
+    where
+        DomainModel<U, T>: UntypedCountNumberOfFields,
+    {
+        let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+        <DomainModel<U, T> as UntypedCountNumberOfFields>::untyped_count_number_of_fields(
+            object as *mut DomainModel<U, T>,
+            corpus_value,
+        )
     }
 
     /// Mutate the selected protobuf field using `selected_field_index`.
@@ -871,17 +628,20 @@ impl Domain<Value> {
     /// TODO(b/303324603): Using an extension mechanism, expose this method in
     /// the interface only for user value types `T` for which it makes sense.
     #[inline]
-    pub unsafe fn fuzztest_MutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__6126d(
+    pub unsafe fn mutate_selected_field<U: Copy>(
         this: *mut Self,
         corpus_value: *mut CopyableAny,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
         selected_field_index: usize,
-    ) -> usize {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedMutateSelectedField)(
-            this_1,
+    ) -> usize
+    where
+        DomainModel<U, T>: UntypedMutateSelectedField,
+    {
+        let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+        <DomainModel<U, T> as UntypedMutateSelectedField>::untyped_mutate_selected_field(
+            object as *mut DomainModel<U, T>,
             corpus_value,
             prng,
             metadata,
@@ -891,1348 +651,38 @@ impl Domain<Value> {
     }
 }
 
-impl Domain<tuple_i32_i32_vector_u8_bool> {
-    #[inline]
-    pub unsafe fn new_b7cd(inner: *mut DomainBase_dc40) -> Self {
-        Self {
-            inner_: {
-                __Cr_unique_ptr_a4bc_da4bc::__Cr_new_T_192_5224d::<
-                    DomainModel<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool>,
-                >(&mut rt::scoped(make_unique_239f(inner as *mut AggregateOfImpl_a415)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
+pub type DomainI32SetTuple = Domain<tuple_2<SetI32Allocator, SetI32Allocator>>;
 
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_i32_i32_vector_u8_bool_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = __Cr_unique_ptr_a4bc_da4bc::new_157();
-        Self::op_assign_Domain_tuple_i32_i32_vector_u8_bool_ref(this, other);
-    }
+pub type DomainString = Domain<tuple<basic_string<i8>>>;
 
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_i32_i32_vector_u8_bool_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_i32_i32_vector_u8_bool>;
-        __Cr_unique_ptr_a4bc_da4bc::__Cr_op_assign_T_b37cf::<
-            unsafe fn(
-                *mut tuple_i32_i32_vector_u8_bool,
-                *mut TypedDomainConcept<tuple_i32_i32_vector_u8_bool>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut tuple_i32_i32_vector_u8_bool,
-                *const TypedDomainConcept<tuple_i32_i32_vector_u8_bool>,
-                *const CopyableAny,
-            ),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool>::internal_TypedClone_const_3ea2e(
-                    this_1 as *const DomainModel<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
+pub type DomainI32VectorTuple = Domain<tuple_2<VectorI32Allocator, i32>>;
 
-    #[inline]
-    pub unsafe fn FromValue_tuple_i32_i32_vector_u8_bool_ref(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        user_value: *const tuple_i32_i32_vector_u8_bool,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<tuple_i32_i32_vector_u8_bool>;
-        DomainModel::<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool>::TypedFromValue_tuple_i32_i32_vector_u8_bool_ref(ret, this_1 as *const DomainModel<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool>, user_value);
-    }
+pub type DomainWasmOpcode = Domain<tuple_2<WasmOpcode, Float32>>;
 
-    #[inline]
-    pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_0bce2(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_c66f8(ret, this_1 as *const DomainModel<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool>, corpus_value);
-    }
+impl<T: Copy> Destroy<(), (), (), 0, 0, 0> for Domain<T> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Domain::<T>::destroy(this) }
 }
 
-impl Domain<tuple_i32_i32_vector_u8> {
+impl Domain<Value> {
     #[inline]
-    pub unsafe fn new_ffe3(inner: *mut DomainBase_2360) -> Self {
+    pub unsafe fn new_2<Inner: Copy, CorpusType: Copy>(inner: *mut DomainBase<Inner, Value, CorpusType>) -> Self
+    where
+        unique_ptr<DomainModel<Inner, Value>, default_delete<DomainModel<Inner, Value>>>: rt::Destroy,
+        DomainModel<Inner, Value>: New<Inner>,
+    {
         Self {
-            inner_: {
-                unique_ptr_c4ab::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_daa3, tuple_i32_i32_vector_u8>>(
-                    &mut rt::scoped(make_unique_c8e5(inner as *mut AggregateOfImpl_daa3)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_i32_i32_vector_u8_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_c4ab::new_157();
-        Self::op_assign_Domain_tuple_i32_i32_vector_u8_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_i32_i32_vector_u8_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_i32_i32_vector_u8>;
-        unique_ptr_c4ab::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut tuple_i32_i32_vector_u8, *mut TypedDomainConcept<tuple_i32_i32_vector_u8>, BitGenRef),
-            unsafe fn(
-                *mut tuple_i32_i32_vector_u8,
-                *const TypedDomainConcept<tuple_i32_i32_vector_u8>,
-                *const CopyableAny,
-            ),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_daa3, tuple_i32_i32_vector_u8>::internal_TypedClone_const_9a64b(
-                    this_1 as *const DomainModel<AggregateOfImpl_daa3, tuple_i32_i32_vector_u8>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-}
-
-impl Domain<__Cr_tuple_39ed7<i32>> {
-    #[inline]
-    pub unsafe fn new_29c5(inner: *mut DomainBase_7ff8) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_tuple_i32::__Cr_new_T_192_5224d::<DomainModel_f683>(
-                    &mut rt::scoped(make_unique_07c6(inner as *mut AggregateOfImpl_tuple_i32_0_InRangeImpl_i32)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_i32_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_TypedDomainConcept_tuple_i32::new_157();
-        Self::op_assign_Domain_tuple_i32_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_i32_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<__Cr_tuple_39ed7<i32>>;
-        unique_ptr_TypedDomainConcept_tuple_i32::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut TypedDomainConcept<__Cr_tuple_39ed7<i32>>, BitGenRef) -> __Cr_tuple_39ed7<i32>,
-            unsafe fn(*const TypedDomainConcept<__Cr_tuple_39ed7<i32>>, *const CopyableAny) -> __Cr_tuple_39ed7<i32>,
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(DomainModel_f683::internal_TypedClone_const_5c779(this_1 as *const DomainModel_f683)).0,
-        );
-        this
-    }
-}
-
-impl Domain<tuple_array_Simd128_4_a123> {
-    #[inline]
-    pub unsafe fn new_2671(inner: *mut DomainBase_29c2) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_01d6::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_0eec, tuple_array_Simd128_4_a123>>(
-                    &mut rt::scoped(make_unique_761f(inner as *mut AggregateOfImpl_0eec)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_7d8e_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_01d6::new_157();
-        Self::op_assign_Domain_7d8e_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_7d8e_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_array_Simd128_4_a123>;
-        unique_ptr_01d6::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut TypedDomainConcept<tuple_array_Simd128_4_a123>, BitGenRef) -> tuple_array_Simd128_4_a123,
-            unsafe fn(
-                *const TypedDomainConcept<tuple_array_Simd128_4_a123>,
-                *const CopyableAny,
-            ) -> tuple_array_Simd128_4_a123,
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_0eec, tuple_array_Simd128_4_a123>::internal_TypedClone_const_a2822(
-                    this_1 as *const DomainModel<AggregateOfImpl_0eec, tuple_array_Simd128_4_a123>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-}
-
-impl Domain<tuple_set_i32_set_i32> {
-    #[inline]
-    pub unsafe fn new_cd39(inner: *mut DomainBase_04c2) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_b572::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_0700, tuple_set_i32_set_i32>>(
-                    &mut rt::scoped(make_unique_713b(inner as *mut AggregateOfImpl_0700)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_set_i32_set_i32_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_b572::new_157();
-        Self::op_assign_Domain_tuple_set_i32_set_i32_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_set_i32_set_i32_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_set_i32_set_i32>;
-        unique_ptr_b572::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut tuple_set_i32_set_i32, *mut TypedDomainConcept<tuple_set_i32_set_i32>, BitGenRef),
-            unsafe fn(*mut tuple_set_i32_set_i32, *const TypedDomainConcept<tuple_set_i32_set_i32>, *const CopyableAny),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_0700, tuple_set_i32_set_i32>::internal_TypedClone_const_0e71e(
-                    this_1 as *const DomainModel<AggregateOfImpl_0700, tuple_set_i32_set_i32>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-}
-
-impl Domain<tuple_string_string> {
-    #[inline]
-    pub unsafe fn new_e596(inner: *mut DomainBase_49a0) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_1713::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_ef16, tuple_string_string>>(
-                    &mut rt::scoped(make_unique_77e5(inner as *mut AggregateOfImpl_ef16)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_string_string_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_1713::new_157();
-        Self::op_assign_Domain_tuple_string_string_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_string_string_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_string_string>;
-        unique_ptr_1713::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut tuple_string_string, *mut TypedDomainConcept<tuple_string_string>, BitGenRef),
-            unsafe fn(*mut tuple_string_string, *const TypedDomainConcept<tuple_string_string>, *const CopyableAny),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(DomainModel::<AggregateOfImpl_ef16, tuple_string_string>::internal_TypedClone_const_7e13b(
-                this_1 as *const DomainModel<AggregateOfImpl_ef16, tuple_string_string>,
-            ))
-            .0,
-        );
-        this
-    }
-}
-
-impl Domain<tuple_string_Flags_vector_u8> {
-    #[inline]
-    pub unsafe fn new_56a7(inner: *mut DomainBase_e618) -> Self {
-        Self {
-            inner_: {
-                __Cr_unique_ptr_514d_e514d::__Cr_new_T_192_5224d::<
-                    DomainModel<AggregateOfImpl_fd18, tuple_string_Flags_vector_u8>,
-                >(&mut rt::scoped(make_unique_9dd6(inner as *mut AggregateOfImpl_fd18)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_string_Flags_vector_u8_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = __Cr_unique_ptr_514d_e514d::new_157();
-        Self::op_assign_Domain_tuple_string_Flags_vector_u8_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_string_Flags_vector_u8_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_string_Flags_vector_u8>;
-        __Cr_unique_ptr_514d_e514d::__Cr_op_assign_T_b37cf::<
-            unsafe fn(
-                *mut tuple_string_Flags_vector_u8,
-                *mut TypedDomainConcept<tuple_string_Flags_vector_u8>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut tuple_string_Flags_vector_u8,
-                *const TypedDomainConcept<tuple_string_Flags_vector_u8>,
-                *const CopyableAny,
-            ),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_fd18, tuple_string_Flags_vector_u8>::internal_TypedClone_const_114c3(
-                    this_1 as *const DomainModel<AggregateOfImpl_fd18, tuple_string_Flags_vector_u8>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-}
-
-impl Domain<tuple_string_Flags_vector_u16> {
-    #[inline]
-    pub unsafe fn new_42dc(inner: *mut DomainBase_2799) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_426e::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_6a30, tuple_string_Flags_vector_u16>>(
-                    &mut rt::scoped(make_unique_326d(inner as *mut AggregateOfImpl_6a30)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_string_Flags_vector_u16_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_426e::new_157();
-        Self::op_assign_Domain_tuple_string_Flags_vector_u16_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_string_Flags_vector_u16_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_string_Flags_vector_u16>;
-        unique_ptr_426e::__Cr_op_assign_T_b37cf::<
-            unsafe fn(
-                *mut tuple_string_Flags_vector_u16,
-                *mut TypedDomainConcept<tuple_string_Flags_vector_u16>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut tuple_string_Flags_vector_u16,
-                *const TypedDomainConcept<tuple_string_Flags_vector_u16>,
-                *const CopyableAny,
-            ),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_6a30, tuple_string_Flags_vector_u16>::internal_TypedClone_const_d594b(
-                    this_1 as *const DomainModel<AggregateOfImpl_6a30, tuple_string_Flags_vector_u16>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-}
-
-impl Domain_tuple_string {
-    #[inline]
-    pub unsafe fn new_a3ca(inner: *mut DomainBase_7be0) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_tuple_string::__Cr_new_T_192_5224d::<DomainModel_b4be>(
-                    &mut rt::scoped(make_unique_d059(inner as *mut AggregateOfImpl_tuple_string_0_cf4a)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_095a(inner: *mut DomainBase_0ac7) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_tuple_string::__Cr_new_T_192_5224d::<DomainModel_898a>(
-                    &mut rt::scoped(make_unique_e309(inner as *mut AggregateOfImpl_tuple_string_0_4be0)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl Domain<tuple_vector_i32_i32> {
-    #[inline]
-    pub unsafe fn new_ffb7(inner: *mut DomainBase_052d) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_2046::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_85b5, tuple_vector_i32_i32>>(
-                    &mut rt::scoped(make_unique_70f3(inner as *mut AggregateOfImpl_85b5)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_vector_i32_i32_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_2046::new_157();
-        Self::op_assign_Domain_tuple_vector_i32_i32_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_vector_i32_i32_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_vector_i32_i32>;
-        unique_ptr_2046::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut tuple_vector_i32_i32, *mut TypedDomainConcept<tuple_vector_i32_i32>, BitGenRef),
-            unsafe fn(*mut tuple_vector_i32_i32, *const TypedDomainConcept<tuple_vector_i32_i32>, *const CopyableAny),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_85b5, tuple_vector_i32_i32>::internal_TypedClone_const_05f56(
-                    this_1 as *const DomainModel<AggregateOfImpl_85b5, tuple_vector_i32_i32>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-}
-
-impl Domain<__Cr_tuple_39ed7<vector_Module>> {
-    #[inline]
-    pub unsafe fn new_e3bf(inner: *mut DomainBase_58c0) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_33cd::__Cr_new_T_192_5224d::<DomainModel_6ad8>(
-                    &mut rt::scoped(make_unique_c703(inner as *mut AggregateOfImpl_0512)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_vector_Module_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_33cd::new_157();
-        Self::op_assign_Domain_tuple_vector_Module_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_vector_Module_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<__Cr_tuple_39ed7<vector_Module>>;
-        unique_ptr_33cd::__Cr_op_assign_T_b37cf::<
-            unsafe fn(
-                *mut __Cr_tuple_39ed7<vector_Module>,
-                *mut TypedDomainConcept<__Cr_tuple_39ed7<vector_Module>>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut __Cr_tuple_39ed7<vector_Module>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<vector_Module>>,
-                *const CopyableAny,
-            ),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(DomainModel_6ad8::internal_TypedClone_const_304a3(this_1 as *const DomainModel_6ad8)).0,
-        );
-        this
-    }
-}
-
-impl Domain<__Cr_tuple_39ed7<ModuleGraphSpec>> {
-    #[inline]
-    pub unsafe fn new_b4b2(inner: *mut DomainBase_adc5) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_453f::__Cr_new_T_192_5224d::<DomainModel_007d>(
-                    &mut rt::scoped(make_unique_650b(inner as *mut AggregateOfImpl_c116)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_ModuleGraphSpec_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_453f::new_157();
-        Self::op_assign_Domain_tuple_ModuleGraphSpec_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_ModuleGraphSpec_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<__Cr_tuple_39ed7<ModuleGraphSpec>>;
-        unique_ptr_453f::__Cr_op_assign_T_b37cf::<
-            unsafe fn(
-                *mut __Cr_tuple_39ed7<ModuleGraphSpec>,
-                *mut TypedDomainConcept<__Cr_tuple_39ed7<ModuleGraphSpec>>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut __Cr_tuple_39ed7<ModuleGraphSpec>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<ModuleGraphSpec>>,
-                *const CopyableAny,
-            ),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(DomainModel_007d::internal_TypedClone_const_92023(this_1 as *const DomainModel_007d)).0,
-        );
-        this
-    }
-}
-
-impl Domain<tuple_WasmOpcode_7741> {
-    #[inline]
-    pub unsafe fn new_d2a5(inner: *mut DomainBase_f3e1) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_40e9::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741>>(
-                    &mut rt::scoped(make_unique_bf48(inner as *mut AggregateOfImpl_a0e1)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_e303_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_40e9::new_157();
-        Self::op_assign_Domain_e303_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_e303_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_WasmOpcode_7741>;
-        unique_ptr_40e9::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_7741>, BitGenRef) -> tuple_WasmOpcode_7741,
-            unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_7741>, *const CopyableAny) -> tuple_WasmOpcode_7741,
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741>::internal_TypedClone_const_44f17(
-                    this_1 as *const DomainModel<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn FromValue_tuple_WasmOpcode_7741_ref(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        user_value: *const tuple_WasmOpcode_7741,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<tuple_WasmOpcode_7741>;
-        DomainModel::<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741>::TypedFromValue_tuple_WasmOpcode_7741_ref(
-            ret,
-            this_1 as *const DomainModel<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741>,
-            user_value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_474c2(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_6806e(ret, this_1 as *const DomainModel<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741>, corpus_value);
-    }
-}
-
-impl Domain<tuple_WasmOpcode_Float32_Float32> {
-    #[inline]
-    pub unsafe fn new_b791(inner: *mut DomainBase_4868) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_9cbd::__Cr_new_T_192_5224d::<
-                    DomainModel<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32>,
-                >(&mut rt::scoped(make_unique_c62b(inner as *mut AggregateOfImpl_fdc7)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_WasmOpcode_Float32_Float32_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_9cbd::new_157();
-        Self::op_assign_Domain_tuple_WasmOpcode_Float32_Float32_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_WasmOpcode_Float32_Float32_ref(
-        this: *mut Self,
-        other: *const Self,
-    ) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>;
-        unique_ptr_9cbd::__Cr_op_assign_T_b37cf::<
-            unsafe fn(
-                *mut TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>,
-                BitGenRef,
-            ) -> tuple_WasmOpcode_Float32_Float32,
-            unsafe fn(
-                *const TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>,
-                *const CopyableAny,
-            ) -> tuple_WasmOpcode_Float32_Float32,
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32>::internal_TypedClone_const_33b45(
-                    this_1 as *const DomainModel<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn FromValue_tuple_WasmOpcode_Float32_Float32_ref(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        user_value: *const tuple_WasmOpcode_Float32_Float32,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>;
-        DomainModel::<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32>::TypedFromValue_tuple_WasmOpcode_Float32_Float32_ref(ret, this_1 as *const DomainModel<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32>, user_value);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_f186c(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_9cf54(ret, this_1 as *const DomainModel<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32>, corpus_value);
-    }
-}
-
-impl Domain<tuple_WasmOpcode_Float32> {
-    #[inline]
-    pub unsafe fn new_bf92(inner: *mut DomainBase_10e0) -> Self {
-        Self {
-            inner_: {
-                __Cr_unique_ptr_9782_d9782::__Cr_new_T_192_5224d::<
-                    DomainModel<AggregateOfImpl_501d, tuple_WasmOpcode_Float32>,
-                >(&mut rt::scoped(make_unique_eab5(inner as *mut AggregateOfImpl_501d)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_tuple_WasmOpcode_Float32_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = __Cr_unique_ptr_9782_d9782::new_157();
-        Self::op_assign_Domain_tuple_WasmOpcode_Float32_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_tuple_WasmOpcode_Float32_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_WasmOpcode_Float32>;
-        __Cr_unique_ptr_9782_d9782::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_Float32>, BitGenRef) -> tuple_WasmOpcode_Float32,
-            unsafe fn(
-                *const TypedDomainConcept<tuple_WasmOpcode_Float32>,
-                *const CopyableAny,
-            ) -> tuple_WasmOpcode_Float32,
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_501d, tuple_WasmOpcode_Float32>::internal_TypedClone_const_0e44e(
-                    this_1 as *const DomainModel<AggregateOfImpl_501d, tuple_WasmOpcode_Float32>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn FromValue_tuple_WasmOpcode_Float32_ref(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        user_value: *const tuple_WasmOpcode_Float32,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<tuple_WasmOpcode_Float32>;
-        DomainModel::<AggregateOfImpl_501d, tuple_WasmOpcode_Float32>::TypedFromValue_tuple_WasmOpcode_Float32_ref(
-            ret,
-            this_1 as *const DomainModel<AggregateOfImpl_501d, tuple_WasmOpcode_Float32>,
-            user_value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_fe689(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_501d, tuple_WasmOpcode_Float32>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_097f0(ret, this_1 as *const DomainModel<AggregateOfImpl_501d, tuple_WasmOpcode_Float32>, corpus_value);
-    }
-}
-
-impl Domain<tuple_WasmOpcode_ca5a> {
-    #[inline]
-    pub unsafe fn new_bff4(inner: *mut DomainBase_af1a) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_9035::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_860a, tuple_WasmOpcode_ca5a>>(
-                    &mut rt::scoped(make_unique_6f2f(inner as *mut AggregateOfImpl_860a)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_5b9d_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_9035::new_157();
-        Self::op_assign_Domain_5b9d_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_5b9d_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_WasmOpcode_ca5a>;
-        unique_ptr_9035::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut tuple_WasmOpcode_ca5a, *mut TypedDomainConcept<tuple_WasmOpcode_ca5a>, BitGenRef),
-            unsafe fn(*mut tuple_WasmOpcode_ca5a, *const TypedDomainConcept<tuple_WasmOpcode_ca5a>, *const CopyableAny),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_860a, tuple_WasmOpcode_ca5a>::internal_TypedClone_const_e5f49(
-                    this_1 as *const DomainModel<AggregateOfImpl_860a, tuple_WasmOpcode_ca5a>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-}
-
-impl Domain<tuple_WasmOpcode_913c> {
-    #[inline]
-    pub unsafe fn new_f1f8(inner: *mut DomainBase_b87e) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_fed5::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_aa58, tuple_WasmOpcode_913c>>(
-                    &mut rt::scoped(make_unique_e26c(inner as *mut AggregateOfImpl_aa58)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_e5c6_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_fed5::new_157();
-        Self::op_assign_Domain_e5c6_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_e5c6_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_WasmOpcode_913c>;
-        unique_ptr_fed5::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_913c>, BitGenRef) -> tuple_WasmOpcode_913c,
-            unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_913c>, *const CopyableAny) -> tuple_WasmOpcode_913c,
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_aa58, tuple_WasmOpcode_913c>::internal_TypedClone_const_a0211(
-                    this_1 as *const DomainModel<AggregateOfImpl_aa58, tuple_WasmOpcode_913c>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-}
-
-impl Domain<tuple_WasmOpcode_25df> {
-    #[inline]
-    pub unsafe fn new_25a6(inner: *mut DomainBase_d879) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_d506::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_0be6, tuple_WasmOpcode_25df>>(
-                    &mut rt::scoped(make_unique_1b8e(inner as *mut AggregateOfImpl_0be6)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_38bd_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_d506::new_157();
-        Self::op_assign_Domain_38bd_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_38bd_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<tuple_WasmOpcode_25df>;
-        unique_ptr_d506::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_25df>, BitGenRef) -> tuple_WasmOpcode_25df,
-            unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_25df>, *const CopyableAny) -> tuple_WasmOpcode_25df,
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<AggregateOfImpl_0be6, tuple_WasmOpcode_25df>::internal_TypedClone_const_e9847(
-                    this_1 as *const DomainModel<AggregateOfImpl_0be6, tuple_WasmOpcode_25df>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn FromValue_tuple_WasmOpcode_25df_ref(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        user_value: *const tuple_WasmOpcode_25df,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<tuple_WasmOpcode_25df>;
-        DomainModel::<AggregateOfImpl_0be6, tuple_WasmOpcode_25df>::TypedFromValue_tuple_WasmOpcode_25df_ref(
-            ret,
-            this_1 as *const DomainModel<AggregateOfImpl_0be6, tuple_WasmOpcode_25df>,
-            user_value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_e1739(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_0be6, tuple_WasmOpcode_25df>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_91a66(ret, this_1 as *const DomainModel<AggregateOfImpl_0be6, tuple_WasmOpcode_25df>, corpus_value);
-    }
-}
-
-impl Domain<vector_JsType> {
-    #[inline]
-    pub unsafe fn new_9040(inner: *mut DomainBase_35d0) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_vector_u8::__Cr_new_T_192_5224d::<
-                    DomainModel<OneOfImpl_9a48, vector_JsType>,
-                >(&mut rt::scoped(make_unique_efc8(inner as *mut OneOfImpl_9a48)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl Domain<vector_u16> {
-    #[inline]
-    pub unsafe fn new_3461(inner: *mut DomainBase_e16f) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_vector_u16::__Cr_new_T_192_5224d::<DomainModel<OneOfImpl_2674, vector_u16>>(
-                    &mut rt::scoped(make_unique_d58b(inner as *mut OneOfImpl_2674)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl Domain<vector_FuzzBinopOp> {
-    #[inline]
-    pub unsafe fn new_6f0a(inner: *mut domain_implementor_DomainBase_0147_00147) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_b094::__Cr_new_T_192_5224d::<DomainModel<SequenceContainerOfImpl_a678, vector_FuzzBinopOp>>(
-                    &mut rt::scoped(make_unique_6bf6(inner as *mut SequenceContainerOfImpl_a678)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl Domain<Flags<i32>> {
-    #[inline]
-    pub unsafe fn new_FilterImpl_Flags_CopyableAny(inner: *mut DomainBase_FilterImpl_Flags_f0f9) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Flags::__Cr_new_T_192_5224d::<DomainModel_FilterImpl_Flags>(
-                    &mut rt::scoped(make_unique_DomainModel_FilterImpl_Flags_0(inner as *mut FilterImpl<Flags<i32>>)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_5caa(inner: *mut DomainBase_8c57) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Flags::__Cr_new_T_192_5224d::<DomainModel_114c>(
-                    &mut rt::scoped(make_unique_62ec(inner as *mut MapImpl_Lambda_1679)).0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl Domain<Float32> {
-    #[inline]
-    pub unsafe fn new_5867(inner: *mut DomainBase_4eac) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Float32::__Cr_new_T_192_5224d::<
-                    DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>,
+            inner: {
+                UniquePtrValueTypedDomainConcept::from_unique_ptr::<
+                    unique_ptr<DomainModel<Inner, Value>, default_delete<DomainModel<Inner, Value>>>,
+                    DomainModel<Inner, Value>,
                 >(
-                    &mut rt::scoped(make_unique_5304(inner as *mut ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32))
-                        .0,
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_Float32_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_TypedDomainConcept_Float32::new_157();
-        Self::op_assign_Domain_Float32_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_Float32_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<Float32>;
-        unique_ptr_TypedDomainConcept_Float32::__Cr_op_assign_T_b37cf::<unsafe fn(*mut TypedDomainConcept<Float32>, BitGenRef) -> Float32, unsafe fn(*const TypedDomainConcept<Float32>, *const CopyableAny) -> Float32>(&raw mut (*this).inner_, &mut rt::scoped(DomainModel::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>::internal_TypedClone_const_29bcd(this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>)).0);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_Init_BitGenRef_0252b(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>::internal_UntypedInit_BitGenRef_211cb(
-            ret,
-            this_1 as *mut DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>,
-            prng,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_Domain_Float32(
-        ret: *mut StatusOr<CopyableAny>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Domain<Float32>>,
-    ) {
-        {
-            rt::temp!(t_2, InitTraversalContext<UntypedDomainConcept>);
-            let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-            DomainModel::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_c17e9(ret, this_1 as *mut DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>, prng, {
-                InitTraversalContext::<UntypedDomainConcept>::Passthrough::<Domain<Float32>>(t_2.p(), ctx);
-                t_2.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__e8947(
-        this: *mut Self,
-        val: *mut CopyableAny,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__ef6c3(this_1 as *mut DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>, val, prng, metadata, only_shrink);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_GetValue_CopyableAny_ref_const_30046(
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) -> Float32 {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<Float32>;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>::internal_TypedGetValue_CopyableAny_ref_const_c841e(this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>, corpus_value)
-    }
-
-    #[inline]
-    pub unsafe fn FromValue_Float32_ref(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        user_value: *const Float32,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<Float32>;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>::TypedFromValue_Float32_ref(
-            ret,
-            this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>,
-            user_value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ParseCorpus_IRObject_ref_const_00a25(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>::internal_UntypedParseCorpus_IRObject_ref_const_0f8e8(ret, this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>, obj);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_SerializeCorpus_CopyableAny_ref_const_428e3(
-        ret: *mut IRObject,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_1578f(ret, this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>, corpus_value);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_4570d(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_4e3f7(ret, this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>, corpus_value);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_UpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_44c96(
-        this: *mut Self,
-        corpus_value: *const CopyableAny,
-        cmp_tables: *const TablesOfRecentCompares,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_99506(this_1 as *mut DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32>, corpus_value, cmp_tables);
-    }
-}
-
-impl Domain<Simd128> {
-    #[inline]
-    pub unsafe fn new_5181(inner: *mut DomainBase_4325) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Simd128::__Cr_new_T_192_5224d::<
-                    DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>,
-                >(
-                    &mut rt::scoped(make_unique_2493(inner as *mut ReversibleMapImpl_Lambda_Lambda_6b8c)).0
-                )
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_Simd128_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_TypedDomainConcept_Simd128::new_157();
-        Self::op_assign_Domain_Simd128_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_Simd128_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<Simd128>;
-        unique_ptr_TypedDomainConcept_Simd128::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut TypedDomainConcept<Simd128>, BitGenRef) -> Simd128,
-            unsafe fn(*const TypedDomainConcept<Simd128>, *const CopyableAny) -> Simd128,
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(
-                DomainModel::<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>::internal_TypedClone_const_4e689(
-                    this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>,
-                ),
-            )
-            .0,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_Init_BitGenRef_99e6c(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>::internal_UntypedInit_BitGenRef_3d78e(
-            ret,
-            this_1 as *mut DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>,
-            prng,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_Domain_Simd128(
-        ret: *mut StatusOr<CopyableAny>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Domain<Simd128>>,
-    ) {
-        {
-            rt::temp!(t_2, InitTraversalContext<UntypedDomainConcept>);
-            let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-            DomainModel::<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_9e8b2(ret, this_1 as *mut DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>, prng, {
-                InitTraversalContext::<UntypedDomainConcept>::Passthrough::<Domain<Simd128>>(t_2.p(), ctx);
-                t_2.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__a4d3a(
-        this: *mut Self,
-        val: *mut CopyableAny,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__ce94c(this_1 as *mut DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>, val, prng, metadata, only_shrink);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_GetValue_CopyableAny_ref_const_07f53(
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) -> Simd128 {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<Simd128>;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>::internal_TypedGetValue_CopyableAny_ref_const_7ed98(
-            this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>,
-            corpus_value,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn FromValue_Simd128_ref(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        user_value: *const Simd128,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<Simd128>;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>::TypedFromValue_Simd128_ref(
-            ret,
-            this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>,
-            user_value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ParseCorpus_IRObject_ref_const_1f4b2(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>::internal_UntypedParseCorpus_IRObject_ref_const_31f08(ret, this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>, obj);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_SerializeCorpus_CopyableAny_ref_const_75c38(
-        ret: *mut IRObject,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_a5e2d(ret, this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>, corpus_value);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_478c7(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_0b6ef(ret, this_1 as *const DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>, corpus_value);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_UpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_e9de1(
-        this: *mut Self,
-        corpus_value: *const CopyableAny,
-        cmp_tables: *const TablesOfRecentCompares,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_ab124(this_1 as *mut DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>, corpus_value, cmp_tables);
-    }
-}
-
-impl Domain<FuzzBinopOp> {
-    #[inline]
-    pub unsafe fn new_bcce(inner: *mut DomainBase_8d27) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_FuzzBinopOp::__Cr_new_T_192_5224d::<
-                    DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>,
-                >(&mut rt::scoped(make_unique_adf7(inner as *mut MapImpl_Lambda_8872)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_FuzzBinopOp_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_TypedDomainConcept_FuzzBinopOp::new_157();
-        Self::op_assign_Domain_FuzzBinopOp_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_FuzzBinopOp_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<FuzzBinopOp>;
-        unique_ptr_TypedDomainConcept_FuzzBinopOp::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut TypedDomainConcept<FuzzBinopOp>, BitGenRef) -> FuzzBinopOp,
-            unsafe fn(*const TypedDomainConcept<FuzzBinopOp>, *const CopyableAny) -> FuzzBinopOp,
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::internal_TypedClone_const_49be1(
-                this_1 as *const DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>,
-            ))
-            .0,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_Init_BitGenRef_2f384(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::internal_UntypedInit_BitGenRef_83df1(
-            ret,
-            this_1 as *mut DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>,
-            prng,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_Domain_FuzzBinopOp(
-        ret: *mut StatusOr<CopyableAny>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Domain<FuzzBinopOp>>,
-    ) {
-        {
-            rt::temp!(t_2, InitTraversalContext<UntypedDomainConcept>);
-            let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-            DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_25f5b(ret, this_1 as *mut DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>, prng, {
-                InitTraversalContext::<UntypedDomainConcept>::Passthrough::<Domain<FuzzBinopOp>>(t_2.p(), ctx);
-                t_2.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__68c0c(
-        this: *mut Self,
-        val: *mut CopyableAny,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__eab15(this_1 as *mut DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>, val, prng, metadata, only_shrink);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_GetValue_CopyableAny_ref_const_dd044(
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) -> FuzzBinopOp {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<FuzzBinopOp>;
-        DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::internal_TypedGetValue_CopyableAny_ref_const_dde21(
-            this_1 as *const DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>,
-            corpus_value,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn FromValue_FuzzBinopOp_ref(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        user_value: *const FuzzBinopOp,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<FuzzBinopOp>;
-        DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::TypedFromValue_FuzzBinopOp_ref(
-            ret,
-            this_1 as *const DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>,
-            user_value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ParseCorpus_IRObject_ref_const_c05fd(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::internal_UntypedParseCorpus_IRObject_ref_const_65345(
-            ret,
-            this_1 as *const DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>,
-            obj,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_SerializeCorpus_CopyableAny_ref_const_3fdee(
-        ret: *mut IRObject,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_1d2ba(
-            ret,
-            this_1 as *const DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>,
-            corpus_value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_b8c6f(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_6f7b1(ret, this_1 as *const DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>, corpus_value);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_CountNumberOfFields_CopyableAny_ref_324b5(
-        this: *mut Self,
-        corpus_value: *mut CopyableAny,
-    ) -> usize {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::internal_UntypedCountNumberOfFields_CopyableAny_ref_a3c6a(
-            this_1 as *mut DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>,
-            corpus_value,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_MutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__56e14(
-        this: *mut Self,
-        corpus_value: *mut CopyableAny,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        selected_field_index: usize,
-    ) -> usize {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<MapImpl_Lambda_8872, FuzzBinopOp>::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__e21f3(this_1 as *mut DomainModel<MapImpl_Lambda_8872, FuzzBinopOp>, corpus_value, prng, metadata, only_shrink, selected_field_index)
-    }
-}
-
-impl Domain<FuzzExtMulPairwiseTree> {
-    #[inline]
-    pub unsafe fn new_1d47(inner: *mut DomainBase_37e8) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_180b::__Cr_new_T_192_5224d::<DomainModel<OneOfImpl_9f26, FuzzExtMulPairwiseTree>>(
-                    &mut rt::scoped(make_unique_91dd(inner as *mut OneOfImpl_9f26)).0,
+                    &mut rt::scoped(make_unique::<DomainModel<Inner, Value>>(<DomainModel<Inner, Value> as New<
+                        Inner,
+                    >>::new(
+                        inner as *mut Inner
+                    )))
+                    .0,
                 )
             },
             _of: std::marker::PhantomData,
@@ -2242,154 +692,25 @@ impl Domain<FuzzExtMulPairwiseTree> {
 
 impl Domain<Module> {
     #[inline]
-    pub unsafe fn new_9012(inner: *mut DomainBase_e3a6) -> Self {
-        Self {
-            inner_: {
-                unique_ptr_TypedDomainConcept_Module::__Cr_new_T_192_5224d::<
-                    DomainModel<AggregateOfImpl_Module_1_7774, Module>,
-                >(&mut rt::scoped(make_unique_efa1(inner as *mut AggregateOfImpl_Module_1_7774)).0)
-            },
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Domain_Module_ref(this: *mut Self, other: *const Self) {
-        (*this).inner_ = unique_ptr_TypedDomainConcept_Module::new_157();
-        Self::op_assign_Domain_Module_ref(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_Domain_Module_ref(this: *mut Self, other: *const Self) -> *mut Self {
-        let this_1 = (*other).inner_.op_arrow() as *const TypedDomainConcept<Module>;
-        unique_ptr_TypedDomainConcept_Module::__Cr_op_assign_T_b37cf::<
-            unsafe fn(*mut Module, *mut TypedDomainConcept<Module>, BitGenRef),
-            unsafe fn(*mut Module, *const TypedDomainConcept<Module>, *const CopyableAny),
-        >(
-            &raw mut (*this).inner_,
-            &mut rt::scoped(DomainModel::<AggregateOfImpl_Module_1_7774, Module>::internal_TypedClone_const_0afa7(
-                this_1 as *const DomainModel<AggregateOfImpl_Module_1_7774, Module>,
-            ))
-            .0,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_Init_BitGenRef_1c730(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_Module_1_7774, Module>::internal_UntypedInit_BitGenRef_c5ec8(
+    pub unsafe fn get_value_module(ret: *mut Module, this: *const Self, corpus_value: *const CopyableAny) {
+        let object = (*this).inner.arrow() as *const TypedDomainConceptVtable<Module>;
+        DomainModel::<AggregateOfImplRecursionGroup, Module>::typed_get_value_module_aggregate_of_impl(
             ret,
-            this_1 as *mut DomainModel<AggregateOfImpl_Module_1_7774, Module>,
-            prng,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn InitWithTraversalCtx_InitTraversalContext_Domain_Module(
-        ret: *mut StatusOr<CopyableAny>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<Domain<Module>>,
-    ) {
-        {
-            rt::temp!(t_2, InitTraversalContext<UntypedDomainConcept>);
-            let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-            DomainModel::<AggregateOfImpl_Module_1_7774, Module>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_723c6(ret, this_1 as *mut DomainModel<AggregateOfImpl_Module_1_7774, Module>, prng, {
-                InitTraversalContext::<UntypedDomainConcept>::Passthrough::<Domain<Module>>(t_2.p(), ctx);
-                t_2.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__80a2d(
-        this: *mut Self,
-        val: *mut CopyableAny,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_Module_1_7774, Module>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__ba44f(this_1 as *mut DomainModel<AggregateOfImpl_Module_1_7774, Module>, val, prng, metadata, only_shrink);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_GetValue_CopyableAny_ref_const_9ef85(
-        ret: *mut Module,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<Module>;
-        DomainModel::<AggregateOfImpl_Module_1_7774, Module>::internal_TypedGetValue_CopyableAny_ref_const_d32a2(
-            ret,
-            this_1 as *const DomainModel<AggregateOfImpl_Module_1_7774, Module>,
+            object as *const DomainModel<AggregateOfImplRecursionGroup, Module>,
             corpus_value,
         );
     }
+}
 
+impl Domain<Value> {
     #[inline]
-    pub unsafe fn FromValue_Module_ref(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        user_value: *const Module,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<Module>;
-        DomainModel::<AggregateOfImpl_Module_1_7774, Module>::TypedFromValue_Module_ref(
-            ret,
-            this_1 as *const DomainModel<AggregateOfImpl_Module_1_7774, Module>,
-            user_value,
-        );
+    pub unsafe fn count_number_of_fields_value(this: *mut Self, corpus_value: *mut CopyableAny) -> usize {
+        let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_count_number_of_fields)(object, corpus_value)
     }
 
     #[inline]
-    pub unsafe fn fuzztest_ParseCorpus_IRObject_ref_const_3ec71(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_Module_1_7774, Module>::internal_UntypedParseCorpus_IRObject_ref_const_78daa(
-            ret,
-            this_1 as *const DomainModel<AggregateOfImpl_Module_1_7774, Module>,
-            obj,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_SerializeCorpus_CopyableAny_ref_const_8ebeb(
-        ret: *mut IRObject,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_Module_1_7774, Module>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_692c9(ret, this_1 as *const DomainModel<AggregateOfImpl_Module_1_7774, Module>, corpus_value);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_e5f79(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const CopyableAny,
-    ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_Module_1_7774, Module>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_625d2(ret, this_1 as *const DomainModel<AggregateOfImpl_Module_1_7774, Module>, corpus_value);
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_CountNumberOfFields_CopyableAny_ref_617ca(
-        this: *mut Self,
-        corpus_value: *mut CopyableAny,
-    ) -> usize {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_Module_1_7774, Module>::internal_UntypedCountNumberOfFields_CopyableAny_ref_5ab10(
-            this_1 as *mut DomainModel<AggregateOfImpl_Module_1_7774, Module>,
-            corpus_value,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn fuzztest_MutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__76281(
+    pub unsafe fn mutate_selected_field_value(
         this: *mut Self,
         corpus_value: *mut CopyableAny,
         prng: BitGenRef,
@@ -2397,8 +718,1261 @@ impl Domain<Module> {
         only_shrink: bool,
         selected_field_index: usize,
     ) -> usize {
-        let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
-        DomainModel::<AggregateOfImpl_Module_1_7774, Module>::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__43e80(this_1 as *mut DomainModel<AggregateOfImpl_Module_1_7774, Module>, corpus_value, prng, metadata, only_shrink, selected_field_index)
+        let object = (*this).inner.arrow() as *mut UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_mutate_selected_field)(
+            object,
+            corpus_value,
+            prng,
+            metadata,
+            only_shrink,
+            selected_field_index,
+        )
+    }
+}
+
+impl rt::Destroy for Domain<Value> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<Value>) { Domain::<Value>::destroy(this) }
+}
+
+impl rt::Destroy for Domain<TupleI32U8U8> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleI32U8U8>) { Domain::<TupleI32U8U8>::destroy(this) }
+}
+
+impl rt::Destroy for Domain<TupleI32U8U8Allocator> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleI32U8U8Allocator>) { Domain::<TupleI32U8U8Allocator>::destroy(this) }
+}
+
+impl rt::Destroy for Domain<tuple<i32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<tuple<i32>>) { Domain::<tuple<i32>>::destroy_2(this) }
+}
+
+impl rt::Destroy for Domain<TupleFuzzExtMulPairwiseTreeSimd128> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleFuzzExtMulPairwiseTreeSimd128>) {
+        Domain::<TupleFuzzExtMulPairwiseTreeSimd128>::destroy_2(this)
+    }
+}
+
+impl rt::Destroy for DomainI32SetTuple {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DomainI32SetTuple) { DomainI32SetTuple::destroy(this) }
+}
+
+impl rt::Destroy for Domain<TupleStringBasicStringString> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleStringBasicStringString>) {
+        Domain::<TupleStringBasicStringString>::destroy(this)
+    }
+}
+
+impl rt::Destroy for Domain<TupleFlagsFlagsU8> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleFlagsFlagsU8>) { Domain::<TupleFlagsFlagsU8>::destroy(this) }
+}
+
+impl rt::Destroy for Domain<TupleFlagsFlagsU16> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleFlagsFlagsU16>) { Domain::<TupleFlagsFlagsU16>::destroy(this) }
+}
+
+impl rt::Destroy for DomainString {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DomainString) { DomainString::destroy(this) }
+}
+
+impl rt::Destroy for DomainI32VectorTuple {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DomainI32VectorTuple) { DomainI32VectorTuple::destroy(this) }
+}
+
+impl rt::Destroy for Domain<tuple<VectorModuleAllocator>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<tuple<VectorModuleAllocator>>) {
+        Domain::<tuple<VectorModuleAllocator>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for Domain<tuple<ModuleGraphSpec>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<tuple<ModuleGraphSpec>>) { Domain::<tuple<ModuleGraphSpec>>::destroy(this) }
+}
+
+impl rt::Destroy for Domain<TupleSimd128ArraySimd128> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleSimd128ArraySimd128>) {
+        Domain::<TupleSimd128ArraySimd128>::destroy_2(this)
+    }
+}
+
+impl rt::Destroy for Domain<TupleFloat32_2> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleFloat32_2>) { Domain::<TupleFloat32_2>::destroy_2(this) }
+}
+
+impl rt::Destroy for DomainWasmOpcode {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DomainWasmOpcode) { DomainWasmOpcode::destroy_2(this) }
+}
+
+impl rt::Destroy for Domain<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>) {
+        Domain::<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>::destroy(this)
+    }
+}
+
+impl rt::Destroy for Domain<TupleWasmOpcodeSimd128Simd128> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeSimd128Simd128>) {
+        Domain::<TupleWasmOpcodeSimd128Simd128>::destroy_2(this)
+    }
+}
+
+impl rt::Destroy for Domain<TupleWasmOpcodeWasmOpcodeSimd128> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<TupleWasmOpcodeWasmOpcodeSimd128>) {
+        Domain::<TupleWasmOpcodeWasmOpcodeSimd128>::destroy_2(this)
+    }
+}
+
+impl rt::Destroy for Domain<VectorWasmType> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<VectorWasmType>) { Domain::<VectorWasmType>::destroy(this) }
+}
+
+impl rt::Destroy for Domain<VectorU16Allocator> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<VectorU16Allocator>) { Domain::<VectorU16Allocator>::destroy(this) }
+}
+
+impl rt::Destroy for Domain<VectorFuzzBinopOpAllocator> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<VectorFuzzBinopOpAllocator>) {
+        Domain::<VectorFuzzBinopOpAllocator>::destroy(this)
+    }
+}
+
+impl rt::Destroy for Domain<FlagsPropertyHandlerFlags> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<FlagsPropertyHandlerFlags>) {
+        Domain::<FlagsPropertyHandlerFlags>::destroy_2(this)
+    }
+}
+
+impl rt::Destroy for Domain<Float32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<Float32>) { Domain::<Float32>::destroy_2(this) }
+}
+
+impl rt::Destroy for Domain<Simd128> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<Simd128>) { Domain::<Simd128>::destroy_2(this) }
+}
+
+impl rt::Destroy for Domain<FuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<FuzzBinopOp>) { Domain::<FuzzBinopOp>::destroy_2(this) }
+}
+
+impl rt::Destroy for Domain<FuzzExtMulPairwiseTree> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<FuzzExtMulPairwiseTree>) { Domain::<FuzzExtMulPairwiseTree>::destroy_2(this) }
+}
+
+impl rt::Destroy for Domain<Module> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Domain<Module>) { Domain::<Module>::destroy(this) }
+}
+
+impl ConstructCopy<*const Domain<Value>, 0, (), (), (), (), (), (), (), (), (), (), 0> for Domain<Value> {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) { Domain::<Value>::construct_copy_2(this, other) }
+}
+
+impl ConstructCopy<*const DomainString, 0, (), (), (), (), (), (), (), (), (), (), 0> for DomainString {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) { DomainString::construct_copy_2(this, other) }
+}
+
+impl<T: Copy> ConstructCopy<*const Domain<vector<T, allocator<T>>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for Domain<vector<T, allocator<T>>>
+where
+    unique_ptr<
+        TypedDomainConceptVtable<vector<T, allocator<T>>>,
+        default_delete<TypedDomainConceptVtable<vector<T, allocator<T>>>>,
+    >: rt::Destroy,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<vector<T, allocator<T>>>::construct_copy_2(this, other)
+    }
+}
+
+impl<
+    T: Copy,
+    U: Copy,
+    V: Copy,
+    W: Copy,
+    X: Copy,
+    Y: Copy,
+    Z: Copy,
+    T2: Copy,
+    T2_2: Copy,
+    T2_3: Copy,
+    T2_4: Copy,
+    T2_5: Copy,
+    T2_6: Copy,
+    T2_7: Copy,
+> ConstructCopy<*const Domain<tuple_4<T, U, V, W>>, 0, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6, T2_7, 0>
+    for Domain<tuple_4<T, U, V, W>>
+where
+    unique_ptr<
+        TypedDomainConceptVtable<tuple_4<T, U, V, W>>,
+        default_delete<TypedDomainConceptVtable<tuple_4<T, U, V, W>>>,
+    >: rt::Destroy,
+    DomainModel<
+        AggregateOfImpl_3<
+            tuple_4<T, U, V, W>,
+            { RequireCustomCorpusType::No as i32 },
+            Z,
+            T2,
+            T2_2,
+            T2_3,
+            tuple_4<T2_4, T2_5, T2_6, T2_7>,
+        >,
+        tuple_4<T, U, V, W>,
+    >: TypedClone<tuple_4<T, U, V, W>>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<tuple_4<T, U, V, W>>::construct_copy::<
+            X,
+            Y,
+            AggregateOfImpl_3<
+                tuple_4<T, U, V, W>,
+                { RequireCustomCorpusType::No as i32 },
+                Z,
+                T2,
+                T2_2,
+                T2_3,
+                tuple_4<T2_4, T2_5, T2_6, T2_7>,
+            >,
+        >(this, other)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy, T2_4: Copy>
+    ConstructCopy<*const Domain<tuple_3<T, U, V>>, 0, W, X, Y, Z, T2, T2_2, T2_3, T2_4, (), (), 0>
+    for Domain<tuple_3<T, U, V>>
+where
+    unique_ptr<TypedDomainConceptVtable<tuple_3<T, U, V>>, default_delete<TypedDomainConceptVtable<tuple_3<T, U, V>>>>:
+        rt::Destroy,
+    DomainModel<
+        AggregateOfImpl_4<tuple_3<T, U, V>, { RequireCustomCorpusType::No as i32 }, Y, Z, T2, T2_2, T2_3, T2_4>,
+        tuple_3<T, U, V>,
+    >: TypedClone<tuple_3<T, U, V>>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<tuple_3<T, U, V>>::construct_copy::<
+            W,
+            X,
+            AggregateOfImpl_4<tuple_3<T, U, V>, { RequireCustomCorpusType::No as i32 }, Y, Z, T2, T2_2, T2_3, T2_4>,
+        >(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<tuple<i32>>, 0, (), (), (), (), (), (), (), (), (), (), 0> for Domain<tuple<i32>> {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<tuple<i32>>::construct_copy::<
+            unsafe fn(*mut TypedDomainConceptVtable<tuple<i32>>, BitGenRef) -> tuple<i32>,
+            unsafe fn(*const TypedDomainConceptVtable<tuple<i32>>, *const CopyableAny) -> tuple<i32>,
+            AggregateOfImplI32InRangeImpl,
+        >(this, other)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>
+    ConstructCopy<*const Domain<tuple_2<T, U>>, 0, V, W, X, Y, Z, T2, (), (), (), (), 0> for Domain<tuple_2<T, U>>
+where
+    unique_ptr<TypedDomainConceptVtable<tuple_2<T, U>>, default_delete<TypedDomainConceptVtable<tuple_2<T, U>>>>:
+        rt::Destroy,
+    DomainModel<AggregateOfImpl<tuple_2<T, U>, { RequireCustomCorpusType::No as i32 }, X, Y, Z, T2>, tuple_2<T, U>>:
+        TypedClone<tuple_2<T, U>>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<tuple_2<T, U>>::construct_copy::<
+            V,
+            W,
+            AggregateOfImpl<tuple_2<T, U>, { RequireCustomCorpusType::No as i32 }, X, Y, Z, T2>,
+        >(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<tuple<VectorModuleAllocator>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for Domain<tuple<VectorModuleAllocator>>
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<tuple<VectorModuleAllocator>>::construct_copy::<
+            unsafe fn(
+                *mut tuple<VectorModuleAllocator>,
+                *mut TypedDomainConceptVtable<tuple<VectorModuleAllocator>>,
+                BitGenRef,
+            ),
+            unsafe fn(
+                *mut tuple<VectorModuleAllocator>,
+                *const TypedDomainConceptVtable<tuple<VectorModuleAllocator>>,
+                *const CopyableAny,
+            ),
+            AggregateOfImplModule,
+        >(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<tuple<ModuleGraphSpec>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for Domain<tuple<ModuleGraphSpec>>
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<tuple<ModuleGraphSpec>>::construct_copy::<
+            unsafe fn(*mut tuple<ModuleGraphSpec>, *mut TypedDomainConceptVtable<tuple<ModuleGraphSpec>>, BitGenRef),
+            unsafe fn(
+                *mut tuple<ModuleGraphSpec>,
+                *const TypedDomainConceptVtable<tuple<ModuleGraphSpec>>,
+                *const CopyableAny,
+            ),
+            AggregateOfImplModuleGraphSpec,
+        >(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<TupleWasmOpcodeSimd128Simd128>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for Domain<TupleWasmOpcodeSimd128Simd128>
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<TupleWasmOpcodeSimd128Simd128>::construct_copy::<
+            unsafe fn(
+                *mut TypedDomainConceptVtable<TupleWasmOpcodeSimd128Simd128>,
+                BitGenRef,
+            ) -> TupleWasmOpcodeSimd128Simd128,
+            unsafe fn(
+                *const TypedDomainConceptVtable<TupleWasmOpcodeSimd128Simd128>,
+                *const CopyableAny,
+            ) -> TupleWasmOpcodeSimd128Simd128,
+            AggregateOfImplWasmOpcodeSimd128,
+        >(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<TupleWasmOpcodeWasmOpcodeSimd128>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for Domain<TupleWasmOpcodeWasmOpcodeSimd128>
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<TupleWasmOpcodeWasmOpcodeSimd128>::construct_copy::<
+            unsafe fn(
+                *mut TypedDomainConceptVtable<TupleWasmOpcodeWasmOpcodeSimd128>,
+                BitGenRef,
+            ) -> TupleWasmOpcodeWasmOpcodeSimd128,
+            unsafe fn(
+                *const TypedDomainConceptVtable<TupleWasmOpcodeWasmOpcodeSimd128>,
+                *const CopyableAny,
+            ) -> TupleWasmOpcodeWasmOpcodeSimd128,
+            AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl,
+        >(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<Float32>, 0, (), (), (), (), (), (), (), (), (), (), 0> for Domain<Float32> {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<Float32>::construct_copy::<
+            unsafe fn(*mut TypedDomainConceptVtable<Float32>, BitGenRef) -> Float32,
+            unsafe fn(*const TypedDomainConceptVtable<Float32>, *const CopyableAny) -> Float32,
+            ReversibleMapImplArbitraryFloat32Closure,
+        >(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<Simd128>, 0, (), (), (), (), (), (), (), (), (), (), 0> for Domain<Simd128> {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<Simd128>::construct_copy::<
+            unsafe fn(*mut TypedDomainConceptVtable<Simd128>, BitGenRef) -> Simd128,
+            unsafe fn(*const TypedDomainConceptVtable<Simd128>, *const CopyableAny) -> Simd128,
+            ReversibleMapImplArbitrarySimdClosure,
+        >(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<FuzzBinopOp>, 0, (), (), (), (), (), (), (), (), (), (), 0> for Domain<FuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<FuzzBinopOp>::construct_copy::<
+            unsafe fn(*mut TypedDomainConceptVtable<FuzzBinopOp>, BitGenRef) -> FuzzBinopOp,
+            unsafe fn(*const TypedDomainConceptVtable<FuzzBinopOp>, *const CopyableAny) -> FuzzBinopOp,
+            MapImplArbitraryBinopStructureClosure,
+        >(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<Module>, 0, (), (), (), (), (), (), (), (), (), (), 0> for Domain<Module> {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<Module>::construct_copy::<
+            unsafe fn(*mut Module, *mut TypedDomainConceptVtable<Module>, BitGenRef),
+            unsafe fn(*mut Module, *const TypedDomainConceptVtable<Module>, *const CopyableAny),
+            AggregateOfImplRecursionGroup,
+        >(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<FlagsPropertyHandlerFlags>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for Domain<FlagsPropertyHandlerFlags>
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<FlagsPropertyHandlerFlags>::construct_copy_3(this, other)
+    }
+}
+
+impl ConstructCopy<*const Domain<FuzzExtMulPairwiseTree>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for Domain<FuzzExtMulPairwiseTree>
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Domain::<FuzzExtMulPairwiseTree>::construct_copy_3(this, other)
+    }
+}
+
+impl Init<CopyableAny, (), ()> for Domain<Value> {
+    #[inline(always)]
+    unsafe fn init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) { Domain::<Value>::init(ret, this, prng) }
+}
+
+impl<T: Copy> Init<CopyableAny, (), ()> for Domain<vector<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
+        Domain::<vector<T, allocator<T>>>::init(ret, this, prng)
+    }
+}
+
+impl Init<CopyableAny, (), ()> for Domain<FlagsPropertyHandlerFlags> {
+    #[inline(always)]
+    unsafe fn init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
+        Domain::<FlagsPropertyHandlerFlags>::init(ret, this, prng)
+    }
+}
+
+impl Init<CopyableAny, (), ()> for Domain<FuzzExtMulPairwiseTree> {
+    #[inline(always)]
+    unsafe fn init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
+        Domain::<FuzzExtMulPairwiseTree>::init(ret, this, prng)
+    }
+}
+
+impl Init<CopyableAny, (), ()> for Domain<Float32> {
+    #[inline(always)]
+    unsafe fn init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
+        Domain::<Float32>::init_2::<ReversibleMapImplArbitraryFloat32Closure>(ret, this, prng)
+    }
+}
+
+impl Init<CopyableAny, (), ()> for Domain<Simd128> {
+    #[inline(always)]
+    unsafe fn init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
+        Domain::<Simd128>::init_2::<ReversibleMapImplArbitrarySimdClosure>(ret, this, prng)
+    }
+}
+
+impl Init<CopyableAny, (), ()> for Domain<FuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
+        Domain::<FuzzBinopOp>::init_2::<MapImplArbitraryBinopStructureClosure>(ret, this, prng)
+    }
+}
+
+impl Init<CopyableAny, (), ()> for Domain<Module> {
+    #[inline(always)]
+    unsafe fn init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
+        Domain::<Module>::init_2::<AggregateOfImplRecursionGroup>(ret, this, prng)
+    }
+}
+
+impl InitWithTraversalCtx<CopyableAny, (), ()> for Domain<Value> {
+    #[inline(always)]
+    unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<CopyableAny>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Domain<Value>>,
+    ) {
+        Domain::<Value>::init_with_traversal_ctx(ret, this, prng, ctx)
+    }
+}
+
+impl<T: Copy> InitWithTraversalCtx<CopyableAny, (), ()> for Domain<vector<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<CopyableAny>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Domain<vector<T, allocator<T>>>>,
+    ) {
+        Domain::<vector<T, allocator<T>>>::init_with_traversal_ctx(ret, this, prng, ctx)
+    }
+}
+
+impl InitWithTraversalCtx<CopyableAny, (), ()> for Domain<FlagsPropertyHandlerFlags> {
+    #[inline(always)]
+    unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<CopyableAny>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Domain<FlagsPropertyHandlerFlags>>,
+    ) {
+        Domain::<FlagsPropertyHandlerFlags>::init_with_traversal_ctx(ret, this, prng, ctx)
+    }
+}
+
+impl InitWithTraversalCtx<CopyableAny, (), ()> for Domain<FuzzExtMulPairwiseTree> {
+    #[inline(always)]
+    unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<CopyableAny>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Domain<FuzzExtMulPairwiseTree>>,
+    ) {
+        Domain::<FuzzExtMulPairwiseTree>::init_with_traversal_ctx(ret, this, prng, ctx)
+    }
+}
+
+impl InitWithTraversalCtx<CopyableAny, (), ()> for Domain<Float32> {
+    #[inline(always)]
+    unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<CopyableAny>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Domain<Float32>>,
+    ) {
+        Domain::<Float32>::init_with_traversal_ctx_2::<ReversibleMapImplArbitraryFloat32Closure>(ret, this, prng, ctx)
+    }
+}
+
+impl InitWithTraversalCtx<CopyableAny, (), ()> for Domain<Simd128> {
+    #[inline(always)]
+    unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<CopyableAny>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Domain<Simd128>>,
+    ) {
+        Domain::<Simd128>::init_with_traversal_ctx_2::<ReversibleMapImplArbitrarySimdClosure>(ret, this, prng, ctx)
+    }
+}
+
+impl InitWithTraversalCtx<CopyableAny, (), ()> for Domain<FuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<CopyableAny>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Domain<FuzzBinopOp>>,
+    ) {
+        Domain::<FuzzBinopOp>::init_with_traversal_ctx_2::<MapImplArbitraryBinopStructureClosure>(ret, this, prng, ctx)
+    }
+}
+
+impl InitWithTraversalCtx<CopyableAny, (), ()> for Domain<Module> {
+    #[inline(always)]
+    unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<CopyableAny>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<Domain<Module>>,
+    ) {
+        Domain::<Module>::init_with_traversal_ctx_2::<AggregateOfImplRecursionGroup>(ret, this, prng, ctx)
+    }
+}
+
+impl<T: Copy> Mutate<CopyableAny, (), (), (), ()> for Domain<T> {
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut CopyableAny,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        Domain::<T>::mutate(this, val, prng, metadata, only_shrink)
+    }
+}
+
+impl GetValue<Value, CopyableAny, ()> for Domain<Value> {
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut Value, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<Value>::get_value_copyable_any(ret, this, corpus_value)
+    }
+}
+
+impl<T: Copy> GetValue<vector<T, allocator<T>>, CopyableAny, ()> for Domain<vector<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut vector<T, allocator<T>>, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<vector<T, allocator<T>>>::get_value_copyable_any(ret, this, corpus_value)
+    }
+}
+
+impl<T: Copy, U: Copy> aggregate_of_impl::GetValue<CopyableAny, T, U> for Domain<T>
+where
+    DomainModel<U, T>: TypedGetValue<T>,
+{
+    #[inline(always)]
+    unsafe fn get_value(this: *const Self, corpus_value: *const CopyableAny) -> T {
+        Domain::<T>::get_value::<U>(this, corpus_value)
+    }
+}
+
+impl GetValue<Module, CopyableAny, ()> for Domain<Module> {
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut Module, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<Module>::get_value_module(ret, this, corpus_value)
+    }
+}
+
+impl FromValue<CopyableAny, OptionalMoveBaseCopyableAny, Value, (), (), (), (), ()> for Domain<Value> {
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const Value,
+    ) {
+        Domain::<Value>::from_value_2::<
+            unsafe fn(*mut Value, *mut TypedDomainConceptVtable<Value>, BitGenRef),
+            unsafe fn(*mut Value, *const TypedDomainConceptVtable<Value>, *const CopyableAny),
+        >(ret, this, user_value)
+    }
+}
+
+impl<T: Copy> FromValue<CopyableAny, OptionalMoveBaseCopyableAny, vector<T, allocator<T>>, (), (), (), (), ()>
+    for Domain<vector<T, allocator<T>>>
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const vector<T, allocator<T>>,
+    ) {
+        Domain::<vector<T, allocator<T>>>::from_value_2::<
+            unsafe fn(*mut vector<T, allocator<T>>, *mut TypedDomainConceptVtable<vector<T, allocator<T>>>, BitGenRef),
+            unsafe fn(
+                *mut vector<T, allocator<T>>,
+                *const TypedDomainConceptVtable<vector<T, allocator<T>>>,
+                *const CopyableAny,
+            ),
+        >(ret, this, user_value)
+    }
+}
+
+impl FromValue<CopyableAny, OptionalMoveBaseCopyableAny, FlagsPropertyHandlerFlags, (), (), (), (), ()>
+    for Domain<FlagsPropertyHandlerFlags>
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const FlagsPropertyHandlerFlags,
+    ) {
+        Domain::<FlagsPropertyHandlerFlags>::from_value_2::<
+            unsafe fn(*mut TypedDomainConceptVtable<FlagsPropertyHandlerFlags>, BitGenRef) -> FlagsPropertyHandlerFlags,
+            unsafe fn(
+                *const TypedDomainConceptVtable<FlagsPropertyHandlerFlags>,
+                *const CopyableAny,
+            ) -> FlagsPropertyHandlerFlags,
+        >(ret, this, user_value)
+    }
+}
+
+impl FromValue<CopyableAny, OptionalMoveBaseCopyableAny, FuzzExtMulPairwiseTree, (), (), (), (), ()>
+    for Domain<FuzzExtMulPairwiseTree>
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const FuzzExtMulPairwiseTree,
+    ) {
+        Domain::<FuzzExtMulPairwiseTree>::from_value_2::<
+            unsafe fn(*mut TypedDomainConceptVtable<FuzzExtMulPairwiseTree>, BitGenRef) -> FuzzExtMulPairwiseTree,
+            unsafe fn(
+                *const TypedDomainConceptVtable<FuzzExtMulPairwiseTree>,
+                *const CopyableAny,
+            ) -> FuzzExtMulPairwiseTree,
+        >(ret, this, user_value)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>
+    FromValue<CopyableAny, OptionalMoveBaseCopyableAny, tuple_4<T, U, V, bool>, W, X, Y, Z, T2>
+    for Domain<tuple_4<T, U, V, bool>>
+where
+    DomainModel<
+        AggregateOfImpl_3<
+            tuple_4<T, U, V, bool>,
+            { RequireCustomCorpusType::No as i32 },
+            W,
+            X,
+            Y,
+            ArbitraryImplBool,
+            tuple_4<Z, T2, V, bool>,
+        >,
+        tuple_4<T, U, V, bool>,
+    >: TypedFromValue<tuple_4<T, U, V, bool>>,
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const tuple_4<T, U, V, bool>,
+    ) {
+        Domain::<tuple_4<T, U, V, bool>>::from_value::<
+            AggregateOfImpl_3<
+                tuple_4<T, U, V, bool>,
+                { RequireCustomCorpusType::No as i32 },
+                W,
+                X,
+                Y,
+                ArbitraryImplBool,
+                tuple_4<Z, T2, V, bool>,
+            >,
+        >(ret, this, user_value)
+    }
+}
+
+impl FromValue<CopyableAny, OptionalMoveBaseCopyableAny, TupleFloat32_2, (), (), (), (), ()>
+    for Domain<TupleFloat32_2>
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const TupleFloat32_2,
+    ) {
+        Domain::<TupleFloat32_2>::from_value::<AggregateOfImplWasmOpcode>(ret, this, user_value)
+    }
+}
+
+impl FromValue<CopyableAny, OptionalMoveBaseCopyableAny, tuple_2<WasmOpcode, Float32>, (), (), (), (), ()>
+    for DomainWasmOpcode
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const tuple_2<WasmOpcode, Float32>,
+    ) {
+        DomainWasmOpcode::from_value::<AggregateOfImplWasmOpcodeWasmOpcode>(ret, this, user_value)
+    }
+}
+
+impl FromValue<CopyableAny, OptionalMoveBaseCopyableAny, TupleWasmOpcodeWasmOpcodeSimd128, (), (), (), (), ()>
+    for Domain<TupleWasmOpcodeWasmOpcodeSimd128>
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const TupleWasmOpcodeWasmOpcodeSimd128,
+    ) {
+        Domain::<TupleWasmOpcodeWasmOpcodeSimd128>::from_value::<AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl>(
+            ret, this, user_value,
+        )
+    }
+}
+
+impl FromValue<CopyableAny, OptionalMoveBaseCopyableAny, Float32, (), (), (), (), ()> for Domain<Float32> {
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const Float32,
+    ) {
+        Domain::<Float32>::from_value::<ReversibleMapImplArbitraryFloat32Closure>(ret, this, user_value)
+    }
+}
+
+impl FromValue<CopyableAny, OptionalMoveBaseCopyableAny, Simd128, (), (), (), (), ()> for Domain<Simd128> {
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const Simd128,
+    ) {
+        Domain::<Simd128>::from_value::<ReversibleMapImplArbitrarySimdClosure>(ret, this, user_value)
+    }
+}
+
+impl FromValue<CopyableAny, OptionalMoveBaseCopyableAny, FuzzBinopOp, (), (), (), (), ()> for Domain<FuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const FuzzBinopOp,
+    ) {
+        Domain::<FuzzBinopOp>::from_value::<MapImplArbitraryBinopStructureClosure>(ret, this, user_value)
+    }
+}
+
+impl FromValue<CopyableAny, OptionalMoveBaseCopyableAny, Module, (), (), (), (), ()> for Domain<Module> {
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        user_value: *const Module,
+    ) {
+        Domain::<Module>::from_value::<AggregateOfImplRecursionGroup>(ret, this, user_value)
+    }
+}
+
+impl ParseCorpus<CopyableAny, OptionalMoveBaseCopyableAny, (), ()> for Domain<Value> {
+    #[inline(always)]
+    unsafe fn parse_corpus(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        Domain::<Value>::parse_corpus(ret, this, obj)
+    }
+}
+
+impl<T: Copy> ParseCorpus<CopyableAny, OptionalMoveBaseCopyableAny, (), ()> for Domain<vector<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn parse_corpus(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        Domain::<vector<T, allocator<T>>>::parse_corpus(ret, this, obj)
+    }
+}
+
+impl ParseCorpus<CopyableAny, OptionalMoveBaseCopyableAny, (), ()> for Domain<FlagsPropertyHandlerFlags> {
+    #[inline(always)]
+    unsafe fn parse_corpus(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        Domain::<FlagsPropertyHandlerFlags>::parse_corpus(ret, this, obj)
+    }
+}
+
+impl ParseCorpus<CopyableAny, OptionalMoveBaseCopyableAny, (), ()> for Domain<FuzzExtMulPairwiseTree> {
+    #[inline(always)]
+    unsafe fn parse_corpus(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        Domain::<FuzzExtMulPairwiseTree>::parse_corpus(ret, this, obj)
+    }
+}
+
+impl ParseCorpus<CopyableAny, OptionalMoveBaseCopyableAny, (), ()> for Domain<Float32> {
+    #[inline(always)]
+    unsafe fn parse_corpus(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        Domain::<Float32>::parse_corpus_2::<ReversibleMapImplArbitraryFloat32Closure>(ret, this, obj)
+    }
+}
+
+impl ParseCorpus<CopyableAny, OptionalMoveBaseCopyableAny, (), ()> for Domain<Simd128> {
+    #[inline(always)]
+    unsafe fn parse_corpus(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        Domain::<Simd128>::parse_corpus_2::<ReversibleMapImplArbitrarySimdClosure>(ret, this, obj)
+    }
+}
+
+impl ParseCorpus<CopyableAny, OptionalMoveBaseCopyableAny, (), ()> for Domain<FuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn parse_corpus(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        Domain::<FuzzBinopOp>::parse_corpus_2::<MapImplArbitraryBinopStructureClosure>(ret, this, obj)
+    }
+}
+
+impl ParseCorpus<CopyableAny, OptionalMoveBaseCopyableAny, (), ()> for Domain<Module> {
+    #[inline(always)]
+    unsafe fn parse_corpus(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
+        this: *const Self,
+        obj: *const IRObject,
+    ) {
+        Domain::<Module>::parse_corpus_2::<AggregateOfImplRecursionGroup>(ret, this, obj)
+    }
+}
+
+impl SerializeCorpus<CopyableAny, ()> for Domain<Value> {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<Value>::serialize_corpus_2(ret, this, corpus_value)
+    }
+}
+
+impl<T: Copy> SerializeCorpus<CopyableAny, ()> for Domain<vector<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<vector<T, allocator<T>>>::serialize_corpus_2(ret, this, corpus_value)
+    }
+}
+
+impl SerializeCorpus<CopyableAny, ()> for Domain<FlagsPropertyHandlerFlags> {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<FlagsPropertyHandlerFlags>::serialize_corpus_2(ret, this, corpus_value)
+    }
+}
+
+impl SerializeCorpus<CopyableAny, ()> for Domain<FuzzExtMulPairwiseTree> {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<FuzzExtMulPairwiseTree>::serialize_corpus_2(ret, this, corpus_value)
+    }
+}
+
+impl SerializeCorpus<CopyableAny, ()> for Domain<Float32> {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<Float32>::serialize_corpus::<ReversibleMapImplArbitraryFloat32Closure>(ret, this, corpus_value)
+    }
+}
+
+impl SerializeCorpus<CopyableAny, ()> for Domain<Simd128> {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<Simd128>::serialize_corpus::<ReversibleMapImplArbitrarySimdClosure>(ret, this, corpus_value)
+    }
+}
+
+impl SerializeCorpus<CopyableAny, ()> for Domain<FuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<FuzzBinopOp>::serialize_corpus::<MapImplArbitraryBinopStructureClosure>(ret, this, corpus_value)
+    }
+}
+
+impl SerializeCorpus<CopyableAny, ()> for Domain<Module> {
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<Module>::serialize_corpus::<AggregateOfImplRecursionGroup>(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for Domain<Value> {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<Value>::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl<T: Copy> ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for Domain<vector<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<vector<T, allocator<T>>>::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for Domain<FlagsPropertyHandlerFlags> {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<FlagsPropertyHandlerFlags>::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for Domain<FuzzExtMulPairwiseTree> {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<FuzzExtMulPairwiseTree>::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>
+    ValidateCorpusValue<CopyableAny, W, X, Y, Z, T2> for Domain<tuple_4<T, U, V, bool>>
+where
+    DomainModel<
+        AggregateOfImpl_3<
+            tuple_4<T, U, V, bool>,
+            { RequireCustomCorpusType::No as i32 },
+            W,
+            X,
+            Y,
+            ArbitraryImplBool,
+            tuple_4<Z, T2, V, bool>,
+        >,
+        tuple_4<T, U, V, bool>,
+    >: UntypedValidateCorpusValue,
+{
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<tuple_4<T, U, V, bool>>::validate_corpus_value_2::<
+            AggregateOfImpl_3<
+                tuple_4<T, U, V, bool>,
+                { RequireCustomCorpusType::No as i32 },
+                W,
+                X,
+                Y,
+                ArbitraryImplBool,
+                tuple_4<Z, T2, V, bool>,
+            >,
+        >(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for Domain<TupleFloat32_2> {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<TupleFloat32_2>::validate_corpus_value_2::<AggregateOfImplWasmOpcode>(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for DomainWasmOpcode {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        DomainWasmOpcode::validate_corpus_value_2::<AggregateOfImplWasmOpcodeWasmOpcode>(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for Domain<TupleWasmOpcodeWasmOpcodeSimd128> {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<TupleWasmOpcodeWasmOpcodeSimd128>::validate_corpus_value_2::<
+            AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl,
+        >(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for Domain<Float32> {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<Float32>::validate_corpus_value_2::<ReversibleMapImplArbitraryFloat32Closure>(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for Domain<Simd128> {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<Simd128>::validate_corpus_value_2::<ReversibleMapImplArbitrarySimdClosure>(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for Domain<FuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<FuzzBinopOp>::validate_corpus_value_2::<MapImplArbitraryBinopStructureClosure>(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for Domain<Module> {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        Domain::<Module>::validate_corpus_value_2::<AggregateOfImplRecursionGroup>(ret, this, corpus_value)
+    }
+}
+
+impl<T: Copy> GetPrinter<GenericPrinter> for Domain<T> {
+    #[inline(always)]
+    unsafe fn get_printer(this: *const Self) -> GenericPrinter { Domain::<T>::get_printer(this) }
+}
+
+impl UpdateMemoryDictionary<CopyableAny> for Domain<Value> {
+    #[inline(always)]
+    unsafe fn update_memory_dictionary(
+        this: *mut Self,
+        corpus_value: *const CopyableAny,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        Domain::<Value>::update_memory_dictionary(this, corpus_value, cmp_tables)
+    }
+}
+
+impl<T: Copy> UpdateMemoryDictionary<CopyableAny> for Domain<vector<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn update_memory_dictionary(
+        this: *mut Self,
+        corpus_value: *const CopyableAny,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        Domain::<vector<T, allocator<T>>>::update_memory_dictionary(this, corpus_value, cmp_tables)
+    }
+}
+
+impl UpdateMemoryDictionary<CopyableAny> for Domain<FlagsPropertyHandlerFlags> {
+    #[inline(always)]
+    unsafe fn update_memory_dictionary(
+        this: *mut Self,
+        corpus_value: *const CopyableAny,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        Domain::<FlagsPropertyHandlerFlags>::update_memory_dictionary(this, corpus_value, cmp_tables)
+    }
+}
+
+impl UpdateMemoryDictionary<CopyableAny> for Domain<FuzzExtMulPairwiseTree> {
+    #[inline(always)]
+    unsafe fn update_memory_dictionary(
+        this: *mut Self,
+        corpus_value: *const CopyableAny,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        Domain::<FuzzExtMulPairwiseTree>::update_memory_dictionary(this, corpus_value, cmp_tables)
+    }
+}
+
+impl UpdateMemoryDictionary<CopyableAny> for Domain<Float32> {
+    #[inline(always)]
+    unsafe fn update_memory_dictionary(
+        this: *mut Self,
+        corpus_value: *const CopyableAny,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        Domain::<Float32>::update_memory_dictionary_2::<
+            ArbitraryFloat32Closure,
+            ArbitraryFloat32Closure_2,
+            ArbitraryImpl<u32>,
+            u32,
+        >(this, corpus_value, cmp_tables)
+    }
+}
+
+impl UpdateMemoryDictionary<CopyableAny> for Domain<Simd128> {
+    #[inline(always)]
+    unsafe fn update_memory_dictionary(
+        this: *mut Self,
+        corpus_value: *const CopyableAny,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
+        Domain::<Simd128>::update_memory_dictionary_2::<
+            ArbitrarySimdClosure,
+            ArbitrarySimdClosure_2,
+            AggregateOfImplI32ArbitraryImplI32,
+            array<i32, 4>,
+        >(this, corpus_value, cmp_tables)
+    }
+}
+
+pub trait CountNumberOfFields: Sized {
+    unsafe fn count_number_of_fields(this: *mut Self, corpus_value: *mut CopyableAny) -> usize;
+}
+
+impl CountNumberOfFields for Domain<Value> {
+    #[inline(always)]
+    unsafe fn count_number_of_fields(this: *mut Self, corpus_value: *mut CopyableAny) -> usize {
+        Domain::<Value>::count_number_of_fields_value(this, corpus_value)
+    }
+}
+
+impl CountNumberOfFields for Domain<FuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn count_number_of_fields(this: *mut Self, corpus_value: *mut CopyableAny) -> usize {
+        Domain::<FuzzBinopOp>::count_number_of_fields::<MapImplArbitraryBinopStructureClosure>(this, corpus_value)
+    }
+}
+
+impl CountNumberOfFields for Domain<Module> {
+    #[inline(always)]
+    unsafe fn count_number_of_fields(this: *mut Self, corpus_value: *mut CopyableAny) -> usize {
+        Domain::<Module>::count_number_of_fields::<AggregateOfImplRecursionGroup>(this, corpus_value)
+    }
+}
+
+pub trait MutateSelectedField: Sized {
+    unsafe fn mutate_selected_field(
+        this: *mut Self,
+        corpus_value: *mut CopyableAny,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+        selected_field_index: usize,
+    ) -> usize;
+}
+
+impl MutateSelectedField for Domain<Value> {
+    #[inline(always)]
+    unsafe fn mutate_selected_field(
+        this: *mut Self,
+        corpus_value: *mut CopyableAny,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+        selected_field_index: usize,
+    ) -> usize {
+        Domain::<Value>::mutate_selected_field_value(
+            this,
+            corpus_value,
+            prng,
+            metadata,
+            only_shrink,
+            selected_field_index,
+        )
+    }
+}
+
+impl MutateSelectedField for Domain<FuzzBinopOp> {
+    #[inline(always)]
+    unsafe fn mutate_selected_field(
+        this: *mut Self,
+        corpus_value: *mut CopyableAny,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+        selected_field_index: usize,
+    ) -> usize {
+        Domain::<FuzzBinopOp>::mutate_selected_field::<MapImplArbitraryBinopStructureClosure>(
+            this,
+            corpus_value,
+            prng,
+            metadata,
+            only_shrink,
+            selected_field_index,
+        )
+    }
+}
+
+impl MutateSelectedField for Domain<Module> {
+    #[inline(always)]
+    unsafe fn mutate_selected_field(
+        this: *mut Self,
+        corpus_value: *mut CopyableAny,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+        selected_field_index: usize,
+    ) -> usize {
+        Domain::<Module>::mutate_selected_field::<AggregateOfImplRecursionGroup>(
+            this,
+            corpus_value,
+            prng,
+            metadata,
+            only_shrink,
+            selected_field_index,
+        )
     }
 }
 
@@ -2409,193 +1983,43 @@ impl Domain<Module> {
 #[derive(Clone, Copy)]
 pub struct UntypedDomain {
     /// The wrapped inner domain.
-    pub inner_: unique_ptr_UntypedDomainConcept,
+    pub inner: UniquePtrUntypedDomainConcept,
 }
 
 impl UntypedDomain {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_UntypedDomainConcept::__Cr_dtor_13d31(&raw mut (*this).inner_); }
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrUntypedDomainConcept::destroy::<(), (), ()>(&raw mut (*this).inner);
+    }
 
     // No default constructor or move operations to avoid a null state.
 
     /// Allows implicit conversion from `Domain<ValueType>` to `UntypedDomain`.
     #[inline]
-    pub unsafe fn new_tuple_i32_i32_vector_u8_bool(domain: *const Domain<tuple_i32_i32_vector_u8_bool>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_i32_i32_vector_u8_bool>::internal_UntypedClone_const_de7a4(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
+    pub unsafe fn new<ValueType: Copy>(domain: *const Domain<ValueType>) -> Self
+    where
+        TypedDomainConceptVtable<ValueType>: UntypedClone,
+    {
+        Self { inner: <TypedDomainConceptVtable<ValueType> as UntypedClone>::untyped_clone((*domain).inner.arrow()) }
     }
 
     #[inline]
-    pub unsafe fn new_tuple_i32_i32_vector_u8(domain: *const Domain<tuple_i32_i32_vector_u8>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_i32_i32_vector_u8>::internal_UntypedClone_const_5323c(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
+    pub unsafe fn init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
+        let object = (*this).inner.arrow();
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_init)(ret, object, prng);
     }
 
     #[inline]
-    pub unsafe fn new_tuple_i32(domain: *const Domain<__Cr_tuple_39ed7<i32>>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<__Cr_tuple_39ed7<i32>>::internal_UntypedClone_const_14891(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_6dae(domain: *const Domain<tuple_array_Simd128_4_a123>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_array_Simd128_4_a123>::internal_UntypedClone_const_f8f3d(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_tuple_set_i32_set_i32(domain: *const Domain<tuple_set_i32_set_i32>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_set_i32_set_i32>::internal_UntypedClone_const_0a045(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_tuple_string_string(domain: *const Domain<tuple_string_string>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_string_string>::internal_UntypedClone_const_27748(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_tuple_string_Flags_vector_u8(domain: *const Domain<tuple_string_Flags_vector_u8>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_string_Flags_vector_u8>::internal_UntypedClone_const_d03ff(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_tuple_string_Flags_vector_u16(domain: *const Domain<tuple_string_Flags_vector_u16>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_string_Flags_vector_u16>::internal_UntypedClone_const_24fea(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_tuple_string(domain: *const Domain_tuple_string) -> Self {
-        Self { inner_: TypedDomainConcept_tuple_string::internal_UntypedClone_const_b8fd5((*domain).inner_.op_arrow()) }
-    }
-
-    #[inline]
-    pub unsafe fn new_tuple_vector_i32_i32(domain: *const Domain<tuple_vector_i32_i32>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_vector_i32_i32>::internal_UntypedClone_const_673b1(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_tuple_vector_Module(domain: *const Domain<__Cr_tuple_39ed7<vector_Module>>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<__Cr_tuple_39ed7<vector_Module>>::internal_UntypedClone_const_78774(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_tuple_ModuleGraphSpec(domain: *const Domain<__Cr_tuple_39ed7<ModuleGraphSpec>>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<__Cr_tuple_39ed7<ModuleGraphSpec>>::internal_UntypedClone_const_f184c(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_cd6f(domain: *const Domain<tuple_WasmOpcode_7741>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_WasmOpcode_7741>::internal_UntypedClone_const_b777b(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_tuple_WasmOpcode_Float32_Float32(
-        domain: *const Domain<tuple_WasmOpcode_Float32_Float32>,
-    ) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_WasmOpcode_Float32_Float32>::internal_UntypedClone_const_22162(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_tuple_WasmOpcode_Float32(domain: *const Domain<tuple_WasmOpcode_Float32>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_WasmOpcode_Float32>::internal_UntypedClone_const_2621b(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_8a59(domain: *const Domain<tuple_WasmOpcode_ca5a>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_WasmOpcode_ca5a>::internal_UntypedClone_const_b104d(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_e405(domain: *const Domain<tuple_WasmOpcode_913c>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_WasmOpcode_913c>::internal_UntypedClone_const_1049f(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_8815(domain: *const Domain<tuple_WasmOpcode_25df>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<tuple_WasmOpcode_25df>::internal_UntypedClone_const_96143(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Init(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
-        let this_1 = (*this).inner_.op_arrow();
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedInit)(ret, this_1, prng);
-    }
-
-    #[inline]
-    pub unsafe fn Mutate(
+    pub unsafe fn mutate(
         this: *mut Self,
         corpus_value: *mut CopyableAny,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        let this_1 = (*this).inner_.op_arrow();
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedMutate)(
-            this_1,
+        let object = (*this).inner.arrow();
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_mutate)(
+            object,
             corpus_value,
             prng,
             metadata,
@@ -2604,51 +2028,49 @@ impl UntypedDomain {
     }
 
     #[inline]
-    pub unsafe fn GetValue(ret: *mut MoveOnlyAny, this: *const Self, corpus_value: *const CopyableAny) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedGetValue)(ret, this_1, corpus_value);
+    pub unsafe fn get_value(ret: *mut MoveOnlyAny, this: *const Self, corpus_value: *const CopyableAny) {
+        let object = (*this).inner.arrow() as *const UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_get_value)(ret, object, corpus_value);
     }
 
     #[inline]
-    pub unsafe fn ParseCorpus(
-        ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
+    pub unsafe fn parse_corpus(
+        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedParseCorpus)(ret, this_1, obj);
+        let object = (*this).inner.arrow() as *const UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_parse_corpus)(ret, object, obj);
     }
 
     #[inline]
-    pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedSerializeCorpus)(ret, this_1, corpus_value);
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, corpus_value: *const CopyableAny) {
+        let object = (*this).inner.arrow() as *const UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_serialize_corpus)(ret, object, corpus_value);
     }
 
     #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
-        let this_1 = (*this).inner_.op_arrow() as *const UntypedDomainConcept;
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedValidateCorpusValue)(
+    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
+        let object = (*this).inner.arrow() as *const UntypedDomainConcept;
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_validate_corpus_value)(
             ret,
-            this_1,
+            object,
             corpus_value,
         );
     }
 
     #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> GenericPrinter {
-        GenericPrinter { domain: (*this).inner_.op_deref() }
-    }
+    pub unsafe fn get_printer(this: *const Self) -> GenericPrinter { GenericPrinter { domain: (*this).inner.deref() } }
 
     #[inline]
-    pub unsafe fn UpdateMemoryDictionary(
+    pub unsafe fn update_memory_dictionary(
         this: *mut Self,
         corpus_value: *const CopyableAny,
         cmp_tables: *const TablesOfRecentCompares,
     ) {
-        let this_1 = (*this).inner_.op_arrow();
-        ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedUpdateMemoryDictionary)(
-            this_1,
+        let object = (*this).inner.arrow();
+        ((**(object as *const *const UntypedDomainConceptVtable)).untyped_update_memory_dictionary)(
+            object,
             corpus_value,
             cmp_tables,
         );

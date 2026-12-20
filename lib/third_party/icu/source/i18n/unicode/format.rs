@@ -75,6 +75,6 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 #[derive(Clone, Copy)]
 pub struct Format {
     pub base: UObject,
-    pub actualLocale: Locale,
-    pub validLocale: Locale,
+    pub actual_locale: Locale,
+    pub valid_locale: Locale,
 }

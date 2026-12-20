@@ -4,34 +4,32 @@
 //
 // From src/objects/swiss-hash-table-helpers.h
 
-use crate::src::copies::base::bits::CountTrailingZerosNonZero_usize_64;
-use crate::src::objects::swiss_hash_table_helpers::BitMask_usize_8_3;
+use crate::src::copies::base::bits::count_trailing_zeros_non_zero_usize;
+use crate::src::objects::swiss_hash_table_helpers::BitMaskUsize;
 
-impl BitMask_usize_8_3 {
+impl BitMaskUsize {
     #[inline]
-    pub unsafe fn swiss_table_op_inc_8ec50(this: *mut Self) -> *mut Self {
+    pub unsafe fn inc(this: *mut Self) -> *mut Self {
         // Clear the least significant bit that is set.
-        (*this).mask_ &= (*this).mask_.wrapping_sub(1);
+        (*this).mask &= (*this).mask.wrapping_sub(1);
         this
     }
 
     #[inline]
-    pub unsafe fn swiss_table_to_bool_const_ef0c3(self) -> bool { self.mask_ != 0 }
+    pub unsafe fn to_bool(self) -> bool { self.mask != 0 }
 
     #[inline]
-    pub unsafe fn swiss_table_op_deref_const_616fa(self) -> i32 { self.swiss_table_LowestBitSet_const_7578e() }
+    pub unsafe fn deref(self) -> i32 { self.lowest_bit_set() }
 
     #[inline]
-    pub unsafe fn swiss_table_LowestBitSet_const_7578e(self) -> i32 { self.swiss_table_TrailingZeros_const_e7504() }
+    pub unsafe fn lowest_bit_set(self) -> i32 { self.trailing_zeros() }
 
     #[inline]
-    pub unsafe fn swiss_table_end_const_7247f(self) -> Self { Self::new(0) }
+    pub unsafe fn end(self) -> Self { Self::new(0) }
 
     #[inline]
-    pub unsafe fn swiss_table_TrailingZeros_const_e7504(self) -> i32 {
-        (CountTrailingZerosNonZero_usize_64(self.mask_) >> 3) as i32
-    }
+    pub unsafe fn trailing_zeros(self) -> i32 { (count_trailing_zeros_non_zero_usize(self.mask) >> 3) as i32 }
 }
 
 #[inline]
-pub unsafe fn op_ne(a: BitMask_usize_8_3, b: BitMask_usize_8_3) -> bool { a.mask_ != b.mask_ }
+pub unsafe fn ne(a: BitMaskUsize, b: BitMaskUsize) -> bool { a.mask != b.mask }

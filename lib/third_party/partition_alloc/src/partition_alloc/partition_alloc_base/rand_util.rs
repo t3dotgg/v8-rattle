@@ -29,12 +29,12 @@
 /// ReseedForTesting(). Its period is long enough that it should not need to be
 /// re-seeded during use.
 ///
-/// Uses the XorShift128+ generator under the hood.
+/// Uses the xor_shift128+ generator under the hood.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InsecureRandomGenerator {
     /// State.
-    pub a_: usize,
+    pub a: usize,
     /// State.
-    pub b_: usize,
+    pub b: usize,
 }

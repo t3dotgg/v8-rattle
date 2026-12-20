@@ -15,100 +15,107 @@ use crate::include::v8_function_callback::PropertyCallbackInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::{None_, Object, side_effect_type};
-use crate::include::v8_primitive::{Boolean, Integer, Name, String_, new_string_type};
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
-use crate::include::v8_unwinder::{IsExternal, JS, RegisterState, SampleInfo};
+use crate::include::v8_object::{NONE, Object, SideEffectType};
+use crate::include::v8_primitive::{Boolean, Integer, Name, NewStringType, String};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_unwinder::{RegisterState, SampleInfo, StateTag, is_external};
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::__Cr_atomic_d82f7;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_32d5_d32d5, __Cr_unique_ptr_7713_97713, make_unique_T_712, unique_ptr_3151, unique_ptr_53a4,
-    unique_ptr_85a5, unique_ptr_c4c1, unique_ptr_dfef,
+use crate::lib::atomic::{AtomicBaseBool, atomic};
+use crate::lib::memory::{
+    UniquePtrCountingSampler, UniquePtrSamplerTestAtomicGuardGetBlockingSuccessTest,
+    UniquePtrSamplerTestAtomicGuardGetNonBlockingSuccessTest, UniquePtrSamplerTestLibSamplerCollectSampleTest,
+    UniquePtrSamplerTestRestorePreviousSignalHandlerOnStopTest, UniquePtrSamplerTestSamplerManagerAddRemoveSamplerTest,
+    UniquePtrSamplerTestSamplerManagerDoesNotReAddTest,
+    UniquePtrSamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest, UniquePtrTestSampler, allocator, make_unique,
+    make_unique_isolate,
 };
 use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
-use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
-use crate::src::base::logging::{CmpEQImpl_fn, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::base::platform::platform::{OS, Thread, Thread_Options};
+use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
+use crate::src::base::logging::{check, check_eq, cmp_eq_impl_fn, v8_fatal};
+use crate::src::base::macros::arraysize_2;
+use crate::src::base::platform::platform::{OS, Thread, ThreadOptions};
 use crate::src::base::platform::time::TimeDelta;
+use crate::src::baseline::baseline_batch_compiler::Construct;
 use crate::src::libsampler::sampler::{AtomicGuard, Sampler, SamplerManager};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_CountingSampler_0, make_unique_TestSampler_0};
-use crate::test_::unittests::copies::src::base::logging::CmpNEImpl_fn_fn;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
+use crate::test_::unittests::copies::src::base::logging::cmp_ne_impl_fn;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
+use crate::test_::unittests::test_utils::{
+    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestSamplingThread {
     pub base: Thread,
-    pub sampler_: *mut Sampler,
+    pub sampler: *mut Sampler,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestSamplingThread_vtable {
-    pub destroy: unsafe fn(*mut TestSamplingThread),
-    pub delete: unsafe fn(*mut TestSamplingThread),
-    pub Run: unsafe fn(*mut TestSamplingThread),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut TestSamplingThread),
-    pub Dispatch: unsafe fn(*mut TestSamplingThread),
-}
-
-impl rt::Destroy for TestSamplingThread {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TestSamplingThread) { TestSamplingThread::dtor(this) }
-}
-
-pub static TestSamplingThread_VTABLE: rt::Const<(rt::VTable<TestSamplingThread_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestSamplingThread_vtable {
-            destroy: TestSamplingThread::dtor,
-            delete: |p0| unsafe {
-                TestSamplingThread::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: TestSamplingThread::Run,
-            NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-            Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
-        },
-    },));
 
 impl TestSamplingThread {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
 
-    pub const kSamplerThreadStackSize: i32 = 64 * 1024;
+    pub const SAMPLER_THREAD_STACK_SIZE: i32 = 64 * 1024;
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, sampler: *mut Sampler) {
-        Thread::ctor(
+    pub unsafe fn construct(this: *mut Self, sampler: *mut Sampler) {
+        Thread::construct(
             this as *mut Thread,
-            &Thread_Options::new_i8_ptr_i32(c"TestSamplingThread".as_ptr(), Self::kSamplerThreadStackSize),
+            &ThreadOptions::with_name(c"TestSamplingThread".as_ptr(), Self::SAMPLER_THREAD_STACK_SIZE),
         );
-        (*this).base.vptr = &raw const TestSamplingThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).sampler_ = sampler;
+        (*this).base.vptr = &raw const TEST_SAMPLING_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).sampler = sampler;
     }
 
     /// Implement Thread::Run().
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        while Sampler::IsActive((*this).sampler_) {
-            Sampler::DoSample((*this).sampler_);
-            OS::Sleep(TimeDelta::FromMilliseconds(1));
+    pub unsafe fn run(this: *mut Self) {
+        while Sampler::is_active((*this).sampler) {
+            Sampler::do_sample((*this).sampler);
+            OS::sleep(TimeDelta::from_milliseconds(1));
         }
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestSamplingThreadVtable {
+    pub destroy: unsafe fn(*mut TestSamplingThread),
+    pub delete: unsafe fn(*mut TestSamplingThread),
+    pub run: unsafe fn(*mut TestSamplingThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut TestSamplingThread),
+    pub dispatch: unsafe fn(*mut TestSamplingThread),
+}
+
+impl rt::Destroy for TestSamplingThread {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TestSamplingThread) { TestSamplingThread::destroy(this) }
+}
+
+pub static TEST_SAMPLING_THREAD_VTABLE: rt::Const<(rt::VTable<TestSamplingThreadVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestSamplingThreadVtable {
+            destroy: TestSamplingThread::destroy,
+            delete: |p0| unsafe {
+                TestSamplingThread::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: TestSamplingThread::run,
+            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -116,57 +123,62 @@ pub struct TestSampler {
     pub base: Sampler,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestSampler_vtable {
-    pub destroy: unsafe fn(*mut TestSampler),
-    pub delete: unsafe fn(*mut TestSampler),
-    pub SampleStack: unsafe fn(*mut TestSampler, *const RegisterState),
-}
-
-pub static TestSampler_VTABLE: rt::Const<(rt::VTable<TestSampler_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestSampler_vtable {
-        destroy: TestSampler::dtor,
-        delete: |p0| unsafe {
-            TestSampler::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SampleStack: TestSampler::SampleStack,
-    },
-},));
-
 impl TestSampler {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Sampler::dtor(this as *mut Sampler); }
+    pub unsafe fn destroy(this: *mut Self) { Sampler::destroy(this as *mut Sampler); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        Sampler::ctor(this as *mut Sampler, isolate);
-        (*this).base.vptr = &raw const TestSampler_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        Sampler::construct(this as *mut Sampler, isolate);
+        (*this).base.vptr = &raw const TEST_SAMPLER_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn SampleStack(this: *mut Self, regs: *const RegisterState) {
-        rt::local!(frames, [*mut rt::c_void; Sampler::kMaxFramesCount as usize]);
+    pub unsafe fn sample_stack(this: *mut Self, regs: *const RegisterState) {
+        rt::local!(frames, [*mut rt::c_void; Sampler::MAX_FRAMES_COUNT as usize]);
         let mut sample_info = rt::room!(SampleInfo);
-        Isolate::GetStackSample(
+        Isolate::get_stack_sample(
             Sampler::isolate(this as *const Sampler),
             regs,
             frames as *mut *mut rt::c_void,
-            Sampler::kMaxFramesCount as usize,
+            Sampler::MAX_FRAMES_COUNT as usize,
             &raw mut sample_info,
         );
-        if (*this).base.is_counting_samples_ {
-            if sample_info.vm_state == JS {
-                (*this).base.js_sample_count_ = (*this).base.js_sample_count_.wrapping_add(1);
+        if (*this).base.is_counting_samples {
+            if matches!(sample_info.vm_state, StateTag::JS) {
+                (*this).base.js_sample_count = (*this).base.js_sample_count.wrapping_add(1);
             }
-            if IsExternal(sample_info.vm_state) {
-                (*this).base.external_sample_count_ = (*this).base.external_sample_count_.wrapping_add(1);
+            if is_external(sample_info.vm_state) {
+                (*this).base.external_sample_count = (*this).base.external_sample_count.wrapping_add(1);
             }
         }
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestSamplerVtable {
+    pub destroy: unsafe fn(*mut TestSampler),
+    pub delete: unsafe fn(*mut TestSampler),
+    pub sample_stack: unsafe fn(*mut TestSampler, *const RegisterState),
+}
+
+pub static TEST_SAMPLER_VTABLE: rt::Const<(rt::VTable<TestSamplerVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestSamplerVtable {
+        destroy: TestSampler::destroy,
+        delete: |p0| unsafe {
+            TestSampler::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        sample_stack: TestSampler::sample_stack,
+    },
+},));
+
+impl Construct<Isolate> for TestSampler {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { TestSampler::construct(this, isolate) }
 }
 
 #[repr(C)]
@@ -177,21 +189,21 @@ pub struct TestApiCallbacks {
 
 impl TestApiCallbacks {
     #[inline]
-    pub unsafe fn Getter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {}
+    pub unsafe fn getter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {}
 
-    pub unsafe fn Getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::Getter(rt::same_bytes(p0), p1)
+    pub unsafe fn getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::getter(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn Setter(name: Local<Name>, value: Local<Value>, info: *const PropertyCallbackInfo<Boolean>) {}
+    pub unsafe fn setter(name: Local<Name>, value: Local<Value>, info: *const PropertyCallbackInfo<Boolean>) {}
 
-    pub unsafe fn Setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
-        Self::Setter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+    pub unsafe fn setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
+        Self::setter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 }
 
-pub unsafe fn RunSampler(
+pub unsafe fn run_sampler(
     env: Local<Context>,
     function: Local<Function>,
     argv: *mut Local<Value>,
@@ -201,389 +213,421 @@ pub unsafe fn RunSampler(
 ) {
     // Allocate the sampler on the heap rather than on the stack: when hardware
     // sandboxing is enabled, the main thread's stack is tagged with
-    // extension_pkey_, which is made read-only inside the SIGPROF signal
+    // extension_pkey, which is made read-only inside the SIGPROF signal
     // handler.
-    let mut sampler = make_unique_TestSampler_0(Isolate::GetCurrent());
-    let _sampler = rt::guard(&raw mut sampler);
-    rt::local!(thread, TestSamplingThread);
-    TestSamplingThread::ctor(thread, sampler.get() as *mut Sampler);
-    let _thread = rt::guard(thread);
-    Sampler::Start(sampler.op_arrow() as *mut Sampler);
-    Sampler::StartCountingSamples(sampler.op_arrow() as *mut Sampler);
-    Thread::StartSynchronously(thread as *mut Thread);
+    rt::scoped!(UniquePtrTestSampler, sampler = make_unique_isolate::<Isolate, TestSampler>(Isolate::get_current()));
+    rt::object!(thread = TestSamplingThread::construct(sampler.get() as *mut Sampler));
+    Sampler::start(sampler.arrow() as *mut Sampler);
+    Sampler::start_counting_samples(sampler.arrow() as *mut Sampler);
+    Thread::start_synchronously(thread as *mut Thread);
     loop {
-        MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
-            Local::<Function>::op_arrow(&raw const function),
+        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+            Local::<Function>::arrow(&raw const function),
             env,
-            Local::<Value>::new_T_373::<Object>(Context::Global(Local::<Context>::op_arrow(&raw const env))),
+            Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const env))),
             argc,
             argv,
         ));
-        if !(Sampler::js_sample_count(sampler.op_arrow() as *const Sampler) < min_js_samples
-            || Sampler::external_sample_count(sampler.op_arrow() as *const Sampler) < min_external_samples)
+        if !(Sampler::js_sample_count(sampler.arrow() as *const Sampler) < min_js_samples
+            || Sampler::external_sample_count(sampler.arrow() as *const Sampler) < min_external_samples)
         {
             break;
         }
     }
-    Sampler::Stop(sampler.op_arrow() as *mut Sampler);
-    Thread::Join(thread as *mut Thread);
+    Sampler::stop(sampler.arrow() as *mut Sampler);
+    Thread::join(thread as *mut Thread);
 }
 
-pub static sampler_test_source: rt::Global<*const i8> = rt::Global::new(c"function start(count) {\n  for (var i = 0; i < count; i++) {\n    var o = instance.foo;\n    instance.foo = o + 1;\n  }\n}\n".as_ptr());
+pub static SAMPLER_TEST_SOURCE: rt::Global<*const i8> = rt::Global::new(c"function start(count) {\n  for (var i = 0; i < count; i++) {\n    var o = instance.foo;\n    instance.foo = o + 1;\n  }\n}\n".as_ptr());
 
-pub unsafe fn GetFunction(env: Local<Context>, name: *const i8) -> Local<Function> {
-    MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const env))),
+pub unsafe fn get_function(env: Local<Context>, name: *const i8) -> Local<Function> {
+    MaybeLocal::<Value>::to_local_checked(&mut Object::get(
+        Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env))),
         env,
-        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-            Isolate::GetCurrent(),
+        Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            Isolate::get_current(),
             name,
-            new_string_type::kNormal,
+            NewStringType::Normal,
             -1,
         ))),
     ))
-    .v8_As_const_432_fa655::<Function>()
+    .as_function()
 }
 
 /// This tag value has been picked arbitrarily between 0 and
 /// V8_EXTERNAL_POINTER_TAG_COUNT.
-pub const kTestApiCallbacksTag: u16 = 26;
+pub const TEST_API_CALLBACKS_TAG: u16 = 26;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SamplerTest_LibSamplerCollectSample_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct SamplerTestLibSamplerCollectSampleTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplerTest_LibSamplerCollectSample_Test_vtable {
-    pub destroy: unsafe fn(*mut SamplerTest_LibSamplerCollectSample_Test),
-    pub delete: unsafe fn(*mut SamplerTest_LibSamplerCollectSample_Test),
-    pub SetUp: unsafe fn(*mut SamplerTest_LibSamplerCollectSample_Test),
-    pub TearDown: unsafe fn(*mut SamplerTest_LibSamplerCollectSample_Test),
-    pub TestBody: unsafe fn(*mut SamplerTest_LibSamplerCollectSample_Test),
-    pub Setup: unsafe fn(*mut SamplerTest_LibSamplerCollectSample_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SamplerTest_LibSamplerCollectSample_Test_VTABLE: rt::Const<(
-    rt::VTable<SamplerTest_LibSamplerCollectSample_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SamplerTest_LibSamplerCollectSample_Test_vtable {
-        destroy: SamplerTest_LibSamplerCollectSample_Test::dtor,
-        delete: |p0| unsafe {
-            SamplerTest_LibSamplerCollectSample_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SamplerTest_LibSamplerCollectSample_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SamplerTest_LibSamplerCollectSample_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const SamplerTest_LibSamplerCollectSample_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let func_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+impl SamplerTestLibSamplerCollectSampleTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        let func_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
         let instance_template =
-            FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const func_template));
+            FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const func_template));
         let mut accessors = rt::room!(TestApiCallbacks);
-        let data = External::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let data = External::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             &raw mut accessors as *mut rt::c_void,
-            kTestApiCallbacksTag,
+            TEST_API_CALLBACKS_TAG,
         );
-        Template::SetNativeDataProperty(
-            Local::<ObjectTemplate>::op_arrow(&raw const instance_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+        Template::set_native_data_property(
+            Local::<ObjectTemplate>::arrow(&raw const instance_template) as *mut Template,
+            Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"foo".as_ptr(),
             )),
-            Some(TestApiCallbacks::Getter_plain),
-            Some(TestApiCallbacks::Setter_plain),
-            Local::<Data>::new_T_373::<External>(data),
-            None_,
-            side_effect_type::kHasSideEffect,
-            side_effect_type::kHasSideEffect,
+            Some(TestApiCallbacks::getter_plain),
+            Some(TestApiCallbacks::setter_plain),
+            Local::<Data>::from_local_external(data),
+            NONE,
+            SideEffectType::HasSideEffect,
+            SideEffectType::HasSideEffect,
         );
-        let func = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const func_template),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let func = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const func_template),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let instance = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const func),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let instance = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const func),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
-                &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
-                ),
-            ))),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
+            )))),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
-            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
-                this as *mut TestWithIsolate,
+            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::new_string(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
                 c"instance".as_ptr(),
             )),
-            Local::<Value>::new_T_373::<Object>(instance),
+            Local::<Value>::from_local_object(instance),
         ));
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, *sampler_test_source.p());
-        let function = GetFunction(
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            *SAMPLER_TEST_SOURCE.p(),
+        );
+        let function = get_function(
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             c"start".as_ptr(),
         );
         let repeat_count: i32 = 100;
-        let mut args: [Local<Value>; 1] = [Local::<Value>::new_T_373::<Integer>(Integer::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let mut args: [Local<Value>; 1] = [Local::<Value>::from_local_integer(Integer::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             repeat_count,
         ))];
-        RunSampler(
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        run_sampler(
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             function,
             &raw mut args as *mut Local<Value>,
-            rt::len(&raw const args) as i32,
+            arraysize_2!(args),
             100,
             100,
         );
     }
 }
 
-pub static SamplerTest_LibSamplerCollectSample_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SamplerTest_LibSamplerCollectSample_Test_test_info_() {
-    *SamplerTest_LibSamplerCollectSample_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_85a5);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"LibSamplerCollectSample".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        120,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_TestWithContext(),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrSamplerTestLibSamplerCollectSampleTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"LibSamplerCollectSample".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     120,
-                ),
-                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
-                    120,
-                ),
-                unique_ptr_85a5::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SamplerTest_LibSamplerCollectSample_Test>>(
-                        TestFactoryImpl::<SamplerTest_LibSamplerCollectSample_Test>::internal_new_dec21(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+                c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
+                120,
+            ),
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+                c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
+                120,
+            ),
+            UniquePtrSamplerTestLibSamplerCollectSampleTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SamplerTestLibSamplerCollectSampleTest>>(TestFactoryImplVtable::<SamplerTestLibSamplerCollectSampleTest>::new_sampler_test_lib_sampler_collect_sample_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl SamplerTest_LibSamplerCollectSample_Test {
+impl SamplerTestLibSamplerCollectSampleTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const SAMPLER_TEST_LIB_SAMPLER_COLLECT_SAMPLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplerTestLibSamplerCollectSampleTestVtable {
+    pub destroy: unsafe fn(*mut SamplerTestLibSamplerCollectSampleTest),
+    pub delete: unsafe fn(*mut SamplerTestLibSamplerCollectSampleTest),
+    pub set_up: unsafe fn(*mut SamplerTestLibSamplerCollectSampleTest),
+    pub tear_down: unsafe fn(*mut SamplerTestLibSamplerCollectSampleTest),
+    pub test_body: unsafe fn(*mut SamplerTestLibSamplerCollectSampleTest),
+    pub setup: unsafe fn(*mut SamplerTestLibSamplerCollectSampleTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SAMPLER_TEST_LIB_SAMPLER_COLLECT_SAMPLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<SamplerTestLibSamplerCollectSampleTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SamplerTestLibSamplerCollectSampleTestVtable {
+        destroy: SamplerTestLibSamplerCollectSampleTest::destroy,
+        delete: |p0| unsafe {
+            SamplerTestLibSamplerCollectSampleTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SamplerTestLibSamplerCollectSampleTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CountingSampler {
     pub base: Sampler,
-    pub sample_count_: i32,
+    pub sample_count: i32,
+}
+
+impl CountingSampler {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Sampler::destroy(this as *mut Sampler); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        Sampler::construct(this as *mut Sampler, isolate);
+        (*this).base.vptr = &raw const COUNTING_SAMPLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).sample_count = 0;
+    }
+
+    #[inline]
+    pub unsafe fn sample_stack(this: *mut Self, regs: *const RegisterState) {
+        (*this).sample_count = (*this).sample_count.wrapping_add(1);
+    }
+
+    #[inline]
+    pub unsafe fn sample_count(this: *mut Self) -> i32 { (*this).sample_count }
+
+    #[inline]
+    pub unsafe fn set_active(this: *mut Self, active: bool) { Sampler::set_active(this as *mut Sampler, active); }
+
+    #[inline]
+    pub unsafe fn set_should_record_sample(this: *mut Self) { Sampler::set_should_record_sample(this as *mut Sampler); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CountingSampler_vtable {
+pub struct CountingSamplerVtable {
     pub destroy: unsafe fn(*mut CountingSampler),
     pub delete: unsafe fn(*mut CountingSampler),
-    pub SampleStack: unsafe fn(*mut CountingSampler, *const RegisterState),
+    pub sample_stack: unsafe fn(*mut CountingSampler, *const RegisterState),
 }
 
 impl rt::Destroy for CountingSampler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CountingSampler) { CountingSampler::dtor(this) }
+    unsafe fn destroy(this: *mut CountingSampler) { CountingSampler::destroy(this) }
 }
 
-pub static CountingSampler_VTABLE: rt::Const<(rt::VTable<CountingSampler_vtable>,)> = rt::Const::new((rt::VTable {
+pub static COUNTING_SAMPLER_VTABLE: rt::Const<(rt::VTable<CountingSamplerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CountingSampler_vtable {
-        destroy: CountingSampler::dtor,
+    slots: CountingSamplerVtable {
+        destroy: CountingSampler::destroy,
         delete: |p0| unsafe {
-            CountingSampler::dtor(p0);
+            CountingSampler::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SampleStack: CountingSampler::SampleStack,
+        sample_stack: CountingSampler::sample_stack,
     },
 },));
 
-impl CountingSampler {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Sampler::dtor(this as *mut Sampler); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        Sampler::ctor(this as *mut Sampler, isolate);
-        (*this).base.vptr = &raw const CountingSampler_VTABLE.0.0.slots as *const rt::Table;
-        (*this).sample_count_ = 0;
-    }
-
-    #[inline]
-    pub unsafe fn SampleStack(this: *mut Self, regs: *const RegisterState) {
-        (*this).sample_count_ = (*this).sample_count_.wrapping_add(1);
-    }
-
-    #[inline]
-    pub unsafe fn sample_count(this: *mut Self) -> i32 { (*this).sample_count_ }
-
-    #[inline]
-    pub unsafe fn set_active(this: *mut Self, active: bool) { Sampler::SetActive(this as *mut Sampler, active); }
-
-    #[inline]
-    pub unsafe fn set_should_record_sample(this: *mut Self) { Sampler::SetShouldRecordSample(this as *mut Sampler); }
+impl Construct<Isolate> for CountingSampler {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { CountingSampler::construct(this, isolate) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SamplerTest_SamplerManager_AddRemoveSampler_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct SamplerTestSamplerManagerAddRemoveSamplerTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplerTest_SamplerManager_AddRemoveSampler_Test_vtable {
-    pub destroy: unsafe fn(*mut SamplerTest_SamplerManager_AddRemoveSampler_Test),
-    pub delete: unsafe fn(*mut SamplerTest_SamplerManager_AddRemoveSampler_Test),
-    pub SetUp: unsafe fn(*mut SamplerTest_SamplerManager_AddRemoveSampler_Test),
-    pub TearDown: unsafe fn(*mut SamplerTest_SamplerManager_AddRemoveSampler_Test),
-    pub TestBody: unsafe fn(*mut SamplerTest_SamplerManager_AddRemoveSampler_Test),
-    pub Setup:
-        unsafe fn(*mut SamplerTest_SamplerManager_AddRemoveSampler_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SamplerTest_SamplerManager_AddRemoveSampler_Test_VTABLE: rt::Const<(
-    rt::VTable<SamplerTest_SamplerManager_AddRemoveSampler_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SamplerTest_SamplerManager_AddRemoveSampler_Test_vtable {
-        destroy: SamplerTest_SamplerManager_AddRemoveSampler_Test::dtor,
-        delete: |p0| unsafe {
-            SamplerTest_SamplerManager_AddRemoveSampler_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SamplerTest_SamplerManager_AddRemoveSampler_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SamplerTest_SamplerManager_AddRemoveSampler_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const SamplerTest_SamplerManager_AddRemoveSampler_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl SamplerTestSamplerManagerAddRemoveSamplerTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let manager = SamplerManager::instance();
-        rt::local!(sampler1, CountingSampler);
-        CountingSampler::ctor(sampler1, TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let _sampler1 = rt::guard(sampler1);
+        rt::object!(
+            sampler1 = CountingSampler::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >
+            ))
+        );
         CountingSampler::set_active(sampler1, true);
         CountingSampler::set_should_record_sample(sampler1);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, CountingSampler::sample_count(sampler1));
-        rt::check!(_cmp, V8_Fatal, c"0 == sampler1.sample_count()");
-        SamplerManager::AddSampler(manager, sampler1 as *mut Sampler);
-        rt::local!(state, RegisterState);
-        RegisterState::ctor(state);
-        let _state = rt::guard(state);
-        SamplerManager::DoSample(manager, state);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, CountingSampler::sample_count(sampler1));
-        rt::check!(_cmp, V8_Fatal, c"1 == sampler1.sample_count()");
+        check_eq!(0, CountingSampler::sample_count(sampler1), c"0 == sampler1.sample_count()");
+        SamplerManager::add_sampler(manager, sampler1 as *mut Sampler);
+        rt::object!(state = RegisterState::construct());
+        SamplerManager::do_sample(manager, state);
+        check_eq!(1, CountingSampler::sample_count(sampler1), c"1 == sampler1.sample_count()");
         CountingSampler::set_active(sampler1, true);
         CountingSampler::set_should_record_sample(sampler1);
-        SamplerManager::RemoveSampler(manager, sampler1 as *mut Sampler);
+        SamplerManager::remove_sampler(manager, sampler1 as *mut Sampler);
         CountingSampler::set_active(sampler1, false);
-        SamplerManager::DoSample(manager, state);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, CountingSampler::sample_count(sampler1));
-        rt::check!(_cmp, V8_Fatal, c"1 == sampler1.sample_count()");
+        SamplerManager::do_sample(manager, state);
+        check_eq!(1, CountingSampler::sample_count(sampler1), c"1 == sampler1.sample_count()");
     }
 }
 
-pub static SamplerTest_SamplerManager_AddRemoveSampler_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SAMPLER_TEST_SAMPLER_MANAGER_ADD_REMOVE_SAMPLER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SamplerTest_SamplerManager_AddRemoveSampler_Test_test_info_() {
-    *SamplerTest_SamplerManager_AddRemoveSampler_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_sampler_test_sampler_manager_add_remove_sampler_test_test_info() {
+    *SAMPLER_TEST_SAMPLER_MANAGER_ADD_REMOVE_SAMPLER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3151);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSamplerTestSamplerManagerAddRemoveSamplerTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SamplerManager_AddRemoveSampler".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -594,115 +638,130 @@ pub unsafe fn start_SamplerTest_SamplerManager_AddRemoveSampler_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 167,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 167,
             ),
-            unique_ptr_3151::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SamplerTest_SamplerManager_AddRemoveSampler_Test>>(
-                    TestFactoryImpl::<SamplerTest_SamplerManager_AddRemoveSampler_Test>::internal_new_b62db(),
-                );
+            UniquePtrSamplerTestSamplerManagerAddRemoveSamplerTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SamplerTestSamplerManagerAddRemoveSamplerTest>>(TestFactoryImplVtable::<SamplerTestSamplerManagerAddRemoveSamplerTest>::new_sampler_test_sampler_manager_add_remove_sampler_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SamplerTest_SamplerManager_AddRemoveSampler_Test {
+impl SamplerTestSamplerManagerAddRemoveSamplerTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const SAMPLER_TEST_SAMPLER_MANAGER_ADD_REMOVE_SAMPLER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SamplerTest_SamplerManager_DoesNotReAdd_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct SamplerTestSamplerManagerAddRemoveSamplerTestVtable {
+    pub destroy: unsafe fn(*mut SamplerTestSamplerManagerAddRemoveSamplerTest),
+    pub delete: unsafe fn(*mut SamplerTestSamplerManagerAddRemoveSamplerTest),
+    pub set_up: unsafe fn(*mut SamplerTestSamplerManagerAddRemoveSamplerTest),
+    pub tear_down: unsafe fn(*mut SamplerTestSamplerManagerAddRemoveSamplerTest),
+    pub test_body: unsafe fn(*mut SamplerTestSamplerManagerAddRemoveSamplerTest),
+    pub setup: unsafe fn(*mut SamplerTestSamplerManagerAddRemoveSamplerTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplerTest_SamplerManager_DoesNotReAdd_Test_vtable {
-    pub destroy: unsafe fn(*mut SamplerTest_SamplerManager_DoesNotReAdd_Test),
-    pub delete: unsafe fn(*mut SamplerTest_SamplerManager_DoesNotReAdd_Test),
-    pub SetUp: unsafe fn(*mut SamplerTest_SamplerManager_DoesNotReAdd_Test),
-    pub TearDown: unsafe fn(*mut SamplerTest_SamplerManager_DoesNotReAdd_Test),
-    pub TestBody: unsafe fn(*mut SamplerTest_SamplerManager_DoesNotReAdd_Test),
-    pub Setup: unsafe fn(*mut SamplerTest_SamplerManager_DoesNotReAdd_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SamplerTest_SamplerManager_DoesNotReAdd_Test_VTABLE: rt::Const<(
-    rt::VTable<SamplerTest_SamplerManager_DoesNotReAdd_Test_vtable>,
+pub static SAMPLER_TEST_SAMPLER_MANAGER_ADD_REMOVE_SAMPLER_TEST_VTABLE: rt::Const<(
+    rt::VTable<SamplerTestSamplerManagerAddRemoveSamplerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SamplerTest_SamplerManager_DoesNotReAdd_Test_vtable {
-        destroy: SamplerTest_SamplerManager_DoesNotReAdd_Test::dtor,
+    slots: SamplerTestSamplerManagerAddRemoveSamplerTestVtable {
+        destroy: SamplerTestSamplerManagerAddRemoveSamplerTest::destroy,
         delete: |p0| unsafe {
-            SamplerTest_SamplerManager_DoesNotReAdd_Test::dtor(p0);
+            SamplerTestSamplerManagerAddRemoveSamplerTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SamplerTest_SamplerManager_DoesNotReAdd_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SamplerTestSamplerManagerAddRemoveSamplerTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SamplerTest_SamplerManager_DoesNotReAdd_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const SamplerTest_SamplerManager_DoesNotReAdd_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplerTestSamplerManagerDoesNotReAddTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl SamplerTestSamplerManagerDoesNotReAddTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Add the same sampler twice, but check we only get one sample for it.
         let manager = SamplerManager::instance();
-        rt::local!(sampler1, CountingSampler);
-        CountingSampler::ctor(sampler1, TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let _sampler1 = rt::guard(sampler1);
+        rt::object!(
+            sampler1 = CountingSampler::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >
+            ))
+        );
         CountingSampler::set_active(sampler1, true);
         CountingSampler::set_should_record_sample(sampler1);
-        SamplerManager::AddSampler(manager, sampler1 as *mut Sampler);
-        SamplerManager::AddSampler(manager, sampler1 as *mut Sampler);
-        rt::local!(state, RegisterState);
-        RegisterState::ctor(state);
-        let _state = rt::guard(state);
-        SamplerManager::DoSample(manager, state);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, CountingSampler::sample_count(sampler1));
-        rt::check!(_cmp, V8_Fatal, c"1 == sampler1.sample_count()");
-        SamplerManager::RemoveSampler(manager, sampler1 as *mut Sampler);
+        SamplerManager::add_sampler(manager, sampler1 as *mut Sampler);
+        SamplerManager::add_sampler(manager, sampler1 as *mut Sampler);
+        rt::object!(state = RegisterState::construct());
+        SamplerManager::do_sample(manager, state);
+        check_eq!(1, CountingSampler::sample_count(sampler1), c"1 == sampler1.sample_count()");
+        SamplerManager::remove_sampler(manager, sampler1 as *mut Sampler);
         CountingSampler::set_active(sampler1, false);
     }
 }
 
-pub static SamplerTest_SamplerManager_DoesNotReAdd_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SAMPLER_TEST_SAMPLER_MANAGER_DOES_NOT_RE_ADD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SamplerTest_SamplerManager_DoesNotReAdd_Test_test_info_() {
-    *SamplerTest_SamplerManager_DoesNotReAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_sampler_test_sampler_manager_does_not_re_add_test_test_info() {
+    *SAMPLER_TEST_SAMPLER_MANAGER_DOES_NOT_RE_ADD_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_53a4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSamplerTestSamplerManagerDoesNotReAddTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SamplerManager_DoesNotReAdd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -713,114 +772,120 @@ pub unsafe fn start_SamplerTest_SamplerManager_DoesNotReAdd_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 189,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 189,
             ),
-            unique_ptr_53a4::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SamplerTest_SamplerManager_DoesNotReAdd_Test>>(
-                    TestFactoryImpl::<SamplerTest_SamplerManager_DoesNotReAdd_Test>::internal_new_96992(),
-                );
+            UniquePtrSamplerTestSamplerManagerDoesNotReAddTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SamplerTestSamplerManagerDoesNotReAddTest>>(TestFactoryImplVtable::<SamplerTestSamplerManagerDoesNotReAddTest>::new_sampler_test_sampler_manager_does_not_re_add_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SamplerTest_SamplerManager_DoesNotReAdd_Test {
+impl SamplerTestSamplerManagerDoesNotReAddTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const SAMPLER_TEST_SAMPLER_MANAGER_DOES_NOT_RE_ADD_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct SamplerTestSamplerManagerDoesNotReAddTestVtable {
+    pub destroy: unsafe fn(*mut SamplerTestSamplerManagerDoesNotReAddTest),
+    pub delete: unsafe fn(*mut SamplerTestSamplerManagerDoesNotReAddTest),
+    pub set_up: unsafe fn(*mut SamplerTestSamplerManagerDoesNotReAddTest),
+    pub tear_down: unsafe fn(*mut SamplerTestSamplerManagerDoesNotReAddTest),
+    pub test_body: unsafe fn(*mut SamplerTestSamplerManagerDoesNotReAddTest),
+    pub setup: unsafe fn(*mut SamplerTestSamplerManagerDoesNotReAddTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_vtable {
-    pub destroy: unsafe fn(*mut SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test),
-    pub delete: unsafe fn(*mut SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test),
-    pub SetUp: unsafe fn(*mut SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test),
-    pub TearDown: unsafe fn(*mut SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test),
-    pub TestBody: unsafe fn(*mut SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test),
-    pub Setup:
-        unsafe fn(*mut SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_VTABLE: rt::Const<(
-    rt::VTable<SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_vtable>,
+pub static SAMPLER_TEST_SAMPLER_MANAGER_DOES_NOT_RE_ADD_TEST_VTABLE: rt::Const<(
+    rt::VTable<SamplerTestSamplerManagerDoesNotReAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_vtable {
-        destroy: SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test::dtor,
+    slots: SamplerTestSamplerManagerDoesNotReAddTestVtable {
+        destroy: SamplerTestSamplerManagerDoesNotReAddTest::destroy,
         delete: |p0| unsafe {
-            SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test::dtor(p0);
+            SamplerTestSamplerManagerDoesNotReAddTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SamplerTestSamplerManagerDoesNotReAddTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplerTestAtomicGuardGetNonBlockingSuccessTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut atomic = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
+impl SamplerTestAtomicGuardGetNonBlockingSuccessTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let mut atomic = atomic::<bool, AtomicBaseBool>::from_d(false);
         {
-            rt::local!(guard, AtomicGuard);
-            AtomicGuard::ctor(guard, &raw mut atomic, false);
-            let _guard = rt::guard(guard);
-            rt::check!(AtomicGuard::is_success(guard), V8_Fatal, c"guard.is_success()");
-            rt::local!(guard2, AtomicGuard);
-            AtomicGuard::ctor(guard2, &raw mut atomic, false);
-            let _guard2 = rt::guard(guard2);
-            rt::check!(!AtomicGuard::is_success(guard2), V8_Fatal, c"!guard2.is_success()");
+            rt::object!(guard = AtomicGuard::construct(&raw mut atomic, false));
+            check!(AtomicGuard::is_success(guard), c"guard.is_success()");
+            rt::object!(guard2 = AtomicGuard::construct(&raw mut atomic, false));
+            check!(!AtomicGuard::is_success(guard2), c"!guard2.is_success()");
         }
-        rt::local!(guard, AtomicGuard);
-        AtomicGuard::ctor(guard, &raw mut atomic, false);
-        let _guard_2 = rt::guard(guard);
-        rt::check!(AtomicGuard::is_success(guard), V8_Fatal, c"guard.is_success()");
+        rt::object!(guard = AtomicGuard::construct(&raw mut atomic, false));
+        check!(AtomicGuard::is_success(guard), c"guard.is_success()");
     }
 }
 
-pub static SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SAMPLER_TEST_ATOMIC_GUARD_GET_NON_BLOCKING_SUCCESS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_test_info_() {
-    *SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_sampler_test_atomic_guard_get_non_blocking_success_test_test_info() {
+    *SAMPLER_TEST_ATOMIC_GUARD_GET_NON_BLOCKING_SUCCESS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c4c1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSamplerTestAtomicGuardGetNonBlockingSuccessTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AtomicGuard_GetNonBlockingSuccess".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -831,114 +896,119 @@ pub unsafe fn start_SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_test_info
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 205,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 205,
             ),
-            unique_ptr_c4c1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test>>(
-                    TestFactoryImpl::<SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test>::internal_new_23489(),
-                );
+            UniquePtrSamplerTestAtomicGuardGetNonBlockingSuccessTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SamplerTestAtomicGuardGetNonBlockingSuccessTest>>(TestFactoryImplVtable::<SamplerTestAtomicGuardGetNonBlockingSuccessTest>::new_sampler_test_atomic_guard_get_non_blocking_success_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test {
+impl SamplerTestAtomicGuardGetNonBlockingSuccessTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const SAMPLER_TEST_ATOMIC_GUARD_GET_NON_BLOCKING_SUCCESS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SamplerTest_AtomicGuard_GetBlockingSuccess_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct SamplerTestAtomicGuardGetNonBlockingSuccessTestVtable {
+    pub destroy: unsafe fn(*mut SamplerTestAtomicGuardGetNonBlockingSuccessTest),
+    pub delete: unsafe fn(*mut SamplerTestAtomicGuardGetNonBlockingSuccessTest),
+    pub set_up: unsafe fn(*mut SamplerTestAtomicGuardGetNonBlockingSuccessTest),
+    pub tear_down: unsafe fn(*mut SamplerTestAtomicGuardGetNonBlockingSuccessTest),
+    pub test_body: unsafe fn(*mut SamplerTestAtomicGuardGetNonBlockingSuccessTest),
+    pub setup: unsafe fn(*mut SamplerTestAtomicGuardGetNonBlockingSuccessTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplerTest_AtomicGuard_GetBlockingSuccess_Test_vtable {
-    pub destroy: unsafe fn(*mut SamplerTest_AtomicGuard_GetBlockingSuccess_Test),
-    pub delete: unsafe fn(*mut SamplerTest_AtomicGuard_GetBlockingSuccess_Test),
-    pub SetUp: unsafe fn(*mut SamplerTest_AtomicGuard_GetBlockingSuccess_Test),
-    pub TearDown: unsafe fn(*mut SamplerTest_AtomicGuard_GetBlockingSuccess_Test),
-    pub TestBody: unsafe fn(*mut SamplerTest_AtomicGuard_GetBlockingSuccess_Test),
-    pub Setup:
-        unsafe fn(*mut SamplerTest_AtomicGuard_GetBlockingSuccess_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SamplerTest_AtomicGuard_GetBlockingSuccess_Test_VTABLE: rt::Const<(
-    rt::VTable<SamplerTest_AtomicGuard_GetBlockingSuccess_Test_vtable>,
+pub static SAMPLER_TEST_ATOMIC_GUARD_GET_NON_BLOCKING_SUCCESS_TEST_VTABLE: rt::Const<(
+    rt::VTable<SamplerTestAtomicGuardGetNonBlockingSuccessTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SamplerTest_AtomicGuard_GetBlockingSuccess_Test_vtable {
-        destroy: SamplerTest_AtomicGuard_GetBlockingSuccess_Test::dtor,
+    slots: SamplerTestAtomicGuardGetNonBlockingSuccessTestVtable {
+        destroy: SamplerTestAtomicGuardGetNonBlockingSuccessTest::destroy,
         delete: |p0| unsafe {
-            SamplerTest_AtomicGuard_GetBlockingSuccess_Test::dtor(p0);
+            SamplerTestAtomicGuardGetNonBlockingSuccessTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SamplerTest_AtomicGuard_GetBlockingSuccess_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SamplerTestAtomicGuardGetNonBlockingSuccessTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SamplerTest_AtomicGuard_GetBlockingSuccess_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const SamplerTest_AtomicGuard_GetBlockingSuccess_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplerTestAtomicGuardGetBlockingSuccessTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut atomic = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
+impl SamplerTestAtomicGuardGetBlockingSuccessTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let mut atomic = atomic::<bool, AtomicBaseBool>::from_d(false);
         {
-            rt::local!(guard, AtomicGuard);
-            AtomicGuard::ctor(guard, &raw mut atomic, true);
-            let _guard = rt::guard(guard);
-            rt::check!(AtomicGuard::is_success(guard), V8_Fatal, c"guard.is_success()");
-            rt::local!(guard2, AtomicGuard);
-            AtomicGuard::ctor(guard2, &raw mut atomic, false);
-            let _guard2 = rt::guard(guard2);
-            rt::check!(!AtomicGuard::is_success(guard2), V8_Fatal, c"!guard2.is_success()");
+            rt::object!(guard = AtomicGuard::construct(&raw mut atomic, true));
+            check!(AtomicGuard::is_success(guard), c"guard.is_success()");
+            rt::object!(guard2 = AtomicGuard::construct(&raw mut atomic, false));
+            check!(!AtomicGuard::is_success(guard2), c"!guard2.is_success()");
         }
-        rt::local!(guard, AtomicGuard);
-        AtomicGuard::ctor(guard, &raw mut atomic, true);
-        let _guard_2 = rt::guard(guard);
-        rt::check!(AtomicGuard::is_success(guard), V8_Fatal, c"guard.is_success()");
+        rt::object!(guard = AtomicGuard::construct(&raw mut atomic, true));
+        check!(AtomicGuard::is_success(guard), c"guard.is_success()");
     }
 }
 
-pub static SamplerTest_AtomicGuard_GetBlockingSuccess_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SAMPLER_TEST_ATOMIC_GUARD_GET_BLOCKING_SUCCESS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SamplerTest_AtomicGuard_GetBlockingSuccess_Test_test_info_() {
-    *SamplerTest_AtomicGuard_GetBlockingSuccess_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_sampler_test_atomic_guard_get_blocking_success_test_test_info() {
+    *SAMPLER_TEST_ATOMIC_GUARD_GET_BLOCKING_SUCCESS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_7713_97713);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSamplerTestAtomicGuardGetBlockingSuccessTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AtomicGuard_GetBlockingSuccess".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -949,126 +1019,142 @@ pub unsafe fn start_SamplerTest_AtomicGuard_GetBlockingSuccess_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 218,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 218,
             ),
-            __Cr_unique_ptr_7713_97713::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SamplerTest_AtomicGuard_GetBlockingSuccess_Test>>(
-                    TestFactoryImpl::<SamplerTest_AtomicGuard_GetBlockingSuccess_Test>::internal_new_e877b(),
-                );
+            UniquePtrSamplerTestAtomicGuardGetBlockingSuccessTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SamplerTestAtomicGuardGetBlockingSuccessTest>>(TestFactoryImplVtable::<SamplerTestAtomicGuardGetBlockingSuccessTest>::new_sampler_test_atomic_guard_get_blocking_success_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SamplerTest_AtomicGuard_GetBlockingSuccess_Test {
+impl SamplerTestAtomicGuardGetBlockingSuccessTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const SAMPLER_TEST_ATOMIC_GUARD_GET_BLOCKING_SUCCESS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct SamplerTestAtomicGuardGetBlockingSuccessTestVtable {
+    pub destroy: unsafe fn(*mut SamplerTestAtomicGuardGetBlockingSuccessTest),
+    pub delete: unsafe fn(*mut SamplerTestAtomicGuardGetBlockingSuccessTest),
+    pub set_up: unsafe fn(*mut SamplerTestAtomicGuardGetBlockingSuccessTest),
+    pub tear_down: unsafe fn(*mut SamplerTestAtomicGuardGetBlockingSuccessTest),
+    pub test_body: unsafe fn(*mut SamplerTestAtomicGuardGetBlockingSuccessTest),
+    pub setup: unsafe fn(*mut SamplerTestAtomicGuardGetBlockingSuccessTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_vtable {
-    pub destroy: unsafe fn(*mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test),
-    pub delete: unsafe fn(*mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test),
-    pub SetUp: unsafe fn(*mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test),
-    pub TearDown: unsafe fn(*mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test),
-    pub TestBody: unsafe fn(*mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test),
-    pub Setup: unsafe fn(
-        *mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_VTABLE: rt::Const<(
-    rt::VTable<SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_vtable>,
+pub static SAMPLER_TEST_ATOMIC_GUARD_GET_BLOCKING_SUCCESS_TEST_VTABLE: rt::Const<(
+    rt::VTable<SamplerTestAtomicGuardGetBlockingSuccessTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_vtable {
-        destroy: SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test::dtor,
+    slots: SamplerTestAtomicGuardGetBlockingSuccessTestVtable {
+        destroy: SamplerTestAtomicGuardGetBlockingSuccessTest::destroy,
         delete: |p0| unsafe {
-            SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test::dtor(p0);
+            SamplerTestAtomicGuardGetBlockingSuccessTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SamplerTestAtomicGuardGetBlockingSuccessTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest {
+    pub unsafe fn test_body(this: *mut Self) {
         rt::local!(old_sa, sigaction);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
             rt::sigaction(27i32, std::ptr::null::<rt::c_void>(), old_sa as *mut rt::c_void),
+            c"0 == sigaction(27, nullptr, &old_sa)"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == sigaction(27, nullptr, &old_sa)");
         for _ in 0..100i32 {
             // Allocate the sampler on the heap rather than on the stack: when hardware
             // sandboxing is enabled, the main thread's stack is tagged with
-            // extension_pkey_, which is made read-only inside the SIGPROF signal
+            // extension_pkey, which is made read-only inside the SIGPROF signal
             // handler.
-            let mut sampler = make_unique_CountingSampler_0(TestWithIsolate::isolate(this as *const TestWithIsolate));
-            let _sampler = rt::guard(&raw mut sampler);
-            Sampler::Start(sampler.op_arrow() as *mut Sampler);
-            rt::local!(thread, SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread);
-            SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread::ctor(
-                thread,
-                sampler.get() as *mut Sampler,
+            rt::scoped!(
+                UniquePtrCountingSampler,
+                sampler = make_unique_isolate::<Isolate, CountingSampler>(WithIsolateScopeMixinVtable::<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >::isolate(
+                    this as *const WithIsolateScopeMixinVtable<
+                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    >
+                ))
             );
-            let _thread = rt::guard(thread);
-            rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
-            Thread::Join(thread as *mut Thread);
+            Sampler::start(sampler.arrow() as *mut Sampler);
+            rt::object!(thread = SampleAndStopThread::construct(sampler.get() as *mut Sampler));
+            check!(Thread::start(thread as *mut Thread), c"thread.Start()");
+            Thread::join(thread as *mut Thread);
             rt::local!(current_sa, sigaction);
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            check_eq!(
                 0,
                 rt::sigaction(27i32, std::ptr::null::<rt::c_void>(), current_sa as *mut rt::c_void),
+                c"0 == sigaction(27, nullptr, &current_sa)"
             );
-            rt::check!(_cmp, V8_Fatal, c"0 == sigaction(27, nullptr, &current_sa)");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf((*old_sa).sa_flags & 4, (*current_sa).sa_flags & 4);
-            rt::check!(_cmp, V8_Fatal, c"old_sa.sa_flags & 4 == current_sa.sa_flags & 4");
+            check_eq!(
+                (*old_sa).sa_flags & 4,
+                (*current_sa).sa_flags & 4,
+                c"old_sa.sa_flags & 4 == current_sa.sa_flags & 4"
+            );
             if ((*old_sa).sa_flags & 4) != 0 {
-                let _cmp = CmpEQImpl_fn::<unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)>(
+                let _cmp = cmp_eq_impl_fn::<unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)>(
                     rt::plain_callback(*(*old_sa).__sigaction_handler.sa_sigaction()),
                     rt::plain_callback(*(*current_sa).__sigaction_handler.sa_sigaction()),
                 );
                 rt::check!(
                     _cmp,
-                    V8_Fatal,
+                    v8_fatal,
                     c"old_sa.__sigaction_handler.sa_sigaction == current_sa.__sigaction_handler.sa_sigaction"
                 );
             } else {
-                let _cmp = CmpEQImpl_fn::<unsafe fn(i32)>(
+                let _cmp = cmp_eq_impl_fn::<unsafe fn(i32)>(
                     rt::plain_callback((*old_sa).__sigaction_handler.sa_handler),
                     rt::plain_callback((*current_sa).__sigaction_handler.sa_handler),
                 );
                 rt::check!(
                     _cmp,
-                    V8_Fatal,
+                    v8_fatal,
                     c"old_sa.__sigaction_handler.sa_handler == current_sa.__sigaction_handler.sa_handler"
                 );
             }
@@ -1076,26 +1162,26 @@ impl SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
     }
 }
 
-pub static SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static SAMPLER_TEST_STOP_SAMPLER_WHILE_SIGNAL_PENDING_DOES_NOT_CRASH_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_test_info_() {
-    *SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_sampler_test_stop_sampler_while_signal_pending_does_not_crash_test_test_info() {
+    *SAMPLER_TEST_STOP_SAMPLER_WHILE_SIGNAL_PENDING_DOES_NOT_CRASH_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_32d5_d32d5);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StopSamplerWhileSignalPendingDoesNotCrash".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1106,255 +1192,272 @@ pub unsafe fn start_SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_t
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 231,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 231,
             ),
-            __Cr_unique_ptr_32d5_d32d5::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test>,
-                >(TestFactoryImpl::<
-                    SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test,
-                >::internal_new_b4f84());
+            UniquePtrSamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest>>(TestFactoryImplVtable::<SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest>::new_sampler_test_stop_sampler_while_signal_pending_does_not_crash_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread {
+pub struct SampleAndStopThread {
     pub base: Thread,
-    pub sampler_: *mut Sampler,
+    pub sampler: *mut Sampler,
+}
+
+impl SampleAndStopThread {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, sampler: *mut Sampler) {
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"SampleAndStopThread".as_ptr(), 0));
+        (*this).base.vptr = &raw const SAMPLE_AND_STOP_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).sampler = sampler;
+    }
+
+    #[inline]
+    pub unsafe fn run(this: *mut Self) {
+        Sampler::do_sample((*this).sampler);
+        Sampler::do_sample((*this).sampler);
+        Sampler::stop((*this).sampler);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread_vtable {
-    pub destroy:
-        unsafe fn(*mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread),
-    pub delete: unsafe fn(*mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread),
-    pub Run: unsafe fn(*mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread),
-    pub NotifyStartedAndDispatch:
-        unsafe fn(*mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread),
-    pub Dispatch:
-        unsafe fn(*mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread),
+pub struct SampleAndStopThreadVtable {
+    pub destroy: unsafe fn(*mut SampleAndStopThread),
+    pub delete: unsafe fn(*mut SampleAndStopThread),
+    pub run: unsafe fn(*mut SampleAndStopThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut SampleAndStopThread),
+    pub dispatch: unsafe fn(*mut SampleAndStopThread),
 }
 
-impl rt::Destroy for SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread {
+impl rt::Destroy for SampleAndStopThread {
     #[inline(always)]
-    unsafe fn destroy(
-        this: *mut SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread,
-    ) {
-        SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread::dtor(this)
-    }
+    unsafe fn destroy(this: *mut SampleAndStopThread) { SampleAndStopThread::destroy(this) }
 }
 
-pub static SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread_VTABLE: rt::Const<
-    (rt::VTable<SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread_vtable {
-        destroy: SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread::dtor,
-        delete: |p0| unsafe {
-            SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static SAMPLE_AND_STOP_THREAD_VTABLE: rt::Const<(rt::VTable<SampleAndStopThreadVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: SampleAndStopThreadVtable {
+            destroy: SampleAndStopThread::destroy,
+            delete: |p0| unsafe {
+                SampleAndStopThread::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: SampleAndStopThread::run,
+            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
         },
-        Run: SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread::Run,
-        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-        Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
-    },
-},));
+    },));
 
-impl SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread {
+impl SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, sampler: *mut Sampler) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"SampleAndStopThread".as_ptr(), 0));
-        (*this).base.vptr =
-            &raw const SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
-        (*this).sampler_ = sampler;
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const SAMPLER_TEST_STOP_SAMPLER_WHILE_SIGNAL_PENDING_DOES_NOT_CRASH_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        Sampler::DoSample((*this).sampler_);
-        Sampler::DoSample((*this).sampler_);
-        Sampler::Stop((*this).sampler_);
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
-}
-
-pub unsafe fn CustomSigprofHandler(signal: i32, info: *mut siginfo_t, context: *mut rt::c_void) {}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SamplerTest_RestorePreviousSignalHandlerOnStop_Test_vtable {
-    pub destroy: unsafe fn(*mut SamplerTest_RestorePreviousSignalHandlerOnStop_Test),
-    pub delete: unsafe fn(*mut SamplerTest_RestorePreviousSignalHandlerOnStop_Test),
-    pub SetUp: unsafe fn(*mut SamplerTest_RestorePreviousSignalHandlerOnStop_Test),
-    pub TearDown: unsafe fn(*mut SamplerTest_RestorePreviousSignalHandlerOnStop_Test),
-    pub TestBody: unsafe fn(*mut SamplerTest_RestorePreviousSignalHandlerOnStop_Test),
-    pub Setup:
-        unsafe fn(*mut SamplerTest_RestorePreviousSignalHandlerOnStop_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTestVtable {
+    pub destroy: unsafe fn(*mut SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest),
+    pub delete: unsafe fn(*mut SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest),
+    pub set_up: unsafe fn(*mut SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest),
+    pub tear_down: unsafe fn(*mut SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest),
+    pub test_body: unsafe fn(*mut SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest),
+    pub setup:
+        unsafe fn(*mut SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static SamplerTest_RestorePreviousSignalHandlerOnStop_Test_VTABLE: rt::Const<(
-    rt::VTable<SamplerTest_RestorePreviousSignalHandlerOnStop_Test_vtable>,
+pub static SAMPLER_TEST_STOP_SAMPLER_WHILE_SIGNAL_PENDING_DOES_NOT_CRASH_TEST_VTABLE: rt::Const<(
+    rt::VTable<SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SamplerTest_RestorePreviousSignalHandlerOnStop_Test_vtable {
-        destroy: SamplerTest_RestorePreviousSignalHandlerOnStop_Test::dtor,
+    slots: SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTestVtable {
+        destroy: SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest::destroy,
         delete: |p0| unsafe {
-            SamplerTest_RestorePreviousSignalHandlerOnStop_Test::dtor(p0);
+            SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SamplerTest_RestorePreviousSignalHandlerOnStop_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SamplerTestStopSamplerWhileSignalPendingDoesNotCrashTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const SamplerTest_RestorePreviousSignalHandlerOnStop_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+pub unsafe fn custom_sigprof_handler(signal: i32, info: *mut siginfo_t, context: *mut rt::c_void) {}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplerTestRestorePreviousSignalHandlerOnStopTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl SamplerTestRestorePreviousSignalHandlerOnStopTest {
+    pub unsafe fn test_body(this: *mut Self) {
         rt::local!(original_sa, sigaction);
         rt::local!(custom_sa, sigaction);
         *(*custom_sa).__sigaction_handler.sa_sigaction() =
-            rt::c_callback(Some(CustomSigprofHandler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
+            rt::c_callback(Some(custom_sigprof_handler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
         sigemptyset(&raw mut (*custom_sa).sa_mask);
         (*custom_sa).sa_flags = 4;
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
             rt::sigaction(27i32, custom_sa as *const rt::c_void, original_sa as *mut rt::c_void),
+            c"0 == sigaction(27, &custom_sa, &original_sa)"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == sigaction(27, &custom_sa, &original_sa)");
         // Allocate the samplers on the heap rather than on the stack: when hardware
         // sandboxing is enabled, the main thread's stack is tagged with
-        // extension_pkey_, which is made read-only inside the SIGPROF signal
+        // extension_pkey, which is made read-only inside the SIGPROF signal
         // handler.
-        let mut sampler1 = make_unique_CountingSampler_0(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let _sampler1 = rt::guard(&raw mut sampler1);
-        let mut sampler2 = make_unique_CountingSampler_0(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let _sampler2 = rt::guard(&raw mut sampler2);
-        Sampler::Start(sampler1.op_arrow() as *mut Sampler);
+        rt::scoped!(
+            UniquePtrCountingSampler,
+            sampler1 = make_unique_isolate::<Isolate, CountingSampler>(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >
+            ))
+        );
+        rt::scoped!(
+            UniquePtrCountingSampler,
+            sampler2 = make_unique_isolate::<Isolate, CountingSampler>(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >
+            ))
+        );
+        Sampler::start(sampler1.arrow() as *mut Sampler);
         rt::local!(active_sa, sigaction);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
             rt::sigaction(27i32, std::ptr::null::<rt::c_void>(), active_sa as *mut rt::c_void),
+            c"0 == sigaction(27, nullptr, &active_sa)"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == sigaction(27, nullptr, &active_sa)");
-        let _cmp = CmpNEImpl_fn_fn(
+        let _cmp = cmp_ne_impl_fn(
             rt::plain_callback(*(*active_sa).__sigaction_handler.sa_sigaction()),
-            Some(CustomSigprofHandler),
+            Some(custom_sigprof_handler),
         );
-        rt::check!(_cmp, V8_Fatal, c"active_sa.__sigaction_handler.sa_sigaction != &CustomSigprofHandler");
-        Sampler::Start(sampler2.op_arrow() as *mut Sampler);
-        // Block SIGPROF while calling DoSample() on both samplers so the second call
+        rt::check!(_cmp, v8_fatal, c"active_sa.__sigaction_handler.sa_sigaction != &CustomSigprofHandler");
+        Sampler::start(sampler2.arrow() as *mut Sampler);
+        // Block SIGPROF while calling do_sample() on both samplers so the second call
         // deterministically coalesces with the first in-flight signal, then unblock
         // SIGPROF and verify that the single signal samples both samplers.
         rt::local!(sigprof_set, __sigset_t);
         rt::local!(old_sigset, __sigset_t);
         sigemptyset(sigprof_set);
         sigaddset(sigprof_set, 27);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, pthread_sigmask(0, sigprof_set, old_sigset));
-        rt::check!(_cmp, V8_Fatal, c"0 == pthread_sigmask(0, &sigprof_set, &old_sigset)");
-        Sampler::DoSample(sampler1.op_arrow() as *mut Sampler);
-        Sampler::DoSample(sampler2.op_arrow() as *mut Sampler);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, CountingSampler::sample_count(sampler1.op_arrow()));
-        rt::check!(_cmp, V8_Fatal, c"0 == sampler1->sample_count()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, CountingSampler::sample_count(sampler2.op_arrow()));
-        rt::check!(_cmp, V8_Fatal, c"0 == sampler2->sample_count()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, pthread_sigmask(2, old_sigset, std::ptr::null_mut::<__sigset_t>()));
-        rt::check!(_cmp, V8_Fatal, c"0 == pthread_sigmask(2, &old_sigset, nullptr)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, CountingSampler::sample_count(sampler1.op_arrow()));
-        rt::check!(_cmp, V8_Fatal, c"1 == sampler1->sample_count()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, CountingSampler::sample_count(sampler2.op_arrow()));
-        rt::check!(_cmp, V8_Fatal, c"1 == sampler2->sample_count()");
-        Sampler::Stop(sampler1.op_arrow() as *mut Sampler);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
+            0,
+            pthread_sigmask(0, sigprof_set, old_sigset),
+            c"0 == pthread_sigmask(0, &sigprof_set, &old_sigset)"
+        );
+        Sampler::do_sample(sampler1.arrow() as *mut Sampler);
+        Sampler::do_sample(sampler2.arrow() as *mut Sampler);
+        check_eq!(0, CountingSampler::sample_count(sampler1.arrow()), c"0 == sampler1->sample_count()");
+        check_eq!(0, CountingSampler::sample_count(sampler2.arrow()), c"0 == sampler2->sample_count()");
+        check_eq!(
+            0,
+            pthread_sigmask(2, old_sigset, std::ptr::null_mut::<__sigset_t>()),
+            c"0 == pthread_sigmask(2, &old_sigset, nullptr)"
+        );
+        check_eq!(1, CountingSampler::sample_count(sampler1.arrow()), c"1 == sampler1->sample_count()");
+        check_eq!(1, CountingSampler::sample_count(sampler2.arrow()), c"1 == sampler2->sample_count()");
+        Sampler::stop(sampler1.arrow() as *mut Sampler);
+        check_eq!(
             0,
             rt::sigaction(27i32, std::ptr::null::<rt::c_void>(), active_sa as *mut rt::c_void),
+            c"0 == sigaction(27, nullptr, &active_sa)"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == sigaction(27, nullptr, &active_sa)");
-        let _cmp = CmpNEImpl_fn_fn(
+        let _cmp = cmp_ne_impl_fn(
             rt::plain_callback(*(*active_sa).__sigaction_handler.sa_sigaction()),
-            Some(CustomSigprofHandler),
+            Some(custom_sigprof_handler),
         );
-        rt::check!(_cmp, V8_Fatal, c"active_sa.__sigaction_handler.sa_sigaction != &CustomSigprofHandler");
-        Sampler::Stop(sampler2.op_arrow() as *mut Sampler);
+        rt::check!(_cmp, v8_fatal, c"active_sa.__sigaction_handler.sa_sigaction != &CustomSigprofHandler");
+        Sampler::stop(sampler2.arrow() as *mut Sampler);
         rt::local!(restored_sa, sigaction);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
             rt::sigaction(27i32, std::ptr::null::<rt::c_void>(), restored_sa as *mut rt::c_void),
+            c"0 == sigaction(27, nullptr, &restored_sa)"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == sigaction(27, nullptr, &restored_sa)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(4, (*restored_sa).sa_flags & 4);
-        rt::check!(_cmp, V8_Fatal, c"4 == restored_sa.sa_flags & 4");
-        let _cmp = CmpEQImpl_fn::<unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)>(
+        check_eq!(4, (*restored_sa).sa_flags & 4, c"4 == restored_sa.sa_flags & 4");
+        let _cmp = cmp_eq_impl_fn::<unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)>(
             rt::plain_callback(*(*restored_sa).__sigaction_handler.sa_sigaction()),
-            Some(CustomSigprofHandler),
+            Some(custom_sigprof_handler),
         );
-        rt::check!(_cmp, V8_Fatal, c"restored_sa.__sigaction_handler.sa_sigaction == &CustomSigprofHandler");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        rt::check!(_cmp, v8_fatal, c"restored_sa.__sigaction_handler.sa_sigaction == &CustomSigprofHandler");
+        check_eq!(
             0,
             rt::sigaction(27i32, original_sa as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()),
+            c"0 == sigaction(27, &original_sa, nullptr)"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == sigaction(27, &original_sa, nullptr)");
     }
 }
 
-pub static SamplerTest_RestorePreviousSignalHandlerOnStop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SAMPLER_TEST_RESTORE_PREVIOUS_SIGNAL_HANDLER_ON_STOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_SamplerTest_RestorePreviousSignalHandlerOnStop_Test_test_info_() {
-    *SamplerTest_RestorePreviousSignalHandlerOnStop_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_sampler_test_restore_previous_signal_handler_on_stop_test_test_info() {
+    *SAMPLER_TEST_RESTORE_PREVIOUS_SIGNAL_HANDLER_ON_STOP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_dfef);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSamplerTestRestorePreviousSignalHandlerOnStopTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RestorePreviousSignalHandlerOnStop".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1365,28 +1468,74 @@ pub unsafe fn start_SamplerTest_RestorePreviousSignalHandlerOnStop_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 277,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 277,
             ),
-            unique_ptr_dfef::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SamplerTest_RestorePreviousSignalHandlerOnStop_Test>>(
-                    TestFactoryImpl::<SamplerTest_RestorePreviousSignalHandlerOnStop_Test>::internal_new_1b6cf(),
-                );
+            UniquePtrSamplerTestRestorePreviousSignalHandlerOnStopTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SamplerTestRestorePreviousSignalHandlerOnStopTest>>(TestFactoryImplVtable::<SamplerTestRestorePreviousSignalHandlerOnStopTest>::new_sampler_test_restore_previous_signal_handler_on_stop_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
+impl SamplerTestRestorePreviousSignalHandlerOnStopTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const SAMPLER_TEST_RESTORE_PREVIOUS_SIGNAL_HANDLER_ON_STOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplerTestRestorePreviousSignalHandlerOnStopTestVtable {
+    pub destroy: unsafe fn(*mut SamplerTestRestorePreviousSignalHandlerOnStopTest),
+    pub delete: unsafe fn(*mut SamplerTestRestorePreviousSignalHandlerOnStopTest),
+    pub set_up: unsafe fn(*mut SamplerTestRestorePreviousSignalHandlerOnStopTest),
+    pub tear_down: unsafe fn(*mut SamplerTestRestorePreviousSignalHandlerOnStopTest),
+    pub test_body: unsafe fn(*mut SamplerTestRestorePreviousSignalHandlerOnStopTest),
+    pub setup: unsafe fn(*mut SamplerTestRestorePreviousSignalHandlerOnStopTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SAMPLER_TEST_RESTORE_PREVIOUS_SIGNAL_HANDLER_ON_STOP_TEST_VTABLE: rt::Const<(
+    rt::VTable<SamplerTestRestorePreviousSignalHandlerOnStopTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SamplerTestRestorePreviousSignalHandlerOnStopTestVtable {
+        destroy: SamplerTestRestorePreviousSignalHandlerOnStopTest::destroy,
+        delete: |p0| unsafe {
+            SamplerTestRestorePreviousSignalHandlerOnStopTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SamplerTestRestorePreviousSignalHandlerOnStopTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

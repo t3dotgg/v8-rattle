@@ -6,31 +6,31 @@
 
 use crate::imports::{sigemptyset, siglongjmp};
 use crate::include::v8_initialization::V8;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_062e};
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::memory::{UniquePtrSignalHandlerFallbackTestDoTestTest, allocator, make_unique};
 use crate::lib::setjmp::__jmp_buf_tag;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
-use crate::src::trap_handler::handler_outside_posix::RemoveTrapHandler;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SignalHandlerFallbackTest;
+use crate::src::trap_handler::handler_outside_posix::remove_trap_handler;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_signal_handler_fallback_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
-pub unsafe fn CrashOnPurpose() { rt::load_volatile(42usize as *mut i32); }
+pub unsafe fn crash_on_purpose() { rt::load_volatile(42usize as *mut i32); }
 
 /// When using V8::RegisterDefaultSignalHandler, we save the old one to fall back
 /// on if V8 doesn't handle the signal. This allows tools like ASan to register a
@@ -40,250 +40,215 @@ pub unsafe fn CrashOnPurpose() { rt::load_volatile(42usize as *mut i32); }
 #[derive(Clone, Copy)]
 pub struct SignalHandlerFallbackTest {
     pub base: Test,
-    pub old_segv_action_: sigaction,
+    pub old_segv_action: sigaction,
     /// We get SIGBUS on Mac sometimes.
-    pub old_bus_action_: sigaction,
+    pub old_bus_action: sigaction,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SignalHandlerFallbackTest_vtable {
-    pub destroy: unsafe fn(*mut SignalHandlerFallbackTest),
-    pub delete: unsafe fn(*mut SignalHandlerFallbackTest),
-    pub SetUp: unsafe fn(*mut SignalHandlerFallbackTest),
-    pub TearDown: unsafe fn(*mut SignalHandlerFallbackTest),
-    pub TestBody: unsafe fn(*mut SignalHandlerFallbackTest),
-    pub Setup: unsafe fn(*mut SignalHandlerFallbackTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SignalHandlerFallbackTest_VTABLE: rt::Const<(rt::VTable<SignalHandlerFallbackTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: SignalHandlerFallbackTest_vtable {
-            destroy: SignalHandlerFallbackTest::dtor,
-            delete: |p0| unsafe {
-                SignalHandlerFallbackTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: SignalHandlerFallbackTest::SetUp,
-            TearDown: SignalHandlerFallbackTest::TearDown,
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
 
 impl SignalHandlerFallbackTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const SignalHandlerFallbackTest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const SIGNAL_HANDLER_FALLBACK_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 
     #[inline]
-    pub unsafe fn SetUp(this: *mut Self) {
+    pub unsafe fn set_up(this: *mut Self) {
         rt::local!(action, sigaction);
         *(*action).__sigaction_handler.sa_sigaction() =
-            rt::c_callback(Some(Self::SignalHandler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
+            rt::c_callback(Some(Self::signal_handler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
         sigemptyset(&raw mut (*action).sa_mask);
         (*action).sa_flags = 4 | 0x08000000;
-        rt::sigaction(11i32, action as *const rt::c_void, &raw mut (*this).old_segv_action_ as *mut rt::c_void);
-        rt::sigaction(7i32, action as *const rt::c_void, &raw mut (*this).old_bus_action_ as *mut rt::c_void);
+        rt::sigaction(11i32, action as *const rt::c_void, &raw mut (*this).old_segv_action as *mut rt::c_void);
+        rt::sigaction(7i32, action as *const rt::c_void, &raw mut (*this).old_bus_action as *mut rt::c_void);
     }
 
     #[inline]
-    pub unsafe fn TearDown(this: *mut Self) {
+    pub unsafe fn tear_down(this: *mut Self) {
         // be a good citizen and restore the old signal handler.
         rt::sigaction(
             11i32,
-            &raw const (*this).old_segv_action_ as *const rt::c_void,
+            &raw const (*this).old_segv_action as *const rt::c_void,
             std::ptr::null_mut::<rt::c_void>(),
         );
-        rt::sigaction(
-            7i32,
-            &raw const (*this).old_bus_action_ as *const rt::c_void,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        rt::sigaction(7i32, &raw const (*this).old_bus_action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>());
     }
 
     #[inline]
-    pub unsafe fn SignalHandler(signal: i32, info: *mut siginfo_t, p3: *mut rt::c_void) {
+    pub unsafe fn signal_handler(signal: i32, info: *mut siginfo_t, p3: *mut rt::c_void) {
         // Since we use siglongjmp to "return" from the signal handler, we need to
         // restore pkey permissions with full access here. Normally we would only
         // give the signal handler read access.
-        let kNeedsFullAccess = true;
-        MemoryProtectionKey::SetDefaultPermissionsForAllKeysInSignalHandler(kNeedsFullAccess);
-        siglongjmp(SignalHandlerFallbackTest_continuation_.p() as *mut __jmp_buf_tag, 1)
+        let needs_full_access = true;
+        MemoryProtectionKey::set_default_permissions_for_all_keys_in_signal_handler(needs_full_access);
+        siglongjmp(SIGNAL_HANDLER_FALLBACK_TEST_CONTINUATION.p() as *mut __jmp_buf_tag, 1)
     }
 }
 
-pub static SignalHandlerFallbackTest_continuation_: rt::Global<[__jmp_buf_tag; 1]> = rt::Global::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SignalHandlerFallbackTestVtable {
+    pub destroy: unsafe fn(*mut SignalHandlerFallbackTest),
+    pub delete: unsafe fn(*mut SignalHandlerFallbackTest),
+    pub set_up: unsafe fn(*mut SignalHandlerFallbackTest),
+    pub tear_down: unsafe fn(*mut SignalHandlerFallbackTest),
+    pub test_body: unsafe fn(*mut SignalHandlerFallbackTest),
+    pub setup: unsafe fn(*mut SignalHandlerFallbackTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SIGNAL_HANDLER_FALLBACK_TEST_VTABLE: rt::Const<(rt::VTable<SignalHandlerFallbackTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: SignalHandlerFallbackTestVtable {
+            destroy: SignalHandlerFallbackTest::destroy,
+            delete: |p0| unsafe {
+                SignalHandlerFallbackTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: SignalHandlerFallbackTest::set_up,
+            tear_down: SignalHandlerFallbackTest::tear_down,
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+pub static SIGNAL_HANDLER_FALLBACK_TEST_CONTINUATION: rt::Global<[__jmp_buf_tag; 1]> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SignalHandlerFallbackTest_DoTest_Test {
+pub struct SignalHandlerFallbackTestDoTestTest {
     pub base: SignalHandlerFallbackTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SignalHandlerFallbackTest_DoTest_Test_vtable {
-    pub destroy: unsafe fn(*mut SignalHandlerFallbackTest_DoTest_Test),
-    pub delete: unsafe fn(*mut SignalHandlerFallbackTest_DoTest_Test),
-    pub SetUp: unsafe fn(*mut SignalHandlerFallbackTest_DoTest_Test),
-    pub TearDown: unsafe fn(*mut SignalHandlerFallbackTest_DoTest_Test),
-    pub TestBody: unsafe fn(*mut SignalHandlerFallbackTest_DoTest_Test),
-    pub Setup: unsafe fn(*mut SignalHandlerFallbackTest_DoTest_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SignalHandlerFallbackTest_DoTest_Test_VTABLE: rt::Const<(
-    rt::VTable<SignalHandlerFallbackTest_DoTest_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SignalHandlerFallbackTest_DoTest_Test_vtable {
-        destroy: SignalHandlerFallbackTest_DoTest_Test::dtor,
-        delete: |p0| unsafe {
-            SignalHandlerFallbackTest_DoTest_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { SignalHandlerFallbackTest::SetUp(p0 as *mut SignalHandlerFallbackTest) },
-        TearDown: |p0| unsafe { SignalHandlerFallbackTest::TearDown(p0 as *mut SignalHandlerFallbackTest) },
-        TestBody: SignalHandlerFallbackTest_DoTest_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SignalHandlerFallbackTest_DoTest_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SignalHandlerFallbackTest::ctor(this as *mut SignalHandlerFallbackTest);
-        (*this).base.base.vptr = &raw const SignalHandlerFallbackTest_DoTest_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl SignalHandlerFallbackTestDoTestTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let save_sigs: i32 = 1;
         let mut is_done = false;
-        let way = rt::set_jump(SignalHandlerFallbackTest_continuation_.p() as *mut rt::c_void, save_sigs, || unsafe {
-            let kUseDefaultTrapHandler = true;
-            {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(V8::EnableWebAssemblyTrapHandler(
-                        kUseDefaultTrapHandler,
-                    )),
-                    expected_result: true,
-                };
-                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_4, basic_string<i8>);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_3.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
-                                __size_: 56,
-                                _of: std::marker::PhantomData,
-                            },
-                            66,
-                            <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_4.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"v8::V8::EnableWebAssemblyTrapHandler(kUseDefaultTrapHandler)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_4.live()
-                            }),
-                        );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+        let way =
+            rt::set_jump(SIGNAL_HANDLER_FALLBACK_TEST_CONTINUATION.p() as *mut rt::c_void, save_sigs, || unsafe {
+                let use_default_trap_handler = true;
+                {
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(V8::enable_web_assembly_trap_handler(
+                                use_default_trap_handler
+                            )),
+                            expected_result: true
+                        }
+                    );
+                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                        {
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
+                                    __size: 56,
+                                    _of: std::marker::PhantomData,
+                                },
+                                66,
+                                <basic_string<i8>>::to_string_view({
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
+                                        &raw const gtest_are_.assertion_result,
+                                        c"v8::V8::EnableWebAssemblyTrapHandler(kUseDefaultTrapHandler)".as_ptr(),
+                                        c"false".as_ptr(),
+                                        c"true".as_ptr(),
+                                    );
+                                    t_2.live()
+                                }),
+                            );
+                            AssertHelper::assign(t_3.live(), a);
+                        }
                     }
                 }
-            }
-            CrashOnPurpose();
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor(
-                    t_7.p(),
-                    TestPartResult::kFatalFailure,
-                    c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
-                    68,
-                    c"Failed".as_ptr(),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
-            }
-            is_done = true;
-            return;
-        });
+                crash_on_purpose();
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
+                        c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
+                        68,
+                        c"Failed".as_ptr(),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+                is_done = true;
+                return;
+            });
         if is_done {
             return;
         }
         if way != 0 {
             // Our signal handler ran.
-            RemoveTrapHandler();
+            remove_trap_handler();
             {
-                rt::temp!(t_8, Message);
-                rt::temp!(t_10, AssertHelper);
-                Message::ctor(t_8.p());
-                let a_9 = t_8.live() as *const Message;
-                AssertHelper::ctor(
-                    t_10.p(),
-                    TestPartResult::kSuccess,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::Success,
                     c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
                     72,
                     c"Succeeded".as_ptr(),
                 );
-                AssertHelper::op_assign(t_10.live(), a_9);
+                AssertHelper::assign(t_2.live(), a);
             }
             return;
         }
         {
-            rt::temp!(t_11, Message);
-            rt::temp!(t_13, AssertHelper);
-            Message::ctor(t_11.p());
-            let a_12 = t_11.live() as *const Message;
-            AssertHelper::ctor(
-                t_13.p(),
-                TestPartResult::kFatalFailure,
+            rt::temp!(t, Message);
+            rt::temp!(t_2, AssertHelper);
+            Message::construct(t.p());
+            let a = t.live() as *const Message;
+            AssertHelper::construct(
+                t_2.p(),
+                TestPartResultType::FatalFailure,
                 c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
                 75,
                 c"Failed".as_ptr(),
             );
-            AssertHelper::op_assign(t_13.live(), a_12);
+            AssertHelper::assign(t_2.live(), a);
         }
+        return;
     }
 }
 
-pub static SignalHandlerFallbackTest_DoTest_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SignalHandlerFallbackTest_DoTest_Test_test_info_() {
-    *SignalHandlerFallbackTest_DoTest_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_062e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SignalHandlerFallbackTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSignalHandlerFallbackTestDoTestTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SignalHandlerFallbackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DoTest".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -294,28 +259,62 @@ pub unsafe fn start_SignalHandlerFallbackTest_DoTest_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SignalHandlerFallbackTest(),
-            SuiteApiResolver::<SignalHandlerFallbackTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_signal_handler_fallback_test(),
+            SuiteApiResolver::<SignalHandlerFallbackTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
                 62,
             ),
-            SuiteApiResolver::<SignalHandlerFallbackTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SignalHandlerFallbackTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
                 62,
             ),
-            unique_ptr_062e::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<SignalHandlerFallbackTest_DoTest_Test>>(TestFactoryImpl::<
-                        SignalHandlerFallbackTest_DoTest_Test,
-                    >::internal_new_a5995(
-                    ));
+            UniquePtrSignalHandlerFallbackTestDoTestTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SignalHandlerFallbackTestDoTestTest>>(TestFactoryImplVtable::<SignalHandlerFallbackTestDoTestTest>::new_signal_handler_fallback_test_do_test_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SignalHandlerFallbackTest_DoTest_Test {
+impl SignalHandlerFallbackTestDoTestTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SignalHandlerFallbackTest::dtor(this as *mut SignalHandlerFallbackTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SignalHandlerFallbackTest::construct(this as *mut SignalHandlerFallbackTest);
+        (*this).base.base.vptr =
+            &raw const SIGNAL_HANDLER_FALLBACK_TEST_DO_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        SignalHandlerFallbackTest::destroy(this as *mut SignalHandlerFallbackTest);
+    }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SignalHandlerFallbackTestDoTestTestVtable {
+    pub destroy: unsafe fn(*mut SignalHandlerFallbackTestDoTestTest),
+    pub delete: unsafe fn(*mut SignalHandlerFallbackTestDoTestTest),
+    pub set_up: unsafe fn(*mut SignalHandlerFallbackTestDoTestTest),
+    pub tear_down: unsafe fn(*mut SignalHandlerFallbackTestDoTestTest),
+    pub test_body: unsafe fn(*mut SignalHandlerFallbackTestDoTestTest),
+    pub setup: unsafe fn(*mut SignalHandlerFallbackTestDoTestTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SIGNAL_HANDLER_FALLBACK_TEST_DO_TEST_TEST_VTABLE: rt::Const<(
+    rt::VTable<SignalHandlerFallbackTestDoTestTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SignalHandlerFallbackTestDoTestTestVtable {
+        destroy: SignalHandlerFallbackTestDoTestTest::destroy,
+        delete: |p0| unsafe {
+            SignalHandlerFallbackTestDoTestTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { SignalHandlerFallbackTest::set_up(p0 as *mut SignalHandlerFallbackTest) },
+        tear_down: |p0| unsafe { SignalHandlerFallbackTest::tear_down(p0 as *mut SignalHandlerFallbackTest) },
+        test_body: SignalHandlerFallbackTestDoTestTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

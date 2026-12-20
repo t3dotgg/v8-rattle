@@ -15,6 +15,8 @@ pub const STATIC: u8 = 1;
 pub const RUNTIME: u8 = 3;
 pub const SYSTEM_CALL: u8 = 9;
 pub const THUNK: u8 = 6;
+/// What a pointer to a function points to: eight bytes with the address of its thunk.
+pub const DESCRIPTOR: u8 = 7;
 
 /// The kinds of a relocation's field that code has (object/src/relocation.rt): the last four bytes of a call or a jump, and
 /// all seven of a `lea`.

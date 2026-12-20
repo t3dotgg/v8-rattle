@@ -4,41 +4,48 @@
 //
 // From src/compiler/globals.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::ostream::{basic_ostream, print_str};
 use crate::opaque::LazyDeoptOnThrowTag;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::address_region::PrintOpcode;
+use crate::src::base::hashing::HashValue;
+use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{
-    ExternalArrayType, kExternalBigInt64Array, kExternalBigUint64Array, kExternalFloat16Array, kExternalFloat32Array,
-    kExternalFloat64Array, kExternalInt16Array, kExternalInt32Array, kExternalInt8Array, kExternalUint16Array,
-    kExternalUint32Array, kExternalUint8Array, kExternalUint8ClampedArray,
+    EXTERNAL_BIGINT64_ARRAY, EXTERNAL_BIG_UINT64_ARRAY, EXTERNAL_FLOAT16_ARRAY, EXTERNAL_FLOAT32_ARRAY,
+    EXTERNAL_FLOAT64_ARRAY, EXTERNAL_INT16_ARRAY, EXTERNAL_INT32_ARRAY, EXTERNAL_INT8_ARRAY, EXTERNAL_UINT16_ARRAY,
+    EXTERNAL_UINT32_ARRAY, EXTERNAL_UINT8_ARRAY, EXTERNAL_UINT8_CLAMPED_ARRAY, ExternalArrayType,
 };
-use crate::src::objects::elements_kind::{
-    BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, ElementsKind, FLOAT16_ELEMENTS, FLOAT32_ELEMENTS, FLOAT64_ELEMENTS,
-    INT16_ELEMENTS, INT32_ELEMENTS, INT8_ELEMENTS, RAB_GSAB_BIGINT64_ELEMENTS, RAB_GSAB_BIGUINT64_ELEMENTS,
-    RAB_GSAB_FLOAT16_ELEMENTS, RAB_GSAB_FLOAT32_ELEMENTS, RAB_GSAB_FLOAT64_ELEMENTS, RAB_GSAB_INT16_ELEMENTS,
-    RAB_GSAB_INT32_ELEMENTS, RAB_GSAB_INT8_ELEMENTS, RAB_GSAB_UINT16_ELEMENTS, RAB_GSAB_UINT32_ELEMENTS,
-    RAB_GSAB_UINT8_CLAMPED_ELEMENTS, RAB_GSAB_UINT8_ELEMENTS, UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS,
-    UINT8_ELEMENTS,
-};
+use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::js_objects::JSObject;
 
-pub type StackCheckKind = u8;
-pub mod stack_check_kind {
-    pub const kJSFunctionEntry: u8 = 0;
-    pub const kJSIterationBody: u8 = 1;
-    pub const kCodeStubAssembler: u8 = 2;
-    pub const kWasm: u8 = 3;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StackCheckKind {
+    JSFunctionEntry = 0,
+    JSIterationBody,
+    CodeStubAssembler,
+    Wasm,
+}
+
+impl StackCheckKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn stack_check_kind(number: u8) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[inline]
-pub unsafe fn op_shl_LazyDeoptOnThrow(
-    os: *mut ostream,
+pub unsafe fn print_lazy_deopt_on_throw(
+    os: *mut basic_ostream,
     lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(
+) -> *mut basic_ostream {
+    print_str(
         os,
-        if *StrongAlias::<LazyDeoptOnThrowTag, bool>::to_bool_ref(&raw const lazy_deopt_on_throw) {
+        if *StrongAlias::<LazyDeoptOnThrowTag, bool>::to_bool(&raw const lazy_deopt_on_throw) {
             c"LazyDeoptOnThrow".as_ptr()
         } else {
             c"DoNOTLazyDeoptOnThrow".as_ptr()
@@ -46,78 +53,96 @@ pub unsafe fn op_shl_LazyDeoptOnThrow(
     )
 }
 
-#[inline]
-pub unsafe fn op_shl(os: *mut ostream, kind: StackCheckKind) -> *mut ostream {
-    match kind {
-        stack_check_kind::kJSFunctionEntry => return op_shl_char_traits_i8_i8_ptr(os, c"JSFunctionEntry".as_ptr()),
-        stack_check_kind::kJSIterationBody => return op_shl_char_traits_i8_i8_ptr(os, c"JSIterationBody".as_ptr()),
-        stack_check_kind::kCodeStubAssembler => return op_shl_char_traits_i8_i8_ptr(os, c"CodeStubAssembler".as_ptr()),
-        stack_check_kind::kWasm => return op_shl_char_traits_i8_i8_ptr(os, c"Wasm".as_ptr()),
-        _ => {}
+impl PrintOpcode<StrongAlias<LazyDeoptOnThrowTag, bool>> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>) -> Self {
+        print_lazy_deopt_on_throw(os, lazy_deopt_on_throw)
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+#[inline]
+pub unsafe fn print_stack_check_kind(os: *mut basic_ostream, kind: StackCheckKind) -> *mut basic_ostream {
+    match kind {
+        StackCheckKind::JSFunctionEntry => print_str(os, c"JSFunctionEntry".as_ptr()),
+        StackCheckKind::JSIterationBody => print_str(os, c"JSIterationBody".as_ptr()),
+        StackCheckKind::CodeStubAssembler => print_str(os, c"CodeStubAssembler".as_ptr()),
+        StackCheckKind::Wasm => print_str(os, c"Wasm".as_ptr()),
+    }
+}
+
+impl PrintOpcode<StackCheckKind> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, kind: StackCheckKind) -> Self { print_stack_check_kind(os, kind) }
 }
 
 #[inline]
 pub unsafe fn hash_value(kind: StackCheckKind) -> usize { kind as usize }
 
-pub type CheckForMinusZeroMode = u8;
-pub mod check_for_minus_zero_mode {
-    pub const kCheckForMinusZero: u8 = 0;
-    pub const kDontCheckForMinusZero: u8 = 1;
+impl HashValue for StackCheckKind {
+    #[inline(always)]
+    unsafe fn hash_value(kind: Self) -> usize { hash_value(kind) }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CheckForMinusZeroMode {
+    CheckForMinusZero,
+    DontCheckForMinusZero,
 }
 
 #[inline]
-pub unsafe fn hash_value_CheckForMinusZeroMode(mode: CheckForMinusZeroMode) -> usize { mode as usize }
+pub unsafe fn hash_value_check_for_minus_zero_mode(mode: CheckForMinusZeroMode) -> usize { mode as usize }
+
+impl HashValue for CheckForMinusZeroMode {
+    #[inline(always)]
+    unsafe fn hash_value(mode: Self) -> usize { hash_value_check_for_minus_zero_mode(mode) }
+}
 
 #[inline]
-pub unsafe fn op_shl_CheckForMinusZeroMode(os: *mut ostream, mode: CheckForMinusZeroMode) -> *mut ostream {
+pub unsafe fn print_check_for_minus_zero_mode(
+    os: *mut basic_ostream,
+    mode: CheckForMinusZeroMode,
+) -> *mut basic_ostream {
     match mode {
-        check_for_minus_zero_mode::kCheckForMinusZero => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"check-for-minus-zero".as_ptr());
-        }
-        check_for_minus_zero_mode::kDontCheckForMinusZero => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"dont-check-for-minus-zero".as_ptr());
-        }
-        _ => {}
+        CheckForMinusZeroMode::CheckForMinusZero => print_str(os, c"check-for-minus-zero".as_ptr()),
+        CheckForMinusZeroMode::DontCheckForMinusZero => print_str(os, c"dont-check-for-minus-zero".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-/// The CallFeedbackRelation provides the meaning of the call feedback for a
-/// TurboFan JSCall operator
-/// - kReceiver: The call target was Function.prototype.apply and its receiver
-///   was recorded as the feedback value.
-/// - kTarget: The call target was recorded as the feedback value.
-/// - kUnrelated: The feedback is no longer related to the call. If, during
-///   lowering, a JSCall (e.g. of a higher order function) is replaced by a
-///   JSCall with another target, the feedback has to be kept but is now
-///   unrelated.
-pub type CallFeedbackRelation = i32;
-pub mod call_feedback_relation {
-    pub const kReceiver: i32 = 0;
-    pub const kTarget: i32 = 1;
-    pub const kUnrelated: i32 = 2;
+impl PrintOpcode<CheckForMinusZeroMode> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, mode: CheckForMinusZeroMode) -> Self { print_check_for_minus_zero_mode(os, mode) }
+}
+
+impl CallFeedbackRelation {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn call_feedback_relation(number: i32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CallFeedbackRelation {
+    Receiver,
+    Target,
+    Unrelated,
 }
 
 #[inline]
-pub unsafe fn op_shl_CallFeedbackRelation(
-    os: *mut ostream,
+pub unsafe fn print_call_feedback_relation(
+    os: *mut basic_ostream,
     call_feedback_relation: CallFeedbackRelation,
-) -> *mut ostream {
+) -> *mut basic_ostream {
     match call_feedback_relation {
-        call_feedback_relation::kReceiver => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"CallFeedbackRelation::kReceiver".as_ptr());
-        }
-        call_feedback_relation::kTarget => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"CallFeedbackRelation::kTarget".as_ptr());
-        }
-        call_feedback_relation::kUnrelated => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"CallFeedbackRelation::kUnrelated".as_ptr());
-        }
-        _ => {}
+        CallFeedbackRelation::Receiver => print_str(os, c"CallFeedbackRelation::kReceiver".as_ptr()),
+        CallFeedbackRelation::Target => print_str(os, c"CallFeedbackRelation::kTarget".as_ptr()),
+        CallFeedbackRelation::Unrelated => print_str(os, c"CallFeedbackRelation::kUnrelated".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
 /// Maximum depth and total number of elements and properties for literal
@@ -125,73 +150,81 @@ pub unsafe fn op_shl_CallFeedbackRelation(
 /// match the maximum number of inobject properties, to ensure that the
 /// performance of using object literals is not worse than using constructor
 /// functions, see crbug.com/v8/6211 for details.
-pub const kMaxFastLiteralDepth: i32 = 3;
+pub const MAX_FAST_LITERAL_DEPTH: i32 = 3;
 
-pub const kMaxFastLiteralProperties: i32 = JSObject::kMaxInObjectProperties;
+pub const MAX_FAST_LITERAL_PROPERTIES: i32 = JSObject::MAX_IN_OBJECT_PROPERTIES;
 
-pub type BaseTaggedness = u8;
-pub const kUntaggedBase: BaseTaggedness = 0;
-pub const kTaggedBase: BaseTaggedness = 1;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BaseTaggedness {
+    UntaggedBase,
+    TaggedBase,
+}
 
-pub type MemoryAccessKind = u8;
-pub mod memory_access_kind {
-    pub const kNormal: u8 = 0;
-    pub const kUnaligned: u8 = 1;
-    pub const kTrapping: u8 = 2;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MemoryAccessKind {
+    Normal,
+    Unaligned,
+    Trapping,
 }
 
 #[inline]
-pub unsafe fn GetArrayTypeFromElementsKind(kind: ElementsKind) -> ExternalArrayType {
+pub unsafe fn get_array_type_from_elements_kind(kind: ElementsKind) -> ExternalArrayType {
     match kind {
-        UINT8_ELEMENTS | RAB_GSAB_UINT8_ELEMENTS => return kExternalUint8Array,
-        INT8_ELEMENTS | RAB_GSAB_INT8_ELEMENTS => return kExternalInt8Array,
-        UINT16_ELEMENTS | RAB_GSAB_UINT16_ELEMENTS => return kExternalUint16Array,
-        INT16_ELEMENTS | RAB_GSAB_INT16_ELEMENTS => return kExternalInt16Array,
-        UINT32_ELEMENTS | RAB_GSAB_UINT32_ELEMENTS => return kExternalUint32Array,
-        INT32_ELEMENTS | RAB_GSAB_INT32_ELEMENTS => return kExternalInt32Array,
-        BIGUINT64_ELEMENTS | RAB_GSAB_BIGUINT64_ELEMENTS => return kExternalBigUint64Array,
-        BIGINT64_ELEMENTS | RAB_GSAB_BIGINT64_ELEMENTS => return kExternalBigInt64Array,
-        UINT8_CLAMPED_ELEMENTS | RAB_GSAB_UINT8_CLAMPED_ELEMENTS => return kExternalUint8ClampedArray,
-        FLOAT32_ELEMENTS | RAB_GSAB_FLOAT32_ELEMENTS => return kExternalFloat32Array,
-        FLOAT64_ELEMENTS | RAB_GSAB_FLOAT64_ELEMENTS => return kExternalFloat64Array,
-        FLOAT16_ELEMENTS | RAB_GSAB_FLOAT16_ELEMENTS => return kExternalFloat16Array,
+        ElementsKind::UINT8_ELEMENTS | ElementsKind::RAB_GSAB_UINT8_ELEMENTS => return EXTERNAL_UINT8_ARRAY,
+        ElementsKind::INT8_ELEMENTS | ElementsKind::RAB_GSAB_INT8_ELEMENTS => return EXTERNAL_INT8_ARRAY,
+        ElementsKind::UINT16_ELEMENTS | ElementsKind::RAB_GSAB_UINT16_ELEMENTS => return EXTERNAL_UINT16_ARRAY,
+        ElementsKind::INT16_ELEMENTS | ElementsKind::RAB_GSAB_INT16_ELEMENTS => return EXTERNAL_INT16_ARRAY,
+        ElementsKind::UINT32_ELEMENTS | ElementsKind::RAB_GSAB_UINT32_ELEMENTS => return EXTERNAL_UINT32_ARRAY,
+        ElementsKind::INT32_ELEMENTS | ElementsKind::RAB_GSAB_INT32_ELEMENTS => return EXTERNAL_INT32_ARRAY,
+        ElementsKind::BIGUINT64_ELEMENTS | ElementsKind::RAB_GSAB_BIGUINT64_ELEMENTS => {
+            return EXTERNAL_BIG_UINT64_ARRAY;
+        }
+        ElementsKind::BIGINT64_ELEMENTS | ElementsKind::RAB_GSAB_BIGINT64_ELEMENTS => return EXTERNAL_BIGINT64_ARRAY,
+        ElementsKind::UINT8_CLAMPED_ELEMENTS | ElementsKind::RAB_GSAB_UINT8_CLAMPED_ELEMENTS => {
+            return EXTERNAL_UINT8_CLAMPED_ARRAY;
+        }
+        ElementsKind::FLOAT32_ELEMENTS | ElementsKind::RAB_GSAB_FLOAT32_ELEMENTS => return EXTERNAL_FLOAT32_ARRAY,
+        ElementsKind::FLOAT64_ELEMENTS | ElementsKind::RAB_GSAB_FLOAT64_ELEMENTS => return EXTERNAL_FLOAT64_ARRAY,
+        ElementsKind::FLOAT16_ELEMENTS | ElementsKind::RAB_GSAB_FLOAT16_ELEMENTS => return EXTERNAL_FLOAT16_ARRAY,
         _ => {}
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+    unreachable!()
 }
 
 #[inline]
-pub unsafe fn ExternalArrayElementSize(element_type: ExternalArrayType) -> i32 {
+pub unsafe fn external_array_element_size(element_type: ExternalArrayType) -> i32 {
     match element_type {
-        kExternalUint8Array => size_of::<u8>() as i32,
-        kExternalInt8Array => size_of::<i8>() as i32,
-        kExternalUint16Array => size_of::<u16>() as i32,
-        kExternalInt16Array => size_of::<i16>() as i32,
-        kExternalUint32Array => size_of::<u32>() as i32,
-        kExternalInt32Array => size_of::<i32>() as i32,
-        kExternalBigUint64Array => size_of::<usize>() as i32,
-        kExternalBigInt64Array => size_of::<isize>() as i32,
-        kExternalUint8ClampedArray => size_of::<u8>() as i32,
-        kExternalFloat32Array => size_of::<f32>() as i32,
-        kExternalFloat64Array => size_of::<f64>() as i32,
-        kExternalFloat16Array => size_of::<u16>() as i32,
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        EXTERNAL_UINT8_ARRAY => size_of::<u8>() as i32,
+        EXTERNAL_INT8_ARRAY => size_of::<i8>() as i32,
+        EXTERNAL_UINT16_ARRAY => size_of::<u16>() as i32,
+        EXTERNAL_INT16_ARRAY => size_of::<i16>() as i32,
+        EXTERNAL_UINT32_ARRAY => size_of::<u32>() as i32,
+        EXTERNAL_INT32_ARRAY => size_of::<i32>() as i32,
+        EXTERNAL_BIG_UINT64_ARRAY => size_of::<usize>() as i32,
+        EXTERNAL_BIGINT64_ARRAY => size_of::<isize>() as i32,
+        EXTERNAL_UINT8_CLAMPED_ARRAY => size_of::<u8>() as i32,
+        EXTERNAL_FLOAT32_ARRAY => size_of::<f32>() as i32,
+        EXTERNAL_FLOAT64_ARRAY => size_of::<f64>() as i32,
+        EXTERNAL_FLOAT16_ARRAY => size_of::<u16>() as i32,
+        _ => unreachable!(),
     }
 }
 
 /// The biggest double value that fits within the int64_t/uint64_t value range.
 /// This is different from safe integer range in that there are gaps of integers
 /// in-between that cannot be represented as a double.
-pub const kMaxDoubleRepresentableInt64: f64 = 9223372036854774784.0;
+pub const MAX_DOUBLE_REPRESENTABLE_INT64: f64 = 9223372036854774784.0;
 
-pub const kMaxDoubleRepresentableUint64: f64 = 18446744073709549568.0;
+pub const MAX_DOUBLE_REPRESENTABLE_UINT64: f64 = 18446744073709549568.0;
 
 /// There is no (currently) available constexpr version of base::bit_cast, so
 /// we have to make do with constructing the -0.0 bits manually (by setting the
 /// sign bit to 1 and everything else to 0).
 /// TODO(leszeks): Revisit when upgrading to C++20.
-pub const kMinusZeroLoBits: i32 = 0;
+pub const MINUS_ZERO_LO_BITS: i32 = 0;
 
-pub const kMinusZeroHiBits: i32 = 1 << 31;
+pub const MINUS_ZERO_HI_BITS: i32 = 1 << 31;
 
-pub const kMinusZeroBits: isize = ((kMinusZeroHiBits as isize) << 32) | kMinusZeroLoBits as isize;
+pub const MINUS_ZERO_BITS: isize = ((MINUS_ZERO_HI_BITS as isize) << 32) | MINUS_ZERO_LO_BITS as isize;

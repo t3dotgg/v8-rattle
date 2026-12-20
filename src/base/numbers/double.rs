@@ -4,129 +4,129 @@
 //
 // From src/base/numbers/double.h
 
-use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::macros::bit_cast;
 use crate::src::base::numbers::diy_fp::DiyFp;
 
 /// We assume that doubles and uint64_t have the same endianness.
 #[inline]
-pub unsafe fn double_to_uint64(d: f64) -> usize { base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const d) }
+pub unsafe fn double_to_uint64(d: f64) -> usize { bit_cast::<f64, usize>(&raw const d) }
 
 #[inline]
-pub unsafe fn uint64_to_double(d64: usize) -> f64 { base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const d64) }
+pub unsafe fn uint64_to_double(d64: usize) -> f64 { bit_cast::<usize, f64>(&raw const d64) }
 
 /// Helper functions for doubles.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Double {
-    /// The field d64_ is not marked as const to permit the usage of the copy
+    /// The field d64 is not marked as const to permit the usage of the copy
     /// constructor.
-    pub d64_: usize,
+    pub d64: usize,
 }
 
 impl Double {
-    pub const kSignMask: usize = 0x8000_0000_0000_0000;
+    pub const SIGN_MASK: usize = 0x8000_0000_0000_0000;
 
-    pub const kExponentMask: usize = 0x7FF0_0000_0000_0000;
+    pub const EXPONENT_MASK: usize = 0x7FF0_0000_0000_0000;
 
-    pub const kSignificandMask: usize = 0x000F_FFFF_FFFF_FFFF;
+    pub const SIGNIFICAND_MASK: usize = 0x000F_FFFF_FFFF_FFFF;
 
-    pub const kHiddenBit: usize = 0x0010_0000_0000_0000;
+    pub const HIDDEN_BIT: usize = 0x0010_0000_0000_0000;
 
     /// Excludes the hidden bit.
-    pub const kPhysicalSignificandSize: i32 = 52;
+    pub const PHYSICAL_SIGNIFICAND_SIZE: i32 = 52;
 
-    pub const kSignificandSize: i32 = 53;
-
-    #[inline]
-    pub unsafe fn new(d: f64) -> Self { Self { d64_: double_to_uint64(d) } }
+    pub const SIGNIFICAND_SIZE: i32 = 53;
 
     #[inline]
-    pub unsafe fn new_usize(d64: usize) -> Self { Self { d64_: d64 } }
+    pub unsafe fn new(d: f64) -> Self { Self { d64: double_to_uint64(d) } }
+
+    #[inline]
+    pub unsafe fn from_usize(d64: usize) -> Self { Self { d64 } }
 
     /// The value encoded by this Double must be greater or equal to +0.0.
     /// It must not be special (infinity, or NaN).
     #[inline]
-    pub unsafe fn AsDiyFp(self) -> DiyFp { DiyFp::new_usize(self.Significand(), self.Exponent()) }
+    pub unsafe fn as_diy_fp(self) -> DiyFp { DiyFp::with_f(self.significand(), self.exponent()) }
 
     /// The value encoded by this Double must be strictly greater than 0.
     #[inline]
-    pub unsafe fn AsNormalizedDiyFp(self) -> DiyFp {
-        let mut f = self.Significand();
-        let mut e = self.Exponent();
+    pub unsafe fn as_normalized_diy_fp(self) -> DiyFp {
+        let mut f = self.significand();
+        let mut e = self.exponent();
         // The current double could be a denormal.
-        while (f & Self::kHiddenBit) == 0 {
+        while (f & Self::HIDDEN_BIT) == 0 {
             f <<= 1;
             e = e.wrapping_sub(1);
         }
         // Do the final shifts in one go.
-        f <<= DiyFp::kSignificandSize - Self::kSignificandSize;
-        e = e.wrapping_sub(DiyFp::kSignificandSize - Self::kSignificandSize);
-        DiyFp::new_usize(f, e)
+        f <<= DiyFp::SIGNIFICAND_SIZE - Self::SIGNIFICAND_SIZE;
+        e = e.wrapping_sub(DiyFp::SIGNIFICAND_SIZE - Self::SIGNIFICAND_SIZE);
+        DiyFp::with_f(f, e)
     }
 
     /// Returns the double's bit as uint64.
     #[inline]
-    pub unsafe fn AsUint64(self) -> usize { self.d64_ }
+    pub unsafe fn as_uint64(self) -> usize { self.d64 }
 
     /// Returns the next greater double. Returns +infinity on input +infinity.
     #[inline]
-    pub unsafe fn NextDouble(self) -> f64 {
-        if self.d64_ == Self::kInfinity {
-            return Self::new_usize(Self::kInfinity).value();
+    pub unsafe fn next_double(self) -> f64 {
+        if self.d64 == Self::INFINITY {
+            return Self::from_usize(Self::INFINITY).value();
         }
-        if self.Sign() < 0 && self.Significand() == 0 {
+        if self.sign() < 0 && self.significand() == 0 {
             // -0.0
             return 0.0;
         }
-        if self.Sign() < 0 {
-            Self::new_usize(self.d64_.wrapping_sub(1)).value()
+        if self.sign() < 0 {
+            Self::from_usize(self.d64.wrapping_sub(1)).value()
         } else {
-            Self::new_usize(self.d64_.wrapping_add(1)).value()
+            Self::from_usize(self.d64.wrapping_add(1)).value()
         }
     }
 
     #[inline]
-    pub unsafe fn Exponent(self) -> i32 {
-        if self.IsDenormal() {
-            return Self::kDenormalExponent;
+    pub unsafe fn exponent(self) -> i32 {
+        if self.is_denormal() {
+            return Self::DENORMAL_EXPONENT;
         }
-        let d64 = self.AsUint64();
-        let biased_e = ((d64 & Self::kExponentMask) >> Self::kPhysicalSignificandSize) as i32;
-        biased_e - Self::kExponentBias
+        let d64 = self.as_uint64();
+        let biased_e = ((d64 & Self::EXPONENT_MASK) >> Self::PHYSICAL_SIGNIFICAND_SIZE) as i32;
+        biased_e - Self::EXPONENT_BIAS
     }
 
     #[inline]
-    pub unsafe fn Significand(self) -> usize {
-        let d64 = self.AsUint64();
-        let significand = d64 & Self::kSignificandMask;
-        if !self.IsDenormal() { significand + Self::kHiddenBit } else { significand }
+    pub unsafe fn significand(self) -> usize {
+        let d64 = self.as_uint64();
+        let significand = d64 & Self::SIGNIFICAND_MASK;
+        if !self.is_denormal() { significand + Self::HIDDEN_BIT } else { significand }
     }
 
     /// Returns true if the double is a denormal.
     #[inline]
-    pub unsafe fn IsDenormal(self) -> bool {
-        let d64 = self.AsUint64();
-        (d64 & Self::kExponentMask) == 0
+    pub unsafe fn is_denormal(self) -> bool {
+        let d64 = self.as_uint64();
+        (d64 & Self::EXPONENT_MASK) == 0
     }
 
     /// We consider denormals not to be special.
     /// Hence only Infinity and NaN are special.
     #[inline]
-    pub unsafe fn IsSpecial(self) -> bool {
-        let d64 = self.AsUint64();
-        (d64 & Self::kExponentMask) == Self::kExponentMask
+    pub unsafe fn is_special(self) -> bool {
+        let d64 = self.as_uint64();
+        (d64 & Self::EXPONENT_MASK) == Self::EXPONENT_MASK
     }
 
     #[inline]
-    pub unsafe fn IsInfinite(self) -> bool {
-        let d64 = self.AsUint64();
-        (d64 & Self::kExponentMask) == Self::kExponentMask && (d64 & Self::kSignificandMask) == 0
+    pub unsafe fn is_infinite(self) -> bool {
+        let d64 = self.as_uint64();
+        (d64 & Self::EXPONENT_MASK) == Self::EXPONENT_MASK && (d64 & Self::SIGNIFICAND_MASK) == 0
     }
 
     #[inline]
-    pub unsafe fn Sign(self) -> i32 {
-        let d64 = self.AsUint64();
-        if (d64 & Self::kSignMask) == 0 { 1 } else { -1 }
+    pub unsafe fn sign(self) -> i32 {
+        let d64 = self.as_uint64();
+        if (d64 & Self::SIGN_MASK) == 0 { 1 } else { -1 }
     }
 
     /// Returns the two boundaries of this.
@@ -134,10 +134,10 @@ impl Double {
     /// exponent as m_plus.
     /// Precondition: the value encoded by this Double must be greater than 0.
     #[inline]
-    pub unsafe fn NormalizedBoundaries(self, out_m_minus: *mut DiyFp, out_m_plus: *mut DiyFp) {
-        let v = self.AsDiyFp();
-        let m_plus = DiyFp::Normalize_DiyFp_ref(DiyFp::new_usize((v.f() << 1).wrapping_add(1), v.e().wrapping_sub(1)));
-        let mut m_minus: DiyFp = if (self.AsUint64() & Self::kSignificandMask) == 0 && v.e() != Self::kDenormalExponent
+    pub unsafe fn normalized_boundaries(self, out_m_minus: *mut DiyFp, out_m_plus: *mut DiyFp) {
+        let v = self.as_diy_fp();
+        let m_plus = DiyFp::normalize_with_a(DiyFp::with_f((v.f() << 1).wrapping_add(1), v.e().wrapping_sub(1)));
+        let mut m_minus: DiyFp = if (self.as_uint64() & Self::SIGNIFICAND_MASK) == 0 && v.e() != Self::DENORMAL_EXPONENT
         {
             // The boundary is closer. Think of v = 1000e10 and v- = 9999e9.
             // Then the boundary (== (v - v-)/2) is not just at a distance of 1e9 but
@@ -145,22 +145,22 @@ impl Double {
             // The only exception is for the smallest normal: the largest denormal is
             // at the same distance as its successor.
             // Note: denormals have the same exponent as the smallest normals.
-            DiyFp::new_usize((v.f() << 2).wrapping_sub(1), v.e().wrapping_sub(2))
+            DiyFp::with_f((v.f() << 2).wrapping_sub(1), v.e().wrapping_sub(2))
         } else {
-            DiyFp::new_usize((v.f() << 1).wrapping_sub(1), v.e().wrapping_sub(1))
+            DiyFp::with_f((v.f() << 1).wrapping_sub(1), v.e().wrapping_sub(1))
         };
         DiyFp::set_f(&raw mut m_minus, m_minus.f().wrapping_shl(m_minus.e().wrapping_sub(m_plus.e()) as u32));
         DiyFp::set_e(&raw mut m_minus, m_plus.e());
-        DiyFp::base_op_assign_DiyFp_ref_0308a(out_m_plus, &raw const m_plus);
-        DiyFp::base_op_assign_DiyFp_ref_0308a(out_m_minus, &raw const m_minus);
+        DiyFp::assign(out_m_plus, &raw const m_plus);
+        DiyFp::assign(out_m_minus, &raw const m_minus);
     }
 
     #[inline]
-    pub unsafe fn value(self) -> f64 { uint64_to_double(self.d64_) }
+    pub unsafe fn value(self) -> f64 { uint64_to_double(self.d64) }
 
-    pub const kExponentBias: i32 = 0x3FF + Self::kPhysicalSignificandSize;
+    pub const EXPONENT_BIAS: i32 = 0x3FF + Self::PHYSICAL_SIGNIFICAND_SIZE;
 
-    pub const kDenormalExponent: i32 = -Self::kExponentBias + 1;
+    pub const DENORMAL_EXPONENT: i32 = -Self::EXPONENT_BIAS + 1;
 
-    pub const kInfinity: usize = 0x7FF0_0000_0000_0000;
+    pub const INFINITY: usize = 0x7FF0_0000_0000_0000;
 }

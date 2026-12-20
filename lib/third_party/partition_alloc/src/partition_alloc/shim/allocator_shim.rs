@@ -6,6 +6,6 @@
 
 pub type BucketDistribution = u8;
 pub mod bucket_distribution {
-    pub const kNeutral: u8 = 0;
-    pub const kDenser: u8 = 1;
+    pub const NEUTRAL: u8 = 0;
+    pub const DENSER: u8 = 1;
 }

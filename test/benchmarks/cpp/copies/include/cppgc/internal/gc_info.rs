@@ -4,25 +4,11 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, GCInfoTrait, gc_info_section};
-use crate::test_::benchmarks::cpp::bindings::{ManagedGlobalWrappable, ManagedWrappableValue};
+use crate::include::cppgc::internal::gc_info;
+use crate::include::cppgc::internal::gc_info::GCInfo;
 
-impl GCInfoTrait<ManagedGlobalWrappable> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_136d7() -> u16 {
-        GCInfoTableSection::Index(GCInfoTrait_ManagedGlobalWrappable_gc_info.p())
-    }
-}
+pub static GC_INFO_MANAGED_GLOBAL_WRAPPABLE: rt::InSection<GCInfo> =
+    rt::InSection::new(gc_info::GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 0);
 
-impl GCInfoTrait<ManagedWrappableValue> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_d79dd() -> u16 {
-        GCInfoTableSection::Index(GCInfoTrait_ManagedWrappableValue_gc_info.p())
-    }
-}
-
-pub static GCInfoTrait_ManagedGlobalWrappable_gc_info: rt::InSection<GCInfo> =
-    rt::InSection::new(gc_info_section.p(), 0);
-
-pub static GCInfoTrait_ManagedWrappableValue_gc_info: rt::InSection<GCInfo> =
-    rt::InSection::new(gc_info_section.p(), 1);
+pub static GC_INFO_MANAGED_WRAPPABLE_VALUE: rt::InSection<GCInfo> =
+    rt::InSection::new(gc_info::GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 1);

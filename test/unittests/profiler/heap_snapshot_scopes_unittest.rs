@@ -4,84 +4,101 @@
 //
 // From test/unittests/profiler/heap-snapshot-scopes-unittest.cc
 
-use crate::include::v8_callbacks::module_import_phase;
+use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::include::v8_object;
+use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::{Data, FixedArray};
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_primitive::{String_, new_string_type};
-use crate::include::v8_profiler::HeapProfiler_HeapSnapshotOptions;
-use crate::include::v8_promise::Promise;
+use crate::include::v8_primitive::{NewStringType, String};
+use crate::include::v8_profiler::HeapSnapshotOptions;
+use crate::include::v8_promise::{Promise, PromiseState};
 use crate::include::v8_script::{
-    Module, ScriptCompiler, ScriptCompiler_CachedData, ScriptCompiler_ConsumeCodeCacheTask, ScriptCompiler_Source,
+    CachedData, ConsumeCodeCacheTask, Module, NoCacheReason, ScriptCompiler, ScriptCompilerSource,
 };
-use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_b51d_6b51d, __Cr_unique_ptr_c3cd_cc3cd, __Cr_unique_ptr_d145_3d145, __Cr_unique_ptr_f35f_ef35f,
-    make_unique_T_712, unique_ptr_39b8, unique_ptr_3a8b, unique_ptr_4e9f, unique_ptr_5a07, unique_ptr_5b92,
-    unique_ptr_5c69, unique_ptr_69cc, unique_ptr_6c81, unique_ptr_7524, unique_ptr_75f9, unique_ptr_77d6,
-    unique_ptr_7882, unique_ptr_84a0, unique_ptr_98ae, unique_ptr_a051, unique_ptr_a27d, unique_ptr_aa82,
-    unique_ptr_e8c1, unique_ptr_ebbb, unique_ptr_f399, unique_ptr_f904,
+use crate::lib::algorithm::{__unwrap_iter_impl, sort};
+use crate::lib::initializer_list::{InitializerListI32Pair, initializer_list};
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::memory::{
+    UniquePtrHeapSnapshotScopesTestBasicTest, UniquePtrHeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest,
+    UniquePtrHeapSnapshotScopesTestCapturedThisMultipleUsesTest, UniquePtrHeapSnapshotScopesTestCapturedThisTest,
+    UniquePtrHeapSnapshotScopesTestCatchTest, UniquePtrHeapSnapshotScopesTestClassFieldInitializerTest,
+    UniquePtrHeapSnapshotScopesTestClassMethodsTest, UniquePtrHeapSnapshotScopesTestClassPrivateFieldsTest,
+    UniquePtrHeapSnapshotScopesTestClassicForLoopTest, UniquePtrHeapSnapshotScopesTestClosesOverVariableTest,
+    UniquePtrHeapSnapshotScopesTestDestructuringCapturedTest,
+    UniquePtrHeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest,
+    UniquePtrHeapSnapshotScopesTestEvalScriptTest, UniquePtrHeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest,
+    UniquePtrHeapSnapshotScopesTestForOfBodyScopeTest, UniquePtrHeapSnapshotScopesTestForOfIterationVariableTest,
+    UniquePtrHeapSnapshotScopesTestFreeVariablesTest, UniquePtrHeapSnapshotScopesTestFunctionVarCapturedTest,
+    UniquePtrHeapSnapshotScopesTestGlobalVariablesTest, UniquePtrHeapSnapshotScopesTestModuleScopeTest,
+    UniquePtrHeapSnapshotScopesTestNestedFunctionsTest, UniquePtrHeapSnapshotScopesTestShadowingCapturedTest,
+    UniquePtrHeapSnapshotScopesTestStrictEvalScriptTest, UniquePtrHeapSnapshotScopesTestUsesInDifferentClosuresTest,
+    UniquePtrHeapSnapshotScopesTestWithStatementTest, allocator, make_unique,
 };
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::{
-    vector_SnapshotScopeId, vector_SnapshotSourceScopeData, vector_SnapshotSourceScopeData_ptr, vector_SourceScopeInfo,
-    vector_SourceScopeUse, vector_VariableDefinition, vector_const_HeapGraphEdge_ptr, vector_const_i8_ptr, vector_d269,
-    vector_pair_i32_i32,
-};
-use crate::lib::initializer_list::{initializer_list, initializer_list_pair_const_i32_i32};
-use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
+use crate::lib::optional::optional;
+use crate::lib::string::{CharTraitsI8, basic_string, eq};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::utility::pair;
+use crate::lib::vector::{
+    VectorHeapGraphEdge, VectorI32PairAllocatorI32, VectorSnapshotScopeId, VectorSnapshotSourceScopeDataAllocator,
+    VectorSnapshotSourceScopeDataPtrAllocator, VectorSnapshotSourceScopeDataPtrAllocator_2, VectorSourceScopeInfo,
+    VectorSourceScopeUse, VectorStrAllocator, VectorVariableDefinition,
+};
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
+use crate::src::base::logging::{check, check_not_null, v8_fatal};
+use crate::src::compiler::turboshaft::index::AbslHashValue;
+use crate::src::copies::base::logging::cmp_eq_impl_promise_state;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::DirectHandle;
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::heap::Heap;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
-use crate::src::objects::heap_object::IsNativeContext_Tagged_HeapObject;
+use crate::src::objects::{contexts, string};
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::is_native_context_heap_object;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::objects::Object;
 use crate::src::objects::scope_info::ScopeInfo;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::tagged::Tagged;
 use crate::src::profiler::heap_profiler::HeapProfiler;
-use crate::src::profiler::heap_snapshot_generator::{HeapEntry, HeapGraphEdge, HeapSnapshot};
-use crate::test_::unittests::copies::lib::__algorithm::sort::sort___wrap_iter_SnapshotScopeId_ptr;
-use crate::test_::unittests::copies::lib::__iterator::size::size_a626;
+use crate::src::profiler::heap_snapshot_generator::{HeapEntry, HeapGraphEdge, HeapGraphEdgeType, HeapSnapshot};
+use crate::test_::unittests::copies::lib::iterator::size_snapshot_source_scope_data;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperLT_i32_i32, CmpHelperNE_0f38,
+    cmp_helper_lt_i32, cmp_helper_ne_snapshot_source_scope_data,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_HeapSnapshotScopesTest;
-use crate::test_::unittests::profiler::heap_snapshot_utils::{GetEntryFor_Tagged_HeapObject, GetIntEdge, GetNamedEdge};
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_heap_snapshot_scopes_test;
+use crate::test_::unittests::profiler::heap_snapshot_utils::{get_entry_for_heap_object, get_int_edge, get_named_edge};
+use crate::test_::unittests::test_utils::{
+    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable,
+};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, flat_hash_map_SnapshotScopeId_3cfc,
+    FlatHashMapPolicy, FlatHashMapSnapshotSourceScopeData,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_5172;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapSnapshotSourceScopeData;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, raw_hash_set_5a1e, raw_hash_set_5a1e_iterator,
+    RawHashSetIteratorSnapshotScopeId, RawHashSetSnapshotSourceScopeData, ne,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashStateBase, MixingHashState};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
-    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -95,12 +112,12 @@ impl SnapshotScopeId {
     pub unsafe fn new() -> Self { Self { script_node_index: -1, scope_id: -1 } }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
+    pub unsafe fn eq(self, other: Self) -> bool {
         self.script_node_index == other.script_node_index && self.scope_id == other.scope_id
     }
 
     #[inline]
-    pub unsafe fn op_lt(self, other: Self) -> bool {
+    pub unsafe fn lt(self, other: Self) -> bool {
         if self.script_node_index != other.script_node_index {
             return self.script_node_index < other.script_node_index;
         }
@@ -109,8 +126,13 @@ impl SnapshotScopeId {
 }
 
 #[inline]
-pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, s: *const SnapshotScopeId) -> MixingHashState {
-    HashStateBase_MixingHashState::combine_i32_i32(h, &raw const (*s).script_node_index, &raw const (*s).scope_id)
+pub unsafe fn absl_hash_value(h: MixingHashState, s: *const SnapshotScopeId) -> MixingHashState {
+    HashStateBase::combine_with_value_i32_i32(h, &raw const (*s).script_node_index, &raw const (*s).scope_id)
+}
+
+impl AbslHashValue<SnapshotScopeId> for MixingHashState {
+    #[inline(always)]
+    unsafe fn absl_hash_value(h: Self, s: *const SnapshotScopeId) -> Self { absl_hash_value(h, s) }
 }
 
 #[repr(C)]
@@ -119,28 +141,38 @@ pub struct VariableDefinition {
     pub name: basic_string<i8>,
     pub slot_index: i32,
     pub declaring_scope: SnapshotScopeId,
-    pub uses: vector_SnapshotScopeId,
-}
-
-impl rt::Destroy for VariableDefinition {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut VariableDefinition) { VariableDefinition::dtor(this) }
+    pub uses: VectorSnapshotScopeId,
 }
 
 impl VariableDefinition {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        <basic_string<i8>>::construct_move(&raw mut (*this).name, &raw mut (*p1).name);
         (*this).slot_index = (*p1).slot_index;
         (*this).declaring_scope = (*p1).declaring_scope;
-        (*this).uses = vector_SnapshotScopeId::__Cr_new_T_8c437(&raw mut (*p1).uses);
+        (*this).uses = VectorSnapshotScopeId::new_move(&raw mut (*p1).uses);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_SnapshotScopeId::__Cr_dtor_6810b(&raw mut (*this).uses);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorSnapshotScopeId::destroy(&raw mut (*this).uses);
+        <basic_string<i8>>::destroy(&raw mut (*this).name);
     }
+}
+
+impl ConstructCopy<*mut VariableDefinition, 0, (), (), (), (), (), (), (), (), (), (), 0> for VariableDefinition {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { VariableDefinition::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for VariableDefinition {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { VariableDefinition::destroy(this) }
+}
+
+impl rt::Destroy for VariableDefinition {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut VariableDefinition) { VariableDefinition::destroy(this) }
 }
 
 #[repr(C)]
@@ -152,25 +184,27 @@ pub struct SnapshotSourceScopeData {
     pub depth: i32,
     pub id: SnapshotScopeId,
     pub parent: *const SnapshotSourceScopeData,
-    pub children: vector_d269,
+    pub children: VectorSnapshotSourceScopeDataPtrAllocator,
     /// (declaring_scope_id, slot_index)
-    pub uses: vector_pair_i32_i32,
-    pub variables: vector_VariableDefinition,
-}
-
-impl rt::Destroy for SnapshotSourceScopeData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SnapshotSourceScopeData) { SnapshotSourceScopeData::dtor(this) }
+    pub uses: VectorI32PairAllocatorI32,
+    pub variables: VectorVariableDefinition,
 }
 
 impl SnapshotSourceScopeData {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_VariableDefinition::__Cr_dtor_e7161(&raw mut (*this).variables);
-        vector_pair_i32_i32::__Cr_dtor_6810b(&raw mut (*this).uses);
-        vector_d269::__Cr_dtor_6810b(&raw mut (*this).children);
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorVariableDefinition::destroy_2(&raw mut (*this).variables);
+        VectorI32PairAllocatorI32::destroy(&raw mut (*this).uses);
+        VectorSnapshotSourceScopeDataPtrAllocator::destroy(&raw mut (*this).children);
     }
+}
 
+impl Destroy<(), (), (), 0, 0, 0> for SnapshotSourceScopeData {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { SnapshotSourceScopeData::destroy(this) }
+}
+
+impl SnapshotSourceScopeData {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
@@ -180,14 +214,14 @@ impl SnapshotSourceScopeData {
             depth: 0,
             id: SnapshotScopeId::new(),
             parent: std::ptr::null::<Self>(),
-            children: vector_d269::new(),
-            uses: vector_pair_i32_i32::new(),
-            variables: vector_VariableDefinition::new(),
+            children: VectorSnapshotSourceScopeDataPtrAllocator::new(),
+            uses: VectorI32PairAllocatorI32::new(),
+            variables: VectorVariableDefinition::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn new_SnapshotSourceScopeData_ref(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
         Self {
             script_entry: (*p1).script_entry,
             script_node_index: (*p1).script_node_index,
@@ -195,19 +229,19 @@ impl SnapshotSourceScopeData {
             depth: (*p1).depth,
             id: (*p1).id,
             parent: (*p1).parent,
-            children: vector_d269::__Cr_new_T_8c437(&raw mut (*p1).children),
-            uses: vector_pair_i32_i32::__Cr_new_T_8c437(&raw mut (*p1).uses),
-            variables: vector_VariableDefinition::__Cr_new_T_8c437(&raw mut (*p1).variables),
+            children: VectorSnapshotSourceScopeDataPtrAllocator::new_move(&raw mut (*p1).children),
+            uses: VectorI32PairAllocatorI32::new_move(&raw mut (*p1).uses),
+            variables: VectorVariableDefinition::new_move(&raw mut (*p1).variables),
         }
     }
 
     #[inline]
-    pub unsafe fn FindVariable(this: *const Self, name: *const basic_string<i8>) -> *const VariableDefinition {
+    pub unsafe fn find_variable(this: *const Self, name: *const basic_string<i8>) -> *const VariableDefinition {
         for var in rt::each(
-            vector_VariableDefinition::begin_const(&raw const (*this).variables).__i_,
-            vector_VariableDefinition::end_const(&raw const (*this).variables).__i_,
+            VectorVariableDefinition::begin_const(&raw const (*this).variables).__i,
+            VectorVariableDefinition::end_const(&raw const (*this).variables).__i,
         ) {
-            if op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*var).name, name) {
+            if eq(&raw const (*var).name, name) {
                 return var;
             }
         }
@@ -215,13 +249,23 @@ impl SnapshotSourceScopeData {
     }
 }
 
-pub unsafe fn AssertUses(
+impl rt::Destroy for SnapshotSourceScopeData {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SnapshotSourceScopeData) { SnapshotSourceScopeData::destroy(this) }
+}
+
+impl New<*mut SnapshotSourceScopeData, false, (), (), (), false> for SnapshotSourceScopeData {
+    #[inline(always)]
+    unsafe fn new(p1: *mut Self) -> Self { SnapshotSourceScopeData::new_move(p1) }
+}
+
+pub unsafe fn assert_uses(
     var: *const VariableDefinition,
     expected_scopes: initializer_list<*const SnapshotSourceScopeData>,
 ) {
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+        cmp_helper_ne::<VariableDefinition>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"var".as_ptr(),
@@ -231,150 +275,161 @@ pub unsafe fn AssertUses(
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::FatalFailure,
                     c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                     76,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_2.live(), a);
             }
             return;
         }
     }
-    let mut expected_ids = vector_SnapshotScopeId::new();
-    let _expected_ids = rt::guard(&raw mut expected_ids);
-    vector_SnapshotScopeId::__Cr_reserve_usize_4df19(&raw mut expected_ids, size_a626(expected_scopes));
+    rt::scoped!(VectorSnapshotScopeId, expected_ids = VectorSnapshotScopeId::new());
+    VectorSnapshotScopeId::reserve(&raw mut expected_ids, size_snapshot_source_scope_data(expected_scopes));
     for scope in rt::values(expected_scopes.begin(), expected_scopes.end()) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const scope,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         80,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        vector_SnapshotScopeId::__Cr_push_back_T_7444b(&raw mut expected_ids, (*scope).id);
+        VectorSnapshotScopeId::push_back(&raw mut expected_ids, (*scope).id);
     }
-    rt::local!(actual_ids, vector_SnapshotScopeId);
-    vector_SnapshotScopeId::__Cr_ctor_T_b7b0f(actual_ids, &raw const (*var).uses);
-    let _actual_ids = rt::guard(actual_ids);
-    sort___wrap_iter_SnapshotScopeId_ptr(
-        vector_SnapshotScopeId::begin(&raw mut expected_ids),
-        vector_SnapshotScopeId::end(&raw mut expected_ids),
-    );
-    sort___wrap_iter_SnapshotScopeId_ptr(
-        vector_SnapshotScopeId::begin(actual_ids),
-        vector_SnapshotScopeId::end(actual_ids),
-    );
+    rt::object!(actual_ids = VectorSnapshotScopeId::construct_copy(&raw const (*var).uses));
+    sort::<
+        __wrap_iter<*mut SnapshotScopeId>,
+        *mut SnapshotScopeId,
+        __unwrap_iter_impl<__wrap_iter<*mut SnapshotScopeId>>,
+    >(VectorSnapshotScopeId::begin(&raw mut expected_ids), VectorSnapshotScopeId::end(&raw mut expected_ids));
+    sort::<
+        __wrap_iter<*mut SnapshotScopeId>,
+        *mut SnapshotScopeId,
+        __unwrap_iter_impl<__wrap_iter<*mut SnapshotScopeId>>,
+    >(VectorSnapshotScopeId::begin(actual_ids), VectorSnapshotScopeId::end(actual_ids));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_03de(
+        EqHelper::compare::<VectorSnapshotScopeId, VectorSnapshotScopeId>(
             &raw mut gtest_ar,
             c"actual_ids".as_ptr(),
             c"expected_ids".as_ptr(),
             actual_ids,
             &raw const expected_ids,
         );
-        let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_7, Message);
-                rt::temp!(t_9, AssertHelper);
-                Message::ctor(t_7.p());
-                let a_8 = t_7.live() as *const Message;
-                AssertHelper::ctor(
-                    t_9.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                     86,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_9.live(), a_8);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
 }
 
-pub unsafe fn LinkScopesAndVariables(scopes: *mut vector_SnapshotSourceScopeData) {
-    let mut scope_lookup = flat_hash_map_SnapshotScopeId_3cfc::absl_new_62f29();
-    let _scope_lookup = rt::guard(&raw mut scope_lookup);
-    for scope in
-        rt::each(vector_SnapshotSourceScopeData::begin(scopes).__i_, vector_SnapshotSourceScopeData::end(scopes).__i_)
-    {
-        *raw_hash_map_5172::op_index_SnapshotScopeId_48db(&raw mut scope_lookup.base, &raw const (*scope).id) = scope;
+pub unsafe fn link_scopes_and_variables(scopes: *mut VectorSnapshotSourceScopeDataAllocator) {
+    rt::scoped!(FlatHashMapSnapshotSourceScopeData, scope_lookup = FlatHashMapSnapshotSourceScopeData::new());
+    for scope in rt::each(
+        VectorSnapshotSourceScopeDataAllocator::begin(scopes).__i,
+        VectorSnapshotSourceScopeDataAllocator::end(scopes).__i,
+    ) {
+        *RawHashMapSnapshotSourceScopeData::index_key_2::<SnapshotScopeId>(
+            &raw mut scope_lookup.base,
+            &raw const (*scope).id,
+        ) = scope;
     }
-    let mut ancestor_stack = vector_SnapshotSourceScopeData_ptr::new();
-    let _ancestor_stack = rt::guard(&raw mut ancestor_stack);
-    for scope in
-        rt::each(vector_SnapshotSourceScopeData::begin(scopes).__i_, vector_SnapshotSourceScopeData::end(scopes).__i_)
-    {
-        while vector_SnapshotSourceScopeData_ptr::size(&raw const ancestor_stack) > (*scope).depth as usize {
-            vector_SnapshotSourceScopeData_ptr::__Cr_pop_back_a6347(&raw mut ancestor_stack);
+    rt::scoped!(
+        VectorSnapshotSourceScopeDataPtrAllocator_2,
+        ancestor_stack = VectorSnapshotSourceScopeDataPtrAllocator_2::new()
+    );
+    for scope in rt::each(
+        VectorSnapshotSourceScopeDataAllocator::begin(scopes).__i,
+        VectorSnapshotSourceScopeDataAllocator::end(scopes).__i,
+    ) {
+        while VectorSnapshotSourceScopeDataPtrAllocator_2::size(&raw const ancestor_stack) > (*scope).depth as usize {
+            VectorSnapshotSourceScopeDataPtrAllocator_2::pop_back(&raw mut ancestor_stack);
         }
-        if !vector_SnapshotSourceScopeData_ptr::empty(&raw const ancestor_stack)
-            && (**vector_SnapshotSourceScopeData_ptr::back(&raw mut ancestor_stack)).script_node_index
+        if !VectorSnapshotSourceScopeDataPtrAllocator_2::empty(&raw const ancestor_stack)
+            && (**VectorSnapshotSourceScopeDataPtrAllocator_2::back(&raw mut ancestor_stack)).script_node_index
                 != (*scope).script_node_index
         {
-            vector_SnapshotSourceScopeData_ptr::__Cr_clear_b473f(&raw mut ancestor_stack);
+            VectorSnapshotSourceScopeDataPtrAllocator_2::clear(&raw mut ancestor_stack);
         }
-        if !vector_SnapshotSourceScopeData_ptr::empty(&raw const ancestor_stack) {
-            (*scope).parent = *vector_SnapshotSourceScopeData_ptr::back(&raw mut ancestor_stack);
-            vector_d269::__Cr_push_back_T_780bf(
-                &raw mut (**vector_SnapshotSourceScopeData_ptr::back(&raw mut ancestor_stack)).children,
+        if !VectorSnapshotSourceScopeDataPtrAllocator_2::empty(&raw const ancestor_stack) {
+            (*scope).parent = *VectorSnapshotSourceScopeDataPtrAllocator_2::back(&raw mut ancestor_stack);
+            VectorSnapshotSourceScopeDataPtrAllocator::push_back_move_move(
+                &raw mut (**VectorSnapshotSourceScopeDataPtrAllocator_2::back(&raw mut ancestor_stack)).children,
                 scope,
             );
         }
-        vector_SnapshotSourceScopeData_ptr::__Cr_push_back_T_780bf(&raw mut ancestor_stack, scope);
+        VectorSnapshotSourceScopeDataPtrAllocator_2::push_back_move_move(&raw mut ancestor_stack, scope);
         for use_ in rt::each(
-            vector_pair_i32_i32::begin(&raw mut (*scope).uses).__i_,
-            vector_pair_i32_i32::end(&raw mut (*scope).uses).__i_,
+            VectorI32PairAllocatorI32::begin(&raw mut (*scope).uses).__i,
+            VectorI32PairAllocatorI32::end(&raw mut (*scope).uses).__i,
         ) {
             let decl_id = SnapshotScopeId { script_node_index: (*scope).script_node_index, scope_id: (*use_).first };
             let slot_idx = (*use_).second;
-            let it = raw_hash_set_5a1e::find_SnapshotScopeId(&raw mut scope_lookup.base.base, &raw const decl_id);
-            if container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<
+            let it = RawHashSetSnapshotSourceScopeData::find::<
+                SnapshotScopeId,
+                map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>,
+                (),
+                (),
+                Hash<SnapshotScopeId>,
+            >(&raw mut scope_lookup.base.base, &raw const decl_id);
+            if ne::<
                 FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>,
                 map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>,
             >(
                 &raw const it,
-                &raw_hash_set_5a1e::end::<map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>>(
+                &RawHashSetSnapshotSourceScopeData::end::<map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>>(
                     &raw mut scope_lookup.base.base,
                 ),
             ) && slot_idx >= 0
                 && (slot_idx as usize)
-                    < vector_VariableDefinition::size(
-                        &raw const (*(*raw_hash_set_5a1e_iterator::op_arrow(&raw const it)).second).variables,
+                    < VectorVariableDefinition::size(
+                        &raw const (*(*RawHashSetIteratorSnapshotScopeId::arrow(&raw const it)).second).variables,
                     )
             {
-                vector_SnapshotScopeId::__Cr_push_back_T_7444b(
-                    &raw mut (*vector_VariableDefinition::op_index(
-                        &raw mut (*(*raw_hash_set_5a1e_iterator::op_arrow(&raw const it)).second).variables,
+                VectorSnapshotScopeId::push_back(
+                    &raw mut (*VectorVariableDefinition::index(
+                        &raw mut (*(*RawHashSetIteratorSnapshotScopeId::arrow(&raw const it)).second).variables,
                         slot_idx as usize,
                     ))
                     .uses,
@@ -385,61 +440,56 @@ pub unsafe fn LinkScopesAndVariables(scopes: *mut vector_SnapshotSourceScopeData
     }
 }
 
-pub unsafe fn ExtractSourceScopes(ret: *mut vector_SnapshotSourceScopeData, snapshot: *const HeapSnapshot) {
-    *ret = vector_SnapshotSourceScopeData::new();
+pub unsafe fn extract_source_scopes(ret: *mut VectorSnapshotSourceScopeDataAllocator, snapshot: *const HeapSnapshot) {
+    *ret = VectorSnapshotSourceScopeDataAllocator::new();
     let _result = rt::guard(ret);
     let scopes = HeapSnapshot::source_scopes(snapshot);
     let context_vars = HeapSnapshot::source_scope_context_vars(snapshot);
     let uses = HeapSnapshot::source_scope_uses(snapshot);
-    vector_SnapshotSourceScopeData::__Cr_reserve_usize_db69a(ret, vector_SourceScopeInfo::size(scopes));
+    VectorSnapshotSourceScopeDataAllocator::reserve_5(ret, VectorSourceScopeInfo::size(scopes));
     let mut cv_offset: usize = 0;
     let mut uses_offset: usize = 0;
-    for scope in
-        rt::each(vector_SourceScopeInfo::begin_const(scopes).__i_, vector_SourceScopeInfo::end_const(scopes).__i_)
+    for scope in rt::each(VectorSourceScopeInfo::begin_const(scopes).__i, VectorSourceScopeInfo::end_const(scopes).__i)
     {
-        let mut data = SnapshotSourceScopeData::new();
-        let _data = rt::guard(&raw mut data);
+        rt::scoped!(SnapshotSourceScopeData, data = SnapshotSourceScopeData::new());
         data.script_entry = (*scope).script_entry;
         data.script_node_index =
             if !(*scope).script_entry.is_null() { HeapEntry::index((*scope).script_entry) } else { -1 };
         data.scope_id = (*scope).scope_id;
         data.depth = (*scope).depth;
         data.id = SnapshotScopeId { script_node_index: data.script_node_index, scope_id: data.scope_id };
-        vector_VariableDefinition::__Cr_reserve_usize_bf8a9(
-            &raw mut data.variables,
-            (*scope).scope_context_vars_count as usize,
-        );
+        VectorVariableDefinition::reserve_2(&raw mut data.variables, (*scope).scope_context_vars_count as usize);
         let mut c: u32 = 0;
         while c < (*scope).scope_context_vars_count {
             {
-                rt::temp!(t_1, VariableDefinition);
-                let v_2 = t_1.p();
-                <basic_string<i8>>::ctor_0(
-                    &raw mut (*v_2).name,
-                    *vector_const_i8_ptr::op_index_const(context_vars, cv_offset.wrapping_add(c as usize)),
+                rt::temp!(t, VariableDefinition);
+                let v = t.p();
+                <basic_string<i8>>::construct_with_s(
+                    &raw mut (*v).name,
+                    *VectorStrAllocator::index_const(context_vars, cv_offset.wrapping_add(c as usize)),
                     rt::zeroed!(allocator<i8>),
                 );
-                (*v_2).slot_index = c as i32;
-                (*v_2).declaring_scope = data.id;
-                (*v_2).uses = vector_SnapshotScopeId::new();
-                vector_VariableDefinition::push_back_VariableDefinition_ref(&raw mut data.variables, t_1.live());
+                (*v).slot_index = c as i32;
+                (*v).declaring_scope = data.id;
+                (*v).uses = VectorSnapshotScopeId::new();
+                VectorVariableDefinition::push_back_move_move_3(&raw mut data.variables, t.live());
             }
             c += 1;
         }
         cv_offset = cv_offset.wrapping_add((*scope).scope_context_vars_count as usize);
         let mut u: u32 = 0;
         while u < (*scope).scope_uses_count {
-            let use_ = vector_SourceScopeUse::op_index_const(uses, uses_offset.wrapping_add(u as usize));
-            vector_pair_i32_i32::__Cr_push_back_T_780bf(
+            let use_ = VectorSourceScopeUse::index_const(uses, uses_offset.wrapping_add(u as usize));
+            VectorI32PairAllocatorI32::push_back_move_move(
                 &raw mut data.uses,
-                pair::<i32, i32>::__Cr_new_T_T_141_d5787((*use_).declaring_scope_id, (*use_).slot_index),
+                pair::<i32, i32>::with_t1((*use_).declaring_scope_id, (*use_).slot_index),
             );
             u += 1;
         }
         uses_offset = uses_offset.wrapping_add((*scope).scope_uses_count as usize);
-        vector_SnapshotSourceScopeData::push_back_SnapshotSourceScopeData_ref(ret, &raw mut data);
+        VectorSnapshotSourceScopeDataAllocator::push_back_move_move_6(ret, &raw mut data);
     }
-    LinkScopesAndVariables(ret);
+    link_scopes_and_variables(ret);
     core::mem::forget(_result);
 }
 
@@ -449,238 +499,259 @@ pub unsafe fn ExtractSourceScopes(ret: *mut vector_SnapshotSourceScopeData, snap
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapSnapshotScopesTest {
-    pub base: WithContextMixin<TestWithIsolate>,
-    pub snapshot_: *mut HeapSnapshot,
-    pub scopes_: vector_SnapshotSourceScopeData,
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+    pub snapshot: *mut HeapSnapshot,
+    pub scopes: VectorSnapshotSourceScopeDataAllocator,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_VTABLE: rt::Const<(rt::VTable<HeapSnapshotScopesTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: HeapSnapshotScopesTest_vtable {
-            destroy: HeapSnapshotScopesTest::dtor,
-            delete: |p0| unsafe {
-                HeapSnapshotScopesTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
 
 impl HeapSnapshotScopesTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) = &raw const HeapSnapshotScopesTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).snapshot_ = std::ptr::null_mut::<HeapSnapshot>();
-        (*this).scopes_ = vector_SnapshotSourceScopeData::new();
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) = &raw const HEAP_SNAPSHOT_SCOPES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).snapshot = std::ptr::null_mut::<HeapSnapshot>();
+        (*this).scopes = VectorSnapshotSourceScopeDataAllocator::new();
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const HeapSnapshotScopesTest_VTABLE.0.0.slots as *const rt::Table;
-        vector_SnapshotSourceScopeData::__Cr_dtor_2a7d9(&raw mut (*this).scopes_);
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn destroy(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const HEAP_SNAPSHOT_SCOPES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        VectorSnapshotSourceScopeDataAllocator::destroy_2(&raw mut (*this).scopes);
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 
     #[inline]
-    pub unsafe fn TakeHeapSnapshot(this: *mut Self) {
-        let heap_profiler =
-            Heap::heap_profiler(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let options = HeapProfiler_HeapSnapshotOptions::new();
-        (*this).snapshot_ = HeapProfiler::TakeSnapshot(heap_profiler, options);
+    pub unsafe fn take_heap_snapshot(this: *mut Self) {
+        let heap_profiler = Heap::heap_profiler(Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        let options = HeapSnapshotOptions::new();
+        (*this).snapshot = HeapProfiler::take_snapshot(heap_profiler, options);
         {
-            rt::temp!(t_1, vector_SnapshotSourceScopeData);
-            ExtractSourceScopes(t_1.p(), (*this).snapshot_);
-            vector_SnapshotSourceScopeData::op_assign_vector_SnapshotSourceScopeData_ref(
-                &raw mut (*this).scopes_,
-                t_1.live(),
-            );
+            rt::temp!(t, VectorSnapshotSourceScopeDataAllocator);
+            extract_source_scopes(t.p(), (*this).snapshot);
+            VectorSnapshotSourceScopeDataAllocator::assign_move_move(&raw mut (*this).scopes, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn RunJSForObject<T: Copy>(this: *mut Self, source: *const i8) -> DirectHandle<T> {
-        let val = TestWithIsolate::RunJS(this as *mut TestWithIsolate, source);
-        DirectHandle::<T>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<Object, T>(
-            Utils::OpenHandle_Data_ptr(Local::<Value>::op_deref(&raw const val) as *const Data, false),
-            SourceLocation::CurrentIfDebug(),
-        ))
+    pub unsafe fn run_js_for_object<T: Copy>(this: *mut Self, source: *const i8) -> DirectHandle<T> {
+        let val =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                source,
+            );
+        DirectHandle::from_handle(cast::<Handle<Object>, Handle<T>, T, Object>(Utils::open_handle_data(
+            Local::<Value>::deref(&raw const val) as *const Data,
+        )))
     }
 
     #[inline]
-    pub unsafe fn RunJSForClosure(this: *mut Self, source: *const i8) -> DirectHandle<JSFunction> {
-        Self::RunJSForObject::<JSFunction>(this, source)
+    pub unsafe fn run_js_for_closure(this: *mut Self, source: *const i8) -> DirectHandle<JSFunction> {
+        Self::run_js_for_object::<JSFunction>(this, source)
     }
 
     #[inline]
-    pub unsafe fn ResolveModuleCallback(
+    pub unsafe fn resolve_module_callback(
         context: Local<Context>,
-        specifier: Local<String_>,
+        specifier: Local<String>,
         import_attributes: Local<FixedArray>,
         referrer: Local<Module>,
     ) -> MaybeLocal<Module> {
         MaybeLocal::<Module>::new()
     }
 
-    pub unsafe fn ResolveModuleCallback_plain(p0: usize, p1: usize, p2: usize, p3: usize) -> MaybeLocal<Module> {
-        Self::ResolveModuleCallback(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
+    pub unsafe fn resolve_module_callback_plain(p0: usize, p1: usize, p2: usize, p3: usize) -> MaybeLocal<Module> {
+        Self::resolve_module_callback(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
     }
 
     #[inline]
-    pub unsafe fn RunModule(this: *mut Self, source: *const i8) -> Local<Module> {
-        let source_string = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+    pub unsafe fn run_module(this: *mut Self, source: *const i8) -> Local<Module> {
+        let source_string = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             source,
-            new_string_type::kNormal,
+            NewStringType::Normal,
             -1,
         ));
-        rt::local!(origin, ScriptOrigin);
-        ScriptOrigin::ctor(
-            origin,
-            Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                c"module.js".as_ptr(),
-                new_string_type::kNormal,
-                -1,
-            ))),
-            0,
-            0,
-            false,
-            -1,
-            Local::<Value>::new(),
-            false,
-            false,
-            true,
-            Local::<Data>::new(),
+        rt::local!(
+            origin =
+                ScriptOrigin::construct(
+                    Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(
+                        &mut String::new_from_utf8(
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >
+                            ),
+                            c"module.js".as_ptr(),
+                            NewStringType::Normal,
+                            -1
+                        )
+                    )),
+                    0,
+                    0,
+                    false,
+                    -1,
+                    Local::<Value>::new(),
+                    false,
+                    false,
+                    true,
+                    Local::<Data>::new()
+                )
         );
-        let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            source_string,
-            origin,
-            std::ptr::null_mut::<ScriptCompiler_CachedData>(),
-            std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
+        rt::scoped!(
+            ScriptCompilerSource,
+            script_source = ScriptCompilerSource::with_origin(
+                source_string,
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
         );
-        let _script_source = rt::guard(&raw mut script_source);
-        let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let module = MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             &raw mut script_source,
-            ScriptCompiler::kNoCompileOptions,
-            ScriptCompiler::kNoCacheNoReason,
+            ScriptCompiler::NO_COMPILE_OPTIONS,
+            NoCacheReason::NoCacheNoReason,
         ));
-        rt::check!(
-            Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
-                Local::<Module>::op_arrow(&raw const module),
-                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>
+        check!(
+            Maybe::<bool>::from_just_mut(&mut Module::instantiate_module_2(
+                Local::<Module>::arrow(&raw const module),
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >
                 ),
-                Some(Self::ResolveModuleCallback_plain),
+                Some(Self::resolve_module_callback_plain),
                 None
             )),
-            V8_Fatal,
             c"module->InstantiateModule(context(), ResolveModuleCallback).FromJust()"
         );
-        let mut promise = Module::Evaluate(
-            Local::<Module>::op_arrow(&raw const module),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let mut promise = Module::evaluate(
+            Local::<Module>::arrow(&raw const module),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         );
-        rt::check!(!promise.IsEmpty(), V8_Fatal, c"!promise.IsEmpty()");
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-            Promise::State(Local::<Promise>::op_arrow(&MaybeLocal::<Promise>::ToLocalChecked(&raw mut promise))),
-            Promise::kFulfilled,
+        check!(!promise.is_empty(), c"!promise.IsEmpty()");
+        let _cmp = cmp_eq_impl_promise_state(
+            Promise::state(Local::<Promise>::arrow(&MaybeLocal::<Promise>::to_local_checked(&raw mut promise))),
+            PromiseState::Fulfilled,
         );
-        rt::check!(_cmp, V8_Fatal, c"promise.ToLocalChecked()->State() == v8::Promise::kFulfilled");
+        rt::check!(_cmp, v8_fatal, c"promise.ToLocalChecked()->State() == v8::Promise::kFulfilled");
         module
     }
 
     #[inline]
-    pub unsafe fn GetModuleExport_JSFunction(
+    pub unsafe fn get_module_export(
         this: *mut Self,
         module: Local<Module>,
         export_name: *const i8,
     ) -> DirectHandle<JSFunction> {
-        let ns =
-            Module::GetModuleNamespace(Local::<Module>::op_arrow(&raw const module), module_import_phase::kEvaluation)
-                .v8_As_const_432_fa655::<crate::include::v8_object::Object>();
+        let ns = Module::get_module_namespace(Local::<Module>::arrow(&raw const module), ModuleImportPhase::Evaluation)
+            .as_();
         let export_val =
-            MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
-                Local::<crate::include::v8_object::Object>::op_arrow(&raw const ns),
-                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                    this as *const WithContextMixin<TestWithIsolate>,
+            MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
+                Local::<v8_object::Object>::arrow(&raw const ns),
+                WithContextMixinVtable::<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >::context(
+                    this as *const WithContextMixinVtable<
+                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                    >,
                 ),
-                Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-                    TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    export_name,
-                    new_string_type::kNormal,
-                    -1,
-                ))),
+                Local::<Value>::from_local(
+                    MaybeLocal::<String>::to_local_checked(
+                        &mut String::new_from_utf8(
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >,
+                            ),
+                            export_name,
+                            NewStringType::Normal,
+                            -1,
+                        ),
+                    ),
+                ),
             ));
-        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-            Object,
-            JSFunction,
-        >(
-            Utils::OpenHandle_Data_ptr(Local::<Value>::op_deref(&raw const export_val) as *const Data, false),
-            SourceLocation::CurrentIfDebug(),
+        DirectHandle::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
+            Utils::open_handle_data(Local::<Value>::deref(&raw const export_val) as *const Data),
         ))
     }
 
     #[inline]
-    pub unsafe fn GetScopeId_Tagged_JSFunction(
-        this: *mut Self,
-        function: internal_Tagged_c3d49<JSFunction>,
-    ) -> SnapshotScopeId {
-        let entry = GetEntryFor_Tagged_HeapObject(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            (*this).snapshot_,
-            function.base,
-        );
-        rt::check!(!entry.is_null(), V8_Fatal, c"(entry) != nullptr");
-        Self::GetScopeId(this, entry)
+    pub unsafe fn get_scope_id(this: *mut Self, function: Tagged<JSFunction>) -> SnapshotScopeId {
+        let entry = get_entry_for_heap_object(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), (*this).snapshot, function.base);
+        check_not_null!(entry, c"(entry) != nullptr");
+        Self::get_scope_id_heap_entry(this, entry)
     }
 
     #[inline]
-    pub unsafe fn GetScopeForClosure(
+    pub unsafe fn get_scope_for_closure(
         this: *mut Self,
-        function: internal_Tagged_c3d49<JSFunction>,
+        function: Tagged<JSFunction>,
     ) -> *const SnapshotSourceScopeData {
-        rt::check!(!(*this).snapshot_.is_null(), V8_Fatal, c"(snapshot_) != nullptr");
-        let scope_id = Self::GetScopeId_Tagged_JSFunction(this, function);
-        let scope = Self::FindScopeById(this, scope_id);
-        rt::check!(!scope.is_null(), V8_Fatal, c"(scope) != nullptr");
+        check_not_null!((*this).snapshot, c"(snapshot_) != nullptr");
+        let scope_id = Self::get_scope_id(this, function);
+        let scope = Self::find_scope_by_id(this, scope_id);
+        check_not_null!(scope, c"(scope) != nullptr");
         scope
     }
 
     #[inline]
-    pub unsafe fn FindScopeWithContextVarInScript(
+    pub unsafe fn find_scope_with_context_var_in_script(
         this: *const Self,
         scope_in_script: *const SnapshotSourceScopeData,
         var_name: *const basic_string<i8>,
     ) -> *const SnapshotSourceScopeData {
-        rt::check!(!scope_in_script.is_null(), V8_Fatal, c"(scope_in_script) != nullptr");
+        check_not_null!(scope_in_script, c"(scope_in_script) != nullptr");
         let script_entry = (*scope_in_script).script_entry;
-        rt::check!(!script_entry.is_null(), V8_Fatal, c"(script_entry) != nullptr");
+        check_not_null!(script_entry, c"(script_entry) != nullptr");
         for scope in rt::each(
-            vector_SnapshotSourceScopeData::begin_const(&raw const (*this).scopes_).__i_,
-            vector_SnapshotSourceScopeData::end_const(&raw const (*this).scopes_).__i_,
+            VectorSnapshotSourceScopeDataAllocator::begin_const(&raw const (*this).scopes).__i,
+            VectorSnapshotSourceScopeDataAllocator::end_const(&raw const (*this).scopes).__i,
         ) {
             if (*scope).script_entry == script_entry
-                && !SnapshotSourceScopeData::FindVariable(scope, var_name).is_null()
+                && !SnapshotSourceScopeData::find_variable(scope, var_name).is_null()
             {
                 return scope;
             }
@@ -689,17 +760,17 @@ impl HeapSnapshotScopesTest {
     }
 
     #[inline]
-    pub unsafe fn CheckContextSlots_DirectHandle_JSFunction(this: *mut Self, function: DirectHandle<JSFunction>) {
-        Self::CheckContextSlots(this, function.internal_op_deref_const_6bcd5());
+    pub unsafe fn check_context_slots(this: *mut Self, function: DirectHandle<JSFunction>) {
+        Self::check_context_slots_tagged(this, function.deref());
     }
 
     #[inline]
-    pub unsafe fn CheckContextSlots(this: *mut Self, function: internal_Tagged_c3d49<JSFunction>) {
-        rt::check!(!(*this).snapshot_.is_null(), V8_Fatal, c"(snapshot_) != nullptr");
-        let func_scope = Self::GetScopeForClosure(this, function);
+    pub unsafe fn check_context_slots_tagged(this: *mut Self, function: Tagged<JSFunction>) {
+        check_not_null!((*this).snapshot, c"(snapshot_) != nullptr");
+        let func_scope = Self::get_scope_for_closure(this, function);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"func_scope".as_ptr(),
@@ -709,66 +780,68 @@ impl HeapSnapshotScopesTest {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         271,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let mut curr_scope = (*func_scope).parent;
-        let mut ctx = JSFunction::context(function.op_arrow());
-        while !ctx.base.is_null() && !IsNativeContext_Tagged_HeapObject(ctx.base) {
+        let mut ctx = JSFunction::context(function.arrow());
+        while !ctx.base.is_null() && !is_native_context_heap_object(ctx.base) {
             {
-                let scope_info = crate::src::objects::contexts::Context::scope_info(ctx.op_arrow());
-                let ctx_scope_id = ScopeInfo::UniqueIdInScript(scope_info.op_arrow());
+                let scope_info = contexts::Context::scope_info(ctx.arrow());
+                let ctx_scope_id = ScopeInfo::unique_id_in_script(scope_info.arrow());
                 while !curr_scope.is_null() && (*curr_scope).scope_id != ctx_scope_id {
                     {
-                        let mut gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::new_bool_0(vector_VariableDefinition::empty(
-                                &raw const (*curr_scope).variables,
-                            )),
-                            expected_result: true,
-                        };
-                        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                        rt::scoped!(
+                            AssertionResultExpectation,
+                            gtest_are_ = AssertionResultExpectation {
+                                assertion_result: AssertionResult::from_bool(VectorVariableDefinition::empty(
+                                    &raw const (*curr_scope).variables
+                                )),
+                                expected_result: true
+                            }
+                        );
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
-                                rt::temp!(t_4, Message);
-                                rt::temp!(t_7, basic_string<i8>);
-                                rt::temp!(t_6, AssertHelper);
-                                Message::ctor(t_4.p());
-                                let a_5 = t_4.live() as *const Message;
-                                AssertHelper::ctor_string_view(
-                                    t_6.p(),
-                                    TestPartResult::kNonFatalFailure,
-                                    basic_string_view::<i8, char_traits_i8> {
-                                        __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc"
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_3, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct_string_view(
+                                    t_3.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    basic_string_view::<i8, CharTraitsI8> {
+                                        __data: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc"
                                             .as_ptr(),
-                                        __size_: 62,
+                                        __size: 62,
                                         _of: std::marker::PhantomData,
                                     },
                                     281,
                                     <basic_string<i8>>::to_string_view({
-                                        GetBoolAssertionFailureMessage(
-                                            t_7.p(),
+                                        get_bool_assertion_failure_message(
+                                            t_2.p(),
                                             &raw const gtest_are_.assertion_result,
                                             c"curr_scope->variables.empty()".as_ptr(),
                                             c"false".as_ptr(),
                                             c"true".as_ptr(),
                                         );
-                                        t_7.live()
+                                        t_2.live()
                                     }),
                                 );
-                                AssertHelper::op_assign(t_6.live(), a_5);
+                                AssertHelper::assign(t_3.live(), a);
                             }
                         }
                     }
@@ -776,88 +849,88 @@ impl HeapSnapshotScopesTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+                    cmp_helper_ne::<SnapshotSourceScopeData>(
                         &raw mut gtest_ar,
                         c"nullptr".as_ptr(),
                         c"curr_scope".as_ptr(),
                         &std::ptr::null_mut::<rt::c_void>(),
                         &raw const curr_scope,
                     );
-                    let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_8, Message);
-                            rt::temp!(t_10, AssertHelper);
-                            Message::ctor(t_8.p());
-                            let a_9 = t_8.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_10.p(),
-                                TestPartResult::kFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::FatalFailure,
                                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                 284,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_10.live(), a_9);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                         return;
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_i32_i32(
+                    EqHelper::compare::<i32, i32>(
                         &raw mut gtest_ar,
                         c"curr_scope->scope_id".as_ptr(),
                         c"ctx_scope_id".as_ptr(),
                         &raw const (*curr_scope).scope_id,
                         &raw const ctx_scope_id,
                     );
-                    let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_11, Message);
-                            rt::temp!(t_13, AssertHelper);
-                            Message::ctor(t_11.p());
-                            let a_12 = t_11.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_13.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                 285,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_13.live(), a_12);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
-                if vector_VariableDefinition::empty(&raw const (*curr_scope).variables) {
+                if VectorVariableDefinition::empty(&raw const (*curr_scope).variables) {
                     // Context variable emission was disabled for this scope (e.g., script
                     // scope, class scope, or a scope containing/enclosing direct eval).
                 } else {
-                    let local_count = ScopeInfo::ContextLocalCount(scope_info.op_arrow());
+                    let local_count = ScopeInfo::context_local_count(scope_info.arrow());
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::Compare_usize_usize(
+                        EqHelper::compare::<usize, usize>(
                             &raw mut gtest_ar,
                             c"curr_scope->variables.size()".as_ptr(),
                             c"static_cast<size_t>(local_count)".as_ptr(),
-                            &vector_VariableDefinition::size(&raw const (*curr_scope).variables),
+                            &VectorVariableDefinition::size(&raw const (*curr_scope).variables),
                             &(local_count as usize),
                         );
-                        let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
                             {
-                                rt::temp!(t_14, Message);
-                                rt::temp!(t_16, AssertHelper);
-                                Message::ctor(t_14.p());
-                                let a_15 = t_14.live() as *const Message;
-                                AssertHelper::ctor(
-                                    t_16.p(),
-                                    TestPartResult::kNonFatalFailure,
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
                                     c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                     293,
                                     AssertionResult::failure_message(&raw const gtest_ar),
                                 );
-                                AssertHelper::op_assign(t_16.live(), a_15);
+                                AssertHelper::assign(t_2.live(), a);
                             }
                         }
                     }
@@ -866,314 +939,313 @@ impl HeapSnapshotScopesTest {
                     let mut i: i32 = 0;
                     while i < local_count {
                         let var_def =
-                            vector_VariableDefinition::op_index_const(&raw const (*curr_scope).variables, i as usize);
+                            VectorVariableDefinition::index_const(&raw const (*curr_scope).variables, i as usize);
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::Compare_i32_i32(
+                            EqHelper::compare::<i32, i32>(
                                 &raw mut gtest_ar,
                                 c"var_def.slot_index".as_ptr(),
                                 c"i".as_ptr(),
                                 &raw const (*var_def).slot_index,
                                 &raw const i,
                             );
-                            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                 {
-                                    rt::temp!(t_17, Message);
-                                    rt::temp!(t_19, AssertHelper);
-                                    Message::ctor(t_17.p());
-                                    let a_18 = t_17.live() as *const Message;
-                                    AssertHelper::ctor(
-                                        t_19.p(),
-                                        TestPartResult::kNonFatalFailure,
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(
+                                        t_2.p(),
+                                        TestPartResultType::NonFatalFailure,
                                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                         299,
                                         AssertionResult::failure_message(&raw const gtest_ar),
                                     );
-                                    AssertHelper::op_assign(t_19.live(), a_18);
+                                    AssertHelper::assign(t_2.live(), a);
                                 }
                             }
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::Compare_string_i8_ptr(
+                            EqHelper::compare::<basic_string<i8>, *mut i8>(
                                 &raw mut gtest_ar,
                                 c"var_def.name".as_ptr(),
                                 c"scope_info->ContextInlinedLocalName(i)->ToCString().get()".as_ptr(),
                                 &raw const (*var_def).name,
-                                &rt::scoped(crate::src::objects::string::String_::ToCString(
-                                    ScopeInfo::ContextInlinedLocalName(scope_info.op_arrow(), i).op_arrow(),
+                                &rt::scoped(string::String::to_c_string(
+                                    ScopeInfo::context_inlined_local_name(scope_info.arrow(), i).arrow(),
                                     std::ptr::null_mut::<usize>(),
                                 ))
                                 .0
                                 .get(),
                             );
-                            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                 {
-                                    rt::temp!(t_20, Message);
-                                    rt::temp!(t_22, AssertHelper);
-                                    Message::ctor(t_20.p());
-                                    let a_21 = t_20.live() as *const Message;
-                                    AssertHelper::ctor(
-                                        t_22.p(),
-                                        TestPartResult::kNonFatalFailure,
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(
+                                        t_2.p(),
+                                        TestPartResultType::NonFatalFailure,
                                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                         301,
                                         AssertionResult::failure_message(&raw const gtest_ar),
                                     );
-                                    AssertHelper::op_assign(t_22.live(), a_21);
+                                    AssertHelper::assign(t_2.live(), a);
                                 }
                             }
                         }
-                        let slot_index = ScopeInfo::ContextHeaderLength(scope_info.op_arrow()).wrapping_add(i);
+                        let slot_index = ScopeInfo::context_header_length(scope_info.arrow()).wrapping_add(i);
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            CmpHelperLT_i32_i32(
+                            cmp_helper_lt_i32(
                                 &raw mut gtest_ar,
                                 c"slot_index".as_ptr(),
                                 c"ctx->length()".as_ptr(),
                                 &raw const slot_index,
-                                &crate::src::objects::contexts::Context::length(ctx.op_arrow()),
+                                &contexts::Context::length(ctx.arrow()),
                             );
-                            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                 {
-                                    rt::temp!(t_23, Message);
-                                    rt::temp!(t_25, AssertHelper);
-                                    Message::ctor(t_23.p());
-                                    let a_24 = t_23.live() as *const Message;
-                                    AssertHelper::ctor(
-                                        t_25.p(),
-                                        TestPartResult::kNonFatalFailure,
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(
+                                        t_2.p(),
+                                        TestPartResultType::NonFatalFailure,
                                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                         304,
                                         AssertionResult::failure_message(&raw const gtest_ar),
                                     );
-                                    AssertHelper::op_assign(t_25.live(), a_24);
+                                    AssertHelper::assign(t_2.live(), a);
                                 }
                             }
                         }
                         i = i.wrapping_add(1);
                     }
                 }
-                let ctx_entry = GetEntryFor_Tagged_HeapObject(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    (*this).snapshot_,
-                    ctx.base,
-                );
+                let ctx_entry = get_entry_for_heap_object(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), (*this).snapshot, ctx.base);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<HeapEntry>(
+                    cmp_helper_ne::<HeapEntry>(
                         &raw mut gtest_ar,
                         c"nullptr".as_ptr(),
                         c"ctx_entry".as_ptr(),
                         &std::ptr::null_mut::<rt::c_void>(),
                         &raw const ctx_entry,
                     );
-                    let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_26, Message);
-                            rt::temp!(t_28, AssertHelper);
-                            Message::ctor(t_26.p());
-                            let a_27 = t_26.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_28.p(),
-                                TestPartResult::kFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::FatalFailure,
                                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                 309,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_28.live(), a_27);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                         return;
                     }
                 }
-                let mut context_var_edges = vector_const_HeapGraphEdge_ptr::new();
-                let _context_var_edges = rt::guard(&raw mut context_var_edges);
+                rt::scoped!(VectorHeapGraphEdge, context_var_edges = VectorHeapGraphEdge::new());
                 let mut i: i32 = 0;
                 while i < HeapEntry::children_count(ctx_entry) {
                     let edge = HeapEntry::child_const(ctx_entry, i);
-                    if HeapGraphEdge::type_(edge) == HeapGraphEdge::kContextVariable {
-                        vector_const_HeapGraphEdge_ptr::__Cr_push_back_T_7444b(&raw mut context_var_edges, edge);
+                    if matches!(HeapGraphEdge::type_(edge), HeapGraphEdgeType::ContextVariable) {
+                        VectorHeapGraphEdge::push_back(&raw mut context_var_edges, edge);
                     }
                     i += 1;
                 }
-                if !vector_VariableDefinition::empty(&raw const (*curr_scope).variables) {
+                if !VectorVariableDefinition::empty(&raw const (*curr_scope).variables) {
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::Compare_usize_usize(
+                        EqHelper::compare::<usize, usize>(
                             &raw mut gtest_ar,
                             c"curr_scope->variables.size()".as_ptr(),
                             c"context_var_edges.size()".as_ptr(),
-                            &vector_VariableDefinition::size(&raw const (*curr_scope).variables),
-                            &vector_const_HeapGraphEdge_ptr::size(&raw const context_var_edges),
+                            &VectorVariableDefinition::size(&raw const (*curr_scope).variables),
+                            &VectorHeapGraphEdge::size(&raw const context_var_edges),
                         );
-                        let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
                             {
-                                rt::temp!(t_29, Message);
-                                rt::temp!(t_31, AssertHelper);
-                                Message::ctor(t_29.p());
-                                let a_30 = t_29.live() as *const Message;
-                                AssertHelper::ctor(
-                                    t_31.p(),
-                                    TestPartResult::kFatalFailure,
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::FatalFailure,
                                     c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                     318,
                                     AssertionResult::failure_message(&raw const gtest_ar),
                                 );
-                                AssertHelper::op_assign(t_31.live(), a_30);
+                                AssertHelper::assign(t_2.live(), a);
                             }
                             return;
                         }
                     }
                     let mut i: usize = 0;
-                    while i < vector_const_HeapGraphEdge_ptr::size(&raw const context_var_edges) {
+                    while i < VectorHeapGraphEdge::size(&raw const context_var_edges) {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::Compare_string_const_i8_ptr(
+                            EqHelper::compare::<basic_string<i8>, *const i8>(
                                 &raw mut gtest_ar,
                                 c"curr_scope->variables[i].name".as_ptr(),
                                 c"context_var_edges[i]->name()".as_ptr(),
-                                &raw const (*vector_VariableDefinition::op_index_const(
+                                &raw const (*VectorVariableDefinition::index_const(
                                     &raw const (*curr_scope).variables,
                                     i,
                                 ))
                                 .name,
-                                &HeapGraphEdge::name(*vector_const_HeapGraphEdge_ptr::op_index(
-                                    &raw mut context_var_edges,
-                                    i,
-                                )),
+                                &HeapGraphEdge::name(*VectorHeapGraphEdge::index(&raw mut context_var_edges, i)),
                             );
-                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                 {
-                                    rt::temp!(t_32, Message);
-                                    rt::temp!(t_34, AssertHelper);
-                                    Message::ctor(t_32.p());
-                                    let a_33 = t_32.live() as *const Message;
-                                    AssertHelper::ctor(
-                                        t_34.p(),
-                                        TestPartResult::kNonFatalFailure,
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(
+                                        t_2.p(),
+                                        TestPartResultType::NonFatalFailure,
                                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                         321,
                                         AssertionResult::failure_message(&raw const gtest_ar),
                                     );
-                                    AssertHelper::op_assign(t_34.live(), a_33);
+                                    AssertHelper::assign(t_2.live(), a);
                                 }
                             }
                         }
                         i += 1;
                     }
                 }
-                if !IsNativeContext_Tagged_HeapObject(
-                    crate::src::objects::contexts::Context::previous(ctx.op_arrow()).base,
-                ) {
-                    let prev_edge = GetNamedEdge(ctx_entry, c"previous".as_ptr());
+                if !is_native_context_heap_object(contexts::Context::previous(ctx.arrow()).base) {
+                    let prev_edge = get_named_edge(ctx_entry, c"previous".as_ptr());
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<HeapGraphEdge>(
+                        cmp_helper_ne::<HeapGraphEdge>(
                             &raw mut gtest_ar,
                             c"nullptr".as_ptr(),
                             c"prev_edge".as_ptr(),
                             &std::ptr::null_mut::<rt::c_void>(),
                             &raw const prev_edge,
                         );
-                        let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
                             {
-                                rt::temp!(t_35, Message);
-                                rt::temp!(t_37, AssertHelper);
-                                Message::ctor(t_35.p());
-                                let a_36 = t_35.live() as *const Message;
-                                AssertHelper::ctor(
-                                    t_37.p(),
-                                    TestPartResult::kFatalFailure,
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::FatalFailure,
                                     c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                     326,
                                     AssertionResult::failure_message(&raw const gtest_ar),
                                 );
-                                AssertHelper::op_assign(t_37.live(), a_36);
+                                AssertHelper::assign(t_2.live(), a);
                             }
                             return;
                         }
                     }
-                    let prev_entry = GetEntryFor_Tagged_HeapObject(
-                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                        (*this).snapshot_,
-                        crate::src::objects::contexts::Context::previous(ctx.op_arrow()).base,
-                    );
+                    let prev_entry =
+                        get_entry_for_heap_object(
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::i_isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >,
+                            ),
+                            (*this).snapshot,
+                            contexts::Context::previous(ctx.arrow()).base,
+                        );
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_1ea39::<HeapEntry>(
+                        EqHelper::compare::<*const HeapEntry, *mut HeapEntry>(
                             &raw mut gtest_ar,
                             c"prev_entry".as_ptr(),
                             c"prev_edge->to()".as_ptr(),
                             &raw const prev_entry,
                             &HeapGraphEdge::to(prev_edge),
                         );
-                        let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
                             {
-                                rt::temp!(t_38, Message);
-                                rt::temp!(t_40, AssertHelper);
-                                Message::ctor(t_38.p());
-                                let a_39 = t_38.live() as *const Message;
-                                AssertHelper::ctor(
-                                    t_40.p(),
-                                    TestPartResult::kNonFatalFailure,
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
                                     c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                     329,
                                     AssertionResult::failure_message(&raw const gtest_ar),
                                 );
-                                AssertHelper::op_assign(t_40.live(), a_39);
+                                AssertHelper::assign(t_2.live(), a);
                             }
                         }
                     }
                 }
                 curr_scope = (*curr_scope).parent;
             }
-            ctx = crate::src::objects::contexts::Context::previous(ctx.op_arrow());
+            ctx = contexts::Context::previous(ctx.arrow());
         }
         while !curr_scope.is_null() {
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(vector_VariableDefinition::empty(
-                        &raw const (*curr_scope).variables,
-                    )),
-                    expected_result: true,
-                };
-                let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(VectorVariableDefinition::empty(
+                            &raw const (*curr_scope).variables
+                        )),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_41, Message);
-                        rt::temp!(t_44, basic_string<i8>);
-                        rt::temp!(t_43, AssertHelper);
-                        Message::ctor(t_41.p());
-                        let a_42 = t_41.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_43.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                                __size_: 62,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                                __size: 62,
                                 _of: std::marker::PhantomData,
                             },
                             336,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_44.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"curr_scope->variables.empty()".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_44.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_43.live(), a_42);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
@@ -1182,12 +1254,12 @@ impl HeapSnapshotScopesTest {
     }
 
     #[inline]
-    pub unsafe fn FindScopeById(this: *const Self, id: SnapshotScopeId) -> *const SnapshotSourceScopeData {
+    pub unsafe fn find_scope_by_id(this: *const Self, id: SnapshotScopeId) -> *const SnapshotSourceScopeData {
         for scope in rt::each(
-            vector_SnapshotSourceScopeData::begin_const(&raw const (*this).scopes_).__i_,
-            vector_SnapshotSourceScopeData::end_const(&raw const (*this).scopes_).__i_,
+            VectorSnapshotSourceScopeDataAllocator::begin_const(&raw const (*this).scopes).__i,
+            VectorSnapshotSourceScopeDataAllocator::end_const(&raw const (*this).scopes).__i,
         ) {
-            if (*scope).id.op_eq(id) {
+            if (*scope).id.eq(id) {
                 return scope;
             }
         }
@@ -1195,75 +1267,65 @@ impl HeapSnapshotScopesTest {
     }
 
     #[inline]
-    pub unsafe fn GetScopeId(this: *mut Self, function_entry: *const HeapEntry) -> SnapshotScopeId {
-        let shared_edge = GetNamedEdge(function_entry, c"shared".as_ptr());
+    pub unsafe fn get_scope_id_heap_entry(this: *mut Self, function_entry: *const HeapEntry) -> SnapshotScopeId {
+        let shared_edge = get_named_edge(function_entry, c"shared".as_ptr());
         let shared_entry: *const HeapEntry =
             if !shared_edge.is_null() { HeapGraphEdge::to(shared_edge) } else { function_entry };
-        let script_edge = GetNamedEdge(shared_entry, c"script".as_ptr());
-        rt::check!(!script_edge.is_null(), V8_Fatal, c"(script_edge) != nullptr");
+        let script_edge = get_named_edge(shared_entry, c"script".as_ptr());
+        check_not_null!(script_edge, c"(script_edge) != nullptr");
         let script_entry = HeapGraphEdge::to(script_edge) as *const HeapEntry;
-        let mut scope_id = GetIntEdge(shared_entry, c"scope_id".as_ptr());
-        rt::check!(scope_id.base.base.base.base.base.__Cr_has_value_const_bef97(), V8_Fatal, c"scope_id.has_value()");
+        let mut scope_id = get_int_edge(shared_entry, c"scope_id".as_ptr());
+        check!(scope_id.base.base.base.base.base.has_value(), c"scope_id.has_value()");
         SnapshotScopeId {
             script_node_index: HeapEntry::index(script_entry),
-            scope_id: *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut scope_id),
+            scope_id: *optional::<i32>::deref_mut(&raw mut scope_id),
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_Basic_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
+
+pub static HEAP_SNAPSHOT_SCOPES_TEST_VTABLE: rt::Const<(rt::VTable<HeapSnapshotScopesTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: HeapSnapshotScopesTestVtable {
+            destroy: HeapSnapshotScopesTest::destroy,
+            delete: |p0| unsafe {
+                HeapSnapshotScopesTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_Basic_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_Basic_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_Basic_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_Basic_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_Basic_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_Basic_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_Basic_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct HeapSnapshotScopesTestBasicTest {
+    pub base: HeapSnapshotScopesTest,
 }
 
-pub static HeapSnapshotScopesTest_Basic_Test_VTABLE: rt::Const<
-    (rt::VTable<HeapSnapshotScopesTest_Basic_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_Basic_Test_vtable {
-        destroy: HeapSnapshotScopesTest_Basic_Test::dtor,
-        delete: |p0| unsafe {
-            HeapSnapshotScopesTest_Basic_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_Basic_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl HeapSnapshotScopesTest_Basic_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_Basic_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer(a) {\n  let b = 1;\n  b = 2;\n  {\n    let blockScoped = 3;\n    b = blockScoped;\n  }\n  function inner(c) {\n    let d = 2;\n    return a + b + c + d;\n  }\n  return inner;\n}\nouter(10);\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestBasicTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function outer(a) {\n  let b = 1;\n  b = 2;\n  {\n    let blockScoped = 3;\n    b = blockScoped;\n  }\n  function inner(c) {\n    let d = 2;\n    return a + b + c + d;\n  }\n  return inner;\n}\nouter(10);\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<HeapEntry>(
+            cmp_helper_ne::<HeapEntry>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner->script_entry".as_ptr(),
@@ -1273,18 +1335,18 @@ impl HeapSnapshotScopesTest_Basic_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         392,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -1292,142 +1354,139 @@ impl HeapSnapshotScopesTest_Basic_Test {
         let outer = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         395,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"outer->children.size()".as_ptr(),
                 &2,
-                &vector_d269::size(&raw const (*outer).children),
+                &VectorSnapshotSourceScopeDataPtrAllocator::size(&raw const (*outer).children),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         396,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
+            EqHelper::compare::<*const SnapshotSourceScopeData, *const SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"inner".as_ptr(),
                 c"outer->children[0]".as_ptr(),
                 &raw const inner,
-                vector_d269::op_index_const(&raw const (*outer).children, 0),
+                VectorSnapshotSourceScopeDataPtrAllocator::index_const(&raw const (*outer).children, 0),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         397,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let block_scope = *vector_d269::op_index_const(&raw const (*outer).children, 1);
+        let block_scope = *VectorSnapshotSourceScopeDataPtrAllocator::index_const(&raw const (*outer).children, 1);
         let var_a: *const VariableDefinition = {
-            rt::temp!(t_13, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_13.p(), c"a".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_13.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"a".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         let var_b: *const VariableDefinition = {
-            rt::temp!(t_14, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_14.p(), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_14.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
-        AssertUses(
+        assert_uses(
             var_a,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
         // Currently all uses of a context variable are added. Even if its within the
         // defining function.
-        AssertUses(
+        assert_uses(
             var_b,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[outer, block_scope, inner] as *const [*const SnapshotSourceScopeData; 3]
+                __begin: &[outer, block_scope, inner] as *const [*const SnapshotSourceScopeData; 3]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 3,
+                __size: 3,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_Basic_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_Basic_Test_test_info_() {
-    *HeapSnapshotScopesTest_Basic_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_b51d_6b51d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestBasicTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Basic".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1438,312 +1497,311 @@ pub unsafe fn start_HeapSnapshotScopesTest_Basic_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 373,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 373,
             ),
-            __Cr_unique_ptr_b51d_6b51d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_Basic_Test>>(TestFactoryImpl::<
-                    HeapSnapshotScopesTest_Basic_Test,
-                >::internal_new_0972a(
-                ));
+            UniquePtrHeapSnapshotScopesTestBasicTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestBasicTest>>(
+                    TestFactoryImplVtable::<HeapSnapshotScopesTestBasicTest>::new_heap_snapshot_scopes_test_basic_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_Basic_Test {
+impl HeapSnapshotScopesTestBasicTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_BASIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ClosesOverVariable_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestBasicTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestBasicTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestBasicTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestBasicTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestBasicTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestBasicTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestBasicTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ClosesOverVariable_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_ClosesOverVariable_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_ClosesOverVariable_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_ClosesOverVariable_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_ClosesOverVariable_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_ClosesOverVariable_Test),
-    pub Setup:
-        unsafe fn(*mut HeapSnapshotScopesTest_ClosesOverVariable_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_ClosesOverVariable_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_ClosesOverVariable_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static HEAP_SNAPSHOT_SCOPES_TEST_BASIC_TEST_VTABLE: rt::Const<
+    (rt::VTable<HeapSnapshotScopesTestBasicTestVtable>,),
+> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_ClosesOverVariable_Test_vtable {
-        destroy: HeapSnapshotScopesTest_ClosesOverVariable_Test::dtor,
+    slots: HeapSnapshotScopesTestBasicTestVtable {
+        destroy: HeapSnapshotScopesTestBasicTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_ClosesOverVariable_Test::dtor(p0);
+            HeapSnapshotScopesTestBasicTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_ClosesOverVariable_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestBasicTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_ClosesOverVariable_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_ClosesOverVariable_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestClosesOverVariableTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let captured = 1;\n  let blockCaptured = 2;\n  let stackOnly = 3;\n  return function inner() {\n    {\n      let blockScoped = 4;\n      blockCaptured += blockScoped;\n    }\n    return captured;\n  };\n}\nouter();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestClosesOverVariableTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let captured = 1;\n  let blockCaptured = 2;\n  let stackOnly = 3;\n  return function inner() {\n    {\n      let blockScoped = 4;\n      blockCaptured += blockScoped;\n    }\n    return captured;\n  };\n}\nouter();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"inner_scope->children.size()".as_ptr(),
                 &1,
-                &vector_d269::size(&raw const (*inner_scope).children),
+                &VectorSnapshotSourceScopeDataPtrAllocator::size(&raw const (*inner_scope).children),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         428,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        let block_scope = *vector_d269::op_index_const(&raw const (*inner_scope).children, 0);
+        let block_scope =
+            *VectorSnapshotSourceScopeDataPtrAllocator::index_const(&raw const (*inner_scope).children, 0);
         let outer = (*inner_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         432,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let captured: *const VariableDefinition = {
-            rt::temp!(t_7, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_7.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_7.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"captured->slot_index".as_ptr(),
                 &0,
                 &raw const (*captured).slot_index,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         434,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
         let block_captured: *const VariableDefinition = {
-            rt::temp!(t_11, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_11.p(), c"blockCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_11.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"blockCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"block_captured->slot_index".as_ptr(),
                 &1,
                 &raw const (*block_captured).slot_index,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         439,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             block_captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[block_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[block_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_15, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer->FindVariable(\"stackOnly\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(outer, {
-                        <basic_string<i8>>::ctor_0(t_15.p(), c"stackOnly".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_15.live()
+                    SnapshotSourceScopeData::find_variable(outer, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"stackOnly".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         442,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_19, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"block_scope->FindVariable(\"blockScoped\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(block_scope, {
-                        <basic_string<i8>>::ctor_0(t_19.p(), c"blockScoped".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_19.live()
+                    SnapshotSourceScopeData::find_variable(block_scope, {
+                        <basic_string<i8>>::construct_with_s(
+                            t.p(),
+                            c"blockScoped".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_22.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         443,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_22.live(), a_21);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_ClosesOverVariable_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CLOSES_OVER_VARIABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_ClosesOverVariable_Test_test_info_() {
-    *HeapSnapshotScopesTest_ClosesOverVariable_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_closes_over_variable_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_CLOSES_OVER_VARIABLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e8c1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestClosesOverVariableTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ClosesOverVariable".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1754,114 +1812,83 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClosesOverVariable_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 409,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 409,
             ),
-            unique_ptr_e8c1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ClosesOverVariable_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_ClosesOverVariable_Test>::internal_new_4801f(),
-                );
+            UniquePtrHeapSnapshotScopesTestClosesOverVariableTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestClosesOverVariableTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestClosesOverVariableTest>::new_heap_snapshot_scopes_test_closes_over_variable_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_ClosesOverVariable_Test {
+impl HeapSnapshotScopesTestClosesOverVariableTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_CLOSES_OVER_VARIABLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_UsesInDifferentClosures_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestClosesOverVariableTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestClosesOverVariableTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestClosesOverVariableTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestClosesOverVariableTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestClosesOverVariableTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestClosesOverVariableTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestClosesOverVariableTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_UsesInDifferentClosures_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_UsesInDifferentClosures_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_UsesInDifferentClosures_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_UsesInDifferentClosures_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_UsesInDifferentClosures_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_UsesInDifferentClosures_Test),
-    pub Setup:
-        unsafe fn(*mut HeapSnapshotScopesTest_UsesInDifferentClosures_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_UsesInDifferentClosures_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_UsesInDifferentClosures_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CLOSES_OVER_VARIABLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestClosesOverVariableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_UsesInDifferentClosures_Test_vtable {
-        destroy: HeapSnapshotScopesTest_UsesInDifferentClosures_Test::dtor,
+    slots: HeapSnapshotScopesTestClosesOverVariableTestVtable {
+        destroy: HeapSnapshotScopesTestClosesOverVariableTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_UsesInDifferentClosures_Test::dtor(p0);
+            HeapSnapshotScopesTestClosesOverVariableTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_UsesInDifferentClosures_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestClosesOverVariableTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_UsesInDifferentClosures_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_UsesInDifferentClosures_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestUsesInDifferentClosuresTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let funcs = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let captured = 1;\n  function first() {\n    return captured + captured;\n  }\n  const second = () => captured;\n  return [first, second];\n}\nouter();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let first_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
-                    0,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let second_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
-                    1,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let first = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            first_fn.internal_op_deref_const_6bcd5(),
-        );
-        let second = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            second_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestUsesInDifferentClosuresTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let funcs = HeapSnapshotScopesTest::run_js_for_object::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let captured = 1;\n  function first() {\n    return captured + captured;\n  }\n  const second = () => captured;\n  return [first, second];\n}\nouter();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let first_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(funcs), 0).to_handle_checked()));
+        let second_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(funcs), 1).to_handle_checked()));
+        let first =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, first_fn.deref());
+        let second =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, second_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
+            EqHelper::compare::<*const SnapshotSourceScopeData, *const SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"first->parent".as_ptr(),
                 c"second->parent".as_ptr(),
@@ -1871,93 +1898,88 @@ impl HeapSnapshotScopesTest_UsesInDifferentClosures_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         468,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let outer = (*first).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         470,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let captured: *const VariableDefinition = {
-            rt::temp!(t_7, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_7.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_7.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
-        AssertUses(
+        assert_uses(
             captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[first, first, second] as *const [*const SnapshotSourceScopeData; 3]
+                __begin: &[first, first, second] as *const [*const SnapshotSourceScopeData; 3]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 3,
+                __size: 3,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            first_fn,
-        );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            second_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, first_fn);
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, second_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_UsesInDifferentClosures_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_USES_IN_DIFFERENT_CLOSURES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_UsesInDifferentClosures_Test_test_info_() {
-    *HeapSnapshotScopesTest_UsesInDifferentClosures_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_uses_in_different_closures_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_USES_IN_DIFFERENT_CLOSURES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f399);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestUsesInDifferentClosuresTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"UsesInDifferentClosures".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1968,158 +1990,158 @@ pub unsafe fn start_HeapSnapshotScopesTest_UsesInDifferentClosures_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 447,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 447,
             ),
-            unique_ptr_f399::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_UsesInDifferentClosures_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_UsesInDifferentClosures_Test>::internal_new_8edb0(),
-                );
+            UniquePtrHeapSnapshotScopesTestUsesInDifferentClosuresTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestUsesInDifferentClosuresTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestUsesInDifferentClosuresTest>::new_heap_snapshot_scopes_test_uses_in_different_closures_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_UsesInDifferentClosures_Test {
+impl HeapSnapshotScopesTestUsesInDifferentClosuresTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_USES_IN_DIFFERENT_CLOSURES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_FreeVariables_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestUsesInDifferentClosuresTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestUsesInDifferentClosuresTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestUsesInDifferentClosuresTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestUsesInDifferentClosuresTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestUsesInDifferentClosuresTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestUsesInDifferentClosuresTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestUsesInDifferentClosuresTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_FreeVariables_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_FreeVariables_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_FreeVariables_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_FreeVariables_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_FreeVariables_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_FreeVariables_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_FreeVariables_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_FreeVariables_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_FreeVariables_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_USES_IN_DIFFERENT_CLOSURES_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestUsesInDifferentClosuresTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_FreeVariables_Test_vtable {
-        destroy: HeapSnapshotScopesTest_FreeVariables_Test::dtor,
+    slots: HeapSnapshotScopesTestUsesInDifferentClosuresTestVtable {
+        destroy: HeapSnapshotScopesTestUsesInDifferentClosuresTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_FreeVariables_Test::dtor(p0);
+            HeapSnapshotScopesTestUsesInDifferentClosuresTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_FreeVariables_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestUsesInDifferentClosuresTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_FreeVariables_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_FreeVariables_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestFreeVariablesTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let arrow = HeapSnapshotScopesTest::RunJSForClosure(
+impl HeapSnapshotScopesTestFreeVariablesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let arrow = HeapSnapshotScopesTest::run_js_for_closure(
             this as *mut HeapSnapshotScopesTest,
             c"function outer() {\n  return () => missing + missing;\n}\nouter();\n".as_ptr(),
         );
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            arrow.internal_op_deref_const_6bcd5(),
-        );
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let arrow_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, arrow.deref());
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(vector_VariableDefinition::empty(
-                    &raw const (*arrow_scope).variables,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(VectorVariableDefinition::empty(
+                        &raw const (*arrow_scope).variables
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            __size_: 62,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                            __size: 62,
                             _of: std::marker::PhantomData,
                         },
                         487,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"arrow_scope->variables.empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(vector_pair_i32_i32::empty(
-                    &raw const (*arrow_scope).uses,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(VectorI32PairAllocatorI32::empty(
+                        &raw const (*arrow_scope).uses
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            __size_: 62,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                            __size: 62,
                             _of: std::marker::PhantomData,
                         },
                         488,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"arrow_scope->uses.empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
@@ -2128,18 +2150,22 @@ impl HeapSnapshotScopesTest_FreeVariables_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<SnapshotSourceScopeData>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindScopeWithContextVarInScript(arrow_scope, \"missing\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    HeapSnapshotScopesTest::FindScopeWithContextVarInScript(
+                    HeapSnapshotScopesTest::find_scope_with_context_var_in_script(
                         this as *const HeapSnapshotScopesTest,
                         arrow_scope,
                         {
-                            <basic_string<i8>>::ctor_0(t_9.p(), c"missing".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t_9.live()
+                            <basic_string<i8>>::construct_with_s(
+                                t.p(),
+                                c"missing".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t.live()
                         },
                     ),
                 );
@@ -2147,129 +2173,124 @@ impl HeapSnapshotScopesTest_FreeVariables_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         492,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(this as *mut HeapSnapshotScopesTest, arrow);
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, arrow);
     }
 }
 
-pub static HeapSnapshotScopesTest_FreeVariables_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_FREE_VARIABLES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_FreeVariables_Test_test_info_() {
-    *HeapSnapshotScopesTest_FreeVariables_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_39b8);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"FreeVariables".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        478,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_HeapSnapshotScopesTest(),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+pub unsafe fn start_heap_snapshot_scopes_test_free_variables_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_FREE_VARIABLES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestFreeVariablesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"FreeVariables".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     478,
-                ),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                    478,
-                ),
-                unique_ptr_39b8::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_FreeVariables_Test>>(
-                        TestFactoryImpl::<HeapSnapshotScopesTest_FreeVariables_Test>::internal_new_7b1a0(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                478,
+            ),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                478,
+            ),
+            UniquePtrHeapSnapshotScopesTestFreeVariablesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestFreeVariablesTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestFreeVariablesTest>::new_heap_snapshot_scopes_test_free_variables_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl HeapSnapshotScopesTest_FreeVariables_Test {
+impl HeapSnapshotScopesTestFreeVariablesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_FREE_VARIABLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_GlobalVariables_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestFreeVariablesTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestFreeVariablesTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestFreeVariablesTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestFreeVariablesTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestFreeVariablesTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestFreeVariablesTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestFreeVariablesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_GlobalVariables_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_GlobalVariables_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_GlobalVariables_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_GlobalVariables_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_GlobalVariables_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_GlobalVariables_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_GlobalVariables_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_GlobalVariables_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_GlobalVariables_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_FREE_VARIABLES_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestFreeVariablesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_GlobalVariables_Test_vtable {
-        destroy: HeapSnapshotScopesTest_GlobalVariables_Test::dtor,
+    slots: HeapSnapshotScopesTestFreeVariablesTestVtable {
+        destroy: HeapSnapshotScopesTestFreeVariablesTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_GlobalVariables_Test::dtor(p0);
+            HeapSnapshotScopesTestFreeVariablesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_GlobalVariables_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestFreeVariablesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_GlobalVariables_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_GlobalVariables_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestGlobalVariablesTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"let scriptLet = 1;\nconst scriptConst = 2;\nvar scriptVar = 3;\nfunction inner() {\n  return scriptLet + scriptConst + scriptVar;\n}\ninner;\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestGlobalVariablesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"let scriptLet = 1;\nconst scriptConst = 2;\nvar scriptVar = 3;\nfunction inner() {\n  return scriptLet + scriptConst + scriptVar;\n}\ninner;\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         // Script scope contains global lexical variables (let and const) that can be
         // accessed across different scripts, for which uses are not tracked.
         // Therefore, context variables are omitted for script scopes to disable dead
@@ -2277,7 +2298,7 @@ impl HeapSnapshotScopesTest_GlobalVariables_Test {
         let script_scope = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"script_scope".as_ptr(),
@@ -2287,141 +2308,140 @@ impl HeapSnapshotScopesTest_GlobalVariables_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         514,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"script_scope->depth".as_ptr(),
                 &0,
                 &raw const (*script_scope).depth,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         515,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
+            EqHelper::compare_mutrtcvoid_const::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"script_scope->parent".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
                 (*script_scope).parent,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         516,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(vector_VariableDefinition::empty(
-                    &raw const (*script_scope).variables,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(VectorVariableDefinition::empty(
+                        &raw const (*script_scope).variables
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_13, basic_string<i8>);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            __size_: 62,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                            __size: 62,
                             _of: std::marker::PhantomData,
                         },
                         517,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_13.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"script_scope->variables.empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_13.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_GlobalVariables_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_GLOBAL_VARIABLES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_GlobalVariables_Test_test_info_() {
-    *HeapSnapshotScopesTest_GlobalVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_global_variables_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_GLOBAL_VARIABLES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_f35f_ef35f);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestGlobalVariablesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"GlobalVariables".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2432,85 +2452,80 @@ pub unsafe fn start_HeapSnapshotScopesTest_GlobalVariables_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 496,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 496,
             ),
-            __Cr_unique_ptr_f35f_ef35f::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_GlobalVariables_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_GlobalVariables_Test>::internal_new_b1be9(),
-                );
+            UniquePtrHeapSnapshotScopesTestGlobalVariablesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestGlobalVariablesTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestGlobalVariablesTest>::new_heap_snapshot_scopes_test_global_variables_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_GlobalVariables_Test {
+impl HeapSnapshotScopesTestGlobalVariablesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_GLOBAL_VARIABLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_FunctionVarCaptured_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestGlobalVariablesTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestGlobalVariablesTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestGlobalVariablesTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestGlobalVariablesTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestGlobalVariablesTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestGlobalVariablesTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestGlobalVariablesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_FunctionVarCaptured_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_FunctionVarCaptured_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_FunctionVarCaptured_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_FunctionVarCaptured_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_FunctionVarCaptured_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_FunctionVarCaptured_Test),
-    pub Setup:
-        unsafe fn(*mut HeapSnapshotScopesTest_FunctionVarCaptured_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_FunctionVarCaptured_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_FunctionVarCaptured_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_GLOBAL_VARIABLES_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestGlobalVariablesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_FunctionVarCaptured_Test_vtable {
-        destroy: HeapSnapshotScopesTest_FunctionVarCaptured_Test::dtor,
+    slots: HeapSnapshotScopesTestGlobalVariablesTestVtable {
+        destroy: HeapSnapshotScopesTestGlobalVariablesTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_FunctionVarCaptured_Test::dtor(p0);
+            HeapSnapshotScopesTestGlobalVariablesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_FunctionVarCaptured_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestGlobalVariablesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_FunctionVarCaptured_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_FunctionVarCaptured_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestFunctionVarCapturedTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  var varCaptured = 1;\n  let letCaptured = 2;\n  const constCaptured = 3;\n  var varUnused = 4;\n  return function inner() {\n    return varCaptured + letCaptured + constCaptured;\n  };\n}\nouter();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestFunctionVarCapturedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  var varCaptured = 1;\n  let letCaptured = 2;\n  const constCaptured = 3;\n  var varUnused = 4;\n  return function inner() {\n    return varCaptured + letCaptured + constCaptured;\n  };\n}\nouter();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         let outer = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
@@ -2520,120 +2535,117 @@ impl HeapSnapshotScopesTest_FunctionVarCaptured_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         538,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let var: *const VariableDefinition = {
-            rt::temp!(t_4, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_4.p(), c"varCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_4.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"varCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         let let_var: *const VariableDefinition = {
-            rt::temp!(t_5, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_5.p(), c"letCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_5.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"letCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         let const_var: *const VariableDefinition = {
-            rt::temp!(t_6, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_6.p(), c"constCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_6.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"constCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer->FindVariable(\"varUnused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(outer, {
-                        <basic_string<i8>>::ctor_0(t_7.p(), c"varUnused".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_7.live()
+                    SnapshotSourceScopeData::find_variable(outer, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"varUnused".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         542,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        AssertUses(
+        assert_uses(
             let_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        AssertUses(
+        assert_uses(
             const_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_FunctionVarCaptured_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_FUNCTION_VAR_CAPTURED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_FunctionVarCaptured_Test_test_info_() {
-    *HeapSnapshotScopesTest_FunctionVarCaptured_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_function_var_captured_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_FUNCTION_VAR_CAPTURED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7882);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestFunctionVarCapturedTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FunctionVarCaptured".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2644,97 +2656,81 @@ pub unsafe fn start_HeapSnapshotScopesTest_FunctionVarCaptured_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 521,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 521,
             ),
-            unique_ptr_7882::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_FunctionVarCaptured_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_FunctionVarCaptured_Test>::internal_new_daced(),
-                );
+            UniquePtrHeapSnapshotScopesTestFunctionVarCapturedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestFunctionVarCapturedTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestFunctionVarCapturedTest>::new_heap_snapshot_scopes_test_function_var_captured_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_FunctionVarCaptured_Test {
+impl HeapSnapshotScopesTestFunctionVarCapturedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_FUNCTION_VAR_CAPTURED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ForOfBodyScope_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestFunctionVarCapturedTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestFunctionVarCapturedTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestFunctionVarCapturedTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestFunctionVarCapturedTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestFunctionVarCapturedTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestFunctionVarCapturedTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestFunctionVarCapturedTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ForOfBodyScope_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_ForOfBodyScope_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_ForOfBodyScope_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_ForOfBodyScope_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_ForOfBodyScope_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_ForOfBodyScope_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_ForOfBodyScope_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_ForOfBodyScope_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_ForOfBodyScope_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_FUNCTION_VAR_CAPTURED_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestFunctionVarCapturedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_ForOfBodyScope_Test_vtable {
-        destroy: HeapSnapshotScopesTest_ForOfBodyScope_Test::dtor,
+    slots: HeapSnapshotScopesTestFunctionVarCapturedTestVtable {
+        destroy: HeapSnapshotScopesTestFunctionVarCapturedTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_ForOfBodyScope_Test::dtor(p0);
+            HeapSnapshotScopesTestFunctionVarCapturedTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_ForOfBodyScope_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestFunctionVarCapturedTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_ForOfBodyScope_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestForOfBodyScopeTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let closures = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function makeClosures() {\n  const closures = [];\n  for (const item of [1, 2]) {\n    const captured = {item};\n    const unused = 42;\n    closures.push(function blockInner() {\n      return captured;\n    });\n  }\n  return closures;\n}\nmakeClosures();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let block_inner_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(closures),
-                    0,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let block_inner = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            block_inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestForOfBodyScopeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let closures = HeapSnapshotScopesTest::run_js_for_object::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function makeClosures() {\n  const closures = [];\n  for (const item of [1, 2]) {\n    const captured = {item};\n    const unused = 42;\n    closures.push(function blockInner() {\n      return captured;\n    });\n  }\n  return closures;\n}\nmakeClosures();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let block_inner_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(closures), 0).to_handle_checked()));
+        let block_inner =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, block_inner_fn.deref());
         let body_scope = (*block_inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"body_scope".as_ptr(),
@@ -2744,65 +2740,65 @@ impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         572,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let captured: *const VariableDefinition = {
-            rt::temp!(t_4, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_4.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(body_scope, t_4.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(body_scope, t.live())
         };
-        AssertUses(
+        assert_uses(
             captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[block_inner] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[block_inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"body_scope->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(body_scope, {
-                        <basic_string<i8>>::ctor_0(t_5.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_5.live()
+                    SnapshotSourceScopeData::find_variable(body_scope, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_6, Message);
-                    rt::temp!(t_8, AssertHelper);
-                    Message::ctor(t_6.p());
-                    let a_7 = t_6.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_8.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         575,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_8.live(), a_7);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -2811,28 +2807,28 @@ impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
         let loop_scope = (*body_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"loop_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const loop_scope,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_11.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         580,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -2840,99 +2836,96 @@ impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_12, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"loop_scope->FindVariable(\"item\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(loop_scope, {
-                        <basic_string<i8>>::ctor_0(t_12.p(), c"item".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_12.live()
+                    SnapshotSourceScopeData::find_variable(loop_scope, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"item".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         581,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<SnapshotSourceScopeData>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindScopeWithContextVarInScript(body_scope, \"item\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    HeapSnapshotScopesTest::FindScopeWithContextVarInScript(
+                    HeapSnapshotScopesTest::find_scope_with_context_var_in_script(
                         this as *const HeapSnapshotScopesTest,
                         body_scope,
                         {
-                            <basic_string<i8>>::ctor_0(t_16.p(), c"item".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t_16.live()
+                            <basic_string<i8>>::construct_with_s(t.p(), c"item".as_ptr(), rt::zeroed!(allocator<i8>));
+                            t.live()
                         },
                     ),
                 );
             }
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         582,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            block_inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, block_inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_ForOfBodyScope_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_FOR_OF_BODY_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_ForOfBodyScope_Test_test_info_() {
-    *HeapSnapshotScopesTest_ForOfBodyScope_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_for_of_body_scope_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_FOR_OF_BODY_SCOPE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f904);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestForOfBodyScopeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ForOfBodyScope".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2943,98 +2936,81 @@ pub unsafe fn start_HeapSnapshotScopesTest_ForOfBodyScope_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 550,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 550,
             ),
-            unique_ptr_f904::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ForOfBodyScope_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_ForOfBodyScope_Test>::internal_new_02aca(),
-                );
+            UniquePtrHeapSnapshotScopesTestForOfBodyScopeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestForOfBodyScopeTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestForOfBodyScopeTest>::new_heap_snapshot_scopes_test_for_of_body_scope_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
+impl HeapSnapshotScopesTestForOfBodyScopeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_FOR_OF_BODY_SCOPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ForOfIterationVariable_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestForOfBodyScopeTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestForOfBodyScopeTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestForOfBodyScopeTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestForOfBodyScopeTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestForOfBodyScopeTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestForOfBodyScopeTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestForOfBodyScopeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ForOfIterationVariable_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_ForOfIterationVariable_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_ForOfIterationVariable_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_ForOfIterationVariable_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_ForOfIterationVariable_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_ForOfIterationVariable_Test),
-    pub Setup:
-        unsafe fn(*mut HeapSnapshotScopesTest_ForOfIterationVariable_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_ForOfIterationVariable_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_ForOfIterationVariable_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_FOR_OF_BODY_SCOPE_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestForOfBodyScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_ForOfIterationVariable_Test_vtable {
-        destroy: HeapSnapshotScopesTest_ForOfIterationVariable_Test::dtor,
+    slots: HeapSnapshotScopesTestForOfBodyScopeTestVtable {
+        destroy: HeapSnapshotScopesTestForOfBodyScopeTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_ForOfIterationVariable_Test::dtor(p0);
+            HeapSnapshotScopesTestForOfBodyScopeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_ForOfIterationVariable_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestForOfBodyScopeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_ForOfIterationVariable_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_ForOfIterationVariable_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestForOfIterationVariableTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let closures = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function makeClosures(values) {\n  const closures = [];\n  for (const item of values) {\n    closures.push(() => item);\n  }\n  return closures;\n}\nmakeClosures([1, 2]);\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(closures),
-                    0,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let arrow = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            arrow_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestForOfIterationVariableTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let closures = HeapSnapshotScopesTest::run_js_for_object::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function makeClosures(values) {\n  const closures = [];\n  for (const item of values) {\n    closures.push(() => item);\n  }\n  return closures;\n}\nmakeClosures([1, 2]);\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let arrow_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(closures), 0).to_handle_checked()));
+        let arrow =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, arrow_fn.deref());
         let loop_scope = (*arrow).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"loop_scope".as_ptr(),
@@ -3044,61 +3020,59 @@ impl HeapSnapshotScopesTest_ForOfIterationVariable_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         603,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let item_var: *const VariableDefinition = {
-            rt::temp!(t_4, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_4.p(), c"item".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(loop_scope, t_4.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"item".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(loop_scope, t.live())
         };
-        AssertUses(
+        assert_uses(
             item_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[arrow] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[arrow] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            arrow_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, arrow_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_ForOfIterationVariable_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_FOR_OF_ITERATION_VARIABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_ForOfIterationVariable_Test_test_info_() {
-    *HeapSnapshotScopesTest_ForOfIterationVariable_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_for_of_iteration_variable_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_FOR_OF_ITERATION_VARIABLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a27d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestForOfIterationVariableTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ForOfIterationVariable".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3109,97 +3083,81 @@ pub unsafe fn start_HeapSnapshotScopesTest_ForOfIterationVariable_Test_test_info
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 586,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 586,
             ),
-            unique_ptr_a27d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ForOfIterationVariable_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_ForOfIterationVariable_Test>::internal_new_9600f(),
-                );
+            UniquePtrHeapSnapshotScopesTestForOfIterationVariableTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestForOfIterationVariableTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestForOfIterationVariableTest>::new_heap_snapshot_scopes_test_for_of_iteration_variable_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_ForOfIterationVariable_Test {
+impl HeapSnapshotScopesTestForOfIterationVariableTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_FOR_OF_ITERATION_VARIABLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ClassicForLoop_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestForOfIterationVariableTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestForOfIterationVariableTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestForOfIterationVariableTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestForOfIterationVariableTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestForOfIterationVariableTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestForOfIterationVariableTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestForOfIterationVariableTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ClassicForLoop_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_ClassicForLoop_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_ClassicForLoop_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_ClassicForLoop_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_ClassicForLoop_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_ClassicForLoop_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_ClassicForLoop_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_ClassicForLoop_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_ClassicForLoop_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_FOR_OF_ITERATION_VARIABLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestForOfIterationVariableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_ClassicForLoop_Test_vtable {
-        destroy: HeapSnapshotScopesTest_ClassicForLoop_Test::dtor,
+    slots: HeapSnapshotScopesTestForOfIterationVariableTestVtable {
+        destroy: HeapSnapshotScopesTestForOfIterationVariableTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_ClassicForLoop_Test::dtor(p0);
+            HeapSnapshotScopesTestForOfIterationVariableTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_ClassicForLoop_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestForOfIterationVariableTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_ClassicForLoop_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_ClassicForLoop_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestClassicForLoopTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let callbacks = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function makeCallbacks() {\n  const callbacks = [];\n  for (let index = 0; index < 2; ++index) {\n    callbacks.push(() => index);\n  }\n  return callbacks;\n}\nmakeCallbacks();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(callbacks),
-                    0,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let arrow = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            arrow_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestClassicForLoopTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let callbacks = HeapSnapshotScopesTest::run_js_for_object::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function makeCallbacks() {\n  const callbacks = [];\n  for (let index = 0; index < 2; ++index) {\n    callbacks.push(() => index);\n  }\n  return callbacks;\n}\nmakeCallbacks();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let arrow_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(callbacks), 0).to_handle_checked()));
+        let arrow =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, arrow_fn.deref());
         let loop_body_scope = (*arrow).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"loop_body_scope".as_ptr(),
@@ -3209,63 +3167,60 @@ impl HeapSnapshotScopesTest_ClassicForLoop_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         626,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let index_var: *const VariableDefinition = {
-            rt::temp!(t_4, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_4.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(loop_body_scope, t_4.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(loop_body_scope, t.live())
         };
         // The iteration scope itself uses index (in condition/update), and the
         // inner arrow closure also uses index.
-        AssertUses(
+        assert_uses(
             index_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[loop_body_scope, loop_body_scope, arrow] as *const [*const SnapshotSourceScopeData; 3]
+                __begin: &[loop_body_scope, loop_body_scope, arrow] as *const [*const SnapshotSourceScopeData; 3]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 3,
+                __size: 3,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            arrow_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, arrow_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_ClassicForLoop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CLASSIC_FOR_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_ClassicForLoop_Test_test_info_() {
-    *HeapSnapshotScopesTest_ClassicForLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_classic_for_loop_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_CLASSIC_FOR_LOOP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5c69);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestClassicForLoopTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ClassicForLoop".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3276,84 +3231,80 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassicForLoop_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 609,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 609,
             ),
-            unique_ptr_5c69::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ClassicForLoop_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_ClassicForLoop_Test>::internal_new_2141c(),
-                );
+            UniquePtrHeapSnapshotScopesTestClassicForLoopTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestClassicForLoopTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestClassicForLoopTest>::new_heap_snapshot_scopes_test_classic_for_loop_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_ClassicForLoop_Test {
+impl HeapSnapshotScopesTestClassicForLoopTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_CLASSIC_FOR_LOOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_Catch_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestClassicForLoopTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestClassicForLoopTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestClassicForLoopTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestClassicForLoopTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestClassicForLoopTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestClassicForLoopTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestClassicForLoopTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_Catch_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_Catch_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_Catch_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_Catch_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_Catch_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_Catch_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_Catch_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_Catch_Test_VTABLE: rt::Const<
-    (rt::VTable<HeapSnapshotScopesTest_Catch_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CLASSIC_FOR_LOOP_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestClassicForLoopTestVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_Catch_Test_vtable {
-        destroy: HeapSnapshotScopesTest_Catch_Test::dtor,
+    slots: HeapSnapshotScopesTestClassicForLoopTestVtable {
+        destroy: HeapSnapshotScopesTestClassicForLoopTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_Catch_Test::dtor(p0);
+            HeapSnapshotScopesTestClassicForLoopTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_Catch_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestClassicForLoopTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_Catch_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_Catch_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestCatchTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function makeHandler() {\n  try {\n    throw new Error('boom');\n  } catch (error) {\n    const detail = error.message;\n    const unused = 42;\n    return function inner() {\n      return [error, detail];\n    };\n  }\n}\nmakeHandler();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestCatchTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function makeHandler() {\n  try {\n    throw new Error('boom');\n  } catch (error) {\n    const detail = error.message;\n    const unused = 42;\n    return function inner() {\n      return [error, detail];\n    };\n  }\n}\nmakeHandler();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         let catch_block = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"catch_block".as_ptr(),
@@ -3363,18 +3314,18 @@ impl HeapSnapshotScopesTest_Catch_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         654,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -3382,28 +3333,28 @@ impl HeapSnapshotScopesTest_Catch_Test {
         let catch_scope = (*catch_block).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"catch_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const catch_scope,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         657,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -3411,88 +3362,85 @@ impl HeapSnapshotScopesTest_Catch_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"catch_block->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(catch_block, {
-                        <basic_string<i8>>::ctor_0(t_7.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_7.live()
+                    SnapshotSourceScopeData::find_variable(catch_block, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         659,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let error_var: *const VariableDefinition = {
-            rt::temp!(t_11, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_11.p(), c"error".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(catch_scope, t_11.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"error".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(catch_scope, t.live())
         };
         let detail_var: *const VariableDefinition = {
-            rt::temp!(t_12, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_12.p(), c"detail".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(catch_block, t_12.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"detail".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(catch_block, t.live())
         };
-        AssertUses(
+        assert_uses(
             error_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[catch_block, inner] as *const [*const SnapshotSourceScopeData; 2]
+                __begin: &[catch_block, inner] as *const [*const SnapshotSourceScopeData; 2]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 2,
+                __size: 2,
             },
         );
-        AssertUses(
+        assert_uses(
             detail_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_Catch_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CATCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_Catch_Test_test_info_() {
-    *HeapSnapshotScopesTest_Catch_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_catch_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_CATCH_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_c3cd_cc3cd);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestCatchTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Catch".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3503,85 +3451,83 @@ pub unsafe fn start_HeapSnapshotScopesTest_Catch_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 635,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 635,
             ),
-            __Cr_unique_ptr_c3cd_cc3cd::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_Catch_Test>>(TestFactoryImpl::<
-                    HeapSnapshotScopesTest_Catch_Test,
-                >::internal_new_50b05(
-                ));
+            UniquePtrHeapSnapshotScopesTestCatchTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestCatchTest>>(
+                    TestFactoryImplVtable::<HeapSnapshotScopesTestCatchTest>::new_heap_snapshot_scopes_test_catch_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_Catch_Test {
+impl HeapSnapshotScopesTestCatchTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_CATCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_NestedFunctions_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestCatchTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestCatchTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestCatchTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestCatchTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestCatchTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestCatchTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestCatchTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_NestedFunctions_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_NestedFunctions_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_NestedFunctions_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_NestedFunctions_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_NestedFunctions_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_NestedFunctions_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_NestedFunctions_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_NestedFunctions_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_NestedFunctions_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CATCH_TEST_VTABLE: rt::Const<
+    (rt::VTable<HeapSnapshotScopesTestCatchTestVtable>,),
+> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_NestedFunctions_Test_vtable {
-        destroy: HeapSnapshotScopesTest_NestedFunctions_Test::dtor,
+    slots: HeapSnapshotScopesTestCatchTestVtable {
+        destroy: HeapSnapshotScopesTestCatchTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_NestedFunctions_Test::dtor(p0);
+            HeapSnapshotScopesTestCatchTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_NestedFunctions_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestCatchTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_NestedFunctions_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_NestedFunctions_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestNestedFunctionsTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let nested_inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let outerCaptured = 1;\n  return function inner() {\n    let innerCaptured = 2;\n    return function nested_inner() {\n      return outerCaptured + innerCaptured;\n    };\n  };\n}\nouter()();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let nested_inner = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            nested_inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestNestedFunctionsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let nested_inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let outerCaptured = 1;\n  return function inner() {\n    let innerCaptured = 2;\n    return function nested_inner() {\n      return outerCaptured + innerCaptured;\n    };\n  };\n}\nouter()();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let nested_inner =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, nested_inner_fn.deref());
         let inner = (*nested_inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner".as_ptr(),
@@ -3591,18 +3537,18 @@ impl HeapSnapshotScopesTest_NestedFunctions_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         687,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -3610,85 +3556,82 @@ impl HeapSnapshotScopesTest_NestedFunctions_Test {
         let outer = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         689,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let outer_captured: *const VariableDefinition = {
-            rt::temp!(t_7, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_7.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_7.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         let inner_captured: *const VariableDefinition = {
-            rt::temp!(t_8, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_8.p(), c"innerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(inner, t_8.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"innerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(inner, t.live())
         };
         // inner does not use outerCaptured directly; nested_inner uses both.
-        AssertUses(
+        assert_uses(
             outer_captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[nested_inner] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[nested_inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        AssertUses(
+        assert_uses(
             inner_captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[nested_inner] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[nested_inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            nested_inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, nested_inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_NestedFunctions_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_NESTED_FUNCTIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_NestedFunctions_Test_test_info_() {
-    *HeapSnapshotScopesTest_NestedFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_nested_functions_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_NESTED_FUNCTIONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ebbb);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestNestedFunctionsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NestedFunctions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3699,98 +3642,92 @@ pub unsafe fn start_HeapSnapshotScopesTest_NestedFunctions_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 669,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 669,
             ),
-            unique_ptr_ebbb::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_NestedFunctions_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_NestedFunctions_Test>::internal_new_ca1b4(),
-                );
+            UniquePtrHeapSnapshotScopesTestNestedFunctionsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestNestedFunctionsTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestNestedFunctionsTest>::new_heap_snapshot_scopes_test_nested_functions_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_NestedFunctions_Test {
+impl HeapSnapshotScopesTestNestedFunctionsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_NESTED_FUNCTIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestNestedFunctionsTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestNestedFunctionsTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestNestedFunctionsTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestNestedFunctionsTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestNestedFunctionsTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestNestedFunctionsTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestNestedFunctionsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test),
-    pub Setup: unsafe fn(
-        *mut HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_NESTED_FUNCTIONS_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestNestedFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_vtable {
-        destroy: HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test::dtor,
+    slots: HeapSnapshotScopesTestNestedFunctionsTestVtable {
+        destroy: HeapSnapshotScopesTestNestedFunctionsTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test::dtor(p0);
+            HeapSnapshotScopesTestNestedFunctionsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestNestedFunctionsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let value = 1;\n  { value++; }\n  return function inner(value) {\n    return value;\n  };\n}\nouter();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let value = 1;\n  { value++; }\n  return function inner(value) {\n    return value;\n  };\n}\nouter();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         // Neither outer's value nor inner's value should be context-allocated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<SnapshotSourceScopeData>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindScopeWithContextVarInScript(inner, \"value\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    HeapSnapshotScopesTest::FindScopeWithContextVarInScript(
+                    HeapSnapshotScopesTest::find_scope_with_context_var_in_script(
                         this as *const HeapSnapshotScopesTest,
                         inner,
                         {
-                            <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t_1.live()
+                            <basic_string<i8>>::construct_with_s(t.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                            t.live()
                         },
                     ),
                 );
@@ -3798,48 +3735,45 @@ impl HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_4.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         717,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static HEAP_SNAPSHOT_SCOPES_TEST_BLOCK_AND_SHADOWING_NO_CONTEXT_USES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_test_info_() {
-    *HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_block_and_shadowing_no_context_uses_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_BLOCK_AND_SHADOWING_NO_CONTEXT_USES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_84a0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"BlockAndShadowingNoContextUses".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3850,86 +3784,82 @@ pub unsafe fn start_HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_t
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 702,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 702,
             ),
-            unique_ptr_84a0::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test>,
-                >(TestFactoryImpl::<
-                    HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test,
-                >::internal_new_c97fc());
+            UniquePtrHeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest>::new_heap_snapshot_scopes_test_block_and_shadowing_no_context_uses_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test {
+impl HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_BLOCK_AND_SHADOWING_NO_CONTEXT_USES_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ShadowingCaptured_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest),
+    pub setup:
+        unsafe fn(*mut HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ShadowingCaptured_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_ShadowingCaptured_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_ShadowingCaptured_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_ShadowingCaptured_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_ShadowingCaptured_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_ShadowingCaptured_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_ShadowingCaptured_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_ShadowingCaptured_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_ShadowingCaptured_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_BLOCK_AND_SHADOWING_NO_CONTEXT_USES_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_ShadowingCaptured_Test_vtable {
-        destroy: HeapSnapshotScopesTest_ShadowingCaptured_Test::dtor,
+    slots: HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTestVtable {
+        destroy: HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_ShadowingCaptured_Test::dtor(p0);
+            HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_ShadowingCaptured_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestBlockAndShadowingNoContextUsesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_ShadowingCaptured_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestShadowingCapturedTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let arrow_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let value = 1;\n  function inner(value) {\n    return () => value;\n  }\n  return inner(2);\n}\nouter();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            arrow_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestShadowingCapturedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let arrow_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let value = 1;\n  function inner(value) {\n    return () => value;\n  }\n  return inner(2);\n}\nouter();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let arrow =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, arrow_fn.deref());
         let inner = (*arrow).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner".as_ptr(),
@@ -3939,18 +3869,18 @@ impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         736,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -3958,28 +3888,28 @@ impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
         let outer = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         738,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -3987,130 +3917,127 @@ impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer->FindVariable(\"value\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(outer, {
-                        <basic_string<i8>>::ctor_0(t_7.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_7.live()
+                    SnapshotSourceScopeData::find_variable(outer, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         739,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let value_var: *const VariableDefinition = {
-            rt::temp!(t_11, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_11.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(inner, t_11.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(inner, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"value_var".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const value_var,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         742,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
+            EqHelper::compare::<*const SnapshotSourceScopeData, *const SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"inner".as_ptr(),
                 c"arrow->parent".as_ptr(),
                 &raw const inner,
                 &raw const (*arrow).parent,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_17.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         743,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             value_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[arrow] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[arrow] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            arrow_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, arrow_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_ShadowingCaptured_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_SHADOWING_CAPTURED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_ShadowingCaptured_Test_test_info_() {
-    *HeapSnapshotScopesTest_ShadowingCaptured_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_shadowing_captured_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_SHADOWING_CAPTURED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3a8b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestShadowingCapturedTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ShadowingCaptured".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4121,95 +4048,93 @@ pub unsafe fn start_HeapSnapshotScopesTest_ShadowingCaptured_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 721,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 721,
             ),
-            unique_ptr_3a8b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ShadowingCaptured_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_ShadowingCaptured_Test>::internal_new_11e38(),
-                );
+            UniquePtrHeapSnapshotScopesTestShadowingCapturedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestShadowingCapturedTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestShadowingCapturedTest>::new_heap_snapshot_scopes_test_shadowing_captured_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
+impl HeapSnapshotScopesTestShadowingCapturedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_SHADOWING_CAPTURED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ClassMethods_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestShadowingCapturedTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestShadowingCapturedTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestShadowingCapturedTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestShadowingCapturedTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestShadowingCapturedTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestShadowingCapturedTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestShadowingCapturedTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ClassMethods_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_ClassMethods_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_ClassMethods_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_ClassMethods_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_ClassMethods_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_ClassMethods_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_ClassMethods_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_ClassMethods_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_ClassMethods_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_SHADOWING_CAPTURED_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestShadowingCapturedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_ClassMethods_Test_vtable {
-        destroy: HeapSnapshotScopesTest_ClassMethods_Test::dtor,
+    slots: HeapSnapshotScopesTestShadowingCapturedTestVtable {
+        destroy: HeapSnapshotScopesTestShadowingCapturedTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_ClassMethods_Test::dtor(p0);
+            HeapSnapshotScopesTestShadowingCapturedTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_ClassMethods_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestShadowingCapturedTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_ClassMethods_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_ClassMethods_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestClassMethodsTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function outer() {\n  let instanceCaptured = 1;\n  let staticCaptured = 2;\n  let unused = 3;\n  class Target {\n    instanceMethod() {\n      return instanceCaptured;\n    }\n    static staticMethod() {\n      return staticCaptured;\n    }\n  }\n  return Target;\n}\nvar Target = outer();\n".as_ptr());
-        let instance_method_fn = HeapSnapshotScopesTest::RunJSForClosure(
+impl HeapSnapshotScopesTestClassMethodsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"function outer() {\n  let instanceCaptured = 1;\n  let staticCaptured = 2;\n  let unused = 3;\n  class Target {\n    instanceMethod() {\n      return instanceCaptured;\n    }\n    static staticMethod() {\n      return staticCaptured;\n    }\n  }\n  return Target;\n}\nvar Target = outer();\n".as_ptr());
+        let instance_method_fn = HeapSnapshotScopesTest::run_js_for_closure(
             this as *mut HeapSnapshotScopesTest,
             c"new Target().instanceMethod".as_ptr(),
         );
-        let static_method_fn = HeapSnapshotScopesTest::RunJSForClosure(
+        let static_method_fn = HeapSnapshotScopesTest::run_js_for_closure(
             this as *mut HeapSnapshotScopesTest,
             c"Target.staticMethod".as_ptr(),
         );
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let instance_method = HeapSnapshotScopesTest::GetScopeForClosure(
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let instance_method = HeapSnapshotScopesTest::get_scope_for_closure(
             this as *mut HeapSnapshotScopesTest,
-            instance_method_fn.internal_op_deref_const_6bcd5(),
+            instance_method_fn.deref(),
         );
-        let static_method = HeapSnapshotScopesTest::GetScopeForClosure(
+        let static_method = HeapSnapshotScopesTest::get_scope_for_closure(
             this as *mut HeapSnapshotScopesTest,
-            static_method_fn.internal_op_deref_const_6bcd5(),
+            static_method_fn.deref(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_0f38(
+            cmp_helper_ne_snapshot_source_scope_data(
                 &raw mut gtest_ar,
                 c"instance_method".as_ptr(),
                 c"static_method".as_ptr(),
@@ -4219,73 +4144,73 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         777,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
+            EqHelper::compare::<*const SnapshotSourceScopeData, *const SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"instance_method->parent".as_ptr(),
                 c"static_method->parent".as_ptr(),
                 &raw const (*instance_method).parent,
                 &raw const (*static_method).parent,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         778,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let class_scope = (*instance_method).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"class_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const class_scope,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         781,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -4293,211 +4218,199 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
         let outer = (*class_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         783,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let instance_captured: *const VariableDefinition = {
-            rt::temp!(t_13, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_13.p(), c"instanceCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_13.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"instanceCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         let static_captured: *const VariableDefinition = {
-            rt::temp!(t_14, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_14.p(), c"staticCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_14.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"staticCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_15, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(outer, {
-                        <basic_string<i8>>::ctor_0(t_15.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_15.live()
+                    SnapshotSourceScopeData::find_variable(outer, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         789,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             instance_captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[instance_method] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[instance_method] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        AssertUses(
+        assert_uses(
             static_captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[static_method] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[static_method] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            instance_method_fn,
-        );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            static_method_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, instance_method_fn);
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, static_method_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_ClassMethods_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CLASS_METHODS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_ClassMethods_Test_test_info_() {
-    *HeapSnapshotScopesTest_ClassMethods_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, __Cr_unique_ptr_d145_3d145);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"ClassMethods".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        748,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_HeapSnapshotScopesTest(),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+pub unsafe fn start_heap_snapshot_scopes_test_class_methods_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_CLASS_METHODS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestClassMethodsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"ClassMethods".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     748,
-                ),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                    748,
-                ),
-                __Cr_unique_ptr_d145_3d145::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ClassMethods_Test>>(
-                        TestFactoryImpl::<HeapSnapshotScopesTest_ClassMethods_Test>::internal_new_ef88a(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                748,
+            ),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                748,
+            ),
+            UniquePtrHeapSnapshotScopesTestClassMethodsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestClassMethodsTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestClassMethodsTest>::new_heap_snapshot_scopes_test_class_methods_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl HeapSnapshotScopesTest_ClassMethods_Test {
+impl HeapSnapshotScopesTestClassMethodsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_CLASS_METHODS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ClassFieldInitializer_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestClassMethodsTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestClassMethodsTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestClassMethodsTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestClassMethodsTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestClassMethodsTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestClassMethodsTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestClassMethodsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ClassFieldInitializer_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_ClassFieldInitializer_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_ClassFieldInitializer_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_ClassFieldInitializer_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_ClassFieldInitializer_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_ClassFieldInitializer_Test),
-    pub Setup:
-        unsafe fn(*mut HeapSnapshotScopesTest_ClassFieldInitializer_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_ClassFieldInitializer_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_ClassFieldInitializer_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CLASS_METHODS_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestClassMethodsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_ClassFieldInitializer_Test_vtable {
-        destroy: HeapSnapshotScopesTest_ClassFieldInitializer_Test::dtor,
+    slots: HeapSnapshotScopesTestClassMethodsTestVtable {
+        destroy: HeapSnapshotScopesTestClassMethodsTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_ClassFieldInitializer_Test::dtor(p0);
+            HeapSnapshotScopesTestClassMethodsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_ClassFieldInitializer_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestClassMethodsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_ClassFieldInitializer_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_ClassFieldInitializer_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestClassFieldInitializerTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let arrow = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"class Target {\n  instanceField = (() => {\n    let captured = 1;\n    let unused = 2;\n    return () => captured;\n  })();\n}\nnew Target().instanceField;\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_arrow = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            arrow.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestClassFieldInitializerTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let arrow = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"class Target {\n  instanceField = (() => {\n    let captured = 1;\n    let unused = 2;\n    return () => captured;\n  })();\n}\nnew Target().instanceField;\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner_arrow =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, arrow.deref());
         let iife = (*inner_arrow).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"iife".as_ptr(),
@@ -4507,91 +4420,92 @@ impl HeapSnapshotScopesTest_ClassFieldInitializer_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         812,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let captured: *const VariableDefinition = {
-            rt::temp!(t_4, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_4.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(iife, t_4.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(iife, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"iife->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(iife, {
-                        <basic_string<i8>>::ctor_0(t_5.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_5.live()
+                    SnapshotSourceScopeData::find_variable(iife, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_6, Message);
-                    rt::temp!(t_8, AssertHelper);
-                    Message::ctor(t_6.p());
-                    let a_7 = t_6.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_8.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         814,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_8.live(), a_7);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner_arrow] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner_arrow] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(this as *mut HeapSnapshotScopesTest, arrow);
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, arrow);
     }
 }
 
-pub static HeapSnapshotScopesTest_ClassFieldInitializer_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CLASS_FIELD_INITIALIZER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_ClassFieldInitializer_Test_test_info_() {
-    *HeapSnapshotScopesTest_ClassFieldInitializer_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_class_field_initializer_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_CLASS_FIELD_INITIALIZER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_aa82);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestClassFieldInitializerTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ClassFieldInitializer".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4602,88 +4516,83 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassFieldInitializer_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 797,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 797,
             ),
-            unique_ptr_aa82::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ClassFieldInitializer_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_ClassFieldInitializer_Test>::internal_new_1333c(),
-                );
+            UniquePtrHeapSnapshotScopesTestClassFieldInitializerTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestClassFieldInitializerTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestClassFieldInitializerTest>::new_heap_snapshot_scopes_test_class_field_initializer_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_ClassFieldInitializer_Test {
+impl HeapSnapshotScopesTestClassFieldInitializerTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_CLASS_FIELD_INITIALIZER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ClassPrivateFields_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestClassFieldInitializerTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestClassFieldInitializerTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestClassFieldInitializerTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestClassFieldInitializerTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestClassFieldInitializerTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestClassFieldInitializerTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestClassFieldInitializerTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ClassPrivateFields_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_ClassPrivateFields_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_ClassPrivateFields_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_ClassPrivateFields_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_ClassPrivateFields_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_ClassPrivateFields_Test),
-    pub Setup:
-        unsafe fn(*mut HeapSnapshotScopesTest_ClassPrivateFields_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_ClassPrivateFields_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_ClassPrivateFields_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CLASS_FIELD_INITIALIZER_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestClassFieldInitializerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_ClassPrivateFields_Test_vtable {
-        destroy: HeapSnapshotScopesTest_ClassPrivateFields_Test::dtor,
+    slots: HeapSnapshotScopesTestClassFieldInitializerTestVtable {
+        destroy: HeapSnapshotScopesTestClassFieldInitializerTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_ClassPrivateFields_Test::dtor(p0);
+            HeapSnapshotScopesTestClassFieldInitializerTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_ClassPrivateFields_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestClassFieldInitializerTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_ClassPrivateFields_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestClassPrivateFieldsTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function outer() {\n  let outerCaptured = 1;\n  let outerUnused = 2;\n  class Target {\n    #x = 10;\n    #y = 20;\n    method() {\n      return this.#x + outerCaptured;\n    }\n  }\n  return Target;\n}\nvar Target = outer();\n".as_ptr());
-        let method_fn = HeapSnapshotScopesTest::RunJSForClosure(
+impl HeapSnapshotScopesTestClassPrivateFieldsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"function outer() {\n  let outerCaptured = 1;\n  let outerUnused = 2;\n  class Target {\n    #x = 10;\n    #y = 20;\n    method() {\n      return this.#x + outerCaptured;\n    }\n  }\n  return Target;\n}\nvar Target = outer();\n".as_ptr());
+        let method_fn = HeapSnapshotScopesTest::run_js_for_closure(
             this as *mut HeapSnapshotScopesTest,
             c"new Target().method".as_ptr(),
         );
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let method_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            method_fn.internal_op_deref_const_6bcd5(),
-        );
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let method_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, method_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"method_scope".as_ptr(),
@@ -4693,18 +4602,18 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         841,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -4712,28 +4621,28 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
         let class_scope = (*method_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"class_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const class_scope,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         844,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -4741,61 +4650,61 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
         let outer_scope = (*class_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer_scope,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         846,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let outer_captured: *const VariableDefinition = {
-            rt::temp!(t_10, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_10.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer_scope, t_10.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer_scope, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_captured".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer_captured,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         850,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -4806,103 +4715,100 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_14, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"class_scope->FindVariable(\"#x\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(class_scope, {
-                        <basic_string<i8>>::ctor_0(t_14.p(), c"#x".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_14.live()
+                    SnapshotSourceScopeData::find_variable(class_scope, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"#x".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_17.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         854,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_18, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"class_scope->FindVariable(\"#y\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(class_scope, {
-                        <basic_string<i8>>::ctor_0(t_18.p(), c"#y".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_18.live()
+                    SnapshotSourceScopeData::find_variable(class_scope, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"#y".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         855,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             outer_captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[method_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[method_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            method_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, method_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_ClassPrivateFields_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CLASS_PRIVATE_FIELDS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_ClassPrivateFields_Test_test_info_() {
-    *HeapSnapshotScopesTest_ClassPrivateFields_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_class_private_fields_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_CLASS_PRIVATE_FIELDS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a051);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestClassPrivateFieldsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ClassPrivateFields".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4913,85 +4819,80 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassPrivateFields_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 820,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 820,
             ),
-            unique_ptr_a051::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ClassPrivateFields_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_ClassPrivateFields_Test>::internal_new_3cd1b(),
-                );
+            UniquePtrHeapSnapshotScopesTestClassPrivateFieldsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestClassPrivateFieldsTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestClassPrivateFieldsTest>::new_heap_snapshot_scopes_test_class_private_fields_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
+impl HeapSnapshotScopesTestClassPrivateFieldsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_CLASS_PRIVATE_FIELDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_DestructuringCaptured_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestClassPrivateFieldsTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestClassPrivateFieldsTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestClassPrivateFieldsTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestClassPrivateFieldsTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestClassPrivateFieldsTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestClassPrivateFieldsTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestClassPrivateFieldsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_DestructuringCaptured_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_DestructuringCaptured_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_DestructuringCaptured_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_DestructuringCaptured_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_DestructuringCaptured_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_DestructuringCaptured_Test),
-    pub Setup:
-        unsafe fn(*mut HeapSnapshotScopesTest_DestructuringCaptured_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_DestructuringCaptured_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_DestructuringCaptured_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CLASS_PRIVATE_FIELDS_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestClassPrivateFieldsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_DestructuringCaptured_Test_vtable {
-        destroy: HeapSnapshotScopesTest_DestructuringCaptured_Test::dtor,
+    slots: HeapSnapshotScopesTestClassPrivateFieldsTestVtable {
+        destroy: HeapSnapshotScopesTestClassPrivateFieldsTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_DestructuringCaptured_Test::dtor(p0);
+            HeapSnapshotScopesTestClassPrivateFieldsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_DestructuringCaptured_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestClassPrivateFieldsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_DestructuringCaptured_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_DestructuringCaptured_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestDestructuringCapturedTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let arrow = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let {a, b: [c], d = 4} = {a: 1, b: [2]};\n  let unused = 5;\n  return () => a + c + d;\n}\nouter();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            arrow.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestDestructuringCapturedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let arrow = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let {a, b: [c], d = 4} = {a: 1, b: [2]};\n  let unused = 5;\n  return () => a + c + d;\n}\nouter();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let arrow_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, arrow.deref());
         let outer = (*arrow_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
@@ -5001,117 +4902,118 @@ impl HeapSnapshotScopesTest_DestructuringCaptured_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         875,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let a_var: *const VariableDefinition = {
-            rt::temp!(t_4, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_4.p(), c"a".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_4.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"a".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         let c_var: *const VariableDefinition = {
-            rt::temp!(t_5, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_5.p(), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_5.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         let d_var: *const VariableDefinition = {
-            rt::temp!(t_6, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_6.p(), c"d".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer, t_6.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"d".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(outer, {
-                        <basic_string<i8>>::ctor_0(t_7.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_7.live()
+                    SnapshotSourceScopeData::find_variable(outer, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         880,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             a_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        AssertUses(
+        assert_uses(
             c_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        AssertUses(
+        assert_uses(
             d_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(this as *mut HeapSnapshotScopesTest, arrow);
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, arrow);
     }
 }
 
-pub static HeapSnapshotScopesTest_DestructuringCaptured_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_DESTRUCTURING_CAPTURED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_DestructuringCaptured_Test_test_info_() {
-    *HeapSnapshotScopesTest_DestructuringCaptured_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_destructuring_captured_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_DESTRUCTURING_CAPTURED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_98ae);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestDestructuringCapturedTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DestructuringCaptured".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5122,93 +5024,83 @@ pub unsafe fn start_HeapSnapshotScopesTest_DestructuringCaptured_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 862,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 862,
             ),
-            unique_ptr_98ae::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_DestructuringCaptured_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_DestructuringCaptured_Test>::internal_new_f001e(),
-                );
+            UniquePtrHeapSnapshotScopesTestDestructuringCapturedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestDestructuringCapturedTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestDestructuringCapturedTest>::new_heap_snapshot_scopes_test_destructuring_captured_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_DestructuringCaptured_Test {
+impl HeapSnapshotScopesTestDestructuringCapturedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_DESTRUCTURING_CAPTURED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ModuleScope_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestDestructuringCapturedTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestDestructuringCapturedTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestDestructuringCapturedTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestDestructuringCapturedTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestDestructuringCapturedTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestDestructuringCapturedTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestDestructuringCapturedTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_ModuleScope_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_ModuleScope_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_ModuleScope_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_ModuleScope_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_ModuleScope_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_ModuleScope_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_ModuleScope_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_ModuleScope_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_ModuleScope_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_DESTRUCTURING_CAPTURED_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestDestructuringCapturedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_ModuleScope_Test_vtable {
-        destroy: HeapSnapshotScopesTest_ModuleScope_Test::dtor,
+    slots: HeapSnapshotScopesTestDestructuringCapturedTestVtable {
+        destroy: HeapSnapshotScopesTestDestructuringCapturedTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_ModuleScope_Test::dtor(p0);
+            HeapSnapshotScopesTestDestructuringCapturedTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_ModuleScope_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestDestructuringCapturedTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_ModuleScope_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_ModuleScope_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestModuleScopeTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let module = HeapSnapshotScopesTest::RunModule(this as *mut HeapSnapshotScopesTest, c"let moduleVar = 1;\nlet unused = 2;\nexport function outer() {\n  let outerVar = 3;\n  function inner() {\n    return moduleVar + outerVar;\n  }\n  return inner;\n}\nexport const innerFn = outer();\n".as_ptr());
-        let outer_fn = HeapSnapshotScopesTest::GetModuleExport_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            module,
-            c"outer".as_ptr(),
-        );
-        let inner_fn = HeapSnapshotScopesTest::GetModuleExport_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            module,
-            c"innerFn".as_ptr(),
-        );
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let outer_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            outer_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestModuleScopeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let module = HeapSnapshotScopesTest::run_module(this as *mut HeapSnapshotScopesTest, c"let moduleVar = 1;\nlet unused = 2;\nexport function outer() {\n  let outerVar = 3;\n  function inner() {\n    return moduleVar + outerVar;\n  }\n  return inner;\n}\nexport const innerFn = outer();\n".as_ptr());
+        let outer_fn =
+            HeapSnapshotScopesTest::get_module_export(this as *mut HeapSnapshotScopesTest, module, c"outer".as_ptr());
+        let inner_fn =
+            HeapSnapshotScopesTest::get_module_export(this as *mut HeapSnapshotScopesTest, module, c"innerFn".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let outer_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, outer_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
@@ -5218,50 +5110,48 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         909,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+        let inner_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const inner_scope,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         912,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -5269,453 +5159,418 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
         let module_scope = (*outer_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"module_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const module_scope,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         915,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"-2".as_ptr(),
                 c"module_scope->scope_id".as_ptr(),
                 &-2,
                 &raw const (*module_scope).scope_id,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         916,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"module_scope->depth".as_ptr(),
                 &0,
                 &raw const (*module_scope).depth,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         917,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
+            EqHelper::compare_mutrtcvoid_const::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"module_scope->parent".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
                 (*module_scope).parent,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         918,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
+            EqHelper::compare::<*const SnapshotSourceScopeData, *const SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"outer_scope".as_ptr(),
                 c"inner_scope->parent".as_ptr(),
                 &raw const outer_scope,
                 &raw const (*inner_scope).parent,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         920,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let module_var: *const VariableDefinition = {
-            rt::temp!(t_22, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_22.p(), c"moduleVar".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(module_scope, t_22.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"moduleVar".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(module_scope, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"module_var".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const module_var,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_23, Message);
-                    rt::temp!(t_25, AssertHelper);
-                    Message::ctor(t_23.p());
-                    let a_24 = t_23.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_25.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         924,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_25.live(), a_24);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"module_var->slot_index".as_ptr(),
                 &0,
                 &raw const (*module_var).slot_index,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_26, Message);
-                    rt::temp!(t_28, AssertHelper);
-                    Message::ctor(t_26.p());
-                    let a_27 = t_26.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_28.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         925,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_28.live(), a_27);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             module_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
         let outer_var: *const VariableDefinition = {
-            rt::temp!(t_29, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_29.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer_scope, t_29.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer_scope, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_var".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer_var,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_30, Message);
-                    rt::temp!(t_32, AssertHelper);
-                    Message::ctor(t_30.p());
-                    let a_31 = t_30.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_32.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         929,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_32.live(), a_31);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"outer_var->slot_index".as_ptr(),
                 &0,
                 &raw const (*outer_var).slot_index,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_33, Message);
-                    rt::temp!(t_35, AssertHelper);
-                    Message::ctor(t_33.p());
-                    let a_34 = t_33.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_35.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         930,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_35.live(), a_34);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             outer_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_36, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"module_scope->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(module_scope, {
-                        <basic_string<i8>>::ctor_0(t_36.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_36.live()
+                    SnapshotSourceScopeData::find_variable(module_scope, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         933,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            outer_fn,
-        );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, outer_fn);
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_ModuleScope_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_MODULE_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_ModuleScope_Test_test_info_() {
-    *HeapSnapshotScopesTest_ModuleScope_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_5b92);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"ModuleScope".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        888,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_HeapSnapshotScopesTest(),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+pub unsafe fn start_heap_snapshot_scopes_test_module_scope_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_MODULE_SCOPE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestModuleScopeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"ModuleScope".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     888,
-                ),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                    888,
-                ),
-                unique_ptr_5b92::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ModuleScope_Test>>(
-                        TestFactoryImpl::<HeapSnapshotScopesTest_ModuleScope_Test>::internal_new_38b88(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                888,
+            ),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                888,
+            ),
+            UniquePtrHeapSnapshotScopesTestModuleScopeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestModuleScopeTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestModuleScopeTest>::new_heap_snapshot_scopes_test_module_scope_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl HeapSnapshotScopesTest_ModuleScope_Test {
+impl HeapSnapshotScopesTestModuleScopeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_MODULE_SCOPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_CapturedThis_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestModuleScopeTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestModuleScopeTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestModuleScopeTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestModuleScopeTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestModuleScopeTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestModuleScopeTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestModuleScopeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_CapturedThis_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThis_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThis_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThis_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThis_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThis_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThis_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_CapturedThis_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_CapturedThis_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_MODULE_SCOPE_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestModuleScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_CapturedThis_Test_vtable {
-        destroy: HeapSnapshotScopesTest_CapturedThis_Test::dtor,
+    slots: HeapSnapshotScopesTestModuleScopeTestVtable {
+        destroy: HeapSnapshotScopesTestModuleScopeTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_CapturedThis_Test::dtor(p0);
+            HeapSnapshotScopesTestModuleScopeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_CapturedThis_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestModuleScopeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_CapturedThis_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_CapturedThis_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestCapturedThisTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let funcs = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  const first = () => this;\n  const second = () => this;\n  return [first, second];\n}\nouter.call({a: 1});\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let first_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
-                    0,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let second_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
-                    1,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let first_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            first_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestCapturedThisTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let funcs = HeapSnapshotScopesTest::run_js_for_object::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  const first = () => this;\n  const second = () => this;\n  return [first, second];\n}\nouter.call({a: 1});\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let first_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(funcs), 0).to_handle_checked()));
+        let second_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(funcs), 1).to_handle_checked()));
+        let first_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, first_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"first_scope".as_ptr(),
@@ -5725,300 +5580,286 @@ impl HeapSnapshotScopesTest_CapturedThis_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         955,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        let second_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            second_fn.internal_op_deref_const_6bcd5(),
-        );
+        let second_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, second_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"second_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const second_scope,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         957,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
+            EqHelper::compare::<*const SnapshotSourceScopeData, *const SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"first_scope->parent".as_ptr(),
                 c"second_scope->parent".as_ptr(),
                 &raw const (*first_scope).parent,
                 &raw const (*second_scope).parent,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         959,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let outer_scope = (*first_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer_scope,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         961,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let this_var: *const VariableDefinition = {
-            rt::temp!(t_13, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_13.p(), c"this".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer_scope, t_13.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"this".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer_scope, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"this_var".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const this_var,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_16.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         964,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"this_var->slot_index".as_ptr(),
                 &0,
                 &raw const (*this_var).slot_index,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         965,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             this_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[first_scope, second_scope] as *const [*const SnapshotSourceScopeData; 2]
+                __begin: &[first_scope, second_scope] as *const [*const SnapshotSourceScopeData; 2]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 2,
+                __size: 2,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            first_fn,
-        );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            second_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, first_fn);
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, second_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_CapturedThis_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CAPTURED_THIS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_CapturedThis_Test_test_info_() {
-    *HeapSnapshotScopesTest_CapturedThis_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_4e9f);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"CapturedThis".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        938,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_HeapSnapshotScopesTest(),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+pub unsafe fn start_heap_snapshot_scopes_test_captured_this_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_CAPTURED_THIS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestCapturedThisTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"CapturedThis".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     938,
-                ),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                    938,
-                ),
-                unique_ptr_4e9f::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_CapturedThis_Test>>(
-                        TestFactoryImpl::<HeapSnapshotScopesTest_CapturedThis_Test>::internal_new_1c69a(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                938,
+            ),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                938,
+            ),
+            UniquePtrHeapSnapshotScopesTestCapturedThisTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestCapturedThisTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestCapturedThisTest>::new_heap_snapshot_scopes_test_captured_this_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl HeapSnapshotScopesTest_CapturedThis_Test {
+impl HeapSnapshotScopesTestCapturedThisTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_CAPTURED_THIS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_CapturedThisMultipleUses_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestCapturedThisTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThisMultipleUses_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThisMultipleUses_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThisMultipleUses_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThisMultipleUses_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_CapturedThisMultipleUses_Test),
-    pub Setup:
-        unsafe fn(*mut HeapSnapshotScopesTest_CapturedThisMultipleUses_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CAPTURED_THIS_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestCapturedThisTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_vtable {
-        destroy: HeapSnapshotScopesTest_CapturedThisMultipleUses_Test::dtor,
+    slots: HeapSnapshotScopesTestCapturedThisTestVtable {
+        destroy: HeapSnapshotScopesTestCapturedThisTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_CapturedThisMultipleUses_Test::dtor(p0);
+            HeapSnapshotScopesTestCapturedThisTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_CapturedThisMultipleUses_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestCapturedThisTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_CapturedThisMultipleUses_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestCapturedThisMultipleUsesTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let arrow_fn = HeapSnapshotScopesTest::RunJSForClosure(
+impl HeapSnapshotScopesTestCapturedThisMultipleUsesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let arrow_fn = HeapSnapshotScopesTest::run_js_for_closure(
             this as *mut HeapSnapshotScopesTest,
             c"function outer() {\n  return () => [this, this];\n}\nouter.call({a: 1});\n".as_ptr(),
         );
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            arrow_fn.internal_op_deref_const_6bcd5(),
-        );
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let arrow_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, arrow_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"arrow_scope".as_ptr(),
@@ -6028,18 +5869,18 @@ impl HeapSnapshotScopesTest_CapturedThisMultipleUses_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         982,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -6047,128 +5888,125 @@ impl HeapSnapshotScopesTest_CapturedThisMultipleUses_Test {
         let outer_scope = (*arrow_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer_scope,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         985,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let this_var: *const VariableDefinition = {
-            rt::temp!(t_7, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_7.p(), c"this".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer_scope, t_7.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"this".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer_scope, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"this_var".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const this_var,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         988,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"this_var->slot_index".as_ptr(),
                 &0,
                 &raw const (*this_var).slot_index,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         989,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // The arrow function is only recorded once here (not both uses).
-        AssertUses(
+        assert_uses(
             this_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            arrow_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, arrow_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CAPTURED_THIS_MULTIPLE_USES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_test_info_() {
-    *HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_captured_this_multiple_uses_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_CAPTURED_THIS_MULTIPLE_USES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6c81);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestCapturedThisMultipleUsesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CapturedThisMultipleUses".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6179,83 +6017,79 @@ pub unsafe fn start_HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 972,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 972,
             ),
-            unique_ptr_6c81::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_CapturedThisMultipleUses_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_CapturedThisMultipleUses_Test>::internal_new_b8028(),
-                );
+            UniquePtrHeapSnapshotScopesTestCapturedThisMultipleUsesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestCapturedThisMultipleUsesTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestCapturedThisMultipleUsesTest>::new_heap_snapshot_scopes_test_captured_this_multiple_uses_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_CapturedThisMultipleUses_Test {
+impl HeapSnapshotScopesTestCapturedThisMultipleUsesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_CAPTURED_THIS_MULTIPLE_USES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_EvalScript_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestCapturedThisMultipleUsesTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisMultipleUsesTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisMultipleUsesTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisMultipleUsesTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisMultipleUsesTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisMultipleUsesTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestCapturedThisMultipleUsesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_EvalScript_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_EvalScript_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_EvalScript_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_EvalScript_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_EvalScript_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_EvalScript_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_EvalScript_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_EvalScript_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_EvalScript_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_CAPTURED_THIS_MULTIPLE_USES_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestCapturedThisMultipleUsesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_EvalScript_Test_vtable {
-        destroy: HeapSnapshotScopesTest_EvalScript_Test::dtor,
+    slots: HeapSnapshotScopesTestCapturedThisMultipleUsesTestVtable {
+        destroy: HeapSnapshotScopesTestCapturedThisMultipleUsesTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_EvalScript_Test::dtor(p0);
+            HeapSnapshotScopesTestCapturedThisMultipleUsesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_EvalScript_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestCapturedThisMultipleUsesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_EvalScript_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_EvalScript_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestEvalScriptTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"eval(\n    'function evalOuter() {\\n' +\n    '  let evalVar = 1;\\n' +\n    '  let unused = 2;\\n' +\n    '  return function evalInner() {\\n' +\n    '    return evalVar;\\n' +\n    '  };\\n' +\n    '}\\n' +\n    'evalOuter();\\n');\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestEvalScriptTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"eval(\n    'function evalOuter() {\\n' +\n    '  let evalVar = 1;\\n' +\n    '  let unused = 2;\\n' +\n    '  return function evalInner() {\\n' +\n    '    return evalVar;\\n' +\n    '  };\\n' +\n    '}\\n' +\n    'evalOuter();\\n');\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
@@ -6265,18 +6099,18 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1011,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -6284,28 +6118,28 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
         let outer_scope = (*inner_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer_scope,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1014,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -6313,330 +6147,320 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
         let eval_scope = (*outer_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const eval_scope,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1017,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"-2".as_ptr(),
                 c"eval_scope->scope_id".as_ptr(),
                 &-2,
                 &raw const (*eval_scope).scope_id,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1018,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"eval_scope->depth".as_ptr(),
                 &0,
                 &raw const (*eval_scope).depth,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1019,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
+            EqHelper::compare_mutrtcvoid_const::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope->parent".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
                 (*eval_scope).parent,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1020,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let eval_var: *const VariableDefinition = {
-            rt::temp!(t_19, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_19.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer_scope, t_19.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer_scope, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_var".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const eval_var,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_22.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1023,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_22.live(), a_21);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"eval_var->slot_index".as_ptr(),
                 &0,
                 &raw const (*eval_var).slot_index,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_23, Message);
-                    rt::temp!(t_25, AssertHelper);
-                    Message::ctor(t_23.p());
-                    let a_24 = t_23.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_25.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1024,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_25.live(), a_24);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             eval_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_26, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer_scope->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(outer_scope, {
-                        <basic_string<i8>>::ctor_0(t_26.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_26.live()
+                    SnapshotSourceScopeData::find_variable(outer_scope, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_27, Message);
-                    rt::temp!(t_29, AssertHelper);
-                    Message::ctor(t_27.p());
-                    let a_28 = t_27.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_29.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1026,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_29.live(), a_28);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_EvalScript_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_EVAL_SCRIPT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_EvalScript_Test_test_info_() {
-    *HeapSnapshotScopesTest_EvalScript_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_75f9);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"EvalScript".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        996,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_HeapSnapshotScopesTest(),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+pub unsafe fn start_heap_snapshot_scopes_test_eval_script_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_EVAL_SCRIPT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestEvalScriptTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"EvalScript".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     996,
-                ),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                    996,
-                ),
-                unique_ptr_75f9::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_EvalScript_Test>>(
-                        TestFactoryImpl::<HeapSnapshotScopesTest_EvalScript_Test>::internal_new_6cb60(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                996,
+            ),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                996,
+            ),
+            UniquePtrHeapSnapshotScopesTestEvalScriptTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestEvalScriptTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestEvalScriptTest>::new_heap_snapshot_scopes_test_eval_script_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl HeapSnapshotScopesTest_EvalScript_Test {
+impl HeapSnapshotScopesTestEvalScriptTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_EVAL_SCRIPT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestEvalScriptTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test),
-    pub Setup: unsafe fn(
-        *mut HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_EVAL_SCRIPT_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestEvalScriptTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_vtable {
-        destroy: HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test::dtor,
+    slots: HeapSnapshotScopesTestEvalScriptTestVtable {
+        destroy: HeapSnapshotScopesTestEvalScriptTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test::dtor(p0);
+            HeapSnapshotScopesTestEvalScriptTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestEvalScriptTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let outerVar = 1;\n  return eval(\n      'let evalVar = 2;\\n' +\n      'function inner() {\\n' +\n      '  return outerVar + evalVar;\\n' +\n      '}\\n' +\n      'inner;\\n');\n}\nouter();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let outerVar = 1;\n  return eval(\n      'let evalVar = 2;\\n' +\n      'function inner() {\\n' +\n      '  return outerVar + evalVar;\\n' +\n      '}\\n' +\n      'inner;\\n');\n}\nouter();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
@@ -6646,18 +6470,18 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1047,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -6665,210 +6489,209 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
         let eval_scope = (*inner_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const eval_scope,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1050,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"-2".as_ptr(),
                 c"eval_scope->scope_id".as_ptr(),
                 &-2,
                 &raw const (*eval_scope).scope_id,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1051,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"eval_scope->depth".as_ptr(),
                 &0,
                 &raw const (*eval_scope).depth,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1052,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
+            EqHelper::compare_mutrtcvoid_const::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope->parent".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
                 (*eval_scope).parent,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1053,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let eval_var: *const VariableDefinition = {
-            rt::temp!(t_16, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_16.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(eval_scope, t_16.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(eval_scope, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_var".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const eval_var,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_19.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1056,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"eval_var->slot_index".as_ptr(),
                 &0,
                 &raw const (*eval_var).slot_index,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_22.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1057,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_22.live(), a_21);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             eval_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        let outer_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"outer".as_ptr());
-        let outer_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            outer_fn.internal_op_deref_const_6bcd5(),
-        );
+        let outer_fn =
+            HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"outer".as_ptr());
+        let outer_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, outer_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer_scope,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_23, Message);
-                    rt::temp!(t_25, AssertHelper);
-                    Message::ctor(t_23.p());
-                    let a_24 = t_23.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_25.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1062,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_25.live(), a_24);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -6877,61 +6700,61 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
         // scope to disable dead context analysis.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"outer_scope->variables.size()".as_ptr(),
                 &0,
-                &vector_VariableDefinition::size(&raw const (*outer_scope).variables),
+                &VectorVariableDefinition::size(&raw const (*outer_scope).variables),
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_26, Message);
-                    rt::temp!(t_28, AssertHelper);
-                    Message::ctor(t_26.p());
-                    let a_27 = t_26.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_28.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1066,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_28.live(), a_27);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer_scope->FindVariable(\"outerVar\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(outer_scope, {
-                        <basic_string<i8>>::ctor_0(t_29.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_29.live()
+                    SnapshotSourceScopeData::find_variable(outer_scope, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_30, Message);
-                    rt::temp!(t_32, AssertHelper);
-                    Message::ctor(t_30.p());
-                    let a_31 = t_30.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_32.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1067,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_32.live(), a_31);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -6939,70 +6762,65 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
         // generation without deserializing the outer ScopeInfo chain, inner only
         // resolves uses of variables declared within the eval script (evalVar).
         // References to outerVar are unresolved / treated as dynamic globals.
-        rt::local!(expected_uses, vector_pair_i32_i32);
-        vector_pair_i32_i32::__Cr_ctor_T_9a63f(
-            expected_uses,
-            initializer_list_pair_const_i32_i32 {
-                __begin_: &[pair::<i32, i32>::__Cr_new_T_T_141_d5787((*eval_scope).scope_id, (*eval_var).slot_index)]
-                    as *const [pair<i32, i32>; 1] as *const pair<i32, i32>,
-                __size_: 1,
-            },
+        rt::object!(
+            expected_uses =
+                VectorI32PairAllocatorI32::construct_from_initializer_list_initializer_list_3(InitializerListI32Pair {
+                    __begin: &[pair::<i32, i32>::with_t1((*eval_scope).scope_id, (*eval_var).slot_index)]
+                        as *const [pair<i32, i32>; 1] as *const pair<i32, i32>,
+                    __size: 1
+                })
         );
-        let _expected_uses = rt::guard(expected_uses);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_4cf9(
+            EqHelper::compare_vector::<pair<i32, i32>>(
                 &raw mut gtest_ar,
                 c"inner_scope->uses".as_ptr(),
                 c"expected_uses".as_ptr(),
                 &raw const (*inner_scope).uses,
                 expected_uses,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_33, Message);
-                    rt::temp!(t_35, AssertHelper);
-                    Message::ctor(t_33.p());
-                    let a_34 = t_33.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_35.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1076,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_35.live(), a_34);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            outer_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, outer_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static HEAP_SNAPSHOT_SCOPES_TEST_EVAL_SCRIPT_WITH_ENCLOSING_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_test_info_() {
-    *HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_eval_script_with_enclosing_scope_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_EVAL_SCRIPT_WITH_ENCLOSING_SCOPE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_77d6);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"EvalScriptWithEnclosingScope".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7013,86 +6831,84 @@ pub unsafe fn start_HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_tes
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1031,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1031,
             ),
-            unique_ptr_77d6::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test>::internal_new_84edf(),
-                );
+            UniquePtrHeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest>::new_heap_snapshot_scopes_test_eval_script_with_enclosing_scope_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
+impl HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_EVAL_SCRIPT_WITH_ENCLOSING_SCOPE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_StrictEvalScript_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest),
+    pub setup:
+        unsafe fn(*mut HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_StrictEvalScript_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_StrictEvalScript_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_StrictEvalScript_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_StrictEvalScript_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_StrictEvalScript_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_StrictEvalScript_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_StrictEvalScript_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_StrictEvalScript_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_StrictEvalScript_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_EVAL_SCRIPT_WITH_ENCLOSING_SCOPE_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_StrictEvalScript_Test_vtable {
-        destroy: HeapSnapshotScopesTest_StrictEvalScript_Test::dtor,
+    slots: HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTestVtable {
+        destroy: HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_StrictEvalScript_Test::dtor(p0);
+            HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_StrictEvalScript_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestEvalScriptWithEnclosingScopeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_StrictEvalScript_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_StrictEvalScript_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestStrictEvalScriptTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl HeapSnapshotScopesTestStrictEvalScriptTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Eval inside a strict function inherits strict mode from the caller.
         // In strict mode eval, 'var' declarations are scoped to the eval scope
         // itself rather than leaking out, and can be allocated to context slots.
-        let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  'use strict';\n  return eval(\n      'var evalVar = 1;\\n' +\n      'function inner() {\\n' +\n      '  return evalVar;\\n' +\n      '}\\n' +\n      'inner;\\n');\n}\nouter();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+        let inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  'use strict';\n  return eval(\n      'var evalVar = 1;\\n' +\n      'function inner() {\\n' +\n      '  return evalVar;\\n' +\n      '}\\n' +\n      'inner;\\n');\n}\nouter();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
@@ -7102,18 +6918,18 @@ impl HeapSnapshotScopesTest_StrictEvalScript_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -7121,210 +6937,208 @@ impl HeapSnapshotScopesTest_StrictEvalScript_Test {
         let eval_scope = (*inner_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const eval_scope,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"-2".as_ptr(),
                 c"eval_scope->scope_id".as_ptr(),
                 &-2,
                 &raw const (*eval_scope).scope_id,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"eval_scope->depth".as_ptr(),
                 &0,
                 &raw const (*eval_scope).depth,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
+            EqHelper::compare_mutrtcvoid_const::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope->parent".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
                 (*eval_scope).parent,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // In strict eval, 'var evalVar' is a local of the eval scope and allocated
         // to a context slot since 'inner' closes over it.
         let eval_var: *const VariableDefinition = {
-            rt::temp!(t_16, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_16.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(eval_scope, t_16.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(eval_scope, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_var".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const eval_var,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_19.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1111,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"eval_var->slot_index".as_ptr(),
                 &0,
                 &raw const (*eval_var).slot_index,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_22.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1112,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_22.live(), a_21);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             eval_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        let outer_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"outer".as_ptr());
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            outer_fn,
-        );
+        let outer_fn =
+            HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"outer".as_ptr());
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, outer_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_StrictEvalScript_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_STRICT_EVAL_SCRIPT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_StrictEvalScript_Test_test_info_() {
-    *HeapSnapshotScopesTest_StrictEvalScript_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_strict_eval_script_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_STRICT_EVAL_SCRIPT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_69cc);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestStrictEvalScriptTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StrictEvalScript".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7335,141 +7149,86 @@ pub unsafe fn start_HeapSnapshotScopesTest_StrictEvalScript_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1081,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1081,
             ),
-            unique_ptr_69cc::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_StrictEvalScript_Test>>(
-                    TestFactoryImpl::<HeapSnapshotScopesTest_StrictEvalScript_Test>::internal_new_e0005(),
-                );
+            UniquePtrHeapSnapshotScopesTestStrictEvalScriptTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestStrictEvalScriptTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestStrictEvalScriptTest>::new_heap_snapshot_scopes_test_strict_eval_script_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_StrictEvalScript_Test {
+impl HeapSnapshotScopesTestStrictEvalScriptTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_STRICT_EVAL_SCRIPT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestStrictEvalScriptTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestStrictEvalScriptTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestStrictEvalScriptTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestStrictEvalScriptTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestStrictEvalScriptTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestStrictEvalScriptTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestStrictEvalScriptTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test),
-    pub Setup: unsafe fn(
-        *mut HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_STRICT_EVAL_SCRIPT_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestStrictEvalScriptTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test_vtable {
-        destroy: HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test::dtor,
+    slots: HeapSnapshotScopesTestStrictEvalScriptTestVtable {
+        destroy: HeapSnapshotScopesTestStrictEvalScriptTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test::dtor(p0);
+            HeapSnapshotScopesTestStrictEvalScriptTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestStrictEvalScriptTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Test that direct eval in an inner scope disables variable emission
         // for both the inner scope and its enclosing outer scopes, while an
         // unaffected sibling function still has its context variables emitted.
-        let funcs = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function enclosing() {\n  let outerVar = 1;\n  function middle() {\n    let middleVar = 2;\n    eval('middleVar');\n  }\n  function sibling() {\n    let siblingVar = 3;\n    return function innerOfSibling() {\n      return siblingVar;\n    };\n  }\n  middle();\n  const inner = sibling();\n  return [enclosing, middle, sibling, inner];\n}\nenclosing();\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let enclosing_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
-                    0,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let middle_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
-                    1,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let sibling_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
-                    2,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let inner_fn =
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                JSFunction,
-            >(
-                JSReceiver::GetElement(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
-                    3,
-                )
-                .ToHandleChecked(),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let enclosing_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            enclosing_fn.internal_op_deref_const_6bcd5(),
-        );
+        let funcs = HeapSnapshotScopesTest::run_js_for_object::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function enclosing() {\n  let outerVar = 1;\n  function middle() {\n    let middleVar = 2;\n    eval('middleVar');\n  }\n  function sibling() {\n    let siblingVar = 3;\n    return function innerOfSibling() {\n      return siblingVar;\n    };\n  }\n  middle();\n  const inner = sibling();\n  return [enclosing, middle, sibling, inner];\n}\nenclosing();\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let enclosing_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(funcs), 0).to_handle_checked()));
+        let middle_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(funcs), 1).to_handle_checked()));
+        let sibling_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(funcs), 2).to_handle_checked()));
+        let inner_fn = DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(JSReceiver::get_element(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<JSReceiver>::from_direct_handle_js_array(funcs), 3).to_handle_checked()));
+        let enclosing_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, enclosing_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"enclosing_scope".as_ptr(),
@@ -7479,18 +7238,18 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1155,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -7499,410 +7258,392 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
         // so variable emission must be disabled for both.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"enclosing_scope->variables.size()".as_ptr(),
                 &0,
-                &vector_VariableDefinition::size(&raw const (*enclosing_scope).variables),
+                &VectorVariableDefinition::size(&raw const (*enclosing_scope).variables),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1159,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"enclosing_scope->FindVariable(\"outerVar\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(enclosing_scope, {
-                        <basic_string<i8>>::ctor_0(t_7.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_7.live()
+                    SnapshotSourceScopeData::find_variable(enclosing_scope, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1160,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let middle_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            middle_fn.internal_op_deref_const_6bcd5(),
-        );
+        let middle_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, middle_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"middle_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const middle_scope,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1163,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
+            EqHelper::compare::<*const SnapshotSourceScopeData, *const SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"enclosing_scope".as_ptr(),
                 c"middle_scope->parent".as_ptr(),
                 &raw const enclosing_scope,
                 &raw const (*middle_scope).parent,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_16.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1164,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"middle_scope->variables.size()".as_ptr(),
                 &0,
-                &vector_VariableDefinition::size(&raw const (*middle_scope).variables),
+                &VectorVariableDefinition::size(&raw const (*middle_scope).variables),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1165,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_20, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"middle_scope->FindVariable(\"middleVar\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(middle_scope, {
-                        <basic_string<i8>>::ctor_0(t_20.p(), c"middleVar".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_20.live()
+                    SnapshotSourceScopeData::find_variable(middle_scope, {
+                        <basic_string<i8>>::construct_with_s(t.p(), c"middleVar".as_ptr(), rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1166,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_23.live(), a_22);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // The sibling function does not call eval and none of its inner scopes
         // call eval, so its context variables must still be emitted.
-        let sibling_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            sibling_fn.internal_op_deref_const_6bcd5(),
-        );
+        let sibling_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, sibling_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"sibling_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const sibling_scope,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_24, Message);
-                    rt::temp!(t_26, AssertHelper);
-                    Message::ctor(t_24.p());
-                    let a_25 = t_24.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_26.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1172,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_26.live(), a_25);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
+            EqHelper::compare::<*const SnapshotSourceScopeData, *const SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"enclosing_scope".as_ptr(),
                 c"sibling_scope->parent".as_ptr(),
                 &raw const enclosing_scope,
                 &raw const (*sibling_scope).parent,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_27, Message);
-                    rt::temp!(t_29, AssertHelper);
-                    Message::ctor(t_27.p());
-                    let a_28 = t_27.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_29.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1173,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_29.live(), a_28);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let sibling_var: *const VariableDefinition = {
-            rt::temp!(t_30, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_30.p(), c"siblingVar".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(sibling_scope, t_30.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"siblingVar".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(sibling_scope, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"sibling_var".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const sibling_var,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1177,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"sibling_var->slot_index".as_ptr(),
                 &0,
                 &raw const (*sibling_var).slot_index,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1178,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+        let inner_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const inner_scope,
             );
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_39.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1181,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
+            EqHelper::compare::<*const SnapshotSourceScopeData, *const SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"sibling_scope".as_ptr(),
                 c"inner_scope->parent".as_ptr(),
                 &raw const sibling_scope,
                 &raw const (*inner_scope).parent,
             );
-            let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_40, Message);
-                    rt::temp!(t_42, AssertHelper);
-                    Message::ctor(t_40.p());
-                    let a_41 = t_40.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_42.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1182,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_42.live(), a_41);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        AssertUses(
+        assert_uses(
             sibling_var,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            enclosing_fn,
-        );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            middle_fn,
-        );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            sibling_fn,
-        );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, enclosing_fn);
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, middle_fn);
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, sibling_fn);
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static HEAP_SNAPSHOT_SCOPES_TEST_DIRECT_EVAL_DISABLES_VARIABLE_EMISSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test_test_info_() {
-    *HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_heap_snapshot_scopes_test_direct_eval_disables_variable_emission_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_DIRECT_EVAL_DISABLES_VARIABLE_EMISSION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7524);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DirectEvalDisablesVariableEmission".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7913,85 +7654,87 @@ pub unsafe fn start_HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Te
                 );
                 t_2.live()
             },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1119,
             ),
-            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1119,
             ),
-            unique_ptr_7524::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test>,
-                >(TestFactoryImpl::<
-                    HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test,
-                >::internal_new_5df1d());
+            UniquePtrHeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest>,
+                >(TestFactoryImplVtable::<
+                    HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest,
+                >::new_heap_snapshot_scopes_test_direct_eval_disables_variable_emission_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
+impl HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_DIRECT_EVAL_DISABLES_VARIABLE_EMISSION_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_WithStatement_Test {
-    pub base: HeapSnapshotScopesTest,
+pub struct HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest),
+    pub setup: unsafe fn(
+        *mut HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct HeapSnapshotScopesTest_WithStatement_Test_vtable {
-    pub destroy: unsafe fn(*mut HeapSnapshotScopesTest_WithStatement_Test),
-    pub delete: unsafe fn(*mut HeapSnapshotScopesTest_WithStatement_Test),
-    pub SetUp: unsafe fn(*mut HeapSnapshotScopesTest_WithStatement_Test),
-    pub TearDown: unsafe fn(*mut HeapSnapshotScopesTest_WithStatement_Test),
-    pub TestBody: unsafe fn(*mut HeapSnapshotScopesTest_WithStatement_Test),
-    pub Setup: unsafe fn(*mut HeapSnapshotScopesTest_WithStatement_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static HeapSnapshotScopesTest_WithStatement_Test_VTABLE: rt::Const<(
-    rt::VTable<HeapSnapshotScopesTest_WithStatement_Test_vtable>,
+pub static HEAP_SNAPSHOT_SCOPES_TEST_DIRECT_EVAL_DISABLES_VARIABLE_EMISSION_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HeapSnapshotScopesTest_WithStatement_Test_vtable {
-        destroy: HeapSnapshotScopesTest_WithStatement_Test::dtor,
+    slots: HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTestVtable {
+        destroy: HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest::destroy,
         delete: |p0| unsafe {
-            HeapSnapshotScopesTest_WithStatement_Test::dtor(p0);
+            HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: HeapSnapshotScopesTest_WithStatement_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestDirectEvalDisablesVariableEmissionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl HeapSnapshotScopesTest_WithStatement_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        HeapSnapshotScopesTest::ctor(this as *mut HeapSnapshotScopesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HeapSnapshotScopesTest_WithStatement_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestWithStatementTest {
+    pub base: HeapSnapshotScopesTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer(obj) {\n  let outerCaptured = 1;\n  let outerUnused = 2;\n  with (obj) {\n    return function inner() {\n      return outerCaptured;\n    };\n  }\n}\nouter({a: 10});\n".as_ptr());
-        HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn.internal_op_deref_const_6bcd5(),
-        );
+impl HeapSnapshotScopesTestWithStatementTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let inner_fn = HeapSnapshotScopesTest::run_js_for_closure(this as *mut HeapSnapshotScopesTest, c"function outer(obj) {\n  let outerCaptured = 1;\n  let outerUnused = 2;\n  with (obj) {\n    return function inner() {\n      return outerCaptured;\n    };\n  }\n}\nouter({a: 10});\n".as_ptr());
+        HeapSnapshotScopesTest::take_heap_snapshot(this as *mut HeapSnapshotScopesTest);
+        let inner_scope =
+            HeapSnapshotScopesTest::get_scope_for_closure(this as *mut HeapSnapshotScopesTest, inner_fn.deref());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
@@ -8001,18 +7744,18 @@ impl HeapSnapshotScopesTest_WithStatement_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1207,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -8020,259 +7763,295 @@ impl HeapSnapshotScopesTest_WithStatement_Test {
         let with_scope = (*inner_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"with_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const with_scope,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1210,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(vector_VariableDefinition::empty(
-                    &raw const (*with_scope).variables,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(VectorVariableDefinition::empty(
+                        &raw const (*with_scope).variables
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, basic_string<i8>);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            __size_: 62,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                            __size: 62,
                             _of: std::marker::PhantomData,
                         },
                         1211,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"with_scope->variables.empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_10.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         let outer_scope = (*with_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
+            cmp_helper_ne::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer_scope,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1214,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         let outer_captured: *const VariableDefinition = {
-            rt::temp!(t_14, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_14.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
-            SnapshotSourceScopeData::FindVariable(outer_scope, t_14.live())
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
+            SnapshotSourceScopeData::find_variable(outer_scope, t.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
+            cmp_helper_ne::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_captured".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
                 &raw const outer_captured,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_17.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1218,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"outer_captured->slot_index".as_ptr(),
                 &0,
                 &raw const (*outer_captured).slot_index,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_18, Message);
-                    rt::temp!(t_20, AssertHelper);
-                    Message::ctor(t_18.p());
-                    let a_19 = t_18.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_20.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1219,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_20.live(), a_19);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_21, basic_string<i8>);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare_mutrtcvoid_const::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer_scope->FindVariable(\"outerUnused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
-                    SnapshotSourceScopeData::FindVariable(outer_scope, {
-                        <basic_string<i8>>::ctor_0(t_21.p(), c"outerUnused".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_21.live()
+                    SnapshotSourceScopeData::find_variable(outer_scope, {
+                        <basic_string<i8>>::construct_with_s(
+                            t.p(),
+                            c"outerUnused".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t.live()
                     }),
                 );
             }
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                         1220,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // The potential use of outerCaptured should be reported.
-        AssertUses(
+        assert_uses(
             outer_captured,
             initializer_list::<*const SnapshotSourceScopeData> {
-                __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
+                __begin: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
-                __size_: 1,
+                __size: 1,
             },
         );
-        HeapSnapshotScopesTest::CheckContextSlots_DirectHandle_JSFunction(
-            this as *mut HeapSnapshotScopesTest,
-            inner_fn,
-        );
+        HeapSnapshotScopesTest::check_context_slots(this as *mut HeapSnapshotScopesTest, inner_fn);
     }
 }
 
-pub static HeapSnapshotScopesTest_WithStatement_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static HEAP_SNAPSHOT_SCOPES_TEST_WITH_STATEMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_HeapSnapshotScopesTest_WithStatement_Test_test_info_() {
-    *HeapSnapshotScopesTest_WithStatement_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_5a07);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"WithStatement".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1191,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_HeapSnapshotScopesTest(),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+pub unsafe fn start_heap_snapshot_scopes_test_with_statement_test_test_info() {
+    *HEAP_SNAPSHOT_SCOPES_TEST_WITH_STATEMENT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrHeapSnapshotScopesTestWithStatementTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"WithStatement".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     1191,
-                ),
-                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                    1191,
-                ),
-                unique_ptr_5a07::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_WithStatement_Test>>(
-                        TestFactoryImpl::<HeapSnapshotScopesTest_WithStatement_Test>::internal_new_36d07(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_heap_snapshot_scopes_test(),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                1191,
+            ),
+            SuiteApiResolver::<HeapSnapshotScopesTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                1191,
+            ),
+            UniquePtrHeapSnapshotScopesTestWithStatementTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapSnapshotScopesTestWithStatementTest>>(TestFactoryImplVtable::<HeapSnapshotScopesTestWithStatementTest>::new_heap_snapshot_scopes_test_with_statement_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl HeapSnapshotScopesTest_WithStatement_Test {
+impl HeapSnapshotScopesTestWithStatementTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapSnapshotScopesTest::dtor(this as *mut HeapSnapshotScopesTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        HeapSnapshotScopesTest::construct(this as *mut HeapSnapshotScopesTest);
+        *(this as *mut *const rt::Table) =
+            &raw const HEAP_SNAPSHOT_SCOPES_TEST_WITH_STATEMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HeapSnapshotScopesTest::destroy(this as *mut HeapSnapshotScopesTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapSnapshotScopesTestWithStatementTestVtable {
+    pub destroy: unsafe fn(*mut HeapSnapshotScopesTestWithStatementTest),
+    pub delete: unsafe fn(*mut HeapSnapshotScopesTestWithStatementTest),
+    pub set_up: unsafe fn(*mut HeapSnapshotScopesTestWithStatementTest),
+    pub tear_down: unsafe fn(*mut HeapSnapshotScopesTestWithStatementTest),
+    pub test_body: unsafe fn(*mut HeapSnapshotScopesTestWithStatementTest),
+    pub setup: unsafe fn(*mut HeapSnapshotScopesTestWithStatementTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static HEAP_SNAPSHOT_SCOPES_TEST_WITH_STATEMENT_TEST_VTABLE: rt::Const<(
+    rt::VTable<HeapSnapshotScopesTestWithStatementTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: HeapSnapshotScopesTestWithStatementTestVtable {
+        destroy: HeapSnapshotScopesTestWithStatementTest::destroy,
+        delete: |p0| unsafe {
+            HeapSnapshotScopesTestWithStatementTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HeapSnapshotScopesTestWithStatementTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

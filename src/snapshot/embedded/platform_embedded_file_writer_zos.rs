@@ -7,59 +7,171 @@
 use crate::builtin::__va_list_tag;
 use crate::imports::fwrite;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::vsnprintf;
-use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
+use crate::src::snapshot::embedded::platform_embedded_file_writer_aix::Construct;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
-    DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase, kQuad,
+    DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase,
 };
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PlatformEmbeddedFileWriterZOS {
+    pub base: PlatformEmbeddedFileWriterBase,
+    pub target_arch: EmbeddedTargetArch,
+    pub target_os: EmbeddedTargetOs,
+}
+
+impl PlatformEmbeddedFileWriterZOS {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        PlatformEmbeddedFileWriterBase::destroy(this as *mut PlatformEmbeddedFileWriterBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
+        *(this as *mut PlatformEmbeddedFileWriterBase) = PlatformEmbeddedFileWriterBase::new();
+        (*this).base.vptr = &raw const PLATFORM_EMBEDDED_FILE_WRITER_ZOS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).target_arch = target_arch;
+        (*this).target_os = target_os;
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PlatformEmbeddedFileWriterZOSVtable {
+    pub destroy: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub delete: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub section_text: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub section_ro_data: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub align_to_code_alignment: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub align_to_page_size_if_needed: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub align_to_data_alignment: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub declare_uint32: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8, u32),
+    pub declare_symbol_global: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8),
+    pub declare_label: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8),
+    pub declare_label_prolog: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8),
+    pub declare_label_epilogue: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub source_info: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, i32, *const i8, i32),
+    pub declare_function_begin: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8, u32),
+    pub declare_function_end: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8),
+    pub hex_literal: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, usize) -> i32,
+    pub comment: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8),
+    pub newline: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub file_prologue: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub declare_external_filename: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, i32, *const i8),
+    pub file_epilogue: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
+    pub indented_data_directive: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, u32) -> i32,
+    pub byte_chunk_data_directive: unsafe fn(*const PlatformEmbeddedFileWriterZOS) -> u32,
+    pub write_byte_chunk: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const u8) -> i32,
+    pub maybe_emit_unwind_data:
+        unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8, *const i8, *const EmbeddedData, *const rt::c_void),
+}
+
+pub static PLATFORM_EMBEDDED_FILE_WRITER_ZOS_VTABLE: rt::Const<(rt::VTable<PlatformEmbeddedFileWriterZOSVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: PlatformEmbeddedFileWriterZOSVtable {
+            destroy: PlatformEmbeddedFileWriterZOS::destroy,
+            delete: |p0| unsafe {
+                PlatformEmbeddedFileWriterZOS::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            section_text: PlatformEmbeddedFileWriterZOS::section_text,
+            section_ro_data: PlatformEmbeddedFileWriterZOS::section_ro_data,
+            align_to_code_alignment: PlatformEmbeddedFileWriterZOS::align_to_code_alignment,
+            align_to_page_size_if_needed: |p0| unsafe {
+                PlatformEmbeddedFileWriterBase::align_to_page_size_if_needed(p0 as *mut PlatformEmbeddedFileWriterBase)
+            },
+            align_to_data_alignment: PlatformEmbeddedFileWriterZOS::align_to_data_alignment,
+            declare_uint32: PlatformEmbeddedFileWriterZOS::declare_uint32,
+            declare_symbol_global: PlatformEmbeddedFileWriterZOS::declare_symbol_global,
+            declare_label: PlatformEmbeddedFileWriterZOS::declare_label,
+            declare_label_prolog: PlatformEmbeddedFileWriterZOS::declare_label_prolog,
+            declare_label_epilogue: PlatformEmbeddedFileWriterZOS::declare_label_epilogue,
+            source_info: PlatformEmbeddedFileWriterZOS::source_info,
+            declare_function_begin: PlatformEmbeddedFileWriterZOS::declare_function_begin,
+            declare_function_end: PlatformEmbeddedFileWriterZOS::declare_function_end,
+            hex_literal: PlatformEmbeddedFileWriterZOS::hex_literal,
+            comment: PlatformEmbeddedFileWriterZOS::comment,
+            newline: |p0| unsafe { PlatformEmbeddedFileWriterBase::newline(p0 as *mut PlatformEmbeddedFileWriterBase) },
+            file_prologue: PlatformEmbeddedFileWriterZOS::file_prologue,
+            declare_external_filename: PlatformEmbeddedFileWriterZOS::declare_external_filename,
+            file_epilogue: PlatformEmbeddedFileWriterZOS::file_epilogue,
+            indented_data_directive: |p0, p1| unsafe {
+                PlatformEmbeddedFileWriterZOS::indented_data_directive(p0, DataDirective::data_directive(p1))
+            },
+            byte_chunk_data_directive: |p0| unsafe {
+                PlatformEmbeddedFileWriterZOS::byte_chunk_data_directive(p0) as u32
+            },
+            write_byte_chunk: PlatformEmbeddedFileWriterZOS::write_byte_chunk,
+            maybe_emit_unwind_data: |p0, p1, p2, p3, p4| unsafe {
+                PlatformEmbeddedFileWriterBase::maybe_emit_unwind_data(
+                    p0 as *mut PlatformEmbeddedFileWriterBase,
+                    p1,
+                    p2,
+                    p3,
+                    p4,
+                )
+            },
+        },
+    },));
+
+impl Construct for PlatformEmbeddedFileWriterZOS {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
+        PlatformEmbeddedFileWriterZOS::construct(this, target_arch, target_os)
+    }
+}
 
 /// https://www.ibm.com/docs/en/zos/2.1.0?topic=conventions-continuation-lines
 /// for length of HLASM statements and continuation.
-pub const kAsmMaxLineLen: i32 = 71;
+pub const ASM_MAX_LINE_LEN: i32 = 71;
 
-pub const kAsmContIndentLen: i32 = 15;
+pub const ASM_CONT_INDENT_LEN: i32 = 15;
 
-pub const kAsmContMaxLen: i32 = kAsmMaxLineLen - kAsmContIndentLen;
+pub const ASM_CONT_MAX_LEN: i32 = ASM_MAX_LINE_LEN - ASM_CONT_INDENT_LEN;
 
-pub unsafe fn hlasmPrintLine(fp: *mut _IO_FILE, fmt: *const i8, va_: rt::Varargs) -> i32 {
+pub unsafe fn hlasm_print_line(fp: *mut IOFILE, fmt: *const i8, va_: rt::Varargs) -> i32 {
     rt::local!(buffer, [i8; 4096]);
     let mut offset: i32 = 0;
     let mut ap = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut ap as *mut rt::VaList, va_);
     let mut ret_ = vsnprintf(buffer as *mut i8, size_of::<[i8; 4096]>(), fmt, &raw mut ap as *mut __va_list_tag);
-    if *(hlasmPrintLine_indent.p() as *mut i8) == 0 {
+    if *(HLASM_PRINT_LINE_INDENT.p() as *mut i8) == 0 {
         rt::memset_inline(
-            hlasmPrintLine_indent.p() as *mut rt::c_void,
+            HLASM_PRINT_LINE_INDENT.p() as *mut rt::c_void,
             b' ' as i32,
-            size_of::<[i8; kAsmContIndentLen as usize]>(),
+            size_of::<[i8; ASM_CONT_INDENT_LEN as usize]>(),
         );
     }
-    if ret_ > kAsmMaxLineLen && (*buffer)[71] as u8 != b'\n' {
+    if ret_ > ASM_MAX_LINE_LEN && (*buffer)[71] as u8 != b'\n' {
         offset = offset.wrapping_add(fwrite(
             (buffer as *mut i8).offset(offset as isize) as *const rt::c_void,
             1,
-            kAsmMaxLineLen as usize,
+            ASM_MAX_LINE_LEN as usize,
             fp,
         ) as i32);
         // Write continuation mark
         fwrite(c"-\n".as_ptr() as *const rt::c_void, 1, 2, fp);
-        ret_ -= kAsmMaxLineLen;
-        while ret_ > kAsmContMaxLen {
-            // indent by kAsmContIndentLen
-            fwrite(hlasmPrintLine_indent.p() as *const rt::c_void, 1, kAsmContIndentLen as usize, fp);
+        ret_ -= ASM_MAX_LINE_LEN;
+        while ret_ > ASM_CONT_MAX_LEN {
+            // indent by ASM_CONT_INDENT_LEN
+            fwrite(HLASM_PRINT_LINE_INDENT.p() as *const rt::c_void, 1, ASM_CONT_INDENT_LEN as usize, fp);
             offset = offset.wrapping_add(fwrite(
                 (buffer as *mut i8).offset(offset as isize) as *const rt::c_void,
                 1,
-                kAsmContMaxLen as usize,
+                ASM_CONT_MAX_LEN as usize,
                 fp,
             ) as i32);
             // write continuation mark
             fwrite(c"-\n".as_ptr() as *const rt::c_void, 1, 2, fp);
-            ret_ -= kAsmContMaxLen;
+            ret_ -= ASM_CONT_MAX_LEN;
         }
         if ret_ > 0 {
-            // indent kAsmContIndentLen blanks
-            fwrite(hlasmPrintLine_indent.p() as *const rt::c_void, 1, kAsmContIndentLen as usize, fp);
+            // indent ASM_CONT_INDENT_LEN blanks
+            fwrite(HLASM_PRINT_LINE_INDENT.p() as *const rt::c_void, 1, ASM_CONT_INDENT_LEN as usize, fp);
             offset = offset.wrapping_add(fwrite(
                 (buffer as *mut i8).offset(offset as isize) as *const rt::c_void,
                 1,
@@ -78,197 +190,97 @@ pub unsafe fn hlasmPrintLine(fp: *mut _IO_FILE, fmt: *const i8, va_: rt::Varargs
     ret_
 }
 
-pub static hlasmPrintLine_indent: rt::Global<[i8; kAsmContIndentLen as usize]> = rt::Global::zeroed();
+pub static HLASM_PRINT_LINE_INDENT: rt::Global<[i8; ASM_CONT_INDENT_LEN as usize]> = rt::Global::zeroed();
 
 impl PlatformEmbeddedFileWriterZOS {
-    pub unsafe fn DeclareLabelProlog(this: *mut Self, name: *const i8) {
-        rt::fprintf((*this).base.fp_, c"&suffix SETA &suffix+1\nCEECWSA LOCTR\nAL&suffix ALIAS C'%s'\nC_WSA64 CATTR DEFLOAD,RMODE(64),PART(AL&suffix)\nAL&suffix XATTR REF(DATA),LINKAGE(XPLINK),SCOPE(EXPORT)\n".as_ptr(), rt::va!(name));
+    pub unsafe fn declare_label_prolog(this: *mut Self, name: *const i8) {
+        rt::fprintf((*this).base.fp, c"&suffix SETA &suffix+1\nCEECWSA LOCTR\nAL&suffix ALIAS C'%s'\nC_WSA64 CATTR DEFLOAD,RMODE(64),PART(AL&suffix)\nAL&suffix XATTR REF(DATA),LINKAGE(XPLINK),SCOPE(EXPORT)\n".as_ptr(), rt::va!(name));
     }
 
-    pub unsafe fn DeclareLabelEpilogue(this: *mut Self) {
-        rt::fprintf((*this).base.fp_, c"C_WSA64 CATTR PART(PART1)\nLBL&suffix DC AD(AL&suffix)\n".as_ptr(), rt::va!());
+    pub unsafe fn declare_label_epilogue(this: *mut Self) {
+        rt::fprintf((*this).base.fp, c"C_WSA64 CATTR PART(PART1)\nLBL&suffix DC AD(AL&suffix)\n".as_ptr(), rt::va!());
     }
 
-    pub unsafe fn DeclareUint32(this: *mut Self, name: *const i8, value: u32) {
-        Self::DeclareSymbolGlobal(this, name);
-        rt::fprintf((*this).base.fp_, c"&suffix SETA &suffix+1\nCEECWSA LOCTR\nAL&suffix ALIAS C'%s'\nC_WSA64 CATTR DEFLOAD,RMODE(64),PART(AL&suffix)\nAL&suffix XATTR REF(DATA),LINKAGE(XPLINK),SCOPE(EXPORT)\n DC F'%d'\nC_WSA64 CATTR PART(PART1)\nLBL&suffix DC AD(AL&suffix)\n".as_ptr(), rt::va!(name, value));
+    pub unsafe fn declare_uint32(this: *mut Self, name: *const i8, value: u32) {
+        Self::declare_symbol_global(this, name);
+        rt::fprintf((*this).base.fp, c"&suffix SETA &suffix+1\nCEECWSA LOCTR\nAL&suffix ALIAS C'%s'\nC_WSA64 CATTR DEFLOAD,RMODE(64),PART(AL&suffix)\nAL&suffix XATTR REF(DATA),LINKAGE(XPLINK),SCOPE(EXPORT)\n DC F'%d'\nC_WSA64 CATTR PART(PART1)\nLBL&suffix DC AD(AL&suffix)\n".as_ptr(), rt::va!(name, value));
     }
 
-    pub unsafe fn DeclareSymbolGlobal(this: *mut Self, name: *const i8) {
-        hlasmPrintLine((*this).base.fp_, c"* Global Symbol %s\n".as_ptr(), rt::va!(name));
+    pub unsafe fn declare_symbol_global(this: *mut Self, name: *const i8) {
+        hlasm_print_line((*this).base.fp, c"* Global Symbol %s\n".as_ptr(), rt::va!(name));
     }
 
-    pub unsafe fn AlignToCodeAlignment(this: *mut Self) {
+    pub unsafe fn align_to_code_alignment(this: *mut Self) {
         // No code alignment required.
     }
 
-    pub unsafe fn AlignToDataAlignment(this: *mut Self) {
+    pub unsafe fn align_to_data_alignment(this: *mut Self) {
         // No data alignment required.
     }
 
-    pub unsafe fn Comment(this: *mut Self, string: *const i8) {
-        hlasmPrintLine((*this).base.fp_, c"* %s\n".as_ptr(), rt::va!(string));
+    pub unsafe fn comment(this: *mut Self, string: *const i8) {
+        hlasm_print_line((*this).base.fp, c"* %s\n".as_ptr(), rt::va!(string));
     }
 
-    pub unsafe fn DeclareLabel(this: *mut Self, name: *const i8) {
-        hlasmPrintLine((*this).base.fp_, c"*--------------------------------------------\n".as_ptr(), rt::va!());
-        hlasmPrintLine((*this).base.fp_, c"* Label %s\n".as_ptr(), rt::va!(name));
-        hlasmPrintLine((*this).base.fp_, c"*--------------------------------------------\n".as_ptr(), rt::va!());
-        hlasmPrintLine((*this).base.fp_, c"%s DS 0H\n".as_ptr(), rt::va!(name));
+    pub unsafe fn declare_label(this: *mut Self, name: *const i8) {
+        hlasm_print_line((*this).base.fp, c"*--------------------------------------------\n".as_ptr(), rt::va!());
+        hlasm_print_line((*this).base.fp, c"* Label %s\n".as_ptr(), rt::va!(name));
+        hlasm_print_line((*this).base.fp, c"*--------------------------------------------\n".as_ptr(), rt::va!());
+        hlasm_print_line((*this).base.fp, c"%s DS 0H\n".as_ptr(), rt::va!(name));
     }
 
-    pub unsafe fn SourceInfo(this: *mut Self, fileid: i32, filename: *const i8, line: i32) {
-        hlasmPrintLine((*this).base.fp_, c"* line %d \"%s\"\n".as_ptr(), rt::va!(line, filename));
+    pub unsafe fn source_info(this: *mut Self, fileid: i32, filename: *const i8, line: i32) {
+        hlasm_print_line((*this).base.fp, c"* line %d \"%s\"\n".as_ptr(), rt::va!(line, filename));
     }
 
-    pub unsafe fn DeclareFunctionBegin(this: *mut Self, name: *const i8, size: u32) {
-        hlasmPrintLine((*this).base.fp_, c"*--------------------------------------------\n".as_ptr(), rt::va!());
-        hlasmPrintLine((*this).base.fp_, c"* Builtin %s\n".as_ptr(), rt::va!(name));
-        hlasmPrintLine((*this).base.fp_, c"*--------------------------------------------\n".as_ptr(), rt::va!());
-        hlasmPrintLine((*this).base.fp_, c"%s DS 0H\n".as_ptr(), rt::va!(name));
+    pub unsafe fn declare_function_begin(this: *mut Self, name: *const i8, size: u32) {
+        hlasm_print_line((*this).base.fp, c"*--------------------------------------------\n".as_ptr(), rt::va!());
+        hlasm_print_line((*this).base.fp, c"* Builtin %s\n".as_ptr(), rt::va!(name));
+        hlasm_print_line((*this).base.fp, c"*--------------------------------------------\n".as_ptr(), rt::va!());
+        hlasm_print_line((*this).base.fp, c"%s DS 0H\n".as_ptr(), rt::va!(name));
     }
 
-    pub unsafe fn DeclareFunctionEnd(this: *mut Self, name: *const i8) {
+    pub unsafe fn declare_function_end(this: *mut Self, name: *const i8) {
         // Not used.
     }
 
-    pub unsafe fn HexLiteral(this: *mut Self, value: usize) -> i32 {
+    pub unsafe fn hex_literal(this: *mut Self, value: usize) -> i32 {
         // The cast is because some platforms define uint64_t as unsigned long long,
         // while others (e.g. z/OS) define it as unsigned long.
-        rt::fprintf((*this).base.fp_, c"%.16lx".as_ptr(), rt::va!(value))
+        rt::fprintf((*this).base.fp, c"%.16lx".as_ptr(), rt::va!(value))
     }
 
-    pub unsafe fn FilePrologue(this: *mut Self) {
+    pub unsafe fn file_prologue(this: *mut Self) {
         rt::fprintf(
-            (*this).base.fp_,
+            (*this).base.fp,
             c"&C SETC 'embed'\n SYSSTATE AMODE64=YES\n&C csect\n&C amode 64\n&C rmode 64\n".as_ptr(),
             rt::va!(),
         );
     }
 
-    pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {
+    pub unsafe fn declare_external_filename(this: *mut Self, fileid: i32, filename: *const i8) {
         // Not used.
     }
 
-    pub unsafe fn FileEpilogue(this: *mut Self) { rt::fprintf((*this).base.fp_, c" end\n".as_ptr(), rt::va!()); }
+    pub unsafe fn file_epilogue(this: *mut Self) { rt::fprintf((*this).base.fp, c" end\n".as_ptr(), rt::va!()); }
 
-    pub unsafe fn IndentedDataDirective(this: *mut Self, directive: DataDirective) -> i32 {
+    pub unsafe fn indented_data_directive(this: *mut Self, directive: DataDirective) -> i32 {
         // Not used.
         0
     }
 
-    pub unsafe fn ByteChunkDataDirective(this: *const Self) -> DataDirective { kQuad }
+    pub unsafe fn byte_chunk_data_directive(this: *const Self) -> DataDirective { DataDirective::Quad }
 
-    pub unsafe fn WriteByteChunk(this: *mut Self, data: *const u8) -> i32 {
+    pub unsafe fn write_byte_chunk(this: *mut Self, data: *const u8) -> i32 {
         let quad_ptr = data as *const usize;
-        Self::HexLiteral(this, *quad_ptr)
+        Self::hex_literal(this, *quad_ptr)
     }
 
-    pub unsafe fn SectionText(this: *mut Self) {
+    pub unsafe fn section_text(this: *mut Self) {
         // Not used.
     }
 
-    pub unsafe fn SectionRoData(this: *mut Self) {
+    pub unsafe fn section_ro_data(this: *mut Self) {
         // Not used.
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PlatformEmbeddedFileWriterZOS {
-    pub base: PlatformEmbeddedFileWriterBase,
-    pub target_arch_: EmbeddedTargetArch,
-    pub target_os_: EmbeddedTargetOs,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PlatformEmbeddedFileWriterZOS_vtable {
-    pub destroy: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub delete: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub SectionText: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub SectionRoData: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub AlignToCodeAlignment: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub AlignToPageSizeIfNeeded: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub AlignToDataAlignment: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub DeclareUint32: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8, u32),
-    pub DeclareSymbolGlobal: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8),
-    pub DeclareLabel: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8),
-    pub DeclareLabelProlog: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8),
-    pub DeclareLabelEpilogue: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub SourceInfo: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, i32, *const i8, i32),
-    pub DeclareFunctionBegin: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8, u32),
-    pub DeclareFunctionEnd: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8),
-    pub HexLiteral: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, usize) -> i32,
-    pub Comment: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8),
-    pub Newline: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub FilePrologue: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub DeclareExternalFilename: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, i32, *const i8),
-    pub FileEpilogue: unsafe fn(*mut PlatformEmbeddedFileWriterZOS),
-    pub IndentedDataDirective: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, DataDirective) -> i32,
-    pub ByteChunkDataDirective: unsafe fn(*const PlatformEmbeddedFileWriterZOS) -> DataDirective,
-    pub WriteByteChunk: unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const u8) -> i32,
-    pub MaybeEmitUnwindData:
-        unsafe fn(*mut PlatformEmbeddedFileWriterZOS, *const i8, *const i8, *const EmbeddedData, *const rt::c_void),
-}
-
-pub static PlatformEmbeddedFileWriterZOS_VTABLE: rt::Const<(rt::VTable<PlatformEmbeddedFileWriterZOS_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: PlatformEmbeddedFileWriterZOS_vtable {
-            destroy: PlatformEmbeddedFileWriterZOS::dtor,
-            delete: |p0| unsafe {
-                PlatformEmbeddedFileWriterZOS::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SectionText: PlatformEmbeddedFileWriterZOS::SectionText,
-            SectionRoData: PlatformEmbeddedFileWriterZOS::SectionRoData,
-            AlignToCodeAlignment: PlatformEmbeddedFileWriterZOS::AlignToCodeAlignment,
-            AlignToPageSizeIfNeeded: |p0| unsafe {
-                PlatformEmbeddedFileWriterBase::AlignToPageSizeIfNeeded(p0 as *mut PlatformEmbeddedFileWriterBase)
-            },
-            AlignToDataAlignment: PlatformEmbeddedFileWriterZOS::AlignToDataAlignment,
-            DeclareUint32: PlatformEmbeddedFileWriterZOS::DeclareUint32,
-            DeclareSymbolGlobal: PlatformEmbeddedFileWriterZOS::DeclareSymbolGlobal,
-            DeclareLabel: PlatformEmbeddedFileWriterZOS::DeclareLabel,
-            DeclareLabelProlog: PlatformEmbeddedFileWriterZOS::DeclareLabelProlog,
-            DeclareLabelEpilogue: PlatformEmbeddedFileWriterZOS::DeclareLabelEpilogue,
-            SourceInfo: PlatformEmbeddedFileWriterZOS::SourceInfo,
-            DeclareFunctionBegin: PlatformEmbeddedFileWriterZOS::DeclareFunctionBegin,
-            DeclareFunctionEnd: PlatformEmbeddedFileWriterZOS::DeclareFunctionEnd,
-            HexLiteral: PlatformEmbeddedFileWriterZOS::HexLiteral,
-            Comment: PlatformEmbeddedFileWriterZOS::Comment,
-            Newline: |p0| unsafe { PlatformEmbeddedFileWriterBase::Newline(p0 as *mut PlatformEmbeddedFileWriterBase) },
-            FilePrologue: PlatformEmbeddedFileWriterZOS::FilePrologue,
-            DeclareExternalFilename: PlatformEmbeddedFileWriterZOS::DeclareExternalFilename,
-            FileEpilogue: PlatformEmbeddedFileWriterZOS::FileEpilogue,
-            IndentedDataDirective: PlatformEmbeddedFileWriterZOS::IndentedDataDirective,
-            ByteChunkDataDirective: PlatformEmbeddedFileWriterZOS::ByteChunkDataDirective,
-            WriteByteChunk: PlatformEmbeddedFileWriterZOS::WriteByteChunk,
-            MaybeEmitUnwindData: |p0, p1, p2, p3, p4| unsafe {
-                PlatformEmbeddedFileWriterBase::MaybeEmitUnwindData(
-                    p0 as *mut PlatformEmbeddedFileWriterBase,
-                    p1,
-                    p2,
-                    p3,
-                    p4,
-                )
-            },
-        },
-    },));
-
-impl PlatformEmbeddedFileWriterZOS {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        PlatformEmbeddedFileWriterBase::dtor(this as *mut PlatformEmbeddedFileWriterBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
-        *(this as *mut PlatformEmbeddedFileWriterBase) = PlatformEmbeddedFileWriterBase::new();
-        (*this).base.vptr = &raw const PlatformEmbeddedFileWriterZOS_VTABLE.0.0.slots as *const rt::Table;
-        (*this).target_arch_ = target_arch;
-        (*this).target_os_ = target_os;
     }
 }

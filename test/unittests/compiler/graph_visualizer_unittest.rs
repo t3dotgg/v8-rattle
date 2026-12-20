@@ -4,44 +4,47 @@
 //
 // From test/unittests/compiler/graph-visualizer-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_e71b_de71b, make_unique_T_712, unique_ptr_361e, unique_ptr_394f, unique_ptr_9f6f, unique_ptr_b038,
-    unique_ptr_b075,
+use crate::lib::memory::{
+    UniquePtrGraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest,
+    UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromEndTest,
+    UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromStartTest,
+    UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromEndTest,
+    UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromStartTest,
+    UniquePtrGraphVisualizerTestTestSourceIdAssignerTest, allocator, make_unique,
 };
+use crate::lib::ostream::shl_4;
 use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::codegen::machine_type::machine_representation;
+use crate::src::base::logging::check_eq;
+use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_origin_table::NodeOriginTable;
-use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::operator::Operator;
+use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::compiler::operator::{Operator, OperatorProperty};
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::compiler::turbofan_graph_visualizer::{AsJSON_TFGraph_ref, SourceIdAssigner};
+use crate::src::compiler::turbofan_graph_visualizer::{GraphAsJSON, SourceIdAssigner, as_json_tf_graph};
 use crate::src::handles::handles::Handle;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::test_::unittests::copies::lib::__ostream::basic_ostream::op_shl_StdoutStream_GraphAsJSON_0;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithZone;
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_zone;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixinVtable, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithZone, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolverTestWithZone, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
-pub static dummy_operator1: rt::Global<Operator> = rt::Global::zeroed();
+pub static DUMMY_OPERATOR1: rt::Global<Operator> = rt::Global::zeroed();
 
 pub unsafe fn start_dummy_operator1() {
-    Operator::ctor(
-        dummy_operator1.p(),
-        IrOpcode::kParameter as u16,
-        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
+    Operator::construct(
+        DUMMY_OPERATOR1.p(),
+        IrOpcodeValue::Parameter as u16,
+        <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
         c"dummy".as_ptr(),
         1,
         0,
@@ -52,13 +55,13 @@ pub unsafe fn start_dummy_operator1() {
     );
 }
 
-pub static dummy_operator6: rt::Global<Operator> = rt::Global::zeroed();
+pub static DUMMY_OPERATOR6: rt::Global<Operator> = rt::Global::zeroed();
 
 pub unsafe fn start_dummy_operator6() {
-    Operator::ctor(
-        dummy_operator6.p(),
-        IrOpcode::kParameter as u16,
-        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
+    Operator::construct(
+        DUMMY_OPERATOR6.p(),
+        IrOpcodeValue::Parameter as u16,
+        <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
         c"dummy".as_ptr(),
         6,
         0,
@@ -71,109 +74,62 @@ pub unsafe fn start_dummy_operator6() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test {
-    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+pub struct GraphVisualizerTestNodeWithNullInputReachableFromEndTest {
+    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_vtable {
-    pub destroy: unsafe fn(*mut GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test),
-    pub delete: unsafe fn(*mut GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test),
-    pub SetUp: unsafe fn(*mut GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test),
-    pub TearDown: unsafe fn(*mut GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test),
-    pub TestBody: unsafe fn(*mut GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test),
-    pub Setup: unsafe fn(
-        *mut GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_VTABLE: rt::Const<(
-    rt::VTable<GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_vtable {
-        destroy: GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test::dtor,
-        delete: |p0| unsafe {
-            GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+impl GraphVisualizerTestNodeWithNullInputReachableFromEndTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(
+            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
+            ))
         );
-        *(this as *mut *const rt::Table) =
-            &raw const GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(graph, TFGraph);
-        TFGraph::ctor(
+        rt::local!(
+            common = CommonOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
+            ))
+        );
+        let start = TFGraph::new_node_2(graph, CommonOperatorBuilder::start(common, 0));
+        TFGraph::set_start(graph, start);
+        let k = TFGraph::new_node_2(graph, CommonOperatorBuilder::int32_constant(common, 0));
+        let phi = TFGraph::new_node_node_operator_node(
             graph,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
-        );
-        rt::local!(common, CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(
-            common,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
-        );
-        let start = TFGraph::NewNode(graph, CommonOperatorBuilder::Start(common, 0));
-        TFGraph::SetStart(graph, start);
-        let k = TFGraph::NewNode(graph, CommonOperatorBuilder::Int32Constant(common, 0));
-        let phi = TFGraph::NewNode_Node_ptr_Node_ptr(
-            graph,
-            CommonOperatorBuilder::Phi(common, machine_representation::kTagged, 1),
+            CommonOperatorBuilder::phi(common, MachineRepresentation::Tagged, 1),
             k,
             start,
         );
-        Node::ReplaceInput(phi, 0, std::ptr::null_mut::<Node>());
-        TFGraph::SetEnd(graph, phi);
-        rt::local!(table, SourcePositionTable);
-        SourcePositionTable::ctor(table, graph);
-        rt::local!(table2, NodeOriginTable);
-        NodeOriginTable::ctor_TFGraph_ptr(table2, graph);
+        Node::replace_input(phi, 0, std::ptr::null_mut::<Node>());
+        TFGraph::set_end(graph, phi);
+        rt::local!(table = SourcePositionTable::construct(graph));
+        rt::local!(table2 = NodeOriginTable::construct(graph));
         {
-            rt::temp!(t_1, StdoutStream);
-            StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2));
+            rt::temp!(t, StdoutStream);
+            StdoutStream::construct(t.p());
+            shl_4::<StdoutStream, *const GraphAsJSON>(t.live(), &as_json_tf_graph(graph, table, table2));
         }
     }
 }
 
-pub static GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_test_info_() {
-    *GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9f6f);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromEndTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NodeWithNullInputReachableFromEnd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -184,142 +140,131 @@ pub unsafe fn start_GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_t
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_zone(),
+            SuiteApiResolverTestWithZone::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 32,
             ),
-            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithZone::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 32,
             ),
-            unique_ptr_9f6f::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test>,
-                >(TestFactoryImpl::<
-                    GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test,
-                >::internal_new_89400());
+            UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromEndTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<GraphVisualizerTestNodeWithNullInputReachableFromEndTest>>(TestFactoryImplVtable::<GraphVisualizerTestNodeWithNullInputReachableFromEndTest>::new_graph_visualizer_test_node_with_null_input_reachable_from_end_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test {
+impl GraphVisualizerTestNodeWithNullInputReachableFromEndTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test {
-    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_vtable {
-    pub destroy: unsafe fn(*mut GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test),
-    pub delete: unsafe fn(*mut GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test),
-    pub SetUp: unsafe fn(*mut GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test),
-    pub TearDown: unsafe fn(*mut GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test),
-    pub TestBody: unsafe fn(*mut GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test),
-    pub Setup: unsafe fn(
-        *mut GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_VTABLE: rt::Const<(
-    rt::VTable<GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_vtable {
-        destroy: GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test::dtor,
-        delete: |p0| unsafe {
-            GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
         *(this as *mut *const rt::Table) =
-            &raw const GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_VTABLE.0.0.slots
+            &raw const GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_INPUT_REACHABLE_FROM_END_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(graph, TFGraph);
-        TFGraph::ctor(
-            graph,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
-        rt::local!(common, CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(
-            common,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphVisualizerTestNodeWithNullInputReachableFromEndTestVtable {
+    pub destroy: unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromEndTest),
+    pub delete: unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromEndTest),
+    pub set_up: unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromEndTest),
+    pub tear_down: unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromEndTest),
+    pub test_body: unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromEndTest),
+    pub setup:
+        unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromEndTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_INPUT_REACHABLE_FROM_END_TEST_VTABLE: rt::Const<(
+    rt::VTable<GraphVisualizerTestNodeWithNullInputReachableFromEndTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: GraphVisualizerTestNodeWithNullInputReachableFromEndTestVtable {
+        destroy: GraphVisualizerTestNodeWithNullInputReachableFromEndTest::destroy,
+        delete: |p0| unsafe {
+            GraphVisualizerTestNodeWithNullInputReachableFromEndTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: GraphVisualizerTestNodeWithNullInputReachableFromEndTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphVisualizerTestNodeWithNullControlReachableFromEndTest {
+    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+}
+
+impl GraphVisualizerTestNodeWithNullControlReachableFromEndTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(
+            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
+            ))
         );
-        let start = TFGraph::NewNode(graph, CommonOperatorBuilder::Start(common, 0));
-        TFGraph::SetStart(graph, start);
-        let k = TFGraph::NewNode(graph, CommonOperatorBuilder::Int32Constant(common, 0));
-        let phi = TFGraph::NewNode_Node_ptr_Node_ptr(
+        rt::local!(
+            common = CommonOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
+            ))
+        );
+        let start = TFGraph::new_node_2(graph, CommonOperatorBuilder::start(common, 0));
+        TFGraph::set_start(graph, start);
+        let k = TFGraph::new_node_2(graph, CommonOperatorBuilder::int32_constant(common, 0));
+        let phi = TFGraph::new_node_node_operator_node(
             graph,
-            CommonOperatorBuilder::Phi(common, machine_representation::kTagged, 1),
+            CommonOperatorBuilder::phi(common, MachineRepresentation::Tagged, 1),
             k,
             start,
         );
-        Node::ReplaceInput(phi, 1, std::ptr::null_mut::<Node>());
-        TFGraph::SetEnd(graph, phi);
-        rt::local!(table, SourcePositionTable);
-        SourcePositionTable::ctor(table, graph);
-        rt::local!(table2, NodeOriginTable);
-        NodeOriginTable::ctor_TFGraph_ptr(table2, graph);
+        Node::replace_input(phi, 1, std::ptr::null_mut::<Node>());
+        TFGraph::set_end(graph, phi);
+        rt::local!(table = SourcePositionTable::construct(graph));
+        rt::local!(table2 = NodeOriginTable::construct(graph));
         {
-            rt::temp!(t_1, StdoutStream);
-            StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2));
+            rt::temp!(t, StdoutStream);
+            StdoutStream::construct(t.p());
+            shl_4::<StdoutStream, *const GraphAsJSON>(t.live(), &as_json_tf_graph(graph, table, table2));
         }
     }
 }
 
-pub static GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_END_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_test_info_() {
-    *GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_graph_visualizer_test_node_with_null_control_reachable_from_end_test_test_info() {
+    *GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_END_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_e71b_de71b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromEndTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NodeWithNullControlReachableFromEnd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -330,142 +275,137 @@ pub unsafe fn start_GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_zone(),
+            SuiteApiResolverTestWithZone::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 49,
             ),
-            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithZone::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 49,
             ),
-            __Cr_unique_ptr_e71b_de71b::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test>,
-                >(TestFactoryImpl::<
-                    GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test,
-                >::internal_new_65f6b());
+            UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromEndTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<GraphVisualizerTestNodeWithNullControlReachableFromEndTest>,
+                >(TestFactoryImplVtable::<
+                    GraphVisualizerTestNodeWithNullControlReachableFromEndTest,
+                >::new_graph_visualizer_test_node_with_null_control_reachable_from_end_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test {
+impl GraphVisualizerTestNodeWithNullControlReachableFromEndTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test {
-    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_vtable {
-    pub destroy: unsafe fn(*mut GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test),
-    pub delete: unsafe fn(*mut GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test),
-    pub SetUp: unsafe fn(*mut GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test),
-    pub TearDown: unsafe fn(*mut GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test),
-    pub TestBody: unsafe fn(*mut GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test),
-    pub Setup: unsafe fn(
-        *mut GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_VTABLE: rt::Const<(
-    rt::VTable<GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_vtable {
-        destroy: GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test::dtor,
-        delete: |p0| unsafe {
-            GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
         *(this as *mut *const rt::Table) =
-            &raw const GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_VTABLE.0.0.slots
+            &raw const GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_END_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(graph, TFGraph);
-        TFGraph::ctor(
-            graph,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
-        rt::local!(common, CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(
-            common,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphVisualizerTestNodeWithNullControlReachableFromEndTestVtable {
+    pub destroy: unsafe fn(*mut GraphVisualizerTestNodeWithNullControlReachableFromEndTest),
+    pub delete: unsafe fn(*mut GraphVisualizerTestNodeWithNullControlReachableFromEndTest),
+    pub set_up: unsafe fn(*mut GraphVisualizerTestNodeWithNullControlReachableFromEndTest),
+    pub tear_down: unsafe fn(*mut GraphVisualizerTestNodeWithNullControlReachableFromEndTest),
+    pub test_body: unsafe fn(*mut GraphVisualizerTestNodeWithNullControlReachableFromEndTest),
+    pub setup: unsafe fn(
+        *mut GraphVisualizerTestNodeWithNullControlReachableFromEndTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_END_TEST_VTABLE: rt::Const<(
+    rt::VTable<GraphVisualizerTestNodeWithNullControlReachableFromEndTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: GraphVisualizerTestNodeWithNullControlReachableFromEndTestVtable {
+        destroy: GraphVisualizerTestNodeWithNullControlReachableFromEndTest::destroy,
+        delete: |p0| unsafe {
+            GraphVisualizerTestNodeWithNullControlReachableFromEndTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: GraphVisualizerTestNodeWithNullControlReachableFromEndTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphVisualizerTestNodeWithNullInputReachableFromStartTest {
+    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+}
+
+impl GraphVisualizerTestNodeWithNullInputReachableFromStartTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(
+            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
+            ))
         );
-        let start = TFGraph::NewNode(graph, CommonOperatorBuilder::Start(common, 0));
-        TFGraph::SetStart(graph, start);
-        let k = TFGraph::NewNode(graph, CommonOperatorBuilder::Int32Constant(common, 0));
-        let phi = TFGraph::NewNode_Node_ptr_Node_ptr(
+        rt::local!(
+            common = CommonOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
+            ))
+        );
+        let start = TFGraph::new_node_2(graph, CommonOperatorBuilder::start(common, 0));
+        TFGraph::set_start(graph, start);
+        let k = TFGraph::new_node_2(graph, CommonOperatorBuilder::int32_constant(common, 0));
+        let phi = TFGraph::new_node_node_operator_node(
             graph,
-            CommonOperatorBuilder::Phi(common, machine_representation::kTagged, 1),
+            CommonOperatorBuilder::phi(common, MachineRepresentation::Tagged, 1),
             k,
             start,
         );
-        Node::ReplaceInput(phi, 0, std::ptr::null_mut::<Node>());
-        TFGraph::SetEnd(graph, start);
-        rt::local!(table, SourcePositionTable);
-        SourcePositionTable::ctor(table, graph);
-        rt::local!(table2, NodeOriginTable);
-        NodeOriginTable::ctor_TFGraph_ptr(table2, graph);
+        Node::replace_input(phi, 0, std::ptr::null_mut::<Node>());
+        TFGraph::set_end(graph, start);
+        rt::local!(table = SourcePositionTable::construct(graph));
+        rt::local!(table2 = NodeOriginTable::construct(graph));
         {
-            rt::temp!(t_1, StdoutStream);
-            StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2));
+            rt::temp!(t, StdoutStream);
+            StdoutStream::construct(t.p());
+            shl_4::<StdoutStream, *const GraphAsJSON>(t.live(), &as_json_tf_graph(graph, table, table2));
         }
     }
 }
 
-pub static GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_INPUT_REACHABLE_FROM_START_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_test_info_() {
-    *GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_graph_visualizer_test_node_with_null_input_reachable_from_start_test_test_info() {
+    *GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_INPUT_REACHABLE_FROM_START_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b038);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromStartTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NodeWithNullInputReachableFromStart".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -476,136 +416,131 @@ pub unsafe fn start_GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_zone(),
+            SuiteApiResolverTestWithZone::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 66,
             ),
-            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithZone::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 66,
             ),
-            unique_ptr_b038::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test>,
-                >(TestFactoryImpl::<
-                    GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test,
-                >::internal_new_8503c());
+            UniquePtrGraphVisualizerTestNodeWithNullInputReachableFromStartTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<GraphVisualizerTestNodeWithNullInputReachableFromStartTest>,
+                >(TestFactoryImplVtable::<
+                    GraphVisualizerTestNodeWithNullInputReachableFromStartTest,
+                >::new_graph_visualizer_test_node_with_null_input_reachable_from_start_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test {
+impl GraphVisualizerTestNodeWithNullInputReachableFromStartTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test {
-    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_vtable {
-    pub destroy: unsafe fn(*mut GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test),
-    pub delete: unsafe fn(*mut GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test),
-    pub SetUp: unsafe fn(*mut GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test),
-    pub TearDown: unsafe fn(*mut GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test),
-    pub TestBody: unsafe fn(*mut GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test),
-    pub Setup: unsafe fn(
-        *mut GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_VTABLE: rt::Const<(
-    rt::VTable<GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_vtable {
-        destroy: GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test::dtor,
-        delete: |p0| unsafe {
-            GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
         *(this as *mut *const rt::Table) =
-            &raw const GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_VTABLE.0.0.slots
+            &raw const GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_INPUT_REACHABLE_FROM_START_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(graph, TFGraph);
-        TFGraph::ctor(
-            graph,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
-        rt::local!(common, CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(
-            common,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphVisualizerTestNodeWithNullInputReachableFromStartTestVtable {
+    pub destroy: unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromStartTest),
+    pub delete: unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromStartTest),
+    pub set_up: unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromStartTest),
+    pub tear_down: unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromStartTest),
+    pub test_body: unsafe fn(*mut GraphVisualizerTestNodeWithNullInputReachableFromStartTest),
+    pub setup: unsafe fn(
+        *mut GraphVisualizerTestNodeWithNullInputReachableFromStartTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_INPUT_REACHABLE_FROM_START_TEST_VTABLE: rt::Const<(
+    rt::VTable<GraphVisualizerTestNodeWithNullInputReachableFromStartTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: GraphVisualizerTestNodeWithNullInputReachableFromStartTestVtable {
+        destroy: GraphVisualizerTestNodeWithNullInputReachableFromStartTest::destroy,
+        delete: |p0| unsafe {
+            GraphVisualizerTestNodeWithNullInputReachableFromStartTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: GraphVisualizerTestNodeWithNullInputReachableFromStartTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphVisualizerTestNodeWithNullControlReachableFromStartTest {
+    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+}
+
+impl GraphVisualizerTestNodeWithNullControlReachableFromStartTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(
+            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
+            ))
         );
-        let start = TFGraph::NewNode(graph, CommonOperatorBuilder::Start(common, 0));
-        TFGraph::SetStart(graph, start);
-        let merge = TFGraph::NewNode_Node_ptr_Node_ptr(graph, CommonOperatorBuilder::Merge(common, 2), start, start);
-        Node::ReplaceInput(merge, 1, std::ptr::null_mut::<Node>());
-        TFGraph::SetEnd(graph, merge);
-        rt::local!(table, SourcePositionTable);
-        SourcePositionTable::ctor(table, graph);
-        rt::local!(table2, NodeOriginTable);
-        NodeOriginTable::ctor_TFGraph_ptr(table2, graph);
+        rt::local!(
+            common = CommonOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
+            ))
+        );
+        let start = TFGraph::new_node_2(graph, CommonOperatorBuilder::start(common, 0));
+        TFGraph::set_start(graph, start);
+        let merge = TFGraph::new_node_node_operator_node(graph, CommonOperatorBuilder::merge(common, 2), start, start);
+        Node::replace_input(merge, 1, std::ptr::null_mut::<Node>());
+        TFGraph::set_end(graph, merge);
+        rt::local!(table = SourcePositionTable::construct(graph));
+        rt::local!(table2 = NodeOriginTable::construct(graph));
         {
-            rt::temp!(t_1, StdoutStream);
-            StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2));
+            rt::temp!(t, StdoutStream);
+            StdoutStream::construct(t.p());
+            shl_4::<StdoutStream, *const GraphAsJSON>(t.live(), &as_json_tf_graph(graph, table, table2));
         }
     }
 }
 
-pub static GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_START_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_test_info_() {
-    *GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_graph_visualizer_test_node_with_null_control_reachable_from_start_test_test_info() {
+    *GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_START_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_394f);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromStartTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NodeWithNullControlReachableFromStart".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -616,147 +551,142 @@ pub unsafe fn start_GraphVisualizerTest_NodeWithNullControlReachableFromStart_Te
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_zone(),
+            SuiteApiResolverTestWithZone::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 83,
             ),
-            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithZone::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 83,
             ),
-            unique_ptr_394f::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test>,
-                >(TestFactoryImpl::<
-                    GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test,
-                >::internal_new_fc700());
+            UniquePtrGraphVisualizerTestNodeWithNullControlReachableFromStartTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<GraphVisualizerTestNodeWithNullControlReachableFromStartTest>>(TestFactoryImplVtable::<GraphVisualizerTestNodeWithNullControlReachableFromStartTest>::new_graph_visualizer_test_node_with_null_control_reachable_from_start_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test {
+impl GraphVisualizerTestNodeWithNullControlReachableFromStartTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test {
-    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_vtable {
-    pub destroy: unsafe fn(*mut GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test),
-    pub delete: unsafe fn(*mut GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test),
-    pub SetUp: unsafe fn(*mut GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test),
-    pub TearDown: unsafe fn(*mut GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test),
-    pub TestBody: unsafe fn(*mut GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test),
-    pub Setup: unsafe fn(
-        *mut GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_VTABLE: rt::Const<(
-    rt::VTable<GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_vtable {
-        destroy: GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test::dtor,
-        delete: |p0| unsafe {
-            GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
         *(this as *mut *const rt::Table) =
-            &raw const GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_VTABLE.0.0.slots
+            &raw const GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_START_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(graph, TFGraph);
-        TFGraph::ctor(
-            graph,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
-        rt::local!(common, CommonOperatorBuilder);
-        CommonOperatorBuilder::ctor(
-            common,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphVisualizerTestNodeWithNullControlReachableFromStartTestVtable {
+    pub destroy: unsafe fn(*mut GraphVisualizerTestNodeWithNullControlReachableFromStartTest),
+    pub delete: unsafe fn(*mut GraphVisualizerTestNodeWithNullControlReachableFromStartTest),
+    pub set_up: unsafe fn(*mut GraphVisualizerTestNodeWithNullControlReachableFromStartTest),
+    pub tear_down: unsafe fn(*mut GraphVisualizerTestNodeWithNullControlReachableFromStartTest),
+    pub test_body: unsafe fn(*mut GraphVisualizerTestNodeWithNullControlReachableFromStartTest),
+    pub setup: unsafe fn(
+        *mut GraphVisualizerTestNodeWithNullControlReachableFromStartTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static GRAPH_VISUALIZER_TEST_NODE_WITH_NULL_CONTROL_REACHABLE_FROM_START_TEST_VTABLE: rt::Const<(
+    rt::VTable<GraphVisualizerTestNodeWithNullControlReachableFromStartTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: GraphVisualizerTestNodeWithNullControlReachableFromStartTestVtable {
+        destroy: GraphVisualizerTestNodeWithNullControlReachableFromStartTest::destroy,
+        delete: |p0| unsafe {
+            GraphVisualizerTestNodeWithNullControlReachableFromStartTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: GraphVisualizerTestNodeWithNullControlReachableFromStartTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest {
+    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+}
+
+impl GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(
+            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
+            ))
         );
-        let start = TFGraph::NewNode(graph, CommonOperatorBuilder::Start(common, 0));
-        TFGraph::SetStart(graph, start);
-        let n2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, dummy_operator1.p(), TFGraph::start(graph));
-        let n3 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, dummy_operator1.p(), TFGraph::start(graph));
-        let n4 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, dummy_operator1.p(), n2);
-        let n5 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, dummy_operator1.p(), n2);
-        let n6 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, dummy_operator1.p(), n3);
-        let n7 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, dummy_operator1.p(), n3);
-        let n8 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, dummy_operator1.p(), n5);
-        let n9 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, dummy_operator1.p(), n5);
-        let n10 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, dummy_operator1.p(), n9);
-        let n11 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, dummy_operator1.p(), n9);
+        rt::local!(
+            common = CommonOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
+            ))
+        );
+        let start = TFGraph::new_node_2(graph, CommonOperatorBuilder::start(common, 0));
+        TFGraph::set_start(graph, start);
+        let n2 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), TFGraph::start(graph));
+        let n3 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), TFGraph::start(graph));
+        let n4 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n2);
+        let n5 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n2);
+        let n6 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n3);
+        let n7 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n3);
+        let n8 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n5);
+        let n9 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n5);
+        let n10 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n9);
+        let n11 = TFGraph::new_node_operator_node(graph, DUMMY_OPERATOR1.p(), n9);
         let mut end_dependencies: [*mut Node; 6] = [n4, n8, n10, n11, n6, n7];
-        let end =
-            TFGraph::NewNode_i32(graph, dummy_operator6.p(), 6, &raw mut end_dependencies as *const *mut Node, false);
-        TFGraph::SetEnd(graph, end);
-        rt::local!(table, SourcePositionTable);
-        SourcePositionTable::ctor(table, graph);
-        rt::local!(table2, NodeOriginTable);
-        NodeOriginTable::ctor_TFGraph_ptr(table2, graph);
+        let end = TFGraph::new_node_with_input_count(
+            graph,
+            DUMMY_OPERATOR6.p(),
+            6,
+            &raw mut end_dependencies as *const *mut Node,
+            false,
+        );
+        TFGraph::set_end(graph, end);
+        rt::local!(table = SourcePositionTable::construct(graph));
+        rt::local!(table2 = NodeOriginTable::construct(graph));
         {
-            rt::temp!(t_1, StdoutStream);
-            StdoutStream::ctor(t_1.p());
-            op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(graph, table, table2));
+            rt::temp!(t, StdoutStream);
+            StdoutStream::construct(t.p());
+            shl_4::<StdoutStream, *const GraphAsJSON>(t.live(), &as_json_tf_graph(graph, table, table2));
         }
     }
 }
 
-pub static GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static GRAPH_VISUALIZER_TEST_NODE_NETWORK_OF_DUMMIES_REACHABLE_FROM_END_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_test_info_() {
-    *GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_graph_visualizer_test_node_network_of_dummies_reachable_from_end_test_test_info() {
+    *GRAPH_VISUALIZER_TEST_NODE_NETWORK_OF_DUMMIES_REACHABLE_FROM_END_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_361e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrGraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NodeNetworkOfDummiesReachableFromEnd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -767,117 +697,116 @@ pub unsafe fn start_GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Tes
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_zone(),
+            SuiteApiResolverTestWithZone::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 98,
             ),
-            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithZone::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 98,
             ),
-            unique_ptr_361e::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test>,
-                >(TestFactoryImpl::<
-                    GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test,
-                >::internal_new_edd9c());
+            UniquePtrGraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest>,
+                >(TestFactoryImplVtable::<
+                    GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest,
+                >::new_graph_visualizer_test_node_network_of_dummies_reachable_from_end_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test {
+impl GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const GRAPH_VISUALIZER_TEST_NODE_NETWORK_OF_DUMMIES_REACHABLE_FROM_END_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_TestSourceIdAssigner_Test {
-    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+pub struct GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTestVtable {
+    pub destroy: unsafe fn(*mut GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest),
+    pub delete: unsafe fn(*mut GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest),
+    pub set_up: unsafe fn(*mut GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest),
+    pub tear_down: unsafe fn(*mut GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest),
+    pub test_body: unsafe fn(*mut GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest),
+    pub setup: unsafe fn(
+        *mut GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphVisualizerTest_TestSourceIdAssigner_Test_vtable {
-    pub destroy: unsafe fn(*mut GraphVisualizerTest_TestSourceIdAssigner_Test),
-    pub delete: unsafe fn(*mut GraphVisualizerTest_TestSourceIdAssigner_Test),
-    pub SetUp: unsafe fn(*mut GraphVisualizerTest_TestSourceIdAssigner_Test),
-    pub TearDown: unsafe fn(*mut GraphVisualizerTest_TestSourceIdAssigner_Test),
-    pub TestBody: unsafe fn(*mut GraphVisualizerTest_TestSourceIdAssigner_Test),
-    pub Setup: unsafe fn(*mut GraphVisualizerTest_TestSourceIdAssigner_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static GraphVisualizerTest_TestSourceIdAssigner_Test_VTABLE: rt::Const<(
-    rt::VTable<GraphVisualizerTest_TestSourceIdAssigner_Test_vtable>,
+pub static GRAPH_VISUALIZER_TEST_NODE_NETWORK_OF_DUMMIES_REACHABLE_FROM_END_TEST_VTABLE: rt::Const<(
+    rt::VTable<GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GraphVisualizerTest_TestSourceIdAssigner_Test_vtable {
-        destroy: GraphVisualizerTest_TestSourceIdAssigner_Test::dtor,
+    slots: GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTestVtable {
+        destroy: GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest::destroy,
         delete: |p0| unsafe {
-            GraphVisualizerTest_TestSourceIdAssigner_Test::dtor(p0);
+            GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: GraphVisualizerTest_TestSourceIdAssigner_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: GraphVisualizerTestNodeNetworkOfDummiesReachableFromEndTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl GraphVisualizerTest_TestSourceIdAssigner_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const GraphVisualizerTest_TestSourceIdAssigner_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphVisualizerTestTestSourceIdAssignerTest {
+    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl GraphVisualizerTestTestSourceIdAssignerTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let shared1 = Handle::<SharedFunctionInfo>::new();
         let shared2 = Handle::<SharedFunctionInfo>::new();
-        rt::local!(assigner, SourceIdAssigner);
-        SourceIdAssigner::ctor(assigner, 2);
-        let _assigner = rt::guard(assigner);
-        let source_id1 = SourceIdAssigner::GetIdFor(assigner, shared1);
-        let source_id2 = SourceIdAssigner::GetIdFor(assigner, shared2);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(source_id1, source_id2);
-        rt::check!(_cmp, V8_Fatal, c"source_id1 == source_id2");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(source_id1, SourceIdAssigner::GetIdAt(assigner, 0));
-        rt::check!(_cmp, V8_Fatal, c"source_id1 == assigner.GetIdAt(0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(source_id2, SourceIdAssigner::GetIdAt(assigner, 1));
-        rt::check!(_cmp, V8_Fatal, c"source_id2 == assigner.GetIdAt(1)");
+        rt::object!(assigner = SourceIdAssigner::construct(2));
+        let source_id1 = SourceIdAssigner::get_id_for(assigner, shared1);
+        let source_id2 = SourceIdAssigner::get_id_for(assigner, shared2);
+        check_eq!(source_id1, source_id2, c"source_id1 == source_id2");
+        check_eq!(source_id1, SourceIdAssigner::get_id_at(assigner, 0), c"source_id1 == assigner.GetIdAt(0)");
+        check_eq!(source_id2, SourceIdAssigner::get_id_at(assigner, 1), c"source_id2 == assigner.GetIdAt(1)");
     }
 }
 
-pub static GraphVisualizerTest_TestSourceIdAssigner_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_VISUALIZER_TEST_TEST_SOURCE_ID_ASSIGNER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_GraphVisualizerTest_TestSourceIdAssigner_Test_test_info_() {
-    *GraphVisualizerTest_TestSourceIdAssigner_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_graph_visualizer_test_test_source_id_assigner_test_test_info() {
+    *GRAPH_VISUALIZER_TEST_TEST_SOURCE_ID_ASSIGNER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b075);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrGraphVisualizerTestTestSourceIdAssignerTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TestSourceIdAssigner".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -888,30 +817,66 @@ pub unsafe fn start_GraphVisualizerTest_TestSourceIdAssigner_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithZone(),
-            SuiteApiResolver_TestWithZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_zone(),
+            SuiteApiResolverTestWithZone::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 123,
             ),
-            SuiteApiResolver_TestWithZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithZone::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                 123,
             ),
-            unique_ptr_b075::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GraphVisualizerTest_TestSourceIdAssigner_Test>>(
-                    TestFactoryImpl::<GraphVisualizerTest_TestSourceIdAssigner_Test>::internal_new_81537(),
-                );
+            UniquePtrGraphVisualizerTestTestSourceIdAssignerTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<GraphVisualizerTestTestSourceIdAssignerTest>>(TestFactoryImplVtable::<GraphVisualizerTestTestSourceIdAssignerTest>::new_graph_visualizer_test_test_source_id_assigner_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl GraphVisualizerTest_TestSourceIdAssigner_Test {
+impl GraphVisualizerTestTestSourceIdAssignerTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const GRAPH_VISUALIZER_TEST_TEST_SOURCE_ID_ASSIGNER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GraphVisualizerTestTestSourceIdAssignerTestVtable {
+    pub destroy: unsafe fn(*mut GraphVisualizerTestTestSourceIdAssignerTest),
+    pub delete: unsafe fn(*mut GraphVisualizerTestTestSourceIdAssignerTest),
+    pub set_up: unsafe fn(*mut GraphVisualizerTestTestSourceIdAssignerTest),
+    pub tear_down: unsafe fn(*mut GraphVisualizerTestTestSourceIdAssignerTest),
+    pub test_body: unsafe fn(*mut GraphVisualizerTestTestSourceIdAssignerTest),
+    pub setup: unsafe fn(*mut GraphVisualizerTestTestSourceIdAssignerTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static GRAPH_VISUALIZER_TEST_TEST_SOURCE_ID_ASSIGNER_TEST_VTABLE: rt::Const<(
+    rt::VTable<GraphVisualizerTestTestSourceIdAssignerTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: GraphVisualizerTestTestSourceIdAssignerTestVtable {
+        destroy: GraphVisualizerTestTestSourceIdAssignerTest::destroy,
+        delete: |p0| unsafe {
+            GraphVisualizerTestTestSourceIdAssignerTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: GraphVisualizerTestTestSourceIdAssignerTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

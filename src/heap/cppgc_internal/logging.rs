@@ -5,10 +5,10 @@
 // From src/heap/cppgc-internal/logging.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::logging::{V8_Dcheck, V8_Fatal};
+use crate::src::base::logging::{v8_dcheck, v8_fatal};
 
-pub unsafe fn DCheckImpl(message: *const i8, loc: SourceLocation) { V8_Dcheck(message); }
+pub unsafe fn d_check_impl(message: *const i8, loc: SourceLocation) { v8_dcheck(message); }
 
-pub unsafe fn FatalImpl(message: *const i8, loc: SourceLocation) -> ! {
-    V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(message))
+pub unsafe fn fatal_impl(message: *const i8, loc: SourceLocation) -> ! {
+    v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(message))
 }

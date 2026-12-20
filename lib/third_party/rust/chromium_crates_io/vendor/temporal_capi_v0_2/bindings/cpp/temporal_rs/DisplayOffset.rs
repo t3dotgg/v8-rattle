@@ -1,27 +1,42 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/DisplayOffset.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/DisplayOffset.hpp
 
-pub type capi_DisplayOffset = u32;
-pub const DisplayOffset_Auto: capi_DisplayOffset = 0;
-pub const DisplayOffset_Never: capi_DisplayOffset = 1;
+use crate::experimental::redline::fast::scope::New;
+use crate::src::handles::maybe_handles;
+
+pub type CapiDisplayOffset = u32;
+pub const DISPLAY_OFFSET_AUTO: CapiDisplayOffset = 0;
+pub const DISPLAY_OFFSET_NEVER: CapiDisplayOffset = 1;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_DisplayOffset {
-    pub value: DisplayOffset_Value,
+pub struct DisplayOffset {
+    pub value: DisplayOffsetValue,
 }
 
-pub type DisplayOffset_Value = u32;
-impl temporal_rs_DisplayOffset {
-    pub const Auto: DisplayOffset_Value = 0;
-    pub const Never: DisplayOffset_Value = 1;
+pub type DisplayOffsetValue = u32;
+impl DisplayOffset {
+    pub const AUTO: DisplayOffsetValue = 0;
+    pub const NEVER: DisplayOffsetValue = 1;
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { value: Self::Auto } }
+    pub unsafe fn new() -> Self { Self { value: Self::AUTO } }
 
     /// Implicit conversions between enum and ::Value
     #[inline]
-    pub unsafe fn new_Value(v: DisplayOffset_Value) -> Self { Self { value: v } }
+    pub unsafe fn from_display_offset_value(v: DisplayOffsetValue) -> Self { Self { value: v } }
+}
 
+impl New for DisplayOffset {
+    #[inline(always)]
+    unsafe fn new() -> Self { DisplayOffset::new() }
+}
+
+impl maybe_handles::New<DisplayOffsetValue> for DisplayOffset {
+    #[inline(always)]
+    unsafe fn new(v: DisplayOffsetValue) -> Self { DisplayOffset::from_display_offset_value(v) }
+}
+
+impl DisplayOffset {
     #[inline]
-    pub unsafe fn AsFFI(self) -> capi_DisplayOffset { self.value }
+    pub unsafe fn as_ffi(self) -> CapiDisplayOffset { self.value }
 }

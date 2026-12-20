@@ -4,95 +4,59 @@
 //
 // From test/unittests/sandbox/libcxx-hardening-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_3cae, unique_ptr_3f31, unique_ptr_50d7, unique_ptr_5ef1, unique_ptr_DeathTest,
-};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_i32;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::basic_string;
-use crate::lib::string_view::basic_string_view;
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+use crate::lib::memory::{
+    UniquePtrDeathTest, UniquePtrLibcxxHardeningTestOptionalNullAccessTest,
+    UniquePtrLibcxxHardeningTestSpanOutOfBoundsTest, UniquePtrLibcxxHardeningTestStringViewOutOfBoundsTest,
+    UniquePtrLibcxxHardeningTestVectorOutOfBoundsTest, allocator, make_unique,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_string_ref;
+use crate::lib::optional::optional;
+use crate::lib::span::span;
+use crate::lib::string::{CharTraitsI8, basic_string};
+use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::VectorI32Allocator;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
+    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{always_true, make_and_register_test_info};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
-    DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
+    DeathTestImpl, ForkingDeathTest, exited_unsuccessfully,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LibcxxHardeningTest_VectorOutOfBounds_Test {
+pub struct LibcxxHardeningTestVectorOutOfBoundsTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LibcxxHardeningTest_VectorOutOfBounds_Test_vtable {
-    pub destroy: unsafe fn(*mut LibcxxHardeningTest_VectorOutOfBounds_Test),
-    pub delete: unsafe fn(*mut LibcxxHardeningTest_VectorOutOfBounds_Test),
-    pub SetUp: unsafe fn(*mut LibcxxHardeningTest_VectorOutOfBounds_Test),
-    pub TearDown: unsafe fn(*mut LibcxxHardeningTest_VectorOutOfBounds_Test),
-    pub TestBody: unsafe fn(*mut LibcxxHardeningTest_VectorOutOfBounds_Test),
-    pub Setup: unsafe fn(*mut LibcxxHardeningTest_VectorOutOfBounds_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LibcxxHardeningTest_VectorOutOfBounds_Test_VTABLE: rt::Const<(
-    rt::VTable<LibcxxHardeningTest_VectorOutOfBounds_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: LibcxxHardeningTest_VectorOutOfBounds_Test_vtable {
-        destroy: LibcxxHardeningTest_VectorOutOfBounds_Test::dtor,
-        delete: |p0| unsafe {
-            LibcxxHardeningTest_VectorOutOfBounds_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LibcxxHardeningTest_VectorOutOfBounds_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl LibcxxHardeningTest_VectorOutOfBounds_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const LibcxxHardeningTest_VectorOutOfBounds_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl LibcxxHardeningTestVectorOutOfBoundsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        rt::local!(v, vector_i32);
-        vector_i32::__Cr_ctor_T_494ed(
-            v,
-            initializer_list::<i32> { __begin_: &[1i32, 2, 3] as *const [i32; 3] as *const i32, __size_: 3 },
+        rt::object!(
+            v = VectorI32Allocator::construct_from_initializer_list(initializer_list::<i32> {
+                __begin: &[1i32, 2, 3] as *const [i32; 3] as *const i32,
+                __size: 3
+            })
         );
-        let _v = rt::guard(v);
         loop {
-            if jump == 0 && AlwaysTrue() {
+            if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
-                    rt::temp!(t_1, Matcher_string_ref);
-                    !DeathTest::Create(
+                    rt::temp!(t, MatcherString);
+                    !DeathTest::create(
                         c"(void)v[3]".as_ptr(),
                         {
-                            MakeDeathTestMatcher(t_1.p(), rt::EMPTY.as_ptr());
-                            t_1.live()
+                            make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
+                            t.live()
                         },
                         c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                         26,
@@ -103,42 +67,44 @@ impl LibcxxHardeningTest_VectorOutOfBounds_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
-                    match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
-                        DeathTest::OVERSEE_TEST => {
-                            if !DeathTestImpl::Passed(
+                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
+                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                        TestRole::OVERSEE_TEST => {
+                            if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
-                                ExitedUnsuccessfully(ForkingDeathTest::Wait(gtest_dt as *mut ForkingDeathTest)),
+                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
                             ) {
                                 jump = 1;
                                 continue;
                             }
                         }
-                        DeathTest::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
-                            if AlwaysTrue() {
-                                vector_i32::op_index(v, 3);
+                        TestRole::EXECUTE_TEST => {
+                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
+                            if always_true() {
+                                VectorI32Allocator::index(v, 3);
                             }
-                            DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
+                            DeathTestImpl::abort(
+                                gtest_dt as *mut DeathTestImpl,
+                                DeathTestAbortReason::TEST_DID_NOT_DIE,
+                            );
                         }
-                        _ => {}
                     }
                 }
             } else {
                 jump = 0;
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_4.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                         26,
-                        DeathTest::LastMessage(),
+                        DeathTest::last_message(),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -147,25 +113,25 @@ impl LibcxxHardeningTest_VectorOutOfBounds_Test {
     }
 }
 
-pub static LibcxxHardeningTest_VectorOutOfBounds_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LibcxxHardeningTest_VectorOutOfBounds_Test_test_info_() {
-    *LibcxxHardeningTest_VectorOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5ef1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLibcxxHardeningTestVectorOutOfBoundsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"VectorOutOfBounds".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -176,86 +142,85 @@ pub unsafe fn start_LibcxxHardeningTest_VectorOutOfBounds_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                 24,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                 24,
             ),
-            unique_ptr_5ef1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LibcxxHardeningTest_VectorOutOfBounds_Test>>(
-                    TestFactoryImpl::<LibcxxHardeningTest_VectorOutOfBounds_Test>::internal_new_f6340(),
-                );
+            UniquePtrLibcxxHardeningTestVectorOutOfBoundsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LibcxxHardeningTestVectorOutOfBoundsTest>>(TestFactoryImplVtable::<LibcxxHardeningTestVectorOutOfBoundsTest>::new_libcxx_hardening_test_vector_out_of_bounds_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LibcxxHardeningTest_VectorOutOfBounds_Test {
+impl LibcxxHardeningTestVectorOutOfBoundsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const LIBCXX_HARDENING_TEST_VECTOR_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LibcxxHardeningTest_SpanOutOfBounds_Test {
-    pub base: Test,
+pub struct LibcxxHardeningTestVectorOutOfBoundsTestVtable {
+    pub destroy: unsafe fn(*mut LibcxxHardeningTestVectorOutOfBoundsTest),
+    pub delete: unsafe fn(*mut LibcxxHardeningTestVectorOutOfBoundsTest),
+    pub set_up: unsafe fn(*mut LibcxxHardeningTestVectorOutOfBoundsTest),
+    pub tear_down: unsafe fn(*mut LibcxxHardeningTestVectorOutOfBoundsTest),
+    pub test_body: unsafe fn(*mut LibcxxHardeningTestVectorOutOfBoundsTest),
+    pub setup: unsafe fn(*mut LibcxxHardeningTestVectorOutOfBoundsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LibcxxHardeningTest_SpanOutOfBounds_Test_vtable {
-    pub destroy: unsafe fn(*mut LibcxxHardeningTest_SpanOutOfBounds_Test),
-    pub delete: unsafe fn(*mut LibcxxHardeningTest_SpanOutOfBounds_Test),
-    pub SetUp: unsafe fn(*mut LibcxxHardeningTest_SpanOutOfBounds_Test),
-    pub TearDown: unsafe fn(*mut LibcxxHardeningTest_SpanOutOfBounds_Test),
-    pub TestBody: unsafe fn(*mut LibcxxHardeningTest_SpanOutOfBounds_Test),
-    pub Setup: unsafe fn(*mut LibcxxHardeningTest_SpanOutOfBounds_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LibcxxHardeningTest_SpanOutOfBounds_Test_VTABLE: rt::Const<(
-    rt::VTable<LibcxxHardeningTest_SpanOutOfBounds_Test_vtable>,
+pub static LIBCXX_HARDENING_TEST_VECTOR_OUT_OF_BOUNDS_TEST_VTABLE: rt::Const<(
+    rt::VTable<LibcxxHardeningTestVectorOutOfBoundsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LibcxxHardeningTest_SpanOutOfBounds_Test_vtable {
-        destroy: LibcxxHardeningTest_SpanOutOfBounds_Test::dtor,
+    slots: LibcxxHardeningTestVectorOutOfBoundsTestVtable {
+        destroy: LibcxxHardeningTestVectorOutOfBoundsTest::destroy,
         delete: |p0| unsafe {
-            LibcxxHardeningTest_SpanOutOfBounds_Test::dtor(p0);
+            LibcxxHardeningTestVectorOutOfBoundsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LibcxxHardeningTest_SpanOutOfBounds_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LibcxxHardeningTestVectorOutOfBoundsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LibcxxHardeningTest_SpanOutOfBounds_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const LibcxxHardeningTest_SpanOutOfBounds_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LibcxxHardeningTestSpanOutOfBoundsTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl LibcxxHardeningTestSpanOutOfBoundsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
         let mut arr: [i32; 3] = [1, 2, 3];
-        let s = <__Cr_span_af3c9<i32>>::__Cr_new_T_452_e3f5f::<3>(&raw mut arr);
+        let s = <span<i32>>::from_arr_array_ref::<3>(&raw mut arr);
         loop {
-            if jump == 0 && AlwaysTrue() {
+            if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
-                    rt::temp!(t_1, Matcher_string_ref);
-                    !DeathTest::Create(
+                    rt::temp!(t, MatcherString);
+                    !DeathTest::create(
                         c"(void)s[3]".as_ptr(),
                         {
-                            MakeDeathTestMatcher(t_1.p(), rt::EMPTY.as_ptr());
-                            t_1.live()
+                            make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
+                            t.live()
                         },
                         c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                         32,
@@ -266,42 +231,44 @@ impl LibcxxHardeningTest_SpanOutOfBounds_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
-                    match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
-                        DeathTest::OVERSEE_TEST => {
-                            if !DeathTestImpl::Passed(
+                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
+                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                        TestRole::OVERSEE_TEST => {
+                            if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
-                                ExitedUnsuccessfully(ForkingDeathTest::Wait(gtest_dt as *mut ForkingDeathTest)),
+                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
                             ) {
                                 jump = 1;
                                 continue;
                             }
                         }
-                        DeathTest::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
-                            if AlwaysTrue() {
-                                s.__Cr_op_index_usize_const_83f89(3);
+                        TestRole::EXECUTE_TEST => {
+                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
+                            if always_true() {
+                                s.index_2(3);
                             }
-                            DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
+                            DeathTestImpl::abort(
+                                gtest_dt as *mut DeathTestImpl,
+                                DeathTestAbortReason::TEST_DID_NOT_DIE,
+                            );
                         }
-                        _ => {}
                     }
                 }
             } else {
                 jump = 0;
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_4.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                         32,
-                        DeathTest::LastMessage(),
+                        DeathTest::last_message(),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -310,115 +277,113 @@ impl LibcxxHardeningTest_SpanOutOfBounds_Test {
     }
 }
 
-pub static LibcxxHardeningTest_SpanOutOfBounds_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LIBCXX_HARDENING_TEST_SPAN_OUT_OF_BOUNDS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LibcxxHardeningTest_SpanOutOfBounds_Test_test_info_() {
-    *LibcxxHardeningTest_SpanOutOfBounds_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_3f31);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"SpanOutOfBounds".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        29,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_Test(),
-                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
+pub unsafe fn start_libcxx_hardening_test_span_out_of_bounds_test_test_info() {
+    *LIBCXX_HARDENING_TEST_SPAN_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrLibcxxHardeningTestSpanOutOfBoundsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"SpanOutOfBounds".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     29,
-                ),
-                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
-                    29,
-                ),
-                unique_ptr_3f31::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LibcxxHardeningTest_SpanOutOfBounds_Test>>(
-                        TestFactoryImpl::<LibcxxHardeningTest_SpanOutOfBounds_Test>::internal_new_56c20(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
+                29,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
+                29,
+            ),
+            UniquePtrLibcxxHardeningTestSpanOutOfBoundsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LibcxxHardeningTestSpanOutOfBoundsTest>>(TestFactoryImplVtable::<LibcxxHardeningTestSpanOutOfBoundsTest>::new_libcxx_hardening_test_span_out_of_bounds_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl LibcxxHardeningTest_SpanOutOfBounds_Test {
+impl LibcxxHardeningTestSpanOutOfBoundsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const LIBCXX_HARDENING_TEST_SPAN_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LibcxxHardeningTest_OptionalNullAccess_Test {
-    pub base: Test,
+pub struct LibcxxHardeningTestSpanOutOfBoundsTestVtable {
+    pub destroy: unsafe fn(*mut LibcxxHardeningTestSpanOutOfBoundsTest),
+    pub delete: unsafe fn(*mut LibcxxHardeningTestSpanOutOfBoundsTest),
+    pub set_up: unsafe fn(*mut LibcxxHardeningTestSpanOutOfBoundsTest),
+    pub tear_down: unsafe fn(*mut LibcxxHardeningTestSpanOutOfBoundsTest),
+    pub test_body: unsafe fn(*mut LibcxxHardeningTestSpanOutOfBoundsTest),
+    pub setup: unsafe fn(*mut LibcxxHardeningTestSpanOutOfBoundsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LibcxxHardeningTest_OptionalNullAccess_Test_vtable {
-    pub destroy: unsafe fn(*mut LibcxxHardeningTest_OptionalNullAccess_Test),
-    pub delete: unsafe fn(*mut LibcxxHardeningTest_OptionalNullAccess_Test),
-    pub SetUp: unsafe fn(*mut LibcxxHardeningTest_OptionalNullAccess_Test),
-    pub TearDown: unsafe fn(*mut LibcxxHardeningTest_OptionalNullAccess_Test),
-    pub TestBody: unsafe fn(*mut LibcxxHardeningTest_OptionalNullAccess_Test),
-    pub Setup: unsafe fn(*mut LibcxxHardeningTest_OptionalNullAccess_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LibcxxHardeningTest_OptionalNullAccess_Test_VTABLE: rt::Const<(
-    rt::VTable<LibcxxHardeningTest_OptionalNullAccess_Test_vtable>,
+pub static LIBCXX_HARDENING_TEST_SPAN_OUT_OF_BOUNDS_TEST_VTABLE: rt::Const<(
+    rt::VTable<LibcxxHardeningTestSpanOutOfBoundsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LibcxxHardeningTest_OptionalNullAccess_Test_vtable {
-        destroy: LibcxxHardeningTest_OptionalNullAccess_Test::dtor,
+    slots: LibcxxHardeningTestSpanOutOfBoundsTestVtable {
+        destroy: LibcxxHardeningTestSpanOutOfBoundsTest::destroy,
         delete: |p0| unsafe {
-            LibcxxHardeningTest_OptionalNullAccess_Test::dtor(p0);
+            LibcxxHardeningTestSpanOutOfBoundsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LibcxxHardeningTest_OptionalNullAccess_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LibcxxHardeningTestSpanOutOfBoundsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LibcxxHardeningTest_OptionalNullAccess_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const LibcxxHardeningTest_OptionalNullAccess_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LibcxxHardeningTestOptionalNullAccessTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl LibcxxHardeningTestOptionalNullAccessTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut o = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+        let mut o = optional::<i32>::new_2();
         loop {
-            if jump == 0 && AlwaysTrue() {
+            if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
-                    rt::temp!(t_1, Matcher_string_ref);
-                    !DeathTest::Create(
+                    rt::temp!(t, MatcherString);
+                    !DeathTest::create(
                         c"(void)*o".as_ptr(),
                         {
-                            MakeDeathTestMatcher(t_1.p(), rt::EMPTY.as_ptr());
-                            t_1.live()
+                            make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
+                            t.live()
                         },
                         c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                         37,
@@ -429,42 +394,44 @@ impl LibcxxHardeningTest_OptionalNullAccess_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
-                    match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
-                        DeathTest::OVERSEE_TEST => {
-                            if !DeathTestImpl::Passed(
+                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
+                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                        TestRole::OVERSEE_TEST => {
+                            if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
-                                ExitedUnsuccessfully(ForkingDeathTest::Wait(gtest_dt as *mut ForkingDeathTest)),
+                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
                             ) {
                                 jump = 1;
                                 continue;
                             }
                         }
-                        DeathTest::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
-                            if AlwaysTrue() {
-                                __Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut o);
+                        TestRole::EXECUTE_TEST => {
+                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
+                            if always_true() {
+                                optional::<i32>::deref_mut(&raw mut o);
                             }
-                            DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
+                            DeathTestImpl::abort(
+                                gtest_dt as *mut DeathTestImpl,
+                                DeathTestAbortReason::TEST_DID_NOT_DIE,
+                            );
                         }
-                        _ => {}
                     }
                 }
             } else {
                 jump = 0;
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_4.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                         37,
-                        DeathTest::LastMessage(),
+                        DeathTest::last_message(),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -473,25 +440,25 @@ impl LibcxxHardeningTest_OptionalNullAccess_Test {
     }
 }
 
-pub static LibcxxHardeningTest_OptionalNullAccess_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LIBCXX_HARDENING_TEST_OPTIONAL_NULL_ACCESS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LibcxxHardeningTest_OptionalNullAccess_Test_test_info_() {
-    *LibcxxHardeningTest_OptionalNullAccess_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_libcxx_hardening_test_optional_null_access_test_test_info() {
+    *LIBCXX_HARDENING_TEST_OPTIONAL_NULL_ACCESS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_50d7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLibcxxHardeningTestOptionalNullAccessTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"OptionalNullAccess".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -502,91 +469,85 @@ pub unsafe fn start_LibcxxHardeningTest_OptionalNullAccess_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                 35,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                 35,
             ),
-            unique_ptr_50d7::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LibcxxHardeningTest_OptionalNullAccess_Test>>(
-                    TestFactoryImpl::<LibcxxHardeningTest_OptionalNullAccess_Test>::internal_new_1300c(),
-                );
+            UniquePtrLibcxxHardeningTestOptionalNullAccessTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LibcxxHardeningTestOptionalNullAccessTest>>(TestFactoryImplVtable::<LibcxxHardeningTestOptionalNullAccessTest>::new_libcxx_hardening_test_optional_null_access_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LibcxxHardeningTest_OptionalNullAccess_Test {
+impl LibcxxHardeningTestOptionalNullAccessTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const LIBCXX_HARDENING_TEST_OPTIONAL_NULL_ACCESS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LibcxxHardeningTest_StringViewOutOfBounds_Test {
-    pub base: Test,
+pub struct LibcxxHardeningTestOptionalNullAccessTestVtable {
+    pub destroy: unsafe fn(*mut LibcxxHardeningTestOptionalNullAccessTest),
+    pub delete: unsafe fn(*mut LibcxxHardeningTestOptionalNullAccessTest),
+    pub set_up: unsafe fn(*mut LibcxxHardeningTestOptionalNullAccessTest),
+    pub tear_down: unsafe fn(*mut LibcxxHardeningTestOptionalNullAccessTest),
+    pub test_body: unsafe fn(*mut LibcxxHardeningTestOptionalNullAccessTest),
+    pub setup: unsafe fn(*mut LibcxxHardeningTestOptionalNullAccessTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LibcxxHardeningTest_StringViewOutOfBounds_Test_vtable {
-    pub destroy: unsafe fn(*mut LibcxxHardeningTest_StringViewOutOfBounds_Test),
-    pub delete: unsafe fn(*mut LibcxxHardeningTest_StringViewOutOfBounds_Test),
-    pub SetUp: unsafe fn(*mut LibcxxHardeningTest_StringViewOutOfBounds_Test),
-    pub TearDown: unsafe fn(*mut LibcxxHardeningTest_StringViewOutOfBounds_Test),
-    pub TestBody: unsafe fn(*mut LibcxxHardeningTest_StringViewOutOfBounds_Test),
-    pub Setup:
-        unsafe fn(*mut LibcxxHardeningTest_StringViewOutOfBounds_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LibcxxHardeningTest_StringViewOutOfBounds_Test_VTABLE: rt::Const<(
-    rt::VTable<LibcxxHardeningTest_StringViewOutOfBounds_Test_vtable>,
+pub static LIBCXX_HARDENING_TEST_OPTIONAL_NULL_ACCESS_TEST_VTABLE: rt::Const<(
+    rt::VTable<LibcxxHardeningTestOptionalNullAccessTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LibcxxHardeningTest_StringViewOutOfBounds_Test_vtable {
-        destroy: LibcxxHardeningTest_StringViewOutOfBounds_Test::dtor,
+    slots: LibcxxHardeningTestOptionalNullAccessTestVtable {
+        destroy: LibcxxHardeningTestOptionalNullAccessTest::destroy,
         delete: |p0| unsafe {
-            LibcxxHardeningTest_StringViewOutOfBounds_Test::dtor(p0);
+            LibcxxHardeningTestOptionalNullAccessTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LibcxxHardeningTest_StringViewOutOfBounds_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LibcxxHardeningTestOptionalNullAccessTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LibcxxHardeningTest_StringViewOutOfBounds_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const LibcxxHardeningTest_StringViewOutOfBounds_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LibcxxHardeningTestStringViewOutOfBoundsTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl LibcxxHardeningTestStringViewOutOfBoundsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let sv = basic_string_view::<i8, char_traits_i8> {
-            __data_: c"abc".as_ptr(),
-            __size_: 3,
-            _of: std::marker::PhantomData,
-        };
+        let sv =
+            basic_string_view::<i8, CharTraitsI8> { __data: c"abc".as_ptr(), __size: 3, _of: std::marker::PhantomData };
         loop {
-            if jump == 0 && AlwaysTrue() {
+            if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
-                    rt::temp!(t_1, Matcher_string_ref);
-                    !DeathTest::Create(
+                    rt::temp!(t, MatcherString);
+                    !DeathTest::create(
                         c"(void)sv[3]".as_ptr(),
                         {
-                            MakeDeathTestMatcher(t_1.p(), rt::EMPTY.as_ptr());
-                            t_1.live()
+                            make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
+                            t.live()
                         },
                         c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                         42,
@@ -597,42 +558,44 @@ impl LibcxxHardeningTest_StringViewOutOfBounds_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
-                    match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
-                        DeathTest::OVERSEE_TEST => {
-                            if !DeathTestImpl::Passed(
+                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
+                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                        TestRole::OVERSEE_TEST => {
+                            if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
-                                ExitedUnsuccessfully(ForkingDeathTest::Wait(gtest_dt as *mut ForkingDeathTest)),
+                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
                             ) {
                                 jump = 1;
                                 continue;
                             }
                         }
-                        DeathTest::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
-                            if AlwaysTrue() {
-                                sv.op_index(3);
+                        TestRole::EXECUTE_TEST => {
+                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
+                            if always_true() {
+                                sv.index(3);
                             }
-                            DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
+                            DeathTestImpl::abort(
+                                gtest_dt as *mut DeathTestImpl,
+                                DeathTestAbortReason::TEST_DID_NOT_DIE,
+                            );
                         }
-                        _ => {}
                     }
                 }
             } else {
                 jump = 0;
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_4.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                         42,
-                        DeathTest::LastMessage(),
+                        DeathTest::last_message(),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -641,25 +604,25 @@ impl LibcxxHardeningTest_StringViewOutOfBounds_Test {
     }
 }
 
-pub static LibcxxHardeningTest_StringViewOutOfBounds_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LIBCXX_HARDENING_TEST_STRING_VIEW_OUT_OF_BOUNDS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LibcxxHardeningTest_StringViewOutOfBounds_Test_test_info_() {
-    *LibcxxHardeningTest_StringViewOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_libcxx_hardening_test_string_view_out_of_bounds_test_test_info() {
+    *LIBCXX_HARDENING_TEST_STRING_VIEW_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3cae);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLibcxxHardeningTestStringViewOutOfBoundsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LibcxxHardeningTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"StringViewOutOfBounds".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -670,26 +633,60 @@ pub unsafe fn start_LibcxxHardeningTest_StringViewOutOfBounds_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                 40,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/sandbox/libcxx-hardening-unittest.cc".as_ptr(),
                 40,
             ),
-            unique_ptr_3cae::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LibcxxHardeningTest_StringViewOutOfBounds_Test>>(
-                    TestFactoryImpl::<LibcxxHardeningTest_StringViewOutOfBounds_Test>::internal_new_070dc(),
-                );
+            UniquePtrLibcxxHardeningTestStringViewOutOfBoundsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LibcxxHardeningTestStringViewOutOfBoundsTest>>(TestFactoryImplVtable::<LibcxxHardeningTestStringViewOutOfBoundsTest>::new_libcxx_hardening_test_string_view_out_of_bounds_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LibcxxHardeningTest_StringViewOutOfBounds_Test {
+impl LibcxxHardeningTestStringViewOutOfBoundsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const LIBCXX_HARDENING_TEST_STRING_VIEW_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LibcxxHardeningTestStringViewOutOfBoundsTestVtable {
+    pub destroy: unsafe fn(*mut LibcxxHardeningTestStringViewOutOfBoundsTest),
+    pub delete: unsafe fn(*mut LibcxxHardeningTestStringViewOutOfBoundsTest),
+    pub set_up: unsafe fn(*mut LibcxxHardeningTestStringViewOutOfBoundsTest),
+    pub tear_down: unsafe fn(*mut LibcxxHardeningTestStringViewOutOfBoundsTest),
+    pub test_body: unsafe fn(*mut LibcxxHardeningTestStringViewOutOfBoundsTest),
+    pub setup: unsafe fn(*mut LibcxxHardeningTestStringViewOutOfBoundsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static LIBCXX_HARDENING_TEST_STRING_VIEW_OUT_OF_BOUNDS_TEST_VTABLE: rt::Const<(
+    rt::VTable<LibcxxHardeningTestStringViewOutOfBoundsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: LibcxxHardeningTestStringViewOutOfBoundsTestVtable {
+        destroy: LibcxxHardeningTestStringViewOutOfBoundsTest::destroy,
+        delete: |p0| unsafe {
+            LibcxxHardeningTestStringViewOutOfBoundsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LibcxxHardeningTestStringViewOutOfBoundsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

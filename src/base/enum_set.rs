@@ -4,378 +4,314 @@
 //
 // From src/base/enum-set.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::__compare::ordering::{
-    _CmpUnspecifiedParam, __Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696, strong_ordering,
-};
-use crate::lib::initializer_list::initializer_list;
-use crate::src::codegen::cpu_features::CpuFeature;
-use crate::src::compiler::backend::gap_resolver::MoveOperandKind;
-use crate::src::compiler::machine_operator::MachineOperatorBuilder_Flag;
-use crate::src::copies::base::bits::CountTrailingZerosNonZero_i8_8;
-use crate::src::maglev::maglev_ir::{
-    UseRepresentation, ValueRepresentation, op_shl_UseRepresentation, op_shl_ValueRepresentation_ref,
-};
-use crate::src::objects::backing_store::BackingStore_Flag;
+use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
+use crate::lib::ostream::basic_ostream;
+use crate::src::common::globals::CodeFlushMode;
+#[cfg(feature = "cctest")]
+use crate::test_::cctest::cctest::CcTestExtensionId;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::parser::parsing_unittest::ParserFlag;
+#[cfg(feature = "v8")]
+use crate::src::codegen::machine_type::MachineRepresentation;
+#[cfg(feature = "v8")]
+use crate::src::compiler::machine_operator::MachineOperatorBuilderFlag;
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::loop_finder::ConfigFlags;
+#[cfg(feature = "v8")]
+use crate::src::copies::base::enum_set::{print_use_representation_set, print_value_representation_set};
+#[cfg(feature = "v8")]
+use crate::src::debug::debug_interface::BreakReason;
+#[cfg(feature = "v8")]
+use crate::src::heap::heap::SkipRoot;
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_graph_builder::OsrFromMaglevStrategy;
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_ir::{UseRepresentation, ValueRepresentation};
+#[cfg(feature = "v8")]
+use crate::src::objects::backing_store::BackingStoreFlag;
+#[cfg(feature = "v8")]
 use crate::src::wasm::compilation_environment::CompilationEvent;
-use crate::src::wasm::wasm_features::WasmDetectedFeature;
+#[cfg(feature = "v8")]
+use crate::src::wasm::fuzzing::random_module_generation::WasmModuleGenerationOption;
+#[cfg(feature = "v8")]
+use crate::src::wasm::value_type::ValueKind;
+#[cfg(feature = "v8")]
+use crate::src::wasm::wasm_features::{CompileTimeImport, WasmDetectedFeature, WasmEnabledFeature};
 
 /// A poor man's version of STL's bitset: A bit set of enums E (without explicit
 /// values), fitting into an integral type T.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EnumSet<E, T = E> {
-    pub bits_: T,
+pub struct EnumSet<E, T = i32> {
+    pub bits: T,
     pub _of: std::marker::PhantomData<E>,
 }
 
-impl EnumSet<u32> {
+impl<E: Copy> EnumSet<E> {
     #[inline]
-    pub unsafe fn op_eq(self, p1: Self) -> bool { self.bits_ == p1.bits_ }
+    pub unsafe fn new() -> Self { Self { bits: 0, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn base_new_8ecf6() -> Self { Self { bits_: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn empty_2(self) -> bool { self.bits == 0 }
 
     #[inline]
-    pub unsafe fn contains_CpuFeature(self, element: CpuFeature) -> bool {
-        (self.bits_ & Self::Mask_CpuFeature(element)) != 0
+    pub unsafe fn contains_2(self, element: E) -> bool
+    where
+        Self: Mask<E>,
+    {
+        (self.bits & <Self as Mask<E>>::mask(element)) != 0
     }
 
     #[inline]
-    pub unsafe fn Add_CpuFeature(this: *mut Self, element: CpuFeature) {
-        (*this).bits_ |= Self::Mask_CpuFeature(element);
+    pub unsafe fn contains_any(self, set: Self) -> bool { (self.bits & set.bits) != 0 }
+
+    #[inline]
+    pub unsafe fn add(this: *mut Self, element: E)
+    where
+        Self: Mask<E>,
+    {
+        (*this).bits |= <Self as Mask<E>>::mask(element);
     }
 
     #[inline]
-    pub unsafe fn Remove_CpuFeature(this: *mut Self, element: CpuFeature) {
-        (*this).bits_ &= !Self::Mask_CpuFeature(element);
+    pub unsafe fn add_2(this: *mut Self, set: Self) { (*this).bits |= set.bits; }
+
+    #[inline]
+    pub unsafe fn remove(this: *mut Self, element: E)
+    where
+        Self: Mask<E>,
+    {
+        (*this).bits &= !<Self as Mask<E>>::mask(element);
     }
 
     #[inline]
-    pub unsafe fn op_sub_PerThreadAsserts(self, set: Self) -> Self { Self::new_T(self.bits_ & !set.bits_) }
-
-    #[inline]
-    pub unsafe fn op_or_assign_CpuFeatureSet(this: *mut Self, set: Self) -> *mut Self {
-        *this = (*this).base_op_or_T_const_f84f7(set);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn Mask_CpuFeature(element: CpuFeature) -> u32 { 1u32.wrapping_shl(element) }
-}
-
-impl<E: Copy> EnumSet<E, i32> {
-    #[inline]
-    pub unsafe fn base_new_a428f() -> Self { Self { bits_: 0, _of: std::marker::PhantomData } }
-
-    #[inline]
-    pub unsafe fn base_empty_const_4c3c9(self) -> bool { self.bits_ == 0 }
-
-    #[inline]
-    pub unsafe fn base_contains_any_T_const_f032b(self, set: Self) -> bool { (self.bits_ & set.bits_) != 0 }
-
-    #[inline]
-    pub unsafe fn base_Add_T_ffeb1(this: *mut Self, set: Self) { (*this).bits_ |= set.bits_; }
-}
-
-impl EnumSet<BackingStore_Flag, u16> {
-    #[inline]
-    pub unsafe fn base_new_6b22a() -> Self { Self { bits_: 0, _of: std::marker::PhantomData } }
-
-    #[inline]
-    pub unsafe fn base_contains_Flag_const_df8b4(self, element: BackingStore_Flag) -> bool {
-        (self.bits_ & Self::base_Mask_Flag_c6ab5(element)) != 0
-    }
-
-    #[inline]
-    pub unsafe fn Add_Flag(this: *mut Self, element: BackingStore_Flag) {
-        (*this).bits_ |= Self::base_Mask_Flag_c6ab5(element);
-    }
-
-    #[inline]
-    pub unsafe fn base_op_or_Flag_const_1aac5(self, element: BackingStore_Flag) -> Self {
-        Self::new_T(self.bits_ | Self::base_Mask_Flag_c6ab5(element))
-    }
-
-    #[inline]
-    pub unsafe fn op_sub(self, element: BackingStore_Flag) -> Self {
-        Self::new_T(self.bits_ & !Self::base_Mask_Flag_c6ab5(element))
-    }
-
-    #[inline]
-    pub unsafe fn base_Mask_Flag_c6ab5(element: BackingStore_Flag) -> u16 { 1i32.wrapping_shl(element) as u16 }
-}
-
-impl EnumSet<u8> {
-    #[inline]
-    pub unsafe fn base_new_eaa76() -> Self { Self { bits_: 0, _of: std::marker::PhantomData } }
-
-    #[inline]
-    pub unsafe fn base_empty_const_c795a(self) -> bool { self.bits_ == 0 }
-
-    #[inline]
-    pub unsafe fn Add_MoveOperandKind(this: *mut Self, element: MoveOperandKind) {
-        (*this).bits_ |= Self::Mask_MoveOperandKind(element);
-    }
-
-    #[inline]
-    pub unsafe fn op_and_EnumSet_MoveOperandKind_u8(self, set: Self) -> Self { Self::new_T(self.bits_ & set.bits_) }
-
-    #[inline]
-    pub unsafe fn Mask_MoveOperandKind(element: MoveOperandKind) -> u8 { 1i32.wrapping_shl(element as u32) as u8 }
-}
-
-impl EnumSet<u8, i8> {
-    #[inline]
-    pub unsafe fn base_new_cc213() -> Self { Self { bits_: 0, _of: std::marker::PhantomData } }
-
-    #[inline]
-    pub unsafe fn base_empty_const_d2af7(self) -> bool { self.bits_ == 0 }
-
-    #[inline]
-    pub unsafe fn base_contains_T_const_8b8d1(self, element: u8) -> bool {
-        (self.bits_ & Self::base_Mask_T_20f55(element)) != 0
-    }
-
-    #[inline]
-    pub unsafe fn base_contains_any_T_const_87d5d(self, set: Self) -> bool { (self.bits_ & set.bits_) != 0 }
-
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, element: u8) { (*this).bits_ &= !Self::base_Mask_T_20f55(element); }
-
-    #[inline]
-    pub unsafe fn base_Mask_T_20f55(element: u8) -> i8 { 1i32.wrapping_shl(element as u32) as i8 }
-}
-
-impl EnumSet<WasmDetectedFeature, usize> {
-    #[inline]
-    pub unsafe fn base_new_07643() -> Self { Self { bits_: 0, _of: std::marker::PhantomData } }
-
-    #[inline]
-    pub unsafe fn base_empty_const_daccd(self) -> bool { self.bits_ == 0 }
-
-    #[inline]
-    pub unsafe fn contains_WasmDetectedFeature(self, element: WasmDetectedFeature) -> bool {
-        (self.bits_ & Self::Mask_WasmDetectedFeature(element)) != 0
-    }
-
-    #[inline]
-    pub unsafe fn Add_WasmDetectedFeature(this: *mut Self, element: WasmDetectedFeature) {
-        (*this).bits_ |= Self::Mask_WasmDetectedFeature(element);
-    }
-
-    #[inline]
-    pub unsafe fn Add_EnumSet_WasmDetectedFeature_usize(this: *mut Self, set: Self) { (*this).bits_ |= set.bits_; }
-
-    #[inline]
-    pub unsafe fn op_sub_EnumSet_WasmDetectedFeature_usize(self, set: Self) -> Self {
-        Self::new_T(self.bits_ & !set.bits_)
-    }
-
-    #[inline]
-    pub unsafe fn Mask_WasmDetectedFeature(element: WasmDetectedFeature) -> usize {
-        1usize.wrapping_shl(element as u32)
-    }
-}
-
-impl EnumSet<MachineOperatorBuilder_Flag, usize> {
-    #[inline]
-    pub unsafe fn new_initializer_list_Flag(init: initializer_list<u8>) -> Self {
-        let mut bits: usize = 0;
-        for e in rt::values(init.begin(), init.end()) {
-            bits |= Self::base_Mask_Flag_85956(e);
-        }
-        Self { bits_: bits, _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn base_contains_Flag_const_a795c(self, element: MachineOperatorBuilder_Flag) -> bool {
-        (self.bits_ & Self::base_Mask_Flag_85956(element)) != 0
-    }
-
-    #[inline]
-    pub unsafe fn base_op_or_Flag_const_01223(self, element: MachineOperatorBuilder_Flag) -> Self {
-        Self::new_T(self.bits_ | Self::base_Mask_Flag_85956(element))
-    }
-
-    #[inline]
-    pub unsafe fn op_or_assign_Flag(this: *mut Self, element: MachineOperatorBuilder_Flag) -> *mut Self {
-        *this = (*this).base_op_or_Flag_const_01223(element);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn base_Mask_Flag_85956(element: MachineOperatorBuilder_Flag) -> usize {
-        1usize.wrapping_shl(element as u32)
-    }
-}
-
-impl EnumSet<u8, i8> {
-    #[inline]
-    pub unsafe fn new_initializer_list_UseRepresentation(init: initializer_list<u8>) -> Self {
-        let mut bits: i8 = 0;
-        for e in rt::values(init.begin(), init.end()) {
-            bits |= Self::base_Mask_T_20f55(e);
-        }
-        Self { bits_: bits, _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn contains_only(self, element: UseRepresentation) -> bool {
-        self.bits_ == Self::base_Mask_T_20f55(element)
-    }
-
-    #[inline]
-    pub unsafe fn is_subset_of(self, set: Self) -> bool { (self.bits_ & set.bits_) == self.bits_ }
-
-    #[inline]
-    pub unsafe fn Add_ValueRepresentation(this: *mut Self, element: ValueRepresentation) {
-        (*this).bits_ |= Self::base_Mask_T_20f55(element);
-    }
-
-    #[inline]
-    pub unsafe fn Add_UseRepresentationSet(this: *mut Self, set: Self) { (*this).bits_ |= set.bits_; }
-
-    #[inline]
-    pub unsafe fn RemoveAll(this: *mut Self) { (*this).bits_ = 0; }
-
-    #[inline]
-    pub unsafe fn op_and(self, set: Self) -> Self { Self::new_T(self.bits_ & set.bits_) }
-}
-
-impl EnumSet<u32, i32> {
-    #[inline]
-    pub unsafe fn base_contains_T_const_38387(self, element: u32) -> bool {
-        (self.bits_ & Self::base_Mask_T_358d5(element)) != 0
-    }
-
-    #[inline]
-    pub unsafe fn base_Mask_T_358d5(element: u32) -> i32 { 1i32.wrapping_shl(element) }
-}
-
-impl EnumSet<u8, i32> {
-    #[inline]
-    pub unsafe fn base_contains_T_const_4261d(self, element: u8) -> bool {
-        (self.bits_ & Self::base_Mask_T_4d681(element)) != 0
-    }
-
-    #[inline]
-    pub unsafe fn base_Add_T_7c411(this: *mut Self, element: u8) { (*this).bits_ |= Self::base_Mask_T_4d681(element); }
-
-    #[inline]
-    pub unsafe fn base_Mask_T_4d681(element: u8) -> i32 { 1i32.wrapping_shl(element as u32) }
-}
-
-impl EnumSet<i32> {
-    #[inline]
-    pub unsafe fn base_contains_T_const_d2321(self, element: i32) -> bool {
-        (self.bits_ & Self::base_Mask_T_34991(element)) != 0
-    }
-
-    #[inline]
-    pub unsafe fn base_Add_T_6b3dd(this: *mut Self, element: i32) { (*this).bits_ |= Self::base_Mask_T_34991(element); }
-
-    #[inline]
-    pub unsafe fn op_cmp(self, p1: Self) -> strong_ordering {
-        let cmp: strong_ordering = if self.bits_ < p1.bits_ {
-            strong_ordering::less
-        } else if self.bits_ > p1.bits_ {
-            strong_ordering::greater
+    pub unsafe fn cmp(self, p1: Self) -> strong_ordering {
+        let cmp: strong_ordering = if self.bits < p1.bits {
+            strong_ordering::LESS
+        } else if self.bits > p1.bits {
+            strong_ordering::GREATER
         } else {
-            strong_ordering::equal
+            strong_ordering::EQUAL
         };
-        if !__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(cmp, _CmpUnspecifiedParam { _empty: 0 }) {
+        if !eq_strong_ordering_2(cmp, CmpUnspecifiedParam { _empty: 0 }) {
             return cmp;
         }
-        strong_ordering::equal
+        strong_ordering::EQUAL
     }
 
     #[inline]
-    pub unsafe fn base_Mask_T_34991(element: i32) -> i32 { 1i32.wrapping_shl(element as u32) }
+    pub unsafe fn sub_2(self, element: E) -> Self
+    where
+        Self: Mask<E>,
+    {
+        Self::with_bits(self.bits & !<Self as Mask<E>>::mask(element))
+    }
 }
 
-impl<E: Copy, T: Copy> EnumSet<E, T> {
+impl<E: Copy> EnumSet<E, i8> {
     #[inline]
-    pub unsafe fn ToIntegral(self) -> T { self.bits_ }
+    pub unsafe fn new_2() -> Self { Self { bits: 0, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn FromIntegral(bits: T) -> Self { Self::new_T(bits) }
+    pub unsafe fn empty(self) -> bool { self.bits == 0 }
 
     #[inline]
-    pub unsafe fn new_T(bits: T) -> Self { Self { bits_: bits, _of: std::marker::PhantomData } }
-}
+    pub unsafe fn contains_3(self, element: E) -> bool
+    where
+        Self: Mask_2<E>,
+    {
+        (self.bits & <Self as Mask_2<E>>::mask(element)) != 0
+    }
 
-impl EnumSet<u32> {
     #[inline]
-    pub unsafe fn base_op_or_T_const_f84f7(self, set: Self) -> Self { Self::new_T(self.bits_ | set.bits_) }
+    pub unsafe fn contains_any_2(self, set: Self) -> bool { (self.bits & set.bits) != 0 }
+
+    #[inline]
+    pub unsafe fn remove_2(this: *mut Self, element: E)
+    where
+        Self: Mask_2<E>,
+    {
+        (*this).bits &= !<Self as Mask_2<E>>::mask(element);
+    }
 }
 
 impl<E: Copy> EnumSet<E, usize> {
     #[inline]
-    pub unsafe fn base_op_or_T_const_10227(self, set: Self) -> Self { Self::new_T(self.bits_ | set.bits_) }
+    pub unsafe fn contains(self, element: E) -> bool
+    where
+        Self: Mask_3<E>,
+    {
+        (self.bits & <Self as Mask_3<E>>::mask(element)) != 0
+    }
 
     #[inline]
-    pub unsafe fn op_or_assign(this: *mut Self, set: Self) -> *mut Self {
-        *this = (*this).base_op_or_T_const_10227(set);
+    pub unsafe fn bitor_enum_set(self, set: Self) -> Self { Self::with_bits(self.bits | set.bits) }
+
+    #[inline]
+    pub unsafe fn bitor_assign(this: *mut Self, set: Self) -> *mut Self {
+        *this = (*this).bitor_enum_set(set);
         this
     }
 }
 
-impl EnumSet<u8, i32> {
+impl<E: Copy, T: Copy> EnumSet<E, T> {
     #[inline]
-    pub unsafe fn op_or_EnumSet_CompilationEvent(self, set: Self) -> Self { Self::new_T(self.bits_ | set.bits_) }
+    pub unsafe fn to_integral(self) -> T { self.bits }
 
     #[inline]
-    pub unsafe fn op_sub_EnumSet_CompilationEvent(self, set: Self) -> Self { Self::new_T(self.bits_ & !set.bits_) }
+    pub unsafe fn from_integral(bits: T) -> Self { Self::with_bits(bits) }
 
     #[inline]
-    pub unsafe fn op_or_assign_EnumSet_CompilationEvent(this: *mut Self, set: Self) -> *mut Self {
-        *this = (*this).op_or_EnumSet_CompilationEvent(set);
-        this
-    }
+    pub unsafe fn with_bits(bits: T) -> Self { Self { bits, _of: std::marker::PhantomData } }
+}
 
+impl<E: Copy> EnumSet<E, u32> {
     #[inline]
-    pub unsafe fn op_sub_assign(this: *mut Self, set: Self) -> *mut Self {
-        *this = (*this).op_sub_EnumSet_CompilationEvent(set);
-        this
-    }
+    pub unsafe fn bitor(self, set: Self) -> Self { Self::with_bits(self.bits | set.bits) }
+}
 
-    #[inline]
-    pub unsafe fn op_sub_CompilationEvent(self, element: CompilationEvent) -> Self {
-        Self::new_T(self.bits_ & !Self::base_Mask_T_4d681(element))
+pub trait New: Sized {
+    unsafe fn new() -> Self;
+}
+
+#[cfg(feature = "v8")]
+impl New for EnumSet<BackingStoreFlag, u16> {
+    #[inline(always)]
+    unsafe fn new() -> Self { EnumSet::<BackingStoreFlag, u16>::new_backing_store_flag() }
+}
+
+pub trait Mask<E>: Sized {
+    unsafe fn mask(element: E) -> i32;
+}
+
+pub trait Mask_3<E>: Sized {
+    unsafe fn mask(element: E) -> usize;
+}
+
+pub trait Mask_2<E>: Sized {
+    unsafe fn mask(element: E) -> i8;
+}
+
+#[cfg(feature = "cctest")]
+impl Mask<CcTestExtensionId> for EnumSet<CcTestExtensionId> {
+    #[inline(always)]
+    unsafe fn mask(element: CcTestExtensionId) -> i32 { <EnumSet<CcTestExtensionId>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask<BreakReason> for EnumSet<BreakReason> {
+    #[inline(always)]
+    unsafe fn mask(element: BreakReason) -> i32 { <EnumSet<BreakReason>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask<CodeFlushMode> for EnumSet<CodeFlushMode> {
+    #[inline(always)]
+    unsafe fn mask(element: CodeFlushMode) -> i32 { <EnumSet<CodeFlushMode>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask<MachineRepresentation> for EnumSet<MachineRepresentation> {
+    #[inline(always)]
+    unsafe fn mask(element: MachineRepresentation) -> i32 { <EnumSet<MachineRepresentation>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask<SkipRoot> for EnumSet<SkipRoot> {
+    #[inline(always)]
+    unsafe fn mask(element: SkipRoot) -> i32 { <EnumSet<SkipRoot>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask_3<MachineOperatorBuilderFlag> for EnumSet<MachineOperatorBuilderFlag, usize> {
+    #[inline(always)]
+    unsafe fn mask(element: MachineOperatorBuilderFlag) -> usize {
+        EnumSet::<MachineOperatorBuilderFlag, usize>::mask(element)
     }
 }
 
-pub unsafe fn op_shl_UseRepresentation_i8(os: *mut ostream, mut set: EnumSet<u8, i8>) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
-    let mut first = true;
-    while !set.base_empty_const_d2af7() {
-        if !first {
-            op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
-        }
-        first = false;
-        let bits = set.ToIntegral();
-        let element = CountTrailingZerosNonZero_i8_8(bits) as UseRepresentation;
-        op_shl_UseRepresentation(os, element);
-        EnumSet::<u8, i8>::Remove(&raw mut set, element);
-    }
-    op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr());
-    os
+#[cfg(feature = "v8")]
+impl Mask_2<ConfigFlags> for EnumSet<ConfigFlags, i8> {
+    #[inline(always)]
+    unsafe fn mask(element: ConfigFlags) -> i8 { EnumSet::<ConfigFlags, i8>::mask(element) }
 }
 
-pub unsafe fn op_shl_ValueRepresentation_i8(os: *mut ostream, mut set: EnumSet<u8, i8>) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
-    let mut first = true;
-    while !set.base_empty_const_d2af7() {
-        if !first {
-            op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
-        }
-        first = false;
-        let bits = set.ToIntegral();
-        let element = CountTrailingZerosNonZero_i8_8(bits) as ValueRepresentation;
-        op_shl_ValueRepresentation_ref(os, element);
-        EnumSet::<u8, i8>::Remove(&raw mut set, element);
+#[cfg(feature = "v8")]
+impl Mask<OsrFromMaglevStrategy> for EnumSet<OsrFromMaglevStrategy> {
+    #[inline(always)]
+    unsafe fn mask(element: OsrFromMaglevStrategy) -> i32 { <EnumSet<OsrFromMaglevStrategy>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask_2<UseRepresentation> for EnumSet<UseRepresentation, i8> {
+    #[inline(always)]
+    unsafe fn mask(element: UseRepresentation) -> i8 { EnumSet::<UseRepresentation, i8>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask_2<ValueRepresentation> for EnumSet<ValueRepresentation, i8> {
+    #[inline(always)]
+    unsafe fn mask(element: ValueRepresentation) -> i8 { EnumSet::<ValueRepresentation, i8>::mask(element) }
+}
+
+#[cfg(feature = "unittests")]
+impl Mask<ParserFlag> for EnumSet<ParserFlag> {
+    #[inline(always)]
+    unsafe fn mask(element: ParserFlag) -> i32 { <EnumSet<ParserFlag>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask<CompilationEvent> for EnumSet<CompilationEvent> {
+    #[inline(always)]
+    unsafe fn mask(element: CompilationEvent) -> i32 { <EnumSet<CompilationEvent>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask<CompileTimeImport> for EnumSet<CompileTimeImport> {
+    #[inline(always)]
+    unsafe fn mask(element: CompileTimeImport) -> i32 { <EnumSet<CompileTimeImport>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask<ValueKind> for EnumSet<ValueKind> {
+    #[inline(always)]
+    unsafe fn mask(element: ValueKind) -> i32 { <EnumSet<ValueKind>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask_3<WasmDetectedFeature> for EnumSet<WasmDetectedFeature, usize> {
+    #[inline(always)]
+    unsafe fn mask(element: WasmDetectedFeature) -> usize { EnumSet::<WasmDetectedFeature, usize>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask<WasmEnabledFeature> for EnumSet<WasmEnabledFeature> {
+    #[inline(always)]
+    unsafe fn mask(element: WasmEnabledFeature) -> i32 { <EnumSet<WasmEnabledFeature>>::mask(element) }
+}
+
+#[cfg(feature = "v8")]
+impl Mask<WasmModuleGenerationOption> for EnumSet<WasmModuleGenerationOption> {
+    #[inline(always)]
+    unsafe fn mask(element: WasmModuleGenerationOption) -> i32 { <EnumSet<WasmModuleGenerationOption>>::mask(element) }
+}
+
+pub trait PrintIomT5<T, _CharT, _Traits>: Sized {
+    unsafe fn print___iom_t5(__os: *mut basic_ostream, __x: T) -> *mut basic_ostream;
+}
+
+#[cfg(feature = "v8")]
+impl PrintIomT5<EnumSet<UseRepresentation, i8>, UseRepresentation, i8> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print___iom_t5(os: Self, set: EnumSet<UseRepresentation, i8>) -> Self {
+        print_use_representation_set(os, set)
     }
-    op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr());
-    os
+}
+
+#[cfg(feature = "v8")]
+impl PrintIomT5<EnumSet<ValueRepresentation, i8>, ValueRepresentation, i8> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print___iom_t5(os: Self, set: EnumSet<ValueRepresentation, i8>) -> Self {
+        print_value_representation_set(os, set)
+    }
 }

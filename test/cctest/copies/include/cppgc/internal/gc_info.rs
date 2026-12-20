@@ -4,33 +4,13 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, GCInfoTrait, gc_info_section};
-use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
-use crate::test_::cctest::test_api_array_buffer::TestArrayBuffer_DetachCallback_Wrapped_Wrapper;
+use crate::include::cppgc::internal::gc_info::{GCInfo, GC_INFO_MANAGED_GLOBAL_WRAPPABLE};
 
-impl GCInfoTrait<GCedWithCppHeapExternalJSRef> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_16487() -> u16 {
-        GCInfoTableSection::Index(GCInfoTrait_GCedWithCppHeapExternalJSRef_gc_info.p())
-    }
-}
+pub static GC_INFO_G_CED_WITH_CPP_HEAP_EXTERNAL_JS_REF: rt::InSection<GCInfo> =
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 3);
 
-impl GCInfoTrait<TestGarbagedCollectedData> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_de941() -> u16 {
-        GCInfoTableSection::Index(GCInfoTrait_TestGarbagedCollectedData_gc_info.p())
-    }
-}
+pub static GC_INFO_TEST_GARBAGED_COLLECTED_DATA: rt::InSection<GCInfo> =
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 6);
 
-impl GCInfoTrait<TestArrayBuffer_DetachCallback_Wrapped_Wrapper> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_8b4ab() -> u16 { GCInfoTableSection::Index(GCInfoTrait_Wrapper_gc_info.p()) }
-}
-
-pub static GCInfoTrait_GCedWithCppHeapExternalJSRef_gc_info: rt::InSection<GCInfo> =
-    rt::InSection::new(gc_info_section.p(), 3);
-
-pub static GCInfoTrait_TestGarbagedCollectedData_gc_info: rt::InSection<GCInfo> =
-    rt::InSection::new(gc_info_section.p(), 6);
-
-pub static GCInfoTrait_Wrapper_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 7);
+pub static GC_INFO_TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED_WRAPPER: rt::InSection<GCInfo> =
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 7);

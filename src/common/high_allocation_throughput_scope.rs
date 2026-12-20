@@ -12,22 +12,22 @@ use crate::include::v8_platform::{HighAllocationThroughputObserver, Platform};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HighAllocationThroughputScope {
-    pub observer_: *mut HighAllocationThroughputObserver,
-}
-
-impl rt::Destroy for HighAllocationThroughputScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut HighAllocationThroughputScope) { HighAllocationThroughputScope::dtor(this) }
+    pub observer: *mut HighAllocationThroughputObserver,
 }
 
 impl HighAllocationThroughputScope {
     #[inline]
     pub unsafe fn new(platform: *mut Platform) -> Self {
-        let this = Self { observer_: Platform::GetHighAllocationThroughputObserver(platform) };
-        HighAllocationThroughputObserver::LeaveSection(this.observer_);
+        let this = Self { observer: Platform::get_high_allocation_throughput_observer(platform) };
+        HighAllocationThroughputObserver::leave_section(this.observer);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HighAllocationThroughputObserver::EnterSection((*this).observer_); }
+    pub unsafe fn destroy(this: *mut Self) { HighAllocationThroughputObserver::enter_section((*this).observer); }
+}
+
+impl rt::Destroy for HighAllocationThroughputScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut HighAllocationThroughputScope) { HighAllocationThroughputScope::destroy(this) }
 }

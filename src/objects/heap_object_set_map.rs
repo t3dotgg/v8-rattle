@@ -5,23 +5,18 @@
 // From src/objects/heap-object-set-map-inl.h
 
 use crate::src::common::code_memory_access::WritableFreeSpace;
-use crate::src::common::globals::{
-    AllocationType, RelaxedStoreTag, ReleaseStoreTag, allocation_type, kRelaxedStore, kReleaseStore,
-};
+use crate::src::common::globals::{AllocationType, RELAXED_STORE, RELEASE_STORE, RelaxedStoreTag, ReleaseStoreTag};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot};
-use crate::src::objects::heap_object::{
-    AllocationWitness, HeapObject, HeapObject_VerificationMode, heap_object_emit_write_barrier,
-    heap_object_verification_mode,
-};
+use crate::src::objects::heap_object::{AllocationWitness, EmitWriteBarrier, HeapObject, VerificationMode};
 use crate::src::objects::map::Map;
 use crate::src::objects::map_word::MapWord;
-use crate::src::objects::objects::{SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_ReadOnly_Map, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedMapReadOnly};
 use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -31,29 +26,29 @@ impl HeapObject {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn set_map(this: *mut Self, isolate: *mut Isolate, value: internal_Tagged_c3d49<Map>) {
-        Self::set_map_RelaxedStoreTag::<0>(
+    pub unsafe fn set_map(this: *mut Self, isolate: *mut Isolate, value: Tagged<Map>) {
+        Self::set_map_isolate_order::<Isolate, RelaxedStoreTag, { EmitWriteBarrier::Yes as i32 }>(
             this,
             isolate,
             value,
-            kRelaxedStore,
-            heap_object_verification_mode::kPotentialLayoutChange,
+            RELAXED_STORE,
+            VerificationMode::PotentialLayoutChange,
         );
     }
 
     #[inline]
-    pub unsafe fn set_map_T_Tagged_Map_ReleaseStoreTag_34<IsolateT: Copy>(
+    pub unsafe fn set_map_isolate<IsolateT: Copy>(
         this: *mut Self,
         isolate: *mut IsolateT,
-        value: internal_Tagged_c3d49<Map>,
+        value: Tagged<Map>,
         tag: ReleaseStoreTag,
     ) {
-        Self::set_map_T_Tagged_Map_ReleaseStoreTag_VerificationMode_8::<IsolateT>(
+        Self::set_map_isolate_order::<IsolateT, ReleaseStoreTag, { EmitWriteBarrier::Yes as i32 }>(
             this,
             isolate,
             value,
-            kReleaseStore,
-            heap_object_verification_mode::kPotentialLayoutChange,
+            RELEASE_STORE,
+            VerificationMode::PotentialLayoutChange,
         );
     }
 
@@ -61,60 +56,39 @@ impl HeapObject {
     pub unsafe fn set_map_safe_transition<IsolateT: Copy>(
         this: *mut Self,
         isolate: *mut IsolateT,
-        value: internal_Tagged_c3d49<Map>,
+        value: Tagged<Map>,
         tag: ReleaseStoreTag,
     ) {
-        Self::set_map_T_Tagged_Map_ReleaseStoreTag_VerificationMode_8::<IsolateT>(
+        Self::set_map_isolate_order::<IsolateT, ReleaseStoreTag, { EmitWriteBarrier::Yes as i32 }>(
             this,
             isolate,
             value,
-            kReleaseStore,
-            heap_object_verification_mode::kSafeMapTransition,
+            RELEASE_STORE,
+            VerificationMode::SafeMapTransition,
         );
     }
 
     #[inline(always)]
-    pub unsafe fn set_map_RelaxedStoreTag<const EMIT_WRITE_BARRIER: i32>(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        value: internal_Tagged_c3d49<Map>,
-        order: RelaxedStoreTag,
-        mode: HeapObject_VerificationMode,
-    ) {
-        // In {WasmGraphBuilder::SetMap} and {WasmGraphBuilder::LoadMap}, we treat
-        // maps as immutable. Therefore we are not allowed to mutate them here.
-        FlagValues::verify_heap.to_bool();
-        Self::set_map_word(this, value, order);
-        Heap::NotifyObjectLayoutChangeDone(Tagged_HeapObject::new_HeapObject_ptr(this));
-        if EMIT_WRITE_BARRIER == heap_object_emit_write_barrier::kYes {
-            WriteBarrier::ForValue_CompressedMaybeObjectSlot::<Map>(
-                this,
-                CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(Self::map_slot(this).base),
-                value,
-                UPDATE_WRITE_BARRIER,
-            );
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn set_map_T_Tagged_Map_ReleaseStoreTag_VerificationMode_8<IsolateT: Copy>(
+    pub unsafe fn set_map_isolate_order<IsolateT: Copy, MemoryOrder: Copy, const EMIT_WRITE_BARRIER: i32>(
         this: *mut Self,
         isolate: *mut IsolateT,
-        value: internal_Tagged_c3d49<Map>,
-        order: ReleaseStoreTag,
-        mode: HeapObject_VerificationMode,
-    ) {
-        // In {WasmGraphBuilder::SetMap} and {WasmGraphBuilder::LoadMap}, we treat
+        value: Tagged<Map>,
+        order: MemoryOrder,
+        mode: VerificationMode,
+    ) where
+        Self: SetMapWord<MemoryOrder>,
+    {
+        // In {WasmGraphBuilder::set_map} and {WasmGraphBuilder::load_map}, we treat
         // maps as immutable. Therefore we are not allowed to mutate them here.
-        FlagValues::verify_heap.to_bool();
-        Self::set_map_word_ReleaseStoreTag(this, value, order);
-        Heap::NotifyObjectLayoutChangeDone(Tagged_HeapObject::new_HeapObject_ptr(this));
-        if 0 == heap_object_emit_write_barrier::kYes {
-            WriteBarrier::ForValue_CompressedMaybeObjectSlot::<Map>(
+        FlagValues::VERIFY_HEAP.to_bool();
+        <Self as SetMapWord<MemoryOrder>>::set_map_word(this, value, order);
+        Heap::notify_object_layout_change_done(TaggedHeapObject::from_heap_object(this));
+        if EMIT_WRITE_BARRIER == EmitWriteBarrier::Yes as i32 {
+            WriteBarrier::for_value_ptr_compressed_maybe_object_slot::<Map>(
                 this,
-                CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(Self::map_slot(this).base),
+                CompressedMaybeObjectSlot::from_slot_base::<CompressedObjectSlot>(Self::map_slot(this).base),
                 value,
-                UPDATE_WRITE_BARRIER,
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
     }
@@ -125,14 +99,14 @@ impl HeapObject {
     pub unsafe fn set_map_after_allocation<IsolateT: Copy>(
         this: *mut Self,
         isolate: *mut IsolateT,
-        value: internal_Tagged_c3d49<Map>,
+        value: Tagged<Map>,
         mode: WriteBarrierMode,
     ) {
-        Self::set_map_word(this, value, kRelaxedStore);
-        if mode != SKIP_WRITE_BARRIER {
-            WriteBarrier::ForValue_CompressedMaybeObjectSlot::<Map>(
+        Self::set_map_word(this, value, RELAXED_STORE);
+        if !matches!(mode, WriteBarrierMode::SKIP_WRITE_BARRIER) {
+            WriteBarrier::for_value_ptr_compressed_maybe_object_slot::<Map>(
                 this,
-                CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(Self::map_slot(this).base),
+                CompressedMaybeObjectSlot::from_slot_base::<CompressedObjectSlot>(Self::map_slot(this).base),
                 value,
                 mode,
             );
@@ -140,18 +114,13 @@ impl HeapObject {
     }
 
     #[inline]
-    pub unsafe fn set_map_safe_transition_no_write_barrier(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        value: internal_Tagged_c3d49<Map>,
-        tag: RelaxedStoreTag,
-    ) {
-        Self::set_map_RelaxedStoreTag::<1>(
+    pub unsafe fn set_map_safe_transition_no_write_barrier(this: *mut Self, isolate: *mut Isolate, value: Tagged<Map>) {
+        Self::set_map_isolate_order::<Isolate, RelaxedStoreTag, { EmitWriteBarrier::No as i32 }>(
             this,
             isolate,
             value,
-            kRelaxedStore,
-            heap_object_verification_mode::kSafeMapTransition,
+            RELAXED_STORE,
+            VerificationMode::SafeMapTransition,
         );
     }
 
@@ -160,74 +129,65 @@ impl HeapObject {
     /// of primitive (non-JS) objects like strings, heap numbers etc.
     /// Unsafe accessor omitting write barrier.
     #[inline]
-    pub unsafe fn set_map_no_write_barrier(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        value: internal_Tagged_c3d49<Map>,
-        tag: RelaxedStoreTag,
-    ) {
-        Self::set_map_RelaxedStoreTag::<1>(
+    pub unsafe fn set_map_no_write_barrier(this: *mut Self, isolate: *mut Isolate, value: Tagged<Map>) {
+        Self::set_map_isolate_order::<Isolate, RelaxedStoreTag, { EmitWriteBarrier::No as i32 }>(
             this,
             isolate,
             value,
-            kRelaxedStore,
-            heap_object_verification_mode::kPotentialLayoutChange,
+            RELAXED_STORE,
+            VerificationMode::PotentialLayoutChange,
         );
     }
 }
 
 impl AllocationWitness {
     #[inline]
-    pub unsafe fn WriteBarrierModeForAllocation(
-        object: Tagged_HeapObject,
+    pub unsafe fn write_barrier_mode_for_allocation(
+        object: TaggedHeapObject,
         allocation: AllocationType,
     ) -> WriteBarrierMode {
-        if FlagValues::disable_write_barriers.to_bool() {
-            return SKIP_WRITE_BARRIER;
+        if FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
+            return WriteBarrierMode::SKIP_WRITE_BARRIER;
         }
-        if allocation == allocation_type::kReadOnly {
-            return SKIP_WRITE_BARRIER;
+        if matches!(allocation, AllocationType::ReadOnly) {
+            return WriteBarrierMode::SKIP_WRITE_BARRIER;
         }
-        if allocation == allocation_type::kYoung && !FlagValues::single_generation.value() {
-            return SKIP_WRITE_BARRIER;
+        if matches!(allocation, AllocationType::Young) && !FlagValues::SINGLE_GENERATION.value() {
+            return WriteBarrierMode::SKIP_WRITE_BARRIER;
         }
-        UPDATE_WRITE_BARRIER
+        WriteBarrierMode::UPDATE_WRITE_BARRIER
     }
 
     #[inline]
-    pub unsafe fn new(object: Tagged_HeapObject, roots: ReadOnlyRoots, allocation: AllocationType) -> Self {
-        Self::new_WriteBarrierMode(object, roots, Self::WriteBarrierModeForAllocation(object, allocation))
+    pub unsafe fn new(object: TaggedHeapObject, roots: ReadOnlyRoots, allocation: AllocationType) -> Self {
+        Self::with_write_barrier_mode(object, roots, Self::write_barrier_mode_for_allocation(object, allocation))
     }
 
     #[inline]
-    pub unsafe fn new_WriteBarrierMode(
-        object: Tagged_HeapObject,
+    pub unsafe fn with_write_barrier_mode(
+        object: TaggedHeapObject,
         roots: ReadOnlyRoots,
         write_barrier_mode: WriteBarrierMode,
     ) -> Self {
-        Self { object_: object, roots_: roots, write_barrier_mode_: write_barrier_mode }
+        Self { object, roots, write_barrier_mode }
     }
 }
 
 impl HeapObject {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, map: Tagged_ReadOnly_Map) {
-        (*this).map_ = <TaggedMember<Map>>::new();
+    pub unsafe fn construct(this: *mut Self, map: TaggedMapReadOnly) {
+        (*this).map = <TaggedMember<Map>>::new();
         Self::set_map_after_allocation::<Isolate>(
             this,
             std::ptr::null_mut::<Isolate>(),
-            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(map),
-            SKIP_WRITE_BARRIER,
+            <Tagged<Map>>::from_tagged_read_only(map),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn ctor_AllocationWitness_ref(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        map: internal_Tagged_c3d49<Map>,
-    ) {
-        (*this).map_ = <TaggedMember<Map>>::new();
+    pub unsafe fn construct_with_witness(this: *mut Self, witness: *const AllocationWitness, map: Tagged<Map>) {
+        (*this).map = <TaggedMember<Map>>::new();
         Self::set_map_after_allocation::<Isolate>(
             this,
             std::ptr::null_mut::<Isolate>(),
@@ -239,59 +199,82 @@ impl HeapObject {
 
 impl PrimitiveHeapObject {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, map: Tagged_ReadOnly_Map) { HeapObject::ctor(this as *mut HeapObject, map); }
+    pub unsafe fn construct(this: *mut Self, map: TaggedMapReadOnly) {
+        HeapObject::construct(this as *mut HeapObject, map);
+    }
 }
 
 impl HeapObject {
     #[inline]
-    pub unsafe fn SetFillerMap(writable_space: *const WritableFreeSpace, value: internal_Tagged_c3d49<Map>) {
-        WritableFreeSpace::WriteHeaderSlot_Map_0(writable_space, value, kRelaxedStore);
+    pub unsafe fn set_filler_map(writable_space: *const WritableFreeSpace, value: Tagged<Map>) {
+        WritableFreeSpace::write_header_slot_map(writable_space, value, RELAXED_STORE);
     }
 
     #[inline]
     pub unsafe fn map_slot(this: *const Self) -> CompressedObjectSlot {
-        CompressedObjectSlot::new(<TaggedField<MapWord>>::internal_address_Tagged_HeapObject_i32_772d3(
-            Tagged_HeapObject::new_HeapObject_ptr(this),
-            0,
-        ))
+        CompressedObjectSlot::new(<TaggedField<MapWord>>::address(TaggedHeapObject::from_heap_object(this), 0))
     }
+}
 
+pub trait SetMapWord<T>: Sized {
+    unsafe fn set_map_word(this: *mut HeapObject, map: Tagged<Map>, p2: T);
+}
+
+impl HeapObject {
     #[inline]
-    pub unsafe fn set_map_word(this: *mut Self, map: internal_Tagged_c3d49<Map>, p2: RelaxedStoreTag) {
-        <TaggedField<MapWord>>::Relaxed_Store_Map_Word(
-            Tagged_HeapObject::new_HeapObject_ptr(this),
-            MapWord::FromMap(map),
+    pub unsafe fn set_map_word(this: *mut Self, map: Tagged<Map>, p2: RelaxedStoreTag) {
+        <TaggedField<MapWord>>::relaxed_store_map_word(
+            TaggedHeapObject::from_heap_object(this),
+            MapWord::from_map(map),
+        );
+    }
+}
+
+impl SetMapWord<RelaxedStoreTag> for HeapObject {
+    #[inline(always)]
+    unsafe fn set_map_word(this: *mut Self, map: Tagged<Map>, p2: RelaxedStoreTag) {
+        HeapObject::set_map_word(this, map, p2)
+    }
+}
+
+impl HeapObject {
+    #[inline]
+    pub unsafe fn set_map_word_forwarded(this: *mut Self, target_object: TaggedHeapObject, p2: RelaxedStoreTag) {
+        <TaggedField<MapWord>>::relaxed_store_map_word(
+            TaggedHeapObject::from_heap_object(this),
+            MapWord::from_forwarding_address(TaggedHeapObject::from_heap_object(this), target_object),
         );
     }
 
     #[inline]
-    pub unsafe fn set_map_word_forwarded(this: *mut Self, target_object: Tagged_HeapObject, p2: RelaxedStoreTag) {
-        <TaggedField<MapWord>>::Relaxed_Store_Map_Word(
-            Tagged_HeapObject::new_HeapObject_ptr(this),
-            MapWord::FromForwardingAddress(Tagged_HeapObject::new_HeapObject_ptr(this), target_object),
+    pub unsafe fn set_map_word_release_store_tag(this: *mut Self, map: Tagged<Map>, p2: ReleaseStoreTag) {
+        <TaggedField<MapWord>>::release_store_map_word(
+            TaggedHeapObject::from_heap_object(this),
+            MapWord::from_map(map),
         );
     }
+}
 
-    #[inline]
-    pub unsafe fn set_map_word_ReleaseStoreTag(this: *mut Self, map: internal_Tagged_c3d49<Map>, p2: ReleaseStoreTag) {
-        <TaggedField<MapWord>>::Release_Store_Map_Word(
-            Tagged_HeapObject::new_HeapObject_ptr(this),
-            MapWord::FromMap(map),
-        );
+impl SetMapWord<ReleaseStoreTag> for HeapObject {
+    #[inline(always)]
+    unsafe fn set_map_word(this: *mut Self, map: Tagged<Map>, p2: ReleaseStoreTag) {
+        HeapObject::set_map_word_release_store_tag(this, map, p2)
     }
+}
 
+impl HeapObject {
     /// Compare-and-swaps map word using relaxed store, returns true if the map
     /// word was actually swapped.
     #[inline]
     pub unsafe fn relaxed_compare_and_swap_map_word_forwarded(
         this: *mut Self,
         old_map_word: MapWord,
-        new_target_object: Tagged_HeapObject,
+        new_target_object: TaggedHeapObject,
     ) -> bool {
-        let result = <TaggedField<MapWord>>::Relaxed_CompareAndSwap(
-            Tagged_HeapObject::new_HeapObject_ptr(this),
+        let result = <TaggedField<MapWord>>::relaxed_compare_and_swap(
+            TaggedHeapObject::from_heap_object(this),
             old_map_word,
-            MapWord::FromForwardingAddress(Tagged_HeapObject::new_HeapObject_ptr(this), new_target_object),
+            MapWord::from_forwarding_address(TaggedHeapObject::from_heap_object(this), new_target_object),
         );
         result == old_map_word.ptr() as u32
     }

@@ -15,14 +15,14 @@ impl TraceTraitBase<ManagedGlobalWrappable> {
     /// \param visitor The visitor to dispatch to.
     /// \param self The object to invoke tracing on.
     #[inline]
-    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_05fd7(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ManagedWrappableBase::Trace(self_ as *const ManagedWrappableBase, visitor);
+    pub unsafe fn trace_managed_global_wrappable(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ManagedWrappableBase::trace(self_ as *const ManagedWrappableBase, visitor);
     }
 }
 
 impl TraceTraitBase<ManagedWrappableValue> {
     #[inline]
-    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_823db(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ManagedWrappableBase::Trace(self_ as *const ManagedWrappableBase, visitor);
+    pub unsafe fn trace_managed_wrappable_value(visitor: *mut Visitor, self_: *const rt::c_void) {
+        ManagedWrappableBase::trace(self_ as *const ManagedWrappableBase, visitor);
     }
 }

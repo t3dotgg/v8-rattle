@@ -57,7 +57,7 @@ pub struct StringEnumeration {
     /// *
     /// char * default buffer for use with default implementations and subclasses.
     /// @stable ICU 2.8
-    pub charsBuffer: [i8; 32],
+    pub chars_buffer: [i8; 32],
     /// *
     /// char * buffer for use with default implementations and subclasses.
     /// Allocated in constructor and in ensureCharsCapacity().
@@ -66,21 +66,21 @@ pub struct StringEnumeration {
     /// *
     /// Capacity of chars, for use with default implementations and subclasses.
     /// @stable ICU 2.8
-    pub charsCapacity: i32,
+    pub chars_capacity: i32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringEnumeration_vtable {
+pub struct StringEnumerationVtable {
     pub destroy: unsafe extern "C" fn(*mut StringEnumeration),
     pub delete: unsafe extern "C" fn(*mut StringEnumeration),
-    pub getDynamicClassID: unsafe extern "C" fn(*const StringEnumeration) -> *mut rt::c_void,
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const StringEnumeration) -> *mut rt::c_void,
     pub clone: unsafe extern "C" fn(*const StringEnumeration) -> *mut StringEnumeration,
     pub count: unsafe extern "C" fn(*const StringEnumeration, *mut UErrorCode) -> i32,
     pub next: unsafe extern "C" fn(*mut StringEnumeration, *mut i32, *mut UErrorCode) -> *const i8,
     pub unext: unsafe extern "C" fn(*mut StringEnumeration, *mut i32, *mut UErrorCode) -> *const u16,
     pub snext: unsafe extern "C" fn(*mut StringEnumeration, *mut UErrorCode) -> *const UnicodeString,
     pub reset: unsafe extern "C" fn(*mut StringEnumeration, *mut UErrorCode),
-    pub op_eq: unsafe extern "C" fn(*const StringEnumeration, *const StringEnumeration) -> bool,
-    pub op_ne: unsafe extern "C" fn(*const StringEnumeration, *const StringEnumeration) -> bool,
+    pub eq: unsafe extern "C" fn(*const StringEnumeration, *const StringEnumeration) -> bool,
+    pub ne: unsafe extern "C" fn(*const StringEnumeration, *const StringEnumeration) -> bool,
 }

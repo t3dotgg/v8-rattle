@@ -27,13 +27,21 @@
 //
 // From test/unittests/gay-shortest.cc, test/unittests/gay-shortest.h
 
-use crate::src::base::vector::base_Vector_d161b;
+use crate::src::base::vector::ConstVector;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PrecomputedShortest {
+    pub v: f64,
+    pub representation: *const i8,
+    pub decimal_point: i32,
+}
 
 // This file contains 100.000 decimal representations of random doubles. They
 // have been generated using Gay's dtoa to produce the shortest representation:
 //          decimal_rep = dtoa(v, 0, 0, &decimal_point, &sign, nullptr);
 
-pub static kShortestTestNumbers: rt::Const<[PrecomputedShortest; 100000]> = rt::Const::new([
+pub static SHORTEST_TEST_NUMBERS: rt::Const<[PrecomputedShortest; 100000]> = rt::Const::new([
     PrecomputedShortest {
         v: 1.3252057186783201e-106,
         representation: c"13252057186783201".as_ptr(),
@@ -314584,18 +314592,7 @@ pub static kShortestTestNumbers: rt::Const<[PrecomputedShortest; 100000]> = rt::
     PrecomputedShortest { v: 8.12050226560238e-271, representation: c"812050226560238".as_ptr(), decimal_point: -270 },
 ]);
 
-pub unsafe fn PrecomputedShortestRepresentations() -> base_Vector_d161b<PrecomputedShortest> {
+pub unsafe fn precomputed_shortest_representations() -> ConstVector<PrecomputedShortest> {
     let number_elements = (size_of::<[PrecomputedShortest; 100000]>() / size_of::<PrecomputedShortest>()) as i32;
-    base_Vector_d161b::<PrecomputedShortest>::new_T_usize(
-        kShortestTestNumbers.p() as *const PrecomputedShortest,
-        number_elements as usize,
-    )
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PrecomputedShortest {
-    pub v: f64,
-    pub representation: *const i8,
-    pub decimal_point: i32,
+    ConstVector::with_data(SHORTEST_TEST_NUMBERS.p() as *const PrecomputedShortest, number_elements as usize)
 }

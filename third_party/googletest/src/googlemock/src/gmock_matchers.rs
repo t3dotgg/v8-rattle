@@ -29,65 +29,61 @@
 //
 // From third_party/googletest/src/googlemock/src/gmock-matchers.cc
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::rand;
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter_const_pair_usize_usize_ptr};
-use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::{
-    vector_ElementOfImplCorpusType, vector_b99f, vector_const_i8_ptr, vector_i8, vector_pair_usize_usize, vector_string,
-};
-use crate::lib::sstream::stringstream;
-use crate::lib::string::{
-    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+use crate::lib::iterator::{WrapIterUsizePairPtr, eq_wrap_iter_wrap_iter};
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::sstream::basic_stringstream;
+use crate::lib::string::{CharTraitsI8, add_move_str, add_str, add_str_move, basic_string};
+use crate::lib::utility::pair;
+use crate::lib::vector::{
+    VectorElementOfImplCorpusTypeAllocator, VectorI8Allocator, VectorMatcherDescriberInterface, VectorStrAllocator,
+    VectorStringAllocator, VectorUsizePairAllocatorUsize,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     MatchMatrix, UnorderedElementsAreMatcherImplBase, UnorderedMatcherRequire,
 };
 use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::{
-    ConvertIdentifierNameToWords, JoinAsKeyValueTuple,
+    convert_identifier_name_to_words, join_as_key_value_tuple,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    MatchResultListener, MatcherDescriberInterface_vtable,
+    MatchResultListener, MatcherDescriberInterfaceVtable,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::{Message, op_shl};
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{GTEST_FATAL, GTestLog};
-use crate::third_party::googletest::src::googletest::src::gtest::IsTrue;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::{Message, print_message};
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{GTestLog, GTestLogSeverity};
+use crate::third_party::googletest::src::googletest::src::gtest::is_true;
 use rt::offset_of;
 
-pub unsafe fn FormatMatcherDescription(
+pub unsafe fn format_matcher_description(
     ret: *mut basic_string<i8>,
     negation: bool,
     matcher_name: *const i8,
-    param_names: *const vector_const_i8_ptr,
-    param_values: *const vector_string,
+    param_names: *const VectorStrAllocator,
+    param_values: *const VectorStringAllocator,
 ) {
-    rt::local!(result, basic_string<i8>);
-    ConvertIdentifierNameToWords(result, matcher_name);
-    let _result = rt::guard(result);
-    if !vector_string::empty(param_values) {
+    rt::object!(basic_string<i8>, result = convert_identifier_name_to_words(matcher_name));
+    if !VectorStringAllocator::empty(param_values) {
         {
+            rt::temp!(t, basic_string<i8>);
             rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_1, basic_string<i8>);
-            op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c" ".as_ptr(), {
-                JoinAsKeyValueTuple(t_2.p(), param_names, param_values);
-                t_2.live()
+            add_str_move(t_2.p(), c" ".as_ptr(), {
+                join_as_key_value_tuple(t.p(), param_names, param_values);
+                t.live()
             });
-            <basic_string<i8>>::op_add_assign_string_ref(result, t_1.live());
+            <basic_string<i8>>::add_assign(result, t_2.live());
         }
     }
     {
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         if negation {
-            op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"not (".as_ptr(), result);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_3.live(), c")".as_ptr());
+            add_str(t.p(), c"not (".as_ptr(), result);
+            add_move_str(ret, t.live(), c")".as_ptr());
         } else {
-            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, result);
+            <basic_string<i8>>::construct_copy(ret, result);
         }
     }
 }
 
-/// FindMaxBipartiteMatching and its helper class.
+/// find_max_bipartite_matching and its helper class.
 ///
 /// Uses the well-known Ford-Fulkerson max flow method to find a maximum
 /// bipartite matching. Flow is considered to be from left to right.
@@ -98,15 +94,15 @@ pub unsafe fn FormatMatcherDescription(
 /// Neither the flow graph nor the residual flow graph are represented
 /// explicitly. Instead, they are implied by the information in 'graph' and
 /// a vector<int> called 'left_' whose elements are initialized to the
-/// value kUnused. This represents the initial state of the algorithm,
+/// value UNUSED. This represents the initial state of the algorithm,
 /// where the flow graph is empty, and the residual flow graph has the
 /// following edges:
-///   - An edge from source to each left_ node
-///   - An edge from each right_ node to sink
-///   - An edge from each left_ node to each right_ node, if the
+///   - An edge from source to each left node
+///   - An edge from each right node to sink
+///   - An edge from each left node to each right node, if the
 ///     corresponding edge exists in 'graph'.
 ///
-/// When the TryAugment() method adds a flow, it sets left_[l] = r for some
+/// When the try_augment() method adds a flow, it sets left[l] = r for some
 /// nodes l and r. This induces the following changes:
 ///   - The edges (source, l), (l, r), and (r, sink) are added to the
 ///     flow graph.
@@ -115,22 +111,22 @@ pub unsafe fn FormatMatcherDescription(
 ///     to the residual flow graph, which is a directional graph
 ///     representing unused flow capacity.
 ///
-/// When the method augments a flow (moving left_[l] from some r1 to some
+/// When the method augments a flow (moving left[l] from some r1 to some
 /// other r2), this can be thought of as "undoing" the above steps with
 /// respect to r1 and "redoing" them with respect to r2.
 ///
 /// It bears repeating that the flow graph and residual flow graph are
 /// never represented explicitly, but can be derived by looking at the
-/// information in 'graph' and in left_.
+/// information in 'graph' and in left.
 ///
-/// As an optimization, there is a second vector<int> called right_ which
+/// As an optimization, there is a second vector<int> called right which
 /// does not provide any new information. Instead, it enables more
 /// efficient queries about edges entering or leaving the right-side nodes
 /// of the flow or residual flow graphs. The following invariants are
 /// maintained:
 ///
-/// left[l] == kUnused or right[left[l]] == l
-/// right[r] == kUnused or left[right[r]] == r
+/// left[l] == UNUSED or right[left[l]] == l
+/// right[r] == UNUSED or left[right[r]] == r
 ///
 /// . [ source ]                                        .
 /// .   |||                                             .
@@ -153,55 +149,49 @@ pub unsafe fn FormatMatcherDescription(
 #[derive(Clone, Copy)]
 pub struct MaxBipartiteMatchState {
     /// not owned
-    pub graph_: *const MatchMatrix,
-    /// Each element of the left_ vector represents a left hand side node
-    /// (i.e. an element) and each element of right_ is a right hand side
-    /// node (i.e. a matcher). The values in the left_ vector indicate
-    /// outflow from that node to a node on the right_ side. The values
-    /// in the right_ indicate inflow, and specify which left_ node is
-    /// feeding that right_ node, if any. For example, left_[3] == 1 means
+    pub graph: *const MatchMatrix,
+    /// Each element of the left vector represents a left hand side node
+    /// (i.e. an element) and each element of right is a right hand side
+    /// node (i.e. a matcher). The values in the left vector indicate
+    /// outflow from that node to a node on the right side. The values
+    /// in the right indicate inflow, and specify which left node is
+    /// feeding that right node, if any. For example, left[3] == 1 means
     /// there's a flow from element #3 to matcher #1. Such a flow would also
-    /// be redundantly represented in the right_ vector as right_[1] == 3.
-    /// Elements of left_ and right_ are either kUnused or mutually
-    /// referent. Mutually referent means that left_[right_[i]] = i and
-    /// right_[left_[i]] = i.
-    pub left_: vector_ElementOfImplCorpusType,
-    pub right_: vector_ElementOfImplCorpusType,
-}
-
-impl rt::Destroy for MaxBipartiteMatchState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MaxBipartiteMatchState) { MaxBipartiteMatchState::dtor(this) }
+    /// be redundantly represented in the right vector as right[1] == 3.
+    /// Elements of left and right are either UNUSED or mutually
+    /// referent. Mutually referent means that left[right[i]] = i and
+    /// right[left[i]] = i.
+    pub left: VectorElementOfImplCorpusTypeAllocator,
+    pub right: VectorElementOfImplCorpusTypeAllocator,
 }
 
 impl MaxBipartiteMatchState {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_ElementOfImplCorpusType::__Cr_dtor_6810b(&raw mut (*this).right_);
-        vector_ElementOfImplCorpusType::__Cr_dtor_6810b(&raw mut (*this).left_);
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorElementOfImplCorpusTypeAllocator::destroy(&raw mut (*this).right);
+        VectorElementOfImplCorpusTypeAllocator::destroy(&raw mut (*this).left);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, graph: *const MatchMatrix) {
-        (*this).graph_ = graph;
-        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_ba0b3(
-            &raw mut (*this).left_,
-            MatchMatrix::LhsSize((*this).graph_),
-            MaxBipartiteMatchState_kUnused_.p(),
+    pub unsafe fn construct(this: *mut Self, graph: *const MatchMatrix) {
+        (*this).graph = graph;
+        VectorElementOfImplCorpusTypeAllocator::construct_with_x(
+            &raw mut (*this).left,
+            MatchMatrix::lhs_size((*this).graph),
+            UNUSED_STATIC.p(),
         );
-        vector_ElementOfImplCorpusType::__Cr_ctor_usize_T_ba0b3(
-            &raw mut (*this).right_,
-            MatchMatrix::RhsSize((*this).graph_),
-            MaxBipartiteMatchState_kUnused_.p(),
+        VectorElementOfImplCorpusTypeAllocator::construct_with_x(
+            &raw mut (*this).right,
+            MatchMatrix::rhs_size((*this).graph),
+            UNUSED_STATIC.p(),
         );
     }
 
     /// Returns the edges of a maximal match, each in the form {left, right}.
     #[inline]
-    pub unsafe fn Compute(ret: *mut vector_pair_usize_usize, this: *mut Self) {
+    pub unsafe fn compute(ret: *mut VectorUsizePairAllocatorUsize, this: *mut Self) {
         // 'seen' is used for path finding { 0: unseen, 1: seen }.
-        let mut seen = vector_i8::new();
-        let _seen = rt::guard(&raw mut seen);
+        rt::scoped!(VectorI8Allocator, seen = VectorI8Allocator::new());
         // Searches the residual flow graph for a path from each left node to
         // the sink in the residual flow graph, and if one is found, add flow
         // to the graph. It's okay to search through the left nodes once. The
@@ -215,24 +205,24 @@ impl MaxBipartiteMatchState {
         // The flow is known to be possible or impossible by looking at the
         // node once.
         let mut ilhs: usize = 0;
-        while ilhs < MatchMatrix::LhsSize((*this).graph_) {
+        while ilhs < MatchMatrix::lhs_size((*this).graph) {
             // Reset the path-marking vector and try to find a path from
-            // source to sink starting at the left_[ilhs] node.
-            if !IsTrue(*vector_ElementOfImplCorpusType::op_index(&raw mut (*this).left_, ilhs) == Self::kUnused) {
+            // source to sink starting at the left[ilhs] node.
+            if !is_true(*VectorElementOfImplCorpusTypeAllocator::index(&raw mut (*this).left, ilhs) == Self::UNUSED) {
                 {
-                    rt::temp!(t_1, GTestLog);
-                    GTestLog::ctor(
-                        t_1.p(),
-                        GTEST_FATAL,
+                    rt::temp!(t, GTestLog);
+                    GTestLog::construct(
+                        t.p(),
+                        GTestLogSeverity::GTEST_FATAL,
                         c"../../third_party/googletest/src/googlemock/src/gmock-matchers.cc".as_ptr(),
                         150,
                     );
-                    ostream::op_shl_usize(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_usize(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        GTestLog::GetStream(t_1.live()),
+                    basic_ostream::shl_usize(
+                        print_str(
+                            basic_ostream::shl_usize(
+                                print_str(
+                                    print_str(
+                                        GTestLog::get_stream(t.live()),
                                         c"Condition left_[ilhs] == kUnused failed. ".as_ptr(),
                                     ),
                                     c"ilhs: ".as_ptr(),
@@ -241,38 +231,35 @@ impl MaxBipartiteMatchState {
                             ),
                             c", left_[ilhs]: ".as_ptr(),
                         ),
-                        *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).left_, ilhs),
+                        *VectorElementOfImplCorpusTypeAllocator::index(&raw mut (*this).left, ilhs),
                     );
                 }
             }
-            // 'seen' initialized to 'graph_->RhsSize()' copies of 0.
-            vector_i8::__Cr_assign_usize_T_28f95(&raw mut seen, MatchMatrix::RhsSize((*this).graph_), &0);
-            Self::TryAugment(this, ilhs, &raw mut seen);
+            // 'seen' initialized to 'graph_->rhs_size()' copies of 0.
+            VectorI8Allocator::assign_usize_usize(&raw mut seen, MatchMatrix::rhs_size((*this).graph), &0);
+            Self::try_augment(this, ilhs, &raw mut seen);
             ilhs += 1;
         }
-        *ret = vector_pair_usize_usize::new();
+        *ret = VectorUsizePairAllocatorUsize::new();
         let _result = rt::guard(ret);
         let mut ilhs: usize = 0;
-        while ilhs < vector_ElementOfImplCorpusType::size(&raw const (*this).left_) {
+        while ilhs < VectorElementOfImplCorpusTypeAllocator::size(&raw const (*this).left) {
             'next: {
-                let irhs = *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).left_, ilhs);
-                if irhs == Self::kUnused {
+                let irhs = *VectorElementOfImplCorpusTypeAllocator::index(&raw mut (*this).left, ilhs);
+                if irhs == Self::UNUSED {
                     break 'next;
                 }
-                vector_pair_usize_usize::__Cr_push_back_T_780bf(
-                    ret,
-                    pair::<usize, usize>::__Cr_new_T_T_155_a811d(ilhs, irhs),
-                );
+                VectorUsizePairAllocatorUsize::push_back_move_move(ret, pair::<usize, usize>::with_u1(ilhs, irhs));
             }
             ilhs = ilhs.wrapping_add(1);
         }
         core::mem::forget(_result);
     }
 
-    pub const kUnused: usize = usize::MAX;
+    pub const UNUSED: usize = usize::MAX;
 }
 
-pub static MaxBipartiteMatchState_kUnused_: rt::Const<usize> = rt::Const::new(MaxBipartiteMatchState::kUnused);
+pub static UNUSED_STATIC: rt::Const<usize> = rt::Const::new(MaxBipartiteMatchState::UNUSED);
 
 impl MaxBipartiteMatchState {
     /// Perform a depth-first search from left node ilhs to the sink.  If a
@@ -286,44 +273,44 @@ impl MaxBipartiteMatchState {
     /// are accessible from at most one right node in the residual flow
     /// graph.
     ///
-    /// Note that left_[ilhs] is the only element of left_ that TryAugment will
-    /// potentially transition from kUnused to another value. Any other
-    /// left_ element holding kUnused before TryAugment will be holding it
-    /// when TryAugment returns.
+    /// Note that left[ilhs] is the only element of left that try_augment will
+    /// potentially transition from UNUSED to another value. Any other
+    /// left element holding UNUSED before try_augment will be holding it
+    /// when try_augment returns.
     ///
     #[inline]
-    pub unsafe fn TryAugment(this: *mut Self, ilhs: usize, seen: *mut vector_i8) -> bool {
+    pub unsafe fn try_augment(this: *mut Self, ilhs: usize, seen: *mut VectorI8Allocator) -> bool {
         let mut irhs: usize = 0;
-        while irhs < MatchMatrix::RhsSize((*this).graph_) {
+        while irhs < MatchMatrix::rhs_size((*this).graph) {
             'next: {
-                if *vector_i8::op_index(seen, irhs) != 0 {
+                if *VectorI8Allocator::index(seen, irhs) != 0 {
                     break 'next;
                 }
-                if !MatchMatrix::HasEdge((*this).graph_, ilhs, irhs) {
+                if !MatchMatrix::has_edge((*this).graph, ilhs, irhs) {
                     break 'next;
                 }
                 // There's an available edge from ilhs to irhs.
-                *vector_i8::op_index(seen, irhs) = 1;
+                *VectorI8Allocator::index(seen, irhs) = 1;
                 // Next a search is performed to determine whether
                 // this edge is a dead end or leads to the sink.
                 //
-                // right_[irhs] == kUnused means that there is residual flow from
+                // right[irhs] == UNUSED means that there is residual flow from
                 // right node irhs to the sink, so we can use that to finish this
                 // flow path and return success.
                 //
                 // Otherwise there is residual flow to some ilhs. We push flow
                 // along that path and call ourselves recursively to see if this
                 // ultimately leads to sink.
-                if *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).right_, irhs) == Self::kUnused
-                    || Self::TryAugment(
+                if *VectorElementOfImplCorpusTypeAllocator::index(&raw mut (*this).right, irhs) == Self::UNUSED
+                    || Self::try_augment(
                         this,
-                        *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).right_, irhs),
+                        *VectorElementOfImplCorpusTypeAllocator::index(&raw mut (*this).right, irhs),
                         seen,
                     )
                 {
-                    // Add flow from left_[ilhs] to right_[irhs].
-                    *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).left_, ilhs) = irhs;
-                    *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).right_, irhs) = ilhs;
+                    // Add flow from left[ilhs] to right[irhs].
+                    *VectorElementOfImplCorpusTypeAllocator::index(&raw mut (*this).left, ilhs) = irhs;
+                    *VectorElementOfImplCorpusTypeAllocator::index(&raw mut (*this).right, irhs) = ilhs;
                     return true;
                 }
             }
@@ -333,55 +320,57 @@ impl MaxBipartiteMatchState {
     }
 }
 
-pub unsafe fn FindMaxBipartiteMatching(ret: *mut vector_pair_usize_usize, g: *const MatchMatrix) {
+impl rt::Destroy for MaxBipartiteMatchState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MaxBipartiteMatchState) { MaxBipartiteMatchState::destroy(this) }
+}
+
+pub unsafe fn find_max_bipartite_matching(ret: *mut VectorUsizePairAllocatorUsize, g: *const MatchMatrix) {
     {
-        rt::temp!(t_1, MaxBipartiteMatchState);
-        MaxBipartiteMatchState::ctor(t_1.p(), g);
-        MaxBipartiteMatchState::Compute(ret, t_1.live());
+        rt::temp!(t, MaxBipartiteMatchState);
+        MaxBipartiteMatchState::construct(t.p(), g);
+        MaxBipartiteMatchState::compute(ret, t.live());
     }
 }
 
-pub unsafe fn LogElementMatcherPairVec(pairs: *const vector_pair_usize_usize, stream: *mut ostream) {
+pub unsafe fn log_element_matcher_pair_vec(pairs: *const VectorUsizePairAllocatorUsize, stream: *mut basic_ostream) {
     let os = stream;
-    op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
+    print_str(os, c"{".as_ptr());
     let mut sep: *const i8 = rt::EMPTY.as_ptr();
-    let mut it = vector_pair_usize_usize::begin_const(pairs);
-    while !__Cr_op_eq_T_T_1f82b::<pair<usize, usize>>(it, vector_pair_usize_usize::end_const(pairs)) {
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_usize(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_usize(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, sep), c"\n  (".as_ptr()),
-                                c"element #".as_ptr(),
-                            ),
-                            (*it.op_arrow()).first,
+    let mut it = VectorUsizePairAllocatorUsize::begin_const(pairs);
+    while !eq_wrap_iter_wrap_iter::<pair<usize, usize>>(it, VectorUsizePairAllocatorUsize::end_const(pairs)) {
+        print_str(
+            basic_ostream::shl_usize(
+                print_str(
+                    print_str(
+                        basic_ostream::shl_usize(
+                            print_str(print_str(print_str(os, sep), c"\n  (".as_ptr()), c"element #".as_ptr()),
+                            (*it.arrow()).first,
                         ),
                         c", ".as_ptr(),
                     ),
                     c"matcher #".as_ptr(),
                 ),
-                (*it.op_arrow()).second,
+                (*it.arrow()).second,
             ),
             c")".as_ptr(),
         );
         sep = c",".as_ptr();
-        __wrap_iter_const_pair_usize_usize_ptr::__Cr_op_inc_9f5ff(&raw mut it);
+        WrapIterUsizePairPtr::inc(&raw mut it);
     }
-    op_shl_char_traits_i8_i8_ptr(os, c"\n}".as_ptr());
+    print_str(os, c"\n}".as_ptr());
 }
 
 impl MatchMatrix {
-    /// Treating the connectivity matrix as a (LhsSize()*RhsSize())-bit number,
+    /// Treating the connectivity matrix as a (lhs_size()*rhs_size())-bit number,
     /// adds 1 to that number; returns false if incrementing the graph left it
     /// empty.
-    pub unsafe fn NextGraph(this: *mut Self) -> bool {
+    pub unsafe fn next_graph(this: *mut Self) -> bool {
         let mut ilhs: usize = 0;
-        while ilhs < Self::LhsSize(this) {
+        while ilhs < Self::lhs_size(this) {
             let mut irhs: usize = 0;
-            while irhs < Self::RhsSize(this) {
-                let b = vector_i8::op_index(&raw mut (*this).matched_, Self::SpaceIndex(this, ilhs, irhs));
+            while irhs < Self::rhs_size(this) {
+                let b = VectorI8Allocator::index(&raw mut (*this).matched, Self::space_index(this, ilhs, irhs));
                 if *b == 0 {
                     *b = 1;
                     return true;
@@ -394,12 +383,12 @@ impl MatchMatrix {
         false
     }
 
-    pub unsafe fn Randomize(this: *mut Self) {
+    pub unsafe fn randomize(this: *mut Self) {
         let mut ilhs: usize = 0;
-        while ilhs < Self::LhsSize(this) {
+        while ilhs < Self::lhs_size(this) {
             let mut irhs: usize = 0;
-            while irhs < Self::RhsSize(this) {
-                let b = vector_i8::op_index(&raw mut (*this).matched_, Self::SpaceIndex(this, ilhs, irhs));
+            while irhs < Self::rhs_size(this) {
+                let b = VectorI8Allocator::index(&raw mut (*this).matched, Self::space_index(this, ilhs, irhs));
                 *b = (rand() & 1) as i8; // NOLINT
                 irhs += 1;
             }
@@ -407,93 +396,86 @@ impl MatchMatrix {
         }
     }
 
-    pub unsafe fn DebugString(ret: *mut basic_string<i8>, this: *const Self) {
-        rt::local!(ss, stringstream);
-        stringstream::ctor(ss);
-        let _ss = rt::guard(ss);
+    pub unsafe fn debug_string(ret: *mut basic_string<i8>, this: *const Self) {
+        rt::object!(ss = basic_stringstream::construct());
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
         let mut i: usize = 0;
-        while i < Self::LhsSize(this) {
-            op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, sep);
+        while i < Self::lhs_size(this) {
+            print_str((ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream, sep);
             let mut j: usize = 0;
-            while j < Self::RhsSize(this) {
-                ostream::op_shl_bool(
-                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                    Self::HasEdge(this, i, j),
+            while j < Self::rhs_size(this) {
+                basic_ostream::shl_bool(
+                    (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    Self::has_edge(this, i, j),
                 );
                 j += 1;
             }
             sep = c";".as_ptr();
             i += 1;
         }
-        stringstream::str__const(ret, ss);
+        basic_stringstream::str(ret, ss);
     }
 }
 
 impl UnorderedElementsAreMatcherImplBase {
-    /// Describes this UnorderedElementsAre matcher.
-    pub unsafe fn DescribeToImpl(this: *const Self, os: *mut ostream) {
+    /// Describes this unordered_elements_are matcher.
+    pub unsafe fn describe_to_impl(this: *const Self, os: *mut basic_ostream) {
         match Self::match_flags(this) {
-            UnorderedMatcherRequire::ExactMatch => {
-                if vector_b99f::empty(&raw const (*this).matcher_describers_) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"is empty".as_ptr());
+            UnorderedMatcherRequire::EXACT_MATCH => {
+                if VectorMatcherDescriberInterface::empty(&raw const (*this).matcher_describers) {
+                    print_str(os, c"is empty".as_ptr());
                     return;
                 }
-                if vector_b99f::size(&raw const (*this).matcher_describers_) == 1 {
+                if VectorMatcherDescriberInterface::size(&raw const (*this).matcher_describers) == 1 {
                     {
-                        rt::temp!(t_1, Message);
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl(op_shl_char_traits_i8_i8_ptr(os, c"has ".as_ptr()), {
-                                Self::Elements(t_1.p(), 1);
-                                t_1.live()
+                        rt::temp!(t, Message);
+                        print_str(
+                            print_message(print_str(os, c"has ".as_ptr()), {
+                                Self::elements(t.p(), 1);
+                                t.live()
                             }),
                             c" and that element ".as_ptr(),
                         );
                     }
-                    let this_2 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, 0);
-                    ((**(this_2 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(this_2, os);
+                    let object =
+                        *VectorMatcherDescriberInterface::index_const(&raw const (*this).matcher_describers, 0);
+                    ((**(object as *const *const MatcherDescriberInterfaceVtable)).describe_to)(object, os);
                     return;
                 }
                 {
-                    rt::temp!(t_3, Message);
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl(op_shl_char_traits_i8_i8_ptr(os, c"has ".as_ptr()), {
-                            Self::Elements(t_3.p(), vector_b99f::size(&raw const (*this).matcher_describers_));
-                            t_3.live()
+                    rt::temp!(t, Message);
+                    print_str(
+                        print_message(print_str(os, c"has ".as_ptr()), {
+                            Self::elements(
+                                t.p(),
+                                VectorMatcherDescriberInterface::size(&raw const (*this).matcher_describers),
+                            );
+                            t.live()
                         }),
                         c" and there exists some permutation of elements such that:\n".as_ptr(),
                     );
                 }
             }
-            UnorderedMatcherRequire::Superset => {
-                op_shl_char_traits_i8_i8_ptr(
-                    os,
-                    c"a surjection from elements to requirements exists such that:\n".as_ptr(),
-                );
+            UnorderedMatcherRequire::SUPERSET => {
+                print_str(os, c"a surjection from elements to requirements exists such that:\n".as_ptr());
             }
-            UnorderedMatcherRequire::Subset => {
-                op_shl_char_traits_i8_i8_ptr(
-                    os,
-                    c"an injection from elements to requirements exists such that:\n".as_ptr(),
-                );
+            UnorderedMatcherRequire::SUBSET => {
+                print_str(os, c"an injection from elements to requirements exists such that:\n".as_ptr());
             }
             _ => {}
         }
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
         let mut i: usize = 0;
-        while i != vector_b99f::size(&raw const (*this).matcher_describers_) {
-            op_shl_char_traits_i8_i8_ptr(os, sep);
-            if Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c" - element #".as_ptr()), i),
-                    c" ".as_ptr(),
-                );
+        while i != VectorMatcherDescriberInterface::size(&raw const (*this).matcher_describers) {
+            print_str(os, sep);
+            if Self::match_flags(this) == UnorderedMatcherRequire::EXACT_MATCH {
+                print_str(basic_ostream::shl_usize(print_str(os, c" - element #".as_ptr()), i), c" ".as_ptr());
             } else {
-                op_shl_char_traits_i8_i8_ptr(os, c" - an element ".as_ptr());
+                print_str(os, c" - an element ".as_ptr());
             }
-            let this_4 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, i);
-            ((**(this_4 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(this_4, os);
-            if Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch {
+            let object = *VectorMatcherDescriberInterface::index_const(&raw const (*this).matcher_describers, i);
+            ((**(object as *const *const MatcherDescriberInterfaceVtable)).describe_to)(object, os);
+            if Self::match_flags(this) == UnorderedMatcherRequire::EXACT_MATCH {
                 sep = c", and\n".as_ptr();
             } else {
                 sep = c"\n".as_ptr();
@@ -502,79 +484,74 @@ impl UnorderedElementsAreMatcherImplBase {
         }
     }
 
-    /// Describes the negation of this UnorderedElementsAre matcher.
-    pub unsafe fn DescribeNegationToImpl(this: *const Self, os: *mut ostream) {
+    /// Describes the negation of this unordered_elements_are matcher.
+    pub unsafe fn describe_negation_to_impl(this: *const Self, os: *mut basic_ostream) {
         match Self::match_flags(this) {
-            UnorderedMatcherRequire::ExactMatch => {
-                if vector_b99f::empty(&raw const (*this).matcher_describers_) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"isn't empty".as_ptr());
+            UnorderedMatcherRequire::EXACT_MATCH => {
+                if VectorMatcherDescriberInterface::empty(&raw const (*this).matcher_describers) {
+                    print_str(os, c"isn't empty".as_ptr());
                     return;
                 }
-                if vector_b99f::size(&raw const (*this).matcher_describers_) == 1 {
+                if VectorMatcherDescriberInterface::size(&raw const (*this).matcher_describers) == 1 {
                     {
-                        rt::temp!(t_1, Message);
+                        rt::temp!(t, Message);
                         rt::temp!(t_2, Message);
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl(op_shl_char_traits_i8_i8_ptr(os, c"doesn't have ".as_ptr()), {
-                                        Self::Elements(t_1.p(), 1);
-                                        t_1.live()
+                        print_str(
+                            print_message(
+                                print_str(
+                                    print_message(print_str(os, c"doesn't have ".as_ptr()), {
+                                        Self::elements(t.p(), 1);
+                                        t.live()
                                     }),
                                     c", or has ".as_ptr(),
                                 ),
                                 {
-                                    Self::Elements(t_2.p(), 1);
+                                    Self::elements(t_2.p(), 1);
                                     t_2.live()
                                 },
                             ),
                             c" that ".as_ptr(),
                         );
                     }
-                    let this_3 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, 0);
-                    ((**(this_3 as *const *const MatcherDescriberInterface_vtable)).DescribeNegationTo)(this_3, os);
+                    let object =
+                        *VectorMatcherDescriberInterface::index_const(&raw const (*this).matcher_describers, 0);
+                    ((**(object as *const *const MatcherDescriberInterfaceVtable)).describe_negation_to)(object, os);
                     return;
                 }
                 {
-                    rt::temp!(t_4, Message);
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl(op_shl_char_traits_i8_i8_ptr(os, c"doesn't have ".as_ptr()), {
-                            Self::Elements(t_4.p(), vector_b99f::size(&raw const (*this).matcher_describers_));
-                            t_4.live()
+                    rt::temp!(t, Message);
+                    print_str(
+                        print_message(print_str(os, c"doesn't have ".as_ptr()), {
+                            Self::elements(
+                                t.p(),
+                                VectorMatcherDescriberInterface::size(&raw const (*this).matcher_describers),
+                            );
+                            t.live()
                         }),
                         c", or there exists no permutation of elements such that:\n".as_ptr(),
                     );
                 }
             }
-            UnorderedMatcherRequire::Superset => {
-                op_shl_char_traits_i8_i8_ptr(
-                    os,
-                    c"no surjection from elements to requirements exists such that:\n".as_ptr(),
-                );
+            UnorderedMatcherRequire::SUPERSET => {
+                print_str(os, c"no surjection from elements to requirements exists such that:\n".as_ptr());
             }
-            UnorderedMatcherRequire::Subset => {
-                op_shl_char_traits_i8_i8_ptr(
-                    os,
-                    c"no injection from elements to requirements exists such that:\n".as_ptr(),
-                );
+            UnorderedMatcherRequire::SUBSET => {
+                print_str(os, c"no injection from elements to requirements exists such that:\n".as_ptr());
             }
             _ => {}
         }
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
         let mut i: usize = 0;
-        while i != vector_b99f::size(&raw const (*this).matcher_describers_) {
-            op_shl_char_traits_i8_i8_ptr(os, sep);
-            if Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c" - element #".as_ptr()), i),
-                    c" ".as_ptr(),
-                );
+        while i != VectorMatcherDescriberInterface::size(&raw const (*this).matcher_describers) {
+            print_str(os, sep);
+            if Self::match_flags(this) == UnorderedMatcherRequire::EXACT_MATCH {
+                print_str(basic_ostream::shl_usize(print_str(os, c" - element #".as_ptr()), i), c" ".as_ptr());
             } else {
-                op_shl_char_traits_i8_i8_ptr(os, c" - an element ".as_ptr());
+                print_str(os, c" - an element ".as_ptr());
             }
-            let this_5 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, i);
-            ((**(this_5 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(this_5, os);
-            if Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch {
+            let object = *VectorMatcherDescriberInterface::index_const(&raw const (*this).matcher_describers, i);
+            ((**(object as *const *const MatcherDescriberInterfaceVtable)).describe_to)(object, os);
+            if Self::match_flags(this) == UnorderedMatcherRequire::EXACT_MATCH {
                 sep = c", and\n".as_ptr();
             } else {
                 sep = c"\n".as_ptr();
@@ -588,31 +565,31 @@ impl UnorderedElementsAreMatcherImplBase {
     /// and better error reporting.
     /// Returns false, writing an explanation to 'listener', if and only
     /// if the success criteria are not met.
-    pub unsafe fn VerifyMatchMatrix(
+    pub unsafe fn verify_match_matrix(
         this: *const Self,
-        element_printouts: *const vector_string,
+        element_printouts: *const VectorStringAllocator,
         matrix: *const MatchMatrix,
         listener: *mut MatchResultListener,
     ) -> bool {
-        if MatchMatrix::LhsSize(matrix) == 0 && MatchMatrix::RhsSize(matrix) == 0 {
+        if MatchMatrix::lhs_size(matrix) == 0 && MatchMatrix::rhs_size(matrix) == 0 {
             return true;
         }
-        let is_exact_match_with_size_discrepency = Self::match_flags(this) == UnorderedMatcherRequire::ExactMatch
-            && MatchMatrix::LhsSize(matrix) != MatchMatrix::RhsSize(matrix);
+        let is_exact_match_with_size_discrepency = Self::match_flags(this) == UnorderedMatcherRequire::EXACT_MATCH
+            && MatchMatrix::lhs_size(matrix) != MatchMatrix::rhs_size(matrix);
         if is_exact_match_with_size_discrepency {
             // The element count doesn't match.  If the container is empty,
             // there's no need to explain anything as Google Mock already
             // prints the empty container. Otherwise we just need to show
             // how many elements there actually are.
-            if MatchMatrix::LhsSize(matrix) != 0 && MatchResultListener::IsInterested(listener) {
+            if MatchMatrix::lhs_size(matrix) != 0 && MatchResultListener::is_interested(listener) {
                 {
-                    rt::temp!(t_1, Message);
-                    MatchResultListener::op_shl::<2>(
-                        MatchResultListener::op_shl_Message(
-                            MatchResultListener::op_shl::<11>(listener, rt::literal(b"which has \0")),
+                    rt::temp!(t, Message);
+                    MatchResultListener::shl_i8::<2>(
+                        MatchResultListener::shl_3::<Message>(
+                            MatchResultListener::shl_i8::<11>(listener, rt::literal(b"which has \0")),
                             {
-                                Self::Elements(t_1.p(), MatchMatrix::LhsSize(matrix));
-                                t_1.live()
+                                Self::elements(t.p(), MatchMatrix::lhs_size(matrix));
+                                t.live()
                             },
                         ),
                         rt::literal(b"\n\0"),
@@ -621,46 +598,43 @@ impl UnorderedElementsAreMatcherImplBase {
             }
         }
         let mut result = !is_exact_match_with_size_discrepency;
-        rt::local!(element_matched, vector_i8);
-        vector_i8::__Cr_ctor_usize_T_653eb(element_matched, MatchMatrix::LhsSize(matrix), &0);
-        let _element_matched = rt::guard(element_matched);
-        rt::local!(matcher_matched, vector_i8);
-        vector_i8::__Cr_ctor_usize_T_653eb(matcher_matched, MatchMatrix::RhsSize(matrix), &0);
-        let _matcher_matched = rt::guard(matcher_matched);
+        rt::object!(element_matched = VectorI8Allocator::construct_with_x_2(MatchMatrix::lhs_size(matrix), &0));
+        rt::object!(matcher_matched = VectorI8Allocator::construct_with_x_2(MatchMatrix::rhs_size(matrix), &0));
         let mut ilhs: usize = 0;
-        while ilhs < MatchMatrix::LhsSize(matrix) {
+        while ilhs < MatchMatrix::lhs_size(matrix) {
             let mut irhs: usize = 0;
-            while irhs < MatchMatrix::RhsSize(matrix) {
-                let matched = MatchMatrix::HasEdge(matrix, ilhs, irhs) as i8;
-                *vector_i8::op_index(element_matched, ilhs) |= matched;
-                *vector_i8::op_index(matcher_matched, irhs) |= matched;
+            while irhs < MatchMatrix::rhs_size(matrix) {
+                let matched = MatchMatrix::has_edge(matrix, ilhs, irhs) as i8;
+                *VectorI8Allocator::index(element_matched, ilhs) |= matched;
+                *VectorI8Allocator::index(matcher_matched, irhs) |= matched;
                 irhs += 1;
             }
             ilhs += 1;
         }
-        if (Self::match_flags(this) & UnorderedMatcherRequire::Superset) as i32 != 0 {
+        if (Self::match_flags(this) & UnorderedMatcherRequire::SUPERSET) as i32 != 0 {
             let mut sep: *const i8 = c"where the following matchers don't match any elements:\n".as_ptr();
             let mut mi: usize = 0;
-            while mi < vector_i8::size(matcher_matched) {
+            while mi < VectorI8Allocator::size(matcher_matched) {
                 'next: {
-                    if *vector_i8::op_index(matcher_matched, mi) != 0 {
+                    if *VectorI8Allocator::index(matcher_matched, mi) != 0 {
                         break 'next;
                     }
                     result = false;
-                    if MatchResultListener::IsInterested(listener) {
-                        MatchResultListener::op_shl::<3>(
-                            MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<10>(
-                                    MatchResultListener::op_shl_const_i8_ptr(listener, &raw const sep),
+                    if MatchResultListener::is_interested(listener) {
+                        MatchResultListener::shl_i8::<3>(
+                            MatchResultListener::shl::<usize>(
+                                MatchResultListener::shl_i8::<10>(
+                                    MatchResultListener::shl_2::<*const i8, CharTraitsI8>(listener, &raw const sep),
                                     rt::literal(b"matcher #\0"),
                                 ),
                                 &raw const mi,
                             ),
                             rt::literal(b": \0"),
                         );
-                        let this_2 = *vector_b99f::op_index_const(&raw const (*this).matcher_describers_, mi);
-                        ((**(this_2 as *const *const MatcherDescriberInterface_vtable)).DescribeTo)(
-                            this_2,
+                        let object =
+                            *VectorMatcherDescriberInterface::index_const(&raw const (*this).matcher_describers, mi);
+                        ((**(object as *const *const MatcherDescriberInterfaceVtable)).describe_to)(
+                            object,
                             MatchResultListener::stream(listener),
                         );
                         sep = c",\n".as_ptr();
@@ -669,26 +643,29 @@ impl UnorderedElementsAreMatcherImplBase {
                 mi = mi.wrapping_add(1);
             }
         }
-        if (Self::match_flags(this) & UnorderedMatcherRequire::Subset) as i32 != 0 {
+        if (Self::match_flags(this) & UnorderedMatcherRequire::SUBSET) as i32 != 0 {
             let mut sep: *const i8 = c"where the following elements don't match any matchers:\n".as_ptr();
             let mut outer_sep: *const i8 = rt::EMPTY.as_ptr();
             if !result {
                 outer_sep = c"\nand ".as_ptr();
             }
             let mut ei: usize = 0;
-            while ei < vector_i8::size(element_matched) {
+            while ei < VectorI8Allocator::size(element_matched) {
                 'next: {
-                    if *vector_i8::op_index(element_matched, ei) != 0 {
+                    if *VectorI8Allocator::index(element_matched, ei) != 0 {
                         break 'next;
                     }
                     result = false;
-                    if MatchResultListener::IsInterested(listener) {
-                        MatchResultListener::op_shl_string(
-                            MatchResultListener::op_shl::<3>(
-                                MatchResultListener::op_shl_usize(
-                                    MatchResultListener::op_shl::<10>(
-                                        MatchResultListener::op_shl_const_i8_ptr(
-                                            MatchResultListener::op_shl_const_i8_ptr(listener, &raw const outer_sep),
+                    if MatchResultListener::is_interested(listener) {
+                        MatchResultListener::shl_string(
+                            MatchResultListener::shl_i8::<3>(
+                                MatchResultListener::shl::<usize>(
+                                    MatchResultListener::shl_i8::<10>(
+                                        MatchResultListener::shl_2::<*const i8, CharTraitsI8>(
+                                            MatchResultListener::shl_2::<*const i8, CharTraitsI8>(
+                                                listener,
+                                                &raw const outer_sep,
+                                            ),
                                             &raw const sep,
                                         ),
                                         rt::literal(b"element #\0"),
@@ -697,7 +674,7 @@ impl UnorderedElementsAreMatcherImplBase {
                                 ),
                                 rt::literal(b": \0"),
                             ),
-                            vector_string::op_index_const(element_printouts, ei),
+                            VectorStringAllocator::index_const(element_printouts, ei),
                         );
                         sep = c",\n".as_ptr();
                         outer_sep = rt::EMPTY.as_ptr();
@@ -709,33 +686,31 @@ impl UnorderedElementsAreMatcherImplBase {
         result
     }
 
-    pub unsafe fn FindPairing(
+    pub unsafe fn find_pairing(
         this: *const Self,
         matrix: *const MatchMatrix,
         listener: *mut MatchResultListener,
     ) -> bool {
-        rt::local!(matches, vector_pair_usize_usize);
-        FindMaxBipartiteMatching(matches, matrix);
-        let _matches = rt::guard(matches);
-        let max_flow = vector_pair_usize_usize::size(matches);
-        if (Self::match_flags(this) & UnorderedMatcherRequire::Superset) as i32 != 0
-            && max_flow < MatchMatrix::RhsSize(matrix)
+        rt::object!(VectorUsizePairAllocatorUsize, matches = find_max_bipartite_matching(matrix));
+        let max_flow = VectorUsizePairAllocatorUsize::size(matches);
+        if (Self::match_flags(this) & UnorderedMatcherRequire::SUPERSET) as i32 != 0
+            && max_flow < MatchMatrix::rhs_size(matrix)
         {
-            if MatchResultListener::IsInterested(listener) {
-                MatchResultListener::op_shl::<30>(MatchResultListener::op_shl_usize(MatchResultListener::op_shl::<5>(MatchResultListener::op_shl_usize(MatchResultListener::op_shl::<89>(listener, rt::literal(b"where no permutation of the elements can satisfy all matchers, and the closest match is \0")), &raw const max_flow), rt::literal(b" of \0")), &MatchMatrix::RhsSize(matrix)), rt::literal(b" matchers with the pairings:\n\0"));
-                LogElementMatcherPairVec(matches, MatchResultListener::stream(listener));
+            if MatchResultListener::is_interested(listener) {
+                MatchResultListener::shl_i8::<30>(MatchResultListener::shl::<usize>(MatchResultListener::shl_i8::<5>(MatchResultListener::shl::<usize>(MatchResultListener::shl_i8::<89>(listener, rt::literal(b"where no permutation of the elements can satisfy all matchers, and the closest match is \0")), &raw const max_flow), rt::literal(b" of \0")), &MatchMatrix::rhs_size(matrix)), rt::literal(b" matchers with the pairings:\n\0"));
+                log_element_matcher_pair_vec(matches, MatchResultListener::stream(listener));
             }
             return false;
         }
-        if (Self::match_flags(this) & UnorderedMatcherRequire::Subset) as i32 != 0
-            && max_flow < MatchMatrix::LhsSize(matrix)
+        if (Self::match_flags(this) & UnorderedMatcherRequire::SUBSET) as i32 != 0
+            && max_flow < MatchMatrix::lhs_size(matrix)
         {
-            if MatchResultListener::IsInterested(listener) {
-                MatchResultListener::op_shl::<30>(
-                    MatchResultListener::op_shl_usize(
-                        MatchResultListener::op_shl::<5>(
-                            MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<65>(
+            if MatchResultListener::is_interested(listener) {
+                MatchResultListener::shl_i8::<30>(
+                    MatchResultListener::shl::<usize>(
+                        MatchResultListener::shl_i8::<5>(
+                            MatchResultListener::shl::<usize>(
+                                MatchResultListener::shl_i8::<65>(
                                     listener,
                                     rt::literal(b"where not all elements can be matched, and the closest match is \0"),
                                 ),
@@ -743,31 +718,31 @@ impl UnorderedElementsAreMatcherImplBase {
                             ),
                             rt::literal(b" of \0"),
                         ),
-                        &MatchMatrix::RhsSize(matrix),
+                        &MatchMatrix::rhs_size(matrix),
                     ),
                     rt::literal(b" matchers with the pairings:\n\0"),
                 );
-                LogElementMatcherPairVec(matches, MatchResultListener::stream(listener));
+                log_element_matcher_pair_vec(matches, MatchResultListener::stream(listener));
             }
             return false;
         }
-        if vector_pair_usize_usize::size(matches) > 1 {
-            if MatchResultListener::IsInterested(listener) {
+        if VectorUsizePairAllocatorUsize::size(matches) > 1 {
+            if MatchResultListener::is_interested(listener) {
                 let mut sep: *const i8 = c"where:\n".as_ptr();
                 let mut mi: usize = 0;
-                while mi < vector_pair_usize_usize::size(matches) {
-                    MatchResultListener::op_shl_usize(
-                        MatchResultListener::op_shl::<25>(
-                            MatchResultListener::op_shl_usize(
-                                MatchResultListener::op_shl::<13>(
-                                    MatchResultListener::op_shl_const_i8_ptr(listener, &raw const sep),
+                while mi < VectorUsizePairAllocatorUsize::size(matches) {
+                    MatchResultListener::shl::<usize>(
+                        MatchResultListener::shl_i8::<25>(
+                            MatchResultListener::shl::<usize>(
+                                MatchResultListener::shl_i8::<13>(
+                                    MatchResultListener::shl_2::<*const i8, CharTraitsI8>(listener, &raw const sep),
                                     rt::literal(b" - element #\0"),
                                 ),
-                                &raw const (*vector_pair_usize_usize::op_index(matches, mi)).first,
+                                &raw const (*VectorUsizePairAllocatorUsize::index(matches, mi)).first,
                             ),
                             rt::literal(b" is matched by matcher #\0"),
                         ),
-                        &raw const (*vector_pair_usize_usize::op_index(matches, mi)).second,
+                        &raw const (*VectorUsizePairAllocatorUsize::index(matches, mi)).second,
                     );
                     sep = c",\n".as_ptr();
                     mi += 1;

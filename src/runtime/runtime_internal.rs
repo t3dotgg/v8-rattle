@@ -5,225 +5,234 @@
 // From src/runtime/runtime-internal.cc
 
 use crate::builtin_definitions::builtin;
-use crate::copies::lib::__ostream::basic_ostream::ostream;
-use crate::include::v8_isolate::Isolate_UseCounterFeature;
-use crate::include::v8_maybe::v8_Nothing_135_f3b17;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::sstream::stringstream;
+use crate::include::v8_isolate::UseCounterFeature;
+use crate::include::v8_maybe::nothing_should_throw;
+use crate::lib::optional::optional;
+use crate::lib::ostream::basic_ostream;
+use crate::lib::sstream::basic_stringstream;
 use crate::lib::string::basic_string;
 use crate::opaque::AllowAllocationTag;
-use crate::src::base::flags::Flags;
-use crate::src::base::logging::{CmpGTImpl_i32_i32, FatalNoSecurityImpact, V8_Fatal};
+use crate::src::base::flags::FlagsFooEnum;
+use crate::src::base::logging::{check, check_gt, fatal, fatal_no_security_impact, unreachable};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::{base_ArrayVector_T_243_ac2ff, base_VectorOf_T_usize_249_a1b3f};
+use crate::src::base::vector::{Vector, array_vector, vector_of_with_size};
 use crate::src::builtins::builtins::Builtins;
-use crate::src::builtins::builtins_array::GenericArrayPushVararg;
+use crate::src::builtins::builtins_array::generic_array_push_vararg;
 use crate::src::builtins::superspread::SuperSpreadArgs;
 use crate::src::common::globals::{
-    AllocationAlignment, AllocationHint, ExternalArrayType, allocation_type, kDontThrow, kTaggedAligned, kTaggedSize,
+    AllocationAlignment, AllocationHint, AllocationType, ArgumentsType, ExternalArrayType, ShouldThrow, TAGGED_SIZE,
 };
-use crate::src::common::message_template::{MessageTemplateFromInt, message_template};
+use crate::src::common::message_template::{MessageTemplate, message_template_from_int};
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher;
-use crate::src::copies::base::macros::IsAligned_i32_i32;
+use crate::src::copies::base::macros::is_aligned_i32_i32;
 use crate::src::diagnostics::basic_block_profiler::BasicBlockProfiler;
 use crate::src::execution::arguments::Arguments;
-use crate::src::execution::isolate::{Isolate, SaveAndSwitchContext, StackLimitCheck};
+use crate::src::execution::isolate::{Isolate, SaveAndSwitchContext, StackLimitCheck, assign_return_failure_on_exception_2};
 use crate::src::execution::messages::{ErrorUtils, MessageHandler, MessageLocation};
 use crate::src::execution::protectors::Protectors;
-use crate::src::execution::stack_guard::{StackGuard, stack_guard_interrupt_level};
+use crate::src::execution::stack_guard::{InterruptLevel, StackGuard};
 use crate::src::execution::tiering_manager::TieringManager;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, Is_JSReceiver_JSAny, handle_Smi};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, handle, is_js_any};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::allocation_result::allocation_origin;
+use crate::src::heap::allocation_result::AllocationOrigin;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
-use crate::src::numbers::conversions::{DoubleToRadixStringView, kDoubleToRadixMaxChars};
-use crate::src::objects::casting::{
-    TryCast_FixedArray_Object_Handle, TryCast_JSFunction_JSAny_Handle, TryCast_JSReceiver_JSAny_DirectHandle,
-    internal_Cast_T_SourceLocation_520_d4b93,
-};
+use crate::src::numbers::conversions::{DOUBLE_TO_RADIX_MAX_CHARS, double_to_radix_string_view};
+use crate::src::objects::casting::{cast, try_cast_js_any_direct_handle, try_cast_js_any_handle, try_cast_object_handle};
 use crate::src::objects::code::Code;
-use crate::src::objects::code_kind::{CodeKind, CodeKindToString, code_kind};
+use crate::src::objects::code_kind::{CodeKind, code_kind_to_string};
 use crate::src::objects::contexts::{Context, ContextCell, NativeContext};
 use crate::src::objects::dependent_code::DependentCode;
-use crate::src::objects::elements_kind::{
-    BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, ElementsKind, FLOAT16_ELEMENTS, FLOAT32_ELEMENTS, FLOAT64_ELEMENTS,
-    INT16_ELEMENTS, INT32_ELEMENTS, INT8_ELEMENTS, RAB_GSAB_BIGINT64_ELEMENTS, RAB_GSAB_BIGUINT64_ELEMENTS,
-    RAB_GSAB_FLOAT16_ELEMENTS, RAB_GSAB_FLOAT32_ELEMENTS, RAB_GSAB_FLOAT64_ELEMENTS, RAB_GSAB_INT16_ELEMENTS,
-    RAB_GSAB_INT32_ELEMENTS, RAB_GSAB_INT8_ELEMENTS, RAB_GSAB_UINT16_ELEMENTS, RAB_GSAB_UINT32_ELEMENTS,
-    RAB_GSAB_UINT8_CLAMPED_ELEMENTS, RAB_GSAB_UINT8_ELEMENTS, UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS,
-    UINT8_ELEMENTS,
-};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
+use crate::src::objects::elements_kind::ElementsKind;
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalProxy, JSObject, JSReceiver};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::objects::{GetShouldThrow, Object, UPDATE_WRITE_BARRIER, element_types};
-use crate::src::objects::oddball_predicates::{IsNull, IsTheHole, IsUndefined};
+use crate::src::objects::objects::{
+    CastTraitsJSFunction, CastTraitsJSReceiver, ElementTypes, Object, WriteBarrierMode, get_should_throw,
+};
+use crate::src::objects::oddball_predicates::{is_null_object, is_the_hole_object, is_undefined_object};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::objects::template_objects::TemplateObjectDescription;
-use crate::src::objects::union::JSAny;
+use crate::src::objects::union::UnionHeapNumberBigInt;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::BytecodeOffset;
 use rt::offset_of;
 
-pub unsafe fn Runtime_AccessCheck(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AccessCheck(args, isolate).base.ptr()
+pub unsafe fn runtime_access_check(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_access_check_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AccessCheck(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_access_check_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(args.at::<JSObject>(0));
-    if !Isolate::MayAccess(
+    let object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
+    if !Isolate::may_access(
         isolate,
-        DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate)),
+        DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
         object,
     ) {
-        if Isolate::ReportFailedAccessCheck(isolate, object).IsEmpty() {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
+        if Isolate::report_failed_access_check(isolate, object).is_empty() {
+            return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
-        rt::fatal!(V8_Fatal, c"unreachable code");
+        unreachable!();
     }
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_FatalProcessOutOfMemoryInAllocateRaw(
+pub unsafe fn runtime_fatal_process_out_of_memory_in_allocate_raw(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_FatalProcessOutOfMemoryInAllocateRaw(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_fatal_process_out_of_memory_in_allocate_raw_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_FatalProcessOutOfMemoryInAllocateRaw(
-    args: Arguments<0>,
+pub unsafe fn runtime_fatal_process_out_of_memory_in_allocate_raw_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Heap::FatalProcessOutOfMemory(Isolate::heap(isolate), c"CodeStubAssembler::AllocateRaw".as_ptr())
+    Heap::fatal_process_out_of_memory(Isolate::heap(isolate), c"CodeStubAssembler::AllocateRaw".as_ptr())
 }
 
-pub unsafe fn Runtime_FatalProcessOutOfMemoryInvalidArrayLength(
+pub unsafe fn runtime_fatal_process_out_of_memory_invalid_array_length(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_FatalProcessOutOfMemoryInvalidArrayLength(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_fatal_process_out_of_memory_invalid_array_length_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_FatalProcessOutOfMemoryInvalidArrayLength(
-    args: Arguments<0>,
+pub unsafe fn runtime_fatal_process_out_of_memory_invalid_array_length_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Heap::FatalProcessOutOfMemory(Isolate::heap(isolate), c"invalid array length".as_ptr())
+    Heap::fatal_process_out_of_memory(Isolate::heap(isolate), c"invalid array length".as_ptr())
 }
 
-pub unsafe fn Runtime_FatalInvalidSize(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_FatalInvalidSize(args, isolate).base.ptr()
+pub unsafe fn runtime_fatal_invalid_size(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_fatal_invalid_size_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_FatalInvalidSize(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_fatal_invalid_size_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::fatal!(V8_Fatal, c"Invalid size")
+    fatal!(c"Invalid size")
 }
 
-pub unsafe fn Runtime_Throw(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_Throw(args, isolate).base.ptr()
+pub unsafe fn runtime_throw(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_Throw(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(isolate, args.op_index(0), std::ptr::null_mut::<MessageLocation>(), false)
+    Isolate::throw(isolate, args.index(0), std::ptr::null_mut::<MessageLocation>(), false)
 }
 
-pub unsafe fn Runtime_ReThrow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ReThrow(args, isolate).base.ptr()
+pub unsafe fn runtime_re_throw(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_re_throw_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ReThrow(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_re_throw_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::ReThrow(isolate, args.op_index(0))
+    Isolate::re_throw(isolate, args.index(0))
 }
 
-pub unsafe fn Runtime_ReThrowWithMessage(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ReThrowWithMessage(args, isolate).base.ptr()
+pub unsafe fn runtime_re_throw_with_message(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_re_throw_with_message_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ReThrowWithMessage(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_re_throw_with_message_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::ReThrow_Tagged_Object(isolate, args.op_index(0), args.op_index(1))
+    Isolate::re_throw_with_message(isolate, args.index(0), args.index(1))
 }
 
-pub unsafe fn Runtime_ThrowStackOverflow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowStackOverflow(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowStackOverflow(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    Isolate::StackOverflow(isolate)
-}
-
-pub unsafe fn Runtime_VarargStackOverflow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_VarargStackOverflow(args, isolate).base.ptr()
+pub unsafe fn runtime_throw_stack_overflow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_stack_overflow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_VarargStackOverflow(
-    mut args: Arguments<0>,
+pub unsafe fn runtime_throw_stack_overflow_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    Isolate::stack_overflow(isolate)
+}
+
+pub unsafe fn runtime_vararg_stack_overflow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_vararg_stack_overflow_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_vararg_stack_overflow_impl(
+    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     mut isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let check = StackLimitCheck::new(isolate);
-    if StackLimitCheck::JsHasOverflowed(&raw const check, 0) {
-        return Isolate::StackOverflow(isolate);
+    if StackLimitCheck::js_has_overflowed(&raw const check, 0) {
+        return Isolate::stack_overflow(isolate);
     }
     let mut nargs = args.length();
-    if nargs >= SuperSpreadArgs::kNumExtraArgs {
-        let maybe_receiver = args.at::<JSAny>(nargs.wrapping_sub(SuperSpreadArgs::kReceiverOffsetFromEnd));
-        let maybe_target = args.at::<JSAny>(nargs.wrapping_sub(SuperSpreadArgs::kTargetOffsetFromEnd));
-        let maybe_arglist = args.at::<Object>(nargs.wrapping_sub(SuperSpreadArgs::kArglistOffsetFromEnd));
-        let mut args_length = args.smi_value_at(nargs.wrapping_sub(SuperSpreadArgs::kArglistLengthOffsetFromEnd));
-        if (*v8_flags.p()).superspreading.to_bool() {
+    if nargs >= SuperSpreadArgs::NUM_EXTRA_ARGS {
+        let maybe_receiver =
+            args.at::<UnionHeapNumberBigInt>(nargs.wrapping_sub(SuperSpreadArgs::RECEIVER_OFFSET_FROM_END));
+        let maybe_target =
+            args.at::<UnionHeapNumberBigInt>(nargs.wrapping_sub(SuperSpreadArgs::TARGET_OFFSET_FROM_END));
+        let maybe_arglist = args.at::<Object>(nargs.wrapping_sub(SuperSpreadArgs::ARGLIST_OFFSET_FROM_END));
+        let mut args_length = args.smi_value_at(nargs.wrapping_sub(SuperSpreadArgs::ARGLIST_LENGTH_OFFSET_FROM_END));
+        if (*V8_FLAGS.p()).superspreading.to_bool() {
             let mut target = Handle::<JSFunction>::new();
             let mut arglist = Handle::<FixedArray>::new();
-            if TryCast_JSFunction_JSAny_Handle(maybe_target, &raw mut target)
-                && Is_JSReceiver_JSAny(maybe_receiver)
-                && TryCast_FixedArray_Object_Handle(maybe_arglist, &raw mut arglist)
+            if try_cast_js_any_handle::<JSFunction, CastTraitsJSFunction>(maybe_target, &raw mut target)
+                && is_js_any::<JSReceiver, CastTraitsJSReceiver>(maybe_receiver)
+                && try_cast_object_handle::<FixedArray>(maybe_arglist, &raw mut arglist)
             {
-                let receiver = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSReceiver>(
-                    maybe_receiver,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let GetMergedArglist = __RT_impl_Runtime_VarargStackOverflow_Lambda {
+                let receiver =
+                    cast::<Handle<UnionHeapNumberBigInt>, Handle<JSReceiver>, JSReceiver, UnionHeapNumberBigInt>(
+                        maybe_receiver,
+                    );
+                let get_merged_arglist = RuntimeVarargStackOverflowImplClosure {
                     nargs: &raw mut nargs,
                     args_length: &raw mut args_length,
                     isolate: &raw mut isolate,
@@ -231,1199 +240,1271 @@ pub unsafe fn __RT_impl_Runtime_VarargStackOverflow(
                     args: &raw mut args,
                 };
                 if Code::builtin_id(
-                    JSFunction::code(
-                        target.internal_op_arrow_const_e867b().op_arrow(),
-                        IsolateForSandbox::new_Isolate(isolate),
-                    )
-                    .op_arrow(),
+                    JSFunction::code(target.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)).arrow(),
                 ) == builtin::ArrayPrototypePush
                 {
-                    return GenericArrayPushVararg(
+                    return generic_array_push_vararg(
                         isolate,
-                        DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(receiver),
-                        DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-                            __RT_impl_Runtime_VarargStackOverflow_Lambda::call(&raw const GetMergedArglist),
-                        ),
+                        DirectHandle::<JSReceiver>::from_handle(receiver),
+                        DirectHandle::<FixedArray>::from_handle(RuntimeVarargStackOverflowImplClosure::call(
+                            &raw const get_merged_arglist,
+                        )),
                     );
                 }
             }
         }
     }
-    Isolate::StackOverflow(isolate)
+    Isolate::stack_overflow(isolate)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __RT_impl_Runtime_VarargStackOverflow_Lambda {
+pub struct RuntimeVarargStackOverflowImplClosure {
     pub nargs: *mut i32,
     pub args_length: *mut i32,
     pub isolate: *mut *mut Isolate,
     pub arglist: *mut Handle<FixedArray>,
-    pub args: *mut Arguments<0>,
+    pub args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
 }
 
-impl __RT_impl_Runtime_VarargStackOverflow_Lambda {
+impl RuntimeVarargStackOverflowImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> Handle<FixedArray> {
-        let stack_arg_count = (*(*this).nargs).wrapping_sub(SuperSpreadArgs::kNumExtraArgs);
+        let stack_arg_count = (*(*this).nargs).wrapping_sub(SuperSpreadArgs::NUM_EXTRA_ARGS);
         let total_args = stack_arg_count.wrapping_add(*(*this).args_length);
         if stack_arg_count == 0 {
-            return Factory::CopyFixedArrayUpTo(
+            return Factory::copy_fixed_array_up_to(
                 Isolate::factory(*(*this).isolate),
-                DirectHandle::<FixedArray>::internal_new_T_674_f08ef(*(*this).arglist),
+                DirectHandle::<FixedArray>::from_handle(*(*this).arglist),
                 *(*this).args_length as u32,
-                allocation_type::kYoung,
+                AllocationType::Young,
             );
         }
-        let merged = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+        let merged = FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>,
             total_args as u32,
-            allocation_type::kYoung,
+            AllocationType::Young,
             AllocationHint::new(),
         );
         for i in 0..stack_arg_count {
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                merged.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                merged.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                (*(*this).args).at::<Object>(stack_arg_count - i - 1).internal_op_deref_const_2e33d(),
-                kDefaultMode,
+                (*(*this).args).at::<Object>(stack_arg_count - i - 1).deref_object(),
+                DEFAULT_MODE,
             );
         }
-        FixedArray::CopyElements(
-            merged.internal_op_arrow_const_e867b().op_arrow(),
+        FixedArray::copy_elements(
+            merged.arrow().arrow(),
             *(*this).isolate,
             stack_arg_count as u32,
-            (*(*this).arglist).internal_op_deref_const_a21ff(),
+            (*(*this).arglist).deref(),
             0,
             *(*this).args_length as u32,
-            UPDATE_WRITE_BARRIER,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         merged
     }
 }
 
-pub unsafe fn Runtime_ThrowSymbolAsyncIteratorInvalid(
+pub unsafe fn runtime_throw_symbol_async_iterator_invalid(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowSymbolAsyncIteratorInvalid(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_symbol_async_iterator_invalid_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowSymbolAsyncIteratorInvalid(
-    args: Arguments<0>,
+pub unsafe fn runtime_throw_symbol_async_iterator_invalid_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolAsyncIteratorInvalid)
-                .internal_op_deref_const_a21ff()
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::SymbolAsyncIteratorInvalid)
+                .deref()
                 .base
                 .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_TerminateExecution(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_TerminateExecution(args, isolate).base.ptr()
+pub unsafe fn runtime_terminate_execution(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_terminate_execution_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_TerminateExecution(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_terminate_execution_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::TerminateExecution(isolate)
+    Isolate::terminate_execution(isolate)
 }
 
-pub unsafe fn NewError(isolate: *mut Isolate, args: Arguments<0>, constructor_fn: rt::MemberFn) -> Tagged_Object {
+pub unsafe fn new_error(
+    isolate: *mut Isolate,
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    constructor_fn: rt::MemberFn,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let message_id_smi = args.smi_value_at(0);
-    let kMaxMessageArgs: i32 = 3;
+    let max_message_args: i32 = 3;
     let mut message_args = rt::room!([DirectHandle<Object>; 3]);
     rt::construct_array(&raw mut message_args as *mut DirectHandle<Object>, rt::len(&raw const message_args), |e_1| {
         *e_1 = DirectHandle::<Object>::new()
     });
     let mut num_message_args: i32 = 0;
-    while num_message_args < kMaxMessageArgs
+    while num_message_args < max_message_args
         && args.length() > num_message_args + 1
-        && !IsTheHole(args.op_index(num_message_args + 1))
+        && !is_the_hole_object(args.index(num_message_args + 1))
     {
         *(&raw mut message_args as *mut DirectHandle<Object>).offset(num_message_args as isize) =
-            DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(num_message_args + 1));
+            DirectHandle::<Object>::from_handle(args.at::<Object>(num_message_args + 1));
         num_message_args += 1;
     }
-    let message_id = MessageTemplateFromInt(message_id_smi);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewError_DirectHandle_JSFunction_MessageTemplate_Vector_(
+    let message_id = message_template_from_int(message_id_smi);
+    TaggedObject::from_tagged_impl(
+        Factory::new_error_js_function_with_args(
             Isolate::factory(isolate),
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(constructor_fn.get::<unsafe fn(
-                *mut Isolate,
-            )
-                -> Handle<JSFunction>, _>(
-                isolate
-            )(constructor_fn.adjust(isolate))),
+            DirectHandle::<JSFunction>::from_handle(constructor_fn
+                .get::<unsafe fn(*mut Isolate) -> Handle<JSFunction>, _>(isolate)(
+                constructor_fn.adjust(isolate)
+            )),
             message_id,
-            base_VectorOf_T_usize_249_a1b3f::<DirectHandle<Object>>(
+            vector_of_with_size::<*mut DirectHandle<Object>, Vector<DirectHandle<Object>>>(
                 &raw mut message_args as *mut DirectHandle<Object>,
                 num_message_args as usize,
             )
-            .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+            .to_object_direct_handle_vector(),
         )
-        .internal_op_deref_const_a21ff()
+        .deref()
         .base
         .base,
     )
 }
 
-pub unsafe fn ThrowError(isolate: *mut Isolate, args: Arguments<0>, constructor_fn: rt::MemberFn) -> Tagged_Object {
-    Isolate::Throw(isolate, NewError(isolate, args, constructor_fn), std::ptr::null_mut::<MessageLocation>(), false)
+pub unsafe fn throw_error(
+    isolate: *mut Isolate,
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    constructor_fn: rt::MemberFn,
+) -> TaggedObject {
+    Isolate::throw(isolate, new_error(isolate, args, constructor_fn), std::ptr::null_mut::<MessageLocation>(), false)
 }
 
-pub unsafe fn Runtime_ThrowRangeError(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowRangeError(args, isolate).base.ptr()
+pub unsafe fn runtime_throw_range_error(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_range_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowRangeError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
+pub unsafe fn runtime_throw_range_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    if (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
         let message_id_smi = args.smi_value_at(0);
         // If the result of a BigInt computation is truncated to 64 bit, Turbofan
         // can sometimes truncate intermediate results already, which can prevent
         // those from exceeding the maximum length, effectively preventing a
-        // RangeError from being thrown. As this is a performance optimization, this
+        // range_error from being thrown. As this is a performance optimization, this
         // behavior is accepted. To prevent the correctness fuzzer from detecting
         // this difference, we crash the program.
-        if MessageTemplateFromInt(message_id_smi) == message_template::kBigIntTooBig {
-            FatalNoSecurityImpact(c"Aborting on invalid BigInt length".as_ptr(), rt::va!());
+        if matches!(message_template_from_int(message_id_smi), MessageTemplate::BigIntTooBig) {
+            fatal_no_security_impact(c"Aborting on invalid BigInt length".as_ptr(), rt::va!());
         }
     }
-    ThrowError(
+    throw_error(
         isolate,
         args,
         rt::MemberFn::new(Isolate::range_error_function as unsafe fn(*mut Isolate) -> Handle<JSFunction>),
     )
 }
 
-pub unsafe fn Runtime_ThrowTypeError(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowTypeError(args, isolate).base.ptr()
+pub unsafe fn runtime_throw_type_error(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_type_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowTypeError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    ThrowError(
+pub unsafe fn runtime_throw_type_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    throw_error(
         isolate,
         args,
         rt::MemberFn::new(Isolate::type_error_function as unsafe fn(*mut Isolate) -> Handle<JSFunction>),
     )
 }
 
-pub unsafe fn Runtime_ThrowTypeErrorIfStrict(
+pub unsafe fn runtime_throw_type_error_if_strict(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowTypeErrorIfStrict(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_type_error_if_strict_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowTypeErrorIfStrict(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    if GetShouldThrow(isolate, v8_Nothing_135_f3b17()) == kDontThrow {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
-        );
+pub unsafe fn runtime_throw_type_error_if_strict_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    if matches!(get_should_throw(isolate, nothing_should_throw()), ShouldThrow::DontThrow) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    ThrowError(
+    throw_error(
         isolate,
         args,
         rt::MemberFn::new(Isolate::type_error_function as unsafe fn(*mut Isolate) -> Handle<JSFunction>),
     )
 }
 
-pub unsafe fn ElementsKindToType(fixed_elements_kind: ElementsKind) -> *const i8 {
+pub unsafe fn elements_kind_to_type(fixed_elements_kind: ElementsKind) -> *const i8 {
     match fixed_elements_kind {
-        UINT8_ELEMENTS => c"Uint8Array".as_ptr(),
-        INT8_ELEMENTS => c"Int8Array".as_ptr(),
-        UINT16_ELEMENTS => c"Uint16Array".as_ptr(),
-        INT16_ELEMENTS => c"Int16Array".as_ptr(),
-        UINT32_ELEMENTS => c"Uint32Array".as_ptr(),
-        INT32_ELEMENTS => c"Int32Array".as_ptr(),
-        BIGUINT64_ELEMENTS => c"BigUint64Array".as_ptr(),
-        BIGINT64_ELEMENTS => c"BigInt64Array".as_ptr(),
-        UINT8_CLAMPED_ELEMENTS => c"Uint8ClampedArray".as_ptr(),
-        FLOAT32_ELEMENTS => c"Float32Array".as_ptr(),
-        FLOAT64_ELEMENTS => c"Float64Array".as_ptr(),
-        FLOAT16_ELEMENTS => c"Float16Array".as_ptr(),
-        RAB_GSAB_UINT8_ELEMENTS => c"Uint8Array".as_ptr(),
-        RAB_GSAB_INT8_ELEMENTS => c"Int8Array".as_ptr(),
-        RAB_GSAB_UINT16_ELEMENTS => c"Uint16Array".as_ptr(),
-        RAB_GSAB_INT16_ELEMENTS => c"Int16Array".as_ptr(),
-        RAB_GSAB_UINT32_ELEMENTS => c"Uint32Array".as_ptr(),
-        RAB_GSAB_INT32_ELEMENTS => c"Int32Array".as_ptr(),
-        RAB_GSAB_BIGUINT64_ELEMENTS => c"BigUint64Array".as_ptr(),
-        RAB_GSAB_BIGINT64_ELEMENTS => c"BigInt64Array".as_ptr(),
-        RAB_GSAB_UINT8_CLAMPED_ELEMENTS => c"Uint8ClampedArray".as_ptr(),
-        RAB_GSAB_FLOAT32_ELEMENTS => c"Float32Array".as_ptr(),
-        RAB_GSAB_FLOAT64_ELEMENTS => c"Float64Array".as_ptr(),
-        RAB_GSAB_FLOAT16_ELEMENTS => c"Float16Array".as_ptr(),
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        ElementsKind::UINT8_ELEMENTS => c"Uint8Array".as_ptr(),
+        ElementsKind::INT8_ELEMENTS => c"Int8Array".as_ptr(),
+        ElementsKind::UINT16_ELEMENTS => c"Uint16Array".as_ptr(),
+        ElementsKind::INT16_ELEMENTS => c"Int16Array".as_ptr(),
+        ElementsKind::UINT32_ELEMENTS => c"Uint32Array".as_ptr(),
+        ElementsKind::INT32_ELEMENTS => c"Int32Array".as_ptr(),
+        ElementsKind::BIGUINT64_ELEMENTS => c"BigUint64Array".as_ptr(),
+        ElementsKind::BIGINT64_ELEMENTS => c"BigInt64Array".as_ptr(),
+        ElementsKind::UINT8_CLAMPED_ELEMENTS => c"Uint8ClampedArray".as_ptr(),
+        ElementsKind::FLOAT32_ELEMENTS => c"Float32Array".as_ptr(),
+        ElementsKind::FLOAT64_ELEMENTS => c"Float64Array".as_ptr(),
+        ElementsKind::FLOAT16_ELEMENTS => c"Float16Array".as_ptr(),
+        ElementsKind::RAB_GSAB_UINT8_ELEMENTS => c"Uint8Array".as_ptr(),
+        ElementsKind::RAB_GSAB_INT8_ELEMENTS => c"Int8Array".as_ptr(),
+        ElementsKind::RAB_GSAB_UINT16_ELEMENTS => c"Uint16Array".as_ptr(),
+        ElementsKind::RAB_GSAB_INT16_ELEMENTS => c"Int16Array".as_ptr(),
+        ElementsKind::RAB_GSAB_UINT32_ELEMENTS => c"Uint32Array".as_ptr(),
+        ElementsKind::RAB_GSAB_INT32_ELEMENTS => c"Int32Array".as_ptr(),
+        ElementsKind::RAB_GSAB_BIGUINT64_ELEMENTS => c"BigUint64Array".as_ptr(),
+        ElementsKind::RAB_GSAB_BIGINT64_ELEMENTS => c"BigInt64Array".as_ptr(),
+        ElementsKind::RAB_GSAB_UINT8_CLAMPED_ELEMENTS => c"Uint8ClampedArray".as_ptr(),
+        ElementsKind::RAB_GSAB_FLOAT32_ELEMENTS => c"Float32Array".as_ptr(),
+        ElementsKind::RAB_GSAB_FLOAT64_ELEMENTS => c"Float64Array".as_ptr(),
+        ElementsKind::RAB_GSAB_FLOAT16_ELEMENTS => c"Float16Array".as_ptr(),
+        _ => unreachable!(),
     }
 }
 
-pub unsafe fn Runtime_ThrowInvalidTypedArrayAlignment(
+pub unsafe fn runtime_throw_invalid_typed_array_alignment(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowInvalidTypedArrayAlignment(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_invalid_typed_array_alignment_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowInvalidTypedArrayAlignment(
-    args: Arguments<0>,
+pub unsafe fn runtime_throw_invalid_typed_array_alignment_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let map = DirectHandle::<Map>::internal_new_T_674_f08ef(args.at::<Map>(0));
-    let problem_string = args.at::<String_>(1);
-    let kind = Map::elements_kind(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    let type_ = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+    let map = DirectHandle::<Map>::from_handle(args.at::<Map>(0));
+    let problem_string = args.at::<String>(1);
+    let kind = Map::elements_kind(map.arrow().arrow().arrow());
+    let type_ = FactoryBase::<Factory>::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ElementsKindToType(kind),
-        allocation_type::kYoung,
+        elements_kind_to_type(kind),
+        AllocationType::Young,
     );
     let mut external_type: ExternalArrayType = 0;
     let mut size: usize = 0;
-    Factory::TypeAndSizeForElementsKind(kind, &raw mut external_type, &raw mut size);
-    let element_size = Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(size as i32), isolate));
-    Isolate::Throw(
+    Factory::type_and_size_for_elements_kind(kind, &raw mut external_type, &raw mut size);
+    let element_size =
+        Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(size as i32), isolate));
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_Handle_String__b82b(
+        TaggedObject::from_tagged_impl(
+            Factory::new_range_error_with_args_and_args_string_handle(
                 Isolate::factory(isolate),
-                message_template::kInvalidTypedArrayAlignment,
+                MessageTemplate::InvalidTypedArrayAlignment,
                 problem_string,
                 type_,
                 element_size,
             )
-            .internal_op_deref_const_a21ff()
+            .deref()
             .base
             .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_UnwindAndFindExceptionHandler(
+pub unsafe fn runtime_unwind_and_find_exception_handler(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_UnwindAndFindExceptionHandler(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_unwind_and_find_exception_handler_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_UnwindAndFindExceptionHandler(
-    args: Arguments<0>,
+pub unsafe fn runtime_unwind_and_find_exception_handler_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
-    Isolate::UnwindAndFindHandler(isolate)
+) -> TaggedObject {
+    Isolate::unwind_and_find_handler(isolate)
 }
 
-pub unsafe fn Runtime_PropagateException(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_PropagateException(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_PropagateException(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base)
-}
-
-pub unsafe fn Runtime_ThrowReferenceError(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowReferenceError(args, isolate).base.ptr()
+pub unsafe fn runtime_propagate_exception(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_propagate_exception_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowReferenceError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_propagate_exception_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
+}
+
+pub unsafe fn runtime_throw_reference_error(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_reference_error_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_throw_reference_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<Object>(0);
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewReferenceError_Handle_Object(Isolate::factory(isolate), message_template::kNotDefined, name)
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    )
-}
-
-pub unsafe fn Runtime_ThrowAccessedUninitializedVariable(
-    args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
-) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowAccessedUninitializedVariable(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowAccessedUninitializedVariable(
-    args: Arguments<0>,
-    isolate: *mut Isolate,
-) -> Tagged_Object {
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let name = args.at::<Object>(0);
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewReferenceError_Handle_Object(
+        TaggedObject::from_tagged_impl(
+            Factory::new_reference_error_with_args::<Handle<Object>, Object>(
                 Isolate::factory(isolate),
-                message_template::kAccessedUninitializedVariable,
+                MessageTemplate::NotDefined,
                 name,
             )
-            .internal_op_deref_const_a21ff()
+            .deref()
             .base
             .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_NewError(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_NewError(args, isolate).base.ptr()
+pub unsafe fn runtime_throw_accessed_uninitialized_variable(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_accessed_uninitialized_variable_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_NewError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_accessed_uninitialized_variable_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    let name = args.at::<Object>(0);
+    return Isolate::throw(
+        isolate,
+        TaggedObject::from_tagged_impl(
+            Factory::new_reference_error_with_args::<Handle<Object>, Object>(
+                Isolate::factory(isolate),
+                MessageTemplate::AccessedUninitializedVariable,
+                name,
+            )
+            .deref()
+            .base
+            .base,
+        ),
+        std::ptr::null_mut::<MessageLocation>(),
+        false,
+    );
+}
+
+pub unsafe fn runtime_new_error(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_new_error_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_new_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let template_index = args.smi_value_at(0);
     let arg0 = args.at::<Object>(1);
-    let message_template = MessageTemplateFromInt(template_index);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewError_Handle_Object(Isolate::factory(isolate), message_template, arg0)
-            .internal_op_deref_const_a21ff()
+    let message_template = message_template_from_int(template_index);
+    TaggedObject::from_tagged_impl(
+        Factory::new_error_with_args::<Handle<Object>, Object>(Isolate::factory(isolate), message_template, arg0)
+            .deref()
             .base
             .base,
     )
 }
 
-pub unsafe fn Runtime_NewTypeError(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_NewTypeError(args, isolate).base.ptr()
+pub unsafe fn runtime_new_type_error(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_new_type_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_NewTypeError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    NewError(
+pub unsafe fn runtime_new_type_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    new_error(
         isolate,
         args,
         rt::MemberFn::new(Isolate::type_error_function as unsafe fn(*mut Isolate) -> Handle<JSFunction>),
     )
 }
 
-pub unsafe fn Runtime_NewReferenceError(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_NewReferenceError(args, isolate).base.ptr()
+pub unsafe fn runtime_new_reference_error(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_new_reference_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_NewReferenceError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_new_reference_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let template_index = args.smi_value_at(0);
-    let message_template = MessageTemplateFromInt(template_index);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewReferenceError(Isolate::factory(isolate), message_template)
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
+    let message_template = message_template_from_int(template_index);
+    TaggedObject::from_tagged_impl(
+        Factory::new_reference_error(Isolate::factory(isolate), message_template).deref().base.base,
     )
 }
 
-pub unsafe fn Runtime_ThrowInvalidStringLength(
+pub unsafe fn runtime_throw_invalid_string_length(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowInvalidStringLength(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_invalid_string_length_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowInvalidStringLength(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_invalid_string_length_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Factory::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
+        Factory::new_invalid_string_length_error(Isolate::factory(isolate)).deref_object(),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_ThrowIteratorResultNotAnObject(
+pub unsafe fn runtime_throw_iterator_result_not_an_object(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowIteratorResultNotAnObject(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_iterator_result_not_an_object_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowIteratorResultNotAnObject(
-    args: Arguments<0>,
+pub unsafe fn runtime_throw_iterator_result_not_an_object_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let value = args.at::<Object>(0);
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_Object(
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error_with_args::<Handle<Object>, Object>(
                 Isolate::factory(isolate),
-                message_template::kIteratorResultNotAnObject,
+                MessageTemplate::IteratorResultNotAnObject,
                 value,
             )
-            .internal_op_deref_const_a21ff()
+            .deref()
             .base
             .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_ThrowThrowMethodMissing(
+pub unsafe fn runtime_throw_throw_method_missing(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowThrowMethodMissing(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_throw_method_missing_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowThrowMethodMissing(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_throw_method_missing_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate), message_template::kThrowMethodMissing)
-                .internal_op_deref_const_a21ff()
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::ThrowMethodMissing).deref().base.base,
+        ),
+        std::ptr::null_mut::<MessageLocation>(),
+        false,
+    );
+}
+
+pub unsafe fn runtime_throw_symbol_iterator_invalid(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_symbol_iterator_invalid_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_throw_symbol_iterator_invalid_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    return Isolate::throw(
+        isolate,
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::SymbolIteratorInvalid)
+                .deref()
                 .base
                 .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_ThrowSymbolIteratorInvalid(
-    args_length: i32,
-    args_object: *mut usize,
+pub unsafe fn runtime_throw_no_access(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_no_access_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_throw_no_access_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowSymbolIteratorInvalid(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowSymbolIteratorInvalid(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolIteratorInvalid)
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    )
-}
-
-pub unsafe fn Runtime_ThrowNoAccess(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowNoAccess(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowNoAccess(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // TODO(verwaest): We would like to throw using the calling context instead
     // of the entered context but we don't currently have access to that.
     let impl_ = Isolate::handle_scope_implementer(isolate);
-    rt::local!(save, SaveAndSwitchContext);
-    SaveAndSwitchContext::ctor(
-        save,
-        isolate,
-        <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(Context::native_context(
-            HandleScopeImplementer::LastEnteredContext(impl_).op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const Context,
-        )),
+    rt::object!(
+        save = SaveAndSwitchContext::construct(
+            isolate,
+            <Tagged<Context>>::from_tagged::<NativeContext>(Context::native_context(
+                HandleScopeImplementer::last_entered_context(impl_).arrow().arrow().arrow() as *const Context
+            ))
+        )
     );
-    let _save = rt::guard(save);
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate), message_template::kNoAccess)
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::NoAccess).deref().base.base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_ThrowNotConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowNotConstructor(args, isolate).base.ptr()
+pub unsafe fn runtime_throw_not_constructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_not_constructor_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowNotConstructor(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = args.at::<Object>(0);
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_Object(Isolate::factory(isolate), message_template::kNotConstructor, object)
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    )
-}
-
-pub unsafe fn Runtime_ThrowTargetNonFunction(
-    args_length: i32,
-    args_object: *mut usize,
+pub unsafe fn runtime_throw_not_constructor_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowTargetNonFunction(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowTargetNonFunction(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = args.at::<Object>(0);
-    let target = args.at::<String_>(1);
-    let type_ = Object::TypeOf(isolate, DirectHandle::<Object>::internal_new_T_674_f08ef(object));
-    let msg: Handle<String_> = if IsNull(object.internal_op_deref_const_2e33d()) {
-        // "which is null"
-        Handle::<String_>::new_T_172::<InternalizedString>(FactoryBase::<Factory>::internal_null_string_26a5c(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ))
-    } else if IsUndefined(object.internal_op_deref_const_2e33d()) {
-        // "which is undefined"
-        Handle::<String_>::new_T_172::<InternalizedString>(FactoryBase::<Factory>::internal_undefined_string_21d3e(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ))
-    } else if String_::Equals(
-        FactoryBase::<Factory>::internal_object_string_4e092(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
-            .internal_op_arrow_const_e867b()
-            .op_arrow() as *const String_,
-        type_.internal_op_deref_const_a21ff(),
-    ) {
-        // "which is an object"
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            c"an object".as_ptr(),
-            allocation_type::kYoung,
-        )
-    } else {
-        // "which is a typeof arg"
-        FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"a ".as_ptr(),
-                allocation_type::kYoung,
-            ),
-            type_,
-            allocation_type::kYoung,
-        )
-        .ToHandleChecked()
-    };
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_Handle_String__ae2f(
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error_with_args::<Handle<Object>, Object>(
                 Isolate::factory(isolate),
-                message_template::kTargetNonFunction,
-                target,
+                MessageTemplate::NotConstructor,
                 object,
-                msg,
             )
-            .internal_op_deref_const_a21ff()
+            .deref()
             .base
             .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_StackGuard(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StackGuard(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StackGuard(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    // First check if this is a real stack overflow.
-    let check = StackLimitCheck::new(isolate);
-    if StackLimitCheck::JsHasOverflowed(&raw const check, 0) {
-        return Isolate::StackOverflow(isolate);
-    }
-    StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect)
-}
-
-pub unsafe fn Runtime_HandleNoHeapWritesInterrupts(
+pub unsafe fn runtime_throw_target_non_function(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_HandleNoHeapWritesInterrupts(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_target_non_function_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_HandleNoHeapWritesInterrupts(
-    args: Arguments<0>,
+pub unsafe fn runtime_throw_target_non_function_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    let object = args.at::<Object>(0);
+    let target = args.at::<String>(1);
+    let type_ = Object::type_of(isolate, DirectHandle::<Object>::from_handle(object));
+    let msg: Handle<String> = if is_null_object(object.deref_object()) {
+        // "which is null"
+        Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::null_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ))
+    } else if is_undefined_object(object.deref_object()) {
+        // "which is undefined"
+        Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::undefined_string(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>))
+    } else if String::equals(
+        FactoryBase::<Factory>::object_string_2::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+            .arrow()
+            .arrow() as *const String,
+        type_.deref(),
+    ) {
+        // "which is an object"
+        FactoryBase::<Factory>::new_string_from_ascii_checked(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"an object".as_ptr(),
+            AllocationType::Young,
+        )
+    } else {
+        // "which is a typeof arg"
+        FactoryBase::<Factory>::new_cons_string_left_handle(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            FactoryBase::<Factory>::new_string_from_ascii_checked(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                c"a ".as_ptr(),
+                AllocationType::Young,
+            ),
+            type_,
+            AllocationType::Young,
+        )
+        .to_handle_checked()
+    };
+    return Isolate::throw(
+        isolate,
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error_with_args_and_args_and_args_string_handle(
+                Isolate::factory(isolate),
+                MessageTemplate::TargetNonFunction,
+                target,
+                object,
+                msg,
+            )
+            .deref()
+            .base
+            .base,
+        ),
+        std::ptr::null_mut::<MessageLocation>(),
+        false,
+    );
+}
+
+pub unsafe fn runtime_stack_guard(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_stack_guard_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_stack_guard_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     // First check if this is a real stack overflow.
     let check = StackLimitCheck::new(isolate);
-    if StackLimitCheck::JsHasOverflowed(&raw const check, 0) {
-        return Isolate::StackOverflow(isolate);
+    if StackLimitCheck::js_has_overflowed(&raw const check, 0) {
+        return Isolate::stack_overflow(isolate);
     }
-    StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kNoHeapWrites)
+    StackGuard::handle_interrupts(Isolate::stack_guard(isolate), InterruptLevel::AnyEffect)
 }
 
-pub unsafe fn Runtime_StackGuardWithGap(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StackGuardWithGap(args, isolate).base.ptr()
+pub unsafe fn runtime_handle_no_heap_writes_interrupts(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_handle_no_heap_writes_interrupts_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StackGuardWithGap(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_handle_no_heap_writes_interrupts_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    // First check if this is a real stack overflow.
+    let check = StackLimitCheck::new(isolate);
+    if StackLimitCheck::js_has_overflowed(&raw const check, 0) {
+        return Isolate::stack_overflow(isolate);
+    }
+    StackGuard::handle_interrupts(Isolate::stack_guard(isolate), InterruptLevel::NoHeapWrites)
+}
+
+pub unsafe fn runtime_stack_guard_with_gap(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_stack_guard_with_gap_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_stack_guard_with_gap_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let gap = args.positive_smi_value_at(0);
     // First check if this is a real stack overflow.
     let check = StackLimitCheck::new(isolate);
-    if StackLimitCheck::JsHasOverflowed(&raw const check, gap as usize) {
-        return Isolate::StackOverflow(isolate);
+    if StackLimitCheck::js_has_overflowed(&raw const check, gap as usize) {
+        return Isolate::stack_overflow(isolate);
     }
-    StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect)
+    StackGuard::handle_interrupts(Isolate::stack_guard(isolate), InterruptLevel::AnyEffect)
 }
 
-pub unsafe fn BytecodeBudgetInterruptWithStackCheck(
+pub unsafe fn bytecode_budget_interrupt_with_stack_check(
     isolate: *mut Isolate,
-    args: *mut Arguments<0>,
+    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
     code_kind: CodeKind,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*args).at::<JSFunction>(0));
+    let function = DirectHandle::<JSFunction>::from_handle((*args).at::<JSFunction>(0));
     // Check for stack interrupts here so that we can fold the interrupt check
     // into bytecode budget interrupts.
     let mut check = StackLimitCheck::new(isolate);
-    if StackLimitCheck::JsHasOverflowed(&raw const check, 0) {
+    if StackLimitCheck::js_has_overflowed(&raw const check, 0) {
         // We ideally wouldn't actually get StackOverflows here, since we stack
         // check on bytecode entry, but it's possible that this check fires due to
         // the runtime function call being what overflows the stack.
-        return Isolate::StackOverflow(isolate);
-    } else if StackLimitCheck::InterruptRequested(&raw mut check, stack_guard_interrupt_level::kAnyEffect) {
-        let return_value =
-            StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect);
-        if !IsUndefined(return_value) {
+        return Isolate::stack_overflow(isolate);
+    } else if StackLimitCheck::interrupt_requested(&raw mut check, InterruptLevel::AnyEffect) {
+        let return_value = StackGuard::handle_interrupts(Isolate::stack_guard(isolate), InterruptLevel::AnyEffect);
+        if !is_undefined_object(return_value) {
             return return_value;
         }
     }
-    TieringManager::OnInterruptTick(Isolate::tiering_manager(isolate), function, code_kind);
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TieringManager::on_interrupt_tick(Isolate::tiering_manager(isolate), function, code_kind);
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn BytecodeBudgetInterrupt(
+pub unsafe fn bytecode_budget_interrupt(
     isolate: *mut Isolate,
-    args: *mut Arguments<0>,
+    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
     code_kind: CodeKind,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*args).at::<JSFunction>(0));
-    JSFunction::TraceOptimizationStatus(
-        function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    let function = DirectHandle::<JSFunction>::from_handle((*args).at::<JSFunction>(0));
+    JSFunction::trace_optimization_status(
+        function.arrow().arrow().arrow(),
         c"budget from %s".as_ptr(),
-        rt::va!(CodeKindToString(code_kind)),
+        rt::va!(code_kind_to_string(code_kind)),
     );
-    TieringManager::OnInterruptTick(Isolate::tiering_manager(isolate), function, code_kind);
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TieringManager::on_interrupt_tick(Isolate::tiering_manager(isolate), function, code_kind);
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_BytecodeBudgetInterruptWithStackCheck_Ignition(
+pub unsafe fn runtime_bytecode_budget_interrupt_with_stack_check_ignition(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BytecodeBudgetInterruptWithStackCheck_Ignition(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bytecode_budget_interrupt_with_stack_check_ignition_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BytecodeBudgetInterruptWithStackCheck_Ignition(
-    mut args: Arguments<0>,
+pub unsafe fn runtime_bytecode_budget_interrupt_with_stack_check_ignition_impl(
+    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
-    BytecodeBudgetInterruptWithStackCheck(isolate, &raw mut args, code_kind::INTERPRETED_FUNCTION)
+) -> TaggedObject {
+    bytecode_budget_interrupt_with_stack_check(isolate, &raw mut args, CodeKind::INTERPRETED_FUNCTION)
 }
 
-pub unsafe fn Runtime_BytecodeBudgetInterrupt_Ignition(
+pub unsafe fn runtime_bytecode_budget_interrupt_ignition(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BytecodeBudgetInterrupt_Ignition(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bytecode_budget_interrupt_ignition_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BytecodeBudgetInterrupt_Ignition(
-    mut args: Arguments<0>,
+pub unsafe fn runtime_bytecode_budget_interrupt_ignition_impl(
+    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
-    BytecodeBudgetInterrupt(isolate, &raw mut args, code_kind::INTERPRETED_FUNCTION)
+) -> TaggedObject {
+    bytecode_budget_interrupt(isolate, &raw mut args, CodeKind::INTERPRETED_FUNCTION)
 }
 
-pub unsafe fn Runtime_BytecodeBudgetInterruptWithStackCheck_Sparkplug(
+pub unsafe fn runtime_bytecode_budget_interrupt_with_stack_check_sparkplug(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BytecodeBudgetInterruptWithStackCheck_Sparkplug(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bytecode_budget_interrupt_with_stack_check_sparkplug_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BytecodeBudgetInterruptWithStackCheck_Sparkplug(
-    mut args: Arguments<0>,
+pub unsafe fn runtime_bytecode_budget_interrupt_with_stack_check_sparkplug_impl(
+    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
-    BytecodeBudgetInterruptWithStackCheck(isolate, &raw mut args, code_kind::BASELINE)
+) -> TaggedObject {
+    bytecode_budget_interrupt_with_stack_check(isolate, &raw mut args, CodeKind::BASELINE)
 }
 
-pub unsafe fn Runtime_BytecodeBudgetInterrupt_Sparkplug(
+pub unsafe fn runtime_bytecode_budget_interrupt_sparkplug(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BytecodeBudgetInterrupt_Sparkplug(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bytecode_budget_interrupt_sparkplug_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BytecodeBudgetInterrupt_Sparkplug(
-    mut args: Arguments<0>,
+pub unsafe fn runtime_bytecode_budget_interrupt_sparkplug_impl(
+    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
-    BytecodeBudgetInterrupt(isolate, &raw mut args, code_kind::BASELINE)
+) -> TaggedObject {
+    bytecode_budget_interrupt(isolate, &raw mut args, CodeKind::BASELINE)
 }
 
-pub unsafe fn Runtime_BytecodeBudgetInterrupt_Maglev(
+pub unsafe fn runtime_bytecode_budget_interrupt_maglev(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BytecodeBudgetInterrupt_Maglev(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bytecode_budget_interrupt_maglev_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BytecodeBudgetInterrupt_Maglev(
-    mut args: Arguments<0>,
+pub unsafe fn runtime_bytecode_budget_interrupt_maglev_impl(
+    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
-    BytecodeBudgetInterrupt(isolate, &raw mut args, code_kind::MAGLEV)
+) -> TaggedObject {
+    bytecode_budget_interrupt(isolate, &raw mut args, CodeKind::MAGLEV)
 }
 
-pub unsafe fn Runtime_BytecodeBudgetLoopInterrupt_Maglev(
+pub unsafe fn runtime_bytecode_budget_loop_interrupt_maglev(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_BytecodeBudgetLoopInterrupt_Maglev(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_bytecode_budget_loop_interrupt_maglev_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_BytecodeBudgetLoopInterrupt_Maglev(
-    mut args: Arguments<0>,
+pub unsafe fn runtime_bytecode_budget_loop_interrupt_maglev_impl(
+    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(0));
+    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     let osr_offset = BytecodeOffset::new(args.smi_value_at(1));
     // Check for stack interrupts here so that we can fold the interrupt check
     // into bytecode budget interrupts.
     let mut check = StackLimitCheck::new(isolate);
-    if StackLimitCheck::JsHasOverflowed(&raw const check, 0) {
-        return Isolate::StackOverflow(isolate);
-    } else if StackLimitCheck::InterruptRequested(&raw mut check, stack_guard_interrupt_level::kNoHeapWrites) {
-        let return_value =
-            StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kNoHeapWrites);
-        if !IsUndefined(return_value) {
+    if StackLimitCheck::js_has_overflowed(&raw const check, 0) {
+        return Isolate::stack_overflow(isolate);
+    } else if StackLimitCheck::interrupt_requested(&raw mut check, InterruptLevel::NoHeapWrites) {
+        let return_value = StackGuard::handle_interrupts(Isolate::stack_guard(isolate), InterruptLevel::NoHeapWrites);
+        if !is_undefined_object(return_value) {
             return return_value;
         }
     }
-    if !osr_offset.IsNone()
+    if !osr_offset.is_none()
         && Isolate::concurrent_recompilation_enabled(isolate)
-        && StackGuard::CheckInstallCode(Isolate::stack_guard(isolate))
+        && StackGuard::check_install_code(Isolate::stack_guard(isolate))
     {
-        OptimizingCompileDispatcher::InstallOptimizedFunctionsIfReady(
+        OptimizingCompileDispatcher::install_optimized_functions_if_ready(
             Isolate::optimizing_compile_dispatcher(isolate),
             function,
-            __Cr_optional_15d95::<BytecodeOffset>::__Cr_new_T_389_124fd(osr_offset),
+            optional::<BytecodeOffset>::from_v_ref(osr_offset),
         );
     }
-    BytecodeBudgetInterrupt(isolate, &raw mut args, code_kind::MAGLEV)
+    bytecode_budget_interrupt(isolate, &raw mut args, CodeKind::MAGLEV)
 }
 
-pub unsafe fn Runtime_AllocateInYoungGeneration(
+pub unsafe fn runtime_allocate_in_young_generation(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AllocateInYoungGeneration(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_allocate_in_young_generation_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AllocateInYoungGeneration(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_allocate_in_young_generation_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // TODO(v8:13070): Align allocations in the builtins that call this.
     let size = args.smi_value_at(0);
     let flags = args.smi_value_at(1);
-    rt::check!(IsAligned_i32_i32(size, kTaggedSize), V8_Fatal, c"IsAligned(size, kTaggedSize)");
-    let _cmp = CmpGTImpl_i32_i32(size, 0);
-    rt::check!(_cmp, V8_Fatal, c"size > 0");
+    check!(is_aligned_i32_i32(size, TAGGED_SIZE), c"IsAligned(size, kTaggedSize)");
+    check_gt!(size, 0, c"size > 0");
     // TODO(v8:9472): Until double-aligned allocation is fixed for new-space
     // allocations, don't request it.
-    let alignment = kTaggedAligned;
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewFillerObject(
+    let alignment = AllocationAlignment::TaggedAligned;
+    TaggedObject::from_tagged_impl(
+        Factory::new_filler_object(
             Isolate::factory(isolate),
             size,
             alignment,
-            allocation_type::kYoung,
-            allocation_origin::kGeneratedCode,
+            AllocationType::Young,
+            AllocationOrigin::GeneratedCode,
         )
-        .internal_op_deref_const_e170f()
+        .deref_heap_object()
         .base,
     )
 }
 
-pub unsafe fn Runtime_AllocateInOldGeneration(
+pub unsafe fn runtime_allocate_in_old_generation(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AllocateInOldGeneration(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_allocate_in_old_generation_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AllocateInOldGeneration(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_allocate_in_old_generation_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // TODO(v8:13070): Align allocations in the builtins that call this.
     let size = args.smi_value_at(0);
     let flags = args.smi_value_at(1);
-    let alignment = flags as AllocationAlignment;
-    rt::check!(IsAligned_i32_i32(size, kTaggedSize), V8_Fatal, c"IsAligned(size, kTaggedSize)");
-    let _cmp = CmpGTImpl_i32_i32(size, 0);
-    rt::check!(_cmp, V8_Fatal, c"size > 0");
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewFillerObject(
+    let alignment = AllocationAlignment::allocation_alignment(flags as u8);
+    check!(is_aligned_i32_i32(size, TAGGED_SIZE), c"IsAligned(size, kTaggedSize)");
+    check_gt!(size, 0, c"size > 0");
+    TaggedObject::from_tagged_impl(
+        Factory::new_filler_object(
             Isolate::factory(isolate),
             size,
             alignment,
-            allocation_type::kOld,
-            allocation_origin::kGeneratedCode,
+            AllocationType::Old,
+            AllocationOrigin::GeneratedCode,
         )
-        .internal_op_deref_const_e170f()
+        .deref_heap_object()
         .base,
     )
 }
 
-pub unsafe fn Runtime_AllocateInSharedHeap(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AllocateInSharedHeap(args, isolate).base.ptr()
+pub unsafe fn runtime_allocate_in_shared_heap(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_allocate_in_shared_heap_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AllocateInSharedHeap(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_allocate_in_shared_heap_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // TODO(v8:13070): Align allocations in the builtins that call this.
     let size = args.smi_value_at(0);
     let flags = args.smi_value_at(1);
-    let alignment = flags as AllocationAlignment;
-    rt::check!(IsAligned_i32_i32(size, kTaggedSize), V8_Fatal, c"IsAligned(size, kTaggedSize)");
-    let _cmp = CmpGTImpl_i32_i32(size, 0);
-    rt::check!(_cmp, V8_Fatal, c"size > 0");
-    let result = Factory::NewFillerObject(
+    let alignment = AllocationAlignment::allocation_alignment(flags as u8);
+    check!(is_aligned_i32_i32(size, TAGGED_SIZE), c"IsAligned(size, kTaggedSize)");
+    check_gt!(size, 0, c"size > 0");
+    let result = Factory::new_filler_object(
         Isolate::factory(isolate),
         size,
         alignment,
-        allocation_type::kSharedOld,
-        allocation_origin::kGeneratedCode,
+        AllocationType::SharedOld,
+        AllocationOrigin::GeneratedCode,
     )
-    .internal_op_deref_const_e170f();
-    Tagged_Object::new_TaggedImpl_1_usize(result.base)
+    .deref_heap_object();
+    TaggedObject::from_tagged_impl(result.base)
 }
 
-pub unsafe fn Runtime_AllocateByteArray(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AllocateByteArray(args, isolate).base.ptr()
+pub unsafe fn runtime_allocate_byte_array(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_allocate_byte_array_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AllocateByteArray(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_allocate_byte_array_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let length = args.positive_smi_value_at(0);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
+    TaggedObject::from_tagged_impl(
+        FactoryBase::<Factory>::new_byte_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length,
-            allocation_type::kYoung,
-            kTaggedAligned,
+            AllocationType::Young,
+            AllocationAlignment::TaggedAligned,
         )
-        .internal_op_deref_const_a21ff()
+        .deref()
         .base
         .base,
     )
 }
 
-pub unsafe fn Runtime_ThrowIteratorError(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowIteratorError(args, isolate).base.ptr()
+pub unsafe fn runtime_throw_iterator_error(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_iterator_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowIteratorError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_iterator_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-    Isolate::Throw(
+    let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            ErrorUtils::NewIteratorError(isolate, object).internal_op_deref_const_6bcd5().base.base,
-        ),
+        TaggedObject::from_tagged_impl(ErrorUtils::new_iterator_error(isolate, object).deref().base.base),
         std::ptr::null_mut::<MessageLocation>(),
         false,
     )
 }
 
-pub unsafe fn Runtime_ThrowSpreadArgError(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowSpreadArgError(args, isolate).base.ptr()
+pub unsafe fn runtime_throw_spread_arg_error(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_spread_arg_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowSpreadArgError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_spread_arg_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let message_id_smi = args.smi_value_at(0);
-    let message_id = MessageTemplateFromInt(message_id_smi);
-    let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
-    ErrorUtils::ThrowSpreadArgError(isolate, message_id, object)
+    let message_id = message_template_from_int(message_id_smi);
+    let object = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    ErrorUtils::throw_spread_arg_error(isolate, message_id, object)
 }
 
-pub unsafe fn Runtime_ThrowCalledNonCallable(
+pub unsafe fn runtime_throw_called_non_callable(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowCalledNonCallable(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_called_non_callable_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowCalledNonCallable(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_called_non_callable_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-    Isolate::Throw(
+    let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            ErrorUtils::NewCalledNonCallableError(isolate, object).internal_op_deref_const_6bcd5().base.base,
+        TaggedObject::from_tagged_impl(ErrorUtils::new_called_non_callable_error(isolate, object).deref().base.base),
+        std::ptr::null_mut::<MessageLocation>(),
+        false,
+    )
+}
+
+pub unsafe fn runtime_throw_constructed_non_constructable(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_constructed_non_constructable_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_throw_constructed_non_constructable_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    Isolate::throw(
+        isolate,
+        TaggedObject::from_tagged_impl(
+            ErrorUtils::new_constructed_non_constructable(isolate, object).deref().base.base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
     )
 }
 
-pub unsafe fn Runtime_ThrowConstructedNonConstructable(
+pub unsafe fn runtime_throw_pattern_assignment_non_coercible(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowConstructedNonConstructable(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_pattern_assignment_non_coercible_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowConstructedNonConstructable(
-    args: Arguments<0>,
+pub unsafe fn runtime_throw_pattern_assignment_non_coercible_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-    Isolate::Throw(
+    let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    ErrorUtils::throw_load_from_null_or_undefined(isolate, object, MaybeDirectHandle::<Object>::new())
+}
+
+pub unsafe fn runtime_throw_constructor_returned_non_object(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_constructor_returned_non_object_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_throw_constructor_returned_non_object_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            ErrorUtils::NewConstructedNonConstructable(isolate, object).internal_op_deref_const_6bcd5().base.base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    )
-}
-
-pub unsafe fn Runtime_ThrowPatternAssignmentNonCoercible(
-    args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
-) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowPatternAssignmentNonCoercible(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowPatternAssignmentNonCoercible(
-    args: Arguments<0>,
-    isolate: *mut Isolate,
-) -> Tagged_Object {
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-    ErrorUtils::ThrowLoadFromNullOrUndefined(isolate, object, MaybeDirectHandle::<Object>::new())
-}
-
-pub unsafe fn Runtime_ThrowConstructorReturnedNonObject(
-    args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
-) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowConstructorReturnedNonObject(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowConstructorReturnedNonObject(
-    args: Arguments<0>,
-    isolate: *mut Isolate,
-) -> Tagged_Object {
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate), message_template::kDerivedConstructorReturnedNonObject)
-                .internal_op_deref_const_a21ff()
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::DerivedConstructorReturnedNonObject)
+                .deref()
                 .base
                 .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
 /// ES6 section 7.3.17 CreateListFromArrayLike (obj)
-pub unsafe fn Runtime_CreateListFromArrayLike(
+pub unsafe fn runtime_create_list_from_array_like(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
     // ES6 section 7.3.17 CreateListFromArrayLike (obj)
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_CreateListFromArrayLike(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_create_list_from_array_like_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_CreateListFromArrayLike(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_create_list_from_array_like_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
+    let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let mut result = DirectHandle::<FixedArray>::new();
-    if !Object::CreateListFromArrayLike(isolate, object, element_types::kAll)
-        .internal_To_T_const_289_0bbc7(&raw mut result)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+    if !Object::create_list_from_array_like(isolate, object, ElementTypes::All).to(&raw mut result) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
+    return TaggedObject::from_tagged_impl(result.deref().base.base);
 }
 
-pub unsafe fn Runtime_IncrementUseCounter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_IncrementUseCounter(args, isolate).base.ptr()
+pub unsafe fn runtime_increment_use_counter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_increment_use_counter_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_IncrementUseCounter(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_increment_use_counter_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let counter = args.smi_value_at(0);
-    Isolate::CountUsage(isolate, counter as Isolate_UseCounterFeature);
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    Isolate::count_usage(isolate, UseCounterFeature::use_counter_feature(counter as u32));
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_GetAndResetTurboProfilingData(
+pub unsafe fn runtime_get_and_reset_turbo_profiling_data(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_GetAndResetTurboProfilingData(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_get_and_reset_turbo_profiling_data_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_GetAndResetTurboProfilingData(
-    args: Arguments<0>,
+pub unsafe fn runtime_get_and_reset_turbo_profiling_data_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !BasicBlockProfiler::HasData(BasicBlockProfiler::Get(), isolate) {
-        return Isolate::Throw(
+    if !BasicBlockProfiler::has_data(BasicBlockProfiler::get(), isolate) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_and_args_string_string_handle(
                     Isolate::factory(isolate),
-                    message_template::kInvalid,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::Invalid,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Runtime Call".as_ptr(),
-                        allocation_type::kYoung,
+                        AllocationType::Young,
                     ),
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"V8 was not built with v8_enable_builtins_profiling=true".as_ptr(),
-                        allocation_type::kYoung,
+                        AllocationType::Young,
                     ),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -1431,153 +1512,158 @@ pub unsafe fn __RT_impl_Runtime_GetAndResetTurboProfilingData(
             false,
         );
     }
-    rt::local!(stats_stream, stringstream);
-    stringstream::ctor(stats_stream);
-    let _stats_stream = rt::guard(stats_stream);
-    BasicBlockProfiler::Log(
-        BasicBlockProfiler::Get(),
+    rt::object!(stats_stream = basic_stringstream::construct());
+    BasicBlockProfiler::log(
+        BasicBlockProfiler::get(),
         isolate,
-        (stats_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        (stats_stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
     );
-    let result: DirectHandle<String_> = {
-        rt::temp!(t_1, basic_string<i8>);
-        DirectHandle::<String_>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::__Cr_c_str_const_e0295({
-                    stringstream::str__const(t_1.p(), stats_stream);
-                    t_1.live()
-                }),
-                allocation_type::kYoung,
-            ),
-        )
+    let result: DirectHandle<String> = {
+        rt::temp!(t, basic_string<i8>);
+        DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            <basic_string<i8>>::c_str({
+                basic_stringstream::str(t.p(), stats_stream);
+                t.live()
+            }),
+            AllocationType::Young,
+        ))
     };
-    BasicBlockProfiler::ResetCounts(BasicBlockProfiler::Get(), isolate);
-    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
+    BasicBlockProfiler::reset_counts(BasicBlockProfiler::get(), isolate);
+    TaggedObject::from_tagged_impl(result.deref().base.base)
 }
 
-pub unsafe fn Runtime_GetAndResetRuntimeCallStats(
+pub unsafe fn runtime_get_and_reset_runtime_call_stats(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_GetAndResetRuntimeCallStats(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_get_and_reset_runtime_call_stats_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_GetAndResetRuntimeCallStats(
-    args: Arguments<0>,
+pub unsafe fn runtime_get_and_reset_runtime_call_stats_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // RCS has to be enabled with v8_enable_runtime_call_stats = true.
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error_with_args_and_args_string_string_handle(
                 Isolate::factory(isolate),
-                message_template::kInvalid,
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                MessageTemplate::Invalid,
+                FactoryBase::<Factory>::new_string_from_ascii_checked(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"Runtime Call".as_ptr(),
-                    allocation_type::kYoung,
+                    AllocationType::Young,
                 ),
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                FactoryBase::<Factory>::new_string_from_ascii_checked(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     c"RCS was disabled at compile-time.".as_ptr(),
-                    allocation_type::kYoung,
+                    AllocationType::Young,
                 ),
             )
-            .internal_op_deref_const_a21ff()
+            .deref()
             .base
             .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_OrdinaryHasInstance(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_OrdinaryHasInstance(args, isolate).base.ptr()
+pub unsafe fn runtime_ordinary_has_instance(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_ordinary_has_instance_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_OrdinaryHasInstance(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_ordinary_has_instance_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let callable = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
-    let object = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(1));
+    let callable = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let object = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(1));
     let mut result = Handle::<Object>::new();
-    if !Object::OrdinaryHasInstance(isolate, callable, object).internal_To_T_const_80_722a3(&raw mut result) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+    if !Object::ordinary_has_instance(isolate, callable, object).to(&raw mut result) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    result.internal_op_deref_const_2e33d()
+    return result.deref_object();
 }
 
-pub unsafe fn Runtime_Typeof(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_Typeof(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_Typeof(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-    Tagged_Object::new_TaggedImpl_1_usize(Object::TypeOf(isolate, object).internal_op_deref_const_a21ff().base.base)
-}
-
-pub unsafe fn Runtime_AllowDynamicFunction(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AllowDynamicFunction(args, isolate).base.ptr()
+pub unsafe fn runtime_typeof(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_typeof_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AllowDynamicFunction(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_typeof_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let target = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(0));
-    let global_proxy = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(JSFunction::global_proxy(
-            target.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        )),
+    let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    TaggedObject::from_tagged_impl(Object::type_of(isolate, object).deref().base.base)
+}
+
+pub unsafe fn runtime_allow_dynamic_function(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_allow_dynamic_function_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_allow_dynamic_function_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    let target = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let global_proxy = DirectHandle::<JSObject>::with_object(
+        <Tagged<JSObject>>::from_tagged::<JSGlobalProxy>(JSFunction::global_proxy(target.arrow().arrow().arrow())),
         isolate,
     );
-    Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
+    TaggedObject::from_tagged_impl(
+        FactoryBase::<Factory>::to_boolean(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             Builtins::AllowDynamicFunction(isolate, target, global_proxy),
         )
-        .internal_op_deref_const_a21ff()
+        .deref()
         .base
         .base,
     )
 }
 
-pub unsafe fn Runtime_CreateAsyncFromSyncIterator(
+pub unsafe fn runtime_create_async_from_sync_iterator(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_CreateAsyncFromSyncIterator(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_create_async_from_sync_iterator_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_CreateAsyncFromSyncIterator(
-    args: Arguments<0>,
+pub unsafe fn runtime_create_async_from_sync_iterator_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let sync_iterator_any = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
+    let sync_iterator_any = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
     let mut sync_iterator = DirectHandle::<JSReceiver>::new();
-    if !TryCast_JSReceiver_JSAny_DirectHandle(sync_iterator_any, &raw mut sync_iterator) {
-        return Isolate::Throw(
+    if !try_cast_js_any_direct_handle(sync_iterator_any, &raw mut sync_iterator) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolIteratorInvalid)
-                    .internal_op_deref_const_a21ff()
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::SymbolIteratorInvalid)
+                    .deref()
                     .base
                     .base,
             ),
@@ -1586,207 +1672,206 @@ pub unsafe fn __RT_impl_Runtime_CreateAsyncFromSyncIterator(
         );
     }
     let mut next = DirectHandle::<Object>::new();
-    if !Object::GetProperty_Isolate_ptr(
-        isolate,
-        DirectHandle::<JSAny>::new_T_669::<JSReceiver>(sync_iterator),
-        DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_next_string_57aa9(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+    assign_return_failure_on_exception_2!(
+        &raw mut next,
+        Object::get_property_isolate(
+            isolate,
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(sync_iterator),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::next_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ))
         ),
-    )
-    .internal_To_T_const_85_50569(&raw mut next)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewJSAsyncFromSyncIterator(Isolate::factory(isolate), sync_iterator, next)
-            .internal_op_deref_const_6bcd5()
-            .base
-            .base,
+        isolate
+    );
+    TaggedObject::from_tagged_impl(
+        Factory::new_js_async_from_sync_iterator(Isolate::factory(isolate), sync_iterator, next).deref().base.base,
     )
 }
 
-pub unsafe fn Runtime_GetTemplateObject(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_GetTemplateObject(args, isolate).base.ptr()
+pub unsafe fn runtime_get_template_object(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_get_template_object_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_GetTemplateObject(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_get_template_object_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let description =
-        DirectHandle::<TemplateObjectDescription>::internal_new_T_674_f08ef(args.at::<TemplateObjectDescription>(0));
-    let shared_info = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(args.at::<SharedFunctionInfo>(1));
+    let description = DirectHandle::<TemplateObjectDescription>::from_handle(args.at::<TemplateObjectDescription>(0));
+    let shared_info = DirectHandle::<SharedFunctionInfo>::from_handle(args.at::<SharedFunctionInfo>(1));
     let slot_id = args.smi_value_at(2);
-    let native_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
-        Context::native_context(Isolate::context(isolate).op_arrow()),
-        isolate,
-    );
-    Tagged_Object::new_TaggedImpl_1_usize(
-        TemplateObjectDescription::GetTemplateObject(isolate, native_context, description, shared_info, slot_id)
-            .internal_op_deref_const_6bcd5()
+    let native_context =
+        DirectHandle::<NativeContext>::with_object(Context::native_context(Isolate::context(isolate).arrow()), isolate);
+    TaggedObject::from_tagged_impl(
+        TemplateObjectDescription::get_template_object(isolate, native_context, description, shared_info, slot_id)
+            .deref()
             .base
             .base,
     )
 }
 
-pub unsafe fn Runtime_ReportMessageFromMicrotask(
+pub unsafe fn runtime_report_message_from_microtask(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ReportMessageFromMicrotask(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_report_message_from_microtask_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ReportMessageFromMicrotask(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_report_message_from_microtask_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     // Helper to report messages and continue JS execution. This is intended to
     // behave similarly to reporting exceptions which reach the top-level, but
     // allow the JS code to continue.
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Valid context is required for reporting an unhandled exception.
-    let exception = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-    Isolate::set_exception(isolate, exception.internal_op_deref_const_1a7e3());
+    let exception = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    Isolate::set_exception(isolate, exception.deref_object());
     let no_location: *mut MessageLocation = std::ptr::null_mut::<MessageLocation>();
-    let message = Isolate::CreateMessageOrAbort(isolate, exception, no_location);
-    MessageHandler::ReportMessage(isolate, no_location, message);
+    let message = Isolate::create_message_or_abort(isolate, exception, no_location);
+    MessageHandler::report_message(isolate, no_location, message);
     Isolate::clear_exception(isolate);
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_GetInitializerFunction(
+pub unsafe fn runtime_get_initializer_function(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_GetInitializerFunction(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_get_initializer_function_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_GetInitializerFunction(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_get_initializer_function_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let constructor = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(0));
-    let key =
-        DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_class_fields_symbol_0dead(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
-    let initializer = DirectHandle::<Object>::internal_new_T_674_f08ef(JSReceiver::GetDataProperty_Isolate_ptr(
+    let constructor = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
+    let key = DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::class_fields_symbol::<Isolate>(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+    ));
+    let initializer = DirectHandle::<Object>::from_handle(JSReceiver::get_data_property_isolate(
         isolate,
         constructor,
-        DirectHandle::<Name>::new_T_669::<Symbol>(key),
-        StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
+        DirectHandle::<Name>::from_direct_handle_symbol(key),
+        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
     ));
-    initializer.internal_op_deref_const_1a7e3()
+    initializer.deref_object()
 }
 
-pub unsafe fn Runtime_DoubleToStringWithRadix(
+pub unsafe fn runtime_double_to_string_with_radix(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DoubleToStringWithRadix(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_double_to_string_with_radix_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DoubleToStringWithRadix(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_double_to_string_with_radix_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let number = args.number_value_at(0);
     let mut radix: i32 = 0;
-    rt::check!(Object::ToInt32(args.op_index(1), &raw mut radix), V8_Fatal, c"Object::ToInt32(args[1], &radix)");
-    rt::local!(chars, [i8; kDoubleToRadixMaxChars as usize]);
-    let buffer = base_ArrayVector_T_243_ac2ff::<i8, 2200>(chars);
-    let str_ = DoubleToRadixStringView(number, radix, buffer);
-    let result = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
+    check!(Object::to_int32_object(args.index(1), &raw mut radix), c"Object::ToInt32(args[1], &radix)");
+    rt::local!(chars, [i8; DOUBLE_TO_RADIX_MAX_CHARS as usize]);
+    let buffer = array_vector::<i8, 2200>(chars);
+    let str_ = double_to_radix_string_view(number, radix, buffer);
+    let result =
+        DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked_string_view(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             str_,
-            allocation_type::kYoung,
-        ),
-    );
-    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
+            AllocationType::Young,
+        ));
+    TaggedObject::from_tagged_impl(result.deref().base.base)
 }
 
-pub unsafe fn Runtime_NotifyContextCellStateWillChange(
+pub unsafe fn runtime_notify_context_cell_state_will_change(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_NotifyContextCellStateWillChange(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_notify_context_cell_state_will_change_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_NotifyContextCellStateWillChange(
-    args: Arguments<0>,
+pub unsafe fn runtime_notify_context_cell_state_will_change_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let cell = internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, ContextCell>(
-        args.at::<HeapObject>(0),
-        SourceLocation::CurrentIfDebug(),
-    );
-    DependentCode::DeoptimizeDependencyGroups_ContextCell(
+    let cell = cast::<Handle<HeapObject>, Handle<ContextCell>, ContextCell, HeapObject>(args.at::<HeapObject>(0));
+    DependentCode::deoptimize_dependency_groups_tagged::<ContextCell>(
         isolate,
-        cell.internal_op_deref_const_a21ff(),
-        <Flags<u32>>::base_new_T_a7beb(DependentCode::kContextCellChangedGroup),
+        cell.deref(),
+        FlagsFooEnum::from_flag(DependentCode::CONTEXT_CELL_CHANGED_GROUP),
     );
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_InvalidateStringWrapperToPrimitiveProtector(
+pub unsafe fn runtime_invalidate_string_wrapper_to_primitive_protector(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_InvalidateStringWrapperToPrimitiveProtector(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_invalidate_string_wrapper_to_primitive_protector_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_InvalidateStringWrapperToPrimitiveProtector(
-    args: Arguments<0>,
+pub unsafe fn runtime_invalidate_string_wrapper_to_primitive_protector_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
-    Protectors::InvalidateStringWrapperToPrimitive(isolate);
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+) -> TaggedObject {
+    Protectors::invalidate_string_wrapper_to_primitive(isolate);
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_AddLhsIsStringConstantInternalize(
+pub unsafe fn runtime_add_lhs_is_string_constant_internalize(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AddLhsIsStringConstantInternalize(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_add_lhs_is_string_constant_internalize_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AddLhsIsStringConstantInternalize(
-    args: Arguments<0>,
+pub unsafe fn runtime_add_lhs_is_string_constant_internalize_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     // Lowered to a builtin call instead.
-    rt::fatal!(V8_Fatal, c"unreachable code")
+    unreachable!()
 }
 
-pub unsafe fn Runtime_AddRhsIsStringConstantInternalize(
+pub unsafe fn runtime_add_rhs_is_string_constant_internalize(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_AddRhsIsStringConstantInternalize(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_add_rhs_is_string_constant_internalize_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_AddRhsIsStringConstantInternalize(
-    args: Arguments<0>,
+pub unsafe fn runtime_add_rhs_is_string_constant_internalize_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     // Lowered to a builtin call instead.
-    rt::fatal!(V8_Fatal, c"unreachable code")
+    unreachable!()
 }

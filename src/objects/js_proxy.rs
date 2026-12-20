@@ -4,95 +4,63 @@
 //
 // From src/objects/js-proxy-inl.h, src/objects/js-proxy.h
 
-use crate::src::base::bit_field::BitField_bool_0_1;
-use crate::src::common::globals::kTaggedSize;
-use crate::src::objects::heap_object::IsJSReceiver_Tagged_HeapObject;
+use crate::src::base::bit_field::BitFieldBool0U32;
+use crate::src::common::globals::TAGGED_SIZE;
+use crate::src::objects::heap_object::is_js_receiver_heap_object;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::Tagged_JSPrototype;
-use crate::src::objects::tagged_field::TaggedMember_JSPrototype;
+use crate::src::objects::tagged::TaggedJSPrototype;
+use crate::src::objects::tagged_field::TaggedMemberJSPrototype;
 use rt::offset_of;
-
-impl JSProxy {
-    // Include the non-inl header before the rest of the headers.
-
-    // Has to be the last include (doesn't have include guards):
-
-    #[inline]
-    pub unsafe fn target(this: *const Self) -> Tagged_JSPrototype { (*this).target_.internal_load_const_f543d() }
-
-    #[inline]
-    pub unsafe fn set_target(this: *mut Self, value: Tagged_JSPrototype, mode: WriteBarrierMode) {
-        TaggedMember_JSPrototype::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).target_,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn handler(this: *const Self) -> Tagged_JSPrototype { (*this).handler_.internal_load_const_f543d() }
-
-    #[inline]
-    pub unsafe fn set_handler(this: *mut Self, value: Tagged_JSPrototype, mode: WriteBarrierMode) {
-        TaggedMember_JSPrototype::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).handler_,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags_ }
-
-    #[inline]
-    pub unsafe fn set_flags(this: *mut Self, value: i32) { (*this).flags_ = value; }
-
-    #[inline(always)]
-    pub unsafe fn is_revocable(this: *const Self) -> bool {
-        BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(Self::flags(this) as u32)
-    }
-
-    #[inline(always)]
-    pub unsafe fn IsRevoked(this: *const Self) -> bool { !IsJSReceiver_Tagged_HeapObject(Self::handler(this).base) }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSProxy {
     pub base: JSReceiver,
-    pub target_: TaggedMember_JSPrototype,
-    pub handler_: TaggedMember_JSPrototype,
-    pub flags_: i32,
+    pub target: TaggedMemberJSPrototype,
+    pub handler: TaggedMemberJSPrototype,
+    pub flags: i32,
 }
 
-pub type JSProxy_AccessKind = u32;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AccessKind {
+    Get,
+    Set,
+}
+
+impl AccessKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn access_kind(number: u32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
 impl JSProxy {
-    pub const kGet: JSProxy_AccessKind = 0;
-    pub const kSet: JSProxy_AccessKind = 1;
+    pub const MAX_ITERATION_LIMIT: i32 = 100 * 1024;
 
-    pub const kMaxIterationLimit: i32 = 100 * 1024;
+    pub const IS_REVOCABLE_BIT: i32 = 1;
 
-    pub const kIsRevocableBit: i32 = 1;
+    pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
 
-    pub const kHeaderSize: i32 = size_of::<Self>() as i32;
-
-    pub const kSize: i32 = Self::kHeaderSize;
+    pub const SIZE: i32 = Self::HEADER_SIZE;
 }
 
-// kTargetOffset aliases with the elements of JSObject. The fact that
+// TARGET_OFFSET aliases with the elements of JSObject. The fact that
 // JSProxy::target is a Javascript value which cannot be confused with an
 // elements backing store is exploited by loading from this offset from an
 // unknown JSReceiver.
-const _: () = assert!(offset_of!(JSObject, elements_) as i32 == offset_of!(JSProxy, target_) as i32);
+const _: () = assert!(offset_of!(JSObject, elements) as i32 == offset_of!(JSProxy, target) as i32);
 
 /// JSProxyRevocableResult is just a JSObject with a specific initial map.
 /// This initial map adds in-object properties for "proxy" and "revoke".
 /// See https://tc39.es/ecma262/#sec-proxy.revocable
 /// Shape-style: no own C++ storage; fields live in the parent JSObject's
-/// in-object property slots at fixed offsets past JSObject::kHeaderSize.
+/// in-object property slots at fixed offsets past JSObject::HEADER_SIZE.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSProxyRevocableResult {
@@ -100,15 +68,61 @@ pub struct JSProxyRevocableResult {
 }
 
 impl JSProxyRevocableResult {
-    pub const kProxySlotIndex: i32 = 0;
+    pub const PROXY_SLOT_INDEX: i32 = 0;
 
-    pub const kRevokeSlotIndex: i32 = 1;
+    pub const REVOKE_SLOT_INDEX: i32 = 1;
 
-    pub const kInObjectPropertyCount: i32 = 2;
+    pub const IN_OBJECT_PROPERTY_COUNT: i32 = 2;
 
-    pub const kProxyOffset: i32 = JSObject::kHeaderSize + Self::kProxySlotIndex * kTaggedSize;
+    pub const PROXY_OFFSET: i32 = JSObject::HEADER_SIZE + Self::PROXY_SLOT_INDEX * TAGGED_SIZE;
 
-    pub const kRevokeOffset: i32 = JSObject::kHeaderSize + Self::kRevokeSlotIndex * kTaggedSize;
+    pub const REVOKE_OFFSET: i32 = JSObject::HEADER_SIZE + Self::REVOKE_SLOT_INDEX * TAGGED_SIZE;
 
-    pub const kSize: i32 = JSObject::kHeaderSize + Self::kInObjectPropertyCount * kTaggedSize;
+    pub const SIZE: i32 = JSObject::HEADER_SIZE + Self::IN_OBJECT_PROPERTY_COUNT * TAGGED_SIZE;
+}
+
+impl JSProxy {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    #[inline]
+    pub unsafe fn target(this: *const Self) -> TaggedJSPrototype { (*this).target.load_2() }
+
+    #[inline]
+    pub unsafe fn set_target(this: *mut Self, value: TaggedJSPrototype, mode: WriteBarrierMode) {
+        TaggedMemberJSPrototype::store_heap_object_ptr(
+            &raw mut (*this).target,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn handler(this: *const Self) -> TaggedJSPrototype { (*this).handler.load_2() }
+
+    #[inline]
+    pub unsafe fn set_handler(this: *mut Self, value: TaggedJSPrototype, mode: WriteBarrierMode) {
+        TaggedMemberJSPrototype::store_heap_object_ptr(
+            &raw mut (*this).handler,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags }
+
+    #[inline]
+    pub unsafe fn set_flags(this: *mut Self, value: i32) { (*this).flags = value; }
+
+    #[inline(always)]
+    pub unsafe fn is_revocable(this: *const Self) -> bool {
+        BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>(Self::flags(this) as u32)
+    }
+
+    #[inline(always)]
+    pub unsafe fn is_revoked(this: *const Self) -> bool { !is_js_receiver_heap_object(Self::handler(this).base) }
 }

@@ -4,15 +4,15 @@
 //
 // From src/base/logging.h
 
-use crate::lib::__hash_table::{__Cr_op_eq_T_T_6fbb5, __Cr_op_ne_T_T_abc4b, __hash_const_iterator_07e7};
+use crate::lib::hash_table::{HashConstIteratorDynamicImportData, eq_hash_const_iterator, ne_hash_const_iterator};
 use crate::src::d8::d8::DynamicImportData;
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_6425(lhs: __hash_const_iterator_07e7, rhs: __hash_const_iterator_07e7) -> bool {
-    __Cr_op_eq_T_T_6fbb5::<*mut DynamicImportData, *mut DynamicImportData>(lhs, rhs)
+pub unsafe fn cmp_eq_impl(lhs: HashConstIteratorDynamicImportData, rhs: HashConstIteratorDynamicImportData) -> bool {
+    eq_hash_const_iterator::<*mut DynamicImportData, *mut DynamicImportData>(lhs, rhs)
 }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_dcb7(lhs: __hash_const_iterator_07e7, rhs: __hash_const_iterator_07e7) -> bool {
-    __Cr_op_ne_T_T_abc4b::<*mut DynamicImportData, *mut DynamicImportData>(lhs, rhs)
+pub unsafe fn cmp_ne_impl(lhs: HashConstIteratorDynamicImportData, rhs: HashConstIteratorDynamicImportData) -> bool {
+    ne_hash_const_iterator::<*mut DynamicImportData, *mut DynamicImportData>(lhs, rhs)
 }

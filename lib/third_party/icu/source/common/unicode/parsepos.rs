@@ -52,5 +52,5 @@ pub struct ParsePosition {
     pub index: i32,
     /// *
     /// The index at which a parse error occurred.
-    pub errorIndex: i32,
+    pub error_index: i32,
 }

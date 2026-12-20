@@ -9,9 +9,7 @@ use crate::test_::cctest::test_api::TestGarbagedCollectedData;
 
 impl SentinelPointer {
     #[inline]
-    pub unsafe fn to_TestGarbagedCollectedData_ptr_const_TestGarbagedCollectedData(
-        self,
-    ) -> *const TestGarbagedCollectedData {
-        Self::kSentinelValue as usize as *const TestGarbagedCollectedData
+    pub unsafe fn to_test_garbaged_collected_data_ptr(self) -> *const TestGarbagedCollectedData {
+        Self::SENTINEL_VALUE as usize as *const TestGarbagedCollectedData
     }
 }

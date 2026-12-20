@@ -23,55 +23,55 @@ impl CustomSpaceIndex {
 /// below.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CustomSpaceBase_vtable {
-    pub destroy: unsafe fn(*mut CustomSpaceBase),
-    pub delete: unsafe fn(*mut CustomSpaceBase),
-    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpaceBase) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const CustomSpaceBase) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct CustomSpaceBase {
     pub vptr: *const rt::Table,
 }
 
-pub static CustomSpaceBase_VTABLE: rt::Const<(rt::VTable<CustomSpaceBase_vtable>,)> = rt::Const::new((rt::VTable {
+impl CustomSpaceBase {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { vptr: &raw const CUSTOM_SPACE_BASE_VTABLE.0.0.slots as *const rt::Table } }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomSpaceBaseVtable {
+    pub destroy: unsafe fn(*mut CustomSpaceBase),
+    pub delete: unsafe fn(*mut CustomSpaceBase),
+    pub get_custom_space_index: unsafe fn(*const CustomSpaceBase) -> CustomSpaceIndex,
+    pub is_compactable: unsafe fn(*const CustomSpaceBase) -> bool,
+}
+
+pub static CUSTOM_SPACE_BASE_VTABLE: rt::Const<(rt::VTable<CustomSpaceBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CustomSpaceBase_vtable {
-        destroy: CustomSpaceBase::dtor,
+    slots: CustomSpaceBaseVtable {
+        destroy: CustomSpaceBase::destroy,
         delete: |p0| unsafe {
-            CustomSpaceBase::dtor(p0);
+            CustomSpaceBase::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        GetCustomSpaceIndex: |p0| rt::pure_virtual(),
-        IsCompactable: |p0| rt::pure_virtual(),
+        get_custom_space_index: |p0| rt::pure_virtual(),
+        is_compactable: |p0| rt::pure_virtual(),
     },
 },));
 
-impl CustomSpaceBase {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const CustomSpaceBase_VTABLE.0.0.slots as *const rt::Table } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
 /// *
 /// Base class custom spaces should directly inherit from. The class inheriting
-/// from `CustomSpace` must define `kSpaceIndex` as unique space index. These
+/// from `CustomSpace` must define `SPACE_INDEX` as unique space index. These
 /// indices need for form a sequence starting at 0.
 ///
 /// Example:
 /// \code
 /// class CustomSpace1 : public CustomSpace<CustomSpace1> {
 /// public:
-///  static constexpr CustomSpaceIndex kSpaceIndex = 0;
+///  static constexpr CustomSpaceIndex SPACE_INDEX = 0;
 /// };
 /// class CustomSpace2 : public CustomSpace<CustomSpace2> {
 /// public:
-///  static constexpr CustomSpaceIndex kSpaceIndex = 1;
+///  static constexpr CustomSpaceIndex SPACE_INDEX = 1;
 /// };
 /// \endcode
 #[repr(C)]
@@ -83,10 +83,10 @@ pub struct CustomSpace<ConcreteCustomSpace> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CustomSpace_vtable<ConcreteCustomSpace> {
+pub struct CustomSpace_2<ConcreteCustomSpace> {
     pub destroy: unsafe fn(*mut CustomSpace<ConcreteCustomSpace>),
     pub delete: unsafe fn(*mut CustomSpace<ConcreteCustomSpace>),
-    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpace<ConcreteCustomSpace>) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const CustomSpace<ConcreteCustomSpace>) -> bool,
+    pub get_custom_space_index: unsafe fn(*const CustomSpace<ConcreteCustomSpace>) -> CustomSpaceIndex,
+    pub is_compactable: unsafe fn(*const CustomSpace<ConcreteCustomSpace>) -> bool,
     pub _of: std::marker::PhantomData<ConcreteCustomSpace>,
 }

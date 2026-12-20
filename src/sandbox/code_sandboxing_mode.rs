@@ -8,8 +8,9 @@
 ///
 /// Hardware support allows code to run in a sandboxed execution mode. This enum
 /// is used to specify the sandboxing mode that a given unit of code executes in.
-pub type CodeSandboxingMode = u8;
-pub mod code_sandboxing_mode {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CodeSandboxingMode {
     /// When code runs in sandboxed execution mode, it does not write to
     /// out-of-sandbox memory but only to memory inside the sandbox.
     ///
@@ -19,7 +20,18 @@ pub mod code_sandboxing_mode {
     ///
     /// Note: hardware sandboxing support is currently experimental and still
     /// allows a number of other memory regions to be accessed by sandboxed code.
-    pub const kSandboxed: u8 = 0;
+    Sandboxed,
     /// In this mode, code can read and write all process' memory.
-    pub const kUnsandboxed: u8 = 1;
+    Unsandboxed,
+}
+
+impl CodeSandboxingMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn code_sandboxing_mode(number: u8) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }

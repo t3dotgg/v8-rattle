@@ -4,17 +4,255 @@
 //
 // From src/diagnostics/eh-frame.cc, src/diagnostics/eh-frame.h
 
-use crate::copies::lib::__ostream::basic_ostream::ostream;
-use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
+use crate::lib::ostream::basic_ostream;
+use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 use crate::src::codegen::code_desc::CodeDesc;
-use crate::src::codegen::x64::register_x64::{Register, no_reg};
-use crate::src::common::globals::{kInt32Size, kMaxUInt16, kMaxUInt8, kSystemPointerSize};
-use crate::src::copies::base::macros::RoundUp_i32;
-use crate::src::diagnostics::x64::eh_frame_x64::{
-    EhFrameConstants_kCodeAlignmentFactor, EhFrameConstants_kDataAlignmentFactor,
-};
+use crate::src::codegen::x64::register_x64::{NO_REG, Register};
+use crate::src::common::globals::{INT32_SIZE, MAX_UINT16, MAX_UINT8, SYSTEM_POINTER_SIZE};
+use crate::src::copies::base::macros::round_up_x_i32;
+use crate::src::diagnostics::x64::eh_frame_x64::{CODE_ALIGNMENT_FACTOR, DATA_ALIGNMENT_FACTOR};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EhFrameConstants {
+    pub _empty: u8,
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DwarfOpcodes {
+    Nop = 0,
+    AdvanceLoc1 = 2,
+    AdvanceLoc2 = 3,
+    AdvanceLoc4 = 4,
+    RestoreExtended = 6,
+    SameValue = 8,
+    DefCfa = 0x0c,
+    DefCfaRegister = 0x0d,
+    DefCfaOffset = 0x0e,
+    OffsetExtendedSf = 0x11,
+}
+
+pub type DwarfEncodingSpecifiers = u8;
+impl EhFrameConstants {
+    pub const U_DATA4: DwarfEncodingSpecifiers = 3;
+    pub const S_DATA4: DwarfEncodingSpecifiers = 0x0b;
+    pub const PC_REL: DwarfEncodingSpecifiers = 0x10;
+    pub const DATA_REL: DwarfEncodingSpecifiers = 0x30;
+    pub const OMIT: DwarfEncodingSpecifiers = 0xff;
+}
+
+impl DwarfOpcodes {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn dwarf_opcodes(number: u8) -> Self {
+        if !matches!(number, 0 | 2..=4 | 6 | 8 | 12..=14 | 17) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl EhFrameConstants {
+    pub const LOCATION_TAG: i32 = 1;
+
+    pub const LOCATION_MASK: i32 = 0x3f;
+
+    pub const LOCATION_MASK_SIZE: i32 = 6;
+
+    pub const SAVED_REGISTER_TAG: i32 = 2;
+
+    pub const SAVED_REGISTER_MASK: i32 = 0x3f;
+
+    pub const SAVED_REGISTER_MASK_SIZE: i32 = 6;
+
+    pub const FOLLOW_INITIAL_RULE_TAG: i32 = 3;
+
+    pub const FOLLOW_INITIAL_RULE_MASK: i32 = 0x3f;
+
+    pub const FOLLOW_INITIAL_RULE_MASK_SIZE: i32 = 6;
+
+    pub const PROCEDURE_ADDRESS_OFFSET_IN_FDE: i32 = 2 * INT32_SIZE;
+
+    pub const PROCEDURE_SIZE_OFFSET_IN_FDE: i32 = 3 * INT32_SIZE;
+
+    pub const EH_FRAME_TERMINATOR_SIZE: i32 = 4;
+
+    pub const FDE_VERSION_SIZE: i32 = 1;
+
+    pub const FDE_ENCODING_SPECIFIERS_SIZE: i32 = 3;
+
+    pub const EH_FRAME_HDR_VERSION: i32 = 1;
+}
+
+pub static EH_FRAME_HDR_VERSION_STATIC: rt::Const<i32> = rt::Const::new(EhFrameConstants::EH_FRAME_HDR_VERSION);
+
+impl EhFrameConstants {
+    pub const EH_FRAME_HDR_SIZE: i32 = 20;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EhFrameWriter {
+    pub cie_size: i32,
+    pub last_pc_offset: i32,
+    pub writer_state: InternalState,
+    pub base_register: Register,
+    pub base_offset: i32,
+    pub eh_frame_buffer: ZoneVector<u8>,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum InternalState {
+    Undefined,
+    Initialized,
+    Finalized,
+}
+
+impl EhFrameWriter {
+    #[inline]
+    pub unsafe fn increase_base_address_offset(this: *mut Self, base_delta: i32) {
+        Self::set_base_address_offset(this, (*this).base_offset.wrapping_add(base_delta));
+    }
+
+    /// Register saved at location <base_address> + <offset>.
+    /// The <offset> must be a multiple of EhFrameConstants::kDataAlignment.
+    #[inline]
+    pub unsafe fn record_register_saved_to_stack(this: *mut Self, name: Register, offset: i32) {
+        Self::record_register_saved_to_stack_i32(this, Self::register_to_dwarf_code(name), offset);
+    }
+
+    #[inline]
+    pub unsafe fn base_register(this: *const Self) -> Register { (*this).base_register }
+
+    #[inline]
+    pub unsafe fn base_offset(this: *const Self) -> i32 { (*this).base_offset }
+
+    pub const INT32_PLACEHOLDER: u32 = 0xdeadc0de;
+
+    #[inline]
+    pub unsafe fn write_byte(this: *mut Self, value: u8) {
+        ZoneVector::<u8>::push_back_2(&raw mut (*this).eh_frame_buffer, &raw const value);
+    }
+
+    #[inline]
+    pub unsafe fn write_opcode(this: *mut Self, opcode: DwarfOpcodes) { Self::write_byte(this, opcode as u8); }
+
+    #[inline]
+    pub unsafe fn write_bytes(this: *mut Self, start: *const u8, size: i32) {
+        ZoneVector::<u8>::insert_str(
+            &raw mut (*this).eh_frame_buffer,
+            ZoneVector::<u8>::end(&raw mut (*this).eh_frame_buffer),
+            start,
+            start.offset(size as isize),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn write_int16(this: *mut Self, mut value: u16) {
+        Self::write_bytes(this, &raw mut value as *const u8, size_of::<u16>() as i32);
+    }
+
+    #[inline]
+    pub unsafe fn write_int32(this: *mut Self, mut value: u32) {
+        Self::write_bytes(this, &raw mut value as *const u8, size_of::<u32>() as i32);
+    }
+
+    #[inline]
+    pub unsafe fn patch_int32(this: *mut Self, base_offset: i32, value: u32) {
+        write_unaligned_value::<u32>(
+            (ZoneVector::<u8>::data(&raw mut (*this).eh_frame_buffer) as usize).wrapping_add(base_offset as usize),
+            value,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get_procedure_address_offset(this: *const Self) -> i32 {
+        Self::fde_offset(this).wrapping_add(EhFrameConstants::PROCEDURE_ADDRESS_OFFSET_IN_FDE)
+    }
+
+    #[inline]
+    pub unsafe fn get_procedure_size_offset(this: *const Self) -> i32 {
+        Self::fde_offset(this).wrapping_add(EhFrameConstants::PROCEDURE_SIZE_OFFSET_IN_FDE)
+    }
+
+    #[inline]
+    pub unsafe fn eh_frame_offset(this: *const Self) -> i32 {
+        ZoneVector::<u8>::size(&raw const (*this).eh_frame_buffer) as i32
+    }
+
+    #[inline]
+    pub unsafe fn fde_offset(this: *const Self) -> i32 { (*this).cie_size }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EhFrameIterator {
+    pub start: *const u8,
+    pub next: *const u8,
+    pub end: *const u8,
+}
+
+impl EhFrameIterator {
+    #[inline]
+    pub unsafe fn new(start: *const u8, end: *const u8) -> Self { Self { start, next: start, end } }
+
+    #[inline]
+    pub unsafe fn skip_cie(this: *mut Self) {
+        (*this).next = (*this)
+            .next
+            .offset(read_unaligned_value::<u32>((*this).next as usize).wrapping_add(INT32_SIZE as u32) as isize);
+    }
+
+    #[inline]
+    pub unsafe fn skip_to_fde_directives(this: *mut Self) {
+        Self::skip_cie(this);
+        // Skip the FDE header.
+        Self::skip(this, Self::DIRECTIVES_OFFSET_IN_FDE);
+    }
+
+    #[inline]
+    pub unsafe fn skip(this: *mut Self, how_many: i32) { (*this).next = (*this).next.offset(how_many as isize); }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn get_next_uint32(this: *mut Self) -> u32 { Self::get_next_value::<u32>(this) }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn get_next_uint16(this: *mut Self) -> u16 { Self::get_next_value::<u16>(this) }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn get_next_byte(this: *mut Self) -> u8 { Self::get_next_value::<u8>(this) }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn get_next_opcode(this: *mut Self) -> DwarfOpcodes {
+        DwarfOpcodes::dwarf_opcodes(Self::get_next_byte(this))
+    }
+
+    #[inline]
+    pub unsafe fn done(this: *const Self) -> bool { (*this).next == (*this).end }
+
+    #[inline]
+    pub unsafe fn get_current_offset(this: *const Self) -> i32 { rt::ptr_diff((*this).next, (*this).start) as i32 }
+
+    #[inline]
+    pub unsafe fn get_buffer_size(this: *mut Self) -> i32 { rt::ptr_diff((*this).end, (*this).start) as i32 }
+
+    pub const DIRECTIVES_OFFSET_IN_FDE: i32 = 4 * INT32_SIZE + 1;
+
+    #[inline]
+    pub unsafe fn get_next_value<T: Copy>(this: *mut Self) -> T {
+        let result = read_unaligned_value::<T>((*this).next as usize);
+        (*this).next = (*this).next.add(size_of::<T>());
+        result
+    }
+}
 
 impl EhFrameWriter {
     /// The empty frame is a hack to trigger fp-based unwinding in Linux perf
@@ -22,106 +260,102 @@ impl EhFrameWriter {
     ///
     /// It is effectively a valid eh_frame_hdr with an empty look up table.
     ///
-    pub unsafe fn WriteEmptyEhFrame(stream: *mut ostream) {
-        ostream::put(stream, EhFrameConstants::kEhFrameHdrVersion as i8);
+    pub unsafe fn write_empty_eh_frame(stream: *mut basic_ostream) {
+        basic_ostream::put(stream, EhFrameConstants::EH_FRAME_HDR_VERSION as i8);
         // .eh_frame pointer encoding specifier.
-        ostream::put(stream, EhFrameConstants::kSData4 as i8 | EhFrameConstants::kPcRel as i8);
+        basic_ostream::put(stream, EhFrameConstants::S_DATA4 as i8 | EhFrameConstants::PC_REL as i8);
         // Lookup table size encoding.
-        ostream::put(stream, EhFrameConstants::kUData4 as i8);
+        basic_ostream::put(stream, EhFrameConstants::U_DATA4 as i8);
         // Lookup table entries encoding.
-        ostream::put(stream, EhFrameConstants::kSData4 as i8 | EhFrameConstants::kDataRel as i8);
+        basic_ostream::put(stream, EhFrameConstants::S_DATA4 as i8 | EhFrameConstants::DATA_REL as i8);
         // Dummy pointers and 0 entries in the lookup table.
-        let dummy_data: [i8; (EhFrameConstants::kEhFrameHdrSize - 4) as usize] =
-            [0; (EhFrameConstants::kEhFrameHdrSize - 4) as usize];
-        ostream::write(
+        let dummy_data: [i8; (EhFrameConstants::EH_FRAME_HDR_SIZE - 4) as usize] =
+            [0; (EhFrameConstants::EH_FRAME_HDR_SIZE - 4) as usize];
+        basic_ostream::write(
             stream,
             &raw const dummy_data[0],
-            size_of::<[i8; (EhFrameConstants::kEhFrameHdrSize - 4) as usize]>() as isize,
+            size_of::<[i8; (EhFrameConstants::EH_FRAME_HDR_SIZE - 4) as usize]>() as isize,
         );
     }
 
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        (*this).cie_size_ = 0;
-        (*this).last_pc_offset_ = 0;
-        (*this).writer_state_ = eh_frame_writer_internal_state::kUndefined;
-        (*this).base_register_ = no_reg;
-        (*this).base_offset_ = 0;
-        (*this).eh_frame_buffer_ = ZoneVector::<u8>::new(zone);
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
+        (*this).cie_size = 0;
+        (*this).last_pc_offset = 0;
+        (*this).writer_state = InternalState::Undefined;
+        (*this).base_register = NO_REG;
+        (*this).base_offset = 0;
+        (*this).eh_frame_buffer = ZoneVector::<u8>::new(zone);
     }
 
     /// Write the CIE and FDE header. Call it before any other method.
-    pub unsafe fn Initialize(this: *mut Self) {
-        ZoneVector::<u8>::internal_reserve_usize_880ad(&raw mut (*this).eh_frame_buffer_, 128);
-        (*this).writer_state_ = eh_frame_writer_internal_state::kInitialized;
-        Self::WriteCie(this);
-        Self::WriteFdeHeader(this);
+    pub unsafe fn initialize(this: *mut Self) {
+        ZoneVector::<u8>::reserve_3(&raw mut (*this).eh_frame_buffer, 128);
+        (*this).writer_state = InternalState::Initialized;
+        Self::write_cie(this);
+        Self::write_fde_header(this);
     }
 
     /// Write the common information entry, which includes encoding specifiers,
     /// alignment factors, the return address (pseudo) register code and the
     /// directives to construct the initial state of the unwinding table.
-    pub unsafe fn WriteCie(this: *mut Self) {
+    pub unsafe fn write_cie(this: *mut Self) {
         // Placeholder for the size of the CIE.
         let size_offset = Self::eh_frame_offset(this);
-        Self::WriteInt32(this, Self::kInt32Placeholder);
+        Self::write_int32(this, Self::INT32_PLACEHOLDER);
         // CIE identifier and version.
         let record_start_offset = Self::eh_frame_offset(this);
-        Self::WriteInt32(this, EhFrameWriter_WriteCie_kCIEIdentifier as u32);
-        Self::WriteByte(this, EhFrameWriter_WriteCie_kCIEVersion as u8);
+        Self::write_int32(this, CIE_IDENTIFIER as u32);
+        Self::write_byte(this, CIE_VERSION as u8);
         // Augmentation data contents descriptor: LSDA and FDE encoding.
-        Self::WriteBytes(
-            this,
-            &raw const (*EhFrameWriter_WriteCie_kAugmentationString.p())[0],
-            size_of::<[u8; 4]>() as i32,
-        );
+        Self::write_bytes(this, &raw const (*AUGMENTATION_STRING.p())[0], size_of::<[u8; 4]>() as i32);
         // Alignment factors.
-        Self::WriteSLeb128(this, *EhFrameConstants_kCodeAlignmentFactor.p());
-        Self::WriteSLeb128(this, *EhFrameConstants_kDataAlignmentFactor.p());
-        Self::WriteReturnAddressRegisterCode(this);
+        Self::write_s_leb128(this, *CODE_ALIGNMENT_FACTOR.p());
+        Self::write_s_leb128(this, *DATA_ALIGNMENT_FACTOR.p());
+        Self::write_return_address_register_code(this);
         // Augmentation data.
-        Self::WriteULeb128(this, EhFrameWriter_WriteCie_kAugmentationDataSize as u32);
+        Self::write_u_leb128(this, AUGMENTATION_DATA_SIZE as u32);
         // No language-specific data area (LSDA).
-        Self::WriteByte(this, EhFrameConstants::kOmit);
+        Self::write_byte(this, EhFrameConstants::OMIT);
         // FDE pointers encoding.
-        Self::WriteByte(this, EhFrameConstants::kSData4 | EhFrameConstants::kPcRel);
+        Self::write_byte(this, EhFrameConstants::S_DATA4 | EhFrameConstants::PC_REL);
         // Write directives to build the initial state of the unwinding table.
-        Self::WriteInitialStateInCie(this);
-        Self::WritePaddingToAlignedSize(this, Self::eh_frame_offset(this).wrapping_sub(record_start_offset));
+        Self::write_initial_state_in_cie(this);
+        Self::write_padding_to_aligned_size(this, Self::eh_frame_offset(this).wrapping_sub(record_start_offset));
         let record_end_offset = Self::eh_frame_offset(this);
         let encoded_cie_size = record_end_offset.wrapping_sub(record_start_offset);
-        (*this).cie_size_ = record_end_offset.wrapping_sub(size_offset);
+        (*this).cie_size = record_end_offset.wrapping_sub(size_offset);
         // Patch the size of the CIE now that we know it.
-        Self::PatchInt32(this, size_offset, encoded_cie_size as u32);
+        Self::patch_int32(this, size_offset, encoded_cie_size as u32);
     }
 }
 
-pub const EhFrameWriter_WriteCie_kCIEIdentifier: i32 = 0;
+pub const CIE_IDENTIFIER: i32 = 0;
 
-pub const EhFrameWriter_WriteCie_kCIEVersion: i32 = 3;
+pub const CIE_VERSION: i32 = 3;
 
-pub const EhFrameWriter_WriteCie_kAugmentationDataSize: i32 = 2;
+pub const AUGMENTATION_DATA_SIZE: i32 = 2;
 
-pub static EhFrameWriter_WriteCie_kAugmentationString: rt::Const<[u8; 4]> = rt::Const::new([b'z', b'L', b'R', 0]);
+pub static AUGMENTATION_STRING: rt::Const<[u8; 4]> = rt::Const::new([b'z', b'L', b'R', 0]);
 
 impl EhFrameWriter {
     /// Write the header of the function data entry, containing a pointer to the
     /// correspondent CIE and the position and size of the associated routine.
-    pub unsafe fn WriteFdeHeader(this: *mut Self) {
-        // Placeholder for size of the FDE. Will be filled in Finish().
-        Self::WriteInt32(this, Self::kInt32Placeholder);
+    pub unsafe fn write_fde_header(this: *mut Self) {
+        // Placeholder for size of the FDE. Will be filled in finish().
+        Self::write_int32(this, Self::INT32_PLACEHOLDER);
         // Backwards offset to the CIE.
-        Self::WriteInt32(this, (*this).cie_size_.wrapping_add(kInt32Size) as u32);
-        // Placeholder for pointer to procedure. Will be filled in Finish().
-        Self::WriteInt32(this, Self::kInt32Placeholder);
-        // Placeholder for size of the procedure. Will be filled in Finish().
-        Self::WriteInt32(this, Self::kInt32Placeholder);
+        Self::write_int32(this, (*this).cie_size.wrapping_add(INT32_SIZE) as u32);
+        // Placeholder for pointer to procedure. Will be filled in finish().
+        Self::write_int32(this, Self::INT32_PLACEHOLDER);
+        // Placeholder for size of the procedure. Will be filled in finish().
+        Self::write_int32(this, Self::INT32_PLACEHOLDER);
         // No augmentation data.
-        Self::WriteByte(this, 0);
+        Self::write_byte(this, 0);
     }
 
     /// Write the contents of the .eh_frame_hdr section, including encoding
     /// specifiers and the routine => FDE lookup table.
-    pub unsafe fn WriteEhFrameHdr(this: *mut Self, code_size: i32) {
+    pub unsafe fn write_eh_frame_hdr(this: *mut Self, code_size: i32) {
         //
         // In order to calculate offsets in the .eh_frame_hdr, we must know the layout
         // of the DSO generated by perf inject, which is assumed to be the following:
@@ -172,74 +406,74 @@ impl EhFrameWriter {
         //
 
         let eh_frame_size = Self::eh_frame_offset(this);
-        Self::WriteByte(this, EhFrameConstants::kEhFrameHdrVersion as u8);
+        Self::write_byte(this, EhFrameConstants::EH_FRAME_HDR_VERSION as u8);
         // .eh_frame pointer encoding specifier.
-        Self::WriteByte(this, EhFrameConstants::kSData4 | EhFrameConstants::kPcRel);
+        Self::write_byte(this, EhFrameConstants::S_DATA4 | EhFrameConstants::PC_REL);
         // Lookup table size encoding specifier.
-        Self::WriteByte(this, EhFrameConstants::kUData4);
+        Self::write_byte(this, EhFrameConstants::U_DATA4);
         // Lookup table entries encoding specifier.
-        Self::WriteByte(this, EhFrameConstants::kSData4 | EhFrameConstants::kDataRel);
+        Self::write_byte(this, EhFrameConstants::S_DATA4 | EhFrameConstants::DATA_REL);
         // Pointer to .eh_frame, relative to this offset (A -> D in the diagram).
-        Self::WriteInt32(
+        Self::write_int32(
             this,
             eh_frame_size
-                .wrapping_add(EhFrameConstants::kFdeVersionSize)
-                .wrapping_add(EhFrameConstants::kFdeEncodingSpecifiersSize)
+                .wrapping_add(EhFrameConstants::FDE_VERSION_SIZE)
+                .wrapping_add(EhFrameConstants::FDE_ENCODING_SPECIFIERS_SIZE)
                 .wrapping_neg() as u32,
         );
         // Number of entries in the LUT, one for the only routine.
-        Self::WriteInt32(this, 1);
+        Self::write_int32(this, 1);
         // Pointer to the start of the routine, relative to the beginning of the
         // .eh_frame_hdr (B -> F in the diagram).
-        Self::WriteInt32(this, RoundUp_i32(code_size, 8).wrapping_add(eh_frame_size).wrapping_neg() as u32);
+        Self::write_int32(this, round_up_x_i32(code_size, 8).wrapping_add(eh_frame_size).wrapping_neg() as u32);
         // Pointer to the start of the associated FDE, relative to the start of the
         // .eh_frame_hdr (B -> C  in the diagram).
-        Self::WriteInt32(this, eh_frame_size.wrapping_sub((*this).cie_size_).wrapping_neg() as u32);
+        Self::write_int32(this, eh_frame_size.wrapping_sub((*this).cie_size).wrapping_neg() as u32);
     }
 
     /// Write nops until the size reaches a multiple of 8 bytes.
-    pub unsafe fn WritePaddingToAlignedSize(this: *mut Self, unpadded_size: i32) {
-        let padding_size = RoundUp_i32(unpadded_size, kSystemPointerSize as isize).wrapping_sub(unpadded_size);
-        let nop = eh_frame_constants_dwarf_opcodes::kNop;
-        if EhFrameWriter_WritePaddingToAlignedSize_kPadding_guard.begin() {
-            *EhFrameWriter_WritePaddingToAlignedSize_kPadding.start() = [nop, nop, nop, nop, nop, nop, nop, nop];
-            EhFrameWriter_WritePaddingToAlignedSize_kPadding_guard.end();
+    pub unsafe fn write_padding_to_aligned_size(this: *mut Self, unpadded_size: i32) {
+        let padding_size = round_up_x_i32(unpadded_size, SYSTEM_POINTER_SIZE as isize).wrapping_sub(unpadded_size);
+        let nop = DwarfOpcodes::Nop as u8;
+        if WRITE_PADDING_TO_ALIGNED_SIZE_PADDING_GUARD.begin() {
+            *WRITE_PADDING_TO_ALIGNED_SIZE_PADDING.start() = [nop, nop, nop, nop, nop, nop, nop, nop];
+            WRITE_PADDING_TO_ALIGNED_SIZE_PADDING_GUARD.end();
         }
-        Self::WriteBytes(this, &raw const (*EhFrameWriter_WritePaddingToAlignedSize_kPadding.p())[0], padding_size);
+        Self::write_bytes(this, &raw const (*WRITE_PADDING_TO_ALIGNED_SIZE_PADDING.p())[0], padding_size);
     }
 }
 
-pub static EhFrameWriter_WritePaddingToAlignedSize_kPadding: rt::Late<[u8; 8]> = rt::Late::zeroed();
+pub static WRITE_PADDING_TO_ALIGNED_SIZE_PADDING: rt::Late<[u8; 8]> = rt::Late::zeroed();
 
-pub static EhFrameWriter_WritePaddingToAlignedSize_kPadding_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static WRITE_PADDING_TO_ALIGNED_SIZE_PADDING_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl EhFrameWriter {
-    pub unsafe fn AdvanceLocation(this: *mut Self, pc_offset: i32) {
-        let delta = pc_offset.wrapping_sub((*this).last_pc_offset_) as u32;
-        let factored_delta: u32 = rt::div(delta, *EhFrameConstants_kCodeAlignmentFactor.p() as u32);
-        if factored_delta <= EhFrameConstants::kLocationMask as u32 {
-            Self::WriteByte(
+    pub unsafe fn advance_location(this: *mut Self, pc_offset: i32) {
+        let delta = pc_offset.wrapping_sub((*this).last_pc_offset) as u32;
+        let factored_delta: u32 = rt::div(delta, *CODE_ALIGNMENT_FACTOR.p() as u32);
+        if factored_delta <= EhFrameConstants::LOCATION_MASK as u32 {
+            Self::write_byte(
                 this,
-                ((EhFrameConstants::kLocationTag << EhFrameConstants::kLocationMaskSize)
-                    | (factored_delta as i32 & EhFrameConstants::kLocationMask)) as u8,
+                ((EhFrameConstants::LOCATION_TAG << EhFrameConstants::LOCATION_MASK_SIZE)
+                    | (factored_delta as i32 & EhFrameConstants::LOCATION_MASK)) as u8,
             );
-        } else if factored_delta <= kMaxUInt8 as u32 {
-            Self::WriteOpcode(this, eh_frame_constants_dwarf_opcodes::kAdvanceLoc1);
-            Self::WriteByte(this, factored_delta as u8);
-        } else if factored_delta <= kMaxUInt16 as u32 {
-            Self::WriteOpcode(this, eh_frame_constants_dwarf_opcodes::kAdvanceLoc2);
-            Self::WriteInt16(this, factored_delta as u16);
+        } else if factored_delta <= MAX_UINT8 as u32 {
+            Self::write_opcode(this, DwarfOpcodes::AdvanceLoc1);
+            Self::write_byte(this, factored_delta as u8);
+        } else if factored_delta <= MAX_UINT16 as u32 {
+            Self::write_opcode(this, DwarfOpcodes::AdvanceLoc2);
+            Self::write_int16(this, factored_delta as u16);
         } else {
-            Self::WriteOpcode(this, eh_frame_constants_dwarf_opcodes::kAdvanceLoc4);
-            Self::WriteInt32(this, factored_delta);
+            Self::write_opcode(this, DwarfOpcodes::AdvanceLoc4);
+            Self::write_int32(this, factored_delta);
         }
-        (*this).last_pc_offset_ = pc_offset;
+        (*this).last_pc_offset = pc_offset;
     }
 
-    pub unsafe fn SetBaseAddressOffset(this: *mut Self, base_offset: i32) {
-        Self::WriteOpcode(this, eh_frame_constants_dwarf_opcodes::kDefCfaOffset);
-        Self::WriteULeb128(this, base_offset as u32);
-        (*this).base_offset_ = base_offset;
+    pub unsafe fn set_base_address_offset(this: *mut Self, base_offset: i32) {
+        Self::write_opcode(this, DwarfOpcodes::DefCfaOffset);
+        Self::write_u_leb128(this, base_offset as u32);
+        (*this).base_offset = base_offset;
     }
 
     /// The <base_address> is the one to which all <offset>s in SaveRegisterToStack
@@ -247,136 +481,132 @@ impl EhFrameWriter {
     ///
     /// The <base_offset> must be positive or 0.
     ///
-    pub unsafe fn SetBaseAddressRegister(this: *mut Self, base_register: Register) {
-        let code = Self::RegisterToDwarfCode(base_register);
-        Self::WriteOpcode(this, eh_frame_constants_dwarf_opcodes::kDefCfaRegister);
-        Self::WriteULeb128(this, code as u32);
-        (*this).base_register_ = base_register;
+    pub unsafe fn set_base_address_register(this: *mut Self, base_register: Register) {
+        let code = Self::register_to_dwarf_code(base_register);
+        Self::write_opcode(this, DwarfOpcodes::DefCfaRegister);
+        Self::write_u_leb128(this, code as u32);
+        (*this).base_register = base_register;
     }
 
-    pub unsafe fn SetBaseAddressRegisterAndOffset(this: *mut Self, base_register: Register, base_offset: i32) {
-        let code = Self::RegisterToDwarfCode(base_register);
-        Self::WriteOpcode(this, eh_frame_constants_dwarf_opcodes::kDefCfa);
-        Self::WriteULeb128(this, code as u32);
-        Self::WriteULeb128(this, base_offset as u32);
-        (*this).base_offset_ = base_offset;
-        (*this).base_register_ = base_register;
+    pub unsafe fn set_base_address_register_and_offset(this: *mut Self, base_register: Register, base_offset: i32) {
+        let code = Self::register_to_dwarf_code(base_register);
+        Self::write_opcode(this, DwarfOpcodes::DefCfa);
+        Self::write_u_leb128(this, code as u32);
+        Self::write_u_leb128(this, base_offset as u32);
+        (*this).base_offset = base_offset;
+        (*this).base_register = base_register;
     }
 
     /// Directly accepts a DWARF register code, needed for
     /// handling pseudo-registers on some platforms.
-    pub unsafe fn RecordRegisterSavedToStack(this: *mut Self, dwarf_register_code: i32, offset: i32) {
-        let factored_offset: i32 = rt::div(offset, *EhFrameConstants_kDataAlignmentFactor.p());
+    pub unsafe fn record_register_saved_to_stack_i32(this: *mut Self, dwarf_register_code: i32, offset: i32) {
+        let factored_offset: i32 = rt::div(offset, *DATA_ALIGNMENT_FACTOR.p());
         if factored_offset >= 0 {
-            Self::WriteByte(
+            Self::write_byte(
                 this,
-                ((EhFrameConstants::kSavedRegisterTag << EhFrameConstants::kSavedRegisterMaskSize)
-                    | (dwarf_register_code & EhFrameConstants::kSavedRegisterMask)) as u8,
+                ((EhFrameConstants::SAVED_REGISTER_TAG << EhFrameConstants::SAVED_REGISTER_MASK_SIZE)
+                    | (dwarf_register_code & EhFrameConstants::SAVED_REGISTER_MASK)) as u8,
             );
-            Self::WriteULeb128(this, factored_offset as u32);
+            Self::write_u_leb128(this, factored_offset as u32);
         } else {
-            Self::WriteOpcode(this, eh_frame_constants_dwarf_opcodes::kOffsetExtendedSf);
-            Self::WriteULeb128(this, dwarf_register_code as u32);
-            Self::WriteSLeb128(this, factored_offset);
+            Self::write_opcode(this, DwarfOpcodes::OffsetExtendedSf);
+            Self::write_u_leb128(this, dwarf_register_code as u32);
+            Self::write_s_leb128(this, factored_offset);
         }
     }
 
     /// The register has not been modified from the previous frame.
-    pub unsafe fn RecordRegisterNotModified_Register(this: *mut Self, name: Register) {
-        Self::RecordRegisterNotModified(this, Self::RegisterToDwarfCode(name));
+    pub unsafe fn record_register_not_modified(this: *mut Self, name: Register) {
+        Self::record_register_not_modified_i32(this, Self::register_to_dwarf_code(name));
     }
 
-    pub unsafe fn RecordRegisterNotModified(this: *mut Self, dwarf_register_code: i32) {
-        Self::WriteOpcode(this, eh_frame_constants_dwarf_opcodes::kSameValue);
-        Self::WriteULeb128(this, dwarf_register_code as u32);
+    pub unsafe fn record_register_not_modified_i32(this: *mut Self, dwarf_register_code: i32) {
+        Self::write_opcode(this, DwarfOpcodes::SameValue);
+        Self::write_u_leb128(this, dwarf_register_code as u32);
     }
 
     /// The register follows the rule defined in the CIE.
-    pub unsafe fn RecordRegisterFollowsInitialRule_Register(this: *mut Self, name: Register) {
-        Self::RecordRegisterFollowsInitialRule(this, Self::RegisterToDwarfCode(name));
+    pub unsafe fn record_register_follows_initial_rule(this: *mut Self, name: Register) {
+        Self::record_register_follows_initial_rule_i32(this, Self::register_to_dwarf_code(name));
     }
 
-    pub unsafe fn RecordRegisterFollowsInitialRule(this: *mut Self, dwarf_register_code: i32) {
-        if dwarf_register_code <= EhFrameConstants::kFollowInitialRuleMask {
-            Self::WriteByte(
+    pub unsafe fn record_register_follows_initial_rule_i32(this: *mut Self, dwarf_register_code: i32) {
+        if dwarf_register_code <= EhFrameConstants::FOLLOW_INITIAL_RULE_MASK {
+            Self::write_byte(
                 this,
-                ((EhFrameConstants::kFollowInitialRuleTag << EhFrameConstants::kFollowInitialRuleMaskSize)
-                    | (dwarf_register_code & EhFrameConstants::kFollowInitialRuleMask)) as u8,
+                ((EhFrameConstants::FOLLOW_INITIAL_RULE_TAG << EhFrameConstants::FOLLOW_INITIAL_RULE_MASK_SIZE)
+                    | (dwarf_register_code & EhFrameConstants::FOLLOW_INITIAL_RULE_MASK)) as u8,
             );
         } else {
-            Self::WriteOpcode(this, eh_frame_constants_dwarf_opcodes::kRestoreExtended);
-            Self::WriteULeb128(this, dwarf_register_code as u32);
+            Self::write_opcode(this, DwarfOpcodes::RestoreExtended);
+            Self::write_u_leb128(this, dwarf_register_code as u32);
         }
     }
 
-    pub unsafe fn Finish(this: *mut Self, code_size: i32) {
-        Self::WritePaddingToAlignedSize(
+    pub unsafe fn finish(this: *mut Self, code_size: i32) {
+        Self::write_padding_to_aligned_size(
             this,
-            Self::eh_frame_offset(this).wrapping_sub(Self::fde_offset(this)).wrapping_sub(kInt32Size),
+            Self::eh_frame_offset(this).wrapping_sub(Self::fde_offset(this)).wrapping_sub(INT32_SIZE),
         );
         // Write the size of the FDE now that we know it.
         // The encoded size does not include the size field itself.
         let encoded_fde_size =
-            Self::eh_frame_offset(this).wrapping_sub(Self::fde_offset(this)).wrapping_sub(kInt32Size);
-        Self::PatchInt32(this, Self::fde_offset(this), encoded_fde_size as u32);
+            Self::eh_frame_offset(this).wrapping_sub(Self::fde_offset(this)).wrapping_sub(INT32_SIZE);
+        Self::patch_int32(this, Self::fde_offset(this), encoded_fde_size as u32);
         // Write size and offset to procedure.
-        Self::PatchInt32(
+        Self::patch_int32(
             this,
-            Self::GetProcedureAddressOffset(this),
-            RoundUp_i32(code_size, 8).wrapping_add(Self::GetProcedureAddressOffset(this)).wrapping_neg() as u32,
+            Self::get_procedure_address_offset(this),
+            round_up_x_i32(code_size, 8).wrapping_add(Self::get_procedure_address_offset(this)).wrapping_neg() as u32,
         );
-        Self::PatchInt32(this, Self::GetProcedureSizeOffset(this), code_size as u32);
+        Self::patch_int32(this, Self::get_procedure_size_offset(this), code_size as u32);
         // Terminate the .eh_frame.
-        Self::WriteBytes(
-            this,
-            &raw const (*EhFrameWriter_Finish_kTerminator.p())[0],
-            EhFrameConstants::kEhFrameTerminatorSize,
-        );
-        Self::WriteEhFrameHdr(this, code_size);
-        (*this).writer_state_ = eh_frame_writer_internal_state::kFinalized;
+        Self::write_bytes(this, &raw const (*FINISH_TERMINATOR.p())[0], EhFrameConstants::EH_FRAME_TERMINATOR_SIZE);
+        Self::write_eh_frame_hdr(this, code_size);
+        (*this).writer_state = InternalState::Finalized;
     }
 }
 
 /// Terminate the .eh_frame.
-pub static EhFrameWriter_Finish_kTerminator: rt::Const<[u8; EhFrameConstants::kEhFrameTerminatorSize as usize]> =
+pub static FINISH_TERMINATOR: rt::Const<[u8; EhFrameConstants::EH_FRAME_TERMINATOR_SIZE as usize]> =
     rt::Const::new(rt::zeroed());
 
 impl EhFrameWriter {
-    /// Remember to call Finish() before GetEhFrame().
+    /// Remember to call finish() before get_eh_frame().
     ///
     /// The EhFrameWriter instance owns the buffer pointed by
     /// CodeDesc::unwinding_info, and must outlive any use of the CodeDesc.
     ///
-    pub unsafe fn GetEhFrame(this: *mut Self, desc: *mut CodeDesc) {
-        (*desc).unwinding_info_size = ZoneVector::<u8>::size(&raw const (*this).eh_frame_buffer_) as i32;
-        (*desc).unwinding_info = ZoneVector::<u8>::data(&raw mut (*this).eh_frame_buffer_);
+    pub unsafe fn get_eh_frame(this: *mut Self, desc: *mut CodeDesc) {
+        (*desc).unwinding_info_size = ZoneVector::<u8>::size(&raw const (*this).eh_frame_buffer) as i32;
+        (*desc).unwinding_info = ZoneVector::<u8>::data(&raw mut (*this).eh_frame_buffer);
     }
 
-    pub unsafe fn WriteULeb128(this: *mut Self, mut value: u32) {
+    pub unsafe fn write_u_leb128(this: *mut Self, mut value: u32) {
         loop {
             let mut chunk = (value & 0x7F) as u8;
             value >>= 7;
             if value != 0 {
                 chunk |= 0x80;
             }
-            Self::WriteByte(this, chunk);
+            Self::write_byte(this, chunk);
             if value == 0 {
                 break;
             }
         }
     }
 
-    pub unsafe fn WriteSLeb128(this: *mut Self, mut value: i32) {
+    pub unsafe fn write_s_leb128(this: *mut Self, mut value: i32) {
         let mut done = false;
         loop {
             let mut chunk = (value & 0x7F) as u8;
             value >>= 7;
-            done = (value == 0 && (chunk as i32 & EhFrameWriter_WriteSLeb128_kSignBitMask) == 0)
-                || (value == -1 && (chunk as i32 & EhFrameWriter_WriteSLeb128_kSignBitMask) != 0);
+            done = (value == 0 && (chunk as i32 & SIGN_BIT_MASK) == 0)
+                || (value == -1 && (chunk as i32 & SIGN_BIT_MASK) != 0);
             if !done {
                 chunk |= 0x80;
             }
-            Self::WriteByte(this, chunk);
+            Self::write_byte(this, chunk);
             if done {
                 break;
             }
@@ -384,33 +614,33 @@ impl EhFrameWriter {
     }
 }
 
-pub const EhFrameWriter_WriteSLeb128_kSignBitMask: i32 = 0x40;
+pub const SIGN_BIT_MASK: i32 = 0x40;
 
 impl EhFrameIterator {
-    pub unsafe fn GetNextULeb128(this: *mut Self) -> u32 {
+    pub unsafe fn get_next_u_leb128(this: *mut Self) -> u32 {
         let mut size: i32 = 0;
-        let result = Self::DecodeULeb128((*this).next_, &raw mut size);
-        (*this).next_ = (*this).next_.offset(size as isize);
+        let result = Self::decode_u_leb128((*this).next, &raw mut size);
+        (*this).next = (*this).next.offset(size as isize);
         result
     }
 
-    pub unsafe fn GetNextSLeb128(this: *mut Self) -> i32 {
+    pub unsafe fn get_next_s_leb128(this: *mut Self) -> i32 {
         let mut size: i32 = 0;
-        let result = Self::DecodeSLeb128((*this).next_, &raw mut size);
-        (*this).next_ = (*this).next_.offset(size as isize);
+        let result = Self::decode_s_leb128((*this).next, &raw mut size);
+        (*this).next = (*this).next.offset(size as isize);
         result
     }
 
-    pub unsafe fn DecodeULeb128(encoded: *const u8, encoded_size: *mut i32) -> u32 {
+    pub unsafe fn decode_u_leb128(encoded: *const u8, encoded_size: *mut i32) -> u32 {
         let mut current = encoded;
         let mut result: u32 = 0;
         let mut shift: i32 = 0;
         loop {
             result |= ((*current & 0x7F) as i32).wrapping_shl(shift as u32) as u32;
             shift = shift.wrapping_add(7);
-            let is_1 = *current >= 128;
+            let is = *current >= 128;
             current = current.add(1);
-            if !is_1 {
+            if !is {
                 break;
             }
         }
@@ -418,7 +648,7 @@ impl EhFrameIterator {
         result
     }
 
-    pub unsafe fn DecodeSLeb128(encoded: *const u8, encoded_size: *mut i32) -> i32 {
+    pub unsafe fn decode_s_leb128(encoded: *const u8, encoded_size: *mut i32) -> i32 {
         let mut current = encoded;
         let mut result: i32 = 0;
         let mut shift: i32 = 0;
@@ -433,7 +663,7 @@ impl EhFrameIterator {
             }
         }
         // Sign extend the result if the last chunk has the sign bit set.
-        if (chunk & EhFrameIterator_DecodeSLeb128_kSignBitMask) != 0 {
+        if (chunk & DECODE_S_LEB128_SIGN_BIT_MASK) != 0 {
             result |= (!0u64).wrapping_shl(shift as u32) as i32;
         }
         *encoded_size = rt::ptr_diff(current, encoded) as i32;
@@ -441,230 +671,4 @@ impl EhFrameIterator {
     }
 }
 
-pub const EhFrameIterator_DecodeSLeb128_kSignBitMask: u8 = 0x40;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EhFrameConstants {
-    pub _empty: u8,
-}
-
-pub type EhFrameConstants_DwarfOpcodes = u8;
-pub mod eh_frame_constants_dwarf_opcodes {
-    pub const kNop: u8 = 0;
-    pub const kAdvanceLoc1: u8 = 2;
-    pub const kAdvanceLoc2: u8 = 3;
-    pub const kAdvanceLoc4: u8 = 4;
-    pub const kRestoreExtended: u8 = 6;
-    pub const kSameValue: u8 = 8;
-    pub const kDefCfa: u8 = 0x0c;
-    pub const kDefCfaRegister: u8 = 0x0d;
-    pub const kDefCfaOffset: u8 = 0x0e;
-    pub const kOffsetExtendedSf: u8 = 0x11;
-}
-
-pub type EhFrameConstants_DwarfEncodingSpecifiers = u8;
-impl EhFrameConstants {
-    pub const kUData4: EhFrameConstants_DwarfEncodingSpecifiers = 3;
-    pub const kSData4: EhFrameConstants_DwarfEncodingSpecifiers = 0x0b;
-    pub const kPcRel: EhFrameConstants_DwarfEncodingSpecifiers = 0x10;
-    pub const kDataRel: EhFrameConstants_DwarfEncodingSpecifiers = 0x30;
-    pub const kOmit: EhFrameConstants_DwarfEncodingSpecifiers = 0xff;
-
-    pub const kLocationTag: i32 = 1;
-
-    pub const kLocationMask: i32 = 0x3f;
-
-    pub const kLocationMaskSize: i32 = 6;
-
-    pub const kSavedRegisterTag: i32 = 2;
-
-    pub const kSavedRegisterMask: i32 = 0x3f;
-
-    pub const kSavedRegisterMaskSize: i32 = 6;
-
-    pub const kFollowInitialRuleTag: i32 = 3;
-
-    pub const kFollowInitialRuleMask: i32 = 0x3f;
-
-    pub const kFollowInitialRuleMaskSize: i32 = 6;
-
-    pub const kProcedureAddressOffsetInFde: i32 = 2 * kInt32Size;
-
-    pub const kProcedureSizeOffsetInFde: i32 = 3 * kInt32Size;
-
-    pub const kEhFrameTerminatorSize: i32 = 4;
-
-    pub const kFdeVersionSize: i32 = 1;
-
-    pub const kFdeEncodingSpecifiersSize: i32 = 3;
-
-    pub const kEhFrameHdrVersion: i32 = 1;
-}
-
-pub static EhFrameConstants_kEhFrameHdrVersion_: rt::Const<i32> = rt::Const::new(EhFrameConstants::kEhFrameHdrVersion);
-
-impl EhFrameConstants {
-    pub const kEhFrameHdrSize: i32 = 20;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EhFrameWriter {
-    pub cie_size_: i32,
-    pub last_pc_offset_: i32,
-    pub writer_state_: EhFrameWriter_InternalState,
-    pub base_register_: Register,
-    pub base_offset_: i32,
-    pub eh_frame_buffer_: ZoneVector<u8>,
-}
-
-impl EhFrameWriter {
-    #[inline]
-    pub unsafe fn IncreaseBaseAddressOffset(this: *mut Self, base_delta: i32) {
-        Self::SetBaseAddressOffset(this, (*this).base_offset_.wrapping_add(base_delta));
-    }
-
-    /// Register saved at location <base_address> + <offset>.
-    /// The <offset> must be a multiple of EhFrameConstants::kDataAlignment.
-    #[inline]
-    pub unsafe fn RecordRegisterSavedToStack_Register(this: *mut Self, name: Register, offset: i32) {
-        Self::RecordRegisterSavedToStack(this, Self::RegisterToDwarfCode(name), offset);
-    }
-
-    #[inline]
-    pub unsafe fn base_register(this: *const Self) -> Register { (*this).base_register_ }
-
-    #[inline]
-    pub unsafe fn base_offset(this: *const Self) -> i32 { (*this).base_offset_ }
-}
-
-pub type EhFrameWriter_InternalState = i32;
-pub mod eh_frame_writer_internal_state {
-    pub const kUndefined: i32 = 0;
-    pub const kInitialized: i32 = 1;
-    pub const kFinalized: i32 = 2;
-}
-
-impl EhFrameWriter {
-    pub const kInt32Placeholder: u32 = 0xdeadc0de;
-
-    #[inline]
-    pub unsafe fn WriteByte(this: *mut Self, value: u8) {
-        ZoneVector::<u8>::internal_push_back_T_13f07(&raw mut (*this).eh_frame_buffer_, &raw const value);
-    }
-
-    #[inline]
-    pub unsafe fn WriteOpcode(this: *mut Self, opcode: EhFrameConstants_DwarfOpcodes) { Self::WriteByte(this, opcode); }
-
-    #[inline]
-    pub unsafe fn WriteBytes(this: *mut Self, start: *const u8, size: i32) {
-        ZoneVector::<u8>::insert_const_u8_ptr_4284(
-            &raw mut (*this).eh_frame_buffer_,
-            ZoneVector::<u8>::end(&raw mut (*this).eh_frame_buffer_),
-            start,
-            start.offset(size as isize),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn WriteInt16(this: *mut Self, mut value: u16) {
-        Self::WriteBytes(this, &raw mut value as *const u8, size_of::<u16>() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn WriteInt32(this: *mut Self, mut value: u32) {
-        Self::WriteBytes(this, &raw mut value as *const u8, size_of::<u32>() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn PatchInt32(this: *mut Self, base_offset: i32, value: u32) {
-        base_WriteUnalignedValue_usize_T_53_e5471::<u32>(
-            (ZoneVector::<u8>::data(&raw mut (*this).eh_frame_buffer_) as usize).wrapping_add(base_offset as usize),
-            value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetProcedureAddressOffset(this: *const Self) -> i32 {
-        Self::fde_offset(this).wrapping_add(EhFrameConstants::kProcedureAddressOffsetInFde)
-    }
-
-    #[inline]
-    pub unsafe fn GetProcedureSizeOffset(this: *const Self) -> i32 {
-        Self::fde_offset(this).wrapping_add(EhFrameConstants::kProcedureSizeOffsetInFde)
-    }
-
-    #[inline]
-    pub unsafe fn eh_frame_offset(this: *const Self) -> i32 {
-        ZoneVector::<u8>::size(&raw const (*this).eh_frame_buffer_) as i32
-    }
-
-    #[inline]
-    pub unsafe fn fde_offset(this: *const Self) -> i32 { (*this).cie_size_ }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EhFrameIterator {
-    pub start_: *const u8,
-    pub next_: *const u8,
-    pub end_: *const u8,
-}
-
-impl EhFrameIterator {
-    #[inline]
-    pub unsafe fn new(start: *const u8, end: *const u8) -> Self { Self { start_: start, next_: start, end_: end } }
-
-    #[inline]
-    pub unsafe fn SkipCie(this: *mut Self) {
-        (*this).next_ = (*this).next_.offset(
-            base_ReadUnalignedValue_usize_28_77a81::<u32>((*this).next_ as usize).wrapping_add(kInt32Size as u32)
-                as isize,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn SkipToFdeDirectives(this: *mut Self) {
-        Self::SkipCie(this);
-        // Skip the FDE header.
-        Self::Skip(this, Self::kDirectivesOffsetInFde);
-    }
-
-    #[inline]
-    pub unsafe fn Skip(this: *mut Self, how_many: i32) { (*this).next_ = (*this).next_.offset(how_many as isize); }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn GetNextUInt32(this: *mut Self) -> u32 { Self::GetNextValue::<u32>(this) }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn GetNextUInt16(this: *mut Self) -> u16 { Self::GetNextValue::<u16>(this) }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn GetNextByte(this: *mut Self) -> u8 { Self::GetNextValue::<u8>(this) }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn GetNextOpcode(this: *mut Self) -> EhFrameConstants_DwarfOpcodes { Self::GetNextByte(this) }
-
-    #[inline]
-    pub unsafe fn Done(this: *const Self) -> bool { (*this).next_ == (*this).end_ }
-
-    #[inline]
-    pub unsafe fn GetCurrentOffset(this: *const Self) -> i32 { rt::ptr_diff((*this).next_, (*this).start_) as i32 }
-
-    #[inline]
-    pub unsafe fn GetBufferSize(this: *mut Self) -> i32 { rt::ptr_diff((*this).end_, (*this).start_) as i32 }
-
-    pub const kDirectivesOffsetInFde: i32 = 4 * kInt32Size + 1;
-
-    #[inline]
-    pub unsafe fn GetNextValue<T: Copy>(this: *mut Self) -> T {
-        let result = base_ReadUnalignedValue_usize_28_77a81::<T>((*this).next_ as usize);
-        (*this).next_ = (*this).next_.add(size_of::<T>());
-        result
-    }
-}
+pub const DECODE_S_LEB128_SIGN_BIT_MASK: u8 = 0x40;

@@ -4,55 +4,135 @@
 //
 // From src/objects/bytecode-array-inl.h, src/objects/bytecode-array.cc, src/objects/bytecode-array.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_internal::MB;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
-use crate::lib::sstream::stringstream;
+use crate::lib::iomanip::{print___iom_t6, setw};
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::sstream::basic_stringstream;
 use crate::lib::string::basic_string;
 use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::bit_field::{BitField_bool_0_1, BitField_bool_1_1, base_kShift_185f4, base_kShift_41d33};
-use crate::src::base::string_format::{JSONEscaped, op_shl};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BitFieldBool0U32, BitFieldBool1U32};
+use crate::src::base::string_format::{JSONEscaped, print_json_escaped};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::codegen::source_position_table::SourcePositionTableIterator;
+use crate::src::codegen::source_position_table::{FunctionEntryFilter, IterationFilter, SourcePositionTableIterator};
 use crate::src::common::globals::{
-    AcquireLoadTag, ReleaseStoreTag, kAcquireLoad, kObjectAlignmentMask, kSystemPointerSize, kSystemPointerSizeLog2,
+    ACQUIRE_LOAD, AcquireLoadTag, ReleaseStoreTag, SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_LOG2, object_pointer_align,
 };
+use crate::src::copies::lib::ostream::endl;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
 use crate::src::heap::heap::Heap;
 use crate::src::interpreter::bytecode_array_iterator::{
-    BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsets_iterator,
+    BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsetsIterator,
 };
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::interpreter::bytecodes::Bytecodes;
+use crate::src::objects::api_callbacks::{Construct, New};
 use crate::src::objects::bit_field_group::BitFieldGroup;
-use crate::src::objects::casting::{
-    TryCast_3535, TryCast_TrustedByteArray_721d, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-    internal_TrustedCast_T_SourceLocation_390_44d53, internal_TrustedCast_Tagged_Object_SourceLocation_390_e337f,
-};
-use crate::src::objects::fixed_array::{TaggedArrayBase_bb52, TrustedFixedArray};
+use crate::src::objects::casting::{cast, trusted_cast, try_cast_tagged_union};
+use crate::src::objects::fixed_array::{TaggedArrayBaseTrustedFixedArray, TrustedFixedArray};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{
-    ByteArray, PrimitiveArrayBase, PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
+    ByteArray, PrimitiveArrayBase, PrimitiveArrayBaseTrustedByteArray, TrustedByteArray,
 };
-use crate::src::objects::heap_object::{AllocationWitness, HeapObject, IsByteArray, IsTrustedByteArray};
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::heap_object::{AllocationWitness, HeapObject, is_byte_array, is_trusted_byte_array};
+use crate::src::objects::objects::{CastTraitsTrustedByteArray, CastTraitsTrustedFixedArray, Object, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
 use crate::src::objects::tagged::{
-    Tagged_Object, Tagged_Union_Smi_TrustedByteArray, Tagged_Union_Smi_TrustedFixedArray, internal_Tagged_c3d49,
+    Tagged, TaggedObject, TaggedSmi, TaggedSmiUnionTrustedByteArray, TaggedSmiUnionTrustedFixedArray,
 };
 use crate::src::objects::tagged_field::{
-    TaggedMember, TaggedMember_3362, TaggedMember_7b52, TaggedMember_TrustedByteArray_f465,
+    TaggedMember, TaggedMemberSmiTrustedByteArray, TaggedMemberTrustedByteArray, TaggedMemberTrustedFixedArray,
 };
 use crate::src::objects::trusted_object::ExposedTrustedObject;
+use crate::src::objects::union::Union;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
-use crate::src::sandbox::trusted_pointer_tag::kBytecodeArrayTrustedPointerTag;
-use crate::src::utils::memcopy::CopyBytes;
+use crate::src::sandbox::trusted_pointer_tag::BYTECODE_ARRAY_TRUSTED_POINTER_TAG;
+use crate::src::utils::memcopy::copy_bytes;
 use rt::offset_of;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeArray {
+    pub base: ExposedTrustedObject,
+    pub length: TaggedMember<Smi>,
+    pub wrapper: TaggedMember<BytecodeWrapper>,
+    pub source_position_table: TaggedMemberSmiTrustedByteArray,
+    pub handler_table: TaggedMemberTrustedByteArray,
+    pub constant_pool: TaggedMemberTrustedFixedArray,
+    pub frame_size: i32,
+    pub parameter_size: u16,
+    pub max_arguments: u16,
+    pub incoming_new_target_or_generator_register: i32,
+    pub flexible_array_member_data: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CoverageFlags {
+    pub base: BitFieldGroup<CoverageFlags, u32>,
+}
+
+impl CoverageFlags {
+    #[inline]
+    pub unsafe fn coverage_enabled(self) -> bool {
+        self.base.get::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_coverage_enabled(self, value: bool) -> Self {
+        self.base.with::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn block_coverage_enabled(self) -> bool {
+        self.base.get::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_block_coverage_enabled(self, value: bool) -> Self {
+        self.base.with::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+
+    #[inline]
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
+}
+
+impl BytecodeArray {
+    #[inline]
+    pub unsafe fn size_for(length: i32) -> i32 { object_pointer_align!(Self::HEADER_SIZE.wrapping_add(length)) }
+
+    /// Maximal memory consumption for a single BytecodeArray.
+    pub const MAX_SIZE: i32 = 512 * MB;
+
+    #[inline]
+    pub unsafe fn bytes_const(this: *const Self) -> *const [u8; 0] { &raw const (*this).flexible_array_member_data }
+
+    #[inline]
+    pub unsafe fn bytes(this: *mut Self) -> *mut [u8; 0] { &raw mut (*this).flexible_array_member_data }
+}
+
+impl New<u32> for CoverageFlags {
+    #[inline(always)]
+    unsafe fn new(p1: u32) -> Self { CoverageFlags::from_u32(p1) }
+}
+
+impl BytecodeArray {
+    pub const HEADER_SIZE: i32 = 40;
+
+    pub const MAX_LENGTH: i32 = Self::MAX_SIZE - Self::HEADER_SIZE;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeWrapper {
+    pub base: Struct,
+    pub bytecode: TrustedPointerMember<BytecodeArray>,
+}
 
 impl BytecodeArray {
     // Include the non-inl header before the rest of the headers.
@@ -61,33 +141,27 @@ impl BytecodeArray {
 
     /// The length of this bytecode array, in bytes.
     #[inline]
-    pub unsafe fn length(this: *const Self) -> i32 { (*this).length_.internal_load_const_f32e3().value() }
+    pub unsafe fn length(this: *const Self) -> i32 { (*this).length.load_smi().value() }
 
     #[inline]
-    pub unsafe fn length_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> i32 {
-        <TaggedMember<Smi>>::internal_Acquire_Load_const_11e33(&raw const (*this).length_).value()
+    pub unsafe fn length_with_tag(this: *const Self, tag: AcquireLoadTag) -> i32 {
+        <TaggedMember<Smi>>::acquire_load_smi(&raw const (*this).length).value()
     }
 
     #[inline]
     pub unsafe fn set_length(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_no_write_barrier_Tagged_Smi(&raw mut (*this).length_, Smi::FromInt(value));
+        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(&raw mut (*this).length, Smi::from_int(value));
     }
 
     /// The handler table contains offsets of exception handlers.
     #[inline]
-    pub unsafe fn handler_table(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray> {
-        (*this).handler_table_.internal_load_const_c9841()
-    }
+    pub unsafe fn handler_table(this: *const Self) -> Tagged<TrustedByteArray> { (*this).handler_table.load() }
 
     /// The handler table contains offsets of exception handlers.
     #[inline]
-    pub unsafe fn set_handler_table(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<TrustedByteArray>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_TrustedByteArray_f465::internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
-            &raw mut (*this).handler_table_,
+    pub unsafe fn set_handler_table(this: *mut Self, value: Tagged<TrustedByteArray>, mode: WriteBarrierMode) {
+        TaggedMemberTrustedByteArray::store(
+            &raw mut (*this).handler_table,
             &raw mut (*this).base.base.base,
             value,
             mode,
@@ -95,18 +169,12 @@ impl BytecodeArray {
     }
 
     #[inline]
-    pub unsafe fn constant_pool(this: *const Self) -> internal_Tagged_c3d49<TrustedFixedArray> {
-        (*this).constant_pool_.internal_load_const_c9841()
-    }
+    pub unsafe fn constant_pool(this: *const Self) -> Tagged<TrustedFixedArray> { (*this).constant_pool.load() }
 
     #[inline]
-    pub unsafe fn set_constant_pool(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<TrustedFixedArray>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_7b52::internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
-            &raw mut (*this).constant_pool_,
+    pub unsafe fn set_constant_pool(this: *mut Self, value: Tagged<TrustedFixedArray>, mode: WriteBarrierMode) {
+        TaggedMemberTrustedFixedArray::store(
+            &raw mut (*this).constant_pool,
             &raw mut (*this).base.base.base,
             value,
             mode,
@@ -120,18 +188,11 @@ impl BytecodeArray {
     /// BytecodeArray needs to be referenced alongside other tagged pointer
     /// references (so for example inside a FixedArray).
     #[inline]
-    pub unsafe fn wrapper(this: *const Self) -> internal_Tagged_c3d49<BytecodeWrapper> {
-        (*this).wrapper_.internal_load_const_2c95f()
-    }
+    pub unsafe fn wrapper(this: *const Self) -> Tagged<BytecodeWrapper> { (*this).wrapper.load() }
 
     #[inline]
-    pub unsafe fn set_wrapper(this: *mut Self, value: internal_Tagged_c3d49<BytecodeWrapper>, mode: WriteBarrierMode) {
-        <TaggedMember<BytecodeWrapper>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).wrapper_,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+    pub unsafe fn set_wrapper(this: *mut Self, value: Tagged<BytecodeWrapper>, mode: WriteBarrierMode) {
+        <TaggedMember<BytecodeWrapper>>::store(&raw mut (*this).wrapper, &raw mut (*this).base.base.base, value, mode);
     }
 
     /// Source position table. Can contain:
@@ -142,14 +203,18 @@ impl BytecodeArray {
     /// never have source positions, e.g. native functions).
     /// * TrustedByteArray (if source positions were collected for the bytecode)
     #[inline]
-    pub unsafe fn source_position_table(
+    pub unsafe fn source_position_table_with_acquire_load_tag(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<TrustedByteArray> {
-        internal_TrustedCast_T_SourceLocation_390_44d53::<TrustedByteArray, TrustedByteArray>(
-            TaggedMember_3362::internal_Acquire_Load_const_25723(&raw const (*this).source_position_table_),
-            SourceLocation::CurrentIfDebug(),
-        )
+    ) -> Tagged<TrustedByteArray> {
+        trusted_cast::<
+            TaggedSmiUnionTrustedByteArray,
+            Tagged<TrustedByteArray>,
+            TrustedByteArray,
+            Union<Smi, TrustedByteArray>,
+        >(TaggedMemberSmiTrustedByteArray::acquire_load::<TaggedSmiUnionTrustedByteArray>(
+            &raw const (*this).source_position_table,
+        ))
     }
 
     /// Source position table. Can contain:
@@ -162,14 +227,14 @@ impl BytecodeArray {
     #[inline]
     pub unsafe fn set_source_position_table(
         this: *mut Self,
-        value: internal_Tagged_c3d49<TrustedByteArray>,
+        value: Tagged<TrustedByteArray>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_3362::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_ba59f(
-            &raw mut (*this).source_position_table_,
+        TaggedMemberSmiTrustedByteArray::release_store::<TaggedSmiUnionTrustedByteArray>(
+            &raw mut (*this).source_position_table,
             &raw mut (*this).base.base.base,
-            Tagged_Union_Smi_TrustedByteArray::internal_new_T_674_97d97::<TrustedByteArray>(value),
+            TaggedSmiUnionTrustedByteArray::from_tagged::<TrustedByteArray>(value),
             mode,
         );
     }
@@ -182,8 +247,8 @@ impl BytecodeArray {
     /// never have source positions, e.g. native functions).
     /// * TrustedByteArray (if source positions were collected for the bytecode)
     #[inline]
-    pub unsafe fn has_source_position_table(this: *const Self, p1: AcquireLoadTag) -> bool {
-        IsTrustedByteArray(Self::raw_source_position_table(this, kAcquireLoad).base)
+    pub unsafe fn has_source_position_table_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> bool {
+        is_trusted_byte_array(Self::raw_source_position_table(this, ACQUIRE_LOAD).base)
     }
 
     /// Source position table. Can contain:
@@ -195,9 +260,9 @@ impl BytecodeArray {
     /// * TrustedByteArray (if source positions were collected for the bytecode)
     #[inline]
     pub unsafe fn clear_source_position_table(this: *mut Self, p1: ReleaseStoreTag) {
-        TaggedMember_3362::internal_Release_Store_no_write_barrier_T_e8799(
-            &raw mut (*this).source_position_table_,
-            Tagged_Union_Smi_TrustedByteArray::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
+        TaggedMemberSmiTrustedByteArray::release_store_no_write_barrier(
+            &raw mut (*this).source_position_table,
+            TaggedSmiUnionTrustedByteArray::from_tagged_smi(Smi::zero()),
         );
     }
 
@@ -207,30 +272,26 @@ impl BytecodeArray {
         coverage_enabled: bool,
         block_coverage_enabled: bool,
     ) {
-        let flags = BytecodeArray_CoverageFlags::new()
+        let flags = CoverageFlags::new()
             .with_coverage_enabled(coverage_enabled)
             .with_block_coverage_enabled(block_coverage_enabled);
-        TaggedMember_3362::internal_Release_Store_no_write_barrier_T_e8799(
-            &raw mut (*this).source_position_table_,
-            Tagged_Union_Smi_TrustedByteArray::internal_new_Tagged_Smi_674_36c61(Smi::From31BitPattern(
-                flags.base.value() as i32,
-            )),
+        TaggedMemberSmiTrustedByteArray::release_store_no_write_barrier(
+            &raw mut (*this).source_position_table,
+            TaggedSmiUnionTrustedByteArray::from_tagged_smi(Smi::from31_bit_pattern(flags.base.value() as i32)),
         );
     }
 
     #[inline]
     pub unsafe fn coverage_enabled_for_source_positions(this: *const Self) -> bool {
-        let flags = BytecodeArray_CoverageFlags::new_u32(Smi::To31BitPattern(
-            Self::raw_source_position_table(this, kAcquireLoad).base,
-        ));
+        let flags =
+            CoverageFlags::from_u32(Smi::to31_bit_pattern(Self::raw_source_position_table(this, ACQUIRE_LOAD).base));
         flags.coverage_enabled()
     }
 
     #[inline]
     pub unsafe fn block_coverage_enabled_for_source_positions(this: *const Self) -> bool {
-        let flags = BytecodeArray_CoverageFlags::new_u32(Smi::To31BitPattern(
-            Self::raw_source_position_table(this, kAcquireLoad).base,
-        ));
+        let flags =
+            CoverageFlags::from_u32(Smi::to31_bit_pattern(Self::raw_source_position_table(this, ACQUIRE_LOAD).base));
         flags.block_coverage_enabled()
     }
 
@@ -245,18 +306,18 @@ impl BytecodeArray {
     }
 
     #[inline]
-    pub unsafe fn set_frame_size(this: *mut Self, frame_size: i32) { (*this).frame_size_ = frame_size; }
+    pub unsafe fn set_frame_size(this: *mut Self, frame_size: i32) { (*this).frame_size = frame_size; }
 
     #[inline]
-    pub unsafe fn frame_size(this: *const Self) -> i32 { (*this).frame_size_ }
+    pub unsafe fn frame_size(this: *const Self) -> i32 { (*this).frame_size }
 
     /// Note: The register count is derived from frame_size.
     #[inline]
-    pub unsafe fn register_count(this: *const Self) -> i32 { Self::frame_size(this) / kSystemPointerSize }
+    pub unsafe fn register_count(this: *const Self) -> i32 { Self::frame_size(this) / SYSTEM_POINTER_SIZE }
 
     /// Note: the parameter count includes the implicit 'this' receiver.
     #[inline]
-    pub unsafe fn parameter_count(this: *const Self) -> u16 { (*this).parameter_size_ }
+    pub unsafe fn parameter_count(this: *const Self) -> u16 { (*this).parameter_size }
 
     #[inline]
     pub unsafe fn parameter_count_without_receiver(this: *const Self) -> u16 {
@@ -265,24 +326,24 @@ impl BytecodeArray {
 
     #[inline]
     pub unsafe fn set_parameter_count(this: *mut Self, number_of_parameters: u16) {
-        (*this).parameter_size_ = number_of_parameters;
+        (*this).parameter_size = number_of_parameters;
     }
 
     #[inline]
-    pub unsafe fn max_arguments(this: *const Self) -> u16 { (*this).max_arguments_ }
+    pub unsafe fn max_arguments(this: *const Self) -> u16 { (*this).max_arguments }
 
     #[inline]
-    pub unsafe fn set_max_arguments(this: *mut Self, max_arguments: u16) { (*this).max_arguments_ = max_arguments; }
+    pub unsafe fn set_max_arguments(this: *mut Self, max_arguments: u16) { (*this).max_arguments = max_arguments; }
 
     #[inline]
     pub unsafe fn max_frame_size(this: *const Self) -> i32 {
-        Self::frame_size(this).wrapping_add((Self::max_arguments(this) as i32) << kSystemPointerSizeLog2)
+        Self::frame_size(this).wrapping_add((Self::max_arguments(this) as i32) << SYSTEM_POINTER_SIZE_LOG2)
     }
 
     #[inline]
     pub unsafe fn incoming_new_target_or_generator_register(this: *const Self) -> Register {
-        let register_operand = (*this).incoming_new_target_or_generator_register_;
-        if register_operand == 0 { Register::invalid_value() } else { Register::FromOperand(register_operand) }
+        let register_operand = (*this).incoming_new_target_or_generator_register;
+        if register_operand == 0 { Register::invalid_value() } else { Register::from_operand(register_operand) }
     }
 
     #[inline]
@@ -291,9 +352,9 @@ impl BytecodeArray {
         incoming_new_target_or_generator_register: Register,
     ) {
         if !incoming_new_target_or_generator_register.is_valid() {
-            (*this).incoming_new_target_or_generator_register_ = 0;
+            (*this).incoming_new_target_or_generator_register = 0;
         } else {
-            (*this).incoming_new_target_or_generator_register_ = incoming_new_target_or_generator_register.ToOperand();
+            (*this).incoming_new_target_or_generator_register = incoming_new_target_or_generator_register.to_operand();
         }
     }
 
@@ -301,31 +362,39 @@ impl BytecodeArray {
     /// is deterministic.
     #[inline]
     pub unsafe fn clear_padding(this: *mut Self) {
-        let data_size = Self::kHeaderSize.wrapping_add(Self::length(this));
+        let data_size = Self::HEADER_SIZE.wrapping_add(Self::length(this));
         rt::memset(
             HeapObject::address(&raw const (*this).base.base.base).wrapping_add(data_size as usize) as *mut rt::c_void,
             0i32,
-            Self::SizeFor(Self::length(this)).wrapping_sub(data_size) as usize,
+            Self::size_for(Self::length(this)).wrapping_sub(data_size) as usize,
         );
     }
 
     #[inline]
-    pub unsafe fn GetFirstBytecodeAddress(this: *mut Self) -> usize { Self::bytes(this) as *mut u8 as usize }
+    pub unsafe fn get_first_bytecode_address(this: *mut Self) -> usize { Self::bytes(this) as *mut u8 as usize }
 
     #[inline]
-    pub unsafe fn HasSourcePositionTable(this: *const Self) -> bool {
-        Self::has_source_position_table(this, kAcquireLoad)
+    pub unsafe fn has_source_position_table(this: *const Self) -> bool {
+        Self::has_source_position_table_with_acquire_load_tag(this, ACQUIRE_LOAD)
     }
 
     /// If source positions have not been collected or an exception has been thrown
     /// this will return the empty_trusted_byte_array.
     #[inline]
-    pub unsafe fn SourcePositionTable(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray> {
+    pub unsafe fn source_position_table(this: *const Self) -> Tagged<TrustedByteArray> {
         // WARNING: This function may be called from a background thread, hence
         // changes to how it accesses the heap can easily lead to bugs.
-        let maybe_table = Self::raw_source_position_table(this, kAcquireLoad);
-        let mut table = <internal_Tagged_c3d49<TrustedByteArray>>::new();
-        if TryCast_TrustedByteArray_721d(maybe_table, &raw mut table) {
+        let maybe_table = Self::raw_source_position_table(this, ACQUIRE_LOAD);
+        let mut table = <Tagged<TrustedByteArray>>::new();
+        if try_cast_tagged_union::<
+            Union<Smi, TrustedByteArray>,
+            TaggedObject,
+            Tagged<TrustedByteArray>,
+            TrustedByteArray,
+            CastTraitsTrustedByteArray,
+            (),
+        >(maybe_table, &raw mut table)
+        {
             return table;
         }
         Heap::empty_trusted_byte_array(Isolate::heap(Isolate::Current()))
@@ -333,67 +402,73 @@ impl BytecodeArray {
 
     /// Raw accessors to access these fields during code cache deserialization.
     #[inline]
-    pub unsafe fn raw_constant_pool(this: *const Self) -> Tagged_Union_Smi_TrustedFixedArray {
-        let value = Tagged_Object::new_TaggedImpl_1_usize((*this).constant_pool_.internal_load_const_c9841().base.base);
+    pub unsafe fn raw_constant_pool(this: *const Self) -> TaggedSmiUnionTrustedFixedArray {
+        let value = TaggedObject::from_tagged_impl((*this).constant_pool.load().base.base);
         // This field might be 0 during deserialization.
-        internal_TrustedCast_Tagged_Object_SourceLocation_390_e337f::<TrustedFixedArray>(
-            value,
-            SourceLocation::CurrentIfDebug(),
-        )
+        trusted_cast::<TaggedObject, TaggedSmiUnionTrustedFixedArray, Union<Smi, TrustedFixedArray>, Object>(value)
     }
 
     #[inline]
-    pub unsafe fn raw_handler_table(this: *const Self) -> Tagged_Union_Smi_TrustedByteArray {
-        let value = Tagged_Object::new_TaggedImpl_1_usize((*this).handler_table_.internal_load_const_c9841().base.base);
+    pub unsafe fn raw_handler_table(this: *const Self) -> TaggedSmiUnionTrustedByteArray {
+        let value = TaggedObject::from_tagged_impl((*this).handler_table.load().base.base);
         // This field might be 0 during deserialization.
-        internal_TrustedCast_Tagged_Object_SourceLocation_390_e337f::<TrustedByteArray>(
-            value,
-            SourceLocation::CurrentIfDebug(),
-        )
+        trusted_cast::<TaggedObject, TaggedSmiUnionTrustedByteArray, Union<Smi, TrustedByteArray>, Object>(value)
     }
 
     /// This accessor can also be used when it's not guaranteed that a source
     /// position table exists, for example because it hasn't been collected. In
     /// that case, a Smi encoding the coverage flags will be returned.
     #[inline]
-    pub unsafe fn raw_source_position_table(
-        this: *const Self,
-        p1: AcquireLoadTag,
-    ) -> Tagged_Union_Smi_TrustedByteArray {
-        let value = TaggedMember_3362::internal_Acquire_Load_const_25723(&raw const (*this).source_position_table_);
+    pub unsafe fn raw_source_position_table(this: *const Self, p1: AcquireLoadTag) -> TaggedSmiUnionTrustedByteArray {
+        let value = TaggedMemberSmiTrustedByteArray::acquire_load::<TaggedSmiUnionTrustedByteArray>(
+            &raw const (*this).source_position_table,
+        );
         // This field holds a Smi (0 during deserialization, or encoded coverage flags
         // if source positions have not been collected) or a TrustedByteArray.
         value
     }
 
     #[inline]
-    pub unsafe fn BytecodeArraySize(this: *const Self) -> i32 { Self::SizeFor(Self::length(this)) }
+    pub unsafe fn bytecode_array_size(this: *const Self) -> i32 { Self::size_for(Self::length(this)) }
 
     /// Returns the size of bytecode and its metadata. This includes the size of
     /// bytecode, constant pool, source position table, and handler table.
     #[inline]
-    pub unsafe fn SizeIncludingMetadata(this: *const Self) -> i32 {
-        let mut size = Self::BytecodeArraySize(this);
+    pub unsafe fn size_including_metadata(this: *const Self) -> i32 {
+        let mut size = Self::bytecode_array_size(this);
         let maybe_constant_pool = Self::raw_constant_pool(this);
-        let mut array = <internal_Tagged_c3d49<TrustedFixedArray>>::new();
-        if TryCast_3535(maybe_constant_pool, &raw mut array) {
-            size = size.wrapping_add(HeapObject::Size(array.op_arrow() as *const HeapObject));
+        let mut array = <Tagged<TrustedFixedArray>>::new();
+        if try_cast_tagged_union::<
+            Union<Smi, TrustedFixedArray>,
+            TaggedObject,
+            Tagged<TrustedFixedArray>,
+            TrustedFixedArray,
+            CastTraitsTrustedFixedArray,
+            (),
+        >(maybe_constant_pool, &raw mut array)
+        {
+            size = size.wrapping_add(HeapObject::size(array.arrow() as *const HeapObject));
         }
         let maybe_handler_table = Self::raw_handler_table(this);
-        let mut bytes = <internal_Tagged_c3d49<TrustedByteArray>>::new();
-        if TryCast_TrustedByteArray_721d(maybe_handler_table, &raw mut bytes) {
-            size = size.wrapping_add(PrimitiveArrayBase_TrustedByteArray_4388::internal_AllocatedSize_const_ccfa3(
-                bytes.op_arrow() as *const PrimitiveArrayBase_TrustedByteArray_4388,
+        let mut bytes = <Tagged<TrustedByteArray>>::new();
+        if try_cast_tagged_union::<
+            Union<Smi, TrustedByteArray>,
+            TaggedObject,
+            Tagged<TrustedByteArray>,
+            TrustedByteArray,
+            CastTraitsTrustedByteArray,
+            (),
+        >(maybe_handler_table, &raw mut bytes)
+        {
+            size = size.wrapping_add(PrimitiveArrayBaseTrustedByteArray::allocated_size(
+                bytes.arrow() as *const PrimitiveArrayBaseTrustedByteArray
             ));
         }
-        let maybe_table = Self::raw_source_position_table(this, kAcquireLoad).base;
-        if IsByteArray(maybe_table) {
-            size = size.wrapping_add(<PrimitiveArrayBase<ByteArray, u8>>::internal_AllocatedSize_const_5c2e7(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<ByteArray>(
-                    maybe_table,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow() as *const PrimitiveArrayBase<ByteArray, u8>,
+        let maybe_table = Self::raw_source_position_table(this, ACQUIRE_LOAD).base;
+        if is_byte_array(maybe_table) {
+            size = size.wrapping_add(<PrimitiveArrayBase<ByteArray, u8>>::allocated_size(
+                cast::<TaggedObject, Tagged<ByteArray>, ByteArray, Object>(maybe_table).arrow()
+                    as *const PrimitiveArrayBase<ByteArray, u8>,
             ));
         }
         size
@@ -405,252 +480,259 @@ impl BytecodeArray {
     /// accessible to the sandbox. As such, (only) after this step the
     /// BytecodeArray can be executed in the interpreter.
     #[inline]
-    pub unsafe fn MarkVerified(this: *mut Self, isolate: IsolateForSandbox) {
+    pub unsafe fn mark_verified(this: *mut Self, isolate: IsolateForSandbox) {
         // Only once bytecode has been verified do we "publish" it, thereby making it
         // accessible from within the sandbox via the trusted pointer table.
-        ExposedTrustedObject::Publish_IsolateForSandbox(this as *mut ExposedTrustedObject, isolate);
+        ExposedTrustedObject::publish_isolate_for_sandbox(this as *mut ExposedTrustedObject, isolate);
         // Now we also register the BytecodeArray with its in-sandbox wrapper. It
         // would also be possible to this earlier, when allocating the BytecodeArray,
         // but then we're in a slightly inconsistent state as many routines don't
         // expect to see in-sandbox references to unpublished objects.
         BytecodeWrapper::set_bytecode(
-            Self::wrapper(this).op_arrow(),
-            <internal_Tagged_c3d49<Self>>::new_T(this),
-            UPDATE_WRITE_BARRIER,
+            Self::wrapper(this).arrow(),
+            <Tagged<Self>>::from_ptr(this),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 }
 
 impl BytecodeWrapper {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).bytecode_wrapper_map());
-        (*this).bytecode_ = TrustedPointerMember::<BytecodeArray>::new();
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).bytecode_wrapper_map());
+        (*this).bytecode = TrustedPointerMember::<BytecodeArray>::new();
+    }
+}
+
+impl Construct for BytecodeWrapper {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
+        BytecodeWrapper::construct(this, witness)
+    }
+}
+
+impl BytecodeWrapper {
+    #[inline]
+    pub unsafe fn bytecode(this: *const Self, isolate: IsolateForSandbox) -> Tagged<BytecodeArray> {
+        TrustedPointerMember::<BytecodeArray>::load::<{ BYTECODE_ARRAY_TRUSTED_POINTER_TAG }>(
+            &raw const (*this).bytecode,
+            isolate,
+        )
     }
 
     #[inline]
-    pub unsafe fn bytecode(this: *const Self, isolate: IsolateForSandbox) -> internal_Tagged_c3d49<BytecodeArray> {
-        TrustedPointerMember::<BytecodeArray>::internal_load_IsolateForSandbox_const_10bbf::<
-            { kBytecodeArrayTrustedPointerTag },
-        >(&raw const (*this).bytecode_, isolate)
-    }
-
-    #[inline]
-    pub unsafe fn set_bytecode(this: *mut Self, value: internal_Tagged_c3d49<BytecodeArray>, mode: WriteBarrierMode) {
-        TrustedPointerMember::<BytecodeArray>::internal_store_HeapObject_ptr_T_WriteBarrierMode_9fe3b::<
-            { kBytecodeArrayTrustedPointerTag },
-        >(&raw mut (*this).bytecode_, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_bytecode(this: *mut Self, value: Tagged<BytecodeArray>, mode: WriteBarrierMode) {
+        TrustedPointerMember::<BytecodeArray>::store::<Tagged<BytecodeArray>, { BYTECODE_ARRAY_TRUSTED_POINTER_TAG }>(
+            &raw mut (*this).bytecode,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
     }
 }
 
 impl BytecodeArray {
-    pub unsafe fn SourcePosition(this: *const Self, offset: i32) -> i32 {
+    pub unsafe fn source_position(this: *const Self, offset: i32) -> i32 {
         let mut position: i32 = 0;
-        if !Self::HasSourcePositionTable(this) {
+        if !Self::has_source_position_table(this) {
             return position;
         }
         {
-            rt::local!(it, SourcePositionTableIterator);
-            SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-                it,
-                Self::source_position_table(this, kAcquireLoad),
-                SourcePositionTableIterator::kJavaScriptOnly,
-                SourcePositionTableIterator::kDontSkipFunctionEntry,
+            rt::local!(
+                it = SourcePositionTableIterator::construct(
+                    Self::source_position_table_with_acquire_load_tag(this, ACQUIRE_LOAD),
+                    IterationFilter::JavaScriptOnly,
+                    FunctionEntryFilter::DontSkipFunctionEntry
+                )
             );
             while !SourcePositionTableIterator::done(it) && SourcePositionTableIterator::code_offset(it) <= offset {
-                position = SourcePositionTableIterator::source_position(it).ScriptOffset();
-                SourcePositionTableIterator::Advance(it);
+                position = SourcePositionTableIterator::source_position(it).script_offset();
+                SourcePositionTableIterator::advance(it);
             }
         }
         position
     }
 
-    pub unsafe fn SourceStatementPosition(this: *const Self, offset: i32) -> i32 {
+    pub unsafe fn source_statement_position(this: *const Self, offset: i32) -> i32 {
         let mut position: i32 = 0;
-        if !Self::HasSourcePositionTable(this) {
+        if !Self::has_source_position_table(this) {
             return position;
         }
         {
-            rt::local!(it, SourcePositionTableIterator);
-            SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-                it,
-                Self::source_position_table(this, kAcquireLoad),
-                SourcePositionTableIterator::kJavaScriptOnly,
-                SourcePositionTableIterator::kSkipFunctionEntry,
+            rt::local!(
+                it = SourcePositionTableIterator::construct(
+                    Self::source_position_table_with_acquire_load_tag(this, ACQUIRE_LOAD),
+                    IterationFilter::JavaScriptOnly,
+                    FunctionEntryFilter::SkipFunctionEntry
+                )
             );
             while !SourcePositionTableIterator::done(it) && SourcePositionTableIterator::code_offset(it) <= offset {
                 if SourcePositionTableIterator::is_statement(it) {
-                    position = SourcePositionTableIterator::source_position(it).ScriptOffset();
+                    position = SourcePositionTableIterator::source_position(it).script_offset();
                 }
-                SourcePositionTableIterator::Advance(it);
+                SourcePositionTableIterator::advance(it);
             }
         }
         position
     }
 
-    pub unsafe fn PrintJson(this: *mut Self, os: *mut ostream) {
-        let mut handle_storage = <internal_Tagged_c3d49<Self>>::new_T(this);
-        let handle = Handle::<Self>::new_usize_ptr(&raw mut handle_storage as *mut usize);
-        rt::local!(iterator, BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(iterator, handle, 0);
-        let _iterator = rt::guard(iterator);
+    pub unsafe fn print_json(this: *mut Self, os: *mut basic_ostream) {
+        let mut handle_storage = <Tagged<Self>>::from_ptr(this);
+        let handle = Handle::<Self>::with_location(&raw mut handle_storage as *mut usize);
+        rt::object!(iterator = BytecodeArrayIterator::construct(handle, 0));
         let mut first_data = true;
-        op_shl_char_traits_i8_i8_ptr(os, c"{\"data\": [".as_ptr());
+        print_str(os, c"{\"data\": [".as_ptr());
         while !BytecodeArrayIterator::done(iterator) {
             if !first_data {
-                op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
+                print_str(os, c", ".as_ptr());
             }
             first_data = false;
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(os, c"{\"offset\":".as_ptr()),
+            print_str(
+                basic_ostream::shl_i32(
+                    print_str(os, c"{\"offset\":".as_ptr()),
                     BytecodeArrayIterator::current_offset(iterator),
                 ),
                 c", \"disassembly\":\"".as_ptr(),
             );
-            rt::local!(disassembly_stream, stringstream);
-            stringstream::ctor(disassembly_stream);
-            let _disassembly_stream = rt::guard(disassembly_stream);
-            BytecodeArrayIterator::PrintCurrentBytecodeTo(
+            rt::object!(disassembly_stream = basic_stringstream::construct());
+            BytecodeArrayIterator::print_current_bytecode_to(
                 iterator,
-                (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                (disassembly_stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
             );
-            if Bytecodes::IsJump(BytecodeArrayIterator::current_bytecode(iterator)) {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            if Bytecodes::is_jump(BytecodeArrayIterator::current_bytecode(iterator)) {
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(
+                            (disassembly_stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
+                                as *mut basic_ostream,
                             c" (".as_ptr(),
                         ),
-                        BytecodeArrayIterator::GetJumpTargetOffset(iterator),
+                        BytecodeArrayIterator::get_jump_target_offset(iterator),
                     ),
                     c")".as_ptr(),
                 );
             }
-            if Bytecodes::IsSwitch(BytecodeArrayIterator::current_bytecode(iterator)) {
-                op_shl_char_traits_i8_i8_ptr(
-                    (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            if Bytecodes::is_switch(BytecodeArrayIterator::current_bytecode(iterator)) {
+                print_str(
+                    (disassembly_stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
                     c" {".as_ptr(),
                 );
                 let mut first_entry = true;
                 {
-                    let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
-                    let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
-                    let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
-                    while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
-                        let entry = JumpTableTargetOffsets_iterator::op_deref(&raw mut begin_1);
+                    let range = BytecodeArrayIterator::get_jump_table_target_offsets(iterator);
+                    let mut begin = JumpTableTargetOffsets::begin(&raw const range);
+                    let end = JumpTableTargetOffsets::end(&raw const range);
+                    while JumpTableTargetOffsetsIterator::ne(&raw mut begin, &raw const end) {
+                        let entry = JumpTableTargetOffsetsIterator::deref(&raw mut begin);
                         if !first_entry {
-                            op_shl_char_traits_i8_i8_ptr(
-                                (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            print_str(
+                                (disassembly_stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
+                                    as *mut basic_ostream,
                                 c", ".as_ptr(),
                             );
                         }
                         first_entry = false;
-                        ostream::op_shl_i32(
-                            (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                        basic_ostream::shl_i32(
+                            (disassembly_stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
+                                as *mut basic_ostream,
                             entry.target_offset,
                         );
-                        JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
+                        JumpTableTargetOffsetsIterator::inc(&raw mut begin);
                     }
                 }
-                op_shl_char_traits_i8_i8_ptr(
-                    (disassembly_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                print_str(
+                    (disassembly_stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
                     c"}".as_ptr(),
                 );
             }
             {
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_1, JSONEscaped);
-                JSONEscaped::ctor(t_1.p(), {
-                    stringstream::str__const(t_2.p(), disassembly_stream);
-                    t_2.live()
+                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t_2, JSONEscaped);
+                JSONEscaped::construct_from_string(t_2.p(), {
+                    basic_stringstream::str(t.p(), disassembly_stream);
+                    t.live()
                 });
-                op_shl_char_traits_i8_i8_ptr(op_shl(os, t_1.live()), c"\"}".as_ptr());
+                print_str(print_json_escaped(os, t_2.live()), c"\"}".as_ptr());
             }
-            BytecodeArrayIterator::Advance(iterator);
+            BytecodeArrayIterator::advance(iterator);
         }
-        op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
-        let constant_pool_length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-            &mut TrustedFixedArrayBase::ulength(Self::constant_pool(this).op_arrow() as *const TrustedFixedArrayBase),
+        print_str(os, c"]".as_ptr());
+        let constant_pool_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(
+            &mut TrustedFixedArrayBase::ulength(Self::constant_pool(this).arrow() as *const TrustedFixedArrayBase),
         );
         if constant_pool_length > 0 {
-            op_shl_char_traits_i8_i8_ptr(os, c", \"constantPool\": [".as_ptr());
+            print_str(os, c", \"constantPool\": [".as_ptr());
             for i in 0..constant_pool_length {
-                let object = TaggedArrayBase_bb52::internal_get_u32_const_83419(
-                    Self::constant_pool(this).op_arrow() as *const TaggedArrayBase_bb52,
+                let object = TaggedArrayBaseTrustedFixedArray::get(
+                    Self::constant_pool(this).arrow() as *const TaggedArrayBaseTrustedFixedArray,
                     i,
                 );
                 if i > 0 {
-                    op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
+                    print_str(os, c", ".as_ptr());
                 }
                 {
-                    rt::temp!(t_3, JSONEscaped);
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl(op_shl_char_traits_i8_i8_ptr(os, c"\"".as_ptr()), {
-                            JSONEscaped::ctor_Tagged_Object(t_3.p(), &raw const object);
-                            t_3.live()
+                    rt::temp!(t, JSONEscaped);
+                    print_str(
+                        print_json_escaped(print_str(os, c"\"".as_ptr()), {
+                            JSONEscaped::construct_from_object(t.p(), &raw const object);
+                            t.live()
                         }),
                         c"\"".as_ptr(),
                     );
                 }
             }
-            op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
+            print_str(os, c"]".as_ptr());
         }
-        op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr());
+        print_str(os, c"}".as_ptr());
     }
 
-    pub unsafe fn Disassemble(this: *mut Self, os: *mut ostream) {
+    pub unsafe fn disassemble(this: *mut Self, os: *mut basic_ostream) {
         // Storage for backing the handle passed to the iterator. This handle won't be
         // updated by the gc, but that's ok because we've disallowed GCs anyway.
-        let mut handle_storage = <internal_Tagged_c3d49<Self>>::new_T(this);
-        let handle = Handle::<Self>::new_usize_ptr(&raw mut handle_storage as *mut usize);
-        Self::Disassemble_Handle_BytecodeArray(handle, os);
+        let mut handle_storage = <Tagged<Self>>::from_ptr(this);
+        let handle = Handle::<Self>::with_location(&raw mut handle_storage as *mut usize);
+        Self::disassemble_bytecode_array(handle, os);
     }
 
-    pub unsafe fn Disassemble_Handle_BytecodeArray(handle: Handle<Self>, os: *mut ostream) {
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_u16(
-                op_shl_char_traits_i8_i8_ptr(os, c"Parameter count ".as_ptr()),
-                Self::parameter_count(handle.internal_op_arrow_const_e867b().op_arrow()),
+    pub unsafe fn disassemble_bytecode_array(handle: Handle<Self>, os: *mut basic_ostream) {
+        print_str(
+            basic_ostream::shl_u16(
+                print_str(os, c"Parameter count ".as_ptr()),
+                Self::parameter_count(handle.arrow().arrow()),
             ),
             c"\n".as_ptr(),
         );
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_i32(
-                op_shl_char_traits_i8_i8_ptr(os, c"Register count ".as_ptr()),
-                Self::register_count(handle.internal_op_arrow_const_e867b().op_arrow()),
+        print_str(
+            basic_ostream::shl_i32(
+                print_str(os, c"Register count ".as_ptr()),
+                Self::register_count(handle.arrow().arrow()),
             ),
             c"\n".as_ptr(),
         );
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_i32(
-                op_shl_char_traits_i8_i8_ptr(os, c"Frame size ".as_ptr()),
-                Self::frame_size(handle.internal_op_arrow_const_e867b().op_arrow()),
-            ),
+        print_str(
+            basic_ostream::shl_i32(print_str(os, c"Frame size ".as_ptr()), Self::frame_size(handle.arrow().arrow())),
             c"\n".as_ptr(),
         );
-        let base_address = Self::GetFirstBytecodeAddress(handle.internal_op_arrow_const_e867b().op_arrow());
-        rt::local!(source_positions, SourcePositionTableIterator);
-        SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
-            source_positions,
-            Self::SourcePositionTable(handle.internal_op_arrow_const_e867b().op_arrow()),
-            SourcePositionTableIterator::kJavaScriptOnly,
-            SourcePositionTableIterator::kSkipFunctionEntry,
+        let base_address = Self::get_first_bytecode_address(handle.arrow().arrow());
+        rt::local!(
+            source_positions = SourcePositionTableIterator::construct(
+                Self::source_position_table(handle.arrow().arrow()),
+                IterationFilter::JavaScriptOnly,
+                FunctionEntryFilter::SkipFunctionEntry
+            )
         );
-        rt::local!(iterator, BytecodeArrayIterator);
-        BytecodeArrayIterator::ctor(iterator, handle, 0);
-        let _iterator = rt::guard(iterator);
+        rt::object!(iterator = BytecodeArrayIterator::construct(handle, 0));
         while !BytecodeArrayIterator::done(iterator) {
             if !SourcePositionTableIterator::done(source_positions)
                 && BytecodeArrayIterator::current_offset(iterator)
                     == SourcePositionTableIterator::code_offset(source_positions)
             {
-                ostream::op_shl_i32(
-                    op_shl_i8_char_traits_i8(os, setw(5)),
-                    SourcePositionTableIterator::source_position(source_positions).ScriptOffset(),
+                basic_ostream::shl_i32(
+                    print___iom_t6(os, setw(5)),
+                    SourcePositionTableIterator::source_position(source_positions).script_offset(),
                 );
                 if SourcePositionTableIterator::is_breakable(source_positions) {
-                    op_shl_char_traits_i8_i8_ptr(
+                    print_str(
                         os,
                         if SourcePositionTableIterator::is_statement(source_positions) {
                             rt::literal(b" S> \0")
@@ -659,7 +741,7 @@ impl BytecodeArray {
                         } as *const i8,
                     );
                 } else {
-                    op_shl_char_traits_i8_i8_ptr(
+                    print_str(
                         os,
                         if SourcePositionTableIterator::is_statement(source_positions) {
                             rt::literal(b" s> \0")
@@ -668,15 +750,15 @@ impl BytecodeArray {
                         } as *const i8,
                     );
                 }
-                SourcePositionTableIterator::Advance(source_positions);
+                SourcePositionTableIterator::advance(source_positions);
             } else {
-                op_shl_char_traits_i8_i8_ptr(os, c"         ".as_ptr());
+                print_str(os, c"         ".as_ptr());
             }
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_i32(
-                    op_shl_i8_char_traits_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_void_ptr(
+            print_str(
+                basic_ostream::shl_i32(
+                    print___iom_t6(
+                        print_str(
+                            basic_ostream::shl_void(
                                 os,
                                 base_address.wrapping_add(BytecodeArrayIterator::current_offset(iterator) as usize)
                                     as *const rt::c_void,
@@ -689,171 +771,83 @@ impl BytecodeArray {
                 ),
                 c" : ".as_ptr(),
             );
-            BytecodeArrayIterator::PrintCurrentBytecodeTo(iterator, os);
-            if Bytecodes::IsJump(BytecodeArrayIterator::current_bytecode(iterator)) {
+            BytecodeArrayIterator::print_current_bytecode_to(iterator, os);
+            if Bytecodes::is_jump(BytecodeArrayIterator::current_bytecode(iterator)) {
                 let jump_target =
-                    base_address.wrapping_add(BytecodeArrayIterator::GetJumpTargetOffset(iterator) as usize);
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_void_ptr(
-                                op_shl_char_traits_i8_i8_ptr(os, c" (".as_ptr()),
-                                jump_target as *mut rt::c_void,
-                            ),
+                    base_address.wrapping_add(BytecodeArrayIterator::get_jump_target_offset(iterator) as usize);
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(
+                            basic_ostream::shl_void(print_str(os, c" (".as_ptr()), jump_target as *mut rt::c_void),
                             c" @ ".as_ptr(),
                         ),
-                        BytecodeArrayIterator::GetJumpTargetOffset(iterator),
+                        BytecodeArrayIterator::get_jump_target_offset(iterator),
                     ),
                     c")".as_ptr(),
                 );
             }
-            if Bytecodes::IsSwitch(BytecodeArrayIterator::current_bytecode(iterator)) {
-                op_shl_char_traits_i8_i8_ptr(os, c" {".as_ptr());
+            if Bytecodes::is_switch(BytecodeArrayIterator::current_bytecode(iterator)) {
+                print_str(os, c" {".as_ptr());
                 let mut first_entry = true;
-                let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
-                let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
-                let end_1 = JumpTableTargetOffsets::end(&raw const range_1);
-                while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
-                    let entry = JumpTableTargetOffsets_iterator::op_deref(&raw mut begin_1);
+                let range = BytecodeArrayIterator::get_jump_table_target_offsets(iterator);
+                let mut begin = JumpTableTargetOffsets::begin(&raw const range);
+                let end = JumpTableTargetOffsets::end(&raw const range);
+                while JumpTableTargetOffsetsIterator::ne(&raw mut begin, &raw const end) {
+                    let entry = JumpTableTargetOffsetsIterator::deref(&raw mut begin);
                     if first_entry {
                         first_entry = false;
                     } else {
-                        op_shl_char_traits_i8_i8_ptr(os, c",".as_ptr());
+                        print_str(os, c",".as_ptr());
                     }
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()), entry.case_value),
+                    basic_ostream::shl_i32(
+                        print_str(
+                            basic_ostream::shl_i32(print_str(os, c" ".as_ptr()), entry.case_value),
                             c": @".as_ptr(),
                         ),
                         entry.target_offset,
                     );
-                    JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
+                    JumpTableTargetOffsetsIterator::inc(&raw mut begin);
                 }
-                op_shl_char_traits_i8_i8_ptr(os, c" }".as_ptr());
+                print_str(os, c" }".as_ptr());
             }
-            ostream::__Cr_op_shl_fn_54236(os, Some(endl_i8_char_traits_i8));
-            BytecodeArrayIterator::Advance(iterator);
+            basic_ostream::shl(os, Some(endl));
+            BytecodeArrayIterator::advance(iterator);
         }
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_u32(
-                op_shl_char_traits_i8_i8_ptr(os, c"Constant pool (size = ".as_ptr()),
-                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
-                    Self::constant_pool(handle.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                        as *const TrustedFixedArrayBase,
+        print_str(
+            basic_ostream::shl_u32(
+                print_str(os, c"Constant pool (size = ".as_ptr()),
+                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+                    Self::constant_pool(handle.arrow().arrow()).arrow() as *const TrustedFixedArrayBase,
                 )),
             ),
             c")\n".as_ptr(),
         );
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_u32(
-                op_shl_char_traits_i8_i8_ptr(os, c"Handler Table (size = ".as_ptr()),
-                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
-                    Self::handler_table(handle.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                        as *const TrustedFixedArrayBase,
+        print_str(
+            basic_ostream::shl_u32(
+                print_str(os, c"Handler Table (size = ".as_ptr()),
+                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+                    Self::handler_table(handle.arrow().arrow()).arrow() as *const TrustedFixedArrayBase,
                 )),
             ),
             c")\n".as_ptr(),
         );
-        let source_position_table = Self::SourcePositionTable(handle.internal_op_arrow_const_e867b().op_arrow());
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_u32(
-                op_shl_char_traits_i8_i8_ptr(os, c"Source Position Table (size = ".as_ptr()),
-                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
-                    source_position_table.op_arrow() as *const TrustedFixedArrayBase,
+        let source_position_table = Self::source_position_table(handle.arrow().arrow());
+        print_str(
+            basic_ostream::shl_u32(
+                print_str(os, c"Source Position Table (size = ".as_ptr()),
+                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+                    source_position_table.arrow() as *const TrustedFixedArrayBase,
                 )),
             ),
             c")\n".as_ptr(),
         );
     }
 
-    pub unsafe fn CopyBytecodesTo(this: *mut Self, to: internal_Tagged_c3d49<Self>) {
-        CopyBytes::<u8>(
-            Self::GetFirstBytecodeAddress(to.op_arrow()) as *mut u8,
-            Self::GetFirstBytecodeAddress(this) as *mut u8,
+    pub unsafe fn copy_bytecodes_to(this: *mut Self, to: Tagged<Self>) {
+        copy_bytes::<u8>(
+            Self::get_first_bytecode_address(to.arrow()) as *mut u8,
+            Self::get_first_bytecode_address(this) as *mut u8,
             Self::length(this) as usize,
         );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArray {
-    pub base: ExposedTrustedObject,
-    pub length_: TaggedMember<Smi>,
-    pub wrapper_: TaggedMember<BytecodeWrapper>,
-    pub source_position_table_: TaggedMember_3362,
-    pub handler_table_: TaggedMember_TrustedByteArray_f465,
-    pub constant_pool_: TaggedMember_7b52,
-    pub frame_size_: i32,
-    pub parameter_size_: u16,
-    pub max_arguments_: u16,
-    pub incoming_new_target_or_generator_register_: i32,
-    pub flexible_array_member_data_: [u8; 0],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeArray_CoverageFlags {
-    pub base: BitFieldGroup<BytecodeArray_CoverageFlags, u32>,
-}
-
-impl BytecodeArray_CoverageFlags {
-    #[inline]
-    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
-
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::internal_new_19a1f() } }
-
-    #[inline]
-    pub unsafe fn coverage_enabled(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<0, { BitField_bool_0_1::base_kMask_7f9bd }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_coverage_enabled(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_76543::<0, { BitField_bool_0_1::base_kMask_7f9bd }, { base_kShift_185f4 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn block_coverage_enabled(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<1, { BitField_bool_1_1::base_kMask_abb4b }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_block_coverage_enabled(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_76543::<1, { BitField_bool_1_1::base_kMask_abb4b }, { base_kShift_41d33 }>(
-                value,
-            )
-    }
-}
-
-impl BytecodeArray {
-    #[inline]
-    pub unsafe fn SizeFor(length: i32) -> i32 {
-        ((Self::kHeaderSize.wrapping_add(length) as isize + kObjectAlignmentMask) & !kObjectAlignmentMask) as i32
-    }
-
-    /// Maximal memory consumption for a single BytecodeArray.
-    pub const kMaxSize: i32 = 512 * MB;
-
-    #[inline]
-    pub unsafe fn bytes_const(this: *const Self) -> *const [u8; 0] { &raw const (*this).flexible_array_member_data_ }
-
-    #[inline]
-    pub unsafe fn bytes(this: *mut Self) -> *mut [u8; 0] { &raw mut (*this).flexible_array_member_data_ }
-
-    pub const kHeaderSize: i32 = 40;
-
-    pub const kMaxLength: i32 = Self::kMaxSize - Self::kHeaderSize;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeWrapper {
-    pub base: Struct,
-    pub bytecode_: TrustedPointerMember<BytecodeArray>,
 }

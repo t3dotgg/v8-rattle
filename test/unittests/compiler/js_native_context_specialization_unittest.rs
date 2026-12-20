@@ -4,12 +4,10 @@
 //
 // From test/unittests/compiler/js-native-context-specialization-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_fe15_afe15, make_unique_T_712};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::memory::{UniquePtrJSNativeContextSpecializationTestGetMaxStringLengthOfStringTest, allocator, make_unique};
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::src::common::globals::kMaxDoubleStringLength;
+use crate::src::common::globals::MAX_DOUBLE_STRING_LENGTH;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::js_native_context_specialization::JSNativeContextSpecialization;
 use crate::src::compiler::js_operator::JSOperatorBuilder;
@@ -17,139 +15,98 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::string::String_;
+use crate::src::objects::string::String;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_0e6d;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_js_native_context_specialization_test;
+use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSNativeContextSpecializationTest {
     pub base: GraphTest,
-    pub javascript_: JSOperatorBuilder,
+    pub javascript: JSOperatorBuilder,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSNativeContextSpecializationTest_vtable {
-    pub destroy: unsafe fn(*mut JSNativeContextSpecializationTest),
-    pub delete: unsafe fn(*mut JSNativeContextSpecializationTest),
-    pub SetUp: unsafe fn(*mut JSNativeContextSpecializationTest),
-    pub TearDown: unsafe fn(*mut JSNativeContextSpecializationTest),
-    pub TestBody: unsafe fn(*mut JSNativeContextSpecializationTest),
-    pub Setup: unsafe fn(*mut JSNativeContextSpecializationTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSNativeContextSpecializationTest_VTABLE: rt::Const<
-    (rt::VTable<JSNativeContextSpecializationTest_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: JSNativeContextSpecializationTest_vtable {
-        destroy: JSNativeContextSpecializationTest::dtor,
-        delete: |p0| unsafe {
-            JSNativeContextSpecializationTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
 
 impl JSNativeContextSpecializationTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, num_parameters: i32) {
-        GraphTest::ctor(this as *mut GraphTest, num_parameters);
+    pub unsafe fn construct(this: *mut Self, num_parameters: i32) {
+        GraphTest::construct(this as *mut GraphTest, num_parameters);
         *(this as *mut *const rt::Table) =
-            &raw const JSNativeContextSpecializationTest_VTABLE.0.0.slots as *const rt::Table;
-        JSOperatorBuilder::ctor(
-            &raw mut (*this).javascript_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            &raw const JS_NATIVE_CONTEXT_SPECIALIZATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        JSOperatorBuilder::construct(
+            &raw mut (*this).javascript,
+            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { GraphTest::dtor(this as *mut GraphTest); }
+    pub unsafe fn destroy(this: *mut Self) { GraphTest::destroy(this as *mut GraphTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test {
-    pub base: JSNativeContextSpecializationTest,
+pub struct JSNativeContextSpecializationTestVtable {
+    pub destroy: unsafe fn(*mut JSNativeContextSpecializationTest),
+    pub delete: unsafe fn(*mut JSNativeContextSpecializationTest),
+    pub set_up: unsafe fn(*mut JSNativeContextSpecializationTest),
+    pub tear_down: unsafe fn(*mut JSNativeContextSpecializationTest),
+    pub test_body: unsafe fn(*mut JSNativeContextSpecializationTest),
+    pub setup: unsafe fn(*mut JSNativeContextSpecializationTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_vtable {
-    pub destroy: unsafe fn(*mut JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test),
-    pub delete: unsafe fn(*mut JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test),
-    pub SetUp: unsafe fn(*mut JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test),
-    pub TearDown: unsafe fn(*mut JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test),
-    pub TestBody: unsafe fn(*mut JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test),
-    pub Setup: unsafe fn(
-        *mut JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_VTABLE: rt::Const<(
-    rt::VTable<JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_vtable>,
+pub static JS_NATIVE_CONTEXT_SPECIALIZATION_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSNativeContextSpecializationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_vtable {
-        destroy: JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test::dtor,
+    slots: JSNativeContextSpecializationTestVtable {
+        destroy: JSNativeContextSpecializationTest::destroy,
         delete: |p0| unsafe {
-            JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test::dtor(p0);
+            JSNativeContextSpecializationTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        JSNativeContextSpecializationTest::ctor(this as *mut JSNativeContextSpecializationTest, 1);
-        *(this as *mut *const rt::Table) =
-            &raw const JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest {
+    pub base: JSNativeContextSpecializationTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let str_len: usize = 3;
-        let num_len = kMaxDoubleStringLength as usize;
-        let str_node = TFGraph::NewNode(
+        let num_len = MAX_DOUBLE_STRING_LENGTH as usize;
+        let str_node = TFGraph::new_node_2(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::HeapConstant(
+            CommonOperatorBuilder::heap_constant(
                 GraphTest::common(this as *mut GraphTest),
-                &Handle::<HeapObject>::new_T_172::<String_>(GraphTest::CanonicalHandle_83::<String_>(
+                &Handle::<HeapObject>::from_handle::<String>(GraphTest::canonical_handle_handle::<String>(
                     this as *mut GraphTest,
-                    Factory::InternalizeUtf8String(
-                        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+                    Factory::internalize_utf8_string(
+                        WithInternalIsolateMixinTestWithContext::factory(
+                            this as *const WithInternalIsolateMixinTestWithContext,
                         ),
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"str".as_ptr(),
-                            __size_: 3,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"str".as_ptr(),
+                            __size: 3,
                             _of: std::marker::PhantomData,
                         },
                     ),
@@ -158,85 +115,94 @@ impl JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_optional_usize_usize(
+            EqHelper::compare_usize(
                 &raw mut gtest_ar,
                 c"JSNativeContextSpecialization::GetMaxStringLength(broker(), str_node)".as_ptr(),
                 c"str_len".as_ptr(),
-                &JSNativeContextSpecialization::GetMaxStringLength(GraphTest::broker(this as *mut GraphTest), str_node),
+                &JSNativeContextSpecialization::get_max_string_length(
+                    GraphTest::broker(this as *mut GraphTest),
+                    str_node,
+                ),
                 &raw const str_len,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(),
                         36,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let num_node = TFGraph::NewNode(
+        let num_node = TFGraph::new_node_2(
             GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::NumberConstant(GraphTest::common(this as *mut GraphTest), 10.0 / 3.0),
+            CommonOperatorBuilder::number_constant(GraphTest::common(this as *mut GraphTest), 10.0 / 3.0),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_optional_usize_usize(
+            EqHelper::compare_usize(
                 &raw mut gtest_ar,
                 c"JSNativeContextSpecialization::GetMaxStringLength(broker(), num_node)".as_ptr(),
                 c"num_len".as_ptr(),
-                &JSNativeContextSpecialization::GetMaxStringLength(GraphTest::broker(this as *mut GraphTest), num_node),
+                &JSNativeContextSpecialization::get_max_string_length(
+                    GraphTest::broker(this as *mut GraphTest),
+                    num_node,
+                ),
                 &raw const num_len,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(),
                         41,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_test_info_() {
-    *JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_fe15_afe15);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"JSNativeContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrJSNativeContextSpecializationTestGetMaxStringLengthOfStringTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"JSNativeContextSpecializationTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(
+            t.live(),
             c"GetMaxStringLengthOfString".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -247,30 +213,65 @@ pub unsafe fn start_JSNativeContextSpecializationTest_GetMaxStringLengthOfString
                 );
                 t_2.live()
             },
-            GetTypeId_0e6d(),
-            SuiteApiResolver::<JSNativeContextSpecializationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_js_native_context_specialization_test(),
+            SuiteApiResolver::<JSNativeContextSpecializationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(),
                 28,
             ),
-            SuiteApiResolver::<JSNativeContextSpecializationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<JSNativeContextSpecializationTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(),
                 28,
             ),
-            __Cr_unique_ptr_fe15_afe15::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test>,
-                >(TestFactoryImpl::<
-                    JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test,
-                >::internal_new_1eee1());
+            UniquePtrJSNativeContextSpecializationTestGetMaxStringLengthOfStringTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest>>(TestFactoryImplVtable::<JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest>::new_js_native_context_specialization_test_get_max_string_length_of_string_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test {
+impl JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        JSNativeContextSpecializationTest::dtor(this as *mut JSNativeContextSpecializationTest);
+    pub unsafe fn construct(this: *mut Self) {
+        JSNativeContextSpecializationTest::construct(this as *mut JSNativeContextSpecializationTest, 1);
+        *(this as *mut *const rt::Table) =
+            &raw const JS_NATIVE_CONTEXT_SPECIALIZATION_TEST_GET_MAX_STRING_LENGTH_OF_STRING_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        JSNativeContextSpecializationTest::destroy(this as *mut JSNativeContextSpecializationTest);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSNativeContextSpecializationTestGetMaxStringLengthOfStringTestVtable {
+    pub destroy: unsafe fn(*mut JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest),
+    pub delete: unsafe fn(*mut JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest),
+    pub set_up: unsafe fn(*mut JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest),
+    pub tear_down: unsafe fn(*mut JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest),
+    pub test_body: unsafe fn(*mut JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest),
+    pub setup: unsafe fn(
+        *mut JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static JS_NATIVE_CONTEXT_SPECIALIZATION_TEST_GET_MAX_STRING_LENGTH_OF_STRING_TEST_VTABLE: rt::Const<(
+    rt::VTable<JSNativeContextSpecializationTestGetMaxStringLengthOfStringTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JSNativeContextSpecializationTestGetMaxStringLengthOfStringTestVtable {
+        destroy: JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest::destroy,
+        delete: |p0| unsafe {
+            JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: JSNativeContextSpecializationTestGetMaxStringLengthOfStringTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

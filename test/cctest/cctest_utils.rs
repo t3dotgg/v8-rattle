@@ -5,9 +5,10 @@
 // From test/cctest/cctest-utils.h
 
 #[inline]
-pub unsafe fn GetStackPointer() -> usize {
+pub unsafe fn get_stack_pointer() -> usize {
     // MSAN doesn't seem to treat initializing stores in inline assembly as such,
     // so we initialize this value here.
-    let sp_addr: usize = rt::stack_pointer();
+    let mut sp_addr: usize = 0;
+    sp_addr = rt::stack_pointer();
     sp_addr
 }

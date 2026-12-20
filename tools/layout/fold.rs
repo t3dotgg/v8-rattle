@@ -1,7 +1,7 @@
 //! Functions whose machine code is the same become one, as with `--icf=all` in lld, by which our opponent is linked. Copies of
-//! a template for other types often are.
+//! a template for other types often are. Pointers to them become the same, too.
 
-use crate::object::{Definition, FUNCTION, Object, STATIC, Symbol, THUNK, block_of, definitions, targets, word64};
+use crate::object::{DESCRIPTOR, Definition, FUNCTION, Object, STATIC, Symbol, THUNK, block_of, definitions, targets, word64};
 use std::collections::{HashMap, HashSet};
 
 /// Each bit of both changes all bits of the result, as in wyhash.
@@ -100,7 +100,35 @@ pub fn same(blocks: &[Vec<Definition>], rank: impl Fn(Symbol) -> usize) -> HashM
             found.insert(symbol, other);
         }
     }
+    // Each function has a descriptor of its own, so there were three for one address. That of a function that C calls stays, and stands for no other, since the linker asks by its id
+    // what C gets.
+    let mut described: HashMap<usize, &Definition> = HashMap::new();
+    for it in blocks.iter().flatten().filter(|it| it.symbol.kind == DESCRIPTOR) {
+        let Some(number) = numbers.get(&Symbol { kind: THUNK, ..it.symbol }).map(|it| stands(*it)) else {
+            continue;
+        };
+        if called.contains(&it.symbol.id) {
+            continue;
+        }
+        match described.get(&number) {
+            None => {
+                described.insert(number, it);
+            }
+            Some(first) => {
+                assert!(contents(it) == contents(first), "a descriptor has something beside the address of its function");
+                found.insert(it.symbol, first.symbol);
+            }
+        }
+    }
     found
+}
+
+/// All of a descriptor but its name and whose it is.
+fn contents(it: &Definition) -> Vec<u8> {
+    let own = [&[THUNK][..], &it.symbol.id.to_le_bytes()].concat();
+    let start = it.interface.as_ptr() as usize + it.interface.len() - it.whole.as_ptr() as usize;
+    let at = it.whole[start..].windows(own.len()).position(|it| it == own).expect("a descriptor has the address of its function");
+    [&it.whole[start..start + at], &it.whole[start + at + own.len()..]].concat()
 }
 
 /// The blocks without those functions, and with all that refers to them led to the ones that stay.

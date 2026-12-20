@@ -4,93 +4,91 @@
 //
 // From test/unittests/heap/cppgc/member-unittest.cc
 
+use crate::include::cppgc::allocation::{
+    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
+    make_garbage_collected_2, make_garbage_collected_5, make_garbage_collected_allocation_handle_2,
+    make_garbage_collected_mutrtcvoid,
+};
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::heap::Heap;
-use crate::include::cppgc::internal::api_constants::{kCagedHeapMaxReservationSize, kPointerCompressionShift};
+use crate::include::cppgc::internal::api_constants::{CAGED_HEAP_MAX_RESERVATION_SIZE, POINTER_COMPRESSION_SHIFT};
 use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::pointer_policies::{
-    DijkstraWriteBarrierPolicy, NoWriteBarrierPolicy, StrongPersistentPolicy, WeakPersistentPolicy,
+    AssigningBarrier, AssigningBarrier_2, DijkstraWriteBarrierPolicy, NoWriteBarrierPolicy, StrongPersistentPolicy,
+    WeakPersistentPolicy,
 };
 use crate::include::cppgc::member::{
-    BasicMember, BasicMember_24a8, BasicMember_DerivedGCed_3618, BasicMember_DerivedGCed_fc00,
-    BasicMember_DerivedMixin_78f8, BasicMember_GCedWithMembers_a876, BasicMember_const_GCed_a6c6,
-    BasicMember_const_GCed_a77d, BasicMember_const_GCed_e2ca, MemberWithCustomBarrier, MemberWithCustomChecking, op_eq,
-    op_eq_380, op_ne, op_ne_401,
+    Assign, Assign_2, BasicMember, BasicMemberDerivedGCedStrongMemberTag, BasicMemberDerivedMixin,
+    BasicMemberGCedConstStrongMemberTag, BasicMemberGCedConstUntracedMemberTag, BasicMemberGCedConstWeakMemberTag,
+    BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy, BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy,
+    BasicMemberGCedWithMembers, BasicMemberGCedWithMembersConst, Swap, eq, eq_member, ne, ne_ptr,
 };
 use crate::include::cppgc::persistent::BasicPersistent;
-use crate::include::cppgc::sentinel_pointer::{SentinelPointer, kSentinelPointer, kSentinelPointer_};
-use crate::include::cppgc::tagged_member::TaggedUncompressedMember_GCed_TestTag1_TestTag2;
+use crate::include::cppgc::sentinel_pointer::{SENTINEL_POINTER, SENTINEL_POINTER_STATIC, SentinelPointer};
+use crate::include::cppgc::tagged_member::TaggedUncompressedMember;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_9924_59924, __Cr_unique_ptr_c39b_9c39b, __Cr_unique_ptr_f5d1_bf5d1,
-    __Cr_unique_ptr_fccc_e7985fff2d8ffccc, make_unique_T_712, unique_ptr_002e, unique_ptr_1161, unique_ptr_119b,
-    unique_ptr_209e, unique_ptr_4b4c, unique_ptr_67b9, unique_ptr_80be, unique_ptr_979c, unique_ptr_c1e4,
-    unique_ptr_c956, unique_ptr_dcf9, unique_ptr_eaa1, unique_ptr_eecf, unique_ptr_fbe7,
+use crate::lib::algorithm::find_ptr___wrap_iter;
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
+use crate::lib::memory::{
+    UniquePtrMemberHeapTestConstWeakRefIsClearedOnGCTest, UniquePtrMemberHeapTestMemberRetainsObjectTest,
+    UniquePtrMemberHeapTestWeakMemberDoesNotRetainObjectTest, UniquePtrMemberTestAtomicCtorTest,
+    UniquePtrMemberTestCheckingPolicyTest, UniquePtrMemberTestClearTest,
+    UniquePtrMemberTestCompressedPointerFindCandidatesTest, UniquePtrMemberTestEmptyTest,
+    UniquePtrMemberTestEqualityTestTest, UniquePtrMemberTestHeterogeneousEqualityTestTest,
+    UniquePtrMemberTestHeterogeneousInterfaceTest, UniquePtrMemberTestMoveTest,
+    UniquePtrMemberTestPersistentConversionTest, UniquePtrMemberTestReleaseTest, UniquePtrMemberTestSwapTest,
+    UniquePtrMemberTestTaggedUncompressedMemberSetAsAndStateChangeTest,
+    UniquePtrMemberTestTaggedUncompressedMemberTryGetAsTest, UniquePtrMemberTestWriteBarrierTriggeredTest, allocator,
+    make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_646c;
 use crate::lib::source_location::source_location;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::VectorGCedBasicMemberAllocator;
 use crate::opaque::{StrongMemberTag, UntracedMemberTag, WeakMemberTag};
-use crate::src::heap::cppgc_internal::globals::{kAllocationGranularity, kPageSize};
-use crate::test_::unittests::copies::include::cppgc::allocation::{
-    MakeGarbageCollected_9ae0, MakeGarbageCollected_GCedWithMembers, MakeGarbageCollected_GCedWithMembers_129e,
-    MakeGarbageCollected_GCedWithMembers_c3b6, cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195,
-    cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947,
-};
-use crate::test_::unittests::copies::include::cppgc::member::{
-    MemberBase_CompressedPointer_AtomicInitializerTag, op_eq_DerivedGCed_f26d, op_eq_DerivedMixin_186c,
-    op_ne_DerivedGCed_c073, op_ne_DerivedMixin_4764,
-};
-use crate::test_::unittests::copies::lib::__algorithm::find::find_4e11;
+use crate::samples::cppgc::hello_world::Destroy;
+use crate::src::execution::microtask_queue::Construct;
+use crate::src::heap::cppgc_internal::globals::{ALLOCATION_GRANULARITY, PAGE_SIZE};
+use crate::src::heap::cppgc_internal::visitor::Call;
+use crate::src::inspector::v8_console;
+use crate::src::objects::string::New;
+use crate::test_::unittests::copies::include::cppgc::member;
+use crate::test_::unittests::copies::include::cppgc::member::{MemberBaseAtomicInitializerTag, eq_member_derived_mixin};
 use crate::test_::unittests::copies::lib::source_location::{
-    __Cr_source_location___impl_value_1b26d, __Cr_source_location___impl_value_21897,
-    __Cr_source_location___impl_value_21d0c, __Cr_source_location___impl_value_4b7c2,
-    __Cr_source_location___impl_value_6740c, __Cr_source_location___impl_value_6f01b,
-    __Cr_source_location___impl_value_75859, __Cr_source_location___impl_value_78a24,
-    __Cr_source_location___impl_value_7c814, __Cr_source_location___impl_value_889e1,
-    __Cr_source_location___impl_value_8b1ed, __Cr_source_location___impl_value_8d420,
-    __Cr_source_location___impl_value_94f93, __Cr_source_location___impl_value_99575,
-    __Cr_source_location___impl_value_9c96c, __Cr_source_location___impl_value_a0f13,
-    __Cr_source_location___impl_value_b4d6a, __Cr_source_location___impl_value_c4f3f,
-    __Cr_source_location___impl_value_d055d, __Cr_source_location___impl_value_d26ab,
-    __Cr_source_location___impl_value_d5091, __Cr_source_location___impl_value_d53c8,
-    __Cr_source_location___impl_value_dc662, __Cr_source_location___impl_value_dd049,
-    __Cr_source_location___impl_value_dde0f, __Cr_source_location___impl_value_f3945,
-    __Cr_source_location___impl_value_f4a6c, __Cr_source_location___impl_value_fd12f,
+    SOURCE_LOCATION_IMPL_106_VALUE, SOURCE_LOCATION_IMPL_141_VALUE, SOURCE_LOCATION_IMPL_208_VALUE,
+    SOURCE_LOCATION_IMPL_214_VALUE, SOURCE_LOCATION_IMPL_215_VALUE, SOURCE_LOCATION_IMPL_235_VALUE,
+    SOURCE_LOCATION_IMPL_266_VALUE, SOURCE_LOCATION_IMPL_357_VALUE, SOURCE_LOCATION_IMPL_385_VALUE,
+    SOURCE_LOCATION_IMPL_3_VALUE, SOURCE_LOCATION_IMPL_423_VALUE, SOURCE_LOCATION_IMPL_429_VALUE,
+    SOURCE_LOCATION_IMPL_450_VALUE, SOURCE_LOCATION_IMPL_467_VALUE, SOURCE_LOCATION_IMPL_479_VALUE,
+    SOURCE_LOCATION_IMPL_48_VALUE, SOURCE_LOCATION_IMPL_518_VALUE, SOURCE_LOCATION_IMPL_533_VALUE,
+    SOURCE_LOCATION_IMPL_534_VALUE, SOURCE_LOCATION_IMPL_537_VALUE, SOURCE_LOCATION_IMPL_538_VALUE,
+    SOURCE_LOCATION_IMPL_565_VALUE, SOURCE_LOCATION_IMPL_566_VALUE, SOURCE_LOCATION_IMPL_59_VALUE,
+    SOURCE_LOCATION_IMPL_61_VALUE, SOURCE_LOCATION_IMPL_73_VALUE, SOURCE_LOCATION_IMPL_75_VALUE,
+    SOURCE_LOCATION_IMPL_77_VALUE,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperNE_a86c, CmpHelperNE_void_ptr_void_ptr,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_void_void;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_MemberHeapTest, GetTypeId_MemberTest,
+    get_type_id_member_heap_test, get_type_id_member_test,
 };
 use crate::test_::unittests::heap::cppgc::tests::{TestSupportingAllocationOnly, TestWithHeap};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
-    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_819db,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_3,
+    cmp_helper_ne_ptr___wrap_iter,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 use rt::offset_of;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCed_vtable {
-    pub Trace: unsafe fn(*const GCed, *mut Visitor),
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -99,25 +97,32 @@ pub struct GCed {
     pub d: f64,
 }
 
-pub static GCed_VTABLE: rt::Const<(rt::VTable<GCed_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: GCed_vtable { Trace: GCed::Trace },
-},));
+impl GCed {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { vptr: &raw const G_CED_VTABLE.0.0.slots as *const rt::Table, d: 0.0 } }
+}
+
+impl New for GCed {
+    #[inline(always)]
+    unsafe fn new() -> Self { GCed::new() }
+}
 
 impl GCed {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const GCed_VTABLE.0.0.slots as *const rt::Table, d: 0.0 } }
-
-    #[inline]
-    pub unsafe fn Trace(this: *const Self, p1: *mut Visitor) {}
+    pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DerivedMixin_vtable {
-    pub Trace: unsafe fn(*const DerivedMixin, *mut Visitor),
+pub struct GCedVtable {
+    pub trace: unsafe fn(*const GCed, *mut Visitor),
 }
+
+pub static G_CED_VTABLE: rt::Const<(rt::VTable<GCedVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: GCedVtable { trace: GCed::trace },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -125,70 +130,83 @@ pub struct DerivedMixin {
     pub base: GarbageCollectedMixin,
 }
 
-pub static DerivedMixin_VTABLE: rt::Const<(rt::VTable<DerivedMixin_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DerivedMixin_vtable { Trace: DerivedMixin::Trace },
-},));
-
 impl DerivedMixin {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GarbageCollectedMixin::new() };
-        this.base.vptr = &raw const DerivedMixin_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const DERIVED_MIXIN_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, v: *mut Visitor) {}
+    pub unsafe fn trace(this: *const Self, v: *mut Visitor) {}
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DerivedGCed_vtable {
-    pub Trace: unsafe fn(*const DerivedGCed, *mut Visitor),
+pub struct DerivedMixinVtable {
+    pub trace: unsafe fn(*const DerivedMixin, *mut Visitor),
 }
+
+pub static DERIVED_MIXIN_VTABLE: rt::Const<(rt::VTable<DerivedMixinVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DerivedMixinVtable { trace: DerivedMixin::trace },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DerivedGCed {
-    pub base_GCed: GCed,
-    pub base_DerivedMixin: DerivedMixin,
+    pub base_g_ced: GCed,
+    pub base_derived_mixin: DerivedMixin,
 }
 
-pub static DerivedGCed_VTABLE: rt::Const<(rt::VTable<DerivedGCed_vtable>, rt::VTable<DerivedMixin_vtable>)> =
+impl DerivedGCed {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base_g_ced: GCed::new(), base_derived_mixin: DerivedMixin::new() };
+        this.base_g_ced.vptr = &raw const DERIVED_G_CED_VTABLE.0.0.slots as *const rt::Table;
+        this.base_derived_mixin.base.vptr = &raw const DERIVED_G_CED_VTABLE.0.1.slots as *const rt::Table;
+        this
+    }
+}
+
+impl New for DerivedGCed {
+    #[inline(always)]
+    unsafe fn new() -> Self { DerivedGCed::new() }
+}
+
+impl DerivedGCed {
+    #[inline]
+    pub unsafe fn trace(this: *const Self, v: *mut Visitor) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DerivedGCedVtable {
+    pub trace: unsafe fn(*const DerivedGCed, *mut Visitor),
+}
+
+pub static DERIVED_G_CED_VTABLE: rt::Const<(rt::VTable<DerivedGCedVtable>, rt::VTable<DerivedMixinVtable>)> =
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
             type_info: std::ptr::null(),
-            slots: DerivedGCed_vtable { Trace: DerivedGCed::Trace },
+            slots: DerivedGCedVtable { trace: DerivedGCed::trace },
         },
         rt::VTable {
-            offset_to_top: -(offset_of!(DerivedGCed, base_DerivedMixin) as isize),
+            offset_to_top: -(offset_of!(DerivedGCed, base_derived_mixin) as isize),
             type_info: std::ptr::null(),
-            slots: DerivedMixin_vtable {
-                Trace: |p0, p1| unsafe {
-                    DerivedGCed::Trace(
-                        (p0 as *const u8).sub(offset_of!(DerivedGCed, base_DerivedMixin)) as *const DerivedGCed,
+            slots: DerivedMixinVtable {
+                trace: |p0, p1| unsafe {
+                    DerivedGCed::trace(
+                        (p0 as *const u8).sub(offset_of!(DerivedGCed, base_derived_mixin)) as *const DerivedGCed,
                         p1,
                     )
                 },
             },
         },
     ));
-
-impl DerivedGCed {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base_GCed: GCed::new(), base_DerivedMixin: DerivedMixin::new() };
-        this.base_GCed.vptr = &raw const DerivedGCed_VTABLE.0.0.slots as *const rt::Table;
-        this.base_DerivedMixin.base.vptr = &raw const DerivedGCed_VTABLE.0.1.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn Trace(this: *const Self, v: *mut Visitor) {}
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -198,27 +216,38 @@ pub struct CustomWriteBarrierPolicy {
 
 impl CustomWriteBarrierPolicy {
     #[inline]
-    pub unsafe fn InitializingBarrier(slot: *const rt::c_void, value: *const rt::c_void) {
-        *CustomWriteBarrierPolicy_InitializingWriteBarriersTriggered.p() =
-            (*CustomWriteBarrierPolicy_InitializingWriteBarriersTriggered.p()).wrapping_add(1);
+    pub unsafe fn initializing_barrier(slot: *const rt::c_void, value: *const rt::c_void) {
+        *INITIALIZING_WRITE_BARRIERS_TRIGGERED.p() = (*INITIALIZING_WRITE_BARRIERS_TRIGGERED.p()).wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn AssigningBarrier_0(slot: *const rt::c_void, value: *const rt::c_void) {
-        *CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p() =
-            (*CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p()).wrapping_add(1);
+    pub unsafe fn assigning_barrier(slot: *const rt::c_void, value: *const rt::c_void) {
+        *ASSIGNING_WRITE_BARRIERS_TRIGGERED.p() = (*ASSIGNING_WRITE_BARRIERS_TRIGGERED.p()).wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn AssigningBarrier_0_CompressedPointer(slot: *const rt::c_void, p2: CompressedPointer) {
-        *CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p() =
-            (*CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p()).wrapping_add(1);
+    pub unsafe fn assigning_barrier_compressed_pointer(slot: *const rt::c_void, p2: CompressedPointer) {
+        *ASSIGNING_WRITE_BARRIERS_TRIGGERED.p() = (*ASSIGNING_WRITE_BARRIERS_TRIGGERED.p()).wrapping_add(1);
     }
 }
 
-pub static CustomWriteBarrierPolicy_InitializingWriteBarriersTriggered: rt::Global<usize> = rt::Global::new(0);
+impl AssigningBarrier_2 for CustomWriteBarrierPolicy {
+    #[inline(always)]
+    unsafe fn assigning_barrier(slot: *const rt::c_void, value: *const rt::c_void) {
+        CustomWriteBarrierPolicy::assigning_barrier(slot, value)
+    }
+}
 
-pub static CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered: rt::Global<usize> = rt::Global::new(0);
+impl AssigningBarrier<CompressedPointer> for CustomWriteBarrierPolicy {
+    #[inline(always)]
+    unsafe fn assigning_barrier(slot: *const rt::c_void, p2: CompressedPointer) {
+        CustomWriteBarrierPolicy::assigning_barrier_compressed_pointer(slot, p2)
+    }
+}
+
+pub static INITIALIZING_WRITE_BARRIERS_TRIGGERED: rt::Global<usize> = rt::Global::new(0);
+
+pub static ASSIGNING_WRITE_BARRIERS_TRIGGERED: rt::Global<usize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -228,49 +257,49 @@ pub struct CustomCheckingPolicy {
 
 impl CustomCheckingPolicy {
     #[inline]
-    pub unsafe fn CheckPointer_GCed(this: *mut Self, ptr: *const GCed) {
+    pub unsafe fn check_pointer(this: *mut Self, ptr: *const GCed) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_a86c(
+            cmp_helper_ne_ptr___wrap_iter::<*const BasicMemberGCedConstUntracedMemberTag>(
                 &raw mut gtest_ar,
                 c"Cached.cend()".as_ptr(),
                 c"std::find(Cached.cbegin(), Cached.cend(), ptr)".as_ptr(),
-                &vector_646c::cend(CustomCheckingPolicy_Cached.p()),
-                &find_4e11(
-                    vector_646c::cbegin(CustomCheckingPolicy_Cached.p()),
-                    vector_646c::cend(CustomCheckingPolicy_Cached.p()),
+                &VectorGCedBasicMemberAllocator::cend(CUSTOM_CHECKING_POLICY_CACHED.p()),
+                &find_ptr___wrap_iter::<*const BasicMemberGCedConstUntracedMemberTag, *const GCed>(
+                    VectorGCedBasicMemberAllocator::cbegin(CUSTOM_CHECKING_POLICY_CACHED.p()),
+                    VectorGCedBasicMemberAllocator::cend(CUSTOM_CHECKING_POLICY_CACHED.p()),
                     &raw const ptr,
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         128,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        *CustomCheckingPolicy_ChecksTriggered.p() = (*CustomCheckingPolicy_ChecksTriggered.p()).wrapping_add(1);
+        *CHECKS_TRIGGERED.p() = (*CHECKS_TRIGGERED.p()).wrapping_add(1);
     }
 }
 
-pub static CustomCheckingPolicy_Cached: rt::Global<vector_646c> = rt::Global::zeroed();
+pub static CUSTOM_CHECKING_POLICY_CACHED: rt::Global<VectorGCedBasicMemberAllocator> = rt::Global::zeroed();
 
-pub unsafe fn start_CustomCheckingPolicy_Cached() {
-    rt::at_exit!(CustomCheckingPolicy_Cached.p());
+pub unsafe fn start_custom_checking_policy_cached() {
+    rt::at_exit!(CUSTOM_CHECKING_POLICY_CACHED.p());
 }
 
-pub static CustomCheckingPolicy_ChecksTriggered: rt::Global<usize> = rt::Global::new(0);
+pub static CHECKS_TRIGGERED: rt::Global<usize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -278,210 +307,210 @@ pub struct MemberTest {
     pub base: TestSupportingAllocationOnly,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_vtable {
-    pub destroy: unsafe fn(*mut MemberTest),
-    pub delete: unsafe fn(*mut MemberTest),
-    pub SetUp: unsafe fn(*mut MemberTest),
-    pub TearDown: unsafe fn(*mut MemberTest),
-    pub TestBody: unsafe fn(*mut MemberTest),
-    pub Setup: unsafe fn(*mut MemberTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl MemberTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        TestSupportingAllocationOnly::construct(this as *mut TestSupportingAllocationOnly);
+        *(this as *mut *const rt::Table) = &raw const MEMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        TestSupportingAllocationOnly::destroy(this as *mut TestSupportingAllocationOnly);
+    }
 }
 
-pub static MemberTest_VTABLE: rt::Const<(rt::VTable<MemberTest_vtable>,)> = rt::Const::new((rt::VTable {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestVtable {
+    pub destroy: unsafe fn(*mut MemberTest),
+    pub delete: unsafe fn(*mut MemberTest),
+    pub set_up: unsafe fn(*mut MemberTest),
+    pub tear_down: unsafe fn(*mut MemberTest),
+    pub test_body: unsafe fn(*mut MemberTest),
+    pub setup: unsafe fn(*mut MemberTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_TEST_VTABLE: rt::Const<(rt::VTable<MemberTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MemberTest_vtable {
-        destroy: MemberTest::dtor,
+    slots: MemberTestVtable {
+        destroy: MemberTest::destroy,
         delete: |p0| unsafe {
-            MemberTest::dtor(p0);
+            MemberTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MemberTest {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestSupportingAllocationOnly::ctor(this as *mut TestSupportingAllocationOnly);
-        *(this as *mut *const rt::Table) = &raw const MemberTest_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestSupportingAllocationOnly::dtor(this as *mut TestSupportingAllocationOnly);
-    }
-}
-
-pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
-    let mut empty = <BasicMember<GCed, T, U>>::internal_new_0c6a5();
+pub unsafe fn empty_test<T: Copy, U: Copy>() {
+    let mut empty = <BasicMember<GCed, T, U>>::new();
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
+        EqHelper::compare_mutrtcvoid::<GCed>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"empty.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            <BasicMember<GCed, T, U>>::internal_Get_const_8bca7(&raw const empty),
+            <BasicMember<GCed, T, U>>::get(&raw const empty),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     147,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
+        EqHelper::compare_mutrtcvoid::<GCed>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"empty.Release()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            <BasicMember<GCed, T, U>>::internal_Release_7b357(&raw mut empty),
+            <BasicMember<GCed, T, U>>::release::<*mut GCed>(&raw mut empty),
         );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     148,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_6.live(), a_5);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
-    let mut empty = <BasicMember<GCed, T, U>>::internal_new_mutrtcvoid_9c509(std::ptr::null_mut::<rt::c_void>());
+    let mut empty = <BasicMember<GCed, T, U>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
+        EqHelper::compare_mutrtcvoid::<GCed>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"empty.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            <BasicMember<GCed, T, U>>::internal_Get_const_8bca7(&raw const empty),
+            <BasicMember<GCed, T, U>>::get(&raw const empty),
         );
-        let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_7, Message);
-                rt::temp!(t_9, AssertHelper);
-                Message::ctor(t_7.p());
-                let a_8 = t_7.live() as *const Message;
-                AssertHelper::ctor(
-                    t_9.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     152,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_9.live(), a_8);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
+        EqHelper::compare_mutrtcvoid::<GCed>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"empty.Release()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            <BasicMember<GCed, T, U>>::internal_Release_7b357(&raw mut empty),
+            <BasicMember<GCed, T, U>>::release::<*mut GCed>(&raw mut empty),
         );
-        let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_10, Message);
-                rt::temp!(t_12, AssertHelper);
-                Message::ctor(t_10.p());
-                let a_11 = t_10.live() as *const Message;
-                AssertHelper::ctor(
-                    t_12.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     153,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_12.live(), a_11);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
     // Move-constructs empty from another Member that is created from nullptr.
-    let mut empty = <BasicMember<GCed, T, U>>::internal_new_mutrtcvoid_9c509(std::ptr::null_mut::<rt::c_void>());
+    let mut empty = <BasicMember<GCed, T, U>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<GCed>(
+        EqHelper::compare_mutrtcvoid_const::<GCed>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"empty.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            <BasicMember<GCed, T, U>>::internal_Get_const_d65c9(&raw const empty),
+            <BasicMember<GCed, T, U>>::get_2(&raw const empty),
         );
-        let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     158,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_15.live(), a_14);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<GCed>(
+        EqHelper::compare_mutrtcvoid_const::<GCed>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"empty.Release()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            <BasicMember<GCed, T, U>>::internal_Release_5175d(&raw mut empty),
+            <BasicMember<GCed, T, U>>::release::<*const GCed>(&raw mut empty),
         );
-        let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_16, Message);
-                rt::temp!(t_18, AssertHelper);
-                Message::ctor(t_16.p());
-                let a_17 = t_16.live() as *const Message;
-                AssertHelper::ctor(
-                    t_18.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     159,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_18.live(), a_17);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
@@ -489,71 +518,37 @@ pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_Empty_Test {
+pub struct MemberTestEmptyTest {
     pub base: MemberTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_Empty_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_Empty_Test),
-    pub delete: unsafe fn(*mut MemberTest_Empty_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_Empty_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_Empty_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_Empty_Test),
-    pub Setup: unsafe fn(*mut MemberTest_Empty_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_Empty_Test_VTABLE: rt::Const<(rt::VTable<MemberTest_Empty_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MemberTest_Empty_Test_vtable {
-            destroy: MemberTest_Empty_Test::dtor,
-            delete: |p0| unsafe {
-                MemberTest_Empty_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: MemberTest_Empty_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl MemberTest_Empty_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) = &raw const MemberTest_Empty_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        EmptyTest::<StrongMemberTag, DijkstraWriteBarrierPolicy>();
-        EmptyTest::<WeakMemberTag, DijkstraWriteBarrierPolicy>();
-        EmptyTest::<UntracedMemberTag, NoWriteBarrierPolicy>();
+impl MemberTestEmptyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        empty_test::<StrongMemberTag, DijkstraWriteBarrierPolicy>();
+        empty_test::<WeakMemberTag, DijkstraWriteBarrierPolicy>();
+        empty_test::<UntracedMemberTag, NoWriteBarrierPolicy>();
     }
 }
 
-pub static MemberTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_Empty_Test_test_info_() {
-    *MemberTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_67b9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestEmptyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Empty".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -564,19 +559,19 @@ pub unsafe fn start_MemberTest_Empty_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 163,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 163,
             ),
-            unique_ptr_67b9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_Empty_Test>>(TestFactoryImpl::<
-                    MemberTest_Empty_Test,
-                >::internal_new_67f6c(
+            UniquePtrMemberTestEmptyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestEmptyTest>>(TestFactoryImplVtable::<
+                    MemberTestEmptyTest,
+                >::new_member_test_empty_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -584,163 +579,185 @@ pub unsafe fn start_MemberTest_Empty_Test_test_info_() {
     };
 }
 
-impl MemberTest_Empty_Test {
+impl MemberTestEmptyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) = &raw const MEMBER_TEST_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
-pub unsafe fn AtomicCtorTest<T: Copy, U: Copy>(heap: *mut Heap) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestEmptyTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestEmptyTest),
+    pub delete: unsafe fn(*mut MemberTestEmptyTest),
+    pub set_up: unsafe fn(*mut MemberTestEmptyTest),
+    pub tear_down: unsafe fn(*mut MemberTestEmptyTest),
+    pub test_body: unsafe fn(*mut MemberTestEmptyTest),
+    pub setup: unsafe fn(*mut MemberTestEmptyTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_TEST_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<MemberTestEmptyTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MemberTestEmptyTestVtable {
+            destroy: MemberTestEmptyTest::destroy,
+            delete: |p0| unsafe {
+                MemberTestEmptyTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: MemberTestEmptyTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+pub unsafe fn atomic_ctor_test<T: Copy, U: Copy>(heap: *mut Heap) {
     {
-        let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member, BasicMember<GCed, T, U>);
-        <BasicMember<GCed, T, U>>::ctor_GCed_ptr_AtomicInitializerTag(
-            member,
-            gced,
-            rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
-        );
+        let gced = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(Heap::get_allocation_handle(heap));
+        rt::local!(BasicMember<GCed, T, U>, member = <BasicMember<GCed, T, U>>::construct_g_ced(gced, rt::zeroed!(MemberBaseAtomicInitializerTag)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"gced".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const gced,
-                &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
+                &<BasicMember<GCed, T, U>>::get(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         175,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
     {
-        let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member, BasicMember<GCed, T, U>);
-        <BasicMember<GCed, T, U>>::ctor_GCed_ref(
-            member,
-            gced,
-            rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
-        );
+        let gced = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(Heap::get_allocation_handle(heap));
+        rt::local!(BasicMember<GCed, T, U>, member = <BasicMember<GCed, T, U>>::construct_g_ced_ref(gced, rt::zeroed!(MemberBaseAtomicInitializerTag)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"gced".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const gced,
-                &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
+                &<BasicMember<GCed, T, U>>::get(member),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         181,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
     {
-        rt::local!(member, BasicMember<GCed, T, U>);
-        <BasicMember<GCed, T, U>>::ctor_mutrtcvoid(
-            member,
-            std::ptr::null_mut::<rt::c_void>(),
-            rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
-        );
+        rt::local!(BasicMember<GCed, T, U>, member = <BasicMember<GCed, T, U>>::construct_mutrtcvoid(std::ptr::null_mut::<rt::c_void>(), rt::zeroed!(MemberBaseAtomicInitializerTag)));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(
-                    <BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::new_2::<GCed>(<BasicMember<GCed, T, U>>::get(member)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, basic_string<i8>);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         186,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member.Get()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_10.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
     {
         let s = rt::room!(SentinelPointer);
-        rt::local!(member, BasicMember<GCed, T, U>);
-        <BasicMember<GCed, T, U>>::ctor_SentinelPointer(
-            member,
-            s,
-            rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
-        );
+        rt::local!(BasicMember<GCed, T, U>, member = <BasicMember<GCed, T, U>>::construct_with_s(s, rt::zeroed!(MemberBaseAtomicInitializerTag)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i8_ptr_i8_ptr_SentinelPointer_ref_GCed_ptr_ref_::<GCed>(
+            EqHelper::compare::<SentinelPointer, *mut GCed>(
                 &raw mut gtest_ar,
                 c"s".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const s,
-                &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
+                &<BasicMember<GCed, T, U>>::get(member),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         192,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -749,166 +766,161 @@ pub unsafe fn AtomicCtorTest<T: Copy, U: Copy>(heap: *mut Heap) {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_AtomicCtor_Test {
+pub struct MemberTestAtomicCtorTest {
     pub base: MemberTest,
+}
+
+impl MemberTestAtomicCtorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = TestWithHeap::get_heap(&raw const (*this).base.base.base);
+        atomic_ctor_test::<StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        atomic_ctor_test::<WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        atomic_ctor_test::<UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+    }
+}
+
+pub static MEMBER_TEST_ATOMIC_CTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_member_test_atomic_ctor_test_test_info() {
+    *MEMBER_TEST_ATOMIC_CTOR_TEST_TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrMemberTestAtomicCtorTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"AtomicCtor".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        196,
+                    );
+                    t_2.live()
+                },
+                get_type_id_member_test(),
+                SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
+                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                    196,
+                ),
+                SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
+                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                    196,
+                ),
+                UniquePtrMemberTestAtomicCtorTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestAtomicCtorTest>>(
+                        TestFactoryImplVtable::<MemberTestAtomicCtorTest>::new_member_test_atomic_ctor_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
+}
+
+impl MemberTestAtomicCtorTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) = &raw const MEMBER_TEST_ATOMIC_CTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_AtomicCtor_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_AtomicCtor_Test),
-    pub delete: unsafe fn(*mut MemberTest_AtomicCtor_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_AtomicCtor_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_AtomicCtor_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_AtomicCtor_Test),
-    pub Setup: unsafe fn(*mut MemberTest_AtomicCtor_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct MemberTestAtomicCtorTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestAtomicCtorTest),
+    pub delete: unsafe fn(*mut MemberTestAtomicCtorTest),
+    pub set_up: unsafe fn(*mut MemberTestAtomicCtorTest),
+    pub tear_down: unsafe fn(*mut MemberTestAtomicCtorTest),
+    pub test_body: unsafe fn(*mut MemberTestAtomicCtorTest),
+    pub setup: unsafe fn(*mut MemberTestAtomicCtorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static MemberTest_AtomicCtor_Test_VTABLE: rt::Const<(rt::VTable<MemberTest_AtomicCtor_Test_vtable>,)> =
+pub static MEMBER_TEST_ATOMIC_CTOR_TEST_VTABLE: rt::Const<(rt::VTable<MemberTestAtomicCtorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MemberTest_AtomicCtor_Test_vtable {
-            destroy: MemberTest_AtomicCtor_Test::dtor,
+        slots: MemberTestAtomicCtorTestVtable {
+            destroy: MemberTestAtomicCtorTest::destroy,
             delete: |p0| unsafe {
-                MemberTest_AtomicCtor_Test::dtor(p0);
+                MemberTestAtomicCtorTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: MemberTest_AtomicCtor_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: MemberTestAtomicCtorTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl MemberTest_AtomicCtor_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) = &raw const MemberTest_AtomicCtor_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = TestWithHeap::GetHeap(&raw const (*this).base.base.base);
-        AtomicCtorTest::<StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
-        AtomicCtorTest::<WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
-        AtomicCtorTest::<UntracedMemberTag, NoWriteBarrierPolicy>(heap);
-    }
-}
-
-pub static MemberTest_AtomicCtor_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_MemberTest_AtomicCtor_Test_test_info_() {
-    *MemberTest_AtomicCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_c39b_9c39b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AtomicCtor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    196,
-                );
-                t_2.live()
-            },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                196,
-            ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                196,
-            ),
-            __Cr_unique_ptr_c39b_9c39b::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<MemberTest_AtomicCtor_Test>>(TestFactoryImpl::<
-                        MemberTest_AtomicCtor_Test,
-                    >::internal_new_7cb9faa64bc80c75(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
-}
-
-impl MemberTest_AtomicCtor_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
-}
-
-pub unsafe fn ClearTest<T: Copy, U: Copy>(heap: *mut Heap) {
-    rt::local!(member, BasicMember<GCed, T, U>);
-    <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(
-        member,
-        cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-    );
+pub unsafe fn clear_test<T: Copy, U: Copy>(heap: *mut Heap) {
+    rt::local!(BasicMember<GCed, T, U>, member = <BasicMember<GCed, T, U>>::construct(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_819db::<GCed>(
+        cmp_helper_ne_3::<GCed>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
+            &<BasicMember<GCed, T, U>>::get(member),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     207,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
-    <BasicMember<GCed, T, U>>::internal_Clear_57ac1(member);
+    <BasicMember<GCed, T, U>>::clear(member);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
+        EqHelper::compare_mutrtcvoid::<GCed>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            <BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
+            <BasicMember<GCed, T, U>>::get(member),
         );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     209,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_6.live(), a_5);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
@@ -916,72 +928,38 @@ pub unsafe fn ClearTest<T: Copy, U: Copy>(heap: *mut Heap) {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_Clear_Test {
+pub struct MemberTestClearTest {
     pub base: MemberTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_Clear_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_Clear_Test),
-    pub delete: unsafe fn(*mut MemberTest_Clear_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_Clear_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_Clear_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_Clear_Test),
-    pub Setup: unsafe fn(*mut MemberTest_Clear_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_Clear_Test_VTABLE: rt::Const<(rt::VTable<MemberTest_Clear_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MemberTest_Clear_Test_vtable {
-            destroy: MemberTest_Clear_Test::dtor,
-            delete: |p0| unsafe {
-                MemberTest_Clear_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: MemberTest_Clear_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl MemberTest_Clear_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) = &raw const MemberTest_Clear_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = TestWithHeap::GetHeap(&raw const (*this).base.base.base);
-        ClearTest::<StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
-        ClearTest::<WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
-        ClearTest::<UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+impl MemberTestClearTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = TestWithHeap::get_heap(&raw const (*this).base.base.base);
+        clear_test::<StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        clear_test::<WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        clear_test::<UntracedMemberTag, NoWriteBarrierPolicy>(heap);
     }
 }
 
-pub static MemberTest_Clear_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_TEST_CLEAR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_Clear_Test_test_info_() {
-    *MemberTest_Clear_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_member_test_clear_test_test_info() {
+    *MEMBER_TEST_CLEAR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_002e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestClearTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Clear".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -992,19 +970,19 @@ pub unsafe fn start_MemberTest_Clear_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 212,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 212,
             ),
-            unique_ptr_002e::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_Clear_Test>>(TestFactoryImpl::<
-                    MemberTest_Clear_Test,
-                >::internal_new_fc06e(
+            UniquePtrMemberTestClearTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestClearTest>>(TestFactoryImplVtable::<
+                    MemberTestClearTest,
+                >::new_member_test_clear_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -1012,94 +990,131 @@ pub unsafe fn start_MemberTest_Clear_Test_test_info_() {
     };
 }
 
-impl MemberTest_Clear_Test {
+impl MemberTestClearTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) = &raw const MEMBER_TEST_CLEAR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
-pub unsafe fn ReleaseTest<T: Copy, U: Copy>(heap: *mut Heap) {
-    let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    rt::local!(member, BasicMember<GCed, T, U>);
-    <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(member, gced);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestClearTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestClearTest),
+    pub delete: unsafe fn(*mut MemberTestClearTest),
+    pub set_up: unsafe fn(*mut MemberTestClearTest),
+    pub tear_down: unsafe fn(*mut MemberTestClearTest),
+    pub test_body: unsafe fn(*mut MemberTestClearTest),
+    pub setup: unsafe fn(*mut MemberTestClearTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_TEST_CLEAR_TEST_VTABLE: rt::Const<(rt::VTable<MemberTestClearTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MemberTestClearTestVtable {
+            destroy: MemberTestClearTest::destroy,
+            delete: |p0| unsafe {
+                MemberTestClearTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: MemberTestClearTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+pub unsafe fn release_test<T: Copy, U: Copy>(heap: *mut Heap) {
+    let gced = make_garbage_collected::<
+        GCed,
+        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+        0,
+    >(Heap::get_allocation_handle(heap));
+    rt::local!(BasicMember<GCed, T, U>, member = <BasicMember<GCed, T, U>>::construct(gced));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_819db::<GCed>(
+        cmp_helper_ne_3::<GCed>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
+            &<BasicMember<GCed, T, U>>::get(member),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     223,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
-    let raw = <BasicMember<GCed, T, U>>::internal_Release_7b357(member);
+    let raw = <BasicMember<GCed, T, U>>::release::<*mut GCed>(member);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+        EqHelper::compare::<*mut GCed, *mut GCed>(
             &raw mut gtest_ar,
             c"gced".as_ptr(),
             c"raw".as_ptr(),
             &raw const gced,
             &raw const raw,
         );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     225,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_6.live(), a_5);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
+        EqHelper::compare_mutrtcvoid::<GCed>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            <BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
+            <BasicMember<GCed, T, U>>::get(member),
         );
-        let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_7, Message);
-                rt::temp!(t_9, AssertHelper);
-                Message::ctor(t_7.p());
-                let a_8 = t_7.live() as *const Message;
-                AssertHelper::ctor(
-                    t_9.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                     226,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_9.live(), a_8);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
@@ -1107,72 +1122,38 @@ pub unsafe fn ReleaseTest<T: Copy, U: Copy>(heap: *mut Heap) {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_Release_Test {
+pub struct MemberTestReleaseTest {
     pub base: MemberTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_Release_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_Release_Test),
-    pub delete: unsafe fn(*mut MemberTest_Release_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_Release_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_Release_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_Release_Test),
-    pub Setup: unsafe fn(*mut MemberTest_Release_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_Release_Test_VTABLE: rt::Const<(rt::VTable<MemberTest_Release_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MemberTest_Release_Test_vtable {
-            destroy: MemberTest_Release_Test::dtor,
-            delete: |p0| unsafe {
-                MemberTest_Release_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: MemberTest_Release_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl MemberTest_Release_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) = &raw const MemberTest_Release_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = TestWithHeap::GetHeap(&raw const (*this).base.base.base);
-        ReleaseTest::<StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
-        ReleaseTest::<WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
-        ReleaseTest::<UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+impl MemberTestReleaseTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = TestWithHeap::get_heap(&raw const (*this).base.base.base);
+        release_test::<StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        release_test::<WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        release_test::<UntracedMemberTag, NoWriteBarrierPolicy>(heap);
     }
 }
 
-pub static MemberTest_Release_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_TEST_RELEASE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_Release_Test_test_info_() {
-    *MemberTest_Release_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_member_test_release_test_test_info() {
+    *MEMBER_TEST_RELEASE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c956);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestReleaseTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Release".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1183,19 +1164,19 @@ pub unsafe fn start_MemberTest_Release_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 229,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 229,
             ),
-            unique_ptr_c956::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_Release_Test>>(TestFactoryImpl::<
-                    MemberTest_Release_Test,
-                >::internal_new_cefe4(
+            UniquePtrMemberTestReleaseTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestReleaseTest>>(TestFactoryImplVtable::<
+                    MemberTestReleaseTest,
+                >::new_member_test_release_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -1203,675 +1184,212 @@ pub unsafe fn start_MemberTest_Release_Test_test_info_() {
     };
 }
 
-impl MemberTest_Release_Test {
+impl MemberTestReleaseTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) = &raw const MEMBER_TEST_RELEASE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub unsafe fn internal_SwapTest_Heap_ptr_238_a8119<T: Copy>(heap: *mut Heap) {
-    let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
-    rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member2, gced2);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced1".as_ptr(),
-            c"member1.Get()".as_ptr(),
-            &raw const gced1,
-            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    243,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced2".as_ptr(),
-            c"member2.Get()".as_ptr(),
-            &raw const gced2,
-            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-        );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    244,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_6.live(), a_5);
-            }
-        }
-    }
-    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Swap_T_250_74b93(member1, member2);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced2".as_ptr(),
-            c"member1.Get()".as_ptr(),
-            &raw const gced2,
-            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-        );
-        let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_7, Message);
-                rt::temp!(t_9, AssertHelper);
-                Message::ctor(t_7.p());
-                let a_8 = t_7.live() as *const Message;
-                AssertHelper::ctor(
-                    t_9.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    246,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_9.live(), a_8);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced1".as_ptr(),
-            c"member2.Get()".as_ptr(),
-            &raw const gced1,
-            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-        );
-        let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_10, Message);
-                rt::temp!(t_12, AssertHelper);
-                Message::ctor(t_10.p());
-                let a_11 = t_10.live() as *const Message;
-                AssertHelper::ctor(
-                    t_12.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    247,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_12.live(), a_11);
-            }
-        }
-    }
-}
-
-pub unsafe fn internal_SwapTest_Heap_ptr_238_8af81<T: Copy>(heap: *mut Heap) {
-    let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
-    rt::local!(member2, BasicMember_const_GCed_a77d);
-    BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member2, gced2);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced1".as_ptr(),
-            c"member1.Get()".as_ptr(),
-            &raw const gced1,
-            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    243,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced2".as_ptr(),
-            c"member2.Get()".as_ptr(),
-            &raw const gced2,
-            &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-        );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    244,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_6.live(), a_5);
-            }
-        }
-    }
-    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::Swap_BasicMember_GCed_50b4_ref(member1, member2);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced2".as_ptr(),
-            c"member1.Get()".as_ptr(),
-            &raw const gced2,
-            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-        );
-        let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_7, Message);
-                rt::temp!(t_9, AssertHelper);
-                Message::ctor(t_7.p());
-                let a_8 = t_7.live() as *const Message;
-                AssertHelper::ctor(
-                    t_9.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    246,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_9.live(), a_8);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced1".as_ptr(),
-            c"member2.Get()".as_ptr(),
-            &raw const gced1,
-            &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-        );
-        let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_10, Message);
-                rt::temp!(t_12, AssertHelper);
-                Message::ctor(t_10.p());
-                let a_11 = t_10.live() as *const Message;
-                AssertHelper::ctor(
-                    t_12.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    247,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_12.live(), a_11);
-            }
-        }
-    }
-}
-
-pub unsafe fn internal_SwapTest_Heap_ptr_238_b6483<T: Copy, U: Copy>(heap: *mut Heap) {
-    let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
-    rt::local!(member2, BasicMember<GCed, U, DijkstraWriteBarrierPolicy>);
-    <BasicMember<GCed, U, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member2, gced2);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced1".as_ptr(),
-            c"member1.Get()".as_ptr(),
-            &raw const gced1,
-            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    243,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced2".as_ptr(),
-            c"member2.Get()".as_ptr(),
-            &raw const gced2,
-            &<BasicMember<GCed, U, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-        );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    244,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_6.live(), a_5);
-            }
-        }
-    }
-    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Swap_T_250_4f249::<U>(member1, member2);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced2".as_ptr(),
-            c"member1.Get()".as_ptr(),
-            &raw const gced2,
-            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-        );
-        let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_7, Message);
-                rt::temp!(t_9, AssertHelper);
-                Message::ctor(t_7.p());
-                let a_8 = t_7.live() as *const Message;
-                AssertHelper::ctor(
-                    t_9.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    246,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_9.live(), a_8);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced1".as_ptr(),
-            c"member2.Get()".as_ptr(),
-            &raw const gced1,
-            &<BasicMember<GCed, U, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-        );
-        let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_10, Message);
-                rt::temp!(t_12, AssertHelper);
-                Message::ctor(t_10.p());
-                let a_11 = t_10.live() as *const Message;
-                AssertHelper::ctor(
-                    t_12.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    247,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_12.live(), a_11);
-            }
-        }
-    }
-}
-
-pub unsafe fn internal_SwapTest_Heap_ptr_238_5eccd<T: Copy>(heap: *mut Heap) {
-    let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    rt::local!(member1, BasicMember_const_GCed_a77d);
-    BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member1, gced1);
-    rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member2, gced2);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced1".as_ptr(),
-            c"member1.Get()".as_ptr(),
-            &raw const gced1,
-            &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member1),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    243,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced2".as_ptr(),
-            c"member2.Get()".as_ptr(),
-            &raw const gced2,
-            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-        );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    244,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_6.live(), a_5);
-            }
-        }
-    }
-    BasicMember_const_GCed_a77d::internal_Swap_T_250_34aad::<T>(member1, member2);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced2".as_ptr(),
-            c"member1.Get()".as_ptr(),
-            &raw const gced2,
-            &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member1),
-        );
-        let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_7, Message);
-                rt::temp!(t_9, AssertHelper);
-                Message::ctor(t_7.p());
-                let a_8 = t_7.live() as *const Message;
-                AssertHelper::ctor(
-                    t_9.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    246,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_9.live(), a_8);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced1".as_ptr(),
-            c"member2.Get()".as_ptr(),
-            &raw const gced1,
-            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-        );
-        let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_10, Message);
-                rt::temp!(t_12, AssertHelper);
-                Message::ctor(t_10.p());
-                let a_11 = t_10.live() as *const Message;
-                AssertHelper::ctor(
-                    t_12.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    247,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_12.live(), a_11);
-            }
-        }
-    }
-}
-
-pub unsafe fn SwapTest_UntracedMember_UntracedMember(heap: *mut Heap) {
-    let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    rt::local!(member1, BasicMember_const_GCed_a77d);
-    BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member1, gced1);
-    rt::local!(member2, BasicMember_const_GCed_a77d);
-    BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member2, gced2);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced1".as_ptr(),
-            c"member1.Get()".as_ptr(),
-            &raw const gced1,
-            &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member1),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    243,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced2".as_ptr(),
-            c"member2.Get()".as_ptr(),
-            &raw const gced2,
-            &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-        );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    244,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_6.live(), a_5);
-            }
-        }
-    }
-    BasicMember_const_GCed_a77d::Swap_bb04(member1, member2);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced2".as_ptr(),
-            c"member1.Get()".as_ptr(),
-            &raw const gced2,
-            &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member1),
-        );
-        let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_7, Message);
-                rt::temp!(t_9, AssertHelper);
-                Message::ctor(t_7.p());
-                let a_8 = t_7.live() as *const Message;
-                AssertHelper::ctor(
-                    t_9.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    246,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_9.live(), a_8);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-            &raw mut gtest_ar,
-            c"gced1".as_ptr(),
-            c"member2.Get()".as_ptr(),
-            &raw const gced1,
-            &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-        );
-        let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t_10, Message);
-                rt::temp!(t_12, AssertHelper);
-                Message::ctor(t_10.p());
-                let a_11 = t_10.live() as *const Message;
-                AssertHelper::ctor(
-                    t_12.p(),
-                    TestPartResult::kNonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    247,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::op_assign(t_12.live(), a_11);
-            }
-        }
-    }
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_Swap_Test {
-    pub base: MemberTest,
+pub struct MemberTestReleaseTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestReleaseTest),
+    pub delete: unsafe fn(*mut MemberTestReleaseTest),
+    pub set_up: unsafe fn(*mut MemberTestReleaseTest),
+    pub tear_down: unsafe fn(*mut MemberTestReleaseTest),
+    pub test_body: unsafe fn(*mut MemberTestReleaseTest),
+    pub setup: unsafe fn(*mut MemberTestReleaseTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_Swap_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_Swap_Test),
-    pub delete: unsafe fn(*mut MemberTest_Swap_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_Swap_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_Swap_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_Swap_Test),
-    pub Setup: unsafe fn(*mut MemberTest_Swap_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_Swap_Test_VTABLE: rt::Const<(rt::VTable<MemberTest_Swap_Test_vtable>,)> =
+pub static MEMBER_TEST_RELEASE_TEST_VTABLE: rt::Const<(rt::VTable<MemberTestReleaseTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MemberTest_Swap_Test_vtable {
-            destroy: MemberTest_Swap_Test::dtor,
+        slots: MemberTestReleaseTestVtable {
+            destroy: MemberTestReleaseTest::destroy,
             delete: |p0| unsafe {
-                MemberTest_Swap_Test::dtor(p0);
+                MemberTestReleaseTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: MemberTest_Swap_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: MemberTestReleaseTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl MemberTest_Swap_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) = &raw const MemberTest_Swap_Test_VTABLE.0.0.slots as *const rt::Table;
+pub unsafe fn swap_test<T: Copy, U: Copy, V: Copy, W: Copy>(heap: *mut Heap)
+where
+    BasicMember<GCed, T, U>: Swap<GCed, V, W>,
+{
+    let gced1 = make_garbage_collected::<
+        GCed,
+        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+        0,
+    >(Heap::get_allocation_handle(heap));
+    let gced2 = make_garbage_collected::<
+        GCed,
+        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+        0,
+    >(Heap::get_allocation_handle(heap));
+    rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(gced1));
+    rt::local!(BasicMember<GCed, V, W>, member2 = <BasicMember<GCed, V, W>>::construct(gced2));
+    {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::compare::<*mut GCed, *mut GCed>(
+            &raw mut gtest_ar,
+            c"gced1".as_ptr(),
+            c"member1.Get()".as_ptr(),
+            &raw const gced1,
+            &<BasicMember<GCed, T, U>>::get(member1),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                    243,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+        }
     }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = TestWithHeap::GetHeap(&raw const (*this).base.base.base);
-        internal_SwapTest_Heap_ptr_238_a8119::<StrongMemberTag>(heap);
-        internal_SwapTest_Heap_ptr_238_b6483::<StrongMemberTag, WeakMemberTag>(heap);
-        internal_SwapTest_Heap_ptr_238_8af81::<StrongMemberTag>(heap);
-        internal_SwapTest_Heap_ptr_238_b6483::<WeakMemberTag, StrongMemberTag>(heap);
-        internal_SwapTest_Heap_ptr_238_a8119::<WeakMemberTag>(heap);
-        internal_SwapTest_Heap_ptr_238_8af81::<WeakMemberTag>(heap);
-        internal_SwapTest_Heap_ptr_238_5eccd::<StrongMemberTag>(heap);
-        internal_SwapTest_Heap_ptr_238_5eccd::<WeakMemberTag>(heap);
-        SwapTest_UntracedMember_UntracedMember(heap);
+    {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::compare::<*mut GCed, *mut GCed>(
+            &raw mut gtest_ar,
+            c"gced2".as_ptr(),
+            c"member2.Get()".as_ptr(),
+            &raw const gced2,
+            &<BasicMember<GCed, V, W>>::get(member2),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                    244,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+        }
+    }
+    <BasicMember<GCed, T, U> as Swap<GCed, V, W>>::swap(member1, member2);
+    {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::compare::<*mut GCed, *mut GCed>(
+            &raw mut gtest_ar,
+            c"gced2".as_ptr(),
+            c"member1.Get()".as_ptr(),
+            &raw const gced2,
+            &<BasicMember<GCed, T, U>>::get(member1),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                    246,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+        }
+    }
+    {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::compare::<*mut GCed, *mut GCed>(
+            &raw mut gtest_ar,
+            c"gced1".as_ptr(),
+            c"member2.Get()".as_ptr(),
+            &raw const gced1,
+            &<BasicMember<GCed, V, W>>::get(member2),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                    247,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+        }
     }
 }
 
-pub static MemberTest_Swap_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestSwapTest {
+    pub base: MemberTest,
+}
 
-pub unsafe fn start_MemberTest_Swap_Test_test_info_() {
-    *MemberTest_Swap_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+impl MemberTestSwapTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = TestWithHeap::get_heap(&raw const (*this).base.base.base);
+        swap_test::<StrongMemberTag, DijkstraWriteBarrierPolicy, StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        swap_test::<StrongMemberTag, DijkstraWriteBarrierPolicy, WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        swap_test::<StrongMemberTag, DijkstraWriteBarrierPolicy, UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+        swap_test::<WeakMemberTag, DijkstraWriteBarrierPolicy, StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        swap_test::<WeakMemberTag, DijkstraWriteBarrierPolicy, WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        swap_test::<WeakMemberTag, DijkstraWriteBarrierPolicy, UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+        swap_test::<UntracedMemberTag, NoWriteBarrierPolicy, StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        swap_test::<UntracedMemberTag, NoWriteBarrierPolicy, WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        swap_test::<UntracedMemberTag, NoWriteBarrierPolicy, UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+    }
+}
+
+pub static MEMBER_TEST_SWAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_member_test_swap_test_test_info() {
+    *MEMBER_TEST_SWAP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_eecf);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestSwapTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Swap".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1882,19 +1400,19 @@ pub unsafe fn start_MemberTest_Swap_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 250,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 250,
             ),
-            unique_ptr_eecf::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_Swap_Test>>(TestFactoryImpl::<
-                    MemberTest_Swap_Test,
-                >::internal_new_bf444(
+            UniquePtrMemberTestSwapTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestSwapTest>>(TestFactoryImplVtable::<
+                    MemberTestSwapTest,
+                >::new_member_test_swap_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -1902,680 +1420,403 @@ pub unsafe fn start_MemberTest_Swap_Test_test_info_() {
     };
 }
 
-impl MemberTest_Swap_Test {
+impl MemberTestSwapTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) = &raw const MEMBER_TEST_SWAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
-    {
-        let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
-        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_c2f43(member2, member1);
-        // Move-from member must be in empty state.
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_c0949::<T, DijkstraWriteBarrierPolicy>(member1),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        271,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"gced1".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &raw const gced1,
-                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        272,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_7.live(), a_6);
-                }
-            }
-        }
-    }
-    {
-        let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
-        let mut member2 = <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_99281(&raw mut member2, member1);
-        // Move-from member must be in empty state.
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_c0949::<T, DijkstraWriteBarrierPolicy>(member1),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, basic_string<i8>);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        280,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_11.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_11.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_10.live(), a_9);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"gced1".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &raw const gced1,
-                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        281,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_14.live(), a_13);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn internal_MoveTest_Heap_ptr_265_7ce13<T: Copy>(heap: *mut Heap) {
-    {
-        let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
-        rt::local!(member2, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::ctor_147::<T, DijkstraWriteBarrierPolicy>(member2, member1);
-        // Move-from member must be in empty state.
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_c0949::<T, DijkstraWriteBarrierPolicy>(member1),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        271,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"gced1".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &raw const gced1,
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        272,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_7.live(), a_6);
-                }
-            }
-        }
-    }
-    {
-        let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
-        let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
-        BasicMember_const_GCed_a77d::internal_op_assign_T_207_79153::<T>(&raw mut member2, member1);
-        // Move-from member must be in empty state.
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_c0949::<T, DijkstraWriteBarrierPolicy>(member1),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, basic_string<i8>);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        280,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_11.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_11.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_10.live(), a_9);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"gced1".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &raw const gced1,
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member2),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        281,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_14.live(), a_13);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(heap: *mut Heap) {
-    {
-        let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, U>);
-        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(member1, gced1);
-        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::ctor_147::<T, U>(member2, member1);
-        // Move-from member must be in empty state.
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_c0949::<T, U>(member1),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        271,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"gced1".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &raw const gced1,
-                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        272,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_7.live(), a_6);
-                }
-            }
-        }
-    }
-    {
-        let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, U>);
-        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(member1, gced1);
-        let mut member2 = <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
-        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_207_b00e7::<T, U>(
-            &raw mut member2,
-            member1,
-        );
-        // Move-from member must be in empty state.
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_c0949::<T, U>(member1),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, basic_string<i8>);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        280,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_11.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_11.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_10.live(), a_9);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"gced1".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &raw const gced1,
-                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        281,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_14.live(), a_13);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
-    {
-        let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member1, gced1);
-        rt::local!(member2, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_c2f43(member2, member1);
-        // Move-from member must be in empty state.
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_c0949::<UntracedMemberTag, NoWriteBarrierPolicy>(
-                    member1,
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        271,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"gced1".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &raw const gced1,
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        272,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_7.live(), a_6);
-                }
-            }
-        }
-    }
-    {
-        let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member1, gced1);
-        let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
-        BasicMember_const_GCed_a77d::internal_op_assign_BasicMember_GCed_50b4_ref_bd141(&raw mut member2, member1);
-        // Move-from member must be in empty state.
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_c0949::<UntracedMemberTag, NoWriteBarrierPolicy>(
-                    member1,
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, basic_string<i8>);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        280,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_11.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_11.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_10.live(), a_9);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"gced1".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &raw const gced1,
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member2),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        281,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_14.live(), a_13);
-                }
-            }
-        }
-    }
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_Move_Test {
-    pub base: MemberTest,
+pub struct MemberTestSwapTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestSwapTest),
+    pub delete: unsafe fn(*mut MemberTestSwapTest),
+    pub set_up: unsafe fn(*mut MemberTestSwapTest),
+    pub tear_down: unsafe fn(*mut MemberTestSwapTest),
+    pub test_body: unsafe fn(*mut MemberTestSwapTest),
+    pub setup: unsafe fn(*mut MemberTestSwapTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_Move_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_Move_Test),
-    pub delete: unsafe fn(*mut MemberTest_Move_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_Move_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_Move_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_Move_Test),
-    pub Setup: unsafe fn(*mut MemberTest_Move_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_Move_Test_VTABLE: rt::Const<(rt::VTable<MemberTest_Move_Test_vtable>,)> =
+pub static MEMBER_TEST_SWAP_TEST_VTABLE: rt::Const<(rt::VTable<MemberTestSwapTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MemberTest_Move_Test_vtable {
-            destroy: MemberTest_Move_Test::dtor,
+        slots: MemberTestSwapTestVtable {
+            destroy: MemberTestSwapTest::destroy,
             delete: |p0| unsafe {
-                MemberTest_Move_Test::dtor(p0);
+                MemberTestSwapTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: MemberTest_Move_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: MemberTestSwapTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl MemberTest_Move_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) = &raw const MemberTest_Move_Test_VTABLE.0.0.slots as *const rt::Table;
+pub unsafe fn move_test_2<T: Copy, U: Copy>(heap: *mut Heap)
+where
+    BasicMember<GCed, T, U>: Assign<CompressedPointer>,
+{
+    {
+        let gced1 = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(Heap::get_allocation_handle(heap));
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(gced1));
+        rt::local!(BasicMember<GCed, T, U>, member2 = <BasicMember<GCed, T, U>>::construct_move(member1));
+        // Move-from member must be in empty state.
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::new::<BasicMember<GCed, T, U>>(member1),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        271,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"gced1".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &raw const gced1,
+                &<BasicMember<GCed, T, U>>::get(member2),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        272,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
     }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = TestWithHeap::GetHeap(&raw const (*this).base.base.base);
-        internal_MoveTest_Heap_ptr_265_07291::<StrongMemberTag>(heap);
-        internal_MoveTest_Heap_ptr_265_6dde5::<StrongMemberTag, DijkstraWriteBarrierPolicy, WeakMemberTag>(heap);
-        internal_MoveTest_Heap_ptr_265_7ce13::<StrongMemberTag>(heap);
-        internal_MoveTest_Heap_ptr_265_6dde5::<WeakMemberTag, DijkstraWriteBarrierPolicy, StrongMemberTag>(heap);
-        internal_MoveTest_Heap_ptr_265_07291::<WeakMemberTag>(heap);
-        internal_MoveTest_Heap_ptr_265_7ce13::<WeakMemberTag>(heap);
-        internal_MoveTest_Heap_ptr_265_6dde5::<UntracedMemberTag, NoWriteBarrierPolicy, StrongMemberTag>(heap);
-        internal_MoveTest_Heap_ptr_265_6dde5::<UntracedMemberTag, NoWriteBarrierPolicy, WeakMemberTag>(heap);
-        MoveTest_UntracedMember_UntracedMember(heap);
+    {
+        let gced1 = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(Heap::get_allocation_handle(heap));
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(gced1));
+        let mut member2 = <BasicMember<GCed, T, U>>::new();
+        <BasicMember<GCed, T, U>>::assign_move(&raw mut member2, member1);
+        // Move-from member must be in empty state.
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::new::<BasicMember<GCed, T, U>>(member1),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        280,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"gced1".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &raw const gced1,
+                &<BasicMember<GCed, T, U>>::get(&raw const member2),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        281,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
     }
 }
 
-pub static MemberTest_Move_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub unsafe fn move_test<T: Copy, U: Copy, V: Copy, W: Copy>(heap: *mut Heap)
+where
+    BasicMember<GCed, V, W>: Assign<CompressedPointer>,
+{
+    {
+        let gced1 = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(Heap::get_allocation_handle(heap));
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(gced1));
+        rt::local!(BasicMember<GCed, V, W>, member2 = <BasicMember<GCed, V, W>>::construct_from_g_ced_move::<T, U>(member1));
+        // Move-from member must be in empty state.
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::new::<BasicMember<GCed, T, U>>(member1),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        271,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"gced1".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &raw const gced1,
+                &<BasicMember<GCed, V, W>>::get(member2),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        272,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        let gced1 = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(Heap::get_allocation_handle(heap));
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(gced1));
+        let mut member2 = <BasicMember<GCed, V, W>>::new();
+        <BasicMember<GCed, V, W>>::assign_basic_member_move::<T, U>(&raw mut member2, member1);
+        // Move-from member must be in empty state.
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::new::<BasicMember<GCed, T, U>>(member1),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        280,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"gced1".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &raw const gced1,
+                &<BasicMember<GCed, V, W>>::get(&raw const member2),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        281,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+}
 
-pub unsafe fn start_MemberTest_Move_Test_test_info_() {
-    *MemberTest_Move_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestMoveTest {
+    pub base: MemberTest,
+}
+
+impl MemberTestMoveTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = TestWithHeap::get_heap(&raw const (*this).base.base.base);
+        move_test_2::<StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        move_test::<StrongMemberTag, DijkstraWriteBarrierPolicy, WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        move_test::<StrongMemberTag, DijkstraWriteBarrierPolicy, UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+        move_test::<WeakMemberTag, DijkstraWriteBarrierPolicy, StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        move_test_2::<WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        move_test::<WeakMemberTag, DijkstraWriteBarrierPolicy, UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+        move_test::<UntracedMemberTag, NoWriteBarrierPolicy, StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        move_test::<UntracedMemberTag, NoWriteBarrierPolicy, WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        move_test_2::<UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+    }
+}
+
+pub static MEMBER_TEST_MOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_member_test_move_test_test_info() {
+    *MEMBER_TEST_MOVE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1161);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestMoveTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Move".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2586,19 +1827,19 @@ pub unsafe fn start_MemberTest_Move_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 285,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 285,
             ),
-            unique_ptr_1161::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_Move_Test>>(TestFactoryImpl::<
-                    MemberTest_Move_Test,
-                >::internal_new_cdf93(
+            UniquePtrMemberTestMoveTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestMoveTest>>(TestFactoryImplVtable::<
+                    MemberTestMoveTest,
+                >::new_member_test_move_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -2606,608 +1847,303 @@ pub unsafe fn start_MemberTest_Move_Test_test_info_() {
     };
 }
 
-impl MemberTest_Move_Test {
+impl MemberTestMoveTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) = &raw const MEMBER_TEST_MOVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
-pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_69931<T: Copy>(heap: *mut Heap) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestMoveTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestMoveTest),
+    pub delete: unsafe fn(*mut MemberTestMoveTest),
+    pub set_up: unsafe fn(*mut MemberTestMoveTest),
+    pub tear_down: unsafe fn(*mut MemberTestMoveTest),
+    pub test_body: unsafe fn(*mut MemberTestMoveTest),
+    pub setup: unsafe fn(*mut MemberTestMoveTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_TEST_MOVE_TEST_VTABLE: rt::Const<(rt::VTable<MemberTestMoveTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MemberTestMoveTestVtable {
+            destroy: MemberTestMoveTest::destroy,
+            delete: |p0| unsafe {
+                MemberTestMoveTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: MemberTestMoveTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+pub unsafe fn heterogeneous_conversion_test_2<T: Copy, U: Copy>(heap: *mut Heap)
+where
+    BasicMember<GCed, T, U>: Assign<CompressedPointer> + Assign_2<GCed>,
+{
     {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_eaf71(member2, member1);
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        rt::local!(BasicMember<GCed, T, U>, member2 = <BasicMember<GCed, T, U>>::construct_copy(member1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+                &<BasicMember<GCed, T, U>>::get(member1),
+                &<BasicMember<GCed, T, U>>::get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         305,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
     {
-        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::ctor_130::<T, DijkstraWriteBarrierPolicy>(member2, member1);
+        rt::local!(BasicMember<DerivedGCed, T, U>, member1 = <BasicMember<DerivedGCed, T, U>>::construct(make_garbage_collected::<DerivedGCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::Yes as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        rt::local!(BasicMember<GCed, T, U>, member2 = <BasicMember<GCed, T, U>>::construct_from_derived_g_ced::<T, U>(member1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &<BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        311,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_6.live(), a_5);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        let mut member2 = <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_585b9(&raw mut member2, member1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"member1.Get()".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
-            );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        318,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_9.live(), a_8);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-        );
-        let mut member2 = <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_184_a3fd9::<
-            T,
-            DijkstraWriteBarrierPolicy,
-        >(&raw mut member2, member1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"member1.Get()".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &<BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
-            );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        325,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_12.live(), a_11);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_1467b<T: Copy>(heap: *mut Heap) {
-    {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::ctor_122::<T, DijkstraWriteBarrierPolicy>(member2, member1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"member1.Get()".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
+                &<BasicMember<DerivedGCed, T, U>>::get(member1),
+                &<BasicMember<GCed, T, U>>::get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        305,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::ctor_130::<T, DijkstraWriteBarrierPolicy>(member2, member1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"member1.Get()".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &<BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         311,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
     {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
-        BasicMember_const_GCed_a77d::internal_op_assign_T_184_fd155::<T>(&raw mut member2, member1);
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        let mut member2 = <BasicMember<GCed, T, U>>::new();
+        <BasicMember<GCed, T, U>>::assign(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member2),
+                &<BasicMember<GCed, T, U>>::get(member1),
+                &<BasicMember<GCed, T, U>>::get(&raw const member2),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         318,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
     {
-        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-        );
-        let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
-        BasicMember_const_GCed_a77d::internal_op_assign_T_184_e0c11::<T, DijkstraWriteBarrierPolicy>(
-            &raw mut member2,
-            member1,
-        );
+        rt::local!(BasicMember<DerivedGCed, T, U>, member1 = <BasicMember<DerivedGCed, T, U>>::construct(make_garbage_collected::<DerivedGCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::Yes as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        let mut member2 = <BasicMember<GCed, T, U>>::new();
+        <BasicMember<GCed, T, U>>::assign_basic_member_derived_g_ced::<T, U>(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &<BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member2),
+                &<BasicMember<DerivedGCed, T, U>>::get(member1),
+                &<BasicMember<GCed, T, U>>::get(&raw const member2),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         325,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_90417<T: Copy, U: Copy, V: Copy>(heap: *mut Heap) {
+pub unsafe fn heterogeneous_conversion_test<T: Copy, U: Copy, V: Copy, W: Copy>(heap: *mut Heap)
+where
+    BasicMember<GCed, V, W>: Assign<CompressedPointer> + Assign_2<GCed>,
+{
     {
-        rt::local!(member1, BasicMember<GCed, T, U>);
-        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::ctor_122::<T, U>(member2, member1);
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        rt::local!(BasicMember<GCed, V, W>, member2 = <BasicMember<GCed, V, W>>::construct_from_g_ced_2::<T, U>(member1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member1),
-                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+                &<BasicMember<GCed, T, U>>::get(member1),
+                &<BasicMember<GCed, V, W>>::get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         305,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
     {
-        rt::local!(member1, BasicMember<DerivedGCed, T, U>);
-        <BasicMember<DerivedGCed, T, U>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::ctor_130::<T, U>(member2, member1);
+        rt::local!(BasicMember<DerivedGCed, T, U>, member1 = <BasicMember<DerivedGCed, T, U>>::construct(make_garbage_collected::<DerivedGCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::Yes as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        rt::local!(BasicMember<GCed, V, W>, member2 = <BasicMember<GCed, V, W>>::construct_from_derived_g_ced::<T, U>(member1));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &<BasicMember<DerivedGCed, T, U>>::internal_Get_const_8bca7(member1),
-                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        311,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_6.live(), a_5);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(member1, BasicMember<GCed, T, U>);
-        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        let mut member2 = <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
-        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_184_ec667::<T, U>(
-            &raw mut member2,
-            member1,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"member1.Get()".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member1),
-                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
-            );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        318,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_9.live(), a_8);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(member1, BasicMember<DerivedGCed, T, U>);
-        <BasicMember<DerivedGCed, T, U>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-        );
-        let mut member2 = <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
-        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_184_a3fd9::<T, U>(
-            &raw mut member2,
-            member1,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"member1.Get()".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &<BasicMember<DerivedGCed, T, U>>::internal_Get_const_8bca7(member1),
-                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
-            );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        325,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_12.live(), a_11);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn HeterogeneousConversionTest_UntracedMember_UntracedMember(heap: *mut Heap) {
-    {
-        rt::local!(member1, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_eaf71(member2, member1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"member1.Get()".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member1),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
+                &<BasicMember<DerivedGCed, T, U>>::get(member1),
+                &<BasicMember<GCed, V, W>>::get(member2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        305,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(member1, BasicMember_DerivedGCed_fc00);
-        BasicMember_DerivedGCed_fc00::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::ctor_130::<UntracedMemberTag, NoWriteBarrierPolicy>(member2, member1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"member1.Get()".as_ptr(),
-                c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_fc00::internal_Get_const_8bca7(member1),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         311,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
     {
-        rt::local!(member1, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
-        BasicMember_const_GCed_a77d::internal_op_assign_BasicMember_GCed_50b4_ref_9fcd9(&raw mut member2, member1);
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        let mut member2 = <BasicMember<GCed, V, W>>::new();
+        <BasicMember<GCed, V, W>>::assign_basic_member::<T, U>(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member1),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member2),
+                &<BasicMember<GCed, T, U>>::get(member1),
+                &<BasicMember<GCed, V, W>>::get(&raw const member2),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         318,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
     {
-        rt::local!(member1, BasicMember_DerivedGCed_fc00);
-        BasicMember_DerivedGCed_fc00::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-        );
-        let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
-        BasicMember_const_GCed_a77d::internal_op_assign_T_184_e0c11::<UntracedMemberTag, NoWriteBarrierPolicy>(
-            &raw mut member2,
-            member1,
-        );
+        rt::local!(BasicMember<DerivedGCed, T, U>, member1 = <BasicMember<DerivedGCed, T, U>>::construct(make_garbage_collected::<DerivedGCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::Yes as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        let mut member2 = <BasicMember<GCed, V, W>>::new();
+        <BasicMember<GCed, V, W>>::assign_basic_member_derived_g_ced::<T, U>(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"member1.Get()".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                &BasicMember_DerivedGCed_fc00::internal_Get_const_8bca7(member1),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member2),
+                &<BasicMember<DerivedGCed, T, U>>::get(member1),
+                &<BasicMember<GCed, V, W>>::get(&raw const member2),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         325,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -3216,1168 +2152,1297 @@ pub unsafe fn HeterogeneousConversionTest_UntracedMember_UntracedMember(heap: *m
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_HeterogeneousInterface_Test {
+pub struct MemberTestHeterogeneousInterfaceTest {
     pub base: MemberTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_HeterogeneousInterface_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_HeterogeneousInterface_Test),
-    pub delete: unsafe fn(*mut MemberTest_HeterogeneousInterface_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_HeterogeneousInterface_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_HeterogeneousInterface_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_HeterogeneousInterface_Test),
-    pub Setup: unsafe fn(*mut MemberTest_HeterogeneousInterface_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_HeterogeneousInterface_Test_VTABLE: rt::Const<(
-    rt::VTable<MemberTest_HeterogeneousInterface_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MemberTest_HeterogeneousInterface_Test_vtable {
-        destroy: MemberTest_HeterogeneousInterface_Test::dtor,
-        delete: |p0| unsafe {
-            MemberTest_HeterogeneousInterface_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MemberTest_HeterogeneousInterface_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MemberTest_HeterogeneousInterface_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberTest_HeterogeneousInterface_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = TestWithHeap::GetHeap(&raw const (*this).base.base.base);
-        internal_HeterogeneousConversionTest_Heap_ptr_300_69931::<StrongMemberTag>(heap);
-        internal_HeterogeneousConversionTest_Heap_ptr_300_90417::<
+impl MemberTestHeterogeneousInterfaceTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = TestWithHeap::get_heap(&raw const (*this).base.base.base);
+        heterogeneous_conversion_test_2::<StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        heterogeneous_conversion_test::<
             StrongMemberTag,
             DijkstraWriteBarrierPolicy,
             WeakMemberTag,
+            DijkstraWriteBarrierPolicy,
         >(heap);
-        internal_HeterogeneousConversionTest_Heap_ptr_300_1467b::<StrongMemberTag>(heap);
-        internal_HeterogeneousConversionTest_Heap_ptr_300_90417::<
+        heterogeneous_conversion_test::<
+            StrongMemberTag,
+            DijkstraWriteBarrierPolicy,
+            UntracedMemberTag,
+            NoWriteBarrierPolicy,
+        >(heap);
+        heterogeneous_conversion_test::<
             WeakMemberTag,
             DijkstraWriteBarrierPolicy,
             StrongMemberTag,
+            DijkstraWriteBarrierPolicy,
         >(heap);
-        internal_HeterogeneousConversionTest_Heap_ptr_300_69931::<WeakMemberTag>(heap);
-        internal_HeterogeneousConversionTest_Heap_ptr_300_1467b::<WeakMemberTag>(heap);
-        internal_HeterogeneousConversionTest_Heap_ptr_300_90417::<
+        heterogeneous_conversion_test_2::<WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        heterogeneous_conversion_test::<
+            WeakMemberTag,
+            DijkstraWriteBarrierPolicy,
+            UntracedMemberTag,
+            NoWriteBarrierPolicy,
+        >(heap);
+        heterogeneous_conversion_test::<
             UntracedMemberTag,
             NoWriteBarrierPolicy,
             StrongMemberTag,
+            DijkstraWriteBarrierPolicy,
         >(heap);
-        internal_HeterogeneousConversionTest_Heap_ptr_300_90417::<UntracedMemberTag, NoWriteBarrierPolicy, WeakMemberTag>(
-            heap,
-        );
-        HeterogeneousConversionTest_UntracedMember_UntracedMember(heap);
+        heterogeneous_conversion_test::<
+            UntracedMemberTag,
+            NoWriteBarrierPolicy,
+            WeakMemberTag,
+            DijkstraWriteBarrierPolicy,
+        >(heap);
+        heterogeneous_conversion_test_2::<UntracedMemberTag, NoWriteBarrierPolicy>(heap);
     }
 }
 
-pub static MemberTest_HeterogeneousInterface_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_TEST_HETEROGENEOUS_INTERFACE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_HeterogeneousInterface_Test_test_info_() {
-    *MemberTest_HeterogeneousInterface_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_dcf9);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"HeterogeneousInterface".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        329,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_MemberTest(),
-                SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+pub unsafe fn start_member_test_heterogeneous_interface_test_test_info() {
+    *MEMBER_TEST_HETEROGENEOUS_INTERFACE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrMemberTestHeterogeneousInterfaceTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"HeterogeneousInterface".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     329,
-                ),
-                SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    329,
-                ),
-                unique_ptr_dcf9::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_HeterogeneousInterface_Test>>(
-                        TestFactoryImpl::<MemberTest_HeterogeneousInterface_Test>::internal_new_6bd78(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                329,
+            ),
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                329,
+            ),
+            UniquePtrMemberTestHeterogeneousInterfaceTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestHeterogeneousInterfaceTest>>(TestFactoryImplVtable::<MemberTestHeterogeneousInterfaceTest>::new_member_test_heterogeneous_interface_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl MemberTest_HeterogeneousInterface_Test {
+impl MemberTestHeterogeneousInterfaceTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_TEST_HETEROGENEOUS_INTERFACE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub unsafe fn PersistentConversionTest_Member_Persistent(heap: *mut Heap) {
-    {
-        rt::local!(persistent, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_304be(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8b1ed.p() }),
-        );
-        let _persistent = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_a6c6);
-        BasicMember_const_GCed_a6c6::internal_ctor_T_169_3888b::<StrongPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a6c6::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        349,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, StrongPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_fa660(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8d420.p() }),
-        );
-        let _persistent_2 = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_a6c6);
-        BasicMember_const_GCed_a6c6::internal_ctor_T_169_88e01::<StrongPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a6c6::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        355,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_6.live(), a_5);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_304be(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f3945.p() }),
-        );
-        let _persistent_3 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_a6c6::internal_new_0c6a5();
-        BasicMember_const_GCed_a6c6::internal_op_assign_T_225_6ab21::<StrongPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a6c6::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        362,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_9.live(), a_8);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, StrongPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_fa660(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_21897.p() }),
-        );
-        let _persistent_4 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_a6c6::internal_new_0c6a5();
-        BasicMember_const_GCed_a6c6::internal_op_assign_T_225_caf3f::<StrongPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a6c6::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        369,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_12.live(), a_11);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn PersistentConversionTest_Member_WeakPersistent(heap: *mut Heap) {
-    {
-        rt::local!(persistent, BasicPersistent<GCed, WeakPersistentPolicy>);
-        BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_8ff68(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_21d0c.p() }),
-        );
-        let _persistent = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_a6c6);
-        BasicMember_const_GCed_a6c6::internal_ctor_T_169_3888b::<WeakPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a6c6::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        349,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, WeakPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_862e5(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_1b26d.p() }),
-        );
-        let _persistent_2 = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_a6c6);
-        BasicMember_const_GCed_a6c6::internal_ctor_T_169_88e01::<WeakPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a6c6::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        355,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_6.live(), a_5);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<GCed, WeakPersistentPolicy>);
-        BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_8ff68(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fd12f.p() }),
-        );
-        let _persistent_3 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_a6c6::internal_new_0c6a5();
-        BasicMember_const_GCed_a6c6::internal_op_assign_T_225_6ab21::<WeakPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a6c6::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        362,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_9.live(), a_8);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, WeakPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_862e5(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b4d6a.p() }),
-        );
-        let _persistent_4 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_a6c6::internal_new_0c6a5();
-        BasicMember_const_GCed_a6c6::internal_op_assign_T_225_caf3f::<WeakPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a6c6::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        369,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_12.live(), a_11);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn PersistentConversionTest_UntracedMember_Persistent(heap: *mut Heap) {
-    {
-        rt::local!(persistent, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_304be(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_99575.p() }),
-        );
-        let _persistent = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_169_3888b::<StrongPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        349,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, StrongPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_fa660(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dd049.p() }),
-        );
-        let _persistent_2 = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_169_88e01::<StrongPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        355,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_6.live(), a_5);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_304be(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d5091.p() }),
-        );
-        let _persistent_3 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_a77d::internal_new_0c6a5();
-        BasicMember_const_GCed_a77d::internal_op_assign_T_225_10469::<StrongPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        362,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_9.live(), a_8);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, StrongPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_fa660(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dde0f.p() }),
-        );
-        let _persistent_4 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_a77d::internal_new_0c6a5();
-        BasicMember_const_GCed_a77d::internal_op_assign_T_225_2b535::<StrongPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        369,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_12.live(), a_11);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn PersistentConversionTest_UntracedMember_WeakPersistent(heap: *mut Heap) {
-    {
-        rt::local!(persistent, BasicPersistent<GCed, WeakPersistentPolicy>);
-        BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_8ff68(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6f01b.p() }),
-        );
-        let _persistent = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_169_3888b::<WeakPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        349,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, WeakPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_862e5(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d53c8.p() }),
-        );
-        let _persistent_2 = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_169_88e01::<WeakPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        355,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_6.live(), a_5);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<GCed, WeakPersistentPolicy>);
-        BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_8ff68(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a0f13.p() }),
-        );
-        let _persistent_3 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_a77d::internal_new_0c6a5();
-        BasicMember_const_GCed_a77d::internal_op_assign_T_225_10469::<WeakPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        362,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_9.live(), a_8);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, WeakPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_862e5(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_75859.p() }),
-        );
-        let _persistent_4 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_a77d::internal_new_0c6a5();
-        BasicMember_const_GCed_a77d::internal_op_assign_T_225_2b535::<WeakPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        369,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_12.live(), a_11);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn PersistentConversionTest_WeakMember_Persistent(heap: *mut Heap) {
-    {
-        rt::local!(persistent, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_304be(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_78a24.p() }),
-        );
-        let _persistent = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_e2ca);
-        BasicMember_const_GCed_e2ca::internal_ctor_T_169_3888b::<StrongPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_e2ca::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        349,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, StrongPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_fa660(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7c814.p() }),
-        );
-        let _persistent_2 = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_e2ca);
-        BasicMember_const_GCed_e2ca::internal_ctor_T_169_88e01::<StrongPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_e2ca::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        355,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_6.live(), a_5);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_304be(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6740c.p() }),
-        );
-        let _persistent_3 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_e2ca::internal_new_0c6a5();
-        BasicMember_const_GCed_e2ca::internal_op_assign_T_225_6ab21::<StrongPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_e2ca::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        362,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_9.live(), a_8);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, StrongPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_fa660(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d055d.p() }),
-        );
-        let _persistent_4 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_e2ca::internal_new_0c6a5();
-        BasicMember_const_GCed_e2ca::internal_op_assign_T_225_caf3f::<StrongPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_e2ca::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        369,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_12.live(), a_11);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn PersistentConversionTest_WeakMember_WeakPersistent(heap: *mut Heap) {
-    {
-        rt::local!(persistent, BasicPersistent<GCed, WeakPersistentPolicy>);
-        BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_8ff68(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c4f3f.p() }),
-        );
-        let _persistent = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_e2ca);
-        BasicMember_const_GCed_e2ca::internal_ctor_T_169_3888b::<WeakPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_e2ca::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        349,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, WeakPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_862e5(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d26ab.p() }),
-        );
-        let _persistent_2 = rt::guard(persistent);
-        rt::local!(member, BasicMember_const_GCed_e2ca);
-        BasicMember_const_GCed_e2ca::internal_ctor_T_169_88e01::<WeakPersistentPolicy>(member, persistent);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_e2ca::internal_Get_const_8bca7(member),
-            );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        355,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_6.live(), a_5);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<GCed, WeakPersistentPolicy>);
-        BasicPersistent::<GCed, WeakPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_8ff68(
-            persistent,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_889e1.p() }),
-        );
-        let _persistent_3 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_e2ca::internal_new_0c6a5();
-        BasicMember_const_GCed_e2ca::internal_op_assign_T_225_6ab21::<WeakPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<GCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_e2ca::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        362,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_9.live(), a_8);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(persistent, BasicPersistent<DerivedGCed, WeakPersistentPolicy>);
-        BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_ctor_DerivedGCed_ptr_SourceLocation_862e5(
-            persistent,
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dc662.p() }),
-        );
-        let _persistent_4 = rt::guard(persistent);
-        let mut member = BasicMember_const_GCed_e2ca::internal_new_0c6a5();
-        BasicMember_const_GCed_e2ca::internal_op_assign_T_225_caf3f::<WeakPersistentPolicy>(
-            &raw mut member,
-            persistent,
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
-                &raw mut gtest_ar,
-                c"persistent.Get()".as_ptr(),
-                c"member.Get()".as_ptr(),
-                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::internal_Get_const_4bcfd(persistent),
-                &BasicMember_const_GCed_e2ca::internal_Get_const_8bca7(&raw const member),
-            );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        369,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_12.live(), a_11);
-                }
-            }
-        }
-    }
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_PersistentConversion_Test {
-    pub base: MemberTest,
+pub struct MemberTestHeterogeneousInterfaceTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestHeterogeneousInterfaceTest),
+    pub delete: unsafe fn(*mut MemberTestHeterogeneousInterfaceTest),
+    pub set_up: unsafe fn(*mut MemberTestHeterogeneousInterfaceTest),
+    pub tear_down: unsafe fn(*mut MemberTestHeterogeneousInterfaceTest),
+    pub test_body: unsafe fn(*mut MemberTestHeterogeneousInterfaceTest),
+    pub setup: unsafe fn(*mut MemberTestHeterogeneousInterfaceTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_PersistentConversion_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_PersistentConversion_Test),
-    pub delete: unsafe fn(*mut MemberTest_PersistentConversion_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_PersistentConversion_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_PersistentConversion_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_PersistentConversion_Test),
-    pub Setup: unsafe fn(*mut MemberTest_PersistentConversion_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_PersistentConversion_Test_VTABLE: rt::Const<(
-    rt::VTable<MemberTest_PersistentConversion_Test_vtable>,
+pub static MEMBER_TEST_HETEROGENEOUS_INTERFACE_TEST_VTABLE: rt::Const<(
+    rt::VTable<MemberTestHeterogeneousInterfaceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MemberTest_PersistentConversion_Test_vtable {
-        destroy: MemberTest_PersistentConversion_Test::dtor,
+    slots: MemberTestHeterogeneousInterfaceTestVtable {
+        destroy: MemberTestHeterogeneousInterfaceTest::destroy,
         delete: |p0| unsafe {
-            MemberTest_PersistentConversion_Test::dtor(p0);
+            MemberTestHeterogeneousInterfaceTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MemberTest_PersistentConversion_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MemberTestHeterogeneousInterfaceTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MemberTest_PersistentConversion_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberTest_PersistentConversion_Test_VTABLE.0.0.slots as *const rt::Table;
+pub unsafe fn persistent_conversion_test_member_persistent(heap: *mut Heap) {
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_235_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstStrongMemberTag,
+            member = BasicMemberGCedConstStrongMemberTag::construct_from_basic_persistent_g_ced::<StrongPersistentPolicy>(
+                persistent
+            )
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstStrongMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        349,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
     }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = TestWithHeap::GetHeap(&raw const (*this).base.base.base);
-        PersistentConversionTest_Member_Persistent(heap);
-        PersistentConversionTest_Member_WeakPersistent(heap);
-        PersistentConversionTest_WeakMember_Persistent(heap);
-        PersistentConversionTest_WeakMember_WeakPersistent(heap);
-        PersistentConversionTest_UntracedMember_Persistent(heap);
-        PersistentConversionTest_UntracedMember_WeakPersistent(heap);
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_518_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstStrongMemberTag,
+            member = BasicMemberGCedConstStrongMemberTag::construct_from_basic_persistent::<StrongPersistentPolicy>(
+                persistent
+            )
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstStrongMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        355,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_3_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstStrongMemberTag::new();
+        BasicMemberGCedConstStrongMemberTag::assign_basic_persistent_g_ced::<StrongPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstStrongMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        362,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_534_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstStrongMemberTag::new();
+        BasicMemberGCedConstStrongMemberTag::assign_basic_persistent::<StrongPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstStrongMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        369,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
     }
 }
 
-pub static MemberTest_PersistentConversion_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub unsafe fn persistent_conversion_test_member_weak_persistent(heap: *mut Heap) {
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_75_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstStrongMemberTag,
+            member = BasicMemberGCedConstStrongMemberTag::construct_from_basic_persistent_g_ced::<WeakPersistentPolicy>(
+                persistent
+            )
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstStrongMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        349,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_565_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstStrongMemberTag,
+            member = BasicMemberGCedConstStrongMemberTag::construct_from_basic_persistent::<WeakPersistentPolicy>(
+                persistent
+            )
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstStrongMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        355,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_61_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstStrongMemberTag::new();
+        BasicMemberGCedConstStrongMemberTag::assign_basic_persistent_g_ced::<WeakPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstStrongMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        362,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_141_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstStrongMemberTag::new();
+        BasicMemberGCedConstStrongMemberTag::assign_basic_persistent::<WeakPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstStrongMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        369,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+}
 
-pub unsafe fn start_MemberTest_PersistentConversion_Test_test_info_() {
-    *MemberTest_PersistentConversion_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn persistent_conversion_test_untraced_member_persistent(heap: *mut Heap) {
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_214_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstUntracedMemberTag,
+            member = BasicMemberGCedConstUntracedMemberTag::construct_from_basic_persistent_g_ced::<
+                StrongPersistentPolicy,
+            >(persistent)
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstUntracedMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        349,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_357_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstUntracedMemberTag,
+            member = BasicMemberGCedConstUntracedMemberTag::construct_from_basic_persistent::<StrongPersistentPolicy>(
+                persistent
+            )
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstUntracedMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        355,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_423_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstUntracedMemberTag::new();
+        BasicMemberGCedConstUntracedMemberTag::assign_basic_persistent_g_ced::<StrongPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstUntracedMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        362,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_59_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstUntracedMemberTag::new();
+        BasicMemberGCedConstUntracedMemberTag::assign_basic_persistent::<StrongPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstUntracedMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        369,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+}
+
+pub unsafe fn persistent_conversion_test_untraced_member_weak_persistent(heap: *mut Heap) {
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_215_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstUntracedMemberTag,
+            member = BasicMemberGCedConstUntracedMemberTag::construct_from_basic_persistent_g_ced::<WeakPersistentPolicy>(
+                persistent
+            )
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstUntracedMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        349,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_566_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstUntracedMemberTag,
+            member = BasicMemberGCedConstUntracedMemberTag::construct_from_basic_persistent::<WeakPersistentPolicy>(
+                persistent
+            )
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstUntracedMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        355,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_77_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstUntracedMemberTag::new();
+        BasicMemberGCedConstUntracedMemberTag::assign_basic_persistent_g_ced::<WeakPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstUntracedMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        362,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_533_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstUntracedMemberTag::new();
+        BasicMemberGCedConstUntracedMemberTag::assign_basic_persistent::<WeakPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstUntracedMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        369,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+}
+
+pub unsafe fn persistent_conversion_test_weak_member_persistent(heap: *mut Heap) {
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_385_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstWeakMemberTag,
+            member = BasicMemberGCedConstWeakMemberTag::construct_from_basic_persistent_g_ced::<StrongPersistentPolicy>(
+                persistent
+            )
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstWeakMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        349,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_106_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstWeakMemberTag,
+            member = BasicMemberGCedConstWeakMemberTag::construct_from_basic_persistent::<StrongPersistentPolicy>(
+                persistent
+            )
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstWeakMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        355,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_538_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstWeakMemberTag::new();
+        BasicMemberGCedConstWeakMemberTag::assign_basic_persistent_g_ced::<StrongPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstWeakMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        362,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_208_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstWeakMemberTag::new();
+        BasicMemberGCedConstWeakMemberTag::assign_basic_persistent::<StrongPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstWeakMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        369,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+}
+
+pub unsafe fn persistent_conversion_test_weak_member_weak_persistent(heap: *mut Heap) {
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_48_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstWeakMemberTag,
+            member = BasicMemberGCedConstWeakMemberTag::construct_from_basic_persistent_g_ced::<WeakPersistentPolicy>(
+                persistent
+            )
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstWeakMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        349,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_467_VALUE.p() })
+            )
+        );
+        rt::local!(
+            BasicMemberGCedConstWeakMemberTag,
+            member =
+                BasicMemberGCedConstWeakMemberTag::construct_from_basic_persistent::<WeakPersistentPolicy>(persistent)
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstWeakMemberTag::get(member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        355,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                make_garbage_collected::<
+                    GCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_479_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstWeakMemberTag::new();
+        BasicMemberGCedConstWeakMemberTag::assign_basic_persistent_g_ced::<WeakPersistentPolicy>(
+            &raw mut member,
+            persistent,
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<*mut GCed, *mut GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<GCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstWeakMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        362,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::object!(
+            persistent = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
+                make_garbage_collected::<
+                    DerivedGCed,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
+                        DerivedGCed,
+                        { CanContainMixins::Yes as i32 },
+                    >,
+                    0,
+                >(Heap::get_allocation_handle(heap)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_266_VALUE.p() })
+            )
+        );
+        let mut member = BasicMemberGCedConstWeakMemberTag::new();
+        BasicMemberGCedConstWeakMemberTag::assign_basic_persistent::<WeakPersistentPolicy>(&raw mut member, persistent);
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"persistent.Get()".as_ptr(),
+                c"member.Get()".as_ptr(),
+                &BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::get(persistent),
+                &BasicMemberGCedConstWeakMemberTag::get(&raw const member),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        369,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestPersistentConversionTest {
+    pub base: MemberTest,
+}
+
+impl MemberTestPersistentConversionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = TestWithHeap::get_heap(&raw const (*this).base.base.base);
+        persistent_conversion_test_member_persistent(heap);
+        persistent_conversion_test_member_weak_persistent(heap);
+        persistent_conversion_test_weak_member_persistent(heap);
+        persistent_conversion_test_weak_member_weak_persistent(heap);
+        persistent_conversion_test_untraced_member_persistent(heap);
+        persistent_conversion_test_untraced_member_weak_persistent(heap);
+    }
+}
+
+pub static MEMBER_TEST_PERSISTENT_CONVERSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_member_test_persistent_conversion_test_test_info() {
+    *MEMBER_TEST_PERSISTENT_CONVERSION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_fccc_e7985fff2d8ffccc);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestPersistentConversionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"PersistentConversion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4388,2672 +3453,1374 @@ pub unsafe fn start_MemberTest_PersistentConversion_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 373,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 373,
             ),
-            __Cr_unique_ptr_fccc_e7985fff2d8ffccc::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<MemberTest_PersistentConversion_Test>>(TestFactoryImpl::<
-                        MemberTest_PersistentConversion_Test,
-                    >::internal_new_9ef64(
-                    ));
+            UniquePtrMemberTestPersistentConversionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestPersistentConversionTest>>(TestFactoryImplVtable::<MemberTestPersistentConversionTest>::new_member_test_persistent_conversion_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MemberTest_PersistentConversion_Test {
+impl MemberTestPersistentConversionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_TEST_PERSISTENT_CONVERSION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
-pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestPersistentConversionTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestPersistentConversionTest),
+    pub delete: unsafe fn(*mut MemberTestPersistentConversionTest),
+    pub set_up: unsafe fn(*mut MemberTestPersistentConversionTest),
+    pub tear_down: unsafe fn(*mut MemberTestPersistentConversionTest),
+    pub test_body: unsafe fn(*mut MemberTestPersistentConversionTest),
+    pub setup: unsafe fn(*mut MemberTestPersistentConversionTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_TEST_PERSISTENT_CONVERSION_TEST_VTABLE: rt::Const<(
+    rt::VTable<MemberTestPersistentConversionTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MemberTestPersistentConversionTestVtable {
+        destroy: MemberTestPersistentConversionTest::destroy,
+        delete: |p0| unsafe {
+            MemberTestPersistentConversionTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MemberTestPersistentConversionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub unsafe fn equality_test_2<T: Copy, U: Copy>(heap: *mut Heap)
+where
+    BasicMember<GCed, T, U>: Assign<CompressedPointer>,
+{
     {
-        let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced);
-        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member2, gced);
+        let gced = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(Heap::get_allocation_handle(heap));
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(gced));
+        rt::local!(BasicMember<GCed, T, U>, member2 = <BasicMember<GCed, T, U>>::construct(gced));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq::<T, U, T, U>(member1, member2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         390,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 == member2".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1, gced,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        391,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_8.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq_member::<GCed, T, U, CompressedPointer>(
+                        member1, gced
+                    )),
+                    expected_result: true
                 }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member2, gced,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        392,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_12.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_11.live(), a_10);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: false,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        393,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_16.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_15.live(), a_14);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1, gced,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        394,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_20.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_19.live(), a_18);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member2, gced,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_24, basic_string<i8>);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        395,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_24.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_24.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_23.live(), a_22);
-                }
-            }
-        }
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_585b9(member2, member1);
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: true,
-            };
-            let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, basic_string<i8>);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        398,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_28.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_28.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_27.live(), a_26);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1, gced,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_32, basic_string<i8>);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_31.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        399,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_32.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_32.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_31.live(), a_30);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member2, gced,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_33, Message);
-                    rt::temp!(t_36, basic_string<i8>);
-                    rt::temp!(t_35, AssertHelper);
-                    Message::ctor(t_33.p());
-                    let a_34 = t_33.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_35.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        400,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_36.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_36.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_35.live(), a_34);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: false,
-            };
-            let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_40, basic_string<i8>);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        401,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_40.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_40.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_39.live(), a_38);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1, gced,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_41, Message);
-                    rt::temp!(t_44, basic_string<i8>);
-                    rt::temp!(t_43, AssertHelper);
-                    Message::ctor(t_41.p());
-                    let a_42 = t_41.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_43.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        402,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_44.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_44.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_43.live(), a_42);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member2, gced,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_45, Message);
-                    rt::temp!(t_48, basic_string<i8>);
-                    rt::temp!(t_47, AssertHelper);
-                    Message::ctor(t_45.p());
-                    let a_46 = t_45.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_47.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        403,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_48.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_48.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_47.live(), a_46);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member2,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: true,
-            };
-            let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_49, Message);
-                    rt::temp!(t_52, basic_string<i8>);
-                    rt::temp!(t_51, AssertHelper);
-                    Message::ctor(t_49.p());
-                    let a_50 = t_49.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_51.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        410,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_52.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_52.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_51.live(), a_50);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1,
-                    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_53, Message);
-                    rt::temp!(t_56, basic_string<i8>);
-                    rt::temp!(t_55, AssertHelper);
-                    Message::ctor(t_53.p());
-                    let a_54 = t_53.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_55.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        411,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_56.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2.Get()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_56.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_55.live(), a_54);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: false,
-            };
-            let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_57, Message);
-                    rt::temp!(t_60, basic_string<i8>);
-                    rt::temp!(t_59, AssertHelper);
-                    Message::ctor(t_57.p());
-                    let a_58 = t_57.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_59.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        412,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_60.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_60.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_59.live(), a_58);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1,
-                    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_61, Message);
-                    rt::temp!(t_64, basic_string<i8>);
-                    rt::temp!(t_63, AssertHelper);
-                    Message::ctor(t_61.p());
-                    let a_62 = t_61.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_63.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        413,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_64.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2.Get()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_64.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_63.live(), a_62);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap) {
-    {
-        let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced);
-        rt::local!(member2, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member2, gced);
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        390,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1, gced,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         391,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 == gced".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_eq_380::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member2, gced),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        392,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_12.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq_member::<GCed, T, U, CompressedPointer>(
+                        member2, gced
+                    )),
+                    expected_result: true
                 }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: false,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        393,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_16.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_15.live(), a_14);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1, gced,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        394,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_20.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_19.live(), a_18);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_ne_401::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member2, gced),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_24, basic_string<i8>);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        395,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_24.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_24.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_23.live(), a_22);
-                }
-            }
-        }
-        BasicMember_const_GCed_a77d::internal_op_assign_T_184_fd155::<T>(member2, member1);
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: true,
-            };
-            let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, basic_string<i8>);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        398,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_28.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_28.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_27.live(), a_26);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1, gced,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_32, basic_string<i8>);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_31.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        399,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_32.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_32.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_31.live(), a_30);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_eq_380::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member2, gced),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_33, Message);
-                    rt::temp!(t_36, basic_string<i8>);
-                    rt::temp!(t_35, AssertHelper);
-                    Message::ctor(t_33.p());
-                    let a_34 = t_33.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_35.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        400,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_36.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_36.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_35.live(), a_34);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: false,
-            };
-            let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_40, basic_string<i8>);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        401,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_40.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_40.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_39.live(), a_38);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1, gced,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_41, Message);
-                    rt::temp!(t_44, basic_string<i8>);
-                    rt::temp!(t_43, AssertHelper);
-                    Message::ctor(t_41.p());
-                    let a_42 = t_41.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_43.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        402,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_44.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_44.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_43.live(), a_42);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_ne_401::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member2, gced),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_45, Message);
-                    rt::temp!(t_48, basic_string<i8>);
-                    rt::temp!(t_47, AssertHelper);
-                    Message::ctor(t_45.p());
-                    let a_46 = t_45.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_47.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        403,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_48.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_48.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_47.live(), a_46);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_5f805(
-            member2,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: true,
-            };
-            let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_49, Message);
-                    rt::temp!(t_52, basic_string<i8>);
-                    rt::temp!(t_51, AssertHelper);
-                    Message::ctor(t_49.p());
-                    let a_50 = t_49.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_51.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        410,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_52.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_52.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_51.live(), a_50);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1,
-                    BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_53, Message);
-                    rt::temp!(t_56, basic_string<i8>);
-                    rt::temp!(t_55, AssertHelper);
-                    Message::ctor(t_53.p());
-                    let a_54 = t_53.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_55.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        411,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_56.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2.Get()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_56.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_55.live(), a_54);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<
-                    T,
-                    DijkstraWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: false,
-            };
-            let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_57, Message);
-                    rt::temp!(t_60, basic_string<i8>);
-                    rt::temp!(t_59, AssertHelper);
-                    Message::ctor(t_57.p());
-                    let a_58 = t_57.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_59.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        412,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_60.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_60.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_59.live(), a_58);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, DijkstraWriteBarrierPolicy>(
-                    member1,
-                    BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_61, Message);
-                    rt::temp!(t_64, basic_string<i8>);
-                    rt::temp!(t_63, AssertHelper);
-                    Message::ctor(t_61.p());
-                    let a_62 = t_61.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_63.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        413,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_64.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2.Get()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_64.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_63.live(), a_62);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy>(heap: *mut Heap) {
-    {
-        let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, U>);
-        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(member1, gced);
-        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member2, gced);
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<T, U, V, DijkstraWriteBarrierPolicy>(
-                    member1, member2,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        390,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, U>(member1, gced)),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        391,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_8.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_7.live(), a_6);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, V, DijkstraWriteBarrierPolicy>(
-                    member2, gced,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         392,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member2 == gced".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_12.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<T, U, V, DijkstraWriteBarrierPolicy>(
-                    member1, member2,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        393,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_16.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne::<GCed, T, U, GCed, T, U>(member1, member2)),
+                    expected_result: false
                 }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, U>(member1, gced)),
-                expected_result: false,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        394,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_20.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_19.live(), a_18);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, V, DijkstraWriteBarrierPolicy>(
-                    member2, gced,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_24, basic_string<i8>);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        395,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_24.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_24.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_23.live(), a_22);
-                }
-            }
-        }
-        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_184_ec667::<T, U>(member2, member1);
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<T, U, V, DijkstraWriteBarrierPolicy>(
-                    member1, member2,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, basic_string<i8>);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        398,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_28.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_28.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_27.live(), a_26);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, U>(member1, gced)),
-                expected_result: true,
-            };
-            let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_32, basic_string<i8>);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_31.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        399,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_32.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_32.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_31.live(), a_30);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, V, DijkstraWriteBarrierPolicy>(
-                    member2, gced,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_33, Message);
-                    rt::temp!(t_36, basic_string<i8>);
-                    rt::temp!(t_35, AssertHelper);
-                    Message::ctor(t_33.p());
-                    let a_34 = t_33.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_35.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        400,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_36.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_36.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_35.live(), a_34);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<T, U, V, DijkstraWriteBarrierPolicy>(
-                    member1, member2,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_40, basic_string<i8>);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        401,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_40.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_40.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_39.live(), a_38);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, U>(member1, gced)),
-                expected_result: false,
-            };
-            let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_41, Message);
-                    rt::temp!(t_44, basic_string<i8>);
-                    rt::temp!(t_43, AssertHelper);
-                    Message::ctor(t_41.p());
-                    let a_42 = t_41.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_43.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        402,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_44.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_44.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_43.live(), a_42);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, V, DijkstraWriteBarrierPolicy>(
-                    member2, gced,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_45, Message);
-                    rt::temp!(t_48, basic_string<i8>);
-                    rt::temp!(t_47, AssertHelper);
-                    Message::ctor(t_45.p());
-                    let a_46 = t_45.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_47.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        403,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_48.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 != gced".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_48.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_47.live(), a_46);
-                }
-            }
-        }
-    }
-    {
-        rt::local!(member1, BasicMember<GCed, T, U>);
-        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy>);
-        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
-            member2,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<T, U, V, DijkstraWriteBarrierPolicy>(
-                    member1, member2,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_49, Message);
-                    rt::temp!(t_52, basic_string<i8>);
-                    rt::temp!(t_51, AssertHelper);
-                    Message::ctor(t_49.p());
-                    let a_50 = t_49.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_51.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        410,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_52.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_52.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_51.live(), a_50);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, U>(
-                    member1,
-                    <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_53, Message);
-                    rt::temp!(t_56, basic_string<i8>);
-                    rt::temp!(t_55, AssertHelper);
-                    Message::ctor(t_53.p());
-                    let a_54 = t_53.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_55.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        411,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_56.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 != member2.Get()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_56.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_55.live(), a_54);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<T, U, V, DijkstraWriteBarrierPolicy>(
-                    member1, member2,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_57, Message);
-                    rt::temp!(t_60, basic_string<i8>);
-                    rt::temp!(t_59, AssertHelper);
-                    Message::ctor(t_57.p());
-                    let a_58 = t_57.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_59.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        412,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_60.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_60.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_59.live(), a_58);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, U>(
-                    member1,
-                    <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_61, Message);
-                    rt::temp!(t_64, basic_string<i8>);
-                    rt::temp!(t_63, AssertHelper);
-                    Message::ctor(t_61.p());
-                    let a_62 = t_61.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_63.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        413,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_64.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2.Get()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_64.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_63.live(), a_62);
-                }
-            }
-        }
-    }
-}
-
-pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
-    {
-        let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member1, gced);
-        rt::local!(member2, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member2, gced);
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        390,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == member2".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_eq_380::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member1, gced),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        391,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member1 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_8.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_7.live(), a_6);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_eq_380::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member2, gced),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        392,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"member2 == gced".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_12.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_11.live(), a_10);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: false,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         393,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 != member2".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_ne_401::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member1, gced),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne_ptr::<GCed, T, U>(member1, gced)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         394,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 != gced".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_20.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_ne_401::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member2, gced),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne_ptr::<GCed, T, U>(member2, gced)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_24, basic_string<i8>);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         395,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_24.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member2 != gced".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_24.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_23.live(), a_22);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        BasicMember_const_GCed_a77d::internal_op_assign_BasicMember_GCed_50b4_ref_9fcd9(member2, member1);
+        <BasicMember<GCed, T, U>>::assign(member2, member1);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: true,
-            };
-            let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq::<T, U, T, U>(member1, member2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, basic_string<i8>);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         398,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_28.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 == member2".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_28.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_eq_380::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member1, gced),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq_member::<GCed, T, U, CompressedPointer>(
+                        member1, gced
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_32, basic_string<i8>);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_31.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         399,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_32.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 == gced".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_32.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_31.live(), a_30);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_eq_380::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member2, gced),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq_member::<GCed, T, U, CompressedPointer>(
+                        member2, gced
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_33, Message);
-                    rt::temp!(t_36, basic_string<i8>);
-                    rt::temp!(t_35, AssertHelper);
-                    Message::ctor(t_33.p());
-                    let a_34 = t_33.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_35.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         400,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_36.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member2 == gced".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_36.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_35.live(), a_34);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: false,
-            };
-            let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne::<GCed, T, U, GCed, T, U>(member1, member2)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_40, basic_string<i8>);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         401,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_40.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 != member2".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_40.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_ne_401::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member1, gced),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne_ptr::<GCed, T, U>(member1, gced)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_41, Message);
-                    rt::temp!(t_44, basic_string<i8>);
-                    rt::temp!(t_43, AssertHelper);
-                    Message::ctor(t_41.p());
-                    let a_42 = t_41.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_43.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         402,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_44.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 != gced".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_44.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_43.live(), a_42);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_ne_401::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(member2, gced),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne_ptr::<GCed, T, U>(member2, gced)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_45, Message);
-                    rt::temp!(t_48, basic_string<i8>);
-                    rt::temp!(t_47, AssertHelper);
-                    Message::ctor(t_45.p());
-                    let a_46 = t_45.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_47.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         403,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_48.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member2 != gced".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_48.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_47.live(), a_46);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
     {
-        rt::local!(member1, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_5f805(
-            member1,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
-        rt::local!(member2, BasicMember_const_GCed_a77d);
-        BasicMember_const_GCed_a77d::internal_ctor_T_5f805(
-            member2,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
-        );
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        rt::local!(BasicMember<GCed, T, U>, member2 = <BasicMember<GCed, T, U>>::construct(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_ne::<
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: true,
-            };
-            let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne::<GCed, T, U, GCed, T, U>(member1, member2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_49, Message);
-                    rt::temp!(t_52, basic_string<i8>);
-                    rt::temp!(t_51, AssertHelper);
-                    Message::ctor(t_49.p());
-                    let a_50 = t_49.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_51.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         410,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_52.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 != member2".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_52.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_51.live(), a_50);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_ne_401::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne_ptr::<GCed, T, U>(
                         member1,
-                        BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-                    ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
+                        <BasicMember<GCed, T, U>>::get(member2)
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_53, Message);
-                    rt::temp!(t_56, basic_string<i8>);
-                    rt::temp!(t_55, AssertHelper);
-                    Message::ctor(t_53.p());
-                    let a_54 = t_53.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_55.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         411,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_56.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 != member2.Get()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_56.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_55.live(), a_54);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_eq::<
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                    UntracedMemberTag,
-                    NoWriteBarrierPolicy,
-                >(member1, member2)),
-                expected_result: false,
-            };
-            let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq::<T, U, T, U>(member1, member2)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_57, Message);
-                    rt::temp!(t_60, basic_string<i8>);
-                    rt::temp!(t_59, AssertHelper);
-                    Message::ctor(t_57.p());
-                    let a_58 = t_57.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_59.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         412,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_60.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 == member2".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_60.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_59.live(), a_58);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    op_eq_380::<GCed, UntracedMemberTag, NoWriteBarrierPolicy>(
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq_member::<GCed, T, U, CompressedPointer>(
                         member1,
-                        BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
-                    ),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
+                        <BasicMember<GCed, T, U>>::get(member2)
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_61, Message);
-                    rt::temp!(t_64, basic_string<i8>);
-                    rt::temp!(t_63, AssertHelper);
-                    Message::ctor(t_61.p());
-                    let a_62 = t_61.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_63.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         413,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_64.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member1 == member2.Get()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_64.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_63.live(), a_62);
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+    }
+}
+
+pub unsafe fn equality_test<T: Copy, U: Copy, V: Copy, W: Copy>(heap: *mut Heap)
+where
+    BasicMember<GCed, V, W>: Assign<CompressedPointer>,
+{
+    {
+        let gced = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(Heap::get_allocation_handle(heap));
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(gced));
+        rt::local!(BasicMember<GCed, V, W>, member2 = <BasicMember<GCed, V, W>>::construct(gced));
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq::<T, U, V, W>(member1, member2)),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        390,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 == member2".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq_member::<GCed, T, U, CompressedPointer>(
+                        member1, gced
+                    )),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        391,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 == gced".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq_member::<GCed, V, W, CompressedPointer>(
+                        member2, gced
+                    )),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        392,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member2 == gced".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne::<GCed, T, U, GCed, V, W>(member1, member2)),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        393,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 != member2".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne_ptr::<GCed, T, U>(member1, gced)),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        394,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 != gced".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne_ptr::<GCed, V, W>(member2, gced)),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        395,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member2 != gced".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        <BasicMember<GCed, V, W>>::assign_basic_member::<T, U>(member2, member1);
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq::<T, U, V, W>(member1, member2)),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        398,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 == member2".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq_member::<GCed, T, U, CompressedPointer>(
+                        member1, gced
+                    )),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        399,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 == gced".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq_member::<GCed, V, W, CompressedPointer>(
+                        member2, gced
+                    )),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        400,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member2 == gced".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne::<GCed, T, U, GCed, V, W>(member1, member2)),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        401,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 != member2".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne_ptr::<GCed, T, U>(member1, gced)),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        402,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 != gced".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne_ptr::<GCed, V, W>(member2, gced)),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        403,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member2 != gced".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+    }
+    {
+        rt::local!(BasicMember<GCed, T, U>, member1 = <BasicMember<GCed, T, U>>::construct(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        rt::local!(BasicMember<GCed, V, W>, member2 = <BasicMember<GCed, V, W>>::construct(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne::<GCed, T, U, GCed, V, W>(member1, member2)),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        410,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 != member2".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ne_ptr::<GCed, T, U>(
+                        member1,
+                        <BasicMember<GCed, V, W>>::get(member2)
+                    )),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        411,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 != member2.Get()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq::<T, U, V, W>(member1, member2)),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        412,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 == member2".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(eq_member::<GCed, T, U, CompressedPointer>(
+                        member1,
+                        <BasicMember<GCed, V, W>>::get(member2)
+                    )),
+                    expected_result: false
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        413,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"member1 == member2.Get()".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
@@ -7062,78 +4829,44 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_EqualityTest_Test {
+pub struct MemberTestEqualityTestTest {
     pub base: MemberTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_EqualityTest_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_EqualityTest_Test),
-    pub delete: unsafe fn(*mut MemberTest_EqualityTest_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_EqualityTest_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_EqualityTest_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_EqualityTest_Test),
-    pub Setup: unsafe fn(*mut MemberTest_EqualityTest_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_EqualityTest_Test_VTABLE: rt::Const<(rt::VTable<MemberTest_EqualityTest_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MemberTest_EqualityTest_Test_vtable {
-            destroy: MemberTest_EqualityTest_Test::dtor,
-            delete: |p0| unsafe {
-                MemberTest_EqualityTest_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: MemberTest_EqualityTest_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl MemberTest_EqualityTest_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) = &raw const MemberTest_EqualityTest_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = TestWithHeap::GetHeap(&raw const (*this).base.base.base);
-        internal_EqualityTest_Heap_ptr_385_6d8ed::<StrongMemberTag>(heap);
-        internal_EqualityTest_Heap_ptr_385_92871::<StrongMemberTag, DijkstraWriteBarrierPolicy, WeakMemberTag>(heap);
-        internal_EqualityTest_Heap_ptr_385_d96af::<StrongMemberTag>(heap);
-        internal_EqualityTest_Heap_ptr_385_92871::<WeakMemberTag, DijkstraWriteBarrierPolicy, StrongMemberTag>(heap);
-        internal_EqualityTest_Heap_ptr_385_6d8ed::<WeakMemberTag>(heap);
-        internal_EqualityTest_Heap_ptr_385_d96af::<WeakMemberTag>(heap);
-        internal_EqualityTest_Heap_ptr_385_92871::<UntracedMemberTag, NoWriteBarrierPolicy, StrongMemberTag>(heap);
-        internal_EqualityTest_Heap_ptr_385_92871::<UntracedMemberTag, NoWriteBarrierPolicy, WeakMemberTag>(heap);
-        EqualityTest_UntracedMember_UntracedMember(heap);
+impl MemberTestEqualityTestTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = TestWithHeap::get_heap(&raw const (*this).base.base.base);
+        equality_test_2::<StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        equality_test::<StrongMemberTag, DijkstraWriteBarrierPolicy, WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        equality_test::<StrongMemberTag, DijkstraWriteBarrierPolicy, UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+        equality_test::<WeakMemberTag, DijkstraWriteBarrierPolicy, StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        equality_test_2::<WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        equality_test::<WeakMemberTag, DijkstraWriteBarrierPolicy, UntracedMemberTag, NoWriteBarrierPolicy>(heap);
+        equality_test::<UntracedMemberTag, NoWriteBarrierPolicy, StrongMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        equality_test::<UntracedMemberTag, NoWriteBarrierPolicy, WeakMemberTag, DijkstraWriteBarrierPolicy>(heap);
+        equality_test_2::<UntracedMemberTag, NoWriteBarrierPolicy>(heap);
     }
 }
 
-pub static MemberTest_EqualityTest_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_TEST_EQUALITY_TEST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_EqualityTest_Test_test_info_() {
-    *MemberTest_EqualityTest_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_member_test_equality_test_test_test_info() {
+    *MEMBER_TEST_EQUALITY_TEST_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_119b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestEqualityTestTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"EqualityTest".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7144,83 +4877,84 @@ pub unsafe fn start_MemberTest_EqualityTest_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 417,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 417,
             ),
-            unique_ptr_119b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_EqualityTest_Test>>(TestFactoryImpl::<
-                    MemberTest_EqualityTest_Test,
-                >::internal_new_4623c(
-                ));
+            UniquePtrMemberTestEqualityTestTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestEqualityTestTest>>(
+                    TestFactoryImplVtable::<MemberTestEqualityTestTest>::new_member_test_equality_test_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MemberTest_EqualityTest_Test {
+impl MemberTestEqualityTestTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_TEST_EQUALITY_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_HeterogeneousEqualityTest_Test {
+pub struct MemberTestEqualityTestTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestEqualityTestTest),
+    pub delete: unsafe fn(*mut MemberTestEqualityTestTest),
+    pub set_up: unsafe fn(*mut MemberTestEqualityTestTest),
+    pub tear_down: unsafe fn(*mut MemberTestEqualityTestTest),
+    pub test_body: unsafe fn(*mut MemberTestEqualityTestTest),
+    pub setup: unsafe fn(*mut MemberTestEqualityTestTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_TEST_EQUALITY_TEST_TEST_VTABLE: rt::Const<(rt::VTable<MemberTestEqualityTestTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MemberTestEqualityTestTestVtable {
+            destroy: MemberTestEqualityTestTest::destroy,
+            delete: |p0| unsafe {
+                MemberTestEqualityTestTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: MemberTestEqualityTestTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestHeterogeneousEqualityTestTest {
     pub base: MemberTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_HeterogeneousEqualityTest_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_HeterogeneousEqualityTest_Test),
-    pub delete: unsafe fn(*mut MemberTest_HeterogeneousEqualityTest_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_HeterogeneousEqualityTest_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_HeterogeneousEqualityTest_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_HeterogeneousEqualityTest_Test),
-    pub Setup: unsafe fn(*mut MemberTest_HeterogeneousEqualityTest_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_HeterogeneousEqualityTest_Test_VTABLE: rt::Const<(
-    rt::VTable<MemberTest_HeterogeneousEqualityTest_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MemberTest_HeterogeneousEqualityTest_Test_vtable {
-        destroy: MemberTest_HeterogeneousEqualityTest_Test::dtor,
-        delete: |p0| unsafe {
-            MemberTest_HeterogeneousEqualityTest_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MemberTest_HeterogeneousEqualityTest_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MemberTest_HeterogeneousEqualityTest_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberTest_HeterogeneousEqualityTest_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = TestWithHeap::GetHeap(&raw const (*this).base.base.base);
-        let gced =
-            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap));
+impl MemberTestHeterogeneousEqualityTestTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = TestWithHeap::get_heap(&raw const (*this).base.base.base);
+        let gced = make_garbage_collected::<
+            DerivedGCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::Yes as i32 }>,
+            0,
+        >(Heap::get_allocation_handle(heap));
         let derived: *mut DerivedMixin =
-            if gced.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { &raw mut (*gced).base_DerivedMixin };
+            if gced.is_null() { std::ptr::null_mut::<DerivedMixin>() } else { &raw mut (*gced).base_derived_mixin };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_void_ptr_void_ptr(
+            cmp_helper_ne_void_void(
                 &raw mut gtest_ar,
                 c"reinterpret_cast<void*>(gced)".as_ptr(),
                 c"reinterpret_cast<void*>(derived)".as_ptr(),
@@ -7230,1204 +4964,1308 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         435,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
-            let gced =
-                cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap));
-            rt::local!(member, BasicMember_DerivedGCed_3618);
-            BasicMember_DerivedGCed_3618::internal_ctor_T_5f805(member, gced);
+            let gced = make_garbage_collected::<
+                DerivedGCed,
+                MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::Yes as i32 }>,
+                0,
+            >(Heap::get_allocation_handle(heap));
+            rt::local!(member = BasicMemberDerivedGCedStrongMemberTag::construct(gced));
             {
                 // Construct from raw.
-                rt::local!(mixin, BasicMember_DerivedMixin_78f8);
-                BasicMember_DerivedMixin_78f8::internal_ctor_T_5f805(
-                    mixin,
-                    if gced.is_null() {
+                rt::local!(
+                    mixin = BasicMemberDerivedMixin::construct(if gced.is_null() {
                         std::ptr::null_mut::<DerivedMixin>()
                     } else {
-                        &raw mut (*gced).base_DerivedMixin
-                    },
+                        &raw mut (*gced).base_derived_mixin
+                    })
                 );
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(member, mixin)),
-                        expected_result: true,
-                    };
-                    let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(member::eq(member, mixin)),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_4, Message);
-                            rt::temp!(t_7, basic_string<i8>);
-                            rt::temp!(t_6, AssertHelper);
-                            Message::ctor(t_4.p());
-                            let a_5 = t_4.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_6.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_7.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member == mixin".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_7.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_6.live(), a_5);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_380::<
-                            DerivedGCed,
-                            StrongMemberTag,
-                            DijkstraWriteBarrierPolicy,
-                        >(member, gced)),
-                        expected_result: true,
-                    };
-                    let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(eq_member::<
+                                DerivedGCed,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                                CompressedPointer,
+                            >(member, gced)),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_8, Message);
-                            rt::temp!(t_11, basic_string<i8>);
-                            rt::temp!(t_10, AssertHelper);
-                            Message::ctor(t_8.p());
-                            let a_9 = t_8.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_10.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_11.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member == gced".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_11.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_10.live(), a_9);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(mixin, gced)),
-                        expected_result: true,
-                    };
-                    let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(eq_member_derived_mixin(mixin, gced)),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_12, Message);
-                            rt::temp!(t_15, basic_string<i8>);
-                            rt::temp!(t_14, AssertHelper);
-                            Message::ctor(t_12.p());
-                            let a_13 = t_12.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_14.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_15.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"mixin == gced".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_15.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_14.live(), a_13);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(member, mixin)),
-                        expected_result: false,
-                    };
-                    let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(ne::<
+                                DerivedGCed,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                                DerivedMixin,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                            >(member, mixin)),
+                            expected_result: false
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_16, Message);
-                            rt::temp!(t_19, basic_string<i8>);
-                            rt::temp!(t_18, AssertHelper);
-                            Message::ctor(t_16.p());
-                            let a_17 = t_16.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_18.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_19.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member != mixin".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_19.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_18.live(), a_17);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_401::<
-                            DerivedGCed,
-                            StrongMemberTag,
-                            DijkstraWriteBarrierPolicy,
-                        >(member, gced)),
-                        expected_result: false,
-                    };
-                    let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(ne_ptr::<
+                                DerivedGCed,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                            >(member, gced)),
+                            expected_result: false
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_20, Message);
-                            rt::temp!(t_23, basic_string<i8>);
-                            rt::temp!(t_22, AssertHelper);
-                            Message::ctor(t_20.p());
-                            let a_21 = t_20.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_22.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_23.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member != gced".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_23.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_22.live(), a_21);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(mixin, gced)),
-                        expected_result: false,
-                    };
-                    let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(member::ne(mixin, gced)),
+                            expected_result: false
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_24, Message);
-                            rt::temp!(t_27, basic_string<i8>);
-                            rt::temp!(t_26, AssertHelper);
-                            Message::ctor(t_24.p());
-                            let a_25 = t_24.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_26.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_27.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"mixin != gced".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_27.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_26.live(), a_25);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
             }
             {
                 // Copy construct from member.
-                rt::local!(mixin, BasicMember_DerivedMixin_78f8);
-                BasicMember_DerivedMixin_78f8::ctor_DerivedGCed_4b62(mixin, member);
+                rt::local!(
+                    mixin = BasicMemberDerivedMixin::construct_from_derived_g_ced_dijkstra_write_barrier_policy(member)
+                );
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(member, mixin)),
-                        expected_result: true,
-                    };
-                    let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(member::eq(member, mixin)),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_28, Message);
-                            rt::temp!(t_31, basic_string<i8>);
-                            rt::temp!(t_30, AssertHelper);
-                            Message::ctor(t_28.p());
-                            let a_29 = t_28.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_30.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_31.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member == mixin".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_31.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_30.live(), a_29);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_380::<
-                            DerivedGCed,
-                            StrongMemberTag,
-                            DijkstraWriteBarrierPolicy,
-                        >(member, gced)),
-                        expected_result: true,
-                    };
-                    let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(eq_member::<
+                                DerivedGCed,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                                CompressedPointer,
+                            >(member, gced)),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_32, Message);
-                            rt::temp!(t_35, basic_string<i8>);
-                            rt::temp!(t_34, AssertHelper);
-                            Message::ctor(t_32.p());
-                            let a_33 = t_32.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_34.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_35.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member == gced".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_35.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_34.live(), a_33);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(mixin, gced)),
-                        expected_result: true,
-                    };
-                    let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(eq_member_derived_mixin(mixin, gced)),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_36, Message);
-                            rt::temp!(t_39, basic_string<i8>);
-                            rt::temp!(t_38, AssertHelper);
-                            Message::ctor(t_36.p());
-                            let a_37 = t_36.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_38.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_39.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"mixin == gced".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_39.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_38.live(), a_37);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(member, mixin)),
-                        expected_result: false,
-                    };
-                    let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(ne::<
+                                DerivedGCed,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                                DerivedMixin,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                            >(member, mixin)),
+                            expected_result: false
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_40, Message);
-                            rt::temp!(t_43, basic_string<i8>);
-                            rt::temp!(t_42, AssertHelper);
-                            Message::ctor(t_40.p());
-                            let a_41 = t_40.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_42.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_43.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member != mixin".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_43.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_42.live(), a_41);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_401::<
-                            DerivedGCed,
-                            StrongMemberTag,
-                            DijkstraWriteBarrierPolicy,
-                        >(member, gced)),
-                        expected_result: false,
-                    };
-                    let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(ne_ptr::<
+                                DerivedGCed,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                            >(member, gced)),
+                            expected_result: false
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_44, Message);
-                            rt::temp!(t_47, basic_string<i8>);
-                            rt::temp!(t_46, AssertHelper);
-                            Message::ctor(t_44.p());
-                            let a_45 = t_44.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_46.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_47.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member != gced".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_47.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_46.live(), a_45);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(mixin, gced)),
-                        expected_result: false,
-                    };
-                    let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(member::ne(mixin, gced)),
+                            expected_result: false
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_48, Message);
-                            rt::temp!(t_51, basic_string<i8>);
-                            rt::temp!(t_50, AssertHelper);
-                            Message::ctor(t_48.p());
-                            let a_49 = t_48.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_50.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_51.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"mixin != gced".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_51.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_50.live(), a_49);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
             }
             {
                 // Move construct from member.
-                rt::local!(mixin, BasicMember_DerivedMixin_78f8);
-                BasicMember_DerivedMixin_78f8::ctor_DerivedGCed_64d6(mixin, member);
-                BasicMember_DerivedGCed_3618::internal_op_assign_T_b2b1d(member, gced);
+                rt::local!(mixin = BasicMemberDerivedMixin::construct_from_derived_g_ced_move(member));
+                BasicMemberDerivedGCedStrongMemberTag::assign_ptr(member, gced);
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(member, mixin)),
-                        expected_result: true,
-                    };
-                    let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(member::eq(member, mixin)),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_52, Message);
-                            rt::temp!(t_55, basic_string<i8>);
-                            rt::temp!(t_54, AssertHelper);
-                            Message::ctor(t_52.p());
-                            let a_53 = t_52.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_54.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_55.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member == mixin".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_55.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_54.live(), a_53);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_380::<
-                            DerivedGCed,
-                            StrongMemberTag,
-                            DijkstraWriteBarrierPolicy,
-                        >(member, gced)),
-                        expected_result: true,
-                    };
-                    let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(eq_member::<
+                                DerivedGCed,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                                CompressedPointer,
+                            >(member, gced)),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_56, Message);
-                            rt::temp!(t_59, basic_string<i8>);
-                            rt::temp!(t_58, AssertHelper);
-                            Message::ctor(t_56.p());
-                            let a_57 = t_56.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_58.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_59.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member == gced".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_59.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_58.live(), a_57);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(mixin, gced)),
-                        expected_result: true,
-                    };
-                    let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(eq_member_derived_mixin(mixin, gced)),
+                            expected_result: true
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_60, Message);
-                            rt::temp!(t_63, basic_string<i8>);
-                            rt::temp!(t_62, AssertHelper);
-                            Message::ctor(t_60.p());
-                            let a_61 = t_60.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_62.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_63.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"mixin == gced".as_ptr(),
                                         c"false".as_ptr(),
                                         c"true".as_ptr(),
                                     );
-                                    t_63.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_62.live(), a_61);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(member, mixin)),
-                        expected_result: false,
-                    };
-                    let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(ne::<
+                                DerivedGCed,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                                DerivedMixin,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                            >(member, mixin)),
+                            expected_result: false
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_64, Message);
-                            rt::temp!(t_67, basic_string<i8>);
-                            rt::temp!(t_66, AssertHelper);
-                            Message::ctor(t_64.p());
-                            let a_65 = t_64.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_66.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_67.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member != mixin".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_67.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_66.live(), a_65);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_401::<
-                            DerivedGCed,
-                            StrongMemberTag,
-                            DijkstraWriteBarrierPolicy,
-                        >(member, gced)),
-                        expected_result: false,
-                    };
-                    let _gtest_are__17 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(ne_ptr::<
+                                DerivedGCed,
+                                StrongMemberTag,
+                                DijkstraWriteBarrierPolicy,
+                            >(member, gced)),
+                            expected_result: false
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_68, Message);
-                            rt::temp!(t_71, basic_string<i8>);
-                            rt::temp!(t_70, AssertHelper);
-                            Message::ctor(t_68.p());
-                            let a_69 = t_68.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_70.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_71.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"member != gced".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_71.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_70.live(), a_69);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(mixin, gced)),
-                        expected_result: false,
-                    };
-                    let _gtest_are__18 = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(member::ne(mixin, gced)),
+                            expected_result: false
+                        }
+                    );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_72, Message);
-                            rt::temp!(t_75, basic_string<i8>);
-                            rt::temp!(t_74, AssertHelper);
-                            Message::ctor(t_72.p());
-                            let a_73 = t_72.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_74.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                    __size_: 50,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                    __size: 50,
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_75.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"mixin != gced".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_75.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_74.live(), a_73);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
             }
             // Copy assign from member.
-            let mut mixin = BasicMember_DerivedMixin_78f8::internal_new_0c6a5();
-            BasicMember_DerivedMixin_78f8::op_assign_DerivedGCed_01d9(&raw mut mixin, member);
+            let mut mixin = BasicMemberDerivedMixin::new();
+            BasicMemberDerivedMixin::assign_basic_member_derived_mixin(&raw mut mixin, member);
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(member, &raw const mixin)),
-                    expected_result: true,
-                };
-                let _gtest_are__19 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(member::eq(member, &raw const mixin)),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_76, Message);
-                        rt::temp!(t_79, basic_string<i8>);
-                        rt::temp!(t_78, AssertHelper);
-                        Message::ctor(t_76.p());
-                        let a_77 = t_76.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_78.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             467,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_79.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"member == mixin".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_79.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_78.live(), a_77);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_eq_380::<
-                        DerivedGCed,
-                        StrongMemberTag,
-                        DijkstraWriteBarrierPolicy,
-                    >(member, gced)),
-                    expected_result: true,
-                };
-                let _gtest_are__20 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(eq_member::<
+                            DerivedGCed,
+                            StrongMemberTag,
+                            DijkstraWriteBarrierPolicy,
+                            CompressedPointer,
+                        >(member, gced)),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_80, Message);
-                        rt::temp!(t_83, basic_string<i8>);
-                        rt::temp!(t_82, AssertHelper);
-                        Message::ctor(t_80.p());
-                        let a_81 = t_80.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_82.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             467,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_83.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"member == gced".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_83.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_82.live(), a_81);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(&raw const mixin, gced)),
-                    expected_result: true,
-                };
-                let _gtest_are__21 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(eq_member_derived_mixin(&raw const mixin, gced)),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_84, Message);
-                        rt::temp!(t_87, basic_string<i8>);
-                        rt::temp!(t_86, AssertHelper);
-                        Message::ctor(t_84.p());
-                        let a_85 = t_84.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_86.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             467,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_87.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"mixin == gced".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_87.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_86.live(), a_85);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(member, &raw const mixin)),
-                    expected_result: false,
-                };
-                let _gtest_are__22 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(ne::<
+                            DerivedGCed,
+                            StrongMemberTag,
+                            DijkstraWriteBarrierPolicy,
+                            DerivedMixin,
+                            StrongMemberTag,
+                            DijkstraWriteBarrierPolicy,
+                        >(
+                            member, &raw const mixin
+                        )),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_88, Message);
-                        rt::temp!(t_91, basic_string<i8>);
-                        rt::temp!(t_90, AssertHelper);
-                        Message::ctor(t_88.p());
-                        let a_89 = t_88.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_90.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             467,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_91.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"member != mixin".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_91.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_90.live(), a_89);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_ne_401::<
-                        DerivedGCed,
-                        StrongMemberTag,
-                        DijkstraWriteBarrierPolicy,
-                    >(member, gced)),
-                    expected_result: false,
-                };
-                let _gtest_are__23 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(ne_ptr::<
+                            DerivedGCed,
+                            StrongMemberTag,
+                            DijkstraWriteBarrierPolicy,
+                        >(member, gced)),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_92, Message);
-                        rt::temp!(t_95, basic_string<i8>);
-                        rt::temp!(t_94, AssertHelper);
-                        Message::ctor(t_92.p());
-                        let a_93 = t_92.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_94.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             467,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_95.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"member != gced".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_95.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_94.live(), a_93);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(&raw const mixin, gced)),
-                    expected_result: false,
-                };
-                let _gtest_are__24 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(member::ne(&raw const mixin, gced)),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_96, Message);
-                        rt::temp!(t_99, basic_string<i8>);
-                        rt::temp!(t_98, AssertHelper);
-                        Message::ctor(t_96.p());
-                        let a_97 = t_96.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_98.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             467,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_99.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"mixin != gced".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_99.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_98.live(), a_97);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             // Move assign from member.
-            let mut mixin = BasicMember_DerivedMixin_78f8::internal_new_0c6a5();
-            BasicMember_DerivedMixin_78f8::op_assign_DerivedGCed_9734(&raw mut mixin, member);
-            BasicMember_DerivedGCed_3618::internal_op_assign_T_b2b1d(member, gced);
+            let mut mixin = BasicMemberDerivedMixin::new();
+            BasicMemberDerivedMixin::assign_basic_member_move_derived_g_ced(&raw mut mixin, member);
+            BasicMemberDerivedGCedStrongMemberTag::assign_ptr(member, gced);
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedGCed_f26d(member, &raw const mixin)),
-                    expected_result: true,
-                };
-                let _gtest_are__25 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(member::eq(member, &raw const mixin)),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_100, Message);
-                        rt::temp!(t_103, basic_string<i8>);
-                        rt::temp!(t_102, AssertHelper);
-                        Message::ctor(t_100.p());
-                        let a_101 = t_100.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_102.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             474,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_103.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"member == mixin".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_103.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_102.live(), a_101);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_eq_380::<
-                        DerivedGCed,
-                        StrongMemberTag,
-                        DijkstraWriteBarrierPolicy,
-                    >(member, gced)),
-                    expected_result: true,
-                };
-                let _gtest_are__26 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(eq_member::<
+                            DerivedGCed,
+                            StrongMemberTag,
+                            DijkstraWriteBarrierPolicy,
+                            CompressedPointer,
+                        >(member, gced)),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_104, Message);
-                        rt::temp!(t_107, basic_string<i8>);
-                        rt::temp!(t_106, AssertHelper);
-                        Message::ctor(t_104.p());
-                        let a_105 = t_104.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_106.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             474,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_107.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"member == gced".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_107.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_106.live(), a_105);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_eq_DerivedMixin_186c(&raw const mixin, gced)),
-                    expected_result: true,
-                };
-                let _gtest_are__27 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(eq_member_derived_mixin(&raw const mixin, gced)),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_108, Message);
-                        rt::temp!(t_111, basic_string<i8>);
-                        rt::temp!(t_110, AssertHelper);
-                        Message::ctor(t_108.p());
-                        let a_109 = t_108.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_110.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             474,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_111.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"mixin == gced".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_111.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_110.live(), a_109);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedGCed_c073(member, &raw const mixin)),
-                    expected_result: false,
-                };
-                let _gtest_are__28 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(ne::<
+                            DerivedGCed,
+                            StrongMemberTag,
+                            DijkstraWriteBarrierPolicy,
+                            DerivedMixin,
+                            StrongMemberTag,
+                            DijkstraWriteBarrierPolicy,
+                        >(
+                            member, &raw const mixin
+                        )),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_112, Message);
-                        rt::temp!(t_115, basic_string<i8>);
-                        rt::temp!(t_114, AssertHelper);
-                        Message::ctor(t_112.p());
-                        let a_113 = t_112.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_114.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             474,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_115.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"member != mixin".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_115.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_114.live(), a_113);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_ne_401::<
-                        DerivedGCed,
-                        StrongMemberTag,
-                        DijkstraWriteBarrierPolicy,
-                    >(member, gced)),
-                    expected_result: false,
-                };
-                let _gtest_are__29 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(ne_ptr::<
+                            DerivedGCed,
+                            StrongMemberTag,
+                            DijkstraWriteBarrierPolicy,
+                        >(member, gced)),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_116, Message);
-                        rt::temp!(t_119, basic_string<i8>);
-                        rt::temp!(t_118, AssertHelper);
-                        Message::ctor(t_116.p());
-                        let a_117 = t_116.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_118.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             474,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_119.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"member != gced".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_119.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_118.live(), a_117);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(op_ne_DerivedMixin_4764(&raw const mixin, gced)),
-                    expected_result: false,
-                };
-                let _gtest_are__30 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(member::ne(&raw const mixin, gced)),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_120, Message);
-                        rt::temp!(t_123, basic_string<i8>);
-                        rt::temp!(t_122, AssertHelper);
-                        Message::ctor(t_120.p());
-                        let a_121 = t_120.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_122.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             474,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_123.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"mixin != gced".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_123.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_122.live(), a_121);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
@@ -8435,491 +6273,496 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
     }
 }
 
-pub static MemberTest_HeterogeneousEqualityTest_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_TEST_HETEROGENEOUS_EQUALITY_TEST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_HeterogeneousEqualityTest_Test_test_info_() {
-    *MemberTest_HeterogeneousEqualityTest_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_4b4c);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"HeterogeneousEqualityTest".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        430,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_MemberTest(),
-                SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+pub unsafe fn start_member_test_heterogeneous_equality_test_test_test_info() {
+    *MEMBER_TEST_HETEROGENEOUS_EQUALITY_TEST_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrMemberTestHeterogeneousEqualityTestTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"HeterogeneousEqualityTest".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     430,
-                ),
-                SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    430,
-                ),
-                unique_ptr_4b4c::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_HeterogeneousEqualityTest_Test>>(
-                        TestFactoryImpl::<MemberTest_HeterogeneousEqualityTest_Test>::internal_new_72748(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                430,
+            ),
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                430,
+            ),
+            UniquePtrMemberTestHeterogeneousEqualityTestTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestHeterogeneousEqualityTestTest>>(TestFactoryImplVtable::<MemberTestHeterogeneousEqualityTestTest>::new_member_test_heterogeneous_equality_test_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl MemberTest_HeterogeneousEqualityTest_Test {
+impl MemberTestHeterogeneousEqualityTestTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_TEST_HETEROGENEOUS_EQUALITY_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_WriteBarrierTriggered_Test {
-    pub base: MemberTest,
+pub struct MemberTestHeterogeneousEqualityTestTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestHeterogeneousEqualityTestTest),
+    pub delete: unsafe fn(*mut MemberTestHeterogeneousEqualityTestTest),
+    pub set_up: unsafe fn(*mut MemberTestHeterogeneousEqualityTestTest),
+    pub tear_down: unsafe fn(*mut MemberTestHeterogeneousEqualityTestTest),
+    pub test_body: unsafe fn(*mut MemberTestHeterogeneousEqualityTestTest),
+    pub setup: unsafe fn(*mut MemberTestHeterogeneousEqualityTestTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_WriteBarrierTriggered_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_WriteBarrierTriggered_Test),
-    pub delete: unsafe fn(*mut MemberTest_WriteBarrierTriggered_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_WriteBarrierTriggered_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_WriteBarrierTriggered_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_WriteBarrierTriggered_Test),
-    pub Setup: unsafe fn(*mut MemberTest_WriteBarrierTriggered_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_WriteBarrierTriggered_Test_VTABLE: rt::Const<(
-    rt::VTable<MemberTest_WriteBarrierTriggered_Test_vtable>,
+pub static MEMBER_TEST_HETEROGENEOUS_EQUALITY_TEST_TEST_VTABLE: rt::Const<(
+    rt::VTable<MemberTestHeterogeneousEqualityTestTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MemberTest_WriteBarrierTriggered_Test_vtable {
-        destroy: MemberTest_WriteBarrierTriggered_Test::dtor,
+    slots: MemberTestHeterogeneousEqualityTestTestVtable {
+        destroy: MemberTestHeterogeneousEqualityTestTest::destroy,
         delete: |p0| unsafe {
-            MemberTest_WriteBarrierTriggered_Test::dtor(p0);
+            MemberTestHeterogeneousEqualityTestTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MemberTest_WriteBarrierTriggered_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MemberTestHeterogeneousEqualityTestTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MemberTest_WriteBarrierTriggered_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberTest_WriteBarrierTriggered_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestWriteBarrierTriggeredTest {
+    pub base: MemberTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        *CustomWriteBarrierPolicy_InitializingWriteBarriersTriggered.p() = 0;
-        *CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p() = 0;
-        let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(TestWithHeap::GetAllocationHandle(
-            &raw const (*this).base.base.base,
-        ));
-        rt::local!(member1, MemberWithCustomBarrier);
-        MemberWithCustomBarrier::internal_ctor_GCed_ptr_353f4(member1, gced);
+impl MemberTestWriteBarrierTriggeredTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        *INITIALIZING_WRITE_BARRIERS_TRIGGERED.p() = 0;
+        *ASSIGNING_WRITE_BARRIERS_TRIGGERED.p() = 0;
+        let gced = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
+        rt::local!(member1 = BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy::construct_from_g_ced(gced));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CustomWriteBarrierPolicy::InitializingWriteBarriersTriggered".as_ptr(),
                 &1,
-                CustomWriteBarrierPolicy_InitializingWriteBarriersTriggered.p(),
+                INITIALIZING_WRITE_BARRIERS_TRIGGERED.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         485,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"CustomWriteBarrierPolicy::AssigningWriteBarriersTriggered".as_ptr(),
                 &0,
-                CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p(),
+                ASSIGNING_WRITE_BARRIERS_TRIGGERED.p(),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         486,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        MemberWithCustomBarrier::internal_op_assign_GCed_ptr_73851(member1, gced);
+        BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy::assign_ptr(member1, gced);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CustomWriteBarrierPolicy::InitializingWriteBarriersTriggered".as_ptr(),
                 &1,
-                CustomWriteBarrierPolicy_InitializingWriteBarriersTriggered.p(),
+                INITIALIZING_WRITE_BARRIERS_TRIGGERED.p(),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         488,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CustomWriteBarrierPolicy::AssigningWriteBarriersTriggered".as_ptr(),
                 &1,
-                CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p(),
+                ASSIGNING_WRITE_BARRIERS_TRIGGERED.p(),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         489,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        MemberWithCustomBarrier::internal_op_assign_mutrtcvoid_c920b(member1, std::ptr::null_mut::<rt::c_void>());
+        BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy::assign_mutrtcvoid(
+            member1,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CustomWriteBarrierPolicy::InitializingWriteBarriersTriggered".as_ptr(),
                 &1,
-                CustomWriteBarrierPolicy_InitializingWriteBarriersTriggered.p(),
+                INITIALIZING_WRITE_BARRIERS_TRIGGERED.p(),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         491,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CustomWriteBarrierPolicy::AssigningWriteBarriersTriggered".as_ptr(),
                 &1,
-                CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p(),
+                ASSIGNING_WRITE_BARRIERS_TRIGGERED.p(),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         492,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let mut member2 = MemberWithCustomBarrier::internal_new_mutrtcvoid_9c509(std::ptr::null_mut::<rt::c_void>());
+        let mut member2 =
+            BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         // No initializing barriers for std::nullptr_t.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CustomWriteBarrierPolicy::InitializingWriteBarriersTriggered".as_ptr(),
                 &1,
-                CustomWriteBarrierPolicy_InitializingWriteBarriersTriggered.p(),
+                INITIALIZING_WRITE_BARRIERS_TRIGGERED.p(),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         495,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CustomWriteBarrierPolicy::AssigningWriteBarriersTriggered".as_ptr(),
                 &1,
-                CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p(),
+                ASSIGNING_WRITE_BARRIERS_TRIGGERED.p(),
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         496,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        MemberWithCustomBarrier::op_assign_SentinelPointer(&raw mut member2, kSentinelPointer);
+        BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy::assign_sentinel_pointer(
+            &raw mut member2,
+            SENTINEL_POINTER,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i8_ptr_i8_ptr_SentinelPointer_ref_GCed_ptr_ref_::<GCed>(
+            EqHelper::compare::<SentinelPointer, *mut GCed>(
                 &raw mut gtest_ar,
                 c"kSentinelPointer".as_ptr(),
                 c"member2.Get()".as_ptr(),
-                kSentinelPointer_.p(),
-                &MemberWithCustomBarrier::internal_Get_const_8bca7(&raw const member2),
+                SENTINEL_POINTER_STATIC.p(),
+                &BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy::get(&raw const member2),
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         498,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SentinelPointer_fe06(
+            EqHelper::compare::<SentinelPointer, BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy>(
                 &raw mut gtest_ar,
                 c"kSentinelPointer".as_ptr(),
                 c"member2".as_ptr(),
-                kSentinelPointer_.p(),
+                SENTINEL_POINTER_STATIC.p(),
                 &raw const member2,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         499,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // No initializing barriers for pointer sentinel.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CustomWriteBarrierPolicy::InitializingWriteBarriersTriggered".as_ptr(),
                 &1,
-                CustomWriteBarrierPolicy_InitializingWriteBarriersTriggered.p(),
+                INITIALIZING_WRITE_BARRIERS_TRIGGERED.p(),
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         501,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"CustomWriteBarrierPolicy::AssigningWriteBarriersTriggered".as_ptr(),
                 &1,
-                CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p(),
+                ASSIGNING_WRITE_BARRIERS_TRIGGERED.p(),
             );
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         502,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        MemberWithCustomBarrier::Swap_StrongMemberTag_4111(&raw mut member2, member1);
+        BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy::swap(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"3u".as_ptr(),
                 c"CustomWriteBarrierPolicy::AssigningWriteBarriersTriggered".as_ptr(),
                 &3,
-                CustomWriteBarrierPolicy_AssigningWriteBarriersTriggered.p(),
+                ASSIGNING_WRITE_BARRIERS_TRIGGERED.p(),
             );
-            let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         504,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MemberTest_WriteBarrierTriggered_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_TEST_WRITE_BARRIER_TRIGGERED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_WriteBarrierTriggered_Test_test_info_() {
-    *MemberTest_WriteBarrierTriggered_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_member_test_write_barrier_triggered_test_test_info() {
+    *MEMBER_TEST_WRITE_BARRIER_TRIGGERED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_979c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestWriteBarrierTriggeredTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"WriteBarrierTriggered".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8930,145 +6773,147 @@ pub unsafe fn start_MemberTest_WriteBarrierTriggered_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 480,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 480,
             ),
-            unique_ptr_979c::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<MemberTest_WriteBarrierTriggered_Test>>(TestFactoryImpl::<
-                        MemberTest_WriteBarrierTriggered_Test,
-                    >::internal_new_19eca(
-                    ));
+            UniquePtrMemberTestWriteBarrierTriggeredTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestWriteBarrierTriggeredTest>>(TestFactoryImplVtable::<MemberTestWriteBarrierTriggeredTest>::new_member_test_write_barrier_triggered_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MemberTest_WriteBarrierTriggered_Test {
+impl MemberTestWriteBarrierTriggeredTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_TEST_WRITE_BARRIER_TRIGGERED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_CheckingPolicy_Test {
+pub struct MemberTestWriteBarrierTriggeredTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestWriteBarrierTriggeredTest),
+    pub delete: unsafe fn(*mut MemberTestWriteBarrierTriggeredTest),
+    pub set_up: unsafe fn(*mut MemberTestWriteBarrierTriggeredTest),
+    pub tear_down: unsafe fn(*mut MemberTestWriteBarrierTriggeredTest),
+    pub test_body: unsafe fn(*mut MemberTestWriteBarrierTriggeredTest),
+    pub setup: unsafe fn(*mut MemberTestWriteBarrierTriggeredTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_TEST_WRITE_BARRIER_TRIGGERED_TEST_VTABLE: rt::Const<(
+    rt::VTable<MemberTestWriteBarrierTriggeredTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MemberTestWriteBarrierTriggeredTestVtable {
+        destroy: MemberTestWriteBarrierTriggeredTest::destroy,
+        delete: |p0| unsafe {
+            MemberTestWriteBarrierTriggeredTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MemberTestWriteBarrierTriggeredTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestCheckingPolicyTest {
     pub base: MemberTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_CheckingPolicy_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_CheckingPolicy_Test),
-    pub delete: unsafe fn(*mut MemberTest_CheckingPolicy_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_CheckingPolicy_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_CheckingPolicy_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_CheckingPolicy_Test),
-    pub Setup: unsafe fn(*mut MemberTest_CheckingPolicy_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_CheckingPolicy_Test_VTABLE: rt::Const<(rt::VTable<MemberTest_CheckingPolicy_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MemberTest_CheckingPolicy_Test_vtable {
-            destroy: MemberTest_CheckingPolicy_Test::dtor,
-            delete: |p0| unsafe {
-                MemberTest_CheckingPolicy_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: MemberTest_CheckingPolicy_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl MemberTest_CheckingPolicy_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberTest_CheckingPolicy_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        *CustomCheckingPolicy_ChecksTriggered.p() = 0;
-        for _ in 0..MemberTest_CheckingPolicy_Test_TestBody_kElements {
+impl MemberTestCheckingPolicyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        *CHECKS_TRIGGERED.p() = 0;
+        for _ in 0..TEST_BODY_ELEMENTS {
             {
-                rt::local!(t_1, BasicMember_const_GCed_a77d);
-                BasicMember_const_GCed_a77d::internal_ctor_T_5f805(
-                    t_1,
-                    cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(TestWithHeap::GetAllocationHandle(
-                        &raw const (*this).base.base.base,
-                    )),
+                rt::local!(
+                    t = BasicMemberGCedConstUntracedMemberTag::construct(make_garbage_collected::<
+                        GCed,
+                        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                        0,
+                    >(
+                        TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base)
+                    ))
                 );
-                vector_646c::push_back_BasicMember_GCed_50b4_ref(CustomCheckingPolicy_Cached.p(), t_1);
+                VectorGCedBasicMemberAllocator::push_back_move_g_ced(CUSTOM_CHECKING_POLICY_CACHED.p(), t);
             }
         }
-        let mut member = MemberWithCustomChecking::internal_new_0c6a5();
-        let mut begin_1 = vector_646c::begin(CustomCheckingPolicy_Cached.p());
-        let end_1 = vector_646c::end(CustomCheckingPolicy_Cached.p());
-        while !__Cr_op_eq_T_T_bc68b::<BasicMember_const_GCed_a77d>(begin_1, end_1) {
-            let item = BasicMember_const_GCed_a77d::to_GCed_ptr(begin_1.op_deref());
-            MemberWithCustomChecking::internal_op_assign_GCed_ptr_58957(&raw mut member, item);
-            __wrap_iter::<*mut BasicMember_const_GCed_a77d>::__Cr_op_inc_0be8d(&raw mut begin_1);
+        let mut member = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy::new();
+        let mut begin = VectorGCedBasicMemberAllocator::begin(CUSTOM_CHECKING_POLICY_CACHED.p());
+        let end = VectorGCedBasicMemberAllocator::end(CUSTOM_CHECKING_POLICY_CACHED.p());
+        while !eq_wrap_iter::<BasicMemberGCedConstUntracedMemberTag>(begin, end) {
+            let item = BasicMemberGCedConstUntracedMemberTag::to_g_ced_ptr(begin.deref());
+            BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy::assign_ptr_strong_member_tag(
+                &raw mut member,
+                item,
+            );
+            __wrap_iter::<*mut BasicMemberGCedConstUntracedMemberTag>::inc_2(&raw mut begin);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"CustomCheckingPolicy::Cached.size()".as_ptr(),
                 c"CustomCheckingPolicy::ChecksTriggered".as_ptr(),
-                &vector_646c::size(CustomCheckingPolicy_Cached.p()),
-                CustomCheckingPolicy_ChecksTriggered.p(),
+                &VectorGCedBasicMemberAllocator::size(CUSTOM_CHECKING_POLICY_CACHED.p()),
+                CHECKS_TRIGGERED.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_4.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         521,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MemberTest_CheckingPolicy_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_TEST_CHECKING_POLICY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_CheckingPolicy_Test_test_info_() {
-    *MemberTest_CheckingPolicy_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_member_test_checking_policy_test_test_info() {
+    *MEMBER_TEST_CHECKING_POLICY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_eaa1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestCheckingPolicyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CheckingPolicy".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9079,32 +6924,66 @@ pub unsafe fn start_MemberTest_CheckingPolicy_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 507,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 507,
             ),
-            unique_ptr_eaa1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_CheckingPolicy_Test>>(TestFactoryImpl::<
-                    MemberTest_CheckingPolicy_Test,
-                >::internal_new_9c8a7(
-                ));
+            UniquePtrMemberTestCheckingPolicyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestCheckingPolicyTest>>(
+                    TestFactoryImplVtable::<MemberTestCheckingPolicyTest>::new_member_test_checking_policy_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MemberTest_CheckingPolicy_Test {
+pub const TEST_BODY_ELEMENTS: usize = 64;
+
+impl MemberTestCheckingPolicyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_TEST_CHECKING_POLICY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
-pub const MemberTest_CheckingPolicy_Test_TestBody_kElements: usize = 64;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestCheckingPolicyTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestCheckingPolicyTest),
+    pub delete: unsafe fn(*mut MemberTestCheckingPolicyTest),
+    pub set_up: unsafe fn(*mut MemberTestCheckingPolicyTest),
+    pub tear_down: unsafe fn(*mut MemberTestCheckingPolicyTest),
+    pub test_body: unsafe fn(*mut MemberTestCheckingPolicyTest),
+    pub setup: unsafe fn(*mut MemberTestCheckingPolicyTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_TEST_CHECKING_POLICY_TEST_VTABLE: rt::Const<(rt::VTable<MemberTestCheckingPolicyTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MemberTestCheckingPolicyTestVtable {
+            destroy: MemberTestCheckingPolicyTest::destroy,
+            delete: |p0| unsafe {
+                MemberTestCheckingPolicyTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: MemberTestCheckingPolicyTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9112,634 +6991,651 @@ pub struct MemberHeapTest {
     pub base: TestWithHeap,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberHeapTest_vtable {
-    pub destroy: unsafe fn(*mut MemberHeapTest),
-    pub delete: unsafe fn(*mut MemberHeapTest),
-    pub SetUp: unsafe fn(*mut MemberHeapTest),
-    pub TearDown: unsafe fn(*mut MemberHeapTest),
-    pub TestBody: unsafe fn(*mut MemberHeapTest),
-    pub Setup: unsafe fn(*mut MemberHeapTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberHeapTest_VTABLE: rt::Const<(rt::VTable<MemberHeapTest_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MemberHeapTest_vtable {
-        destroy: MemberHeapTest::dtor,
-        delete: |p0| unsafe {
-            MemberHeapTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
 impl MemberHeapTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeap::ctor(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const MemberHeapTest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        TestWithHeap::construct(this as *mut TestWithHeap);
+        *(this as *mut *const rt::Table) = &raw const MEMBER_HEAP_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithHeap::dtor(this as *mut TestWithHeap); }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeap::destroy(this as *mut TestWithHeap); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberHeapTestVtable {
+    pub destroy: unsafe fn(*mut MemberHeapTest),
+    pub delete: unsafe fn(*mut MemberHeapTest),
+    pub set_up: unsafe fn(*mut MemberHeapTest),
+    pub tear_down: unsafe fn(*mut MemberHeapTest),
+    pub test_body: unsafe fn(*mut MemberHeapTest),
+    pub setup: unsafe fn(*mut MemberHeapTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_HEAP_TEST_VTABLE: rt::Const<(rt::VTable<MemberHeapTestVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MemberHeapTestVtable {
+        destroy: MemberHeapTest::destroy,
+        delete: |p0| unsafe {
+            MemberHeapTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCedWithMembers {
-    pub strong_nested_: BasicMember_GCedWithMembers_a876,
-    pub weak_nested_: BasicMember_24a8,
+    pub strong_nested: BasicMemberGCedWithMembers,
+    pub weak_nested: BasicMemberGCedWithMembersConst,
 }
 
 impl GCedWithMembers {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Self::ctor_GCedWithMembers_ptr(this, std::ptr::null_mut::<Self>(), std::ptr::null_mut::<Self>());
+    pub unsafe fn construct(this: *mut Self) {
+        Self::construct_with_strong(this, std::ptr::null_mut::<Self>(), std::ptr::null_mut::<Self>());
     }
 
     #[inline]
-    pub unsafe fn ctor_GCedWithMembers_ptr(this: *mut Self, strong: *mut Self, weak: *mut Self) {
-        BasicMember_GCedWithMembers_a876::internal_ctor_T_5f805(&raw mut (*this).strong_nested_, strong);
-        BasicMember_24a8::internal_ctor_T_5f805(&raw mut (*this).weak_nested_, weak);
-        *GCedWithMembers_live_count_.p() = (*GCedWithMembers_live_count_.p()).wrapping_add(1);
+    pub unsafe fn construct_with_strong(this: *mut Self, strong: *mut Self, weak: *mut Self) {
+        BasicMemberGCedWithMembers::construct(&raw mut (*this).strong_nested, strong);
+        BasicMemberGCedWithMembersConst::construct(&raw mut (*this).weak_nested, weak);
+        *LIVE_COUNT.p() = (*LIVE_COUNT.p()).wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        *GCedWithMembers_live_count_.p() = (*GCedWithMembers_live_count_.p()).wrapping_sub(1);
+    pub unsafe fn destroy(this: *mut Self) { *LIVE_COUNT.p() = (*LIVE_COUNT.p()).wrapping_sub(1); }
+
+    #[inline]
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
+        Visitor::trace_g_ced_with_members(visitor, &raw const (*this).strong_nested);
+        Visitor::trace_g_ced_with_members_2(visitor, &raw const (*this).weak_nested);
     }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::Trace_GCedWithMembers(visitor, &raw const (*this).strong_nested_);
-        Visitor::Trace_GCedWithMembers_BasicMember_GCedWithMembers_3a38_ref(visitor, &raw const (*this).weak_nested_);
-    }
-
-    #[inline]
-    pub unsafe fn WasNestedCleared(this: *const Self) -> bool {
-        !BasicMember_24a8::to_bool(&raw const (*this).weak_nested_)
+    pub unsafe fn was_nested_cleared(this: *const Self) -> bool {
+        !BasicMemberGCedWithMembersConst::to_bool(&raw const (*this).weak_nested)
     }
 }
 
-pub static GCedWithMembers_live_count_: rt::Global<usize> = rt::Global::new(0);
+impl Construct for GCedWithMembers {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { GCedWithMembers::construct(this) }
+}
+
+impl v8_console::Construct<GCedWithMembers, *mut GCedWithMembers> for GCedWithMembers {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, strong: *mut Self, weak: *mut Self) {
+        GCedWithMembers::construct_with_strong(this, strong, weak)
+    }
+}
+
+impl Destroy for GCedWithMembers {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { GCedWithMembers::destroy(this) }
+}
+
+pub static LIVE_COUNT: rt::Global<usize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberHeapTest_MemberRetainsObject_Test {
+pub struct MemberHeapTestMemberRetainsObjectTest {
     pub base: MemberHeapTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberHeapTest_MemberRetainsObject_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberHeapTest_MemberRetainsObject_Test),
-    pub delete: unsafe fn(*mut MemberHeapTest_MemberRetainsObject_Test),
-    pub SetUp: unsafe fn(*mut MemberHeapTest_MemberRetainsObject_Test),
-    pub TearDown: unsafe fn(*mut MemberHeapTest_MemberRetainsObject_Test),
-    pub TestBody: unsafe fn(*mut MemberHeapTest_MemberRetainsObject_Test),
-    pub Setup: unsafe fn(*mut MemberHeapTest_MemberRetainsObject_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberHeapTest_MemberRetainsObject_Test_VTABLE: rt::Const<(
-    rt::VTable<MemberHeapTest_MemberRetainsObject_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MemberHeapTest_MemberRetainsObject_Test_vtable {
-        destroy: MemberHeapTest_MemberRetainsObject_Test::dtor,
-        delete: |p0| unsafe {
-            MemberHeapTest_MemberRetainsObject_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MemberHeapTest_MemberRetainsObject_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MemberHeapTest_MemberRetainsObject_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberHeapTest::ctor(this as *mut MemberHeapTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberHeapTest_MemberRetainsObject_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl MemberHeapTestMemberRetainsObjectTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"GCedWithMembers::live_count_".as_ptr(),
                 &0,
-                GCedWithMembers_live_count_.p(),
+                LIVE_COUNT.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         556,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut nested_object =
-                MakeGarbageCollected_GCedWithMembers(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
-            rt::local!(gced_with_members, BasicPersistent<GCedWithMembers, StrongPersistentPolicy>);
-            BasicPersistent::<GCedWithMembers, StrongPersistentPolicy>::internal_ctor_GCedWithMembers_ptr_SourceLocation_823cf(gced_with_members, MakeGarbageCollected_GCedWithMembers_c3b6(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base), &raw mut nested_object, &raw mut nested_object), SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f4a6c.p() }));
-            let _gced_with_members = rt::guard(gced_with_members);
+            let mut nested_object = make_garbage_collected_allocation_handle_2::<
+                GCedWithMembers,
+                { CanContainMixins::No as i32 },
+            >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
+            rt::object!(
+                gced_with_members =
+                    BasicPersistent::<GCedWithMembers, StrongPersistentPolicy>::construct_g_ced_with_members(
+                        make_garbage_collected_5::<
+                            *mut *mut GCedWithMembers,
+                            *mut *mut GCedWithMembers,
+                            GCedWithMembers,
+                            *mut *mut GCedWithMembers,
+                            *mut *mut GCedWithMembers,
+                        >(
+                            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+                            &raw mut nested_object,
+                            &raw mut nested_object
+                        ),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_450_VALUE.p() })
+                    )
+            );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"2u".as_ptr(),
                     c"GCedWithMembers::live_count_".as_ptr(),
                     &2,
-                    GCedWithMembers_live_count_.p(),
+                    LIVE_COUNT.p(),
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_4, Message);
-                        rt::temp!(t_6, AssertHelper);
-                        Message::ctor(t_4.p());
-                        let a_5 = t_4.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_6.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             563,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_6.live(), a_5);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
-            TestWithHeap::PreciseGC(&raw mut (*this).base.base);
+            TestWithHeap::precise_gc(&raw mut (*this).base.base);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"2u".as_ptr(),
                     c"GCedWithMembers::live_count_".as_ptr(),
                     &2,
-                    GCedWithMembers_live_count_.p(),
+                    LIVE_COUNT.p(),
                 );
-                let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_7, Message);
-                        rt::temp!(t_9, AssertHelper);
-                        Message::ctor(t_7.p());
-                        let a_8 = t_7.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_9.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             565,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_9.live(), a_8);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(GCedWithMembers::WasNestedCleared(
-                        BasicPersistent::<GCedWithMembers, StrongPersistentPolicy>::op_arrow(gced_with_members),
-                    )),
-                    expected_result: false,
-                };
-                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(GCedWithMembers::was_nested_cleared(
+                            BasicPersistent::<GCedWithMembers, StrongPersistentPolicy>::arrow(gced_with_members)
+                        )),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_10, Message);
-                        rt::temp!(t_13, basic_string<i8>);
-                        rt::temp!(t_12, AssertHelper);
-                        Message::ctor(t_10.p());
-                        let a_11 = t_10.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_12.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                __size_: 50,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                                __size: 50,
                                 _of: std::marker::PhantomData,
                             },
                             566,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_13.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"gced_with_members->WasNestedCleared()".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_13.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_12.live(), a_11);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
         }
-        TestWithHeap::PreciseGC(&raw mut (*this).base.base);
+        TestWithHeap::precise_gc(&raw mut (*this).base.base);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"GCedWithMembers::live_count_".as_ptr(),
                 &0,
-                GCedWithMembers_live_count_.p(),
+                LIVE_COUNT.p(),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_16.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         569,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let mut nested_object =
-            MakeGarbageCollected_GCedWithMembers(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
-        let gced_with_members = MakeGarbageCollected_GCedWithMembers_c3b6(
-            TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
+        let mut nested_object = make_garbage_collected_allocation_handle_2::<
+            GCedWithMembers,
+            { CanContainMixins::No as i32 },
+        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
+        let gced_with_members = make_garbage_collected_5::<
+            *mut *mut GCedWithMembers,
+            *mut *mut GCedWithMembers,
+            GCedWithMembers,
+            *mut *mut GCedWithMembers,
+            *mut *mut GCedWithMembers,
+        >(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             &raw mut nested_object,
             &raw mut nested_object,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"GCedWithMembers::live_count_".as_ptr(),
                 &2,
-                GCedWithMembers_live_count_.p(),
-            );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        575,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_19.live(), a_18);
-                }
-            }
-        }
-        TestWithHeap::ConservativeGC(&raw mut (*this).base.base);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"GCedWithMembers::live_count_".as_ptr(),
-                &2,
-                GCedWithMembers_live_count_.p(),
-            );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_22.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        577,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_22.live(), a_21);
-                }
-            }
-        }
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(GCedWithMembers::WasNestedCleared(gced_with_members)),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_23, Message);
-                    rt::temp!(t_26, basic_string<i8>);
-                    rt::temp!(t_25, AssertHelper);
-                    Message::ctor(t_23.p());
-                    let a_24 = t_23.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_25.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        578,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_26.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"gced_with_members->WasNestedCleared()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_26.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_25.live(), a_24);
-                }
-            }
-        }
-        TestWithHeap::PreciseGC(&raw mut (*this).base.base);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"GCedWithMembers::live_count_".as_ptr(),
-                &0,
-                GCedWithMembers_live_count_.p(),
-            );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_27, Message);
-                    rt::temp!(t_29, AssertHelper);
-                    Message::ctor(t_27.p());
-                    let a_28 = t_27.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_29.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        581,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_29.live(), a_28);
-                }
-            }
-        }
-    }
-}
-
-pub static MemberHeapTest_MemberRetainsObject_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_MemberHeapTest_MemberRetainsObject_Test_test_info_() {
-    *MemberHeapTest_MemberRetainsObject_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_209e);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"MemberRetainsObject".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        555,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_MemberHeapTest(),
-                SuiteApiResolver::<MemberHeapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    555,
-                ),
-                SuiteApiResolver::<MemberHeapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
-                    c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                    555,
-                ),
-                unique_ptr_209e::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberHeapTest_MemberRetainsObject_Test>>(
-                        TestFactoryImpl::<MemberHeapTest_MemberRetainsObject_Test>::internal_new_e400e(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
-}
-
-impl MemberHeapTest_MemberRetainsObject_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberHeapTest::dtor(this as *mut MemberHeapTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberHeapTest_WeakMemberDoesNotRetainObject_Test {
-    pub base: MemberHeapTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberHeapTest_WeakMemberDoesNotRetainObject_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberHeapTest_WeakMemberDoesNotRetainObject_Test),
-    pub delete: unsafe fn(*mut MemberHeapTest_WeakMemberDoesNotRetainObject_Test),
-    pub SetUp: unsafe fn(*mut MemberHeapTest_WeakMemberDoesNotRetainObject_Test),
-    pub TearDown: unsafe fn(*mut MemberHeapTest_WeakMemberDoesNotRetainObject_Test),
-    pub TestBody: unsafe fn(*mut MemberHeapTest_WeakMemberDoesNotRetainObject_Test),
-    pub Setup:
-        unsafe fn(*mut MemberHeapTest_WeakMemberDoesNotRetainObject_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberHeapTest_WeakMemberDoesNotRetainObject_Test_VTABLE: rt::Const<(
-    rt::VTable<MemberHeapTest_WeakMemberDoesNotRetainObject_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MemberHeapTest_WeakMemberDoesNotRetainObject_Test_vtable {
-        destroy: MemberHeapTest_WeakMemberDoesNotRetainObject_Test::dtor,
-        delete: |p0| unsafe {
-            MemberHeapTest_WeakMemberDoesNotRetainObject_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MemberHeapTest_WeakMemberDoesNotRetainObject_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MemberHeapTest_WeakMemberDoesNotRetainObject_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberHeapTest::ctor(this as *mut MemberHeapTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberHeapTest_WeakMemberDoesNotRetainObject_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"GCedWithMembers::live_count_".as_ptr(),
-                &0,
-                GCedWithMembers_live_count_.p(),
+                LIVE_COUNT.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        585,
+                        575,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let mut weak_nested =
-            MakeGarbageCollected_GCedWithMembers(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
-        rt::local!(gced_with_members, BasicPersistent<GCedWithMembers, StrongPersistentPolicy>);
-        BasicPersistent::<GCedWithMembers, StrongPersistentPolicy>::internal_ctor_GCedWithMembers_ptr_SourceLocation_823cf(gced_with_members, MakeGarbageCollected_GCedWithMembers_129e(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base), &mut std::ptr::null_mut::<rt::c_void>(), &raw mut weak_nested), SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4b7c2.p() }));
-        let _gced_with_members = rt::guard(gced_with_members);
-        TestWithHeap::PreciseGC(&raw mut (*this).base.base);
+        TestWithHeap::conservative_gc(&raw mut (*this).base.base);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
-                c"1u".as_ptr(),
+                c"2u".as_ptr(),
                 c"GCedWithMembers::live_count_".as_ptr(),
-                &1,
-                GCedWithMembers_live_count_.p(),
+                &2,
+                LIVE_COUNT.p(),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                        592,
+                        577,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ =
-                AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(GCedWithMembers::WasNestedCleared(
-                        BasicPersistent::<GCedWithMembers, StrongPersistentPolicy>::op_arrow(gced_with_members),
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(GCedWithMembers::was_nested_cleared(
+                        gced_with_members
                     )),
-                    expected_result: true,
-                };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, basic_string<i8>);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
-                        593,
+                        578,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"gced_with_members->WasNestedCleared()".as_ptr(),
-                                c"false".as_ptr(),
                                 c"true".as_ptr(),
+                                c"false".as_ptr(),
                             );
-                            t_10.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+        TestWithHeap::precise_gc(&raw mut (*this).base.base);
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<u32, usize>(
+                &raw mut gtest_ar,
+                c"0u".as_ptr(),
+                c"GCedWithMembers::live_count_".as_ptr(),
+                &0,
+                LIVE_COUNT.p(),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        581,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MemberHeapTest_WeakMemberDoesNotRetainObject_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_HEAP_TEST_MEMBER_RETAINS_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MemberHeapTest_WeakMemberDoesNotRetainObject_Test_test_info_() {
-    *MemberHeapTest_WeakMemberDoesNotRetainObject_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_member_heap_test_member_retains_object_test_test_info() {
+    *MEMBER_HEAP_TEST_MEMBER_RETAINS_OBJECT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_80be);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberHeapTestMemberRetainsObjectTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"MemberRetainsObject".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    555,
+                );
+                t_2.live()
+            },
+            get_type_id_member_heap_test(),
+            SuiteApiResolver::<MemberHeapTest>::get_set_up_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                555,
+            ),
+            SuiteApiResolver::<MemberHeapTest>::get_tear_down_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                555,
+            ),
+            UniquePtrMemberHeapTestMemberRetainsObjectTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberHeapTestMemberRetainsObjectTest>>(TestFactoryImplVtable::<MemberHeapTestMemberRetainsObjectTest>::new_member_heap_test_member_retains_object_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl MemberHeapTestMemberRetainsObjectTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        MemberHeapTest::construct(this as *mut MemberHeapTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_HEAP_TEST_MEMBER_RETAINS_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberHeapTest::destroy(this as *mut MemberHeapTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberHeapTestMemberRetainsObjectTestVtable {
+    pub destroy: unsafe fn(*mut MemberHeapTestMemberRetainsObjectTest),
+    pub delete: unsafe fn(*mut MemberHeapTestMemberRetainsObjectTest),
+    pub set_up: unsafe fn(*mut MemberHeapTestMemberRetainsObjectTest),
+    pub tear_down: unsafe fn(*mut MemberHeapTestMemberRetainsObjectTest),
+    pub test_body: unsafe fn(*mut MemberHeapTestMemberRetainsObjectTest),
+    pub setup: unsafe fn(*mut MemberHeapTestMemberRetainsObjectTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_HEAP_TEST_MEMBER_RETAINS_OBJECT_TEST_VTABLE: rt::Const<(
+    rt::VTable<MemberHeapTestMemberRetainsObjectTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MemberHeapTestMemberRetainsObjectTestVtable {
+        destroy: MemberHeapTestMemberRetainsObjectTest::destroy,
+        delete: |p0| unsafe {
+            MemberHeapTestMemberRetainsObjectTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MemberHeapTestMemberRetainsObjectTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberHeapTestWeakMemberDoesNotRetainObjectTest {
+    pub base: MemberHeapTest,
+}
+
+impl MemberHeapTestWeakMemberDoesNotRetainObjectTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<u32, usize>(
+                &raw mut gtest_ar,
+                c"0u".as_ptr(),
+                c"GCedWithMembers::live_count_".as_ptr(),
+                &0,
+                LIVE_COUNT.p(),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        585,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        let mut weak_nested = make_garbage_collected_allocation_handle_2::<
+            GCedWithMembers,
+            { CanContainMixins::No as i32 },
+        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
+        rt::object!(
+            gced_with_members =
+                BasicPersistent::<GCedWithMembers, StrongPersistentPolicy>::construct_g_ced_with_members(
+                    make_garbage_collected_mutrtcvoid::<GCedWithMembers, GCedWithMembers>(
+                        TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+                        &mut std::ptr::null_mut::<rt::c_void>(),
+                        &raw mut weak_nested
+                    ),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_537_VALUE.p() })
+                )
+        );
+        TestWithHeap::precise_gc(&raw mut (*this).base.base);
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<u32, usize>(
+                &raw mut gtest_ar,
+                c"1u".as_ptr(),
+                c"GCedWithMembers::live_count_".as_ptr(),
+                &1,
+                LIVE_COUNT.p(),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                        592,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(GCedWithMembers::was_nested_cleared(
+                        BasicPersistent::<GCedWithMembers, StrongPersistentPolicy>::arrow(gced_with_members)
+                    )),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
+                            _of: std::marker::PhantomData,
+                        },
+                        593,
+                        <basic_string<i8>>::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"gced_with_members->WasNestedCleared()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
+    }
+}
+
+pub static MEMBER_HEAP_TEST_WEAK_MEMBER_DOES_NOT_RETAIN_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_member_heap_test_weak_member_does_not_retain_object_test_test_info() {
+    *MEMBER_HEAP_TEST_WEAK_MEMBER_DOES_NOT_RETAIN_OBJECT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrMemberHeapTestWeakMemberDoesNotRetainObjectTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"WeakMemberDoesNotRetainObject".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9750,209 +7646,211 @@ pub unsafe fn start_MemberHeapTest_WeakMemberDoesNotRetainObject_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_MemberHeapTest(),
-            SuiteApiResolver::<MemberHeapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_heap_test(),
+            SuiteApiResolver::<MemberHeapTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 584,
             ),
-            SuiteApiResolver::<MemberHeapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberHeapTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 584,
             ),
-            unique_ptr_80be::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberHeapTest_WeakMemberDoesNotRetainObject_Test>>(
-                    TestFactoryImpl::<MemberHeapTest_WeakMemberDoesNotRetainObject_Test>::internal_new_3d1b8(),
-                );
+            UniquePtrMemberHeapTestWeakMemberDoesNotRetainObjectTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberHeapTestWeakMemberDoesNotRetainObjectTest>>(TestFactoryImplVtable::<MemberHeapTestWeakMemberDoesNotRetainObjectTest>::new_member_heap_test_weak_member_does_not_retain_object_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MemberHeapTest_WeakMemberDoesNotRetainObject_Test {
+impl MemberHeapTestWeakMemberDoesNotRetainObjectTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberHeapTest::dtor(this as *mut MemberHeapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberHeapTest::construct(this as *mut MemberHeapTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_HEAP_TEST_WEAK_MEMBER_DOES_NOT_RETAIN_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberHeapTest::destroy(this as *mut MemberHeapTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberHeapTestWeakMemberDoesNotRetainObjectTestVtable {
+    pub destroy: unsafe fn(*mut MemberHeapTestWeakMemberDoesNotRetainObjectTest),
+    pub delete: unsafe fn(*mut MemberHeapTestWeakMemberDoesNotRetainObjectTest),
+    pub set_up: unsafe fn(*mut MemberHeapTestWeakMemberDoesNotRetainObjectTest),
+    pub tear_down: unsafe fn(*mut MemberHeapTestWeakMemberDoesNotRetainObjectTest),
+    pub test_body: unsafe fn(*mut MemberHeapTestWeakMemberDoesNotRetainObjectTest),
+    pub setup: unsafe fn(*mut MemberHeapTestWeakMemberDoesNotRetainObjectTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_HEAP_TEST_WEAK_MEMBER_DOES_NOT_RETAIN_OBJECT_TEST_VTABLE: rt::Const<(
+    rt::VTable<MemberHeapTestWeakMemberDoesNotRetainObjectTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MemberHeapTestWeakMemberDoesNotRetainObjectTestVtable {
+        destroy: MemberHeapTestWeakMemberDoesNotRetainObjectTest::destroy,
+        delete: |p0| unsafe {
+            MemberHeapTestWeakMemberDoesNotRetainObjectTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MemberHeapTestWeakMemberDoesNotRetainObjectTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCedWithConstWeakMember {
-    pub weak_member_: BasicMember_24a8,
+    pub weak_member: BasicMemberGCedWithMembersConst,
 }
 
 impl GCedWithConstWeakMember {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, weak: *const GCedWithMembers) {
-        BasicMember_24a8::ctor_GCedWithMembers_ptr(&raw mut (*this).weak_member_, weak);
+    pub unsafe fn construct(this: *mut Self, weak: *const GCedWithMembers) {
+        BasicMemberGCedWithMembersConst::construct_from_g_ced_with_members(&raw mut (*this).weak_member, weak);
     }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::Trace_const_GCedWithMembers(visitor, &raw const (*this).weak_member_);
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
+        Visitor::trace_g_ced_with_members_const(visitor, &raw const (*this).weak_member);
     }
 
     #[inline]
     pub unsafe fn weak_member(this: *const Self) -> *const GCedWithMembers {
-        BasicMember_24a8::to_GCedWithMembers_ptr(&raw const (*this).weak_member_)
+        BasicMemberGCedWithMembersConst::to_g_ced_with_members_ptr(&raw const (*this).weak_member)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberHeapTest_ConstWeakRefIsClearedOnGC_Test {
+pub struct MemberHeapTestConstWeakRefIsClearedOnGCTest {
     pub base: MemberHeapTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberHeapTest_ConstWeakRefIsClearedOnGC_Test),
-    pub delete: unsafe fn(*mut MemberHeapTest_ConstWeakRefIsClearedOnGC_Test),
-    pub SetUp: unsafe fn(*mut MemberHeapTest_ConstWeakRefIsClearedOnGC_Test),
-    pub TearDown: unsafe fn(*mut MemberHeapTest_ConstWeakRefIsClearedOnGC_Test),
-    pub TestBody: unsafe fn(*mut MemberHeapTest_ConstWeakRefIsClearedOnGC_Test),
-    pub Setup: unsafe fn(*mut MemberHeapTest_ConstWeakRefIsClearedOnGC_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_VTABLE: rt::Const<(
-    rt::VTable<MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_vtable {
-        destroy: MemberHeapTest_ConstWeakRefIsClearedOnGC_Test::dtor,
-        delete: |p0| unsafe {
-            MemberHeapTest_ConstWeakRefIsClearedOnGC_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MemberHeapTest_ConstWeakRefIsClearedOnGC_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MemberHeapTest_ConstWeakRefIsClearedOnGC_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberHeapTest::ctor(this as *mut MemberHeapTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(weak_persistent, BasicPersistent<GCedWithMembers, WeakPersistentPolicy>);
-        BasicPersistent::<GCedWithMembers, WeakPersistentPolicy>::internal_ctor_GCedWithMembers_ptr_SourceLocation_41d28(weak_persistent, MakeGarbageCollected_GCedWithMembers(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base)), SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_94f93.p() }));
-        let _weak_persistent = rt::guard(weak_persistent);
-        rt::local!(persistent, BasicPersistent<GCedWithConstWeakMember, StrongPersistentPolicy>);
-        BasicPersistent::<GCedWithConstWeakMember, StrongPersistentPolicy>::ctor_GCedWithConstWeakMember_ptr(
-            persistent,
-            MakeGarbageCollected_9ae0(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base), weak_persistent),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9c96c.p() }),
+impl MemberHeapTestConstWeakRefIsClearedOnGCTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            weak_persistent = BasicPersistent::<GCedWithMembers, WeakPersistentPolicy>::construct_g_ced_with_members(
+                make_garbage_collected_allocation_handle_2::<GCedWithMembers, { CanContainMixins::No as i32 }>(
+                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base)
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_73_VALUE.p() })
+            )
         );
-        let _persistent = rt::guard(persistent);
-        TestWithHeap::PreciseGC(&raw mut (*this).base.base);
+        rt::object!(persistent = BasicPersistent::<GCedWithConstWeakMember, StrongPersistentPolicy>::construct_g_ced_with_const_weak_member(make_garbage_collected_2::<*const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>, GCedWithConstWeakMember, *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>, 0>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), weak_persistent), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_429_VALUE.p() })));
+        TestWithHeap::precise_gc(&raw mut (*this).base.base);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_a365(weak_persistent),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_g_ced_with_members(weak_persistent),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         619,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"weak_persistent".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_168_14993::<GCedWithMembers>(
-                    GCedWithConstWeakMember::weak_member(BasicPersistent::<
-                        GCedWithConstWeakMember,
-                        StrongPersistentPolicy,
-                    >::op_arrow(persistent)),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_ptr::<GCedWithMembers>(
+                        GCedWithConstWeakMember::weak_member(BasicPersistent::<
+                            GCedWithConstWeakMember,
+                            StrongPersistentPolicy,
+                        >::arrow(persistent))
+                    ),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         620,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"persistent->weak_member()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_HEAP_TEST_CONST_WEAK_REF_IS_CLEARED_ON_GC_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_test_info_() {
-    *MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_member_heap_test_const_weak_ref_is_cleared_on_gc_test_test_info() {
+    *MEMBER_HEAP_TEST_CONST_WEAK_REF_IS_CLEARED_ON_GC_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c1e4);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberHeapTestConstWeakRefIsClearedOnGCTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ConstWeakRefIsClearedOnGC".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9963,658 +7861,672 @@ pub unsafe fn start_MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_MemberHeapTest(),
-            SuiteApiResolver::<MemberHeapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_heap_test(),
+            SuiteApiResolver::<MemberHeapTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 612,
             ),
-            SuiteApiResolver::<MemberHeapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberHeapTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 612,
             ),
-            unique_ptr_c1e4::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberHeapTest_ConstWeakRefIsClearedOnGC_Test>>(
-                    TestFactoryImpl::<MemberHeapTest_ConstWeakRefIsClearedOnGC_Test>::internal_new_39910(),
-                );
+            UniquePtrMemberHeapTestConstWeakRefIsClearedOnGCTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberHeapTestConstWeakRefIsClearedOnGCTest>>(TestFactoryImplVtable::<MemberHeapTestConstWeakRefIsClearedOnGCTest>::new_member_heap_test_const_weak_ref_is_cleared_on_gc_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MemberHeapTest_ConstWeakRefIsClearedOnGC_Test {
+impl MemberHeapTestConstWeakRefIsClearedOnGCTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberHeapTest::dtor(this as *mut MemberHeapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberHeapTest::construct(this as *mut MemberHeapTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_HEAP_TEST_CONST_WEAK_REF_IS_CLEARED_ON_GC_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberHeapTest::destroy(this as *mut MemberHeapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_CompressedPointerFindCandidates_Test {
-    pub base: MemberTest,
+pub struct MemberHeapTestConstWeakRefIsClearedOnGCTestVtable {
+    pub destroy: unsafe fn(*mut MemberHeapTestConstWeakRefIsClearedOnGCTest),
+    pub delete: unsafe fn(*mut MemberHeapTestConstWeakRefIsClearedOnGCTest),
+    pub set_up: unsafe fn(*mut MemberHeapTestConstWeakRefIsClearedOnGCTest),
+    pub tear_down: unsafe fn(*mut MemberHeapTestConstWeakRefIsClearedOnGCTest),
+    pub test_body: unsafe fn(*mut MemberHeapTestConstWeakRefIsClearedOnGCTest),
+    pub setup: unsafe fn(*mut MemberHeapTestConstWeakRefIsClearedOnGCTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_CompressedPointerFindCandidates_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_CompressedPointerFindCandidates_Test),
-    pub delete: unsafe fn(*mut MemberTest_CompressedPointerFindCandidates_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_CompressedPointerFindCandidates_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_CompressedPointerFindCandidates_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_CompressedPointerFindCandidates_Test),
-    pub Setup:
-        unsafe fn(*mut MemberTest_CompressedPointerFindCandidates_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_CompressedPointerFindCandidates_Test_VTABLE: rt::Const<(
-    rt::VTable<MemberTest_CompressedPointerFindCandidates_Test_vtable>,
+pub static MEMBER_HEAP_TEST_CONST_WEAK_REF_IS_CLEARED_ON_GC_TEST_VTABLE: rt::Const<(
+    rt::VTable<MemberHeapTestConstWeakRefIsClearedOnGCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MemberTest_CompressedPointerFindCandidates_Test_vtable {
-        destroy: MemberTest_CompressedPointerFindCandidates_Test::dtor,
+    slots: MemberHeapTestConstWeakRefIsClearedOnGCTestVtable {
+        destroy: MemberHeapTestConstWeakRefIsClearedOnGCTest::destroy,
         delete: |p0| unsafe {
-            MemberTest_CompressedPointerFindCandidates_Test::dtor(p0);
+            MemberHeapTestConstWeakRefIsClearedOnGCTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MemberTest_CompressedPointerFindCandidates_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MemberHeapTestConstWeakRefIsClearedOnGCTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MemberTest_CompressedPointerFindCandidates_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberTest_CompressedPointerFindCandidates_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestCompressedPointerFindCandidatesTest {
+    pub base: MemberTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let try_find = MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710 { _empty: 0 };
-        let compress_in_lower_halfword =
-            MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_720 { _empty: 0 };
-        let compress_in_upper_halfword =
-            MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_724 { _empty: 0 };
-        let decompress_partially = MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_729 { _empty: 0 };
-        let base = CagedHeapBase::GetBase();
+impl MemberTestCompressedPointerFindCandidatesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let try_find = MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5 { _empty: 0 };
+        let compress_in_lower_halfword = MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_2 { _empty: 0 };
+        let compress_in_upper_halfword = MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_3 { _empty: 0 };
+        let decompress_partially = MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_4 { _empty: 0 };
+        let base = CagedHeapBase::get_base();
         // There's at least one page that is not used in the beginning of the cage.
-        let begin_needle = base
-            .wrapping_add(MemberTest_CompressedPointerFindCandidates_Test_TestBody_kAssumedCageRedZone)
-            as *mut rt::c_void;
+        let begin_needle = base.wrapping_add(ASSUMED_CAGE_RED_ZONE) as *mut rt::c_void;
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        begin_needle,
-                        begin_needle,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
+                            begin_needle,
+                            begin_needle
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         740,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(begin_needle, begin_needle)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        begin_needle,
-                        MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_720::call(
-                            &raw const compress_in_lower_halfword,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
                             begin_needle,
-                        ),
+                            MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_2::call(
+                                &raw const compress_in_lower_halfword,
+                                begin_needle
+                            )
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         741,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(begin_needle, compress_in_lower_halfword(begin_needle))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        begin_needle,
-                        MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_724::call(
-                            &raw const compress_in_upper_halfword,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
                             begin_needle,
-                        ),
+                            MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_3::call(
+                                &raw const compress_in_upper_halfword,
+                                begin_needle
+                            )
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         742,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(begin_needle, compress_in_upper_halfword(begin_needle))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_12.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        begin_needle,
-                        MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_729::call(
-                            &raw const decompress_partially,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
                             begin_needle,
-                        ),
+                            MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_4::call(
+                                &raw const decompress_partially,
+                                begin_needle
+                            )
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         743,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(begin_needle, decompress_partially(begin_needle))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        const { assert!(kCagedHeapMaxReservationSize % kAllocationGranularity == 0) };
-        let end_needle = base
-            .wrapping_add(MemberTest_CompressedPointerFindCandidates_Test_TestBody_kReservationSize)
-            .wrapping_sub(kAllocationGranularity) as *mut rt::c_void;
+        const { assert!(CAGED_HEAP_MAX_RESERVATION_SIZE % ALLOCATION_GRANULARITY == 0) };
+        let end_needle = base.wrapping_add(RESERVATION_SIZE).wrapping_sub(ALLOCATION_GRANULARITY) as *mut rt::c_void;
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        end_needle,
-                        end_needle,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
+                            end_needle,
+                            end_needle
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         750,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(end_needle, end_needle)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_20.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        end_needle,
-                        MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_720::call(
-                            &raw const compress_in_lower_halfword,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
                             end_needle,
-                        ),
+                            MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_2::call(
+                                &raw const compress_in_lower_halfword,
+                                end_needle
+                            )
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_24, basic_string<i8>);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         751,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_24.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(end_needle, compress_in_lower_halfword(end_needle))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_24.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_23.live(), a_22);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        end_needle,
-                        MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_724::call(
-                            &raw const compress_in_upper_halfword,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
                             end_needle,
-                        ),
+                            MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_3::call(
+                                &raw const compress_in_upper_halfword,
+                                end_needle
+                            )
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, basic_string<i8>);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         752,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_28.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(end_needle, compress_in_upper_halfword(end_needle))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_28.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        end_needle,
-                        MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_729::call(
-                            &raw const decompress_partially,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
                             end_needle,
-                        ),
+                            MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_4::call(
+                                &raw const decompress_partially,
+                                end_needle
+                            )
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_32, basic_string<i8>);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_31.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         753,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_32.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(end_needle, decompress_partially(end_needle))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_32.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_31.live(), a_30);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        const { assert!(kCagedHeapMaxReservationSize / 2 % kAllocationGranularity == 0) };
-        let mid_needle =
-            base.wrapping_add(MemberTest_CompressedPointerFindCandidates_Test_TestBody_kMidOffset) as *mut rt::c_void;
+        const { assert!(CAGED_HEAP_MAX_RESERVATION_SIZE / 2 % ALLOCATION_GRANULARITY == 0) };
+        let mid_needle = base.wrapping_add(MID_OFFSET) as *mut rt::c_void;
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        mid_needle,
-                        mid_needle,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
+                            mid_needle,
+                            mid_needle
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_33, Message);
-                    rt::temp!(t_36, basic_string<i8>);
-                    rt::temp!(t_35, AssertHelper);
-                    Message::ctor(t_33.p());
-                    let a_34 = t_33.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_35.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         758,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_36.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(mid_needle, mid_needle)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_36.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_35.live(), a_34);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        mid_needle,
-                        MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_720::call(
-                            &raw const compress_in_lower_halfword,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
                             mid_needle,
-                        ),
+                            MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_2::call(
+                                &raw const compress_in_lower_halfword,
+                                mid_needle
+                            )
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_40, basic_string<i8>);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         759,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_40.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(mid_needle, compress_in_lower_halfword(mid_needle))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_40.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        mid_needle,
-                        MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_724::call(
-                            &raw const compress_in_upper_halfword,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
                             mid_needle,
-                        ),
+                            MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_3::call(
+                                &raw const compress_in_upper_halfword,
+                                mid_needle
+                            )
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_41, Message);
-                    rt::temp!(t_44, basic_string<i8>);
-                    rt::temp!(t_43, AssertHelper);
-                    Message::ctor(t_41.p());
-                    let a_42 = t_41.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_43.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         760,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_44.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(mid_needle, compress_in_upper_halfword(mid_needle))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_44.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_43.live(), a_42);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710::call(
-                        &raw const try_find,
-                        mid_needle,
-                        MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_729::call(
-                            &raw const decompress_partially,
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5::call(
+                            &raw const try_find,
                             mid_needle,
-                        ),
+                            MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_4::call(
+                                &raw const decompress_partially,
+                                mid_needle
+                            )
+                        )
                     ),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_45, Message);
-                    rt::temp!(t_48, basic_string<i8>);
-                    rt::temp!(t_47, AssertHelper);
-                    Message::ctor(t_45.p());
-                    let a_46 = t_45.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_47.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         761,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_48.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_find(mid_needle, decompress_partially(mid_needle))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_48.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_47.live(), a_46);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MemberTest_CompressedPointerFindCandidates_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_TEST_COMPRESSED_POINTER_FIND_CANDIDATES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_CompressedPointerFindCandidates_Test_test_info_() {
-    *MemberTest_CompressedPointerFindCandidates_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_member_test_compressed_pointer_find_candidates_test_test_info() {
+    *MEMBER_TEST_COMPRESSED_POINTER_FIND_CANDIDATES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_9924_59924);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestCompressedPointerFindCandidatesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CompressedPointerFindCandidates".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10625,46 +8537,36 @@ pub unsafe fn start_MemberTest_CompressedPointerFindCandidates_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 709,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 709,
             ),
-            __Cr_unique_ptr_9924_59924::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_CompressedPointerFindCandidates_Test>>(
-                    TestFactoryImpl::<MemberTest_CompressedPointerFindCandidates_Test>::internal_new_8cb89(),
-                );
+            UniquePtrMemberTestCompressedPointerFindCandidatesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestCompressedPointerFindCandidatesTest>>(TestFactoryImplVtable::<MemberTestCompressedPointerFindCandidatesTest>::new_member_test_compressed_pointer_find_candidates_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MemberTest_CompressedPointerFindCandidates_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710 {
+pub struct MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5 {
     pub _empty: u8,
 }
 
-impl MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710 {
+impl MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_5 {
     #[inline]
     pub unsafe fn call(this: *const Self, candidate: *const rt::c_void, needle: *const rt::c_void) -> bool {
         let mut found = false;
-        CompressedPointer::internal_VisitPossiblePointers_Lambda_void_ptr_Lambda_200_cd63e(
+        CompressedPointer::visit_possible_pointers::<MemberTestCompressedPointerFindCandidatesTestTestBodyClosure>(
             needle,
-            MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_call_Lambda {
-                candidate,
-                found: &raw mut found,
-            },
+            MemberTestCompressedPointerFindCandidatesTestTestBodyClosure { candidate, found: &raw mut found },
         );
         found
     }
@@ -10672,12 +8574,12 @@ impl MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_710 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_call_Lambda {
+pub struct MemberTestCompressedPointerFindCandidatesTestTestBodyClosure {
     pub candidate: *const rt::c_void,
     pub found: *mut bool,
 }
 
-impl MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_call_Lambda {
+impl MemberTestCompressedPointerFindCandidatesTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, address: *const rt::c_void) {
         if (*this).candidate == address {
@@ -10688,50 +8590,97 @@ impl MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_call_Lambda
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_720 {
+pub struct MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_2 {
     pub _empty: u8,
 }
 
-impl MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_720 {
+impl MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, address: *const rt::c_void) -> *mut rt::c_void {
-        CompressedPointer::Compress(address) as usize as *mut rt::c_void
+        CompressedPointer::compress(address) as usize as *mut rt::c_void
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_724 {
+pub struct MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_3 {
     pub _empty: u8,
 }
 
-impl MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_724 {
+impl MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self, address: *const rt::c_void) -> *mut rt::c_void {
-        (CompressedPointer::Compress(address) as usize).wrapping_shl((size_of::<u32>() * 8) as u32) as *mut rt::c_void
+        (CompressedPointer::compress(address) as usize).wrapping_shl((size_of::<u32>() * 8) as u32) as *mut rt::c_void
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_729 {
+pub struct MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_4 {
     pub _empty: u8,
 }
 
-impl MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_729 {
+impl MemberTestCompressedPointerFindCandidatesTestTestBodyClosure_4 {
     #[inline]
     pub unsafe fn call(this: *const Self, address: *const rt::c_void) -> *mut rt::c_void {
-        ((CompressedPointer::Compress(address) as usize) << kPointerCompressionShift) as *mut rt::c_void
+        ((CompressedPointer::compress(address) as usize) << POINTER_COMPRESSION_SHIFT) as *mut rt::c_void
     }
 }
 
 /// There's at least one page that is not used in the beginning of the cage.
-pub const MemberTest_CompressedPointerFindCandidates_Test_TestBody_kAssumedCageRedZone: usize = kPageSize;
+pub const ASSUMED_CAGE_RED_ZONE: usize = PAGE_SIZE;
 
-pub const MemberTest_CompressedPointerFindCandidates_Test_TestBody_kReservationSize: usize =
-    kCagedHeapMaxReservationSize;
+pub const RESERVATION_SIZE: usize = CAGED_HEAP_MAX_RESERVATION_SIZE;
 
-pub const MemberTest_CompressedPointerFindCandidates_Test_TestBody_kMidOffset: usize = kCagedHeapMaxReservationSize / 2;
+pub const MID_OFFSET: usize = CAGED_HEAP_MAX_RESERVATION_SIZE / 2;
+
+impl MemberTestCompressedPointerFindCandidatesTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_TEST_COMPRESSED_POINTER_FIND_CANDIDATES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestCompressedPointerFindCandidatesTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestCompressedPointerFindCandidatesTest),
+    pub delete: unsafe fn(*mut MemberTestCompressedPointerFindCandidatesTest),
+    pub set_up: unsafe fn(*mut MemberTestCompressedPointerFindCandidatesTest),
+    pub tear_down: unsafe fn(*mut MemberTestCompressedPointerFindCandidatesTest),
+    pub test_body: unsafe fn(*mut MemberTestCompressedPointerFindCandidatesTest),
+    pub setup: unsafe fn(*mut MemberTestCompressedPointerFindCandidatesTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_TEST_COMPRESSED_POINTER_FIND_CANDIDATES_TEST_VTABLE: rt::Const<(
+    rt::VTable<MemberTestCompressedPointerFindCandidatesTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MemberTestCompressedPointerFindCandidatesTestVtable {
+        destroy: MemberTestCompressedPointerFindCandidatesTest::destroy,
+        delete: |p0| unsafe {
+            MemberTestCompressedPointerFindCandidatesTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MemberTestCompressedPointerFindCandidatesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+impl Call for MemberTestCompressedPointerFindCandidatesTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, address: *const rt::c_void) {
+        MemberTestCompressedPointerFindCandidatesTestTestBodyClosure::call(this, address)
+    }
+}
 
 /// Define two distinct tag types for TaggedUncompressedMember
 #[repr(C)]
@@ -10748,378 +8697,343 @@ pub struct TestTag2 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
+pub struct MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest {
     pub base: MemberTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test),
-    pub delete: unsafe fn(*mut MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test),
-    pub Setup: unsafe fn(
-        *mut MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_VTABLE: rt::Const<(
-    rt::VTable<MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_vtable {
-        destroy: MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test::dtor,
-        delete: |p0| unsafe {
-            MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let obj1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(TestWithHeap::GetAllocationHandle(
-            &raw const (*this).base.base.base,
-        ));
-        let obj2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(TestWithHeap::GetAllocationHandle(
-            &raw const (*this).base.base.base,
-        ));
-        rt::local!(member, TaggedUncompressedMember_GCed_TestTag1_TestTag2);
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor(member, TestTag1 { _empty: 0 }, obj1);
+impl MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let obj1 = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
+        let obj2 = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
+        rt::local!(member = TaggedUncompressedMember::construct(TestTag1 { _empty: 0 }, obj1));
         // Change pointer, keep TestTag1.
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::SetAs_TestTag1(member, obj2);
+        TaggedUncompressedMember::set_as_test_tag1(member, obj2);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag1(member),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(TaggedUncompressedMember::is_test_tag1(member)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         778,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member.Is<TestTag1>()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"obj2".as_ptr(),
                 c"member.GetUntagged()".as_ptr(),
                 &raw const obj2,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetUntagged(member),
+                &TaggedUncompressedMember::get_untagged(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         779,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"obj2".as_ptr(),
                 c"member.GetAs<TestTag1>()".as_ptr(),
                 &raw const obj2,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetAs_TestTag1(member),
+                &TaggedUncompressedMember::get_as_test_tag1(member),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         780,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // Change to TestTag2 with obj1.
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::SetAs_TestTag2(member, obj1);
+        TaggedUncompressedMember::set_as_test_tag2(member, obj1);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag2(member),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(TaggedUncompressedMember::is_test_tag2(member)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_14, basic_string<i8>);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_13.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         784,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_14.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member.Is<TestTag2>()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_14.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag1(member),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(TaggedUncompressedMember::is_test_tag1(member)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_18, basic_string<i8>);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_17.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         785,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_18.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member.Is<TestTag1>()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_18.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"obj1".as_ptr(),
                 c"member.GetUntagged()".as_ptr(),
                 &raw const obj1,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetUntagged(member),
+                &TaggedUncompressedMember::get_untagged(member),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         786,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"obj1".as_ptr(),
                 c"member.GetAs<TestTag2>()".as_ptr(),
                 &raw const obj1,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetAs_TestTag2(member),
+                &TaggedUncompressedMember::get_as_test_tag2(member),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         787,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // Change back to TestTag1 with obj2.
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::SetAs_TestTag1(member, obj2);
+        TaggedUncompressedMember::set_as_test_tag1(member, obj2);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    TaggedUncompressedMember_GCed_TestTag1_TestTag2::Is_TestTag1(member),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(TaggedUncompressedMember::is_test_tag1(member)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, basic_string<i8>);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         791,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_28.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"member.Is<TestTag1>()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_28.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"obj2".as_ptr(),
                 c"member.GetUntagged()".as_ptr(),
                 &raw const obj2,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::GetUntagged(member),
+                &TaggedUncompressedMember::get_untagged(member),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_31.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         792,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_31.live(), a_30);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static MEMBER_TEST_TAGGED_UNCOMPRESSED_MEMBER_SET_AS_AND_STATE_CHANGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_test_info_() {
-    *MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_member_test_tagged_uncompressed_member_set_as_and_state_change_test_test_info() {
+    *MEMBER_TEST_TAGGED_UNCOMPRESSED_MEMBER_SET_AS_AND_STATE_CHANGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_fbe7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestTaggedUncompressedMemberSetAsAndStateChangeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TaggedUncompressedMemberSetAsAndStateChange".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11130,277 +9044,277 @@ pub unsafe fn start_MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 770,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 770,
             ),
-            unique_ptr_fbe7::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test>,
-                >(TestFactoryImpl::<
-                    MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test,
-                >::internal_new_31262());
+            UniquePtrMemberTestTaggedUncompressedMemberSetAsAndStateChangeTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest>,
+                >(TestFactoryImplVtable::<
+                    MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest,
+                >::new_member_test_tagged_uncompressed_member_set_as_and_state_change_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
+impl MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_TEST_TAGGED_UNCOMPRESSED_MEMBER_SET_AS_AND_STATE_CHANGE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemberTest_TaggedUncompressedMemberTryGetAs_Test {
-    pub base: MemberTest,
+pub struct MemberTestTaggedUncompressedMemberSetAsAndStateChangeTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest),
+    pub delete: unsafe fn(*mut MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest),
+    pub set_up: unsafe fn(*mut MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest),
+    pub tear_down: unsafe fn(*mut MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest),
+    pub test_body: unsafe fn(*mut MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest),
+    pub setup:
+        unsafe fn(*mut MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberTest_TaggedUncompressedMemberTryGetAs_Test_vtable {
-    pub destroy: unsafe fn(*mut MemberTest_TaggedUncompressedMemberTryGetAs_Test),
-    pub delete: unsafe fn(*mut MemberTest_TaggedUncompressedMemberTryGetAs_Test),
-    pub SetUp: unsafe fn(*mut MemberTest_TaggedUncompressedMemberTryGetAs_Test),
-    pub TearDown: unsafe fn(*mut MemberTest_TaggedUncompressedMemberTryGetAs_Test),
-    pub TestBody: unsafe fn(*mut MemberTest_TaggedUncompressedMemberTryGetAs_Test),
-    pub Setup:
-        unsafe fn(*mut MemberTest_TaggedUncompressedMemberTryGetAs_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MemberTest_TaggedUncompressedMemberTryGetAs_Test_VTABLE: rt::Const<(
-    rt::VTable<MemberTest_TaggedUncompressedMemberTryGetAs_Test_vtable>,
+pub static MEMBER_TEST_TAGGED_UNCOMPRESSED_MEMBER_SET_AS_AND_STATE_CHANGE_TEST_VTABLE: rt::Const<(
+    rt::VTable<MemberTestTaggedUncompressedMemberSetAsAndStateChangeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MemberTest_TaggedUncompressedMemberTryGetAs_Test_vtable {
-        destroy: MemberTest_TaggedUncompressedMemberTryGetAs_Test::dtor,
+    slots: MemberTestTaggedUncompressedMemberSetAsAndStateChangeTestVtable {
+        destroy: MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest::destroy,
         delete: |p0| unsafe {
-            MemberTest_TaggedUncompressedMemberTryGetAs_Test::dtor(p0);
+            MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MemberTest_TaggedUncompressedMemberTryGetAs_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MemberTestTaggedUncompressedMemberSetAsAndStateChangeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MemberTest::ctor(this as *mut MemberTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MemberTest_TaggedUncompressedMemberTryGetAs_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestTaggedUncompressedMemberTryGetAsTest {
+    pub base: MemberTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let obj = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(TestWithHeap::GetAllocationHandle(
-            &raw const (*this).base.base.base,
-        ));
+impl MemberTestTaggedUncompressedMemberTryGetAsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let obj = make_garbage_collected::<
+            GCed,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            0,
+        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
         // Constructed with TestTag1.
-        rt::local!(member_t1, TaggedUncompressedMember_GCed_TestTag1_TestTag2);
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor(member_t1, TestTag1 { _empty: 0 }, obj);
+        rt::local!(member_t1 = TaggedUncompressedMember::construct(TestTag1 { _empty: 0 }, obj));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"obj".as_ptr(),
                 c"member_t1.TryGetAs<TestTag1>()".as_ptr(),
                 &raw const obj,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag1(member_t1),
+                &TaggedUncompressedMember::try_get_as_test_tag1(member_t1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         801,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
+            EqHelper::compare_mutrtcvoid::<GCed>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"member_t1.TryGetAs<TestTag2>()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag2(member_t1),
+                TaggedUncompressedMember::try_get_as_test_tag2(member_t1),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         802,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // Constructed with TestTag2.
-        rt::local!(member_t2, TaggedUncompressedMember_GCed_TestTag1_TestTag2);
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor_TestTag2(member_t2, TestTag2 { _empty: 0 }, obj);
+        rt::local!(member_t2 = TaggedUncompressedMember::construct_test_tag2(TestTag2 { _empty: 0 }, obj));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
+            EqHelper::compare_mutrtcvoid::<GCed>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"member_t2.TryGetAs<TestTag1>()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag1(member_t2),
+                TaggedUncompressedMember::try_get_as_test_tag1(member_t2),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         807,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            EqHelper::compare::<*mut GCed, *mut GCed>(
                 &raw mut gtest_ar,
                 c"obj".as_ptr(),
                 c"member_t2.TryGetAs<TestTag2>()".as_ptr(),
                 &raw const obj,
-                &TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag2(member_t2),
+                &TaggedUncompressedMember::try_get_as_test_tag2(member_t2),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         808,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // Test with nullptr.
-        rt::local!(member_null, TaggedUncompressedMember_GCed_TestTag1_TestTag2);
-        TaggedUncompressedMember_GCed_TestTag1_TestTag2::ctor(
-            member_null,
-            TestTag1 { _empty: 0 },
-            std::ptr::null_mut::<GCed>(),
+        rt::local!(
+            member_null = TaggedUncompressedMember::construct(TestTag1 { _empty: 0 }, std::ptr::null_mut::<GCed>())
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
+            EqHelper::compare_mutrtcvoid::<GCed>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"member_null.TryGetAs<TestTag1>()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag1(member_null),
+                TaggedUncompressedMember::try_get_as_test_tag1(member_null),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         813,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
+            EqHelper::compare_mutrtcvoid::<GCed>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"member_null.TryGetAs<TestTag2>()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                TaggedUncompressedMember_GCed_TestTag1_TestTag2::TryGetAs_TestTag2(member_null),
+                TaggedUncompressedMember::try_get_as_test_tag2(member_null),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                         814,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MemberTest_TaggedUncompressedMemberTryGetAs_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMBER_TEST_TAGGED_UNCOMPRESSED_MEMBER_TRY_GET_AS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_MemberTest_TaggedUncompressedMemberTryGetAs_Test_test_info_() {
-    *MemberTest_TaggedUncompressedMemberTryGetAs_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_member_test_tagged_uncompressed_member_try_get_as_test_test_info() {
+    *MEMBER_TEST_TAGGED_UNCOMPRESSED_MEMBER_TRY_GET_AS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_f5d1_bf5d1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMemberTestTaggedUncompressedMemberTryGetAsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TaggedUncompressedMemberTryGetAs".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11411,26 +9325,60 @@ pub unsafe fn start_MemberTest_TaggedUncompressedMemberTryGetAs_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_MemberTest(),
-            SuiteApiResolver::<MemberTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_member_test(),
+            SuiteApiResolver::<MemberTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 795,
             ),
-            SuiteApiResolver::<MemberTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MemberTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                 795,
             ),
-            __Cr_unique_ptr_f5d1_bf5d1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemberTest_TaggedUncompressedMemberTryGetAs_Test>>(
-                    TestFactoryImpl::<MemberTest_TaggedUncompressedMemberTryGetAs_Test>::internal_new_937b4(),
-                );
+            UniquePtrMemberTestTaggedUncompressedMemberTryGetAsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MemberTestTaggedUncompressedMemberTryGetAsTest>>(TestFactoryImplVtable::<MemberTestTaggedUncompressedMemberTryGetAsTest>::new_member_test_tagged_uncompressed_member_try_get_as_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MemberTest_TaggedUncompressedMemberTryGetAs_Test {
+impl MemberTestTaggedUncompressedMemberTryGetAsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemberTest::dtor(this as *mut MemberTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MemberTest::construct(this as *mut MemberTest);
+        *(this as *mut *const rt::Table) =
+            &raw const MEMBER_TEST_TAGGED_UNCOMPRESSED_MEMBER_TRY_GET_AS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemberTest::destroy(this as *mut MemberTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemberTestTaggedUncompressedMemberTryGetAsTestVtable {
+    pub destroy: unsafe fn(*mut MemberTestTaggedUncompressedMemberTryGetAsTest),
+    pub delete: unsafe fn(*mut MemberTestTaggedUncompressedMemberTryGetAsTest),
+    pub set_up: unsafe fn(*mut MemberTestTaggedUncompressedMemberTryGetAsTest),
+    pub tear_down: unsafe fn(*mut MemberTestTaggedUncompressedMemberTryGetAsTest),
+    pub test_body: unsafe fn(*mut MemberTestTaggedUncompressedMemberTryGetAsTest),
+    pub setup: unsafe fn(*mut MemberTestTaggedUncompressedMemberTryGetAsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static MEMBER_TEST_TAGGED_UNCOMPRESSED_MEMBER_TRY_GET_AS_TEST_VTABLE: rt::Const<(
+    rt::VTable<MemberTestTaggedUncompressedMemberTryGetAsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MemberTestTaggedUncompressedMemberTryGetAsTestVtable {
+        destroy: MemberTestTaggedUncompressedMemberTryGetAsTest::destroy,
+        delete: |p0| unsafe {
+            MemberTestTaggedUncompressedMemberTryGetAsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MemberTestTaggedUncompressedMemberTryGetAsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

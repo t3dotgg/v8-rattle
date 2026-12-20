@@ -4,7 +4,8 @@
 //
 // From src/heap/cppgc-internal/object-view.h
 
-use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
+use crate::src::heap::cppgc_internal::globals::AccessMode;
+use crate::src::heap::cppgc_internal::heap_object_header::{EncodedHalf, HeapObjectHeader, LoadEncoded};
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage};
 
 /// ObjectView allows accessing a header within the bounds of the actual object.
@@ -12,46 +13,36 @@ use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectView<const A0: u8> {
-    pub header_: *const HeapObjectHeader,
-    pub base_page_: *const BasePage,
-    pub is_large_object_: bool,
+    pub header: *const HeapObjectHeader,
+    pub base_page: *const BasePage,
+    pub is_large_object: bool,
 }
 
-impl ObjectView<1> {
+impl<const A0: u8> ObjectView<A0> {
     #[inline(always)]
-    pub unsafe fn internal_ctor_HeapObjectHeader_ref_b714b(this: *mut Self, header: *const HeapObjectHeader) {
-        (*this).header_ = header;
-        (*this).base_page_ = BasePage::internal_FromPayload_void_ptr_18f29((*this).header_ as *mut rt::c_void);
-        (*this).is_large_object_ = HeapObjectHeader::IsLargeObject_1((*this).header_);
+    pub unsafe fn construct(this: *mut Self, header: *const HeapObjectHeader)
+    where
+        HeapObjectHeader: LoadEncoded<A0, { EncodedHalf::Low as u8 }, 0>,
+    {
+        (*this).header = header;
+        (*this).base_page = BasePage::from_payload((*this).header as *mut rt::c_void);
+        (*this).is_large_object = HeapObjectHeader::is_large_object::<A0>((*this).header);
     }
 
     #[inline(always)]
-    pub unsafe fn internal_Size_const_47a41(this: *const Self) -> usize {
-        if (*this).is_large_object_ {
-            LargePage::ObjectSize(LargePage::internal_From_BasePage_ptr_61197((*this).base_page_))
+    pub unsafe fn size(this: *const Self) -> usize
+    where
+        HeapObjectHeader: LoadEncoded<A0, { EncodedHalf::Low as u8 }, 0>,
+    {
+        if (*this).is_large_object {
+            LargePage::object_size(LargePage::from_2((*this).base_page))
         } else {
-            HeapObjectHeader::ObjectSize_1((*this).header_)
+            HeapObjectHeader::object_size::<A0>((*this).header)
         }
     }
 }
 
-impl ObjectView<0> {
+impl ObjectView<{ AccessMode::NonAtomic as u8 }> {
     #[inline(always)]
-    pub unsafe fn internal_ctor_HeapObjectHeader_ref_f0515(this: *mut Self, header: *const HeapObjectHeader) {
-        (*this).header_ = header;
-        (*this).base_page_ = BasePage::internal_FromPayload_void_ptr_18f29((*this).header_ as *mut rt::c_void);
-        (*this).is_large_object_ = HeapObjectHeader::IsLargeObject_0((*this).header_);
-    }
-
-    #[inline(always)]
-    pub unsafe fn Start(this: *const Self) -> *mut u8 { HeapObjectHeader::ObjectStart((*this).header_) }
-
-    #[inline(always)]
-    pub unsafe fn internal_Size_const_e5911(this: *const Self) -> usize {
-        if (*this).is_large_object_ {
-            LargePage::ObjectSize(LargePage::internal_From_BasePage_ptr_61197((*this).base_page_))
-        } else {
-            HeapObjectHeader::ObjectSize_0((*this).header_)
-        }
-    }
+    pub unsafe fn start(this: *const Self) -> *mut u8 { HeapObjectHeader::object_start((*this).header) }
 }

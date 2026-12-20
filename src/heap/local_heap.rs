@@ -5,1973 +5,101 @@
 // From src/heap/local-heap-inl.h, src/heap/local-heap.cc, src/heap/local-heap.h
 
 use crate::include::cppgc::common::StackStartScope;
-use crate::include::v8_platform::{Platform, ScopedBoostablePriority_vtable};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_u8};
-use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, unique_ptr_LocalHandles, unique_ptr_MarkingBarrier,
-    unique_ptr_PersistentHandles, unique_ptr_ScopedBoostablePriority,
+use crate::include::v8_platform::{Platform, ScopedBoostablePriorityVtable};
+use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseWaitState, AtomicU8, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST};
+use crate::lib::memory::{
+    UniquePtrLocalHandles, UniquePtrMarkingBarrier, UniquePtrPersistentHandles, UniquePtrScopedBoostablePriority,
+    make_unique_5,
 };
-use crate::lib::__optional::optional::{
-    __Cr_optional_695cf, __optional_move_base_IgnoreLocalGCRequests_0, __optional_move_base_StackStartScope_0,
-};
-use crate::lib::__vector::vector::__Cr_vector_a38e9;
+use crate::lib::optional::{OptionalMoveBaseIgnoreLocalGCRequests, OptionalMoveBaseStackStartScope, optional_2};
 use crate::opaque::ClearRecordedSlotsTag;
-use crate::src::base::bit_field::{BitField_bool_0_1_u8, BitField_bool_1_1_u8, BitField_bool_2_1_u8};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::platform::Stack_StackSlot;
-use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
+use crate::src::base::bit_field::{BitFieldBool0U8, BitFieldBool1U8, BitFieldBool2U8};
+use crate::src::base::logging::{check, check_implies};
+use crate::src::base::platform::platform::StackSlot;
+use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::thread_id::ThreadId;
-use crate::src::common::globals::{AllocationAlignment, AllocationHint, AllocationType, ThreadKind, thread_kind};
+use crate::src::common::globals::{AllocationAlignment, AllocationHint, AllocationType, ThreadKind};
 use crate::src::common::ptr_compr::PtrComprCageAccessScope;
-use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda;
-use crate::src::copies::lib::__memory::unique_ptr::make_unique_MarkingBarrier_0;
-use crate::src::execution::isolate::{Isolate, Isolate_Deinit_Lambda};
+use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::Call_2;
+use crate::src::d8::d8::Call;
+use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::local_handles::LocalHandles;
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, kNullMaybeHandle};
-use crate::src::handles::persistent_handles::PersistentHandles;
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MAYBE_HANDLE};
+use crate::src::handles::persistent_handles::{NewHandle, PersistentHandles};
+use crate::src::heap::heap;
 use crate::src::heap::allocation_result::{AllocationOrigin, AllocationResult};
-use crate::src::heap::base::stack::Stack;
-use crate::src::heap::collection_barrier::{CollectionBarrier, CollectionBarrier_AwaitCollectionBackground_Lambda};
-use crate::src::heap::gc_callbacks::{
-    GCCallbacksInSafepoint, GCCallbacksInSafepoint_GCType, GCRootsProvider, GCRootsProvider_vtable,
+use crate::src::heap::base::stack::{
+    SetMarkerAndCallback, SetMarkerAndCallback_2, SetMarkerForBackgroundThreadAndCallback,
+    SetMarkerForBackgroundThreadAndCallback_2, Stack,
 };
-use crate::src::heap::gc_tracer::{GCTracer_Scope, GCTracer_Scope_ScopeId};
-use crate::src::heap::heap::{Heap, IgnoreLocalGCRequests};
-use crate::src::heap::heap_allocator::HeapAllocator;
+use crate::src::heap::collection_barrier::CollectionBarrier;
+use crate::src::heap::gc_callbacks::{
+    GCCallbacksInSafepoint, GCCallbacksInSafepointGCType, GCRootsProvider, GCRootsProviderVtable,
+};
+use crate::src::heap::gc_tracer::{GCTracerScope, ScopeId};
+use crate::src::heap::heap::{
+    ApiPrivateSymbolTable, ApiSymbolTable, ArgumentsIteratorAccessor, ArrayBufferDetachingProtector,
+    ArrayBufferMutableProtector, ArrayFromAsyncArrayLikeOnFulfilledSharedFun,
+    ArrayFromAsyncArrayLikeOnRejectedSharedFun, ArrayFromAsyncIterableOnFulfilledSharedFun,
+    ArrayFromAsyncIterableOnRejectedSharedFun, ArrayIteratorProtector, ArrayLengthAccessor, ArraySpeciesProtector,
+    AsyncDisposableStackOnFulfilledSharedFun, AsyncDisposableStackOnRejectedSharedFun,
+    AsyncDisposeFromSyncDisposeSharedFun, AsyncFromSyncIteratorCloseSyncAndRethrowSharedFun,
+    AsyncFunctionAwaitRejectClosureSharedFun, AsyncFunctionAwaitResolveClosureSharedFun,
+    AsyncGeneratorAwaitRejectClosureSharedFun, AsyncGeneratorAwaitResolveClosureSharedFun,
+    AsyncGeneratorReturnClosedRejectClosureSharedFun, AsyncGeneratorReturnClosedResolveClosureSharedFun,
+    AsyncGeneratorReturnResolveClosureSharedFun, AsyncGeneratorYieldWithAwaitResolveClosureSharedFun,
+    AsyncIteratorPrototypeAsyncDisposeResolveClosureSharedFun, AsyncIteratorValueUnwrapSharedFun,
+    BasicBlockProfilingData, BoundFunctionLengthAccessor, BoundFunctionNameAccessor, BuiltinsConstantsTable,
+    CachedBigintDivisor, ConstructStubCreateDeoptPcOffset, ConstructStubInvokeDeoptPcOffset, CurrentMicrotask,
+    DeoptPcOffsetAfterAdaptShadowStack, DetachedContexts, EmptyProtectedFixedArray, EmptyProtectedWeakFixedArray,
+    EmptyScript, EmptyTrustedByteArray, EmptyTrustedFixedArray, EmptyTrustedWeakFixedArray, EmptyWasmDispatchTable,
+    ErrorStackGetterFunTemplate, ErrorStackSetterFunTemplate, FeedbackVectorsForProfilingTools, FunctionLengthAccessor,
+    FunctionNameAccessor, FunctionPrototypeAccessor, FunctionsMarkedForDisabledEagerInlining,
+    FunctionsMarkedForManualOptimization, Heap, IgnoreLocalGCRequests, InterpreterEntryReturnPcOffset,
+    IsConcatSpreadableProtector, JsToWasmWrappers, LastDebuggingId, LastScriptId, LastStackTraceId,
+    LazyClosureAccessor, LocalsBlockListCache, MapIteratorProtector, MaterializedObjects, MegaDomProtector,
+    MessageListeners, ModuleNamespacePropertyAccessor, NextCachedBigintDivisor, NextTemplateSerialNumber,
+    NoDateTimeConfigurationChangeProtector, NoElementsProtector, NoProfilingProtector, NoUndetectableObjectsProtector,
+    NumberStringNotRegexpLikeProtector, PromiseAllResolveElementClosureSharedFun,
+    PromiseAllSettledRejectElementClosureSharedFun, PromiseAllSettledResolveElementClosureSharedFun,
+    PromiseAnyRejectElementClosureSharedFun, PromiseCapabilityDefaultRejectSharedFun,
+    PromiseCapabilityDefaultResolveSharedFun, PromiseCatchFinallySharedFun, PromiseGetCapabilitiesExecutorSharedFun,
+    PromiseHookProtector, PromiseResolveProtector, PromiseSpeciesProtector, PromiseThenFinallySharedFun,
+    PromiseThenProtector, PromiseThrowerFinallySharedFun, PromiseValueThunkFinallySharedFun, ProxyRevokeSharedFun,
+    PublicSymbolTable, RegexpMatchGlobalAtomCache, RegexpMultipleCache, RegexpSpeciesProtector, RegexpSplitCache,
+    ScriptList, SerializedGlobalProxySizes, SerializedObjects, SetIteratorProtector,
+    ShadowRealmImportValueFulfilledSharedFun, SharedWasmMemories, SourceTextModuleExecuteAsyncModuleFulfilledSfi,
+    SourceTextModuleExecuteAsyncModuleRejectedSfi, StringIteratorProtector, StringLengthAccessor,
+    StringLengthProtector, StringSplitCache, StringWrapperToPrimitiveProtector, TypedArraySpeciesProtector,
+    ValueUnavailableAccessor, WasmCanonicalRtts, WasmSharedCanonicalRtts, WeakRefsKeepDuringJob,
+    WrappedFunctionLengthAccessor, WrappedFunctionNameAccessor,
+};
+use crate::src::heap::heap_allocator::{AllocationRetryMode, HeapAllocator};
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::heap::incremental_marking::IncrementalMarking;
 use crate::src::heap::main_allocator::MainAllocator;
 use crate::src::heap::marking_barrier::MarkingBarrier;
-use crate::src::heap::parked_scope::{
-    ParkedMutexGuardIf_ctor_Lambda, ParkedMutexGuard_ctor_Lambda, ParkedScope, ParkingSemaphore_ParkedWait_Lambda,
-    ParkingThread_ParkedJoinAll_Lambda, ParkingThread_ParkedJoin_Lambda,
-};
+use crate::src::heap::parked_scope::ParkedScope;
 use crate::src::heap::read_only_spaces::ReadOnlySpace;
-use crate::src::heap::safepoint::{
-    GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392, IsolateSafepoint, IsolateSafepoint_LockMutex_Lambda,
-};
+use crate::src::heap::safepoint::IsolateSafepoint;
 use crate::src::init::v8::V8;
-use crate::src::interpreter::interpreter::InterpreterCompilationJob_ExecuteJobImpl_Lambda;
-use crate::src::maglev::maglev_concurrent_dispatcher::MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda;
 use crate::src::objects::api_callbacks::AccessorInfo;
-use crate::src::objects::field_type::FieldType;
 use crate::src::objects::fixed_array::{
     ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TrustedFixedArray, TrustedWeakFixedArray,
     WeakArrayList, WeakFixedArray,
 };
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::hash_table::RegisteredSymbolTable;
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
-use crate::src::objects::objects::Object;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::visitors::RootVisitor;
-use crate::src::parsing::parser::Parser_ParseOnBackground_Lambda;
-use crate::src::runtime::runtime_test::__RT_impl_Runtime_WaitUntilBlocked_Lambda;
-use crate::src::snapshot::snapshot::Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda;
 use crate::src::wasm::wasm_objects::WasmDispatchTable;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::shared_heap_unittest::ConcurrentThread_Run_Lambda;
-
-impl LocalHeap {
-    #[inline]
-    pub unsafe fn api_private_symbol_table(this: *mut Self) -> internal_Tagged_c3d49<RegisteredSymbolTable> {
-        Heap::api_private_symbol_table(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn api_symbol_table(this: *mut Self) -> internal_Tagged_c3d49<RegisteredSymbolTable> {
-        Heap::api_symbol_table(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn arguments_iterator_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::arguments_iterator_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn array_buffer_detaching_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::array_buffer_detaching_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn array_buffer_mutable_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::array_buffer_mutable_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn array_from_async_array_like_on_fulfilled_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::array_from_async_array_like_on_fulfilled_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn array_from_async_array_like_on_rejected_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::array_from_async_array_like_on_rejected_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn array_from_async_iterable_on_fulfilled_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::array_from_async_iterable_on_fulfilled_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn array_from_async_iterable_on_rejected_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::array_from_async_iterable_on_rejected_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn array_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::array_iterator_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn array_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::array_length_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn array_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::array_species_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_disposable_stack_on_fulfilled_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_disposable_stack_on_fulfilled_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_disposable_stack_on_rejected_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_disposable_stack_on_rejected_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_dispose_from_sync_dispose_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_dispose_from_sync_dispose_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_from_sync_iterator_close_sync_and_rethrow_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_from_sync_iterator_close_sync_and_rethrow_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_function_await_reject_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_function_await_reject_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_function_await_resolve_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_function_await_resolve_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_generator_await_reject_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_generator_await_reject_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_generator_await_resolve_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_generator_await_resolve_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_generator_return_closed_reject_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_generator_return_closed_reject_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_generator_return_closed_resolve_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_generator_return_closed_resolve_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_generator_return_resolve_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_generator_return_resolve_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_generator_yield_with_await_resolve_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_generator_yield_with_await_resolve_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_iterator_prototype_async_dispose_resolve_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_iterator_prototype_async_dispose_resolve_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn async_iterator_value_unwrap_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::async_iterator_value_unwrap_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn basic_block_profiling_data(this: *mut Self) -> internal_Tagged_c3d49<ArrayList> {
-        Heap::basic_block_profiling_data(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn bound_function_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::bound_function_length_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn bound_function_name_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::bound_function_name_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn builtins_constants_table(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
-        Heap::builtins_constants_table(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn cached_bigint_divisor(this: *mut Self) -> Tagged_Object {
-        Heap::cached_bigint_divisor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn construct_stub_create_deopt_pc_offset(this: *mut Self) -> Tagged_Smi {
-        Heap::construct_stub_create_deopt_pc_offset(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn construct_stub_invoke_deopt_pc_offset(this: *mut Self) -> Tagged_Smi {
-        Heap::construct_stub_invoke_deopt_pc_offset(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn current_microtask(this: *mut Self) -> Tagged_HeapObject { Heap::current_microtask(Self::heap(this)) }
-
-    #[inline]
-    pub unsafe fn deopt_pc_offset_after_adapt_shadow_stack(this: *mut Self) -> Tagged_Smi {
-        Heap::deopt_pc_offset_after_adapt_shadow_stack(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn detached_contexts(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList> {
-        Heap::detached_contexts(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn double_string_cache(this: *mut Self) -> internal_Tagged_c3d49<DoubleStringCache> {
-        Heap::double_string_cache(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn empty_protected_fixed_array(this: *mut Self) -> internal_Tagged_c3d49<ProtectedFixedArray> {
-        Heap::empty_protected_fixed_array(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn empty_protected_weak_fixed_array(this: *mut Self) -> internal_Tagged_c3d49<ProtectedWeakFixedArray> {
-        Heap::empty_protected_weak_fixed_array(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn empty_script(this: *mut Self) -> internal_Tagged_c3d49<Script> {
-        Heap::empty_script(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn empty_trusted_byte_array(this: *mut Self) -> internal_Tagged_c3d49<TrustedByteArray> {
-        Heap::empty_trusted_byte_array(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn empty_trusted_fixed_array(this: *mut Self) -> internal_Tagged_c3d49<TrustedFixedArray> {
-        Heap::empty_trusted_fixed_array(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn empty_trusted_weak_fixed_array(this: *mut Self) -> internal_Tagged_c3d49<TrustedWeakFixedArray> {
-        Heap::empty_trusted_weak_fixed_array(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn empty_wasm_dispatch_table(this: *mut Self) -> internal_Tagged_c3d49<WasmDispatchTable> {
-        Heap::empty_wasm_dispatch_table(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn error_stack_getter_fun_template(this: *mut Self) -> internal_Tagged_c3d49<FunctionTemplateInfo> {
-        Heap::error_stack_getter_fun_template(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn error_stack_setter_fun_template(this: *mut Self) -> internal_Tagged_c3d49<FunctionTemplateInfo> {
-        Heap::error_stack_setter_fun_template(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn feedback_vectors_for_profiling_tools(this: *mut Self) -> Tagged_Object {
-        Heap::feedback_vectors_for_profiling_tools(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn function_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::function_length_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn function_name_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::function_name_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn function_prototype_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::function_prototype_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn functions_marked_for_disabled_eager_inlining(this: *mut Self) -> Tagged_Object {
-        Heap::functions_marked_for_disabled_eager_inlining(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn functions_marked_for_manual_optimization(this: *mut Self) -> Tagged_Object {
-        Heap::functions_marked_for_manual_optimization(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn interpreter_entry_return_pc_offset(this: *mut Self) -> Tagged_Smi {
-        Heap::interpreter_entry_return_pc_offset(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn is_concat_spreadable_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::is_concat_spreadable_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn js_to_wasm_wrappers(this: *mut Self) -> internal_Tagged_c3d49<ProtectedWeakFixedArray> {
-        Heap::js_to_wasm_wrappers(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn last_debugging_id(this: *mut Self) -> Tagged_Smi { Heap::last_debugging_id(Self::heap(this)) }
-
-    #[inline]
-    pub unsafe fn last_script_id(this: *mut Self) -> Tagged_Smi { Heap::last_script_id(Self::heap(this)) }
-
-    #[inline]
-    pub unsafe fn last_stack_trace_id(this: *mut Self) -> Tagged_Smi { Heap::last_stack_trace_id(Self::heap(this)) }
-
-    #[inline]
-    pub unsafe fn lazy_closure_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::lazy_closure_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn locals_block_list_cache(this: *mut Self) -> Tagged_HeapObject {
-        Heap::locals_block_list_cache(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn map_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::map_iterator_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn materialized_objects(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
-        Heap::materialized_objects(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn mega_dom_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::mega_dom_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn message_listeners(this: *mut Self) -> internal_Tagged_c3d49<ArrayList> {
-        Heap::message_listeners(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn module_namespace_property_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::module_namespace_property_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn next_cached_bigint_divisor(this: *mut Self) -> Tagged_Object {
-        Heap::next_cached_bigint_divisor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn next_template_serial_number(this: *mut Self) -> Tagged_Smi {
-        Heap::next_template_serial_number(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn no_date_time_configuration_change_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::no_date_time_configuration_change_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn no_elements_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::no_elements_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn no_profiling_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::no_profiling_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn no_undetectable_objects_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::no_undetectable_objects_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn number_string_not_regexp_like_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::number_string_not_regexp_like_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_all_resolve_element_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_all_resolve_element_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_all_settled_reject_element_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_all_settled_reject_element_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_all_settled_resolve_element_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_all_settled_resolve_element_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_any_reject_element_closure_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_any_reject_element_closure_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_capability_default_reject_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_capability_default_reject_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_capability_default_resolve_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_capability_default_resolve_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_catch_finally_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_catch_finally_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_get_capabilities_executor_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_get_capabilities_executor_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_hook_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::promise_hook_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_resolve_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::promise_resolve_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::promise_species_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_then_finally_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_then_finally_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_then_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::promise_then_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_thrower_finally_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_thrower_finally_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn promise_value_thunk_finally_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::promise_value_thunk_finally_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn proxy_revoke_shared_fun(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::proxy_revoke_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn public_symbol_table(this: *mut Self) -> internal_Tagged_c3d49<RegisteredSymbolTable> {
-        Heap::public_symbol_table(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn regexp_match_global_atom_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
-        Heap::regexp_match_global_atom_cache(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn regexp_multiple_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
-        Heap::regexp_multiple_cache(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn regexp_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::regexp_species_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn regexp_split_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
-        Heap::regexp_split_cache(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn script_list(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList> {
-        Heap::script_list(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn serialized_global_proxy_sizes(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
-        Heap::serialized_global_proxy_sizes(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn serialized_objects(this: *mut Self) -> Tagged_HeapObject {
-        Heap::serialized_objects(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn set_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::set_iterator_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn shadow_realm_import_value_fulfilled_shared_fun(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::shadow_realm_import_value_fulfilled_shared_fun(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn shared_wasm_memories(this: *mut Self) -> internal_Tagged_c3d49<WeakArrayList> {
-        Heap::shared_wasm_memories(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn smi_string_cache(this: *mut Self) -> internal_Tagged_c3d49<SmiStringCache> {
-        Heap::smi_string_cache(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn source_text_module_execute_async_module_fulfilled_sfi(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::source_text_module_execute_async_module_fulfilled_sfi(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn source_text_module_execute_async_module_rejected_sfi(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        Heap::source_text_module_execute_async_module_rejected_sfi(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn string_iterator_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::string_iterator_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn string_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::string_length_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn string_length_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::string_length_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn string_split_cache(this: *mut Self) -> internal_Tagged_c3d49<FixedArray> {
-        Heap::string_split_cache(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn string_wrapper_to_primitive_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::string_wrapper_to_primitive_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn typed_array_species_protector(this: *mut Self) -> internal_Tagged_c3d49<PropertyCell> {
-        Heap::typed_array_species_protector(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn value_unavailable_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::value_unavailable_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn wasm_canonical_rtts(this: *mut Self) -> internal_Tagged_c3d49<WeakFixedArray> {
-        Heap::wasm_canonical_rtts(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn wasm_shared_canonical_rtts(this: *mut Self) -> internal_Tagged_c3d49<WeakFixedArray> {
-        Heap::wasm_shared_canonical_rtts(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn weak_refs_keep_during_job(this: *mut Self) -> Tagged_HeapObject {
-        Heap::weak_refs_keep_during_job(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn wrapped_function_length_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::wrapped_function_length_accessor(Self::heap(this))
-    }
-
-    #[inline]
-    pub unsafe fn wrapped_function_name_accessor(this: *mut Self) -> internal_Tagged_c3d49<AccessorInfo> {
-        Heap::wrapped_function_name_accessor(Self::heap(this))
-    }
-
-    /// Allocate an uninitialized object.
-    #[inline]
-    pub unsafe fn AllocateRaw(
-        this: *mut Self,
-        size_in_bytes: i32,
-        type_: AllocationType,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> AllocationResult {
-        HeapAllocator::AllocateRaw_AllocationType(
-            &raw mut (*this).heap_allocator_,
-            size_in_bytes,
-            type_,
-            origin,
-            alignment,
-            hint,
-        )
-    }
-
-    /// Allocate an uninitialized object.
-    pub unsafe fn AllocateRawWith<const MODE: u32>(
-        this: *mut Self,
-        mut object_size: i32,
-        type_: AllocationType,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> Tagged_HeapObject {
-        object_size = object_size;
-        HeapAllocator::AllocateRawWith::<MODE>(
-            &raw mut (*this).heap_allocator_,
-            object_size,
-            type_,
-            origin,
-            alignment,
-            hint,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_59_1b5cd<T: Copy>(
-        this: *mut Self,
-        callback: ParkingThread_ParkedJoinAll_Lambda<
-            __Cr_vector_a38e9<
-                __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            >,
-        >,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        ParkingThread_ParkedJoinAll_Lambda::<
-            __Cr_vector_a38e9<
-                __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            >,
-        >::internal_call_ParkedScope_ref_const_99d9b(&raw const callback, &raw const parked);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_59_81ac3<Callback: Copy>(this: *mut Self, callback: Callback) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_59_b97e7<T: Copy>(
-        this: *mut Self,
-        callback: ConcurrentThread_Run_Lambda<T>,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        ConcurrentThread_Run_Lambda::<T>::call(&raw const callback);
-    }
-
-    #[inline]
-    pub unsafe fn internal_NewPersistentHandle_T_91_692fb<T: Copy>(
-        this: *mut Self,
-        object: internal_Tagged_c3d49<T>,
-    ) -> Handle<T> {
-        if !(*this).persistent_handles_.to_bool() {
-            Self::EnsurePersistentHandles(this);
-        }
-        PersistentHandles::internal_NewHandle_T_36_5a981::<T>((*this).persistent_handles_.op_arrow(), object)
-    }
-
-    #[inline]
-    pub unsafe fn internal_NewPersistentHandle_T_91_781e1<T: Copy>(
-        this: *mut Self,
-        object: internal_Tagged_351e1<T>,
-    ) -> Handle<T> {
-        if !(*this).persistent_handles_.to_bool() {
-            Self::EnsurePersistentHandles(this);
-        }
-        PersistentHandles::internal_NewHandle_T_36_ba94d::<T>((*this).persistent_handles_.op_arrow(), object)
-    }
-
-    #[inline]
-    pub unsafe fn internal_NewPersistentHandle_T_91_824f5<T: Copy>(
-        this: *mut Self,
-        object: internal_Tagged_351e1<T, Tagged_Object>,
-    ) -> Handle<T> {
-        if !(*this).persistent_handles_.to_bool() {
-            Self::EnsurePersistentHandles(this);
-        }
-        PersistentHandles::internal_NewHandle_T_36_2ebd1::<T>((*this).persistent_handles_.op_arrow(), object)
-    }
-
-    #[inline]
-    pub unsafe fn internal_NewPersistentHandle_T_99_9018f<T: Copy>(
-        this: *mut Self,
-        object: DirectHandle<T>,
-    ) -> Handle<T> {
-        Self::internal_NewPersistentHandle_T_91_692fb::<T>(this, object.internal_op_deref_const_6bcd5())
-    }
-
-    #[inline]
-    pub unsafe fn internal_NewPersistentHandle_T_99_c82a9<T: Copy>(this: *mut Self, object: Handle<T>) -> Handle<T> {
-        Self::internal_NewPersistentHandle_T_91_692fb::<T>(this, object.internal_op_deref_const_a21ff())
-    }
-
-    #[inline]
-    pub unsafe fn NewPersistentMaybeHandle<T: Copy>(this: *mut Self, maybe_handle: MaybeHandle<T>) -> MaybeHandle<T> {
-        let mut handle = DirectHandle::<T>::new();
-        if maybe_handle.internal_ToHandle_T_const_35_257d1(&raw mut handle) {
-            return MaybeHandle::<T>::new_T_39::<T>(Self::internal_NewPersistentHandle_T_99_9018f::<T>(this, handle));
-        }
-        MaybeHandle::<T>::new_NullMaybeHandleType(kNullMaybeHandle)
-    }
-
-    /// Allocates an uninitialized object and crashes when object
-    /// cannot be allocated.
-    #[inline]
-    pub unsafe fn AllocateRawOrFail(
-        this: *mut Self,
-        object_size: i32,
-        type_: AllocationType,
-        origin: AllocationOrigin,
-        alignment: AllocationAlignment,
-        hint: AllocationHint,
-    ) -> usize {
-        Self::AllocateRawWith::<1>(this, object_size, type_, origin, alignment, hint).address()
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_de382(
-        this: *mut Self,
-        callback: OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_85a05(
-        this: *mut Self,
-        callback: Isolate_Deinit_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        Isolate_Deinit_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_154b3(
-        this: *mut Self,
-        callback: CollectionBarrier_AwaitCollectionBackground_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        CollectionBarrier_AwaitCollectionBackground_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_77fea(
-        this: *mut Self,
-        callback: ParkingThread_ParkedJoin_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        ParkingThread_ParkedJoin_Lambda::call(&raw const callback, &raw const parked);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_ddb3e(
-        this: *mut Self,
-        callback: ParkedMutexGuard_ctor_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        ParkedMutexGuard_ctor_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_f33a8(
-        this: *mut Self,
-        callback: ParkedMutexGuardIf_ctor_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        ParkedMutexGuardIf_ctor_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_37518(
-        this: *mut Self,
-        callback: ParkingSemaphore_ParkedWait_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        ParkingSemaphore_ParkedWait_Lambda::call(&raw const callback, &raw const parked);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_ac41e(
-        this: *mut Self,
-        callback: IsolateSafepoint_LockMutex_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        IsolateSafepoint_LockMutex_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_50555(
-        this: *mut Self,
-        callback: GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_92a77(
-        this: *mut Self,
-        callback: InterpreterCompilationJob_ExecuteJobImpl_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        InterpreterCompilationJob_ExecuteJobImpl_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_54499(
-        this: *mut Self,
-        callback: MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_9b152(
-        this: *mut Self,
-        callback: Parser_ParseOnBackground_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        Parser_ParseOnBackground_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_c6c9b(
-        this: *mut Self,
-        callback: __RT_impl_Runtime_WaitUntilBlocked_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        __RT_impl_Runtime_WaitUntilBlocked_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_c130c(
-        this: *mut Self,
-        callback: Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda,
-    ) {
-        let mut parked = ParkedScope::new(this);
-        let _parked = rt::guard(&raw mut parked);
-        // Provide the parked scope as a witness, if the callback expects it.
-        Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda::call(&raw const callback);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWithStackMarker_Lambda_Lambda_77_88047(
-        this: *mut Self,
-        callback: LocalHeap_ExecuteWhileParked_Lambda<IsolateSafepoint_LockMutex_Lambda>,
-    ) {
-        if Self::is_main_thread(this) {
-            Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_17746(Heap::stack(Self::heap(this)), callback);
-        } else {
-            Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_fac16(
-                Heap::stack(Self::heap(this)),
-                ThreadId::Current().ToInteger(),
-                callback,
-            );
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWithStackMarker_Lambda_Lambda_77_1f87a(
-        this: *mut Self,
-        callback: LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoin_Lambda>,
-    ) {
-        if Self::is_main_thread(this) {
-            Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_bde33(Heap::stack(Self::heap(this)), callback);
-        } else {
-            Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_14d1f(
-                Heap::stack(Self::heap(this)),
-                ThreadId::Current().ToInteger(),
-                callback,
-            );
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWithStackMarker_Lambda_Lambda_77_2ae06(
-        this: *mut Self,
-        callback: LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuardIf_ctor_Lambda>,
-    ) {
-        if Self::is_main_thread(this) {
-            Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_e145c(Heap::stack(Self::heap(this)), callback);
-        } else {
-            Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_ca8a4(
-                Heap::stack(Self::heap(this)),
-                ThreadId::Current().ToInteger(),
-                callback,
-            );
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWithStackMarker_Lambda_Lambda_77_51602(
-        this: *mut Self,
-        callback: LocalHeap_ExecuteWhileParked_Lambda<CollectionBarrier_AwaitCollectionBackground_Lambda>,
-    ) {
-        if Self::is_main_thread(this) {
-            Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_b0f1b(Heap::stack(Self::heap(this)), callback);
-        } else {
-            Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_7f70b(
-                Heap::stack(Self::heap(this)),
-                ThreadId::Current().ToInteger(),
-                callback,
-            );
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWithStackMarker_Lambda_Lambda_77_a9d9f(
-        this: *mut Self,
-        callback: LocalHeap_ExecuteWhileParked_Lambda<ParkingSemaphore_ParkedWait_Lambda>,
-    ) {
-        if Self::is_main_thread(this) {
-            Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_508dd(Heap::stack(Self::heap(this)), callback);
-        } else {
-            Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_eeb88(
-                Heap::stack(Self::heap(this)),
-                ThreadId::Current().ToInteger(),
-                callback,
-            );
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWithStackMarker_Lambda_Lambda_77_56ac9(
-        this: *mut Self,
-        callback: LocalHeap_ExecuteWhileParked_Lambda<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392>,
-    ) {
-        if Self::is_main_thread(this) {
-            Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_2ad11(Heap::stack(Self::heap(this)), callback);
-        } else {
-            Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_3d9ee(
-                Heap::stack(Self::heap(this)),
-                ThreadId::Current().ToInteger(),
-                callback,
-            );
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWithStackMarker_Lambda_Lambda_77_aea10(
-        this: *mut Self,
-        callback: LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuard_ctor_Lambda>,
-    ) {
-        if Self::is_main_thread(this) {
-            Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_27b87(Heap::stack(Self::heap(this)), callback);
-        } else {
-            Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_2e722(
-                Heap::stack(Self::heap(this)),
-                ThreadId::Current().ToInteger(),
-                callback,
-            );
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWithStackMarker_Lambda_Lambda_77_551d9(
-        this: *mut Self,
-        callback: LocalHeap_ExecuteWhileParked_Lambda<__RT_impl_Runtime_WaitUntilBlocked_Lambda>,
-    ) {
-        if Self::is_main_thread(this) {
-            Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_151ff(Heap::stack(Self::heap(this)), callback);
-        } else {
-            Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_98b4a(
-                Heap::stack(Self::heap(this)),
-                ThreadId::Current().ToInteger(),
-                callback,
-            );
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWithStackMarker_Lambda_Lambda_77_add9e(
-        this: *mut Self,
-        callback: LocalHeap_SleepInSafepoint_Lambda,
-    ) {
-        if Self::is_main_thread(this) {
-            Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_58a4e(Heap::stack(Self::heap(this)), callback);
-        } else {
-            Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_2123c(
-                Heap::stack(Self::heap(this)),
-                ThreadId::Current().ToInteger(),
-                callback,
-            );
-        }
-    }
-
-    /// Execute the callback while the local heap is parked. All threads must
-    /// always park via these methods, not directly with `ParkedScope`.
-    /// The callback must be a callable object, expecting either no parameters or a
-    /// const ParkedScope&, which serves as a witness for parking. The first
-    /// variant checks if we are on the main thread or not. Use the other two
-    /// variants if this already known.
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWhileParked_Lambda_Lambda_87_6abec(
-        this: *mut Self,
-        callback: CollectionBarrier_AwaitCollectionBackground_Lambda,
-    ) {
-        Self::internal_ExecuteWithStackMarker_Lambda_Lambda_77_51602(
-            this,
-            LocalHeap_ExecuteWhileParked_Lambda::<CollectionBarrier_AwaitCollectionBackground_Lambda> {
-                this_: this,
-                callback,
-            },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWhileParked_Lambda_Lambda_87_f9b9d(
-        this: *mut Self,
-        callback: ParkingThread_ParkedJoin_Lambda,
-    ) {
-        Self::internal_ExecuteWithStackMarker_Lambda_Lambda_77_1f87a(
-            this,
-            LocalHeap_ExecuteWhileParked_Lambda::<ParkingThread_ParkedJoin_Lambda> { this_: this, callback },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWhileParked_Lambda_Lambda_87_e9ba3(
-        this: *mut Self,
-        callback: ParkedMutexGuard_ctor_Lambda,
-    ) {
-        Self::internal_ExecuteWithStackMarker_Lambda_Lambda_77_aea10(
-            this,
-            LocalHeap_ExecuteWhileParked_Lambda::<ParkedMutexGuard_ctor_Lambda> { this_: this, callback },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWhileParked_Lambda_Lambda_87_ddb53(
-        this: *mut Self,
-        callback: ParkedMutexGuardIf_ctor_Lambda,
-    ) {
-        Self::internal_ExecuteWithStackMarker_Lambda_Lambda_77_2ae06(
-            this,
-            LocalHeap_ExecuteWhileParked_Lambda::<ParkedMutexGuardIf_ctor_Lambda> { this_: this, callback },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWhileParked_Lambda_Lambda_87_0cdff(
-        this: *mut Self,
-        callback: ParkingSemaphore_ParkedWait_Lambda,
-    ) {
-        Self::internal_ExecuteWithStackMarker_Lambda_Lambda_77_a9d9f(
-            this,
-            LocalHeap_ExecuteWhileParked_Lambda::<ParkingSemaphore_ParkedWait_Lambda> { this_: this, callback },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWhileParked_Lambda_Lambda_87_7e685(
-        this: *mut Self,
-        callback: IsolateSafepoint_LockMutex_Lambda,
-    ) {
-        Self::internal_ExecuteWithStackMarker_Lambda_Lambda_77_88047(
-            this,
-            LocalHeap_ExecuteWhileParked_Lambda::<IsolateSafepoint_LockMutex_Lambda> { this_: this, callback },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWhileParked_Lambda_Lambda_87_cb762(
-        this: *mut Self,
-        callback: GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392,
-    ) {
-        Self::internal_ExecuteWithStackMarker_Lambda_Lambda_77_56ac9(
-            this,
-            LocalHeap_ExecuteWhileParked_Lambda::<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392> {
-                this_: this,
-                callback,
-            },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteWhileParked_Lambda_Lambda_87_645a0(
-        this: *mut Self,
-        callback: __RT_impl_Runtime_WaitUntilBlocked_Lambda,
-    ) {
-        Self::internal_ExecuteWithStackMarker_Lambda_Lambda_77_551d9(
-            this,
-            LocalHeap_ExecuteWhileParked_Lambda::<__RT_impl_Runtime_WaitUntilBlocked_Lambda> { this_: this, callback },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHeap_ExecuteWhileParked_Lambda<Callback> {
-    pub this_: *mut LocalHeap,
-    pub callback: Callback,
-}
-
-impl LocalHeap_ExecuteWhileParked_Lambda<CollectionBarrier_AwaitCollectionBackground_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_3c189(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_154b3((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteWhileParked_Lambda<ParkingThread_ParkedJoin_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_b6727(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_77fea((*this).this_, (*this).callback);
-    }
-}
-
-impl<T: Copy>
-    LocalHeap_ExecuteWhileParked_Lambda<
-        ParkingThread_ParkedJoinAll_Lambda<
-            __Cr_vector_a38e9<
-                __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            >,
-        >,
-    >
-{
-    #[inline]
-    pub unsafe fn internal_call_c4b33(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_59_1b5cd::<T>((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuard_ctor_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_9a88a(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_ddb3e((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteWhileParked_Lambda<ParkedMutexGuardIf_ctor_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_698ad(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_f33a8((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteWhileParked_Lambda<ParkingSemaphore_ParkedWait_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_251ce(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_37518((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteWhileParked_Lambda<IsolateSafepoint_LockMutex_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_dd494(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_ac41e((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteWhileParked_Lambda<GlobalSafepoint_EnterGlobalSafepointScope_Lambda_392> {
-    #[inline]
-    pub unsafe fn internal_call_956ca(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_50555((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteWhileParked_Lambda<__RT_impl_Runtime_WaitUntilBlocked_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_96a47(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_c6c9b((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap {
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_10721(
-        this: *mut Self,
-        callback: OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda,
-    ) {
-        Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_fc6ec(
-            Heap::stack(Self::heap(this)),
-            LocalHeap_ExecuteMainThreadWhileParked_Lambda::<
-                OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda,
-            > {
-                this_: this,
-                callback,
-            },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_91df2(
-        this: *mut Self,
-        callback: Isolate_Deinit_Lambda,
-    ) {
-        Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_a17a2(
-            Heap::stack(Self::heap(this)),
-            LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Isolate_Deinit_Lambda> { this_: this, callback },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_6c0a7(
-        this: *mut Self,
-        callback: MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda,
-    ) {
-        Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_2e86b(
-            Heap::stack(Self::heap(this)),
-            LocalHeap_ExecuteMainThreadWhileParked_Lambda::<MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda> {
-                this_: this,
-                callback,
-            },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_949ea(
-        this: *mut Self,
-        callback: Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda,
-    ) {
-        Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_f2582(
-            Heap::stack(Self::heap(this)),
-            LocalHeap_ExecuteMainThreadWhileParked_Lambda::<Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda> {
-                this_: this,
-                callback,
-            },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHeap_ExecuteMainThreadWhileParked_Lambda<Callback> {
-    pub this_: *mut LocalHeap,
-    pub callback: Callback,
-}
-
-impl LocalHeap_ExecuteMainThreadWhileParked_Lambda<OptimizingCompileDispatcher_WaitUntilCompilationJobsDone_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_5d9ee(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_de382((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteMainThreadWhileParked_Lambda<Isolate_Deinit_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_86ba9(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_85a05((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteMainThreadWhileParked_Lambda<MaglevConcurrentDispatcher_AwaitCompileJobs_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_63ec6(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_54499((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteMainThreadWhileParked_Lambda<Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_bb849(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_c130c((*this).this_, (*this).callback);
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> LocalHeap_ExecuteMainThreadWhileParked_Lambda<ConcurrentThread_Run_Lambda<T>> {
-    #[inline]
-    pub unsafe fn internal_call_a7025(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_59_b97e7::<T>((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap {
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteBackgroundThreadWhileParked_Lambda_Lambda_103_40fb8(
-        this: *mut Self,
-        callback: InterpreterCompilationJob_ExecuteJobImpl_Lambda,
-    ) {
-        Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_03b11(
-            Heap::stack(Self::heap(this)),
-            ThreadId::Current().ToInteger(),
-            LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda::<InterpreterCompilationJob_ExecuteJobImpl_Lambda> {
-                this_: this,
-                callback,
-            },
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_ExecuteBackgroundThreadWhileParked_Lambda_Lambda_103_beddf(
-        this: *mut Self,
-        callback: Parser_ParseOnBackground_Lambda,
-    ) {
-        Stack::base_SetMarkerForBackgroundThreadAndCallback_Lambda_i32_Lambda_91_f5b19(
-            Heap::stack(Self::heap(this)),
-            ThreadId::Current().ToInteger(),
-            LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda::<Parser_ParseOnBackground_Lambda> {
-                this_: this,
-                callback,
-            },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda<Callback> {
-    pub this_: *mut LocalHeap,
-    pub callback: Callback,
-}
-
-impl LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda<InterpreterCompilationJob_ExecuteJobImpl_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_4d0c5(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_92a77((*this).this_, (*this).callback);
-    }
-}
-
-impl LocalHeap_ExecuteBackgroundThreadWhileParked_Lambda<Parser_ParseOnBackground_Lambda> {
-    #[inline]
-    pub unsafe fn internal_call_30719(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_9b152((*this).this_, (*this).callback);
-    }
-}
-
-impl SetCurrentLocalHeapScope {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        Self::new_LocalHeap_ptr(Isolate::main_thread_local_heap(isolate))
-    }
-
-    #[inline]
-    pub unsafe fn new_LocalHeap_ptr(local_heap: *mut LocalHeap) -> Self {
-        let this = Self { saved_local_heap_: LocalHeap::TryGetCurrent() };
-        LocalHeap::SetCurrent(local_heap);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { LocalHeap::SetCurrent((*this).saved_local_heap_); }
-}
-
-rt::thread_local! { pub static g_current_local_heap_: *mut LocalHeap; }
-
-impl LocalHeap {
-    pub unsafe fn SetCurrent(local_heap: *mut Self) { *g_current_local_heap_.p() = local_heap; }
-
-    /// The parameter `stack_start` is only used for stack-allocated instances,
-    /// where `kind == ThreadKind::kBackground`.
-    pub unsafe fn ctor(
-        this: *mut Self,
-        heap: *mut Heap,
-        kind: ThreadKind,
-        mut persistent_handles: unique_ptr_PersistentHandles,
-        mut stack_start: Stack_StackSlot,
-    ) {
-        let _persistent_handles = rt::guard(&raw mut persistent_handles);
-        (*this).heap_ = heap;
-        _ = PtrComprCageAccessScope::new(Heap::isolate(heap));
-        (*this).is_main_thread_ = kind == thread_kind::kMain;
-        (*this).state_ = LocalHeap_AtomicThreadState::new(LocalHeap_ThreadState::Parked());
-        (*this).allocation_failed_ = false;
-        (*this).nested_parked_scopes_ = 0;
-        (*this).saved_current_local_heap_ = std::ptr::null_mut::<Self>();
-        (*this).saved_current_isolate_ = std::ptr::null_mut::<Isolate>();
-        (*this).prev_ = std::ptr::null_mut::<Self>();
-        (*this).next_ = std::ptr::null_mut::<Self>();
-        let p_1 = rt::operator_new(size_of::<LocalHandles>()) as *mut LocalHandles;
-        LocalHandles::ctor(p_1);
-        (*this).handles_ = unique_ptr_LocalHandles::new_165(p_1);
-        (*this).persistent_handles_ = unique_ptr_PersistentHandles::new(&raw mut persistent_handles);
-        (*this).marking_barrier_ = unique_ptr_MarkingBarrier::new_157();
-        (*this).boostable_priority_ = unique_ptr_ScopedBoostablePriority::new_157();
-        (*this).gc_epilogue_callbacks_ = GCCallbacksInSafepoint::new();
-        <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(
-            &raw mut (*this).roots_providers_,
-        );
-        HeapAllocator::ctor(&raw mut (*this).heap_allocator_, this);
-        (*this).saved_marking_barrier_ = std::ptr::null_mut::<MarkingBarrier>();
-        Stack::ctor(&raw mut (*this).stack_);
-        (*this).stack_start_scope_ =
-            __Cr_optional_695cf::<StackStartScope, __optional_move_base_StackStartScope_0>::__Cr_new_5e35f();
-        if !Self::is_main_thread(this) {
-            HeapAllocator::Setup(&raw mut (*this).heap_allocator_);
-            Self::SetUpMarkingBarrier(this);
-            let this_2 = V8::GetCurrentPlatform();
-            unique_ptr_ScopedBoostablePriority::op_assign_unique_ptr_ScopedBoostablePriority_ref(
-                &raw mut (*this).boostable_priority_,
-                &mut rt::scoped(Platform::CreateBoostablePriorityScope(this_2)).0,
-            );
-        }
-        IsolateSafepoint::AddLocalHeap_Lambda(
-            Heap::safepoint((*this).heap_),
-            this,
-            LocalHeap_ctor_Lambda { this_: this },
-        );
-        (*this).persistent_handles_.to_bool();
-        if !Self::is_main_thread(this) {
-            (*this).saved_current_local_heap_ = Self::TryGetCurrent();
-            // Set the stack start for the outermost background `LocalHeap` on this
-            // thread. When `saved_current_local_heap_->is_main_thread()` is true, a
-            // parked main thread is constructing a background `LocalHeap` (whose
-            // segment in `Stack::background_stacks_` is separate from the main thread's
-            // `Stack::current_segment_`). For nested background `LocalHeap`s, keep the
-            // outermost stack start because `Stack::background_stacks_` only stores a
-            // single segment per thread.
-            if (*this).saved_current_local_heap_.is_null() || Self::is_main_thread((*this).saved_current_local_heap_) {
-                __Cr_optional_695cf::<StackStartScope, __optional_move_base_StackStartScope_0>::emplace_StackSlot_ref_0(
-                    &raw mut (*this).stack_start_scope_,
-                    &raw mut stack_start,
-                );
-            }
-            (*this).saved_current_isolate_ = Isolate::TryGetCurrent();
-            Isolate::SetCurrent(Heap::isolate((*this).heap_));
-            Self::SetCurrent(this);
-        }
-        Stack::SetScanSimulatorCallback(&raw mut (*this).stack_, Some(Isolate::IterateRegistersAndStackOfSimulator));
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHeap_ctor_Lambda {
-    pub this_: *mut LocalHeap,
-}
-
-impl LocalHeap_ctor_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        if !LocalHeap::is_main_thread((*this).this_) {
-            (*(*this).this_).saved_marking_barrier_ =
-                WriteBarrier::SetForThread((*(*this).this_).marking_barrier_.get());
-            if IncrementalMarking::IsMarking(Heap::incremental_marking((*(*this).this_).heap_)) {
-                MarkingBarrier::Activate(
-                    (*(*this).this_).marking_barrier_.op_arrow(),
-                    IncrementalMarking::IsCompacting(Heap::incremental_marking((*(*this).this_).heap_)),
-                    IncrementalMarking::marking_mode(Heap::incremental_marking((*(*this).this_).heap_)),
-                );
-            }
-            LocalHeap::SetUpSharedMarking((*this).this_);
-        }
-    }
-}
-
-impl LocalHeap {
-    pub unsafe fn dtor(this: *mut Self) {
-        // Park thread since removing the local heap could block.
-        Self::EnsureParkedBeforeDestruction(this);
-        IsolateSafepoint::RemoveLocalHeap_Lambda(
-            Heap::safepoint((*this).heap_),
-            this,
-            LocalHeap_dtor_Lambda { this_: this },
-        );
-        if !Self::is_main_thread(this) {
-            Isolate::SetCurrent((*this).saved_current_isolate_);
-            Self::SetCurrent((*this).saved_current_local_heap_);
-        }
-        __Cr_optional_695cf::<StackStartScope, __optional_move_base_StackStartScope_0>::__Cr_dtor_b3bc1(
-            &raw mut (*this).stack_start_scope_,
-        );
-        Stack::dtor(&raw mut (*this).stack_);
-        HeapAllocator::dtor(&raw mut (*this).heap_allocator_);
-        <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::base_dtor_3888b(&raw mut (*this).roots_providers_);
-        GCCallbacksInSafepoint::dtor(&raw mut (*this).gc_epilogue_callbacks_);
-        unique_ptr_ScopedBoostablePriority::__Cr_dtor_87555(&raw mut (*this).boostable_priority_);
-        unique_ptr_MarkingBarrier::__Cr_dtor_61800(&raw mut (*this).marking_barrier_);
-        unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).persistent_handles_);
-        unique_ptr_LocalHandles::__Cr_dtor_efc4d(&raw mut (*this).handles_);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHeap_dtor_Lambda {
-    pub this_: *mut LocalHeap,
-}
-
-impl LocalHeap_dtor_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        LocalHeap::FreeLinearAllocationAreas((*this).this_);
-        if !LocalHeap::is_main_thread((*this).this_) {
-            MarkingBarrier::PublishIfNeeded((*(*this).this_).marking_barrier_.op_arrow());
-            MarkingBarrier::PublishSharedIfNeeded((*(*this).this_).marking_barrier_.op_arrow());
-            WriteBarrier::SetForThread((*(*this).this_).saved_marking_barrier_);
-        }
-    }
-}
-
-impl LocalHeap {
-    /// Used to make SetupMainThread() available to unit tests.
-    pub unsafe fn SetUpMainThreadForTesting(this: *mut Self) {
-        Self::Unpark(this);
-        HeapAllocator::Setup(&raw mut (*this).heap_allocator_);
-        Self::SetUpMarkingBarrier(this);
-        Self::SetUpSharedMarking(this);
-    }
-
-    /// Set up this LocalHeap as main thread.
-    pub unsafe fn SetUpMainThread(this: *mut Self) {
-        HeapAllocator::Setup(&raw mut (*this).heap_allocator_);
-        Self::SetUpMarkingBarrier(this);
-        Self::SetUpSharedMarking(this);
-    }
-
-    pub unsafe fn BoostPriority(this: *mut Self) {
-        if (*this).boostable_priority_.to_bool() {
-            let this_1 = (*this).boostable_priority_.op_arrow();
-            ((**(this_1 as *const *const ScopedBoostablePriority_vtable)).BoostPriority)(this_1);
-        }
-    }
-
-    pub unsafe fn ResetPriority(this: *mut Self) {
-        if (*this).boostable_priority_.to_bool() {
-            let this_1 = (*this).boostable_priority_.op_arrow();
-            ((**(this_1 as *const *const ScopedBoostablePriority_vtable)).Reset)(this_1);
-        }
-    }
-
-    pub unsafe fn SetUpMarkingBarrier(this: *mut Self) {
-        unique_ptr_MarkingBarrier::op_assign_unique_ptr_MarkingBarrier_ref(
-            &raw mut (*this).marking_barrier_,
-            &mut rt::scoped(make_unique_MarkingBarrier_0(this)).0,
-        );
-    }
-
-    pub unsafe fn SetUpSharedMarking(this: *mut Self) {
-        let isolate = Heap::isolate((*this).heap_);
-        if Isolate::has_shared_space(isolate) && !Isolate::is_shared_space_isolate(isolate) {
-            if IncrementalMarking::IsMajorMarking(Heap::incremental_marking(Isolate::heap(
-                Isolate::shared_space_isolate(isolate),
-            ))) {
-                MarkingBarrier::ActivateShared((*this).marking_barrier_.op_arrow());
-            }
-        }
-    }
-
-    pub unsafe fn EnsurePersistentHandles(this: *mut Self) {
-        if !(*this).persistent_handles_.to_bool() {
-            unique_ptr_PersistentHandles::op_assign_unique_ptr_PersistentHandles_ref(
-                &raw mut (*this).persistent_handles_,
-                &mut rt::scoped(Isolate::NewPersistentHandles(Heap::isolate((*this).heap_))).0,
-            );
-        }
-    }
-
-    pub unsafe fn AttachPersistentHandles(this: *mut Self, mut persistent_handles: unique_ptr_PersistentHandles) {
-        let _persistent_handles = rt::guard(&raw mut persistent_handles);
-        unique_ptr_PersistentHandles::op_assign_unique_ptr_PersistentHandles_ref(
-            &raw mut (*this).persistent_handles_,
-            &raw mut persistent_handles,
-        );
-    }
-
-    pub unsafe fn DetachPersistentHandles(this: *mut Self) -> unique_ptr_PersistentHandles {
-        (*this).persistent_handles_.to_bool();
-        unique_ptr_PersistentHandles::new(&raw mut (*this).persistent_handles_)
-    }
-
-    pub unsafe fn IsParked(this: *const Self) -> bool {
-        LocalHeap_AtomicThreadState::load_relaxed(&raw const (*this).state_).IsParked()
-    }
-
-    pub unsafe fn IsRunning(this: *const Self) -> bool {
-        LocalHeap_AtomicThreadState::load_relaxed(&raw const (*this).state_).IsRunning()
-    }
-
-    pub unsafe fn ParkSlowPath(this: *mut Self) {
-        loop {
-            let mut current_state = LocalHeap_ThreadState::Running();
-            if LocalHeap_AtomicThreadState::CompareExchangeStrong(
-                &raw mut (*this).state_,
-                &raw mut current_state,
-                LocalHeap_ThreadState::Parked(),
-            ) {
-                return;
-            }
-            // CAS above failed, so state is Running with some additional flag.
-            if Self::is_main_thread(this) {
-                if current_state.IsSafepointRequested() {
-                    let old_state = LocalHeap_AtomicThreadState::SetParked(&raw mut (*this).state_);
-                    IsolateSafepoint::NotifyPark(Heap::safepoint((*this).heap_));
-                    if old_state.IsCollectionRequested() {
-                        CollectionBarrier::CancelCollectionAndResumeThreads(
-                            (*(*this).heap_).collection_barrier_.op_arrow(),
-                        );
-                    }
-                    return;
-                }
-                if current_state.IsCollectionRequested() {
-                    if !Heap::ignore_local_gc_requests(Self::heap(this)) {
-                        Heap::PerformRequestedGC((*this).heap_, this);
-                        continue;
-                    }
-                    if LocalHeap_AtomicThreadState::CompareExchangeStrong(
-                        &raw mut (*this).state_,
-                        &raw mut current_state,
-                        current_state.SetParked(),
-                    ) {
-                        CollectionBarrier::CancelCollectionAndResumeThreads(
-                            (*(*this).heap_).collection_barrier_.op_arrow(),
-                        );
-                        return;
-                    }
-                }
-            } else {
-                let old_state = LocalHeap_AtomicThreadState::SetParked(&raw mut (*this).state_);
-                rt::check!(old_state.IsRunning(), V8_Fatal, c"old_state.IsRunning()");
-                rt::check!(old_state.IsSafepointRequested(), V8_Fatal, c"old_state.IsSafepointRequested()");
-                rt::check!(!old_state.IsCollectionRequested(), V8_Fatal, c"!old_state.IsCollectionRequested()");
-                IsolateSafepoint::NotifyPark(Heap::safepoint((*this).heap_));
-                return;
-            }
-        }
-    }
-
-    pub unsafe fn UnparkSlowPath(this: *mut Self) {
-        loop {
-            let mut current_state = LocalHeap_ThreadState::Parked();
-            if LocalHeap_AtomicThreadState::CompareExchangeStrong(
-                &raw mut (*this).state_,
-                &raw mut current_state,
-                LocalHeap_ThreadState::Running(),
-            ) {
-                return;
-            }
-            // CAS above failed, so state is Parked with some additional flag.
-            if Self::is_main_thread(this) {
-                if current_state.IsSafepointRequested() {
-                    Self::SleepInUnpark(this);
-                    continue;
-                }
-                if current_state.IsCollectionRequested() {
-                    if !LocalHeap_AtomicThreadState::CompareExchangeStrong(
-                        &raw mut (*this).state_,
-                        &raw mut current_state,
-                        current_state.SetRunning(),
-                    ) {
-                        continue;
-                    }
-                    if !Heap::ignore_local_gc_requests(Self::heap(this)) {
-                        Heap::PerformRequestedGC((*this).heap_, this);
-                    }
-                    return;
-                }
-            } else {
-                Self::SleepInUnpark(this);
-            }
-        }
-    }
-
-    pub unsafe fn SleepInUnpark(this: *mut Self) {
-        let scope_id: GCTracer_Scope_ScopeId;
-        let thread_kind: ThreadKind;
-        if Self::is_main_thread(this) {
-            scope_id = GCTracer_Scope::UNPARK;
-            thread_kind = thread_kind::kMain;
-        } else {
-            scope_id = GCTracer_Scope::BACKGROUND_UNPARK;
-            thread_kind = thread_kind::kBackground;
-        }
-        let _gc_tracer_scope0 = rt::scoped(GCTracer_Scope::new(Heap::tracer((*this).heap_), scope_id, thread_kind));
-        IsolateSafepoint::WaitInUnpark(Heap::safepoint((*this).heap_));
-    }
-
-    pub unsafe fn EnsureParkedBeforeDestruction(this: *mut Self) {}
-
-    pub unsafe fn SafepointSlowPath(this: *mut Self) {
-        let current_state = LocalHeap_AtomicThreadState::load_relaxed(&raw const (*this).state_);
-        if Self::is_main_thread(this) {
-            if current_state.IsSafepointRequested() {
-                Self::SleepInSafepoint(this);
-            }
-            if current_state.IsCollectionRequested() {
-                Heap::PerformRequestedGC((*this).heap_, this);
-            }
-        } else {
-            Self::SleepInSafepoint(this);
-        }
-    }
-
-    pub unsafe fn SleepInSafepoint(this: *mut Self) {
-        let scope_id: GCTracer_Scope_ScopeId;
-        let thread_kind: ThreadKind;
-        if Self::is_main_thread(this) {
-            scope_id = GCTracer_Scope::SAFEPOINT;
-            thread_kind = thread_kind::kMain;
-        } else {
-            scope_id = GCTracer_Scope::BACKGROUND_SAFEPOINT;
-            thread_kind = thread_kind::kBackground;
-        }
-        let _gc_tracer_scope1 = rt::scoped(GCTracer_Scope::new(Heap::tracer((*this).heap_), scope_id, thread_kind));
-        Self::internal_ExecuteWithStackMarker_Lambda_Lambda_77_add9e(
-            this,
-            LocalHeap_SleepInSafepoint_Lambda { this_: this },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHeap_SleepInSafepoint_Lambda {
-    pub this_: *mut LocalHeap,
-}
-
-impl LocalHeap_SleepInSafepoint_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        // Parking the running thread here is an optimization. We do not need to
-        // wake this thread up to reach the next safepoint.
-        let old_state = LocalHeap_AtomicThreadState::SetParked(&raw mut (*(*this).this_).state_);
-        rt::check!(old_state.IsRunning(), V8_Fatal, c"old_state.IsRunning()");
-        rt::check!(old_state.IsSafepointRequested(), V8_Fatal, c"old_state.IsSafepointRequested()");
-        rt::check!(
-            !old_state.IsCollectionRequested() || LocalHeap::is_main_thread((*this).this_),
-            V8_Fatal,
-            c"old_state.IsCollectionRequested() implies is_main_thread()"
-        );
-        IsolateSafepoint::WaitInSafepoint(Heap::safepoint((*(*this).this_).heap_));
-        let mut ignore_gc_requests =
-            __Cr_optional_695cf::<IgnoreLocalGCRequests, __optional_move_base_IgnoreLocalGCRequests_0>::__Cr_new_5e35f(
-            );
-        let _ignore_gc_requests = rt::guard(&raw mut ignore_gc_requests);
-        if LocalHeap::is_main_thread((*this).this_) {
-            __Cr_optional_695cf::<IgnoreLocalGCRequests, __optional_move_base_IgnoreLocalGCRequests_0>::__Cr_emplace_Heap_ptr_0_Heap_ptr_ref_467_ab978(&raw mut ignore_gc_requests, &mut LocalHeap::heap((*this).this_));
-        }
-        LocalHeap::Unpark((*this).this_);
-    }
-}
-
-impl LocalHeap {
-    /// Give up all LABs. Used for e.g. full GCs.
-    pub unsafe fn FreeLinearAllocationAreas(this: *mut Self) {
-        HeapAllocator::FreeLinearAllocationAreas(&raw mut (*this).heap_allocator_);
-    }
-
-    /// Make all LABs iterable.
-    pub unsafe fn MakeLinearAllocationAreasIterable(this: *mut Self) {
-        HeapAllocator::MakeLinearAllocationAreasIterable(&raw mut (*this).heap_allocator_);
-    }
-
-    /// Mark/Unmark all LABs except for new and shared space. Use for black
-    /// allocation.
-    pub unsafe fn MarkLinearAllocationAreasBlack(this: *mut Self) {
-        HeapAllocator::MarkLinearAllocationAreasBlack(&raw mut (*this).heap_allocator_);
-    }
-
-    /// Mark/Unmark linear allocation areas in shared heap black. Used for black
-    /// allocation.
-    pub unsafe fn MarkSharedLinearAllocationAreasBlack(this: *mut Self) {
-        if !HeapAllocator::shared_space_allocator(&raw mut (*this).heap_allocator_).is_null() {
-            MainAllocator::MarkLinearAllocationAreaBlack(HeapAllocator::shared_space_allocator(
-                &raw mut (*this).heap_allocator_,
-            ));
-        }
-    }
-
-    /// Free all LABs and reset free-lists except for the new and shared space.
-    /// Used on black allocation.
-    pub unsafe fn FreeLinearAllocationAreasAndResetFreeLists(this: *mut Self) {
-        HeapAllocator::FreeLinearAllocationAreasAndResetFreeLists(&raw mut (*this).heap_allocator_);
-    }
-
-    pub unsafe fn FreeSharedLinearAllocationAreasAndResetFreeLists(this: *mut Self) {
-        if !HeapAllocator::shared_space_allocator(&raw mut (*this).heap_allocator_).is_null() {
-            MainAllocator::FreeLinearAllocationAreaAndResetFreeList(HeapAllocator::shared_space_allocator(
-                &raw mut (*this).heap_allocator_,
-            ));
-        }
-    }
-
-    /// Adds a callback that is invoked with the given |data| after each GC.
-    /// The callback is invoked on the main thread before any background thread
-    /// resumes. The callback must not allocate or make any other calls that
-    /// can trigger GC.
-    pub unsafe fn AddGCEpilogueCallback(
-        this: *mut Self,
-        callback: Option<unsafe fn(*mut rt::c_void)>,
-        data: *mut rt::c_void,
-        gc_type: GCCallbacksInSafepoint_GCType,
-    ) {
-        GCCallbacksInSafepoint::Add(&raw mut (*this).gc_epilogue_callbacks_, callback, data, gc_type);
-    }
-
-    pub unsafe fn RemoveGCEpilogueCallback(
-        this: *mut Self,
-        callback: Option<unsafe fn(*mut rt::c_void)>,
-        data: *mut rt::c_void,
-    ) {
-        GCCallbacksInSafepoint::Remove(&raw mut (*this).gc_epilogue_callbacks_, callback, data);
-    }
-
-    pub unsafe fn Iterate(this: *mut Self, visitor: *mut RootVisitor) {
-        LocalHandles::Iterate((*this).handles_.op_arrow(), visitor);
-        for provider in rt::values(
-            <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::begin(&raw mut (*this).roots_providers_),
-            <base_SmallVector_fb147<*mut GCRootsProvider, 4>>::end(&raw mut (*this).roots_providers_),
-        ) {
-            ((**(provider as *const *const GCRootsProvider_vtable)).Iterate)(provider, visitor);
-        }
-    }
-
-    pub unsafe fn InvokeGCEpilogueCallbacksInSafepoint(this: *mut Self, gc_type: GCCallbacksInSafepoint_GCType) {
-        GCCallbacksInSafepoint::Invoke(&raw const (*this).gc_epilogue_callbacks_, gc_type);
-    }
-
-    pub unsafe fn NotifyObjectSizeChange(
-        this: *mut Self,
-        object: Tagged_HeapObject,
-        old_size: i32,
-        new_size: i32,
-        clear_recorded_slots: StrongAlias<ClearRecordedSlotsTag, bool>,
-    ) {
-        Heap::NotifyObjectSizeChange(Self::heap(this), object, old_size, new_size, clear_recorded_slots);
-    }
-}
 
 /// LocalHeap is used by the GC to track all threads with heap access in order to
 /// stop them before performing a collection. LocalHeaps can be either Parked or
@@ -1985,324 +113,2337 @@ impl LocalHeap {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalHeap {
-    pub heap_: *mut Heap,
-    pub is_main_thread_: bool,
-    pub state_: LocalHeap_AtomicThreadState,
-    pub allocation_failed_: bool,
-    pub nested_parked_scopes_: i32,
-    pub saved_current_local_heap_: *mut LocalHeap,
-    pub saved_current_isolate_: *mut Isolate,
-    pub prev_: *mut LocalHeap,
-    pub next_: *mut LocalHeap,
-    pub handles_: unique_ptr_LocalHandles,
-    pub persistent_handles_: unique_ptr_PersistentHandles,
-    pub marking_barrier_: unique_ptr_MarkingBarrier,
-    pub boostable_priority_: unique_ptr_ScopedBoostablePriority,
-    pub gc_epilogue_callbacks_: GCCallbacksInSafepoint,
-    pub roots_providers_: base_SmallVector_fb147<*mut GCRootsProvider, 4>,
-    pub heap_allocator_: HeapAllocator,
-    pub saved_marking_barrier_: *mut MarkingBarrier,
+    pub heap: *mut Heap,
+    pub is_main_thread: bool,
+    pub state: AtomicThreadState,
+    pub allocation_failed: bool,
+    pub nested_parked_scopes: i32,
+    pub saved_current_local_heap: *mut LocalHeap,
+    pub saved_current_isolate: *mut Isolate,
+    pub prev: *mut LocalHeap,
+    pub next: *mut LocalHeap,
+    pub handles: UniquePtrLocalHandles,
+    pub persistent_handles: UniquePtrPersistentHandles,
+    pub marking_barrier: UniquePtrMarkingBarrier,
+    pub boostable_priority: UniquePtrScopedBoostablePriority,
+    pub gc_epilogue_callbacks: GCCallbacksInSafepoint,
+    pub roots_providers: SmallVector<*mut GCRootsProvider, 4>,
+    pub heap_allocator: HeapAllocator,
+    pub saved_marking_barrier: *mut MarkingBarrier,
     /// Stack information for the thread using this local heap.
-    pub stack_: Stack,
-    pub stack_start_scope_: __Cr_optional_695cf<StackStartScope, __optional_move_base_StackStartScope_0>,
+    pub stack: Stack,
+    pub stack_start_scope: optional_2<StackStartScope, OptionalMoveBaseStackStartScope>,
 }
 
-impl rt::Destroy for LocalHeap {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut LocalHeap) { LocalHeap::dtor(this) }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LocalHeapThreadState {
+    pub raw_state: u8,
+}
+
+impl LocalHeapThreadState {
+    #[inline]
+    pub unsafe fn parked() -> Self { Self::new(BitFieldBool0U8::MASK_BOOL) }
+
+    #[inline]
+    pub unsafe fn running() -> Self { Self::new(0) }
+
+    #[inline]
+    pub unsafe fn is_running(self) -> bool {
+        !BitFieldBool0U8::decode_u8::<{ BitFieldBool0U8::MASK_BOOL }>(self.raw_state)
+    }
+
+    #[inline]
+    pub unsafe fn set_running(self) -> Self { Self::new(self.raw_state & !BitFieldBool0U8::MASK_BOOL) }
+
+    #[inline]
+    pub unsafe fn is_parked(self) -> bool {
+        BitFieldBool0U8::decode_u8::<{ BitFieldBool0U8::MASK_BOOL }>(self.raw_state)
+    }
+
+    #[inline]
+    pub unsafe fn set_parked(self) -> Self { Self::new(BitFieldBool0U8::MASK_BOOL | self.raw_state) }
+
+    #[inline]
+    pub unsafe fn is_safepoint_requested(self) -> bool {
+        BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>(self.raw_state)
+    }
+
+    #[inline]
+    pub unsafe fn is_collection_requested(self) -> bool {
+        BitFieldBool2U8::decode_u8::<{ BitFieldBool2U8::MASK_BOOL }>(self.raw_state)
+    }
+
+    #[inline]
+    pub unsafe fn is_running_with_slow_path_flag(self) -> bool {
+        self.is_running()
+            && (self.raw_state as i32 & (BitFieldBool1U8::MASK_BOOL as i32 | BitFieldBool2U8::MASK_BOOL as i32)) != 0
+    }
+
+    #[inline]
+    pub unsafe fn new(value: u8) -> Self { Self { raw_state: value } }
+
+    #[inline]
+    pub unsafe fn raw(self) -> u8 { self.raw_state }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AtomicThreadState {
+    pub raw_state: AtomicU8,
+}
+
+impl AtomicThreadState {
+    #[inline]
+    pub unsafe fn new(state: LocalHeapThreadState) -> Self { Self { raw_state: AtomicU8::from_d(state.raw()) } }
+
+    #[inline]
+    pub unsafe fn compare_exchange_strong(
+        this: *mut Self,
+        expected: *mut LocalHeapThreadState,
+        updated: LocalHeapThreadState,
+    ) -> bool {
+        AtomicBaseWaitState::compare_exchange_strong(
+            &raw mut (*this).raw_state.base.base,
+            &raw mut (*expected).raw_state,
+            updated.raw(),
+            MEMORY_ORDER_SEQ_CST,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn compare_exchange_weak(
+        this: *mut Self,
+        expected: *mut LocalHeapThreadState,
+        updated: LocalHeapThreadState,
+    ) -> bool {
+        AtomicBaseWaitState::compare_exchange_weak(
+            &raw mut (*this).raw_state.base.base,
+            &raw mut (*expected).raw_state,
+            updated.raw(),
+            MEMORY_ORDER_SEQ_CST,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_parked(this: *mut Self) -> LocalHeapThreadState {
+        LocalHeapThreadState::new(AtomicBaseTrue::<u8>::fetch_or(
+            &raw mut (*this).raw_state.base,
+            BitFieldBool0U8::MASK_BOOL,
+            MEMORY_ORDER_SEQ_CST,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn set_safepoint_requested(this: *mut Self) -> LocalHeapThreadState {
+        LocalHeapThreadState::new(AtomicBaseTrue::<u8>::fetch_or(
+            &raw mut (*this).raw_state.base,
+            BitFieldBool1U8::MASK_BOOL,
+            MEMORY_ORDER_SEQ_CST,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn clear_safepoint_requested(this: *mut Self) -> LocalHeapThreadState {
+        LocalHeapThreadState::new(AtomicBaseTrue::<u8>::fetch_and(
+            &raw mut (*this).raw_state.base,
+            !BitFieldBool1U8::MASK_BOOL,
+            MEMORY_ORDER_SEQ_CST,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn set_collection_requested(this: *mut Self) -> LocalHeapThreadState {
+        LocalHeapThreadState::new(AtomicBaseTrue::<u8>::fetch_or(
+            &raw mut (*this).raw_state.base,
+            BitFieldBool2U8::MASK_BOOL,
+            MEMORY_ORDER_SEQ_CST,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn clear_collection_requested(this: *mut Self) -> LocalHeapThreadState {
+        LocalHeapThreadState::new(AtomicBaseTrue::<u8>::fetch_and(
+            &raw mut (*this).raw_state.base,
+            !BitFieldBool2U8::MASK_BOOL,
+            MEMORY_ORDER_SEQ_CST,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn load_relaxed(this: *const Self) -> LocalHeapThreadState {
+        LocalHeapThreadState::new(AtomicBaseWaitState::load(
+            &raw const (*this).raw_state.base.base,
+            MEMORY_ORDER_RELAXED,
+        ))
+    }
 }
 
 impl LocalHeap {
     /// Frequently invoked by local thread to check whether safepoint was requested
     /// from the main thread.
     #[inline]
-    pub unsafe fn Safepoint(this: *mut Self) {
-        let current = LocalHeap_AtomicThreadState::load_relaxed(&raw const (*this).state_);
-        if current.IsRunningWithSlowPathFlag() {
-            Self::SafepointSlowPath(this);
+    pub unsafe fn safepoint(this: *mut Self) {
+        let current = AtomicThreadState::load_relaxed(&raw const (*this).state);
+        if current.is_running_with_slow_path_flag() {
+            Self::safepoint_slow_path(this);
         }
     }
 
     #[inline]
-    pub unsafe fn handles(this: *mut Self) -> *mut LocalHandles { (*this).handles_.get() }
+    pub unsafe fn handles(this: *mut Self) -> *mut LocalHandles { (*this).handles.get() }
 
     #[inline]
-    pub unsafe fn NewPersistentHandle_FieldType(
+    pub unsafe fn new_persistent_handle<T: Copy, T_2: Copy>(this: *mut Self, object: T) -> Handle<T_2>
+    where
+        PersistentHandles: NewHandle<T, T_2>,
+    {
+        if !(*this).persistent_handles.to_bool() {
+            Self::ensure_persistent_handles(this);
+        }
+        <PersistentHandles as NewHandle<T, T_2>>::new_handle((*this).persistent_handles.arrow(), object)
+    }
+
+    #[inline]
+    pub unsafe fn new_persistent_handle_object_direct_handle<T: Copy>(
         this: *mut Self,
-        object: internal_Tagged_c3d49<FieldType, Tagged_Object>,
-    ) -> Handle<FieldType> {
-        if !(*this).persistent_handles_.to_bool() {
-            Self::EnsurePersistentHandles(this);
-        }
-        PersistentHandles::NewHandle_FieldType((*this).persistent_handles_.op_arrow(), object)
+        object: DirectHandle<T>,
+    ) -> Handle<T> {
+        Self::new_persistent_handle::<Tagged<T>, T>(this, object.deref())
     }
 
     #[inline]
-    pub unsafe fn NewPersistentHandle_HeapObject(this: *mut Self, object: Tagged_HeapObject) -> Handle<HeapObject> {
-        if !(*this).persistent_handles_.to_bool() {
-            Self::EnsurePersistentHandles(this);
-        }
-        PersistentHandles::NewHandle_HeapObject((*this).persistent_handles_.op_arrow(), object)
+    pub unsafe fn new_persistent_handle_object<T: Copy>(this: *mut Self, object: Handle<T>) -> Handle<T> {
+        Self::new_persistent_handle::<Tagged<T>, T>(this, object.deref())
     }
 
     #[inline]
-    pub unsafe fn NewPersistentHandle_Object(this: *mut Self, object: Tagged_Object) -> Handle<Object> {
-        if !(*this).persistent_handles_.to_bool() {
-            Self::EnsurePersistentHandles(this);
+    pub unsafe fn new_persistent_maybe_handle<T: Copy>(
+        this: *mut Self,
+        maybe_handle: MaybeHandle<T>,
+    ) -> MaybeHandle<T> {
+        let mut handle = DirectHandle::<T>::new();
+        if maybe_handle.to_handle_direct_handle(&raw mut handle) {
+            return MaybeHandle::from_handle::<T>(Self::new_persistent_handle_object_direct_handle::<T>(this, handle));
         }
-        PersistentHandles::NewHandle_Object((*this).persistent_handles_.op_arrow(), object)
+        MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE)
+    }
+
+    /// Allocate an uninitialized object.
+    pub unsafe fn allocate_raw_with<const MODE: u32>(
+        this: *mut Self,
+        mut object_size: i32,
+        type_: AllocationType,
+        origin: AllocationOrigin,
+        alignment: AllocationAlignment,
+        hint: AllocationHint,
+    ) -> TaggedHeapObject {
+        object_size = object_size;
+        HeapAllocator::allocate_raw_with::<MODE>(
+            &raw mut (*this).heap_allocator,
+            object_size,
+            type_,
+            origin,
+            alignment,
+            hint,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn park_and_execute_callback<Callback: Copy>(this: *mut Self, callback: Callback)
+    where
+        Callback: Call_2,
+    {
+        rt::scoped!(ParkedScope, parked = ParkedScope::new(this));
+        // Provide the parked scope as a witness, if the callback expects it.
+        <Callback as Call_2>::call(&raw const callback);
+    }
+
+    #[inline(always)]
+    pub unsafe fn park_and_execute_callback_2<Callback: Copy>(this: *mut Self, callback: Callback)
+    where
+        Callback: Call,
+    {
+        rt::scoped!(ParkedScope, parked = ParkedScope::new(this));
+        // Provide the parked scope as a witness, if the callback expects it.
+        <Callback as Call>::call(&raw const callback, &raw const parked);
+    }
+
+    #[inline(always)]
+    pub unsafe fn park_and_execute_callback_test_body_closure<Callback: Copy>(this: *mut Self, callback: Callback) {
+        rt::scoped!(ParkedScope, parked = ParkedScope::new(this));
+        // Provide the parked scope as a witness, if the callback expects it.
+    }
+
+    #[inline(always)]
+    pub unsafe fn execute_with_stack_marker<Callback: Copy>(this: *mut Self, callback: Callback)
+    where
+        Stack: SetMarkerAndCallback_2<Callback> + SetMarkerForBackgroundThreadAndCallback<Callback>,
+    {
+        if Self::is_main_thread(this) {
+            <Stack as SetMarkerAndCallback_2<Callback>>::set_marker_and_callback(
+                Heap::stack(Self::heap(this)),
+                callback,
+            );
+        } else {
+            <Stack as SetMarkerForBackgroundThreadAndCallback<Callback>>::set_marker_for_background_thread_and_callback(
+                Heap::stack(Self::heap(this)),
+                ThreadId::current().to_integer(),
+                callback,
+            );
+        }
+    }
+
+    /// Execute the callback while the local heap is parked. All threads must
+    /// always park via these methods, not directly with `ParkedScope`.
+    /// The callback must be a callable object, expecting either no parameters or a
+    /// const ParkedScope&, which serves as a witness for parking. The first
+    /// variant checks if we are on the main thread or not. Use the other two
+    /// variants if this already known.
+    #[inline(always)]
+    pub unsafe fn execute_while_parked<Callback: Copy>(this: *mut Self, callback: Callback)
+    where
+        Stack: SetMarkerAndCallback_2<ExecuteWhileParkedClosure<Callback>>
+            + SetMarkerForBackgroundThreadAndCallback<ExecuteWhileParkedClosure<Callback>>,
+    {
+        Self::execute_with_stack_marker::<ExecuteWhileParkedClosure<Callback>>(
+            this,
+            ExecuteWhileParkedClosure::<Callback> { this_: this, callback },
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn execute_main_thread_while_parked<Callback: Copy>(this: *mut Self, callback: Callback)
+    where
+        Stack: SetMarkerAndCallback<Callback, ExecuteMainThreadWhileParkedClosure<Callback>>,
+    {
+        <Stack as SetMarkerAndCallback<Callback, ExecuteMainThreadWhileParkedClosure<Callback>>>::set_marker_and_callback(Heap::stack(Self::heap(this)), ExecuteMainThreadWhileParkedClosure::<Callback> { this_: this, callback });
+    }
+
+    #[inline(always)]
+    pub unsafe fn execute_background_thread_while_parked<Callback: Copy>(this: *mut Self, callback: Callback)
+    where
+        Stack: SetMarkerForBackgroundThreadAndCallback_2<Callback, ExecuteBackgroundThreadWhileParkedClosure<Callback>>,
+    {
+        <Stack as SetMarkerForBackgroundThreadAndCallback_2<
+            Callback,
+            ExecuteBackgroundThreadWhileParkedClosure<Callback>,
+        >>::set_marker_for_background_thread_and_callback(
+            Heap::stack(Self::heap(this)),
+            ThreadId::current().to_integer(),
+            ExecuteBackgroundThreadWhileParkedClosure::<Callback> { this_: this, callback },
+        );
     }
 
     #[inline]
-    pub unsafe fn NewPersistentHandle_Smi(this: *mut Self, object: Tagged_Smi) -> Handle<Smi> {
-        if !(*this).persistent_handles_.to_bool() {
-            Self::EnsurePersistentHandles(this);
-        }
-        PersistentHandles::NewHandle_Smi((*this).persistent_handles_.op_arrow(), object)
-    }
-
-    #[inline]
-    pub unsafe fn NewPersistentMaybeHandle_3424(
+    pub unsafe fn new_persistent_maybe_handle_shared_function_info(
         this: *mut Self,
         maybe_handle: MaybeDirectHandle<SharedFunctionInfo>,
     ) -> MaybeHandle<SharedFunctionInfo> {
         let mut handle = DirectHandle::<SharedFunctionInfo>::new();
-        if maybe_handle.internal_ToHandle_T_const_282_87837(&raw mut handle) {
-            return MaybeHandle::<SharedFunctionInfo>::new_T_39::<SharedFunctionInfo>(
-                Self::internal_NewPersistentHandle_T_99_9018f::<SharedFunctionInfo>(this, handle),
-            );
+        if maybe_handle.to_handle(&raw mut handle) {
+            return MaybeHandle::from_handle::<SharedFunctionInfo>(Self::new_persistent_handle_object_direct_handle::<
+                SharedFunctionInfo,
+            >(this, handle));
         }
-        MaybeHandle::<SharedFunctionInfo>::new_NullMaybeHandleType(kNullMaybeHandle)
+        MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE)
     }
 
     #[inline]
-    pub unsafe fn IsRetryOfFailedAllocation(this: *const Self) -> bool { (*this).allocation_failed_ }
+    pub unsafe fn is_retry_of_failed_allocation(this: *const Self) -> bool { (*this).allocation_failed }
 
     #[inline]
-    pub unsafe fn SetRetryOfFailedAllocation(this: *mut Self, value: bool) { (*this).allocation_failed_ = value; }
+    pub unsafe fn set_retry_of_failed_allocation(this: *mut Self, value: bool) { (*this).allocation_failed = value; }
 
     #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap_ }
+    pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap }
 
     #[inline]
-    pub unsafe fn AsHeap(this: *const Self) -> *mut Heap { Self::heap(this) }
+    pub unsafe fn as_heap(this: *const Self) -> *mut Heap { Self::heap(this) }
 
     #[inline]
-    pub unsafe fn marking_barrier(this: *mut Self) -> *mut MarkingBarrier { (*this).marking_barrier_.get() }
+    pub unsafe fn marking_barrier(this: *mut Self) -> *mut MarkingBarrier { (*this).marking_barrier.get() }
 
     /// Fetches a pointer to the current LocalHeap from the TLS variable or returns
     /// nullptr if not set.
     #[inline(always)]
-    pub unsafe fn TryGetCurrent() -> *mut Self {
+    pub unsafe fn try_get_current() -> *mut Self {
         // Fetches a pointer to the current LocalHeap from the TLS variable or returns
         // nullptr if not set.
-        *g_current_local_heap_.p()
+        *G_CURRENT_LOCAL_HEAP.p()
     }
 
     /// Fetches a pointer to the current LocalHeap from the TLS variable. DHECKs
     /// that LocalHeap is non-null.
     #[inline]
-    pub unsafe fn Current() -> *mut Self {
-        let local_heap = Self::TryGetCurrent();
+    pub unsafe fn current() -> *mut Self {
+        let local_heap = Self::try_get_current();
         local_heap
     }
 
     #[inline]
-    pub unsafe fn is_main_thread(this: *const Self) -> bool { (*this).is_main_thread_ }
+    pub unsafe fn is_main_thread(this: *const Self) -> bool { (*this).is_main_thread }
 
     #[inline]
     pub unsafe fn is_main_thread_for(this: *const Self, heap: *mut Heap) -> bool {
-        Self::is_main_thread(this) && (*this).heap_ == heap
+        Self::is_main_thread(this) && (*this).heap == heap
     }
 
     #[inline]
-    pub unsafe fn read_only_space(this: *mut Self) -> *mut ReadOnlySpace { Heap::read_only_space((*this).heap_) }
+    pub unsafe fn read_only_space(this: *mut Self) -> *mut ReadOnlySpace { Heap::read_only_space((*this).heap) }
 
     #[inline]
-    pub unsafe fn allocator(this: *mut Self) -> *mut HeapAllocator { &raw mut (*this).heap_allocator_ }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHeap_ThreadState {
-    pub raw_state_: u8,
-}
-
-impl LocalHeap_ThreadState {
-    #[inline]
-    pub unsafe fn Parked() -> Self { Self::new(BitField_bool_0_1_u8::base_kMask_b9260) }
+    pub unsafe fn allocator(this: *mut Self) -> *mut HeapAllocator { &raw mut (*this).heap_allocator }
 
     #[inline]
-    pub unsafe fn Running() -> Self { Self::new(0) }
-
-    #[inline]
-    pub unsafe fn IsRunning(self) -> bool {
-        !BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_b9260 }>(self.raw_state_)
-    }
-
-    #[inline]
-    pub unsafe fn SetRunning(self) -> Self { Self::new(self.raw_state_ & !BitField_bool_0_1_u8::base_kMask_b9260) }
-
-    #[inline]
-    pub unsafe fn IsParked(self) -> bool {
-        BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_b9260 }>(self.raw_state_)
-    }
-
-    #[inline]
-    pub unsafe fn SetParked(self) -> Self { Self::new(BitField_bool_0_1_u8::base_kMask_b9260 | self.raw_state_) }
-
-    #[inline]
-    pub unsafe fn IsSafepointRequested(self) -> bool {
-        BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(self.raw_state_)
-    }
-
-    #[inline]
-    pub unsafe fn IsCollectionRequested(self) -> bool {
-        BitField_bool_2_1_u8::base_decode_u8_9a98b::<{ BitField_bool_2_1_u8::base_kMask_4746c }>(self.raw_state_)
-    }
-
-    #[inline]
-    pub unsafe fn IsRunningWithSlowPathFlag(self) -> bool {
-        self.IsRunning()
-            && (self.raw_state_ as i32
-                & (BitField_bool_1_1_u8::base_kMask_66d35 as i32 | BitField_bool_2_1_u8::base_kMask_4746c as i32))
-                != 0
-    }
-
-    #[inline]
-    pub unsafe fn new(value: u8) -> Self { Self { raw_state_: value } }
-
-    #[inline]
-    pub unsafe fn raw(self) -> u8 { self.raw_state_ }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LocalHeap_AtomicThreadState {
-    pub raw_state_: atomic_u8,
-}
-
-impl LocalHeap_AtomicThreadState {
-    #[inline]
-    pub unsafe fn new(state: LocalHeap_ThreadState) -> Self {
-        Self { raw_state_: atomic_u8::__Cr_new_T_c444d(state.raw()) }
-    }
-
-    #[inline]
-    pub unsafe fn CompareExchangeStrong(
-        this: *mut Self,
-        expected: *mut LocalHeap_ThreadState,
-        updated: LocalHeap_ThreadState,
-    ) -> bool {
-        <__Cr___atomic_base_65f19<u8>>::compare_exchange_strong(
-            &raw mut (*this).raw_state_.base.base,
-            &raw mut (*expected).raw_state_,
-            updated.raw(),
-            memory_order_seq_cst,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn CompareExchangeWeak(
-        this: *mut Self,
-        expected: *mut LocalHeap_ThreadState,
-        updated: LocalHeap_ThreadState,
-    ) -> bool {
-        <__Cr___atomic_base_65f19<u8>>::compare_exchange_weak(
-            &raw mut (*this).raw_state_.base.base,
-            &raw mut (*expected).raw_state_,
-            updated.raw(),
-            memory_order_seq_cst,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn SetParked(this: *mut Self) -> LocalHeap_ThreadState {
-        LocalHeap_ThreadState::new(__Cr___atomic_base_b8bb1::<u8>::fetch_or(
-            &raw mut (*this).raw_state_.base,
-            BitField_bool_0_1_u8::base_kMask_b9260,
-            memory_order_seq_cst,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn SetSafepointRequested(this: *mut Self) -> LocalHeap_ThreadState {
-        LocalHeap_ThreadState::new(__Cr___atomic_base_b8bb1::<u8>::fetch_or(
-            &raw mut (*this).raw_state_.base,
-            BitField_bool_1_1_u8::base_kMask_66d35,
-            memory_order_seq_cst,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn ClearSafepointRequested(this: *mut Self) -> LocalHeap_ThreadState {
-        LocalHeap_ThreadState::new(__Cr___atomic_base_b8bb1::<u8>::fetch_and(
-            &raw mut (*this).raw_state_.base,
-            !BitField_bool_1_1_u8::base_kMask_66d35,
-            memory_order_seq_cst,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn SetCollectionRequested(this: *mut Self) -> LocalHeap_ThreadState {
-        LocalHeap_ThreadState::new(__Cr___atomic_base_b8bb1::<u8>::fetch_or(
-            &raw mut (*this).raw_state_.base,
-            BitField_bool_2_1_u8::base_kMask_4746c,
-            memory_order_seq_cst,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn ClearCollectionRequested(this: *mut Self) -> LocalHeap_ThreadState {
-        LocalHeap_ThreadState::new(__Cr___atomic_base_b8bb1::<u8>::fetch_and(
-            &raw mut (*this).raw_state_.base,
-            !BitField_bool_2_1_u8::base_kMask_4746c,
-            memory_order_seq_cst,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn load_relaxed(this: *const Self) -> LocalHeap_ThreadState {
-        LocalHeap_ThreadState::new(<__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).raw_state_.base.base,
-            memory_order_relaxed,
-        ))
-    }
-}
-
-impl LocalHeap {
-    #[inline]
-    pub unsafe fn Park(this: *mut Self) {
-        let mut expected = LocalHeap_ThreadState::Running();
-        if !LocalHeap_AtomicThreadState::CompareExchangeWeak(
-            &raw mut (*this).state_,
+    pub unsafe fn park(this: *mut Self) {
+        let mut expected = LocalHeapThreadState::running();
+        if !AtomicThreadState::compare_exchange_weak(
+            &raw mut (*this).state,
             &raw mut expected,
-            LocalHeap_ThreadState::Parked(),
+            LocalHeapThreadState::parked(),
         ) {
-            Self::ParkSlowPath(this);
+            Self::park_slow_path(this);
         }
     }
 
     #[inline]
-    pub unsafe fn Unpark(this: *mut Self) {
-        let mut expected = LocalHeap_ThreadState::Parked();
-        if !LocalHeap_AtomicThreadState::CompareExchangeWeak(
-            &raw mut (*this).state_,
+    pub unsafe fn unpark(this: *mut Self) {
+        let mut expected = LocalHeapThreadState::parked();
+        if !AtomicThreadState::compare_exchange_weak(
+            &raw mut (*this).state,
             &raw mut expected,
-            LocalHeap_ThreadState::Running(),
+            LocalHeapThreadState::running(),
         ) {
-            Self::UnparkSlowPath(this);
+            Self::unpark_slow_path(this);
         }
     }
+}
+
+impl rt::Destroy for LocalHeap {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LocalHeap) { LocalHeap::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetCurrentLocalHeapScope {
-    pub saved_local_heap_: *mut LocalHeap,
+    pub saved_local_heap: *mut LocalHeap,
 }
 
 impl rt::Destroy for SetCurrentLocalHeapScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetCurrentLocalHeapScope) { SetCurrentLocalHeapScope::dtor(this) }
+    unsafe fn destroy(this: *mut SetCurrentLocalHeapScope) { SetCurrentLocalHeapScope::destroy(this) }
+}
+
+impl LocalHeap {
+    #[inline]
+    pub unsafe fn api_private_symbol_table(this: *mut Self) -> Tagged<RegisteredSymbolTable> {
+        Heap::api_private_symbol_table(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn api_symbol_table(this: *mut Self) -> Tagged<RegisteredSymbolTable> {
+        Heap::api_symbol_table(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn arguments_iterator_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::arguments_iterator_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn array_buffer_detaching_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::array_buffer_detaching_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn array_buffer_mutable_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::array_buffer_mutable_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn array_from_async_array_like_on_fulfilled_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::array_from_async_array_like_on_fulfilled_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn array_from_async_array_like_on_rejected_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::array_from_async_array_like_on_rejected_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn array_from_async_iterable_on_fulfilled_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::array_from_async_iterable_on_fulfilled_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn array_from_async_iterable_on_rejected_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::array_from_async_iterable_on_rejected_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn array_iterator_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::array_iterator_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn array_length_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::array_length_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn array_species_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::array_species_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_disposable_stack_on_fulfilled_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::async_disposable_stack_on_fulfilled_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_disposable_stack_on_rejected_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::async_disposable_stack_on_rejected_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_dispose_from_sync_dispose_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::async_dispose_from_sync_dispose_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_from_sync_iterator_close_sync_and_rethrow_shared_fun(
+        this: *mut Self,
+    ) -> Tagged<SharedFunctionInfo> {
+        Heap::async_from_sync_iterator_close_sync_and_rethrow_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_function_await_reject_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::async_function_await_reject_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_function_await_resolve_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::async_function_await_resolve_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_generator_await_reject_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::async_generator_await_reject_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_generator_await_resolve_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::async_generator_await_resolve_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_generator_return_closed_reject_closure_shared_fun(
+        this: *mut Self,
+    ) -> Tagged<SharedFunctionInfo> {
+        Heap::async_generator_return_closed_reject_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_generator_return_closed_resolve_closure_shared_fun(
+        this: *mut Self,
+    ) -> Tagged<SharedFunctionInfo> {
+        Heap::async_generator_return_closed_resolve_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_generator_return_resolve_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::async_generator_return_resolve_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_generator_yield_with_await_resolve_closure_shared_fun(
+        this: *mut Self,
+    ) -> Tagged<SharedFunctionInfo> {
+        Heap::async_generator_yield_with_await_resolve_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_iterator_prototype_async_dispose_resolve_closure_shared_fun(
+        this: *mut Self,
+    ) -> Tagged<SharedFunctionInfo> {
+        Heap::async_iterator_prototype_async_dispose_resolve_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn async_iterator_value_unwrap_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::async_iterator_value_unwrap_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn basic_block_profiling_data(this: *mut Self) -> Tagged<ArrayList> {
+        Heap::basic_block_profiling_data(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn bound_function_length_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::bound_function_length_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn bound_function_name_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::bound_function_name_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn builtins_constants_table(this: *mut Self) -> Tagged<FixedArray> {
+        Heap::builtins_constants_table(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn cached_bigint_divisor(this: *mut Self) -> TaggedObject {
+        Heap::cached_bigint_divisor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn construct_stub_create_deopt_pc_offset(this: *mut Self) -> TaggedSmi {
+        Heap::construct_stub_create_deopt_pc_offset(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn construct_stub_invoke_deopt_pc_offset(this: *mut Self) -> TaggedSmi {
+        Heap::construct_stub_invoke_deopt_pc_offset(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn current_microtask(this: *mut Self) -> TaggedHeapObject { Heap::current_microtask(Self::heap(this)) }
+
+    #[inline]
+    pub unsafe fn deopt_pc_offset_after_adapt_shadow_stack(this: *mut Self) -> TaggedSmi {
+        Heap::deopt_pc_offset_after_adapt_shadow_stack(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn detached_contexts(this: *mut Self) -> Tagged<WeakArrayList> {
+        Heap::detached_contexts(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn double_string_cache(this: *mut Self) -> Tagged<DoubleStringCache> {
+        Heap::double_string_cache(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn empty_protected_fixed_array(this: *mut Self) -> Tagged<ProtectedFixedArray> {
+        Heap::empty_protected_fixed_array(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn empty_protected_weak_fixed_array(this: *mut Self) -> Tagged<ProtectedWeakFixedArray> {
+        Heap::empty_protected_weak_fixed_array(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn empty_script(this: *mut Self) -> Tagged<Script> { Heap::empty_script(Self::heap(this)) }
+
+    #[inline]
+    pub unsafe fn empty_trusted_byte_array(this: *mut Self) -> Tagged<TrustedByteArray> {
+        Heap::empty_trusted_byte_array(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn empty_trusted_fixed_array(this: *mut Self) -> Tagged<TrustedFixedArray> {
+        Heap::empty_trusted_fixed_array(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn empty_trusted_weak_fixed_array(this: *mut Self) -> Tagged<TrustedWeakFixedArray> {
+        Heap::empty_trusted_weak_fixed_array(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn empty_wasm_dispatch_table(this: *mut Self) -> Tagged<WasmDispatchTable> {
+        Heap::empty_wasm_dispatch_table(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn error_stack_getter_fun_template(this: *mut Self) -> Tagged<FunctionTemplateInfo> {
+        Heap::error_stack_getter_fun_template(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn error_stack_setter_fun_template(this: *mut Self) -> Tagged<FunctionTemplateInfo> {
+        Heap::error_stack_setter_fun_template(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn feedback_vectors_for_profiling_tools(this: *mut Self) -> TaggedObject {
+        Heap::feedback_vectors_for_profiling_tools(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn function_length_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::function_length_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn function_name_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::function_name_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn function_prototype_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::function_prototype_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn functions_marked_for_disabled_eager_inlining(this: *mut Self) -> TaggedObject {
+        Heap::functions_marked_for_disabled_eager_inlining(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn functions_marked_for_manual_optimization(this: *mut Self) -> TaggedObject {
+        Heap::functions_marked_for_manual_optimization(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn interpreter_entry_return_pc_offset(this: *mut Self) -> TaggedSmi {
+        Heap::interpreter_entry_return_pc_offset(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn is_concat_spreadable_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::is_concat_spreadable_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn js_to_wasm_wrappers(this: *mut Self) -> Tagged<ProtectedWeakFixedArray> {
+        Heap::js_to_wasm_wrappers(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn last_debugging_id(this: *mut Self) -> TaggedSmi { Heap::last_debugging_id(Self::heap(this)) }
+
+    #[inline]
+    pub unsafe fn last_script_id(this: *mut Self) -> TaggedSmi { Heap::last_script_id(Self::heap(this)) }
+
+    #[inline]
+    pub unsafe fn last_stack_trace_id(this: *mut Self) -> TaggedSmi { Heap::last_stack_trace_id(Self::heap(this)) }
+
+    #[inline]
+    pub unsafe fn lazy_closure_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::lazy_closure_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn locals_block_list_cache(this: *mut Self) -> TaggedHeapObject {
+        Heap::locals_block_list_cache(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn map_iterator_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::map_iterator_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn materialized_objects(this: *mut Self) -> Tagged<FixedArray> {
+        Heap::materialized_objects(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn mega_dom_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::mega_dom_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn message_listeners(this: *mut Self) -> Tagged<ArrayList> { Heap::message_listeners(Self::heap(this)) }
+
+    #[inline]
+    pub unsafe fn module_namespace_property_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::module_namespace_property_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn next_cached_bigint_divisor(this: *mut Self) -> TaggedObject {
+        Heap::next_cached_bigint_divisor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn next_template_serial_number(this: *mut Self) -> TaggedSmi {
+        Heap::next_template_serial_number(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn no_date_time_configuration_change_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::no_date_time_configuration_change_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn no_elements_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::no_elements_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn no_profiling_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::no_profiling_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn no_undetectable_objects_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::no_undetectable_objects_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn number_string_not_regexp_like_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::number_string_not_regexp_like_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_all_resolve_element_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_all_resolve_element_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_all_settled_reject_element_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_all_settled_reject_element_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_all_settled_resolve_element_closure_shared_fun(
+        this: *mut Self,
+    ) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_all_settled_resolve_element_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_any_reject_element_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_any_reject_element_closure_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_capability_default_reject_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_capability_default_reject_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_capability_default_resolve_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_capability_default_resolve_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_catch_finally_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_catch_finally_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_get_capabilities_executor_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_get_capabilities_executor_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_hook_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::promise_hook_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_resolve_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::promise_resolve_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_species_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::promise_species_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_then_finally_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_then_finally_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_then_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::promise_then_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_thrower_finally_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_thrower_finally_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn promise_value_thunk_finally_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::promise_value_thunk_finally_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn proxy_revoke_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::proxy_revoke_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn public_symbol_table(this: *mut Self) -> Tagged<RegisteredSymbolTable> {
+        Heap::public_symbol_table(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn regexp_match_global_atom_cache(this: *mut Self) -> Tagged<FixedArray> {
+        Heap::regexp_match_global_atom_cache(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn regexp_multiple_cache(this: *mut Self) -> Tagged<FixedArray> {
+        Heap::regexp_multiple_cache(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn regexp_species_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::regexp_species_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn regexp_split_cache(this: *mut Self) -> Tagged<FixedArray> {
+        Heap::regexp_split_cache(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn script_list(this: *mut Self) -> Tagged<WeakArrayList> { Heap::script_list(Self::heap(this)) }
+
+    #[inline]
+    pub unsafe fn serialized_global_proxy_sizes(this: *mut Self) -> Tagged<FixedArray> {
+        Heap::serialized_global_proxy_sizes(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn serialized_objects(this: *mut Self) -> TaggedHeapObject { Heap::serialized_objects(Self::heap(this)) }
+
+    #[inline]
+    pub unsafe fn set_iterator_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::set_iterator_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn shadow_realm_import_value_fulfilled_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::shadow_realm_import_value_fulfilled_shared_fun(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn shared_wasm_memories(this: *mut Self) -> Tagged<WeakArrayList> {
+        Heap::shared_wasm_memories(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn smi_string_cache(this: *mut Self) -> Tagged<SmiStringCache> {
+        Heap::smi_string_cache(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn source_text_module_execute_async_module_fulfilled_sfi(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::source_text_module_execute_async_module_fulfilled_sfi(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn source_text_module_execute_async_module_rejected_sfi(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        Heap::source_text_module_execute_async_module_rejected_sfi(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn string_iterator_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::string_iterator_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn string_length_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::string_length_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn string_length_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::string_length_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn string_split_cache(this: *mut Self) -> Tagged<FixedArray> {
+        Heap::string_split_cache(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn string_wrapper_to_primitive_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::string_wrapper_to_primitive_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn typed_array_species_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        Heap::typed_array_species_protector(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn value_unavailable_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::value_unavailable_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn wasm_canonical_rtts(this: *mut Self) -> Tagged<WeakFixedArray> {
+        Heap::wasm_canonical_rtts(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn wasm_shared_canonical_rtts(this: *mut Self) -> Tagged<WeakFixedArray> {
+        Heap::wasm_shared_canonical_rtts(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn weak_refs_keep_during_job(this: *mut Self) -> TaggedHeapObject {
+        Heap::weak_refs_keep_during_job(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn wrapped_function_length_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::wrapped_function_length_accessor(Self::heap(this))
+    }
+
+    #[inline]
+    pub unsafe fn wrapped_function_name_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        Heap::wrapped_function_name_accessor(Self::heap(this))
+    }
+}
+
+impl ApiPrivateSymbolTable for LocalHeap {
+    #[inline(always)]
+    unsafe fn api_private_symbol_table(this: *mut Self) -> Tagged<RegisteredSymbolTable> {
+        LocalHeap::api_private_symbol_table(this)
+    }
+}
+
+impl ApiSymbolTable for LocalHeap {
+    #[inline(always)]
+    unsafe fn api_symbol_table(this: *mut Self) -> Tagged<RegisteredSymbolTable> { LocalHeap::api_symbol_table(this) }
+}
+
+impl ArgumentsIteratorAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn arguments_iterator_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::arguments_iterator_accessor(this)
+    }
+}
+
+impl ArrayBufferDetachingProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn array_buffer_detaching_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::array_buffer_detaching_protector(this)
+    }
+}
+
+impl ArrayBufferMutableProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn array_buffer_mutable_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::array_buffer_mutable_protector(this)
+    }
+}
+
+impl ArrayFromAsyncArrayLikeOnFulfilledSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn array_from_async_array_like_on_fulfilled_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::array_from_async_array_like_on_fulfilled_shared_fun(this)
+    }
+}
+
+impl ArrayFromAsyncArrayLikeOnRejectedSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn array_from_async_array_like_on_rejected_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::array_from_async_array_like_on_rejected_shared_fun(this)
+    }
+}
+
+impl ArrayFromAsyncIterableOnFulfilledSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn array_from_async_iterable_on_fulfilled_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::array_from_async_iterable_on_fulfilled_shared_fun(this)
+    }
+}
+
+impl ArrayFromAsyncIterableOnRejectedSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn array_from_async_iterable_on_rejected_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::array_from_async_iterable_on_rejected_shared_fun(this)
+    }
+}
+
+impl ArrayIteratorProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn array_iterator_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::array_iterator_protector(this)
+    }
+}
+
+impl ArrayLengthAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn array_length_accessor(this: *mut Self) -> Tagged<AccessorInfo> { LocalHeap::array_length_accessor(this) }
+}
+
+impl ArraySpeciesProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn array_species_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::array_species_protector(this)
+    }
+}
+
+impl AsyncDisposableStackOnFulfilledSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_disposable_stack_on_fulfilled_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_disposable_stack_on_fulfilled_shared_fun(this)
+    }
+}
+
+impl AsyncDisposableStackOnRejectedSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_disposable_stack_on_rejected_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_disposable_stack_on_rejected_shared_fun(this)
+    }
+}
+
+impl AsyncDisposeFromSyncDisposeSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_dispose_from_sync_dispose_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_dispose_from_sync_dispose_shared_fun(this)
+    }
+}
+
+impl AsyncFromSyncIteratorCloseSyncAndRethrowSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_from_sync_iterator_close_sync_and_rethrow_shared_fun(
+        this: *mut Self,
+    ) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_from_sync_iterator_close_sync_and_rethrow_shared_fun(this)
+    }
+}
+
+impl AsyncFunctionAwaitRejectClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_function_await_reject_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_function_await_reject_closure_shared_fun(this)
+    }
+}
+
+impl AsyncFunctionAwaitResolveClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_function_await_resolve_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_function_await_resolve_closure_shared_fun(this)
+    }
+}
+
+impl AsyncGeneratorAwaitRejectClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_generator_await_reject_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_generator_await_reject_closure_shared_fun(this)
+    }
+}
+
+impl AsyncGeneratorAwaitResolveClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_generator_await_resolve_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_generator_await_resolve_closure_shared_fun(this)
+    }
+}
+
+impl AsyncGeneratorReturnClosedRejectClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_generator_return_closed_reject_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_generator_return_closed_reject_closure_shared_fun(this)
+    }
+}
+
+impl AsyncGeneratorReturnClosedResolveClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_generator_return_closed_resolve_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_generator_return_closed_resolve_closure_shared_fun(this)
+    }
+}
+
+impl AsyncGeneratorReturnResolveClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_generator_return_resolve_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_generator_return_resolve_closure_shared_fun(this)
+    }
+}
+
+impl AsyncGeneratorYieldWithAwaitResolveClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_generator_yield_with_await_resolve_closure_shared_fun(
+        this: *mut Self,
+    ) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_generator_yield_with_await_resolve_closure_shared_fun(this)
+    }
+}
+
+impl AsyncIteratorPrototypeAsyncDisposeResolveClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_iterator_prototype_async_dispose_resolve_closure_shared_fun(
+        this: *mut Self,
+    ) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_iterator_prototype_async_dispose_resolve_closure_shared_fun(this)
+    }
+}
+
+impl AsyncIteratorValueUnwrapSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn async_iterator_value_unwrap_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::async_iterator_value_unwrap_shared_fun(this)
+    }
+}
+
+impl BasicBlockProfilingData for LocalHeap {
+    #[inline(always)]
+    unsafe fn basic_block_profiling_data(this: *mut Self) -> Tagged<ArrayList> {
+        LocalHeap::basic_block_profiling_data(this)
+    }
+}
+
+impl BoundFunctionLengthAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn bound_function_length_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::bound_function_length_accessor(this)
+    }
+}
+
+impl BoundFunctionNameAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn bound_function_name_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::bound_function_name_accessor(this)
+    }
+}
+
+impl BuiltinsConstantsTable for LocalHeap {
+    #[inline(always)]
+    unsafe fn builtins_constants_table(this: *mut Self) -> Tagged<FixedArray> {
+        LocalHeap::builtins_constants_table(this)
+    }
+}
+
+impl CachedBigintDivisor for LocalHeap {
+    #[inline(always)]
+    unsafe fn cached_bigint_divisor(this: *mut Self) -> TaggedObject { LocalHeap::cached_bigint_divisor(this) }
+}
+
+impl ConstructStubCreateDeoptPcOffset for LocalHeap {
+    #[inline(always)]
+    unsafe fn construct_stub_create_deopt_pc_offset(this: *mut Self) -> TaggedSmi {
+        LocalHeap::construct_stub_create_deopt_pc_offset(this)
+    }
+}
+
+impl ConstructStubInvokeDeoptPcOffset for LocalHeap {
+    #[inline(always)]
+    unsafe fn construct_stub_invoke_deopt_pc_offset(this: *mut Self) -> TaggedSmi {
+        LocalHeap::construct_stub_invoke_deopt_pc_offset(this)
+    }
+}
+
+impl CurrentMicrotask for LocalHeap {
+    #[inline(always)]
+    unsafe fn current_microtask(this: *mut Self) -> TaggedHeapObject { LocalHeap::current_microtask(this) }
+}
+
+impl DeoptPcOffsetAfterAdaptShadowStack for LocalHeap {
+    #[inline(always)]
+    unsafe fn deopt_pc_offset_after_adapt_shadow_stack(this: *mut Self) -> TaggedSmi {
+        LocalHeap::deopt_pc_offset_after_adapt_shadow_stack(this)
+    }
+}
+
+impl DetachedContexts for LocalHeap {
+    #[inline(always)]
+    unsafe fn detached_contexts(this: *mut Self) -> Tagged<WeakArrayList> { LocalHeap::detached_contexts(this) }
+}
+
+impl heap::DoubleStringCache for LocalHeap {
+    #[inline(always)]
+    unsafe fn double_string_cache(this: *mut Self) -> Tagged<DoubleStringCache> { LocalHeap::double_string_cache(this) }
+}
+
+impl EmptyProtectedFixedArray for LocalHeap {
+    #[inline(always)]
+    unsafe fn empty_protected_fixed_array(this: *mut Self) -> Tagged<ProtectedFixedArray> {
+        LocalHeap::empty_protected_fixed_array(this)
+    }
+}
+
+impl EmptyProtectedWeakFixedArray for LocalHeap {
+    #[inline(always)]
+    unsafe fn empty_protected_weak_fixed_array(this: *mut Self) -> Tagged<ProtectedWeakFixedArray> {
+        LocalHeap::empty_protected_weak_fixed_array(this)
+    }
+}
+
+impl EmptyScript for LocalHeap {
+    #[inline(always)]
+    unsafe fn empty_script(this: *mut Self) -> Tagged<Script> { LocalHeap::empty_script(this) }
+}
+
+impl EmptyTrustedByteArray for LocalHeap {
+    #[inline(always)]
+    unsafe fn empty_trusted_byte_array(this: *mut Self) -> Tagged<TrustedByteArray> {
+        LocalHeap::empty_trusted_byte_array(this)
+    }
+}
+
+impl EmptyTrustedFixedArray for LocalHeap {
+    #[inline(always)]
+    unsafe fn empty_trusted_fixed_array(this: *mut Self) -> Tagged<TrustedFixedArray> {
+        LocalHeap::empty_trusted_fixed_array(this)
+    }
+}
+
+impl EmptyTrustedWeakFixedArray for LocalHeap {
+    #[inline(always)]
+    unsafe fn empty_trusted_weak_fixed_array(this: *mut Self) -> Tagged<TrustedWeakFixedArray> {
+        LocalHeap::empty_trusted_weak_fixed_array(this)
+    }
+}
+
+impl EmptyWasmDispatchTable for LocalHeap {
+    #[inline(always)]
+    unsafe fn empty_wasm_dispatch_table(this: *mut Self) -> Tagged<WasmDispatchTable> {
+        LocalHeap::empty_wasm_dispatch_table(this)
+    }
+}
+
+impl ErrorStackGetterFunTemplate for LocalHeap {
+    #[inline(always)]
+    unsafe fn error_stack_getter_fun_template(this: *mut Self) -> Tagged<FunctionTemplateInfo> {
+        LocalHeap::error_stack_getter_fun_template(this)
+    }
+}
+
+impl ErrorStackSetterFunTemplate for LocalHeap {
+    #[inline(always)]
+    unsafe fn error_stack_setter_fun_template(this: *mut Self) -> Tagged<FunctionTemplateInfo> {
+        LocalHeap::error_stack_setter_fun_template(this)
+    }
+}
+
+impl FeedbackVectorsForProfilingTools for LocalHeap {
+    #[inline(always)]
+    unsafe fn feedback_vectors_for_profiling_tools(this: *mut Self) -> TaggedObject {
+        LocalHeap::feedback_vectors_for_profiling_tools(this)
+    }
+}
+
+impl FunctionLengthAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn function_length_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::function_length_accessor(this)
+    }
+}
+
+impl FunctionNameAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn function_name_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::function_name_accessor(this)
+    }
+}
+
+impl FunctionPrototypeAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn function_prototype_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::function_prototype_accessor(this)
+    }
+}
+
+impl FunctionsMarkedForDisabledEagerInlining for LocalHeap {
+    #[inline(always)]
+    unsafe fn functions_marked_for_disabled_eager_inlining(this: *mut Self) -> TaggedObject {
+        LocalHeap::functions_marked_for_disabled_eager_inlining(this)
+    }
+}
+
+impl FunctionsMarkedForManualOptimization for LocalHeap {
+    #[inline(always)]
+    unsafe fn functions_marked_for_manual_optimization(this: *mut Self) -> TaggedObject {
+        LocalHeap::functions_marked_for_manual_optimization(this)
+    }
+}
+
+impl InterpreterEntryReturnPcOffset for LocalHeap {
+    #[inline(always)]
+    unsafe fn interpreter_entry_return_pc_offset(this: *mut Self) -> TaggedSmi {
+        LocalHeap::interpreter_entry_return_pc_offset(this)
+    }
+}
+
+impl IsConcatSpreadableProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn is_concat_spreadable_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::is_concat_spreadable_protector(this)
+    }
+}
+
+impl JsToWasmWrappers for LocalHeap {
+    #[inline(always)]
+    unsafe fn js_to_wasm_wrappers(this: *mut Self) -> Tagged<ProtectedWeakFixedArray> {
+        LocalHeap::js_to_wasm_wrappers(this)
+    }
+}
+
+impl LastDebuggingId for LocalHeap {
+    #[inline(always)]
+    unsafe fn last_debugging_id(this: *mut Self) -> TaggedSmi { LocalHeap::last_debugging_id(this) }
+}
+
+impl LastScriptId for LocalHeap {
+    #[inline(always)]
+    unsafe fn last_script_id(this: *mut Self) -> TaggedSmi { LocalHeap::last_script_id(this) }
+}
+
+impl LastStackTraceId for LocalHeap {
+    #[inline(always)]
+    unsafe fn last_stack_trace_id(this: *mut Self) -> TaggedSmi { LocalHeap::last_stack_trace_id(this) }
+}
+
+impl LazyClosureAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn lazy_closure_accessor(this: *mut Self) -> Tagged<AccessorInfo> { LocalHeap::lazy_closure_accessor(this) }
+}
+
+impl LocalsBlockListCache for LocalHeap {
+    #[inline(always)]
+    unsafe fn locals_block_list_cache(this: *mut Self) -> TaggedHeapObject { LocalHeap::locals_block_list_cache(this) }
+}
+
+impl MapIteratorProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn map_iterator_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::map_iterator_protector(this)
+    }
+}
+
+impl MaterializedObjects for LocalHeap {
+    #[inline(always)]
+    unsafe fn materialized_objects(this: *mut Self) -> Tagged<FixedArray> { LocalHeap::materialized_objects(this) }
+}
+
+impl MegaDomProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn mega_dom_protector(this: *mut Self) -> Tagged<PropertyCell> { LocalHeap::mega_dom_protector(this) }
+}
+
+impl MessageListeners for LocalHeap {
+    #[inline(always)]
+    unsafe fn message_listeners(this: *mut Self) -> Tagged<ArrayList> { LocalHeap::message_listeners(this) }
+}
+
+impl ModuleNamespacePropertyAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn module_namespace_property_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::module_namespace_property_accessor(this)
+    }
+}
+
+impl NextCachedBigintDivisor for LocalHeap {
+    #[inline(always)]
+    unsafe fn next_cached_bigint_divisor(this: *mut Self) -> TaggedObject {
+        LocalHeap::next_cached_bigint_divisor(this)
+    }
+}
+
+impl NextTemplateSerialNumber for LocalHeap {
+    #[inline(always)]
+    unsafe fn next_template_serial_number(this: *mut Self) -> TaggedSmi { LocalHeap::next_template_serial_number(this) }
+}
+
+impl NoDateTimeConfigurationChangeProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn no_date_time_configuration_change_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::no_date_time_configuration_change_protector(this)
+    }
+}
+
+impl NoElementsProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn no_elements_protector(this: *mut Self) -> Tagged<PropertyCell> { LocalHeap::no_elements_protector(this) }
+}
+
+impl NoProfilingProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn no_profiling_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::no_profiling_protector(this)
+    }
+}
+
+impl NoUndetectableObjectsProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn no_undetectable_objects_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::no_undetectable_objects_protector(this)
+    }
+}
+
+impl NumberStringNotRegexpLikeProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn number_string_not_regexp_like_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::number_string_not_regexp_like_protector(this)
+    }
+}
+
+impl PromiseAllResolveElementClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_all_resolve_element_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_all_resolve_element_closure_shared_fun(this)
+    }
+}
+
+impl PromiseAllSettledRejectElementClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_all_settled_reject_element_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_all_settled_reject_element_closure_shared_fun(this)
+    }
+}
+
+impl PromiseAllSettledResolveElementClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_all_settled_resolve_element_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_all_settled_resolve_element_closure_shared_fun(this)
+    }
+}
+
+impl PromiseAnyRejectElementClosureSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_any_reject_element_closure_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_any_reject_element_closure_shared_fun(this)
+    }
+}
+
+impl PromiseCapabilityDefaultRejectSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_capability_default_reject_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_capability_default_reject_shared_fun(this)
+    }
+}
+
+impl PromiseCapabilityDefaultResolveSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_capability_default_resolve_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_capability_default_resolve_shared_fun(this)
+    }
+}
+
+impl PromiseCatchFinallySharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_catch_finally_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_catch_finally_shared_fun(this)
+    }
+}
+
+impl PromiseGetCapabilitiesExecutorSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_get_capabilities_executor_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_get_capabilities_executor_shared_fun(this)
+    }
+}
+
+impl PromiseHookProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_hook_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::promise_hook_protector(this)
+    }
+}
+
+impl PromiseResolveProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_resolve_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::promise_resolve_protector(this)
+    }
+}
+
+impl PromiseSpeciesProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_species_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::promise_species_protector(this)
+    }
+}
+
+impl PromiseThenFinallySharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_then_finally_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_then_finally_shared_fun(this)
+    }
+}
+
+impl PromiseThenProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_then_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::promise_then_protector(this)
+    }
+}
+
+impl PromiseThrowerFinallySharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_thrower_finally_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_thrower_finally_shared_fun(this)
+    }
+}
+
+impl PromiseValueThunkFinallySharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn promise_value_thunk_finally_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::promise_value_thunk_finally_shared_fun(this)
+    }
+}
+
+impl ProxyRevokeSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn proxy_revoke_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::proxy_revoke_shared_fun(this)
+    }
+}
+
+impl PublicSymbolTable for LocalHeap {
+    #[inline(always)]
+    unsafe fn public_symbol_table(this: *mut Self) -> Tagged<RegisteredSymbolTable> {
+        LocalHeap::public_symbol_table(this)
+    }
+}
+
+impl RegexpMatchGlobalAtomCache for LocalHeap {
+    #[inline(always)]
+    unsafe fn regexp_match_global_atom_cache(this: *mut Self) -> Tagged<FixedArray> {
+        LocalHeap::regexp_match_global_atom_cache(this)
+    }
+}
+
+impl RegexpMultipleCache for LocalHeap {
+    #[inline(always)]
+    unsafe fn regexp_multiple_cache(this: *mut Self) -> Tagged<FixedArray> { LocalHeap::regexp_multiple_cache(this) }
+}
+
+impl RegexpSpeciesProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn regexp_species_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::regexp_species_protector(this)
+    }
+}
+
+impl RegexpSplitCache for LocalHeap {
+    #[inline(always)]
+    unsafe fn regexp_split_cache(this: *mut Self) -> Tagged<FixedArray> { LocalHeap::regexp_split_cache(this) }
+}
+
+impl ScriptList for LocalHeap {
+    #[inline(always)]
+    unsafe fn script_list(this: *mut Self) -> Tagged<WeakArrayList> { LocalHeap::script_list(this) }
+}
+
+impl SerializedGlobalProxySizes for LocalHeap {
+    #[inline(always)]
+    unsafe fn serialized_global_proxy_sizes(this: *mut Self) -> Tagged<FixedArray> {
+        LocalHeap::serialized_global_proxy_sizes(this)
+    }
+}
+
+impl SerializedObjects for LocalHeap {
+    #[inline(always)]
+    unsafe fn serialized_objects(this: *mut Self) -> TaggedHeapObject { LocalHeap::serialized_objects(this) }
+}
+
+impl SetIteratorProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn set_iterator_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::set_iterator_protector(this)
+    }
+}
+
+impl ShadowRealmImportValueFulfilledSharedFun for LocalHeap {
+    #[inline(always)]
+    unsafe fn shadow_realm_import_value_fulfilled_shared_fun(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::shadow_realm_import_value_fulfilled_shared_fun(this)
+    }
+}
+
+impl SharedWasmMemories for LocalHeap {
+    #[inline(always)]
+    unsafe fn shared_wasm_memories(this: *mut Self) -> Tagged<WeakArrayList> { LocalHeap::shared_wasm_memories(this) }
+}
+
+impl heap::SmiStringCache for LocalHeap {
+    #[inline(always)]
+    unsafe fn smi_string_cache(this: *mut Self) -> Tagged<SmiStringCache> { LocalHeap::smi_string_cache(this) }
+}
+
+impl SourceTextModuleExecuteAsyncModuleFulfilledSfi for LocalHeap {
+    #[inline(always)]
+    unsafe fn source_text_module_execute_async_module_fulfilled_sfi(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::source_text_module_execute_async_module_fulfilled_sfi(this)
+    }
+}
+
+impl SourceTextModuleExecuteAsyncModuleRejectedSfi for LocalHeap {
+    #[inline(always)]
+    unsafe fn source_text_module_execute_async_module_rejected_sfi(this: *mut Self) -> Tagged<SharedFunctionInfo> {
+        LocalHeap::source_text_module_execute_async_module_rejected_sfi(this)
+    }
+}
+
+impl StringIteratorProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn string_iterator_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::string_iterator_protector(this)
+    }
+}
+
+impl StringLengthAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn string_length_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::string_length_accessor(this)
+    }
+}
+
+impl StringLengthProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn string_length_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::string_length_protector(this)
+    }
+}
+
+impl StringSplitCache for LocalHeap {
+    #[inline(always)]
+    unsafe fn string_split_cache(this: *mut Self) -> Tagged<FixedArray> { LocalHeap::string_split_cache(this) }
+}
+
+impl StringWrapperToPrimitiveProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn string_wrapper_to_primitive_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::string_wrapper_to_primitive_protector(this)
+    }
+}
+
+impl TypedArraySpeciesProtector for LocalHeap {
+    #[inline(always)]
+    unsafe fn typed_array_species_protector(this: *mut Self) -> Tagged<PropertyCell> {
+        LocalHeap::typed_array_species_protector(this)
+    }
+}
+
+impl ValueUnavailableAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn value_unavailable_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::value_unavailable_accessor(this)
+    }
+}
+
+impl WasmCanonicalRtts for LocalHeap {
+    #[inline(always)]
+    unsafe fn wasm_canonical_rtts(this: *mut Self) -> Tagged<WeakFixedArray> { LocalHeap::wasm_canonical_rtts(this) }
+}
+
+impl WasmSharedCanonicalRtts for LocalHeap {
+    #[inline(always)]
+    unsafe fn wasm_shared_canonical_rtts(this: *mut Self) -> Tagged<WeakFixedArray> {
+        LocalHeap::wasm_shared_canonical_rtts(this)
+    }
+}
+
+impl WeakRefsKeepDuringJob for LocalHeap {
+    #[inline(always)]
+    unsafe fn weak_refs_keep_during_job(this: *mut Self) -> TaggedHeapObject {
+        LocalHeap::weak_refs_keep_during_job(this)
+    }
+}
+
+impl WrappedFunctionLengthAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn wrapped_function_length_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::wrapped_function_length_accessor(this)
+    }
+}
+
+impl WrappedFunctionNameAccessor for LocalHeap {
+    #[inline(always)]
+    unsafe fn wrapped_function_name_accessor(this: *mut Self) -> Tagged<AccessorInfo> {
+        LocalHeap::wrapped_function_name_accessor(this)
+    }
+}
+
+impl LocalHeap {
+    /// Allocate an uninitialized object.
+    #[inline]
+    pub unsafe fn allocate_raw(
+        this: *mut Self,
+        size_in_bytes: i32,
+        type_: AllocationType,
+        origin: AllocationOrigin,
+        alignment: AllocationAlignment,
+        hint: AllocationHint,
+    ) -> AllocationResult {
+        HeapAllocator::allocate_raw_allocation_type(
+            &raw mut (*this).heap_allocator,
+            size_in_bytes,
+            type_,
+            origin,
+            alignment,
+            hint,
+        )
+    }
+
+    /// Allocates an uninitialized object and crashes when object
+    /// cannot be allocated.
+    #[inline]
+    pub unsafe fn allocate_raw_or_fail(
+        this: *mut Self,
+        object_size: i32,
+        type_: AllocationType,
+        origin: AllocationOrigin,
+        alignment: AllocationAlignment,
+        hint: AllocationHint,
+    ) -> usize {
+        Self::allocate_raw_with::<{ AllocationRetryMode::RetryOrFail as u32 }>(
+            this,
+            object_size,
+            type_,
+            origin,
+            alignment,
+            hint,
+        )
+        .address()
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExecuteWhileParkedClosure<Callback> {
+    pub this_: *mut LocalHeap,
+    pub callback: Callback,
+}
+
+impl<Callback: Copy> ExecuteWhileParkedClosure<Callback> {
+    #[inline]
+    pub unsafe fn call(this: *mut Self)
+    where
+        Callback: Call_2,
+    {
+        LocalHeap::park_and_execute_callback::<Callback>((*this).this_, (*this).callback);
+    }
+
+    #[inline]
+    pub unsafe fn call_2(this: *mut Self)
+    where
+        Callback: Call,
+    {
+        LocalHeap::park_and_execute_callback_2::<Callback>((*this).this_, (*this).callback);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExecuteMainThreadWhileParkedClosure<Callback> {
+    pub this_: *mut LocalHeap,
+    pub callback: Callback,
+}
+
+impl<Callback: Copy> ExecuteMainThreadWhileParkedClosure<Callback> {
+    #[inline]
+    pub unsafe fn call(this: *mut Self)
+    where
+        Callback: Call_2,
+    {
+        LocalHeap::park_and_execute_callback::<Callback>((*this).this_, (*this).callback);
+    }
+
+    #[inline]
+    pub unsafe fn call_2(this: *mut Self)
+    where
+        Callback: Call,
+    {
+        LocalHeap::park_and_execute_callback_2::<Callback>((*this).this_, (*this).callback);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExecuteBackgroundThreadWhileParkedClosure<Callback> {
+    pub this_: *mut LocalHeap,
+    pub callback: Callback,
+}
+
+impl<Callback: Copy> ExecuteBackgroundThreadWhileParkedClosure<Callback> {
+    #[inline]
+    pub unsafe fn call(this: *mut Self)
+    where
+        Callback: Call_2,
+    {
+        LocalHeap::park_and_execute_callback::<Callback>((*this).this_, (*this).callback);
+    }
+}
+
+impl SetCurrentLocalHeapScope {
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self::from_local_heap(Isolate::main_thread_local_heap(isolate)) }
+
+    #[inline]
+    pub unsafe fn from_local_heap(local_heap: *mut LocalHeap) -> Self {
+        let this = Self { saved_local_heap: LocalHeap::try_get_current() };
+        LocalHeap::set_current(local_heap);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { LocalHeap::set_current((*this).saved_local_heap); }
+}
+
+rt::thread_local! { pub static G_CURRENT_LOCAL_HEAP: *mut LocalHeap; }
+
+impl LocalHeap {
+    pub unsafe fn set_current(local_heap: *mut Self) { *G_CURRENT_LOCAL_HEAP.p() = local_heap; }
+
+    /// The parameter `stack_start` is only used for stack-allocated instances,
+    /// where `kind == ThreadKind::Background`.
+    pub unsafe fn construct(
+        this: *mut Self,
+        heap: *mut Heap,
+        kind: ThreadKind,
+        mut persistent_handles: UniquePtrPersistentHandles,
+        mut stack_start: StackSlot,
+    ) {
+        let _persistent_handles = rt::guard(&raw mut persistent_handles);
+        (*this).heap = heap;
+        _ = PtrComprCageAccessScope::new(Heap::isolate(heap));
+        (*this).is_main_thread = matches!(kind, ThreadKind::Main);
+        (*this).state = AtomicThreadState::new(LocalHeapThreadState::parked());
+        (*this).allocation_failed = false;
+        (*this).nested_parked_scopes = 0;
+        (*this).saved_current_local_heap = std::ptr::null_mut::<Self>();
+        (*this).saved_current_isolate = std::ptr::null_mut::<Isolate>();
+        (*this).prev = std::ptr::null_mut::<Self>();
+        (*this).next = std::ptr::null_mut::<Self>();
+        let p = rt::operator_new(size_of::<LocalHandles>()) as *mut LocalHandles;
+        LocalHandles::construct(p);
+        (*this).handles = UniquePtrLocalHandles::with_p(p);
+        (*this).persistent_handles = UniquePtrPersistentHandles::new_move(&raw mut persistent_handles);
+        (*this).marking_barrier = UniquePtrMarkingBarrier::new();
+        (*this).boostable_priority = UniquePtrScopedBoostablePriority::new();
+        (*this).gc_epilogue_callbacks = GCCallbacksInSafepoint::new();
+        <SmallVector<*mut GCRootsProvider, 4>>::construct_5(&raw mut (*this).roots_providers);
+        HeapAllocator::construct(&raw mut (*this).heap_allocator, this);
+        (*this).saved_marking_barrier = std::ptr::null_mut::<MarkingBarrier>();
+        Stack::construct(&raw mut (*this).stack);
+        (*this).stack_start_scope = optional_2::<StackStartScope, OptionalMoveBaseStackStartScope>::new();
+        if !Self::is_main_thread(this) {
+            HeapAllocator::setup(&raw mut (*this).heap_allocator);
+            Self::set_up_marking_barrier(this);
+            let object = V8::get_current_platform();
+            UniquePtrScopedBoostablePriority::assign_move::<(), ()>(
+                &raw mut (*this).boostable_priority,
+                &mut rt::scoped(Platform::create_boostable_priority_scope(object)).0,
+            );
+        }
+        IsolateSafepoint::add_local_heap(Heap::safepoint((*this).heap), this, LocalHeapClosure { this_: this });
+        (*this).persistent_handles.to_bool();
+        if !Self::is_main_thread(this) {
+            (*this).saved_current_local_heap = Self::try_get_current();
+            // Set the stack start for the outermost background `LocalHeap` on this
+            // thread. When `saved_current_local_heap->is_main_thread()` is true, a
+            // parked main thread is constructing a background `LocalHeap` (whose
+            // segment in `Stack::background_stacks` is separate from the main thread's
+            // `Stack::current_segment`). For nested background `LocalHeap`s, keep the
+            // outermost stack start because `Stack::background_stacks` only stores a
+            // single segment per thread.
+            if (*this).saved_current_local_heap.is_null() || Self::is_main_thread((*this).saved_current_local_heap) {
+                optional_2::<StackStartScope, OptionalMoveBaseStackStartScope>::emplace_stack_slot(
+                    &raw mut (*this).stack_start_scope,
+                    &raw mut stack_start,
+                );
+            }
+            (*this).saved_current_isolate = Isolate::try_get_current();
+            Isolate::set_current(Heap::isolate((*this).heap));
+            Self::set_current(this);
+        }
+        Stack::set_scan_simulator_callback(
+            &raw mut (*this).stack,
+            Some(Isolate::iterate_registers_and_stack_of_simulator),
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LocalHeapClosure {
+    pub this_: *mut LocalHeap,
+}
+
+impl LocalHeapClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        if !LocalHeap::is_main_thread((*this).this_) {
+            (*(*this).this_).saved_marking_barrier =
+                WriteBarrier::set_for_thread((*(*this).this_).marking_barrier.get());
+            if IncrementalMarking::is_marking(Heap::incremental_marking((*(*this).this_).heap)) {
+                MarkingBarrier::activate(
+                    (*(*this).this_).marking_barrier.arrow(),
+                    IncrementalMarking::is_compacting(Heap::incremental_marking((*(*this).this_).heap)),
+                    IncrementalMarking::marking_mode(Heap::incremental_marking((*(*this).this_).heap)),
+                );
+            }
+            LocalHeap::set_up_shared_marking((*this).this_);
+        }
+    }
+}
+
+impl LocalHeap {
+    pub unsafe fn destroy(this: *mut Self) {
+        // Park thread since removing the local heap could block.
+        Self::ensure_parked_before_destruction(this);
+        IsolateSafepoint::remove_local_heap(Heap::safepoint((*this).heap), this, LocalHeapClosure_2 { this_: this });
+        if !Self::is_main_thread(this) {
+            Isolate::set_current((*this).saved_current_isolate);
+            Self::set_current((*this).saved_current_local_heap);
+        }
+        optional_2::<StackStartScope, OptionalMoveBaseStackStartScope>::destroy(&raw mut (*this).stack_start_scope);
+        Stack::destroy(&raw mut (*this).stack);
+        HeapAllocator::destroy(&raw mut (*this).heap_allocator);
+        <SmallVector<*mut GCRootsProvider, 4>>::destroy(&raw mut (*this).roots_providers);
+        GCCallbacksInSafepoint::destroy(&raw mut (*this).gc_epilogue_callbacks);
+        UniquePtrScopedBoostablePriority::destroy::<(), (), ()>(&raw mut (*this).boostable_priority);
+        UniquePtrMarkingBarrier::destroy_2::<()>(&raw mut (*this).marking_barrier);
+        UniquePtrPersistentHandles::destroy_2::<()>(&raw mut (*this).persistent_handles);
+        UniquePtrLocalHandles::destroy_2::<()>(&raw mut (*this).handles);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LocalHeapClosure_2 {
+    pub this_: *mut LocalHeap,
+}
+
+impl LocalHeapClosure_2 {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        LocalHeap::free_linear_allocation_areas((*this).this_);
+        if !LocalHeap::is_main_thread((*this).this_) {
+            MarkingBarrier::publish_if_needed((*(*this).this_).marking_barrier.arrow());
+            MarkingBarrier::publish_shared_if_needed((*(*this).this_).marking_barrier.arrow());
+            WriteBarrier::set_for_thread((*(*this).this_).saved_marking_barrier);
+        }
+    }
+}
+
+impl LocalHeap {
+    /// Used to make SetupMainThread() available to unit tests.
+    pub unsafe fn set_up_main_thread_for_testing(this: *mut Self) {
+        Self::unpark(this);
+        HeapAllocator::setup(&raw mut (*this).heap_allocator);
+        Self::set_up_marking_barrier(this);
+        Self::set_up_shared_marking(this);
+    }
+
+    /// Set up this LocalHeap as main thread.
+    pub unsafe fn set_up_main_thread(this: *mut Self) {
+        HeapAllocator::setup(&raw mut (*this).heap_allocator);
+        Self::set_up_marking_barrier(this);
+        Self::set_up_shared_marking(this);
+    }
+
+    pub unsafe fn boost_priority(this: *mut Self) {
+        if (*this).boostable_priority.to_bool() {
+            let object = (*this).boostable_priority.arrow();
+            ((**(object as *const *const ScopedBoostablePriorityVtable)).boost_priority)(object);
+        }
+    }
+
+    pub unsafe fn reset_priority(this: *mut Self) {
+        if (*this).boostable_priority.to_bool() {
+            let object = (*this).boostable_priority.arrow();
+            ((**(object as *const *const ScopedBoostablePriorityVtable)).reset)(object);
+        }
+    }
+
+    pub unsafe fn set_up_marking_barrier(this: *mut Self) {
+        UniquePtrMarkingBarrier::assign_move_unique_ptr_move(
+            &raw mut (*this).marking_barrier,
+            &mut rt::scoped(make_unique_5::<*mut Self, UniquePtrMarkingBarrier, MarkingBarrier>(this)).0,
+        );
+    }
+
+    pub unsafe fn set_up_shared_marking(this: *mut Self) {
+        let isolate = Heap::isolate((*this).heap);
+        if Isolate::has_shared_space(isolate) && !Isolate::is_shared_space_isolate(isolate) {
+            if IncrementalMarking::is_major_marking(Heap::incremental_marking(Isolate::heap(
+                Isolate::shared_space_isolate(isolate),
+            ))) {
+                MarkingBarrier::activate_shared((*this).marking_barrier.arrow());
+            }
+        }
+    }
+
+    pub unsafe fn ensure_persistent_handles(this: *mut Self) {
+        if !(*this).persistent_handles.to_bool() {
+            UniquePtrPersistentHandles::assign_move_unique_ptr_move(
+                &raw mut (*this).persistent_handles,
+                &mut rt::scoped(Isolate::new_persistent_handles(Heap::isolate((*this).heap))).0,
+            );
+        }
+    }
+
+    pub unsafe fn attach_persistent_handles(this: *mut Self, mut persistent_handles: UniquePtrPersistentHandles) {
+        let _persistent_handles = rt::guard(&raw mut persistent_handles);
+        UniquePtrPersistentHandles::assign_move_unique_ptr_move(
+            &raw mut (*this).persistent_handles,
+            &raw mut persistent_handles,
+        );
+    }
+
+    pub unsafe fn detach_persistent_handles(this: *mut Self) -> UniquePtrPersistentHandles {
+        (*this).persistent_handles.to_bool();
+        UniquePtrPersistentHandles::new_move(&raw mut (*this).persistent_handles)
+    }
+
+    pub unsafe fn is_parked(this: *const Self) -> bool {
+        AtomicThreadState::load_relaxed(&raw const (*this).state).is_parked()
+    }
+
+    pub unsafe fn is_running(this: *const Self) -> bool {
+        AtomicThreadState::load_relaxed(&raw const (*this).state).is_running()
+    }
+
+    pub unsafe fn park_slow_path(this: *mut Self) {
+        loop {
+            let mut current_state = LocalHeapThreadState::running();
+            if AtomicThreadState::compare_exchange_strong(
+                &raw mut (*this).state,
+                &raw mut current_state,
+                LocalHeapThreadState::parked(),
+            ) {
+                return;
+            }
+            // CAS above failed, so state is Running with some additional flag.
+            if Self::is_main_thread(this) {
+                if current_state.is_safepoint_requested() {
+                    let old_state = AtomicThreadState::set_parked(&raw mut (*this).state);
+                    IsolateSafepoint::notify_park(Heap::safepoint((*this).heap));
+                    if old_state.is_collection_requested() {
+                        CollectionBarrier::cancel_collection_and_resume_threads(
+                            (*(*this).heap).collection_barrier.arrow(),
+                        );
+                    }
+                    return;
+                }
+                if current_state.is_collection_requested() {
+                    if !Heap::ignore_local_gc_requests(Self::heap(this)) {
+                        Heap::perform_requested_gc((*this).heap, this);
+                        continue;
+                    }
+                    if AtomicThreadState::compare_exchange_strong(
+                        &raw mut (*this).state,
+                        &raw mut current_state,
+                        current_state.set_parked(),
+                    ) {
+                        CollectionBarrier::cancel_collection_and_resume_threads(
+                            (*(*this).heap).collection_barrier.arrow(),
+                        );
+                        return;
+                    }
+                }
+            } else {
+                let old_state = AtomicThreadState::set_parked(&raw mut (*this).state);
+                check!(old_state.is_running(), c"old_state.IsRunning()");
+                check!(old_state.is_safepoint_requested(), c"old_state.IsSafepointRequested()");
+                check!(!old_state.is_collection_requested(), c"!old_state.IsCollectionRequested()");
+                IsolateSafepoint::notify_park(Heap::safepoint((*this).heap));
+                return;
+            }
+        }
+    }
+
+    pub unsafe fn unpark_slow_path(this: *mut Self) {
+        loop {
+            let mut current_state = LocalHeapThreadState::parked();
+            if AtomicThreadState::compare_exchange_strong(
+                &raw mut (*this).state,
+                &raw mut current_state,
+                LocalHeapThreadState::running(),
+            ) {
+                return;
+            }
+            // CAS above failed, so state is Parked with some additional flag.
+            if Self::is_main_thread(this) {
+                if current_state.is_safepoint_requested() {
+                    Self::sleep_in_unpark(this);
+                    continue;
+                }
+                if current_state.is_collection_requested() {
+                    if !AtomicThreadState::compare_exchange_strong(
+                        &raw mut (*this).state,
+                        &raw mut current_state,
+                        current_state.set_running(),
+                    ) {
+                        continue;
+                    }
+                    if !Heap::ignore_local_gc_requests(Self::heap(this)) {
+                        Heap::perform_requested_gc((*this).heap, this);
+                    }
+                    return;
+                }
+            } else {
+                Self::sleep_in_unpark(this);
+            }
+        }
+    }
+
+    pub unsafe fn sleep_in_unpark(this: *mut Self) {
+        let mut scope_id = ScopeId::MC_INCREMENTAL;
+        let mut thread_kind = ThreadKind::Main;
+        if Self::is_main_thread(this) {
+            scope_id = ScopeId::UNPARK;
+            thread_kind = ThreadKind::Main;
+        } else {
+            scope_id = ScopeId::BACKGROUND_UNPARK;
+            thread_kind = ThreadKind::Background;
+        }
+        let _gc_tracer_scope =
+            rt::scoped(GCTracerScope::with_thread_kind(Heap::tracer((*this).heap), scope_id, thread_kind));
+        IsolateSafepoint::wait_in_unpark(Heap::safepoint((*this).heap));
+    }
+
+    pub unsafe fn ensure_parked_before_destruction(this: *mut Self) {}
+
+    pub unsafe fn safepoint_slow_path(this: *mut Self) {
+        let current_state = AtomicThreadState::load_relaxed(&raw const (*this).state);
+        if Self::is_main_thread(this) {
+            if current_state.is_safepoint_requested() {
+                Self::sleep_in_safepoint(this);
+            }
+            if current_state.is_collection_requested() {
+                Heap::perform_requested_gc((*this).heap, this);
+            }
+        } else {
+            Self::sleep_in_safepoint(this);
+        }
+    }
+
+    pub unsafe fn sleep_in_safepoint(this: *mut Self) {
+        let mut scope_id = ScopeId::MC_INCREMENTAL;
+        let mut thread_kind = ThreadKind::Main;
+        if Self::is_main_thread(this) {
+            scope_id = ScopeId::SAFEPOINT;
+            thread_kind = ThreadKind::Main;
+        } else {
+            scope_id = ScopeId::BACKGROUND_SAFEPOINT;
+            thread_kind = ThreadKind::Background;
+        }
+        let _gc_tracer_scope =
+            rt::scoped(GCTracerScope::with_thread_kind(Heap::tracer((*this).heap), scope_id, thread_kind));
+        Self::execute_with_stack_marker::<SleepInSafepointClosure>(this, SleepInSafepointClosure { this_: this });
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SleepInSafepointClosure {
+    pub this_: *mut LocalHeap,
+}
+
+impl SleepInSafepointClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        // Parking the running thread here is an optimization. We do not need to
+        // wake this thread up to reach the next safepoint.
+        let old_state = AtomicThreadState::set_parked(&raw mut (*(*this).this_).state);
+        check!(old_state.is_running(), c"old_state.IsRunning()");
+        check!(old_state.is_safepoint_requested(), c"old_state.IsSafepointRequested()");
+        check_implies!(
+            old_state.is_collection_requested(),
+            LocalHeap::is_main_thread((*this).this_),
+            c"old_state.IsCollectionRequested() implies is_main_thread()"
+        );
+        IsolateSafepoint::wait_in_safepoint(Heap::safepoint((*(*this).this_).heap));
+        rt::scoped!(optional_2<IgnoreLocalGCRequests, OptionalMoveBaseIgnoreLocalGCRequests>, ignore_gc_requests = optional_2::<IgnoreLocalGCRequests, OptionalMoveBaseIgnoreLocalGCRequests>::new());
+        if LocalHeap::is_main_thread((*this).this_) {
+            optional_2::<IgnoreLocalGCRequests, OptionalMoveBaseIgnoreLocalGCRequests>::emplace::<Heap>(
+                &raw mut ignore_gc_requests,
+                &mut LocalHeap::heap((*this).this_),
+            );
+        }
+        LocalHeap::unpark((*this).this_);
+    }
+}
+
+impl LocalHeap {
+    /// Give up all LABs. Used for e.g. full GCs.
+    pub unsafe fn free_linear_allocation_areas(this: *mut Self) {
+        HeapAllocator::free_linear_allocation_areas(&raw mut (*this).heap_allocator);
+    }
+
+    /// Make all LABs iterable.
+    pub unsafe fn make_linear_allocation_areas_iterable(this: *mut Self) {
+        HeapAllocator::make_linear_allocation_areas_iterable(&raw mut (*this).heap_allocator);
+    }
+
+    /// Mark/Unmark all LABs except for new and shared space. Use for black
+    /// allocation.
+    pub unsafe fn mark_linear_allocation_areas_black(this: *mut Self) {
+        HeapAllocator::mark_linear_allocation_areas_black(&raw mut (*this).heap_allocator);
+    }
+
+    /// Mark/Unmark linear allocation areas in shared heap black. Used for black
+    /// allocation.
+    pub unsafe fn mark_shared_linear_allocation_areas_black(this: *mut Self) {
+        if !HeapAllocator::shared_space_allocator(&raw mut (*this).heap_allocator).is_null() {
+            MainAllocator::mark_linear_allocation_area_black(HeapAllocator::shared_space_allocator(
+                &raw mut (*this).heap_allocator,
+            ));
+        }
+    }
+
+    /// Free all LABs and reset free-lists except for the new and shared space.
+    /// Used on black allocation.
+    pub unsafe fn free_linear_allocation_areas_and_reset_free_lists(this: *mut Self) {
+        HeapAllocator::free_linear_allocation_areas_and_reset_free_lists(&raw mut (*this).heap_allocator);
+    }
+
+    pub unsafe fn free_shared_linear_allocation_areas_and_reset_free_lists(this: *mut Self) {
+        if !HeapAllocator::shared_space_allocator(&raw mut (*this).heap_allocator).is_null() {
+            MainAllocator::free_linear_allocation_area_and_reset_free_list(HeapAllocator::shared_space_allocator(
+                &raw mut (*this).heap_allocator,
+            ));
+        }
+    }
+
+    /// Adds a callback that is invoked with the given |data| after each GC.
+    /// The callback is invoked on the main thread before any background thread
+    /// resumes. The callback must not allocate or make any other calls that
+    /// can trigger GC.
+    pub unsafe fn add_gc_epilogue_callback(
+        this: *mut Self,
+        callback: Option<unsafe fn(*mut rt::c_void)>,
+        data: *mut rt::c_void,
+        gc_type: GCCallbacksInSafepointGCType,
+    ) {
+        GCCallbacksInSafepoint::add(&raw mut (*this).gc_epilogue_callbacks, callback, data, gc_type);
+    }
+
+    pub unsafe fn remove_gc_epilogue_callback(
+        this: *mut Self,
+        callback: Option<unsafe fn(*mut rt::c_void)>,
+        data: *mut rt::c_void,
+    ) {
+        GCCallbacksInSafepoint::remove(&raw mut (*this).gc_epilogue_callbacks, callback, data);
+    }
+
+    pub unsafe fn iterate(this: *mut Self, visitor: *mut RootVisitor) {
+        LocalHandles::iterate((*this).handles.arrow(), visitor);
+        for provider in rt::values(
+            <SmallVector<*mut GCRootsProvider, 4>>::begin(&raw mut (*this).roots_providers),
+            <SmallVector<*mut GCRootsProvider, 4>>::end(&raw mut (*this).roots_providers),
+        ) {
+            ((**(provider as *const *const GCRootsProviderVtable)).iterate)(provider, visitor);
+        }
+    }
+
+    pub unsafe fn invoke_gc_epilogue_callbacks_in_safepoint(this: *mut Self, gc_type: GCCallbacksInSafepointGCType) {
+        GCCallbacksInSafepoint::invoke(&raw const (*this).gc_epilogue_callbacks, gc_type);
+    }
+
+    pub unsafe fn notify_object_size_change(
+        this: *mut Self,
+        object: TaggedHeapObject,
+        old_size: i32,
+        new_size: i32,
+        clear_recorded_slots: StrongAlias<ClearRecordedSlotsTag, bool>,
+    ) {
+        Heap::notify_object_size_change(Self::heap(this), object, old_size, new_size, clear_recorded_slots);
+    }
 }

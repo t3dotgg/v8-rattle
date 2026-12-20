@@ -5,52 +5,54 @@
 // From src/compiler/turboshaft/builtin-call-descriptors.h
 
 use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
-use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
-use crate::src::base::small_vector::base_SmallVector_fb147;
+use crate::src::base::flags::{Flags, bitand_4};
+use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::common::globals::StubCallMode;
 use crate::src::compiler::js_operator::JSWasmCallParameters;
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
-use crate::src::compiler::operator::Operator;
+use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
+use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{
-    builtin_Descriptor, builtin_NonNumberToNumeric, builtin_NonNumberToNumeric_Arguments,
+    BuiltinDescriptor, NonNumberToNumeric, NonNumberToNumericArguments,
 };
-use crate::src::compiler::turboshaft::call_descriptors_util::IndexTag_0;
+use crate::src::compiler::turboshaft::call_descriptors_util::IndexTag0;
 use crate::src::compiler::turboshaft::index::{OpIndex, V};
 use crate::src::compiler::turboshaft::operations::TSCallDescriptor;
-use crate::src::objects::union::JSAnyNotNumber;
+use crate::src::objects::union::UnionStringBigInt;
 use crate::src::zone::zone::Zone;
 
-impl builtin_Descriptor<builtin_NonNumberToNumeric> {
+impl BuiltinDescriptor<NonNumberToNumeric> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ea9b1(
+    pub unsafe fn create_non_number_to_numeric(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_NonNumberToNumeric::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(NonNumberToNumeric::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_NonNumberToNumeric::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_NonNumberToNumeric::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if NonNumberToNumeric::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            NonNumberToNumeric::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(builtin_NonNumberToNumeric::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(NonNumberToNumeric::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -59,15 +61,15 @@ impl builtin_Descriptor<builtin_NonNumberToNumeric> {
     }
 }
 
-impl builtin_NonNumberToNumeric_Arguments {
+impl NonNumberToNumericArguments {
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_JSAnyNotNumber(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<JSAnyNotNumber>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<UnionStringBigInt>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }

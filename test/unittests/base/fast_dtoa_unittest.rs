@@ -28,34 +28,34 @@
 // From test/unittests/base/fast-dtoa-unittest.cc
 
 use crate::imports::strcmp;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_7adc_87adc, __Cr_unique_ptr_8962_78962, make_unique_T_712, unique_ptr_44f1, unique_ptr_e717,
+use crate::lib::memory::{
+    UniquePtrFastDtoaTestFastDtoaGayPrecisionTest, UniquePtrFastDtoaTestFastDtoaGayShortestTest,
+    UniquePtrFastDtoaTestFastDtoaPrecisionVariousDoublesTest, UniquePtrFastDtoaTestFastDtoaShortestVariousDoublesTest,
+    allocator, make_unique,
 };
-use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::span::span;
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::logging::{check, check_4, check_eq, check_ge, v8_fatal};
 use crate::src::base::numbers::double::Double;
-use crate::src::base::numbers::fast_dtoa::{FAST_DTOA_PRECISION, FAST_DTOA_SHORTEST, FastDtoa, kFastDtoaMaximalLength};
-use crate::src::base::vector::base_Vector_02473;
-use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
-use crate::test_::unittests::copies::src::base::logging::CmpGTImpl_f64_f64;
-use crate::test_::unittests::gay_precision::PrecomputedPrecisionRepresentations;
-use crate::test_::unittests::gay_shortest::PrecomputedShortestRepresentations;
+use crate::src::base::numbers::fast_dtoa::{FAST_DTOA_MAXIMAL_LENGTH, FastDtoaMode, fast_dtoa};
+use crate::src::base::vector::Vector;
+use crate::src::copies::base::logging::cmp_ge_impl_i32;
+use crate::test_::unittests::copies::src::base::logging::cmp_gt_impl_f64;
+use crate::test_::unittests::gay_precision::precomputed_precision_representations;
+use crate::test_::unittests::gay_shortest::precomputed_shortest_representations;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
-pub const kBufferSize: i32 = 100;
+pub const BUFFER_SIZE: i32 = 100;
 
 /// Removes trailing '0' digits (modifies {representation}). Can create an empty
 /// string if all digits are 0.
-pub unsafe fn TrimRepresentation(representation: *mut i8) {
+pub unsafe fn trim_representation(representation: *mut i8) {
     let mut len: usize = rt::strlen(representation);
     while len > 0 && *representation.add(len - 1) as u8 == b'0' {
         len -= 1;
@@ -65,202 +65,171 @@ pub unsafe fn TrimRepresentation(representation: *mut i8) {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
+pub struct FastDtoaTestFastDtoaShortestVariousDoublesTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastDtoaTest_FastDtoaShortestVariousDoubles_Test_vtable {
-    pub destroy: unsafe fn(*mut FastDtoaTest_FastDtoaShortestVariousDoubles_Test),
-    pub delete: unsafe fn(*mut FastDtoaTest_FastDtoaShortestVariousDoubles_Test),
-    pub SetUp: unsafe fn(*mut FastDtoaTest_FastDtoaShortestVariousDoubles_Test),
-    pub TearDown: unsafe fn(*mut FastDtoaTest_FastDtoaShortestVariousDoubles_Test),
-    pub TestBody: unsafe fn(*mut FastDtoaTest_FastDtoaShortestVariousDoubles_Test),
-    pub Setup:
-        unsafe fn(*mut FastDtoaTest_FastDtoaShortestVariousDoubles_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static FastDtoaTest_FastDtoaShortestVariousDoubles_Test_VTABLE: rt::Const<(
-    rt::VTable<FastDtoaTest_FastDtoaShortestVariousDoubles_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: FastDtoaTest_FastDtoaShortestVariousDoubles_Test_vtable {
-        destroy: FastDtoaTest_FastDtoaShortestVariousDoubles_Test::dtor,
-        delete: |p0| unsafe {
-            FastDtoaTest_FastDtoaShortestVariousDoubles_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: FastDtoaTest_FastDtoaShortestVariousDoubles_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const FastDtoaTest_FastDtoaShortestVariousDoubles_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer_container, [i8; kBufferSize as usize]);
-        let buffer = base_Vector_02473::<i8>::new_T_usize(buffer_container as *mut i8, kBufferSize as usize);
+impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
+        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         let min_double: f64 = 5e-324;
-        let mut status = FastDtoa(
+        let mut status = fast_dtoa(
             min_double,
-            FAST_DTOA_SHORTEST,
+            FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"5".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"5\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-323, point);
-        rt::check!(_cmp, V8_Fatal, c"-323 == point");
+        check_4!(status, c"status");
+        check_eq!(0, strcmp(c"5".as_ptr(), buffer.begin()), c"0 == strcmp(\"5\", buffer.begin())");
+        check_eq!(-323, point, c"-323 == point");
         let max_double: f64 = f64::MAX;
-        status = FastDtoa(
+        status = fast_dtoa(
             max_double,
-            FAST_DTOA_SHORTEST,
+            FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"17976931348623157".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"17976931348623157\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(309, point);
-        rt::check!(_cmp, V8_Fatal, c"309 == point");
-        status = FastDtoa(
+        check_4!(status, c"status");
+        check_eq!(
+            0,
+            strcmp(c"17976931348623157".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"17976931348623157\", buffer.begin())"
+        );
+        check_eq!(309, point, c"309 == point");
+        status = fast_dtoa(
             4294967272.0,
-            FAST_DTOA_SHORTEST,
+            FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"4294967272".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"4294967272\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(10, point);
-        rt::check!(_cmp, V8_Fatal, c"10 == point");
-        status = FastDtoa(
+        check_4!(status, c"status");
+        check_eq!(0, strcmp(c"4294967272".as_ptr(), buffer.begin()), c"0 == strcmp(\"4294967272\", buffer.begin())");
+        check_eq!(10, point, c"10 == point");
+        status = fast_dtoa(
             4.1855804968213567e298,
-            FAST_DTOA_SHORTEST,
+            FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"4185580496821357".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"4185580496821357\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(299, point);
-        rt::check!(_cmp, V8_Fatal, c"299 == point");
-        status = FastDtoa(
+        check_4!(status, c"status");
+        check_eq!(
+            0,
+            strcmp(c"4185580496821357".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"4185580496821357\", buffer.begin())"
+        );
+        check_eq!(299, point, c"299 == point");
+        status = fast_dtoa(
             5.5626846462680035e-309,
-            FAST_DTOA_SHORTEST,
+            FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"5562684646268003".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"5562684646268003\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-308, point);
-        rt::check!(_cmp, V8_Fatal, c"-308 == point");
-        status = FastDtoa(
+        check_4!(status, c"status");
+        check_eq!(
+            0,
+            strcmp(c"5562684646268003".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"5562684646268003\", buffer.begin())"
+        );
+        check_eq!(-308, point, c"-308 == point");
+        status = fast_dtoa(
             2147483648.0,
-            FAST_DTOA_SHORTEST,
+            FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"2147483648".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"2147483648\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(10, point);
-        rt::check!(_cmp, V8_Fatal, c"10 == point");
-        status = FastDtoa(
+        check_4!(status, c"status");
+        check_eq!(0, strcmp(c"2147483648".as_ptr(), buffer.begin()), c"0 == strcmp(\"2147483648\", buffer.begin())");
+        check_eq!(10, point, c"10 == point");
+        status = fast_dtoa(
             3.5844466002796428e+298,
-            FAST_DTOA_SHORTEST,
+            FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
         if status != 0 {
-            // Not all FastDtoa variants manage to compute this number.
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"35844466002796428".as_ptr(), buffer.begin()));
-            rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"35844466002796428\", buffer.begin())");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(299, point);
-            rt::check!(_cmp, V8_Fatal, c"299 == point");
+            // Not all fast_dtoa variants manage to compute this number.
+            check_eq!(
+                0,
+                strcmp(c"35844466002796428".as_ptr(), buffer.begin()),
+                c"0 == strcmp(\"35844466002796428\", buffer.begin())"
+            );
+            check_eq!(299, point, c"299 == point");
         }
         let smallest_normal64: usize = 0x0010_0000_0000_0000;
-        let mut v = Double::new_usize(smallest_normal64).value();
-        status = FastDtoa(
+        let mut v = Double::from_usize(smallest_normal64).value();
+        status = fast_dtoa(
             v,
-            FAST_DTOA_SHORTEST,
+            FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
         if status != 0 {
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"22250738585072014".as_ptr(), buffer.begin()));
-            rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"22250738585072014\", buffer.begin())");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(-307, point);
-            rt::check!(_cmp, V8_Fatal, c"-307 == point");
+            check_eq!(
+                0,
+                strcmp(c"22250738585072014".as_ptr(), buffer.begin()),
+                c"0 == strcmp(\"22250738585072014\", buffer.begin())"
+            );
+            check_eq!(-307, point, c"-307 == point");
         }
         let largest_denormal64: usize = 0x000F_FFFF_FFFF_FFFF;
-        v = Double::new_usize(largest_denormal64).value();
-        status = FastDtoa(
+        v = Double::from_usize(largest_denormal64).value();
+        status = fast_dtoa(
             v,
-            FAST_DTOA_SHORTEST,
+            FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
         if status != 0 {
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"2225073858507201".as_ptr(), buffer.begin()));
-            rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"2225073858507201\", buffer.begin())");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(-307, point);
-            rt::check!(_cmp, V8_Fatal, c"-307 == point");
+            check_eq!(
+                0,
+                strcmp(c"2225073858507201".as_ptr(), buffer.begin()),
+                c"0 == strcmp(\"2225073858507201\", buffer.begin())"
+            );
+            check_eq!(-307, point, c"-307 == point");
         }
     }
 }
 
-pub static FastDtoaTest_FastDtoaShortestVariousDoubles_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_FastDtoaTest_FastDtoaShortestVariousDoubles_Test_test_info_() {
-    *FastDtoaTest_FastDtoaShortestVariousDoubles_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_8962_78962);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrFastDtoaTestFastDtoaShortestVariousDoublesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FastDtoaShortestVariousDoubles".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -271,295 +240,282 @@ pub unsafe fn start_FastDtoaTest_FastDtoaShortestVariousDoubles_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                 54,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                 54,
             ),
-            __Cr_unique_ptr_8962_78962::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FastDtoaTest_FastDtoaShortestVariousDoubles_Test>>(
-                    TestFactoryImpl::<FastDtoaTest_FastDtoaShortestVariousDoubles_Test>::internal_new_c0ae2(),
-                );
+            UniquePtrFastDtoaTestFastDtoaShortestVariousDoublesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<FastDtoaTestFastDtoaShortestVariousDoublesTest>>(TestFactoryImplVtable::<FastDtoaTestFastDtoaShortestVariousDoublesTest>::new_fast_dtoa_test_fast_dtoa_shortest_various_doubles_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
+impl FastDtoaTestFastDtoaShortestVariousDoublesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const FAST_DTOA_TEST_FAST_DTOA_SHORTEST_VARIOUS_DOUBLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
-    pub base: Test,
+pub struct FastDtoaTestFastDtoaShortestVariousDoublesTestVtable {
+    pub destroy: unsafe fn(*mut FastDtoaTestFastDtoaShortestVariousDoublesTest),
+    pub delete: unsafe fn(*mut FastDtoaTestFastDtoaShortestVariousDoublesTest),
+    pub set_up: unsafe fn(*mut FastDtoaTestFastDtoaShortestVariousDoublesTest),
+    pub tear_down: unsafe fn(*mut FastDtoaTestFastDtoaShortestVariousDoublesTest),
+    pub test_body: unsafe fn(*mut FastDtoaTestFastDtoaShortestVariousDoublesTest),
+    pub setup: unsafe fn(*mut FastDtoaTestFastDtoaShortestVariousDoublesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_vtable {
-    pub destroy: unsafe fn(*mut FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test),
-    pub delete: unsafe fn(*mut FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test),
-    pub SetUp: unsafe fn(*mut FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test),
-    pub TearDown: unsafe fn(*mut FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test),
-    pub TestBody: unsafe fn(*mut FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test),
-    pub Setup:
-        unsafe fn(*mut FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_VTABLE: rt::Const<(
-    rt::VTable<FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_vtable>,
+pub static FAST_DTOA_TEST_FAST_DTOA_SHORTEST_VARIOUS_DOUBLES_TEST_VTABLE: rt::Const<(
+    rt::VTable<FastDtoaTestFastDtoaShortestVariousDoublesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_vtable {
-        destroy: FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test::dtor,
+    slots: FastDtoaTestFastDtoaShortestVariousDoublesTestVtable {
+        destroy: FastDtoaTestFastDtoaShortestVariousDoublesTest::destroy,
         delete: |p0| unsafe {
-            FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test::dtor(p0);
+            FastDtoaTestFastDtoaShortestVariousDoublesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: FastDtoaTestFastDtoaShortestVariousDoublesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer_container, [i8; kBufferSize as usize]);
-        let buffer = base_Vector_02473::<i8>::new_T_usize(buffer_container as *mut i8, kBufferSize as usize);
+impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
+        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
-        let mut status = FastDtoa(
+        let mut status = fast_dtoa(
             1.0,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             3,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = CmpGEImpl_i32_i32(3, length);
-        rt::check!(_cmp, V8_Fatal, c"3 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"1".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"1\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, point);
-        rt::check!(_cmp, V8_Fatal, c"1 == point");
-        status = FastDtoa(
+        check_4!(status, c"status");
+        check_ge!(3, length, c"3 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"1".as_ptr(), buffer.begin()), c"0 == strcmp(\"1\", buffer.begin())");
+        check_eq!(1, point, c"1 == point");
+        status = fast_dtoa(
             1.5,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             10,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
         if status != 0 {
-            let _cmp = CmpGEImpl_i32_i32(10, length);
-            rt::check!(_cmp, V8_Fatal, c"10 >= length");
-            TrimRepresentation(buffer.begin());
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"15".as_ptr(), buffer.begin()));
-            rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"15\", buffer.begin())");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(1, point);
-            rt::check!(_cmp, V8_Fatal, c"1 == point");
+            check_ge!(10, length, c"10 >= length");
+            trim_representation(buffer.begin());
+            check_eq!(0, strcmp(c"15".as_ptr(), buffer.begin()), c"0 == strcmp(\"15\", buffer.begin())");
+            check_eq!(1, point, c"1 == point");
         }
         let min_double: f64 = 5e-324;
-        status = FastDtoa(
+        status = fast_dtoa(
             min_double,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             5,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"49407".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"49407\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-323, point);
-        rt::check!(_cmp, V8_Fatal, c"-323 == point");
+        check_4!(status, c"status");
+        check_eq!(0, strcmp(c"49407".as_ptr(), buffer.begin()), c"0 == strcmp(\"49407\", buffer.begin())");
+        check_eq!(-323, point, c"-323 == point");
         let max_double: f64 = f64::MAX;
-        status = FastDtoa(
+        status = fast_dtoa(
             max_double,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             7,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"1797693".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"1797693\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(309, point);
-        rt::check!(_cmp, V8_Fatal, c"309 == point");
-        status = FastDtoa(
+        check_4!(status, c"status");
+        check_eq!(0, strcmp(c"1797693".as_ptr(), buffer.begin()), c"0 == strcmp(\"1797693\", buffer.begin())");
+        check_eq!(309, point, c"309 == point");
+        status = fast_dtoa(
             4294967272.0,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             14,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
         if status != 0 {
-            let _cmp = CmpGEImpl_i32_i32(14, length);
-            rt::check!(_cmp, V8_Fatal, c"14 >= length");
-            TrimRepresentation(buffer.begin());
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"4294967272".as_ptr(), buffer.begin()));
-            rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"4294967272\", buffer.begin())");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(10, point);
-            rt::check!(_cmp, V8_Fatal, c"10 == point");
+            check_ge!(14, length, c"14 >= length");
+            trim_representation(buffer.begin());
+            check_eq!(
+                0,
+                strcmp(c"4294967272".as_ptr(), buffer.begin()),
+                c"0 == strcmp(\"4294967272\", buffer.begin())"
+            );
+            check_eq!(10, point, c"10 == point");
         }
-        status = FastDtoa(
+        status = fast_dtoa(
             4.1855804968213567e298,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             17,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"41855804968213567".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"41855804968213567\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(299, point);
-        rt::check!(_cmp, V8_Fatal, c"299 == point");
-        status = FastDtoa(
+        check_4!(status, c"status");
+        check_eq!(
+            0,
+            strcmp(c"41855804968213567".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"41855804968213567\", buffer.begin())"
+        );
+        check_eq!(299, point, c"299 == point");
+        status = fast_dtoa(
             5.5626846462680035e-309,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             1,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"6".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"6\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-308, point);
-        rt::check!(_cmp, V8_Fatal, c"-308 == point");
-        status = FastDtoa(
+        check_4!(status, c"status");
+        check_eq!(0, strcmp(c"6".as_ptr(), buffer.begin()), c"0 == strcmp(\"6\", buffer.begin())");
+        check_eq!(-308, point, c"-308 == point");
+        status = fast_dtoa(
             2147483648.0,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             5,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"21475".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"21475\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(10, point);
-        rt::check!(_cmp, V8_Fatal, c"10 == point");
-        status = FastDtoa(
+        check_4!(status, c"status");
+        check_eq!(0, strcmp(c"21475".as_ptr(), buffer.begin()), c"0 == strcmp(\"21475\", buffer.begin())");
+        check_eq!(10, point, c"10 == point");
+        status = fast_dtoa(
             3.5844466002796428e+298,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             10,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = CmpGEImpl_i32_i32(10, length);
-        rt::check!(_cmp, V8_Fatal, c"10 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"35844466".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"35844466\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(299, point);
-        rt::check!(_cmp, V8_Fatal, c"299 == point");
+        check_4!(status, c"status");
+        check_ge!(10, length, c"10 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"35844466".as_ptr(), buffer.begin()), c"0 == strcmp(\"35844466\", buffer.begin())");
+        check_eq!(299, point, c"299 == point");
         let smallest_normal64: usize = 0x0010_0000_0000_0000;
-        let mut v = Double::new_usize(smallest_normal64).value();
-        status = FastDtoa(
+        let mut v = Double::from_usize(smallest_normal64).value();
+        status = fast_dtoa(
             v,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             17,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"22250738585072014".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"22250738585072014\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-307, point);
-        rt::check!(_cmp, V8_Fatal, c"-307 == point");
+        check_4!(status, c"status");
+        check_eq!(
+            0,
+            strcmp(c"22250738585072014".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"22250738585072014\", buffer.begin())"
+        );
+        check_eq!(-307, point, c"-307 == point");
         let largest_denormal64: usize = 0x000F_FFFF_FFFF_FFFF;
-        v = Double::new_usize(largest_denormal64).value();
-        status = FastDtoa(
+        v = Double::from_usize(largest_denormal64).value();
+        status = fast_dtoa(
             v,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             17,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = CmpGEImpl_i32_i32(20, length);
-        rt::check!(_cmp, V8_Fatal, c"20 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"22250738585072009".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"22250738585072009\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-307, point);
-        rt::check!(_cmp, V8_Fatal, c"-307 == point");
+        check_4!(status, c"status");
+        check_ge!(20, length, c"20 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(
+            0,
+            strcmp(c"22250738585072009".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"22250738585072009\", buffer.begin())"
+        );
+        check_eq!(-307, point, c"-307 == point");
         v = 3.3161339052167390562200598e-237;
-        status = FastDtoa(
+        status = fast_dtoa(
             v,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             18,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"331613390521673906".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"331613390521673906\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-236, point);
-        rt::check!(_cmp, V8_Fatal, c"-236 == point");
+        check_4!(status, c"status");
+        check_eq!(
+            0,
+            strcmp(c"331613390521673906".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"331613390521673906\", buffer.begin())"
+        );
+        check_eq!(-236, point, c"-236 == point");
         v = 7.9885183916008099497815232e+191;
-        status = FastDtoa(
+        status = fast_dtoa(
             v,
-            FAST_DTOA_PRECISION,
+            FastDtoaMode::FAST_DTOA_PRECISION,
             4,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         ) as i32;
-        rt::check!(status != 0, V8_Fatal, c"status");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"7989".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"7989\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(192, point);
-        rt::check!(_cmp, V8_Fatal, c"192 == point");
+        check_4!(status, c"status");
+        check_eq!(0, strcmp(c"7989".as_ptr(), buffer.begin()), c"0 == strcmp(\"7989\", buffer.begin())");
+        check_eq!(192, point, c"192 == point");
     }
 }
 
-pub static FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static FAST_DTOA_TEST_FAST_DTOA_PRECISION_VARIOUS_DOUBLES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_test_info_() {
-    *FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_fast_dtoa_test_fast_dtoa_precision_various_doubles_test_test_info() {
+    *FAST_DTOA_TEST_FAST_DTOA_PRECISION_VARIOUS_DOUBLES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_44f1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrFastDtoaTestFastDtoaPrecisionVariousDoublesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FastDtoaPrecisionVariousDoubles".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -570,137 +526,138 @@ pub unsafe fn start_FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                 121,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                 121,
             ),
-            unique_ptr_44f1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test>>(
-                    TestFactoryImpl::<FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test>::internal_new_c05e2(),
-                );
+            UniquePtrFastDtoaTestFastDtoaPrecisionVariousDoublesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<FastDtoaTestFastDtoaPrecisionVariousDoublesTest>>(TestFactoryImplVtable::<FastDtoaTestFastDtoaPrecisionVariousDoublesTest>::new_fast_dtoa_test_fast_dtoa_precision_various_doubles_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl FastDtoaTest_FastDtoaPrecisionVariousDoubles_Test {
+impl FastDtoaTestFastDtoaPrecisionVariousDoublesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const FAST_DTOA_TEST_FAST_DTOA_PRECISION_VARIOUS_DOUBLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastDtoaTest_FastDtoaGayShortest_Test {
-    pub base: Test,
+pub struct FastDtoaTestFastDtoaPrecisionVariousDoublesTestVtable {
+    pub destroy: unsafe fn(*mut FastDtoaTestFastDtoaPrecisionVariousDoublesTest),
+    pub delete: unsafe fn(*mut FastDtoaTestFastDtoaPrecisionVariousDoublesTest),
+    pub set_up: unsafe fn(*mut FastDtoaTestFastDtoaPrecisionVariousDoublesTest),
+    pub tear_down: unsafe fn(*mut FastDtoaTestFastDtoaPrecisionVariousDoublesTest),
+    pub test_body: unsafe fn(*mut FastDtoaTestFastDtoaPrecisionVariousDoublesTest),
+    pub setup: unsafe fn(*mut FastDtoaTestFastDtoaPrecisionVariousDoublesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastDtoaTest_FastDtoaGayShortest_Test_vtable {
-    pub destroy: unsafe fn(*mut FastDtoaTest_FastDtoaGayShortest_Test),
-    pub delete: unsafe fn(*mut FastDtoaTest_FastDtoaGayShortest_Test),
-    pub SetUp: unsafe fn(*mut FastDtoaTest_FastDtoaGayShortest_Test),
-    pub TearDown: unsafe fn(*mut FastDtoaTest_FastDtoaGayShortest_Test),
-    pub TestBody: unsafe fn(*mut FastDtoaTest_FastDtoaGayShortest_Test),
-    pub Setup: unsafe fn(*mut FastDtoaTest_FastDtoaGayShortest_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static FastDtoaTest_FastDtoaGayShortest_Test_VTABLE: rt::Const<(
-    rt::VTable<FastDtoaTest_FastDtoaGayShortest_Test_vtable>,
+pub static FAST_DTOA_TEST_FAST_DTOA_PRECISION_VARIOUS_DOUBLES_TEST_VTABLE: rt::Const<(
+    rt::VTable<FastDtoaTestFastDtoaPrecisionVariousDoublesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FastDtoaTest_FastDtoaGayShortest_Test_vtable {
-        destroy: FastDtoaTest_FastDtoaGayShortest_Test::dtor,
+    slots: FastDtoaTestFastDtoaPrecisionVariousDoublesTestVtable {
+        destroy: FastDtoaTestFastDtoaPrecisionVariousDoublesTest::destroy,
         delete: |p0| unsafe {
-            FastDtoaTest_FastDtoaGayShortest_Test::dtor(p0);
+            FastDtoaTestFastDtoaPrecisionVariousDoublesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: FastDtoaTest_FastDtoaGayShortest_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: FastDtoaTestFastDtoaPrecisionVariousDoublesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl FastDtoaTest_FastDtoaGayShortest_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const FastDtoaTest_FastDtoaGayShortest_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastDtoaTestFastDtoaGayShortestTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer_container, [i8; kBufferSize as usize]);
-        let buffer = base_Vector_02473::<i8>::new_T_usize(buffer_container as *mut i8, kBufferSize as usize);
+impl FastDtoaTestFastDtoaGayShortestTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
+        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut status = false;
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         let mut succeeded: i32 = 0;
         let mut total: i32 = 0;
         let mut needed_max_length = false;
-        let precomputed = PrecomputedShortestRepresentations();
+        let precomputed = precomputed_shortest_representations();
         let mut i: i32 = 0;
         while i < precomputed.length() {
             'next: {
-                let current_test = *precomputed.op_index(i as usize);
+                let current_test = *precomputed.index(i as usize);
                 total = total.wrapping_add(1);
                 let v = current_test.v;
-                status = FastDtoa(
+                status = fast_dtoa(
                     v,
-                    FAST_DTOA_SHORTEST,
+                    FastDtoaMode::FAST_DTOA_SHORTEST,
                     0,
-                    <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+                    <span<i8>>::from_r(buffer),
                     &raw mut length,
                     &raw mut point,
                 );
-                let _cmp = CmpGEImpl_i32_i32(kFastDtoaMaximalLength, length);
-                rt::check!(_cmp, V8_Fatal, c"kFastDtoaMaximalLength >= length");
+                let _cmp = cmp_ge_impl_i32(FAST_DTOA_MAXIMAL_LENGTH, length);
+                rt::check!(_cmp, v8_fatal, c"kFastDtoaMaximalLength >= length");
                 if !status {
                     break 'next;
                 }
-                if length == kFastDtoaMaximalLength {
+                if length == FAST_DTOA_MAXIMAL_LENGTH {
                     needed_max_length = true;
                 }
                 succeeded = succeeded.wrapping_add(1);
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(current_test.decimal_point, point);
-                rt::check!(_cmp, V8_Fatal, c"current_test.decimal_point == point");
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
-                rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
+                check_eq!(current_test.decimal_point, point, c"current_test.decimal_point == point");
+                check_eq!(
+                    0,
+                    strcmp(current_test.representation, buffer.begin()),
+                    c"0 == strcmp(current_test.representation, buffer.begin())"
+                );
             }
             i += 1;
         }
-        let _cmp = CmpGTImpl_f64_f64(succeeded as f64 * 1.0 / total as f64, 0.99);
-        rt::check!(_cmp, V8_Fatal, c"succeeded * 1.0 / total > 0.99");
-        rt::check!(needed_max_length, V8_Fatal, c"needed_max_length");
+        let _cmp = cmp_gt_impl_f64(succeeded as f64 * 1.0 / total as f64, 0.99);
+        rt::check!(_cmp, v8_fatal, c"succeeded * 1.0 / total > 0.99");
+        check!(needed_max_length, c"needed_max_length");
     }
 }
 
-pub static FastDtoaTest_FastDtoaGayShortest_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static FAST_DTOA_TEST_FAST_DTOA_GAY_SHORTEST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_FastDtoaTest_FastDtoaGayShortest_Test_test_info_() {
-    *FastDtoaTest_FastDtoaGayShortest_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_fast_dtoa_test_fast_dtoa_gay_shortest_test_test_info() {
+    *FAST_DTOA_TEST_FAST_DTOA_GAY_SHORTEST_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e717);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrFastDtoaTestFastDtoaGayShortestTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FastDtoaGayShortest".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -711,77 +668,73 @@ pub unsafe fn start_FastDtoaTest_FastDtoaGayShortest_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                 221,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
                 221,
             ),
-            unique_ptr_e717::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<FastDtoaTest_FastDtoaGayShortest_Test>>(TestFactoryImpl::<
-                        FastDtoaTest_FastDtoaGayShortest_Test,
-                    >::internal_new_585d0(
-                    ));
+            UniquePtrFastDtoaTestFastDtoaGayShortestTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<FastDtoaTestFastDtoaGayShortestTest>>(TestFactoryImplVtable::<FastDtoaTestFastDtoaGayShortestTest>::new_fast_dtoa_test_fast_dtoa_gay_shortest_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl FastDtoaTest_FastDtoaGayShortest_Test {
+impl FastDtoaTestFastDtoaGayShortestTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const FAST_DTOA_TEST_FAST_DTOA_GAY_SHORTEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastDtoaTest_FastDtoaGayPrecision_Test {
-    pub base: Test,
+pub struct FastDtoaTestFastDtoaGayShortestTestVtable {
+    pub destroy: unsafe fn(*mut FastDtoaTestFastDtoaGayShortestTest),
+    pub delete: unsafe fn(*mut FastDtoaTestFastDtoaGayShortestTest),
+    pub set_up: unsafe fn(*mut FastDtoaTestFastDtoaGayShortestTest),
+    pub tear_down: unsafe fn(*mut FastDtoaTestFastDtoaGayShortestTest),
+    pub test_body: unsafe fn(*mut FastDtoaTestFastDtoaGayShortestTest),
+    pub setup: unsafe fn(*mut FastDtoaTestFastDtoaGayShortestTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastDtoaTest_FastDtoaGayPrecision_Test_vtable {
-    pub destroy: unsafe fn(*mut FastDtoaTest_FastDtoaGayPrecision_Test),
-    pub delete: unsafe fn(*mut FastDtoaTest_FastDtoaGayPrecision_Test),
-    pub SetUp: unsafe fn(*mut FastDtoaTest_FastDtoaGayPrecision_Test),
-    pub TearDown: unsafe fn(*mut FastDtoaTest_FastDtoaGayPrecision_Test),
-    pub TestBody: unsafe fn(*mut FastDtoaTest_FastDtoaGayPrecision_Test),
-    pub Setup: unsafe fn(*mut FastDtoaTest_FastDtoaGayPrecision_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static FastDtoaTest_FastDtoaGayPrecision_Test_VTABLE: rt::Const<(
-    rt::VTable<FastDtoaTest_FastDtoaGayPrecision_Test_vtable>,
+pub static FAST_DTOA_TEST_FAST_DTOA_GAY_SHORTEST_TEST_VTABLE: rt::Const<(
+    rt::VTable<FastDtoaTestFastDtoaGayShortestTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FastDtoaTest_FastDtoaGayPrecision_Test_vtable {
-        destroy: FastDtoaTest_FastDtoaGayPrecision_Test::dtor,
+    slots: FastDtoaTestFastDtoaGayShortestTestVtable {
+        destroy: FastDtoaTestFastDtoaGayShortestTest::destroy,
         delete: |p0| unsafe {
-            FastDtoaTest_FastDtoaGayPrecision_Test::dtor(p0);
+            FastDtoaTestFastDtoaGayShortestTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: FastDtoaTest_FastDtoaGayPrecision_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: FastDtoaTestFastDtoaGayShortestTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl FastDtoaTest_FastDtoaGayPrecision_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const FastDtoaTest_FastDtoaGayPrecision_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastDtoaTestFastDtoaGayPrecisionTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer_container, [i8; kBufferSize as usize]);
-        let buffer = base_Vector_02473::<i8>::new_T_usize(buffer_container as *mut i8, kBufferSize as usize);
+impl FastDtoaTestFastDtoaGayPrecisionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
+        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut status = false;
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -790,27 +743,26 @@ impl FastDtoaTest_FastDtoaGayPrecision_Test {
         // Count separately for entries with less than 15 requested digits.
         let mut succeeded_15: i32 = 0;
         let mut total_15: i32 = 0;
-        let precomputed = PrecomputedPrecisionRepresentations();
+        let precomputed = precomputed_precision_representations();
         let mut i: i32 = 0;
         while i < precomputed.length() {
             'next: {
-                let current_test = *precomputed.op_index(i as usize);
+                let current_test = *precomputed.index(i as usize);
                 let v = current_test.v;
                 let number_digits = current_test.number_digits;
                 total = total.wrapping_add(1);
                 if number_digits <= 15 {
                     total_15 = total_15.wrapping_add(1);
                 }
-                status = FastDtoa(
+                status = fast_dtoa(
                     v,
-                    FAST_DTOA_PRECISION,
+                    FastDtoaMode::FAST_DTOA_PRECISION,
                     number_digits,
-                    <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+                    <span<i8>>::from_r(buffer),
                     &raw mut length,
                     &raw mut point,
                 );
-                let _cmp = CmpGEImpl_i32_i32(number_digits, length);
-                rt::check!(_cmp, V8_Fatal, c"number_digits >= length");
+                check_ge!(number_digits, length, c"number_digits >= length");
                 if !status {
                     break 'next;
                 }
@@ -818,76 +770,110 @@ impl FastDtoaTest_FastDtoaGayPrecision_Test {
                 if number_digits <= 15 {
                     succeeded_15 = succeeded_15.wrapping_add(1);
                 }
-                TrimRepresentation(buffer.begin());
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(current_test.decimal_point, point);
-                rt::check!(_cmp, V8_Fatal, c"current_test.decimal_point == point");
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
-                rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
+                trim_representation(buffer.begin());
+                check_eq!(current_test.decimal_point, point, c"current_test.decimal_point == point");
+                check_eq!(
+                    0,
+                    strcmp(current_test.representation, buffer.begin()),
+                    c"0 == strcmp(current_test.representation, buffer.begin())"
+                );
             }
             i += 1;
         }
         // The precomputed numbers contain many entries with many requested
         // digits. These have a high failure rate and we therefore expect a lower
         // success rate than for the shortest representation.
-        let _cmp = CmpGTImpl_f64_f64(succeeded as f64 * 1.0 / total as f64, 0.85);
-        rt::check!(_cmp, V8_Fatal, c"succeeded * 1.0 / total > 0.85");
+        let _cmp = cmp_gt_impl_f64(succeeded as f64 * 1.0 / total as f64, 0.85);
+        rt::check!(_cmp, v8_fatal, c"succeeded * 1.0 / total > 0.85");
         // However with less than 15 digits almost the algorithm should almost always
         // succeed.
-        let _cmp = CmpGTImpl_f64_f64(succeeded_15 as f64 * 1.0 / total_15 as f64, 0.9999);
-        rt::check!(_cmp, V8_Fatal, c"succeeded_15 * 1.0 / total_15 > 0.9999");
+        let _cmp = cmp_gt_impl_f64(succeeded_15 as f64 * 1.0 / total_15 as f64, 0.9999);
+        rt::check!(_cmp, v8_fatal, c"succeeded_15 * 1.0 / total_15 > 0.9999");
     }
 }
 
-pub static FastDtoaTest_FastDtoaGayPrecision_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static FAST_DTOA_TEST_FAST_DTOA_GAY_PRECISION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_FastDtoaTest_FastDtoaGayPrecision_Test_test_info_() {
-    *FastDtoaTest_FastDtoaGayPrecision_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, __Cr_unique_ptr_7adc_87adc);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"FastDtoaGayPrecision".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        249,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_Test(),
-                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
+pub unsafe fn start_fast_dtoa_test_fast_dtoa_gay_precision_test_test_info() {
+    *FAST_DTOA_TEST_FAST_DTOA_GAY_PRECISION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrFastDtoaTestFastDtoaGayPrecisionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"FastDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"FastDtoaGayPrecision".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     249,
-                ),
-                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
-                    249,
-                ),
-                __Cr_unique_ptr_7adc_87adc::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FastDtoaTest_FastDtoaGayPrecision_Test>>(
-                        TestFactoryImpl::<FastDtoaTest_FastDtoaGayPrecision_Test>::internal_new_f0cf9(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
+                249,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/fast-dtoa-unittest.cc".as_ptr(),
+                249,
+            ),
+            UniquePtrFastDtoaTestFastDtoaGayPrecisionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<FastDtoaTestFastDtoaGayPrecisionTest>>(TestFactoryImplVtable::<FastDtoaTestFastDtoaGayPrecisionTest>::new_fast_dtoa_test_fast_dtoa_gay_precision_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl FastDtoaTest_FastDtoaGayPrecision_Test {
+impl FastDtoaTestFastDtoaGayPrecisionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const FAST_DTOA_TEST_FAST_DTOA_GAY_PRECISION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastDtoaTestFastDtoaGayPrecisionTestVtable {
+    pub destroy: unsafe fn(*mut FastDtoaTestFastDtoaGayPrecisionTest),
+    pub delete: unsafe fn(*mut FastDtoaTestFastDtoaGayPrecisionTest),
+    pub set_up: unsafe fn(*mut FastDtoaTestFastDtoaGayPrecisionTest),
+    pub tear_down: unsafe fn(*mut FastDtoaTestFastDtoaGayPrecisionTest),
+    pub test_body: unsafe fn(*mut FastDtoaTestFastDtoaGayPrecisionTest),
+    pub setup: unsafe fn(*mut FastDtoaTestFastDtoaGayPrecisionTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static FAST_DTOA_TEST_FAST_DTOA_GAY_PRECISION_TEST_VTABLE: rt::Const<(
+    rt::VTable<FastDtoaTestFastDtoaGayPrecisionTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: FastDtoaTestFastDtoaGayPrecisionTestVtable {
+        destroy: FastDtoaTestFastDtoaGayPrecisionTest::destroy,
+        delete: |p0| unsafe {
+            FastDtoaTestFastDtoaGayPrecisionTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: FastDtoaTestFastDtoaGayPrecisionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

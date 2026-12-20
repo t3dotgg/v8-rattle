@@ -8,8 +8,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/FPUtil/double_double.h
 
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
+use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 
 /// Dekker's FastTwoSum:
 ///   r_hi + r_lo ~ a + b
@@ -32,8 +31,8 @@ use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_
 ///   Jeannerod, C.-P. and Zimmermann, P., "FastTwoSum revisited", ARITH 2025,
 ///     <https://www.arith2025.org/proceedings/215900a141.pdf>.
 #[inline]
-pub unsafe fn exact_add_0_f64(a: f64, b: f64) -> NumberPair_f64 {
-    let mut r = NumberPair_f64::new();
+pub unsafe fn exact_add_no_fast2_sum(a: f64, b: f64) -> NumberPair {
+    let mut r = NumberPair::new();
     r.hi = a + b;
     let t1 = r.hi - a;
     let t2 = r.hi - t1;
@@ -44,8 +43,8 @@ pub unsafe fn exact_add_0_f64(a: f64, b: f64) -> NumberPair_f64 {
 }
 
 #[inline]
-pub unsafe fn exact_add_1_f64(a: f64, b: f64) -> NumberPair_f64 {
-    let mut r = NumberPair_f64::new();
+pub unsafe fn exact_add_fast2_sum(a: f64, b: f64) -> NumberPair {
+    let mut r = NumberPair::new();
     r.hi = a + b;
     let t = r.hi - a;
     r.lo = b - t;
@@ -53,8 +52,8 @@ pub unsafe fn exact_add_1_f64(a: f64, b: f64) -> NumberPair_f64 {
 }
 
 #[inline]
-pub unsafe fn exact_sub_1_f64(a: f64, b: f64) -> NumberPair_f64 {
-    let mut r = NumberPair_f64::new();
+pub unsafe fn exact_sub(a: f64, b: f64) -> NumberPair {
+    let mut r = NumberPair::new();
     r.hi = a - b;
     let t = a - r.hi;
     r.lo = t - b;
@@ -66,11 +65,11 @@ pub unsafe fn exact_sub_1_f64(a: f64, b: f64) -> NumberPair_f64 {
 ///   err = (a.hi + a.lo + b.hi + b.lo) - (r.hi - r.lo) is bounded by:
 ///   |err| < 2^(-2p) * ufp(r.hi) + 2^(-p + 2) * ufp(a.lo + b.lo).
 #[inline]
-pub unsafe fn add_1_f64(a: NumberPair_f64, b: NumberPair_f64) -> NumberPair_f64 {
-    let r = exact_add_1_f64(a.hi, b.hi);
+pub unsafe fn add(a: NumberPair, b: NumberPair) -> NumberPair {
+    let r = exact_add_fast2_sum(a.hi, b.hi);
     let lo = a.lo + b.lo;
     let r_lo = r.lo + lo;
-    exact_add_1_f64(r.hi, r_lo)
+    exact_add_fast2_sum(r.hi, r_lo)
 }
 
 /// Note: When FMA instruction is not available, the `exact_mult` function is
@@ -81,33 +80,33 @@ pub unsafe fn add_1_f64(a: NumberPair_f64, b: NumberPair_f64) -> NumberPair_f64 
 /// the generated constants to precision <= 51, and splitting it by 2^28 + 1,
 /// then a * b = r.hi + r.lo is exact for all rounding modes.
 #[inline]
-pub unsafe fn exact_mult_f64_27(a: f64, b: f64) -> NumberPair_f64 {
-    let mut r = NumberPair_f64::new();
+pub unsafe fn exact_mult(a: f64, b: f64) -> NumberPair {
+    let mut r = NumberPair::new();
     r.hi = a * b;
-    r.lo = multiply_add(a, b, -r.hi);
+    r.lo = crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add(a, b, -r.hi);
     r
 }
 
 #[inline]
-pub unsafe fn quick_mult_f64(a: f64, b: NumberPair_f64) -> NumberPair_f64 {
-    let mut r = exact_mult_f64_27(a, b.hi);
-    r.lo = multiply_add(a, b.lo, r.lo);
+pub unsafe fn quick_mult(a: f64, b: NumberPair) -> NumberPair {
+    let mut r = exact_mult(a, b.hi);
+    r.lo = crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add(a, b.lo, r.lo);
     r
 }
 
 #[inline]
-pub unsafe fn quick_mult_27(a: NumberPair_f64, b: NumberPair_f64) -> NumberPair_f64 {
-    let mut r = exact_mult_f64_27(a.hi, b.hi);
-    let t1 = multiply_add(a.hi, b.lo, r.lo);
-    let t2 = multiply_add(a.lo, b.hi, t1);
+pub unsafe fn quick_mult_number_pair(a: NumberPair, b: NumberPair) -> NumberPair {
+    let mut r = exact_mult(a.hi, b.hi);
+    let t1 = crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add(a.hi, b.lo, r.lo);
+    let t2 = crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add(a.lo, b.hi, t1);
     r.lo = t2;
     r
 }
 
 /// Assuming |c| >= |a * b|.
 #[inline]
-pub unsafe fn multiply_add_NumberPair_f64(a: NumberPair_f64, b: NumberPair_f64, c: NumberPair_f64) -> NumberPair_f64 {
-    add_1_f64(c, quick_mult_27(a, b))
+pub unsafe fn multiply_add(a: NumberPair, b: NumberPair, c: NumberPair) -> NumberPair {
+    add(c, quick_mult_number_pair(a, b))
 }
 
 /// Accurate double-double division, following Karp-Markstein's trick for
@@ -128,12 +127,14 @@ pub unsafe fn multiply_add_NumberPair_f64(a: NumberPair_f64, b: NumberPair_f64, 
 /// as accurate as possible, then the error is bounded by:
 ///   |(ah + al) / (bh + bl) - (rh + rl)| < O(bl/bh) * (2^-52 + al/ah + bl/bh)
 #[inline]
-pub unsafe fn div_f64(a: NumberPair_f64, b: NumberPair_f64) -> NumberPair_f64 {
-    let mut r = NumberPair_f64::new();
+pub unsafe fn div(a: NumberPair, b: NumberPair) -> NumberPair {
+    let mut r = NumberPair::new();
     let q: f64 = 1.0 / b.hi;
     r.hi = a.hi * q;
-    let e_hi = multiply_add(b.hi, -r.hi, a.hi);
-    let e_lo = multiply_add(b.lo, -r.hi, a.lo);
+    let e_hi =
+        crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add(b.hi, -r.hi, a.hi);
+    let e_lo =
+        crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add(b.lo, -r.hi, a.lo);
     r.lo = q * (e_hi + e_lo);
     r
 }

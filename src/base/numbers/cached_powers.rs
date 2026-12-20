@@ -9,13 +9,19 @@ use crate::src::base::numbers::diy_fp::DiyFp;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct PowersOfTenCache {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct CachedPower {
     pub significand: usize,
     pub binary_exponent: i16,
     pub decimal_exponent: i16,
 }
 
-pub static kCachedPowers: rt::Const<[CachedPower; 87]> = rt::Const::new([
+pub static CACHED_POWERS: rt::Const<[CachedPower; 87]> = rt::Const::new([
     CachedPower { significand: 0xFA8F_D5A0_081C_0288, binary_exponent: -1220, decimal_exponent: -348 },
     CachedPower { significand: 0xBAAE_E17F_A23E_BF76, binary_exponent: -1193, decimal_exponent: -340 },
     CachedPower { significand: 0x8B16_FB20_3055_AC76, binary_exponent: -1166, decimal_exponent: -332 },
@@ -106,41 +112,31 @@ pub static kCachedPowers: rt::Const<[CachedPower; 87]> = rt::Const::new([
 ]);
 
 /// -1 * the first decimal_exponent.
-pub const kCachedPowersOffset: i32 = 348;
+pub const CACHED_POWERS_OFFSET: i32 = 348;
 
 ///  1 / lg(10)
-pub const kD_1_LOG2_10: f64 = 0.30102999566398114;
+pub const D_1_LOG2_10: f64 = 0.30102999566398114;
 
 /// Difference between the decimal exponents in the table above.
-pub static PowersOfTenCache_kDecimalExponentDistance: rt::Const<i32> = rt::Const::new(8);
+pub static DECIMAL_EXPONENT_DISTANCE: rt::Const<i32> = rt::Const::new(8);
 
 impl PowersOfTenCache {
     /// Returns a cached power-of-ten with a binary exponent in the range
     /// [min_exponent; max_exponent] (boundaries included).
-    pub unsafe fn GetCachedPowerForBinaryExponentRange(
+    pub unsafe fn get_cached_power_for_binary_exponent_range(
         min_exponent: i32,
         max_exponent: i32,
         power: *mut DiyFp,
         decimal_exponent: *mut i32,
     ) {
-        let kQ = DiyFp::kSignificandSize;
+        let q = DiyFp::SIGNIFICAND_SIZE;
         // Some platforms return incorrect sign on 0 result. We can ignore that here,
         // which means we can avoid depending on platform.h.
-        let k: f64 = rt::math::ceil(min_exponent.wrapping_add(kQ).wrapping_sub(1) as f64 * kD_1_LOG2_10);
-        let foo = kCachedPowersOffset;
-        let index =
-            foo.wrapping_add(rt::f64_to_i32(k)).wrapping_sub(1) / *PowersOfTenCache_kDecimalExponentDistance.p() + 1;
-        let cached_power = *(kCachedPowers.p() as *const CachedPower).offset(index as isize);
+        let k: f64 = rt::math::ceil(min_exponent.wrapping_add(q).wrapping_sub(1) as f64 * D_1_LOG2_10);
+        let foo = CACHED_POWERS_OFFSET;
+        let index = foo.wrapping_add(rt::f64_to_i32(k)).wrapping_sub(1) / *DECIMAL_EXPONENT_DISTANCE.p() + 1;
+        let cached_power = *(CACHED_POWERS.p() as *const CachedPower).offset(index as isize);
         *decimal_exponent = cached_power.decimal_exponent as i32;
-        DiyFp::base_op_assign_DiyFp_ref_94da7(
-            power,
-            &mut DiyFp::new_usize(cached_power.significand, cached_power.binary_exponent as i32),
-        );
+        DiyFp::assign_move(power, &mut DiyFp::with_f(cached_power.significand, cached_power.binary_exponent as i32));
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PowersOfTenCache {
-    pub _empty: u8,
 }

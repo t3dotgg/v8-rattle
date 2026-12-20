@@ -4,266 +4,229 @@
 //
 // From test/unittests/heap/slot-set-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_0318_c0318, __Cr_unique_ptr_1897_01897, make_unique_T_712, unique_ptr_3906, unique_ptr_3d79,
-    unique_ptr_42c9, unique_ptr_6a6f,
+use crate::lib::map::{MapU32U32, __map_iterator, ne};
+use crate::lib::memory::{
+    UniquePtrPossiblyEmptyBucketsContainsAndInsertTest, UniquePtrPossiblyEmptyBucketsTestWordsForBucketsTest,
+    UniquePtrSlotSetBucketsForSizeTest, UniquePtrTypedSlotSetClearInvalidSlotsTest, UniquePtrTypedSlotSetIterateTest,
+    UniquePtrTypedSlotSetMergeTest, allocator, make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__tree_iterator_ce59, __tree_node___value_type_u32_u32_void_ptr};
-use crate::lib::__utility::pair::pair;
-use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_u32_u32};
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
-use crate::src::common::globals::kBitsPerByte;
-use crate::src::copies::base::logging::CmpEQImpl_usize_i32;
-use crate::src::heap::base::basic_slot_set::{BasicSlotSet, KEEP_SLOT, REMOVE_SLOT, SlotCallbackResult};
+use crate::lib::tree::{TreeIteratorU32U32, TreeNodeU32U32};
+use crate::lib::utility::pair;
+use crate::src::base::logging::{check, check_eq_2, cmp_eq_impl_13, v8_fatal};
+use crate::src::common::globals::BITS_PER_BYTE;
+use crate::src::heap::base::basic_slot_set::{BasicSlotSet, SlotCallbackResult};
+use crate::src::heap::mark_compact::Call_2;
 use crate::src::heap::normal_page::NormalPage;
-use crate::src::heap::slot_set::{PossiblyEmptyBuckets, SlotSet, SlotType, TypedSlotSet, TypedSlots, slot_type};
+use crate::src::heap::slot_set::{IterationMode, PossiblyEmptyBuckets, SlotSet, SlotType, TypedSlotSet, TypedSlots};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
+    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PossiblyEmptyBucketsTest_WordsForBuckets_Test {
+pub struct PossiblyEmptyBucketsTestWordsForBucketsTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PossiblyEmptyBucketsTest_WordsForBuckets_Test_vtable {
-    pub destroy: unsafe fn(*mut PossiblyEmptyBucketsTest_WordsForBuckets_Test),
-    pub delete: unsafe fn(*mut PossiblyEmptyBucketsTest_WordsForBuckets_Test),
-    pub SetUp: unsafe fn(*mut PossiblyEmptyBucketsTest_WordsForBuckets_Test),
-    pub TearDown: unsafe fn(*mut PossiblyEmptyBucketsTest_WordsForBuckets_Test),
-    pub TestBody: unsafe fn(*mut PossiblyEmptyBucketsTest_WordsForBuckets_Test),
-    pub Setup: unsafe fn(*mut PossiblyEmptyBucketsTest_WordsForBuckets_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static PossiblyEmptyBucketsTest_WordsForBuckets_Test_VTABLE: rt::Const<(
-    rt::VTable<PossiblyEmptyBucketsTest_WordsForBuckets_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: PossiblyEmptyBucketsTest_WordsForBuckets_Test_vtable {
-        destroy: PossiblyEmptyBucketsTest_WordsForBuckets_Test::dtor,
-        delete: |p0| unsafe {
-            PossiblyEmptyBucketsTest_WordsForBuckets_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: PossiblyEmptyBucketsTest_WordsForBuckets_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl PossiblyEmptyBucketsTest_WordsForBuckets_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PossiblyEmptyBucketsTest_WordsForBuckets_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl PossiblyEmptyBucketsTestWordsForBucketsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_u32(
+            EqHelper::compare::<usize, u32>(
                 &raw mut gtest_ar,
                 c"PossiblyEmptyBuckets::WordsForBuckets(PossiblyEmptyBuckets::kBitsPerWord)".as_ptr(),
                 c"1U".as_ptr(),
-                &PossiblyEmptyBuckets::WordsForBuckets(PossiblyEmptyBuckets::kBitsPerWord as usize),
+                &PossiblyEmptyBuckets::words_for_buckets(PossiblyEmptyBuckets::BITS_PER_WORD as usize),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         21,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_u32(
+            EqHelper::compare::<usize, u32>(
                 &raw mut gtest_ar,
                 c"PossiblyEmptyBuckets::WordsForBuckets( PossiblyEmptyBuckets::kBitsPerWord - 1)".as_ptr(),
                 c"1U".as_ptr(),
-                &PossiblyEmptyBuckets::WordsForBuckets((PossiblyEmptyBuckets::kBitsPerWord - 1) as usize),
+                &PossiblyEmptyBuckets::words_for_buckets((PossiblyEmptyBuckets::BITS_PER_WORD - 1) as usize),
                 &1,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         24,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_u32(
+            EqHelper::compare::<usize, u32>(
                 &raw mut gtest_ar,
                 c"PossiblyEmptyBuckets::WordsForBuckets( PossiblyEmptyBuckets::kBitsPerWord + 1)".as_ptr(),
                 c"2U".as_ptr(),
-                &PossiblyEmptyBuckets::WordsForBuckets((PossiblyEmptyBuckets::kBitsPerWord + 1) as usize),
+                &PossiblyEmptyBuckets::words_for_buckets((PossiblyEmptyBuckets::BITS_PER_WORD + 1) as usize),
                 &2,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         27,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_u32(
+            EqHelper::compare::<usize, u32>(
                 &raw mut gtest_ar,
                 c"PossiblyEmptyBuckets::WordsForBuckets( 5 * PossiblyEmptyBuckets::kBitsPerWord - 1)".as_ptr(),
                 c"5U".as_ptr(),
-                &PossiblyEmptyBuckets::WordsForBuckets((5 * PossiblyEmptyBuckets::kBitsPerWord - 1) as usize),
+                &PossiblyEmptyBuckets::words_for_buckets((5 * PossiblyEmptyBuckets::BITS_PER_WORD - 1) as usize),
                 &5,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         31,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_u32(
+            EqHelper::compare::<usize, u32>(
                 &raw mut gtest_ar,
                 c"PossiblyEmptyBuckets::WordsForBuckets( 5 * PossiblyEmptyBuckets::kBitsPerWord)".as_ptr(),
                 c"5U".as_ptr(),
-                &PossiblyEmptyBuckets::WordsForBuckets((5 * PossiblyEmptyBuckets::kBitsPerWord) as usize),
+                &PossiblyEmptyBuckets::words_for_buckets((5 * PossiblyEmptyBuckets::BITS_PER_WORD) as usize),
                 &5,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         34,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_u32(
+            EqHelper::compare::<usize, u32>(
                 &raw mut gtest_ar,
                 c"PossiblyEmptyBuckets::WordsForBuckets( 5 * PossiblyEmptyBuckets::kBitsPerWord + 1)".as_ptr(),
                 c"6U".as_ptr(),
-                &PossiblyEmptyBuckets::WordsForBuckets((5 * PossiblyEmptyBuckets::kBitsPerWord + 1) as usize),
+                &PossiblyEmptyBuckets::words_for_buckets((5 * PossiblyEmptyBuckets::BITS_PER_WORD + 1) as usize),
                 &6,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         37,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_() {
-    *PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_42c9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"PossiblyEmptyBucketsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrPossiblyEmptyBucketsTestWordsForBucketsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"PossiblyEmptyBucketsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"WordsForBuckets".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -274,466 +237,462 @@ pub unsafe fn start_PossiblyEmptyBucketsTest_WordsForBuckets_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 18,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 18,
             ),
-            unique_ptr_42c9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PossiblyEmptyBucketsTest_WordsForBuckets_Test>>(
-                    TestFactoryImpl::<PossiblyEmptyBucketsTest_WordsForBuckets_Test>::internal_new_b75a6(),
-                );
+            UniquePtrPossiblyEmptyBucketsTestWordsForBucketsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<PossiblyEmptyBucketsTestWordsForBucketsTest>>(TestFactoryImplVtable::<PossiblyEmptyBucketsTestWordsForBucketsTest>::new_possibly_empty_buckets_test_words_for_buckets_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl PossiblyEmptyBucketsTest_WordsForBuckets_Test {
+impl PossiblyEmptyBucketsTestWordsForBucketsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const POSSIBLY_EMPTY_BUCKETS_TEST_WORDS_FOR_BUCKETS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SlotSet_BucketsForSize_Test {
+pub struct PossiblyEmptyBucketsTestWordsForBucketsTestVtable {
+    pub destroy: unsafe fn(*mut PossiblyEmptyBucketsTestWordsForBucketsTest),
+    pub delete: unsafe fn(*mut PossiblyEmptyBucketsTestWordsForBucketsTest),
+    pub set_up: unsafe fn(*mut PossiblyEmptyBucketsTestWordsForBucketsTest),
+    pub tear_down: unsafe fn(*mut PossiblyEmptyBucketsTestWordsForBucketsTest),
+    pub test_body: unsafe fn(*mut PossiblyEmptyBucketsTestWordsForBucketsTest),
+    pub setup: unsafe fn(*mut PossiblyEmptyBucketsTestWordsForBucketsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static POSSIBLY_EMPTY_BUCKETS_TEST_WORDS_FOR_BUCKETS_TEST_VTABLE: rt::Const<(
+    rt::VTable<PossiblyEmptyBucketsTestWordsForBucketsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: PossiblyEmptyBucketsTestWordsForBucketsTestVtable {
+        destroy: PossiblyEmptyBucketsTestWordsForBucketsTest::destroy,
+        delete: |p0| unsafe {
+            PossiblyEmptyBucketsTestWordsForBucketsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: PossiblyEmptyBucketsTestWordsForBucketsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SlotSetBucketsForSizeTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SlotSet_BucketsForSize_Test_vtable {
-    pub destroy: unsafe fn(*mut SlotSet_BucketsForSize_Test),
-    pub delete: unsafe fn(*mut SlotSet_BucketsForSize_Test),
-    pub SetUp: unsafe fn(*mut SlotSet_BucketsForSize_Test),
-    pub TearDown: unsafe fn(*mut SlotSet_BucketsForSize_Test),
-    pub TestBody: unsafe fn(*mut SlotSet_BucketsForSize_Test),
-    pub Setup: unsafe fn(*mut SlotSet_BucketsForSize_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SlotSet_BucketsForSize_Test_VTABLE: rt::Const<(rt::VTable<SlotSet_BucketsForSize_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: SlotSet_BucketsForSize_Test_vtable {
-            destroy: SlotSet_BucketsForSize_Test::dtor,
-            delete: |p0| unsafe {
-                SlotSet_BucketsForSize_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SlotSet_BucketsForSize_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl SlotSet_BucketsForSize_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const SlotSet_BucketsForSize_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl SlotSetBucketsForSizeTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"static_cast<size_t>(SlotSet::kBucketsRegularPage)".as_ptr(),
                 c"SlotSet::BucketsForSize(NormalPage::kPageSize)".as_ptr(),
-                &(SlotSet::kBucketsRegularPage as usize),
-                &BasicSlotSet::<4>::BucketsForSize(NormalPage::kPageSize as usize),
+                &(SlotSet::BUCKETS_REGULAR_PAGE as usize),
+                &BasicSlotSet::<4>::buckets_for_size(NormalPage::PAGE_SIZE as usize),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         42,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"static_cast<size_t>(SlotSet::kBucketsRegularPage) * 2".as_ptr(),
                 c"SlotSet::BucketsForSize(NormalPage::kPageSize * 2)".as_ptr(),
-                &(SlotSet::kBucketsRegularPage as usize * 2),
-                &BasicSlotSet::<4>::BucketsForSize((NormalPage::kPageSize * 2) as usize),
+                &(SlotSet::BUCKETS_REGULAR_PAGE as usize * 2),
+                &BasicSlotSet::<4>::buckets_for_size((NormalPage::PAGE_SIZE * 2) as usize),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         45,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static SlotSet_BucketsForSize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SLOT_SET_BUCKETS_FOR_SIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SlotSet_BucketsForSize_Test_test_info_() {
-    *SlotSet_BucketsForSize_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3906);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"BucketsForSize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+pub unsafe fn start_slot_set_buckets_for_size_test_test_info() {
+    *SLOT_SET_BUCKETS_FOR_SIZE_TEST_TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrSlotSetBucketsForSizeTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"SlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"BucketsForSize".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        40,
+                    );
+                    t_2.live()
+                },
+                get_test_type_id(),
+                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                    c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                     40,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                40,
-            ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                40,
-            ),
-            unique_ptr_3906::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SlotSet_BucketsForSize_Test>>(TestFactoryImpl::<
-                    SlotSet_BucketsForSize_Test,
-                >::internal_new_d34eb(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                    c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                    40,
+                ),
+                UniquePtrSlotSetBucketsForSizeTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<SlotSetBucketsForSizeTest>>(
+                        TestFactoryImplVtable::<SlotSetBucketsForSizeTest>::new_slot_set_buckets_for_size_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
-impl SlotSet_BucketsForSize_Test {
+impl SlotSetBucketsForSizeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const SLOT_SET_BUCKETS_FOR_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PossiblyEmptyBuckets_ContainsAndInsert_Test {
+pub struct SlotSetBucketsForSizeTestVtable {
+    pub destroy: unsafe fn(*mut SlotSetBucketsForSizeTest),
+    pub delete: unsafe fn(*mut SlotSetBucketsForSizeTest),
+    pub set_up: unsafe fn(*mut SlotSetBucketsForSizeTest),
+    pub tear_down: unsafe fn(*mut SlotSetBucketsForSizeTest),
+    pub test_body: unsafe fn(*mut SlotSetBucketsForSizeTest),
+    pub setup: unsafe fn(*mut SlotSetBucketsForSizeTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SLOT_SET_BUCKETS_FOR_SIZE_TEST_VTABLE: rt::Const<(rt::VTable<SlotSetBucketsForSizeTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: SlotSetBucketsForSizeTestVtable {
+            destroy: SlotSetBucketsForSizeTest::destroy,
+            delete: |p0| unsafe {
+                SlotSetBucketsForSizeTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: SlotSetBucketsForSizeTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PossiblyEmptyBucketsContainsAndInsertTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PossiblyEmptyBuckets_ContainsAndInsert_Test_vtable {
-    pub destroy: unsafe fn(*mut PossiblyEmptyBuckets_ContainsAndInsert_Test),
-    pub delete: unsafe fn(*mut PossiblyEmptyBuckets_ContainsAndInsert_Test),
-    pub SetUp: unsafe fn(*mut PossiblyEmptyBuckets_ContainsAndInsert_Test),
-    pub TearDown: unsafe fn(*mut PossiblyEmptyBuckets_ContainsAndInsert_Test),
-    pub TestBody: unsafe fn(*mut PossiblyEmptyBuckets_ContainsAndInsert_Test),
-    pub Setup: unsafe fn(*mut PossiblyEmptyBuckets_ContainsAndInsert_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static PossiblyEmptyBuckets_ContainsAndInsert_Test_VTABLE: rt::Const<(
-    rt::VTable<PossiblyEmptyBuckets_ContainsAndInsert_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: PossiblyEmptyBuckets_ContainsAndInsert_Test_vtable {
-        destroy: PossiblyEmptyBuckets_ContainsAndInsert_Test::dtor,
-        delete: |p0| unsafe {
-            PossiblyEmptyBuckets_ContainsAndInsert_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: PossiblyEmptyBuckets_ContainsAndInsert_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const PossiblyEmptyBuckets_ContainsAndInsert_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut possibly_empty_buckets = PossiblyEmptyBuckets::new();
-        let _possibly_empty_buckets = rt::guard(&raw mut possibly_empty_buckets);
-        PossiblyEmptyBuckets::Insert(
-            &raw mut possibly_empty_buckets,
-            0,
-            PossiblyEmptyBuckets_ContainsAndInsert_Test_TestBody_kBuckets as usize,
-        );
-        let last = (size_of::<usize>() as i32).wrapping_mul(kBitsPerByte).wrapping_sub(2);
-        PossiblyEmptyBuckets::Insert(
-            &raw mut possibly_empty_buckets,
-            last as usize,
-            PossiblyEmptyBuckets_ContainsAndInsert_Test_TestBody_kBuckets as usize,
-        );
+impl PossiblyEmptyBucketsContainsAndInsertTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(PossiblyEmptyBuckets, possibly_empty_buckets = PossiblyEmptyBuckets::new());
+        PossiblyEmptyBuckets::insert(&raw mut possibly_empty_buckets, 0, TEST_BODY_BUCKETS as usize);
+        let last = (size_of::<usize>() as i32).wrapping_mul(BITS_PER_BYTE).wrapping_sub(2);
+        PossiblyEmptyBuckets::insert(&raw mut possibly_empty_buckets, last as usize, TEST_BODY_BUCKETS as usize);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PossiblyEmptyBuckets::Contains(
-                    &raw mut possibly_empty_buckets,
-                    0,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PossiblyEmptyBuckets::contains(
+                        &raw mut possibly_empty_buckets,
+                        0
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            __size_: 46,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                            __size: 46,
                             _of: std::marker::PhantomData,
                         },
                         54,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"possibly_empty_buckets.Contains(0)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PossiblyEmptyBuckets::Contains(
-                    &raw mut possibly_empty_buckets,
-                    last as usize,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PossiblyEmptyBuckets::contains(
+                        &raw mut possibly_empty_buckets,
+                        last as usize
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            __size_: 46,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                            __size: 46,
                             _of: std::marker::PhantomData,
                         },
                         55,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"possibly_empty_buckets.Contains(last)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        PossiblyEmptyBuckets::Insert(
-            &raw mut possibly_empty_buckets,
-            (last + 1) as usize,
-            PossiblyEmptyBuckets_ContainsAndInsert_Test_TestBody_kBuckets as usize,
-        );
+        PossiblyEmptyBuckets::insert(&raw mut possibly_empty_buckets, (last + 1) as usize, TEST_BODY_BUCKETS as usize);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PossiblyEmptyBuckets::Contains(
-                    &raw mut possibly_empty_buckets,
-                    0,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PossiblyEmptyBuckets::contains(
+                        &raw mut possibly_empty_buckets,
+                        0
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            __size_: 46,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                            __size: 46,
                             _of: std::marker::PhantomData,
                         },
                         57,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"possibly_empty_buckets.Contains(0)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_12.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PossiblyEmptyBuckets::Contains(
-                    &raw mut possibly_empty_buckets,
-                    last as usize,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PossiblyEmptyBuckets::contains(
+                        &raw mut possibly_empty_buckets,
+                        last as usize
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            __size_: 46,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                            __size: 46,
                             _of: std::marker::PhantomData,
                         },
                         58,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"possibly_empty_buckets.Contains(last)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PossiblyEmptyBuckets::Contains(
-                    &raw mut possibly_empty_buckets,
-                    (last + 1) as usize,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(PossiblyEmptyBuckets::contains(
+                        &raw mut possibly_empty_buckets,
+                        (last + 1) as usize
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
-                            __size_: 46,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
+                            __size: 46,
                             _of: std::marker::PhantomData,
                         },
                         59,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"possibly_empty_buckets.Contains(last + 1)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_20.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static POSSIBLY_EMPTY_BUCKETS_CONTAINS_AND_INSERT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_() {
-    *PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_possibly_empty_buckets_contains_and_insert_test_test_info() {
+    *POSSIBLY_EMPTY_BUCKETS_CONTAINS_AND_INSERT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_0318_c0318);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"PossiblyEmptyBuckets".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrPossiblyEmptyBucketsContainsAndInsertTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"PossiblyEmptyBuckets".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ContainsAndInsert".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -744,90 +703,95 @@ pub unsafe fn start_PossiblyEmptyBuckets_ContainsAndInsert_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 48,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 48,
             ),
-            __Cr_unique_ptr_0318_c0318::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PossiblyEmptyBuckets_ContainsAndInsert_Test>>(
-                    TestFactoryImpl::<PossiblyEmptyBuckets_ContainsAndInsert_Test>::internal_new_e763d(),
-                );
+            UniquePtrPossiblyEmptyBucketsContainsAndInsertTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<PossiblyEmptyBucketsContainsAndInsertTest>>(TestFactoryImplVtable::<PossiblyEmptyBucketsContainsAndInsertTest>::new_possibly_empty_buckets_contains_and_insert_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl PossiblyEmptyBuckets_ContainsAndInsert_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
+pub const TEST_BODY_BUCKETS: i32 = 100;
 
-pub const PossiblyEmptyBuckets_ContainsAndInsert_Test_TestBody_kBuckets: i32 = 100;
+impl PossiblyEmptyBucketsContainsAndInsertTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const POSSIBLY_EMPTY_BUCKETS_CONTAINS_AND_INSERT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TypedSlotSet_Iterate_Test {
+pub struct PossiblyEmptyBucketsContainsAndInsertTestVtable {
+    pub destroy: unsafe fn(*mut PossiblyEmptyBucketsContainsAndInsertTest),
+    pub delete: unsafe fn(*mut PossiblyEmptyBucketsContainsAndInsertTest),
+    pub set_up: unsafe fn(*mut PossiblyEmptyBucketsContainsAndInsertTest),
+    pub tear_down: unsafe fn(*mut PossiblyEmptyBucketsContainsAndInsertTest),
+    pub test_body: unsafe fn(*mut PossiblyEmptyBucketsContainsAndInsertTest),
+    pub setup: unsafe fn(*mut PossiblyEmptyBucketsContainsAndInsertTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static POSSIBLY_EMPTY_BUCKETS_CONTAINS_AND_INSERT_TEST_VTABLE: rt::Const<(
+    rt::VTable<PossiblyEmptyBucketsContainsAndInsertTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: PossiblyEmptyBucketsContainsAndInsertTestVtable {
+        destroy: PossiblyEmptyBucketsContainsAndInsertTest::destroy,
+        delete: |p0| unsafe {
+            PossiblyEmptyBucketsContainsAndInsertTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: PossiblyEmptyBucketsContainsAndInsertTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TypedSlotSetIterateTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TypedSlotSet_Iterate_Test_vtable {
-    pub destroy: unsafe fn(*mut TypedSlotSet_Iterate_Test),
-    pub delete: unsafe fn(*mut TypedSlotSet_Iterate_Test),
-    pub SetUp: unsafe fn(*mut TypedSlotSet_Iterate_Test),
-    pub TearDown: unsafe fn(*mut TypedSlotSet_Iterate_Test),
-    pub TestBody: unsafe fn(*mut TypedSlotSet_Iterate_Test),
-    pub Setup: unsafe fn(*mut TypedSlotSet_Iterate_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TypedSlotSet_Iterate_Test_VTABLE: rt::Const<(rt::VTable<TypedSlotSet_Iterate_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedSlotSet_Iterate_Test_vtable {
-            destroy: TypedSlotSet_Iterate_Test::dtor,
-            delete: |p0| unsafe {
-                TypedSlotSet_Iterate_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: TypedSlotSet_Iterate_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl TypedSlotSet_Iterate_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut set = TypedSlotSet::new(0);
-        let _set = rt::guard(&raw mut set);
+impl TypedSlotSetIterateTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(TypedSlotSet, set = TypedSlotSet::new(0));
         // These two constants must be static as a workaround
         // for a MSVC++ bug about lambda captures, see the discussion at
         // https://social.msdn.microsoft.com/Forums/SqlServer/4abf18bd-4ae4-4c72-ba3e-3b13e7909d5f
         let mut added: i32 = 0;
         let mut i: u32 = 0;
-        while i < TypedSlots::kMaxOffset as u32 {
-            let type_ = (i % slot_type::kCleared as u32) as SlotType;
-            TypedSlots::Insert(&raw mut set.base, type_, i);
+        while i < TypedSlots::MAX_OFFSET as u32 {
+            let type_ = SlotType::slot_type((i % SlotType::Cleared as u32) as u8);
+            TypedSlots::insert(&raw mut set.base, type_, i);
             added = added.wrapping_add(1);
-            i += TypedSlotSet_Iterate_Test_TestBody_kDelta as u32;
+            i += TEST_BODY_DELTA as u32;
         }
         let mut iterated: i32 = 0;
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_047e3(
+        TypedSlotSet::iterate::<TypedSlotSetIterateTestTestBodyClosure>(
             &raw mut set,
-            TypedSlotSet_Iterate_Test_TestBody_Lambda_77 { iterated: &raw mut iterated },
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
+            TypedSlotSetIterateTestTestBodyClosure { iterated: &raw mut iterated },
+            IterationMode::KEEP_EMPTY_CHUNKS,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"added".as_ptr(),
                 c"iterated".as_ptr(),
@@ -837,82 +801,76 @@ impl TypedSlotSet_Iterate_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         86,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         iterated = 0;
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_613ef(
+        TypedSlotSet::iterate::<TypedSlotSetIterateTestTestBodyClosure_2>(
             &raw mut set,
-            TypedSlotSet_Iterate_Test_TestBody_Lambda_89 { iterated: &raw mut iterated },
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
+            TypedSlotSetIterateTestTestBodyClosure_2 { iterated: &raw mut iterated },
+            IterationMode::KEEP_EMPTY_CHUNKS,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"added / 2".as_ptr(),
                 c"iterated".as_ptr(),
                 &(added / 2),
                 &raw const iterated,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         96,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TypedSlotSet_Iterate_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static TypedSlotSet_Iterate_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TYPED_SLOT_SET_ITERATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_TypedSlotSet_Iterate_Test_test_info_() {
-    *TypedSlotSet_Iterate_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_typed_slot_set_iterate_test_test_info() {
+    *TYPED_SLOT_SET_ITERATE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_1897_01897);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTypedSlotSetIterateTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Iterate".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -923,240 +881,248 @@ pub unsafe fn start_TypedSlotSet_Iterate_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 62,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 62,
             ),
-            __Cr_unique_ptr_1897_01897::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypedSlotSet_Iterate_Test>>(TestFactoryImpl::<
-                    TypedSlotSet_Iterate_Test,
-                >::internal_new_2d267(
-                ));
+            UniquePtrTypedSlotSetIterateTest::release({
+                *t_4.p() =
+                    make_unique::<TestFactoryImplVtable<TypedSlotSetIterateTest>>(TestFactoryImplVtable::<
+                        TypedSlotSetIterateTest,
+                    >::new_typed_slot_set_iterate_test(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl TypedSlotSet_Iterate_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
 /// These two constants must be static as a workaround
 /// for a MSVC++ bug about lambda captures, see the discussion at
 /// https://social.msdn.microsoft.com/Forums/SqlServer/4abf18bd-4ae4-4c72-ba3e-3b13e7909d5f
-pub const TypedSlotSet_Iterate_Test_TestBody_kDelta: i32 = 10000001;
+pub const TEST_BODY_DELTA: i32 = 10000001;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TypedSlotSet_Iterate_Test_TestBody_Lambda_77 {
+pub struct TypedSlotSetIterateTestTestBodyClosure {
     pub iterated: *mut i32,
 }
 
-impl TypedSlotSet_Iterate_Test_TestBody_Lambda_77 {
+impl TypedSlotSetIterateTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, type_: SlotType, addr: usize) -> SlotCallbackResult {
         let i = addr as u32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"i % static_cast<uint8_t>(SlotType::kCleared)".as_ptr(),
                 c"static_cast<uint32_t>(type)".as_ptr(),
-                &(i % slot_type::kCleared as u32),
+                &(i % SlotType::Cleared as u32),
                 &(type_ as u32),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         80,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"i % kDelta".as_ptr(),
                 &0,
-                &(i % TypedSlotSet_Iterate_Test_TestBody_kDelta as u32),
+                &(i % TEST_BODY_DELTA as u32),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         81,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         *(*this).iterated = (*(*this).iterated).wrapping_add(1);
-        if i % 2 == 0 { KEEP_SLOT } else { REMOVE_SLOT }
+        if i % 2 == 0 { SlotCallbackResult::KEEP_SLOT } else { SlotCallbackResult::REMOVE_SLOT }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TypedSlotSet_Iterate_Test_TestBody_Lambda_89 {
+pub struct TypedSlotSetIterateTestTestBodyClosure_2 {
     pub iterated: *mut i32,
 }
 
-impl TypedSlotSet_Iterate_Test_TestBody_Lambda_89 {
+impl TypedSlotSetIterateTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, type_: SlotType, addr: usize) -> SlotCallbackResult {
         let i = addr as u32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(&raw mut gtest_ar, c"0u".as_ptr(), c"i % 2".as_ptr(), &0, &(i % 2));
+            EqHelper::compare_u32(&raw mut gtest_ar, c"0u".as_ptr(), c"i % 2".as_ptr(), &0, &(i % 2));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                         91,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         *(*this).iterated = (*(*this).iterated).wrapping_add(1);
-        KEEP_SLOT
+        SlotCallbackResult::KEEP_SLOT
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TypedSlotSet_ClearInvalidSlots_Test {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TypedSlotSet_ClearInvalidSlots_Test_vtable {
-    pub destroy: unsafe fn(*mut TypedSlotSet_ClearInvalidSlots_Test),
-    pub delete: unsafe fn(*mut TypedSlotSet_ClearInvalidSlots_Test),
-    pub SetUp: unsafe fn(*mut TypedSlotSet_ClearInvalidSlots_Test),
-    pub TearDown: unsafe fn(*mut TypedSlotSet_ClearInvalidSlots_Test),
-    pub TestBody: unsafe fn(*mut TypedSlotSet_ClearInvalidSlots_Test),
-    pub Setup: unsafe fn(*mut TypedSlotSet_ClearInvalidSlots_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TypedSlotSet_ClearInvalidSlots_Test_VTABLE: rt::Const<(
-    rt::VTable<TypedSlotSet_ClearInvalidSlots_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TypedSlotSet_ClearInvalidSlots_Test_vtable {
-        destroy: TypedSlotSet_ClearInvalidSlots_Test::dtor,
-        delete: |p0| unsafe {
-            TypedSlotSet_ClearInvalidSlots_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: TypedSlotSet_ClearInvalidSlots_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl TypedSlotSet_ClearInvalidSlots_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut set = TypedSlotSet::new(0);
-        let _set = rt::guard(&raw mut set);
-        let kHostDelta: i32 = 100;
-        let entries: u32 = 10;
-        for i in 0..entries {
-            let type_ = (i % slot_type::kCleared as u32) as SlotType;
-            TypedSlots::Insert(&raw mut set.base, type_, i * kHostDelta as u32);
-        }
-        rt::local!(invalid_ranges, map_u32_u32);
-        map_u32_u32::ctor(invalid_ranges);
-        let _invalid_ranges = rt::guard(invalid_ranges);
-        let mut i: u32 = 1;
-        while i < entries {
-            map_u32_u32::__Cr_insert_T_1195_73e39(
-                invalid_ranges,
-                &mut pair::<u32, u32>::__Cr_new_T_T_155_a811d(i * kHostDelta as u32, i * kHostDelta as u32 + 1),
-            );
-            i += 2;
-        }
-        TypedSlotSet::ClearInvalidSlots(&raw mut set, invalid_ranges);
-        let mut it = map_u32_u32::begin::<__tree_node___value_type_u32_u32_void_ptr>(invalid_ranges);
-        while __Cr_op_ne_T_T_c0603::<u32, u32, __tree_node___value_type_u32_u32_void_ptr>(
-            it,
-            map_u32_u32::end::<__tree_node___value_type_u32_u32_void_ptr>(invalid_ranges),
-        ) {
-            let start = (*__map_iterator::<__tree_iterator_ce59>::__Cr_op_arrow_const_d543d(&raw const it)).first;
-            let end = (*__map_iterator::<__tree_iterator_ce59>::__Cr_op_arrow_const_d543d(&raw const it)).second;
-            TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_50d97(
-                &raw mut set,
-                TypedSlotSet_ClearInvalidSlots_Test_TestBody_Lambda { start, end },
-                TypedSlotSet::KEEP_EMPTY_CHUNKS,
-            );
-            __map_iterator::<__tree_iterator_ce59>::op_inc(&raw mut it);
-        }
+impl TypedSlotSetIterateTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TYPED_SLOT_SET_ITERATE_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TypedSlotSet_ClearInvalidSlots_Test_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TypedSlotSetIterateTestVtable {
+    pub destroy: unsafe fn(*mut TypedSlotSetIterateTest),
+    pub delete: unsafe fn(*mut TypedSlotSetIterateTest),
+    pub set_up: unsafe fn(*mut TypedSlotSetIterateTest),
+    pub tear_down: unsafe fn(*mut TypedSlotSetIterateTest),
+    pub test_body: unsafe fn(*mut TypedSlotSetIterateTest),
+    pub setup: unsafe fn(*mut TypedSlotSetIterateTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TYPED_SLOT_SET_ITERATE_TEST_VTABLE: rt::Const<(rt::VTable<TypedSlotSetIterateTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TypedSlotSetIterateTestVtable {
+            destroy: TypedSlotSetIterateTest::destroy,
+            delete: |p0| unsafe {
+                TypedSlotSetIterateTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TypedSlotSetIterateTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+impl Call_2 for TypedSlotSetIterateTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, type_: SlotType, addr: usize) -> SlotCallbackResult {
+        TypedSlotSetIterateTestTestBodyClosure::call(this, type_, addr)
     }
 }
 
-pub static TypedSlotSet_ClearInvalidSlots_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+impl Call_2 for TypedSlotSetIterateTestTestBodyClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, type_: SlotType, addr: usize) -> SlotCallbackResult {
+        TypedSlotSetIterateTestTestBodyClosure_2::call(this, type_, addr)
+    }
+}
 
-pub unsafe fn start_TypedSlotSet_ClearInvalidSlots_Test_test_info_() {
-    *TypedSlotSet_ClearInvalidSlots_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TypedSlotSetClearInvalidSlotsTest {
+    pub base: Test,
+}
+
+impl TypedSlotSetClearInvalidSlotsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(TypedSlotSet, set = TypedSlotSet::new(0));
+        let host_delta: i32 = 100;
+        let entries: u32 = 10;
+        for i in 0..entries {
+            let type_ = SlotType::slot_type((i % SlotType::Cleared as u32) as u8);
+            TypedSlots::insert(&raw mut set.base, type_, i * host_delta as u32);
+        }
+        rt::object!(invalid_ranges = MapU32U32::construct());
+        let mut i: u32 = 1;
+        while i < entries {
+            MapU32U32::insert_pair::<TreeNodeU32U32, ()>(
+                invalid_ranges,
+                &mut pair::<u32, u32>::with_u1(i * host_delta as u32, i * host_delta as u32 + 1),
+            );
+            i += 2;
+        }
+        TypedSlotSet::clear_invalid_slots(&raw mut set, invalid_ranges);
+        let mut it = MapU32U32::begin_2(invalid_ranges);
+        while ne::<u32, u32, TreeNodeU32U32>(it, MapU32U32::end_2(invalid_ranges)) {
+            let start = (*__map_iterator::<TreeIteratorU32U32>::arrow(&raw const it)).first;
+            let end = (*__map_iterator::<TreeIteratorU32U32>::arrow(&raw const it)).second;
+            TypedSlotSet::iterate::<TypedSlotSetClearInvalidSlotsTestTestBodyClosure>(
+                &raw mut set,
+                TypedSlotSetClearInvalidSlotsTestTestBodyClosure { start, end },
+                IterationMode::KEEP_EMPTY_CHUNKS,
+            );
+            __map_iterator::<TreeIteratorU32U32>::inc(&raw mut it);
+        }
+    }
+}
+
+pub static TYPED_SLOT_SET_CLEAR_INVALID_SLOTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_typed_slot_set_clear_invalid_slots_test_test_info() {
+    *TYPED_SLOT_SET_CLEAR_INVALID_SLOTS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6a6f);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTypedSlotSetClearInvalidSlotsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ClearInvalidSlots".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1167,137 +1133,137 @@ pub unsafe fn start_TypedSlotSet_ClearInvalidSlots_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 99,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 99,
             ),
-            unique_ptr_6a6f::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<TypedSlotSet_ClearInvalidSlots_Test>>(TestFactoryImpl::<
-                        TypedSlotSet_ClearInvalidSlots_Test,
-                    >::internal_new_aeb1c(
-                    ));
+            UniquePtrTypedSlotSetClearInvalidSlotsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedSlotSetClearInvalidSlotsTest>>(TestFactoryImplVtable::<TypedSlotSetClearInvalidSlotsTest>::new_typed_slot_set_clear_invalid_slots_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl TypedSlotSet_ClearInvalidSlots_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TypedSlotSet_ClearInvalidSlots_Test_TestBody_Lambda {
+pub struct TypedSlotSetClearInvalidSlotsTestTestBodyClosure {
     pub start: u32,
     pub end: u32,
 }
 
-impl TypedSlotSet_ClearInvalidSlots_Test_TestBody_Lambda {
+impl TypedSlotSetClearInvalidSlotsTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, slot_type: SlotType, slot_addr: usize) -> SlotCallbackResult {
-        rt::check!(
+        check!(
             slot_addr < (*this).start as usize || slot_addr >= (*this).end as usize,
-            V8_Fatal,
             c"slot_addr < start || slot_addr >= end"
         );
-        KEEP_SLOT
+        SlotCallbackResult::KEEP_SLOT
+    }
+}
+
+impl TypedSlotSetClearInvalidSlotsTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TYPED_SLOT_SET_CLEAR_INVALID_SLOTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TypedSlotSetClearInvalidSlotsTestVtable {
+    pub destroy: unsafe fn(*mut TypedSlotSetClearInvalidSlotsTest),
+    pub delete: unsafe fn(*mut TypedSlotSetClearInvalidSlotsTest),
+    pub set_up: unsafe fn(*mut TypedSlotSetClearInvalidSlotsTest),
+    pub tear_down: unsafe fn(*mut TypedSlotSetClearInvalidSlotsTest),
+    pub test_body: unsafe fn(*mut TypedSlotSetClearInvalidSlotsTest),
+    pub setup: unsafe fn(*mut TypedSlotSetClearInvalidSlotsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TYPED_SLOT_SET_CLEAR_INVALID_SLOTS_TEST_VTABLE: rt::Const<(
+    rt::VTable<TypedSlotSetClearInvalidSlotsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TypedSlotSetClearInvalidSlotsTestVtable {
+        destroy: TypedSlotSetClearInvalidSlotsTest::destroy,
+        delete: |p0| unsafe {
+            TypedSlotSetClearInvalidSlotsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: TypedSlotSetClearInvalidSlotsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+impl Call_2 for TypedSlotSetClearInvalidSlotsTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, slot_type: SlotType, slot_addr: usize) -> SlotCallbackResult {
+        TypedSlotSetClearInvalidSlotsTestTestBodyClosure::call(this, slot_type, slot_addr)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TypedSlotSet_Merge_Test {
+pub struct TypedSlotSetMergeTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TypedSlotSet_Merge_Test_vtable {
-    pub destroy: unsafe fn(*mut TypedSlotSet_Merge_Test),
-    pub delete: unsafe fn(*mut TypedSlotSet_Merge_Test),
-    pub SetUp: unsafe fn(*mut TypedSlotSet_Merge_Test),
-    pub TearDown: unsafe fn(*mut TypedSlotSet_Merge_Test),
-    pub TestBody: unsafe fn(*mut TypedSlotSet_Merge_Test),
-    pub Setup: unsafe fn(*mut TypedSlotSet_Merge_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static TypedSlotSet_Merge_Test_VTABLE: rt::Const<(rt::VTable<TypedSlotSet_Merge_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedSlotSet_Merge_Test_vtable {
-            destroy: TypedSlotSet_Merge_Test::dtor,
-            delete: |p0| unsafe {
-                TypedSlotSet_Merge_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: TypedSlotSet_Merge_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl TypedSlotSet_Merge_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut set0 = TypedSlotSet::new(0);
-        let _set0 = rt::guard(&raw mut set0);
-        let mut set1 = TypedSlotSet::new(0);
-        let _set1 = rt::guard(&raw mut set1);
-        for i in 0..TypedSlotSet_Merge_Test_TestBody_kEntries {
-            TypedSlots::Insert(&raw mut set0.base, slot_type::kEmbeddedObjectFull, 2 * i);
-            TypedSlots::Insert(&raw mut set1.base, slot_type::kEmbeddedObjectFull, 2 * i + 1);
+impl TypedSlotSetMergeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(TypedSlotSet, set0 = TypedSlotSet::new(0));
+        rt::scoped!(TypedSlotSet, set1 = TypedSlotSet::new(0));
+        for i in 0..TEST_BODY_ENTRIES {
+            TypedSlots::insert(&raw mut set0.base, SlotType::EmbeddedObjectFull, 2 * i);
+            TypedSlots::insert(&raw mut set1.base, SlotType::EmbeddedObjectFull, 2 * i + 1);
         }
         let mut count: u32 = 0;
-        TypedSlots::Merge(&raw mut set0.base, &raw mut set1 as *mut TypedSlots);
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_d83db(
+        TypedSlots::merge(&raw mut set0.base, &raw mut set1 as *mut TypedSlots);
+        TypedSlotSet::iterate::<TypedSlotSetMergeTestTestBodyClosure_2>(
             &raw mut set0,
-            TypedSlotSet_Merge_Test_TestBody_Lambda_139 { count: &raw mut count },
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
+            TypedSlotSetMergeTestTestBodyClosure_2 { count: &raw mut count },
+            IterationMode::KEEP_EMPTY_CHUNKS,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(2 * TypedSlotSet_Merge_Test_TestBody_kEntries, count);
-        rt::check!(_cmp, V8_Fatal, c"2 * kEntries == count");
-        TypedSlotSet::internal_Iterate_Lambda_Lambda_IterationMode_325_22843(
+        check_eq_2!(2 * TEST_BODY_ENTRIES, count, c"2 * kEntries == count");
+        TypedSlotSet::iterate::<TypedSlotSetMergeTestTestBodyClosure>(
             &raw mut set1,
-            TypedSlotSet_Merge_Test_TestBody_Lambda_151 { _empty: 0 },
-            TypedSlotSet::KEEP_EMPTY_CHUNKS,
+            TypedSlotSetMergeTestTestBodyClosure { _empty: 0 },
+            IterationMode::KEEP_EMPTY_CHUNKS,
         );
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const TypedSlotSet_Merge_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-pub static TypedSlotSet_Merge_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TYPED_SLOT_SET_MERGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_TypedSlotSet_Merge_Test_test_info_() {
-    *TypedSlotSet_Merge_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_typed_slot_set_merge_test_test_info() {
+    *TYPED_SLOT_SET_MERGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3d79);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrTypedSlotSetMergeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"TypedSlotSet".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Merge".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1308,19 +1274,19 @@ pub unsafe fn start_TypedSlotSet_Merge_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 129,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/slot-set-unittest.cc".as_ptr(),
                 129,
             ),
-            unique_ptr_3d79::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TypedSlotSet_Merge_Test>>(TestFactoryImpl::<
-                    TypedSlotSet_Merge_Test,
-                >::internal_new_e1c5c(
+            UniquePtrTypedSlotSetMergeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedSlotSetMergeTest>>(TestFactoryImplVtable::<
+                    TypedSlotSetMergeTest,
+                >::new_typed_slot_set_merge_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -1328,44 +1294,93 @@ pub unsafe fn start_TypedSlotSet_Merge_Test_test_info_() {
     };
 }
 
-impl TypedSlotSet_Merge_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub const TypedSlotSet_Merge_Test_TestBody_kEntries: u32 = 10000;
+pub const TEST_BODY_ENTRIES: u32 = 10000;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TypedSlotSet_Merge_Test_TestBody_Lambda_139 {
+pub struct TypedSlotSetMergeTestTestBodyClosure_2 {
     pub count: *mut u32,
 }
 
-impl TypedSlotSet_Merge_Test_TestBody_Lambda_139 {
+impl TypedSlotSetMergeTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, slot_type: SlotType, slot_addr: usize) -> SlotCallbackResult {
-        if *(*this).count < TypedSlotSet_Merge_Test_TestBody_kEntries {
-            let _cmp = CmpEQImpl_usize_i32(slot_addr % 2, 0);
-            rt::check!(_cmp, V8_Fatal, c"slot_addr % 2 == 0");
+        if *(*this).count < TEST_BODY_ENTRIES {
+            let _cmp = cmp_eq_impl_13::<usize, i32>(slot_addr % 2, 0);
+            rt::check!(_cmp, v8_fatal, c"slot_addr % 2 == 0");
         } else {
-            let _cmp = CmpEQImpl_usize_i32(slot_addr % 2, 1);
-            rt::check!(_cmp, V8_Fatal, c"slot_addr % 2 == 1");
+            let _cmp = cmp_eq_impl_13::<usize, i32>(slot_addr % 2, 1);
+            rt::check!(_cmp, v8_fatal, c"slot_addr % 2 == 1");
         }
         *(*this).count = (*(*this).count).wrapping_add(1);
-        KEEP_SLOT
+        SlotCallbackResult::KEEP_SLOT
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TypedSlotSet_Merge_Test_TestBody_Lambda_151 {
+pub struct TypedSlotSetMergeTestTestBodyClosure {
     pub _empty: u8,
 }
 
-impl TypedSlotSet_Merge_Test_TestBody_Lambda_151 {
+impl TypedSlotSetMergeTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, slot_type: SlotType, slot_addr: usize) -> SlotCallbackResult {
         // Unreachable.
-        V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"false".as_ptr()))
+        rt::check!(false, v8_fatal, c"false");
+        SlotCallbackResult::KEEP_SLOT
+    }
+}
+
+impl TypedSlotSetMergeTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const TYPED_SLOT_SET_MERGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TypedSlotSetMergeTestVtable {
+    pub destroy: unsafe fn(*mut TypedSlotSetMergeTest),
+    pub delete: unsafe fn(*mut TypedSlotSetMergeTest),
+    pub set_up: unsafe fn(*mut TypedSlotSetMergeTest),
+    pub tear_down: unsafe fn(*mut TypedSlotSetMergeTest),
+    pub test_body: unsafe fn(*mut TypedSlotSetMergeTest),
+    pub setup: unsafe fn(*mut TypedSlotSetMergeTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static TYPED_SLOT_SET_MERGE_TEST_VTABLE: rt::Const<(rt::VTable<TypedSlotSetMergeTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TypedSlotSetMergeTestVtable {
+            destroy: TypedSlotSetMergeTest::destroy,
+            delete: |p0| unsafe {
+                TypedSlotSetMergeTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: TypedSlotSetMergeTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+impl Call_2 for TypedSlotSetMergeTestTestBodyClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, slot_type: SlotType, slot_addr: usize) -> SlotCallbackResult {
+        TypedSlotSetMergeTestTestBodyClosure_2::call(this, slot_type, slot_addr)
+    }
+}
+
+impl Call_2 for TypedSlotSetMergeTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, slot_type: SlotType, slot_addr: usize) -> SlotCallbackResult {
+        TypedSlotSetMergeTestTestBodyClosure::call(this, slot_type, slot_addr)
     }
 }

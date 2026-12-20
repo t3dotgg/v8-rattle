@@ -4,18 +4,18 @@
 //
 // From src/maglev/maglev-graph-processor.h
 
-use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
-use crate::src::base::iterator::base_Reversed_T_104_4e1c9;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
+use crate::lib::iterator::{ne_ptr, reverse_iterator};
+use crate::src::base::iterator::reversed;
+use crate::src::base::logging::unreachable;
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
 use crate::src::compiler::heap_refs::HeapObjectRef;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_processor::{
-    BlockProcessResult, GetLocalHeapForSafepointPolling, GraphBackwardProcessor_ad07,
-    GraphBackwardProcessor_ad07_ProcessGraph_Lambda, ProcessResult, block_process_result,
-    maglev_NodeMultiProcessor_09f8b, maglev_NodeMultiProcessor_0bbd1, maglev_NodeMultiProcessor_fc233, process_result,
+    BlockProcessResult, GraphBackwardProcessorFirstBackwardProcessor,
+    GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor, NodeMultiProcessor, NodeMultiProcessor_5,
+    NodeMultiProcessor_6, ProcessResult, get_local_heap_for_safepoint_polling,
 };
 use crate::src::maglev::maglev_ir::{
     Abort, AllocateElementsArray, AllocationBlock, ArgumentsElements, ArgumentsLength, AssertEscapeAnalysisElided,
@@ -73,7 +73,7 @@ use crate::src::maglev::maglev_ir::{
     LoadTaggedFieldByFieldIndex, LoadTypedArrayLength, LoadUint32DataViewElement,
     LoadUnsignedIntConstantTypedArrayElement, LoadUnsignedIntTypedArrayElement, LogicalNot, MajorGCForCompilerTesting,
     MapPrototypeGet, MapPrototypeGetInt32Key, MaybeGrowFastElements, MigrateMapIfNeeded, NewConsString, Node, NodeBase,
-    NumberToString, ObjectIsArray, Phi, ProcessWasmArgument, ReduceInterruptBudgetForLoop,
+    NumberToString, ObjectIsArray, Opcode, Phi, ProcessWasmArgument, ReduceInterruptBudgetForLoop,
     ReduceInterruptBudgetForReturn, RegisterInput, RestLength, Retain, Return, ReturnedValue, RootConstant,
     SetContinuationPreservedEmbedderData, SetKeyedGeneric, SetNamedGeneric, SetPendingMessage, SetPrototypeHas,
     SmiConstant, SmiToString, StoreContextSlotWithWriteBarrier, StoreDoubleConstantTypedArrayElement,
@@ -96,2519 +96,2235 @@ use crate::src::maglev::maglev_ir::{
     UnsafeHoleyFloat64ToFloat64, UnsafeHoleyFloat64ToInt32, UnsafeInt32ToUint32, UnsafeNumberOrOddballToFloat64,
     UnsafeNumberOrOddballToHoleyFloat64, UnsafeNumberToFloat64, UnsafeSmiTagFloat64, UnsafeSmiTagHoleyFloat64,
     UnsafeSmiTagInt32, UnsafeSmiTagIntPtr, UnsafeSmiTagUint32, UnsafeSmiUntag, UnwrapStringWrapper,
-    UpdateJSArrayLength, VirtualObject, WeakMapPrototypeGet, opcode,
+    UpdateJSArrayLength, VirtualObject, WeakMapPrototypeGet,
 };
 use crate::src::roots::roots::RootIndex;
+use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::maglev::maglev_graph_processor_unittest::{FirstBackwardProcessor, SecondBackwardProcessor};
 
-impl GraphBackwardProcessor_ad07 {
+impl GraphBackwardProcessorFirstBackwardProcessor {
     #[inline]
-    pub unsafe fn new_d26c(args: FirstBackwardProcessor, args_2: SecondBackwardProcessor) -> Self {
+    pub unsafe fn new(args: FirstBackwardProcessor, args_2: SecondBackwardProcessor) -> Self {
         Self {
-            node_processor_: maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::new_T(
-                args, args_2,
-            ),
+            node_processor: NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::new(args, args_2),
         }
     }
 
     #[inline]
-    pub unsafe fn maglev_ProcessGraph_Graph_ptr_76e9f(this: *mut Self, graph: *mut Graph) {
-        let local_heap = GetLocalHeapForSafepointPolling(graph);
-        maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::maglev_PreProcessGraph_Graph_ptr_13040(&raw mut (*this).node_processor_, graph);
-        let range_1 = base_Reversed_T_104_4e1c9::<*mut BasicBlock>(Graph::blocks(graph));
-        let mut begin_1 = range_1.base_begin_const_9c209();
-        let end_1 = range_1.base_end_const_3780d();
-        while __Cr_op_ne_T_T_222_178e3::<*mut BasicBlock>(begin_1, end_1) {
+    pub unsafe fn process_graph(this: *mut Self, graph: *mut Graph) {
+        let local_heap = get_local_heap_for_safepoint_polling(graph);
+        NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::pre_process_graph_first_backward_processor(&raw mut (*this).node_processor, graph);
+        let range = reversed::<
+            *mut ZoneVector<*mut BasicBlock>,
+            reverse_iterator<*mut *mut BasicBlock>,
+            ZoneVector<*mut BasicBlock>,
+        >(Graph::blocks(graph));
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne_ptr::<*mut BasicBlock>(begin, end) {
             'next: {
-                let block = *begin_1.__Cr_op_deref_const_71233();
+                let block = *begin.deref();
                 if BasicBlock::is_dead(block) {
                     break 'next;
                 }
-                LocalHeap::Safepoint(local_heap);
-                let preprocess_result = maglev_NodeMultiProcessor_fc233::<
-                    FirstBackwardProcessor,
-                    SecondBackwardProcessor,
-                >::maglev_PreProcessBasicBlock_BasicBlock_ptr_bfabf(
-                    &raw mut (*this).node_processor_, block
-                );
+                LocalHeap::safepoint(local_heap);
+                let preprocess_result =
+                    NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::pre_process_basic_block(
+                        &raw mut (*this).node_processor,
+                        block,
+                    );
                 match preprocess_result {
-                    block_process_result::kContinue => {}
-                    block_process_result::kSkip => break 'next,
-                    block_process_result::kRevisitLoop => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
+                    BlockProcessResult::Continue => {}
+                    BlockProcessResult::Skip => break 'next,
+                    BlockProcessResult::RevisitLoop => {
+                        unreachable!();
                     }
-                    _ => {}
                 }
-                let control_result = Self::maglev_ProcessNodeBase_NodeBase_ptr_2e11a(
-                    this,
-                    BasicBlock::control_node(block) as *mut NodeBase,
-                );
+                let control_result = Self::process_node_base(this, BasicBlock::control_node(block) as *mut NodeBase);
                 match control_result {
-                    process_result::kContinue => {}
-                    process_result::kAbort => return,
-                    process_result::kRevisit | process_result::kRemove | process_result::kTruncateBlock => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
+                    ProcessResult::Continue => {}
+                    ProcessResult::Abort => return,
+                    ProcessResult::Revisit | ProcessResult::Remove | ProcessResult::TruncateBlock => {
+                        unreachable!();
                     }
-                    _ => {}
                 }
-                let range_2 = base_Reversed_T_104_4e1c9::<*mut Node>(BasicBlock::nodes(block));
-                let mut begin_2 = range_2.base_begin_const_9c209();
-                let end_2 = range_2.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<*mut Node>(begin_2, end_2) {
+                let range_2 =
+                    reversed::<*mut ZoneVector<*mut Node>, reverse_iterator<*mut *mut Node>, ZoneVector<*mut Node>>(
+                        BasicBlock::nodes(block),
+                    );
+                let mut begin_2 = range_2.begin();
+                let end_2 = range_2.end();
+                while ne_ptr::<*mut Node>(begin_2, end_2) {
                     'next2: {
-                        let node = *begin_2.__Cr_op_deref_const_71233();
+                        let node = *begin_2.deref();
                         if node.is_null() {
                             break 'next2;
                         }
-                        LocalHeap::Safepoint(local_heap);
-                        let result = Self::maglev_ProcessNodeBase_NodeBase_ptr_2e11a(this, node as *mut NodeBase);
+                        LocalHeap::safepoint(local_heap);
+                        let result = Self::process_node_base(this, node as *mut NodeBase);
                         match result {
-                            process_result::kContinue => {}
-                            process_result::kAbort => return,
-                            process_result::kRevisit | process_result::kRemove | process_result::kTruncateBlock => {
-                                rt::fatal!(V8_Fatal, c"unreachable code");
+                            ProcessResult::Continue => {}
+                            ProcessResult::Abort => return,
+                            ProcessResult::Revisit | ProcessResult::Remove | ProcessResult::TruncateBlock => {
+                                unreachable!();
                             }
-                            _ => {}
                         }
                     }
-                    reverse_iterator::<*mut *mut Node>::__Cr_op_inc_a5871(&raw mut begin_2);
+                    reverse_iterator::<*mut *mut Node>::inc_3(&raw mut begin_2);
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::begin(phis);
                     while !{
-                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
-                        it.op_eq(a_1)
+                        let a = <ThreadedListBase<Phi>>::end(phis);
+                        it.eq(a)
                     } {
-                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
-                        let result =
-                            maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                                Phi,
-                            >(&raw mut (*this).node_processor_, phi);
+                        let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut it);
+                        let result = NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                            Phi,
+                        >(&raw mut (*this).node_processor, phi);
                         match result {
-                            process_result::kContinue => {
-                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
+                            ProcessResult::Continue => {
+                                <ThreadedListBaseIterator<Phi>>::inc(&raw mut it);
                             }
-                            process_result::kRemove => {
-                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
+                            ProcessResult::Remove => {
+                                it = <ThreadedListBase<Phi>>::remove_at(phis, it);
                             }
-                            process_result::kAbort => return,
-                            process_result::kTruncateBlock | process_result::kRevisit => {
-                                rt::fatal!(V8_Fatal, c"unreachable code");
+                            ProcessResult::Abort => return,
+                            ProcessResult::TruncateBlock | ProcessResult::Revisit => {
+                                unreachable!();
                             }
-                            _ => {}
                         }
                     }
                 }
-                maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::maglev_PostProcessBasicBlock_BasicBlock_ptr_40074(&raw mut (*this).node_processor_, block);
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::post_process_basic_block(
+                    &raw mut (*this).node_processor,
+                    block,
+                );
             }
-            reverse_iterator::<*mut *mut BasicBlock>::__Cr_op_inc_a5871(&raw mut begin_1);
+            reverse_iterator::<*mut *mut BasicBlock>::inc_3(&raw mut begin);
         }
-        let process_constants = GraphBackwardProcessor_ad07_ProcessGraph_Lambda { this_: this };
+        let process_constants = GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor { this_: this };
         // LINT.IfChange(maglev_backward_constant_nodes)
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<HeapObjectRef, HeapConstant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<HeapObjectRef, HeapConstant, (), 0>(
             &raw const process_constants,
             Graph::heap_constants(graph),
         );
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<RootIndex, RootConstant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<RootIndex, RootConstant, (), 0>(
             &raw const process_constants,
             Graph::root(graph),
         );
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<i32, SmiConstant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<i32, SmiConstant, (), 0>(
             &raw const process_constants,
             Graph::smi(graph),
         );
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<i32, TaggedIndexConstant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<i32, TaggedIndexConstant, (), 0>(
             &raw const process_constants,
             Graph::tagged_index(graph),
         );
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<i32, Int32Constant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<i32, Int32Constant, (), 0>(
             &raw const process_constants,
             Graph::int32(graph),
         );
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<u32, Uint32Constant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<u32, Uint32Constant, (), 0>(
             &raw const process_constants,
             Graph::uint32(graph),
         );
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<isize, IntPtrConstant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<isize, IntPtrConstant, (), 0>(
             &raw const process_constants,
             Graph::intptr(graph),
         );
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<usize, Float64Constant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<usize, Float64Constant, (), 0>(
             &raw const process_constants,
             Graph::float64(graph),
         );
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<usize, HoleyFloat64Constant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<usize, HoleyFloat64Constant, (), 0>(
             &raw const process_constants,
             Graph::holey_float64(graph),
         );
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<usize, HeapConstant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<usize, HeapConstant, (), 0>(
             &raw const process_constants,
             Graph::heap_number(graph),
         );
-        GraphBackwardProcessor_ad07_ProcessGraph_Lambda::maglev_call_T_const_533_95853::<HeapObjectRef, TrustedConstant>(
+        GraphBackwardProcessorProcessGraphClosureFirstBackwardProcessor::call::<HeapObjectRef, TrustedConstant, (), 0>(
             &raw const process_constants,
             Graph::trusted_constants(graph),
         );
         // LINT.ThenChange(/src/maglev/maglev-graph-processor.h:maglev_constant_nodes)
 
-        maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::maglev_PostProcessGraph_Graph_ptr_1b515(&raw mut (*this).node_processor_, graph);
+        NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::post_process_graph_first_backward_processor(&raw mut (*this).node_processor, graph);
     }
 
     #[inline]
-    pub unsafe fn maglev_ProcessNodeBase_NodeBase_ptr_2e11a(this: *mut Self, node: *mut NodeBase) -> ProcessResult {
+    pub unsafe fn process_node_base(this: *mut Self, node: *mut NodeBase) -> ProcessResult {
         match NodeBase::opcode(node) {
-            opcode::kAssertInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    AssertInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<AssertInt32>(node));
+            Opcode::AssertInt32 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                AssertInt32,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<AssertInt32>(node)),
+            Opcode::AssertRangeInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<AssertRangeInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<AssertRangeInt32>(node),
+                )
             }
-            opcode::kAssertRangeInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    AssertRangeInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<AssertRangeInt32>(node));
+            Opcode::AssertRangeFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<AssertRangeFloat64>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<AssertRangeFloat64>(node),
+                )
             }
-            opcode::kAssertRangeFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    AssertRangeFloat64,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<AssertRangeFloat64>(node));
+            Opcode::CheckDynamicValue => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckDynamicValue>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckDynamicValue>(node),
+                )
             }
-            opcode::kCheckDynamicValue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckDynamicValue,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckDynamicValue>(node));
+            Opcode::CheckInt32IsSmi => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckInt32IsSmi>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckInt32IsSmi>(node),
+                )
             }
-            opcode::kCheckInt32IsSmi => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckInt32IsSmi,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckInt32IsSmi>(node));
+            Opcode::CheckUint32IsSmi => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckUint32IsSmi>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckUint32IsSmi>(node),
+                )
             }
-            opcode::kCheckUint32IsSmi => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckUint32IsSmi,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckUint32IsSmi>(node));
+            Opcode::CheckIntPtrIsSmi => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckIntPtrIsSmi>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckIntPtrIsSmi>(node),
+                )
             }
-            opcode::kCheckIntPtrIsSmi => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckIntPtrIsSmi,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckIntPtrIsSmi>(node));
+            Opcode::CheckFloat64IsSmi => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckFloat64IsSmi>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckFloat64IsSmi>(node),
+                )
             }
-            opcode::kCheckFloat64IsSmi => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckFloat64IsSmi,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckFloat64IsSmi>(node));
+            Opcode::CheckHoleyFloat64IsSmi => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckHoleyFloat64IsSmi>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckHoleyFloat64IsSmi>(node),
+                )
             }
-            opcode::kCheckHoleyFloat64IsSmi => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckHoleyFloat64IsSmi,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckHoleyFloat64IsSmi>(node)
-                );
+            Opcode::CheckHeapObject => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckHeapObject>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckHeapObject>(node),
+                )
             }
-            opcode::kCheckHeapObject => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckHeapObject,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckHeapObject>(node));
+            Opcode::CheckInt32Condition => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckInt32Condition>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckInt32Condition>(node),
+                )
             }
-            opcode::kCheckInt32Condition => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckInt32Condition,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckInt32Condition>(node));
-            }
-            opcode::kCheckCacheIndicesNotCleared => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckCacheIndicesNotCleared => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckCacheIndicesNotCleared,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckCacheIndicesNotCleared>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CheckCacheIndicesNotCleared>(node))
             }
-            opcode::kCheckJSDataViewBounds => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckJSDataViewBounds,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckJSDataViewBounds>(node)
-                );
+            Opcode::CheckJSDataViewBounds => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckJSDataViewBounds>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckJSDataViewBounds>(node),
+                )
             }
-            opcode::kCheckTypedArrayBounds => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckTypedArrayBounds,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckTypedArrayBounds>(node)
-                );
+            Opcode::CheckTypedArrayBounds => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckTypedArrayBounds>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckTypedArrayBounds>(node),
+                )
             }
-            opcode::kCheckTypedArrayValid => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckTypedArrayValid,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckTypedArrayValid>(node));
+            Opcode::CheckTypedArrayValid => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckTypedArrayValid>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckTypedArrayValid>(node),
+                )
             }
-            opcode::kCheckMaps => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckMaps,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckMaps>(node));
+            Opcode::CheckMaps => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CheckMaps,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<CheckMaps>(node)),
+            Opcode::CheckHomomorphicMap => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckHomomorphicMap>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckHomomorphicMap>(node),
+                )
             }
-            opcode::kCheckHomomorphicMap => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckHomomorphicMap,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckHomomorphicMap>(node));
-            }
-            opcode::kCheckMapsWithMigrationAndDeopt => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckMapsWithMigrationAndDeopt => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckMapsWithMigrationAndDeopt,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckMapsWithMigrationAndDeopt>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<CheckMapsWithMigrationAndDeopt>(node)
+                )
             }
-            opcode::kCheckMapsWithMigration => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckMapsWithMigration,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckMapsWithMigration>(node)
-                );
+            Opcode::CheckMapsWithMigration => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckMapsWithMigration>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckMapsWithMigration>(node),
+                )
             }
-            opcode::kCheckMapsWithAlreadyLoadedMap => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckMapsWithAlreadyLoadedMap => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckMapsWithAlreadyLoadedMap,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckMapsWithAlreadyLoadedMap>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CheckMapsWithAlreadyLoadedMap>(node))
             }
-            opcode::kCheckDetectableCallable => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckDetectableCallable,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckDetectableCallable>(node)
-                );
+            Opcode::CheckDetectableCallable => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckDetectableCallable>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckDetectableCallable>(node),
+                )
             }
-            opcode::kCheckJSReceiverOrNullOrUndefined => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckJSReceiverOrNullOrUndefined => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckJSReceiverOrNullOrUndefined,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckJSReceiverOrNullOrUndefined>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<CheckJSReceiverOrNullOrUndefined>(node)
+                )
             }
-            opcode::kCheckNotHole => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckNotHole,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckNotHole>(node));
+            Opcode::CheckNotHole => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CheckNotHole,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<CheckNotHole>(node)),
+            Opcode::CheckNotUndefined => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckNotUndefined>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckNotUndefined>(node),
+                )
             }
-            opcode::kCheckNotUndefined => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckNotUndefined,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckNotUndefined>(node));
-            }
-            opcode::kCheckHoleyFloat64NotHoleOrUndefined => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckHoleyFloat64NotHoleOrUndefined => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckHoleyFloat64NotHoleOrUndefined,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckHoleyFloat64NotHoleOrUndefined>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<CheckHoleyFloat64NotHoleOrUndefined>(node)
+                )
             }
-            opcode::kCheckNumber => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckNumber,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckNumber>(node));
-            }
-            opcode::kCheckSmi => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckSmi,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckSmi>(node));
-            }
-            opcode::kCheckString => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckString,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckString>(node));
-            }
-            opcode::kCheckStringOrStringWrapper => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckNumber => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CheckNumber,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<CheckNumber>(node)),
+            Opcode::CheckSmi => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CheckSmi,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<CheckSmi>(node)),
+            Opcode::CheckString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CheckString,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<CheckString>(node)),
+            Opcode::CheckStringOrStringWrapper => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckStringOrStringWrapper,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckStringOrStringWrapper>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CheckStringOrStringWrapper>(node))
             }
-            opcode::kCheckStringOrOddball => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckStringOrOddball,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckStringOrOddball>(node));
+            Opcode::CheckStringOrOddball => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckStringOrOddball>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckStringOrOddball>(node),
+                )
             }
-            opcode::kCheckSymbol => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckSymbol,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckSymbol>(node));
+            Opcode::CheckSymbol => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CheckSymbol,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<CheckSymbol>(node)),
+            Opcode::CheckValue => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CheckValue,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<CheckValue>(node)),
+            Opcode::CheckValueEqualsInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckValueEqualsInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckValueEqualsInt32>(node),
+                )
             }
-            opcode::kCheckValue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckValue,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckValue>(node));
+            Opcode::CheckFloat64SameValue => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckFloat64SameValue>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckFloat64SameValue>(node),
+                )
             }
-            opcode::kCheckValueEqualsInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckValueEqualsInt32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckValueEqualsInt32>(node)
-                );
+            Opcode::CheckValueEqualsString => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckValueEqualsString>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckValueEqualsString>(node),
+                )
             }
-            opcode::kCheckFloat64SameValue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckFloat64SameValue,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckFloat64SameValue>(node)
-                );
+            Opcode::CheckInstanceType => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckInstanceType>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckInstanceType>(node),
+                )
             }
-            opcode::kCheckValueEqualsString => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckValueEqualsString,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckValueEqualsString>(node)
-                );
-            }
-            opcode::kCheckInstanceType => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckInstanceType,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckInstanceType>(node));
-            }
-            opcode::kDead => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Dead,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Dead>(node));
-            }
-            opcode::kDebugBreak => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    DebugBreak,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<DebugBreak>(node));
-            }
-            opcode::kRetain => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Retain,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Retain>(node));
-            }
-            opcode::kMajorGCForCompilerTesting => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::Dead => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Dead>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Dead>(node),
+            ),
+            Opcode::DebugBreak => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                DebugBreak,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<DebugBreak>(node)),
+            Opcode::Retain => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Retain>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Retain>(node),
+            ),
+            Opcode::MajorGCForCompilerTesting => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     MajorGCForCompilerTesting,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<MajorGCForCompilerTesting>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<MajorGCForCompilerTesting>(node))
             }
-            opcode::kFunctionEntryStackCheck => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    FunctionEntryStackCheck,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<FunctionEntryStackCheck>(node)
-                );
+            Opcode::FunctionEntryStackCheck => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<FunctionEntryStackCheck>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<FunctionEntryStackCheck>(node),
+                )
             }
-            opcode::kGeneratorStore => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GeneratorStore,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GeneratorStore>(node));
-            }
-            opcode::kStoreMap => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StoreMap,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StoreMap>(node));
-            }
-            opcode::kStoreFixedArrayElementWithWriteBarrier => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::GeneratorStore => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                GeneratorStore,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<GeneratorStore>(node)
+            ),
+            Opcode::StoreMap => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                StoreMap,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<StoreMap>(node)),
+            Opcode::StoreFixedArrayElementWithWriteBarrier => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreFixedArrayElementWithWriteBarrier,
                 >(
-                    &raw mut (*this).node_processor_,
-                    NodeBase::Cast::<StoreFixedArrayElementWithWriteBarrier>(node),
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<StoreFixedArrayElementWithWriteBarrier>(node)
+                )
             }
-            opcode::kStoreFixedArrayElementNoWriteBarrier => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreFixedArrayElementNoWriteBarrier => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreFixedArrayElementNoWriteBarrier,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreFixedArrayElementNoWriteBarrier>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<StoreFixedArrayElementNoWriteBarrier>(node)
+                )
             }
-            opcode::kStoreFixedDoubleArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreFixedDoubleArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreFixedDoubleArrayElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreFixedDoubleArrayElement>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<StoreFixedDoubleArrayElement>(node))
             }
-            opcode::kStoreFixedDoubleArrayHole => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreFixedDoubleArrayHole => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreFixedDoubleArrayHole,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreFixedDoubleArrayHole>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<StoreFixedDoubleArrayHole>(node))
             }
-            opcode::kStoreFixedHoleyDoubleArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreFixedHoleyDoubleArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreFixedHoleyDoubleArrayElement,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreFixedHoleyDoubleArrayElement>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<StoreFixedHoleyDoubleArrayElement>(node)
+                )
             }
-            opcode::kStoreInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StoreInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StoreInt32>(node));
-            }
-            opcode::kStoreFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StoreFloat64,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StoreFloat64>(node));
-            }
-            opcode::kStoreIntTypedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreInt32 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                StoreInt32,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<StoreInt32>(node)),
+            Opcode::StoreFloat64 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                StoreFloat64,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<StoreFloat64>(node)),
+            Opcode::StoreIntTypedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreIntTypedArrayElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreIntTypedArrayElement>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<StoreIntTypedArrayElement>(node))
             }
-            opcode::kStoreDoubleTypedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreDoubleTypedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreDoubleTypedArrayElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreDoubleTypedArrayElement>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<StoreDoubleTypedArrayElement>(node))
             }
-            opcode::kStoreIntConstantTypedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreIntConstantTypedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreIntConstantTypedArrayElement,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreIntConstantTypedArrayElement>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<StoreIntConstantTypedArrayElement>(node)
+                )
             }
-            opcode::kStoreDoubleConstantTypedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreDoubleConstantTypedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreDoubleConstantTypedArrayElement,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreDoubleConstantTypedArrayElement>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<StoreDoubleConstantTypedArrayElement>(node)
+                )
             }
-            opcode::kStoreInt32DataViewElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreInt32DataViewElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreInt32DataViewElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreInt32DataViewElement>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<StoreInt32DataViewElement>(node))
             }
-            opcode::kStoreDoubleDataViewElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreDoubleDataViewElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreDoubleDataViewElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreDoubleDataViewElement>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<StoreDoubleDataViewElement>(node))
             }
-            opcode::kStoreTaggedFieldNoWriteBarrier => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreTaggedFieldNoWriteBarrier => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreTaggedFieldNoWriteBarrier,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreTaggedFieldNoWriteBarrier>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<StoreTaggedFieldNoWriteBarrier>(node)
+                )
             }
-            opcode::kStoreTaggedFieldWithWriteBarrier => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreTaggedFieldWithWriteBarrier => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreTaggedFieldWithWriteBarrier,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreTaggedFieldWithWriteBarrier>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<StoreTaggedFieldWithWriteBarrier>(node)
+                )
             }
-            opcode::kStoreSmiContextCell => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StoreSmiContextCell,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StoreSmiContextCell>(node));
+            Opcode::StoreSmiContextCell => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<StoreSmiContextCell>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<StoreSmiContextCell>(node),
+                )
             }
-            opcode::kStoreInt32ContextCell => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StoreInt32ContextCell,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreInt32ContextCell>(node)
-                );
+            Opcode::StoreInt32ContextCell => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<StoreInt32ContextCell>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<StoreInt32ContextCell>(node),
+                )
             }
-            opcode::kStoreFloat64ContextCell => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StoreFloat64ContextCell,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreFloat64ContextCell>(node)
-                );
+            Opcode::StoreFloat64ContextCell => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<StoreFloat64ContextCell>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<StoreFloat64ContextCell>(node),
+                )
             }
-            opcode::kStoreContextSlotWithWriteBarrier => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreContextSlotWithWriteBarrier => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreContextSlotWithWriteBarrier,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreContextSlotWithWriteBarrier>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<StoreContextSlotWithWriteBarrier>(node)
+                )
             }
-            opcode::kStoreTrustedPointerFieldWithWriteBarrier => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreTrustedPointerFieldWithWriteBarrier => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreTrustedPointerFieldWithWriteBarrier,
                 >(
-                    &raw mut (*this).node_processor_,
-                    NodeBase::Cast::<StoreTrustedPointerFieldWithWriteBarrier>(node),
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<StoreTrustedPointerFieldWithWriteBarrier>(node)
+                )
             }
-            opcode::kHandleNoHeapWritesInterrupt => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::HandleNoHeapWritesInterrupt => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     HandleNoHeapWritesInterrupt,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<HandleNoHeapWritesInterrupt>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<HandleNoHeapWritesInterrupt>(node))
             }
-            opcode::kReduceInterruptBudgetForLoop => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::ReduceInterruptBudgetForLoop => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     ReduceInterruptBudgetForLoop,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ReduceInterruptBudgetForLoop>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<ReduceInterruptBudgetForLoop>(node))
             }
-            opcode::kReduceInterruptBudgetForReturn => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::ReduceInterruptBudgetForReturn => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     ReduceInterruptBudgetForReturn,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ReduceInterruptBudgetForReturn>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<ReduceInterruptBudgetForReturn>(node)
+                )
             }
-            opcode::kThrowReferenceErrorIfTdzHole => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::ThrowReferenceErrorIfTdzHole => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     ThrowReferenceErrorIfTdzHole,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ThrowReferenceErrorIfTdzHole>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<ThrowReferenceErrorIfTdzHole>(node))
             }
-            opcode::kThrowSuperNotCalledIfTdzHole => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::ThrowSuperNotCalledIfTdzHole => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     ThrowSuperNotCalledIfTdzHole,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ThrowSuperNotCalledIfTdzHole>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<ThrowSuperNotCalledIfTdzHole>(node))
             }
-            opcode::kThrowSuperAlreadyCalledIfNotTdzHole => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::ThrowSuperAlreadyCalledIfNotTdzHole => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     ThrowSuperAlreadyCalledIfNotTdzHole,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ThrowSuperAlreadyCalledIfNotTdzHole>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<ThrowSuperAlreadyCalledIfNotTdzHole>(node)
+                )
             }
-            opcode::kThrowIfNotCallable => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ThrowIfNotCallable,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ThrowIfNotCallable>(node));
+            Opcode::ThrowIfNotCallable => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ThrowIfNotCallable>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ThrowIfNotCallable>(node),
+                )
             }
-            opcode::kThrowIfNotSuperConstructor => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::ThrowIfNotSuperConstructor => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     ThrowIfNotSuperConstructor,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ThrowIfNotSuperConstructor>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<ThrowIfNotSuperConstructor>(node))
             }
-            opcode::kTransitionElementsKindOrCheckMap => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::TransitionElementsKindOrCheckMap => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     TransitionElementsKindOrCheckMap,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TransitionElementsKindOrCheckMap>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<TransitionElementsKindOrCheckMap>(node)
+                )
             }
-            opcode::kSetContinuationPreservedEmbedderData => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::SetContinuationPreservedEmbedderData => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     SetContinuationPreservedEmbedderData,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<SetContinuationPreservedEmbedderData>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<SetContinuationPreservedEmbedderData>(node)
+                )
             }
-            opcode::kFulfillPromise => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    FulfillPromise,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<FulfillPromise>(node));
+            Opcode::FulfillPromise => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                FulfillPromise,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<FulfillPromise>(node)
+            ),
+            Opcode::CheckMaglevType => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckMaglevType>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckMaglevType>(node),
+                )
             }
-            opcode::kCheckMaglevType => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckMaglevType,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckMaglevType>(node));
+            Opcode::Trap => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Trap>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Trap>(node),
+            ),
+            Opcode::ConstantGapMove => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ConstantGapMove>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ConstantGapMove>(node),
+                )
             }
-            opcode::kTrap => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Trap,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Trap>(node));
+            Opcode::GapMove => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GapMove>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GapMove>(node),
+                )
             }
-            opcode::kConstantGapMove => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ConstantGapMove,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ConstantGapMove>(node));
-            }
-            opcode::kGapMove => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GapMove,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GapMove>(node));
-            }
-            opcode::kTransitionAndStoreArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::TransitionAndStoreArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     TransitionAndStoreArrayElement,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TransitionAndStoreArrayElement>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<TransitionAndStoreArrayElement>(node)
+                )
             }
-            opcode::kTurbofanStaticAssert => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TurbofanStaticAssert,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<TurbofanStaticAssert>(node));
+            Opcode::TurbofanStaticAssert => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<TurbofanStaticAssert>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<TurbofanStaticAssert>(node),
+                )
             }
-            opcode::kAssertPeeled => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    AssertPeeled,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<AssertPeeled>(node));
-            }
-            opcode::kAssertEscapeAnalysisElided => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::AssertPeeled => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                AssertPeeled,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<AssertPeeled>(node)),
+            Opcode::AssertEscapeAnalysisElided => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     AssertEscapeAnalysisElided,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<AssertEscapeAnalysisElided>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<AssertEscapeAnalysisElided>(node))
             }
-            opcode::kAssumeMap => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    AssumeMap,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<AssumeMap>(node));
+            Opcode::AssumeMap => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                AssumeMap,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<AssumeMap>(node)),
+            Opcode::AssumeType => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                AssumeType,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<AssumeType>(node)),
+            Opcode::Identity => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Identity,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Identity>(node)),
+            Opcode::DeadValue => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                DeadValue,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<DeadValue>(node)),
+            Opcode::AllocationBlock => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<AllocationBlock>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<AllocationBlock>(node),
+                )
             }
-            opcode::kAssumeType => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    AssumeType,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<AssumeType>(node));
+            Opcode::ArgumentsElements => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ArgumentsElements>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ArgumentsElements>(node),
+                )
             }
-            opcode::kIdentity => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Identity,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Identity>(node));
+            Opcode::ArgumentsLength => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ArgumentsLength>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ArgumentsLength>(node),
+                )
             }
-            opcode::kDeadValue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    DeadValue,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<DeadValue>(node));
+            Opcode::RestLength => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                RestLength,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<RestLength>(node)),
+            Opcode::Call => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Call>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Call>(node),
+            ),
+            Opcode::CallBuiltin => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CallBuiltin,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<CallBuiltin>(node)),
+            Opcode::CallForwardVarargs => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CallForwardVarargs>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CallForwardVarargs>(node),
+                )
             }
-            opcode::kAllocationBlock => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    AllocationBlock,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<AllocationBlock>(node));
+            Opcode::CallRuntime => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CallRuntime,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<CallRuntime>(node)),
+            Opcode::CallWithArrayLike => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CallWithArrayLike>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CallWithArrayLike>(node),
+                )
             }
-            opcode::kArgumentsElements => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ArgumentsElements,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ArgumentsElements>(node));
+            Opcode::CallWithSpread => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CallWithSpread,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<CallWithSpread>(node)
+            ),
+            Opcode::CallKnownApiFunction => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CallKnownApiFunction>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CallKnownApiFunction>(node),
+                )
             }
-            opcode::kArgumentsLength => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ArgumentsLength,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ArgumentsLength>(node));
+            Opcode::CallKnownBuiltin => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CallKnownBuiltin>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CallKnownBuiltin>(node),
+                )
             }
-            opcode::kRestLength => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    RestLength,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<RestLength>(node));
+            Opcode::CallKnownJSFunction => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CallKnownJSFunction>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CallKnownJSFunction>(node),
+                )
             }
-            opcode::kCall => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Call,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Call>(node));
+            Opcode::CallSelf => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CallSelf,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<CallSelf>(node)),
+            Opcode::Construct => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Construct,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Construct>(node)),
+            Opcode::ConstructForwardVarargs => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ConstructForwardVarargs>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ConstructForwardVarargs>(node),
+                )
             }
-            opcode::kCallBuiltin => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CallBuiltin,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CallBuiltin>(node));
+            Opcode::CheckConstructResult => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckConstructResult>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckConstructResult>(node),
+                )
             }
-            opcode::kCallForwardVarargs => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CallForwardVarargs,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CallForwardVarargs>(node));
-            }
-            opcode::kCallRuntime => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CallRuntime,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CallRuntime>(node));
-            }
-            opcode::kCallWithArrayLike => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CallWithArrayLike,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CallWithArrayLike>(node));
-            }
-            opcode::kCallWithSpread => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CallWithSpread,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CallWithSpread>(node));
-            }
-            opcode::kCallKnownApiFunction => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CallKnownApiFunction,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CallKnownApiFunction>(node));
-            }
-            opcode::kCallKnownBuiltin => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CallKnownBuiltin,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CallKnownBuiltin>(node));
-            }
-            opcode::kCallKnownJSFunction => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CallKnownJSFunction,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CallKnownJSFunction>(node));
-            }
-            opcode::kCallSelf => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CallSelf,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CallSelf>(node));
-            }
-            opcode::kConstruct => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Construct,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Construct>(node));
-            }
-            opcode::kConstructForwardVarargs => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ConstructForwardVarargs,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ConstructForwardVarargs>(node)
-                );
-            }
-            opcode::kCheckConstructResult => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckConstructResult,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckConstructResult>(node));
-            }
-            opcode::kCheckDerivedConstructResult => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckDerivedConstructResult => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckDerivedConstructResult,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckDerivedConstructResult>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CheckDerivedConstructResult>(node))
             }
-            opcode::kConstructWithSpread => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ConstructWithSpread,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ConstructWithSpread>(node));
+            Opcode::ConstructWithSpread => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ConstructWithSpread>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ConstructWithSpread>(node),
+                )
             }
-            opcode::kConvertReceiver => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ConvertReceiver,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ConvertReceiver>(node));
+            Opcode::ConvertReceiver => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ConvertReceiver>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ConvertReceiver>(node),
+                )
             }
-            opcode::kConvertHoleToUndefined => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ConvertHoleToUndefined,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ConvertHoleToUndefined>(node)
-                );
+            Opcode::ConvertHoleToUndefined => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ConvertHoleToUndefined>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ConvertHoleToUndefined>(node),
+                )
             }
-            opcode::kCreateArrayLiteral => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CreateArrayLiteral,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CreateArrayLiteral>(node));
+            Opcode::CreateArrayLiteral => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CreateArrayLiteral>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CreateArrayLiteral>(node),
+                )
             }
-            opcode::kCreateShallowArrayLiteral => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CreateShallowArrayLiteral => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CreateShallowArrayLiteral,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CreateShallowArrayLiteral>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CreateShallowArrayLiteral>(node))
             }
-            opcode::kCreateObjectLiteral => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CreateObjectLiteral,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CreateObjectLiteral>(node));
+            Opcode::CreateObjectLiteral => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CreateObjectLiteral>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CreateObjectLiteral>(node),
+                )
             }
-            opcode::kCreateShallowObjectLiteral => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CreateShallowObjectLiteral => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CreateShallowObjectLiteral,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CreateShallowObjectLiteral>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CreateShallowObjectLiteral>(node))
             }
-            opcode::kCreateFunctionContext => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CreateFunctionContext,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CreateFunctionContext>(node)
-                );
+            Opcode::CreateFunctionContext => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CreateFunctionContext>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CreateFunctionContext>(node),
+                )
             }
-            opcode::kCreateClosure => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CreateClosure,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CreateClosure>(node));
+            Opcode::CreateClosure => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                CreateClosure,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<CreateClosure>(node)
+            ),
+            Opcode::FastCreateClosure => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<FastCreateClosure>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<FastCreateClosure>(node),
+                )
             }
-            opcode::kFastCreateClosure => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    FastCreateClosure,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<FastCreateClosure>(node));
+            Opcode::CreateRegExpLiteral => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CreateRegExpLiteral>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CreateRegExpLiteral>(node),
+                )
             }
-            opcode::kCreateRegExpLiteral => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CreateRegExpLiteral,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CreateRegExpLiteral>(node));
-            }
-            opcode::kDeleteProperty => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    DeleteProperty,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<DeleteProperty>(node));
-            }
-            opcode::kEnsureWritableFastElements => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::DeleteProperty => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                DeleteProperty,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<DeleteProperty>(node)
+            ),
+            Opcode::EnsureWritableFastElements => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     EnsureWritableFastElements,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<EnsureWritableFastElements>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<EnsureWritableFastElements>(node))
             }
-            opcode::kExtendPropertiesBackingStore => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::ExtendPropertiesBackingStore => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     ExtendPropertiesBackingStore,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ExtendPropertiesBackingStore>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<ExtendPropertiesBackingStore>(node))
             }
-            opcode::kInlinedAllocation => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    InlinedAllocation,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<InlinedAllocation>(node));
+            Opcode::InlinedAllocation => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<InlinedAllocation>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<InlinedAllocation>(node),
+                )
             }
-            opcode::kForInPrepare => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ForInPrepare,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ForInPrepare>(node));
+            Opcode::ForInPrepare => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                ForInPrepare,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<ForInPrepare>(node)),
+            Opcode::ForInNext => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                ForInNext,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<ForInNext>(node)),
+            Opcode::GeneratorRestoreRegister => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GeneratorRestoreRegister>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GeneratorRestoreRegister>(node),
+                )
             }
-            opcode::kForInNext => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ForInNext,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ForInNext>(node));
+            Opcode::GetIterator => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                GetIterator,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<GetIterator>(node)),
+            Opcode::GetSecondReturnedValue => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GetSecondReturnedValue>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GetSecondReturnedValue>(node),
+                )
             }
-            opcode::kGeneratorRestoreRegister => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GeneratorRestoreRegister,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<GeneratorRestoreRegister>(node)
-                );
+            Opcode::GetTemplateObject => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GetTemplateObject>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GetTemplateObject>(node),
+                )
             }
-            opcode::kGetIterator => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GetIterator,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GetIterator>(node));
+            Opcode::HasInPrototypeChain => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<HasInPrototypeChain>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<HasInPrototypeChain>(node),
+                )
             }
-            opcode::kGetSecondReturnedValue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GetSecondReturnedValue,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<GetSecondReturnedValue>(node)
-                );
+            Opcode::InitialValue => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                InitialValue,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<InitialValue>(node)),
+            Opcode::LoadTaggedField => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadTaggedField>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadTaggedField>(node),
+                )
             }
-            opcode::kGetTemplateObject => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GetTemplateObject,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GetTemplateObject>(node));
+            Opcode::LoadContextSlotNoCells => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadContextSlotNoCells>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadContextSlotNoCells>(node),
+                )
             }
-            opcode::kHasInPrototypeChain => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    HasInPrototypeChain,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<HasInPrototypeChain>(node));
+            Opcode::LoadContextSlot => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadContextSlot>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadContextSlot>(node),
+                )
             }
-            opcode::kInitialValue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    InitialValue,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<InitialValue>(node));
-            }
-            opcode::kLoadTaggedField => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadTaggedField,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<LoadTaggedField>(node));
-            }
-            opcode::kLoadContextSlotNoCells => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadContextSlotNoCells,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadContextSlotNoCells>(node)
-                );
-            }
-            opcode::kLoadContextSlot => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadContextSlot,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<LoadContextSlot>(node));
-            }
-            opcode::kLoadFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadFloat64,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<LoadFloat64>(node));
-            }
-            opcode::kLoadInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<LoadInt32>(node));
-            }
-            opcode::kLoadTaggedFieldByFieldIndex => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadFloat64 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                LoadFloat64,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<LoadFloat64>(node)),
+            Opcode::LoadInt32 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                LoadInt32,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<LoadInt32>(node)),
+            Opcode::LoadTaggedFieldByFieldIndex => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadTaggedFieldByFieldIndex,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadTaggedFieldByFieldIndex>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<LoadTaggedFieldByFieldIndex>(node))
             }
-            opcode::kLoadFixedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadFixedArrayElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadFixedArrayElement>(node)
-                );
+            Opcode::LoadFixedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadFixedArrayElement>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadFixedArrayElement>(node),
+                )
             }
-            opcode::kLoadFixedDoubleArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadFixedDoubleArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadFixedDoubleArrayElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadFixedDoubleArrayElement>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<LoadFixedDoubleArrayElement>(node))
             }
-            opcode::kLoadHoleyFixedDoubleArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadHoleyFixedDoubleArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadHoleyFixedDoubleArrayElement,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadHoleyFixedDoubleArrayElement>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<LoadHoleyFixedDoubleArrayElement>(node)
+                )
             }
-            opcode::kLoadInt32DataViewElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadInt32DataViewElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadInt32DataViewElement>(node)
-                );
+            Opcode::LoadInt32DataViewElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadInt32DataViewElement>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadInt32DataViewElement>(node),
+                )
             }
-            opcode::kLoadUint32DataViewElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadUint32DataViewElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadUint32DataViewElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadUint32DataViewElement>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<LoadUint32DataViewElement>(node))
             }
-            opcode::kLoadDoubleDataViewElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadDoubleDataViewElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadDoubleDataViewElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadDoubleDataViewElement>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<LoadDoubleDataViewElement>(node))
             }
-            opcode::kLoadTypedArrayLength => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadTypedArrayLength,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<LoadTypedArrayLength>(node));
+            Opcode::LoadTypedArrayLength => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadTypedArrayLength>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadTypedArrayLength>(node),
+                )
             }
-            opcode::kLoadDataViewByteLength => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadDataViewByteLength,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadDataViewByteLength>(node)
-                );
+            Opcode::LoadDataViewByteLength => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadDataViewByteLength>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadDataViewByteLength>(node),
+                )
             }
-            opcode::kLoadDataViewDataPointer => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadDataViewDataPointer,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadDataViewDataPointer>(node)
-                );
+            Opcode::LoadDataViewDataPointer => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadDataViewDataPointer>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadDataViewDataPointer>(node),
+                )
             }
-            opcode::kLoadSignedIntTypedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadSignedIntTypedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadSignedIntTypedArrayElement,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadSignedIntTypedArrayElement>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<LoadSignedIntTypedArrayElement>(node)
+                )
             }
-            opcode::kLoadUnsignedIntTypedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadUnsignedIntTypedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadUnsignedIntTypedArrayElement,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadUnsignedIntTypedArrayElement>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<LoadUnsignedIntTypedArrayElement>(node)
+                )
             }
-            opcode::kLoadDoubleTypedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadDoubleTypedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadDoubleTypedArrayElement,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadDoubleTypedArrayElement>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<LoadDoubleTypedArrayElement>(node))
             }
-            opcode::kLoadSignedIntConstantTypedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadSignedIntConstantTypedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadSignedIntConstantTypedArrayElement,
                 >(
-                    &raw mut (*this).node_processor_,
-                    NodeBase::Cast::<LoadSignedIntConstantTypedArrayElement>(node),
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<LoadSignedIntConstantTypedArrayElement>(node)
+                )
             }
-            opcode::kLoadUnsignedIntConstantTypedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadUnsignedIntConstantTypedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadUnsignedIntConstantTypedArrayElement,
                 >(
-                    &raw mut (*this).node_processor_,
-                    NodeBase::Cast::<LoadUnsignedIntConstantTypedArrayElement>(node),
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<LoadUnsignedIntConstantTypedArrayElement>(node)
+                )
             }
-            opcode::kLoadDoubleConstantTypedArrayElement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadDoubleConstantTypedArrayElement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadDoubleConstantTypedArrayElement,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadDoubleConstantTypedArrayElement>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<LoadDoubleConstantTypedArrayElement>(node)
+                )
             }
-            opcode::kLoadEnumCacheLength => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadEnumCacheLength,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<LoadEnumCacheLength>(node));
+            Opcode::LoadEnumCacheLength => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadEnumCacheLength>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadEnumCacheLength>(node),
+                )
             }
-            opcode::kLoadGlobal => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadGlobal,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<LoadGlobal>(node));
+            Opcode::LoadGlobal => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                LoadGlobal,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<LoadGlobal>(node)),
+            Opcode::LoadNamedGeneric => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadNamedGeneric>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadNamedGeneric>(node),
+                )
             }
-            opcode::kLoadNamedGeneric => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadNamedGeneric,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<LoadNamedGeneric>(node));
-            }
-            opcode::kLoadNamedFromSuperGeneric => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::LoadNamedFromSuperGeneric => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     LoadNamedFromSuperGeneric,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<LoadNamedFromSuperGeneric>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<LoadNamedFromSuperGeneric>(node))
             }
-            opcode::kLoadDictionaryField => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LoadDictionaryField,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<LoadDictionaryField>(node));
+            Opcode::LoadDictionaryField => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<LoadDictionaryField>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<LoadDictionaryField>(node),
+                )
             }
-            opcode::kMaybeGrowFastElements => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    MaybeGrowFastElements,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<MaybeGrowFastElements>(node)
-                );
+            Opcode::MaybeGrowFastElements => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<MaybeGrowFastElements>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<MaybeGrowFastElements>(node),
+                )
             }
-            opcode::kMigrateMapIfNeeded => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    MigrateMapIfNeeded,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<MigrateMapIfNeeded>(node));
+            Opcode::MigrateMapIfNeeded => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<MigrateMapIfNeeded>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<MigrateMapIfNeeded>(node),
+                )
             }
-            opcode::kSetNamedGeneric => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    SetNamedGeneric,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<SetNamedGeneric>(node));
+            Opcode::SetNamedGeneric => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<SetNamedGeneric>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<SetNamedGeneric>(node),
+                )
             }
-            opcode::kDefineNamedOwnGeneric => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    DefineNamedOwnGeneric,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<DefineNamedOwnGeneric>(node)
-                );
+            Opcode::DefineNamedOwnGeneric => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<DefineNamedOwnGeneric>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<DefineNamedOwnGeneric>(node),
+                )
             }
-            opcode::kStoreInArrayLiteralGeneric => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::StoreInArrayLiteralGeneric => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     StoreInArrayLiteralGeneric,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StoreInArrayLiteralGeneric>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<StoreInArrayLiteralGeneric>(node))
             }
-            opcode::kStoreGlobal => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StoreGlobal,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StoreGlobal>(node));
+            Opcode::StoreGlobal => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                StoreGlobal,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<StoreGlobal>(node)),
+            Opcode::GetKeyedGeneric => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GetKeyedGeneric>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GetKeyedGeneric>(node),
+                )
             }
-            opcode::kGetKeyedGeneric => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GetKeyedGeneric,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GetKeyedGeneric>(node));
+            Opcode::SetKeyedGeneric => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<SetKeyedGeneric>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<SetKeyedGeneric>(node),
+                )
             }
-            opcode::kSetKeyedGeneric => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    SetKeyedGeneric,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<SetKeyedGeneric>(node));
+            Opcode::DefineKeyedOwnGeneric => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<DefineKeyedOwnGeneric>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<DefineKeyedOwnGeneric>(node),
+                )
             }
-            opcode::kDefineKeyedOwnGeneric => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    DefineKeyedOwnGeneric,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<DefineKeyedOwnGeneric>(node)
-                );
-            }
-            opcode::kPhi => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<Phi>(
-                    &raw mut (*this).node_processor_,
-                    NodeBase::Cast::<Phi>(node),
-                );
-            }
-            opcode::kRegisterInput => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    RegisterInput,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<RegisterInput>(node));
-            }
-            opcode::kCheckedInternalizedString => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::Phi => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Phi>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Phi>(node),
+            ),
+            Opcode::RegisterInput => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                RegisterInput,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<RegisterInput>(node)
+            ),
+            Opcode::CheckedInternalizedString => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckedInternalizedString,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedInternalizedString>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CheckedInternalizedString>(node))
             }
-            opcode::kTruncateCheckedNumberAsSafeIntToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::TruncateCheckedNumberAsSafeIntToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     TruncateCheckedNumberAsSafeIntToInt32,
                 >(
-                    &raw mut (*this).node_processor_,
-                    NodeBase::Cast::<TruncateCheckedNumberAsSafeIntToInt32>(node),
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<TruncateCheckedNumberAsSafeIntToInt32>(node)
+                )
             }
-            opcode::kTruncateUnsafeNumberAsSafeIntToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::TruncateUnsafeNumberAsSafeIntToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     TruncateUnsafeNumberAsSafeIntToInt32,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TruncateUnsafeNumberAsSafeIntToInt32>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<TruncateUnsafeNumberAsSafeIntToInt32>(node)
+                )
             }
-            opcode::kTruncateFloat64AsSafeIntToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::TruncateFloat64AsSafeIntToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     TruncateFloat64AsSafeIntToInt32,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TruncateFloat64AsSafeIntToInt32>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<TruncateFloat64AsSafeIntToInt32>(node)
+                )
             }
-            opcode::kTruncateHoleyFloat64AsSafeIntToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::TruncateHoleyFloat64AsSafeIntToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     TruncateHoleyFloat64AsSafeIntToInt32,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TruncateHoleyFloat64AsSafeIntToInt32>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<TruncateHoleyFloat64AsSafeIntToInt32>(node)
+                )
             }
-            opcode::kTruncateCheckedNumberOrOddballToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::TruncateCheckedNumberOrOddballToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     TruncateCheckedNumberOrOddballToInt32,
                 >(
-                    &raw mut (*this).node_processor_,
-                    NodeBase::Cast::<TruncateCheckedNumberOrOddballToInt32>(node),
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<TruncateCheckedNumberOrOddballToInt32>(node)
+                )
             }
-            opcode::kTruncateUnsafeNumberOrOddballToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::TruncateUnsafeNumberOrOddballToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     TruncateUnsafeNumberOrOddballToInt32,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TruncateUnsafeNumberOrOddballToInt32>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<TruncateUnsafeNumberOrOddballToInt32>(node)
+                )
             }
-            opcode::kTruncateFloat64ToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TruncateFloat64ToInt32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TruncateFloat64ToInt32>(node)
-                );
+            Opcode::TruncateFloat64ToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<TruncateFloat64ToInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<TruncateFloat64ToInt32>(node),
+                )
             }
-            opcode::kTruncateHoleyFloat64ToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::TruncateHoleyFloat64ToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     TruncateHoleyFloat64ToInt32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TruncateHoleyFloat64ToInt32>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<TruncateHoleyFloat64ToInt32>(node))
             }
-            opcode::kTruncateUint32ToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TruncateUint32ToInt32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TruncateUint32ToInt32>(node)
-                );
+            Opcode::TruncateUint32ToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<TruncateUint32ToInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<TruncateUint32ToInt32>(node),
+                )
             }
-            opcode::kInt32ToUint8Clamped => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32ToUint8Clamped,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32ToUint8Clamped>(node));
+            Opcode::Int32ToUint8Clamped => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32ToUint8Clamped>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32ToUint8Clamped>(node),
+                )
             }
-            opcode::kUint32ToUint8Clamped => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Uint32ToUint8Clamped,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Uint32ToUint8Clamped>(node));
+            Opcode::Uint32ToUint8Clamped => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Uint32ToUint8Clamped>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Uint32ToUint8Clamped>(node),
+                )
             }
-            opcode::kFloat64ToUint8Clamped => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64ToUint8Clamped,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Float64ToUint8Clamped>(node)
-                );
+            Opcode::Float64ToUint8Clamped => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64ToUint8Clamped>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64ToUint8Clamped>(node),
+                )
             }
-            opcode::kCheckedNumberOrOddballToUint8Clamped => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckedNumberOrOddballToUint8Clamped => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckedNumberOrOddballToUint8Clamped,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedNumberOrOddballToUint8Clamped>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<CheckedNumberOrOddballToUint8Clamped>(node)
+                )
             }
-            opcode::kInt32CountLeadingZeros => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32CountLeadingZeros,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Int32CountLeadingZeros>(node)
-                );
+            Opcode::Int32CountLeadingZeros => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32CountLeadingZeros>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32CountLeadingZeros>(node),
+                )
             }
-            opcode::kTaggedCountLeadingZeros => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TaggedCountLeadingZeros,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TaggedCountLeadingZeros>(node)
-                );
+            Opcode::TaggedCountLeadingZeros => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<TaggedCountLeadingZeros>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<TaggedCountLeadingZeros>(node),
+                )
             }
-            opcode::kFloat64CountLeadingZeros => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64CountLeadingZeros,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Float64CountLeadingZeros>(node)
-                );
+            Opcode::Float64CountLeadingZeros => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64CountLeadingZeros>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64CountLeadingZeros>(node),
+                )
             }
-            opcode::kIntPtrToBoolean => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    IntPtrToBoolean,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<IntPtrToBoolean>(node));
+            Opcode::IntPtrToBoolean => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<IntPtrToBoolean>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<IntPtrToBoolean>(node),
+                )
             }
-            opcode::kCheckedNumberOrOddballToFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckedNumberOrOddballToFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckedNumberOrOddballToFloat64,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedNumberOrOddballToFloat64>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<CheckedNumberOrOddballToFloat64>(node)
+                )
             }
-            opcode::kCheckedNumberOrOddballToHoleyFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckedNumberOrOddballToHoleyFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckedNumberOrOddballToHoleyFloat64,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedNumberOrOddballToHoleyFloat64>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<CheckedNumberOrOddballToHoleyFloat64>(node)
+                )
             }
-            opcode::kUnsafeNumberOrOddballToFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::UnsafeNumberOrOddballToFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     UnsafeNumberOrOddballToFloat64,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeNumberOrOddballToFloat64>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<UnsafeNumberOrOddballToFloat64>(node)
+                )
             }
-            opcode::kUnsafeNumberOrOddballToHoleyFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::UnsafeNumberOrOddballToHoleyFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     UnsafeNumberOrOddballToHoleyFloat64,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeNumberOrOddballToHoleyFloat64>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<UnsafeNumberOrOddballToHoleyFloat64>(node)
+                )
             }
-            opcode::kUnsafeHoleyFloat64ToFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::UnsafeHoleyFloat64ToFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     UnsafeHoleyFloat64ToFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeHoleyFloat64ToFloat64>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<UnsafeHoleyFloat64ToFloat64>(node))
             }
-            opcode::kUnsafeFloat64ToHoleyFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::UnsafeFloat64ToHoleyFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     UnsafeFloat64ToHoleyFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeFloat64ToHoleyFloat64>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<UnsafeFloat64ToHoleyFloat64>(node))
             }
-            opcode::kFloat64ToSilencedFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64ToSilencedFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Float64ToSilencedFloat64>(node)
-                );
+            Opcode::Float64ToSilencedFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64ToSilencedFloat64>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64ToSilencedFloat64>(node),
+                )
             }
-            opcode::kHoleyFloat64IsUndefinedOrHole => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::HoleyFloat64IsUndefinedOrHole => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     HoleyFloat64IsUndefinedOrHole,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<HoleyFloat64IsUndefinedOrHole>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<HoleyFloat64IsUndefinedOrHole>(node))
             }
-            opcode::kLogicalNot => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    LogicalNot,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<LogicalNot>(node));
+            Opcode::LogicalNot => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                LogicalNot,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<LogicalNot>(node)),
+            Opcode::SetPendingMessage => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<SetPendingMessage>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<SetPendingMessage>(node),
+                )
             }
-            opcode::kSetPendingMessage => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    SetPendingMessage,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<SetPendingMessage>(node));
+            Opcode::StringAt => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                StringAt,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<StringAt>(node)),
+            Opcode::StringEqual => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                StringEqual,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<StringEqual>(node)),
+            Opcode::StringLength => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                StringLength,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<StringLength>(node)),
+            Opcode::StringConcat => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                StringConcat,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<StringConcat>(node)),
+            Opcode::StringIndexOf => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                StringIndexOf,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<StringIndexOf>(node)
+            ),
+            Opcode::StringLocaleCompareIntl => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<StringLocaleCompareIntl>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<StringLocaleCompareIntl>(node),
+                )
             }
-            opcode::kStringAt => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StringAt,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StringAt>(node));
+            Opcode::ConsStringMap => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                ConsStringMap,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<ConsStringMap>(node)
+            ),
+            Opcode::UnwrapStringWrapper => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<UnwrapStringWrapper>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<UnwrapStringWrapper>(node),
+                )
             }
-            opcode::kStringEqual => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StringEqual,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StringEqual>(node));
+            Opcode::ToBoolean => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                ToBoolean,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<ToBoolean>(node)),
+            Opcode::ToBooleanLogicalNot => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ToBooleanLogicalNot>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ToBooleanLogicalNot>(node),
+                )
             }
-            opcode::kStringLength => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StringLength,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StringLength>(node));
+            Opcode::AllocateElementsArray => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<AllocateElementsArray>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<AllocateElementsArray>(node),
+                )
             }
-            opcode::kStringConcat => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StringConcat,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StringConcat>(node));
+            Opcode::TaggedEqual => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                TaggedEqual,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<TaggedEqual>(node)),
+            Opcode::TaggedNotEqual => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                TaggedNotEqual,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<TaggedNotEqual>(node)
+            ),
+            Opcode::TestInstanceOf => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                TestInstanceOf,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<TestInstanceOf>(node)
+            ),
+            Opcode::TestUndetectable => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<TestUndetectable>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<TestUndetectable>(node),
+                )
             }
-            opcode::kStringIndexOf => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StringIndexOf,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StringIndexOf>(node));
+            Opcode::TestTypeOf => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                TestTypeOf,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<TestTypeOf>(node)),
+            Opcode::ToName => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ToName>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<ToName>(node),
+            ),
+            Opcode::ToNumberOrNumeric => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ToNumberOrNumeric>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ToNumberOrNumeric>(node),
+                )
             }
-            opcode::kStringLocaleCompareIntl => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StringLocaleCompareIntl,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<StringLocaleCompareIntl>(node)
-                );
+            Opcode::ToObject => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                ToObject,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<ToObject>(node)),
+            Opcode::ToString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                ToString,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<ToString>(node)),
+            Opcode::TransitionElementsKind => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<TransitionElementsKind>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<TransitionElementsKind>(node),
+                )
             }
-            opcode::kConsStringMap => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ConsStringMap,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ConsStringMap>(node));
+            Opcode::Int32ToString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32ToString,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Int32ToString>(node)
+            ),
+            Opcode::Float64ToString => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64ToString>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64ToString>(node),
+                )
             }
-            opcode::kUnwrapStringWrapper => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UnwrapStringWrapper,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<UnwrapStringWrapper>(node));
+            Opcode::SmiToString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                SmiToString,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<SmiToString>(node)),
+            Opcode::NumberToString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                NumberToString,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<NumberToString>(node)
+            ),
+            Opcode::UpdateJSArrayLength => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<UpdateJSArrayLength>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<UpdateJSArrayLength>(node),
+                )
             }
-            opcode::kToBoolean => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ToBoolean,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ToBoolean>(node));
-            }
-            opcode::kToBooleanLogicalNot => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ToBooleanLogicalNot,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ToBooleanLogicalNot>(node));
-            }
-            opcode::kAllocateElementsArray => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    AllocateElementsArray,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<AllocateElementsArray>(node)
-                );
-            }
-            opcode::kTaggedEqual => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TaggedEqual,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<TaggedEqual>(node));
-            }
-            opcode::kTaggedNotEqual => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TaggedNotEqual,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<TaggedNotEqual>(node));
-            }
-            opcode::kTestInstanceOf => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TestInstanceOf,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<TestInstanceOf>(node));
-            }
-            opcode::kTestUndetectable => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TestUndetectable,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<TestUndetectable>(node));
-            }
-            opcode::kTestTypeOf => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TestTypeOf,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<TestTypeOf>(node));
-            }
-            opcode::kToName => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ToName,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ToName>(node));
-            }
-            opcode::kToNumberOrNumeric => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ToNumberOrNumeric,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ToNumberOrNumeric>(node));
-            }
-            opcode::kToObject => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ToObject,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ToObject>(node));
-            }
-            opcode::kToString => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ToString,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ToString>(node));
-            }
-            opcode::kTransitionElementsKind => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TransitionElementsKind,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<TransitionElementsKind>(node)
-                );
-            }
-            opcode::kInt32ToString => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32ToString,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32ToString>(node));
-            }
-            opcode::kFloat64ToString => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64ToString,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64ToString>(node));
-            }
-            opcode::kSmiToString => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    SmiToString,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<SmiToString>(node));
-            }
-            opcode::kNumberToString => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    NumberToString,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<NumberToString>(node));
-            }
-            opcode::kUpdateJSArrayLength => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UpdateJSArrayLength,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<UpdateJSArrayLength>(node));
-            }
-            opcode::kVirtualObject => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    VirtualObject,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<VirtualObject>(node));
-            }
-            opcode::kGetContinuationPreservedEmbedderData => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::VirtualObject => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                VirtualObject,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<VirtualObject>(node)
+            ),
+            Opcode::GetContinuationPreservedEmbedderData => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     GetContinuationPreservedEmbedderData,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<GetContinuationPreservedEmbedderData>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<GetContinuationPreservedEmbedderData>(node)
+                )
             }
-            opcode::kReturnedValue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ReturnedValue,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ReturnedValue>(node));
+            Opcode::ReturnedValue => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                ReturnedValue,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<ReturnedValue>(node)
+            ),
+            Opcode::StringSlice => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                StringSlice,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<StringSlice>(node)),
+            Opcode::StringSubstring => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<StringSubstring>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<StringSubstring>(node),
+                )
             }
-            opcode::kStringSlice => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StringSlice,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StringSlice>(node));
+            Opcode::HeapConstant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                HeapConstant,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<HeapConstant>(node)),
+            Opcode::Float64Constant => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64Constant>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64Constant>(node),
+                )
             }
-            opcode::kStringSubstring => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    StringSubstring,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<StringSubstring>(node));
+            Opcode::HoleyFloat64Constant => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<HoleyFloat64Constant>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<HoleyFloat64Constant>(node),
+                )
             }
-            opcode::kHeapConstant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    HeapConstant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<HeapConstant>(node));
+            Opcode::Int32Constant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32Constant,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Int32Constant>(node)
+            ),
+            Opcode::Uint32Constant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Uint32Constant,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Uint32Constant>(node)
+            ),
+            Opcode::IntPtrConstant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                IntPtrConstant,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<IntPtrConstant>(node)
+            ),
+            Opcode::RootConstant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                RootConstant,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<RootConstant>(node)),
+            Opcode::SmiConstant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                SmiConstant,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<SmiConstant>(node)),
+            Opcode::TaggedIndexConstant => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<TaggedIndexConstant>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<TaggedIndexConstant>(node),
+                )
             }
-            opcode::kFloat64Constant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Constant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Constant>(node));
+            Opcode::TrustedConstant => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<TrustedConstant>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<TrustedConstant>(node),
+                )
             }
-            opcode::kHoleyFloat64Constant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    HoleyFloat64Constant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<HoleyFloat64Constant>(node));
+            Opcode::ChangeInt32ToFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ChangeInt32ToFloat64>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ChangeInt32ToFloat64>(node),
+                )
             }
-            opcode::kInt32Constant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32Constant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32Constant>(node));
-            }
-            opcode::kUint32Constant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Uint32Constant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Uint32Constant>(node));
-            }
-            opcode::kIntPtrConstant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    IntPtrConstant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<IntPtrConstant>(node));
-            }
-            opcode::kRootConstant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    RootConstant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<RootConstant>(node));
-            }
-            opcode::kSmiConstant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    SmiConstant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<SmiConstant>(node));
-            }
-            opcode::kTaggedIndexConstant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TaggedIndexConstant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<TaggedIndexConstant>(node));
-            }
-            opcode::kTrustedConstant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    TrustedConstant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<TrustedConstant>(node));
-            }
-            opcode::kChangeInt32ToFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ChangeInt32ToFloat64,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ChangeInt32ToFloat64>(node));
-            }
-            opcode::kChangeInt32ToHoleyFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::ChangeInt32ToHoleyFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     ChangeInt32ToHoleyFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ChangeInt32ToHoleyFloat64>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<ChangeInt32ToHoleyFloat64>(node))
             }
-            opcode::kChangeIntPtrToFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ChangeIntPtrToFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ChangeIntPtrToFloat64>(node)
-                );
+            Opcode::ChangeIntPtrToFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ChangeIntPtrToFloat64>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ChangeIntPtrToFloat64>(node),
+                )
             }
-            opcode::kChangeUint32ToFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ChangeUint32ToFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ChangeUint32ToFloat64>(node)
-                );
+            Opcode::ChangeUint32ToFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ChangeUint32ToFloat64>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ChangeUint32ToFloat64>(node),
+                )
             }
-            opcode::kChangeUint32ToHoleyFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::ChangeUint32ToHoleyFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     ChangeUint32ToHoleyFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ChangeUint32ToHoleyFloat64>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<ChangeUint32ToHoleyFloat64>(node))
             }
-            opcode::kChangeFloat64ToHoleyFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::ChangeFloat64ToHoleyFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     ChangeFloat64ToHoleyFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<ChangeFloat64ToHoleyFloat64>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<ChangeFloat64ToHoleyFloat64>(node))
             }
-            opcode::kCheckedFloat64ToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedFloat64ToInt32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedFloat64ToInt32>(node)
-                );
+            Opcode::CheckedFloat64ToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedFloat64ToInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedFloat64ToInt32>(node),
+                )
             }
-            opcode::kCheckedFloat64ToUint32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedFloat64ToUint32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedFloat64ToUint32>(node)
-                );
+            Opcode::CheckedFloat64ToUint32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedFloat64ToUint32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedFloat64ToUint32>(node),
+                )
             }
-            opcode::kCheckedFloat64ToSmiSizedInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckedFloat64ToSmiSizedInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckedFloat64ToSmiSizedInt32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedFloat64ToSmiSizedInt32>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CheckedFloat64ToSmiSizedInt32>(node))
             }
-            opcode::kCheckedHoleyFloat64ToSmiSizedInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckedHoleyFloat64ToSmiSizedInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckedHoleyFloat64ToSmiSizedInt32,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedHoleyFloat64ToSmiSizedInt32>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<CheckedHoleyFloat64ToSmiSizedInt32>(node)
+                )
             }
-            opcode::kCheckedHoleyFloat64ToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckedHoleyFloat64ToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckedHoleyFloat64ToInt32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedHoleyFloat64ToInt32>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CheckedHoleyFloat64ToInt32>(node))
             }
-            opcode::kCheckedHoleyFloat64ToUint32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckedHoleyFloat64ToUint32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckedHoleyFloat64ToUint32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedHoleyFloat64ToUint32>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CheckedHoleyFloat64ToUint32>(node))
             }
-            opcode::kCheckedHoleyFloat64ToFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckedHoleyFloat64ToFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckedHoleyFloat64ToFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedHoleyFloat64ToFloat64>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CheckedHoleyFloat64ToFloat64>(node))
             }
-            opcode::kCheckedInt32ToUint32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedInt32ToUint32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedInt32ToUint32>(node));
+            Opcode::CheckedInt32ToUint32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedInt32ToUint32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedInt32ToUint32>(node),
+                )
             }
-            opcode::kCheckedIntPtrToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedIntPtrToInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedIntPtrToInt32>(node));
+            Opcode::CheckedIntPtrToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedIntPtrToInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedIntPtrToInt32>(node),
+                )
             }
-            opcode::kCheckedIntPtrToUint32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedIntPtrToUint32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedIntPtrToUint32>(node)
-                );
+            Opcode::CheckedIntPtrToUint32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedIntPtrToUint32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedIntPtrToUint32>(node),
+                )
             }
-            opcode::kCheckedObjectToIndex => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedObjectToIndex,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedObjectToIndex>(node));
+            Opcode::CheckedObjectToIndex => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedObjectToIndex>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedObjectToIndex>(node),
+                )
             }
-            opcode::kCheckedNumberToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedNumberToInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedNumberToInt32>(node));
+            Opcode::CheckedNumberToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedNumberToInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedNumberToInt32>(node),
+                )
             }
-            opcode::kCheckedNumberToFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedNumberToFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedNumberToFloat64>(node)
-                );
+            Opcode::CheckedNumberToFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedNumberToFloat64>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedNumberToFloat64>(node),
+                )
             }
-            opcode::kCheckedSmiSizedInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedSmiSizedInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedSmiSizedInt32>(node));
+            Opcode::CheckedSmiSizedInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedSmiSizedInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedSmiSizedInt32>(node),
+                )
             }
-            opcode::kCheckedSmiTagFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedSmiTagFloat64,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedSmiTagFloat64>(node));
+            Opcode::CheckedSmiTagFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedSmiTagFloat64>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedSmiTagFloat64>(node),
+                )
             }
-            opcode::kCheckedSmiTagHoleyFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::CheckedSmiTagHoleyFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     CheckedSmiTagHoleyFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CheckedSmiTagHoleyFloat64>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<CheckedSmiTagHoleyFloat64>(node))
             }
-            opcode::kCheckedSmiTagInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedSmiTagInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedSmiTagInt32>(node));
+            Opcode::CheckedSmiTagInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedSmiTagInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedSmiTagInt32>(node),
+                )
             }
-            opcode::kCheckedSmiTagIntPtr => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedSmiTagIntPtr,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedSmiTagIntPtr>(node));
+            Opcode::CheckedSmiTagIntPtr => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedSmiTagIntPtr>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedSmiTagIntPtr>(node),
+                )
             }
-            opcode::kCheckedSmiTagUint32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedSmiTagUint32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedSmiTagUint32>(node));
+            Opcode::CheckedSmiTagUint32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedSmiTagUint32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedSmiTagUint32>(node),
+                )
             }
-            opcode::kCheckedSmiUntag => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedSmiUntag,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedSmiUntag>(node));
+            Opcode::CheckedSmiUntag => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedSmiUntag>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedSmiUntag>(node),
+                )
             }
-            opcode::kCheckedUint32ToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedUint32ToInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedUint32ToInt32>(node));
+            Opcode::CheckedUint32ToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedUint32ToInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedUint32ToInt32>(node),
+                )
             }
-            opcode::kFloat64ToTagged => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64ToTagged,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64ToTagged>(node));
+            Opcode::Float64ToTagged => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64ToTagged>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64ToTagged>(node),
+                )
             }
-            opcode::kHoleyFloat64ToTagged => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    HoleyFloat64ToTagged,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<HoleyFloat64ToTagged>(node));
+            Opcode::HoleyFloat64ToTagged => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<HoleyFloat64ToTagged>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<HoleyFloat64ToTagged>(node),
+                )
             }
-            opcode::kInt32ToNumber => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32ToNumber,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32ToNumber>(node));
+            Opcode::Int32ToNumber => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32ToNumber,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Int32ToNumber>(node)
+            ),
+            Opcode::IntPtrToNumber => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                IntPtrToNumber,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<IntPtrToNumber>(node)
+            ),
+            Opcode::Uint32ToNumber => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Uint32ToNumber,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Uint32ToNumber>(node)
+            ),
+            Opcode::UnsafeFloat64ToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<UnsafeFloat64ToInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<UnsafeFloat64ToInt32>(node),
+                )
             }
-            opcode::kIntPtrToNumber => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    IntPtrToNumber,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<IntPtrToNumber>(node));
-            }
-            opcode::kUint32ToNumber => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Uint32ToNumber,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Uint32ToNumber>(node));
-            }
-            opcode::kUnsafeFloat64ToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UnsafeFloat64ToInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeFloat64ToInt32>(node));
-            }
-            opcode::kUnsafeHoleyFloat64ToInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::UnsafeHoleyFloat64ToInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     UnsafeHoleyFloat64ToInt32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeHoleyFloat64ToInt32>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<UnsafeHoleyFloat64ToInt32>(node))
             }
-            opcode::kUnsafeInt32ToUint32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UnsafeInt32ToUint32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeInt32ToUint32>(node));
+            Opcode::UnsafeInt32ToUint32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<UnsafeInt32ToUint32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<UnsafeInt32ToUint32>(node),
+                )
             }
-            opcode::kUnsafeNumberToFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UnsafeNumberToFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeNumberToFloat64>(node)
-                );
+            Opcode::UnsafeNumberToFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<UnsafeNumberToFloat64>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<UnsafeNumberToFloat64>(node),
+                )
             }
-            opcode::kUnsafeSmiTagInt32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UnsafeSmiTagInt32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeSmiTagInt32>(node));
+            Opcode::UnsafeSmiTagInt32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<UnsafeSmiTagInt32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<UnsafeSmiTagInt32>(node),
+                )
             }
-            opcode::kUnsafeSmiTagFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UnsafeSmiTagFloat64,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeSmiTagFloat64>(node));
+            Opcode::UnsafeSmiTagFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<UnsafeSmiTagFloat64>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<UnsafeSmiTagFloat64>(node),
+                )
             }
-            opcode::kUnsafeSmiTagHoleyFloat64 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UnsafeSmiTagHoleyFloat64,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeSmiTagHoleyFloat64>(node)
-                );
+            Opcode::UnsafeSmiTagHoleyFloat64 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<UnsafeSmiTagHoleyFloat64>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<UnsafeSmiTagHoleyFloat64>(node),
+                )
             }
-            opcode::kUnsafeSmiTagIntPtr => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UnsafeSmiTagIntPtr,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeSmiTagIntPtr>(node));
+            Opcode::UnsafeSmiTagIntPtr => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<UnsafeSmiTagIntPtr>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<UnsafeSmiTagIntPtr>(node),
+                )
             }
-            opcode::kUnsafeSmiTagUint32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UnsafeSmiTagUint32,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeSmiTagUint32>(node));
+            Opcode::UnsafeSmiTagUint32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<UnsafeSmiTagUint32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<UnsafeSmiTagUint32>(node),
+                )
             }
-            opcode::kUnsafeSmiUntag => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    UnsafeSmiUntag,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<UnsafeSmiUntag>(node));
+            Opcode::UnsafeSmiUntag => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                UnsafeSmiUntag,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<UnsafeSmiUntag>(node)
+            ),
+            Opcode::Int32BitwiseAnd => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32BitwiseAnd>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32BitwiseAnd>(node),
+                )
             }
-            opcode::kInt32BitwiseAnd => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32BitwiseAnd,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32BitwiseAnd>(node));
+            Opcode::Int32BitwiseOr => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32BitwiseOr,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Int32BitwiseOr>(node)
+            ),
+            Opcode::Int32BitwiseXor => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32BitwiseXor>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32BitwiseXor>(node),
+                )
             }
-            opcode::kInt32BitwiseOr => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32BitwiseOr,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32BitwiseOr>(node));
+            Opcode::Int32ShiftLeft => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32ShiftLeft,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Int32ShiftLeft>(node)
+            ),
+            Opcode::Int32ShiftRight => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32ShiftRight>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32ShiftRight>(node),
+                )
             }
-            opcode::kInt32BitwiseXor => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32BitwiseXor,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32BitwiseXor>(node));
+            Opcode::Int32ShiftRightLogical => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32ShiftRightLogical>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32ShiftRightLogical>(node),
+                )
             }
-            opcode::kInt32ShiftLeft => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32ShiftLeft,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32ShiftLeft>(node));
+            Opcode::Int32AbsWithOverflow => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32AbsWithOverflow>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32AbsWithOverflow>(node),
+                )
             }
-            opcode::kInt32ShiftRight => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32ShiftRight,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32ShiftRight>(node));
-            }
-            opcode::kInt32ShiftRightLogical => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32ShiftRightLogical,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Int32ShiftRightLogical>(node)
-                );
-            }
-            opcode::kInt32AbsWithOverflow => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32AbsWithOverflow,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32AbsWithOverflow>(node));
-            }
-            opcode::kInt32Add => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32Add,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32Add>(node));
-            }
-            opcode::kInt32Subtract => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32Subtract,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32Subtract>(node));
-            }
-            opcode::kInt32Multiply => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32Multiply,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32Multiply>(node));
-            }
-            opcode::kInt32MultiplyOverflownBits => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::Int32Add => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32Add,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Int32Add>(node)),
+            Opcode::Int32Subtract => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32Subtract,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Int32Subtract>(node)
+            ),
+            Opcode::Int32Multiply => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32Multiply,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Int32Multiply>(node)
+            ),
+            Opcode::Int32MultiplyOverflownBits => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     Int32MultiplyOverflownBits,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Int32MultiplyOverflownBits>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<Int32MultiplyOverflownBits>(node))
             }
-            opcode::kInt32Divide => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32Divide,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32Divide>(node));
+            Opcode::Int32Divide => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32Divide,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Int32Divide>(node)),
+            Opcode::Int32Increment => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32Increment,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Int32Increment>(node)
+            ),
+            Opcode::Int32Decrement => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32Decrement,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Int32Decrement>(node)
+            ),
+            Opcode::Int32AddWithOverflow => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32AddWithOverflow>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32AddWithOverflow>(node),
+                )
             }
-            opcode::kInt32Increment => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32Increment,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32Increment>(node));
-            }
-            opcode::kInt32Decrement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32Decrement,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32Decrement>(node));
-            }
-            opcode::kInt32AddWithOverflow => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32AddWithOverflow,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32AddWithOverflow>(node));
-            }
-            opcode::kInt32SubtractWithOverflow => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::Int32SubtractWithOverflow => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     Int32SubtractWithOverflow,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Int32SubtractWithOverflow>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<Int32SubtractWithOverflow>(node))
             }
-            opcode::kInt32MultiplyWithOverflow => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::Int32MultiplyWithOverflow => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     Int32MultiplyWithOverflow,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Int32MultiplyWithOverflow>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<Int32MultiplyWithOverflow>(node))
             }
-            opcode::kInt32DivideWithOverflow => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32DivideWithOverflow,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Int32DivideWithOverflow>(node)
-                );
+            Opcode::Int32DivideWithOverflow => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32DivideWithOverflow>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32DivideWithOverflow>(node),
+                )
             }
-            opcode::kInt32ModulusWithOverflow => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32ModulusWithOverflow,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Int32ModulusWithOverflow>(node)
-                );
+            Opcode::Int32ModulusWithOverflow => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32ModulusWithOverflow>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32ModulusWithOverflow>(node),
+                )
             }
-            opcode::kInt32BitwiseNot => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32BitwiseNot,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32BitwiseNot>(node));
+            Opcode::Int32BitwiseNot => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32BitwiseNot>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32BitwiseNot>(node),
+                )
             }
-            opcode::kInt32NegateWithOverflow => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32NegateWithOverflow,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Int32NegateWithOverflow>(node)
-                );
+            Opcode::Int32NegateWithOverflow => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Int32NegateWithOverflow>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Int32NegateWithOverflow>(node),
+                )
             }
-            opcode::kInt32IncrementWithOverflow => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::Int32IncrementWithOverflow => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     Int32IncrementWithOverflow,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Int32IncrementWithOverflow>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<Int32IncrementWithOverflow>(node))
             }
-            opcode::kInt32DecrementWithOverflow => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::Int32DecrementWithOverflow => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     Int32DecrementWithOverflow,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Int32DecrementWithOverflow>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<Int32DecrementWithOverflow>(node))
             }
-            opcode::kInt32Compare => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32Compare,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32Compare>(node));
+            Opcode::Int32Compare => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32Compare,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Int32Compare>(node)),
+            Opcode::Int32ToBoolean => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Int32ToBoolean,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Int32ToBoolean>(node)
+            ),
+            Opcode::Float64Abs => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Float64Abs,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Float64Abs>(node)),
+            Opcode::Float64Add => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Float64Add,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Float64Add>(node)),
+            Opcode::Float64SpeculateSafeAdd => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64SpeculateSafeAdd>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64SpeculateSafeAdd>(node),
+                )
             }
-            opcode::kInt32ToBoolean => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Int32ToBoolean,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Int32ToBoolean>(node));
+            Opcode::Float64Subtract => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64Subtract>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64Subtract>(node),
+                )
             }
-            opcode::kFloat64Abs => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Abs,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Abs>(node));
+            Opcode::Float64Multiply => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64Multiply>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64Multiply>(node),
+                )
             }
-            opcode::kFloat64Add => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Add,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Add>(node));
+            Opcode::Float64Divide => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Float64Divide,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Float64Divide>(node)
+            ),
+            Opcode::Float64Exponentiate => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64Exponentiate>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64Exponentiate>(node),
+                )
             }
-            opcode::kFloat64SpeculateSafeAdd => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64SpeculateSafeAdd,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Float64SpeculateSafeAdd>(node)
-                );
+            Opcode::Float64Modulus => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Float64Modulus,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Float64Modulus>(node)
+            ),
+            Opcode::Float64Negate => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Float64Negate,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Float64Negate>(node)
+            ),
+            Opcode::Float64Max => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Float64Max,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Float64Max>(node)),
+            Opcode::Float64Min => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Float64Min,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Float64Min>(node)),
+            Opcode::Float64RoundToFloat32 => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64RoundToFloat32>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64RoundToFloat32>(node),
+                )
             }
-            opcode::kFloat64Subtract => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Subtract,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Subtract>(node));
+            Opcode::Float64Round => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Float64Round,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Float64Round>(node)),
+            Opcode::Float64Compare => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Float64Compare,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<Float64Compare>(node)
+            ),
+            Opcode::Float64SameValue => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64SameValue>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64SameValue>(node),
+                )
             }
-            opcode::kFloat64Multiply => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Multiply,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Multiply>(node));
+            Opcode::Float64ToBoolean => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64ToBoolean>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64ToBoolean>(node),
+                )
             }
-            opcode::kFloat64Divide => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Divide,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Divide>(node));
+            Opcode::Float64Ieee754Unary => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64Ieee754Unary>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64Ieee754Unary>(node),
+                )
             }
-            opcode::kFloat64Exponentiate => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Exponentiate,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Exponentiate>(node));
+            Opcode::Float64Ieee754Binary => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Float64Ieee754Binary>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<Float64Ieee754Binary>(node),
+                )
             }
-            opcode::kFloat64Modulus => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Modulus,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Modulus>(node));
+            Opcode::Float64Sqrt => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                Float64Sqrt,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<Float64Sqrt>(node)),
+            Opcode::CheckedSmiIncrement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedSmiIncrement>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedSmiIncrement>(node),
+                )
             }
-            opcode::kFloat64Negate => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Negate,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Negate>(node));
+            Opcode::CheckedSmiDecrement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckedSmiDecrement>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckedSmiDecrement>(node),
+                )
             }
-            opcode::kFloat64Max => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Max,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Max>(node));
+            Opcode::GenericAdd => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                GenericAdd,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<GenericAdd>(node)),
+            Opcode::GenericSubtract => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericSubtract>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericSubtract>(node),
+                )
             }
-            opcode::kFloat64Min => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Min,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Min>(node));
+            Opcode::GenericMultiply => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericMultiply>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericMultiply>(node),
+                )
             }
-            opcode::kFloat64RoundToFloat32 => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64RoundToFloat32,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<Float64RoundToFloat32>(node)
-                );
+            Opcode::GenericDivide => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                GenericDivide,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<GenericDivide>(node)
+            ),
+            Opcode::GenericModulus => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                GenericModulus,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<GenericModulus>(node)
+            ),
+            Opcode::GenericExponentiate => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericExponentiate>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericExponentiate>(node),
+                )
             }
-            opcode::kFloat64Round => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Round,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Round>(node));
+            Opcode::GenericBitwiseAnd => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericBitwiseAnd>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericBitwiseAnd>(node),
+                )
             }
-            opcode::kFloat64Compare => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Compare,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Compare>(node));
+            Opcode::GenericBitwiseOr => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericBitwiseOr>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericBitwiseOr>(node),
+                )
             }
-            opcode::kFloat64SameValue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64SameValue,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64SameValue>(node));
+            Opcode::GenericBitwiseXor => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericBitwiseXor>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericBitwiseXor>(node),
+                )
             }
-            opcode::kFloat64ToBoolean => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64ToBoolean,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64ToBoolean>(node));
+            Opcode::GenericShiftLeft => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericShiftLeft>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericShiftLeft>(node),
+                )
             }
-            opcode::kFloat64Ieee754Unary => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Ieee754Unary,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Ieee754Unary>(node));
+            Opcode::GenericShiftRight => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericShiftRight>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericShiftRight>(node),
+                )
             }
-            opcode::kFloat64Ieee754Binary => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Ieee754Binary,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Ieee754Binary>(node));
+            Opcode::GenericShiftRightLogical => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericShiftRightLogical>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericShiftRightLogical>(node),
+                )
             }
-            opcode::kFloat64Sqrt => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Float64Sqrt,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Float64Sqrt>(node));
+            Opcode::GenericBitwiseNot => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericBitwiseNot>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericBitwiseNot>(node),
+                )
             }
-            opcode::kCheckedSmiIncrement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedSmiIncrement,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedSmiIncrement>(node));
+            Opcode::GenericNegate => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                GenericNegate,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<GenericNegate>(node)
+            ),
+            Opcode::GenericIncrement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericIncrement>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericIncrement>(node),
+                )
             }
-            opcode::kCheckedSmiDecrement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckedSmiDecrement,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckedSmiDecrement>(node));
+            Opcode::GenericDecrement => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericDecrement>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericDecrement>(node),
+                )
             }
-            opcode::kGenericAdd => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericAdd,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericAdd>(node));
+            Opcode::GenericEqual => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                GenericEqual,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<GenericEqual>(node)),
+            Opcode::GenericStrictEqual => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericStrictEqual>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericStrictEqual>(node),
+                )
             }
-            opcode::kGenericSubtract => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericSubtract,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericSubtract>(node));
+            Opcode::GenericLessThan => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericLessThan>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericLessThan>(node),
+                )
             }
-            opcode::kGenericMultiply => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericMultiply,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericMultiply>(node));
+            Opcode::GenericLessThanOrEqual => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericLessThanOrEqual>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericLessThanOrEqual>(node),
+                )
             }
-            opcode::kGenericDivide => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericDivide,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericDivide>(node));
+            Opcode::GenericGreaterThan => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<GenericGreaterThan>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<GenericGreaterThan>(node),
+                )
             }
-            opcode::kGenericModulus => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericModulus,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericModulus>(node));
-            }
-            opcode::kGenericExponentiate => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericExponentiate,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericExponentiate>(node));
-            }
-            opcode::kGenericBitwiseAnd => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericBitwiseAnd,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericBitwiseAnd>(node));
-            }
-            opcode::kGenericBitwiseOr => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericBitwiseOr,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericBitwiseOr>(node));
-            }
-            opcode::kGenericBitwiseXor => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericBitwiseXor,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericBitwiseXor>(node));
-            }
-            opcode::kGenericShiftLeft => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericShiftLeft,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericShiftLeft>(node));
-            }
-            opcode::kGenericShiftRight => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericShiftRight,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericShiftRight>(node));
-            }
-            opcode::kGenericShiftRightLogical => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericShiftRightLogical,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<GenericShiftRightLogical>(node)
-                );
-            }
-            opcode::kGenericBitwiseNot => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericBitwiseNot,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericBitwiseNot>(node));
-            }
-            opcode::kGenericNegate => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericNegate,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericNegate>(node));
-            }
-            opcode::kGenericIncrement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericIncrement,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericIncrement>(node));
-            }
-            opcode::kGenericDecrement => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericDecrement,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericDecrement>(node));
-            }
-            opcode::kGenericEqual => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericEqual,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericEqual>(node));
-            }
-            opcode::kGenericStrictEqual => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericStrictEqual,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericStrictEqual>(node));
-            }
-            opcode::kGenericLessThan => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericLessThan,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericLessThan>(node));
-            }
-            opcode::kGenericLessThanOrEqual => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericLessThanOrEqual,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<GenericLessThanOrEqual>(node)
-                );
-            }
-            opcode::kGenericGreaterThan => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    GenericGreaterThan,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<GenericGreaterThan>(node));
-            }
-            opcode::kGenericGreaterThanOrEqual => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::GenericGreaterThanOrEqual => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     GenericGreaterThanOrEqual,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<GenericGreaterThanOrEqual>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<GenericGreaterThanOrEqual>(node))
             }
-            opcode::kBigIntBinaryOperation => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BigIntBinaryOperation,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BigIntBinaryOperation>(node)
-                );
+            Opcode::BigIntBinaryOperation => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BigIntBinaryOperation>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BigIntBinaryOperation>(node),
+                )
             }
-            opcode::kBigIntCompare => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BigIntCompare,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<BigIntCompare>(node));
-            }
-            opcode::kBigIntNegate => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BigIntNegate,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<BigIntNegate>(node));
-            }
-            opcode::kBuiltinStringFromCharCode => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::BigIntCompare => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                BigIntCompare,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<BigIntCompare>(node)
+            ),
+            Opcode::BigIntNegate => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                BigIntNegate,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<BigIntNegate>(node)),
+            Opcode::BuiltinStringFromCharCode => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     BuiltinStringFromCharCode,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BuiltinStringFromCharCode>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<BuiltinStringFromCharCode>(node))
             }
-            opcode::kBuiltinStringPrototypeCharCodeOrCodePointAt => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::BuiltinStringPrototypeCharCodeOrCodePointAt => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     BuiltinStringPrototypeCharCodeOrCodePointAt,
                 >(
-                    &raw mut (*this).node_processor_,
-                    NodeBase::Cast::<BuiltinStringPrototypeCharCodeOrCodePointAt>(node),
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<BuiltinStringPrototypeCharCodeOrCodePointAt>(node)
+                )
             }
-            opcode::kCreateFastArrayElements => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CreateFastArrayElements,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<CreateFastArrayElements>(node)
-                );
+            Opcode::CreateFastArrayElements => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CreateFastArrayElements>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CreateFastArrayElements>(node),
+                )
             }
-            opcode::kNewConsString => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    NewConsString,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<NewConsString>(node));
+            Opcode::NewConsString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                NewConsString,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<NewConsString>(node)
+            ),
+            Opcode::MapPrototypeGet => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<MapPrototypeGet>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<MapPrototypeGet>(node),
+                )
             }
-            opcode::kMapPrototypeGet => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    MapPrototypeGet,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<MapPrototypeGet>(node));
+            Opcode::MapPrototypeGetInt32Key => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<MapPrototypeGetInt32Key>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<MapPrototypeGetInt32Key>(node),
+                )
             }
-            opcode::kMapPrototypeGetInt32Key => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    MapPrototypeGetInt32Key,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<MapPrototypeGetInt32Key>(node)
-                );
+            Opcode::SetPrototypeHas => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<SetPrototypeHas>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<SetPrototypeHas>(node),
+                )
             }
-            opcode::kSetPrototypeHas => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    SetPrototypeHas,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<SetPrototypeHas>(node));
+            Opcode::WeakMapPrototypeGet => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<WeakMapPrototypeGet>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<WeakMapPrototypeGet>(node),
+                )
             }
-            opcode::kWeakMapPrototypeGet => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    WeakMapPrototypeGet,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<WeakMapPrototypeGet>(node));
+            Opcode::ObjectIsArray => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                ObjectIsArray,
+            >(
+                &raw mut (*this).node_processor, NodeBase::cast::<ObjectIsArray>(node)
+            ),
+            Opcode::ProcessWasmArgument => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<ProcessWasmArgument>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<ProcessWasmArgument>(node),
+                )
             }
-            opcode::kObjectIsArray => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ObjectIsArray,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ObjectIsArray>(node));
+            Opcode::Abort => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Abort>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Abort>(node),
+            ),
+            Opcode::Return => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Return>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Return>(node),
+            ),
+            Opcode::Deopt => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Deopt>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Deopt>(node),
+            ),
+            Opcode::Throw => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Throw>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Throw>(node),
+            ),
+            Opcode::Switch => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Switch>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Switch>(node),
+            ),
+            Opcode::BranchIfSmi => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                BranchIfSmi,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<BranchIfSmi>(node)),
+            Opcode::BranchIfRootConstant => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfRootConstant>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfRootConstant>(node),
+                )
             }
-            opcode::kProcessWasmArgument => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    ProcessWasmArgument,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<ProcessWasmArgument>(node));
+            Opcode::BranchIfToBooleanTrue => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfToBooleanTrue>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfToBooleanTrue>(node),
+                )
             }
-            opcode::kAbort => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Abort,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Abort>(node));
-            }
-            opcode::kReturn => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Return,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Return>(node));
-            }
-            opcode::kDeopt => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Deopt,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Deopt>(node));
-            }
-            opcode::kThrow => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Throw,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Throw>(node));
-            }
-            opcode::kSwitch => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Switch,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Switch>(node));
-            }
-            opcode::kBranchIfSmi => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfSmi,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfSmi>(node));
-            }
-            opcode::kBranchIfRootConstant => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfRootConstant,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfRootConstant>(node));
-            }
-            opcode::kBranchIfToBooleanTrue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfToBooleanTrue,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfToBooleanTrue>(node)
-                );
-            }
-            opcode::kBranchIfInt32ToBooleanTrue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::BranchIfInt32ToBooleanTrue => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     BranchIfInt32ToBooleanTrue,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfInt32ToBooleanTrue>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<BranchIfInt32ToBooleanTrue>(node))
             }
-            opcode::kBranchIfInt32BitwiseAndNonZero => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::BranchIfInt32BitwiseAndNonZero => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     BranchIfInt32BitwiseAndNonZero,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfInt32BitwiseAndNonZero>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<BranchIfInt32BitwiseAndNonZero>(node)
+                )
             }
-            opcode::kBranchIfIntPtrToBooleanTrue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::BranchIfIntPtrToBooleanTrue => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     BranchIfIntPtrToBooleanTrue,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfIntPtrToBooleanTrue>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<BranchIfIntPtrToBooleanTrue>(node))
             }
-            opcode::kBranchIfFloat64ToBooleanTrue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::BranchIfFloat64ToBooleanTrue => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     BranchIfFloat64ToBooleanTrue,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfFloat64ToBooleanTrue>(node)
-                );
+                >(&raw mut (*this).node_processor, NodeBase::cast::<BranchIfFloat64ToBooleanTrue>(node))
             }
-            opcode::kBranchIfHoleyFloat64ToBooleanTrue => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::BranchIfHoleyFloat64ToBooleanTrue => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     BranchIfHoleyFloat64ToBooleanTrue,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfHoleyFloat64ToBooleanTrue>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<BranchIfHoleyFloat64ToBooleanTrue>(node)
+                )
             }
-            opcode::kBranchIfFloat64IsHole => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfFloat64IsHole,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfFloat64IsHole>(node)
-                );
+            Opcode::BranchIfFloat64IsHole => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfFloat64IsHole>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfFloat64IsHole>(node),
+                )
             }
-            opcode::kBranchIfFloat64IsUndefinedOrHole => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
+            Opcode::BranchIfFloat64IsUndefinedOrHole => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
                     BranchIfFloat64IsUndefinedOrHole,
                 >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfFloat64IsUndefinedOrHole>(node)
-                );
+                    &raw mut (*this).node_processor, NodeBase::cast::<BranchIfFloat64IsUndefinedOrHole>(node)
+                )
             }
-            opcode::kBranchIfReferenceEqual => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfReferenceEqual,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfReferenceEqual>(node)
-                );
+            Opcode::BranchIfReferenceEqual => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfReferenceEqual>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfReferenceEqual>(node),
+                )
             }
-            opcode::kBranchIfInt32Compare => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfInt32Compare,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfInt32Compare>(node));
+            Opcode::BranchIfInt32Compare => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfInt32Compare>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfInt32Compare>(node),
+                )
             }
-            opcode::kBranchIfUint32Compare => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfUint32Compare,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfUint32Compare>(node)
-                );
+            Opcode::BranchIfUint32Compare => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfUint32Compare>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfUint32Compare>(node),
+                )
             }
-            opcode::kBranchIfFloat64Compare => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfFloat64Compare,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfFloat64Compare>(node)
-                );
+            Opcode::BranchIfFloat64Compare => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfFloat64Compare>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfFloat64Compare>(node),
+                )
             }
-            opcode::kBranchIfUndefinedOrNull => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfUndefinedOrNull,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfUndefinedOrNull>(node)
-                );
+            Opcode::BranchIfUndefinedOrNull => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfUndefinedOrNull>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfUndefinedOrNull>(node),
+                )
             }
-            opcode::kBranchIfUndetectable => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfUndetectable,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfUndetectable>(node));
+            Opcode::BranchIfUndetectable => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfUndetectable>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfUndetectable>(node),
+                )
             }
-            opcode::kBranchIfJSReceiver => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfJSReceiver,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfJSReceiver>(node));
+            Opcode::BranchIfJSReceiver => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfJSReceiver>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfJSReceiver>(node),
+                )
             }
-            opcode::kBranchIfTypedArrayBounds => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    BranchIfTypedArrayBounds,
-                >(
-                    &raw mut (*this).node_processor_, NodeBase::Cast::<BranchIfTypedArrayBounds>(node)
-                );
+            Opcode::BranchIfTypedArrayBounds => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<BranchIfTypedArrayBounds>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<BranchIfTypedArrayBounds>(node),
+                )
             }
-            opcode::kJump => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    Jump,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<Jump>(node));
+            Opcode::Jump => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<Jump>(
+                &raw mut (*this).node_processor,
+                NodeBase::cast::<Jump>(node),
+            ),
+            Opcode::CheckpointedJump => {
+                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<CheckpointedJump>(
+                    &raw mut (*this).node_processor,
+                    NodeBase::cast::<CheckpointedJump>(node),
+                )
             }
-            opcode::kCheckpointedJump => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    CheckpointedJump,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<CheckpointedJump>(node));
-            }
-            opcode::kJumpLoop => {
-                return maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::Process::<
-                    JumpLoop,
-                >(&raw mut (*this).node_processor_, NodeBase::Cast::<JumpLoop>(node));
-            }
-            _ => {}
+            Opcode::JumpLoop => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process::<
+                JumpLoop,
+            >(&raw mut (*this).node_processor, NodeBase::cast::<JumpLoop>(node)),
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
 
-impl maglev_NodeMultiProcessor_0bbd1 {
+impl NodeMultiProcessor_6 {
     #[inline(always)]
-    pub unsafe fn Process(this: *mut Self, node: *mut NodeBase) -> ProcessResult { process_result::kContinue }
+    pub unsafe fn process(this: *mut Self, node: *mut NodeBase) -> ProcessResult { ProcessResult::Continue }
 }
 
-impl maglev_NodeMultiProcessor_fc233<FirstBackwardProcessor, SecondBackwardProcessor> {
+impl NodeMultiProcessor<FirstBackwardProcessor, SecondBackwardProcessor> {
     #[inline]
-    pub unsafe fn maglev_PreProcessGraph_Graph_ptr_13040(this: *mut Self, graph: *mut Graph) {
-        FirstBackwardProcessor::PreProcessGraph(&raw mut (*this).processor_, graph);
-        maglev_NodeMultiProcessor_09f8b::<SecondBackwardProcessor>::maglev_PreProcessGraph_Graph_ptr_5376c(
-            this as *mut maglev_NodeMultiProcessor_09f8b<SecondBackwardProcessor>,
+    pub unsafe fn pre_process_graph_first_backward_processor(this: *mut Self, graph: *mut Graph) {
+        FirstBackwardProcessor::pre_process_graph(&raw mut (*this).processor, graph);
+        NodeMultiProcessor_5::<SecondBackwardProcessor>::pre_process_graph(
+            this as *mut NodeMultiProcessor_5<SecondBackwardProcessor>,
             graph,
         );
     }
 
     #[inline]
-    pub unsafe fn maglev_PostProcessGraph_Graph_ptr_1b515(this: *mut Self, graph: *mut Graph) {
+    pub unsafe fn post_process_graph_first_backward_processor(this: *mut Self, graph: *mut Graph) {
         // Post process in reverse order because that kind of makes sense.
-        maglev_NodeMultiProcessor_09f8b::<SecondBackwardProcessor>::maglev_PostProcessGraph_Graph_ptr_fe27c(
-            this as *mut maglev_NodeMultiProcessor_09f8b<SecondBackwardProcessor>,
+        NodeMultiProcessor_5::<SecondBackwardProcessor>::post_process_graph(
+            this as *mut NodeMultiProcessor_5<SecondBackwardProcessor>,
             graph,
         );
-        FirstBackwardProcessor::PostProcessGraph(&raw mut (*this).processor_, graph);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_PostProcessBasicBlock_BasicBlock_ptr_40074(
-        this: *mut Self,
-        block: *mut BasicBlock,
-    ) -> BlockProcessResult {
-        let post_action = maglev_NodeMultiProcessor_09f8b::<SecondBackwardProcessor>::maglev_PostProcessBasicBlock_BasicBlock_ptr_85ca8(this as *mut maglev_NodeMultiProcessor_09f8b<SecondBackwardProcessor>, block);
-        match post_action {
-            block_process_result::kContinue => {
-                return FirstBackwardProcessor::PostProcessBasicBlock(&raw mut (*this).processor_, block);
-            }
-            block_process_result::kRevisitLoop => {
-                // TODO(dmercadier): How to combine this with multiple processors
-                // depends on the needs of the actual processors. Implement once needed.
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            block_process_result::kSkip => {
-                // The block has already been processed, there is nothing to skip.
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
-        }
-        rt::unreachable()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_PreProcessBasicBlock_BasicBlock_ptr_bfabf(
-        this: *mut Self,
-        block: *mut BasicBlock,
-    ) -> BlockProcessResult {
-        let res = FirstBackwardProcessor::PreProcessBasicBlock(&raw mut (*this).processor_, block);
-        match res {
-            block_process_result::kContinue => return maglev_NodeMultiProcessor_09f8b::<SecondBackwardProcessor>::maglev_PreProcessBasicBlock_BasicBlock_ptr_f78c0(this as *mut maglev_NodeMultiProcessor_09f8b<SecondBackwardProcessor>, block),
-            block_process_result::kSkip => return res,
-            block_process_result::kRevisitLoop => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl maglev_NodeMultiProcessor_09f8b<SecondBackwardProcessor> {
-    #[inline]
-    pub unsafe fn maglev_PreProcessGraph_Graph_ptr_5376c(this: *mut Self, graph: *mut Graph) {
-        SecondBackwardProcessor::PreProcessGraph(&raw mut (*this).processor_, graph);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_PostProcessGraph_Graph_ptr_fe27c(this: *mut Self, graph: *mut Graph) {
-        // Post process in reverse order because that kind of makes sense.
-        SecondBackwardProcessor::PostProcessGraph(&raw mut (*this).processor_, graph);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_PostProcessBasicBlock_BasicBlock_ptr_85ca8(
-        this: *mut Self,
-        block: *mut BasicBlock,
-    ) -> BlockProcessResult {
-        let post_action =
-            maglev_NodeMultiProcessor_0bbd1::PostProcessBasicBlock(this as *mut maglev_NodeMultiProcessor_0bbd1, block);
-        match post_action {
-            block_process_result::kContinue => {
-                return SecondBackwardProcessor::PostProcessBasicBlock(&raw mut (*this).processor_, block);
-            }
-            block_process_result::kRevisitLoop => {
-                // TODO(dmercadier): How to combine this with multiple processors
-                // depends on the needs of the actual processors. Implement once needed.
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            block_process_result::kSkip => {
-                // The block has already been processed, there is nothing to skip.
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
-        }
-        rt::unreachable()
-    }
-
-    #[inline]
-    pub unsafe fn maglev_PreProcessBasicBlock_BasicBlock_ptr_f78c0(
-        this: *mut Self,
-        block: *mut BasicBlock,
-    ) -> BlockProcessResult {
-        let res = SecondBackwardProcessor::PreProcessBasicBlock(&raw mut (*this).processor_, block);
-        match res {
-            block_process_result::kContinue => {
-                return maglev_NodeMultiProcessor_0bbd1::PreProcessBasicBlock(
-                    this as *mut maglev_NodeMultiProcessor_0bbd1,
-                    block,
-                );
-            }
-            block_process_result::kSkip => return res,
-            block_process_result::kRevisitLoop => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        FirstBackwardProcessor::post_process_graph(&raw mut (*this).processor, graph);
     }
 }

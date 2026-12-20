@@ -34,60 +34,54 @@
 //
 // From src/codegen/x64/assembler-x64.h
 
-use crate::src::codegen::cpu_features::{AVX, AVX2};
-use crate::src::codegen::x64::assembler_x64::{Assembler, Operand};
-use crate::src::codegen::x64::register_x64::{Register, XMMRegister, YMMRegister, xmm0};
-use crate::src::common::globals::kInt32Size;
+use crate::src::codegen::cpu_features::CpuFeature;
+use crate::src::codegen::x64::assembler_x64::{Assembler, Operand, SIMDPrefix, VexW};
+use crate::src::codegen::x64::register_x64::{Register, YMMRegister};
+use crate::src::common::globals::INT32_SIZE;
 
 impl Assembler {
     #[inline]
-    pub unsafe fn orl_Operand_Register(this: *mut Self, ps: Operand, ps_2: Register) {
-        Self::emit_or(this, ps, ps_2, kInt32Size);
+    pub unsafe fn orl_operand(this: *mut Self, ps: Operand, ps_2: Register) {
+        Self::emit_or_operand_operand(this, ps, ps_2, INT32_SIZE);
     }
 
     #[inline]
-    pub unsafe fn xchgl_Register_Register(this: *mut Self, ps: Register, ps_2: Register) {
-        Self::emit_xchg_Register(this, ps, ps_2, kInt32Size);
+    pub unsafe fn xchgl_register(this: *mut Self, ps: Register, ps_2: Register) {
+        Self::emit_xchg(this, ps, ps_2, INT32_SIZE);
     }
 
     #[inline]
-    pub unsafe fn xorl_Operand_Register(this: *mut Self, ps: Operand, ps_2: Register) {
-        Self::emit_xor(this, ps, ps_2, kInt32Size);
+    pub unsafe fn xorl_operand(this: *mut Self, ps: Operand, ps_2: Register) {
+        Self::emit_xor_operand_operand_register(this, ps, ps_2, INT32_SIZE);
     }
 
     #[inline]
-    pub unsafe fn vsd_YMMRegister_Operand(this: *mut Self, op: u8, dst: YMMRegister, src1: YMMRegister, src2: Operand) {
-        Self::vinstr_YMMRegister_YMMRegister_Operand(this, op, dst, src1, src2, Self::kF2, Self::k0F, Self::kWIG, AVX);
+    pub unsafe fn vsd_operand(this: *mut Self, op: u8, dst: YMMRegister, src1: YMMRegister, src2: Operand) {
+        Self::vinstr_ymm_register::<Operand>(
+            this,
+            op,
+            dst,
+            src1,
+            src2,
+            SIMDPrefix::F2,
+            Self::_0_F,
+            VexW::WIG,
+            CpuFeature::AVX,
+        );
     }
 
     #[inline]
-    pub unsafe fn vsd_YMMRegister_YMMRegister(
-        this: *mut Self,
-        op: u8,
-        dst: YMMRegister,
-        src1: YMMRegister,
-        src2: YMMRegister,
-    ) {
-        Self::vinstr_YMMRegister_6be9(this, op, dst, src1, src2, Self::kF2, Self::k0F, Self::kWIG, AVX);
-    }
-
-    #[inline]
-    pub unsafe fn vpbroadcastb_YMMRegister_XMMRegister(this: *mut Self, dst: YMMRegister, src: XMMRegister) {
-        Self::vinstr_YMMRegister_2829(this, 0x78, dst, xmm0, src, Self::k66, Self::k0F38, Self::kW0, AVX2);
-    }
-
-    #[inline]
-    pub unsafe fn vpbroadcastd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
-        Self::vinstr(this, 0x58, dst, xmm0, src, Self::k66, Self::k0F38, Self::kW0, AVX2);
-    }
-
-    #[inline]
-    pub unsafe fn vpbroadcastq_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
-        Self::vinstr(this, 0x59, dst, xmm0, src, Self::k66, Self::k0F38, Self::kW0, AVX2);
-    }
-
-    #[inline]
-    pub unsafe fn vpbroadcastq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        Self::vinstr_XMMRegister(this, 0x59, dst, xmm0, src, Self::k66, Self::k0F38, Self::kW0, AVX2);
+    pub unsafe fn vsd_ymm_register(this: *mut Self, op: u8, dst: YMMRegister, src1: YMMRegister, src2: YMMRegister) {
+        Self::vinstr_ymm_register_ymm_register(
+            this,
+            op,
+            dst,
+            src1,
+            src2,
+            SIMDPrefix::F2,
+            Self::_0_F,
+            VexW::WIG,
+            CpuFeature::AVX,
+        );
     }
 }

@@ -1,40 +1,39 @@
 // From third_party/fast_float/src/include/fast_float/bigint.h
 
-use crate::lib::__algorithm::copy_backward::copy_backward_const_usize_ptr_usize_ptr;
-use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_46153;
-use crate::lib::__algorithm::fill::{__Cr_fill_T_T_T_57_ecb6f, fill_usize_ptr_i32};
+use crate::lib::algorithm::{copy_backward, copy_n_ptr, fill};
+use crate::src::copies::lib::algorithm::fill_usize;
 use crate::third_party::fast_float::src::include::fast_float::float_common::{cpp20_and_in_constexpr, leading_zeroes, span};
 
-pub const limb_bits: usize = 64;
+pub const LIMB_BITS: usize = 64;
 
 /// vector-like type that is allocated on the stack. the entire
 /// buffer is pre-allocated, and only the length changes.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct stackvec_62 {
+pub struct stackvec {
     pub data: [usize; 62],
     /// we never need more than 150 limbs
     pub length: u16,
 }
 
-impl stackvec_62 {
+impl stackvec {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { (*this).length = 0; }
+    pub unsafe fn construct(this: *mut Self) { (*this).length = 0; }
 
     /// create stack vector from existing limb span.
     #[inline]
-    pub unsafe fn ctor_span_usize(this: *mut Self, s: span<usize>) {
+    pub unsafe fn construct_from_usize(this: *mut Self, s: span<usize>) {
         (*this).length = 0;
         Self::try_extend(this, s);
     }
 
     #[inline]
-    pub unsafe fn op_index(this: *mut Self, index: usize) -> *mut usize {
+    pub unsafe fn index(this: *mut Self, index: usize) -> *mut usize {
         (&raw mut (*this).data as *mut usize).add(index)
     }
 
     #[inline]
-    pub unsafe fn op_index_const(this: *const Self, index: usize) -> *const usize {
+    pub unsafe fn index_const(this: *const Self, index: usize) -> *const usize {
         (&raw const (*this).data as *const usize).add(index)
     }
 
@@ -80,7 +79,7 @@ impl stackvec_62 {
     #[inline]
     pub unsafe fn extend_unchecked(this: *mut Self, s: span<usize>) {
         let ptr = (&raw mut (*this).data as *mut usize).offset((*this).length as isize);
-        __Cr_copy_n_T_usize_T_85_46153::<usize>(s.ptr, s.len(), ptr);
+        copy_n_ptr::<*const usize, usize, *const usize>(s.ptr, s.len(), ptr);
         Self::set_len(this, Self::len(this).wrapping_add(s.len()));
     }
 
@@ -104,7 +103,7 @@ impl stackvec_62 {
             let count = new_len.wrapping_sub(Self::len(this));
             let first = (&raw mut (*this).data as *mut usize).add(Self::len(this));
             let last = first.add(count);
-            __Cr_fill_T_T_T_57_ecb6f::<usize>(first, last, &raw const value);
+            fill::<*mut usize, usize>(first, last, &raw const value);
             Self::set_len(this, new_len);
         } else {
             Self::set_len(this, new_len);
@@ -195,24 +194,24 @@ pub unsafe fn scalar_add(x: usize, y: usize, overflow: *mut bool) -> usize {
 pub unsafe fn scalar_mul(x: usize, y: usize, carry: *mut usize) -> usize {
     // GCC and clang both define it as an extension.
     let z = (x as u128).wrapping_mul(y as u128).wrapping_add(*carry as u128);
-    *carry = (z >> limb_bits) as usize;
+    *carry = (z >> LIMB_BITS) as usize;
     z as usize
 }
 
 /// add scalar value to bigint starting from offset.
 /// used in grade school multiplication
 #[inline]
-pub unsafe fn small_add_from_62(vec: *mut stackvec_62, y: usize, start: usize) -> bool {
+pub unsafe fn small_add_from(vec: *mut stackvec, y: usize, start: usize) -> bool {
     let mut index = start;
     let mut carry = y;
     let mut overflow = false;
-    while carry != 0 && index < stackvec_62::len(vec) {
-        *stackvec_62::op_index(vec, index) = scalar_add(*stackvec_62::op_index(vec, index), carry, &raw mut overflow);
+    while carry != 0 && index < stackvec::len(vec) {
+        *stackvec::index(vec, index) = scalar_add(*stackvec::index(vec, index), carry, &raw mut overflow);
         carry = overflow as usize;
         index += 1;
     }
     if carry != 0 {
-        if !stackvec_62::try_push(vec, carry) {
+        if !stackvec::try_push(vec, carry) {
             return false;
         }
     }
@@ -221,19 +220,19 @@ pub unsafe fn small_add_from_62(vec: *mut stackvec_62, y: usize, start: usize) -
 
 /// add scalar value to bigint.
 #[inline(always)]
-pub unsafe fn small_add_62(vec: *mut stackvec_62, y: usize) -> bool { small_add_from_62(vec, y, 0) }
+pub unsafe fn small_add(vec: *mut stackvec, y: usize) -> bool { small_add_from(vec, y, 0) }
 
 /// multiply bigint by scalar value.
 #[inline]
-pub unsafe fn small_mul_62(vec: *mut stackvec_62, y: usize) -> bool {
+pub unsafe fn small_mul(vec: *mut stackvec, y: usize) -> bool {
     let mut carry: usize = 0;
     let mut index: usize = 0;
-    while index < stackvec_62::len(vec) {
-        *stackvec_62::op_index(vec, index) = scalar_mul(*stackvec_62::op_index(vec, index), y, &raw mut carry);
+    while index < stackvec::len(vec) {
+        *stackvec::index(vec, index) = scalar_mul(*stackvec::index(vec, index), y, &raw mut carry);
         index += 1;
     }
     if carry != 0 {
-        if !stackvec_62::try_push(vec, carry) {
+        if !stackvec::try_push(vec, carry) {
             return false;
         }
     }
@@ -243,30 +242,30 @@ pub unsafe fn small_mul_62(vec: *mut stackvec_62, y: usize) -> bool {
 /// add bigint to bigint starting from index.
 /// used in grade school multiplication
 #[inline]
-pub unsafe fn large_add_from_62(x: *mut stackvec_62, y: span<usize>, start: usize) -> bool {
+pub unsafe fn large_add_from(x: *mut stackvec, y: span<usize>, start: usize) -> bool {
     // the effective x buffer is from `xstart..x.len()`, so exit early
     // if we can't get that current range.
-    if stackvec_62::len(x) < start || y.len() > stackvec_62::len(x).wrapping_sub(start) {
-        if !stackvec_62::try_resize(x, y.len().wrapping_add(start), 0) {
+    if stackvec::len(x) < start || y.len() > stackvec::len(x).wrapping_sub(start) {
+        if !stackvec::try_resize(x, y.len().wrapping_add(start), 0) {
             return false;
         }
     }
     let mut carry = false;
     for index in 0..y.len() {
-        let mut xi = *stackvec_62::op_index(x, index.wrapping_add(start));
-        let yi = *y.op_index(index);
+        let mut xi = *stackvec::index(x, index.wrapping_add(start));
+        let yi = *y.index(index);
         let mut c1 = false;
         let mut c2 = false;
         xi = scalar_add(xi, yi, &raw mut c1);
         if carry {
             xi = scalar_add(xi, 1, &raw mut c2);
         }
-        *stackvec_62::op_index(x, index.wrapping_add(start)) = xi;
+        *stackvec::index(x, index.wrapping_add(start)) = xi;
         carry = c1 | c2;
     }
     // handle overflow
     if carry {
-        if !small_add_from_62(x, 1, y.len().wrapping_add(start)) {
+        if !small_add_from(x, 1, y.len().wrapping_add(start)) {
             return false;
         }
     }
@@ -275,48 +274,46 @@ pub unsafe fn large_add_from_62(x: *mut stackvec_62, y: span<usize>, start: usiz
 
 /// grade-school multiplication algorithm
 #[inline]
-pub unsafe fn long_mul_62(x: *mut stackvec_62, y: span<usize>) -> bool {
-    let xs = span::<usize>::new_T(&raw mut (*x).data as *const usize, stackvec_62::len(x));
-    rt::local!(z, stackvec_62);
-    stackvec_62::ctor_span_usize(z, xs);
-    let zs = span::<usize>::new_T(&raw mut (*z).data as *const usize, stackvec_62::len(z));
+pub unsafe fn long_mul(x: *mut stackvec, y: span<usize>) -> bool {
+    let xs = span::<usize>::with_ptr(&raw mut (*x).data as *const usize, stackvec::len(x));
+    rt::local!(z = stackvec::construct_from_usize(xs));
+    let zs = span::<usize>::with_ptr(&raw mut (*z).data as *const usize, stackvec::len(z));
     if y.len() != 0 {
-        let y0 = *y.op_index(0);
-        if !small_mul_62(x, y0) {
+        let y0 = *y.index(0);
+        if !small_mul(x, y0) {
             return false;
         }
         for index in 1..y.len() {
-            let yi = *y.op_index(index);
-            rt::local!(zi, stackvec_62);
-            stackvec_62::ctor(zi);
+            let yi = *y.index(index);
+            rt::local!(zi = stackvec::construct());
             if yi != 0 {
                 // re-use the same buffer throughout
-                stackvec_62::set_len(zi, 0);
-                if !stackvec_62::try_extend(zi, zs) {
+                stackvec::set_len(zi, 0);
+                if !stackvec::try_extend(zi, zs) {
                     return false;
                 }
-                if !small_mul_62(zi, yi) {
+                if !small_mul(zi, yi) {
                     return false;
                 }
-                let zis = span::<usize>::new_T(&raw mut (*zi).data as *const usize, stackvec_62::len(zi));
-                if !large_add_from_62(x, zis, index) {
+                let zis = span::<usize>::with_ptr(&raw mut (*zi).data as *const usize, stackvec::len(zi));
+                if !large_add_from(x, zis, index) {
                     return false;
                 }
             }
         }
     }
-    stackvec_62::normalize(x);
+    stackvec::normalize(x);
     true
 }
 
 /// grade-school multiplication algorithm
 #[inline]
-pub unsafe fn large_mul_62(x: *mut stackvec_62, y: span<usize>) -> bool {
+pub unsafe fn large_mul(x: *mut stackvec, y: span<usize>) -> bool {
     if y.len() == 1 {
-        if !small_mul_62(x, *y.op_index(0)) {
+        if !small_mul(x, *y.index(0)) {
             return false;
         }
-    } else if !long_mul_62(x, y) {
+    } else if !long_mul(x, y) {
         return false;
     }
     true
@@ -329,10 +326,10 @@ pub struct pow5_tables {
 }
 
 impl pow5_tables {
-    pub const large_step: u32 = 135;
+    pub const LARGE_STEP: u32 = 135;
 }
 
-pub static pow5_tables_small_power_of_5: rt::Const<[usize; 28]> = rt::Const::new([
+pub static SMALL_POWER_OF_5: rt::Const<[usize; 28]> = rt::Const::new([
     1,
     5,
     25,
@@ -363,7 +360,7 @@ pub static pow5_tables_small_power_of_5: rt::Const<[usize; 28]> = rt::Const::new
     7450580596923828125,
 ]);
 
-pub static pow5_tables_large_power_of_5: rt::Const<[usize; 5]> = rt::Const::new([
+pub static LARGE_POWER_OF_5: rt::Const<[usize; 5]> = rt::Const::new([
     1414648277510068013,
     9180637584431281687,
     4539964771860779200,
@@ -379,39 +376,39 @@ pub static pow5_tables_large_power_of_5: rt::Const<[usize; 5]> = rt::Const::new(
 #[derive(Clone, Copy)]
 pub struct bigint {
     /// storage of the limbs, in little-endian order.
-    pub vec: stackvec_62,
+    pub vec: stackvec,
 }
 
 impl bigint {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).vec = rt::zeroed!(stackvec_62);
-        stackvec_62::ctor(&raw mut (*this).vec);
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).vec = rt::zeroed!(stackvec);
+        stackvec::construct(&raw mut (*this).vec);
     }
 
     #[inline]
-    pub unsafe fn ctor_usize(this: *mut Self, value: usize) {
-        (*this).vec = rt::zeroed!(stackvec_62);
-        stackvec_62::ctor(&raw mut (*this).vec);
-        stackvec_62::push_unchecked(&raw mut (*this).vec, value);
-        stackvec_62::normalize(&raw mut (*this).vec);
+    pub unsafe fn construct_from_usize(this: *mut Self, value: usize) {
+        (*this).vec = rt::zeroed!(stackvec);
+        stackvec::construct(&raw mut (*this).vec);
+        stackvec::push_unchecked(&raw mut (*this).vec, value);
+        stackvec::normalize(&raw mut (*this).vec);
     }
 
     /// get the high 64 bits from the vector, and if bits were truncated.
     /// this is to get the significant digits for the float.
     #[inline]
     pub unsafe fn hi64(this: *const Self, truncated: *mut bool) -> usize {
-        if stackvec_62::len(&raw const (*this).vec) == 0 {
+        if stackvec::len(&raw const (*this).vec) == 0 {
             empty_hi64(truncated)
-        } else if stackvec_62::len(&raw const (*this).vec) == 1 {
-            uint64_hi64(*stackvec_62::rindex(&raw const (*this).vec, 0), truncated)
+        } else if stackvec::len(&raw const (*this).vec) == 1 {
+            uint64_hi64(*stackvec::rindex(&raw const (*this).vec, 0), truncated)
         } else {
             let result = uint64_hi64_usize(
-                *stackvec_62::rindex(&raw const (*this).vec, 0),
-                *stackvec_62::rindex(&raw const (*this).vec, 1),
+                *stackvec::rindex(&raw const (*this).vec, 0),
+                *stackvec::rindex(&raw const (*this).vec, 1),
                 truncated,
             );
-            *truncated |= stackvec_62::nonzero(&raw const (*this).vec, 2);
+            *truncated |= stackvec::nonzero(&raw const (*this).vec, 2);
             result
         }
     }
@@ -424,15 +421,15 @@ impl bigint {
     /// must compare the limbs in ever order.
     #[inline]
     pub unsafe fn compare(this: *const Self, other: *const Self) -> i32 {
-        if stackvec_62::len(&raw const (*this).vec) > stackvec_62::len(&raw const (*other).vec) {
+        if stackvec::len(&raw const (*this).vec) > stackvec::len(&raw const (*other).vec) {
             1
-        } else if stackvec_62::len(&raw const (*this).vec) < stackvec_62::len(&raw const (*other).vec) {
+        } else if stackvec::len(&raw const (*this).vec) < stackvec::len(&raw const (*other).vec) {
             -1
         } else {
-            let mut index = stackvec_62::len(&raw const (*this).vec);
+            let mut index = stackvec::len(&raw const (*this).vec);
             while index > 0 {
-                let xi = *stackvec_62::op_index_const(&raw const (*this).vec, index - 1);
-                let yi = *stackvec_62::op_index_const(&raw const (*other).vec, index - 1);
+                let xi = *stackvec::index_const(&raw const (*this).vec, index - 1);
+                let yi = *stackvec::index_const(&raw const (*other).vec, index - 1);
                 if xi > yi {
                     return 1;
                 } else if xi < yi {
@@ -454,19 +451,18 @@ impl bigint {
         //      b10100100 b01000010
         //      b10 b10010001 b00001000
         let shl = n;
-        let shr = limb_bits.wrapping_sub(shl);
+        let shr = LIMB_BITS.wrapping_sub(shl);
         let mut prev: usize = 0;
         let mut index: usize = 0;
-        while index < stackvec_62::len(&raw const (*this).vec) {
-            let xi = *stackvec_62::op_index(&raw mut (*this).vec, index);
-            *stackvec_62::op_index(&raw mut (*this).vec, index) =
-                xi.wrapping_shl(shl as u32) | prev.wrapping_shr(shr as u32);
+        while index < stackvec::len(&raw const (*this).vec) {
+            let xi = *stackvec::index(&raw mut (*this).vec, index);
+            *stackvec::index(&raw mut (*this).vec, index) = xi.wrapping_shl(shl as u32) | prev.wrapping_shr(shr as u32);
             prev = xi;
             index += 1;
         }
         let carry = prev.wrapping_shr(shr as u32);
         if carry != 0 {
-            return stackvec_62::try_push(&raw mut (*this).vec, carry);
+            return stackvec::try_push(&raw mut (*this).vec, carry);
         }
         true
     }
@@ -474,22 +470,22 @@ impl bigint {
     /// move the limbs left by `n` limbs.
     #[inline]
     pub unsafe fn shl_limbs(this: *mut Self, n: usize) -> bool {
-        if n.wrapping_add(stackvec_62::len(&raw const (*this).vec)) > stackvec_62::capacity(&raw const (*this).vec) {
+        if n.wrapping_add(stackvec::len(&raw const (*this).vec)) > stackvec::capacity(&raw const (*this).vec) {
             false
-        } else if !stackvec_62::is_empty(&raw const (*this).vec) {
+        } else if !stackvec::is_empty(&raw const (*this).vec) {
             // move limbs
             let dst = (&raw mut (*this).vec.data as *mut usize).add(n);
             let src = &raw mut (*this).vec.data as *const usize;
-            copy_backward_const_usize_ptr_usize_ptr(
+            copy_backward::<*const usize, usize>(
                 src,
-                src.add(stackvec_62::len(&raw const (*this).vec)),
-                dst.add(stackvec_62::len(&raw const (*this).vec)),
+                src.add(stackvec::len(&raw const (*this).vec)),
+                dst.add(stackvec::len(&raw const (*this).vec)),
             );
             // fill in empty limbs
             let first = &raw mut (*this).vec.data as *mut usize;
             let last = first.add(n);
-            fill_usize_ptr_i32(first, last, &0);
-            stackvec_62::set_len(&raw mut (*this).vec, n.wrapping_add(stackvec_62::len(&raw const (*this).vec)));
+            fill_usize(first, last, &0);
+            stackvec::set_len(&raw mut (*this).vec, n.wrapping_add(stackvec::len(&raw const (*this).vec)));
             true
         } else {
             true
@@ -499,8 +495,8 @@ impl bigint {
     /// move the limbs left by `n` bits.
     #[inline]
     pub unsafe fn shl(this: *mut Self, n: usize) -> bool {
-        let rem = n % limb_bits;
-        let div = n / limb_bits;
+        let rem = n % LIMB_BITS;
+        let div = n / LIMB_BITS;
         if rem != 0 {
             if !Self::shl_bits(this, rem) {
                 return false;
@@ -517,10 +513,10 @@ impl bigint {
     /// get the number of leading zeros in the bigint.
     #[inline]
     pub unsafe fn ctlz(this: *const Self) -> i32 {
-        if stackvec_62::is_empty(&raw const (*this).vec) {
+        if stackvec::is_empty(&raw const (*this).vec) {
             0
         } else {
-            leading_zeroes(*stackvec_62::rindex(&raw const (*this).vec, 0))
+            leading_zeroes(*stackvec::rindex(&raw const (*this).vec, 0))
         }
     }
 
@@ -528,14 +524,14 @@ impl bigint {
     #[inline]
     pub unsafe fn bit_length(this: *const Self) -> i32 {
         let lz = Self::ctlz(this);
-        (limb_bits.wrapping_mul(stackvec_62::len(&raw const (*this).vec)) as i32).wrapping_sub(lz)
+        (LIMB_BITS.wrapping_mul(stackvec::len(&raw const (*this).vec)) as i32).wrapping_sub(lz)
     }
 
     #[inline]
-    pub unsafe fn mul(this: *mut Self, y: usize) -> bool { small_mul_62(&raw mut (*this).vec, y) }
+    pub unsafe fn mul(this: *mut Self, y: usize) -> bool { small_mul(&raw mut (*this).vec, y) }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, y: usize) -> bool { small_add_62(&raw mut (*this).vec, y) }
+    pub unsafe fn add(this: *mut Self, y: usize) -> bool { small_add(&raw mut (*this).vec, y) }
 
     /// multiply as if by 2 raised to a power.
     #[inline]
@@ -546,17 +542,17 @@ impl bigint {
     pub unsafe fn pow5(this: *mut Self, mut exp: u32) -> bool {
         // multiply by a power of 5
         let large_length: usize = size_of::<[usize; 5]>() / size_of::<usize>();
-        let large = span::<usize>::new_T(pow5_tables_large_power_of_5.p() as *const usize, large_length);
-        while exp >= pow5_tables::large_step {
-            if !large_mul_62(&raw mut (*this).vec, large) {
+        let large = span::<usize>::with_ptr(LARGE_POWER_OF_5.p() as *const usize, large_length);
+        while exp >= pow5_tables::LARGE_STEP {
+            if !large_mul(&raw mut (*this).vec, large) {
                 return false;
             }
-            exp -= pow5_tables::large_step;
+            exp -= pow5_tables::LARGE_STEP;
         }
         let small_step: u32 = 27;
         let max_native: usize = 7450580596923828125;
         while exp >= small_step {
-            if !small_mul_62(&raw mut (*this).vec, max_native) {
+            if !small_mul(&raw mut (*this).vec, max_native) {
                 return false;
             }
             exp -= small_step;
@@ -565,10 +561,7 @@ impl bigint {
             // Work around clang bug https://godbolt.org/z/zedh7rrhc
             // This is similar to https://github.com/llvm/llvm-project/issues/47746,
             // except the workaround described there don't work here
-            if !small_mul_62(
-                &raw mut (*this).vec,
-                *(pow5_tables_small_power_of_5.p() as *const usize).offset(exp as isize),
-            ) {
+            if !small_mul(&raw mut (*this).vec, *(SMALL_POWER_OF_5.p() as *const usize).offset(exp as isize)) {
                 return false;
             }
         }

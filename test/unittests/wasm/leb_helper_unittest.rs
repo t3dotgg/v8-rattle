@@ -4,124 +4,89 @@
 //
 // From test/unittests/wasm/leb-helper-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_1c78_f1c78, make_unique_T_712, unique_ptr_0635, unique_ptr_7182, unique_ptr_7722, unique_ptr_aea2,
-    unique_ptr_c809,
+use crate::lib::memory::{
+    UniquePtrLEBHelperTestSizeofI32vTest, UniquePtrLEBHelperTestSizeofU32vTest,
+    UniquePtrLEBHelperTestWriteAndDecodeI32vTest, UniquePtrLEBHelperTestWriteAndDecodeI64vTest,
+    UniquePtrLEBHelperTestWriteAndDecodeU32vTest, UniquePtrLEBHelperTestWriteAndDecodeU64vTest, allocator, make_unique,
 };
 use crate::lib::string::basic_string;
-use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
-use crate::src::wasm::decoder::{Decoder, Decoder_NoName};
+use crate::src::base::macros::bit_cast;
+use crate::src::wasm::decoder::{Decoder, DecoderNoName, NoValidationTag};
 use crate::src::wasm::leb_helper::LEBHelper;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_LEBHelperTest;
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_leb_helper_test;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixinVtable, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LEBHelperTest {
-    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LEBHelperTest_vtable {
-    pub destroy: unsafe fn(*mut LEBHelperTest),
-    pub delete: unsafe fn(*mut LEBHelperTest),
-    pub SetUp: unsafe fn(*mut LEBHelperTest),
-    pub TearDown: unsafe fn(*mut LEBHelperTest),
-    pub TestBody: unsafe fn(*mut LEBHelperTest),
-    pub Setup: unsafe fn(*mut LEBHelperTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LEBHelperTest_VTABLE: rt::Const<(rt::VTable<LEBHelperTest_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: LEBHelperTest_vtable {
-        destroy: LEBHelperTest::dtor,
-        delete: |p0| unsafe {
-            LEBHelperTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
 
 impl LEBHelperTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
-        *(this as *mut *const rt::Table) = &raw const LEBHelperTest_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = &raw const LEB_HELPER_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LEBHelperTest_sizeof_u32v_Test {
+pub struct LEBHelperTestVtable {
+    pub destroy: unsafe fn(*mut LEBHelperTest),
+    pub delete: unsafe fn(*mut LEBHelperTest),
+    pub set_up: unsafe fn(*mut LEBHelperTest),
+    pub tear_down: unsafe fn(*mut LEBHelperTest),
+    pub test_body: unsafe fn(*mut LEBHelperTest),
+    pub setup: unsafe fn(*mut LEBHelperTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static LEB_HELPER_TEST_VTABLE: rt::Const<(rt::VTable<LEBHelperTestVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: LEBHelperTestVtable {
+        destroy: LEBHelperTest::destroy,
+        delete: |p0| unsafe {
+            LEBHelperTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LEBHelperTestSizeofU32vTest {
     pub base: LEBHelperTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LEBHelperTest_sizeof_u32v_Test_vtable {
-    pub destroy: unsafe fn(*mut LEBHelperTest_sizeof_u32v_Test),
-    pub delete: unsafe fn(*mut LEBHelperTest_sizeof_u32v_Test),
-    pub SetUp: unsafe fn(*mut LEBHelperTest_sizeof_u32v_Test),
-    pub TearDown: unsafe fn(*mut LEBHelperTest_sizeof_u32v_Test),
-    pub TestBody: unsafe fn(*mut LEBHelperTest_sizeof_u32v_Test),
-    pub Setup: unsafe fn(*mut LEBHelperTest_sizeof_u32v_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LEBHelperTest_sizeof_u32v_Test_VTABLE: rt::Const<(rt::VTable<LEBHelperTest_sizeof_u32v_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: LEBHelperTest_sizeof_u32v_Test_vtable {
-            destroy: LEBHelperTest_sizeof_u32v_Test::dtor,
-            delete: |p0| unsafe {
-                LEBHelperTest_sizeof_u32v_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: LEBHelperTest_sizeof_u32v_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl LEBHelperTest_sizeof_u32v_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        LEBHelperTest::ctor(this as *mut LEBHelperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LEBHelperTest_sizeof_u32v_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl LEBHelperTestSizeofU32vTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"LEBHelper::sizeof_u32v(0)".as_ptr(),
@@ -131,100 +96,100 @@ impl LEBHelperTest_sizeof_u32v_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                         18,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"LEBHelper::sizeof_u32v(1)".as_ptr(),
                 &1,
                 &LEBHelper::sizeof_u32v(1),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                         19,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"LEBHelper::sizeof_u32v(3)".as_ptr(),
                 &1,
                 &LEBHelper::sizeof_u32v(3),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                         20,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         for i in 4..128u32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"LEBHelper::sizeof_u32v(i)".as_ptr(),
                     &1,
                     &LEBHelper::sizeof_u32v(i as usize),
                 );
-                let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_10, Message);
-                        rt::temp!(t_12, AssertHelper);
-                        Message::ctor(t_10.p());
-                        let a_11 = t_10.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_12.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             23,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_12.live(), a_11);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -232,28 +197,28 @@ impl LEBHelperTest_sizeof_u32v_Test {
         for i in 1 << 7..1u32 << 9 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"2u".as_ptr(),
                     c"LEBHelper::sizeof_u32v(i)".as_ptr(),
                     &2,
                     &LEBHelper::sizeof_u32v(i as usize),
                 );
-                let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_13, Message);
-                        rt::temp!(t_15, AssertHelper);
-                        Message::ctor(t_13.p());
-                        let a_14 = t_13.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_15.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             27,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_15.live(), a_14);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -262,28 +227,28 @@ impl LEBHelperTest_sizeof_u32v_Test {
         while i < 1 << 16 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"3u".as_ptr(),
                     c"LEBHelper::sizeof_u32v(i)".as_ptr(),
                     &3,
                     &LEBHelper::sizeof_u32v(i as usize),
                 );
-                let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_16, Message);
-                        rt::temp!(t_18, AssertHelper);
-                        Message::ctor(t_16.p());
-                        let a_17 = t_16.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_18.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             31,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_18.live(), a_17);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -293,28 +258,28 @@ impl LEBHelperTest_sizeof_u32v_Test {
         while i < 1 << 24 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"4u".as_ptr(),
                     c"LEBHelper::sizeof_u32v(i)".as_ptr(),
                     &4,
                     &LEBHelper::sizeof_u32v(i as usize),
                 );
-                let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_19, Message);
-                        rt::temp!(t_21, AssertHelper);
-                        Message::ctor(t_19.p());
-                        let a_20 = t_19.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_21.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             35,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_21.live(), a_20);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -324,28 +289,28 @@ impl LEBHelperTest_sizeof_u32v_Test {
         while i < 1 << 31 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"5u".as_ptr(),
                     c"LEBHelper::sizeof_u32v(i)".as_ptr(),
                     &5,
                     &LEBHelper::sizeof_u32v(i as usize),
                 );
-                let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_22, Message);
-                        rt::temp!(t_24, AssertHelper);
-                        Message::ctor(t_22.p());
-                        let a_23 = t_22.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_24.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             39,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_24.live(), a_23);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -353,53 +318,53 @@ impl LEBHelperTest_sizeof_u32v_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"5u".as_ptr(),
                 c"LEBHelper::sizeof_u32v(0xFFFFFFFF)".as_ptr(),
                 &5,
                 &LEBHelper::sizeof_u32v(0xFFFFFFFF),
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                         42,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static LEBHelperTest_sizeof_u32v_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LEBHelperTest_sizeof_u32v_Test_test_info_() {
-    *LEBHelperTest_sizeof_u32v_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_aea2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLEBHelperTestSizeofU32vTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"sizeof_u32v".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -410,77 +375,76 @@ pub unsafe fn start_LEBHelperTest_sizeof_u32v_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_LEBHelperTest(),
-            SuiteApiResolver::<LEBHelperTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_leb_helper_test(),
+            SuiteApiResolver::<LEBHelperTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver::<LEBHelperTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<LEBHelperTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                 17,
             ),
-            unique_ptr_aea2::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LEBHelperTest_sizeof_u32v_Test>>(TestFactoryImpl::<
-                    LEBHelperTest_sizeof_u32v_Test,
-                >::internal_new_08bff(
-                ));
+            UniquePtrLEBHelperTestSizeofU32vTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LEBHelperTestSizeofU32vTest>>(
+                    TestFactoryImplVtable::<LEBHelperTestSizeofU32vTest>::new_leb_helper_test_sizeof_u32v_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LEBHelperTest_sizeof_u32v_Test {
+impl LEBHelperTestSizeofU32vTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { LEBHelperTest::dtor(this as *mut LEBHelperTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        LEBHelperTest::construct(this as *mut LEBHelperTest);
+        *(this as *mut *const rt::Table) =
+            &raw const LEB_HELPER_TEST_SIZEOF_U32V_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { LEBHelperTest::destroy(this as *mut LEBHelperTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LEBHelperTest_sizeof_i32v_Test {
-    pub base: LEBHelperTest,
+pub struct LEBHelperTestSizeofU32vTestVtable {
+    pub destroy: unsafe fn(*mut LEBHelperTestSizeofU32vTest),
+    pub delete: unsafe fn(*mut LEBHelperTestSizeofU32vTest),
+    pub set_up: unsafe fn(*mut LEBHelperTestSizeofU32vTest),
+    pub tear_down: unsafe fn(*mut LEBHelperTestSizeofU32vTest),
+    pub test_body: unsafe fn(*mut LEBHelperTestSizeofU32vTest),
+    pub setup: unsafe fn(*mut LEBHelperTestSizeofU32vTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LEBHelperTest_sizeof_i32v_Test_vtable {
-    pub destroy: unsafe fn(*mut LEBHelperTest_sizeof_i32v_Test),
-    pub delete: unsafe fn(*mut LEBHelperTest_sizeof_i32v_Test),
-    pub SetUp: unsafe fn(*mut LEBHelperTest_sizeof_i32v_Test),
-    pub TearDown: unsafe fn(*mut LEBHelperTest_sizeof_i32v_Test),
-    pub TestBody: unsafe fn(*mut LEBHelperTest_sizeof_i32v_Test),
-    pub Setup: unsafe fn(*mut LEBHelperTest_sizeof_i32v_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LEBHelperTest_sizeof_i32v_Test_VTABLE: rt::Const<(rt::VTable<LEBHelperTest_sizeof_i32v_Test_vtable>,)> =
+pub static LEB_HELPER_TEST_SIZEOF_U32V_TEST_VTABLE: rt::Const<(rt::VTable<LEBHelperTestSizeofU32vTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: LEBHelperTest_sizeof_i32v_Test_vtable {
-            destroy: LEBHelperTest_sizeof_i32v_Test::dtor,
+        slots: LEBHelperTestSizeofU32vTestVtable {
+            destroy: LEBHelperTestSizeofU32vTest::destroy,
             delete: |p0| unsafe {
-                LEBHelperTest_sizeof_i32v_Test::dtor(p0);
+                LEBHelperTestSizeofU32vTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: LEBHelperTest_sizeof_i32v_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: LEBHelperTestSizeofU32vTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl LEBHelperTest_sizeof_i32v_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        LEBHelperTest::ctor(this as *mut LEBHelperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LEBHelperTest_sizeof_i32v_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LEBHelperTestSizeofI32vTest {
+    pub base: LEBHelperTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl LEBHelperTestSizeofI32vTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"LEBHelper::sizeof_i32v(0)".as_ptr(),
@@ -490,100 +454,100 @@ impl LEBHelperTest_sizeof_i32v_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                         46,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"LEBHelper::sizeof_i32v(1)".as_ptr(),
                 &1,
                 &LEBHelper::sizeof_i32v(1),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                         47,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"LEBHelper::sizeof_i32v(3)".as_ptr(),
                 &1,
                 &LEBHelper::sizeof_i32v(3),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                         48,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         for i in 0..1i32 << 6 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"LEBHelper::sizeof_i32v(i)".as_ptr(),
                     &1,
                     &LEBHelper::sizeof_i32v(i),
                 );
-                let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_10, Message);
-                        rt::temp!(t_12, AssertHelper);
-                        Message::ctor(t_10.p());
-                        let a_11 = t_10.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_12.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             51,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_12.live(), a_11);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -591,28 +555,28 @@ impl LEBHelperTest_sizeof_i32v_Test {
         for i in 1 << 6..1i32 << 8 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"2u".as_ptr(),
                     c"LEBHelper::sizeof_i32v(i)".as_ptr(),
                     &2,
                     &LEBHelper::sizeof_i32v(i),
                 );
-                let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_13, Message);
-                        rt::temp!(t_15, AssertHelper);
-                        Message::ctor(t_13.p());
-                        let a_14 = t_13.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_15.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             55,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_15.live(), a_14);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -621,28 +585,28 @@ impl LEBHelperTest_sizeof_i32v_Test {
         while i < 1 << 15 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"3u".as_ptr(),
                     c"LEBHelper::sizeof_i32v(i)".as_ptr(),
                     &3,
                     &LEBHelper::sizeof_i32v(i),
                 );
-                let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_16, Message);
-                        rt::temp!(t_18, AssertHelper);
-                        Message::ctor(t_16.p());
-                        let a_17 = t_16.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_18.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             59,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_18.live(), a_17);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -652,28 +616,28 @@ impl LEBHelperTest_sizeof_i32v_Test {
         while i < 1 << 22 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"4u".as_ptr(),
                     c"LEBHelper::sizeof_i32v(i)".as_ptr(),
                     &4,
                     &LEBHelper::sizeof_i32v(i),
                 );
-                let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_19, Message);
-                        rt::temp!(t_21, AssertHelper);
-                        Message::ctor(t_19.p());
-                        let a_20 = t_19.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_21.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             63,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_21.live(), a_20);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -683,28 +647,28 @@ impl LEBHelperTest_sizeof_i32v_Test {
         while i < 1 << 29 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"5u".as_ptr(),
                     c"LEBHelper::sizeof_i32v(i)".as_ptr(),
                     &5,
                     &LEBHelper::sizeof_i32v(i),
                 );
-                let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_22, Message);
-                        rt::temp!(t_24, AssertHelper);
-                        Message::ctor(t_22.p());
-                        let a_23 = t_22.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_24.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             67,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_24.live(), a_23);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -714,28 +678,28 @@ impl LEBHelperTest_sizeof_i32v_Test {
         while i <= 0 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"1u".as_ptr(),
                     c"LEBHelper::sizeof_i32v(i)".as_ptr(),
                     &1,
                     &LEBHelper::sizeof_i32v(i),
                 );
-                let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_25, Message);
-                        rt::temp!(t_27, AssertHelper);
-                        Message::ctor(t_25.p());
-                        let a_26 = t_25.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_27.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             71,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_27.live(), a_26);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -744,28 +708,28 @@ impl LEBHelperTest_sizeof_i32v_Test {
         for i in -(1 << 13)..-(1i32 << 6) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"2u".as_ptr(),
                     c"LEBHelper::sizeof_i32v(i)".as_ptr(),
                     &2,
                     &LEBHelper::sizeof_i32v(i),
                 );
-                let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_28, Message);
-                        rt::temp!(t_30, AssertHelper);
-                        Message::ctor(t_28.p());
-                        let a_29 = t_28.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_30.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             75,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_30.live(), a_29);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -774,28 +738,28 @@ impl LEBHelperTest_sizeof_i32v_Test {
         while i < -(1 << 18) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"3u".as_ptr(),
                     c"LEBHelper::sizeof_i32v(i)".as_ptr(),
                     &3,
                     &LEBHelper::sizeof_i32v(i),
                 );
-                let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_31, Message);
-                        rt::temp!(t_33, AssertHelper);
-                        Message::ctor(t_31.p());
-                        let a_32 = t_31.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_33.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             79,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_33.live(), a_32);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -805,28 +769,28 @@ impl LEBHelperTest_sizeof_i32v_Test {
         while i < -(1 << 25) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"4u".as_ptr(),
                     c"LEBHelper::sizeof_i32v(i)".as_ptr(),
                     &4,
                     &LEBHelper::sizeof_i32v(i),
                 );
-                let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_34, Message);
-                        rt::temp!(t_36, AssertHelper);
-                        Message::ctor(t_34.p());
-                        let a_35 = t_34.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_36.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             83,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_36.live(), a_35);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -836,28 +800,28 @@ impl LEBHelperTest_sizeof_i32v_Test {
         while i < -(1 << 28) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u32_usize(
+                EqHelper::compare::<u32, usize>(
                     &raw mut gtest_ar,
                     c"5u".as_ptr(),
                     c"LEBHelper::sizeof_i32v(i)".as_ptr(),
                     &5,
                     &LEBHelper::sizeof_i32v(i),
                 );
-                let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_37, Message);
-                        rt::temp!(t_39, AssertHelper);
-                        Message::ctor(t_37.p());
-                        let a_38 = t_37.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_39.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             87,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_39.live(), a_38);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -866,25 +830,25 @@ impl LEBHelperTest_sizeof_i32v_Test {
     }
 }
 
-pub static LEBHelperTest_sizeof_i32v_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LEB_HELPER_TEST_SIZEOF_I32V_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LEBHelperTest_sizeof_i32v_Test_test_info_() {
-    *LEBHelperTest_sizeof_i32v_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_leb_helper_test_sizeof_i32v_test_test_info() {
+    *LEB_HELPER_TEST_SIZEOF_I32V_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c809);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLEBHelperTestSizeofI32vTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"sizeof_i32v".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -895,56 +859,84 @@ pub unsafe fn start_LEBHelperTest_sizeof_i32v_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_LEBHelperTest(),
-            SuiteApiResolver::<LEBHelperTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_leb_helper_test(),
+            SuiteApiResolver::<LEBHelperTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                 45,
             ),
-            SuiteApiResolver::<LEBHelperTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<LEBHelperTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                 45,
             ),
-            unique_ptr_c809::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LEBHelperTest_sizeof_i32v_Test>>(TestFactoryImpl::<
-                    LEBHelperTest_sizeof_i32v_Test,
-                >::internal_new_fa430(
-                ));
+            UniquePtrLEBHelperTestSizeofI32vTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LEBHelperTestSizeofI32vTest>>(
+                    TestFactoryImplVtable::<LEBHelperTestSizeofI32vTest>::new_leb_helper_test_sizeof_i32v_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LEBHelperTest_sizeof_i32v_Test {
+impl LEBHelperTestSizeofI32vTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { LEBHelperTest::dtor(this as *mut LEBHelperTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        LEBHelperTest::construct(this as *mut LEBHelperTest);
+        *(this as *mut *const rt::Table) =
+            &raw const LEB_HELPER_TEST_SIZEOF_I32V_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { LEBHelperTest::destroy(this as *mut LEBHelperTest); }
 }
 
-pub static CheckEncodeDecode_i32v_buffer: rt::Global<[u8; CheckEncodeDecode_i32v_kSize as usize]> =
-    rt::Global::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LEBHelperTestSizeofI32vTestVtable {
+    pub destroy: unsafe fn(*mut LEBHelperTestSizeofI32vTest),
+    pub delete: unsafe fn(*mut LEBHelperTestSizeofI32vTest),
+    pub set_up: unsafe fn(*mut LEBHelperTestSizeofI32vTest),
+    pub tear_down: unsafe fn(*mut LEBHelperTestSizeofI32vTest),
+    pub test_body: unsafe fn(*mut LEBHelperTestSizeofI32vTest),
+    pub setup: unsafe fn(*mut LEBHelperTestSizeofI32vTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub const CheckEncodeDecode_i32v_kSize: i32 = 16;
+pub static LEB_HELPER_TEST_SIZEOF_I32V_TEST_VTABLE: rt::Const<(rt::VTable<LEBHelperTestSizeofI32vTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: LEBHelperTestSizeofI32vTestVtable {
+            destroy: LEBHelperTestSizeofI32vTest::destroy,
+            delete: |p0| unsafe {
+                LEBHelperTestSizeofI32vTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: LEBHelperTestSizeofI32vTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
-pub unsafe fn CheckEncodeDecode_i32v(val: i32) {
-    let mut ptr = CheckEncodeDecode_i32v_buffer.p() as *mut u8;
+pub unsafe fn check_encode_decode_i32v(val: i32) {
+    let mut ptr = CHECK_ENCODE_DECODE_I32V_BUFFER.p() as *mut u8;
     LEBHelper::write_i32v(&raw mut ptr, val);
-    rt::local!(decoder, Decoder);
-    Decoder::ctor_u8_ptr_u8_ptr_u32(
-        decoder,
-        CheckEncodeDecode_i32v_buffer.p() as *const u8,
-        (CheckEncodeDecode_i32v_buffer.p() as *mut u8).offset(CheckEncodeDecode_i32v_kSize as isize),
-        0,
+    rt::object!(
+        decoder = Decoder::construct_with_start(
+            CHECK_ENCODE_DECODE_I32V_BUFFER.p() as *const u8,
+            (CHECK_ENCODE_DECODE_I32V_BUFFER.p() as *mut u8).offset(CHECK_ENCODE_DECODE_I32V_SIZE as isize),
+            0
+        )
     );
-    let _decoder = rt::guard(decoder);
-    let result = Decoder::read_i32v_NoValidationTag(
+    let result = Decoder::read_i32v::<DecoderNoName, NoValidationTag>(
         decoder,
-        CheckEncodeDecode_i32v_buffer.p() as *const u8,
-        Decoder_NoName::new(c"signed LEB32".as_ptr()),
+        CHECK_ENCODE_DECODE_I32V_BUFFER.p() as *const u8,
+        DecoderNoName::new(c"signed LEB32".as_ptr()),
     )
     .first;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_i32_i32(
+        EqHelper::compare::<i32, i32>(
             &raw mut gtest_ar,
             c"val".as_ptr(),
             c"result".as_ptr(),
@@ -954,48 +946,47 @@ pub unsafe fn CheckEncodeDecode_i32v(val: i32) {
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_2, Message);
-                rt::temp!(t_4, AssertHelper);
-                Message::ctor(t_2.p());
-                let a_3 = t_2.live() as *const Message;
-                AssertHelper::ctor(
-                    t_4.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                     103,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_4.live(), a_3);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
 }
 
-pub static CheckEncodeDecode_u32v_buffer: rt::Global<[u8; CheckEncodeDecode_u32v_kSize as usize]> =
+pub static CHECK_ENCODE_DECODE_I32V_BUFFER: rt::Global<[u8; CHECK_ENCODE_DECODE_I32V_SIZE as usize]> =
     rt::Global::zeroed();
 
-pub const CheckEncodeDecode_u32v_kSize: i32 = 16;
+pub const CHECK_ENCODE_DECODE_I32V_SIZE: i32 = 16;
 
-pub unsafe fn CheckEncodeDecode_u32v(val: u32) {
-    let mut ptr = CheckEncodeDecode_u32v_buffer.p() as *mut u8;
+pub unsafe fn check_encode_decode_u32v(val: u32) {
+    let mut ptr = CHECK_ENCODE_DECODE_U32V_BUFFER.p() as *mut u8;
     LEBHelper::write_u32v(&raw mut ptr, val);
-    rt::local!(decoder, Decoder);
-    Decoder::ctor_u8_ptr_u8_ptr_u32(
-        decoder,
-        CheckEncodeDecode_u32v_buffer.p() as *const u8,
-        (CheckEncodeDecode_u32v_buffer.p() as *mut u8).offset(CheckEncodeDecode_u32v_kSize as isize),
-        0,
+    rt::object!(
+        decoder = Decoder::construct_with_start(
+            CHECK_ENCODE_DECODE_U32V_BUFFER.p() as *const u8,
+            (CHECK_ENCODE_DECODE_U32V_BUFFER.p() as *mut u8).offset(CHECK_ENCODE_DECODE_U32V_SIZE as isize),
+            0
+        )
     );
-    let _decoder = rt::guard(decoder);
-    let result = Decoder::read_u32v_NoValidationTag(
+    let result = Decoder::read_u32v::<DecoderNoName, NoValidationTag>(
         decoder,
-        CheckEncodeDecode_u32v_buffer.p() as *const u8,
-        Decoder_NoName::new(c"LEB32".as_ptr()),
+        CHECK_ENCODE_DECODE_U32V_BUFFER.p() as *const u8,
+        DecoderNoName::new(c"LEB32".as_ptr()),
     )
     .first;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_u32_u32(
+        EqHelper::compare_u32(
             &raw mut gtest_ar,
             c"val".as_ptr(),
             c"result".as_ptr(),
@@ -1005,93 +996,91 @@ pub unsafe fn CheckEncodeDecode_u32v(val: u32) {
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_2, Message);
-                rt::temp!(t_4, AssertHelper);
-                Message::ctor(t_2.p());
-                let a_3 = t_2.live() as *const Message;
-                AssertHelper::ctor(
-                    t_4.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                     104,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_4.live(), a_3);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
 }
 
-pub static CheckEncodeDecode_i64v_buffer: rt::Global<[u8; CheckEncodeDecode_i64v_kSize as usize]> =
+pub static CHECK_ENCODE_DECODE_U32V_BUFFER: rt::Global<[u8; CHECK_ENCODE_DECODE_U32V_SIZE as usize]> =
     rt::Global::zeroed();
 
-pub const CheckEncodeDecode_i64v_kSize: i32 = 16;
+pub const CHECK_ENCODE_DECODE_U32V_SIZE: i32 = 16;
 
-pub unsafe fn CheckEncodeDecode_i64v(val: isize) {
-    let mut ptr = CheckEncodeDecode_i64v_buffer.p() as *mut u8;
+pub unsafe fn check_encode_decode_i64v(val: isize) {
+    let mut ptr = CHECK_ENCODE_DECODE_I64V_BUFFER.p() as *mut u8;
     LEBHelper::write_i64v(&raw mut ptr, val);
-    rt::local!(decoder, Decoder);
-    Decoder::ctor_u8_ptr_u8_ptr_u32(
-        decoder,
-        CheckEncodeDecode_i64v_buffer.p() as *const u8,
-        (CheckEncodeDecode_i64v_buffer.p() as *mut u8).offset(CheckEncodeDecode_i64v_kSize as isize),
-        0,
+    rt::object!(
+        decoder = Decoder::construct_with_start(
+            CHECK_ENCODE_DECODE_I64V_BUFFER.p() as *const u8,
+            (CHECK_ENCODE_DECODE_I64V_BUFFER.p() as *mut u8).offset(CHECK_ENCODE_DECODE_I64V_SIZE as isize),
+            0
+        )
     );
-    let _decoder = rt::guard(decoder);
-    let result = Decoder::read_i64v_NoValidationTag(
+    let result = Decoder::read_i64v::<DecoderNoName, NoValidationTag>(
         decoder,
-        CheckEncodeDecode_i64v_buffer.p() as *const u8,
-        Decoder_NoName::new(c"signed LEB64".as_ptr()),
+        CHECK_ENCODE_DECODE_I64V_BUFFER.p() as *const u8,
+        DecoderNoName::new(c"signed LEB64".as_ptr()),
     )
     .first;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), val, result);
+        EqHelper::compare_isize(&raw mut gtest_ar, c"val".as_ptr(), c"result".as_ptr(), val, result);
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_2, Message);
-                rt::temp!(t_4, AssertHelper);
-                Message::ctor(t_2.p());
-                let a_3 = t_2.live() as *const Message;
-                AssertHelper::ctor(
-                    t_4.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                     105,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_4.live(), a_3);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
 }
 
-pub static CheckEncodeDecode_u64v_buffer: rt::Global<[u8; CheckEncodeDecode_u64v_kSize as usize]> =
+pub static CHECK_ENCODE_DECODE_I64V_BUFFER: rt::Global<[u8; CHECK_ENCODE_DECODE_I64V_SIZE as usize]> =
     rt::Global::zeroed();
 
-pub const CheckEncodeDecode_u64v_kSize: i32 = 16;
+pub const CHECK_ENCODE_DECODE_I64V_SIZE: i32 = 16;
 
-pub unsafe fn CheckEncodeDecode_u64v(val: usize) {
-    let mut ptr = CheckEncodeDecode_u64v_buffer.p() as *mut u8;
+pub unsafe fn check_encode_decode_u64v(val: usize) {
+    let mut ptr = CHECK_ENCODE_DECODE_U64V_BUFFER.p() as *mut u8;
     LEBHelper::write_u64v(&raw mut ptr, val);
-    rt::local!(decoder, Decoder);
-    Decoder::ctor_u8_ptr_u8_ptr_u32(
-        decoder,
-        CheckEncodeDecode_u64v_buffer.p() as *const u8,
-        (CheckEncodeDecode_u64v_buffer.p() as *mut u8).offset(CheckEncodeDecode_u64v_kSize as isize),
-        0,
+    rt::object!(
+        decoder = Decoder::construct_with_start(
+            CHECK_ENCODE_DECODE_U64V_BUFFER.p() as *const u8,
+            (CHECK_ENCODE_DECODE_U64V_BUFFER.p() as *mut u8).offset(CHECK_ENCODE_DECODE_U64V_SIZE as isize),
+            0
+        )
     );
-    let _decoder = rt::guard(decoder);
-    let result = Decoder::read_u64v_NoValidationTag(
+    let result = Decoder::read_u64v::<DecoderNoName, NoValidationTag>(
         decoder,
-        CheckEncodeDecode_u64v_buffer.p() as *const u8,
-        Decoder_NoName::new(c"LEB64".as_ptr()),
+        CHECK_ENCODE_DECODE_U64V_BUFFER.p() as *const u8,
+        DecoderNoName::new(c"LEB64".as_ptr()),
     )
     .first;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_usize_usize(
+        EqHelper::compare::<usize, usize>(
             &raw mut gtest_ar,
             c"val".as_ptr(),
             c"result".as_ptr(),
@@ -1101,494 +1090,487 @@ pub unsafe fn CheckEncodeDecode_u64v(val: usize) {
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_2, Message);
-                rt::temp!(t_4, AssertHelper);
-                Message::ctor(t_2.p());
-                let a_3 = t_2.live() as *const Message;
-                AssertHelper::ctor(
-                    t_4.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
                     106,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_4.live(), a_3);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
 }
 
+pub static CHECK_ENCODE_DECODE_U64V_BUFFER: rt::Global<[u8; CHECK_ENCODE_DECODE_U64V_SIZE as usize]> =
+    rt::Global::zeroed();
+
+pub const CHECK_ENCODE_DECODE_U64V_SIZE: i32 = 16;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LEBHelperTest_WriteAndDecode_u32v_Test {
+pub struct LEBHelperTestWriteAndDecodeU32vTest {
     pub base: LEBHelperTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LEBHelperTest_WriteAndDecode_u32v_Test_vtable {
-    pub destroy: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u32v_Test),
-    pub delete: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u32v_Test),
-    pub SetUp: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u32v_Test),
-    pub TearDown: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u32v_Test),
-    pub TestBody: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u32v_Test),
-    pub Setup: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u32v_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LEBHelperTest_WriteAndDecode_u32v_Test_VTABLE: rt::Const<(
-    rt::VTable<LEBHelperTest_WriteAndDecode_u32v_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: LEBHelperTest_WriteAndDecode_u32v_Test_vtable {
-        destroy: LEBHelperTest_WriteAndDecode_u32v_Test::dtor,
-        delete: |p0| unsafe {
-            LEBHelperTest_WriteAndDecode_u32v_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LEBHelperTest_WriteAndDecode_u32v_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl LEBHelperTest_WriteAndDecode_u32v_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        LEBHelperTest::ctor(this as *mut LEBHelperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LEBHelperTest_WriteAndDecode_u32v_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        CheckEncodeDecode_u32v(0);
-        CheckEncodeDecode_u32v(1);
-        CheckEncodeDecode_u32v(5);
-        CheckEncodeDecode_u32v(99);
-        CheckEncodeDecode_u32v(298);
-        CheckEncodeDecode_u32v(87348723);
-        CheckEncodeDecode_u32v(77777);
+impl LEBHelperTestWriteAndDecodeU32vTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        check_encode_decode_u32v(0);
+        check_encode_decode_u32v(1);
+        check_encode_decode_u32v(5);
+        check_encode_decode_u32v(99);
+        check_encode_decode_u32v(298);
+        check_encode_decode_u32v(87348723);
+        check_encode_decode_u32v(77777);
         let mut val: u32 = 0x3A;
         while val != 0 {
-            CheckEncodeDecode_u32v(val);
+            check_encode_decode_u32v(val);
             val = val << 1;
         }
     }
 }
 
-pub static LEBHelperTest_WriteAndDecode_u32v_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LEB_HELPER_TEST_WRITE_AND_DECODE_U32V_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LEBHelperTest_WriteAndDecode_u32v_Test_test_info_() {
-    *LEBHelperTest_WriteAndDecode_u32v_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_0635);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"WriteAndDecode_u32v".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        110,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_LEBHelperTest(),
-                SuiteApiResolver::<LEBHelperTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+pub unsafe fn start_leb_helper_test_write_and_decode_u32v_test_test_info() {
+    *LEB_HELPER_TEST_WRITE_AND_DECODE_U32V_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrLEBHelperTestWriteAndDecodeU32vTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"WriteAndDecode_u32v".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     110,
-                ),
-                SuiteApiResolver::<LEBHelperTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
-                    110,
-                ),
-                unique_ptr_0635::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LEBHelperTest_WriteAndDecode_u32v_Test>>(
-                        TestFactoryImpl::<LEBHelperTest_WriteAndDecode_u32v_Test>::internal_new_f95e2(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_leb_helper_test(),
+            SuiteApiResolver::<LEBHelperTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                110,
+            ),
+            SuiteApiResolver::<LEBHelperTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                110,
+            ),
+            UniquePtrLEBHelperTestWriteAndDecodeU32vTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LEBHelperTestWriteAndDecodeU32vTest>>(TestFactoryImplVtable::<LEBHelperTestWriteAndDecodeU32vTest>::new_leb_helper_test_write_and_decode_u32v_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl LEBHelperTest_WriteAndDecode_u32v_Test {
+impl LEBHelperTestWriteAndDecodeU32vTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { LEBHelperTest::dtor(this as *mut LEBHelperTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        LEBHelperTest::construct(this as *mut LEBHelperTest);
+        *(this as *mut *const rt::Table) =
+            &raw const LEB_HELPER_TEST_WRITE_AND_DECODE_U32V_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { LEBHelperTest::destroy(this as *mut LEBHelperTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LEBHelperTest_WriteAndDecode_i32v_Test {
-    pub base: LEBHelperTest,
+pub struct LEBHelperTestWriteAndDecodeU32vTestVtable {
+    pub destroy: unsafe fn(*mut LEBHelperTestWriteAndDecodeU32vTest),
+    pub delete: unsafe fn(*mut LEBHelperTestWriteAndDecodeU32vTest),
+    pub set_up: unsafe fn(*mut LEBHelperTestWriteAndDecodeU32vTest),
+    pub tear_down: unsafe fn(*mut LEBHelperTestWriteAndDecodeU32vTest),
+    pub test_body: unsafe fn(*mut LEBHelperTestWriteAndDecodeU32vTest),
+    pub setup: unsafe fn(*mut LEBHelperTestWriteAndDecodeU32vTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LEBHelperTest_WriteAndDecode_i32v_Test_vtable {
-    pub destroy: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i32v_Test),
-    pub delete: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i32v_Test),
-    pub SetUp: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i32v_Test),
-    pub TearDown: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i32v_Test),
-    pub TestBody: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i32v_Test),
-    pub Setup: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i32v_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LEBHelperTest_WriteAndDecode_i32v_Test_VTABLE: rt::Const<(
-    rt::VTable<LEBHelperTest_WriteAndDecode_i32v_Test_vtable>,
+pub static LEB_HELPER_TEST_WRITE_AND_DECODE_U32V_TEST_VTABLE: rt::Const<(
+    rt::VTable<LEBHelperTestWriteAndDecodeU32vTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LEBHelperTest_WriteAndDecode_i32v_Test_vtable {
-        destroy: LEBHelperTest_WriteAndDecode_i32v_Test::dtor,
+    slots: LEBHelperTestWriteAndDecodeU32vTestVtable {
+        destroy: LEBHelperTestWriteAndDecodeU32vTest::destroy,
         delete: |p0| unsafe {
-            LEBHelperTest_WriteAndDecode_i32v_Test::dtor(p0);
+            LEBHelperTestWriteAndDecodeU32vTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LEBHelperTest_WriteAndDecode_i32v_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LEBHelperTestWriteAndDecodeU32vTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LEBHelperTest_WriteAndDecode_i32v_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        LEBHelperTest::ctor(this as *mut LEBHelperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LEBHelperTest_WriteAndDecode_i32v_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LEBHelperTestWriteAndDecodeI32vTest {
+    pub base: LEBHelperTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        CheckEncodeDecode_i32v(0);
-        CheckEncodeDecode_i32v(1);
-        CheckEncodeDecode_i32v(5);
-        CheckEncodeDecode_i32v(99);
-        CheckEncodeDecode_i32v(298);
-        CheckEncodeDecode_i32v(87348723);
-        CheckEncodeDecode_i32v(77777);
-        CheckEncodeDecode_i32v(-2);
-        CheckEncodeDecode_i32v(-4);
-        CheckEncodeDecode_i32v(-59);
-        CheckEncodeDecode_i32v(-288);
-        CheckEncodeDecode_i32v(-12608);
-        CheckEncodeDecode_i32v(-87328723);
-        CheckEncodeDecode_i32v(-77377);
+impl LEBHelperTestWriteAndDecodeI32vTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        check_encode_decode_i32v(0);
+        check_encode_decode_i32v(1);
+        check_encode_decode_i32v(5);
+        check_encode_decode_i32v(99);
+        check_encode_decode_i32v(298);
+        check_encode_decode_i32v(87348723);
+        check_encode_decode_i32v(77777);
+        check_encode_decode_i32v(-2);
+        check_encode_decode_i32v(-4);
+        check_encode_decode_i32v(-59);
+        check_encode_decode_i32v(-288);
+        check_encode_decode_i32v(-12608);
+        check_encode_decode_i32v(-87328723);
+        check_encode_decode_i32v(-77377);
         let mut val: u32 = 0x3A;
         while val != 0 {
-            CheckEncodeDecode_i32v(base_bit_cast_T_144_2b5b3::<u32, i32>(&raw const val));
+            check_encode_decode_i32v(bit_cast::<u32, i32>(&raw const val));
             val = val << 1;
         }
         let mut val: u32 = 0xFFFFFF3B;
         while val != 0 {
-            CheckEncodeDecode_i32v(base_bit_cast_T_144_2b5b3::<u32, i32>(&raw const val));
+            check_encode_decode_i32v(bit_cast::<u32, i32>(&raw const val));
             val = val << 1;
         }
     }
 }
 
-pub static LEBHelperTest_WriteAndDecode_i32v_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LEB_HELPER_TEST_WRITE_AND_DECODE_I32V_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LEBHelperTest_WriteAndDecode_i32v_Test_test_info_() {
-    *LEBHelperTest_WriteAndDecode_i32v_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_7182);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"WriteAndDecode_i32v".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        124,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_LEBHelperTest(),
-                SuiteApiResolver::<LEBHelperTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+pub unsafe fn start_leb_helper_test_write_and_decode_i32v_test_test_info() {
+    *LEB_HELPER_TEST_WRITE_AND_DECODE_I32V_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrLEBHelperTestWriteAndDecodeI32vTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"WriteAndDecode_i32v".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     124,
-                ),
-                SuiteApiResolver::<LEBHelperTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
-                    124,
-                ),
-                unique_ptr_7182::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LEBHelperTest_WriteAndDecode_i32v_Test>>(
-                        TestFactoryImpl::<LEBHelperTest_WriteAndDecode_i32v_Test>::internal_new_40b0e(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_leb_helper_test(),
+            SuiteApiResolver::<LEBHelperTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                124,
+            ),
+            SuiteApiResolver::<LEBHelperTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                124,
+            ),
+            UniquePtrLEBHelperTestWriteAndDecodeI32vTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LEBHelperTestWriteAndDecodeI32vTest>>(TestFactoryImplVtable::<LEBHelperTestWriteAndDecodeI32vTest>::new_leb_helper_test_write_and_decode_i32v_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl LEBHelperTest_WriteAndDecode_i32v_Test {
+impl LEBHelperTestWriteAndDecodeI32vTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { LEBHelperTest::dtor(this as *mut LEBHelperTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        LEBHelperTest::construct(this as *mut LEBHelperTest);
+        *(this as *mut *const rt::Table) =
+            &raw const LEB_HELPER_TEST_WRITE_AND_DECODE_I32V_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { LEBHelperTest::destroy(this as *mut LEBHelperTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LEBHelperTest_WriteAndDecode_u64v_Test {
-    pub base: LEBHelperTest,
+pub struct LEBHelperTestWriteAndDecodeI32vTestVtable {
+    pub destroy: unsafe fn(*mut LEBHelperTestWriteAndDecodeI32vTest),
+    pub delete: unsafe fn(*mut LEBHelperTestWriteAndDecodeI32vTest),
+    pub set_up: unsafe fn(*mut LEBHelperTestWriteAndDecodeI32vTest),
+    pub tear_down: unsafe fn(*mut LEBHelperTestWriteAndDecodeI32vTest),
+    pub test_body: unsafe fn(*mut LEBHelperTestWriteAndDecodeI32vTest),
+    pub setup: unsafe fn(*mut LEBHelperTestWriteAndDecodeI32vTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LEBHelperTest_WriteAndDecode_u64v_Test_vtable {
-    pub destroy: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u64v_Test),
-    pub delete: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u64v_Test),
-    pub SetUp: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u64v_Test),
-    pub TearDown: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u64v_Test),
-    pub TestBody: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u64v_Test),
-    pub Setup: unsafe fn(*mut LEBHelperTest_WriteAndDecode_u64v_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LEBHelperTest_WriteAndDecode_u64v_Test_VTABLE: rt::Const<(
-    rt::VTable<LEBHelperTest_WriteAndDecode_u64v_Test_vtable>,
+pub static LEB_HELPER_TEST_WRITE_AND_DECODE_I32V_TEST_VTABLE: rt::Const<(
+    rt::VTable<LEBHelperTestWriteAndDecodeI32vTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LEBHelperTest_WriteAndDecode_u64v_Test_vtable {
-        destroy: LEBHelperTest_WriteAndDecode_u64v_Test::dtor,
+    slots: LEBHelperTestWriteAndDecodeI32vTestVtable {
+        destroy: LEBHelperTestWriteAndDecodeI32vTest::destroy,
         delete: |p0| unsafe {
-            LEBHelperTest_WriteAndDecode_u64v_Test::dtor(p0);
+            LEBHelperTestWriteAndDecodeI32vTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LEBHelperTest_WriteAndDecode_u64v_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LEBHelperTestWriteAndDecodeI32vTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LEBHelperTest_WriteAndDecode_u64v_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        LEBHelperTest::ctor(this as *mut LEBHelperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LEBHelperTest_WriteAndDecode_u64v_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LEBHelperTestWriteAndDecodeU64vTest {
+    pub base: LEBHelperTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        CheckEncodeDecode_u64v(0);
-        CheckEncodeDecode_u64v(1);
-        CheckEncodeDecode_u64v(5);
-        CheckEncodeDecode_u64v(99);
-        CheckEncodeDecode_u64v(298);
-        CheckEncodeDecode_u64v(87348723);
-        CheckEncodeDecode_u64v(77777);
+impl LEBHelperTestWriteAndDecodeU64vTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        check_encode_decode_u64v(0);
+        check_encode_decode_u64v(1);
+        check_encode_decode_u64v(5);
+        check_encode_decode_u64v(99);
+        check_encode_decode_u64v(298);
+        check_encode_decode_u64v(87348723);
+        check_encode_decode_u64v(77777);
         let mut val: usize = 0x3A;
         while val != 0 {
-            CheckEncodeDecode_u64v(val);
+            check_encode_decode_u64v(val);
             val = val << 1;
         }
     }
 }
 
-pub static LEBHelperTest_WriteAndDecode_u64v_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LEB_HELPER_TEST_WRITE_AND_DECODE_U64V_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LEBHelperTest_WriteAndDecode_u64v_Test_test_info_() {
-    *LEBHelperTest_WriteAndDecode_u64v_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, __Cr_unique_ptr_1c78_f1c78);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"WriteAndDecode_u64v".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        150,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_LEBHelperTest(),
-                SuiteApiResolver::<LEBHelperTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+pub unsafe fn start_leb_helper_test_write_and_decode_u64v_test_test_info() {
+    *LEB_HELPER_TEST_WRITE_AND_DECODE_U64V_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrLEBHelperTestWriteAndDecodeU64vTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"WriteAndDecode_u64v".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     150,
-                ),
-                SuiteApiResolver::<LEBHelperTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
-                    150,
-                ),
-                __Cr_unique_ptr_1c78_f1c78::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LEBHelperTest_WriteAndDecode_u64v_Test>>(
-                        TestFactoryImpl::<LEBHelperTest_WriteAndDecode_u64v_Test>::internal_new_4eb10(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_leb_helper_test(),
+            SuiteApiResolver::<LEBHelperTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                150,
+            ),
+            SuiteApiResolver::<LEBHelperTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                150,
+            ),
+            UniquePtrLEBHelperTestWriteAndDecodeU64vTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LEBHelperTestWriteAndDecodeU64vTest>>(TestFactoryImplVtable::<LEBHelperTestWriteAndDecodeU64vTest>::new_leb_helper_test_write_and_decode_u64v_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl LEBHelperTest_WriteAndDecode_u64v_Test {
+impl LEBHelperTestWriteAndDecodeU64vTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { LEBHelperTest::dtor(this as *mut LEBHelperTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        LEBHelperTest::construct(this as *mut LEBHelperTest);
+        *(this as *mut *const rt::Table) =
+            &raw const LEB_HELPER_TEST_WRITE_AND_DECODE_U64V_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { LEBHelperTest::destroy(this as *mut LEBHelperTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LEBHelperTest_WriteAndDecode_i64v_Test {
-    pub base: LEBHelperTest,
+pub struct LEBHelperTestWriteAndDecodeU64vTestVtable {
+    pub destroy: unsafe fn(*mut LEBHelperTestWriteAndDecodeU64vTest),
+    pub delete: unsafe fn(*mut LEBHelperTestWriteAndDecodeU64vTest),
+    pub set_up: unsafe fn(*mut LEBHelperTestWriteAndDecodeU64vTest),
+    pub tear_down: unsafe fn(*mut LEBHelperTestWriteAndDecodeU64vTest),
+    pub test_body: unsafe fn(*mut LEBHelperTestWriteAndDecodeU64vTest),
+    pub setup: unsafe fn(*mut LEBHelperTestWriteAndDecodeU64vTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LEBHelperTest_WriteAndDecode_i64v_Test_vtable {
-    pub destroy: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i64v_Test),
-    pub delete: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i64v_Test),
-    pub SetUp: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i64v_Test),
-    pub TearDown: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i64v_Test),
-    pub TestBody: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i64v_Test),
-    pub Setup: unsafe fn(*mut LEBHelperTest_WriteAndDecode_i64v_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LEBHelperTest_WriteAndDecode_i64v_Test_VTABLE: rt::Const<(
-    rt::VTable<LEBHelperTest_WriteAndDecode_i64v_Test_vtable>,
+pub static LEB_HELPER_TEST_WRITE_AND_DECODE_U64V_TEST_VTABLE: rt::Const<(
+    rt::VTable<LEBHelperTestWriteAndDecodeU64vTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LEBHelperTest_WriteAndDecode_i64v_Test_vtable {
-        destroy: LEBHelperTest_WriteAndDecode_i64v_Test::dtor,
+    slots: LEBHelperTestWriteAndDecodeU64vTestVtable {
+        destroy: LEBHelperTestWriteAndDecodeU64vTest::destroy,
         delete: |p0| unsafe {
-            LEBHelperTest_WriteAndDecode_i64v_Test::dtor(p0);
+            LEBHelperTestWriteAndDecodeU64vTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LEBHelperTest_WriteAndDecode_i64v_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LEBHelperTestWriteAndDecodeU64vTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LEBHelperTest_WriteAndDecode_i64v_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        LEBHelperTest::ctor(this as *mut LEBHelperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LEBHelperTest_WriteAndDecode_i64v_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LEBHelperTestWriteAndDecodeI64vTest {
+    pub base: LEBHelperTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        CheckEncodeDecode_i64v(0);
-        CheckEncodeDecode_i64v(1);
-        CheckEncodeDecode_i64v(5);
-        CheckEncodeDecode_i64v(99);
-        CheckEncodeDecode_i64v(298);
-        CheckEncodeDecode_i64v(87348723);
-        CheckEncodeDecode_i64v(77777);
-        CheckEncodeDecode_i64v(-2);
-        CheckEncodeDecode_i64v(-4);
-        CheckEncodeDecode_i64v(-59);
-        CheckEncodeDecode_i64v(-288);
-        CheckEncodeDecode_i64v(-87648723);
-        CheckEncodeDecode_i64v(-77377);
+impl LEBHelperTestWriteAndDecodeI64vTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        check_encode_decode_i64v(0);
+        check_encode_decode_i64v(1);
+        check_encode_decode_i64v(5);
+        check_encode_decode_i64v(99);
+        check_encode_decode_i64v(298);
+        check_encode_decode_i64v(87348723);
+        check_encode_decode_i64v(77777);
+        check_encode_decode_i64v(-2);
+        check_encode_decode_i64v(-4);
+        check_encode_decode_i64v(-59);
+        check_encode_decode_i64v(-288);
+        check_encode_decode_i64v(-87648723);
+        check_encode_decode_i64v(-77377);
         let mut val: usize = 0x3A;
         while val != 0 {
-            CheckEncodeDecode_i64v(base_bit_cast_T_144_2b5b3::<usize, isize>(&raw const val));
+            check_encode_decode_i64v(bit_cast::<usize, isize>(&raw const val));
             val = val << 1;
         }
         let mut val: usize = 0xFFFFFFFFFFFFFF3B;
         while val != 0 {
-            CheckEncodeDecode_i64v(base_bit_cast_T_144_2b5b3::<usize, isize>(&raw const val));
+            check_encode_decode_i64v(bit_cast::<usize, isize>(&raw const val));
             val = val << 1;
         }
     }
 }
 
-pub static LEBHelperTest_WriteAndDecode_i64v_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LEB_HELPER_TEST_WRITE_AND_DECODE_I64V_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LEBHelperTest_WriteAndDecode_i64v_Test_test_info_() {
-    *LEBHelperTest_WriteAndDecode_i64v_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_7722);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"WriteAndDecode_i64v".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        164,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_LEBHelperTest(),
-                SuiteApiResolver::<LEBHelperTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+pub unsafe fn start_leb_helper_test_write_and_decode_i64v_test_test_info() {
+    *LEB_HELPER_TEST_WRITE_AND_DECODE_I64V_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrLEBHelperTestWriteAndDecodeI64vTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LEBHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"WriteAndDecode_i64v".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     164,
-                ),
-                SuiteApiResolver::<LEBHelperTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
-                    164,
-                ),
-                unique_ptr_7722::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LEBHelperTest_WriteAndDecode_i64v_Test>>(
-                        TestFactoryImpl::<LEBHelperTest_WriteAndDecode_i64v_Test>::internal_new_2f08c(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_leb_helper_test(),
+            SuiteApiResolver::<LEBHelperTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                164,
+            ),
+            SuiteApiResolver::<LEBHelperTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/wasm/leb-helper-unittest.cc".as_ptr(),
+                164,
+            ),
+            UniquePtrLEBHelperTestWriteAndDecodeI64vTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LEBHelperTestWriteAndDecodeI64vTest>>(TestFactoryImplVtable::<LEBHelperTestWriteAndDecodeI64vTest>::new_leb_helper_test_write_and_decode_i64v_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl LEBHelperTest_WriteAndDecode_i64v_Test {
+impl LEBHelperTestWriteAndDecodeI64vTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { LEBHelperTest::dtor(this as *mut LEBHelperTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        LEBHelperTest::construct(this as *mut LEBHelperTest);
+        *(this as *mut *const rt::Table) =
+            &raw const LEB_HELPER_TEST_WRITE_AND_DECODE_I64V_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { LEBHelperTest::destroy(this as *mut LEBHelperTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LEBHelperTestWriteAndDecodeI64vTestVtable {
+    pub destroy: unsafe fn(*mut LEBHelperTestWriteAndDecodeI64vTest),
+    pub delete: unsafe fn(*mut LEBHelperTestWriteAndDecodeI64vTest),
+    pub set_up: unsafe fn(*mut LEBHelperTestWriteAndDecodeI64vTest),
+    pub tear_down: unsafe fn(*mut LEBHelperTestWriteAndDecodeI64vTest),
+    pub test_body: unsafe fn(*mut LEBHelperTestWriteAndDecodeI64vTest),
+    pub setup: unsafe fn(*mut LEBHelperTestWriteAndDecodeI64vTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static LEB_HELPER_TEST_WRITE_AND_DECODE_I64V_TEST_VTABLE: rt::Const<(
+    rt::VTable<LEBHelperTestWriteAndDecodeI64vTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: LEBHelperTestWriteAndDecodeI64vTestVtable {
+        destroy: LEBHelperTestWriteAndDecodeI64vTest::destroy,
+        delete: |p0| unsafe {
+            LEBHelperTestWriteAndDecodeI64vTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LEBHelperTestWriteAndDecodeI64vTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

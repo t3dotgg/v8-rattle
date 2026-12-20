@@ -14,142 +14,198 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/variant_of_impl.h
 
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_0f76, __optional_move_base_1756,
-    __optional_move_base_68d2, __optional_move_base_d603, optional_2a9b, optional_de5d,
-    optional_tuple_ElementOfImplCorpusType,
+use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::lib::absl::random::bit_gen_ref::BitGenRef;
+use crate::lib::absl::random::distributions::{bernoulli, uniform_bit_gen_ref};
+use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
+use crate::lib::functional::{NewCopy, NewMove, __policy_func, __policy_storage};
+use crate::lib::list::{
+    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+    ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::__utility::in_place::in_place_t;
-use crate::lib::list::list_c801;
+use crate::lib::memory::allocator;
+use crate::lib::optional::{
+    NULLOPT, OptionalElementOfImplCorpusTypeTuple, OptionalElementOfImplCorpusTypeTupleVariantTupleListTuple,
+    OptionalElementOfImplCorpusTypeTupleVariantTupleVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant,
+    OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+    OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleTuple,
+    OptionalMoveBaseElementOfImplCorpusTypeVariantTuple, OptionalTupleVariantTupleVariantTupleListTuple, nullopt_t,
+    optional, optional_2,
+};
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::third_party::abseil_cpp::absl::random::distributions::{
-    Bernoulli_BitGenRef_ref, Uniform_usize_BitGenRef_ref,
+use crate::lib::tuple::{
+    Get, Get_2, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+    TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType, TupleStructTypeAggregateOfImpl,
+    TupleU32InRangeImplGenericKind, get_0_3, get_0_tuple_ref, get_1_2, get_1_tuple_ref, get_2_2, get_t_0_2,
+    get_t_0_tuple_2, get_t_1, get_t_1_tuple_2, get_t_2_2, tuple, tuple_2,
 };
-use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_5a701, tuple_4461, tuple_4b37, tuple_5087, tuple_7caf, tuple_fb12};
+use crate::lib::type_traits::integral_constant;
+use crate::lib::utility::in_place_t;
 use crate::lib::variant::{
-    __Cr_get_T_1362_55f99, __Cr_get_T_1362_c3c8f, __Cr_get_T_1378_1c6b7, __Cr_get_T_1378_7ec69, variant_00fe,
-    variant_ElementOfImplCorpusType_u32, variant_FunctionType_a37b, variant_GenericKind_u32,
+    AccessBase, CopyAssignmentElementOfImplCorpusTypeVariantTuple, CopyAssignmentU32ElementOfImplCorpusType, GetAlt,
+    GetAlt_18, GetAlt_2, GetAlt_3, ImplElementOfImplCorpusTypeTuple, ImplElementOfImplCorpusTypeU32, New_3,
+    UnionElementOfImplCorpusTypeTuple0, UnionElementOfImplCorpusTypeU32, UnionGenericKind, VariantStructType,
+    VariantTupleVariantTupleVariantTupleListTuple, VariantU32ElementOfImplCorpusType, VariantU32GenericKind, __variant,
+    get, get_v, get_v_2, get_variant_ref,
 };
-use crate::src::copies::lib::__utility::in_place::{in_place_index_0, in_place_index_1, in_place_index_2};
-use crate::src::wasm::value_type::GenericKind;
-use crate::test_::unittests::copies::lib::tuple::{
-    __tuple_impl_ac59, __tuple_impl_ae3b, get_0_3c26, get_0_77bb, get_0_87ff, get_0_9a9c, get_0_b190, get_0_d03a,
-    get_1_5d72, get_1_790e, get_1_99c1, get_1_d1d9, get_1_f4eb, get_1_fbf6, get_2_0a6d, get_2_761c,
+use crate::lib::vector::{VectorValTypeAllocator, vector};
+use crate::src::copies::lib::utility::{IN_PLACE_INDEX_0, IN_PLACE_INDEX_1, IN_PLACE_INDEX_2};
+use crate::src::wasm::value_type::{GenericKind, ValueType};
+use crate::test_::unittests::copies::lib::variant::{VariantElementOfImplCorpusTypeVariantTuple, VariantRefType};
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplGenericKind;
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
+    ArrayType, FieldType, FunctionType, NumType, RefType, StructType,
 };
-use crate::test_::unittests::copies::lib::variant::{
-    get_0_09eb, get_0_5dc2, get_0_96e7, get_0_FunctionType_da84, get_0_NumType_RefType_1378, get_0_b461, get_1_1c26,
-    get_1_5b72, get_1_61b6, get_1_FunctionType_2adc, get_1_NumType_RefType, get_1_c0e3, get_2_5680,
-    get_2_FunctionType_dbe6, get_2_e3d3, variant_09ab, variant_NumType_RefType,
-};
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl_GenericKind;
-use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{FunctionType, StructType};
 use crate::third_party::abseil_cpp::absl::status::status::Status;
+use crate::third_party::fuzztest::src::fuzztest::domain_core;
+use crate::third_party::fuzztest::src::fuzztest::domain_core::Mutate;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImpl_ArrayType_1_e6c3, AggregateOfImpl_FunctionType_1_8b68, AggregateOfImpl_NumType_1_7ad2,
-    AggregateOfImpl_StructType_1_323a,
+    AggregateOfImplFieldTypeAggregateOfImpl, AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+    AggregateOfImplValType, AggregateOfImplValueType, Call, Call_13, Call_9, FromValue_2, FromValue_6, GetValue, Init,
+    ParseCorpus_2, SerializeCorpus, ValidateCorpusValue,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase, DomainBase_9fc2, DomainBase_InRangeImpl_u32_u32, DomainBase_af7a, DomainBase_d4a1,
+    DomainBase, DomainBaseFunctionTypeVariantVariantOfImpl, DomainBaseGenericKindVariantVariantOfImpl,
+    DomainBaseNumTypeVariantVariantOfImpl, DomainBaseU32InRangeImpl,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::MapImpl_Lambda_3383;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
+    GetPrinter, MapImplNullability, MapImplNumTypeVariant,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{Call_2, Call_3, Call_4, FromValue};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::{
-    ParseWithDomainVariant_4330, ParseWithDomainVariant_91c5, ParseWithDomainVariant_c892,
-    SerializeWithDomainVariant_857d, SerializeWithDomainVariant_b2eb, SerializeWithDomainVariant_f266,
+    ParseWithDomainVariantClosure, SerializeWithDomainVariant, parse_with_domain_variant_tuple,
+    parse_with_domain_variant_variant, serialize_with_domain_variant_tuple,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
-    internal_Switch_2_Lambda_usize_Lambda_63_0537a, internal_Switch_2_Lambda_usize_Lambda_63_0a644,
-    internal_Switch_2_Lambda_usize_Lambda_63_0f310, internal_Switch_2_Lambda_usize_Lambda_63_1a1e5,
-    internal_Switch_2_Lambda_usize_Lambda_63_2831a, internal_Switch_2_Lambda_usize_Lambda_63_49526,
-    internal_Switch_2_Lambda_usize_Lambda_63_bacf3, internal_Switch_2_Lambda_usize_Lambda_63_f5474,
-    internal_Switch_2_Lambda_usize_Lambda_63_f71f1, internal_Switch_2_Lambda_usize_Lambda_63_fa118,
-    internal_Switch_3_Lambda_usize_Lambda_63_53294, internal_Switch_3_Lambda_usize_Lambda_63_585e1,
-    internal_Switch_3_Lambda_usize_Lambda_63_88213, internal_Switch_3_Lambda_usize_Lambda_63_97910,
-    internal_Switch_3_Lambda_usize_Lambda_63_bafd6,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::meta::{SwitchClosure, switch, switch_2, switch_3};
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
-use crate::third_party::fuzztest::src::fuzztest::internal::status::Prefix;
+use crate::third_party::fuzztest::src::fuzztest::internal::status::prefix;
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
-    ReconstructInPlace, ReconstructInPlace_3e57, VariantPrinter_fecb, internal_VariantPrinter_56465,
+    VariantPrinter, VariantPrinterFunctionType, reconstruct_in_place, reconstruct_in_place_tuple,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
-    pub base: DomainBase<VariantOfImpl<T, Inner0, Inner1, U, V>, T, U>,
-    pub inner_: __Cr_tuple_5a701<Inner0, Inner1, V>,
-    pub _of: std::marker::PhantomData<(T, Inner0, Inner1, U)>,
+pub struct VariantOfImpl<T, Inner0, Inner1, U = VariantElementOfImplCorpusTypeVariantTuple> {
+    pub base: DomainBase<VariantOfImpl<T, Inner0, Inner1, U>, T, U>,
+    pub inner: tuple_2<Inner0, Inner1>,
+    pub _of: std::marker::PhantomData<(T, U)>,
 }
 
-pub type VariantOfImpl_53a7 = VariantOfImpl<
-    variant_GenericKind_u32,
-    ElementOfImpl_GenericKind,
-    InRangeImpl<u32>,
-    variant_ElementOfImplCorpusType_u32,
-    __tuple_impl_ae3b,
->;
+pub type VariantOfImplGenericKind =
+    VariantOfImpl<VariantU32GenericKind, ElementOfImplGenericKind, InRangeImpl<u32>, VariantU32ElementOfImplCorpusType>;
 
-impl rt::Destroy for VariantOfImpl_53a7 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut VariantOfImpl_53a7) { VariantOfImpl_53a7::internal_dtor_e0a66(this) }
+impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy> VariantOfImpl<T, Inner0, Inner1, U> {
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    where
+        vector<U, allocator<U>>:
+            ConstructCopy<*const vector<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+        Inner0: ConstructCopy<*const Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Inner1: ConstructCopy<*const Inner1, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        <DomainBase<VariantOfImpl<T, Inner0, Inner1, U>, T, U>>::construct_copy(
+            this as *mut DomainBase<Self, T, U>,
+            p1 as *const DomainBase<Self, T, U>,
+        );
+        tuple_2::<Inner0, Inner1>::construct_copy(&raw mut (*this).inner, &raw const (*p1).inner);
+    }
+
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+        tuple_2<Inner0, Inner1>:
+            ConstructCopy<*mut tuple_2<Inner0, Inner1>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        *(this as *mut DomainBase<Self, T, U>) =
+            <DomainBase<VariantOfImpl<T, Inner0, Inner1, U>, T, U>>::new_move(p1 as *mut DomainBase<Self, T, U>);
+        <tuple_2<Inner0, Inner1> as ConstructCopy<
+            *mut tuple_2<Inner0, Inner1>,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            0,
+        >>::construct_copy(&raw mut (*this).inner, &raw mut (*p1).inner);
+    }
+
+    #[inline]
+    pub unsafe fn get_printer(this: *const Self) -> VariantPrinter<Inner0, Inner1> {
+        VariantPrinter::<Inner0, Inner1> { inner: &raw const (*this).inner }
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus<V: Copy>(this: *const Self, obj: *const IRObject) -> V
+    where
+        V: New<nullopt_t, false, (), (), (), false>,
+        SwitchClosure<2, ParseWithDomainVariantClosure<Inner0, Inner1, U>>:
+            Call<*const Option<unsafe fn(*mut ParseWithDomainVariantClosure<Inner0, Inner1, U>) -> V>, (), ()>,
+    {
+        parse_with_domain_variant_tuple::<Inner0, Inner1, V, U>(&raw const (*this).inner, obj)
+    }
+
+    #[inline]
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const U)
+    where
+        *mut IRObject: SerializeWithDomainVariant<Inner0, Inner1, U>,
+    {
+        <*mut IRObject as SerializeWithDomainVariant<Inner0, Inner1, U>>::serialize_with_domain_variant(
+            ret,
+            &raw const (*this).inner,
+            v,
+        );
+    }
 }
 
-impl VariantOfImpl_53a7 {
+impl VariantOfImplGenericKind {
     #[inline]
-    pub unsafe fn internal_ctor_VariantOfImpl_53a7_ref_21026(this: *mut Self, p1: *const Self) {
-        DomainBase_d4a1::ctor_DomainBase_d4a1_ref(this as *mut DomainBase_d4a1, p1 as *const DomainBase_d4a1);
-        tuple_fb12::__Cr_ctor_tuple_fb12_ref_87cac(&raw mut (*this).inner_, &raw const (*p1).inner_);
+    pub unsafe fn destroy(this: *mut Self) {
+        TupleU32InRangeImplGenericKind::destroy(&raw mut (*this).inner);
+        DomainBaseGenericKindVariantVariantOfImpl::destroy(this as *mut DomainBaseGenericKindVariantVariantOfImpl);
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_VariantOfImpl_53a7_ref_32012(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_d4a1) = DomainBase_d4a1::new_DomainBase_d4a1_ref(p1 as *mut DomainBase_d4a1);
-        tuple_fb12::__Cr_ctor_tuple_fb12_ref_95ec6(&raw mut (*this).inner_, &raw mut (*p1).inner_);
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_e0a66(this: *mut Self) {
-        tuple_fb12::__Cr_dtor_9138d(&raw mut (*this).inner_);
-        DomainBase_d4a1::domain_implementor_dtor_b04bc(this as *mut DomainBase_d4a1);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_in_place_t_ElementOfImpl_GenericKind_InRangeImp(
+    pub unsafe fn construct(
         this: *mut Self,
         p1: in_place_t,
-        inner: *mut ElementOfImpl_GenericKind,
+        inner: *mut ElementOfImplGenericKind,
         inner_3: *mut InRangeImpl<u32>,
     ) {
-        *(this as *mut DomainBase_d4a1) = DomainBase_d4a1::domain_implementor_new_2a1e1();
-        tuple_fb12::ctor_ae0d(&raw mut (*this).inner_, inner, inner_3);
+        *(this as *mut DomainBaseGenericKindVariantVariantOfImpl) = DomainBaseGenericKindVariantVariantOfImpl::new();
+        TupleU32InRangeImplGenericKind::construct_with_u_u32(&raw mut (*this).inner, inner, inner_3);
     }
 
     #[inline]
-    pub unsafe fn internal_Init_BitGenRef_1868c(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> variant_ElementOfImplCorpusType_u32 {
-        let mut seed =
-            DomainBase_d4a1::domain_implementor_MaybeGetRandomSeed_BitGenRef_d519c(this as *mut DomainBase_d4a1, prng);
-        if __Cr_optional_15d95::<variant_ElementOfImplCorpusType_u32>::__Cr_to_bool_const_7821f(&raw const seed) {
-            return *__Cr_optional_15d95::<variant_ElementOfImplCorpusType_u32>::__Cr_op_deref_c7901(&raw mut seed);
+    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> VariantU32ElementOfImplCorpusType {
+        let mut seed = DomainBaseGenericKindVariantVariantOfImpl::maybe_get_random_seed_bit_gen_ref::<
+            optional<VariantU32ElementOfImplCorpusType>,
+        >(this as *mut DomainBaseGenericKindVariantVariantOfImpl, prng);
+        if optional::<VariantU32ElementOfImplCorpusType>::to_bool_2(&raw const seed) {
+            return *optional::<VariantU32ElementOfImplCorpusType>::deref_mut_2(&raw mut seed);
         }
-        internal_Switch_2_Lambda_usize_Lambda_63_f71f1(
-            Uniform_usize_BitGenRef_ref(&raw mut prng, 0, 2),
-            VariantOfImpl_53a7_Init_Lambda { this_: this, prng: &raw mut prng, _of: std::marker::PhantomData },
+        switch_3::<VariantOfImplInitClosureGenericKind, VariantU32ElementOfImplCorpusType, 2>(
+            uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(&raw mut prng, 0, 2),
+            VariantOfImplInitClosureGenericKind { this_: this, prng: &raw mut prng, _of: std::marker::PhantomData },
         )
     }
 
     #[inline]
-    pub unsafe fn Mutate_variant_ElementOfImplCorpusType_u32_ref(
+    pub unsafe fn mutate(
         this: *mut Self,
-        val: *mut variant_ElementOfImplCorpusType_u32,
+        val: *mut VariantU32ElementOfImplCorpusType,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         mut only_shrink: bool,
@@ -158,15 +214,12 @@ impl VariantOfImpl_53a7 {
         // and mutating the value of the current type. Assign more weight to the
         // mutating case in order to explore more on a given type before we start
         // from scratch again.
-        if Bernoulli_BitGenRef_ref(&raw mut prng, 0.2) {
-            ReconstructInPlace::<variant_ElementOfImplCorpusType_u32>(
-                val,
-                Self::internal_Init_BitGenRef_1868c(this, prng),
-            );
+        if bernoulli(&raw mut prng, 0.2) {
+            reconstruct_in_place::<VariantU32ElementOfImplCorpusType>(val, Self::init(this, prng));
         } else {
-            internal_Switch_2_Lambda_usize_Lambda_63_f5474(
-                (*val).__Cr_index_const_55223(),
-                VariantOfImpl_53a7_Mutate_Lambda {
+            switch::<VariantOfImplMutateClosureGenericKind, 2>(
+                (*val).index(),
+                VariantOfImplMutateClosureGenericKind {
                     this_: this,
                     val,
                     prng: &raw mut prng,
@@ -179,130 +232,117 @@ impl VariantOfImpl_53a7 {
     }
 
     #[inline]
-    pub unsafe fn GetValue_variant_ElementOfImplCorpusType_u32_ref(
-        this: *const Self,
-        v: *const variant_ElementOfImplCorpusType_u32,
-    ) -> variant_GenericKind_u32 {
-        internal_Switch_2_Lambda_usize_Lambda_63_0f310(
-            (*v).__Cr_index_const_55223(),
-            VariantOfImpl_53a7_GetValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
+    pub unsafe fn get_value(this: *const Self, v: *const VariantU32ElementOfImplCorpusType) -> VariantU32GenericKind {
+        switch_3::<VariantOfImplGetValueClosureGenericKind, VariantU32GenericKind, 2>(
+            (*v).index(),
+            VariantOfImplGetValueClosureGenericKind { this_: this, v, _of: std::marker::PhantomData },
         )
     }
 
     #[inline]
-    pub unsafe fn FromValue(
+    pub unsafe fn from_value(
         this: *const Self,
-        v: *const variant_GenericKind_u32,
-    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_u32> {
-        internal_Switch_2_Lambda_usize_Lambda_63_bacf3(
-            (*v).__Cr_index_const_55223(),
-            VariantOfImpl_53a7_FromValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
+        v: *const VariantU32GenericKind,
+    ) -> optional<VariantU32ElementOfImplCorpusType> {
+        switch_3::<VariantOfImplFromValueClosureGenericKind, optional<VariantU32ElementOfImplCorpusType>, 2>(
+            (*v).index(),
+            VariantOfImplFromValueClosureGenericKind { this_: this, v, _of: std::marker::PhantomData },
         )
     }
 
     #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_ffe23(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_u32> {
-        ParseWithDomainVariant_4330(&raw const (*this).inner_, obj)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus_variant_ElementOfImplCorpusType_u32_ref(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const variant_ElementOfImplCorpusType_u32,
-    ) {
-        SerializeWithDomainVariant_f266(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue_variant_ElementOfImplCorpusType_u32_ref(
+    pub unsafe fn validate_corpus_value(
         ret: *mut Status,
         this: *const Self,
-        corpus_value: *const variant_ElementOfImplCorpusType_u32,
+        corpus_value: *const VariantU32ElementOfImplCorpusType,
     ) {
-        internal_Switch_2_Lambda_usize_Lambda_63_0a644(
+        switch_2::<Status, VariantOfImplValidateCorpusValueClosureGenericKind, 2>(
             ret,
-            (*corpus_value).__Cr_index_const_55223(),
-            VariantOfImpl_53a7_ValidateCorpusValue_Lambda { this_: this, corpus_value, _of: std::marker::PhantomData },
+            (*corpus_value).index(),
+            VariantOfImplValidateCorpusValueClosureGenericKind {
+                this_: this,
+                corpus_value,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_fd79 {
-    pub base: DomainBase_af7a,
-    pub inner_: tuple_5087,
+pub struct VariantOfImplFunctionType {
+    pub base: DomainBaseFunctionTypeVariantVariantOfImpl,
+    pub inner: TupleStructTypeAggregateOfImpl,
 }
 
-impl rt::Destroy for VariantOfImpl_fd79 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut VariantOfImpl_fd79) { VariantOfImpl_fd79::dtor(this) }
-}
-
-impl VariantOfImpl_fd79 {
+impl VariantOfImplFunctionType {
     #[inline]
-    pub unsafe fn internal_ctor_VariantOfImpl_fd79_ref_83479(this: *mut Self, p1: *const Self) {
-        DomainBase_af7a::ctor_DomainBase_af7a_ref(this as *mut DomainBase_af7a, p1 as *const DomainBase_af7a);
-        tuple_5087::__Cr_ctor_tuple_5087_ref_0b4d9(&raw mut (*this).inner_, &raw const (*p1).inner_);
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        DomainBaseFunctionTypeVariantVariantOfImpl::construct_copy(
+            this as *mut DomainBaseFunctionTypeVariantVariantOfImpl,
+            p1 as *const DomainBaseFunctionTypeVariantVariantOfImpl,
+        );
+        TupleStructTypeAggregateOfImpl::construct_copy(&raw mut (*this).inner, &raw const (*p1).inner);
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_VariantOfImpl_fd79_ref_42042(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_af7a) = DomainBase_af7a::new_DomainBase_af7a_ref(p1 as *mut DomainBase_af7a);
-        tuple_5087::__Cr_ctor_tuple_5087_ref_dee6a(&raw mut (*this).inner_, &raw mut (*p1).inner_);
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        *(this as *mut DomainBaseFunctionTypeVariantVariantOfImpl) =
+            DomainBaseFunctionTypeVariantVariantOfImpl::new_move(p1 as *mut DomainBaseFunctionTypeVariantVariantOfImpl);
+        TupleStructTypeAggregateOfImpl::construct_move(&raw mut (*this).inner, &raw mut (*p1).inner);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        tuple_5087::__Cr_dtor_55ae6(&raw mut (*this).inner_);
-        DomainBase_af7a::domain_implementor_dtor_676d0(this as *mut DomainBase_af7a);
+    pub unsafe fn destroy(this: *mut Self) {
+        TupleStructTypeAggregateOfImpl::destroy_function_type(&raw mut (*this).inner);
+        DomainBaseFunctionTypeVariantVariantOfImpl::destroy_2(this as *mut DomainBaseFunctionTypeVariantVariantOfImpl);
     }
 
     #[inline]
-    pub unsafe fn ctor_in_place_t(
+    pub unsafe fn construct(
         this: *mut Self,
         p1: in_place_t,
-        inner: *mut AggregateOfImpl_FunctionType_1_8b68,
-        inner_3: *mut AggregateOfImpl_StructType_1_323a,
-        inner_4: *mut AggregateOfImpl_ArrayType_1_e6c3,
+        inner: *mut AggregateOfImplValType,
+        inner_3: *mut AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+        inner_4: *mut AggregateOfImplFieldTypeAggregateOfImpl,
     ) {
-        *(this as *mut DomainBase_af7a) = DomainBase_af7a::domain_implementor_new_f6435();
-        tuple_5087::ctor_fa95(&raw mut (*this).inner_, inner, inner_3, inner_4);
+        *(this as *mut DomainBaseFunctionTypeVariantVariantOfImpl) = DomainBaseFunctionTypeVariantVariantOfImpl::new();
+        TupleStructTypeAggregateOfImpl::construct_with_u::<
+            *mut AggregateOfImplValType,
+            *mut AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+        >(&raw mut (*this).inner, inner, inner_3, inner_4);
     }
 
     #[inline]
-    pub unsafe fn Init(ret: *mut variant_00fe, this: *mut Self, mut prng: BitGenRef) {
+    pub unsafe fn init(ret: *mut VariantTupleVariantTupleVariantTupleListTuple, this: *mut Self, mut prng: BitGenRef) {
         {
-            rt::local!(seed, __Cr_optional_695cf<variant_00fe, __optional_move_base_d603>);
-            DomainBase_af7a::domain_implementor_MaybeGetRandomSeed_BitGenRef_fd1d6(
-                seed,
-                this as *mut DomainBase_af7a,
-                prng,
-            );
-            let _seed = rt::guard(seed);
-            if __Cr_optional_695cf::<variant_00fe, __optional_move_base_d603>::__Cr_to_bool_const_a816d(seed) {
-                variant_00fe::__Cr_ctor_variant_00fe_ref_b09a4(
+            rt::object!(optional_2<VariantTupleVariantTupleVariantTupleListTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant>, seed = DomainBaseFunctionTypeVariantVariantOfImpl::maybe_get_random_seed::<(), (), ()>(this as *mut DomainBaseFunctionTypeVariantVariantOfImpl, prng));
+            if optional_2::<
+                VariantTupleVariantTupleVariantTupleListTuple,
+                OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+            >::to_bool_2(seed)
+            {
+                VariantTupleVariantTupleVariantTupleListTuple::construct_copy(
                     ret,
-                    __Cr_optional_695cf::<variant_00fe, __optional_move_base_d603>::__Cr_op_deref_3969b(seed),
+                    optional_2::<
+                        VariantTupleVariantTupleVariantTupleListTuple,
+                        OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+                    >::deref_mut_2(seed),
                 );
                 return;
             }
         }
-        internal_Switch_3_Lambda_usize_Lambda_63_585e1(
+        switch_2::<VariantTupleVariantTupleVariantTupleListTuple, VariantOfImplInitClosureFunctionType, 3>(
             ret,
-            Uniform_usize_BitGenRef_ref(&raw mut prng, 0, 3),
-            VariantOfImpl_fd79_Init_Lambda { this_: this, prng: &raw mut prng },
+            uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(&raw mut prng, 0, 3),
+            VariantOfImplInitClosureFunctionType { this_: this, prng: &raw mut prng },
         );
     }
 
     #[inline]
-    pub unsafe fn Mutate(
+    pub unsafe fn mutate(
         this: *mut Self,
-        val: *mut variant_00fe,
+        val: *mut VariantTupleVariantTupleVariantTupleListTuple,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         mut only_shrink: bool,
@@ -311,16 +351,16 @@ impl VariantOfImpl_fd79 {
         // and mutating the value of the current type. Assign more weight to the
         // mutating case in order to explore more on a given type before we start
         // from scratch again.
-        if Bernoulli_BitGenRef_ref(&raw mut prng, 0.2) {
+        if bernoulli(&raw mut prng, 0.2) {
             {
-                rt::temp!(t_1, variant_00fe);
-                Self::Init(t_1.p(), this, prng);
-                ReconstructInPlace_3e57(val, t_1.live());
+                rt::temp!(t, VariantTupleVariantTupleVariantTupleListTuple);
+                Self::init(t.p(), this, prng);
+                reconstruct_in_place_tuple(val, t.live());
             }
         } else {
-            internal_Switch_3_Lambda_usize_Lambda_63_bafd6(
-                variant_00fe::index(val),
-                VariantOfImpl_fd79_Mutate_Lambda {
+            switch::<VariantOfImplMutateClosureFunctionType, 3>(
+                VariantTupleVariantTupleVariantTupleListTuple::index(val),
+                VariantOfImplMutateClosureFunctionType {
                     this_: this,
                     val,
                     prng: &raw mut prng,
@@ -332,111 +372,130 @@ impl VariantOfImpl_fd79 {
     }
 
     #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> VariantPrinter_fecb {
-        VariantPrinter_fecb { inner: &raw const (*this).inner_, _of: std::marker::PhantomData }
+    pub unsafe fn get_printer(this: *const Self) -> VariantPrinterFunctionType {
+        VariantPrinterFunctionType { inner: &raw const (*this).inner }
     }
 
     #[inline]
-    pub unsafe fn GetValue(ret: *mut variant_FunctionType_a37b, this: *const Self, v: *const variant_00fe) {
-        internal_Switch_3_Lambda_usize_Lambda_63_97910(
-            ret,
-            variant_00fe::index(v),
-            VariantOfImpl_fd79_GetValue_Lambda { this_: this, v },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn FromValue(
-        ret: *mut __Cr_optional_695cf<variant_00fe, __optional_move_base_d603>,
+    pub unsafe fn get_value(
+        ret: *mut VariantStructType,
         this: *const Self,
-        v: *const variant_FunctionType_a37b,
+        v: *const VariantTupleVariantTupleVariantTupleListTuple,
     ) {
-        internal_Switch_3_Lambda_usize_Lambda_63_53294(
+        switch_2::<VariantStructType, VariantOfImplGetValueClosureFunctionType, 3>(
             ret,
-            variant_FunctionType_a37b::index(v),
-            VariantOfImpl_fd79_FromValue_Lambda { this_: this, v },
+            VariantTupleVariantTupleVariantTupleListTuple::index(v),
+            VariantOfImplGetValueClosureFunctionType { this_: this, v },
         );
     }
 
     #[inline]
-    pub unsafe fn ParseCorpus(
-        ret: *mut __Cr_optional_695cf<variant_00fe, __optional_move_base_d603>,
+    pub unsafe fn from_value(
+        ret: *mut optional_2<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+        >,
+        this: *const Self,
+        v: *const VariantStructType,
+    ) {
+        switch_2::<
+            optional_2<
+                VariantTupleVariantTupleVariantTupleListTuple,
+                OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+            >,
+            VariantOfImplFromValueClosureFunctionType,
+            3,
+        >(ret, VariantStructType::index(v), VariantOfImplFromValueClosureFunctionType { this_: this, v });
+    }
+
+    #[inline]
+    pub unsafe fn parse_corpus(
+        ret: *mut optional_2<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+        >,
         this: *const Self,
         obj: *const IRObject,
     ) {
-        ParseWithDomainVariant_91c5(ret, &raw const (*this).inner_, obj);
+        parse_with_domain_variant_variant::<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            AggregateOfImplValType,
+            AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+            AggregateOfImplFieldTypeAggregateOfImpl,
+        >(ret, &raw const (*this).inner, obj);
     }
 
     #[inline]
-    pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, v: *const variant_00fe) {
-        SerializeWithDomainVariant_857d(ret, &raw const (*this).inner_, v);
+    pub unsafe fn serialize_corpus(
+        ret: *mut IRObject,
+        this: *const Self,
+        v: *const VariantTupleVariantTupleVariantTupleListTuple,
+    ) {
+        serialize_with_domain_variant_tuple::<
+            AggregateOfImplValType,
+            AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+            AggregateOfImplFieldTypeAggregateOfImpl,
+            VariantTupleVariantTupleVariantTupleListTuple,
+        >(ret, &raw const (*this).inner, v);
     }
 
     #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, corpus_value: *const variant_00fe) {
-        internal_Switch_3_Lambda_usize_Lambda_63_88213(
+    pub unsafe fn validate_corpus_value(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const VariantTupleVariantTupleVariantTupleListTuple,
+    ) {
+        switch_2::<Status, VariantOfImplValidateCorpusValueClosureFunctionType, 3>(
             ret,
-            variant_00fe::index(corpus_value),
-            VariantOfImpl_fd79_ValidateCorpusValue_Lambda { this_: this, corpus_value },
+            VariantTupleVariantTupleVariantTupleListTuple::index(corpus_value),
+            VariantOfImplValidateCorpusValueClosureFunctionType { this_: this, corpus_value },
         );
     }
 }
 
-pub type VariantOfImpl_8c94 =
-    VariantOfImpl<variant_NumType_RefType, AggregateOfImpl_NumType_1_7ad2, MapImpl_Lambda_3383>;
+pub type VariantOfImplNumType = VariantOfImpl<VariantRefType, AggregateOfImplValueType, MapImplNullability>;
 
-impl rt::Destroy for VariantOfImpl_8c94 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut VariantOfImpl_8c94) { VariantOfImpl_8c94::internal_dtor_3ed86(this) }
-}
-
-impl VariantOfImpl_8c94 {
+impl VariantOfImplNumType {
     #[inline]
-    pub unsafe fn internal_ctor_VariantOfImpl_8c94_ref_1b75a(this: *mut Self, p1: *const Self) {
-        DomainBase_9fc2::ctor_DomainBase_9fc2_ref(this as *mut DomainBase_9fc2, p1 as *const DomainBase_9fc2);
-        tuple_4461::__Cr_ctor_tuple_4461_ref_1613a(&raw mut (*this).inner_, &raw const (*p1).inner_);
+    pub unsafe fn destroy(this: *mut Self) {
+        tuple_2::<AggregateOfImplValueType, MapImplNullability>::destroy_num_type(&raw mut (*this).inner);
+        DomainBaseNumTypeVariantVariantOfImpl::destroy(this as *mut DomainBaseNumTypeVariantVariantOfImpl);
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_VariantOfImpl_8c94_ref_2c6f5(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBase_9fc2) = DomainBase_9fc2::new_DomainBase_9fc2_ref(p1 as *mut DomainBase_9fc2);
-        tuple_4461::__Cr_ctor_tuple_4461_ref_70895(&raw mut (*this).inner_, &raw mut (*p1).inner_);
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_3ed86(this: *mut Self) {
-        tuple_4461::__Cr_dtor_66404(&raw mut (*this).inner_);
-        DomainBase_9fc2::domain_implementor_dtor_6cdae(this as *mut DomainBase_9fc2);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_in_place_t_AggregateOfImpl_NumType_1_7ad2_MapIm(
+    pub unsafe fn construct(
         this: *mut Self,
         p1: in_place_t,
-        inner: *mut AggregateOfImpl_NumType_1_7ad2,
-        inner_3: *mut MapImpl_Lambda_3383,
+        inner: *mut AggregateOfImplValueType,
+        inner_3: *mut MapImplNullability,
     ) {
-        *(this as *mut DomainBase_9fc2) = DomainBase_9fc2::domain_implementor_new_2f721();
-        tuple_4461::ctor_92e7(&raw mut (*this).inner_, inner, inner_3);
+        *(this as *mut DomainBaseNumTypeVariantVariantOfImpl) = DomainBaseNumTypeVariantVariantOfImpl::new();
+        tuple_2::<AggregateOfImplValueType, MapImplNullability>::construct_with_u(
+            &raw mut (*this).inner,
+            inner,
+            inner_3,
+        );
     }
 
     #[inline]
-    pub unsafe fn internal_Init_BitGenRef_94a51(this: *mut Self, mut prng: BitGenRef) -> variant_09ab {
-        let mut seed =
-            DomainBase_9fc2::domain_implementor_MaybeGetRandomSeed_BitGenRef_1904f(this as *mut DomainBase_9fc2, prng);
-        if __Cr_optional_695cf::<variant_09ab, __optional_move_base_0f76>::__Cr_to_bool_const_f2ef7(&raw const seed) {
-            return *__Cr_optional_695cf::<variant_09ab, __optional_move_base_0f76>::__Cr_op_deref_6b635(&raw mut seed);
+    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> VariantElementOfImplCorpusTypeVariantTuple {
+        let mut seed = DomainBaseNumTypeVariantVariantOfImpl::maybe_get_random_seed_bit_gen_ref_5(
+            this as *mut DomainBaseNumTypeVariantVariantOfImpl,
+            prng,
+        );
+        if optional_2::<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>::to_bool_4(&raw const seed) {
+            return *optional_2::<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>::deref_mut_4(&raw mut seed);
         }
-        internal_Switch_2_Lambda_usize_Lambda_63_49526(
-            Uniform_usize_BitGenRef_ref(&raw mut prng, 0, 2),
-            VariantOfImpl_8c94_Init_Lambda { this_: this, prng: &raw mut prng, _of: std::marker::PhantomData },
+        switch_3::<VariantOfImplInitClosureNumType, VariantElementOfImplCorpusTypeVariantTuple, 2>(
+            uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(&raw mut prng, 0, 2),
+            VariantOfImplInitClosureNumType { this_: this, prng: &raw mut prng, _of: std::marker::PhantomData },
         )
     }
 
     #[inline]
-    pub unsafe fn Mutate(
+    pub unsafe fn mutate(
         this: *mut Self,
-        val: *mut variant_09ab,
+        val: *mut VariantElementOfImplCorpusTypeVariantTuple,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         mut only_shrink: bool,
@@ -445,12 +504,12 @@ impl VariantOfImpl_8c94 {
         // and mutating the value of the current type. Assign more weight to the
         // mutating case in order to explore more on a given type before we start
         // from scratch again.
-        if Bernoulli_BitGenRef_ref(&raw mut prng, 0.2) {
-            ReconstructInPlace::<variant_09ab>(val, Self::internal_Init_BitGenRef_94a51(this, prng));
+        if bernoulli(&raw mut prng, 0.2) {
+            reconstruct_in_place::<VariantElementOfImplCorpusTypeVariantTuple>(val, Self::init(this, prng));
         } else {
-            internal_Switch_2_Lambda_usize_Lambda_63_2831a(
-                variant_09ab::index(val),
-                VariantOfImpl_8c94_Mutate_Lambda {
+            switch::<VariantOfImplMutateClosureNumType, 2>(
+                VariantElementOfImplCorpusTypeVariantTuple::index(val),
+                VariantOfImplMutateClosureNumType {
                     this_: this,
                     val,
                     prng: &raw mut prng,
@@ -463,175 +522,222 @@ impl VariantOfImpl_8c94 {
     }
 
     #[inline]
-    pub unsafe fn GetValue(this: *const Self, v: *const variant_09ab) -> variant_NumType_RefType {
-        internal_Switch_2_Lambda_usize_Lambda_63_fa118(
-            variant_09ab::index(v),
-            VariantOfImpl_8c94_GetValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
+    pub unsafe fn get_value(this: *const Self, v: *const VariantElementOfImplCorpusTypeVariantTuple) -> VariantRefType {
+        switch_3::<VariantOfImplGetValueClosureNumType, VariantRefType, 2>(
+            VariantElementOfImplCorpusTypeVariantTuple::index(v),
+            VariantOfImplGetValueClosureNumType { this_: this, v, _of: std::marker::PhantomData },
         )
     }
 
     #[inline]
-    pub unsafe fn FromValue_variant_NumType_RefType_ref(
+    pub unsafe fn from_value(
         this: *const Self,
-        v: *const variant_NumType_RefType,
-    ) -> __Cr_optional_695cf<variant_09ab, __optional_move_base_0f76> {
-        internal_Switch_2_Lambda_usize_Lambda_63_0537a(
-            variant_NumType_RefType::index(v),
-            VariantOfImpl_8c94_FromValue_Lambda { this_: this, v, _of: std::marker::PhantomData },
+        v: *const VariantRefType,
+    ) -> optional_2<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>
+    {
+        switch_3::<
+            VariantOfImplFromValueClosureNumType,
+            optional_2<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>,
+            2,
+        >(
+            VariantRefType::index(v),
+            VariantOfImplFromValueClosureNumType { this_: this, v, _of: std::marker::PhantomData },
         )
     }
 
     #[inline]
-    pub unsafe fn internal_ParseCorpus_IRObject_ref_const_68bf3(
+    pub unsafe fn validate_corpus_value(
+        ret: *mut Status,
         this: *const Self,
-        obj: *const IRObject,
-    ) -> __Cr_optional_695cf<variant_09ab, __optional_move_base_0f76> {
-        ParseWithDomainVariant_c892(&raw const (*this).inner_, obj)
-    }
-
-    #[inline]
-    pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, v: *const variant_09ab) {
-        SerializeWithDomainVariant_b2eb(ret, &raw const (*this).inner_, v);
-    }
-
-    #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, corpus_value: *const variant_09ab) {
-        internal_Switch_2_Lambda_usize_Lambda_63_1a1e5(
+        corpus_value: *const VariantElementOfImplCorpusTypeVariantTuple,
+    ) {
+        switch_2::<Status, VariantOfImplValidateCorpusValueClosureNumType, 2>(
             ret,
-            variant_09ab::index(corpus_value),
-            VariantOfImpl_8c94_ValidateCorpusValue_Lambda { this_: this, corpus_value, _of: std::marker::PhantomData },
+            VariantElementOfImplCorpusTypeVariantTuple::index(corpus_value),
+            VariantOfImplValidateCorpusValueClosureNumType { this_: this, corpus_value, _of: std::marker::PhantomData },
         );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VariantOfImpl_Init_Lambda<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
-    pub this_: *mut VariantOfImpl<T, Inner0, Inner1, U, V>,
-    pub prng: *mut BitGenRef,
-    pub _of: std::marker::PhantomData<(T, Inner0, Inner1, U)>,
-}
-
-pub type VariantOfImpl_8c94_Init_Lambda =
-    VariantOfImpl_Init_Lambda<variant_NumType_RefType, AggregateOfImpl_NumType_1_7ad2, MapImpl_Lambda_3383>;
-
-pub type VariantOfImpl_53a7_Init_Lambda = VariantOfImpl_Init_Lambda<
-    variant_GenericKind_u32,
-    ElementOfImpl_GenericKind,
-    InRangeImpl<u32>,
-    variant_ElementOfImplCorpusType_u32,
-    __tuple_impl_ae3b,
->;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VariantOfImpl_fd79_Init_Lambda {
-    pub this_: *mut VariantOfImpl_fd79,
-    pub prng: *mut BitGenRef,
-}
-
-impl VariantOfImpl_53a7_Init_Lambda {
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_53_91b9b(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> variant_ElementOfImplCorpusType_u32 {
-        variant_ElementOfImplCorpusType_u32::new_in_place_index_t_0(
-            in_place_index_0,
-            ElementOfImpl_GenericKind::Init(get_0_b190(&raw mut (*(*this).this_).inner_), *(*this).prng),
-        )
+impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy>
+    ConstructCopy<*const VariantOfImpl<T, Inner0, Inner1, U>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for VariantOfImpl<T, Inner0, Inner1, U>
+where
+    vector<U, allocator<U>>:
+        ConstructCopy<*const vector<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+    Inner0: ConstructCopy<*const Inner0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    Inner1: ConstructCopy<*const Inner1, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        VariantOfImpl::<T, Inner0, Inner1, U>::construct_copy(this, p1)
     }
+}
 
+impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy>
+    ConstructCopy<*mut VariantOfImpl<T, Inner0, Inner1, U>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for VariantOfImpl<T, Inner0, Inner1, U>
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+    tuple_2<Inner0, Inner1>: ConstructCopy<*mut tuple_2<Inner0, Inner1>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
+        VariantOfImpl::<T, Inner0, Inner1, U>::construct_move(this, p1)
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for VariantOfImplGenericKind {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { VariantOfImplGenericKind::destroy(this) }
+}
+
+impl ConstructCopy<*const VariantOfImplFunctionType, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for VariantOfImplFunctionType
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { VariantOfImplFunctionType::construct_copy(this, p1) }
+}
+
+impl ConstructCopy<*mut VariantOfImplFunctionType, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for VariantOfImplFunctionType
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { VariantOfImplFunctionType::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for VariantOfImplFunctionType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { VariantOfImplFunctionType::destroy(this) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for VariantOfImplNumType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { VariantOfImplNumType::destroy(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct VariantOfImplInitClosure<T, Inner0, Inner1, U = VariantElementOfImplCorpusTypeVariantTuple> {
+    pub this_: *mut VariantOfImpl<T, Inner0, Inner1, U>,
+    pub prng: *mut BitGenRef,
+    pub _of: std::marker::PhantomData<(T, U)>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct VariantOfImplInitClosureFunctionType {
+    pub this_: *mut VariantOfImplFunctionType,
+    pub prng: *mut BitGenRef,
+}
+
+impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy> VariantOfImplInitClosure<T, Inner0, Inner1, U> {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_53_0b5c1(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> variant_ElementOfImplCorpusType_u32 {
-        variant_ElementOfImplCorpusType_u32::new_in_place_index_t_1(
-            in_place_index_1,
-            InRangeImpl::<u32>::internal_Init_BitGenRef_f213c(
-                get_1_5d72(&raw mut (*(*this).this_).inner_),
+    pub unsafe fn call<V: Copy>(this: *const Self, i: integral_constant<usize>) -> U
+    where
+        U: New_3<0, V, V>,
+        Inner0: Init<V>,
+    {
+        <U as New_3<0, V, V>>::new(
+            IN_PLACE_INDEX_0,
+            <Inner0 as Init<V>>::init(
+                get_0_tuple_ref::<Inner0, Inner1>(&raw mut (*(*this).this_).inner),
                 *(*this).prng,
             ),
         )
     }
 }
 
-impl VariantOfImpl_fd79_Init_Lambda {
+impl VariantOfImplInitClosureGenericKind {
     #[inline]
-    pub unsafe fn call_integral_constant_usize_0(
-        ret: *mut variant_00fe,
+    pub unsafe fn call_generic_kind(
         this: *const Self,
-        I: integral_constant<usize>,
+        i: integral_constant<usize>,
+    ) -> VariantU32ElementOfImplCorpusType {
+        VariantU32ElementOfImplCorpusType::new_in_place_index_t_1(
+            IN_PLACE_INDEX_1,
+            InRangeImpl::<u32>::init(
+                get_1_tuple_ref::<ElementOfImplGenericKind, InRangeImpl<u32>>(&raw mut (*(*this).this_).inner),
+                *(*this).prng,
+            ),
+        )
+    }
+}
+
+impl VariantOfImplInitClosureFunctionType {
+    #[inline]
+    pub unsafe fn call(
+        ret: *mut VariantTupleVariantTupleVariantTupleListTuple,
+        this: *const Self,
+        i: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, tuple_4b37);
-            AggregateOfImpl_FunctionType_1_8b68::internal_Init_BitGenRef_40b96(
-                t_1.p(),
-                get_0_d03a(&raw mut (*(*this).this_).inner_),
+            rt::temp!(t, tuple_2<ListElementOfImplCorpusTypeTupleVariantTupleAllocator, ListElementOfImplCorpusTypeTupleVariantTupleAllocator>);
+            AggregateOfImplValType::init::<VectorValTypeAllocator, MapImplNumTypeVariant>(
+                t.p(),
+                get_0_3::<
+                    AggregateOfImplValType,
+                    AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                    AggregateOfImplFieldTypeAggregateOfImpl,
+                >(&raw mut (*(*this).this_).inner),
                 *(*this).prng,
             );
-            variant_00fe::ctor_0_942a(ret, in_place_index_0, t_1.live());
+            VariantTupleVariantTupleVariantTupleListTuple::construct_0(ret, IN_PLACE_INDEX_0, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn call_integral_constant_usize_1(
-        ret: *mut variant_00fe,
+    pub unsafe fn call_2(
+        ret: *mut VariantTupleVariantTupleVariantTupleListTuple,
         this: *const Self,
-        I: integral_constant<usize>,
+        i: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, __Cr_tuple_39ed7<list_c801>);
-            AggregateOfImpl_StructType_1_323a::internal_Init_BitGenRef_55872(
-                t_1.p(),
-                get_1_99c1(&raw mut (*(*this).this_).inner_),
+            rt::temp!(t, tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>);
+            AggregateOfImplFieldTypeVectorSequenceContainerOfImpl::init(
+                t.p(),
+                get_1_2::<
+                    AggregateOfImplValType,
+                    AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                    AggregateOfImplFieldTypeAggregateOfImpl,
+                >(&raw mut (*(*this).this_).inner),
                 *(*this).prng,
             );
-            variant_00fe::ctor_1_28e5(ret, in_place_index_1, t_1.live());
+            VariantTupleVariantTupleVariantTupleListTuple::construct_1(ret, IN_PLACE_INDEX_1, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn call_integral_constant_usize_2(
-        ret: *mut variant_00fe,
+    pub unsafe fn call_3(
+        ret: *mut VariantTupleVariantTupleVariantTupleListTuple,
         this: *const Self,
-        I: integral_constant<usize>,
+        i: integral_constant<usize>,
     ) {
-        *ret = variant_00fe::new_2_c8ba(
-            in_place_index_2,
-            &mut AggregateOfImpl_ArrayType_1_e6c3::internal_Init_BitGenRef_e91f9(
-                get_2_761c(&raw mut (*(*this).this_).inner_),
+        *ret = VariantTupleVariantTupleVariantTupleListTuple::new(
+            IN_PLACE_INDEX_2,
+            &mut AggregateOfImplFieldTypeAggregateOfImpl::init_array_type(
+                get_2_2::<
+                    AggregateOfImplValType,
+                    AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                    AggregateOfImplFieldTypeAggregateOfImpl,
+                >(&raw mut (*(*this).this_).inner),
                 *(*this).prng,
             ),
         );
     }
 }
 
-impl VariantOfImpl_8c94_Init_Lambda {
+impl VariantOfImplInitClosureNumType {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_53_0401a(
+    pub unsafe fn call_num_type(
         this: *const Self,
-        I: integral_constant<usize>,
-    ) -> variant_09ab {
-        variant_09ab::new_0_5270(
-            in_place_index_0,
-            AggregateOfImpl_NumType_1_7ad2::internal_Init_BitGenRef_864e1(
-                get_0_87ff(&raw mut (*(*this).this_).inner_),
-                *(*this).prng,
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_53_23a4f(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> variant_09ab {
-        variant_09ab::new_1_9f6c(
-            in_place_index_1,
-            &mut MapImpl_Lambda_3383::internal_Init_BitGenRef_efa09(
-                get_1_d1d9(&raw mut (*(*this).this_).inner_),
+        i: integral_constant<usize>,
+    ) -> VariantElementOfImplCorpusTypeVariantTuple {
+        VariantElementOfImplCorpusTypeVariantTuple::new_1(
+            IN_PLACE_INDEX_1,
+            &mut MapImplNullability::init(
+                get_1_tuple_ref::<AggregateOfImplValueType, MapImplNullability>(&raw mut (*(*this).this_).inner),
                 *(*this).prng,
             ),
         )
@@ -640,94 +746,47 @@ impl VariantOfImpl_8c94_Init_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_Mutate_Lambda<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
-    pub this_: *mut VariantOfImpl<T, Inner0, Inner1, U, V>,
+pub struct VariantOfImplMutateClosure<T, Inner0, Inner1, U = VariantElementOfImplCorpusTypeVariantTuple> {
+    pub this_: *mut VariantOfImpl<T, Inner0, Inner1, U>,
     pub val: *mut U,
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
     pub only_shrink: *mut bool,
-    pub _of: std::marker::PhantomData<(T, Inner0, Inner1)>,
+    pub _of: std::marker::PhantomData<T>,
 }
-
-pub type VariantOfImpl_8c94_Mutate_Lambda =
-    VariantOfImpl_Mutate_Lambda<variant_NumType_RefType, AggregateOfImpl_NumType_1_7ad2, MapImpl_Lambda_3383>;
-
-pub type VariantOfImpl_53a7_Mutate_Lambda = VariantOfImpl_Mutate_Lambda<
-    variant_GenericKind_u32,
-    ElementOfImpl_GenericKind,
-    InRangeImpl<u32>,
-    variant_ElementOfImplCorpusType_u32,
-    __tuple_impl_ae3b,
->;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_fd79_Mutate_Lambda {
-    pub this_: *mut VariantOfImpl_fd79,
-    pub val: *mut variant_00fe,
+pub struct VariantOfImplMutateClosureFunctionType {
+    pub this_: *mut VariantOfImplFunctionType,
+    pub val: *mut VariantTupleVariantTupleVariantTupleListTuple,
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
     pub only_shrink: *mut bool,
 }
 
-impl VariantOfImpl_53a7_Mutate_Lambda {
+impl VariantOfImplMutateClosureGenericKind {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_69_a11b4(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        ElementOfImpl_GenericKind::Mutate(
-            get_0_b190(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1362_c3c8f::<ElementOfImplCorpusType, u32>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_69_2063c(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        InRangeImpl::<u32>::Mutate_u32_ref(
-            get_1_5d72(&raw mut (*(*this).this_).inner_),
-            __Cr_get_T_1362_55f99::<ElementOfImplCorpusType, u32>((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl VariantOfImpl_fd79_Mutate_Lambda {
-    #[inline]
-    pub unsafe fn call_integral_constant_usize_0(this: *const Self, I: integral_constant<usize>) {
-        AggregateOfImpl_FunctionType_1_8b68::Mutate_tuple_4b37_ref(
-            get_0_d03a(&raw mut (*(*this).this_).inner_),
-            get_0_b461((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_integral_constant_usize_1(this: *const Self, I: integral_constant<usize>) {
-        AggregateOfImpl_StructType_1_323a::Mutate_tuple_a178_ref(
-            get_1_99c1(&raw mut (*(*this).this_).inner_),
-            get_1_61b6((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_integral_constant_usize_2(this: *const Self, I: integral_constant<usize>) {
-        AggregateOfImpl_ArrayType_1_e6c3::Mutate_tuple_07ea_ref(
-            get_2_761c(&raw mut (*(*this).this_).inner_),
-            get_2_e3d3((*this).val),
+    pub unsafe fn call<T: Copy, U: Copy, const N: usize>(this: *const Self, i: integral_constant<usize>)
+    where
+        T: Mutate<U, (), (), (), ()>,
+        *mut TupleU32InRangeImplGenericKind: Get_2<*mut T, N, ElementOfImplGenericKind, InRangeImpl<u32>>,
+        AccessBase: GetAlt<
+                ElementOfImplCorpusType,
+                u32,
+                CopyAssignmentU32ElementOfImplCorpusType,
+                N,
+                U,
+                *mut ImplElementOfImplCorpusTypeU32,
+                (),
+                0,
+            >,
+    {
+        <T as Mutate<U, (), (), (), ()>>::mutate(
+            <*mut TupleU32InRangeImplGenericKind as Get_2<*mut T, N, ElementOfImplGenericKind, InRangeImpl<u32>>>::get(
+                &raw mut (*(*this).this_).inner,
+            ),
+            get_variant_ref::<ElementOfImplCorpusType, u32, UnionElementOfImplCorpusTypeU32, U, N>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -735,29 +794,37 @@ impl VariantOfImpl_fd79_Mutate_Lambda {
     }
 }
 
-impl VariantOfImpl_8c94_Mutate_Lambda {
+impl VariantOfImplMutateClosureFunctionType {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_69_457bd(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        AggregateOfImpl_NumType_1_7ad2::Mutate_tuple_ElementOfImplCorpusType_ref(
-            get_0_87ff(&raw mut (*(*this).this_).inner_),
-            get_0_09eb((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_69_e6998(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        MapImpl_Lambda_3383::Mutate(
-            get_1_d1d9(&raw mut (*(*this).this_).inner_),
-            get_1_c0e3((*this).val),
+    pub unsafe fn call<T: Copy, U: Copy, const N: usize>(this: *const Self, i: integral_constant<usize>)
+    where
+        T: Mutate<U, (), (), (), ()>,
+        *mut TupleStructTypeAggregateOfImpl: Get<
+                *mut T,
+                N,
+                AggregateOfImplValType,
+                AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                AggregateOfImplFieldTypeAggregateOfImpl,
+            >,
+        __variant: GetAlt_3<
+                VariantTupleVariantTupleVariantTupleListTuple,
+                N,
+                U,
+                *mut VariantTupleVariantTupleVariantTupleListTuple,
+                (),
+                (),
+                0,
+            >,
+    {
+        <T as Mutate<U, (), (), (), ()>>::mutate(
+            <*mut TupleStructTypeAggregateOfImpl as Get<
+                *mut T,
+                N,
+                AggregateOfImplValType,
+                AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                AggregateOfImplFieldTypeAggregateOfImpl,
+            >>::get(&raw mut (*(*this).this_).inner),
+            get::<VariantTupleVariantTupleVariantTupleListTuple, U, N, (), ()>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -765,541 +832,1038 @@ impl VariantOfImpl_8c94_Mutate_Lambda {
     }
 }
 
-impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy> VariantOfImpl<T, Inner0, Inner1, U, V> {
+impl VariantOfImplMutateClosureNumType {
     #[inline]
-    pub unsafe fn GetPrinter(this: *const Self) -> internal_VariantPrinter_56465<Inner0, Inner1, V> {
-        internal_VariantPrinter_56465::<Inner0, Inner1, V> {
-            inner: &raw const (*this).inner_,
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn call<T: Copy, U: Copy, const N: usize>(this: *const Self, i: integral_constant<usize>)
+    where
+        T: Mutate<U, (), (), (), ()>,
+        *mut tuple_2<AggregateOfImplValueType, MapImplNullability>:
+            Get_2<*mut T, N, AggregateOfImplValueType, MapImplNullability>,
+        AccessBase: GetAlt<
+                tuple<usize>,
+                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+                CopyAssignmentElementOfImplCorpusTypeVariantTuple,
+                N,
+                U,
+                *mut ImplElementOfImplCorpusTypeTuple,
+                (),
+                0,
+            >,
+    {
+        <T as Mutate<U, (), (), (), ()>>::mutate(
+            <*mut tuple_2<AggregateOfImplValueType, MapImplNullability> as Get_2<
+                *mut T,
+                N,
+                AggregateOfImplValueType,
+                MapImplNullability,
+            >>::get(&raw mut (*(*this).this_).inner),
+            get::<VariantElementOfImplCorpusTypeVariantTuple, U, N, (), ()>((*this).val),
+            *(*this).prng,
+            (*this).metadata,
+            *(*this).only_shrink,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_GetValue_Lambda<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
-    pub this_: *const VariantOfImpl<T, Inner0, Inner1, U, V>,
+pub struct VariantOfImplGetValueClosure<T, Inner0, Inner1, U = VariantElementOfImplCorpusTypeVariantTuple> {
+    pub this_: *const VariantOfImpl<T, Inner0, Inner1, U>,
     pub v: *const U,
-    pub _of: std::marker::PhantomData<(T, Inner0, Inner1)>,
+    pub _of: std::marker::PhantomData<T>,
 }
-
-pub type VariantOfImpl_8c94_GetValue_Lambda =
-    VariantOfImpl_GetValue_Lambda<variant_NumType_RefType, AggregateOfImpl_NumType_1_7ad2, MapImpl_Lambda_3383>;
-
-pub type VariantOfImpl_53a7_GetValue_Lambda = VariantOfImpl_GetValue_Lambda<
-    variant_GenericKind_u32,
-    ElementOfImpl_GenericKind,
-    InRangeImpl<u32>,
-    variant_ElementOfImplCorpusType_u32,
-    __tuple_impl_ae3b,
->;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_fd79_GetValue_Lambda {
-    pub this_: *const VariantOfImpl_fd79,
-    pub v: *const variant_00fe,
+pub struct VariantOfImplGetValueClosureFunctionType {
+    pub this_: *const VariantOfImplFunctionType,
+    pub v: *const VariantTupleVariantTupleVariantTupleListTuple,
 }
 
-impl VariantOfImpl_53a7_GetValue_Lambda {
+impl VariantOfImplGetValueClosureGenericKind {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_79_ab798(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> variant_GenericKind_u32 {
-        variant_GenericKind_u32::new_in_place_index_t_0(
-            in_place_index_0,
-            ElementOfImpl_GenericKind::GetValue(
-                get_0_3c26(&raw const (*(*this).this_).inner_),
-                *__Cr_get_T_1378_1c6b7::<ElementOfImplCorpusType, u32>((*this).v),
+    pub unsafe fn call_generic_kind(this: *const Self, i: integral_constant<usize>) -> VariantU32GenericKind {
+        VariantU32GenericKind::new_in_place_index_t(
+            IN_PLACE_INDEX_0,
+            ElementOfImplGenericKind::get_value(
+                get_t_0_tuple_2::<ElementOfImplGenericKind, InRangeImpl<u32>>(&raw const (*(*this).this_).inner),
+                *get_v_2::<ElementOfImplCorpusType, u32, UnionElementOfImplCorpusTypeU32, ElementOfImplCorpusType, 0>(
+                    (*this).v,
+                ),
             ),
         )
     }
 
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_79_16ca3(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> variant_GenericKind_u32 {
-        variant_GenericKind_u32::new_in_place_index_t_1(
-            in_place_index_1,
-            DomainBase_InRangeImpl_u32_u32::GetValue(
-                get_1_790e(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_u32_u32,
-                *__Cr_get_T_1378_7ec69::<ElementOfImplCorpusType, u32>((*this).v),
+    pub unsafe fn call_generic_kind_2(this: *const Self, i: integral_constant<usize>) -> VariantU32GenericKind {
+        VariantU32GenericKind::new_in_place_index_t_1(
+            IN_PLACE_INDEX_1,
+            DomainBaseU32InRangeImpl::get_value(
+                get_t_1_tuple_2::<ElementOfImplGenericKind, InRangeImpl<u32>>(&raw const (*(*this).this_).inner)
+                    as *const DomainBaseU32InRangeImpl,
+                *get_v_2::<ElementOfImplCorpusType, u32, UnionElementOfImplCorpusTypeU32, u32, 1>((*this).v),
             ),
         )
     }
 }
 
-impl VariantOfImpl_fd79_GetValue_Lambda {
+impl VariantOfImplGetValueClosureFunctionType {
     #[inline]
-    pub unsafe fn call_integral_constant_usize_0(
-        ret: *mut variant_FunctionType_a37b,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
+    pub unsafe fn call(ret: *mut VariantStructType, this: *const Self, i: integral_constant<usize>) {
         *ret = {
-            rt::temp!(t_1, FunctionType);
-            AggregateOfImpl_FunctionType_1_8b68::GetValue_tuple_4b37_ref(
-                t_1.p(),
-                get_0_77bb(&raw const (*(*this).this_).inner_),
-                get_0_5dc2((*this).v),
+            rt::temp!(t, FunctionType);
+            AggregateOfImplValType::get_value(
+                t.p(),
+                get_t_0_2::<
+                    AggregateOfImplValType,
+                    AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                    AggregateOfImplFieldTypeAggregateOfImpl,
+                >(&raw const (*(*this).this_).inner),
+                get_v::<
+                    VariantTupleVariantTupleVariantTupleListTuple,
+                    tuple_2<
+                        ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+                        ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+                    >,
+                    0,
+                >((*this).v),
             );
-            variant_FunctionType_a37b::new_0_FunctionType_dd09(in_place_index_0, t_1.live())
+            VariantStructType::new_0(IN_PLACE_INDEX_0, t.live())
         };
     }
 
     #[inline]
-    pub unsafe fn call_integral_constant_usize_1(
-        ret: *mut variant_FunctionType_a37b,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
+    pub unsafe fn call_2(ret: *mut VariantStructType, this: *const Self, i: integral_constant<usize>) {
         *ret = {
-            rt::temp!(t_1, StructType);
-            AggregateOfImpl_StructType_1_323a::GetValue_tuple_a178_ref(
-                t_1.p(),
-                get_1_fbf6(&raw const (*(*this).this_).inner_),
-                get_1_1c26((*this).v),
+            rt::temp!(t, StructType);
+            AggregateOfImplFieldTypeVectorSequenceContainerOfImpl::get_value(
+                t.p(),
+                get_t_1::<
+                    AggregateOfImplValType,
+                    AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                    AggregateOfImplFieldTypeAggregateOfImpl,
+                >(&raw const (*(*this).this_).inner),
+                get_v::<
+                    VariantTupleVariantTupleVariantTupleListTuple,
+                    tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
+                    1,
+                >((*this).v),
             );
-            variant_FunctionType_a37b::new_1_StructType_i32_StructType_0(in_place_index_1, t_1.live())
+            VariantStructType::new_1(IN_PLACE_INDEX_1, t.live())
         };
     }
 
     #[inline]
-    pub unsafe fn call_integral_constant_usize_2(
-        ret: *mut variant_FunctionType_a37b,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
-        *ret = variant_FunctionType_a37b::new_2_ArrayType_i32_ArrayType_0(
-            in_place_index_2,
-            &mut AggregateOfImpl_ArrayType_1_e6c3::GetValue_tuple_07ea_ref(
-                get_2_0a6d(&raw const (*(*this).this_).inner_),
-                get_2_5680((*this).v),
+    pub unsafe fn call_3(ret: *mut VariantStructType, this: *const Self, i: integral_constant<usize>) {
+        *ret = VariantStructType::new(
+            IN_PLACE_INDEX_2,
+            &mut AggregateOfImplFieldTypeAggregateOfImpl::get_value_tuple(
+                get_t_2_2::<
+                    AggregateOfImplValType,
+                    AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                    AggregateOfImplFieldTypeAggregateOfImpl,
+                >(&raw const (*(*this).this_).inner),
+                get_v::<
+                    VariantTupleVariantTupleVariantTupleListTuple,
+                    TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
+                    2,
+                >((*this).v),
             ),
         );
     }
 }
 
-impl VariantOfImpl_8c94_GetValue_Lambda {
+impl VariantOfImplGetValueClosureNumType {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_79_ba949(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> variant_NumType_RefType {
-        variant_NumType_RefType::new_0_NumType_i32_NumType_0(
-            in_place_index_0,
-            AggregateOfImpl_NumType_1_7ad2::GetValue_tuple_ElementOfImplCorpusType_ref(
-                get_0_9a9c(&raw const (*(*this).this_).inner_),
-                get_0_96e7((*this).v),
+    pub unsafe fn call_num_type(this: *const Self, i: integral_constant<usize>) -> VariantRefType {
+        VariantRefType::new_in_place_index_t_0(
+            IN_PLACE_INDEX_0,
+            AggregateOfImplValueType::get_value_tuple(
+                get_t_0_tuple_2::<AggregateOfImplValueType, MapImplNullability>(&raw const (*(*this).this_).inner),
+                get_v::<VariantElementOfImplCorpusTypeVariantTuple, tuple<usize>, 0>((*this).v),
             ),
         )
     }
 
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_79_432d0(
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) -> variant_NumType_RefType {
-        variant_NumType_RefType::new_1_RefType_i32_RefType_0(
-            in_place_index_1,
-            &mut MapImpl_Lambda_3383::GetValue(get_1_f4eb(&raw const (*(*this).this_).inner_), get_1_5b72((*this).v)),
+    pub unsafe fn call_num_type_2(this: *const Self, i: integral_constant<usize>) -> VariantRefType {
+        VariantRefType::new_in_place_index_t_1(
+            IN_PLACE_INDEX_1,
+            &mut MapImplNullability::get_value(
+                get_t_1_tuple_2::<AggregateOfImplValueType, MapImplNullability>(&raw const (*(*this).this_).inner),
+                get_v::<
+                    VariantElementOfImplCorpusTypeVariantTuple,
+                    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+                    1,
+                >((*this).v),
+            ),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_FromValue_Lambda<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
-    pub this_: *const VariantOfImpl<T, Inner0, Inner1, U, V>,
+pub struct VariantOfImplFromValueClosure<T, Inner0, Inner1, U = VariantElementOfImplCorpusTypeVariantTuple> {
+    pub this_: *const VariantOfImpl<T, Inner0, Inner1, U>,
     pub v: *const T,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1, U)>,
+    pub _of: std::marker::PhantomData<U>,
 }
-
-pub type VariantOfImpl_8c94_FromValue_Lambda =
-    VariantOfImpl_FromValue_Lambda<variant_NumType_RefType, AggregateOfImpl_NumType_1_7ad2, MapImpl_Lambda_3383>;
-
-pub type VariantOfImpl_53a7_FromValue_Lambda = VariantOfImpl_FromValue_Lambda<
-    variant_GenericKind_u32,
-    ElementOfImpl_GenericKind,
-    InRangeImpl<u32>,
-    variant_ElementOfImplCorpusType_u32,
-    __tuple_impl_ae3b,
->;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_fd79_FromValue_Lambda {
-    pub this_: *const VariantOfImpl_fd79,
-    pub v: *const variant_FunctionType_a37b,
+pub struct VariantOfImplFromValueClosureFunctionType {
+    pub this_: *const VariantOfImplFunctionType,
+    pub v: *const VariantStructType,
 }
 
-impl VariantOfImpl_53a7_FromValue_Lambda {
+impl VariantOfImplFromValueClosureGenericKind {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_87_e1afb(
+    pub unsafe fn call_generic_kind(
         this: *const Self,
-        I: integral_constant<usize>,
-    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_u32> {
-        let mut inner_value = ElementOfImpl_GenericKind::FromValue(
-            get_0_3c26(&raw const (*(*this).this_).inner_),
-            *__Cr_get_T_1378_1c6b7::<GenericKind, u32>((*this).v),
+        i: integral_constant<usize>,
+    ) -> optional<VariantU32ElementOfImplCorpusType> {
+        let mut inner_value = ElementOfImplGenericKind::from_value(
+            get_t_0_tuple_2::<ElementOfImplGenericKind, InRangeImpl<u32>>(&raw const (*(*this).this_).inner),
+            *get_v_2::<GenericKind, u32, UnionGenericKind, GenericKind, 0>((*this).v),
         );
-        if inner_value.__Cr_to_bool_const_b2e93() {
-            __Cr_optional_15d95::<variant_ElementOfImplCorpusType_u32>::__Cr_new_T_389_124fd(
-                variant_ElementOfImplCorpusType_u32::new_in_place_index_t_0(
-                    in_place_index_0,
-                    *__Cr_optional_15d95::<usize>::__Cr_op_deref_cb595(&raw mut inner_value),
+        if inner_value.to_bool() {
+            optional::<VariantU32ElementOfImplCorpusType>::from_v(
+                VariantU32ElementOfImplCorpusType::new_in_place_index_t(
+                    IN_PLACE_INDEX_0,
+                    *optional::<usize>::deref_mut_3(&raw mut inner_value),
                 ),
             )
         } else {
-            __Cr_optional_15d95::<variant_ElementOfImplCorpusType_u32>::__Cr_new_nullopt_t_7c9c5(nullopt)
+            optional::<VariantU32ElementOfImplCorpusType>::from_nullopt_t(NULLOPT)
         }
     }
 
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_87_ecc03(
+    pub unsafe fn call_generic_kind_2(
         this: *const Self,
-        I: integral_constant<usize>,
-    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_u32> {
-        let mut inner_value = DomainBase_InRangeImpl_u32_u32::FromValue(
-            get_1_790e(&raw const (*(*this).this_).inner_) as *const DomainBase_InRangeImpl_u32_u32,
-            *__Cr_get_T_1378_7ec69::<GenericKind, u32>((*this).v),
+        i: integral_constant<usize>,
+    ) -> optional<VariantU32ElementOfImplCorpusType> {
+        let mut inner_value = DomainBaseU32InRangeImpl::from_value(
+            get_t_1_tuple_2::<ElementOfImplGenericKind, InRangeImpl<u32>>(&raw const (*(*this).this_).inner)
+                as *const DomainBaseU32InRangeImpl,
+            *get_v_2::<GenericKind, u32, UnionGenericKind, u32, 1>((*this).v),
         );
-        if inner_value.__Cr_to_bool_const_b2e93() {
-            __Cr_optional_15d95::<variant_ElementOfImplCorpusType_u32>::__Cr_new_T_389_124fd(
-                variant_ElementOfImplCorpusType_u32::new_in_place_index_t_1(
-                    in_place_index_1,
-                    *__Cr_optional_15d95::<u32>::__Cr_op_deref_cb595(&raw mut inner_value),
+        if inner_value.to_bool() {
+            optional::<VariantU32ElementOfImplCorpusType>::from_v(
+                VariantU32ElementOfImplCorpusType::new_in_place_index_t_1(
+                    IN_PLACE_INDEX_1,
+                    *optional::<u32>::deref_mut_3(&raw mut inner_value),
                 ),
             )
         } else {
-            __Cr_optional_15d95::<variant_ElementOfImplCorpusType_u32>::__Cr_new_nullopt_t_7c9c5(nullopt)
+            optional::<VariantU32ElementOfImplCorpusType>::from_nullopt_t(NULLOPT)
         }
     }
 }
 
-impl VariantOfImpl_fd79_FromValue_Lambda {
+impl VariantOfImplFromValueClosureFunctionType {
     #[inline]
-    pub unsafe fn call_integral_constant_usize_0(
-        ret: *mut __Cr_optional_695cf<variant_00fe, __optional_move_base_d603>,
+    pub unsafe fn call(
+        ret: *mut optional_2<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+        >,
         this: *const Self,
-        I: integral_constant<usize>,
+        i: integral_constant<usize>,
     ) {
-        let mut inner_value = rt::room!(__Cr_optional_695cf<tuple_4b37, __optional_move_base_68d2>);
-        AggregateOfImpl_FunctionType_1_8b68::FromValue_FunctionType_ref(
+        let mut inner_value = rt::room!(OptionalElementOfImplCorpusTypeTupleVariantTupleListTuple);
+        AggregateOfImplValType::from_value::<VectorValTypeAllocator, MapImplNumTypeVariant>(
             &raw mut inner_value,
-            get_0_77bb(&raw const (*(*this).this_).inner_),
-            get_0_FunctionType_da84((*this).v),
+            get_t_0_2::<
+                AggregateOfImplValType,
+                AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                AggregateOfImplFieldTypeAggregateOfImpl,
+            >(&raw const (*(*this).this_).inner),
+            get_v::<VariantStructType, FunctionType, 0>((*this).v),
         );
         let _inner_value = rt::guard(&raw mut inner_value);
-        if __Cr_optional_695cf::<tuple_4b37, __optional_move_base_68d2>::__Cr_to_bool_const_a5a8d(
-            &raw const inner_value,
-        ) {
+        if OptionalElementOfImplCorpusTypeTupleVariantTupleListTuple::to_bool(&raw const inner_value) {
             {
-                rt::temp!(t_1, variant_00fe);
-                variant_00fe::ctor_0_942a(
-                    t_1.p(),
-                    in_place_index_0,
-                    __Cr_optional_695cf::<tuple_4b37, __optional_move_base_68d2>::__Cr_op_deref_a3bed(
-                        &raw mut inner_value,
-                    ),
+                rt::temp!(t, VariantTupleVariantTupleVariantTupleListTuple);
+                VariantTupleVariantTupleVariantTupleListTuple::construct_0(
+                    t.p(),
+                    IN_PLACE_INDEX_0,
+                    OptionalElementOfImplCorpusTypeTupleVariantTupleListTuple::deref_mut_6(&raw mut inner_value),
                 );
-                __Cr_optional_695cf::<variant_00fe, __optional_move_base_d603>::ctor_a633(ret, t_1.live());
+                optional_2::<
+                    VariantTupleVariantTupleVariantTupleListTuple,
+                    OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+                >::construct_from_v(ret, t.live());
             }
         } else {
-            *ret = __Cr_optional_695cf::<variant_00fe, __optional_move_base_d603>::__Cr_new_nullopt_t_77985(nullopt);
+            *ret = optional_2::<
+                VariantTupleVariantTupleVariantTupleListTuple,
+                OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+            >::from_nullopt_t(NULLOPT);
         }
     }
 
     #[inline]
-    pub unsafe fn call_integral_constant_usize_1(
-        ret: *mut __Cr_optional_695cf<variant_00fe, __optional_move_base_d603>,
+    pub unsafe fn call_2(
+        ret: *mut optional_2<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+        >,
         this: *const Self,
-        I: integral_constant<usize>,
+        i: integral_constant<usize>,
     ) {
-        let mut inner_value = rt::room!(optional_2a9b);
-        AggregateOfImpl_StructType_1_323a::FromValue_StructType_ref(
+        let mut inner_value = rt::room!(OptionalTupleVariantTupleVariantTupleListTuple);
+        AggregateOfImplFieldTypeVectorSequenceContainerOfImpl::from_value(
             &raw mut inner_value,
-            get_1_fbf6(&raw const (*(*this).this_).inner_),
-            get_1_FunctionType_2adc((*this).v),
+            get_t_1::<
+                AggregateOfImplValType,
+                AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                AggregateOfImplFieldTypeAggregateOfImpl,
+            >(&raw const (*(*this).this_).inner),
+            get_v::<VariantStructType, StructType, 1>((*this).v),
         );
         let _inner_value = rt::guard(&raw mut inner_value);
-        if optional_2a9b::__Cr_to_bool_const_a5a8d(&raw const inner_value) {
+        if OptionalTupleVariantTupleVariantTupleListTuple::to_bool(&raw const inner_value) {
             {
-                rt::temp!(t_1, variant_00fe);
-                variant_00fe::ctor_1_28e5(
-                    t_1.p(),
-                    in_place_index_1,
-                    optional_2a9b::__Cr_op_deref_a3bed(&raw mut inner_value),
+                rt::temp!(t, VariantTupleVariantTupleVariantTupleListTuple);
+                VariantTupleVariantTupleVariantTupleListTuple::construct_1(
+                    t.p(),
+                    IN_PLACE_INDEX_1,
+                    OptionalTupleVariantTupleVariantTupleListTuple::deref_mut_6(&raw mut inner_value),
                 );
-                __Cr_optional_695cf::<variant_00fe, __optional_move_base_d603>::ctor_a633(ret, t_1.live());
+                optional_2::<
+                    VariantTupleVariantTupleVariantTupleListTuple,
+                    OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+                >::construct_from_v(ret, t.live());
             }
         } else {
-            *ret = __Cr_optional_695cf::<variant_00fe, __optional_move_base_d603>::__Cr_new_nullopt_t_77985(nullopt);
+            *ret = optional_2::<
+                VariantTupleVariantTupleVariantTupleListTuple,
+                OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+            >::from_nullopt_t(NULLOPT);
         }
     }
 
     #[inline]
-    pub unsafe fn call_integral_constant_usize_2(
-        ret: *mut __Cr_optional_695cf<variant_00fe, __optional_move_base_d603>,
+    pub unsafe fn call_3(
+        ret: *mut optional_2<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+        >,
         this: *const Self,
-        I: integral_constant<usize>,
+        i: integral_constant<usize>,
     ) {
-        let mut inner_value = AggregateOfImpl_ArrayType_1_e6c3::FromValue_ArrayType_ref(
-            get_2_0a6d(&raw const (*(*this).this_).inner_),
-            get_2_FunctionType_dbe6((*this).v),
+        let mut inner_value = AggregateOfImplFieldTypeAggregateOfImpl::from_value_2::<
+            FieldType,
+            OptionalElementOfImplCorpusTypeTupleVariantTupleVariantTuple,
+        >(
+            get_t_2_2::<
+                AggregateOfImplValType,
+                AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                AggregateOfImplFieldTypeAggregateOfImpl,
+            >(&raw const (*(*this).this_).inner),
+            get_v::<VariantStructType, ArrayType, 2>((*this).v),
         );
-        if optional_de5d::__Cr_to_bool_const_47481(&raw const inner_value) {
-            __Cr_optional_695cf::<variant_00fe, __optional_move_base_d603>::ctor_a633(
+        if optional_2::<
+            TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
+            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleTuple,
+        >::to_bool_5(&raw const inner_value)
+        {
+            optional_2::<
+                VariantTupleVariantTupleVariantTupleListTuple,
+                OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+            >::construct_from_v(
                 ret,
-                &mut rt::scoped(variant_00fe::new_2_c8ba(
-                    in_place_index_2,
-                    optional_de5d::__Cr_op_deref_0ee0b(&raw mut inner_value),
+                &mut rt::scoped(VariantTupleVariantTupleVariantTupleListTuple::new(
+                    IN_PLACE_INDEX_2,
+                    optional_2::<
+                        TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
+                        OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleTuple,
+                    >::deref_mut_10(&raw mut inner_value),
                 ))
                 .0,
             );
         } else {
-            *ret = __Cr_optional_695cf::<variant_00fe, __optional_move_base_d603>::__Cr_new_nullopt_t_77985(nullopt);
+            *ret = optional_2::<
+                VariantTupleVariantTupleVariantTupleListTuple,
+                OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+            >::from_nullopt_t(NULLOPT);
         }
     }
 }
 
-impl VariantOfImpl_8c94_FromValue_Lambda {
+impl VariantOfImplFromValueClosureNumType {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_87_b17f3(
+    pub unsafe fn call_num_type(
         this: *const Self,
-        I: integral_constant<usize>,
-    ) -> __Cr_optional_695cf<variant_09ab, __optional_move_base_0f76> {
-        let mut inner_value = AggregateOfImpl_NumType_1_7ad2::FromValue_NumType_ref(
-            get_0_9a9c(&raw const (*(*this).this_).inner_),
-            get_0_NumType_RefType_1378((*this).v),
+        i: integral_constant<usize>,
+    ) -> optional_2<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>
+    {
+        let mut inner_value = AggregateOfImplValueType::from_value_2::<ValueType, optional<usize>>(
+            get_t_0_tuple_2::<AggregateOfImplValueType, MapImplNullability>(&raw const (*(*this).this_).inner),
+            get_v::<VariantRefType, NumType, 0>((*this).v),
         );
-        if inner_value.__Cr_to_bool_const_d0cc5() {
-            __Cr_optional_695cf::<variant_09ab, __optional_move_base_0f76>::__Cr_new_T_389_cfb17(
-                &mut variant_09ab::new_0_5270(
-                    in_place_index_0,
-                    *optional_tuple_ElementOfImplCorpusType::__Cr_op_deref_5f06d(&raw mut inner_value),
-                ),
-            )
+        if inner_value.to_bool_3() {
+            optional_2::<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>::from_v_3(&mut VariantElementOfImplCorpusTypeVariantTuple::new_0(IN_PLACE_INDEX_0, *OptionalElementOfImplCorpusTypeTuple::deref_mut_7(&raw mut inner_value)))
         } else {
-            __Cr_optional_695cf::<variant_09ab, __optional_move_base_0f76>::__Cr_new_nullopt_t_5c5bd(nullopt)
+            optional_2::<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>::from_nullopt_t(NULLOPT)
         }
     }
 
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_87_04c00(
+    pub unsafe fn call_num_type_2(
         this: *const Self,
-        I: integral_constant<usize>,
-    ) -> __Cr_optional_695cf<variant_09ab, __optional_move_base_0f76> {
-        let mut inner_value = MapImpl_Lambda_3383::FromValue(
-            get_1_f4eb(&raw const (*(*this).this_).inner_),
-            get_1_NumType_RefType((*this).v),
+        i: integral_constant<usize>,
+    ) -> optional_2<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>
+    {
+        let mut inner_value = MapImplNullability::from_value(
+            get_t_1_tuple_2::<AggregateOfImplValueType, MapImplNullability>(&raw const (*(*this).this_).inner),
+            get_v::<VariantRefType, RefType, 1>((*this).v),
         );
-        if __Cr_optional_695cf::<tuple_7caf, __optional_move_base_1756>::__Cr_to_bool_const_f2ef7(
-            &raw const inner_value,
-        ) {
-            __Cr_optional_695cf::<variant_09ab, __optional_move_base_0f76>::__Cr_new_T_389_cfb17(
-                &mut variant_09ab::new_1_9f6c(
-                    in_place_index_1,
-                    __Cr_optional_695cf::<tuple_7caf, __optional_move_base_1756>::__Cr_op_deref_b3fa7(
-                        &raw mut inner_value,
-                    ),
-                ),
-            )
+        if optional_2::<
+            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+            OptionalMoveBaseElementOfImplCorpusTypeVariantTuple,
+        >::to_bool_4(&raw const inner_value)
+        {
+            optional_2::<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>::from_v_3(&mut VariantElementOfImplCorpusTypeVariantTuple::new_1(IN_PLACE_INDEX_1, optional_2::<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant, OptionalMoveBaseElementOfImplCorpusTypeVariantTuple>::deref_mut_9(&raw mut inner_value)))
         } else {
-            __Cr_optional_695cf::<variant_09ab, __optional_move_base_0f76>::__Cr_new_nullopt_t_5c5bd(nullopt)
+            optional_2::<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>::from_nullopt_t(NULLOPT)
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_ValidateCorpusValue_Lambda<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
-    pub this_: *const VariantOfImpl<T, Inner0, Inner1, U, V>,
+pub struct VariantOfImplValidateCorpusValueClosure<T, Inner0, Inner1, U = VariantElementOfImplCorpusTypeVariantTuple> {
+    pub this_: *const VariantOfImpl<T, Inner0, Inner1, U>,
     pub corpus_value: *const U,
-    pub _of: std::marker::PhantomData<(T, Inner0, Inner1)>,
+    pub _of: std::marker::PhantomData<T>,
 }
-
-pub type VariantOfImpl_8c94_ValidateCorpusValue_Lambda = VariantOfImpl_ValidateCorpusValue_Lambda<
-    variant_NumType_RefType,
-    AggregateOfImpl_NumType_1_7ad2,
-    MapImpl_Lambda_3383,
->;
-
-pub type VariantOfImpl_53a7_ValidateCorpusValue_Lambda = VariantOfImpl_ValidateCorpusValue_Lambda<
-    variant_GenericKind_u32,
-    ElementOfImpl_GenericKind,
-    InRangeImpl<u32>,
-    variant_ElementOfImplCorpusType_u32,
-    __tuple_impl_ae3b,
->;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_fd79_ValidateCorpusValue_Lambda {
-    pub this_: *const VariantOfImpl_fd79,
-    pub corpus_value: *const variant_00fe,
+pub struct VariantOfImplValidateCorpusValueClosureFunctionType {
+    pub this_: *const VariantOfImplFunctionType,
+    pub corpus_value: *const VariantTupleVariantTupleVariantTupleListTuple,
 }
 
-impl VariantOfImpl_53a7_ValidateCorpusValue_Lambda {
+impl VariantOfImplValidateCorpusValueClosureGenericKind {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_106_ee353(
-        ret: *mut Status,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
+    pub unsafe fn call_generic_kind(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
         let mut s = rt::room!(Status);
-        ElementOfImpl_GenericKind::ValidateCorpusValue(
+        ElementOfImplGenericKind::validate_corpus_value(
             &raw mut s,
-            get_0_3c26(&raw const (*(*this).this_).inner_),
-            *__Cr_get_T_1378_1c6b7::<ElementOfImplCorpusType, u32>((*this).corpus_value),
+            get_t_0_tuple_2::<ElementOfImplGenericKind, InRangeImpl<u32>>(&raw const (*(*this).this_).inner),
+            *get_v_2::<ElementOfImplCorpusType, u32, UnionElementOfImplCorpusTypeU32, ElementOfImplCorpusType, 0>(
+                (*this).corpus_value,
+            ),
         );
         let _s = rt::guard(&raw mut s);
-        Prefix(
+        prefix(
             ret,
             &raw const s,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"Invalid value for variant domain".as_ptr(),
-                __size_: 32,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"Invalid value for variant domain".as_ptr(),
+                __size: 32,
                 _of: std::marker::PhantomData,
             },
         );
     }
 
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_106_ad942(
-        ret: *mut Status,
-        this: *const Self,
-        I: integral_constant<usize>,
-    ) {
+    pub unsafe fn call_generic_kind_2(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
         let mut s = rt::room!(Status);
-        InRangeImpl::<u32>::ValidateCorpusValue_u32_ref(
+        InRangeImpl::<u32>::validate_corpus_value(
             &raw mut s,
-            get_1_790e(&raw const (*(*this).this_).inner_),
-            __Cr_get_T_1378_7ec69::<ElementOfImplCorpusType, u32>((*this).corpus_value),
+            get_t_1_tuple_2::<ElementOfImplGenericKind, InRangeImpl<u32>>(&raw const (*(*this).this_).inner),
+            get_v_2::<ElementOfImplCorpusType, u32, UnionElementOfImplCorpusTypeU32, u32, 1>((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
-        Prefix(
+        prefix(
             ret,
             &raw const s,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"Invalid value for variant domain".as_ptr(),
-                __size_: 32,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"Invalid value for variant domain".as_ptr(),
+                __size: 32,
                 _of: std::marker::PhantomData,
             },
         );
     }
 }
 
-impl VariantOfImpl_fd79_ValidateCorpusValue_Lambda {
+impl VariantOfImplValidateCorpusValueClosureFunctionType {
     #[inline]
-    pub unsafe fn call_integral_constant_usize_0(ret: *mut Status, this: *const Self, I: integral_constant<usize>) {
+    pub unsafe fn call<T: Copy, U: Copy, const N: usize>(
+        ret: *mut Status,
+        this: *const Self,
+        i: integral_constant<usize>,
+    ) where
+        T: ValidateCorpusValue<U, (), (), (), (), ()>,
+        *const TupleStructTypeAggregateOfImpl: Get<
+                *const T,
+                N,
+                AggregateOfImplValType,
+                AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                AggregateOfImplFieldTypeAggregateOfImpl,
+            >,
+        __variant: GetAlt_2<
+                VariantTupleVariantTupleVariantTupleListTuple,
+                N,
+                U,
+                *const VariantTupleVariantTupleVariantTupleListTuple,
+            >,
+    {
         let mut s = rt::room!(Status);
-        AggregateOfImpl_FunctionType_1_8b68::ValidateCorpusValue_tuple_4b37_ref(
+        <T as ValidateCorpusValue<U, (), (), (), (), ()>>::validate_corpus_value(
             &raw mut s,
-            get_0_77bb(&raw const (*(*this).this_).inner_),
-            get_0_5dc2((*this).corpus_value),
+            <*const TupleStructTypeAggregateOfImpl as Get<
+                *const T,
+                N,
+                AggregateOfImplValType,
+                AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+                AggregateOfImplFieldTypeAggregateOfImpl,
+            >>::get(&raw const (*(*this).this_).inner),
+            get_v::<VariantTupleVariantTupleVariantTupleListTuple, U, N>((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
-        Prefix(
+        prefix(
             ret,
             &raw const s,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"Invalid value for variant domain".as_ptr(),
-                __size_: 32,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_integral_constant_usize_1(ret: *mut Status, this: *const Self, I: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        AggregateOfImpl_StructType_1_323a::ValidateCorpusValue_tuple_a178_ref(
-            &raw mut s,
-            get_1_fbf6(&raw const (*(*this).this_).inner_),
-            get_1_1c26((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        Prefix(
-            ret,
-            &raw const s,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"Invalid value for variant domain".as_ptr(),
-                __size_: 32,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_integral_constant_usize_2(ret: *mut Status, this: *const Self, I: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        AggregateOfImpl_ArrayType_1_e6c3::ValidateCorpusValue_tuple_07ea_ref(
-            &raw mut s,
-            get_2_0a6d(&raw const (*(*this).this_).inner_),
-            get_2_5680((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        Prefix(
-            ret,
-            &raw const s,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"Invalid value for variant domain".as_ptr(),
-                __size_: 32,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"Invalid value for variant domain".as_ptr(),
+                __size: 32,
                 _of: std::marker::PhantomData,
             },
         );
     }
 }
 
-impl VariantOfImpl_8c94_ValidateCorpusValue_Lambda {
+impl VariantOfImplValidateCorpusValueClosureNumType {
     #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_0_integral_constant_usize_0_const_106_8bd6a(
+    pub unsafe fn call<T: Copy, U: Copy, const N: usize>(
         ret: *mut Status,
         this: *const Self,
-        I: integral_constant<usize>,
-    ) {
+        i: integral_constant<usize>,
+    ) where
+        T: ValidateCorpusValue<U, (), (), (), (), ()>,
+        *const tuple_2<AggregateOfImplValueType, MapImplNullability>:
+            Get_2<*const T, N, AggregateOfImplValueType, MapImplNullability>,
+        AccessBase: GetAlt_18<
+                ElementOfImplCorpusType,
+                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+                UnionElementOfImplCorpusTypeTuple0,
+                N,
+                U,
+                *const ImplElementOfImplCorpusTypeTuple,
+            >,
+    {
         let mut s = rt::room!(Status);
-        AggregateOfImpl_NumType_1_7ad2::ValidateCorpusValue_tuple_ElementOfImplCorpusType_ref(
+        <T as ValidateCorpusValue<U, (), (), (), (), ()>>::validate_corpus_value(
             &raw mut s,
-            get_0_9a9c(&raw const (*(*this).this_).inner_),
-            get_0_96e7((*this).corpus_value),
+            <*const tuple_2<AggregateOfImplValueType, MapImplNullability> as Get_2<
+                *const T,
+                N,
+                AggregateOfImplValueType,
+                MapImplNullability,
+            >>::get(&raw const (*(*this).this_).inner),
+            get_v::<VariantElementOfImplCorpusTypeVariantTuple, U, N>((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
-        Prefix(
+        prefix(
             ret,
             &raw const s,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"Invalid value for variant domain".as_ptr(),
-                __size_: 32,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"Invalid value for variant domain".as_ptr(),
+                __size: 32,
                 _of: std::marker::PhantomData,
             },
         );
     }
+}
 
-    #[inline]
-    pub unsafe fn internal_call_integral_constant_usize_1_integral_constant_usize_1_const_106_bc3bf(
+impl rt::Destroy for VariantOfImplGenericKind {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut VariantOfImplGenericKind) { VariantOfImplGenericKind::destroy(this) }
+}
+
+impl rt::Destroy for VariantOfImplFunctionType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut VariantOfImplFunctionType) { VariantOfImplFunctionType::destroy(this) }
+}
+
+impl rt::Destroy for VariantOfImplNumType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut VariantOfImplNumType) { VariantOfImplNumType::destroy(this) }
+}
+
+impl Init<VariantU32ElementOfImplCorpusType> for VariantOfImplGenericKind {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> VariantU32ElementOfImplCorpusType {
+        VariantOfImplGenericKind::init(this, prng)
+    }
+}
+
+impl domain_core::Init<VariantTupleVariantTupleVariantTupleListTuple, (), ()> for VariantOfImplFunctionType {
+    #[inline(always)]
+    unsafe fn init(ret: *mut VariantTupleVariantTupleVariantTupleListTuple, this: *mut Self, prng: BitGenRef) {
+        VariantOfImplFunctionType::init(ret, this, prng)
+    }
+}
+
+impl Init<VariantElementOfImplCorpusTypeVariantTuple> for VariantOfImplNumType {
+    #[inline(always)]
+    unsafe fn init(this: *mut Self, prng: BitGenRef) -> VariantElementOfImplCorpusTypeVariantTuple {
+        VariantOfImplNumType::init(this, prng)
+    }
+}
+
+pub type VariantOfImplInitClosureNumType =
+    VariantOfImplInitClosure<VariantRefType, AggregateOfImplValueType, MapImplNullability>;
+
+pub type VariantOfImplInitClosureGenericKind = VariantOfImplInitClosure<
+    VariantU32GenericKind,
+    ElementOfImplGenericKind,
+    InRangeImpl<u32>,
+    VariantU32ElementOfImplCorpusType,
+>;
+
+impl<U: Copy, T: Copy, Inner0: Copy, Inner1: Copy, V: Copy> Call_2<U, V, 0>
+    for VariantOfImplInitClosure<T, Inner0, Inner1, U>
+where
+    U: New_3<0, V, V>,
+    Inner0: Init<V>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> U {
+        VariantOfImplInitClosure::<T, Inner0, Inner1, U>::call::<V>(this, i)
+    }
+}
+
+impl Call_3<VariantTupleVariantTupleVariantTupleListTuple, (), (), (), 0> for VariantOfImplInitClosureFunctionType {
+    #[inline(always)]
+    unsafe fn call(
+        ret: *mut VariantTupleVariantTupleVariantTupleListTuple,
+        this: *const Self,
+        i: integral_constant<usize>,
+    ) {
+        VariantOfImplInitClosureFunctionType::call(ret, this, i)
+    }
+}
+
+impl Mutate<VariantU32ElementOfImplCorpusType, (), (), (), ()> for VariantOfImplGenericKind {
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut VariantU32ElementOfImplCorpusType,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        VariantOfImplGenericKind::mutate(this, val, prng, metadata, only_shrink)
+    }
+}
+
+impl Mutate<VariantTupleVariantTupleVariantTupleListTuple, (), (), (), ()> for VariantOfImplFunctionType {
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut VariantTupleVariantTupleVariantTupleListTuple,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        VariantOfImplFunctionType::mutate(this, val, prng, metadata, only_shrink)
+    }
+}
+
+impl Mutate<VariantElementOfImplCorpusTypeVariantTuple, (), (), (), ()> for VariantOfImplNumType {
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut VariantElementOfImplCorpusTypeVariantTuple,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        VariantOfImplNumType::mutate(this, val, prng, metadata, only_shrink)
+    }
+}
+
+pub type VariantOfImplMutateClosureNumType =
+    VariantOfImplMutateClosure<VariantRefType, AggregateOfImplValueType, MapImplNullability>;
+
+pub type VariantOfImplMutateClosureGenericKind = VariantOfImplMutateClosure<
+    VariantU32GenericKind,
+    ElementOfImplGenericKind,
+    InRangeImpl<u32>,
+    VariantU32ElementOfImplCorpusType,
+>;
+
+impl<T: Copy, U: Copy, const N: usize>
+    Call_9<T, U, (), (), 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), N>
+    for VariantOfImplMutateClosureGenericKind
+where
+    T: Mutate<U, (), (), (), ()>,
+    *mut TupleU32InRangeImplGenericKind: Get_2<*mut T, N, ElementOfImplGenericKind, InRangeImpl<u32>>,
+    AccessBase: GetAlt<
+            ElementOfImplCorpusType,
+            u32,
+            CopyAssignmentU32ElementOfImplCorpusType,
+            N,
+            U,
+            *mut ImplElementOfImplCorpusTypeU32,
+            (),
+            0,
+        >,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) {
+        VariantOfImplMutateClosureGenericKind::call::<T, U, N>(this, i)
+    }
+}
+
+impl<T: Copy, U: Copy, const N: usize> Call_13<T, U, (), (), 0, (), (), (), N>
+    for VariantOfImplMutateClosureFunctionType
+where
+    T: Mutate<U, (), (), (), ()>,
+    *mut TupleStructTypeAggregateOfImpl: Get<
+            *mut T,
+            N,
+            AggregateOfImplValType,
+            AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+            AggregateOfImplFieldTypeAggregateOfImpl,
+        >,
+    __variant: GetAlt_3<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            N,
+            U,
+            *mut VariantTupleVariantTupleVariantTupleListTuple,
+            (),
+            (),
+            0,
+        >,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) {
+        VariantOfImplMutateClosureFunctionType::call::<T, U, N>(this, i)
+    }
+}
+
+impl<T: Copy, U: Copy, const N: usize>
+    Call_9<T, U, (), (), 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), N>
+    for VariantOfImplMutateClosureNumType
+where
+    T: Mutate<U, (), (), (), ()>,
+    *mut tuple_2<AggregateOfImplValueType, MapImplNullability>:
+        Get_2<*mut T, N, AggregateOfImplValueType, MapImplNullability>,
+    AccessBase: GetAlt<
+            tuple<usize>,
+            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+            CopyAssignmentElementOfImplCorpusTypeVariantTuple,
+            N,
+            U,
+            *mut ImplElementOfImplCorpusTypeTuple,
+            (),
+            0,
+        >,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) {
+        VariantOfImplMutateClosureNumType::call::<T, U, N>(this, i)
+    }
+}
+
+impl<Inner0: Copy, Inner1: Copy, T: Copy, U: Copy> GetPrinter<VariantPrinter<Inner0, Inner1>>
+    for VariantOfImpl<T, Inner0, Inner1, U>
+{
+    #[inline(always)]
+    unsafe fn get_printer(this: *const Self) -> VariantPrinter<Inner0, Inner1> {
+        VariantOfImpl::<T, Inner0, Inner1, U>::get_printer(this)
+    }
+}
+
+impl GetPrinter<VariantPrinterFunctionType> for VariantOfImplFunctionType {
+    #[inline(always)]
+    unsafe fn get_printer(this: *const Self) -> VariantPrinterFunctionType {
+        VariantOfImplFunctionType::get_printer(this)
+    }
+}
+
+impl GetValue<VariantU32ElementOfImplCorpusType, VariantU32GenericKind, ()> for VariantOfImplGenericKind {
+    #[inline(always)]
+    unsafe fn get_value(this: *const Self, v: *const VariantU32ElementOfImplCorpusType) -> VariantU32GenericKind {
+        VariantOfImplGenericKind::get_value(this, v)
+    }
+}
+
+impl domain_core::GetValue<VariantStructType, VariantTupleVariantTupleVariantTupleListTuple, ()>
+    for VariantOfImplFunctionType
+{
+    #[inline(always)]
+    unsafe fn get_value(
+        ret: *mut VariantStructType,
+        this: *const Self,
+        v: *const VariantTupleVariantTupleVariantTupleListTuple,
+    ) {
+        VariantOfImplFunctionType::get_value(ret, this, v)
+    }
+}
+
+impl GetValue<VariantElementOfImplCorpusTypeVariantTuple, VariantRefType, ()> for VariantOfImplNumType {
+    #[inline(always)]
+    unsafe fn get_value(this: *const Self, v: *const VariantElementOfImplCorpusTypeVariantTuple) -> VariantRefType {
+        VariantOfImplNumType::get_value(this, v)
+    }
+}
+
+pub type VariantOfImplGetValueClosureNumType =
+    VariantOfImplGetValueClosure<VariantRefType, AggregateOfImplValueType, MapImplNullability>;
+
+pub type VariantOfImplGetValueClosureGenericKind = VariantOfImplGetValueClosure<
+    VariantU32GenericKind,
+    ElementOfImplGenericKind,
+    InRangeImpl<u32>,
+    VariantU32ElementOfImplCorpusType,
+>;
+
+impl Call_2<VariantU32GenericKind, (), 0> for VariantOfImplGetValueClosureGenericKind {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> VariantU32GenericKind {
+        VariantOfImplGetValueClosureGenericKind::call_generic_kind(this, i)
+    }
+}
+
+impl Call_3<VariantStructType, (), (), (), 0> for VariantOfImplGetValueClosureFunctionType {
+    #[inline(always)]
+    unsafe fn call(ret: *mut VariantStructType, this: *const Self, i: integral_constant<usize>) {
+        VariantOfImplGetValueClosureFunctionType::call(ret, this, i)
+    }
+}
+
+impl Call_2<VariantRefType, (), 0> for VariantOfImplGetValueClosureNumType {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> VariantRefType {
+        VariantOfImplGetValueClosureNumType::call_num_type(this, i)
+    }
+}
+
+impl FromValue<VariantU32GenericKind, ElementOfImplCorpusType, u32, UnionElementOfImplCorpusTypeU32>
+    for VariantOfImplGenericKind
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        this: *const Self,
+        v: *const VariantU32GenericKind,
+    ) -> optional<VariantU32ElementOfImplCorpusType> {
+        VariantOfImplGenericKind::from_value(this, v)
+    }
+}
+
+impl FromValue_6<VariantTupleVariantTupleVariantTupleListTuple, VariantStructType> for VariantOfImplFunctionType {
+    #[inline(always)]
+    unsafe fn from_value(
+        ret: *mut optional_2<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+        >,
+        this: *const Self,
+        v: *const VariantStructType,
+    ) {
+        VariantOfImplFunctionType::from_value(ret, this, v)
+    }
+}
+
+impl
+    FromValue_2<
+        VariantRefType,
+        optional_2<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>,
+        (),
+        (),
+    > for VariantOfImplNumType
+{
+    #[inline(always)]
+    unsafe fn from_value(
+        this: *const Self,
+        v: *const VariantRefType,
+    ) -> optional_2<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>
+    {
+        VariantOfImplNumType::from_value(this, v)
+    }
+}
+
+pub type VariantOfImplFromValueClosureNumType =
+    VariantOfImplFromValueClosure<VariantRefType, AggregateOfImplValueType, MapImplNullability>;
+
+pub type VariantOfImplFromValueClosureGenericKind = VariantOfImplFromValueClosure<
+    VariantU32GenericKind,
+    ElementOfImplGenericKind,
+    InRangeImpl<u32>,
+    VariantU32ElementOfImplCorpusType,
+>;
+
+impl Call_2<optional<VariantU32ElementOfImplCorpusType>, (), 0> for VariantOfImplFromValueClosureGenericKind {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, i: integral_constant<usize>) -> optional<VariantU32ElementOfImplCorpusType> {
+        VariantOfImplFromValueClosureGenericKind::call_generic_kind(this, i)
+    }
+}
+
+impl
+    Call_3<
+        optional_2<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+        >,
+        (),
+        (),
+        (),
+        0,
+    > for VariantOfImplFromValueClosureFunctionType
+{
+    #[inline(always)]
+    unsafe fn call(
+        ret: *mut optional_2<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleListTupleVariant,
+        >,
+        this: *const Self,
+        i: integral_constant<usize>,
+    ) {
+        VariantOfImplFromValueClosureFunctionType::call(ret, this, i)
+    }
+}
+
+impl
+    Call_2<
+        optional_2<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>,
+        (),
+        0,
+    > for VariantOfImplFromValueClosureNumType
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        i: integral_constant<usize>,
+    ) -> optional_2<VariantElementOfImplCorpusTypeVariantTuple, OptionalMoveBaseElementOfImplCorpusTypeTupleVariant>
+    {
+        VariantOfImplFromValueClosureNumType::call_num_type(this, i)
+    }
+}
+
+impl<V: Copy, T: Copy, Inner0: Copy, Inner1: Copy, U: Copy> ParseCorpus_2<V> for VariantOfImpl<T, Inner0, Inner1, U>
+where
+    V: New<nullopt_t, false, (), (), (), false>,
+    SwitchClosure<2, ParseWithDomainVariantClosure<Inner0, Inner1, U>>:
+        Call<*const Option<unsafe fn(*mut ParseWithDomainVariantClosure<Inner0, Inner1, U>) -> V>, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> V {
+        VariantOfImpl::<T, Inner0, Inner1, U>::parse_corpus::<V>(this, obj)
+    }
+}
+
+impl<U: Copy, T: Copy, Inner0: Copy, Inner1: Copy> SerializeCorpus<U, ()> for VariantOfImpl<T, Inner0, Inner1, U>
+where
+    *mut IRObject: SerializeWithDomainVariant<Inner0, Inner1, U>,
+{
+    #[inline(always)]
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const U) {
+        VariantOfImpl::<T, Inner0, Inner1, U>::serialize_corpus(ret, this, v)
+    }
+}
+
+impl ValidateCorpusValue<VariantU32ElementOfImplCorpusType, (), (), (), (), ()> for VariantOfImplGenericKind {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(
         ret: *mut Status,
         this: *const Self,
-        I: integral_constant<usize>,
+        corpus_value: *const VariantU32ElementOfImplCorpusType,
     ) {
-        let mut s = rt::room!(Status);
-        MapImpl_Lambda_3383::ValidateCorpusValue(
-            &raw mut s,
-            get_1_f4eb(&raw const (*(*this).this_).inner_),
-            get_1_5b72((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        Prefix(
-            ret,
-            &raw const s,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"Invalid value for variant domain".as_ptr(),
-                __size_: 32,
-                _of: std::marker::PhantomData,
-            },
-        );
+        VariantOfImplGenericKind::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<VariantTupleVariantTupleVariantTupleListTuple, (), (), (), (), ()>
+    for VariantOfImplFunctionType
+{
+    #[inline(always)]
+    unsafe fn validate_corpus_value(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const VariantTupleVariantTupleVariantTupleListTuple,
+    ) {
+        VariantOfImplFunctionType::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+impl ValidateCorpusValue<VariantElementOfImplCorpusTypeVariantTuple, (), (), (), (), ()> for VariantOfImplNumType {
+    #[inline(always)]
+    unsafe fn validate_corpus_value(
+        ret: *mut Status,
+        this: *const Self,
+        corpus_value: *const VariantElementOfImplCorpusTypeVariantTuple,
+    ) {
+        VariantOfImplNumType::validate_corpus_value(ret, this, corpus_value)
+    }
+}
+
+pub type VariantOfImplValidateCorpusValueClosureNumType =
+    VariantOfImplValidateCorpusValueClosure<VariantRefType, AggregateOfImplValueType, MapImplNullability>;
+
+pub type VariantOfImplValidateCorpusValueClosureGenericKind = VariantOfImplValidateCorpusValueClosure<
+    VariantU32GenericKind,
+    ElementOfImplGenericKind,
+    InRangeImpl<u32>,
+    VariantU32ElementOfImplCorpusType,
+>;
+
+impl Call_4<Status, (), (), 0> for VariantOfImplValidateCorpusValueClosureGenericKind {
+    #[inline(always)]
+    unsafe fn call(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
+        VariantOfImplValidateCorpusValueClosureGenericKind::call_generic_kind_2(ret, this, i)
+    }
+}
+
+impl<T: Copy, U: Copy, const N: usize> Call_3<Status, T, U, (), N>
+    for VariantOfImplValidateCorpusValueClosureFunctionType
+where
+    T: ValidateCorpusValue<U, (), (), (), (), ()>,
+    *const TupleStructTypeAggregateOfImpl: Get<
+            *const T,
+            N,
+            AggregateOfImplValType,
+            AggregateOfImplFieldTypeVectorSequenceContainerOfImpl,
+            AggregateOfImplFieldTypeAggregateOfImpl,
+        >,
+    __variant: GetAlt_2<
+            VariantTupleVariantTupleVariantTupleListTuple,
+            N,
+            U,
+            *const VariantTupleVariantTupleVariantTupleListTuple,
+        >,
+{
+    #[inline(always)]
+    unsafe fn call(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
+        VariantOfImplValidateCorpusValueClosureFunctionType::call::<T, U, N>(ret, this, i)
+    }
+}
+
+impl<T: Copy, U: Copy, const N: usize> Call_4<Status, T, U, N> for VariantOfImplValidateCorpusValueClosureNumType
+where
+    T: ValidateCorpusValue<U, (), (), (), (), ()>,
+    *const tuple_2<AggregateOfImplValueType, MapImplNullability>:
+        Get_2<*const T, N, AggregateOfImplValueType, MapImplNullability>,
+    AccessBase: GetAlt_18<
+            ElementOfImplCorpusType,
+            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
+            UnionElementOfImplCorpusTypeTuple0,
+            N,
+            U,
+            *const ImplElementOfImplCorpusTypeTuple,
+        >,
+{
+    #[inline(always)]
+    unsafe fn call(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
+        VariantOfImplValidateCorpusValueClosureNumType::call::<T, U, N>(ret, this, i)
     }
 }

@@ -9,36 +9,25 @@
 //
 // From third_party/libc++/src/include/set
 
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{
-    __tree_const_iterator_string_3d7e, __tree_string_less_allocator_string, __tree_u32_less_u32_allocator_u32,
-};
-use crate::lib::__utility::pair::pair;
-use crate::lib::set::{set_string_less, set_u32};
+use crate::lib::set::SetStringVoid;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
+use crate::lib::tree::{TreeConstIteratorStringBasicString, TreeI8CharTraitsVoid, TreeIteratorI8CharTraits};
+use crate::lib::utility::pair;
 
-impl set_string_less {
+impl SetStringVoid {
     // modifiers:
 
     #[inline]
-    pub unsafe fn emplace_string_view_ref(
+    pub unsafe fn emplace(
         this: *mut Self,
-        __args: *mut basic_string_view<i8, char_traits_i8>,
-    ) -> pair<__tree_const_iterator_string_3d7e, bool> {
-        pair::<__tree_const_iterator_string_3d7e, bool>::__Cr_new_T_185_989d9(
-            __tree_string_less_allocator_string::__emplace_unique_string_view_ref(&raw mut (*this).__tree_, __args),
+        __args: *mut basic_string_view<i8, CharTraitsI8>,
+    ) -> pair<TreeConstIteratorStringBasicString, bool> {
+        pair::<TreeConstIteratorStringBasicString, bool>::from_pair_move::<TreeIteratorI8CharTraits>(
+            TreeI8CharTraitsVoid::__emplace_unique_9::<
+                basic_string_view<i8, CharTraitsI8>,
+                *mut basic_string_view<i8, CharTraitsI8>,
+            >(&raw mut (*this).__tree, __args),
         )
-    }
-}
-
-impl set_u32 {
-    #[inline]
-    pub unsafe fn insert___wrap_iter_u32_ptr(
-        this: *mut Self,
-        __first: __wrap_iter<*mut u32>,
-        __last: __wrap_iter<*mut u32>,
-    ) {
-        __tree_u32_less_u32_allocator_u32::__insert_range_unique_bb9b(&raw mut (*this).__tree_, __first, __last);
     }
 }

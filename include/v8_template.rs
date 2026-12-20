@@ -10,21 +10,35 @@ use crate::include::v8_function_callback::PropertyCallbackInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_object::{PropertyAttribute, PropertyDescriptor};
-use crate::include::v8_primitive::{Boolean, Integer, Name, String_, new_string_type};
+use crate::include::v8_primitive::{Boolean, Integer, Name, NewStringType, String};
 use crate::include::v8_value::Value;
 
-pub type Intrinsic = u32;
-pub const kArrayProto_entries: Intrinsic = 0;
-pub const kArrayProto_forEach: Intrinsic = 1;
-pub const kArrayProto_keys: Intrinsic = 2;
-pub const kArrayProto_values: Intrinsic = 3;
-pub const kArrayPrototype: Intrinsic = 4;
-pub const kAsyncIteratorPrototype: Intrinsic = 5;
-pub const kErrorPrototype: Intrinsic = 6;
-pub const kIteratorPrototype: Intrinsic = 7;
-pub const kMapIteratorPrototype: Intrinsic = 8;
-pub const kObjProto_valueOf: Intrinsic = 9;
-pub const kSetIteratorPrototype: Intrinsic = 10;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Intrinsic {
+    ArrayProto_entries,
+    ArrayProto_forEach,
+    ArrayProto_keys,
+    ArrayProto_values,
+    ArrayPrototype,
+    AsyncIteratorPrototype,
+    ErrorPrototype,
+    IteratorPrototype,
+    MapIteratorPrototype,
+    ObjProto_valueOf,
+    SetIteratorPrototype,
+}
+
+impl Intrinsic {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn intrinsic(number: u32) -> Self {
+        if !matches!(number, 0..=10) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
 
 /// *
 /// The superclass of object and function templates.
@@ -34,22 +48,29 @@ pub struct Template {
     pub _empty: u8,
 }
 
-/// *
-/// Interceptor callbacks use this value to indicate whether the request was
-/// intercepted or not.
-///
-/// The values for constants and type are chosen this way for better
-/// performance.
-pub type Intercepted = u32;
-pub mod intercepted {
-    pub const kNo: u32 = 1;
-    pub const kYes: u32 = 0;
+impl Intercepted {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn intercepted(number: u32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
-pub type ConstructorBehavior = i32;
-pub mod constructor_behavior {
-    pub const kThrow: i32 = 0;
-    pub const kAllow: i32 = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Intercepted {
+    No = 1,
+    Yes = 0,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ConstructorBehavior {
+    Throw,
+    Allow,
 }
 
 /// *
@@ -80,23 +101,23 @@ pub mod constructor_behavior {
 ///   v8::Local<v8::FunctionTemplate> t = v8::FunctionTemplate::New(isolate);
 ///   t->Set(isolate, "func_property", v8::Number::New(isolate, 1));
 ///
-///   v8::Local<v8::Template> proto_t = t->PrototypeTemplate();
+///   v8::Local<v8::Template> proto_t = t->prototype_template();
 ///   proto_t->Set(isolate,
 ///                "proto_method",
 ///                v8::FunctionTemplate::New(isolate, InvokeCallback));
 ///   proto_t->Set(isolate, "proto_const", v8::Number::New(isolate, 2));
 ///
-///   v8::Local<v8::ObjectTemplate> instance_t = t->InstanceTemplate();
-///   instance_t->SetNativeDataProperty(
-///       String::NewFromUtf8Literal(isolate, "instance_accessor"),
+///   v8::Local<v8::ObjectTemplate> instance_t = t->instance_template();
+///   instance_t->set_native_data_property(
+///       String::new_from_utf8_literal(isolate, "instance_accessor"),
 ///       InstanceAccessorCallback);
-///   instance_t->SetHandler(
+///   instance_t->set_handler(
 ///       NamedPropertyHandlerConfiguration(PropertyHandlerCallback));
-///   instance_t->Set(String::NewFromUtf8Literal(isolate, "instance_property"),
+///   instance_t->Set(String::new_from_utf8_literal(isolate, "instance_property"),
 ///                   Number::New(isolate, 3));
 ///
-///   v8::Local<v8::Function> function = t->GetFunction();
-///   v8::Local<v8::Object> instance = function->NewInstance();
+///   v8::Local<v8::Function> function = t->get_function();
+///   v8::Local<v8::Object> instance = function->new_instance();
 /// \endcode
 ///
 /// Let's use "function" as the JS variable name of the function object
@@ -140,8 +161,8 @@ pub mod constructor_behavior {
 ///  Local<FunctionTemplate> child = FunctionTemplate::New();
 ///  child->Inherit(parent);
 ///
-///  Local<Function> child_function = child->GetFunction();
-///  Local<Object> child_instance = child_function->NewInstance();
+///  Local<Function> child_function = child->get_function();
+///  Local<Object> child_instance = child_function->new_instance();
 /// \endcode
 ///
 /// The Child function and Child instance will have the following
@@ -171,60 +192,57 @@ pub type PropertyHandlerFlags = i32;
 pub mod property_handler_flags {
     /// *
     /// None.
-    pub const kNone: i32 = 0;
+    pub const NONE: i32 = 0;
     /// *
     /// Will not call into interceptor for properties on the receiver or prototype
     /// chain, i.e., only call into interceptor for properties that do not exist.
     /// Currently only valid for named interceptors.
-    pub const kNonMasking: i32 = 1;
+    pub const NON_MASKING: i32 = 1;
     /// *
     /// Will not call into interceptor for symbol lookup.  Only meaningful for
     /// named interceptors.
-    pub const kOnlyInterceptStrings: i32 = 1 << 1;
+    pub const ONLY_INTERCEPT_STRINGS: i32 = 1 << 1;
     /// *
     /// The getter, query, enumerator callbacks do not produce side effects.
-    pub const kHasNoSideEffect: i32 = 1 << 2;
+    pub const HAS_NO_SIDE_EFFECT: i32 = 1 << 2;
     /// *
-    /// The interceptor may return non-configurable (PropertyAttribute::DontDelete)
+    /// The interceptor may return non-configurable (PropertyAttribute::DONT_DELETE)
     /// properties. When set on a global object's interceptor, it will be consulted
-    /// during HasRestrictedGlobalProperty checks for lexical declarations.
-    pub const kHasDontDeleteProperty: i32 = 1 << 3;
+    /// during has_restricted_global_property checks for lexical declarations.
+    pub const HAS_DONT_DELETE_PROPERTY: i32 = 1 << 3;
     /// *
     /// This flag is used to distinguish which callbacks were provided -
     /// GenericNamedPropertyXXXCallback (old signature) or
     /// NamedPropertyXXXCallback (new signature).
     /// DO NOT use this flag, it'll be removed once embedders migrate to new
     /// callbacks signatures.
-    pub const kInternalNewCallbacksSignatures: i32 = 1 << 10;
+    pub const INTERNAL_NEW_CALLBACKS_SIGNATURES: i32 = 1 << 10;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamedPropertyHandlerConfiguration {
-    pub getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-    pub setter: Option<unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-    pub query: Option<unsafe fn(usize, *const PropertyCallbackInfo<Integer>) -> Intercepted>,
-    pub deleter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
+    pub getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
+    pub setter: Option<unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+    pub query: Option<unsafe fn(usize, *const PropertyCallbackInfo<Integer>) -> u32>,
+    pub deleter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
     pub enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
-    pub definer:
-        Option<unsafe fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-    pub descriptor: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> Intercepted>,
+    pub definer: Option<unsafe fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
+    pub descriptor: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
     pub data: Local<Data>,
     pub flags: PropertyHandlerFlags,
 }
 
 impl NamedPropertyHandlerConfiguration {
     #[inline]
-    pub unsafe fn new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-        getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-        setter: Option<unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-        query: Option<unsafe fn(usize, *const PropertyCallbackInfo<Integer>) -> Intercepted>,
-        deleter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
+    pub unsafe fn with_definer_and_descriptor(
+        getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
+        setter: Option<unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        query: Option<unsafe fn(usize, *const PropertyCallbackInfo<Integer>) -> u32>,
+        deleter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
-        definer: Option<
-            unsafe fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted,
-        >,
-        descriptor: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> Intercepted>,
+        definer: Option<unsafe fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        descriptor: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
         data: Local<Data>,
         flags: PropertyHandlerFlags,
     ) -> Self {
@@ -233,10 +251,10 @@ impl NamedPropertyHandlerConfiguration {
 
     #[inline]
     pub unsafe fn new(
-        getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-        setter: Option<unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-        query: Option<unsafe fn(usize, *const PropertyCallbackInfo<Integer>) -> Intercepted>,
-        deleter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
+        getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
+        setter: Option<unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        query: Option<unsafe fn(usize, *const PropertyCallbackInfo<Integer>) -> u32>,
+        deleter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
         data: Local<Data>,
         flags: PropertyHandlerFlags,
@@ -245,15 +263,13 @@ impl NamedPropertyHandlerConfiguration {
     }
 
     #[inline]
-    pub unsafe fn new_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandlerFla(
-        getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-        setter: Option<unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-        descriptor: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-        deleter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
+    pub unsafe fn with_definer(
+        getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
+        setter: Option<unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        descriptor: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
+        deleter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
-        definer: Option<
-            unsafe fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted,
-        >,
+        definer: Option<unsafe fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
         data: Local<Data>,
         flags: PropertyHandlerFlags,
     ) -> Self {
@@ -264,13 +280,13 @@ impl NamedPropertyHandlerConfiguration {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IndexedPropertyHandlerConfiguration {
-    pub getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-    pub setter: Option<unsafe fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-    pub query: Option<unsafe fn(u32, *const PropertyCallbackInfo<Integer>) -> Intercepted>,
-    pub deleter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
+    pub getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
+    pub setter: Option<unsafe fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+    pub query: Option<unsafe fn(u32, *const PropertyCallbackInfo<Integer>) -> u32>,
+    pub deleter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Boolean>) -> u32>,
     pub enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
-    pub definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-    pub descriptor: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> Intercepted>,
+    pub definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
+    pub descriptor: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
     pub index_of: Option<unsafe fn(usize, u32, u32, *mut u32, *const PropertyCallbackInfo<()>) -> u32>,
     pub iterable_to_list: Option<unsafe fn(*const PropertyCallbackInfo<Value>)>,
     pub data: Local<Data>,
@@ -279,14 +295,14 @@ pub struct IndexedPropertyHandlerConfiguration {
 
 impl IndexedPropertyHandlerConfiguration {
     #[inline]
-    pub unsafe fn new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-        getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-        setter: Option<unsafe fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-        query: Option<unsafe fn(u32, *const PropertyCallbackInfo<Integer>) -> Intercepted>,
-        deleter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
+    pub unsafe fn with_definer_and_descriptor(
+        getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
+        setter: Option<unsafe fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        query: Option<unsafe fn(u32, *const PropertyCallbackInfo<Integer>) -> u32>,
+        deleter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
-        definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-        descriptor: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> Intercepted>,
+        definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        descriptor: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
         data: Local<Data>,
         flags: PropertyHandlerFlags,
     ) -> Self {
@@ -307,10 +323,10 @@ impl IndexedPropertyHandlerConfiguration {
 
     #[inline]
     pub unsafe fn new(
-        getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-        setter: Option<unsafe fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-        query: Option<unsafe fn(u32, *const PropertyCallbackInfo<Integer>) -> Intercepted>,
-        deleter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
+        getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
+        setter: Option<unsafe fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        query: Option<unsafe fn(u32, *const PropertyCallbackInfo<Integer>) -> u32>,
+        deleter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
         data: Local<Data>,
         flags: PropertyHandlerFlags,
@@ -331,13 +347,13 @@ impl IndexedPropertyHandlerConfiguration {
     }
 
     #[inline]
-    pub unsafe fn new_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandlerFla(
-        getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-        setter: Option<unsafe fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-        descriptor: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-        deleter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
+    pub unsafe fn with_definer(
+        getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
+        setter: Option<unsafe fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        descriptor: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
+        deleter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
-        definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
+        definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
         data: Local<Data>,
         flags: PropertyHandlerFlags,
     ) -> Self {
@@ -357,14 +373,14 @@ impl IndexedPropertyHandlerConfiguration {
     }
 
     #[inline]
-    pub unsafe fn new_fn_fn_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyH(
-        getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> Intercepted>,
-        setter: Option<unsafe fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-        query: Option<unsafe fn(u32, *const PropertyCallbackInfo<Integer>) -> Intercepted>,
-        deleter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
+    pub unsafe fn with_definer_and_descriptor_and_index_of(
+        getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
+        setter: Option<unsafe fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        query: Option<unsafe fn(u32, *const PropertyCallbackInfo<Integer>) -> u32>,
+        deleter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
-        definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
-        descriptor: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> Intercepted>,
+        definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        descriptor: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
         index_of: Option<unsafe fn(usize, u32, u32, *mut u32, *const PropertyCallbackInfo<()>) -> u32>,
         iterable_to_list: Option<unsafe fn(*const PropertyCallbackInfo<Value>)>,
         data: Local<Data>,
@@ -422,19 +438,19 @@ impl Template {
     // --- Implementation ---
 
     #[inline(always)]
-    pub unsafe fn Set_Isolate_ptr(
+    pub unsafe fn set_isolate(
         this: *mut Self,
         isolate: *mut Isolate,
         name: *const i8,
         value: Local<Data>,
         attributes: PropertyAttribute,
     ) {
-        Self::Set(
+        Self::set(
             this,
-            Local::<Name>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+            Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
                 isolate,
                 name,
-                new_string_type::kInternalized,
+                NewStringType::Internalized,
                 -1,
             ))),
             value,

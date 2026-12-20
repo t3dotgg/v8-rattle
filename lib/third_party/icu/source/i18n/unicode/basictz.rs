@@ -28,35 +28,35 @@ pub struct BasicTimeZone {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicTimeZone_vtable {
+pub struct BasicTimeZoneVtable {
     pub destroy: unsafe extern "C" fn(*mut BasicTimeZone),
     pub delete: unsafe extern "C" fn(*mut BasicTimeZone),
-    pub getDynamicClassID: unsafe extern "C" fn(*const BasicTimeZone) -> *mut rt::c_void,
-    pub op_eq: unsafe extern "C" fn(*const BasicTimeZone, *const TimeZone) -> bool,
-    pub getOffset: unsafe extern "C" fn(*const BasicTimeZone, u8, i32, i32, i32, u8, i32, *mut UErrorCode) -> i32,
-    pub getOffset_2:
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const BasicTimeZone) -> *mut rt::c_void,
+    pub eq: unsafe extern "C" fn(*const BasicTimeZone, *const TimeZone) -> bool,
+    pub get_offset: unsafe extern "C" fn(*const BasicTimeZone, u8, i32, i32, i32, u8, i32, *mut UErrorCode) -> i32,
+    pub get_offset_2:
         unsafe extern "C" fn(*const BasicTimeZone, u8, i32, i32, i32, u8, i32, i32, *mut UErrorCode) -> i32,
-    pub getOffset_3: unsafe extern "C" fn(*const BasicTimeZone, f64, i8, *mut i32, *mut i32, *mut UErrorCode),
-    pub setRawOffset: unsafe extern "C" fn(*mut BasicTimeZone, i32),
-    pub getRawOffset: unsafe extern "C" fn(*const BasicTimeZone) -> i32,
-    pub useDaylightTime: unsafe extern "C" fn(*const BasicTimeZone) -> i8,
-    pub inDaylightTime: unsafe extern "C" fn(*const BasicTimeZone, f64, *mut UErrorCode) -> i8,
-    pub hasSameRules: unsafe extern "C" fn(*const BasicTimeZone, *const TimeZone) -> i8,
+    pub get_offset_3: unsafe extern "C" fn(*const BasicTimeZone, f64, i8, *mut i32, *mut i32, *mut UErrorCode),
+    pub set_raw_offset: unsafe extern "C" fn(*mut BasicTimeZone, i32),
+    pub get_raw_offset: unsafe extern "C" fn(*const BasicTimeZone) -> i32,
+    pub use_daylight_time: unsafe extern "C" fn(*const BasicTimeZone) -> i8,
+    pub in_daylight_time: unsafe extern "C" fn(*const BasicTimeZone, f64, *mut UErrorCode) -> i8,
+    pub has_same_rules: unsafe extern "C" fn(*const BasicTimeZone, *const TimeZone) -> i8,
     pub clone: unsafe extern "C" fn(*const BasicTimeZone) -> *mut BasicTimeZone,
-    pub getDSTSavings: unsafe extern "C" fn(*const BasicTimeZone) -> i32,
-    pub getNextTransition: unsafe extern "C" fn(*const BasicTimeZone, f64, i8, *mut TimeZoneTransition) -> i8,
-    pub getPreviousTransition: unsafe extern "C" fn(*const BasicTimeZone, f64, i8, *mut TimeZoneTransition) -> i8,
-    pub hasEquivalentTransitions:
+    pub get_dst_savings: unsafe extern "C" fn(*const BasicTimeZone) -> i32,
+    pub get_next_transition: unsafe extern "C" fn(*const BasicTimeZone, f64, i8, *mut TimeZoneTransition) -> i8,
+    pub get_previous_transition: unsafe extern "C" fn(*const BasicTimeZone, f64, i8, *mut TimeZoneTransition) -> i8,
+    pub has_equivalent_transitions:
         unsafe extern "C" fn(*const BasicTimeZone, *const BasicTimeZone, f64, f64, i8, *mut UErrorCode) -> i8,
-    pub countTransitionRules: unsafe extern "C" fn(*const BasicTimeZone, *mut UErrorCode) -> i32,
-    pub getTimeZoneRules: unsafe extern "C" fn(
+    pub count_transition_rules: unsafe extern "C" fn(*const BasicTimeZone, *mut UErrorCode) -> i32,
+    pub get_time_zone_rules: unsafe extern "C" fn(
         *const BasicTimeZone,
         *mut *const InitialTimeZoneRule,
         *mut *const TimeZoneRule,
         *mut i32,
         *mut UErrorCode,
     ),
-    pub getSimpleRulesNear: unsafe extern "C" fn(
+    pub get_simple_rules_near: unsafe extern "C" fn(
         *const BasicTimeZone,
         f64,
         *mut *mut InitialTimeZoneRule,
@@ -64,7 +64,7 @@ pub struct BasicTimeZone_vtable {
         *mut *mut AnnualTimeZoneRule,
         *mut UErrorCode,
     ),
-    pub getOffsetFromLocal: unsafe extern "C" fn(
+    pub get_offset_from_local: unsafe extern "C" fn(
         *const BasicTimeZone,
         f64,
         UTimeZoneLocalOption,

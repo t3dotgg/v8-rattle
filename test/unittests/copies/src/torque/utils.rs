@@ -4,65 +4,73 @@
 //
 // From src/torque/utils.h
 
-use crate::lib::__vector::comparison::op_eq;
-use crate::lib::__vector::vector::vector_i32;
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::sstream::basic_stringstream;
 use crate::lib::string::basic_string;
-use crate::src::torque::utils::{
-    BottomOffset, MessageBuilder, Stack, StackRange, ToString_i8_array_ref_40, TorqueMessage_Kind, torque_message_kind,
-};
+use crate::lib::vector::{VectorI32Allocator, eq};
+use crate::src::base::macros::{Use, use_};
+use crate::src::torque::utils::{BottomOffset, MessageBuilder, Stack, StackRange, TorqueMessageKind};
+use rt::offset_of;
 
-pub unsafe fn Message_i8_array_ref(ret: *mut MessageBuilder, kind: TorqueMessage_Kind, args: *const [i8; 13]) {
+pub unsafe fn to_string(ret: *mut basic_string<i8>, args: *const [i8; 13]) {
+    rt::object!(stream = basic_stringstream::construct());
+    use_!(Use::new::<basic_ostream>(print_str(
+        (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+        args as *const i8
+    )));
+    basic_stringstream::str(ret, stream);
+}
+
+pub unsafe fn message(ret: *mut MessageBuilder, kind: TorqueMessageKind, args: *const [i8; 13]) {
     {
-        rt::temp!(t_1, basic_string<i8>);
-        ToString_i8_array_ref_40::<13>(t_1.p(), args);
-        MessageBuilder::ctor(ret, t_1.live(), kind);
+        rt::temp!(t, basic_string<i8>);
+        to_string(t.p(), args);
+        MessageBuilder::construct(ret, t.live(), kind);
     }
 }
 
-pub unsafe fn Lint_i8_array_ref(ret: *mut MessageBuilder, args: *const [i8; 13]) {
-    Message_i8_array_ref(ret, torque_message_kind::kLint, args);
-}
-
-impl rt::Destroy for Stack<i32> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Stack<i32>) { Stack::<i32>::torque_dtor_254cb(this) }
-}
+pub unsafe fn lint(ret: *mut MessageBuilder, args: *const [i8; 13]) { message(ret, TorqueMessageKind::Lint, args); }
 
 impl Stack<i32> {
     #[inline]
-    pub unsafe fn torque_dtor_254cb(this: *mut Self) { vector_i32::__Cr_dtor_6810b(&raw mut (*this).elements_); }
+    pub unsafe fn destroy_i32(this: *mut Self) { VectorI32Allocator::destroy(&raw mut (*this).elements); }
 
     #[inline]
-    pub unsafe fn new_initializer_list_i32(initializer: initializer_list<i32>) -> Self {
-        rt::temp!(t_1, vector_i32);
-        vector_i32::__Cr_ctor_T_494ed(t_1.p(), initializer);
-        Self::new_vector_i32(t_1.live())
+    pub unsafe fn from_i32(initializer: initializer_list<i32>) -> Self {
+        rt::temp!(t, VectorI32Allocator);
+        VectorI32Allocator::construct_from_initializer_list(t.p(), initializer);
+        Self::with_v(t.live())
     }
 
     #[inline]
-    pub unsafe fn new_vector_i32(v: *mut vector_i32) -> Self { Self { elements_: vector_i32::__Cr_new_T_8c437(v) } }
+    pub unsafe fn with_v(v: *mut VectorI32Allocator) -> Self { Self { elements: VectorI32Allocator::new_move(v) } }
 
     /// Delete the slots in {range}, moving higher slots to fill the gap.
     #[inline]
-    pub unsafe fn torque_DeleteRange_StackRange_9f988(this: *mut Self, range: StackRange) {
-        if range.Size() == 0 {
+    pub unsafe fn delete_range_i32(this: *mut Self, range: StackRange) {
+        if range.size() == 0 {
             return;
         }
         let mut i = range.end();
-        while i.op_lt(Self::AboveTop(this)) {
-            *vector_i32::op_index(&raw mut (*this).elements_, i.offset.wrapping_sub(range.Size())) =
-                *vector_i32::op_index(&raw mut (*this).elements_, i.offset);
-            BottomOffset::op_inc(&raw mut i);
+        while i.lt(Self::above_top(this)) {
+            *VectorI32Allocator::index(&raw mut (*this).elements, i.offset.wrapping_sub(range.size())) =
+                *VectorI32Allocator::index(&raw mut (*this).elements, i.offset);
+            BottomOffset::inc(&raw mut i);
         }
-        vector_i32::__Cr_resize_usize_f75e0(
-            &raw mut (*this).elements_,
-            vector_i32::size(&raw const (*this).elements_).wrapping_sub(range.Size()),
+        VectorI32Allocator::resize(
+            &raw mut (*this).elements,
+            VectorI32Allocator::size(&raw const (*this).elements).wrapping_sub(range.size()),
         );
     }
 
     #[inline]
-    pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
-        op_eq::<i32>(&raw const (*this).elements_, &raw const (*other).elements_)
+    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
+        eq::<i32>(&raw const (*this).elements, &raw const (*other).elements)
     }
+}
+
+impl rt::Destroy for Stack<i32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Stack<i32>) { Stack::<i32>::destroy_i32(this) }
 }

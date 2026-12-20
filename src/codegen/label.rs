@@ -4,7 +4,7 @@
 //
 // From src/codegen/label.h
 
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
 
 // -----------------------------------------------------------------------------
 // Labels represent pc locations; they are typically jump or call targets.
@@ -15,70 +15,84 @@ use crate::src::base::logging::V8_Fatal;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Label {
-    /// pos_ encodes both the binding state (via its sign)
+    /// pos encodes both the binding state (via its sign)
     /// and the binding position (via its value) of a label.
     ///
-    /// pos_ <  0  bound label, pos() returns the jump target position
-    /// pos_ == 0  unused label
-    /// pos_ >  0  linked label, pos() returns the last reference position
-    pub pos_: i32,
-    /// Behaves like |pos_| in the "> 0" case, but for near jumps to this label.
-    pub near_link_pos_: i32,
+    /// pos <  0  bound label, pos() returns the jump target position
+    /// pos == 0  unused label
+    /// pos >  0  linked label, pos() returns the last reference position
+    pub pos: i32,
+    /// Behaves like |pos| in the "> 0" case, but for near jumps to this label.
+    pub near_link_pos: i32,
 }
 
-pub type Label_Distance = u32;
-impl Label {
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LabelDistance {
     /// near jump: 8 bit displacement (signed)
-    pub const kNear: Label_Distance = 0;
+    Near,
     /// far jump: 32 bit displacement (signed)
-    pub const kFar: Label_Distance = 1;
+    Far,
+}
 
+impl LabelDistance {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn distance(number: u32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl Label {
     #[inline]
-    pub unsafe fn new() -> Self { Self { pos_: 0, near_link_pos_: 0 } }
+    pub unsafe fn new() -> Self { Self { pos: 0, near_link_pos: 0 } }
 
     #[inline(always)]
-    pub unsafe fn Unuse(this: *mut Self) { (*this).pos_ = 0; }
+    pub unsafe fn unuse(this: *mut Self) { (*this).pos = 0; }
 
     #[inline(always)]
-    pub unsafe fn UnuseNear(this: *mut Self) { (*this).near_link_pos_ = 0; }
+    pub unsafe fn unuse_near(this: *mut Self) { (*this).near_link_pos = 0; }
 
     #[inline(always)]
-    pub unsafe fn is_bound(self) -> bool { self.pos_ < 0 }
+    pub unsafe fn is_bound(self) -> bool { self.pos < 0 }
 
     #[inline(always)]
-    pub unsafe fn is_unused(self) -> bool { self.pos_ == 0 && self.near_link_pos_ == 0 }
+    pub unsafe fn is_unused(self) -> bool { self.pos == 0 && self.near_link_pos == 0 }
 
     #[inline(always)]
-    pub unsafe fn is_linked(self) -> bool { self.pos_ > 0 }
+    pub unsafe fn is_linked(self) -> bool { self.pos > 0 }
 
     #[inline(always)]
-    pub unsafe fn is_near_linked(self) -> bool { self.near_link_pos_ > 0 }
+    pub unsafe fn is_near_linked(self) -> bool { self.near_link_pos > 0 }
 
     /// Returns the position of bound or linked labels. Cannot be used
     /// for unused labels.
     #[inline]
     pub unsafe fn pos(self) -> i32 {
-        if self.pos_ < 0 {
-            return self.pos_.wrapping_neg().wrapping_sub(1);
+        if self.pos < 0 {
+            return self.pos.wrapping_neg().wrapping_sub(1);
         }
-        if self.pos_ > 0 {
-            return self.pos_.wrapping_sub(1);
+        if self.pos > 0 {
+            return self.pos.wrapping_sub(1);
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn near_link_pos(self) -> i32 { self.near_link_pos_.wrapping_sub(1) }
+    pub unsafe fn near_link_pos(self) -> i32 { self.near_link_pos.wrapping_sub(1) }
 
     #[inline]
-    pub unsafe fn bind_to(this: *mut Self, pos: i32) { (*this).pos_ = pos.wrapping_neg().wrapping_sub(1); }
+    pub unsafe fn bind_to(this: *mut Self, pos: i32) { (*this).pos = pos.wrapping_neg().wrapping_sub(1); }
 
     #[inline]
-    pub unsafe fn link_to(this: *mut Self, pos: i32, distance: Label_Distance) {
-        if distance == Self::kNear {
-            (*this).near_link_pos_ = pos.wrapping_add(1);
+    pub unsafe fn link_to(this: *mut Self, pos: i32, distance: LabelDistance) {
+        if matches!(distance, LabelDistance::Near) {
+            (*this).near_link_pos = pos.wrapping_add(1);
         } else {
-            (*this).pos_ = pos.wrapping_add(1);
+            (*this).pos = pos.wrapping_add(1);
         }
     }
 }

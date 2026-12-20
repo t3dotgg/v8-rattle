@@ -28,32 +28,31 @@
 // From test/unittests/base/bignum-dtoa-unittest.cc
 
 use crate::imports::strcmp;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_4428, unique_ptr_5d3d, unique_ptr_93c6, unique_ptr_ce4e,
+use crate::lib::memory::{
+    UniquePtrBignumDtoaTestBignumDtoaGayFixedTest, UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest,
+    UniquePtrBignumDtoaTestBignumDtoaGayShortestTest, UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest, allocator,
+    make_unique,
 };
-use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::span::span;
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::base::numbers::bignum_dtoa::{BIGNUM_DTOA_FIXED, BIGNUM_DTOA_PRECISION, BIGNUM_DTOA_SHORTEST, BignumDtoa};
+use crate::src::base::logging::{check_eq, check_ge};
+use crate::src::base::numbers::bignum_dtoa::{BignumDtoaMode, bignum_dtoa};
 use crate::src::base::numbers::double::Double;
-use crate::src::base::vector::base_Vector_02473;
-use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
-use crate::test_::unittests::gay_fixed::PrecomputedFixedRepresentations;
-use crate::test_::unittests::gay_precision::PrecomputedPrecisionRepresentations;
-use crate::test_::unittests::gay_shortest::PrecomputedShortestRepresentations;
+use crate::src::base::vector::Vector;
+use crate::test_::unittests::gay_fixed::precomputed_fixed_representations;
+use crate::test_::unittests::gay_precision::precomputed_precision_representations;
+use crate::test_::unittests::gay_shortest::precomputed_shortest_representations;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 /// Removes trailing '0' digits (modifies {representation}). Can create an empty
 /// string if all digits are 0.
-pub unsafe fn TrimRepresentation(representation: *mut i8) {
+pub unsafe fn trim_representation(representation: *mut i8) {
     let mut len: usize = rt::strlen(representation);
     while len > 0 && *representation.add(len - 1) as u8 == b'0' {
         len -= 1;
@@ -61,536 +60,474 @@ pub unsafe fn TrimRepresentation(representation: *mut i8) {
     *representation.add(len) = 0;
 }
 
-pub const kBufferSize: i32 = 100;
+pub const BUFFER_SIZE: i32 = 100;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BignumDtoaTest_BignumDtoaVariousDoubles_Test {
+pub struct BignumDtoaTestBignumDtoaVariousDoublesTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BignumDtoaTest_BignumDtoaVariousDoubles_Test_vtable {
-    pub destroy: unsafe fn(*mut BignumDtoaTest_BignumDtoaVariousDoubles_Test),
-    pub delete: unsafe fn(*mut BignumDtoaTest_BignumDtoaVariousDoubles_Test),
-    pub SetUp: unsafe fn(*mut BignumDtoaTest_BignumDtoaVariousDoubles_Test),
-    pub TearDown: unsafe fn(*mut BignumDtoaTest_BignumDtoaVariousDoubles_Test),
-    pub TestBody: unsafe fn(*mut BignumDtoaTest_BignumDtoaVariousDoubles_Test),
-    pub Setup: unsafe fn(*mut BignumDtoaTest_BignumDtoaVariousDoubles_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BignumDtoaTest_BignumDtoaVariousDoubles_Test_VTABLE: rt::Const<(
-    rt::VTable<BignumDtoaTest_BignumDtoaVariousDoubles_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: BignumDtoaTest_BignumDtoaVariousDoubles_Test_vtable {
-        destroy: BignumDtoaTest_BignumDtoaVariousDoubles_Test::dtor,
-        delete: |p0| unsafe {
-            BignumDtoaTest_BignumDtoaVariousDoubles_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BignumDtoaTest_BignumDtoaVariousDoubles_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl BignumDtoaTest_BignumDtoaVariousDoubles_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const BignumDtoaTest_BignumDtoaVariousDoubles_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer_container, [i8; kBufferSize as usize]);
-        let buffer = base_Vector_02473::<i8>::new_T_usize(buffer_container as *mut i8, kBufferSize as usize);
+impl BignumDtoaTestBignumDtoaVariousDoublesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
+        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
-        BignumDtoa(
+        bignum_dtoa(
             1.0,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"1".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"1\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, point);
-        rt::check!(_cmp, V8_Fatal, c"1 == point");
-        BignumDtoa(
+        check_eq!(0, strcmp(c"1".as_ptr(), buffer.begin()), c"0 == strcmp(\"1\", buffer.begin())");
+        check_eq!(1, point, c"1 == point");
+        bignum_dtoa(
             1.0,
-            BIGNUM_DTOA_FIXED,
+            BignumDtoaMode::BIGNUM_DTOA_FIXED,
             3,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(3, length.wrapping_sub(point));
-        rt::check!(_cmp, V8_Fatal, c"3 >= length - point");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"1".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"1\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, point);
-        rt::check!(_cmp, V8_Fatal, c"1 == point");
-        BignumDtoa(
+        check_ge!(3, length.wrapping_sub(point), c"3 >= length - point");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"1".as_ptr(), buffer.begin()), c"0 == strcmp(\"1\", buffer.begin())");
+        check_eq!(1, point, c"1 == point");
+        bignum_dtoa(
             1.0,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             3,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(3, length);
-        rt::check!(_cmp, V8_Fatal, c"3 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"1".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"1\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, point);
-        rt::check!(_cmp, V8_Fatal, c"1 == point");
-        BignumDtoa(
+        check_ge!(3, length, c"3 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"1".as_ptr(), buffer.begin()), c"0 == strcmp(\"1\", buffer.begin())");
+        check_eq!(1, point, c"1 == point");
+        bignum_dtoa(
             1.5,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"15".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"15\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, point);
-        rt::check!(_cmp, V8_Fatal, c"1 == point");
-        BignumDtoa(
+        check_eq!(0, strcmp(c"15".as_ptr(), buffer.begin()), c"0 == strcmp(\"15\", buffer.begin())");
+        check_eq!(1, point, c"1 == point");
+        bignum_dtoa(
             1.5,
-            BIGNUM_DTOA_FIXED,
+            BignumDtoaMode::BIGNUM_DTOA_FIXED,
             10,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(10, length.wrapping_sub(point));
-        rt::check!(_cmp, V8_Fatal, c"10 >= length - point");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"15".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"15\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, point);
-        rt::check!(_cmp, V8_Fatal, c"1 == point");
-        BignumDtoa(
+        check_ge!(10, length.wrapping_sub(point), c"10 >= length - point");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"15".as_ptr(), buffer.begin()), c"0 == strcmp(\"15\", buffer.begin())");
+        check_eq!(1, point, c"1 == point");
+        bignum_dtoa(
             1.5,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             10,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(10, length);
-        rt::check!(_cmp, V8_Fatal, c"10 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"15".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"15\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, point);
-        rt::check!(_cmp, V8_Fatal, c"1 == point");
+        check_ge!(10, length, c"10 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"15".as_ptr(), buffer.begin()), c"0 == strcmp(\"15\", buffer.begin())");
+        check_eq!(1, point, c"1 == point");
         let min_double: f64 = 5e-324;
-        BignumDtoa(
+        bignum_dtoa(
             min_double,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"5".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"5\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-323, point);
-        rt::check!(_cmp, V8_Fatal, c"-323 == point");
-        BignumDtoa(
+        check_eq!(0, strcmp(c"5".as_ptr(), buffer.begin()), c"0 == strcmp(\"5\", buffer.begin())");
+        check_eq!(-323, point, c"-323 == point");
+        bignum_dtoa(
             min_double,
-            BIGNUM_DTOA_FIXED,
+            BignumDtoaMode::BIGNUM_DTOA_FIXED,
             5,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(5, length.wrapping_sub(point));
-        rt::check!(_cmp, V8_Fatal, c"5 >= length - point");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(rt::EMPTY.as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\", buffer.begin())");
-        BignumDtoa(
+        check_ge!(5, length.wrapping_sub(point), c"5 >= length - point");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(rt::EMPTY.as_ptr(), buffer.begin()), c"0 == strcmp(\"\", buffer.begin())");
+        bignum_dtoa(
             min_double,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             5,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(5, length);
-        rt::check!(_cmp, V8_Fatal, c"5 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"49407".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"49407\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-323, point);
-        rt::check!(_cmp, V8_Fatal, c"-323 == point");
+        check_ge!(5, length, c"5 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"49407".as_ptr(), buffer.begin()), c"0 == strcmp(\"49407\", buffer.begin())");
+        check_eq!(-323, point, c"-323 == point");
         let max_double: f64 = f64::MAX;
-        BignumDtoa(
+        bignum_dtoa(
             max_double,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"17976931348623157".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"17976931348623157\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(309, point);
-        rt::check!(_cmp, V8_Fatal, c"309 == point");
-        BignumDtoa(
+        check_eq!(
+            0,
+            strcmp(c"17976931348623157".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"17976931348623157\", buffer.begin())"
+        );
+        check_eq!(309, point, c"309 == point");
+        bignum_dtoa(
             max_double,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             7,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(7, length);
-        rt::check!(_cmp, V8_Fatal, c"7 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"1797693".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"1797693\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(309, point);
-        rt::check!(_cmp, V8_Fatal, c"309 == point");
-        BignumDtoa(
+        check_ge!(7, length, c"7 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"1797693".as_ptr(), buffer.begin()), c"0 == strcmp(\"1797693\", buffer.begin())");
+        check_eq!(309, point, c"309 == point");
+        bignum_dtoa(
             4294967272.0,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"4294967272".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"4294967272\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(10, point);
-        rt::check!(_cmp, V8_Fatal, c"10 == point");
-        BignumDtoa(
+        check_eq!(0, strcmp(c"4294967272".as_ptr(), buffer.begin()), c"0 == strcmp(\"4294967272\", buffer.begin())");
+        check_eq!(10, point, c"10 == point");
+        bignum_dtoa(
             4294967272.0,
-            BIGNUM_DTOA_FIXED,
+            BignumDtoaMode::BIGNUM_DTOA_FIXED,
             5,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"429496727200000".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"429496727200000\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(10, point);
-        rt::check!(_cmp, V8_Fatal, c"10 == point");
-        BignumDtoa(
+        check_eq!(
+            0,
+            strcmp(c"429496727200000".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"429496727200000\", buffer.begin())"
+        );
+        check_eq!(10, point, c"10 == point");
+        bignum_dtoa(
             4294967272.0,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             14,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(14, length);
-        rt::check!(_cmp, V8_Fatal, c"14 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"4294967272".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"4294967272\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(10, point);
-        rt::check!(_cmp, V8_Fatal, c"10 == point");
-        BignumDtoa(
+        check_ge!(14, length, c"14 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"4294967272".as_ptr(), buffer.begin()), c"0 == strcmp(\"4294967272\", buffer.begin())");
+        check_eq!(10, point, c"10 == point");
+        bignum_dtoa(
             4.1855804968213567e298,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"4185580496821357".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"4185580496821357\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(299, point);
-        rt::check!(_cmp, V8_Fatal, c"299 == point");
-        BignumDtoa(
+        check_eq!(
+            0,
+            strcmp(c"4185580496821357".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"4185580496821357\", buffer.begin())"
+        );
+        check_eq!(299, point, c"299 == point");
+        bignum_dtoa(
             4.1855804968213567e298,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             20,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(20, length);
-        rt::check!(_cmp, V8_Fatal, c"20 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"41855804968213567225".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"41855804968213567225\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(299, point);
-        rt::check!(_cmp, V8_Fatal, c"299 == point");
-        BignumDtoa(
-            5.5626846462680035e-309,
-            BIGNUM_DTOA_SHORTEST,
+        check_ge!(20, length, c"20 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            strcmp(c"41855804968213567225".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"41855804968213567225\", buffer.begin())"
+        );
+        check_eq!(299, point, c"299 == point");
+        bignum_dtoa(
+            5.5626846462680035e-309,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
+            0,
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"5562684646268003".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"5562684646268003\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-308, point);
-        rt::check!(_cmp, V8_Fatal, c"-308 == point");
-        BignumDtoa(
+        check_eq!(
+            0,
+            strcmp(c"5562684646268003".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"5562684646268003\", buffer.begin())"
+        );
+        check_eq!(-308, point, c"-308 == point");
+        bignum_dtoa(
             5.5626846462680035e-309,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             1,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(1, length);
-        rt::check!(_cmp, V8_Fatal, c"1 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"6".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"6\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-308, point);
-        rt::check!(_cmp, V8_Fatal, c"-308 == point");
-        BignumDtoa(
+        check_ge!(1, length, c"1 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"6".as_ptr(), buffer.begin()), c"0 == strcmp(\"6\", buffer.begin())");
+        check_eq!(-308, point, c"-308 == point");
+        bignum_dtoa(
             2147483648.0,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"2147483648".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"2147483648\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(10, point);
-        rt::check!(_cmp, V8_Fatal, c"10 == point");
-        BignumDtoa(
+        check_eq!(0, strcmp(c"2147483648".as_ptr(), buffer.begin()), c"0 == strcmp(\"2147483648\", buffer.begin())");
+        check_eq!(10, point, c"10 == point");
+        bignum_dtoa(
             2147483648.0,
-            BIGNUM_DTOA_FIXED,
+            BignumDtoaMode::BIGNUM_DTOA_FIXED,
             2,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(2, length.wrapping_sub(point));
-        rt::check!(_cmp, V8_Fatal, c"2 >= length - point");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"2147483648".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"2147483648\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(10, point);
-        rt::check!(_cmp, V8_Fatal, c"10 == point");
-        BignumDtoa(
+        check_ge!(2, length.wrapping_sub(point), c"2 >= length - point");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"2147483648".as_ptr(), buffer.begin()), c"0 == strcmp(\"2147483648\", buffer.begin())");
+        check_eq!(10, point, c"10 == point");
+        bignum_dtoa(
             2147483648.0,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             5,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(5, length);
-        rt::check!(_cmp, V8_Fatal, c"5 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"21475".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"21475\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(10, point);
-        rt::check!(_cmp, V8_Fatal, c"10 == point");
-        BignumDtoa(
+        check_ge!(5, length, c"5 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"21475".as_ptr(), buffer.begin()), c"0 == strcmp(\"21475\", buffer.begin())");
+        check_eq!(10, point, c"10 == point");
+        bignum_dtoa(
             3.5844466002796428e+298,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"35844466002796428".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"35844466002796428\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(299, point);
-        rt::check!(_cmp, V8_Fatal, c"299 == point");
-        BignumDtoa(
+        check_eq!(
+            0,
+            strcmp(c"35844466002796428".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"35844466002796428\", buffer.begin())"
+        );
+        check_eq!(299, point, c"299 == point");
+        bignum_dtoa(
             3.5844466002796428e+298,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             10,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(10, length);
-        rt::check!(_cmp, V8_Fatal, c"10 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"35844466".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"35844466\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(299, point);
-        rt::check!(_cmp, V8_Fatal, c"299 == point");
+        check_ge!(10, length, c"10 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"35844466".as_ptr(), buffer.begin()), c"0 == strcmp(\"35844466\", buffer.begin())");
+        check_eq!(299, point, c"299 == point");
         let smallest_normal64: usize = 0x0010_0000_0000_0000;
-        let mut v = Double::new_usize(smallest_normal64).value();
-        BignumDtoa(
+        let mut v = Double::from_usize(smallest_normal64).value();
+        bignum_dtoa(
             v,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"22250738585072014".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"22250738585072014\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-307, point);
-        rt::check!(_cmp, V8_Fatal, c"-307 == point");
-        BignumDtoa(
+        check_eq!(
+            0,
+            strcmp(c"22250738585072014".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"22250738585072014\", buffer.begin())"
+        );
+        check_eq!(-307, point, c"-307 == point");
+        bignum_dtoa(
             v,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             20,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(20, length);
-        rt::check!(_cmp, V8_Fatal, c"20 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"22250738585072013831".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"22250738585072013831\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-307, point);
-        rt::check!(_cmp, V8_Fatal, c"-307 == point");
+        check_ge!(20, length, c"20 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(
+            0,
+            strcmp(c"22250738585072013831".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"22250738585072013831\", buffer.begin())"
+        );
+        check_eq!(-307, point, c"-307 == point");
         let largest_denormal64: usize = 0x000F_FFFF_FFFF_FFFF;
-        v = Double::new_usize(largest_denormal64).value();
-        BignumDtoa(
+        v = Double::from_usize(largest_denormal64).value();
+        bignum_dtoa(
             v,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"2225073858507201".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"2225073858507201\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-307, point);
-        rt::check!(_cmp, V8_Fatal, c"-307 == point");
-        BignumDtoa(
+        check_eq!(
+            0,
+            strcmp(c"2225073858507201".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"2225073858507201\", buffer.begin())"
+        );
+        check_eq!(-307, point, c"-307 == point");
+        bignum_dtoa(
             v,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             20,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(20, length);
-        rt::check!(_cmp, V8_Fatal, c"20 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"2225073858507200889".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"2225073858507200889\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-307, point);
-        rt::check!(_cmp, V8_Fatal, c"-307 == point");
-        BignumDtoa(
+        check_ge!(20, length, c"20 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(
+            0,
+            strcmp(c"2225073858507200889".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"2225073858507200889\", buffer.begin())"
+        );
+        check_eq!(-307, point, c"-307 == point");
+        bignum_dtoa(
             4128420500802942e-24,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"4128420500802942".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"4128420500802942\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-8, point);
-        rt::check!(_cmp, V8_Fatal, c"-8 == point");
+        check_eq!(
+            0,
+            strcmp(c"4128420500802942".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"4128420500802942\", buffer.begin())"
+        );
+        check_eq!(-8, point, c"-8 == point");
         v = 3.9292015898194142585311918e-10;
-        BignumDtoa(
+        bignum_dtoa(
             v,
-            BIGNUM_DTOA_SHORTEST,
+            BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"39292015898194143".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"39292015898194143\", buffer.begin())");
+        check_eq!(
+            0,
+            strcmp(c"39292015898194143".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"39292015898194143\", buffer.begin())"
+        );
         v = 4194304.0;
-        BignumDtoa(
+        bignum_dtoa(
             v,
-            BIGNUM_DTOA_FIXED,
+            BignumDtoaMode::BIGNUM_DTOA_FIXED,
             5,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(5, length.wrapping_sub(point));
-        rt::check!(_cmp, V8_Fatal, c"5 >= length - point");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"4194304".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"4194304\", buffer.begin())");
+        check_ge!(5, length.wrapping_sub(point), c"5 >= length - point");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"4194304".as_ptr(), buffer.begin()), c"0 == strcmp(\"4194304\", buffer.begin())");
         v = 3.3161339052167390562200598e-237;
-        BignumDtoa(
+        bignum_dtoa(
             v,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             19,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(19, length);
-        rt::check!(_cmp, V8_Fatal, c"19 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"3316133905216739056".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"3316133905216739056\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-236, point);
-        rt::check!(_cmp, V8_Fatal, c"-236 == point");
+        check_ge!(19, length, c"19 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(
+            0,
+            strcmp(c"3316133905216739056".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"3316133905216739056\", buffer.begin())"
+        );
+        check_eq!(-236, point, c"-236 == point");
         v = 7.9885183916008099497815232e+191;
-        BignumDtoa(
+        bignum_dtoa(
             v,
-            BIGNUM_DTOA_PRECISION,
+            BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             4,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(4, length);
-        rt::check!(_cmp, V8_Fatal, c"4 >= length");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"7989".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"7989\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(192, point);
-        rt::check!(_cmp, V8_Fatal, c"192 == point");
+        check_ge!(4, length, c"4 >= length");
+        trim_representation(buffer.begin());
+        check_eq!(0, strcmp(c"7989".as_ptr(), buffer.begin()), c"0 == strcmp(\"7989\", buffer.begin())");
+        check_eq!(192, point, c"192 == point");
         v = 1.0000000000000012800000000e+17;
-        BignumDtoa(
+        bignum_dtoa(
             v,
-            BIGNUM_DTOA_FIXED,
+            BignumDtoaMode::BIGNUM_DTOA_FIXED,
             1,
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+            <span<i8>>::from_r(buffer),
             &raw mut length,
             &raw mut point,
         );
-        let _cmp = CmpGEImpl_i32_i32(1, length.wrapping_sub(point));
-        rt::check!(_cmp, V8_Fatal, c"1 >= length - point");
-        TrimRepresentation(buffer.begin());
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"100000000000000128".as_ptr(), buffer.begin()));
-        rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"100000000000000128\", buffer.begin())");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(18, point);
-        rt::check!(_cmp, V8_Fatal, c"18 == point");
+        check_ge!(1, length.wrapping_sub(point), c"1 >= length - point");
+        trim_representation(buffer.begin());
+        check_eq!(
+            0,
+            strcmp(c"100000000000000128".as_ptr(), buffer.begin()),
+            c"0 == strcmp(\"100000000000000128\", buffer.begin())"
+        );
+        check_eq!(18, point, c"18 == point");
     }
 }
 
-pub static BignumDtoaTest_BignumDtoaVariousDoubles_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BignumDtoaTest_BignumDtoaVariousDoubles_Test_test_info_() {
-    *BignumDtoaTest_BignumDtoaVariousDoubles_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4428);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"BignumDtoaVariousDoubles".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -601,372 +538,370 @@ pub unsafe fn start_BignumDtoaTest_BignumDtoaVariousDoubles_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
                 55,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
                 55,
             ),
-            unique_ptr_4428::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumDtoaTest_BignumDtoaVariousDoubles_Test>>(
-                    TestFactoryImpl::<BignumDtoaTest_BignumDtoaVariousDoubles_Test>::internal_new_8a9c5(),
-                );
+            UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BignumDtoaTestBignumDtoaVariousDoublesTest>>(TestFactoryImplVtable::<BignumDtoaTestBignumDtoaVariousDoublesTest>::new_bignum_dtoa_test_bignum_dtoa_various_doubles_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BignumDtoaTest_BignumDtoaVariousDoubles_Test {
+impl BignumDtoaTestBignumDtoaVariousDoublesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const BIGNUM_DTOA_TEST_BIGNUM_DTOA_VARIOUS_DOUBLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BignumDtoaTest_BignumDtoaGayShortest_Test {
-    pub base: Test,
+pub struct BignumDtoaTestBignumDtoaVariousDoublesTestVtable {
+    pub destroy: unsafe fn(*mut BignumDtoaTestBignumDtoaVariousDoublesTest),
+    pub delete: unsafe fn(*mut BignumDtoaTestBignumDtoaVariousDoublesTest),
+    pub set_up: unsafe fn(*mut BignumDtoaTestBignumDtoaVariousDoublesTest),
+    pub tear_down: unsafe fn(*mut BignumDtoaTestBignumDtoaVariousDoublesTest),
+    pub test_body: unsafe fn(*mut BignumDtoaTestBignumDtoaVariousDoublesTest),
+    pub setup: unsafe fn(*mut BignumDtoaTestBignumDtoaVariousDoublesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BignumDtoaTest_BignumDtoaGayShortest_Test_vtable {
-    pub destroy: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayShortest_Test),
-    pub delete: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayShortest_Test),
-    pub SetUp: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayShortest_Test),
-    pub TearDown: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayShortest_Test),
-    pub TestBody: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayShortest_Test),
-    pub Setup: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayShortest_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BignumDtoaTest_BignumDtoaGayShortest_Test_VTABLE: rt::Const<(
-    rt::VTable<BignumDtoaTest_BignumDtoaGayShortest_Test_vtable>,
+pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_VARIOUS_DOUBLES_TEST_VTABLE: rt::Const<(
+    rt::VTable<BignumDtoaTestBignumDtoaVariousDoublesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BignumDtoaTest_BignumDtoaGayShortest_Test_vtable {
-        destroy: BignumDtoaTest_BignumDtoaGayShortest_Test::dtor,
+    slots: BignumDtoaTestBignumDtoaVariousDoublesTestVtable {
+        destroy: BignumDtoaTestBignumDtoaVariousDoublesTest::destroy,
         delete: |p0| unsafe {
-            BignumDtoaTest_BignumDtoaGayShortest_Test::dtor(p0);
+            BignumDtoaTestBignumDtoaVariousDoublesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BignumDtoaTest_BignumDtoaGayShortest_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BignumDtoaTestBignumDtoaVariousDoublesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BignumDtoaTest_BignumDtoaGayShortest_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const BignumDtoaTest_BignumDtoaGayShortest_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BignumDtoaTestBignumDtoaGayShortestTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer_container, [i8; kBufferSize as usize]);
-        let buffer = base_Vector_02473::<i8>::new_T_usize(buffer_container as *mut i8, kBufferSize as usize);
+impl BignumDtoaTestBignumDtoaGayShortestTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
+        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
-        let precomputed = PrecomputedShortestRepresentations();
+        let precomputed = precomputed_shortest_representations();
         let mut i: i32 = 0;
         while i < precomputed.length() {
-            let current_test = *precomputed.op_index(i as usize);
+            let current_test = *precomputed.index(i as usize);
             let v = current_test.v;
-            BignumDtoa(
+            bignum_dtoa(
                 v,
-                BIGNUM_DTOA_SHORTEST,
+                BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
                 0,
-                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
+                <span<i8>>::from_r(buffer),
                 &raw mut length,
                 &raw mut point,
             );
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(current_test.decimal_point, point);
-            rt::check!(_cmp, V8_Fatal, c"current_test.decimal_point == point");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
-            rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
+            check_eq!(current_test.decimal_point, point, c"current_test.decimal_point == point");
+            check_eq!(
+                0,
+                strcmp(current_test.representation, buffer.begin()),
+                c"0 == strcmp(current_test.representation, buffer.begin())"
+            );
             i += 1;
         }
     }
 }
 
-pub static BignumDtoaTest_BignumDtoaGayShortest_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BignumDtoaTest_BignumDtoaGayShortest_Test_test_info_() {
-    *BignumDtoaTest_BignumDtoaGayShortest_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_ce4e);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"BignumDtoaGayShortest".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        247,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_Test(),
-                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                    247,
-                ),
-                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                    247,
-                ),
-                unique_ptr_ce4e::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumDtoaTest_BignumDtoaGayShortest_Test>>(
-                        TestFactoryImpl::<BignumDtoaTest_BignumDtoaGayShortest_Test>::internal_new_bf804(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
-}
-
-impl BignumDtoaTest_BignumDtoaGayShortest_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BignumDtoaTest_BignumDtoaGayFixed_Test {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BignumDtoaTest_BignumDtoaGayFixed_Test_vtable {
-    pub destroy: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayFixed_Test),
-    pub delete: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayFixed_Test),
-    pub SetUp: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayFixed_Test),
-    pub TearDown: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayFixed_Test),
-    pub TestBody: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayFixed_Test),
-    pub Setup: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayFixed_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BignumDtoaTest_BignumDtoaGayFixed_Test_VTABLE: rt::Const<(
-    rt::VTable<BignumDtoaTest_BignumDtoaGayFixed_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: BignumDtoaTest_BignumDtoaGayFixed_Test_vtable {
-        destroy: BignumDtoaTest_BignumDtoaGayFixed_Test::dtor,
-        delete: |p0| unsafe {
-            BignumDtoaTest_BignumDtoaGayFixed_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BignumDtoaTest_BignumDtoaGayFixed_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl BignumDtoaTest_BignumDtoaGayFixed_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const BignumDtoaTest_BignumDtoaGayFixed_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer_container, [i8; kBufferSize as usize]);
-        let buffer = base_Vector_02473::<i8>::new_T_usize(buffer_container as *mut i8, kBufferSize as usize);
-        let mut length: i32 = 0;
-        let mut point: i32 = 0;
-        let precomputed = PrecomputedFixedRepresentations();
-        let mut i: i32 = 0;
-        while i < precomputed.length() {
-            let current_test = *precomputed.op_index(i as usize);
-            let v = current_test.v;
-            let number_digits = current_test.number_digits;
-            BignumDtoa(
-                v,
-                BIGNUM_DTOA_FIXED,
-                number_digits,
-                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
-                &raw mut length,
-                &raw mut point,
-            );
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(current_test.decimal_point, point);
-            rt::check!(_cmp, V8_Fatal, c"current_test.decimal_point == point");
-            let _cmp = CmpGEImpl_i32_i32(number_digits, length.wrapping_sub(point));
-            rt::check!(_cmp, V8_Fatal, c"number_digits >= length - point");
-            TrimRepresentation(buffer.begin());
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
-            rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
-            i += 1;
-        }
-    }
-}
-
-pub static BignumDtoaTest_BignumDtoaGayFixed_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_BignumDtoaTest_BignumDtoaGayFixed_Test_test_info_() {
-    *BignumDtoaTest_BignumDtoaGayFixed_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_93c6);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"BignumDtoaGayFixed".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        264,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_Test(),
-                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                    264,
-                ),
-                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                    264,
-                ),
-                unique_ptr_93c6::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumDtoaTest_BignumDtoaGayFixed_Test>>(
-                        TestFactoryImpl::<BignumDtoaTest_BignumDtoaGayFixed_Test>::internal_new_b0caa(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
-}
-
-impl BignumDtoaTest_BignumDtoaGayFixed_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BignumDtoaTest_BignumDtoaGayPrecision_Test {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BignumDtoaTest_BignumDtoaGayPrecision_Test_vtable {
-    pub destroy: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayPrecision_Test),
-    pub delete: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayPrecision_Test),
-    pub SetUp: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayPrecision_Test),
-    pub TearDown: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayPrecision_Test),
-    pub TestBody: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayPrecision_Test),
-    pub Setup: unsafe fn(*mut BignumDtoaTest_BignumDtoaGayPrecision_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BignumDtoaTest_BignumDtoaGayPrecision_Test_VTABLE: rt::Const<(
-    rt::VTable<BignumDtoaTest_BignumDtoaGayPrecision_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: BignumDtoaTest_BignumDtoaGayPrecision_Test_vtable {
-        destroy: BignumDtoaTest_BignumDtoaGayPrecision_Test::dtor,
-        delete: |p0| unsafe {
-            BignumDtoaTest_BignumDtoaGayPrecision_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BignumDtoaTest_BignumDtoaGayPrecision_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl BignumDtoaTest_BignumDtoaGayPrecision_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const BignumDtoaTest_BignumDtoaGayPrecision_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer_container, [i8; kBufferSize as usize]);
-        let buffer = base_Vector_02473::<i8>::new_T_usize(buffer_container as *mut i8, kBufferSize as usize);
-        let mut length: i32 = 0;
-        let mut point: i32 = 0;
-        let precomputed = PrecomputedPrecisionRepresentations();
-        let mut i: i32 = 0;
-        while i < precomputed.length() {
-            let current_test = *precomputed.op_index(i as usize);
-            let v = current_test.v;
-            let number_digits = current_test.number_digits;
-            BignumDtoa(
-                v,
-                BIGNUM_DTOA_PRECISION,
-                number_digits,
-                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
-                &raw mut length,
-                &raw mut point,
-            );
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(current_test.decimal_point, point);
-            rt::check!(_cmp, V8_Fatal, c"current_test.decimal_point == point");
-            let _cmp = CmpGEImpl_i32_i32(number_digits, length);
-            rt::check!(_cmp, V8_Fatal, c"number_digits >= length");
-            TrimRepresentation(buffer.begin());
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(current_test.representation, buffer.begin()));
-            rt::check!(_cmp, V8_Fatal, c"0 == strcmp(current_test.representation, buffer.begin())");
-            i += 1;
-        }
-    }
-}
-
-pub static BignumDtoaTest_BignumDtoaGayPrecision_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_BignumDtoaTest_BignumDtoaGayPrecision_Test_test_info_() {
-    *BignumDtoaTest_BignumDtoaGayPrecision_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bignum_dtoa_test_bignum_dtoa_gay_shortest_test_test_info() {
+    *BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5d3d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBignumDtoaTestBignumDtoaGayShortestTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"BignumDtoaGayShortest".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    247,
+                );
+                t_2.live()
+            },
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
+                247,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
+                247,
+            ),
+            UniquePtrBignumDtoaTestBignumDtoaGayShortestTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BignumDtoaTestBignumDtoaGayShortestTest>>(TestFactoryImplVtable::<BignumDtoaTestBignumDtoaGayShortestTest>::new_bignum_dtoa_test_bignum_dtoa_gay_shortest_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl BignumDtoaTestBignumDtoaGayShortestTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BignumDtoaTestBignumDtoaGayShortestTestVtable {
+    pub destroy: unsafe fn(*mut BignumDtoaTestBignumDtoaGayShortestTest),
+    pub delete: unsafe fn(*mut BignumDtoaTestBignumDtoaGayShortestTest),
+    pub set_up: unsafe fn(*mut BignumDtoaTestBignumDtoaGayShortestTest),
+    pub tear_down: unsafe fn(*mut BignumDtoaTestBignumDtoaGayShortestTest),
+    pub test_body: unsafe fn(*mut BignumDtoaTestBignumDtoaGayShortestTest),
+    pub setup: unsafe fn(*mut BignumDtoaTestBignumDtoaGayShortestTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_VTABLE: rt::Const<(
+    rt::VTable<BignumDtoaTestBignumDtoaGayShortestTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: BignumDtoaTestBignumDtoaGayShortestTestVtable {
+        destroy: BignumDtoaTestBignumDtoaGayShortestTest::destroy,
+        delete: |p0| unsafe {
+            BignumDtoaTestBignumDtoaGayShortestTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BignumDtoaTestBignumDtoaGayShortestTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BignumDtoaTestBignumDtoaGayFixedTest {
+    pub base: Test,
+}
+
+impl BignumDtoaTestBignumDtoaGayFixedTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
+        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let mut length: i32 = 0;
+        let mut point: i32 = 0;
+        let precomputed = precomputed_fixed_representations();
+        let mut i: i32 = 0;
+        while i < precomputed.length() {
+            let current_test = *precomputed.index(i as usize);
+            let v = current_test.v;
+            let number_digits = current_test.number_digits;
+            bignum_dtoa(
+                v,
+                BignumDtoaMode::BIGNUM_DTOA_FIXED,
+                number_digits,
+                <span<i8>>::from_r(buffer),
+                &raw mut length,
+                &raw mut point,
+            );
+            check_eq!(current_test.decimal_point, point, c"current_test.decimal_point == point");
+            check_ge!(number_digits, length.wrapping_sub(point), c"number_digits >= length - point");
+            trim_representation(buffer.begin());
+            check_eq!(
+                0,
+                strcmp(current_test.representation, buffer.begin()),
+                c"0 == strcmp(current_test.representation, buffer.begin())"
+            );
+            i += 1;
+        }
+    }
+}
+
+pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_bignum_dtoa_test_bignum_dtoa_gay_fixed_test_test_info() {
+    *BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrBignumDtoaTestBignumDtoaGayFixedTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"BignumDtoaGayFixed".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    264,
+                );
+                t_2.live()
+            },
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
+                264,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
+                264,
+            ),
+            UniquePtrBignumDtoaTestBignumDtoaGayFixedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BignumDtoaTestBignumDtoaGayFixedTest>>(TestFactoryImplVtable::<BignumDtoaTestBignumDtoaGayFixedTest>::new_bignum_dtoa_test_bignum_dtoa_gay_fixed_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl BignumDtoaTestBignumDtoaGayFixedTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BignumDtoaTestBignumDtoaGayFixedTestVtable {
+    pub destroy: unsafe fn(*mut BignumDtoaTestBignumDtoaGayFixedTest),
+    pub delete: unsafe fn(*mut BignumDtoaTestBignumDtoaGayFixedTest),
+    pub set_up: unsafe fn(*mut BignumDtoaTestBignumDtoaGayFixedTest),
+    pub tear_down: unsafe fn(*mut BignumDtoaTestBignumDtoaGayFixedTest),
+    pub test_body: unsafe fn(*mut BignumDtoaTestBignumDtoaGayFixedTest),
+    pub setup: unsafe fn(*mut BignumDtoaTestBignumDtoaGayFixedTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_VTABLE: rt::Const<(
+    rt::VTable<BignumDtoaTestBignumDtoaGayFixedTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: BignumDtoaTestBignumDtoaGayFixedTestVtable {
+        destroy: BignumDtoaTestBignumDtoaGayFixedTest::destroy,
+        delete: |p0| unsafe {
+            BignumDtoaTestBignumDtoaGayFixedTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BignumDtoaTestBignumDtoaGayFixedTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BignumDtoaTestBignumDtoaGayPrecisionTest {
+    pub base: Test,
+}
+
+impl BignumDtoaTestBignumDtoaGayPrecisionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
+        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let mut length: i32 = 0;
+        let mut point: i32 = 0;
+        let precomputed = precomputed_precision_representations();
+        let mut i: i32 = 0;
+        while i < precomputed.length() {
+            let current_test = *precomputed.index(i as usize);
+            let v = current_test.v;
+            let number_digits = current_test.number_digits;
+            bignum_dtoa(
+                v,
+                BignumDtoaMode::BIGNUM_DTOA_PRECISION,
+                number_digits,
+                <span<i8>>::from_r(buffer),
+                &raw mut length,
+                &raw mut point,
+            );
+            check_eq!(current_test.decimal_point, point, c"current_test.decimal_point == point");
+            check_ge!(number_digits, length, c"number_digits >= length");
+            trim_representation(buffer.begin());
+            check_eq!(
+                0,
+                strcmp(current_test.representation, buffer.begin()),
+                c"0 == strcmp(current_test.representation, buffer.begin())"
+            );
+            i += 1;
+        }
+    }
+}
+
+pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_bignum_dtoa_test_bignum_dtoa_gay_precision_test_test_info() {
+    *BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"BignumDtoaGayPrecision".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -977,26 +912,60 @@ pub unsafe fn start_BignumDtoaTest_BignumDtoaGayPrecision_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
                 284,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
                 284,
             ),
-            unique_ptr_5d3d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumDtoaTest_BignumDtoaGayPrecision_Test>>(
-                    TestFactoryImpl::<BignumDtoaTest_BignumDtoaGayPrecision_Test>::internal_new_3b887(),
-                );
+            UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BignumDtoaTestBignumDtoaGayPrecisionTest>>(TestFactoryImplVtable::<BignumDtoaTestBignumDtoaGayPrecisionTest>::new_bignum_dtoa_test_bignum_dtoa_gay_precision_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BignumDtoaTest_BignumDtoaGayPrecision_Test {
+impl BignumDtoaTestBignumDtoaGayPrecisionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BignumDtoaTestBignumDtoaGayPrecisionTestVtable {
+    pub destroy: unsafe fn(*mut BignumDtoaTestBignumDtoaGayPrecisionTest),
+    pub delete: unsafe fn(*mut BignumDtoaTestBignumDtoaGayPrecisionTest),
+    pub set_up: unsafe fn(*mut BignumDtoaTestBignumDtoaGayPrecisionTest),
+    pub tear_down: unsafe fn(*mut BignumDtoaTestBignumDtoaGayPrecisionTest),
+    pub test_body: unsafe fn(*mut BignumDtoaTestBignumDtoaGayPrecisionTest),
+    pub setup: unsafe fn(*mut BignumDtoaTestBignumDtoaGayPrecisionTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_VTABLE: rt::Const<(
+    rt::VTable<BignumDtoaTestBignumDtoaGayPrecisionTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: BignumDtoaTestBignumDtoaGayPrecisionTestVtable {
+        destroy: BignumDtoaTestBignumDtoaGayPrecisionTest::destroy,
+        delete: |p0| unsafe {
+            BignumDtoaTestBignumDtoaGayPrecisionTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BignumDtoaTestBignumDtoaGayPrecisionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

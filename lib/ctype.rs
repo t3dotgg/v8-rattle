@@ -28,49 +28,49 @@ use crate::imports::{__ctype_b_loc, __ctype_tolower_loc, __ctype_toupper_loc};
 // machine's byte order.
 
 pub type Enum = u32;
-pub const _ISupper: Enum = 1 << 0 << 8;
-pub const _ISlower: Enum = 1 << 1 << 8;
-pub const _ISalpha: Enum = 1 << 2 << 8;
-pub const _ISdigit: Enum = 1 << 3 << 8;
-pub const _ISxdigit: Enum = 1 << 4 << 8;
-pub const _ISspace: Enum = 1 << 5 << 8;
-pub const _ISprint: Enum = 1 << 6 << 8;
-pub const _ISgraph: Enum = 1 << 7 << 8;
-pub const _ISblank: Enum = (1 << 8) >> 8;
-pub const _IScntrl: Enum = (1 << 9) >> 8;
-pub const _ISpunct: Enum = (1 << 10) >> 8;
-pub const _ISalnum: Enum = (1 << 11) >> 8;
+pub const I_SUPPER: Enum = 1 << 0 << 8;
+pub const I_SLOWER: Enum = 1 << 1 << 8;
+pub const I_SALPHA: Enum = 1 << 2 << 8;
+pub const I_SDIGIT: Enum = 1 << 3 << 8;
+pub const I_SXDIGIT: Enum = 1 << 4 << 8;
+pub const I_SSPACE: Enum = 1 << 5 << 8;
+pub const I_SPRINT: Enum = 1 << 6 << 8;
+pub const I_SGRAPH: Enum = 1 << 7 << 8;
+pub const I_SBLANK: Enum = (1 << 8) >> 8;
+pub const I_SCNTRL: Enum = (1 << 9) >> 8;
+pub const I_SPUNCT: Enum = (1 << 10) >> 8;
+pub const I_SALNUM: Enum = (1 << 11) >> 8;
 
 /// The following names are all functions:
 /// int isCHARACTERISTIC(int c);
 /// which return nonzero iff C has CHARACTERISTIC.
 /// For the meaning of the characteristic names, see the `enum' above.
 #[inline]
-pub unsafe fn isalnum(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _ISalnum as u16) as i32 }
+pub unsafe fn isalnum(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & I_SALNUM as u16) as i32 }
 
 #[inline]
-pub unsafe fn isalpha(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _ISalpha as u16) as i32 }
+pub unsafe fn isalpha(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & I_SALPHA as u16) as i32 }
 
 #[inline]
-pub unsafe fn iscntrl(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _IScntrl as u16) as i32 }
+pub unsafe fn iscntrl(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & I_SCNTRL as u16) as i32 }
 
 #[inline]
-pub unsafe fn isdigit(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _ISdigit as u16) as i32 }
+pub unsafe fn isdigit(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & I_SDIGIT as u16) as i32 }
 
 #[inline]
-pub unsafe fn islower(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _ISlower as u16) as i32 }
+pub unsafe fn islower(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & I_SLOWER as u16) as i32 }
 
 #[inline]
-pub unsafe fn isprint(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _ISprint as u16) as i32 }
+pub unsafe fn isprint(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & I_SPRINT as u16) as i32 }
 
 #[inline]
-pub unsafe fn isspace(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _ISspace as u16) as i32 }
+pub unsafe fn isspace(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & I_SSPACE as u16) as i32 }
 
 #[inline]
-pub unsafe fn isupper(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _ISupper as u16) as i32 }
+pub unsafe fn isupper(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & I_SUPPER as u16) as i32 }
 
 #[inline]
-pub unsafe fn isxdigit(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _ISxdigit as u16) as i32 }
+pub unsafe fn isxdigit(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & I_SXDIGIT as u16) as i32 }
 
 /// Return the lowercase version of C.
 #[inline]

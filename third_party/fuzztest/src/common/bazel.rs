@@ -14,59 +14,61 @@
 //
 // From third_party/fuzztest/src/common/bazel.cc, third_party/fuzztest/src/common/bazel.h
 
-use crate::imports::{
-    Now, StrAppend, absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7, ctor_i8_ptr_i32_i8_ptr,
-    getenv,
-};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::imports;
+use crate::imports::{construct_with_file_and_failure_msg, getenv, now, str_append_with_b_and_c};
+use crate::lib::absl::log::internal::check_op::{check_eq_impl, check_gt_impl};
+use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
+use crate::lib::absl::log::internal::voidify::Voidify;
+use crate::lib::absl::strings::internal::stringify_sink::StringifySink;
+use crate::lib::absl::strings::numbers::simple_atoi;
+use crate::lib::absl::strings::str_cat::AlphaNum;
+use crate::lib::absl::time::time::{Duration, Time, infinite_duration, le, sub, sub_time};
+use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
+use crate::lib::memory::allocator;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{Check_EQImpl, Check_GTImpl};
-use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
-use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::lib::third_party::abseil_cpp::absl::strings::internal::stringify_sink::StringifySink;
-use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
-use crate::lib::third_party::abseil_cpp::absl::time::time::{
-    Duration, InfiniteDuration, Time, op_le, op_sub, op_sub_Duration,
-};
-use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::numbers::SimpleAtoi_i32;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_cat::StrAppend_i8_array;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::time::time::{
-    Seconds_i32_0, op_mul_f32, op_mul_i32,
-};
-use crate::third_party::abseil_cpp::absl::status::status::{OkStatus, ResourceExhaustedError, Status};
+use crate::test_::unittests::copies::lib::absl::strings::str_cat::str_append;
+use crate::test_::unittests::copies::lib::absl::time::time::{mul, mul_f32, seconds_i32};
+use crate::third_party::abseil_cpp::absl::status::status::{Status, ok_status, resource_exhausted_error};
 
-pub unsafe fn GetBazelTestTimeout() -> Duration {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestShard {
+    pub index: i32,
+    pub total_shards: i32,
+}
+
+impl TestShard {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { index: 0, total_shards: 1 } }
+}
+
+pub unsafe fn get_bazel_test_timeout() -> Duration {
     let test_timeout_env = getenv(c"TEST_TIMEOUT".as_ptr()) as *const i8;
     if test_timeout_env.is_null() {
-        return InfiniteDuration();
+        return infinite_duration();
     }
     // When using `bazel run`, `TEST_TIMEOUT` is set but not used, and we should
     // ignore the timeout. We detect this by the presence of
     // `BUILD_WORKSPACE_DIRECTORY`
     // (https://bazel.build/docs/user-manual#running-executables).
     if !getenv(c"BUILD_WORKSPACE_DIRECTORY".as_ptr()).is_null() {
-        return InfiniteDuration();
+        return infinite_duration();
     }
     let mut timeout_s: i32 = 0;
     {
-        rt::temp!(t_1, LogMessageFatal);
-        if !SimpleAtoi_i32(
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(test_timeout_env),
-            &raw mut timeout_s,
-        ) {
-            ctor_i8_ptr_i32_i8_ptr(
-                t_1.p(),
+        rt::temp!(t, LogMessageFatal);
+        if !simple_atoi::<i32>(basic_string_view::<i8, CharTraitsI8>::from_s(test_timeout_env), &raw mut timeout_s) {
+            construct_with_file_and_failure_msg(
+                t.p(),
                 c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                 43,
                 c"absl::SimpleAtoi(test_timeout_env, &timeout_s)".as_ptr(),
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<2>(
-                LogMessage::op_shl_const_i8_ptr(
-                    LogMessage::op_shl_i8_array_ref::<32>(
-                        LogMessage::InternalStream(t_1.live() as *mut LogMessage),
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<2>(
+                LogMessage::shl_v_str(
+                    LogMessage::shl_i8::<32>(
+                        LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"Failed to parse TEST_TIMEOUT: \"\0"),
                     ),
                     &raw const test_timeout_env,
@@ -75,52 +77,51 @@ pub unsafe fn GetBazelTestTimeout() -> Duration {
             ));
         }
     }
-    Seconds_i32_0(timeout_s)
+    seconds_i32(timeout_s)
 }
 
 /// Get Bazel sharding information based on
 /// https://bazel.build/reference/test-encyclopedia#initial-conditions
-pub unsafe fn GetBazelTestShard() -> TestShard {
-    if GetBazelTestShard_cached_test_shard_guard.begin() {
-        *GetBazelTestShard_cached_test_shard.p() =
-            GetBazelTestShard_Lambda::call(&GetBazelTestShard_Lambda { _empty: 0 });
-        GetBazelTestShard_cached_test_shard_guard.end();
+pub unsafe fn get_bazel_test_shard() -> TestShard {
+    if CACHED_TEST_SHARD_GUARD.begin() {
+        *CACHED_TEST_SHARD.p() = GetBazelTestShardClosure::call(&GetBazelTestShardClosure { _empty: 0 });
+        CACHED_TEST_SHARD_GUARD.end();
     }
-    *GetBazelTestShard_cached_test_shard.p()
+    *CACHED_TEST_SHARD.p()
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GetBazelTestShard_Lambda {
+pub struct GetBazelTestShardClosure {
     pub _empty: u8,
 }
 
-pub static GetBazelTestShard_cached_test_shard: rt::Global<TestShard> = rt::Global::zeroed();
+pub static CACHED_TEST_SHARD: rt::Global<TestShard> = rt::Global::zeroed();
 
-pub static GetBazelTestShard_cached_test_shard_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static CACHED_TEST_SHARD_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-impl GetBazelTestShard_Lambda {
+impl GetBazelTestShardClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TestShard {
         let mut test_shard = TestShard::new();
         let test_total_shards_env = getenv(c"TEST_TOTAL_SHARDS".as_ptr()) as *const i8;
         if !test_total_shards_env.is_null() {
             {
-                rt::temp!(t_1, LogMessageFatal);
-                if !SimpleAtoi_i32(
-                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(test_total_shards_env),
+                rt::temp!(t, LogMessageFatal);
+                if !simple_atoi::<i32>(
+                    basic_string_view::<i8, CharTraitsI8>::from_s(test_total_shards_env),
                     &raw mut test_shard.total_shards,
                 ) {
-                    ctor_i8_ptr_i32_i8_ptr(
-                        t_1.p(),
+                    construct_with_file_and_failure_msg(
+                        t.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         56,
                         c"absl::SimpleAtoi(test_total_shards_env, &test_shard.total_shards)".as_ptr(),
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<2>(
-                        LogMessage::op_shl_const_i8_ptr(
-                            LogMessage::op_shl_i8_array_ref::<51>(
-                                LogMessage::InternalStream(t_1.live() as *mut LogMessage),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<2>(
+                        LogMessage::shl_v_str(
+                            LogMessage::shl_i8::<51>(
+                                LogMessage::internal_stream(t.live() as *mut LogMessage),
                                 rt::literal(b"Failed to parse TEST_TOTAL_SHARDS as an integer: \"\0"),
                             ),
                             &raw const test_total_shards_env,
@@ -131,20 +132,20 @@ impl GetBazelTestShard_Lambda {
             }
             loop {
                 let absl_log_internal_check_op_result =
-                    Check_GTImpl(test_shard.total_shards, 0, c"test_shard.total_shards > 0".as_ptr());
+                    check_gt_impl(test_shard.total_shards, 0, c"test_shard.total_shards > 0".as_ptr());
                 if absl_log_internal_check_op_result.is_null() {
                     break;
                 }
                 {
-                    rt::temp!(t_2, LogMessageFatal);
-                    ctor_i8_ptr_i32_i8_ptr(
-                        t_2.p(),
+                    rt::temp!(t, LogMessageFatal);
+                    construct_with_file_and_failure_msg(
+                        t.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         59,
                         absl_log_internal_check_op_result,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
-                        LogMessage::InternalStream(t_2.live() as *mut LogMessage),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<42>(
+                        LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"TEST_TOTAL_SHARDS must be greater than 0.\0"),
                     ));
                 }
@@ -153,21 +154,21 @@ impl GetBazelTestShard_Lambda {
         let test_shard_index_env = getenv(c"TEST_SHARD_INDEX".as_ptr()) as *const i8;
         if !test_shard_index_env.is_null() {
             {
-                rt::temp!(t_3, LogMessageFatal);
-                if !SimpleAtoi_i32(
-                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(test_shard_index_env),
+                rt::temp!(t, LogMessageFatal);
+                if !simple_atoi::<i32>(
+                    basic_string_view::<i8, CharTraitsI8>::from_s(test_shard_index_env),
                     &raw mut test_shard.index,
                 ) {
-                    ctor_i8_ptr_i32_i8_ptr(
-                        t_3.p(),
+                    construct_with_file_and_failure_msg(
+                        t.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         64,
                         c"absl::SimpleAtoi(test_shard_index_env, &test_shard.index)".as_ptr(),
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<2>(
-                        LogMessage::op_shl_const_i8_ptr(
-                            LogMessage::op_shl_i8_array_ref::<50>(
-                                LogMessage::InternalStream(t_3.live() as *mut LogMessage),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<2>(
+                        LogMessage::shl_v_str(
+                            LogMessage::shl_i8::<50>(
+                                LogMessage::internal_stream(t.live() as *mut LogMessage),
                                 rt::literal(b"Failed to parse TEST_SHARD_INDEX as an integer: \"\0"),
                             ),
                             &raw const test_shard_index_env,
@@ -177,18 +178,18 @@ impl GetBazelTestShard_Lambda {
                 }
             }
             {
-                rt::temp!(t_4, LogMessageFatal);
+                rt::temp!(t, LogMessageFatal);
                 if !(0 <= test_shard.index && test_shard.index < test_shard.total_shards) {
-                    ctor_i8_ptr_i32_i8_ptr(
-                        t_4.p(),
+                    construct_with_file_and_failure_msg(
+                        t.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         68,
                         c"0 <= test_shard.index && test_shard.index < test_shard.total_shards".as_ptr(),
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<3>(
-                        LogMessage::op_shl_i32(
-                            LogMessage::op_shl_i8_array_ref::<43>(
-                                LogMessage::InternalStream(t_4.live() as *mut LogMessage),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<3>(
+                        LogMessage::shl_i32(
+                            LogMessage::shl_i8::<43>(
+                                LogMessage::internal_stream(t.live() as *mut LogMessage),
                                 rt::literal(b"TEST_SHARD_INDEX must be in the range [0, \0"),
                             ),
                             test_shard.total_shards,
@@ -207,53 +208,52 @@ impl GetBazelTestShard_Lambda {
 /// information from Bazel, or returns an error status otherwise. It uses
 /// `executed_tests_in_shard` and `fuzz_test_count` to include suggestions into
 /// the error status message.
-pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
+pub unsafe fn verify_bazel_has_enough_time_to_run_test(
     ret: *mut Status,
     target_start_time: Time,
     test_time_limit: Duration,
     executed_tests_in_shard: i32,
     fuzz_test_count: i32,
 ) {
-    if VerifyBazelHasEnoughTimeToRunTest_bazel_test_timeout_guard.begin() {
-        *VerifyBazelHasEnoughTimeToRunTest_bazel_test_timeout.start() = GetBazelTestTimeout();
-        VerifyBazelHasEnoughTimeToRunTest_bazel_test_timeout_guard.end();
+    if BAZEL_TEST_TIMEOUT_GUARD.begin() {
+        *BAZEL_TEST_TIMEOUT.start() = get_bazel_test_timeout();
+        BAZEL_TEST_TIMEOUT_GUARD.end();
     }
-    let shard_count = GetBazelTestShard().total_shards;
-    let kTimeoutSafetyFactor: f32 = 1.2;
-    let required_test_time = op_mul_f32(kTimeoutSafetyFactor, test_time_limit);
-    let remaining_duration =
-        op_sub_Duration(*VerifyBazelHasEnoughTimeToRunTest_bazel_test_timeout.p(), op_sub(Now(), target_start_time));
-    if op_le(required_test_time, remaining_duration) {
-        OkStatus(ret);
+    let shard_count = get_bazel_test_shard().total_shards;
+    let timeout_safety_factor: f32 = 1.2;
+    let required_test_time = mul_f32(timeout_safety_factor, test_time_limit);
+    let remaining_duration = sub(*BAZEL_TEST_TIMEOUT.p(), sub_time(now(), target_start_time));
+    if le(required_test_time, remaining_duration) {
+        ok_status(ret);
         return;
     }
-    rt::local!(error, basic_string<i8>);
-    <basic_string<i8>>::ctor_0(
-        error,
-        c"Cannot fuzz a fuzz test within the given timeout. Please ".as_ptr(),
-        rt::zeroed!(allocator<i8>),
+    rt::object!(
+        basic_string<i8>,
+        error = <basic_string<i8>>::construct_with_s(
+            c"Cannot fuzz a fuzz test within the given timeout. Please ".as_ptr(),
+            rt::zeroed!(allocator<i8>)
+        )
     );
-    let _error = rt::guard(error);
     if executed_tests_in_shard == 0 {
         // Increasing number of shards won't help.
         let suggested_timeout =
-            op_mul_i32(required_test_time, rt::div(fuzz_test_count.wrapping_sub(1), shard_count).wrapping_add(1));
+            mul(required_test_time, rt::div(fuzz_test_count.wrapping_sub(1), shard_count).wrapping_add(1));
         {
-            rt::temp!(t_1, StringifySink);
-            absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
+            rt::temp!(t, StringifySink);
+            str_append_with_b_and_c(
                 error,
                 &AlphaNum::new(c"set the `timeout` to ".as_ptr()),
-                &AlphaNum::new_Duration_void(suggested_timeout, {
-                    StringifySink::ctor(t_1.p());
-                    t_1.live()
+                &AlphaNum::with_v(suggested_timeout, {
+                    StringifySink::construct(t.p());
+                    t.live()
                 }),
                 &AlphaNum::new(c" or reduce the fuzzing time, ".as_ptr()),
             );
         }
     } else {
-        let kMaxShardCount: i32 = 50;
+        let max_shard_count: i32 = 50;
         let suggested_shard_count: i32 =
-            rt::div(fuzz_test_count.wrapping_sub(1), executed_tests_in_shard).wrapping_add(1).min(kMaxShardCount);
+            rt::div(fuzz_test_count.wrapping_sub(1), executed_tests_in_shard).wrapping_add(1).min(max_shard_count);
         let suggested_tests_per_shard: i32 =
             rt::div(fuzz_test_count.wrapping_sub(1), suggested_shard_count).wrapping_add(1);
         if suggested_tests_per_shard > executed_tests_in_shard {
@@ -262,43 +262,42 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
             // `kMaxShardCount` shards, indicating that there are simply too many fuzz
             // tests in a binary.
             loop {
-                let absl_log_internal_check_op_result = Check_EQImpl(
+                let absl_log_internal_check_op_result = check_eq_impl(
                     suggested_shard_count,
-                    kMaxShardCount,
+                    max_shard_count,
                     c"suggested_shard_count == kMaxShardCount".as_ptr(),
                 );
                 if absl_log_internal_check_op_result.is_null() {
                     break;
                 }
                 {
-                    rt::temp!(t_2, LogMessageFatal);
-                    ctor_i8_ptr_i32_i8_ptr(
-                        t_2.p(),
+                    rt::temp!(t, LogMessageFatal);
+                    construct_with_file_and_failure_msg(
+                        t.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         107,
                         absl_log_internal_check_op_result,
                     );
-                    rt::zeroed!(Voidify)
-                        .op_land_LogMessage_ref(LogMessage::InternalStream(t_2.live() as *mut LogMessage));
+                    rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
                 }
             }
             {
-                rt::local!(t_3, AlphaNum);
-                rt::local!(t_4, AlphaNum);
-                StrAppend_i8_array(
+                rt::local!(t, AlphaNum);
+                rt::local!(t_2, AlphaNum);
+                str_append(
                     error,
                     &AlphaNum::new(
                         c"split the fuzz tests into several test binaries where each binary has at most ".as_ptr(),
                     ),
                     {
-                        AlphaNum::ctor(t_3, executed_tests_in_shard.wrapping_mul(kMaxShardCount));
-                        t_3
+                        AlphaNum::construct(t, executed_tests_in_shard.wrapping_mul(max_shard_count));
+                        t
                     },
                     &AlphaNum::new(c"tests ".as_ptr()),
                     &AlphaNum::new(c"with `shard_count` = ".as_ptr()),
                     {
-                        AlphaNum::ctor(t_4, kMaxShardCount);
-                        t_4
+                        AlphaNum::construct(t_2, max_shard_count);
+                        t_2
                     },
                     rt::literal(b", \0"),
                 );
@@ -309,64 +308,51 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
             // without a timeout.
             loop {
                 let absl_log_internal_check_op_result =
-                    Check_GTImpl(suggested_shard_count, shard_count, c"suggested_shard_count > shard_count".as_ptr());
+                    check_gt_impl(suggested_shard_count, shard_count, c"suggested_shard_count > shard_count".as_ptr());
                 if absl_log_internal_check_op_result.is_null() {
                     break;
                 }
                 {
-                    rt::temp!(t_5, LogMessageFatal);
-                    ctor_i8_ptr_i32_i8_ptr(
-                        t_5.p(),
+                    rt::temp!(t, LogMessageFatal);
+                    construct_with_file_and_failure_msg(
+                        t.p(),
                         c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
                         117,
                         absl_log_internal_check_op_result,
                     );
-                    rt::zeroed!(Voidify)
-                        .op_land_LogMessage_ref(LogMessage::InternalStream(t_5.live() as *mut LogMessage));
+                    rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
                 }
             }
             {
-                rt::local!(t_6, AlphaNum);
-                absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
+                rt::local!(t, AlphaNum);
+                str_append_with_b_and_c(
                     error,
                     &AlphaNum::new(c"increase the `shard_count` to ".as_ptr()),
                     {
-                        AlphaNum::ctor(t_6, suggested_shard_count);
-                        t_6
+                        AlphaNum::construct(t, suggested_shard_count);
+                        t
                     },
                     &AlphaNum::new(c", ".as_ptr()),
                 );
             }
         }
     }
-    StrAppend(error, &AlphaNum::new(c"to avoid this issue. ".as_ptr()));
-    StrAppend(
+    imports::str_append(error, &AlphaNum::new(c"to avoid this issue. ".as_ptr()));
+    imports::str_append(
         error,
         &AlphaNum::new(c"(https://bazel.build/reference/be/common-definitions#common-attributes-tests)".as_ptr()),
     );
-    ResourceExhaustedError(
+    resource_exhausted_error(
         ret,
         <basic_string<i8>>::to_string_view(error),
         SourceLocation::current(
-            rt::zeroed!(SourceLocation_PrivateTag),
+            rt::zeroed!(PrivateTag),
             126,
             c"../../third_party/fuzztest/src/common/bazel.cc".as_ptr(),
         ),
     );
 }
 
-pub static VerifyBazelHasEnoughTimeToRunTest_bazel_test_timeout: rt::Late<Duration> = rt::Late::zeroed();
+pub static BAZEL_TEST_TIMEOUT: rt::Late<Duration> = rt::Late::zeroed();
 
-pub static VerifyBazelHasEnoughTimeToRunTest_bazel_test_timeout_guard: rt::StaticGuard = rt::StaticGuard::new();
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestShard {
-    pub index: i32,
-    pub total_shards: i32,
-}
-
-impl TestShard {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { index: 0, total_shards: 1 } }
-}
+pub static BAZEL_TEST_TIMEOUT_GUARD: rt::StaticGuard = rt::StaticGuard::new();

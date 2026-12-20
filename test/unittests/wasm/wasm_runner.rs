@@ -10,42 +10,31 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_primitive::{String_, new_string_type};
+use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::src::base::logging::V8_Fatal;
+use crate::lib::atomic::{AtomicBaseBool, MEMORY_ORDER_RELAXED};
+use crate::src::base::logging::{check, check_not_null};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
+use crate::src::execution::isolate;
 use crate::src::heap::heap::Heap;
-use crate::src::sandbox::hardware_support::HardwareSandboxingDisabledOrSupportsSignalDeliveryInSandbox;
-use crate::src::trap_handler::handler_outside::g_can_enable_trap_handler;
+use crate::src::sandbox::hardware_support::hardware_sandboxing_disabled_or_supports_signal_delivery_in_sandbox;
+use crate::src::trap_handler::handler_outside::G_CAN_ENABLE_TRAP_HANDLER;
 use crate::test_::common::wasm::wasm_run_utils::{
-    CommonWasmRunner_f32_f32_f32, CommonWasmRunner_f32_f32_f32_f32_f32, CommonWasmRunner_f32_f32_f32_i32,
-    CommonWasmRunner_f32_i32_i32, CommonWasmRunner_f64_f64_f64, CommonWasmRunner_f64_f64_f64_f64_f64,
-    CommonWasmRunner_f64_f64_f64_i32, CommonWasmRunner_f64_i32_isize_f32_f64, CommonWasmRunner_i32_f32_f32,
-    CommonWasmRunner_i32_f32_f32_f32, CommonWasmRunner_i32_f64_f64, CommonWasmRunner_i32_f64_f64_f64,
-    CommonWasmRunner_i32_i16_i16, CommonWasmRunner_i32_i16_i32, CommonWasmRunner_i32_i32_i32,
-    CommonWasmRunner_i32_i32_i32_i32, CommonWasmRunner_i32_i32_i32_i32_i32, CommonWasmRunner_i32_i32_i32_isize,
-    CommonWasmRunner_i32_i32_isize, CommonWasmRunner_i32_i8_i16, CommonWasmRunner_i32_i8_i8,
-    CommonWasmRunner_i32_i8_i8_i32, CommonWasmRunner_i32_isize_isize, CommonWasmRunner_i32_u16_u16,
-    CommonWasmRunner_i32_u16_u32, CommonWasmRunner_i32_u32_u32, CommonWasmRunner_i32_u8_u16,
-    CommonWasmRunner_i32_u8_u8, CommonWasmRunner_isize_i32_i32_i32, CommonWasmRunner_isize_isize_isize,
-    CommonWasmRunner_isize_isize_isize_isize, CommonWasmRunner_isize_isize_isize_isize_isize,
-    CommonWasmRunner_u32_u32_u32, CommonWasmRunner_u32_u32_u32_u32, CommonWasmRunner_u32_usize_usize,
-    CommonWasmRunner_usize_usize_usize, ManuallyImportedJSFunction, TestExecutionTier, wasm_CommonWasmRunner_42a5b,
-    wasm_CommonWasmRunner_43501, wasm_CommonWasmRunner_586f5, wasm_CommonWasmRunner_c2ee3, wasm_CommonWasmRunner_ed68f,
+    CommonWasmRunner, CommonWasmRunner_2, CommonWasmRunner_3, CommonWasmRunner_4, CommonWasmRunner_5, CreateSig,
+    CreateSig_2, CreateSig_3, CreateSig_4, CreateSig_5, ManuallyImportedJSFunction, TestExecutionTier, WasmRunnerBase,
 };
-use crate::test_::unittests::heap::heap_utils::TestWithHeapInternals;
+use crate::test_::unittests::heap::heap_utils::WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
-    WithIsolateMixin_WasmUninitializedTestBase, WithIsolateScopeMixin,
+    WithContextMixinVtable, WithDefaultPlatformMixinVtable, WithInternalIsolateMixin,
+    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateMixinWasmUninitializedTestBase,
+    WithIsolateScopeMixinVtable,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -57,19 +46,15 @@ impl WasmTrapHandlerInitializer {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self { _empty: 0 };
-        // SandboxHardwareSupport::InitializeBeforeThreadCreation() has already run
+        // SandboxHardwareSupport::initialize_before_thread_creation() has already run
         // in main(); enable the trap handler once per process before any call to
-        // IsTrapHandlerEnabled() (such as during Isolate::New).
-        if HardwareSandboxingDisabledOrSupportsSignalDeliveryInSandbox()
-            && <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
-                g_can_enable_trap_handler.p() as *const __Cr___atomic_base_65f19<bool>,
-                memory_order_relaxed,
-            )
+        // is_trap_handler_enabled() (such as during Isolate::New).
+        if hardware_sandboxing_disabled_or_supports_signal_delivery_in_sandbox()
+            && AtomicBaseBool::load(G_CAN_ENABLE_TRAP_HANDLER.p() as *const AtomicBaseBool, MEMORY_ORDER_RELAXED)
         {
-            let kUseDefaultTrapHandler = true;
-            rt::check!(
-                V8::EnableWebAssemblyTrapHandler(kUseDefaultTrapHandler),
-                V8_Fatal,
+            let use_default_trap_handler = true;
+            check!(
+                V8::enable_web_assembly_trap_handler(use_default_trap_handler),
                 c"v8::V8::EnableWebAssemblyTrapHandler(kUseDefaultTrapHandler)"
             );
         }
@@ -83,185 +68,174 @@ pub struct WithWasmTrapHandlerMixin<TMixin> {
     pub base: TMixin,
 }
 
+impl
+    WithWasmTrapHandlerMixin<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >
+{
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        _ = WasmTrapHandlerInitializer::new();
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        *(this as *mut *const rt::Table) =
+            &raw const WITH_WASM_TRAP_HANDLER_MIXIN_TEST_WITH_HEAP_INTERNALS_AND_CONTEXT_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+    }
+}
+
+impl WithWasmTrapHandlerMixin<WithDefaultPlatformMixinVtable<Test>> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        _ = WasmTrapHandlerInitializer::new();
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr =
+            &raw const WITH_WASM_TRAP_HANDLER_MIXIN_TEST_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
+    }
+}
+
+pub type WithWasmTrapHandlerMixinTestWithIsolate = WithWasmTrapHandlerMixin<
+    WithInternalIsolateMixin<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+>;
+
+impl WithWasmTrapHandlerMixinTestWithIsolate {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        _ = WasmTrapHandlerInitializer::new();
+        WithInternalIsolateMixin::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithInternalIsolateMixin<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const WITH_WASM_TRAP_HANDLER_MIXIN_TEST_WITH_ISOLATE_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithInternalIsolateMixin::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithInternalIsolateMixin<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithWasmTrapHandlerMixin_vtable<TMixin> {
+pub struct WithWasmTrapHandlerMixin_2<TMixin> {
     pub destroy: unsafe fn(*mut WithWasmTrapHandlerMixin<TMixin>),
     pub delete: unsafe fn(*mut WithWasmTrapHandlerMixin<TMixin>),
-    pub SetUp: unsafe fn(*mut WithWasmTrapHandlerMixin<TMixin>),
-    pub TearDown: unsafe fn(*mut WithWasmTrapHandlerMixin<TMixin>),
-    pub TestBody: unsafe fn(*mut WithWasmTrapHandlerMixin<TMixin>),
-    pub Setup: unsafe fn(*mut WithWasmTrapHandlerMixin<TMixin>) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub set_up: unsafe fn(*mut WithWasmTrapHandlerMixin<TMixin>),
+    pub tear_down: unsafe fn(*mut WithWasmTrapHandlerMixin<TMixin>),
+    pub test_body: unsafe fn(*mut WithWasmTrapHandlerMixin<TMixin>),
+    pub setup: unsafe fn(*mut WithWasmTrapHandlerMixin<TMixin>) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static WithWasmTrapHandlerMixin_TestWithHeapInternalsAndContext_VTABLE: rt::Const<(
-    rt::VTable<WithWasmTrapHandlerMixin_vtable<WithContextMixin<TestWithHeapInternals>>>,
+pub static WITH_WASM_TRAP_HANDLER_MIXIN_TEST_WITH_HEAP_INTERNALS_AND_CONTEXT_VTABLE: rt::Const<(rt::VTable<WithWasmTrapHandlerMixin_2<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithWasmTrapHandlerMixin_2::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>> { destroy: WithWasmTrapHandlerMixin::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy, delete: |p0| unsafe {
+        WithWasmTrapHandlerMixin::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
+
+pub static WITH_WASM_TRAP_HANDLER_MIXIN_TEST_WITH_PLATFORM_VTABLE: rt::Const<(
+    rt::VTable<WithWasmTrapHandlerMixin_2<WithDefaultPlatformMixinVtable<Test>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithWasmTrapHandlerMixin_vtable::<WithContextMixin<TestWithHeapInternals>> {
-        destroy: WithWasmTrapHandlerMixin::<WithContextMixin<TestWithHeapInternals>>::wasm_dtor_1556d,
+    slots: WithWasmTrapHandlerMixin_2::<WithDefaultPlatformMixinVtable<Test>> {
+        destroy: WithWasmTrapHandlerMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy,
         delete: |p0| unsafe {
-            WithWasmTrapHandlerMixin::<WithContextMixin<TestWithHeapInternals>>::wasm_dtor_1556d(p0);
+            WithWasmTrapHandlerMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl WithWasmTrapHandlerMixin<WithContextMixin<TestWithHeapInternals>> {
-    #[inline]
-    pub unsafe fn wasm_ctor_b331d(this: *mut Self) {
-        _ = WasmTrapHandlerInitializer::new();
-        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
-        *(this as *mut *const rt::Table) =
-            &raw const WithWasmTrapHandlerMixin_TestWithHeapInternalsAndContext_VTABLE.0.0.slots as *const rt::Table;
-    }
+pub type WithWasmTrapHandlerMixinVtable = WithWasmTrapHandlerMixin_2<
+    WithInternalIsolateMixin<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+>;
 
-    #[inline]
-    pub unsafe fn wasm_dtor_1556d(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
-    }
-}
-
-pub static WasmUninitializedTestBase_VTABLE: rt::Const<(
-    rt::VTable<WithWasmTrapHandlerMixin_vtable<WithDefaultPlatformMixin<Test>>>,
+pub static WITH_WASM_TRAP_HANDLER_MIXIN_TEST_WITH_ISOLATE_VTABLE: rt::Const<(
+    rt::VTable<WithWasmTrapHandlerMixinVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithWasmTrapHandlerMixin_vtable::<WithDefaultPlatformMixin<Test>> {
-        destroy: WithWasmTrapHandlerMixin::<WithDefaultPlatformMixin<Test>>::wasm_dtor_6a151,
+    slots: WithWasmTrapHandlerMixinVtable {
+        destroy: WithWasmTrapHandlerMixinTestWithIsolate::destroy,
         delete: |p0| unsafe {
-            WithWasmTrapHandlerMixin::<WithDefaultPlatformMixin<Test>>::wasm_dtor_6a151(p0);
+            WithWasmTrapHandlerMixinTestWithIsolate::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
-
-impl WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>> {
-    #[inline]
-    pub unsafe fn wasm_ctor_2f5f6(this: *mut Self) {
-        _ = WasmTrapHandlerInitializer::new();
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr = &raw const WasmUninitializedTestBase_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn wasm_dtor_6a151(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
-    }
-}
-
-pub static WithWasmTrapHandlerMixin_TestWithIsolate_VTABLE: rt::Const<(
-    rt::VTable<WithWasmTrapHandlerMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithWasmTrapHandlerMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
-        destroy: WithWasmTrapHandlerMixin::<WithInternalIsolateMixin<TestWithIsolate>>::wasm_dtor_0e9ae,
-        delete: |p0| unsafe {
-            WithWasmTrapHandlerMixin::<WithInternalIsolateMixin<TestWithIsolate>>::wasm_dtor_0e9ae(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl WithWasmTrapHandlerMixin<WithInternalIsolateMixin<TestWithIsolate>> {
-    #[inline]
-    pub unsafe fn wasm_ctor_d0668(this: *mut Self) {
-        _ = WasmTrapHandlerInitializer::new();
-        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WithWasmTrapHandlerMixin_TestWithIsolate_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn wasm_dtor_0e9ae(this: *mut Self) {
-        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
-        );
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmExecutionTestBase {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_WasmUninitializedTestBase>,
+    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinWasmUninitializedTestBase>,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmExecutionTestBase_vtable {
-    pub destroy: unsafe fn(*mut WasmExecutionTestBase),
-    pub delete: unsafe fn(*mut WasmExecutionTestBase),
-    pub SetUp: unsafe fn(*mut WasmExecutionTestBase),
-    pub TearDown: unsafe fn(*mut WasmExecutionTestBase),
-    pub TestBody: unsafe fn(*mut WasmExecutionTestBase),
-    pub Setup: unsafe fn(*mut WasmExecutionTestBase) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WasmExecutionTestBase_VTABLE: rt::Const<(rt::VTable<WasmExecutionTestBase_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WasmExecutionTestBase_vtable {
-            destroy: WasmExecutionTestBase::dtor,
-            delete: |p0| unsafe {
-                WasmExecutionTestBase::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
 
 impl WasmExecutionTestBase {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_WasmUninitializedTestBase>::v8_ctor_1bbac(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_WasmUninitializedTestBase>,
+    pub unsafe fn construct(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinWasmUninitializedTestBase>::construct(
+            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinWasmUninitializedTestBase>,
         );
-        *(this as *mut *const rt::Table) = &raw const WasmExecutionTestBase_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = &raw const WASM_EXECUTION_TEST_BASE_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WasmExecutionTestBase_VTABLE.0.0.slots as *const rt::Table;
-        while Isolate::InContext(WithIsolateMixin_WasmUninitializedTestBase::v8_isolate(
-            this as *const WithIsolateMixin_WasmUninitializedTestBase,
+    pub unsafe fn destroy(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const WASM_EXECUTION_TEST_BASE_VTABLE.0.0.slots as *const rt::Table;
+        while Isolate::in_context(WithIsolateMixinWasmUninitializedTestBase::v8_isolate(
+            this as *const WithIsolateMixinWasmUninitializedTestBase,
         )) {
-            Context::Exit(Local::<Context>::op_arrow(&Isolate::GetCurrentContext(
-                WithIsolateMixin_WasmUninitializedTestBase::v8_isolate(
-                    this as *const WithIsolateMixin_WasmUninitializedTestBase,
+            Context::exit(Local::<Context>::arrow(&Isolate::get_current_context(
+                WithIsolateMixinWasmUninitializedTestBase::v8_isolate(
+                    this as *const WithIsolateMixinWasmUninitializedTestBase,
                 ),
             )));
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_WasmUninitializedTestBase>::v8_dtor_24e6c(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_WasmUninitializedTestBase>,
+        WithIsolateScopeMixinVtable::<WithIsolateMixinWasmUninitializedTestBase>::destroy(
+            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinWasmUninitializedTestBase>,
         );
     }
 
     #[inline]
-    pub unsafe fn InitIsolateOnce() -> *mut crate::src::execution::isolate::Isolate {
-        let isolate = Isolate::GetCurrent();
-        rt::check!(!isolate.is_null(), V8_Fatal, c"(isolate) != nullptr");
-        if !Isolate::InContext(isolate) {
-            Context::Enter(Local::<Context>::op_arrow(&Context::New(
+    pub unsafe fn init_isolate_once() -> *mut isolate::Isolate {
+        let isolate = Isolate::get_current();
+        check_not_null!(isolate, c"(isolate) != nullptr");
+        if !Isolate::in_context(isolate) {
+            Context::enter(Local::<Context>::arrow(&Context::make(
                 isolate,
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
@@ -272,612 +246,238 @@ impl WasmExecutionTestBase {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             )));
         }
-        isolate as *mut crate::src::execution::isolate::Isolate
+        isolate as *mut isolate::Isolate
     }
 
     #[inline]
-    pub unsafe fn current_i_isolate() -> *mut crate::src::execution::isolate::Isolate {
-        Isolate::GetCurrent() as *mut crate::src::execution::isolate::Isolate
-    }
+    pub unsafe fn current_i_isolate() -> *mut isolate::Isolate { Isolate::get_current() as *mut isolate::Isolate }
 
     #[inline]
-    pub unsafe fn current_isolate() -> *mut Isolate { Isolate::GetCurrent() }
+    pub unsafe fn current_isolate() -> *mut Isolate { Isolate::get_current() }
 
     #[inline]
-    pub unsafe fn current_heap() -> *mut Heap {
-        crate::src::execution::isolate::Isolate::heap(Self::current_i_isolate())
-    }
+    pub unsafe fn current_heap() -> *mut Heap { isolate::Isolate::heap(Self::current_i_isolate()) }
 
     #[inline]
     pub unsafe fn random_number_generator() -> *mut RandomNumberGenerator {
-        crate::src::execution::isolate::Isolate::random_number_generator(Self::InitIsolateOnce())
+        isolate::Isolate::random_number_generator(Self::init_isolate_once())
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmExecutionTestBaseVtable {
+    pub destroy: unsafe fn(*mut WasmExecutionTestBase),
+    pub delete: unsafe fn(*mut WasmExecutionTestBase),
+    pub set_up: unsafe fn(*mut WasmExecutionTestBase),
+    pub tear_down: unsafe fn(*mut WasmExecutionTestBase),
+    pub test_body: unsafe fn(*mut WasmExecutionTestBase),
+    pub setup: unsafe fn(*mut WasmExecutionTestBase) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static WASM_EXECUTION_TEST_BASE_VTABLE: rt::Const<(rt::VTable<WasmExecutionTestBaseVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WasmExecutionTestBaseVtable {
+            destroy: WasmExecutionTestBase::destroy,
+            delete: |p0| unsafe {
+                WasmExecutionTestBase::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
 #[inline]
-pub unsafe fn CompileRun(source: *const i8) -> Local<Value> {
-    WasmExecutionTestBase::InitIsolateOnce();
-    let isolate = Isolate::GetCurrent();
-    let context = Isolate::GetCurrentContext(isolate);
-    let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+pub unsafe fn compile_run(source: *const i8) -> Local<Value> {
+    WasmExecutionTestBase::init_isolate_once();
+    let isolate = Isolate::get_current();
+    let context = Isolate::get_current_context(isolate);
+    let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
         context,
-        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, source, new_string_type::kNormal, -1)),
+        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)),
         std::ptr::null_mut::<ScriptOrigin>(),
     ));
     let mut result = Local::<Value>::new();
-    if MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-        &Script::Run(Local::<Script>::op_arrow(&raw const script), context),
-        &raw mut result,
-    ) {
+    if MaybeLocal::<Value>::to_local(&Script::run(Local::<Script>::arrow(&raw const script), context), &raw mut result)
+    {
         return result;
     }
-    Local::<Value>::new()
+    Local::new()
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct wasm_WasmRunner_dda1f<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2> {
-    pub base: wasm_CommonWasmRunner_42a5b<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>,
+pub struct WasmRunner_5<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2> {
+    pub base: CommonWasmRunner_5<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>,
     pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0, ParamTypes1, ParamTypes2)>,
 }
 
-pub type WasmRunner_f64_f64_f64_f64_f64 = wasm_WasmRunner_dda1f<f64, f64, f64, f64>;
-
-impl<ReturnType: Copy> rt::Destroy for wasm_WasmRunner_dda1f<ReturnType, ReturnType, ReturnType, ReturnType> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut wasm_WasmRunner_dda1f<ReturnType, ReturnType, ReturnType, ReturnType>) {
-        wasm_WasmRunner_dda1f::<ReturnType, ReturnType, ReturnType, ReturnType>::dtor(this)
-    }
-}
+pub type WasmRunnerF64F64F64 = WasmRunner_5<f64, f64, f64, f64>;
 
 impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy, ParamTypes2: Copy>
-    wasm_WasmRunner_dda1f<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>
+    WasmRunner_5<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>
 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        wasm_CommonWasmRunner_42a5b::<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>::dtor(
-            this as *mut wasm_CommonWasmRunner_42a5b<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>,
+    pub unsafe fn destroy(this: *mut Self) {
+        CommonWasmRunner_5::<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>::destroy(
+            this as *mut CommonWasmRunner_5<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>,
+        );
+    }
+
+    /// If the caller does not provide an isolate, use the current test isolate.
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier)
+    where
+        WasmRunnerBase: CreateSig_5<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>,
+    {
+        CommonWasmRunner_5::<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>::construct(
+            this as *mut CommonWasmRunner_5<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>,
+            WasmExecutionTestBase::init_isolate_once(),
+            execution_tier,
+            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            c"main".as_ptr(),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct wasm_WasmRunner_634cd<ReturnType, ParamTypes0, ParamTypes2> {
-    pub base: wasm_CommonWasmRunner_c2ee3<ReturnType, ParamTypes0, ParamTypes2>,
+pub struct WasmRunner_4<ReturnType, ParamTypes0, ParamTypes2> {
+    pub base: CommonWasmRunner_4<ReturnType, ParamTypes0, ParamTypes2>,
     pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0, ParamTypes2)>,
 }
 
-pub type WasmRunner_f64_f64_f64_i32 = wasm_WasmRunner_634cd<f64, f64, i32>;
+pub type WasmRunnerF64I32 = WasmRunner_4<f64, f64, i32>;
 
-impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> rt::Destroy
-    for wasm_WasmRunner_634cd<ReturnType, ParamTypes0, ParamTypes2>
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut wasm_WasmRunner_634cd<ReturnType, ParamTypes0, ParamTypes2>) {
-        wasm_WasmRunner_634cd::<ReturnType, ParamTypes0, ParamTypes2>::dtor(this)
-    }
-}
-
-impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy>
-    wasm_WasmRunner_634cd<ReturnType, ParamTypes0, ParamTypes2>
-{
+impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> WasmRunner_4<ReturnType, ParamTypes0, ParamTypes2> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        wasm_CommonWasmRunner_c2ee3::<ReturnType, ParamTypes0, ParamTypes2>::dtor(
-            this as *mut wasm_CommonWasmRunner_c2ee3<ReturnType, ParamTypes0, ParamTypes2>,
+    pub unsafe fn destroy(this: *mut Self) {
+        CommonWasmRunner_4::<ReturnType, ParamTypes0, ParamTypes2>::destroy(
+            this as *mut CommonWasmRunner_4<ReturnType, ParamTypes0, ParamTypes2>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier)
+    where
+        WasmRunnerBase: CreateSig_3<ReturnType, ParamTypes0, ParamTypes2>,
+    {
+        CommonWasmRunner_4::<ReturnType, ParamTypes0, ParamTypes2>::construct(
+            this as *mut CommonWasmRunner_4<ReturnType, ParamTypes0, ParamTypes2>,
+            WasmExecutionTestBase::init_isolate_once(),
+            execution_tier,
+            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            c"main".as_ptr(),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct wasm_WasmRunner_74b7d<ReturnType, ParamTypes0, ParamTypes1> {
-    pub base: wasm_CommonWasmRunner_586f5<ReturnType, ParamTypes0, ParamTypes1>,
+pub struct WasmRunner_3<ReturnType, ParamTypes0, ParamTypes1> {
+    pub base: CommonWasmRunner_2<ReturnType, ParamTypes0, ParamTypes1>,
     pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0, ParamTypes1)>,
 }
 
-pub type WasmRunner_f64_f64_f64 = wasm_WasmRunner_74b7d<f64, f64, f64>;
+pub type WasmRunnerF64F64 = WasmRunner_3<f64, f64, f64>;
 
-impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> rt::Destroy
-    for wasm_WasmRunner_74b7d<ReturnType, ParamTypes0, ParamTypes1>
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut wasm_WasmRunner_74b7d<ReturnType, ParamTypes0, ParamTypes1>) {
-        wasm_WasmRunner_74b7d::<ReturnType, ParamTypes0, ParamTypes1>::dtor(this)
-    }
-}
-
-impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy>
-    wasm_WasmRunner_74b7d<ReturnType, ParamTypes0, ParamTypes1>
-{
+impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> WasmRunner_3<ReturnType, ParamTypes0, ParamTypes1> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        wasm_CommonWasmRunner_586f5::<ReturnType, ParamTypes0, ParamTypes1>::dtor(
-            this as *mut wasm_CommonWasmRunner_586f5<ReturnType, ParamTypes0, ParamTypes1>,
+    pub unsafe fn destroy(this: *mut Self) {
+        CommonWasmRunner_2::<ReturnType, ParamTypes0, ParamTypes1>::destroy(
+            this as *mut CommonWasmRunner_2<ReturnType, ParamTypes0, ParamTypes1>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier)
+    where
+        WasmRunnerBase: CreateSig_2<ReturnType, ParamTypes0, ParamTypes1>,
+    {
+        CommonWasmRunner_2::<ReturnType, ParamTypes0, ParamTypes1>::construct(
+            this as *mut CommonWasmRunner_2<ReturnType, ParamTypes0, ParamTypes1>,
+            WasmExecutionTestBase::init_isolate_once(),
+            execution_tier,
+            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            c"main".as_ptr(),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct wasm_WasmRunner_97b6d<ReturnType, ParamTypes0> {
-    pub base: wasm_CommonWasmRunner_ed68f<ReturnType, ParamTypes0>,
+pub struct WasmRunner<ReturnType, ParamTypes0> {
+    pub base: CommonWasmRunner<ReturnType, ParamTypes0>,
     pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0)>,
 }
 
-impl<ReturnType: Copy, ParamTypes0: Copy> rt::Destroy for wasm_WasmRunner_97b6d<ReturnType, ParamTypes0> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut wasm_WasmRunner_97b6d<ReturnType, ParamTypes0>) {
-        wasm_WasmRunner_97b6d::<ReturnType, ParamTypes0>::dtor(this)
-    }
-}
-
-impl<ReturnType: Copy, ParamTypes0: Copy> wasm_WasmRunner_97b6d<ReturnType, ParamTypes0> {
+impl<ReturnType: Copy, ParamTypes0: Copy> WasmRunner<ReturnType, ParamTypes0> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        wasm_CommonWasmRunner_ed68f::<ReturnType, ParamTypes0>::dtor(
-            this as *mut wasm_CommonWasmRunner_ed68f<ReturnType, ParamTypes0>,
+    pub unsafe fn destroy(this: *mut Self) {
+        CommonWasmRunner::<ReturnType, ParamTypes0>::destroy(this as *mut CommonWasmRunner<ReturnType, ParamTypes0>);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier)
+    where
+        WasmRunnerBase: CreateSig<ReturnType, ParamTypes0>,
+    {
+        CommonWasmRunner::<ReturnType, ParamTypes0>::construct(
+            this as *mut CommonWasmRunner<ReturnType, ParamTypes0>,
+            WasmExecutionTestBase::init_isolate_once(),
+            execution_tier,
+            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            c"main".as_ptr(),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct_mutrtcvoid(
+        this: *mut Self,
+        execution_tier: TestExecutionTier,
+        args: *mut *mut rt::c_void,
+        args_3: *const [i8; 5],
+    ) where
+        WasmRunnerBase: CreateSig<ReturnType, ParamTypes0>,
+    {
+        CommonWasmRunner::<ReturnType, ParamTypes0>::construct(
+            this as *mut CommonWasmRunner<ReturnType, ParamTypes0>,
+            WasmExecutionTestBase::init_isolate_once(),
+            execution_tier,
+            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            args_3 as *const i8,
         );
     }
 }
 
-pub type WasmRunner_f64_i32_isize_f32_f64 = wasm_WasmRunner_dda1f<f64, i32, isize, f32>;
+pub type WasmRunnerI32F64 = WasmRunner_5<f64, i32, isize, f32>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct wasm_WasmRunner_2f23b<ReturnType> {
-    pub base: wasm_CommonWasmRunner_43501<ReturnType>,
+pub struct WasmRunner_2<ReturnType> {
+    pub base: CommonWasmRunner_3<ReturnType>,
     pub _of: std::marker::PhantomData<ReturnType>,
 }
 
-impl<ReturnType: Copy> rt::Destroy for wasm_WasmRunner_2f23b<ReturnType> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut wasm_WasmRunner_2f23b<ReturnType>) { wasm_WasmRunner_2f23b::<ReturnType>::dtor(this) }
-}
-
-impl<ReturnType: Copy> wasm_WasmRunner_2f23b<ReturnType> {
+impl<ReturnType: Copy> WasmRunner_2<ReturnType> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        wasm_CommonWasmRunner_43501::<ReturnType>::dtor(this as *mut wasm_CommonWasmRunner_43501<ReturnType>);
+    pub unsafe fn destroy(this: *mut Self) {
+        CommonWasmRunner_3::<ReturnType>::destroy(this as *mut CommonWasmRunner_3<ReturnType>);
     }
-}
 
-pub type WasmRunner_f32_f32_f32_f32_f32 = wasm_WasmRunner_dda1f<f32, f32, f32, f32>;
-
-pub type WasmRunner_f32_f32_f32_i32 = wasm_WasmRunner_634cd<f32, f32, i32>;
-
-pub type WasmRunner_f32_f32_f32 = wasm_WasmRunner_74b7d<f32, f32, f32>;
-
-pub type WasmRunner_f32_i32_i32 = wasm_WasmRunner_74b7d<f32, i32, i32>;
-
-pub type WasmRunner_i32_f64_f64_f64 = wasm_WasmRunner_634cd<i32, f64, f64>;
-
-pub type WasmRunner_i32_f64_f64 = wasm_WasmRunner_74b7d<i32, f64, f64>;
-
-pub type WasmRunner_i32_f32_f32_f32 = wasm_WasmRunner_634cd<i32, f32, f32>;
-
-pub type WasmRunner_i32_f32_f32 = wasm_WasmRunner_74b7d<i32, f32, f32>;
-
-pub type WasmRunner_i32_i32_i32_i32_i32 = wasm_WasmRunner_dda1f<i32, i32, i32, i32>;
-
-pub type WasmRunner_i32_i32_i32_i32 = wasm_WasmRunner_634cd<i32, i32, i32>;
-
-pub type WasmRunner_i32_i32_i32_isize = wasm_WasmRunner_634cd<i32, i32, isize>;
-
-pub type WasmRunner_i32_i32_i32 = wasm_WasmRunner_74b7d<i32, i32, i32>;
-
-pub type WasmRunner_i32_i32_isize = wasm_WasmRunner_74b7d<i32, i32, isize>;
-
-pub type WasmRunner_i32_isize_isize = wasm_WasmRunner_74b7d<i32, isize, isize>;
-
-pub type WasmRunner_i32_i16_i32 = wasm_WasmRunner_74b7d<i32, i16, i32>;
-
-pub type WasmRunner_i32_i16_i16 = wasm_WasmRunner_74b7d<i32, i16, i16>;
-
-pub type WasmRunner_i32_i8_i16 = wasm_WasmRunner_74b7d<i32, i8, i16>;
-
-pub type WasmRunner_i32_i8_i8_i32 = wasm_WasmRunner_634cd<i32, i8, i32>;
-
-pub type WasmRunner_i32_i8_i8 = wasm_WasmRunner_74b7d<i32, i8, i8>;
-
-pub type WasmRunner_i32_u8_u8 = wasm_WasmRunner_74b7d<i32, u8, u8>;
-
-pub type WasmRunner_i32_u8_u16 = wasm_WasmRunner_74b7d<i32, u8, u16>;
-
-pub type WasmRunner_i32_u32_u32 = wasm_WasmRunner_74b7d<i32, u32, u32>;
-
-pub type WasmRunner_i32_u16_u32 = wasm_WasmRunner_74b7d<i32, u16, u32>;
-
-pub type WasmRunner_i32_u16_u16 = wasm_WasmRunner_74b7d<i32, u16, u16>;
-
-pub type WasmRunner_isize_i32_i32_i32 = wasm_WasmRunner_634cd<isize, i32, i32>;
-
-pub type WasmRunner_isize_isize_isize_isize_isize = wasm_WasmRunner_dda1f<isize, isize, isize, isize>;
-
-pub type WasmRunner_isize_isize_isize_isize = wasm_WasmRunner_634cd<isize, isize, isize>;
-
-pub type WasmRunner_isize_isize_isize = wasm_WasmRunner_74b7d<isize, isize, isize>;
-
-pub type WasmRunner_u32_u32_u32_u32 = wasm_WasmRunner_634cd<u32, u32, u32>;
-
-pub type WasmRunner_u32_u32_u32 = wasm_WasmRunner_74b7d<u32, u32, u32>;
-
-pub type WasmRunner_u32_usize_usize = wasm_WasmRunner_74b7d<u32, usize, usize>;
-
-pub type WasmRunner_usize_usize_usize = wasm_WasmRunner_74b7d<usize, usize, usize>;
-
-impl WasmRunner_f64_f64_f64_f64_f64 {
-    /// If the caller does not provide an isolate, use the current test isolate.
     #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_c982d(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_f64_f64_f64_f64_f64::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_3106b(
-            this as *mut CommonWasmRunner_f64_f64_f64_f64_f64,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_f64_f64_f64_i32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_3b2af(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_f64_f64_f64_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_9195c(
-            this as *mut CommonWasmRunner_f64_f64_f64_i32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_f64_f64_f64 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_d5d66(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_f64_f64_f64::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_8d192(
-            this as *mut CommonWasmRunner_f64_f64_f64,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<f64, f64> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_a26e9(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<f64, f64>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_89dae(
-            this as *mut wasm_CommonWasmRunner_ed68f<f64, f64>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<f64, f32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_00076(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<f64, f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_1fdd8(
-            this as *mut wasm_CommonWasmRunner_ed68f<f64, f32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_f64_i32_isize_f32_f64 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_58619(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_f64_i32_isize_f32_f64::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_c00f5(
-            this as *mut CommonWasmRunner_f64_i32_isize_f32_f64,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<f64, isize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_38060(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<f64, isize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_b72c8(
-            this as *mut wasm_CommonWasmRunner_ed68f<f64, isize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<f64, usize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_c95e3(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<f64, usize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_acf78(
-            this as *mut wasm_CommonWasmRunner_ed68f<f64, usize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_2f23b<f64> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_ec777(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_43501::<f64>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_87c45(
-            this as *mut wasm_CommonWasmRunner_43501<f64>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_f32_f32_f32_f32_f32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_0f730(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_f32_f32_f32_f32_f32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_e1bec(
-            this as *mut CommonWasmRunner_f32_f32_f32_f32_f32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_f32_f32_f32_i32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_df1a7(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_f32_f32_f32_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_108b9(
-            this as *mut CommonWasmRunner_f32_f32_f32_i32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_f32_f32_f32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_5f515(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_f32_f32_f32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_b88e9(
-            this as *mut CommonWasmRunner_f32_f32_f32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<f32, f32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_4f83f(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<f32, f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_07618(
-            this as *mut wasm_CommonWasmRunner_ed68f<f32, f32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_f32_i32_i32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_45a66(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_f32_i32_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_985f6(
-            this as *mut CommonWasmRunner_f32_i32_i32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<f32, isize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_927aa(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<f32, isize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_f9b16(
-            this as *mut wasm_CommonWasmRunner_ed68f<f32, isize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<f32, usize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_9a463(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<f32, usize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_3344e(
-            this as *mut wasm_CommonWasmRunner_ed68f<f32, usize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_2f23b<f32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_89529(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_43501::<f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_4a5ad(
-            this as *mut wasm_CommonWasmRunner_43501<f32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_f64_f64_f64 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_5a165(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_f64_f64_f64::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_b0e77(
-            this as *mut CommonWasmRunner_i32_f64_f64_f64,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_f64_f64 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_fc24e(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_f64_f64::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_62f06(
-            this as *mut CommonWasmRunner_i32_f64_f64,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<i32, f64> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_e8812(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<i32, f64>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_d1886(
-            this as *mut wasm_CommonWasmRunner_ed68f<i32, f64>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_f32_f32_f32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_da8d6(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_f32_f32_f32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_a06c5(
-            this as *mut CommonWasmRunner_i32_f32_f32_f32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_f32_f32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_e38a4(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_f32_f32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_48858(
-            this as *mut CommonWasmRunner_i32_f32_f32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<i32, f32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_e7d5e(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<i32, f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_aa1a7(
-            this as *mut wasm_CommonWasmRunner_ed68f<i32, f32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_i32_i32_i32_i32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_be9b7(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i32_i32_i32_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_b3050(
-            this as *mut CommonWasmRunner_i32_i32_i32_i32_i32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_i32_i32_i32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_751d8(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i32_i32_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_f95f5(
-            this as *mut CommonWasmRunner_i32_i32_i32_i32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_i32_i32_isize {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_b2fa3(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i32_i32_isize::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_df6f6(
-            this as *mut CommonWasmRunner_i32_i32_i32_isize,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_i32_i32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_dde95(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i32_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_85029(
-            this as *mut CommonWasmRunner_i32_i32_i32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_i32_isize {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_38a93(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i32_isize::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_0a10a(
-            this as *mut CommonWasmRunner_i32_i32_isize,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<i32, i32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_7322b(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_71279(
-            this as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
+    pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier)
+    where
+        WasmRunnerBase: CreateSig_4<ReturnType>,
+    {
+        CommonWasmRunner_3::<ReturnType>::construct(
+            this as *mut CommonWasmRunner_3<ReturnType>,
+            WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -885,14 +485,100 @@ impl wasm_WasmRunner_97b6d<i32, i32> {
     }
 
     #[inline]
-    pub unsafe fn wasm_ctor_ManuallyImportedJSFunction_ptr_TestExecutionTier_ManuallyImportedJSFunction_pt_56ca0(
+    pub unsafe fn construct_mutrtcvoid(
+        this: *mut Self,
+        execution_tier: TestExecutionTier,
+        args: *mut *mut rt::c_void,
+        args_3: *const [i8; 5],
+    ) where
+        WasmRunnerBase: CreateSig_4<ReturnType>,
+    {
+        CommonWasmRunner_3::<ReturnType>::construct(
+            this as *mut CommonWasmRunner_3<ReturnType>,
+            WasmExecutionTestBase::init_isolate_once(),
+            execution_tier,
+            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
+            args_3 as *const i8,
+        );
+    }
+}
+
+pub type WasmRunnerF32F32F32 = WasmRunner_5<f32, f32, f32, f32>;
+
+pub type WasmRunnerF32I32 = WasmRunner_4<f32, f32, i32>;
+
+pub type WasmRunnerF32F32 = WasmRunner_3<f32, f32, f32>;
+
+pub type WasmRunnerI32F32 = WasmRunner_3<f32, i32, i32>;
+
+pub type WasmRunnerF64F64I32 = WasmRunner_4<i32, f64, f64>;
+
+pub type WasmRunnerF64I32_2 = WasmRunner_3<i32, f64, f64>;
+
+pub type WasmRunnerF32F32I32 = WasmRunner_4<i32, f32, f32>;
+
+pub type WasmRunnerF32I32_2 = WasmRunner_3<i32, f32, f32>;
+
+pub type WasmRunnerI32I32I32 = WasmRunner_5<i32, i32, i32, i32>;
+
+pub type WasmRunnerI32I32I32_2 = WasmRunner_4<i32, i32, i32>;
+
+pub type WasmRunnerI32I32Isize = WasmRunner_4<i32, i32, isize>;
+
+pub type WasmRunnerI32I32 = WasmRunner_3<i32, i32, i32>;
+
+pub type WasmRunnerI32I32_2 = WasmRunner_3<i32, i32, isize>;
+
+pub type WasmRunnerIsizeI32 = WasmRunner_3<i32, isize, isize>;
+
+pub type WasmRunnerI16I32 = WasmRunner_3<i32, i16, i32>;
+
+pub type WasmRunnerI16I16 = WasmRunner_3<i32, i16, i16>;
+
+pub type WasmRunnerI8I16 = WasmRunner_3<i32, i8, i16>;
+
+pub type WasmRunnerI8I8I32 = WasmRunner_4<i32, i8, i32>;
+
+pub type WasmRunnerI8I8 = WasmRunner_3<i32, i8, i8>;
+
+pub type WasmRunnerU8U8 = WasmRunner_3<i32, u8, u8>;
+
+pub type WasmRunnerU8U16 = WasmRunner_3<i32, u8, u16>;
+
+pub type WasmRunnerU32I32 = WasmRunner_3<i32, u32, u32>;
+
+pub type WasmRunnerU16U32 = WasmRunner_3<i32, u16, u32>;
+
+pub type WasmRunnerU16U16 = WasmRunner_3<i32, u16, u16>;
+
+pub type WasmRunnerI32Isize = WasmRunner_4<isize, i32, i32>;
+
+pub type WasmRunnerIsizeIsizeIsize = WasmRunner_5<isize, isize, isize, isize>;
+
+pub type WasmRunnerIsizeIsizeIsize_2 = WasmRunner_4<isize, isize, isize>;
+
+pub type WasmRunnerIsizeIsize = WasmRunner_3<isize, isize, isize>;
+
+pub type WasmRunnerU32U32U32 = WasmRunner_4<u32, u32, u32>;
+
+pub type WasmRunnerU32U32 = WasmRunner_3<u32, u32, u32>;
+
+pub type WasmRunnerUsizeU32 = WasmRunner_3<u32, usize, usize>;
+
+pub type WasmRunnerUsizeUsize = WasmRunner_3<usize, usize, usize>;
+
+impl<ReturnType: Copy> WasmRunner<ReturnType, ReturnType> {
+    #[inline]
+    pub unsafe fn construct_manually_imported_js_function(
         this: *mut Self,
         execution_tier: TestExecutionTier,
         args: *mut *mut ManuallyImportedJSFunction,
-    ) {
-        wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_71279(
-            this as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
+    ) where
+        WasmRunnerBase: CreateSig<ReturnType, ReturnType>,
+    {
+        CommonWasmRunner::<ReturnType, ReturnType>::construct(
+            this as *mut CommonWasmRunner<ReturnType, ReturnType>,
+            WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
             *args,
             c"main".as_ptr(),
@@ -901,13 +587,12 @@ impl wasm_WasmRunner_97b6d<i32, i32> {
 
     /// If an isolate is provided, use that.
     #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_ref_Isolate_ptr_TestExecutionTier_ref_99_e5a89(
-        this: *mut Self,
-        isolate: *mut crate::src::execution::isolate::Isolate,
-        args: TestExecutionTier,
-    ) {
-        wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_71279(
-            this as *mut wasm_CommonWasmRunner_ed68f<i32, i32>,
+    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut isolate::Isolate, args: TestExecutionTier)
+    where
+        WasmRunnerBase: CreateSig<ReturnType, ReturnType>,
+    {
+        CommonWasmRunner::<ReturnType, ReturnType>::construct(
+            this as *mut CommonWasmRunner<ReturnType, ReturnType>,
             isolate,
             args,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
@@ -916,502 +601,28 @@ impl wasm_WasmRunner_97b6d<i32, i32> {
     }
 }
 
-impl WasmRunner_i32_isize_isize {
+impl WasmRunner_2<()> {
     #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_6d35c(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_isize_isize::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_3d106(
-            this as *mut CommonWasmRunner_i32_isize_isize,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<i32, isize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_634b6(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<i32, isize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_07c23(
-            this as *mut wasm_CommonWasmRunner_ed68f<i32, isize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_i16_i32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_cf6d6(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i16_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_e2717(
-            this as *mut CommonWasmRunner_i32_i16_i32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_i16_i16 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_efcd1(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i16_i16::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_d9cdf(
-            this as *mut CommonWasmRunner_i32_i16_i16,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<i32, i16> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_86cfb(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<i32, i16>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_1a2e5(
-            this as *mut wasm_CommonWasmRunner_ed68f<i32, i16>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_i8_i16 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_d758c(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i8_i16::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_9a79d(
-            this as *mut CommonWasmRunner_i32_i8_i16,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_i8_i8_i32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_2aaa5(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i8_i8_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_baf98(
-            this as *mut CommonWasmRunner_i32_i8_i8_i32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_i8_i8 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_762a6(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i8_i8::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_543b3(
-            this as *mut CommonWasmRunner_i32_i8_i8,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<i32, i8> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_9d56d(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<i32, i8>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_21eb6(
-            this as *mut wasm_CommonWasmRunner_ed68f<i32, i8>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_u8_u8 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_cb753(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_u8_u8::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_5589b(
-            this as *mut CommonWasmRunner_i32_u8_u8,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_u8_u16 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_8ad0d(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_u8_u16::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_61d83(
-            this as *mut CommonWasmRunner_i32_u8_u16,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_u32_u32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_b594e(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_u32_u32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_538ee(
-            this as *mut CommonWasmRunner_i32_u32_u32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<i32, u32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_f329e(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<i32, u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_94a84(
-            this as *mut wasm_CommonWasmRunner_ed68f<i32, u32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_u16_u32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_2d874(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_u16_u32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_f76b8(
-            this as *mut CommonWasmRunner_i32_u16_u32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_i32_u16_u16 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_0d02f(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_u16_u16::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_cc2dc(
-            this as *mut CommonWasmRunner_i32_u16_u16,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_2f23b<i32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_7c12c(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_43501::<i32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_d8f09(
-            this as *mut wasm_CommonWasmRunner_43501<i32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_8fab4(
-        this: *mut Self,
-        execution_tier: TestExecutionTier,
-        args: *mut *mut rt::c_void,
-        args_3: *const [i8; 5],
-    ) {
-        wasm_CommonWasmRunner_43501::<i32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_d8f09(
-            this as *mut wasm_CommonWasmRunner_43501<i32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            args_3 as *const i8,
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<isize, f64> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_16780(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<isize, f64>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_a7e95(
-            this as *mut wasm_CommonWasmRunner_ed68f<isize, f64>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<isize, f32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_641d5(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<isize, f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_373fb(
-            this as *mut wasm_CommonWasmRunner_ed68f<isize, f32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_isize_i32_i32_i32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_72708(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_isize_i32_i32_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_efe12(
-            this as *mut CommonWasmRunner_isize_i32_i32_i32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<isize, i32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_ac979(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<isize, i32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_ed4d1(
-            this as *mut wasm_CommonWasmRunner_ed68f<isize, i32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_isize_isize_isize_isize_isize {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_98f49(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_isize_isize_isize_isize_isize::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_82695(
-            this as *mut CommonWasmRunner_isize_isize_isize_isize_isize,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_isize_isize_isize_isize {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_077cb(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_isize_isize_isize_isize::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_c57a4(
-            this as *mut CommonWasmRunner_isize_isize_isize_isize,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_isize_isize_isize {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_7b859(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_isize_isize_isize::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_8c70e(
-            this as *mut CommonWasmRunner_isize_isize_isize,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<isize, isize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_ea692(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_4b4fe(
-            this as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_3d268(
-        this: *mut Self,
-        execution_tier: TestExecutionTier,
-        args: *mut *mut rt::c_void,
-        args_3: *const [i8; 5],
-    ) {
-        wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_4b4fe(
-            this as *mut wasm_CommonWasmRunner_ed68f<isize, isize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            args_3 as *const i8,
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<isize, u32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_13e37(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<isize, u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_67c8d(
-            this as *mut wasm_CommonWasmRunner_ed68f<isize, u32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<isize, usize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_cf1d6(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<isize, usize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_be4bf(
-            this as *mut wasm_CommonWasmRunner_ed68f<isize, usize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_2f23b<isize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_309fa(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_43501::<isize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_1cfb2(
-            this as *mut wasm_CommonWasmRunner_43501<isize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_2f23b<i8> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_81090(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_43501::<i8>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_dffe8(
-            this as *mut wasm_CommonWasmRunner_43501<i8>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<u32, f64> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_ef425(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<u32, f64>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_40af0(
-            this as *mut wasm_CommonWasmRunner_ed68f<u32, f64>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<u32, f32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_5af18(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<u32, f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_62287(
-            this as *mut wasm_CommonWasmRunner_ed68f<u32, f32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<u32, i32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_25d1c(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<u32, i32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_c63e2(
-            this as *mut wasm_CommonWasmRunner_ed68f<u32, i32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_u32_u32_u32_u32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_1d714(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_u32_u32_u32_u32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_2c9b0(
-            this as *mut CommonWasmRunner_u32_u32_u32_u32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_u32_u32_u32 {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_c98ad(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_u32_u32_u32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_be5f4(
-            this as *mut CommonWasmRunner_u32_u32_u32,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<u32, u32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_83b1c(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<u32, u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_e788e(
-            this as *mut wasm_CommonWasmRunner_ed68f<u32, u32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn wasm_ctor_ManuallyImportedJSFunction_ptr_TestExecutionTier_ManuallyImportedJSFunction_pt_a2b2c(
+    pub unsafe fn construct_manually_imported_js_function(
         this: *mut Self,
         execution_tier: TestExecutionTier,
         args: *mut *mut ManuallyImportedJSFunction,
     ) {
-        wasm_CommonWasmRunner_ed68f::<u32, u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_e788e(
-            this as *mut wasm_CommonWasmRunner_ed68f<u32, u32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
+        CommonWasmRunner_3::<()>::construct(
+            this as *mut CommonWasmRunner_3<()>,
+            WasmExecutionTestBase::init_isolate_once(),
             execution_tier,
             *args,
             c"main".as_ptr(),
         );
     }
+}
 
+impl WasmRunner_2<u32> {
     #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_ref_Isolate_ptr_TestExecutionTier_ref_99_82459(
-        this: *mut Self,
-        isolate: *mut crate::src::execution::isolate::Isolate,
-        args: TestExecutionTier,
-    ) {
-        wasm_CommonWasmRunner_ed68f::<u32, u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_e788e(
-            this as *mut wasm_CommonWasmRunner_ed68f<u32, u32>,
+    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut isolate::Isolate, args: TestExecutionTier) {
+        CommonWasmRunner_3::<u32>::construct(
+            this as *mut CommonWasmRunner_3<u32>,
             isolate,
             args,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
@@ -1420,252 +631,39 @@ impl wasm_WasmRunner_97b6d<u32, u32> {
     }
 }
 
-impl WasmRunner_u32_usize_usize {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_a46ae(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_u32_usize_usize::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_1c486(
-            this as *mut CommonWasmRunner_u32_usize_usize,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
+impl<ReturnType: Copy> rt::Destroy for WasmRunner_5<ReturnType, ReturnType, ReturnType, ReturnType> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmRunner_5<ReturnType, ReturnType, ReturnType, ReturnType>) {
+        WasmRunner_5::<ReturnType, ReturnType, ReturnType, ReturnType>::destroy(this)
     }
 }
 
-impl wasm_WasmRunner_97b6d<u32, usize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_0591d(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_f299c(
-            this as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_4d2c0(
-        this: *mut Self,
-        execution_tier: TestExecutionTier,
-        args: *mut *mut rt::c_void,
-        args_3: *const [i8; 5],
-    ) {
-        wasm_CommonWasmRunner_ed68f::<u32, usize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_f299c(
-            this as *mut wasm_CommonWasmRunner_ed68f<u32, usize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            args_3 as *const i8,
-        );
+impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> rt::Destroy
+    for WasmRunner_4<ReturnType, ParamTypes0, ParamTypes2>
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmRunner_4<ReturnType, ParamTypes0, ParamTypes2>) {
+        WasmRunner_4::<ReturnType, ParamTypes0, ParamTypes2>::destroy(this)
     }
 }
 
-impl wasm_WasmRunner_2f23b<u32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_74aa3(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_43501::<u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_16384(
-            this as *mut wasm_CommonWasmRunner_43501<u32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_6d3be(
-        this: *mut Self,
-        execution_tier: TestExecutionTier,
-        args: *mut *mut rt::c_void,
-        args_3: *const [i8; 5],
-    ) {
-        wasm_CommonWasmRunner_43501::<u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_16384(
-            this as *mut wasm_CommonWasmRunner_43501<u32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            args_3 as *const i8,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_TestExecutionTier_ref(
-        this: *mut Self,
-        isolate: *mut crate::src::execution::isolate::Isolate,
-        args: TestExecutionTier,
-    ) {
-        wasm_CommonWasmRunner_43501::<u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_16384(
-            this as *mut wasm_CommonWasmRunner_43501<u32>,
-            isolate,
-            args,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
+impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> rt::Destroy
+    for WasmRunner_3<ReturnType, ParamTypes0, ParamTypes1>
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmRunner_3<ReturnType, ParamTypes0, ParamTypes1>) {
+        WasmRunner_3::<ReturnType, ParamTypes0, ParamTypes1>::destroy(this)
     }
 }
 
-impl wasm_WasmRunner_97b6d<usize, f64> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_36a0d(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<usize, f64>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_c65d9(
-            this as *mut wasm_CommonWasmRunner_ed68f<usize, f64>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
+impl<ReturnType: Copy, ParamTypes0: Copy> rt::Destroy for WasmRunner<ReturnType, ParamTypes0> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmRunner<ReturnType, ParamTypes0>) {
+        WasmRunner::<ReturnType, ParamTypes0>::destroy(this)
     }
 }
 
-impl wasm_WasmRunner_97b6d<usize, f32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_3fc62(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<usize, f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_321a0(
-            this as *mut wasm_CommonWasmRunner_ed68f<usize, f32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<usize, i32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_8a577(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<usize, i32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_c7886(
-            this as *mut wasm_CommonWasmRunner_ed68f<usize, i32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<usize, isize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_baa15(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<usize, isize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_7574d(
-            this as *mut wasm_CommonWasmRunner_ed68f<usize, isize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl WasmRunner_usize_usize_usize {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_20771(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_usize_usize_usize::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_c5b0e(
-            this as *mut CommonWasmRunner_usize_usize_usize,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<usize, usize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_9f8b9(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<usize, usize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_168d0(
-            this as *mut wasm_CommonWasmRunner_ed68f<usize, usize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_2f23b<usize> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_b232c(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_43501::<usize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_395b3(
-            this as *mut wasm_CommonWasmRunner_43501<usize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_1e8c0(
-        this: *mut Self,
-        execution_tier: TestExecutionTier,
-        args: *mut *mut rt::c_void,
-        args_3: *const [i8; 5],
-    ) {
-        wasm_CommonWasmRunner_43501::<usize>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_395b3(
-            this as *mut wasm_CommonWasmRunner_43501<usize>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            args_3 as *const i8,
-        );
-    }
-}
-
-impl wasm_WasmRunner_97b6d<(), i32> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_7efb6(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_ed68f::<(), i32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_7952a(
-            this as *mut wasm_CommonWasmRunner_ed68f<(), i32>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-}
-
-impl wasm_WasmRunner_2f23b<()> {
-    #[inline]
-    pub unsafe fn wasm_ctor_TestExecutionTier_91_e370e(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
-            this as *mut wasm_CommonWasmRunner_43501<()>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            c"main".as_ptr(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_553fd(
-        this: *mut Self,
-        execution_tier: TestExecutionTier,
-        args: *mut *mut rt::c_void,
-        args_3: *const [i8; 5],
-    ) {
-        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
-            this as *mut wasm_CommonWasmRunner_43501<()>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            std::ptr::null_mut::<ManuallyImportedJSFunction>(),
-            args_3 as *const i8,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ManuallyImportedJSFunction_ptr(
-        this: *mut Self,
-        execution_tier: TestExecutionTier,
-        args: *mut *mut ManuallyImportedJSFunction,
-    ) {
-        wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
-            this as *mut wasm_CommonWasmRunner_43501<()>,
-            WasmExecutionTestBase::InitIsolateOnce(),
-            execution_tier,
-            *args,
-            c"main".as_ptr(),
-        );
-    }
+impl<ReturnType: Copy> rt::Destroy for WasmRunner_2<ReturnType> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmRunner_2<ReturnType>) { WasmRunner_2::<ReturnType>::destroy(this) }
 }

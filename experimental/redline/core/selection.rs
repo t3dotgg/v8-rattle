@@ -4,229 +4,39 @@
 //
 // From experimental/redline/core/selection.cc, experimental/redline/core/selection.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::experimental::redline::base::json::JsonObject;
-use crate::experimental::redline::base::json_parser::JsonValue;
+use crate::experimental::redline::base::json_parser::{ConstructCopy, JsonValue};
+use crate::experimental::redline::commands::minimize_command::Call;
 use crate::experimental::redline::commands::selftest_selection::FakeComponent;
-use crate::experimental::redline::core_::adaptive_selector::AdaptiveSelector;
+use crate::experimental::redline::core_::adaptive_selector::AdaptiveSelectorVtable;
 use crate::experimental::redline::core_::program::Program;
 use crate::experimental::redline::core_::random::Random;
-use crate::experimental::redline::corpus::corpus::RegisterBuiltinSelectors_const_Program;
+use crate::experimental::redline::corpus::corpus::RegisterBuiltinSelectors;
 use crate::experimental::redline::generators::generator::Generator;
-use crate::experimental::redline::generators::generators::RegisterBuiltinSelectors_Generator;
 use crate::experimental::redline::mutators::mutator::Mutator;
-use crate::experimental::redline::mutators::mutators::RegisterBuiltinSelectors_Mutator;
-use crate::lib::__functional::function::__Cr_function_8eaa9;
-use crate::lib::__functional::operations::__Cr_less_755af;
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_b539b, op_eq};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator, __tree_node_destructor};
-use crate::lib::__utility::pair::{pair, pair_string_JsonValue};
-use crate::lib::__vector::vector::{
-    __Cr_vector_a38e9, __Cr_vector_pair_string_JsonValue_da383, vector_BigO, vector_FakeComponent_ptr,
-    vector_Generator_ptr, vector_Mutator_ptr, vector_ParamSpec, vector_const_Program_ptr, vector_pair_string_f64,
-    vector_string,
-};
-use crate::lib::map::{__Cr_map_a2b55, __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_02a41, __map_const_iterator};
+use crate::lib::functional::{function_3, less};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::map::{__map_const_iterator, eq_tree_const_iterator, map, ne_tree_const_iterator};
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, unique_ptr, unique_ptr_2};
 use crate::lib::string::{
-    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
+    CharTraitsI8, add_move, add_move_move, add_move_str, add_str, add_str_move, add_str_string, basic_string,
 };
-use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
+use crate::lib::string_view::{basic_string_view, eq};
+use crate::lib::tree::{__tree_const_iterator, __tree_node, __tree_node_destructor};
+use crate::lib::utility::{PairStringBasicStringJsonValue, pair};
+use crate::lib::vector::{
+    VectorFakeComponent, VectorGeneratorPtrAllocator, VectorMutatorPtrAllocator, VectorParamSpec, VectorProgram,
+    VectorStringAllocator, VectorStringPairAllocatorF64, VectorStringPairAllocatorJsonValue, VectorU32Allocator,
+    vector,
+};
 use crate::opaque::__value_type;
-
-pub unsafe fn TypeName(type_: ParamSpec_Type) -> *const i8 {
-    match type_ {
-        param_spec_type::kNumber => return c"number".as_ptr(),
-        param_spec_type::kBool => return c"bool".as_ptr(),
-        param_spec_type::kString => return c"string".as_ptr(),
-        param_spec_type::kObject => return c"object".as_ptr(),
-        _ => {}
-    }
-    c"?".as_ptr()
-}
-
-pub unsafe fn HasType(value: *const JsonValue, type_: ParamSpec_Type) -> bool {
-    match type_ {
-        param_spec_type::kNumber => return JsonValue::is_number(value),
-        param_spec_type::kBool => return JsonValue::is_bool(value),
-        param_spec_type::kString => return JsonValue::is_string(value),
-        param_spec_type::kObject => return JsonValue::is_object(value),
-        _ => {}
-    }
-    false
-}
-
-// --- shared helpers for strategies and registries (selection.cc) --------
-
-/// Checks that `params` is an object whose keys are all declared in `specs`
-/// with the declared types. Returns false with a message naming the offender.
-pub unsafe fn ValidateParams(
-    strategy: basic_string_view<i8, char_traits_i8>,
-    params: *const JsonValue,
-    specs: *const vector_ParamSpec,
-    error: *mut basic_string<i8>,
-) -> bool {
-    if JsonValue::is_null(params) {
-        return true;
-    }
-    let mut prefix = rt::room!(basic_string<i8>);
-    {
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_1, basic_string<i8>);
-        op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"selection strategy '".as_ptr(), {
-            <basic_string<i8>>::ctor_string_view_0(t_2.p(), strategy, rt::zeroed!(allocator<i8>));
-            t_2.live()
-        });
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut prefix, t_1.live(), c"': ".as_ptr());
-    }
-    let _prefix = rt::guard(&raw mut prefix);
-    if !JsonValue::is_object(params) {
-        {
-            rt::temp!(t_3, basic_string<i8>);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                t_3.p(),
-                &raw const prefix,
-                c"\"params\" must be an object".as_ptr(),
-            );
-            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_3.live());
-        }
-        return false;
-    }
-    let range_1 = JsonValue::as_object(params);
-    let mut begin_1 = __Cr_vector_pair_string_JsonValue_da383::begin_const(range_1);
-    let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
-    while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
-        let parts = begin_1.op_deref();
-        let key = &raw const (*parts).first;
-        let value = &raw const (*parts).second;
-        let mut spec_: *const ParamSpec = std::ptr::null::<ParamSpec>();
-        for s in rt::each(vector_ParamSpec::begin_const(specs).__i_, vector_ParamSpec::end_const(specs).__i_) {
-            if op_eq_i8_char_traits_i8_1((*s).name, <basic_string<i8>>::to_string_view(key)) {
-                spec_ = s;
-                break;
-            }
-        }
-        if spec_.is_null() {
-            let mut known = vector_string::new();
-            let _known = rt::guard(&raw mut known);
-            vector_string::__Cr_reserve_usize_4df19(&raw mut known, vector_ParamSpec::size(specs));
-            for s in rt::each(vector_ParamSpec::begin_const(specs).__i_, vector_ParamSpec::end_const(specs).__i_) {
-                vector_string::emplace_back_string_view_ref_string_view_ref_1091(&raw mut known, &raw const (*s).name);
-            }
-            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(error, &raw const prefix);
-            <basic_string<i8>>::op_add_assign_i8_ptr(error, c"unknown parameter '".as_ptr());
-            <basic_string<i8>>::op_add_assign_string_ref(error, key);
-            <basic_string<i8>>::op_add_assign(error, 39);
-            if vector_string::empty(&raw const known) {
-                <basic_string<i8>>::op_add_assign_i8_ptr(error, c" (it takes no parameters)".as_ptr());
-            } else {
-                <basic_string<i8>>::op_add_assign_i8_ptr(error, c" (known: ".as_ptr());
-                {
-                    rt::temp!(t_4, basic_string<i8>);
-                    JoinNames(t_4.p(), &raw const known);
-                    <basic_string<i8>>::op_add_assign_string_ref(error, t_4.live());
-                }
-                <basic_string<i8>>::op_add_assign(error, b')' as i8);
-            }
-            return false;
-        }
-        if !HasType(value, (*spec_).type_) {
-            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(error, &raw const prefix);
-            <basic_string<i8>>::op_add_assign_i8_ptr(error, c"parameter '".as_ptr());
-            <basic_string<i8>>::op_add_assign_string_ref(error, key);
-            <basic_string<i8>>::op_add_assign_i8_ptr(error, c"' must be a ".as_ptr());
-            <basic_string<i8>>::op_add_assign_i8_ptr(error, TypeName((*spec_).type_));
-            return false;
-        }
-        __wrap_iter::<*const pair_string_JsonValue>::__Cr_op_inc_9f5ff(&raw mut begin_1);
-    }
-    true
-}
-
-/// Reads params.weights ({"Name": number, ...}) into `out`. Returns false with
-/// a message for a non-object or a non-numeric weight. Names are checked
-/// later against the candidates (Initialize).
-pub unsafe fn ReadWeightOverrides(
-    params: *const JsonValue,
-    out: *mut vector_pair_string_f64,
-    error: *mut basic_string<i8>,
-) -> bool {
-    vector_pair_string_f64::__Cr_clear_198a7(out);
-    if JsonValue::is_null(params)
-        || !JsonValue::Has(
-            params,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"weights".as_ptr(),
-                __size_: 7,
-                _of: std::marker::PhantomData,
-            },
-        )
-    {
-        return true;
-    }
-    let weights = JsonValue::Get(
-        params,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"weights".as_ptr(),
-            __size_: 7,
-            _of: std::marker::PhantomData,
-        },
-    );
-    if !JsonValue::is_object(weights) {
-        <basic_string<i8>>::op_assign_i8_ptr(error, c"\"weights\" must be an object of {\"Name\": number}".as_ptr());
-        return false;
-    }
-    let range_1 = JsonValue::as_object(weights);
-    let mut begin_1 = __Cr_vector_pair_string_JsonValue_da383::begin_const(range_1);
-    let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
-    while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
-        let parts = begin_1.op_deref();
-        let name = &raw const (*parts).first;
-        let value = &raw const (*parts).second;
-        if !JsonValue::is_number(value) || JsonValue::as_number(value) < 0.0 {
-            {
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_1, basic_string<i8>);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    t_1.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"weight of '".as_ptr(), name);
-                        t_2.live()
-                    },
-                    c"' must be a non-negative number".as_ptr(),
-                );
-                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
-            }
-            return false;
-        }
-        vector_pair_string_f64::emplace_back_string_ref_f64(out, name, &mut JsonValue::as_number(value));
-        __wrap_iter::<*const pair_string_JsonValue>::__Cr_op_inc_9f5ff(&raw mut begin_1);
-    }
-    true
-}
-
-pub unsafe fn JoinNames(ret: *mut basic_string<i8>, names: *const vector_string) {
-    <basic_string<i8>>::ctor(ret);
-    let _out = rt::guard(ret);
-    for n in rt::each(vector_string::begin_const(names).__i_, vector_string::end_const(names).__i_) {
-        if !<basic_string<i8>>::__Cr_empty_const_672c8(ret) {
-            <basic_string<i8>>::op_add_assign_i8_ptr(ret, c", ".as_ptr());
-        }
-        <basic_string<i8>>::op_add_assign_string_ref(ret, n);
-    }
-    core::mem::forget(_out);
-}
 
 /// What happened with the last pick, reported back to the strategy.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectionOutcome {
-    pub kind: SelectionOutcome_Kind,
+    pub kind: SelectionOutcomeKind,
     /// new deterministic edges
     pub interesting: bool,
     pub time_us: usize,
@@ -234,19 +44,20 @@ pub struct SelectionOutcome {
 
 impl SelectionOutcome {
     #[inline]
-    pub unsafe fn new() -> Self { Self { kind: selection_outcome_kind::kNoop, interesting: false, time_us: 0 } }
+    pub unsafe fn new() -> Self { Self { kind: SelectionOutcomeKind::Noop, interesting: false, time_us: 0 } }
 }
 
-pub type SelectionOutcome_Kind = i32;
-pub mod selection_outcome_kind {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SelectionOutcomeKind {
     /// the candidate had nothing to do
-    pub const kNoop: i32 = 0;
+    Noop,
     /// its result was rejected before execution
-    pub const kInvalid: i32 = 1;
-    pub const kSucceeded: i32 = 2;
-    pub const kFailed: i32 = 3;
-    pub const kTimedOut: i32 = 4;
-    pub const kCrashed: i32 = 5;
+    Invalid,
+    Succeeded,
+    Failed,
+    TimedOut,
+    Crashed,
 }
 
 /// The configured strategy of one selection point.
@@ -259,42 +70,42 @@ pub struct SelectionConfig {
     pub params: JsonValue,
 }
 
-impl rt::Destroy for SelectionConfig {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SelectionConfig) { SelectionConfig::dtor(this) }
-}
-
 impl SelectionConfig {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        <basic_string<i8>>::ctor(&raw mut (*this).strategy);
-        JsonValue::ctor(&raw mut (*this).params);
+    pub unsafe fn construct(this: *mut Self) {
+        <basic_string<i8>>::construct(&raw mut (*this).strategy);
+        JsonValue::construct(&raw mut (*this).params);
     }
 
     #[inline]
-    pub unsafe fn redline_ctor_SelectionConfig_ref_e256e(this: *mut Self, p1: *const Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).strategy, &raw const (*p1).strategy);
-        JsonValue::redline_ctor_JsonValue_ref_034e9(&raw mut (*this).params, &raw const (*p1).params);
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        <basic_string<i8>>::construct_copy(&raw mut (*this).strategy, &raw const (*p1).strategy);
+        JsonValue::construct_copy(&raw mut (*this).params, &raw const (*p1).params);
     }
 
     #[inline]
-    pub unsafe fn redline_ctor_SelectionConfig_ref_eab18(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).strategy, &raw mut (*p1).strategy);
-        JsonValue::redline_ctor_JsonValue_ref_db0df(&raw mut (*this).params, &raw mut (*p1).params);
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        <basic_string<i8>>::construct_move(&raw mut (*this).strategy, &raw mut (*p1).strategy);
+        JsonValue::construct_move(&raw mut (*this).params, &raw mut (*p1).params);
     }
 
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).strategy, &raw mut (*p1).strategy);
-        JsonValue::redline_op_assign_JsonValue_ref_7f82a(&raw mut (*this).params, &raw mut (*p1).params);
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        <basic_string<i8>>::assign_move(&raw mut (*this).strategy, &raw mut (*p1).strategy);
+        JsonValue::assign_move(&raw mut (*this).params, &raw mut (*p1).params);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        JsonValue::dtor(&raw mut (*this).params);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).strategy);
+    pub unsafe fn destroy(this: *mut Self) {
+        JsonValue::destroy(&raw mut (*this).params);
+        <basic_string<i8>>::destroy(&raw mut (*this).strategy);
     }
+}
+
+impl rt::Destroy for SelectionConfig {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SelectionConfig) { SelectionConfig::destroy(this) }
 }
 
 /// A parameter a strategy accepts. Used to validate the configuration and to
@@ -302,20 +113,21 @@ impl SelectionConfig {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamSpec {
-    pub name: basic_string_view<i8, char_traits_i8>,
-    pub type_: ParamSpec_Type,
+    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub type_: ParamSpecType,
     /// as JSON text, for the documentation
-    pub default_value: basic_string_view<i8, char_traits_i8>,
-    pub doc: basic_string_view<i8, char_traits_i8>,
+    pub default_value: basic_string_view<i8, CharTraitsI8>,
+    pub doc: basic_string_view<i8, CharTraitsI8>,
 }
 
-pub type ParamSpec_Type = i32;
-pub mod param_spec_type {
-    pub const kNumber: i32 = 0;
-    pub const kBool: i32 = 1;
-    pub const kString: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ParamSpecType {
+    Number,
+    Bool,
+    String,
     /// free-form object, validated by the strategy itself
-    pub const kObject: i32 = 3;
+    Object,
 }
 
 /// One strategy instance per selection point. T is Mutator, Generator or
@@ -328,484 +140,454 @@ pub mod param_spec_type {
 /// selectors are called with the corpus lock held.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Selector_vtable<T, U = *mut T> {
-    pub destroy: unsafe fn(*mut Selector<T>),
-    pub delete: unsafe fn(*mut Selector<T>),
-    pub name: unsafe fn(*const Selector<T>) -> basic_string_view<i8, char_traits_i8>,
-    pub Initialize:
-        unsafe fn(*mut Selector<T>, *const __Cr_vector_a38e9<U, allocator<U>>, *mut basic_string<i8>) -> bool,
-    pub OnAdded: unsafe fn(*mut Selector<T>, *const __Cr_vector_a38e9<U, allocator<U>>, usize),
-    pub Pick: unsafe fn(
-        *mut Selector<T>,
-        *const __Cr_vector_a38e9<U, allocator<U>>,
-        *mut Random,
-        *const __Cr_function_8eaa9<*const T>,
-    ) -> usize,
-    pub PickRelated: unsafe fn(
-        *mut Selector<T>,
-        *const __Cr_vector_a38e9<U, allocator<U>>,
-        usize,
-        *mut Random,
-        *const __Cr_function_8eaa9<*const T>,
-    ) -> usize,
-    pub OnOutcome: unsafe fn(*mut Selector<T>, U, *const SelectionOutcome),
-    pub WantsHitEdges: unsafe fn(*const Selector<T>) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut Selector<T>, *mut Selector<T>),
-    pub OnCrashEdges: unsafe fn(*mut Selector<T>, *const vector_BigO),
-    pub WeightOf: unsafe fn(*const Selector<T>, *const T) -> f64,
-    pub SetWeight: unsafe fn(*mut Selector<T>, basic_string_view<i8, char_traits_i8>, f64) -> bool,
-    pub Params: unsafe fn(*mut JsonObject, *const Selector<T>),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct Selector<T> {
     pub vptr: *const rt::Table,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub static Selector_const_Program_VTABLE: rt::Const<(rt::VTable<Selector_vtable<Program, *const Program>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Selector_vtable::<Program, *const Program> {
-            destroy: Selector::<Program>::redline_dtor_11644,
-            delete: |p0| unsafe {
-                Selector::<Program>::redline_dtor_11644(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            name: |p0| rt::pure_virtual(),
-            Initialize: Selector::<Program>::Initialize_vector_const_Program_ptr_ref,
-            OnAdded: Selector::<Program>::OnAdded_vector_const_Program_ptr_ref,
-            Pick: |p0, p1, p2, p3| rt::pure_virtual(),
-            PickRelated: Selector::<Program>::PickRelated_vector_const_Program_ptr_ref,
-            OnOutcome: Selector::<Program>::OnOutcome_Program_ref,
-            WantsHitEdges: Selector::<Program>::redline_WantsHitEdges_const_d26d6,
-            AttachSeedStrategy: Selector::<Program>::AttachSeedStrategy_Selector_const_Program_ptr,
-            OnCrashEdges: Selector::<Program>::redline_OnCrashEdges_vector_u32_ref_e358b,
-            WeightOf: Selector::<Program>::WeightOf_Program_ref,
-            SetWeight: Selector::<Program>::redline_SetWeight_string_view_f64_9022e,
-            Params: |p0, p1| rt::pure_virtual(),
-        },
-    },));
-
 impl Selector<Program> {
     #[inline]
-    pub unsafe fn redline_new_2a1af() -> Self {
-        Self {
-            vptr: &raw const Selector_const_Program_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const SELECTOR_PROGRAM_VTABLE.0.0.slots as *const rt::Table, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn redline_dtor_11644(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     /// Called once before the first pick with the candidates known at that
     /// time (the corpus may still be empty); strategies validate the
     /// parameters that refer to candidates here (e.g. weight names).
     #[inline]
-    pub unsafe fn Initialize_vector_const_Program_ptr_ref(
-        this: *mut Self,
-        candidates: *const vector_const_Program_ptr,
-        error: *mut basic_string<i8>,
-    ) -> bool {
+    pub unsafe fn initialize(this: *mut Self, candidates: *const VectorProgram, error: *mut basic_string<i8>) -> bool {
         true
     }
 
     /// A candidate was appended (corpus growth).
     #[inline]
-    pub unsafe fn OnAdded_vector_const_Program_ptr_ref(
-        this: *mut Self,
-        candidates: *const vector_const_Program_ptr,
-        index: usize,
-    ) {
-    }
+    pub unsafe fn on_added(this: *mut Self, candidates: *const VectorProgram, index: usize) {}
 
     /// Picks a candidate to go with `anchor` (the splice partner); an anchor
-    /// past the end means "exclude nothing". The default picks like Pick()
+    /// past the end means "exclude nothing". The default picks like pick()
     /// but never `anchor`.
     #[inline]
-    pub unsafe fn PickRelated_vector_const_Program_ptr_ref(
+    pub unsafe fn pick_related(
         this: *mut Self,
-        candidates: *const vector_const_Program_ptr,
+        candidates: *const VectorProgram,
         mut anchor: usize,
         rng: *mut Random,
-        eligible: *const __Cr_function_8eaa9<*const Program>,
+        eligible: *const function_3<*const Program>,
     ) -> usize {
-        rt::temp!(t_1, __Cr_function_8eaa9<*const Program>);
-        ((**(this as *const *const Selector_vtable<Program, *const Program>)).Pick)(this, candidates, rng, {
-            <__Cr_function_8eaa9<*const Program>>::__Cr_ctor_Lambda_void_Lambda_647_10501(
-                t_1.p(),
-                Selector_PickRelated_Lambda::<Program, *const Program> {
-                    anchor: &raw mut anchor,
-                    candidates,
-                    eligible,
-                },
+        rt::temp!(t, function_3<*const Program>);
+        ((**(this as *const *const Selector_2<Program, *const Program>)).pick)(this, candidates, rng, {
+            <function_3<*const Program>>::construct_2::<PickRelatedClosure<Program, *const Program>>(
+                t.p(),
+                PickRelatedClosure::<Program, *const Program> { anchor: &raw mut anchor, candidates, eligible },
             );
-            t_1.live()
+            t.live()
         })
     }
 
     /// Feedback for the strategy; the default strategies ignore it.
     #[inline]
-    pub unsafe fn OnOutcome_Program_ref(this: *mut Self, picked: *const Program, outcome: *const SelectionOutcome) {}
+    pub unsafe fn on_outcome(this: *mut Self, picked: *const Program, outcome: *const SelectionOutcome) {}
 
     /// Corpus strategies only: true if the strategy needs every edge a new
     /// program reaches deterministically (Program::hit_edges), which costs one
     /// extra execution per corpus addition.
     #[inline]
-    pub unsafe fn redline_WantsHitEdges_const_d26d6(this: *const Self) -> bool { false }
+    pub unsafe fn wants_hit_edges(this: *const Self) -> bool { false }
 
     /// Corpus strategies only: called on the partner strategy with the seed
     /// strategy, so that the two can share state (e.g. seed ages).
     #[inline]
-    pub unsafe fn AttachSeedStrategy_Selector_const_Program_ptr(this: *mut Self, seeds: *mut Self) {}
+    pub unsafe fn attach_seed_strategy(this: *mut Self, seeds: *mut Self) {}
 
     /// Corpus strategies only: the edges of a crash that reproduces. Treating
     /// them as already covered steers seeds away from the same crash.
     #[inline]
-    pub unsafe fn redline_OnCrashEdges_vector_u32_ref_e358b(this: *mut Self, edges: *const vector_BigO) {}
+    pub unsafe fn on_crash_edges(this: *mut Self, edges: *const VectorU32Allocator) {}
 
     /// Static weights, for strategies that have them (the stats tables and
     /// the --mutator-weights/--generator-weights shorthands use these).
     #[inline]
-    pub unsafe fn WeightOf_Program_ref(this: *const Self, candidate: *const Program) -> f64 { 1.0 }
+    pub unsafe fn weight_of(this: *const Self, candidate: *const Program) -> f64 { 1.0 }
 
     #[inline]
-    pub unsafe fn redline_SetWeight_string_view_f64_9022e(
+    pub unsafe fn set_weight(
         this: *mut Self,
-        candidate_name: basic_string_view<i8, char_traits_i8>,
+        candidate_name: basic_string_view<i8, CharTraitsI8>,
         weight: f64,
     ) -> bool {
         false
     }
 }
 
-pub static Selector_FakeComponent_VTABLE: rt::Const<(rt::VTable<Selector_vtable<FakeComponent>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Selector_vtable::<FakeComponent, *mut FakeComponent> {
-            destroy: Selector::<FakeComponent>::redline_dtor_627c3,
-            delete: |p0| unsafe {
-                Selector::<FakeComponent>::redline_dtor_627c3(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            name: |p0| rt::pure_virtual(),
-            Initialize: Selector::<FakeComponent>::Initialize_vector_FakeComponent_ptr_ref,
-            OnAdded: Selector::<FakeComponent>::OnAdded_vector_FakeComponent_ptr_ref,
-            Pick: |p0, p1, p2, p3| rt::pure_virtual(),
-            PickRelated: Selector::<FakeComponent>::PickRelated_vector_FakeComponent_ptr_ref,
-            OnOutcome: Selector::<FakeComponent>::OnOutcome_FakeComponent_ref,
-            WantsHitEdges: Selector::<FakeComponent>::redline_WantsHitEdges_const_e26d2,
-            AttachSeedStrategy: Selector::<FakeComponent>::AttachSeedStrategy_Selector_FakeComponent_ptr,
-            OnCrashEdges: Selector::<FakeComponent>::redline_OnCrashEdges_vector_u32_ref_b12d4,
-            WeightOf: Selector::<FakeComponent>::WeightOf_FakeComponent_ref,
-            SetWeight: Selector::<FakeComponent>::redline_SetWeight_string_view_f64_8d0cf,
-            Params: |p0, p1| rt::pure_virtual(),
-        },
-    },));
-
 impl Selector<FakeComponent> {
     #[inline]
-    pub unsafe fn redline_new_d3a0a() -> Self {
+    pub unsafe fn new() -> Self {
         Self {
-            vptr: &raw const Selector_FakeComponent_VTABLE.0.0.slots as *const rt::Table,
+            vptr: &raw const SELECTOR_FAKE_COMPONENT_VTABLE.0.0.slots as *const rt::Table,
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn redline_dtor_627c3(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn Initialize_vector_FakeComponent_ptr_ref(
+    pub unsafe fn initialize(
         this: *mut Self,
-        candidates: *const vector_FakeComponent_ptr,
+        candidates: *const VectorFakeComponent,
         error: *mut basic_string<i8>,
     ) -> bool {
         true
     }
 
     #[inline]
-    pub unsafe fn OnAdded_vector_FakeComponent_ptr_ref(
-        this: *mut Self,
-        candidates: *const vector_FakeComponent_ptr,
-        index: usize,
-    ) {
-    }
+    pub unsafe fn on_added(this: *mut Self, candidates: *const VectorFakeComponent, index: usize) {}
 
     #[inline]
-    pub unsafe fn PickRelated_vector_FakeComponent_ptr_ref(
+    pub unsafe fn pick_related(
         this: *mut Self,
-        candidates: *const vector_FakeComponent_ptr,
+        candidates: *const VectorFakeComponent,
         mut anchor: usize,
         rng: *mut Random,
-        eligible: *const __Cr_function_8eaa9<*const FakeComponent>,
+        eligible: *const function_3<*const FakeComponent>,
     ) -> usize {
-        rt::temp!(t_1, __Cr_function_8eaa9<*const FakeComponent>);
-        AdaptiveSelector::<FakeComponent>::Pick_vector_FakeComponent_ptr_ref(
-            this as *mut AdaptiveSelector<FakeComponent>,
+        rt::temp!(t, function_3<*const FakeComponent>);
+        AdaptiveSelectorVtable::<FakeComponent>::pick(
+            this as *mut AdaptiveSelectorVtable<FakeComponent>,
             candidates,
             rng,
             {
-                <__Cr_function_8eaa9<*const FakeComponent>>::__Cr_ctor_Lambda_void_Lambda_647_d503e(
-                    t_1.p(),
-                    Selector_PickRelated_Lambda::<FakeComponent, *mut FakeComponent> {
+                <function_3<*const FakeComponent>>::construct_2::<PickRelatedClosure<FakeComponent>>(
+                    t.p(),
+                    PickRelatedClosure::<FakeComponent, *mut FakeComponent> {
                         anchor: &raw mut anchor,
                         candidates,
                         eligible,
                     },
                 );
-                t_1.live()
+                t.live()
             },
         )
     }
 
     #[inline]
-    pub unsafe fn OnOutcome_FakeComponent_ref(
+    pub unsafe fn on_outcome(this: *mut Self, picked: *mut FakeComponent, outcome: *const SelectionOutcome) {}
+
+    #[inline]
+    pub unsafe fn wants_hit_edges(this: *const Self) -> bool { false }
+
+    #[inline]
+    pub unsafe fn attach_seed_strategy(this: *mut Self, seeds: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn on_crash_edges(this: *mut Self, edges: *const VectorU32Allocator) {}
+
+    #[inline]
+    pub unsafe fn weight_of(this: *const Self, candidate: *const FakeComponent) -> f64 { 1.0 }
+
+    #[inline]
+    pub unsafe fn set_weight(
         this: *mut Self,
-        picked: *mut FakeComponent,
-        outcome: *const SelectionOutcome,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn redline_WantsHitEdges_const_e26d2(this: *const Self) -> bool { false }
-
-    #[inline]
-    pub unsafe fn AttachSeedStrategy_Selector_FakeComponent_ptr(this: *mut Self, seeds: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn redline_OnCrashEdges_vector_u32_ref_b12d4(this: *mut Self, edges: *const vector_BigO) {}
-
-    #[inline]
-    pub unsafe fn WeightOf_FakeComponent_ref(this: *const Self, candidate: *const FakeComponent) -> f64 { 1.0 }
-
-    #[inline]
-    pub unsafe fn redline_SetWeight_string_view_f64_8d0cf(
-        this: *mut Self,
-        candidate_name: basic_string_view<i8, char_traits_i8>,
+        candidate_name: basic_string_view<i8, CharTraitsI8>,
         weight: f64,
     ) -> bool {
         false
     }
 }
-
-pub static Selector_Generator_VTABLE: rt::Const<(rt::VTable<Selector_vtable<Generator>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Selector_vtable::<Generator, *mut Generator> {
-            destroy: Selector::<Generator>::redline_dtor_c5176,
-            delete: |p0| unsafe {
-                Selector::<Generator>::redline_dtor_c5176(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            name: |p0| rt::pure_virtual(),
-            Initialize: Selector::<Generator>::Initialize_vector_Generator_ptr_ref,
-            OnAdded: Selector::<Generator>::OnAdded_vector_Generator_ptr_ref,
-            Pick: |p0, p1, p2, p3| rt::pure_virtual(),
-            PickRelated: Selector::<Generator>::PickRelated_vector_Generator_ptr_ref,
-            OnOutcome: Selector::<Generator>::OnOutcome_Generator_ref,
-            WantsHitEdges: Selector::<Generator>::redline_WantsHitEdges_const_3cb7e,
-            AttachSeedStrategy: Selector::<Generator>::AttachSeedStrategy_Selector_Generator_ptr,
-            OnCrashEdges: Selector::<Generator>::redline_OnCrashEdges_vector_u32_ref_273a4,
-            WeightOf: Selector::<Generator>::WeightOf_Generator_ref,
-            SetWeight: Selector::<Generator>::redline_SetWeight_string_view_f64_60d47,
-            Params: |p0, p1| rt::pure_virtual(),
-        },
-    },));
 
 impl Selector<Generator> {
     #[inline]
-    pub unsafe fn redline_new_facb4() -> Self {
-        Self { vptr: &raw const Selector_Generator_VTABLE.0.0.slots as *const rt::Table, _of: std::marker::PhantomData }
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const SELECTOR_GENERATOR_VTABLE.0.0.slots as *const rt::Table, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn redline_dtor_c5176(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn Initialize_vector_Generator_ptr_ref(
+    pub unsafe fn initialize(
         this: *mut Self,
-        candidates: *const vector_Generator_ptr,
+        candidates: *const VectorGeneratorPtrAllocator,
         error: *mut basic_string<i8>,
     ) -> bool {
         true
     }
 
     #[inline]
-    pub unsafe fn OnAdded_vector_Generator_ptr_ref(
-        this: *mut Self,
-        candidates: *const vector_Generator_ptr,
-        index: usize,
-    ) {
-    }
+    pub unsafe fn on_added(this: *mut Self, candidates: *const VectorGeneratorPtrAllocator, index: usize) {}
 
     #[inline]
-    pub unsafe fn PickRelated_vector_Generator_ptr_ref(
+    pub unsafe fn pick_related(
         this: *mut Self,
-        candidates: *const vector_Generator_ptr,
+        candidates: *const VectorGeneratorPtrAllocator,
         mut anchor: usize,
         rng: *mut Random,
-        eligible: *const __Cr_function_8eaa9<*const Generator>,
+        eligible: *const function_3<*const Generator>,
     ) -> usize {
-        rt::temp!(t_1, __Cr_function_8eaa9<*const Generator>);
-        ((**(this as *const *const Selector_vtable<Generator>)).Pick)(this, candidates, rng, {
-            <__Cr_function_8eaa9<*const Generator>>::__Cr_ctor_Lambda_void_Lambda_647_d69d4(
-                t_1.p(),
-                Selector_PickRelated_Lambda::<Generator, *mut Generator> {
-                    anchor: &raw mut anchor,
-                    candidates,
-                    eligible,
-                },
+        rt::temp!(t, function_3<*const Generator>);
+        ((**(this as *const *const Selector_2<Generator>)).pick)(this, candidates, rng, {
+            <function_3<*const Generator>>::construct_2::<PickRelatedClosure<Generator>>(
+                t.p(),
+                PickRelatedClosure::<Generator, *mut Generator> { anchor: &raw mut anchor, candidates, eligible },
             );
-            t_1.live()
+            t.live()
         })
     }
 
     #[inline]
-    pub unsafe fn OnOutcome_Generator_ref(this: *mut Self, picked: *mut Generator, outcome: *const SelectionOutcome) {}
+    pub unsafe fn on_outcome(this: *mut Self, picked: *mut Generator, outcome: *const SelectionOutcome) {}
 
     #[inline]
-    pub unsafe fn redline_WantsHitEdges_const_3cb7e(this: *const Self) -> bool { false }
+    pub unsafe fn wants_hit_edges(this: *const Self) -> bool { false }
 
     #[inline]
-    pub unsafe fn AttachSeedStrategy_Selector_Generator_ptr(this: *mut Self, seeds: *mut Self) {}
+    pub unsafe fn attach_seed_strategy(this: *mut Self, seeds: *mut Self) {}
 
     #[inline]
-    pub unsafe fn redline_OnCrashEdges_vector_u32_ref_273a4(this: *mut Self, edges: *const vector_BigO) {}
+    pub unsafe fn on_crash_edges(this: *mut Self, edges: *const VectorU32Allocator) {}
 
     #[inline]
-    pub unsafe fn WeightOf_Generator_ref(this: *const Self, candidate: *const Generator) -> f64 { 1.0 }
+    pub unsafe fn weight_of(this: *const Self, candidate: *const Generator) -> f64 { 1.0 }
 
     #[inline]
-    pub unsafe fn redline_SetWeight_string_view_f64_60d47(
+    pub unsafe fn set_weight(
         this: *mut Self,
-        candidate_name: basic_string_view<i8, char_traits_i8>,
+        candidate_name: basic_string_view<i8, CharTraitsI8>,
         weight: f64,
     ) -> bool {
         false
     }
 }
-
-pub static Selector_Mutator_VTABLE: rt::Const<(rt::VTable<Selector_vtable<Mutator>>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Selector_vtable::<Mutator, *mut Mutator> {
-        destroy: Selector::<Mutator>::redline_dtor_f0fc3,
-        delete: |p0| unsafe {
-            Selector::<Mutator>::redline_dtor_f0fc3(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        name: |p0| rt::pure_virtual(),
-        Initialize: Selector::<Mutator>::Initialize,
-        OnAdded: Selector::<Mutator>::OnAdded,
-        Pick: |p0, p1, p2, p3| rt::pure_virtual(),
-        PickRelated: Selector::<Mutator>::PickRelated,
-        OnOutcome: Selector::<Mutator>::OnOutcome,
-        WantsHitEdges: Selector::<Mutator>::redline_WantsHitEdges_const_e91c5,
-        AttachSeedStrategy: Selector::<Mutator>::AttachSeedStrategy,
-        OnCrashEdges: Selector::<Mutator>::redline_OnCrashEdges_vector_u32_ref_038bd,
-        WeightOf: Selector::<Mutator>::WeightOf,
-        SetWeight: Selector::<Mutator>::redline_SetWeight_string_view_f64_7ccef,
-        Params: |p0, p1| rt::pure_virtual(),
-    },
-},));
 
 impl Selector<Mutator> {
     #[inline]
-    pub unsafe fn redline_new_b504b() -> Self {
-        Self { vptr: &raw const Selector_Mutator_VTABLE.0.0.slots as *const rt::Table, _of: std::marker::PhantomData }
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const SELECTOR_MUTATOR_VTABLE.0.0.slots as *const rt::Table, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn redline_dtor_f0fc3(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn Initialize(
+    pub unsafe fn initialize(
         this: *mut Self,
-        candidates: *const vector_Mutator_ptr,
+        candidates: *const VectorMutatorPtrAllocator,
         error: *mut basic_string<i8>,
     ) -> bool {
         true
     }
 
     #[inline]
-    pub unsafe fn OnAdded(this: *mut Self, candidates: *const vector_Mutator_ptr, index: usize) {}
+    pub unsafe fn on_added(this: *mut Self, candidates: *const VectorMutatorPtrAllocator, index: usize) {}
 
     #[inline]
-    pub unsafe fn PickRelated(
+    pub unsafe fn pick_related(
         this: *mut Self,
-        candidates: *const vector_Mutator_ptr,
+        candidates: *const VectorMutatorPtrAllocator,
         mut anchor: usize,
         rng: *mut Random,
-        eligible: *const __Cr_function_8eaa9<*const Mutator>,
+        eligible: *const function_3<*const Mutator>,
     ) -> usize {
-        rt::temp!(t_1, __Cr_function_8eaa9<*const Mutator>);
-        ((**(this as *const *const Selector_vtable<Mutator>)).Pick)(this, candidates, rng, {
-            <__Cr_function_8eaa9<*const Mutator>>::__Cr_ctor_Lambda_void_Lambda_647_2f857(
-                t_1.p(),
-                Selector_PickRelated_Lambda::<Mutator, *mut Mutator> { anchor: &raw mut anchor, candidates, eligible },
+        rt::temp!(t, function_3<*const Mutator>);
+        ((**(this as *const *const Selector_2<Mutator>)).pick)(this, candidates, rng, {
+            <function_3<*const Mutator>>::construct_2::<PickRelatedClosure<Mutator>>(
+                t.p(),
+                PickRelatedClosure::<Mutator, *mut Mutator> { anchor: &raw mut anchor, candidates, eligible },
             );
-            t_1.live()
+            t.live()
         })
     }
 
     #[inline]
-    pub unsafe fn OnOutcome(this: *mut Self, picked: *mut Mutator, outcome: *const SelectionOutcome) {}
+    pub unsafe fn on_outcome(this: *mut Self, picked: *mut Mutator, outcome: *const SelectionOutcome) {}
 
     #[inline]
-    pub unsafe fn redline_WantsHitEdges_const_e91c5(this: *const Self) -> bool { false }
+    pub unsafe fn wants_hit_edges(this: *const Self) -> bool { false }
 
     #[inline]
-    pub unsafe fn AttachSeedStrategy(this: *mut Self, seeds: *mut Self) {}
+    pub unsafe fn attach_seed_strategy(this: *mut Self, seeds: *mut Self) {}
 
     #[inline]
-    pub unsafe fn redline_OnCrashEdges_vector_u32_ref_038bd(this: *mut Self, edges: *const vector_BigO) {}
+    pub unsafe fn on_crash_edges(this: *mut Self, edges: *const VectorU32Allocator) {}
 
     #[inline]
-    pub unsafe fn WeightOf(this: *const Self, candidate: *const Mutator) -> f64 { 1.0 }
+    pub unsafe fn weight_of(this: *const Self, candidate: *const Mutator) -> f64 { 1.0 }
 
     #[inline]
-    pub unsafe fn redline_SetWeight_string_view_f64_7ccef(
+    pub unsafe fn set_weight(
         this: *mut Self,
-        candidate_name: basic_string_view<i8, char_traits_i8>,
+        candidate_name: basic_string_view<i8, CharTraitsI8>,
         weight: f64,
     ) -> bool {
         false
     }
 }
 
-pub const kNoChoice: usize = usize::MAX;
+pub const NO_CHOICE: usize = usize::MAX;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Selector_PickRelated_Lambda<T, U = *mut T> {
+pub struct PickRelatedClosure<T, U = *mut T> {
     pub anchor: *mut usize,
-    pub candidates: *const __Cr_vector_a38e9<U, allocator<U>>,
-    pub eligible: *const __Cr_function_8eaa9<*const T>,
+    pub candidates: *const vector<U, allocator<U>>,
+    pub eligible: *const function_3<*const T>,
 }
 
-impl Selector_PickRelated_Lambda<Program, *const Program> {
+impl PickRelatedClosure<Program, *const Program> {
     #[inline]
-    pub unsafe fn call_Program_ref(this: *const Self, c: *const Program) -> bool {
-        (*(*this).anchor >= vector_const_Program_ptr::size((*this).candidates)
-            || c != *vector_const_Program_ptr::op_index_const((*this).candidates, *(*this).anchor))
-            && <__Cr_function_8eaa9<*const Program>>::__Cr_call_T_const_a7ced((*this).eligible, c)
+    pub unsafe fn call_program(this: *const Self, c: *const Program) -> bool {
+        (*(*this).anchor >= VectorProgram::size((*this).candidates)
+            || c != *VectorProgram::index_const((*this).candidates, *(*this).anchor))
+            && <function_3<*const Program>>::call((*this).eligible, c)
     }
 }
 
-impl<T: Copy> Selector_PickRelated_Lambda<T> {
+impl<T: Copy> PickRelatedClosure<T> {
     #[inline]
     pub unsafe fn call(this: *const Self, c: *const T) -> bool {
-        (*(*this).anchor >= __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::size((*this).candidates)
-            || c != *__Cr_vector_a38e9::<*mut T, allocator<*mut T>>::op_index_const((*this).candidates, *(*this).anchor)
-                as *const T)
-            && <__Cr_function_8eaa9<*const T>>::__Cr_call_T_const_a7ced((*this).eligible, c)
+        (*(*this).anchor >= vector::<*mut T, allocator<*mut T>>::size((*this).candidates)
+            || c != *vector::<*mut T, allocator<*mut T>>::index_const((*this).candidates, *(*this).anchor) as *const T)
+            && <function_3<*const T>>::call((*this).eligible, c)
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Selector_2<T, U = *mut T> {
+    pub destroy: unsafe fn(*mut Selector<T>),
+    pub delete: unsafe fn(*mut Selector<T>),
+    pub name: unsafe fn(*const Selector<T>) -> basic_string_view<i8, CharTraitsI8>,
+    pub initialize: unsafe fn(*mut Selector<T>, *const vector<U, allocator<U>>, *mut basic_string<i8>) -> bool,
+    pub on_added: unsafe fn(*mut Selector<T>, *const vector<U, allocator<U>>, usize),
+    pub pick:
+        unsafe fn(*mut Selector<T>, *const vector<U, allocator<U>>, *mut Random, *const function_3<*const T>) -> usize,
+    pub pick_related: unsafe fn(
+        *mut Selector<T>,
+        *const vector<U, allocator<U>>,
+        usize,
+        *mut Random,
+        *const function_3<*const T>,
+    ) -> usize,
+    pub on_outcome: unsafe fn(*mut Selector<T>, U, *const SelectionOutcome),
+    pub wants_hit_edges: unsafe fn(*const Selector<T>) -> bool,
+    pub attach_seed_strategy: unsafe fn(*mut Selector<T>, *mut Selector<T>),
+    pub on_crash_edges: unsafe fn(*mut Selector<T>, *const VectorU32Allocator),
+    pub weight_of: unsafe fn(*const Selector<T>, *const T) -> f64,
+    pub set_weight: unsafe fn(*mut Selector<T>, basic_string_view<i8, CharTraitsI8>, f64) -> bool,
+    pub params: unsafe fn(*mut JsonObject, *const Selector<T>),
+}
+
+pub static SELECTOR_PROGRAM_VTABLE: rt::Const<(rt::VTable<Selector_2<Program, *const Program>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: Selector_2::<Program, *const Program> {
+            destroy: Selector::<Program>::destroy,
+            delete: |p0| unsafe {
+                Selector::<Program>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            name: |p0| rt::pure_virtual(),
+            initialize: Selector::<Program>::initialize,
+            on_added: Selector::<Program>::on_added,
+            pick: |p0, p1, p2, p3| rt::pure_virtual(),
+            pick_related: Selector::<Program>::pick_related,
+            on_outcome: Selector::<Program>::on_outcome,
+            wants_hit_edges: Selector::<Program>::wants_hit_edges,
+            attach_seed_strategy: Selector::<Program>::attach_seed_strategy,
+            on_crash_edges: Selector::<Program>::on_crash_edges,
+            weight_of: Selector::<Program>::weight_of,
+            set_weight: Selector::<Program>::set_weight,
+            params: |p0, p1| rt::pure_virtual(),
+        },
+    },));
+
+pub static SELECTOR_FAKE_COMPONENT_VTABLE: rt::Const<(rt::VTable<Selector_2<FakeComponent>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: Selector_2::<FakeComponent, *mut FakeComponent> {
+            destroy: Selector::<FakeComponent>::destroy,
+            delete: |p0| unsafe {
+                Selector::<FakeComponent>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            name: |p0| rt::pure_virtual(),
+            initialize: Selector::<FakeComponent>::initialize,
+            on_added: Selector::<FakeComponent>::on_added,
+            pick: |p0, p1, p2, p3| rt::pure_virtual(),
+            pick_related: Selector::<FakeComponent>::pick_related,
+            on_outcome: Selector::<FakeComponent>::on_outcome,
+            wants_hit_edges: Selector::<FakeComponent>::wants_hit_edges,
+            attach_seed_strategy: Selector::<FakeComponent>::attach_seed_strategy,
+            on_crash_edges: Selector::<FakeComponent>::on_crash_edges,
+            weight_of: Selector::<FakeComponent>::weight_of,
+            set_weight: Selector::<FakeComponent>::set_weight,
+            params: |p0, p1| rt::pure_virtual(),
+        },
+    },));
+
+pub static SELECTOR_GENERATOR_VTABLE: rt::Const<(rt::VTable<Selector_2<Generator>>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: Selector_2::<Generator, *mut Generator> {
+        destroy: Selector::<Generator>::destroy,
+        delete: |p0| unsafe {
+            Selector::<Generator>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        name: |p0| rt::pure_virtual(),
+        initialize: Selector::<Generator>::initialize,
+        on_added: Selector::<Generator>::on_added,
+        pick: |p0, p1, p2, p3| rt::pure_virtual(),
+        pick_related: Selector::<Generator>::pick_related,
+        on_outcome: Selector::<Generator>::on_outcome,
+        wants_hit_edges: Selector::<Generator>::wants_hit_edges,
+        attach_seed_strategy: Selector::<Generator>::attach_seed_strategy,
+        on_crash_edges: Selector::<Generator>::on_crash_edges,
+        weight_of: Selector::<Generator>::weight_of,
+        set_weight: Selector::<Generator>::set_weight,
+        params: |p0, p1| rt::pure_virtual(),
+    },
+},));
+
+pub static SELECTOR_MUTATOR_VTABLE: rt::Const<(rt::VTable<Selector_2<Mutator>>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: Selector_2::<Mutator, *mut Mutator> {
+        destroy: Selector::<Mutator>::destroy,
+        delete: |p0| unsafe {
+            Selector::<Mutator>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        name: |p0| rt::pure_virtual(),
+        initialize: Selector::<Mutator>::initialize,
+        on_added: Selector::<Mutator>::on_added,
+        pick: |p0, p1, p2, p3| rt::pure_virtual(),
+        pick_related: Selector::<Mutator>::pick_related,
+        on_outcome: Selector::<Mutator>::on_outcome,
+        wants_hit_edges: Selector::<Mutator>::wants_hit_edges,
+        attach_seed_strategy: Selector::<Mutator>::attach_seed_strategy,
+        on_crash_edges: Selector::<Mutator>::on_crash_edges,
+        weight_of: Selector::<Mutator>::weight_of,
+        set_weight: Selector::<Mutator>::set_weight,
+        params: |p0, p1| rt::pure_virtual(),
+    },
+},));
+
+impl Call<*const Program, bool, 0, (), 0> for PickRelatedClosure<Program, *const Program> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, c: *const Program) -> bool {
+        PickRelatedClosure::<Program, *const Program>::call_program(this, c)
+    }
+}
+
+impl<T: Copy> Call<*const T, bool, 0, (), 0> for PickRelatedClosure<T> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, c: *const T) -> bool { <PickRelatedClosure<T>>::call(this, c) }
 }
 
 /// Name -> factory. One registry per candidate type; the built-in strategies
@@ -814,141 +596,156 @@ impl<T: Copy> Selector_PickRelated_Lambda<T> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectorRegistry<T> {
-    pub entries_: __Cr_map_a2b55<
+    pub entries: map<
         basic_string<i8>,
-        SelectorRegistry_Entry<T>,
-        __Cr_less_755af<basic_string<i8>>,
-        allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
+        SelectorRegistryEntry<T>,
+        less<basic_string<i8>>,
+        allocator<pair<basic_string<i8>, SelectorRegistryEntry<T>>>,
     >,
-    pub default_: basic_string<i8>,
+    pub default: basic_string<i8>,
     pub _of: std::marker::PhantomData<T>,
 }
 
 impl<T: Copy> SelectorRegistry<T> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        __Cr_map_a2b55::<
+    pub unsafe fn construct(this: *mut Self) {
+        map::<
             basic_string<i8>,
-            SelectorRegistry_Entry<T>,
-            __Cr_less_755af<basic_string<i8>>,
-            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
-        >::ctor(&raw mut (*this).entries_);
-        <basic_string<i8>>::ctor(&raw mut (*this).default_);
+            SelectorRegistryEntry<T>,
+            less<basic_string<i8>>,
+            allocator<pair<basic_string<i8>, SelectorRegistryEntry<T>>>,
+        >::construct(&raw mut (*this).entries);
+        <basic_string<i8>>::construct(&raw mut (*this).default);
     }
 
     #[inline]
-    pub unsafe fn Register(this: *mut Self, entry: *mut SelectorRegistry_Entry<T>)
+    pub unsafe fn register(this: *mut Self, entry: *mut SelectorRegistryEntry<T>)
     where
-        __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<
-                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+        unique_ptr_2<
+            __tree_node<
+                __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                pair<basic_string<i8>, SelectorRegistryEntry<T>>,
             >,
             __tree_node_destructor<
                 allocator<
-                    __Cr___tree_node_c55ed<
-                        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    __tree_node<
+                        __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                        pair<basic_string<i8>, SelectorRegistryEntry<T>>,
                     >,
                 >,
             >,
         >: rt::Destroy,
     {
-        __Cr_map_a2b55::<
+        map::<
             basic_string<i8>,
-            SelectorRegistry_Entry<T>,
-            __Cr_less_755af<basic_string<i8>>,
-            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
-        >::emplace_string_ref_Entry_ref_1185(&raw mut (*this).entries_, &raw mut (*entry).name, entry);
+            SelectorRegistryEntry<T>,
+            less<basic_string<i8>>,
+            allocator<pair<basic_string<i8>, SelectorRegistryEntry<T>>>,
+        >::emplace::<
+            *mut basic_string<i8>,
+            *mut SelectorRegistryEntry<T>,
+            __tree_node<
+                __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                pair<basic_string<i8>, SelectorRegistryEntry<T>>,
+            >,
+            *mut basic_string<i8>,
+            SelectorRegistryEntry<T>,
+            (),
+            (),
+            unique_ptr_2<
+                __tree_node<
+                    __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                    pair<basic_string<i8>, SelectorRegistryEntry<T>>,
+                >,
+                __tree_node_destructor<
+                    allocator<
+                        __tree_node<
+                            __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                            pair<basic_string<i8>, SelectorRegistryEntry<T>>,
+                        >,
+                    >,
+                >,
+            >,
+        >(&raw mut (*this).entries, &raw mut (*entry).name, entry);
     }
 
     /// The strategy used when the configuration names none.
     #[inline]
-    pub unsafe fn SetDefault(this: *mut Self, name: basic_string_view<i8, char_traits_i8>) {
+    pub unsafe fn set_default(this: *mut Self, name: basic_string_view<i8, CharTraitsI8>) {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
-            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).default_, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_t(t.p(), name, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::assign_move(&raw mut (*this).default, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn default_name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).default_ }
+    pub unsafe fn default_name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).default }
 
     /// Validates `config` (strategy name, parameter names and types) and
     /// builds the selector. On error returns nullptr and sets *error.
-    pub unsafe fn Create(
+    pub unsafe fn create(
         this: *const Self,
         config: *const SelectionConfig,
         error: *mut basic_string<i8>,
-    ) -> __Cr_unique_ptr_3dab3<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>
+    ) -> unique_ptr<Selector<T>, default_delete<Selector<T>>>
     where
-        __Cr_unique_ptr_3dab3<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>: rt::Destroy,
+        unique_ptr<Selector<T>, default_delete<Selector<T>>>: rt::Destroy,
     {
-        let name: *const basic_string<i8> = if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*config).strategy)
-        {
-            &raw const (*this).default_
+        let name: *const basic_string<i8> = if <basic_string<i8>>::empty(&raw const (*config).strategy) {
+            &raw const (*this).default
         } else {
             &raw const (*config).strategy
         };
-        let found = __Cr_map_a2b55::<
+        let found = map::<
             basic_string<i8>,
-            SelectorRegistry_Entry<T>,
-            __Cr_less_755af<basic_string<i8>>,
-            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
-        >::__Cr_find_string_ref_const_053df(&raw const (*this).entries_, name);
-        if __Cr_op_eq_T_T_70eaf::<
+            SelectorRegistryEntry<T>,
+            less<basic_string<i8>>,
+            allocator<pair<basic_string<i8>, SelectorRegistryEntry<T>>>,
+        >::find_const(&raw const (*this).entries, name);
+        if eq_tree_const_iterator::<
             basic_string<i8>,
-            SelectorRegistry_Entry<T>,
-            __Cr___tree_node_c55ed<
-                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            SelectorRegistryEntry<T>,
+            __tree_node<
+                __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                pair<basic_string<i8>, SelectorRegistryEntry<T>>,
             >,
         >(
             found,
-            __Cr_map_a2b55::<
+            map::<
                 basic_string<i8>,
-                SelectorRegistry_Entry<T>,
-                __Cr_less_755af<basic_string<i8>>,
-                allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
-            >::end_const::<
-                __Cr___tree_node_c55ed<
-                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                    pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                >,
-            >(&raw const (*this).entries_),
+                SelectorRegistryEntry<T>,
+                less<basic_string<i8>>,
+                allocator<pair<basic_string<i8>, SelectorRegistryEntry<T>>>,
+            >::end_const(&raw const (*this).entries),
         ) {
             {
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, basic_string<i8>);
                 rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_6, vector_string);
+                rt::temp!(t_4, VectorStringAllocator);
                 rt::temp!(t_5, basic_string<i8>);
                 rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_1, basic_string<i8>);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    t_1.p(),
+                rt::temp!(t_6, basic_string<i8>);
+                add_move_str(
+                    t_6.p(),
                     {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
+                        add_move_move(
                             t_2.p(),
                             {
-                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                                add_move_str(
                                     t_3.p(),
                                     {
-                                        op_add_i8_char_traits_i8_allocator_i8(
-                                            t_4.p(),
-                                            c"unknown selection strategy '".as_ptr(),
-                                            name,
-                                        );
-                                        t_4.live()
+                                        add_str(t.p(), c"unknown selection strategy '".as_ptr(), name);
+                                        t.live()
                                     },
                                     c"' (known: ".as_ptr(),
                                 );
                                 t_3.live()
                             },
                             {
-                                JoinNames(t_5.p(), {
-                                    Self::Names(t_6.p(), this);
-                                    t_6.live()
+                                join_names(t_5.p(), {
+                                    Self::names(t_4.p(), this);
+                                    t_4.live()
                                 });
                                 t_5.live()
                             },
@@ -957,163 +754,145 @@ impl<T: Copy> SelectorRegistry<T> {
                     },
                     c")".as_ptr(),
                 );
-                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                <basic_string<i8>>::assign_move(error, t_6.live());
             }
-            return __Cr_unique_ptr_3dab3::<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>::new_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        if !ValidateParams(
+        if !validate_params(
             <basic_string<i8>>::to_string_view(name),
             &raw const (*config).params,
             &raw const (*__map_const_iterator::<
                 __tree_const_iterator<
-                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                    *mut __Cr___tree_node_c55ed<
-                        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                    *mut __tree_node<
+                        __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                        pair<basic_string<i8>, SelectorRegistryEntry<T>>,
                     >,
                 >,
-            >::__Cr_op_arrow_const_d574b(&raw const found))
+            >::arrow(&raw const found))
             .second
             .params,
             error,
         ) {
-            return __Cr_unique_ptr_3dab3::<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>::new_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        let mut selector: __Cr_unique_ptr_3dab3<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>> =
+        let mut selector: unique_ptr<Selector<T>, default_delete<Selector<T>>> =
             rt::known(
                 (*__map_const_iterator::<
                     __tree_const_iterator<
-                        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                        *mut __Cr___tree_node_c55ed<
-                            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                        __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                        *mut __tree_node<
+                            __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                            pair<basic_string<i8>, SelectorRegistryEntry<T>>,
                         >,
                     >,
-                >::__Cr_op_arrow_const_d574b(&raw const found))
+                >::arrow(&raw const found))
                 .second
                 .factory,
             )(&raw const (*config).params, error);
         let _selector = rt::guard(&raw mut selector);
-        if op_eq::<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>(selector, std::ptr::null_mut::<rt::c_void>())
-            && !<basic_string<i8>>::__Cr_empty_const_672c8(error)
+        if eq_unique_ptr::<Selector<T>, default_delete<Selector<T>>>(selector, std::ptr::null_mut::<rt::c_void>())
+            && !<basic_string<i8>>::empty(error)
         {
             {
-                rt::temp!(t_9, basic_string<i8>);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, basic_string<i8>);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                    t_7.p(),
+                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                add_move(
+                    t_3.p(),
                     {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                            t_8.p(),
+                        add_move_str(
+                            t_2.p(),
                             {
-                                op_add_i8_char_traits_i8_allocator_i8(t_9.p(), c"selection strategy '".as_ptr(), name);
-                                t_9.live()
+                                add_str(t.p(), c"selection strategy '".as_ptr(), name);
+                                t.live()
                             },
                             c"': ".as_ptr(),
                         );
-                        t_8.live()
+                        t_2.live()
                     },
                     error,
                 );
-                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_7.live());
+                <basic_string<i8>>::assign_move(error, t_3.live());
             }
         }
         core::mem::forget(_selector);
         selector
     }
 
-    pub unsafe fn Names(ret: *mut vector_string, this: *const Self) {
-        *ret = vector_string::new();
+    pub unsafe fn names(ret: *mut VectorStringAllocator, this: *const Self) {
+        *ret = VectorStringAllocator::new();
         let _names = rt::guard(ret);
-        vector_string::__Cr_reserve_usize_4df19(
+        VectorStringAllocator::reserve(
             ret,
-            __Cr_map_a2b55::<
+            map::<
                 basic_string<i8>,
-                SelectorRegistry_Entry<T>,
-                __Cr_less_755af<basic_string<i8>>,
-                allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
-            >::size(&raw const (*this).entries_),
+                SelectorRegistryEntry<T>,
+                less<basic_string<i8>>,
+                allocator<pair<basic_string<i8>, SelectorRegistryEntry<T>>>,
+            >::size(&raw const (*this).entries),
         );
-        let mut begin_1 = __Cr_map_a2b55::<
+        let mut begin = map::<
             basic_string<i8>,
-            SelectorRegistry_Entry<T>,
-            __Cr_less_755af<basic_string<i8>>,
-            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
-        >::begin_const::<
-            __Cr___tree_node_c55ed<
-                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
-            >,
-        >(&raw const (*this).entries_);
-        let end_1 = __Cr_map_a2b55::<
+            SelectorRegistryEntry<T>,
+            less<basic_string<i8>>,
+            allocator<pair<basic_string<i8>, SelectorRegistryEntry<T>>>,
+        >::begin_const(&raw const (*this).entries);
+        let end = map::<
             basic_string<i8>,
-            SelectorRegistry_Entry<T>,
-            __Cr_less_755af<basic_string<i8>>,
-            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
-        >::end_const::<
-            __Cr___tree_node_c55ed<
-                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
-            >,
-        >(&raw const (*this).entries_);
-        while __Cr_op_ne_T_T_02a41::<
+            SelectorRegistryEntry<T>,
+            less<basic_string<i8>>,
+            allocator<pair<basic_string<i8>, SelectorRegistryEntry<T>>>,
+        >::end_const(&raw const (*this).entries);
+        while ne_tree_const_iterator::<
             basic_string<i8>,
-            SelectorRegistry_Entry<T>,
-            __Cr___tree_node_c55ed<
-                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            SelectorRegistryEntry<T>,
+            __tree_node<
+                __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                pair<basic_string<i8>, SelectorRegistryEntry<T>>,
             >,
-        >(begin_1, end_1)
+        >(begin, end)
         {
             let parts = __map_const_iterator::<
                 __tree_const_iterator<
-                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                    *mut __Cr___tree_node_c55ed<
-                        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                    *mut __tree_node<
+                        __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                        pair<basic_string<i8>, SelectorRegistryEntry<T>>,
                     >,
                 >,
-            >::__Cr_op_deref_const_ff0ab(&raw const begin_1);
+            >::deref(&raw const begin);
             let name = &raw const (*parts).first;
-            vector_string::__Cr_push_back_string_ref_ccded(ret, name);
+            VectorStringAllocator::push_back_string_basic_string_2(ret, name);
             __map_const_iterator::<
                 __tree_const_iterator<
-                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                    *mut __Cr___tree_node_c55ed<
-                        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                    *mut __tree_node<
+                        __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                        pair<basic_string<i8>, SelectorRegistryEntry<T>>,
                     >,
                 >,
-            >::op_inc(&raw mut begin_1);
+            >::inc(&raw mut begin);
         }
         core::mem::forget(_names);
     }
 
     /// Documentation of all strategies and their parameters.
-    pub unsafe fn Help(
-        ret: *mut basic_string<i8>,
-        this: *const Self,
-        point_name: basic_string_view<i8, char_traits_i8>,
-    ) {
+    pub unsafe fn help(ret: *mut basic_string<i8>, this: *const Self, point_name: basic_string_view<i8, CharTraitsI8>) {
         {
-            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t, basic_string<i8>);
             rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_1, basic_string<i8>);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                t_1.p(),
+            rt::temp!(t_4, basic_string<i8>);
+            add_move(
+                t_4.p(),
                 {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                    add_move_str(
                         t_2.p(),
                         {
-                            op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"  ".as_ptr(), {
-                                <basic_string<i8>>::ctor_string_view_0(t_4.p(), point_name, rt::zeroed!(allocator<i8>));
-                                t_4.live()
+                            add_str_move(t_3.p(), c"  ".as_ptr(), {
+                                <basic_string<i8>>::construct_with_t(t.p(), point_name, rt::zeroed!(allocator<i8>));
+                                t.live()
                             });
                             t_3.live()
                         },
@@ -1121,169 +900,151 @@ impl<T: Copy> SelectorRegistry<T> {
                     );
                     t_2.live()
                 },
-                &raw const (*this).default_,
+                &raw const (*this).default,
             );
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c")\n".as_ptr());
+            add_move_str(ret, t_4.live(), c")\n".as_ptr());
         }
         let _out = rt::guard(ret);
-        let mut begin_1 = __Cr_map_a2b55::<
+        let mut begin = map::<
             basic_string<i8>,
-            SelectorRegistry_Entry<T>,
-            __Cr_less_755af<basic_string<i8>>,
-            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
-        >::begin_const::<
-            __Cr___tree_node_c55ed<
-                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
-            >,
-        >(&raw const (*this).entries_);
-        let end_1 = __Cr_map_a2b55::<
+            SelectorRegistryEntry<T>,
+            less<basic_string<i8>>,
+            allocator<pair<basic_string<i8>, SelectorRegistryEntry<T>>>,
+        >::begin_const(&raw const (*this).entries);
+        let end = map::<
             basic_string<i8>,
-            SelectorRegistry_Entry<T>,
-            __Cr_less_755af<basic_string<i8>>,
-            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
-        >::end_const::<
-            __Cr___tree_node_c55ed<
-                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
-            >,
-        >(&raw const (*this).entries_);
-        while __Cr_op_ne_T_T_02a41::<
+            SelectorRegistryEntry<T>,
+            less<basic_string<i8>>,
+            allocator<pair<basic_string<i8>, SelectorRegistryEntry<T>>>,
+        >::end_const(&raw const (*this).entries);
+        while ne_tree_const_iterator::<
             basic_string<i8>,
-            SelectorRegistry_Entry<T>,
-            __Cr___tree_node_c55ed<
-                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            SelectorRegistryEntry<T>,
+            __tree_node<
+                __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                pair<basic_string<i8>, SelectorRegistryEntry<T>>,
             >,
-        >(begin_1, end_1)
+        >(begin, end)
         {
             let parts = __map_const_iterator::<
                 __tree_const_iterator<
-                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                    *mut __Cr___tree_node_c55ed<
-                        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                    *mut __tree_node<
+                        __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                        pair<basic_string<i8>, SelectorRegistryEntry<T>>,
                     >,
                 >,
-            >::__Cr_op_deref_const_ff0ab(&raw const begin_1);
+            >::deref(&raw const begin);
             let name = &raw const (*parts).first;
             let entry = &raw const (*parts).second;
             {
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, basic_string<i8>);
-                rt::temp!(t_6, basic_string<i8>);
-                rt::temp!(t_5, basic_string<i8>);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    t_5.p(),
+                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                add_move_str(
+                    t_4.p(),
                     {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                            t_6.p(),
+                        add_move(
+                            t_3.p(),
                             {
-                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                    t_7.p(),
+                                add_move_str(
+                                    t_2.p(),
                                     {
-                                        op_add_i8_char_traits_i8_allocator_i8(t_8.p(), c"    ".as_ptr(), name);
-                                        t_8.live()
+                                        add_str(t.p(), c"    ".as_ptr(), name);
+                                        t.live()
                                     },
                                     c": ".as_ptr(),
                                 );
-                                t_7.live()
+                                t_2.live()
                             },
                             &raw const (*entry).doc,
                         );
-                        t_6.live()
+                        t_3.live()
                     },
                     c"\n".as_ptr(),
                 );
-                <basic_string<i8>>::op_add_assign_string_ref(ret, t_5.live());
+                <basic_string<i8>>::add_assign(ret, t_4.live());
             }
             for p in rt::each(
-                vector_ParamSpec::begin_const(&raw const (*entry).params).__i_,
-                vector_ParamSpec::end_const(&raw const (*entry).params).__i_,
+                VectorParamSpec::begin_const(&raw const (*entry).params).__i,
+                VectorParamSpec::end_const(&raw const (*entry).params).__i,
             ) {
                 {
-                    rt::temp!(t_15, basic_string<i8>);
-                    rt::temp!(t_14, basic_string<i8>);
-                    rt::temp!(t_13, basic_string<i8>);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, basic_string<i8>);
-                    rt::temp!(t_17, basic_string<i8>);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_9, basic_string<i8>);
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                    add_move_str(
                         t_9.p(),
                         {
-                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                                t_10.p(),
+                            add_move_move(
+                                t_8.p(),
                                 {
-                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                        t_11.p(),
+                                    add_move_str(
+                                        t_6.p(),
                                         {
-                                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                                                t_12.p(),
+                                            add_move_move(
+                                                t_5.p(),
                                                 {
-                                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                                        t_13.p(),
+                                                    add_move_str(
+                                                        t_3.p(),
                                                         {
-                                                            op_add_i8_char_traits_i8_allocator_i8_3740(
-                                                                t_14.p(),
-                                                                c"      ".as_ptr(),
-                                                                {
-                                                                    <basic_string<i8>>::ctor_string_view_0(
-                                                                        t_15.p(),
-                                                                        (*p).name,
-                                                                        rt::zeroed!(allocator<i8>),
-                                                                    );
-                                                                    t_15.live()
-                                                                },
-                                                            );
-                                                            t_14.live()
+                                                            add_str_move(t_2.p(), c"      ".as_ptr(), {
+                                                                <basic_string<i8>>::construct_with_t(
+                                                                    t.p(),
+                                                                    (*p).name,
+                                                                    rt::zeroed!(allocator<i8>),
+                                                                );
+                                                                t.live()
+                                                            });
+                                                            t_2.live()
                                                         },
                                                         c" = ".as_ptr(),
                                                     );
-                                                    t_13.live()
+                                                    t_3.live()
                                                 },
                                                 {
-                                                    <basic_string<i8>>::ctor_string_view_0(
-                                                        t_16.p(),
+                                                    <basic_string<i8>>::construct_with_t(
+                                                        t_4.p(),
                                                         (*p).default_value,
                                                         rt::zeroed!(allocator<i8>),
                                                     );
-                                                    t_16.live()
+                                                    t_4.live()
                                                 },
                                             );
-                                            t_12.live()
+                                            t_5.live()
                                         },
                                         c"  ".as_ptr(),
                                     );
-                                    t_11.live()
+                                    t_6.live()
                                 },
                                 {
-                                    <basic_string<i8>>::ctor_string_view_0(
-                                        t_17.p(),
-                                        (*p).doc,
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                    t_17.live()
+                                    <basic_string<i8>>::construct_with_t(t_7.p(), (*p).doc, rt::zeroed!(allocator<i8>));
+                                    t_7.live()
                                 },
                             );
-                            t_10.live()
+                            t_8.live()
                         },
                         c"\n".as_ptr(),
                     );
-                    <basic_string<i8>>::op_add_assign_string_ref(ret, t_9.live());
+                    <basic_string<i8>>::add_assign(ret, t_9.live());
                 }
             }
             __map_const_iterator::<
                 __tree_const_iterator<
-                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                    *mut __Cr___tree_node_c55ed<
-                        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
-                        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                    *mut __tree_node<
+                        __value_type<basic_string<i8>, SelectorRegistryEntry<T>>,
+                        pair<basic_string<i8>, SelectorRegistryEntry<T>>,
                     >,
                 >,
-            >::op_inc(&raw mut begin_1);
+            >::inc(&raw mut begin);
         }
         core::mem::forget(_out);
     }
@@ -1291,133 +1052,294 @@ impl<T: Copy> SelectorRegistry<T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SelectorRegistry_Entry<T> {
+pub struct SelectorRegistryEntry<T> {
     pub name: basic_string<i8>,
     pub doc: basic_string<i8>,
-    pub params: vector_ParamSpec,
+    pub params: VectorParamSpec,
     pub factory: Option<
-        unsafe fn(
-            *const JsonValue,
-            *mut basic_string<i8>,
-        ) -> __Cr_unique_ptr_3dab3<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>,
+        unsafe fn(*const JsonValue, *mut basic_string<i8>) -> unique_ptr<Selector<T>, default_delete<Selector<T>>>,
     >,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl<T: Copy> rt::Destroy for SelectorRegistry_Entry<T> {
+impl<T: Copy> rt::Destroy for SelectorRegistryEntry<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SelectorRegistry_Entry<T>) { SelectorRegistry_Entry::<T>::dtor(this) }
+    unsafe fn destroy(this: *mut SelectorRegistryEntry<T>) { SelectorRegistryEntry::<T>::destroy(this) }
 }
 
-impl<T: Copy> SelectorRegistry_Entry<T> {
+impl<T: Copy> SelectorRegistryEntry<T> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).doc, &raw mut (*p1).doc);
-        (*this).params = vector_ParamSpec::__Cr_new_T_8c437(&raw mut (*p1).params);
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        <basic_string<i8>>::construct_move(&raw mut (*this).name, &raw mut (*p1).name);
+        <basic_string<i8>>::construct_move(&raw mut (*this).doc, &raw mut (*p1).doc);
+        (*this).params = VectorParamSpec::new_move(&raw mut (*p1).params);
         (*this).factory = (*p1).factory;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_ParamSpec::__Cr_dtor_6810b(&raw mut (*this).params);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).doc);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
-    }
-}
-
-impl SelectorRegistry<Program> {
-    // --- template definitions ---------------------------------------------------
-
-    pub unsafe fn redline_Instance_c61e6() -> *mut Self {
-        if SelectorRegistry_const_Program_Instance_registry_guard.begin() {
-            *SelectorRegistry_const_Program_Instance_registry.p() =
-                SelectorRegistry_Instance_Lambda::<Program>::redline_call_const_317c2(
-                    &SelectorRegistry_Instance_Lambda::<Program> { _empty: 0, _of: std::marker::PhantomData },
-                );
-            SelectorRegistry_const_Program_Instance_registry_guard.end();
-        }
-        *SelectorRegistry_const_Program_Instance_registry.p()
-    }
-}
-
-impl SelectorRegistry<Generator> {
-    pub unsafe fn redline_Instance_e18e8() -> *mut Self {
-        if SelectorRegistry_Generator_Instance_registry_guard.begin() {
-            *SelectorRegistry_Generator_Instance_registry.p() =
-                SelectorRegistry_Instance_Lambda::<Generator>::redline_call_const_9ae60(
-                    &SelectorRegistry_Instance_Lambda::<Generator> { _empty: 0, _of: std::marker::PhantomData },
-                );
-            SelectorRegistry_Generator_Instance_registry_guard.end();
-        }
-        *SelectorRegistry_Generator_Instance_registry.p()
-    }
-}
-
-impl SelectorRegistry<Mutator> {
-    pub unsafe fn redline_Instance_e0fbf() -> *mut Self {
-        if SelectorRegistry_Mutator_Instance_registry_guard.begin() {
-            *SelectorRegistry_Mutator_Instance_registry.p() =
-                SelectorRegistry_Instance_Lambda::<Mutator>::redline_call_const_053b8(
-                    &SelectorRegistry_Instance_Lambda::<Mutator> { _empty: 0, _of: std::marker::PhantomData },
-                );
-            SelectorRegistry_Mutator_Instance_registry_guard.end();
-        }
-        *SelectorRegistry_Mutator_Instance_registry.p()
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorParamSpec::destroy(&raw mut (*this).params);
+        <basic_string<i8>>::destroy(&raw mut (*this).doc);
+        <basic_string<i8>>::destroy(&raw mut (*this).name);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SelectorRegistry_Instance_Lambda<T> {
+pub struct InstanceClosure<T> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl SelectorRegistry_Instance_Lambda<Program> {
+pub static INSTANCE_REGISTRY_PROGRAM: rt::Global<*mut SelectorRegistry<Program>> = rt::Global::zeroed();
+
+pub static INSTANCE_REGISTRY_GENERATOR: rt::Global<*mut SelectorRegistry<Generator>> = rt::Global::zeroed();
+
+pub static INSTANCE_REGISTRY_MUTATOR: rt::Global<*mut SelectorRegistry<Mutator>> = rt::Global::zeroed();
+
+pub static INSTANCE_REGISTRY_MUTATOR_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static INSTANCE_REGISTRY_GENERATOR_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static INSTANCE_REGISTRY_PROGRAM_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+impl<T: Copy> ConstructCopy<*mut SelectorRegistryEntry<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for SelectorRegistryEntry<T>
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { SelectorRegistryEntry::<T>::construct_move(this, p1) }
+}
+
+impl<T: Copy> Destroy<(), (), (), 0, 0, 0> for SelectorRegistryEntry<T> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { SelectorRegistryEntry::<T>::destroy(this) }
+}
+
+impl SelectorRegistry<Program> {
+    // --- template definitions ---------------------------------------------------
+
+    pub unsafe fn instance() -> *mut Self {
+        if INSTANCE_REGISTRY_PROGRAM_GUARD.begin() {
+            *INSTANCE_REGISTRY_PROGRAM.p() = InstanceClosure::<Program>::call(&InstanceClosure::<Program> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            });
+            INSTANCE_REGISTRY_PROGRAM_GUARD.end();
+        }
+        *INSTANCE_REGISTRY_PROGRAM.p()
+    }
+}
+
+impl SelectorRegistry<Generator> {
+    pub unsafe fn instance() -> *mut Self {
+        if INSTANCE_REGISTRY_GENERATOR_GUARD.begin() {
+            *INSTANCE_REGISTRY_GENERATOR.p() = InstanceClosure::<Generator>::call(&InstanceClosure::<Generator> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            });
+            INSTANCE_REGISTRY_GENERATOR_GUARD.end();
+        }
+        *INSTANCE_REGISTRY_GENERATOR.p()
+    }
+}
+
+impl SelectorRegistry<Mutator> {
+    pub unsafe fn instance() -> *mut Self {
+        if INSTANCE_REGISTRY_MUTATOR_GUARD.begin() {
+            *INSTANCE_REGISTRY_MUTATOR.p() = InstanceClosure::<Mutator>::call(&InstanceClosure::<Mutator> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            });
+            INSTANCE_REGISTRY_MUTATOR_GUARD.end();
+        }
+        *INSTANCE_REGISTRY_MUTATOR.p()
+    }
+}
+
+impl<T: Copy> InstanceClosure<T> {
     #[inline]
-    pub unsafe fn redline_call_const_317c2(this: *const Self) -> *mut SelectorRegistry<Program> {
-        let r = rt::operator_new(size_of::<SelectorRegistry<Program>>()) as *mut SelectorRegistry<Program>;
-        *r = rt::zeroed!(SelectorRegistry<Program>);
-        SelectorRegistry::<Program>::ctor(r);
-        RegisterBuiltinSelectors_const_Program(r);
+    pub unsafe fn call(this: *const Self) -> *mut SelectorRegistry<T>
+    where
+        *mut SelectorRegistry<T>: RegisterBuiltinSelectors,
+    {
+        let r = rt::operator_new(size_of::<SelectorRegistry<T>>()) as *mut SelectorRegistry<T>;
+        *r = rt::zeroed::<SelectorRegistry<T>>();
+        SelectorRegistry::<T>::construct(r);
+        <*mut SelectorRegistry<T> as RegisterBuiltinSelectors>::register_builtin_selectors(r);
         r
     }
 }
 
-impl SelectorRegistry_Instance_Lambda<Generator> {
-    #[inline]
-    pub unsafe fn redline_call_const_9ae60(this: *const Self) -> *mut SelectorRegistry<Generator> {
-        let r = rt::operator_new(size_of::<SelectorRegistry<Generator>>()) as *mut SelectorRegistry<Generator>;
-        *r = rt::zeroed!(SelectorRegistry<Generator>);
-        SelectorRegistry::<Generator>::ctor(r);
-        RegisterBuiltinSelectors_Generator(r);
-        r
+pub unsafe fn type_name(type_: ParamSpecType) -> *const i8 {
+    match type_ {
+        ParamSpecType::Number => c"number".as_ptr(),
+        ParamSpecType::Bool => c"bool".as_ptr(),
+        ParamSpecType::String => c"string".as_ptr(),
+        ParamSpecType::Object => c"object".as_ptr(),
     }
 }
 
-impl SelectorRegistry_Instance_Lambda<Mutator> {
-    #[inline]
-    pub unsafe fn redline_call_const_053b8(this: *const Self) -> *mut SelectorRegistry<Mutator> {
-        let r = rt::operator_new(size_of::<SelectorRegistry<Mutator>>()) as *mut SelectorRegistry<Mutator>;
-        *r = rt::zeroed!(SelectorRegistry<Mutator>);
-        SelectorRegistry::<Mutator>::ctor(r);
-        RegisterBuiltinSelectors_Mutator(r);
-        r
+pub unsafe fn has_type(value: *const JsonValue, type_: ParamSpecType) -> bool {
+    match type_ {
+        ParamSpecType::Number => JsonValue::is_number(value),
+        ParamSpecType::Bool => JsonValue::is_bool(value),
+        ParamSpecType::String => JsonValue::is_string(value),
+        ParamSpecType::Object => JsonValue::is_object(value),
     }
 }
 
-pub static SelectorRegistry_const_Program_Instance_registry: rt::Global<*mut SelectorRegistry<Program>> =
-    rt::Global::zeroed();
+// --- shared helpers for strategies and registries (selection.cc) --------
 
-pub static SelectorRegistry_Generator_Instance_registry: rt::Global<*mut SelectorRegistry<Generator>> =
-    rt::Global::zeroed();
+/// Checks that `params` is an object whose keys are all declared in `specs`
+/// with the declared types. Returns false with a message naming the offender.
+pub unsafe fn validate_params(
+    strategy: basic_string_view<i8, CharTraitsI8>,
+    params: *const JsonValue,
+    specs: *const VectorParamSpec,
+    error: *mut basic_string<i8>,
+) -> bool {
+    if JsonValue::is_null(params) {
+        return true;
+    }
+    let mut prefix = rt::room!(basic_string<i8>);
+    {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        add_str_move(t_2.p(), c"selection strategy '".as_ptr(), {
+            <basic_string<i8>>::construct_with_t(t.p(), strategy, rt::zeroed!(allocator<i8>));
+            t.live()
+        });
+        add_move_str(&raw mut prefix, t_2.live(), c"': ".as_ptr());
+    }
+    let _prefix = rt::guard(&raw mut prefix);
+    if !JsonValue::is_object(params) {
+        {
+            rt::temp!(t, basic_string<i8>);
+            add_str_string(t.p(), &raw const prefix, c"\"params\" must be an object".as_ptr());
+            <basic_string<i8>>::assign_move(error, t.live());
+        }
+        return false;
+    }
+    let range = JsonValue::as_object(params);
+    let mut begin = VectorStringPairAllocatorJsonValue::begin_const(range);
+    let end = VectorStringPairAllocatorJsonValue::end_const(range);
+    while !eq_wrap_iter_wrap_iter::<PairStringBasicStringJsonValue>(begin, end) {
+        let parts = begin.deref();
+        let key = &raw const (*parts).first;
+        let value = &raw const (*parts).second;
+        let mut spec_: *const ParamSpec = std::ptr::null::<ParamSpec>();
+        for s in rt::each(VectorParamSpec::begin_const(specs).__i, VectorParamSpec::end_const(specs).__i) {
+            if eq((*s).name, <basic_string<i8>>::to_string_view(key)) {
+                spec_ = s;
+                break;
+            }
+        }
+        if spec_.is_null() {
+            rt::scoped!(VectorStringAllocator, known = VectorStringAllocator::new());
+            VectorStringAllocator::reserve(&raw mut known, VectorParamSpec::size(specs));
+            for s in rt::each(VectorParamSpec::begin_const(specs).__i, VectorParamSpec::end_const(specs).__i) {
+                VectorStringAllocator::emplace_back_string_view(&raw mut known, &raw const (*s).name);
+            }
+            <basic_string<i8>>::assign_str_str_2(error, &raw const prefix);
+            <basic_string<i8>>::add_assign_2(error, c"unknown parameter '".as_ptr());
+            <basic_string<i8>>::add_assign(error, key);
+            <basic_string<i8>>::add_assign_i8(error, 39);
+            if VectorStringAllocator::empty(&raw const known) {
+                <basic_string<i8>>::add_assign_2(error, c" (it takes no parameters)".as_ptr());
+            } else {
+                <basic_string<i8>>::add_assign_2(error, c" (known: ".as_ptr());
+                {
+                    rt::temp!(t, basic_string<i8>);
+                    join_names(t.p(), &raw const known);
+                    <basic_string<i8>>::add_assign(error, t.live());
+                }
+                <basic_string<i8>>::add_assign_i8(error, b')' as i8);
+            }
+            return false;
+        }
+        if !has_type(value, (*spec_).type_) {
+            <basic_string<i8>>::assign_str_str_2(error, &raw const prefix);
+            <basic_string<i8>>::add_assign_2(error, c"parameter '".as_ptr());
+            <basic_string<i8>>::add_assign(error, key);
+            <basic_string<i8>>::add_assign_2(error, c"' must be a ".as_ptr());
+            <basic_string<i8>>::add_assign_2(error, type_name((*spec_).type_));
+            return false;
+        }
+        __wrap_iter::<*const PairStringBasicStringJsonValue>::inc(&raw mut begin);
+    }
+    true
+}
 
-pub static SelectorRegistry_Mutator_Instance_registry: rt::Global<*mut SelectorRegistry<Mutator>> =
-    rt::Global::zeroed();
+/// Reads params.weights ({"Name": number, ...}) into `out`. Returns false with
+/// a message for a non-object or a non-numeric weight. Names are checked
+/// later against the candidates (Initialize).
+pub unsafe fn read_weight_overrides(
+    params: *const JsonValue,
+    out: *mut VectorStringPairAllocatorF64,
+    error: *mut basic_string<i8>,
+) -> bool {
+    VectorStringPairAllocatorF64::clear_5(out);
+    if JsonValue::is_null(params)
+        || !JsonValue::has(
+            params,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"weights".as_ptr(),
+                __size: 7,
+                _of: std::marker::PhantomData,
+            },
+        )
+    {
+        return true;
+    }
+    let weights = JsonValue::get(
+        params,
+        basic_string_view::<i8, CharTraitsI8> { __data: c"weights".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+    );
+    if !JsonValue::is_object(weights) {
+        <basic_string<i8>>::assign_str_2(error, c"\"weights\" must be an object of {\"Name\": number}".as_ptr());
+        return false;
+    }
+    let range = JsonValue::as_object(weights);
+    let mut begin = VectorStringPairAllocatorJsonValue::begin_const(range);
+    let end = VectorStringPairAllocatorJsonValue::end_const(range);
+    while !eq_wrap_iter_wrap_iter::<PairStringBasicStringJsonValue>(begin, end) {
+        let parts = begin.deref();
+        let name = &raw const (*parts).first;
+        let value = &raw const (*parts).second;
+        if !JsonValue::is_number(value) || JsonValue::as_number(value) < 0.0 {
+            {
+                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                add_move_str(
+                    t_2.p(),
+                    {
+                        add_str(t.p(), c"weight of '".as_ptr(), name);
+                        t.live()
+                    },
+                    c"' must be a non-negative number".as_ptr(),
+                );
+                <basic_string<i8>>::assign_move(error, t_2.live());
+            }
+            return false;
+        }
+        VectorStringPairAllocatorF64::emplace_back::<*const basic_string<i8>, *mut f64, *const basic_string<i8>, f64>(
+            out,
+            name,
+            &mut JsonValue::as_number(value),
+        );
+        __wrap_iter::<*const PairStringBasicStringJsonValue>::inc(&raw mut begin);
+    }
+    true
+}
 
-pub static SelectorRegistry_Mutator_Instance_registry_guard: rt::StaticGuard = rt::StaticGuard::new();
-
-pub static SelectorRegistry_Generator_Instance_registry_guard: rt::StaticGuard = rt::StaticGuard::new();
-
-pub static SelectorRegistry_const_Program_Instance_registry_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub unsafe fn join_names(ret: *mut basic_string<i8>, names: *const VectorStringAllocator) {
+    <basic_string<i8>>::construct(ret);
+    let _out = rt::guard(ret);
+    for n in rt::each(VectorStringAllocator::begin_const(names).__i, VectorStringAllocator::end_const(names).__i) {
+        if !<basic_string<i8>>::empty(ret) {
+            <basic_string<i8>>::add_assign_2(ret, c", ".as_ptr());
+        }
+        <basic_string<i8>>::add_assign(ret, n);
+    }
+    core::mem::forget(_out);
+}

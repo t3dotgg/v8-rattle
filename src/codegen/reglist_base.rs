@@ -4,91 +4,126 @@
 //
 // From src/codegen/reglist-base.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::initializer_list::initializer_list;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::register_base::{RegisterBase, op_shl_Register_const_i8_ptr, op_shl_XMMRegister_const_i8_ptr};
-use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
-use crate::src::copies::base::bits::{CountLeadingZeros_u16_16, CountPopulation_u16, CountTrailingZerosNonZero_u16_16};
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::src::base::logging::check;
+use crate::src::codegen::register_base;
+use crate::src::codegen::register_base::RegisterBase;
+use crate::src::codegen::x64::register_x64::{New, Register, RegisterName, XMMRegister};
+use crate::src::copies::base::bits::{count_leading_zeros_u16, count_population_u16, count_trailing_zeros_non_zero_u16};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegListBase<RegisterT> {
-    pub regs_: u16,
+    pub regs: u16,
     pub _of: std::marker::PhantomData<RegisterT>,
 }
 
 impl<RegisterT: Copy> RegListBase<RegisterT> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { regs_: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { regs: 0, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn is_empty(self) -> bool { self.regs_ == 0 }
-
-    #[inline]
-    pub unsafe fn Count(self) -> u32 { CountPopulation_u16(self.regs_) }
-
-    #[inline]
-    pub unsafe fn op_and(self, other: Self) -> Self { Self::new_u16(self.regs_ & other.regs_) }
-
-    #[inline]
-    pub unsafe fn op_or(self, other: Self) -> Self { Self::new_u16(self.regs_ | other.regs_) }
-
-    #[inline]
-    pub unsafe fn op_xor(self, other: Self) -> Self { Self::new_u16(self.regs_ ^ other.regs_) }
-
-    #[inline]
-    pub unsafe fn op_sub(self, other: Self) -> Self { Self::new_u16(self.regs_ & !other.regs_) }
-
-    #[inline]
-    pub unsafe fn op_or_assign(this: *mut Self, other: Self) -> *mut Self {
-        (*this).regs_ |= other.regs_;
+    pub unsafe fn from_initializer_list(regs: initializer_list<RegisterT>) -> Self
+    where
+        Self: Set<RegisterT>,
+    {
+        let mut this = Self { regs: 0, _of: std::marker::PhantomData };
+        for reg in rt::values(regs.begin(), regs.end()) {
+            <Self as Set<RegisterT>>::set(&raw mut this, reg);
+        }
         this
     }
 
     #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { self.regs_ != other.regs_ }
+    pub unsafe fn is_empty(self) -> bool { self.regs == 0 }
 
     #[inline]
-    pub unsafe fn bits(self) -> u16 { self.regs_ }
-
-    /// Unchecked constructor. Only use for valid bits.
-    #[inline]
-    pub unsafe fn new_u16(bits: u16) -> Self { Self { regs_: bits, _of: std::marker::PhantomData } }
+    pub unsafe fn count(self) -> u32 { count_population_u16(self.regs) }
 
     #[inline]
-    pub unsafe fn begin(self) -> RegListBase_Iterator_<RegisterT> { RegListBase_Iterator_::<RegisterT>::new(self) }
+    pub unsafe fn bitand(self, other: Self) -> Self { Self::with_bits(self.regs & other.regs) }
 
     #[inline]
-    pub unsafe fn end(self) -> RegListBase_Iterator_<RegisterT> { RegListBase_Iterator_::<RegisterT>::new(Self::new()) }
+    pub unsafe fn bitor(self, other: Self) -> Self { Self::with_bits(self.regs | other.regs) }
 
     #[inline]
-    pub unsafe fn rbegin(self) -> RegListBase_ReverseIterator<RegisterT> {
-        RegListBase_ReverseIterator::<RegisterT>::new(self)
+    pub unsafe fn bitxor(self, other: Self) -> Self { Self::with_bits(self.regs ^ other.regs) }
+
+    #[inline]
+    pub unsafe fn sub(self, other: Self) -> Self { Self::with_bits(self.regs & !other.regs) }
+
+    #[inline]
+    pub unsafe fn bitor_assign(this: *mut Self, other: Self) -> *mut Self {
+        (*this).regs |= other.regs;
+        this
     }
 
     #[inline]
-    pub unsafe fn rend(self) -> RegListBase_ReverseIterator<RegisterT> {
-        RegListBase_ReverseIterator::<RegisterT>::new(Self::new())
+    pub unsafe fn ne(self, other: Self) -> bool { self.regs != other.regs }
+
+    #[inline]
+    pub unsafe fn first(self) -> RegisterT
+    where
+        RegisterT: New,
+    {
+        check!(!self.is_empty(), c"!is_empty()");
+        let first_code = count_trailing_zeros_non_zero_u16(self.regs) as i32;
+        RegisterBase::<RegisterT>::from_code(first_code as i8)
+    }
+
+    #[inline]
+    pub unsafe fn last(self) -> RegisterT
+    where
+        RegisterT: New,
+    {
+        check!(!self.is_empty(), c"!is_empty()");
+        let last_code = (8 * size_of::<u16>() - 1).wrapping_sub(count_leading_zeros_u16(self.regs) as usize) as i32;
+        RegisterBase::<RegisterT>::from_code(last_code as i8)
+    }
+
+    #[inline]
+    pub unsafe fn pop_first(this: *mut Self) -> RegisterT
+    where
+        RegisterT: New,
+        Self: Clear<RegisterT>,
+    {
+        let reg = (*this).first();
+        <Self as Clear<RegisterT>>::clear(this, reg);
+        reg
+    }
+
+    #[inline]
+    pub unsafe fn bits(self) -> u16 { self.regs }
+
+    /// Unchecked constructor. Only use for valid bits.
+    #[inline]
+    pub unsafe fn with_bits(bits: u16) -> Self { Self { regs: bits, _of: std::marker::PhantomData } }
+
+    #[inline]
+    pub unsafe fn begin(self) -> RegListBaseIterator<RegisterT> { RegListBaseIterator::<RegisterT>::new(self) }
+
+    #[inline]
+    pub unsafe fn end(self) -> RegListBaseIterator<RegisterT> { RegListBaseIterator::<RegisterT>::new(Self::new()) }
+
+    #[inline]
+    pub unsafe fn rbegin(self) -> RegListBaseReverseIterator<RegisterT> {
+        RegListBaseReverseIterator::<RegisterT>::new(self)
+    }
+
+    #[inline]
+    pub unsafe fn rend(self) -> RegListBaseReverseIterator<RegisterT> {
+        RegListBaseReverseIterator::<RegisterT>::new(Self::new())
     }
 }
 
 impl RegListBase<Register> {
     #[inline]
-    pub unsafe fn new_initializer_list_Register(regs: initializer_list<Register>) -> Self {
-        let mut this = Self { regs_: 0, _of: std::marker::PhantomData };
-        for reg in rt::values(regs.begin(), regs.end()) {
-            Self::set(&raw mut this, reg);
-        }
-        this
-    }
-
-    #[inline]
     pub unsafe fn set(this: *mut Self, reg: Register) {
         if !reg.base.is_valid() {
             return;
         }
-        (*this).regs_ |= 1i32.wrapping_shl(reg.base.code() as u32) as u16;
+        (*this).regs |= 1i32.wrapping_shl(reg.base.code() as u32) as u16;
     }
 
     #[inline]
@@ -96,7 +131,7 @@ impl RegListBase<Register> {
         if !reg.base.is_valid() {
             return;
         }
-        (*this).regs_ &= !1i32.wrapping_shl(reg.base.code() as u32) as u16;
+        (*this).regs &= !1i32.wrapping_shl(reg.base.code() as u32) as u16;
     }
 
     #[inline]
@@ -104,195 +139,160 @@ impl RegListBase<Register> {
         if !reg.base.is_valid() {
             return false;
         }
-        (self.regs_ as i32 & 1i32.wrapping_shl(reg.base.code() as u32)) != 0
+        (self.regs as i32 & 1i32.wrapping_shl(reg.base.code() as u32)) != 0
     }
 
     #[inline]
-    pub unsafe fn op_sub_Register(self, reg: Register) -> Self {
-        self.op_sub(Self::new_initializer_list_Register(initializer_list::<Register> {
-            __begin_: &[reg] as *const [Register; 1] as *const Register,
-            __size_: 1,
+    pub unsafe fn sub_register(self, reg: Register) -> Self {
+        self.sub(Self::from_initializer_list(initializer_list::<Register> {
+            __begin: &[reg] as *const [Register; 1] as *const Register,
+            __size: 1,
         }))
     }
 
     #[inline]
-    pub unsafe fn internal_first_const_65b23(self) -> Register {
-        rt::check!(!self.is_empty(), V8_Fatal, c"!is_empty()");
-        let first_code = CountTrailingZerosNonZero_u16_16(self.regs_) as i32;
-        RegisterBase::<Register>::internal_from_code_i8_468cf(first_code as i8)
-    }
-
-    #[inline]
-    pub unsafe fn internal_last_const_9c5b4(self) -> Register {
-        rt::check!(!self.is_empty(), V8_Fatal, c"!is_empty()");
-        let last_code = (8 * size_of::<u16>() - 1).wrapping_sub(CountLeadingZeros_u16_16(self.regs_) as usize) as i32;
-        RegisterBase::<Register>::internal_from_code_i8_468cf(last_code as i8)
-    }
-
-    #[inline]
-    pub unsafe fn internal_PopFirst_c2869(this: *mut Self) -> Register {
-        let reg = (*this).internal_first_const_65b23();
-        Self::clear(this, reg);
-        reg
-    }
-
-    #[inline]
-    pub unsafe fn FromBits(bits: u16) -> Self { Self::new_u16(bits) }
+    pub unsafe fn from_bits(bits: u16) -> Self { Self::with_bits(bits) }
 }
 
 impl RegListBase<XMMRegister> {
     #[inline]
-    pub unsafe fn new_initializer_list_XMMRegister(regs: initializer_list<XMMRegister>) -> Self {
-        let mut this = Self { regs_: 0, _of: std::marker::PhantomData };
-        for reg in rt::values(regs.begin(), regs.end()) {
-            Self::set_XMMRegister(&raw mut this, reg);
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_XMMRegister(this: *mut Self, reg: XMMRegister) {
+    pub unsafe fn set(this: *mut Self, reg: XMMRegister) {
         if !reg.base.is_valid() {
             return;
         }
-        (*this).regs_ |= 1i32.wrapping_shl(reg.base.code() as u32) as u16;
+        (*this).regs |= 1i32.wrapping_shl(reg.base.code() as u32) as u16;
     }
 
     #[inline]
-    pub unsafe fn clear_XMMRegister(this: *mut Self, reg: XMMRegister) {
+    pub unsafe fn clear(this: *mut Self, reg: XMMRegister) {
         if !reg.base.is_valid() {
             return;
         }
-        (*this).regs_ &= !1i32.wrapping_shl(reg.base.code() as u32) as u16;
+        (*this).regs &= !1i32.wrapping_shl(reg.base.code() as u32) as u16;
     }
 
     #[inline]
-    pub unsafe fn has_XMMRegister(self, reg: XMMRegister) -> bool {
+    pub unsafe fn has(self, reg: XMMRegister) -> bool {
         if !reg.base.is_valid() {
             return false;
         }
-        (self.regs_ as i32 & 1i32.wrapping_shl(reg.base.code() as u32)) != 0
+        (self.regs as i32 & 1i32.wrapping_shl(reg.base.code() as u32)) != 0
     }
+}
 
-    #[inline]
-    pub unsafe fn internal_first_const_72853(self) -> XMMRegister {
-        rt::check!(!self.is_empty(), V8_Fatal, c"!is_empty()");
-        let first_code = CountTrailingZerosNonZero_u16_16(self.regs_) as i32;
-        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(first_code as i8)
-    }
+pub trait Set<RegisterT>: Sized {
+    unsafe fn set(this: *mut Self, reg: RegisterT);
+}
 
-    #[inline]
-    pub unsafe fn internal_PopFirst_dc4eb(this: *mut Self) -> XMMRegister {
-        let reg = (*this).internal_first_const_72853();
-        Self::clear_XMMRegister(this, reg);
-        reg
-    }
+impl Set<Register> for RegListBase<Register> {
+    #[inline(always)]
+    unsafe fn set(this: *mut Self, reg: Register) { RegListBase::<Register>::set(this, reg) }
+}
+
+impl Set<XMMRegister> for RegListBase<XMMRegister> {
+    #[inline(always)]
+    unsafe fn set(this: *mut Self, reg: XMMRegister) { RegListBase::<XMMRegister>::set(this, reg) }
+}
+
+pub trait Clear<RegisterT>: Sized {
+    unsafe fn clear(this: *mut Self, reg: RegisterT);
+}
+
+impl Clear<Register> for RegListBase<Register> {
+    #[inline(always)]
+    unsafe fn clear(this: *mut Self, reg: Register) { RegListBase::<Register>::clear(this, reg) }
+}
+
+impl Clear<XMMRegister> for RegListBase<XMMRegister> {
+    #[inline(always)]
+    unsafe fn clear(this: *mut Self, reg: XMMRegister) { RegListBase::<XMMRegister>::clear(this, reg) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegListBase_Iterator_<RegisterT> {
-    pub remaining_: RegListBase<RegisterT>,
+pub struct RegListBaseIterator<RegisterT> {
+    pub remaining: RegListBase<RegisterT>,
     pub _of: std::marker::PhantomData<RegisterT>,
 }
 
-impl RegListBase_Iterator_<Register> {
+impl<RegisterT: Copy> RegListBaseIterator<RegisterT> {
     #[inline]
-    pub unsafe fn internal_op_deref_024c1(this: *mut Self) -> Register {
-        (*this).remaining_.internal_first_const_65b23()
+    pub unsafe fn deref(this: *mut Self) -> RegisterT
+    where
+        RegisterT: New,
+    {
+        (*this).remaining.first()
     }
 
     #[inline]
-    pub unsafe fn internal_op_inc_39d95(this: *mut Self) -> *mut Self {
-        RegListBase::<Register>::clear(&raw mut (*this).remaining_, (*this).remaining_.internal_first_const_65b23());
+    pub unsafe fn inc(this: *mut Self) -> *mut Self
+    where
+        RegListBase<RegisterT>: Clear<RegisterT>,
+        RegisterT: New,
+    {
+        <RegListBase<RegisterT> as Clear<RegisterT>>::clear(&raw mut (*this).remaining, (*this).remaining.first());
         this
     }
-}
-
-impl RegListBase_Iterator_<XMMRegister> {
-    #[inline]
-    pub unsafe fn internal_op_deref_8522d(this: *mut Self) -> XMMRegister {
-        (*this).remaining_.internal_first_const_72853()
-    }
 
     #[inline]
-    pub unsafe fn internal_op_inc_31aaf(this: *mut Self) -> *mut Self {
-        RegListBase::<XMMRegister>::clear_XMMRegister(
-            &raw mut (*this).remaining_,
-            (*this).remaining_.internal_first_const_72853(),
-        );
-        this
-    }
-}
-
-impl<RegisterT: Copy> RegListBase_Iterator_<RegisterT> {
-    #[inline]
-    pub unsafe fn op_ne(this: *mut Self, other: Self) -> bool { (*this).remaining_.op_ne(other.remaining_) }
+    pub unsafe fn ne(this: *mut Self, other: Self) -> bool { (*this).remaining.ne(other.remaining) }
 
     #[inline]
-    pub unsafe fn new(remaining: RegListBase<RegisterT>) -> Self {
-        Self { remaining_: remaining, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new(remaining: RegListBase<RegisterT>) -> Self { Self { remaining, _of: std::marker::PhantomData } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegListBase_ReverseIterator<RegisterT> {
-    pub remaining_: RegListBase<RegisterT>,
+pub struct RegListBaseReverseIterator<RegisterT> {
+    pub remaining: RegListBase<RegisterT>,
     pub _of: std::marker::PhantomData<RegisterT>,
 }
 
-impl RegListBase_ReverseIterator<Register> {
+impl<RegisterT: Copy> RegListBaseReverseIterator<RegisterT> {
     #[inline]
-    pub unsafe fn internal_op_deref_fca94(this: *mut Self) -> Register {
-        (*this).remaining_.internal_last_const_9c5b4()
+    pub unsafe fn deref(this: *mut Self) -> RegisterT
+    where
+        RegisterT: New,
+    {
+        (*this).remaining.last()
     }
 
     #[inline]
-    pub unsafe fn internal_op_inc_9768e(this: *mut Self) -> *mut Self {
-        RegListBase::<Register>::clear(&raw mut (*this).remaining_, (*this).remaining_.internal_last_const_9c5b4());
+    pub unsafe fn inc(this: *mut Self) -> *mut Self
+    where
+        RegListBase<RegisterT>: Clear<RegisterT>,
+        RegisterT: New,
+    {
+        <RegListBase<RegisterT> as Clear<RegisterT>>::clear(&raw mut (*this).remaining, (*this).remaining.last());
         this
     }
-}
-
-impl<RegisterT: Copy> RegListBase_ReverseIterator<RegisterT> {
-    #[inline]
-    pub unsafe fn op_ne(this: *mut Self, other: Self) -> bool { (*this).remaining_.op_ne(other.remaining_) }
 
     #[inline]
-    pub unsafe fn new(remaining: RegListBase<RegisterT>) -> Self {
-        Self { remaining_: remaining, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn ne(this: *mut Self, other: Self) -> bool { (*this).remaining.ne(other.remaining) }
+
+    #[inline]
+    pub unsafe fn new(remaining: RegListBase<RegisterT>) -> Self { Self { remaining, _of: std::marker::PhantomData } }
 }
 
 #[inline]
-pub unsafe fn op_shl_Register(os: *mut ostream, mut reglist: RegListBase<Register>) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
+pub unsafe fn print_register<RegisterT: Copy>(
+    os: *mut basic_ostream,
+    mut reglist: RegListBase<RegisterT>,
+) -> *mut basic_ostream
+where
+    RegisterT: New + RegisterName,
+    RegListBase<RegisterT>: Clear<RegisterT>,
+{
+    print_str(os, c"{".as_ptr());
     let mut first = true;
     while !reglist.is_empty() {
-        let reg = reglist.internal_first_const_65b23();
-        RegListBase::<Register>::clear(&raw mut reglist, reg);
-        op_shl_Register_const_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr(os, if first { rt::EMPTY.as_ptr() } else { c", ".as_ptr() }),
+        let reg = reglist.first();
+        <RegListBase<RegisterT> as Clear<RegisterT>>::clear(&raw mut reglist, reg);
+        register_base::print_register::<RegisterT>(
+            print_str(os, if first { rt::EMPTY.as_ptr() } else { c", ".as_ptr() }),
             reg,
         );
         first = false;
     }
-    op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr())
-}
-
-#[inline]
-pub unsafe fn op_shl_XMMRegister(os: *mut ostream, mut reglist: RegListBase<XMMRegister>) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
-    let mut first = true;
-    while !reglist.is_empty() {
-        let reg = reglist.internal_first_const_72853();
-        RegListBase::<XMMRegister>::clear_XMMRegister(&raw mut reglist, reg);
-        op_shl_XMMRegister_const_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr(os, if first { rt::EMPTY.as_ptr() } else { c", ".as_ptr() }),
-            reg,
-        );
-        first = false;
-    }
-    op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr())
+    print_str(os, c"}".as_ptr())
 }

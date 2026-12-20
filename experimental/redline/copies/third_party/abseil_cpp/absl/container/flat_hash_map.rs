@@ -31,26 +31,18 @@
 //
 // From third_party/abseil-cpp/absl/container/flat_hash_map.h
 
-use crate::experimental::redline::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    DecomposePair_2be0, DecomposePair_9735, DecomposePair_b83d,
-};
 use crate::experimental::redline::fast::ast::Node;
 use crate::experimental::redline::fast::scope::Scope;
-use crate::lib::__memory::allocator::{allocator, allocator_8b30, allocator_pair_const_Node_ptr_Node_ptr};
-use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::__utility::pair::{pair, pair_const_string_view_Binding_ptr};
-use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
+use crate::lib::memory::{AllocatorNodePtrPair, AllocatorScopeStringView, allocator};
+use crate::lib::type_traits::integral_constant;
+use crate::lib::utility::PairStringViewBasicStringViewConstBinding;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicyBase, FlatHashMapPolicy_string_view_Binding_ptr, flat_hash_map_Scope_ptr_48fa,
-    flat_hash_map_const_Node_ptr_6420,
+    FlatHashMapNode, FlatHashMapPolicy, FlatHashMapPolicyBinding,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_string_view_8258;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetStringView;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement_Identifier_ptr_Eq, EqualElement_string_view_StringEq, HashElement_StringHash_1_0, map_slot_policy,
-    map_slot_policy_string_view_Binding_ptr, map_slot_type, map_slot_type_string_view_Binding_ptr,
+    MapSlotPolicyBinding, MapSlotTypeBinding, map_slot_policy, map_slot_type,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_1f97;
 
 /// -----------------------------------------------------------------------------
 /// absl::flat_hash_map
@@ -79,7 +71,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw
 ///   always point to the end().
 ///
 /// TODO(b/519468416): copy redacted version of notable differences to
-/// node_hash_* files.
+/// node_hash* files.
 ///
 /// By default, `flat_hash_map` uses the `absl::Hash` hashing framework.
 /// All fundamental and Abseil types that support the `absl::Hash` framework have
@@ -136,104 +128,40 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw
 ///   if (result != ducks.end()) {
 ///     std::cout << "Result: " << result->second << std::endl;
 ///   }
-impl rt::Destroy for flat_hash_map_const_Node_ptr_6420 {
+impl rt::Destroy for FlatHashMapNode {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_map_const_Node_ptr_6420) {
-        flat_hash_map_const_Node_ptr_6420::absl_dtor_7a24f(this)
-    }
-}
-
-impl flat_hash_map_Scope_ptr_48fa {
-    #[inline]
-    pub unsafe fn absl_dtor_f34f9(this: *mut Self) {
-        raw_hash_map_1f97::container_internal_dtor_9f17a(this as *mut raw_hash_map_1f97);
-    }
-}
-
-impl FlatHashMapPolicyBase {
-    #[inline]
-    pub unsafe fn apply_e5db(f: *mut EqualElement_Identifier_ptr_Eq, args: *mut pair<*const Node, *mut Node>) -> bool {
-        DecomposePair_9735(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_4cad(
-        f: EqualElement_string_view_StringEq,
-        args: *mut pair_const_string_view_Binding_ptr,
-    ) -> bool {
-        DecomposePair_2be0(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_9763(
-        f: *mut HashElement_StringHash_1_0,
-        args: *mut pair_const_string_view_Binding_ptr,
-    ) -> usize {
-        DecomposePair_b83d(f, args)
-    }
+    unsafe fn destroy(this: *mut FlatHashMapNode) { FlatHashMapNode::destroy::<16>(this) }
 }
 
 impl FlatHashMapPolicy<*const Node, *mut Node> {
     #[inline]
-    pub unsafe fn construct_53dc(
-        alloc_: *mut allocator_pair_const_Node_ptr_Node_ptr,
-        slot: *mut map_slot_type<*const Node, *mut Node>,
-        args: *const *mut Node,
-        args_4: *mut *mut Node,
-    ) {
-        map_slot_policy::<*const Node, *mut Node>::construct_c03c(alloc_, slot, args, args_4);
-    }
-
-    #[inline]
-    pub unsafe fn transfer_fa57(
-        alloc_: *mut allocator_pair_const_Node_ptr_Node_ptr,
+    pub unsafe fn transfer_node(
+        alloc_: *mut AllocatorNodePtrPair,
         new_slot: *mut map_slot_type<*const Node, *mut Node>,
         old_slot: *mut map_slot_type<*const Node, *mut Node>,
     ) -> integral_constant<bool> {
-        map_slot_policy::<*const Node, *mut Node>::transfer_a1ae(alloc_, new_slot, old_slot)
+        map_slot_policy::<*const Node, *mut Node>::transfer_node(alloc_, new_slot, old_slot)
     }
 }
 
-impl FlatHashMapPolicy<*mut Scope, flat_hash_set_string_view_8258> {
+impl FlatHashMapPolicy<*mut Scope, FlatHashSetStringView> {
     #[inline]
-    pub unsafe fn construct_88a5(
-        alloc_: *mut allocator_8b30,
-        slot: *mut map_slot_type<*mut Scope, flat_hash_set_string_view_8258>,
-        args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_39ed7<*const *mut Scope>,
-        args_5: *mut __Cr_tuple_ae173,
-    ) {
-        map_slot_policy::<*mut Scope, flat_hash_set_string_view_8258>::construct_69f9(
-            alloc_, slot, args, args_4, args_5,
-        );
-    }
-
-    /// Returns std::true_type in case destroy is trivial.
-    #[inline]
-    pub unsafe fn destroy_7434(
-        alloc_: *mut allocator_8b30,
-        slot: *mut map_slot_type<*mut Scope, flat_hash_set_string_view_8258>,
+    pub unsafe fn transfer_scope(
+        alloc_: *mut AllocatorScopeStringView,
+        new_slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
+        old_slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
     ) -> integral_constant<bool> {
-        map_slot_policy::<*mut Scope, flat_hash_set_string_view_8258>::destroy_2987(alloc_, slot)
-    }
-
-    #[inline]
-    pub unsafe fn transfer_62b8(
-        alloc_: *mut allocator_8b30,
-        new_slot: *mut map_slot_type<*mut Scope, flat_hash_set_string_view_8258>,
-        old_slot: *mut map_slot_type<*mut Scope, flat_hash_set_string_view_8258>,
-    ) -> integral_constant<bool> {
-        map_slot_policy::<*mut Scope, flat_hash_set_string_view_8258>::transfer_9dfc(alloc_, new_slot, old_slot)
+        map_slot_policy::<*mut Scope, FlatHashSetStringView>::transfer_scope(alloc_, new_slot, old_slot)
     }
 }
 
-impl FlatHashMapPolicy_string_view_Binding_ptr {
+impl FlatHashMapPolicyBinding {
     #[inline]
-    pub unsafe fn transfer_8e34(
-        alloc_: *mut allocator<pair_const_string_view_Binding_ptr>,
-        new_slot: *mut map_slot_type_string_view_Binding_ptr,
-        old_slot: *mut map_slot_type_string_view_Binding_ptr,
+    pub unsafe fn transfer_string_view(
+        alloc_: *mut allocator<PairStringViewBasicStringViewConstBinding>,
+        new_slot: *mut MapSlotTypeBinding,
+        old_slot: *mut MapSlotTypeBinding,
     ) -> integral_constant<bool> {
-        map_slot_policy_string_view_Binding_ptr::transfer_2377(alloc_, new_slot, old_slot)
+        MapSlotPolicyBinding::transfer_string_view(alloc_, new_slot, old_slot)
     }
 }

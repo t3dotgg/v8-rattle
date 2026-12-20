@@ -9,87 +9,56 @@
 //
 // From third_party/libc++/src/include/tuple
 
-use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
-use crate::lib::__memory::unique_ptr::unique_ptr___thread_struct;
-use crate::lib::tuple::{__Cr___tuple_leaf_ee905, __forward_args, __tuple_leaf_1_function_fn_0, tuple_1a69};
+use crate::lib::functional::{__policy_storage, function};
+use crate::lib::memory::UniquePtrThreadStruct;
+use crate::lib::tuple::{TupleFnFunction, TupleImplFnFunction, TupleLeafFnFunction, __forward_args, __tuple_leaf};
 
-impl __tuple_leaf_1_function_fn_0 {
+impl TupleLeafFnFunction {
     #[inline]
-    pub unsafe fn __Cr_dtor_fa290(this: *mut Self) {
-        __Cr_function_703b7::<*const __policy_storage, i32>::__Cr_dtor_bed0f(&raw mut (*this).__value_);
+    pub unsafe fn destroy_fn_function(this: *mut Self) {
+        function::<*const __policy_storage, i32>::destroy_fn(&raw mut (*this).__value);
     }
 
     #[inline]
-    pub unsafe fn new_function_fn_ref_0(__t: *const __Cr_function_703b7<*const __policy_storage, i32>) -> Self {
-        Self { __value_: __Cr_function_703b7::<*const __policy_storage, i32>::__Cr_new_function_fn_ref_247f0(__t) }
+    pub unsafe fn with_t_fn(__t: *const function<*const __policy_storage, i32>) -> Self {
+        Self { __value: function::<*const __policy_storage, i32>::new_copy_fn(__t) }
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __tuple_impl_5f96 {
-    pub base___tuple_leaf_0_unique_ptr___thread_struct_0: __Cr___tuple_leaf_ee905<0, unique_ptr___thread_struct>,
-    pub base___tuple_leaf_1_function_fn_0: __tuple_leaf_1_function_fn_0,
-    pub base___tuple_leaf_2_i32_0: __Cr___tuple_leaf_ee905<2, i32>,
-}
-
-impl __tuple_impl_5f96 {
+impl TupleImplFnFunction {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __tuple_leaf_1_function_fn_0::__Cr_dtor_fa290(&raw mut (*this).base___tuple_leaf_1_function_fn_0);
-        __Cr___tuple_leaf_ee905::<0, unique_ptr___thread_struct>::__Cr_dtor_005ec(
-            this as *mut __Cr___tuple_leaf_ee905<0, unique_ptr___thread_struct>,
-        );
+    pub unsafe fn destroy_thread_struct(this: *mut Self) {
+        TupleLeafFnFunction::destroy_fn_function(&raw mut (*this).base___tuple_leaf_);
+        __tuple_leaf::<0, UniquePtrThreadStruct>::destroy(this as *mut __tuple_leaf<0, UniquePtrThreadStruct>);
     }
 
     #[inline]
-    pub unsafe fn new_c40c(
+    pub unsafe fn with___forward_args_fn(
         p1: __forward_args,
-        __args: *mut unique_ptr___thread_struct,
-        __args_3: *const __Cr_function_703b7<*const __policy_storage, i32>,
+        __args: *mut UniquePtrThreadStruct,
+        __args_3: *const function<*const __policy_storage, i32>,
         __args_4: *mut i32,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_unique_ptr___thread_struct_0:
-                __Cr___tuple_leaf_ee905::<0, unique_ptr___thread_struct>::__Cr_new_T_373_64b31(__args),
-            base___tuple_leaf_1_function_fn_0: __tuple_leaf_1_function_fn_0::new_function_fn_ref_0(__args_3),
-            base___tuple_leaf_2_i32_0: __Cr___tuple_leaf_ee905::<2, i32>::__Cr_new_T_373_ff57d(*__args_4),
+            base___tuple_leaf: __tuple_leaf::<0, UniquePtrThreadStruct>::with_t_3::<*mut UniquePtrThreadStruct>(__args),
+            base___tuple_leaf_: TupleLeafFnFunction::with_t_fn(__args_3),
+            base___tuple_leaf__: __tuple_leaf::<2, i32>::with_t(*__args_4),
         }
     }
 }
 
-impl tuple_1a69 {
+impl TupleFnFunction {
     #[inline]
-    pub unsafe fn __Cr_dtor_60f67(this: *mut Self) { __tuple_impl_5f96::dtor(&raw mut (*this).__base_); }
+    pub unsafe fn destroy_thread_struct(this: *mut Self) {
+        TupleImplFnFunction::destroy_thread_struct(&raw mut (*this).__base);
+    }
 
     #[inline]
-    pub unsafe fn new_70e8(
-        __u: *mut unique_ptr___thread_struct,
-        __u_2: *const __Cr_function_703b7<*const __policy_storage, i32>,
+    pub unsafe fn with_u_fn(
+        __u: *mut UniquePtrThreadStruct,
+        __u_2: *const function<*const __policy_storage, i32>,
         __u_3: *mut i32,
     ) -> Self {
-        Self {
-            __base_: __tuple_impl_5f96::new_c40c(__forward_args { _empty: 0 }, __u, __u_2, __u_3),
-            _of: std::marker::PhantomData,
-        }
+        Self { __base: TupleImplFnFunction::with___forward_args_fn(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }
-}
-
-// get
-
-#[inline]
-pub unsafe fn get_0_6cbe(__t: *mut tuple_1a69) -> *mut unique_ptr___thread_struct {
-    __Cr___tuple_leaf_ee905::<0, unique_ptr___thread_struct>::__Cr_get_de6a9(
-        &raw mut (*__t).__base_.base___tuple_leaf_0_unique_ptr___thread_struct_0,
-    )
-}
-
-#[inline]
-pub unsafe fn get_1_54fc(__t: *mut tuple_1a69) -> *mut __Cr_function_703b7<*const __policy_storage, i32> {
-    __tuple_leaf_1_function_fn_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_function_fn_0)
-}
-
-#[inline]
-pub unsafe fn get_2_329c(__t: *mut tuple_1a69) -> *mut i32 {
-    __Cr___tuple_leaf_ee905::<2, i32>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_2_i32_0)
 }

@@ -19,6 +19,6 @@
 /// \cond
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EnumSet_UDateFormatBooleanAttribute_0_4 {
-    pub fBools: u32,
+pub struct EnumSet {
+    pub f_bools: u32,
 }

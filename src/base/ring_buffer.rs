@@ -4,65 +4,61 @@
 //
 // From src/base/ring-buffer.h
 
-use crate::src::heap::base::bytes::{AverageSpeed_Lambda, BytesAndDuration};
-use crate::src::heap::gc_tracer::GCTracer_AverageSurvivalRatio_Lambda;
+use crate::src::heap::base::bytes::{AverageSpeedClosure, BytesAndDuration};
+use crate::src::heap::gc_tracer::AverageSurvivalRatioClosure;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RingBuffer<T> {
-    pub elements_: [T; 10],
-    pub pos_: u8,
-    pub is_full_: bool,
+    pub elements: [T; 10],
+    pub pos: u8,
+    pub is_full: bool,
 }
 
-pub const kSize: u8 = 10;
+pub const RING_BUFFER_SIZE: u8 = 10;
 
 impl RingBuffer<f64> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { elements_: [0.0; 10], pos_: 0, is_full_: false } }
+    pub unsafe fn new() -> Self { Self { elements: [0.0; 10], pos: 0, is_full: false } }
 
     #[inline]
-    pub unsafe fn Push(this: *mut Self, value: f64) {
-        let v_1 = (*this).pos_;
-        (*this).pos_ = v_1.wrapping_add(1);
-        *(&raw mut (*this).elements_ as *mut f64).offset(v_1 as isize) = value;
-        if (*this).pos_ == kSize {
-            (*this).pos_ = 0;
-            (*this).is_full_ = true;
+    pub unsafe fn push(this: *mut Self, value: f64) {
+        let v = (*this).pos;
+        (*this).pos = v.wrapping_add(1);
+        *(&raw mut (*this).elements as *mut f64).offset(v as isize) = value;
+        if (*this).pos == RING_BUFFER_SIZE {
+            (*this).pos = 0;
+            (*this).is_full = true;
         }
     }
 
     #[inline]
-    pub unsafe fn Size(this: *const Self) -> u8 { if (*this).is_full_ { kSize } else { (*this).pos_ } }
+    pub unsafe fn size(this: *const Self) -> u8 { if (*this).is_full { RING_BUFFER_SIZE } else { (*this).pos } }
 
     #[inline]
-    pub unsafe fn Empty(this: *const Self) -> bool { Self::Size(this) == 0 }
+    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
 
     #[inline]
-    pub unsafe fn Reduce_Lambda(
-        this: *const Self,
-        callback: GCTracer_AverageSurvivalRatio_Lambda,
-        initial: f64,
-    ) -> f64 {
+    pub unsafe fn reduce(this: *const Self, callback: AverageSurvivalRatioClosure, initial: f64) -> f64 {
         let mut result = initial;
-        let mut i = (*this).pos_;
+        let mut i = (*this).pos;
         while i > 0 {
-            result = GCTracer_AverageSurvivalRatio_Lambda::call(
+            result = AverageSurvivalRatioClosure::call(
                 &raw const callback,
                 result,
-                *(&raw const (*this).elements_ as *const f64).offset((i as i32 - 1) as isize),
+                *(&raw const (*this).elements as *const f64).offset((i as i32 - 1) as isize),
             );
             i -= 1;
         }
-        if !(*this).is_full_ {
+        if !(*this).is_full {
             return result;
         }
-        let mut i = kSize;
-        while i > (*this).pos_ {
-            result = GCTracer_AverageSurvivalRatio_Lambda::call(
+        let mut i = RING_BUFFER_SIZE;
+        while i > (*this).pos {
+            result = AverageSurvivalRatioClosure::call(
                 &raw const callback,
                 result,
-                *(&raw const (*this).elements_ as *const f64).offset((i as i32 - 1) as isize),
+                *(&raw const (*this).elements as *const f64).offset((i as i32 - 1) as isize),
             );
             i -= 1;
         }
@@ -72,53 +68,53 @@ impl RingBuffer<f64> {
 
 impl RingBuffer<BytesAndDuration> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         rt::construct_array(
-            &raw mut (*this).elements_ as *mut BytesAndDuration,
-            rt::len(&raw const (*this).elements_),
+            &raw mut (*this).elements as *mut BytesAndDuration,
+            rt::len(&raw const (*this).elements),
             |e_1| *e_1 = BytesAndDuration::new(),
         );
-        (*this).pos_ = 0;
-        (*this).is_full_ = false;
+        (*this).pos = 0;
+        (*this).is_full = false;
     }
 
     #[inline]
-    pub unsafe fn Push_BytesAndDuration_ref(this: *mut Self, value: *const BytesAndDuration) {
-        let v_1 = (*this).pos_;
-        (*this).pos_ = v_1.wrapping_add(1);
-        let to_2 = (&raw mut (*this).elements_ as *mut BytesAndDuration).offset(v_1 as isize);
-        *to_2 = *value;
-        if (*this).pos_ == kSize {
-            (*this).pos_ = 0;
-            (*this).is_full_ = true;
+    pub unsafe fn push(this: *mut Self, value: *const BytesAndDuration) {
+        let v = (*this).pos;
+        (*this).pos = v.wrapping_add(1);
+        let to = (&raw mut (*this).elements as *mut BytesAndDuration).offset(v as isize);
+        *to = *value;
+        if (*this).pos == RING_BUFFER_SIZE {
+            (*this).pos = 0;
+            (*this).is_full = true;
         }
     }
 
     #[inline]
-    pub unsafe fn Reduce_Lambda_BytesAndDuration_ref(
+    pub unsafe fn reduce(
         this: *const Self,
-        callback: AverageSpeed_Lambda,
+        callback: AverageSpeedClosure,
         initial: BytesAndDuration,
     ) -> BytesAndDuration {
         let mut result = initial;
-        let mut i = (*this).pos_;
+        let mut i = (*this).pos;
         while i > 0 {
-            result = AverageSpeed_Lambda::call(
+            result = AverageSpeedClosure::call(
                 &raw const callback,
                 &raw const result,
-                (&raw const (*this).elements_ as *const BytesAndDuration).offset((i as i32 - 1) as isize),
+                (&raw const (*this).elements as *const BytesAndDuration).offset((i as i32 - 1) as isize),
             );
             i -= 1;
         }
-        if !(*this).is_full_ {
+        if !(*this).is_full {
             return result;
         }
-        let mut i = kSize;
-        while i > (*this).pos_ {
-            result = AverageSpeed_Lambda::call(
+        let mut i = RING_BUFFER_SIZE;
+        while i > (*this).pos {
+            result = AverageSpeedClosure::call(
                 &raw const callback,
                 &raw const result,
-                (&raw const (*this).elements_ as *const BytesAndDuration).offset((i as i32 - 1) as isize),
+                (&raw const (*this).elements as *const BytesAndDuration).offset((i as i32 - 1) as isize),
             );
             i -= 1;
         }
@@ -128,8 +124,8 @@ impl RingBuffer<BytesAndDuration> {
 
 impl<T: Copy> RingBuffer<T> {
     #[inline]
-    pub unsafe fn Clear(this: *mut Self) {
-        (*this).pos_ = 0;
-        (*this).is_full_ = false;
+    pub unsafe fn clear(this: *mut Self) {
+        (*this).pos = 0;
+        (*this).is_full = false;
     }
 }

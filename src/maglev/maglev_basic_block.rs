@@ -5,152 +5,86 @@
 //
 // From src/maglev/maglev-basic-block.cc, src/maglev/maglev-basic-block.h
 
-use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_68ed5;
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::algorithm::find_ptr;
 use crate::lib::initializer_list::initializer_list;
-use crate::src::base::pointer_with_payload::RegisterState;
-use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_be768};
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
+use crate::lib::memory::allocator;
+use crate::src::base::pointer_with_payload::PointerWithPayloadVoidRegisterStateFlags;
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::label::Label;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
-use crate::src::maglev::maglev_code_generator::{
-    MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162,
-    MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1181,
-    MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1168,
-    MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1187,
-};
-use crate::src::maglev::maglev_graph::{Graph_RemoveUnreachableBlocks_Lambda_101, Graph_RemoveUnreachableBlocks_Lambda_110};
-use crate::src::maglev::maglev_graph_processor::GraphProcessor_ApplyPendingSplice_Lambda;
-use crate::src::maglev::maglev_graph_serializer::JSONMaglevGraphWriter_PrintBlocks_Lambda;
-use crate::src::maglev::maglev_inlining::{
-    MaglevInliner_BuildInlineFunction_Lambda_265, MaglevInliner_BuildInlineFunction_Lambda_406,
-};
+use crate::src::copies::base::small_vector::INLINE_SIZE_2;
+use crate::src::maglev::{maglev_code_generator, maglev_graph};
 use crate::src::maglev::maglev_interpreter_frame_state::{
     LoopMergePointInterpreterFrameState, MergePointInterpreterFrameState, MergePointRegisterState,
 };
 use crate::src::maglev::maglev_ir::{
-    BasicBlockRef, BranchControlNode, ControlNode, IsGapMoveNode, Jump, Node, NodeBase, Phi, Switch,
-    UnconditionalControlNode, ValueNode,
+    BasicBlockRef, BranchControlNode, ControlNode, Jump, Node, NodeBase, Phi, Switch, UnconditionalControlNode,
+    ValueNode, is_gap_move_node,
 };
-use crate::src::maglev::maglev_loop_peeler::{
-    MaglevLoopPeeler_BuildLoopInfo_Lambda, MaglevLoopPeeler_IsCloneable_Lambda_537,
-    MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1313, MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1329,
-};
-use crate::src::maglev::maglev_range_analysis::RangeProcessor_PostProcessBasicBlock_Lambda;
-use crate::src::maglev::maglev_regalloc_data::{LoadMergeState_ValueNode_ptr_ptr, RegisterMerge};
-use crate::src::maglev::turbolev_escape_analysis::FieldValuesTracker_CreateSnapshotFor_Lambda_1010;
+use crate::src::maglev::maglev_regalloc_data::{RegisterMerge, load_merge_state_value_node};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
-
-impl BasicBlock {
-    /// Moves all nodes after |node| to the resulting ZoneVector, while keeping all
-    /// nodes before |node| (inclusive) in the basic block.
-    pub unsafe fn Split(ret: *mut ZoneVector<*mut Node>, this: *mut Self, node: *mut Node, zone: *mut Zone) {
-        let mut split: usize = 0;
-        while split < ZoneVector::<*mut Node>::size(&raw const (*this).nodes_) {
-            if *ZoneVector::<*mut Node>::op_index(&raw mut (*this).nodes_, split) == node {
-                break;
-            }
-            split += 1;
-        }
-        *ret = ZoneVector::<*mut Node>::internal_new_usize_Zone_ptr_b8ab7(
-            ZoneVector::<*mut Node>::size(&raw const (*this).nodes_).wrapping_sub(split),
-            zone,
-        );
-        let mut i: usize = 0;
-        while i < ZoneVector::<*mut Node>::size(ret) {
-            *ZoneVector::<*mut Node>::op_index(ret, i) =
-                *ZoneVector::<*mut Node>::op_index(&raw mut (*this).nodes_, i.wrapping_add(split));
-            i += 1;
-        }
-        ZoneVector::<*mut Node>::internal_resize_usize_c82b9(&raw mut (*this).nodes_, split);
-    }
-
-    /// Truncates the basic block to end just before |node|, dropping |node| and
-    /// all subsequent nodes.
-    pub unsafe fn TruncateAt(this: *mut Self, node: *mut Node) {
-        let it = __Cr_find_T_T_T_232_68ed5::<Node>(
-            ZoneVector::<*mut Node>::begin(&raw mut (*this).nodes_),
-            ZoneVector::<*mut Node>::end(&raw mut (*this).nodes_),
-            &raw const node,
-        );
-        let mut cur = it;
-        while cur != ZoneVector::<*mut Node>::end(&raw mut (*this).nodes_) {
-            if !(*cur).is_null() {
-                NodeBase::set_owner(*cur as *mut NodeBase, std::ptr::null_mut::<Self>());
-            }
-            cur = cur.add(1);
-        }
-        ZoneVector::<*mut Node>::internal_resize_usize_c82b9(
-            &raw mut (*this).nodes_,
-            rt::ptr_diff(it, ZoneVector::<*mut Node>::begin(&raw mut (*this).nodes_)) as usize,
-        );
-    }
-
-    pub unsafe fn OverwriteControlWithAbort(this: *mut Self, reason: AbortReason) {
-        let control = Self::reset_control_node(this);
-        Self::RemovePredecessorFollowing(this, control);
-        NodeBase::ClearInputs(control as *mut NodeBase);
-        NodeBase::OverwriteWith_Abort(control as *mut NodeBase, reason);
-        Self::set_deferred(this, true);
-        Self::set_control_node(this, control);
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicBlock {
-    pub type_: BasicBlock_Enum,
+    pub type_: BasicBlockEnum,
     pub bits: u8,
-    pub id_: u32,
-    pub nodes_: ZoneVector<*mut Node>,
-    pub control_node_: *mut ControlNode,
-    pub state_: *mut MergePointInterpreterFrameState,
-    /// For kEdgeSplit and kOther blocks.
-    pub predecessor_: *mut BasicBlock,
-    pub label_: Label,
+    pub id: u32,
+    pub nodes: ZoneVector<*mut Node>,
+    pub control_node: *mut ControlNode,
+    pub state: *mut MergePointInterpreterFrameState,
+    /// For EDGE_SPLIT and kOther blocks.
+    pub predecessor: *mut BasicBlock,
+    pub label: Label,
 }
 
 impl BasicBlock {
     #[inline(always)]
-    pub unsafe fn edge_split_block_register_state_(&self) -> *mut *mut MergePointRegisterState {
-        &raw const self.state_ as *mut *mut MergePointRegisterState
+    pub unsafe fn edge_split_block_register_state_value(&self) -> *mut *mut MergePointRegisterState {
+        &raw const self.state as *mut *mut MergePointRegisterState
     }
 
     #[inline(always)]
-    pub unsafe fn deferred_(&self) -> bool { rt::bits_get(&raw const self.bits, 0, 1) != 0 }
+    pub unsafe fn deferred(&self) -> bool { rt::bits_get(&raw const self.bits, 0, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_deferred_(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 0, 1, value as u8) }
+    pub unsafe fn set_deferred_bits(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 0, 1, value as u8) }
 
     #[inline(always)]
-    pub unsafe fn is_start_block_of_switch_case_(&self) -> bool { rt::bits_get(&raw const self.bits, 1, 1) != 0 }
+    pub unsafe fn is_start_block_of_switch_case_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 1, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_is_start_block_of_switch_case_(&mut self, value: bool) {
+    pub unsafe fn set_is_start_block_of_switch_case(&mut self, value: bool) {
         rt::bits_set(&raw mut self.bits, 1, 1, value as u8)
     }
 
     #[inline(always)]
-    pub unsafe fn is_dead_(&self) -> bool { rt::bits_get(&raw const self.bits, 2, 1) != 0 }
+    pub unsafe fn is_dead_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 2, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_is_dead_(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 2, 1, value as u8) }
+    pub unsafe fn set_is_dead(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 2, 1, value as u8) }
 }
 
+pub type BasicBlockEnum = u8;
 impl BasicBlock {
+    pub const MERGE: BasicBlockEnum = 0;
+    pub const EDGE_SPLIT: BasicBlockEnum = 1;
+    pub const OTHER: BasicBlockEnum = 2;
+
     #[inline]
     pub unsafe fn new(state: *mut MergePointInterpreterFrameState, zone: *mut Zone) -> Self {
         Self {
-            type_: if !state.is_null() { Self::kMerge } else { Self::kOther },
+            type_: if !state.is_null() { Self::MERGE } else { Self::OTHER },
             bits: 0,
-            id_: Self::kInvalidBlockId,
-            nodes_: ZoneVector::<*mut Node>::new(zone),
-            control_node_: std::ptr::null_mut::<ControlNode>(),
-            state_: state,
-            predecessor_: std::ptr::null_mut::<Self>(),
-            label_: Label::new(),
+            id: Self::INVALID_BLOCK_ID,
+            nodes: ZoneVector::<*mut Node>::new(zone),
+            control_node: std::ptr::null_mut::<ControlNode>(),
+            state,
+            predecessor: std::ptr::null_mut::<Self>(),
+            label: Label::new(),
         }
     }
 
@@ -165,14 +99,14 @@ impl BasicBlock {
     #[inline]
     pub unsafe fn first_non_phi_id(this: *const Self) -> u32 {
         for at_1 in rt::each(
-            ZoneVector::<*mut Node>::begin_const(&raw const (*this).nodes_),
-            ZoneVector::<*mut Node>::end_const(&raw const (*this).nodes_),
+            ZoneVector::<*mut Node>::begin_const(&raw const (*this).nodes),
+            ZoneVector::<*mut Node>::end_const(&raw const (*this).nodes),
         ) {
             let node = *at_1 as *const Node;
             if node.is_null() {
                 continue;
             }
-            if !NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(node as *const NodeBase) {
+            if !NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(node as *const NodeBase) {
                 return NodeBase::id(node as *const NodeBase);
             }
         }
@@ -180,22 +114,22 @@ impl BasicBlock {
     }
 
     #[inline]
-    pub unsafe fn FirstNonGapMoveId(this: *const Self) -> u32 {
+    pub unsafe fn first_non_gap_move_id(this: *const Self) -> u32 {
         if Self::has_phi(this) {
             return NodeBase::id(<ThreadedListBase<Phi>>::first(Self::phis(this)) as *const NodeBase);
         }
         for at_1 in rt::each(
-            ZoneVector::<*mut Node>::begin_const(&raw const (*this).nodes_),
-            ZoneVector::<*mut Node>::end_const(&raw const (*this).nodes_),
+            ZoneVector::<*mut Node>::begin_const(&raw const (*this).nodes),
+            ZoneVector::<*mut Node>::end_const(&raw const (*this).nodes),
         ) {
             let node = *at_1 as *const Node;
             if node.is_null() {
                 continue;
             }
-            if IsGapMoveNode(NodeBase::opcode(node as *const NodeBase)) {
+            if is_gap_move_node(NodeBase::opcode(node as *const NodeBase)) {
                 continue;
             }
-            if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(node as *const NodeBase) {
+            if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(node as *const NodeBase) {
                 continue;
             }
             return NodeBase::id(node as *const NodeBase);
@@ -204,33 +138,33 @@ impl BasicBlock {
     }
 
     #[inline]
-    pub unsafe fn nodes(this: *mut Self) -> *mut ZoneVector<*mut Node> { &raw mut (*this).nodes_ }
+    pub unsafe fn nodes(this: *mut Self) -> *mut ZoneVector<*mut Node> { &raw mut (*this).nodes }
 
     #[inline]
-    pub unsafe fn control_node(this: *const Self) -> *mut ControlNode { (*this).control_node_ }
+    pub unsafe fn control_node(this: *const Self) -> *mut ControlNode { (*this).control_node }
 
     #[inline]
     pub unsafe fn set_control_node(this: *mut Self, control_node: *mut ControlNode) {
-        (*this).control_node_ = control_node;
+        (*this).control_node = control_node;
     }
 
     #[inline]
     pub unsafe fn reset_control_node(this: *mut Self) -> *mut ControlNode {
-        let control = (*this).control_node_;
-        (*this).control_node_ = std::ptr::null_mut::<ControlNode>();
+        let control = (*this).control_node;
+        (*this).control_node = std::ptr::null_mut::<ControlNode>();
         control
     }
 
     #[inline]
     pub unsafe fn has_phi(this: *const Self) -> bool {
-        Self::has_state(this) && MergePointInterpreterFrameState::has_phi((*this).state_)
+        Self::has_state(this) && MergePointInterpreterFrameState::has_phi((*this).state)
     }
 
     #[inline]
-    pub unsafe fn is_merge_block(this: *const Self) -> bool { (*this).type_ == Self::kMerge }
+    pub unsafe fn is_merge_block(this: *const Self) -> bool { (*this).type_ == Self::MERGE }
 
     #[inline]
-    pub unsafe fn is_edge_split_block(this: *const Self) -> bool { (*this).type_ == Self::kEdgeSplit }
+    pub unsafe fn is_edge_split_block(this: *const Self) -> bool { (*this).type_ == Self::EDGE_SPLIT }
 
     #[inline]
     pub unsafe fn is_loop(this: *const Self) -> bool {
@@ -239,60 +173,60 @@ impl BasicBlock {
 
     #[inline]
     pub unsafe fn edge_split_block_register_state(this: *mut Self) -> *mut MergePointRegisterState {
-        *(*this).edge_split_block_register_state_()
+        *(*this).edge_split_block_register_state_value()
     }
 
     #[inline]
     pub unsafe fn set_edge_split_block_register_state(this: *mut Self, register_state: *mut MergePointRegisterState) {
-        *(*this).edge_split_block_register_state_() = register_state;
+        *(*this).edge_split_block_register_state_value() = register_state;
     }
 
     #[inline]
     pub unsafe fn set_edge_split_block(this: *mut Self, predecessor: *mut Self) {
-        (*this).type_ = Self::kEdgeSplit;
-        (*this).predecessor_ = predecessor;
+        (*this).type_ = Self::EDGE_SPLIT;
+        (*this).predecessor = predecessor;
     }
 
     #[inline]
-    pub unsafe fn predecessor(this: *const Self) -> *mut Self { (*this).predecessor_ }
+    pub unsafe fn predecessor(this: *const Self) -> *mut Self { (*this).predecessor }
 
     #[inline]
-    pub unsafe fn set_predecessor(this: *mut Self, predecessor: *mut Self) { (*this).predecessor_ = predecessor; }
+    pub unsafe fn set_predecessor(this: *mut Self, predecessor: *mut Self) { (*this).predecessor = predecessor; }
 
     #[inline]
     pub unsafe fn set_start_block_of_switch_case(this: *mut Self, value: bool) {
-        (*this).set_is_start_block_of_switch_case_(value);
+        (*this).set_is_start_block_of_switch_case(value);
     }
 
     #[inline]
-    pub unsafe fn is_dead(this: *const Self) -> bool { (*this).is_dead_() }
+    pub unsafe fn is_dead(this: *const Self) -> bool { (*this).is_dead_bit() }
 
     #[inline]
     pub unsafe fn mark_dead(this: *mut Self) {
-        (*this).set_is_dead_(true);
+        (*this).set_is_dead(true);
         if Self::has_state(this) {
-            if MergePointInterpreterFrameState::is_loop((*this).state_) {
-                LoopMergePointInterpreterFrameState::ClearBackedgeKnownNodeAspects(
-                    MergePointInterpreterFrameState::AsLoopHeader((*this).state_),
+            if MergePointInterpreterFrameState::is_loop((*this).state) {
+                LoopMergePointInterpreterFrameState::clear_backedge_known_node_aspects(
+                    MergePointInterpreterFrameState::as_loop_header((*this).state),
                 );
             }
-            MergePointInterpreterFrameState::ClearKnownNodeAspects((*this).state_);
+            MergePointInterpreterFrameState::clear_known_node_aspects((*this).state);
         }
     }
 
     #[inline]
     pub unsafe fn phis(this: *const Self) -> *mut ThreadedListBase<Phi> {
-        MergePointInterpreterFrameState::phis((*this).state_)
+        MergePointInterpreterFrameState::phis((*this).state)
     }
 
     #[inline]
-    pub unsafe fn AddPhi(this: *const Self, phi: *mut Phi) {
-        <ThreadedListBase<Phi>>::Add(MergePointInterpreterFrameState::phis((*this).state_), phi);
+    pub unsafe fn add_phi(this: *const Self, phi: *mut Phi) {
+        <ThreadedListBase<Phi>>::add(MergePointInterpreterFrameState::phis((*this).state), phi);
     }
 
     #[inline]
     pub unsafe fn predecessor_count(this: *const Self) -> i32 {
-        if (*this).type_ == Self::kEdgeSplit || (*this).type_ == Self::kOther {
+        if (*this).type_ == Self::EDGE_SPLIT || (*this).type_ == Self::OTHER {
             1
         } else {
             MergePointInterpreterFrameState::predecessor_count(Self::state(this)) as i32
@@ -300,16 +234,16 @@ impl BasicBlock {
     }
 
     #[inline]
-    pub unsafe fn IsUnreachable(this: *const Self) -> bool {
+    pub unsafe fn is_unreachable(this: *const Self) -> bool {
         if Self::has_state(this) {
-            return MergePointInterpreterFrameState::IsUnreachable(Self::state(this));
+            return MergePointInterpreterFrameState::is_unreachable(Self::state(this));
         }
-        (*this).predecessor_.is_null() && (*this).id_ != 0
+        (*this).predecessor.is_null() && (*this).id != 0
     }
 
     #[inline]
     pub unsafe fn predecessor_at(this: *const Self, i: i32) -> *mut Self {
-        MergePointInterpreterFrameState::predecessor_at((*this).state_, i)
+        MergePointInterpreterFrameState::predecessor_at((*this).state, i)
     }
 
     /// Only loop headers of non-resumable loops are guaranteed to have a forward
@@ -334,7 +268,7 @@ impl BasicBlock {
 
     #[inline]
     pub unsafe fn predecessor_id(this: *const Self) -> i32 {
-        UnconditionalControlNode::predecessor_id(NodeBase::Cast::<UnconditionalControlNode>(
+        UnconditionalControlNode::predecessor_id(NodeBase::cast::<UnconditionalControlNode>(
             Self::control_node(this) as *mut NodeBase
         ))
     }
@@ -342,125 +276,57 @@ impl BasicBlock {
     #[inline]
     pub unsafe fn set_predecessor_id(this: *mut Self, id: i32) {
         UnconditionalControlNode::set_predecessor_id(
-            NodeBase::Cast::<UnconditionalControlNode>(Self::control_node(this) as *mut NodeBase),
+            NodeBase::cast::<UnconditionalControlNode>(Self::control_node(this) as *mut NodeBase),
             id,
         );
     }
 
     #[inline]
-    pub unsafe fn maglev_ForEachPredecessor_Lambda_Lambda_ref_const_215_b7883(
-        this: *const Self,
-        functor: *mut MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1168,
-    ) {
-        if (*this).type_ == Self::kEdgeSplit || (*this).type_ == Self::kOther {
+    pub unsafe fn for_each_predecessor<Func: Copy>(this: *const Self, functor: *mut Func)
+    where
+        Func: maglev_code_generator::Call_2,
+    {
+        if (*this).type_ == Self::EDGE_SPLIT || (*this).type_ == Self::OTHER {
             let predecessor_block = Self::predecessor(this);
             if !predecessor_block.is_null() {
-                MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1168::call(
-                    functor,
-                    predecessor_block,
-                );
+                <Func as maglev_code_generator::Call_2>::call(functor, predecessor_block);
             }
         } else {
             let mut i: i32 = 0;
             while i < Self::predecessor_count(this) {
-                MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1168::call(
-                    functor,
-                    Self::predecessor_at(this, i),
-                );
+                <Func as maglev_code_generator::Call_2>::call(functor, Self::predecessor_at(this, i));
                 i += 1;
             }
         }
     }
 
     #[inline]
-    pub unsafe fn maglev_ForEachPredecessor_Lambda_Lambda_ref_const_215_a9fb9(
-        this: *const Self,
-        functor: *mut MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1181,
-    ) {
-        if (*this).type_ == Self::kEdgeSplit || (*this).type_ == Self::kOther {
-            let predecessor_block = Self::predecessor(this);
-            if !predecessor_block.is_null() {
-                MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1181::call(functor, predecessor_block);
-            }
-        } else {
-            let mut i: i32 = 0;
-            while i < Self::predecessor_count(this) {
-                MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1181::call(
-                    functor,
-                    Self::predecessor_at(this, i),
-                );
-                i += 1;
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachPredecessor_Lambda_Lambda_ref_const_215_08b93(
-        this: *const Self,
-        functor: *mut JSONMaglevGraphWriter_PrintBlocks_Lambda,
-    ) {
-        if (*this).type_ == Self::kEdgeSplit || (*this).type_ == Self::kOther {
-            let predecessor_block = Self::predecessor(this);
-            if !predecessor_block.is_null() {
-                JSONMaglevGraphWriter_PrintBlocks_Lambda::call(functor, predecessor_block);
-            }
-        } else {
-            let mut i: i32 = 0;
-            while i < Self::predecessor_count(this) {
-                JSONMaglevGraphWriter_PrintBlocks_Lambda::call(functor, Self::predecessor_at(this, i));
-                i += 1;
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachPredecessor_Lambda_Lambda_ref_const_215_fd5d9(
-        this: *const Self,
-        functor: *mut FieldValuesTracker_CreateSnapshotFor_Lambda_1010,
-    ) {
-        if (*this).type_ == Self::kEdgeSplit || (*this).type_ == Self::kOther {
-            let predecessor_block = Self::predecessor(this);
-            if !predecessor_block.is_null() {
-                FieldValuesTracker_CreateSnapshotFor_Lambda_1010::call(functor, predecessor_block);
-            }
-        } else {
-            let mut i: i32 = 0;
-            while i < Self::predecessor_count(this) {
-                FieldValuesTracker_CreateSnapshotFor_Lambda_1010::call(functor, Self::predecessor_at(this, i));
-                i += 1;
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ForEachSuccessorFollowing_Lambda(
-        control: *mut ControlNode,
-        functor: *mut BasicBlock_RemovePredecessorFollowing_Lambda,
-    ) {
-        let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
+    pub unsafe fn for_each_successor_following<T: Copy>(control: *mut ControlNode, functor: *mut T)
+    where
+        T: Call,
+    {
+        let unconditional_control = NodeBase::try_cast_unconditional_control_node(control as *mut NodeBase);
         if !unconditional_control.is_null() {
-            BasicBlock_RemovePredecessorFollowing_Lambda::call(
-                functor,
-                UnconditionalControlNode::target(unconditional_control),
-            );
+            <T as Call>::call(functor, UnconditionalControlNode::target(unconditional_control));
         } else {
-            let branch = NodeBase::TryCast_BranchControlNode(control as *mut NodeBase);
+            let branch = NodeBase::try_cast_branch_control_node(control as *mut NodeBase);
             if !branch.is_null() {
-                BasicBlock_RemovePredecessorFollowing_Lambda::call(functor, BranchControlNode::if_true(branch));
-                BasicBlock_RemovePredecessorFollowing_Lambda::call(functor, BranchControlNode::if_false(branch));
+                <T as Call>::call(functor, BranchControlNode::if_true(branch));
+                <T as Call>::call(functor, BranchControlNode::if_false(branch));
             } else {
-                let switch_node = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
+                let switch_node =
+                    NodeBase::try_cast::<Switch, { NodeBase::OPCODE_OF_SWITCH as u16 }>(control as *mut NodeBase);
                 if !switch_node.is_null() {
                     let mut i: i32 = 0;
                     while i < Switch::size(switch_node) {
-                        BasicBlock_RemovePredecessorFollowing_Lambda::call(
+                        <T as Call>::call(
                             functor,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
                         i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
-                        BasicBlock_RemovePredecessorFollowing_Lambda::call(functor, Switch::fallthrough(switch_node));
+                        <T as Call>::call(functor, Switch::fallthrough(switch_node));
                     }
                 }
             }
@@ -468,492 +334,80 @@ impl BasicBlock {
     }
 
     #[inline]
-    pub unsafe fn maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_800bd(
-        control: *mut ControlNode,
-        functor: *mut MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162,
-    ) {
-        let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
-        if !unconditional_control.is_null() {
-            MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162::call(
-                functor,
-                UnconditionalControlNode::target(unconditional_control),
-            );
-        } else {
-            let branch = NodeBase::TryCast_BranchControlNode(control as *mut NodeBase);
-            if !branch.is_null() {
-                MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162::call(
-                    functor,
-                    BranchControlNode::if_true(branch),
-                );
-                MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162::call(
-                    functor,
-                    BranchControlNode::if_false(branch),
-                );
-            } else {
-                let switch_node = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
-                if !switch_node.is_null() {
-                    let mut i: i32 = 0;
-                    while i < Switch::size(switch_node) {
-                        MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162::call(
-                            functor,
-                            BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
-                        );
-                        i += 1;
-                    }
-                    if Switch::has_fallthrough(switch_node) {
-                        MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162::call(
-                            functor,
-                            Switch::fallthrough(switch_node),
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_2d6c2(
-        control: *mut ControlNode,
-        functor: *mut MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1187,
-    ) {
-        let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
-        if !unconditional_control.is_null() {
-            MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1187::call(
-                functor,
-                UnconditionalControlNode::target(unconditional_control),
-            );
-        } else {
-            let branch = NodeBase::TryCast_BranchControlNode(control as *mut NodeBase);
-            if !branch.is_null() {
-                MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1187::call(
-                    functor,
-                    BranchControlNode::if_true(branch),
-                );
-                MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1187::call(
-                    functor,
-                    BranchControlNode::if_false(branch),
-                );
-            } else {
-                let switch_node = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
-                if !switch_node.is_null() {
-                    let mut i: i32 = 0;
-                    while i < Switch::size(switch_node) {
-                        MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1187::call(
-                            functor,
-                            BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
-                        );
-                        i += 1;
-                    }
-                    if Switch::has_fallthrough(switch_node) {
-                        MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1187::call(
-                            functor,
-                            Switch::fallthrough(switch_node),
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ForEachSuccessorFollowing<T: Copy>(
-        control: *mut ControlNode,
-        functor: *mut GraphProcessor_ApplyPendingSplice_Lambda<T>,
-    ) {
-        let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
-        if !unconditional_control.is_null() {
-            GraphProcessor_ApplyPendingSplice_Lambda::<T>::call(
-                functor,
-                UnconditionalControlNode::target(unconditional_control),
-            );
-        } else {
-            let branch = NodeBase::TryCast_BranchControlNode(control as *mut NodeBase);
-            if !branch.is_null() {
-                GraphProcessor_ApplyPendingSplice_Lambda::<T>::call(functor, BranchControlNode::if_true(branch));
-                GraphProcessor_ApplyPendingSplice_Lambda::<T>::call(functor, BranchControlNode::if_false(branch));
-            } else {
-                let switch_node = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
-                if !switch_node.is_null() {
-                    let mut i: i32 = 0;
-                    while i < Switch::size(switch_node) {
-                        GraphProcessor_ApplyPendingSplice_Lambda::<T>::call(
-                            functor,
-                            BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
-                        );
-                        i += 1;
-                    }
-                    if Switch::has_fallthrough(switch_node) {
-                        GraphProcessor_ApplyPendingSplice_Lambda::<T>::call(functor, Switch::fallthrough(switch_node));
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ForEachSuccessor<T: Copy>(
-        this: *const Self,
-        functor: *mut GraphProcessor_ApplyPendingSplice_Lambda<T>,
-    ) {
+    pub unsafe fn for_each_successor<Func: Copy>(this: *const Self, functor: *mut Func)
+    where
+        Func: Call,
+    {
         let control = Self::control_node(this);
-        Self::ForEachSuccessorFollowing::<T>(control, functor);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_843b2(
-        control: *mut ControlNode,
-        functor: *mut Graph_RemoveUnreachableBlocks_Lambda_110,
-    ) {
-        let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
-        if !unconditional_control.is_null() {
-            Graph_RemoveUnreachableBlocks_Lambda_110::call(
-                functor,
-                UnconditionalControlNode::target(unconditional_control),
-            );
-        } else {
-            let branch = NodeBase::TryCast_BranchControlNode(control as *mut NodeBase);
-            if !branch.is_null() {
-                Graph_RemoveUnreachableBlocks_Lambda_110::call(functor, BranchControlNode::if_true(branch));
-                Graph_RemoveUnreachableBlocks_Lambda_110::call(functor, BranchControlNode::if_false(branch));
-            } else {
-                let switch_node = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
-                if !switch_node.is_null() {
-                    let mut i: i32 = 0;
-                    while i < Switch::size(switch_node) {
-                        Graph_RemoveUnreachableBlocks_Lambda_110::call(
-                            functor,
-                            BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
-                        );
-                        i += 1;
-                    }
-                    if Switch::has_fallthrough(switch_node) {
-                        Graph_RemoveUnreachableBlocks_Lambda_110::call(functor, Switch::fallthrough(switch_node));
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_c3ca7(
-        control: *mut ControlNode,
-        functor: *mut MaglevInliner_BuildInlineFunction_Lambda_406,
-    ) {
-        let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
-        if !unconditional_control.is_null() {
-            MaglevInliner_BuildInlineFunction_Lambda_406::call(
-                functor,
-                UnconditionalControlNode::target(unconditional_control),
-            );
-        } else {
-            let branch = NodeBase::TryCast_BranchControlNode(control as *mut NodeBase);
-            if !branch.is_null() {
-                MaglevInliner_BuildInlineFunction_Lambda_406::call(functor, BranchControlNode::if_true(branch));
-                MaglevInliner_BuildInlineFunction_Lambda_406::call(functor, BranchControlNode::if_false(branch));
-            } else {
-                let switch_node = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
-                if !switch_node.is_null() {
-                    let mut i: i32 = 0;
-                    while i < Switch::size(switch_node) {
-                        MaglevInliner_BuildInlineFunction_Lambda_406::call(
-                            functor,
-                            BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
-                        );
-                        i += 1;
-                    }
-                    if Switch::has_fallthrough(switch_node) {
-                        MaglevInliner_BuildInlineFunction_Lambda_406::call(functor, Switch::fallthrough(switch_node));
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_d7969(
-        control: *mut ControlNode,
-        functor: *mut MaglevLoopPeeler_BuildLoopInfo_Lambda,
-    ) {
-        let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
-        if !unconditional_control.is_null() {
-            MaglevLoopPeeler_BuildLoopInfo_Lambda::call(
-                functor,
-                UnconditionalControlNode::target(unconditional_control),
-            );
-        } else {
-            let branch = NodeBase::TryCast_BranchControlNode(control as *mut NodeBase);
-            if !branch.is_null() {
-                MaglevLoopPeeler_BuildLoopInfo_Lambda::call(functor, BranchControlNode::if_true(branch));
-                MaglevLoopPeeler_BuildLoopInfo_Lambda::call(functor, BranchControlNode::if_false(branch));
-            } else {
-                let switch_node = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
-                if !switch_node.is_null() {
-                    let mut i: i32 = 0;
-                    while i < Switch::size(switch_node) {
-                        MaglevLoopPeeler_BuildLoopInfo_Lambda::call(
-                            functor,
-                            BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
-                        );
-                        i += 1;
-                    }
-                    if Switch::has_fallthrough(switch_node) {
-                        MaglevLoopPeeler_BuildLoopInfo_Lambda::call(functor, Switch::fallthrough(switch_node));
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_9050f(
-        control: *mut ControlNode,
-        functor: *mut RangeProcessor_PostProcessBasicBlock_Lambda,
-    ) {
-        let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
-        if !unconditional_control.is_null() {
-            RangeProcessor_PostProcessBasicBlock_Lambda::call(
-                functor,
-                UnconditionalControlNode::target(unconditional_control),
-            );
-        } else {
-            let branch = NodeBase::TryCast_BranchControlNode(control as *mut NodeBase);
-            if !branch.is_null() {
-                RangeProcessor_PostProcessBasicBlock_Lambda::call(functor, BranchControlNode::if_true(branch));
-                RangeProcessor_PostProcessBasicBlock_Lambda::call(functor, BranchControlNode::if_false(branch));
-            } else {
-                let switch_node = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
-                if !switch_node.is_null() {
-                    let mut i: i32 = 0;
-                    while i < Switch::size(switch_node) {
-                        RangeProcessor_PostProcessBasicBlock_Lambda::call(
-                            functor,
-                            BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
-                        );
-                        i += 1;
-                    }
-                    if Switch::has_fallthrough(switch_node) {
-                        RangeProcessor_PostProcessBasicBlock_Lambda::call(functor, Switch::fallthrough(switch_node));
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessor_Lambda_Lambda_ref_const_266_07e48(
-        this: *const Self,
-        functor: *mut MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_1162,
-    ) {
-        let control = Self::control_node(this);
-        Self::maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_800bd(control, functor);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessor_Lambda_Lambda_ref_const_266_44388(
-        this: *const Self,
-        functor: *mut MaglevCodeGeneratingNodeProcessor_ComputeDeferred_Lambda_call_Lambda_1187,
-    ) {
-        let control = Self::control_node(this);
-        Self::maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_2d6c2(control, functor);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessor_Lambda_Lambda_ref_const_266_ad017(
-        this: *const Self,
-        functor: *mut Graph_RemoveUnreachableBlocks_Lambda_110,
-    ) {
-        let control = Self::control_node(this);
-        Self::maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_843b2(control, functor);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessor_Lambda_Lambda_ref_const_266_6075c(
-        this: *const Self,
-        functor: *mut MaglevInliner_BuildInlineFunction_Lambda_406,
-    ) {
-        let control = Self::control_node(this);
-        Self::maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_c3ca7(control, functor);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessor_Lambda_Lambda_ref_const_266_32d9b(
-        this: *const Self,
-        functor: *mut MaglevLoopPeeler_BuildLoopInfo_Lambda,
-    ) {
-        let control = Self::control_node(this);
-        Self::maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_d7969(control, functor);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachSuccessor_Lambda_Lambda_ref_const_266_17945(
-        this: *const Self,
-        functor: *mut RangeProcessor_PostProcessBasicBlock_Lambda,
-    ) {
-        let control = Self::control_node(this);
-        Self::maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_9050f(control, functor);
+        Self::for_each_successor_following::<Func>(control, functor);
     }
 
     /// Invokes `f` on every NodeBase in the block: each phi (if any), then each
     /// (non-null) node, then the control node. Avoids repeating the
     /// phi/node/control walk at call sites. The block must not be dead.
     #[inline]
-    pub unsafe fn maglev_ForEachNodeAndControl_Lambda_Lambda_ref_275_7207a(
-        this: *mut Self,
-        f: *mut Graph_RemoveUnreachableBlocks_Lambda_101,
-    ) {
+    pub unsafe fn for_each_node_and_control<Func: Copy>(this: *mut Self, f: *mut Func)
+    where
+        Func: maglev_graph::Call,
+    {
         if Self::has_phi(this) {
-            let range_1 = Self::phis(this);
-            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
-            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
-            while !begin_1.op_eq(end_1) {
-                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
-                Graph_RemoveUnreachableBlocks_Lambda_101::call(f, &raw mut (*phi).base.base);
-                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
+            let range = Self::phis(this);
+            let mut begin = <ThreadedListBase<Phi>>::begin(range);
+            let end = <ThreadedListBase<Phi>>::end(range);
+            while !begin.eq(end) {
+                let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+                <Func as maglev_graph::Call>::call(f, &raw mut (*phi).base.base);
+                <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
             }
         }
-        let range_2 = Self::nodes(this);
-        for node in rt::values(ZoneVector::<*mut Node>::begin(range_2), ZoneVector::<*mut Node>::end(range_2)) {
+        let range = Self::nodes(this);
+        for node in rt::values(ZoneVector::<*mut Node>::begin(range), ZoneVector::<*mut Node>::end(range)) {
             if !node.is_null() {
-                Graph_RemoveUnreachableBlocks_Lambda_101::call(f, node as *mut NodeBase);
+                <Func as maglev_graph::Call>::call(f, node as *mut NodeBase);
             }
         }
-        Graph_RemoveUnreachableBlocks_Lambda_101::call(f, Self::control_node(this) as *mut NodeBase);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachNodeAndControl_Lambda_Lambda_ref_275_83f25(
-        this: *mut Self,
-        f: *mut MaglevInliner_BuildInlineFunction_Lambda_265,
-    ) {
-        if Self::has_phi(this) {
-            let range_1 = Self::phis(this);
-            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
-            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
-            while !begin_1.op_eq(end_1) {
-                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
-                MaglevInliner_BuildInlineFunction_Lambda_265::call(f, &raw mut (*phi).base.base);
-                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
-            }
-        }
-        let range_2 = Self::nodes(this);
-        for node in rt::values(ZoneVector::<*mut Node>::begin(range_2), ZoneVector::<*mut Node>::end(range_2)) {
-            if !node.is_null() {
-                MaglevInliner_BuildInlineFunction_Lambda_265::call(f, node as *mut NodeBase);
-            }
-        }
-        MaglevInliner_BuildInlineFunction_Lambda_265::call(f, Self::control_node(this) as *mut NodeBase);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachNodeAndControl_Lambda_Lambda_ref_275_9b5e1(
-        this: *mut Self,
-        f: *mut MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1313,
-    ) {
-        if Self::has_phi(this) {
-            let range_1 = Self::phis(this);
-            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
-            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
-            while !begin_1.op_eq(end_1) {
-                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
-                MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1313::call(f, &raw mut (*phi).base.base);
-                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
-            }
-        }
-        let range_2 = Self::nodes(this);
-        for node in rt::values(ZoneVector::<*mut Node>::begin(range_2), ZoneVector::<*mut Node>::end(range_2)) {
-            if !node.is_null() {
-                MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1313::call(f, node as *mut NodeBase);
-            }
-        }
-        MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1313::call(f, Self::control_node(this) as *mut NodeBase);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachNodeAndControl_Lambda_Lambda_ref_275_ae20d(
-        this: *mut Self,
-        f: *mut MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1329,
-    ) {
-        if Self::has_phi(this) {
-            let range_1 = Self::phis(this);
-            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
-            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
-            while !begin_1.op_eq(end_1) {
-                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
-                MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1329::call(f, &raw mut (*phi).base.base);
-                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
-            }
-        }
-        let range_2 = Self::nodes(this);
-        for node in rt::values(ZoneVector::<*mut Node>::begin(range_2), ZoneVector::<*mut Node>::end(range_2)) {
-            if !node.is_null() {
-                MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1329::call(f, node as *mut NodeBase);
-            }
-        }
-        MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1329::call(f, Self::control_node(this) as *mut NodeBase);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEachNodeAndControl_Lambda_Lambda_ref_275_9eb96(
-        this: *mut Self,
-        f: *mut MaglevLoopPeeler_IsCloneable_Lambda_537,
-    ) {
-        if Self::has_phi(this) {
-            let range_1 = Self::phis(this);
-            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
-            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
-            while !begin_1.op_eq(end_1) {
-                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
-                MaglevLoopPeeler_IsCloneable_Lambda_537::call(f, &raw mut (*phi).base.base);
-                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
-            }
-        }
-        let range_2 = Self::nodes(this);
-        for node in rt::values(ZoneVector::<*mut Node>::begin(range_2), ZoneVector::<*mut Node>::end(range_2)) {
-            if !node.is_null() {
-                MaglevLoopPeeler_IsCloneable_Lambda_537::call(f, node as *mut NodeBase);
-            }
-        }
-        MaglevLoopPeeler_IsCloneable_Lambda_537::call(f, Self::control_node(this) as *mut NodeBase);
+        <Func as maglev_graph::Call>::call(f, Self::control_node(this) as *mut NodeBase);
     }
 
     #[inline]
     pub unsafe fn label(this: *mut Self) -> *mut Label {
         // If this fails, jump threading is missing for the node. See
         // MaglevCodeGeneratingNodeProcessor::PatchJumps.
-        &raw mut (*this).label_
+        &raw mut (*this).label
     }
 
     #[inline]
-    pub unsafe fn state(this: *const Self) -> *mut MergePointInterpreterFrameState { (*this).state_ }
+    pub unsafe fn state(this: *const Self) -> *mut MergePointInterpreterFrameState { (*this).state }
 
     #[inline]
-    pub unsafe fn has_state(this: *const Self) -> bool { (*this).type_ == Self::kMerge && !(*this).state_.is_null() }
+    pub unsafe fn has_state(this: *const Self) -> bool { (*this).type_ == Self::MERGE && !(*this).state.is_null() }
 
     #[inline]
     pub unsafe fn is_exception_handler_block(this: *const Self) -> bool {
-        Self::has_state(this) && MergePointInterpreterFrameState::is_exception_handler((*this).state_)
+        Self::has_state(this) && MergePointInterpreterFrameState::is_exception_handler((*this).state)
     }
 
     /// If the basic block is an empty (unnecessary) block containing only an
     /// unconditional jump to the successor block, return the successor block.
     #[inline]
-    pub unsafe fn ComputeRealJumpTarget(this: *mut Self) -> *mut Self {
+    pub unsafe fn compute_real_jump_target(this: *mut Self) -> *mut Self {
         let mut current = this;
         loop {
-            if !ZoneVector::<*mut Node>::empty(&raw const (*current).nodes_)
+            if !ZoneVector::<*mut Node>::empty(&raw const (*current).nodes)
                 || Self::is_loop(current)
                 || Self::is_exception_handler_block(current)
-                || Self::HasPhisOrRegisterMerges(current)
+                || Self::has_phis_or_register_merges(current)
             {
                 break;
             }
-            let control =
-                NodeBase::TryCast::<Jump, { NodeBase::opcode_of_Jump }>(Self::control_node(current) as *mut NodeBase);
+            let control = NodeBase::try_cast::<Jump, { NodeBase::OPCODE_OF_JUMP as u16 }>(
+                Self::control_node(current) as *mut NodeBase
+            );
             if control.is_null() {
                 break;
             }
             let next = UnconditionalControlNode::target(&raw const (*control).base.base.base.base);
-            if Self::HasPhisOrRegisterMerges(next) {
+            if Self::has_phis_or_register_merges(next) {
                 break;
             }
             current = next;
@@ -962,21 +416,21 @@ impl BasicBlock {
     }
 
     #[inline]
-    pub unsafe fn RemovePredecessorFollowing(this: *mut Self, control: *mut ControlNode) {
-        Self::ForEachSuccessorFollowing_Lambda(
+    pub unsafe fn remove_predecessor_following(this: *mut Self, control: *mut ControlNode) {
+        Self::for_each_successor_following::<RemovePredecessorFollowingClosure>(
             control,
-            &mut BasicBlock_RemovePredecessorFollowing_Lambda { this_: this },
+            &mut RemovePredecessorFollowingClosure { this_: this },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicBlock_RemovePredecessorFollowing_Lambda {
+pub struct RemovePredecessorFollowingClosure {
     pub this_: *mut BasicBlock,
 }
 
-impl BasicBlock_RemovePredecessorFollowing_Lambda {
+impl RemovePredecessorFollowingClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, succ: *mut BasicBlock) {
         if !BasicBlock::has_state(succ) {
@@ -984,13 +438,13 @@ impl BasicBlock_RemovePredecessorFollowing_Lambda {
             return;
         }
         if BasicBlock::is_loop(succ) && BasicBlock::backedge_predecessor(succ) == (*this).this_ {
-            MergePointInterpreterFrameState::TurnLoopIntoRegularBlock(BasicBlock::state(succ));
+            MergePointInterpreterFrameState::turn_loop_into_regular_block(BasicBlock::state(succ));
             return;
         }
         let mut i = BasicBlock::predecessor_count(succ).wrapping_sub(1);
         while i >= 0 {
             if BasicBlock::predecessor_at(succ, i) == (*this).this_ {
-                MergePointInterpreterFrameState::RemovePredecessorAt(BasicBlock::state(succ), i);
+                MergePointInterpreterFrameState::remove_predecessor_at(BasicBlock::state(succ), i);
             }
             i -= 1;
         }
@@ -999,24 +453,24 @@ impl BasicBlock_RemovePredecessorFollowing_Lambda {
 
 impl BasicBlock {
     #[inline]
-    pub unsafe fn is_deferred(this: *const Self) -> bool { (*this).deferred_() }
+    pub unsafe fn is_deferred(this: *const Self) -> bool { (*this).deferred() }
 
     #[inline]
-    pub unsafe fn set_deferred(this: *mut Self, deferred: bool) { (*this).set_deferred_(deferred); }
+    pub unsafe fn set_deferred(this: *mut Self, deferred: bool) { (*this).set_deferred_bits(deferred); }
 
-    pub const kInvalidBlockId: u32 = 0xffffffff;
-
-    #[inline]
-    pub unsafe fn set_id(this: *mut Self, id: u32) { (*this).id_ = id; }
+    pub const INVALID_BLOCK_ID: u32 = 0xffffffff;
 
     #[inline]
-    pub unsafe fn has_id(this: *const Self) -> bool { (*this).id_ != Self::kInvalidBlockId }
+    pub unsafe fn set_id(this: *mut Self, id: u32) { (*this).id = id; }
 
     #[inline]
-    pub unsafe fn id(this: *const Self) -> u32 { (*this).id_ }
+    pub unsafe fn has_id(this: *const Self) -> bool { (*this).id != Self::INVALID_BLOCK_ID }
 
     #[inline]
-    pub unsafe fn HasPhisOrRegisterMerges(this: *const Self) -> bool {
+    pub unsafe fn id(this: *const Self) -> u32 { (*this).id }
+
+    #[inline]
+    pub unsafe fn has_phis_or_register_merges(this: *const Self) -> bool {
         if !Self::has_state(this) {
             return false;
         }
@@ -1029,13 +483,13 @@ impl BasicBlock {
             // don't jump thread them.
             return true;
         }
-        MergePointRegisterState::maglev_ForEachGeneralRegister_Lambda_Lambda_ref_264_40e39(
+        MergePointRegisterState::for_each_general_register_2::<BasicBlockHasPhisOrRegisterMergesClosure>(
             MergePointInterpreterFrameState::register_state(Self::state(this)),
-            &mut BasicBlock_HasPhisOrRegisterMerges_Lambda_377 { has_register_merge: &raw mut has_register_merge },
+            &mut BasicBlockHasPhisOrRegisterMergesClosure { has_register_merge: &raw mut has_register_merge },
         );
-        MergePointRegisterState::maglev_ForEachDoubleRegister_Lambda_Lambda_ref_273_1213b(
+        MergePointRegisterState::for_each_double_register_2::<BasicBlockHasPhisOrRegisterMergesClosure_2>(
             MergePointInterpreterFrameState::register_state(Self::state(this)),
-            &mut BasicBlock_HasPhisOrRegisterMerges_Lambda_385 { has_register_merge: &raw mut has_register_merge },
+            &mut BasicBlockHasPhisOrRegisterMergesClosure_2 { has_register_merge: &raw mut has_register_merge },
         );
         has_register_merge
     }
@@ -1043,16 +497,16 @@ impl BasicBlock {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicBlock_HasPhisOrRegisterMerges_Lambda_377 {
+pub struct BasicBlockHasPhisOrRegisterMergesClosure {
     pub has_register_merge: *mut bool,
 }
 
-impl BasicBlock_HasPhisOrRegisterMerges_Lambda_377 {
+impl BasicBlockHasPhisOrRegisterMergesClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, reg: Register, state: RegisterState) {
+    pub unsafe fn call(this: *const Self, reg: Register, state: PointerWithPayloadVoidRegisterStateFlags) {
         let mut node = std::ptr::null_mut::<ValueNode>();
         let mut merge = std::ptr::null_mut::<RegisterMerge>();
-        if LoadMergeState_ValueNode_ptr_ptr(state, &raw mut node, &raw mut merge) {
+        if load_merge_state_value_node(state, &raw mut node, &raw mut merge) {
             *(*this).has_register_merge = true;
         }
     }
@@ -1060,78 +514,155 @@ impl BasicBlock_HasPhisOrRegisterMerges_Lambda_377 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicBlock_HasPhisOrRegisterMerges_Lambda_385 {
+pub struct BasicBlockHasPhisOrRegisterMergesClosure_2 {
     pub has_register_merge: *mut bool,
 }
 
-impl BasicBlock_HasPhisOrRegisterMerges_Lambda_385 {
+impl BasicBlockHasPhisOrRegisterMergesClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, reg: XMMRegister, state: RegisterState) {
+    pub unsafe fn call(this: *const Self, reg: XMMRegister, state: PointerWithPayloadVoidRegisterStateFlags) {
         let mut node = std::ptr::null_mut::<ValueNode>();
         let mut merge = std::ptr::null_mut::<RegisterMerge>();
-        if LoadMergeState_ValueNode_ptr_ptr(state, &raw mut node, &raw mut merge) {
+        if load_merge_state_value_node(state, &raw mut node, &raw mut merge) {
             *(*this).has_register_merge = true;
         }
     }
 }
 
-pub type BasicBlock_Enum = u8;
-impl BasicBlock {
-    pub const kMerge: BasicBlock_Enum = 0;
-    pub const kEdgeSplit: BasicBlock_Enum = 1;
-    pub const kOther: BasicBlock_Enum = 2;
+pub trait Call: Sized {
+    unsafe fn call(this: *const Self, succ: *mut BasicBlock);
+}
 
+impl Call for RemovePredecessorFollowingClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, succ: *mut BasicBlock) { RemovePredecessorFollowingClosure::call(this, succ) }
+}
+
+pub trait Call_2<T>: Sized {
+    unsafe fn call(this: *const Self, reg: Register, state: T);
+}
+
+impl Call_2<PointerWithPayloadVoidRegisterStateFlags> for BasicBlockHasPhisOrRegisterMergesClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, reg: Register, state: PointerWithPayloadVoidRegisterStateFlags) {
+        BasicBlockHasPhisOrRegisterMergesClosure::call(this, reg, state)
+    }
+}
+
+pub trait Call_3<T>: Sized {
+    unsafe fn call(this: *const Self, reg: XMMRegister, state: T);
+}
+
+impl Call_3<PointerWithPayloadVoidRegisterStateFlags> for BasicBlockHasPhisOrRegisterMergesClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, reg: XMMRegister, state: PointerWithPayloadVoidRegisterStateFlags) {
+        BasicBlockHasPhisOrRegisterMergesClosure_2::call(this, reg, state)
+    }
+}
+
+impl BasicBlock {
     #[inline]
-    pub unsafe fn successors(ret: *mut base_SmallVector_fb147<*mut Self, 2>, this: *const Self) {
+    pub unsafe fn successors(ret: *mut SmallVector<*mut Self, 2>, this: *const Self) {
         let control = Self::control_node(this);
-        let unconditional_control = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
+        let unconditional_control = NodeBase::try_cast_unconditional_control_node(control as *mut NodeBase);
         if !unconditional_control.is_null() {
-            <base_SmallVector_fb147<*mut Self, 2>>::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
+            <SmallVector<*mut Self, 2>>::construct_with_init::<{ INLINE_SIZE_2 }>(
                 ret,
                 initializer_list::<*mut Self> {
-                    __begin_: &[UnconditionalControlNode::target(unconditional_control)] as *const [*mut Self; 1]
+                    __begin: &[UnconditionalControlNode::target(unconditional_control)] as *const [*mut Self; 1]
                         as *const *mut Self,
-                    __size_: 1,
+                    __size: 1,
                 },
                 rt::zeroed!(allocator<*mut Self>),
             );
         } else {
-            let branch = NodeBase::TryCast_BranchControlNode(control as *mut NodeBase);
+            let branch = NodeBase::try_cast_branch_control_node(control as *mut NodeBase);
             if !branch.is_null() {
-                <base_SmallVector_fb147<*mut Self, 2>>::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
+                <SmallVector<*mut Self, 2>>::construct_with_init::<{ INLINE_SIZE_2 }>(
                     ret,
                     initializer_list::<*mut Self> {
-                        __begin_: &[BranchControlNode::if_true(branch), BranchControlNode::if_false(branch)]
+                        __begin: &[BranchControlNode::if_true(branch), BranchControlNode::if_false(branch)]
                             as *const [*mut Self; 2] as *const *mut Self,
-                        __size_: 2,
+                        __size: 2,
                     },
                     rt::zeroed!(allocator<*mut Self>),
                 );
             } else {
-                let switch_node = NodeBase::TryCast::<Switch, { NodeBase::opcode_of_Switch }>(control as *mut NodeBase);
+                let switch_node =
+                    NodeBase::try_cast::<Switch, { NodeBase::OPCODE_OF_SWITCH as u16 }>(control as *mut NodeBase);
                 if !switch_node.is_null() {
-                    <base_SmallVector_fb147<*mut Self, 2>>::ctor::<{ base_kInlineSize_be768 }>(ret);
+                    <SmallVector<*mut Self, 2>>::construct_2(ret);
                     let _succs = rt::guard(ret);
                     let mut i: i32 = 0;
                     while i < Switch::size(switch_node) {
-                        <base_SmallVector_fb147<*mut Self, 2>>::base_push_back_T_935c9(
+                        <SmallVector<*mut Self, 2>>::push_back(
                             ret,
                             BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
                         );
                         i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
-                        <base_SmallVector_fb147<*mut Self, 2>>::base_push_back_T_935c9(
-                            ret,
-                            Switch::fallthrough(switch_node),
-                        );
+                        <SmallVector<*mut Self, 2>>::push_back(ret, Switch::fallthrough(switch_node));
                     }
                     core::mem::forget(_succs);
                 } else {
-                    *ret = rt::zeroed!(base_SmallVector_fb147<*mut Self, 2>);
-                    <base_SmallVector_fb147<*mut Self, 2>>::ctor::<{ base_kInlineSize_be768 }>(ret);
+                    *ret = rt::zeroed!(SmallVector<*mut Self, 2>);
+                    <SmallVector<*mut Self, 2>>::construct_2(ret);
                 }
             }
         }
+    }
+
+    /// Moves all nodes after |node| to the resulting ZoneVector, while keeping all
+    /// nodes before |node| (inclusive) in the basic block.
+    pub unsafe fn split(ret: *mut ZoneVector<*mut Node>, this: *mut Self, node: *mut Node, zone: *mut Zone) {
+        let mut split: usize = 0;
+        while split < ZoneVector::<*mut Node>::size(&raw const (*this).nodes) {
+            if *ZoneVector::<*mut Node>::index(&raw mut (*this).nodes, split) == node {
+                break;
+            }
+            split += 1;
+        }
+        *ret = ZoneVector::<*mut Node>::with_size_usize_zone(
+            ZoneVector::<*mut Node>::size(&raw const (*this).nodes).wrapping_sub(split),
+            zone,
+        );
+        let mut i: usize = 0;
+        while i < ZoneVector::<*mut Node>::size(ret) {
+            *ZoneVector::<*mut Node>::index(ret, i) =
+                *ZoneVector::<*mut Node>::index(&raw mut (*this).nodes, i.wrapping_add(split));
+            i += 1;
+        }
+        ZoneVector::<*mut Node>::resize(&raw mut (*this).nodes, split);
+    }
+
+    /// Truncates the basic block to end just before |node|, dropping |node| and
+    /// all subsequent nodes.
+    pub unsafe fn truncate_at(this: *mut Self, node: *mut Node) {
+        let it = find_ptr::<*mut *mut Node, *const *mut Node, *mut Node>(
+            ZoneVector::<*mut Node>::begin(&raw mut (*this).nodes),
+            ZoneVector::<*mut Node>::end(&raw mut (*this).nodes),
+            &raw const node,
+        );
+        let mut cur = it;
+        while cur != ZoneVector::<*mut Node>::end(&raw mut (*this).nodes) {
+            if !(*cur).is_null() {
+                NodeBase::set_owner(*cur as *mut NodeBase, std::ptr::null_mut::<Self>());
+            }
+            cur = cur.add(1);
+        }
+        ZoneVector::<*mut Node>::resize(
+            &raw mut (*this).nodes,
+            rt::ptr_diff(it, ZoneVector::<*mut Node>::begin(&raw mut (*this).nodes)) as usize,
+        );
+    }
+
+    pub unsafe fn overwrite_control_with_abort(this: *mut Self, reason: AbortReason) {
+        let control = Self::reset_control_node(this);
+        Self::remove_predecessor_following(this, control);
+        NodeBase::clear_inputs(control as *mut NodeBase);
+        NodeBase::overwrite_with_with_reason(control as *mut NodeBase, reason);
+        Self::set_deferred(this, true);
+        Self::set_control_node(this, control);
     }
 }

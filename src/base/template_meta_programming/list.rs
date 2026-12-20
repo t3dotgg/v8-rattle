@@ -7,60 +7,60 @@
 /// list1 is a version of list that holds 1-ary template types.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct tmp_list1_50f47 {
+pub struct list1_2 {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct list1_279d {
+pub struct List1RequiredOptimizationReducer {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct tmp_list1_47dc9 {
+pub struct List1AssemblerOpInterface {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct tmp_list1_28725 {
+pub struct list1 {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct tmp_list1_92c2d {
+pub struct List1ReducerBase {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct tmp_list1_032b1 {
+pub struct List1GraphVisitor {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct tmp_list1_fa6c7 {
+pub struct list1_3 {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct list1_GraphVisitor_8a21 {
+pub struct List1ValueNumberingReducer {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct list1_GraphVisitor_7bc6 {
+pub struct List1WasmJSLoweringReducer {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct list1_GraphVisitor_3b40 {
+pub struct List1MachineLoweringReducer {
     pub _empty: u8,
 }
